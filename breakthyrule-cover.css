@@ -164,3 +164,16 @@ body.btr-cover-open{overflow:hidden}
 @media(max-width:580px){.btr-cover-nav{grid-template-columns:repeat(2,1fr);gap:8px}#btr-about{width:100vw;height:100svh;max-height:100svh;border:0;box-shadow:none}.btr-about-link{display:none}}
 @media(max-width:580px){.site-header{gap:10px}.site-header .wordmark{font-size:28px;letter-spacing:-1px}.btr-header-button.gallery{display:none}.btr-header-button{margin-right:2px;min-height:38px}.site-header .text-button{gap:6px}.btr-about-link{display:none}}
 @media(max-width:400px){.site-header .wordmark{font-size:22px}.site-header{padding:0 12px}}
+
+/* The house logo: rider + BreakThyRule + anonymous archive, used wherever a header names the brand. */
+.btr-logo{display:block;width:auto;max-width:100%;height:auto}
+.site-header .btr-logo-link{display:flex;align-items:center;flex-shrink:0;letter-spacing:0}
+.site-header .btr-logo{height:60px}
+.btr-logo-small{height:34px;margin-bottom:6px}
+.btr-logo-plate{height:clamp(54px,7vw,84px);margin:0 auto 10px}
+.btr-kicker{border-top:2px solid var(--btr-ink);padding-top:8px}
+.btr-gallery-head h2 small{display:flex;align-items:center;gap:10px}
+.btr-logo-head{height:30px}
+@media(max-width:580px){.site-header .btr-logo{height:40px}.btr-logo-plate{height:46px}.btr-logo-head{height:24px}}
+@media(max-width:400px){.site-header .btr-logo{height:34px}}
+.site-header .btr-header-button,.site-header .btr-header-button span{color:var(--btr-ink)!important;text-shadow:none}
