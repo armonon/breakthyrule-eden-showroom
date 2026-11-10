@@ -6,6 +6,8 @@
  const graphics=assets.graphics||[],favs=assets.favs||[],adverts=assets.adverts||[];
  const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
  const rand=(a,b)=>a+Math.random()*(b-a);
+ const LOGO='/assets/brand/logo.webp?v=1';
+ const logo=(cls='')=>el('img',{className:'btr-logo '+cls,src:LOGO,alt:'BreakThyRule, anonymous archive',width:1400,height:381,decoding:'async'});
  const pick=list=>list[Math.floor(Math.random()*list.length)];
  const clickThrough=id=>()=>document.getElementById(id)?.click();
  const shuffle=list=>{const a=list.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
@@ -64,7 +66,7 @@
  function showTab(key){
   activeTab=key;const list=tabsDef.find(t=>t[0]===key)[2];
   for(const [k,b] of tabButtons)b.setAttribute('aria-selected',String(k===key));
-  galleryTitle.replaceChildren(el('small',{textContent:'BREAKTHYRULE / '+subtitles[key][0]}),subtitles[key][1]);
+  galleryTitle.replaceChildren(el('small',{},[logo('btr-logo-head'),el('span',{textContent:subtitles[key][0]})]),subtitles[key][1]);
   search.hidden=key!=='graphics';
   const query=key==='graphics'?search.value.trim().toLowerCase():'';
   const shown=query?list.filter(item=>item.name.toLowerCase().includes(query)):list;
@@ -94,7 +96,7 @@
  const aboutCollage=el('div',{className:'btr-about-collage'});aboutCollage.setAttribute('aria-hidden','true');
  const aboutGo=(label,action)=>{const b=el('button',{type:'button',className:'btr-btn',textContent:label});b.onclick=()=>{about.close();action();};return b;};
  about.append(
-  el('header',{className:'btr-gallery-head'},[el('h2',{id:'btr-about-title'},[el('small',{textContent:'BREAKTHYRULE / ABOUT'}),'Break thy rule']),aboutClose]),
+  el('header',{className:'btr-gallery-head'},[el('h2',{id:'btr-about-title'},[el('small',{},[logo('btr-logo-head'),el('span',{textContent:'ABOUT'})]),'Break thy rule']),aboutClose]),
   el('div',{className:'btr-about-body'},[
    aboutCollage,
    el('div',{className:'btr-about-copy'},[
@@ -191,6 +193,7 @@ const coverNav=el('nav',{className:'btr-cover-nav'},[
   navButton('ABOUT',()=>openAbout())
  ]);coverNav.setAttribute('aria-label','Break Thy Rule sections');
  const plate=el('div',{className:'btr-plate'},[
+  logo('btr-logo-plate'),
   el('div',{className:'btr-kicker'},[el('span',{textContent:'CHAPTER 00'}),el('span',{textContent:'IN THE BEGINNING'}),el('span',{textContent:'EST. EDEN'})]),
   wordmark,
   el('p',{className:'btr-tagline',textContent:'A CODEX WORN ON THE BODY'}),

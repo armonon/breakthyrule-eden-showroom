@@ -15,7 +15,7 @@
  <link rel="stylesheet" href="/tree-snake.css?v=1">
  <link rel="stylesheet" href="/expedition.css?v=1">
  <link rel="stylesheet" href="/shop.css?v=1">
- <link rel="stylesheet" href="/breakthyrule-cover.css?v=4">
+ <link rel="stylesheet" href="/breakthyrule-cover.css?v=6">
  <script defer="" src="/assets/three.min.js"></script>
  <script defer="" src="/assets/gltf-loader.js?v=1"></script>
  <script defer="" src="/asset-loader.js?v=2"></script>
@@ -68,12 +68,12 @@
  <script defer="" src="/player-motion.js?v=1"></script>
  <script defer="" src="/camera-sway.js?v=1"></script>
 <script defer="" src="/breakthyrule-assets.js?v=1"></script>
-<script defer="" src="/breakthyrule-cover.js?v=3"></script>
+<script defer="" src="/breakthyrule-cover.js?v=4"></script>
 <script defer="" src="/app.js?v=72"></script>
 </head>
 <body>
  <header class="site-header">
-  <a class="wordmark" href="/" aria-label="Break Thy Rule showroom home">BREAKTHYRULE</a>
+  <a class="wordmark btr-logo-link" href="/" aria-label="Break Thy Rule showroom home"><img class="btr-logo" src="/assets/brand/logo.webp?v=1" alt="BreakThyRule, anonymous archive" width="1400" height="381"></a>
   <span class="header-label">A CODEX WORN ON THE BODY</span>
   <div class="header-actions"><button class="icon-button" id="open-residents" aria-label="Garden residents" title="Garden residents" disabled=""><i data-lucide="drama"></i></button><button class="text-button" id="open-library">LIBRARY</button><button class="text-button" id="view-product" aria-label="Shop garment photos">SHOP <span aria-hidden="true">↗</span></button></div>
  </header>
@@ -153,7 +153,7 @@
   <footer><button id="resident-concepts" class="text-button"><i data-lucide="images"></i>Full-body concepts</button></footer>
  </dialog>
  <dialog id="shop-dialog" aria-labelledby="shop-title">
-  <header class="shop-header"><div class="shop-heading"><small>BREAKTHYRULE</small><h2 id="shop-title">Shop the collection</h2></div><span id="shop-count" class="shop-count" role="status"></span><button id="close-shop" class="icon-button" aria-label="Close shop" title="Close shop"><i data-lucide="x"></i></button></header>
+  <header class="shop-header"><div class="shop-heading"><img class="btr-logo btr-logo-small" src="/assets/brand/logo.webp?v=1" alt="BreakThyRule" width="1400" height="381"><h2 id="shop-title">Shop the collection</h2></div><span id="shop-count" class="shop-count" role="status"></span><button id="close-shop" class="icon-button" aria-label="Close shop" title="Close shop"><i data-lucide="x"></i></button></header>
   <div class="shop-filters"><label class="shop-search"><i data-lucide="search"></i><input id="shop-search" type="search" aria-label="Search garments" placeholder="Search garments" autocomplete="off"><button id="shop-clear-search" aria-label="Clear search" title="Clear search" hidden=""><i data-lucide="x"></i></button></label><select id="shop-category" aria-label="Garment category"><option value="">All garments</option></select></div>
   <div class="shop-scroll"><ul id="shop-grid" aria-label="Garments"></ul><div id="shop-empty" hidden=""><p>No garments found.</p><button id="shop-reset">Clear filters</button></div></div>
  </dialog>
