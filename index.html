@@ -13,7 +13,7 @@
  <link rel="stylesheet" href="/stemdeck-panel.css?v=1">
  <link rel="stylesheet" href="/community-library.css?v=1">
  <link rel="stylesheet" href="/tree-snake.css?v=1">
- <link rel="stylesheet" href="/expedition.css?v=1">
+ <link rel="stylesheet" href="/expedition.css?v=20261112-integrated">
  <link rel="stylesheet" href="/shop.css?v=1">
  <link rel="stylesheet" href="/combat.css?v=9">
  <link rel="stylesheet" href="/battle-arena.css?v=8">
@@ -48,7 +48,7 @@
  <script defer="" src="/pyramid-gathering.js?v=3"></script>
  <script defer="" src="/road-pyramid.js?v=4"></script>
  <script defer="" src="/assets/roof-heights.js?v=2"></script>
- <script defer="" src="/night-district.js?v=10"></script>
+ <script defer="" src="/night-district.js?v=20261112-integrated"></script>
  <script defer="" src="/night-road.js?v=11"></script>
  <script defer="" src="/eden-photoreal.js?v=2"></script>
  <script defer="" src="/eden-skybox.js?v=5"></script>
@@ -88,8 +88,8 @@
  <script defer="" src="/eden-secrets.js?v=2"></script>
  <script defer="" src="/eden-extras.js?v=2"></script>
  <script defer="" src="/assets/night-pathfinding.js?v=1"></script>
- <script defer="" src="/solo-expedition.js?v=2"></script>
- <script defer="" src="/expedition.js?v=2"></script>
+ <script defer="" src="/solo-expedition.js?v=20261112-integrated"></script>
+ <script defer="" src="/expedition.js?v=20261112-integrated"></script>
  <script defer="" src="/player-motion.js?v=5"></script>
  <script defer="" src="/parkour.js?v=7"></script>
  <script defer="" src="/player-movement.js?v=2"></script>
@@ -100,9 +100,9 @@
  <script defer="" src="/combat.js?v=16"></script>
  <script defer="" src="/battle-arena.js?v=16"></script>
  <script defer="" src="/footsteps.js?v=1"></script>
- <script defer="" src="/play-menu.js?v=11"></script>
+ <script defer="" src="/play-menu.js?v=12-integrated"></script>
  <script defer="" src="/touch-controls.js?v=3"></script>
-<script defer="" src="/app.js?v=101"></script>
+<script defer="" src="/app.js?v=102-integrated"></script>
 </head>
 <body>
  <header class="site-header">
@@ -120,6 +120,7 @@
     <p id="night-event" role="status"></p><div id="night-danger" role="status"></div>
     <div class="night-tools">
      <button id="night-flash" aria-label="Flashlight" title="Flashlight" aria-pressed="true"><i data-lucide="flashlight"></i></button>
+     <button id="night-flare" hidden="" aria-label="Fire a nonlethal flare" title="Flare (G)">Flare · 3</button>
      <button id="night-journal-open" aria-label="Read recovered pages" title="Read recovered pages"><i data-lucide="book-open"></i></button>
      <button id="night-sound" aria-label="Night ambience" title="Night ambience" aria-pressed="false"><i data-lucide="audio-lines"></i></button>
      <button id="night-chat-open" aria-label="Party chat" title="Party chat"><i data-lucide="messages-square"></i></button>
@@ -155,6 +156,7 @@
    <form id="night-join-form"><label>Expedition code<input id="night-join-code" maxlength="6" minlength="6" pattern="[a-zA-Z]{6}" autocomplete="off" required=""></label><button id="night-join" type="submit">Join party</button></form>
   </div>
   <div id="night-room" hidden=""><p>Expedition <strong id="night-code"></strong></p><ul id="night-party"></ul><div class="night-buttons"><button id="night-start">Begin expedition</button><button id="night-resume">Return to expedition</button><button id="night-abandon">Leave party</button></div></div>
+  <p class="night-exploration-hint">Solo: explore first, then ring the brass bell outside the Moon Temple to begin the hunt. E interacts. G fires a limited nonlethal flare; F keeps the flashlight.</p>
   <p id="night-error" role="alert"></p>
  </dialog>
  <dialog id="night-journal" aria-labelledby="night-journal-title"><header class="night-heading"><div><small>THE EMPTY BINDING</small><h2 id="night-journal-title">Recovered pages</h2></div><button id="night-journal-close" class="icon-button" aria-label="Close journal" title="Close journal"><i data-lucide="x"></i></button></header><p id="night-journal-empty">The binding is empty.</p><ol id="night-journal-list"></ol></dialog>

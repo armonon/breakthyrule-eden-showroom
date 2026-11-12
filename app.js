@@ -673,7 +673,7 @@ const play=window.createPlayMenu?.({nav:document.querySelector('.view-nav'),afte
   {id:'jester',title:'FIGHT THE JESTER',text:'The Violet Trickster dances by the museum. Punch him and he fights back: uppercuts, tackles and taunts.',keys:'F JAB · G HAYMAKER · Q BLOCK',run:goToJester},
   {id:'range',title:'FIRING RANGE',text:'Steel targets and posts on the brick road, beyond the hidden door. Try every weapon.',keys:'1–7 DRAW · CLICK FIRE · X PUT AWAY',available:finePointerOnly,note:'Needs a mouse and keyboard.',
    run(){rangeLaunch.click();play?.hint('range','1–7 DRAW · CLICK TO FIRE · WHEEL SWAPS · X PUTS IT AWAY · ? FOR ALL CONTROLS');}},
-  {id:'expedition',title:'BEYOND EDEN',text:'A night expedition through the old civilization, alone or with a party. Collect the lost pages; keep away from the Attendant.',keys:'E COLLECT · F FLASH',run:()=>nightLaunch.click()},
+  {id:'expedition',title:'BEYOND EDEN',text:'Explore the old civilization. In solo, ring the temple bell to begin the hunt, then recover eight pages. Three defensive flares buy time.',keys:'E INTERACT · F FLASHLIGHT · G FLARE',run:()=>nightLaunch.click()},
   {id:'arena',title:'ONLINE ARENA',text:'Swords and crossbows against other visitors.',keys:'1 / 2 WEAPONS · TAB SCORES',available:()=>!!window.showroomDeployment?.realtime,note:'Online PvP with swords and crossbows. Opens when the live server is running.',run:()=>arenaLaunch.click()}
  ]});
 

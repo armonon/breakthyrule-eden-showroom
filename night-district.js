@@ -148,6 +148,13 @@ window.createNightDistrict=function(T,scene,{stone,leafMat,layout,reduced}){
     for(let y=0;y<top-.01;y+=1.275){const h=Math.min(1.275,top-y);box(p,crate,0,y+h/2,0,2,h,2);}
     walls.push([x,z,2,2,top]);climbs.push({x,z,top,id:s.id});});
   }}
+ // The expedition begins deliberately at this bell, in the existing temple approach.
+ const templeBell=new T.Group();templeBell.name='Moon Temple hunt bell';templeBell.position.set(-12,0,-32.5);root.add(templeBell);
+ for(const x of [-.72,.72])box(templeBell,charcoal,x,1.35,0,.11,2.7,.11);
+ box(templeBell,brass,0,2.65,0,1.6,.12,.16);
+ mesh(templeBell,new T.CylinderGeometry(.2,.48,.65,16,1,true),brass,0,2.12,0);
+ mesh(templeBell,orb,brass,0,1.8,0,.095,.13,.095);
+ const bellSign=new T.Mesh(new T.PlaneGeometry(1.7,.85),new T.MeshBasicMaterial({map:glyphTexture('RING TO BEGIN'),side:T.DoubleSide}));bellSign.position.set(0,1.05,.12);templeBell.add(bellSign);
  // Collapse repeated architecture to instanced batches, preserving real geometry at low draw cost.
  staticRoot.updateMatrixWorld(true);const batches=new Map();staticRoot.traverse(o=>{if(!o.isMesh)return;const key=o.geometry.uuid+o.material.uuid;if(!batches.has(key))batches.set(key,{geometry:o.geometry,material:o.material,matrices:[]});batches.get(key).matrices.push(o.matrixWorld.clone());});
  root.remove(staticRoot);for(const batch of batches.values()){const m=new T.InstancedMesh(batch.geometry,batch.material,batch.matrices.length);batch.matrices.forEach((matrix,i)=>m.setMatrixAt(i,matrix));m.receiveShadow=true;m.computeBoundingSphere?.();root.add(m);}
@@ -163,7 +170,7 @@ window.createNightDistrict=function(T,scene,{stone,leafMat,layout,reduced}){
  const arms=[];for(const side of [-1,1]){const arm=new T.Group();arm.position.set(side*.31,2.74,0);mesh(arm,shaft,robe,side*.08,-.75,0,.065,1.6,.065);mesh(arm,orb,mask,side*.08,-1.6,0,.055,.18,.055);arm.rotation.z=side*.10;watcher.add(arm);arms.push(arm);}
  box(watcher,brass,0,2.3,.245,.04,.75,.035);const sigil=mesh(watcher,new T.TorusGeometry(.12,.018,6,24),brass,0,2.61,.24);
  let snapshot=null;
- return {root,watcher,walls,lamps,setPages,setState(value){if(value&&value.code!==snapshot?.code)watcher.position.set(value.watcher.x,0,value.watcher.z);snapshot=value;watcher.visible=!!value&&value.phase==='playing';if(value)setPages(value.pages,value.collected);else pageRoot.visible=false;},
+ return {root,watcher,walls,lamps,setPages,setState(value){if(value&&value.code!==snapshot?.code)watcher.position.set(value.watcher.x,0,value.watcher.z);snapshot=value;watcher.visible=!!value&&value.phase==='playing'&&value.huntStarted!==false;if(value)setPages(value.pages,value.collected);else pageRoot.visible=false;},
   // feet: the height of the player's feet, when known: walls lower than a step up from there do not block.
   blocks(p,feet=null){return walls.some(([x,z,w,d,h=99])=>Math.abs(p.x-x)<w/2+.3&&Math.abs(p.z-z)<d/2+.3&&(feet==null||h>feet+.45));},surfaces,climbs,
   clearGround(x,z){if(layout.arena&&Math.hypot(x-layout.arena.x,z-layout.arena.z)<layout.arena.r)return true;return layout.landmarks.some(s=>Math.abs(x-s.x)<s.w/2+3&&z-s.z>-s.d/2-4&&z-s.z<s.d/2+9)||layout.landmarks.some(s=>Math.abs(z-(s.z+s.d/2+3))<1.8&&x>Math.min(s.x,11.7)-1&&x<Math.max(s.x,11.7)+1);},
