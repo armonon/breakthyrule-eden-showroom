@@ -41,16 +41,29 @@
    const start=nearest(a),end=nearest(b);
    return finder.findPath(start[0]-minX,start[1]-minZ,end[0]-minX,end[1]-minZ,grid.clone()).map(([x,z])=>[x+minX,z+minZ]);
   }
+  const temple=layout.landmarks.find(s=>s.id==='temple');
+  const bell={x:temple?.x??-12,z:temple?temple.z+temple.d/2+2.5:-32.5};
+  const flareRules={capacity:3,range:14,duration:4,cooldown:6};
   let room=null,started=0,lastTick=0,path=[],repath=0,contact=0,budget=.5,budgetAt=0;
   function snapshot(){
    if(!room)return null;
-   return structuredClone({...room,serverTime:clock(),elapsed:Math.max(0,Math.floor(clock()-started))});
+   return structuredClone({...room,serverTime:clock(),elapsed:room.huntStarted?Math.max(0,Math.floor(clock()-started)):0});
   }
   function tick(){
    if(!room)return null;
    const now=clock(),dt=Math.min(.2,Math.max(0,now-lastTick));lastTick=now;
    if(room.phase!=='playing')return snapshot();
    const p=room.players[0],w=room.watcher,count=room.collected.length;
+   if(!room.huntStarted){w.state='waiting';return snapshot();}
+   if(now<w.repelledUntil){
+    w.state='repelled';contact=0;p.dread=Math.max(0,p.dread-dt*.3);
+    const dx=w.x-p.x,dz=w.z-p.z,distance=Math.hypot(dx,dz);
+    if(distance>.01){
+     const x=w.x+dx/distance*dt*2,z=w.z+dz/distance*dt*2;
+     if(x>=minX&&x<=maxX&&z>=minZ&&z<=maxZ&&clear([w.x,w.z],[x,z],.48)){w.x=x;w.z=z;}
+    }
+    path=[];repath=now;return snapshot();
+   }
    if(now-started<14){w.state='waiting';return snapshot();}
    const dx=w.x-p.x,dz=w.z-p.z,distance=Math.hypot(dx,dz);
    const sees=distance<30&&distance>.01&&(Math.sin(p.yaw)*dx+Math.cos(p.yaw)*dz)/distance>.87&&clear([p.x,p.z],[w.x,w.z]);
@@ -80,7 +93,7 @@
    if(data.action==='solo'){
     const now=clock(),pages=layout.pages.map(p=>{const s=p.sockets[Math.floor(random()*p.sockets.length)];return {id:p.id,title:p.title,site:p.site,x:s[0],z:s[1]};});
     started=lastTick=budgetAt=now;path=[];repath=0;contact=0;budget=.5;
-    room={code:'SOLO',solo:true,phase:'playing',selfId:'wanderer',host:'wanderer',pages,collected:[],chat:[],message:'Find eight pages. Reach the pyramid.',players:[{id:'wanderer',name:'Wanderer',character:null,x:layout.spawn[0],z:layout.spawn[1],yaw:Math.PI,status:'alive',dread:0,seq:-1}],watcher:{x:11.7,z:-82,yaw:0,state:'waiting'}};
+    room={code:'SOLO',solo:true,phase:'playing',selfId:'wanderer',host:'wanderer',pages,collected:[],chat:[],huntStarted:false,huntStartedAt:null,bell,flareRules,message:'Explore safely. Ring the bell outside the Moon Temple to begin the hunt.',players:[{id:'wanderer',name:'Wanderer',character:null,x:layout.spawn[0],z:layout.spawn[1],yaw:Math.PI,status:'alive',dread:0,seq:-1,flares:flareRules.capacity,flareReadyAt:0,flareFiredAt:null}],watcher:{x:11.7,z:-82,yaw:0,state:'waiting',repelledUntil:0}};
     return {token:'browser-solo',...snapshot()};
    }
    if(!room)throw Error('Enter the night district first.');
@@ -99,7 +112,25 @@
       if(room.collected.length===8&&Math.abs(p.x-layout.exit[0])<1.35&&p.z<layout.exit[1]+1.1){p.status='escaped';room.phase='won';room.message='The ceremony has begun.';}
      }
     }
+   }else if(data.action==='ring-bell'){
+    if(room.phase!=='playing'||p.status!=='alive')throw Error('This expedition has ended.');
+    if(room.huntStarted)throw Error('The bell has already sounded.');
+    if(Math.hypot(p.x-bell.x,p.z-bell.z)>2.5||!clear([p.x,p.z],[bell.x,bell.z]))throw Error('Move closer to the Moon Temple bell.');
+    room.huntStarted=true;room.huntStartedAt=started=now;contact=0;
+    room.message='The bell has sounded. Find eight pages, then reach the pyramid. G fires a flare.';
+   }else if(data.action==='flare'){
+    if(room.phase!=='playing'||p.status!=='alive'||!room.huntStarted)throw Error('Flares are reserved for the hunt.');
+    if(p.flares<=0)throw Error('No flares remaining.');
+    if(now<p.flareReadyAt)throw Error('The flare launcher is cooling down.');
+    p.flares--;p.flareReadyAt=now+flareRules.cooldown;p.flareFiredAt=now;
+    const w=room.watcher,dx=w.x-p.x,dz=w.z-p.z,distance=Math.hypot(dx,dz);
+    const aimed=distance<.01||(Math.sin(p.yaw)*dx+Math.cos(p.yaw)*dz)/distance>=.65;
+    if(distance<=flareRules.range&&aimed&&clear([p.x,p.z],[w.x,w.z])){
+     w.repelledUntil=now+flareRules.duration;w.state='repelled';contact=0;path=[];
+     room.message='The Attendant recoils from the light. Run. '+p.flares+' flares left.';
+    }else room.message='Flare spent. Face the Attendant within 14 metres with a clear view. '+p.flares+' left.';
    }else if(data.action==='collect'){
+    if(!room.huntStarted)throw Error('Ring the Moon Temple bell before collecting pages.');
     const page=room.pages.find(q=>q.id===data.page);
     if(room.phase!=='playing'||p.status!=='alive'||!page||Math.hypot(p.x-page.x,p.z-page.z)>2.5||!clear([p.x,p.z],[page.x,page.z]))throw Error('Move closer to the page.');
     if(!room.collected.includes(page.id)){room.collected.push(page.id);room.message=room.collected.length===8?'Eight pages. The pyramid is open.':'You found '+page.title+'.';}
