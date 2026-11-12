@@ -1,0 +1,1 @@
+{"package":"three","version":"0.187.0","registry":"https://registry.npmjs.org/three","npm_tarball_shasum":"face29ee2de9bcc31a1b573a76f224e35e0b2894","files":["three.module.js","three.core.js","THREE-LICENSE.txt"],"note":"Official npm tarball, unpacked without executing scripts. The arena does not load the combined showroom bundle."}

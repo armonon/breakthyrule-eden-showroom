@@ -1,0 +1,14 @@
+{
+  "commit": "8d48db4855665537946622c68a08096a4b58a3fe",
+  "note": "GitHub root is a distributable layout. Lillypad local root has dist/ and additional source; do not assume paths correspond.",
+  "files": {
+    "index.html": "a04160e8df7463101e583c4943d128cb49a906ff06c6ec15dd01dafd2e9214fb",
+    "netlify.toml": "54883cbf649f1a05829aa02b0d171048eccf84cc172884c469b28c986dc9a1e2",
+    "package.json": "a8bc8809b488d12d9418328642dfaa59c8ebfddf22c75ba8c9cc28648dcb8b1a",
+    "player-motion.js": "0908144852a97692330c3281beb2b6f3518512464c146eb55bc6a785231322dc",
+    "parkour.js": "3abcb6d4e6bf5d263f46583b780ffe5b33973647f1c7c41484158b0a56b99a3a",
+    "solo-expedition.js": "4771883c058a5880023c273756e98c7c110c15d4c4c4f44ce4bc40d76a6d3cd4",
+    "night-district.js": "604977300d1945860bd819e1cc28cf1433922a861ea0a3ee368b1b11fa2425fe",
+    "night-layout.json": "3507f0910a2a33de1deab2187864ab3d2f89274022ba5aedfb066031f662719c"
+  }
+}

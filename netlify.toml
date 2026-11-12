@@ -58,6 +58,22 @@ force = false
 
   [redirects.headers]
 
+# Additive v2 preview routes. Does not enable a hosted room service.
+[[redirects]]
+from = "/arena"
+to = "/arena-v2/index.html"
+status = 200
+
+[[redirects]]
+from = "/arena/"
+to = "/arena-v2/index.html"
+status = 200
+
+[[redirects]]
+from = "/showroom/"
+to = "/index.html"
+status = 200
+
 [[redirects]]
 from = "/api/*"
 to = "/preview-api-unavailable.json"

@@ -1,0 +1,8 @@
+{
+  "status": "development-preview-not-production-ready",
+  "baseline": "8d48db4855665537946622c68a08096a4b58a3fe",
+  "verified": ["40 new automated tests", "4 legacy server-world tests", "module syntax", "six-player HTTP API integration"],
+  "blocked": ["Lillypad source comparison", "browser visual smoke", "named-device performance", "production identity/database/hosting access"],
+  "not_implemented": ["Rapier jointed ragdoll", "authored animation retargeting and IK", "existing character handoff", "WebSocket prediction/reconciliation", "persistent generation leases", "production account-bound reconnect", "party chat", "full art and sound pass"],
+  "release_requirements": ["solo and six-person loop", "all page routes tested", "10-minute route", "30-minute shared endurance", "desktop p99 <=25ms target measured", "mobile 30fps target measured", "showroom regression", "compatible preview", "rollback smoke"]
+}

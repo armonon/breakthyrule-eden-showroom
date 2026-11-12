@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#101818" />
+    <title>Beyond Eden · Night District</title>
+    <link rel="stylesheet" href="/arena-v2/arena.css" />
+  </head>
+  <body>
+    <canvas id="world" aria-label="Night District game view"></canvas>
+    <header>
+      <a class="brand" href="/">BREAK THY RULE <span>BEYOND EDEN</span></a>
+      <div id="session-label">LOCAL PLAYTEST · v2</div>
+      <button id="menu-button" aria-label="Open settings">
+        Menu <kbd>Esc</kbd>
+      </button>
+    </header>
+    <div id="hud" hidden>
+      <div class="objective">
+        <small id="phase">EXPLORATION</small
+        ><strong id="objective"
+          >Learn the rooftops. Ring the temple bell when ready.</strong
+        >
+        <div id="progress">
+          <span id="page-count">0 / 8 pages</span><span id="ammo">3 flares</span
+          ><span id="movement">Grounded</span>
+        </div>
+      </div>
+      <div id="reticle" aria-hidden="true">+</div>
+      <div id="prompt" role="status"></div>
+      <div id="event" role="status" aria-live="polite"></div>
+      <div id="party"></div>
+      <div id="stats"></div>
+    </div>
+    <main id="welcome" class="panel">
+      <p class="eyebrow">A WORLD BEYOND THE SHOWROOM</p>
+      <h1>The Night<br /><em>District.</em></h1>
+      <p>
+        Explore the roofs. Learn the way back.<br />When the bell rings, you are
+        no longer alone.
+      </p>
+      <div class="rule"></div>
+      <div class="steps">
+        <span><b>01</b> Explore freely</span
+        ><span><b>02</b> Find eight pages</span
+        ><span><b>03</b> Reach the pyramid</span>
+      </div>
+      <button id="solo" class="primary">Enter solo <span>↗</span></button>
+      <details>
+        <summary>Private room playtest</summary>
+        <p class="note">
+          Requires the local arena server. These temporary room identities are
+          not Eden accounts. Hosted co-op is not enabled.
+        </p>
+        <label
+          >Your display name<input
+            id="name"
+            maxlength="24"
+            value="Wanderer"
+            autocomplete="nickname"
+        /></label>
+        <div class="row">
+          <button id="create">Create room</button
+          ><input
+            id="room-code"
+            aria-label="Room code"
+            maxlength="16"
+            placeholder="ROOM CODE"
+          /><button id="join">Join</button>
+        </div>
+      </details>
+      <p id="error" role="alert"></p>
+      <p class="note">
+        Development course · procedural characters and collision prototype.<br />Existing
+        Eden remains available. No progress or purchases are changed.
+      </p>
+      <a href="/">← Return to Eden</a>
+    </main>
+    <dialog id="settings">
+      <form method="dialog">
+        <div class="row">
+          <h2>Make it yours</h2>
+          <button aria-label="Close settings">×</button>
+        </div>
+        <p class="note">
+          Solo pauses while this menu is open. A shared hunt keeps moving.
+        </p>
+        <label
+          >View<select id="view">
+            <option value="third">Third person</option>
+            <option value="first">First person</option>
+          </select></label
+        ><label
+          >Quality<select id="quality">
+            <option value="high">Desktop</option>
+            <option value="low">Light / mobile</option>
+          </select></label
+        ><label
+          >Look sensitivity<input
+            id="sensitivity"
+            type="range"
+            min="0.5"
+            max="2"
+            step="0.1" /></label
+        ><label
+          >Aim assistance<select id="assist">
+            <option value="off">Off</option>
+            <option value="light">Light</option>
+            <option value="standard">Standard</option>
+          </select></label
+        ><label><input id="motion" type="checkbox" /> Camera motion</label
+        ><label><input id="sound" type="checkbox" /> Sound</label>
+        <div class="controls">
+          <b>Move</b><span>WASD / arrows</span><b>Look</b
+          ><span>Drag or click Lock mouse</span><b>Jump / climb</b
+          ><span>Space</span><b>Sprint / crouch</b><span>Shift / C</span
+          ><b>Interact</b><span>E</span><b>Bail / recover</b
+          ><span>B / Space</span><b>Drop</b><span>X</span><b>Flare / reload</b
+          ><span>F / R</span><b>Camera</b><span>V</span><b>Exploration retry</b
+          ><span>T</span>
+        </div>
+        <button id="lock" type="button">Lock mouse</button
+        ><button id="retry" type="button">Retry exploration position</button
+        ><button id="new-run" type="button">New solo run</button
+        ><a href="/">Leave for Eden ↗</a>
+      </form>
+    </dialog>
+    <div id="touch" hidden>
+      <div id="joystick" aria-label="Movement joystick"><i></i></div>
+      <div class="touch-actions">
+        <button data-action="interact">E</button
+        ><button data-action="jump">↑</button
+        ><button data-action="flare">Flare</button
+        ><button data-action="bail">Bail</button
+        ><button data-action="view">View</button
+        ><button data-action="reload">Reload</button
+        ><button data-action="crouch">Crouch</button>
+      </div>
+    </div>
+    <script type="module">
+      import("/arena-v2/client.mjs").catch((error) => {
+        document.getElementById("error").textContent =
+          "Arena files did not load. Reload to retry. " + error.message;
+        for (const id of ["solo", "create", "join"])
+          document.getElementById(id).disabled = true;
+      });
+    </script>
+  </body>
+</html>
