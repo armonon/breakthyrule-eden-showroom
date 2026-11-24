@@ -66,7 +66,8 @@ test('actual arena listeners support rebound attacks, blocking and score release
 test('actual battle listeners remap loot, heal and scores without consuming editing input',()=>{
  const f=fixture('battle'),source=read('battle-arena.js'),start=source.indexOf("   document.addEventListener('keydown'"),end=source.indexOf('\n  }',start);
  f.s.hud={el:{querySelector:f.s.q},update(){}};
- vm.runInContext('let active=true;function interact(){counts.loot++;}function useHeal(){counts.heal++;}',f.s);vm.runInContext(source.slice(start,end),f.s);
+ // This input-mapping fixture has no active hold; heldStrike is outside the extracted listener.
+ vm.runInContext('let active=true;function heldStrike(){return false;}function interact(){counts.loot++;}function useHeal(){counts.heal++;}',f.s);vm.runInContext(source.slice(start,end),f.s);
  f.set('loot','KeyL');f.set('heal','KeyU');f.set('scores','KeyJ');
  f.dispatch(f.event('f','KeyF'));assert.equal(f.s.counts.loot,0);f.dispatch(f.event('l','KeyL'));assert.equal(f.s.counts.loot,1);
  f.dispatch(f.event('u','KeyU'));assert.equal(f.s.counts.heal,1);f.dispatch(f.event('u','KeyU','keydown',{target:{tagName:'TEXTAREA'}}));assert.equal(f.s.counts.heal,1);
