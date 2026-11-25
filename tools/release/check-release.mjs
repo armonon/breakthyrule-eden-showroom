@@ -94,17 +94,40 @@ if(seen.has(exhibition)){
 }
 
 // Follow static module dependencies and each public entry's actual script/style URLs.
+const importMap=new Map();
+for(const {name,text} of queue){
+  if(!name.endsWith('.html'))continue;
+  for(const script of text.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)){
+    if(!/\btype\s*=\s*(["'])importmap\1/i.test(script[1]))continue;
+    try{
+      const parsed=JSON.parse(script[2]);
+      for(const [specifier,target] of Object.entries(parsed.imports||{})){
+        if(typeof target!=='string'||importMap.has(specifier)&&importMap.get(specifier)!==target)throw Error('conflicting import map entry '+specifier);
+        importMap.set(specifier,target);
+      }
+    }catch(error){fail(name+' has an invalid import map: '+error.message);}
+  }
+}
+function mappedImport(specifier){
+  if(/^(?:\/|\.\.?\/)/.test(specifier))return specifier;
+  if(importMap.has(specifier))return importMap.get(specifier);
+  const prefix=[...importMap.keys()].filter(key=>key.endsWith('/')&&specifier.startsWith(key)).sort((a,b)=>b.length-a.length)[0];
+  return prefix?importMap.get(prefix)+specifier.slice(prefix.length):null;
+}
 while(queue.length){
   const {name,text}=queue.shift();if(visited.has(name))continue;visited.add(name);
   const urls=[];
   if(name.endsWith('.html')){
     for(const m of text.matchAll(/<script\b[^>]*\bsrc\s*=\s*['"]([^'"]+)['"]/gi))urls.push(m[1]);
+    for(const script of text.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi))if(/\btype\s*=\s*(["'])importmap\1/i.test(script[1])){
+      try{for(const target of Object.values(JSON.parse(script[2]).imports||{}))if(typeof target==='string'&&!target.endsWith('/'))urls.push(target);}catch{}
+    }
     for(const m of text.matchAll(/<link\b[^>]*>/gi))if(/\brel\s*=\s*['"]stylesheet['"]/i.test(m[0])){
       const href=m[0].match(/\bhref\s*=\s*['"]([^'"]+)['"]/i);if(href)urls.push(href[1]);
     }
   }else if(/\.m?js$/.test(name)){
-    for(const m of text.matchAll(/\b(?:import|export)\s+(?:[^;\n]*?\s+from\s*)?['"]([^'"]+)['"]/g))if(/^(?:\/|\.\.?\/)/.test(m[1]))urls.push(m[1]);
-    for(const m of text.matchAll(/\bimport\(\s*['"]([^'"]+)['"]\s*\)/g))if(/^(?:\/|\.\.?\/)/.test(m[1]))urls.push(m[1]);
+    for(const m of text.matchAll(/\b(?:import|export)\s+(?:[^;\n]*?\s+from\s*)?['"]([^'"]+)['"]/g)){const resolved=mappedImport(m[1]);if(resolved)urls.push(resolved);}
+    for(const m of text.matchAll(/\bimport\(\s*['"]([^'"]+)['"]\s*\)/g)){const resolved=mappedImport(m[1]);if(resolved)urls.push(resolved);}
   }else if(name.endsWith('.css'))for(const m of text.matchAll(/@import\s+(?:url\(\s*)?['"]([^'"]+)['"]/g))urls.push(m[1]);
   for(const url of urls){const dependency=localUrl(url,name);if(dependency)requireFile(dependency,'referenced by '+name);}
 }
