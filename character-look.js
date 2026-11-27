@@ -87,10 +87,10 @@
 	  diffuseColor.rgb *= 1.0 + ( texture2D( btrWeave, btrUv ).r - 0.55 ) * ${strength.toFixed(2)} * btrFade; }
 	#endif`);});
  }
- // Secondary motion. Hair below the ears and cloth below the waist are not rigid: each trails a little behind the
+ // Secondary motion. Hair below the ears and cloth below the chest are not rigid: each trails a little behind the
  // head or hips when they move and swings back, and drifts slightly at rest. The amount grows towards the tips and
  // the hem (read from each vertex's height in the rest pose), so roots and waistbands stay put.
- const SWAY={hair:{reach:.085,stiff:70,damp:5.5,drift:.006},cloth:{reach:.045,stiff:120,damp:9,drift:.0025}};
+ const SWAY={hair:{reach:.085,stiff:70,damp:5.5,drift:.006},cloth:{reach:.08,stiff:60,damp:5,drift:.006}};
  function swayable(T,material,kind){
   if(material.userData.btrSway)return material.userData.btrSway;
   const u=material.userData.btrSway={kind,lag:{value:new T.Vector3()},span:{value:new T.Vector4(0,-1,9,10)},time:{value:0}};
@@ -109,7 +109,7 @@
    for(const mesh of model.meshes)for(const m of Array.isArray(mesh.material)?mesh.material:[mesh.material])if(m&&test(m.name||''))mats.add(swayable(T,m,kind));
    if(!mats.size)continue;
    model.root.updateWorldMatrix(true,true);const y=model.root.worldToLocal(b.getWorldPosition(new T.Vector3())).y,k=(model.height||1.75)/1.75;
-   const span=kind==='hair'?[y+.07*k,y-.26*k,9,10]:[y+.1*k,y-.17*k,.3*k,.42*k];
+   const span=kind==='hair'?[y+.07*k,y-.26*k,9,10]:[y+.36*k,y+.04*k,.3*k,.42*k];
    sets.push({cfg:SWAY[kind],bone:b,mats:[...mats],span,drop:new T.Vector3(0,-.25*k,0),p:null,v:new T.Vector3(),k});
   }
   const target=new T.Vector3(),q=new T.Quaternion(),a=new T.Vector3(),local=new T.Vector3();let last=null;

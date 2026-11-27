@@ -161,3 +161,10 @@ body measurements of a reference wearer per size, to replace the "modelled fit" 
 - **Movement** (`BTRLook.sway`): hair below the ears and shirt cloth below the waist trail behind the head and hips on a damped spring and drift slightly at rest. It is a vertex-shader offset by rest-pose height, not a cloth or hair simulation: nothing collides, and shadows do not follow it. Called once a frame beside the blink in the creator and in `character-model.js`.
 - `BTRLook.release` frees the look's own materials and textures when a cached character is dropped.
 - Known gaps: rib hem band on hoodie and crewneck is angular; a small fin shows at the inner trouser cuff; performance was measured only on a phone-sized viewport on a desktop GPU, not on a phone.
+
+## Update: waist-cropped tops, lighter cloth, chest
+
+- Every cut top (tee, crewneck, hoodie) ends at one line, the waist where the trousers' waistband begins (`WAIST` in `tools/character/ara-ext/cut.ts`). The rib hem band is gone; long sleeves keep rib cuffs. The tee's sleeve ends at mid upper arm (`SLEEVE`).
+- Cloth below the chest hangs with soft flutes and finer folds, and sways further and more loosely (`SWAY.cloth` in `character-look.js`).
+- Chest: cloth spans chest tips and the dip between them instead of clinging (the drape envelope widens and evens out small bumps). The body itself uses a firmer, rounder, closer-set chest (`toAra` in `character-recipe.js`).
+- Known gap, older than this change: a large back print (seen on `war-witnesses-tee`) is drawn sideways with a piece missing.

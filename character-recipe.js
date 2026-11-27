@@ -36,6 +36,8 @@
    if(kind==='param')p[target]=v;else if(kind==='age')p.age=yearsToAge(v);else if(kind==='ancestry')p[target]=a[target]/sum;
    else if(kind==='mod')p.modifiers[target]=clamp((p.modifiers[target]||0)+v*scale,-1,1);
   }
+  // Chest: the generator's default is conical and wide-set; a firmer, rounder, slightly closer shape reads as natural.
+  p.breastFirmness=.8;p.modifiers['breast/breast-point']=-.6;p.modifiers['breast/breast-dist']=-.3;
   for(const [id,v] of Object.entries(p.modifiers))if(!v)delete p.modifiers[id];
   for(const [k,s] of Object.entries(schema.choices)){if(['baseBottom','baseShoes'].includes(k))continue;p[s.to]=a[k];}
   p.bottom=a.baseBottom==='baggy_jeans'?'btr_sweatpants':a.baseBottom;p.shoes=a.baseShoes==='sheepskin_boots'?'btr_sheepskin_boots':a.baseShoes;
