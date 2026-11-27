@@ -92,12 +92,12 @@ window.createCharacterEditor=function({T,save,stopMoving,draftOwner=()=> 'guest'
    model.motion.crouch?.(pose==='crouch'?.8:0);
    model.animate(s,pose==='walk'?Math.sin(s*7)*.42:0);
    if(pose==='arms'){for(const [side,dir] of [['L',1],['R',-1]]){const u=model.byName['upperarm01.'+side],l=model.byName['lowerarm01.'+side];if(u){u.quaternion.setFromAxisAngle(new T.Vector3(0,0,1),dir*1.9);l?.quaternion.identity();}}model.root.updateMatrixWorld(true);}
-   model.blink?.(s);}
+   model.blink?.(s);model.sway?.(s);}
   renderer.render(scene,camera);
  }
  function swapModel(result){
   const group=new T.Group(),inst=A.instantiate(T,result.entry,group),m={root:group,skeleton:inst.skeleton,byName:inst.byName,height:result.entry.height,release:inst.release};
-  m.motion=GardenCharacterMotion.create(T,{root:group,skeleton:inst.skeleton});m.animate=m.motion.animate;m.blink=A.blinker(inst.meshes);window.BTRLook?.apply(T,inst.meshes);
+  m.motion=GardenCharacterMotion.create(T,{root:group,skeleton:inst.skeleton});m.animate=m.motion.animate;m.blink=A.blinker(inst.meshes);window.BTRLook?.apply(T,inst.meshes);m.sway=window.BTRLook?.sway(T,{root:group,byName:inst.byName,meshes:inst.meshes,height:result.entry.height});
   group.rotation.y=angle;scene.add(group);
   // The previous complete character stays on screen until this one is ready; then it goes, with its GPU resources.
   if(model){scene.remove(model.root);model.skeleton.dispose();model.release();GardenCharacterMotion.bodies?.delete?.(model);}

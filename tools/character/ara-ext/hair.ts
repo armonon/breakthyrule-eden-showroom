@@ -49,18 +49,19 @@ function curlTexture(): TexOut {
  * into separate hairs near the tip, the right half is wispy flyaway hair. Roots are at the top of the image.
  */
 function strandTexture(): TexOut {
-  const N = 46, S = 256;
-  const strands = [0, 1].map((half) => Array.from({ length: N }, (_, k) => ({ x: (k + 0.5 + (rnd(k, 20 + half) - 0.5) * 0.9) / N, len: half ? 0.45 + 0.55 * rnd(k, 22) : 0.82 + 0.18 * rnd(k, 23), w: (half ? 0.36 : 0.62) / N * (0.7 + 0.6 * rnd(k, 24)), shade: 0.5 + 0.5 * rnd(k, 25 + half), ph: rnd(k, 27) * 6.3, sway: 0.004 + 0.012 * rnd(k, 28) })));
+  const N = 64, S = 512;
+  // Hairs end at very different lengths and each thins to a point, so a lock's tip feathers out instead of ending in a row.
+  const strands = [0, 1].map((half) => Array.from({ length: N }, (_, k) => ({ x: (k + 0.5 + (rnd(k, 20 + half) - 0.5) * 0.95) / N, len: half ? 0.4 + 0.6 * rnd(k, 22) : 0.56 + 0.44 * rnd(k, 23) ** 0.7, w: (half ? 0.36 : 0.66) / N * (0.7 + 0.6 * rnd(k, 24)), shade: 0.66 + 0.34 * rnd(k, 25 + half), ph: rnd(k, 27) * 6.3, sway: 0.004 + 0.012 * rnd(k, 28) })));
   return render(S, (u, v) => {
     const half = u < 0.5 ? 0 : 1, x = (u - half * 0.5) * 2;
     let a = 0, shade = 0, hgt = 0;
     for (const st of strands[half]) {
       if (v > st.len) continue;
-      const d = Math.abs(x - st.x - Math.sin(v * 7 + st.ph) * st.sway * (0.3 + v)), w = st.w * (1 - (v / st.len) ** 3 * 0.8);
-      if (d < w) { const q = 1 - d / w; if (q > hgt) { hgt = q; shade = st.shade; a = 1; } }
+      const q0 = v / st.len, d = Math.abs(x - st.x - Math.sin(v * 7 + st.ph) * st.sway * (0.3 + v)), w = st.w * (1 - q0 ** 2.5) + 0.0012;
+      if (d < w) { const q = 1 - d / w; if (q > hgt) { hgt = q; shade = st.shade; a = q0 > 0.86 ? Math.min(1, (1 - q0) / 0.14 + 0.45) : 1; } }
     }
-    // The dense sheet is solid behind its strands for most of its length, and thins out by columns towards the tip.
-    if (!half && !a && v < (0.5 + 0.32 * rnd(Math.floor(x * 90), 31)) * Math.min(1, Math.min(x, 1 - x) / 0.16 + 0.25 * rnd(Math.floor(x * 60), 33)) && x > 0.02 && x < 0.98) { a = 1; shade = 0.42 + 0.2 * rnd(Math.floor(x * 140), 32); hgt = 0.1; }
+    // The dense sheet is solid behind its strands near the root, and thins out by columns well before the tip.
+    if (!half && !a && v < (0.36 + 0.3 * rnd(Math.floor(x * 90), 31)) * Math.min(1, Math.min(x, 1 - x) / 0.16 + 0.25 * rnd(Math.floor(x * 60), 33)) && x > 0.02 && x < 0.98) { a = 1; shade = 0.5 + 0.16 * rnd(Math.floor(x * 140), 32); hgt = 0.1; }
     const g = 255 * shade;
     return { c: [g, g, g], a, h: hgt };
   }, true, 2.2);
@@ -211,8 +212,8 @@ function cards(path: Vec3[], h: Head, width: number, thick: number, i: number, l
       across = v3.norm(across);
       let nrm = v3.cross(across, t);
       if (v3.dot(nrm, out) < 0) nrm = v3.scale(nrm, -1);
-      const f = k / n, wk = w * Math.min(1, 0.6 + f * 4), c = v3.add(v3.madd(path[k], nrm, lift), v3.scale(across, shift * f));
-      for (const [a, b] of [[-1, 0], [0, 1], [1, 0]] as const) { const q = v3.add(c, v3.add(v3.scale(across, a * wk), v3.scale(nrm, b * cm(thick) * 0.5))); pos.push(q[0], q[1], q[2]); uv.push(u0 + du * (a + 1) / 2, 1 - f); }
+      const f = k / n, wk = w * Math.min(1, 0.6 + f * 4) * (1 - 0.35 * smooth(0.6, 1, f)), c = v3.add(v3.madd(path[k], nrm, lift), v3.scale(across, shift * f));
+      for (const [a, b] of [[-1, 0], [0, 1], [1, 0]] as const) { const q = v3.add(c, v3.add(v3.scale(across, a * wk), v3.scale(nrm, b * cm(thick) * 0.5))); pos.push(q[0], q[1], q[2]); uv.push(u0 + du * (a + 1) / 2, 0.985 - 0.97 * f); }
       if (k < n) for (let j = 0; j < 2; j++) { const a0 = base + k * 3 + j; sizes.push(4); fv.push(a0, a0 + 1, a0 + 4, a0 + 3); }
     }
   }
@@ -345,7 +346,7 @@ const STYLES: Record<WildHair, (h: Head, b: Body) => Built> = {
 function build(style: WildHair, g: GCtx, color: string): GPart[] {
   const h = head(g.body);
   if (!h) return [];
-  const tex = { curl: () => g.texture('btr_hair_curl2', curlTexture), spike: () => g.texture('btr_hair_spike', spikeTexture), braid: () => g.texture('btr_hair_braid', braidTexture), strand: () => g.texture('btr_hair_strand', strandTexture) };
+  const tex = { curl: () => g.texture('btr_hair_curl2', curlTexture), spike: () => g.texture('btr_hair_spike', spikeTexture), braid: () => g.texture('btr_hair_braid', braidTexture), strand: () => g.texture('btr_hair_strand2', strandTexture) };
   const parts: GPart[] = [];
   // Rigid on the head: every vertex takes its weights from the middle of the skull.
   const rigid = (mesh: PolyMesh) => { const at = new Float32Array(mesh.positions.length); for (let i = 0; i < at.length; i += 3) { at[i] = h.C[0]; at[i + 1] = h.C[1] + h.H * 0.5; at[i + 2] = h.C[2]; } return at; };

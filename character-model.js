@@ -36,7 +36,7 @@ window.GardenCharacter = {
   const def={appearance:a.appearance,outfit:a.outfit},cached=BTRAra.cached(def),holder=cached?this.createHolder(T,{height:175}):this.createClassic(T,BTRCharacterRecipe.envelope(a),false);
   const handle={motion:holder.motion,skeleton:holder.skeleton,parts:[...holder.root.children],owner:holder,disposed:false};
   holder.handle=handle;holder.motion=new Proxy({},{get:(_,key)=>handle.motion[key],set:(_,key,value)=>{handle.motion[key]=value;return true;}});
-  holder.animate=(t,...rest)=>{const r=handle.motion.animate(t,...rest);handle.blink?.(t);return r;};
+  holder.animate=(t,...rest)=>{const r=handle.motion.animate(t,...rest);handle.blink?.(t);handle.sway?.(t);return r;};
   GardenCharacterMotion.bodies.add(holder);
   if(cached)this.fitAra(T,holder,cached);
   else BTRAra.loadSchema().then(()=>BTRAra.prepare(T,def)).then(({entry})=>{if(!handle.disposed)this.fitAra(T,holder,entry);}).catch(e=>console.warn('Character could not build:',e.message));
@@ -47,7 +47,7 @@ window.GardenCharacter = {
   model.markDisposed?.();this.disposeParts(previous);handle.skeleton?.dispose();handle.release?.();
   model.root.scale.setScalar(1);
   const built=BTRAra.instantiate(T,entry,model.root);
-  handle.parts=built.parts;handle.skeleton=model.skeleton=built.skeleton;handle.release=built.release;handle.blink=BTRAra.blinker(built.meshes);window.BTRLook?.apply(T,built.meshes);
+  handle.parts=built.parts;handle.skeleton=model.skeleton=built.skeleton;handle.release=built.release;handle.blink=BTRAra.blinker(built.meshes);window.BTRLook?.apply(T,built.meshes);handle.sway=window.BTRLook?.sway(T,{root:model.root,byName:built.byName,meshes:built.meshes,height:entry.height});
   if(model.root.castShadow)for(const part of built.parts)if(part.isSkinnedMesh)part.castShadow=true;
   for(const key of Object.keys(model.byName))delete model.byName[key];Object.assign(model.byName,built.byName);
   model.limbs.length=0;for(const side of ['L','R'])model.limbs.push(built.byName['upperleg01.'+side],built.byName['upperarm01.'+side]);

@@ -151,3 +151,13 @@ body measurements of a reference wearer per size, to replace the "modelled fit" 
 - **Look**: `character-look.js` supplies the studio lighting and the skin, eye and hair materials; the creator and the game model both apply it.
 - Review pictures: `node tools/character/look-proof.mjs` with `CASES` (see `tools/character/pages/look-proof.html`).
 - Known gaps: cargo and uniform trousers are tight shells that only flare over the boot; stock MakeHuman hair caps and card beards are still weak; a print that crosses the hoodie pouch shows the pouch edge; nothing here was checked on a phone.
+
+## Update: fitted shirts, sweatpants, movement
+
+- **Shirts** are cut closer: less ease, narrower sleeves, and the hanging cloth follows the body's outline (`fit` per cut in `ara-ext/cut.ts`) instead of dropping straight from the chest. The tee is a raw-hem cut with clean edges; arm skin is no longer hidden near a short sleeve's opening (that left holes with the arms down).
+- **Base trousers** are loose sweatpants (`btr_sweatpants`): the generator's baggy-jeans shape in plain jersey, with none of the denim details. The saved option key is still `baggy_jeans`. Default colour is heather grey.
+- **Boots**: straight roomy shaft, rounded sole, suede nap and fleece cuff materials.
+- **Hair tips** feather out (hairs end at different lengths and thin to a point).
+- **Movement** (`BTRLook.sway`): hair below the ears and shirt cloth below the waist trail behind the head and hips on a damped spring and drift slightly at rest. It is a vertex-shader offset by rest-pose height, not a cloth or hair simulation: nothing collides, and shadows do not follow it. Called once a frame beside the blink in the creator and in `character-model.js`.
+- `BTRLook.release` frees the look's own materials and textures when a cached character is dropped.
+- Known gaps: rib hem band on hoodie and crewneck is angular; a small fin shows at the inner trouser cuff; performance was measured only on a phone-sized viewport on a desktop GPU, not on a phone.

@@ -16,21 +16,24 @@ import { clamp, hplane, isTrunk, isUpper, limbBand, mat, points, shell, torsoY, 
 import { cord, hullRing, loftRings, merge, orientOutward, rayRing, solidBand, v3 } from '@ara/src/core/garments/ring';
 
 type Kind = 'tee' | 'crewneck' | 'hoodie';
-interface Cut { long: boolean; ease: number; hem: number; rib: boolean; neckRib: boolean; hood: boolean; pouch: boolean }
+/** `fit`: how closely the hanging cloth follows the body's own outline (0 hangs straight from the chest, 1 is skin tight). */
+interface Cut { long: boolean; ease: number; hem: number; rib: boolean; neckRib: boolean; hood: boolean; pouch: boolean; fit: number }
 const CUTS: Record<Kind, Cut> = {
-  tee: { long: false, ease: cm(1.6), hem: 0.3, rib: false, neckRib: true, hood: false, pouch: false },
-  crewneck: { long: true, ease: cm(1.9), hem: 0.1, rib: true, neckRib: true, hood: false, pouch: false },
-  hoodie: { long: true, ease: cm(2.2), hem: 0.12, rib: true, neckRib: false, hood: true, pouch: true },
+  tee: { long: false, ease: cm(0.8), hem: 0.3, rib: false, neckRib: true, hood: false, pouch: false, fit: 0.7 },
+  crewneck: { long: true, ease: cm(1.1), hem: 0.1, rib: true, neckRib: true, hood: false, pouch: false, fit: 0.55 },
+  hoodie: { long: true, ease: cm(1.4), hem: 0.12, rib: true, neckRib: false, hood: true, pouch: true, fit: 0.5 },
 };
 const legY = (b: Body, f: number) => b.L.hipY - (b.L.hipY - knee(b)) * f;
 const smooth = (x: number) => { const t = clamp(x, 0, 1); return t * t * (3 - 2 * t); };
 
-function drapeEnvelope(b: Body, src: Vec3[], yStart: number, yEnd: number, c: [number, number]) {
+function drapeEnvelope(b: Body, src: Vec3[], yStart: number, yEnd: number, c: [number, number], fit = 0) {
   const N = 96, step = cm(1), rows: Float32Array[] = [], cum = new Float32Array(N);
   for (let k = 0, y = yStart; y >= yEnd - step; k++, y = yStart - k * step) {
     const ring = hullRing(src, hplane(b, y), { slab: cm(1.2), samples: 96, offset: 0 });
-    if (ring) for (let j = 0; j < N; j++) { const a = -Math.PI + (2 * Math.PI * j) / N, r = rayRing(ring, [c[0], y, c[1]], [Math.sin(a), 0, Math.cos(a)]); if (r !== null) cum[j] = Math.max(cum[j], r); }
-    rows.push(cum.slice());
+    const row = cum.slice();
+    if (ring) for (let j = 0; j < N; j++) { const a = -Math.PI + (2 * Math.PI * j) / N, r = rayRing(ring, [c[0], y, c[1]], [Math.sin(a), 0, Math.cos(a)]); if (r !== null) { cum[j] = Math.max(cum[j], r); row[j] = r + (cum[j] - r) * (1 - fit); } }
+    // Cloth bridges hollows round the body rather than dipping into each one.
+    rows.push(row.map((_, j) => Math.max(row[j], (row[(j + 1) % N] + row[(j + N - 1) % N]) / 2)) as unknown as Float32Array);
   }
   return (y: number, a: number) => {
     const fk = clamp((yStart - y) / step, 0, rows.length - 1), k0 = Math.floor(fk), k1 = Math.min(rows.length - 1, k0 + 1);
@@ -123,7 +126,7 @@ function knit(kind: Kind, g: GCtx, mode: 'normal' | 'inner' | 'outer'): GPart[] 
     covers: (v, p) => ((isUpper(v) && p[1] > yJoin) || (v.region === REGION.upperarm && (cut.long || v.t < 0.82)) || (cut.long && v.region === REGION.lowerarm && v.t < cuffT)) && !neck(v),
     offset: (v) => {
       if (inner) return ease;
-      if (v.region === REGION.upperarm) return cut.long ? ease + cm(0.4) : ease + cm(1.6) + cm(3.4) * clamp(v.t / 0.82, 0, 1);
+      if (v.region === REGION.upperarm) return cut.long ? ease + cm(0.3) : ease + cm(0.6) + cm(1.5) * clamp(v.t / 0.82, 0, 1);
       // A long sleeve stays full to the wrist, then gathers into the cuff.
       if (v.region === REGION.lowerarm) return ease + cm(0.4) + cm(0.5) * Math.sin(Math.PI * clamp(v.t / cuffT, 0, 1)) - (ease - cm(0.2)) * smooth((v.t - cuffT * 0.72) / (cuffT * 0.28));
       return ease;
@@ -131,9 +134,9 @@ function knit(kind: Kind, g: GCtx, mode: 'normal' | 'inner' | 'outer'): GPart[] 
     tile: 0.3, relax: 6, noRim: true,
   });
   if (!top?.mesh.ref) return [];
-  const drop = ease + cm(0.4) + (g.layered.bottom ? cm(2.4) : 0);
+  const drop = ease + cm(0.2) + (g.layered.bottom ? cm(1.7) : 0);
   const axis: [number, number] = [0, b.L.torsoZ];
-  const env = drapeEnvelope(b, dressPts(b), torsoY(b, 0.78), hem, axis);
+  const env = drapeEnvelope(b, dressPts(b), torsoY(b, 0.78), hem, axis, inner ? 0 : cut.fit);
   const yFrom = torsoY(b, 0.97), yEase = torsoY(b, 0.7);
   const P = top.mesh.positions;
   for (let i = 0; i < P.length / 3; i++) {
@@ -207,36 +210,23 @@ function knit(kind: Kind, g: GCtx, mode: 'normal' | 'inner' | 'outer'): GPart[] 
       Q[i * 3] += N[i * 3] * d; Q[i * 3 + 1] += N[i * 3 + 1] * d; Q[i * 3 + 2] += N[i * 3 + 2] * d;
     }
   }
-  const cloth: GPart = { mesh: body, material: m, hides: top.covered, smooth: true, skinAt: looseSkin(b, body) };
+  // Skin stays whole near a short sleeve's open end: hidden there, the arm shows holes once it hangs down.
+  const hides = top.covered ? Uint8Array.from(top.covered) : undefined;
+  if (hides && !cut.long) for (let f = 0; f < hides.length; f++) if (hides[f] && [...g.faceVerts.subarray(f * 4, f * 4 + 4)].some((v) => b.info[v].region === REGION.upperarm && b.info[v].t > 0.5)) hides[f] = 0;
+  const cloth: GPart = { mesh: body, material: m, hides, smooth: true, skinAt: looseSkin(b, body) };
   const parts: GPart[] = [cloth];
   if (inner) return parts;
   const loose = (mesh: PolyMesh | null, material = ribMat) => { if (mesh) parts.push({ mesh, material, skinAt: looseSkin(b, mesh) }); };
   const fitted = (mesh: PolyMesh | null, material = ribMat) => { if (mesh) parts.push({ mesh, material }); };
-  // Turned hems with a double row of stitching: round the bottom of a tee and round every open sleeve end.
-  const stitchMat = mat(name('stitch'), null, { color: '#cfcabf', roughness: 0.8 });
-  if (!cut.rib && hemRing.length > 8) {
-    const c: Vec3 = [axis[0], hem, axis[1]], ring = (dy: number, out: number) => hemRing.map((p) => { const d = v3.norm([p[0] - c[0], 0, p[2] - c[2]]); return [p[0] + d[0] * out, hem + dy, p[2] + d[2] * out] as Vec3; });
-    loose(orientOutward(loftRings([ring(cm(-0.05), cm(-0.05)), ring(cm(-0.08), cm(0.16)), ring(cm(2.3), cm(0.16)), ring(cm(2.4), cm(0.02))], { closedAround: true, tileU: 0.3, tileV: 0.3 }), c), m);
-    for (const dy of [1.75, 2.15]) loose(cord(ring(cm(dy), cm(0.2)), cm(0.055), true, 4), stitchMat);
-  }
-  if (!cut.long) for (const loop of loops) {
-    if (loop === waist || loop.length < 8) continue;
-    const info = loop.map((v) => (top.mesh.ref![v] >= 0 ? b.info[top.mesh.ref![v]] : null));
-    if (!info.every((v) => v && v.region === REGION.upperarm)) continue;
-    const s = info[0]!.side, [a0, a1] = b.axis(REGION.upperarm, s), ax = v3.norm(v3.sub(a1, a0));
-    const at = (v: number): Vec3 => [body.positions[v * 3], body.positions[v * 3 + 1], body.positions[v * 3 + 2]];
-    let c: Vec3 = [0, 0, 0];
-    for (const v of loop) c = v3.add(c, v3.scale(at(v), 1 / loop.length));
-    const u = v3.norm(v3.cross(ax, [0, 0, 1])), w = v3.cross(ax, u);
-    const ordered = [...loop].sort((p, q) => Math.atan2(v3.dot(v3.sub(at(p), c), w), v3.dot(v3.sub(at(p), c), u)) - Math.atan2(v3.dot(v3.sub(at(q), c), w), v3.dot(v3.sub(at(q), c), u))).map(at);
-    const ring = (up: number, out: number, k = 1) => ordered.map((p) => { const r = v3.sub(p, c), rad = v3.sub(r, v3.scale(ax, v3.dot(r, ax))), l = v3.len(rad) || 1; return v3.add(v3.madd(v3.add(c, v3.scale(r, k)), ax, -up), v3.scale(rad, out / l)); });
-    fitted(orientOutward(loftRings([ring(cm(-0.05), cm(-0.05)), ring(cm(-0.08), cm(0.16)), ring(cm(2.1), cm(0.16), 0.965), ring(cm(2.2), cm(0.02), 0.96)], { closedAround: true, tileU: 0.3, tileV: 0.3 }), c), m);
-    for (const up of [1.6, 1.95]) fitted(cord(ring(cm(up), cm(0.2), 0.968), cm(0.055), true, 4), stitchMat);
-  }
+  // The tee is a raw-hem cut: its hem and sleeve ends are the cloth's own clean edge, with no turned band.
   // Rib hem band, on the cloth's own hem; rib cuffs at the wrists.
   if (cut.rib && hemRing.length > 8) {
-    const c: Vec3 = [axis[0], hem, axis[1]], ring = (dy: number, out: number) => hemRing.map((p) => { const d = v3.norm([p[0] - c[0], 0, p[2] - c[2]]); return [p[0] + d[0] * out, hem + dy, p[2] + d[2] * out] as Vec3; });
-    loose(orientOutward(loftRings([ring(cm(0.4), cm(-0.1)), ring(cm(0.5), cm(0.4)), ring(cm(-2.6), cm(0.45)), ring(cm(-5.4), cm(0.3)), ring(cm(-5.6), cm(-0.2))], { closedAround: true, uRepeats: 60, tileV: 0.3 }), c));
+    // The band hugs: its outline is the hem's own, evened out, drawing in a little towards its lower edge.
+    const c: Vec3 = [axis[0], hem, axis[1]], Hn = hemRing.length;
+    let rad = hemRing.map((p) => Math.hypot(p[0] - c[0], p[2] - c[2]));
+    for (let it = 0; it < 4; it++) rad = rad.map((r, i) => (r * 2 + rad[(i + 1) % Hn] + rad[(i + Hn - 1) % Hn]) / 4);
+    const ring = (dy: number, out: number) => hemRing.map((p, i) => { const d = v3.norm([p[0] - c[0], 0, p[2] - c[2]]); return [c[0] + d[0] * (rad[i] + out), hem + dy, c[2] + d[2] * (rad[i] + out)] as Vec3; });
+    loose(orientOutward(loftRings([ring(cm(0.5), cm(-0.3)), ring(cm(0.4), cm(0.18)), ring(cm(-2.6), cm(0.12)), ring(cm(-5.3), cm(-0.05)), ring(cm(-5.6), cm(-0.4))], { closedAround: true, uRepeats: 60, tileV: 0.3 }), c));
     for (const s of [1, -1]) fitted(limbBand(b, REGION.lowerarm, s, cuffT + 0.035, cm(6), cm(0.4), cm(0.75), 0.02));
   }
   if (cut.neckRib) {
@@ -317,7 +307,24 @@ export function registerPrints(id: string, owner: string, list: PrintSpec[]) {
   garmentById.set(id, def);
 }
 
+/**
+ * Sweatpants in the generator's baggy-jeans shape: the same loose leg, in plain fleece-back jersey with none of the
+ * denim (no wash, no topstitching, no rivets).
+ */
+export const SWEATS_ID = 'btr_sweatpants';
+function registerSweats() {
+  const jeans = garmentById.get('baggy_jeans');
+  if (!jeans || garmentById.has(SWEATS_ID)) return;
+  const cut = jeans.build;
+  const def: GarmentDef = { ...jeans, id: SWEATS_ID, label: 'Loose sweatpants', patterns: ['solid'], color: '#8d8f93', build: (g, st) => {
+    const jersey = mat('Sweatpants', null, { color: st.color, roughness: 0.97, doubleSided: true });
+    return cut(g, { ...st, pattern: 'solid' }).filter((part) => /^(Baggy jeans|Jeans legs)/.test(part.material.name)).map((part) => ({ ...part, material: jersey }));
+  } };
+  GARMENTS.push(def); garmentById.set(SWEATS_ID, def);
+}
+
 export function registerCuts() {
+  registerSweats();
   for (const kind of Object.keys(CUTS) as Kind[]) for (const [suffix, slot, mode] of [['', 'top', 'normal'], ['@inner', 'top', 'inner'], ['@outer', 'jacket', 'outer']] as [string, Slot, 'normal' | 'inner' | 'outer'][]) {
     const id = `btr_${kind}${suffix}`;
     const def: GarmentDef = { id, label: kind, slot, patterns: ['solid'], color: '#ffffff', color2: '#000000', preserveUnderJacket: true, build: (g) => knit(kind, g, mode) };

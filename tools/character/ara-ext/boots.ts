@@ -10,7 +10,7 @@ import { garmentById, GARMENTS } from '@ara/src/core/garments/catalog';
 import { hideMask } from '@ara/src/core/garments/drape';
 import { hplane, mat, type GarmentDef, type GCtx, type GPart } from '@ara/src/core/garments/kit';
 import { capRing, last, rigidFeet, soleOutline } from '@ara/src/core/garments/last';
-import { cord, hullRing, loftRings, merge, orientOutward, v3 } from '@ara/src/core/garments/ring';
+import { cord, hullRing, loftRings, merge, orientOutward, rayRing, v3 } from '@ara/src/core/garments/ring';
 
 export const BOOTS_ID = 'btr_sheepskin_boots';
 const SHAFT = cm(21), SIDES = 40;
@@ -24,39 +24,67 @@ function boot(b: Body, s: number): Boot | null {
   const l = last(b, s, { margin: cm(1.25), toeH: cm(6.4), instep: cm(1.9), toe: cm(1.5), heel: cm(1.3), collarRise: cm(2.6), toeFrom: 0.66 });
   if (!l) return null;
   const { minY, sx0, sx1, world, collarY } = l, L = sx1 - sx0;
-  const { level, zMid } = soleOutline(l, cm(1.45), 0.75);
-  const sTop = minY + cm(0.9), sBot = minY - cm(2.1);
-  const soleRings = [level(sTop, cm(0.3)), level(sTop - cm(0.2), 0), level(sBot + cm(0.5), 0), level(sBot + cm(0.12), cm(0.25)), level(sBot, cm(0.6))];
+  const { level: raw, zMid } = soleOutline(l, cm(1.3), 0.3);
+  // The generator's outline ends square at the toe and heel: resample it evenly and round it off.
+  const level = (y: number, inset: number) => {
+    const src = raw(y, inset), n = src.length, cum = [0];
+    for (let i = 0; i < n; i++) cum.push(cum[i] + v3.len(v3.sub(src[(i + 1) % n], src[i])));
+    const M = 72, even: Vec3[] = [];
+    for (let k = 0, i = 0; k < M; k++) { const d = (cum[n] * k) / M; while (cum[i + 1] < d) i++; even.push(v3.lerp(src[i], src[(i + 1) % n], (d - cum[i]) / Math.max(1e-9, cum[i + 1] - cum[i]))); }
+    let ring = even;
+    for (let it = 0; it < 10; it++) ring = ring.map((q, i) => v3.lerp(q, v3.scale(v3.add(ring[(i + 1) % M], ring[(i + M - 1) % M]), 0.5), 0.5));
+    // Smoothing shrinks the outline a little: push it back out to the size it had.
+    let c0: Vec3 = [0, 0, 0]; for (const q of ring) c0 = v3.add(c0, v3.scale(q, 1 / M));
+    const size = (r: Vec3[]) => r.reduce((a, q) => a + Math.hypot(q[0] - c0[0], q[2] - c0[2]), 0), k = size(even) / size(ring);
+    return ring.map((q) => [c0[0] + (q[0] - c0[0]) * k, y, c0[2] + (q[2] - c0[2]) * k] as Vec3);
+  };
+  const sTop = minY + cm(1.5), sBot = minY - cm(2.1);
+  const soleRings = [level(sTop, cm(0.5)), level(sTop - cm(0.3), cm(0.08)), level(sTop - cm(0.8), 0), level(sBot + cm(0.5), 0), level(sBot + cm(0.12), cm(0.25)), level(sBot, cm(0.6))];
   const sole = orientOutward(merge([loftRings(soleRings, { closedAround: true, tileU: 0.12, tileV: 0.05 }), capRing(soleRings[0], true), capRing(soleRings[soleRings.length - 1], false)])!, world(sx0 + L / 2, minY - cm(0.5), zMid));
   // Shaft: the lower leg's outline pushed out and rounded towards a straight, roomy tube with soft slouch folds.
   const leg = b.verts(REGION.lowerleg, s).map((v) => b.p(v)), foot = b.verts(REGION.foot, s).map((v) => b.p(v));
   const ankle = b.joint(`foot${s > 0 ? '.L' : '.R'}____head`);
-  const y0 = collarY - cm(2.2), top = ankle[1] + SHAFT, rows = 12;
-  const rings: Vec3[][] = [], info: Boot['rings'] = [];
+  const y0 = collarY - cm(3.2), top = ankle[1] + SHAFT, rows = 14;
+  // A sheepskin boot's shaft is a soft, nearly straight tube: one outline (the widest the leg gets inside it, kept
+  // roomy and round) carried up the leg's own line, with a couple of broad slouch folds and a slight flare at the top.
+  const slices: { c: Vec3; r: Float32Array }[] = [];
   for (let i = 0; i <= rows; i++) {
-    const t = i / rows, y = y0 + (top - y0) * t;
+    const y = y0 + (top - y0) * (i / rows);
     // The leg's mesh is coarse: widen the slice until it holds an outline.
     const src = y < collarY + cm(1) ? [...leg, ...foot.filter((p) => p[1] > y - cm(1.5))] : leg;
     let hull: Vec3[] | null = null;
-    for (const slab of [1.6, 3, 5, 8]) if ((hull = hullRing(src, hplane(b, y), { slab: cm(slab), samples: SIDES, offset: cm(1.7) }))) break;
+    for (const slab of [1.6, 3, 5, 8]) if ((hull = hullRing(src, hplane(b, y), { slab: cm(slab), samples: SIDES, offset: cm(1.5) }))) break;
     if (!hull) return null;
-    const c = centroid(hull), floor = cm(5.7) + cm(0.5) * t;
+    const c = centroid(hull), r = new Float32Array(SIDES);
+    for (let k = 0; k < SIDES; k++) { const a = (k / SIDES) * Math.PI * 2; r[k] = rayRing(hull, c, [Math.sin(a), 0, Math.cos(a)]) ?? cm(6); }
+    slices.push({ c, r });
+  }
+  const cLo = slices[2].c, cHi = slices[rows].c, wide = new Float32Array(SIDES);
+  for (let k = 0; k < SIDES; k++) { let m2 = 0; for (let i = 2; i <= rows; i++) m2 = Math.max(m2, slices[i].r[k]); wide[k] = m2; }
+  const mean = wide.reduce((x, y) => x + y, 0) / SIDES;
+  const rings: Vec3[][] = [], info: Boot['rings'] = [];
+  for (let i = 0; i <= rows; i++) {
+    const t = i / rows, y = y0 + (top - y0) * t, f = (y - (y0 + (top - y0) * (2 / rows))) / (top - (y0 + (top - y0) * (2 / rows)));
+    const c: Vec3 = [cLo[0] + (cHi[0] - cLo[0]) * f, y, cLo[2] + (cHi[2] - cLo[2]) * f];
     let rmax = 0;
-    const ring = hull.map((p) => {
-      const d: Vec3 = [p[0] - c[0], 0, p[2] - c[2]], r0 = Math.hypot(d[0], d[2]) || 1e-6;
-      const slouch = cm(0.28) * Math.sin(y / cm(1.9) + noise3(d[0] * 3 + s * 5, d[2] * 3, y * 3) * 5) * Math.sin(Math.PI * Math.min(1, t * 1.15));
-      const r = (Math.max(r0, floor) + slouch) * (i === 0 ? 0.72 : 1);
+    const ring: Vec3[] = [];
+    for (let k = 0; k < SIDES; k++) {
+      const a = (k / SIDES) * Math.PI * 2;
+      // Round the outline off (sheepskin holds its own shape), keep a roomy minimum, sink the foot end into the upper.
+      let r = Math.max(cm(5.9), wide[k] * 0.55 + mean * 0.45) + cm(0.5) * smooth01((t - 0.75) / 0.25);
+      r += cm(0.32) * Math.sin(t * 7.5 + 1.3 * Math.sin(a + s) + noise3(Math.sin(a) + s * 5, Math.cos(a), t * 2) * 2) * Math.sin(Math.PI * Math.min(1, t * 1.1));
+      r *= 0.8 + 0.2 * smooth01(t / 0.16);
       rmax = Math.max(rmax, r);
-      return [c[0] + (d[0] / r0) * r, y, c[2] + (d[2] / r0) * r] as Vec3;
-    });
+      ring.push([c[0] + Math.sin(a) * r, y, c[2] + Math.cos(a) * r]);
+    }
     rings.push(ring);
     info.push({ y, c, r: rmax + (i >= rows - 1 ? cm(1.3) : 0) });
   }
   const shaft = orientOutward(loftRings(rings, { closedAround: true, tileU: 0.12, tileV: 0.12 }), [info[0].c[0], (y0 + top) / 2, info[0].c[2]]);
   const topRing = rings[rows].map((p) => [p[0], p[1] + cm(0.3), p[2]] as Vec3);
-  const cuff = cord(topRing, cm(1.0), true, 8);
+  const cuff = cord(topRing, cm(1.15), true, 10);
   // Seams: round the ankle where the shaft meets the foot, and straight up the back.
-  const ank = rings[2].map((p) => { const c = info[2].c; return v3.madd(p, v3.norm([p[0] - c[0], 0, p[2] - c[2]]), cm(0.08)); });
+  const ank = rings[3].map((p) => { const c = info[3].c; return v3.madd(p, v3.norm([p[0] - c[0], 0, p[2] - c[2]]), cm(0.08)); });
   let back = 0;
   for (let k = 1; k < SIDES; k++) if (rings[0][k][2] < rings[0][back][2]) back = k;
   const spine = rings.map((r, i) => v3.madd(r[back], v3.norm([r[back][0] - info[i].c[0], 0, r[back][2] - info[i].c[2]]), cm(0.08)));

@@ -57,6 +57,77 @@
   };
   material.customProgramCacheKey=()=>'btr-strand-'+(rooted?1:0);
  }
+ // Add to a material's shader without losing what is already hooked onto it.
+ function extend(material,key,fn){
+  const before=material.onBeforeCompile,beforeKey=material.customProgramCacheKey;
+  material.onBeforeCompile=(shader,renderer)=>{before?.call(material,shader,renderer);fn(shader);};
+  material.customProgramCacheKey=()=>(beforeKey?beforeKey.call(material):'')+'|'+key;material.needsUpdate=true;
+ }
+ // Small tiling textures for surface grain: suede nap, sheepskin fleece and the diagonal weave of denim.
+ const grains=new Map();
+ function grain(T,kind){
+  if(grains.has(kind))return grains.get(kind);
+  const N=256,c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d'),im=x.createImageData(N,N),d=im.data;let s=kind.length*7919+11;const rnd=()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};
+  const f=new Float32Array(N*N);
+  if(kind==='jersey'){for(let j=0;j<N;j++)for(let i=0;i<N;i++)f[j*N+i]=.5+.3*Math.sin(i*Math.PI/2)*(.6+.4*Math.sin(j*Math.PI/3+i))+.25*(rnd()-.5);}
+  else if(kind==='twill'){for(let j=0;j<N;j++)for(let i=0;i<N;i++){const w=.5+.5*Math.sin((i+j)*Math.PI/4),weft=((i*3+j*5)%16<2)?.35:0;f[j*N+i]=.34+.42*w+weft*rnd()+.16*(rnd()-.5);}}
+  else{for(let i=0;i<N*N;i++)f[i]=rnd();const blur=kind==='fleece'?5:1,passes=kind==='fleece'?3:1;
+   for(let p=0;p<passes;p++){const g=f.slice();for(let j=0;j<N;j++)for(let i=0;i<N;i++){let a=0;for(let k=-blur;k<=blur;k++)a+=g[((j+(p%2?k:0)+N)%N)*N+((i+(p%2?0:k)+N)%N)];f[j*N+i]=a/(2*blur+1);}}
+   let lo=1,hi=0;for(const v of f){lo=Math.min(lo,v);hi=Math.max(hi,v);}for(let i=0;i<f.length;i++)f[i]=(f[i]-lo)/(hi-lo||1);}
+  for(let i=0;i<N*N;i++){const v=Math.max(0,Math.min(255,f[i]*255));d[i*4]=d[i*4+1]=d[i*4+2]=v;d[i*4+3]=255;}
+  x.putImageData(im,0,0);const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=T.NoColorSpace;t.anisotropy=8;grains.set(kind,t);return t;
+ }
+ // Fine detail multiplied into a material's own colour map (cloth that already has a colour and a normal map).
+ function weave(T,material,kind,repeat,strength){
+  const tex=grain(T,kind);
+  extend(material,'weave-'+kind+repeat,shader=>{shader.uniforms.btrWeave={value:tex};
+   shader.fragmentShader='uniform sampler2D btrWeave;\n'+shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+	#ifdef USE_MAP
+	{ vec2 btrUv = vMapUv * ${repeat.toFixed(1)}; float btrFade = 1.0 - smoothstep( 0.25, 0.9, max( length( dFdx( btrUv ) ), length( dFdy( btrUv ) ) ) );
+	  diffuseColor.rgb *= 1.0 + ( texture2D( btrWeave, btrUv ).r - 0.55 ) * ${strength.toFixed(2)} * btrFade; }
+	#endif`);});
+ }
+ // Secondary motion. Hair below the ears and cloth below the waist are not rigid: each trails a little behind the
+ // head or hips when they move and swings back, and drifts slightly at rest. The amount grows towards the tips and
+ // the hem (read from each vertex's height in the rest pose), so roots and waistbands stay put.
+ const SWAY={hair:{reach:.085,stiff:70,damp:5.5,drift:.006},cloth:{reach:.045,stiff:120,damp:9,drift:.0025}};
+ function swayable(T,material,kind){
+  if(material.userData.btrSway)return material.userData.btrSway;
+  const u=material.userData.btrSway={kind,lag:{value:new T.Vector3()},span:{value:new T.Vector4(0,-1,9,10)},time:{value:0}};
+  extend(material,'sway',shader=>{shader.uniforms.btrLag=u.lag;shader.uniforms.btrSpan=u.span;shader.uniforms.btrTime=u.time;
+   shader.vertexShader='uniform vec3 btrLag; uniform vec4 btrSpan; uniform float btrTime;\n'+shader.vertexShader.replace('#include <skinning_vertex>',`#include <skinning_vertex>
+	{ float btrW = smoothstep( btrSpan.x, btrSpan.y, position.y ) * ( 1.0 - smoothstep( btrSpan.z, btrSpan.w, abs( position.x ) ) ); btrW *= btrW;
+	  float btrF = sin( btrTime * 2.3 + position.x * 9.0 + position.y * 5.0 ) + 0.6 * sin( btrTime * 3.7 + position.z * 11.0 + position.y * 3.0 );
+	  transformed += ( btrLag + length( btrLag ) * 0.25 * vec3( btrF, 0.0, -btrF ) ) * btrW; }`);});
+  return u;
+ }
+ // sway(T,{root,byName,meshes,height}) -> update(t): call once a frame with the time in seconds.
+ function sway(T,model){
+  const sets=[];
+  for(const [kind,bone,test] of [['hair','head',n=>/^Hair($| wild| spikes)|^Braids/.test(n)],['cloth','root',n=>/^Wardrobe .* (cloth|rib|stitch|decor\d+)$/.test(n)]]){
+   const b=model.byName[bone];if(!b)continue;const mats=new Set();
+   for(const mesh of model.meshes)for(const m of Array.isArray(mesh.material)?mesh.material:[mesh.material])if(m&&test(m.name||''))mats.add(swayable(T,m,kind));
+   if(!mats.size)continue;
+   model.root.updateWorldMatrix(true,true);const y=model.root.worldToLocal(b.getWorldPosition(new T.Vector3())).y,k=(model.height||1.75)/1.75;
+   const span=kind==='hair'?[y+.07*k,y-.26*k,9,10]:[y+.1*k,y-.17*k,.3*k,.42*k];
+   sets.push({cfg:SWAY[kind],bone:b,mats:[...mats],span,drop:new T.Vector3(0,-.25*k,0),p:null,v:new T.Vector3(),k});
+  }
+  const target=new T.Vector3(),q=new T.Quaternion(),a=new T.Vector3(),local=new T.Vector3();let last=null;
+  return t=>{
+   const dt=last===null?0:Math.min(.05,Math.max(0,t-last));last=t;
+   for(const s of sets){
+    // The point a loose end would hang at if it were rigid; the real end chases it on a damped spring.
+    s.bone.getWorldQuaternion(q);s.bone.getWorldPosition(target).add(a.copy(s.drop).applyQuaternion(q));
+    if(!s.p||s.p.distanceToSquared(target)>1){s.p=target.clone();s.v.set(0,0,0);}
+    for(let n=Math.max(1,Math.ceil(dt/.008)),h=dt/n,i=0;i<n&&dt>0;i++){a.copy(target).sub(s.p).multiplyScalar(s.cfg.stiff).addScaledVector(s.v,-s.cfg.damp);s.v.addScaledVector(a,h);s.p.addScaledVector(s.v,h);}
+    local.copy(s.p).sub(target);const reach=s.cfg.reach*s.k,len=local.length();if(len>reach){local.multiplyScalar(reach/len);s.p.copy(target).add(local);}
+    // Into the character's own space (the shader moves vertices there), plus a slow drift so nothing is ever frozen.
+    model.root.getWorldQuaternion(q).invert();local.applyQuaternion(q);
+    local.x+=s.cfg.drift*s.k*(Math.sin(t*.9)+.5*Math.sin(t*2.1+1.3));local.z+=s.cfg.drift*s.k*.6*Math.sin(t*1.3+.7);
+    for(const u of s.mats){u.lag.value.copy(local);u.span.value.fromArray(s.span);u.time.value=t;}
+   }
+  };
+ }
  function smoothNormals(T,g){
   const p=g.attributes.position,n=p.count,key=new Map(),acc=[],of=new Uint32Array(n);
   for(let i=0;i<n;i++){const k=Math.round(p.getX(i)*2e4)+','+Math.round(p.getY(i)*2e4)+','+Math.round(p.getZ(i)*2e4);let j=key.get(k);if(j===undefined){j=acc.length/3;key.set(k,j);acc.push(0,0,0);}of[i]=j;}
@@ -85,6 +156,17 @@
    if(/^Hair$/.test(name)&&!m.transparent){m.alphaToCoverage=true;if(m.alphaTest)m.alphaTest=Math.min(m.alphaTest,.3);}
    if(/brow/i.test(name)){m.opacity=1;m.color.multiplyScalar(.7);}
    m.needsUpdate=true;
+  }else if(/^Sheepskin boot/.test(name)){
+   // Suede: no shine, a soft pale bloom at glancing angles and a fine nap; the cuff is deep fleece, the sole matt rubber.
+   const fleece=/fleece/.test(name),sole=/sole/.test(name),g=grain(T,fleece?'fleece':'suede').clone();g.repeat.setScalar(fleece?5:sole?3:9);g.needsUpdate=true;
+   out=new T.MeshPhysicalMaterial({name,color:m.color,roughness:sole?.82:1,metalness:0,side:m.side,envMapIntensity:sole?.5:.35,bumpMap:g,bumpScale:fleece?3:sole?.6:2.6,
+    sheen:sole?0:1,sheenRoughness:fleece?.7:.45,sheenColor:new T.Color(fleece?'#ffffff':'#fff6e8'),specularIntensity:sole?.4:.15});
+  }else if(/^(Baggy jeans|Jeans legs)/.test(name)){
+   m.roughness=.92;m.envMapIntensity=.45;if(m.map)weave(T,m,'twill',46,.5);
+  }else if(name==='Sweatpants'){
+   // Cotton jersey: matt, a soft bloom at glancing angles and the fine vertical rib of the knit.
+   const g=grain(T,'jersey').clone();g.repeat.set(60,60);g.needsUpdate=true;
+   out=new T.MeshPhysicalMaterial({name,color:m.color,map:m.map,roughness:1,metalness:0,side:m.side,envMapIntensity:.4,bumpMap:g,bumpScale:1.6,sheen:.7,sheenRoughness:.6,sheenColor:new T.Color('#ffffff'),specularIntensity:.2});
   }else if(name==='Teeth'){m.roughness=.25;m.color.set('#d9d2c6');}
   out.userData={...m.userData,look:true};done.set(m,out);done.set(out,out);return out;
  }
@@ -114,5 +196,7 @@
   scene.add(key,key.target,fill,rim,hemi);key.target.position.set(0,1,0);
   return {key,fill,rim,hemi};
  }
- root.BTRLook={apply,stage,environment};
+ // Free what apply() made for a material that is being thrown away (its own textures are the caller's to free).
+ function release(m){const up=done.get(m);if(!up||up===m)return;for(const k of ['map','bumpMap'])if(up[k]&&up[k]!==m[k])up[k].dispose();up.dispose();done.delete(m);}
+ root.BTRLook={apply,stage,environment,sway,release};
 })(typeof window==='object'?window:globalThis);

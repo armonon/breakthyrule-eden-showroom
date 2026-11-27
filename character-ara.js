@@ -4,7 +4,7 @@
 // with the site's one three.js (window.THREE + ShowroomGLTFLoader) and turns it into the game's model contract: the
 // 52-bone rig the procedural motion, punches, ragdolls and COWNinja already drive, with identity rest rotations.
 (function(root){
- const WORKER='/assets/ara3d/btr-ara-worker.js?v=2abad73d5b59',ASSETS='/assets/ara3d-data/1.2.0/';
+ const WORKER='/assets/ara3d/btr-ara-worker.js?v=223a49af043f',ASSETS='/assets/ara3d-data/1.2.0/';
  // ara3d game rig (Mixamo names) -> the game's rig. Bones the game rig lacks hand their weights to the nearest one kept.
  const GE=[['root',null,'Hips'],['upperleg01.L','root','LeftUpLeg'],['lowerleg01.L','upperleg01.L','LeftLeg'],['foot.L','lowerleg01.L','LeftFoot'],['toe.L','foot.L','LeftToeBase'],
   ['upperleg01.R','root','RightUpLeg'],['lowerleg01.R','upperleg01.R','RightLeg'],['foot.R','lowerleg01.R','RightFoot'],['toe.R','foot.R','RightToeBase'],
@@ -27,7 +27,7 @@
  // Parsed characters, by everything that shapes them. Geometry is shared by every model made from one entry.
  const cache=new Map(),pending=new Map(),LIMIT=3;
  function touch(key,entry){cache.delete(key);cache.set(key,entry);for(const [k,e] of cache){if(cache.size<=LIMIT)break;if(e.users>0)continue;cache.delete(k);release(e);}}
- function release(entry){for(const g of entry.geometries)g.dispose();for(const m of entry.materials)if(!m.userData.wardrobe){m.map?.dispose();m.normalMap?.dispose();m.roughnessMap?.dispose();m.dispose();}}
+ function release(entry){for(const g of entry.geometries)g.dispose();for(const m of entry.materials)if(!m.userData.wardrobe){root.BTRLook?.release(m);m.map?.dispose();m.normalMap?.dispose();m.roughnessMap?.dispose();m.dispose();}}
  async function parse(T,glb,ctx){
   const Loader=root.ShowroomGLTFLoader||T.GLTFLoader;
   const gltf=await new Promise((resolve,reject)=>new Loader().parse(glb.buffer.slice(glb.byteOffset,glb.byteOffset+glb.byteLength),'',resolve,reject));
@@ -127,7 +127,7 @@
   };
  }
  root.BTRAra={schema:null,stats,GE,ASSETS,WORKER,prepare,instantiate,blinker,createSession,plan,
-  async loadSchema(){if(this.schema)return this.schema;const r=await fetch('/character-schema-v2.json?v=3',{signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error('Character settings could not load.');return this.schema=await r.json();},
+  async loadSchema(){if(this.schema)return this.schema;const r=await fetch('/character-schema-v2.json?v=4',{signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error('Character settings could not load.');return this.schema=await r.json();},
   cached:definition=>{try{return cache.get(plan(definition).key)||null;}catch{return null;}},
   cacheSize:()=>cache.size,
   // Free every cached character nothing is wearing (the creator calls this when it closes).
