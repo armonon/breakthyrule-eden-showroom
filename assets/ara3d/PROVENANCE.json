@@ -1,0 +1,15 @@
+{
+ "repository": "https://github.com/olatunde85/3d-gen",
+ "commit": "025894503533e59fcaa4dd32e37f0c86f824618c",
+ "library": "ara3d",
+ "libraryVersion": "0.19.0",
+ "publishedNote": "npm ara3d@0.19.0 has gitHead 054cb47, the pinned commit's parent; they differ only in an unrelated teaching clip (src/core/anim/clips/teaching.ts, evaluate.ts). The worker is built from the pinned source, not the npm tarball.",
+ "data": "ara3d-data",
+ "dataVersion": "1.2.0",
+ "dataTarballSha256": "4dfb47df36adf277edaaac70d1dd683acaeb8727ef63284438a7e8831c20c488",
+ "license": "MIT (code), CC0-1.0 (MakeHuman-derived character data)",
+ "builtFrom": "025894503533e59fcaa4dd32e37f0c86f824618c",
+ "ext": "tools/character/ara-ext",
+ "sha256": "d6cdad97660fb8ca84fb473071f5442a3b7e191072398f9d96911187d6b36e75",
+ "bytes": 1791830
+}

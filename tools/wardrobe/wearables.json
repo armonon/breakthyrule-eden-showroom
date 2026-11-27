@@ -1,0 +1,174 @@
+{
+ "note": "Wearable constructions prepared from the store's own display GLBs. Products are found from labkit/product-options.mjs and core-collection/catalog.js (their model files), and matched to a construction by its signature piece. Commerce data (prices, options, availability) stays in the store's modules.",
+ "constructions": {
+  "tee": {
+   "label": "Raw-hem heavyweight tee",
+   "cut": "Boxy heavyweight crew tee, raw hem, short sleeves",
+   "slot": "top",
+   "layer": 1,
+   "source": "core-collection/models/core-tee-black.glb",
+   "signature": "Raw-hem heavyweight tee - cloth",
+   "sleeves": true,
+   "ease": 0.06,
+   "clearance": 0.11,
+   "coverParts": 1,
+   "parts": [
+    {
+     "match": "Raw-hem heavyweight tee - cloth",
+     "index": 0,
+     "key": "cloth",
+     "ratio": 0.3,
+     "side": "front"
+    },
+    {
+     "match": "Raw-hem heavyweight tee - cloth",
+     "index": 1,
+     "key": "rib",
+     "ratio": 0.7,
+     "lift": 0.006,
+     "covers": false
+    },
+    {
+     "match": "Stitched construction details",
+     "key": "stitch",
+     "ratio": 0.22,
+     "error": 0.01,
+     "lift": 0.008,
+     "role": "detail"
+    }
+   ],
+   "poseArms": true,
+   "shortSleeve": true
+  },
+  "hoodie": {
+   "label": "Reversible pullover hoodie",
+   "cut": "Pullover hoodie, two-panel hood with sewn crown, kangaroo pouch, rib cuffs and hem",
+   "slot": "top",
+   "layer": 2,
+   "source": "core-collection/models/core-hoodie-black.glb",
+   "signature": "Reversible hoodie - cloth",
+   "sleeves": true,
+   "ease": 0.07,
+   "clearance": 0.13,
+   "coverParts": 1,
+   "parts": [
+    {
+     "match": "Reversible hoodie - cloth",
+     "index": 0,
+     "key": "cloth",
+     "ratio": 0.32,
+     "side": "front"
+    },
+    {
+     "match": "Reversible hoodie - cloth",
+     "index": 1,
+     "key": "rib",
+     "ratio": 0.5,
+     "lift": 0.006,
+     "covers": false
+    },
+    {
+     "match": "Two-panel hood with sewn crown",
+     "key": "hood",
+     "ratio": 0.4,
+     "bindTo": [
+      "trunk",
+      "head"
+     ],
+     "covers": false,
+     "side": "front"
+    },
+    {
+     "match": "Hood opening turned hem",
+     "key": "hoodhem",
+     "ratio": 0.8,
+     "bindTo": [
+      "trunk",
+      "head"
+     ],
+     "covers": false
+    },
+    {
+     "match": "Kangaroo pouch - separate fabric panel",
+     "key": "pouch",
+     "ratio": 0.5,
+     "lift": 0.01,
+     "covers": false,
+     "side": "front"
+    },
+    {
+     "match": "Open pouch hand entrance",
+     "key": "pocket",
+     "ratio": 1,
+     "lift": 0.012,
+     "covers": false
+    },
+    {
+     "match": "Pouch topstitch",
+     "key": "pouchstitch",
+     "ratio": 1,
+     "lift": 0.014,
+     "role": "detail"
+    },
+    {
+     "match": "Crown sewn seam",
+     "key": "crown",
+     "ratio": 1,
+     "bindTo": [
+      "trunk",
+      "head"
+     ],
+     "lift": 0.004,
+     "role": "detail"
+    },
+    {
+     "match": "Stitched construction details",
+     "key": "stitch",
+     "ratio": 0.22,
+     "error": 0.01,
+     "lift": 0.008,
+     "role": "detail"
+    }
+   ],
+   "poseArms": true
+  },
+  "crewneck": {
+   "label": "Cropped fleece crewneck",
+   "cut": "Cropped crewneck sweatshirt, black fleece, rib collar, cuffs and hem",
+   "slot": "top",
+   "layer": 2,
+   "source": "core-collection/models/core-crewneck-black.glb",
+   "signature": "Cropped crewneck - black fleece",
+   "sleeves": true,
+   "ease": 0.06,
+   "clearance": 0.12,
+   "coverParts": 1,
+   "parts": [
+    {
+     "match": "Cropped crewneck - black fleece",
+     "index": 0,
+     "key": "cloth",
+     "ratio": 0.32,
+     "side": "front"
+    },
+    {
+     "match": "Cropped crewneck - black fleece",
+     "index": 1,
+     "key": "rib",
+     "ratio": 0.5,
+     "lift": 0.006,
+     "covers": false
+    },
+    {
+     "match": "Stitched construction details",
+     "key": "stitch",
+     "ratio": 0.22,
+     "error": 0.01,
+     "lift": 0.008,
+     "role": "detail"
+    }
+   ],
+   "poseArms": true
+  }
+ }
+}

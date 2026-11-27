@@ -1,0 +1,19 @@
+<!doctype html><meta charset="utf-8"><title>ara smoke</title><body style="margin:0;background:#222">
+<script src="/assets/three.min.js"></script><script src="/movement-state.js"></script><script src="/character-details.js"></script><script src="/character-anim.js"></script><script src="/character-motion.js"></script>
+<script src="/character-recipe.js"></script><script src="/character-wardrobe.js"></script><script src="/character-ara.js"></script>
+<script>
+window.smoke=async(appearance={},outfit=null,view='front')=>{
+ const T=THREE;await BTRAra.loadSchema();
+ if(outfit){await BTRWardrobe.load();outfit={items:outfit.map(([slot,id,color])=>{const e=BTRWardrobe.entries().find(x=>x.id===id);return {slot,config:BTRWardrobe.defaultConfig(e,{color})};})};}const t0=performance.now();
+ const {entry}=await BTRAra.prepare(T,{appearance,outfit});const total=performance.now()-t0;
+ const renderer=window.r||(window.r=new T.WebGLRenderer({antialias:true}));renderer.setSize(720,900);renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;document.body.replaceChildren(renderer.domElement);
+ const scene=new T.Scene();scene.background=new T.Color('#2b2a28');scene.add(new T.HemisphereLight('#fff4e6','#4a4f58',1.4));const key=new T.DirectionalLight('#ffffff',2.2);key.position.set(2,4,3);scene.add(key);const rim=new T.DirectionalLight('#9fb6ff',1);rim.position.set(-2,3,-3);scene.add(rim);
+ const group=new T.Group();scene.add(group);const inst=BTRAra.instantiate(T,entry,group);const model={root:group,skeleton:inst.skeleton,byName:inst.byName};
+ const apose=view.includes('-apose');view=view.replace('-apose','');if(!apose){const motion=GardenCharacterMotion.create(T,model);motion.animate(0);}
+ if(view.endsWith('-bare')){view=view.slice(0,-5);for(const m of inst.meshes){const n=(Array.isArray(m.material)?m.material[0]:m.material).name;if(!/Wardrobe/.test(n))m.visible=false;}}
+ const cam=new T.PerspectiveCamera(30,720/900,.05,50);const h=entry.height;
+ if(view==='face'){cam.position.set(0,h*.93,.75);cam.lookAt(0,h*.93,0);}else if(view==='back'){cam.position.set(0,h*.55,-4.6);cam.lookAt(0,h*.52,0);}else if(view==='side'){cam.position.set(4.6,h*.55,0);cam.lookAt(0,h*.52,0);}else{cam.position.set(0,h*.55,4.6);cam.lookAt(0,h*.52,0);}
+ await new Promise(r=>setTimeout(r,1500));renderer.render(scene,cam);
+ return {height:entry.height,buildMs:entry.buildMs,parseMs:entry.parseMs,bytes:entry.bytes,total:Math.round(total),calls:renderer.info.render.calls,tris:renderer.info.render.triangles,geo:entry.sections.filter(s=>/Wardrobe/.test(Array.isArray(s.material)?s.material[0].name:s.material.name)).map(s=>{s.geometry.computeBoundingBox();const b=s.geometry.boundingBox;return (s.material.name||'')+':'+s.geometry.attributes.position.count+'v/'+(s.geometry.index?.count/3)+'t y'+b.min.y.toFixed(2)+'..'+b.max.y.toFixed(2)+' z'+b.min.z.toFixed(2)+'..'+b.max.z.toFixed(2);}),sections:entry.sections.map(s=>s.name+':'+(Array.isArray(s.material)?s.material.map(m=>m.name).join('/'):s.material.name)).join(', ')};
+};
+</script>

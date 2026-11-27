@@ -1,0 +1,2884 @@
+{
+ "constructions": {
+  "tee": {
+   "ara": "btr_tee",
+   "slot": "top",
+   "label": "Raw-hem heavyweight tee",
+   "fit": "/assets/wardrobe/fit/tee.json?v=3f07180ddd",
+   "version": "3f07180ddd",
+   "triangles": 14814,
+   "hiddenFaces": 1798,
+   "frontParts": [
+    "cloth"
+   ],
+   "cut": "Boxy heavyweight crew tee, raw hem, short sleeves",
+   "layer": 1,
+   "source": "core-collection/models/core-tee-black.glb",
+   "placement": {
+    "seatDm": 0.065,
+    "sleeveTurnDeg": {},
+    "bodyArmRaiseDeg": {
+     "1": -12,
+     "-1": -9
+    }
+   }
+  },
+  "hoodie": {
+   "ara": "btr_hoodie",
+   "slot": "top",
+   "label": "Reversible pullover hoodie",
+   "fit": "/assets/wardrobe/fit/hoodie.json?v=2902551e39",
+   "version": "2902551e39",
+   "triangles": 26331,
+   "hiddenFaces": 1806,
+   "frontParts": [
+    "cloth",
+    "hood",
+    "pouch"
+   ],
+   "cut": "Pullover hoodie, two-panel hood with sewn crown, kangaroo pouch, rib cuffs and hem",
+   "layer": 2,
+   "source": "core-collection/models/core-hoodie-black.glb",
+   "placement": {
+    "seatDm": 0.06,
+    "sleeveTurnDeg": {},
+    "bodyArmRaiseDeg": {
+     "1": -24,
+     "-1": -21
+    }
+   }
+  },
+  "crewneck": {
+   "ara": "btr_crewneck",
+   "slot": "top",
+   "label": "Cropped fleece crewneck",
+   "fit": "/assets/wardrobe/fit/crewneck.json?v=7d334fc395",
+   "version": "7d334fc395",
+   "triangles": 18179,
+   "hiddenFaces": 1607,
+   "frontParts": [
+    "cloth"
+   ],
+   "cut": "Cropped crewneck sweatshirt, black fleece, rib collar, cuffs and hem",
+   "layer": 2,
+   "source": "core-collection/models/core-crewneck-black.glb",
+   "placement": {
+    "seatDm": 0.05,
+    "sleeveTurnDeg": {},
+    "bodyArmRaiseDeg": {
+     "1": -24,
+     "-1": -21
+    }
+   }
+  }
+ },
+ "products": {
+  "war-witnesses-tee": {
+   "id": "war-witnesses-tee",
+   "design": "war-witnesses-tee",
+   "label": "WAR / Witnesses Tee",
+   "source": "graphic-models/models/war-witnesses-tee.glb",
+   "garment": "tee",
+   "archiveShape": false,
+   "construction": "tee",
+   "materials": {
+    "cloth": {
+     "name": "Archive fabric",
+     "color": "#ede9df",
+     "roughness": 0.93,
+     "metalness": 0,
+     "normalMap": "/assets/wardrobe/shared/normal-bf982a5004e8.webp",
+     "normalScale": 0.18,
+     "normalTransform": {
+      "offset": [
+       0,
+       -139
+      ],
+      "scale": [
+       120,
+       140
+      ],
+      "rotation": 0
+     }
+    },
+    "rib": {
+     "name": "Archive rib knit",
+     "color": "#ede9df",
+     "roughness": 0.93,
+     "metalness": 0,
+     "normalMap": "/assets/wardrobe/shared/normal-bf982a5004e8.webp",
+     "normalScale": 0.18,
+     "normalTransform": {
+      "offset": [
+       0,
+       -139
+      ],
+      "scale": [
+       120,
+       140
+      ],
+      "rotation": 0
+     }
+    },
+    "stitch": {
+     "name": "Archive seams",
+     "color": "#ede9df",
+     "roughness": 0.93,
+     "metalness": 0
+    },
+    "decor0": {
+     "name": "Archive print / back / 1",
+     "color": "#ffffff",
+     "roughness": 0.93,
+     "metalness": 0,
+     "alpha": "blend",
+     "alphaCutoff": 0.5,
+     "map": "/assets/wardrobe/products/war-witnesses-tee/war-witnesses-tee-art-936960ce1e11.webp",
+     "source": "Archive_Print_back_1"
+    },
+    "decor1": {
+     "name": "Archive print / front / 0",
+     "color": "#ffffff",
+     "roughness": 0.93,
+     "metalness": 0,
+     "alpha": "blend",
+     "alphaCutoff": 0.5,
+     "map": "/assets/wardrobe/products/war-witnesses-tee/war-witnesses-tee-art-6981a4ed6adf.webp",
+     "source": "Archive_Print_front_0"
+    }
+   },
+   "decor": {
+    "ara": "btr_war-witnesses-tee_decor",
+    "fit": "/assets/wardrobe/fit/war-witnesses-tee-decor.json?v=fc284125eb",
+    "version": "fc284125eb",
+    "triangles": 6796,
+    "pieces": [
+     "Archive_Print_back_1",
+     "Archive_Print_front_0"
+    ]
+   },
+   "sourceSha256": "fd287101feb515b9314769b50451e37c78f64388376c971fb840aeec6acc46fa"
+  },
+  "dance-to-your-vibration-tee": {
+   "id": "dance-to-your-vibration-tee",
+   "design": "dance-to-your-vibration-tee",
+   "label": "Dance To Your Vibration Tee",
+   "source": "graphic-models/models/dance-to-your-vibration-tee.glb",
+   "garment": "tee",
+   "archiveShape": false,
+   "construction": "tee",
+   "materials": {
+    "cloth": {
+     "name": "Archive fabric",
+     "color": "#ede9df",
+     "roughness": 0.93,
+     "metalness": 0,
+     "normalMap": "/assets/wardrobe/shared/normal-bf982a5004e8.webp",
+     "normalScale": 0.18,
+     "normalTransform": {
+      "offset": [
+       0,
+       -139
+      ],
+      "scale": [
+       120,
+       140
+      ],
+      "rotation": 0
+     }
+    },
+    "rib": {
+     "name": "Archive rib knit",
+     "color": "#ede9df",
+     "roughness": 0.93,
+     "metalness": 0,
+     "normalMap": "/assets/wardrobe/shared/normal-bf982a5004e8.webp",
+     "normalScale": 0.18,
+     "normalTransform": {
+      "offset": [
+       0,
+       -139
+      ],
+      "scale": [
+       120,
+       140
+      ],
+      "rotation": 0
+     }
+    },
+    "stitch": {
+     "name": "Archive seams",
+     "color": "#ede9df",
+     "roughness": 0.93,
+     "metalness": 0
+    },
+    "decor0": {
+     "name": "Archive print / front / 0",
+     "color": "#ffffff",
+     "roughness": 0.93,
+     "metalness": 0,
+     "alpha": "blend",
+     "alphaCutoff": 0.5,
+     "map": "/assets/wardrobe/products/dance-to-your-vibration-tee/dance-to-your-vibration-tee-art-29eae7ec5d7c.webp",
+     "source": "Archive_Print_front_0"
+    }
+   },
+   "decor": {
+    "ara": "btr_dance-to-your-vibration-tee_decor",
+    "fit": "/assets/wardrobe/fit/dance-to-your-vibration-tee-decor.json?v=834b62581a",
+    "version": "834b62581a",
+    "triangles": 3398,
+    "pieces": [
+     "Archive_Print_front_0"
+    ]
+   },
+   "sourceSha256": "a876e47612c6c850909bd52569e543d80a52574ddd93611f509ae8b3b770c07b"
+  },
+  "cross-tee": {
+   "id": "cross-tee",
+   "design": "cross-tee",
+   "label": "Cross Tee",
+   "source": "graphic-models/models/cross-tee.glb",
+   "garment": "tee",
+   "archiveShape": false,
+   "construction": "tee",
+   "materials": {
+    "cloth": {
+     "name": "Archive fabric",
+     "color": "#ede9df",
+     "roughness": 0.93,
+     "metalness": 0,
+     "normalMap": "/assets/wardrobe/shared/normal-bf982a5004e8.webp",
+     "normalScale": 0.18,
+     "normalTransform": {
+      "offset": [
+       0,
+       -139
+      ],
+      "scale": [
+       120,
+       140
+      ],
+      "rotation": 0
+     }
+    },
+    "rib": {
+     "name": "Archive rib knit",
+     "color": "#ede9df",
+     "roughness": 0.93,
+     "metalness": 0,
+     "normalMap": "/assets/wardrobe/shared/normal-bf982a5004e8.webp",
+     "normalScale": 0.18,
+     "normalTransform": {
+      "offset": [
+       0,
+       -139
+      ],
+      "scale": [
+       120,
+       140
+      ],
+      "rotation": 0
+     }
+    },
+    "stitch": {
+     "name": "Archive seams",
+     "color": "#ede9df",
+     "roughness": 0.93,
+     "metalness": 0
+    },
+    "decor0": {
+     "name": "Archive print / back / 0",
+     "color": "#ffffff",
+     "roughness": 0.93,
+     "metalness": 0,
+     "alpha": "blend",
+     "alphaCutoff": 0.5,
+     "map": "/assets/wardrobe/products/cross-tee/cross-tee-art-9e04636e895c.webp",
+     "source": "Archive_Print_back_0"
+    }
+   },
+   "decor": {
+    "ara": "btr_cross-tee_decor",
+    "fit": "/assets/wardrobe/fit/cross-tee-decor.json?v=45fb678bca",
+    "version": "45fb678bca",
+    "triangles": 3628,
+    "pieces": [
+     "Archive_Print_back_0"
+    ]
+   },
+   "sourceSha256": "c4d1fed9583e70916d8d95a757a50e4508b77c380dada3a315c9be196fc93952"
+  },
+  "jesus-star-tee": {
+   "id": "jesus-star-tee",
+   "design": "jesus-star-tee",
+   "label": "Jesus★ Tee",
+   "source": "graphic-models/models/jesus-star-tee.glb",
+   "garment": "tee",
+   "archiveShape": false,
+   "construction": "tee",
+   "materials": {
+    "cloth": {
+     "name": "Archive fabric",
+     "color": "#ede9df",
+     "roughness": 0.93,
+     "metalness": 0,
+     "normalMap": "/assets/wardrobe/shared/normal-bf982a5004e8.webp",
+     "normalScale": 0.18,
+     "normalTransform": {
+      "offset": [
+       0,
+       -139
+      ],
+      "scale": [
+       120,
+       140
+      ],
+      "rotation": 0
+     }
+    },
+    "rib": {
+     "name": "Archive rib knit",
+     "color": "#ede9df",
+     "roughness": 0.93,
+     "metalness": 0,
+     "normalMap": "/assets/wardrobe/shared/normal-bf982a5004e8.webp",
+     "normalScale": 0.18,
+     "normalTransform": {
+      "offset": [
+       0,
+       -139
+      ],
+      "scale": [
+       120,
+       140
+      ],
+      "rotation": 0
+     }
+    },
+    "stitch": {
+     "name": "Archive seams",
+     "color": "#ede9df",
+     "roughness": 0.93,
+     "metalness": 0
+    },
+    "decor0": {
+     "name": "Archive print / front / 0",
+     "color": "#ffffff",
+     "roughness": 0.93,
+     "metalness": 0,
+     "alpha": "blend",
+     "alphaCutoff": 0.5,
+     "map": "/assets/wardrobe/products/jesus-star-tee/jesus-star-tee-art-83e20d3bcb05.webp",
+     "source": "Archive_Print_front_0"
+    }
+   },
+   "decor": {
+    "ara": "btr_jesus-star-tee_decor",
+    "fit": "/assets/wardrobe/fit/jesus-star-tee-decor.json?v=06db0f7c46",
+    "version": "06db0f7c46",
+    "triangles": 1842,
+    "pieces": [
+     "Archive_Print_front_0"
+    ]
+   },
+   "sourceSha256": "e28ce20dd657b42608a781eba277c815f654753a44f52c7aa8c3b851b68d6344"
+  },
+  "sacred-masters-tee": {
+   "id": "sacred-masters-tee",
+   "design": "sacred-masters-tee",
+   "label": "Sacred Masters Tee",
+   "source": "graphic-models/models/sacred-masters-tee.glb",
+   "garment": "tee",
+   "archiveShape": false,
+   "construction": "tee",
+   "materials": {
+    "cloth": {
+     "name": "Archive fabric",
+     "color": "#ede9df",
+     "roughness": 0.93,
+     "metalness": 0,
+     "normalMap": "/assets/wardrobe/shared/normal-bf982a5004e8.webp",
+     "normalScale": 0.18,
+     "normalTransform": {
+      "offset": [
+       0,
+       -139
+      ],
+      "scale": [
+       120,
+       140
+      ],
+      "rotation": 0
+     }
+    },
+    "rib": {
+     "name": "Archive rib knit",
+     "color": "#ede9df",
+     "roughness": 0.93,
+     "metalness": 0,
+     "normalMap": "/assets/wardrobe/shared/normal-bf982a5004e8.webp",
+     "normalScale": 0.18,
+     "normalTransform": {
+      "offset": [
+       0,
+       -139
+      ],
+      "scale": [
+       120,
+       140
+      ],
+      "rotation": 0
+     }
+    },
+    "stitch": {
+     "name": "Archive seams",
+     "color": "#ede9df",
+     "roughness": 0.93,
+     "metalness": 0
+    },
+    "decor0": {
+     "name": "Archive print / back / 1",
+     "color": "#ffffff",
+     "roughness": 0.93,
+     "metalness": 0,
+     "alpha": "blend",
+     "alphaCutoff": 0.5,
+     "map": "/assets/wardrobe/products/sacred-masters-tee/sacred-masters-tee-art-7462b4c0f2ff.webp",
+     "source": "Archive_Print_back_1"
+    },
+    "decor1": {
+     "name": "Archive print / front / 0",
+     "color": "#ffffff",
+     "roughness": 0.93,
+     "metalness": 0,
+     "alpha": "blend",
+     "alphaCutoff": 0.5,
+     "map": "/assets/wardrobe/products/sacred-masters-tee/sacred-masters-tee-art-ed7ceaf0560d.webp",
+     "source": "Archive_Print_front_0"
+    }
+   },
+   "decor": {
+    "ara": "btr_sacred-masters-tee_decor",
+    "fit": "/assets/wardrobe/fit/sacred-masters-tee-decor.json?v=73f1749760",
+    "version": "73f1749760",
+    "triangles": 6796,
+    "pieces": [
+     "Archive_Print_back_1",
+     "Archive_Print_front_0"
+    ]
+   },
+   "sourceSha256": "1c33c6a26e934ef28e37c71e6d0dd6782a58608639c5e2e7670ab1c456d1056e"
+  },
+  "project-star-gate-tee": {
+   "id": "project-star-gate-tee",
+   "design": "project-star-gate-tee",
+   "label": "Project Star Gate Tee",
+   "source": "graphic-models/models/project-star-gate-tee.glb",
+   "garment": "tee",
+   "archiveShape": false,
+   "construction": "tee",
+   "materials": {
+    "cloth": {
+     "name": "Archive fabric",
+     "color": "#ede9df",
+     "roughness": 0.93,
+     "metalness": 0,
+     "normalMap": "/assets/wardrobe/shared/normal-bf982a5004e8.webp",
+     "normalScale": 0.18,
+     "normalTransform": {
+      "offset": [
+       0,
+       -139
+      ],
+      "scale": [
+       120,
+       140
+      ],
+      "rotation": 0
+     }
+    },
+    "rib": {
+     "name": "Archive rib knit",
+     "color": "#ede9df",
+     "roughness": 0.93,
+     "metalness": 0,
+     "normalMap": "/assets/wardrobe/shared/normal-bf982a5004e8.webp",
+     "normalScale": 0.18,
+     "normalTransform": {
+      "offset": [
+       0,
+       -139
+      ],
+      "scale": [
+       120,
+       140
+      ],
+      "rotation": 0
+     }
+    },
+    "stitch": {
+     "name": "Archive seams",
+     "color": "#ede9df",
+     "roughness": 0.93,
+     "metalness": 0
+    },
+    "decor0": {
+     "name": "Archive print / back / 1",
+     "color": "#ffffff",
+     "roughness": 0.93,
+     "metalness": 0,
+     "alpha": "blend",
+     "alphaCutoff": 0.5,
+     "map": "/assets/wardrobe/products/project-star-gate-tee/project-star-gate-tee-art-7a4ca143ad90.webp",
+     "source": "Archive_Print_back_1"
+    },
+    "decor1": {
+     "name": "Archive print / front / 0",
+     "color": "#ffffff",
+     "roughness": 0.93,
+     "metalness": 0,
+     "alpha": "blend",
+     "alphaCutoff": 0.5,
+     "map": "/assets/wardrobe/products/project-star-gate-tee/project-star-gate-tee-art-d15f749088ff.webp",
+     "source": "Archive_Print_front_0"
+    }
+   },
+   "decor": {
+    "ara": "btr_project-star-gate-tee_decor",
+    "fit": "/assets/wardrobe/fit/project-star-gate-tee-decor.json?v=ff5931594c",
+    "version": "ff5931594c",
+    "triangles": 6680,
+    "pieces": [
+     "Archive_Print_back_1",
+     "Archive_Print_front_0"
+    ]
+   },
+   "sourceSha256": "0de4c73b681def470bdea10664dcae9bb442b08cd4c90f325b78ea6f6382e7e8"
+  },
+  "wanted-jesus-tee": {
+   "id": "wanted-jesus-tee",
+   "design": "wanted-jesus-tee",
+   "label": "WANTED: Jesus Tee",
+   "source": "graphic-models/models/wanted-jesus-tee.glb",
+   "garment": "tee",
+   "archiveShape": false,
+   "construction": "tee",
+   "materials": {
+    "cloth": {
+     "name": "Archive fabric",
+     "color": "#ede9df",
+     "roughness": 0.93,
+     "metalness": 0,
+     "normalMap": "/assets/wardrobe/shared/normal-bf982a5004e8.webp",
+     "normalScale": 0.18,
+     "normalTransform": {
+      "offset": [
+       0,
+       -139
+      ],
+      "scale": [
+       120,
+       140
+      ],
+      "rotation": 0
+     }
+    },
+    "rib": {
+     "name": "Archive rib knit",
+     "color": "#ede9df",
+     "roughness": 0.93,
+     "metalness": 0,
+     "normalMap": "/assets/wardrobe/shared/normal-bf982a5004e8.webp",
+     "normalScale": 0.18,
+     "normalTransform": {
+      "offset": [
+       0,
+       -139
+      ],
+      "scale": [
+       120,
+       140
+      ],
+      "rotation": 0
+     }
+    },
+    "stitch": {
+     "name": "Archive seams",
+     "color": "#ede9df",
+     "roughness": 0.93,
+     "metalness": 0
+    },
+    "decor0": {
+     "name": "Archive print / front / 0",
+     "color": "#ffffff",
+     "roughness": 0.93,
+     "metalness": 0,
+     "alpha": "blend",
+     "alphaCutoff": 0.5,
+     "map": "/assets/wardrobe/products/wanted-jesus-tee/wanted-jesus-tee-art-df8b340566f9.webp",
+     "source": "Archive_Print_front_0"
+    }
+   },
+   "decor": {
+    "ara": "btr_wanted-jesus-tee_decor",
+    "fit": "/assets/wardrobe/fit/wanted-jesus-tee-decor.json?v=68af9e8c90",
+    "version": "68af9e8c90",
+    "triangles": 3398,
+    "pieces": [
+     "Archive_Print_front_0"
+    ]
+   },
+   "sourceSha256": "dc33ddd2d6c6267c189242304fcb8a8786c0925e25df73e382f878b0814569f7"
+  },
+  "pari-tee": {
+   "id": "pari-tee",
+   "design": "pari-tee",
+   "label": "Pari Tee",
+   "source": "graphic-models/models/pari-tee.glb",
+   "garment": "tee",
+   "archiveShape": false,
+   "construction": "tee",
+   "materials": {
+    "cloth": {
+     "name": "Archive fabric",
+     "color": "#ede9df",
+     "roughness": 0.93,
+     "metalness": 0,
+     "normalMap": "/assets/wardrobe/shared/normal-bf982a5004e8.webp",
+     "normalScale": 0.18,
+     "normalTransform": {
+      "offset": [
+       0,
+       -139
+      ],
+      "scale": [
+       120,
+       140
+      ],
+      "rotation": 0
+     }
+    },
+    "rib": {
+     "name": "Archive rib knit",
+     "color": "#ede9df",
+     "roughness": 0.93,
+     "metalness": 0,
+     "normalMap": "/assets/wardrobe/shared/normal-bf982a5004e8.webp",
+     "normalScale": 0.18,
+     "normalTransform": {
+      "offset": [
+       0,
+       -139
+      ],
+      "scale": [
+       120,
+       140
+      ],
+      "rotation": 0
+     }
+    },
+    "stitch": {
+     "name": "Archive seams",
+     "color": "#ede9df",
+     "roughness": 0.93,
+     "metalness": 0
+    },
+    "decor0": {
+     "name": "Archive print / back / 1",
+     "color": "#ffffff",
+     "roughness": 0.93,
+     "metalness": 0,
+     "alpha": "blend",
+     "alphaCutoff": 0.5,
+     "map": "/assets/wardrobe/products/pari-tee/pari-tee-art-a0da1519cfb2.webp",
+     "source": "Archive_Print_back_1"
+    },
+    "decor1": {
+     "name": "Archive print / front / 0",
+     "color": "#ffffff",
+     "roughness": 0.93,
+     "metalness": 0,
+     "alpha": "blend",
+     "alphaCutoff": 0.5,
+     "map": "/assets/wardrobe/products/pari-tee/pari-tee-art-15877d4f0d66.webp",
+     "source": "Archive_Print_front_0"
+    }
+   },
+   "decor": {
+    "ara": "btr_pari-tee_decor",
+    "fit": "/assets/wardrobe/fit/pari-tee-decor.json?v=6b8acbba9c",
+    "version": "6b8acbba9c",
+    "triangles": 4664,
+    "pieces": [
+     "Archive_Print_back_1",
+     "Archive_Print_front_0"
+    ]
+   },
+   "sourceSha256": "0ad074d7f46347c798efe5953b207373b753f10069e8eb259c5204332ade9d53"
+  },
+  "over-the-hill-tee": {
+   "id": "over-the-hill-tee",
+   "design": "over-the-hill-tee",
+   "label": "Over the Hill Tee",
+   "source": "graphic-models/models/over-the-hill-tee.glb",
+   "garment": "tee",
+   "archiveShape": false,
+   "construction": "tee",
+   "materials": {
+    "cloth": {
+     "name": "Archive fabric",
+     "color": "#ede9df",
+     "roughness": 0.93,
+     "metalness": 0,
+     "normalMap": "/assets/wardrobe/shared/normal-bf982a5004e8.webp",
+     "normalScale": 0.18,
+     "normalTransform": {
+      "offset": [
+       0,
+       -139
+      ],
+      "scale": [
+       120,
+       140
+      ],
+      "rotation": 0
+     }
+    },
+    "rib": {
+     "name": "Archive rib knit",
+     "color": "#ede9df",
+     "roughness": 0.93,
+     "metalness": 0,
+     "normalMap": "/assets/wardrobe/shared/normal-bf982a5004e8.webp",
+     "normalScale": 0.18,
+     "normalTransform": {
+      "offset": [
+       0,
+       -139
+      ],
+      "scale": [
+       120,
+       140
+      ],
+      "rotation": 0
+     }
+    },
+    "stitch": {
+     "name": "Archive seams",
+     "color": "#ede9df",
+     "roughness": 0.93,
+     "metalness": 0
+    },
+    "decor0": {
+     "name": "Archive print / front / 0",
+     "color": "#ffffff",
+     "roughness": 0.93,
+     "metalness": 0,
+     "alpha": "blend",
+     "alphaCutoff": 0.5,
+     "map": "/assets/wardrobe/products/over-the-hill-tee/over-the-hill-tee-art-3462be8eaa24.webp",
+     "source": "Archive_Print_front_0"
+    }
+   },
+   "decor": {
+    "ara": "btr_over-the-hill-tee_decor",
+    "fit": "/assets/wardrobe/fit/over-the-hill-tee-decor.json?v=5c79b67f48",
+    "version": "5c79b67f48",
+    "triangles": 2880,
+    "pieces": [
+     "Archive_Print_front_0"
+    ]
+   },
+   "sourceSha256": "6ac0c2eff53f092847d7972be765dc57bc201fdfe2f4417f3827fb55983bc4f1"
+  },
+  "divine-mother-tee": {
+   "id": "divine-mother-tee",
+   "design": "divine-mother-tee",
+   "label": "Divine Mother Tee",
+   "source": "graphic-models/models/divine-mother-tee.glb",
+   "garment": "tee",
+   "archiveShape": false,
+   "construction": "tee",
+   "materials": {
+    "cloth": {
+     "name": "Archive fabric",
+     "color": "#ede9df",
+     "roughness": 0.93,
+     "metalness": 0,
+     "normalMap": "/assets/wardrobe/shared/normal-bf982a5004e8.webp",
+     "normalScale": 0.18,
+     "normalTransform": {
+      "offset": [
+       0,
+       -139
+      ],
+      "scale": [
+       120,
+       140
+      ],
+      "rotation": 0
+     }
+    },
+    "rib": {
+     "name": "Archive rib knit",
+     "color": "#ede9df",
+     "roughness": 0.93,
+     "metalness": 0,
+     "normalMap": "/assets/wardrobe/shared/normal-bf982a5004e8.webp",
+     "normalScale": 0.18,
+     "normalTransform": {
+      "offset": [
+       0,
+       -139
+      ],
+      "scale": [
+       120,
+       140
+      ],
+      "rotation": 0
+     }
+    },
+    "stitch": {
+     "name": "Archive seams",
+     "color": "#ede9df",
+     "roughness": 0.93,
+     "metalness": 0
+    },
+    "decor0": {
+     "name": "Archive print / front / 0",
+     "color": "#ffffff",
+     "roughness": 0.93,
+     "metalness": 0,
+     "alpha": "blend",
+     "alphaCutoff": 0.5,
+     "map": "/assets/wardrobe/products/divine-mother-tee/divine-mother-tee-art-cbe021d06899.webp",
+     "source": "Archive_Print_front_0"
+    }
+   },
+   "decor": {
+    "ara": "btr_divine-mother-tee_decor",
+    "fit": "/assets/wardrobe/fit/divine-mother-tee-decor.json?v=156dd88319",
+    "version": "156dd88319",
+    "triangles": 2592,
+    "pieces": [
+     "Archive_Print_front_0"
+    ]
+   },
+   "sourceSha256": "3d23366355a3cef17b031abb3e87d72a04a5a1c8f8829110bace42da9aae9d11"
+  },
+  "oh-allah-tee": {
+   "id": "oh-allah-tee",
+   "design": "oh-allah-tee",
+   "label": "Oh Allah Tee",
+   "source": "graphic-models/models/oh-allah-tee.glb",
+   "garment": "tee",
+   "archiveShape": false,
+   "construction": "tee",
+   "materials": {
+    "cloth": {
+     "name": "Archive fabric",
+     "color": "#dbe641",
+     "roughness": 0.93,
+     "metalness": 0,
+     "normalMap": "/assets/wardrobe/shared/normal-bf982a5004e8.webp",
+     "normalScale": 0.18,
+     "normalTransform": {
+      "offset": [
+       0,
+       -139
+      ],
+      "scale": [
+       120,
+       140
+      ],
+      "rotation": 0
+     }
+    },
+    "rib": {
+     "name": "Archive rib knit",
+     "color": "#dbe641",
+     "roughness": 0.93,
+     "metalness": 0,
+     "normalMap": "/assets/wardrobe/shared/normal-bf982a5004e8.webp",
+     "normalScale": 0.18,
+     "normalTransform": {
+      "offset": [
+       0,
+       -139
+      ],
+      "scale": [
+       120,
+       140
+      ],
+      "rotation": 0
+     }
+    },
+    "stitch": {
+     "name": "Archive seams",
+     "color": "#dbe641",
+     "roughness": 0.93,
+     "metalness": 0
+    },
+    "decor0": {
+     "name": "Archive print / back / 1",
+     "color": "#ffffff",
+     "roughness": 0.93,
+     "metalness": 0,
+     "alpha": "blend",
+     "alphaCutoff": 0.5,
+     "map": "/assets/wardrobe/products/oh-allah-tee/oh-allah-tee-art-d195d1822345.webp",
+     "source": "Archive_Print_back_1"
+    },
+    "decor1": {
+     "name": "Archive print / front / 0",
+     "color": "#ffffff",
+     "roughness": 0.93,
+     "metalness": 0,
+     "alpha": "blend",
+     "alphaCutoff": 0.5,
+     "map": "/assets/wardrobe/products/oh-allah-tee/oh-allah-tee-art-330020a069b1.webp",
+     "source": "Archive_Print_front_0"
+    }
+   },
+   "decor": {
+    "ara": "btr_oh-allah-tee_decor",
+    "fit": "/assets/wardrobe/fit/oh-allah-tee-decor.json?v=acbca08ca5",
+    "version": "acbca08ca5",
+    "triangles": 6796,
+    "pieces": [
+     "Archive_Print_back_1",
+     "Archive_Print_front_0"
+    ]
+   },
+   "sourceSha256": "b1ebda015206124e494a5e81ade1600319a7089b653487eba32c987d27ef3c48"
+  },
+  "007-tee": {
+   "id": "007-tee",
+   "design": "007-tee",
+   "label": "007 Angels Tee",
+   "source": "graphic-models/models/007-tee.glb",
+   "garment": "tee",
+   "archiveShape": false,
+   "construction": "tee",
+   "materials": {
+    "cloth": {
+     "name": "Archive fabric",
+     "color": "#ede9df",
+     "roughness": 0.93,
+     "metalness": 0,
+     "normalMap": "/assets/wardrobe/shared/normal-bf982a5004e8.webp",
+     "normalScale": 0.18,
+     "normalTransform": {
+      "offset": [
+       0,
+       -139
+      ],
+      "scale": [
+       120,
+       140
+      ],
+      "rotation": 0
+     }
+    },
+    "rib": {
+     "name": "Archive rib knit",
+     "color": "#ede9df",
+     "roughness": 0.93,
+     "metalness": 0,
+     "normalMap": "/assets/wardrobe/shared/normal-bf982a5004e8.webp",
+     "normalScale": 0.18,
+     "normalTransform": {
+      "offset": [
+       0,
+       -139
+      ],
+      "scale": [
+       120,
+       140
+      ],
+      "rotation": 0
+     }
+    },
+    "stitch": {
+     "name": "Archive seams",
+     "color": "#ede9df",
+     "roughness": 0.93,
+     "metalness": 0
+    },
+    "decor0": {
+     "name": "Archive print / front / 0",
+     "color": "#ffffff",
+     "roughness": 0.93,
+     "metalness": 0,
+     "alpha": "blend",
+     "alphaCutoff": 0.5,
+     "map": "/assets/wardrobe/products/007-tee/007-tee-art-58c7b4ea85ae.webp",
+     "source": "Archive_Print_front_0"
+    }
+   },
+   "decor": {
+    "ara": "btr_007-tee_decor",
+    "fit": "/assets/wardrobe/fit/007-tee-decor.json?v=5d75e9b129",
+    "version": "5d75e9b129",
+    "triangles": 3398,
+    "pieces": [
+     "Archive_Print_front_0"
+    ]
+   },
+   "sourceSha256": "2b2260e7efa19ba3c7eabca49dc7e74aabd5d25446a15b8d581d457278672e53"
+  },
+  "bulletproof-tee": {
+   "id": "bulletproof-tee",
+   "design": "bulletproof-tee",
+   "label": "Bulletproof Tee",
+   "source": "graphic-models/models/bulletproof-tee.glb",
+   "garment": "tee",
+   "archiveShape": false,
+   "construction": "tee",
+   "materials": {
+    "cloth": {
+     "name": "Archive fabric",
+     "color": "#ede9df",
+     "roughness": 0.93,
+     "metalness": 0,
+     "normalMap": "/assets/wardrobe/shared/normal-bf982a5004e8.webp",
+     "normalScale": 0.18,
+     "normalTransform": {
+      "offset": [
+       0,
+       -139
+      ],
+      "scale": [
+       120,
+       140
+      ],
+      "rotation": 0
+     }
+    },
+    "rib": {
+     "name": "Archive rib knit",
+     "color": "#ede9df",
+     "roughness": 0.93,
+     "metalness": 0,
+     "normalMap": "/assets/wardrobe/shared/normal-bf982a5004e8.webp",
+     "normalScale": 0.18,
+     "normalTransform": {
+      "offset": [
+       0,
+       -139
+      ],
+      "scale": [
+       120,
+       140
+      ],
+      "rotation": 0
+     }
+    },
+    "stitch": {
+     "name": "Archive seams",
+     "color": "#ede9df",
+     "roughness": 0.93,
+     "metalness": 0
+    },
+    "decor0": {
+     "name": "Archive print / front / 0",
+     "color": "#ffffff",
+     "roughness": 0.93,
+     "metalness": 0,
+     "alpha": "blend",
+     "alphaCutoff": 0.5,
+     "map": "/assets/wardrobe/products/bulletproof-tee/bulletproof-tee-art-8937dca239ae.webp",
+     "source": "Archive_Print_front_0"
+    }
+   },
+   "decor": {
+    "ara": "btr_bulletproof-tee_decor",
+    "fit": "/assets/wardrobe/fit/bulletproof-tee-decor.json?v=d497ee9bd1",
+    "version": "d497ee9bd1",
+    "triangles": 3398,
+    "pieces": [
+     "Archive_Print_front_0"
+    ]
+   },
+   "sourceSha256": "1611b4efd2c90d69af63dbf1c2910549f210f78455dc55549749fa59f5e4cf9d"
+  },
+  "kiss-rosary-tee": {
+   "id": "kiss-rosary-tee",
+   "design": "kiss-rosary-tee",
+   "label": "Kiss Rosary Tee",
+   "source": "graphic-models/models/kiss-rosary-tee.glb",
+   "garment": "tee",
+   "archiveShape": false,
+   "construction": "tee",
+   "materials": {
+    "cloth": {
+     "name": "Archive fabric",
+     "color": "#ede9df",
+     "roughness": 0.93,
+     "metalness": 0,
+     "normalMap": "/assets/wardrobe/shared/normal-bf982a5004e8.webp",
+     "normalScale": 0.18,
+     "normalTransform": {
+      "offset": [
+       0,
+       -139
+      ],
+      "scale": [
+       120,
+       140
+      ],
+      "rotation": 0
+     }
+    },
+    "rib": {
+     "name": "Archive rib knit",
+     "color": "#ede9df",
+     "roughness": 0.93,
+     "metalness": 0,
+     "normalMap": "/assets/wardrobe/shared/normal-bf982a5004e8.webp",
+     "normalScale": 0.18,
+     "normalTransform": {
+      "offset": [
+       0,
+       -139
+      ],
+      "scale": [
+       120,
+       140
+      ],
+      "rotation": 0
+     }
+    },
+    "stitch": {
+     "name": "Archive seams",
+     "color": "#ede9df",
+     "roughness": 0.93,
+     "metalness": 0
+    },
+    "decor0": {
+     "name": "Archive print / back / 1",
+     "color": "#ffffff",
+     "roughness": 0.93,
+     "metalness": 0,
+     "alpha": "blend",
+     "alphaCutoff": 0.5,
+     "map": "/assets/wardrobe/products/kiss-rosary-tee/kiss-rosary-tee-art-03fcd041aa42.webp",
+     "source": "Archive_Print_back_1"
+    },
+    "decor1": {
+     "name": "Archive print / front / 0",
+     "color": "#ffffff",
+     "roughness": 0.93,
+     "metalness": 0,
+     "alpha": "blend",
+     "alphaCutoff": 0.5,
+     "map": "/assets/wardrobe/products/kiss-rosary-tee/kiss-rosary-tee-art-26a7209dfc58.webp",
+     "source": "Archive_Print_front_0"
+    }
+   },
+   "decor": {
+    "ara": "btr_kiss-rosary-tee_decor",
+    "fit": "/assets/wardrobe/fit/kiss-rosary-tee-decor.json?v=063bd38ea6",
+    "version": "063bd38ea6",
+    "triangles": 6796,
+    "pieces": [
+     "Archive_Print_back_1",
+     "Archive_Print_front_0"
+    ]
+   },
+   "sourceSha256": "59b66527dbb9671f01392ee4a891fd023281d6c2aab88a15942e9a63bc3e6b05"
+  },
+  "god-loves-you-v2-tee": {
+   "id": "god-loves-you-v2-tee",
+   "design": "god-loves-you-v2-tee",
+   "label": "GOD Loves YOU!!! Tee",
+   "source": "graphic-models/models/god-loves-you-v2-tee.glb",
+   "garment": "tee",
+   "archiveShape": false,
+   "construction": "tee",
+   "materials": {
+    "cloth": {
+     "name": "Archive fabric",
+     "color": "#ede9df",
+     "roughness": 0.93,
+     "metalness": 0,
+     "normalMap": "/assets/wardrobe/shared/normal-bf982a5004e8.webp",
+     "normalScale": 0.18,
+     "normalTransform": {
+      "offset": [
+       0,
+       -139
+      ],
+      "scale": [
+       120,
+       140
+      ],
+      "rotation": 0
+     }
+    },
+    "rib": {
+     "name": "Archive rib knit",
+     "color": "#ede9df",
+     "roughness": 0.93,
+     "metalness": 0,
+     "normalMap": "/assets/wardrobe/shared/normal-bf982a5004e8.webp",
+     "normalScale": 0.18,
+     "normalTransform": {
+      "offset": [
+       0,
+       -139
+      ],
+      "scale": [
+       120,
+       140
+      ],
+      "rotation": 0
+     }
+    },
+    "stitch": {
+     "name": "Archive seams",
+     "color": "#ede9df",
+     "roughness": 0.93,
+     "metalness": 0
+    },
+    "decor0": {
+     "name": "Archive print / front / 0",
+     "color": "#ffffff",
+     "roughness": 0.93,
+     "metalness": 0,
+     "alpha": "blend",
+     "alphaCutoff": 0.5,
+     "map": "/assets/wardrobe/products/god-loves-you-v2-tee/god-loves-you-v2-tee-art-0e6b7a72ff5d.webp",
+     "source": "Archive_Print_front_0"
+    }
+   },
+   "decor": {
+    "ara": "btr_god-loves-you-v2-tee_decor",
+    "fit": "/assets/wardrobe/fit/god-loves-you-v2-tee-decor.json?v=b6963087c6",
+    "version": "b6963087c6",
+    "triangles": 3398,
+    "pieces": [
+     "Archive_Print_front_0"
+    ]
+   },
+   "sourceSha256": "dd9d91b665997d5ea750ef416c53d05079c513ee3ff04b67ce9caf52a86fea52"
+  },
+  "jesus-companion-tee": {
+   "id": "jesus-companion-tee",
+   "design": "jesus-companion-tee",
+   "label": "Jesus Is My Companion Tee",
+   "source": "graphic-models/models/jesus-companion-tee.glb",
+   "garment": "tee",
+   "archiveShape": false,
+   "construction": "tee",
+   "materials": {
+    "cloth": {
+     "name": "Archive fabric",
+     "color": "#ede9df",
+     "roughness": 0.93,
+     "metalness": 0,
+     "normalMap": "/assets/wardrobe/shared/normal-bf982a5004e8.webp",
+     "normalScale": 0.18,
+     "normalTransform": {
+      "offset": [
+       0,
+       -139
+      ],
+      "scale": [
+       120,
+       140
+      ],
+      "rotation": 0
+     }
+    },
+    "rib": {
+     "name": "Archive rib knit",
+     "color": "#ede9df",
+     "roughness": 0.93,
+     "metalness": 0,
+     "normalMap": "/assets/wardrobe/shared/normal-bf982a5004e8.webp",
+     "normalScale": 0.18,
+     "normalTransform": {
+      "offset": [
+       0,
+       -139
+      ],
+      "scale": [
+       120,
+       140
+      ],
+      "rotation": 0
+     }
+    },
+    "stitch": {
+     "name": "Archive seams",
+     "color": "#ede9df",
+     "roughness": 0.93,
+     "metalness": 0
+    },
+    "decor0": {
+     "name": "Archive print / front / 0",
+     "color": "#ffffff",
+     "roughness": 0.93,
+     "metalness": 0,
+     "alpha": "blend",
+     "alphaCutoff": 0.5,
+     "map": "/assets/wardrobe/products/jesus-companion-tee/jesus-companion-tee-art-30f9e262a519.webp",
+     "source": "Archive_Print_front_0"
+    }
+   },
+   "decor": {
+    "ara": "btr_jesus-companion-tee_decor",
+    "fit": "/assets/wardrobe/fit/jesus-companion-tee-decor.json?v=c163fa501b",
+    "version": "c163fa501b",
+    "triangles": 3398,
+    "pieces": [
+     "Archive_Print_front_0"
+    ]
+   },
+   "sourceSha256": "a76cf4b943989f242f0879866411caea3c1a4e413ec2ec042ee78d5c555e6c04"
+  },
+  "core-tee~black": {
+   "id": "core-tee~black",
+   "design": "core-tee",
+   "color": "black",
+   "label": "Core Tee (black)",
+   "source": "core-collection/models/core-tee-black.glb",
+   "garment": "tee",
+   "archiveShape": false,
+   "construction": "tee",
+   "materials": {
+    "cloth": {
+     "name": "Core fabric / black",
+     "color": "#1c1c1f",
+     "roughness": 0.9,
+     "metalness": 0,
+     "normalMap": "/assets/wardrobe/shared/normal-bf982a5004e8.webp",
+     "normalScale": 0.18,
+     "normalTransform": {
+      "offset": [
+       0,
+       -139
+      ],
+      "scale": [
+       120,
+       140
+      ],
+      "rotation": 0
+     }
+    },
+    "rib": {
+     "name": "Core rib knit / black",
+     "color": "#191a1c",
+     "roughness": 0.9,
+     "metalness": 0,
+     "normalMap": "/assets/wardrobe/shared/normal-bf982a5004e8.webp",
+     "normalScale": 0.35,
+     "normalTransform": {
+      "offset": [
+       0,
+       -84
+      ],
+      "scale": [
+       40,
+       85
+      ],
+      "rotation": 0
+     }
+    },
+    "stitch": {
+     "name": "Core stitching / black",
+     "color": "#2a2a2e",
+     "roughness": 0.9,
+     "metalness": 0
+    },
+    "decor0": {
+     "name": "Core eye artwork / original colors",
+     "color": "#ffffff",
+     "roughness": 0.9,
+     "metalness": 0,
+     "alpha": "blend",
+     "alphaCutoff": 0.5,
+     "map": "/assets/wardrobe/products/core-tee~black/core-tee~black-art-4c1df38c3d06.webp",
+     "normalMap": "/assets/wardrobe/shared/normal-bf982a5004e8.webp",
+     "normalScale": 0.12,
+     "normalTransform": {
+      "offset": [
+       0,
+       -94
+      ],
+      "scale": [
+       80,
+       95
+      ],
+      "rotation": 0
+     },
+     "source": "Core_Back_Print_16x19in"
+    },
+    "decor1": {
+     "name": "Core logo / red thread.001",
+     "color": "#b4242f",
+     "roughness": 0.62,
+     "metalness": 0,
+     "source": "Core_Logo_centaur"
+    },
+    "decor2": {
+     "name": "Core logo / contrast",
+     "color": "#ddd6c4",
+     "roughness": 0.62,
+     "metalness": 0,
+     "source": "Core_Logo_tagline"
+    },
+    "decor3": {
+     "name": "Core logo / red thread",
+     "color": "#b4242f",
+     "roughness": 0.62,
+     "metalness": 0,
+     "source": "Core_Logo_wordmark"
+    }
+   },
+   "decor": {
+    "ara": "btr_core-tee~black_decor",
+    "fit": "/assets/wardrobe/fit/core-tee~black-decor.json?v=947ca6bfa9",
+    "version": "947ca6bfa9",
+    "triangles": 12320,
+    "pieces": [
+     "Core_Back_Print_16x19in",
+     "Core_Logo_centaur",
+     "Core_Logo_tagline",
+     "Core_Logo_wordmark"
+    ]
+   },
+   "sourceSha256": "8d14f5cc46f99360e7372f2b8d1600d9b51c3a3751967a2990e1b271430d2bd6"
+  },
+  "core-tee~white": {
+   "id": "core-tee~white",
+   "design": "core-tee",
+   "color": "white",
+   "label": "Core Tee (white)",
+   "source": "core-collection/models/core-tee-white.glb",
+   "garment": "tee",
+   "archiveShape": false,
+   "construction": "tee",
+   "materials": {
+    "cloth": {
+     "name": "Core fabric / white",
+     "color": "#ede9df",
+     "roughness": 0.9,
+     "metalness": 0,
+     "normalMap": "/assets/wardrobe/shared/normal-bf982a5004e8.webp",
+     "normalScale": 0.18,
+     "normalTransform": {
+      "offset": [
+       0,
+       -139
+      ],
+      "scale": [
+       120,
+       140
+      ],
+      "rotation": 0
+     }
+    },
+    "rib": {
+     "name": "Core rib knit / white",
+     "color": "#e3ded2",
+     "roughness": 0.9,
+     "metalness": 0,
+     "normalMap": "/assets/wardrobe/shared/normal-bf982a5004e8.webp",
+     "normalScale": 0.35,
+     "normalTransform": {
+      "offset": [
+       0,
+       -84
+      ],
+      "scale": [
+       40,
+       85
+      ],
+      "rotation": 0
+     }
+    },
+    "stitch": {
+     "name": "Core stitching / white",
+     "color": "#d8d2c5",
+     "roughness": 0.9,
+     "metalness": 0
+    },
+    "decor0": {
+     "name": "Core eye artwork / original colors",
+     "color": "#ffffff",
+     "roughness": 0.9,
+     "metalness": 0,
+     "alpha": "blend",
+     "alphaCutoff": 0.5,
+     "map": "/assets/wardrobe/products/core-tee~white/core-tee~white-art-4c1df38c3d06.webp",
+     "normalMap": "/assets/wardrobe/shared/normal-bf982a5004e8.webp",
+     "normalScale": 0.12,
+     "normalTransform": {
+      "offset": [
+       0,
+       -94
+      ],
+      "scale": [
+       80,
+       95
+      ],
+      "rotation": 0
+     },
+     "source": "Core_Back_Print_16x19in"
+    },
+    "decor1": {
+     "name": "Core logo / red thread.001",
+     "color": "#b4242f",
+     "roughness": 0.62,
+     "metalness": 0,
+     "source": "Core_Logo_centaur"
+    },
+    "decor2": {
+     "name": "Core logo / contrast",
+     "color": "#252525",
+     "roughness": 0.62,
+     "metalness": 0,
+     "source": "Core_Logo_tagline"
+    },
+    "decor3": {
+     "name": "Core logo / red thread",
+     "color": "#b4242f",
+     "roughness": 0.62,
+     "metalness": 0,
+     "source": "Core_Logo_wordmark"
+    }
+   },
+   "decor": {
+    "ara": "btr_core-tee~white_decor",
+    "fit": "/assets/wardrobe/fit/core-tee~white-decor.json?v=b21c4209a3",
+    "version": "b21c4209a3",
+    "triangles": 12320,
+    "pieces": [
+     "Core_Back_Print_16x19in",
+     "Core_Logo_centaur",
+     "Core_Logo_tagline",
+     "Core_Logo_wordmark"
+    ]
+   },
+   "sourceSha256": "c62ef4e8905229c5f2a105f262079eb9d2c41593df4512dfddab656bd84b80dc"
+  },
+  "jesus-health-insurance-hoodie": {
+   "id": "jesus-health-insurance-hoodie",
+   "design": "jesus-health-insurance-hoodie",
+   "label": "Jesus Is My Health Insurance Hoodie",
+   "source": "graphic-models/models/jesus-health-insurance-hoodie.glb",
+   "garment": "hoodie",
+   "archiveShape": false,
+   "construction": "hoodie",
+   "materials": {
+    "cloth": {
+     "name": "Archive fabric",
+     "color": "#eb9616",
+     "roughness": 0.93,
+     "metalness": 0,
+     "normalMap": "/assets/wardrobe/shared/normal-bf982a5004e8.webp",
+     "normalScale": 0.18,
+     "normalTransform": {
+      "offset": [
+       0,
+       -139
+      ],
+      "scale": [
+       120,
+       140
+      ],
+      "rotation": 0
+     }
+    },
+    "rib": {
+     "name": "Archive rib knit",
+     "color": "#eb9616",
+     "roughness": 0.93,
+     "metalness": 0,
+     "normalMap": "/assets/wardrobe/shared/normal-bf982a5004e8.webp",
+     "normalScale": 0.18,
+     "normalTransform": {
+      "offset": [
+       0,
+       -139
+      ],
+      "scale": [
+       120,
+       140
+      ],
+      "rotation": 0
+     }
+    },
+    "hood": {
+     "name": "Archive fabric",
+     "color": "#eb9616",
+     "roughness": 0.93,
+     "metalness": 0,
+     "normalMap": "/assets/wardrobe/shared/normal-bf982a5004e8.webp",
+     "normalScale": 0.18,
+     "normalTransform": {
+      "offset": [
+       0,
+       -139
+      ],
+      "scale": [
+       120,
+       140
+      ],
+      "rotation": 0
+     }
+    },
+    "hoodhem": {
+     "name": "Archive fabric",
+     "color": "#eb9616",
+     "roughness": 0.93,
+     "metalness": 0,
+     "normalMap": "/assets/wardrobe/shared/normal-bf982a5004e8.webp",
+     "normalScale": 0.18,
+     "normalTransform": {
+      "offset": [
+       0,
+       -139
+      ],
+      "scale": [
+       120,
+       140
+      ],
+      "rotation": 0
+     }
+    },
+    "pouch": {
+     "name": "Archive fabric",
+     "color": "#eb9616",
+     "roughness": 0.93,
+     "metalness": 0,
+     "normalMap": "/assets/wardrobe/shared/normal-bf982a5004e8.webp",
+     "normalScale": 0.18,
+     "normalTransform": {
+      "offset": [
+       0,
+       -139
+      ],
+      "scale": [
+       120,
+       140
+      ],
+      "rotation": 0
+     }
+    },
+    "pocket": {
+     "name": "Archive fabric",
+     "color": "#eb9616",
+     "roughness": 0.93,
+     "metalness": 0,
+     "normalMap": "/assets/wardrobe/shared/normal-bf982a5004e8.webp",
+     "normalScale": 0.18,
+     "normalTransform": {
+      "offset": [
+       0,
+       -139
+      ],
+      "scale": [
+       120,
+       140
+      ],
+      "rotation": 0
+     }
+    },
+    "pocket2": {
+     "name": "Archive fabric",
+     "color": "#eb9616",
+     "roughness": 0.93,
+     "metalness": 0,
+     "normalMap": "/assets/wardrobe/shared/normal-bf982a5004e8.webp",
+     "normalScale": 0.18,
+     "normalTransform": {
+      "offset": [
+       0,
+       -139
+      ],
+      "scale": [
+       120,
+       140
+      ],
+      "rotation": 0
+     }
+    },
+    "pouchstitch": {
+     "name": "Archive seams",
+     "color": "#eb9616",
+     "roughness": 0.93,
+     "metalness": 0
+    },
+    "pouchstitch2": {
+     "name": "Archive seams",
+     "color": "#eb9616",
+     "roughness": 0.93,
+     "metalness": 0
+    },
+    "crown": {
+     "name": "Archive seams",
+     "color": "#eb9616",
+     "roughness": 0.93,
+     "metalness": 0
+    },
+    "stitch": {
+     "name": "Archive seams",
+     "color": "#eb9616",
+     "roughness": 0.93,
+     "metalness": 0
+    },
+    "decor0": {
+     "name": "Archive print / front / 0",
+     "color": "#ffffff",
+     "roughness": 0.93,
+     "metalness": 0,
+     "alpha": "blend",
+     "alphaCutoff": 0.5,
+     "map": "/assets/wardrobe/products/jesus-health-insurance-hoodie/jesus-health-insurance-hoodie-art-ccd6606675da.webp",
+     "source": "Archive_Print_front_0"
+    }
+   },
+   "decor": {
+    "ara": "btr_jesus-health-insurance-hoodie_decor",
+    "fit": "/assets/wardrobe/fit/jesus-health-insurance-hoodie-decor.json?v=1f47187c77",
+    "version": "1f47187c77",
+    "triangles": 3398,
+    "pieces": [
+     "Archive_Print_front_0"
+    ]
+   },
+   "sourceSha256": "9528e4057b627f35a1c72ff0f60d362fbcd4d097ad459698d0cb4dd135080d3b"
+  },
+  "core-hoodie~black": {
+   "id": "core-hoodie~black",
+   "design": "core-hoodie",
+   "color": "black",
+   "label": "Core Hoodie (black)",
+   "source": "core-collection/models/core-hoodie-black.glb",
+   "garment": "hoodie",
+   "archiveShape": false,
+   "construction": "hoodie",
+   "materials": {
+    "cloth": {
+     "name": "Core fabric / black",
+     "color": "#1c1c1f",
+     "roughness": 0.9,
+     "metalness": 0,
+     "normalMap": "/assets/wardrobe/shared/normal-bf982a5004e8.webp",
+     "normalScale": 0.18,
+     "normalTransform": {
+      "offset": [
+       0,
+       -139
+      ],
+      "scale": [
+       120,
+       140
+      ],
+      "rotation": 0
+     }
+    },
+    "rib": {
+     "name": "Core rib knit / black",
+     "color": "#191a1c",
+     "roughness": 0.9,
+     "metalness": 0,
+     "normalMap": "/assets/wardrobe/shared/normal-bf982a5004e8.webp",
+     "normalScale": 0.35,
+     "normalTransform": {
+      "offset": [
+       0,
+       -84
+      ],
+      "scale": [
+       40,
+       85
+      ],
+      "rotation": 0
+     }
+    },
+    "hood": {
+     "name": "Core fabric / black",
+     "color": "#1c1c1f",
+     "roughness": 0.9,
+     "metalness": 0,
+     "normalMap": "/assets/wardrobe/shared/normal-bf982a5004e8.webp",
+     "normalScale": 0.18,
+     "normalTransform": {
+      "offset": [
+       0,
+       -139
+      ],
+      "scale": [
+       120,
+       140
+      ],
+      "rotation": 0
+     }
+    },
+    "hoodhem": {
+     "name": "Core fabric / black",
+     "color": "#1c1c1f",
+     "roughness": 0.9,
+     "metalness": 0,
+     "normalMap": "/assets/wardrobe/shared/normal-bf982a5004e8.webp",
+     "normalScale": 0.18,
+     "normalTransform": {
+      "offset": [
+       0,
+       -139
+      ],
+      "scale": [
+       120,
+       140
+      ],
+      "rotation": 0
+     }
+    },
+    "pouch": {
+     "name": "Core fabric / black",
+     "color": "#1c1c1f",
+     "roughness": 0.9,
+     "metalness": 0,
+     "normalMap": "/assets/wardrobe/shared/normal-bf982a5004e8.webp",
+     "normalScale": 0.18,
+     "normalTransform": {
+      "offset": [
+       0,
+       -139
+      ],
+      "scale": [
+       120,
+       140
+      ],
+      "rotation": 0
+     }
+    },
+    "pocket": {
+     "name": "Core fabric / black",
+     "color": "#1c1c1f",
+     "roughness": 0.9,
+     "metalness": 0,
+     "normalMap": "/assets/wardrobe/shared/normal-bf982a5004e8.webp",
+     "normalScale": 0.18,
+     "normalTransform": {
+      "offset": [
+       0,
+       -139
+      ],
+      "scale": [
+       120,
+       140
+      ],
+      "rotation": 0
+     }
+    },
+    "pocket2": {
+     "name": "Core fabric / black",
+     "color": "#1c1c1f",
+     "roughness": 0.9,
+     "metalness": 0,
+     "normalMap": "/assets/wardrobe/shared/normal-bf982a5004e8.webp",
+     "normalScale": 0.18,
+     "normalTransform": {
+      "offset": [
+       0,
+       -139
+      ],
+      "scale": [
+       120,
+       140
+      ],
+      "rotation": 0
+     }
+    },
+    "pouchstitch": {
+     "name": "Core stitching / black",
+     "color": "#2a2a2e",
+     "roughness": 0.9,
+     "metalness": 0
+    },
+    "pouchstitch2": {
+     "name": "Core stitching / black",
+     "color": "#2a2a2e",
+     "roughness": 0.9,
+     "metalness": 0
+    },
+    "crown": {
+     "name": "Core stitching / black",
+     "color": "#2a2a2e",
+     "roughness": 0.9,
+     "metalness": 0
+    },
+    "stitch": {
+     "name": "Core stitching / black",
+     "color": "#2a2a2e",
+     "roughness": 0.9,
+     "metalness": 0
+    },
+    "decor0": {
+     "name": "Core eye artwork / original colors",
+     "color": "#ffffff",
+     "roughness": 0.9,
+     "metalness": 0,
+     "alpha": "blend",
+     "alphaCutoff": 0.5,
+     "map": "/assets/wardrobe/products/core-hoodie~black/core-hoodie~black-art-4c1df38c3d06.webp",
+     "normalMap": "/assets/wardrobe/shared/normal-bf982a5004e8.webp",
+     "normalScale": 0.12,
+     "normalTransform": {
+      "offset": [
+       0,
+       -94
+      ],
+      "scale": [
+       80,
+       95
+      ],
+      "rotation": 0
+     },
+     "source": "Core_Back_Print_16x19in"
+    },
+    "decor1": {
+     "name": "Core logo / red thread.001",
+     "color": "#b4242f",
+     "roughness": 0.62,
+     "metalness": 0,
+     "source": "Core_Logo_centaur"
+    },
+    "decor2": {
+     "name": "Core logo / contrast",
+     "color": "#ddd6c4",
+     "roughness": 0.62,
+     "metalness": 0,
+     "source": "Core_Logo_tagline"
+    },
+    "decor3": {
+     "name": "Core logo / red thread",
+     "color": "#b4242f",
+     "roughness": 0.62,
+     "metalness": 0,
+     "source": "Core_Logo_wordmark"
+    }
+   },
+   "decor": {
+    "ara": "btr_core-hoodie~black_decor",
+    "fit": "/assets/wardrobe/fit/core-hoodie~black-decor.json?v=b1256057b7",
+    "version": "b1256057b7",
+    "triangles": 12022,
+    "pieces": [
+     "Core_Back_Print_16x19in",
+     "Core_Logo_centaur",
+     "Core_Logo_tagline",
+     "Core_Logo_wordmark"
+    ]
+   },
+   "sourceSha256": "27b4f8906139a507f70ad5c5074fe7d7a9fa86906632165f2971f045fa6774e4"
+  },
+  "core-hoodie~white": {
+   "id": "core-hoodie~white",
+   "design": "core-hoodie",
+   "color": "white",
+   "label": "Core Hoodie (white)",
+   "source": "core-collection/models/core-hoodie-white.glb",
+   "garment": "hoodie",
+   "archiveShape": false,
+   "construction": "hoodie",
+   "materials": {
+    "cloth": {
+     "name": "Core fabric / white",
+     "color": "#ede9df",
+     "roughness": 0.9,
+     "metalness": 0,
+     "normalMap": "/assets/wardrobe/shared/normal-bf982a5004e8.webp",
+     "normalScale": 0.18,
+     "normalTransform": {
+      "offset": [
+       0,
+       -139
+      ],
+      "scale": [
+       120,
+       140
+      ],
+      "rotation": 0
+     }
+    },
+    "rib": {
+     "name": "Core rib knit / white",
+     "color": "#e3ded2",
+     "roughness": 0.9,
+     "metalness": 0,
+     "normalMap": "/assets/wardrobe/shared/normal-bf982a5004e8.webp",
+     "normalScale": 0.35,
+     "normalTransform": {
+      "offset": [
+       0,
+       -84
+      ],
+      "scale": [
+       40,
+       85
+      ],
+      "rotation": 0
+     }
+    },
+    "hood": {
+     "name": "Core fabric / white",
+     "color": "#ede9df",
+     "roughness": 0.9,
+     "metalness": 0,
+     "normalMap": "/assets/wardrobe/shared/normal-bf982a5004e8.webp",
+     "normalScale": 0.18,
+     "normalTransform": {
+      "offset": [
+       0,
+       -139
+      ],
+      "scale": [
+       120,
+       140
+      ],
+      "rotation": 0
+     }
+    },
+    "hoodhem": {
+     "name": "Core fabric / white",
+     "color": "#ede9df",
+     "roughness": 0.9,
+     "metalness": 0,
+     "normalMap": "/assets/wardrobe/shared/normal-bf982a5004e8.webp",
+     "normalScale": 0.18,
+     "normalTransform": {
+      "offset": [
+       0,
+       -139
+      ],
+      "scale": [
+       120,
+       140
+      ],
+      "rotation": 0
+     }
+    },
+    "pouch": {
+     "name": "Core fabric / white",
+     "color": "#ede9df",
+     "roughness": 0.9,
+     "metalness": 0,
+     "normalMap": "/assets/wardrobe/shared/normal-bf982a5004e8.webp",
+     "normalScale": 0.18,
+     "normalTransform": {
+      "offset": [
+       0,
+       -139
+      ],
+      "scale": [
+       120,
+       140
+      ],
+      "rotation": 0
+     }
+    },
+    "pocket": {
+     "name": "Core fabric / white",
+     "color": "#ede9df",
+     "roughness": 0.9,
+     "metalness": 0,
+     "normalMap": "/assets/wardrobe/shared/normal-bf982a5004e8.webp",
+     "normalScale": 0.18,
+     "normalTransform": {
+      "offset": [
+       0,
+       -139
+      ],
+      "scale": [
+       120,
+       140
+      ],
+      "rotation": 0
+     }
+    },
+    "pocket2": {
+     "name": "Core fabric / white",
+     "color": "#ede9df",
+     "roughness": 0.9,
+     "metalness": 0,
+     "normalMap": "/assets/wardrobe/shared/normal-bf982a5004e8.webp",
+     "normalScale": 0.18,
+     "normalTransform": {
+      "offset": [
+       0,
+       -139
+      ],
+      "scale": [
+       120,
+       140
+      ],
+      "rotation": 0
+     }
+    },
+    "pouchstitch": {
+     "name": "Core stitching / white",
+     "color": "#d8d2c5",
+     "roughness": 0.9,
+     "metalness": 0
+    },
+    "pouchstitch2": {
+     "name": "Core stitching / white",
+     "color": "#d8d2c5",
+     "roughness": 0.9,
+     "metalness": 0
+    },
+    "crown": {
+     "name": "Core stitching / white",
+     "color": "#d8d2c5",
+     "roughness": 0.9,
+     "metalness": 0
+    },
+    "stitch": {
+     "name": "Core stitching / white",
+     "color": "#d8d2c5",
+     "roughness": 0.9,
+     "metalness": 0
+    },
+    "decor0": {
+     "name": "Core eye artwork / original colors",
+     "color": "#ffffff",
+     "roughness": 0.9,
+     "metalness": 0,
+     "alpha": "blend",
+     "alphaCutoff": 0.5,
+     "map": "/assets/wardrobe/products/core-hoodie~white/core-hoodie~white-art-4c1df38c3d06.webp",
+     "normalMap": "/assets/wardrobe/shared/normal-bf982a5004e8.webp",
+     "normalScale": 0.12,
+     "normalTransform": {
+      "offset": [
+       0,
+       -94
+      ],
+      "scale": [
+       80,
+       95
+      ],
+      "rotation": 0
+     },
+     "source": "Core_Back_Print_16x19in"
+    },
+    "decor1": {
+     "name": "Core logo / red thread.001",
+     "color": "#b4242f",
+     "roughness": 0.62,
+     "metalness": 0,
+     "source": "Core_Logo_centaur"
+    },
+    "decor2": {
+     "name": "Core logo / contrast",
+     "color": "#252525",
+     "roughness": 0.62,
+     "metalness": 0,
+     "source": "Core_Logo_tagline"
+    },
+    "decor3": {
+     "name": "Core logo / red thread",
+     "color": "#b4242f",
+     "roughness": 0.62,
+     "metalness": 0,
+     "source": "Core_Logo_wordmark"
+    }
+   },
+   "decor": {
+    "ara": "btr_core-hoodie~white_decor",
+    "fit": "/assets/wardrobe/fit/core-hoodie~white-decor.json?v=eda483ee79",
+    "version": "eda483ee79",
+    "triangles": 12022,
+    "pieces": [
+     "Core_Back_Print_16x19in",
+     "Core_Logo_centaur",
+     "Core_Logo_tagline",
+     "Core_Logo_wordmark"
+    ]
+   },
+   "sourceSha256": "98d849603be9120c18d573a7f5bc522f0994c445cf18460db56302348e123dc7"
+  },
+  "veil-crewneck": {
+   "id": "veil-crewneck",
+   "design": "veil-crewneck",
+   "label": "Veil Crewneck",
+   "source": "graphic-models/models/veil-crewneck.glb",
+   "garment": "crewneck",
+   "archiveShape": false,
+   "construction": "crewneck",
+   "materials": {
+    "cloth": {
+     "name": "Archive fabric",
+     "color": "#ede9df",
+     "roughness": 0.93,
+     "metalness": 0,
+     "normalMap": "/assets/wardrobe/shared/normal-bf982a5004e8.webp",
+     "normalScale": 0.18,
+     "normalTransform": {
+      "offset": [
+       0,
+       -139
+      ],
+      "scale": [
+       120,
+       140
+      ],
+      "rotation": 0
+     }
+    },
+    "rib": {
+     "name": "Archive rib knit",
+     "color": "#ede9df",
+     "roughness": 0.93,
+     "metalness": 0,
+     "normalMap": "/assets/wardrobe/shared/normal-bf982a5004e8.webp",
+     "normalScale": 0.18,
+     "normalTransform": {
+      "offset": [
+       0,
+       -139
+      ],
+      "scale": [
+       120,
+       140
+      ],
+      "rotation": 0
+     }
+    },
+    "stitch": {
+     "name": "Archive seams",
+     "color": "#ede9df",
+     "roughness": 0.93,
+     "metalness": 0
+    },
+    "decor0": {
+     "name": "Archive print / front / 0",
+     "color": "#ffffff",
+     "roughness": 0.93,
+     "metalness": 0,
+     "alpha": "blend",
+     "alphaCutoff": 0.5,
+     "map": "/assets/wardrobe/products/veil-crewneck/veil-crewneck-art-3bf4d0034dc3.webp",
+     "source": "Archive_Print_front_0"
+    }
+   },
+   "decor": {
+    "ara": "btr_veil-crewneck_decor",
+    "fit": "/assets/wardrobe/fit/veil-crewneck-decor.json?v=44af2a8d2d",
+    "version": "44af2a8d2d",
+    "triangles": 1152,
+    "pieces": [
+     "Archive_Print_front_0"
+    ]
+   },
+   "sourceSha256": "efa9df16bc10618e17dc1df72e9462b3db390d5bd02823f1c188a8c79b051638"
+  },
+  "divide-conquer-crewneck": {
+   "id": "divide-conquer-crewneck",
+   "design": "divide-conquer-crewneck",
+   "label": "Divide & Conquer Crewneck",
+   "source": "graphic-models/models/divide-conquer-crewneck.glb",
+   "garment": "crewneck",
+   "archiveShape": false,
+   "construction": "crewneck",
+   "materials": {
+    "cloth": {
+     "name": "Archive fabric",
+     "color": "#6cc6df",
+     "roughness": 0.93,
+     "metalness": 0,
+     "normalMap": "/assets/wardrobe/shared/normal-bf982a5004e8.webp",
+     "normalScale": 0.18,
+     "normalTransform": {
+      "offset": [
+       0,
+       -139
+      ],
+      "scale": [
+       120,
+       140
+      ],
+      "rotation": 0
+     }
+    },
+    "rib": {
+     "name": "Archive rib knit",
+     "color": "#6cc6df",
+     "roughness": 0.93,
+     "metalness": 0,
+     "normalMap": "/assets/wardrobe/shared/normal-bf982a5004e8.webp",
+     "normalScale": 0.18,
+     "normalTransform": {
+      "offset": [
+       0,
+       -139
+      ],
+      "scale": [
+       120,
+       140
+      ],
+      "rotation": 0
+     }
+    },
+    "stitch": {
+     "name": "Archive seams",
+     "color": "#6cc6df",
+     "roughness": 0.93,
+     "metalness": 0
+    },
+    "decor0": {
+     "name": "Archive print / front / 0",
+     "color": "#ffffff",
+     "roughness": 0.93,
+     "metalness": 0,
+     "alpha": "blend",
+     "alphaCutoff": 0.5,
+     "map": "/assets/wardrobe/products/divide-conquer-crewneck/divide-conquer-crewneck-art-19a49f0c0ce2.webp",
+     "source": "Archive_Print_front_0"
+    },
+    "decor1": {
+     "name": "Archive print / front / 1",
+     "color": "#ffffff",
+     "roughness": 0.93,
+     "metalness": 0,
+     "alpha": "blend",
+     "alphaCutoff": 0.5,
+     "map": "/assets/wardrobe/products/divide-conquer-crewneck/divide-conquer-crewneck-art-2fe606bd13bf.webp",
+     "source": "Archive_Print_front_1"
+    }
+   },
+   "decor": {
+    "ara": "btr_divide-conquer-crewneck_decor",
+    "fit": "/assets/wardrobe/fit/divide-conquer-crewneck-decor.json?v=c5c70cfa4f",
+    "version": "c5c70cfa4f",
+    "triangles": 4434,
+    "pieces": [
+     "Archive_Print_front_0",
+     "Archive_Print_front_1"
+    ]
+   },
+   "sourceSha256": "82b66d7d3e5a6e3429681ed7520feb09b1b17ecc801048a1be2fff1c594810e0"
+  },
+  "illuminati-crewneck": {
+   "id": "illuminati-crewneck",
+   "design": "illuminati-crewneck",
+   "label": "Illuminati Crewneck",
+   "source": "graphic-models/models/illuminati-crewneck.glb",
+   "garment": "crewneck",
+   "archiveShape": false,
+   "construction": "crewneck",
+   "materials": {
+    "cloth": {
+     "name": "Archive fabric",
+     "color": "#bb1d39",
+     "roughness": 0.93,
+     "metalness": 0,
+     "normalMap": "/assets/wardrobe/shared/normal-bf982a5004e8.webp",
+     "normalScale": 0.18,
+     "normalTransform": {
+      "offset": [
+       0,
+       -139
+      ],
+      "scale": [
+       120,
+       140
+      ],
+      "rotation": 0
+     }
+    },
+    "rib": {
+     "name": "Archive rib knit",
+     "color": "#bb1d39",
+     "roughness": 0.93,
+     "metalness": 0,
+     "normalMap": "/assets/wardrobe/shared/normal-bf982a5004e8.webp",
+     "normalScale": 0.18,
+     "normalTransform": {
+      "offset": [
+       0,
+       -139
+      ],
+      "scale": [
+       120,
+       140
+      ],
+      "rotation": 0
+     }
+    },
+    "stitch": {
+     "name": "Archive seams",
+     "color": "#bb1d39",
+     "roughness": 0.93,
+     "metalness": 0
+    },
+    "decor0": {
+     "name": "Archive print / front / 0",
+     "color": "#ffffff",
+     "roughness": 0.93,
+     "metalness": 0,
+     "alpha": "blend",
+     "alphaCutoff": 0.5,
+     "map": "/assets/wardrobe/products/illuminati-crewneck/illuminati-crewneck-art-660d0ec07022.webp",
+     "source": "Archive_Print_front_0"
+    }
+   },
+   "decor": {
+    "ara": "btr_illuminati-crewneck_decor",
+    "fit": "/assets/wardrobe/fit/illuminati-crewneck-decor.json?v=bfec42580f",
+    "version": "bfec42580f",
+    "triangles": 2072,
+    "pieces": [
+     "Archive_Print_front_0"
+    ]
+   },
+   "sourceSha256": "65144ad690622095d05b02fbbad7e9009714525ee6d6b3f6a10ab1a329b915f3"
+  },
+  "green-eye-crewneck": {
+   "id": "green-eye-crewneck",
+   "design": "green-eye-crewneck",
+   "label": "All-Seeing Crewneck",
+   "source": "graphic-models/models/green-eye-crewneck.glb",
+   "garment": "crewneck",
+   "archiveShape": false,
+   "construction": "crewneck",
+   "materials": {
+    "cloth": {
+     "name": "Archive fabric",
+     "color": "#1d7852",
+     "roughness": 0.93,
+     "metalness": 0,
+     "normalMap": "/assets/wardrobe/shared/normal-bf982a5004e8.webp",
+     "normalScale": 0.18,
+     "normalTransform": {
+      "offset": [
+       0,
+       -139
+      ],
+      "scale": [
+       120,
+       140
+      ],
+      "rotation": 0
+     }
+    },
+    "rib": {
+     "name": "Archive rib knit",
+     "color": "#1d7852",
+     "roughness": 0.93,
+     "metalness": 0,
+     "normalMap": "/assets/wardrobe/shared/normal-bf982a5004e8.webp",
+     "normalScale": 0.18,
+     "normalTransform": {
+      "offset": [
+       0,
+       -139
+      ],
+      "scale": [
+       120,
+       140
+      ],
+      "rotation": 0
+     }
+    },
+    "stitch": {
+     "name": "Archive seams",
+     "color": "#1d7852",
+     "roughness": 0.93,
+     "metalness": 0
+    },
+    "decor0": {
+     "name": "Archive print / front / 0",
+     "color": "#ffffff",
+     "roughness": 0.93,
+     "metalness": 0,
+     "alpha": "blend",
+     "alphaCutoff": 0.5,
+     "map": "/assets/wardrobe/products/green-eye-crewneck/green-eye-crewneck-art-6f06e0da1ba4.webp",
+     "source": "Archive_Print_front_0"
+    }
+   },
+   "decor": {
+    "ara": "btr_green-eye-crewneck_decor",
+    "fit": "/assets/wardrobe/fit/green-eye-crewneck-decor.json?v=b2b3985548",
+    "version": "b2b3985548",
+    "triangles": 1554,
+    "pieces": [
+     "Archive_Print_front_0"
+    ]
+   },
+   "sourceSha256": "003620711f8c53c4994472348ca12693aa442e1a499fc00b657be2e73757c930"
+  },
+  "eternal-crewneck": {
+   "id": "eternal-crewneck",
+   "design": "eternal-crewneck",
+   "label": "Eternal Crewneck",
+   "source": "graphic-models/models/eternal-crewneck.glb",
+   "garment": "crewneck",
+   "archiveShape": false,
+   "construction": "crewneck",
+   "materials": {
+    "cloth": {
+     "name": "Archive fabric",
+     "color": "#e3d39f",
+     "roughness": 0.93,
+     "metalness": 0,
+     "normalMap": "/assets/wardrobe/shared/normal-bf982a5004e8.webp",
+     "normalScale": 0.18,
+     "normalTransform": {
+      "offset": [
+       0,
+       -139
+      ],
+      "scale": [
+       120,
+       140
+      ],
+      "rotation": 0
+     }
+    },
+    "rib": {
+     "name": "Archive rib knit",
+     "color": "#e3d39f",
+     "roughness": 0.93,
+     "metalness": 0,
+     "normalMap": "/assets/wardrobe/shared/normal-bf982a5004e8.webp",
+     "normalScale": 0.18,
+     "normalTransform": {
+      "offset": [
+       0,
+       -139
+      ],
+      "scale": [
+       120,
+       140
+      ],
+      "rotation": 0
+     }
+    },
+    "stitch": {
+     "name": "Archive seams",
+     "color": "#e3d39f",
+     "roughness": 0.93,
+     "metalness": 0
+    },
+    "decor0": {
+     "name": "Archive print / front / 0",
+     "color": "#ffffff",
+     "roughness": 0.93,
+     "metalness": 0,
+     "alpha": "blend",
+     "alphaCutoff": 0.5,
+     "map": "/assets/wardrobe/products/eternal-crewneck/eternal-crewneck-art-a8406c880725.webp",
+     "source": "Archive_Print_front_0"
+    }
+   },
+   "decor": {
+    "ara": "btr_eternal-crewneck_decor",
+    "fit": "/assets/wardrobe/fit/eternal-crewneck-decor.json?v=1161a1c971",
+    "version": "1161a1c971",
+    "triangles": 2880,
+    "pieces": [
+     "Archive_Print_front_0"
+    ]
+   },
+   "sourceSha256": "caae2ceffa96b39ffa81050456d42827770ba1213e0bbd642dc8e0e5ab3a4387"
+  },
+  "core-crewneck~black": {
+   "id": "core-crewneck~black",
+   "design": "core-crewneck",
+   "color": "black",
+   "label": "Core Crewneck (black)",
+   "source": "core-collection/models/core-crewneck-black.glb",
+   "garment": "crewneck",
+   "archiveShape": false,
+   "construction": "crewneck",
+   "materials": {
+    "cloth": {
+     "name": "Core fabric / black",
+     "color": "#1c1c1f",
+     "roughness": 0.9,
+     "metalness": 0,
+     "normalMap": "/assets/wardrobe/shared/normal-bf982a5004e8.webp",
+     "normalScale": 0.18,
+     "normalTransform": {
+      "offset": [
+       0,
+       -139
+      ],
+      "scale": [
+       120,
+       140
+      ],
+      "rotation": 0
+     }
+    },
+    "rib": {
+     "name": "Core rib knit / black",
+     "color": "#191a1c",
+     "roughness": 0.9,
+     "metalness": 0,
+     "normalMap": "/assets/wardrobe/shared/normal-bf982a5004e8.webp",
+     "normalScale": 0.35,
+     "normalTransform": {
+      "offset": [
+       0,
+       -84
+      ],
+      "scale": [
+       40,
+       85
+      ],
+      "rotation": 0
+     }
+    },
+    "stitch": {
+     "name": "Core stitching / black",
+     "color": "#2a2a2e",
+     "roughness": 0.9,
+     "metalness": 0
+    },
+    "decor0": {
+     "name": "Core eye artwork / original colors",
+     "color": "#ffffff",
+     "roughness": 0.9,
+     "metalness": 0,
+     "alpha": "blend",
+     "alphaCutoff": 0.5,
+     "map": "/assets/wardrobe/products/core-crewneck~black/core-crewneck~black-art-4c1df38c3d06.webp",
+     "normalMap": "/assets/wardrobe/shared/normal-bf982a5004e8.webp",
+     "normalScale": 0.12,
+     "normalTransform": {
+      "offset": [
+       0,
+       -94
+      ],
+      "scale": [
+       80,
+       95
+      ],
+      "rotation": 0
+     },
+     "source": "Core_Back_Print_16x19in"
+    },
+    "decor1": {
+     "name": "Core logo / red thread.001",
+     "color": "#b4242f",
+     "roughness": 0.62,
+     "metalness": 0,
+     "source": "Core_Logo_centaur"
+    },
+    "decor2": {
+     "name": "Core logo / contrast",
+     "color": "#ddd6c4",
+     "roughness": 0.62,
+     "metalness": 0,
+     "source": "Core_Logo_tagline"
+    },
+    "decor3": {
+     "name": "Core logo / red thread",
+     "color": "#b4242f",
+     "roughness": 0.62,
+     "metalness": 0,
+     "source": "Core_Logo_wordmark"
+    }
+   },
+   "decor": {
+    "ara": "btr_core-crewneck~black_decor",
+    "fit": "/assets/wardrobe/fit/core-crewneck~black-decor.json?v=edfddfcaed",
+    "version": "edfddfcaed",
+    "triangles": 12260,
+    "pieces": [
+     "Core_Back_Print_16x19in",
+     "Core_Logo_centaur",
+     "Core_Logo_tagline",
+     "Core_Logo_wordmark"
+    ]
+   },
+   "sourceSha256": "d52e33fcca7fa0918e2a484cf1fddeec39aa1d5ceb095aa6426ede828e2067af"
+  },
+  "core-crewneck~white": {
+   "id": "core-crewneck~white",
+   "design": "core-crewneck",
+   "color": "white",
+   "label": "Core Crewneck (white)",
+   "source": "core-collection/models/core-crewneck-white.glb",
+   "garment": "crewneck",
+   "archiveShape": false,
+   "construction": "crewneck",
+   "materials": {
+    "cloth": {
+     "name": "Core fabric / white",
+     "color": "#ede9df",
+     "roughness": 0.9,
+     "metalness": 0,
+     "normalMap": "/assets/wardrobe/shared/normal-bf982a5004e8.webp",
+     "normalScale": 0.18,
+     "normalTransform": {
+      "offset": [
+       0,
+       -139
+      ],
+      "scale": [
+       120,
+       140
+      ],
+      "rotation": 0
+     }
+    },
+    "rib": {
+     "name": "Core rib knit / white",
+     "color": "#e3ded2",
+     "roughness": 0.9,
+     "metalness": 0,
+     "normalMap": "/assets/wardrobe/shared/normal-bf982a5004e8.webp",
+     "normalScale": 0.35,
+     "normalTransform": {
+      "offset": [
+       0,
+       -84
+      ],
+      "scale": [
+       40,
+       85
+      ],
+      "rotation": 0
+     }
+    },
+    "stitch": {
+     "name": "Core stitching / white",
+     "color": "#d8d2c5",
+     "roughness": 0.9,
+     "metalness": 0
+    },
+    "decor0": {
+     "name": "Core eye artwork / original colors",
+     "color": "#ffffff",
+     "roughness": 0.9,
+     "metalness": 0,
+     "alpha": "blend",
+     "alphaCutoff": 0.5,
+     "map": "/assets/wardrobe/products/core-crewneck~white/core-crewneck~white-art-4c1df38c3d06.webp",
+     "normalMap": "/assets/wardrobe/shared/normal-bf982a5004e8.webp",
+     "normalScale": 0.12,
+     "normalTransform": {
+      "offset": [
+       0,
+       -94
+      ],
+      "scale": [
+       80,
+       95
+      ],
+      "rotation": 0
+     },
+     "source": "Core_Back_Print_16x19in"
+    },
+    "decor1": {
+     "name": "Core logo / red thread.001",
+     "color": "#b4242f",
+     "roughness": 0.62,
+     "metalness": 0,
+     "source": "Core_Logo_centaur"
+    },
+    "decor2": {
+     "name": "Core logo / contrast",
+     "color": "#252525",
+     "roughness": 0.62,
+     "metalness": 0,
+     "source": "Core_Logo_tagline"
+    },
+    "decor3": {
+     "name": "Core logo / red thread",
+     "color": "#b4242f",
+     "roughness": 0.62,
+     "metalness": 0,
+     "source": "Core_Logo_wordmark"
+    }
+   },
+   "decor": {
+    "ara": "btr_core-crewneck~white_decor",
+    "fit": "/assets/wardrobe/fit/core-crewneck~white-decor.json?v=c546821359",
+    "version": "c546821359",
+    "triangles": 12260,
+    "pieces": [
+     "Core_Back_Print_16x19in",
+     "Core_Logo_centaur",
+     "Core_Logo_tagline",
+     "Core_Logo_wordmark"
+    ]
+   },
+   "sourceSha256": "b219760cd678ac15d68159c9ed112bbf6985fc43ebc2e438cfcb81334edefdf7"
+  }
+ },
+ "unassigned": [
+  {
+   "id": "family-tank",
+   "garment": "tee",
+   "source": "graphic-models/models/family-tank.glb",
+   "reason": "No prepared construction matches this source model yet."
+  },
+  {
+   "id": "adonai-tee",
+   "garment": "longsleeve",
+   "source": "graphic-models/models/adonai-tee.glb",
+   "reason": "No prepared construction matches this source model yet."
+  },
+  {
+   "id": "rosary-heart-tank",
+   "garment": "tee",
+   "source": "graphic-models/models/rosary-heart-tank.glb",
+   "reason": "No prepared construction matches this source model yet."
+  },
+  {
+   "id": "every-kiss-tank",
+   "garment": "tee",
+   "source": "graphic-models/models/every-kiss-tank.glb",
+   "reason": "No prepared construction matches this source model yet."
+  },
+  {
+   "id": "gods-chariot-crop",
+   "garment": "tee",
+   "source": "graphic-models/models/gods-chariot-crop.glb",
+   "reason": "No prepared construction matches this source model yet."
+  },
+  {
+   "id": "atlantis-parlour-tank",
+   "garment": "tee",
+   "source": "graphic-models/models/atlantis-parlour-tank.glb",
+   "reason": "No prepared construction matches this source model yet."
+  },
+  {
+   "id": "eternal-thermal",
+   "garment": "longsleeve",
+   "source": "graphic-models/models/eternal-thermal.glb",
+   "reason": "No prepared construction matches this source model yet."
+  },
+  {
+   "id": "spiritual-warfare-tank",
+   "garment": "tee",
+   "source": "graphic-models/models/spiritual-warfare-tank.glb",
+   "reason": "No prepared construction matches this source model yet."
+  },
+  {
+   "id": "warlord-longsleeve",
+   "garment": "longsleeve",
+   "source": "graphic-models/models/warlord-longsleeve.glb",
+   "reason": "No prepared construction matches this source model yet."
+  }
+ ],
+ "generatedBy": "tools/wardrobe/bind-wearable.ts",
+ "body": {
+  "generator": "ara3d@0258945",
+  "data": "1.2.0",
+  "vertexCount": 19158
+ },
+ "format": 1
+}
