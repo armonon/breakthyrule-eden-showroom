@@ -125,6 +125,7 @@ after 8 rebuilds, but the same open without polling settled at 79 MB, and the ad
 - `tools/character/control-effects.ts`: every control moves the mesh (bust applies to feminine bodies).
 - `tools/character/creator-e2e.mjs`: the demonstration above.
 - `tools/character/creator-measure.mjs`: the table above.
+- Existing checks on the branch: `tools/movement/movement-test.mjs … check` all passed; `tools/agent/verify-beyond-runtime.mjs` exit 0 (it logs many pre-existing "Unable to serialize Texture" warnings).
 
 ## Physical measurements still needed
 
