@@ -4,7 +4,7 @@
 // with the site's one three.js (window.THREE + ShowroomGLTFLoader) and turns it into the game's model contract: the
 // 52-bone rig the procedural motion, punches, ragdolls and COWNinja already drive, with identity rest rotations.
 (function(root){
- const WORKER='/assets/ara3d/btr-ara-worker.js?v=3ea23dec1770',ASSETS='/assets/ara3d-data/1.2.0/';
+ const WORKER='/assets/ara3d/btr-ara-worker.js?v=bb2347ccd457',ASSETS='/assets/ara3d-data/1.2.0/';
  // ara3d game rig (Mixamo names) -> the game's rig. Bones the game rig lacks hand their weights to the nearest one kept.
  const GE=[['root',null,'Hips'],['upperleg01.L','root','LeftUpLeg'],['lowerleg01.L','upperleg01.L','LeftLeg'],['foot.L','lowerleg01.L','LeftFoot'],['toe.L','foot.L','LeftToeBase'],
   ['upperleg01.R','root','RightUpLeg'],['lowerleg01.R','upperleg01.R','RightLeg'],['foot.R','lowerleg01.R','RightFoot'],['toe.R','foot.R','RightToeBase'],
@@ -127,7 +127,7 @@
   };
  }
  root.BTRAra={schema:null,stats,GE,ASSETS,WORKER,prepare,instantiate,blinker,createSession,plan,
-  async loadSchema(){if(this.schema)return this.schema;const r=await fetch('/character-schema-v2.json?v=2',{signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error('Character settings could not load.');return this.schema=await r.json();},
+  async loadSchema(){if(this.schema)return this.schema;const r=await fetch('/character-schema-v2.json?v=3',{signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error('Character settings could not load.');return this.schema=await r.json();},
   cached:definition=>{try{return cache.get(plan(definition).key)||null;}catch{return null;}},
   cacheSize:()=>cache.size,
   // Free every cached character nothing is wearing (the creator calls this when it closes).

@@ -131,6 +131,8 @@ window.createCharacterEditor=function({T,save,stopMoving,draftOwner=()=> 'guest'
  function colors(key,s){
   const group=el('div',{className:'cc-swatches',role:'radiogroup',ariaLabel:s.label});
   for(const [hex,name] of Object.entries(s.named)){const b=el('button',{type:'button',role:'radio',title:name,ariaLabel:name,className:'cc-swatch'});b.style.setProperty('--c',hex);b.setAttribute('aria-checked',String(draft.appearance[key]===hex));b.onclick=()=>{change(d=>{d.appearance[key]=hex;});renderFields();};group.append(b);}
+  // Any colour at all: a free picker beside the named swatches.
+  if(s.custom){const pick=el('input',{type:'color',value:draft.appearance[key],title:'Any colour',ariaLabel:s.label+': any colour',className:'cc-swatch cc-swatch-any'});pick.oninput=()=>change(d=>{d.appearance[key]=pick.value.toLowerCase();});pick.onchange=()=>renderFields();group.append(pick);}
   const named=s.named[draft.appearance[key]];
   return el('div',{className:'cc-field'},el('span',{className:'cc-label'},s.label,el('output',{value:named||'Custom'})),group);
  }
