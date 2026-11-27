@@ -104,10 +104,12 @@
   const color=FABRIC.test(part)?fabricColor(c.config,spec.color):spec.color,key=[c.product,part,color].join('|');
   let m=materials.get(key);if(m)return m;
   const front=state.manifest.constructions[owner]?.frontParts?.includes(part);
-  m=new T.MeshStandardMaterial({color,roughness:spec.roughness??.9,metalness:spec.metalness??0,side:T.DoubleSide});
+  // Fabric: a soft fuzz of light at grazing angles (cotton jersey and fleece), prints and marks stay plain.
+  m=FABRIC.test(part)?new T.MeshPhysicalMaterial({color,roughness:spec.roughness??.9,metalness:0,side:T.DoubleSide,sheen:.55,sheenRoughness:.75,sheenColor:new T.Color(color).lerp(new T.Color('#ffffff'),.35),specularIntensity:.25,envMapIntensity:.5})
+   :new T.MeshStandardMaterial({color,roughness:spec.roughness??.9,metalness:spec.metalness??0,side:T.DoubleSide});
   m.name='Wardrobe '+c.product+' '+part;
   if(spec.map){m.map=texture(T,spec.map,true);if(spec.uvTransform){const u=spec.uvTransform;m.map=m.map.clone();m.map.offset.fromArray(u.offset);m.map.repeat.fromArray(u.scale);m.map.rotation=u.rotation;m.map.userData.shared=true;}}
-  if(spec.normalMap){const n=texture(T,spec.normalMap,false).clone();n.userData.shared=true;n.repeat.set(26,26);m.normalMap=n;m.normalScale.setScalar(spec.normalScale??1);}
+  if(spec.normalMap){const n=texture(T,spec.normalMap,false).clone();n.userData.shared=true;n.repeat.set(34,34);m.normalMap=n;m.normalScale.setScalar(Math.max(.55,spec.normalScale??1));}
   if(spec.alpha==='blend'||spec.alpha==='mask'){m.alphaTest=spec.alphaCutoff??.5;m.transparent=false;}
   // Decoration sits on the cloth: nudge it forward in depth so it never flickers into it.
   if(/^decor/.test(part)){m.polygonOffset=true;m.polygonOffsetFactor=-4;m.polygonOffsetUnits=-400;}

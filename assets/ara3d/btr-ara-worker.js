@@ -57413,11 +57413,44 @@ function Qk() {
 				r,
 				r
 			],
-			h: n
+			h: n,
+			a: Math.min(1, n * 1.15)
 		};
-	}, !1, 4);
+	}, !0, 4);
 }
-function $k(e) {
+function $k() {
+	let e = [0, 1].map((e) => Array.from({ length: 46 }, (t, n) => ({
+		x: (n + .5 + (Zk(n, 20 + e) - .5) * .9) / 46,
+		len: e ? .45 + .55 * Zk(n, 22) : .82 + .18 * Zk(n, 23),
+		w: (e ? .36 : .62) / 46 * (.7 + .6 * Zk(n, 24)),
+		shade: .5 + .5 * Zk(n, 25 + e),
+		ph: Zk(n, 27) * 6.3,
+		sway: .004 + .012 * Zk(n, 28)
+	})));
+	return Pt(256, (t, n) => {
+		let r = t < .5 ? 0 : 1, i = (t - r * .5) * 2, a = 0, o = 0, s = 0;
+		for (let t of e[r]) {
+			if (n > t.len) continue;
+			let e = Math.abs(i - t.x - Math.sin(n * 7 + t.ph) * t.sway * (.3 + n)), r = t.w * (1 - (n / t.len) ** 3 * .8);
+			if (e < r) {
+				let n = 1 - e / r;
+				n > s && (s = n, o = t.shade, a = 1);
+			}
+		}
+		!r && !a && n < (.5 + .32 * Zk(Math.floor(i * 90), 31)) * Math.min(1, Math.min(i, 1 - i) / .16 + .25 * Zk(Math.floor(i * 60), 33)) && i > .02 && i < .98 && (a = 1, o = .42 + .2 * Zk(Math.floor(i * 140), 32), s = .1);
+		let c = 255 * o;
+		return {
+			c: [
+				c,
+				c,
+				c
+			],
+			a,
+			h: s
+		};
+	}, !0, 2.2);
+}
+function eA(e) {
 	if (!qk) return null;
 	let t = e.verts(L.head), n = t.map((t) => e.p(t)), r = -Infinity, i = 0, a = Infinity, o = -Infinity, s = [];
 	for (let n of t) {
@@ -57457,7 +57490,7 @@ function $k(e) {
 		pts: n
 	};
 }
-function eA(e, t) {
+function tA(e, t) {
 	let n = e.scalp[0], r = -2;
 	for (let i of e.scalp) {
 		let e = z.dot(i.d, t);
@@ -57465,7 +57498,7 @@ function eA(e, t) {
 	}
 	return n;
 }
-function tA(e, t, n = -.15) {
+function nA(e, t, n = -.15) {
 	let r = [];
 	for (let i = 0; r.length < t && i < t * 6; i++) {
 		let a = 1 - (i + .5) / (t * 1.9), o = Math.sqrt(Math.max(0, 1 - a * a)), s = i * 2.399963, c = [
@@ -57474,12 +57507,12 @@ function tA(e, t, n = -.15) {
 			Math.sin(s) * o
 		];
 		if (a < n) break;
-		let l = eA(e, c);
+		let l = tA(e, c);
 		z.dot(l.d, c) > .93 && r.push(c);
 	}
 	return r;
 }
-function nA(e, t, n = 40, r = 26, i = 5) {
+function rA(e, t, n = 40, r = 26, i = 5) {
 	let a = [];
 	for (let i = 0; i <= r; i++) {
 		let o = Math.max(.02, Math.min(Math.PI - .02, i / r * Math.PI)), s = [];
@@ -57501,8 +57534,8 @@ function nA(e, t, n = 40, r = 26, i = 5) {
 	for (let e = 0; e < o.uvs.length; e += 2) o.uvs[e + 1] = o.uvs[e + 1] / (o.uvs[o.uvs.length - 1] || 1) * i;
 	return st(o, e);
 }
-var rA = (e, t, n = 7) => (Ye(e[0] * n + 3, e[1] * n + 9, e[2] * n + 5) - .5) * 2 * t + (Ye(e[0] * n * 2.7, e[1] * n * 2.7, e[2] * n * 2.7) - .5) * t;
-function iA(e, t, n, r, i = {}) {
+var iA = (e, t, n = 7) => (Ye(e[0] * n + 3, e[1] * n + 9, e[2] * n + 5) - .5) * 2 * t + (Ye(e[0] * n * 2.7, e[1] * n * 2.7, e[2] * n * 2.7) - .5) * t;
+function aA(e, t, n, r, i = {}) {
 	let a = i.sides ?? 7, o = i.steps ?? 6, s = [], c = z.norm(z.cross(t, i.across ?? (Math.abs(t[1]) < .9 ? [
 		0,
 		1,
@@ -57535,7 +57568,7 @@ function iA(e, t, n, r, i = {}) {
 		tileV: .06
 	});
 }
-function aA(e) {
+function oA(e) {
 	let t = Wd(e, (e) => G(e) || e.region === L.neck || e.region === L.upperarm && e.t < .4), n = /* @__PURE__ */ new Map();
 	return (r, i, a) => {
 		let o = Math.round(r / R(2));
@@ -57556,7 +57589,7 @@ function aA(e) {
 		]) ?? 0 : 0;
 	};
 }
-function oA(e, t, n, r, i, a, o, s, c, l) {
+function sA(e, t, n, r, i, a, o, s, c, l) {
 	let u = Math.max(8, Math.min(34, Math.round(a / R(2.2)))), d = a / u, f = [r], p = r, m = z.norm(i), h = R(o.lift), g = o.stiff ?? 0;
 	for (let i = 1; i <= u; i++) {
 		if (m = z.norm(z.add(m, [
@@ -57609,7 +57642,7 @@ function oA(e, t, n, r, i, a, o, s, c, l) {
 		return o.coil ? z.add(e, z.add(z.scale(r, Math.cos(s) * l), z.scale(i, Math.sin(s) * l))) : z.madd(e, r, Math.sin(s) * l);
 	}) : f;
 }
-function sA(e, t, n, r, i = 6) {
+function cA(e, t, n, r, i = 6) {
 	let a = [], o = e.length - 1;
 	for (let s = 0; s <= o; s++) {
 		let c = z.norm(z.sub(e[Math.min(o, s + 1)], e[Math.max(0, s - 1)])), l = z.norm([
@@ -57635,10 +57668,50 @@ function sA(e, t, n, r, i = 6) {
 		tileV: .08
 	});
 }
-function cA(e, t, n, r, i = -.12) {
-	let a = aA(t), o = [];
-	return tA(e, n, i).forEach((n, i) => {
-		let s = eA(e, n), c = n[2] > .3 && n[1] < .93, l = (r.sweep ? Math.sign(r.sweep) : 0) || (Math.abs(n[0]) > .04 ? Math.sign(n[0]) : i % 2 ? 1 : -1), u = !!r.fringe && c && Math.abs(n[0]) < .62, d = u ? [
+function lA(e, t, n, r, i, a = 2) {
+	let o = e.length - 1, s = [], c = [], l = [], u = [];
+	for (let d = 0; d < a; d++) {
+		let a = s.length / 3, f = d ? .52 + .24 * Zk(i, 40 + d) : .02 + .24 * Zk(i, 40), p = R(.28) * d, m = d ? (Zk(i, 44 + d) - .5) * R(n) * .5 : 0, h = R(n) * .5 * (d ? 1.15 : 1);
+		for (let n = 0; n <= o; n++) {
+			let i = z.norm(z.sub(e[Math.min(o, n + 1)], e[Math.max(0, n - 1)])), d = z.norm([
+				e[n][0] - t.C[0],
+				.2,
+				e[n][2] - t.C[2]
+			]), g = z.cross(i, d);
+			z.len(g) < .2 && (g = z.cross(i, [
+				1,
+				0,
+				0
+			])), g = z.norm(g);
+			let _ = z.cross(g, i);
+			z.dot(_, d) < 0 && (_ = z.scale(_, -1));
+			let v = n / o, y = h * Math.min(1, .6 + v * 4), b = z.add(z.madd(e[n], _, p), z.scale(g, m * v));
+			for (let [e, t] of [
+				[-1, 0],
+				[0, 1],
+				[1, 0]
+			]) {
+				let n = z.add(b, z.add(z.scale(g, e * y), z.scale(_, t * R(r) * .5)));
+				s.push(n[0], n[1], n[2]), c.push(f + .22 * (e + 1) / 2, 1 - v);
+			}
+			if (n < o) for (let e = 0; e < 2; e++) {
+				let t = a + n * 3 + e;
+				u.push(4), l.push(t, t + 1, t + 4, t + 3);
+			}
+		}
+	}
+	return {
+		positions: Float32Array.from(s),
+		uvs: Float32Array.from(c),
+		faceVerts: Uint32Array.from(l),
+		faceUVs: Uint32Array.from(l),
+		faceSizes: Uint8Array.from(u)
+	};
+}
+function uA(e, t, n, r, i = -.12) {
+	let a = oA(t), o = [];
+	return nA(e, n, i).forEach((n, i) => {
+		let s = tA(e, n), c = n[2] > .3 && n[1] < .93, l = (r.sweep ? Math.sign(r.sweep) : 0) || (Math.abs(n[0]) > .04 ? Math.sign(n[0]) : i % 2 ? 1 : -1), u = !!r.fringe && c && Math.abs(n[0]) < .62, d = u ? [
 			(r.sweep ?? 0) * .9,
 			-.35,
 			.75
@@ -57646,29 +57719,29 @@ function cA(e, t, n, r, i = -.12) {
 			n[0] * .7 + l * (c ? .55 : .1) + (r.sweep ?? 0) * .4,
 			-.45,
 			n[2] * .35 - (r.back ?? .25)
-		], f = u ? R(r.fringe * (.85 + .3 * Zk(i, 5))) : r.len[0] + (r.len[1] - r.len[0]) * Zk(i, 1), p = oA(e, t, a, z.madd(s.p, s.n, -R(.3)), z.add(z.scale(s.n, .55 + r.lift * .12), z.norm(d)), f, u ? {
+		], f = u ? R(r.fringe * (.85 + .3 * Zk(i, 5))) : r.len[0] + (r.len[1] - r.len[0]) * Zk(i, 1), p = sA(e, t, a, z.madd(s.p, s.n, -R(.3)), z.add(z.scale(s.n, .55 + r.lift * .12), z.norm(d)), f, u ? {
 			...r,
 			wave: (r.wave ?? 0) * .4
 		} : r, l, i, u);
-		o.push(sA(p, e, r.width * (.8 + .4 * Zk(i, 2)), r.thick));
-	}), i < .3 && o.push(uA(e, 1.025)), o;
+		o.push(r.tube ? cA(p, e, r.width * (.8 + .4 * Zk(i, 2)), r.thick) : lA(p, e, r.width * (.8 + .4 * Zk(i, 2)), r.thick, i, r.coil ? 2 : 3));
+	}), o;
 }
-function lA(e, t, n, r, i, a, o) {
-	let s = aA(t), c = [];
+function dA(e, t, n, r, i, a, o) {
+	let s = oA(t), c = [];
 	for (let l = 0; l < i; l++) {
 		let i = [
 			(Zk(l, o) - .5) * .55,
 			(Zk(l, o + 1) - .5) * .35,
 			(Zk(l, o + 2) - .5) * .55
-		], u = l + o * 31;
-		c.push(sA(oA(e, t, s, z.add(n, z.scale(i, R(1.6))), z.add(r, i), a.len[0] + (a.len[1] - a.len[0]) * Zk(l, o + 3), a, Math.sign(n[0]) || (l % 2 ? 1 : -1), u, !1), e, a.width, a.thick));
+		], u = l + o * 31, d = sA(e, t, s, z.add(n, z.scale(i, R(1.6))), z.add(r, i), a.len[0] + (a.len[1] - a.len[0]) * Zk(l, o + 3), a, Math.sign(n[0]) || (l % 2 ? 1 : -1), u, !1);
+		c.push(lA(d, e, a.width, a.thick, u, 2));
 	}
 	return c;
 }
-function uA(e, t = 1.05, n = 0) {
-	return nA(e.C, (r) => 1 / Math.sqrt((r[0] / e.W) ** 2 + (r[1] / e.H) ** 2 + (r[2] / e.D) ** 2) * (t - .5 * Yk(.2, .75, r[2]) * Yk(.5, .1, r[1]) - .5 * Yk(-.15, -.8, r[1])) * (1 + (n ? rA(r, n, 8) : 0)), 34, 22, n ? 6 : 3);
+function fA(e, t = 1.05, n = 0) {
+	return rA(e.C, (r) => 1 / Math.sqrt((r[0] / e.W) ** 2 + (r[1] / e.H) ** 2 + (r[2] / e.D) ** 2) * (t - .5 * Yk(.2, .75, r[2]) * Yk(.5, .1, r[1]) - .5 * Yk(-.15, -.8, r[1])) * (1 + (n ? iA(r, n, 8) : 0)), 34, 22, n ? 6 : 3);
 }
-var dA = (e, t, n) => {
+var pA = (e, t, n) => {
 	let r = z.norm(z.cross(n, Math.abs(n[1]) < .9 ? [
 		0,
 		1,
@@ -57683,17 +57756,25 @@ var dA = (e, t, n) => {
 		a.push(z.add(e, z.add(z.scale(r, Math.cos(o) * t), z.scale(i, Math.sin(o) * t))));
 	}
 	return V(a, R(.7), !0, 6);
-}, fA = {
+}, mA = (e, t, n, r, i = .45) => [{
+	tex: "strand",
+	rough: i,
+	mesh: B(uA(e, t, n, r))
+}, {
+	tex: "spike",
+	rough: i,
+	mesh: fA(e, 1.025)
+}], hA = {
 	afro: (e) => [{
 		tex: "curl",
 		rough: .95,
-		mesh: nA([
+		mesh: rA([
 			0,
 			e.C[1] + e.H * .32,
 			e.C[2] - e.D * .12
 		], (t) => {
 			let n = Yk(.25, .8, t[2]) * Yk(.5, .05, t[1]), r = Yk(-.25, -.9, t[1]);
-			return e.W * (2.05 - 1.25 * n - .9 * r) * (1 + rA(t, .05));
+			return e.W * (2.05 - 1.25 * n - .9 * r) * (1 + iA(t, .05));
 		}, 48, 32, 9)
 	}],
 	puffs: (e) => [1, -1].map((t) => {
@@ -57701,11 +57782,11 @@ var dA = (e, t, n) => {
 			t * .72,
 			.62,
 			-.25
-		]), r = eA(e, n);
+		]), r = tA(e, n);
 		return {
 			tex: "curl",
 			rough: .95,
-			mesh: nA(z.madd(r.p, n, e.W * .42), (t) => e.W * .66 * (1 + rA(t, .07, 6)), 28, 18, 4)
+			mesh: rA(z.madd(r.p, n, e.W * .42), (t) => e.W * .66 * (1 + iA(t, .07, 6)), 28, 18, 4)
 		};
 	}),
 	hightop: (e, t) => {
@@ -57766,8 +57847,8 @@ var dA = (e, t, n) => {
 			tex: "spike",
 			rough: .35,
 			mesh: B(t.map((t, n) => {
-				let r = eA(e, t);
-				return iA(r.p, z.norm(z.lerp(r.n, t, .6)), R(15 + 6 * Zk(n)), R(2.1), {
+				let r = tA(e, t);
+				return aA(r.p, z.norm(z.lerp(r.n, t, .6)), R(15 + 6 * Zk(n)), R(2.1), {
 					sides: 8,
 					steps: 5
 				});
@@ -57781,8 +57862,8 @@ var dA = (e, t, n) => {
 				0,
 				Math.cos(r),
 				-Math.sin(r)
-			], a = eA(e, i);
-			t.push(iA(a.p, i, R(19 + 4 * Math.sin(n / 12 * Math.PI) + 1.5 * Zk(n)), R(3.1), {
+			], a = tA(e, i);
+			t.push(aA(a.p, i, R(19 + 4 * Math.sin(n / 12 * Math.PI) + 1.5 * Zk(n)), R(3.1), {
 				flat: .3,
 				across: z.cross(i, [
 					1,
@@ -57800,13 +57881,13 @@ var dA = (e, t, n) => {
 		}];
 	},
 	anime: (e) => {
-		let t = tA(e, 46).map((t, n) => {
-			let r = eA(e, t), i = z.norm(z.add(z.lerp(r.n, t, .5), [
+		let t = nA(e, 46).map((t, n) => {
+			let r = tA(e, t), i = z.norm(z.add(z.lerp(r.n, t, .5), [
 				0,
 				.25,
 				-.2
 			]));
-			return iA(r.p, i, R(9 + 9 * Zk(n, 1)), R(2.6 + Zk(n, 2)), {
+			return aA(r.p, i, R(9 + 9 * Zk(n, 1)), R(2.6 + Zk(n, 2)), {
 				bend: [
 					(Zk(n, 3) - .5) * .5,
 					-.25 + Zk(n, 4) * .4,
@@ -57820,7 +57901,7 @@ var dA = (e, t, n) => {
 		return [{
 			tex: "spike",
 			rough: .45,
-			mesh: B([nA([
+			mesh: B([rA([
 				e.C[0],
 				e.C[1] + e.H * .18,
 				e.C[2] - e.D * .08
@@ -57830,8 +57911,8 @@ var dA = (e, t, n) => {
 	bantu: (e) => [{
 		tex: "braid",
 		rough: .6,
-		mesh: B(tA(e, 15, .05).map((t, n) => {
-			let r = eA(e, t), i = r.n, a = z.norm(z.cross(i, Math.abs(i[1]) < .9 ? [
+		mesh: B(nA(e, 15, .05).map((t, n) => {
+			let r = tA(e, t), i = r.n, a = z.norm(z.cross(i, Math.abs(i[1]) < .9 ? [
 				0,
 				1,
 				0
@@ -57852,7 +57933,7 @@ var dA = (e, t, n) => {
 			0,
 			1,
 			-.22
-		]), n = z.madd(eA(e, t).p, t, R(.5)), r = [];
+		]), n = z.madd(tA(e, t).p, t, R(.5)), r = [];
 		for (let e = 0; e < 54; e++) {
 			let t = e / 54 * Math.PI * 2 + Zk(e) * .1, i = Math.max(0, Math.cos(t)), a = R(6 + 9 * Zk(e, 1)) * (1 - .35 * i), o = R(16 + 26 * Zk(e, 2)) * (1 - .72 * i ** 2), s = R(7 + 5 * Zk(e, 3)), c = [
 				Math.sin(t),
@@ -57884,188 +57965,174 @@ var dA = (e, t, n) => {
 			mesh: B([...r, V(i, R(.75), !0, 6)])
 		}];
 	},
-	sleek: (e, t) => [{
-		tex: "spike",
-		rough: .38,
-		mesh: B(cA(e, t, 130, {
-			len: [4.6, 5.4],
-			width: 4.2,
-			thick: .9,
-			lift: .5,
-			back: .3
-		}))
-	}],
-	rapunzel: (e, t) => [{
-		tex: "spike",
-		rough: .38,
-		mesh: B(cA(e, t, 130, {
-			len: [10.5, 12.5],
-			width: 4.2,
-			thick: .9,
-			lift: .6,
-			back: .4
-		}))
-	}],
-	bob: (e, t) => [{
-		tex: "spike",
-		rough: .4,
-		mesh: B(cA(e, t, 96, {
-			len: [2.05, 2.2],
-			width: 3.3,
-			thick: 1,
-			lift: 1.2,
-			fringe: 6.2,
-			back: .15,
-			stiff: .25
-		}))
-	}],
+	sleek: (e, t) => mA(e, t, 170, {
+		len: [4.6, 5.4],
+		width: 4.4,
+		thick: .9,
+		lift: .5,
+		back: .3
+	}),
+	rapunzel: (e, t) => mA(e, t, 170, {
+		len: [10.5, 12.5],
+		width: 4.4,
+		thick: .9,
+		lift: .6,
+		back: .4
+	}),
+	bob: (e, t) => mA(e, t, 150, {
+		len: [2.05, 2.25],
+		width: 3.8,
+		thick: 1,
+		lift: 1.2,
+		fringe: 6.2,
+		back: .15,
+		stiff: .25
+	}),
 	pony: (e, t) => {
 		let n = z.norm([
 			0,
 			.72,
 			-.7
-		]), r = z.madd(eA(e, n).p, n, R(1.2));
+		]), r = z.madd(tA(e, n).p, n, R(1.2));
 		return [{
 			tex: "spike",
-			rough: .38,
-			mesh: B([
-				uA(e),
-				dA(z.madd(r, n, R(.6)), R(1.9), n),
-				...lA(e, t, r, z.add(n, [
-					0,
-					.9,
-					-.2
-				]), 34, {
-					len: [6.5, 8],
-					width: 2.2,
-					thick: .9,
-					lift: .4,
-					wave: .5,
-					freq: 1.3,
-					stiff: .2
-				}, 3)
-			])
+			rough: .4,
+			mesh: B([fA(e), pA(z.madd(r, n, R(.6)), R(1.9), n)])
+		}, {
+			tex: "strand",
+			rough: .45,
+			mesh: B(dA(e, t, r, z.add(n, [
+				0,
+				.9,
+				-.2
+			]), 60, {
+				len: [6.5, 8],
+				width: 3,
+				thick: .9,
+				lift: .4,
+				wave: .5,
+				freq: 1.3,
+				stiff: .2
+			}, 3))
 		}];
 	},
-	twintails: (e, t) => [{
-		tex: "spike",
-		rough: .38,
-		mesh: B([
-			uA(e),
-			...[1, -1].flatMap((n) => {
-				let r = z.norm([
-					n * .8,
-					.55,
-					-.2
-				]), i = z.madd(eA(e, r).p, r, R(1));
-				return [dA(z.madd(i, r, R(.5)), R(1.6), r), ...lA(e, t, i, z.add(r, [
-					n * .5,
-					.5,
-					0
-				]), 22, {
-					len: [6, 7.5],
-					width: 2.1,
-					thick: .9,
-					lift: .4,
-					wave: .4,
-					freq: 1.2,
-					stiff: .15
-				}, n > 0 ? 5 : 9)];
-			}),
-			...cA(e, t, 30, {
-				len: [.5, .6],
-				width: 3,
-				thick: .8,
-				lift: .5,
-				fringe: 6
-			}, .55)
-		])
-	}],
-	emo: (e, t) => [{
-		tex: "spike",
-		rough: .4,
-		mesh: B(cA(e, t, 90, {
-			len: [1.5, 2.3],
-			width: 3.2,
-			thick: .9,
-			lift: 1.4,
-			fringe: 9.5,
-			sweep: .9,
-			back: .05,
-			stiff: .3
-		}))
-	}],
+	twintails: (e, t) => {
+		let n = [fA(e)], r = uA(e, t, 40, {
+			len: [.5, .6],
+			width: 3.4,
+			thick: .8,
+			lift: .5,
+			fringe: 6
+		}, .55);
+		for (let i of [1, -1]) {
+			let a = z.norm([
+				i * .8,
+				.55,
+				-.2
+			]), o = z.madd(tA(e, a).p, a, R(1));
+			n.push(pA(z.madd(o, a, R(.5)), R(1.6), a)), r.push(...dA(e, t, o, z.add(a, [
+				i * .5,
+				.5,
+				0
+			]), 40, {
+				len: [6, 7.5],
+				width: 2.8,
+				thick: .9,
+				lift: .4,
+				wave: .4,
+				freq: 1.2,
+				stiff: .15
+			}, i > 0 ? 5 : 9));
+		}
+		return [{
+			tex: "spike",
+			rough: .4,
+			mesh: B(n)
+		}, {
+			tex: "strand",
+			rough: .45,
+			mesh: B(r)
+		}];
+	},
+	emo: (e, t) => mA(e, t, 140, {
+		len: [1.5, 2.3],
+		width: 3.6,
+		thick: .9,
+		lift: 1.4,
+		fringe: 9.5,
+		sweep: .9,
+		back: .05,
+		stiff: .3
+	}),
 	topknot: (e) => {
 		let t = z.norm([
 			0,
 			1,
 			-.25
-		]), n = z.madd(eA(e, t).p, t, R(2.6));
+		]), n = z.madd(tA(e, t).p, t, R(2.6));
 		return [{
 			tex: "spike",
 			rough: .4,
 			mesh: B([
-				uA(e),
-				nA(n, (e) => R(3.3) * (1 + rA(e, .06, 5)) * (1 - .25 * Math.abs(e[1])), 18, 12, 2),
-				dA(z.madd(n, t, -R(2.2)), R(1.9), t)
+				fA(e),
+				rA(n, (e) => R(3.3) * (1 + iA(e, .06, 5)) * (1 - .25 * Math.abs(e[1])), 18, 12, 2),
+				pA(z.madd(n, t, -R(2.2)), R(1.9), t)
 			])
 		}];
 	},
-	waves: (e, t) => [{
-		tex: "spike",
-		rough: .5,
-		mesh: B(cA(e, t, 124, {
-			len: [4.2, 5.2],
-			width: 4,
-			thick: 1.1,
-			lift: 1.3,
-			wave: 1.1,
-			freq: 2.2,
-			back: .25
-		}))
-	}],
+	waves: (e, t) => mA(e, t, 160, {
+		len: [4.2, 5.2],
+		width: 4.2,
+		thick: 1.1,
+		lift: 1.3,
+		wave: 1.1,
+		freq: 2.2,
+		back: .25
+	}, .5),
 	ringlets: (e, t) => [{
 		tex: "spike",
-		rough: .55,
-		mesh: B(cA(e, t, 84, {
+		rough: .6,
+		mesh: B([fA(e, 1.025), ...uA(e, t, 150, {
 			len: [2.6, 3.4],
-			width: 1.5,
-			thick: 1.2,
+			width: 1.15,
+			thick: .95,
 			lift: 1.6,
-			wave: .9,
+			wave: .85,
 			freq: 5.5,
 			coil: !0,
+			tube: !0,
 			back: .2
-		}))
+		})])
 	}],
 	mane: (e, t) => [{
 		tex: "spike",
-		rough: .6,
-		mesh: B(cA(e, t, 120, {
+		rough: .65,
+		mesh: B([fA(e, 1.025), ...uA(e, t, 210, {
 			len: [3, 4.6],
-			width: 1.7,
-			thick: 1.3,
+			width: 1.2,
+			thick: 1,
 			lift: 4.2,
-			wave: 1.3,
+			wave: 1.2,
 			freq: 4.4,
 			coil: !0,
+			tube: !0,
 			back: .1,
 			stiff: .45
-		}))
+		})])
 	}],
 	coils: (e) => [{
 		tex: "curl",
 		rough: .95,
-		mesh: uA(e, 1.2, .05)
+		mesh: fA(e, 1.2, .05)
 	}],
 	curlytop: (e) => [{
 		tex: "curl",
 		rough: .95,
-		mesh: nA([
+		mesh: rA([
 			e.C[0],
 			e.C[1] + e.H * .1,
 			e.C[2]
-		], (t) => 1 / Math.sqrt((t[0] / e.W) ** 2 + (t[1] / e.H) ** 2 + (t[2] / e.D) ** 2) * (.86 + .5 * Yk(.3, .75, t[1]) + .12 * Yk(.2, .8, t[2]) * Yk(.3, .7, t[1])) * (1 + rA(t, .07, 7)), 38, 26, 7)
+		], (t) => 1 / Math.sqrt((t[0] / e.W) ** 2 + (t[1] / e.H) ** 2 + (t[2] / e.D) ** 2) * (.86 + .5 * Yk(.3, .75, t[1]) + .12 * Yk(.2, .8, t[2]) * Yk(.3, .7, t[1])) * (1 + iA(t, .07, 7)), 38, 26, 7)
 	}],
 	frohawk: (e) => {
 		let t = [];
@@ -58074,8 +58141,8 @@ var dA = (e, t, n) => {
 				0,
 				Math.cos(r),
 				-Math.sin(r)
-			], a = eA(e, i), o = e.W * (.52 + .12 * Math.sin(n / 5 * Math.PI));
-			t.push(nA(z.madd(a.p, i, o * .55), (e) => o * (1 - .3 * Math.abs(e[0])) * (1 + rA(e, .08, 6)), 22, 14, 3));
+			], a = tA(e, i), o = e.W * (.52 + .12 * Math.sin(n / 5 * Math.PI));
+			t.push(rA(z.madd(a.p, i, o * .55), (e) => o * (1 - .3 * Math.abs(e[0])) * (1 + iA(e, .08, 6)), 22, 14, 3));
 		}
 		return [{
 			tex: "curl",
@@ -58086,7 +58153,7 @@ var dA = (e, t, n) => {
 	locs: (e, t) => [{
 		tex: "braid",
 		rough: .7,
-		mesh: B(cA(e, t, 64, {
+		mesh: B(uA(e, t, 64, {
 			len: [2.6, 3.8],
 			width: 1.25,
 			thick: 1.15,
@@ -58094,35 +58161,65 @@ var dA = (e, t, n) => {
 			wave: .25,
 			freq: 3,
 			back: .2,
-			stiff: .2
+			stiff: .2,
+			tube: !0
 		}))
 	}]
 };
-function pA(e, t, n) {
-	let r = $k(t.body);
+function gA(e, t, n) {
+	let r = eA(t.body);
 	if (!r) return [];
 	let i = {
-		curl: () => t.texture("btr_hair_curl", Qk),
+		curl: () => t.texture("btr_hair_curl2", Qk),
 		spike: () => t.texture("btr_hair_spike", ld),
-		braid: () => t.texture("btr_hair_braid", cd)
-	}, a = [];
-	for (let o of fA[e](r, t.body)) {
-		if (!o.mesh) continue;
-		let e = new Float32Array(o.mesh.positions.length);
-		for (let t = 0; t < e.length; t += 3) e[t] = r.C[0], e[t + 1] = r.C[1] + r.H * .5, e[t + 2] = r.C[2];
-		a.push({
-			mesh: o.mesh,
-			material: K("Hair wild " + o.tex, i[o.tex](), {
+		braid: () => t.texture("btr_hair_braid", cd),
+		strand: () => t.texture("btr_hair_strand", $k)
+	}, a = [], o = (e) => {
+		let t = new Float32Array(e.positions.length);
+		for (let e = 0; e < t.length; e += 3) t[e] = r.C[0], t[e + 1] = r.C[1] + r.H * .5, t[e + 2] = r.C[2];
+		return t;
+	};
+	for (let s of hA[e](r, t.body)) {
+		if (!s.mesh) continue;
+		let e = i[s.tex]();
+		if (a.push({
+			mesh: s.mesh,
+			material: K("Hair wild " + s.tex, e, {
 				color: n,
-				roughness: o.rough,
-				alpha: "opaque"
+				roughness: s.rough,
+				alpha: s.tex === "strand" ? "mask" : "opaque",
+				doubleSided: s.tex === "strand"
 			}),
-			skinAt: e
-		});
+			skinAt: o(s.mesh)
+		}), s.tex === "curl") {
+			let t = s.mesh.positions, r = [
+				0,
+				0,
+				0
+			];
+			for (let e = 0; e < t.length; e += 3) r[0] += t[e] * 3 / t.length, r[1] += t[e + 1] * 3 / t.length, r[2] += t[e + 2] * 3 / t.length;
+			for (let i = 1; i <= 4; i++) {
+				let c = new Float32Array(t.length), l = 1 + .024 * i;
+				for (let e = 0; e < t.length; e += 3) c[e] = r[0] + (t[e] - r[0]) * l, c[e + 1] = r[1] + (t[e + 1] - r[1]) * l, c[e + 2] = r[2] + (t[e + 2] - r[2]) * l;
+				let u = {
+					...s.mesh,
+					positions: c
+				};
+				a.push({
+					mesh: u,
+					material: K("Hair wild curl shell " + i, e, {
+						color: n,
+						roughness: 1,
+						alpha: "mask"
+					}),
+					skinAt: o(u)
+				});
+			}
+		}
 	}
 	return a;
 }
-function mA() {
+function _A() {
 	for (let e of Gk) {
 		let t = Kk(e);
 		if (V_.has(t)) continue;
@@ -58133,14 +58230,14 @@ function mA() {
 			patterns: ["solid"],
 			color: "#0f0d0c",
 			color2: "#0f0d0c",
-			build: (t, n) => pA(e, t, n.color)
+			build: (t, n) => gA(e, t, n.color)
 		};
 		N_.push(n), V_.set(t, n);
 	}
 }
 //#endregion
 //#region tools/character/ara-ext/cut.ts
-var hA = {
+var vA = {
 	tee: {
 		long: !1,
 		ease: R(1.6),
@@ -58168,11 +58265,11 @@ var hA = {
 		hood: !0,
 		pouch: !0
 	}
-}, gA = (e, t) => e.L.hipY - (e.L.hipY - ap(e)) * t, _A = (e) => {
+}, yA = (e, t) => e.L.hipY - (e.L.hipY - ap(e)) * t, bA = (e) => {
 	let t = Ud(e, 0, 1);
 	return t * t * (3 - 2 * t);
 };
-function vA(e, t, n, r, i) {
+function xA(e, t, n, r, i) {
 	let a = R(1), o = [], s = /* @__PURE__ */ new Float32Array(96);
 	for (let c = 0, l = n; l >= r - a; c++, l = n - c * a) {
 		let n = at(t, Qd(e, l), {
@@ -58199,7 +58296,7 @@ function vA(e, t, n, r, i) {
 		return d(o[i]) + (d(o[s]) - d(o[i])) * (r - i);
 	};
 }
-function yA(e) {
+function SA(e) {
 	let t = /* @__PURE__ */ new Map(), n = (e, t) => e < t ? `${e},${t}` : `${t},${e}`;
 	for (let r = 0, i = 0; r < e.faceSizes.length; i += e.faceSizes[r++]) for (let a = 0; a < e.faceSizes[r]; a++) {
 		let o = n(e.faceVerts[i + a], e.faceVerts[i + (a + 1) % e.faceSizes[r]]);
@@ -58226,7 +58323,7 @@ function yA(e) {
 	}
 	return a;
 }
-var bA = class {
+var CA = class {
 	parts;
 	tris = [];
 	grid = /* @__PURE__ */ new Map();
@@ -58311,8 +58408,8 @@ var bA = class {
 		} : null;
 	}
 };
-function xA(e, t, n) {
-	let r = t.body, i = hA[e], a = n === "inner", o = (t) => `BTR|${e}|${t}`, s = K(o("cloth"), null, {
+function wA(e, t, n) {
+	let r = t.body, i = vA[e], a = n === "inner", o = (t) => `BTR|${e}|${t}`, s = K(o("cloth"), null, {
 		color: "#d8d4ca",
 		roughness: .95,
 		doubleSided: !0
@@ -58320,32 +58417,32 @@ function xA(e, t, n) {
 		color: "#d8d4ca",
 		roughness: .95,
 		doubleSided: !0
-	}), l = r.L.shoulderX, u = a ? R(.55) : i.ease + (n === "outer" ? R(.5) : 0), d = (e) => (e.ax / ((i.hood ? .42 : .38) * l)) ** 2 + ((1.02 - e.tt) / (Math.abs(e.tth) > Math.PI / 2 ? .035 : i.hood ? .1 : .08)) ** 2 < 1, f = W(r, .16), p = gA(r, i.hem), m = .9, h = Xd(t, {
+	}), l = r.L.shoulderX, u = a ? R(.55) : i.ease + (n === "outer" ? R(.5) : 0), d = (e) => (e.ax / ((i.hood ? .42 : .38) * l)) ** 2 + ((1.02 - e.tt) / (Math.abs(e.tth) > Math.PI / 2 ? .035 : i.hood ? .1 : .08)) ** 2 < 1, f = W(r, .16), p = yA(r, i.hem), m = .9, h = Xd(t, {
 		covers: (e, t) => (Gd(e) && t[1] > f || e.region === L.upperarm && (i.long || e.t < .82) || i.long && e.region === L.lowerarm && e.t < m) && !d(e),
-		offset: (e) => a ? u : e.region === L.upperarm ? i.long ? u + R(.4) : u + R(1.6) + R(3.4) * Ud(e.t / .82, 0, 1) : e.region === L.lowerarm ? u + R(.4) + R(.5) * Math.sin(Math.PI * Ud(e.t / m, 0, 1)) - (u - R(.2)) * _A((e.t - m * .72) / (m * .28)) : u,
+		offset: (e) => a ? u : e.region === L.upperarm ? i.long ? u + R(.4) : u + R(1.6) + R(3.4) * Ud(e.t / .82, 0, 1) : e.region === L.lowerarm ? u + R(.4) + R(.5) * Math.sin(Math.PI * Ud(e.t / m, 0, 1)) - (u - R(.2)) * bA((e.t - m * .72) / (m * .28)) : u,
 		tile: .3,
 		relax: 6,
 		noRim: !0
 	});
 	if (!h?.mesh.ref) return [];
-	let g = u + R(.4) + (t.layered.bottom ? R(2.4) : 0), _ = [0, r.L.torsoZ], v = vA(r, sp(r), W(r, .78), p, _), y = W(r, .97), b = W(r, .7), x = h.mesh.positions;
+	let g = u + R(.4) + (t.layered.bottom ? R(2.4) : 0), _ = [0, r.L.torsoZ], v = xA(r, sp(r), W(r, .78), p, _), y = W(r, .97), b = W(r, .7), x = h.mesh.positions;
 	for (let e = 0; e < x.length / 3; e++) {
 		let t = h.mesh.ref[e];
 		if (t < 0 || !G(r.info[t])) continue;
 		let n = x[e * 3 + 1];
 		if (n >= y) continue;
-		let i = _A((y - n) / (y - b)), a = x[e * 3] - _[0], o = x[e * 3 + 2] - _[1], s = Math.hypot(a, o) || 1, c = v(n, Math.atan2(a, o)) + g;
+		let i = bA((y - n) / (y - b)), a = x[e * 3] - _[0], o = x[e * 3 + 2] - _[1], s = Math.hypot(a, o) || 1, c = v(n, Math.atan2(a, o)) + g;
 		if (s >= c) continue;
 		let l = (s + (c - s) * i) / s;
 		x[e * 3] = _[0] + a * l, x[e * 3 + 2] = _[1] + o * l;
 	}
-	let S = yA(h.mesh), C = (e) => e.reduce((e, t) => e + x[t * 3 + 1], 0) / e.length, w = S.reduce((e, t) => C(t) < C(e) ? t : e), T = (e) => Math.atan2(x[e * 3] - _[0], x[e * 3 + 2] - _[1]);
+	let S = SA(h.mesh), C = (e) => e.reduce((e, t) => e + x[t * 3 + 1], 0) / e.length, w = S.reduce((e, t) => C(t) < C(e) ? t : e), T = (e) => Math.atan2(x[e * 3] - _[0], x[e * 3 + 2] - _[1]);
 	w.sort((e, t) => T(e) - T(t));
 	let E = x.length / 3, D = w.length, O = Math.max(6, Math.ceil((C(w) - p) / R(1.5))), k = Array.from(x), A = Array.from(h.mesh.uvs), j = Array.from(h.mesh.faceVerts), M = Array.from(h.mesh.faceUVs), N = Array.from(h.mesh.faceSizes), P = Array.from(h.mesh.ref), F = A.length / 2, ee = [];
 	for (let e = 1; e <= O; e++) {
 		let t = e / O;
 		for (let n of w) {
-			let r = T(n), o = x[n * 3 + 1], s = o + (p - o) * t, c = i.rib && !a ? R(.5) * Math.sin(Math.PI * Math.min(1, t * 1.15)) * +(t < .87) - R(1.6) * _A((t - .7) / .3) : 0, l = Math.max(v(s, r) + (a ? u : R(.9)), v(s, r) + g + R(.5) * t * Math.sin(r * 7 + .4) * (i.rib ? 1 - t : 1) + c), d = [
+			let r = T(n), o = x[n * 3 + 1], s = o + (p - o) * t, c = i.rib && !a ? R(.5) * Math.sin(Math.PI * Math.min(1, t * 1.15)) * +(t < .87) - R(1.6) * bA((t - .7) / .3) : 0, l = Math.max(v(s, r) + (a ? u : R(.9)), v(s, r) + g + R(.5) * t * Math.sin(r * 7 + .4) * (i.rib ? 1 - t : 1) + c), d = [
 				_[0] + Math.sin(r) * l,
 				s,
 				_[1] + Math.cos(r) * l
@@ -58398,7 +58495,25 @@ function xA(e, t, n) {
 		faceUVs: Uint32Array.from(M),
 		faceSizes: Uint8Array.from(N),
 		ref: Int32Array.from(P)
-	}, ce = {
+	};
+	if (!a) {
+		let e = Fe(se), t = se.positions, n = h.mesh.ref, a = r.L.neckY - R(6), o = W(r, .42), s = (e, t, n) => {
+			let r = Ye(e, t, n);
+			return (1 - Math.abs(2 * r - 1)) ** 2;
+		};
+		for (let c = 0; c < t.length / 3; c++) {
+			let l = t[c * 3], u = t[c * 3 + 1], d = t[c * 3 + 2], f = c < E && n[c] >= 0 ? r.info[n[c]] : null, p = 0;
+			if (f && (f.region === L.upperarm || f.region === L.lowerarm)) {
+				let e = f.region === L.upperarm ? f.t : 1 + f.t;
+				p = i.long ? R(.6) * Math.exp(-(((e - 1.02) / .3) ** 2)) * Math.sin(e * 34 + Ye(l * 2, u * 2, d * 2) * 5) + R(.2) * bA((e - 1.45) / .3) * Math.sin(e * 40 + f.theta * 1.5) : R(.18) * (s(l * 1.6 + 5, u * 2.6, d * 1.6) - .3);
+			} else {
+				let e = d > r.L.torsoZ ? bA((u - o) / R(6)) * bA((a - u) / R(5)) * bA((r.L.shoulderX * .85 - Math.abs(l)) / R(4)) : 0, t = s(l * .9 + 3, (u + Math.abs(l) * .55) * 2.4, d * .9), n = bA((W(r, .55) - u) / R(22));
+				p = (R(.42) * (t - .3) + R(.45) * n * (s(l * 1.9 + 9, u * .9, d * 1.9) - .3)) * (1 - .85 * e);
+			}
+			t[c * 3] += e[c * 3] * p, t[c * 3 + 1] += e[c * 3 + 1] * p, t[c * 3 + 2] += e[c * 3 + 2] * p;
+		}
+	}
+	let ce = {
 		mesh: se,
 		material: s,
 		hides: h.covered,
@@ -58417,7 +58532,73 @@ function xA(e, t, n) {
 			mesh: e,
 			material: t
 		});
-	};
+	}, de = K(o("stitch"), null, {
+		color: "#cfcabf",
+		roughness: .8
+	});
+	if (!i.rib && ee.length > 8) {
+		let e = [
+			_[0],
+			p,
+			_[1]
+		], t = (t, n) => ee.map((r) => {
+			let i = z.norm([
+				r[0] - e[0],
+				0,
+				r[2] - e[2]
+			]);
+			return [
+				r[0] + i[0] * n,
+				p + t,
+				r[2] + i[2] * n
+			];
+		});
+		le(st(ot([
+			t(R(-.05), R(-.05)),
+			t(R(-.08), R(.16)),
+			t(R(2.3), R(.16)),
+			t(R(2.4), R(.02))
+		], {
+			closedAround: !0,
+			tileU: .3,
+			tileV: .3
+		}), e), s);
+		for (let e of [1.75, 2.15]) le(V(t(R(e), R(.2)), R(.055), !0, 4), de);
+	}
+	if (!i.long) for (let e of S) {
+		if (e === w || e.length < 8) continue;
+		let t = e.map((e) => h.mesh.ref[e] >= 0 ? r.info[h.mesh.ref[e]] : null);
+		if (!t.every((e) => e && e.region === L.upperarm)) continue;
+		let n = t[0].side, [i, a] = r.axis(L.upperarm, n), o = z.norm(z.sub(a, i)), c = (e) => [
+			se.positions[e * 3],
+			se.positions[e * 3 + 1],
+			se.positions[e * 3 + 2]
+		], l = [
+			0,
+			0,
+			0
+		];
+		for (let t of e) l = z.add(l, z.scale(c(t), 1 / e.length));
+		let u = z.norm(z.cross(o, [
+			0,
+			0,
+			1
+		])), d = z.cross(o, u), f = [...e].sort((e, t) => Math.atan2(z.dot(z.sub(c(e), l), d), z.dot(z.sub(c(e), l), u)) - Math.atan2(z.dot(z.sub(c(t), l), d), z.dot(z.sub(c(t), l), u))).map(c), p = (e, t, n = 1) => f.map((r) => {
+			let i = z.sub(r, l), a = z.sub(i, z.scale(o, z.dot(i, o))), s = z.len(a) || 1;
+			return z.add(z.madd(z.add(l, z.scale(i, n)), o, -e), z.scale(a, t / s));
+		});
+		ue(st(ot([
+			p(R(-.05), R(-.05)),
+			p(R(-.08), R(.16)),
+			p(R(2.1), R(.16), .965),
+			p(R(2.2), R(.02), .96)
+		], {
+			closedAround: !0,
+			tileU: .3,
+			tileV: .3
+		}), l), s);
+		for (let e of [1.6, 1.95]) ue(V(p(R(e), R(.2), .968), R(.055), !0, 4), de);
+	}
 	if (i.rib && ee.length > 8) {
 		let e = [
 			_[0],
@@ -58550,7 +58731,7 @@ function xA(e, t, n) {
 		}
 	}
 	if (i.pouch) {
-		let e = new bA([ce]), t = Math.min(R(19), l * .95), n = p + R(3.5), r = p + R(24), i = e.patch(-t, t, n, r, !0, R(.55), 24, 14, (e, t) => Math.abs(e - .5) * 2 <= 1 - .36 * _A((t - .3) / .7) + 1e-6);
+		let e = new CA([ce]), t = Math.min(R(19), l * .95), n = p + R(3.5), r = p + R(24), i = e.patch(-t, t, n, r, !0, R(.55), 24, 14, (e, t) => Math.abs(e - .5) * 2 <= 1 - .36 * bA((t - .3) / .7) + 1e-6);
 		i && I.push({
 			mesh: i.mesh,
 			material: s,
@@ -58559,10 +58740,10 @@ function xA(e, t, n) {
 	}
 	return I;
 }
-function SA(e, t, n) {
+function TA(e, t, n) {
 	let r = (n.jacketParts?.length ? n.jacketParts : n.topParts)?.filter((e) => /\|cloth$/.test(e.material.name));
 	if (!r?.length) return [];
-	let i = n.body, a = new bA(r), o = Ud(i.L.shoulderX / 1.95, .78, 1.12) * 10, s = i.L.neckY + R(1.4), c = [];
+	let i = n.body, a = new CA(r), o = Ud(i.L.shoulderX / 1.95, .78, 1.12) * 10, s = i.L.neckY + R(1.4), c = [];
 	for (let n of t) {
 		let t = n.side === "front", r = K(`BTR|${e}|${n.part}`, null, {
 			alpha: n.rect ? "blend" : "opaque",
@@ -58611,7 +58792,7 @@ function SA(e, t, n) {
 	}
 	return c;
 }
-function CA(e, t, n) {
+function EA(e, t, n) {
 	let r = {
 		id: e,
 		label: "Artwork",
@@ -58619,12 +58800,12 @@ function CA(e, t, n) {
 		patterns: ["solid"],
 		color: "#ffffff",
 		color2: "#000000",
-		build: (e) => SA(t, n, e)
+		build: (e) => TA(t, n, e)
 	}, i = N_.findIndex((t) => t.id === e);
 	i >= 0 ? N_.splice(i, 1, r) : N_.push(r), V_.set(e, r);
 }
-function wA() {
-	for (let e of Object.keys(hA)) for (let [t, n, r] of [
+function DA() {
+	for (let e of Object.keys(vA)) for (let [t, n, r] of [
 		[
 			"",
 			"top",
@@ -58649,14 +58830,14 @@ function wA() {
 			color: "#ffffff",
 			color2: "#000000",
 			preserveUnderJacket: !0,
-			build: (t) => xA(e, t, r)
+			build: (t) => wA(e, t, r)
 		}, o = N_.findIndex((e) => e.id === i);
 		o >= 0 ? N_.splice(o, 1, a) : N_.push(a), V_.set(i, a);
 	}
 }
-wA(), Wk(), mA();
-var TA = (e, t = []) => self.postMessage(e, t);
-async function EA(e) {
+DA(), Wk(), _A();
+var OA = (e, t = []) => self.postMessage(e, t);
+async function kA(e) {
 	for (let t = 0;; t++) {
 		let n = 0;
 		try {
@@ -58669,18 +58850,18 @@ async function EA(e) {
 		await new Promise((e) => setTimeout(e, 400 * 2 ** t));
 	}
 }
-var DA = /* @__PURE__ */ new Map();
-function OA(e) {
-	let t = DA.get(e);
-	return t || (t = new Ae({ read: (t) => EA(e + t) }).initWeb(), t.catch(() => DA.delete(e)), DA.set(e, t)), t;
-}
-var kA = /* @__PURE__ */ new Map(), AA = /* @__PURE__ */ new Map();
+var AA = /* @__PURE__ */ new Map();
 function jA(e) {
+	let t = AA.get(e);
+	return t || (t = new Ae({ read: (t) => kA(e + t) }).initWeb(), t.catch(() => AA.delete(e)), AA.set(e, t)), t;
+}
+var MA = /* @__PURE__ */ new Map(), NA = /* @__PURE__ */ new Map();
+function PA(e) {
 	if (e.prints) {
 		let t = (e) => Uint8Array.from(atob(e), (e) => e.charCodeAt(0)).buffer;
 		return Promise.all(e.prints.map(async (e) => {
 			if (!e.flat) return e;
-			let n = AA.get(e.flat);
+			let n = NA.get(e.flat);
 			return n || (n = fetch(e.flat).then(async (e) => {
 				if (!e.ok) throw Error(`Artwork could not load (${e.status}).`);
 				let n = await e.json();
@@ -58688,23 +58869,23 @@ function jA(e) {
 					xy: new Float32Array(t(n.xy)),
 					index: new Uint32Array(t(n.index))
 				};
-			}), n.catch(() => AA.delete(e.flat)), AA.set(e.flat, n)), {
+			}), n.catch(() => NA.delete(e.flat)), NA.set(e.flat, n)), {
 				...e,
 				mesh: await n
 			};
-		})).then((t) => CA(e.id, e.on, t));
+		})).then((t) => EA(e.id, e.on, t));
 	}
 	if (!e.url || Ok(e.id)) return Promise.resolve();
-	let t = kA.get(e.url);
+	let t = MA.get(e.url);
 	return t || (t = fetch(e.url).then(async (t) => {
 		if (!t.ok) throw Error(`Wearable ${e.id} could not load (${t.status}).`);
 		kk(await t.json());
-	}), t.catch(() => kA.delete(e.url)), kA.set(e.url, t)), t;
+	}), t.catch(() => MA.delete(e.url)), MA.set(e.url, t)), t;
 }
 self.onmessage = async ({ data: e }) => {
 	let { id: t } = e, n = performance.now();
 	try {
-		let [r] = await Promise.all([OA(e.assetsUrl), ...e.wearables.map(jA)]), i = {
+		let [r] = await Promise.all([jA(e.assetsUrl), ...e.wearables.map(PA)]), i = {
 			...zd,
 			...e.params,
 			modifiers: { ...e.params.modifiers ?? {} },
@@ -58720,14 +58901,14 @@ self.onmessage = async ({ data: e }) => {
 			carry: "none",
 			vehicle: "none"
 		};
-		TA({
+		OA({
 			id: t,
 			type: "progress",
 			label: "Shaping the body",
 			fraction: .1
 		}), Jk(r.base.arrays.positions), Hk(i.shoes === Mk), await r.loadTargets(Cd(r, i));
 		let a = await $E(r, i);
-		TA({
+		OA({
 			id: t,
 			type: "progress",
 			label: "Dressing",
@@ -58744,7 +58925,7 @@ self.onmessage = async ({ data: e }) => {
 			weaponFile: "held",
 			stageProps: !1
 		}), { smallTextures: i.detail !== "high" });
-		TA({
+		OA({
 			id: t,
 			type: "done",
 			glb: o.data,
@@ -58753,7 +58934,7 @@ self.onmessage = async ({ data: e }) => {
 			params: i
 		}, [o.data.buffer]);
 	} catch (e) {
-		TA({
+		OA({
 			id: t,
 			type: "error",
 			message: e?.message ?? String(e)

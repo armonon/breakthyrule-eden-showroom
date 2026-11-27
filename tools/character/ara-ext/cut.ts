@@ -7,7 +7,7 @@
  * The body of the garment (fitted shell eased onto a drape envelope, hanging part lofted from the shell's hem) follows
  * the generator's own oversized tee (olatunde85/3d-gen, src/core/garments/street.ts, MIT).
  */
-import type { PolyMesh } from '@ara/src/core/geometry';
+import { vertexNormals, type PolyMesh } from '@ara/src/core/geometry';
 import type { Vec3 } from '@ara/src/core/math';
 import { cm, noise3, REGION, type Body, type VInfo } from '@ara/src/core/garments/body';
 import { garmentById, GARMENTS } from '@ara/src/core/garments/catalog';
@@ -186,11 +186,53 @@ function knit(kind: Kind, g: GCtx, mode: 'normal' | 'inner' | 'outer'): GPart[] 
   const yLoose = torsoY(b, 0.55);
   for (let i = 0; i < n0; i++) if (refs[i] >= 0 && isTrunk(b.info[refs[i]]) && pos[i * 3 + 1] < yLoose) refs[i] = -1;
   const body: PolyMesh = { positions: Float32Array.from(pos), uvs: Float32Array.from(uvs), faceVerts: Uint32Array.from(fv), faceUVs: Uint32Array.from(fu), faceSizes: Uint8Array.from(sizes), ref: Int32Array.from(refs) };
+  // Folds: cloth is never smooth. Compression rings gather at the elbows of a long sleeve, soft drag lines run
+  // from the underarms and across the waist, and the hanging cloth ripples; the chest (where artwork sits) stays calm.
+  if (!inner) {
+    const N = vertexNormals(body), Q = body.positions, src = top.mesh.ref, chestTop = b.L.neckY - cm(6), chestBot = torsoY(b, 0.42);
+    const ridge = (x: number, y: number, z: number) => { const n = noise3(x, y, z); return (1 - Math.abs(2 * n - 1)) ** 2; };
+    for (let i = 0; i < Q.length / 3; i++) {
+      const x = Q[i * 3], y = Q[i * 3 + 1], z = Q[i * 3 + 2], v = i < n0 && src[i] >= 0 ? b.info[src[i]] : null;
+      let d = 0;
+      if (v && (v.region === REGION.upperarm || v.region === REGION.lowerarm)) {
+        const along = v.region === REGION.upperarm ? v.t : 1 + v.t;
+        if (cut.long) d = cm(0.6) * Math.exp(-(((along - 1.02) / 0.3) ** 2)) * Math.sin(along * 34 + noise3(x * 2, y * 2, z * 2) * 5) + cm(0.2) * smooth((along - 1.45) / 0.3) * Math.sin(along * 40 + v.theta * 1.5);
+        else d = cm(0.18) * (ridge(x * 1.6 + 5, y * 2.6, z * 1.6) - 0.3);
+      } else {
+        const calm = z > b.L.torsoZ ? smooth((y - chestBot) / cm(6)) * smooth((chestTop - y) / cm(5)) * smooth((b.L.shoulderX * 0.85 - Math.abs(x)) / cm(4)) : 0;
+        // Drag lines slant from the underarm towards the opposite hip; ripples deepen towards the hem.
+        const slant = ridge(x * 0.9 + 3, (y + Math.abs(x) * 0.55) * 2.4, z * 0.9), low = smooth((torsoY(b, 0.55) - y) / cm(22));
+        d = (cm(0.42) * (slant - 0.3) + cm(0.45) * low * (ridge(x * 1.9 + 9, y * 0.9, z * 1.9) - 0.3)) * (1 - 0.85 * calm);
+      }
+      Q[i * 3] += N[i * 3] * d; Q[i * 3 + 1] += N[i * 3 + 1] * d; Q[i * 3 + 2] += N[i * 3 + 2] * d;
+    }
+  }
   const cloth: GPart = { mesh: body, material: m, hides: top.covered, smooth: true, skinAt: looseSkin(b, body) };
   const parts: GPart[] = [cloth];
   if (inner) return parts;
   const loose = (mesh: PolyMesh | null, material = ribMat) => { if (mesh) parts.push({ mesh, material, skinAt: looseSkin(b, mesh) }); };
   const fitted = (mesh: PolyMesh | null, material = ribMat) => { if (mesh) parts.push({ mesh, material }); };
+  // Turned hems with a double row of stitching: round the bottom of a tee and round every open sleeve end.
+  const stitchMat = mat(name('stitch'), null, { color: '#cfcabf', roughness: 0.8 });
+  if (!cut.rib && hemRing.length > 8) {
+    const c: Vec3 = [axis[0], hem, axis[1]], ring = (dy: number, out: number) => hemRing.map((p) => { const d = v3.norm([p[0] - c[0], 0, p[2] - c[2]]); return [p[0] + d[0] * out, hem + dy, p[2] + d[2] * out] as Vec3; });
+    loose(orientOutward(loftRings([ring(cm(-0.05), cm(-0.05)), ring(cm(-0.08), cm(0.16)), ring(cm(2.3), cm(0.16)), ring(cm(2.4), cm(0.02))], { closedAround: true, tileU: 0.3, tileV: 0.3 }), c), m);
+    for (const dy of [1.75, 2.15]) loose(cord(ring(cm(dy), cm(0.2)), cm(0.055), true, 4), stitchMat);
+  }
+  if (!cut.long) for (const loop of loops) {
+    if (loop === waist || loop.length < 8) continue;
+    const info = loop.map((v) => (top.mesh.ref![v] >= 0 ? b.info[top.mesh.ref![v]] : null));
+    if (!info.every((v) => v && v.region === REGION.upperarm)) continue;
+    const s = info[0]!.side, [a0, a1] = b.axis(REGION.upperarm, s), ax = v3.norm(v3.sub(a1, a0));
+    const at = (v: number): Vec3 => [body.positions[v * 3], body.positions[v * 3 + 1], body.positions[v * 3 + 2]];
+    let c: Vec3 = [0, 0, 0];
+    for (const v of loop) c = v3.add(c, v3.scale(at(v), 1 / loop.length));
+    const u = v3.norm(v3.cross(ax, [0, 0, 1])), w = v3.cross(ax, u);
+    const ordered = [...loop].sort((p, q) => Math.atan2(v3.dot(v3.sub(at(p), c), w), v3.dot(v3.sub(at(p), c), u)) - Math.atan2(v3.dot(v3.sub(at(q), c), w), v3.dot(v3.sub(at(q), c), u))).map(at);
+    const ring = (up: number, out: number, k = 1) => ordered.map((p) => { const r = v3.sub(p, c), rad = v3.sub(r, v3.scale(ax, v3.dot(r, ax))), l = v3.len(rad) || 1; return v3.add(v3.madd(v3.add(c, v3.scale(r, k)), ax, -up), v3.scale(rad, out / l)); });
+    fitted(orientOutward(loftRings([ring(cm(-0.05), cm(-0.05)), ring(cm(-0.08), cm(0.16)), ring(cm(2.1), cm(0.16), 0.965), ring(cm(2.2), cm(0.02), 0.96)], { closedAround: true, tileU: 0.3, tileV: 0.3 }), c), m);
+    for (const up of [1.6, 1.95]) fitted(cord(ring(cm(up), cm(0.2), 0.968), cm(0.055), true, 4), stitchMat);
+  }
   // Rib hem band, on the cloth's own hem; rib cuffs at the wrists.
   if (cut.rib && hemRing.length > 8) {
     const c: Vec3 = [axis[0], hem, axis[1]], ring = (dy: number, out: number) => hemRing.map((p) => { const d = v3.norm([p[0] - c[0], 0, p[2] - c[2]]); return [p[0] + d[0] * out, hem + dy, p[2] + d[2] * out] as Vec3; });

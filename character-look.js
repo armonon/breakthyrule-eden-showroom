@@ -27,6 +27,36 @@
 	vec3 irradiance = saturate( ( dot( geometryNormal, directLight.direction ) + wrapW ) / ( 1.0 + wrapW ) ) * directLight.color;`));};
   material.customProgramCacheKey=()=>'btr-scatter-'+amount;
  }
+ // Hair: light catches strands along their length, not across a smooth surface. Two highlights slide along the
+ // strand direction (a tight pale one and a broad one in the hair's own colour), light wraps round the volume, and
+ // on strand cards the roots sit darker than the lengths.
+ function strandLight(material,rooted){
+  material.onBeforeCompile=shader=>{
+   const chunk=root.THREE.ShaderChunk.lights_physical_pars_fragment.replace('vec3 irradiance = dotNL * directLight.color;',
+    `vec3 irradiance = dotNL * directLight.color;
+	#ifdef USE_MAP
+	float btrWrap = saturate( dot( geometryNormal, directLight.direction ) * 0.5 + 0.5 );
+	irradiance = mix( irradiance, btrWrap * btrWrap * directLight.color, 0.65 );
+	vec3 btrH = normalize( directLight.direction + geometryViewDir );
+	vec3 btrT1 = normalize( btrT + geometryNormal * ( btrShift - 0.10 ) ), btrT2 = normalize( btrT + geometryNormal * ( btrShift + 0.16 ) );
+	float btrS1 = sqrt( max( 0.0, 1.0 - pow2( dot( btrT1, btrH ) ) ) ), btrS2 = sqrt( max( 0.0, 1.0 - pow2( dot( btrT2, btrH ) ) ) );
+	reflectedLight.directSpecular += directLight.color * btrWrap * ( vec3( ${rooted?'0.045':'0.012'} ) * pow( btrS1, 220.0 ) + ( material.diffuseColor * 0.4 + vec3( 0.006 ) ) * pow( btrS2, 48.0 ) );
+	#endif`);
+   shader.fragmentShader=shader.fragmentShader.replace('#include <lights_physical_pars_fragment>','vec3 btrT = vec3( 0.0, 1.0, 0.0 ); float btrShift = 0.0;\n'+chunk)
+    .replace('#include <map_fragment>',`#include <map_fragment>
+	#ifdef USE_MAP
+	${rooted?'diffuseColor.rgb *= mix( 0.5, 1.08, smoothstep( 0.0, 0.42, vMapUv.y ) );':''}
+	#endif`)
+    .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+	#ifdef USE_MAP
+	{ vec3 btrP1 = dFdx( -vViewPosition ), btrP2 = dFdy( -vViewPosition ); vec2 btrU1 = dFdx( vMapUv ), btrU2 = dFdy( vMapUv );
+	  vec3 btrV = btrP1 * btrU2.x - btrP2 * btrU1.x; btrV -= normal * dot( btrV, normal );
+	  if ( dot( btrV, btrV ) > 1e-16 ) btrT = normalize( btrV );
+	  btrShift = ( texture2D( map, vMapUv ).g - 0.6 ) * 0.55; }
+	#endif`);
+  };
+  material.customProgramCacheKey=()=>'btr-strand-'+(rooted?1:0);
+ }
  function smoothNormals(T,g){
   const p=g.attributes.position,n=p.count,key=new Map(),acc=[],of=new Uint32Array(n);
   for(let i=0;i<n;i++){const k=Math.round(p.getX(i)*2e4)+','+Math.round(p.getY(i)*2e4)+','+Math.round(p.getZ(i)*2e4);let j=key.get(k);if(j===undefined){j=acc.length/3;key.set(k,j);acc.push(0,0,0);}of[i]=j;}
@@ -46,9 +76,13 @@
   }else if(name==='Eyes'){
    out=new T.MeshPhysicalMaterial({name,map:m.map?.image?eyeGrade(T,m.map):m.map,color:new T.Color('#e9e4de'),roughness:.32,metalness:0,clearcoat:1,clearcoatRoughness:.03,envMapIntensity:1.5,specularIntensity:.6});
    scatter(out,.5);
-  }else if(/^(Hair|Beard|Facial hair)/i.test(name)||/hair|beard|brow|lash/i.test(name)){
+  }else if(/^(Hair|Beard|Facial hair|Buzz cut|Braids)/i.test(name)||/hair|beard|brow|lash/i.test(name)){
    m.roughness=Math.max(m.roughness??.6,.62);m.metalness=0;m.envMapIntensity=.45;
-   if(/^Hair/.test(name)&&!m.transparent){m.alphaToCoverage=true;if(m.alphaTest)m.alphaTest=Math.min(m.alphaTest,.3);}
+   const shell=name.match(/^Hair wild curl shell (\d)/),strands=/^Hair wild (strand|spike)|^Hair( spikes)?$|^Buzz cut$|^Beard$/.test(name);
+   if(shell){m.alphaTest=[.3,.46,.62,.78][shell[1]-1];m.alphaToCoverage=true;m.side=T.FrontSide;}
+   if(/^Hair wild strand/.test(name)){m.alphaTest=.4;m.alphaToCoverage=true;m.side=T.DoubleSide;m.roughness=.85;m.envMapIntensity=.2;if(m.normalMap)m.normalScale.setScalar(.6);}
+   if(strands&&m.map){m.roughness=Math.max(m.roughness,.8);m.envMapIntensity=.2;strandLight(m,/^Hair wild strand/.test(name));}
+   if(/^Hair$/.test(name)&&!m.transparent){m.alphaToCoverage=true;if(m.alphaTest)m.alphaTest=Math.min(m.alphaTest,.3);}
    if(/brow/i.test(name)){m.opacity=1;m.color.multiplyScalar(.7);}
    m.needsUpdate=true;
   }else if(name==='Teeth'){m.roughness=.25;m.color.set('#d9d2c6');}
@@ -57,7 +91,7 @@
  function apply(T,meshes){
   for(const mesh of meshes){
    const list=Array.isArray(mesh.material)?mesh.material:[mesh.material],names=list.map(m=>m?.name||'');
-   if(names.some(n=>/^Hair/.test(n))&&!mesh.geometry.userData.lookSmooth){smoothNormals(T,mesh.geometry);mesh.geometry.userData.lookSmooth=true;}
+   if(names.some(n=>/^Hair($| spikes)/.test(n))&&!mesh.geometry.userData.lookSmooth){smoothNormals(T,mesh.geometry);mesh.geometry.userData.lookSmooth=true;}
    const next=list.map(m=>upgrade(T,m,mesh.geometry));mesh.material=Array.isArray(mesh.material)?next:next[0];
    const soft=names.some(n=>/lash|brow|Skin details|Beard/i.test(n));mesh.castShadow=!soft;mesh.receiveShadow=!names.some(n=>/lash|brow|Beard|^Hair/i.test(n));
   }
