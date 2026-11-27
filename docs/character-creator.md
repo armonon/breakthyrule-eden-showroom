@@ -8,7 +8,7 @@ Built from `BreakThyRule_3D_Gen_Master_Prompt.txt`, `BreakThyRule_Character_Crea
 | Area | Status | What is true |
 |---|---|---|
 | Core creator | **Working; validated on desktop headless Chrome only** | ara3d characters built in a worker, coalesced revisions, 51 body/face controls that all change the mesh, 6 starting characters, hair/skin/eyes/details, undo/redo, category and full reset, randomize with locks, mirror mode, contextual camera, idle/turn/walk/arms-up/crouch preview, Studio/Eden light, keyboard and touch (rotate, pinch). Save, Wear into Eden and reopen work end to end. Not tested on a real phone, Safari or iOS. |
-| On-character wardrobe coverage | **Partial, not validated** | 25 of 34 active garment designs try on (tee, hoodie, cropped crewneck constructions; 28 product/colour variants with their own prints and embroidery). On average builds the tees, hoodies and crewnecks are clean front and back with whole prints (`docs/character-creator-garments.jpg`). Known defects: the hoodie's lower hem frays on broad-shouldered, narrow-waisted bodies (visible in `docs/character-creator-e2e.jpg`); a few spots of the base trousers show at the lower back; cuffs are cluttered at the wrists; raised arms spread the underarm cloth like a cape. 9 garments (5 tanks, 1 crop, 3 long sleeves/thermal) and every accessory family (headwear, gloves, belts, necklaces) are product photos only. Daily Apple 3 Pack is photo only (no Hanes tee source model). |
+| On-character wardrobe coverage | **Partial, not validated** | 25 of 34 active garment designs try on (tee, hoodie, cropped crewneck constructions; 28 product/colour variants with their own prints and embroidery). After the Blender settle the tees fit on every body tried, and hoodies and crewnecks have clean sleeves, hoods and hem bands on average builds (`docs/character-creator-garments.jpg`). Known defects: on broad-shouldered, narrow-waisted bodies the hoodie's front hem and pouch area still fray (`docs/character-creator-e2e-fit.jpg`); stitching lines stray off the sleeves; a few spots of the base trousers show at the lower back; cuffs are cluttered at the wrists; raised arms spread the underarm cloth like a cape. 9 garments (5 tanks, 1 crop, 3 long sleeves/thermal) and every accessory family (headwear, gloves, belts, necklaces) are product photos only. Daily Apple 3 Pack is photo only (no Hanes tee source model). |
 | Photo likeness | **Blocked** | No compatible reconstruction exists (see below). The capture, private job, cancel, deletion and adapter checkpoint works on the device; no likeness is generated or applied. |
 
 ## The completion demonstration (`tools/character/creator-e2e.mjs`)
@@ -81,7 +81,10 @@ Eden dialog route.
 
 `$ARA_SRC/node_modules/.bin/tsx tools/wardrobe/bind-wearable.ts [construction or product …]` (spec:
 `tools/wardrobe/wearables.json`; review sheet: `node tools/character/garment-sheet.mjs`). Originals are read, never written.
-Steps: weld and simplify each piece (meshoptimizer); seat the shoulders on ara3d's reference body; centre and give depth
+Steps: weld and simplify each piece (meshoptimizer); keep only the outer sheet of solid cloth (the display models are
+doubled inside and out); settle the main cloth on the posed body with Blender's cloth solver
+(`tools/wardrobe/settle-cloth.py`, headless; the body is just an input mesh, so another character base can be fitted the
+same way), with the result limited and smoothed; seat the shoulders on ara3d's reference body; centre and give depth
 ease per height (display garments are modelled flat); pose the reference body's arms (ara3d's own rig and MakeHuman
 weights) to the angle where the sleeves best enclose the arm without the arm touching the trunk; push every vertex
 1.1–1.3 cm clear of the skin; bind it to the nearest skin point (three base-mesh vertices, barycentric weights) with a
@@ -91,8 +94,7 @@ the arm or the trunk; stitching, prints and embroidery take the binding of the c
 is found by rays, less one face ring at openings. At runtime the worker (`tools/character/ara-ext/wearables.ts`) rebuilds
 each garment on the actual body, turns each sleeve's offsets by the wearer's own arm direction, mixes the arm's and
 trunk's skin weights by the same share, keeps the cloth clear of the skin and 1 cm outside the trousers with a smoothed
-lift, and holds an inner tee close to the body under a hoodie. Blender was not used: welding, simplification and texture
-conversion are done with gltf-transform, meshoptimizer and sharp in the same script.
+lift, and holds an inner tee close to the body under a hoodie. Blender 5.0 does the cloth settle; welding, simplification and texture conversion use gltf-transform, meshoptimizer and sharp.
 
 ## Photo likeness
 

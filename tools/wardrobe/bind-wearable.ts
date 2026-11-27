@@ -12,8 +12,9 @@
 //     opening so collars, cuffs and hems never show a gap;
 //  5. write assets/wardrobe/fit/<id>.json and the product materials and textures under assets/wardrobe/products/.
 // Product decoration (prints, embroidered logos) is bound per product, so artwork keeps its source size and placement.
+import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { NodeIO, type Primitive } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
@@ -311,15 +312,81 @@ function compact<T extends { pos: Float32Array; uv: Float32Array | null; index: 
 // Solidified cloth has an inner shell facing the skin: keep only triangles that face away from the body (the outer
 // shell is drawn double-sided, so openings still show the inside).
 function outerShell(pos: Float32Array, index: Uint32Array) {
-  const keep: number[] = [];
-  for (let t = 0; t < index.length; t += 3) {
-    const a: V3 = [pos[index[t] * 3], pos[index[t] * 3 + 1], pos[index[t] * 3 + 2]], b: V3 = [pos[index[t + 1] * 3], pos[index[t + 1] * 3 + 1], pos[index[t + 1] * 3 + 2]], c: V3 = [pos[index[t + 2] * 3], pos[index[t + 2] * 3 + 1], pos[index[t + 2] * 3 + 2]];
-    const m: V3 = [(a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3, (a[2] + b[2] + c[2]) / 3], n = cross(sub(b, a), sub(c, a));
+  const nt = index.length / 3, out = new Float32Array(nt);
+  // Vertices welded by position, so faces across a UV seam are neighbours.
+  const wid = new Uint32Array(pos.length / 3), seen = new Map<string, number>();
+  for (let i = 0; i < wid.length; i++) { const k = `${Math.round(pos[i * 3] * 200)},${Math.round(pos[i * 3 + 1] * 200)},${Math.round(pos[i * 3 + 2] * 200)}`; let j = seen.get(k); if (j === undefined) { j = seen.size; seen.set(k, j); } wid[i] = j; }
+  for (let t = 0; t < nt; t++) {
+    const [a, b, c] = [0, 1, 2].map((k) => [pos[index[t * 3 + k] * 3], pos[index[t * 3 + k] * 3 + 1], pos[index[t * 3 + k] * 3 + 2]] as V3);
+    const m: V3 = [(a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3, (a[2] + b[2] + c[2]) / 3], n = norm(cross(sub(b, a), sub(c, a)));
     const hit = nearest(m, (tt) => ['trunk', 'arm', 'head'].includes(triClass(tt))), f = frame(hit.t), q: V3 = [0, 1, 2].map((d) => hit.w[0] * f.a[d] + hit.w[1] * f.b[d] + hit.w[2] * f.c[d]) as V3;
-    const out = sub(m, q), len = Math.hypot(...out), dir = len > 1e-6 ? norm(out) : f.n;
-    if (dot(n, dir) >= 0) keep.push(index[t], index[t + 1], index[t + 2]);
+    const dv = sub(m, q), len = Math.hypot(...dv); out[t] = dot(n, len > 1e-6 ? norm(dv) : f.n);
   }
+  // Solid cloth is two sheets joined only at its rims (hems, cuffs, collar), where the surface turns sharply. Cut the
+  // face graph at sharp edges, and judge each resulting sheet as a whole by its area-weighted verdict: a sleeve face
+  // hanging beside the trunk can be misjudged alone, but its sheet cannot.
+  const fn: V3[] = [], area = new Float32Array(nt);
+  for (let t = 0; t < nt; t++) { const [a, b, c] = [0, 1, 2].map((k) => [pos[index[t * 3 + k] * 3], pos[index[t * 3 + k] * 3 + 1], pos[index[t * 3 + k] * 3 + 2]] as V3), cr = cross(sub(b, a), sub(c, a)); area[t] = Math.hypot(...cr) / 2; fn.push(norm(cr)); }
+  const edge = new Map<string, number[]>();
+  for (let t = 0; t < nt; t++) for (let k = 0; k < 3; k++) { const a = wid[index[t * 3 + k]], b = wid[index[t * 3 + (k + 1) % 3]], key = a < b ? `${a},${b}` : `${b},${a}`; if (!edge.has(key)) edge.set(key, []); edge.get(key)!.push(t); }
+  const nbF: number[][] = Array.from({ length: nt }, () => []);
+  for (const ts of edge.values()) if (ts.length === 2 && dot(fn[ts[0]], fn[ts[1]]) > 0.35) { nbF[ts[0]].push(ts[1]); nbF[ts[1]].push(ts[0]); }
+  const sheet = new Int32Array(nt).fill(-1); let ns = 0; const score: number[] = [], size: number[] = [];
+  for (let t = 0; t < nt; t++) if (sheet[t] < 0) { const stack = [t]; sheet[t] = ns; let sc = 0, ar = 0; while (stack.length) { const u = stack.pop()!; sc += out[u] * area[u]; ar += area[u]; for (const w2 of nbF[u]) if (sheet[w2] < 0) { sheet[w2] = ns; stack.push(w2); } } score.push(sc / (ar || 1)); size.push(ar); ns++; }
+  let v = Float32Array.from({ length: nt }, (_, t) => score[sheet[t]]);
+  const total = size.reduce((a, b) => a + b, 0);
+  if (Math.max(...size) > total * 0.7) {
+    // No sharp rim (a rounded raw hem): the two sheets are one piece, so vote face by face among edge neighbours.
+    const all: number[][] = Array.from({ length: nt }, () => []); for (const ts of edge.values()) if (ts.length === 2) { all[ts[0]].push(ts[1]); all[ts[1]].push(ts[0]); }
+    v = out; for (let it = 0; it < 6; it++) { const nx = new Float32Array(nt); for (let t = 0; t < nt; t++) { let sm = v[t] * 2; for (const u of all[t]) sm += v[u]; nx[t] = sm / (all[t].length + 2); } v = nx; }
+  }
+  if (process.env.DEBUG_COVER) console.log('   sheets', ns, 'largest', [...size].sort((a, b) => b - a).slice(0, 4).map((x) => x.toFixed(1)).join(' '));
+  const keep: number[] = []; for (let t = 0; t < nt; t++) if (v[t] >= 0) keep.push(index[t * 3], index[t * 3 + 1], index[t * 3 + 2]);
   return Uint32Array.from(keep);
+}
+// Moves every vertex that is inside the skin, or nearer than `clear`, out along the skin normal.
+function pushClear(pos: Float32Array, clear: number) {
+  const Q = new Float32Array(pos); let pushed = 0;
+  for (let i = 0; i < Q.length / 3; i++) { let p: V3 = [Q[i * 3], Q[i * 3 + 1], Q[i * 3 + 2]], moved = false;
+    for (let pass = 0; pass < 3; pass++) { const any = nearest(p, () => true); if (any.t < 0) break; const f0 = frame(any.t), q0: V3 = [0, 1, 2].map((d) => any.w[0] * f0.a[d] + any.w[1] * f0.b[d] + any.w[2] * f0.c[d]) as V3, h = dot(sub(p, q0), f0.n); if (h >= clear) break; p = [p[0] + f0.n[0] * (clear - h), p[1] + f0.n[1] * (clear - h), p[2] + f0.n[2] * (clear - h)]; moved = true; }
+    if (moved) { pushed++; Q.set(p, i * 3); } }
+  return { pos: Q, pushed };
+}
+// Blender settles the main cloth on the posed body (tools/wardrobe/settle-cloth.py): gravity, the body as a collider,
+// heavy-cotton stiffness. The cloth is welded by position for the solver (UV seams must not open) and the result is
+// mapped back to every vertex. Cached by content under tools/wardrobe/.work/.
+function settle(cid: string, pos: Float32Array, index: Uint32Array, spec: any): Float32Array {
+  const blender = process.env.BLENDER || '/Applications/Blender.app/Contents/MacOS/Blender';
+  const wid = new Uint32Array(pos.length / 3), seen = new Map<string, number>(), wv: number[] = [];
+  for (let i = 0; i < wid.length; i++) { const k = `${Math.round(pos[i * 3] * 200)},${Math.round(pos[i * 3 + 1] * 200)},${Math.round(pos[i * 3 + 2] * 200)}`; let j = seen.get(k); if (j === undefined) { j = seen.size; seen.set(k, j); wv.push(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]); } wid[i] = j; }
+  const wf: number[] = []; for (let t = 0; t < index.length; t += 3) { const a = wid[index[t]], b = wid[index[t + 1]], c = wid[index[t + 2]]; if (a !== b && b !== c && a !== c) wf.push(a, b, c); }
+  const bv: number[] = [], bmap = new Map<number, number>(), bf: number[] = [];
+  for (const v of tris) { let j = bmap.get(v); if (j === undefined) { j = bmap.size; bmap.set(v, j); bv.push(C[v * 3], C[v * 3 + 1], C[v * 3 + 2]); } bf.push(j); }
+  const input = JSON.stringify({ unit: 0.1, body: { v: bv.map((x) => +x.toFixed(4)), f: bf }, cloth: { v: wv.map((x) => +x.toFixed(4)), f: wf }, ...(spec.settle || {}) });
+  const dir = join(REPO, 'tools/wardrobe/.work'), hash = createHash('sha256').update(input).update(readFileSync(join(REPO, 'tools/wardrobe/settle-cloth.py'))).digest('hex').slice(0, 16), fin = join(dir, `${cid}-${hash}.in.json`), fout = join(dir, `${cid}-${hash}.out.json`);
+  mkdirSync(dir, { recursive: true });
+  if (!existsSync(fout)) { writeFileSync(fin, input); const log = execFileSync(blender, ['-b', '--factory-startup', '--python', join(REPO, 'tools/wardrobe/settle-cloth.py'), '--', fin, fout], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }); console.log('  ' + (log.split('\n').find((l) => l.startsWith('settled')) || 'blender ran')); }
+  const sv: number[] = JSON.parse(readFileSync(fout, 'utf8')).v, out = new Float32Array(pos.length);
+  // The solver's result is taken as a displacement, limited (a settle is centimetres; more is the solver losing a
+  // sleeve between arm and trunk) and smoothed over the welded cloth, so a local blow-up cannot become a spike.
+  const nw = wv.length / 3, D = new Float32Array(nw * 3), cap = spec.settleCap ?? 0.8;
+  for (let i = 0; i < nw; i++) { const d = [0, 1, 2].map((k) => sv[i * 3 + k] - wv[i * 3 + k]), l = Math.hypot(...d), f = l > cap ? cap / l : 1; for (let k = 0; k < 3; k++) D[i * 3 + k] = d[k] * f; }
+  const nbw: number[][] = Array.from({ length: nw }, () => []); for (let t = 0; t < wf.length; t += 3) for (let k = 0; k < 3; k++) { nbw[wf[t + k]].push(wf[t + (k + 1) % 3]); nbw[wf[t + (k + 1) % 3]].push(wf[t + k]); }
+  let E = D; for (let it = 0; it < (spec.settleSmooth ?? 4); it++) { const N2 = new Float32Array(nw * 3); for (let i = 0; i < nw; i++) for (let k = 0; k < 3; k++) { let sm = E[i * 3 + k]; for (const j of nbw[i]) sm += E[j * 3 + k]; N2[i * 3 + k] = sm / (nbw[i].length + 1); } E = N2; }
+  for (let i = 0; i < wid.length; i++) for (let d = 0; d < 3; d++) out[i * 3 + d] = wv[wid[i] * 3 + d] + E[wid[i] * 3 + d];
+  return pushClear(out, spec.clearance ?? 0.035).pos;
+}
+// Pieces that are not simulated (rib, hood, pouch, seams) move with the cloth: each vertex takes the displacement of the
+// nearest main-cloth vertex.
+function follow(pos: Float32Array, before: Float32Array, after: Float32Array): Float32Array {
+  const cell = 0.4, g = new Map<string, number[]>();
+  for (let i = 0; i < before.length / 3; i++) { const k = `${Math.floor(before[i * 3] / cell)},${Math.floor(before[i * 3 + 1] / cell)},${Math.floor(before[i * 3 + 2] / cell)}`; if (!g.has(k)) g.set(k, []); g.get(k)!.push(i); }
+  const out = new Float32Array(pos);
+  for (let i = 0; i < pos.length / 3; i++) { const p = [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]], ci = p.map((x) => Math.floor(x / cell)); let best = -1, bd = Infinity;
+    for (let r = 0; r < 8 && !(best >= 0 && bd < r * cell); r++) for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) for (let c = -r; c <= r; c++) { if (Math.max(Math.abs(a), Math.abs(b), Math.abs(c)) !== r) continue;
+      for (const j of g.get(`${ci[0] + a},${ci[1] + b},${ci[2] + c}`) ?? []) { const d = Math.hypot(p[0] - before[j * 3], p[1] - before[j * 3 + 1], p[2] - before[j * 3 + 2]); if (d < bd) { bd = d; best = j; } } }
+    if (best >= 0) for (let d = 0; d < 3; d++) out[i * 3 + d] += after[best * 3 + d] - before[best * 3 + d]; }
+  return out;
 }
 // Skin fully covered by the cloth: per body vertex, a ray along its normal meets the cloth within `reach`.
 function caster(pieces: { pos: Float32Array; index: Uint32Array }[], reach = 1.6) {
@@ -427,16 +494,26 @@ for (const [cid, spec] of Object.entries<any>(SPEC.constructions)) {
     console.log(`  ${cid}: body arms raised ${JSON.stringify(Object.fromEntries(Object.entries(raise).map(([s, a]) => [s, Math.round((a as number) * 180 / Math.PI)])))} deg for binding`);
   }
   if (process.env.DEBUG_COVER) for (const y of [1.0, 2.0, 3.0, 4.0, 5.0]) { const ext = (pts: Float32Array, isBody: boolean) => { let x = 0, z0 = Infinity, z1 = -Infinity; const n = isBody ? NV : pts.length / 3; for (let i = 0; i < n; i++) { if (isBody && (!skinV(i) || ![REGION.torso, REGION.hips].includes(REG[i]))) continue; const px = isBody ? C[i * 3] : pts[i * 3], py = isBody ? C[i * 3 + 1] : pts[i * 3 + 1] + pl.dy, pz = isBody ? C[i * 3 + 2] : pts[i * 3 + 2]; if (Math.abs(py - y) > 0.15 || Math.abs(px) > 1.2) continue; z0 = Math.min(z0, pz); z1 = Math.max(z1, pz); if (Math.abs(pz) < 0.3) x = Math.max(x, Math.abs(px)); } return `x±${x.toFixed(2)} z ${z0.toFixed(2)}..${z1.toFixed(2)}`; }; console.log('   y', y, 'body', ext(main.pos, true), '| cloth', ext(main.pos, false)); }
-  const placed = prepared.map((p) => { const q = { ...p, ...place(p.pos, pl) }; return p.part.shell === 'outer' ? compact({ ...q, index: outerShell(q.pos, q.index) }) : q; });
+  // Place, clear the skin (display garments start partly inside this body), then keep the outer sheet of solid cloth.
+  let placed = prepared.map((p) => { const q0 = { ...p, ...place(p.pos, pl) }, q = p.part.role === 'detail' ? q0 : { ...q0, pos: pushClear(q0.pos, p.part.clearance ?? spec.clearance ?? 0.035).pos }; return p.part.shell === 'outer' ? compact({ ...q, index: outerShell(q.pos, q.index) }) : q; });
+  // `orig`: where each piece sat before settling (prints and seams are located against it).
+  placed = placed.map((p) => ({ ...p, orig: p.pos }));
+  if (spec.settle !== false && !process.env.NO_SETTLE) {
+    const before = placed[0].pos, after = settle(cid, before, placed[0].index, spec);
+    let moved = 0; for (let i = 0; i < before.length; i += 3) moved = Math.max(moved, Math.hypot(after[i] - before[i], after[i + 1] - before[i + 1], after[i + 2] - before[i + 2]));
+    console.log(`  ${cid}: cloth settled in Blender, largest move ${(moved * 10).toFixed(1)} cm`);
+    placed = placed.map((p, k) => ({ ...p, pos: k === 0 ? after : follow(p.pos, before, after) }));
+  }
   if (process.env.DEBUG_COVER) { const ext = (q: Float32Array) => { let a = [Infinity, -Infinity, Infinity, -Infinity]; for (let i = 0; i < q.length; i += 3) if (q[i] > 2.2) { a = [Math.min(a[0], q[i]), Math.max(a[1], q[i]), Math.min(a[2], q[i + 1]), Math.max(a[3], q[i + 1])]; } return a.map((v) => v.toFixed(2)).join(','); }; console.log('   sleeve +x before', ext(main.pos), 'after', ext(placed[0].pos), 'dy', pl.dy.toFixed(2), JSON.stringify(pl.sleeves[1])); }
   // Cloth pieces first; seams and stitching then follow the cloth they sit on.
   const isCloth = (p: any) => p.part.role !== 'detail';
   const clothBound = placed.filter(isCloth).map((p) => ({ p, b: bind(p.pos, p.sleeveW, spec, p.part, p.index) }));
   const clothAll = clothBound.map(({ p, b }) => ({ pos: p.pos, b }));
+  const settledMain = { before: placed[0].orig as Float32Array, after: placed[0].pos };
   const bound = placed.map((p) => isCloth(p) ? clothBound.find((c) => c.p === p)! : { p, b: { ...bindToCloth(p.pos, clothAll, p.part.lift ?? 0.006), pushed: 0, maxOff: 0 } as Binding });
   const hides = coverage(bound.filter(({ p }) => p.part.covers !== false && p.part.role !== 'detail').slice(0, spec.coverParts ?? 2).map(({ p, b }) => ({ pos: rebuild(b), index: p.index })));
   // The outer cloth surface, for binding each product's prints and embroidery onto the cloth itself.
-  const clothRef = clothBound.filter(({ p }) => p.part.decorBase !== false).map(({ p, b }) => ({ pos: p.pos, b }));
+  const clothRef = clothBound.filter(({ p }) => p.part.decorBase !== false).map(({ p, b }) => ({ pos: (p as any).orig as Float32Array, b }));
   const parts = bound.map(({ p, b }) => {
     console.log(`  ${cid}/${p.part.key}: ${p.pos.length / 3} v, ${p.index.length / 3} t, pushed ${b.pushed}, max offset ${((b.maxOff ?? 0) * 10).toFixed(1)} cm${b.mix ? ', blended ' + b.mix.filter((x) => x > 0.02 && x < 0.98).length : ''}`);
     return { name: p.part.key, material: `${cid}|${p.part.key}`, color: '#777777', side: p.part.side ?? 'double', vertices: p.pos.length / 3, triangles: p.index.length / 3, dual: !!b.mix, data: b64([b.refs, b.bary, b.off, ...(b.mix ? [b.refs2!, b.bary2!, b.off2!, b.mix] : []), p.uv ?? new Float32Array(p.pos.length / 3 * 2), p.index]) };

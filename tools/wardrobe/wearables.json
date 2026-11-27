@@ -17,7 +17,8 @@
      "match": "Raw-hem heavyweight tee - cloth",
      "index": 0,
      "key": "cloth",
-     "ratio": 0.3
+     "ratio": 0.3,
+     "shell": "outer"
     },
     {
      "match": "Raw-hem heavyweight tee - cloth",
@@ -57,7 +58,8 @@
      "match": "Reversible hoodie - cloth",
      "index": 0,
      "key": "cloth",
-     "ratio": 0.32
+     "ratio": 0.32,
+     "shell": "outer"
     },
     {
      "match": "Reversible hoodie - cloth",
@@ -138,7 +140,14 @@
      "role": "detail"
     }
    ],
-   "poseArms": true
+   "poseArms": true,
+   "settle": {
+    "gravity": 0.35,
+    "frames": 20,
+    "bend": 1.5
+   },
+   "settleCap": 0.5,
+   "settleSmooth": 8
   },
   "crewneck": {
    "label": "Cropped fleece crewneck",
@@ -156,7 +165,8 @@
      "match": "Cropped crewneck - black fleece",
      "index": 0,
      "key": "cloth",
-     "ratio": 0.32
+     "ratio": 0.32,
+     "shell": "outer"
     },
     {
      "match": "Cropped crewneck - black fleece",
@@ -177,7 +187,14 @@
      "role": "detail"
     }
    ],
-   "poseArms": true
+   "poseArms": true,
+   "settle": {
+    "gravity": 0.35,
+    "frames": 20,
+    "bend": 1.5
+   },
+   "settleCap": 0.5,
+   "settleSmooth": 8
   }
  }
 }

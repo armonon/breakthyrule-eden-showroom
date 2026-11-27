@@ -4,10 +4,10 @@
    "ara": "btr_tee",
    "slot": "top",
    "label": "Raw-hem heavyweight tee",
-   "fit": "/assets/wardrobe/fit/tee.json?v=4481937653",
-   "version": "4481937653",
-   "triangles": 14814,
-   "hiddenFaces": 1798,
+   "fit": "/assets/wardrobe/fit/tee.json?v=18b3c1b2bc",
+   "version": "18b3c1b2bc",
+   "triangles": 8738,
+   "hiddenFaces": 1571,
    "frontParts": [],
    "cut": "Boxy heavyweight crew tee, raw hem, short sleeves",
    "layer": 1,
@@ -25,10 +25,10 @@
    "ara": "btr_hoodie",
    "slot": "top",
    "label": "Reversible pullover hoodie",
-   "fit": "/assets/wardrobe/fit/hoodie.json?v=12814e60ac",
-   "version": "12814e60ac",
-   "triangles": 26331,
-   "hiddenFaces": 1806,
+   "fit": "/assets/wardrobe/fit/hoodie.json?v=4cd2f7962e",
+   "version": "4cd2f7962e",
+   "triangles": 20364,
+   "hiddenFaces": 1762,
    "frontParts": [],
    "cut": "Pullover hoodie, two-panel hood with sewn crown, kangaroo pouch, rib cuffs and hem",
    "layer": 2,
@@ -46,10 +46,10 @@
    "ara": "btr_crewneck",
    "slot": "top",
    "label": "Cropped fleece crewneck",
-   "fit": "/assets/wardrobe/fit/crewneck.json?v=8e463df4b0",
-   "version": "8e463df4b0",
-   "triangles": 18179,
-   "hiddenFaces": 1607,
+   "fit": "/assets/wardrobe/fit/crewneck.json?v=c5cd461437",
+   "version": "c5cd461437",
+   "triangles": 12285,
+   "hiddenFaces": 1543,
    "frontParts": [],
    "cut": "Cropped crewneck sweatshirt, black fleece, rib collar, cuffs and hem",
    "layer": 2,
@@ -141,8 +141,8 @@
    },
    "decor": {
     "ara": "btr_war-witnesses-tee_decor",
-    "fit": "/assets/wardrobe/fit/war-witnesses-tee-decor.json?v=c84e6e6f51",
-    "version": "c84e6e6f51",
+    "fit": "/assets/wardrobe/fit/war-witnesses-tee-decor.json?v=1d6706d0f1",
+    "version": "1d6706d0f1",
     "triangles": 6796,
     "pieces": [
      "Archive_Print_back_1",
@@ -217,8 +217,8 @@
    },
    "decor": {
     "ara": "btr_dance-to-your-vibration-tee_decor",
-    "fit": "/assets/wardrobe/fit/dance-to-your-vibration-tee-decor.json?v=0a2dd875c8",
-    "version": "0a2dd875c8",
+    "fit": "/assets/wardrobe/fit/dance-to-your-vibration-tee-decor.json?v=3c39358beb",
+    "version": "3c39358beb",
     "triangles": 3398,
     "pieces": [
      "Archive_Print_front_0"
@@ -292,8 +292,8 @@
    },
    "decor": {
     "ara": "btr_cross-tee_decor",
-    "fit": "/assets/wardrobe/fit/cross-tee-decor.json?v=3e3031f670",
-    "version": "3e3031f670",
+    "fit": "/assets/wardrobe/fit/cross-tee-decor.json?v=7d631d8a77",
+    "version": "7d631d8a77",
     "triangles": 3628,
     "pieces": [
      "Archive_Print_back_0"
@@ -367,8 +367,8 @@
    },
    "decor": {
     "ara": "btr_jesus-star-tee_decor",
-    "fit": "/assets/wardrobe/fit/jesus-star-tee-decor.json?v=941bc34c65",
-    "version": "941bc34c65",
+    "fit": "/assets/wardrobe/fit/jesus-star-tee-decor.json?v=dffaff7f2e",
+    "version": "dffaff7f2e",
     "triangles": 1842,
     "pieces": [
      "Archive_Print_front_0"
@@ -452,8 +452,8 @@
    },
    "decor": {
     "ara": "btr_sacred-masters-tee_decor",
-    "fit": "/assets/wardrobe/fit/sacred-masters-tee-decor.json?v=428732767d",
-    "version": "428732767d",
+    "fit": "/assets/wardrobe/fit/sacred-masters-tee-decor.json?v=b40e0cf88c",
+    "version": "b40e0cf88c",
     "triangles": 6796,
     "pieces": [
      "Archive_Print_back_1",
@@ -538,8 +538,8 @@
    },
    "decor": {
     "ara": "btr_project-star-gate-tee_decor",
-    "fit": "/assets/wardrobe/fit/project-star-gate-tee-decor.json?v=c62594d80c",
-    "version": "c62594d80c",
+    "fit": "/assets/wardrobe/fit/project-star-gate-tee-decor.json?v=52a75e13c9",
+    "version": "52a75e13c9",
     "triangles": 6680,
     "pieces": [
      "Archive_Print_back_1",
@@ -614,8 +614,8 @@
    },
    "decor": {
     "ara": "btr_wanted-jesus-tee_decor",
-    "fit": "/assets/wardrobe/fit/wanted-jesus-tee-decor.json?v=ade480792c",
-    "version": "ade480792c",
+    "fit": "/assets/wardrobe/fit/wanted-jesus-tee-decor.json?v=87ff685b10",
+    "version": "87ff685b10",
     "triangles": 3398,
     "pieces": [
      "Archive_Print_front_0"
@@ -699,8 +699,8 @@
    },
    "decor": {
     "ara": "btr_pari-tee_decor",
-    "fit": "/assets/wardrobe/fit/pari-tee-decor.json?v=ed8c329ea5",
-    "version": "ed8c329ea5",
+    "fit": "/assets/wardrobe/fit/pari-tee-decor.json?v=e9102e8d51",
+    "version": "e9102e8d51",
     "triangles": 4664,
     "pieces": [
      "Archive_Print_back_1",
@@ -775,8 +775,8 @@
    },
    "decor": {
     "ara": "btr_over-the-hill-tee_decor",
-    "fit": "/assets/wardrobe/fit/over-the-hill-tee-decor.json?v=49a3197801",
-    "version": "49a3197801",
+    "fit": "/assets/wardrobe/fit/over-the-hill-tee-decor.json?v=3e1e2fa4e5",
+    "version": "3e1e2fa4e5",
     "triangles": 2880,
     "pieces": [
      "Archive_Print_front_0"
@@ -850,8 +850,8 @@
    },
    "decor": {
     "ara": "btr_divine-mother-tee_decor",
-    "fit": "/assets/wardrobe/fit/divine-mother-tee-decor.json?v=511e6b76dc",
-    "version": "511e6b76dc",
+    "fit": "/assets/wardrobe/fit/divine-mother-tee-decor.json?v=ee145d7340",
+    "version": "ee145d7340",
     "triangles": 2592,
     "pieces": [
      "Archive_Print_front_0"
@@ -935,8 +935,8 @@
    },
    "decor": {
     "ara": "btr_oh-allah-tee_decor",
-    "fit": "/assets/wardrobe/fit/oh-allah-tee-decor.json?v=addaaf9f95",
-    "version": "addaaf9f95",
+    "fit": "/assets/wardrobe/fit/oh-allah-tee-decor.json?v=0eb1c63442",
+    "version": "0eb1c63442",
     "triangles": 6796,
     "pieces": [
      "Archive_Print_back_1",
@@ -1011,8 +1011,8 @@
    },
    "decor": {
     "ara": "btr_007-tee_decor",
-    "fit": "/assets/wardrobe/fit/007-tee-decor.json?v=c05db1f54c",
-    "version": "c05db1f54c",
+    "fit": "/assets/wardrobe/fit/007-tee-decor.json?v=7d35da9a26",
+    "version": "7d35da9a26",
     "triangles": 3398,
     "pieces": [
      "Archive_Print_front_0"
@@ -1086,8 +1086,8 @@
    },
    "decor": {
     "ara": "btr_bulletproof-tee_decor",
-    "fit": "/assets/wardrobe/fit/bulletproof-tee-decor.json?v=a3c07afa98",
-    "version": "a3c07afa98",
+    "fit": "/assets/wardrobe/fit/bulletproof-tee-decor.json?v=59be9e7a78",
+    "version": "59be9e7a78",
     "triangles": 3398,
     "pieces": [
      "Archive_Print_front_0"
@@ -1171,8 +1171,8 @@
    },
    "decor": {
     "ara": "btr_kiss-rosary-tee_decor",
-    "fit": "/assets/wardrobe/fit/kiss-rosary-tee-decor.json?v=62840f72bc",
-    "version": "62840f72bc",
+    "fit": "/assets/wardrobe/fit/kiss-rosary-tee-decor.json?v=9115378589",
+    "version": "9115378589",
     "triangles": 6796,
     "pieces": [
      "Archive_Print_back_1",
@@ -1247,8 +1247,8 @@
    },
    "decor": {
     "ara": "btr_god-loves-you-v2-tee_decor",
-    "fit": "/assets/wardrobe/fit/god-loves-you-v2-tee-decor.json?v=3cb63ed0c7",
-    "version": "3cb63ed0c7",
+    "fit": "/assets/wardrobe/fit/god-loves-you-v2-tee-decor.json?v=8d364438dd",
+    "version": "8d364438dd",
     "triangles": 3398,
     "pieces": [
      "Archive_Print_front_0"
@@ -1322,8 +1322,8 @@
    },
    "decor": {
     "ara": "btr_jesus-companion-tee_decor",
-    "fit": "/assets/wardrobe/fit/jesus-companion-tee-decor.json?v=7558144679",
-    "version": "7558144679",
+    "fit": "/assets/wardrobe/fit/jesus-companion-tee-decor.json?v=3b7e1ac95c",
+    "version": "3b7e1ac95c",
     "triangles": 3398,
     "pieces": [
      "Archive_Print_front_0"
@@ -1432,8 +1432,8 @@
    },
    "decor": {
     "ara": "btr_core-tee~black_decor",
-    "fit": "/assets/wardrobe/fit/core-tee~black-decor.json?v=8c64197f6a",
-    "version": "8c64197f6a",
+    "fit": "/assets/wardrobe/fit/core-tee~black-decor.json?v=a2dd8d720f",
+    "version": "a2dd8d720f",
     "triangles": 12320,
     "pieces": [
      "Core_Back_Print_16x19in",
@@ -1545,8 +1545,8 @@
    },
    "decor": {
     "ara": "btr_core-tee~white_decor",
-    "fit": "/assets/wardrobe/fit/core-tee~white-decor.json?v=54ac734abc",
-    "version": "54ac734abc",
+    "fit": "/assets/wardrobe/fit/core-tee~white-decor.json?v=70a01779c7",
+    "version": "70a01779c7",
     "triangles": 12320,
     "pieces": [
      "Core_Back_Print_16x19in",
@@ -1736,8 +1736,8 @@
    },
    "decor": {
     "ara": "btr_jesus-health-insurance-hoodie_decor",
-    "fit": "/assets/wardrobe/fit/jesus-health-insurance-hoodie-decor.json?v=ef3f903ff0",
-    "version": "ef3f903ff0",
+    "fit": "/assets/wardrobe/fit/jesus-health-insurance-hoodie-decor.json?v=2d39b2b143",
+    "version": "2d39b2b143",
     "triangles": 3398,
     "pieces": [
      "Archive_Print_front_0"
@@ -1959,8 +1959,8 @@
    },
    "decor": {
     "ara": "btr_core-hoodie~black_decor",
-    "fit": "/assets/wardrobe/fit/core-hoodie~black-decor.json?v=47a103b68a",
-    "version": "47a103b68a",
+    "fit": "/assets/wardrobe/fit/core-hoodie~black-decor.json?v=1f0c4887f0",
+    "version": "1f0c4887f0",
     "triangles": 12022,
     "pieces": [
      "Core_Back_Print_16x19in",
@@ -2185,8 +2185,8 @@
    },
    "decor": {
     "ara": "btr_core-hoodie~white_decor",
-    "fit": "/assets/wardrobe/fit/core-hoodie~white-decor.json?v=2aa2a570d7",
-    "version": "2aa2a570d7",
+    "fit": "/assets/wardrobe/fit/core-hoodie~white-decor.json?v=f44c85de73",
+    "version": "f44c85de73",
     "triangles": 12022,
     "pieces": [
      "Core_Back_Print_16x19in",
@@ -2263,8 +2263,8 @@
    },
    "decor": {
     "ara": "btr_veil-crewneck_decor",
-    "fit": "/assets/wardrobe/fit/veil-crewneck-decor.json?v=55e8b67518",
-    "version": "55e8b67518",
+    "fit": "/assets/wardrobe/fit/veil-crewneck-decor.json?v=91e37b8772",
+    "version": "91e37b8772",
     "triangles": 1152,
     "pieces": [
      "Archive_Print_front_0"
@@ -2348,8 +2348,8 @@
    },
    "decor": {
     "ara": "btr_divide-conquer-crewneck_decor",
-    "fit": "/assets/wardrobe/fit/divide-conquer-crewneck-decor.json?v=831c6b7a1f",
-    "version": "831c6b7a1f",
+    "fit": "/assets/wardrobe/fit/divide-conquer-crewneck-decor.json?v=6c9e0eb921",
+    "version": "6c9e0eb921",
     "triangles": 4434,
     "pieces": [
      "Archive_Print_front_0",
@@ -2424,8 +2424,8 @@
    },
    "decor": {
     "ara": "btr_illuminati-crewneck_decor",
-    "fit": "/assets/wardrobe/fit/illuminati-crewneck-decor.json?v=c23748a655",
-    "version": "c23748a655",
+    "fit": "/assets/wardrobe/fit/illuminati-crewneck-decor.json?v=e3af19f915",
+    "version": "e3af19f915",
     "triangles": 2072,
     "pieces": [
      "Archive_Print_front_0"
@@ -2499,8 +2499,8 @@
    },
    "decor": {
     "ara": "btr_green-eye-crewneck_decor",
-    "fit": "/assets/wardrobe/fit/green-eye-crewneck-decor.json?v=f1f298994b",
-    "version": "f1f298994b",
+    "fit": "/assets/wardrobe/fit/green-eye-crewneck-decor.json?v=f001d771c3",
+    "version": "f001d771c3",
     "triangles": 1554,
     "pieces": [
      "Archive_Print_front_0"
@@ -2574,8 +2574,8 @@
    },
    "decor": {
     "ara": "btr_eternal-crewneck_decor",
-    "fit": "/assets/wardrobe/fit/eternal-crewneck-decor.json?v=bd832a83cd",
-    "version": "bd832a83cd",
+    "fit": "/assets/wardrobe/fit/eternal-crewneck-decor.json?v=69e0fecd29",
+    "version": "69e0fecd29",
     "triangles": 2880,
     "pieces": [
      "Archive_Print_front_0"
@@ -2684,8 +2684,8 @@
    },
    "decor": {
     "ara": "btr_core-crewneck~black_decor",
-    "fit": "/assets/wardrobe/fit/core-crewneck~black-decor.json?v=dc0f012128",
-    "version": "dc0f012128",
+    "fit": "/assets/wardrobe/fit/core-crewneck~black-decor.json?v=eb55d07cbf",
+    "version": "eb55d07cbf",
     "triangles": 12260,
     "pieces": [
      "Core_Back_Print_16x19in",
@@ -2797,8 +2797,8 @@
    },
    "decor": {
     "ara": "btr_core-crewneck~white_decor",
-    "fit": "/assets/wardrobe/fit/core-crewneck~white-decor.json?v=488eeeae39",
-    "version": "488eeeae39",
+    "fit": "/assets/wardrobe/fit/core-crewneck~white-decor.json?v=a920bd29cd",
+    "version": "a920bd29cd",
     "triangles": 12260,
     "pieces": [
      "Core_Back_Print_16x19in",

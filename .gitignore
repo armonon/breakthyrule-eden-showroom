@@ -16,3 +16,4 @@ server/data/lab/
 
 # Untouched generator output kept by tools/3d-gen/modly-prop.mjs --keep-raw (large, not loaded by the site).
 assets/props/*.raw.glb
+tools/wardrobe/.work/
