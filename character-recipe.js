@@ -16,7 +16,7 @@
   Noor:{sex:.05,ageYears:22,height:.35,weight:.38,muscle:.4,bust:.4,shoulders:-.25,waist:-.25,hips:.2,african:.2,asian:.35,caucasian:.45,eyeSize:.25,eyeTilt:.15,noseWidth:-.1,noseTip:-.2,upperLip:.15,lowerLip:.2,jawWidth:-.35,chinHeight:-.1,hair:'ponytail01',hairColor:'#2a1e16',eyes:'brownlight',eyebrows:'eyebrow009'}
  };
  // Body configurations for checks across the supported range (tall/short, broad/narrow, full/lean, mixed).
- const BODY_RANGE={tall_broad:{sex:1,height:1,weight:.7,muscle:.9,shoulders:1,waist:.2,hips:0},short_lean:{sex:0,height:0,weight:.15,muscle:.3,shoulders:-1,waist:-.8,hips:-.4},full_soft:{sex:.5,height:.5,weight:1,muscle:.2,waist:1,belly:1,hips:1},athletic_v:{sex:1,height:.7,weight:.45,muscle:1,shoulders:1,waist:-1,hips:-.5},curvy:{sex:0,height:.55,weight:.6,muscle:.4,bust:1,waist:-.6,hips:1,glutes:1},mixed_extreme:{sex:.3,height:.9,weight:.85,muscle:.1,shoulders:-.6,waist:.7,hips:-.8,legLength:1,arms:1}};
+ const BODY_RANGE={tall_broad:{sex:1,height:.66,weight:.7,muscle:.9,shoulders:1,waist:.2,hips:0},short_lean:{sex:0,height:.15,weight:.15,muscle:.3,shoulders:-1,waist:-.8,hips:-.4},full_soft:{sex:.5,height:.5,weight:1,muscle:.2,waist:1,belly:1,hips:1},athletic_v:{sex:1,height:.7,weight:.45,muscle:1,shoulders:1,waist:-1,hips:-.5},curvy:{sex:0,height:.55,weight:.6,muscle:.4,bust:1,waist:-.6,hips:1,glutes:1},mixed_extreme:{sex:.3,height:.62,weight:.85,muscle:.1,shoulders:-.6,waist:.7,hips:-.8,legLength:1,arms:1}};
  function validate(schema,a,{strict=true}={}){
   if(!a||typeof a!=='object'||Array.isArray(a))throw Error('Appearance must be an object.');
   const known=new Set([...Object.keys(schema.numbers),...Object.keys(schema.choices),...Object.keys(schema.colors)]);
@@ -44,6 +44,11 @@
  }
  // A stable key for everything that changes the generated mesh (wearables included), for caches and revisions.
  function buildKey(params,wearables=[]){return JSON.stringify([params,wearables.map(w=>w.id+'@'+w.version).sort()]);}
- const api={PRESETS,BODY_RANGE,defaults,validate,toAra,buildKey,yearsToAge};
+ // The version-1 body a v2 character maps onto for physics, legacy fallbacks and the shared simulation (same rig
+ // envelope, so collision and reach do not change). server/character.mjs uses this exact mapping.
+ function envelope(c){const a=c.appearance||{},n=(k,d)=>Number.isFinite(a[k])?a[k]:d,round=(v,s)=>Math.round(v/s)*s;
+  return {version:1,height:clamp(Math.round(Number.isFinite(c.metrics?.heightCm)?c.metrics.heightCm:175),145,210),weight:clamp(Math.round(48+n('weight',.5)*70+n('muscle',.55)*12),45,140),build:round(clamp(n('muscle',.55),0,1),.01),
+   shoulders:round(clamp(1+n('shoulders',0)*.2,.8,1.3),.01),waist:round(clamp(1+n('waist',0)*.2+n('belly',0)*.1,.75,1.3),.01),hips:round(clamp(1+n('hips',0)*.2,.8,1.35),.01),legLength:round(clamp(1+n('legLength',0)*.06,.9,1.1),.01)};}
+ const api={envelope,PRESETS,BODY_RANGE,defaults,validate,toAra,buildKey,yearsToAge};
  root.BTRCharacterRecipe=api;
 })(typeof window==='object'?window:globalThis);

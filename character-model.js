@@ -4,6 +4,8 @@ window.GardenCharacter = {
  // People are Rocketbox characters. The original low-poly body remains for ghosts, stands in while a character's mesh
  // downloads, and stays if that download fails; the swap happens in place, so anyone holding the model keeps working.
  create(T,a,ghost=false){
+  // Version-2 characters are ara3d recipes; with the new renderer switched off (?ara=0) they show their v1 envelope.
+  if(!ghost&&a?.version===2){if(window.BTRAra?.enabled())return this.createAra(T,a);a=window.BTRCharacterRecipe?.envelope(a)??{version:1,height:Math.round(a.metrics?.heightCm||175)};}
   const rocketbox=window.GardenCharacterRocketbox;
   if(ghost||!a||!rocketbox)return this.createClassic(T,a,ghost);
   const id=rocketbox.idFor(a),holder=rocketbox.loaded(id)?this.createHolder(T,a):this.createClassic(T,a,false);
@@ -29,12 +31,38 @@ window.GardenCharacter = {
   handle.motion=GardenCharacterMotion.create(T,{root:model.root,skeleton:built.skeleton});if(tune)Object.assign(handle.motion.tune,tune);if(held)handle.motion.hold(held.mesh,held.kind);
   handle.motion.animate(0);
  },
+ // ara3d characters: a stand-in (their v1 envelope) until the generated body is ready, then the same in-place swap.
+ createAra(T,a){
+  const def={appearance:a.appearance,outfit:a.outfit},cached=BTRAra.cached(def),holder=cached?this.createHolder(T,{height:175}):this.createClassic(T,BTRCharacterRecipe.envelope(a),false);
+  const handle={motion:holder.motion,skeleton:holder.skeleton,parts:[...holder.root.children],owner:holder,disposed:false};
+  holder.handle=handle;holder.motion=new Proxy({},{get:(_,key)=>handle.motion[key],set:(_,key,value)=>{handle.motion[key]=value;return true;}});
+  holder.animate=(t,...rest)=>{const r=handle.motion.animate(t,...rest);handle.blink?.(t);return r;};
+  GardenCharacterMotion.bodies.add(holder);
+  if(cached)this.fitAra(T,holder,cached);
+  else BTRAra.loadSchema().then(()=>BTRAra.prepare(T,def)).then(({entry})=>{if(!handle.disposed)this.fitAra(T,holder,entry);}).catch(e=>console.warn('Character could not build:',e.message));
+  return holder;
+ },
+ fitAra(T,model,entry){
+  const handle=model.handle,previous=[...new Set([...handle.parts,...model.root.children.filter(c=>c.isSkinnedMesh)])],tune=handle.motion?.tune,held=handle.motion?.held?.();
+  model.markDisposed?.();this.disposeParts(previous);handle.skeleton?.dispose();handle.release?.();
+  model.root.scale.setScalar(1);
+  const built=BTRAra.instantiate(T,entry,model.root);
+  handle.parts=built.parts;handle.skeleton=model.skeleton=built.skeleton;handle.release=built.release;handle.blink=BTRAra.blinker(built.meshes);
+  if(model.root.castShadow)for(const part of built.parts)if(part.isSkinnedMesh)part.castShadow=true;
+  for(const key of Object.keys(model.byName))delete model.byName[key];Object.assign(model.byName,built.byName);
+  model.limbs.length=0;for(const side of ['L','R'])model.limbs.push(built.byName['upperleg01.'+side],built.byName['upperarm01.'+side]);
+  model.height=entry.height;model.root.userData.characterStyle='ara3d';model.characterId='ara3d';
+  handle.motion=GardenCharacterMotion.create(T,{root:model.root,skeleton:built.skeleton});if(tune)Object.assign(handle.motion.tune,tune);if(held)handle.motion.hold(held.mesh,held.kind);
+  handle.motion.animate(0);model.onCharacterReady?.(model);
+ },
  // Load a character before create(), for callers that would rather wait than show the stand-in.
- load(a){const rocketbox=window.GardenCharacterRocketbox;return rocketbox&&a?rocketbox.load(rocketbox.idFor(a)):Promise.resolve();},
+ load(a){
+  if(a?.version===2){if(window.BTRAra?.enabled())return BTRAra.loadSchema().then(()=>BTRAra.prepare(window.THREE,{appearance:a.appearance,outfit:a.outfit})).then(()=>{});a=window.BTRCharacterRecipe?.envelope(a)??{version:1,height:Math.round(a.metrics?.heightCm||175)};}
+  const rocketbox=window.GardenCharacterRocketbox;return rocketbox&&a?rocketbox.load(rocketbox.idFor(a)):Promise.resolve();},
  disposeParts(parts){
   const geometries=new Set(),materials=new Set();
   for(const part of parts){part.traverse?.(n=>{if(n.geometry)geometries.add(n.geometry);if(n.material)for(const m of Array.isArray(n.material)?n.material:[n.material])materials.add(m);});part.removeFromParent();}
-  for(const g of geometries)g.dispose();for(const m of materials){if(m.userData.shared)continue;if(!m.map?.userData.shared)m.map?.dispose();m.dispose();}
+  for(const g of geometries)if(!g.userData?.shared)g.dispose();for(const m of materials){if(m.userData.shared)continue;if(!m.map?.userData.shared)m.map?.dispose();m.dispose();}
  },
  createClassic(T,a,ghost=false){
   const root=new T.Group(),limbs=[];
@@ -228,7 +256,7 @@ window.GardenCharacter = {
   model.animate(0);return model;
  },
  dispose(model){
-  const handle=model.handle;if(handle)handle.disposed=true;
+  const handle=model.handle;if(handle){handle.disposed=true;handle.release?.();handle.release=null;}
   model.markDisposed?.();
   this.disposeParts([model.root]);(handle?handle.skeleton:model.skeleton)?.dispose();model.root.removeFromParent();
   GardenCharacterMotion.bodies.delete(handle?.owner||model);

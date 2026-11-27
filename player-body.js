@@ -18,8 +18,9 @@
   // The character comes from the signed-in account, else the creator's latest draft, else the schema defaults.
   function appearance(){
    if(root.GardenPlayerCharacter)return {...defaults,...root.GardenPlayerCharacter};
-   let best=null;try{for(let i=0;i<localStorage.length;i++){const key=localStorage.key(i);if(!key.startsWith('eden-character-draft-v1-'))continue;const entry=JSON.parse(localStorage.getItem(key));if(entry?.appearance?.version===1&&(!best||entry.at>best.at))best=entry;}}catch{}
-   return {...defaults,...best?.appearance};
+   let best=null;try{for(let i=0;i<localStorage.length;i++){const key=localStorage.key(i);if(!key.startsWith('eden-character-draft-v1-')&&!key.startsWith('eden-character-worn-v2-'))continue;const entry=JSON.parse(localStorage.getItem(key));if([1,2].includes(entry?.appearance?.version)&&(!best||entry.at>best.at))best=entry;}}catch{}
+   // A v2 character (worn into Eden from the creator without an account) is used whole; v1 drafts fill the defaults.
+   return best?.appearance?.version===2?{...defaults,...best.appearance}:{...defaults,...best?.appearance};
   }
   async function refresh(){
    if(disposed)return;

@@ -1,0 +1,133 @@
+# Character creator, store wardrobe and photo likeness (branch `character/3dgen-creator`)
+
+Built from `BreakThyRule_3D_Gen_Master_Prompt.txt`, `BreakThyRule_Character_Creator_Plan.md` and
+`BreakThyRule_Wardrobe_Source_Inventory.json` (November 26, 2026). Cut from `origin/main` at 8a532ec. Not merged, not shipped.
+
+## Completion status
+
+| Area | Status | What is true |
+|---|---|---|
+| Core creator | **Working; validated on desktop headless Chrome only** | ara3d characters built in a worker, coalesced revisions, 51 body/face controls that all change the mesh, 6 starting characters, hair/skin/eyes/details, undo/redo, category and full reset, randomize with locks, mirror mode, contextual camera, idle/turn/walk/arms-up/crouch preview, Studio/Eden light, keyboard and touch (rotate, pinch). Save, Wear into Eden and reopen work end to end. Not tested on a real phone, Safari or iOS. |
+| On-character wardrobe coverage | **Partial, not validated** | 25 of 34 active garment designs try on (tee, hoodie, cropped crewneck constructions; 28 product/colour variants with their own prints and embroidery). The tee and the Core Hoodie read well from the front; the Jesus Is My Health Insurance Hoodie and the crewnecks still show tearing at the hem and lower sleeves, and the base trousers poke through the hoodie's lower back. 9 garments (5 tanks, 1 crop, 3 long sleeves/thermal) and every accessory family (headwear, gloves, belts, necklaces) are product photos only. Daily Apple 3 Pack is photo only (no Hanes tee source model). |
+| Photo likeness | **Blocked** | No compatible reconstruction exists (see below). The capture, private job, cancel, deletion and adapter checkpoint works on the device; no likeness is generated or applied. |
+
+## The completion demonstration (`tools/character/creator-e2e.mjs`)
+
+In the real `showroom.html` (public-preview mode, so it saves on the device): open the creator, Ezra preset, shoulders +0.5,
+waist -0.3, jaw +0.5, nose -0.3, Wardrobe > Layers > Jesus Is My Health Insurance Hoodie, size L, white (normalised by
+`labkit/pricing.mjs normalizeItem`), front/back/walk/arms-up shots, Wear into Eden: the Eden player body is the ara3d
+character (`userData.characterStyle === 'ara3d'`). Reload, reopen: same ID, shoulders 0.5, same outfit. Pictures:
+`docs/character-creator-e2e.jpg`. The account path uses the same record through `multiplayer.js -> api('character')`,
+validated by `server/character.mjs`; it was exercised by the server tests, not by a live account in a browser.
+
+Size accuracy is represented by evidence only: Canvas blanks name the Shaka Wear supplier chart (unverified for each design);
+Cut & Sew has no chart. The preview drapes every size the same and says so.
+
+## Generator and provenance
+
+- olatunde85/3d-gen @ `025894503533e59fcaa4dd32e37f0c86f824618c` (MIT), library ara3d 0.19.0. npm `ara3d@0.19.0` has gitHead
+  054cb47, the pinned commit's parent; they differ only in an unrelated teaching clip. The worker is built from the pin:
+  `ARA_SRC=~/Projects/vendor/3d-gen node tools/character/build-ara-worker.mjs` (refuses another commit or local edits;
+  writes `assets/ara3d/PROVENANCE.json` and the content-hashed worker URL in `character-ara.js`).
+- Character data: ara3d-data 1.2.0 (CC0, MakeHuman), tarball sha256 4dfb47df…c20c488. Self-hosted subset in
+  `assets/ara3d-data/1.2.0/` (22.5 MB, 1035 files; list in `FILES.json`), recorded by `tools/character/record-ara-data.ts`.
+- Used: generator, game rig (65 bones), GLB exporter, face shapes for blinking. Not used: clips (the game animates
+  procedurally), props, Studio/Play, film/music/speech, CMU motion data, the GPL Blender exporter.
+- One three.js: the worker returns GLB bytes; the page parses them with the site's r187 bundle (`ShowroomGLTFLoader`).
+- The BTR extension (`tools/character/ara-ext/`) is the only new code inside the worker: `worker.ts` and `wearables.ts`
+  (a source extension of Ara's garment registry).
+
+## Body/rig contract (`btr-ara-game65@1`)
+
+ara3d A-pose rest, metres, +Y up, facing +Z, game rig rebound on the page to the game's 52-bone rig (names as
+`assets/character-human-base.js`: root, spine03..01, neck01, head, clavicle/upperarm01/lowerarm01/wrist, five fingers ×3,
+upperleg01/lowerleg01/foot/toe) with identity rest rotations, which is what `character-motion.js`, the ragdolls and the fist
+view model drive. Extra ara bones (Jaw, eyes, finger tips, WeaponR) hand their weights to the nearest kept bone. Garment
+fitting reference: ara3d default parameters, base mesh 19,158 vertices / 13,378 quads. Height range limited to about
+1.55–2.0 m (`height` 0.15–0.66).
+
+## Character record, schema and migration
+
+- `character-schema-v2.json` (stable keys → ara3d parameters/modifiers), `character-recipe.js` (defaults, presets, validation,
+  mapping, `envelope()`), `server/character.mjs` (v1 unchanged; v2 bounded: known keys, generator/data/rig versions, ranges,
+  outfit items normalised by the store's `normalizeItem`, uploads stripped, 12 kB limit). Record: `{version:2, family:'ara3d',
+  id, name, generator, rig, appearance, outfit:{items:[{slot,config}]}, metrics:{heightCm}, visibility, savedAt, likeness, legacy}`.
+- v1 characters keep rendering through Rocketbox exactly as before. Opening one offers conversion as a new draft: height and
+  proportions are carried over, no face is invented, and the previous appearance is stored in `legacy` until saved. v1 drafts
+  (`eden-character-draft-v1-*`) are not touched; v2 drafts use `eden-character-draft-v2-<owner>` with the same 30-day expiry.
+- Revisions: `characterRevision` hashes the normalised record (v1 and v2). Physics and the shared simulation use the v1
+  envelope (`physicalAppearance` / `envelope`), so collision, reach and determinism are unchanged; `playerBodyProfile`
+  reads v2 height and shoulders as data.
+- Switch: `?ara=0` (or `localStorage['btr-ara-renderer']='off'`) renders v2 characters with their v1 envelope.
+
+## Wardrobe mapping (`assets/wardrobe/manifest.json`, `character-wardrobe.js`)
+
+Products come from `labkit/product-options.mjs` (availability, retired IDs), `core-collection/catalog.js` and
+`labkit/pricing.mjs`/`sizing.mjs`; no parallel catalogue. Retired IDs never appear. Aliases: `sacrificial-beanie` uses the
+skully visual; `apple-gloves` and `accessory-gloves-white` share the white glove visual; a legacy
+`accessory-apple-gloves-black` normalises to the white gloves (as checkout does). Products link to `/product?item=` and the
+Eden dialog route.
+
+| | Count |
+|---|---|
+| Active garment designs | 34 (Core Tee/Hoodie/Crewneck count once each, with black and white variants) |
+| Active studio records | 54 (headbands, skullies, truckers, gloves, belts, necklaces, Daily Apple 3 Pack) |
+| Unique wearable constructions prepared | 3 (raw-hem tee, pullover hoodie, cropped crewneck) |
+| Completed wearable derivatives | 28 product variants (25 designs) |
+| Catalog/photo only | 9 garments + all 54 studio records |
+| Explicitly blocked | Daily Apple 3 Pack (no Hanes tee model); 8 retired IDs excluded |
+
+## Reproducible garment preparation
+
+`$ARA_SRC/node_modules/.bin/tsx tools/wardrobe/bind-wearable.ts [construction or product …]` (spec:
+`tools/wardrobe/wearables.json`). Originals are read, never written. Steps: weld and simplify each piece (meshoptimizer);
+seat the shoulders on ara3d's reference body; centre and give depth ease per height (display garments are modelled flat);
+pose the reference body's arms (ara3d's own rig and MakeHuman weights, LBS) to the angle where the sleeves best enclose the
+arm; bind every vertex to a base-mesh triangle (barycentric weights + offset in the triangle's frame), with arm/trunk
+labels smoothed over the cloth; clearance 1.1–1.3 cm; prints and embroidery bound onto the cloth itself; skin coverage by
+rays, one face ring kept at openings. At runtime the worker rebuilds each garment on the actual body, takes skin weights at
+the skin under each vertex, lifts tops over the trousers, and holds an inner tee close to the body under a hoodie.
+Blender was not used: welding, simplification and texture conversion are done with gltf-transform, meshoptimizer and sharp
+in the same script.
+
+## Photo likeness
+
+The Digital Human project is the private repo `armonon/digital-human-mvp` (no local clone; `~/digital-human-live-engines`
+holds LivePortrait and MuseTalk without weights). It has photo upload, identity records, job records and local storage, but
+FLAME/MICA is a stub (`FlameProvider.ts`, `mesh_placeholder.obj`), the photo-to-GLB path bends a sphere from landmark
+heuristics, and the working engines produce talking-head video. Its docs restrict MediaPipe to detection and alignment.
+Nothing outputs ara3d face modifiers or a base-mesh face texture, so `character-likeness.js` marks the feature blocked and
+delivers: neutral front (+ optional sides) capture or upload, a private IndexedDB job tied to character ID and recipe
+revision (queued/processing/failed/complete/canceled), cancel, deletion of the source photos, and the adapter interface a
+real engine would implement. Exact remaining dependency: a local photo→face-parameter (or base-mesh UV texture) reconstruction
+compatible with MakeHuman/ara3d topology, under the project's local-processing rule.
+
+## Measurements (headless Chrome, Apple M4 Metal GPU, this Mac; not a phone)
+
+| | 1440×900 | 390×844 @3x emulated |
+|---|---|---|
+| Cold open to first character | 5.0 s | 7.1 s |
+| Generator time (worker), first / later | 2.6 s / 0.7 s | 3.2 s / 0.7 s |
+| GLB size, parse | 15.9 MB, 0.48–0.64 s | 15.9 MB, 0.43–0.51 s |
+| Rebuild after a slider change (median) | 2.6 s | 2.4 s |
+| Creator frame time (median / p95) | 16.7 / 50 ms | 16.7 / 16.8 ms |
+| Eden with the ara3d player (median) | 16.7 ms; 304 draw calls, 1.0 M triangles | 16.7 ms; 260 calls |
+
+Memory is unresolved: under the polling test harness `usedJSHeapSize` read ~1.2 GB after opening the creator and ~6.6 GB
+after 8 rebuilds, but the same open without polling settled at 79 MB, and the adapter alone plateaus at ~180 MB with its
+6-entry cache (`tools/character/heap-probe.mjs`, `heap-retained.mjs`). Needs a real-browser memory check before release.
+60 fps desktop / 30 fps phone targets are not claimed; no real phone, Safari or iOS was measured.
+
+## Tests
+
+- `node --test server/character-v2.test.mjs` (5) and the existing `server/*.test.mjs` (16): pass.
+- `tools/character/race-test.mjs`: five rapid edits show only the newest; a failed newest request is not replaced by an older success.
+- `tools/character/control-effects.ts`: every control moves the mesh (bust applies to feminine bodies).
+- `tools/character/creator-e2e.mjs`: the demonstration above.
+- `tools/character/creator-measure.mjs`: the table above.
+
+## Physical measurements still needed
+
+Flat garment measurements per size (chest width, body length, sleeve length, shoulder width, hem width, hood height) for the
+Raw-hem tee, Reversible hoodie and Cropped crewneck bases actually used for each design, plus the Cut & Sew patterns; and the
+body measurements of a reference wearer per size, to replace the "modelled fit" approximation with size-preserving fitting.

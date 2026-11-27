@@ -105,7 +105,7 @@
   m=new T.MeshStandardMaterial({color,roughness:spec.roughness??.9,metalness:spec.metalness??0,side:T.DoubleSide});
   m.name='Wardrobe '+c.product+' '+part;
   if(spec.map){m.map=texture(T,spec.map,true);if(spec.uvTransform){const u=spec.uvTransform;m.map=m.map.clone();m.map.offset.fromArray(u.offset);m.map.repeat.fromArray(u.scale);m.map.rotation=u.rotation;m.map.userData.shared=true;}}
-  if(spec.normalMap){const n=texture(T,spec.normalMap,false).clone();n.userData.shared=true;if(spec.normalTransform){n.offset.fromArray(spec.normalTransform.offset);n.repeat.fromArray(spec.normalTransform.scale);}n.needsUpdate=true;m.normalMap=n;m.normalScale.setScalar(spec.normalScale??1);}
+  if(spec.normalMap){const n=texture(T,spec.normalMap,false).clone();n.userData.shared=true;if(spec.normalTransform){n.offset.fromArray(spec.normalTransform.offset);n.repeat.fromArray(spec.normalTransform.scale);}m.normalMap=n;m.normalScale.setScalar(spec.normalScale??1);}
   if(spec.alpha==='blend'||spec.alpha==='mask'){m.alphaTest=spec.alphaCutoff??.5;m.transparent=false;}
   // Decoration sits on the cloth: nudge it forward in depth so it never flickers into it.
   if(/^decor/.test(part)){m.polygonOffset=true;m.polygonOffsetFactor=-2;m.polygonOffsetUnits=-2;}
