@@ -8,7 +8,7 @@ Built from `BreakThyRule_3D_Gen_Master_Prompt.txt`, `BreakThyRule_Character_Crea
 | Area | Status | What is true |
 |---|---|---|
 | Core creator | **Working; validated on desktop headless Chrome only** | ara3d characters built in a worker, coalesced revisions, 51 body/face controls that all change the mesh, 6 starting characters, hair/skin/eyes/details, undo/redo, category and full reset, randomize with locks, mirror mode, contextual camera, idle/turn/walk/arms-up/crouch preview, Studio/Eden light, keyboard and touch (rotate, pinch). Save, Wear into Eden and reopen work end to end. Not tested on a real phone, Safari or iOS. |
-| On-character wardrobe coverage | **Partial, not validated** | 25 of 34 active garment designs try on (tee, hoodie, cropped crewneck constructions; 28 product/colour variants with their own prints and embroidery). The tee and the Core Hoodie read well from the front; the Jesus Is My Health Insurance Hoodie and the crewnecks still show tearing at the hem and lower sleeves, and the base trousers poke through the hoodie's lower back. 9 garments (5 tanks, 1 crop, 3 long sleeves/thermal) and every accessory family (headwear, gloves, belts, necklaces) are product photos only. Daily Apple 3 Pack is photo only (no Hanes tee source model). |
+| On-character wardrobe coverage | **Partial, not validated** | 25 of 34 active garment designs try on (tee, hoodie, cropped crewneck constructions; 28 product/colour variants with their own prints and embroidery). On average builds the tees, hoodies and crewnecks are clean front and back with whole prints (`docs/character-creator-garments.jpg`). Known defects: the hoodie's lower hem frays on broad-shouldered, narrow-waisted bodies (visible in `docs/character-creator-e2e.jpg`); a few spots of the base trousers show at the lower back; cuffs are cluttered at the wrists; raised arms spread the underarm cloth like a cape. 9 garments (5 tanks, 1 crop, 3 long sleeves/thermal) and every accessory family (headwear, gloves, belts, necklaces) are product photos only. Daily Apple 3 Pack is photo only (no Hanes tee source model). |
 | Photo likeness | **Blocked** | No compatible reconstruction exists (see below). The capture, private job, cancel, deletion and adapter checkpoint works on the device; no likeness is generated or applied. |
 
 ## The completion demonstration (`tools/character/creator-e2e.mjs`)
@@ -44,7 +44,7 @@ ara3d A-pose rest, metres, +Y up, facing +Z, game rig rebound on the page to the
 upperleg01/lowerleg01/foot/toe) with identity rest rotations, which is what `character-motion.js`, the ragdolls and the fist
 view model drive. Extra ara bones (Jaw, eyes, finger tips, WeaponR) hand their weights to the nearest kept bone. Garment
 fitting reference: ara3d default parameters, base mesh 19,158 vertices / 13,378 quads. Height range limited to about
-1.55–2.0 m (`height` 0.15–0.66).
+1.55–1.95 m (`height` 0.15–0.58).
 
 ## Character record, schema and migration
 
@@ -80,15 +80,19 @@ Eden dialog route.
 ## Reproducible garment preparation
 
 `$ARA_SRC/node_modules/.bin/tsx tools/wardrobe/bind-wearable.ts [construction or product …]` (spec:
-`tools/wardrobe/wearables.json`). Originals are read, never written. Steps: weld and simplify each piece (meshoptimizer);
-seat the shoulders on ara3d's reference body; centre and give depth ease per height (display garments are modelled flat);
-pose the reference body's arms (ara3d's own rig and MakeHuman weights, LBS) to the angle where the sleeves best enclose the
-arm; bind every vertex to a base-mesh triangle (barycentric weights + offset in the triangle's frame), with arm/trunk
-labels smoothed over the cloth; clearance 1.1–1.3 cm; prints and embroidery bound onto the cloth itself; skin coverage by
-rays, one face ring kept at openings. At runtime the worker rebuilds each garment on the actual body, takes skin weights at
-the skin under each vertex, lifts tops over the trousers, and holds an inner tee close to the body under a hoodie.
-Blender was not used: welding, simplification and texture conversion are done with gltf-transform, meshoptimizer and sharp
-in the same script.
+`tools/wardrobe/wearables.json`; review sheet: `node tools/character/garment-sheet.mjs`). Originals are read, never written.
+Steps: weld and simplify each piece (meshoptimizer); seat the shoulders on ara3d's reference body; centre and give depth
+ease per height (display garments are modelled flat); pose the reference body's arms (ara3d's own rig and MakeHuman
+weights) to the angle where the sleeves best enclose the arm without the arm touching the trunk; push every vertex
+1.1–1.3 cm clear of the skin; bind it to the nearest skin point (three base-mesh vertices, barycentric weights) with a
+world-space offset, as MakeHuman proxies are. Sleeved cloth gets two bindings, to the arm and to the trunk, and a weight
+between them diffused over the cloth, so the armhole stretches instead of tearing; cuffs and the hem band go wholly to
+the arm or the trunk; stitching, prints and embroidery take the binding of the cloth vertex they sit on. Skin coverage
+is found by rays, less one face ring at openings. At runtime the worker (`tools/character/ara-ext/wearables.ts`) rebuilds
+each garment on the actual body, turns each sleeve's offsets by the wearer's own arm direction, mixes the arm's and
+trunk's skin weights by the same share, keeps the cloth clear of the skin and 1 cm outside the trousers with a smoothed
+lift, and holds an inner tee close to the body under a hoodie. Blender was not used: welding, simplification and texture
+conversion are done with gltf-transform, meshoptimizer and sharp in the same script.
 
 ## Photo likeness
 
@@ -113,9 +117,12 @@ compatible with MakeHuman/ara3d topology, under the project's local-processing r
 | Creator frame time (median / p95) | 16.7 / 50 ms | 16.7 / 16.8 ms |
 | Eden with the ara3d player (median) | 16.7 ms; 304 draw calls, 1.0 M triangles | 16.7 ms; 260 calls |
 
-Memory is unresolved: under the polling test harness `usedJSHeapSize` read ~1.2 GB after opening the creator and ~6.6 GB
-after 8 rebuilds, but the same open without polling settled at 79 MB, and the adapter alone plateaus at ~180 MB with its
-6-entry cache (`tools/character/heap-probe.mjs`, `heap-retained.mjs`). Needs a real-browser memory check before release.
+Memory (`tools/character/heap-retained.mjs`, garbage collected before each reading): Eden alone 77 MB; creator open
+157 MB; after 8 rebuilds with the 3-character cache full 366 MB; closed 183 MB; reopened and closed 183 MB. An earlier
+reading of over 1 GB per character was real: three.js kept a float texture of every exported face shape for every mesh
+section. The adapter now bakes the resting expression and keeps only the two blink shapes on the face sections.
+The timing table predates the final garment packs (now 1.5–2.2 MB each) and was not re-measured: the Mac was under heavy
+load from other sessions (load average over 80) during the final run, which read about 3× slower.
 60 fps desktop / 30 fps phone targets are not claimed; no real phone, Safari or iOS was measured.
 
 ## Tests

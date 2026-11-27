@@ -254,7 +254,7 @@ window.createCharacterEditor=function({T,save,stopMoving,draftOwner=()=> 'guest'
  dialog.addEventListener('keydown',e=>{e.stopPropagation();if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){if(e.target.matches('input[type=text],input:not([type]),textarea'))return;e.preventDefault();(e.shiftKey?$('cc-redo'):$('cc-undo')).click();}});
  dialog.addEventListener('keyup',e=>e.stopPropagation());
  function close(){if(busy)return;dialog.close();}
- dialog.addEventListener('close',()=>{opened++;cancelAnimationFrame(frame);session?.dispose();session=null;if(model){scene.remove(model.root);model.skeleton.dispose();model.release();model=null;}renderer?.renderLists.dispose();stopMoving();});
+ dialog.addEventListener('close',()=>{opened++;cancelAnimationFrame(frame);session?.dispose();session=null;if(model){scene.remove(model.root);model.skeleton.dispose();model.release();model=null;}renderer?.renderLists.dispose();A.trim(1);stopMoving();});
  return {async open(character){
   if(dialog.open)return;const epoch=++opened;dialog.showModal();stopMoving();ready=false;history=[];future=[];tab='identity';advanced=false;mirror=false;dialog.classList.remove('is-mirror');
   status('Opening the dressing chamber…');$('character-error').textContent='';

@@ -108,7 +108,7 @@
   if(spec.normalMap){const n=texture(T,spec.normalMap,false).clone();n.userData.shared=true;if(spec.normalTransform){n.offset.fromArray(spec.normalTransform.offset);n.repeat.fromArray(spec.normalTransform.scale);}m.normalMap=n;m.normalScale.setScalar(spec.normalScale??1);}
   if(spec.alpha==='blend'||spec.alpha==='mask'){m.alphaTest=spec.alphaCutoff??.5;m.transparent=false;}
   // Decoration sits on the cloth: nudge it forward in depth so it never flickers into it.
-  if(/^decor/.test(part)){m.polygonOffset=true;m.polygonOffsetFactor=-2;m.polygonOffsetUnits=-2;}
+  if(/^decor/.test(part)){m.polygonOffset=true;m.polygonOffsetFactor=-4;m.polygonOffsetUnits=-400;}
   m.userData.shared=true;m.userData.wardrobe=true;materials.set(key,m);return m;
  }
  // Size evidence, from the store's own size guide: never "measured"; supplier-referenced for Canvas blanks.

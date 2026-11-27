@@ -17,7 +17,7 @@ await p.shot(out + '/e2e-1-open.jpg');
 // Body and face edits.
 const set = async (id, v) => p.evaluate(`(()=>{const i=document.getElementById('${id}');i.value=${v};i.dispatchEvent(new Event('input'));i.dispatchEvent(new Event('change'));return true;})()`);
 await p.evaluate(`document.getElementById('cc-tab-body').click();true`); await sleep(200);
-await set('cc-n-shoulders', 0.5); await set('cc-n-waist', -0.3); await set('cc-n-height', 0.6);
+await set('cc-n-shoulders', 0.5); await set('cc-n-waist', -0.3); await set('cc-n-height', 0.55);
 await p.evaluate(`document.getElementById('cc-tab-face').click();true`); await sleep(200);
 await set('cc-n-jawWidth', 0.5); await set('cc-n-noseWidth', -0.3);
 t0 = Date.now(); await sleep(400); await until(ready, 60000, 'rebuild after edits'); result.editBuildMs = Date.now() - t0;

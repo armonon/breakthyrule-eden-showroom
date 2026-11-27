@@ -56947,20 +56947,36 @@ var Tk = {
 	vertices: 0
 }, Ek = /* @__PURE__ */ new Map(), Dk = (e) => Uint8Array.from(atob(e), (e) => e.charCodeAt(0)), Ok = (e) => Ek.has(e);
 function kk(e) {
-	if (e.format !== "btr-wearable-fit" || e.version !== 1) throw Error(`Unsupported wearable ${e.id}.`);
+	if (e.format !== "btr-wearable-fit" || e.version !== 2) throw Error(`Unsupported wearable ${e.id}.`);
 	let t = e.parts.map((t) => {
 		let n = Dk(t.data), r = t.vertices, i = t.triangles, a = n.buffer.slice(n.byteOffset, n.byteOffset + n.byteLength), o = 0, s = (e, t, n) => {
 			let r = new e(a, o, t);
 			return o += t * n, r;
-		}, c = s(Uint32Array, r * 3, 4), l = s(Float32Array, r * 3, 4), u = s(Float32Array, r * 3, 4), d = s(Float32Array, r * 2, 4), f = s(Uint32Array, i * 3, 4);
+		}, c = s(Uint32Array, r * 3, 4), l = s(Float32Array, r * 3, 4), u = s(Float32Array, r * 3, 4), d = t.dual ? {
+			refs: s(Uint32Array, r * 3, 4),
+			bary: s(Float32Array, r * 3, 4),
+			off: s(Float32Array, r * 3, 4)
+		} : void 0, f = t.dual ? s(Float32Array, r, 4) : void 0, p = s(Float32Array, r * 2, 4), m = s(Uint32Array, i * 3, 4);
 		if (o !== a.byteLength) throw Error(`Wearable ${e.id} is damaged.`);
+		let h = new Uint32Array(r + 1);
+		for (let e = 0; e < m.length; e += 3) for (let t = 0; t < 3; t++) h[m[e + t] + 1] += 2;
+		for (let e = 0; e < r; e++) h[e + 1] += h[e];
+		let g = new Uint32Array(h[r]), _ = new Uint32Array(r);
+		for (let e = 0; e < m.length; e += 3) for (let t = 0; t < 3; t++) {
+			let n = m[e + t], r = m[e + (t + 1) % 3], i = m[e + (t + 2) % 3];
+			g[h[n] + _[n]++] = r, g[h[n] + _[n]++] = i;
+		}
 		return {
 			part: t,
 			refs: c,
 			bary: l,
 			off: u,
-			uv: d,
-			index: f
+			second: d,
+			mix: f,
+			uv: p,
+			index: m,
+			deg: h,
+			nbr: g
 		};
 	}), n = Dk(e.hides);
 	Ek.set(e.id, {
@@ -56998,66 +57014,147 @@ function kk(e) {
 			color: "#ffffff",
 			color2: "#000000",
 			preserveUnderJacket: !0,
-			build: (t) => jk(e.id, t.body.coords, t.faceVerts.length / 4, i, e.slot === "top" ? t.worn : void 0)
+			build: (t) => jk(e.id, t.body.coords, t.faceVerts.length / 4, i, e.slot === "top" || e.slot === "acc" ? t.worn : void 0, (e) => t.body.joint(e))
 		}, a = P_.findIndex((e) => e.id === t);
 		a >= 0 ? P_.splice(a, 1, r) : P_.push(r), H_.set(t, r);
 	}
 }
 var Ak = .06;
-function jk(e, t, n, r, i) {
-	let a = Ek.get(e), o = .3, s = /* @__PURE__ */ new Map();
-	if (Tk.worn = i?.length ?? 0, i && r === "normal") for (let e of i) {
-		let t = `${Math.floor(e[0] / o)},${Math.floor(e[1] / o)},${Math.floor(e[2] / o)}`, n = s.get(t);
-		n || s.set(t, n = []), n.push(e);
+function jk(e, t, n, r, i, a) {
+	let o = Ek.get(e), s = {
+		1: null,
+		[-1]: null
+	};
+	for (let [e, t] of [["L", 1], ["R", -1]]) {
+		let n = o.pack.arms?.[String(t)];
+		if (!n) continue;
+		let r = a(`upperarm01.${e}____head`), i = a(`lowerarm01.${e}____head`), c = Math.hypot(i[0] - r[0], i[1] - r[1], i[2] - r[2]) || 1, l = [
+			(i[0] - r[0]) / c,
+			(i[1] - r[1]) / c,
+			(i[2] - r[2]) / c
+		], u = n[1] * l[2] - n[2] * l[1], d = n[2] * l[0] - n[0] * l[2], f = n[0] * l[1] - n[1] * l[0], p = n[0] * l[0] + n[1] * l[1] + n[2] * l[2], m = 1 / (1 + p);
+		s[t] = [
+			p + u * u * m,
+			u * d * m - f,
+			u * f * m + d,
+			d * u * m + f,
+			p + d * d * m,
+			d * f * m - u,
+			f * u * m - d,
+			f * d * m + u,
+			p + f * f * m
+		];
 	}
-	let c = (e, t, n, r, i, a) => {
-		let c = -1, l = Math.floor(e / o), u = Math.floor(t / o), d = Math.floor(n / o);
-		for (let o = -2; o <= 2; o++) for (let f = -1; f <= 1; f++) for (let p = -2; p <= 2; p++) for (let m of s.get(`${l + o},${u + f},${d + p}`) ?? []) {
-			let o = m[0] - e, s = m[1] - t, l = m[2] - n, u = o * r + s * i + l * a;
-			u <= 0 || u > 1.5 || Math.hypot(o - u * r, s - u * i, l - u * a) < .45 && u > c && (c = u);
+	let c = .3, l = /* @__PURE__ */ new Map();
+	if (Tk.worn = i?.length ?? 0, i && r === "normal") for (let e of i) {
+		let t = `${Math.floor(e[0] / c)},${Math.floor(e[1] / c)},${Math.floor(e[2] / c)}`, n = l.get(t);
+		n || l.set(t, n = []), n.push(e);
+	}
+	let u = (e, t, n, r, i, a) => {
+		let o = -1, s = Math.floor(e / c), u = Math.floor(t / c), d = Math.floor(n / c);
+		for (let c = -2; c <= 2; c++) for (let f = -1; f <= 1; f++) for (let p = -2; p <= 2; p++) for (let m of l.get(`${s + c},${u + f},${d + p}`) ?? []) {
+			let s = m[0] - e, c = m[1] - t, l = m[2] - n, u = s * r + c * i + l * a;
+			u <= 0 || u > 1.5 || Math.hypot(s - u * r, c - u * i, l - u * a) < .6 && u > o && (o = u);
 		}
-		return c;
-	}, l = new Uint8Array(n);
-	for (let e of a.hides) e < n && (l[e] = 1);
-	return a.parts.map(({ part: e, refs: n, bary: i, off: o, uv: u, index: d }, f) => {
-		let p = e.vertices, m = new Float32Array(p * 3), h = new Float32Array(p * 3);
-		for (let e = 0; e < p; e++) {
-			let a = n[e * 3] * 3, l = n[e * 3 + 1] * 3, u = n[e * 3 + 2] * 3, d = t[l] - t[a], f = t[l + 1] - t[a + 1], p = t[l + 2] - t[a + 2], g = t[u] - t[a], _ = t[u + 1] - t[a + 1], v = t[u + 2] - t[a + 2], y = f * v - p * _, b = p * g - d * v, x = d * _ - f * g, S = Math.hypot(y, b, x) || 1, C = Math.hypot(d, f, p) || 1;
-			y /= S, b /= S, x /= S;
-			let w = d / C, T = f / C, E = p / C, D = b * E - x * T, O = x * w - y * E, k = y * T - b * w, A = o[e * 3], j = o[e * 3 + 1], M = o[e * 3 + 2], N = i[e * 3], P = i[e * 3 + 1], F = i[e * 3 + 2];
-			if (r === "inner" && M > Ak) {
-				let e = Ak / M;
-				A *= e, j *= e, M = Ak;
+		return o;
+	}, d = new Uint8Array(n);
+	for (let e of o.hides) e < n && (d[e] = 1);
+	let f = o.pack.slot === "top" ? .07 : .02;
+	return o.parts.map(({ part: e, refs: n, bary: i, off: a, second: c, mix: p, uv: m, index: h, deg: g, nbr: _ }, v) => {
+		let y = e.vertices, b = new Float32Array(y * 3), x = new Float32Array(y * 3), S = c ? new Float32Array(y * 3) : void 0, C = /* @__PURE__ */ new Float64Array(9), w = (e, n, i) => {
+			let a = e.refs[n * 3] * 3, o = e.refs[n * 3 + 1] * 3, c = e.refs[n * 3 + 2] * 3, l = e.bary[n * 3], u = e.bary[n * 3 + 1], d = e.bary[n * 3 + 2], f = l * t[a] + u * t[o] + d * t[c], p = l * t[a + 1] + u * t[o + 1] + d * t[c + 1], m = l * t[a + 2] + u * t[o + 2] + d * t[c + 2], h = e.off[n * 3], g = e.off[n * 3 + 1], _ = e.off[n * 3 + 2], v = i ? s[f >= 0 ? 1 : -1] : null;
+			if (v) {
+				let e = v[0] * h + v[1] * g + v[2] * _, t = v[3] * h + v[4] * g + v[5] * _, n = v[6] * h + v[7] * g + v[8] * _;
+				h = e, g = t, _ = n;
 			}
-			if (s.size) {
-				let e = N * t[a] + P * t[l] + F * t[u], n = N * t[a + 1] + P * t[l + 1] + F * t[u + 1], r = N * t[a + 2] + P * t[l + 2] + F * t[u + 2], i = c(e, n, r, y, b, x);
-				i > 0 && M < i + .05 && (M = i + .05, Tk.raised++);
+			let y = Math.hypot(h, g, _);
+			if (r === "inner" && y > Ak) {
+				let e = Ak / y;
+				h *= e, g *= e, _ *= e;
 			}
+			let b = t[o] - t[a], x = t[o + 1] - t[a + 1], S = t[o + 2] - t[a + 2], w = t[c] - t[a], T = t[c + 1] - t[a + 1], E = t[c + 2] - t[a + 2], D = x * E - S * T, O = S * w - b * E, k = b * T - x * w, A = Math.hypot(D, O, k) || 1;
+			C[0] = f, C[1] = p, C[2] = m, C[3] = f + h, C[4] = p + g, C[5] = m + _, C[6] = D / A, C[7] = O / A, C[8] = k / A;
+		}, T = new Float32Array(y), E = new Float32Array(y * 3), D = (e, t, n, i, a, o) => {
+			let s = C[0], c = C[1], d = C[2], p = C[6], m = C[7], h = C[8], g = (t - s) * p + (n - c) * m + (i - d) * h, _ = r === "inner" ? .02 : f;
+			if (a && l.size) {
+				let e = u(s, c, d, p, m, h);
+				e > 0 && (_ = Math.max(_, e + .1));
+			}
+			let v = (_ - g) * Math.min(1, o * 2);
+			v > T[e] ? (T[e] = v, E[e * 3] = p, E[e * 3 + 1] = m, E[e * 3 + 2] = h) : !T[e] && o >= .5 && (E[e * 3] = p, E[e * 3 + 1] = m, E[e * 3 + 2] = h);
+		};
+		for (let e = 0; e < y; e++) {
+			let t = p ? p[e] : 1;
+			w({
+				refs: n,
+				bary: i,
+				off: a
+			}, e, !!c);
+			let r = C[0], s = C[1], l = C[2], u = C[3], d = C[4], f = C[5], m = C[6], h = C[7], g = C[8];
+			if (x[e * 3] = r, x[e * 3 + 1] = s, x[e * 3 + 2] = l, c && S) {
+				w(c, e, !1), S[e * 3] = C[0], S[e * 3 + 1] = C[1], S[e * 3 + 2] = C[2];
+				let n = t * u + (1 - t) * C[3], i = t * d + (1 - t) * C[4], a = t * f + (1 - t) * C[5];
+				b[e * 3] = n, b[e * 3 + 1] = i, b[e * 3 + 2] = a, 1 - t > .15 && D(e, n, i, a, !0, 1 - t), t > .15 && (C[0] = r, C[1] = s, C[2] = l, C[6] = m, C[7] = h, C[8] = g, D(e, n, i, a, !1, t));
+			} else b[e * 3] = u, b[e * 3 + 1] = d, b[e * 3 + 2] = f, D(e, u, d, f, o.pack.slot !== "hat", 1);
 			Tk.vertices++;
-			for (let n = 0; n < 3; n++) m[e * 3 + n] = h[e * 3 + n] = N * t[a + n] + P * t[l + n] + F * t[u + n];
-			m[e * 3] += A * w + j * D + M * y, m[e * 3 + 1] += A * T + j * O + M * b, m[e * 3 + 2] += A * E + j * k + M * x;
 		}
-		let g = {
+		let O = (e, t, n, r) => {
+			let i = g[t], a = g[t + 1];
+			if (i === a) return e[t * n + r];
+			let o = 0;
+			for (let t = i; t < a; t++) o += e[_[t] * n + r];
+			return o / (a - i);
+		};
+		if (T.some((e) => e > 0)) {
+			for (let e = 0; e < 8; e++) {
+				let e = new Float32Array(T);
+				for (let t = 0; t < y; t++) {
+					let n = O(T, t, 1, 0) * .92;
+					n > e[t] && (e[t] = n);
+				}
+				T.set(e);
+			}
+			for (let e = 0; e < 12; e++) {
+				let e = new Float32Array(y), t = new Float32Array(y * 3);
+				for (let n = 0; n < y; n++) {
+					e[n] = .5 * T[n] + .5 * O(T, n, 1, 0);
+					for (let e = 0; e < 3; e++) t[n * 3 + e] = .5 * E[n * 3 + e] + .5 * O(E, n, 3, e);
+				}
+				T.set(e), E.set(t);
+			}
+			for (let e = 0; e < y; e++) {
+				let t = Math.hypot(E[e * 3], E[e * 3 + 1], E[e * 3 + 2]);
+				t > 1e-6 && (E[e * 3] /= t, E[e * 3 + 1] /= t, E[e * 3 + 2] /= t);
+			}
+		}
+		for (let e = 0; e < y; e++) T[e] > 0 && (b[e * 3] += E[e * 3] * T[e], b[e * 3 + 1] += E[e * 3 + 1] * T[e], b[e * 3 + 2] += E[e * 3 + 2] * T[e], Tk.raised++);
+		let k = {
 			name: `BTR|${e.material}`,
 			color: e.color,
 			roughness: .9,
 			metalness: 0,
 			alpha: "opaque",
 			doubleSided: e.side !== "front"
-		};
+		}, A = c && S && p ? { skinMix: [{
+			at: x,
+			amount: p
+		}, {
+			at: S,
+			amount: p.map((e) => 1 - e)
+		}] } : { skinAt: x };
 		return {
 			mesh: {
-				positions: m,
-				faceSizes: new Uint8Array(d.length / 3).fill(3),
-				faceVerts: d,
-				faceUVs: d,
-				uvs: u
+				positions: b,
+				faceSizes: new Uint8Array(h.length / 3).fill(3),
+				faceVerts: h,
+				faceUVs: h,
+				uvs: m
 			},
-			material: g,
-			skinAt: h,
-			hides: f === 0 && r === "normal" || f === 0 ? l : void 0,
-			hidesHair: a.pack.hidesHair,
-			headwear: a.pack.headwear
+			material: k,
+			...A,
+			hides: v === 0 ? d : void 0,
+			hidesHair: o.pack.hidesHair,
+			headwear: o.pack.headwear
 		};
 	});
 }

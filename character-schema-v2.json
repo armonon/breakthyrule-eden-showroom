@@ -8,7 +8,7 @@
  "numbers": {
   "sex": {"label":"Masculine / feminine","min":0,"max":1,"step":0.01,"default":1,"tab":"body","simple":true,"to":[["param","gender"]],"display":"sex"},
   "ageYears": {"label":"Age","min":18,"max":80,"step":1,"default":28,"unit":"yrs","tab":"identity","simple":true,"to":[["age","age"]]},
-  "height": {"label":"Height","min":0.15,"max":0.66,"step":0.01,"default":0.5,"tab":"body","simple":true,"to":[["param","height"]],"display":"height"},
+  "height": {"label":"Height","min":0.15,"max":0.58,"step":0.01,"default":0.5,"tab":"body","simple":true,"to":[["param","height"]],"display":"height"},
   "weight": {"label":"Body weight","min":0,"max":1,"step":0.01,"default":0.5,"tab":"body","simple":true,"to":[["param","weight"]]},
   "muscle": {"label":"Muscle","min":0,"max":1,"step":0.01,"default":0.55,"tab":"body","simple":true,"to":[["param","muscle"]]},
   "proportions": {"label":"Proportion balance","min":0,"max":1,"step":0.01,"default":0.7,"tab":"body","to":[["param","proportions"]]},

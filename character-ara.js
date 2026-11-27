@@ -4,7 +4,7 @@
 // with the site's one three.js (window.THREE + ShowroomGLTFLoader) and turns it into the game's model contract: the
 // 52-bone rig the procedural motion, punches, ragdolls and COWNinja already drive, with identity rest rotations.
 (function(root){
- const WORKER='/assets/ara3d/btr-ara-worker.js?v=d6cdad97660f',ASSETS='/assets/ara3d-data/1.2.0/';
+ const WORKER='/assets/ara3d/btr-ara-worker.js?v=0439c281686c',ASSETS='/assets/ara3d-data/1.2.0/';
  // ara3d game rig (Mixamo names) -> the game's rig. Bones the game rig lacks hand their weights to the nearest one kept.
  const GE=[['root',null,'Hips'],['upperleg01.L','root','LeftUpLeg'],['lowerleg01.L','upperleg01.L','LeftLeg'],['foot.L','lowerleg01.L','LeftFoot'],['toe.L','foot.L','LeftToeBase'],
   ['upperleg01.R','root','RightUpLeg'],['lowerleg01.R','upperleg01.R','RightLeg'],['foot.R','lowerleg01.R','RightFoot'],['toe.R','foot.R','RightToeBase'],
@@ -25,7 +25,7 @@
  }
  function generate(params,wearables,progress){return new Promise((resolve,reject)=>{const id=nextId++;jobs.set(id,{resolve,reject,progress});startWorker().postMessage({id,type:'build',assetsUrl:new URL(ASSETS,location.href).href,params,wearables:wearables.map(w=>({id:w.ara,url:new URL(w.fit,location.href).href}))});});}
  // Parsed characters, by everything that shapes them. Geometry is shared by every model made from one entry.
- const cache=new Map(),pending=new Map(),LIMIT=6;
+ const cache=new Map(),pending=new Map(),LIMIT=3;
  function touch(key,entry){cache.delete(key);cache.set(key,entry);for(const [k,e] of cache){if(cache.size<=LIMIT)break;if(e.users>0)continue;cache.delete(k);release(e);}}
  function release(entry){for(const g of entry.geometries)g.dispose();for(const m of entry.materials)if(!m.userData.wardrobe){m.map?.dispose();m.normalMap?.dispose();m.roughnessMap?.dispose();m.dispose();}}
  async function parse(T,glb,ctx){
@@ -40,8 +40,20 @@
   // The game's left side is +X. Check, rather than assume, the generator's convention.
   if(joint.LeftArm.x<0)throw Error('Unexpected rig handedness.');
   const joints=GE.map(([,,ara])=>joint[ara].toArray()),index=Object.fromEntries(GE.map(([n],i)=>[n,i]));
-  const geometries=[],materials=new Set(),sections=[];
+  const geometries=[],materials=new Set(),sections=[],baked=new Set();
+  // Face shapes: the generator exports dozens, and three.js keeps a float texture of all of them for every mesh section
+  // (about a gigabyte per character). The game only blinks, so the resting expression is baked into the mesh and only
+  // the two blink shapes stay, on the face sections alone.
+  const FACE=/^(Skin|Mouth|Skin details|Eyes|Eyebrows|Eyelashes)$/;
   for(const mesh of skinned){
+   const mg=mesh.geometry,mp=mg.morphAttributes.position,mn=mg.morphAttributes.normal,dict=mesh.morphTargetDictionary||{},infl=mesh.morphTargetInfluences||[];
+   if(mp?.length){
+    for(const [attr,list] of [[mg.attributes.position,mp],[mg.attributes.normal,mn]]){if(!attr||!list||baked.has(attr))continue;baked.add(attr);
+     for(let k=0;k<list.length;k++){const w=infl[k]||0;if(!w)continue;const a=attr.array,d=list[k].array;for(let i=0;i<a.length;i++)a[i]+=d[i]*w;}attr.needsUpdate=true;}
+    const names=(Array.isArray(mesh.material)?mesh.material:[mesh.material]).map(m=>m?.name||''),keep=names.some(n=>FACE.test(n))?['eyeBlinkLeft','eyeBlinkRight'].filter(n=>dict[n]!==undefined):[];
+    if(keep.length){mg.morphAttributes={position:keep.map(n=>{const a=mp[dict[n]];a.name=n;return a;})};if(mn)mg.morphAttributes.normal=keep.map(n=>{const a=mn[dict[n]];a.name=n;return a;});}
+    else mg.morphAttributes={};
+   }
    const g=mesh.geometry,map=mesh.skeleton.bones.map(b=>index[byAra[b.name]]??index.root);
    const si=g.attributes.skinIndex,sw=g.attributes.skinWeight,n=si.count,ni=new Uint16Array(n*4),nw=new Float32Array(n*4);
    for(let v=0;v<n;v++){const acc=new Map();for(let k=0;k<4;k++){const w=sw.getComponent(v,k);if(!w)continue;const j=map[si.getComponent(v,k)];acc.set(j,(acc.get(j)||0)+w);}
@@ -52,7 +64,7 @@
    g.userData.shared=true;geometries.push(g);
    const list=(Array.isArray(mesh.material)?mesh.material:[mesh.material]).map(m=>wardrobeMaterial(T,m,ctx)||m);
    for(const m of list){m.userData.shared=true;materials.add(m);}
-   sections.push({geometry:g,material:Array.isArray(mesh.material)?list:list[0],name:mesh.name,morphs:mesh.morphTargetDictionary?{...mesh.morphTargetDictionary}:null});
+   sections.push({geometry:g,material:Array.isArray(mesh.material)?list:list[0],name:mesh.name,morphs:Object.keys(g.morphAttributes).length?['eyeBlinkLeft','eyeBlinkRight']:null});
   }
   return {joints,sections,geometries,materials:[...materials],users:0};
  }
@@ -118,5 +130,7 @@
   async loadSchema(){if(this.schema)return this.schema;const r=await fetch('/character-schema-v2.json?v=1',{signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error('Character settings could not load.');return this.schema=await r.json();},
   cached:definition=>{try{return cache.get(plan(definition).key)||null;}catch{return null;}},
   cacheSize:()=>cache.size,
+  // Free every cached character nothing is wearing (the creator calls this when it closes).
+  trim(keep=0){for(const [k,e] of [...cache]){if(cache.size<=keep)break;if(e.users>0)continue;cache.delete(k);release(e);}},
   enabled(){try{if(/[?&]ara=0(&|$)/.test(location.search))return false;return localStorage.getItem('btr-ara-renderer')!=='off';}catch{return true;}}};
 })(typeof window==='object'?window:globalThis);

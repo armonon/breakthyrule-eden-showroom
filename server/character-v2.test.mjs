@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import {normalizeCharacter,characterRevision,physicalAppearance} from './character.mjs';
 const schema=JSON.parse(fs.readFileSync(new URL('../character-schema-v2.json',import.meta.url),'utf8'));
 const hoodie={product:'garment',construction:'canvas',labMode:'blank',garment:'hoodie',size:'M',fit:'blank',color:'white',artwork:'product-design',productDesign:{id:'jesus-health-insurance-hoodie',graphic:'Red'},sourceDesign:'jesus-health-insurance-hoodie',quantity:1,picks:{front:[],back:[]},backSize:'full'};
-const base=()=>({version:2,family:'ara3d',id:'chr_abcdef1234',name:'Ezra',generator:{...schema.generator},rig:schema.rig,appearance:{sex:1,height:.6,shoulders:.3,jawWidth:.2},outfit:{items:[{slot:'outer',config:hoodie}]},metrics:{heightCm:181.2},visibility:'public',savedAt:'2026-11-26T22:00:00.000Z',likeness:null,legacy:null});
+const base=()=>({version:2,family:'ara3d',id:'chr_abcdef1234',name:'Ezra',generator:{...schema.generator},rig:schema.rig,appearance:{sex:1,height:.5,shoulders:.3,jawWidth:.2},outfit:{items:[{slot:'outer',config:hoodie}]},metrics:{heightCm:181.2},visibility:'public',savedAt:'2026-11-26T22:00:00.000Z',likeness:null,legacy:null});
 test('a valid v2 character round-trips with every appearance key resolved',()=>{
  const c=normalizeCharacter(base());
  assert.equal(c.version,2);assert.equal(Object.keys(c.appearance).length,Object.keys(schema.numbers).length+Object.keys(schema.choices).length+Object.keys(schema.colors).length);
@@ -38,7 +38,7 @@ test('records stay small and v1 characters are unchanged',()=>{
  const converted=normalizeCharacter({...base(),legacy:v1});assert.equal(converted.legacy.height,180,'the previous appearance is preserved on conversion');
 });
 test('physics keeps the existing rig envelope for v2 bodies',()=>{
- for(const a of [{height:.15,weight:0,muscle:0,shoulders:-1,waist:-1,hips:-1,legLength:-1},{height:.66,weight:1,muscle:1,shoulders:1,waist:1,belly:1,hips:1,legLength:1}]){
+ for(const a of [{height:.15,weight:0,muscle:0,shoulders:-1,waist:-1,hips:-1,legLength:-1},{height:.58,weight:1,muscle:1,shoulders:1,waist:1,belly:1,hips:1,legLength:1}]){
   const p=physicalAppearance({...base(),appearance:a,metrics:{heightCm:a.height?212:142}});
   assert.equal(p.version,1);assert.ok(p.height>=145&&p.height<=210);assert.ok(p.weight>=45&&p.weight<=140);
  }
