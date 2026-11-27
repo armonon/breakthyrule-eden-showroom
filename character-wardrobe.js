@@ -4,7 +4,7 @@
 // maps those products onto wearable assets (assets/wardrobe/manifest.json, written by tools/wardrobe/bind-wearable.ts)
 // and onto materials. It keeps no prices, stock or options of its own.
 (function(root){
- const MANIFEST='/assets/wardrobe/manifest.json?v=1';
+ const MANIFEST='/assets/wardrobe/manifest.json?v=2',CUT='cut-2';
  let state=null,loading=null;
  // Wardrobe slots: a top, one outer layer over it, and one item per accessory slot.
  const SLOT_OF_GARMENT={tee:'top',longsleeve:'top',hoodie:'outer',crewneck:'outer'};
@@ -78,14 +78,16 @@
    if(!asset){missing.push(e);continue;}
    const c=state.manifest.constructions[asset.construction];
    const layered=!!top&&!!outer&&!!(top.entry.wearable&&outer.entry.wearable);
-   wearables.push({ara:c.ara,id:c.ara,fit:c.fit,version:c.version});
+   // Tees, crewnecks and hoodies are cut on the body by the generator (tools/character/ara-ext/cut.ts): no fit data.
+   wearables.push({ara:c.ara,id:c.ara,version:CUT});
    // Tee under hoodie: the top becomes the inner layer (held close to the body), the outer goes over it.
    if(layered&&it===outer)wear.jacket=c.ara+'@outer';else if(layered)wear.top=c.ara+'@inner';else wear.top=c.ara;
    const productKey=Object.entries(state.manifest.products).find(([,p])=>p===asset)?.[0];
    ctx[asset.construction]={product:productKey,config:it.config,asset};
    // Artwork shows when the order is "this design"; studio-chosen or custom graphics are not previewed.
    const covered=it===top&&!!outer&&outer.entry.wearable;
-   if(asset.decor&&it.config.artwork==='product-design'&&!covered){wearables.push({ara:asset.decor.ara,id:asset.decor.ara,fit:asset.decor.fit,version:asset.decor.version});wear.accessories.push(asset.decor.ara);ctx[productKey+'-decor']={product:productKey,config:it.config,asset};}
+   if(asset.prints?.length&&it.config.artwork==='product-design'&&!covered){const owner=productKey+'-decor',prints=(asset.prints||[]).map(p=>p.flat?{...p,flat:new URL(p.flat,location.href).href}:p);
+    wearables.push({ara:asset.decor.ara,id:asset.decor.ara,version:CUT+JSON.stringify(prints),on:owner,prints});wear.accessories.push(asset.decor.ara);ctx[productKey+'-decor']={product:productKey,config:it.config,asset};}
   }
   for(const it of items.filter(it=>!['top','outer'].includes(it.slot))){if(!it.entry.asset){missing.push(it.entry);continue;}const a=it.entry.asset;wearables.push({ara:a.ara,id:a.ara,fit:a.fit,version:a.version});if(a.slot==='hat')wear.hat=a.ara;else wear.accessories.push(a.ara);ctx[a.key||a.ara]={product:it.entry.id,config:it.config,asset:a};}
   return {wearables,wear,ctx,missing};
@@ -105,7 +107,7 @@
   m=new T.MeshStandardMaterial({color,roughness:spec.roughness??.9,metalness:spec.metalness??0,side:T.DoubleSide});
   m.name='Wardrobe '+c.product+' '+part;
   if(spec.map){m.map=texture(T,spec.map,true);if(spec.uvTransform){const u=spec.uvTransform;m.map=m.map.clone();m.map.offset.fromArray(u.offset);m.map.repeat.fromArray(u.scale);m.map.rotation=u.rotation;m.map.userData.shared=true;}}
-  if(spec.normalMap){const n=texture(T,spec.normalMap,false).clone();n.userData.shared=true;if(spec.normalTransform){n.offset.fromArray(spec.normalTransform.offset);n.repeat.fromArray(spec.normalTransform.scale);}m.normalMap=n;m.normalScale.setScalar(spec.normalScale??1);}
+  if(spec.normalMap){const n=texture(T,spec.normalMap,false).clone();n.userData.shared=true;n.repeat.set(26,26);m.normalMap=n;m.normalScale.setScalar(spec.normalScale??1);}
   if(spec.alpha==='blend'||spec.alpha==='mask'){m.alphaTest=spec.alphaCutoff??.5;m.transparent=false;}
   // Decoration sits on the cloth: nudge it forward in depth so it never flickers into it.
   if(/^decor/.test(part)){m.polygonOffset=true;m.polygonOffsetFactor=-4;m.polygonOffsetUnits=-400;}

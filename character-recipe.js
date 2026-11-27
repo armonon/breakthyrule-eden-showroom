@@ -38,7 +38,10 @@
   }
   for(const [id,v] of Object.entries(p.modifiers))if(!v)delete p.modifiers[id];
   for(const [k,s] of Object.entries(schema.choices)){if(['baseBottom','baseShoes'].includes(k))continue;p[s.to]=a[k];}
-  p.bottom=a.baseBottom;p.shoes=a.baseShoes;p.garmentStyles[a.baseBottom]={pattern:a.baseBottom==='baggy_jeans'?'denim':'solid',color:a.baseBottomColor};
+  p.bottom=a.baseBottom;p.shoes=a.baseShoes==='sheepskin_boots'?'btr_sheepskin_boots':a.baseShoes;
+  // Wild hairstyles are worn pieces over a buzzed scalp (see tools/character/ara-ext/hair.ts).
+  if(/^wild_/.test(a.hair)){const id='btr_hair_'+a.hair.slice(5);p.hair='buzz';p.accessories.push(id);p.garmentStyles[id]={pattern:'solid',color:a.hairColor};}
+  p.garmentStyles[a.baseBottom]={pattern:a.baseBottom==='baggy_jeans'?'denim':'solid',color:a.baseBottomColor};
   p.skinTint=a.skinTint;p.hairColor=a.hairColor;p.hairTint=a.hairColor;p.beardColor=a.beardColor;
   return p;
  }

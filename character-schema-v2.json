@@ -1,7 +1,7 @@
 {
  "version": 2,
  "family": "ara3d",
- "generator": {"name": "ara3d", "commit": "025894503533e59fcaa4dd32e37f0c86f824618c", "version": "0.19.0", "data": "1.2.0", "extension": "btr-ara-ext@1"},
+ "generator": {"name": "ara3d", "commit": "025894503533e59fcaa4dd32e37f0c86f824618c", "version": "0.19.0", "data": "1.2.0", "extension": "btr-ara-ext@2"},
  "rig": "btr-ara-game65@1",
  "maxBytes": 12000,
  "note": "Stable BreakThyRule keys. Each number maps onto an ara3d macro parameter or MakeHuman modifier (see 'to'); every listed control changes the generated mesh. Values are stored in the generator's own range.",
@@ -62,7 +62,7 @@
  "choices": {
   "skin": {"label":"Skin","default":"auto","tab":"details","to":"skin","options":{"auto":"Match heritage and age","young_african_female":"Deep, smooth","young_african_male":"Deep, even","middleage_african_female":"Deep, mature","middleage_african_male":"Deep, weathered","young_asian_female":"Warm light, smooth","young_asian_male":"Warm light, even","middleage_asian_female":"Warm light, mature","middleage_asian_male":"Warm light, weathered","young_caucasian_female":"Fair, smooth","young_caucasian_female2":"Fair, freckled","young_caucasian_male":"Fair, even","young_caucasian_male2":"Fair, ruddy","middleage_caucasian_female":"Fair, mature","middleage_caucasian_male":"Fair, weathered","old_african_female":"Deep, aged","old_african_male":"Deep, aged (lined)","old_asian_female":"Warm light, aged","old_asian_male":"Warm light, aged (lined)","old_caucasian_female":"Fair, aged","old_caucasian_male":"Fair, aged (lined)"}},
   "eyes": {"label":"Eye colour","default":"brown","tab":"details","to":"eyes","options":{"blackbrown":"Black brown","darkbrown":"Dark brown","brown":"Brown","brownlight":"Light brown","green":"Green","bluegreen":"Blue green","blue":"Blue","deepblue":"Deep blue","lightblue":"Light blue","grey":"Grey","ice":"Ice"}},
-  "hair": {"label":"Hairstyle","default":"short02","tab":"details","to":"hair","options":{"none":"Shaved","buzz":"Buzz cut","short01":"Short crop","short02":"Short textured","short03":"Short swept","short04":"Short layered","afro01":"Afro","cornrows":"Cornrows","box_braids":"Box braids","mohawk":"Mohawk","bob01":"Bob","bob02":"Long bob","ponytail01":"Ponytail","braid01":"Braid","long01":"Long"}},
+  "hair": {"label":"Hairstyle","default":"buzz","tab":"details","to":"hair","options":{"none":"Shaved","buzz":"Buzz cut","short01":"Short crop","short02":"Short textured","short03":"Short swept","short04":"Short layered","afro01":"Afro","cornrows":"Cornrows","box_braids":"Box braids","mohawk":"Mohawk","bob01":"Bob","bob02":"Long bob","ponytail01":"Ponytail","braid01":"Braid","long01":"Long","wild_afro":"Cloud afro","wild_puffs":"Twin puffs","wild_hightop":"High top","wild_spikes":"Liberty spikes","wild_fan":"Fan mohawk","wild_anime":"Spiked out","wild_bantu":"Bantu knots","wild_fountain":"Loc fountain"}},
   "facialHair": {"label":"Facial hair","default":"none","tab":"details","to":"facialHair","options":{"none":"Clean shaven","stubble":"Stubble","mustache":"Mustache","mustache_stubble":"Mustache & stubble","goatee":"Goatee","short_beard":"Short beard","full_beard":"Full beard"}},
   "eyebrows": {"label":"Eyebrows","default":"eyebrow001","tab":"details","to":"eyebrows","options":{"eyebrow001":"Natural","eyebrow002":"Soft arch","eyebrow003":"Straight","eyebrow004":"Thin arch","eyebrow005":"Bold","eyebrow006":"Full","eyebrow007":"Tapered","eyebrow008":"Feathered","eyebrow009":"High arch","eyebrow010":"Heavy","eyebrow011":"Fine","eyebrow012":"Groomed"}},
   "eyelashes": {"label":"Eyelashes","default":"eyelashes01","tab":"details","to":"eyelashes","options":{"eyelashes01":"Natural","eyelashes02":"Soft","eyelashes03":"Full","eyelashes04":"Long"}},
@@ -70,7 +70,7 @@
   "earringMetal": {"label":"Earring metal","default":"gold","tab":"details","to":"earringMetal","options":{"gold":"Gold","silver":"Silver"}},
   "expression": {"label":"Resting expression","default":"neutral","tab":"face","to":"expression","options":{"neutral":"Neutral","happy":"Smile","determined":"Determined","sad":"Pensive"}},
   "baseBottom": {"label":"Base trousers (not sold)","default":"baggy_jeans","tab":"wardrobe","to":"bottom","options":{"baggy_jeans":"Loose jeans","cargo_pants":"Cargo trousers","uniform_trousers":"Dark trousers"}},
-  "baseShoes": {"label":"Base shoes (not sold)","default":"sneakers","tab":"wardrobe","to":"shoes","options":{"sneakers":"White sneakers","shoes01":"Dark trainers","shoes02":"Leather shoes","none":"Barefoot"}}
+  "baseShoes": {"label":"Base shoes (not sold)","default":"sheepskin_boots","tab":"wardrobe","to":"shoes","options":{"sheepskin_boots":"White sheepskin boots","sneakers":"White sneakers","shoes01":"Dark trainers","shoes02":"Leather shoes","none":"Barefoot"}}
  },
  "colors": {
   "skinTint": {"label":"Skin tone adjust","default":"#ffffff","tab":"details","to":"skinTint","named":{"#ffffff":"As painted","#fff1e6":"Warmer","#f2f4ff":"Cooler","#f2e2d2":"Deeper","#ffe9e1":"Rosier"}},

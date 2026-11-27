@@ -149,7 +149,49 @@
      "Archive_Print_front_0"
     ]
    },
-   "sourceSha256": "fd287101feb515b9314769b50451e37c78f64388376c971fb840aeec6acc46fa"
+   "sourceSha256": "fd287101feb515b9314769b50451e37c78f64388376c971fb840aeec6acc46fa",
+   "prints": [
+    {
+     "part": "decor0",
+     "side": "back",
+     "rect": [
+      -0.2006,
+      0.2006,
+      -0.579,
+      -0.0888
+     ],
+     "u": [
+      -1.64728,
+      -0.0001,
+      0.50998
+     ],
+     "v": [
+      0,
+      -1.653,
+      -0.02718
+     ]
+    },
+    {
+     "part": "decor1",
+     "side": "front",
+     "rect": [
+      -0.2003,
+      0.2005,
+      -0.579,
+      -0.0889
+     ],
+     "u": [
+      1.64805,
+      -0.00003,
+      0.51001
+     ],
+     "v": [
+      -0.00001,
+      -1.65301,
+      -0.02719
+     ]
+    }
+   ]
   },
   "dance-to-your-vibration-tee": {
    "id": "dance-to-your-vibration-tee",
@@ -224,7 +266,29 @@
      "Archive_Print_front_0"
     ]
    },
-   "sourceSha256": "a876e47612c6c850909bd52569e543d80a52574ddd93611f509ae8b3b770c07b"
+   "sourceSha256": "a876e47612c6c850909bd52569e543d80a52574ddd93611f509ae8b3b770c07b",
+   "prints": [
+    {
+     "part": "decor0",
+     "side": "front",
+     "rect": [
+      -0.2003,
+      0.2005,
+      -0.579,
+      -0.0889
+     ],
+     "u": [
+      1.64805,
+      -0.00003,
+      0.51001
+     ],
+     "v": [
+      -0.00001,
+      -1.65301,
+      -0.02719
+     ]
+    }
+   ]
   },
   "cross-tee": {
    "id": "cross-tee",
@@ -299,7 +363,29 @@
      "Archive_Print_back_0"
     ]
    },
-   "sourceSha256": "c4d1fed9583e70916d8d95a757a50e4508b77c380dada3a315c9be196fc93952"
+   "sourceSha256": "c4d1fed9583e70916d8d95a757a50e4508b77c380dada3a315c9be196fc93952",
+   "prints": [
+    {
+     "part": "decor0",
+     "side": "back",
+     "rect": [
+      -0.1454,
+      0.1453,
+      -0.4772,
+      -0.0989
+     ],
+     "u": [
+      -3.10533,
+      -0.00015,
+      0.50759
+     ],
+     "v": [
+      -0.00009,
+      -2.61834,
+      -0.25926
+     ]
+    }
+   ]
   },
   "jesus-star-tee": {
    "id": "jesus-star-tee",
@@ -374,7 +460,29 @@
      "Archive_Print_front_0"
     ]
    },
-   "sourceSha256": "e28ce20dd657b42608a781eba277c815f654753a44f52c7aa8c3b851b68d6344"
+   "sourceSha256": "e28ce20dd657b42608a781eba277c815f654753a44f52c7aa8c3b851b68d6344",
+   "prints": [
+    {
+     "part": "decor0",
+     "side": "front",
+     "rect": [
+      -0.1253,
+      0.1253,
+      -0.2691,
+      -0.1039
+     ],
+     "u": [
+      3.73362,
+      -0.00028,
+      0.5044
+     ],
+     "v": [
+      0.00026,
+      -3.73604,
+      -0.15562
+     ]
+    }
+   ]
   },
   "sacred-masters-tee": {
    "id": "sacred-masters-tee",
@@ -460,7 +568,49 @@
      "Archive_Print_front_0"
     ]
    },
-   "sourceSha256": "1c33c6a26e934ef28e37c71e6d0dd6782a58608639c5e2e7670ab1c456d1056e"
+   "sourceSha256": "1c33c6a26e934ef28e37c71e6d0dd6782a58608639c5e2e7670ab1c456d1056e",
+   "prints": [
+    {
+     "part": "decor0",
+     "side": "back",
+     "rect": [
+      -0.2006,
+      0.2006,
+      -0.579,
+      -0.0888
+     ],
+     "u": [
+      -1.64728,
+      -0.0001,
+      0.50998
+     ],
+     "v": [
+      0,
+      -1.653,
+      -0.02718
+     ]
+    },
+    {
+     "part": "decor1",
+     "side": "front",
+     "rect": [
+      -0.2003,
+      0.2005,
+      -0.579,
+      -0.0889
+     ],
+     "u": [
+      1.64805,
+      -0.00003,
+      0.51001
+     ],
+     "v": [
+      -0.00001,
+      -1.65301,
+      -0.02719
+     ]
+    }
+   ]
   },
   "project-star-gate-tee": {
    "id": "project-star-gate-tee",
@@ -546,7 +696,49 @@
      "Archive_Print_front_0"
     ]
    },
-   "sourceSha256": "0de4c73b681def470bdea10664dcae9bb442b08cd4c90f325b78ea6f6382e7e8"
+   "sourceSha256": "0de4c73b681def470bdea10664dcae9bb442b08cd4c90f325b78ea6f6382e7e8",
+   "prints": [
+    {
+     "part": "decor0",
+     "side": "back",
+     "rect": [
+      -0.2006,
+      0.2006,
+      -0.579,
+      -0.0888
+     ],
+     "u": [
+      -1.64728,
+      -0.0001,
+      0.50998
+     ],
+     "v": [
+      0,
+      -1.653,
+      -0.02718
+     ]
+    },
+    {
+     "part": "decor1",
+     "side": "front",
+     "rect": [
+      -0.1953,
+      0.1955,
+      -0.5372,
+      -0.0739
+     ],
+     "u": [
+      2.56092,
+      -0.00003,
+      0.50001
+     ],
+     "v": [
+      0.00002,
+      -2.15898,
+      -0.15982
+     ]
+    }
+   ]
   },
   "wanted-jesus-tee": {
    "id": "wanted-jesus-tee",
@@ -621,7 +813,29 @@
      "Archive_Print_front_0"
     ]
    },
-   "sourceSha256": "dc33ddd2d6c6267c189242304fcb8a8786c0925e25df73e382f878b0814569f7"
+   "sourceSha256": "dc33ddd2d6c6267c189242304fcb8a8786c0925e25df73e382f878b0814569f7",
+   "prints": [
+    {
+     "part": "decor0",
+     "side": "front",
+     "rect": [
+      -0.2003,
+      0.2005,
+      -0.579,
+      -0.0889
+     ],
+     "u": [
+      1.64805,
+      -0.00003,
+      0.51001
+     ],
+     "v": [
+      -0.00001,
+      -1.65301,
+      -0.02719
+     ]
+    }
+   ]
   },
   "pari-tee": {
    "id": "pari-tee",
@@ -707,7 +921,49 @@
      "Archive_Print_front_0"
     ]
    },
-   "sourceSha256": "0ad074d7f46347c798efe5953b207373b753f10069e8eb259c5204332ade9d53"
+   "sourceSha256": "0ad074d7f46347c798efe5953b207373b753f10069e8eb259c5204332ade9d53",
+   "prints": [
+    {
+     "part": "decor0",
+     "side": "back",
+     "rect": [
+      -0.1856,
+      0.1853,
+      -0.4732,
+      -0.0988
+     ],
+     "u": [
+      -2.5781,
+      -0.0002,
+      0.50925
+     ],
+     "v": [
+      -0.00008,
+      -2.58208,
+      -0.22178
+     ]
+    },
+    {
+     "part": "decor1",
+     "side": "front",
+     "rect": [
+      -0.1604,
+      0.1604,
+      -0.3325,
+      -0.1189
+     ],
+     "u": [
+      2.90991,
+      0.00003,
+      0.49888
+     ],
+     "v": [
+      0.00009,
+      -2.91404,
+      -0.13352
+     ]
+    }
+   ]
   },
   "over-the-hill-tee": {
    "id": "over-the-hill-tee",
@@ -782,7 +1038,29 @@
      "Archive_Print_front_0"
     ]
    },
-   "sourceSha256": "6ac0c2eff53f092847d7972be765dc57bc201fdfe2f4417f3827fb55983bc4f1"
+   "sourceSha256": "6ac0c2eff53f092847d7972be765dc57bc201fdfe2f4417f3827fb55983bc4f1",
+   "prints": [
+    {
+     "part": "decor0",
+     "side": "front",
+     "rect": [
+      -0.1353,
+      0.1353,
+      -0.4008,
+      -0.1189
+     ],
+     "u": [
+      3.63019,
+      -0.00029,
+      0.50235
+     ],
+     "v": [
+      0.00011,
+      -2.46815,
+      -0.13028
+     ]
+    }
+   ]
   },
   "divine-mother-tee": {
    "id": "divine-mother-tee",
@@ -857,7 +1135,29 @@
      "Archive_Print_front_0"
     ]
    },
-   "sourceSha256": "3d23366355a3cef17b031abb3e87d72a04a5a1c8f8829110bace42da9aae9d11"
+   "sourceSha256": "3d23366355a3cef17b031abb3e87d72a04a5a1c8f8829110bace42da9aae9d11",
+   "prints": [
+    {
+     "part": "decor0",
+     "side": "front",
+     "rect": [
+      -0.1553,
+      0.1554,
+      -0.3966,
+      -0.1089
+     ],
+     "u": [
+      3.2071,
+      -0.00018,
+      0.50203
+     ],
+     "v": [
+      0.00011,
+      -3.2116,
+      -0.35014
+     ]
+    }
+   ]
   },
   "oh-allah-tee": {
    "id": "oh-allah-tee",
@@ -943,7 +1243,49 @@
      "Archive_Print_front_0"
     ]
    },
-   "sourceSha256": "b1ebda015206124e494a5e81ade1600319a7089b653487eba32c987d27ef3c48"
+   "sourceSha256": "b1ebda015206124e494a5e81ade1600319a7089b653487eba32c987d27ef3c48",
+   "prints": [
+    {
+     "part": "decor0",
+     "side": "back",
+     "rect": [
+      -0.2006,
+      0.2006,
+      -0.579,
+      -0.0888
+     ],
+     "u": [
+      -1.64728,
+      -0.0001,
+      0.50998
+     ],
+     "v": [
+      0,
+      -1.653,
+      -0.02718
+     ]
+    },
+    {
+     "part": "decor1",
+     "side": "front",
+     "rect": [
+      -0.2003,
+      0.2005,
+      -0.579,
+      -0.0889
+     ],
+     "u": [
+      1.64805,
+      -0.00003,
+      0.51001
+     ],
+     "v": [
+      -0.00001,
+      -1.65301,
+      -0.02719
+     ]
+    }
+   ]
   },
   "007-tee": {
    "id": "007-tee",
@@ -1018,7 +1360,29 @@
      "Archive_Print_front_0"
     ]
    },
-   "sourceSha256": "2b2260e7efa19ba3c7eabca49dc7e74aabd5d25446a15b8d581d457278672e53"
+   "sourceSha256": "2b2260e7efa19ba3c7eabca49dc7e74aabd5d25446a15b8d581d457278672e53",
+   "prints": [
+    {
+     "part": "decor0",
+     "side": "front",
+     "rect": [
+      -0.2003,
+      0.2005,
+      -0.579,
+      -0.0889
+     ],
+     "u": [
+      1.64805,
+      -0.00003,
+      0.51001
+     ],
+     "v": [
+      -0.00001,
+      -1.65301,
+      -0.02719
+     ]
+    }
+   ]
   },
   "bulletproof-tee": {
    "id": "bulletproof-tee",
@@ -1093,7 +1457,29 @@
      "Archive_Print_front_0"
     ]
    },
-   "sourceSha256": "1611b4efd2c90d69af63dbf1c2910549f210f78455dc55549749fa59f5e4cf9d"
+   "sourceSha256": "1611b4efd2c90d69af63dbf1c2910549f210f78455dc55549749fa59f5e4cf9d",
+   "prints": [
+    {
+     "part": "decor0",
+     "side": "front",
+     "rect": [
+      -0.2003,
+      0.2005,
+      -0.579,
+      -0.0889
+     ],
+     "u": [
+      1.64805,
+      -0.00003,
+      0.51001
+     ],
+     "v": [
+      -0.00001,
+      -1.65301,
+      -0.02719
+     ]
+    }
+   ]
   },
   "kiss-rosary-tee": {
    "id": "kiss-rosary-tee",
@@ -1179,7 +1565,49 @@
      "Archive_Print_front_0"
     ]
    },
-   "sourceSha256": "59b66527dbb9671f01392ee4a891fd023281d6c2aab88a15942e9a63bc3e6b05"
+   "sourceSha256": "59b66527dbb9671f01392ee4a891fd023281d6c2aab88a15942e9a63bc3e6b05",
+   "prints": [
+    {
+     "part": "decor0",
+     "side": "back",
+     "rect": [
+      -0.2006,
+      0.2006,
+      -0.579,
+      -0.0888
+     ],
+     "u": [
+      -1.64728,
+      -0.0001,
+      0.50998
+     ],
+     "v": [
+      0,
+      -1.653,
+      -0.02718
+     ]
+    },
+    {
+     "part": "decor1",
+     "side": "front",
+     "rect": [
+      -0.2003,
+      0.2005,
+      -0.579,
+      -0.0889
+     ],
+     "u": [
+      1.64805,
+      -0.00003,
+      0.51001
+     ],
+     "v": [
+      -0.00001,
+      -1.65301,
+      -0.02719
+     ]
+    }
+   ]
   },
   "god-loves-you-v2-tee": {
    "id": "god-loves-you-v2-tee",
@@ -1254,7 +1682,29 @@
      "Archive_Print_front_0"
     ]
    },
-   "sourceSha256": "dd9d91b665997d5ea750ef416c53d05079c513ee3ff04b67ce9caf52a86fea52"
+   "sourceSha256": "dd9d91b665997d5ea750ef416c53d05079c513ee3ff04b67ce9caf52a86fea52",
+   "prints": [
+    {
+     "part": "decor0",
+     "side": "front",
+     "rect": [
+      -0.2003,
+      0.2005,
+      -0.579,
+      -0.0889
+     ],
+     "u": [
+      1.64805,
+      -0.00003,
+      0.51001
+     ],
+     "v": [
+      -0.00001,
+      -1.65301,
+      -0.02719
+     ]
+    }
+   ]
   },
   "jesus-companion-tee": {
    "id": "jesus-companion-tee",
@@ -1329,7 +1779,29 @@
      "Archive_Print_front_0"
     ]
    },
-   "sourceSha256": "a76cf4b943989f242f0879866411caea3c1a4e413ec2ec042ee78d5c555e6c04"
+   "sourceSha256": "a76cf4b943989f242f0879866411caea3c1a4e413ec2ec042ee78d5c555e6c04",
+   "prints": [
+    {
+     "part": "decor0",
+     "side": "front",
+     "rect": [
+      -0.2003,
+      0.2005,
+      -0.579,
+      -0.0889
+     ],
+     "u": [
+      1.64805,
+      -0.00003,
+      0.51001
+     ],
+     "v": [
+      -0.00001,
+      -1.65301,
+      -0.02719
+     ]
+    }
+   ]
   },
   "core-tee~black": {
    "id": "core-tee~black",
@@ -1442,7 +1914,44 @@
      "Core_Logo_wordmark"
     ]
    },
-   "sourceSha256": "8d14f5cc46f99360e7372f2b8d1600d9b51c3a3751967a2990e1b271430d2bd6"
+   "sourceSha256": "8d14f5cc46f99360e7372f2b8d1600d9b51c3a3751967a2990e1b271430d2bd6",
+   "prints": [
+    {
+     "part": "decor0",
+     "side": "back",
+     "rect": [
+      -0.2036,
+      0.2036,
+      -0.5667,
+      -0.0839
+     ],
+     "u": [
+      -2.45769,
+      -0.00011,
+      0.49998
+     ],
+     "v": [
+      0,
+      -2.072,
+      -0.17414
+     ]
+    },
+    {
+     "part": "decor1",
+     "side": "front",
+     "flat": "/assets/wardrobe/marks/7b1abd133f7d.json"
+    },
+    {
+     "part": "decor2",
+     "side": "front",
+     "flat": "/assets/wardrobe/marks/543974bd2a75.json"
+    },
+    {
+     "part": "decor3",
+     "side": "front",
+     "flat": "/assets/wardrobe/marks/fb2694cdae87.json"
+    }
+   ]
   },
   "core-tee~white": {
    "id": "core-tee~white",
@@ -1555,7 +2064,44 @@
      "Core_Logo_wordmark"
     ]
    },
-   "sourceSha256": "c62ef4e8905229c5f2a105f262079eb9d2c41593df4512dfddab656bd84b80dc"
+   "sourceSha256": "c62ef4e8905229c5f2a105f262079eb9d2c41593df4512dfddab656bd84b80dc",
+   "prints": [
+    {
+     "part": "decor0",
+     "side": "back",
+     "rect": [
+      -0.2036,
+      0.2036,
+      -0.5667,
+      -0.0839
+     ],
+     "u": [
+      -2.45769,
+      -0.00011,
+      0.49998
+     ],
+     "v": [
+      0,
+      -2.072,
+      -0.17414
+     ]
+    },
+    {
+     "part": "decor1",
+     "side": "front",
+     "flat": "/assets/wardrobe/marks/7b1abd133f7d.json"
+    },
+    {
+     "part": "decor2",
+     "side": "front",
+     "flat": "/assets/wardrobe/marks/543974bd2a75.json"
+    },
+    {
+     "part": "decor3",
+     "side": "front",
+     "flat": "/assets/wardrobe/marks/fb2694cdae87.json"
+    }
+   ]
   },
   "jesus-health-insurance-hoodie": {
    "id": "jesus-health-insurance-hoodie",
@@ -1743,7 +2289,29 @@
      "Archive_Print_front_0"
     ]
    },
-   "sourceSha256": "9528e4057b627f35a1c72ff0f60d362fbcd4d097ad459698d0cb4dd135080d3b"
+   "sourceSha256": "9528e4057b627f35a1c72ff0f60d362fbcd4d097ad459698d0cb4dd135080d3b",
+   "prints": [
+    {
+     "part": "decor0",
+     "side": "front",
+     "rect": [
+      -0.2004,
+      0.2004,
+      -0.58,
+      -0.0897
+     ],
+     "u": [
+      1.39829,
+      -0.00007,
+      0.49999
+     ],
+     "v": [
+      0.00002,
+      -1.53043,
+      0.00246
+     ]
+    }
+   ]
   },
   "core-hoodie~black": {
    "id": "core-hoodie~black",
@@ -1969,7 +2537,44 @@
      "Core_Logo_wordmark"
     ]
    },
-   "sourceSha256": "27b4f8906139a507f70ad5c5074fe7d7a9fa86906632165f2971f045fa6774e4"
+   "sourceSha256": "27b4f8906139a507f70ad5c5074fe7d7a9fa86906632165f2971f045fa6774e4",
+   "prints": [
+    {
+     "part": "decor0",
+     "side": "back",
+     "rect": [
+      -0.2036,
+      0.2035,
+      -0.5675,
+      -0.0847
+     ],
+     "u": [
+      -2.45752,
+      -0.00009,
+      0.49997
+     ],
+     "v": [
+      -0.00002,
+      -2.07186,
+      -0.17584
+     ]
+    },
+    {
+     "part": "decor1",
+     "side": "front",
+     "flat": "/assets/wardrobe/marks/4fbcd65af2f9.json"
+    },
+    {
+     "part": "decor2",
+     "side": "front",
+     "flat": "/assets/wardrobe/marks/4674bb5c4f38.json"
+    },
+    {
+     "part": "decor3",
+     "side": "front",
+     "flat": "/assets/wardrobe/marks/4bcaf312c212.json"
+    }
+   ]
   },
   "core-hoodie~white": {
    "id": "core-hoodie~white",
@@ -2195,7 +2800,44 @@
      "Core_Logo_wordmark"
     ]
    },
-   "sourceSha256": "98d849603be9120c18d573a7f5bc522f0994c445cf18460db56302348e123dc7"
+   "sourceSha256": "98d849603be9120c18d573a7f5bc522f0994c445cf18460db56302348e123dc7",
+   "prints": [
+    {
+     "part": "decor0",
+     "side": "back",
+     "rect": [
+      -0.2036,
+      0.2035,
+      -0.5675,
+      -0.0847
+     ],
+     "u": [
+      -2.45752,
+      -0.00009,
+      0.49997
+     ],
+     "v": [
+      -0.00002,
+      -2.07186,
+      -0.17584
+     ]
+    },
+    {
+     "part": "decor1",
+     "side": "front",
+     "flat": "/assets/wardrobe/marks/4fbcd65af2f9.json"
+    },
+    {
+     "part": "decor2",
+     "side": "front",
+     "flat": "/assets/wardrobe/marks/4674bb5c4f38.json"
+    },
+    {
+     "part": "decor3",
+     "side": "front",
+     "flat": "/assets/wardrobe/marks/4bcaf312c212.json"
+    }
+   ]
   },
   "veil-crewneck": {
    "id": "veil-crewneck",
@@ -2270,7 +2912,29 @@
      "Archive_Print_front_0"
     ]
    },
-   "sourceSha256": "efa9df16bc10618e17dc1df72e9462b3db390d5bd02823f1c188a8c79b051638"
+   "sourceSha256": "efa9df16bc10618e17dc1df72e9462b3db390d5bd02823f1c188a8c79b051638",
+   "prints": [
+    {
+     "part": "decor0",
+     "side": "front",
+     "rect": [
+      -0.1202,
+      0.1203,
+      -0.2013,
+      -0.1282
+     ],
+     "u": [
+      3.89401,
+      0,
+      0.51082
+     ],
+     "v": [
+      0.00048,
+      -11.67552,
+      -1.40769
+     ]
+    }
+   ]
   },
   "divide-conquer-crewneck": {
    "id": "divide-conquer-crewneck",
@@ -2356,7 +3020,49 @@
      "Archive_Print_front_1"
     ]
    },
-   "sourceSha256": "82b66d7d3e5a6e3429681ed7520feb09b1b17ecc801048a1be2fff1c594810e0"
+   "sourceSha256": "82b66d7d3e5a6e3429681ed7520feb09b1b17ecc801048a1be2fff1c594810e0",
+   "prints": [
+    {
+     "part": "decor0",
+     "side": "front",
+     "rect": [
+      -0.1903,
+      0.1904,
+      -0.5569,
+      -0.1084
+     ],
+     "u": [
+      2.42749,
+      -0.00007,
+      0.50841
+     ],
+     "v": [
+      0.00004,
+      -2.0463,
+      -0.18375
+     ]
+    },
+    {
+     "part": "decor1",
+     "side": "front",
+     "rect": [
+      -0.1752,
+      0.1754,
+      -0.502,
+      -0.3585
+     ],
+     "u": [
+      -0.00013,
+      3.62847,
+      2.12172
+     ],
+     "v": [
+      2.79925,
+      -0.00017,
+      0.50934
+     ]
+    }
+   ]
   },
   "illuminati-crewneck": {
    "id": "illuminati-crewneck",
@@ -2431,7 +3137,29 @@
      "Archive_Print_front_0"
     ]
    },
-   "sourceSha256": "65144ad690622095d05b02fbbad7e9009714525ee6d6b3f6a10ab1a329b915f3"
+   "sourceSha256": "65144ad690622095d05b02fbbad7e9009714525ee6d6b3f6a10ab1a329b915f3",
+   "prints": [
+    {
+     "part": "decor0",
+     "side": "front",
+     "rect": [
+      -0.1703,
+      0.1704,
+      -0.3737,
+      -0.1184
+     ],
+     "u": [
+      2.84658,
+      -0.00016,
+      0.49747
+     ],
+     "v": [
+      0.00005,
+      -2.39953,
+      -0.15936
+     ]
+    }
+   ]
   },
   "green-eye-crewneck": {
    "id": "green-eye-crewneck",
@@ -2506,7 +3234,29 @@
      "Archive_Print_front_0"
     ]
    },
-   "sourceSha256": "003620711f8c53c4994472348ca12693aa442e1a499fc00b657be2e73757c930"
+   "sourceSha256": "003620711f8c53c4994472348ca12693aa442e1a499fc00b657be2e73757c930",
+   "prints": [
+    {
+     "part": "decor0",
+     "side": "front",
+     "rect": [
+      -0.1653,
+      0.1654,
+      -0.3237,
+      -0.1383
+     ],
+     "u": [
+      2.79775,
+      -0.00025,
+      0.49995
+     ],
+     "v": [
+      0.00008,
+      -2.35847,
+      -0.14276
+     ]
+    }
+   ]
   },
   "eternal-crewneck": {
    "id": "eternal-crewneck",
@@ -2581,7 +3331,29 @@
      "Archive_Print_front_0"
     ]
    },
-   "sourceSha256": "caae2ceffa96b39ffa81050456d42827770ba1213e0bbd642dc8e0e5ab3a4387"
+   "sourceSha256": "caae2ceffa96b39ffa81050456d42827770ba1213e0bbd642dc8e0e5ab3a4387",
+   "prints": [
+    {
+     "part": "decor0",
+     "side": "front",
+     "rect": [
+      -0.2002,
+      0.2004,
+      -0.5062,
+      -0.0883
+     ],
+     "u": [
+      1.13628,
+      -0.00002,
+      0.50249
+     ],
+     "v": [
+      0.00001,
+      -1.13726,
+      0.14438
+     ]
+    }
+   ]
   },
   "core-crewneck~black": {
    "id": "core-crewneck~black",
@@ -2694,7 +3466,44 @@
      "Core_Logo_wordmark"
     ]
    },
-   "sourceSha256": "d52e33fcca7fa0918e2a484cf1fddeec39aa1d5ceb095aa6426ede828e2067af"
+   "sourceSha256": "d52e33fcca7fa0918e2a484cf1fddeec39aa1d5ceb095aa6426ede828e2067af",
+   "prints": [
+    {
+     "part": "decor0",
+     "side": "back",
+     "rect": [
+      -0.2036,
+      0.2036,
+      -0.5662,
+      -0.0833
+     ],
+     "u": [
+      -2.45767,
+      -0.00016,
+      0.49996
+     ],
+     "v": [
+      -0.00002,
+      -2.07181,
+      -0.17297
+     ]
+    },
+    {
+     "part": "decor1",
+     "side": "front",
+     "flat": "/assets/wardrobe/marks/1a3bc4c8192b.json"
+    },
+    {
+     "part": "decor2",
+     "side": "front",
+     "flat": "/assets/wardrobe/marks/7b22af04f25d.json"
+    },
+    {
+     "part": "decor3",
+     "side": "front",
+     "flat": "/assets/wardrobe/marks/39895a57a65b.json"
+    }
+   ]
   },
   "core-crewneck~white": {
    "id": "core-crewneck~white",
@@ -2807,7 +3616,44 @@
      "Core_Logo_wordmark"
     ]
    },
-   "sourceSha256": "b219760cd678ac15d68159c9ed112bbf6985fc43ebc2e438cfcb81334edefdf7"
+   "sourceSha256": "b219760cd678ac15d68159c9ed112bbf6985fc43ebc2e438cfcb81334edefdf7",
+   "prints": [
+    {
+     "part": "decor0",
+     "side": "back",
+     "rect": [
+      -0.2036,
+      0.2036,
+      -0.5662,
+      -0.0833
+     ],
+     "u": [
+      -2.45767,
+      -0.00016,
+      0.49996
+     ],
+     "v": [
+      -0.00002,
+      -2.07181,
+      -0.17297
+     ]
+    },
+    {
+     "part": "decor1",
+     "side": "front",
+     "flat": "/assets/wardrobe/marks/1a3bc4c8192b.json"
+    },
+    {
+     "part": "decor2",
+     "side": "front",
+     "flat": "/assets/wardrobe/marks/7b22af04f25d.json"
+    },
+    {
+     "part": "decor3",
+     "side": "front",
+     "flat": "/assets/wardrobe/marks/39895a57a65b.json"
+    }
+   ]
   }
  },
  "unassigned": [
@@ -2872,5 +3718,9 @@
   "data": "1.2.0",
   "vertexCount": 19158
  },
- "format": 1
+ "format": 1,
+ "cut": {
+  "version": 2,
+  "note": "Tees, crewnecks and hoodies are cut on the body by the generator; prints are projected from products[*].prints."
+ }
 }

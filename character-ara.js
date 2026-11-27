@@ -4,7 +4,7 @@
 // with the site's one three.js (window.THREE + ShowroomGLTFLoader) and turns it into the game's model contract: the
 // 52-bone rig the procedural motion, punches, ragdolls and COWNinja already drive, with identity rest rotations.
 (function(root){
- const WORKER='/assets/ara3d/btr-ara-worker.js?v=0439c281686c',ASSETS='/assets/ara3d-data/1.2.0/';
+ const WORKER='/assets/ara3d/btr-ara-worker.js?v=3ea23dec1770',ASSETS='/assets/ara3d-data/1.2.0/';
  // ara3d game rig (Mixamo names) -> the game's rig. Bones the game rig lacks hand their weights to the nearest one kept.
  const GE=[['root',null,'Hips'],['upperleg01.L','root','LeftUpLeg'],['lowerleg01.L','upperleg01.L','LeftLeg'],['foot.L','lowerleg01.L','LeftFoot'],['toe.L','foot.L','LeftToeBase'],
   ['upperleg01.R','root','RightUpLeg'],['lowerleg01.R','upperleg01.R','RightLeg'],['foot.R','lowerleg01.R','RightFoot'],['toe.R','foot.R','RightToeBase'],
@@ -23,7 +23,7 @@
   worker.onerror=e=>{const error=Error('The character builder stopped'+(e.message?': '+e.message:'.'));for(const job of jobs.values())job.reject(error);jobs.clear();worker=null;};
   return worker;
  }
- function generate(params,wearables,progress){return new Promise((resolve,reject)=>{const id=nextId++;jobs.set(id,{resolve,reject,progress});startWorker().postMessage({id,type:'build',assetsUrl:new URL(ASSETS,location.href).href,params,wearables:wearables.map(w=>({id:w.ara,url:new URL(w.fit,location.href).href}))});});}
+ function generate(params,wearables,progress){return new Promise((resolve,reject)=>{const id=nextId++;jobs.set(id,{resolve,reject,progress});startWorker().postMessage({id,type:'build',assetsUrl:new URL(ASSETS,location.href).href,params,wearables:wearables.map(w=>w.prints?{id:w.ara,on:w.on,prints:w.prints}:w.fit?{id:w.ara,url:new URL(w.fit,location.href).href}:{id:w.ara})});});}
  // Parsed characters, by everything that shapes them. Geometry is shared by every model made from one entry.
  const cache=new Map(),pending=new Map(),LIMIT=3;
  function touch(key,entry){cache.delete(key);cache.set(key,entry);for(const [k,e] of cache){if(cache.size<=LIMIT)break;if(e.users>0)continue;cache.delete(k);release(e);}}
@@ -127,7 +127,7 @@
   };
  }
  root.BTRAra={schema:null,stats,GE,ASSETS,WORKER,prepare,instantiate,blinker,createSession,plan,
-  async loadSchema(){if(this.schema)return this.schema;const r=await fetch('/character-schema-v2.json?v=1',{signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error('Character settings could not load.');return this.schema=await r.json();},
+  async loadSchema(){if(this.schema)return this.schema;const r=await fetch('/character-schema-v2.json?v=2',{signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error('Character settings could not load.');return this.schema=await r.json();},
   cached:definition=>{try{return cache.get(plan(definition).key)||null;}catch{return null;}},
   cacheSize:()=>cache.size,
   // Free every cached character nothing is wearing (the creator calls this when it closes).

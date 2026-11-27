@@ -141,3 +141,13 @@ load from other sessions (load average over 80) during the final run, which read
 Flat garment measurements per size (chest width, body length, sleeve length, shoulder width, hem width, hood height) for the
 Raw-hem tee, Reversible hoodie and Cropped crewneck bases actually used for each design, plus the Cut & Sew patterns; and the
 body measurements of a reference wearer per size, to replace the "modelled fit" approximation with size-preserving fitting.
+
+## Update: garments cut on the body, boots, wild hair, look (supersedes the fitted-garment sections above)
+
+- **Tees, crewnecks and hoodies** are no longer fitted from the store models. `tools/character/ara-ext/cut.ts` cuts them on the character's own body (shell eased onto a drape envelope, rib cuffs and hem, hood, pouch), so they fit every build and skin with the body. `assets/wardrobe/fit/` is gone.
+- **Artwork** is projected onto the cut garment from `products[*].prints` in the manifest, written by `node tools/wardrobe/print-specs.mjs` from each product's source GLB (print rectangle and image mapping; the stitched Core logo as flat outlines in `assets/wardrobe/marks/`).
+- **Boots**: `ara-ext/boots.ts` adds plain white sheepskin boots (the default base shoes) and gathers every trouser leg into stacked folds over them.
+- **Wild hairstyles**: `ara-ext/hair.ts` adds eight (`wild_*` in the schema), worn as pieces over a buzzed scalp.
+- **Look**: `character-look.js` supplies the studio lighting and the skin, eye and hair materials; the creator and the game model both apply it.
+- Review pictures: `node tools/character/look-proof.mjs` with `CASES` (see `tools/character/pages/look-proof.html`).
+- Known gaps: cargo and uniform trousers are tight shells that only flare over the boot; stock MakeHuman hair caps and card beards are still weak; a print that crosses the hoodie pouch shows the pouch edge; nothing here was checked on a phone.

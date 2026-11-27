@@ -9,8 +9,15 @@ import { neededTargets } from '@ara/src/core/morph';
 import { DEFAULT_PARAMS, type HumanParams } from '@ara/src/core/params';
 import { planExport, runExport, type ExportSettings } from '@ara/src/export';
 import { registerWearable, wearableLoaded, type WearablePack } from './wearables';
+import { BOOTS_ID, registerBoots, setBootsWorn } from './boots';
+import { registerWildHair, setHairBase } from './hair';
+import { registerCuts, registerPrints, type PrintSpec } from './cut';
 
-export type BuildRequest = { id: number; type: 'build'; assetsUrl: string; params: Partial<HumanParams>; wearables: { id: string; url: string }[] };
+registerCuts();
+registerBoots();
+registerWildHair();
+
+export type BuildRequest = { id: number; type: 'build'; assetsUrl: string; params: Partial<HumanParams>; wearables: { id: string; url?: string; on?: string; prints?: PrintSpec[] }[] };
 export type BuildReply =
   | { id: number; type: 'progress'; label: string; fraction: number }
   | { id: number; type: 'done'; glb: Uint8Array; height: number; ms: number; params: HumanParams }
@@ -33,12 +40,23 @@ function library(base: string) {
   return lib;
 }
 const wearablePacks = new Map<string, Promise<void>>();
-function loadWearable(w: { id: string; url: string }) {
-  if (wearableLoaded(w.id)) return Promise.resolve();
+const marks = new Map<string, Promise<{ xy: Float32Array; index: Uint32Array }>>();
+function loadWearable(w: { id: string; url?: string; on?: string; prints?: PrintSpec[] }) {
+  // Artwork is projected onto the garment it belongs to; cut garments need no data at all.
+  if (w.prints) {
+    const b64 = (t: string) => Uint8Array.from(atob(t), (c) => c.charCodeAt(0)).buffer;
+    return Promise.all(w.prints.map(async (p) => {
+      if (!p.flat) return p;
+      let m = marks.get(p.flat);
+      if (!m) { m = fetch(p.flat).then(async (r) => { if (!r.ok) throw Error(`Artwork could not load (${r.status}).`); const j = await r.json(); return { xy: new Float32Array(b64(j.xy)), index: new Uint32Array(b64(j.index)) }; }); m.catch(() => marks.delete(p.flat!)); marks.set(p.flat, m); }
+      return { ...p, mesh: await m };
+    })).then((list) => registerPrints(w.id, w.on!, list));
+  }
+  if (!w.url || wearableLoaded(w.id)) return Promise.resolve();
   let p = wearablePacks.get(w.url);
   if (!p) {
-    p = fetch(w.url).then(async (r) => { if (!r.ok) throw Error(`Wearable ${w.id} could not load (${r.status}).`); registerWearable(await r.json() as WearablePack); });
-    p.catch(() => wearablePacks.delete(w.url)); wearablePacks.set(w.url, p);
+    p = fetch(w.url!).then(async (r) => { if (!r.ok) throw Error(`Wearable ${w.id} could not load (${r.status}).`); registerWearable(await r.json() as WearablePack); });
+    p.catch(() => wearablePacks.delete(w.url!)); wearablePacks.set(w.url!, p);
   }
   return p;
 }
@@ -51,6 +69,8 @@ self.onmessage = async ({ data }: MessageEvent<BuildRequest>) => {
       // Fixed for the game: the 65-bone game rig, A-pose, jaw and eye bones, face shapes for blinking, no clips or props.
       rig: 'game', restPose: 'A', faceBones: true, animations: false, faceShapes: true, speechShapes: false, weapon: 'none', carry: 'none', vehicle: 'none' };
     post({ id, type: 'progress', label: 'Shaping the body', fraction: 0.1 });
+    setHairBase(lib.base.arrays.positions as Float32Array);
+    setBootsWorn(params.shoes === BOOTS_ID);
     await lib.loadTargets(neededTargets(lib, params));
     const character = await buildHuman(lib, params);
     post({ id, type: 'progress', label: 'Dressing', fraction: 0.6 });

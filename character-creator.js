@@ -57,8 +57,11 @@ window.createCharacterEditor=function({T,save,stopMoving,draftOwner=()=> 'guest'
   renderer.domElement.tabIndex=0;renderer.domElement.setAttribute('aria-label','Your character. Drag or use the arrow keys to turn; pinch or plus and minus to zoom.');stage.prepend(renderer.domElement);
   scene=new T.Scene();camera=new T.PerspectiveCamera(30,1,.05,40);
   const floor=new T.Mesh(new T.CircleGeometry(1.6,48).rotateX(-Math.PI/2),new T.MeshStandardMaterial({color:'#2a2622',roughness:.9}));floor.name='Dais';scene.add(floor);
-  light.hemi=new T.HemisphereLight('#fff6ea','#3a342e',1.25);light.key=new T.DirectionalLight('#fff1dc',2.1);light.key.position.set(2.2,4,3);light.rim=new T.DirectionalLight('#c9d6ff',1.1);light.rim.position.set(-2.5,3,-3);light.fill=new T.DirectionalLight('#ffd9b0',.4);light.fill.position.set(-3,1.5,2);
-  scene.add(light.hemi,light.key,light.rim,light.fill);setLight('studio');
+  // The studio (soft environment, shaped lights, shadows) comes from character-look.js; plain lights are the fallback.
+  if(window.BTRLook){Object.assign(light,BTRLook.stage(T,renderer,scene));floor.receiveShadow=true;}
+  else{light.hemi=new T.HemisphereLight('#fff6ea','#3a342e',1.25);light.key=new T.DirectionalLight('#fff1dc',2.1);light.key.position.set(2.2,4,3);light.rim=new T.DirectionalLight('#c9d6ff',1.1);light.rim.position.set(-2.5,3,-3);light.fill=new T.DirectionalLight('#ffd9b0',.4);light.fill.position.set(-3,1.5,2);
+  scene.add(light.hemi,light.key,light.rim,light.fill);}
+  setLight('studio');
   const el=renderer.domElement,pointers=new Map();
   el.onpointerdown=e=>{pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});el.setPointerCapture(e.pointerId);if(pointers.size===1)drag={x:e.clientX,angle};else if(pointers.size===2){const [a,b]=[...pointers.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),zoom};drag=null;}};
   el.onpointermove=e=>{if(!pointers.has(e.pointerId))return;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pinch&&pointers.size===2){const [a,b]=[...pointers.values()];zoom=Math.max(.6,Math.min(3.2,pinch.zoom*Math.hypot(a.x-b.x,a.y-b.y)/pinch.d));}else if(drag){angle=drag.angle+(e.clientX-drag.x)*.012;}};
@@ -70,7 +73,7 @@ window.createCharacterEditor=function({T,save,stopMoving,draftOwner=()=> 'guest'
  }
  function setLight(kind){
   const eden=kind==='eden';scene.background=new T.Color(eden?'#16201a':'#1b1a19');scene.fog=eden?new T.Fog('#16201a',4,11):null;
-  light.hemi.color.set(eden?'#d9ecd2':'#fff6ea');light.hemi.groundColor.set(eden?'#243020':'#3a342e');light.hemi.intensity=eden?.9:1.25;light.key.color.set(eden?'#ffd59a':'#fff1dc');light.key.intensity=eden?2.6:2.1;light.rim.color.set(eden?'#88c9ff':'#c9d6ff');
+  const look=!!window.BTRLook;light.hemi.color.set(eden?'#d9ecd2':'#fff6ea');light.hemi.groundColor.set(eden?'#243020':'#3a342e');light.hemi.intensity=look?(eden?.45:.35):eden?.9:1.25;light.key.color.set(eden?'#ffd59a':look?'#fff9f2':'#fff1dc');light.key.intensity=look?(eden?2.8:2.5):eden?2.6:2.1;light.rim.color.set(eden?'#88c9ff':'#c9d6ff');
   for(const b of dialog.querySelectorAll('[data-light]'))b.setAttribute('aria-checked',String(b.dataset.light===kind));
  }
  // Contextual framing: the face tab frames the head; wardrobe slots frame their region; everything else the full body.
@@ -94,7 +97,7 @@ window.createCharacterEditor=function({T,save,stopMoving,draftOwner=()=> 'guest'
  }
  function swapModel(result){
   const group=new T.Group(),inst=A.instantiate(T,result.entry,group),m={root:group,skeleton:inst.skeleton,byName:inst.byName,height:result.entry.height,release:inst.release};
-  m.motion=GardenCharacterMotion.create(T,{root:group,skeleton:inst.skeleton});m.animate=m.motion.animate;m.blink=A.blinker(inst.meshes);
+  m.motion=GardenCharacterMotion.create(T,{root:group,skeleton:inst.skeleton});m.animate=m.motion.animate;m.blink=A.blinker(inst.meshes);window.BTRLook?.apply(T,inst.meshes);
   group.rotation.y=angle;scene.add(group);
   // The previous complete character stays on screen until this one is ready; then it goes, with its GPU resources.
   if(model){scene.remove(model.root);model.skeleton.dispose();model.release();GardenCharacterMotion.bodies?.delete?.(model);}

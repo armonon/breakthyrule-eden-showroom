@@ -13716,16 +13716,16 @@ var Vd = [
 	0,
 	1
 ], Ud = (e, t, n) => Math.max(t, Math.min(n, e));
-function Wd(e, t) {
+function W(e, t) {
 	return e.L.hipY + t * (e.L.neckY - e.L.hipY);
 }
-function Gd(e, t) {
+function Wd(e, t) {
 	let n = [];
 	for (let r = 0; r < e.info.length; r++) e.regions[r] !== 255 && t(e.info[r], r) && n.push(e.p(r));
 	return n;
 }
-var W = (e) => e.region === L.torso || e.region === L.hips, Kd = (e) => W(e) || e.region === L.neck && e.tt < 1 || e.region === L.upperarm && e.t < .08 && e.tt > .78, qd = (e) => e.region === L.upperleg || e.region === L.lowerleg;
-function G(e, t, n = {}) {
+var G = (e) => e.region === L.torso || e.region === L.hips, Gd = (e) => G(e) || e.region === L.neck && e.tt < 1 || e.region === L.upperarm && e.t < .08 && e.tt > .78, Kd = (e) => e.region === L.upperleg || e.region === L.lowerleg;
+function K(e, t, n = {}) {
 	return {
 		name: e,
 		color: "#ffffff",
@@ -13738,31 +13738,31 @@ function G(e, t, n = {}) {
 		...n
 	};
 }
-function K(e, t, n, r = {}) {
+function q(e, t, n, r = {}) {
 	let i = `${n.pattern}_${n.color}_${n.color2}`;
-	return G(t, e.texture(i, () => Gt(n.pattern, n.color, n.color2)), {
+	return K(t, e.texture(i, () => Gt(n.pattern, n.color, n.color2)), {
 		roughness: n.pattern === "leather" ? .55 : n.pattern === "techwear" ? .6 : .88,
 		...r
 	});
 }
-var Jd = (e = "#5a3a22") => ({
+var qd = (e = "#5a3a22") => ({
 	pattern: "leather",
 	color: e,
 	color2: "#000000"
-}), Yd = {
+}), Jd = {
 	color: "#d9a441",
 	roughness: .32,
 	metalness: .9
-}, Xd = {
+}, Yd = {
 	color: "#9aa1a8",
 	roughness: .35,
 	metalness: .85
 };
-function Zd(e, t) {
+function Xd(e, t) {
 	return tt(e.body, e.faceVerts, t);
 }
-function Qd(e, t, n, r = !0) {
-	let i = Zd(e, t);
+function Zd(e, t, n, r = !0) {
+	let i = Xd(e, t);
 	return i ? [{
 		mesh: i.mesh,
 		material: n,
@@ -13770,7 +13770,7 @@ function Qd(e, t, n, r = !0) {
 		smooth: !0
 	}] : [];
 }
-var $d = (e, t) => ({
+var Qd = (e, t) => ({
 	origin: [
 		0,
 		t,
@@ -13778,7 +13778,7 @@ var $d = (e, t) => ({
 	],
 	normal: Vd
 });
-function ef(e, t) {
+function $d(e, t) {
 	let n = e.length, r = (Math.round((t + Math.PI) / (2 * Math.PI) * n) % n + n) % n, i = [
 		0,
 		0,
@@ -13792,10 +13792,10 @@ function ef(e, t) {
 		tan: o
 	};
 }
-function tf(e, t, n, r, i, a, o = 40, s = {}) {
-	let c = Gd(e, (e) => W(e) || qd(e)), l = Math.max(3, Math.ceil((t - n) / R(3))), u = [], d = null;
+function ef(e, t, n, r, i, a, o = 40, s = {}) {
+	let c = Wd(e, (e) => G(e) || Kd(e)), l = Math.max(3, Math.ceil((t - n) / R(3))), u = [], d = null;
 	for (let s = 0; s <= l; s++) {
-		let f = t + (n - t) * s / l, p = at(c, $d(e, f), {
+		let f = t + (n - t) * s / l, p = at(c, Qd(e, f), {
 			slab: R(2.5),
 			samples: o,
 			offset: r + i * (t - f),
@@ -13808,7 +13808,7 @@ function tf(e, t, n, r, i, a, o = 40, s = {}) {
 				0,
 				0
 			];
-			let t = at(c, $d(e, f), {
+			let t = at(c, Qd(e, f), {
 				slab: R(2.5),
 				samples: 16,
 				offset: 0
@@ -13847,7 +13847,7 @@ function tf(e, t, n, r, i, a, o = 40, s = {}) {
 		e.L.torsoZ
 	]);
 }
-function nf(e, t, n, r, i, a, o, s = .1) {
+function tf(e, t, n, r, i, a, o, s = .1) {
 	let [c, l] = e.axis(t, n), u = z.lerp(c, l, r);
 	return ct(e.verts(t, n).map((t) => e.p(t)), {
 		origin: u,
@@ -13858,7 +13858,7 @@ function nf(e, t, n, r, i, a, o, s = .1) {
 		slab: R(1.5)
 	});
 }
-function rf(e, t, n, r, i, a = 24) {
+function nf(e, t, n, r, i, a = 24) {
 	let [o, s] = e.axis(t, n);
 	return {
 		ring: at(e.verts(t, n).map((t) => e.p(t)), {
@@ -13872,14 +13872,14 @@ function rf(e, t, n, r, i, a = 24) {
 		dir: z.norm(z.sub(s, o))
 	};
 }
-function af(e, t, n = .55) {
+function rf(e, t, n = .55) {
 	let r = e.joint("neck01____head"), i = e.joint(`upperarm01${t > 0 ? ".L" : ".R"}____head`), a = z.add(z.lerp(r, i, n), [
 		0,
 		R(4),
 		0
 	]), o = [
 		-t * Math.abs(i[0]) * .9,
-		Wd(e, .15),
+		W(e, .15),
 		e.L.torsoZ
 	];
 	return {
@@ -13887,8 +13887,8 @@ function af(e, t, n = .55) {
 		normal: z.norm(z.cross(z.sub(a, o), Hd))
 	};
 }
-var of = (e, t) => Gd(e, (e) => W(e) || e.region === L.upperarm && e.side === t && e.t < .3);
-function sf(e, t, n, r, i, a) {
+var af = (e, t) => Wd(e, (e) => G(e) || e.region === L.upperarm && e.side === t && e.t < .3);
+function of(e, t, n, r, i, a) {
 	let o = [];
 	for (let { p: s, tangent: c, i: l } of mt(e, n, t)) {
 		let e = ut(s, z.norm(z.sub(s, a)), c), t = l % i + .5;
@@ -13901,18 +13901,18 @@ function sf(e, t, n, r, i, a) {
 	}
 	return B(o);
 }
-function cf(e) {
-	return e.underwear ? Qd(e, {
-		covers: (e) => W(e) && e.t < .12 || e.region === L.upperleg && e.t < .1,
+function sf(e) {
+	return e.underwear ? Zd(e, {
+		covers: (e) => G(e) && e.t < .12 || e.region === L.upperleg && e.t < .1,
 		offset: R(.3),
 		tile: .2
-	}, K(e, "Briefs", {
+	}, q(e, "Briefs", {
 		pattern: "solid",
 		color: "#4a3424",
 		color2: "#000000"
 	})) : [];
 }
-function lf(e, t, n, r, i = R(.1)) {
+function cf(e, t, n, r, i = R(.1)) {
 	let a = e.verts(L.foot, t).map((t) => e.p(t));
 	if (!a.length) return null;
 	let o = Infinity;
@@ -13958,7 +13958,7 @@ function lf(e, t, n, r, i = R(.1)) {
 		f(l, !0)
 	]), p);
 }
-function uf(e, t, n, r, i = .95) {
+function lf(e, t, n, r, i = .95) {
 	let a = Math.max(1, Math.round(i / r)), o = e.positions, s = new Xe(), c = new Uint32Array(e.faceVerts.length);
 	for (let i = 0, l = 0; i < e.faceSizes.length; l += e.faceSizes[i++]) {
 		let u = e.faceSizes[i], d = [];
@@ -13976,7 +13976,7 @@ function uf(e, t, n, r, i = .95) {
 		uvs: Float32Array.from(s.data)
 	};
 }
-function df(e, t, n, r = () => !1) {
+function uf(e, t, n, r = () => !1) {
 	let i = e.body, a = R(3), o = (e, t, n) => `${Math.floor(e / a)},${Math.floor(t / a)},${Math.floor(n / a)}`, s = /* @__PURE__ */ new Map();
 	for (let e = 0; e < i.regions.length; e++) {
 		let t = i.p(e), n = o(t[0], t[1], t[2]);
@@ -14034,7 +14034,7 @@ function df(e, t, n, r = () => !1) {
 }
 //#endregion
 //#region ../vendor/3d-gen/src/core/garments/bags.ts
-function ff(e, t, n, r, i, a = 32, o = 4) {
+function df(e, t, n, r, i, a = 32, o = 4) {
 	let s = [];
 	for (let c = 0; c < a; c++) {
 		let l = c / a * Math.PI * 2, u = Math.cos(l), d = Math.sin(l);
@@ -14046,11 +14046,11 @@ function ff(e, t, n, r, i, a = 32, o = 4) {
 	}
 	return s;
 }
-function pf(e, t, n, r, i, a = .08) {
+function ff(e, t, n, r, i, a = .08) {
 	let o = [];
 	for (let s = 0; s <= 10; s++) {
 		let c = s / 10, l = e + (t - e) * c, u = Math.sin(Math.PI * Math.min(1, Math.max(.12, c))) ** .35, d = 1 + a * Math.sin(Math.PI * c), f = i / 2 * u * d;
-		o.push(ff(0, l, n(l) - f, r / 2 * (.85 + .15 * u) * (1 + .03 * Math.sin(Math.PI * c)), f));
+		o.push(df(0, l, n(l) - f, r / 2 * (.85 + .15 * u) * (1 + .03 * Math.sin(Math.PI * c)), f));
 	}
 	let s = (e) => {
 		let t = [
@@ -14075,9 +14075,9 @@ function pf(e, t, n, r, i, a = .08) {
 		n((e + t) / 2) - i / 2
 	]);
 }
-function mf(e, t) {
-	let n = e.body, r = n.L.shoulderX, i = R(32), a = R(15), o = Wd(n, .88), s = Wd(n, .22), c = [
-		...Gd(n, (e) => W(e) || e.region === L.neck || e.region === L.upperarm && e.t < .12),
+function pf(e, t) {
+	let n = e.body, r = n.L.shoulderX, i = R(32), a = R(15), o = W(n, .88), s = W(n, .22), c = [
+		...Wd(n, (e) => G(e) || e.region === L.neck || e.region === L.upperarm && e.t < .12),
 		...e.worn ?? [],
 		...e.jacket ?? []
 	], l = R(2), u = [];
@@ -14091,10 +14091,10 @@ function mf(e, t) {
 	let d = (e) => {
 		let t = Ud((e - (s - l)) / l, 0, u.length - 1.001), n = Math.floor(t);
 		return u[n] + (u[n + 1] - u[n]) * (t - n) - R(.3);
-	}, f = K(e, "Backpack", t, { roughness: .9 }), p = G("Backpack straps", null, {
+	}, f = q(e, "Backpack", t, { roughness: .9 }), p = K("Backpack straps", null, {
 		color: t.color2,
 		roughness: .85
-	}), m = pf(s, o, d, i, a), h = pf(o - R(13), o + R(1.5), (e) => d(e) - a * .06, i * .98, a * 1.12, .02), g = pf(s + R(4), s + R(19), (e) => d(e) - a * .85, i * .7, R(6.5), .15), _ = [];
+	}), m = ff(s, o, d, i, a), h = ff(o - R(13), o + R(1.5), (e) => d(e) - a * .06, i * .98, a * 1.12, .02), g = ff(s + R(4), s + R(19), (e) => d(e) - a * .85, i * .7, R(6.5), .15), _ = [];
 	for (let e of [-i * .22, i * .22]) _.push(ft(ut([
 		e,
 		o - R(12),
@@ -14112,9 +14112,9 @@ function mf(e, t) {
 		R(1),
 		R(.25)
 	], 1));
-	let v = [], y = [...Gd(n, W), ...[...e.worn ?? [], ...e.jacket ?? []].filter((e) => Math.abs(e[0]) < .95 * r)], b = /* @__PURE__ */ new Map(), x = (e) => {
+	let v = [], y = [...Wd(n, G), ...[...e.worn ?? [], ...e.jacket ?? []].filter((e) => Math.abs(e[0]) < .95 * r)], b = /* @__PURE__ */ new Map(), x = (e) => {
 		let t = Math.round(e / R(1));
-		return b.has(t) || b.set(t, at(y, $d(n, t * R(1)), {
+		return b.has(t) || b.set(t, at(y, Qd(n, t * R(1)), {
 			slab: R(1.2),
 			samples: 96,
 			offset: R(.8)
@@ -14124,7 +14124,7 @@ function mf(e, t) {
 		let t = at(c, {
 			origin: [
 				e * .55 * r,
-				Wd(n, .85),
+				W(n, .85),
 				n.L.torsoZ
 			],
 			normal: [
@@ -14143,7 +14143,7 @@ function mf(e, t) {
 			offset: R(.8)
 		});
 		if (!t) continue;
-		let l = Wd(n, .72), u = Wd(n, .85), f = t.map((e) => ({
+		let l = W(n, .72), u = W(n, .85), f = t.map((e) => ({
 			p: e,
 			a: Math.atan2(e[1] - u, e[2] - n.L.torsoZ)
 		})).filter((e) => e.a > -Math.PI / 2 && (e.p[2] < n.L.torsoZ ? e.p[1] > o - R(4) : e.p[1] > l)).sort((e, t) => t.a - e.a).map((e) => e.p);
@@ -14152,7 +14152,7 @@ function mf(e, t) {
 			e * i * .42,
 			m,
 			d(m) - a * .3
-		], g = Math.atan2(h[0], h[2] - n.L.torsoZ), _ = Wd(n, .6), y = Wd(n, .42), b = (e) => {
+		], g = Math.atan2(h[0], h[2] - n.L.torsoZ), _ = W(n, .6), y = W(n, .42), b = (e) => {
 			let t = Ud(e, 0, 1);
 			return t * t * (3 - 2 * t);
 		}, S = [], C = (t, n, r) => {
@@ -14208,7 +14208,7 @@ function mf(e, t) {
 				e[1],
 				a[2] + o[2] * s
 			] : e;
-		}), E = [...w(f, 2), ...T], D = Wd(n, .8), O = E.map((e) => z.norm(z.sub(e, [
+		}), E = [...w(f, 2), ...T], D = W(n, .8), O = E.map((e) => z.norm(z.sub(e, [
 			e[0] * (e[1] > D ? .6 : 0),
 			Math.min(e[1], D),
 			n.L.torsoZ
@@ -14217,7 +14217,7 @@ function mf(e, t) {
 	}
 	let S = [
 		0,
-		Wd(n, .75),
+		W(n, .75),
 		n.L.torsoZ
 	], C = (e) => {
 		let t = new Float32Array(e.positions.length);
@@ -14240,7 +14240,7 @@ function mf(e, t) {
 		},
 		{
 			mesh: E,
-			material: G("Backpack buckles", null, {
+			material: K("Backpack buckles", null, {
 				color: "#2b2a26",
 				roughness: .5,
 				metalness: .4
@@ -14257,7 +14257,7 @@ function mf(e, t) {
 		}] : []
 	];
 }
-var hf = [{
+var mf = [{
 	id: "backpack",
 	label: "Canvas backpack",
 	slot: "bag",
@@ -14268,8 +14268,8 @@ var hf = [{
 	],
 	color: "#5d5b3e",
 	color2: "#3d3b2a",
-	build: mf
-}], gf = class {
+	build: pf
+}], hf = class {
 	dir;
 	cells = /* @__PURE__ */ new Map();
 	tris = [];
@@ -14369,7 +14369,7 @@ var hf = [{
 		}
 		return r;
 	}
-}, _f = {
+}, gf = {
 	front: [
 		0,
 		0,
@@ -14391,7 +14391,7 @@ var hf = [{
 		0
 	]
 };
-function vf(e, t, n, r = 2) {
+function _f(e, t, n, r = 2) {
 	let i = e.length, a = e[0].length, o = (e, t) => e[0] * t[0] + e[1] * t[1] + e[2] * t[2], s = e.map((e) => e.map((e) => [...e]));
 	if (r) {
 		let e = [];
@@ -14474,7 +14474,7 @@ function vf(e, t, n, r = 2) {
 		];
 	}));
 }
-function yf(e, t) {
+function vf(e, t) {
 	let n = e.length, r = e[0].length, i = new Xe(), a = [], o = [];
 	for (let t = 0; t < n; t++) {
 		a.push([0]);
@@ -14504,7 +14504,7 @@ function yf(e, t) {
 		uvs: Float32Array.from(i.data)
 	};
 }
-function bf(e) {
+function yf(e) {
 	let t = e.length, n = e[0].length, r = [];
 	for (let t = 0; t < n; t++) r.push(e[0][t]);
 	for (let i = 1; i < t; i++) r.push(e[i][n - 1]);
@@ -14512,7 +14512,7 @@ function bf(e) {
 	for (let n = t - 2; n > 0; n--) r.push(e[n][0]);
 	return r;
 }
-var xf = class {
+var bf = class {
 	tris = [];
 	constructor(e, t, n) {
 		for (let r = 0; r < t.length / 4; r++) {
@@ -14593,12 +14593,12 @@ var xf = class {
 		}
 		return n;
 	}
-}, Sf = (e, t) => {
+}, xf = (e, t) => {
 	let n = new Float32Array(e.positions.length);
 	for (let e = 0; e < n.length; e += 3) n.set(t, e);
 	return n;
 };
-function Cf(e, t, n, r, i, a = 40, o = 4) {
+function Sf(e, t, n, r, i, a = 40, o = 4) {
 	let s = [];
 	for (let c = 0; c < a; c++) {
 		let l = c / a * Math.PI * 2, u = Math.cos(l), d = Math.sin(l), f = Math.sign(u) * Math.abs(u) ** (2 / o) * r, p = Math.sign(d) * Math.abs(d) ** (2 / o) * i;
@@ -14606,7 +14606,7 @@ function Cf(e, t, n, r, i, a = 40, o = 4) {
 	}
 	return s;
 }
-function wf(e, t, n) {
+function Cf(e, t, n) {
 	let r = [
 		0,
 		0,
@@ -14624,7 +14624,7 @@ function wf(e, t, n) {
 		tileV: .05
 	}), z.madd(r, t, -1));
 }
-function Tf(e, t, n, r, i, a, o = 48) {
+function wf(e, t, n, r, i, a, o = 48) {
 	let s = [];
 	for (let c = 0; c < o; c++) {
 		let l = c / o * Math.PI * 2, u = Math.cos(l), d = Math.sin(l), f = u * r, p = d >= 0 ? Math.abs(d) ** .45 * i * .72 : -(Math.abs(d) ** .85) * i * (1 + .16 * -a * u);
@@ -14632,7 +14632,7 @@ function Tf(e, t, n, r, i, a, o = 48) {
 	}
 	return s;
 }
-function Ef(e, t, n, r, i, a, o = 48) {
+function Tf(e, t, n, r, i, a, o = 48) {
 	let s = [];
 	for (let c = 0; c < o; c++) {
 		let l = c / o * Math.PI * 2, u = Math.cos(l), d = Math.sin(l), f = u * a, p = Math.max(0, f), m = Math.max(0, d), h = Math.sign(u) * Math.abs(u) ** .75 * r, g = i * .3 * f, _ = i * .6 * p ** 4 * m ** .35, v = d >= 0 ? d ** .6 * i * .75 + g + _ : -(Math.abs(d) ** .9) * i * (1 - .35 * p) + g * .6;
@@ -14640,33 +14640,33 @@ function Ef(e, t, n, r, i, a, o = 48) {
 	}
 	return s;
 }
-var Df = {
+var Ef = {
 	name: "Sunglasses",
 	rx: R(2.9),
 	ry: R(2.3),
-	outline: (e, t, n, r, i) => Cf(e, t, n, r, i),
+	outline: (e, t, n, r, i) => Sf(e, t, n, r, i),
 	rim: R(.16),
 	arm: R(.18),
 	aviator: !1
-}, Of = {
+}, Df = {
 	name: "Sleek sunglasses",
 	rx: R(2.9),
 	ry: R(1.9),
-	outline: Ef,
+	outline: Tf,
 	rim: R(.22),
 	arm: R(.16),
 	aviator: !1,
 	acetate: !0
-}, kf = {
+}, Of = {
 	name: "Aviators",
 	rx: R(2.95),
 	ry: R(2.55),
-	outline: Tf,
+	outline: wf,
 	rim: R(.085),
 	arm: R(.1),
 	aviator: !0
 };
-function Af(e, t, n) {
+function kf(e, t, n) {
 	let r = e.body, i = r.joint("eye.R____head"), a = r.joint("eye.L____head"), o = Math.max(r.joint("eye.L____tail")[2], r.joint("eye.R____tail")[2]), s = r.verts(L.head).map((e) => r.p(e)), c = (a[1] + i[1]) / 2, l = o;
 	for (let e of s) Math.abs(e[0]) < R(.6) && Math.abs(e[1] - c) < R(.8) && (l = Math.max(l, e[2]));
 	let u = Math.max(o + R(1), l + R(.15)), d = [], f = [], p = [], m = [];
@@ -14684,7 +14684,7 @@ function Af(e, t, n) {
 			c - R(.2),
 			u - Math.abs(t[0]) * Math.sin(Math.abs(r)) * .4
 		], h = n.outline(l, i, a, n.rx, n.ry, e);
-		d.push(wf(h, o, R(.25))), f.push(V([...h, h[0]], n.rim, !1, 6)), m.push(z.madd(z.madd(l, i, -e * n.rx * .62), a, n.ry * .62));
+		d.push(Cf(h, o, R(.25))), f.push(V([...h, h[0]], n.rim, !1, 6)), m.push(z.madd(z.madd(l, i, -e * n.rx * .62), a, n.ry * .62));
 		let g = [
 			e * .5,
 			c,
@@ -14755,7 +14755,7 @@ function Af(e, t, n) {
 			], [.5, .5], 8, 4));
 		}
 	}
-	let g = G(`${n.name} frame`, null, n.acetate ? {
+	let g = K(`${n.name} frame`, null, n.acetate ? {
 		color: t.color2,
 		roughness: .12,
 		metalness: 0
@@ -14763,7 +14763,7 @@ function Af(e, t, n) {
 		color: t.color2,
 		roughness: .25,
 		metalness: .85
-	}), _ = G(`${n.name} lenses`, null, {
+	}), _ = K(`${n.name} lenses`, null, {
 		color: t.color,
 		roughness: .04,
 		metalness: .3,
@@ -14781,14 +14781,14 @@ function Af(e, t, n) {
 	return [{
 		mesh: y,
 		material: g,
-		skinAt: Sf(y, v)
+		skinAt: xf(y, v)
 	}, {
 		mesh: b,
 		material: _,
-		skinAt: Sf(b, v)
+		skinAt: xf(b, v)
 	}];
 }
-function jf(e, t, n, r, i) {
+function Af(e, t, n, r, i) {
 	let a = e.verts(L.foot, t).map((t) => e.p(t));
 	if (!a.length) return null;
 	let o = Infinity;
@@ -14848,13 +14848,13 @@ function jf(e, t, n, r, i) {
 		c[2]
 	]);
 }
-function Mf(e, t = "#d8c39a", n = "#c9963a") {
+function jf(e, t = "#d8c39a", n = "#c9963a") {
 	let r = e.body, i = e.faceVerts, a = [], o = [];
 	for (let e of [1, -1]) {
-		let t = (t) => r.regions[i[t * 4]] === L.foot && r.info[i[t * 4]].side === e, n = jf(r, e, new gf(r, i, t, "below"), R(1.6), R(.45));
+		let t = (t) => r.regions[i[t * 4]] === L.foot && r.info[i[t * 4]].side === e, n = Af(r, e, new hf(r, i, t, "below"), R(1.6), R(.45));
 		if (!n) continue;
 		a.push(n);
-		let s = e > 0 ? ".L" : ".R", c = new gf(r, i, t, "above"), l = r.verts(L.foot, e).map((e) => r.p(e)), u = Infinity;
+		let s = e > 0 ? ".L" : ".R", c = new hf(r, i, t, "above"), l = r.verts(L.foot, e).map((e) => r.p(e)), u = Infinity;
 		for (let e of l) u = Math.min(u, e[1]);
 		let d = r.joint(`toe1-1${s}____head`), f = r.joint(`toe2-1${s}____head`), [p, m] = r.axis(L.foot, e), h = z.norm([
 			m[0] - p[0],
@@ -14893,24 +14893,24 @@ function Mf(e, t = "#d8c39a", n = "#c9963a") {
 	let s = e.texture(`solid_${t}`, () => Gt("solid", t, t));
 	return [...a.length ? [{
 		mesh: B(a),
-		material: G("Flip-flop soles", s, { roughness: .75 }),
+		material: K("Flip-flop soles", s, { roughness: .75 }),
 		ground: !0
 	}] : [], ...o.length ? [{
 		mesh: B(o),
-		material: G("Flip-flop straps", null, {
+		material: K("Flip-flop straps", null, {
 			color: n,
 			roughness: .35,
 			metalness: .5
 		})
 	}] : []];
 }
-function Nf(e, t) {
+function Mf(e, t) {
 	let n = e.body, r = e.faceVerts, i = [], a = [];
 	for (let e of [1, -1]) {
-		let t = (t) => n.regions[r[t * 4]] === L.foot && n.info[r[t * 4]].side === e, o = lf(n, e, R(2.2), R(.6), R(.2));
+		let t = (t) => n.regions[r[t * 4]] === L.foot && n.info[r[t * 4]].side === e, o = cf(n, e, R(2.2), R(.6), R(.2));
 		if (!o) continue;
 		i.push(o);
-		let s = new gf(n, r, t, "above"), c = n.verts(L.foot, e).map((e) => n.p(e)), l = Infinity;
+		let s = new hf(n, r, t, "above"), c = n.verts(L.foot, e).map((e) => n.p(e)), l = Infinity;
 		for (let e of c) l = Math.min(l, e[1]);
 		let [u, d] = n.axis(L.foot, e), f = z.norm([
 			d[0] - u[0],
@@ -14953,10 +14953,10 @@ function Nf(e, t) {
 			a.push(_t(i, c, R(e < .6 ? 3.6 : 3), R(.35)));
 		}
 	}
-	let o = K(e, "Slide straps", t, { roughness: .45 });
+	let o = q(e, "Slide straps", t, { roughness: .45 });
 	return [...i.length ? [{
 		mesh: B(i),
-		material: G("Slide soles", null, {
+		material: K("Slide soles", null, {
 			color: t.color2,
 			roughness: .7
 		}),
@@ -14969,15 +14969,15 @@ function Nf(e, t) {
 		}
 	}] : []];
 }
-var Pf = {
+var Nf = {
 	id: "slides",
 	label: "Leather slides",
 	slot: "feet",
 	patterns: ["nappa", "leather"],
 	color: "#151515",
 	color2: "#2a2522",
-	build: Nf
-}, Ff = [
+	build: Mf
+}, Pf = [
 	{
 		id: "sunglasses",
 		label: "Sunglasses",
@@ -14985,7 +14985,7 @@ var Pf = {
 		patterns: ["solid"],
 		color: "#1a1410",
 		color2: "#c9963a",
-		build: (e, t) => Af(e, t, Df)
+		build: (e, t) => kf(e, t, Ef)
 	},
 	{
 		id: "sunglasses_sleek",
@@ -14994,7 +14994,7 @@ var Pf = {
 		patterns: ["solid"],
 		color: "#17110e",
 		color2: "#141414",
-		build: (e, t) => Af(e, t, Of)
+		build: (e, t) => kf(e, t, Df)
 	},
 	{
 		id: "aviators",
@@ -15003,10 +15003,10 @@ var Pf = {
 		patterns: ["solid"],
 		color: "#3b2a1c",
 		color2: "#d8b25a",
-		build: (e, t) => Af(e, t, kf)
+		build: (e, t) => kf(e, t, Of)
 	}
-], If = 24 * Math.PI / 180;
-function Lf(e, t, n) {
+], Ff = 24 * Math.PI / 180;
+function If(e, t, n) {
 	let r = e[1] - t[1], i = e[2] - t[2];
 	return [
 		e[0],
@@ -15014,12 +15014,12 @@ function Lf(e, t, n) {
 		t[2] + r * Math.sin(n) + i * Math.cos(n)
 	];
 }
-function Rf(e, t, n) {
+function Lf(e, t, n) {
 	let r = qe(e, new Float32Array(e.length), t, n), i = new Float32Array(e);
 	for (let e of [1, -1]) {
-		let t = r.joint(`foot${e > 0 ? ".L" : ".R"}____head`), n = Lf(r.joint(`toe3-1${e > 0 ? ".L" : ".R"}____head`), t, If), a = (e, a, o) => {
-			let s = Lf(r.p(e), t, If * a);
-			o && (s = Lf(s, n, -If * o)), i.set(s, e * 3);
+		let t = r.joint(`foot${e > 0 ? ".L" : ".R"}____head`), n = If(r.joint(`toe3-1${e > 0 ? ".L" : ".R"}____head`), t, Ff), a = (e, a, o) => {
+			let s = If(r.p(e), t, Ff * a);
+			o && (s = If(s, n, -Ff * o)), i.set(s, e * 3);
 		};
 		for (let t of r.verts(L.foot, e)) {
 			let e = r.info[t].t;
@@ -15032,7 +15032,7 @@ function Rf(e, t, n) {
 	}
 	e.set(i);
 }
-function zf(e, t, n) {
+function Rf(e, t, n) {
 	let r = e.verts(L.foot, t).map((t) => e.p(t));
 	if (!r.length) return null;
 	let [i, a] = e.axis(L.foot, t), o = z.norm([
@@ -15141,7 +15141,7 @@ function zf(e, t, n) {
 			return l(a + Math.cos(n) * i * 1.15, r, ee.zc + Math.sin(n) * i);
 		}));
 	}
-	return ne.push(ne[8].map((e) => z.lerp(e, Vf(ne[8]), .98))), {
+	return ne.push(ne[8].map((e) => z.lerp(e, Bf(ne[8]), .98))), {
 		upper: E,
 		trim: O,
 		sole: F,
@@ -15156,11 +15156,11 @@ function zf(e, t, n) {
 		mid: z.lerp(i, a, .45)
 	};
 }
-function Bf(e, t) {
-	let n = e.body, r = K(e, "Heels", t, { roughness: t.pattern === "patent" ? .15 : .32 }), i = Infinity;
+function zf(e, t) {
+	let n = e.body, r = q(e, "Heels", t, { roughness: t.pattern === "patent" ? .15 : .32 }), i = Infinity;
 	for (let e of n.verts(L.foot)) i = Math.min(i, n.coords[e * 3 + 1]);
 	i -= R(.45);
-	let a = [1, -1].map((e) => zf(n, e, i)).filter((e) => !!e);
+	let a = [1, -1].map((e) => Rf(n, e, i)).filter((e) => !!e);
 	if (a.length < 2) return [];
 	let o = a.map((e) => e.mid), s = (e) => {
 		let t = e.positions, n = new Float32Array(t.length);
@@ -15183,7 +15183,7 @@ function Bf(e, t) {
 		}
 		l[t] = +!!r;
 	}
-	let u = parseInt(t.color.slice(1), 16), d = (e) => Math.round((u >> e & 255) * .45), f = G("Heel soles", null, {
+	let u = parseInt(t.color.slice(1), 16), d = (e) => Math.round((u >> e & 255) * .45), f = K("Heel soles", null, {
 		color: "#" + (d(16) << 16 | d(8) << 8 | d(0)).toString(16).padStart(6, "0"),
 		roughness: .5
 	});
@@ -15197,7 +15197,7 @@ function Bf(e, t) {
 		...c((e) => e.heel, r, { ground: !0 })
 	];
 }
-function Vf(e) {
+function Bf(e) {
 	let t = [
 		0,
 		0,
@@ -15206,7 +15206,7 @@ function Vf(e) {
 	for (let n of e) t = z.add(t, z.scale(n, 1 / e.length));
 	return t;
 }
-var Hf = {
+var Vf = {
 	id: "heels",
 	label: "High heels (pointed pumps)",
 	slot: "feet",
@@ -15217,11 +15217,11 @@ var Hf = {
 	],
 	color: "#c9a07a",
 	color2: "#000000",
-	build: Bf
+	build: zf
 };
 //#endregion
 //#region ../vendor/3d-gen/src/core/garments/last.ts
-function Uf(e, t, n) {
+function Hf(e, t, n) {
 	let r = t > 0 ? ".L" : ".R", i = e.verts(L.foot, t).map((t) => e.p(t));
 	if (!i.length) return null;
 	let a = e.joint(`foot${r}____head`), o = -Infinity;
@@ -15312,7 +15312,7 @@ function Uf(e, t, n) {
 		rim: [...O.reverse(), ...k]
 	};
 }
-function Wf(e, t, n = .55) {
+function Uf(e, t, n = .55) {
 	let { N: r, world: i, sx0: a, sx1: o, zLo: s, zHi: c, fa: l, Z: u, X: d } = e, f = [];
 	for (let e = 0; e <= r; e++) f.push(i(a + (o - a) * e / r, 0, c[e] + t));
 	for (let e = r; e >= 0; e--) f.push(i(a + (o - a) * e / r, 0, s[e] - t));
@@ -15343,7 +15343,7 @@ function Wf(e, t, n = .55) {
 		centre: p
 	};
 }
-function Gf(e, t) {
+function Wf(e, t) {
 	let n = [
 		0,
 		0,
@@ -15357,7 +15357,7 @@ function Gf(e, t) {
 		tileV: .1
 	});
 }
-function Kf(e, t, n, r) {
+function Gf(e, t, n, r) {
 	let { rings: i, N: a, M: o } = e, s = i[Math.floor(t)], c = i[Math.min(a, Math.floor(t) + 1)], l = t - Math.floor(t), u = (e) => {
 		let t = Math.floor(n), r = n - t;
 		return z.lerp(e[(t % o + o) % o], e[((t + 1) % o + o) % o], r);
@@ -15369,7 +15369,7 @@ function Kf(e, t, n, r) {
 	for (let e of s) f = z.add(f, z.scale(e, 1 / s.length));
 	return z.madd(d, z.norm(z.sub(d, f)), r);
 }
-function qf(e, t) {
+function Kf(e, t) {
 	let n = new Float32Array(e.positions.length);
 	for (let r = 0; r < n.length; r += 3) {
 		let i = 0, a = Infinity;
@@ -15380,7 +15380,7 @@ function qf(e, t) {
 	}
 	return n;
 }
-function Jf(e, t, n = Infinity) {
+function qf(e, t, n = Infinity) {
 	let r = new Uint8Array(t.length / 4);
 	for (let i = 0; i < r.length; i++) {
 		if (e.regions[t[i * 4]] !== L.foot) continue;
@@ -15392,8 +15392,8 @@ function Jf(e, t, n = Infinity) {
 }
 //#endregion
 //#region ../vendor/3d-gen/src/core/garments/sneakers.ts
-function Yf(e, t) {
-	let n = Uf(e, t, {
+function Jf(e, t) {
+	let n = Hf(e, t, {
 		margin: R(.9),
 		toeH: R(4.4),
 		instep: R(1.4),
@@ -15403,7 +15403,7 @@ function Yf(e, t) {
 		toeFrom: .78
 	});
 	if (!n) return null;
-	let { rings: r, N: i, M: a, X: o, Z: s, world: c, minY: l, sx0: u, sx1: d, collarY: f, legLow: p, foot: m } = n, h = d - u, { level: g, zMid: _ } = Wf(n, R(1.3)), v = l + R(1.5), y = l - R(2.4), b = [
+	let { rings: r, N: i, M: a, X: o, Z: s, world: c, minY: l, sx0: u, sx1: d, collarY: f, legLow: p, foot: m } = n, h = d - u, { level: g, zMid: _ } = Uf(n, R(1.3)), v = l + R(1.5), y = l - R(2.4), b = [
 		g(v, R(.25)),
 		g(v - R(.15), 0),
 		g(y + R(.4), 0),
@@ -15415,18 +15415,18 @@ function Yf(e, t) {
 			tileU: .12,
 			tileV: .05
 		}),
-		Gf(b[0], !0),
-		Gf(b[b.length - 1], !1)
+		Wf(b[0], !0),
+		Wf(b[b.length - 1], !1)
 	]), c(u + h / 2, l - R(.5), _)), S = [g(y, R(.45)), g(y - R(.45), R(.6))], C = st(B([ot(S, {
 		closedAround: !0,
 		tileU: .12,
 		tileV: .05
-	}), Gf(S[1], !1)]), c(u + h / 2, y, _)), w = [], T = a * .17, E = a * .33, D = (e) => i * (.3 + e * .065), O = (e, t, r, i) => {
+	}), Wf(S[1], !1)]), c(u + h / 2, y, _)), w = [], T = a * .17, E = a * .33, D = (e) => i * (.3 + e * .065), O = (e, t, r, i) => {
 		let a = [];
-		for (let o = 0; o <= 1.0001; o += .25) a.push(Kf(n, D(e) + (D(r) - D(e)) * o, t + (i - t) * o, R(.45) + R(.15) * Math.sin(Math.PI * o)));
+		for (let o = 0; o <= 1.0001; o += .25) a.push(Gf(n, D(e) + (D(r) - D(e)) * o, t + (i - t) * o, R(.45) + R(.15) * Math.sin(Math.PI * o)));
 		return V(a, R(.26), !1, 5);
 	}, k = [];
-	for (let e = 0; e < 6; e++) k.push([Kf(n, D(e), T, R(.25)), Kf(n, D(e), E, R(.25))]), w.push(O(e, T, e, E)), e < 5 && w.push(O(e, T, e + 1, E), O(e, E, e + 1, T));
+	for (let e = 0; e < 6; e++) k.push([Gf(n, D(e), T, R(.25)), Gf(n, D(e), E, R(.25))]), w.push(O(e, T, e, E)), e < 5 && w.push(O(e, T, e + 1, E), O(e, E, e + 1, T));
 	for (let [e, t] of k) for (let n of [e, t]) {
 		let e = [];
 		for (let t = 0; t <= 10; t++) {
@@ -15447,7 +15447,7 @@ function Yf(e, t) {
 			f + R(1.6),
 			A[2] - o[2] * R(.6)
 		]
-	], R(1.5), !1, 10), N = at(p.length ? p : m, $d(e, f + R(.2)), {
+	], R(1.5), !1, 10), N = at(p.length ? p : m, Qd(e, f + R(.2)), {
 		slab: R(1.2),
 		samples: 32,
 		offset: R(.7)
@@ -15478,55 +15478,55 @@ function Yf(e, t) {
 		mid: n.mid
 	};
 }
-function Xf(e, t) {
-	let n = e.body, r = t.pattern !== "nappa", i = t.color2, a = r ? "#8f8a80" : "#cfcdc8", o = r ? "#b3ada1" : "#e9e6df", s = K(e, "Sneaker leather", t, { roughness: t.pattern === "nappa" ? .45 : .85 }), c = [1, -1].map((e) => Yf(n, e)).filter((e) => !!e);
+function Yf(e, t) {
+	let n = e.body, r = t.pattern !== "nappa", i = t.color2, a = r ? "#8f8a80" : "#cfcdc8", o = r ? "#b3ada1" : "#e9e6df", s = q(e, "Sneaker leather", t, { roughness: t.pattern === "nappa" ? .45 : .85 }), c = [1, -1].map((e) => Jf(n, e)).filter((e) => !!e);
 	if (c.length < 2) return [];
 	let l = (e, t) => {
 		let n = B(c.map(e));
 		return {
 			mesh: n,
-			skinAt: qf(n, c.map((e) => e.mid)),
+			skinAt: Kf(n, c.map((e) => e.mid)),
 			...t
 		};
 	};
 	return [
 		l((e) => e.upper, {
 			material: s,
-			hides: Jf(n, e.faceVerts)
+			hides: qf(n, e.faceVerts)
 		}),
 		l((e) => e.sole, {
-			material: G("Sneaker midsole", null, {
+			material: K("Sneaker midsole", null, {
 				color: i,
 				roughness: .6
 			}),
 			ground: !0
 		}),
 		l((e) => e.outsole, {
-			material: G("Sneaker outsole", null, {
+			material: K("Sneaker outsole", null, {
 				color: a,
 				roughness: .85
 			}),
 			ground: !0
 		}),
-		l((e) => e.laces, { material: G("Sneaker laces", null, {
+		l((e) => e.laces, { material: K("Sneaker laces", null, {
 			color: o,
 			roughness: .9
 		}) }),
 		l((e) => e.collar, { material: s })
 	];
 }
-var Zf = {
+var Xf = {
 	id: "sneakers",
 	label: "Sneakers",
 	slot: "feet",
 	patterns: ["nappa", "workwear"],
 	color: "#f3f2ee",
 	color2: "#f7f7f5",
-	build: Xf
+	build: Yf
 };
 //#endregion
 //#region ../vendor/3d-gen/src/core/garments/dress-shoes.ts
-function Qf(e, t, n, r, i) {
+function Zf(e, t, n, r, i) {
 	let a = [];
 	for (let i = 0; i <= 14; i++) {
 		let o = i / 14 * Math.PI * 2;
@@ -15534,8 +15534,8 @@ function Qf(e, t, n, r, i) {
 	}
 	return V(a, i, !1, 6);
 }
-function $f(e) {
-	let { X: t, world: n, minY: r, sx0: i, sx1: a, fa: o } = e, s = a - i, { level: c, zMid: l } = Wf(e, R(.4), .45), u = (e) => (z.dot(z.sub(e, o), t) - i) / s, d = [
+function Qf(e) {
+	let { X: t, world: n, minY: r, sx0: i, sx1: a, fa: o } = e, s = a - i, { level: c, zMid: l } = Uf(e, R(.4), .45), u = (e) => (z.dot(z.sub(e, o), t) - i) / s, d = [
 		c(r + R(.25), R(.25)),
 		c(r + R(.1), 0),
 		c(r - R(.5), 0),
@@ -15554,12 +15554,12 @@ function $f(e) {
 			tileU: .12,
 			tileV: .05
 		}),
-		Gf(d[0], !0),
-		Gf(d[3], !1)
+		Wf(d[0], !0),
+		Wf(d[3], !1)
 	]), n(i + s / 2, r - R(.8), l));
 }
-function ep(e, t) {
-	let n = Uf(e, t, {
+function $f(e, t) {
+	let n = Hf(e, t, {
 		margin: R(.55),
 		toeH: R(3.6),
 		instep: R(.9),
@@ -15573,16 +15573,16 @@ function ep(e, t) {
 		}
 	});
 	if (!n) return null;
-	let { N: r, M: i, X: a, minY: o } = n, s = $f(n), c = [];
+	let { N: r, M: i, X: a, minY: o } = n, s = Qf(n), c = [];
 	for (let e = 0; e <= 24; e++) {
 		let t = e / 24 * Math.PI;
-		c.push(Kf(n, r * (.56 + .34 * Math.sin(t)), i * (.25 + .15 * Math.cos(t)), R(.08)));
+		c.push(Gf(n, r * (.56 + .34 * Math.sin(t)), i * (.25 + .15 * Math.cos(t)), R(.08)));
 	}
-	let l = B([V(c, R(.2), !1, 6), n.rim.length > 2 ? V(n.rim, R(.3), !1, 6) : null]), u = r * .6, d = i * .13, f = i * .37, p = Kf(n, u, d, R(.35)), m = Kf(n, u, f, R(.35)), h = z.norm(z.sub(m, p)), g = z.norm(z.sub(p, Kf(n, u, d, 0))), _ = z.norm(z.sub(m, Kf(n, u, f, 0))), v = [];
-	for (let e = 0; e <= 8; e++) v.push(Kf(n, u, d + (f - d) * e / 8, R(.4) + R(.1) * Math.sin(Math.PI * e / 8)));
+	let l = B([V(c, R(.2), !1, 6), n.rim.length > 2 ? V(n.rim, R(.3), !1, 6) : null]), u = r * .6, d = i * .13, f = i * .37, p = Gf(n, u, d, R(.35)), m = Gf(n, u, f, R(.35)), h = z.norm(z.sub(m, p)), g = z.norm(z.sub(p, Gf(n, u, d, 0))), _ = z.norm(z.sub(m, Gf(n, u, f, 0))), v = [];
+	for (let e = 0; e <= 8; e++) v.push(Gf(n, u, d + (f - d) * e / 8, R(.4) + R(.1) * Math.sin(Math.PI * e / 8)));
 	let y = B([
-		Qf(p, a, z.norm(z.cross(a, g)), R(.75), R(.13)),
-		Qf(m, a, z.norm(z.cross(a, _)), R(.75), R(.13)),
+		Zf(p, a, z.norm(z.cross(a, g)), R(.75), R(.13)),
+		Zf(m, a, z.norm(z.cross(a, _)), R(.75), R(.13)),
 		V(v.map((e) => z.madd(e, h, 0)), R(.14), !1, 6)
 	]);
 	return {
@@ -15594,14 +15594,14 @@ function ep(e, t) {
 		mid: n.mid
 	};
 }
-function tp(e, t) {
-	let n = e.body, r = [1, -1].map((e) => ep(n, e)).filter((e) => !!e);
+function ep(e, t) {
+	let n = e.body, r = [1, -1].map((e) => $f(n, e)).filter((e) => !!e);
 	if (r.length < 2) return [];
-	let i = K(e, "Loafer leather", t, { roughness: t.pattern === "patent" ? .16 : .45 }), a = (e, t) => {
+	let i = q(e, "Loafer leather", t, { roughness: t.pattern === "patent" ? .16 : .45 }), a = (e, t) => {
 		let n = B(r.map(e));
 		return {
 			mesh: n,
-			skinAt: qf(n, r.map((e) => e.mid)),
+			skinAt: Kf(n, r.map((e) => e.mid)),
 			...t
 		};
 	};
@@ -15611,30 +15611,30 @@ function tp(e, t) {
 				...i,
 				doubleSided: !0
 			},
-			hides: Jf(n, e.faceVerts, r[0].hideBelow)
+			hides: qf(n, e.faceVerts, r[0].hideBelow)
 		}),
 		a((e) => e.trim, { material: i }),
 		a((e) => e.sole, {
-			material: G("Loafer sole", null, {
+			material: K("Loafer sole", null, {
 				color: t.color2,
 				roughness: .6
 			}),
 			ground: !0
 		}),
-		a((e) => e.bit, { material: G("Horsebit", null, Yd) })
+		a((e) => e.bit, { material: K("Horsebit", null, Jd) })
 	];
 }
-var np = {
+var tp = {
 	id: "loafers",
 	label: "Horsebit loafers",
 	slot: "feet",
 	patterns: ["patent", "nappa"],
 	color: "#4a1219",
 	color2: "#2b1d16",
-	build: tp
+	build: ep
 };
-function rp(e, t) {
-	let n = Uf(e, t, {
+function np(e, t) {
+	let n = Hf(e, t, {
 		margin: R(.4),
 		toeH: R(2.7),
 		instep: R(.7),
@@ -15648,7 +15648,7 @@ function rp(e, t) {
 		}
 	});
 	if (!n) return null;
-	let { N: r, M: i, X: a, Z: o, minY: s } = n, c = $f(n), { level: l } = Wf(n, R(.4), .45), u = l(s - R(1.8), R(.1)).filter((e) => (z.dot(z.sub(e, n.fa), a) - n.sx0) / (n.sx1 - n.sx0) < .24), d = [
+	let { N: r, M: i, X: a, Z: o, minY: s } = n, c = Qf(n), { level: l } = Uf(n, R(.4), .45), u = l(s - R(1.8), R(.1)).filter((e) => (z.dot(z.sub(e, n.fa), a) - n.sx0) / (n.sx1 - n.sx0) < .24), d = [
 		0,
 		0,
 		0
@@ -15662,7 +15662,7 @@ function rp(e, t) {
 		closedAround: !0,
 		tileU: .1,
 		tileV: .05
-	}), Gf(f.map((e) => [
+	}), Wf(f.map((e) => [
 		e[0],
 		s - R(2.3),
 		e[2]
@@ -15671,14 +15671,14 @@ function rp(e, t) {
 		s - R(2),
 		d[2]
 	]) : null, m = [];
-	for (let e = 0; e <= 16; e++) m.push(Kf(n, r * .78, i * (.02 + .46 * e / 16), R(.06)));
+	for (let e = 0; e <= 16; e++) m.push(Gf(n, r * .78, i * (.02 + .46 * e / 16), R(.06)));
 	let h = B([V(m, R(.12), !1, 5), n.rim.length > 2 ? V(n.rim, R(.25), !1, 6) : null]), g = i * .19, _ = i * .31, v = [], y = [];
-	for (let e = 0; e <= 8; e++) y.push(Kf(n, r * (.42 + e / 8 * .26), g - i * .035, R(.06)));
-	for (let e = 1; e <= 8; e++) y.push(Kf(n, r * .68, g - i * .035 + (_ - g + i * .07) * (e / 8), R(.06)));
-	for (let e = 7; e >= 0; e--) y.push(Kf(n, r * (.42 + e / 8 * .26), _ + i * .035, R(.06)));
+	for (let e = 0; e <= 8; e++) y.push(Gf(n, r * (.42 + e / 8 * .26), g - i * .035, R(.06)));
+	for (let e = 1; e <= 8; e++) y.push(Gf(n, r * .68, g - i * .035 + (_ - g + i * .07) * (e / 8), R(.06)));
+	for (let e = 7; e >= 0; e--) y.push(Gf(n, r * (.42 + e / 8 * .26), _ + i * .035, R(.06)));
 	v.push(V(y, R(.09), !1, 5));
 	for (let e = 0; e < 5; e++) {
-		let t = r * (.44 + e * .05), i = Kf(n, t, g, R(.25)), s = Kf(n, t, _, R(.25));
+		let t = r * (.44 + e * .05), i = Gf(n, t, g, R(.25)), s = Gf(n, t, _, R(.25));
 		v.push(V([
 			i,
 			z.add(z.lerp(i, s, .5), [
@@ -15703,14 +15703,14 @@ function rp(e, t) {
 		mid: n.mid
 	};
 }
-function ip(e, t) {
-	let n = e.body, r = [1, -1].map((e) => rp(n, e)).filter((e) => !!e);
+function rp(e, t) {
+	let n = e.body, r = [1, -1].map((e) => np(n, e)).filter((e) => !!e);
 	if (r.length < 2) return [];
-	let i = K(e, "Oxford leather", t, { roughness: t.pattern === "patent" ? .14 : .28 }), a = (e, t) => {
+	let i = q(e, "Oxford leather", t, { roughness: t.pattern === "patent" ? .14 : .28 }), a = (e, t) => {
 		let n = B(r.map(e));
 		return {
 			mesh: n,
-			skinAt: qf(n, r.map((e) => e.mid)),
+			skinAt: Kf(n, r.map((e) => e.mid)),
 			...t
 		};
 	};
@@ -15720,15 +15720,15 @@ function ip(e, t) {
 				...i,
 				doubleSided: !0
 			},
-			hides: Jf(n, e.faceVerts, r[0].hideBelow)
+			hides: qf(n, e.faceVerts, r[0].hideBelow)
 		}),
 		a((e) => e.trim, { material: i }),
-		a((e) => e.laces, { material: G("Oxford laces", null, {
+		a((e) => e.laces, { material: K("Oxford laces", null, {
 			color: "#121212",
 			roughness: .7
 		}) }),
 		a((e) => e.sole, {
-			material: G("Oxford sole", null, {
+			material: K("Oxford sole", null, {
 				color: t.color2,
 				roughness: .55
 			}),
@@ -15736,19 +15736,19 @@ function ip(e, t) {
 		})
 	];
 }
-var ap = {
+var ip = {
 	id: "oxfords",
 	label: "Oxford dress shoes",
 	slot: "feet",
 	patterns: ["nappa", "patent"],
 	color: "#141414",
 	color2: "#1c1714",
-	build: ip
-}, op = (e) => e.joint("lowerleg01.L____head")[1], sp = (e) => e.joint("foot.L____head")[1], cp = (e) => Gd(e, (e) => W(e) || qd(e));
-function lp(e, t, n, r, i) {
+	build: rp
+}, ap = (e) => e.joint("lowerleg01.L____head")[1], op = (e) => e.joint("foot.L____head")[1], sp = (e) => Wd(e, (e) => G(e) || Kd(e));
+function cp(e, t, n, r, i) {
 	let a = i.samples ?? 48, o = Math.max(2, Math.ceil((n - r) / (i.step ?? R(3)))), s = [], c = null;
 	for (let l = 0; l <= o; l++) {
-		let u = n + (r - n) * l / o, d = l / o, f = i.offset + (i.flare ?? 0) * (n - u), p = at(t, $d(e, u), {
+		let u = n + (r - n) * l / o, d = l / o, f = i.offset + (i.flare ?? 0) * (n - u), p = at(t, Qd(e, u), {
 			slab: R(2.5),
 			samples: a,
 			arc: i.arc,
@@ -15756,7 +15756,7 @@ function lp(e, t, n, r, i) {
 		});
 		if (p) {
 			if (!c) {
-				let n = at(t, $d(e, u), {
+				let n = at(t, Qd(e, u), {
 					slab: R(2.5),
 					samples: 16,
 					offset: 0
@@ -15799,7 +15799,7 @@ function lp(e, t, n, r, i) {
 	}
 	return s;
 }
-function up(e, t, n = {}) {
+function lp(e, t, n = {}) {
 	let r = e[Math.floor(e.length / 2)][0][1];
 	return st(ot(e, {
 		closedAround: !n.arc,
@@ -15812,16 +15812,16 @@ function up(e, t, n = {}) {
 		t.L.torsoZ
 	]);
 }
-function dp(e, t, n, r, i) {
-	let a = lp(e, t, n, r, i);
-	return a ? up(a, e, i) : null;
+function up(e, t, n, r, i) {
+	let a = cp(e, t, n, r, i);
+	return a ? lp(a, e, i) : null;
 }
-function fp(e, t, n, r, i, a) {
+function dp(e, t, n, r, i, a) {
 	if (!t.ref) return t;
 	let o = new Float32Array(t.positions), s = R(1), c = /* @__PURE__ */ new Map(), l = (t) => {
 		let r = Math.round(t / s);
 		if (!c.has(r)) {
-			let t = at(n, $d(e, r * s), {
+			let t = at(n, Qd(e, r * s), {
 				slab: R(2),
 				samples: 96,
 				offset: a
@@ -15840,7 +15840,7 @@ function fp(e, t, n, r, i, a) {
 	};
 	for (let n = 0; n < o.length / 3; n++) {
 		let a = t.ref[n];
-		if (a < 0 || !W(e.info[a])) continue;
+		if (a < 0 || !G(e.info[a])) continue;
 		let s = o[n * 3 + 1];
 		if (s >= r) continue;
 		let c = Ud((r - s) / (r - i), 0, 1), u = c * c * (3 - 2 * c), d = l(Math.max(s, i));
@@ -15855,7 +15855,7 @@ function fp(e, t, n, r, i, a) {
 		positions: o
 	};
 }
-function pp(e, t) {
+function fp(e, t) {
 	let n = e.faceVerts, r = e.body, i = new Uint8Array(n.length / 4);
 	for (let e = 0; e < i.length; e++) {
 		let a = !0;
@@ -15867,7 +15867,7 @@ function pp(e, t) {
 	}
 	return i;
 }
-function mp(e, t, n, r, i, a, o = 8, s = 28) {
+function pp(e, t, n, r, i, a, o = 8, s = 28) {
 	let [c, l] = e.axis(t, n), u = e.verts(t, n).map((t) => e.p(t)), d = [];
 	for (let e = 0; e <= o; e++) {
 		let t = e / o, n = at(u, {
@@ -15884,51 +15884,51 @@ function mp(e, t, n, r, i, a, o = 8, s = 28) {
 	}
 	return d;
 }
-function hp(e, t, n = .2) {
+function mp(e, t, n = .2) {
 	return st(ot(e, {
 		closedAround: !0,
 		tileU: n,
 		tileV: n
 	}), t);
 }
-function gp(e, t, n = .35, r = .35) {
-	let i = t.positions, a = new Float32Array(i.length), o = e.L.hipY, s = sp(e), c = .55 * e.L.shoulderX;
+function hp(e, t, n = .35, r = .35) {
+	let i = t.positions, a = new Float32Array(i.length), o = e.L.hipY, s = op(e), c = .55 * e.L.shoulderX;
 	for (let t = 0; t < i.length; t += 3) {
 		let l = i[t + 1], u = Ud((o - l) / (o - s), 0, 1);
 		a[t] = l > o ? Ud(i[t], -c, c) : i[t] * (1 - r * u), a[t + 1] = l < o ? l + (o - l) * n : l, a[t + 2] = e.L.torsoZ + (i[t + 2] - e.L.torsoZ) * (1 - r * u);
 	}
 	return a;
 }
-function _p(e, t, n = R(8)) {
-	return pp(e, (r, i) => (r.region === L.upperleg || r.region === L.lowerleg) && i < e.body.L.hipY - R(4) && i > t + n);
+function gp(e, t, n = R(8)) {
+	return fp(e, (r, i) => (r.region === L.upperleg || r.region === L.lowerleg) && i < e.body.L.hipY - R(4) && i > t + n);
 }
-function vp(e, t, n, r = .35, i = .35, a) {
+function _p(e, t, n, r = .35, i = .35, a) {
 	return t ? [{
 		mesh: t,
 		material: n,
-		skinAt: gp(e, t, r, i),
+		skinAt: hp(e, t, r, i),
 		hides: a
 	}] : [];
 }
-function yp(e, t, n = {}) {
+function vp(e, t, n = {}) {
 	return e ? [{
 		mesh: e,
 		material: t,
 		...n
 	}] : [];
 }
-function bp(e) {
+function yp(e) {
 	let t = Infinity;
-	for (let n = 0; n < e.info.length; n++) W(e.info[n]) && Math.abs(e.coords[n * 3]) < R(1.5) && (t = Math.min(t, e.coords[n * 3 + 1]));
+	for (let n = 0; n < e.info.length; n++) G(e.info[n]) && Math.abs(e.coords[n * 3]) < R(1.5) && (t = Math.min(t, e.coords[n * 3 + 1]));
 	return t;
 }
-function xp(e) {
+function bp(e) {
 	let t = Infinity;
 	for (let n of e.verts(L.foot)) t = Math.min(t, e.coords[n * 3 + 1]);
 	return t;
 }
-var Sp = (e) => e * e * (3 - 2 * e);
-function Cp(e, t, n) {
+var xp = (e) => e * e * (3 - 2 * e);
+function Sp(e, t, n) {
 	let r = e.positions;
 	for (let e of t) {
 		let t = e.positions, i = [];
@@ -15966,10 +15966,10 @@ function Cp(e, t, n) {
 		}
 	}
 }
-function wp(e, t, n, r, i = {}) {
-	let a = Gd(e, (e) => (e.region === L.upperleg || e.region === L.lowerleg) && e.side === t).filter((e) => e[0] * t > R(1)), o = /* @__PURE__ */ new Map(), s = (t) => {
+function Cp(e, t, n, r, i = {}) {
+	let a = Wd(e, (e) => (e.region === L.upperleg || e.region === L.lowerleg) && e.side === t).filter((e) => e[0] * t > R(1)), o = /* @__PURE__ */ new Map(), s = (t) => {
 		let n = Math.round(t / R(1));
-		return o.has(n) || o.set(n, at(a, $d(e, n * R(1)), {
+		return o.has(n) || o.set(n, at(a, Qd(e, n * R(1)), {
 			slab: R(1.2),
 			samples: 96,
 			offset: 0
@@ -16001,16 +16001,16 @@ function wp(e, t, n, r, i = {}) {
 		l[0],
 		0,
 		l[2]
-	], d, Sp(e));
+	], d, xp(e));
 	for (let e = 0; e <= g; e++) {
 		let a = e / g, o = [], c = [];
 		for (let e = 0; e < 48; e++) {
-			let l = y[e], u = n + (r + (i.stack ? R(2.2) * Math.max(0, l[2]) : 0) - n) * a, d = b(a), f = m + (h - m) * Sp(Math.min(1, a * 1.6)), g = f * .95, _ = f * 1.06, v = s(u), x = v ? ht(v, [
+			let l = y[e], u = n + (r + (i.stack ? R(2.2) * Math.max(0, l[2]) : 0) - n) * a, d = b(a), f = m + (h - m) * xp(Math.min(1, a * 1.6)), g = f * .95, _ = f * 1.06, v = s(u), x = v ? ht(v, [
 				d[0],
 				u,
 				d[2]
-			], l) : null, S = x === null ? 0 : x + p, C = 1 / Math.hypot(l[0] / g, l[2] / _), w = i.flareFrom ?? 0, T = Math.max(S, S + (C - S) * Sp(Math.max(0, Math.min(1, (a - w) / .18))));
-			T += R(.9) * Sp(Math.max(0, Math.min(1, (a - (i.flareFrom ?? 0)) * 1.3))) * (Ye(l[0] * 1.3 + t * 3, l[2] * 1.3, u * 2.2) - .5) * 2;
+			], l) : null, S = x === null ? 0 : x + p, C = 1 / Math.hypot(l[0] / g, l[2] / _), w = i.flareFrom ?? 0, T = Math.max(S, S + (C - S) * xp(Math.max(0, Math.min(1, (a - w) / .18))));
+			T += R(.9) * xp(Math.max(0, Math.min(1, (a - (i.flareFrom ?? 0)) * 1.3))) * (Ye(l[0] * 1.3 + t * 3, l[2] * 1.3, u * 2.2) - .5) * 2;
 			let E = i.stack ? Math.max(0, (a - .8) / .2) : 0;
 			T += E * (R(.3) + R(.9) * Math.sin(u / R(1.6) + Ye(l[0] * 2 + 7, l[2] * 2, u * 4) * 4)), o.push(T), c.push(u);
 		}
@@ -16047,7 +16047,7 @@ function wp(e, t, n, r, i = {}) {
 }
 //#endregion
 //#region ../vendor/3d-gen/src/core/garments/outfit-cut.ts
-function Tp(e, t) {
+function wp(e, t) {
 	let n = Int32Array.from({ length: e.uvs.length / 2 }, (e, t) => t), r = (e) => n[e] === e ? e : n[e] = r(n[e]), i = [];
 	for (let t = 0, a = 0; t < e.faceSizes.length; a += e.faceSizes[t++]) {
 		i.push(a);
@@ -16071,7 +16071,7 @@ function Tp(e, t) {
 	let o = new Map([...a].map(([e, n]) => [e, t(n)]));
 	return Ne(e, (t) => o.get(r(e.faceUVs[i[t]])) ?? !1);
 }
-function Ep(e, t, n, r, i = R(3.5)) {
+function Tp(e, t, n, r, i = R(3.5)) {
 	let a = e.body, o = n.positions, s = i, c = (e, t, n) => `${Math.floor(e / s)},${Math.floor(t / s)},${Math.floor(n / s)}`, l = /* @__PURE__ */ new Map();
 	for (let e = 0; e < o.length; e += 3) {
 		let t = c(o[e], o[e + 1], o[e + 2]);
@@ -16080,8 +16080,8 @@ function Ep(e, t, n, r, i = R(3.5)) {
 	let u = new Uint8Array(a.info.length);
 	for (let e of t.deleteVerts) u[e] = 1;
 	let d = {
-		front: new gf(n, null, () => !0, "front"),
-		back: new gf(n, null, () => !0, "back")
+		front: new hf(n, null, () => !0, "front"),
+		back: new hf(n, null, () => !0, "back")
 	}, f = new Uint8Array(a.info.length);
 	for (let e = 0; e < f.length; e++) {
 		if (!u[e] || !r.includes(a.regions[e])) continue;
@@ -16106,14 +16106,14 @@ function Ep(e, t, n, r, i = R(3.5)) {
 	for (let e = 0; e < m.length; e++) m[e] = f[p[e * 4]] & f[p[e * 4 + 1]] & f[p[e * 4 + 2]] & f[p[e * 4 + 3]];
 	return m;
 }
-var Dp = [
+var Ep = [
 	L.torso,
 	L.neck,
 	L.upperarm,
 	L.lowerarm
 ];
-function Op(e, t, n, r, i, a = {}) {
-	return G(n, {
+function Dp(e, t, n, r, i, a = {}) {
+	return K(n, {
 		map: e.texture(`${r.pattern}_${r.color}_${r.color2}_x${i}`, () => Gt(r.pattern, r.color, r.color2, 1, i)).map,
 		alpha: !1
 	}, {
@@ -16124,8 +16124,8 @@ function Op(e, t, n, r, i, a = {}) {
 }
 //#endregion
 //#region ../vendor/3d-gen/src/core/garments/resort-shirt.ts
-var kp = "male_casualsuit03", Ap = (e) => e.v1 > .95 && e.v0 < .45, jp = (e) => e.u0 > .52 && e.v1 < .45 || e.u1 < .15 && e.v0 < .45, Mp = (e) => e.v0 > .44 && e.v1 < .74 && (e.u0 > .04 && e.u1 < .15 || e.u0 > .43 && e.u1 < .48), Np = .55;
-function Pp(e, t) {
+var Op = "male_casualsuit03", kp = (e) => e.v1 > .95 && e.v0 < .45, Ap = (e) => e.u0 > .52 && e.v1 < .45 || e.u1 < .15 && e.v0 < .45, jp = (e) => e.v0 > .44 && e.v1 < .74 && (e.u0 > .04 && e.u1 < .15 || e.u0 > .43 && e.u1 < .48), Mp = .55;
+function Np(e, t) {
 	let n = /* @__PURE__ */ new Map();
 	for (let t of [-1, 1]) {
 		let [r, i] = e.body.axis(L.upperarm, t), a = z.sub(i, r), o = z.len(a);
@@ -16143,18 +16143,18 @@ function Pp(e, t) {
 		let r = n.get(t);
 		return z.dot(z.sub(e, r.a), r.dir) / r.len;
 	}, h = (e, t) => {
-		let n = Ud((Np - e.t) / (t.t - e.t), 0, 1);
+		let n = Ud((Mp - e.t) / (t.t - e.t), 0, 1);
 		return {
 			p: z.lerp(e.p, t.p, n),
 			uv: [e.uv[0] + (t.uv[0] - e.uv[0]) * n, e.uv[1] + (t.uv[1] - e.uv[1]) * n],
 			key: `h${[e.key, t.key].sort().join("_")}`,
-			t: Np
+			t: Mp
 		};
 	}, g = (e, t) => {
 		let r = u.get(e.key);
 		if (r !== void 0) return r;
 		let i = n.get(t), o = z.madd(i.a, i.dir, i.len * e.t), s = z.sub(e.p, o), c = z.sub(s, z.scale(i.dir, z.dot(s, i.dir))), l = R(2.5) * Ud((e.t - .18) / .37000000000000005, 0, 1) ** 1.7, f = z.madd(e.p, z.norm(c), l);
-		return r = a.length / 3, u.set(e.key, r), a.push(...f), e.t === Np && d.get(t).add(e.key), r;
+		return r = a.length / 3, u.set(e.key, r), a.push(...f), e.t === Mp && d.get(t).add(e.key), r;
 	};
 	for (let e = 0, n = 0; e < t.faceSizes.length; n += t.faceSizes[e++]) {
 		let i = Math.sign(Array.from(t.faceVerts.subarray(n, n + t.faceSizes[e])).reduce((e, t) => e + r[t * 3], 0)) || 1, a = [];
@@ -16170,7 +16170,7 @@ function Pp(e, t) {
 		let u = [];
 		for (let e = 0; e < a.length; e++) {
 			let t = a[e], n = a[(e + 1) % a.length];
-			t.t <= Np && u.push(t), t.t <= Np != n.t <= Np && u.push(h(t, n));
+			t.t <= Mp && u.push(t), t.t <= Mp != n.t <= Mp && u.push(h(t, n));
 		}
 		if (!(u.length < 3)) {
 			s.push(u.length);
@@ -16179,7 +16179,7 @@ function Pp(e, t) {
 	}
 	let _ = [];
 	for (let e of [-1, 1]) {
-		let t = n.get(e), r = z.madd(t.a, t.dir, t.len * Np), i = z.norm(z.sub([
+		let t = n.get(e), r = z.madd(t.a, t.dir, t.len * Mp), i = z.norm(z.sub([
 			0,
 			0,
 			1
@@ -16214,7 +16214,7 @@ function Pp(e, t) {
 		hems: _
 	};
 }
-function Fp(e, t) {
+function Pp(e, t) {
 	let n = e.body, r = new Float32Array(t.positions), i = n.L.neckY - n.L.hipY;
 	for (let e = 0; e < r.length; e += 3) {
 		let t = (r[e + 1] - n.L.hipY) / i, a = r[e], o = r[e + 2] - n.L.torsoZ, s = Math.hypot(a, o);
@@ -16227,14 +16227,14 @@ function Fp(e, t) {
 		positions: r
 	};
 }
-function Ip(e, t, n) {
+function Fp(e, t, n) {
 	let r = t.positions, i = e.body, a = Infinity, o = [];
 	for (let e = 0; e < r.length; e += 3) a = Math.min(a, r[e + 1]), o.push([
 		r[e],
 		r[e + 1],
 		r[e + 2]
 	]);
-	let s = a + R(5.5), c = a - R(.2), l = at(o, $d(i, s), {
+	let s = a + R(5.5), c = a - R(.2), l = at(o, Qd(i, s), {
 		slab: R(1.5),
 		samples: 56,
 		offset: -R(.15)
@@ -16264,7 +16264,7 @@ function Ip(e, t, n) {
 	for (let e = 1; e < f.length; e += 3) f[e] = s;
 	return [{
 		mesh: d,
-		material: K(e, "Resort shirt continuous hem", n, {
+		material: q(e, "Resort shirt continuous hem", n, {
 			roughness: .86,
 			doubleSided: !0
 		}),
@@ -16272,9 +16272,9 @@ function Ip(e, t, n) {
 		smooth: !0
 	}];
 }
-function Lp(e, t, n) {
-	let r = new gf(t, null, () => !0, "front"), i = new gf(e.body, e.faceVerts, () => !0, "front"), a = (t, n) => {
-		let a = Wd(e.body, n), o = r.hit(t, a), s = i.hit(t, a), c = Math.max(o?.p[2] ?? -Infinity, s?.p[2] ?? -Infinity);
+function Ip(e, t, n) {
+	let r = new hf(t, null, () => !0, "front"), i = new hf(e.body, e.faceVerts, () => !0, "front"), a = (t, n) => {
+		let a = W(e.body, n), o = r.hit(t, a), s = i.hit(t, a), c = Math.max(o?.p[2] ?? -Infinity, s?.p[2] ?? -Infinity);
 		return [
 			t,
 			a,
@@ -16292,10 +16292,10 @@ function Lp(e, t, n) {
 			tileV: .12
 		}), [
 			0,
-			Wd(e.body, .9),
+			W(e.body, .9),
 			e.body.L.torsoZ
 		]),
-		material: G("Resort shirt collar facing", null, {
+		material: K("Resort shirt collar facing", null, {
 			color: n,
 			roughness: .86,
 			doubleSided: !0
@@ -16304,25 +16304,25 @@ function Lp(e, t, n) {
 		smooth: !0
 	}));
 }
-function Rp(e, t) {
-	let n = e.outfits?.[kp];
+function Lp(e, t) {
+	let n = e.outfits?.[Op];
 	if (!n) return [];
 	let r = {
 		...n.mesh,
 		ref: Int32Array.from(n.ref)
-	}, i = Tp(r, (e) => !Ap(e) && !jp(e) && !Mp(e));
-	e.layered.bottomId === "suit_trousers" && (i = Fp(e, i));
-	let a = Tp(r, Mp), o = Pp(e, Tp(r, jp)), s = Op(e, n, "Short-sleeve resort shirt", t, 6, {
+	}, i = wp(r, (e) => !kp(e) && !Ap(e) && !jp(e));
+	e.layered.bottomId === "suit_trousers" && (i = Pp(e, i));
+	let a = wp(r, jp), o = Np(e, wp(r, Ap)), s = Dp(e, n, "Short-sleeve resort shirt", t, 6, {
 		roughness: .86,
 		doubleSided: !0
 	}), c = {
 		...s,
 		name: "Resort shirt short loose sleeves"
-	}, l = Ep(e, n, i, [
+	}, l = Tp(e, n, i, [
 		L.torso,
 		L.hips,
 		L.neck
-	]), u = Ep(e, n, o.mesh, [L.upperarm], R(5));
+	]), u = Tp(e, n, o.mesh, [L.upperarm], R(5));
 	for (let t = 0; t < u.length; t++) u[t] && [...e.faceVerts.subarray(t * 4, t * 4 + 4)].every((t) => e.body.info[t].region === L.upperarm && e.body.info[t].t > .4) && (u[t] = 0);
 	let d = o.hems.map((e) => {
 		let t = e.reduce((t, n) => z.add(t, z.scale(n, 1 / e.length)), [
@@ -16335,9 +16335,9 @@ function Rp(e, t) {
 			tileU: .24,
 			tileV: .04
 		}), t);
-	}), f = new gf(i, null, () => !0, "front"), p = [];
+	}), f = new hf(i, null, () => !0, "front"), p = [];
 	for (let t = 0; t < 5; t++) {
-		let n = f.hit(R(.9), Wd(e.body, .75) - t * R(7));
+		let n = f.hit(R(.9), W(e.body, .75) - t * R(7));
 		n && p.push(dt(ut(z.madd(n.p, [
 			0,
 			0,
@@ -16364,7 +16364,7 @@ function Rp(e, t) {
 			hides: l,
 			smooth: !0
 		},
-		...e.layered.bottomId === "suit_trousers" ? Ip(e, i, t) : [],
+		...e.layered.bottomId === "suit_trousers" ? Fp(e, i, t) : [],
 		{
 			mesh: o.mesh,
 			material: c,
@@ -16379,7 +16379,7 @@ function Rp(e, t) {
 			},
 			smooth: !0
 		}] : [],
-		...Lp(e, i, t.color),
+		...Ip(e, i, t.color),
 		{
 			mesh: a,
 			material: {
@@ -16391,14 +16391,14 @@ function Rp(e, t) {
 		},
 		...h ? [{
 			mesh: h,
-			material: G("Resort shirt white buttons", null, {
+			material: K("Resort shirt white buttons", null, {
 				color: "#f5f3e9",
 				roughness: .4
 			})
 		}] : []
 	];
 }
-var zp = {
+var Rp = {
 	id: "tropical_short_shirt",
 	label: "Short-sleeve resort shirt",
 	slot: "top",
@@ -16411,12 +16411,12 @@ var zp = {
 	color: "#f8f7f1",
 	color2: "#3c4d2a",
 	colorLabels: ["Fabric", "Print"],
-	fromOutfit: kp,
-	build: Rp
+	fromOutfit: Op,
+	build: Lp
 };
 //#endregion
 //#region ../vendor/3d-gen/src/core/garments/epaulettes.ts
-function Bp(e, t, n) {
+function zp(e, t, n) {
 	let r = e.body, i = t.positions, a = (e) => {
 		let t = null;
 		for (let n = 0; n < i.length; n += 3) {
@@ -16444,14 +16444,14 @@ function Bp(e, t, n) {
 	let s = B(o);
 	return s ? [{
 		mesh: s,
-		material: G("Epaulettes", null, {
+		material: K("Epaulettes", null, {
 			color: n,
 			roughness: .5,
 			metalness: .3
 		})
 	}] : [];
 }
-var Vp = {
+var Bp = {
 	id: "epaulette_accent",
 	label: "Shoulder epaulettes",
 	slot: "acc",
@@ -16459,19 +16459,19 @@ var Vp = {
 	color: "#137e86",
 	color2: "#137e86",
 	colorLabels: ["Epaulettes", "Accent"],
-	build: (e, t) => e.topParts?.[0] ? Bp(e, e.topParts[0].mesh, t.color) : []
+	build: (e, t) => e.topParts?.[0] ? zp(e, e.topParts[0].mesh, t.color) : []
 };
 //#endregion
 //#region ../vendor/3d-gen/src/core/garments/shirts.ts
-function Hp(e, t) {
+function Vp(e, t) {
 	let n = e.L.shoulderX;
 	return (e) => Math.abs(e.tth) < Math.PI / 2 ? e.tt > t.ttV && e.ax < t.vw * n * Ud((e.tt - t.ttV) / (1 - t.ttV), 0, 1) + R(.6) : (e.ax / (.38 * n)) ** 2 + ((1.02 - e.tt) / .04) ** 2 < 1;
 }
-function Up(e, t, n, r) {
-	let i = e.body, a = new gf(t, null, () => !0, "front"), o = Wd(i, r.ttV), s = (e.worn ?? []).filter((e) => Math.abs(e[0]) < R(1.5) && e[2] > i.L.torsoZ), c = (e) => s.some((t) => Math.abs(t[1] - e[1]) < R(1.5) && t[2] > e[2] + R(.1)), l = [];
+function Hp(e, t, n, r) {
+	let i = e.body, a = new hf(t, null, () => !0, "front"), o = W(i, r.ttV), s = (e.worn ?? []).filter((e) => Math.abs(e[0]) < R(1.5) && e[2] > i.L.torsoZ), c = (e) => s.some((t) => Math.abs(t[1] - e[1]) < R(1.5) && t[2] > e[2] + R(.1)), l = [];
 	for (let e = 0; e < r.buttons; e++) {
 		let t = a.hit(0, o - R(3) - e * r.spacing);
-		t && !c(t.p) && l.push(dt(ut(z.madd(t.p, _f.front, R(.2)), _f.front, [
+		t && !c(t.p) && l.push(dt(ut(z.madd(t.p, gf.front, R(.2)), gf.front, [
 			0,
 			1,
 			0
@@ -16482,32 +16482,32 @@ function Up(e, t, n, r) {
 		], [.5, .5], 10, 5));
 	}
 	let u = [];
-	for (let e = o; e > Wd(i, r.placketTo); e -= R(2)) {
+	for (let e = o; e > W(i, r.placketTo); e -= R(2)) {
 		let t = a.hit(0, e);
 		if (!t || c(t.p)) break;
-		u.push(z.madd(t.p, _f.front, R(.05)));
+		u.push(z.madd(t.p, gf.front, R(.05)));
 	}
-	return [...yp(B(l), G(`${n.name} buttons`, null, {
+	return [...vp(B(l), K(`${n.name} buttons`, null, {
 		color: r.buttonColor,
 		roughness: .4
-	})), ...yp(u.length > 2 ? V(u, R(.12), !1, 4) : null, {
+	})), ...vp(u.length > 2 ? V(u, R(.12), !1, 4) : null, {
 		...n,
 		name: `${n.name} placket`
 	})];
 }
-function Wp(e, t) {
-	let n = e.outfits?.[Gp];
+function Up(e, t) {
+	let n = e.outfits?.[Wp];
 	if (!n) return [];
 	let r = {
 		...n.mesh,
 		ref: Int32Array.from(n.ref)
-	}, i = Tp(r, (e) => (e.u1 < .36 || e.u0 > .71) && !Kp(e));
-	e.layered.bottom && e.worn?.length && (i = Yp(e, i));
-	let a = Tp(r, Kp), o = Op(e, n, "Resort shirt", t, 6, { roughness: .62 });
+	}, i = wp(r, (e) => (e.u1 < .36 || e.u0 > .71) && !Gp(e));
+	e.layered.bottom && e.worn?.length && (i = Jp(e, i));
+	let a = wp(r, Gp), o = Dp(e, n, "Resort shirt", t, 6, { roughness: .62 });
 	return [{
 		mesh: i,
 		material: o,
-		hides: Ep(e, n, i, Dp),
+		hides: Tp(e, n, i, Ep),
 		smooth: !0
 	}, {
 		mesh: a,
@@ -16516,19 +16516,19 @@ function Wp(e, t) {
 		smooth: !0
 	}];
 }
-var Gp = "male_casualsuit01", Kp = (e) => e.u0 > .71 && e.u1 < .8 && e.v0 > .28 && e.v1 < .49;
-function qp(e, t, n = !0) {
-	let r = e.outfits?.[Gp];
+var Wp = "male_casualsuit01", Gp = (e) => e.u0 > .71 && e.u1 < .8 && e.v0 > .28 && e.v1 < .49;
+function Kp(e, t, n = !0) {
+	let r = e.outfits?.[Wp];
 	if (!r) return [];
 	let i = {
 		...r.mesh,
 		ref: Int32Array.from(r.ref)
-	}, a = Tp(i, (e) => e.u1 < .36);
-	e.layered.bottom && e.worn?.length && (a = Yp(e, a)), e.layered.bottomId === "fitted_mini_skirt" && (a = Jp(e, a));
-	let o = Tp(i, Kp), s = Pp(e, Tp(i, (e) => e.u0 > .71 && !Kp(e))), c = Op(e, r, "Fitted uniform shirt", t, 6, {
+	}, a = wp(i, (e) => e.u1 < .36);
+	e.layered.bottom && e.worn?.length && (a = Jp(e, a)), e.layered.bottomId === "fitted_mini_skirt" && (a = qp(e, a));
+	let o = wp(i, Gp), s = Np(e, wp(i, (e) => e.u0 > .71 && !Gp(e))), c = Dp(e, r, "Fitted uniform shirt", t, 6, {
 		roughness: .83,
 		doubleSided: !0
-	}), l = Ep(e, r, s.mesh, [L.upperarm], R(5));
+	}), l = Tp(e, r, s.mesh, [L.upperarm], R(5));
 	for (let t = 0; t < l.length; t++) l[t] && [...e.faceVerts.subarray(t * 4, t * 4 + 4)].every((t) => e.body.info[t].region === L.upperarm && e.body.info[t].t > .4) && (l[t] = 0);
 	let u = s.hems.map((e) => {
 		let t = e.reduce((t, n) => z.add(t, z.scale(n, 1 / e.length)), [
@@ -16541,7 +16541,7 @@ function qp(e, t, n = !0) {
 			tileU: .24,
 			tileV: .04
 		}), t);
-	}), d = new gf(a, null, () => !0, "front"), f = [], p = [], m = [], h = Wd(e.body, .66);
+	}), d = new hf(a, null, () => !0, "front"), f = [], p = [], m = [], h = W(e.body, .66);
 	for (let t of [-1, 1]) {
 		let n = t * e.body.L.shoulderX * .36, r = d.hit(n, h), i = d.hit(n, h + R(3));
 		r && p.push(ft(ut(z.madd(r.p, r.n, R(.25)), r.n, [
@@ -16563,8 +16563,8 @@ function qp(e, t, n = !0) {
 		], .5));
 	}
 	for (let t = 0; t < 5; t++) {
-		let n = d.hit(R(.9), Wd(e.body, .75) - t * R(7));
-		n && f.push(dt(ut(z.madd(n.p, _f.front, R(.18)), _f.front, [
+		let n = d.hit(R(.9), W(e.body, .75) - t * R(7));
+		n && f.push(dt(ut(z.madd(n.p, gf.front, R(.18)), gf.front, [
 			0,
 			1,
 			0
@@ -16579,7 +16579,7 @@ function qp(e, t, n = !0) {
 		{
 			mesh: a,
 			material: c,
-			hides: Ep(e, r, a, [L.torso, L.neck]),
+			hides: Tp(e, r, a, [L.torso, L.neck]),
 			smooth: !0
 		},
 		{
@@ -16610,30 +16610,30 @@ function qp(e, t, n = !0) {
 		},
 		...p.length ? [{
 			mesh: B(p),
-			material: G("Uniform chest pockets", null, {
+			material: K("Uniform chest pockets", null, {
 				color: t.color,
 				roughness: .83
 			})
 		}] : [],
 		...m.length ? [{
 			mesh: B(m),
-			material: G("Uniform pocket flaps", null, {
+			material: K("Uniform pocket flaps", null, {
 				color: t.color,
 				roughness: .83
 			})
 		}] : [],
 		..._ ? [{
 			mesh: _,
-			material: G("Fitted uniform buttons", null, {
+			material: K("Fitted uniform buttons", null, {
 				color: "#f5f3e9",
 				roughness: .4
 			})
 		}] : [],
-		...n ? Bp(e, a, t.color2) : []
+		...n ? zp(e, a, t.color2) : []
 	];
 }
-function Jp(e, t) {
-	let n = e.body, r = Wd(n, .22) + R(1.5), i = new Float32Array(t.positions);
+function qp(e, t) {
+	let n = e.body, r = W(n, .22) + R(1.5), i = new Float32Array(t.positions);
 	for (let e = 0; e < i.length; e += 3) {
 		let t = Le(r + R(2.5), r, i[e + 1]);
 		if (!t) continue;
@@ -16647,7 +16647,7 @@ function Jp(e, t) {
 		positions: i
 	};
 }
-function Yp(e, t) {
+function Jp(e, t) {
 	let n = e.body, r = e.worn, i = -Infinity;
 	for (let e of r) Math.abs(e[0]) < R(4) && e[2] > n.L.torsoZ && (i = Math.max(i, e[1]));
 	let a = new Float32Array(t.positions), o = [
@@ -16656,7 +16656,7 @@ function Yp(e, t) {
 		n.L.torsoZ
 	], s = /* @__PURE__ */ new Map(), c = (e) => {
 		let t = Math.round(e / R(1));
-		return s.has(t) || s.set(t, at(r, $d(n, t * R(1)), {
+		return s.has(t) || s.set(t, at(r, Qd(n, t * R(1)), {
 			slab: R(1.2),
 			samples: 96,
 			offset: -R(1.2)
@@ -16703,33 +16703,33 @@ function Yp(e, t) {
 		]) ?? 0) + R(5);
 	});
 }
-var Xp = "female_elegantsuit01";
-function Zp(e, t) {
-	let n = e.outfits?.[Xp];
+var Yp = "female_elegantsuit01";
+function Xp(e, t) {
+	let n = e.outfits?.[Yp];
 	if (!n) return [];
-	let r = Tp({
+	let r = wp({
 		...n.mesh,
 		ref: Int32Array.from(n.ref)
 	}, (e) => !(e.u0 < .05 && e.u1 > .7 && e.v0 > .44));
-	e.layered.bottom && e.worn?.length && (r = Yp(e, r));
-	let i = Op(e, n, "Silk blouse", t, 6, { roughness: t.pattern === "satin" ? .32 : .6 });
+	e.layered.bottom && e.worn?.length && (r = Jp(e, r));
+	let i = Dp(e, n, "Silk blouse", t, 6, { roughness: t.pattern === "satin" ? .32 : .6 });
 	return [{
 		mesh: r,
 		material: i,
-		hides: Ep(e, n, r, Dp),
+		hides: Tp(e, n, r, Ep),
 		smooth: !0
 	}];
 }
-var Qp = "male_casualsuit02";
-function $p(e, t) {
-	let n = e.outfits?.[Qp];
+var Zp = "male_casualsuit02";
+function Qp(e, t) {
+	let n = e.outfits?.[Zp];
 	if (!n) return [];
-	let r = Tp({
+	let r = wp({
 		...n.mesh,
 		ref: Int32Array.from(n.ref)
 	}, (e) => !(e.v1 < .6 && e.u1 - e.u0 > .3));
-	e.layered.bottom && e.worn?.length && (r = Yp(e, r));
-	let i = Op(e, n, "Clerical shirt", t, 6, { roughness: .7 }), a = e.body, o = a.L.shoulderX, s = Gd(a, (e) => e.region === L.neck), c = Gd(a, (e) => e.region === L.neck || W(e) && e.tt > .92), l = [
+	e.layered.bottom && e.worn?.length && (r = Jp(e, r));
+	let i = Dp(e, n, "Clerical shirt", t, 6, { roughness: .7 }), a = e.body, o = a.L.shoulderX, s = Wd(a, (e) => e.region === L.neck), c = Wd(a, (e) => e.region === L.neck || G(e) && e.tt > .92), l = [
 		0,
 		0,
 		0
@@ -16738,7 +16738,7 @@ function $p(e, t) {
 	let u = gt(r, (e) => e[1] > a.L.neckY - R(6) && Math.abs(e[0]) < .6 * o), d = [{
 		mesh: r,
 		material: i,
-		hides: Ep(e, n, r, Dp),
+		hides: Tp(e, n, r, Ep),
 		smooth: !0
 	}];
 	if (u.length > 8) {
@@ -16758,7 +16758,7 @@ function $p(e, t) {
 				e[0] - l[0],
 				0,
 				e[2] - l[2]
-			]), r = at(c, $d(a, t), {
+			]), r = at(c, Qd(a, t), {
 				slab: R(1),
 				samples: 64,
 				offset: R(.2)
@@ -16853,7 +16853,7 @@ function $p(e, t) {
 		]);
 		d.push({
 			mesh: E,
-			material: G("Clerical collar tab", null, {
+			material: K("Clerical collar tab", null, {
 				color: "#f6f5f0",
 				roughness: .45,
 				doubleSided: !0
@@ -16861,7 +16861,7 @@ function $p(e, t) {
 			collar: !0
 		});
 	}
-	return [...d, ...Up(e, r, i, {
+	return [...d, ...Hp(e, r, i, {
 		ttV: .97,
 		buttons: 5,
 		spacing: R(8),
@@ -16869,7 +16869,7 @@ function $p(e, t) {
 		buttonColor: "#1c1c1e"
 	})];
 }
-var em = [
+var $p = [
 	{
 		id: "uniform_camp_shirt",
 		label: "Uniform shirt (loose short sleeves)",
@@ -16882,8 +16882,8 @@ var em = [
 		color: "#e6edf0",
 		color2: "#137e86",
 		colorLabels: ["Fabric", "Epaulettes"],
-		fromOutfit: Gp,
-		build: (e, t) => qp(e, t)
+		fromOutfit: Wp,
+		build: (e, t) => Kp(e, t)
 	},
 	{
 		id: "school_shirt",
@@ -16896,8 +16896,8 @@ var em = [
 		],
 		color: "#eef2f6",
 		color2: "#eef2f6",
-		fromOutfit: Gp,
-		build: (e, t) => qp(e, t, !1)
+		fromOutfit: Wp,
+		build: (e, t) => Kp(e, t, !1)
 	},
 	{
 		id: "clerical_shirt",
@@ -16906,8 +16906,8 @@ var em = [
 		patterns: ["solid", "linen"],
 		color: "#141416",
 		color2: "#26262a",
-		fromOutfit: Qp,
-		build: $p
+		fromOutfit: Zp,
+		build: Qp
 	},
 	{
 		id: "silk_blouse",
@@ -16916,8 +16916,8 @@ var em = [
 		patterns: ["satin", "solid"],
 		color: "#efe2cc",
 		color2: "#fff8ec",
-		fromOutfit: Xp,
-		build: Zp
+		fromOutfit: Yp,
+		build: Xp
 	},
 	{
 		id: "camp_shirt",
@@ -16930,13 +16930,13 @@ var em = [
 		],
 		color: "#efe6d4",
 		color2: "#e58aa6",
-		fromOutfit: Gp,
-		build: Wp
+		fromOutfit: Wp,
+		build: Up
 	}
 ];
 //#endregion
 //#region ../vendor/3d-gen/src/core/garments/prison.ts
-function tm(e, t, n, r, i, a, o) {
+function em(e, t, n, r, i, a, o) {
 	let s = [];
 	for (let a = 0; a <= 6; a++) {
 		let c = [];
@@ -16948,7 +16948,7 @@ function tm(e, t, n, r, i, a, o) {
 		}
 		s.push(c);
 	}
-	let c = yf(vf(s, a, o, 1), 1), l = s[3][7], u = new Float32Array(c.uvs.length);
+	let c = vf(_f(s, a, o, 1), 1), l = s[3][7], u = new Float32Array(c.uvs.length);
 	for (let e = 0, t = 0; e <= 6; e++) for (let n = 0; n <= 14; n++, t++) u.set([n / 14, 1 - e / 6], t * 2);
 	return st({
 		...c,
@@ -16956,56 +16956,56 @@ function tm(e, t, n, r, i, a, o) {
 		faceUVs: c.faceVerts
 	}, z.madd(l, o, -1));
 }
-var nm = "male_casualsuit03", rm = (e) => e.v0 > .44 && e.v1 < .74 && (e.u0 > .04 && e.u1 < .15 || e.u0 > .43 && e.u1 < .48);
-function im(e, t) {
-	let n = e.body, r = K(e, "Jumpsuit", t, { roughness: .92 }), i = n.L.shoulderX, a = R(1.5), o = .6, s = Hp(n, {
+var tm = "male_casualsuit03", nm = (e) => e.v0 > .44 && e.v1 < .74 && (e.u0 > .04 && e.u1 < .15 || e.u0 > .43 && e.u1 < .48);
+function rm(e, t) {
+	let n = e.body, r = q(e, "Jumpsuit", t, { roughness: .92 }), i = n.L.shoulderX, a = R(1.5), o = .6, s = Vp(n, {
 		ttV: .9,
 		vw: .22
-	}), c = Zd(e, {
-		covers: (e) => (Kd(e) && e.tt >= .08 || e.region === L.upperarm && e.t < o) && !s(e),
+	}), c = Xd(e, {
+		covers: (e) => (Gd(e) && e.tt >= .08 || e.region === L.upperarm && e.t < o) && !s(e),
 		offset: (e) => e.region === L.upperarm ? a + R(.4) + R(1.6) * Ud(e.t / o, 0, 1) : a + R(.6) * Ud((.3 - e.tt) / .22, 0, 1),
 		tile: .3,
 		relax: 6,
 		hemDepth: R(.3)
 	});
-	c && (c.mesh = uf(c.mesh, 0, n.L.torsoZ, .3));
+	c && (c.mesh = lf(c.mesh, 0, n.L.torsoZ, .3));
 	let l = c && Uint8Array.from(c.covered);
 	if (l) for (let t = 0; t < l.length; t++) for (let r = 0; r < 4 && l[t]; r++) {
 		let a = n.info[e.faceVerts[t * 4 + r]];
-		(a.region === L.neck || W(a) && (a.tt > .9 || a.tt > .82 && Math.abs(a.tth) < Math.PI / 2 && a.ax < .4 * i)) && (l[t] = 0);
+		(a.region === L.neck || G(a) && (a.tt > .9 || a.tt > .82 && Math.abs(a.tth) < Math.PI / 2 && a.ax < .4 * i)) && (l[t] = 0);
 	}
 	let u = c && l ? [{
 		mesh: c.mesh,
 		material: r,
 		hides: l,
 		smooth: !0
-	}] : [], d = B([1, -1].map((e) => nf(n, L.upperarm, e, .5599999999999999, R(3.2), R(.7), a + R(1.6))));
-	if (u.push(...yp(d, r)), !c) return u;
-	let f = e.outfits?.[nm];
+	}] : [], d = B([1, -1].map((e) => tf(n, L.upperarm, e, .5599999999999999, R(3.2), R(.7), a + R(1.6))));
+	if (u.push(...vp(d, r)), !c) return u;
+	let f = e.outfits?.[tm];
 	f && u.push({
-		mesh: Tp(f.mesh, rm),
-		material: Op(e, f, "Jumpsuit collar", t, 6, {
+		mesh: wp(f.mesh, nm),
+		material: Dp(e, f, "Jumpsuit collar", t, 6, {
 			roughness: .92,
 			doubleSided: !0,
 			color: "#d6cbc2"
 		}),
 		smooth: !0
 	});
-	let p = new gf(c.mesh, null, () => !0, "front"), m = new gf(c.mesh, null, () => !0, "back");
-	u.push(...Up(e, c.mesh, r, {
+	let p = new hf(c.mesh, null, () => !0, "front"), m = new hf(c.mesh, null, () => !0, "back");
+	u.push(...Hp(e, c.mesh, r, {
 		ttV: .9,
 		buttons: 4,
 		spacing: R(9),
 		placketTo: .12,
 		buttonColor: "#d8d2c4"
 	}));
-	let h = G("DOC print", e.texture("stencil_DOC_#1c1a18", () => Xt("DOC", "#1c1a18")), { roughness: .8 }), g = tm(p, .7 * i, Wd(n, .72), R(6.5), R(2.4), R(.06), _f.front), _ = tm(m, 0, Wd(n, .78), R(26), R(9), R(.06), _f.back);
-	return u.push(...yp(B([g, _]), {
+	let h = K("DOC print", e.texture("stencil_DOC_#1c1a18", () => Xt("DOC", "#1c1a18")), { roughness: .8 }), g = em(p, .7 * i, W(n, .72), R(6.5), R(2.4), R(.06), gf.front), _ = em(m, 0, W(n, .78), R(26), R(9), R(.06), gf.back);
+	return u.push(...vp(B([g, _]), {
 		...h,
 		alpha: "mask"
 	})), u;
 }
-function am(e) {
+function im(e) {
 	let t = [
 		0,
 		0,
@@ -17034,9 +17034,9 @@ function am(e) {
 		t[2]
 	]);
 }
-function om(e, t) {
-	let n = e.body, r = K(e, "Jumpsuit trousers", t, { roughness: .92 }), i = bp(n) + R(1.5), a = xp(n) + R(18), o = Zd(e, {
-		covers: (e, t) => W(e) && e.t < .24 || e.region === L.upperleg && t[1] > i - R(4),
+function am(e, t) {
+	let n = e.body, r = q(e, "Jumpsuit trousers", t, { roughness: .92 }), i = yp(n) + R(1.5), a = bp(n) + R(18), o = Xd(e, {
+		covers: (e, t) => G(e) && e.t < .24 || e.region === L.upperleg && t[1] > i - R(4),
 		offset: R(1.75),
 		tile: .3,
 		relax: 4,
@@ -17046,7 +17046,7 @@ function om(e, t) {
 		doubleSided: !0
 	}, c = [], l = [], u = [];
 	for (let e of [1, -1]) {
-		let t = wp(n, e, i, a, {
+		let t = Cp(n, e, i, a, {
 			tile: .3,
 			flareFrom: .08
 		});
@@ -17071,17 +17071,17 @@ function om(e, t) {
 			for (let t of o) e = z.add(e, z.scale(t, 1 / o.length));
 			o.sort((t, n) => Math.atan2(t[0] - e[0], t[2] - e[2]) - Math.atan2(n[0] - e[0], n[2] - e[2]));
 			let t = o.filter((e, t) => t === 0 || z.len(z.sub(e, o[t - 1])) > 1e-6);
-			l.push(am(t));
+			l.push(im(t));
 		}
 	}
 	let d = [];
-	o && (Cp(o.mesh, u, i), d.push({
-		mesh: uf(o.mesh, 0, n.L.torsoZ, .3),
+	o && (Sp(o.mesh, u, i), d.push({
+		mesh: lf(o.mesh, 0, n.L.torsoZ, .3),
 		material: r,
 		hides: o.covered,
 		smooth: !0
 	})), c.unshift(...d);
-	let f = pp(e, (e, t) => (e.region === L.upperleg || e.region === L.lowerleg) && t < i - R(1) && t > a + R(6));
+	let f = fp(e, (e, t) => (e.region === L.upperleg || e.region === L.lowerleg) && t < i - R(1) && t > a + R(6));
 	c.length > d.length && (c[d.length] = {
 		...c[d.length],
 		hides: f
@@ -17093,15 +17093,15 @@ function om(e, t) {
 		skinAt: p.positions.map((e, t) => t % 3 == 1 ? e + R(3) : e)
 	}), c;
 }
-var sm = [{
+var om = [{
 	id: "prison_top",
 	label: "Jumpsuit top (rolled sleeves)",
 	slot: "top",
 	patterns: ["workwear", "solid"],
 	color: "#e2621f",
 	color2: "#4a3a2a",
-	fromOutfit: nm,
-	build: im
+	fromOutfit: tm,
+	build: rm
 }, {
 	id: "prison_trousers",
 	label: "Jumpsuit trousers (rolled up)",
@@ -17109,16 +17109,16 @@ var sm = [{
 	patterns: ["workwear", "solid"],
 	color: "#e2621f",
 	color2: "#4a3a2a",
-	build: om
+	build: am
 }];
 //#endregion
 //#region ../vendor/3d-gen/src/core/garments/gulf.ts
-function cm(e, t, n, r) {
+function sm(e, t, n, r) {
 	let i = t.positions, a = t.ref, o = Ne(t, (t, r) => {
 		let o = 0, s = !0;
-		for (let t of r) [o, s] = [o + i[t * 3 + 1] / r.length, s && !!a && a[t] >= 0 && W(e.info[a[t]])];
+		for (let t of r) [o, s] = [o + i[t * 3 + 1] / r.length, s && !!a && a[t] >= 0 && G(e.info[a[t]])];
 		return !s || o >= n;
-	}), s = at(cp(e), $d(e, n), {
+	}), s = at(sp(e), Qd(e, n), {
 		slab: R(2.5),
 		samples: 72,
 		offset: r
@@ -17132,7 +17132,7 @@ function cm(e, t, n, r) {
 	for (let t of gt(o, (t) => t[1] < n + R(3) && Math.abs(t[0]) < e.L.shoulderX)) for (let r = 0; r < c.length / 3; r++) {
 		if (c[r * 3] !== t[0] || c[r * 3 + 1] !== t[1] || c[r * 3 + 2] !== t[2]) continue;
 		let i = o.ref[r];
-		if (i < 0 || !W(e.info[i])) continue;
+		if (i < 0 || !G(e.info[i])) continue;
 		let a = z.norm([
 			t[0] - l[0],
 			0,
@@ -17149,26 +17149,26 @@ function cm(e, t, n, r) {
 		positions: c
 	};
 }
-function lm(e, t) {
+function cm(e, t) {
 	let n = gt(e, (e) => e[1] < t + R(1));
 	return n.length > 8 ? V(n, R(.3), !1, 6) : null;
 }
-function um(e, t) {
-	let n = e.body, r = n.L.shoulderX, i = K(e, "Thobe", t, { roughness: .82 }), a = (e) => (e.ax / (.36 * r)) ** 2 + ((1.02 - e.tt) / (Math.abs(e.tth) < Math.PI / 2 ? .07 : .035)) ** 2 < 1, o = Wd(n, .36), s = sp(n) - R(2.5), c = R(1.6), l = Zd(e, {
-		covers: (e) => (Kd(e) && e.tt >= .3 || e.region === L.upperarm || e.region === L.lowerarm && e.t < .9) && !a(e),
+function lm(e, t) {
+	let n = e.body, r = n.L.shoulderX, i = q(e, "Thobe", t, { roughness: .82 }), a = (e) => (e.ax / (.36 * r)) ** 2 + ((1.02 - e.tt) / (Math.abs(e.tth) < Math.PI / 2 ? .07 : .035)) ** 2 < 1, o = W(n, .36), s = op(n) - R(2.5), c = R(1.6), l = Xd(e, {
+		covers: (e) => (Gd(e) && e.tt >= .3 || e.region === L.upperarm || e.region === L.lowerarm && e.t < .9) && !a(e),
 		offset: (e) => e.region === L.upperarm ? R(1.6 + .4 * e.t) : e.region === L.lowerarm ? R(2 - 1.1 * e.t) : R(1.5) * (1 - .6 * Ud((e.tt - .86) / .12, 0, 1)),
 		tile: .3,
 		relax: 6,
 		hemDepth: R(.3)
 	});
 	if (!l) return [];
-	l.mesh = cm(n, fp(n, l.mesh, cp(n), Wd(n, .55), o, c), o, c);
-	let u = dp(n, cp(n), o, s, {
+	l.mesh = sm(n, dp(n, l.mesh, sp(n), W(n, .55), o, c), o, c);
+	let u = up(n, sp(n), o, s, {
 		offset: c,
-		shrink: (e) => e > op(n) ? .03 : 0,
+		shrink: (e) => e > ap(n) ? .03 : 0,
 		flare: .004,
 		samples: 72
-	}), d = gt(l.mesh, (e) => e[1] > Wd(n, .85) && Math.abs(e[0]) < .6 * r), f = null;
+	}), d = gt(l.mesh, (e) => e[1] > W(n, .85) && Math.abs(e[0]) < .6 * r), f = null;
 	if (d.length > 8) {
 		let e = d;
 		for (let t = 0; t < 4; t++) e = e.map((t, n) => n === 0 || n === e.length - 1 ? t : z.scale(z.add(z.add(e[n - 1], z.scale(t, 2)), e[n + 1]), .25));
@@ -17176,14 +17176,14 @@ function um(e, t) {
 			0,
 			0,
 			0
-		], r = Gd(n, (e) => e.region === L.neck);
+		], r = Wd(n, (e) => e.region === L.neck);
 		for (let e of r) for (let n = 0; n < 3; n++) t[n] += e[n] / r.length;
 		let i = (e, i) => {
 			let a = z.norm([
 				e[0] - t[0],
 				0,
 				e[2] - t[2]
-			]), o = at(r, $d(n, i), {
+			]), o = at(r, Qd(n, i), {
 				slab: R(1),
 				samples: 64,
 				offset: R(.4)
@@ -17224,7 +17224,7 @@ function um(e, t) {
 			t[2]
 		]), f = B([f, V(s[3], R(.15), !1, 5)]);
 	}
-	let p = B([1, -1].map((e) => nf(n, L.lowerarm, e, .84, R(7), R(.35), R(1.25))));
+	let p = B([1, -1].map((e) => tf(n, L.lowerarm, e, .84, R(7), R(.35), R(1.25))));
 	return [
 		{
 			mesh: l.mesh,
@@ -17232,17 +17232,17 @@ function um(e, t) {
 			hides: l.covered,
 			smooth: !0
 		},
-		...vp(n, u, {
+		..._p(n, u, {
 			...i,
 			doubleSided: !0
-		}, .35, .35, _p(e, s)),
-		...vp(n, u && lm(u, s), i, .35, .35),
-		...yp(f, {
+		}, .35, .35, gp(e, s)),
+		..._p(n, u && cm(u, s), i, .35, .35),
+		...vp(f, {
 			...i,
 			doubleSided: !0
 		}),
-		...yp(p, i),
-		...Up(e, l.mesh, i, {
+		...vp(p, i),
+		...Hp(e, l.mesh, i, {
 			ttV: .95,
 			buttons: 3,
 			spacing: R(5),
@@ -17251,15 +17251,15 @@ function um(e, t) {
 		})
 	];
 }
-function dm(e, t) {
+function um(e, t) {
 	let n = e.body, r = n.L.shoulderX, i = {
-		...K(e, "Keffiyeh", t, { roughness: .85 }),
+		...q(e, "Keffiyeh", t, { roughness: .85 }),
 		doubleSided: !0
-	}, a = Gd(n, (e) => e.region === L.head), o = 0;
+	}, a = Wd(n, (e) => e.region === L.head), o = 0;
 	for (let e of a) o += e[2] / a.length;
-	let s = [...Gd(n, (e) => e.region === L.head || e.region === L.neck || W(e) && e.ax < .95 * r), ...(e.worn ?? []).filter((e) => Math.abs(e[0]) < 1.25 * r && e[1] > Wd(n, .3))], c = n.L.crownY + R(.2), l = n.L.chinY + (n.L.crownY - n.L.chinY) * .68, u = Wd(n, .66), d = Wd(n, .42), f = n.L.neckY - R(3), p = d - R(7), m = /* @__PURE__ */ new Map(), h = (e) => {
+	let s = [...Wd(n, (e) => e.region === L.head || e.region === L.neck || G(e) && e.ax < .95 * r), ...(e.worn ?? []).filter((e) => Math.abs(e[0]) < 1.25 * r && e[1] > W(n, .3))], c = n.L.crownY + R(.2), l = n.L.chinY + (n.L.crownY - n.L.chinY) * .68, u = W(n, .66), d = W(n, .42), f = n.L.neckY - R(3), p = d - R(7), m = /* @__PURE__ */ new Map(), h = (e) => {
 		let t = Math.round(e / R(1));
-		return m.has(t) || m.set(t, at(s, $d(n, t * R(1)), {
+		return m.has(t) || m.set(t, at(s, Qd(n, t * R(1)), {
 			slab: R(1.6),
 			samples: 128,
 			offset: R(1.2)
@@ -17388,7 +17388,7 @@ function dm(e, t) {
 			i.set(z.lerp(j, s, o), e);
 		}
 		return i;
-	}, N = G("Agal", null, {
+	}, N = K("Agal", null, {
 		color: "#121212",
 		roughness: .6
 	}), P = B([
@@ -17408,14 +17408,14 @@ function dm(e, t) {
 		skinAt: M(A)
 	}] : []];
 }
-var fm = [{
+var dm = [{
 	id: "thobe",
 	label: "Thobe (white robe)",
 	slot: "top",
 	patterns: ["linen", "solid"],
 	color: "#f4f2ec",
 	color2: "#e3dfd4",
-	build: um
+	build: lm
 }, {
 	id: "keffiyeh",
 	label: "Keffiyeh & agal",
@@ -17423,11 +17423,11 @@ var fm = [{
 	patterns: ["shemagh", "solid"],
 	color: "#c4202a",
 	color2: "#f4f1ea",
-	build: dm
+	build: um
 }];
 //#endregion
 //#region ../vendor/3d-gen/src/core/garments/earpiece.ts
-function pm(e, t) {
+function fm(e, t) {
 	let n = e.body, r = (n.joint("eye.L____head")[1] + n.joint("eye.R____head")[1]) / 2, i = n.verts(L.head).map((e) => n.p(e)), a = 0;
 	for (let e of i) a += e[2] / i.length;
 	let o = [
@@ -17456,7 +17456,7 @@ function pm(e, t) {
 		R(.45),
 		R(.55),
 		R(.35)
-	], [.5, .5], 10, 6), d = Gd(n, (e) => e.region === L.head || e.region === L.neck), f = -2.1, p = [
+	], [.5, .5], 10, 6), d = Wd(n, (e) => e.region === L.head || e.region === L.neck), f = -2.1, p = [
 		Math.sin(f),
 		0,
 		Math.cos(f)
@@ -17466,7 +17466,7 @@ function pm(e, t) {
 		-R(.6)
 	])];
 	for (let e = l[1] - R(2.5); e >= m; e -= R(.8)) {
-		let t = at(d, $d(n, e), {
+		let t = at(d, Qd(n, e), {
 			slab: R(.6),
 			samples: 64,
 			offset: R(.5)
@@ -17510,7 +17510,7 @@ function pm(e, t) {
 	let y = V(_, R(.08), !1, 5);
 	return [{
 		mesh: u,
-		material: G("Earpiece", null, {
+		material: K("Earpiece", null, {
 			color: t.color,
 			roughness: .35
 		}),
@@ -17525,7 +17525,7 @@ function pm(e, t) {
 		})(u)
 	}, {
 		mesh: y,
-		material: G("Earpiece tube", null, {
+		material: K("Earpiece tube", null, {
 			color: t.color2,
 			roughness: .15,
 			alpha: "blend",
@@ -17533,16 +17533,16 @@ function pm(e, t) {
 		})
 	}];
 }
-var mm = {
+var pm = {
 	id: "earpiece",
 	label: "Security earpiece",
 	slot: "acc",
 	patterns: ["solid"],
 	color: "#151515",
 	color2: "#d9dde0",
-	build: pm
-}, hm = "male_elegantsuit01", gm = (e) => e.v1 < .53 && e.u1 < .75, _m = (e) => e.v0 >= .54 && e.u0 >= .33 && e.u1 <= .495, vm = (e) => e.v0 > .88 && e.u1 - e.u0 < .09 && !_m(e);
-function ym(e) {
+	build: fm
+}, mm = "male_elegantsuit01", hm = (e) => e.v1 < .53 && e.u1 < .75, gm = (e) => e.v0 >= .54 && e.u0 >= .33 && e.u1 <= .495, _m = (e) => e.v0 > .88 && e.u1 - e.u0 < .09 && !gm(e);
+function vm(e) {
 	let t = e.positions.length / 3, n = Int32Array.from({ length: t }, (e, t) => t), r = (e) => n[e] === e ? e : n[e] = r(n[e]), i = 0;
 	for (let t of e.faceSizes) {
 		for (let a = 1; a < t; a++) n[r(e.faceVerts[i + a])] = r(e.faceVerts[i]);
@@ -17555,25 +17555,25 @@ function ym(e) {
 	}
 	return [...a.values()];
 }
-var bm = 6;
-function xm(e, t, n, r, i) {
-	let a = e.outfits?.[hm];
+var ym = 6;
+function bm(e, t, n, r, i) {
+	let a = e.outfits?.[mm];
 	if (!a) return [];
-	let o = Tp({
+	let o = wp({
 		...a.mesh,
 		ref: Int32Array.from(a.ref)
 	}, r);
 	return [{
 		mesh: o,
-		material: Op(e, a, n, t, bm, {
+		material: Dp(e, a, n, t, ym, {
 			roughness: t.pattern === "suiting" ? .75 : .85,
 			doubleSided: !0
 		}),
-		hides: Ep(e, a, o, i),
+		hides: Tp(e, a, o, i),
 		smooth: !0
 	}];
 }
-var Sm = [
+var xm = [
 	[170, 278],
 	[252, 268],
 	[258, 335],
@@ -17587,41 +17587,41 @@ var Sm = [
 	[132, 380],
 	[145, 322]
 ].map(([e, t]) => [(712 + e / 2) / 2048, (36 + t / 2) / 2048]);
-function Cm(e, t) {
-	let n = e.outfits?.[hm];
+function Sm(e, t) {
+	let n = e.outfits?.[mm];
 	if (!n) return [];
-	let r = Tp({
+	let r = wp({
 		...n.mesh,
 		ref: Int32Array.from(n.ref)
-	}, _m), i = t.pattern === "striped" ? t.color : null, a = e.texture(`shirt_tie_${t.color}_${t.color2}_${t.pattern}`, () => Yt(2048, Sm, t.color, t.color2, i)), o = Zd(e, {
-		covers: (e) => W(e) && e.tt > .7 && Math.abs(e.tth) < 1.2 || e.region === L.neck && e.t < .55,
+	}, gm), i = t.pattern === "striped" ? t.color : null, a = e.texture(`shirt_tie_${t.color}_${t.color2}_${t.pattern}`, () => Yt(2048, xm, t.color, t.color2, i)), o = Xd(e, {
+		covers: (e) => G(e) && e.tt > .7 && Math.abs(e.tth) < 1.2 || e.region === L.neck && e.t < .55,
 		offset: R(.15),
 		tile: .3,
 		relax: 2
 	});
 	return [{
 		mesh: r,
-		material: G("Shirt and tie", a, {
+		material: K("Shirt and tie", a, {
 			roughness: .6,
 			doubleSided: !0
 		}),
-		hides: Ep(e, n, r, [L.torso, L.neck]),
+		hides: Tp(e, n, r, [L.torso, L.neck]),
 		smooth: !0,
 		collar: !0
 	}, ...o ? [{
 		mesh: o.mesh,
-		material: G("Shirt backing", null, {
+		material: K("Shirt backing", null, {
 			color: t.color,
 			roughness: .7
 		}),
 		hides: o.covered
 	}] : []];
 }
-function wm(e, t) {
-	let n = e.outfits?.[hm];
+function Cm(e, t) {
+	let n = e.outfits?.[mm];
 	if (!n) return [];
-	let r = Tp(n.mesh, vm);
-	return [...xm(e, t, "Suit jacket", (e) => !gm(e) && !_m(e) && !vm(e), [
+	let r = wp(n.mesh, _m);
+	return [...bm(e, t, "Suit jacket", (e) => !hm(e) && !gm(e) && !_m(e), [
 		L.torso,
 		L.hips,
 		L.neck,
@@ -17629,16 +17629,16 @@ function wm(e, t) {
 		L.lowerarm
 	]), {
 		mesh: r,
-		material: G("Suit buttons", null, {
+		material: K("Suit buttons", null, {
 			color: Wt(t.color, .6),
 			roughness: .35
 		})
 	}];
 }
-function Tm(e, t) {
-	let n = e.outfits?.[hm];
+function wm(e, t) {
+	let n = e.outfits?.[mm];
 	if (!n) return [];
-	let r = e.body, i = xm(e, t, "Overcoat", (e) => !gm(e) && !_m(e) && !vm(e), [
+	let r = e.body, i = bm(e, t, "Overcoat", (e) => !hm(e) && !gm(e) && !_m(e), [
 		L.torso,
 		L.hips,
 		L.neck,
@@ -17663,7 +17663,7 @@ function Tm(e, t) {
 	}
 	let a = (e) => e;
 	if (e.worn?.length && i[0].mesh.ref) {
-		let t = i[0].mesh, n = t.ref, o = n.length, s = df(e, 0, R(.4), (e) => e[1] > r.L.neckY - R(15)), c = new Uint8Array(o), l = new Float32Array(o);
+		let t = i[0].mesh, n = t.ref, o = n.length, s = uf(e, 0, R(.4), (e) => e[1] > r.L.neckY - R(15)), c = new Uint8Array(o), l = new Float32Array(o);
 		for (let e = 0; e < o; e++) {
 			let i = n[e], a = r.regions[i] === L.upperarm && r.coords[i * 3 + 1] > r.L.neckY - R(18), o = r.regions[i] === L.neck && r.coords[i * 3 + 2] < r.L.torsoZ;
 			if (i < 0 || !a && !o && r.regions[i] !== L.torso && r.regions[i] !== L.hips) continue;
@@ -17748,9 +17748,9 @@ function Tm(e, t) {
 			1
 		]) i = Math.max(i, d.get((n + e + 96) % 96 * 1e4 + r + t) ?? 0);
 		return i;
-	}, S = h + R(6), C = S + R(2.5), w = op(r) - R(6), T = [...cp(r), ...(e.worn ?? []).filter((e) => e[1] < bp(r) && e[1] > w - R(4))], E = /* @__PURE__ */ new Map(), D = (e) => {
+	}, S = h + R(6), C = S + R(2.5), w = ap(r) - R(6), T = [...sp(r), ...(e.worn ?? []).filter((e) => e[1] < yp(r) && e[1] > w - R(4))], E = /* @__PURE__ */ new Map(), D = (e) => {
 		let t = Math.round(e / R(1));
-		return E.has(t) || E.set(t, at(T, $d(r, t * R(1)), {
+		return E.has(t) || E.set(t, at(T, Qd(r, t * R(1)), {
 			slab: R(2),
 			samples: 96,
 			offset: R(2)
@@ -17800,8 +17800,8 @@ function Tm(e, t) {
 	]), N = {
 		...i[0].material,
 		normalMap: void 0
-	}, P = Tp(n.mesh, vm), F = new Float32Array(P.positions);
-	for (let e of ym(P)) {
+	}, P = wp(n.mesh, _m), F = new Float32Array(P.positions);
+	for (let e of vm(P)) {
 		let t = [
 			0,
 			0,
@@ -17820,26 +17820,26 @@ function Tm(e, t) {
 		{
 			mesh: j,
 			material: N,
-			skinAt: gp(r, j, .3, .3)
+			skinAt: hp(r, j, .3, .3)
 		},
 		...M ? [{
 			mesh: M,
 			material: N,
-			skinAt: gp(r, M, .3, .3)
+			skinAt: hp(r, M, .3, .3)
 		}] : [],
 		{
 			mesh: P,
-			material: G("Overcoat buttons", null, {
+			material: K("Overcoat buttons", null, {
 				color: "#151515",
 				roughness: .3
 			})
 		}
 	];
 }
-function Em(e, t) {
+function Tm(e, t) {
 	let n = e.body, r = t.mesh, i = new Float32Array(r.positions), a = r.ref;
 	if (!a) return [t];
-	let o = bp(n) - R(4), s = [];
+	let o = yp(n) - R(4), s = [];
 	for (let e of [1, -1]) {
 		let t = (t) => a[t] >= 0 && n.info[a[t]].side === e && (n.regions[a[t]] === L.upperleg || n.regions[a[t]] === L.lowerleg), c = /* @__PURE__ */ new Map();
 		for (let e = 0; e < i.length / 3; e++) {
@@ -17883,10 +17883,10 @@ function Em(e, t) {
 			positions: i
 		};
 		for (let e of ["front", "back"]) {
-			let t = new gf(h, null, () => !0, e), r = [];
-			for (let i = o - R(4); i > xp(n) + R(6); i -= R(2)) {
+			let t = new hf(h, null, () => !0, e), r = [];
+			for (let i = o - R(4); i > bp(n) + R(6); i -= R(2)) {
 				let n = m(i), a = t.hit(n[0], i);
-				a && r.push(z.madd(a.p, _f[e], R(.15)));
+				a && r.push(z.madd(a.p, gf[e], R(.15)));
 			}
 			r.length > 2 && s.push(V(r, R(.16), !1, 3));
 		}
@@ -17906,14 +17906,14 @@ function Em(e, t) {
 		}
 	}] : []];
 }
-function Dm(e, t) {
-	return xm(e, t, "Suit trousers", gm, [
+function Em(e, t) {
+	return bm(e, t, "Suit trousers", hm, [
 		L.hips,
 		L.upperleg,
 		L.lowerleg
-	]).flatMap((t) => Em(e, t));
+	]).flatMap((t) => Tm(e, t));
 }
-var Om = [
+var Dm = [
 	{
 		id: "suit_shirt_tie",
 		label: "Shirt & tie (under a suit jacket)",
@@ -17923,8 +17923,8 @@ var Om = [
 		color2: "#121214",
 		colorLabels: ["Shirt", "Tie"],
 		setOnly: !0,
-		fromOutfit: hm,
-		build: Cm
+		fromOutfit: mm,
+		build: Sm
 	},
 	{
 		id: "suit_jacket",
@@ -17937,8 +17937,8 @@ var Om = [
 		],
 		color: "#e9b7c0",
 		color2: "#f3d6db",
-		fromOutfit: hm,
-		build: wm
+		fromOutfit: mm,
+		build: Cm
 	},
 	{
 		id: "overcoat",
@@ -17951,8 +17951,8 @@ var Om = [
 		],
 		color: "#141416",
 		color2: "#26262c",
-		fromOutfit: hm,
-		build: Tm
+		fromOutfit: mm,
+		build: wm
 	},
 	{
 		id: "suit_trousers",
@@ -17965,14 +17965,14 @@ var Om = [
 		],
 		color: "#e9b7c0",
 		color2: "#f3d6db",
-		fromOutfit: hm,
-		build: Dm
+		fromOutfit: mm,
+		build: Em
 	}
-], km = (e, t) => e.L.hipY - (e.L.hipY - op(e)) * t;
-function Am(e, t, n, r, i) {
+], Om = (e, t) => e.L.hipY - (e.L.hipY - ap(e)) * t;
+function km(e, t, n, r, i) {
 	let a = R(1), o = [], s = /* @__PURE__ */ new Float32Array(96);
 	for (let c = 0, l = n; l >= r - a; c++, l = n - c * a) {
-		let n = at(t, $d(e, l), {
+		let n = at(t, Qd(e, l), {
 			slab: R(1.2),
 			samples: 96,
 			offset: 0
@@ -17996,7 +17996,7 @@ function Am(e, t, n, r, i) {
 		return d(o[i]) + (d(o[s]) - d(o[i])) * (r - i);
 	};
 }
-function jm(e) {
+function Am(e) {
 	let t = /* @__PURE__ */ new Map(), n = (e, t) => e < t ? `${e},${t}` : `${t},${e}`;
 	for (let r = 0, i = 0; r < e.faceSizes.length; i += e.faceSizes[r++]) for (let a = 0; a < e.faceSizes[r]; a++) {
 		let o = n(e.faceVerts[i + a], e.faceVerts[i + (a + 1) % e.faceSizes[r]]);
@@ -18023,22 +18023,22 @@ function jm(e) {
 	}
 	return a;
 }
-function Mm(e, t) {
+function jm(e, t) {
 	let n = e.body, r = {
-		...K(e, "Oversized tee", t, { roughness: .95 }),
+		...q(e, "Oversized tee", t, { roughness: .95 }),
 		doubleSided: !0
-	}, i = n.L.shoulderX, a = R(1.6), o = (e) => (e.ax / (.38 * i)) ** 2 + ((1.02 - e.tt) / (Math.abs(e.tth) > Math.PI / 2 ? .035 : .08)) ** 2 < 1, s = Wd(n, .16), c = km(n, .3), l = Zd(e, {
-		covers: (e, t) => (Kd(e) && t[1] > s || e.region === L.upperarm && e.t < .82) && !o(e),
+	}, i = n.L.shoulderX, a = R(1.6), o = (e) => (e.ax / (.38 * i)) ** 2 + ((1.02 - e.tt) / (Math.abs(e.tth) > Math.PI / 2 ? .035 : .08)) ** 2 < 1, s = W(n, .16), c = Om(n, .3), l = Xd(e, {
+		covers: (e, t) => (Gd(e) && t[1] > s || e.region === L.upperarm && e.t < .82) && !o(e),
 		offset: (e) => e.region === L.upperarm ? a + R(1.6) + R(3.4) * Ud(e.t / .82, 0, 1) : a,
 		tile: .3,
 		relax: 6,
 		noRim: !0
 	});
 	if (!l?.mesh.ref) return [];
-	let u = a + R(.4) + (e.layered.bottom ? R(2.4) : 0), d = [0, n.L.torsoZ], f = Am(n, cp(n), Wd(n, .78), c, d), p = Wd(n, .97), m = Wd(n, .7), h = l.mesh.positions;
+	let u = a + R(.4) + (e.layered.bottom ? R(2.4) : 0), d = [0, n.L.torsoZ], f = km(n, sp(n), W(n, .78), c, d), p = W(n, .97), m = W(n, .7), h = l.mesh.positions;
 	for (let e = 0; e < h.length / 3; e++) {
 		let t = l.mesh.ref[e];
-		if (t < 0 || !W(n.info[t])) continue;
+		if (t < 0 || !G(n.info[t])) continue;
 		let r = h[e * 3 + 1];
 		if (r >= p) continue;
 		let i = Ud((p - r) / (p - m), 0, 1), a = i * i * (3 - 2 * i), o = h[e * 3] - d[0], s = h[e * 3 + 2] - d[1], c = Math.hypot(o, s) || 1, g = f(r, Math.atan2(o, s)) + u;
@@ -18046,7 +18046,7 @@ function Mm(e, t) {
 		let _ = (c + (g - c) * a) / c;
 		h[e * 3] = d[0] + o * _, h[e * 3 + 2] = d[1] + s * _;
 	}
-	let g = jm(l.mesh), _ = (e) => e.reduce((e, t) => e + h[t * 3 + 1], 0) / e.length, v = g.reduce((e, t) => _(t) < _(e) ? t : e), y = (e) => Math.atan2(h[e * 3] - d[0], h[e * 3 + 2] - d[1]);
+	let g = Am(l.mesh), _ = (e) => e.reduce((e, t) => e + h[t * 3 + 1], 0) / e.length, v = g.reduce((e, t) => _(t) < _(e) ? t : e), y = (e) => Math.atan2(h[e * 3] - d[0], h[e * 3 + 2] - d[1]);
 	v.sort((e, t) => y(e) - y(t));
 	let b = h.length / 3, x = v.length, S = Math.max(6, Math.ceil((_(v) - c) / R(1.5))), C = Array.from(h), w = Array.from(l.mesh.uvs), T = Array.from(l.mesh.faceVerts), E = Array.from(l.mesh.faceUVs), D = Array.from(l.mesh.faceSizes), O = Array.from(l.mesh.ref), k = w.length / 2;
 	for (let e = 1; e <= S; e++) {
@@ -18099,16 +18099,16 @@ function Mm(e, t) {
 		faceUVs: Uint32Array.from(E),
 		faceSizes: Uint8Array.from(D),
 		ref: Int32Array.from(O)
-	}, ee = Wd(n, .55);
-	for (let e = 0; e < b; e++) O[e] >= 0 && W(n.info[O[e]]) && C[e * 3 + 1] < ee && (O[e] = -1);
+	}, ee = W(n, .55);
+	for (let e = 0; e < b; e++) O[e] >= 0 && G(n.info[O[e]]) && C[e * 3 + 1] < ee && (O[e] = -1);
 	F.ref = Int32Array.from(O);
-	let te = gp(n, F), ne = [{
+	let te = hp(n, F), ne = [{
 		mesh: F,
 		material: r,
 		hides: l.covered,
 		smooth: !0,
 		skinAt: te
-	}], re = ct(Gd(n, (e) => e.region === L.neck || W(e) && e.tt > .9), {
+	}], re = ct(Wd(n, (e) => e.region === L.neck || G(e) && e.tt > .9), {
 		origin: [
 			0,
 			n.L.neckY - R(1.6),
@@ -18124,51 +18124,51 @@ function Mm(e, t) {
 		slab: R(1.2),
 		uRepeats: 40
 	});
-	return ne.push(...yp(re, K(e, "Tee rib", {
+	return ne.push(...vp(re, q(e, "Tee rib", {
 		...t,
 		pattern: "rib"
 	}, { roughness: .95 }))), ne;
 }
-function Nm(e, t) {
-	let n = e.body, r = K(e, "Baggy jeans", t, { roughness: .88 }), i = G("Jeans topstitch", null, {
+function Mm(e, t) {
+	let n = e.body, r = q(e, "Baggy jeans", t, { roughness: .88 }), i = K("Jeans topstitch", null, {
 		color: "#c4923e",
 		roughness: .6
-	}), a = bp(n) + R(1.5), o = xp(n) + R(3), s = Qd(e, {
-		covers: (e, t) => W(e) && e.t < .22 || e.region === L.upperleg && t[1] > a - R(2),
+	}), a = yp(n) + R(1.5), o = bp(n) + R(3), s = Zd(e, {
+		covers: (e, t) => G(e) && e.t < .22 || e.region === L.upperleg && t[1] > a - R(2),
 		offset: R(1.5),
 		tile: .25,
 		relax: 4
-	}, r), c = G("Jeans legs", e.texture(`jeansleg_${t.color}_${t.color2}`, () => Jt(t.color, t.color2)), {
+	}, r), c = K("Jeans legs", e.texture(`jeansleg_${t.color}_${t.color2}`, () => Jt(t.color, t.color2)), {
 		roughness: .9,
 		doubleSided: !0
 	}), l = [...s];
 	for (let e of [1, -1]) {
-		let t = wp(n, e, a, o, { stack: !0 });
+		let t = Cp(n, e, a, o, { stack: !0 });
 		t && l.push({
 			mesh: t.mesh,
 			material: c,
 			skinAt: t.skinAt
 		});
 	}
-	let u = pp(e, (e, t) => (e.region === L.upperleg || e.region === L.lowerleg) && t < a - R(1) && t > o + R(8));
+	let u = fp(e, (e, t) => (e.region === L.upperleg || e.region === L.lowerleg) && t < a - R(1) && t > o + R(8));
 	l.length > s.length && (l[s.length] = {
 		...l[s.length],
 		hides: u
 	});
-	let d = ct(Gd(n, W), $d(n, Wd(n, .21)), R(3.8), R(.35), R(1.6), {
+	let d = ct(Wd(n, G), Qd(n, W(n, .21)), R(3.8), R(.35), R(1.6), {
 		samples: 64,
 		tileU: .25
 	});
 	return [
 		...l,
-		...yp(d, r),
-		...Pm(e, r, i)
+		...vp(d, r),
+		...Nm(e, r, i)
 	];
 }
-function Pm(e, t, n) {
-	let r = e.body, i = new gf(r, e.faceVerts, (t) => {
+function Nm(e, t, n) {
+	let r = e.body, i = new hf(r, e.faceVerts, (t) => {
 		let n = r.info[e.faceVerts[t * 4]];
-		return W(n) || n.region === L.upperleg && n.t < .3;
+		return G(n) || n.region === L.upperleg && n.t < .3;
 	}, "back"), a = [], o = [], s = r.L.hipY + R(3), c = R(15), l = R(13);
 	for (let e of [1, -1]) {
 		let t = [];
@@ -18181,18 +18181,18 @@ function Pm(e, t, n) {
 			}
 			t.push(a);
 		}
-		let n = vf(t.reverse(), R(1.95), _f.back, 1);
-		a.push(yf(n, .25));
-		let r = bf(n).map((e) => z.madd(e, _f.back, R(.05)));
+		let n = _f(t.reverse(), R(1.95), gf.back, 1);
+		a.push(vf(n, .25));
+		let r = yf(n).map((e) => z.madd(e, gf.back, R(.05)));
 		o.push(V([...r, r[0]], R(.06), !1, 4));
 	}
-	return [...yp(B(a), t), ...yp(B(o), n)];
+	return [...vp(B(a), t), ...vp(B(o), n)];
 }
-function Fm(e, t) {
+function Pm(e, t) {
 	let n = e.body, r = n.L.crownY - n.L.chinY, i = (e, t, n) => {
 		let r = Ud((n - e) / (t - e), 0, 1);
 		return r * r * (3 - 2 * r);
-	}, a = Gd(n, (e) => e.region === L.head), o = n.L.chinY + .615 * r, s = z.norm([
+	}, a = Wd(n, (e) => e.region === L.head), o = n.L.chinY + .615 * r, s = z.norm([
 		0,
 		1,
 		-.08
@@ -18237,7 +18237,7 @@ function Fm(e, t) {
 		return Math.hypot(n[0] - f[0], n[2] - f[2]);
 	}, m = a.filter((e) => e[1] > o || Math.hypot(e[0] - f[0], e[2] - f[2]) < p(e) - R(.3)), h = /* @__PURE__ */ new Map(), g = (e) => {
 		let t = Math.round(e / R(.4));
-		return h.has(t) || h.set(t, at(m, $d(n, t * R(.4)), {
+		return h.has(t) || h.set(t, at(m, Qd(n, t * R(.4)), {
 			slab: R(.6),
 			samples: 128,
 			offset: 0
@@ -18307,7 +18307,7 @@ function Fm(e, t) {
 		closedAround: !0,
 		tileU: .15,
 		tileV: .15
-	}), z.madd(c, s, R(5))), w = K(e, "Cap", t, { roughness: .9 }), T = (e) => {
+	}), z.madd(c, s, R(5))), w = q(e, "Cap", t, { roughness: .9 }), T = (e) => {
 		let t = Math.atan2(e[0] - f[0], e[2] - f[2]);
 		return v[(Math.round((t + Math.PI) / (2 * Math.PI) * 72) % 72 + 72) % 72];
 	}, E = e.faceVerts, D = new Uint8Array(E.length / 4);
@@ -18351,19 +18351,19 @@ function Fm(e, t) {
 		e[2]
 	]));
 	return O.push({
-		mesh: st(yf(M, .15), [
+		mesh: st(vf(M, .15), [
 			c[0],
 			o - 1,
 			c[2]
 		]),
 		material: w
 	}, {
-		mesh: st(yf(N, .15), [
+		mesh: st(vf(N, .15), [
 			c[0],
 			o + 1,
 			c[2]
 		]),
-		material: G("Cap underbrim", null, {
+		material: K("Cap underbrim", null, {
 			color: t.color2,
 			roughness: .9
 		})
@@ -18387,7 +18387,7 @@ function Fm(e, t) {
 		material: w
 	}), O;
 }
-var Im = [
+var Fm = [
 	{
 		id: "oversized_tee",
 		label: "Oversized tee",
@@ -18399,7 +18399,7 @@ var Im = [
 		],
 		color: "#141416",
 		color2: "#2a2a2e",
-		build: Mm
+		build: jm
 	},
 	{
 		id: "baggy_jeans",
@@ -18412,7 +18412,7 @@ var Im = [
 		],
 		color: "#37557f",
 		color2: "#8aa4c6",
-		build: Nm
+		build: Mm
 	},
 	{
 		id: "baseball_cap",
@@ -18425,24 +18425,24 @@ var Im = [
 		],
 		color: "#141416",
 		color2: "#161618",
-		build: Fm
+		build: Pm
 	}
-], Lm = (e, t, n) => Math.max(e, t) + n * Math.log1p(Math.exp(-Math.abs(e - t) / n)), Rm = (e, t, n) => -Lm(-e, -t, n);
-function zm(e, t = {}) {
+], Im = (e, t, n) => Math.max(e, t) + n * Math.log1p(Math.exp(-Math.abs(e - t) / n)), Lm = (e, t, n) => -Im(-e, -t, n);
+function Rm(e, t = {}) {
 	let n = t.strap ?? .1, r = t.hem ?? .075, i = e.L.shoulderX, a = e.L.neckY - e.L.hipY;
 	return (e) => {
 		if (e.region !== L.torso && e.region !== L.hips && e.region !== L.neck && e.region !== L.upperarm) return -1;
-		let t = e.region === L.upperarm ? (.5 + n) * i - e.ax : Infinity, o = (e.tt - r) * a, s = Math.min(1, Math.max(0, (Math.cos(e.tth) + .35) / .7)), c = Lm((.91 - .12 * s + (.07 + .12 * s) * Math.min(1, (e.ax / (.53 * i)) ** 3) - e.tt) * a, n * i - Math.abs(e.ax - .49 * i), R(1.1)), l = Math.min(1, Math.max(0, (.83 - e.tt) / .2)), u = (.59 + .38 * (l * l * (3 - 2 * l)) ** 1.6) * i - e.ax;
-		return Math.min(o, t, Rm(c, u, R(.6)));
+		let t = e.region === L.upperarm ? (.5 + n) * i - e.ax : Infinity, o = (e.tt - r) * a, s = Math.min(1, Math.max(0, (Math.cos(e.tth) + .35) / .7)), c = Im((.91 - .12 * s + (.07 + .12 * s) * Math.min(1, (e.ax / (.53 * i)) ** 3) - e.tt) * a, n * i - Math.abs(e.ax - .49 * i), R(1.1)), l = Math.min(1, Math.max(0, (.83 - e.tt) / .2)), u = (.59 + .38 * (l * l * (3 - 2 * l)) ** 1.6) * i - e.ax;
+		return Math.min(o, t, Lm(c, u, R(.6)));
 	};
 }
-function Bm(e, t) {
+function zm(e, t) {
 	let n = t.color, r = [
 		1,
 		3,
 		5
 	].map((e) => Number.parseInt(n.slice(e, e + 2), 16));
-	return G("Singlet rib-knit cotton", e.texture(`singlet_cotton_${n}`, () => Pt(256, (e, t) => {
+	return K("Singlet rib-knit cotton", e.texture(`singlet_cotton_${n}`, () => Pt(256, (e, t) => {
 		let n = .5 + .5 * Math.cos(e * Math.PI * 64), i = .5 + .5 * Math.cos(t * Math.PI * 180), a = .974 + .024 * n + .002 * i;
 		return {
 			c: r.map((e) => e * a),
@@ -18450,7 +18450,7 @@ function Bm(e, t) {
 		};
 	}, !1, .45)), { roughness: .98 });
 }
-function Vm(e, t) {
+function Bm(e, t) {
 	let n = Float32Array.from(t), r = .08 * e.L.shoulderX, i = e.L.neckY - e.L.hipY;
 	for (let a = 0; a < t.length; a += 3) {
 		let o = Math.min(1, Math.max(0, ((t[a + 1] - e.L.hipY) / i - .6) / .12)), s = (.62 + .4 * o * o * (3 - 2 * o)) * e.L.shoulderX, c = Math.abs(t[a]);
@@ -18460,9 +18460,9 @@ function Vm(e, t) {
 	}
 	return n;
 }
-function Hm(e, t) {
+function Vm(e, t) {
 	let n = (e) => Math.min(1, Math.max(0, e)), r = nt(e.body, e.faceVerts, {
-		field: zm(e.body),
+		field: Rm(e.body),
 		offset: (t) => {
 			let r = R(1.1) * n((t.tt - .8) / .16), i = R(.8) * n((t.ax / e.body.L.shoulderX - .62) / .25) * n((t.tt - .55) / .14) * n((.83 - t.tt) / .13);
 			return R(.45) + r + i;
@@ -18476,47 +18476,47 @@ function Hm(e, t) {
 	let i = (r.edgeLoops ?? []).filter((e) => e.length > 8).map((e) => V(e, R(.16), !0, 6)), a = i.length ? B(i) : null;
 	return [{
 		mesh: r.mesh,
-		material: Bm(e, t),
+		material: zm(e, t),
 		hides: r.covered,
 		smooth: !0,
-		skinAt: Vm(e.body, r.mesh.positions)
+		skinAt: Bm(e.body, r.mesh.positions)
 	}, ...a ? [{
 		mesh: a,
-		material: G("Singlet sewn bindings", null, {
+		material: K("Singlet sewn bindings", null, {
 			color: t.color,
 			roughness: .95
 		}),
-		skinAt: Vm(e.body, a.positions)
+		skinAt: Bm(e.body, a.positions)
 	}] : []];
 }
-var Um = {
+var Hm = {
 	id: "singlet",
 	label: "Men’s ribbed singlet",
 	slot: "top",
 	patterns: ["rib"],
 	color: "#f7f7f4",
 	color2: "#e9e9e6",
-	build: Hm
-}, Wm = (e) => Math.max(0, Math.min(1, e)), Gm = (e) => {
-	let t = Wm(e);
+	build: Vm
+}, Um = (e) => Math.max(0, Math.min(1, e)), Wm = (e) => {
+	let t = Um(e);
 	return t * t * (3 - 2 * t);
-}, Km = (e, t) => {
+}, Gm = (e, t) => {
 	let n = e;
 	for (let e = 0; e < t; e++) n = n.map((e, t) => t === 0 || t === n.length - 1 ? e : z.scale(z.add(z.add(n[t - 1], n[t + 1]), z.scale(e, 2)), .25));
 	return n;
-}, qm = (e) => {
+}, Km = (e) => {
 	let t = B([...e.topParts ?? [], ...e.jacketParts ?? []].map((e) => e.mesh));
-	return t ? new gf(t, null, () => !0, "front") : new gf(e.body, e.faceVerts, () => !0, "front");
+	return t ? new hf(t, null, () => !0, "front") : new hf(e.body, e.faceVerts, () => !0, "front");
 };
-function Jm(e, t) {
-	let n = e.body.L, r = R(2.6) / (n.neckY - n.hipY), i = Qd(e, {
-		covers: (e) => W(e) && e.tt > .1 || e.region === L.neck && e.t < 1 + r || e.region === L.upperarm || e.region === L.lowerarm && e.t < .9,
+function qm(e, t) {
+	let n = e.body.L, r = R(2.6) / (n.neckY - n.hipY), i = Zd(e, {
+		covers: (e) => G(e) && e.tt > .1 || e.region === L.neck && e.t < 1 + r || e.region === L.upperarm || e.region === L.lowerarm && e.t < .9,
 		offset: (e) => R(1.1) + (e.region === L.lowerarm ? R(.4) * e.t : 0),
 		tile: .3,
 		relax: 3
-	}, K(e, "Chef jacket", t));
+	}, q(e, "Chef jacket", t));
 	if (!i[0]) return [];
-	let a = new gf(i[0].mesh, null, () => !0, "front"), o = [];
+	let a = new hf(i[0].mesh, null, () => !0, "front"), o = [];
 	for (let e of [1, -1]) for (let t = 0; t < 5; t++) {
 		let r = .86 - t * .1, i = e * (.3 - .03 * t) * n.shoulderX, s = n.hipY + r * (n.neckY - n.hipY), c = a.hit(i, s);
 		c && o.push(dt(ut(z.madd(c.p, c.n, R(.2)), c.n, [
@@ -18531,15 +18531,15 @@ function Jm(e, t) {
 	}
 	return [...i, ...o.length ? [{
 		mesh: B(o),
-		material: G("Chef jacket buttons", null, {
+		material: K("Chef jacket buttons", null, {
 			color: t.color2,
 			roughness: .5,
 			doubleSided: !0
 		})
 	}] : []];
 }
-function Ym(e, t) {
-	let n = e.body, r = n.L.crownY - n.L.chinY, i = Gd(n, (e) => e.region === L.head), a = n.L.chinY + .7 * r, o = z.norm([
+function Jm(e, t) {
+	let n = e.body, r = n.L.crownY - n.L.chinY, i = Wd(n, (e) => e.region === L.head), a = n.L.chinY + .7 * r, o = z.norm([
 		0,
 		1,
 		-.08
@@ -18568,7 +18568,7 @@ function Ym(e, t) {
 	];
 	for (let e of s) c = z.add(c, z.scale(e, 1 / s.length));
 	let l = (e, t) => s.map((n, r) => {
-		let i = e * (1 + .05 * Math.cos(r / 64 * Math.PI * 32) * Gm((t - .18) / .2));
+		let i = e * (1 + .05 * Math.cos(r / 64 * Math.PI * 32) * Wm((t - .18) / .2));
 		return [
 			c[0] + (n[0] - c[0]) * i,
 			n[1] + t * R(24),
@@ -18587,7 +18587,7 @@ function Ym(e, t) {
 			tileU: .25,
 			tileV: .25
 		}),
-		material: G("Chef hat", null, {
+		material: K("Chef hat", null, {
 			color: t.color,
 			roughness: .85,
 			doubleSided: !0
@@ -18597,20 +18597,20 @@ function Ym(e, t) {
 		smooth: !0
 	}];
 }
-function Xm(e, t) {
-	let n = e.body, r = n.L, i = r.neckY - r.hipY, a = r.shoulderX, o = df(e, R(.5), R(.5)), s = .8, c = (e) => (.52 + .62 * Gm((.66 - e) / .3)) * a, l = Zd(e, {
-		covers: (e, t) => W(e) && e.tt > .22 && e.tt < s && t[2] > r.torsoZ - R(2) && Math.abs(t[0]) < c(e.tt),
+function Ym(e, t) {
+	let n = e.body, r = n.L, i = r.neckY - r.hipY, a = r.shoulderX, o = uf(e, R(.5), R(.5)), s = .8, c = (e) => (.52 + .62 * Wm((.66 - e) / .3)) * a, l = Xd(e, {
+		covers: (e, t) => G(e) && e.tt > .22 && e.tt < s && t[2] > r.torsoZ - R(2) && Math.abs(t[0]) < c(e.tt),
 		offset: o,
 		tile: .3,
 		relax: 2,
 		hemDepth: R(.15)
 	}), u = 0;
 	for (let e of n.verts(L.hips)) u = Math.max(u, Math.abs(n.coords[e * 3]));
-	let d = r.hipY + .28 * i, f = op(n) - R(8), p = [
+	let d = r.hipY + .28 * i, f = ap(n) - R(8), p = [
 		0,
 		0,
 		r.torsoZ
-	], m = [...cp(n), ...e.worn ?? []].filter((e) => Math.abs(e[0]) < u + R(2.5)), h = [], g = [];
+	], m = [...sp(n), ...e.worn ?? []].filter((e) => Math.abs(e[0]) < u + R(2.5)), h = [], g = [];
 	for (let e = 0; e <= 16; e++) {
 		let t = d + (f - d) * (e / 16), n = at(m.filter((e) => Math.abs(e[1] - t) < R(3)), {
 			origin: [
@@ -18651,16 +18651,16 @@ function Xm(e, t) {
 		tileU: .3,
 		tileV: .3
 	}), v = {
-		...K(e, "Apron", t),
+		...q(e, "Apron", t),
 		doubleSided: !0
-	}, y = Gd(n, (e) => e.region === L.neck).filter((e) => Math.abs(e[1] - r.neckY) < R(1.5)), b = Math.max(...y.map((e) => Math.abs(e[0]))), x = y.reduce((e, t) => e + t[2], 0) / Math.max(1, y.length), S = Math.min(...y.map((e) => e[2])), C = (e.worn ?? []).some((e) => Math.abs(e[1] - r.neckY) < R(2) && Math.abs(e[0]) < b + R(4)) ? R(1.6) : R(.7), w = qm(e), T = r.hipY + s * i - R(.6), E = (e, t, n) => {
+	}, y = Wd(n, (e) => e.region === L.neck).filter((e) => Math.abs(e[1] - r.neckY) < R(1.5)), b = Math.max(...y.map((e) => Math.abs(e[0]))), x = y.reduce((e, t) => e + t[2], 0) / Math.max(1, y.length), S = Math.min(...y.map((e) => e[2])), C = (e.worn ?? []).some((e) => Math.abs(e[1] - r.neckY) < R(2) && Math.abs(e[0]) < b + R(4)) ? R(1.6) : R(.7), w = Km(e), T = r.hipY + s * i - R(.6), E = (e, t, n) => {
 		let i = w.hit(e, t);
 		return i ? z.madd(i.p, i.n, n) : [
 			e,
 			t,
 			r.torsoZ + R(10)
 		];
-	}, D = l ? new gf(l.mesh, null, () => !0, "front") : null, O = (e, t) => {
+	}, D = l ? new hf(l.mesh, null, () => !0, "front") : null, O = (e, t) => {
 		let n = D?.hit(e, t);
 		return n ? z.madd(n.p, n.n, R(.35)) : E(e, t, R(.9));
 	}, k = (e) => {
@@ -18694,7 +18694,7 @@ function Xm(e, t) {
 			]);
 		}
 		return a;
-	}, A = Zm(e, b, x, S, r.neckY - R(1), R(1.5), C).reverse(), j = Km([
+	}, A = Xm(e, b, x, S, r.neckY - R(1), R(1.5), C).reverse(), j = Gm([
 		...k(-1),
 		...A,
 		...k(1).reverse()
@@ -18731,7 +18731,7 @@ function Xm(e, t) {
 			]);
 		}
 		return V(n, R(.45), !1, 6);
-	}), te = G("Apron ties", null, {
+	}), te = K("Apron ties", null, {
 		color: t.color2,
 		roughness: .8
 	});
@@ -18744,7 +18744,7 @@ function Xm(e, t) {
 		{
 			mesh: _,
 			material: v,
-			skinAt: gp(n, _, .3, .3)
+			skinAt: hp(n, _, .3, .3)
 		},
 		{
 			mesh: B([
@@ -18769,11 +18769,11 @@ function Xm(e, t) {
 		{
 			mesh: B(ee),
 			material: te,
-			skinAt: gp(n, B(ee), .3, .3)
+			skinAt: hp(n, B(ee), .3, .3)
 		}
 	];
 }
-function Zm(e, t, n, r, i, a, o) {
+function Xm(e, t, n, r, i, a, o) {
 	let s = [...e.worn ?? [], ...e.jacket ?? []].filter((e) => e[2] < n + R(1) && Math.abs(e[1] - i - a / 2) < a / 2 + R(2.5) && Math.hypot(e[0], e[2] - n) < Math.max(t, n - r) + o + R(3)), c = [];
 	for (let e = 1; e < 16; e++) {
 		let l = e / 16 * Math.PI, u = Math.sin(l), d = i + a * u, f = Math.cos(l) * (t + o), p = -(n - r + o) * u, m = Math.hypot(f, p), h = [f / m, p / m], g = m;
@@ -18790,7 +18790,7 @@ function Zm(e, t, n, r, i, a, o) {
 	}
 	return c;
 }
-function Qm(e, t, n = 28) {
+function Zm(e, t, n = 28) {
 	let r = (t, r) => {
 		let i = [];
 		for (let a = 0; a < n; a++) {
@@ -18810,7 +18810,7 @@ function Qm(e, t, n = 28) {
 		tileV: .1
 	});
 }
-function $m(e, t, n, r, i, a) {
+function Qm(e, t, n, r, i, a) {
 	let o = (r, a) => {
 		let o = [], s = Math.max(1e-4, i - r * .5), c = t - r - s, l = n - r - s;
 		for (let [t, n, r] of [
@@ -18854,8 +18854,8 @@ function $m(e, t, n, r, i, a) {
 		tileV: .1
 	});
 }
-function eh(e, t, n) {
-	let r = ut(e, t, n), i = R(4.2), a = R(2.6), o = Qm(r, [
+function $m(e, t, n) {
+	let r = ut(e, t, n), i = R(4.2), a = R(2.6), o = Zm(r, [
 		[0, i * .9],
 		[a * .15, i],
 		[a * .75, i],
@@ -18873,7 +18873,7 @@ function eh(e, t, n) {
 		f: r
 	};
 }
-function th(e, t, n) {
+function eh(e, t, n) {
 	let r = [];
 	for (let i = 0; i <= 24; i++) {
 		let a = i / 24, o = 1 - a;
@@ -18888,10 +18888,10 @@ function th(e, t, n) {
 		pad: V(r.slice(6, 19), R(.85), !1, 8)
 	};
 }
-function nh(e, t) {
-	let n = e.body, r = n.L, i = [], a = [], o = [], s = r.crownY - r.chinY, c = r.chinY + .43 * s, l = r.headZ - R(2.2), u = Gd(n, (e) => e.region === L.head).filter((e) => Math.abs(e[1] - c) < R(2) && Math.abs(e[2] - l) < R(3)), d = Math.max(R(6), ...u.map((e) => Math.abs(e[0])));
+function th(e, t) {
+	let n = e.body, r = n.L, i = [], a = [], o = [], s = r.crownY - r.chinY, c = r.chinY + .43 * s, l = r.headZ - R(2.2), u = Wd(n, (e) => e.region === L.head).filter((e) => Math.abs(e[1] - c) < R(2) && Math.abs(e[2] - l) < R(3)), d = Math.max(R(6), ...u.map((e) => Math.abs(e[0])));
 	for (let e of [1, -1]) {
-		let t = eh([
+		let t = $m([
 			e * (d + R(1.4)),
 			c,
 			l
@@ -18906,29 +18906,29 @@ function nh(e, t) {
 		]);
 		i.push(t.shell), a.push(t.cushion), o.push(t.top);
 	}
-	let f = th(o[0], [
+	let f = eh(o[0], [
 		0,
 		r.crownY + R(3.4) + (r.crownY - o[0][1]) * .9,
 		l
 	], o[1]);
 	return [{
 		mesh: B([...i, f.band]),
-		material: G("Headphones", null, {
+		material: K("Headphones", null, {
 			color: t.color,
 			roughness: .4
 		})
 	}, {
 		mesh: B([...a, f.pad]),
-		material: G("Headphone pads", null, {
+		material: K("Headphone pads", null, {
 			color: t.color2,
 			roughness: .75
 		})
 	}];
 }
-function rh(e, t) {
-	let n = e.body, r = n.L, i = r.neckY - r.hipY, a = Gd(n, (e) => e.region === L.neck).filter((e) => Math.abs(e[1] - r.neckY) < R(1.5));
+function nh(e, t) {
+	let n = e.body, r = n.L, i = r.neckY - r.hipY, a = Wd(n, (e) => e.region === L.neck).filter((e) => Math.abs(e[1] - r.neckY) < R(1.5));
 	if (!a.length) return [];
-	let o = Math.max(...a.map((e) => Math.abs(e[0]))), s = a.reduce((e, t) => e + t[2], 0) / a.length, c = Math.min(...a.map((e) => e[2])), l = (e.worn ?? []).some((e) => Math.abs(e[1] - r.neckY) < R(2) && Math.abs(e[0]) < o + R(4)) ? R(1.5) : R(.6), u = qm(e), d = r.hipY + .58 * i, f = u.hit(0, d), p = f ? z.madd(f.p, [
+	let o = Math.max(...a.map((e) => Math.abs(e[0]))), s = a.reduce((e, t) => e + t[2], 0) / a.length, c = Math.min(...a.map((e) => e[2])), l = (e.worn ?? []).some((e) => Math.abs(e[1] - r.neckY) < R(2) && Math.abs(e[0]) < o + R(4)) ? R(1.5) : R(.6), u = Km(e), d = r.hipY + .58 * i, f = u.hit(0, d), p = f ? z.madd(f.p, [
 		0,
 		0,
 		1
@@ -18947,7 +18947,7 @@ function rh(e, t) {
 	]), h = (e, t, n) => z.add(m.o, z.add(z.add(z.scale(m.x, e), z.scale(m.y, t)), z.scale(m.z, n))), g = (e) => ({
 		...m,
 		o: e
-	}), _ = $m(m, R(6.4), R(3.7), R(2.2), R(.9), R(.35)), v = $m(g(h(-R(5.1), -R(.3), R(1.5))), R(1.5), R(3.4), R(1.5), R(1.2), R(.3)), y = $m(g(h(0, R(4.3), -R(.3))), R(2.3), R(1.2), R(1.7), R(.6), R(.3)), b = $m(g(h(0, R(5.65), -R(.3))), R(1), R(.15), R(.9), R(.1), R(.05)), x = Qm(g(h(0, -R(.2), 0)), [
+	}), _ = Qm(m, R(6.4), R(3.7), R(2.2), R(.9), R(.35)), v = Qm(g(h(-R(5.1), -R(.3), R(1.5))), R(1.5), R(3.4), R(1.5), R(1.2), R(.3)), y = Qm(g(h(0, R(4.3), -R(.3))), R(2.3), R(1.2), R(1.7), R(.6), R(.3)), b = Qm(g(h(0, R(5.65), -R(.3))), R(1), R(.15), R(.9), R(.1), R(.05)), x = Zm(g(h(0, -R(.2), 0)), [
 		[R(2.1), R(3.1)],
 		[R(2.9), R(3.1)],
 		[R(3), R(3.35)],
@@ -18956,12 +18956,12 @@ function rh(e, t) {
 		[R(10.4), R(3.6)],
 		[R(10.5), R(3.2)]
 	], 32), S = [];
-	for (let e = 0; e < 7; e++) S.push(Qm(g(h(0, -R(.2), R(4.6) + e * R(.42))), [[0, R(3.38)], [R(.25), R(3.48)]], 32));
-	let C = Qm(g(h(0, -R(.2), R(8.7))), [[0, R(3.37)], [R(.25), R(3.37)]], 32), w = dt(ut(h(0, -R(.2), R(10.35)), m.z, m.y), [
+	for (let e = 0; e < 7; e++) S.push(Zm(g(h(0, -R(.2), R(4.6) + e * R(.42))), [[0, R(3.38)], [R(.25), R(3.48)]], 32));
+	let C = Zm(g(h(0, -R(.2), R(8.7))), [[0, R(3.37)], [R(.25), R(3.37)]], 32), w = dt(ut(h(0, -R(.2), R(10.35)), m.z, m.y), [
 		R(2.9),
 		R(2.9),
 		R(.35)
-	], [.5, .5], 24, 8), T = Qm(g(h(-R(5.1), R(3.2), R(1.6))), [[0, R(.5)], [R(.3), R(.5)]], 12), E = Qm({ ...ut(h(R(3.6), R(3.9), -R(.2)), m.y, m.z) }, [[0, R(1.1)], [R(.55), R(1.1)]], 20), D = [1, -1].map((e) => h(e * R(6.6), R(2.6), -R(.3))), O = p, k = (e, t) => {
+	], [.5, .5], 24, 8), T = Zm(g(h(-R(5.1), R(3.2), R(1.6))), [[0, R(.5)], [R(.3), R(.5)]], 12), E = Zm({ ...ut(h(R(3.6), R(3.9), -R(.2)), m.y, m.z) }, [[0, R(1.1)], [R(.55), R(1.1)]], 20), D = [1, -1].map((e) => h(e * R(6.6), R(2.6), -R(.3))), O = p, k = (e, t) => {
 		let n = u.hit(e, t);
 		return n ? n.p[2] + R(.6) : s + R(2);
 	}, A = (e) => {
@@ -18979,12 +18979,12 @@ function rh(e, t) {
 			]);
 		}
 		return i;
-	}, j = Zm(e, o, s, c, r.neckY - R(1.5), R(2), l), M = V(Km([
+	}, j = Xm(e, o, s, c, r.neckY - R(1.5), R(2), l), M = V(Gm([
 		...A(1),
 		...j,
 		...A(-1).reverse()
 	], 2), R(.45), !1, 6), N = M.positions, P = new Float32Array(N.length / 3), F = r.neckY - R(4), ee = D[0][1] + R(1);
-	for (let e = 0; e < P.length; e++) P[e] = Gm((F - N[e * 3 + 1]) / (F - ee));
+	for (let e = 0; e < P.length; e++) P[e] = Wm((F - N[e * 3 + 1]) / (F - ee));
 	let te = {
 		bone: "Camera",
 		pivot: O
@@ -18998,7 +18998,7 @@ function rh(e, t) {
 				b,
 				E
 			]),
-			material: G("Camera body", null, {
+			material: K("Camera body", null, {
 				color: t.color,
 				roughness: .55
 			}),
@@ -19006,7 +19006,7 @@ function rh(e, t) {
 		},
 		{
 			mesh: B([x, ...S]),
-			material: G("Camera lens barrel", null, {
+			material: K("Camera lens barrel", null, {
 				color: "#121315",
 				roughness: .6
 			}),
@@ -19014,12 +19014,12 @@ function rh(e, t) {
 		},
 		{
 			mesh: B([C, T]),
-			material: G("Camera lens ring", null, Xd),
+			material: K("Camera lens ring", null, Yd),
 			prop: te
 		},
 		{
 			mesh: w,
-			material: G("Camera lens glass", null, {
+			material: K("Camera lens glass", null, {
 				color: "#1a2a3d",
 				roughness: .04,
 				metalness: .7
@@ -19028,7 +19028,7 @@ function rh(e, t) {
 		},
 		{
 			mesh: M,
-			material: G("Camera strap", null, {
+			material: K("Camera strap", null, {
 				color: t.color2,
 				roughness: .75
 			}),
@@ -19039,13 +19039,13 @@ function rh(e, t) {
 		}
 	];
 }
-function ih(e, t) {
-	let n = Zd(e, {
+function rh(e, t) {
+	let n = Xd(e, {
 		covers: (e) => e.region === L.lowerleg && e.t > .08,
 		offset: R(.35),
 		tile: .15,
 		relax: 2
-	}), r = Zd(e, {
+	}), r = Xd(e, {
 		covers: (e) => e.region === L.lowerleg && e.t > .06 && e.t < .2,
 		offset: R(.6),
 		tile: .15,
@@ -19053,12 +19053,12 @@ function ih(e, t) {
 	});
 	return [...n ? [{
 		mesh: n.mesh,
-		material: K(e, "Sports socks", t),
+		material: q(e, "Sports socks", t),
 		hides: n.covered,
 		smooth: !0
 	}] : [], ...r ? [{
 		mesh: r.mesh,
-		material: K(e, "Sports sock bands", {
+		material: q(e, "Sports sock bands", {
 			...t,
 			pattern: "rib",
 			color: t.color2
@@ -19066,7 +19066,7 @@ function ih(e, t) {
 		smooth: !0
 	}] : []];
 }
-var ah = [
+var ih = [
 	[Array.from({ length: 28 }, (e, t) => {
 		let n = t / 24 * Math.PI * 2;
 		return [.5 + .42 * Math.sin(n), .5 + .48 * Math.cos(n)];
@@ -19147,11 +19147,11 @@ var ah = [
 		[.14, .08]
 	]]
 ];
-function oh(e, t) {
+function ah(e, t) {
 	let n = String(Math.max(0, Math.min(99, Math.round(e)))), r = t * .62, i = t * .12, a = n.length * r + (n.length - 1) * i, o = [];
 	return [...n].forEach((e, n) => {
 		let s = -a / 2 + n * (r + i);
-		for (let n of ah[Number(e)]) {
+		for (let n of ih[Number(e)]) {
 			let e = n.map(([e, n]) => [s + e * r, (n - .5) * t]);
 			for (let t = 0; t < 3; t++) {
 				let t = [];
@@ -19162,7 +19162,7 @@ function oh(e, t) {
 		}
 	}), o;
 }
-function sh(e, t, n, r, i, a) {
+function oh(e, t, n, r, i, a) {
 	let o = [], s = r === "back" ? -1 : 1;
 	for (let c of e) {
 		let e = [], l = [], u = [];
@@ -19205,9 +19205,9 @@ function sh(e, t, n, r, i, a) {
 	}
 	return o.length ? B(o) : null;
 }
-function ch(e, t, n, r, i) {
+function sh(e, t, n, r, i) {
 	if (n.number === void 0) return [];
-	let a = e.body.L, o = a.neckY - a.hipY, s = (e) => a.hipY + e * o, c = new gf(t, null, () => !0, "back"), l = new gf(t, null, () => !0, "front"), u = [], d = [];
+	let a = e.body.L, o = a.neckY - a.hipY, s = (e) => a.hipY + e * o, c = new hf(t, null, () => !0, "back"), l = new hf(t, null, () => !0, "front"), u = [], d = [];
 	for (let [e, t, o] of [[
 		"back",
 		c,
@@ -19217,51 +19217,51 @@ function ch(e, t, n, r, i) {
 		l,
 		{ ...i }
 	]]) {
-		let r = oh(n.number, o.h), i = "x" in o ? o.x * a.shoulderX : 0, c = o.h * .085, l = sh(r, c, [i, s(o.tt)], e, t, R(.45)), f = sh(r, c + o.h * .035, [i, s(o.tt)], e, t, R(.3));
+		let r = ah(n.number, o.h), i = "x" in o ? o.x * a.shoulderX : 0, c = o.h * .085, l = oh(r, c, [i, s(o.tt)], e, t, R(.45)), f = oh(r, c + o.h * .035, [i, s(o.tt)], e, t, R(.3));
 		l && u.push(l), f && d.push(f);
 	}
 	let f = n.pattern === "stripes" || n.pattern === "hoops", p = f ? "#f4f4f2" : n.color, m = f ? "#17181c" : n.color2;
 	return [...d.length ? [{
 		mesh: B(d),
-		material: G("Jersey number outline", null, {
+		material: K("Jersey number outline", null, {
 			color: p,
 			roughness: .6,
 			doubleSided: !0
 		})
 	}] : [], ...u.length ? [{
 		mesh: B(u),
-		material: G("Jersey number", null, {
+		material: K("Jersey number", null, {
 			color: m,
 			roughness: .5,
 			doubleSided: !0
 		})
 	}] : []];
 }
-function lh(e, t) {
-	let n = e.body.L, r = Zd(e, {
-		covers: (e) => W(e) && e.t > .16 && e.tt < .95 - .04 * Math.cos(e.theta) || e.region === L.upperarm && e.t < .5,
-		offset: (e) => R(.7) + (e.region === L.upperarm ? R(.5) * Wm(e.t / .5) : 0),
+function ch(e, t) {
+	let n = e.body.L, r = Xd(e, {
+		covers: (e) => G(e) && e.t > .16 && e.tt < .95 - .04 * Math.cos(e.theta) || e.region === L.upperarm && e.t < .5,
+		offset: (e) => R(.7) + (e.region === L.upperarm ? R(.5) * Um(e.t / .5) : 0),
 		tile: .3,
 		relax: 3,
 		edgeLoops: !0
 	});
 	if (!r) return [];
-	let i = (r.edgeLoops ?? []).filter((e) => e.length > 8).filter((e) => e.reduce((e, t) => e + t[1], 0) / e.length > n.neckY - R(14) || Math.abs(e.reduce((e, t) => e + t[0], 0) / e.length) > .6 * n.shoulderX).map((e) => V(Km([...e, e[0]], 2), R(.45), !0, 6));
+	let i = (r.edgeLoops ?? []).filter((e) => e.length > 8).filter((e) => e.reduce((e, t) => e + t[1], 0) / e.length > n.neckY - R(14) || Math.abs(e.reduce((e, t) => e + t[0], 0) / e.length) > .6 * n.shoulderX).map((e) => V(Gm([...e, e[0]], 2), R(.45), !0, 6));
 	return [
 		{
 			mesh: r.mesh,
-			material: K(e, "Football shirt", t),
+			material: q(e, "Football shirt", t),
 			hides: r.covered,
 			smooth: !0
 		},
 		...i.length ? [{
 			mesh: B(i),
-			material: G("Football shirt collar and cuffs", null, {
+			material: K("Football shirt collar and cuffs", null, {
 				color: t.color2,
 				roughness: .7
 			})
 		}] : [],
-		...ch(e, r.mesh, t, {
+		...sh(e, r.mesh, t, {
 			tt: .6,
 			h: R(22)
 		}, {
@@ -19271,37 +19271,37 @@ function lh(e, t) {
 		})
 	];
 }
-function uh(e, t) {
+function lh(e, t) {
 	let n = nt(e.body, e.faceVerts, {
-		field: zm(e.body, {
+		field: Rm(e.body, {
 			strap: .14,
 			hem: .02
 		}),
-		offset: (e) => R(.9) + R(.6) * Wm((e.tt - .8) / .16),
+		offset: (e) => R(.9) + R(.6) * Um((e.tt - .8) / .16),
 		tile: .3,
 		relax: 5,
 		edgeLoops: !0,
 		edgeSmooth: 6
 	});
 	if (!n) return [];
-	let r = (n.edgeLoops ?? []).filter((t) => t.length > 8 && t.reduce((e, t) => e + t[1], 0) / t.length > e.body.L.hipY + R(8)).map((e) => V(e, R(.5), !0, 6)), i = Vm(e.body, n.mesh.positions);
+	let r = (n.edgeLoops ?? []).filter((t) => t.length > 8 && t.reduce((e, t) => e + t[1], 0) / t.length > e.body.L.hipY + R(8)).map((e) => V(e, R(.5), !0, 6)), i = Bm(e.body, n.mesh.positions);
 	return [
 		{
 			mesh: n.mesh,
-			material: K(e, "Basketball jersey", t),
+			material: q(e, "Basketball jersey", t),
 			hides: n.covered,
 			smooth: !0,
 			skinAt: i
 		},
 		...r.length ? [{
 			mesh: B(r),
-			material: G("Basketball jersey binding", null, {
+			material: K("Basketball jersey binding", null, {
 				color: t.color2,
 				roughness: .7
 			}),
-			skinAt: Vm(e.body, B(r).positions)
+			skinAt: Bm(e.body, B(r).positions)
 		}] : [],
-		...ch(e, n.mesh, t, {
+		...sh(e, n.mesh, t, {
 			tt: .56,
 			h: R(20)
 		}, {
@@ -19311,7 +19311,7 @@ function uh(e, t) {
 		})
 	];
 }
-var dh = [
+var uh = [
 	{
 		id: "football_shirt",
 		label: "Football shirt (numbered)",
@@ -19327,7 +19327,7 @@ var dh = [
 		color2: "#f2f2ef",
 		colorLabels: ["Shirt", "Number and trim"],
 		number: 10,
-		build: lh
+		build: ch
 	},
 	{
 		id: "basketball_jersey",
@@ -19343,7 +19343,7 @@ var dh = [
 		color2: "#f2f2ef",
 		colorLabels: ["Jersey", "Number and trim"],
 		number: 23,
-		build: uh
+		build: lh
 	},
 	{
 		id: "chef_jacket",
@@ -19353,7 +19353,7 @@ var dh = [
 		color: "#f4f4f1",
 		color2: "#1d1f24",
 		colorLabels: ["Fabric", "Buttons"],
-		build: Jm
+		build: qm
 	},
 	{
 		id: "chef_hat",
@@ -19362,7 +19362,7 @@ var dh = [
 		patterns: ["solid"],
 		color: "#f6f6f3",
 		color2: "#f6f6f3",
-		build: Ym
+		build: Jm
 	},
 	{
 		id: "apron",
@@ -19376,7 +19376,7 @@ var dh = [
 		color: "#17181b",
 		color2: "#e9e9e6",
 		colorLabels: ["Fabric", "Stripes and ties"],
-		build: Xm
+		build: Ym
 	},
 	{
 		id: "headphones",
@@ -19386,7 +19386,7 @@ var dh = [
 		color: "#17181b",
 		color2: "#2b2d31",
 		colorLabels: ["Shell and band", "Cushions"],
-		build: nh
+		build: th
 	},
 	{
 		id: "camera",
@@ -19396,7 +19396,7 @@ var dh = [
 		color: "#1b1c1f",
 		color2: "#2a2522",
 		colorLabels: ["Camera", "Strap"],
-		build: rh
+		build: nh
 	},
 	{
 		id: "sport_socks",
@@ -19406,24 +19406,24 @@ var dh = [
 		color: "#f2f2ef",
 		color2: "#c7262f",
 		colorLabels: ["Socks", "Top band"],
-		build: ih
+		build: rh
 	}
 ];
 //#endregion
 //#region ../vendor/3d-gen/src/core/garments/swimwear.ts
-function fh(e, t, n) {
+function dh(e, t, n) {
 	let r = e.texture(`${n.pattern}_${n.color}_${n.color2}`, () => Gt(n.pattern, n.color, n.color2)), i = n.pattern === "foil";
-	return G(t, r, {
+	return K(t, r, {
 		roughness: i ? .32 : .45,
 		metalness: i ? .7 : 0
 	});
 }
-var ph = (e) => G("Bikini strings", null, {
+var fh = (e) => K("Bikini strings", null, {
 	color: e.color,
 	roughness: .35,
 	metalness: e.pattern === "foil" ? .6 : 0
 });
-function mh(e, t) {
+function ph(e, t) {
 	let n = [], r = [];
 	for (let i = 0; i < e.info.length; i++) e.regions[i] !== 255 && t(e.info[i]) && (n.push(e.p(i)), r.push([
 		e.normals[i * 3],
@@ -19435,8 +19435,8 @@ function mh(e, t) {
 		n: r
 	};
 }
-var hh = (e) => mh(e, (e) => W(e) || e.region === L.neck || e.region === L.upperarm && e.t < .1);
-function gh(e, t, n, r = 6) {
+var mh = (e) => ph(e, (e) => G(e) || e.region === L.neck || e.region === L.upperarm && e.t < .1);
+function hh(e, t, n, r = 6) {
 	let i = (t, n) => {
 		let r = -1, i = Infinity;
 		for (let a = 0; a < e.p.length; a++) {
@@ -19457,7 +19457,7 @@ function gh(e, t, n, r = 6) {
 	for (let e = 0; e < r; e++) s = s.map((e, t) => t === 0 || t === s.length - 1 ? e : o(z.scale(z.add(z.add(s[t - 1], s[t + 1]), z.scale(e, 2)), .25), a[t]));
 	return s;
 }
-function _h(e, t = 10) {
+function gh(e, t = 10) {
 	let n = [];
 	for (let r = 0; r < e.length - 1; r++) {
 		let i = e[Math.max(0, r - 1)], a = e[r], o = e[r + 1], s = e[Math.min(e.length - 1, r + 2)];
@@ -19472,12 +19472,12 @@ function _h(e, t = 10) {
 	}
 	return n.push(e[e.length - 1]), n;
 }
-function vh(e, t) {
+function _h(e, t) {
 	let n = t.positions, r = new Float32Array(n.length), i = .5 * e.L.shoulderX;
 	for (let e = 0; e < n.length; e += 3) r[e] = Ud(n[e], -i, i), r[e + 1] = n[e + 1], r[e + 2] = n[e + 2];
 	return r;
 }
-function yh(e, t, n) {
+function vh(e, t, n) {
 	let r = ut(e, t, [
 		0,
 		1,
@@ -19489,7 +19489,7 @@ function yh(e, t, n) {
 			i.push(z.add(e, z.add(z.scale(r.x, t * (n * 1.1 + Math.cos(o) * n * 1.1)), z.add(z.scale(r.y, Math.sin(o) * n * .55), z.scale(r.z, R(.15))))));
 		}
 		return V(i, R(.11), !0, 5);
-	}, a = (t) => V(_h([
+	}, a = (t) => V(gh([
 		e,
 		z.add(e, z.add(z.scale(r.x, t * n * .6), z.add(z.scale(r.y, -n * 2.6), z.scale(r.z, R(.2))))),
 		z.add(e, z.add(z.scale(r.x, t * n * .9), z.scale(r.y, -n * 4.5)))
@@ -19510,7 +19510,7 @@ function yh(e, t, n) {
 		], [.5, .5], 8, 4)
 	]);
 }
-function bh(e) {
+function yh(e) {
 	return [1, -1].map((t) => {
 		let n = e.joint(`breast${t > 0 ? ".L" : ".R"}____tail`), r = Math.abs(n[0]), i = n[1];
 		return {
@@ -19522,11 +19522,11 @@ function bh(e) {
 		};
 	});
 }
-var xh = (e) => (t) => {
+var bh = (e) => (t) => {
 	let n = e.body.info[e.faceVerts[t * 4]];
-	return W(n) || n.region === L.neck || n.region === L.upperarm && n.t < .12;
+	return G(n) || n.region === L.neck || n.region === L.upperarm && n.t < .12;
 };
-function Sh(e, t) {
+function xh(e, t) {
 	let [n, r] = t.nipple, i = t.side, a = e.hit(i * n, r);
 	if (!a) return;
 	let o = n;
@@ -19551,12 +19551,12 @@ function Sh(e, t) {
 	}
 	t.outer = [Math.max(n + R(6.5), Math.min(o, n + l, d)), u], t.apex = [n - l * .05, r + l * 1.25];
 }
-var Ch = (e, t) => [
+var Sh = (e, t) => [
 	e.side * e.nipple[0] * .7,
 	e.nipple[1] - R(1),
 	t
 ];
-function wh(e, t, n, r) {
+function Ch(e, t, n, r) {
 	let i = [
 		e.inner,
 		e.outer,
@@ -19568,8 +19568,8 @@ function wh(e, t, n, r) {
 	}
 	return !0;
 }
-function Th(e, t, n, r, i, a = 24, o = 22) {
-	let s = Ch(t, n), c = [];
+function wh(e, t, n, r, i, a = 24, o = 22) {
+	let s = Sh(t, n), c = [];
 	for (let n = 0; n < a; n++) {
 		let l = n / (a - 1) * .95, u = [];
 		for (let c = 0; c < o; c++) {
@@ -19585,7 +19585,7 @@ function Th(e, t, n, r, i, a = 24, o = 22) {
 	}
 	return c;
 }
-function Eh(e, t) {
+function Th(e, t) {
 	let n = e.body, r = e.faceVerts, i = new Uint8Array(r.length / 4);
 	for (let e = 0; e < i.length; e++) {
 		let a = !0;
@@ -19597,34 +19597,34 @@ function Eh(e, t) {
 	}
 	return i;
 }
-function Dh(e, t) {
-	let n = e.body, r = fh(e, "Bikini top", t), i = bh(n), a = new gf(n, e.faceVerts, xh(e), "front");
-	for (let e of i) Sh(a, e);
-	let o = new xf(n, e.faceVerts, xh(e)), s = /* @__PURE__ */ new Set(), c = n.L.torsoZ - R(2), l = i.map((e) => a.hit(e.side * e.nipple[0], e.nipple[1])?.p[2]), u = i.map((e, t) => l[t] === void 0 ? null : Th(o, e, c, l[t], s)), d = (e) => i.some((t, n) => {
+function Eh(e, t) {
+	let n = e.body, r = dh(e, "Bikini top", t), i = yh(n), a = new hf(n, e.faceVerts, bh(e), "front");
+	for (let e of i) xh(a, e);
+	let o = new bf(n, e.faceVerts, bh(e)), s = /* @__PURE__ */ new Set(), c = n.L.torsoZ - R(2), l = i.map((e) => a.hit(e.side * e.nipple[0], e.nipple[1])?.p[2]), u = i.map((e, t) => l[t] === void 0 ? null : wh(o, e, c, l[t], s)), d = (e) => i.some((t, n) => {
 		if (l[n] === void 0 || Math.sign(e[0]) !== t.side) return !1;
-		let r = Ch(t, c), i = (l[n] - r[2]) / (e[2] - r[2] || 1e-9);
-		return i <= 0 ? !1 : wh(t, Math.abs(r[0] + (e[0] - r[0]) * i), r[1] + (e[1] - r[1]) * i, R(1.2));
+		let r = Sh(t, c), i = (l[n] - r[2]) / (e[2] - r[2] || 1e-9);
+		return i <= 0 ? !1 : Ch(t, Math.abs(r[0] + (e[0] - r[0]) * i), r[1] + (e[1] - r[1]) * i, R(1.2));
 	}), f = new Uint8Array(e.faceVerts.length / 4);
 	for (let t of s) {
 		let r = !0;
 		for (let i = 0; i < 4 && r; i++) r = d(n.p(e.faceVerts[t * 4 + i]));
 		r && (f[t] = 1);
 	}
-	let p = [], m = u.map((e) => e ? vf(e, R(.35), _f.front, 3) : null), h = m.filter((e) => !!e);
+	let p = [], m = u.map((e) => e ? _f(e, R(.35), gf.front, 3) : null), h = m.filter((e) => !!e);
 	h.length && (p.push({
-		mesh: B(h.map((e) => yf(e, .12))),
+		mesh: B(h.map((e) => vf(e, .12))),
 		material: {
 			...r,
 			doubleSided: !0
 		},
 		hides: f
 	}), p.push({
-		mesh: B(h.map((e) => V(bf(e).map((e) => z.madd(e, _f.front, R(.06))), R(.1), !0, 5))),
-		material: ph(t)
+		mesh: B(h.map((e) => V(yf(e).map((e) => z.madd(e, gf.front, R(.06))), R(.1), !0, 5))),
+		material: fh(t)
 	}));
-	let g = hh(n), _ = [], v = u.map((e) => e ? e[0][e[0].length - 1] : null);
+	let g = mh(n), _ = [], v = u.map((e) => e ? e[0][e[0].length - 1] : null);
 	if (v[0] && v[1]) {
-		let e = (v[0][1] + v[1][1]) / 2, t = at(Gd(n, W), $d(n, e), {
+		let e = (v[0][1] + v[1][1]) / 2, t = at(Wd(n, G), Qd(n, e), {
 			slab: R(1.2),
 			samples: 64,
 			offset: R(.3),
@@ -19632,7 +19632,7 @@ function Dh(e, t) {
 		});
 		if (t) {
 			let [e, n] = t[0][0] > 0 ? [v[0], v[1]] : [v[1], v[0]];
-			_.push(V(gh(g, _h([
+			_.push(V(hh(g, gh([
 				e,
 				...t.filter((e, t) => t % 4 == 0),
 				n
@@ -19641,12 +19641,12 @@ function Dh(e, t) {
 	}
 	let y = n.L.torsoZ + 9, b = m.map((e) => e ? e[0][0] : null);
 	if (b[0] && b[1]) {
-		let e = Oh(n, g, [[
+		let e = Dh(n, g, [[
 			0,
 			(b[0][1] + b[1][1]) / 2 + R(.3),
 			y
 		]])[0];
-		_.push(V(gh(g, _h([
+		_.push(V(hh(g, gh([
 			b[0],
 			e,
 			b[1]
@@ -19658,7 +19658,7 @@ function Dh(e, t) {
 		x[2] - R(5.5)
 	];
 	for (let [e, t] of i.entries()) {
-		let r = t.side, i = m[e], a = gh(g, _h(Oh(n, g, [
+		let r = t.side, i = m[e], a = hh(g, gh(Dh(n, g, [
 			(i ? i[i.length - 1][Math.floor(i[0].length / 2)] : null) ?? [
 				r * t.apex[0],
 				t.apex[1],
@@ -19687,7 +19687,7 @@ function Dh(e, t) {
 		]), 12), R(.3), 10);
 		_.push(V(a, R(.13), !1, 6));
 	}
-	let C = B([..._, yh(gh(g, [
+	let C = B([..._, vh(hh(g, [
 		S,
 		S,
 		S
@@ -19698,11 +19698,11 @@ function Dh(e, t) {
 	], R(1.6))]);
 	return p.push({
 		mesh: C,
-		material: ph(t),
-		skinAt: vh(n, C)
+		material: fh(t),
+		skinAt: _h(n, C)
 	}), p;
 }
-function Oh(e, t, n) {
+function Dh(e, t, n) {
 	return n.map((n) => {
 		if (n[2] < e.L.torsoZ + 5) return n;
 		let r = -Infinity;
@@ -19714,17 +19714,17 @@ function Oh(e, t, n) {
 		];
 	});
 }
-function kh(e, t) {
+function Oh(e, t) {
 	let n = e.body, r = {
-		...fh(e, "Bikini bottom", t),
+		...dh(e, "Bikini bottom", t),
 		doubleSided: !0
 	}, i = n.L.hipY, a = Infinity;
-	for (let e = 0; e < n.info.length; e++) W(n.info[e]) && Math.abs(n.coords[e * 3]) < R(1.5) && (a = Math.min(a, n.coords[e * 3 + 1]));
+	for (let e = 0; e < n.info.length; e++) G(n.info[e]) && Math.abs(n.coords[e * 3]) < R(1.5) && (a = Math.min(a, n.coords[e * 3 + 1]));
 	let o = a + R(3), s = i + R(13), c = i + R(7.5), l = i + R(9.5), u = (e) => R(1.8) + R(9.5) * e ** 1.25, d = (e) => R(2) + R(11) * e ** .7, f = (e) => c + R(1.2) * e * e, p = (e) => l + R(1.8) * e * e, m = (t) => {
 		let r = n.info[e.faceVerts[t * 4]];
-		return W(r) || r.region === L.upperleg && r.t < .15;
+		return G(r) || r.region === L.upperleg && r.t < .15;
 	}, h = (t) => {
-		let r = new gf(n, e.faceVerts, m, t), i = [];
+		let r = new hf(n, e.faceVerts, m, t), i = [];
 		for (let e = 0; e < 16; e++) {
 			let n = e / 15, a = [];
 			for (let e = 0; e < 15; e++) {
@@ -19737,7 +19737,7 @@ function kh(e, t) {
 		return i;
 	}, g = h("front"), _ = h("back"), v = [];
 	if (g && _) {
-		let i = new gf(n, e.faceVerts, m, "below"), a = [];
+		let i = new hf(n, e.faceVerts, m, "below"), a = [];
 		for (let e = 0; e <= 8; e++) {
 			let t = e / 8;
 			a.push(g[0].map((n, r) => {
@@ -19752,30 +19752,30 @@ function kh(e, t) {
 				];
 			}));
 		}
-		let f = vf(g, R(.3), _f.front), p = vf(_, R(.3), _f.back), h = [
-			yf(f, .12),
-			yf(p, .12),
-			yf(vf(a, R(.3), _f.below, 1), .12)
+		let f = _f(g, R(.3), gf.front), p = _f(_, R(.3), gf.back), h = [
+			vf(f, .12),
+			vf(p, .12),
+			vf(_f(a, R(.3), gf.below, 1), .12)
 		];
 		v.push({
 			mesh: B(h),
 			material: r,
-			hides: Eh(e, (e, t) => {
-				if (!(W(e) || e.region === L.upperleg && e.t < .15)) return !1;
+			hides: Th(e, (e, t) => {
+				if (!(G(e) || e.region === L.upperleg && e.t < .15)) return !1;
 				let r = t[2] < n.L.torsoZ - R(1);
 				if (t[1] < o) return Math.abs(t[0]) < R(1);
 				let i = r ? l : c, a = Ud((t[1] - o) / (i - o), 0, 1);
 				return t[1] < i - R(1) && Math.abs(t[0]) < (r ? d(a) : u(a)) - R(1);
 			})
 		});
-		let y = (e, t) => V(bf(e).map((e) => z.madd(e, t, R(.06))), R(.1), !0, 5);
+		let y = (e, t) => V(yf(e).map((e) => z.madd(e, t, R(.06))), R(.1), !0, 5);
 		v.push({
-			mesh: B([y(f, _f.front), y(p, _f.back)]),
-			material: ph(t)
+			mesh: B([y(f, gf.front), y(p, gf.back)]),
+			material: fh(t)
 		});
-		let b = Gd(n, W), x = mh(n, W), S = [];
+		let b = Wd(n, G), x = ph(n, G), S = [];
 		for (let e of [1, -1]) {
-			let t = g[15][e > 0 ? 14 : 0], r = _[15][e > 0 ? 14 : 0], i = at(b, $d(n, s), {
+			let t = g[15][e > 0 ? 14 : 0], r = _[15][e > 0 ? 14 : 0], i = at(b, Qd(n, s), {
 				slab: R(1.5),
 				samples: 128,
 				offset: R(.3)
@@ -19788,14 +19788,14 @@ function kh(e, t) {
 				a = i[0];
 				for (let t of i) t[0] * e > a[0] * e && (a = t);
 			}
-			let o = gh(x, _h([
+			let o = hh(x, gh([
 				t,
 				z.lerp(t, a, .55),
 				a,
 				z.lerp(r, a, .55),
 				r
 			], 10), R(.3));
-			S.push(V(o, R(.14), !1, 6), yh(a, [
+			S.push(V(o, R(.14), !1, 6), vh(a, [
 				e,
 				0,
 				.15
@@ -19803,12 +19803,12 @@ function kh(e, t) {
 		}
 		v.push({
 			mesh: B(S),
-			material: ph(t)
+			material: fh(t)
 		});
 	}
 	return v;
 }
-var Ah = [{
+var kh = [{
 	id: "bikini_top",
 	label: "Bikini top (triangle)",
 	slot: "top",
@@ -19820,7 +19820,7 @@ var Ah = [{
 	],
 	color: "#c9963a",
 	color2: "#fff1c4",
-	build: Dh
+	build: Eh
 }, {
 	id: "bikini_bottom",
 	label: "Bikini bottom (string)",
@@ -19833,12 +19833,12 @@ var Ah = [{
 	],
 	color: "#c9963a",
 	color2: "#fff1c4",
-	build: kh
+	build: Oh
 }];
 //#endregion
 //#region ../vendor/3d-gen/src/core/garments/wrist.ts
-function jh(e, t, n, r) {
-	let { ring: i, dir: a } = rf(e, L.lowerarm, t, n, r, 40);
+function Ah(e, t, n, r) {
+	let { ring: i, dir: a } = nf(e, L.lowerarm, t, n, r, 40);
 	if (!i) return null;
 	let [o, s] = e.axis(L.lowerarm, t);
 	return {
@@ -19847,32 +19847,32 @@ function jh(e, t, n, r) {
 		dir: a
 	};
 }
-var Mh = (e, t) => G(t, null, {
+var jh = (e, t) => K(t, null, {
 	color: e,
 	roughness: .22,
 	metalness: .95
 });
-function Nh(e, t) {
+function Mh(e, t) {
 	let [n, r] = e.axis(L.lowerarm, t), i = t > 0 ? ".L" : ".R", a = z.sub(e.joint(`finger1-2${i}____head`), e.joint(`wrist${i}____head`));
 	return z.scale(z.norm(z.cross(z.norm(z.sub(r, n)), a)), -t);
 }
-function Ph(e, t) {
+function Nh(e, t) {
 	let n = e.body, r = [];
 	for (let [e, t] of [[-1, [
 		.85,
 		.89,
 		.93
 	]]]) for (let [i, a] of t.entries()) {
-		let t = jh(n, e, a, R(.55) + i * R(.05));
+		let t = Ah(n, e, a, R(.55) + i * R(.05));
 		t && r.push(V(t.ring, R(.22), !0, 8));
 	}
 	return r.length ? [{
 		mesh: B(r),
-		material: Mh(t.color, "Bangles")
+		material: jh(t.color, "Bangles")
 	}] : [];
 }
-function Fh(e, t, n) {
-	let r = e.body, i = jh(r, 1, .94, R(.15));
+function Ph(e, t, n) {
+	let r = e.body, i = Ah(r, 1, .94, R(.15));
 	if (!i) return [];
 	let a = [];
 	for (let { p: e } of mt(i.ring, R(.42), !0)) {
@@ -19883,7 +19883,7 @@ function Fh(e, t, n) {
 			R(.14)
 		], .5));
 	}
-	let o = Nh(r, 1), s = i.ring[0];
+	let o = Mh(r, 1), s = i.ring[0];
 	for (let e of i.ring) z.dot(z.sub(e, i.centre), o) > z.dot(z.sub(s, i.centre), o) && (s = e);
 	let c = z.norm(z.sub(s, i.centre)), l = ut(z.madd(s, c, R(.3)), c, i.dir), u = dt(l, [
 		R(1.5),
@@ -19908,20 +19908,20 @@ function Fh(e, t, n) {
 			p(-1.05, R(.8)),
 			p(1.05, R(1.05))
 		]),
-		material: Mh(t.color, n)
+		material: jh(t.color, n)
 	}, {
 		mesh: d,
-		material: G("Watch face", null, {
+		material: K("Watch face", null, {
 			color: t.color2,
 			roughness: .15,
 			metalness: .2
 		})
 	}];
 }
-function Ih(e, t) {
+function Fh(e, t) {
 	let n = e.body, r = [], i = [];
 	for (let [e, t] of [[.74, R(.42)], [.79, R(.36)]]) {
-		let a = jh(n, 1, e, R(.3) + t);
+		let a = Ah(n, 1, e, R(.3) + t);
 		if (a) for (let { p: e, tangent: n, i: o } of mt(a.ring, t * 2.05, !0)) {
 			let s = ut(e, z.norm(z.sub(e, a.centre)), n), c = o % 8 == 7;
 			(c ? i : r).push(dt({
@@ -19942,16 +19942,16 @@ function Ih(e, t) {
 	}
 	return [...r.length ? [{
 		mesh: B(r),
-		material: G("Wrist beads", null, {
+		material: K("Wrist beads", null, {
 			color: t.color,
 			roughness: .3
 		})
 	}] : [], ...i.length ? [{
 		mesh: B(i),
-		material: Mh(t.color2, "Bead spacers")
+		material: jh(t.color2, "Bead spacers")
 	}] : []];
 }
-function Lh(e, t) {
+function Ih(e, t) {
 	let n = e.body, r = n.joint("finger4-1.R____head"), i = n.joint("finger4-1.R____tail"), a = z.norm(z.sub(i, r)), o = z.lerp(r, i, .45), s = at(n.verts(L.hand, -1).map((e) => n.p(e)).filter((e) => {
 		let t = z.sub(e, o), n = z.dot(t, a);
 		return Math.abs(n) < R(.4) && z.len(z.madd(t, a, -n)) < R(1.1);
@@ -19964,7 +19964,7 @@ function Lh(e, t) {
 		offset: R(.12)
 	});
 	if (!s) return [];
-	let c = Nh(n, -1), l = s[0];
+	let c = Mh(n, -1), l = s[0];
 	for (let e of s) z.dot(z.sub(e, o), c) > z.dot(z.sub(l, o), c) && (l = e);
 	let u = dt(ut(z.madd(l, c, R(.12)), c, a), [
 		R(.55),
@@ -19974,12 +19974,12 @@ function Lh(e, t) {
 	for (let e = 0; e < f.length; e += 3) f.set(o, e);
 	return [{
 		mesh: d,
-		material: Mh(t.color, "Gold ring"),
+		material: jh(t.color, "Gold ring"),
 		skinAt: f
 	}];
 }
-function Rh(e, t) {
-	let n = K(e, "Gloves", t, { roughness: .38 }), r = Zd(e, {
+function Lh(e, t) {
+	let n = q(e, "Gloves", t, { roughness: .38 }), r = Xd(e, {
 		covers: (e) => e.region === L.hand || e.region === L.lowerarm && e.t > .76,
 		offset: (e) => e.region === L.lowerarm ? R(.25) + R(.25) * Ud((.92 - e.t) / .1, 0, 1) : R(.12),
 		tile: .08,
@@ -19994,7 +19994,7 @@ function Rh(e, t) {
 		smooth: !0
 	}] : [];
 }
-function zh(e, t) {
+function Rh(e, t) {
 	let n = e.body, r = nt(n, e.faceVerts, {
 		field: (e) => e.region === L.hand ? .57 - e.t : e.region === L.lowerarm ? e.t - .89 : -1,
 		offset: R(.22),
@@ -20006,13 +20006,13 @@ function zh(e, t) {
 	if (!r) return [];
 	let i = [{
 		mesh: r.mesh,
-		material: K(e, "Sport gloves fingerless leather", t, { roughness: .52 }),
+		material: q(e, "Sport gloves fingerless leather", t, { roughness: .52 }),
 		hides: r.covered,
 		smooth: !0
 	}], a = t.color2 || "#35363a", o = (r.edgeLoops ?? []).filter((e) => e.length > 5).map((e) => V(e, R(.075), !0, 5));
 	o.length && i.push({
 		mesh: B(o),
-		material: G("Sport gloves black opening trim", null, {
+		material: K("Sport gloves black opening trim", null, {
 			color: a,
 			roughness: .86
 		}),
@@ -20020,7 +20020,7 @@ function zh(e, t) {
 	});
 	let s = [], c = [], l = [];
 	for (let e of [-1, 1]) {
-		let t = e > 0 ? ".L" : ".R", r = Nh(n, e), [i, a] = n.axis(L.hand, e), o = z.norm(z.sub(a, i)), u = n.verts(L.hand, e);
+		let t = e > 0 ? ".L" : ".R", r = Mh(n, e), [i, a] = n.axis(L.hand, e), o = z.norm(z.sub(a, i)), u = n.verts(L.hand, e);
 		for (let e = 2; e <= 5; e++) {
 			let a = n.joint(`finger${e}-1${t}____head`), c = z.lerp(i, a, .9), l = c, d = Infinity;
 			for (let e of u) {
@@ -20034,38 +20034,38 @@ function zh(e, t) {
 				R(.28)
 			], 2));
 		}
-		let d = nf(n, L.lowerarm, e, .93, R(2.3), R(.16), R(.31));
+		let d = tf(n, L.lowerarm, e, .93, R(2.3), R(.16), R(.31));
 		d && c.push(d);
 		for (let t of [.895, .965]) {
-			let r = jh(n, e, t, R(.37));
+			let r = Ah(n, e, t, R(.37));
 			r && l.push(V(r.ring, R(.085), !0, 5));
 		}
 	}
 	return s.length && i.push({
 		mesh: B(s),
-		material: G("Sport gloves padded knuckles", null, {
+		material: K("Sport gloves padded knuckles", null, {
 			color: t.color,
 			roughness: .48
 		}),
 		smooth: !0
 	}), c.length && i.push({
 		mesh: B(c),
-		material: G("Sport gloves wrist straps", null, {
+		material: K("Sport gloves wrist straps", null, {
 			color: t.color,
 			roughness: .58
 		}),
 		smooth: !0
 	}), l.length && i.push({
 		mesh: B(l),
-		material: G("Sport gloves wrist binding", null, {
+		material: K("Sport gloves wrist binding", null, {
 			color: a,
 			roughness: .85
 		}),
 		smooth: !0
 	}), i;
 }
-function Bh(e, t) {
-	let n = e.body, r = Zd(e, {
+function zh(e, t) {
+	let n = e.body, r = Xd(e, {
 		covers: (e) => e.region === L.hand || e.region === L.lowerarm && e.t > .7,
 		offset: (e) => e.region === L.lowerarm ? R(.55) + R(.35) * Ud((.9 - e.t) / .2, 0, 1) : R(.34),
 		tile: .08,
@@ -20076,24 +20076,24 @@ function Bh(e, t) {
 	if (!r) return [];
 	let i = [{
 		mesh: r.mesh,
-		material: K(e, "Goalkeeper gloves latex", t, { roughness: .6 }),
+		material: q(e, "Goalkeeper gloves latex", t, { roughness: .6 }),
 		hides: r.covered,
 		smooth: !0
 	}], a = [];
 	for (let e of [-1, 1]) {
-		let t = nf(n, L.lowerarm, e, .86, R(3.2), R(.22), R(.85));
+		let t = tf(n, L.lowerarm, e, .86, R(3.2), R(.22), R(.85));
 		t && a.push(t);
 	}
 	return a.length && i.push({
 		mesh: B(a),
-		material: G("Goalkeeper gloves wrist strap", null, {
+		material: K("Goalkeeper gloves wrist strap", null, {
 			color: t.color2 || "#1b1f27",
 			roughness: .55
 		}),
 		smooth: !0
 	}), i;
 }
-var Vh = [
+var Bh = [
 	{
 		id: "gloves",
 		label: "Leather gloves",
@@ -20101,7 +20101,7 @@ var Vh = [
 		patterns: ["nappa", "leather"],
 		color: "#121212",
 		color2: "#000000",
-		build: Rh
+		build: Lh
 	},
 	{
 		id: "sport_gloves",
@@ -20115,7 +20115,7 @@ var Vh = [
 		color: "#1c1d20",
 		color2: "#35363a",
 		colorLabels: ["Glove", "Trim"],
-		build: zh
+		build: Rh
 	},
 	{
 		id: "keeper_gloves",
@@ -20125,7 +20125,7 @@ var Vh = [
 		color: "#e4ef3d",
 		color2: "#1b1f27",
 		colorLabels: ["Glove", "Strap"],
-		build: Bh
+		build: zh
 	},
 	{
 		id: "gold_ring",
@@ -20134,7 +20134,7 @@ var Vh = [
 		patterns: ["solid"],
 		color: "#d9a441",
 		color2: "#000000",
-		build: Lh
+		build: Ih
 	},
 	{
 		id: "bangles",
@@ -20143,7 +20143,7 @@ var Vh = [
 		patterns: ["solid"],
 		color: "#d9a441",
 		color2: "#000000",
-		build: Ph
+		build: Nh
 	},
 	{
 		id: "watch_gold",
@@ -20152,7 +20152,7 @@ var Vh = [
 		patterns: ["solid"],
 		color: "#d9a441",
 		color2: "#f4efe4",
-		build: (e, t) => Fh(e, t, "Gold watch")
+		build: (e, t) => Ph(e, t, "Gold watch")
 	},
 	{
 		id: "watch_silver",
@@ -20161,7 +20161,7 @@ var Vh = [
 		patterns: ["solid"],
 		color: "#c9ccd1",
 		color2: "#1b2433",
-		build: (e, t) => Fh(e, t, "Silver watch")
+		build: (e, t) => Ph(e, t, "Silver watch")
 	},
 	{
 		id: "wrist_beads",
@@ -20170,12 +20170,12 @@ var Vh = [
 		patterns: ["solid"],
 		color: "#c8322a",
 		color2: "#d9a441",
-		build: Ih
+		build: Fh
 	}
 ];
 //#endregion
 //#region ../vendor/3d-gen/src/core/garments/necklaces.ts
-function Hh(e, t) {
+function Vh(e, t) {
 	let n = null;
 	for (let r = 0; r < e.length; r++) {
 		let i = e[r], a = e[(r + 1) % e.length];
@@ -20185,12 +20185,12 @@ function Hh(e, t) {
 	}
 	return n;
 }
-function Uh(e, t, n = 1, r = !1) {
-	let i = e.body, a = Gd(i, (e) => e.region === L.neck || W(e)), o = Gd(i, (e) => e.region === L.neck), s = [...a, ...e.worn ?? []], c = null, l = i.L.neckY, u = Infinity;
+function Hh(e, t, n = 1, r = !1) {
+	let i = e.body, a = Wd(i, (e) => e.region === L.neck || G(e)), o = Wd(i, (e) => e.region === L.neck), s = [...a, ...e.worn ?? []], c = null, l = i.L.neckY, u = Infinity;
 	for (let e = i.L.neckY; e < i.L.neckY + R(9); e += R(.5)) {
 		let t = o.filter((t) => Math.abs(t[1] - e) < R(.6));
 		if (t.length < 24 || Math.min(...t.map((e) => e[2])) > i.L.torsoZ - R(2)) continue;
-		let n = at(o, $d(i, e), {
+		let n = at(o, Qd(i, e), {
 			slab: R(.6),
 			samples: 64,
 			offset: 0
@@ -20218,14 +20218,14 @@ function Uh(e, t, n = 1, r = !1) {
 	for (let e of c) d = z.add(d, z.scale(e, 1 / c.length));
 	let f = R(r ? .12 : .45), p = [], m = /* @__PURE__ */ new Map(), h = (t) => {
 		let n = Math.round(t / R(.5));
-		return m.has(n) || m.set(n, at(s, $d(i, n * R(.5)), {
+		return m.has(n) || m.set(n, at(s, Qd(i, n * R(.5)), {
 			slab: e.worn ? R(1.4) : R(.6),
 			samples: 128,
 			offset: f
 		})), m.get(n);
 	}, g = /* @__PURE__ */ new Map(), _ = (t) => {
 		let n = Math.round(t / R(.5));
-		return g.has(n) || g.set(n, at(a, $d(i, n * R(.5)), {
+		return g.has(n) || g.set(n, at(a, Qd(i, n * R(.5)), {
 			slab: R(.8),
 			samples: 128,
 			offset: f + (e.worn ? R(.4) : 0)
@@ -20268,7 +20268,7 @@ function Uh(e, t, n = 1, r = !1) {
 			d[0] + o[0] * m * g,
 			u,
 			d[2] + o[2] * m
-		], x = r ? _(u) : null, S = x && o[2] > 0 ? Hh(x, b[0]) : null;
+		], x = r ? _(u) : null, S = x && o[2] > 0 ? Vh(x, b[0]) : null;
 		S !== null && (b = [
 			b[0],
 			u,
@@ -20277,7 +20277,7 @@ function Uh(e, t, n = 1, r = !1) {
 		let C = h(u);
 		if (C && !r) {
 			if (o[2] > 0) {
-				let e = Hh(C, b[0]);
+				let e = Vh(C, b[0]);
 				e !== null && e > b[2] && (b = [
 					b[0],
 					u,
@@ -20347,7 +20347,7 @@ function Uh(e, t, n = 1, r = !1) {
 			if (t[2] < d[2] || t[1] > i.L.neckY - R(1)) continue;
 			let r = n(t[1]) - R(.7);
 			if (Number.isFinite(r) && Math.abs(t[0]) > r) {
-				let n = Math.sign(t[0]) * Math.max(0, r), i = h(t[1]), a = i ? Hh(i, n) : null;
+				let n = Math.sign(t[0]) * Math.max(0, r), i = h(t[1]), a = i ? Vh(i, n) : null;
 				p[e] = [
 					n,
 					t[1],
@@ -20365,7 +20365,7 @@ function Uh(e, t, n = 1, r = !1) {
 		]
 	};
 }
-function Wh(e, t, n, r, i = 0) {
+function Uh(e, t, n, r, i = 0) {
 	let a = [], o = [];
 	for (let { p: s, tangent: c, i: l } of mt(e, n * 2 + r, !0)) {
 		let e = z.norm([
@@ -20390,29 +20390,29 @@ function Wh(e, t, n, r, i = 0) {
 	}
 	return [B(a), B(o)];
 }
-function Gh(e, t) {
+function Wh(e, t) {
 	let n = [], r = [];
 	for (let [t, i] of [
 		[R(.5), R(.65)],
 		[R(4.5), R(.75)],
 		[R(9), R(.8)]
 	]) {
-		let a = Uh(e, t);
+		let a = Hh(e, t);
 		if (!a) continue;
-		let [o, s] = Wh(a.ring, a.centre, i, R(.08), 7);
+		let [o, s] = Uh(a.ring, a.centre, i, R(.08), 7);
 		o && n.push(o), s && r.push(s);
 	}
-	return [...yp(B(n), G("Coral beads", null, {
+	return [...vp(B(n), K("Coral beads", null, {
 		color: t.color,
 		roughness: .35
-	})), ...yp(B(r), G("Gold spacers", null, {
+	})), ...vp(B(r), K("Gold spacers", null, {
 		color: t.color2,
 		roughness: .3,
 		metalness: .9
 	}))];
 }
-function Kh(e, t, n = R(7)) {
-	let r = Uh(e, n, n > R(10) ? .3 : 1);
+function Gh(e, t, n = R(7)) {
+	let r = Hh(e, n, n > R(10) ? .3 : 1);
 	if (!r) return [];
 	let i = r.ring[0];
 	for (let e of r.ring) e[2] > i[2] && (i = e);
@@ -20424,7 +20424,7 @@ function Kh(e, t, n = R(7)) {
 		R(1.4),
 		R(1.6),
 		R(.35)
-	], [.5, .5], 16, 6), s = G("Gold", null, {
+	], [.5, .5], 16, 6), s = K("Gold", null, {
 		color: t.color,
 		roughness: .25,
 		metalness: .95
@@ -20434,8 +20434,8 @@ function Kh(e, t, n = R(7)) {
 		material: s
 	}];
 }
-function qh(e, t) {
-	let n = Uh(e, R(9), .1, !0);
+function Kh(e, t) {
+	let n = Hh(e, R(9), .1, !0);
 	if (!n) return [];
 	let r = e.worn ?? [];
 	n.ring = n.ring.map((e) => r.some((t) => Math.abs(t[0] - e[0]) < R(.8) && Math.abs(t[1] - e[1]) < R(.8) && t[2] > e[2] - R(.3) && t[2] < e[2] + R(2)) ? z.madd(e, z.norm([
@@ -20453,7 +20453,7 @@ function qh(e, t) {
 		R(.45),
 		R(.7),
 		R(.18)
-	], [.5, .5], 12, 6), s = G("Gold pendant", null, {
+	], [.5, .5], 12, 6), s = K("Gold pendant", null, {
 		color: t.color,
 		roughness: .2,
 		metalness: 1
@@ -20463,15 +20463,15 @@ function qh(e, t) {
 		material: s
 	}];
 }
-function Jh(e, t) {
-	let n = Uh(e, R(22), 0);
+function qh(e, t) {
+	let n = Hh(e, R(22), 0);
 	if (!n) return [];
 	let r = e.body, i = n.centre, a = (e.worn ?? []).filter((e) => Math.hypot(e[0] - i[0], e[2] - i[2]) < R(9) && e[1] > r.L.neckY - R(2)), o = (/* @__PURE__ */ new Float32Array(48)).fill(-Infinity), s = (e, t) => Math.floor((Math.atan2(e - i[0], t - i[2]) / (2 * Math.PI) + .5) * 48) % 48;
 	for (let e of a) o[s(e[0], e[2])] = Math.max(o[s(e[0], e[2])], e[1]);
 	if (o.filter((e) => e > r.L.neckY + R(1.5)).length > 24) {
-		let t = Gd(r, (e) => e.region === L.neck), c = /* @__PURE__ */ new Map(), l = (e) => {
+		let t = Wd(r, (e) => e.region === L.neck), c = /* @__PURE__ */ new Map(), l = (e) => {
 			let n = Math.round(e / R(.5));
-			return c.has(n) || c.set(n, at([...t, ...a.filter((e) => Math.abs(e[1] - n * R(.5)) < R(.6))], $d(r, n * R(.5)), {
+			return c.has(n) || c.set(n, at([...t, ...a.filter((e) => Math.abs(e[1] - n * R(.5)) < R(.6))], Qd(r, n * R(.5)), {
 				slab: R(.6),
 				samples: 96,
 				offset: R(.12)
@@ -20496,9 +20496,9 @@ function Jh(e, t) {
 			], r);
 		});
 		for (let e = 0; e < 3; e++) n.ring = n.ring.map((e, t, n) => z.scale(z.add(z.add(n[(t + n.length - 1) % n.length], z.scale(e, 2)), n[(t + 1) % n.length]), .25));
-		let u = [...Gd(r, (e) => e.region === L.neck || W(e)), ...e.worn ?? []], d = /* @__PURE__ */ new Map(), f = (e) => {
+		let u = [...Wd(r, (e) => e.region === L.neck || G(e)), ...e.worn ?? []], d = /* @__PURE__ */ new Map(), f = (e) => {
 			let t = Math.round(e / R(.5));
-			return d.has(t) || d.set(t, at(u, $d(r, t * R(.5)), {
+			return d.has(t) || d.set(t, at(u, Qd(r, t * R(.5)), {
 				slab: R(.8),
 				samples: 128,
 				offset: R(.15)
@@ -20565,7 +20565,7 @@ function Jh(e, t) {
 			7,
 			8
 		].map((e) => z.madd(z.madd(u, Vd, R(.25) * Math.sin(e / 8 * Math.PI * 2)), f, R(.25) * Math.cos(e / 8 * Math.PI * 2))), R(.06), !1, 5)
-	]), h = G("Silver cross", null, {
+	]), h = K("Silver cross", null, {
 		color: t.color,
 		roughness: .22,
 		metalness: 1
@@ -20575,21 +20575,21 @@ function Jh(e, t) {
 		material: h
 	}];
 }
-function Yh(e, t) {
+function Jh(e, t) {
 	let n = [];
 	for (let t of [R(2), R(5.5)]) {
-		let r = Uh(e, t);
+		let r = Hh(e, t);
 		if (!r) continue;
-		let [i] = Wh(r.ring, r.centre, R(.45), R(.03));
+		let [i] = Uh(r.ring, r.centre, R(.45), R(.03));
 		i && n.push(i);
 	}
-	return yp(B(n), G("Pearls", null, {
+	return vp(B(n), K("Pearls", null, {
 		color: t.color,
 		roughness: .18,
 		metalness: .1
 	}));
 }
-function Xh(e, t, n = 10, r = 4) {
+function Yh(e, t, n = 10, r = 4) {
 	let i = R(.62) * t, a = R(.72) * t, o = R(.62) * t, s = R(.26) * t, c = [];
 	for (let { p: t, tangent: l, i: u } of mt(e.ring, i, !0)) {
 		let i = z.norm([
@@ -20618,7 +20618,7 @@ function Xh(e, t, n = 10, r = 4) {
 	}
 	return B(c);
 }
-function Zh(e, t) {
+function Xh(e, t) {
 	let n = mt(e.ring, t * .8, !0), r = [[], []];
 	for (let { p: i, tangent: a, i: o } of n) {
 		let n = z.norm([
@@ -20630,23 +20630,23 @@ function Zh(e, t) {
 	}
 	return B(r.map((e) => V([...e, e[0]], t * .55, !1, 5)));
 }
-function Qh(e, t) {
-	let n = Uh(e, R(24), 0);
-	return yp(n && Xh(n, 1), G("Cuban chain", null, {
+function Zh(e, t) {
+	let n = Hh(e, R(24), 0);
+	return vp(n && Yh(n, 1), K("Cuban chain", null, {
 		color: t.color,
 		roughness: .16,
 		metalness: 1
 	}));
 }
-function $h(e, t) {
-	let n = Uh(e, R(3), .1, !0), r = Uh(e, R(7), 0, !0), i = G("Gold chains", null, {
+function Qh(e, t) {
+	let n = Hh(e, R(3), .1, !0), r = Hh(e, R(7), 0, !0), i = K("Gold chains", null, {
 		color: t.color,
 		roughness: .18,
 		metalness: 1
 	});
-	return yp(B([n && Zh(n, R(.24)), r && Xh(r, .6, 8, 3)]), i);
+	return vp(B([n && Xh(n, R(.24)), r && Yh(r, .6, 8, 3)]), i);
 }
-var eg = [
+var $h = [
 	{
 		id: "coral_beads",
 		label: "Coral beads (iyun)",
@@ -20654,7 +20654,7 @@ var eg = [
 		patterns: ["solid"],
 		color: "#c8322a",
 		color2: "#d9a441",
-		build: Gh
+		build: Wh
 	},
 	{
 		id: "gold_necklace",
@@ -20663,7 +20663,7 @@ var eg = [
 		patterns: ["solid"],
 		color: "#d9a441",
 		color2: "#000000",
-		build: Kh
+		build: Gh
 	},
 	{
 		id: "gold_necklace_long",
@@ -20672,7 +20672,7 @@ var eg = [
 		patterns: ["solid"],
 		color: "#d9a441",
 		color2: "#000000",
-		build: (e, t) => Kh(e, t, R(17))
+		build: (e, t) => Gh(e, t, R(17))
 	},
 	{
 		id: "fine_pendant",
@@ -20681,7 +20681,7 @@ var eg = [
 		patterns: ["solid"],
 		color: "#d9a441",
 		color2: "#000000",
-		build: qh
+		build: Kh
 	},
 	{
 		id: "silver_cross",
@@ -20690,7 +20690,7 @@ var eg = [
 		patterns: ["solid"],
 		color: "#c9ccd1",
 		color2: "#000000",
-		build: Jh
+		build: qh
 	},
 	{
 		id: "pearl_necklace",
@@ -20699,7 +20699,7 @@ var eg = [
 		patterns: ["solid"],
 		color: "#f2ece0",
 		color2: "#000000",
-		build: Yh
+		build: Jh
 	},
 	{
 		id: "gold_chains",
@@ -20708,7 +20708,7 @@ var eg = [
 		patterns: ["solid"],
 		color: "#e0b04a",
 		color2: "#000000",
-		build: $h
+		build: Qh
 	},
 	{
 		id: "cuban_chain",
@@ -20717,14 +20717,14 @@ var eg = [
 		patterns: ["solid"],
 		color: "#e2b24c",
 		color2: "#000000",
-		build: Qh
+		build: Zh
 	}
 ];
 //#endregion
 //#region ../vendor/3d-gen/src/core/garments/yoruba.ts
-function tg(e, t, n) {
-	let r = Zd(e, {
-		covers: (e) => Kd(e) && e.tt >= n.from && !n.neck(e) && (n.capSleeve !== !1 || e.region !== L.upperarm),
+function eg(e, t, n) {
+	let r = Xd(e, {
+		covers: (e) => Gd(e) && e.tt >= n.from && !n.neck(e) && (n.capSleeve !== !1 || e.region !== L.upperarm),
 		offset: (e) => (n.ease ?? R(.6)) * (1 - .55 * Ud((e.tt - .7) / .1, 0, 1)),
 		tile: .3,
 		relax: 4
@@ -20736,9 +20736,9 @@ function tg(e, t, n) {
 		smooth: !0
 	}] : [];
 }
-function ng(e, t, n, r, i, a, o = 9, s = 0) {
+function tg(e, t, n, r, i, a, o = 9, s = 0) {
 	let c = e.body;
-	return vp(c, dp(c, Gd(c, W), n, n - r, {
+	return _p(c, up(c, Wd(c, G), n, n - r, {
 		offset: a,
 		flare: i,
 		wave: {
@@ -20753,48 +20753,48 @@ function ng(e, t, n, r, i, a, o = 9, s = 0) {
 		doubleSided: !0
 	}, .3, .2);
 }
-function rg(e, t, n, r) {
+function ng(e, t, n, r) {
 	let i = e.body, a = {
-		...K(e, r, t),
+		...q(e, r, t),
 		doubleSided: !0
-	}, o = Wd(i, .36), s = n(i), c = dp(i, cp(i), o, s, {
+	}, o = W(i, .36), s = n(i), c = up(i, sp(i), o, s, {
 		offset: R(.9),
 		shrink: .05,
 		samples: 56
-	}), l = ct(Gd(i, W), $d(i, o - R(1.2)), R(3), R(.3), R(.9), {
+	}), l = ct(Wd(i, G), Qd(i, o - R(1.2)), R(3), R(.3), R(.9), {
 		samples: 56,
 		tileU: .2
 	});
-	return [...vp(i, c, a, .35, .35, _p(e, s)), ...yp(l, a)];
+	return [..._p(i, c, a, .35, .35, gp(e, s)), ...vp(l, a)];
+}
+function rg(e, t) {
+	let n = e.body;
+	return vp(B([1, -1].map((e) => {
+		let t = pp(n, L.upperarm, e, 0, .6, (e, t) => R(.7) + R(5.2) * e ** 1.8 * (.75 + .25 * Math.sin(t * 6)) + R(1.2) * e ** 2 * Math.max(0, -Math.cos(t)), 10, 48);
+		return t ? mp(t, n.axis(L.upperarm, e)[0]) : null;
+	})), {
+		...t,
+		doubleSided: !0
+	});
 }
 function ig(e, t) {
 	let n = e.body;
-	return yp(B([1, -1].map((e) => {
-		let t = mp(n, L.upperarm, e, 0, .6, (e, t) => R(.7) + R(5.2) * e ** 1.8 * (.75 + .25 * Math.sin(t * 6)) + R(1.2) * e ** 2 * Math.max(0, -Math.cos(t)), 10, 48);
-		return t ? hp(t, n.axis(L.upperarm, e)[0]) : null;
+	return vp(B([1, -1].map((e) => {
+		let t = pp(n, L.upperarm, e, .06, .5, (e) => R(.6) + R(4.6) * Math.sin(Math.PI * Math.min(1, e * 1.05)) ** .8, 10, 40);
+		return t ? mp(t, n.axis(L.upperarm, e)[0]) : null;
 	})), {
 		...t,
 		doubleSided: !0
 	});
 }
-function ag(e, t) {
-	let n = e.body;
-	return yp(B([1, -1].map((e) => {
-		let t = mp(n, L.upperarm, e, .06, .5, (e) => R(.6) + R(4.6) * Math.sin(Math.PI * Math.min(1, e * 1.05)) ** .8, 10, 40);
-		return t ? hp(t, n.axis(L.upperarm, e)[0]) : null;
-	})), {
-		...t,
-		doubleSided: !0
-	});
-}
-function og(e, t, n = R(.6)) {
-	return Qd(e, {
-		covers: (t) => t.region === L.upperarm || t.region === L.lowerarm && t.t < .95 || W(t) && t.tt > .7 && t.ax > .8 * e.body.L.shoulderX,
+function ag(e, t, n = R(.6)) {
+	return Zd(e, {
+		covers: (t) => t.region === L.upperarm || t.region === L.lowerarm && t.t < .95 || G(t) && t.tt > .7 && t.ax > .8 * e.body.L.shoulderX,
 		offset: n,
 		tile: .15
 	}, t);
 }
-function sg(e, t, n, r, i, a) {
+function og(e, t, n, r, i, a) {
 	let o = e.positions, s = [], c = n, l = () => ((c = Math.imul(c ^ c >>> 15, 2246822507) + 2654435769) >>> 0) / 4294967296, u = o.length / 3;
 	for (let e = 0; s.length < t && e < t * 20; e++) {
 		let e = Math.floor(l() * u), t = [
@@ -20816,8 +20816,8 @@ function sg(e, t, n, r, i, a) {
 	}
 	return B(s);
 }
-function cg(e) {
-	let t = Gd(e, (e) => e.region === L.head), n = [
+function sg(e) {
+	let t = Wd(e, (e) => e.region === L.head), n = [
 		0,
 		0,
 		0
@@ -20836,7 +20836,7 @@ function cg(e) {
 		h: r
 	};
 }
-function lg(e, t, n, r, i, a) {
+function cg(e, t, n, r, i, a) {
 	let o = ut(e, t, n), s = [];
 	for (let n = 0; n < i; n++) {
 		let c = a + n / i * Math.PI * 2, l = z.add(z.scale(o.x, Math.cos(c)), z.scale(o.y, Math.sin(c))), u = z.madd(z.madd(e, l, r * .55), t, r * .12), d = z.cross(t, l);
@@ -20860,14 +20860,14 @@ function lg(e, t, n, r, i, a) {
 		], [.5, .5], 10, 5)
 	};
 }
-function ug(e, t) {
-	let n = e.body, { centre: r } = cg(n), i = {
-		...K(e, "Gele", t, { roughness: .55 }),
+function lg(e, t) {
+	let n = e.body, { centre: r } = sg(n), i = {
+		...q(e, "Gele", t, { roughness: .55 }),
 		doubleSided: !0
 	}, a = (e, t, n) => {
 		let r = Ud((n - e) / (t - e), 0, 1);
 		return r * r * (3 - 2 * r);
-	}, o = Zd(e, {
+	}, o = Xd(e, {
 		covers: (e) => e.region === L.head && (Math.abs(e.theta) < 1 ? e.t > .74 : Math.abs(e.theta) < 2.1 ? e.t > .58 : e.t > .42),
 		offset: (e) => {
 			let t = .5 - .5 * Math.cos(e.theta), n = Math.abs(Math.sin(e.theta));
@@ -20937,13 +20937,13 @@ function ug(e, t) {
 		], [.5, .5], 10, 6), ...o]);
 		u.push({
 			mesh: B([a, c]),
-			material: G("Gele knot", null, {
+			material: K("Gele knot", null, {
 				color: t.color,
 				roughness: .5
 			})
 		});
 	}
-	let d = Gd(n, (e) => e.region === L.head), f = n.L.crownY - n.L.chinY, p = G("Gele band", e.texture(`solid_${t.color}`, () => Gt("solid", t.color, t.color)), { roughness: .4 });
+	let d = Wd(n, (e) => e.region === L.head), f = n.L.crownY - n.L.chinY, p = K("Gele band", e.texture(`solid_${t.color}`, () => Gt("solid", t.color, t.color)), { roughness: .4 });
 	for (let [e, t, r, i] of [[
 		.775,
 		R(1.9),
@@ -21007,15 +21007,15 @@ function ug(e, t) {
 		}
 		let a = [], s = [];
 		i.forEach((e, t) => {
-			let n = z.norm(z.sub(e, r)), i = lg(z.madd(e, n, R(.2)), n, Vd, R(t % 3 == 0 ? 2.8 : 2.1), 6 + t % 2, t * .7);
+			let n = z.norm(z.sub(e, r)), i = cg(z.madd(e, n, R(.2)), n, Vd, R(t % 3 == 0 ? 2.8 : 2.1), 6 + t % 2, t * .7);
 			a.push(i.petals), t % 2 == 0 && s.push(i.stone);
 		});
-		let c = G("Gele appliqué", e.texture(`lace_${t.color}`, () => Gt("lace", t.color, t.color)), {
+		let c = K("Gele appliqué", e.texture(`lace_${t.color}`, () => Gt("lace", t.color, t.color)), {
 			color: "#d8c8e0",
 			roughness: .45,
 			doubleSided: !0
 		});
-		u.push(...yp(B(a), c)), u.push(...yp(B(s), G("Rhinestones", null, {
+		u.push(...vp(B(a), c)), u.push(...vp(B(s), K("Rhinestones", null, {
 			color: "#f4f6fa",
 			roughness: .05,
 			metalness: .9
@@ -21023,7 +21023,7 @@ function ug(e, t) {
 	}
 	return u;
 }
-var dg = (e) => e.L.shoulderX, fg = (e, t, n, r) => (t.ax / (n * dg(e))) ** 2 + ((1.02 - t.tt) / (Math.abs(t.tth) > Math.PI / 2 ? r * .55 : r)) ** 2 < 1, pg = [
+var ug = (e) => e.L.shoulderX, dg = (e, t, n, r) => (t.ax / (n * ug(e))) ** 2 + ((1.02 - t.tt) / (Math.abs(t.tth) > Math.PI / 2 ? r * .55 : r)) ** 2 < 1, fg = [
 	{
 		id: "ankara_gown",
 		label: "Ankara gown (flutter sleeves)",
@@ -21038,23 +21038,23 @@ var dg = (e) => e.L.shoulderX, fg = (e, t, n, r) => (t.ax / (n * dg(e))) ** 2 + 
 		color: "#4b2a9a",
 		color2: "#e9e4f2",
 		build: (e, t) => {
-			let n = e.body, r = K(e, "Ankara gown", t), i = G("Flutter sleeves", e.texture("solid_#141414", () => Gt("solid", "#141414", "#000000")), { roughness: .8 }), a = Wd(n, .36), o = tg(e, r, {
+			let n = e.body, r = q(e, "Ankara gown", t), i = K("Flutter sleeves", e.texture("solid_#141414", () => Gt("solid", "#141414", "#000000")), { roughness: .8 }), a = W(n, .36), o = eg(e, r, {
 				from: .3,
-				neck: (e) => fg(n, e, .62, .12),
+				neck: (e) => dg(n, e, .62, .12),
 				capSleeve: !0
 			});
-			return o[0] && (o[0].mesh = fp(n, o[0].mesh, cp(n), Wd(n, .55), a, R(.8))), [
+			return o[0] && (o[0].mesh = dp(n, o[0].mesh, sp(n), W(n, .55), a, R(.8))), [
 				...o,
-				...ig(e, i),
-				...vp(n, dp(n, cp(n), a, sp(n) - R(2), {
+				...rg(e, i),
+				..._p(n, up(n, sp(n), a, op(n) - R(2), {
 					offset: R(.8),
-					shrink: (e) => e > op(n) ? .04 : 0,
+					shrink: (e) => e > ap(n) ? .04 : 0,
 					flare: .008,
 					samples: 64
 				}), {
 					...r,
 					doubleSided: !0
-				}, .35, .35, _p(e, sp(n)))
+				}, .35, .35, gp(e, op(n)))
 			];
 		}
 	},
@@ -21072,19 +21072,19 @@ var dg = (e) => e.L.shoulderX, fg = (e, t, n, r) => (t.ax / (n * dg(e))) ** 2 + 
 		color: "#1f2229",
 		color2: "#1f2229",
 		build: (e, t) => {
-			let n = e.body, r = K(e, "Peplum top", t), i = K(e, "Lace sleeves", {
+			let n = e.body, r = q(e, "Peplum top", t), i = q(e, "Lace sleeves", {
 				pattern: "lace",
 				color: t.color,
 				color2: t.color
-			}), a = (e) => Math.abs(e.tth) < .5 && e.tt > .76 && e.tt < .86 && e.ax < .09 * dg(n) * (1 - Math.abs(e.tt - .81) / .05);
+			}), a = (e) => Math.abs(e.tth) < .5 && e.tt > .76 && e.tt < .86 && e.ax < .09 * ug(n) * (1 - Math.abs(e.tt - .81) / .05);
 			return [
-				...tg(e, r, {
+				...eg(e, r, {
 					from: .36,
-					neck: (e) => fg(n, e, .42, .13) || a(e),
+					neck: (e) => dg(n, e, .42, .13) || a(e),
 					capSleeve: !0
 				}),
-				...og(e, i),
-				...ng(e, r, Wd(n, .42), R(13), .26, R(.9), 6)
+				...ag(e, i),
+				...tg(e, r, W(n, .42), R(13), .26, R(.9), 6)
 			];
 		}
 	},
@@ -21101,27 +21101,27 @@ var dg = (e) => e.L.shoulderX, fg = (e, t, n, r) => (t.ax / (n * dg(e))) ** 2 + 
 		color: "#c98aa0",
 		color2: "#ffffff",
 		build: (e, t) => {
-			let n = e.body, r = K(e, "Lace top", t), i = tg(e, r, {
+			let n = e.body, r = q(e, "Lace top", t), i = eg(e, r, {
 				from: .36,
 				neck: (e) => {
-					let t = Math.abs(e.tth) < Math.PI / 2, r = t ? .04 * Ud(1 - e.ax / (.16 * dg(n)), 0, 1) - .015 * Ud(1 - Math.abs(e.ax - .3 * dg(n)) / (.15 * dg(n)), 0, 1) : 0;
+					let t = Math.abs(e.tth) < Math.PI / 2, r = t ? .04 * Ud(1 - e.ax / (.16 * ug(n)), 0, 1) - .015 * Ud(1 - Math.abs(e.ax - .3 * ug(n)) / (.15 * ug(n)), 0, 1) : 0;
 					return e.tt > (t ? .8 : .77) - r || e.region === L.upperarm;
 				}
-			}), a = i[0] ? sg(i[0].mesh, 34, 7, Wd(n, .5), Wd(n, .78), [
+			}), a = i[0] ? og(i[0].mesh, 34, 7, W(n, .5), W(n, .78), [
 				0,
 				0,
 				n.L.torsoZ
-			]) : null, o = ct(Gd(n, W), $d(n, Wd(n, .43)), R(2.2), R(.35), R(1.1), {
+			]) : null, o = ct(Wd(n, G), Qd(n, W(n, .43)), R(2.2), R(.35), R(1.1), {
 				samples: 56,
 				tileU: .2
 			});
 			return [
 				...i,
-				...ag(e, r),
-				...ng(e, r, Wd(n, .42), R(11), .3, R(1), 6),
-				...ng(e, r, Wd(n, .42), R(6.5), .42, R(1.6), 6, 1.9),
-				...yp(o, r),
-				...yp(a, G("Pearls", null, {
+				...ig(e, r),
+				...tg(e, r, W(n, .42), R(11), .3, R(1), 6),
+				...tg(e, r, W(n, .42), R(6.5), .42, R(1.6), 6, 1.9),
+				...vp(o, r),
+				...vp(a, K("Pearls", null, {
 					color: "#f4efe6",
 					roughness: .2,
 					metalness: .1
@@ -21142,7 +21142,7 @@ var dg = (e) => e.L.shoulderX, fg = (e, t, n, r) => (t.ax / (n * dg(e))) ** 2 + 
 		],
 		color: "#1f2229",
 		color2: "#1f2229",
-		build: (e, t) => rg(e, t, (e) => sp(e) - R(2), "Pencil skirt")
+		build: (e, t) => ng(e, t, (e) => op(e) - R(2), "Pencil skirt")
 	},
 	{
 		id: "pencil_skirt_midi",
@@ -21157,7 +21157,7 @@ var dg = (e) => e.L.shoulderX, fg = (e, t, n, r) => (t.ax / (n * dg(e))) ** 2 + 
 		],
 		color: "#1f2229",
 		color2: "#1f2229",
-		build: (e, t) => rg(e, t, (e) => op(e) - R(10), "Pencil skirt")
+		build: (e, t) => ng(e, t, (e) => ap(e) - R(10), "Pencil skirt")
 	},
 	{
 		id: "gele",
@@ -21172,10 +21172,10 @@ var dg = (e) => e.L.shoulderX, fg = (e, t, n, r) => (t.ax / (n * dg(e))) ** 2 + 
 		],
 		color: "#c98aa0",
 		color2: "#e6b3c4",
-		build: ug
+		build: lg
 	}
-], mg = "#d1ae61";
-function hg(e, t) {
+], pg = "#d1ae61";
+function mg(e, t) {
 	let n = ut(e, t, [
 		0,
 		1,
@@ -21200,9 +21200,9 @@ function hg(e, t) {
 		uvs: /* @__PURE__ */ new Float32Array(2)
 	};
 }
-function gg(e, t) {
-	let n = e.body, r = K(e, "Sheriff uniform shirt", t, { roughness: .8 }), i = Zd(e, {
-		covers: (e) => W(e) && e.tt >= .14 || e.region === L.neck && e.t < 1.08 || e.region === L.upperarm && e.t < .42,
+function hg(e, t) {
+	let n = e.body, r = q(e, "Sheriff uniform shirt", t, { roughness: .8 }), i = Xd(e, {
+		covers: (e) => G(e) && e.tt >= .14 || e.region === L.neck && e.t < 1.08 || e.region === L.upperarm && e.t < .42,
 		offset: (e) => R(.9) + (e.region === L.upperarm ? R(.7) * e.t : 0),
 		tile: .25,
 		relax: 3
@@ -21223,7 +21223,7 @@ function gg(e, t) {
 			t,
 			n.L.torsoZ + R(12)
 		];
-	}, c = Wd(n, .73), l = n.L.shoulderX;
+	}, c = W(n, .73), l = n.L.shoulderX;
 	for (let e of [-1, 1]) {
 		let t = e * l * .34, n = s(t, c - R(4.2), R(1.2)), r = s(t, c - R(.3), R(1.8)), i = ft(ut(n, [
 			0,
@@ -21252,7 +21252,7 @@ function gg(e, t) {
 		], .12);
 		a.push(i, o);
 	}
-	for (let e = c + R(9); e < Wd(n, .98); e += R(5.5)) o.push(ft(ut(s(0, e, R(1.5)), [
+	for (let e = c + R(9); e < W(n, .98); e += R(5.5)) o.push(ft(ut(s(0, e, R(1.5)), [
 		0,
 		0,
 		1
@@ -21265,29 +21265,29 @@ function gg(e, t) {
 		R(.5),
 		R(.3)
 	], .35));
-	let u = hg(s(-l * .35, c + R(4.2), R(1.8)), [
+	let u = mg(s(-l * .35, c + R(4.2), R(1.8)), [
 		0,
 		0,
 		1
 	]), d = [
 		...a.length ? [{
 			mesh: B(a),
-			material: G("Uniform pocket flaps", null, {
+			material: K("Uniform pocket flaps", null, {
 				color: t.color,
 				roughness: .7
 			})
 		}] : [],
 		{
 			mesh: u,
-			material: G("Sheriff star badge", null, {
-				color: mg,
+			material: K("Sheriff star badge", null, {
+				color: pg,
 				roughness: .28,
 				metalness: .8
 			})
 		},
 		...o.length ? [{
 			mesh: B(o),
-			material: G("Uniform shirt buttons", null, {
+			material: K("Uniform shirt buttons", null, {
 				color: "#30261b",
 				roughness: .4,
 				metalness: .35
@@ -21337,7 +21337,7 @@ function gg(e, t) {
 		...d,
 		...f.length ? [{
 			mesh: B(f),
-			material: G("Sheriff uniform epaulettes", null, {
+			material: K("Sheriff uniform epaulettes", null, {
 				color: "#34352d",
 				roughness: .5,
 				metalness: .3
@@ -21345,16 +21345,16 @@ function gg(e, t) {
 		}] : [],
 		...h.length ? [{
 			mesh: B(h),
-			material: G("Pocket stitching", null, {
+			material: K("Pocket stitching", null, {
 				color: "#806d55",
 				roughness: .8
 			})
 		}] : []
 	];
 }
-function _g(e, t) {
-	let n = e.body, r = K(e, "Sheriff uniform trousers", t, { roughness: .86 }), i = Zd(e, {
-		covers: (e) => W(e) && e.tt < .46 || e.region === L.upperleg || e.region === L.lowerleg && e.t < .96,
+function gg(e, t) {
+	let n = e.body, r = q(e, "Sheriff uniform trousers", t, { roughness: .86 }), i = Xd(e, {
+		covers: (e) => G(e) && e.tt < .46 || e.region === L.upperleg || e.region === L.lowerleg && e.t < .96,
 		offset: (e) => R(.85) + (e.region === L.upperleg || e.region === L.lowerleg ? R(.5) : 0),
 		tile: .22,
 		relax: 4
@@ -21379,7 +21379,7 @@ function _g(e, t) {
 		] : null;
 	}, o = [];
 	for (let e of [-1, 1]) {
-		let t = n.joint(`foot${e > 0 ? ".L" : ".R"}____head`)[1], r = t + (n.joint(`lowerleg01${e > 0 ? ".L" : ".R"}____head`)[1] - t) * .14 + R(1), i = Wd(n, .2) + R(1.5), s = [];
+		let t = n.joint(`foot${e > 0 ? ".L" : ".R"}____head`)[1], r = t + (n.joint(`lowerleg01${e > 0 ? ".L" : ".R"}____head`)[1] - t) * .14 + R(1), i = W(n, .2) + R(1.5), s = [];
 		for (let t = 0; t <= 48; t++) {
 			let n = t / 48, o = a(e, r + (i - r) * n);
 			o && s.push(o);
@@ -21393,15 +21393,15 @@ function _g(e, t) {
 		smooth: !0
 	}, ...o.length ? [{
 		mesh: B(o),
-		material: G("Trouser gold side stripes", null, {
-			color: mg,
+		material: K("Trouser gold side stripes", null, {
+			color: pg,
 			roughness: .6,
 			metalness: .15
 		})
 	}] : []];
 }
-function vg(e, t) {
-	let n = e.body, r = Gd(n, (e) => e.region === L.head), i = n.L.crownY - n.L.chinY, a = n.L.chinY + i * .73, o = at(r, {
+function _g(e, t) {
+	let n = e.body, r = Wd(n, (e) => e.region === L.head), i = n.L.crownY - n.L.chinY, a = n.L.chinY + i * .73, o = at(r, {
 		origin: [
 			0,
 			a,
@@ -21466,7 +21466,7 @@ function vg(e, t) {
 		closedAcross: !0,
 		tileU: .15,
 		tileV: .04
-	}), v = K(e, "Sand felt cowboy hat", t, {
+	}), v = q(e, "Sand felt cowboy hat", t, {
 		roughness: .88,
 		doubleSided: !0
 	}), y = o.reduce((e, t) => t[2] > e[2] ? t : e, o[0]), b = [
@@ -21491,20 +21491,20 @@ function vg(e, t) {
 		},
 		{
 			mesh: _,
-			material: G("Hat band", null, {
+			material: K("Hat band", null, {
 				color: "#5a3926",
 				roughness: .75
 			}),
 			headwear: !0
 		},
 		{
-			mesh: hg(b, [
+			mesh: mg(b, [
 				0,
 				0,
 				1
 			]),
-			material: G("Hat sheriff badge", null, {
-				color: mg,
+			material: K("Hat sheriff badge", null, {
+				color: pg,
 				roughness: .25,
 				metalness: .85
 			}),
@@ -21512,7 +21512,7 @@ function vg(e, t) {
 		}
 	];
 }
-var yg = [
+var vg = [
 	{
 		id: "sheriff_shirt",
 		label: "Sheriff uniform shirt",
@@ -21520,7 +21520,7 @@ var yg = [
 		patterns: ["khaki", "solid"],
 		color: "#b7a487",
 		color2: "#4c3626",
-		build: gg
+		build: hg
 	},
 	{
 		id: "sheriff_trousers",
@@ -21528,8 +21528,8 @@ var yg = [
 		slot: "bottom",
 		patterns: ["solid", "khaki"],
 		color: "#34352d",
-		color2: mg,
-		build: _g
+		color2: pg,
+		build: gg
 	},
 	{
 		id: "cowboy_hat",
@@ -21538,12 +21538,12 @@ var yg = [
 		patterns: ["solid", "leather"],
 		color: "#d3bea0",
 		color2: "#5a3926",
-		build: vg
+		build: _g
 	}
-], bg = (e) => {
+], yg = (e) => {
 	let t = Ud(e, 0, 1);
 	return t * t * (3 - 2 * t);
-}, xg = (e) => e.L.shoulderX, Sg = (e) => {
+}, bg = (e) => e.L.shoulderX, xg = (e) => {
 	let t = [
 		0,
 		0,
@@ -21551,15 +21551,15 @@ var yg = [
 	];
 	for (let n of e) t = z.add(t, z.scale(n, 1 / e.length));
 	return t;
-}, Cg = (e) => (t) => {
-	let n = t.ax / xg(e), r = bg((Math.abs(t.tth) / Math.PI - .4) / .2), i = .835 - .05 * Ud(1 - n / .14, 0, 1) ** 1.5 - .12 * bg((n - .38) / .3);
+}, Sg = (e) => (t) => {
+	let n = t.ax / bg(e), r = yg((Math.abs(t.tth) / Math.PI - .4) / .2), i = .835 - .05 * Ud(1 - n / .14, 0, 1) ** 1.5 - .12 * yg((n - .38) / .3);
 	return i + (.73 - i) * r;
-}, wg = (e) => (t) => {
-	let n = t.ax / xg(e), r = bg((Math.abs(t.tth) / Math.PI - .4) / .2), i = .035, a = .63 + 1.15 * Math.sqrt(n * n + i * i) - 1.15 * i, o = .86 - Math.log(1 + Math.exp((.86 - a) / .012)) * .012 - .15 * bg((n - .36) / .32);
+}, Cg = (e) => (t) => {
+	let n = t.ax / bg(e), r = yg((Math.abs(t.tth) / Math.PI - .4) / .2), i = .035, a = .63 + 1.15 * Math.sqrt(n * n + i * i) - 1.15 * i, o = .86 - Math.log(1 + Math.exp((.86 - a) / .012)) * .012 - .15 * yg((n - .36) / .32);
 	return o + (Math.min(.71, .4 + .9 * n) - o) * r;
 };
-function Tg(e, t, n, r) {
-	let i = e.body, a = i.L.neckY - i.L.hipY, o = Gd(i, W), s = Wd(i, .9), c = R(.6), l = [];
+function wg(e, t, n, r) {
+	let i = e.body, a = i.L.neckY - i.L.hipY, o = Wd(i, G), s = W(i, .9), c = R(.6), l = [];
 	for (let e = r.yBot - R(1); e <= s; e += c) l.push(e);
 	let u = [], d = [];
 	for (let e of l) {
@@ -21592,7 +21592,7 @@ function Tg(e, t, n, r) {
 			d[t][n] = (4 * e[t][n] + e[t][(n + 1) % 192] + e[t][(n + 192 - 1) % 192] + r + i) / 8;
 		}
 	}
-	let p = (e) => r.ease + (r.waistEase - r.ease) * (1 - bg((e - r.yBot) / (Wd(i, .55) - r.yBot))), m = d.map((e, t) => e.map((e) => e + p(l[t])));
+	let p = (e) => r.ease + (r.waistEase - r.ease) * (1 - yg((e - r.yBot) / (W(i, .55) - r.yBot))), m = d.map((e, t) => e.map((e) => e + p(l[t])));
 	for (let e = 0; e < 60; e++) {
 		let e = m;
 		m = e.map((t, n) => t.map((r, i) => {
@@ -21608,7 +21608,7 @@ function Tg(e, t, n, r) {
 			f + Math.cos(e) * d
 		];
 	}, g = [], _ = [], v = [], y = (e) => -Math.PI + 2 * Math.PI * e / 240, b = Array.from({ length: 240 }, (e, t) => {
-		let r = Wd(i, .8);
+		let r = W(i, .8);
 		for (let e = 0; e < 6; e++) {
 			let e = h(y(t), r);
 			r = i.L.hipY + a * n({
@@ -21621,7 +21621,7 @@ function Tg(e, t, n, r) {
 	for (let e = 0; e < 12; e++) {
 		let e = [...b];
 		for (let t = 0; t < 240; t++) {
-			let n = bg((Math.abs(y(t)) - .7) / .3);
+			let n = yg((Math.abs(y(t)) - .7) / .3);
 			b[t] = e[t] + n * ((e[(t + 240 - 1) % 240] + 2 * e[t] + e[(t + 1) % 240]) / 4 - e[t]);
 		}
 	}
@@ -21647,7 +21647,7 @@ function Tg(e, t, n, r) {
 		0,
 		(r.yBot + s) / 2,
 		i.L.torsoZ
-	]), w = pp(e, (e) => W(e) && e.tt >= .32 && e.tt < n(e)), T = [];
+	]), w = fp(e, (e) => G(e) && e.tt >= .32 && e.tt < n(e)), T = [];
 	for (let e = 0; e <= 44; e++) T.push(h(Math.PI, r.yBot + (b[0] - r.yBot) * e / 44));
 	return {
 		parts: [{
@@ -21657,12 +21657,12 @@ function Tg(e, t, n, r) {
 				doubleSided: !0
 			},
 			hides: w
-		}, ...yp(V(T, R(.15), !1, 6), t)],
+		}, ...vp(V(T, R(.15), !1, 6), t)],
 		edge: [...v, v[0]]
 	};
 }
-function Eg(e, t, n) {
-	let r = e.body, i = xp(r), a = lp(r, cp(r), n, i + R(2.5), {
+function Tg(e, t, n) {
+	let r = e.body, i = bp(r), a = cp(r, sp(r), n, i + R(2.5), {
 		offset: R(1),
 		samples: 112,
 		step: R(2.2),
@@ -21680,44 +21680,44 @@ function Eg(e, t, n) {
 			n[2]
 		];
 	}
-	let o = a.length - 1, s = Sg(a[0]), c = a.map((e, t) => {
+	let o = a.length - 1, s = xg(a[0]), c = a.map((e, t) => {
 		let n = t / o, r = R(24) * (1 - (1 - Math.min(1, n / .72)) ** 2.3);
 		return e.map((e) => {
 			let i = z.norm([
 				e[0] - s[0],
 				0,
 				e[2] - s[2]
-			]), a = Math.max(0, -i[2]), c = r * (.92 + .22 * a), l = R(62) * bg((n - .5) / .5) ** 2 * a ** 2.5;
+			]), a = Math.max(0, -i[2]), c = r * (.92 + .22 * a), l = R(62) * yg((n - .5) / .5) ** 2 * a ** 2.5;
 			return [
 				e[0] + i[0] * c,
-				e[1] + (t === o ? 0 : R(3) * bg((n - .8) / .2) * a ** 2),
+				e[1] + (t === o ? 0 : R(3) * yg((n - .8) / .2) * a ** 2),
 				e[2] + i[2] * c - l
 			];
 		});
-	}), l = up(c, r, { tileV: .3 }), u = pp(e, (e, t) => (e.region === L.upperleg || e.region === L.lowerleg) && t < r.L.hipY), d = c[o].map((e) => [...e]), f = V([...d, d[0]], R(.5), !1, 8);
+	}), l = lp(c, r, { tileV: .3 }), u = fp(e, (e, t) => (e.region === L.upperleg || e.region === L.lowerleg) && t < r.L.hipY), d = c[o].map((e) => [...e]), f = V([...d, d[0]], R(.5), !1, 8);
 	return [{
 		mesh: l,
 		material: {
 			...t,
 			doubleSided: !0
 		},
-		skinAt: Dg(r, l.positions, n),
+		skinAt: Eg(r, l.positions, n),
 		hides: u
 	}, ...f ? [{
 		mesh: f,
 		material: t,
-		skinAt: Dg(r, f.positions, n)
+		skinAt: Eg(r, f.positions, n)
 	}] : []];
 }
-function Dg(e, t, n) {
+function Eg(e, t, n) {
 	let r = new Float32Array(t.length), i = e.L.hipY + R(9);
 	for (let a = 0; a < t.length; a += 3) {
-		let o = bg((n - t[a + 1]) / R(12));
+		let o = yg((n - t[a + 1]) / R(12));
 		r[a] = t[a] * (1 - o) + Ud(t[a], -R(4), R(4)) * o, r[a + 1] = t[a + 1] * (1 - o) + i * o, r[a + 2] = t[a + 2] * (1 - o) + (e.L.torsoZ + Ud(t[a + 2] - e.L.torsoZ, -R(4), R(4))) * o;
 	}
 	return r;
 }
-function Og(e, t, n) {
+function Dg(e, t, n) {
 	let r = t.length / 3, i = e.L.hipY, a = (e) => {
 		let n = new Float32Array(t.length);
 		for (let t = 0; t < r; t++) n.set(e, t * 3);
@@ -21727,7 +21727,7 @@ function Og(e, t, n) {
 		return z.lerp(r, i, Ud((r[1] - n) / (r[1] - i[1]), 0, 1));
 	}, s = new Float32Array(r), c = new Float32Array(r), l = new Float32Array(r), u = new Float32Array(r);
 	for (let e = 0; e < r; e++) {
-		let r = t[e * 3], a = t[e * 3 + 1], o = bg((a - i + R(6)) / R(10)), d = bg((i - a) / (i - n)), f = bg((r + R(4)) / R(8));
+		let r = t[e * 3], a = t[e * 3 + 1], o = yg((a - i + R(6)) / R(10)), d = yg((i - a) / (i - n)), f = yg((r + R(4)) / R(8));
 		s[e] = o, c[e] = (1 - o) * (1 - d), l[e] = (1 - o) * d * f, u[e] = (1 - o) * d * (1 - f);
 	}
 	return [
@@ -21753,10 +21753,10 @@ function Og(e, t, n) {
 		}
 	];
 }
-function kg(e, t, n, r = .38) {
-	let i = e.body, a = bp(i), o = a - (a - op(i)) * r, s = cp(i), c = [], l = Math.ceil((n - o) / R(1.5));
+function Og(e, t, n, r = .38) {
+	let i = e.body, a = yp(i), o = a - (a - ap(i)) * r, s = sp(i), c = [], l = Math.ceil((n - o) / R(1.5));
 	for (let e = 0; e <= l; e++) {
-		let t = n + (o - n) * e / l, r = R(.9) + R(.7) * bg((n - R(4) - t) / R(8)) * bg((t - o) / R(6)), a = at(s, $d(i, t), {
+		let t = n + (o - n) * e / l, r = R(.9) + R(.7) * yg((n - R(4) - t) / R(8)) * yg((t - o) / R(6)), a = at(s, Qd(i, t), {
 			slab: R(2),
 			samples: 160,
 			offset: r
@@ -21772,7 +21772,7 @@ function kg(e, t, n, r = .38) {
 			n[2]
 		];
 	}
-	let u = up(c, i, { tileV: .3 }), d = (e) => e.region === L.upperleg || e.region === L.lowerleg, f = pp(e, (e, t) => (d(e) || W(e)) && t < n - R(3) && t > o + R(1.5)), p = (e) => Og(i, e, o);
+	let u = lp(c, i, { tileV: .3 }), d = (e) => e.region === L.upperleg || e.region === L.lowerleg, f = fp(e, (e, t) => (d(e) || G(e)) && t < n - R(3) && t > o + R(1.5)), p = (e) => Dg(i, e, o);
 	return {
 		parts: [{
 			mesh: u,
@@ -21787,37 +21787,37 @@ function kg(e, t, n, r = .38) {
 		skin: p
 	};
 }
-function Ag(e, t, n) {
+function kg(e, t, n) {
 	let r = mt(e, n * .8, !1).map((e) => e.p);
-	return yp(r.length > 1 ? V(r, n, !1, 8) : null, t);
+	return vp(r.length > 1 ? V(r, n, !1, 8) : null, t);
 }
-function jg(e, t, n, r, i = R(1.2)) {
+function Ag(e, t, n, r, i = R(1.2)) {
 	let a = n, o = -Infinity;
-	for (let s of Gd(e, t)) {
+	for (let s of Wd(e, t)) {
 		let e = z.sub(s, n), t = z.dot(e, r);
 		z.len(z.sub(e, z.scale(r, t))) < i && t > o && ([o, a] = [t, s]);
 	}
 	return a;
 }
-function Mg(e, t, n) {
-	let r = e.body, i = (e) => e.region === L.neck || Kd(e), a = r.L.neckY + R(2.5), o = (e) => [
+function jg(e, t, n) {
+	let r = e.body, i = (e) => e.region === L.neck || Gd(e), a = r.L.neckY + R(2.5), o = (e) => [
 		0,
 		e,
 		r.L.torsoZ - R(1)
-	], s = jg(r, i, o(a), [
+	], s = Ag(r, i, o(a), [
 		0,
 		0,
 		-1
 	]), c = [1, -1].map((e) => {
-		let t = n.filter((t) => t[0] * e > 0 && t[2] > r.L.torsoZ && t[1] > Wd(r, .85)), c = t.length ? t.reduce((e, t) => Math.abs(t[0]) < Math.abs(e[0]) ? t : e) : jg(r, W, [
-			e * .25 * xg(r),
-			Wd(r, .845),
+		let t = n.filter((t) => t[0] * e > 0 && t[2] > r.L.torsoZ && t[1] > W(r, .85)), c = t.length ? t.reduce((e, t) => Math.abs(t[0]) < Math.abs(e[0]) ? t : e) : Ag(r, G, [
+			e * .25 * bg(r),
+			W(r, .845),
 			r.L.torsoZ
 		], [
 			0,
 			0,
 			1
-		]), l = jg(r, i, o(a - R(1)), z.norm([
+		]), l = Ag(r, i, o(a - R(1)), z.norm([
 			e,
 			0,
 			.45
@@ -21827,7 +21827,7 @@ function Mg(e, t, n) {
 				t[0],
 				0,
 				t[2] - o(t[1])[2]
-			]), a = jg(r, (e) => i(e) || W(e), o(t[1]), n, R(1.5));
+			]), a = Ag(r, (e) => i(e) || G(e), o(t[1]), n, R(1.5));
 			d.push(e === 0 ? c : z.madd(a, n, R(.45)));
 		}
 		for (let e = 0; e < 4; e++) for (let e = 1; e < d.length - 1; e++) d[e] = z.scale(z.add(z.add(d[e - 1], d[e + 1]), z.scale(d[e], 2)), .25);
@@ -21856,14 +21856,14 @@ function Mg(e, t, n) {
 		}
 		return V(t, R(.42), !1, 6);
 	});
-	return yp(B([
+	return vp(B([
 		...c,
 		l,
 		...u
 	]), t);
 }
-function Ng(e, t) {
-	let n = e.body, r = n.L.crownY - n.L.chinY, i = lp(n, Gd(n, (e) => e.region === L.head || e.region === L.neck || Kd(e)), n.L.chinY + .9 * r, Wd(n, .4), {
+function Mg(e, t) {
+	let n = e.body, r = n.L.crownY - n.L.chinY, i = cp(n, Wd(n, (e) => e.region === L.head || e.region === L.neck || Gd(e)), n.L.chinY + .9 * r, W(n, .4), {
 		offset: R(1.4),
 		flare: .04,
 		arc: [Math.PI - 1.5, Math.PI + 1.5],
@@ -21875,9 +21875,9 @@ function Ng(e, t) {
 		}
 	});
 	if (!i) return [];
-	let a = (e) => bg((e - n.L.neckY) / (n.L.chinY - n.L.neckY));
+	let a = (e) => yg((e - n.L.neckY) / (n.L.chinY - n.L.neckY));
 	for (let e of i) {
-		let t = e[0][1], i = Sg(e), o = R(2.6) * (1 - bg((t - (n.L.chinY + .25 * r)) / (.65 * r))) * a(t) + R(.6) * (1 - a(t));
+		let t = e[0][1], i = xg(e), o = R(2.6) * (1 - yg((t - (n.L.chinY + .25 * r)) / (.65 * r))) * a(t) + R(.6) * (1 - a(t));
 		for (let t = 0; t < e.length; t++) {
 			let n = z.norm([
 				e[t][0] - i[0],
@@ -21888,20 +21888,20 @@ function Ng(e, t) {
 		}
 	}
 	for (let e = 0; e < 6; e++) for (let e = 1; e < i.length - 1; e++) for (let t = 0; t < i[e].length; t++) i[e][t] = z.scale(z.add(z.add(i[e - 1][t], i[e + 1][t]), z.scale(i[e][t], 2)), .25);
-	let o = G("Bridal veil", null, {
+	let o = K("Bridal veil", null, {
 		color: t.color,
 		roughness: .55,
 		alpha: "blend",
 		opacity: .36,
 		doubleSided: !0
-	}), s = G("Veil edging", null, {
+	}), s = K("Veil edging", null, {
 		color: t.color,
 		roughness: .5
 	}), c = [
 		...i.map((e) => e[0]),
 		...i[i.length - 1].slice(1),
 		...i.map((e) => e[e.length - 1]).reverse().slice(1)
-	], l = i[0], u = Sg(Gd(n, (e) => e.region === L.head)), d = l.filter((e, t) => t % 3 == 1).map((e) => {
+	], l = i[0], u = xg(Wd(n, (e) => e.region === L.head)), d = l.filter((e, t) => t % 3 == 1).map((e) => {
 		let t = z.norm(z.sub(e, u));
 		return dt(ut(z.madd(e, t, R(.35)), t, Vd), [
 			R(.45),
@@ -21910,21 +21910,21 @@ function Ng(e, t) {
 		], [.5, .5], 8, 5);
 	});
 	return [
-		...vp(n, up(i, n, { arc: [0, 0] }), o, 0, 0),
-		...vp(n, V(c, R(.16), !1, 4), s, 0, 0),
-		...yp(V(l, R(.28), !1, 6), G("Comb", null, {
+		..._p(n, lp(i, n, { arc: [0, 0] }), o, 0, 0),
+		..._p(n, V(c, R(.16), !1, 4), s, 0, 0),
+		...vp(V(l, R(.28), !1, 6), K("Comb", null, {
 			color: "#d9dbe0",
 			roughness: .3,
 			metalness: .9
 		})),
-		...yp(B(d), G("Comb pearls", null, {
+		...vp(B(d), K("Comb pearls", null, {
 			color: t.color2,
 			roughness: .2,
 			metalness: .1
 		}))
 	];
 }
-var Pg = [
+var Ng = [
 	{
 		id: "wedding_gown",
 		label: "Wedding gown (strapless, train)",
@@ -21938,20 +21938,20 @@ var Pg = [
 		color: "#f6f1e6",
 		color2: "#fffdf7",
 		build: (e, t) => {
-			let n = e.body, r = K(e, "Wedding gown", t, {
+			let n = e.body, r = q(e, "Wedding gown", t, {
 				roughness: t.pattern === "satin" ? .42 : .8,
 				doubleSided: !0
-			}), i = K(e, "Wedding gown skirt", {
+			}), i = q(e, "Wedding gown skirt", {
 				...t,
 				pattern: t.pattern === "lace" ? "satin" : t.pattern
-			}, { roughness: .45 }), a = Wd(n, .36), o = Tg(e, r, Cg(n), {
-				yBot: Wd(n, .32),
+			}, { roughness: .45 }), a = W(n, .36), o = wg(e, r, Sg(n), {
+				yBot: W(n, .32),
 				ease: R(.5),
 				waistEase: R(.6)
-			}), s = ct(Gd(n, W), $d(n, a + R(1.4)), R(3.4), R(.35), R(1), {
+			}), s = ct(Wd(n, G), Qd(n, a + R(1.4)), R(3.4), R(.35), R(1), {
 				samples: 64,
 				tileU: .2
-			}), c = at(Gd(n, W), $d(n, a + R(1.4)), {
+			}), c = at(Wd(n, G), Qd(n, a + R(1.4)), {
 				slab: R(1.2),
 				samples: 120,
 				offset: R(1.55)
@@ -21965,10 +21965,10 @@ var Pg = [
 				R(.42)
 			], [.5, .5], 8, 5))) : null;
 			return [
-				...o ? [...o.parts, ...Ag(o.edge, r, R(.35))] : [],
-				...Eg(e, i, a),
-				...yp(s, i),
-				...yp(l, G("Pearls", null, {
+				...o ? [...o.parts, ...kg(o.edge, r, R(.35))] : [],
+				...Tg(e, i, a),
+				...vp(s, i),
+				...vp(l, K("Pearls", null, {
 					color: "#f7f2e8",
 					roughness: .2,
 					metalness: .1
@@ -21988,17 +21988,17 @@ var Pg = [
 		color: "#a3101c",
 		color2: "#e0384a",
 		build: (e, t) => {
-			let n = e.body, r = K(e, "Cocktail dress", t, {
+			let n = e.body, r = q(e, "Cocktail dress", t, {
 				roughness: t.pattern === "satin" ? .38 : .7,
 				doubleSided: !0
-			}), i = Wd(n, .36), a = Tg(e, r, wg(n), {
+			}), i = W(n, .36), a = wg(e, r, Cg(n), {
 				yBot: i - R(1),
 				ease: R(.45),
 				waistEase: R(1)
-			}), o = kg(e, r, i), s = o && mt(o.hem, R(.25), !1).map((e) => e.p), c = s && s.length > 1 ? V(s, R(.32), !1, 8) : null;
+			}), o = Og(e, r, i), s = o && mt(o.hem, R(.25), !1).map((e) => e.p), c = s && s.length > 1 ? V(s, R(.32), !1, 8) : null;
 			return [
-				...a ? [...a.parts, ...Ag(a.edge, r, R(.3))] : [],
-				...a ? Mg(e, r, a.edge) : [],
+				...a ? [...a.parts, ...kg(a.edge, r, R(.3))] : [],
+				...a ? jg(e, r, a.edge) : [],
 				...o ? o.parts : [],
 				...o && c ? [{
 					mesh: c,
@@ -22016,26 +22016,26 @@ var Pg = [
 		color: "#fbf8f1",
 		color2: "#f4eee2",
 		colorLabels: ["Veil", "Pearls"],
-		build: (e, t) => Ng(e, t)
+		build: (e, t) => Mg(e, t)
 	}
-], Fg = (e) => Math.max(0, Math.min(1, e)), Ig = (e) => {
-	let t = Fg(e);
+], Pg = (e) => Math.max(0, Math.min(1, e)), Fg = (e) => {
+	let t = Pg(e);
 	return t * t * (3 - 2 * t);
-}, Lg = (e) => Math.abs(e.theta) - (.25 + .33 * Ig((e.tt - .6) / .4));
-function Rg(e) {
-	return W(e) ? Math.min((e.tt - .13) * 4, (1.02 - e.tt) * 4, Lg(e) * 3) : -1;
+}, Ig = (e) => Math.abs(e.theta) - (.25 + .33 * Fg((e.tt - .6) / .4));
+function Lg(e) {
+	return G(e) ? Math.min((e.tt - .13) * 4, (1.02 - e.tt) * 4, Ig(e) * 3) : -1;
 }
-function zg(e, t) {
-	let n = e.body, r = (e, t) => Rg(e), i = nt(n, e.faceVerts, {
+function Rg(e, t) {
+	let n = e.body, r = (e, t) => Lg(e), i = nt(n, e.faceVerts, {
 		field: r,
-		offset: (e) => R(2.4) + R(1.1) * Ig((.32 - e.tt) / .19),
+		offset: (e) => R(2.4) + R(1.1) * Fg((.32 - e.tt) / .19),
 		tile: .24,
 		relax: 5,
 		edgeSmooth: 4,
 		edgeLoops: !0
 	});
 	if (!i) return [];
-	let a = K(e, "Biker vest leather", t, {
+	let a = q(e, "Biker vest leather", t, {
 		roughness: .5,
 		doubleSided: !0
 	}), o = [{
@@ -22047,7 +22047,7 @@ function zg(e, t) {
 		field: (e, t) => {
 			let n = r(e, t);
 			if (n < 0) return -1;
-			let i = Math.min(.15 - Lg(e), e.tt - .58), a = e.tt - .9 - .04 * Ig((.9 - Math.abs(e.theta)) / .4);
+			let i = Math.min(.15 - Ig(e), e.tt - .58), a = e.tt - .9 - .04 * Fg((.9 - Math.abs(e.theta)) / .4);
 			return Math.min(n, Math.max(i, a));
 		},
 		offset: R(2.75),
@@ -22064,7 +22064,7 @@ function zg(e, t) {
 		},
 		smooth: !0
 	});
-	let c = G("Biker vest edge piping", null, {
+	let c = K("Biker vest edge piping", null, {
 		color: "#151312",
 		roughness: .45
 	}), l = [];
@@ -22097,15 +22097,15 @@ function zg(e, t) {
 			}
 		}));
 	}, d = (e) => e[2] > n.L.torsoZ, f = (e, t, n, r, i) => d(e) ? Math.min(Math.abs(e[0]) - t, n - Math.abs(e[0]), e[1] - r, i - e[1]) : -1, p = n.L.shoulderX;
-	u("Biker vest chest pockets", (e) => f(e, p * .3, p * .72, Wd(n, .5), Wd(n, .66)), R(2.75), a, !0), u("Biker vest pocket flaps", (e) => {
-		let t = p * .51, r = p * .23, i = Math.abs(e[0]), a = Wd(n, .6) - R(1.2) * Math.max(0, 1 - Math.abs(i - t) / r);
-		return d(e) ? Math.min(i - (t - r), t + r - i, e[1] - a, Wd(n, .675) - e[1]) : -1;
+	u("Biker vest chest pockets", (e) => f(e, p * .3, p * .72, W(n, .5), W(n, .66)), R(2.75), a, !0), u("Biker vest pocket flaps", (e) => {
+		let t = p * .51, r = p * .23, i = Math.abs(e[0]), a = W(n, .6) - R(1.2) * Math.max(0, 1 - Math.abs(i - t) / r);
+		return d(e) ? Math.min(i - (t - r), t + r - i, e[1] - a, W(n, .675) - e[1]) : -1;
 	}, R(3.2), a, !0);
-	let m = G("Biker vest patches", null, {
+	let m = K("Biker vest patches", null, {
 		color: t.color2,
 		roughness: .92
 	});
-	u("Biker vest front patches", (e) => d(e) ? 1 - Math.hypot((Math.abs(e[0]) - p * .52) / R(3.3), (e[1] - Wd(n, .4)) / R(2.7)) : -1, R(2.95), G("Biker vest front patches", null, {
+	u("Biker vest front patches", (e) => d(e) ? 1 - Math.hypot((Math.abs(e[0]) - p * .52) / R(3.3), (e[1] - W(n, .4)) / R(2.7)) : -1, R(2.95), K("Biker vest front patches", null, {
 		color: "#6e1f1c",
 		roughness: .92
 	}), !0, 4, {
@@ -22114,7 +22114,7 @@ function zg(e, t) {
 	});
 	let h = [
 		0,
-		Wd(n, .5),
+		W(n, .5),
 		0
 	], g = (e) => e[2] < n.L.torsoZ, _ = (e, t, n) => {
 		let r = e[0], i = e[1] - h[1], a = Math.hypot(r, i), o = Math.abs(Math.atan2(r, t ? i : -i));
@@ -22122,7 +22122,7 @@ function zg(e, t) {
 	};
 	return u("Biker vest club patch", (e) => g(e) ? Math.max(R(6.8) - Math.hypot(e[0], e[1] - h[1]), _(e, !0, .95), _(e, !1, .62)) : -1, R(2.7), m), u("Biker vest club emblem", (e) => g(e) ? Math.min(R(5) - Math.hypot(e[0], e[1] - h[1]), Math.hypot(e[0], e[1] - h[1]) - R(2.8)) : -1, R(2.85), { ...a }), o;
 }
-var Bg = {
+var zg = {
 	id: "biker_vest",
 	label: "Biker leather vest",
 	slot: "jacket",
@@ -22130,12 +22130,12 @@ var Bg = {
 	patterns: ["leather", "solid"],
 	color: "#25201e",
 	color2: "#aa8e6b",
-	build: zg
+	build: Rg
 };
 //#endregion
 //#region ../vendor/3d-gen/src/core/garments/neck-scarf.ts
-function Vg(e, t) {
-	let n = e.body, r = n.L.neckY - R(1.2), i = Gd(n, (e) => e.region === L.neck), a = i.reduce((e, t) => e + t[2], 0) / Math.max(1, i.length), o = (e) => Math.hypot(e[0], e[2] - a) < R(7.8) && e[1] > r - R(6) && e[1] < r + R(5), s = [...i, ...e.worn ?? []].filter(o), c = .32, l = {
+function Bg(e, t) {
+	let n = e.body, r = n.L.neckY - R(1.2), i = Wd(n, (e) => e.region === L.neck), a = i.reduce((e, t) => e + t[2], 0) / Math.max(1, i.length), o = (e) => Math.hypot(e[0], e[2] - a) < R(7.8) && e[1] > r - R(6) && e[1] < r + R(5), s = [...i, ...e.worn ?? []].filter(o), c = .32, l = {
 		origin: [
 			0,
 			r,
@@ -22146,7 +22146,7 @@ function Vg(e, t) {
 			Math.cos(c),
 			Math.sin(c)
 		]
-	}, u = K(e, "Neck scarf silk", t, {
+	}, u = q(e, "Neck scarf silk", t, {
 		roughness: .5,
 		doubleSided: !0
 	}), d = ct(s, l, R(3), R(.22), R(.35), {
@@ -22201,7 +22201,7 @@ function Vg(e, t) {
 	}
 	return p.push({
 		mesh: B(v),
-		material: G("Neck scarf knot and ends", null, {
+		material: K("Neck scarf knot and ends", null, {
 			color: t.color,
 			roughness: .45,
 			doubleSided: !0
@@ -22209,20 +22209,20 @@ function Vg(e, t) {
 		smooth: !0
 	}), p;
 }
-var Hg = {
+var Vg = {
 	id: "neck_scarf",
 	label: "Silk neck scarf",
 	slot: "acc",
 	patterns: ["solid", "satin"],
 	color: "#b52f3c",
 	color2: "#f0d9a8",
-	build: Vg
-}, Ug = (e) => {
+	build: Bg
+}, Hg = (e) => {
 	let t = Math.max(0, Math.min(1, e));
 	return t * t * (3 - 2 * t);
 };
-function Wg(e, t) {
-	let n = e.body, r = n.L.crownY - n.L.chinY, i = Gd(n, (e) => e.region === L.head), a = n.L.chinY + .645 * r, o = z.norm([
+function Ug(e, t) {
+	let n = e.body, r = n.L.crownY - n.L.chinY, i = Wd(n, (e) => e.region === L.head), a = n.L.chinY + .645 * r, o = z.norm([
 		0,
 		1,
 		-.1
@@ -22272,7 +22272,7 @@ function Wg(e, t) {
 			t[0] - c[0],
 			0,
 			t[2] - c[2]
-		]), r = Math.max(0, n[2]), i = R(1.1) + R(2.6) * Ug(r * 1.4 - .3);
+		]), r = Math.max(0, n[2]), i = R(1.1) + R(2.6) * Hg(r * 1.4 - .3);
 		return e === 0 ? z.madd(t, [
 			0,
 			-1,
@@ -22295,7 +22295,7 @@ function Wg(e, t) {
 		c[0],
 		a,
 		c[2]
-	])), -R(.2)))), R(1), !1, 10), v = G("Hard hat", null, {
+	])), -R(.2)))), R(1), !1, 10), v = K("Hard hat", null, {
 		color: t.color,
 		roughness: .32,
 		doubleSided: !0
@@ -22315,37 +22315,37 @@ function Wg(e, t) {
 		headwear: !0
 	}];
 }
-var Gg = {
+var Wg = {
 	id: "hard_hat",
 	label: "Hard hat",
 	slot: "hat",
 	patterns: ["solid"],
 	color: "#f2b51d",
 	color2: "#f2b51d",
-	build: Wg
-}, Kg = (e) => Math.max(0, Math.min(1, e)), qg = (e) => {
-	let t = Kg(e);
+	build: Ug
+}, Gg = (e) => Math.max(0, Math.min(1, e)), Kg = (e) => {
+	let t = Gg(e);
 	return t * t * (3 - 2 * t);
-}, Jg = (e) => {
+}, qg = (e) => {
 	let t = Math.abs(e.theta), n = .76 + .2 * t;
 	return Math.min(1.01, t < Math.PI / 2 ? n : 1.01) - e.tt;
 };
-function Yg(e) {
+function Jg(e) {
 	let t = e.L.hipY + R(1);
-	return (e, n) => W(e) ? Math.min(Jg(e) * 4, (n[1] - t) / R(2.5)) : e.region === L.upperarm ? (.42 - e.t) * 3 : -1;
+	return (e, n) => G(e) ? Math.min(qg(e) * 4, (n[1] - t) / R(2.5)) : e.region === L.upperarm ? (.42 - e.t) * 3 : -1;
 }
-var Xg = (e) => e.region === L.upperarm ? R(2) + R(1.8) * Kg(e.t / .42) : R(2.2) + R(2.2) * qg((.55 - e.tt) / .55);
-function Zg(e) {
+var Yg = (e) => e.region === L.upperarm ? R(2) + R(1.8) * Gg(e.t / .42) : R(2.2) + R(2.2) * Kg((.55 - e.tt) / .55);
+function Xg(e) {
 	let t = [];
 	for (let n of [-1, 1]) {
 		let r = null;
-		for (let t of Gd(e, (e) => W(e) && e.tt > .5 && e.tt < .9)) t[0] * n > R(3) && (!r || t[2] > r[2]) && (r = t);
+		for (let t of Wd(e, (e) => G(e) && e.tt > .5 && e.tt < .9)) t[0] * n > R(3) && (!r || t[2] > r[2]) && (r = t);
 		r && t.push(r);
 	}
 	return t;
 }
-function Qg(e, t) {
-	let n = e.body, r = Yg(n), i = Zg(n), a = (e, t) => Xg(e) - R(1.1) * Math.max(0, ...i.map((e) => qg(1 - Math.hypot(t[0] - e[0], t[1] - e[1], t[2] - e[2]) / R(2.6)))), o = G("Scrub top", null, {
+function Zg(e, t) {
+	let n = e.body, r = Jg(n), i = Xg(n), a = (e, t) => Yg(e) - R(1.1) * Math.max(0, ...i.map((e) => Kg(1 - Math.hypot(t[0] - e[0], t[1] - e[1], t[2] - e[2]) / R(2.6)))), o = K("Scrub top", null, {
 		color: t.color,
 		roughness: .9,
 		doubleSided: !0
@@ -22386,7 +22386,7 @@ function Qg(e, t) {
 		e[2]
 	], l * .22, l * .62, n.L.hipY + R(6), n.L.hipY + R(17))), c;
 }
-function $g(e, t = 2) {
+function Qg(e, t = 2) {
 	let n = e;
 	for (let e = 0; e < t; e++) {
 		let e = [n[0]];
@@ -22395,8 +22395,8 @@ function $g(e, t = 2) {
 	}
 	return n;
 }
-function e_(e, t) {
-	let n = e.body, r = Gd(n, (e) => e.region === L.neck), i = r.reduce((e, t) => e + t[2], 0) / Math.max(1, r.length), a = r.filter((e) => Math.abs(e[1] - n.L.neckY) < R(1.2)), o = Math.max(...a.map((e) => Math.abs(e[0]))), s = Math.min(...a.map((e) => e[2])), c = Math.max(...a.map((e) => e[2])), l = (e.worn ?? []).some((e) => Math.abs(e[1] - n.L.neckY) < R(2) && Math.abs(e[0]) < o + R(4)) ? R(1.6) : R(.6), u = (e) => {
+function $g(e, t) {
+	let n = e.body, r = Wd(n, (e) => e.region === L.neck), i = r.reduce((e, t) => e + t[2], 0) / Math.max(1, r.length), a = r.filter((e) => Math.abs(e[1] - n.L.neckY) < R(1.2)), o = Math.max(...a.map((e) => Math.abs(e[0]))), s = Math.min(...a.map((e) => e[2])), c = Math.max(...a.map((e) => e[2])), l = (e.worn ?? []).some((e) => Math.abs(e[1] - n.L.neckY) < R(2) && Math.abs(e[0]) < o + R(4)) ? R(1.6) : R(.6), u = (e) => {
 		let t = Math.cos(e), r = Math.max(0, -t), a = t > 0 ? i + (c - i + l) * t : i - (i - s + l + R(.6)) * r;
 		return [
 			(o + l) * Math.sin(e),
@@ -22405,14 +22405,14 @@ function e_(e, t) {
 		];
 	}, d = [];
 	for (let e = 0; e <= 36; e++) d.push(u(1.45 + (Math.PI * 2 - 2.9) * e / 36));
-	let f = B([...e.topParts ?? [], ...e.jacketParts ?? []].map((e) => e.mesh)), p = f ? new gf(f, null, () => !0, "front") : new gf(n, e.faceVerts, () => !0, "front"), m = (e, t, n) => {
+	let f = B([...e.topParts ?? [], ...e.jacketParts ?? []].map((e) => e.mesh)), p = f ? new hf(f, null, () => !0, "front") : new hf(n, e.faceVerts, () => !0, "front"), m = (e, t, n) => {
 		let r = [], i = [
 			0,
 			0,
 			1
 		], a = e;
 		for (let o = R(2); o <= t; o += R(1.5)) {
-			let s = o / t, c = e[0] * (1 - n * qg(s)), l = e[1] - o, u = p.hit(c, l);
+			let s = o / t, c = e[0] * (1 - n * Kg(s)), l = e[1] - o, u = p.hit(c, l);
 			a = u ? z.madd(u.p, u.n, R(.5)) : [
 				c,
 				l,
@@ -22428,14 +22428,14 @@ function e_(e, t) {
 		e[0] * .92,
 		e[1] - R(2),
 		e[2]
-	], g = m(h(d[0]), R(19), .25), _ = m(h(d[d.length - 1]), R(29), .35), v = $g([
+	], g = m(h(d[0]), R(19), .25), _ = m(h(d[d.length - 1]), R(29), .35), v = Qg([
 		...g.path.reverse(),
 		...d,
 		..._.path
-	], 5), y = G("Stethoscope tubing", null, {
+	], 5), y = K("Stethoscope tubing", null, {
 		color: t.color,
 		roughness: .55
-	}), b = G("Stethoscope metal", null, {
+	}), b = K("Stethoscope metal", null, {
 		color: "#c9ccd1",
 		metalness: .9,
 		roughness: .28
@@ -22453,7 +22453,7 @@ function e_(e, t) {
 			-R(9.5),
 			R(1)
 		]);
-		S.push(V($g([
+		S.push(V(Qg([
 			g.end,
 			t,
 			n
@@ -22492,14 +22492,14 @@ function e_(e, t) {
 			R(1.6),
 			R(.3)
 		], [.5, .5], 18, 8)]),
-		material: G("Stethoscope ear tips and diaphragm", null, {
+		material: K("Stethoscope ear tips and diaphragm", null, {
 			color: "#e9ebee",
 			roughness: .5,
 			doubleSided: !0
 		})
 	}), x;
 }
-var t_ = {
+var e_ = {
 	id: "scrub_top",
 	label: "Scrub top (V-neck, short sleeves)",
 	slot: "top",
@@ -22507,8 +22507,8 @@ var t_ = {
 	color: "#1f9aa2",
 	color2: "#1c8f97",
 	colorLabels: ["Fabric", "Pockets"],
-	build: Qg
-}, n_ = {
+	build: Zg
+}, t_ = {
 	id: "stethoscope",
 	label: "Stethoscope",
 	slot: "acc",
@@ -22516,12 +22516,12 @@ var t_ = {
 	color: "#17181b",
 	color2: "#c9ccd1",
 	colorLabels: ["Tubing", "Metal"],
-	build: e_
+	build: $g
 };
 //#endregion
 //#region ../vendor/3d-gen/src/core/garments/racing-jacket.ts
-function r_(e, t, n = !1) {
-	let r = e.body, i = (e) => W(e) && e.tt > (n ? .08 : .49) && Math.abs(e.theta) > .39, a = (e) => e.region === L.upperarm || e.region === L.lowerarm && e.t < (n ? .9 : .36), o = Zd(e, {
+function n_(e, t, n = !1) {
+	let r = e.body, i = (e) => G(e) && e.tt > (n ? .08 : .49) && Math.abs(e.theta) > .39, a = (e) => e.region === L.upperarm || e.region === L.lowerarm && e.t < (n ? .9 : .36), o = Xd(e, {
 		covers: (e) => i(e) || a(e),
 		offset: R(2.8),
 		tile: .22,
@@ -22531,25 +22531,25 @@ function r_(e, t, n = !1) {
 		edgeLoops: !0
 	});
 	if (!o) return [];
-	let s = K(e, "Open racing jacket", t, {
+	let s = q(e, "Open racing jacket", t, {
 		roughness: .61,
 		doubleSided: !0
-	}), c = G("Racing jacket red panels", null, {
+	}), c = K("Racing jacket red panels", null, {
 		color: t.color2,
 		roughness: .63,
 		doubleSided: !0
-	}), l = G("Racing jacket white panels", null, {
+	}), l = K("Racing jacket white panels", null, {
 		color: "#e9ecec",
 		roughness: .68,
 		doubleSided: !0
-	}), u = G("Racing jacket edge piping", null, {
+	}), u = K("Racing jacket edge piping", null, {
 		color: t.color2,
 		roughness: .53
 	}), d = [{
 		mesh: o.mesh,
 		material: s,
 		smooth: !0
-	}], f = Zd(e, {
+	}], f = Xd(e, {
 		covers: (e) => i(e) && e.tt > .84 && Math.abs(e.theta) < 2.55 || a(e) && e.t < .75 && Math.abs(e.theta) > .75 && Math.abs(e.theta) < 2.45,
 		offset: R(3.1),
 		tile: .18,
@@ -22561,7 +22561,7 @@ function r_(e, t, n = !1) {
 		material: c,
 		smooth: !0
 	});
-	let p = Zd(e, {
+	let p = Xd(e, {
 		covers: (e) => i(e) && e.tt > .77 && e.tt < .86 && Math.abs(e.theta) > 2.35,
 		offset: R(3.15),
 		tile: .15,
@@ -22579,9 +22579,9 @@ function r_(e, t, n = !1) {
 		mesh: B(m),
 		material: u
 	});
-	let h = new gf(o.mesh, null, () => !0, "front"), g = [];
+	let h = new hf(o.mesh, null, () => !0, "front"), g = [];
 	for (let e of [-1, 1]) {
-		let t = h.hit(e * r.L.shoulderX * .47, Wd(r, .76));
+		let t = h.hit(e * r.L.shoulderX * .47, W(r, .76));
 		if (!t) continue;
 		let n = z.madd(t.p, t.n, R(.32));
 		g.push(ft(ut(n, t.n, [
@@ -22599,46 +22599,46 @@ function r_(e, t, n = !1) {
 		material: l
 	}), d;
 }
-var i_ = {
+var r_ = {
 	id: "racing_jacket_long",
 	label: "Racing jacket (long sleeves)",
 	slot: "jacket",
 	patterns: ["leather", "solid"],
 	color: "#24262b",
 	color2: "#cd2736",
-	build: (e, t) => r_(e, t, !0)
-}, a_ = {
+	build: (e, t) => n_(e, t, !0)
+}, i_ = {
 	id: "racing_jacket",
 	label: "Open racing jacket",
 	slot: "jacket",
 	patterns: ["leather", "solid"],
 	color: "#24262b",
 	color2: "#cd2736",
-	build: r_
+	build: n_
 };
 //#endregion
 //#region ../vendor/3d-gen/src/core/garments/racer-shirt.ts
-function o_(e) {
+function a_(e) {
 	let t = e.outfits?.female_casualsuit01;
 	if (!t) return [];
-	let n = Tp({
+	let n = wp({
 		...t.mesh,
 		ref: Int32Array.from(t.ref)
 	}, (e) => e.v0 > .57 || e.u0 > .72 && e.v0 > .15 && e.v1 < .43);
-	e.layered.bottom && e.worn?.length && (n = Yp(e, n));
-	let r = G("Racer casual shirt", null, {
+	e.layered.bottom && e.worn?.length && (n = Jp(e, n));
+	let r = K("Racer casual shirt", null, {
 		map: "outfit_female_casualsuit01_racer.jpg",
 		normalMap: t.normalMap,
 		roughness: .8,
 		doubleSided: !0
-	}), i = Zd(e, {
-		covers: (e) => W(e) && e.tt > .36 && e.tt < .9 && Math.abs(e.theta) > .34 && Math.abs(e.theta) < 2.72 || e.region === L.upperarm && e.t < .62,
+	}), i = Xd(e, {
+		covers: (e) => G(e) && e.tt > .36 && e.tt < .9 && Math.abs(e.theta) > .34 && Math.abs(e.theta) < 2.72 || e.region === L.upperarm && e.t < .62,
 		offset: R(.18),
 		tile: .2,
 		relax: 3,
 		noRim: !0
 	}), a = i && (() => {
-		let t = i.mesh.positions, n = new Float32Array(t.length / 3 * 2), r = Wd(e.body, .7);
+		let t = i.mesh.positions, n = new Float32Array(t.length / 3 * 2), r = W(e.body, .7);
 		for (let e = 0; e < t.length / 3; e++) n[e * 2] = Math.max(.14, Math.min(.4, .27 + t[e * 3] * .05)), n[e * 2 + 1] = Math.max(.64, Math.min(.9, .75 + (t[e * 3 + 1] - r) * .075));
 		return {
 			...i.mesh,
@@ -22657,7 +22657,7 @@ function o_(e) {
 	}] : [], {
 		mesh: n,
 		material: r,
-		hides: Ep(e, t, n, [
+		hides: Tp(e, t, n, [
 			L.torso,
 			L.neck,
 			L.upperarm
@@ -22665,7 +22665,7 @@ function o_(e) {
 		smooth: !0
 	}];
 }
-var s_ = {
+var o_ = {
 	id: "racer_casual_shirt",
 	label: "Charcoal and red racer T-shirt",
 	slot: "top",
@@ -22675,24 +22675,24 @@ var s_ = {
 	setOnly: !0,
 	preserveUnderJacket: !0,
 	fromOutfit: "female_casualsuit01",
-	build: o_
-}, c_ = (e) => Math.max(0, Math.min(1, e)), l_ = (e) => {
-	let t = c_(e);
+	build: a_
+}, s_ = (e) => Math.max(0, Math.min(1, e)), c_ = (e) => {
+	let t = s_(e);
 	return t * t * (3 - 2 * t);
 };
-function u_(e) {
+function l_(e) {
 	return Math.abs(e.theta) - (.33 + .09 * Math.max(0, e.tt));
 }
-function d_(e) {
-	return W(e) ? Math.min(e.tt - .13, 1.03 - e.tt, u_(e)) : e.region === L.upperarm ? 1 : e.region === L.lowerarm ? .94 - e.t : -1;
+function u_(e) {
+	return G(e) ? Math.min(e.tt - .13, 1.03 - e.tt, l_(e)) : e.region === L.upperarm ? 1 : e.region === L.lowerarm ? .94 - e.t : -1;
 }
-function f_(e) {
-	if (!W(e)) return -1;
-	let t = Math.abs(e.theta), n = .49 + .52 * l_((e.tt - .3) / .55), r = Math.min(e.tt - .31, n - t, t - (.37 + .08 * Math.max(0, e.tt))), i = l_((t - .7) / (Math.PI - .7)), a = Math.min(e.tt - (.83 - .09 * i), t - .7, 1.03 - e.tt);
+function d_(e) {
+	if (!G(e)) return -1;
+	let t = Math.abs(e.theta), n = .49 + .52 * c_((e.tt - .3) / .55), r = Math.min(e.tt - .31, n - t, t - (.37 + .08 * Math.max(0, e.tt))), i = c_((t - .7) / (Math.PI - .7)), a = Math.min(e.tt - (.83 - .09 * i), t - .7, 1.03 - e.tt);
 	return Math.max(r, a);
 }
-function p_(e) {
-	let t = e.body, n = Wd(t, .91), r = at(Gd(t, (e) => W(e)), {
+function f_(e) {
+	let t = e.body, n = W(t, .91), r = at(Wd(t, (e) => G(e)), {
 		origin: [
 			0,
 			n,
@@ -22720,7 +22720,7 @@ function p_(e) {
 			t[0] - i[0],
 			0,
 			t[2] - i[2]
-		]), l = l_(e / 8) * l_((r.length - 1 - e) / 8), u = .15 + 4.3 * l, d = .15 + 2.6 * l;
+		]), l = c_(e / 8) * c_((r.length - 1 - e) / 8), u = .15 + 4.3 * l, d = .15 + 2.6 * l;
 		for (let e = 0; e < a.length; e++) {
 			let r = e * Math.PI * 2 / a.length, i = 3.9 * l + u * Math.cos(r), o = .5 + 4.5 * s + d * Math.sin(r);
 			a[e].push([
@@ -22737,19 +22737,19 @@ function p_(e) {
 		tileV: .12
 	});
 }
-function m_(e, t) {
+function p_(e, t) {
 	let n = nt(e.body, e.faceVerts, {
-		field: d_,
+		field: u_,
 		offset: R(2.8),
 		tile: .22,
 		relax: 5,
 		edgeSmooth: 3
 	});
 	if (!n) return [];
-	let r = K(e, "Open leather coat", t, {
+	let r = q(e, "Open leather coat", t, {
 		roughness: .55,
 		doubleSided: !0
-	}), i = K(e, "Full shearling collar and lapels", {
+	}), i = q(e, "Full shearling collar and lapels", {
 		pattern: "shearling",
 		color: t.color2,
 		color2: "#8e755d"
@@ -22762,7 +22762,7 @@ function m_(e, t) {
 		hides: n.covered,
 		smooth: !0
 	}], o = nt(e.body, e.faceVerts, {
-		field: f_,
+		field: d_,
 		offset: R(4.2),
 		tile: .13,
 		relax: 5,
@@ -22773,7 +22773,7 @@ function m_(e, t) {
 		material: i,
 		smooth: !0
 	});
-	let s = p_(e);
+	let s = f_(e);
 	return s && a.push({
 		mesh: s,
 		material: {
@@ -22783,19 +22783,19 @@ function m_(e, t) {
 		smooth: !0
 	}), a;
 }
-var h_ = {
+var m_ = {
 	id: "fur_jacket",
 	label: "Fur-collar leather coat",
 	slot: "jacket",
 	patterns: ["leather", "solid"],
 	color: "#352920",
 	color2: "#c9ab86",
-	build: m_
+	build: p_
 };
 //#endregion
 //#region ../vendor/3d-gen/src/core/garments/character-extras.ts
-function g_(e, t) {
-	let n = e.body, r = Gd(n, (e) => e.region === L.head), i = [
+function h_(e, t) {
+	let n = e.body, r = Wd(n, (e) => e.region === L.head), i = [
 		0,
 		t,
 		n.L.headZ + R(5)
@@ -22806,7 +22806,7 @@ function g_(e, t) {
 	}
 	return i;
 }
-function __(e, t) {
+function g_(e, t) {
 	let n = e.body, r = [n.joint("eye.L____head"), n.joint("eye.R____head")], i = z.scale(z.add(n.joint("oris01____tail"), n.joint("oris05____tail")), .5), a = (r[0][1] + r[1][1]) / 2, o = (t, r, i, a, o = .55) => {
 		let s = nt(n, e.faceVerts, {
 			field: (e, t) => e.region === L.head && t[2] > n.L.headZ ? Math.min(a(t), (1.25 - Math.abs(e.theta)) * R(6)) : -1,
@@ -22817,7 +22817,7 @@ function __(e, t) {
 		});
 		return s ? [{
 			mesh: s.mesh,
-			material: G(t, null, {
+			material: K(t, null, {
 				color: r,
 				roughness: o
 			})
@@ -22834,8 +22834,8 @@ function __(e, t) {
 			return Math.min(1 - Math.abs(n), (R(.45) - Math.abs(e[1] - r)) / R(.3));
 		}))),
 		...o("Clown rosy cheeks", "#ef5b6b", R(.15), (e) => Math.max(...r.map((t) => s(e, [t[0] * 1.55, i[1] + R(3.4)], R(1.5), R(1.3)))), .6)
-	], d = g_(e, a - (a - i[1]) * .55);
-	for (let e of Gd(n, (e) => e.region === L.head)) Math.abs(e[0]) < R(1) && e[1] < a - R(1) && e[1] > i[1] + R(1) && e[2] > d[2] && (d = e);
+	], d = h_(e, a - (a - i[1]) * .55);
+	for (let e of Wd(n, (e) => e.region === L.head)) Math.abs(e[0]) < R(1) && e[1] < a - R(1) && e[1] > i[1] + R(1) && e[2] > d[2] && (d = e);
 	return u.push({
 		mesh: dt(ut(z.add(d, [
 			0,
@@ -22854,14 +22854,14 @@ function __(e, t) {
 			R(2.1),
 			R(2.1)
 		], [.5, .5], 22, 12),
-		material: G("Clown nose", null, {
+		material: K("Clown nose", null, {
 			color: t.color,
 			roughness: .4,
 			doubleSided: !0
 		})
 	}), u;
 }
-function v_(e, t) {
+function __(e, t) {
 	let n = e.body, r = [n.joint("eye.L____head"), n.joint("eye.R____head")], i = [n.joint("oris01____tail"), n.joint("oris05____tail")], a = z.scale(z.add(i[0], i[1]), .5), o = Math.min(r[0][2], a[2]) - R(1.5), s = (e, t, n, r) => Math.hypot((e[0] - t[0]) / n, (e[1] - t[1]) / r) - 1, c = nt(n, e.faceVerts, {
 		field: (e, t) => {
 			let n = e.region === L.head ? 1 : e.region === L.neck ? (e.t - .12) * 6 : -1;
@@ -22884,14 +22884,14 @@ function v_(e, t) {
 	});
 	return c ? [{
 		mesh: c.mesh,
-		material: K(e, "Knitted balaclava", t, { roughness: .96 }),
+		material: q(e, "Knitted balaclava", t, { roughness: .96 }),
 		hides: c.covered,
 		hidesHair: !0,
 		smooth: !0
 	}] : [];
 }
-function y_(e, t, n) {
-	let r = e.body, i = Wd(r, .78), a = r.L.torsoZ + R(11), o = e.topParts?.[0] ? new gf(e.topParts[0].mesh, null, () => !0, "front").hit(R(8), i) : null, s = o?.n ?? [
+function v_(e, t, n) {
+	let r = e.body, i = W(r, .78), a = r.L.torsoZ + R(11), o = e.topParts?.[0] ? new hf(e.topParts[0].mesh, null, () => !0, "front").hit(R(8), i) : null, s = o?.n ?? [
 		0,
 		0,
 		1
@@ -22910,7 +22910,7 @@ function y_(e, t, n) {
 			R(2.6),
 			R(.35)
 		], .7),
-		material: G("Police badge", null, {
+		material: K("Police badge", null, {
 			color: t.color,
 			metalness: .8,
 			roughness: .26
@@ -22933,16 +22933,16 @@ function y_(e, t, n) {
 			R(2.4),
 			R(.3)
 		], .3)]),
-		material: G("Medical cross", null, {
+		material: K("Medical cross", null, {
 			color: t.color,
 			roughness: .7
 		})
 	}];
 }
-function b_(e, t) {
-	let n = Wd(e.body, .78), r = e.topParts?.[0];
+function y_(e, t) {
+	let n = W(e.body, .78), r = e.topParts?.[0];
 	if (!r) return [];
-	let i = new gf(r.mesh, null, () => !0, "front").hit(-R(8), n);
+	let i = new hf(r.mesh, null, () => !0, "front").hit(-R(8), n);
 	return i ? [{
 		mesh: ft(ut(z.madd(i.p, i.n, R(.35)), i.n, [
 			0,
@@ -22953,20 +22953,20 @@ function b_(e, t) {
 			R(.75),
 			R(.2)
 		], .7),
-		material: G("Police nameplate", null, {
+		material: K("Police nameplate", null, {
 			color: t.color,
 			metalness: .75,
 			roughness: .3
 		})
 	}] : [];
 }
-function x_(e, t) {
-	let n = e.body, r = Wd(n, .22), i = K(e, "Fitted mini skirt", t, {
+function b_(e, t) {
+	let n = e.body, r = W(n, .22), i = q(e, "Fitted mini skirt", t, {
 		roughness: .82,
 		doubleSided: !0
-	}), a = kg(e, i, r, .45);
+	}), a = Og(e, i, r, .45);
 	if (!a) return [];
-	let o = ct(Gd(n, W), $d(n, r), R(3), R(.25), R(1.45), {
+	let o = ct(Wd(n, G), Qd(n, r), R(3), R(.25), R(1.45), {
 		samples: 64,
 		tileU: .2
 	}), s = V(a.hem, R(.14), !1, 6);
@@ -22990,9 +22990,9 @@ function x_(e, t) {
 		}
 	];
 }
-var S_ = [
-	zp,
-	s_,
+var x_ = [
+	Rp,
+	o_,
 	{
 		id: "fitted_mini_skirt",
 		label: "Fitted mini skirt",
@@ -23004,16 +23004,16 @@ var S_ = [
 		],
 		color: "#253e60",
 		color2: "#253e60",
-		build: x_
+		build: b_
 	},
-	a_,
 	i_,
-	Bg,
-	h_,
-	Hg,
-	Gg,
+	r_,
+	zg,
+	m_,
+	Vg,
+	Wg,
+	e_,
 	t_,
-	n_,
 	{
 		id: "clown_face",
 		label: "Clown makeup and nose",
@@ -23022,7 +23022,7 @@ var S_ = [
 		color: "#e0202f",
 		color2: "#f7f4ef",
 		colorLabels: ["Nose and smile", "Face paint"],
-		build: __
+		build: g_
 	},
 	{
 		id: "face_mask",
@@ -23035,7 +23035,7 @@ var S_ = [
 		],
 		color: "#181a1e",
 		color2: "#22262d",
-		build: v_
+		build: __
 	},
 	{
 		id: "police_badge",
@@ -23044,7 +23044,7 @@ var S_ = [
 		patterns: ["solid"],
 		color: "#c9ad56",
 		color2: "#182d4c",
-		build: (e, t) => y_(e, t, "police")
+		build: (e, t) => v_(e, t, "police")
 	},
 	{
 		id: "police_nameplate",
@@ -23053,7 +23053,7 @@ var S_ = [
 		patterns: ["solid"],
 		color: "#c9ad56",
 		color2: "#182d4c",
-		build: b_
+		build: y_
 	},
 	{
 		id: "medical_emblem",
@@ -23062,16 +23062,16 @@ var S_ = [
 		patterns: ["solid"],
 		color: "#df3647",
 		color2: "#ffffff",
-		build: (e, t) => y_(e, t, "medical")
+		build: (e, t) => v_(e, t, "medical")
 	}
 ];
 //#endregion
 //#region ../vendor/3d-gen/src/core/garments/loose-shorts.ts
-function C_(e, t) {
+function S_(e, t) {
 	let n = Number.parseInt(e.slice(1), 16), r = (e) => Math.round((n >> e & 255) * t);
 	return `#${(r(16) << 16 | r(8) << 8 | r(0)).toString(16).padStart(6, "0")}`;
 }
-function w_(e, t, n) {
+function C_(e, t, n) {
 	if (n.length < 12) return [];
 	let r = e.body.L.torsoZ, i = (e, t, n = 0) => {
 		let i = Math.hypot(e[0], e[2] - r) || 1;
@@ -23166,7 +23166,7 @@ function w_(e, t, n) {
 	return [
 		{
 			mesh: u,
-			material: G("Loose shorts elastic waistband", null, {
+			material: K("Loose shorts elastic waistband", null, {
 				color: t.color,
 				roughness: .96
 			}),
@@ -23174,15 +23174,15 @@ function w_(e, t, n) {
 		},
 		...d.length ? [{
 			mesh: B(d),
-			material: G("Loose shorts gathered stitching", null, {
-				color: C_(t.color, .94),
+			material: K("Loose shorts gathered stitching", null, {
+				color: S_(t.color, .94),
 				roughness: .96
 			}),
 			smooth: !0
 		}] : [],
 		...e.layered.topId === "tropical_short_shirt" ? [] : [{
 			mesh: B(h),
-			material: G("Loose shorts white drawstring", null, {
+			material: K("Loose shorts white drawstring", null, {
 				color: "#f8f7ef",
 				roughness: .98
 			}),
@@ -23190,9 +23190,9 @@ function w_(e, t, n) {
 		}]
 	];
 }
-function T_(e, t) {
-	let n = Zd(e, {
-		covers: (e) => W(e) && e.tt < .23 || e.region === L.upperleg && e.t < .72,
+function w_(e, t) {
+	let n = Xd(e, {
+		covers: (e) => G(e) && e.tt < .23 || e.region === L.upperleg && e.t < .72,
 		offset: (e) => R(1.6) + (e.region === L.upperleg ? R(1.8) * Ud(e.t / .72, 0, 1) : 0),
 		tile: .2,
 		relax: 5,
@@ -23210,15 +23210,15 @@ function T_(e, t) {
 	}, []);
 	return [{
 		mesh: n.mesh,
-		material: K(e, "Loose shorts fabric", t, {
+		material: q(e, "Loose shorts fabric", t, {
 			roughness: .95,
 			doubleSided: !0
 		}),
 		hides: r,
 		smooth: !0
-	}, ...w_(e, t, i)];
+	}, ...C_(e, t, i)];
 }
-var E_ = {
+var T_ = {
 	id: "resort_shorts",
 	label: "Loose shorts",
 	slot: "bottom",
@@ -23229,11 +23229,11 @@ var E_ = {
 	],
 	color: "#e3d5b6",
 	color2: "#c9b68f",
-	build: T_
+	build: w_
 };
 //#endregion
 //#region ../vendor/3d-gen/src/core/garments/open-face-helmet.ts
-function D_(e, t) {
+function E_(e, t) {
 	let n = [], r = [];
 	for (let i = 0; i < e.length; i++) {
 		let a = e[Math.max(0, i - 1)], o = e[Math.min(e.length - 1, i + 1)], s = z.norm(z.sub(o, a)), c = z.norm(z.cross([
@@ -23249,7 +23249,7 @@ function D_(e, t) {
 		tileV: .04
 	});
 }
-function O_(e, t) {
+function D_(e, t) {
 	let n = e.body, r = n.L.crownY - n.L.chinY, i = nt(n, e.faceVerts, {
 		field: (e) => {
 			if (e.region !== L.head) return -1;
@@ -23263,11 +23263,11 @@ function O_(e, t) {
 		edgeLoops: !0
 	});
 	if (!i) return [];
-	let a = G("Open-face motorcycle helmet shell", null, {
+	let a = K("Open-face motorcycle helmet shell", null, {
 		color: t.color,
 		roughness: .4,
 		metalness: .05
-	}), o = G("Open-face motorcycle helmet edge padding", null, {
+	}), o = K("Open-face motorcycle helmet edge padding", null, {
 		color: "#111215",
 		roughness: .92
 	}), s = [{
@@ -23283,7 +23283,7 @@ function O_(e, t) {
 		material: o,
 		smooth: !0
 	});
-	let l = Gd(n, (e) => e.region === L.head), u = n.L.chinY + r * .79, d = at(l, {
+	let l = Wd(n, (e) => e.region === L.head), u = n.L.chinY + r * .79, d = at(l, {
 		origin: [
 			0,
 			u,
@@ -23319,7 +23319,7 @@ function O_(e, t) {
 				u - R(3),
 				n.L.headZ
 			]),
-			material: G("Open-face helmet transparent visor", null, {
+			material: K("Open-face helmet transparent visor", null, {
 				color: "#aebdc5",
 				roughness: .12,
 				metalness: .04,
@@ -23334,7 +23334,7 @@ function O_(e, t) {
 				e[1] - R(.2),
 				e[2]
 			]), R(.25), !1, 6),
-			material: G("Open-face helmet peak edge", null, {
+			material: K("Open-face helmet peak edge", null, {
 				color: "#0e0f11",
 				roughness: .6
 			})
@@ -23362,7 +23362,7 @@ function O_(e, t) {
 	}
 	f.length > 8 && s.push({
 		mesh: V(f, R(.14), !1, 5),
-		material: G("Open-face helmet side stripe", null, {
+		material: K("Open-face helmet side stripe", null, {
 			color: t.color2,
 			roughness: .55
 		})
@@ -23414,8 +23414,8 @@ function O_(e, t) {
 			i
 		];
 		s.push({
-			mesh: D_(o, R(1.8)),
-			material: G("Open-face helmet chin strap", null, {
+			mesh: E_(o, R(1.8)),
+			material: K("Open-face helmet chin strap", null, {
 				color: "#18191b",
 				roughness: .94,
 				doubleSided: !0
@@ -23444,7 +23444,7 @@ function O_(e, t) {
 		});
 		s.push({
 			mesh: B(c),
-			material: G("Open-face helmet strap rivets", null, {
+			material: K("Open-face helmet strap rivets", null, {
 				color: "#5e6063",
 				roughness: .4,
 				metalness: .55
@@ -23465,7 +23465,7 @@ function O_(e, t) {
 		], 1);
 		s.push({
 			mesh: l,
-			material: G("Open-face helmet strap buckle", null, {
+			material: K("Open-face helmet strap buckle", null, {
 				color: "#424549",
 				roughness: .45,
 				metalness: .5
@@ -23474,7 +23474,7 @@ function O_(e, t) {
 	}
 	return s;
 }
-var k_ = {
+var O_ = {
 	id: "open_face_helmet",
 	label: "Open-face motorcycle helmet",
 	slot: "acc",
@@ -23482,8 +23482,8 @@ var k_ = {
 	color: "#202123",
 	color2: "#777a7d",
 	colorLabels: ["Shell", "Stripe"],
-	build: O_
-}, A_ = [
+	build: D_
+}, k_ = [
 	"#d62828",
 	"#f4f1ea",
 	"#1d4fbf",
@@ -23492,29 +23492,29 @@ var k_ = {
 	"#f4f1ea",
 	"#111111"
 ];
-function j_(e, t, n) {
-	let r = e.body, i = R(2.2) / (r.L.neckY - r.L.hipY), a = Qd(e, {
-		covers: (e) => W(e) && e.t > .2 || e.region === L.neck && e.t < 1 + i || e.region === L.upperarm && (n || e.t < .58) || n && e.region === L.lowerarm && e.t < .93,
+function A_(e, t, n) {
+	let r = e.body, i = R(2.2) / (r.L.neckY - r.L.hipY), a = Zd(e, {
+		covers: (e) => G(e) && e.t > .2 || e.region === L.neck && e.t < 1 + i || e.region === L.upperarm && (n || e.t < .58) || n && e.region === L.lowerarm && e.t < .93,
 		offset: (e) => R(1) + (!n && e.region === L.upperarm ? R(1.1) * Ud(e.t / .58, 0, 1) : 0),
 		tile: .3,
 		relax: 3
-	}, K(e, "Uniform shirt", t));
-	return [...a, ...a[0] ? Bp(e, a[0].mesh, t.color2) : []];
+	}, q(e, "Uniform shirt", t));
+	return [...a, ...a[0] ? zp(e, a[0].mesh, t.color2) : []];
 }
-function M_(e, t) {
+function j_(e, t) {
 	let n = e.L.shoulderX, r = e.L.neckY - e.L.hipY, [i, a] = t.strap, o = {
 		1: e.joint("upperarm01.L____head"),
 		[-1]: e.joint("upperarm01.R____head")
 	}, s = (e, t, n) => Math.max(e, t) + n * Math.log1p(Math.exp(-Math.abs(e - t) / n)), c = (e, t, n) => -s(-e, -t, n), l = Math.max(.25, 1 - i - a) * n;
 	return (e, u) => {
-		if (!(W(e) || e.region === L.neck || e.region === L.upperarm && e.t < .3 && e.ax < (i + a + .12) * n)) return -1;
+		if (!(G(e) || e.region === L.neck || e.region === L.upperarm && e.t < .3 && e.ax < (i + a + .12) * n)) return -1;
 		let d = (e.tt - t.hem) * r, f = o[u[0] >= 0 ? 1 : -1], p = (Math.hypot((u[0] - f[0]) / l, (u[1] - (f[1] - .25 * n)) / (.6 * n), (u[2] - f[2]) / (.5 * n)) - 1) * .4 * n, m = t.chest - (t.scoop ?? 0) * (1 - Math.min(1, (e.ax / (.45 * n)) ** 2)), h = s((m - e.tt) * r, a * n - Math.abs(e.ax - i * n), R(2));
 		return Math.min(d, c(p, h, R(1.5)));
 	};
 }
-function N_(e, t) {
+function M_(e, t) {
 	let n = nt(e.body, e.faceVerts, {
-		field: M_(e.body, {
+		field: j_(e.body, {
 			hem: .16,
 			chest: .76,
 			scoop: .07,
@@ -23526,12 +23526,12 @@ function N_(e, t) {
 	});
 	return n ? [{
 		mesh: n.mesh,
-		material: K(e, "Tank top", t),
+		material: q(e, "Tank top", t),
 		hides: n.covered,
 		smooth: !0
 	}] : [];
 }
-var P_ = [
+var N_ = [
 	{
 		id: "tank_top",
 		label: "Tank top",
@@ -23544,9 +23544,9 @@ var P_ = [
 		],
 		color: "#3f6b5a",
 		color2: "#2a2a2a",
-		build: (e, t) => N_(e, t)
+		build: (e, t) => M_(e, t)
 	},
-	Um,
+	Hm,
 	{
 		id: "fatigue_shirt",
 		label: "Fatigue shirt",
@@ -23560,12 +23560,12 @@ var P_ = [
 		color2: "#8a7d55",
 		build: (e, t) => {
 			let n = R(2.5) / (e.body.L.neckY - e.body.L.hipY);
-			return Qd(e, {
-				covers: (e) => W(e) && e.t > .14 || e.region === L.neck && e.t < 1 + n || e.region === L.upperarm || e.region === L.lowerarm && e.t < .93,
+			return Zd(e, {
+				covers: (e) => G(e) && e.t > .14 || e.region === L.neck && e.t < 1 + n || e.region === L.upperarm || e.region === L.lowerarm && e.t < .93,
 				offset: R(1),
 				tile: .3,
 				relax: 3
-			}, K(e, "Fatigue shirt", t));
+			}, q(e, "Fatigue shirt", t));
 		}
 	},
 	{
@@ -23580,7 +23580,7 @@ var P_ = [
 		color: "#16181d",
 		color2: "#2a2c31",
 		colorLabels: ["Fabric", "Epaulettes"],
-		build: (e, t) => j_(e, t, !1)
+		build: (e, t) => A_(e, t, !1)
 	},
 	{
 		id: "uniform_shirt_long",
@@ -23594,7 +23594,7 @@ var P_ = [
 		color: "#16181d",
 		color2: "#2a2c31",
 		colorLabels: ["Fabric", "Epaulettes"],
-		build: (e, t) => j_(e, t, !0)
+		build: (e, t) => A_(e, t, !0)
 	},
 	{
 		id: "techwear_jacket",
@@ -23605,11 +23605,11 @@ var P_ = [
 		color2: "#00e5ff",
 		build: (e, t) => {
 			let n = R(5.5) / (e.body.L.neckY - e.body.L.hipY);
-			return Qd(e, {
-				covers: (e) => W(e) && e.t > .02 || e.region === L.neck && e.t < 1 + n || e.region === L.upperarm || e.region === L.lowerarm && e.t < .97,
-				offset: (e) => R(1.3) + (W(e) ? R(.8) * Ud(.5 - e.t, 0, .5) : 0),
+			return Zd(e, {
+				covers: (e) => G(e) && e.t > .02 || e.region === L.neck && e.t < 1 + n || e.region === L.upperarm || e.region === L.lowerarm && e.t < .97,
+				offset: (e) => R(1.3) + (G(e) ? R(.8) * Ud(.5 - e.t, 0, .5) : 0),
 				tile: .35
-			}, K(e, "Techwear jacket", t));
+			}, q(e, "Techwear jacket", t));
 		}
 	},
 	{
@@ -23619,14 +23619,14 @@ var P_ = [
 		patterns: ["tattered", "solid"],
 		color: "#8a7a5c",
 		color2: "#000000",
-		build: (e, t) => Qd(e, {
+		build: (e, t) => Zd(e, {
 			covers: (e, t) => {
 				let n = Ye(t[0] * 4, t[1] * 4, t[2] * 4);
-				return Kd(e) && e.tt > .12 + .12 * n && !(e.tt > .82 && Math.abs(e.tth) < .7 && e.ax < .4) || e.region === L.upperarm && e.t < .3 + .25 * n;
+				return Gd(e) && e.tt > .12 + .12 * n && !(e.tt > .82 && Math.abs(e.tth) < .7 && e.ax < .4) || e.region === L.upperarm && e.t < .3 + .25 * n;
 			},
 			offset: R(.9),
 			tile: .3
-		}, K(e, "Tattered shirt", t), !1).map((e) => ({
+		}, q(e, "Tattered shirt", t), !1).map((e) => ({
 			...e,
 			material: {
 				...e.material,
@@ -23648,12 +23648,12 @@ var P_ = [
 		color: "#2c3e7a",
 		color2: "#d9b25f",
 		build: (e, t) => {
-			let n = e.body, r = K(e, "Tunic", t), i = Zd(e, {
-				covers: (e) => Kd(e) && e.tt >= .3 && !(e.tt > .86 && e.ax < .42 * n.L.shoulderX) && !(e.tt > .76 && e.ax > .8 * n.L.shoulderX),
+			let n = e.body, r = q(e, "Tunic", t), i = Xd(e, {
+				covers: (e) => Gd(e) && e.tt >= .3 && !(e.tt > .86 && e.ax < .42 * n.L.shoulderX) && !(e.tt > .76 && e.ax > .8 * n.L.shoulderX),
 				offset: R(.9),
 				tile: .25,
 				relax: 4
-			}), a = n.joint("lowerleg01.L____head")[1], o = tf(n, Wd(n, .34), n.L.hipY - (n.L.hipY - a) * .45, R(1.4), .06);
+			}), a = n.joint("lowerleg01.L____head")[1], o = ef(n, W(n, .34), n.L.hipY - (n.L.hipY - a) * .45, R(1.4), .06);
 			return [...i ? [{
 				mesh: i.mesh,
 				material: r,
@@ -23681,12 +23681,12 @@ var P_ = [
 		color: "#5a1e3c",
 		color2: "#e0c070",
 		build: (e, t) => {
-			let n = e.body, r = K(e, "Woven tunic", t), i = Zd(e, {
-				covers: (e) => Kd(e) && e.tt >= .3 && !(e.tt > .86 && e.ax < .42 * n.L.shoulderX) || e.region === L.upperarm || e.region === L.lowerarm && e.t < .12,
+			let n = e.body, r = q(e, "Woven tunic", t), i = Xd(e, {
+				covers: (e) => Gd(e) && e.tt >= .3 && !(e.tt > .86 && e.ax < .42 * n.L.shoulderX) || e.region === L.upperarm || e.region === L.lowerarm && e.t < .12,
 				offset: (e) => e.region === L.upperarm || e.region === L.lowerarm ? R(1.8) : R(1.4),
 				tile: .25,
 				relax: 5
-			}), a = n.joint("lowerleg01.L____head")[1], o = tf(n, Wd(n, .34), n.L.hipY - (n.L.hipY - a) * .7, R(1.9), .08);
+			}), a = n.joint("lowerleg01.L____head")[1], o = ef(n, W(n, .34), n.L.hipY - (n.L.hipY - a) * .7, R(1.9), .08);
 			return [...i ? [{
 				mesh: i.mesh,
 				material: r,
@@ -23708,11 +23708,11 @@ var P_ = [
 		patterns: ["solid"],
 		color: "#3a3a3a",
 		color2: "#000000",
-		build: (e, t) => Qd(e, {
-			covers: (e) => W(e) && e.t < .12 || e.region === L.upperleg && e.t < .1,
+		build: (e, t) => Zd(e, {
+			covers: (e) => G(e) && e.t < .12 || e.region === L.upperleg && e.t < .1,
 			offset: R(.3),
 			tile: .2
-		}, K(e, "Briefs", t))
+		}, q(e, "Briefs", t))
 	},
 	{
 		id: "cargo_shorts",
@@ -23726,15 +23726,15 @@ var P_ = [
 		color: "#a8916a",
 		color2: "#6b5a3a",
 		build: (e, t) => {
-			let n = K(e, "Cargo shorts", t);
-			return [...Qd(e, {
-				covers: (e) => W(e) && e.t < .24 || e.region === L.upperleg && e.t < .55,
+			let n = q(e, "Cargo shorts", t);
+			return [...Zd(e, {
+				covers: (e) => G(e) && e.t < .24 || e.region === L.upperleg && e.t < .55,
 				offset: (e) => R(.6) + (e.region === L.upperleg ? R(1) * e.t : 0),
 				tile: .25
-			}, n), ...R_(e, .4, n)];
+			}, n), ...L_(e, .4, n)];
 		}
 	},
-	E_,
+	T_,
 	{
 		id: "fatigue_pants",
 		label: "Fatigue pants",
@@ -23746,7 +23746,7 @@ var P_ = [
 		],
 		color: "#5b6b3a",
 		color2: "#8a7d55",
-		build: (e, t) => L_(e, t, "Fatigue pants")
+		build: (e, t) => I_(e, t, "Fatigue pants")
 	},
 	{
 		id: "cargo_pants",
@@ -23759,7 +23759,7 @@ var P_ = [
 		],
 		color: "#a49172",
 		color2: "#75664f",
-		build: (e, t) => L_(e, t, "Cargo pants")
+		build: (e, t) => I_(e, t, "Cargo pants")
 	},
 	{
 		id: "uniform_trousers",
@@ -23772,11 +23772,11 @@ var P_ = [
 		],
 		color: "#16181d",
 		color2: "#c9a24a",
-		build: (e, t) => Qd(e, {
-			covers: (e) => W(e) && e.t < .26 || e.region === L.upperleg || e.region === L.lowerleg && e.t < .9,
+		build: (e, t) => Zd(e, {
+			covers: (e) => G(e) && e.t < .26 || e.region === L.upperleg || e.region === L.lowerleg && e.t < .9,
 			offset: (e) => R(.8) + (e.region === L.lowerleg ? R(.6) * e.t : 0),
 			tile: .3
-		}, K(e, "Uniform trousers", t))
+		}, q(e, "Uniform trousers", t))
 	},
 	{
 		id: "techwear_pants",
@@ -23786,14 +23786,14 @@ var P_ = [
 		color: "#202228",
 		color2: "#00e5ff",
 		build: (e, t) => {
-			let n = K(e, "Techwear pants", t), r = e.body, i = B([1, -1].flatMap((e) => [nf(r, L.upperleg, e, .5, R(2.2), R(.35), R(1.1)), nf(r, L.upperleg, e, .62, R(2.2), R(.35), R(1.1))]));
-			return [...Qd(e, {
-				covers: (e) => W(e) && e.t < .26 || e.region === L.upperleg || e.region === L.lowerleg && e.t < .95,
+			let n = q(e, "Techwear pants", t), r = e.body, i = B([1, -1].flatMap((e) => [tf(r, L.upperleg, e, .5, R(2.2), R(.35), R(1.1)), tf(r, L.upperleg, e, .62, R(2.2), R(.35), R(1.1))]));
+			return [...Zd(e, {
+				covers: (e) => G(e) && e.t < .26 || e.region === L.upperleg || e.region === L.lowerleg && e.t < .95,
 				offset: R(.8),
 				tile: .35
 			}, n), ...i ? [{
 				mesh: i,
-				material: G("Straps", e.texture("leather_#151515", () => Gt("leather", "#151515", "#000000")), { roughness: .5 })
+				material: K("Straps", e.texture("leather_#151515", () => Gt("leather", "#151515", "#000000")), { roughness: .5 })
 			}] : []];
 		}
 	},
@@ -23808,12 +23808,12 @@ var P_ = [
 		],
 		color: "#6b5d48",
 		color2: "#000000",
-		build: (e, t) => Qd(e, {
-			covers: (e, t) => W(e) && e.t < .24 || e.region === L.upperleg || e.region === L.lowerleg && e.t < .55 + .25 * Ye(t[0] * 5, t[1] * 5, t[2] * 5),
+		build: (e, t) => Zd(e, {
+			covers: (e, t) => G(e) && e.t < .24 || e.region === L.upperleg || e.region === L.lowerleg && e.t < .55 + .25 * Ye(t[0] * 5, t[1] * 5, t[2] * 5),
 			offset: (e) => R(.8) + (e.region === L.lowerleg ? R(.8) * e.t : 0),
 			tile: .3
 		}, {
-			...K(e, "Tattered pants", t),
+			...q(e, "Tattered pants", t),
 			doubleSided: !0
 		}, !1)
 	},
@@ -23829,11 +23829,11 @@ var P_ = [
 		],
 		color: "#5a1e3c",
 		color2: "#e0c070",
-		build: (e, t) => Qd(e, {
-			covers: (e) => W(e) && e.t < .26 || e.region === L.upperleg || e.region === L.lowerleg && e.t < .93,
+		build: (e, t) => Zd(e, {
+			covers: (e) => G(e) && e.t < .26 || e.region === L.upperleg || e.region === L.lowerleg && e.t < .93,
 			offset: (e) => R(1) + (e.region === L.lowerleg ? R(1.2) * e.t : e.region === L.upperleg ? R(.6) : 0),
 			tile: .25
-		}, K(e, "Trousers", t))
+		}, q(e, "Trousers", t))
 	},
 	{
 		id: "wrapper_long",
@@ -23848,7 +23848,7 @@ var P_ = [
 		],
 		color: "#e05a1a",
 		color2: "#1d3f8f",
-		build: (e, t) => F_(e, t, "long")
+		build: (e, t) => P_(e, t, "long")
 	},
 	{
 		id: "wrapper_knee",
@@ -23864,7 +23864,7 @@ var P_ = [
 		],
 		color: "#c81e1e",
 		color2: "#1a2a6a",
-		build: (e, t) => F_(e, t, "knee")
+		build: (e, t) => P_(e, t, "knee")
 	},
 	{
 		id: "hide_aprons",
@@ -23878,11 +23878,11 @@ var P_ = [
 		color: "#5a3a22",
 		color2: "#1a1410",
 		build: (e, t) => {
-			let n = e.body, r = n.joint("lowerleg01.L____head")[1], i = Wd(n, .2), a = {
-				...K(e, "Hide aprons", t),
+			let n = e.body, r = n.joint("lowerleg01.L____head")[1], i = W(n, .2), a = {
+				...q(e, "Hide aprons", t),
 				doubleSided: !0,
 				roughness: .8
-			}, o = tf(n, i, n.L.hipY - (n.L.hipY - r) * .5, R(1.2), .04, [-.85, .85], 16), s = tf(n, i, r + R(2), R(1.2), .05, [Math.PI - 1.3, Math.PI + 1.3], 20), c = ct(Gd(n, W), $d(n, i + R(1)), R(3), R(.5), R(1.2), {
+			}, o = ef(n, i, n.L.hipY - (n.L.hipY - r) * .5, R(1.2), .04, [-.85, .85], 16), s = ef(n, i, r + R(2), R(1.2), .05, [Math.PI - 1.3, Math.PI + 1.3], 20), c = ct(Wd(n, G), Qd(n, i + R(1)), R(3), R(.5), R(1.2), {
 				samples: 40,
 				tileU: .1
 			});
@@ -23897,9 +23897,9 @@ var P_ = [
 				}] : [],
 				...c ? [{
 					mesh: c,
-					material: K(e, "Waist cord", Jd("#3a2414"))
+					material: q(e, "Waist cord", qd("#3a2414"))
 				}] : [],
-				...cf(e)
+				...sf(e)
 			];
 		}
 	},
@@ -23919,25 +23919,25 @@ var P_ = [
 		color: "#13234f",
 		color2: "#3b9cff",
 		build: (e, t) => {
-			let n = e.body, r = n.joint("lowerleg01.L____head")[1], i = Gd(n, W), a = G("Loincloth trim", e.texture(`solid_${t.color}_dark`, () => Gt("solid", "#0d1426", "#000000")), { roughness: .7 }), o = G("Loincloth stripe", null, {
+			let n = e.body, r = n.joint("lowerleg01.L____head")[1], i = Wd(n, G), a = K("Loincloth trim", e.texture(`solid_${t.color}_dark`, () => Gt("solid", "#0d1426", "#000000")), { roughness: .7 }), o = K("Loincloth stripe", null, {
 				color: "#d2692d",
 				roughness: .6
-			}), s = t.pattern === "adire" ? "adire_panel" : t.pattern, c = K(e, "Loincloth", t), l = {
-				...K(e, "Loincloth panels", {
+			}), s = t.pattern === "adire" ? "adire_panel" : t.pattern, c = q(e, "Loincloth", t), l = {
+				...q(e, "Loincloth panels", {
 					...t,
 					pattern: s
 				}),
 				doubleSided: !0
-			}, u = (e, t, r, a) => ct(i, $d(n, Wd(n, e)), t, r, a, {
+			}, u = (e, t, r, a) => ct(i, Qd(n, W(n, e)), t, r, a, {
 				samples: 56,
 				tileU: .18
-			}), d = B([u(.3, R(3), R(1.5), R(1.1)), u(.135, R(2.4), R(1.3), R(1.2))]), f = u(.262, R(.7), R(.35), R(2.2)), p = u(.2, R(4.6), R(.9), R(1.4)), m = Wd(n, .15), h = (n.L.hipY - r) * .62 + (m - n.L.hipY), g = m - (r + R(5)), _ = tf(n, m, m - R(9), R(1.5), .06, [-1.35, 1.35], 30, { tileV: .3 }), v = tf(n, m, m - h, R(2.3), .015, [-.4, .4], 8, {
+			}), d = B([u(.3, R(3), R(1.5), R(1.1)), u(.135, R(2.4), R(1.3), R(1.2))]), f = u(.262, R(.7), R(.35), R(2.2)), p = u(.2, R(4.6), R(.9), R(1.4)), m = W(n, .15), h = (n.L.hipY - r) * .62 + (m - n.L.hipY), g = m - (r + R(5)), _ = ef(n, m, m - R(9), R(1.5), .06, [-1.35, 1.35], 30, { tileV: .3 }), v = ef(n, m, m - h, R(2.3), .015, [-.4, .4], 8, {
 				uRepeats: 1,
 				tileV: h * .1
-			}), y = tf(n, m, m - g, R(2), .035, [Math.PI - 1.1, Math.PI + 1.1], 18, {
+			}), y = ef(n, m, m - g, R(2), .035, [Math.PI - 1.1, Math.PI + 1.1], 18, {
 				uRepeats: 1,
 				tileV: g * .1
-			}), b = at(i, $d(n, Wd(n, .13)), {
+			}), b = at(i, Qd(n, W(n, .13)), {
 				slab: R(2),
 				samples: 64,
 				offset: R(2.4)
@@ -23948,7 +23948,7 @@ var P_ = [
 				-1.45,
 				-1.75
 			]) {
-				let t = ef(b, e);
+				let t = $d(b, e);
 				x.push(pt(t.p, z.norm(z.add([
 					0,
 					-1,
@@ -23992,7 +23992,7 @@ var P_ = [
 						doubleSided: !0
 					}
 				}] : [],
-				...cf(e)
+				...sf(e)
 			];
 		}
 	},
@@ -24003,7 +24003,7 @@ var P_ = [
 		patterns: ["leather"],
 		color: "#4a2f1a",
 		color2: "#000000",
-		build: (e, t) => I_(e, t, R(4), !1)
+		build: (e, t) => F_(e, t, R(4), !1)
 	},
 	{
 		id: "utility_belt",
@@ -24012,7 +24012,7 @@ var P_ = [
 		patterns: ["leather", "khaki"],
 		color: "#3d2b1c",
 		color2: "#000000",
-		build: (e, t) => I_(e, t, R(5), !0)
+		build: (e, t) => F_(e, t, R(5), !0)
 	},
 	{
 		id: "waist_sash",
@@ -24028,20 +24028,20 @@ var P_ = [
 		color: "#b31b1b",
 		color2: "#f2c14e",
 		build: (e, t) => {
-			let n = e.body, r = Wd(n, .3), i = {
-				...K(e, "Waist sash", t),
+			let n = e.body, r = W(n, .3), i = {
+				...q(e, "Waist sash", t),
 				doubleSided: !0
-			}, a = R(1.6) + (e.layered.bottom || e.layered.top ? R(1.2) : 0), o = ct(Gd(n, W), $d(n, r), R(9), R(.6), a, {
+			}, a = R(1.6) + (e.layered.bottom || e.layered.top ? R(1.2) : 0), o = ct(Wd(n, G), Qd(n, r), R(9), R(.6), a, {
 				samples: 48,
 				tileU: .2,
 				steps: 3
-			}), s = at(Gd(n, W), $d(n, r - R(2)), {
+			}), s = at(Wd(n, G), Qd(n, r - R(2)), {
 				slab: R(2),
 				samples: 48,
 				offset: a + R(.7)
 			}), c = [];
 			if (s) {
-				let e = ef(s, 1.35);
+				let e = $d(s, 1.35);
 				for (let [t, n] of [[-.6, 32], [.7, 26]]) {
 					let r = z.madd(e.p, e.tan, R(t * 4));
 					c.push(pt(r, z.norm(z.add([
@@ -24073,7 +24073,7 @@ var P_ = [
 		color: "#c81e1e",
 		color2: "#1a2a6a",
 		build: (e, t) => {
-			let n = e.body, r = af(n, 1, .75), i = of(n, 1), a = [], o = R(1.6) + (e.layered.top ? R(1.4) : 0);
+			let n = e.body, r = rf(n, 1, .75), i = af(n, 1), a = [], o = R(1.6) + (e.layered.top ? R(1.4) : 0);
 			for (let e = 0; e <= 5; e++) {
 				let t = at(i, {
 					...r,
@@ -24092,7 +24092,7 @@ var P_ = [
 					tileV: .3
 				}), r.origin),
 				material: {
-					...K(e, "Shoulder drape", t),
+					...q(e, "Shoulder drape", t),
 					doubleSided: !0
 				}
 			}];
@@ -24106,7 +24106,7 @@ var P_ = [
 		color: "#3d2414",
 		color2: "#000000",
 		build: (e, t) => {
-			let n = e.body, r = R(1.1) + (e.layered.top ? R(1.6) : 0), i = K(e, "Crossed straps", t), a = B([1, -1].map((e, t) => ct(of(n, e), af(n, e), R(4.5), R(.45), r + t * R(.5), {
+			let n = e.body, r = R(1.1) + (e.layered.top ? R(1.6) : 0), i = q(e, "Crossed straps", t), a = B([1, -1].map((e, t) => ct(af(n, e), rf(n, e), R(4.5), R(.45), r + t * R(.5), {
 				samples: 56,
 				tileU: .15
 			})));
@@ -24124,7 +24124,7 @@ var P_ = [
 		color: "#4a2a14",
 		color2: "#000000",
 		build: (e, t) => {
-			let n = e.body, r = R(.9) + (e.layered.top ? R(1.1) : 0), i = af(n, -1), a = of(n, -1), o = ct(a, i, R(3.5), R(.4), r, {
+			let n = e.body, r = R(.9) + (e.layered.top ? R(1.1) : 0), i = rf(n, -1), a = af(n, -1), o = ct(a, i, R(3.5), R(.4), r, {
 				samples: 56,
 				tileU: .15
 			}), s = at(a, i, {
@@ -24139,20 +24139,20 @@ var P_ = [
 				.15,
 				.5
 			]) {
-				let t = ef(s, e);
+				let t = $d(s, e);
 				c.push(ft(ut(t.p, t.out, t.tan), [
 					R(1.4),
 					R(1.9),
 					R(.6)
 				]));
 			}
-			let l = K(e, "Amulet bandolier", t);
+			let l = q(e, "Amulet bandolier", t);
 			return [...o ? [{
 				mesh: o,
 				material: l
 			}] : [], ...c.length ? [{
 				mesh: B(c),
-				material: K(e, "Amulets", Jd("#6b4426"))
+				material: q(e, "Amulets", qd("#6b4426"))
 			}] : []];
 		}
 	},
@@ -24164,8 +24164,8 @@ var P_ = [
 		color: "#5a3820",
 		color2: "#000000",
 		build: (e, t) => {
-			let n = e.layered.top ? R(2.4) : R(1.2), r = K(e, "Leather armor", t, { roughness: .5 }), i = nt(e.body, e.faceVerts, {
-				field: M_(e.body, {
+			let n = e.layered.top ? R(2.4) : R(1.2), r = q(e, "Leather armor", t, { roughness: .5 }), i = nt(e.body, e.faceVerts, {
+				field: j_(e.body, {
 					hem: .42,
 					chest: .76,
 					strap: [.62, .2]
@@ -24173,7 +24173,7 @@ var P_ = [
 				offset: n,
 				tile: .25,
 				relax: 6
-			}), a = Zd(e, {
+			}), a = Xd(e, {
 				covers: (e) => e.side > 0 && (e.region === L.upperarm && e.t < .42 || e.region === L.torso && e.t > .86 && Math.abs(e.theta) > .9 && Math.abs(e.theta) < 2.2),
 				offset: n + R(1.2),
 				tile: .2
@@ -24185,7 +24185,7 @@ var P_ = [
 				smooth: !0
 			}] : [], ...a ? [{
 				mesh: a.mesh,
-				material: K(e, "Pauldron", Jd("#3e2614"), { roughness: .45 }),
+				material: q(e, "Pauldron", qd("#3e2614"), { roughness: .45 }),
 				smooth: !0
 			}] : []];
 		}
@@ -24202,8 +24202,8 @@ var P_ = [
 		color: "#5d5a3c",
 		color2: "#8a7d55",
 		build: (e, t) => {
-			let n = e.body, r = K(e, "Tactical vest", t, { roughness: .8 }), i = nt(n, e.faceVerts, {
-				field: M_(n, {
+			let n = e.body, r = q(e, "Tactical vest", t, { roughness: .8 }), i = nt(n, e.faceVerts, {
+				field: j_(n, {
 					hem: .2,
 					chest: .76,
 					strap: [.62, .3]
@@ -24217,13 +24217,13 @@ var P_ = [
 				0,
 				.5
 			]], [.32, [-1.5, 1.5]]]) {
-				let r = at(Gd(n, W), $d(n, Wd(n, e)), {
+				let r = at(Wd(n, G), Qd(n, W(n, e)), {
 					slab: R(2.5),
 					samples: 64,
 					offset: R(4.2)
 				});
 				if (r) for (let e of t) {
-					let t = ef(r, e);
+					let t = $d(r, e);
 					a.push(ft(ut(t.p, t.out, Vd), [
 						R(4.2),
 						R(5.5),
@@ -24249,12 +24249,12 @@ var P_ = [
 		color: "#c6e82a",
 		color2: "#d9dee4",
 		build: (e, t) => {
-			let n = e.body, r = M_(n, {
+			let n = e.body, r = j_(n, {
 				hem: .02,
 				chest: .62,
 				scoop: .14,
 				strap: [.5, .22]
-			}), i = df(e, R(1.2), R(.9)), a = nt(n, e.faceVerts, {
+			}), i = uf(e, R(1.2), R(.9)), a = nt(n, e.faceVerts, {
 				field: r,
 				offset: i,
 				tile: .3,
@@ -24263,17 +24263,17 @@ var P_ = [
 				edgeLoops: !0
 			});
 			if (!a) return [];
-			let o = G("Reflective vest", null, {
+			let o = K("Reflective vest", null, {
 				color: t.color,
 				roughness: .75,
 				doubleSided: !0
 			}), s = nt(n, e.faceVerts, {
-				field: (e, t) => Math.min(r(e, t) - R(.4), Math.max(...[.22, .42].map((e) => R(2.2) - Math.abs(t[1] - Wd(n, e))))),
+				field: (e, t) => Math.min(r(e, t) - R(.4), Math.max(...[.22, .42].map((e) => R(2.2) - Math.abs(t[1] - W(n, e))))),
 				offset: (e, t) => i(e, t) + R(.2),
 				tile: .2,
 				relax: 14,
 				edgeSmooth: 4
-			}), c = G("Reflective vest binding", null, {
+			}), c = K("Reflective vest binding", null, {
 				color: t.color,
 				roughness: .6
 			}), l = (a.edgeLoops ?? []).filter((e) => e.length > 7).map((e) => V(e, R(.25), !0, 6));
@@ -24285,7 +24285,7 @@ var P_ = [
 				},
 				...s ? [{
 					mesh: s.mesh,
-					material: G("Reflective tape", null, {
+					material: K("Reflective tape", null, {
 						color: t.color2,
 						roughness: .22,
 						metalness: .6,
@@ -24308,12 +24308,12 @@ var P_ = [
 		color: "#16181d",
 		color2: "#c9a24a",
 		build: (e, t) => {
-			let n = e.body, r = Zd(e, {
+			let n = e.body, r = Xd(e, {
 				covers: (e) => e.region === L.head && (Math.abs(e.theta) < 1.1 ? e.t > .76 : e.t > .64),
 				offset: (e) => R(.9) + R(2.6) * Ud((e.t - .72) * 4, 0, 1) * (1 - .55 * Math.sin(e.theta)),
 				tile: .2,
 				relax: 4
-			}), i = Gd(n, (e) => e.region === L.head), a = n.L.crownY - (n.L.crownY - n.L.chinY) * .27, o = ct(i, {
+			}), i = Wd(n, (e) => e.region === L.head), a = n.L.crownY - (n.L.crownY - n.L.chinY) * .27, o = ct(i, {
 				origin: [
 					0,
 					a,
@@ -24334,7 +24334,7 @@ var P_ = [
 				slab: R(1.5),
 				samples: 48,
 				offset: R(1.4)
-			}), c = s ? ft(ut(ef(s, .35).p, ef(s, .35).out, Vd), [
+			}), c = s ? ft(ut($d(s, .35).p, $d(s, .35).out, Vd), [
 				R(1.2),
 				R(1.5),
 				R(.3)
@@ -24342,20 +24342,20 @@ var P_ = [
 			return [
 				...r ? [{
 					mesh: r.mesh,
-					material: K(e, "Beret", t, { roughness: .95 }),
+					material: q(e, "Beret", t, { roughness: .95 }),
 					headwear: !0,
 					smooth: !0
 				}] : [],
 				...o ? [{
 					mesh: o,
-					material: G("Beret rim", null, {
+					material: K("Beret rim", null, {
 						color: "#0e0e0e",
 						roughness: .5
 					})
 				}] : [],
 				...c ? [{
 					mesh: c,
-					material: G("Badge", null, {
+					material: K("Badge", null, {
 						color: t.color2,
 						roughness: .3,
 						metalness: .85
@@ -24380,7 +24380,7 @@ var P_ = [
 				0,
 				t.L.neckY - R(.5),
 				t.L.torsoZ
-			], i = Gd(t, (e) => W(e) || e.region === L.neck && e.t < 1.15 || e.region === L.upperarm && e.t < .15), a = [];
+			], i = Wd(t, (e) => G(e) || e.region === L.neck && e.t < 1.15 || e.region === L.upperarm && e.t < .15), a = [];
 			for (let e = 0; e <= 7; e++) {
 				let t = at(i, {
 					origin: z.madd(r, n, -e * R(1.5)),
@@ -24400,7 +24400,7 @@ var P_ = [
 					uRepeats: 3,
 					tileV: .105
 				}), r),
-				material: G("Beaded collar", o, {
+				material: K("Beaded collar", o, {
 					roughness: .3,
 					doubleSided: !0
 				})
@@ -24414,7 +24414,7 @@ var P_ = [
 		patterns: ["solid"],
 		color: "#d62828",
 		color2: "#f2a516",
-		build: (e) => z_(e, "beads")
+		build: (e) => R_(e, "beads")
 	},
 	{
 		id: "cowrie_necklace",
@@ -24423,7 +24423,7 @@ var P_ = [
 		patterns: ["solid"],
 		color: "#efe6d2",
 		color2: "#3d2414",
-		build: (e) => z_(e, "cowrie")
+		build: (e) => R_(e, "cowrie")
 	},
 	{
 		id: "amulets",
@@ -24441,7 +24441,7 @@ var P_ = [
 				0,
 				n.L.neckY - R(.5),
 				n.L.torsoZ
-			], r, -R(9)), a = Gd(n, (e) => W(e) || e.region === L.neck && e.t < 1.1), o = R(.6) + (e.layered.top ? R(1.6) : 0), s = at(a, {
+			], r, -R(9)), a = Wd(n, (e) => G(e) || e.region === L.neck && e.t < 1.1), o = R(.6) + (e.layered.top ? R(1.6) : 0), s = at(a, {
 				origin: i,
 				normal: r
 			}, {
@@ -24456,17 +24456,17 @@ var P_ = [
 				0,
 				.35
 			]) {
-				let t = ef(s, e);
+				let t = $d(s, e);
 				c.push(ft(ut(z.madd(z.madd(t.p, Vd, -R(2.2)), t.out, R(.6)), t.out, Vd), [
 					R(1.5),
 					R(2),
 					R(.6)
 				]));
 			}
-			let l = nf(n, L.upperarm, 1, .3, R(1.6), R(.35), R(.3)), u = K(e, "Charms", t);
+			let l = tf(n, L.upperarm, 1, .3, R(1.6), R(.35), R(.3)), u = q(e, "Charms", t);
 			return [{
 				mesh: V(s, R(.18), !0),
-				material: G("Cord", null, {
+				material: K("Cord", null, {
 					color: "#2a1a10",
 					roughness: .8
 				})
@@ -24485,13 +24485,13 @@ var P_ = [
 		color2: "#000000",
 		build: (e) => {
 			let t = e.body, n = B([1, -1].flatMap((e) => [
-				nf(t, L.upperarm, e, .36, R(3.5), R(.35), R(.25)),
-				nf(t, L.upperarm, e, .47, R(1.2), R(.35), R(.25)),
-				nf(t, L.lowerarm, e, .86, R(5), R(.35), R(.3))
+				tf(t, L.upperarm, e, .36, R(3.5), R(.35), R(.25)),
+				tf(t, L.upperarm, e, .47, R(1.2), R(.35), R(.25)),
+				tf(t, L.lowerarm, e, .86, R(5), R(.35), R(.3))
 			]));
 			return n ? [{
 				mesh: n,
-				material: G("Brass", null, Yd)
+				material: K("Brass", null, Jd)
 			}] : [];
 		}
 	},
@@ -24503,10 +24503,10 @@ var P_ = [
 		color: "#d62828",
 		color2: "#000000",
 		build: (e) => {
-			let t = e.body, n = e.texture("beadbands", () => Gt("beadbands", "#000000", "#000000")), r = B([1, -1].flatMap((e) => [nf(t, L.upperarm, e, .38, R(3), R(.5), R(.2), .06), nf(t, L.lowerarm, e, .9, R(3.5), R(.5), R(.25), .06)]));
+			let t = e.body, n = e.texture("beadbands", () => Gt("beadbands", "#000000", "#000000")), r = B([1, -1].flatMap((e) => [tf(t, L.upperarm, e, .38, R(3), R(.5), R(.2), .06), tf(t, L.lowerarm, e, .9, R(3.5), R(.5), R(.25), .06)]));
 			return r ? [{
 				mesh: r,
-				material: G("Beaded bands", n, { roughness: .3 })
+				material: K("Beaded bands", n, { roughness: .3 })
 			}] : [];
 		}
 	},
@@ -24520,9 +24520,9 @@ var P_ = [
 		build: (e) => {
 			let t = e.body, n = [];
 			for (let e of [1, -1]) {
-				let { ring: r } = rf(t, L.upperarm, e, .38, R(.6), 32), i = nf(t, L.upperarm, e, .38, R(1.4), R(.3), R(.2));
+				let { ring: r } = nf(t, L.upperarm, e, .38, R(.6), 32), i = tf(t, L.upperarm, e, .38, R(1.4), R(.3), R(.2));
 				if (i && n.push(i), r) {
-					let i = t.joint(`upperarm01${e > 0 ? ".L" : ".R"}____head`), a = sf(r, !0, R(1.8), [
+					let i = t.joint(`upperarm01${e > 0 ? ".L" : ".R"}____head`), a = of(r, !0, R(1.8), [
 						R(.9),
 						R(.6),
 						R(.45)
@@ -24532,7 +24532,7 @@ var P_ = [
 			}
 			return n.length ? [{
 				mesh: B(n),
-				material: G("Cowries", null, {
+				material: K("Cowries", null, {
 					color: "#efe6d2",
 					roughness: .25
 				})
@@ -24546,11 +24546,11 @@ var P_ = [
 		patterns: ["leather"],
 		color: "#4a2c16",
 		color2: "#000000",
-		build: (e, t) => Qd(e, {
+		build: (e, t) => Zd(e, {
 			covers: (e) => e.region === L.lowerarm && e.t > .22 && e.t < .92,
 			offset: R(.8) + (e.layered.top ? R(1) : 0),
 			tile: .12
-		}, K(e, "Arm guards", t, { roughness: .5 }))
+		}, q(e, "Arm guards", t, { roughness: .5 }))
 	},
 	{
 		id: "fur_bands",
@@ -24570,22 +24570,22 @@ var P_ = [
 				.14,
 				20
 			]]) {
-				let s = nf(n, t, e, r, R(4), R(1.2), R(.4));
+				let s = tf(n, t, e, r, R(4), R(1.2), R(.4));
 				s && i.push(s);
-				let { ring: c, dir: l } = rf(n, t, e, r, R(1.2), 16);
+				let { ring: c, dir: l } = nf(n, t, e, r, R(1.2), 16);
 				if (c) for (let { p: e, tangent: t } of mt(c, R(1.6), !0)) a.push(pt(e, z.norm(z.add(l, [
 					0,
 					-.3,
 					0
 				])), t, R(o), R(3.2), .6, 2));
 			}
-			let o = G("Fur", r, {
+			let o = K("Fur", r, {
 				roughness: .9,
 				doubleSided: !0
 			});
 			return [...i.length ? [{
 				mesh: B(i),
-				material: G("Fur bands", e.texture("hide_white", () => Gt("hide", "#e8e2d6", "#d8d0c0")), { roughness: .95 })
+				material: K("Fur bands", e.texture("hide_white", () => Gt("hide", "#e8e2d6", "#d8d0c0")), { roughness: .95 })
 			}] : [], ...a.length ? [{
 				mesh: B(a),
 				material: o
@@ -24604,7 +24604,7 @@ var P_ = [
 		color: "#c8902f",
 		color2: "#1a1410",
 		build: (e, t) => {
-			let n = e.body, r = Gd(n, (e) => e.region === L.head), i = {
+			let n = e.body, r = Wd(n, (e) => e.region === L.head), i = {
 				origin: [
 					0,
 					n.L.chinY + .7 * (n.L.crownY - n.L.chinY),
@@ -24628,7 +24628,7 @@ var P_ = [
 				-1.25,
 				2.6
 			]) {
-				let t = ef(o, e), n = z.norm(z.add(z.add(Vd, z.scale(t.out, .35)), [
+				let t = $d(o, e), n = z.norm(z.add(z.add(Vd, z.scale(t.out, .35)), [
 					0,
 					0,
 					-.55
@@ -24637,10 +24637,10 @@ var P_ = [
 			}
 			return [...a ? [{
 				mesh: a,
-				material: K(e, "Headband", t, { roughness: .9 })
+				material: q(e, "Headband", t, { roughness: .9 })
 			}] : [], ...s.length ? [{
 				mesh: B(s),
-				material: G("Feathers", e.texture("feather", () => qt("#f4f1ea", "#111111")), {
+				material: K("Feathers", e.texture("feather", () => qt("#f4f1ea", "#111111")), {
 					roughness: .8,
 					doubleSided: !0
 				})
@@ -24655,7 +24655,7 @@ var P_ = [
 		color: "#d62828",
 		color2: "#000000",
 		build: (e) => {
-			let t = e.body, n = ct(Gd(t, (e) => e.region === L.head), {
+			let t = e.body, n = ct(Wd(t, (e) => e.region === L.head), {
 				origin: [
 					0,
 					t.L.chinY + .78 * (t.L.crownY - t.L.chinY),
@@ -24672,7 +24672,7 @@ var P_ = [
 			});
 			return n ? [{
 				mesh: n,
-				material: G("Beaded headband", e.texture("beadbands", () => Gt("beadbands", "#000000", "#000000")), { roughness: .3 })
+				material: K("Beaded headband", e.texture("beadbands", () => Gt("beadbands", "#000000", "#000000")), { roughness: .3 })
 			}] : [];
 		}
 	},
@@ -24689,14 +24689,14 @@ var P_ = [
 		color: "#5a1e3c",
 		color2: "#e0c070",
 		build: (e, t) => {
-			let n = Zd(e, {
+			let n = Xd(e, {
 				covers: (e) => e.region === L.head && (Math.abs(e.theta) < 1.1 ? e.t > .74 : e.t > .62),
 				offset: (e) => R(1.3) + R(3) * Ud((e.t - .8) * 5, 0, 1) * (e.theta > 0 ? 1.2 : .8),
 				tile: .2
 			});
 			return n ? [{
 				mesh: n.mesh,
-				material: K(e, "Fila cap", t),
+				material: q(e, "Fila cap", t),
 				headwear: !0,
 				smooth: !0
 			}] : [];
@@ -24714,11 +24714,11 @@ var P_ = [
 		color: "#59603a",
 		color2: "#7d7a55",
 		build: (e, t) => {
-			let n = e.body, r = Zd(e, {
+			let n = e.body, r = Xd(e, {
 				covers: (e) => e.region === L.head && (Math.abs(e.theta) < 1.2 ? e.t > .7 : e.t > .5),
 				offset: R(2.6),
 				tile: .2
-			}), i = ct(Gd(n, (e) => e.region === L.head), {
+			}), i = ct(Wd(n, (e) => e.region === L.head), {
 				origin: [
 					0,
 					(n.L.chinY + n.L.crownY) / 2,
@@ -24731,19 +24731,19 @@ var P_ = [
 			});
 			return [...r ? [{
 				mesh: r.mesh,
-				material: K(e, "Helmet", t, { roughness: .75 }),
+				material: q(e, "Helmet", t, { roughness: .75 }),
 				headwear: !0,
 				smooth: !0
 			}] : [], ...i ? [{
 				mesh: i,
-				material: G("Chin strap", null, {
+				material: K("Chin strap", null, {
 					color: "#1e1e1a",
 					roughness: .7
 				})
 			}] : []];
 		}
 	},
-	k_,
+	O_,
 	{
 		id: "visor",
 		label: "Holo visor",
@@ -24752,7 +24752,7 @@ var P_ = [
 		color: "#00e5ff",
 		color2: "#000000",
 		build: (e, t) => {
-			let n = e.body, r = Gd(n, (e) => e.region === L.head), i = n.L.chinY + .56 * (n.L.crownY - n.L.chinY), a = ct(r, {
+			let n = e.body, r = Wd(n, (e) => e.region === L.head), i = n.L.chinY + .56 * (n.L.crownY - n.L.chinY), a = ct(r, {
 				origin: [
 					0,
 					i,
@@ -24776,7 +24776,7 @@ var P_ = [
 			});
 			return [...a ? [{
 				mesh: a,
-				material: G("Visor", null, {
+				material: K("Visor", null, {
 					color: t.color,
 					emissive: t.color,
 					roughness: .1,
@@ -24786,7 +24786,7 @@ var P_ = [
 				})
 			}] : [], ...o ? [{
 				mesh: o,
-				material: G("Visor frame", null, {
+				material: K("Visor frame", null, {
 					color: "#15171c",
 					roughness: .3,
 					metalness: .6
@@ -24802,7 +24802,7 @@ var P_ = [
 		color: "#ff2bd6",
 		color2: "#00e5ff",
 		build: (e, t) => {
-			let n = e.body, r = e.layered.top ? R(1.6) : R(.3), i = B([1, -1].flatMap((e) => [nf(n, L.lowerarm, e, .88, R(.8), R(.3), r), nf(n, L.upperarm, e, .5, R(.8), R(.3), r)])), a = ct(Gd(n, (e) => W(e) || e.region === L.neck), {
+			let n = e.body, r = e.layered.top ? R(1.6) : R(.3), i = B([1, -1].flatMap((e) => [tf(n, L.lowerarm, e, .88, R(.8), R(.3), r), tf(n, L.upperarm, e, .5, R(.8), R(.3), r)])), a = ct(Wd(n, (e) => G(e) || e.region === L.neck), {
 				origin: [
 					0,
 					n.L.neckY + R(1),
@@ -24816,20 +24816,20 @@ var P_ = [
 			}, R(.8), R(.3), r + R(.6), {
 				samples: 40,
 				slab: R(1.2)
-			}), o = ct(of(n, -1), af(n, -1, .4), R(.8), R(.3), r + R(.2), {
+			}), o = ct(af(n, -1), rf(n, -1, .4), R(.8), R(.3), r + R(.2), {
 				samples: 40,
 				arc: [-1.2, 1.2]
 			});
 			return [...i || a ? [{
 				mesh: B([i, a]),
-				material: G("Neon A", null, {
+				material: K("Neon A", null, {
 					color: t.color,
 					emissive: t.color,
 					roughness: .3
 				})
 			}] : [], ...o ? [{
 				mesh: o,
-				material: G("Neon B", null, {
+				material: K("Neon B", null, {
 					color: t.color2,
 					emissive: t.color2,
 					roughness: .3
@@ -24845,7 +24845,7 @@ var P_ = [
 		color: "#2e2116",
 		color2: "#000000",
 		build: (e, t) => {
-			let n = e.body, r = Gd(n, (e) => e.region === L.head), i = {
+			let n = e.body, r = Wd(n, (e) => e.region === L.head), i = {
 				origin: [
 					0,
 					n.L.chinY + .8 * (n.L.crownY - n.L.chinY),
@@ -24865,7 +24865,7 @@ var P_ = [
 				offset: R(1.8)
 			}), s = [], c = [];
 			if (o) for (let e of [-.36, .36]) {
-				let t = ef(o, e), n = z.norm(z.add(t.out, [
+				let t = $d(o, e), n = z.norm(z.add(t.out, [
 					0,
 					.35,
 					0
@@ -24883,11 +24883,11 @@ var P_ = [
 			return [
 				...a ? [{
 					mesh: a,
-					material: K(e, "Goggle strap", t)
+					material: q(e, "Goggle strap", t)
 				}] : [],
 				...s.length ? [{
 					mesh: B(s),
-					material: G("Goggle frame", null, {
+					material: K("Goggle frame", null, {
 						color: "#6b5a3a",
 						roughness: .4,
 						metalness: .7
@@ -24895,7 +24895,7 @@ var P_ = [
 				}] : [],
 				...c.length ? [{
 					mesh: B(c),
-					material: G("Goggle lens", null, {
+					material: K("Goggle lens", null, {
 						color: "#d98a2b",
 						roughness: .05,
 						metalness: .2
@@ -24933,7 +24933,7 @@ var P_ = [
 			return r.length ? [{
 				mesh: B(r),
 				material: {
-					...K(e, "Arm wraps", t),
+					...q(e, "Arm wraps", t),
 					doubleSided: !0
 				}
 			}] : [];
@@ -24947,7 +24947,7 @@ var P_ = [
 		color: "#1a1a1a",
 		color2: "#000000",
 		build: (e) => {
-			let t = e.body, n = nf(t, L.lowerarm, 1, .95, R(1.8), R(.25), R(.15)), { ring: r } = rf(t, L.lowerarm, 1, .95, R(.6), 24);
+			let t = e.body, n = tf(t, L.lowerarm, 1, .95, R(1.8), R(.25), R(.15)), { ring: r } = nf(t, L.lowerarm, 1, .95, R(.6), 24);
 			if (!r) return [];
 			let i = r[0];
 			for (let e of r) e[1] > i[1] && (i = e);
@@ -24958,44 +24958,44 @@ var P_ = [
 			]);
 			return [...n ? [{
 				mesh: n,
-				material: G("Watch strap", null, {
+				material: K("Watch strap", null, {
 					color: "#1a1a1a",
 					roughness: .5
 				})
 			}] : [], {
 				mesh: c,
-				material: G("Watch", null, Xd)
+				material: K("Watch", null, Yd)
 			}];
 		}
 	},
-	...pg,
-	...yg,
-	...Pg,
-	...eg,
-	...Vh,
-	...Ah,
-	...Im,
-	...dh,
-	...sm,
-	...em,
-	...S_,
-	Vp,
-	...fm,
-	mm,
-	...Om,
-	...hf,
-	...Ff,
-	Hf,
-	Zf,
-	np,
-	ap,
-	Pf
+	...fg,
+	...vg,
+	...Ng,
+	...$h,
+	...Bh,
+	...kh,
+	...Fm,
+	...uh,
+	...om,
+	...$p,
+	...x_,
+	Bp,
+	...dm,
+	pm,
+	...Dm,
+	...mf,
+	...Pf,
+	Vf,
+	Xf,
+	tp,
+	ip,
+	Nf
 ];
-function F_(e, t, n) {
-	let r = e.body, i = r.joint("lowerleg01.L____head")[1], a = r.joint("foot.L____head")[1], o = Wd(r, .34), s = n === "long" ? a + (i - a) * .18 : i - R(4), c = R(1.6) + (e.layered.bottom ? R(1) : 0), l = {
-		...K(e, "Wrapper", t),
+function P_(e, t, n) {
+	let r = e.body, i = r.joint("lowerleg01.L____head")[1], a = r.joint("foot.L____head")[1], o = W(r, .34), s = n === "long" ? a + (i - a) * .18 : i - R(4), c = R(1.6) + (e.layered.bottom ? R(1) : 0), l = {
+		...q(e, "Wrapper", t),
 		doubleSided: !0
-	}, u = tf(r, o, s, c, .03), d = tf(r, o, s, c + R(.35), .03, [.1, 1.15], 14), f = ct(Gd(r, W), $d(r, o - R(1.5)), R(4), R(1), c + R(.4), {
+	}, u = ef(r, o, s, c, .03), d = ef(r, o, s, c + R(.35), .03, [.1, 1.15], 14), f = ct(Wd(r, G), Qd(r, o - R(1.5)), R(4), R(1), c + R(.4), {
 		samples: 48,
 		tileU: .3
 	});
@@ -25012,30 +25012,30 @@ function F_(e, t, n) {
 			mesh: f,
 			material: l
 		}] : [],
-		...cf(e)
+		...sf(e)
 	];
 }
-function I_(e, t, n, r) {
-	let i = e.body, a = Wd(i, .2), o = R(1.2) + (e.layered.bottom ? R(.6) : 0), s = Gd(i, W), c = ct(s, $d(i, a), n, R(.5), o, {
+function F_(e, t, n, r) {
+	let i = e.body, a = W(i, .2), o = R(1.2) + (e.layered.bottom ? R(.6) : 0), s = Wd(i, G), c = ct(s, Qd(i, a), n, R(.5), o, {
 		samples: 48,
 		tileU: .1
-	}), l = at(s, $d(i, a), {
+	}), l = at(s, Qd(i, a), {
 		slab: R(2),
 		samples: 64,
 		offset: o + R(.5)
 	}), u = c ? [{
 		mesh: c,
-		material: K(e, r ? "Utility belt" : "Belt", t, { roughness: .5 })
+		material: q(e, r ? "Utility belt" : "Belt", t, { roughness: .5 })
 	}] : [];
 	if (l) {
-		let n = ef(l, 0);
+		let n = $d(l, 0);
 		if (u.push({
 			mesh: ft(ut(n.p, n.out, Vd), [
 				R(2.6),
 				R(2),
 				R(.35)
 			]),
-			material: G("Buckle", null, Xd)
+			material: K("Buckle", null, Yd)
 		}), r) {
 			let n = [
 				-1,
@@ -25044,7 +25044,7 @@ function I_(e, t, n, r) {
 				1.7,
 				Math.PI
 			].map((e) => {
-				let t = ef(l, e);
+				let t = $d(l, e);
 				return ft(ut(z.madd(z.madd(t.p, t.out, R(1.2)), Vd, -R(1.5)), t.out, Vd), [
 					R(3.2),
 					R(4.2),
@@ -25053,24 +25053,24 @@ function I_(e, t, n, r) {
 			});
 			u.push({
 				mesh: B(n),
-				material: K(e, "Pouches", t, { roughness: .6 })
+				material: q(e, "Pouches", t, { roughness: .6 })
 			});
 		}
 	}
 	return u;
 }
-function L_(e, t, n) {
-	let r = K(e, n, t);
-	return [...Qd(e, {
-		covers: (e) => W(e) && e.t < .26 || e.region === L.upperleg || e.region === L.lowerleg && e.t < .85,
+function I_(e, t, n) {
+	let r = q(e, n, t);
+	return [...Zd(e, {
+		covers: (e) => G(e) && e.t < .26 || e.region === L.upperleg || e.region === L.lowerleg && e.t < .85,
 		offset: R(.9),
 		tile: .3
-	}, r), ...R_(e, .55, r)];
+	}, r), ...L_(e, .55, r)];
 }
-function R_(e, t, n) {
+function L_(e, t, n) {
 	let r = e.body, i = [];
 	for (let e of [1, -1]) {
-		let { ring: n } = rf(r, L.upperleg, e, t, R(1.6), 32);
+		let { ring: n } = nf(r, L.upperleg, e, t, R(1.6), 32);
 		if (!n) continue;
 		let a = n[0];
 		for (let e of n) Math.abs(e[0]) > Math.abs(a[0]) && (a = e);
@@ -25090,7 +25090,7 @@ function R_(e, t, n) {
 		material: n
 	}] : [];
 }
-function z_(e, t) {
+function R_(e, t) {
 	let n = e.body, r = z.norm([
 		0,
 		1,
@@ -25099,7 +25099,7 @@ function z_(e, t) {
 		0,
 		n.L.neckY - R(.5),
 		n.L.torsoZ
-	], a = Gd(n, (e) => W(e) || e.region === L.neck && e.t < 1.1 || e.region === L.upperarm && e.t < .1), o = R(.6) + (e.layered.top ? R(1.6) : 0), s = [
+	], a = Wd(n, (e) => G(e) || e.region === L.neck && e.t < 1.1 || e.region === L.upperarm && e.t < .1), o = R(.6) + (e.layered.top ? R(1.6) : 0), s = [
 		0,
 		n.L.neckY - R(10),
 		n.L.torsoZ
@@ -25118,11 +25118,11 @@ function z_(e, t) {
 			offset: o
 		});
 		if (!n) continue;
-		let l = t === "beads" ? sf(n, !0, R(.95), [
+		let l = t === "beads" ? of(n, !0, R(.95), [
 			R(.45),
 			R(.45),
 			R(.45)
-		], A_.length, s) : sf(n, !0, R(1.7), [
+		], k_.length, s) : of(n, !0, R(1.7), [
 			R(.95),
 			R(.62),
 			R(.5)
@@ -25132,21 +25132,21 @@ function z_(e, t) {
 	let u = B(c);
 	return u ? t === "beads" ? [{
 		mesh: u,
-		material: G("Beads", e.texture("palette_maasai", () => Kt(A_)), { roughness: .25 })
+		material: K("Beads", e.texture("palette_maasai", () => Kt(k_)), { roughness: .25 })
 	}] : [{
 		mesh: u,
-		material: G("Cowries", null, {
+		material: K("Cowries", null, {
 			color: "#efe6d2",
 			roughness: .25
 		})
 	}] : [];
 }
-function B_(e, t = "#5a3820") {
+function z_(e, t = "#5a3820") {
 	let n = e.body, r = [], i = [];
 	for (let e of [1, -1]) {
 		let t = n.verts(L.foot, e).map((e) => n.p(e));
 		if (!t.length) continue;
-		let a = lf(n, e, R(1.5), R(.5));
+		let a = cf(n, e, R(1.5), R(.5));
 		if (!a) continue;
 		r.push(a);
 		let [o, s] = n.axis(L.foot, e), c = z.sub(s, o);
@@ -25176,14 +25176,14 @@ function B_(e, t = "#5a3820") {
 	let a = e.texture(`leather_${t}`, () => Gt("leather", t, "#000000"));
 	return [...r.length ? [{
 		mesh: B(r),
-		material: G("Sandal soles", a, { roughness: .6 }),
+		material: K("Sandal soles", a, { roughness: .6 }),
 		ground: !0
 	}] : [], ...i.length ? [{
 		mesh: B(i),
-		material: G("Sandal straps", a, { roughness: .5 })
+		material: K("Sandal straps", a, { roughness: .5 })
 	}] : []];
 }
-function V_(e, t = "#1c1a18") {
+function B_(e, t = "#1c1a18") {
 	let n = tt(e.body, e.faceVerts, {
 		covers: (e) => e.region === L.lowerleg && e.t > .5,
 		offset: R(1.45),
@@ -25191,20 +25191,20 @@ function V_(e, t = "#1c1a18") {
 	});
 	return n ? [{
 		mesh: n.mesh,
-		material: G("Boot shafts", e.texture(`leather_${t}`, () => Gt("leather", t, "#000000")), { roughness: .45 }),
+		material: K("Boot shafts", e.texture(`leather_${t}`, () => Gt("leather", t, "#000000")), { roughness: .45 }),
 		hides: n.covered,
 		smooth: !0
 	}] : [];
 }
-var H_ = new Map(P_.map((e) => [e.id, e]));
+var V_ = new Map(N_.map((e) => [e.id, e]));
 //#endregion
 //#region ../vendor/3d-gen/src/core/garments/layering.ts
-function U_(e, t, n, r) {
+function H_(e, t, n, r) {
 	let i = e.L;
-	W_(e, t, n, r);
+	U_(e, t, n, r);
 	let a = B(t.filter((e) => r.has(e)).map((e) => e.mesh));
 	if (!a) return;
-	let o = new gf(a, null, () => !0, "front"), s = new gf(a, null, () => !0, "back");
+	let o = new hf(a, null, () => !0, "front"), s = new hf(a, null, () => !0, "back");
 	for (let e = 0; e < t.length; e++) {
 		let r = t[e];
 		if (!n.has(r) || !r.collarUnder) continue;
@@ -25244,7 +25244,7 @@ function U_(e, t, n, r) {
 		i.torsoZ
 	], f = /* @__PURE__ */ new Map(), p = (t) => {
 		let n = Math.round(t / .1);
-		return f.has(n) || f.set(n, at(u, $d(e, n * .1), {
+		return f.has(n) || f.set(n, at(u, Qd(e, n * .1), {
 			slab: .12,
 			samples: 96,
 			offset: -.3
@@ -25312,7 +25312,7 @@ function U_(e, t, n, r) {
 		};
 	}
 }
-function W_(e, t, n, r) {
+function U_(e, t, n, r) {
 	let i = e.L, a = [0, 0], o = 0;
 	for (let t of e.verts(L.neck)) [a[0], a[1], o] = [
 		a[0] + e.coords[t * 3],
@@ -25371,8 +25371,8 @@ function W_(e, t, n, r) {
 }
 //#endregion
 //#region ../vendor/3d-gen/src/core/garments/sets.ts
-var G_ = (e) => [e.jacket ?? e.top, e.bottom].filter((e) => e !== "none");
-function K_(e, t) {
+var W_ = (e) => [e.jacket ?? e.top, e.bottom].filter((e) => e !== "none");
+function G_(e, t) {
 	if (!e.patterns) return t;
 	let n = {
 		pattern: e.patterns[0],
@@ -25381,14 +25381,14 @@ function K_(e, t) {
 		...t[e.id]
 	}, r = {
 		...t,
-		...Object.fromEntries(G_(e).map((e) => [e, n]))
+		...Object.fromEntries(W_(e).map((e) => [e, n]))
 	};
 	return r.gele ||= {
 		color: n.color,
 		color2: n.color2
 	}, r;
 }
-var q_ = new Map([
+var K_ = new Map([
 	{
 		id: "set_suit_tie",
 		label: "Elegant suit & tie",
@@ -25577,38 +25577,38 @@ var q_ = new Map([
 ].map((e) => [e.id, e]));
 //#endregion
 //#region ../vendor/3d-gen/src/core/garments/index.ts
-function J_(e) {
-	let t = q_.get(e.outfit), n = e.outfit === "none" || !!t, r = Bd(e.age) < 18, i = e.underwear || r, a = t ? t.top : e.top, o = t ? t.bottom : e.bottom, s = n && a !== "none" && H_.has(a) ? a : void 0, c = n && o !== "none" && H_.has(o) ? o : void 0, l = t ? t.jacket ?? "none" : e.jacket, u = H_.get(l)?.slot === "jacket" ? l : void 0, d = t ? K_(t, e.garmentStyles) : e.garmentStyles;
-	return n && !c && i && !(s && H_.get(s)?.fullLength) && (c = "briefs"), n && !s && e.gender < .5 && r && (s = "tank_top"), {
+function q_(e) {
+	let t = K_.get(e.outfit), n = e.outfit === "none" || !!t, r = Bd(e.age) < 18, i = e.underwear || r, a = t ? t.top : e.top, o = t ? t.bottom : e.bottom, s = n && a !== "none" && V_.has(a) ? a : void 0, c = n && o !== "none" && V_.has(o) ? o : void 0, l = t ? t.jacket ?? "none" : e.jacket, u = V_.get(l)?.slot === "jacket" ? l : void 0, d = t ? G_(t, e.garmentStyles) : e.garmentStyles;
+	return n && !c && i && !(s && V_.get(s)?.fullLength) && (c = "briefs"), n && !s && e.gender < .5 && r && (s = "tank_top"), {
 		top: s,
 		jacket: u,
 		bottom: c,
 		underwear: i,
 		accessories: [
-			...e.accessories.filter((e) => H_.get(e)?.slot === "acc"),
-			...H_.get(e.hat)?.slot === "hat" ? [e.hat] : [],
-			...H_.get(e.carry)?.slot === "bag" ? [e.carry] : []
+			...e.accessories.filter((e) => V_.get(e)?.slot === "acc"),
+			...V_.get(e.hat)?.slot === "hat" ? [e.hat] : [],
+			...V_.get(e.carry)?.slot === "bag" ? [e.carry] : []
 		],
-		footwear: e.shoes === "sandals" ? "sandals" : e.shoes === "combat_boots" ? "boots" : e.shoes === "flipflops" ? "flipflops" : H_.get(e.shoes)?.slot === "feet" ? e.shoes : void 0,
+		footwear: e.shoes === "sandals" ? "sandals" : e.shoes === "combat_boots" ? "boots" : e.shoes === "flipflops" ? "flipflops" : V_.get(e.shoes)?.slot === "feet" ? e.shoes : void 0,
 		styles: d
 	};
 }
-function Y_(e) {
+function J_(e) {
 	let t = [
 		e.top,
 		e.jacket,
 		e.bottom,
 		...e.accessories
-	].map((e) => e ? H_.get(e)?.fromOutfit : void 0);
+	].map((e) => e ? V_.get(e)?.fromOutfit : void 0);
 	return [...new Set(t.filter((e) => !!e))];
 }
-function X_(e) {
+function Y_(e) {
 	let t = 2166136261;
 	for (let n = 0; n < e.length; n++) t = Math.imul(t ^ e.charCodeAt(n), 16777619);
 	return (t >>> 0).toString(36);
 }
-function Z_(e, t) {
-	let n = H_.get(e), r = t[e] ?? {}, i = r.pattern && Vt.includes(r.pattern) ? r.pattern : n.patterns[0], a = n.number === void 0 ? void 0 : Number.isInteger(r.number) && r.number >= 0 && r.number <= 99 ? r.number : n.number;
+function X_(e, t) {
+	let n = V_.get(e), r = t[e] ?? {}, i = r.pattern && Vt.includes(r.pattern) ? r.pattern : n.patterns[0], a = n.number === void 0 ? void 0 : Number.isInteger(r.number) && r.number >= 0 && r.number <= 99 ? r.number : n.number;
 	return {
 		pattern: i,
 		color: r.color ?? n.color,
@@ -25616,8 +25616,8 @@ function Z_(e, t) {
 		...a === void 0 ? {} : { number: a }
 	};
 }
-function Q_(e, t, n) {
-	let r = `gen_${X_(t)}`, i = `${r}.png`, a = `${r}_n.png`;
+function Z_(e, t, n) {
+	let r = `gen_${Y_(t)}`, i = `${r}.png`, a = `${r}_n.png`;
 	if (!e.hasTexture(i)) {
 		let t = n();
 		e.registerTexture(i, t.color), t.normal && e.registerTexture(a, t.normal), e.registerTexture(`${r}.alpha`, new Uint8Array([+!!t.alpha]));
@@ -25629,7 +25629,7 @@ function Q_(e, t, n) {
 		alpha: o
 	};
 }
-function $_(e, t, n, r, i, a = {}) {
+function Q_(e, t, n, r, i, a = {}) {
 	if (!i.top && !i.jacket && !i.bottom && !i.accessories.length && !i.footwear) return [];
 	let o = qe(t, n, e.base.arrays.regions, e.base.meta.joints), s = {
 		body: o,
@@ -25641,14 +25641,14 @@ function $_(e, t, n, r, i, a = {}) {
 			bottomId: i.bottom
 		},
 		underwear: i.underwear,
-		texture: (t, n) => Q_(e, t, n),
+		texture: (t, n) => Z_(e, t, n),
 		outfits: a
 	}, c = [], l = {
 		top: /* @__PURE__ */ new Set(),
 		jacket: /* @__PURE__ */ new Set()
 	}, u = (e) => {
 		if (!e) return;
-		let t = H_.get(e).build(s, Z_(e, i.styles));
+		let t = V_.get(e).build(s, X_(e, i.styles));
 		if (c.push(...t), e === i.top && (s.topParts = t), e === i.jacket && (s.jacketParts = t), e === i.top && i.jacket && t.forEach((e) => l.top.add(e)), e === i.jacket && t.forEach((e) => l.jacket.add(e)), e === i.bottom || e === i.top || e === i.jacket) {
 			let n = [];
 			for (let e of t) for (let t = 0; t < e.mesh.positions.length; t += 3) n.push([
@@ -25665,24 +25665,24 @@ function $_(e, t, n, r, i, a = {}) {
 		i.jacket,
 		...i.accessories
 	]) u(e);
-	i.top && i.jacket && !H_.get(i.top)?.preserveUnderJacket && !H_.get(i.jacket)?.preserveUnderJacket && U_(o, c, l.top, l.jacket), i.footwear === "sandals" && c.push(...B_(s)), i.footwear === "boots" && c.push(...V_(s)), i.footwear === "flipflops" && c.push(...Mf(s));
-	let d = i.footwear ? H_.get(i.footwear) : void 0;
-	return d?.slot === "feet" && c.push(...d.build(s, Z_(d.id, i.styles))), c;
+	i.top && i.jacket && !V_.get(i.top)?.preserveUnderJacket && !V_.get(i.jacket)?.preserveUnderJacket && H_(o, c, l.top, l.jacket), i.footwear === "sandals" && c.push(...z_(s)), i.footwear === "boots" && c.push(...B_(s)), i.footwear === "flipflops" && c.push(...jf(s));
+	let d = i.footwear ? V_.get(i.footwear) : void 0;
+	return d?.slot === "feet" && c.push(...d.build(s, X_(d.id, i.styles))), c;
 }
 //#endregion
 //#region ../vendor/3d-gen/src/core/props/parachute.ts
-var ev = .002, tv = (e, t) => [
+var $_ = .002, ev = (e, t) => [
 	e,
 	.52 - .105 * e * e + .11 * Math.cos(t / 1.7 * Math.PI),
 	t
-], nv = Array.from({ length: 12 }, (e, t) => tv(-2.45 + t % 6 * .98, t < 6 ? -.74 : .74)), rv = (e, t) => ({
+], tv = Array.from({ length: 12 }, (e, t) => ev(-2.45 + t % 6 * .98, t < 6 ? -.74 : .74)), nv = (e, t) => ({
 	name: e,
 	color: t,
 	roughness: .9,
 	metalness: 0,
 	alpha: "opaque",
 	doubleSided: !0
-}), iv = (e, t) => ft(ut(e, [
+}), rv = (e, t) => ft(ut(e, [
 	0,
 	0,
 	1
@@ -25691,7 +25691,7 @@ var ev = .002, tv = (e, t) => [
 	1,
 	0
 ]), t.map((e) => e / 2.72), 2);
-function av(e, t, n, r, i) {
+function iv(e, t, n, r, i) {
 	let a = (t, r, i) => [
 		e[0] + t * n,
 		e[1] + r * n,
@@ -25710,36 +25710,36 @@ function av(e, t, n, r, i) {
 	}
 	return [
 		{
-			mesh: iv(e, [
+			mesh: rv(e, [
 				t,
 				.43 * n,
 				.17 * n
 			]),
-			material: rv("Parachute pack", r.color2)
+			material: nv("Parachute pack", r.color2)
 		},
 		{
 			mesh: B(i ? i.map((e) => V(e, .009 * n, !1, 8)) : o),
-			material: rv("Parachute webbing", "#242a2d")
+			material: nv("Parachute webbing", "#242a2d")
 		},
 		{
-			mesh: iv(a(0, -.04, -.091), [
+			mesh: rv(a(0, -.04, -.091), [
 				t * .78,
 				.3 * n,
 				.018 * n
 			]),
-			material: rv("Pack panel", r.color)
+			material: nv("Pack panel", r.color)
 		},
 		{
-			mesh: iv(a(-t * .35 / n, -.14, .32), [
+			mesh: rv(a(-t * .35 / n, -.14, .32), [
 				.035 * n,
 				.065 * n,
 				.025 * n
 			]),
-			material: rv("Deployment handle", "#d3a34c")
+			material: nv("Deployment handle", "#d3a34c")
 		}
 	];
 }
-function ov(e, t, n) {
+function av(e, t, n) {
 	let r = .014 * n, i = t + .17 * n, a = (e, t) => {
 		for (let n = 0; n < t; n++) e = e.map((t, n) => (e[Math.max(0, n - 1)] + 2 * t + e[Math.min(e.length - 1, n + 1)]) / 4);
 		return e;
@@ -25800,14 +25800,14 @@ function ov(e, t, n) {
 		e + r * 1.4
 	])), c;
 }
-function sv(e) {
+function ov(e) {
 	let t = [];
 	for (let n = 0; n < 9; n++) {
 		let r = -5.4 / 2 + n * .6, i = [];
 		for (let e = 0; e <= 8; e++) {
 			let t = r + e / 8 * .6, n = .075 * Math.sin(e / 8 * Math.PI), a = [];
 			for (let e = 0; e <= 18; e++) {
-				let r = tv(t, -.85 + e / 18 * 1.7);
+				let r = ev(t, -.85 + e / 18 * 1.7);
 				a.push([
 					r[0],
 					r[1] + n + .12 * Math.sin(e / 18 * Math.PI),
@@ -25815,7 +25815,7 @@ function sv(e) {
 				]);
 			}
 			for (let e = 18; e >= 0; e--) {
-				let n = tv(t, -.85 + e / 18 * 1.7);
+				let n = ev(t, -.85 + e / 18 * 1.7);
 				a.push([
 					n[0],
 					n[1] - .08 + .025 * Math.sin(e / 18 * Math.PI),
@@ -25826,16 +25826,16 @@ function sv(e) {
 		}
 		t.push({
 			mesh: ot(i, { closedAround: !0 }),
-			material: rv(`Canopy cell ${n + 1}`, n % 3 == 1 ? e.color2 : e.color)
+			material: nv(`Canopy cell ${n + 1}`, n % 3 == 1 ? e.color2 : e.color)
 		});
 		for (let e of [0, 8]) t.push({
 			mesh: V([...i[e], i[e][0]], .004, !1, 6),
-			material: rv("Canopy ribs", "#c9d3d4")
+			material: nv("Canopy ribs", "#c9d3d4")
 		});
 	}
 	return t;
 }
-function cv() {
+function sv() {
 	return {
 		mesh: V([[
 			0,
@@ -25846,19 +25846,19 @@ function cv() {
 			1,
 			0
 		]], .0025, !1, 6),
-		material: rv("Suspension lines", "#c5c6b8")
+		material: nv("Suspension lines", "#c5c6b8")
 	};
 }
 //#endregion
 //#region ../vendor/3d-gen/src/core/anim/clips/helpers.ts
-function lv(e) {
+function cv(e) {
 	let t = e.length;
 	return (n) => {
 		let r = (n % 1 + 1) % 1 * t, i = Math.floor(r), a = r - i, o = (n) => e[((i + n) % t + t) % t], s = o(-1), c = o(0), l = o(1), u = o(2);
 		return .5 * (2 * c + (-s + l) * a + (2 * s - 5 * c + 4 * l - u) * a * a + (-s + 3 * c - 3 * l + u) * a * a * a);
 	};
 }
-function uv(e, t) {
+function lv(e, t) {
 	return (n) => {
 		if (n <= e[0]) return t[0];
 		let r = e.length;
@@ -25869,24 +25869,24 @@ function uv(e, t) {
 		return t[i] + (t[i + 1] - t[i]) * o;
 	};
 }
-var dv = (e) => {
+var uv = (e) => {
 	let t = Math.max(0, Math.min(1, e));
 	return t * t * t * (t * (t * 6 - 15) + 10);
 };
-function q(e, t, n, r) {
+function J(e, t, n, r) {
 	e[`Left${t}`] = n, e[`Right${t}`] = [
 		r[0],
 		-r[1],
 		-r[2]
 	];
 }
-function fv(e, t = 12) {
+function dv(e, t = 12) {
 	for (let n of [
 		"Index",
 		"Middle",
 		"Ring",
 		"Pinky"
-	]) for (let r = 1; r <= 3; r++) q(e, `Hand${n}${r}`, [
+	]) for (let r = 1; r <= 3; r++) J(e, `Hand${n}${r}`, [
 		t * (r === 1 ? .8 : 1.1),
 		0,
 		0
@@ -25895,7 +25895,7 @@ function fv(e, t = 12) {
 		0,
 		0
 	]);
-	q(e, "HandThumb2", [
+	J(e, "HandThumb2", [
 		8,
 		0,
 		0
@@ -25905,7 +25905,7 @@ function fv(e, t = 12) {
 		0
 	]);
 }
-function pv(e, t = ["Left", "Right"]) {
+function fv(e, t = ["Left", "Right"]) {
 	for (let n of t) {
 		for (let t of [
 			"Index",
@@ -25936,11 +25936,11 @@ function pv(e, t = ["Left", "Right"]) {
 		];
 	}
 }
-var mv = {
+var pv = {
 	Left: 1,
 	Right: 1
 };
-function hv(e, t, n = !1, r = 1) {
+function mv(e, t, n = !1, r = 1) {
 	for (let i of [
 		"Index",
 		"Middle",
@@ -25972,14 +25972,14 @@ function hv(e, t, n = !1, r = 1) {
 		0
 	];
 }
-var J = (e, t, n) => [
+var Y = (e, t, n) => [
 	e,
 	t,
 	n
-], gv = (e, t, n) => J(e[0] + (t[0] - e[0]) * n, e[1] + (t[1] - e[1]) * n, e[2] + (t[2] - e[2]) * n), _v = (e, t) => J(e[1] * t[2] - e[2] * t[1], e[2] * t[0] - e[0] * t[2], e[0] * t[1] - e[1] * t[0]), vv = (e) => {
+], hv = (e, t, n) => Y(e[0] + (t[0] - e[0]) * n, e[1] + (t[1] - e[1]) * n, e[2] + (t[2] - e[2]) * n), gv = (e, t) => Y(e[1] * t[2] - e[2] * t[1], e[2] * t[0] - e[0] * t[2], e[0] * t[1] - e[1] * t[0]), _v = (e) => {
 	let t = Math.hypot(...e) || 1;
-	return J(e[0] / t, e[1] / t, e[2] / t);
-}, yv = {
+	return Y(e[0] / t, e[1] / t, e[2] / t);
+}, vv = {
 	bicycle: [
 		.7,
 		2,
@@ -26046,8 +26046,8 @@ var J = (e, t, n) => [
 		0
 	]
 };
-function bv(e, t, n) {
-	let [r, i, a] = yv[e] ?? [
+function yv(e, t, n) {
+	let [r, i, a] = vv[e] ?? [
 		1.5,
 		2.5,
 		0
@@ -26070,15 +26070,15 @@ function bv(e, t, n) {
 		]
 	};
 }
-function xv(e, t, n, r) {
+function bv(e, t, n, r) {
 	let i = Math.max(0, Math.min(1, t / n));
-	return bv(e, i * i * (3 - 2 * i) * 360, r);
+	return yv(e, i * i * (3 - 2 * i) * 360, r);
 }
-function Sv(e, t, n) {
+function xv(e, t, n) {
 	let r = (e) => {
 		let t = Math.max(0, Math.min(1, e));
 		return t * t * (3 - 2 * t);
-	}, i = r((t - .75) / 1.9), a = bv(e, i * 540, n);
+	}, i = r((t - .75) / 1.9), a = yv(e, i * 540, n);
 	return {
 		rotation: a.rotation,
 		translation: [
@@ -26090,7 +26090,7 @@ function Sv(e, t, n) {
 }
 //#endregion
 //#region ../vendor/3d-gen/src/core/rig/poses.ts
-function Cv(e, t) {
+function Sv(e, t) {
 	if (e !== "full") return t;
 	let n = t.startsWith("Left") ? ".L" : t.startsWith("Right") ? ".R" : "", r = t.replace(/^(Left|Right)/, ""), i = {
 		Hips: "root",
@@ -26119,19 +26119,19 @@ function Cv(e, t) {
 }
 //#endregion
 //#region ../vendor/3d-gen/src/core/rig/skeletons.ts
-var wv = (e) => `${e}____head`, Tv = (e) => `${e}____tail`, Ev = [
+var Cv = (e) => `${e}____head`, wv = (e) => `${e}____tail`, Tv = [
 	["Thumb", 1],
 	["Index", 2],
 	["Middle", 3],
 	["Ring", 4],
 	["Pinky", 5]
 ];
-function Dv(e, t) {
+function Ev(e, t) {
 	let n = [], r = (e) => n.push(e), i = e.all.filter((e) => /^(jaw|tongue)/.test(e)), a = (t) => e.all.filter((e) => e === `eye.${t}`), o = e.all.filter((e) => /^(head|special|oris|levator|risorius|orbicularis|oculi|temporalis|jaw|tongue|eye)/.test(e) && e !== "head");
 	if (r({
 		name: "Hips",
 		parent: null,
-		head: wv("spine05"),
+		head: Cv("spine05"),
 		mh: [
 			"root",
 			"pelvis.L",
@@ -26141,17 +26141,17 @@ function Dv(e, t) {
 	}), r({
 		name: "Spine",
 		parent: "Hips",
-		head: wv("spine04"),
+		head: Cv("spine04"),
 		mh: ["spine04"]
 	}), r({
 		name: "Spine1",
 		parent: "Spine",
-		head: wv("spine03"),
+		head: Cv("spine03"),
 		mh: ["spine03"]
 	}), r({
 		name: "Spine2",
 		parent: "Spine1",
-		head: wv("spine02"),
+		head: Cv("spine02"),
 		mh: [
 			"spine02",
 			"spine01",
@@ -26161,7 +26161,7 @@ function Dv(e, t) {
 	}), r({
 		name: "Neck",
 		parent: "Spine2",
-		head: wv("neck01"),
+		head: Cv("neck01"),
 		mh: [
 			"neck01",
 			"neck02",
@@ -26170,26 +26170,26 @@ function Dv(e, t) {
 	}), r({
 		name: "Head",
 		parent: "Neck",
-		head: wv("head"),
+		head: Cv("head"),
 		mh: ["head", ...o.filter((e) => !(t.face && (i.includes(e) || /^eye\./.test(e))))]
 	}), r({
 		name: "HeadTop_End",
 		parent: "Head",
-		head: Tv("head"),
+		head: wv("head"),
 		mh: []
 	}), t.face) {
 		r({
 			name: "Jaw",
 			parent: "Head",
-			head: wv("jaw"),
-			tail: Tv("jaw"),
+			head: Cv("jaw"),
+			tail: wv("jaw"),
 			mh: i
 		});
 		for (let [e, t] of [["L", "Left"], ["R", "Right"]]) r({
 			name: `${t}Eye`,
 			parent: "Head",
-			head: wv(`eye.${e}`),
-			tail: Tv(`eye.${e}`),
+			head: Cv(`eye.${e}`),
+			tail: wv(`eye.${e}`),
 			mh: a(e)
 		});
 	}
@@ -26198,12 +26198,12 @@ function Dv(e, t) {
 		if (r({
 			name: `${i}Shoulder`,
 			parent: "Spine2",
-			head: wv(`clavicle.${n}`),
+			head: Cv(`clavicle.${n}`),
 			mh: [`clavicle.${n}`]
 		}), r({
 			name: `${i}Arm`,
 			parent: `${i}Shoulder`,
-			head: wv(`upperarm01.${n}`),
+			head: Cv(`upperarm01.${n}`),
 			mh: [
 				`shoulder01.${n}`,
 				`upperarm01.${n}`,
@@ -26212,66 +26212,66 @@ function Dv(e, t) {
 		}), r({
 			name: `${i}ForeArm`,
 			parent: `${i}Arm`,
-			head: wv(`lowerarm01.${n}`),
+			head: Cv(`lowerarm01.${n}`),
 			mh: [`lowerarm01.${n}`, `lowerarm02.${n}`]
 		}), r({
 			name: `${i}Hand`,
 			parent: `${i}ForeArm`,
-			head: wv(`wrist.${n}`),
-			tail: t.fingers ? void 0 : Tv(`finger3-1.${n}`),
+			head: Cv(`wrist.${n}`),
+			tail: t.fingers ? void 0 : wv(`finger3-1.${n}`),
 			mh: [
 				`wrist.${n}`,
 				...e.all.filter((e) => e.startsWith("metacarpal") && e.endsWith(`.${n}`)),
 				...t.fingers ? [] : a
 			]
-		}), t.fingers) for (let [e, t] of Ev) {
+		}), t.fingers) for (let [e, t] of Tv) {
 			let a = `${i}Hand`;
 			for (let o = 1; o <= 3; o++) {
 				let s = `finger${t}-${o}.${n}`, c = `${i}Hand${e}${o}`;
 				r({
 					name: c,
 					parent: a,
-					head: wv(s),
+					head: Cv(s),
 					mh: [s]
 				}), a = c;
 			}
 			r({
 				name: `${i}Hand${e}4`,
 				parent: a,
-				head: Tv(`finger${t}-3.${n}`),
+				head: wv(`finger${t}-3.${n}`),
 				mh: []
 			});
 		}
 		r({
 			name: `${i}UpLeg`,
 			parent: "Hips",
-			head: wv(`upperleg01.${n}`),
+			head: Cv(`upperleg01.${n}`),
 			mh: [`upperleg01.${n}`, `upperleg02.${n}`]
 		}), r({
 			name: `${i}Leg`,
 			parent: `${i}UpLeg`,
-			head: wv(`lowerleg01.${n}`),
+			head: Cv(`lowerleg01.${n}`),
 			mh: [`lowerleg01.${n}`, `lowerleg02.${n}`]
 		}), r({
 			name: `${i}Foot`,
 			parent: `${i}Leg`,
-			head: wv(`foot.${n}`),
+			head: Cv(`foot.${n}`),
 			mh: [`foot.${n}`]
 		}), r({
 			name: `${i}ToeBase`,
 			parent: `${i}Foot`,
-			head: Tv(`foot.${n}`),
+			head: wv(`foot.${n}`),
 			mh: e.all.filter((e) => e.startsWith("toe") && e.endsWith(`.${n}`))
 		}), r({
 			name: `${i}Toe_End`,
 			parent: `${i}ToeBase`,
-			head: Tv(`toe3-3.${n}`),
+			head: wv(`toe3-3.${n}`),
 			mh: []
 		});
 	}
 	return n;
 }
-function Ov(e) {
+function Dv(e) {
 	let t = [], n = /* @__PURE__ */ new Set(), r = (i) => {
 		n.has(i.name) || (i.parent && r(e.find((e) => e.name === i.parent)), n.add(i.name), t.push({
 			name: i.name,
@@ -26283,40 +26283,40 @@ function Ov(e) {
 	};
 	return e.forEach(r), t;
 }
-var kv = {
+var Ov = {
 	game: "Game rig — Mixamo-compatible (65 bones + weapon socket)",
 	game_lite: "Game rig lite (25 bones + weapon socket, no fingers)",
 	full: "Full MakeHuman rig (163 bones + weapon socket, face)",
 	none: "No rig (static mesh)"
-}, Av = (e, t) => [
+}, kv = (e, t) => [
 	e[0] - t[0],
 	e[1] - t[1],
 	e[2] - t[2]
-], jv = (e, t) => [
+], Av = (e, t) => [
 	e[0] + t[0],
 	e[1] + t[1],
 	e[2] + t[2]
-], Mv = (e, t) => e[0] * t[0] + e[1] * t[1] + e[2] * t[2], Nv = (e, t) => [
+], jv = (e, t) => e[0] * t[0] + e[1] * t[1] + e[2] * t[2], Mv = (e, t) => [
 	e[1] * t[2] - e[2] * t[1],
 	e[2] * t[0] - e[0] * t[2],
 	e[0] * t[1] - e[1] * t[0]
-], Pv = (e) => Math.hypot(e[0], e[1], e[2]), Fv = (e) => {
-	let t = Pv(e) || 1;
+], Nv = (e) => Math.hypot(e[0], e[1], e[2]), Pv = (e) => {
+	let t = Nv(e) || 1;
 	return [
 		e[0] / t,
 		e[1] / t,
 		e[2] / t
 	];
 };
-function Iv(e, t) {
+function Fv(e, t) {
 	return [
 		e[0] * t[0] + e[3] * t[1] + e[6] * t[2],
 		e[1] * t[0] + e[4] * t[1] + e[7] * t[2],
 		e[2] * t[0] + e[5] * t[1] + e[8] * t[2]
 	];
 }
-function Lv(e, t) {
-	let n = (n) => Iv(e, [
+function Iv(e, t) {
+	let n = (n) => Fv(e, [
 		t[n * 3],
 		t[n * 3 + 1],
 		t[n * 3 + 2]
@@ -26327,7 +26327,7 @@ function Lv(e, t) {
 		...n(2)
 	];
 }
-var Rv = (e) => [
+var Lv = (e) => [
 	e[0],
 	e[3],
 	e[6],
@@ -26337,7 +26337,7 @@ var Rv = (e) => [
 	e[2],
 	e[5],
 	e[8]
-], zv = [
+], Rv = [
 	1,
 	0,
 	0,
@@ -26348,13 +26348,13 @@ var Rv = (e) => [
 	0,
 	1
 ];
-function Bv(e, t) {
-	let n = Nv(e, t), r = Mv(e, t);
-	if (r < -.9999) return Vv(Fv(Math.abs(e[0]) < .9 ? Nv(e, [
+function zv(e, t) {
+	let n = Mv(e, t), r = jv(e, t);
+	if (r < -.9999) return Bv(Pv(Math.abs(e[0]) < .9 ? Mv(e, [
 		1,
 		0,
 		0
-	]) : Nv(e, [
+	]) : Mv(e, [
 		0,
 		1,
 		0
@@ -26372,8 +26372,8 @@ function Bv(e, t) {
 		n[2] * n[2] * i + r
 	];
 }
-function Vv(e, t) {
-	let [n, r, i] = Fv(e), a = Math.cos(t), o = Math.sin(t), s = 1 - a;
+function Bv(e, t) {
+	let [n, r, i] = Pv(e), a = Math.cos(t), o = Math.sin(t), s = 1 - a;
 	return [
 		s * n * n + a,
 		s * n * r + o * i,
@@ -26386,8 +26386,8 @@ function Vv(e, t) {
 		s * i * i + a
 	];
 }
-function Hv(e) {
-	let t = Fv(e), n = Fv(Nv(t, Math.abs(t[2]) > .85 ? [
+function Vv(e) {
+	let t = Pv(e), n = Pv(Mv(t, Math.abs(t[2]) > .85 ? [
 		0,
 		1,
 		0
@@ -26395,14 +26395,14 @@ function Hv(e) {
 		0,
 		0,
 		1
-	])), r = Nv(n, t);
+	])), r = Mv(n, t);
 	return [
 		...n,
 		...t,
 		...r
 	];
 }
-function Uv(e) {
+function Hv(e) {
 	let [t, n, r, i, a, o, s, c, l] = e, u = t + a + l, d;
 	if (u > 0) {
 		let e = Math.sqrt(u + 1) * 2;
@@ -26440,13 +26440,13 @@ function Uv(e) {
 	let f = Math.hypot(...d);
 	return d.map((e) => e / f);
 }
-function Wv(e, t) {
-	return t.type === "full" ? Ov(e.base.meta.bones) : Dv({ all: e.base.meta.bones.map((e) => e.name) }, {
+function Uv(e, t) {
+	return t.type === "full" ? Dv(e.base.meta.bones) : Ev({ all: e.base.meta.bones.map((e) => e.name) }, {
 		fingers: t.type === "game",
 		face: t.face
 	});
 }
-function Gv(e, t) {
+function Wv(e, t) {
 	let n = new Map(e.map((e, t) => [e.name, t])), r = e.map((e) => t(e.head)), i = /* @__PURE__ */ new Map();
 	e.forEach((e, t) => {
 		e.parent && !i.has(e.parent) && i.set(e.parent, t);
@@ -26476,31 +26476,31 @@ function Gv(e, t) {
 		if (e.tail) c = t(e.tail);
 		else if (i.has(e.name)) c = r[i.get(e.name)];
 		else {
-			let e = s >= 0 ? Fv(Av(r[a], r[s])) : [
+			let e = s >= 0 ? Pv(kv(r[a], r[s])) : [
 				0,
 				1,
 				0
 			];
-			c = jv(r[a], e.map((e) => e * .03));
+			c = Av(r[a], e.map((e) => e * .03));
 		}
-		let l = Av(c, r[a]);
-		Pv(l) < 1e-5 && (l = s >= 0 ? Av(o[s].tail, o[s].head) : [
+		let l = kv(c, r[a]);
+		Nv(l) < 1e-5 && (l = s >= 0 ? kv(o[s].tail, o[s].head) : [
 			0,
 			1,
 			0
-		], c = jv(r[a], Fv(l).map((e) => e * .03))), o.push({
+		], c = Av(r[a], Pv(l).map((e) => e * .03))), o.push({
 			name: e.name,
 			parent: s,
 			head: r[a],
 			tail: c,
-			rot: Hv(l)
+			rot: Vv(l)
 		});
 	}), o;
 }
-var Kv = /* @__PURE__ */ new WeakMap();
-function qv(e, t) {
-	let n = t.map((e) => `${e.name}:${e.mh.join(",")}`).join("|"), r = Kv.get(e);
-	r || Kv.set(e, r = /* @__PURE__ */ new Map());
+var Gv = /* @__PURE__ */ new WeakMap();
+function Kv(e, t) {
+	let n = t.map((e) => `${e.name}:${e.mh.join(",")}`).join("|"), r = Gv.get(e);
+	r || Gv.set(e, r = /* @__PURE__ */ new Map());
 	let i = r.get(n);
 	if (i) return i;
 	let a = e.base.meta.bones, o = /* @__PURE__ */ new Map();
@@ -26523,7 +26523,7 @@ function qv(e, t) {
 	}
 	return r.set(n, p), p;
 }
-var Jv = class {
+var qv = class {
 	pts;
 	cell;
 	cells = /* @__PURE__ */ new Map();
@@ -26553,7 +26553,7 @@ var Jv = class {
 		return a.sort((e, t) => e.d - t.d).slice(0, t);
 	}
 };
-function Yv(e, t, n, r = 6) {
+function Jv(e, t, n, r = 6) {
 	let i = e.positions.length / 3, a = new Uint16Array(i * 4), o = new Float32Array(i * 4), s = /* @__PURE__ */ new Map();
 	for (let c = 0; c < i; c++) {
 		let i = e.ref?.[c] ?? -1;
@@ -26580,7 +26580,7 @@ function Yv(e, t, n, r = 6) {
 		w: o
 	};
 }
-function Xv(e, t, n) {
+function Yv(e, t, n) {
 	let r = e.length / 3, i = new Uint16Array(r * 4), a = new Float32Array(r * 4), o = /* @__PURE__ */ new Map();
 	for (let s = 0; s < r; s++) {
 		o.clear();
@@ -26598,29 +26598,29 @@ function Xv(e, t, n) {
 		w: a
 	};
 }
-function Zv(e) {
+function Xv(e) {
 	return /^Left(Arm|ForeArm|Hand)$/.test(e) || /^(upperarm0[12]|lowerarm0[12]|wrist)\.L$/.test(e) ? 1 : /^Right(Arm|ForeArm|Hand)$/.test(e) || /^(upperarm0[12]|lowerarm0[12]|wrist)\.R$/.test(e) ? -1 : 0;
 }
-function Qv(e, t) {
+function Zv(e, t) {
 	let n = [];
 	e.forEach((e, t) => {
 		let r = e.parent >= 0 ? n[e.parent] : {
-			R: zv,
+			R: Rv,
 			t: [
 				0,
 				0,
 				0
 			]
-		}, i = Zv(e.name);
+		}, i = Xv(e.name);
 		if (i) {
-			let t = jv(Iv(r.R, e.head), r.t), n = Bv(Fv(Iv(r.R, Av(e.tail, e.head))), [
+			let t = Av(Fv(r.R, e.head), r.t), n = zv(Pv(Fv(r.R, kv(e.tail, e.head))), [
 				i,
 				0,
 				0
 			]);
 			r = {
-				R: Lv(n, r.R),
-				t: jv(Iv(n, Av(r.t, t)), t)
+				R: Iv(n, r.R),
+				t: Av(Fv(n, kv(r.t, t)), t)
 			};
 		}
 		n[t] = r;
@@ -26641,7 +26641,7 @@ function Qv(e, t) {
 			for (let t = 0; t < 4; t++) {
 				let o = e.skin.w[r * 4 + t];
 				if (!o) continue;
-				let s = n[e.skin.j[r * 4 + t]], c = jv(Iv(s.R, i), s.t);
+				let s = n[e.skin.j[r * 4 + t]], c = Av(Fv(s.R, i), s.t);
 				a = [
 					a[0] + c[0] * o,
 					a[1] + c[1] * o,
@@ -26653,32 +26653,32 @@ function Qv(e, t) {
 	}
 	return {
 		bones: e.map((e, t) => {
-			let r = jv(Iv(n[t].R, e.head), n[t].t), i = jv(Iv(n[t].R, e.tail), n[t].t);
+			let r = Av(Fv(n[t].R, e.head), n[t].t), i = Av(Fv(n[t].R, e.tail), n[t].t);
 			return {
 				...e,
 				head: r,
 				tail: i,
-				rot: Hv(Av(i, r))
+				rot: Vv(kv(i, r))
 			};
 		}),
-		move: (e, t) => jv(Iv(n[e].R, t), n[e].t)
+		move: (e, t) => Av(Fv(n[e].R, t), n[e].t)
 	};
 }
-function $v(e, t) {
+function Qv(e, t) {
 	let n = e[t];
 	if (n.parent < 0) return {
 		t: n.head,
 		R: n.rot
 	};
-	let r = e[n.parent], i = Rv(r.rot);
+	let r = e[n.parent], i = Lv(r.rot);
 	return {
-		t: Iv(i, Av(n.head, r.head)),
-		R: Lv(i, n.rot)
+		t: Fv(i, kv(n.head, r.head)),
+		R: Iv(i, n.rot)
 	};
 }
 //#endregion
 //#region ../vendor/3d-gen/src/core/anim/clips/basic.ts
-var ey = {
+var $v = {
 	id: "idle",
 	name: "Idle",
 	category: "Idle & stance",
@@ -26712,7 +26712,7 @@ var ey = {
 				0
 			]
 		};
-		return q(n, "Arm", [
+		return J(n, "Arm", [
 			2 * Math.sin(t),
 			0,
 			3 + Math.sin(t)
@@ -26720,7 +26720,7 @@ var ey = {
 			2 * Math.sin(t + .4),
 			0,
 			3 + Math.sin(t + .4)
-		]), q(n, "ForeArm", [
+		]), J(n, "ForeArm", [
 			12 + 2 * Math.sin(t),
 			0,
 			0
@@ -26728,7 +26728,7 @@ var ey = {
 			12 + 2 * Math.sin(t + .4),
 			0,
 			0
-		]), q(n, "Leg", [
+		]), J(n, "Leg", [
 			-3,
 			0,
 			0
@@ -26736,7 +26736,7 @@ var ey = {
 			-3,
 			0,
 			0
-		]), q(n, "UpLeg", [
+		]), J(n, "UpLeg", [
 			0,
 			0,
 			-3
@@ -26744,7 +26744,7 @@ var ey = {
 			0,
 			0,
 			-3
-		]), fv(n, 14), {
+		]), dv(n, 14), {
 			bones: n,
 			root: {
 				x: .008 * Math.sin(t * .5),
@@ -26753,7 +26753,7 @@ var ey = {
 			}
 		};
 	}
-}, ty = {
+}, ey = {
 	id: "crouch",
 	name: "Crouch idle",
 	category: "Idle & stance",
@@ -26782,7 +26782,7 @@ var ey = {
 				0
 			]
 		};
-		return q(n, "UpLeg", [
+		return J(n, "UpLeg", [
 			78,
 			0,
 			8
@@ -26790,7 +26790,7 @@ var ey = {
 			78,
 			0,
 			8
-		]), q(n, "Leg", [
+		]), J(n, "Leg", [
 			-118,
 			0,
 			0
@@ -26798,7 +26798,7 @@ var ey = {
 			-118,
 			0,
 			0
-		]), q(n, "Foot", [
+		]), J(n, "Foot", [
 			36,
 			0,
 			0
@@ -26806,7 +26806,7 @@ var ey = {
 			36,
 			0,
 			0
-		]), q(n, "Arm", [
+		]), J(n, "Arm", [
 			32 + Math.sin(t),
 			0,
 			8
@@ -26814,7 +26814,7 @@ var ey = {
 			32 + Math.sin(t + .5),
 			0,
 			8
-		]), q(n, "ForeArm", [
+		]), J(n, "ForeArm", [
 			55,
 			0,
 			0
@@ -26822,17 +26822,17 @@ var ey = {
 			55,
 			0,
 			0
-		]), fv(n, 20), {
+		]), dv(n, 20), {
 			bones: n,
 			root: { ground: !0 }
 		};
 	}
-}, ny = (e, t = .18) => ({
-	pos: J(e * .28, t, .12),
-	pole: J(e, -.3, -.25),
-	dir: J(0, .9, .25),
-	palm: J(-e, 0, 0)
-}), ry = {
+}, ty = (e, t = .18) => ({
+	pos: Y(e * .28, t, .12),
+	pole: Y(e, -.3, -.25),
+	dir: Y(0, .9, .25),
+	palm: Y(-e, 0, 0)
+}), ny = {
 	id: "skydive",
 	name: "Skydive (free fall)",
 	category: "Aerial",
@@ -26861,7 +26861,7 @@ var ey = {
 				0
 			]
 		};
-		q(n, "Arm", [
+		J(n, "Arm", [
 			85 + t,
 			0,
 			58
@@ -26869,7 +26869,7 @@ var ey = {
 			85 - t,
 			0,
 			58
-		]), q(n, "ForeArm", [
+		]), J(n, "ForeArm", [
 			72,
 			0,
 			0
@@ -26877,7 +26877,7 @@ var ey = {
 			72,
 			0,
 			0
-		]), q(n, "UpLeg", [
+		]), J(n, "UpLeg", [
 			-10,
 			0,
 			16
@@ -26885,7 +26885,7 @@ var ey = {
 			-10,
 			0,
 			16
-		]), q(n, "Leg", [
+		]), J(n, "Leg", [
 			-65 + t,
 			0,
 			0
@@ -26893,7 +26893,7 @@ var ey = {
 			-65 - t,
 			0,
 			0
-		]), q(n, "Foot", [
+		]), J(n, "Foot", [
 			6,
 			0,
 			0
@@ -26901,12 +26901,12 @@ var ey = {
 			6,
 			0,
 			0
-		]), fv(n, 12);
+		]), dv(n, 12);
 		let r = (e) => ({
-			pos: J(e * .5, .08, .12),
-			pole: J(e, -.7, -.2),
-			dir: J(0, 1, 0),
-			palm: J(0, 0, 1)
+			pos: Y(e * .5, .08, .12),
+			pole: Y(e, -.7, -.2),
+			dir: Y(0, 1, 0),
+			palm: Y(0, 0, 1)
 		});
 		return {
 			bones: n,
@@ -26921,7 +26921,7 @@ var ey = {
 			gaze: [0, 0]
 		};
 	}
-}, iy = {
+}, ry = {
 	id: "parachute_glide",
 	name: "Use parachute (glide)",
 	category: "Aerial",
@@ -26950,7 +26950,7 @@ var ey = {
 				0
 			]
 		};
-		return q(n, "UpLeg", [
+		return J(n, "UpLeg", [
 			16,
 			0,
 			5
@@ -26958,7 +26958,7 @@ var ey = {
 			16,
 			0,
 			5
-		]), q(n, "Leg", [
+		]), J(n, "Leg", [
 			-24,
 			0,
 			0
@@ -26966,7 +26966,7 @@ var ey = {
 			-24,
 			0,
 			0
-		]), q(n, "Foot", [
+		]), J(n, "Foot", [
 			4,
 			0,
 			0
@@ -26974,12 +26974,12 @@ var ey = {
 			4,
 			0,
 			0
-		]), hv(n, "Left"), hv(n, "Right"), {
+		]), mv(n, "Left"), mv(n, "Right"), {
 			bones: n,
 			root: { y: .01 * t },
 			ik: {
-				Left: ny(1),
-				Right: ny(-1)
+				Left: ty(1),
+				Right: ty(-1)
 			},
 			thumbs: {
 				Left: .6,
@@ -26988,8 +26988,8 @@ var ey = {
 			gaze: [0, 0]
 		};
 	}
-}, ay = [
-	ry,
+}, iy = [
+	ny,
 	{
 		id: "parachute_deploy",
 		name: "Activate parachute (deploy)",
@@ -27004,7 +27004,7 @@ var ey = {
 				1.1,
 				1.75,
 				2.4
-			], n = (n) => uv(t, n)(e), r = {
+			], n = (n) => lv(t, n)(e), r = {
 				Spine: [
 					n([
 						-9,
@@ -27054,7 +27054,7 @@ var ey = {
 					0
 				]
 			};
-			q(r, "UpLeg", [
+			J(r, "UpLeg", [
 				n([
 					-10,
 					-10,
@@ -27090,7 +27090,7 @@ var ey = {
 					5,
 					5
 				])
-			]), q(r, "Leg", [
+			]), J(r, "Leg", [
 				n([
 					-65,
 					-65,
@@ -27112,7 +27112,7 @@ var ey = {
 				]),
 				0,
 				0
-			]), q(r, "Foot", [
+			]), J(r, "Foot", [
 				n([
 					6,
 					6,
@@ -27134,7 +27134,7 @@ var ey = {
 				]),
 				0,
 				0
-			]), hv(r, "Left"), hv(r, "Right");
+			]), mv(r, "Left"), mv(r, "Right");
 			let i = {
 				bones: r,
 				root: {
@@ -27156,7 +27156,7 @@ var ey = {
 					])
 				},
 				ik: {
-					Left: ny(1, n([
+					Left: ty(1, n([
 						-.1,
 						-.1,
 						.02,
@@ -27165,8 +27165,8 @@ var ey = {
 						.18
 					])),
 					Right: {
-						...ny(-1),
-						pos: J(n([
+						...ty(-1),
+						pos: Y(n([
 							-.23,
 							-.23,
 							-.4,
@@ -27197,12 +27197,12 @@ var ey = {
 				gaze: [0, 0]
 			};
 			return e < .2 && (i.blend = {
-				sample: ry.sample(0),
-				w: 1 - uv([0, .2], [0, 1])(e)
+				sample: ny.sample(0),
+				w: 1 - lv([0, .2], [0, 1])(e)
 			}), i;
 		}
 	},
-	iy,
+	ry,
 	{
 		id: "parachute_land",
 		name: "Land parachute",
@@ -27210,7 +27210,7 @@ var ey = {
 		duration: 3,
 		loop: !1,
 		sample: (e) => {
-			if (e >= 3) return ey.sample(0);
+			if (e >= 3) return $v.sample(0);
 			let t = [
 				0,
 				.55,
@@ -27218,7 +27218,7 @@ var ey = {
 				1.35,
 				2.1,
 				3
-			], n = (n) => uv(t, n)(e), r = {
+			], n = (n) => lv(t, n)(e), r = {
 				Spine: [
 					n([
 						-3,
@@ -27256,7 +27256,7 @@ var ey = {
 					0
 				]
 			};
-			q(r, "UpLeg", [
+			J(r, "UpLeg", [
 				n([
 					16,
 					20,
@@ -27278,7 +27278,7 @@ var ey = {
 				]),
 				0,
 				5
-			]), q(r, "Leg", [
+			]), J(r, "Leg", [
 				n([
 					-24,
 					-28,
@@ -27300,7 +27300,7 @@ var ey = {
 				]),
 				0,
 				0
-			]), q(r, "Foot", [
+			]), J(r, "Foot", [
 				n([
 					4,
 					6,
@@ -27322,12 +27322,12 @@ var ey = {
 				]),
 				0,
 				0
-			]), hv(r, "Left"), hv(r, "Right");
+			]), mv(r, "Left"), mv(r, "Right");
 			let i = {
 				bones: r,
 				root: { ground: !0 },
 				ik: {
-					Left: ny(1, n([
+					Left: ty(1, n([
 						.18,
 						.06,
 						-.04,
@@ -27335,7 +27335,7 @@ var ey = {
 						-.3,
 						-.4
 					])),
-					Right: ny(-1, n([
+					Right: ty(-1, n([
 						.18,
 						.06,
 						-.04,
@@ -27347,11 +27347,11 @@ var ey = {
 				gaze: [0, 0]
 			};
 			return e < .65 && (i.blend = {
-				sample: iy.sample(0),
-				w: 1 - uv([0, .65], [0, 1])(e)
+				sample: ry.sample(0),
+				w: 1 - lv([0, .65], [0, 1])(e)
 			}), e > 2 && (i.blend = {
-				sample: ey.sample(0),
-				w: uv([2, 3], [0, 1])(e),
+				sample: $v.sample(0),
+				w: lv([2, 3], [0, 1])(e),
 				ground: !0
 			}), i;
 		}
@@ -27386,13 +27386,13 @@ var ey = {
 ].map((t) => e + t))];
 //#endregion
 //#region ../vendor/3d-gen/src/core/anim/mocap.ts
-function oy(e) {
+function ay(e) {
 	let t = atob(e), n = new Uint8Array(t.length);
 	for (let e = 0; e < t.length; e++) n[e] = t.charCodeAt(e);
 	return new Int16Array(n.buffer);
 }
-function sy(e, t) {
-	let n = oy(e.rot), r = oy(e.hips), i = e.bones.length, a = e.frames - 1, o = new Float32Array(n.length);
+function oy(e, t) {
+	let n = ay(e.rot), r = ay(e.hips), i = e.bones.length, a = e.frames - 1, o = new Float32Array(n.length);
 	for (let e = 0; e < n.length; e += 4) {
 		let t = Math.hypot(n[e], n[e + 1], n[e + 2], n[e + 3]) || 1;
 		for (let r = 0; r < 4; r++) o[e + r] = n[e + r] / t;
@@ -27418,7 +27418,7 @@ function sy(e, t) {
 		hips: e.anchor.hips,
 		key: e.anchor.key
 	}, d = {};
-	return e.hands === "fist" ? pv(d) : fv(d, 14), {
+	return e.hands === "fist" ? fv(d) : dv(d, 14), {
 		...t,
 		duration: e.duration,
 		loop: e.loop,
@@ -27448,7 +27448,7 @@ function sy(e, t) {
 }
 //#endregion
 //#region ../vendor/3d-gen/src/core/anim/clips/mocap-data.ts
-var cy = {
+var sy = {
 	walk: {
 		duration: 1.075,
 		loop: !0,
@@ -30548,22 +30548,22 @@ var cy = {
 			key: "69_17@0.6"
 		}
 	}
-}, ly = sy(cy.walk, {
+}, cy = oy(sy.walk, {
 	id: "walk",
 	name: "Walk",
 	category: "Locomotion"
-}), uy = sy(cy.run, {
+}), ly = oy(sy.run, {
 	id: "run",
 	name: "Run",
 	category: "Locomotion"
-}), dy = {
-	...ly,
+}), uy = {
+	...cy,
 	id: "walk_back",
 	name: "Walk backwards",
-	travel: ly.travel.map((e) => -e),
-	sample: (e) => ly.sample(ly.duration - Math.max(0, Math.min(ly.duration, e)))
+	travel: cy.travel.map((e) => -e),
+	sample: (e) => cy.sample(cy.duration - Math.max(0, Math.min(cy.duration, e)))
 };
-function fy(e) {
+function dy(e) {
 	return {
 		...e,
 		sample: (t) => {
@@ -30593,16 +30593,16 @@ function fy(e) {
 		}
 	};
 }
-var py = fy(sy(cy.strafe_left, {
+var fy = dy(oy(sy.strafe_left, {
 	id: "strafe_left",
 	name: "Strafe left",
 	category: "Locomotion"
-})), my = fy(sy(cy.strafe_right, {
+})), py = dy(oy(sy.strafe_right, {
 	id: "strafe_right",
 	name: "Strafe right",
 	category: "Locomotion"
 }));
-function hy(e, t) {
+function my(e, t) {
 	return {
 		...e,
 		duration: e.duration * t,
@@ -30610,7 +30610,7 @@ function hy(e, t) {
 		sample: (n) => e.sample(n / t)
 	};
 }
-function gy(e, t = ["Left", "Right"]) {
+function hy(e, t = ["Left", "Right"]) {
 	let n = e.mocap, r = { ...n.rot };
 	for (let e of t) for (let t of [
 		"Shoulder",
@@ -30628,7 +30628,7 @@ function gy(e, t = ["Left", "Right"]) {
 }
 //#endregion
 //#region ../vendor/3d-gen/src/core/anim/clips/actions.ts
-var _y = {
+var gy = {
 	id: "fall",
 	name: "Fall",
 	category: "Actions",
@@ -30642,7 +30642,7 @@ var _y = {
 			.85,
 			1,
 			1.9
-		], n = (n) => uv(t, n)(e), r = {
+		], n = (n) => lv(t, n)(e), r = {
 			Spine: [
 				n([
 					0,
@@ -30699,7 +30699,7 @@ var _y = {
 				0
 			]
 		};
-		return q(r, "UpLeg", [
+		return J(r, "UpLeg", [
 			n([
 				0,
 				25,
@@ -30735,7 +30735,7 @@ var _y = {
 				10,
 				10
 			])
-		]), q(r, "Leg", [
+		]), J(r, "Leg", [
 			n([
 				0,
 				-45,
@@ -30757,7 +30757,7 @@ var _y = {
 			]),
 			0,
 			0
-		]), q(r, "Foot", [
+		]), J(r, "Foot", [
 			n([
 				0,
 				10,
@@ -30779,7 +30779,7 @@ var _y = {
 			]),
 			0,
 			0
-		]), q(r, "Arm", [
+		]), J(r, "Arm", [
 			n([
 				0,
 				40,
@@ -30815,7 +30815,7 @@ var _y = {
 				32,
 				25
 			])
-		]), q(r, "ForeArm", [
+		]), J(r, "ForeArm", [
 			n([
 				0,
 				20,
@@ -30837,7 +30837,7 @@ var _y = {
 			]),
 			0,
 			0
-		]), fv(r, n([
+		]), dv(r, n([
 			12,
 			20,
 			30,
@@ -30876,7 +30876,7 @@ var _y = {
 		};
 	}
 };
-function vy(e, t = 0) {
+function _y(e, t = 0) {
 	e.Spine = [
 		6 + 2 * t,
 		0,
@@ -30889,7 +30889,7 @@ function vy(e, t = 0) {
 		-4 - 2 * t,
 		0,
 		0
-	], q(e, "UpLeg", [
+	], J(e, "UpLeg", [
 		32 + 6 * t,
 		0,
 		5
@@ -30897,7 +30897,7 @@ function vy(e, t = 0) {
 		26 - 4 * t,
 		0,
 		5
-	]), q(e, "Leg", [
+	]), J(e, "Leg", [
 		-52 - 8 * t,
 		0,
 		0
@@ -30905,7 +30905,7 @@ function vy(e, t = 0) {
 		-40 + 6 * t,
 		0,
 		0
-	]), q(e, "Foot", [
+	]), J(e, "Foot", [
 		-14,
 		0,
 		0
@@ -30913,7 +30913,7 @@ function vy(e, t = 0) {
 		-10,
 		0,
 		0
-	]), q(e, "Arm", [
+	]), J(e, "Arm", [
 		70 + 10 * t,
 		0,
 		22 + 6 * t
@@ -30921,7 +30921,7 @@ function vy(e, t = 0) {
 		64 - 8 * t,
 		0,
 		24 - 4 * t
-	]), q(e, "ForeArm", [
+	]), J(e, "ForeArm", [
 		32,
 		0,
 		0
@@ -30929,9 +30929,9 @@ function vy(e, t = 0) {
 		28,
 		0,
 		0
-	]), fv(e, 14);
+	]), dv(e, 14);
 }
-var yy = {
+var vy = {
 	id: "jump_start",
 	name: "Jump start",
 	category: "Actions",
@@ -30943,7 +30943,7 @@ var yy = {
 			.22,
 			.36,
 			.45
-		], n = (n) => uv(t, n)(e), r = {
+		], n = (n) => lv(t, n)(e), r = {
 			Spine: [
 				n([
 					0,
@@ -30975,7 +30975,7 @@ var yy = {
 				0
 			]
 		};
-		return q(r, "UpLeg", [
+		return J(r, "UpLeg", [
 			n([
 				0,
 				58,
@@ -30993,7 +30993,7 @@ var yy = {
 			]),
 			0,
 			4
-		]), q(r, "Leg", [
+		]), J(r, "Leg", [
 			n([
 				-3,
 				-90,
@@ -31011,7 +31011,7 @@ var yy = {
 			]),
 			0,
 			0
-		]), q(r, "Foot", [
+		]), J(r, "Foot", [
 			n([
 				0,
 				30,
@@ -31029,7 +31029,7 @@ var yy = {
 			]),
 			0,
 			0
-		]), q(r, "Arm", [
+		]), J(r, "Arm", [
 			n([
 				0,
 				-42,
@@ -31057,7 +31057,7 @@ var yy = {
 				14,
 				24
 			])
-		]), q(r, "ForeArm", [
+		]), J(r, "ForeArm", [
 			n([
 				12,
 				15,
@@ -31075,7 +31075,7 @@ var yy = {
 			]),
 			0,
 			0
-		]), fv(r, 16), {
+		]), dv(r, 16), {
 			bones: r,
 			root: {
 				ground: !0,
@@ -31088,7 +31088,7 @@ var yy = {
 			}
 		};
 	}
-}, by = {
+}, yy = {
 	id: "jump_air",
 	name: "Jump (in air)",
 	category: "Actions",
@@ -31096,12 +31096,12 @@ var yy = {
 	loop: !0,
 	sample: (e) => {
 		let t = Math.sin(e / .8 * Math.PI * 2), n = {};
-		return vy(n, t * .5), {
+		return _y(n, t * .5), {
 			bones: n,
 			root: { y: .1 }
 		};
 	}
-}, xy = {
+}, by = {
 	id: "jump_land",
 	name: "Jump land",
 	category: "Actions",
@@ -31113,7 +31113,7 @@ var yy = {
 			.12,
 			.3,
 			.6
-		], n = (n) => uv(t, n)(e), r = {
+		], n = (n) => lv(t, n)(e), r = {
 			Spine: [
 				n([
 					6,
@@ -31145,7 +31145,7 @@ var yy = {
 				0
 			]
 		};
-		return q(r, "UpLeg", [
+		return J(r, "UpLeg", [
 			n([
 				32,
 				60,
@@ -31173,7 +31173,7 @@ var yy = {
 				4,
 				0
 			])
-		]), q(r, "Leg", [
+		]), J(r, "Leg", [
 			n([
 				-52,
 				-92,
@@ -31191,7 +31191,7 @@ var yy = {
 			]),
 			0,
 			0
-		]), q(r, "Foot", [
+		]), J(r, "Foot", [
 			n([
 				-14,
 				32,
@@ -31209,7 +31209,7 @@ var yy = {
 			]),
 			0,
 			0
-		]), q(r, "Arm", [
+		]), J(r, "Arm", [
 			n([
 				70,
 				34,
@@ -31237,7 +31237,7 @@ var yy = {
 				8,
 				4
 			])
-		]), q(r, "ForeArm", [
+		]), J(r, "ForeArm", [
 			n([
 				32,
 				30,
@@ -31255,7 +31255,7 @@ var yy = {
 			]),
 			0,
 			0
-		]), fv(r, 16), {
+		]), dv(r, 16), {
 			bones: r,
 			root: {
 				ground: !0,
@@ -31268,7 +31268,7 @@ var yy = {
 			}
 		};
 	}
-}, Sy = {
+}, xy = {
 	id: "jump_running",
 	name: "Running jump",
 	category: "Actions",
@@ -31286,7 +31286,7 @@ var yy = {
 			.42,
 			.68,
 			.9
-		], n = (n) => uv(t, n)(e), r = {
+		], n = (n) => lv(t, n)(e), r = {
 			Spine: [
 				n([
 					10,
@@ -31327,7 +31327,7 @@ var yy = {
 				0
 			]
 		};
-		return q(r, "UpLeg", [
+		return J(r, "UpLeg", [
 			n([
 				10,
 				-18,
@@ -31347,7 +31347,7 @@ var yy = {
 			]),
 			0,
 			3
-		]), q(r, "Leg", [
+		]), J(r, "Leg", [
 			n([
 				-30,
 				-8,
@@ -31367,7 +31367,7 @@ var yy = {
 			]),
 			0,
 			0
-		]), q(r, "Foot", [
+		]), J(r, "Foot", [
 			n([
 				20,
 				20,
@@ -31387,7 +31387,7 @@ var yy = {
 			]),
 			0,
 			0
-		]), q(r, "Arm", [
+		]), J(r, "Arm", [
 			n([
 				10,
 				55,
@@ -31419,7 +31419,7 @@ var yy = {
 				8,
 				6
 			])
-		]), q(r, "ForeArm", [
+		]), J(r, "ForeArm", [
 			n([
 				60,
 				70,
@@ -31439,7 +31439,7 @@ var yy = {
 			]),
 			0,
 			0
-		]), fv(r, 20), {
+		]), dv(r, 20), {
 			bones: r,
 			root: {
 				ground: !0,
@@ -31453,7 +31453,7 @@ var yy = {
 			}
 		};
 	}
-}, Cy = {
+}, Sy = {
 	id: "punch",
 	name: "Punch",
 	category: "Combat",
@@ -31466,7 +31466,7 @@ var yy = {
 			.4,
 			.55,
 			.9
-		], n = (n) => uv(t, n)(e), r = {
+		], n = (n) => lv(t, n)(e), r = {
 			Hips: [
 				0,
 				n([
@@ -31512,7 +31512,7 @@ var yy = {
 				0
 			]
 		};
-		return q(r, "Arm", [
+		return J(r, "Arm", [
 			55,
 			0,
 			12
@@ -31532,7 +31532,7 @@ var yy = {
 				16,
 				12
 			])
-		]), q(r, "ForeArm", [
+		]), J(r, "ForeArm", [
 			120,
 			0,
 			0
@@ -31546,7 +31546,7 @@ var yy = {
 			]),
 			0,
 			0
-		]), q(r, "UpLeg", [
+		]), J(r, "UpLeg", [
 			14,
 			0,
 			4
@@ -31560,7 +31560,7 @@ var yy = {
 			]),
 			0,
 			4
-		]), q(r, "Leg", [
+		]), J(r, "Leg", [
 			-20,
 			0,
 			0
@@ -31568,7 +31568,7 @@ var yy = {
 			-8,
 			0,
 			0
-		]), q(r, "Foot", [
+		]), J(r, "Foot", [
 			6,
 			0,
 			0
@@ -31576,13 +31576,13 @@ var yy = {
 			0,
 			0,
 			0
-		]), pv(r), {
+		]), fv(r), {
 			bones: r,
 			root: { ground: !0 },
-			thumbs: mv
+			thumbs: pv
 		};
 	}
-}, wy = {
+}, Cy = {
 	id: "hit",
 	name: "Hit reaction",
 	category: "Actions",
@@ -31594,7 +31594,7 @@ var yy = {
 			.1,
 			.3,
 			.8
-		], n = (n) => uv(t, n)(e), r = {
+		], n = (n) => lv(t, n)(e), r = {
 			Spine: [
 				n([
 					0,
@@ -31641,7 +31641,7 @@ var yy = {
 				0
 			]
 		};
-		return q(r, "Arm", [
+		return J(r, "Arm", [
 			n([
 				0,
 				25,
@@ -31669,7 +31669,7 @@ var yy = {
 				10,
 				3
 			])
-		]), q(r, "ForeArm", [
+		]), J(r, "ForeArm", [
 			n([
 				12,
 				40,
@@ -31687,7 +31687,7 @@ var yy = {
 			]),
 			0,
 			0
-		]), q(r, "UpLeg", [
+		]), J(r, "UpLeg", [
 			0,
 			0,
 			0
@@ -31700,7 +31700,7 @@ var yy = {
 			]),
 			0,
 			0
-		]), q(r, "Leg", [
+		]), J(r, "Leg", [
 			-3,
 			0,
 			0
@@ -31713,7 +31713,7 @@ var yy = {
 			]),
 			0,
 			0
-		]), fv(r, n([
+		]), dv(r, n([
 			14,
 			30,
 			20,
@@ -31731,7 +31731,7 @@ var yy = {
 			}
 		};
 	}
-}, Ty = 6.4, Ey = [
+}, wy = 6.4, Ty = [
 	"viseme_PP",
 	"viseme_FF",
 	"viseme_TH",
@@ -31741,14 +31741,14 @@ var yy = {
 	"viseme_SS",
 	"viseme_nn",
 	"viseme_RR"
-], Dy = [
+], Ey = [
 	["viseme_aa", .3],
 	["viseme_E", .25],
 	["viseme_I", .2],
 	["viseme_O", .15],
 	["viseme_U", .1]
 ];
-function Oy() {
+function Dy() {
 	let e = 7, t = () => ((e = e * 16807 % 2147483647) - 1) / 2147483646, n = [], r = [
 		5,
 		3,
@@ -31757,8 +31757,8 @@ function Oy() {
 	], i = .35;
 	r.forEach((e, a) => {
 		for (let r = 0; r < e; r++) {
-			let e = r === 0 || t() < .25, a = Ey[Math.floor(t() * Ey.length)], o = t(), s = Dy[0][0];
-			for (let [e, t] of Dy) if ((o -= t) < 0) {
+			let e = r === 0 || t() < .25, a = Ty[Math.floor(t() * Ty.length)], o = t(), s = Ey[0][0];
+			for (let [e, t] of Ey) if ((o -= t) < 0) {
 				s = e;
 				break;
 			}
@@ -31786,19 +31786,19 @@ function Oy() {
 		end: e.end * a
 	}));
 }
-var ky = Oy(), Ay = .06, jy = (e) => e <= 0 ? 0 : e >= 1 ? 1 : e * e * (3 - 2 * e), My = (e, t) => Math.min(jy((e - t.start + Ay) / (2 * Ay)), jy((t.end + Ay - e) / (2 * Ay)));
-function Ny(e) {
+var Oy = Dy(), ky = .06, Ay = (e) => e <= 0 ? 0 : e >= 1 ? 1 : e * e * (3 - 2 * e), jy = (e, t) => Math.min(Ay((e - t.start + ky) / (2 * ky)), Ay((t.end + ky - e) / (2 * ky)));
+function My(e) {
 	let t = {};
-	for (let n of ky) {
-		if (e < n.start - Ay || e > n.end + Ay) continue;
-		let r = n.weight * My(e, n);
+	for (let n of Oy) {
+		if (e < n.start - ky || e > n.end + ky) continue;
+		let r = n.weight * jy(e, n);
 		t[n.shape] = Math.max(t[n.shape] ?? 0, r);
 	}
 	return t;
 }
-function Py(e) {
+function Ny(e) {
 	let t = 0;
-	for (let n of ky) {
+	for (let n of Oy) {
 		if (!n.stress) continue;
 		let r = (e - n.start + .08) / .55;
 		r > 0 && r < 1 && (t = Math.max(t, Math.sin(Math.sqrt(r) * Math.PI)));
@@ -31807,7 +31807,7 @@ function Py(e) {
 }
 //#endregion
 //#region ../vendor/3d-gen/src/core/anim/clips/emotes.ts
-var Fy = {
+var Py = {
 	id: "wave",
 	name: "Wave",
 	category: "Emotes",
@@ -31836,7 +31836,7 @@ var Fy = {
 				0
 			]
 		};
-		return q(r, "Shoulder", [
+		return J(r, "Shoulder", [
 			0,
 			0,
 			0
@@ -31844,7 +31844,7 @@ var Fy = {
 			0,
 			0,
 			12
-		]), q(r, "Arm", [
+		]), J(r, "Arm", [
 			2,
 			0,
 			3
@@ -31852,7 +31852,7 @@ var Fy = {
 			0,
 			0,
 			0
-		]), q(r, "ForeArm", [
+		]), J(r, "ForeArm", [
 			12,
 			0,
 			0
@@ -31860,7 +31860,7 @@ var Fy = {
 			0,
 			0,
 			0
-		]), q(r, "Hand", [
+		]), J(r, "Hand", [
 			0,
 			0,
 			0
@@ -31868,7 +31868,7 @@ var Fy = {
 			0,
 			0,
 			0
-		]), fv(r, 4), q(r, "HandThumb2", [
+		]), dv(r, 4), J(r, "HandThumb2", [
 			0,
 			0,
 			0
@@ -31881,14 +31881,14 @@ var Fy = {
 			root: { ground: !0 },
 			gaze: [0, 0],
 			ik: { Right: {
-				pos: J(-.36 - .05 * n, .16, .06),
-				pole: J(-.6, -1, -.2),
-				dir: J(-.25 * n, 1, .05),
-				palm: J(0, 0, 1)
+				pos: Y(-.36 - .05 * n, .16, .06),
+				pole: Y(-.6, -1, -.2),
+				dir: Y(-.25 * n, 1, .05),
+				palm: Y(0, 0, 1)
 			} }
 		};
 	}
-}, Iy = {
+}, Fy = {
 	id: "cheer",
 	name: "Cheer",
 	category: "Emotes",
@@ -31922,7 +31922,7 @@ var Fy = {
 				0
 			]
 		};
-		q(i, "Shoulder", [
+		J(i, "Shoulder", [
 			0,
 			0,
 			8 + 4 * n
@@ -31930,7 +31930,7 @@ var Fy = {
 			0,
 			0,
 			8 + 4 * n
-		]), q(i, "UpLeg", [
+		]), J(i, "UpLeg", [
 			6 * r,
 			0,
 			-2
@@ -31938,7 +31938,7 @@ var Fy = {
 			6 * r,
 			0,
 			-2
-		]), q(i, "Leg", [
+		]), J(i, "Leg", [
 			-12 * r - 2,
 			0,
 			0
@@ -31946,7 +31946,7 @@ var Fy = {
 			-12 * r - 2,
 			0,
 			0
-		]), q(i, "Foot", [
+		]), J(i, "Foot", [
 			6 * r,
 			0,
 			0
@@ -31954,29 +31954,29 @@ var Fy = {
 			6 * r,
 			0,
 			0
-		]), pv(i);
+		]), fv(i);
 		let a = .02 + .12 * n;
 		return {
 			bones: i,
 			root: { ground: !0 },
-			thumbs: mv,
+			thumbs: pv,
 			ik: {
 				Left: {
-					pos: J(.3, a, .14),
-					pole: J(1, -.6, -.4),
-					dir: J(.15, 1, .2),
-					palm: J(-.4, 0, 1)
+					pos: Y(.3, a, .14),
+					pole: Y(1, -.6, -.4),
+					dir: Y(.15, 1, .2),
+					palm: Y(-.4, 0, 1)
 				},
 				Right: {
-					pos: J(-.3, a, .14),
-					pole: J(-1, -.6, -.4),
-					dir: J(-.15, 1, .2),
-					palm: J(.4, 0, 1)
+					pos: Y(-.3, a, .14),
+					pole: Y(-1, -.6, -.4),
+					dir: Y(-.15, 1, .2),
+					palm: Y(.4, 0, 1)
 				}
 			}
 		};
 	}
-}, Ly = {
+}, Iy = {
 	id: "laugh",
 	name: "Laugh",
 	category: "Emotes",
@@ -32010,7 +32010,7 @@ var Fy = {
 				2 * Math.sin(t + .6)
 			]
 		};
-		return q(a, "Shoulder", [
+		return J(a, "Shoulder", [
 			0,
 			0,
 			3 + 3 * i
@@ -32018,7 +32018,7 @@ var Fy = {
 			0,
 			0,
 			3 + 3 * i
-		]), q(a, "Arm", [
+		]), J(a, "Arm", [
 			6 + 3 * i,
 			0,
 			5
@@ -32026,7 +32026,7 @@ var Fy = {
 			0,
 			0,
 			0
-		]), q(a, "ForeArm", [
+		]), J(a, "ForeArm", [
 			14 + 6 * i,
 			0,
 			0
@@ -32034,7 +32034,7 @@ var Fy = {
 			0,
 			0,
 			0
-		]), q(a, "UpLeg", [
+		]), J(a, "UpLeg", [
 			2 * i,
 			0,
 			-2
@@ -32042,7 +32042,7 @@ var Fy = {
 			2 * i,
 			0,
 			-2
-		]), q(a, "Leg", [
+		]), J(a, "Leg", [
 			-3 * i - 2,
 			0,
 			0
@@ -32050,25 +32050,25 @@ var Fy = {
 			-3 * i - 2,
 			0,
 			0
-		]), fv(a, 14), {
+		]), dv(a, 14), {
 			bones: a,
 			root: { ground: !0 },
 			ik: { Right: {
-				pos: J(-.06, -.5 + .008 * i, .2 - .01 * i),
-				pole: J(-1, -.6, -.4),
-				dir: J(1, -.2, .2),
-				palm: J(0, 0, -1)
+				pos: Y(-.06, -.5 + .008 * i, .2 - .01 * i),
+				pole: Y(-1, -.6, -.4),
+				dir: Y(1, -.2, .2),
+				palm: Y(0, 0, -1)
 			} }
 		};
 	}
-}, Ry = {
+}, Ly = {
 	id: "talk",
 	name: "Talk",
 	category: "Emotes",
-	duration: Ty,
+	duration: wy,
 	loop: !0,
 	sample: (e) => {
-		let t = ey.sample(e / Ty * ey.duration * 2), n = Py(e), r = e / Ty * Math.PI * 2, i = t.bones.Head ?? [
+		let t = $v.sample(e / wy * $v.duration * 2), n = Ny(e), r = e / wy * Math.PI * 2, i = t.bones.Head ?? [
 			0,
 			0,
 			0
@@ -32094,10 +32094,10 @@ var Fy = {
 			}
 		};
 	}
-}, zy = (e) => {
+}, Ry = (e) => {
 	let t = Math.max(0, Math.min(1, e));
 	return t * t * (3 - 2 * t);
-}, By = [
+}, zy = [
 	{
 		id: "clap",
 		name: "Clap",
@@ -32122,12 +32122,12 @@ var Fy = {
 					0
 				]
 			};
-			fv(r, 6);
+			dv(r, 6);
 			let i = (e) => ({
-				pos: J(e * (.025 + .11 * n), -.2, .32),
-				pole: J(e, -1, -.3),
-				dir: J(e * -.1, .55, 1),
-				palm: J(-e, 0, 0)
+				pos: Y(e * (.025 + .11 * n), -.2, .32),
+				pole: Y(e, -1, -.3),
+				dir: Y(e * -.1, .55, 1),
+				palm: Y(-e, 0, 0)
 			});
 			return {
 				bones: r,
@@ -32147,7 +32147,7 @@ var Fy = {
 		duration: 1.4,
 		loop: !1,
 		sample: (e) => {
-			let t = zy(e / .5), n = {
+			let t = Ry(e / .5), n = {
 				Spine: [
 					0,
 					-6 * t,
@@ -32159,7 +32159,7 @@ var Fy = {
 					0
 				]
 			};
-			fv(n, 14), pv(n, ["Right"]);
+			dv(n, 14), fv(n, ["Right"]);
 			for (let e of [
 				1,
 				2,
@@ -32169,7 +32169,7 @@ var Fy = {
 				0,
 				0
 			];
-			let r = ey.sample(0);
+			let r = $v.sample(0);
 			return {
 				...r,
 				bones: {
@@ -32179,10 +32179,10 @@ var Fy = {
 				gaze: [0, 0],
 				thumbs: { Right: 1 },
 				ik: { Right: {
-					pos: J(-.2 - .05 * t, -.5 + .48 * t, .06 + .5 * t),
-					pole: J(-1, -.6, -.2),
-					dir: J(0, .05 * t - (1 - t), t),
-					palm: J(1, 0, 0)
+					pos: Y(-.2 - .05 * t, -.5 + .48 * t, .06 + .5 * t),
+					pole: Y(-1, -.6, -.2),
+					dir: Y(0, .05 * t - (1 - t), t),
+					palm: Y(1, 0, 0)
 				} }
 			};
 		}
@@ -32194,12 +32194,12 @@ var Fy = {
 		duration: 1.2,
 		loop: !1,
 		sample: (e) => {
-			let t = zy(e / .45), n = { Head: [
+			let t = Ry(e / .45), n = { Head: [
 				-2 * t,
 				0,
 				0
 			] };
-			fv(n, 14), pv(n, ["Right"]), n.RightHandThumb2 = [
+			dv(n, 14), fv(n, ["Right"]), n.RightHandThumb2 = [
 				-10,
 				0,
 				0
@@ -32208,7 +32208,7 @@ var Fy = {
 				0,
 				0
 			];
-			let r = ey.sample(0);
+			let r = $v.sample(0);
 			return {
 				...r,
 				bones: {
@@ -32217,10 +32217,10 @@ var Fy = {
 				},
 				gaze: [0, 0],
 				ik: { Right: {
-					pos: J(-.2 + .02 * t, -.5 + .32 * t, .06 + .3 * t),
-					pole: J(-1, -.8, -.2),
-					dir: J(0, -(1 - t), t),
-					palm: J(t, 0, 1 - t)
+					pos: Y(-.2 + .02 * t, -.5 + .32 * t, .06 + .3 * t),
+					pole: Y(-1, -.8, -.2),
+					dir: Y(0, -(1 - t), t),
+					palm: Y(t, 0, 1 - t)
 				} }
 			};
 		}
@@ -32232,7 +32232,7 @@ var Fy = {
 		duration: 2.4,
 		loop: !1,
 		sample: (e) => {
-			let t = zy(e / .8) * (1 - zy((e - 1.5) / .8)), n = ey.sample(0), r = {
+			let t = Ry(e / .8) * (1 - Ry((e - 1.5) / .8)), n = $v.sample(0), r = {
 				...n.bones,
 				Spine: [
 					22 * t,
@@ -32260,7 +32260,7 @@ var Fy = {
 					0
 				]
 			};
-			return q(r, "UpLeg", [
+			return J(r, "UpLeg", [
 				6 * t,
 				0,
 				0
@@ -32268,7 +32268,7 @@ var Fy = {
 				6 * t,
 				0,
 				0
-			]), q(r, "Arm", [
+			]), J(r, "Arm", [
 				8 * t,
 				0,
 				2
@@ -32317,7 +32317,7 @@ var Fy = {
 					0
 				]
 			};
-			return q(i, "UpLeg", [
+			return J(i, "UpLeg", [
 				10 + 12 * Math.max(0, -r),
 				0,
 				6 + 10 * Math.max(0, r)
@@ -32325,7 +32325,7 @@ var Fy = {
 				10 + 12 * Math.max(0, r),
 				0,
 				6 + 10 * Math.max(0, -r)
-			]), q(i, "Leg", [
+			]), J(i, "Leg", [
 				-20 - 18 * n,
 				0,
 				0
@@ -32333,7 +32333,7 @@ var Fy = {
 				-20 - 18 * n,
 				0,
 				0
-			]), q(i, "Foot", [
+			]), J(i, "Foot", [
 				8 + 6 * n,
 				0,
 				0
@@ -32341,7 +32341,7 @@ var Fy = {
 				8 + 6 * n,
 				0,
 				0
-			]), q(i, "Arm", [
+			]), J(i, "Arm", [
 				30 + 25 * r,
 				0,
 				20
@@ -32349,7 +32349,7 @@ var Fy = {
 				30 - 25 * r,
 				0,
 				20
-			]), q(i, "ForeArm", [
+			]), J(i, "ForeArm", [
 				80 + 10 * n,
 				0,
 				0
@@ -32357,14 +32357,14 @@ var Fy = {
 				80 + 10 * n,
 				0,
 				0
-			]), pv(i), {
+			]), fv(i), {
 				bones: i,
 				root: {
 					ground: !0,
 					x: .12 * r,
 					lift: -.04 * n
 				},
-				thumbs: mv,
+				thumbs: pv,
 				gaze: [0, 0]
 			};
 		}
@@ -32398,7 +32398,7 @@ var Fy = {
 					4 * r
 				]
 			};
-			q(a, "UpLeg", [
+			J(a, "UpLeg", [
 				14 + 10 * n,
 				0,
 				8
@@ -32406,7 +32406,7 @@ var Fy = {
 				14 + 10 * n,
 				0,
 				8
-			]), q(a, "Leg", [
+			]), J(a, "Leg", [
 				-28 - 20 * n,
 				0,
 				0
@@ -32414,7 +32414,7 @@ var Fy = {
 				-28 - 20 * n,
 				0,
 				0
-			]), q(a, "Foot", [
+			]), J(a, "Foot", [
 				12 + 8 * n,
 				0,
 				0
@@ -32422,7 +32422,7 @@ var Fy = {
 				12 + 8 * n,
 				0,
 				0
-			]), q(a, "Shoulder", [
+			]), J(a, "Shoulder", [
 				0,
 				0,
 				6 + 6 * i
@@ -32430,7 +32430,7 @@ var Fy = {
 				0,
 				0,
 				6 - 6 * i
-			]), pv(a);
+			]), fv(a);
 			let o = (e) => .1 + .32 * Math.max(0, e);
 			return {
 				bones: a,
@@ -32438,31 +32438,31 @@ var Fy = {
 					ground: !0,
 					lift: -.05 * n
 				},
-				thumbs: mv,
+				thumbs: pv,
 				gaze: [0, 0],
 				ik: {
 					Left: {
-						pos: J(.32, o(r) - .25 * Math.max(0, -r), .18),
-						pole: J(1, -.6, -.3),
-						dir: J(.1, 1, .2),
-						palm: J(-.3, 0, 1)
+						pos: Y(.32, o(r) - .25 * Math.max(0, -r), .18),
+						pole: Y(1, -.6, -.3),
+						dir: Y(.1, 1, .2),
+						palm: Y(-.3, 0, 1)
 					},
 					Right: {
-						pos: J(-.32, o(-r) - .25 * Math.max(0, r), .18),
-						pole: J(-1, -.6, -.3),
-						dir: J(-.1, 1, .2),
-						palm: J(.3, 0, 1)
+						pos: Y(-.32, o(-r) - .25 * Math.max(0, r), .18),
+						pole: Y(-1, -.6, -.3),
+						dir: Y(-.1, 1, .2),
+						palm: Y(.3, 0, 1)
 					}
 				}
 			};
 		}
 	}
-], Vy = {
+], By = {
 	x: -.1,
 	z: .75
-}, Hy = (e) => e <= 0 ? 0 : e >= 1 ? 1 : e * e * (3 - 2 * e), Uy = (e, t, n, r, i) => Hy((e - t) / (n - t)) * (1 - Hy((e - r) / (i - r)));
-function Wy(e, t) {
-	let n = ey.sample(e % ey.duration), r = { ...n.bones };
+}, Vy = (e) => e <= 0 ? 0 : e >= 1 ? 1 : e * e * (3 - 2 * e), Hy = (e, t, n, r, i) => Vy((e - t) / (n - t)) * (1 - Vy((e - r) / (i - r)));
+function Uy(e, t) {
+	let n = $v.sample(e % $v.duration), r = { ...n.bones };
 	for (let [e, n] of [
 		["Spine", .4],
 		["Spine1", .35],
@@ -32484,14 +32484,14 @@ function Wy(e, t) {
 		bones: r
 	};
 }
-var Gy = [{
+var Wy = [{
 	id: "handshake",
 	name: "Handshake",
 	category: "Interaction",
 	duration: 2.6,
 	loop: !1,
 	sample: (e) => {
-		let t = Uy(e, .05, .5, 2, 2.55), n = e > .6 && e < 1.8 ? Math.sin((e - .6) / .4 * Math.PI * 2) * Hy((e - .6) / .15) * Hy((1.8 - e) / .15) : 0, { s: r, bones: i } = Wy(e, 5 * t), a = i.Head ?? [
+		let t = Hy(e, .05, .5, 2, 2.55), n = e > .6 && e < 1.8 ? Math.sin((e - .6) / .4 * Math.PI * 2) * Vy((e - .6) / .15) * Vy((1.8 - e) / .15) : 0, { s: r, bones: i } = Uy(e, 5 * t), a = i.Head ?? [
 			0,
 			0,
 			0
@@ -32500,7 +32500,7 @@ var Gy = [{
 			a[0] + 4 * t + 2 * n * t,
 			a[1],
 			a[2]
-		], q(i, "Hand", [
+		], J(i, "Hand", [
 			0,
 			0,
 			0
@@ -32508,13 +32508,13 @@ var Gy = [{
 			0,
 			0,
 			0
-		]), fv(i, 10 + 50 * t);
+		]), dv(i, 10 + 50 * t);
 		let o = {
 			space: "floor",
-			pos: J(-.065, 1.04 + .035 * n, Vy.z / 2 - .06),
-			pole: J(-1, -1, -.3),
-			dir: J(.08, 0, 1),
-			palm: J(1, 0, 0)
+			pos: Y(-.065, 1.04 + .035 * n, By.z / 2 - .06),
+			pole: Y(-1, -1, -.3),
+			dir: Y(.08, 0, 1),
+			palm: Y(1, 0, 0)
 		};
 		return {
 			...r,
@@ -32529,7 +32529,7 @@ var Gy = [{
 			}
 		};
 	}
-}], Ky = {
+}], Gy = {
 	thigh: [
 		25,
 		18,
@@ -32594,7 +32594,7 @@ var Gy = [{
 	spineLean: 3,
 	armOut: 2,
 	legIn: 5
-}, qy = {
+}, Ky = {
 	thigh: [
 		30,
 		12,
@@ -32660,9 +32660,9 @@ var Gy = [{
 	armOut: 6,
 	legIn: 4
 };
-function Jy(e, t, n = !1) {
-	let r = n ? 1 - t : t, i = (e) => lv(e), a = i(e.thigh), o = i(e.knee), s = i(e.foot), c = i(e.arm), l = i(e.elbow), u = i(e.bob), d = {}, f = r, p = r + .5;
-	q(d, "UpLeg", [
+function qy(e, t, n = !1) {
+	let r = n ? 1 - t : t, i = (e) => cv(e), a = i(e.thigh), o = i(e.knee), s = i(e.foot), c = i(e.arm), l = i(e.elbow), u = i(e.bob), d = {}, f = r, p = r + .5;
+	J(d, "UpLeg", [
 		a(f),
 		0,
 		-e.legIn
@@ -32670,7 +32670,7 @@ function Jy(e, t, n = !1) {
 		a(p),
 		0,
 		-e.legIn
-	]), q(d, "Leg", [
+	]), J(d, "Leg", [
 		o(f),
 		0,
 		0
@@ -32678,7 +32678,7 @@ function Jy(e, t, n = !1) {
 		o(p),
 		0,
 		0
-	]), q(d, "Foot", [
+	]), J(d, "Foot", [
 		s(f),
 		0,
 		e.legIn * .8
@@ -32686,7 +32686,7 @@ function Jy(e, t, n = !1) {
 		s(p),
 		0,
 		e.legIn * .8
-	]), q(d, "Arm", [
+	]), J(d, "Arm", [
 		c(f),
 		0,
 		e.armOut
@@ -32694,7 +32694,7 @@ function Jy(e, t, n = !1) {
 		c(p),
 		0,
 		e.armOut
-	]), q(d, "ForeArm", [
+	]), J(d, "ForeArm", [
 		l(f),
 		0,
 		0
@@ -32724,57 +32724,57 @@ function Jy(e, t, n = !1) {
 		-e.spineLean * .6,
 		-m * .3,
 		0
-	], fv(d, e === qy ? 25 : 12), {
+	], dv(d, e === Ky ? 25 : 12), {
 		bones: d,
-		root: e === qy ? { y: u(r) } : { ground: !0 }
+		root: e === Ky ? { y: u(r) } : { ground: !0 }
 	};
 }
 //#endregion
 //#region ../vendor/3d-gen/src/core/anim/clips/shooter.ts
-var Yy = {
+var Jy = {
 	Right: {
-		pos: J(-.13, -.19, .22),
-		pole: J(-1, -.9, -.2),
-		dir: J(.1, -.55, .83),
-		palm: J(1, 0, 0)
+		pos: Y(-.13, -.19, .22),
+		pole: Y(-1, -.9, -.2),
+		dir: Y(.1, -.55, .83),
+		palm: Y(1, 0, 0)
 	},
 	Left: {
-		pos: J(-.01, -.13, .5),
-		pole: J(.4, -1, 0),
-		dir: J(-.35, .2, .91),
-		palm: J(0, 1, 0),
+		pos: Y(-.01, -.13, .5),
+		pole: Y(.4, -1, 0),
+		dir: Y(-.35, .2, .91),
+		palm: Y(0, 1, 0),
+		support: "rifle"
+	}
+}, Yy = {
+	Right: {
+		pos: Y(-.15, -.36, .17),
+		pole: Y(-1, -.6, -.4),
+		dir: Y(.1, -.75, .65),
+		palm: Y(1, 0, 0)
+	},
+	Left: {
+		pos: Y(.03, -.42, .4),
+		pole: Y(.6, -1, 0),
+		dir: Y(-.35, .05, .93),
+		palm: Y(0, 1, 0),
 		support: "rifle"
 	}
 }, Xy = {
 	Right: {
-		pos: J(-.15, -.36, .17),
-		pole: J(-1, -.6, -.4),
-		dir: J(.1, -.75, .65),
-		palm: J(1, 0, 0)
+		pos: Y(-.17, -.42, .13),
+		pole: Y(-1, -.5, -.5),
+		dir: Y(.3, -.75, .55),
+		palm: Y(1, 0, 0)
 	},
 	Left: {
-		pos: J(.03, -.42, .4),
-		pole: J(.6, -1, 0),
-		dir: J(-.35, .05, .93),
-		palm: J(0, 1, 0),
-		support: "rifle"
-	}
-}, Zy = {
-	Right: {
-		pos: J(-.17, -.42, .13),
-		pole: J(-1, -.5, -.5),
-		dir: J(.3, -.75, .55),
-		palm: J(1, 0, 0)
-	},
-	Left: {
-		pos: J(.12, -.2, .27),
-		pole: J(.8, -1, 0),
-		dir: J(-.6, .35, .7),
-		palm: J(0, 1, 0),
+		pos: Y(.12, -.2, .27),
+		pole: Y(.8, -1, 0),
+		dir: Y(-.6, .35, .7),
+		palm: Y(0, 1, 0),
 		support: "rifle"
 	}
 };
-function Qy(e, t, n = 0) {
+function Zy(e, t, n = 0) {
 	e.Spine1 = [
 		(t ? 4 : 2) + n,
 		e.Spine1?.[1] ?? 0,
@@ -32791,10 +32791,10 @@ function Qy(e, t, n = 0) {
 		t ? 10 : 4,
 		t ? -8 : 0,
 		t ? -4 : 0
-	], hv(e, "Right", !0), hv(e, "Left");
+	], mv(e, "Right", !0), mv(e, "Left");
 }
-function $y(e, t = !1) {
-	t ? (q(e, "UpLeg", [
+function Qy(e, t = !1) {
+	t ? (J(e, "UpLeg", [
 		72,
 		0,
 		4
@@ -32802,7 +32802,7 @@ function $y(e, t = !1) {
 		65,
 		0,
 		2
-	]), q(e, "Leg", [
+	]), J(e, "Leg", [
 		-105,
 		0,
 		0
@@ -32810,7 +32810,7 @@ function $y(e, t = !1) {
 		-120,
 		0,
 		0
-	]), q(e, "Foot", [
+	]), J(e, "Foot", [
 		30,
 		0,
 		0
@@ -32822,7 +32822,7 @@ function $y(e, t = !1) {
 		16,
 		0,
 		0
-	]) : (q(e, "UpLeg", [
+	]) : (J(e, "UpLeg", [
 		8,
 		0,
 		-1
@@ -32830,7 +32830,7 @@ function $y(e, t = !1) {
 		-6,
 		0,
 		0
-	]), q(e, "Leg", [
+	]), J(e, "Leg", [
 		-8,
 		0,
 		0
@@ -32838,7 +32838,7 @@ function $y(e, t = !1) {
 		-4,
 		0,
 		0
-	]), q(e, "Foot", [
+	]), J(e, "Foot", [
 		2,
 		0,
 		0
@@ -32848,17 +32848,17 @@ function $y(e, t = !1) {
 		0
 	]));
 }
-var eb = (e, t = 0) => ({
+var $y = (e, t = 0) => ({
 	Right: {
 		...e.Right,
-		pos: J(e.Right.pos[0], e.Right.pos[1] + t * .015, e.Right.pos[2] - t * .035)
+		pos: Y(e.Right.pos[0], e.Right.pos[1] + t * .015, e.Right.pos[2] - t * .035)
 	},
 	Left: {
 		...e.Left,
-		pos: J(e.Left.pos[0], e.Left.pos[1] + t * .02, e.Left.pos[2] - t * .03)
+		pos: Y(e.Left.pos[0], e.Left.pos[1] + t * .02, e.Left.pos[2] - t * .03)
 	}
 });
-function tb(e, t, n, r, i, a, o, s = !1) {
+function eb(e, t, n, r, i, a, o, s = !1) {
 	return {
 		id: e,
 		name: t,
@@ -32869,7 +32869,7 @@ function tb(e, t, n, r, i, a, o, s = !1) {
 		sample: (e) => {
 			let t = r(e), o = {};
 			if (t) for (let [e, n] of Object.entries(t.bones)) /(UpLeg|Leg|Foot|ToeBase|Hips|Spine$)/.test(e) && (o[e] = n);
-			if (t || $y(o, s), s && t) {
+			if (t || Qy(o, s), s && t) {
 				for (let e of ["Left", "Right"]) o[`${e}UpLeg`] = [
 					(o[`${e}UpLeg`]?.[0] ?? 0) * .5 + 62,
 					0,
@@ -32898,24 +32898,24 @@ function tb(e, t, n, r, i, a, o, s = !1) {
 				0,
 				-c * .4,
 				0
-			], Qy(o, a, Math.sin(e / n * Math.PI * 2) * +!t), {
+			], Zy(o, a, Math.sin(e / n * Math.PI * 2) * +!t), {
 				bones: o,
 				root: t ? {
 					...t.root,
 					ground: !0
 				} : { ground: !0 },
-				ik: eb(i)
+				ik: $y(i)
 			};
 		}
 	};
 }
-var nb = () => null, rb = (e, t, n = !1) => (r) => Jy(e, r / t, n), ib = {
-	...Ky,
-	thigh: Ky.thigh.map((e) => e * .8),
-	knee: Ky.knee.map((e) => e * .6),
-	bob: Ky.bob.map(() => 0)
+var tb = () => null, nb = (e, t, n = !1) => (r) => qy(e, r / t, n), rb = {
+	...Gy,
+	thigh: Gy.thigh.map((e) => e * .8),
+	knee: Gy.knee.map((e) => e * .6),
+	bob: Gy.bob.map(() => 0)
 };
-function ab(e, t, n, r, i, a) {
+function ib(e, t, n, r, i, a) {
 	let o = ["Left", "Right"].filter((e) => r?.[e]);
 	return {
 		...n,
@@ -32923,8 +32923,8 @@ function ab(e, t, n, r, i, a) {
 		name: t,
 		category: "Shooter",
 		sample: (e) => {
-			let t = gy(n.sample(e), o);
-			if (i === "rifle" ? Qy(t.bones, a) : fb(t.bones, a), !r?.Left) for (let e of Object.keys(t.bones)) e.startsWith("LeftHand") && delete t.bones[e];
+			let t = hy(n.sample(e), o);
+			if (i === "rifle" ? Zy(t.bones, a) : db(t.bones, a), !r?.Left) for (let e of Object.keys(t.bones)) e.startsWith("LeftHand") && delete t.bones[e];
 			return {
 				...t,
 				ik: r,
@@ -32933,7 +32933,7 @@ function ab(e, t, n, r, i, a) {
 		}
 	};
 }
-var ob = hy(uy, .82), sb = (e) => ({
+var ab = my(ly, .82), ob = (e) => ({
 	id: e ? "rifle_fire_auto" : "rifle_fire",
 	name: e ? "Rifle fire (full auto)" : "Rifle fire (single)",
 	category: "Shooter",
@@ -32941,8 +32941,8 @@ var ob = hy(uy, .82), sb = (e) => ({
 	loop: e,
 	sample: (t) => {
 		let n = {};
-		$y(n);
-		let r = e ? t % .1 / .1 : t / .45, i = e ? Math.exp(-r * 5) * .8 : uv([
+		Qy(n);
+		let r = e ? t % .1 / .1 : t / .45, i = e ? Math.exp(-r * 5) * .8 : lv([
 			0,
 			.04,
 			.12,
@@ -32953,7 +32953,7 @@ var ob = hy(uy, .82), sb = (e) => ({
 			.35,
 			0
 		])(t);
-		return Qy(n, !0), n.Spine2 = [
+		return Zy(n, !0), n.Spine2 = [
 			3 - 3 * i,
 			0,
 			0
@@ -32964,10 +32964,10 @@ var ob = hy(uy, .82), sb = (e) => ({
 		], {
 			bones: n,
 			root: { ground: !0 },
-			ik: eb(Yy, i)
+			ik: $y(Jy, i)
 		};
 	}
-}), cb = {
+}), sb = {
 	id: "rifle_reload",
 	name: "Rifle reload",
 	category: "Shooter",
@@ -32975,7 +32975,7 @@ var ob = hy(uy, .82), sb = (e) => ({
 	loop: !1,
 	sample: (e) => {
 		let t = {};
-		$y(t), Qy(t, !1);
+		Qy(t), Zy(t, !1);
 		let n = [
 			0,
 			.3,
@@ -32985,7 +32985,7 @@ var ob = hy(uy, .82), sb = (e) => ({
 			1.6,
 			1.75,
 			2.2
-		], r = gv(Xy.Right.pos, J(-.13, -.3, .24), uv([
+		], r = hv(Yy.Right.pos, Y(-.13, -.3, .24), lv([
 			0,
 			.3,
 			1.9,
@@ -32995,18 +32995,18 @@ var ob = hy(uy, .82), sb = (e) => ({
 			1,
 			1,
 			0
-		])(e)), i = J(-.05, -.44, .3), a = J(.13, -.68, .1), o = J(-.04, -.36, .28), s = [
-			Xy.Left.pos,
-			Xy.Left.pos,
+		])(e)), i = Y(-.05, -.44, .3), a = Y(.13, -.68, .1), o = Y(-.04, -.36, .28), s = [
+			Yy.Left.pos,
+			Yy.Left.pos,
 			i,
 			a,
 			i,
 			o,
-			Xy.Left.pos,
-			Xy.Left.pos
-		], c = J(uv(n, s.map((e) => e[0]))(e), uv(n, s.map((e) => e[1]))(e), uv(n, s.map((e) => e[2]))(e));
+			Yy.Left.pos,
+			Yy.Left.pos
+		], c = Y(lv(n, s.map((e) => e[0]))(e), lv(n, s.map((e) => e[1]))(e), lv(n, s.map((e) => e[2]))(e));
 		return t.Head = [
-			uv([
+			lv([
 				0,
 				.3,
 				1.8,
@@ -33017,7 +33017,7 @@ var ob = hy(uy, .82), sb = (e) => ({
 				22,
 				4
 			])(e),
-			uv([
+			lv([
 				0,
 				.3,
 				1.8,
@@ -33029,7 +33029,7 @@ var ob = hy(uy, .82), sb = (e) => ({
 				0
 			])(e),
 			0
-		], hv(t, "Left", !1, uv([
+		], mv(t, "Left", !1, lv([
 			0,
 			.5,
 			.65,
@@ -33050,19 +33050,19 @@ var ob = hy(uy, .82), sb = (e) => ({
 			root: { ground: !0 },
 			ik: {
 				Right: {
-					...Xy.Right,
+					...Yy.Right,
 					pos: r
 				},
 				Left: {
 					pos: c,
-					pole: J(.5, -1, -.2),
-					dir: J(-.3, -.2, .9),
-					palm: J(-.2, 1, 0)
+					pole: Y(.5, -1, -.2),
+					dir: Y(-.3, -.2, .9),
+					palm: Y(-.2, 1, 0)
 				}
 			}
 		};
 	}
-}, lb = {
+}, cb = {
 	id: "throw_grenade",
 	name: "Throw grenade",
 	category: "Shooter",
@@ -33077,7 +33077,7 @@ var ob = hy(uy, .82), sb = (e) => ({
 			1.12,
 			1.55,
 			2.2
-		], n = (n) => uv(t, n)(e), r = {
+		], n = (n) => lv(t, n)(e), r = {
 			Hips: [
 				0,
 				n([
@@ -33128,7 +33128,7 @@ var ob = hy(uy, .82), sb = (e) => ({
 				0
 			]
 		};
-		$y(r), q(r, "Arm", [
+		Qy(r), J(r, "Arm", [
 			n([
 				0,
 				12,
@@ -33144,7 +33144,7 @@ var ob = hy(uy, .82), sb = (e) => ({
 			0,
 			0,
 			0
-		]), q(r, "ForeArm", [
+		]), J(r, "ForeArm", [
 			16,
 			0,
 			0
@@ -33154,19 +33154,19 @@ var ob = hy(uy, .82), sb = (e) => ({
 			0
 		]);
 		let i = [
-			J(-.23, -.4, .14),
-			J(-.36, -.05, .08),
-			J(-.34, .13, -.12),
-			J(-.2, .14, .38),
-			J(-.18, -.25, .46),
-			J(-.23, -.43, .15),
-			J(-.23, -.45, .08)
-		], a = J(...[
+			Y(-.23, -.4, .14),
+			Y(-.36, -.05, .08),
+			Y(-.34, .13, -.12),
+			Y(-.2, .14, .38),
+			Y(-.18, -.25, .46),
+			Y(-.23, -.43, .15),
+			Y(-.23, -.45, .08)
+		], a = Y(...[
 			0,
 			1,
 			2
-		].map((n) => uv(t, i.map((e) => e[n]))(e)));
-		return hv(r, "Right", !1, n([
+		].map((n) => lv(t, i.map((e) => e[n]))(e)));
+		return mv(r, "Right", !1, n([
 			1,
 			1,
 			1,
@@ -33179,9 +33179,9 @@ var ob = hy(uy, .82), sb = (e) => ({
 			root: { ground: !0 },
 			ik: { Right: {
 				pos: a,
-				pole: J(-1, -.5, -.45),
-				dir: J(0, .1, 1),
-				palm: J(1, 0, 0)
+				pole: Y(-1, -.5, -.45),
+				dir: Y(0, .1, 1),
+				palm: Y(1, 0, 0)
 			} },
 			thumbs: { Right: n([
 				.8,
@@ -33195,34 +33195,34 @@ var ob = hy(uy, .82), sb = (e) => ({
 			gaze: [0, 0]
 		};
 	}
+}, lb = {
+	Right: {
+		pos: Y(-.05, -.14, .5),
+		pole: Y(-.6, -1, 0),
+		dir: Y(.05, -.25, .97),
+		palm: Y(1, 0, 0)
+	},
+	Left: {
+		pos: Y(.03, -.17, .47),
+		pole: Y(.6, -1, 0),
+		dir: Y(-.45, -.2, .87),
+		palm: Y(-.6, .4, .2)
+	}
 }, ub = {
 	Right: {
-		pos: J(-.05, -.14, .5),
-		pole: J(-.6, -1, 0),
-		dir: J(.05, -.25, .97),
-		palm: J(1, 0, 0)
+		pos: Y(-.05, -.46, .3),
+		pole: Y(-.6, -1, 0),
+		dir: Y(.05, -.75, .66),
+		palm: Y(1, 0, 0)
 	},
 	Left: {
-		pos: J(.03, -.17, .47),
-		pole: J(.6, -1, 0),
-		dir: J(-.45, -.2, .87),
-		palm: J(-.6, .4, .2)
-	}
-}, db = {
-	Right: {
-		pos: J(-.05, -.46, .3),
-		pole: J(-.6, -1, 0),
-		dir: J(.05, -.75, .66),
-		palm: J(1, 0, 0)
-	},
-	Left: {
-		pos: J(.03, -.48, .27),
-		pole: J(.6, -1, 0),
-		dir: J(-.45, -.6, .6),
-		palm: J(-.6, .4, .2)
+		pos: Y(.03, -.48, .27),
+		pole: Y(.6, -1, 0),
+		dir: Y(-.45, -.6, .6),
+		palm: Y(-.6, .4, .2)
 	}
 };
-function fb(e, t) {
+function db(e, t) {
 	e.Spine1 = [
 		t ? 6 : 3,
 		0,
@@ -33235,9 +33235,9 @@ function fb(e, t) {
 		6,
 		0,
 		0
-	], hv(e, "Right", !0), hv(e, "Left");
+	], mv(e, "Right", !0), mv(e, "Left");
 }
-var pb = {
+var fb = {
 	id: "pistol_idle",
 	name: "Pistol idle (low ready)",
 	category: "Shooter",
@@ -33245,26 +33245,8 @@ var pb = {
 	loop: !0,
 	sample: (e) => {
 		let t = {};
-		return $y(t), fb(t, !1), t.Spine = [
+		return Qy(t), db(t, !1), t.Spine = [
 			Math.sin(e / 3 * Math.PI * 2),
-			0,
-			0
-		], {
-			bones: t,
-			root: { ground: !0 },
-			ik: db
-		};
-	}
-}, mb = {
-	id: "pistol_aim",
-	name: "Pistol aim",
-	category: "Shooter",
-	duration: 2.5,
-	loop: !0,
-	sample: (e) => {
-		let t = {};
-		return $y(t), fb(t, !0), t.Spine = [
-			.8 * Math.sin(e / 2.5 * Math.PI * 2),
 			0,
 			0
 		], {
@@ -33273,7 +33255,25 @@ var pb = {
 			ik: ub
 		};
 	}
-}, hb = {
+}, pb = {
+	id: "pistol_aim",
+	name: "Pistol aim",
+	category: "Shooter",
+	duration: 2.5,
+	loop: !0,
+	sample: (e) => {
+		let t = {};
+		return Qy(t), db(t, !0), t.Spine = [
+			.8 * Math.sin(e / 2.5 * Math.PI * 2),
+			0,
+			0
+		], {
+			bones: t,
+			root: { ground: !0 },
+			ik: lb
+		};
+	}
+}, mb = {
 	id: "pistol_fire",
 	name: "Pistol fire",
 	category: "Shooter",
@@ -33281,8 +33281,8 @@ var pb = {
 	loop: !1,
 	sample: (e) => {
 		let t = {};
-		$y(t), fb(t, !0);
-		let n = uv([
+		Qy(t), db(t, !0);
+		let n = lv([
 			0,
 			.04,
 			.14,
@@ -33294,26 +33294,26 @@ var pb = {
 			0
 		])(e), r = (e, t) => ({
 			...e,
-			pos: J(e.pos[0], e.pos[1] + .03 * n, e.pos[2] - .02 * n),
-			dir: J(e.dir[0], e.dir[1] + t * n, e.dir[2])
+			pos: Y(e.pos[0], e.pos[1] + .03 * n, e.pos[2] - .02 * n),
+			dir: Y(e.dir[0], e.dir[1] + t * n, e.dir[2])
 		});
 		return {
 			bones: t,
 			root: { ground: !0 },
 			ik: {
-				Right: r(ub.Right, .45),
-				Left: r(ub.Left, .3)
+				Right: r(lb.Right, .45),
+				Left: r(lb.Left, .3)
 			}
 		};
 	}
-}, gb = {
-	...mb,
+}, hb = {
+	...pb,
 	id: "pistol_aim_one_hand",
 	name: "Pistol aim (one hand)",
 	sample: (e) => {
-		let t = mb.sample(e);
+		let t = pb.sample(e);
 		for (let e of Object.keys(t.bones)) e.startsWith("LeftHand") && delete t.bones[e];
-		return q(t.bones, "Arm", [
+		return J(t.bones, "Arm", [
 			0,
 			0,
 			3
@@ -33321,7 +33321,7 @@ var pb = {
 			0,
 			0,
 			0
-		]), q(t.bones, "ForeArm", [
+		]), J(t.bones, "ForeArm", [
 			12,
 			0,
 			0
@@ -33344,59 +33344,59 @@ var pb = {
 		], {
 			...t,
 			ik: { Right: {
-				...ub.Right,
-				pos: J(-.23, -.16, .46),
-				pole: J(-1, -.8, -.25)
+				...lb.Right,
+				pos: Y(-.23, -.16, .46),
+				pole: Y(-1, -.8, -.25)
 			} },
 			gaze: [0, 0]
 		};
 	}
-}, _b = { Right: {
-	...db.Right,
-	pos: J(-.21, -.36, .17)
-} }, vb = [
+}, gb = { Right: {
+	...ub.Right,
+	pos: Y(-.21, -.36, .17)
+} }, _b = [
+	fb,
 	pb,
 	mb,
 	hb,
-	gb,
-	ab("pistol_walk", "Pistol walk", ly, ub, "pistol", !0),
-	ab("pistol_run", "Pistol run", uy, db, "pistol", !1),
-	ab("pistol_sprint", "Pistol sprint", ob, _b, "pistol", !1),
-	ab("pistol_strafe_left", "Pistol strafe left", py, ub, "pistol", !0),
-	ab("pistol_strafe_right", "Pistol strafe right", my, ub, "pistol", !0)
-], yb = [
-	tb("rifle_idle", "Rifle idle (low ready)", 3, nb, Xy, !1),
-	tb("rifle_aim", "Rifle aim idle", 2.5, nb, Yy, !0),
-	sb(!1),
-	sb(!0),
-	cb,
-	ab("rifle_walk", "Rifle walk (aiming)", ly, Yy, "rifle", !0),
-	ab("rifle_walk_back", "Rifle walk back (aiming)", dy, Yy, "rifle", !0),
-	ab("rifle_strafe_left", "Rifle strafe left (aiming)", py, Yy, "rifle", !0),
-	ab("rifle_strafe_right", "Rifle strafe right (aiming)", my, Yy, "rifle", !0),
-	ab("rifle_run", "Rifle run", uy, Xy, "rifle", !1),
-	ab("rifle_sprint", "Rifle sprint", ob, Zy, "rifle", !1),
-	tb("rifle_crouch_aim", "Crouch aim idle", 2.5, nb, Yy, !0, void 0, !0),
-	tb("rifle_crouch_walk", "Crouch walk (aiming)", 1.2, rb(ib, 1.2), Yy, !0, [
+	ib("pistol_walk", "Pistol walk", cy, lb, "pistol", !0),
+	ib("pistol_run", "Pistol run", ly, ub, "pistol", !1),
+	ib("pistol_sprint", "Pistol sprint", ab, gb, "pistol", !1),
+	ib("pistol_strafe_left", "Pistol strafe left", fy, lb, "pistol", !0),
+	ib("pistol_strafe_right", "Pistol strafe right", py, lb, "pistol", !0)
+], vb = [
+	eb("rifle_idle", "Rifle idle (low ready)", 3, tb, Yy, !1),
+	eb("rifle_aim", "Rifle aim idle", 2.5, tb, Jy, !0),
+	ob(!1),
+	ob(!0),
+	sb,
+	ib("rifle_walk", "Rifle walk (aiming)", cy, Jy, "rifle", !0),
+	ib("rifle_walk_back", "Rifle walk back (aiming)", uy, Jy, "rifle", !0),
+	ib("rifle_strafe_left", "Rifle strafe left (aiming)", fy, Jy, "rifle", !0),
+	ib("rifle_strafe_right", "Rifle strafe right (aiming)", py, Jy, "rifle", !0),
+	ib("rifle_run", "Rifle run", ly, Yy, "rifle", !1),
+	ib("rifle_sprint", "Rifle sprint", ab, Xy, "rifle", !1),
+	eb("rifle_crouch_aim", "Crouch aim idle", 2.5, tb, Jy, !0, void 0, !0),
+	eb("rifle_crouch_walk", "Crouch walk (aiming)", 1.2, nb(rb, 1.2), Jy, !0, [
 		0,
 		0,
 		.8
 	], !0),
-	lb
+	cb
 ];
 //#endregion
 //#region ../vendor/3d-gen/src/core/anim/clips/melee.ts
-function bb(e, t, n, r) {
-	let i = vv(t), a = n[0] * i[0] + n[1] * i[1] + n[2] * i[2], o = vv(J(n[0] - i[0] * a, n[1] - i[1] * a, n[2] - i[2] * a));
+function yb(e, t, n, r) {
+	let i = _v(t), a = n[0] * i[0] + n[1] * i[1] + n[2] * i[2], o = _v(Y(n[0] - i[0] * a, n[1] - i[1] * a, n[2] - i[2] * a));
 	return {
 		pos: e,
 		pole: r,
 		dir: o,
-		palm: _v(i, o)
+		palm: gv(i, o)
 	};
 }
-function xb(e) {
-	q(e, "UpLeg", [
+function bb(e) {
+	J(e, "UpLeg", [
 		14,
 		0,
 		2
@@ -33404,7 +33404,7 @@ function xb(e) {
 		-10,
 		0,
 		2
-	]), q(e, "Leg", [
+	]), J(e, "Leg", [
 		-22,
 		0,
 		0
@@ -33412,7 +33412,7 @@ function xb(e) {
 		-10,
 		0,
 		0
-	]), q(e, "Foot", [
+	]), J(e, "Foot", [
 		6,
 		0,
 		0
@@ -33424,7 +33424,7 @@ function xb(e) {
 		6,
 		0,
 		0
-	], q(e, "Arm", [
+	], J(e, "Arm", [
 		35,
 		0,
 		15
@@ -33432,7 +33432,7 @@ function xb(e) {
 		0,
 		0,
 		0
-	]), q(e, "ForeArm", [
+	]), J(e, "ForeArm", [
 		75,
 		0,
 		0
@@ -33440,9 +33440,9 @@ function xb(e) {
 		0,
 		0,
 		0
-	]), pv(e, ["Left"]), pv(e, ["Right"]);
+	]), fv(e, ["Left"]), fv(e, ["Right"]);
 }
-var Sb = {
+var xb = {
 	id: "sword_idle",
 	name: "Sword idle (guard)",
 	category: "Combat",
@@ -33450,7 +33450,7 @@ var Sb = {
 	loop: !0,
 	sample: (e) => {
 		let t = {};
-		xb(t);
+		bb(t);
 		let n = Math.sin(e / 3 * Math.PI * 2);
 		return t.Spine1 = [
 			n,
@@ -33462,11 +33462,11 @@ var Sb = {
 				ground: !0,
 				lift: 0
 			},
-			thumbs: mv,
-			ik: { Right: bb(J(-.14, -.31 + .01 * n, .32), J(.05, .8, .6), J(0, -.6, .8), J(-1, -.8, -.3)) }
+			thumbs: pv,
+			ik: { Right: yb(Y(-.14, -.31 + .01 * n, .32), Y(.05, .8, .6), Y(0, -.6, .8), Y(-1, -.8, -.3)) }
 		};
 	}
-}, Cb = {
+}, Sb = {
 	id: "sword_slash",
 	name: "Sword slash",
 	category: "Combat",
@@ -33479,8 +33479,8 @@ var Sb = {
 			.45,
 			.6,
 			1
-		], n = (n) => uv(t, n)(e), r = {};
-		return xb(r), r.Hips = [
+		], n = (n) => lv(t, n)(e), r = {};
+		return bb(r), r.Hips = [
 			0,
 			n([
 				0,
@@ -33519,8 +33519,8 @@ var Sb = {
 		], {
 			bones: r,
 			root: { ground: !0 },
-			thumbs: mv,
-			ik: { Right: bb(J(n([
+			thumbs: pv,
+			ik: { Right: yb(Y(n([
 				-.14,
 				-.32,
 				-.05,
@@ -33538,7 +33538,7 @@ var Sb = {
 				.45,
 				.32,
 				.32
-			])), J(n([
+			])), Y(n([
 				.05,
 				-.3,
 				.4,
@@ -33556,7 +33556,7 @@ var Sb = {
 				.9,
 				.6,
 				.6
-			])), J(n([
+			])), Y(n([
 				0,
 				.3,
 				.6,
@@ -33574,22 +33574,22 @@ var Sb = {
 				.2,
 				-.2,
 				.8
-			])), J(-1, -.6, -.3)) }
+			])), Y(-1, -.6, -.3)) }
 		};
 	}
-}, wb = {
+}, Cb = {
 	id: "sword_block",
 	name: "Sword block",
 	category: "Combat",
 	duration: .8,
 	loop: !1,
 	sample: (e) => {
-		let t = (t) => uv([
+		let t = (t) => lv([
 			0,
 			.2,
 			.8
 		], t)(e), n = {};
-		return xb(n), n.Spine1 = [
+		return bb(n), n.Spine1 = [
 			t([
 				0,
 				-6,
@@ -33608,8 +33608,8 @@ var Sb = {
 		], {
 			bones: n,
 			root: { ground: !0 },
-			thumbs: mv,
-			ik: { Right: bb(J(t([
+			thumbs: pv,
+			ik: { Right: yb(Y(t([
 				-.14,
 				-.2,
 				-.2
@@ -33621,7 +33621,7 @@ var Sb = {
 				.32,
 				.28,
 				.28
-			])), J(t([
+			])), Y(t([
 				.05,
 				1,
 				1
@@ -33633,23 +33633,23 @@ var Sb = {
 				.6,
 				.05,
 				.05
-			])), J(0, 1, .3), J(-1, -.4, -.3)) }
+			])), Y(0, 1, .3), Y(-1, -.4, -.3)) }
 		};
 	}
-}, Tb = {
-	pos: J(-.14, -.31, .32),
-	blade: J(.05, .8, .6),
-	edge: J(0, -.6, .8),
-	pole: J(-1, -.8, -.3)
+}, wb = {
+	pos: Y(-.14, -.31, .32),
+	blade: Y(.05, .8, .6),
+	edge: Y(0, -.6, .8),
+	pole: Y(-1, -.8, -.3)
 };
-function Eb(e, t, n, r) {
-	let i = (r) => uv(e, t.map(r))(n), a = (e) => e.pole ?? r;
-	return bb(J(i((e) => e.pos[0]), i((e) => e.pos[1]), i((e) => e.pos[2])), J(i((e) => e.blade[0]), i((e) => e.blade[1]), i((e) => e.blade[2])), J(i((e) => e.edge[0]), i((e) => e.edge[1]), i((e) => e.edge[2])), J(i((e) => a(e)[0]), i((e) => a(e)[1]), i((e) => a(e)[2])));
+function Tb(e, t, n, r) {
+	let i = (r) => lv(e, t.map(r))(n), a = (e) => e.pole ?? r;
+	return yb(Y(i((e) => e.pos[0]), i((e) => e.pos[1]), i((e) => e.pos[2])), Y(i((e) => e.blade[0]), i((e) => e.blade[1]), i((e) => e.blade[2])), Y(i((e) => e.edge[0]), i((e) => e.edge[1]), i((e) => e.edge[2])), Y(i((e) => a(e)[0]), i((e) => a(e)[1]), i((e) => a(e)[2])));
 }
-var Db = [
+var Eb = [
+	xb,
 	Sb,
 	Cb,
-	wb,
 	{
 		id: "sword_combo",
 		name: "Sword combo (three cuts)",
@@ -33669,8 +33669,8 @@ var Db = [
 				1.54,
 				1.68,
 				2.1
-			], n = (n) => uv(t, n)(e), r = {};
-			return xb(r), r.Hips = [
+			], n = (n) => lv(t, n)(e), r = {};
+			return bb(r), r.Hips = [
 				0,
 				n([
 					0,
@@ -33745,56 +33745,56 @@ var Db = [
 			], {
 				bones: r,
 				root: { ground: !0 },
-				thumbs: mv,
-				ik: { Right: Eb(t, [
-					Tb,
+				thumbs: pv,
+				ik: { Right: Tb(t, [
+					wb,
 					{
-						pos: J(-.32, .12, .05),
-						blade: J(-.3, .6, -.7),
-						edge: J(.3, .6, .5)
+						pos: Y(-.32, .12, .05),
+						blade: Y(-.3, .6, -.7),
+						edge: Y(.3, .6, .5)
 					},
 					{
-						pos: J(-.05, -.2, .45),
-						blade: J(.4, -.1, .9),
-						edge: J(.6, -.5, .2)
+						pos: Y(-.05, -.2, .45),
+						blade: Y(.4, -.1, .9),
+						edge: Y(.6, -.5, .2)
 					},
 					{
-						pos: J(.16, -.5, .32),
-						blade: J(.6, -.5, .6),
-						edge: J(.5, -.6, -.2)
+						pos: Y(.16, -.5, .32),
+						blade: Y(.6, -.5, .6),
+						edge: Y(.5, -.6, -.2)
 					},
 					{
-						pos: J(.18, -.12, .22),
-						blade: J(.8, .2, -.2),
-						edge: J(-.6, 0, .6)
+						pos: Y(.18, -.12, .22),
+						blade: Y(.8, .2, -.2),
+						edge: Y(-.6, 0, .6)
 					},
 					{
-						pos: J(-.02, -.16, .5),
-						blade: J(0, .1, 1),
-						edge: J(-1, 0, 0)
+						pos: Y(-.02, -.16, .5),
+						blade: Y(0, .1, 1),
+						edge: Y(-1, 0, 0)
 					},
 					{
-						pos: J(-.32, -.2, .28),
-						blade: J(-.8, 0, .5),
-						edge: J(-.5, 0, -.6)
+						pos: Y(-.32, -.2, .28),
+						blade: Y(-.8, 0, .5),
+						edge: Y(-.5, 0, -.6)
 					},
 					{
-						pos: J(-.1, .24, .08),
-						blade: J(0, .55, -.8),
-						edge: J(0, .8, .5)
+						pos: Y(-.1, .24, .08),
+						blade: Y(0, .55, -.8),
+						edge: Y(0, .8, .5)
 					},
 					{
-						pos: J(-.05, -.12, .48),
-						blade: J(0, .25, 1),
-						edge: J(0, -1, .2)
+						pos: Y(-.05, -.12, .48),
+						blade: Y(0, .25, 1),
+						edge: Y(0, -1, .2)
 					},
 					{
-						pos: J(-.05, -.42, .42),
-						blade: J(0, -.6, .8),
-						edge: J(0, -.8, -.6)
+						pos: Y(-.05, -.42, .42),
+						blade: Y(0, -.6, .8),
+						edge: Y(0, -.8, -.6)
 					},
-					Tb
-				], e, J(-1, -.6, -.3)) },
+					wb
+				], e, Y(-1, -.6, -.3)) },
 				plant: {
 					Left: 1,
 					Right: 1
@@ -33815,8 +33815,8 @@ var Db = [
 				.46,
 				.62,
 				1.1
-			], n = (n) => uv(t, n)(e), r = {};
-			xb(r);
+			], n = (n) => lv(t, n)(e), r = {};
+			bb(r);
 			let i = n([
 				0,
 				-.2,
@@ -33824,7 +33824,7 @@ var Db = [
 				1,
 				0
 			]);
-			q(r, "UpLeg", [
+			J(r, "UpLeg", [
 				14 + 22 * i,
 				0,
 				2
@@ -33832,7 +33832,7 @@ var Db = [
 				-10 - 10 * i,
 				0,
 				2
-			]), q(r, "Leg", [
+			]), J(r, "Leg", [
 				-22 - 20 * i,
 				0,
 				0
@@ -33840,7 +33840,7 @@ var Db = [
 				-10 + 6 * i,
 				0,
 				0
-			]), q(r, "Foot", [
+			]), J(r, "Foot", [
 				6 + 8 * i,
 				0,
 				0
@@ -33874,23 +33874,23 @@ var Db = [
 				0
 			];
 			let a = [
-				Tb,
+				wb,
 				{
-					pos: J(-.24, -.26, .1),
-					blade: J(.15, .32, 1),
-					edge: J(0, -1, .3)
+					pos: Y(-.24, -.26, .1),
+					blade: Y(.15, .32, 1),
+					edge: Y(0, -1, .3)
 				},
 				{
-					pos: J(-.06, -.18, .62),
-					blade: J(0, .5, 1),
-					edge: J(0, -1, .5)
+					pos: Y(-.06, -.18, .62),
+					blade: Y(0, .5, 1),
+					edge: Y(0, -1, .5)
 				},
 				{
-					pos: J(-.06, -.19, .6),
-					blade: J(0, .5, 1),
-					edge: J(0, -1, .5)
+					pos: Y(-.06, -.19, .6),
+					blade: Y(0, .5, 1),
+					edge: Y(0, -1, .5)
 				},
-				Tb
+				wb
 			];
 			return {
 				bones: r,
@@ -33898,33 +33898,33 @@ var Db = [
 					ground: !0,
 					z: .08 * i
 				},
-				thumbs: mv,
-				ik: { Right: Eb(t, a, e, J(-1, -.7, -.2)) },
+				thumbs: pv,
+				ik: { Right: Tb(t, a, e, Y(-1, -.7, -.2)) },
 				plant: { Right: 1 }
 			};
 		}
 	}
-], Ob = (e, t) => (n) => uv(e, n)(t), kb = {
-	pos: J(.11, 0, .3),
-	pole: J(.5, -1, 0),
-	dir: J(-.45, .8, .4),
-	palm: J(-1, 0, 0)
-}, Ab = {
-	pos: J(-.08, .02, .22),
-	pole: J(-.5, -1, 0),
-	dir: J(.4, .85, .3),
-	palm: J(1, 0, 0)
-}, jb = (e, t, n) => J(e[0] + (t[0] - e[0]) * n, e[1] + (t[1] - e[1]) * n, e[2] + (t[2] - e[2]) * n);
-function Mb(e, t, n) {
+], Db = (e, t) => (n) => lv(e, n)(t), Ob = {
+	pos: Y(.11, 0, .3),
+	pole: Y(.5, -1, 0),
+	dir: Y(-.45, .8, .4),
+	palm: Y(-1, 0, 0)
+}, kb = {
+	pos: Y(-.08, .02, .22),
+	pole: Y(-.5, -1, 0),
+	dir: Y(.4, .85, .3),
+	palm: Y(1, 0, 0)
+}, Ab = (e, t, n) => Y(e[0] + (t[0] - e[0]) * n, e[1] + (t[1] - e[1]) * n, e[2] + (t[2] - e[2]) * n);
+function jb(e, t, n) {
 	return {
-		pos: jb(e.pos, t.pos, n),
-		pole: jb(e.pole, t.pole, n),
-		dir: jb(e.dir, t.dir, n),
-		palm: jb(e.palm, t.palm, n)
+		pos: Ab(e.pos, t.pos, n),
+		pole: Ab(e.pole, t.pole, n),
+		dir: Ab(e.dir, t.dir, n),
+		palm: Ab(e.palm, t.palm, n)
 	};
 }
-function Nb(e, t = 0) {
-	q(e, "UpLeg", [
+function Mb(e, t = 0) {
+	J(e, "UpLeg", [
 		16 + 3 * t,
 		0,
 		4
@@ -33932,7 +33932,7 @@ function Nb(e, t = 0) {
 		-12 + 3 * t,
 		0,
 		6
-	]), q(e, "Leg", [
+	]), J(e, "Leg", [
 		-24 - 6 * t,
 		0,
 		0
@@ -33940,7 +33940,7 @@ function Nb(e, t = 0) {
 		-14 - 6 * t,
 		0,
 		0
-	]), q(e, "Foot", [
+	]), J(e, "Foot", [
 		8 + 3 * t,
 		0,
 		0
@@ -33964,19 +33964,19 @@ function Nb(e, t = 0) {
 		-4,
 		4,
 		0
-	], pv(e);
+	], fv(e);
 }
-var Pb = (e, t, n = { ground: !0 }, r = {
+var Nb = (e, t, n = { ground: !0 }, r = {
 	Left: 1,
 	Right: 1
 }) => ({
 	bones: e,
 	root: n,
 	ik: t,
-	thumbs: mv,
+	thumbs: pv,
 	gaze: [0, 0],
 	plant: r
-}), Fb = (e, t, n) => uv([
+}), Pb = (e, t, n) => lv([
 	0,
 	t,
 	n,
@@ -33986,7 +33986,7 @@ var Pb = (e, t, n = { ground: !0 }, r = {
 	0,
 	0,
 	1
-])(e), Ib = {
+])(e), Fb = {
 	id: "fight_idle",
 	name: "Fighting stance",
 	category: "Combat",
@@ -33994,16 +33994,16 @@ var Pb = (e, t, n = { ground: !0 }, r = {
 	loop: !0,
 	sample: (e) => {
 		let t = {};
-		return Nb(t, Math.sin(e / 2 * Math.PI * 2 * 2) ** 2), t.Spine1 = [
+		return Mb(t, Math.sin(e / 2 * Math.PI * 2 * 2) ** 2), t.Spine1 = [
 			4,
 			-10 + 3 * Math.sin(e / 2 * Math.PI * 2),
 			0
-		], Pb(t, {
-			Left: kb,
-			Right: Ab
+		], Nb(t, {
+			Left: Ob,
+			Right: kb
 		});
 	}
-}, Lb = {
+}, Ib = {
 	id: "punch_combo",
 	name: "Punch combo (jab, cross, hook)",
 	category: "Combat",
@@ -34011,8 +34011,8 @@ var Pb = (e, t, n = { ground: !0 }, r = {
 	loop: !1,
 	sample: (e) => {
 		let t = {};
-		Nb(t);
-		let n = Ob([
+		Mb(t);
+		let n = Db([
 			0,
 			.13,
 			.27,
@@ -34049,7 +34049,7 @@ var Pb = (e, t, n = { ground: !0 }, r = {
 			-4,
 			4 - r * .4,
 			0
-		], q(t, "UpLeg", [
+		], J(t, "UpLeg", [
 			16,
 			0,
 			4
@@ -34083,20 +34083,20 @@ var Pb = (e, t, n = { ground: !0 }, r = {
 			0
 		];
 		let i = {
-			pos: J(.15, .02, .56),
-			pole: J(.4, -1, 0),
-			dir: J(0, .05, 1),
-			palm: J(0, -1, 0)
+			pos: Y(.15, .02, .56),
+			pole: Y(.4, -1, 0),
+			dir: Y(0, .05, 1),
+			palm: Y(0, -1, 0)
 		}, a = {
-			pos: J(-.22, .02, .54),
-			pole: J(-.4, -1, 0),
-			dir: J(.15, .05, 1),
-			palm: J(0, -1, 0)
+			pos: Y(-.22, .02, .54),
+			pole: Y(-.4, -1, 0),
+			dir: Y(.15, .05, 1),
+			palm: Y(0, -1, 0)
 		}, o = {
-			pos: J(.3, .02, .33),
-			pole: J(1, .3, .2),
-			dir: J(-.65, 0, .76),
-			palm: J(0, -1, 0)
+			pos: Y(.3, .02, .33),
+			pole: Y(1, .3, .2),
+			dir: Y(-.65, 0, .76),
+			palm: Y(0, -1, 0)
 		}, s = n([
 			0,
 			1,
@@ -34128,12 +34128,12 @@ var Pb = (e, t, n = { ground: !0 }, r = {
 			.3,
 			0
 		]);
-		return Pb(t, {
-			Left: s > .001 ? Mb(kb, i, s) : Mb(kb, o, l),
-			Right: Mb(Ab, a, c)
+		return Nb(t, {
+			Left: s > .001 ? jb(Ob, i, s) : jb(Ob, o, l),
+			Right: jb(kb, a, c)
 		});
 	}
-}, Rb = {
+}, Lb = {
 	id: "kick_front",
 	name: "Front kick",
 	category: "Combat",
@@ -34141,8 +34141,8 @@ var Pb = (e, t, n = { ground: !0 }, r = {
 	loop: !1,
 	sample: (e) => {
 		let t = {};
-		Nb(t);
-		let n = Ob([
+		Mb(t);
+		let n = Db([
 			0,
 			.28,
 			.44,
@@ -34150,7 +34150,7 @@ var Pb = (e, t, n = { ground: !0 }, r = {
 			.78,
 			1.1
 		], e);
-		return q(t, "UpLeg", [
+		return J(t, "UpLeg", [
 			16,
 			0,
 			4
@@ -34165,7 +34165,7 @@ var Pb = (e, t, n = { ground: !0 }, r = {
 			]),
 			0,
 			6
-		]), q(t, "Leg", [
+		]), J(t, "Leg", [
 			n([
 				-24,
 				-20,
@@ -34220,18 +34220,18 @@ var Pb = (e, t, n = { ground: !0 }, r = {
 				0
 			]),
 			0
-		], Pb(t, {
-			Left: kb,
-			Right: Ab
+		], Nb(t, {
+			Left: Ob,
+			Right: kb
 		}, { ground: !0 }, {
 			Left: 1,
-			Right: Fb(e, .1, .98)
+			Right: Pb(e, .1, .98)
 		});
 	}
-}, zb = [.1, .14], Bb = [
+}, Rb = [.1, .14], zb = [
+	Fb,
 	Ib,
 	Lb,
-	Rb,
 	{
 		id: "kick_roundhouse",
 		name: "Roundhouse kick",
@@ -34240,8 +34240,8 @@ var Pb = (e, t, n = { ground: !0 }, r = {
 		loop: !1,
 		sample: (e) => {
 			let t = {};
-			Nb(t);
-			let n = Ob([
+			Mb(t);
+			let n = Db([
 				0,
 				.32,
 				.56,
@@ -34256,7 +34256,7 @@ var Pb = (e, t, n = { ground: !0 }, r = {
 				36,
 				0
 			]), i = r * Math.PI / 180;
-			q(t, "UpLeg", [
+			J(t, "UpLeg", [
 				16,
 				0,
 				4
@@ -34278,7 +34278,7 @@ var Pb = (e, t, n = { ground: !0 }, r = {
 					30,
 					6
 				])
-			]), q(t, "Leg", [
+			]), J(t, "Leg", [
 				n([
 					-24,
 					-14,
@@ -34367,10 +34367,10 @@ var Pb = (e, t, n = { ground: !0 }, r = {
 					0
 				])
 			];
-			let a = zb[0] - (zb[0] * Math.cos(i) + zb[1] * Math.sin(i)), o = zb[1] - (-zb[0] * Math.sin(i) + zb[1] * Math.cos(i));
-			return Pb(t, {
-				Left: kb,
-				Right: Ab
+			let a = Rb[0] - (Rb[0] * Math.cos(i) + Rb[1] * Math.sin(i)), o = Rb[1] - (-Rb[0] * Math.sin(i) + Rb[1] * Math.cos(i));
+			return Nb(t, {
+				Left: Ob,
+				Right: kb
 			}, {
 				ground: !0,
 				yaw: r,
@@ -34378,7 +34378,7 @@ var Pb = (e, t, n = { ground: !0 }, r = {
 				z: o
 			}, {
 				Left: 1,
-				Right: Fb(e, .12, 1.26)
+				Right: Pb(e, .12, 1.26)
 			});
 		}
 	},
@@ -34389,7 +34389,7 @@ var Pb = (e, t, n = { ground: !0 }, r = {
 		duration: .8,
 		loop: !1,
 		sample: (e) => {
-			let t = {}, n = Ob([
+			let t = {}, n = Db([
 				0,
 				.12,
 				.24,
@@ -34408,7 +34408,7 @@ var Pb = (e, t, n = { ground: !0 }, r = {
 				.2,
 				0
 			]);
-			Nb(t, .6 * r), t.Spine = [
+			Mb(t, .6 * r), t.Spine = [
 				6 - 10 * i,
 				0,
 				0
@@ -34422,27 +34422,27 @@ var Pb = (e, t, n = { ground: !0 }, r = {
 				0
 			];
 			let a = {
-				pos: J(.075, .08, .24),
-				pole: J(.4, -1, .3),
-				dir: J(-.1, 1, .15),
-				palm: J(0, 0, -1)
+				pos: Y(.075, .08, .24),
+				pole: Y(.4, -1, .3),
+				dir: Y(-.1, 1, .15),
+				palm: Y(0, 0, -1)
 			}, o = {
-				pos: J(-.075, .09, .23),
-				pole: J(-.4, -1, .3),
-				dir: J(.1, 1, .15),
-				palm: J(0, 0, -1)
+				pos: Y(-.075, .09, .23),
+				pole: Y(-.4, -1, .3),
+				dir: Y(.1, 1, .15),
+				palm: Y(0, 0, -1)
 			};
-			return Pb(t, {
-				Left: Mb(kb, a, r),
-				Right: Mb(Ab, o, r)
+			return Nb(t, {
+				Left: jb(Ob, a, r),
+				Right: jb(kb, o, r)
 			}, {
 				ground: !0,
 				z: -.04 * i
 			});
 		}
 	}
-], Vb = (e, t) => (n) => uv(e, n)(t);
-function Hb(e) {
+], Bb = (e, t) => (n) => lv(e, n)(t);
+function Vb(e) {
 	return {
 		id: `hit_${e}`,
 		name: {
@@ -34455,7 +34455,7 @@ function Hb(e) {
 		duration: .8,
 		loop: !1,
 		sample: (t) => {
-			let n = Vb([
+			let n = Bb([
 				0,
 				.1,
 				.32,
@@ -34484,7 +34484,7 @@ function Hb(e) {
 					(e === "front" ? -18 : 22) * r,
 					8 * r,
 					0
-				], q(i, "Arm", [
+				], J(i, "Arm", [
 					(e === "front" ? 24 : -20) * r,
 					0,
 					3 + 18 * r
@@ -34492,7 +34492,7 @@ function Hb(e) {
 					(e === "front" ? 20 : -18) * r,
 					0,
 					3 + 20 * r
-				]), q(i, "ForeArm", [
+				]), J(i, "ForeArm", [
 					12 + 28 * r,
 					0,
 					0
@@ -34507,7 +34507,7 @@ function Hb(e) {
 					1,
 					0
 				]);
-				q(i, "UpLeg", [
+				J(i, "UpLeg", [
 					0,
 					0,
 					0
@@ -34515,7 +34515,7 @@ function Hb(e) {
 					(e === "front" ? -14 : 26) * a,
 					0,
 					0
-				]), q(i, "Leg", [
+				]), J(i, "Leg", [
 					-3,
 					0,
 					0
@@ -34557,7 +34557,7 @@ function Hb(e) {
 					0,
 					3 + 28 * r
 				];
-				e === "left" ? q(i, "Arm", o, s) : q(i, "Arm", s, o), q(i, "ForeArm", [
+				e === "left" ? J(i, "Arm", o, s) : J(i, "Arm", s, o), J(i, "ForeArm", [
 					12 + 30 * r,
 					0,
 					0
@@ -34572,7 +34572,7 @@ function Hb(e) {
 					1,
 					0
 				]);
-				e === "left" ? q(i, "UpLeg", [
+				e === "left" ? J(i, "UpLeg", [
 					0,
 					0,
 					0
@@ -34580,7 +34580,7 @@ function Hb(e) {
 					0,
 					0,
 					12 * c
-				]) : q(i, "UpLeg", [
+				]) : J(i, "UpLeg", [
 					0,
 					0,
 					12 * c
@@ -34595,7 +34595,7 @@ function Hb(e) {
 					.07
 				]);
 			}
-			return fv(i, 14 + 16 * r), {
+			return dv(i, 14 + 16 * r), {
 				bones: i,
 				root: {
 					ground: !0,
@@ -34606,7 +34606,7 @@ function Hb(e) {
 		}
 	};
 }
-var Ub = {
+var Hb = {
 	drop: 1,
 	pitch: -88,
 	z: -.46,
@@ -34622,14 +34622,14 @@ var Ub = {
 	arm: [-6, -4],
 	armOut: [24, 28],
 	foreArm: [8, 10]
-}, Wb = {
+}, Ub = {
 	id: "knockdown",
 	name: "Knockdown",
 	category: "Reactions",
 	duration: 1.4,
 	loop: !1,
 	sample: (e) => {
-		let t = Vb([
+		let t = Bb([
 			0,
 			.12,
 			.4,
@@ -34699,7 +34699,7 @@ var Ub = {
 				0
 			]
 		};
-		return q(n, "UpLeg", [
+		return J(n, "UpLeg", [
 			t([
 				0,
 				-6,
@@ -34739,7 +34739,7 @@ var Ub = {
 				10,
 				10
 			])
-		]), q(n, "Leg", [
+		]), J(n, "Leg", [
 			t([
 				-3,
 				-10,
@@ -34763,7 +34763,7 @@ var Ub = {
 			]),
 			0,
 			0
-		]), q(n, "Foot", [
+		]), J(n, "Foot", [
 			t([
 				0,
 				0,
@@ -34787,7 +34787,7 @@ var Ub = {
 			]),
 			0,
 			0
-		]), q(n, "Arm", [
+		]), J(n, "Arm", [
 			t([
 				0,
 				50,
@@ -34827,7 +34827,7 @@ var Ub = {
 				28,
 				28
 			])
-		]), q(n, "ForeArm", [
+		]), J(n, "ForeArm", [
 			t([
 				12,
 				40,
@@ -34851,7 +34851,7 @@ var Ub = {
 			]),
 			0,
 			0
-		]), fv(n, t([
+		]), dv(n, t([
 			14,
 			34,
 			28,
@@ -34893,14 +34893,14 @@ var Ub = {
 			}
 		};
 	}
-}, Gb = {
+}, Wb = {
 	id: "death_backward",
 	name: "Death (fall backward)",
 	category: "Reactions",
 	duration: 1.8,
 	loop: !1,
 	sample: (e) => {
-		let t = Vb([
+		let t = Bb([
 			0,
 			.25,
 			.6,
@@ -34964,7 +34964,7 @@ var Ub = {
 				0
 			]
 		};
-		return q(n, "UpLeg", [
+		return J(n, "UpLeg", [
 			t([
 				0,
 				30,
@@ -35000,7 +35000,7 @@ var Ub = {
 				12,
 				12
 			])
-		]), q(n, "Leg", [
+		]), J(n, "Leg", [
 			t([
 				0,
 				-50,
@@ -35022,7 +35022,7 @@ var Ub = {
 			]),
 			0,
 			0
-		]), q(n, "Foot", [
+		]), J(n, "Foot", [
 			t([
 				0,
 				12,
@@ -35044,7 +35044,7 @@ var Ub = {
 			]),
 			0,
 			0
-		]), q(n, "Arm", [
+		]), J(n, "Arm", [
 			t([
 				0,
 				15,
@@ -35080,7 +35080,7 @@ var Ub = {
 				44,
 				42
 			])
-		]), q(n, "ForeArm", [
+		]), J(n, "ForeArm", [
 			t([
 				12,
 				30,
@@ -35102,7 +35102,7 @@ var Ub = {
 			]),
 			0,
 			0
-		]), fv(n, t([
+		]), dv(n, t([
 			14,
 			24,
 			26,
@@ -35140,7 +35140,7 @@ var Ub = {
 			}
 		};
 	}
-}, Kb = {
+}, Gb = {
 	id: "death_forward",
 	name: "Death (fall forward)",
 	category: "Reactions",
@@ -35154,7 +35154,7 @@ var Ub = {
 			.8,
 			.95,
 			1.7
-		], n = (n) => uv(t, n)(e), r = {
+		], n = (n) => lv(t, n)(e), r = {
 			Spine: [
 				n([
 					0,
@@ -35211,7 +35211,7 @@ var Ub = {
 				0
 			]
 		};
-		return q(r, "UpLeg", [
+		return J(r, "UpLeg", [
 			n([
 				0,
 				40,
@@ -35247,7 +35247,7 @@ var Ub = {
 				8,
 				8
 			])
-		]), q(r, "Leg", [
+		]), J(r, "Leg", [
 			n([
 				0,
 				-60,
@@ -35269,7 +35269,7 @@ var Ub = {
 			]),
 			0,
 			0
-		]), q(r, "Foot", [
+		]), J(r, "Foot", [
 			n([
 				0,
 				10,
@@ -35291,7 +35291,7 @@ var Ub = {
 			]),
 			0,
 			0
-		]), q(r, "Arm", [
+		]), J(r, "Arm", [
 			n([
 				0,
 				30,
@@ -35327,7 +35327,7 @@ var Ub = {
 				25,
 				24
 			])
-		]), q(r, "ForeArm", [
+		]), J(r, "ForeArm", [
 			n([
 				12,
 				30,
@@ -35349,7 +35349,7 @@ var Ub = {
 			]),
 			0,
 			0
-		]), fv(r, n([
+		]), dv(r, n([
 			14,
 			30,
 			20,
@@ -35387,21 +35387,21 @@ var Ub = {
 			}
 		};
 	}
-}, qb = {
+}, Kb = {
 	id: "get_up_face_up",
 	name: "Get up (from back)",
 	category: "Reactions",
 	duration: 2.2,
 	loop: !1,
 	sample: (e) => {
-		let t = Vb([
+		let t = Bb([
 			0,
 			.55,
 			1,
 			1.45,
 			1.85,
 			2.2
-		], e), n = Ub, r = {
+		], e), n = Hb, r = {
 			Spine: [
 				t([
 					n.spine[0],
@@ -35458,7 +35458,7 @@ var Ub = {
 				0
 			]
 		};
-		return q(r, "UpLeg", [
+		return J(r, "UpLeg", [
 			t([
 				n.upLeg[0],
 				80,
@@ -35494,7 +35494,7 @@ var Ub = {
 				4,
 				0
 			])
-		]), q(r, "Leg", [
+		]), J(r, "Leg", [
 			t([
 				n.leg[0],
 				-6,
@@ -35516,7 +35516,7 @@ var Ub = {
 			]),
 			0,
 			0
-		]), q(r, "Foot", [
+		]), J(r, "Foot", [
 			t([
 				n.foot[0],
 				-10,
@@ -35538,7 +35538,7 @@ var Ub = {
 			]),
 			0,
 			0
-		]), q(r, "Arm", [
+		]), J(r, "Arm", [
 			t([
 				n.arm[0],
 				-40,
@@ -35574,7 +35574,7 @@ var Ub = {
 				8,
 				3
 			])
-		]), q(r, "ForeArm", [
+		]), J(r, "ForeArm", [
 			t([
 				n.foreArm[0],
 				6,
@@ -35596,7 +35596,7 @@ var Ub = {
 			]),
 			0,
 			0
-		]), fv(r, t([
+		]), dv(r, t([
 			18,
 			10,
 			16,
@@ -35634,15 +35634,15 @@ var Ub = {
 			}
 		};
 	}
-}, Jb = [
-	Hb("front"),
-	Hb("back"),
-	Hb("left"),
-	Hb("right"),
+}, qb = [
+	Vb("front"),
+	Vb("back"),
+	Vb("left"),
+	Vb("right"),
+	Ub,
+	Gb,
 	Wb,
 	Kb,
-	Gb,
-	qb,
 	{
 		id: "get_up_face_down",
 		name: "Get up (from front)",
@@ -35650,7 +35650,7 @@ var Ub = {
 		duration: 2.2,
 		loop: !1,
 		sample: (e) => {
-			let t = Vb([
+			let t = Bb([
 				0,
 				.5,
 				.95,
@@ -35714,7 +35714,7 @@ var Ub = {
 					0
 				]
 			};
-			return q(n, "UpLeg", [
+			return J(n, "UpLeg", [
 				t([
 					-2,
 					-4,
@@ -35750,7 +35750,7 @@ var Ub = {
 					3,
 					0
 				])
-			]), q(n, "Leg", [
+			]), J(n, "Leg", [
 				t([
 					-6,
 					-8,
@@ -35772,7 +35772,7 @@ var Ub = {
 				]),
 				0,
 				0
-			]), q(n, "Foot", [
+			]), J(n, "Foot", [
 				t([
 					-40,
 					-40,
@@ -35794,7 +35794,7 @@ var Ub = {
 				]),
 				0,
 				0
-			]), q(n, "Arm", [
+			]), J(n, "Arm", [
 				t([
 					160,
 					82,
@@ -35830,7 +35830,7 @@ var Ub = {
 					4,
 					3
 				])
-			]), q(n, "ForeArm", [
+			]), J(n, "ForeArm", [
 				t([
 					20,
 					6,
@@ -35852,7 +35852,7 @@ var Ub = {
 				]),
 				0,
 				0
-			]), fv(n, t([
+			]), dv(n, t([
 				15,
 				6,
 				6,
@@ -35891,8 +35891,8 @@ var Ub = {
 			};
 		}
 	}
-], Yb = (e, t) => (n) => uv(e, n)(t);
-function Xb(e, t, n) {
+], Jb = (e, t) => (n) => lv(e, n)(t);
+function Yb(e, t, n) {
 	let r = t.startsWith("Right") ? [
 		n[0],
 		-n[1],
@@ -35908,7 +35908,7 @@ function Xb(e, t, n) {
 		i[2] + r[2]
 	];
 }
-function Zb(e, t, n, r, i, a, o) {
+function Xb(e, t, n, r, i, a, o) {
 	return {
 		id: t,
 		name: n,
@@ -35928,33 +35928,33 @@ function Zb(e, t, n, r, i, a, o) {
 		}
 	};
 }
-var Qb = {
-	pos: J(-.05, -.2, .17),
-	pole: J(-1, -.6, 0),
-	dir: J(.9, .2, .3),
-	palm: J(0, 0, -1)
+var Zb = {
+	pos: Y(-.05, -.2, .17),
+	pole: Y(-1, -.6, 0),
+	dir: Y(.9, .2, .3),
+	palm: Y(0, 0, -1)
+}, Qb = {
+	pos: Y(.06, -.42, .16),
+	pole: Y(1, -.5, 0),
+	dir: Y(-.85, -.3, .4),
+	palm: Y(0, 0, -1)
 }, $b = {
-	pos: J(.06, -.42, .16),
-	pole: J(1, -.5, 0),
-	dir: J(-.85, -.3, .4),
-	palm: J(0, 0, -1)
+	pos: Y(-.08, -.36, .17),
+	pole: Y(-1, -.5, 0),
+	dir: Y(.85, -.3, .4),
+	palm: Y(0, 0, -1)
 }, ex = {
-	pos: J(-.08, -.36, .17),
-	pole: J(-1, -.5, 0),
-	dir: J(.85, -.3, .4),
-	palm: J(0, 0, -1)
-}, tx = {
-	pos: J(-.14, -.19, .2),
-	pole: J(.4, -.5, 1),
-	dir: J(-1, -.1, -.25),
-	palm: J(-.25, 0, -1)
-}, nx = [
-	Zb(Gb, "shot_head", "Shot in the head", 1.5, [{
+	pos: Y(-.14, -.19, .2),
+	pole: Y(.4, -.5, 1),
+	dir: Y(-1, -.1, -.25),
+	palm: Y(-.25, 0, -1)
+}, tx = [
+	Xb(Wb, "shot_head", "Shot in the head", 1.5, [{
 		t: .05,
 		bone: "Head",
-		dir: J(0, .05, -1),
+		dir: Y(0, .05, -1),
 		pool: .8
-	}], (e) => uv([
+	}], (e) => lv([
 		0,
 		.05,
 		1.5
@@ -35963,7 +35963,7 @@ var Qb = {
 		.02,
 		1.8
 	])(e), (e, t) => {
-		let n = Yb([
+		let n = Jb([
 			0,
 			.05,
 			.12,
@@ -35976,27 +35976,27 @@ var Qb = {
 			.3,
 			0
 		]);
-		Xb(t, "Head", [
+		Yb(t, "Head", [
 			-34 * n,
 			0,
 			0
-		]), Xb(t, "Neck", [
+		]), Yb(t, "Neck", [
 			-16 * n,
 			0,
 			0
-		]), Xb(t, "Spine1", [
+		]), Yb(t, "Spine1", [
 			-8 * n,
 			0,
 			0
-		]), fv(t, 20);
+		]), dv(t, 20);
 	}),
-	Zb(Gb, "shot_chest", "Shot in the chest", 2.6, [{
+	Xb(Wb, "shot_chest", "Shot in the chest", 2.6, [{
 		t: .06,
 		bone: "Spine2",
-		dir: J(0, 0, -1),
+		dir: Y(0, 0, -1),
 		pool: 1.7
 	}], (e) => Math.max(0, Math.min(1.8, e - .8)), (e, t, n) => {
-		let r = Yb([
+		let r = Jb([
 			0,
 			.06,
 			.16,
@@ -36021,27 +36021,27 @@ var Qb = {
 			.3,
 			0
 		]);
-		return Xb(t, "Spine", [
+		return Yb(t, "Spine", [
 			-14 * i + 6 * a,
 			0,
 			0
-		]), Xb(t, "Spine1", [
+		]), Yb(t, "Spine1", [
 			-10 * i + 6 * a,
 			0,
 			0
-		]), Xb(t, "Head", [
+		]), Yb(t, "Head", [
 			-14 * i + 10 * a,
 			0,
 			0
-		]), Xb(t, "RightUpLeg", [
+		]), Yb(t, "RightUpLeg", [
 			-16 * a,
 			0,
 			0
-		]), Xb(t, "RightLeg", [
+		]), Yb(t, "RightLeg", [
 			-14 * a,
 			0,
 			0
-		]), Xb(t, "LeftArm", [
+		]), Yb(t, "LeftArm", [
 			20 * i,
 			0,
 			18 * i
@@ -36053,17 +36053,17 @@ var Qb = {
 			1,
 			1,
 			1
-		]) * (1 - dv((e - 1.2) / .8)), fv(t, 18), {
-			ik: { Right: Qb },
-			ikWeight: { Right: dv((e - .12) / .25) * (1 - dv((e - 1.25) / .45)) }
+		]) * (1 - uv((e - 1.2) / .8)), dv(t, 18), {
+			ik: { Right: Zb },
+			ikWeight: { Right: uv((e - .12) / .25) * (1 - uv((e - 1.25) / .45)) }
 		};
 	}),
-	Zb(Kb, "shot_back", "Shot in the back", 1.9, [{
+	Xb(Gb, "shot_back", "Shot in the back", 1.9, [{
 		t: .05,
 		bone: "Spine2",
-		dir: J(0, 0, 1),
+		dir: Y(0, 0, 1),
 		pool: 1.1
-	}], (e) => uv([
+	}], (e) => lv([
 		0,
 		.25,
 		1.9
@@ -36072,7 +36072,7 @@ var Qb = {
 		0,
 		1.7
 	])(e), (e, t) => {
-		let n = Yb([
+		let n = Jb([
 			0,
 			.05,
 			.14,
@@ -36085,46 +36085,46 @@ var Qb = {
 			.5,
 			0
 		]);
-		Xb(t, "Spine", [
+		Yb(t, "Spine", [
 			-16 * n,
 			0,
 			0
-		]), Xb(t, "Spine1", [
+		]), Yb(t, "Spine1", [
 			-12 * n,
 			0,
 			0
-		]), Xb(t, "Neck", [
+		]), Yb(t, "Neck", [
 			-10 * n,
 			0,
 			0
-		]), Xb(t, "Head", [
+		]), Yb(t, "Head", [
 			-16 * n,
 			0,
 			0
-		]), Xb(t, "LeftArm", [
+		]), Yb(t, "LeftArm", [
 			-30 * n,
 			0,
 			20 * n
-		]), Xb(t, "RightArm", [
+		]), Yb(t, "RightArm", [
 			-30 * n,
 			0,
 			20 * n
-		]), Xb(t, "LeftForeArm", [
+		]), Yb(t, "LeftForeArm", [
 			-8 * n,
 			0,
 			0
-		]), Xb(t, "RightForeArm", [
+		]), Yb(t, "RightForeArm", [
 			-8 * n,
 			0,
 			0
-		]), fv(t, 20);
+		]), dv(t, 20);
 	}),
-	Zb(Kb, "shot_stomach", "Shot in the stomach", 2.8, [{
+	Xb(Gb, "shot_stomach", "Shot in the stomach", 2.8, [{
 		t: .06,
 		bone: "Spine",
-		dir: J(0, 0, -1),
+		dir: Y(0, 0, -1),
 		pool: 1.9
-	}], (e) => uv([
+	}], (e) => lv([
 		0,
 		.3,
 		1.5,
@@ -36135,7 +36135,7 @@ var Qb = {
 		.5,
 		1.7
 	])(e), (e, t) => {
-		let n = Yb([
+		let n = Jb([
 			0,
 			.06,
 			.18,
@@ -36160,28 +36160,28 @@ var Qb = {
 			0,
 			0
 		]);
-		Xb(t, "Spine", [
+		Yb(t, "Spine", [
 			16 * r - 8 * i,
 			0,
 			0
-		]), Xb(t, "Spine1", [
+		]), Yb(t, "Spine1", [
 			14 * r,
 			0,
 			0
-		]), Xb(t, "Neck", [
+		]), Yb(t, "Neck", [
 			8 * r,
 			0,
 			0
-		]), Xb(t, "Head", [
+		]), Yb(t, "Head", [
 			10 * r,
 			0,
 			0
-		]), fv(t, 16);
-		let a = dv((e - .12) / .3) * (1 - dv((e - 1.5) / .4));
+		]), dv(t, 16);
+		let a = uv((e - .12) / .3) * (1 - uv((e - 1.5) / .4));
 		return {
 			ik: {
-				Left: $b,
-				Right: ex
+				Left: Qb,
+				Right: $b
 			},
 			ikWeight: {
 				Left: a,
@@ -36198,10 +36198,10 @@ var Qb = {
 		wounds: [{
 			t: .05,
 			bone: "LeftUpLeg",
-			dir: J(0, 0, -1)
+			dir: Y(0, 0, -1)
 		}],
 		sample: (e) => {
-			let t = Yb([
+			let t = Jb([
 				0,
 				.05,
 				.16,
@@ -36226,7 +36226,7 @@ var Qb = {
 				0,
 				0
 			]), i = {};
-			q(i, "UpLeg", [
+			J(i, "UpLeg", [
 				-6 * n + 10 * r,
 				0,
 				4 * n
@@ -36234,7 +36234,7 @@ var Qb = {
 				72 * n,
 				0,
 				6 * n
-			]), q(i, "Leg", [
+			]), J(i, "Leg", [
 				-104 * n,
 				0,
 				0
@@ -36242,7 +36242,7 @@ var Qb = {
 				-84 * n,
 				0,
 				0
-			]), q(i, "Foot", [
+			]), J(i, "Foot", [
 				-30 * n,
 				0,
 				0
@@ -36266,19 +36266,19 @@ var Qb = {
 				12 * n - 8 * r,
 				0,
 				0
-			], fv(i, 18);
-			let a = dv((e - .15) / .4), o = {
+			], dv(i, 18);
+			let a = uv((e - .15) / .4), o = {
 				space: "floor",
-				pos: J(.14, .44, .17),
-				pole: J(1, 0, -.2),
-				dir: J(-.1, -1, .15),
-				palm: J(0, 0, -1)
+				pos: Y(.14, .44, .17),
+				pole: Y(1, 0, -.2),
+				dir: Y(-.1, -1, .15),
+				palm: Y(0, 0, -1)
 			}, s = {
 				space: "floor",
-				pos: J(-.13, .55, .58),
-				pole: J(-.6, .3, -1),
-				dir: J(0, -1, .15),
-				palm: J(0, .15, -1)
+				pos: Y(-.13, .55, .58),
+				pole: Y(-.6, .3, -1),
+				dir: Y(0, -1, .15),
+				palm: Y(0, .15, -1)
 			};
 			return {
 				bones: i,
@@ -36308,10 +36308,10 @@ var Qb = {
 		wounds: [{
 			t: .05,
 			bone: "RightArm",
-			dir: J(0, 0, -1)
+			dir: Y(0, 0, -1)
 		}],
 		sample: (e) => {
-			let t = Yb([
+			let t = Jb([
 				0,
 				.05,
 				.14,
@@ -36356,7 +36356,7 @@ var Qb = {
 				8 * r,
 				10 * n,
 				8 * r
-			], q(a, "Shoulder", [
+			], J(a, "Shoulder", [
 				0,
 				0,
 				0
@@ -36364,7 +36364,7 @@ var Qb = {
 				0,
 				0,
 				-10 * n + 8 * r
-			]), q(a, "Arm", [
+			]), J(a, "Arm", [
 				0,
 				0,
 				3
@@ -36372,7 +36372,7 @@ var Qb = {
 				-20 * n + 30 * r,
 				0,
 				4 + 10 * n - 2 * r
-			]), q(a, "ForeArm", [
+			]), J(a, "ForeArm", [
 				12,
 				0,
 				0
@@ -36380,7 +36380,7 @@ var Qb = {
 				12 + 30 * r,
 				0,
 				0
-			]), q(a, "UpLeg", [
+			]), J(a, "UpLeg", [
 				0,
 				0,
 				0
@@ -36388,7 +36388,7 @@ var Qb = {
 				-12 * i,
 				0,
 				2 * i
-			]), q(a, "Leg", [
+			]), J(a, "Leg", [
 				-3,
 				0,
 				0
@@ -36396,7 +36396,7 @@ var Qb = {
 				-3 - 18 * i,
 				0,
 				0
-			]), fv(a, 16), {
+			]), dv(a, 16), {
 				bones: a,
 				root: {
 					ground: !0,
@@ -36409,21 +36409,21 @@ var Qb = {
 						1
 					])
 				},
-				ik: { Left: tx },
-				ikWeight: { Left: dv((e - .15) / .3) },
+				ik: { Left: ex },
+				ikWeight: { Left: uv((e - .15) / .3) },
 				gaze: [-12, -6]
 			};
 		}
 	}
-], rx = {
+], nx = {
 	near: .58,
 	depth: .3,
 	height: 1.1,
 	width: 1.6
-}, ix = (e, t) => (n) => uv(e, n)(t);
-function ax(e, t) {
+}, rx = (e, t) => (n) => lv(e, n)(t);
+function ix(e, t) {
 	let n = {};
-	$y(n);
+	Qy(n);
 	let r = {
 		UpLeg: [[
 			108,
@@ -36455,7 +36455,7 @@ function ax(e, t) {
 	}, i = (e, n) => e.map((e, r) => e + (n[r] - e) * t);
 	for (let [t, [a, o]] of Object.entries(r)) {
 		let r = n[`Right${t}`];
-		q(e, t, i(n[`Left${t}`], a), i([
+		J(e, t, i(n[`Left${t}`], a), i([
 			r[0],
 			-r[1],
 			-r[2]
@@ -36467,64 +36467,64 @@ function ax(e, t) {
 		0
 	];
 }
-var ox = {
+var ax = {
 	Right: {
-		pos: J(-.12, -.36, .2),
-		pole: J(-1, -.6, -.4),
-		dir: J(.1, .88, .45),
-		palm: J(1, 0, 0)
+		pos: Y(-.12, -.36, .2),
+		pole: Y(-1, -.6, -.4),
+		dir: Y(.1, .88, .45),
+		palm: Y(1, 0, 0)
 	},
-	Left: { ...Xy.Left }
-}, sx = (e, t, n) => J(e[0] + (t[0] - e[0]) * n, e[1] + (t[1] - e[1]) * n, e[2] + (t[2] - e[2]) * n);
-function cx(e, t, n) {
+	Left: { ...Yy.Left }
+}, ox = (e, t, n) => Y(e[0] + (t[0] - e[0]) * n, e[1] + (t[1] - e[1]) * n, e[2] + (t[2] - e[2]) * n);
+function sx(e, t, n) {
 	let r = (e, t) => ({
 		...t,
-		pos: sx(e.pos, t.pos, n),
-		pole: sx(e.pole, t.pole, n),
-		dir: sx(e.dir, t.dir, n),
-		palm: sx(e.palm, t.palm, n)
+		pos: ox(e.pos, t.pos, n),
+		pole: ox(e.pole, t.pole, n),
+		dir: ox(e.dir, t.dir, n),
+		palm: ox(e.palm, t.palm, n)
 	});
 	return {
 		Right: r(e.Right, t.Right),
 		Left: r(e.Left, t.Left)
 	};
 }
-var lx = .46, ux = 1.2, dx = [
+var cx = .46, lx = 1.2, ux = [
 	0,
 	0,
-	lx / ux
-], fx = {
-	Left: J(.18, .09, .08),
-	Right: J(-.2, .09, -.1)
+	cx / lx
+], dx = {
+	Left: Y(.18, .09, .08),
+	Right: Y(-.2, .09, -.1)
+}, fx = {
+	Left: Y(.17, .07, .16),
+	Right: Y(-.15, .08, .06)
 }, px = {
-	Left: J(.17, .07, .16),
-	Right: J(-.15, .08, .06)
-}, mx = {
 	id: "take_cover",
 	name: "Take cover",
 	category: "Shooter",
-	duration: ux,
+	duration: lx,
 	loop: !1,
-	travel: dx,
+	travel: ux,
 	sample: (e) => {
 		let t = Math.sin(Math.PI / 2 * Math.min(1, e / 1.1)), n = {};
-		ax(n, t), Qy(n, !1), n.Head = [
+		ix(n, t), Zy(n, !1), n.Head = [
 			4 - 10 * t,
 			0,
 			0
 		];
 		let r = (t, n, r) => {
-			let i = dv((e - n) / (r - n)), a = fx[t], o = px[t], s = sx(a, J(o[0], o[1], o[2] + lx), i);
+			let i = uv((e - n) / (r - n)), a = dx[t], o = fx[t], s = ox(a, Y(o[0], o[1], o[2] + cx), i);
 			return {
-				pos: J(s[0], s[1] + .09 * Math.sin(Math.PI * i), s[2] - dx[2] * e),
-				pole: J(t === "Left" ? .3 : -.3, 0, 1),
-				weight: dv(e / .12)
+				pos: Y(s[0], s[1] + .09 * Math.sin(Math.PI * i), s[2] - ux[2] * e),
+				pole: Y(t === "Left" ? .3 : -.3, 0, 1),
+				weight: uv(e / .12)
 			};
 		};
 		return {
 			bones: n,
 			root: { ground: !0 },
-			ik: cx(Xy, ox, Math.sin(Math.PI / 2 * Math.min(1, e / .45))),
+			ik: sx(Yy, ax, Math.sin(Math.PI / 2 * Math.min(1, e / .45))),
 			feet: {
 				Left: r("Left", .05, .55),
 				Right: r("Right", .48, .88)
@@ -36532,7 +36532,7 @@ var lx = .46, ux = 1.2, dx = [
 			gaze: [0, 0]
 		};
 	}
-}, hx = {
+}, mx = {
 	id: "cover_idle",
 	name: "Cover idle",
 	category: "Shooter",
@@ -36540,7 +36540,7 @@ var lx = .46, ux = 1.2, dx = [
 	loop: !0,
 	sample: (e) => {
 		let t = {};
-		ax(t, 1), Qy(t, !1);
+		ix(t, 1), Zy(t, !1);
 		let n = e / 3.2 * Math.PI * 2;
 		return t.Spine1 = [
 			2 + Math.sin(n * 2),
@@ -36553,18 +36553,18 @@ var lx = .46, ux = 1.2, dx = [
 		], {
 			bones: t,
 			root: { ground: !0 },
-			ik: ox,
+			ik: ax,
 			gaze: [0, 0]
 		};
 	}
-}, gx = {
+}, hx = {
 	id: "cover_fire",
 	name: "Cover fire (pop up)",
 	category: "Shooter",
 	duration: 2.4,
 	loop: !1,
 	sample: (e) => {
-		let t = ix([
+		let t = rx([
 			0,
 			.4,
 			1.75,
@@ -36576,7 +36576,7 @@ var lx = .46, ux = 1.2, dx = [
 			1,
 			0,
 			0
-		]), n = ix([
+		]), n = rx([
 			0,
 			.25,
 			.55,
@@ -36591,14 +36591,14 @@ var lx = .46, ux = 1.2, dx = [
 			0,
 			0
 		]), r = {};
-		return ax(r, 1 - t), Qy(r, n > .5), r.Head = [
+		return ix(r, 1 - t), Zy(r, n > .5), r.Head = [
 			-6 + 16 * t,
 			-8 * n,
 			-4 * n
 		], {
 			bones: r,
 			root: { ground: !0 },
-			ik: cx(ox, eb(Yy, [
+			ik: sx(ax, $y(Jy, [
 				.75,
 				1.05,
 				1.35
@@ -36607,8 +36607,8 @@ var lx = .46, ux = 1.2, dx = [
 		};
 	}
 };
-function _x(e) {
-	let t = Hb(e), n = e === "front" ? .55 : .8;
+function gx(e) {
+	let t = Vb(e), n = e === "front" ? .55 : .8;
 	return {
 		...t,
 		id: `rifle_hit_${e}`,
@@ -36617,7 +36617,7 @@ function _x(e) {
 		sample: (e) => {
 			let r = t.sample(e), i = {};
 			for (let [e, t] of Object.entries(r.bones)) /Arm|Hand/.test(e) || (i[e] = t);
-			Qy(i, !1);
+			Zy(i, !1);
 			for (let e of [
 				"Spine",
 				"Spine1",
@@ -36627,13 +36627,13 @@ function _x(e) {
 			return {
 				...r,
 				bones: i,
-				ik: eb(Xy),
+				ik: $y(Yy),
 				gaze: [0, 0]
 			};
 		}
 	};
 }
-function vx(e, t, n, r) {
+function _x(e, t, n, r) {
 	return {
 		...e,
 		id: t,
@@ -36641,14 +36641,14 @@ function vx(e, t, n, r) {
 		category: "Shooter",
 		sample: (t) => {
 			let n = e.sample(t), i = { ...n.bones };
-			hv(i, "Right", !0);
-			let a = eb(Xy), o = t >= r.release[1], s = (e) => uv(r.T, r.pos.map((t) => t[e]))(t), c = {
+			mv(i, "Right", !0);
+			let a = $y(Yy), o = t >= r.release[1], s = (e) => lv(r.T, r.pos.map((t) => t[e]))(t), c = {
 				space: "floor",
-				pos: J(s(0), s(1), s(2)),
+				pos: Y(s(0), s(1), s(2)),
 				dir: r.dir,
 				palm: r.palm,
 				pole: r.pole
-			}, l = (e) => dv((t - e[0]) / (e[1] - e[0]));
+			}, l = (e) => uv((t - e[0]) / (e[1] - e[0]));
 			return {
 				...n,
 				bones: i,
@@ -36657,7 +36657,7 @@ function vx(e, t, n, r) {
 					Right: o ? c : a.Right
 				},
 				ikWeight: {
-					Left: 1 - dv((t - .08) / .3),
+					Left: 1 - uv((t - .08) / .3),
 					Right: o ? l(r.settle) : 1 - l(r.release)
 				},
 				gaze: [0, 0]
@@ -36665,63 +36665,63 @@ function vx(e, t, n, r) {
 		}
 	};
 }
-var yx = {
+var vx = {
 	T: [
 		.38,
 		.75,
 		1.1
 	],
 	pos: [
-		J(-.3, .6, .5),
-		J(-.42, .25, 1),
-		J(-.45, .06, 1.2)
+		Y(-.3, .6, .5),
+		Y(-.42, .25, 1),
+		Y(-.45, .06, 1.2)
 	],
-	dir: J(-.2, 0, 1),
-	palm: J(0, 1, 0),
-	pole: J(-1, .4, -.3),
+	dir: Y(-.2, 0, 1),
+	palm: Y(0, 1, 0),
+	pole: Y(-1, .4, -.3),
 	release: [.28, .38],
 	settle: [.38, .5]
-}, bx = {
+}, yx = {
 	T: [
 		.65,
 		1,
 		1.3
 	],
 	pos: [
-		J(-.5, .5, -.4),
-		J(-.6, .22, -.6),
-		J(-.58, .05, -.62)
+		Y(-.5, .5, -.4),
+		Y(-.6, .22, -.6),
+		Y(-.58, .05, -.62)
 	],
-	dir: J(-.6, 0, .8),
-	palm: J(0, 1, 0),
-	pole: J(-1, .3, .2),
+	dir: Y(-.6, 0, .8),
+	palm: Y(0, 1, 0),
+	pole: Y(-1, .3, .2),
 	release: [.3, .65],
 	settle: [.65, .9]
-}, xx = [
+}, bx = [
+	px,
 	mx,
 	hx,
-	gx,
-	_x("front"),
-	_x("back"),
-	vx(Kb, "rifle_death_forward", "Rifle death (fall forward)", yx),
-	vx(Gb, "rifle_death_backward", "Rifle death (fall backward)", bx)
-], Sx = {
+	gx("front"),
+	gx("back"),
+	_x(Gb, "rifle_death_forward", "Rifle death (fall forward)", vx),
+	_x(Wb, "rifle_death_backward", "Rifle death (fall backward)", yx)
+], xx = {
 	duration: .8,
 	duty: .42,
 	speed: 1.6,
 	bob: .026
-}, Cx = Sx.duty / 2, wx = (e) => -Math.cos(4 * Math.PI * (e - Cx));
-function Tx(e) {
-	return Sx.bob * (wx(e / Sx.duration) - wx(0));
+}, Sx = xx.duty / 2, Cx = (e) => -Math.cos(4 * Math.PI * (e - Sx));
+function wx(e) {
+	return xx.bob * (Cx(e / xx.duration) - Cx(0));
 }
-function Ex(e) {
-	return .012 * Math.sin(4 * Math.PI * (e / Sx.duration - Cx));
+function Tx(e) {
+	return .012 * Math.sin(4 * Math.PI * (e / xx.duration - Sx));
 }
 //#endregion
 //#region ../vendor/3d-gen/src/core/anim/clips/vehicles.ts
-var Dx = (e, t) => J(e[0] + t[0], e[1] + t[1], e[2] + t[2]), Ox = (e, t) => J(e[0] * t, e[1] * t, e[2] * t);
-function kx(e, t = 85, n = -85, r = 4, i = 6) {
-	q(e, "UpLeg", [
+var Ex = (e, t) => Y(e[0] + t[0], e[1] + t[1], e[2] + t[2]), Dx = (e, t) => Y(e[0] * t, e[1] * t, e[2] * t);
+function Ox(e, t = 85, n = -85, r = 4, i = 6) {
+	J(e, "UpLeg", [
 		t,
 		0,
 		i
@@ -36729,7 +36729,7 @@ function kx(e, t = 85, n = -85, r = 4, i = 6) {
 		t,
 		0,
 		i
-	]), q(e, "Leg", [
+	]), J(e, "Leg", [
 		n,
 		0,
 		0
@@ -36737,7 +36737,7 @@ function kx(e, t = 85, n = -85, r = 4, i = 6) {
 		n,
 		0,
 		0
-	]), q(e, "Foot", [
+	]), J(e, "Foot", [
 		r,
 		0,
 		0
@@ -36747,14 +36747,14 @@ function kx(e, t = 85, n = -85, r = 4, i = 6) {
 		0
 	]);
 }
-function Ax(e, t, n, r) {
-	let i = n * Math.PI / 180, a = J(0, Math.sin(i), -Math.cos(i)), o = J(0, Math.cos(i), Math.sin(i)), s = J(1, 0, 0), c = (n, i) => {
-		let c = n + r * Math.PI / 180, l = Dx(Ox(s, Math.cos(c)), Ox(o, Math.sin(c))), u = Dx(Ox(s, -Math.sin(c)), Ox(o, Math.cos(c)));
+function kx(e, t, n, r) {
+	let i = n * Math.PI / 180, a = Y(0, Math.sin(i), -Math.cos(i)), o = Y(0, Math.cos(i), Math.sin(i)), s = Y(1, 0, 0), c = (n, i) => {
+		let c = n + r * Math.PI / 180, l = Ex(Dx(s, Math.cos(c)), Dx(o, Math.sin(c))), u = Ex(Dx(s, -Math.sin(c)), Dx(o, Math.cos(c)));
 		return {
-			pos: Dx(e, Ox(l, t)),
-			pole: J(i, -1, -.3),
-			dir: vv(Dx(Ox(u, .35 * i), Ox(a, -1))),
-			palm: Ox(l, -1)
+			pos: Ex(e, Dx(l, t)),
+			pole: Y(i, -1, -.3),
+			dir: _v(Ex(Dx(u, .35 * i), Dx(a, -1))),
+			palm: Dx(l, -1)
 		};
 	};
 	return {
@@ -36762,7 +36762,7 @@ function Ax(e, t, n, r) {
 		Right: c(Math.PI, -1)
 	};
 }
-var jx = {
+var Ax = {
 	id: "drive_car",
 	name: "Drive car",
 	category: "Vehicles",
@@ -36796,7 +36796,7 @@ var jx = {
 				0
 			]
 		};
-		return kx(r, 78, -72, 2, 7), q(r, "Leg", [
+		return Ox(r, 78, -72, 2, 7), J(r, "Leg", [
 			-80,
 			0,
 			0
@@ -36804,7 +36804,7 @@ var jx = {
 			-62,
 			0,
 			0
-		]), q(r, "Foot", [
+		]), J(r, "Foot", [
 			6,
 			0,
 			0
@@ -36812,17 +36812,17 @@ var jx = {
 			-6,
 			0,
 			0
-		]), hv(r, "Left"), hv(r, "Right"), {
+		]), mv(r, "Left"), mv(r, "Right"), {
 			bones: r,
 			root: { ground: !0 },
 			thumbs: {
 				Left: .5,
 				Right: .5
 			},
-			ik: Ax(J(0, -.34, .42), .18, 28, n)
+			ik: kx(Y(0, -.34, .42), .18, 28, n)
 		};
 	}
-}, Mx = {
+}, jx = {
 	id: "sit_passenger",
 	name: "Sit (passenger)",
 	category: "Vehicles",
@@ -36856,12 +36856,12 @@ var jx = {
 				2 * Math.sin(t)
 			]
 		};
-		kx(r, 86, -84, 2, 5), fv(r, 18);
+		Ox(r, 86, -84, 2, 5), dv(r, 18);
 		let i = (e, t) => ({
-			pos: J(.15 * e, -.5, .3 + t),
-			pole: J(e, -.6, -.5),
-			dir: J(.05 * e, -.25, 1),
-			palm: J(0, -1, 0)
+			pos: Y(.15 * e, -.5, .3 + t),
+			pole: Y(e, -.6, -.5),
+			dir: Y(.05 * e, -.25, 1),
+			palm: Y(0, -1, 0)
 		});
 		return {
 			bones: r,
@@ -36872,7 +36872,7 @@ var jx = {
 			}
 		};
 	}
-}, Nx = {
+}, Mx = {
 	id: "ride_bicycle",
 	name: "Ride bicycle",
 	category: "Vehicles",
@@ -36930,13 +36930,13 @@ var jx = {
 				]
 			];
 		}, [i, a, o] = r(t), [s, c, l] = r(t + Math.PI);
-		q(n, "UpLeg", i, s), q(n, "Leg", a, c), q(n, "Foot", o, l), hv(n, "Left"), hv(n, "Right");
+		J(n, "UpLeg", i, s), J(n, "Leg", a, c), J(n, "Foot", o, l), mv(n, "Left"), mv(n, "Right");
 		let u = (e) => ({
 			space: "floor",
-			pos: J(.24 * e, .918, .437),
-			pole: J(e, -.39, -.76),
-			dir: J(.25 * e, -.85, .58),
-			palm: J(-.35 * e, -.74, -.67)
+			pos: Y(.24 * e, .918, .437),
+			pole: Y(e, -.39, -.76),
+			dir: Y(.25 * e, -.85, .58),
+			palm: Y(-.35 * e, -.74, -.67)
 		});
 		return {
 			bones: n,
@@ -36951,7 +36951,7 @@ var jx = {
 			}
 		};
 	}
-}, Px = {
+}, Nx = {
 	id: "ride_motorcycle",
 	name: "Ride motorcycle",
 	category: "Vehicles",
@@ -36990,7 +36990,7 @@ var jx = {
 				3 * Math.sin(t)
 			]
 		};
-		q(r, "UpLeg", [
+		J(r, "UpLeg", [
 			58,
 			0,
 			14
@@ -36998,7 +36998,7 @@ var jx = {
 			58,
 			0,
 			14
-		]), q(r, "Leg", [
+		]), J(r, "Leg", [
 			-92,
 			0,
 			0
@@ -37006,7 +37006,7 @@ var jx = {
 			-92,
 			0,
 			0
-		]), q(r, "Foot", [
+		]), J(r, "Foot", [
 			18,
 			0,
 			0
@@ -37014,12 +37014,12 @@ var jx = {
 			18,
 			0,
 			0
-		]), hv(r, "Left"), hv(r, "Right");
+		]), mv(r, "Left"), mv(r, "Right");
 		let i = (e) => ({
-			pos: J(.34 * e, -.22, .38 + .01 * e * Math.sin(t)),
-			pole: J(e, -.7, -.4),
-			dir: J(.3 * e, -.2, 1),
-			palm: J(-.3 * e, -1, 0)
+			pos: Y(.34 * e, -.22, .38 + .01 * e * Math.sin(t)),
+			pole: Y(e, -.7, -.4),
+			dir: Y(.3 * e, -.2, 1),
+			palm: Y(-.3 * e, -1, 0)
 		});
 		return {
 			bones: r,
@@ -37034,14 +37034,14 @@ var jx = {
 			}
 		};
 	}
-}, Fx = {
+}, Px = {
 	id: "ride_horse",
 	name: "Ride horse (trot)",
 	category: "Vehicles",
-	duration: Sx.duration,
+	duration: xx.duration,
 	loop: !0,
 	sample: (e) => {
-		let t = e / Sx.duration * Math.PI * 2, n = Math.max(0, Math.sin(t)), r = {
+		let t = e / xx.duration * Math.PI * 2, n = Math.max(0, Math.sin(t)), r = {
 			Spine: [
 				8 + 4 * n,
 				0,
@@ -37063,7 +37063,7 @@ var jx = {
 				0
 			]
 		};
-		q(r, "UpLeg", [
+		J(r, "UpLeg", [
 			42 - 12 * n,
 			0,
 			26
@@ -37071,7 +37071,7 @@ var jx = {
 			42 - 12 * n,
 			0,
 			26
-		]), q(r, "Leg", [
+		]), J(r, "Leg", [
 			-62 + 22 * n,
 			0,
 			-36
@@ -37079,7 +37079,7 @@ var jx = {
 			-62 + 22 * n,
 			0,
 			-36
-		]), q(r, "Foot", [
+		]), J(r, "Foot", [
 			16,
 			0,
 			0
@@ -37087,46 +37087,46 @@ var jx = {
 			16,
 			0,
 			0
-		]), pv(r);
+		]), fv(r);
 		let i = (e) => ({
-			pos: J(.09 * e, -.42 + .04 * n, .34),
-			pole: J(e, -1, -.4),
-			dir: J(-.2 * e, -.1, 1),
-			palm: J(-e, 0, 0)
+			pos: Y(.09 * e, -.42 + .04 * n, .34),
+			pole: Y(e, -1, -.4),
+			dir: Y(-.2 * e, -.1, 1),
+			palm: Y(-e, 0, 0)
 		});
 		return {
 			bones: r,
-			root: { y: .42 + .1 * n + Tx(e) },
-			thumbs: mv,
+			root: { y: .42 + .1 * n + wx(e) },
+			thumbs: pv,
 			ik: {
 				Left: i(1),
 				Right: i(-1)
 			}
 		};
 	}
-}, Ix = (e) => {
-	let t = lv(e.map((e) => e[0])), n = lv(e.map((e) => e[1])), r = lv(e.map((e) => e[2]));
-	return (e) => J(t(e), n(e), r(e));
-}, Lx = {
+}, Fx = (e) => {
+	let t = cv(e.map((e) => e[0])), n = cv(e.map((e) => e[1])), r = cv(e.map((e) => e[2]));
+	return (e) => Y(t(e), n(e), r(e));
+}, Ix = {
 	id: "paddle_canoe",
 	name: "Paddle canoe",
 	category: "Vehicles",
 	duration: 1.8,
 	loop: !0,
 	sample: (e) => {
-		let t = e / 1.8, n = Ix([
-			J(-.55, .6, .6),
-			J(-.55, .58, .35),
-			J(-.54, .6, .1),
-			J(-.52, .81, .2),
-			J(-.53, .8, .55)
-		]), r = Ix([
-			J(-.13, 1.1, .46),
-			J(-.16, 1.06, .4),
-			J(-.16, 1.04, .31),
-			J(-.1, 1.15, .33),
-			J(-.1, 1.16, .46)
-		]), i = lv([
+		let t = e / 1.8, n = Fx([
+			Y(-.55, .6, .6),
+			Y(-.55, .58, .35),
+			Y(-.54, .6, .1),
+			Y(-.52, .81, .2),
+			Y(-.53, .8, .55)
+		]), r = Fx([
+			Y(-.13, 1.1, .46),
+			Y(-.16, 1.06, .4),
+			Y(-.16, 1.04, .31),
+			Y(-.1, 1.15, .33),
+			Y(-.1, 1.16, .46)
+		]), i = cv([
 			14,
 			4,
 			-10,
@@ -37159,53 +37159,53 @@ var jx = {
 				0
 			]
 		};
-		return kx(a, 82, -104, 12, 10), pv(a), {
+		return Ox(a, 82, -104, 12, 10), fv(a), {
 			bones: a,
 			root: { ground: !0 },
-			thumbs: mv,
+			thumbs: pv,
 			ik: {
 				Right: {
 					space: "floor",
 					pos: n(t),
-					pole: J(-1, -.6, -.5),
-					dir: J(.5, .1, .85),
-					palm: J(.6, 0, -.5)
+					pole: Y(-1, -.6, -.5),
+					dir: Y(.5, .1, .85),
+					palm: Y(.6, 0, -.5)
 				},
 				Left: {
 					space: "floor",
 					pos: r(t),
-					pole: J(.6, -1, 0),
-					dir: J(-1, -.1, .3),
-					palm: J(0, -.6, 1)
+					pole: Y(.6, -1, 0),
+					dir: Y(-1, -.1, .3),
+					palm: Y(0, -.6, 1)
 				}
 			}
 		};
 	}
-}, Rx = {
+}, Lx = {
 	id: "paddle_kayak",
 	name: "Paddle kayak",
 	category: "Vehicles",
 	duration: 1.6,
 	loop: !0,
 	sample: (e) => {
-		let t = e / 1.6, n = Ix([
-			J(.22, -.08, .3),
-			J(.22, -.06, .37),
-			J(.22, -.08, .44),
-			J(.26, -.14, .48),
-			J(.3, -.36, .48),
-			J(.3, -.36, .26),
-			J(.28, -.2, .1),
-			J(.24, -.08, .2)
-		])(t), r = Ix([
-			J(-.3, -.36, .48),
-			J(-.3, -.36, .26),
-			J(-.28, -.2, .1),
-			J(-.24, -.08, .2),
-			J(-.22, -.08, .3),
-			J(-.22, -.06, .37),
-			J(-.22, -.08, .44),
-			J(-.26, -.14, .48)
+		let t = e / 1.6, n = Fx([
+			Y(.22, -.08, .3),
+			Y(.22, -.06, .37),
+			Y(.22, -.08, .44),
+			Y(.26, -.14, .48),
+			Y(.3, -.36, .48),
+			Y(.3, -.36, .26),
+			Y(.28, -.2, .1),
+			Y(.24, -.08, .2)
+		])(t), r = Fx([
+			Y(-.3, -.36, .48),
+			Y(-.3, -.36, .26),
+			Y(-.28, -.2, .1),
+			Y(-.24, -.08, .2),
+			Y(-.22, -.08, .3),
+			Y(-.22, -.06, .37),
+			Y(-.22, -.08, .44),
+			Y(-.26, -.14, .48)
 		])(t), i = 16 * Math.sin(t * Math.PI * 2 + Math.PI / 2) * -1, a = {
 			Spine: [
 				6,
@@ -37228,47 +37228,47 @@ var jx = {
 				0
 			]
 		};
-		return kx(a, 70, -32, 6, 10), pv(a), {
+		return Ox(a, 70, -32, 6, 10), fv(a), {
 			bones: a,
 			root: { ground: !0 },
-			thumbs: mv,
+			thumbs: pv,
 			ik: {
 				Left: {
 					pos: n,
-					pole: J(1, -.8, -.3),
-					dir: J(-.2, 0, 1),
-					palm: J(0, -1, 0)
+					pole: Y(1, -.8, -.3),
+					dir: Y(-.2, 0, 1),
+					palm: Y(0, -1, 0)
 				},
 				Right: {
 					pos: r,
-					pole: J(-1, -.8, -.3),
-					dir: J(.2, 0, 1),
-					palm: J(0, -1, 0)
+					pole: Y(-1, -.8, -.3),
+					dir: Y(.2, 0, 1),
+					palm: Y(0, -1, 0)
 				}
 			}
 		};
 	}
-}, zx = {
+}, Rx = {
 	id: "row_boat",
 	name: "Row boat",
 	category: "Vehicles",
 	duration: 2.4,
 	loop: !0,
 	sample: (e) => {
-		let t = e / 2.4, n = lv([
+		let t = e / 2.4, n = cv([
 			30,
 			12,
 			-16,
 			-12,
 			6,
 			24
-		])(t), r = (e) => Ix([
-			J(.3 * e, -.42, .56),
-			J(.28 * e, -.34, .4),
-			J(.26 * e, -.36, .12),
-			J(.27 * e, -.46, .16),
-			J(.29 * e, -.5, .38),
-			J(.3 * e, -.47, .52)
+		])(t), r = (e) => Fx([
+			Y(.3 * e, -.42, .56),
+			Y(.28 * e, -.34, .4),
+			Y(.26 * e, -.36, .12),
+			Y(.27 * e, -.46, .16),
+			Y(.29 * e, -.5, .38),
+			Y(.3 * e, -.47, .52)
 		])(t), i = {
 			Spine: [
 				n * .55,
@@ -37296,27 +37296,27 @@ var jx = {
 				0
 			]
 		};
-		return kx(i, 74, -58, 10, 9), pv(i), {
+		return Ox(i, 74, -58, 10, 9), fv(i), {
 			bones: i,
 			root: { ground: !0 },
-			thumbs: mv,
+			thumbs: pv,
 			ik: {
 				Left: {
 					pos: r(1),
-					pole: J(1, -.6, -.6),
-					dir: J(.15, 0, 1),
-					palm: J(0, -1, 0)
+					pole: Y(1, -.6, -.6),
+					dir: Y(.15, 0, 1),
+					palm: Y(0, -1, 0)
 				},
 				Right: {
 					pos: r(-1),
-					pole: J(-1, -.6, -.6),
-					dir: J(-.15, 0, 1),
-					palm: J(0, -1, 0)
+					pole: Y(-1, -.6, -.6),
+					dir: Y(-.15, 0, 1),
+					palm: Y(0, -1, 0)
 				}
 			}
 		};
 	}
-}, Bx = {
+}, zx = {
 	id: "drive_boat",
 	name: "Drive boat (helm)",
 	category: "Vehicles",
@@ -37350,7 +37350,7 @@ var jx = {
 				0
 			]
 		};
-		return q(i, "UpLeg", [
+		return J(i, "UpLeg", [
 			10,
 			0,
 			10
@@ -37358,7 +37358,7 @@ var jx = {
 			10,
 			0,
 			10
-		]), q(i, "Leg", [
+		]), J(i, "Leg", [
 			-16 + 4 * Math.sin(t),
 			0,
 			0
@@ -37366,7 +37366,7 @@ var jx = {
 			-16 - 4 * Math.sin(t),
 			0,
 			0
-		]), q(i, "Foot", [
+		]), J(i, "Foot", [
 			6,
 			0,
 			-6
@@ -37374,7 +37374,7 @@ var jx = {
 			6,
 			0,
 			-6
-		]), hv(i, "Left"), hv(i, "Right"), {
+		]), mv(i, "Left"), mv(i, "Right"), {
 			bones: i,
 			root: {
 				ground: !0,
@@ -37384,10 +37384,10 @@ var jx = {
 				Left: .5,
 				Right: .5
 			},
-			ik: Ax(J(0, -.3, .44), .2, 35, r)
+			ik: kx(Y(0, -.3, .44), .2, 35, r)
 		};
 	}
-}, Vx = {
+}, Bx = {
 	id: "fly_helicopter",
 	name: "Pilot helicopter (fly / hover)",
 	category: "Vehicles",
@@ -37416,7 +37416,7 @@ var jx = {
 				0
 			]
 		};
-		return kx(n, 82, -82, 0, 6), hv(n, "Left"), hv(n, "Right"), {
+		return Ox(n, 82, -82, 0, 6), mv(n, "Left"), mv(n, "Right"), {
 			bones: n,
 			root: { ground: !0 },
 			thumbs: {
@@ -37425,21 +37425,21 @@ var jx = {
 			},
 			ik: {
 				Right: {
-					pos: J(-.13, -.43, .38 + .006 * Math.sin(t)),
-					pole: J(-1, -.7, -.3),
-					dir: J(0, -.1, 1),
-					palm: J(1, 0, 0)
+					pos: Y(-.13, -.43, .38 + .006 * Math.sin(t)),
+					pole: Y(-1, -.7, -.3),
+					dir: Y(0, -.1, 1),
+					palm: Y(1, 0, 0)
 				},
 				Left: {
-					pos: J(.29, -.53, .08),
-					pole: J(1, -.7, -.3),
-					dir: J(0, 0, 1),
-					palm: J(0, -1, 0)
+					pos: Y(.29, -.53, .08),
+					pole: Y(1, -.7, -.3),
+					dir: Y(0, 0, 1),
+					palm: Y(0, -1, 0)
 				}
 			}
 		};
 	}
-}, Hx = {
+}, Vx = {
 	id: "drive_tank",
 	name: "Drive military tank",
 	category: "Vehicles",
@@ -37463,12 +37463,12 @@ var jx = {
 				0
 			]
 		};
-		kx(t, 80, -82, 2, 9), hv(t, "Left"), hv(t, "Right");
+		Ox(t, 80, -82, 2, 9), mv(t, "Left"), mv(t, "Right");
 		let n = (t) => ({
-			pos: J(.23 * t, -.43, .28 + .008 * t * Math.sin(e * Math.PI / 2)),
-			pole: J(t, -1, -.25),
-			dir: J(0, -.1, 1),
-			palm: J(-t, 0, 0)
+			pos: Y(.23 * t, -.43, .28 + .008 * t * Math.sin(e * Math.PI / 2)),
+			pole: Y(t, -1, -.25),
+			dir: Y(0, -.1, 1),
+			palm: Y(-t, 0, 0)
 		});
 		return {
 			bones: t,
@@ -37483,70 +37483,70 @@ var jx = {
 			}
 		};
 	}
-}, Ux = (e, t, n) => ({
-	...Vx.sample(e),
+}, Hx = (e, t, n) => ({
+	...Bx.sample(e),
 	ik: {
 		Right: {
-			pos: J(-.12 + t[0], -.43, .32 + t[1]),
-			pole: J(-1, -.8, -.2),
-			dir: J(0, -.1, 1),
-			palm: J(1, 0, 0)
+			pos: Y(-.12 + t[0], -.43, .32 + t[1]),
+			pole: Y(-1, -.8, -.2),
+			dir: Y(0, -.1, 1),
+			palm: Y(1, 0, 0)
 		},
 		Left: {
-			pos: J(.26, -.46, .14 + n),
-			pole: J(1, -.8, -.2),
-			dir: J(0, 0, 1),
-			palm: J(0, -1, 0)
+			pos: Y(.26, -.46, .14 + n),
+			pole: Y(1, -.8, -.2),
+			dir: Y(0, 0, 1),
+			palm: Y(0, -1, 0)
 		}
 	}
-}), Wx = {
-	...Vx,
+}), Ux = {
+	...Bx,
 	id: "fly_jet",
 	name: "Pilot jet (fly / taxi)",
 	sample: (e) => {
 		let t = e / 6 * Math.PI * 2;
-		return Ux(e, [.014 * Math.sin(t), .006 * Math.sin(2 * t)], .03);
+		return Hx(e, [.014 * Math.sin(t), .006 * Math.sin(2 * t)], .03);
 	}
-}, Gx = (e) => {
+}, Wx = (e) => {
 	let t = Math.max(0, Math.min(1, e));
 	return t * t * (3 - 2 * t);
-}, Kx = {
-	...Wx,
+}, Gx = {
+	...Ux,
 	id: "takeoff_jet",
 	name: "Take off jet",
 	loop: !1,
 	sample: (e) => {
 		let t = e / 6;
-		return Ux(e, [0, -.035 * Gx((t - .38) / .08) + .025 * Gx((t - .62) / .2)], .06 * Gx(t / .08));
+		return Hx(e, [0, -.035 * Wx((t - .38) / .08) + .025 * Wx((t - .62) / .2)], .06 * Wx(t / .08));
 	}
-}, qx = {
-	...Wx,
+}, Kx = {
+	...Ux,
 	id: "land_jet",
 	name: "Land jet",
 	loop: !1,
 	sample: (e) => {
 		let t = e / 6;
-		return Ux(e, [0, -.03 * Gx((t - .42) / .12) + .03 * Gx((t - .62) / .1)], .03 - .06 * Gx((t - .3) / .25));
+		return Hx(e, [0, -.03 * Wx((t - .42) / .12) + .03 * Wx((t - .62) / .1)], .03 - .06 * Wx((t - .3) / .25));
 	}
-}, Jx = {
-	...Wx,
+}, qx = {
+	...Ux,
 	id: "taxi_jet",
 	name: "Taxi jet on runway",
-	sample: (e) => Ux(e, [.005 * Math.sin(e / 6 * Math.PI * 2), 0], 0)
-}, Yx = (e, t, n) => J(e[0] + (t[0] - e[0]) * n, e[1] + (t[1] - e[1]) * n, e[2] + (t[2] - e[2]) * n), Xx = (e, t, n) => !e || !t ? n < .5 ? e : t : {
-	pos: Yx(e.pos, t.pos, n),
-	pole: Yx(e.pole, t.pole, n),
-	...e.dir && t.dir ? { dir: Yx(e.dir, t.dir, n) } : {},
-	...e.palm && t.palm ? { palm: Yx(e.palm, t.palm, n) } : {}
-}, Zx = (e, t, n) => ({
+	sample: (e) => Hx(e, [.005 * Math.sin(e / 6 * Math.PI * 2), 0], 0)
+}, Jx = (e, t, n) => Y(e[0] + (t[0] - e[0]) * n, e[1] + (t[1] - e[1]) * n, e[2] + (t[2] - e[2]) * n), Yx = (e, t, n) => !e || !t ? n < .5 ? e : t : {
+	pos: Jx(e.pos, t.pos, n),
+	pole: Jx(e.pole, t.pole, n),
+	...e.dir && t.dir ? { dir: Jx(e.dir, t.dir, n) } : {},
+	...e.palm && t.palm ? { palm: Jx(e.palm, t.palm, n) } : {}
+}, Xx = (e, t, n) => ({
 	id: e,
 	name: t,
 	category: "Vehicles",
 	duration: 2.6,
 	loop: !1,
 	sample: (t) => {
-		let r = Zn[e], i = (e) => uv(r.T, e)(t), a = Gx((t - r.pose[0]) / r.pose[1]), o = n.sample(0), s = ry.sample(0), c = {};
-		for (let e of /* @__PURE__ */ new Set([...Object.keys(o.bones), ...Object.keys(s.bones)])) c[e] = Yx(o.bones[e] ?? [
+		let r = Zn[e], i = (e) => lv(r.T, e)(t), a = Wx((t - r.pose[0]) / r.pose[1]), o = n.sample(0), s = ny.sample(0), c = {};
+		for (let e of /* @__PURE__ */ new Set([...Object.keys(o.bones), ...Object.keys(s.bones)])) c[e] = Jx(o.bones[e] ?? [
 			0,
 			0,
 			0
@@ -37564,22 +37564,22 @@ var jx = {
 				pitch: i(r.pitch)
 			},
 			ik: {
-				Left: Xx(o.ik?.Left, s.ik?.Left, a),
-				Right: Xx(o.ik?.Right, s.ik?.Right, a)
+				Left: Yx(o.ik?.Left, s.ik?.Left, a),
+				Right: Yx(o.ik?.Right, s.ik?.Right, a)
 			},
 			thumbs: a < .5 ? o.thumbs : s.thumbs,
 			gaze: [0, 0]
 		};
 	}
-}), Qx = Zx("bailout_jet", "Bail out of jet with parachute", Wx), $x = Zx("bailout_helicopter", "Jump from helicopter with parachute", Vx), eS = (e, t) => ({
+}), Zx = Xx("bailout_jet", "Bail out of jet with parachute", Ux), Qx = Xx("bailout_helicopter", "Jump from helicopter with parachute", Bx), $x = (e, t) => ({
 	id: `crash_${e}`,
 	name: `Crash and roll out (${e.replace(/_/g, " ")})`,
 	category: "Vehicles",
 	duration: $n,
 	loop: !1,
-	liftWeight: (e) => uv(Qn.T, Qn.floor)(e),
+	liftWeight: (e) => lv(Qn.T, Qn.floor)(e),
 	sample: (e) => {
-		let n = (t) => uv(Qn.T, t)(e), r = {
+		let n = (t) => lv(Qn.T, t)(e), r = {
 			Spine: [
 				n([
 					0,
@@ -37649,7 +37649,7 @@ var jx = {
 				0
 			]
 		};
-		q(r, "UpLeg", [
+		J(r, "UpLeg", [
 			n([
 				80,
 				70,
@@ -37681,7 +37681,7 @@ var jx = {
 			]),
 			0,
 			6
-		]), q(r, "Leg", [
+		]), J(r, "Leg", [
 			n([
 				-80,
 				-60,
@@ -37713,7 +37713,7 @@ var jx = {
 			]),
 			0,
 			0
-		]), q(r, "Foot", [
+		]), J(r, "Foot", [
 			n([
 				0,
 				10,
@@ -37783,7 +37783,7 @@ var jx = {
 			20,
 			12
 		]);
-		q(r, "Arm", [
+		J(r, "Arm", [
 			i,
 			0,
 			a
@@ -37791,7 +37791,7 @@ var jx = {
 			i,
 			0,
 			a
-		]), q(r, "ForeArm", [
+		]), J(r, "ForeArm", [
 			o,
 			0,
 			0
@@ -37799,7 +37799,7 @@ var jx = {
 			o,
 			0,
 			0
-		]), fv(r, n([
+		]), dv(r, n([
 			20,
 			25,
 			10,
@@ -37825,19 +37825,19 @@ var jx = {
 			gaze: [0, 0]
 		};
 		return e < .5 && (s.blend = {
-			sample: oS.find((e) => e.id === t).sample(0),
-			w: 1 - Gx(e / .5)
+			sample: aS.find((e) => e.id === t).sample(0),
+			w: 1 - Wx(e / .5)
 		}), s;
 	}
-}), tS = (e, t) => ({
+}), eS = (e, t) => ({
 	id: `crash_fall_${e}`,
 	name: `Crash and fall down (${e.replace(/_/g, " ")})`,
 	category: "Vehicles",
 	duration: tr,
 	loop: !1,
-	liftWeight: (e) => uv(er.T, er.floor)(e),
+	liftWeight: (e) => lv(er.T, er.floor)(e),
 	sample: (e) => {
-		let n = er, r = (t) => uv(n.T, t)(e), i = Ub, a = (e, t) => r([
+		let n = er, r = (t) => lv(n.T, t)(e), i = Hb, a = (e, t) => r([
 			...e,
 			t,
 			t,
@@ -37987,7 +37987,7 @@ var jx = {
 				0
 			];
 		}
-		fv(o, r([
+		dv(o, r([
 			20,
 			25,
 			10,
@@ -38013,15 +38013,15 @@ var jx = {
 			gaze: [0, 0]
 		};
 		return e < .5 && (s.blend = {
-			sample: oS.find((e) => e.id === t).sample(0),
-			w: 1 - Gx(e / .5)
+			sample: aS.find((e) => e.id === t).sample(0),
+			w: 1 - Wx(e / .5)
 		}), s;
 	}
-}), nS = Ln.flatMap(([e, t]) => [eS(e, t), tS(e, t)]), rS = {
+}), tS = Ln.flatMap(([e, t]) => [$x(e, t), eS(e, t)]), nS = {
 	pivot: .72,
 	traverse: 14,
 	burst: [1.5, .6]
-}, iS = (e) => e % rS.burst[0] < rS.burst[1], aS = {
+}, rS = (e) => e % nS.burst[0] < nS.burst[1], iS = {
 	id: "gun_tank",
 	name: "Fire tank machine gun",
 	category: "Vehicles",
@@ -38050,14 +38050,14 @@ var jx = {
 				0
 			]
 		};
-		hv(t, "Left"), hv(t, "Right");
-		let n = rS.traverse * Math.sin(e / 6 * Math.PI * 2) * Math.PI / 180, r = iS(e) ? .012 * Math.abs(Math.sin(e * 55)) : 0, i = (e) => {
-			let t = e * .11, i = .4 - r - rS.pivot;
+		mv(t, "Left"), mv(t, "Right");
+		let n = nS.traverse * Math.sin(e / 6 * Math.PI * 2) * Math.PI / 180, r = rS(e) ? .012 * Math.abs(Math.sin(e * 55)) : 0, i = (e) => {
+			let t = e * .11, i = .4 - r - nS.pivot;
 			return {
-				pos: J(t * Math.cos(n) + i * Math.sin(n), -.12, rS.pivot - t * Math.sin(n) + i * Math.cos(n)),
-				pole: J(e, -.8, -.3),
-				dir: J(0, -.15, 1),
-				palm: J(-e, 0, 0)
+				pos: Y(t * Math.cos(n) + i * Math.sin(n), -.12, nS.pivot - t * Math.sin(n) + i * Math.cos(n)),
+				pole: Y(e, -.8, -.3),
+				dir: Y(0, -.15, 1),
+				palm: Y(-e, 0, 0)
 			};
 		};
 		return t.Spine[1] = n * 180 / Math.PI * .6, {
@@ -38074,56 +38074,56 @@ var jx = {
 			gaze: [0, 0]
 		};
 	}
-}, oS = [
+}, aS = [
+	Ax,
 	jx,
-	Mx,
 	{
-		...jx,
+		...Ax,
 		id: "drive_sports_car",
 		name: "Drive modern sports car"
 	},
 	{
-		...Mx,
+		...jx,
 		id: "sit_sports_car_passenger",
 		name: "Sit (sports car passenger)"
 	},
 	{
-		...jx,
+		...Ax,
 		id: "drive_suv",
 		name: "Drive SUV"
 	},
 	{
-		...Mx,
+		...jx,
 		id: "sit_suv_passenger",
 		name: "Sit (SUV passenger)"
 	},
 	{
-		...jx,
+		...Ax,
 		id: "drive_pickup",
 		name: "Drive pickup truck"
 	},
 	{
-		...Mx,
+		...jx,
 		id: "sit_pickup_passenger",
 		name: "Sit (pickup passenger)"
 	},
-	Hx,
-	aS,
-	Jx,
-	Wx,
-	Kx,
+	Vx,
+	iS,
 	qx,
-	Qx,
+	Ux,
+	Gx,
+	Kx,
+	Zx,
+	Mx,
 	Nx,
 	Px,
-	Fx,
+	Ix,
 	Lx,
 	Rx,
 	zx,
 	Bx,
-	Vx,
-	$x
-], sS = rr.flatMap(([e, t, n, r]) => ["board", "alight"].map((i) => ({
+	Qx
+], oS = rr.flatMap(([e, t, n, r]) => ["board", "alight"].map((i) => ({
 	id: `${i}_${e}`,
 	name: `${i === "board" ? "Board" : "Alight from"} ${n}`,
 	category: "Vehicles",
@@ -38133,8 +38133,8 @@ var jx = {
 		ride: t,
 		direction: i
 	},
-	sample: () => ey.sample(0)
-}))), cS = ar.map(([e, t]) => ({
+	sample: () => $v.sample(0)
+}))), sS = ar.map(([e, t]) => ({
 	id: `tumble_${e}`,
 	name: `Tumble ${e.replace(/_/g, " ")} (stunt roll)`,
 	category: "Vehicles",
@@ -38144,8 +38144,8 @@ var jx = {
 		model: e,
 		ride: t
 	},
-	sample: () => oS.find((e) => e.id === t).sample(0)
-})), lS = {
+	sample: () => aS.find((e) => e.id === t).sample(0)
+})), cS = {
 	id: "roll_forward",
 	name: "Forward roll",
 	category: "Actions",
@@ -38165,7 +38165,7 @@ var jx = {
 			.8,
 			1,
 			1.3
-		], n = (n) => uv(t, n)(e), r = {
+		], n = (n) => lv(t, n)(e), r = {
 			Spine: [
 				n([
 					5,
@@ -38219,7 +38219,7 @@ var jx = {
 				0
 			]
 		};
-		return q(r, "UpLeg", [
+		return J(r, "UpLeg", [
 			n([
 				10,
 				90,
@@ -38243,7 +38243,7 @@ var jx = {
 			]),
 			0,
 			6
-		]), q(r, "Leg", [
+		]), J(r, "Leg", [
 			n([
 				-15,
 				-110,
@@ -38267,7 +38267,7 @@ var jx = {
 			]),
 			0,
 			0
-		]), q(r, "Foot", [
+		]), J(r, "Foot", [
 			n([
 				5,
 				30,
@@ -38291,7 +38291,7 @@ var jx = {
 			]),
 			0,
 			0
-		]), q(r, "Arm", [
+		]), J(r, "Arm", [
 			n([
 				10,
 				60,
@@ -38331,7 +38331,7 @@ var jx = {
 				15,
 				4
 			])
-		]), q(r, "ForeArm", [
+		]), J(r, "ForeArm", [
 			n([
 				20,
 				20,
@@ -38355,7 +38355,7 @@ var jx = {
 			]),
 			0,
 			0
-		]), fv(r, n([
+		]), dv(r, n([
 			14,
 			10,
 			6,
@@ -38389,7 +38389,7 @@ var jx = {
 		};
 	}
 };
-function uS(e) {
+function lS(e) {
 	let t = [
 		0,
 		.15,
@@ -38409,7 +38409,7 @@ function uS(e) {
 			0
 		],
 		sample: (n) => {
-			let r = (e) => uv(t, e)(n), i = (t) => r(t.map((t) => t * e)), a = {
+			let r = (e) => lv(t, e)(n), i = (t) => r(t.map((t) => t * e)), a = {
 				Spine: [
 					r([
 						5,
@@ -38542,7 +38542,7 @@ function uS(e) {
 					0
 				]
 			], [c, l] = e > 0 ? [o, s] : [s, o];
-			q(a, "UpLeg", c[0], l[0]), q(a, "Leg", c[1], l[1]), q(a, "Foot", c[2], l[2]);
+			J(a, "UpLeg", c[0], l[0]), J(a, "Leg", c[1], l[1]), J(a, "Foot", c[2], l[2]);
 			let u = r([
 				10,
 				35,
@@ -38562,7 +38562,7 @@ function uS(e) {
 				80,
 				20
 			]);
-			return q(a, "Arm", [
+			return J(a, "Arm", [
 				u,
 				0,
 				d
@@ -38570,7 +38570,7 @@ function uS(e) {
 				u,
 				0,
 				d
-			]), q(a, "ForeArm", [
+			]), J(a, "ForeArm", [
 				f,
 				0,
 				0
@@ -38578,7 +38578,7 @@ function uS(e) {
 				f,
 				0,
 				0
-			]), fv(a, r([
+			]), dv(a, r([
 				14,
 				40,
 				40,
@@ -38600,36 +38600,36 @@ function uS(e) {
 		}
 	};
 }
-var dS = [
-	lS,
-	uS(1),
-	uS(-1)
-], fS = (e) => [
+var uS = [
+	cS,
+	lS(1),
+	lS(-1)
+], dS = (e) => [
 	-e[0],
 	e[1],
 	e[2]
-], pS = (e) => e.startsWith("Left") ? `Right${e.slice(4)}` : e.startsWith("Right") ? `Left${e.slice(5)}` : e, mS = (e) => e.endsWith("Left") ? `${e.slice(0, -4)}Right` : e.endsWith("Right") ? `${e.slice(0, -5)}Left` : e, hS = (e, t = (e) => e) => e && {
+], fS = (e) => e.startsWith("Left") ? `Right${e.slice(4)}` : e.startsWith("Right") ? `Left${e.slice(5)}` : e, pS = (e) => e.endsWith("Left") ? `${e.slice(0, -4)}Right` : e.endsWith("Right") ? `${e.slice(0, -5)}Left` : e, mS = (e, t = (e) => e) => e && {
 	Left: e.Right === void 0 ? void 0 : t(e.Right),
 	Right: e.Left === void 0 ? void 0 : t(e.Left)
-}, gS = (e) => ({
+}, hS = (e) => ({
 	...e,
-	pos: fS(e.pos),
-	pole: fS(e.pole),
-	dir: e.dir && fS(e.dir),
-	palm: e.palm && fS(e.palm)
-}), _S = (e) => ({
+	pos: dS(e.pos),
+	pole: dS(e.pole),
+	dir: e.dir && dS(e.dir),
+	palm: e.palm && dS(e.palm)
+}), gS = (e) => ({
 	...e,
-	pos: fS(e.pos),
-	pole: fS(e.pole)
+	pos: dS(e.pos),
+	pole: dS(e.pole)
 });
-function vS(e) {
+function _S(e) {
 	let t = {};
-	for (let [n, r] of Object.entries(e.bones)) t[pS(n)] = [
+	for (let [n, r] of Object.entries(e.bones)) t[fS(n)] = [
 		r[0],
 		-r[1],
 		-r[2]
 	];
-	let n = e.root, r = (e) => e === void 0 ? void 0 : -e, i = e.face && Object.fromEntries(Object.entries(e.face).map(([e, t]) => [mS(e), t]));
+	let n = e.root, r = (e) => e === void 0 ? void 0 : -e, i = e.face && Object.fromEntries(Object.entries(e.face).map(([e, t]) => [pS(e), t]));
 	return {
 		...e,
 		bones: t,
@@ -38640,19 +38640,19 @@ function vS(e) {
 			yaw: r(n.yaw),
 			roll: r(n.roll)
 		},
-		ik: hS(e.ik, gS),
-		ikWeight: hS(e.ikWeight),
-		feet: hS(e.feet, _S),
-		plant: hS(e.plant),
-		thumbs: hS(e.thumbs),
+		ik: mS(e.ik, hS),
+		ikWeight: mS(e.ikWeight),
+		feet: mS(e.feet, gS),
+		plant: mS(e.plant),
+		thumbs: mS(e.thumbs),
 		gaze: e.gaze && [-e.gaze[0], e.gaze[1]],
 		blend: e.blend && {
 			...e.blend,
-			sample: vS(e.blend.sample)
+			sample: _S(e.blend.sample)
 		}
 	};
 }
-function yS(e, t = e.id, n = e.name) {
+function vS(e, t = e.id, n = e.name) {
 	return {
 		...e,
 		id: t,
@@ -38662,24 +38662,24 @@ function yS(e, t = e.id, n = e.name) {
 			e.travel[1],
 			e.travel[2]
 		],
-		sample: (t) => vS(e.sample(t))
+		sample: (t) => _S(e.sample(t))
 	};
 }
-var bS = /* @__PURE__ */ new WeakMap();
-function xS(e) {
-	let t = bS.get(e);
-	return t || (t = yS(e), bS.set(e, t)), t;
+var yS = /* @__PURE__ */ new WeakMap();
+function bS(e) {
+	let t = yS.get(e);
+	return t || (t = vS(e), yS.set(e, t)), t;
 }
 //#endregion
 //#region ../vendor/3d-gen/src/core/anim/clips/sports.ts
-var SS = (e, t) => (n) => uv(e, n)(t), CS = (e, t, n) => Math.min(1, Math.max(0, (e - t) / .08), Math.max(0, (n - e) / .08)), wS = {
+var xS = (e, t) => (n) => lv(e, n)(t), SS = (e, t, n) => Math.min(1, Math.max(0, (e - t) / .08), Math.max(0, (n - e) / .08)), CS = {
 	id: "soccer_shoot",
 	name: "Shoot (football)",
 	category: "Sports",
 	duration: .95,
 	loop: !1,
 	sample: (e) => {
-		let t = SS([
+		let t = xS([
 			0,
 			.16,
 			.3,
@@ -38764,7 +38764,7 @@ var SS = (e, t) => (n) => uv(e, n)(t), CS = (e, t, n) => Math.min(1, Math.max(0,
 				0
 			]
 		};
-		return q(n, "UpLeg", [
+		return J(n, "UpLeg", [
 			t([
 				0,
 				26,
@@ -38807,7 +38807,7 @@ var SS = (e, t) => (n) => uv(e, n)(t), CS = (e, t, n) => Math.min(1, Math.max(0,
 				-2,
 				-3
 			])
-		]), q(n, "Leg", [
+		]), J(n, "Leg", [
 			t([
 				-4,
 				-32,
@@ -38829,7 +38829,7 @@ var SS = (e, t) => (n) => uv(e, n)(t), CS = (e, t, n) => Math.min(1, Math.max(0,
 			]),
 			0,
 			0
-		]), q(n, "Foot", [
+		]), J(n, "Foot", [
 			t([
 				0,
 				12,
@@ -38851,7 +38851,7 @@ var SS = (e, t) => (n) => uv(e, n)(t), CS = (e, t, n) => Math.min(1, Math.max(0,
 			]),
 			0,
 			0
-		]), q(n, "Arm", [
+		]), J(n, "Arm", [
 			t([
 				2,
 				20,
@@ -38887,7 +38887,7 @@ var SS = (e, t) => (n) => uv(e, n)(t), CS = (e, t, n) => Math.min(1, Math.max(0,
 				8,
 				4
 			])
-		]), q(n, "ForeArm", [
+		]), J(n, "ForeArm", [
 			t([
 				12,
 				22,
@@ -38909,7 +38909,7 @@ var SS = (e, t) => (n) => uv(e, n)(t), CS = (e, t, n) => Math.min(1, Math.max(0,
 			]),
 			0,
 			0
-		]), fv(n, 10), {
+		]), dv(n, 10), {
 			bones: n,
 			root: {
 				ground: !0,
@@ -38922,17 +38922,17 @@ var SS = (e, t) => (n) => uv(e, n)(t), CS = (e, t, n) => Math.min(1, Math.max(0,
 					.14
 				])
 			},
-			plant: { Left: CS(e, .12, .86) }
+			plant: { Left: SS(e, .12, .86) }
 		};
 	}
-}, TS = {
+}, wS = {
 	id: "soccer_pass",
 	name: "Pass (straight)",
 	category: "Sports",
 	duration: .7,
 	loop: !1,
 	sample: (e) => {
-		let t = SS([
+		let t = xS([
 			0,
 			.12,
 			.22,
@@ -38977,7 +38977,7 @@ var SS = (e, t) => (n) => uv(e, n)(t), CS = (e, t, n) => Math.min(1, Math.max(0,
 				0
 			]
 		};
-		return q(n, "UpLeg", [
+		return J(n, "UpLeg", [
 			t([
 				0,
 				18,
@@ -38999,7 +38999,7 @@ var SS = (e, t) => (n) => uv(e, n)(t), CS = (e, t, n) => Math.min(1, Math.max(0,
 			]),
 			0,
 			-3
-		]), q(n, "Leg", [
+		]), J(n, "Leg", [
 			t([
 				-4,
 				-26,
@@ -39021,7 +39021,7 @@ var SS = (e, t) => (n) => uv(e, n)(t), CS = (e, t, n) => Math.min(1, Math.max(0,
 			]),
 			0,
 			0
-		]), q(n, "Foot", [
+		]), J(n, "Foot", [
 			t([
 				0,
 				8,
@@ -39043,7 +39043,7 @@ var SS = (e, t) => (n) => uv(e, n)(t), CS = (e, t, n) => Math.min(1, Math.max(0,
 			]),
 			0,
 			0
-		]), q(n, "Arm", [
+		]), J(n, "Arm", [
 			t([
 				2,
 				10,
@@ -39079,7 +39079,7 @@ var SS = (e, t) => (n) => uv(e, n)(t), CS = (e, t, n) => Math.min(1, Math.max(0,
 				6,
 				4
 			])
-		]), q(n, "ForeArm", [
+		]), J(n, "ForeArm", [
 			t([
 				12,
 				18,
@@ -39101,14 +39101,14 @@ var SS = (e, t) => (n) => uv(e, n)(t), CS = (e, t, n) => Math.min(1, Math.max(0,
 			]),
 			0,
 			0
-		]), fv(n, 10), {
+		]), dv(n, 10), {
 			bones: n,
 			root: { ground: !0 },
-			plant: { Left: CS(e, .06, .62) }
+			plant: { Left: SS(e, .06, .62) }
 		};
 	}
 };
-function ES(e) {
+function TS(e) {
 	let t = e === "left";
 	return {
 		id: `soccer_side_pass_${e}`,
@@ -39117,7 +39117,7 @@ function ES(e) {
 		duration: .75,
 		loop: !1,
 		sample: (n) => {
-			let r = SS([
+			let r = xS([
 				0,
 				.13,
 				.24,
@@ -39183,7 +39183,7 @@ function ES(e) {
 					0
 				]
 			};
-			return q(i, "UpLeg", [
+			return J(i, "UpLeg", [
 				r([
 					0,
 					18,
@@ -39244,7 +39244,7 @@ function ES(e) {
 					-2,
 					-3
 				])
-			]), q(i, "Leg", [
+			]), J(i, "Leg", [
 				r([
 					-4,
 					-28,
@@ -39266,7 +39266,7 @@ function ES(e) {
 				]),
 				0,
 				0
-			]), q(i, "Foot", [
+			]), J(i, "Foot", [
 				r([
 					0,
 					8,
@@ -39288,7 +39288,7 @@ function ES(e) {
 				]),
 				0,
 				0
-			]), q(i, "Arm", [
+			]), J(i, "Arm", [
 				r([
 					2,
 					10,
@@ -39324,7 +39324,7 @@ function ES(e) {
 					6,
 					4
 				])
-			]), q(i, "ForeArm", [
+			]), J(i, "ForeArm", [
 				r([
 					12,
 					18,
@@ -39346,7 +39346,7 @@ function ES(e) {
 				]),
 				0,
 				0
-			]), fv(i, 10), {
+			]), dv(i, 10), {
 				bones: i,
 				root: {
 					ground: !0,
@@ -39359,12 +39359,12 @@ function ES(e) {
 						0
 					]) : 0
 				},
-				plant: { Left: CS(n, .06, .66) }
+				plant: { Left: SS(n, .06, .66) }
 			};
 		}
 	};
 }
-var DS = ES("left"), OS = ES("forward"), kS = ES("right"), AS = {
+var ES = TS("left"), DS = TS("forward"), OS = TS("right"), kS = {
 	id: "slide_tackle",
 	name: "Slide tackle",
 	category: "Sports",
@@ -39376,7 +39376,7 @@ var DS = ES("left"), OS = ES("forward"), kS = ES("right"), AS = {
 		2.6
 	],
 	sample: (e) => {
-		let t = SS([
+		let t = xS([
 			0,
 			.14,
 			.3,
@@ -39446,7 +39446,7 @@ var DS = ES("left"), OS = ES("forward"), kS = ES("right"), AS = {
 				0
 			]
 		};
-		return q(n, "UpLeg", [
+		return J(n, "UpLeg", [
 			t([
 				-8,
 				16,
@@ -39486,7 +39486,7 @@ var DS = ES("left"), OS = ES("forward"), kS = ES("right"), AS = {
 				-3,
 				-3
 			])
-		]), q(n, "Leg", [
+		]), J(n, "Leg", [
 			t([
 				-60,
 				-105,
@@ -39510,7 +39510,7 @@ var DS = ES("left"), OS = ES("forward"), kS = ES("right"), AS = {
 			]),
 			0,
 			0
-		]), q(n, "Foot", [
+		]), J(n, "Foot", [
 			t([
 				10,
 				6,
@@ -39534,7 +39534,7 @@ var DS = ES("left"), OS = ES("forward"), kS = ES("right"), AS = {
 			]),
 			0,
 			0
-		]), q(n, "Arm", [
+		]), J(n, "Arm", [
 			t([
 				-20,
 				-30,
@@ -39574,7 +39574,7 @@ var DS = ES("left"), OS = ES("forward"), kS = ES("right"), AS = {
 				6,
 				4
 			])
-		]), q(n, "ForeArm", [
+		]), J(n, "ForeArm", [
 			t([
 				60,
 				18,
@@ -39598,7 +39598,7 @@ var DS = ES("left"), OS = ES("forward"), kS = ES("right"), AS = {
 			]),
 			0,
 			0
-		]), fv(n, t([
+		]), dv(n, t([
 			20,
 			8,
 			6,
@@ -39641,7 +39641,7 @@ var DS = ES("left"), OS = ES("forward"), kS = ES("right"), AS = {
 		};
 	}
 };
-function jS(e, t = 0) {
+function AS(e, t = 0) {
 	e.Spine = [
 		20 + 2 * t,
 		0,
@@ -39658,7 +39658,7 @@ function jS(e, t = 0) {
 		-14 - 2 * t,
 		0,
 		0
-	], q(e, "UpLeg", [
+	], J(e, "UpLeg", [
 		36 + 6 * t,
 		0,
 		10
@@ -39666,7 +39666,7 @@ function jS(e, t = 0) {
 		36 + 6 * t,
 		0,
 		10
-	]), q(e, "Leg", [
+	]), J(e, "Leg", [
 		-58 - 10 * t,
 		0,
 		0
@@ -39674,7 +39674,7 @@ function jS(e, t = 0) {
 		-58 - 10 * t,
 		0,
 		0
-	]), q(e, "Foot", [
+	]), J(e, "Foot", [
 		16 + 4 * t,
 		0,
 		0
@@ -39682,7 +39682,7 @@ function jS(e, t = 0) {
 		16 + 4 * t,
 		0,
 		0
-	]), q(e, "Arm", [
+	]), J(e, "Arm", [
 		34,
 		0,
 		26
@@ -39690,7 +39690,7 @@ function jS(e, t = 0) {
 		34,
 		0,
 		26
-	]), q(e, "ForeArm", [
+	]), J(e, "ForeArm", [
 		56,
 		0,
 		0
@@ -39698,9 +39698,9 @@ function jS(e, t = 0) {
 		56,
 		0,
 		0
-	]), fv(e, 8);
+	]), dv(e, 8);
 }
-var MS = {
+var jS = {
 	id: "keeper_ready",
 	name: "Goalkeeper ready",
 	category: "Sports",
@@ -39708,26 +39708,26 @@ var MS = {
 	loop: !0,
 	sample: (e) => {
 		let t = {};
-		return jS(t, .5 - .5 * Math.cos(e / .9 * Math.PI * 2)), {
+		return AS(t, .5 - .5 * Math.cos(e / .9 * Math.PI * 2)), {
 			bones: t,
 			root: { ground: !0 }
 		};
 	}
-}, NS = {
+}, MS = {
 	id: "keeper_catch",
 	name: "Goalkeeper catch",
 	category: "Sports",
 	duration: .9,
 	loop: !1,
 	sample: (e) => {
-		let t = SS([
+		let t = xS([
 			0,
 			.18,
 			.3,
 			.55,
 			.9
 		], e), n = {};
-		jS(n, t([
+		AS(n, t([
 			0,
 			.4,
 			.6,
@@ -39753,7 +39753,7 @@ var MS = {
 			]),
 			0,
 			0
-		], fv(n, t([
+		], dv(n, t([
 			8,
 			4,
 			6,
@@ -39773,10 +39773,10 @@ var MS = {
 			1,
 			1
 		]), a = (e) => ({
-			pos: J(e * (.12 + .02 * r), -.12 - .2 * r, .42 - .14 * r),
-			pole: J(e, -.6, -.3),
-			dir: vv(gv(J(e * .15, 1, .15), J(e * .2, .25, 1), r)),
-			palm: vv(gv(J(0, 0, 1), J(-e, .25, 0), r))
+			pos: Y(e * (.12 + .02 * r), -.12 - .2 * r, .42 - .14 * r),
+			pole: Y(e, -.6, -.3),
+			dir: _v(hv(Y(e * .15, 1, .15), Y(e * .2, .25, 1), r)),
+			palm: _v(hv(Y(0, 0, 1), Y(-e, .25, 0), r))
 		});
 		return {
 			bones: n,
@@ -39792,7 +39792,7 @@ var MS = {
 		};
 	}
 };
-function PS(e, t) {
+function NS(e, t) {
 	return {
 		id: `keeper_${t ? "low_" : ""}dive_${e ? "left" : "right"}`,
 		name: `Goalkeeper ${t ? "low " : ""}dive ${e ? "left" : "right"}`,
@@ -39805,7 +39805,7 @@ function PS(e, t) {
 			0
 		],
 		sample: (n) => {
-			let r = SS([
+			let r = xS([
 				0,
 				.12,
 				.3,
@@ -39815,7 +39815,7 @@ function PS(e, t) {
 				1.4,
 				1.7
 			], n), i = {};
-			jS(i, r([
+			AS(i, r([
 				0,
 				1,
 				0,
@@ -39890,7 +39890,7 @@ function PS(e, t) {
 					0,
 					0
 				])
-			], q(i, "UpLeg", [
+			], J(i, "UpLeg", [
 				r([
 					36,
 					52,
@@ -39934,7 +39934,7 @@ function PS(e, t) {
 					8,
 					10
 				])
-			]), q(i, "Leg", [
+			]), J(i, "Leg", [
 				r([
 					-58,
 					-80,
@@ -39960,7 +39960,7 @@ function PS(e, t) {
 				]),
 				0,
 				0
-			]), q(i, "Foot", [
+			]), J(i, "Foot", [
 				r([
 					16,
 					26,
@@ -39986,7 +39986,7 @@ function PS(e, t) {
 				]),
 				0,
 				0
-			]), fv(i, r([
+			]), dv(i, r([
 				8,
 				8,
 				2,
@@ -40023,7 +40023,7 @@ function PS(e, t) {
 				.2,
 				0
 			]);
-			q(i, "Shoulder", [
+			J(i, "Shoulder", [
 				0,
 				0,
 				26 * a
@@ -40037,10 +40037,10 @@ function PS(e, t) {
 				i.Head[2] + 8 * a
 			];
 			let o = (e) => ({
-				pos: J(e > 0 ? .2 : -.03, e > 0 ? .44 : .4, t ? .36 : .3),
-				pole: J(e, .1, -.5),
-				dir: vv(J(e * .2, 1, .35)),
-				palm: vv(J(0, -.2, 1))
+				pos: Y(e > 0 ? .2 : -.03, e > 0 ? .44 : .4, t ? .36 : .3),
+				pole: Y(e, .1, -.5),
+				dir: _v(Y(e * .2, 1, .35)),
+				palm: _v(Y(0, -.2, 1))
 			}), s = {
 				bones: i,
 				ik: {
@@ -40107,11 +40107,11 @@ function PS(e, t) {
 					floor: !0
 				}
 			};
-			return e ? s : vS(s);
+			return e ? s : _S(s);
 		}
 	};
 }
-var FS = PS(!0, !1), IS = PS(!1, !1), LS = PS(!0, !0), RS = PS(!1, !0), zS = {
+var PS = NS(!0, !1), FS = NS(!1, !1), IS = NS(!0, !0), LS = NS(!1, !0), RS = {
 	id: "siu_celebration",
 	name: "Siu celebration",
 	category: "Sports",
@@ -40129,7 +40129,7 @@ var FS = PS(!0, !1), IS = PS(!1, !1), LS = PS(!0, !0), RS = PS(!1, !0), zS = {
 			1.3,
 			2.05,
 			2.4
-		], n = (n) => uv(t, n)(e), r = {
+		], n = (n) => lv(t, n)(e), r = {
 			Spine: [
 				n([
 					0,
@@ -40200,7 +40200,7 @@ var FS = PS(!0, !1), IS = PS(!1, !1), LS = PS(!0, !0), RS = PS(!1, !0), zS = {
 				0
 			]
 		};
-		return q(r, "UpLeg", [
+		return J(r, "UpLeg", [
 			n([
 				0,
 				55,
@@ -40252,7 +40252,7 @@ var FS = PS(!0, !1), IS = PS(!1, !1), LS = PS(!0, !0), RS = PS(!1, !0), zS = {
 				18,
 				6
 			])
-		]), q(r, "Leg", [
+		]), J(r, "Leg", [
 			n([
 				-3,
 				-85,
@@ -40282,7 +40282,7 @@ var FS = PS(!0, !1), IS = PS(!1, !1), LS = PS(!0, !0), RS = PS(!1, !0), zS = {
 			]),
 			0,
 			0
-		]), q(r, "Foot", [
+		]), J(r, "Foot", [
 			n([
 				0,
 				28,
@@ -40312,7 +40312,7 @@ var FS = PS(!0, !1), IS = PS(!1, !1), LS = PS(!0, !0), RS = PS(!1, !0), zS = {
 			]),
 			0,
 			0
-		]), q(r, "Arm", [
+		]), J(r, "Arm", [
 			n([
 				0,
 				-40,
@@ -40386,7 +40386,7 @@ var FS = PS(!0, !1), IS = PS(!1, !1), LS = PS(!0, !0), RS = PS(!1, !0), zS = {
 				50,
 				8
 			])
-		]), q(r, "ForeArm", [
+		]), J(r, "ForeArm", [
 			n([
 				12,
 				15,
@@ -40416,7 +40416,7 @@ var FS = PS(!0, !1), IS = PS(!1, !1), LS = PS(!0, !0), RS = PS(!1, !0), zS = {
 			]),
 			0,
 			0
-		]), q(r, "Hand", [
+		]), J(r, "Hand", [
 			0,
 			0,
 			n([
@@ -40446,7 +40446,7 @@ var FS = PS(!0, !1), IS = PS(!1, !1), LS = PS(!0, !0), RS = PS(!1, !0), zS = {
 				-14,
 				0
 			])
-		]), fv(r, n([
+		]), dv(r, n([
 			16,
 			16,
 			16,
@@ -40488,32 +40488,32 @@ var FS = PS(!0, !1), IS = PS(!1, !1), LS = PS(!0, !0), RS = PS(!1, !0), zS = {
 			}
 		};
 	}
-}, BS = (e, t) => (n) => [
+}, zS = (e, t) => (n) => [
 	0,
 	1,
 	2
-].map((r) => uv(e, t.map((e) => e[r]))(n)), VS = (e, t, n = 1) => [
+].map((r) => lv(e, t.map((e) => e[r]))(n)), BS = (e, t, n = 1) => [
 	e[0] + t[0] * n,
 	e[1] + t[1] * n,
 	e[2] + t[2] * n
-], HS = (e, t, n, r) => ({
+], VS = (e, t, n, r) => ({
 	pos: e,
-	palm: vv(t),
-	dir: vv(n),
+	palm: _v(t),
+	dir: _v(n),
 	pole: r,
 	space: "floor"
-}), US = .11, WS = (e, t, n) => [
+}), HS = .11, US = (e, t, n) => [
 	e[0] + t[0] * n,
-	Math.max(US, e[1] + t[1] * n - 4.9 * n * n),
+	Math.max(HS, e[1] + t[1] * n - 4.9 * n * n),
 	e[2] + t[2] * n
-], GS = {}, KS = [
+], WS = {}, GS = [
 	0,
 	.35,
 	.6,
 	.75,
 	1.1,
 	1.5
-], qS = BS(KS, [
+], KS = zS(GS, [
 	[
 		0,
 		.9,
@@ -40544,14 +40544,14 @@ var FS = PS(!0, !1), IS = PS(!1, !1), LS = PS(!0, !0), RS = PS(!1, !0), zS = {
 		1.1,
 		.3
 	]
-]), JS = {
+]), qS = {
 	id: "ball_pick_up",
 	name: "Pick up ball",
 	category: "Sports",
 	duration: 1.5,
 	loop: !1,
 	sample: (e) => {
-		let t = SS(KS, e), n = {
+		let t = xS(GS, e), n = {
 			Spine: [
 				t([
 					0,
@@ -40601,7 +40601,7 @@ var FS = PS(!0, !1), IS = PS(!1, !1), LS = PS(!0, !0), RS = PS(!1, !0), zS = {
 				0
 			]
 		};
-		q(n, "UpLeg", [
+		J(n, "UpLeg", [
 			t([
 				0,
 				62,
@@ -40623,7 +40623,7 @@ var FS = PS(!0, !1), IS = PS(!1, !1), LS = PS(!0, !0), RS = PS(!1, !0), zS = {
 			]),
 			0,
 			-3
-		]), q(n, "Leg", [
+		]), J(n, "Leg", [
 			t([
 				-3,
 				-84,
@@ -40645,7 +40645,7 @@ var FS = PS(!0, !1), IS = PS(!1, !1), LS = PS(!0, !0), RS = PS(!1, !0), zS = {
 			]),
 			0,
 			0
-		]), q(n, "Foot", [
+		]), J(n, "Foot", [
 			t([
 				0,
 				22,
@@ -40667,7 +40667,7 @@ var FS = PS(!0, !1), IS = PS(!1, !1), LS = PS(!0, !0), RS = PS(!1, !0), zS = {
 			]),
 			0,
 			0
-		]), fv(n, t([
+		]), dv(n, t([
 			12,
 			8,
 			14,
@@ -40675,14 +40675,14 @@ var FS = PS(!0, !1), IS = PS(!1, !1), LS = PS(!0, !0), RS = PS(!1, !0), zS = {
 			18,
 			18
 		]));
-		let r = qS(e), i = t([
+		let r = KS(e), i = t([
 			0,
 			.7,
 			1,
 			1,
 			1,
 			1
-		]), a = (e) => HS([
+		]), a = (e) => VS([
 			e * .13,
 			r[1],
 			r[2]
@@ -40713,16 +40713,16 @@ var FS = PS(!0, !1), IS = PS(!1, !1), LS = PS(!0, !0), RS = PS(!1, !0), zS = {
 		};
 	}
 };
-GS.ball_pick_up = (e) => e < .6 ? [
+WS.ball_pick_up = (e) => e < .6 ? [
 	0,
-	US,
+	HS,
 	.54
-] : VS(qS(e), [
+] : BS(KS(e), [
 	0,
 	0,
 	.03
 ]);
-var YS = (e) => .74 - .63 * Math.sin(Math.PI * e), XS = {
+var JS = (e) => .74 - .63 * Math.sin(Math.PI * e), YS = {
 	id: "ball_bounce",
 	name: "Bounce ball",
 	category: "Sports",
@@ -40746,7 +40746,7 @@ var YS = (e) => .74 - .63 * Math.sin(Math.PI * e), XS = {
 				0
 			]
 		};
-		return q(r, "UpLeg", [
+		return J(r, "UpLeg", [
 			26 + 4 * n,
 			0,
 			6
@@ -40754,7 +40754,7 @@ var YS = (e) => .74 - .63 * Math.sin(Math.PI * e), XS = {
 			26 + 4 * n,
 			0,
 			6
-		]), q(r, "Leg", [
+		]), J(r, "Leg", [
 			-46 - 8 * n,
 			0,
 			0
@@ -40762,7 +40762,7 @@ var YS = (e) => .74 - .63 * Math.sin(Math.PI * e), XS = {
 			-46 - 8 * n,
 			0,
 			0
-		]), q(r, "Foot", [
+		]), J(r, "Foot", [
 			14 + 4 * n,
 			0,
 			0
@@ -40770,7 +40770,7 @@ var YS = (e) => .74 - .63 * Math.sin(Math.PI * e), XS = {
 			14 + 4 * n,
 			0,
 			0
-		]), q(r, "Arm", [
+		]), J(r, "Arm", [
 			30,
 			0,
 			28
@@ -40778,7 +40778,7 @@ var YS = (e) => .74 - .63 * Math.sin(Math.PI * e), XS = {
 			0,
 			0,
 			0
-		]), q(r, "ForeArm", [
+		]), J(r, "ForeArm", [
 			70,
 			0,
 			0
@@ -40786,10 +40786,10 @@ var YS = (e) => .74 - .63 * Math.sin(Math.PI * e), XS = {
 			0,
 			0,
 			0
-		]), fv(r, 6), {
+		]), dv(r, 6), {
 			bones: r,
 			root: { ground: !0 },
-			ik: { Right: HS([
+			ik: { Right: VS([
 				-.2,
 				.99 - .12 * n,
 				.35
@@ -40809,12 +40809,12 @@ var YS = (e) => .74 - .63 * Math.sin(Math.PI * e), XS = {
 		};
 	}
 };
-GS.ball_bounce = (e) => [
+WS.ball_bounce = (e) => [
 	-.2,
-	YS(e % .7 / .7),
+	JS(e % .7 / .7),
 	.41
 ];
-var ZS = [
+var XS = [
 	0,
 	.22,
 	.42,
@@ -40822,7 +40822,7 @@ var ZS = [
 	.62,
 	.85,
 	1.1
-], QS = BS(ZS, [
+], ZS = zS(XS, [
 	[
 		-.25,
 		1,
@@ -40858,22 +40858,22 @@ var ZS = [
 		1,
 		.25
 	]
-]), $S = vv([
+]), QS = _v([
 	.1,
 	.25,
 	1
-]), eC = vv([
+]), $S = _v([
 	-1,
 	.15,
 	.1
-]), tC = {
+]), eC = {
 	id: "throw_side_right",
 	name: "Side throw (right hand)",
 	category: "Sports",
 	duration: 1.1,
 	loop: !1,
 	sample: (e) => {
-		let t = SS(ZS, e), n = {
+		let t = xS(XS, e), n = {
 			Spine: [
 				t([
 					0,
@@ -40938,7 +40938,7 @@ var ZS = [
 				0
 			]
 		};
-		q(n, "UpLeg", [
+		J(n, "UpLeg", [
 			t([
 				0,
 				10,
@@ -40962,7 +40962,7 @@ var ZS = [
 			]),
 			0,
 			-3
-		]), q(n, "Leg", [
+		]), J(n, "Leg", [
 			t([
 				-4,
 				-12,
@@ -40986,7 +40986,7 @@ var ZS = [
 			]),
 			0,
 			0
-		]), q(n, "Foot", [
+		]), J(n, "Foot", [
 			t([
 				0,
 				4,
@@ -41010,7 +41010,7 @@ var ZS = [
 			]),
 			0,
 			0
-		]), q(n, "Arm", [
+		]), J(n, "Arm", [
 			t([
 				2,
 				34,
@@ -41034,7 +41034,7 @@ var ZS = [
 			0,
 			0,
 			0
-		]), q(n, "ForeArm", [
+		]), J(n, "ForeArm", [
 			t([
 				12,
 				40,
@@ -41050,7 +41050,7 @@ var ZS = [
 			0,
 			0,
 			0
-		]), fv(n, 10);
+		]), dv(n, 10);
 		let r = t([
 			1,
 			1,
@@ -41063,7 +41063,7 @@ var ZS = [
 		return {
 			bones: n,
 			root: { ground: !0 },
-			ik: { Right: HS(QS(e), $S, eC, [
+			ik: { Right: VS(ZS(e), QS, $S, [
 				-.5,
 				-1,
 				-.4
@@ -41071,22 +41071,22 @@ var ZS = [
 			ikWeight: { Right: r }
 		};
 	}
-}, nC = (e) => VS(VS(QS(e), $S, .12), eC, .05);
-GS.throw_side_right = (e) => e < .5 ? nC(e) : WS(nC(.5), [
+}, tC = (e) => BS(BS(ZS(e), QS, .12), $S, .05);
+WS.throw_side_right = (e) => e < .5 ? tC(e) : US(tC(.5), [
 	.6,
 	2.4,
 	13
 ], e - .5);
-var rC = yS(tC, "throw_side_left", "Side throw (left hand)");
-GS.throw_side_left = (e) => {
-	let t = GS.throw_side_right(e);
+var nC = vS(eC, "throw_side_left", "Side throw (left hand)");
+WS.throw_side_left = (e) => {
+	let t = WS.throw_side_right(e);
 	return [
 		-t[0],
 		t[1],
 		t[2]
 	];
 };
-var iC = [
+var rC = [
 	0,
 	.25,
 	.45,
@@ -41094,7 +41094,7 @@ var iC = [
 	.8,
 	1.05,
 	1.3
-], aC = BS(iC, [
+], iC = zS(rC, [
 	[
 		0,
 		1.15,
@@ -41130,14 +41130,14 @@ var iC = [
 		1.15,
 		.32
 	]
-]), oC = {
+]), aC = {
 	id: "throw_two_hands",
 	name: "Two-hand throw forward",
 	category: "Sports",
 	duration: 1.3,
 	loop: !1,
 	sample: (e) => {
-		let t = SS(iC, e), n = {
+		let t = xS(rC, e), n = {
 			Spine: [
 				t([
 					0,
@@ -41178,7 +41178,7 @@ var iC = [
 				0
 			]
 		};
-		q(n, "UpLeg", [
+		J(n, "UpLeg", [
 			t([
 				0,
 				14,
@@ -41202,7 +41202,7 @@ var iC = [
 			]),
 			0,
 			-3
-		]), q(n, "Leg", [
+		]), J(n, "Leg", [
 			t([
 				-4,
 				-16,
@@ -41226,7 +41226,7 @@ var iC = [
 			]),
 			0,
 			0
-		]), q(n, "Foot", [
+		]), J(n, "Foot", [
 			t([
 				0,
 				4,
@@ -41250,7 +41250,7 @@ var iC = [
 			]),
 			0,
 			0
-		]), fv(n, 8);
+		]), dv(n, 8);
 		let r = t([
 			0,
 			.5,
@@ -41260,7 +41260,7 @@ var iC = [
 			.15,
 			0
 		]);
-		q(n, "Shoulder", [
+		J(n, "Shoulder", [
 			0,
 			0,
 			18 * r
@@ -41269,7 +41269,7 @@ var iC = [
 			0,
 			18 * r
 		]);
-		let i = aC(e), a = t([
+		let i = iC(e), a = t([
 			1,
 			1,
 			1,
@@ -41277,7 +41277,7 @@ var iC = [
 			.5,
 			.15,
 			0
-		]), o = (e) => HS([
+		]), o = (e) => VS([
 			i[0] + e * .11,
 			i[1] - .02,
 			i[2] - .05
@@ -41307,13 +41307,13 @@ var iC = [
 			}
 		};
 	}
-}, sC = (e) => aC(e);
-GS.throw_two_hands = (e) => e < .62 ? sC(e) : WS(sC(.62), [
+}, oC = (e) => iC(e);
+WS.throw_two_hands = (e) => e < .62 ? oC(e) : US(oC(.62), [
 	0,
 	3,
 	11
 ], e - .62);
-var cC = [
+var sC = [
 	0,
 	.3,
 	.55,
@@ -41322,7 +41322,7 @@ var cC = [
 	.98,
 	1.22,
 	1.5
-], lC = BS(cC, [
+], cC = zS(sC, [
 	[
 		0,
 		1.15,
@@ -41363,14 +41363,14 @@ var cC = [
 		1.15,
 		.32
 	]
-]), uC = {
+]), lC = {
 	id: "throw_in",
 	name: "Throw-in (overhead)",
 	category: "Sports",
 	duration: 1.5,
 	loop: !1,
 	sample: (e) => {
-		let t = SS(cC, e), n = {
+		let t = xS(sC, e), n = {
 			Spine: [
 				t([
 					0,
@@ -41428,7 +41428,7 @@ var cC = [
 				0
 			]
 		};
-		q(n, "UpLeg", [
+		J(n, "UpLeg", [
 			t([
 				0,
 				14,
@@ -41454,7 +41454,7 @@ var cC = [
 			]),
 			0,
 			-3
-		]), q(n, "Leg", [
+		]), J(n, "Leg", [
 			t([
 				-4,
 				-14,
@@ -41480,7 +41480,7 @@ var cC = [
 			]),
 			0,
 			0
-		]), q(n, "Foot", [
+		]), J(n, "Foot", [
 			t([
 				0,
 				2,
@@ -41506,7 +41506,7 @@ var cC = [
 			]),
 			0,
 			0
-		]), fv(n, 8);
+		]), dv(n, 8);
 		let r = t([
 			0,
 			.8,
@@ -41517,7 +41517,7 @@ var cC = [
 			.2,
 			0
 		]);
-		q(n, "Shoulder", [
+		J(n, "Shoulder", [
 			0,
 			0,
 			22 * r
@@ -41526,7 +41526,7 @@ var cC = [
 			0,
 			22 * r
 		]);
-		let i = lC(e), a = t([
+		let i = cC(e), a = t([
 			1,
 			1,
 			1,
@@ -41562,7 +41562,7 @@ var cC = [
 			.03,
 			.03,
 			.03
-		]), l = (e) => HS([
+		]), l = (e) => VS([
 			i[0] + e * s,
 			i[1] - c,
 			i[2] - .05
@@ -41593,12 +41593,12 @@ var cC = [
 		};
 	}
 };
-GS.throw_in = (e) => e < .8 ? lC(e) : WS(lC(.8), [
+WS.throw_in = (e) => e < .8 ? cC(e) : US(cC(.8), [
 	0,
 	2.2,
 	10
 ], e - .8);
-var dC = [
+var uC = [
 	0,
 	.25,
 	.45,
@@ -41607,7 +41607,7 @@ var dC = [
 	.9,
 	1.15,
 	1.4
-], fC = BS(dC, [
+], dC = zS(uC, [
 	[
 		-.22,
 		1,
@@ -41648,22 +41648,22 @@ var dC = [
 		1,
 		.3
 	]
-]), pC = vv([
+]), fC = _v([
 	.55,
 	.3,
 	.8
-]), mC = vv([
+]), pC = _v([
 	0,
 	-1,
 	.25
-]), hC = {
+]), mC = {
 	id: "throw_low_right",
 	name: "Low throw (right hand)",
 	category: "Sports",
 	duration: 1.4,
 	loop: !1,
 	sample: (e) => {
-		let t = SS(dC, e), n = {
+		let t = xS(uC, e), n = {
 			Spine: [
 				t([
 					0,
@@ -41730,7 +41730,7 @@ var dC = [
 				0
 			]
 		};
-		q(n, "UpLeg", [
+		J(n, "UpLeg", [
 			t([
 				0,
 				10,
@@ -41756,7 +41756,7 @@ var dC = [
 			]),
 			0,
 			-3
-		]), q(n, "Leg", [
+		]), J(n, "Leg", [
 			t([
 				-4,
 				-20,
@@ -41782,7 +41782,7 @@ var dC = [
 			]),
 			0,
 			0
-		]), q(n, "Foot", [
+		]), J(n, "Foot", [
 			t([
 				0,
 				6,
@@ -41808,7 +41808,7 @@ var dC = [
 			]),
 			0,
 			0
-		]), q(n, "Arm", [
+		]), J(n, "Arm", [
 			t([
 				2,
 				10,
@@ -41834,7 +41834,7 @@ var dC = [
 			0,
 			0,
 			0
-		]), q(n, "ForeArm", [
+		]), J(n, "ForeArm", [
 			t([
 				12,
 				20,
@@ -41851,7 +41851,7 @@ var dC = [
 			0,
 			0,
 			0
-		]), fv(n, 10);
+		]), dv(n, 10);
 		let r = t([
 			1,
 			1,
@@ -41865,7 +41865,7 @@ var dC = [
 		return {
 			bones: n,
 			root: { ground: !0 },
-			ik: { Right: HS(fC(e), pC, mC, [
+			ik: { Right: VS(dC(e), fC, pC, [
 				-.6,
 				.2,
 				-1
@@ -41873,36 +41873,36 @@ var dC = [
 			ikWeight: { Right: r }
 		};
 	}
-}, gC = (e) => {
-	let t = VS(VS(fC(e), pC, .12), mC, .04);
+}, hC = (e) => {
+	let t = BS(BS(dC(e), fC, .12), pC, .04);
 	return [
 		t[0],
-		Math.max(US, t[1]),
+		Math.max(HS, t[1]),
 		t[2]
 	];
 };
-GS.throw_low_right = (e) => e < .72 ? gC(e) : WS(gC(.72), [
+WS.throw_low_right = (e) => e < .72 ? hC(e) : US(hC(.72), [
 	0,
 	0,
 	9
 ], e - .72);
-var _C = yS(hC, "throw_low_left", "Low throw (left hand)");
-GS.throw_low_left = (e) => {
-	let t = GS.throw_low_right(e);
+var gC = vS(mC, "throw_low_left", "Low throw (left hand)");
+WS.throw_low_left = (e) => {
+	let t = WS.throw_low_right(e);
 	return [
 		-t[0],
 		t[1],
 		t[2]
 	];
 };
-var vC = {
+var _C = {
 	id: "soccer_receive",
 	name: "Receive ball (inside foot)",
 	category: "Sports",
 	duration: .7,
 	loop: !1,
 	sample: (e) => {
-		let t = SS([
+		let t = xS([
 			0,
 			.1,
 			.2,
@@ -41947,7 +41947,7 @@ var vC = {
 				0
 			]
 		};
-		return q(n, "UpLeg", [
+		return J(n, "UpLeg", [
 			t([
 				0,
 				14,
@@ -41983,7 +41983,7 @@ var vC = {
 				0,
 				-3
 			])
-		]), q(n, "Leg", [
+		]), J(n, "Leg", [
 			t([
 				-4,
 				-24,
@@ -42005,7 +42005,7 @@ var vC = {
 			]),
 			0,
 			0
-		]), q(n, "Foot", [
+		]), J(n, "Foot", [
 			t([
 				0,
 				8,
@@ -42027,7 +42027,7 @@ var vC = {
 			]),
 			0,
 			0
-		]), q(n, "Arm", [
+		]), J(n, "Arm", [
 			t([
 				2,
 				8,
@@ -42063,7 +42063,7 @@ var vC = {
 				8,
 				4
 			])
-		]), q(n, "ForeArm", [
+		]), J(n, "ForeArm", [
 			t([
 				12,
 				20,
@@ -42085,20 +42085,20 @@ var vC = {
 			]),
 			0,
 			0
-		]), fv(n, 10), {
+		]), dv(n, 10), {
 			bones: n,
 			root: { ground: !0 },
-			plant: { Left: CS(e, .04, .62) }
+			plant: { Left: SS(e, .04, .62) }
 		};
 	}
-}, yC = {
+}, vC = {
 	id: "standing_tackle",
 	name: "Standing tackle",
 	category: "Sports",
 	duration: .85,
 	loop: !1,
 	sample: (e) => {
-		let t = SS([
+		let t = xS([
 			0,
 			.14,
 			.28,
@@ -42150,7 +42150,7 @@ var vC = {
 				0
 			]
 		};
-		return q(n, "UpLeg", [
+		return J(n, "UpLeg", [
 			t([
 				0,
 				30,
@@ -42186,7 +42186,7 @@ var vC = {
 				2,
 				-3
 			])
-		]), q(n, "Leg", [
+		]), J(n, "Leg", [
 			t([
 				-4,
 				-52,
@@ -42208,7 +42208,7 @@ var vC = {
 			]),
 			0,
 			0
-		]), q(n, "Foot", [
+		]), J(n, "Foot", [
 			t([
 				0,
 				18,
@@ -42230,7 +42230,7 @@ var vC = {
 			]),
 			0,
 			0
-		]), q(n, "Arm", [
+		]), J(n, "Arm", [
 			t([
 				2,
 				20,
@@ -42266,7 +42266,7 @@ var vC = {
 				12,
 				4
 			])
-		]), q(n, "ForeArm", [
+		]), J(n, "ForeArm", [
 			t([
 				12,
 				28,
@@ -42288,7 +42288,7 @@ var vC = {
 			]),
 			0,
 			0
-		]), fv(n, 12), {
+		]), dv(n, 12), {
 			bones: n,
 			root: {
 				ground: !0,
@@ -42301,17 +42301,17 @@ var vC = {
 					0
 				])
 			},
-			plant: { Left: CS(e, .12, .72) }
+			plant: { Left: SS(e, .12, .72) }
 		};
 	}
-}, bC = {
+}, yC = {
 	id: "keeper_punch",
 	name: "Goalkeeper punch",
 	category: "Sports",
 	duration: .9,
 	loop: !1,
 	sample: (e) => {
-		let t = SS([
+		let t = xS([
 			0,
 			.12,
 			.26,
@@ -42319,7 +42319,7 @@ var vC = {
 			.62,
 			.9
 		], e), n = {};
-		jS(n, t([
+		AS(n, t([
 			0,
 			1,
 			0,
@@ -42348,7 +42348,7 @@ var vC = {
 			]),
 			0,
 			0
-		], q(n, "UpLeg", [
+		], J(n, "UpLeg", [
 			t([
 				36,
 				50,
@@ -42370,7 +42370,7 @@ var vC = {
 			]),
 			0,
 			10
-		]), q(n, "Leg", [
+		]), J(n, "Leg", [
 			t([
 				-58,
 				-82,
@@ -42392,7 +42392,7 @@ var vC = {
 			]),
 			0,
 			0
-		]), q(n, "Foot", [
+		]), J(n, "Foot", [
 			t([
 				16,
 				26,
@@ -42414,7 +42414,7 @@ var vC = {
 			]),
 			0,
 			0
-		]), pv(n);
+		]), fv(n);
 		let r = t([
 			0,
 			.1,
@@ -42430,7 +42430,7 @@ var vC = {
 			.6,
 			0
 		]);
-		q(n, "Shoulder", [
+		J(n, "Shoulder", [
 			0,
 			0,
 			16 * r
@@ -42440,10 +42440,10 @@ var vC = {
 			16 * r
 		]);
 		let a = (e) => ({
-			pos: J(e * .06, -.12 + .5 * r, .28 + .24 * r),
-			pole: J(e, -.5, -.4),
-			dir: vv(J(0, .6, 1)),
-			palm: J(-e, 0, 0)
+			pos: Y(e * .06, -.12 + .5 * r, .28 + .24 * r),
+			pole: Y(e, -.5, -.4),
+			dir: _v(Y(0, .6, 1)),
+			palm: Y(-e, 0, 0)
 		});
 		return {
 			bones: n,
@@ -42466,17 +42466,17 @@ var vC = {
 				Left: i,
 				Right: i
 			},
-			thumbs: mv
+			thumbs: pv
 		};
 	}
-}, xC = {
+}, bC = {
 	id: "soccer_header",
 	name: "Header",
 	category: "Sports",
 	duration: .8,
 	loop: !1,
 	sample: (e) => {
-		let t = SS([
+		let t = xS([
 			0,
 			.15,
 			.3,
@@ -42533,7 +42533,7 @@ var vC = {
 				0
 			]
 		};
-		return q(n, "UpLeg", [
+		return J(n, "UpLeg", [
 			t([
 				0,
 				18,
@@ -42555,7 +42555,7 @@ var vC = {
 			]),
 			0,
 			-2
-		]), q(n, "Leg", [
+		]), J(n, "Leg", [
 			t([
 				-3,
 				-36,
@@ -42577,7 +42577,7 @@ var vC = {
 			]),
 			0,
 			0
-		]), q(n, "Foot", [
+		]), J(n, "Foot", [
 			t([
 				0,
 				14,
@@ -42599,7 +42599,7 @@ var vC = {
 			]),
 			0,
 			0
-		]), q(n, "Arm", [
+		]), J(n, "Arm", [
 			t([
 				0,
 				20,
@@ -42635,7 +42635,7 @@ var vC = {
 				15,
 				4
 			])
-		]), q(n, "ForeArm", [
+		]), J(n, "ForeArm", [
 			t([
 				12,
 				40,
@@ -42657,7 +42657,7 @@ var vC = {
 			]),
 			0,
 			0
-		]), fv(n, 12), {
+		]), dv(n, 12), {
 			bones: n,
 			root: {
 				ground: !0,
@@ -42672,14 +42672,14 @@ var vC = {
 			}
 		};
 	}
-}, SC = {
+}, xC = {
 	id: "soccer_jump_header",
 	name: "Jumping header",
 	category: "Sports",
 	duration: 1.1,
 	loop: !1,
 	sample: (e) => {
-		let t = SS([
+		let t = xS([
 			0,
 			.2,
 			.38,
@@ -42741,7 +42741,7 @@ var vC = {
 				0
 			]
 		};
-		return q(n, "UpLeg", [
+		return J(n, "UpLeg", [
 			t([
 				0,
 				50,
@@ -42765,7 +42765,7 @@ var vC = {
 			]),
 			0,
 			-2
-		]), q(n, "Leg", [
+		]), J(n, "Leg", [
 			t([
 				-3,
 				-80,
@@ -42789,7 +42789,7 @@ var vC = {
 			]),
 			0,
 			0
-		]), q(n, "Foot", [
+		]), J(n, "Foot", [
 			t([
 				0,
 				28,
@@ -42813,7 +42813,7 @@ var vC = {
 			]),
 			0,
 			0
-		]), q(n, "Arm", [
+		]), J(n, "Arm", [
 			t([
 				0,
 				-30,
@@ -42853,7 +42853,7 @@ var vC = {
 				15,
 				4
 			])
-		]), q(n, "ForeArm", [
+		]), J(n, "ForeArm", [
 			t([
 				12,
 				30,
@@ -42877,7 +42877,7 @@ var vC = {
 			]),
 			0,
 			0
-		]), fv(n, 12), {
+		]), dv(n, 12), {
 			bones: n,
 			root: {
 				ground: !0,
@@ -42893,14 +42893,14 @@ var vC = {
 			}
 		};
 	}
-}, CC = {
+}, SC = {
 	id: "soccer_chest_control",
 	name: "Chest control",
 	category: "Sports",
 	duration: .9,
 	loop: !1,
 	sample: (e) => {
-		let t = SS([
+		let t = xS([
 			0,
 			.12,
 			.25,
@@ -42969,7 +42969,7 @@ var vC = {
 				0
 			]
 		};
-		return q(n, "UpLeg", [
+		return J(n, "UpLeg", [
 			t([
 				0,
 				10,
@@ -42991,7 +42991,7 @@ var vC = {
 			]),
 			0,
 			-2
-		]), q(n, "Leg", [
+		]), J(n, "Leg", [
 			t([
 				-3,
 				-24,
@@ -43013,7 +43013,7 @@ var vC = {
 			]),
 			0,
 			0
-		]), q(n, "Foot", [
+		]), J(n, "Foot", [
 			t([
 				0,
 				8,
@@ -43035,7 +43035,7 @@ var vC = {
 			]),
 			0,
 			0
-		]), q(n, "Arm", [
+		]), J(n, "Arm", [
 			t([
 				0,
 				-6,
@@ -43071,7 +43071,7 @@ var vC = {
 				20,
 				4
 			])
-		]), q(n, "ForeArm", [
+		]), J(n, "ForeArm", [
 			t([
 				12,
 				18,
@@ -43093,7 +43093,7 @@ var vC = {
 			]),
 			0,
 			0
-		]), fv(n, t([
+		]), dv(n, t([
 			12,
 			6,
 			6,
@@ -43116,7 +43116,7 @@ var vC = {
 		};
 	}
 };
-function wC(e, t) {
+function CC(e, t) {
 	e.Spine = [
 		6 + 2 * t,
 		0,
@@ -43129,7 +43129,7 @@ function wC(e, t) {
 		4 + 3 * t,
 		0,
 		0
-	], q(e, "UpLeg", [
+	], J(e, "UpLeg", [
 		8 + 6 * t,
 		0,
 		-5
@@ -43137,7 +43137,7 @@ function wC(e, t) {
 		8 + 6 * t,
 		0,
 		-5
-	]), q(e, "Leg", [
+	]), J(e, "Leg", [
 		-14 - 10 * t,
 		0,
 		0
@@ -43145,7 +43145,7 @@ function wC(e, t) {
 		-14 - 10 * t,
 		0,
 		0
-	]), q(e, "Foot", [
+	]), J(e, "Foot", [
 		6 + 4 * t,
 		0,
 		0
@@ -43153,40 +43153,40 @@ function wC(e, t) {
 		6 + 4 * t,
 		0,
 		0
-	]), fv(e, 10);
+	]), dv(e, 10);
 }
-var TC = () => ({
+var wC = () => ({
 	Left: {
-		pos: J(0, -.58, .14),
-		pole: J(1, 0, -.5),
-		dir: vv(J(-.6, -.8, 0)),
-		palm: J(0, 0, -1)
+		pos: Y(0, -.58, .14),
+		pole: Y(1, 0, -.5),
+		dir: _v(Y(-.6, -.8, 0)),
+		palm: Y(0, 0, -1)
 	},
 	Right: {
-		pos: J(0, -.55, .18),
-		pole: J(-1, 0, -.5),
-		dir: vv(J(.6, -.8, 0)),
-		palm: J(0, 0, -1)
+		pos: Y(0, -.55, .18),
+		pole: Y(-1, 0, -.5),
+		dir: _v(Y(.6, -.8, 0)),
+		palm: Y(0, 0, -1)
 	}
-}), EC = [
+}), TC = [
+	CS,
 	wS,
-	TS,
+	ES,
 	DS,
 	OS,
 	kS,
-	AS,
+	jS,
 	MS,
-	NS,
+	PS,
 	FS,
 	IS,
 	LS,
-	RS,
-	vC,
-	CC,
-	xC,
+	_C,
 	SC,
-	yC,
 	bC,
+	xC,
+	vC,
+	yC,
 	{
 		id: "wall_stance",
 		name: "Defensive wall (stance)",
@@ -43195,10 +43195,10 @@ var TC = () => ({
 		loop: !0,
 		sample: (e) => {
 			let t = {};
-			return wC(t, .5 - .5 * Math.cos(e / 1.4 * Math.PI * 2)), {
+			return CC(t, .5 - .5 * Math.cos(e / 1.4 * Math.PI * 2)), {
 				bones: t,
 				root: { ground: !0 },
-				ik: TC()
+				ik: wC()
 			};
 		}
 	},
@@ -43209,7 +43209,7 @@ var TC = () => ({
 		duration: .85,
 		loop: !1,
 		sample: (e) => {
-			let t = SS([
+			let t = xS([
 				0,
 				.18,
 				.32,
@@ -43217,7 +43217,7 @@ var TC = () => ({
 				.62,
 				.85
 			], e), n = {};
-			return wC(n, t([
+			return CC(n, t([
 				.5,
 				1,
 				0,
@@ -43235,7 +43235,7 @@ var TC = () => ({
 				]),
 				0,
 				0
-			], q(n, "UpLeg", [
+			], J(n, "UpLeg", [
 				t([
 					11,
 					40,
@@ -43257,7 +43257,7 @@ var TC = () => ({
 				]),
 				0,
 				-5
-			]), q(n, "Leg", [
+			]), J(n, "Leg", [
 				t([
 					-19,
 					-70,
@@ -43279,7 +43279,7 @@ var TC = () => ({
 				]),
 				0,
 				0
-			]), q(n, "Foot", [
+			]), J(n, "Foot", [
 				t([
 					8,
 					24,
@@ -43314,27 +43314,27 @@ var TC = () => ({
 						0
 					])
 				},
-				ik: TC()
+				ik: wC()
 			};
 		}
 	},
-	JS,
-	XS,
-	tC,
-	rC,
-	oC,
-	uC,
-	hC,
-	_C,
-	zS
-], DC = Math.PI * 2, OC = Math.PI / 180, kC = (e, t) => (n) => uv(e, n)(t), AC = (e, t) => .5 - .5 * Math.cos(e / t * DC), jC = (e, t, n) => q(e, t, n, n), MC = (e, t, n, r, i) => ({
+	qS,
+	YS,
+	eC,
+	nC,
+	aC,
+	lC,
+	mC,
+	gC,
+	RS
+], EC = Math.PI * 2, DC = Math.PI / 180, OC = (e, t) => (n) => lv(e, n)(t), kC = (e, t) => .5 - .5 * Math.cos(e / t * EC), AC = (e, t, n) => J(e, t, n, n), jC = (e, t, n, r, i) => ({
 	pos: e,
 	pole: t,
-	dir: vv(n),
-	palm: vv(r),
+	dir: _v(n),
+	palm: _v(r),
 	...i ? { space: i } : {}
-}), NC = (e) => {
-	let t = (e) => e && J(-e[0], e[1], e[2]);
+}), MC = (e) => {
+	let t = (e) => e && Y(-e[0], e[1], e[2]);
 	return {
 		Left: e,
 		Right: {
@@ -43345,34 +43345,34 @@ var TC = () => ({
 			palm: t(e.palm)
 		}
 	};
-}, PC = MC(J(.2, -.53, 0), J(1, 0, -.6), J(-.2, -1, .3), J(-1, 0, 0)), FC = (e, t) => {
-	let n = Math.sin(e * OC), r = -Math.cos(e * OC), i = t * OC;
-	return J(0, n * Math.sin(i) + r * Math.cos(i), n * Math.cos(i) - r * Math.sin(i));
+}, NC = jC(Y(.2, -.53, 0), Y(1, 0, -.6), Y(-.2, -1, .3), Y(-1, 0, 0)), PC = (e, t) => {
+	let n = Math.sin(e * DC), r = -Math.cos(e * DC), i = t * DC;
+	return Y(0, n * Math.sin(i) + r * Math.cos(i), n * Math.cos(i) - r * Math.sin(i));
 };
-function IC(e, t, n = 8) {
+function FC(e, t, n = 8) {
 	let r = 98 * t, i = -128 * t;
-	jC(e, "UpLeg", [
+	AC(e, "UpLeg", [
 		r,
 		0,
 		n + 6 * t
-	]), jC(e, "Leg", [
+	]), AC(e, "Leg", [
 		i,
 		0,
 		0
-	]), jC(e, "Foot", [
+	]), AC(e, "Foot", [
 		-(r + i),
 		0,
 		0
 	]);
 }
-var LC = {
+var IC = {
 	id: "squat",
 	name: "Squat",
 	category: "Fitness",
 	duration: 2.2,
 	loop: !0,
 	sample: (e) => {
-		let t = AC(e, 2.2), n = {
+		let t = kC(e, 2.2), n = {
 			Spine: [
 				26 * t,
 				0,
@@ -43394,15 +43394,15 @@ var LC = {
 				0
 			]
 		};
-		return IC(n, t), jC(n, "Arm", [
+		return FC(n, t), AC(n, "Arm", [
 			8 + 78 * t,
 			0,
 			6
-		]), jC(n, "ForeArm", [
+		]), AC(n, "ForeArm", [
 			12 - 6 * t,
 			0,
 			0
-		]), fv(n, 10), {
+		]), dv(n, 10), {
 			bones: n,
 			root: {
 				ground: !0,
@@ -43415,8 +43415,8 @@ var LC = {
 		};
 	}
 };
-function RC(e) {
-	let t = kC([
+function LC(e) {
+	let t = OC([
 		0,
 		.18,
 		.36,
@@ -43460,7 +43460,7 @@ function RC(e) {
 		-72,
 		0
 	]);
-	return q(n, "UpLeg", [
+	return J(n, "UpLeg", [
 		r,
 		0,
 		3
@@ -43476,7 +43476,7 @@ function RC(e) {
 		]),
 		0,
 		3
-	]), q(n, "Leg", [
+	]), J(n, "Leg", [
 		i,
 		0,
 		0
@@ -43492,7 +43492,7 @@ function RC(e) {
 		]),
 		0,
 		0
-	]), q(n, "Foot", [
+	]), J(n, "Foot", [
 		-(r + i),
 		0,
 		0
@@ -43508,7 +43508,7 @@ function RC(e) {
 		]),
 		0,
 		0
-	]), q(n, "ToeBase", [
+	]), J(n, "ToeBase", [
 		0,
 		0,
 		0
@@ -43524,9 +43524,9 @@ function RC(e) {
 		]),
 		0,
 		0
-	]), fv(n, 10), {
+	]), dv(n, 10), {
 		bones: n,
-		ik: NC(PC),
+		ik: MC(NC),
 		root: {
 			ground: !0,
 			z: t([
@@ -43542,21 +43542,21 @@ function RC(e) {
 		plant: { Right: 1 }
 	};
 }
-var zC = {
+var RC = {
 	id: "lunge",
 	name: "Lunges (alternating)",
 	category: "Fitness",
 	duration: 3.2,
 	loop: !0,
-	sample: (e) => e < 1.6 ? RC(e) : vS(RC(e - 1.6))
-}, BC = {
+	sample: (e) => e < 1.6 ? LC(e) : _S(LC(e - 1.6))
+}, zC = {
 	id: "high_knees",
 	name: "High knees",
 	category: "Fitness",
 	duration: .7,
 	loop: !0,
 	sample: (e) => {
-		let t = Math.sin(e / .7 * DC), n = Math.max(0, t), r = Math.max(0, -t), i = {
+		let t = Math.sin(e / .7 * EC), n = Math.max(0, t), r = Math.max(0, -t), i = {
 			Spine: [
 				-4,
 				0,
@@ -43568,7 +43568,7 @@ var zC = {
 				0
 			]
 		};
-		return q(i, "UpLeg", [
+		return J(i, "UpLeg", [
 			88 * n,
 			0,
 			4
@@ -43576,7 +43576,7 @@ var zC = {
 			88 * r,
 			0,
 			4
-		]), q(i, "Leg", [
+		]), J(i, "Leg", [
 			-100 * n - 4,
 			0,
 			0
@@ -43584,7 +43584,7 @@ var zC = {
 			-100 * r - 4,
 			0,
 			0
-		]), q(i, "Foot", [
+		]), J(i, "Foot", [
 			-18 * n,
 			0,
 			0
@@ -43592,7 +43592,7 @@ var zC = {
 			-18 * r,
 			0,
 			0
-		]), q(i, "Arm", [
+		]), J(i, "Arm", [
 			-38 * t,
 			0,
 			10
@@ -43600,27 +43600,27 @@ var zC = {
 			38 * t,
 			0,
 			10
-		]), jC(i, "ForeArm", [
+		]), AC(i, "ForeArm", [
 			88,
 			0,
 			0
-		]), pv(i), {
+		]), fv(i), {
 			bones: i,
 			root: {
 				ground: !0,
 				lift: .04 * Math.abs(t)
 			},
-			thumbs: mv
+			thumbs: pv
 		};
 	}
-}, VC = {
+}, BC = {
 	id: "push_up",
 	name: "Push-ups",
 	category: "Fitness",
 	duration: 1.8,
 	loop: !0,
 	sample: (e) => {
-		let t = AC(e, 1.8), n = {
+		let t = kC(e, 1.8), n = {
 			Spine: [
 				-2,
 				0,
@@ -43637,29 +43637,29 @@ var zC = {
 				0
 			]
 		};
-		return jC(n, "UpLeg", [
+		return AC(n, "UpLeg", [
 			0,
 			0,
 			3
-		]), jC(n, "Leg", [
+		]), AC(n, "Leg", [
 			-2,
 			0,
 			0
-		]), jC(n, "Foot", [
+		]), AC(n, "Foot", [
 			52,
 			0,
 			0
-		]), jC(n, "ToeBase", [
+		]), AC(n, "ToeBase", [
 			60,
 			0,
 			0
-		]), jC(n, "Arm", [
+		]), AC(n, "Arm", [
 			70,
 			0,
 			18
-		]), fv(n, 6), {
+		]), dv(n, 6), {
 			bones: n,
-			ik: NC(MC(J(.24, .06, HC), J(.8, .4, -1), J(0, 0, 1), J(0, -1, 0), "floor")),
+			ik: MC(jC(Y(.24, .06, VC), Y(.8, .4, -1), Y(0, 0, 1), Y(0, -1, 0), "floor")),
 			root: {
 				drop: .74 + .18 * t,
 				pitch: 72 + 12 * t,
@@ -43669,14 +43669,14 @@ var zC = {
 			}
 		};
 	}
-}, HC = .9, UC = {
+}, VC = .9, HC = {
 	id: "plank",
 	name: "Plank",
 	category: "Fitness",
 	duration: 4,
 	loop: !0,
 	sample: (e) => {
-		let t = Math.sin(e / 4 * DC), n = {
+		let t = Math.sin(e / 4 * EC), n = {
 			Spine: [
 				-2 + .8 * t,
 				0,
@@ -43698,29 +43698,29 @@ var zC = {
 				0
 			]
 		};
-		return jC(n, "UpLeg", [
+		return AC(n, "UpLeg", [
 			0,
 			0,
 			3
-		]), jC(n, "Leg", [
+		]), AC(n, "Leg", [
 			-2,
 			0,
 			0
-		]), jC(n, "Foot", [
+		]), AC(n, "Foot", [
 			56,
 			0,
 			0
-		]), jC(n, "ToeBase", [
+		]), AC(n, "ToeBase", [
 			60,
 			0,
 			0
-		]), jC(n, "Arm", [
+		]), AC(n, "Arm", [
 			80,
 			0,
 			14
-		]), pv(n), {
+		]), fv(n), {
 			bones: n,
-			ik: NC(MC(J(.09, .09, WC), J(.4, -1, -.6), J(-.35, 0, 1), J(-1, 0, -.35), "floor")),
+			ik: MC(jC(Y(.09, .09, UC), Y(.4, -1, -.6), Y(-.35, 0, 1), Y(-1, 0, -.35), "floor")),
 			root: {
 				drop: .92,
 				pitch: 82,
@@ -43733,12 +43733,12 @@ var zC = {
 			}
 		};
 	}
-}, WC = 1.25, GC = [
-	LC,
+}, UC = 1.25, WC = [
+	IC,
+	RC,
 	zC,
 	BC,
-	VC,
-	UC,
+	HC,
 	{
 		id: "sit_up",
 		name: "Sit-ups",
@@ -43746,7 +43746,7 @@ var zC = {
 		duration: 2.4,
 		loop: !0,
 		sample: (e) => {
-			let t = AC(e, 2.4), n = 58 * t, r = {
+			let t = kC(e, 2.4), n = 58 * t, r = {
 				Spine: [
 					12 * t,
 					0,
@@ -43768,21 +43768,21 @@ var zC = {
 					0
 				]
 			};
-			return jC(r, "UpLeg", [
+			return AC(r, "UpLeg", [
 				50 + n,
 				0,
 				6
-			]), jC(r, "Leg", [
+			]), AC(r, "Leg", [
 				-110,
 				0,
 				0
-			]), jC(r, "Foot", [
+			]), AC(r, "Foot", [
 				-10,
 				0,
 				0
-			]), fv(r, 12), {
+			]), dv(r, 12), {
 				bones: r,
-				ik: NC(MC(J(-.12, -.14, .14), J(1, -1, .6), J(-1, .3, 0), J(0, 0, -1))),
+				ik: MC(jC(Y(-.12, -.14, .14), Y(1, -1, .6), Y(-1, .3, 0), Y(0, 0, -1))),
 				root: {
 					drop: 1,
 					pitch: -88 + n,
@@ -43803,7 +43803,7 @@ var zC = {
 		duration: 2.4,
 		loop: !0,
 		sample: (e) => {
-			let t = e < 1.2, n = t ? Math.abs(Math.sin(e / .3 * Math.PI)) : 1, r = kC([
+			let t = e < 1.2, n = t ? Math.abs(Math.sin(e / .3 * Math.PI)) : 1, r = OC([
 				0,
 				1.2,
 				1.45,
@@ -43827,11 +43827,11 @@ var zC = {
 					0
 				]
 			};
-			if (jC(a, "UpLeg", [
+			if (AC(a, "UpLeg", [
 				0,
 				0,
 				6
-			]), q(a, "Arm", [
+			]), J(a, "Arm", [
 				20,
 				0,
 				8
@@ -43839,7 +43839,7 @@ var zC = {
 				20 + 66 * r,
 				0,
 				8 - 2 * r
-			]), q(a, "ForeArm", [
+			]), J(a, "ForeArm", [
 				60,
 				0,
 				0
@@ -43847,20 +43847,20 @@ var zC = {
 				60 - 54 * r,
 				0,
 				0
-			]), fv(a, 8), !t) {
-				pv(a, ["Right"]);
+			]), dv(a, 8), !t) {
+				fv(a, ["Right"]);
 				for (let e = 1; e <= 3; e++) a[`RightHandIndex${e}`] = [
 					0,
 					0,
 					0
 				];
 			}
-			let o = NC(MC(J(.025 + .13 * n, -.27, .3), J(1, -1, -.3), J(.05, .45, 1), J(-1, 0, .1)));
+			let o = MC(jC(Y(.025 + .13 * n, -.27, .3), Y(1, -1, -.3), Y(.05, .45, 1), Y(-1, 0, .1)));
 			return {
 				bones: a,
 				root: { ground: !0 },
 				ik: t ? o : {
-					Left: PC,
+					Left: NC,
 					Right: o.Right
 				},
 				ikWeight: {
@@ -43882,26 +43882,26 @@ var zC = {
 		loop: !0,
 		weights: "dumbbells",
 		sample: (e) => {
-			let t = 138 * AC(e, 2.4) * OC, n = J(0, -Math.cos(t), Math.sin(t)), r = { Spine: [
+			let t = 138 * kC(e, 2.4) * DC, n = Y(0, -Math.cos(t), Math.sin(t)), r = { Spine: [
 				-2,
 				0,
 				0
 			] };
-			jC(r, "UpLeg", [
+			AC(r, "UpLeg", [
 				0,
 				0,
 				6
-			]), pv(r);
-			let i = Math.min(1, t / (60 * OC)), a = J(0, Math.sin(t), Math.cos(t)), o = J(-(1 - i), a[1] * i, a[2] * i);
+			]), fv(r);
+			let i = Math.min(1, t / (60 * DC)), a = Y(0, Math.sin(t), Math.cos(t)), o = Y(-(1 - i), a[1] * i, a[2] * i);
 			return {
 				bones: r,
-				ik: NC(MC(J(.28 - .06 * i + .26 * n[0], -.4 + .26 * n[1], .03 + .26 * n[2]), J(.2, -.4, -1), n, o)),
+				ik: MC(jC(Y(.28 - .06 * i + .26 * n[0], -.4 + .26 * n[1], .03 + .26 * n[2]), Y(.2, -.4, -1), n, o)),
 				root: { ground: !0 },
 				plant: {
 					Left: 1,
 					Right: 1
 				},
-				thumbs: mv
+				thumbs: pv
 			};
 		}
 	},
@@ -43913,7 +43913,7 @@ var zC = {
 		loop: !0,
 		weights: "kettlebell",
 		sample: (e) => {
-			let t = Math.cos(e / 1.6 * DC), n = .5 - .5 * t, r = 38 + 50 * t, i = 52 * n - 4, a = {
+			let t = Math.cos(e / 1.6 * EC), n = .5 - .5 * t, r = 38 + 50 * t, i = 52 * n - 4, a = {
 				Spine: [
 					i * .55,
 					0,
@@ -43940,23 +43940,23 @@ var zC = {
 					0
 				]
 			}, o = 40 * n, s = -48 * n;
-			jC(a, "UpLeg", [
+			AC(a, "UpLeg", [
 				o,
 				0,
 				18
-			]), jC(a, "Leg", [
+			]), AC(a, "Leg", [
 				s,
 				0,
 				0
-			]), jC(a, "Foot", [
+			]), AC(a, "Foot", [
 				-(o + s),
 				0,
 				-12
-			]), pv(a);
-			let c = FC(r, i), l = FC(r + 90, i), u = .52;
+			]), fv(a);
+			let c = PC(r, i), l = PC(r + 90, i), u = .52;
 			return {
 				bones: a,
-				ik: NC(MC(J(.05, -.12 + u * c[1], u * c[2]), J(.3, -.2, -1), c, J(-l[0], -l[1], -l[2]))),
+				ik: MC(jC(Y(.05, -.12 + u * c[1], u * c[2]), Y(.3, -.2, -1), c, Y(-l[0], -l[1], -l[2]))),
 				root: {
 					ground: !0,
 					z: -.2 * n
@@ -43965,7 +43965,7 @@ var zC = {
 					Left: 1,
 					Right: 1
 				},
-				thumbs: mv
+				thumbs: pv
 			};
 		}
 	},
@@ -43977,7 +43977,7 @@ var zC = {
 		loop: !0,
 		weights: "barbell",
 		sample: (e) => {
-			let t = AC(e, 2.8), n = {
+			let t = kC(e, 2.8), n = {
 				Spine: [
 					30 * t,
 					0,
@@ -43999,9 +43999,9 @@ var zC = {
 					0
 				]
 			};
-			return IC(n, t, 12), pv(n), {
+			return FC(n, t, 12), fv(n), {
 				bones: n,
-				ik: NC(MC(J(.4, -.08, -.13), J(.6, -1, -.5), J(0, 1, .1), J(0, .1, 1))),
+				ik: MC(jC(Y(.4, -.08, -.13), Y(.6, -1, -.5), Y(0, 1, .1), Y(0, .1, 1))),
 				root: {
 					ground: !0,
 					z: -.26 * t
@@ -44010,7 +44010,7 @@ var zC = {
 					Left: 1,
 					Right: 1
 				},
-				thumbs: mv
+				thumbs: pv
 			};
 		}
 	},
@@ -44022,7 +44022,7 @@ var zC = {
 		loop: !0,
 		weights: "barbell",
 		sample: (e) => {
-			let t = kC([
+			let t = OC([
 				0,
 				.4,
 				1.25,
@@ -44063,21 +44063,21 @@ var zC = {
 					0
 				]
 			}, r = 84 * t, i = -82 * t;
-			return jC(n, "UpLeg", [
+			return AC(n, "UpLeg", [
 				r,
 				0,
 				6
-			]), jC(n, "Leg", [
+			]), AC(n, "Leg", [
 				i,
 				0,
 				0
-			]), jC(n, "Foot", [
+			]), AC(n, "Foot", [
 				-(r + i),
 				0,
 				0
-			]), pv(n), {
+			]), fv(n), {
 				bones: n,
-				ik: NC(MC(J(.25, .86 - .56 * t, .21 - .12 * t), J(.4, 0, -1), J(0, -1, 0), J(0, 0, -1), "floor")),
+				ik: MC(jC(Y(.25, .86 - .56 * t, .21 - .12 * t), Y(.4, 0, -1), Y(0, -1, 0), Y(0, 0, -1), "floor")),
 				root: {
 					ground: !0,
 					z: -.34 * t
@@ -44086,21 +44086,21 @@ var zC = {
 					Left: 1,
 					Right: 1
 				},
-				thumbs: mv
+				thumbs: pv
 			};
 		}
 	}
-], KC = {};
-for (let e of GC) e.weights && ((KC[e.weights] ??= []).push(e.id), (KC.gym_weights ??= []).push(e.id));
+], GC = {};
+for (let e of WC) e.weights && ((GC[e.weights] ??= []).push(e.id), (GC.gym_weights ??= []).push(e.id));
 //#endregion
 //#region ../vendor/3d-gen/src/core/anim/clips/runner.ts
-var qC = .66;
-function JC(e) {
+var KC = .66;
+function qC(e) {
 	return {
 		id: e > 0 ? "run_lean_left" : "run_lean_right",
 		name: e > 0 ? "Run leaning left" : "Run leaning right",
 		category: "Locomotion",
-		duration: qC,
+		duration: KC,
 		loop: !0,
 		travel: [
 			0,
@@ -44108,7 +44108,7 @@ function JC(e) {
 			5.6
 		],
 		sample: (t) => {
-			let n = Jy(qy, t % qC / qC), r = n.bones, i = (e, t) => {
+			let n = qy(Ky, t % KC / KC), r = n.bones, i = (e, t) => {
 				let n = r[e] ?? [
 					0,
 					0,
@@ -44124,7 +44124,7 @@ function JC(e) {
 		}
 	};
 }
-var YC = [
+var JC = [
 	{
 		id: "run_slide",
 		name: "Running slide",
@@ -44143,7 +44143,7 @@ var YC = [
 				.3,
 				.62,
 				.9
-			], n = (n) => uv(t, n)(e), r = {
+			], n = (n) => lv(t, n)(e), r = {
 				Spine: [
 					n([
 						10,
@@ -44200,7 +44200,7 @@ var YC = [
 					0
 				]
 			};
-			return q(r, "UpLeg", [
+			return J(r, "UpLeg", [
 				n([
 					30,
 					70,
@@ -44232,7 +44232,7 @@ var YC = [
 					14,
 					-4
 				])
-			]), q(r, "Leg", [
+			]), J(r, "Leg", [
 				n([
 					-20,
 					-18,
@@ -44252,7 +44252,7 @@ var YC = [
 				]),
 				0,
 				0
-			]), q(r, "Foot", [
+			]), J(r, "Foot", [
 				n([
 					10,
 					20,
@@ -44272,7 +44272,7 @@ var YC = [
 				]),
 				0,
 				0
-			]), q(r, "Arm", [
+			]), J(r, "Arm", [
 				n([
 					-20,
 					30,
@@ -44304,7 +44304,7 @@ var YC = [
 					42,
 					8
 				])
-			]), q(r, "ForeArm", [
+			]), J(r, "ForeArm", [
 				n([
 					75,
 					30,
@@ -44324,7 +44324,7 @@ var YC = [
 				]),
 				0,
 				0
-			]), fv(r, n([
+			]), dv(r, n([
 				25,
 				12,
 				8,
@@ -44352,8 +44352,8 @@ var YC = [
 			};
 		}
 	},
-	JC(1),
-	JC(-1),
+	qC(1),
+	qC(-1),
 	{
 		id: "stumble_recover",
 		name: "Stumble and recover",
@@ -44373,7 +44373,7 @@ var YC = [
 				.52,
 				.76,
 				1
-			], n = (n) => uv(t, n)(e), r = {
+			], n = (n) => lv(t, n)(e), r = {
 				Spine: [
 					n([
 						8,
@@ -44442,7 +44442,7 @@ var YC = [
 					0
 				]
 			};
-			return q(r, "UpLeg", [
+			return J(r, "UpLeg", [
 				n([
 					25,
 					35,
@@ -44464,7 +44464,7 @@ var YC = [
 				]),
 				0,
 				-4
-			]), q(r, "Leg", [
+			]), J(r, "Leg", [
 				n([
 					-30,
 					-70,
@@ -44486,7 +44486,7 @@ var YC = [
 				]),
 				0,
 				0
-			]), q(r, "Foot", [
+			]), J(r, "Foot", [
 				n([
 					10,
 					10,
@@ -44508,7 +44508,7 @@ var YC = [
 				]),
 				0,
 				0
-			]), q(r, "Arm", [
+			]), J(r, "Arm", [
 				n([
 					-25,
 					45,
@@ -44544,7 +44544,7 @@ var YC = [
 					8,
 					6
 				])
-			]), q(r, "ForeArm", [
+			]), J(r, "ForeArm", [
 				n([
 					75,
 					35,
@@ -44566,7 +44566,7 @@ var YC = [
 				]),
 				0,
 				0
-			]), fv(r, n([
+			]), dv(r, n([
 				25,
 				5,
 				0,
@@ -44589,14 +44589,14 @@ var YC = [
 			};
 		}
 	}
-], XC = Math.PI * 2, ZC = -1.58, QC = -.96, $C = {
+], YC = Math.PI * 2, XC = -1.58, ZC = -.96, QC = {
 	id: "tread_water",
 	name: "Tread water",
 	category: "Swimming",
 	duration: 2,
 	loop: !0,
 	sample: (e) => {
-		let t = e / 2 * XC, n = {
+		let t = e / 2 * YC, n = {
 			Spine: [
 				6,
 				0,
@@ -44618,7 +44618,7 @@ var YC = [
 				0
 			]
 		};
-		q(n, "UpLeg", [
+		J(n, "UpLeg", [
 			50 + 10 * Math.sin(t),
 			0,
 			30 + 6 * Math.cos(t)
@@ -44626,7 +44626,7 @@ var YC = [
 			50 + 10 * Math.sin(t + Math.PI),
 			0,
 			30 + 6 * Math.cos(t + Math.PI)
-		]), q(n, "Leg", [
+		]), J(n, "Leg", [
 			-90 + 22 * Math.cos(t),
 			0,
 			0
@@ -44634,7 +44634,7 @@ var YC = [
 			-90 + 22 * Math.cos(t + Math.PI),
 			0,
 			0
-		]), q(n, "Foot", [
+		]), J(n, "Foot", [
 			-15,
 			0,
 			0
@@ -44644,7 +44644,7 @@ var YC = [
 			0
 		]);
 		let r = Math.sin(t * 2);
-		return q(n, "Arm", [
+		return J(n, "Arm", [
 			25 + 6 * r,
 			0,
 			55 - 12 * r
@@ -44652,7 +44652,7 @@ var YC = [
 			25 + 6 * r,
 			0,
 			55 - 12 * r
-		]), q(n, "ForeArm", [
+		]), J(n, "ForeArm", [
 			45,
 			0,
 			0
@@ -44660,7 +44660,7 @@ var YC = [
 			45,
 			0,
 			0
-		]), q(n, "Hand", [
+		]), J(n, "Hand", [
 			0,
 			0,
 			20 * r
@@ -44668,18 +44668,18 @@ var YC = [
 			0,
 			0,
 			20 * r
-		]), fv(n, 8), {
+		]), dv(n, 8), {
 			bones: n,
 			root: {
-				y: ZC + .025 * Math.sin(t * 2),
+				y: XC + .025 * Math.sin(t * 2),
 				pitch: 8
 			},
 			gaze: [0, 0]
 		};
 	}
 };
-function ew(e, t = !1) {
-	let n = (e % 1 + 1) % 1, r = t ? -180 + 360 * n : 180 - 360 * n, i = t ? 25 * Math.sin(n * XC) ** 2 : n < .5 ? 45 * Math.sin(n * XC) : 85 * Math.sin((n - .5) * XC);
+function $C(e, t = !1) {
+	let n = (e % 1 + 1) % 1, r = t ? -180 + 360 * n : 180 - 360 * n, i = t ? 25 * Math.sin(n * YC) ** 2 : n < .5 ? 45 * Math.sin(n * YC) : 85 * Math.sin((n - .5) * YC);
 	return [[
 		r,
 		0,
@@ -44690,7 +44690,7 @@ function ew(e, t = !1) {
 		0
 	]];
 }
-var tw = {
+var ew = {
 	id: "swim_freestyle",
 	name: "Swim forward (front crawl)",
 	category: "Swimming",
@@ -44702,7 +44702,7 @@ var tw = {
 		1.1
 	],
 	sample: (e) => {
-		let t = e / 1.4, n = 28 * Math.sin(t * XC), r = Math.max(0, Math.sin((t - .35) * XC)) ** 2, i = {
+		let t = e / 1.4, n = 28 * Math.sin(t * YC), r = Math.max(0, Math.sin((t - .35) * YC)) ** 2, i = {
 			Spine: [
 				0,
 				n * .6,
@@ -44723,10 +44723,10 @@ var tw = {
 				-25 * r,
 				0
 			]
-		}, [a, o] = ew(t + .5), [s, c] = ew(t);
-		q(i, "Arm", a, s), q(i, "ForeArm", o, c);
-		let l = (e) => Math.sin(t * 3 * XC + e);
-		return q(i, "UpLeg", [
+		}, [a, o] = $C(t + .5), [s, c] = $C(t);
+		J(i, "Arm", a, s), J(i, "ForeArm", o, c);
+		let l = (e) => Math.sin(t * 3 * YC + e);
+		return J(i, "UpLeg", [
 			4 + 14 * l(0),
 			0,
 			4
@@ -44734,7 +44734,7 @@ var tw = {
 			4 + 14 * l(Math.PI),
 			0,
 			4
-		]), q(i, "Leg", [
+		]), J(i, "Leg", [
 			-12 - 12 * Math.max(0, l(.8)),
 			0,
 			0
@@ -44742,7 +44742,7 @@ var tw = {
 			-12 - 12 * Math.max(0, l(.8 + Math.PI)),
 			0,
 			0
-		]), q(i, "Foot", [
+		]), J(i, "Foot", [
 			45,
 			0,
 			0
@@ -44750,16 +44750,16 @@ var tw = {
 			45,
 			0,
 			0
-		]), fv(i, 6), {
+		]), dv(i, 6), {
 			bones: i,
 			root: {
-				y: QC + .02 * Math.sin(t * 2 * XC),
+				y: ZC + .02 * Math.sin(t * 2 * YC),
 				pitch: 88
 			},
 			gaze: [0, 0]
 		};
 	}
-}, nw = {
+}, tw = {
 	id: "swim_backstroke",
 	name: "Swim backstroke",
 	category: "Swimming",
@@ -44771,7 +44771,7 @@ var tw = {
 		-.9
 	],
 	sample: (e) => {
-		let t = e / 1.5, n = 22 * Math.sin(t * XC), r = {
+		let t = e / 1.5, n = 22 * Math.sin(t * YC), r = {
 			Spine: [
 				0,
 				n * .6,
@@ -44792,10 +44792,10 @@ var tw = {
 				0,
 				0
 			]
-		}, [i, a] = ew(t + .5, !0), [o, s] = ew(t, !0);
-		q(r, "Arm", i, o), q(r, "ForeArm", a, s);
-		let c = (e) => Math.sin(t * 3 * XC + e);
-		return q(r, "UpLeg", [
+		}, [i, a] = $C(t + .5, !0), [o, s] = $C(t, !0);
+		J(r, "Arm", i, o), J(r, "ForeArm", a, s);
+		let c = (e) => Math.sin(t * 3 * YC + e);
+		return J(r, "UpLeg", [
 			8 + 14 * c(0),
 			0,
 			4
@@ -44803,7 +44803,7 @@ var tw = {
 			8 + 14 * c(Math.PI),
 			0,
 			4
-		]), q(r, "Leg", [
+		]), J(r, "Leg", [
 			-10 - 14 * Math.max(0, c(-.8)),
 			0,
 			0
@@ -44811,7 +44811,7 @@ var tw = {
 			-10 - 14 * Math.max(0, c(-.8 + Math.PI)),
 			0,
 			0
-		]), q(r, "Foot", [
+		]), J(r, "Foot", [
 			45,
 			0,
 			0
@@ -44819,16 +44819,16 @@ var tw = {
 			45,
 			0,
 			0
-		]), fv(r, 6), {
+		]), dv(r, 6), {
 			bones: r,
 			root: {
-				y: QC + .02 * Math.sin(t * 2 * XC),
+				y: ZC + .02 * Math.sin(t * 2 * YC),
 				pitch: -84
 			},
 			gaze: [0, 0]
 		};
 	}
-}, rw = {
+}, nw = {
 	id: "swim_breaststroke",
 	name: "Swim breaststroke",
 	category: "Swimming",
@@ -44840,7 +44840,7 @@ var tw = {
 		.75
 	],
 	sample: (e) => {
-		let t = (t) => lv(t)(e / 1.6), n = {
+		let t = (t) => cv(t)(e / 1.6), n = {
 			Spine: [
 				t([
 					0,
@@ -44911,7 +44911,7 @@ var tw = {
 			0,
 			0
 		]);
-		q(n, "Arm", [
+		J(n, "Arm", [
 			r,
 			0,
 			i
@@ -44919,7 +44919,7 @@ var tw = {
 			r,
 			0,
 			i
-		]), q(n, "ForeArm", [
+		]), J(n, "ForeArm", [
 			a,
 			0,
 			0
@@ -44965,7 +44965,7 @@ var tw = {
 			45,
 			45
 		]);
-		return q(n, "UpLeg", [
+		return J(n, "UpLeg", [
 			o,
 			0,
 			s
@@ -44973,7 +44973,7 @@ var tw = {
 			o,
 			0,
 			s
-		]), q(n, "Leg", [
+		]), J(n, "Leg", [
 			c,
 			0,
 			0
@@ -44981,7 +44981,7 @@ var tw = {
 			c,
 			0,
 			0
-		]), q(n, "Foot", [
+		]), J(n, "Foot", [
 			l,
 			0,
 			0
@@ -44989,18 +44989,18 @@ var tw = {
 			l,
 			0,
 			0
-		]), fv(n, 4), {
+		]), dv(n, 4), {
 			bones: n,
 			root: {
 				y: t([
-					QC,
-					QC,
+					ZC,
+					ZC,
 					-.9199999999999999,
 					-.86,
 					-.8999999999999999,
-					QC,
-					QC,
-					QC
+					ZC,
+					ZC,
+					ZC
 				]),
 				pitch: t([
 					86,
@@ -45016,7 +45016,7 @@ var tw = {
 			gaze: [0, 0]
 		};
 	}
-}, iw = (e, t, n) => (r) => uv(e, t)(r) - n * r, aw = [
+}, rw = (e, t, n) => (r) => lv(e, t)(r) - n * r, iw = [
 	0,
 	.3,
 	.55,
@@ -45025,7 +45025,7 @@ var tw = {
 	1.15,
 	1.5,
 	2
-], ow = [
+], aw = [
 	0,
 	0,
 	.1,
@@ -45034,7 +45034,7 @@ var tw = {
 	2.5,
 	3.1,
 	3.5
-], sw = {
+], ow = {
 	id: "dive_into_water",
 	name: "Dive into water",
 	category: "Swimming",
@@ -45046,7 +45046,7 @@ var tw = {
 		3.5 / 2
 	],
 	sample: (e) => {
-		let t = (t) => uv(aw, t)(e), n = {
+		let t = (t) => lv(iw, t)(e), n = {
 			Spine: [
 				t([
 					0,
@@ -45104,7 +45104,7 @@ var tw = {
 				0
 			]
 		};
-		return q(n, "Arm", [
+		return J(n, "Arm", [
 			t([
 				0,
 				-40,
@@ -45148,7 +45148,7 @@ var tw = {
 				4,
 				4
 			])
-		]), q(n, "ForeArm", [
+		]), J(n, "ForeArm", [
 			t([
 				12,
 				20,
@@ -45174,7 +45174,7 @@ var tw = {
 			]),
 			0,
 			0
-		]), q(n, "UpLeg", [
+		]), J(n, "UpLeg", [
 			t([
 				0,
 				70,
@@ -45200,7 +45200,7 @@ var tw = {
 			]),
 			0,
 			3
-		]), q(n, "Leg", [
+		]), J(n, "Leg", [
 			t([
 				0,
 				-90,
@@ -45226,7 +45226,7 @@ var tw = {
 			]),
 			0,
 			0
-		]), q(n, "Foot", [
+		]), J(n, "Foot", [
 			t([
 				0,
 				30,
@@ -45252,7 +45252,7 @@ var tw = {
 			]),
 			0,
 			0
-		]), fv(n, t([
+		]), dv(n, t([
 			14,
 			14,
 			6,
@@ -45273,7 +45273,7 @@ var tw = {
 					-.15,
 					-1.1,
 					-1.55,
-					QC
+					ZC
 				]),
 				pitch: t([
 					0,
@@ -45285,12 +45285,12 @@ var tw = {
 					90,
 					88
 				]),
-				z: iw(aw, ow, 3.5 / 2)(e),
+				z: rw(iw, aw, 3.5 / 2)(e),
 				floor: e < .55
 			}
 		};
 	}
-}, cw = [
+}, sw = [
 	0,
 	.4,
 	.8,
@@ -45298,7 +45298,7 @@ var tw = {
 	1.6,
 	2,
 	2.4
-], lw = [
+], cw = [
 	0,
 	.1,
 	.2,
@@ -45306,12 +45306,12 @@ var tw = {
 	.6,
 	.8,
 	.9
-], uw = [
-	$C,
-	tw,
-	rw,
+], lw = [
+	QC,
+	ew,
 	nw,
-	sw,
+	tw,
+	ow,
 	{
 		id: "climb_out_of_water",
 		name: "Climb out of water",
@@ -45324,7 +45324,7 @@ var tw = {
 			.9 / 2.4
 		],
 		sample: (e) => {
-			let t = (t) => uv(cw, t)(e), n = {
+			let t = (t) => lv(sw, t)(e), n = {
 				Spine: [
 					t([
 						6,
@@ -45365,7 +45365,7 @@ var tw = {
 					0
 				]
 			};
-			return q(n, "Arm", [
+			return J(n, "Arm", [
 				t([
 					25,
 					90,
@@ -45405,7 +45405,7 @@ var tw = {
 					8,
 					3
 				])
-			]), q(n, "ForeArm", [
+			]), J(n, "ForeArm", [
 				t([
 					45,
 					20,
@@ -45429,7 +45429,7 @@ var tw = {
 				]),
 				0,
 				0
-			]), q(n, "UpLeg", [
+			]), J(n, "UpLeg", [
 				t([
 					50,
 					40,
@@ -45469,7 +45469,7 @@ var tw = {
 					4,
 					0
 				])
-			]), q(n, "Leg", [
+			]), J(n, "Leg", [
 				t([
 					-90,
 					-60,
@@ -45493,7 +45493,7 @@ var tw = {
 				]),
 				0,
 				0
-			]), q(n, "Foot", [
+			]), J(n, "Foot", [
 				t([
 					-15,
 					20,
@@ -45517,7 +45517,7 @@ var tw = {
 				]),
 				0,
 				0
-			]), fv(n, t([
+			]), dv(n, t([
 				8,
 				4,
 				6,
@@ -45530,7 +45530,7 @@ var tw = {
 				gaze: [0, 0],
 				root: {
 					y: t([
-						ZC,
+						XC,
 						-1.62,
 						-1.25,
 						-.85,
@@ -45547,28 +45547,28 @@ var tw = {
 						15,
 						0
 					]),
-					z: iw(cw, lw, .9 / 2.4)(e)
+					z: rw(sw, cw, .9 / 2.4)(e)
 				}
 			};
 		}
 	}
-], dw = Math.PI * 2;
-function fw(e, t) {
-	let n = ey.sample(e / t * 3.2), r = { ...n.bones };
+], uw = Math.PI * 2;
+function dw(e, t) {
+	let n = $v.sample(e / t * 3.2), r = { ...n.bones };
 	for (let e of Object.keys(r)) /^(Left|Right)(Shoulder|Arm|ForeArm|Hand)$/.test(e) && delete r[e];
 	return {
 		...n,
 		bones: r
 	};
 }
-var pw = {
+var fw = {
 	id: "talk_gestures",
 	name: "Talk with gestures",
 	category: "Everyday",
 	duration: 4,
 	loop: !0,
 	sample: (e) => {
-		let t = e / 4 * dw, n = Math.max(0, Math.sin(t * 3)) ** 2, r = fw(e, 4), i = {
+		let t = e / 4 * uw, n = Math.max(0, Math.sin(t * 3)) ** 2, r = dw(e, 4), i = {
 			...r.bones,
 			Spine: [
 				2,
@@ -45586,12 +45586,12 @@ var pw = {
 				0
 			]
 		};
-		fv(i, 10);
+		dv(i, 10);
 		let a = (e, r) => ({
-			pos: J(e * (.2 + .07 * Math.sin(t * 2 + r)), -.36 + .08 * n + .04 * Math.sin(t + r), .26 + .05 * Math.sin(t * 2 + r)),
-			pole: J(e, -1, -.3),
-			dir: J(e * .3, .1, 1),
-			palm: J(-e * .4, 1, 0)
+			pos: Y(e * (.2 + .07 * Math.sin(t * 2 + r)), -.36 + .08 * n + .04 * Math.sin(t + r), .26 + .05 * Math.sin(t * 2 + r)),
+			pole: Y(e, -1, -.3),
+			dir: Y(e * .3, .1, 1),
+			palm: Y(-e * .4, 1, 0)
 		});
 		return {
 			...r,
@@ -45603,31 +45603,31 @@ var pw = {
 			}
 		};
 	}
-}, mw = (e) => {
+}, pw = (e) => {
 	let t = Math.hypot(...e) || 1;
-	return J(e[0] / t, e[1] / t, e[2] / t);
+	return Y(e[0] / t, e[1] / t, e[2] / t);
 };
-function hw(e, t, n, r) {
-	let i = mw(e.x), a = mw(t), o = .0339, s = J(e.pos[0] - i[0] * o - a[0] * n, e.pos[1] - i[1] * o - a[1] * n, e.pos[2] - i[2] * o - a[2] * n);
+function mw(e, t, n, r) {
+	let i = pw(e.x), a = pw(t), o = .0339, s = Y(e.pos[0] - i[0] * o - a[0] * n, e.pos[1] - i[1] * o - a[1] * n, e.pos[2] - i[2] * o - a[2] * n);
 	return {
-		pos: J(s[0] - a[0] * .075, s[1] - a[1] * .075, s[2] - a[2] * .075),
+		pos: Y(s[0] - a[0] * .075, s[1] - a[1] * .075, s[2] - a[2] * .075),
 		pole: r,
 		dir: a,
 		palm: i
 	};
 }
-var gw = {
-	pos: J(.08, .1, .055),
-	x: J(-1, 0, 0),
-	z: mw(J(.018, .1, -.13))
-}, _w = {
+var hw = {
+	pos: Y(.08, .1, .055),
+	x: Y(-1, 0, 0),
+	z: pw(Y(.018, .1, -.13))
+}, gw = {
 	id: "phone_call",
 	name: "Phone call",
 	category: "Everyday",
 	duration: 5,
 	loop: !0,
 	sample: (e) => {
-		let t = e / 5 * dw, n = Math.max(0, Math.sin(t * 2)), r = fw(e, 5), i = {
+		let t = e / 5 * uw, n = Math.max(0, Math.sin(t * 2)), r = dw(e, 5), i = {
 			...r.bones,
 			Spine: [
 				1,
@@ -45645,7 +45645,7 @@ var gw = {
 				4
 			]
 		};
-		fv(i, 12);
+		dv(i, 12);
 		let a = {
 			Index: 7,
 			Middle: 2,
@@ -45671,30 +45671,30 @@ var gw = {
 			bones: i,
 			gaze: [0, 0],
 			thumbs: { Left: 0 },
-			prop: gw,
+			prop: hw,
 			ik: {
-				Left: hw(gw, gw.z, 0, J(.2, -1, .35)),
+				Left: mw(hw, hw.z, 0, Y(.2, -1, .35)),
 				Right: {
-					pos: J(-.2 - .05 * n, -.5 + .18 * n, .1 + .15 * n),
-					pole: J(-1, -1, -.2),
-					dir: J(-.2, -1 + n, n),
-					palm: J(.4, n, 0)
+					pos: Y(-.2 - .05 * n, -.5 + .18 * n, .1 + .15 * n),
+					pole: Y(-1, -1, -.2),
+					dir: Y(-.2, -1 + n, n),
+					palm: Y(.4, n, 0)
 				}
 			}
 		};
 	}
+}, _w = {
+	pos: Y(.01, -.32, .3),
+	x: pw(Y(0, .93, -.37)),
+	z: pw(Y(0, .37, .93))
 }, vw = {
-	pos: J(.01, -.32, .3),
-	x: mw(J(0, .93, -.37)),
-	z: mw(J(0, .37, .93))
-}, yw = {
 	id: "texting",
 	name: "Texting",
 	category: "Everyday",
 	duration: 3,
 	loop: !0,
 	sample: (e) => {
-		let t = e / 3 * dw, n = fw(e, 3), r = {
+		let t = e / 3 * uw, n = dw(e, 3), r = {
 			...n.bones,
 			Spine: [
 				4,
@@ -45731,7 +45731,7 @@ var gw = {
 			0,
 			0
 		];
-		hv(r, "Right");
+		mv(r, "Right");
 		for (let e of [
 			1,
 			2,
@@ -45741,7 +45741,7 @@ var gw = {
 			0,
 			0
 		];
-		let i = mw(vw.x), a = mw(vw.z), o = J(a[1] * i[2] - a[2] * i[1], a[2] * i[0] - a[0] * i[2], a[0] * i[1] - a[1] * i[0]), s = .018 * Math.sin(e * 3.1), c = .012 + .012 * Math.max(0, Math.sin(e * 9)), l = J(vw.pos[0] + i[0] * c + o[0] * s - a[0] * .02, vw.pos[1] + i[1] * c + o[1] * s - a[1] * .02, vw.pos[2] + i[2] * c + o[2] * s - a[2] * .02), u = mw(J(.55 * -o[0] + .75 * a[0] - .12 * i[0], .55 * -o[1] + .75 * a[1] - .12 * i[1], .55 * -o[2] + .75 * a[2] - .12 * i[2])), d = -(i[0] * u[0] + i[1] * u[1] + i[2] * u[2]), f = mw(J(-i[0] - u[0] * d, -i[1] - u[1] * d, -i[2] - u[2] * d));
+		let i = pw(_w.x), a = pw(_w.z), o = Y(a[1] * i[2] - a[2] * i[1], a[2] * i[0] - a[0] * i[2], a[0] * i[1] - a[1] * i[0]), s = .018 * Math.sin(e * 3.1), c = .012 + .012 * Math.max(0, Math.sin(e * 9)), l = Y(_w.pos[0] + i[0] * c + o[0] * s - a[0] * .02, _w.pos[1] + i[1] * c + o[1] * s - a[1] * .02, _w.pos[2] + i[2] * c + o[2] * s - a[2] * .02), u = pw(Y(.55 * -o[0] + .75 * a[0] - .12 * i[0], .55 * -o[1] + .75 * a[1] - .12 * i[1], .55 * -o[2] + .75 * a[2] - .12 * i[2])), d = -(i[0] * u[0] + i[1] * u[1] + i[2] * u[2]), f = pw(Y(-i[0] - u[0] * d, -i[1] - u[1] * d, -i[2] - u[2] * d));
 		return {
 			...n,
 			bones: r,
@@ -45750,20 +45750,20 @@ var gw = {
 				Left: 0,
 				Right: .3
 			},
-			prop: vw,
+			prop: _w,
 			ik: {
-				Left: hw(vw, J(-1, 0, 0), .04, J(1, -1, -.3)),
+				Left: mw(_w, Y(-1, 0, 0), .04, Y(1, -1, -.3)),
 				Right: {
 					pos: l,
 					tip: !0,
-					pole: J(-1, -1, -.3),
+					pole: Y(-1, -1, -.3),
 					dir: u,
 					palm: f
 				}
 			}
 		};
 	}
-}, bw = J(-.03, .13, .175), xw = J(0, -.24, .24), Sw = {
+}, yw = Y(-.03, .13, .175), bw = Y(0, -.24, .24), xw = {
 	id: "take_picture",
 	name: "Take a picture",
 	category: "Everyday",
@@ -45773,7 +45773,7 @@ var gw = {
 		let t = (e) => {
 			let t = Math.min(1, Math.max(0, e));
 			return t * t * (3 - 2 * t);
-		}, n = t((e - .5) / .8) * (1 - t((e - 3) / .8)), r = t(e / .5) * (1 - t((e - 3.8) / .4)), i = Math.max(0, 1 - Math.abs(e - 1.9) / .09) + Math.max(0, 1 - Math.abs(e - 2.5) / .09), a = fw(e, 4.4), o = J(xw[0] + (bw[0] - xw[0]) * n, xw[1] + (bw[1] - xw[1]) * n, xw[2] + (bw[2] - xw[2]) * n), s = {
+		}, n = t((e - .5) / .8) * (1 - t((e - 3) / .8)), r = t(e / .5) * (1 - t((e - 3.8) / .4)), i = Math.max(0, 1 - Math.abs(e - 1.9) / .09) + Math.max(0, 1 - Math.abs(e - 2.5) / .09), a = dw(e, 4.4), o = Y(bw[0] + (yw[0] - bw[0]) * n, bw[1] + (yw[1] - bw[1]) * n, bw[2] + (yw[2] - bw[2]) * n), s = {
 			...a.bones,
 			Spine: [
 				2 * n,
@@ -45791,7 +45791,7 @@ var gw = {
 				2 * n
 			]
 		};
-		hv(s, "Right", !0, .85);
+		mv(s, "Right", !0, .85);
 		for (let e of [
 			1,
 			2,
@@ -45815,7 +45815,7 @@ var gw = {
 			0,
 			0
 		];
-		let c = mw(J(.05, .45, .9)), l = J(o[0] - .072, o[1] - .012, o[2] + .012), u = mw(J(-1, .12, .12)), d = J(o[0] + .015, o[1] - .062, o[2] + .06);
+		let c = pw(Y(.05, .45, .9)), l = Y(o[0] - .072, o[1] - .012, o[2] + .012), u = pw(Y(-1, .12, .12)), d = Y(o[0] + .015, o[1] - .062, o[2] + .06);
 		return {
 			...a,
 			bones: s,
@@ -45827,8 +45827,8 @@ var gw = {
 			face: { eyeBlinkLeft: .95 * n },
 			camera: {
 				pos: o,
-				fwd: J(0, .12 * n, 1),
-				up: J(0, 1, 0),
+				fwd: Y(0, .12 * n, 1),
+				up: Y(0, 1, 0),
 				w: r
 			},
 			ikWeight: {
@@ -45837,28 +45837,28 @@ var gw = {
 			},
 			ik: {
 				Right: {
-					pos: J(l[0] - c[0] * .075, l[1] - c[1] * .075, l[2] - c[2] * .075),
-					pole: J(-.35, -1, .15),
+					pos: Y(l[0] - c[0] * .075, l[1] - c[1] * .075, l[2] - c[2] * .075),
+					pole: Y(-.35, -1, .15),
 					dir: c,
-					palm: J(1, 0, 0)
+					palm: Y(1, 0, 0)
 				},
 				Left: {
-					pos: J(d[0] - u[0] * .075, d[1] - u[1] * .075, d[2] - u[2] * .075),
-					pole: J(.3, -1, .2),
+					pos: Y(d[0] - u[0] * .075, d[1] - u[1] * .075, d[2] - u[2] * .075),
+					pole: Y(.3, -1, .2),
 					dir: u,
-					palm: J(0, 1, 0)
+					palm: Y(0, 1, 0)
 				}
 			}
 		};
 	}
-}, Cw = {
+}, Sw = {
 	id: "lean_wall",
 	name: "Lean on wall",
 	category: "Everyday",
 	duration: 4,
 	loop: !0,
 	sample: (e) => {
-		let t = e / 4 * dw, n = {
+		let t = e / 4 * uw, n = {
 			Spine: [
 				-3 + .6 * Math.sin(t),
 				0,
@@ -45880,7 +45880,7 @@ var gw = {
 				3
 			]
 		};
-		return q(n, "UpLeg", [
+		return J(n, "UpLeg", [
 			4,
 			0,
 			-2
@@ -45888,7 +45888,7 @@ var gw = {
 			55,
 			0,
 			4
-		]), q(n, "Leg", [
+		]), J(n, "Leg", [
 			-4,
 			0,
 			0
@@ -45896,7 +45896,7 @@ var gw = {
 			-100,
 			0,
 			0
-		]), q(n, "Foot", [
+		]), J(n, "Foot", [
 			0,
 			0,
 			0
@@ -45904,7 +45904,7 @@ var gw = {
 			-25,
 			0,
 			0
-		]), hv(n, "Left", !1, .35), hv(n, "Right", !1, .35), {
+		]), mv(n, "Left", !1, .35), mv(n, "Right", !1, .35), {
 			bones: n,
 			gaze: [0, 0],
 			root: {
@@ -45918,28 +45918,28 @@ var gw = {
 			},
 			ik: {
 				Left: {
-					pos: J(-.14, -.24, .25),
-					pole: J(1, -1, .5),
-					dir: J(-.66, 0, -.75),
-					palm: J(.75, 0, -.66)
+					pos: Y(-.14, -.24, .25),
+					pole: Y(1, -1, .5),
+					dir: Y(-.66, 0, -.75),
+					palm: Y(.75, 0, -.66)
 				},
 				Right: {
-					pos: J(.14, -.33, .21),
-					pole: J(-1, -1, .5),
-					dir: J(.66, 0, -.75),
-					palm: J(-.75, 0, -.66)
+					pos: Y(.14, -.33, .21),
+					pole: Y(-1, -1, .5),
+					dir: Y(.66, 0, -.75),
+					palm: Y(-.75, 0, -.66)
 				}
 			}
 		};
 	}
-}, ww = {
+}, Cw = {
 	id: "look_around",
 	name: "Look around",
 	category: "Everyday",
 	duration: 6,
 	loop: !0,
 	sample: (e) => {
-		let t = e / 6, n = Math.sin(t * dw) * Math.min(1, Math.abs(Math.sin(t * dw)) * 1.6), r = ey.sample(e / 6 * 3.2), i = {
+		let t = e / 6, n = Math.sin(t * uw) * Math.min(1, Math.abs(Math.sin(t * uw)) * 1.6), r = $v.sample(e / 6 * 3.2), i = {
 			...r.bones,
 			Spine: [
 				0,
@@ -45968,24 +45968,24 @@ var gw = {
 			gaze: [0, 0]
 		};
 	}
-}, Tw = 1.42, Ew = (e, t) => J(e[1] * t[2] - e[2] * t[1], e[2] * t[0] - e[0] * t[2], e[0] * t[1] - e[1] * t[0]);
-function Dw(e, t, n, r) {
-	let i = J(0, 0, -1), a = i[0] * t[0] + i[1] * t[1] + i[2] * t[2], o = mw(J(i[0] - t[0] * a, i[1] - t[1] * a, i[2] - t[2] * a)), s = n === "Left" ? Ew(t, o) : Ew(o, t);
+}, ww = 1.42, Tw = (e, t) => Y(e[1] * t[2] - e[2] * t[1], e[2] * t[0] - e[0] * t[2], e[0] * t[1] - e[1] * t[0]);
+function Ew(e, t, n, r) {
+	let i = Y(0, 0, -1), a = i[0] * t[0] + i[1] * t[1] + i[2] * t[2], o = pw(Y(i[0] - t[0] * a, i[1] - t[1] * a, i[2] - t[2] * a)), s = n === "Left" ? Tw(t, o) : Tw(o, t);
 	return {
 		space: "floor",
-		pos: J(e[0] - s[0] * .085 - o[0] * .02, e[1] - s[1] * .085 - o[1] * .02, e[2] - s[2] * .085 - o[2] * .02),
+		pos: Y(e[0] - s[0] * .085 - o[0] * .02, e[1] - s[1] * .085 - o[1] * .02, e[2] - s[2] * .085 - o[2] * .02),
 		pole: r,
 		dir: s,
 		palm: o
 	};
 }
-var Ow = [
-	pw,
-	_w,
-	yw,
+var Dw = [
+	fw,
+	gw,
+	vw,
+	xw,
 	Sw,
 	Cw,
-	ww,
 	{
 		id: "sweep",
 		name: "Sweep",
@@ -45993,7 +45993,7 @@ var Ow = [
 		duration: 1.6,
 		loop: !0,
 		sample: (e) => {
-			let t = e / 1.6 * dw, n = Math.sin(t), r = 10 * n, i = {
+			let t = e / 1.6 * uw, n = Math.sin(t), r = 10 * n, i = {
 				Spine: [
 					7,
 					r * .5,
@@ -46015,7 +46015,7 @@ var Ow = [
 					0
 				]
 			};
-			q(i, "UpLeg", [
+			J(i, "UpLeg", [
 				14,
 				0,
 				10
@@ -46023,7 +46023,7 @@ var Ow = [
 				14,
 				0,
 				10
-			]), q(i, "Leg", [
+			]), J(i, "Leg", [
 				-24,
 				0,
 				0
@@ -46031,7 +46031,7 @@ var Ow = [
 				-24,
 				0,
 				0
-			]), q(i, "Foot", [
+			]), J(i, "Foot", [
 				10,
 				0,
 				0
@@ -46039,8 +46039,8 @@ var Ow = [
 				10,
 				0,
 				0
-			]), hv(i, "Left"), hv(i, "Right");
-			let a = J(-.3 + .22 * n, .02, .72), o = J(.05 + .05 * n, 1.08, .38), s = mw(J(o[0] - a[0], o[1] - a[1], o[2] - a[2])), c = (e) => J(a[0] + s[0] * e, a[1] + s[1] * e, a[2] + s[2] * e);
+			]), mv(i, "Left"), mv(i, "Right");
+			let a = Y(-.3 + .22 * n, .02, .72), o = Y(.05 + .05 * n, 1.08, .38), s = pw(Y(o[0] - a[0], o[1] - a[1], o[2] - a[2])), c = (e) => Y(a[0] + s[0] * e, a[1] + s[1] * e, a[2] + s[2] * e);
 			return {
 				bones: i,
 				gaze: [0, 0],
@@ -46050,23 +46050,23 @@ var Ow = [
 					Right: .7
 				},
 				ik: {
-					Left: Dw(c(1.3399999999999999), s, "Left", J(1, -.8, -.3)),
-					Right: Dw(c(Tw * .58), s, "Right", J(-1, -.8, -.3))
+					Left: Ew(c(1.3399999999999999), s, "Left", Y(1, -.8, -.3)),
+					Right: Ew(c(ww * .58), s, "Right", Y(-1, -.8, -.3))
 				}
 			};
 		}
 	}
-], kw = (e) => {
+], Ow = (e) => {
 	let t = Math.max(0, Math.min(1, e));
 	return t * t * (3 - 2 * t);
-}, Aw = [{
+}, kw = [{
 	id: "board_write",
 	name: "Write on the board",
 	category: "Everyday",
 	duration: 4,
 	loop: !0,
 	sample: (e) => {
-		let t = ey.sample(e / 4 * 3.2), n = {
+		let t = $v.sample(e / 4 * 3.2), n = {
 			...t.bones,
 			Spine: [
 				3,
@@ -46089,16 +46089,16 @@ var Ow = [
 				0
 			]
 		};
-		return fv(n, 14), hv(n, "Right"), {
+		return dv(n, 14), mv(n, "Right"), {
 			...t,
 			bones: n,
 			gaze: [0, 0],
 			thumbs: { Right: .5 },
 			ik: { Right: {
-				pos: J(-.2, 1.42, .4),
-				pole: J(-1, -.6, -.4),
-				dir: J(-.1, 1, .35),
-				palm: J(1, 0, .1),
+				pos: Y(-.2, 1.42, .4),
+				pole: Y(-1, -.6, -.4),
+				dir: Y(-.1, 1, .35),
+				palm: Y(1, 0, .1),
 				space: "floor"
 			} }
 		};
@@ -46110,8 +46110,8 @@ var Ow = [
 	duration: 2,
 	loop: !1,
 	sample: (e) => {
-		let t = kw(e / .55), n = ey.sample(e * .8), r = { ...n.bones };
-		fv(r, 14), pv(r, ["Right"]);
+		let t = Ow(e / .55), n = $v.sample(e * .8), r = { ...n.bones };
+		dv(r, 14), fv(r, ["Right"]);
 		for (let e of [
 			1,
 			2,
@@ -46127,52 +46127,52 @@ var Ow = [
 			gaze: [0, 0],
 			thumbs: { Right: 1 },
 			ik: { Right: {
-				pos: J(-.45, 1.35, .45),
+				pos: Y(-.45, 1.35, .45),
 				tip: !0,
-				pole: J(-1, -.8, -.2),
-				dir: J(-.5, .1, 1),
-				palm: J(1, 0, 0),
+				pole: Y(-1, -.8, -.2),
+				dir: Y(-.5, .1, 1),
+				palm: Y(1, 0, 0),
 				space: "floor"
 			} },
 			ikWeight: { Right: t }
 		};
 	}
-}], jw = (e) => {
+}], Aw = (e) => {
 	let t = Math.max(0, Math.min(1, e));
 	return t * t * (3 - 2 * t);
-}, Mw = (e) => (e % 1 + 1) % 1, Nw = (e) => {
+}, jw = (e) => (e % 1 + 1) % 1, Mw = (e) => {
 	let t = Math.hypot(...e) || 1;
-	return J(e[0] / t, e[1] / t, e[2] / t);
-}, Pw = {
+	return Y(e[0] / t, e[1] / t, e[2] / t);
+}, Nw = {
 	rung: .3,
 	first: .45,
 	plane: .36,
 	width: .44
-}, Fw = 1.2, Iw = 2 * Pw.rung / Fw;
-function Lw(e) {
-	let t = Pw.rung, n = (e, n) => {
-		let r = Mw(e);
+}, Pw = 1.2, Fw = 2 * Nw.rung / Pw;
+function Iw(e) {
+	let t = Nw.rung, n = (e, n) => {
+		let r = jw(e);
 		return r < .5 ? {
 			y: n - r / .5 * t,
 			lift: 0
 		} : {
-			y: n - t + t * jw((r - .5) / .5),
+			y: n - t + t * Aw((r - .5) / .5),
 			lift: Math.sin((r - .5) / .5 * Math.PI)
 		};
 	}, r = (e, t) => {
-		let { y: r, lift: i } = n(t, 2.25), a = Nw(J(0, 1, .3)), o = J(e * .2, r, Pw.plane - .02 - .08 * i);
+		let { y: r, lift: i } = n(t, 2.25), a = Mw(Y(0, 1, .3)), o = Y(e * .2, r, Nw.plane - .02 - .08 * i);
 		return {
 			space: "floor",
-			pos: J(o[0] - a[0] * .085, o[1] - a[1] * .085, o[2] - a[2] * .085),
-			pole: J(e, -1, -.4),
+			pos: Y(o[0] - a[0] * .085, o[1] - a[1] * .085, o[2] - a[2] * .085),
+			pole: Y(e, -1, -.4),
 			dir: a,
-			palm: Nw(J(0, -.3, 1))
+			palm: Mw(Y(0, -.3, 1))
 		};
 	}, i = (e, t) => {
 		let { y: r, lift: i } = n(t, 1.05);
 		return {
-			pos: J(e * .12, r + .07 + .04 * i, Pw.plane - .14 - .1 * i),
-			pole: J(e * .15, .2, 1)
+			pos: Y(e * .12, r + .07 + .04 * i, Nw.plane - .14 - .1 * i),
+			pole: Y(e * .15, .2, 1)
 		};
 	}, a = {
 		Spine: [
@@ -46196,7 +46196,7 @@ function Lw(e) {
 			0
 		]
 	};
-	return q(a, "Arm", [
+	return J(a, "Arm", [
 		120,
 		0,
 		15
@@ -46204,7 +46204,7 @@ function Lw(e) {
 		120,
 		0,
 		15
-	]), q(a, "Foot", [
+	]), J(a, "Foot", [
 		15,
 		0,
 		0
@@ -46212,7 +46212,7 @@ function Lw(e) {
 		15,
 		0,
 		0
-	]), hv(a, "Left"), hv(a, "Right"), {
+	]), mv(a, "Left"), mv(a, "Right"), {
 		bones: a,
 		gaze: [0, 0],
 		root: {
@@ -46233,35 +46233,35 @@ function Lw(e) {
 		}
 	};
 }
-var Rw = {
+var Lw = {
 	id: "ladder_up",
 	name: "Climb ladder up",
 	category: "Climbing",
-	duration: Fw,
+	duration: Pw,
 	loop: !0,
 	travel: [
 		0,
-		Iw,
+		Fw,
 		0
 	],
-	sample: (e) => Lw(e / Fw)
-}, zw = Fw * 1.15, Bw = {
+	sample: (e) => Iw(e / Pw)
+}, Rw = Pw * 1.15, zw = {
 	id: "ladder_down",
 	name: "Climb ladder down",
 	category: "Climbing",
-	duration: zw,
+	duration: Rw,
 	loop: !0,
 	travel: [
 		0,
-		-(2 * Pw.rung) / zw,
+		-(2 * Nw.rung) / Rw,
 		0
 	],
-	sample: (e) => Lw(1 - e / zw)
-}, Vw = (e, t, n) => (r) => uv(e, t)(r) - n * r, Hw = {
+	sample: (e) => Iw(1 - e / Rw)
+}, Bw = (e, t, n) => (r) => lv(e, t)(r) - n * r, Vw = {
 	near: 1.1,
 	depth: .35,
 	height: .9
-}, Uw = 2.8, Ww = 1.2, Gw = Uw / Ww, Kw = [
+}, Hw = 2.8, Uw = 1.2, Ww = Hw / Uw, Gw = [
 	0,
 	.2,
 	.35,
@@ -46270,19 +46270,19 @@ var Rw = {
 	.8,
 	.95,
 	1.2
-], qw = {
+], Kw = {
 	id: "vault_over",
 	name: "Vault over obstacle",
 	category: "Climbing",
-	duration: Ww,
+	duration: Uw,
 	loop: !1,
 	travel: [
 		0,
 		0,
-		Gw
+		Ww
 	],
 	sample: (e) => {
-		let t = (t) => uv(Kw, t)(e), n = {
+		let t = (t) => lv(Gw, t)(e), n = {
 			Spine: [
 				t([
 					4,
@@ -46367,7 +46367,7 @@ var Rw = {
 				0
 			]
 		};
-		q(n, "Foot", [
+		J(n, "Foot", [
 			t([
 				0,
 				10,
@@ -46393,7 +46393,7 @@ var Rw = {
 			]),
 			0,
 			0
-		]), q(n, "Arm", [
+		]), J(n, "Arm", [
 			t([
 				10,
 				75,
@@ -46437,7 +46437,7 @@ var Rw = {
 				8,
 				4
 			])
-		]), q(n, "ForeArm", [
+		]), J(n, "ForeArm", [
 			t([
 				20,
 				30,
@@ -46463,8 +46463,8 @@ var Rw = {
 			]),
 			0,
 			0
-		]), fv(n, 12);
-		let r = Vw(Kw, [
+		]), dv(n, 12);
+		let r = Bw(Gw, [
 			0,
 			.45,
 			.85,
@@ -46472,8 +46472,8 @@ var Rw = {
 			1.6,
 			2.05,
 			2.45,
-			Uw
-		], Gw)(e), i = (t, n, r, i) => J(uv(t, n)(e), uv(t, r)(e), uv(t, i)(e) - Gw * e), a = i([
+			Hw
+		], Ww)(e), i = (t, n, r, i) => Y(lv(t, n)(e), lv(t, r)(e), lv(t, i)(e) - Ww * e), a = i([
 			0,
 			.15,
 			.22,
@@ -46607,44 +46607,44 @@ var Rw = {
 			feet: {
 				Left: {
 					pos: a,
-					pole: J(.5, 1, .4)
+					pole: Y(.5, 1, .4)
 				},
 				Right: {
 					pos: o,
-					pole: J(-.5, 1, .4)
+					pole: Y(-.5, 1, .4)
 				}
 			}
-		}, c = jw((e - .27) / .07) * (1 - jw((e - .37) / .16)), l = jw((e - .36) / .12) * 1.1;
+		}, c = Aw((e - .27) / .07) * (1 - Aw((e - .37) / .16)), l = Aw((e - .36) / .12) * 1.1;
 		if (c > 0) {
-			let t = J(.16, Hw.height + .03, Hw.near + .12 - Gw * e), n = J(0, -Math.sin(l), Math.cos(l));
+			let t = Y(.16, Vw.height + .03, Vw.near + .12 - Ww * e), n = Y(0, -Math.sin(l), Math.cos(l));
 			s.ik = { Left: {
 				space: "floor",
-				pos: J(t[0] - n[0] * .085, t[1] - n[1] * .085, t[2] - n[2] * .085),
-				pole: J(1, 0, -1),
+				pos: Y(t[0] - n[0] * .085, t[1] - n[1] * .085, t[2] - n[2] * .085),
+				pole: Y(1, 0, -1),
 				dir: n,
-				palm: J(0, -Math.cos(l), -Math.sin(l))
+				palm: Y(0, -Math.cos(l), -Math.sin(l))
 			} };
 		}
 		return s.ikWeight = { Left: c }, s;
 	}
-}, Jw = {
+}, qw = {
 	face: .26,
 	top: 2.15
-}, Yw = (e) => ({
+}, Jw = (e) => ({
 	space: "floor",
-	pos: J(e * .22, Jw.top - .075, Jw.face - .035),
-	pole: J(e, .2, -1),
-	dir: Nw(J(0, 1, .55)),
-	palm: Nw(J(0, -.55, 1))
-}), Xw = (e, t) => ({
+	pos: Y(e * .22, qw.top - .075, qw.face - .035),
+	pole: Y(e, .2, -1),
+	dir: Mw(Y(0, 1, .55)),
+	palm: Mw(Y(0, -.55, 1))
+}), Yw = (e, t) => ({
 	space: "floor",
-	pos: J(e * .26, Jw.top + .035, t),
-	pole: J(e, .3, -.6),
-	dir: J(0, 0, 1),
-	palm: J(0, -1, 0)
+	pos: Y(e * .26, qw.top + .035, t),
+	pole: Y(e, .3, -.6),
+	dir: Y(0, 0, 1),
+	palm: Y(0, -1, 0)
 });
-function Zw(e, t = 0) {
-	q(e, "UpLeg", [
+function Xw(e, t = 0) {
+	J(e, "UpLeg", [
 		6 + 2 * t,
 		0,
 		-5
@@ -46652,7 +46652,7 @@ function Zw(e, t = 0) {
 		6 + 2 * t,
 		0,
 		-5
-	]), q(e, "Leg", [
+	]), J(e, "Leg", [
 		-8,
 		0,
 		0
@@ -46660,7 +46660,7 @@ function Zw(e, t = 0) {
 		-8,
 		0,
 		0
-	]), q(e, "Foot", [
+	]), J(e, "Foot", [
 		-30,
 		0,
 		0
@@ -46670,7 +46670,7 @@ function Zw(e, t = 0) {
 		0
 	]);
 }
-var Qw = {
+var Zw = {
 	id: "ledge_hang",
 	name: "Ledge hang",
 	category: "Climbing",
@@ -46694,7 +46694,7 @@ var Qw = {
 				0
 			]
 		};
-		return q(n, "Arm", [
+		return J(n, "Arm", [
 			170,
 			0,
 			10
@@ -46702,7 +46702,7 @@ var Qw = {
 			170,
 			0,
 			10
-		]), Zw(n, t), hv(n, "Left"), hv(n, "Right"), {
+		]), Xw(n, t), mv(n, "Left"), mv(n, "Right"), {
 			bones: n,
 			gaze: [0, 0],
 			root: {
@@ -46716,12 +46716,12 @@ var Qw = {
 				Right: .6
 			},
 			ik: {
-				Left: Yw(1),
-				Right: Yw(-1)
+				Left: Jw(1),
+				Right: Jw(-1)
 			}
 		};
 	}
-}, $w = [
+}, Qw = [
 	0,
 	.5,
 	.95,
@@ -46729,28 +46729,28 @@ var Qw = {
 	1.75,
 	2.2,
 	2.8
-], eT = 2.8, tT = [
+], $w = 2.8, eT = [
 	0,
-	Jw.top,
-	Jw.face + .36
+	qw.top,
+	qw.face + .36
+], tT = [
+	0,
+	eT[1] / $w,
+	eT[2] / $w
 ], nT = [
-	0,
-	tT[1] / eT,
-	tT[2] / eT
-], rT = [
-	Rw,
-	Bw,
-	qw,
-	Qw,
+	Lw,
+	zw,
+	Kw,
+	Zw,
 	{
 		id: "ledge_climb_up",
 		name: "Climb up ledge",
 		category: "Climbing",
-		duration: eT,
+		duration: $w,
 		loop: !1,
-		travel: nT,
+		travel: tT,
 		sample: (e) => {
-			let t = (t) => uv($w, t)(e), n = t([
+			let t = (t) => lv(Qw, t)(e), n = t([
 				.15,
 				.5,
 				1.02,
@@ -46766,7 +46766,7 @@ var Qw = {
 				.24,
 				.5,
 				.62
-			]), i = (t) => J(t[0], t[1] - nT[1] * e, t[2] - nT[2] * e), a = {
+			]), i = (t) => Y(t[0], t[1] - tT[1] * e, t[2] - tT[2] * e), a = {
 				Spine: [
 					t([
 						-2,
@@ -46820,7 +46820,7 @@ var Qw = {
 					0
 				]
 			};
-			q(a, "Arm", [
+			J(a, "Arm", [
 				t([
 					170,
 					140,
@@ -46844,7 +46844,7 @@ var Qw = {
 				]),
 				0,
 				10
-			]), q(a, "ForeArm", [
+			]), J(a, "ForeArm", [
 				t([
 					5,
 					40,
@@ -46878,7 +46878,7 @@ var Qw = {
 				4,
 				0
 			]);
-			Zw(a), q(a, "Foot", [
+			Xw(a), J(a, "Foot", [
 				t([
 					-34,
 					0,
@@ -46903,18 +46903,18 @@ var Qw = {
 				0,
 				0
 			]);
-			let s = jw(e / .45);
-			hv(a, "Left"), hv(a, "Right");
-			let c = jw((e - .6) / .35), l = jw((e - 1.4) / .3), u = (e) => {
-				let t = Yw(e), n = Xw(e, Jw.face + .12), r = (e, t) => J(e[0] + (t[0] - e[0]) * c, e[1] + (t[1] - e[1]) * c, e[2] + (t[2] - e[2]) * c), a = Math.sqrt(c), o = c * c, s = J(t.pos[0] + (n.pos[0] - t.pos[0]) * c, t.pos[1] + (n.pos[1] - t.pos[1]) * a, t.pos[2] + (n.pos[2] - t.pos[2]) * o);
+			let s = Aw(e / .45);
+			mv(a, "Left"), mv(a, "Right");
+			let c = Aw((e - .6) / .35), l = Aw((e - 1.4) / .3), u = (e) => {
+				let t = Jw(e), n = Yw(e, qw.face + .12), r = (e, t) => Y(e[0] + (t[0] - e[0]) * c, e[1] + (t[1] - e[1]) * c, e[2] + (t[2] - e[2]) * c), a = Math.sqrt(c), o = c * c, s = Y(t.pos[0] + (n.pos[0] - t.pos[0]) * c, t.pos[1] + (n.pos[1] - t.pos[1]) * a, t.pos[2] + (n.pos[2] - t.pos[2]) * o);
 				return {
 					...t,
 					pos: i(s),
-					dir: Nw(r(t.dir, n.dir)),
-					palm: Nw(r(t.palm, n.palm)),
+					dir: Mw(r(t.dir, n.dir)),
+					palm: Mw(r(t.palm, n.palm)),
 					pole: r(t.pole, n.pole)
 				};
-			}, d = Jw.top + .08, f = Jw.face - .2, p = Jw.face + .36, m = [
+			}, d = qw.top + .08, f = qw.face - .2, p = qw.face + .36, m = [
 				0,
 				.5,
 				.95,
@@ -46930,7 +46930,7 @@ var Qw = {
 				1.8,
 				2.05,
 				2.4
-			], g = J(uv(m, [
+			], g = Y(lv(m, [
 				-.13,
 				-.13,
 				-.15,
@@ -46938,7 +46938,7 @@ var Qw = {
 				-.2,
 				-.13,
 				-.13
-			])(e), uv(m, [
+			])(e), lv(m, [
 				.3,
 				.78,
 				1.28,
@@ -46946,15 +46946,15 @@ var Qw = {
 				d + .02,
 				d,
 				d
-			])(e), uv(m, [
+			])(e), lv(m, [
 				f,
 				f,
 				f,
 				f - .02,
-				Jw.face + .14,
-				Jw.face + .14,
+				qw.face + .14,
+				qw.face + .14,
 				p
-			])(e)), _ = J(.13, uv(h, [
+			])(e)), _ = Y(.13, lv(h, [
 				.3,
 				.68,
 				1.22,
@@ -46962,7 +46962,7 @@ var Qw = {
 				d + .05,
 				d,
 				d
-			])(e), uv(h, [
+			])(e), lv(h, [
 				f,
 				f,
 				f,
@@ -46971,14 +46971,14 @@ var Qw = {
 				p,
 				p
 			])(e)), v = (t, n, r) => {
-				let i = jw((e - n) / .45), a = jw((e - r) / .35);
-				return J(t * .55 * (1 - .3 * i) * (1 - a), (.5 + .5 * i) * (1 - a) + .3 * a, (.15 + .15 * i) * (1 - a) + a);
+				let i = Aw((e - n) / .45), a = Aw((e - r) / .35);
+				return Y(t * .55 * (1 - .3 * i) * (1 - a), (.5 + .5 * i) * (1 - a) + .3 * a, (.15 + .15 * i) * (1 - a) + a);
 			}, y = {
 				bones: a,
 				gaze: [0, 0],
 				root: {
-					y: n - nT[1] * e,
-					z: r - nT[2] * e,
+					y: n - tT[1] * e,
+					z: r - tT[2] * e,
 					pitch: t([
 						4,
 						6,
@@ -47002,13 +47002,13 @@ var Qw = {
 					Left: {
 						pos: i(_),
 						pole: v(1, 1.55, 1.8),
-						rise: 1 - jw((e - 1.6) / .3),
+						rise: 1 - Aw((e - 1.6) / .3),
 						weight: s
 					},
 					Right: {
 						pos: i(g),
 						pole: v(-1, .85, 1.42),
-						rise: 1 - jw((e - 1.15) / .2),
+						rise: 1 - Aw((e - 1.15) / .2),
 						weight: s
 					}
 				},
@@ -47016,17 +47016,17 @@ var Qw = {
 					Left: 1 - l,
 					Right: 1 - l
 				}
-			}, b = jw((e - 2.2) / .55);
+			}, b = Aw((e - 2.2) / .55);
 			if (b > 0) {
-				let t = ey.sample(0);
+				let t = $v.sample(0);
 				y.blend = {
 					sample: {
 						...t,
 						root: {
 							...t.root,
 							ground: !1,
-							y: n - nT[1] * e,
-							z: r - nT[2] * e
+							y: n - tT[1] * e,
+							z: r - tT[2] * e
 						},
 						feet: y.feet
 					},
@@ -47039,32 +47039,32 @@ var Qw = {
 ];
 //#endregion
 //#region ../vendor/3d-gen/src/core/anim/clips/interaction.ts
-function iT(e, t, n, r = !0) {
-	let i = Math.min(dv(t / .45), r ? dv((n - t) / .5) : 1);
+function rT(e, t, n, r = !0) {
+	let i = Math.min(uv(t / .45), r ? uv((n - t) / .5) : 1);
 	return i < 1 ? {
 		...e,
 		blend: {
-			sample: ey.sample(0),
+			sample: $v.sample(0),
 			w: 1 - i
 		}
 	} : e;
 }
-function aT() {
+function iT() {
 	let e = (e) => ({
-		pos: J(.23 * e, -.43, .34),
-		pole: J(e, -.65, -.4),
-		dir: J(0, 0, 1),
-		palm: J(-e, 0, 0)
+		pos: Y(.23 * e, -.43, .34),
+		pole: Y(e, -.65, -.4),
+		dir: Y(0, 0, 1),
+		palm: Y(-e, 0, 0)
 	});
 	return {
 		Left: e(1),
 		Right: e(-1)
 	};
 }
-function oT(e, t = 1) {
-	hv(e, "Left", !1, .45 * t), hv(e, "Right", !1, .45 * t);
+function aT(e, t = 1) {
+	mv(e, "Left", !1, .45 * t), mv(e, "Right", !1, .45 * t);
 }
-function sT(e) {
+function oT(e) {
 	return e.category === "Locomotion" || e.category === "Turns" || [
 		"idle",
 		"talk",
@@ -47073,7 +47073,7 @@ function sT(e) {
 		"carry_walk"
 	].includes(e.id);
 }
-function cT(e) {
+function sT(e) {
 	let t = { ...e.bones };
 	for (let e of ["Left", "Right"]) for (let n of [
 		"Shoulder",
@@ -47081,7 +47081,7 @@ function cT(e) {
 		"ForeArm",
 		"Hand"
 	]) delete t[e + n];
-	oT(t);
+	aT(t);
 	let n = e.mocap && { ...e.mocap.rot };
 	if (n) for (let e of ["Left", "Right"]) for (let t of [
 		"Shoulder",
@@ -47092,7 +47092,7 @@ function cT(e) {
 	return {
 		...e,
 		bones: t,
-		ik: aT(),
+		ik: iT(),
 		thumbs: {
 			Left: .25,
 			Right: .25
@@ -47103,11 +47103,11 @@ function cT(e) {
 		} } : {},
 		...e.blend ? { blend: {
 			...e.blend,
-			sample: cT(e.blend.sample)
+			sample: sT(e.blend.sample)
 		} } : {}
 	};
 }
-var lT = {
+var cT = {
 	id: "carry_idle",
 	name: "Carry idle",
 	category: "Interaction",
@@ -47131,7 +47131,7 @@ var lT = {
 				0
 			]
 		};
-		return q(r, "UpLeg", [
+		return J(r, "UpLeg", [
 			2,
 			0,
 			-2
@@ -47139,7 +47139,7 @@ var lT = {
 			2,
 			0,
 			-2
-		]), q(r, "Leg", [
+		]), J(r, "Leg", [
 			-5,
 			0,
 			0
@@ -47147,7 +47147,7 @@ var lT = {
 			-5,
 			0,
 			0
-		]), q(r, "Foot", [
+		]), J(r, "Foot", [
 			3,
 			0,
 			0
@@ -47155,45 +47155,45 @@ var lT = {
 			3,
 			0,
 			0
-		]), oT(r), {
+		]), aT(r), {
 			bones: r,
 			root: { ground: !0 },
-			ik: aT(),
+			ik: iT(),
 			thumbs: {
 				Left: .25,
 				Right: .25
 			}
 		};
 	}
-}, uT = sy(cy.walk, {
+}, lT = oy(sy.walk, {
 	id: "walk",
 	name: "Walk",
 	category: "Locomotion"
-}), dT = 1.18, fT = {
+}), uT = 1.18, dT = {
 	id: "carry_walk",
 	name: "Carry walk",
 	category: "Interaction",
 	loop: !0,
-	duration: uT.duration * dT,
-	travel: uT.travel?.map((e) => e / dT),
+	duration: lT.duration * uT,
+	travel: lT.travel?.map((e) => e / uT),
 	sample: (e) => {
-		let t = uT.sample(e / dT), n = t.mocap, r = { ...n.rot };
+		let t = lT.sample(e / uT), n = t.mocap, r = { ...n.rot };
 		for (let e of Object.keys(r)) /^(Left|Right)(Shoulder|Arm|ForeArm|Hand)$/.test(e) && delete r[e];
-		return oT(t.bones), {
+		return aT(t.bones), {
 			...t,
 			mocap: {
 				...n,
 				key: "carry_walk",
 				rot: r
 			},
-			ik: aT(),
+			ik: iT(),
 			thumbs: {
 				Left: .25,
 				Right: .25
 			}
 		};
 	}
-}, pT = {
+}, fT = {
 	id: "pick_up",
 	name: "Pick up (ground)",
 	category: "Interaction",
@@ -47208,7 +47208,7 @@ var lT = {
 			1.85,
 			2.7,
 			3.4
-		], n = (n) => uv(t, n)(e), r = {
+		], n = (n) => lv(t, n)(e), r = {
 			Spine: [
 				n([
 					0,
@@ -47275,7 +47275,7 @@ var lT = {
 				0
 			]
 		};
-		q(r, "UpLeg", [
+		J(r, "UpLeg", [
 			n([
 				0,
 				18,
@@ -47315,7 +47315,7 @@ var lT = {
 				0,
 				-2
 			])
-		]), q(r, "Leg", [
+		]), J(r, "Leg", [
 			n([
 				-3,
 				-28,
@@ -47339,7 +47339,7 @@ var lT = {
 			]),
 			0,
 			0
-		]), q(r, "Foot", [
+		]), J(r, "Foot", [
 			n([
 				0,
 				12,
@@ -47364,9 +47364,9 @@ var lT = {
 			0,
 			0
 		]);
-		let i = dv((e - 1.15) / .35);
-		fv(r, 5 + 10 * i), oT(r, i);
-		let a = dv((e - 1.8) / .95), o = uv([
+		let i = uv((e - 1.15) / .35);
+		dv(r, 5 + 10 * i), aT(r, i);
+		let a = uv((e - 1.8) / .95), o = lv([
 			0,
 			.45,
 			.8,
@@ -47382,7 +47382,7 @@ var lT = {
 			.27,
 			1.03,
 			1.03
-		])(e), s = uv([
+		])(e), s = lv([
 			0,
 			.45,
 			.8,
@@ -47400,7 +47400,7 @@ var lT = {
 			.34
 		])(e), c = (e) => ({
 			space: "floor",
-			pos: J(e * n([
+			pos: Y(e * n([
 				.25,
 				.28,
 				.26,
@@ -47409,10 +47409,10 @@ var lT = {
 				.23,
 				.23
 			]), o, s),
-			pole: J(e, -.4, -.2),
-			dir: J(0, -.8 * (1 - a), .6 + .4 * a),
-			palm: J(-e, 0, 0)
-		}), l = iT({
+			pole: Y(e, -.4, -.2),
+			dir: Y(0, -.8 * (1 - a), .6 + .4 * a),
+			palm: Y(-e, 0, 0)
+		}), l = rT({
 			bones: r,
 			root: {
 				ground: !0,
@@ -47434,23 +47434,23 @@ var lT = {
 				Left: i * .25,
 				Right: i * .25
 			}
-		}, e, 3.4, !1), u = dv((e - 2.8) / .6);
+		}, e, 3.4, !1), u = uv((e - 2.8) / .6);
 		return u > 0 ? {
 			...l,
 			blend: {
-				sample: lT.sample(0),
+				sample: cT.sample(0),
 				w: u
 			}
 		} : l;
 	}
-}, mT = {
+}, pT = {
 	id: "use_press",
 	name: "Use / press",
 	category: "Interaction",
 	duration: 1.65,
 	loop: !1,
 	sample: (e) => {
-		let t = uv([
+		let t = lv([
 			0,
 			.4,
 			.75,
@@ -47464,7 +47464,7 @@ var lT = {
 			1,
 			.85,
 			0
-		])(e), n = uv([
+		])(e), n = lv([
 			0,
 			.75,
 			.88,
@@ -47495,7 +47495,7 @@ var lT = {
 				0
 			]
 		};
-		q(r, "Leg", [
+		J(r, "Leg", [
 			-3,
 			0,
 			0
@@ -47503,31 +47503,31 @@ var lT = {
 			-3,
 			0,
 			0
-		]), fv(r, 14), hv(r, "Right", !0, t * .8);
+		]), dv(r, 14), mv(r, "Right", !0, t * .8);
 		for (let e = 1; e <= 3; e++) r[`RightHandIndex${e}`] = [
 			4,
 			0,
 			0
 		];
-		return iT({
+		return rT({
 			bones: r,
 			root: { ground: !0 },
 			ik: { Right: {
-				pos: gv(J(-.25, -.65, .08), J(-.2, -.16, .46 + .025 * n), t),
-				pole: J(-1, -.7, -.2),
-				dir: J(0, 0, 1),
-				palm: J(0, -1, 0)
+				pos: hv(Y(-.25, -.65, .08), Y(-.2, -.16, .46 + .025 * n), t),
+				pole: Y(-1, -.7, -.2),
+				dir: Y(0, 0, 1),
+				palm: Y(0, -1, 0)
 			} }
 		}, e, 1.65);
 	}
-}, hT = {
+}, mT = {
 	id: "open_door",
 	name: "Open door",
 	category: "Interaction",
 	duration: 2.8,
 	loop: !1,
 	sample: (e) => {
-		let t = dv(e / .75) * (1 - dv((e - 2.05) / .75)), n = uv([
+		let t = uv(e / .75) * (1 - uv((e - 2.05) / .75)), n = lv([
 			0,
 			.8,
 			1,
@@ -47541,7 +47541,7 @@ var lT = {
 			1,
 			0,
 			0
-		])(e), r = dv((e - 1.1) / .9), i = r * 32 * Math.PI / 180, a = J(-.26 + .42 * (Math.cos(i) - 1), -.36 - .015 * n, .39 - .42 * Math.sin(i)), o = {
+		])(e), r = uv((e - 1.1) / .9), i = r * 32 * Math.PI / 180, a = Y(-.26 + .42 * (Math.cos(i) - 1), -.36 - .015 * n, .39 - .42 * Math.sin(i)), o = {
 			Hips: [
 				0,
 				3 * r * t,
@@ -47568,7 +47568,7 @@ var lT = {
 				0
 			]
 		};
-		return q(o, "UpLeg", [
+		return J(o, "UpLeg", [
 			2 * t,
 			0,
 			-2
@@ -47576,7 +47576,7 @@ var lT = {
 			-4 * t,
 			0,
 			-2
-		]), q(o, "Leg", [
+		]), J(o, "Leg", [
 			-6 * t - 3,
 			0,
 			0
@@ -47584,17 +47584,17 @@ var lT = {
 			-4 * t - 3,
 			0,
 			0
-		]), fv(o, 14), hv(o, "Right", !1, t * .65), iT({
+		]), dv(o, 14), mv(o, "Right", !1, t * .65), rT({
 			bones: o,
 			root: { ground: !0 },
 			thumbs: { Right: t * .4 },
 			ik: { Right: {
-				pos: gv(J(-.25, -.65, .08), a, t),
-				pole: J(-.5, -1, 0)
+				pos: hv(Y(-.25, -.65, .08), a, t),
+				pole: Y(-.5, -1, 0)
 			} }
 		}, e, 2.8);
 	}
-}, gT = {
+}, hT = {
 	id: "push",
 	name: "Push",
 	category: "Interaction",
@@ -47609,7 +47609,7 @@ var lT = {
 			1.65,
 			2.05,
 			2.6
-		], n = (n) => uv(t, n)(e), r = n([
+		], n = (n) => lv(t, n)(e), r = n([
 			0,
 			.1,
 			.4,
@@ -47642,7 +47642,7 @@ var lT = {
 				0
 			]
 		};
-		q(i, "UpLeg", [
+		J(i, "UpLeg", [
 			n([
 				0,
 				6,
@@ -47666,7 +47666,7 @@ var lT = {
 			]),
 			0,
 			4
-		]), q(i, "Leg", [
+		]), J(i, "Leg", [
 			n([
 				-3,
 				-12,
@@ -47690,7 +47690,7 @@ var lT = {
 			]),
 			0,
 			0
-		]), q(i, "Foot", [
+		]), J(i, "Foot", [
 			n([
 				0,
 				6,
@@ -47714,7 +47714,7 @@ var lT = {
 			]),
 			0,
 			0
-		]), fv(i, 4);
+		]), dv(i, 4);
 		let a = n([
 			0,
 			.55,
@@ -47724,12 +47724,12 @@ var lT = {
 			.65,
 			0
 		]), o = (e) => ({
-			pos: gv(J(.25 * e, -.65, .08), J(.24 * e, -.16, .43), a),
-			pole: J(e, -.6, -.25),
-			dir: J(0, 1, .12),
-			palm: J(0, -.12, 1)
+			pos: hv(Y(.25 * e, -.65, .08), Y(.24 * e, -.16, .43), a),
+			pole: Y(e, -.6, -.25),
+			dir: Y(0, 1, .12),
+			palm: Y(0, -.12, 1)
 		});
-		return iT({
+		return rT({
 			bones: i,
 			root: { ground: !0 },
 			ik: {
@@ -47743,17 +47743,17 @@ var lT = {
 			}
 		}, e, 2.6);
 	}
-}, _T = {
-	...pT,
+}, gT = {
+	...fT,
 	id: "put_down",
 	name: "Put down / drop (ground)",
-	sample: (e) => pT.sample(Math.max(0, Math.min(pT.duration, pT.duration - e)))
-}, vT = () => ({
-	pos: J(-.3, .39, .03),
-	pole: J(-1, -.2, -.3),
-	dir: J(.55, .85, 0),
-	palm: J(.85, -.5, 0)
-}), yT = (e, t) => {
+	sample: (e) => fT.sample(Math.max(0, Math.min(fT.duration, fT.duration - e)))
+}, _T = () => ({
+	pos: Y(-.3, .39, .03),
+	pole: Y(-1, -.2, -.3),
+	dir: Y(.55, .85, 0),
+	palm: Y(.85, -.5, 0)
+}), vT = (e, t) => {
 	e.Neck = [
 		-1,
 		0,
@@ -47763,14 +47763,14 @@ var lT = {
 		0,
 		0
 	];
-}, bT = {
+}, yT = {
 	id: "head_load_idle",
 	name: "Head-load idle",
 	category: "Interaction",
 	duration: 3.6,
 	loop: !0,
 	sample: (e) => {
-		let t = e / 3.6 * Math.PI * 2, n = ey.sample(e * 3.2 / 3.6), r = {
+		let t = e / 3.6 * Math.PI * 2, n = $v.sample(e * 3.2 / 3.6), r = {
 			...n.bones,
 			Spine: [
 				-1 + .6 * Math.sin(t),
@@ -47793,40 +47793,40 @@ var lT = {
 			"ForeArm",
 			"Hand"
 		]) delete r[`Right${e}`];
-		return yT(r, t), hv(r, "Right", !1, .6), {
+		return vT(r, t), mv(r, "Right", !1, .6), {
 			...n,
 			bones: r,
-			ik: { Right: vT() },
+			ik: { Right: _T() },
 			thumbs: { Right: .2 }
 		};
 	}
-}, xT = 1.12, ST = [
+}, bT = 1.12, xT = [
+	fT,
+	gT,
 	pT,
-	_T,
 	mT,
 	hT,
-	gT,
-	lT,
-	fT,
-	bT,
+	cT,
+	dT,
+	yT,
 	{
 		id: "head_load_walk",
 		name: "Head-load walk",
 		category: "Interaction",
 		loop: !0,
-		duration: uT.duration * xT,
-		travel: uT.travel?.map((e) => e / xT),
+		duration: lT.duration * bT,
+		travel: lT.travel?.map((e) => e / bT),
 		sample: (e) => {
-			let t = uT.sample(e / xT), n = t.mocap, r = { ...n.rot };
+			let t = lT.sample(e / bT), n = t.mocap, r = { ...n.rot };
 			for (let e of Object.keys(r)) /^(Right(Shoulder|Arm|ForeArm|Hand)|Neck|Head)$/.test(e) && delete r[e];
-			return yT(t.bones, e / (uT.duration * xT) * Math.PI * 2), hv(t.bones, "Right", !1, .6), {
+			return vT(t.bones, e / (lT.duration * bT) * Math.PI * 2), mv(t.bones, "Right", !1, .6), {
 				...t,
 				mocap: {
 					...n,
 					key: "head_load_walk",
 					rot: r
 				},
-				ik: { Right: vT() },
+				ik: { Right: _T() },
 				thumbs: { Right: .2 }
 			};
 		}
@@ -47834,33 +47834,33 @@ var lT = {
 ];
 //#endregion
 //#region ../vendor/3d-gen/src/core/anim/clips/faces.ts
-function CT(e, t) {
+function ST(e, t) {
 	return (n, r) => {
 		let i = {};
-		for (let [a, o] of Object.entries(t)) i[a] = uv(e.map((e) => e * r), o)(n);
+		for (let [a, o] of Object.entries(t)) i[a] = lv(e.map((e) => e * r), o)(n);
 		return i;
 	};
 }
-var wT = (e, t, n) => ({
+var CT = (e, t, n) => ({
 	[e]: n,
 	[t]: n
-}), TT = (e) => () => e, ET = TT({
+}), wT = (e) => () => e, TT = wT({
 	eyeSquintLeft: .55,
 	browDownLeft: .3,
 	mouthPress: .15
-}), DT = CT([
+}), ET = ST([
 	0,
 	.12,
 	.4,
 	1
 ], {
-	...wT("eyeSquintLeft", "eyeSquintRight", [
+	...CT("eyeSquintLeft", "eyeSquintRight", [
 		0,
 		.9,
 		.4,
 		0
 	]),
-	...wT("browDownLeft", "browDownRight", [
+	...CT("browDownLeft", "browDownRight", [
 		0,
 		.5,
 		.2,
@@ -47872,25 +47872,25 @@ var wT = (e, t, n) => ({
 		.25,
 		0
 	]
-}), OT = TT({
+}), DT = wT({
 	browDownLeft: .35,
 	browDownRight: .35,
 	mouthPress: .3
-}), kT = CT([
+}), OT = ST([
 	0,
 	.3,
 	.5,
 	.75,
 	1
 ], {
-	...wT("browDownLeft", "browDownRight", [
+	...CT("browDownLeft", "browDownRight", [
 		.35,
 		.7,
 		.85,
 		.6,
 		.35
 	]),
-	...wT("noseSneerLeft", "noseSneerRight", [
+	...CT("noseSneerLeft", "noseSneerRight", [
 		0,
 		.2,
 		.35,
@@ -47904,28 +47904,28 @@ var wT = (e, t, n) => ({
 		.6,
 		.3
 	]
-}), AT = CT([
+}), kT = ST([
 	0,
 	.22,
 	.45,
 	.65,
 	1
 ], {
-	...wT("browDownLeft", "browDownRight", [
+	...CT("browDownLeft", "browDownRight", [
 		0,
 		.6,
 		.8,
 		.5,
 		0
 	]),
-	...wT("eyeSquintLeft", "eyeSquintRight", [
+	...CT("eyeSquintLeft", "eyeSquintRight", [
 		0,
 		.3,
 		.45,
 		.3,
 		0
 	]),
-	...wT("noseSneerLeft", "noseSneerRight", [
+	...CT("noseSneerLeft", "noseSneerRight", [
 		0,
 		.2,
 		.35,
@@ -47939,35 +47939,35 @@ var wT = (e, t, n) => ({
 		.5,
 		0
 	]
-}), jT = {
-	punch: AT,
-	punch_low: AT,
-	hit: DT,
-	hit_front: DT,
-	hit_back: DT,
-	hit_left: DT,
-	hit_right: DT,
-	wave: TT({
+}), AT = {
+	punch: kT,
+	punch_low: kT,
+	hit: ET,
+	hit_front: ET,
+	hit_back: ET,
+	hit_left: ET,
+	hit_right: ET,
+	wave: wT({
 		mouthSmile: .7,
 		eyeSquintLeft: .25,
 		eyeSquintRight: .25,
 		browOuterUpLeft: .2,
 		browOuterUpRight: .2
 	}),
-	cheer: TT({
+	cheer: wT({
 		mouthSmile: .9,
 		jawOpen: .4,
 		eyeSquintLeft: .3,
 		eyeSquintRight: .3
 	}),
-	soccer_shoot: CT([
+	soccer_shoot: ST([
 		0,
 		.2,
 		.32,
 		.6,
 		1
 	], {
-		...wT("browDownLeft", "browDownRight", [
+		...CT("browDownLeft", "browDownRight", [
 			0,
 			.6,
 			.8,
@@ -47982,12 +47982,12 @@ var wT = (e, t, n) => ({
 			0
 		]
 	}),
-	soccer_pass: CT([
+	soccer_pass: ST([
 		0,
 		.3,
 		1
 	], {
-		...wT("browDownLeft", "browDownRight", [
+		...CT("browDownLeft", "browDownRight", [
 			0,
 			.35,
 			0
@@ -47998,13 +47998,13 @@ var wT = (e, t, n) => ({
 			0
 		]
 	}),
-	slide_tackle: CT([
+	slide_tackle: ST([
 		0,
 		.2,
 		.6,
 		1
 	], {
-		...wT("eyeSquintLeft", "eyeSquintRight", [
+		...CT("eyeSquintLeft", "eyeSquintRight", [
 			0,
 			.6,
 			.5,
@@ -48017,19 +48017,19 @@ var wT = (e, t, n) => ({
 			0
 		]
 	}),
-	keeper_ready: TT({
+	keeper_ready: wT({
 		browDownLeft: .3,
 		browDownRight: .3,
 		mouthPress: .2
 	}),
-	keeper_dive_left: CT([
+	keeper_dive_left: ST([
 		0,
 		.15,
 		.4,
 		.75,
 		1
 	], {
-		...wT("eyeSquintLeft", "eyeSquintRight", [
+		...CT("eyeSquintLeft", "eyeSquintRight", [
 			0,
 			.5,
 			.8,
@@ -48044,7 +48044,7 @@ var wT = (e, t, n) => ({
 			0
 		]
 	}),
-	siu_celebration: CT([
+	siu_celebration: ST([
 		0,
 		.15,
 		.4,
@@ -48076,7 +48076,7 @@ var wT = (e, t, n) => ({
 			.4,
 			0
 		],
-		...wT("eyeWideLeft", "eyeWideRight", [
+		...CT("eyeWideLeft", "eyeWideRight", [
 			0,
 			.3,
 			.5,
@@ -48085,32 +48085,32 @@ var wT = (e, t, n) => ({
 			0
 		])
 	}),
-	sleep: TT({
+	sleep: wT({
 		eyeBlinkLeft: 1,
 		eyeBlinkRight: 1
 	}),
-	lie_down: CT([
+	lie_down: ST([
 		0,
 		.7,
 		1
-	], { ...wT("eyeBlinkLeft", "eyeBlinkRight", [
+	], { ...CT("eyeBlinkLeft", "eyeBlinkRight", [
 		0,
 		0,
 		.6
 	]) }),
 	talk: (e) => {
-		let t = Py(e);
+		let t = Ny(e);
 		return {
-			...Ny(e),
+			...My(e),
 			browInnerUp: .25 * t,
 			browOuterUpLeft: .3 * t,
 			browOuterUpRight: .3 * t
 		};
 	},
 	phone_call: (e, t) => {
-		let n = Math.min(1, Math.max(0, Math.sin(e / t * Math.PI * 4)) * 4), r = e / t * Ty, i = Py(r) * n;
+		let n = Math.min(1, Math.max(0, Math.sin(e / t * Math.PI * 4)) * 4), r = e / t * wy, i = Ny(r) * n;
 		return {
-			...Object.fromEntries(Object.entries(Ny(r)).map(([e, t]) => [e, (t ?? 0) * n])),
+			...Object.fromEntries(Object.entries(My(r)).map(([e, t]) => [e, (t ?? 0) * n])),
 			browInnerUp: .2 * i,
 			browOuterUpLeft: .25 * i,
 			browOuterUpRight: .25 * i
@@ -48128,7 +48128,7 @@ var wT = (e, t, n) => ({
 			browOuterUpRight: .25
 		};
 	},
-	laugh_hard: (e, t) => jT.laugh(e, t),
+	laugh_hard: (e, t) => AT.laugh(e, t),
 	cry: (e, t) => {
 		let n = e / t * Math.PI * 2, r = Math.max(0, Math.sin(n * 2)) ** 2 * .7 + Math.max(0, Math.sin(n * 4 + 1)) ** 3 * .3;
 		return {
@@ -48140,7 +48140,7 @@ var wT = (e, t, n) => ({
 			eyeSquintRight: .6
 		};
 	},
-	jump_start: CT([
+	jump_start: ST([
 		0,
 		.45,
 		.8,
@@ -48152,14 +48152,14 @@ var wT = (e, t, n) => ({
 			.3,
 			.1
 		],
-		...wT("browDownLeft", "browDownRight", [
+		...CT("browDownLeft", "browDownRight", [
 			0,
 			.4,
 			.2,
 			0
 		])
 	}),
-	jump_running: CT([
+	jump_running: ST([
 		0,
 		.2,
 		.8,
@@ -48170,21 +48170,21 @@ var wT = (e, t, n) => ({
 		.4,
 		.1
 	] }),
-	fall: CT([
+	fall: ST([
 		0,
 		.13,
 		.32,
 		.53,
 		1
 	], {
-		...wT("eyeWideLeft", "eyeWideRight", [
+		...CT("eyeWideLeft", "eyeWideRight", [
 			0,
 			.8,
 			.6,
 			0,
 			0
 		]),
-		...wT("eyeSquintLeft", "eyeSquintRight", [
+		...CT("eyeSquintLeft", "eyeSquintRight", [
 			0,
 			0,
 			0,
@@ -48199,14 +48199,14 @@ var wT = (e, t, n) => ({
 			0
 		]
 	}),
-	knockdown: CT([
+	knockdown: ST([
 		0,
 		.09,
 		.29,
 		.53,
 		1
 	], {
-		...wT("eyeSquintLeft", "eyeSquintRight", [
+		...CT("eyeSquintLeft", "eyeSquintRight", [
 			0,
 			.9,
 			.6,
@@ -48228,7 +48228,7 @@ var wT = (e, t, n) => ({
 			0
 		]
 	}),
-	get_up_face_up: CT([
+	get_up_face_up: ST([
 		0,
 		.25,
 		.45,
@@ -48236,7 +48236,7 @@ var wT = (e, t, n) => ({
 		.84,
 		1
 	], {
-		...wT("eyeSquintLeft", "eyeSquintRight", [
+		...CT("eyeSquintLeft", "eyeSquintRight", [
 			.3,
 			.4,
 			.5,
@@ -48244,7 +48244,7 @@ var wT = (e, t, n) => ({
 			.1,
 			0
 		]),
-		...wT("browDownLeft", "browDownRight", [
+		...CT("browDownLeft", "browDownRight", [
 			0,
 			.3,
 			.5,
@@ -48269,7 +48269,7 @@ var wT = (e, t, n) => ({
 			0
 		]
 	}),
-	death_forward: CT([
+	death_forward: ST([
 		0,
 		.12,
 		.32,
@@ -48277,7 +48277,7 @@ var wT = (e, t, n) => ({
 		.56,
 		1
 	], {
-		...wT("eyeSquintLeft", "eyeSquintRight", [
+		...CT("eyeSquintLeft", "eyeSquintRight", [
 			0,
 			.9,
 			.6,
@@ -48285,7 +48285,7 @@ var wT = (e, t, n) => ({
 			0,
 			0
 		]),
-		...wT("eyeBlinkLeft", "eyeBlinkRight", [
+		...CT("eyeBlinkLeft", "eyeBlinkRight", [
 			0,
 			0,
 			.2,
@@ -48302,7 +48302,7 @@ var wT = (e, t, n) => ({
 			.25
 		]
 	}),
-	death_backward: CT([
+	death_backward: ST([
 		0,
 		.14,
 		.33,
@@ -48310,7 +48310,7 @@ var wT = (e, t, n) => ({
 		.56,
 		1
 	], {
-		...wT("eyeSquintLeft", "eyeSquintRight", [
+		...CT("eyeSquintLeft", "eyeSquintRight", [
 			0,
 			.9,
 			.6,
@@ -48318,7 +48318,7 @@ var wT = (e, t, n) => ({
 			0,
 			0
 		]),
-		...wT("eyeBlinkLeft", "eyeBlinkRight", [
+		...CT("eyeBlinkLeft", "eyeBlinkRight", [
 			0,
 			0,
 			.2,
@@ -48335,7 +48335,7 @@ var wT = (e, t, n) => ({
 			.25
 		]
 	}),
-	get_up_face_down: CT([
+	get_up_face_down: ST([
 		0,
 		.23,
 		.43,
@@ -48343,7 +48343,7 @@ var wT = (e, t, n) => ({
 		.86,
 		1
 	], {
-		...wT("eyeBlinkLeft", "eyeBlinkRight", [
+		...CT("eyeBlinkLeft", "eyeBlinkRight", [
 			.8,
 			.1,
 			0,
@@ -48351,7 +48351,7 @@ var wT = (e, t, n) => ({
 			0,
 			0
 		]),
-		...wT("browDownLeft", "browDownRight", [
+		...CT("browDownLeft", "browDownRight", [
 			0,
 			.3,
 			.4,
@@ -48376,30 +48376,30 @@ var wT = (e, t, n) => ({
 			0
 		]
 	}),
-	rifle_aim: ET,
-	rifle_fire: ET,
-	rifle_fire_auto: TT({
+	rifle_aim: TT,
+	rifle_fire: TT,
+	rifle_fire_auto: wT({
 		eyeSquintLeft: .65,
 		eyeSquintRight: .25,
 		browDownLeft: .4,
 		browDownRight: .3,
 		mouthPress: .35
 	}),
-	rifle_walk: ET,
-	rifle_walk_back: ET,
-	rifle_strafe_left: ET,
-	rifle_strafe_right: ET,
-	rifle_crouch_aim: ET,
-	rifle_crouch_walk: ET,
-	pistol_aim: ET,
-	pistol_aim_one_hand: ET,
-	pistol_walk: ET,
-	pistol_run: ET,
-	pistol_sprint: ET,
-	pistol_strafe_left: ET,
-	pistol_strafe_right: ET,
-	pistol_fire: ET,
-	throw_grenade: CT([
+	rifle_walk: TT,
+	rifle_walk_back: TT,
+	rifle_strafe_left: TT,
+	rifle_strafe_right: TT,
+	rifle_crouch_aim: TT,
+	rifle_crouch_walk: TT,
+	pistol_aim: TT,
+	pistol_aim_one_hand: TT,
+	pistol_walk: TT,
+	pistol_run: TT,
+	pistol_sprint: TT,
+	pistol_strafe_left: TT,
+	pistol_strafe_right: TT,
+	pistol_fire: TT,
+	throw_grenade: ST([
 		0,
 		.4,
 		.6,
@@ -48411,25 +48411,25 @@ var wT = (e, t, n) => ({
 			.6,
 			0
 		],
-		...wT("browDownLeft", "browDownRight", [
+		...CT("browDownLeft", "browDownRight", [
 			0,
 			.4,
 			.4,
 			0
 		])
 	}),
-	sword_idle: TT({
+	sword_idle: wT({
 		browDownLeft: .35,
 		browDownRight: .35,
 		mouthPress: .3
 	}),
-	sword_slash: CT([
+	sword_slash: ST([
 		0,
 		.3,
 		.5,
 		1
 	], {
-		...wT("browDownLeft", "browDownRight", [
+		...CT("browDownLeft", "browDownRight", [
 			.2,
 			.7,
 			.7,
@@ -48441,24 +48441,24 @@ var wT = (e, t, n) => ({
 			.6,
 			.2
 		],
-		...wT("noseSneerLeft", "noseSneerRight", [
+		...CT("noseSneerLeft", "noseSneerRight", [
 			0,
 			.3,
 			.3,
 			0
 		])
 	}),
-	sword_block: CT([
+	sword_block: ST([
 		0,
 		.3,
 		1
 	], {
-		...wT("browDownLeft", "browDownRight", [
+		...CT("browDownLeft", "browDownRight", [
 			.2,
 			.6,
 			.3
 		]),
-		...wT("eyeSquintLeft", "eyeSquintRight", [
+		...CT("eyeSquintLeft", "eyeSquintRight", [
 			0,
 			.45,
 			.2
@@ -48469,14 +48469,14 @@ var wT = (e, t, n) => ({
 			.3
 		]
 	}),
-	sword_combo: CT([
+	sword_combo: ST([
 		0,
 		.2,
 		.45,
 		.65,
 		1
 	], {
-		...wT("browDownLeft", "browDownRight", [
+		...CT("browDownLeft", "browDownRight", [
 			.2,
 			.7,
 			.7,
@@ -48490,7 +48490,7 @@ var wT = (e, t, n) => ({
 			.7,
 			.2
 		],
-		...wT("noseSneerLeft", "noseSneerRight", [
+		...CT("noseSneerLeft", "noseSneerRight", [
 			0,
 			.3,
 			.3,
@@ -48498,13 +48498,13 @@ var wT = (e, t, n) => ({
 			0
 		])
 	}),
-	sword_thrust: CT([
+	sword_thrust: ST([
 		0,
 		.42,
 		.6,
 		1
 	], {
-		...wT("browDownLeft", "browDownRight", [
+		...CT("browDownLeft", "browDownRight", [
 			.2,
 			.75,
 			.6,
@@ -48517,8 +48517,8 @@ var wT = (e, t, n) => ({
 			.2
 		]
 	}),
-	fight_idle: OT,
-	punch_combo: CT([
+	fight_idle: DT,
+	punch_combo: ST([
 		0,
 		.1,
 		.3,
@@ -48526,7 +48526,7 @@ var wT = (e, t, n) => ({
 		.75,
 		1
 	], {
-		...wT("browDownLeft", "browDownRight", [
+		...CT("browDownLeft", "browDownRight", [
 			.35,
 			.8,
 			.8,
@@ -48534,7 +48534,7 @@ var wT = (e, t, n) => ({
 			.6,
 			.35
 		]),
-		...wT("eyeSquintLeft", "eyeSquintRight", [
+		...CT("eyeSquintLeft", "eyeSquintRight", [
 			.1,
 			.4,
 			.45,
@@ -48551,21 +48551,21 @@ var wT = (e, t, n) => ({
 			.3
 		]
 	}),
-	kick_front: kT,
-	kick_roundhouse: kT,
-	block: CT([
+	kick_front: OT,
+	kick_roundhouse: OT,
+	block: ST([
 		0,
 		.3,
 		.6,
 		1
 	], {
-		...wT("eyeSquintLeft", "eyeSquintRight", [
+		...CT("eyeSquintLeft", "eyeSquintRight", [
 			.1,
 			.8,
 			.4,
 			.1
 		]),
-		...wT("browDownLeft", "browDownRight", [
+		...CT("browDownLeft", "browDownRight", [
 			.35,
 			.7,
 			.5,
@@ -48578,12 +48578,12 @@ var wT = (e, t, n) => ({
 			.3
 		]
 	}),
-	take_cover: CT([
+	take_cover: ST([
 		0,
 		.5,
 		1
 	], {
-		...wT("browDownLeft", "browDownRight", [
+		...CT("browDownLeft", "browDownRight", [
 			0,
 			.45,
 			.45
@@ -48594,12 +48594,12 @@ var wT = (e, t, n) => ({
 			.35
 		]
 	}),
-	cover_idle: TT({
+	cover_idle: wT({
 		browDownLeft: .45,
 		browDownRight: .45,
 		mouthPress: .35
 	}),
-	cover_fire: CT([
+	cover_fire: ST([
 		0,
 		.2,
 		.3,
@@ -48640,25 +48640,25 @@ var wT = (e, t, n) => ({
 			.35
 		]
 	}),
-	rifle_hit_front: DT,
-	rifle_hit_back: DT
+	rifle_hit_front: ET,
+	rifle_hit_back: ET
 };
-jT.rifle_death_forward = jT.shot_back = jT.shot_stomach = jT.death_forward, jT.rifle_death_backward = jT.shot_chest = jT.death_backward, jT.soccer_side_pass_left = jT.soccer_side_pass_forward = jT.soccer_side_pass_right = jT.soccer_pass, jT.soccer_receive = jT.soccer_pass, jT.standing_tackle = jT.slide_tackle, jT.soccer_header = jT.soccer_jump_header = jT.soccer_shoot, jT.soccer_chest_control = jT.soccer_pass, jT.wall_jump = jT.wall_stance = CT([0, 1], {
-	...wT("eyeSquintLeft", "eyeSquintRight", [.4, .4]),
+AT.rifle_death_forward = AT.shot_back = AT.shot_stomach = AT.death_forward, AT.rifle_death_backward = AT.shot_chest = AT.death_backward, AT.soccer_side_pass_left = AT.soccer_side_pass_forward = AT.soccer_side_pass_right = AT.soccer_pass, AT.soccer_receive = AT.soccer_pass, AT.standing_tackle = AT.slide_tackle, AT.soccer_header = AT.soccer_jump_header = AT.soccer_shoot, AT.soccer_chest_control = AT.soccer_pass, AT.wall_jump = AT.wall_stance = ST([0, 1], {
+	...CT("eyeSquintLeft", "eyeSquintRight", [.4, .4]),
 	mouthPress: [.5, .5]
-}), jT.keeper_punch = jT.keeper_dive_left, jT.keeper_dive_right = jT.keeper_low_dive_left = jT.keeper_low_dive_right = jT.keeper_dive_left, jT.shot_head = CT([
+}), AT.keeper_punch = AT.keeper_dive_left, AT.keeper_dive_right = AT.keeper_low_dive_left = AT.keeper_low_dive_right = AT.keeper_dive_left, AT.shot_head = ST([
 	0,
 	.04,
 	.1,
 	1
 ], {
-	...wT("eyeBlinkLeft", "eyeBlinkRight", [
+	...CT("eyeBlinkLeft", "eyeBlinkRight", [
 		0,
 		0,
 		.7,
 		.8
 	]),
-	...wT("eyeWideLeft", "eyeWideRight", [
+	...CT("eyeWideLeft", "eyeWideRight", [
 		0,
 		.8,
 		0,
@@ -48670,21 +48670,21 @@ jT.rifle_death_forward = jT.shot_back = jT.shot_stomach = jT.death_forward, jT.r
 		.3,
 		.25
 	]
-}), jT.shot_leg = jT.shot_arm = CT([
+}), AT.shot_leg = AT.shot_arm = ST([
 	0,
 	.06,
 	.2,
 	.5,
 	1
 ], {
-	...wT("eyeSquintLeft", "eyeSquintRight", [
+	...CT("eyeSquintLeft", "eyeSquintRight", [
 		0,
 		0,
 		.9,
 		.7,
 		.6
 	]),
-	...wT("browDownLeft", "browDownRight", [
+	...CT("browDownLeft", "browDownRight", [
 		0,
 		0,
 		.6,
@@ -48699,9 +48699,9 @@ jT.rifle_death_forward = jT.shot_back = jT.shot_stomach = jT.death_forward, jT.r
 		.3
 	]
 });
-function MT(e) {
+function jT(e) {
 	return e.map((e) => {
-		let t = jT[e.id];
+		let t = AT[e.id];
 		return t ? {
 			...e,
 			sample: (n) => ({
@@ -48711,24 +48711,24 @@ function MT(e) {
 		} : e;
 	});
 }
-Object.keys(jT);
+Object.keys(AT);
 //#endregion
 //#region ../vendor/3d-gen/src/core/anim/clips/lying.ts
-var NT = 2.6, PT = {
+var MT = 2.6, NT = {
 	id: "lie_down",
 	name: "Lie down",
 	category: "Sitting & lying",
-	duration: NT,
+	duration: MT,
 	loop: !1,
-	sample: (e) => qb.sample((1 - Math.min(1, Math.max(0, e / NT))) * qb.duration)
-}, FT = 4.8, IT = {
+	sample: (e) => Kb.sample((1 - Math.min(1, Math.max(0, e / MT))) * Kb.duration)
+}, PT = 4.8, FT = {
 	id: "sleep",
 	name: "Sleep",
 	category: "Sitting & lying",
-	duration: FT,
+	duration: PT,
 	loop: !0,
 	sample: (e) => {
-		let t = qb.sample(0), n = Math.sin(e / FT * Math.PI * 2), r = (e, n) => {
+		let t = Kb.sample(0), n = Math.sin(e / PT * Math.PI * 2), r = (e, n) => {
 			let r = t.bones[e] ?? [
 				0,
 				0,
@@ -48758,11 +48758,11 @@ var NT = 2.6, PT = {
 			0
 		]), t;
 	}
-}, LT = (e, t, n) => sy(cy[e], {
+}, IT = (e, t, n) => oy(sy[e], {
 	id: e,
 	name: t,
 	category: n
-}), RT = (e, t, n, r = !1) => ({
+}), LT = (e, t, n, r = !1) => ({
 	...e,
 	sample: (i) => {
 		let a = e.sample(i), o = Math.min(1, i / n), s = 1 - o * o * (3 - 2 * o);
@@ -48775,30 +48775,30 @@ var NT = 2.6, PT = {
 			}
 		} : a;
 	}
-}), zT = (e, t, n) => ({
+}), RT = (e, t, n) => ({
 	...e,
 	id: t,
 	name: n,
 	sample: (t) => e.sample(e.duration - t)
-}), BT = (e, t) => ({
+}), zT = (e, t) => ({
 	...e,
 	sample: (n) => {
 		let r = e.sample(n), i = Math.max(0, Math.min(1, (n - (e.duration - t)) / t)), a = i * i * (3 - 2 * i);
 		return a ? {
 			...r,
 			blend: {
-				sample: ey.sample(0),
+				sample: $v.sample(0),
 				w: a,
 				ground: !0
 			}
 		} : r;
 	}
-}), VT = (e, t, n) => {
-	let r = RT(LT(e, t, "Turns"), ey, .2, !0);
-	return hy({
+}), BT = (e, t, n) => {
+	let r = LT(IT(e, t, "Turns"), $v, .2, !0);
+	return my({
 		...r,
 		sample: (e) => {
-			let t = r.sample(e), i = Math.max(0, Math.min(1, (e - r.duration + .25) / .25)), a = i * i * (3 - 2 * i), o = ey.sample(0);
+			let t = r.sample(e), i = Math.max(0, Math.min(1, (e - r.duration + .25) / .25)), a = i * i * (3 - 2 * i), o = $v.sample(0);
 			return a ? {
 				...t,
 				blend: {
@@ -48815,72 +48815,72 @@ var NT = 2.6, PT = {
 			} : t;
 		}
 	}, .5);
-}, HT = RT(LT("sit_down", "Sit down (chair)", "Sitting & lying"), ey, .7), UT = MT([
+}, VT = LT(IT("sit_down", "Sit down (chair)", "Sitting & lying"), $v, .7), HT = jT([
+	$v,
 	ey,
-	ty,
+	cy,
+	IT("walk_slouch", "Slouch walk", "Locomotion"),
+	IT("model_walk", "Model walk (catwalk)", "Locomotion"),
 	ly,
-	LT("walk_slouch", "Slouch walk", "Locomotion"),
-	LT("model_walk", "Model walk (catwalk)", "Locomotion"),
 	uy,
-	dy,
+	fy,
 	py,
-	my,
-	BT(RT(LT("jump", "Jump", "Actions"), ey, .2, !0), .45),
+	zT(LT(IT("jump", "Jump", "Actions"), $v, .2, !0), .45),
+	vy,
 	yy,
 	by,
-	xy,
-	BT(Sy, .24),
-	_y,
+	zT(xy, .24),
+	gy,
+	Sy,
+	my(zT(LT(IT("punch_low", "Low punch", "Combat"), $v, .25, !0), .45), .5),
 	Cy,
-	hy(BT(RT(LT("punch_low", "Low punch", "Combat"), ey, .25, !0), .45), .5),
-	wy,
-	...dS,
-	...YC,
-	...Jb,
-	...ST,
-	...uw,
-	...rT,
-	...Ow,
-	...Aw,
+	...uS,
+	...JC,
+	...qb,
+	...xT,
+	...lw,
+	...nT,
+	...Dw,
+	...kw,
+	Py,
 	Fy,
 	Iy,
+	IT("laugh_hard", "Laugh hard", "Emotes"),
 	Ly,
-	LT("laugh_hard", "Laugh hard", "Emotes"),
-	Ry,
-	LT("cry", "Cry", "Emotes"),
-	...By,
-	...Gy,
-	HT,
-	LT("sit_idle", "Sit idle (chair)", "Sitting & lying"),
-	zT(HT, "stand_up", "Stand up (chair)"),
-	PT,
-	IT,
-	VT("turn_left_45", "Turn left 45°", 45),
-	VT("turn_left_90", "Turn left 90°", 90),
-	VT("turn_right_45", "Turn right 45°", -45),
-	VT("turn_right_90", "Turn right 90°", -90),
-	VT("turn_360", "Full turn 360°", 360),
+	IT("cry", "Cry", "Emotes"),
+	...zy,
+	...Wy,
+	VT,
+	IT("sit_idle", "Sit idle (chair)", "Sitting & lying"),
+	RT(VT, "stand_up", "Stand up (chair)"),
+	NT,
+	FT,
+	BT("turn_left_45", "Turn left 45°", 45),
+	BT("turn_left_90", "Turn left 90°", 90),
+	BT("turn_right_45", "Turn right 45°", -45),
+	BT("turn_right_90", "Turn right 90°", -90),
+	BT("turn_360", "Full turn 360°", 360),
+	..._b,
+	...zb,
+	...tx,
+	...Eb,
 	...vb,
-	...Bb,
-	...nx,
-	...Db,
-	...yb,
-	...xx,
+	...bx,
+	...aS,
 	...oS,
 	...sS,
-	...cS,
-	...nS,
-	...ay,
-	...EC,
-	...GC
+	...tS,
+	...iy,
+	...TC,
+	...WC
 ]);
-Object.freeze([...UT]);
-var WT = new Map(UT.map((e) => [e.id, e])), GT = (e, t, n) => e + (t - e) * n, KT = (e, t, n) => e.map((e, r) => GT(e, t[r], n)), qT = (e) => {
+Object.freeze([...HT]);
+var UT = new Map(HT.map((e) => [e.id, e])), WT = (e, t, n) => e + (t - e) * n, GT = (e, t, n) => e.map((e, r) => WT(e, t[r], n)), KT = (e) => {
 	let t = Math.max(0, Math.min(1, e));
 	return t * t * (3 - 2 * t);
-}, JT = /* @__PURE__ */ new WeakMap();
-function YT(e, t, n, r, i = n.id, a) {
-	let o = e.rig.bones, s = nr(e.rig), c = (t) => o.findIndex((n) => n.name === Cv(e.rig.type, t)), l = c("LeftFoot"), u = c("RightFoot"), d = c("LeftHand"), f = c("RightHand"), p = e.frame(t, 0, { weaponPose: "hidden" }), m = e.frame(n, 0, {
+}, qT = /* @__PURE__ */ new WeakMap();
+function JT(e, t, n, r, i = n.id, a) {
+	let o = e.rig.bones, s = nr(e.rig), c = (t) => o.findIndex((n) => n.name === Sv(e.rig.type, t)), l = c("LeftFoot"), u = c("RightFoot"), d = c("LeftHand"), f = c("RightHand"), p = e.frame(t, 0, { weaponPose: "hidden" }), m = e.frame(n, 0, {
 		vehicleLift: r,
 		weaponPose: "hidden",
 		vehicleMotion: !1
@@ -48900,7 +48900,7 @@ function YT(e, t, n, r, i = n.id, a) {
 		e[0] + A,
 		e[1],
 		e[2] + j
-	]), F = [c("LeftUpLeg"), c("RightUpLeg")], ee = (e) => KT(e[F[0]], e[F[1]], .5), te = ee(C), ne = ee(w), re = (ne[1] - te[1]) / s, ie = O[0], ae = O[1], oe = M > 0 ? P[0] : P[1], se = M > 0 ? P[1] : P[0], ce = [], I = (e, t, n, r, i, a, o, s, c) => ce.push({
+	]), F = [c("LeftUpLeg"), c("RightUpLeg")], ee = (e) => GT(e[F[0]], e[F[1]], .5), te = ee(C), ne = ee(w), re = (ne[1] - te[1]) / s, ie = O[0], ae = O[1], oe = M > 0 ? P[0] : P[1], se = M > 0 ? P[1] : P[0], ce = [], I = (e, t, n, r, i, a, o, s, c) => ce.push({
 		p: e,
 		x: t,
 		y: n,
@@ -49061,9 +49061,9 @@ function YT(e, t, n, r, i = n.id, a) {
 		for (let [e, t] of x.rootPos) {
 			let i = S.rootPos.get(e) ?? t;
 			r.rootPos.set(e, [
-				GT(t[0], i[0], n.pose) + n.x * s,
+				WT(t[0], i[0], n.pose) + n.x * s,
 				t[1] + n.y * s,
-				GT(t[2], i[2], n.pose) + n.z * s
+				WT(t[2], i[2], n.pose) + n.z * s
 			]);
 		}
 		if (n.lean) {
@@ -49106,9 +49106,9 @@ function YT(e, t, n, r, i = n.id, a) {
 			}
 		}
 		let i = [
-			GT(te[0], ne[0], n.pose) + n.x * s,
+			WT(te[0], ne[0], n.pose) + n.x * s,
 			te[1] + n.y * s,
-			GT(te[2], ne[2], n.pose) + n.z * s
+			WT(te[2], ne[2], n.pose) + n.z * s
 		], a = ee(e.positions(r)), o = i.map((e, t) => e - a[t]);
 		for (let [e, t] of r.rootPos) r.rootPos.set(e, t.map((e, t) => e + o[t]));
 		return de.push(i), r;
@@ -49197,11 +49197,11 @@ function YT(e, t, n, r, i = n.id, a) {
 		hips: F
 	};
 }
-function XT(e, t, n, r, i, a, o = i.id, s) {
-	let c = JT.get(e);
-	c || (c = /* @__PURE__ */ new Map(), JT.set(e, c));
+function YT(e, t, n, r, i, a, o = i.id, s) {
+	let c = qT.get(e);
+	c || (c = /* @__PURE__ */ new Map(), qT.set(e, c));
 	let l = `${i.id}:${a}:${o}:${s?.join(",") ?? ""}`, u = c.get(l);
-	u || (u = YT(e, r, i, a, o, s), c.size >= 32 && c.delete(c.keys().next().value), c.set(l, u));
+	u || (u = JT(e, r, i, a, o, s), c.size >= 32 && c.delete(c.keys().next().value), c.set(l, u));
 	let d = u, f = lr(t.vehicleTransition, n, t.duration);
 	if (f >= 1) return {
 		rot: [...d.endpoint.rot],
@@ -49209,10 +49209,10 @@ function XT(e, t, n, r, i, a, o = i.id, s) {
 	};
 	let p = d.keys.findIndex((e, t) => t < d.keys.length - 1 && f < d.keys[t + 1].p);
 	p < 0 && (p = d.keys.length - 2);
-	let m = d.keys[p], h = d.keys[p + 1], g = qT((f - m.p) / (h.p - m.p)), _ = {
+	let m = d.keys[p], h = d.keys[p + 1], g = KT((f - m.p) / (h.p - m.p)), _ = {
 		rot: d.frames[p].rot.map((e, t) => In(e, d.frames[p + 1].rot[t], g)),
-		rootPos: new Map([...d.frames[p].rootPos].map(([e, t]) => [e, KT(t, d.frames[p + 1].rootPos.get(e), g)]))
-	}, v = e.positions(_), y = KT(v[d.hips[0]], v[d.hips[1]], .5), b = KT(d.centres[p], d.centres[p + 1], g);
+		rootPos: new Map([...d.frames[p].rootPos].map(([e, t]) => [e, GT(t, d.frames[p + 1].rootPos.get(e), g)]))
+	}, v = e.positions(_), y = GT(v[d.hips[0]], v[d.hips[1]], .5), b = GT(d.centres[p], d.centres[p + 1], g);
 	for (let [e, t] of _.rootPos) _.rootPos.set(e, t.map((e, t) => e + b[t] - y[t]));
 	if (f <= 0) {
 		for (let [e, t] of _.rootPos) _.rootPos.set(e, [
@@ -49222,7 +49222,7 @@ function XT(e, t, n, r, i, a, o = i.id, s) {
 		]);
 		return _;
 	}
-	let x = [..._.rot], S = e.positions(_), C = (e, t) => KT(e, t, g).map((e) => e * d.scale);
+	let x = [..._.rot], S = e.positions(_), C = (e, t) => GT(e, t, g).map((e) => e * d.scale);
 	for (let [t, n, r, i] of [[
 		"Left",
 		m.L,
@@ -49236,7 +49236,7 @@ function XT(e, t, n, r, i, a, o = i.id, s) {
 	]]) {
 		let a = C(n, r), s = t === "Right" && (o === "ride_horse" || o === "ride_bicycle" || o === "ride_motorcycle"), c = [];
 		e.rig.bones.forEach((e, t) => c[t] = e.parent < 0 ? _.rot[t] : An(c[e.parent], _.rot[t]));
-		let l = In(d.idleWorld[i], c[i], qT((a[1] / d.scale - .12) / .18));
+		let l = In(d.idleWorld[i], c[i], KT((a[1] / d.scale - .12) / .18));
 		if (e.pinLimb(_, t, "leg", a, s ? [
 			-.8,
 			-1,
@@ -49246,11 +49246,11 @@ function XT(e, t, n, r, i, a, o = i.id, s) {
 			.12,
 			1
 		], l), s) {
-			let e = qT((a[1] / d.scale - .16) / .16);
+			let e = KT((a[1] / d.scale - .16) / .16);
 			_.rot[i] = In(_.rot[i], x[i], e);
 		}
 	}
-	let w = GT(m.hand, h.hand, g), T = qT((f - .76) / .24);
+	let w = WT(m.hand, h.hand, g), T = KT((f - .76) / .24);
 	for (let [t, n, r] of [[
 		"Left",
 		d.handL,
@@ -49260,16 +49260,16 @@ function XT(e, t, n, r, i, a, o = i.id, s) {
 		d.handR,
 		1
 	]]) {
-		let i = KT(d.hands[r], d.ridePositions[n].map((e) => e / d.scale), T).map((e) => e * d.scale);
-		e.pinLimb(_, t, "arm", KT(S[n], i, w), [
+		let i = GT(d.hands[r], d.ridePositions[n].map((e) => e / d.scale), T).map((e) => e * d.scale);
+		e.pinLimb(_, t, "arm", GT(S[n], i, w), [
 			t === "Left" ? 1 : -1,
 			-.7,
 			-.3
 		]);
 	}
-	let E = qT(f / .08) * (1 - qT((f - .82) / .18));
+	let E = KT(f / .08) * (1 - KT((f - .82) / .18));
 	_.rot = _.rot.map((e, t) => In(x[t], e, E));
-	let D = GT(d.floorShift, d.endShift, qT(f)), O = e.positions(_), k = Math.min(...d.floorJoints.map((e) => O[e][1])) + D, A = Math.max(0, d.floor - k);
+	let D = WT(d.floorShift, d.endShift, KT(f)), O = e.positions(_), k = Math.min(...d.floorJoints.map((e) => O[e][1])) + D, A = Math.max(0, d.floor - k);
 	for (let [e, t] of _.rootPos) _.rootPos.set(e, [
 		t[0],
 		t[1] + D + A,
@@ -49279,20 +49279,20 @@ function XT(e, t, n, r, i, a, o = i.id, s) {
 }
 //#endregion
 //#region ../vendor/3d-gen/src/core/anim/riding-weapons.ts
-var ZT = /* @__PURE__ */ new Set([
+var XT = /* @__PURE__ */ new Set([
 	"paddle_canoe",
 	"paddle_kayak",
 	"row_boat"
 ]);
-function QT(e, t) {
+function ZT(e, t) {
 	let n = yl[e];
 	return n === "helicopter" && (t === "front-passenger" || t === "rear-left") ? 80 : n === "car" || n === "sports_car" || n === "suv" || n === "pickup" ? jl(e) ? -80 : 80 : n === "horse" ? -55 : -35;
 }
-var $T = /* @__PURE__ */ new Set(["drive_tank", ...Object.keys(Rn)]);
-function eE(e) {
-	return !!yl[e] && !$T.has(e) || /^(pistol|rifle)_(?!reload)/.test(e);
+var QT = /* @__PURE__ */ new Set(["drive_tank", ...Object.keys(Rn)]);
+function $T(e) {
+	return !!yl[e] && !QT.has(e) || /^(pistol|rifle)_(?!reload)/.test(e);
 }
-function tE(e, t, n, r, i, a = QT(t.id), o = kn, s = 0) {
+function eE(e, t, n, r, i, a = ZT(t.id), o = kn, s = 0) {
 	let c = Il(r), l = i === "aim" || i === "fire", u = Math.max(-110, Math.min(110, a)), d = Math.max(-45, Math.min(60, s)), f = An(Mn([
 		0,
 		1,
@@ -49302,7 +49302,7 @@ function tE(e, t, n, r, i, a = QT(t.id), o = kn, s = 0) {
 		0,
 		0
 	], -d)), p = Math.max(1, Math.round(t.duration * 2)), m = i === "fire" && c ? Math.max(0, Math.sin(n / t.duration * Math.PI * 2 * p)) ** 8 : 0, h = { ...e.bones };
-	hv(h, "Right", c);
+	mv(h, "Right", c);
 	let g = Math.max(0, Math.min(1, u / 80)), _ = g * g * (3 - 2 * g), v = [
 		-1 + 1.4 * _,
 		-.8,
@@ -49321,7 +49321,7 @@ function tE(e, t, n, r, i, a = QT(t.id), o = kn, s = 0) {
 	if (c) w = {
 		pos: C,
 		pole: v,
-		dir: S(vv(r === "rifle" ? [
+		dir: S(_v(r === "rifle" ? [
 			.1,
 			-.55 + m * .28,
 			.83
@@ -49337,7 +49337,7 @@ function tE(e, t, n, r, i, a = QT(t.id), o = kn, s = 0) {
 		])
 	};
 	else {
-		let e = S(vv([
+		let e = S(_v([
 			0,
 			l ? .22 : .48,
 			1
@@ -49345,12 +49345,12 @@ function tE(e, t, n, r, i, a = QT(t.id), o = kn, s = 0) {
 			0,
 			-1,
 			0
-		]), n = t.reduce((t, n, r) => t + n * e[r], 0), r = vv(t.map((t, r) => t - n * e[r]));
+		]), n = t.reduce((t, n, r) => t + n * e[r], 0), r = _v(t.map((t, r) => t - n * e[r]));
 		w = {
 			pos: C,
 			pole: v,
 			dir: r,
-			palm: _v(e, r)
+			palm: gv(e, r)
 		};
 	}
 	return l && (h.Neck = [
@@ -49375,7 +49375,7 @@ function tE(e, t, n, r, i, a = QT(t.id), o = kn, s = 0) {
 		gaze: l ? [u * .15, d * .25] : e.gaze
 	};
 }
-function nE(e, t = 0, n = 0) {
+function tE(e, t = 0, n = 0) {
 	let r = An(Mn([
 		0,
 		1,
@@ -49422,31 +49422,31 @@ function nE(e, t = 0, n = 0) {
 }
 //#endregion
 //#region ../vendor/3d-gen/src/core/anim/evaluate.ts
-var rE = .28, iE = (e) => e <= 0 ? 0 : e >= 1 ? 1 : e * e * (3 - 2 * e), aE = (e) => e < 0 || e > rE ? 0 : e < .07 ? iE(e / .07) : e < .12 ? 1 : 1 - iE((e - .12) / .16), oE = (e, t) => {
+var nE = .28, rE = (e) => e <= 0 ? 0 : e >= 1 ? 1 : e * e * (3 - 2 * e), iE = (e) => e < 0 || e > nE ? 0 : e < .07 ? rE(e / .07) : e < .12 ? 1 : 1 - rE((e - .12) / .16), aE = (e, t) => {
 	let n = Math.sin(e * 127.1 + t * 311.7) * 43758.5453;
 	return n - Math.floor(n);
 };
-function sE(e, t) {
+function oE(e, t) {
 	if (t < 1.8) return 0;
-	for (let n = 1.1; n + rE + .05 < t; n += 3.4) {
-		let t = aE(e - n);
+	for (let n = 1.1; n + nE + .05 < t; n += 3.4) {
+		let t = iE(e - n);
+		if (t) return t;
+	}
+	return 0;
+}
+function sE(e) {
+	let t = Math.floor(e / 3.6);
+	for (let n of [t - 1, t]) {
+		let t = iE(e - (n * 3.6 + aE(n, 7) * 1.6));
 		if (t) return t;
 	}
 	return 0;
 }
 function cE(e) {
-	let t = Math.floor(e / 3.6);
-	for (let n of [t - 1, t]) {
-		let t = aE(e - (n * 3.6 + oE(n, 7) * 1.6));
-		if (t) return t;
-	}
-	return 0;
-}
-function lE(e) {
-	let t = Math.floor(e / 1.6), n = (e) => [(oE(e, 1) * 2 - 1) * 7, (oE(e, 2) * 2 - 1) * 3], r = iE((e - t * 1.6) / .07), i = n(t - 1), a = n(t);
+	let t = Math.floor(e / 1.6), n = (e) => [(aE(e, 1) * 2 - 1) * 7, (aE(e, 2) * 2 - 1) * 3], r = rE((e - t * 1.6) / .07), i = n(t - 1), a = n(t);
 	return [i[0] + (a[0] - i[0]) * r, i[1] + (a[1] - i[1]) * r];
 }
-function uE(e, t) {
+function lE(e, t) {
 	if (t < 1.8) return [0, 0];
 	let n = (e, n) => {
 		let r = Math.sin(e * 127.1 + n * 311.7 + t * 74.7) * 43758.5453;
@@ -49461,22 +49461,22 @@ function uE(e, t) {
 	let c = r((e - s) / .07);
 	return [o[0] + (a[0] - o[0]) * c, o[1] + (a[1] - o[1]) * c];
 }
-var dE = .12, fE = /^(Hips|Spine\d?|Neck|Head|(Left|Right)(Shoulder|Arm|ForeArm|Hand|UpLeg|Leg|Foot|ToeBase))$/, pE = (e, t) => [
+var uE = .12, dE = /^(Hips|Spine\d?|Neck|Head|(Left|Right)(Shoulder|Arm|ForeArm|Hand|UpLeg|Leg|Foot|ToeBase))$/, fE = (e, t) => [
 	e[0] - t[0],
 	e[1] - t[1],
 	e[2] - t[2]
-], mE = .16, hE = .42, gE = (e, t) => [
+], pE = .16, mE = .42, hE = (e, t) => [
 	e[0] + t[0],
 	e[1] + t[1],
 	e[2] + t[2]
-], _E = (e, t) => Math.hypot(e[0] - t[0], e[1] - t[1], e[2] - t[2]), vE = (e) => {
+], gE = (e, t) => Math.hypot(e[0] - t[0], e[1] - t[1], e[2] - t[2]), _E = (e) => {
 	let t = Math.hypot(e[0], e[1], e[2]) || 1;
 	return [
 		e[0] / t,
 		e[1] / t,
 		e[2] / t
 	];
-}, yE = class {
+}, vE = class {
 	rig;
 	face;
 	restLocal;
@@ -49512,7 +49512,7 @@ var dE = .12, fE = /^(Hips|Spine\d?|Neck|Head|(Left|Right)(Shoulder|Arm|ForeArm|
 	constructor(e, t) {
 		this.rig = e, this.face = t;
 		let n = e.bones;
-		this.restWorld = n.map((e) => Uv(e.rot)), this.restLocal = n.map((e, t) => e.parent < 0 ? this.restWorld[t] : An(jn(this.restWorld[e.parent]), this.restWorld[t]));
+		this.restWorld = n.map((e) => Hv(e.rot)), this.restLocal = n.map((e, t) => e.parent < 0 ? this.restWorld[t] : An(jn(this.restWorld[e.parent]), this.restWorld[t]));
 		let r = [
 			"Hips",
 			"Spine",
@@ -49545,7 +49545,7 @@ var dE = .12, fE = /^(Hips|Spine\d?|Neck|Head|(Left|Right)(Shoulder|Arm|ForeArm|
 			].map((t) => e + t))
 		], i = /* @__PURE__ */ new Map();
 		for (let t of r) {
-			let n = Cv(e.type, t);
+			let n = Sv(e.type, t);
 			n && i.set(n, t);
 		}
 		this.names = n.map((e) => i.get(e.name) ?? null);
@@ -49555,14 +49555,14 @@ var dE = .12, fE = /^(Hips|Spine\d?|Neck|Head|(Left|Right)(Shoulder|Arm|ForeArm|
 			let r = t;
 			for (; a[r].length === 1 && !this.names[a[r][0]];) r = a[r][0];
 			let i = r !== t && a[r].length === 1 ? a[r][0] : -1;
-			return i < 0 || !this.names[i] ? null : vE(Nn(jn(this.restWorld[t]), pE(n[i].head, e.head)));
+			return i < 0 || !this.names[i] ? null : _E(Nn(jn(this.restWorld[t]), fE(n[i].head, e.head)));
 		});
 		let o = this.names.indexOf("Spine");
 		this.chanFrame = n.map((e, t) => {
 			let r = this.names[t] === "Hips" && e.parent < 0 && o >= 0 && n[o].parent !== t;
-			r && (this.hipPivot = Nn(jn(this.restWorld[t]), pE(e.tail, e.head)));
-			let i = this.segAxis[t] ? Nn(this.restWorld[t], this.segAxis[t]) : r ? pE(n[o].head, e.tail) : null;
-			return i ? An(jn(this.restWorld[t]), Uv(Hv(i))) : null;
+			r && (this.hipPivot = Nn(jn(this.restWorld[t]), fE(e.tail, e.head)));
+			let i = this.segAxis[t] ? Nn(this.restWorld[t], this.segAxis[t]) : r ? fE(n[o].head, e.tail) : null;
+			return i ? An(jn(this.restWorld[t]), Hv(Vv(i))) : null;
 		}), this.animRest = [...this.restWorld];
 		let s = n.map(() => null), c = (e) => {
 			let t = n[e], r = this.segAxis[e];
@@ -49623,23 +49623,23 @@ var dE = .12, fE = /^(Hips|Spine\d?|Neck|Head|(Left|Right)(Shoulder|Arm|ForeArm|
 				-p[2]
 			]);
 			let m = Nn(s[t] ?? kn, p);
-			this.palmLocal.set(e, vE(Nn(jn(this.animRest[t]), m))), n.forEach((n, r) => {
+			this.palmLocal.set(e, _E(Nn(jn(this.animRest[t]), m))), n.forEach((n, r) => {
 				if (!(this.names[r] ?? "").startsWith(`${e}Hand`) || r === t) return;
 				let i = Nn(s[r] ?? kn, [
 					n.tail[0] - n.head[0],
 					n.tail[1] - n.head[1],
 					n.tail[2] - n.head[2]
-				]), a = vE([
+				]), a = _E([
 					i[1] * m[2] - i[2] * m[1],
 					i[2] * m[0] - i[0] * m[2],
 					i[0] * m[1] - i[1] * m[0]
 				]);
-				this.flexAxis[r] = vE(Nn(jn(this.animRest[r]), a));
+				this.flexAxis[r] = _E(Nn(jn(this.animRest[r]), a));
 			});
 		}
 		if (!this.palmLocal.has("Right")) {
 			let e = this.idx.get("RightHand"), t = n.find((e) => e.name === "WeaponR");
-			e !== void 0 && t && this.palmLocal.set("Right", vE(Nn(jn(this.restWorld[e]), t.rot.slice(0, 3))));
+			e !== void 0 && t && this.palmLocal.set("Right", _E(Nn(jn(this.restWorld[e]), t.rot.slice(0, 3))));
 		}
 		this.feet = n.map((e, t) => t).filter((e) => /^(Left|Right)(Foot|ToeBase|Toe_End)$/.test(this.names[e] ?? "") || /^(foot|toe\d-\d)\.[LR]$/.test(n[e].name)), this.restFootY = Math.min(...this.feet.map((e) => n[e].head[1])), this.recoveryFeet = [.../* @__PURE__ */ new Set([...this.feet, ...n.flatMap((e, t) => /^(Left|Right)Toe_End$/.test(e.name) ? [t] : [])])], this.recoveryFloor = Math.min(...this.recoveryFeet.map((e) => n[e].head[1])), this.socket = n.findIndex((e) => e.name === "WeaponR"), this.parcel = n.findIndex((e) => e.name === "Parcel"), this.broom = n.findIndex((e) => e.name === "Broom");
 		let d = (e) => n.findIndex((t) => t.name === e);
@@ -49656,7 +49656,7 @@ var dE = .12, fE = /^(Hips|Spine\d?|Neck|Head|(Left|Right)(Shoulder|Arm|ForeArm|
 		let i = this.positions(e), a = this.idx.get("Spine2") ?? this.idx.get("Spine1") ?? 0, o = An(r[a], jn(this.animRest[a])), s = An(jn(r[t]), o), c = this.idx.get("LeftHand");
 		return {
 			rot: s,
-			supportZ: c === void 0 ? .3 : Nn(jn(o), pE(i[c], i[t]))[2]
+			supportZ: c === void 0 ? .3 : Nn(jn(o), fE(i[c], i[t]))[2]
 		};
 	}
 	positions(e) {
@@ -49682,8 +49682,8 @@ var dE = .12, fE = /^(Hips|Spine\d?|Neck|Head|(Left|Right)(Shoulder|Arm|ForeArm|
 		};
 	}
 	frame(e, t, n = {}) {
-		n.mirror && !e.vehicleTransition && (e = xS(e));
-		let r = this.rig.weapon ?? "none", i = $T.has(e.id) ? "hidden" : n.weaponPose ?? (e.vehicleTransition || e.vehicleStunt || e.category === "Aerial" || e.category === "Swimming" || r === "grenade" && yl[e.id] ? "hidden" : "hold"), a = r !== "none" && r !== "grenade" && i !== "hidden" && !!yl[e.id], o = e.sample(a && ZT.has(e.id) ? 0 : t), s = o.ik?.Right?.space === "floor" ? "Right" : o.ik?.Left?.space === "floor" ? "Left" : void 0;
+		n.mirror && !e.vehicleTransition && (e = bS(e));
+		let r = this.rig.weapon ?? "none", i = QT.has(e.id) ? "hidden" : n.weaponPose ?? (e.vehicleTransition || e.vehicleStunt || e.category === "Aerial" || e.category === "Swimming" || r === "grenade" && yl[e.id] ? "hidden" : "hold"), a = r !== "none" && r !== "grenade" && i !== "hidden" && !!yl[e.id], o = e.sample(a && XT.has(e.id) ? 0 : t), s = o.ik?.Right?.space === "floor" ? "Right" : o.ik?.Left?.space === "floor" ? "Left" : void 0;
 		if (n.reach && s) {
 			let [e, t, r] = n.reach.pos, i = n.reach.weight ?? 1, a = Math.atan2(-e, Math.max(.05, r)) * 180 / Math.PI, c = Math.atan2(1.55 - t, Math.max(.2, Math.hypot(e, r))) * 180 / Math.PI, l = (e, t) => {
 				let n = o.bones[e] ?? [
@@ -49739,8 +49739,8 @@ var dE = .12, fE = /^(Hips|Spine\d?|Neck|Head|(Left|Right)(Shoulder|Arm|ForeArm|
 				}
 			};
 		}
-		if (!a && Il(r) && eE(e.id) && n.weaponPose && i !== "hidden") {
-			let n = WT.get(e.id === "pistol_aim_one_hand" && i === "aim" ? "pistol_aim_one_hand" : `${r}_${i === "fire" ? "fire" : i === "aim" ? "aim" : "idle"}`), a = n.sample(t % n.duration);
+		if (!a && Il(r) && $T(e.id) && n.weaponPose && i !== "hidden") {
+			let n = UT.get(e.id === "pistol_aim_one_hand" && i === "aim" ? "pistol_aim_one_hand" : `${r}_${i === "fire" ? "fire" : i === "aim" ? "aim" : "idle"}`), a = n.sample(t % n.duration);
 			if (e.id === "pistol_aim_one_hand") {
 				a.ik = { Right: a.ik?.Right ? {
 					...a.ik.Right,
@@ -49764,15 +49764,15 @@ var dE = .12, fE = /^(Hips|Spine\d?|Neck|Head|(Left|Right)(Shoulder|Arm|ForeArm|
 		r === "grenade" && e.id !== "throw_grenade" && i !== "hidden" && (o = {
 			...o,
 			bones: { ...o.bones }
-		}, hv(o.bones, "Right"));
-		let c = this.parcel >= 0 && !n.parcelGrounded && sT(e) ? cT(o) : o, l = this.holding(this.withEyes(c, e, t, n.faceTime)), u = a ? this.frameOf(l, e, t, n) : void 0, d = kn;
+		}, mv(o.bones, "Right"));
+		let c = this.parcel >= 0 && !n.parcelGrounded && oT(e) ? sT(o) : o, l = this.holding(this.withEyes(c, e, t, n.faceTime)), u = a ? this.frameOf(l, e, t, n) : void 0, d = kn;
 		if (u) {
 			let e = [];
 			this.rig.bones.forEach((t, n) => e[n] = t.parent < 0 ? u.rot[n] : An(e[t.parent], u.rot[n]));
 			let t = this.idx.get("Spine2");
 			d = jn(An(e[t], jn(this.animRest[t])));
 		}
-		let f = a ? this.withEyes(tE(l, e, t, r, i, n.weaponYaw, d, n.weaponPitch), e, t, n.faceTime) : r !== "none" && eE(e.id) && (n.weaponYaw !== void 0 || n.weaponPitch !== void 0) ? nE(l, n.weaponYaw, n.weaponPitch) : l, p = e.vehicleTransition ? XT(this, e, t, WT.get("idle"), WT.get(e.vehicleTransition.ride), n.vehicleLift ?? 0) : this.frameOf(f, e, t, n);
+		let f = a ? this.withEyes(eE(l, e, t, r, i, n.weaponYaw, d, n.weaponPitch), e, t, n.faceTime) : r !== "none" && $T(e.id) && (n.weaponYaw !== void 0 || n.weaponPitch !== void 0) ? tE(l, n.weaponYaw, n.weaponPitch) : l, p = e.vehicleTransition ? YT(this, e, t, UT.get("idle"), UT.get(e.vehicleTransition.ride), n.vehicleLift ?? 0) : this.frameOf(f, e, t, n);
 		if (this.placeParcel(p, e, t, n.rootMotion, n.parcelGrounded), this.placeBroom(p, e), this.placeWeights(p, e), this.bag >= 0 && (e.category === "Climbing" || e.category === "Swimming") && (p.scale ??= /* @__PURE__ */ new Map(), p.scale.set(this.bag, [
 			0,
 			0,
@@ -49807,7 +49807,7 @@ var dE = .12, fE = /^(Hips|Spine\d?|Neck|Head|(Left|Right)(Shoulder|Arm|ForeArm|
 			]);
 		}
 		if (e.vehicleStunt) {
-			let { rotation: n, translation: r } = xv(e.vehicleStunt.model, t, e.duration, this.scale);
+			let { rotation: n, translation: r } = bv(e.vehicleStunt.model, t, e.duration, this.scale);
 			this.rig.bones.forEach((e, t) => {
 				if (e.parent >= 0) return;
 				p.rot[t] = An(n, p.rot[t]);
@@ -49855,7 +49855,7 @@ var dE = .12, fE = /^(Hips|Spine\d?|Neck|Head|(Left|Right)(Shoulder|Arm|ForeArm|
 	placeParachute(e, t, n) {
 		let r = this.rig.bones, i = r.findIndex((e) => e.name === "ParachuteCanopy");
 		if (i < 0) return;
-		let a = t.id === "parachute_deploy" ? uv([
+		let a = t.id === "parachute_deploy" ? lv([
 			0,
 			.55,
 			1.1,
@@ -49867,7 +49867,7 @@ var dE = .12, fE = /^(Hips|Spine\d?|Neck|Head|(Left|Right)(Shoulder|Arm|ForeArm|
 			.45,
 			1,
 			1
-		])(n) : t.id === "parachute_glide" ? 1 : t.id === "parachute_land" ? uv([
+		])(n) : t.id === "parachute_glide" ? 1 : t.id === "parachute_land" ? lv([
 			0,
 			.9,
 			1.65,
@@ -49887,7 +49887,7 @@ var dE = .12, fE = /^(Hips|Spine\d?|Neck|Head|(Left|Right)(Shoulder|Arm|ForeArm|
 				0,
 				0
 			]);
-			for (let t = 0; t < nv.length + 2; t++) e.scale.set(r.findIndex((e) => e.name === `ParachuteLine${t}`), [
+			for (let t = 0; t < tv.length + 2; t++) e.scale.set(r.findIndex((e) => e.name === `ParachuteLine${t}`), [
 				0,
 				0,
 				0
@@ -49897,7 +49897,7 @@ var dE = .12, fE = /^(Hips|Spine\d?|Neck|Head|(Left|Right)(Shoulder|Arm|ForeArm|
 			o();
 			return;
 		}
-		let s = this.positions(e), c = s[this.idx.get("Head")], l = s[this.idx.get("Spine2")], u = this.scale, d = t.id === "parachute_land" ? uv([.9, 2.35], [0, 1])(n) : 0, f = [
+		let s = this.positions(e), c = s[this.idx.get("Head")], l = s[this.idx.get("Spine2")], u = this.scale, d = t.id === "parachute_land" ? lv([.9, 2.35], [0, 1])(n) : 0, f = [
 			c[0] + d * 2.5 * u,
 			c[1] + 2 * u,
 			c[2] - .08 * u - d * 1.3 * u
@@ -49905,13 +49905,13 @@ var dE = .12, fE = /^(Hips|Spine\d?|Neck|Head|(Left|Right)(Shoulder|Arm|ForeArm|
 		f[1] = f[1] * (1 - d) + .12 * u * d;
 		let p = 1 - d * .92;
 		e.rootPos.set(i, f), e.rot[i] = kn, e.scale.set(i, [
-			a / ev,
-			a * p / ev,
-			a / ev
+			a / $_,
+			a * p / $_,
+			a / $_
 		]);
 		let m = (e) => s[this.idx.get(e + "Hand")].map((e, t) => e + (t === 1 ? .04 * u : 0));
-		for (let t = 0; t < nv.length + 2; t++) {
-			let n = r.findIndex((e) => e.name === `ParachuteLine${t}`), i = nv[t], o = i ? i[0] > 0 : t === nv.length, s = i ? m(o ? "Left" : "Right") : [
+		for (let t = 0; t < tv.length + 2; t++) {
+			let n = r.findIndex((e) => e.name === `ParachuteLine${t}`), i = tv[t], o = i ? i[0] > 0 : t === tv.length, s = i ? m(o ? "Left" : "Right") : [
 				l[0] + (o ? .14 : -.14) * u,
 				l[1] - .1 * u,
 				l[2]
@@ -49921,9 +49921,9 @@ var dE = .12, fE = /^(Hips|Spine\d?|Neck|Head|(Left|Right)(Shoulder|Arm|ForeArm|
 				1,
 				0
 			], c), e.scale.set(n, [
-				Math.min(1, a * 5) / ev,
-				d / (u * ev),
-				Math.min(1, a * 5) / ev
+				Math.min(1, a * 5) / $_,
+				d / (u * $_),
+				Math.min(1, a * 5) / $_
 			]);
 		}
 	}
@@ -49939,8 +49939,8 @@ var dE = .12, fE = /^(Hips|Spine\d?|Neck|Head|(Left|Right)(Shoulder|Arm|ForeArm|
 		]).map((e) => this.idx.get(t + e)), u = () => {
 			let t = [];
 			return o.forEach((n, r) => t[r] = n.parent < 0 ? e.rot[r] : An(t[n.parent], e.rot[r])), t;
-		}, d = u(), f = this.positions(e)[s], p = a ?? d[l], m = _E(o[s].head, o[c].head), h = _E(o[c].head, o[l].head), g = vE(pE(r, f)), _ = Math.max(Math.abs(m - h) + 1e-5, Math.min(_E(r, f), (m + h) * .9999)), v = (m * m - h * h + _ * _) / (2 * _), y = Math.sqrt(Math.max(0, m * m - v * v)), b = i.reduce((e, t, n) => e + t * g[n], 0), x = vE(i.map((e, t) => e - b * g[t])), S = f.map((e, t) => e + g[t] * v + x[t] * y), C = f.map((e, t) => e + g[t] * _), w = (t, n, r) => {
-			let i = u(), a = this.positions(e), s = An(Pn(pE(a[n], a[t]), pE(r, a[t])), i[t]);
+		}, d = u(), f = this.positions(e)[s], p = a ?? d[l], m = gE(o[s].head, o[c].head), h = gE(o[c].head, o[l].head), g = _E(fE(r, f)), _ = Math.max(Math.abs(m - h) + 1e-5, Math.min(gE(r, f), (m + h) * .9999)), v = (m * m - h * h + _ * _) / (2 * _), y = Math.sqrt(Math.max(0, m * m - v * v)), b = i.reduce((e, t, n) => e + t * g[n], 0), x = _E(i.map((e, t) => e - b * g[t])), S = f.map((e, t) => e + g[t] * v + x[t] * y), C = f.map((e, t) => e + g[t] * _), w = (t, n, r) => {
+			let i = u(), a = this.positions(e), s = An(Pn(fE(a[n], a[t]), fE(r, a[t])), i[t]);
 			e.rot[t] = o[t].parent < 0 ? s : An(jn(i[o[t].parent]), s);
 		};
 		w(s, c, S), w(c, l, C);
@@ -49961,12 +49961,12 @@ var dE = .12, fE = /^(Hips|Spine\d?|Neck|Head|(Left|Right)(Shoulder|Arm|ForeArm|
 			e[1] * t[2] - e[2] * t[1],
 			e[2] * t[0] - e[0] * t[2],
 			e[0] * t[1] - e[1] * t[0]
-		], { cd: o, origin: s } = this.chestSpace(i, this.positions(e)), c = vE(t.prop.x), l = vE(a(vE(t.prop.z), c)), u = a(c, l), d = Nn(o, t.prop.pos.map((e) => e * this.scale));
+		], { cd: o, origin: s } = this.chestSpace(i, this.positions(e)), c = _E(t.prop.x), l = _E(a(_E(t.prop.z), c)), u = a(c, l), d = Nn(o, t.prop.pos.map((e) => e * this.scale));
 		e.rootPos.set(n, [
 			s[0] + d[0],
 			s[1] + d[1],
 			s[2] + d[2]
-		]), e.rot[n] = An(o, Uv([
+		]), e.rot[n] = An(o, Hv([
 			...c,
 			...l,
 			...u
@@ -49977,7 +49977,7 @@ var dE = .12, fE = /^(Hips|Spine\d?|Neck|Head|(Left|Right)(Shoulder|Arm|ForeArm|
 		if (n < 0) return;
 		let r = this.rig.bones, i = this.idx.get("Spine2") ?? this.idx.get("Spine1") ?? 0, a = [];
 		r.forEach((t, n) => a[n] = t.parent < 0 ? e.rot[n] : An(a[t.parent], e.rot[n]));
-		let o = this.positions(e), s = An(a[i], jn(this.restWorld[i])), c = Nn(s, pE(r[n].head, r[i].head)), l = [
+		let o = this.positions(e), s = An(a[i], jn(this.restWorld[i])), c = Nn(s, fE(r[n].head, r[i].head)), l = [
 			o[i][0] + c[0],
 			o[i][1] + c[1],
 			o[i][2] + c[2]
@@ -49987,12 +49987,12 @@ var dE = .12, fE = /^(Hips|Spine\d?|Neck|Head|(Left|Right)(Shoulder|Arm|ForeArm|
 				e[1] * t[2] - e[2] * t[1],
 				e[2] * t[0] - e[0] * t[2],
 				e[0] * t[1] - e[1] * t[0]
-			], { cd: t, origin: n } = this.chestSpace(a, o), r = vE(d.fwd), i = vE(e(d.up, r)), s = e(r, i), c = Nn(t, d.pos.map((e) => e * this.scale)), p = [
+			], { cd: t, origin: n } = this.chestSpace(a, o), r = _E(d.fwd), i = _E(e(d.up, r)), s = e(r, i), c = Nn(t, d.pos.map((e) => e * this.scale)), p = [
 				n[0] + c[0],
 				n[1] + c[1],
 				n[2] + c[2]
 			];
-			l = l.map((e, t) => e + (p[t] - e) * f), u = In(u, An(t, Uv([
+			l = l.map((e, t) => e + (p[t] - e) * f), u = In(u, An(t, Hv([
 				...i,
 				...s,
 				...r
@@ -50016,7 +50016,7 @@ var dE = .12, fE = /^(Hips|Spine\d?|Neck|Head|(Left|Right)(Shoulder|Arm|ForeArm|
 		]);
 		let i = this.idx.get(n + "Hand");
 		if (i === void 0) return;
-		let a = this.rig.bones[i], o = Nn(An(this.worldOf(e)[i], jn(this.restWorld[i])), pE(a.tail, a.head));
+		let a = this.rig.bones[i], o = Nn(An(this.worldOf(e)[i], jn(this.restWorld[i])), fE(a.tail, a.head));
 		return [
 			t[i][0] + o[0] / 2,
 			t[i][1] + o[1] / 2,
@@ -50051,11 +50051,11 @@ var dE = .12, fE = /^(Hips|Spine\d?|Neck|Head|(Left|Right)(Shoulder|Arm|ForeArm|
 			for (let [t, n] of [["Left", s], ["Right", c]]) {
 				let s = t === "Left" ? r.DumbbellL : r.DumbbellR;
 				if (s < 0) continue;
-				let c = this.idx.get(t + "HandIndex1"), l = this.idx.get(t + "HandPinky1"), u = this.idx.get(t + "Hand"), d = c !== void 0 && l !== void 0 ? vE(pE(i[l], i[c])) : u === void 0 ? [
+				let c = this.idx.get(t + "HandIndex1"), l = this.idx.get(t + "HandPinky1"), u = this.idx.get(t + "Hand"), d = c !== void 0 && l !== void 0 ? _E(fE(i[l], i[c])) : u === void 0 ? [
 					1,
 					0,
 					0
-				] : vE(Nn(An(this.worldOf(e)[u], jn(this.restWorld[u])), [
+				] : _E(Nn(An(this.worldOf(e)[u], jn(this.restWorld[u])), [
 					0,
 					0,
 					1
@@ -50066,7 +50066,7 @@ var dE = .12, fE = /^(Hips|Spine\d?|Neck|Head|(Left|Right)(Shoulder|Arm|ForeArm|
 		}
 		let l = n === "barbell" ? r.Barbell : r.Kettlebell;
 		if (l < 0) return;
-		let u = s.map((e, t) => (e + c[t]) / 2), d = this.idx.get("Spine2") ?? this.idx.get("Spine1") ?? 0, f = vE(n === "barbell" ? pE(s, c) : Nn(An(this.worldOf(e)[d], jn(this.restWorld[d])), [
+		let u = s.map((e, t) => (e + c[t]) / 2), d = this.idx.get("Spine2") ?? this.idx.get("Spine1") ?? 0, f = _E(n === "barbell" ? fE(s, c) : Nn(An(this.worldOf(e)[d], jn(this.restWorld[d])), [
 			1,
 			0,
 			0
@@ -50075,11 +50075,11 @@ var dE = .12, fE = /^(Hips|Spine\d?|Neck|Head|(Left|Right)(Shoulder|Arm|ForeArm|
 			e.rot[l] = o(f);
 			return;
 		}
-		let p = this.idx.get("LeftHand"), m = this.idx.get("RightHand"), h = p !== void 0 && m !== void 0 ? vE(pE(u, i[p].map((e, t) => (e + i[m][t]) / 2))) : [
+		let p = this.idx.get("LeftHand"), m = this.idx.get("RightHand"), h = p !== void 0 && m !== void 0 ? _E(fE(u, i[p].map((e, t) => (e + i[m][t]) / 2))) : [
 			0,
 			-1,
 			0
-		], g = h[0] * f[0] + h[1] * f[1] + h[2] * f[2], _ = vE([
+		], g = h[0] * f[0] + h[1] * f[1] + h[2] * f[2], _ = _E([
 			-(h[0] - f[0] * g),
 			-(h[1] - f[1] * g),
 			-(h[2] - f[2] * g)
@@ -50088,7 +50088,7 @@ var dE = .12, fE = /^(Hips|Spine\d?|Neck|Head|(Left|Right)(Shoulder|Arm|ForeArm|
 			f[2] * _[0] - f[0] * _[2],
 			f[0] * _[1] - f[1] * _[0]
 		];
-		e.rot[l] = Uv([
+		e.rot[l] = Hv([
 			...f,
 			..._,
 			...v
@@ -50108,7 +50108,7 @@ var dE = .12, fE = /^(Hips|Spine\d?|Neck|Head|(Left|Right)(Shoulder|Arm|ForeArm|
 		]);
 		let r = this.positions(e), i = this.fistAt(e, r, "Left"), a = this.fistAt(e, r, "Right");
 		if (!i || !a) return;
-		let o = vE(a.map((e, t) => e - i[t])), s = Math.min(...this.feet.map((e) => r[e][1])), c = (i[1] - s) / Math.max(.2, -o[1]), l = i.map((e, t) => e + o[t] * c), u = [
+		let o = _E(a.map((e, t) => e - i[t])), s = Math.min(...this.feet.map((e) => r[e][1])), c = (i[1] - s) / Math.max(.2, -o[1]), l = i.map((e, t) => e + o[t] * c), u = [
 			-o[0],
 			-o[1],
 			-o[2]
@@ -50128,13 +50128,13 @@ var dE = .12, fE = /^(Hips|Spine\d?|Neck|Head|(Left|Right)(Shoulder|Arm|ForeArm|
 		let a = this.parcel;
 		if (a < 0) return;
 		let o = this.scale, s = an.map((e, i) => e * o + (r && t.travel ? t.travel[i] * n * o : 0));
-		if (i || !(["pick_up", "put_down"].includes(t.id) || sT(t))) {
+		if (i || !(["pick_up", "put_down"].includes(t.id) || oT(t))) {
 			e.rot[a] = kn, e.rootPos.set(a, s);
 			return;
 		}
 		let c = this.positions(e), l = this.idx.get("LeftHand"), u = this.idx.get("RightHand");
 		if (l === void 0 || u === void 0) return;
-		let d = c[l], f = c[u], p = vE([
+		let d = c[l], f = c[u], p = _E([
 			d[0] - f[0],
 			0,
 			d[2] - f[2]
@@ -50142,8 +50142,8 @@ var dE = .12, fE = /^(Hips|Spine\d?|Neck|Head|(Left|Right)(Shoulder|Arm|ForeArm|
 			-p[2],
 			0,
 			p[0]
-		], h = d.map((e, t) => (e + f[t]) / 2 + m[t] * .06 * o - (t === 1 ? .02 * o : 0)), g = t.id === "put_down" ? t.duration - n : n, _ = ["pick_up", "put_down"].includes(t.id) ? iE((g - 1.8) / .5) : 1;
-		e.rootPos.set(a, s.map((e, t) => e + (h[t] - e) * _)), e.rot[a] = In(kn, Uv([
+		], h = d.map((e, t) => (e + f[t]) / 2 + m[t] * .06 * o - (t === 1 ? .02 * o : 0)), g = t.id === "put_down" ? t.duration - n : n, _ = ["pick_up", "put_down"].includes(t.id) ? rE((g - 1.8) / .5) : 1;
+		e.rootPos.set(a, s.map((e, t) => e + (h[t] - e) * _)), e.rot[a] = In(kn, Hv([
 			p[0],
 			0,
 			p[2],
@@ -50196,7 +50196,7 @@ var dE = .12, fE = /^(Hips|Spine\d?|Neck|Head|(Left|Right)(Shoulder|Arm|ForeArm|
 	holding(e) {
 		if (!this.rig.holds?.length) return e;
 		let t = { ...e.bones }, n = { ...e.thumbs };
-		pv(t, this.rig.holds);
+		fv(t, this.rig.holds);
 		for (let e of this.rig.holds) n[e] = 1;
 		return {
 			...e,
@@ -50206,7 +50206,7 @@ var dE = .12, fE = /^(Hips|Spine\d?|Neck|Head|(Left|Right)(Shoulder|Arm|ForeArm|
 	}
 	withEyes(e, t, n, r) {
 		if (this.idx.get("LeftEye") === void 0) return e;
-		let [i, a] = e.gaze ?? (r === void 0 ? uE(n, t.duration) : lE(r));
+		let [i, a] = e.gaze ?? (r === void 0 ? lE(n, t.duration) : cE(r));
 		if (!i && !a) return e;
 		let o = [
 			a,
@@ -50227,7 +50227,7 @@ var dE = .12, fE = /^(Hips|Spine\d?|Neck|Head|(Left|Right)(Shoulder|Arm|ForeArm|
 		};
 	}
 	faceWeights(e, t, n, r) {
-		let i = this.face, a = r === void 0 ? sE(n, t.duration) : cE(r);
+		let i = this.face, a = r === void 0 ? oE(n, t.duration) : sE(r);
 		return i.names.map((t, n) => {
 			let r = i.defaults[n] + (e.face?.[t] ?? 0);
 			return a && (t === "eyeBlinkLeft" || t === "eyeBlinkRight" ? r += (1 - r) * a : /^eye(Wide|Squint)/.test(t) && (r *= 1 - a)), Math.min(1, Math.max(0, r));
@@ -50283,7 +50283,7 @@ var dE = .12, fE = /^(Hips|Spine\d?|Neck|Head|(Left|Right)(Shoulder|Arm|ForeArm|
 		e.root.reach && (e = this.reachHands(e, t, n, r));
 		let a = this.weighIK(e, this.placeFeet(e, this.solve(e, t, n, r).frame), t, n, r);
 		if (e.root.ground && !e.root.floor && !e.mocap && Object.values(e.ik ?? {}).some((e) => e?.space === "floor")) {
-			let [i, o] = a.rootPos.entries().next().value, s = this.rig.bones[i], c = e.root, l = s.head[1] + (c.y ?? 0) * this.scale + (c.drop ?? 0) * (dE - s.head[1]) + (r.rootMotion && t.travel ? t.travel[1] * n * this.scale : 0), u = (o[1] - l) / this.scale, d = { ...e.ik };
+			let [i, o] = a.rootPos.entries().next().value, s = this.rig.bones[i], c = e.root, l = s.head[1] + (c.y ?? 0) * this.scale + (c.drop ?? 0) * (uE - s.head[1]) + (r.rootMotion && t.travel ? t.travel[1] * n * this.scale : 0), u = (o[1] - l) / this.scale, d = { ...e.ik };
 			for (let e of ["Left", "Right"]) {
 				let t = d[e];
 				t?.space === "floor" && (d[e] = {
@@ -50307,7 +50307,7 @@ var dE = .12, fE = /^(Hips|Spine\d?|Neck|Head|(Left|Right)(Shoulder|Arm|ForeArm|
 		for (let t of ["Left", "Right"]) {
 			let n = e.ik?.[t];
 			if (!n || n.space !== "floor" || (e.ikWeight?.[t] ?? 1) < .5) continue;
-			let r = this.idx.get(`${t}Arm`), s = this.idx.get(`${t}ForeArm`), c = this.idx.get(`${t}Hand`), l = .98 * (_E(a[s].head, a[r].head) + _E(a[c].head, a[s].head)), u = n.pos.map((e, t) => e * this.scale + this.floorShift[t]), d = i[r], f = Math.hypot(u[0] - d[0], u[2] - d[2]);
+			let r = this.idx.get(`${t}Arm`), s = this.idx.get(`${t}ForeArm`), c = this.idx.get(`${t}Hand`), l = .98 * (gE(a[s].head, a[r].head) + gE(a[c].head, a[s].head)), u = n.pos.map((e, t) => e * this.scale + this.floorShift[t]), d = i[r], f = Math.hypot(u[0] - d[0], u[2] - d[2]);
 			f < l && (o = Math.max(o, u[1] - Math.sqrt(l * l - f * f) - d[1]));
 		}
 		if (o <= 0) return e;
@@ -50403,7 +50403,7 @@ var dE = .12, fE = /^(Hips|Spine\d?|Neck|Head|(Left|Right)(Shoulder|Arm|ForeArm|
 					"UpLeg",
 					"Leg",
 					"Foot"
-				].map((t) => e[this.idx.get(n + t)]), d = vE(pE(u, c)), f = pE(l, c), p = f.reduce((e, t, n) => e + t * d[n], 0), m = vE(f.map((e, t) => e - p * d[t]));
+				].map((t) => e[this.idx.get(n + t)]), d = _E(fE(u, c)), f = fE(l, c), p = f.reduce((e, t, n) => e + t * d[n], 0), m = _E(f.map((e, t) => e - p * d[t]));
 				i = u.map((e, t) => e + (i[t] - e) * o), a = s ? m : m.map((e, t) => e + (r.pole[t] - e) * o);
 			}
 			this.pinLimb(t, n, "leg", i, a);
@@ -50413,17 +50413,17 @@ var dE = .12, fE = /^(Hips|Spine\d?|Neck|Head|(Left|Right)(Shoulder|Arm|ForeArm|
 	fitFor(e) {
 		let t = this.fits.get(e);
 		if (!t) {
-			let n = WT.get(e === "rifle" ? "rifle_aim" : "pistol_aim"), r = this.solve(n.sample(0), n, 0, {});
-			t = this.weaponFit(r.frame, this.socket), t.supportZ = Math.min(hE, Math.max(mE, t.supportZ)), e === "rifle" && (t.supportZ = this.reachableZ(t.rot, r.world, r.pos, t.supportZ, mE, .93)), this.fits.set(e, t);
+			let n = UT.get(e === "rifle" ? "rifle_aim" : "pistol_aim"), r = this.solve(n.sample(0), n, 0, {});
+			t = this.weaponFit(r.frame, this.socket), t.supportZ = Math.min(mE, Math.max(pE, t.supportZ)), e === "rifle" && (t.supportZ = this.reachableZ(t.rot, r.world, r.pos, t.supportZ, pE, .93)), this.fits.set(e, t);
 		}
 		return t;
 	}
 	supportTarget(e, t, n) {
-		let r = this.fitFor("rifle"), i = this.scale, a = An(t[this.socket], r.rot), o = (e) => gE(n[this.socket], Nn(a, e)), s = vE(Nn(a, [
+		let r = this.fitFor("rifle"), i = this.scale, a = An(t[this.socket], r.rot), o = (e) => hE(n[this.socket], Nn(a, e)), s = _E(Nn(a, [
 			-.35,
 			.2,
 			.91
-		])), c = vE(Nn(a, [
+		])), c = _E(Nn(a, [
 			0,
 			1,
 			0
@@ -50438,7 +50438,7 @@ var dE = .12, fE = /^(Hips|Spine\d?|Neck|Head|(Left|Right)(Shoulder|Arm|ForeArm|
 		].map((e) => l[e] - s[e] * .05 * i - c[e] * .02 * i), { cd: d, origin: f } = this.chestSpace(t, n), p = jn(d);
 		return {
 			...e,
-			pos: Nn(p, pE(u, f)).map((e) => e / i),
+			pos: Nn(p, fE(u, f)).map((e) => e / i),
 			dir: Nn(p, s),
 			palm: Nn(p, c)
 		};
@@ -50446,22 +50446,22 @@ var dE = .12, fE = /^(Hips|Spine\d?|Neck|Head|(Left|Right)(Shoulder|Arm|ForeArm|
 	reachableZ(e, t, n, r, i, a) {
 		let o = this.rig.bones, s = this.idx.get("LeftArm"), c = this.idx.get("LeftForeArm"), l = this.idx.get("LeftHand");
 		if (s === void 0 || c === void 0 || l === void 0) return r;
-		let u = (_E(o[c].head, o[s].head) + _E(o[l].head, o[c].head)) * a, d = this.scale, f = An(t[this.socket], e), p = vE(Nn(f, [
+		let u = (gE(o[c].head, o[s].head) + gE(o[l].head, o[c].head)) * a, d = this.scale, f = An(t[this.socket], e), p = _E(Nn(f, [
 			-.35,
 			.2,
 			.91
-		])), m = vE(Nn(f, [
+		])), m = _E(Nn(f, [
 			0,
 			1,
 			0
 		]));
 		for (let e = r; e > i; e -= .005) {
-			let t = gE(n[this.socket], Nn(f, [
+			let t = hE(n[this.socket], Nn(f, [
 				0,
 				.033,
 				e
 			]));
-			if (_E([
+			if (gE([
 				0,
 				1,
 				2
@@ -50521,7 +50521,7 @@ var dE = .12, fE = /^(Hips|Spine\d?|Neck|Head|(Left|Right)(Shoulder|Arm|ForeArm|
 			0,
 			0,
 			0
-		] : Nn(jn(this.restWorld[r]), pE(n[a].head, n[r].head)), s = Nn(e[r], o);
+		] : Nn(jn(this.restWorld[r]), fE(n[a].head, n[r].head)), s = Nn(e[r], o);
 		return {
 			cd: i,
 			origin: [
@@ -50603,7 +50603,7 @@ var dE = .12, fE = /^(Hips|Spine\d?|Neck|Head|(Left|Right)(Shoulder|Arm|ForeArm|
 				}
 			} else if (i.parent < 0) {
 				a[s] = An(d, _);
-				let e = (l.drop ?? 0) * (dE - i.head[1]), f = r.rootMotion && t.travel ? t.travel.map((e) => e * n * u) : [
+				let e = (l.drop ?? 0) * (uE - i.head[1]), f = r.rootMotion && t.travel ? t.travel.map((e) => e * n * u) : [
 					0,
 					0,
 					0
@@ -50658,7 +50658,7 @@ var dE = .12, fE = /^(Hips|Spine\d?|Neck|Head|(Left|Right)(Shoulder|Arm|ForeArm|
 		if (l.floor) {
 			let e = 0;
 			if (this.names.forEach((t, n) => {
-				if (!t || !fE.test(t)) return;
+				if (!t || !dE.test(t)) return;
 				let r = (/(Hand|Foot|ToeBase)$/.test(t) ? .04 : .07) * u;
 				e = Math.max(e, r - o[n][1]);
 			}), e > 0) {
@@ -50685,17 +50685,17 @@ var dE = .12, fE = /^(Hips|Spine\d?|Neck|Head|(Left|Right)(Shoulder|Arm|ForeArm|
 		let o = a[1], s = e.thumbs[o] ?? 0, c = this.idx.get(`${o}Hand`), l = this.idx.get(`${o}HandIndex1`), u = this.idx.get(`${o}HandMiddle1`), d = this.idx.get(`${o}HandThumb3`), f = this.palmLocal.get(o);
 		if (!s || c === void 0 || l === void 0 || u === void 0 || d === void 0 || !f) return;
 		let p = this.rig.bones, m = (e) => {
-			let t = Nn(r[c], Nn(jn(this.restWorld[c]), pE(p[e].head, p[c].head)));
+			let t = Nn(r[c], Nn(jn(this.restWorld[c]), fE(p[e].head, p[c].head)));
 			return [
 				i[c][0] + t[0],
 				i[c][1] + t[1],
 				i[c][2] + t[2]
 			];
-		}, h = m(l), g = m(u), _ = Nn(r[c], f), v = vE(pE(g, i[c])), y = this.scale, b = [
+		}, h = m(l), g = m(u), _ = Nn(r[c], f), v = _E(fE(g, i[c])), y = this.scale, b = [
 			0,
 			1,
 			2
-		].map((e) => h[e] * .6 + g[e] * .4 + _[e] * .032 * y + v[e] * .012 * y), x = Nn(jn(this.restWorld[n]), pE(p[d].tail, p[n].head)), S = Pn(Nn(r[n], x), pE(b, i[n])), C = 2 * Math.acos(Math.min(1, Math.abs(S[3]))) * s, w = Math.sqrt(Math.max(1e-12, 1 - S[3] * S[3])), T = S[3] < 0 ? -1 : 1;
+		].map((e) => h[e] * .6 + g[e] * .4 + _[e] * .032 * y + v[e] * .012 * y), x = Nn(jn(this.restWorld[n]), fE(p[d].tail, p[n].head)), S = Pn(Nn(r[n], x), fE(b, i[n])), C = 2 * Math.acos(Math.min(1, Math.abs(S[3]))) * s, w = Math.sqrt(Math.max(1e-12, 1 - S[3] * S[3])), T = S[3] < 0 ? -1 : 1;
 		r[n] = An(Mn([
 			S[0] / w * T,
 			S[1] / w * T,
@@ -50718,11 +50718,11 @@ var dE = .12, fE = /^(Hips|Spine\d?|Neck|Head|(Left|Right)(Shoulder|Arm|ForeArm|
 				p[2] + t[2]
 			];
 			if (l.tip && l.dir) {
-				let e = this.idx.get(`${s}HandIndex3`), t = e === void 0 ? .18 * this.scale : _E(u[g].head, u[e].tail), n = vE(m(l.dir)), r = l.palm ? m(l.palm) : [
+				let e = this.idx.get(`${s}HandIndex3`), t = e === void 0 ? .18 * this.scale : gE(u[g].head, u[e].tail), n = _E(m(l.dir)), r = l.palm ? m(l.palm) : [
 					0,
 					0,
 					0
-				], i = r[0] * n[0] + r[1] * n[1] + r[2] * n[2], a = Math.hypot(r[0] - n[0] * i, r[1] - n[1] * i, r[2] - n[2] * i) > 1e-6 ? vE([
+				], i = r[0] * n[0] + r[1] * n[1] + r[2] * n[2], a = Math.hypot(r[0] - n[0] * i, r[1] - n[1] * i, r[2] - n[2] * i) > 1e-6 ? _E([
 					r[0] - n[0] * i,
 					r[1] - n[1] * i,
 					r[2] - n[2] * i
@@ -50737,9 +50737,9 @@ var dE = .12, fE = /^(Hips|Spine\d?|Neck|Head|(Left|Right)(Shoulder|Arm|ForeArm|
 				], d = s === "Right" ? 1 : -1;
 				for (let e = 0; e < 3; e++) o[e] -= t * (.955 * n[e] + .226 * a[e] + .19 * d * c[e]);
 			}
-			let c = _E(u[h].head, u[n].head), d = _E(u[g].head, u[h].head), f = _E(o, e), _ = vE(pE(o, e));
+			let c = gE(u[h].head, u[n].head), d = gE(u[g].head, u[h].head), f = gE(o, e), _ = _E(fE(o, e));
 			f = Math.min(Math.max(f, Math.abs(c - d) + 1e-4), (c + d) * .9999);
-			let v = (c * c - d * d + f * f) / (2 * f), y = Math.sqrt(Math.max(0, c * c - v * v)), b = m(l.pole), x = b[0] * _[0] + b[1] * _[1] + b[2] * _[2], S = vE([
+			let v = (c * c - d * d + f * f) / (2 * f), y = Math.sqrt(Math.max(0, c * c - v * v)), b = m(l.pole), x = b[0] * _[0] + b[1] * _[1] + b[2] * _[2], S = _E([
 				b[0] - _[0] * x,
 				b[1] - _[1] * x,
 				b[2] - _[2] * x
@@ -50747,9 +50747,9 @@ var dE = .12, fE = /^(Hips|Spine\d?|Neck|Head|(Left|Right)(Shoulder|Arm|ForeArm|
 				e[0] + _[0] * v + S[0] * y,
 				e[1] + _[1] * v + S[1] * y,
 				e[2] + _[2] * v + S[2] * y
-			], w = Nn(jn(this.restWorld[n]), pE(u[h].head, u[n].head)), T = Nn(r[n], w), E = vE(pE(C, e));
+			], w = Nn(jn(this.restWorld[n]), fE(u[h].head, u[n].head)), T = Nn(r[n], w), E = _E(fE(C, e));
 			r[n] = An(Pn(T, E), r[n]);
-			let D = pE(o, C), O = D[0] * E[0] + D[1] * E[1] + D[2] * E[2], k = [
+			let D = fE(o, C), O = D[0] * E[0] + D[1] * E[1] + D[2] * E[2], k = [
 				D[0] - E[0] * O,
 				D[1] - E[1] * O,
 				D[2] - E[2] * O
@@ -50760,11 +50760,11 @@ var dE = .12, fE = /^(Hips|Spine\d?|Neck|Head|(Left|Right)(Shoulder|Arm|ForeArm|
 					0,
 					1
 				]), t = e[0] * E[0] + e[1] * E[1] + e[2] * E[2];
-				r[n] = An(Pn(vE([
+				r[n] = An(Pn(_E([
 					e[0] - E[0] * t,
 					e[1] - E[1] * t,
 					e[2] - E[2] * t
-				]), vE(k)), r[n]);
+				]), _E(k)), r[n]);
 			}
 			a[s] = { T: [
 				e[0] + _[0] * f,
@@ -50772,10 +50772,10 @@ var dE = .12, fE = /^(Hips|Spine\d?|Neck|Head|(Left|Right)(Shoulder|Arm|ForeArm|
 				e[2] + _[2] * f
 			] };
 		} else if (c === "ForeArm" && a[s]) {
-			let e = Nn(jn(this.restWorld[n]), pE(u[g].head, u[n].head));
-			r[n] = An(Pn(Nn(r[n], e), pE(a[s].T, i[n])), r[n]);
+			let e = Nn(jn(this.restWorld[n]), fE(u[g].head, u[n].head));
+			r[n] = An(Pn(Nn(r[n], e), fE(a[s].T, i[n])), r[n]);
 		} else if (c === "Hand" && l.dir) {
-			let e = vE(m(l.dir)), t = An(Pn(Nn(r[n], [
+			let e = _E(m(l.dir)), t = An(Pn(Nn(r[n], [
 				0,
 				1,
 				0
@@ -50783,7 +50783,7 @@ var dE = .12, fE = /^(Hips|Spine\d?|Neck|Head|(Left|Right)(Shoulder|Arm|ForeArm|
 			if (i && l.palm) {
 				let n = m(l.palm), r = (t) => {
 					let n = t[0] * e[0] + t[1] * e[1] + t[2] * e[2];
-					return vE([
+					return _E([
 						t[0] - e[0] * n,
 						t[1] - e[1] * n,
 						t[2] - e[2] * n
@@ -50818,7 +50818,7 @@ var dE = .12, fE = /^(Hips|Spine\d?|Neck|Head|(Left|Right)(Shoulder|Arm|ForeArm|
 		};
 	}
 };
-function bE(e, t) {
+function yE(e, t) {
 	let n = Float32Array.from(e.positions);
 	if (!e.morphs) return n;
 	let r = t ?? e.morphs.defaults;
@@ -50826,10 +50826,10 @@ function bE(e, t) {
 		if (r[t]) for (let i = 0; i < n.length; i++) n[i] += e[i] * r[t];
 	}), n;
 }
-function xE(e) {
+function bE(e) {
 	return e.groups.reduce((e, t) => e + t.indices.length / 3, 0);
 }
-var SE = class {
+var xE = class {
 	morphs;
 	pos = [];
 	nrm = [];
@@ -50887,7 +50887,7 @@ var SE = class {
 		};
 	}
 };
-function CE(e, t) {
+function SE(e, t) {
 	let n = new Int32Array(e.positions.length / 3).fill(-1), r = e.groups.filter((e, n) => t(n)), i = 0;
 	for (let e of r) for (let t of e.indices) n[t] < 0 && (n[t] = i++);
 	for (let e of r) for (let t of e.polyIndices) n[t] < 0 && (n[t] = i++);
@@ -50919,30 +50919,30 @@ function CE(e, t) {
 }
 //#endregion
 //#region ../vendor/3d-gen/src/core/rig/socket.ts
-var wE = (e, t) => [
+var CE = (e, t) => [
 	e[0] - t[0],
 	e[1] - t[1],
 	e[2] - t[2]
-], TE = (e) => {
+], wE = (e) => {
 	let t = Math.hypot(...e) || 1;
 	return [
 		e[0] / t,
 		e[1] / t,
 		e[2] / t
 	];
-}, EE = (e, t) => [
+}, TE = (e, t) => [
 	e[1] * t[2] - e[2] * t[1],
 	e[2] * t[0] - e[0] * t[2],
 	e[0] * t[1] - e[1] * t[0]
-], DE = (e, t) => e[0] * t[0] + e[1] * t[1] + e[2] * t[2], OE = "WeaponR";
-function kE(e, t, n) {
-	let r = TE(EE(wE(e.index, e.wrist), wE(e.pinky, e.wrist)));
-	DE(wE(e.thumbTip, e.wrist), r) < 0 && (r = [
+], EE = (e, t) => e[0] * t[0] + e[1] * t[1] + e[2] * t[2], DE = "WeaponR";
+function OE(e, t, n) {
+	let r = wE(TE(CE(e.index, e.wrist), CE(e.pinky, e.wrist)));
+	EE(CE(e.thumbTip, e.wrist), r) < 0 && (r = [
 		-r[0],
 		-r[1],
 		-r[2]
 	]);
-	let i = TE(wE(e.index, e.pinky)), a = TE(wE(e.middle, e.wrist)), o = TE(wE(a, i.map((e) => e * DE(a, i)))), s = EE(i, o), c = [
+	let i = wE(CE(e.index, e.pinky)), a = wE(CE(e.middle, e.wrist)), o = wE(CE(a, i.map((e) => e * EE(a, i)))), s = TE(i, o), c = [
 		(e.index[0] + e.pinky[0]) / 2,
 		(e.index[1] + e.pinky[1]) / 2,
 		(e.index[2] + e.pinky[2]) / 2
@@ -50952,7 +50952,7 @@ function kE(e, t, n) {
 		2
 	].map((e) => c[e] + r[e] * .024 * n - a[e] * .012 * n);
 	return {
-		name: OE,
+		name: DE,
 		parent: t,
 		head: l,
 		tail: [
@@ -50969,8 +50969,8 @@ function kE(e, t, n) {
 }
 //#endregion
 //#region ../vendor/3d-gen/src/core/props/equip.ts
-var AE = (e) => e !== "none" && !$t.includes(e) && !en.includes(e);
-function jE(e, t, n) {
+var kE = (e) => e !== "none" && !$t.includes(e) && !en.includes(e);
+function AE(e, t, n) {
 	let r = t.length / 3, i = new Uint16Array(r * 4), a = new Float32Array(r * 4);
 	for (let e = 0; e < r; e++) i[e * 4] = n, a[e * 4] = 1;
 	return [{
@@ -50982,15 +50982,15 @@ function jE(e, t, n) {
 		}
 	}, e.material];
 }
-function ME(e, t, n, r, i) {
-	let { bones: a } = e, o = [], s = (e, t) => Q_(n, e, t), c;
-	AE(t.carry) && (e.holds = ["Left"]);
+function jE(e, t, n, r, i) {
+	let { bones: a } = e, o = [], s = (e, t) => Z_(n, e, t), c;
+	kE(t.carry) && (e.holds = ["Left"]);
 	let l = (() => {
 		let e = a.findIndex((e) => e.name === "Hips");
 		return e >= 0 ? e : a.findIndex((e) => e.parent < 0);
 	})();
-	if (AE(t.carry)) {
-		let n = new yE(e), r = n.relaxedBone("LeftHand"), c = a.findIndex((e) => e.name === (t.rig === "full" ? "wrist.L" : "LeftHand")), l = n.relaxedBone("LeftHandMiddle1") ?? (r && { pos: ((e) => [
+	if (kE(t.carry)) {
+		let n = new vE(e), r = n.relaxedBone("LeftHand"), c = a.findIndex((e) => e.name === (t.rig === "full" ? "wrist.L" : "LeftHand")), l = n.relaxedBone("LeftHandMiddle1") ?? (r && { pos: ((e) => [
 			0,
 			1,
 			2
@@ -51004,7 +51004,7 @@ function ME(e, t, n, r, i) {
 				r.pos[0] + (l.pos[0] - r.pos[0]) * 1.15 - .018,
 				r.pos[1] + (l.pos[1] - r.pos[1]) * 1.15,
 				r.pos[2] + (l.pos[2] - r.pos[2]) * 1.15
-			], n = An(Uv(a[c].rot), jn(r.rot)), u = a.length;
+			], n = An(Hv(a[c].rot), jn(r.rot)), u = a.length;
 			a.push({
 				name: "BagL",
 				parent: c,
@@ -51030,7 +51030,7 @@ function ME(e, t, n, r, i) {
 						a[c].head[2] + o[2]
 					], i);
 				}
-				o.push(jE(i, s, u));
+				o.push(AE(i, s, u));
 			}
 		}
 	}
@@ -51041,14 +51041,14 @@ function ME(e, t, n, r, i) {
 			"Spine2",
 			"Spine1",
 			"Spine"
-		].map((e) => a.findIndex((n) => n.name === Cv(t.rig, e))).find((e) => e >= 0), c = a[s].head[1], l = 0;
+		].map((e) => a.findIndex((n) => n.name === Sv(t.rig, e))).find((e) => e >= 0), c = a[s].head[1], l = 0;
 		for (let e = 0; e < n.length; e += 3) Math.abs(n[e + 1] - c) < .13 * i && Math.abs(n[e]) < .22 * i && (l = Math.min(l, n[e + 2]));
 		let u = [
 			0,
 			c + .12 * i,
 			l - .085 * i
-		], d = nn("parachute", t.garmentStyles), f = (e, t, n, r = 1) => o.push(jE(e, e.mesh.positions.map((e, t) => e * r + (n?.[t % 3] ?? 0)), t)), p = ov(n, c, i);
-		for (let e of av(u, .32 * i, i, d, p)) f(e, s);
+		], d = nn("parachute", t.garmentStyles), f = (e, t, n, r = 1) => o.push(AE(e, e.mesh.positions.map((e, t) => e * r + (n?.[t % 3] ?? 0)), t)), p = av(n, c, i);
+		for (let e of iv(u, .32 * i, i, d, p)) f(e, s);
 		let m = (e) => {
 			let t = a.length;
 			return a.push({
@@ -51073,17 +51073,17 @@ function ME(e, t, n, r, i) {
 				]
 			}), t;
 		}, h = m("ParachuteCanopy");
-		for (let e of sv(d)) f(e, h, u, i * ev);
-		for (let e = 0; e < nv.length + 2; e++) f(cv(), m(`ParachuteLine${e}`), u, i * ev);
+		for (let e of ov(d)) f(e, h, u, i * $_);
+		for (let e = 0; e < tv.length + 2; e++) f(sv(), m(`ParachuteLine${e}`), u, i * $_);
 	}
 	if (t.carry === "head_load") {
-		let e = a.findIndex((e) => e.name === Cv(t.rig, "Head")), n = a[e].head[1], s = n, c = 0, l = -Infinity;
+		let e = a.findIndex((e) => e.name === Sv(t.rig, "Head")), n = a[e].head[1], s = n, c = 0, l = -Infinity;
 		for (let [e, t] of r) {
 			if (/eye|brow|lash|teeth|tongue/i.test(t.name)) continue;
 			let r = e.positions;
 			for (let e = 0; e < r.length; e += 3) Math.abs(r[e]) < .04 * i && r[e + 1] > n && (r[e + 1] > s && (s = r[e + 1]), !/hair|hat/i.test(t.name) && r[e + 1] > l && (l = r[e + 1], c = r[e + 2]));
 		}
-		for (let n of cn(nn("head_load", t.garmentStyles))) o.push(jE(n, n.mesh.positions.map((e, t) => e * i + [
+		for (let n of cn(nn("head_load", t.garmentStyles))) o.push(AE(n, n.mesh.positions.map((e, t) => e * i + [
 			0,
 			s - .01 * i,
 			c
@@ -51112,7 +51112,7 @@ function ME(e, t, n, r, i) {
 				1
 			]
 		});
-		for (let r of Dn(t.carry, s, t.garmentStyles)) o.push(jE(r, r.mesh.positions.map((t, n) => t * i * fn + e[n % 3]), n));
+		for (let r of Dn(t.carry, s, t.garmentStyles)) o.push(AE(r, r.mesh.positions.map((t, n) => t * i * fn + e[n % 3]), n));
 	}
 	if (Zt.includes(t.carry)) {
 		let e = [...a[l].head], n = t.garmentStyles.gym_weights, r = t.carry === "gym_weights" ? {
@@ -51146,7 +51146,7 @@ function ME(e, t, n, r, i) {
 					1
 				]
 			});
-			for (let t of c) o.push(jE(t, t.mesh.positions.map((t, n) => t * i * fn + e[n % 3]), l));
+			for (let t of c) o.push(AE(t, t.mesh.positions.map((t, n) => t * i * fn + e[n % 3]), l));
 		}
 	}
 	if (t.carry === "parcel") {
@@ -51172,17 +51172,17 @@ function ME(e, t, n, r, i) {
 				1
 			]
 		});
-		for (let r of Dn("parcel", s, t.garmentStyles)) o.push(jE(r, r.mesh.positions.map((e, t) => e * i + n[t % 3]), e));
+		for (let r of Dn("parcel", s, t.garmentStyles)) o.push(AE(r, r.mesh.positions.map((e, t) => e * i + n[t % 3]), e));
 	}
 	if (t.weapon && t.weapon !== "none") {
-		let n = a.findIndex((e) => e.name === OE), r = [
+		let n = a.findIndex((e) => e.name === DE), r = [
 			0,
 			0,
 			0,
 			1
 		], i = .3;
 		if (t.weapon === "rifle" || t.weapon === "pistol") {
-			let n = new yE(e).fitFor(t.weapon);
+			let n = new vE(e).fitFor(t.weapon);
 			r = n.rot, i = n.supportZ;
 		}
 		let s = ql(t.weapon, { supportZ: i });
@@ -51200,7 +51200,7 @@ function ME(e, t, n, r, i) {
 				parent: -1
 			});
 		}
-		let u = a[n], d = Uv(u.rot);
+		let u = a[n], d = Hv(u.rot);
 		for (let e of s) {
 			let t = e.mesh.positions, n = new Float32Array(t.length);
 			for (let e = 0; e < t.length; e += 3) {
@@ -51211,7 +51211,7 @@ function ME(e, t, n, r, i) {
 				]));
 				n[e] = u.head[0] + i[0], n[e + 1] = u.head[1] + i[1], n[e + 2] = u.head[2] + i[2];
 			}
-			o.push(jE(e, n, l));
+			o.push(AE(e, n, l));
 		}
 	}
 	return {
@@ -51221,11 +51221,11 @@ function ME(e, t, n, r, i) {
 }
 //#endregion
 //#region ../vendor/3d-gen/src/core/skin-rough.ts
-var NE = "skin_roughness.png", PE = 512, FE = .68, IE = .5, LE = .52, RE = .85, zE = (e, t, n) => {
+var ME = "skin_roughness.png", NE = 512, PE = .68, FE = .5, IE = .52, LE = .85, RE = (e, t, n) => {
 	let r = Math.max(0, Math.min(1, (n - e) / (t - e)));
 	return r * r * (3 - 2 * r);
 };
-function BE(e, t) {
+function zE(e, t) {
 	let n = Md(e, {
 		...zd,
 		african: 1 / 3,
@@ -51236,20 +51236,20 @@ function BE(e, t) {
 	for (let e = 0; e < r; e++) i[e] /= a || 1;
 	return i;
 }
-function VE(e) {
-	if (e.hasTexture("skin_roughness.png")) return NE;
-	let t = BE(e, "mouthPucker"), n = BE(e, "noseSneerLeft"), r = BE(e, "noseSneerRight"), i = BE(e, "browInnerUp"), a = t.length, o = new Float32Array(a), s = e.base.arrays.positions, c = zu(e).normals, l = (e) => c[e * 3 + 2] / (Math.hypot(c[e * 3], c[e * 3 + 1], c[e * 3 + 2]) || 1);
+function BE(e) {
+	if (e.hasTexture("skin_roughness.png")) return ME;
+	let t = zE(e, "mouthPucker"), n = zE(e, "noseSneerLeft"), r = zE(e, "noseSneerRight"), i = zE(e, "browInnerUp"), a = t.length, o = new Float32Array(a), s = e.base.arrays.positions, c = zu(e).normals, l = (e) => c[e * 3 + 2] / (Math.hypot(c[e * 3], c[e * 3 + 1], c[e * 3 + 2]) || 1);
 	for (let e = 0; e < a; e++) {
-		let a = FE;
-		a += (RE - a) * Ql([
+		let a = PE;
+		a += (LE - a) * Ql([
 			s[e * 3],
 			s[e * 3 + 1],
 			s[e * 3 + 2]
-		]), a += -.10000000000000009 * zE(.15, .5, i[e]), a += (LE - a) * zE(.2, .55, Math.max(n[e], r[e]));
-		let c = zE(.35, .7, t[e]) * zE(.35, .75, l(e)) * (1 - zE(.13, .19, Math.abs(s[e * 3])));
-		a += (IE - a) * c, o[e] = a;
+		]), a += -.10000000000000009 * RE(.15, .5, i[e]), a += (IE - a) * RE(.2, .55, Math.max(n[e], r[e]));
+		let c = RE(.35, .7, t[e]) * RE(.35, .75, l(e)) * (1 - RE(.13, .19, Math.abs(s[e * 3])));
+		a += (FE - a) * c, o[e] = a;
 	}
-	let u = e.base.arrays.faceVerts, d = e.base.arrays.faceUVs, f = e.base.arrays.uvs, p = new Float32Array(PE * PE).fill(-1);
+	let u = e.base.arrays.faceVerts, d = e.base.arrays.faceUVs, f = e.base.arrays.uvs, p = new Float32Array(NE * NE).fill(-1);
 	for (let e = 0; e < u.length / 4; e++) for (let t of [[
 		0,
 		1,
@@ -51259,34 +51259,34 @@ function VE(e) {
 		2,
 		3
 	]]) {
-		let n = t.map((t) => [f[d[e * 4 + t] * 2] * PE, (1 - f[d[e * 4 + t] * 2 + 1]) * PE]), r = t.map((t) => o[u[e * 4 + t]]), i = (n[1][1] - n[2][1]) * (n[0][0] - n[2][0]) + (n[2][0] - n[1][0]) * (n[0][1] - n[2][1]);
+		let n = t.map((t) => [f[d[e * 4 + t] * 2] * NE, (1 - f[d[e * 4 + t] * 2 + 1]) * NE]), r = t.map((t) => o[u[e * 4 + t]]), i = (n[1][1] - n[2][1]) * (n[0][0] - n[2][0]) + (n[2][0] - n[1][0]) * (n[0][1] - n[2][1]);
 		if (Math.abs(i) < 1e-9) continue;
 		let a = Math.max(0, Math.floor(Math.min(n[0][0], n[1][0], n[2][0]))), s = Math.min(511, Math.ceil(Math.max(n[0][0], n[1][0], n[2][0]))), c = Math.max(0, Math.floor(Math.min(n[0][1], n[1][1], n[2][1]))), l = Math.min(511, Math.ceil(Math.max(n[0][1], n[1][1], n[2][1])));
 		for (let e = c; e <= l; e++) for (let t = a; t <= s; t++) {
 			let a = t + .5, o = e + .5, s = ((n[1][1] - n[2][1]) * (a - n[2][0]) + (n[2][0] - n[1][0]) * (o - n[2][1])) / i, c = ((n[2][1] - n[0][1]) * (a - n[2][0]) + (n[0][0] - n[2][0]) * (o - n[2][1])) / i, l = 1 - s - c;
-			s < -.02 || c < -.02 || l < -.02 || (p[e * PE + t] = s * r[0] + c * r[1] + l * r[2]);
+			s < -.02 || c < -.02 || l < -.02 || (p[e * NE + t] = s * r[0] + c * r[1] + l * r[2]);
 		}
 	}
-	let m = new Uint8Array(PE * PE * 4), h = /* @__PURE__ */ new Float32Array(1024), g = 7;
+	let m = new Uint8Array(NE * NE * 4), h = /* @__PURE__ */ new Float32Array(1024), g = 7;
 	for (let e = 0; e < h.length; e++) g = Math.imul(g ^ g >>> 15, 2246822507) + 2654435769 | 0, h[e] = (g >>> 0) / 4294967296 - .5;
 	let _ = (e, t) => {
-		let n = e / PE * 32, r = t / PE * 32, i = Math.floor(n), a = Math.floor(r), o = n - i, s = r - a, c = (e, t) => h[t % 32 * 32 + e % 32];
+		let n = e / NE * 32, r = t / NE * 32, i = Math.floor(n), a = Math.floor(r), o = n - i, s = r - a, c = (e, t) => h[t % 32 * 32 + e % 32];
 		return (c(i, a) * (1 - o) + c(i + 1, a) * o) * (1 - s) + (c(i, a + 1) * (1 - o) + c(i + 1, a + 1) * o) * s;
 	};
-	for (let e = 0; e < PE * PE; e++) {
-		let t = (p[e] < 0 ? FE : p[e]) + _(e % PE, Math.floor(e / PE)) * .06;
+	for (let e = 0; e < NE * NE; e++) {
+		let t = (p[e] < 0 ? PE : p[e]) + _(e % NE, Math.floor(e / NE)) * .06;
 		m[e * 4] = 255, m[e * 4 + 1] = Math.round(Math.max(0, Math.min(1, t)) * 255), m[e * 4 + 2] = 0, m[e * 4 + 3] = 255;
 	}
-	return e.registerTexture(NE, St(PE, PE, m, !1)), NE;
+	return e.registerTexture(ME, St(NE, NE, m, !1)), ME;
 }
 //#endregion
 //#region ../vendor/3d-gen/src/core/human.ts
-var HE = .1, UE = /* @__PURE__ */ new WeakMap();
-function WE(e) {
-	let t = UE.get(e);
-	return t || UE.set(e, t = new Map(e.catalog.sliders.flatMap((e) => e.sliders.map((e) => [e.id, e])))), t;
+var VE = .1, HE = /* @__PURE__ */ new WeakMap();
+function UE(e) {
+	let t = HE.get(e);
+	return t || HE.set(e, t = new Map(e.catalog.sliders.flatMap((e) => e.sliders.map((e) => [e.id, e])))), t;
 }
-function GE(e, t) {
+function WE(e, t) {
 	let n = e.african >= e.asian && e.african >= e.caucasian ? "african" : e.asian >= e.caucasian ? "asian" : "caucasian", r = e.gender >= .5 ? "male" : "female", i = Bd(e.age), a = [
 		"young",
 		"middleage",
@@ -51300,7 +51300,7 @@ function GE(e, t) {
 	}
 	return s;
 }
-function KE(e, t) {
+function GE(e, t) {
 	let { refs: n, weights: r, offsets: i } = e.arrays, a = e.meta.scale.map((e, n) => e ? Math.abs(t[e[0] * 3 + n] - t[e[1] * 3 + n]) / e[2] : 1), o = e.meta.vertexCount, s = new Float32Array(o * 3);
 	for (let e = 0; e < o; e++) {
 		let o = n[e * 3] * 3, c = n[e * 3 + 1] * 3, l = n[e * 3 + 2] * 3, u = r[e * 3], d = r[e * 3 + 1], f = r[e * 3 + 2];
@@ -51308,7 +51308,7 @@ function KE(e, t) {
 	}
 	return s;
 }
-function qE(e, t, n, r) {
+function KE(e, t, n, r) {
 	if (!r) return;
 	let i = e.arrays.refs, a = !1, o = r.map((r) => {
 		let o = !1;
@@ -51317,13 +51317,13 @@ function qE(e, t, n, r) {
 		a = !0;
 		let s = Float32Array.from(t);
 		for (let e = 0; e < s.length; e++) s[e] += r[e];
-		let c = KE(e, s);
+		let c = GE(e, s);
 		for (let e = 0; e < c.length; e++) c[e] -= n[e];
 		return c;
 	});
 	return a ? o : void 0;
 }
-function JE(e, t, n, r) {
+function qE(e, t, n, r) {
 	let { refs: i, weights: a } = t.arrays, o = n.length / 4, s = n.reduce((e, t) => Math.max(e, t), 0) + 1, c = new Uint8Array(s), l = new Uint8Array(s);
 	for (let e = 0; e < o; e++) if (r(e)) for (let t = 0; t < 4; t++) c[n[e * 4 + t]] = 1;
 	for (let e = 0; e < o; e++) {
@@ -51338,20 +51338,20 @@ function JE(e, t, n, r) {
 	}
 	return Ne(e, (e, t) => t.some((e) => d[e]));
 }
-function YE(e, t, n, r) {
-	let i = e.arrays, a = KE(e, t);
+function JE(e, t, n, r) {
+	let i = e.arrays, a = GE(e, t);
 	return {
 		positions: a,
 		faceSizes: i.faceSizes,
 		faceVerts: i.faceVerts,
 		faceUVs: i.faceUVs,
 		uvs: i.uvs,
-		skin: n && Xv(i.refs, i.weights, n),
-		morphs: qE(e, t, a, r)
+		skin: n && Yv(i.refs, i.weights, n),
+		morphs: KE(e, t, a, r)
 	};
 }
-function XE(e, t, n, r, i) {
-	let a = e.arrays, o = KE(e, t), s = a.faceVerts, c = o.length / 3, l = new Uint8Array(c);
+function YE(e, t, n, r, i) {
+	let a = e.arrays, o = GE(e, t), s = a.faceVerts, c = o.length / 3, l = new Uint8Array(c);
 	if (n === "tongue") l.fill(1);
 	else {
 		let e = Int32Array.from({ length: c }, (e, t) => t), t = (n) => e[n] === n ? n : e[n] = t(e[n]);
@@ -51412,7 +51412,7 @@ function XE(e, t, n, r, i) {
 		morphs: u
 	};
 }
-function ZE(e) {
+function XE(e) {
 	let t = [];
 	for (let n = 0, r = 0; n < e.faceSizes.length; r += e.faceSizes[n++]) {
 		let i = 0, a = 0;
@@ -51424,7 +51424,7 @@ function ZE(e) {
 	}
 	return t;
 }
-function QE(e, t = {}) {
+function ZE(e, t = {}) {
 	return {
 		name: e.name,
 		color: e.color,
@@ -51437,12 +51437,12 @@ function QE(e, t = {}) {
 		...t
 	};
 }
-function $E(e, t) {
+function QE(e, t) {
 	let n = parseInt(e.slice(1), 16), r = parseInt(t.slice(1), 16), i = (e) => Math.round((n >> e & 255) * (r >> e & 255) / 255);
 	return "#" + (i(16) << 16 | i(8) << 8 | i(0)).toString(16).padStart(6, "0");
 }
-async function eD(e, t, n = {}) {
-	let r = n.onStage ?? (() => {}), i = e.catalog, a = (e, t) => t === "none" ? void 0 : e.find((e) => e.id === t), o = a(i.outfits, t.outfit), s = a(i.hats, t.hat), c = a(i.hair, t.hair), l = a(i.eyebrows, t.eyebrows), u = a(i.eyelashes, t.eyelashes), d = a(i.eyes, t.eyes) ?? (/^(dark|black)brown$/.test(t.eyes) ? a(i.eyes, "brown") : void 0) ?? i.eyes[0], f = t.skin === "auto" ? GE(t, i.skins) : a(i.skins, t.skin) ?? GE(t, i.skins), p = t.detail === "low", m = p ? i.bodies.find((e) => e.id === (t.gender >= .5 ? "male1591" : "female1605")) : void 0, h = t.shoes === "combat_boots" ? a(i.shoes, "shoes03") : a(i.shoes, t.shoes), g = J_(t);
+async function $E(e, t, n = {}) {
+	let r = n.onStage ?? (() => {}), i = e.catalog, a = (e, t) => t === "none" ? void 0 : e.find((e) => e.id === t), o = a(i.outfits, t.outfit), s = a(i.hats, t.hat), c = a(i.hair, t.hair), l = a(i.eyebrows, t.eyebrows), u = a(i.eyelashes, t.eyelashes), d = a(i.eyes, t.eyes) ?? (/^(dark|black)brown$/.test(t.eyes) ? a(i.eyes, "brown") : void 0) ?? i.eyes[0], f = t.skin === "auto" ? WE(t, i.skins) : a(i.skins, t.skin) ?? WE(t, i.skins), p = t.detail === "low", m = p ? i.bodies.find((e) => e.id === (t.gender >= .5 ? "male1591" : "female1605")) : void 0, h = t.shoes === "combat_boots" ? a(i.shoes, "shoes03") : a(i.shoes, t.shoes), g = q_(t);
 	r("Loading assets");
 	let _ = (t) => t?.file ? e.proxy(t.file) : Promise.resolve(void 0), v = a(i.teeth ?? [], t.teeth ?? "teeth_base"), y = t.tongue !== !1 && v ? i.tongue : void 0, [b, x, S, C, w, T, E, D, O, k] = await Promise.all([
 		_(o),
@@ -51457,30 +51457,30 @@ async function eD(e, t, n = {}) {
 		_(y)
 	]);
 	r("Shaping body");
-	let A = Sd(e, xd(t, WE(e)));
+	let A = Sd(e, xd(t, UE(e)));
 	if (O) {
 		let n = O.arrays, r = [];
 		for (let e = 0, t = 0; e < n.faceSizes.length; t += n.faceSizes[e], e++) for (let i = 1; i < n.faceSizes[e] - 1; i++) r.push(n.faceVerts[t], n.faceVerts[t + i], n.faceVerts[t + i + 1]);
-		Rd(A, () => Md(e, t, "mouthUpperUp"), (e) => KE(O, e), Uint32Array.from(r), e.base.arrays.faceVerts);
+		Rd(A, () => Md(e, t, "mouthUpperUp"), (e) => GE(O, e), Uint32Array.from(r), e.base.arrays.faceVerts);
 	}
 	let j = kd(t.speechShapes !== !1), M = Ad(Od[t.expression] ?? {}, j), N = t.faceShapes || M.some((e) => e) ? jd(e, t, j) : void 0;
 	if (N) {
 		let t = E.arrays;
 		Pd(N, A, e.base.arrays.faceVerts, {
-			positions: KE(E, A),
+			positions: GE(E, A),
 			faceSizes: t.faceSizes,
 			faceVerts: t.faceVerts
 		});
 	}
 	N && !t.faceShapes && (N.forEach((e, t) => {
 		if (M[t]) for (let n = 0; n < A.length; n++) A[n] += e[n] * M[t];
-	}), N = void 0), t.shoes === "heels" && Rf(A, e.base.arrays.regions, e.base.meta.joints);
-	let P = e.base.arrays.faceVerts, F = t.rig !== "none", ee = F ? Wv(e, {
+	}), N = void 0), t.shoes === "heels" && Lf(A, e.base.arrays.regions, e.base.meta.joints);
+	let P = e.base.arrays.faceVerts, F = t.rig !== "none", ee = F ? Uv(e, {
 		type: t.rig,
 		face: t.faceBones
-	}) : [], te = F ? qv(e, ee) : void 0, ne = e.base.arrays.regions, re, ie = (e, t = 6) => !te || e.skin ? e : (re ??= new Jv(A, (e) => ne[e] !== 255), {
+	}) : [], te = F ? Kv(e, ee) : void 0, ne = e.base.arrays.regions, re, ie = (e, t = 6) => !te || e.skin ? e : (re ??= new qv(A, (e) => ne[e] !== 255), {
 		...e,
-		skin: Yv(e, te, re, t)
+		skin: Jv(e, te, re, t)
 	}), ae = {
 		skin: te,
 		morphs: N,
@@ -51492,10 +51492,10 @@ async function eD(e, t, n = {}) {
 	};
 	r("Fitting clothes");
 	let oe = Fe(ae), se = {};
-	for (let t of Y_(g)) {
+	for (let t of J_(g)) {
 		let n = a(i.outfits, t);
 		if (!n?.file) continue;
-		let r = await e.proxy(n.file), o = YE(r, A, te, N), s = new Jv(A, (e) => ne[e] !== 255), c = o.positions;
+		let r = await e.proxy(n.file), o = JE(r, A, te, N), s = new qv(A, (e) => ne[e] !== 255), c = o.positions;
 		se[t] = {
 			mesh: o,
 			ref: Uint32Array.from({ length: c.length / 3 }, (e, t) => s.nearest([
@@ -51507,7 +51507,7 @@ async function eD(e, t, n = {}) {
 			normalMap: n.material?.normal
 		};
 	}
-	let ce = $_(e, A, oe, P, g, se), I = new Uint8Array(e.base.meta.vertexCount);
+	let ce = Q_(e, A, oe, P, g, se), I = new Uint8Array(e.base.meta.vertexCount);
 	for (let e of [
 		b,
 		x,
@@ -51515,7 +51515,7 @@ async function eD(e, t, n = {}) {
 	]) if (e) for (let t of e.arrays.deleteVerts) I[t] = 1;
 	let le = new Uint8Array(P.length / 4);
 	for (let e of ce) if (e.hides) for (let t = 0; t < le.length; t++) le[t] |= e.hides[t];
-	let ue = D ? JE(YE(D, A, te, N), D, P, (e) => (le[e] | I[P[e * 4]] | I[P[e * 4 + 1]] | I[P[e * 4 + 2]] | I[P[e * 4 + 3]]) !== 0) : Ne(ae, (e, t) => !(I[t[0]] | I[t[1]] | I[t[2]] | I[t[3]]) && !le[e]), de = t.detail === "high";
+	let ue = D ? qE(JE(D, A, te, N), D, P, (e) => (le[e] | I[P[e * 4]] | I[P[e * 4 + 1]] | I[P[e * 4 + 2]] | I[P[e * 4 + 3]]) !== 0) : Ne(ae, (e, t) => !(I[t[0]] | I[t[1]] | I[t[2]] | I[t[3]]) && !le[e]), de = t.detail === "high";
 	de && (ue = Pe(ue));
 	let fe = new Uint8Array(le.length);
 	for (let e = 0; e < fe.length; e++) fe[e] = le[e] | I[P[e * 4]] | I[P[e * 4 + 1]] | I[P[e * 4 + 2]] | I[P[e * 4 + 3]];
@@ -51539,22 +51539,22 @@ async function eD(e, t, n = {}) {
 		onStage: r
 	}), ye = (e, t) => te ? {
 		...e,
-		skin: Yv(e, te, new Jv(A, t), 4)
+		skin: Jv(e, te, new qv(A, t), 4)
 	} : e, be = (e) => ne[e] === 0 && A[e * 3 + 1] > me + 1, xe = (e) => ne[e] === 0 || ne[e] === 1, Se = [], Ce = f.material.color.toLowerCase() === "#808080" ? "#ffffff" : f.material.color, we = {
-		...QE(f.material),
+		...ZE(f.material),
 		name: "Skin",
-		color: $E(Ce, t.skinTint),
+		color: QE(Ce, t.skinTint),
 		roughness: .66,
-		roughnessMap: VE(e)
-	}, Te = ZE(ue);
+		roughnessMap: BE(e)
+	}, Te = XE(ue);
 	Te.some(Boolean) ? (Se.push([Ne(ue, (e) => !Te[e]), we]), Se.push([Ne(ue, (e) => Te[e]), {
 		...we,
 		name: "Mouth",
-		color: $E(we.color, "#5c4646"),
+		color: QE(we.color, "#5c4646"),
 		roughness: .5
 	}])) : Se.push([ue, we]), ve.overlay && Se.push([de ? Pe(ve.overlay[0]) : ve.overlay[0], ve.overlay[1]]);
 	{
-		let e = YE(E, A, te, N), t = [];
+		let e = JE(E, A, te, N), t = [];
 		for (let n = 0, r = 0; n < e.faceSizes.length; r += e.faceSizes[n++]) t.push(r);
 		let n = (n) => {
 			for (let r = 0; r < e.faceSizes[n]; r++) {
@@ -51564,20 +51564,20 @@ async function eD(e, t, n = {}) {
 			return !0;
 		};
 		Se.push([Ne(e, (e) => !n(e)), {
-			...QE(d.material),
+			...ZE(d.material),
 			name: "Eyes",
 			alpha: "opaque",
 			color: "#ffffff",
 			roughness: .12
 		}]);
 	}
-	w && l && Se.push([YE(w, A, te, N), {
-		...QE(l.material),
+	w && l && Se.push([JE(w, A, te, N), {
+		...ZE(l.material),
 		name: "Eyebrows",
 		alpha: "blend",
 		opacity: .9
-	}]), T && u && Se.push([YE(T, A, te, N), {
-		...QE(u.material),
+	}]), T && u && Se.push([JE(T, A, te, N), {
+		...ZE(u.material),
 		name: "Eyelashes",
 		alpha: "blend"
 	}]);
@@ -51610,32 +51610,32 @@ async function eD(e, t, n = {}) {
 		head: Oe,
 		jaw: ke >= 0 ? ke : Oe
 	} : void 0;
-	O && v && Se.push([XE(O, A, "teeth", De, Ae), {
-		...QE(v.material),
+	O && v && Se.push([YE(O, A, "teeth", De, Ae), {
+		...ZE(v.material),
 		name: "Teeth",
 		color: "#f4efe6",
 		roughness: .3,
 		alpha: "opaque"
-	}]), k && y && Se.push([XE(k, A, "tongue", De, Ae), {
-		...QE(y.material),
+	}]), k && y && Se.push([YE(k, A, "tongue", De, Ae), {
+		...ZE(y.material),
 		name: "Tongue",
 		roughness: .4,
 		alpha: "opaque"
 	}]);
 	let Me = [];
 	if (x && h) {
-		let e = YE(x, A, te, N);
+		let e = JE(x, A, te, N);
 		Se.push([de ? Pe(e) : e, {
-			...QE(h.material),
+			...ZE(h.material),
 			name: "Shoes"
 		}]), Me.push(e);
 	}
 	if (b && o) {
-		let e = YE(b, A, te, N), n = QE(o.material);
+		let e = JE(b, A, te, N), n = ZE(o.material);
 		Se.push([de ? Pe(e) : e, {
 			...n,
 			name: "Outfit",
-			color: $E(n.color, t.outfitTint)
+			color: QE(n.color, t.outfitTint)
 		}]);
 	}
 	let Ie = (e, t) => {
@@ -51671,10 +51671,10 @@ async function eD(e, t, n = {}) {
 		} : ie(e.mesh, e.smooth ? 4 : 8);
 		Se.push([de && e.smooth ? Pe(t) : t, e.material]), e.ground && Me.push(e.mesh);
 	}
-	let Re = S ? YE(S, A, te, N) : void 0, ze = Infinity;
+	let Re = S ? JE(S, A, te, N) : void 0, ze = Infinity;
 	for (let e of [Re, ...ce.filter((e) => e.headwear).map((e) => e.mesh)]) if (e) for (let t = 1; t < e.positions.length; t += 3) ze = Math.min(ze, e.positions[t]);
 	if (C && c && !ce.some((e) => e.hidesHair)) {
-		let e = QE(c.material), n = YE(C, A, te, N);
+		let e = ZE(c.material), n = JE(C, A, te, N);
 		if (ze < Infinity) {
 			let e = n.positions;
 			n = Ne(n, (t, n) => n.reduce((t, n) => t + e[n * 3 + 1], 0) / n.length < ze + .05);
@@ -51682,7 +51682,7 @@ async function eD(e, t, n = {}) {
 		Se.push([n, {
 			...e,
 			name: "Hair",
-			color: $E(e.color, t.hairTint),
+			color: QE(e.color, t.hairTint),
 			doubleSided: !0
 		}]);
 	}
@@ -51697,7 +51697,7 @@ async function eD(e, t, n = {}) {
 	for (let [e, t] of ve.beard) Se.push([ye(e, xe), t]);
 	for (let [e, t] of ve.jewelry) Se.push([ye(e, xe), t]);
 	Re && s && Se.push([Re, {
-		...QE(s.material),
+		...ZE(s.material),
 		name: "Hat"
 	}]);
 	let Be = Infinity, Ve = -Infinity;
@@ -51705,7 +51705,7 @@ async function eD(e, t, n = {}) {
 	for (let e = 1; e < ue.positions.length; e += 3) Ve = Math.max(Ve, ue.positions[e]);
 	let L = (e) => {
 		let t = new Float32Array(e.length);
-		for (let n = 0; n < e.length; n += 3) t[n] = e[n] * HE, t[n + 1] = (e[n + 1] - Be) * HE, t[n + 2] = e[n + 2] * HE;
+		for (let n = 0; n < e.length; n += 3) t[n] = e[n] * VE, t[n + 1] = (e[n + 1] - Be) * VE, t[n + 2] = e[n + 2] * VE;
 		return t;
 	}, R = (e) => {
 		if (e.morphs || !N || !e.ref) return e.morphs;
@@ -51718,7 +51718,7 @@ async function eD(e, t, n = {}) {
 	}, He = Se.map(([e, t]) => [{
 		...e,
 		positions: L(e.positions),
-		morphs: R(e)?.map((e) => e.map((e) => e * HE))
+		morphs: R(e)?.map((e) => e.map((e) => e * VE))
 	}, t]), Ue, We;
 	if (F) {
 		r("Rigging");
@@ -51730,11 +51730,11 @@ async function eD(e, t, n = {}) {
 			];
 			for (let e of n) for (let t = 0; t < 3; t++) r[t] += A[e * 3 + t];
 			return [
-				r[0] / n.length * HE,
-				(r[1] / n.length - Be) * HE,
-				r[2] / n.length * HE
+				r[0] / n.length * VE,
+				(r[1] / n.length - Be) * VE,
+				r[2] / n.length * VE
 			];
-		}, i = Gv(ee, n), a = i.findIndex((e) => e.name === (t.rig === "full" ? "wrist.R" : "RightHand")), o = {
+		}, i = Wv(ee, n), a = i.findIndex((e) => e.name === (t.rig === "full" ? "wrist.R" : "RightHand")), o = {
 			wrist: n("wrist.R____head"),
 			index: n("finger2-1.R____head"),
 			middle: n("finger3-1.R____head"),
@@ -51742,15 +51742,15 @@ async function eD(e, t, n = {}) {
 			thumbTip: n("finger1-3.R____tail")
 		};
 		if (t.restPose === "T") {
-			let e = Qv(i, He.map(([e]) => e));
+			let e = Zv(i, He.map(([e]) => e));
 			i = e.bones, o = Object.fromEntries(Object.entries(o).map(([t, n]) => [t, e.move(a, n)]));
 		}
-		let s = (Ve - Be) * HE / 1.8;
-		if (i.push(kE(o, a, s)), Le.length) {
+		let s = (Ve - Be) * VE / 1.8;
+		if (i.push(OE(o, a, s)), Le.length) {
 			let e = Le[0].prop.pivot, t = [
-				e[0] * HE,
-				(e[1] - Be) * HE,
-				e[2] * HE
+				e[0] * VE,
+				(e[1] - Be) * VE,
+				e[2] * VE
 			], n = i.length;
 			i.push({
 				name: Le[0].prop.bone,
@@ -51794,38 +51794,38 @@ async function eD(e, t, n = {}) {
 			restPose: t.restPose,
 			bones: i
 		};
-		let c = ME(Ue, t, e, He, s);
+		let c = jE(Ue, t, e, He, s);
 		He.push(...c.parts), We = c.weapon;
 	}
 	Ue && (Ue.weapon = t.weapon), r("Assembling mesh");
 	let Ge = N ? {
 		names: j,
 		defaults: M
-	} : void 0, Ke = new SE(Ge);
+	} : void 0, Ke = new xE(Ge);
 	for (let [e, t] of He) Ke.add(e, t);
 	return {
 		params: t,
 		mesh: Ke.build(),
 		rig: Ue,
 		weapon: We,
-		height: (Ve - Be) * HE,
+		height: (Ve - Be) * VE,
 		face: Ge
 	};
 }
-function tD(e) {
+function eD(e) {
 	return [...new Set(e.materials.flatMap((e) => [
 		e.map,
 		e.normalMap,
 		e.roughnessMap
 	].filter((e) => !!e)))];
 }
-function nD(e) {
+function tD(e) {
 	let t = e.weapon?.parts.length ?? 0;
-	return t ? CE(e.mesh, (n) => n < e.mesh.groups.length - t) : e.mesh;
+	return t ? SE(e.mesh, (n) => n < e.mesh.groups.length - t) : e.mesh;
 }
-function rD(e) {
+function nD(e) {
 	if (!e.weapon) return;
-	let t = new SE();
+	let t = new xE();
 	for (let n of e.weapon.parts) {
 		let r = n.mesh.positions, i = new Float32Array(r.length);
 		for (let t = 0; t < r.length; t += 3) i.set(Nn(e.weapon.rot, [
@@ -51843,10 +51843,10 @@ function rD(e) {
 }
 //#endregion
 //#region ../vendor/3d-gen/src/export/fbx.ts
-var iD = (e) => ({
+var rD = (e) => ({
 	t: "C",
 	v: e
-}), Y = (e) => ({
+}), iD = (e) => ({
 	t: "I",
 	v: e
 }), X = (e) => ({
@@ -52067,24 +52067,24 @@ function kD(e, t, n, r, i = [], a = {}) {
 		let i = p[n];
 		_[n] = r === m[t] - 1 ? -i - 1 : i, v[n * 3] = e.normals[i * 3], v[n * 3 + 1] = e.normals[i * 3 + 1], v[n * 3 + 2] = e.normals[i * 3 + 2];
 	}
-	let y = (e, t) => Q(e, [Y(0)], t), b = Q("Geometry", [
+	let y = (e, t) => Q(e, [iD(0)], t), b = Q("Geometry", [
 		X(l),
 		Z(wD(t, "Geometry")),
 		Z("Mesh")
 	], [
 		Q("Properties70"),
-		Q("GeometryVersion", [Y(124)]),
+		Q("GeometryVersion", [iD(124)]),
 		Q("Vertices", [cD(g)]),
 		Q("PolygonVertexIndex", [sD(_)]),
 		y("LayerElementNormal", [
-			Q("Version", [Y(101)]),
+			Q("Version", [iD(101)]),
 			Q("Name", [Z("")]),
 			Q("MappingInformationType", [Z("ByPolygonVertex")]),
 			Q("ReferenceInformationType", [Z("Direct")]),
 			Q("Normals", [cD(v)])
 		]),
 		y("LayerElementUV", [
-			Q("Version", [Y(101)]),
+			Q("Version", [iD(101)]),
 			Q("Name", [Z("UVMap")]),
 			Q("MappingInformationType", [Z("ByPolygonVertex")]),
 			Q("ReferenceInformationType", [Z("IndexToDirect")]),
@@ -52092,34 +52092,34 @@ function kD(e, t, n, r, i = [], a = {}) {
 			Q("UVIndex", [sD(Int32Array.from(p))])
 		]),
 		y("LayerElementMaterial", [
-			Q("Version", [Y(101)]),
+			Q("Version", [iD(101)]),
 			Q("Name", [Z("")]),
 			Q("MappingInformationType", [Z("ByPolygon")]),
 			Q("ReferenceInformationType", [Z("IndexToDirect")]),
 			Q("Materials", [sD(h)])
 		]),
-		Q("Layer", [Y(0)], [
-			Q("Version", [Y(100)]),
-			Q("LayerElement", [], [Q("Type", [Z("LayerElementNormal")]), Q("TypedIndex", [Y(0)])]),
-			Q("LayerElement", [], [Q("Type", [Z("LayerElementMaterial")]), Q("TypedIndex", [Y(0)])]),
-			Q("LayerElement", [], [Q("Type", [Z("LayerElementUV")]), Q("TypedIndex", [Y(0)])])
+		Q("Layer", [iD(0)], [
+			Q("Version", [iD(100)]),
+			Q("LayerElement", [], [Q("Type", [Z("LayerElementNormal")]), Q("TypedIndex", [iD(0)])]),
+			Q("LayerElement", [], [Q("Type", [Z("LayerElementMaterial")]), Q("TypedIndex", [iD(0)])]),
+			Q("LayerElement", [], [Q("Type", [Z("LayerElementUV")]), Q("TypedIndex", [iD(0)])])
 		])
 	]), x = Q("Model", [
 		X(u),
 		Z(wD(t, "Model")),
 		Z("Mesh")
 	], [
-		Q("Version", [Y(232)]),
+		Q("Version", [iD(232)]),
 		Q("Properties70", [], [
 			dD("Lcl Translation", "Lcl Translation", "", "A", aD(0), aD(0), aD(0)),
 			dD("Lcl Rotation", "Lcl Rotation", "", "A", aD(0), aD(0), aD(0)),
 			dD("Lcl Scaling", "Lcl Scaling", "", "A", aD(1), aD(1), aD(1)),
-			dD("DefaultAttributeIndex", "int", "Integer", "", Y(0)),
-			dD("InheritType", "enum", "", "", Y(1))
+			dD("DefaultAttributeIndex", "int", "Integer", "", iD(0)),
+			dD("InheritType", "enum", "", "", iD(1))
 		]),
-		Q("MultiLayer", [Y(0)]),
-		Q("MultiTake", [Y(0)]),
-		Q("Shading", [iD(!0)]),
+		Q("MultiLayer", [iD(0)]),
+		Q("MultiTake", [iD(0)]),
+		Q("Shading", [rD(!0)]),
 		Q("Culling", [Z("CullingOff")])
 	]), S = e.materials.map((e, t) => {
 		let [n, r, i] = Be(e.color).map(Ve), a = (1 - e.roughness) ** 2 * 100 + 2, o = .04 + e.metalness * .5;
@@ -52128,9 +52128,9 @@ function kD(e, t, n, r, i = [], a = {}) {
 			Z(wD(e.name, "Material")),
 			Z("")
 		], [
-			Q("Version", [Y(102)]),
+			Q("Version", [iD(102)]),
 			Q("ShadingModel", [Z("Phong")]),
-			Q("MultiLayer", [Y(0)]),
+			Q("MultiLayer", [iD(0)]),
 			Q("Properties70", [], [
 				...(() => {
 					let [t, n, r] = e.emissive ? Be(e.emissive).map(Ve) : [
@@ -52166,7 +52166,7 @@ function kD(e, t, n, r, i = [], a = {}) {
 		], [
 			Q("Type", [Z("Clip")]),
 			Q("Properties70", [], [dD("Path", "KString", "XRefUrl", "", Z(o))]),
-			Q("UseMipMap", [Y(0)]),
+			Q("UseMipMap", [iD(0)]),
 			Q("Filename", [Z(o)]),
 			Q("RelativeFilename", [Z(o)]),
 			Q("Content", [oD(r)])
@@ -52176,9 +52176,9 @@ function kD(e, t, n, r, i = [], a = {}) {
 			Z("")
 		], [
 			Q("Type", [Z("TextureVideoClip")]),
-			Q("Version", [Y(202)]),
+			Q("Version", [iD(202)]),
 			Q("TextureName", [Z(wD(a, "Texture"))]),
-			Q("Properties70", [], [dD("UseMaterial", "bool", "", "", Y(1))]),
+			Q("Properties70", [], [dD("UseMaterial", "bool", "", "", iD(1))]),
 			Q("Media", [Z(wD(a, "Video"))]),
 			Q("FileName", [Z(o)]),
 			Q("RelativeFilename", [Z(o)]),
@@ -52186,10 +52186,10 @@ function kD(e, t, n, r, i = [], a = {}) {
 			Q("ModelUVScaling", [aD(1), aD(1)]),
 			Q("Texture_Alpha_Source", [Z("None")]),
 			Q("Cropping", [
-				Y(0),
-				Y(0),
-				Y(0),
-				Y(0)
+				iD(0),
+				iD(0),
+				iD(0),
+				iD(0)
 			])
 		])), w.push(Q("C", [
 			Z("OO"),
@@ -52216,7 +52216,7 @@ function kD(e, t, n, r, i = [], a = {}) {
 			X(t),
 			Z(wD("Face", "Deformer")),
 			Z("BlendShape")
-		], [Q("Version", [Y(100)])])), k.push(Q("C", [
+		], [Q("Version", [iD(100)])])), k.push(Q("C", [
 			Z("OO"),
 			X(t),
 			X(l)
@@ -52229,7 +52229,7 @@ function kD(e, t, n, r, i = [], a = {}) {
 				Z(wD(i, "SubDeformer")),
 				Z("BlendShapeChannel")
 			], [
-				Q("Version", [Y(100)]),
+				Q("Version", [iD(100)]),
 				Q("DeformPercent", [aD(e.morphs.defaults[r] * 100)]),
 				Q("FullWeights", [cD([100])]),
 				Q("Properties70", [], [dD("DeformPercent", "Number", "", "A", aD(e.morphs.defaults[r] * 100))])
@@ -52238,7 +52238,7 @@ function kD(e, t, n, r, i = [], a = {}) {
 				Z(wD(i, "Geometry")),
 				Z("Shape")
 			], [
-				Q("Version", [Y(100)]),
+				Q("Version", [iD(100)]),
 				Q("Indexes", [sD(a)]),
 				Q("Vertices", [cD(o)]),
 				Q("Normals", [cD(Array(o.length).fill(0))])
@@ -52258,8 +52258,8 @@ function kD(e, t, n, r, i = [], a = {}) {
 			dD("Lcl Translation", "Lcl Translation", "", "A", aD(e[0]), aD(e[1]), aD(e[2])),
 			dD("Lcl Rotation", "Lcl Rotation", "", "A", aD(t[0]), aD(t[1]), aD(t[2])),
 			dD("Lcl Scaling", "Lcl Scaling", "", "A", aD(1), aD(1), aD(1)),
-			dD("DefaultAttributeIndex", "int", "Integer", "", Y(0)),
-			dD("InheritType", "enum", "", "", Y(1))
+			dD("DefaultAttributeIndex", "int", "Integer", "", iD(0)),
+			dD("InheritType", "enum", "", "", iD(1))
 		];
 		O.push(Q("NodeAttribute", [
 			X(s),
@@ -52270,7 +52270,7 @@ function kD(e, t, n, r, i = [], a = {}) {
 			Z(wD("Armature", "Model")),
 			Z("Null")
 		], [
-			Q("Version", [Y(232)]),
+			Q("Version", [iD(232)]),
 			Q("Properties70", [], h([
 				0,
 				0,
@@ -52314,12 +52314,12 @@ function kD(e, t, n, r, i = [], a = {}) {
 			X(d),
 			Z(wD(t, "Deformer")),
 			Z("Skin")
-		], [Q("Version", [Y(101)]), Q("Link_DeformAcuracy", [aD(50)])])), k.push(Q("C", [
+		], [Q("Version", [iD(101)]), Q("Link_DeformAcuracy", [aD(50)])])), k.push(Q("C", [
 			Z("OO"),
 			X(d),
 			X(l)
 		])), j = 1), n.forEach((e, t) => {
-			let { t: r, R: i } = $v(n, t);
+			let { t: r, R: i } = Qv(n, t);
 			O.push(Q("NodeAttribute", [
 				X(m[t]),
 				Z(wD(e.name, "NodeAttribute")),
@@ -52329,11 +52329,11 @@ function kD(e, t, n, r, i = [], a = {}) {
 				Z(wD(e.name, "Model")),
 				Z("LimbNode")
 			], [
-				Q("Version", [Y(232)]),
+				Q("Version", [iD(232)]),
 				Q("Properties70", [], h(r.map((e) => e * TD), DD(i))),
-				Q("MultiLayer", [Y(0)]),
-				Q("MultiTake", [Y(0)]),
-				Q("Shading", [iD(!0)]),
+				Q("MultiLayer", [iD(0)]),
+				Q("MultiTake", [iD(0)]),
+				Q("Shading", [rD(!0)]),
 				Q("Culling", [Z("CullingOff")])
 			])), k.push(Q("C", [
 				Z("OO"),
@@ -52346,13 +52346,13 @@ function kD(e, t, n, r, i = [], a = {}) {
 			]));
 			let s = ED(e.rot, e.head.map((e) => e * TD));
 			if (v.push(Q("PoseNode", [], [Q("Node", [X(p[t])]), Q("Matrix", [cD(s)])])), g[t].length && !o) {
-				let n = c(), r = Rv(e.rot), i = ED(r, Iv(r, e.head.map((e) => e * TD)).map((e) => -e));
+				let n = c(), r = Lv(e.rot), i = ED(r, Fv(r, e.head.map((e) => e * TD)).map((e) => -e));
 				O.push(Q("Deformer", [
 					X(n),
 					Z(wD(e.name, "SubDeformer")),
 					Z("Cluster")
 				], [
-					Q("Version", [Y(100)]),
+					Q("Version", [iD(100)]),
 					Q("UserData", [Z(""), Z("")]),
 					Q("Indexes", [sD(g[t])]),
 					Q("Weights", [cD(_[t])]),
@@ -52374,8 +52374,8 @@ function kD(e, t, n, r, i = [], a = {}) {
 			Z("BindPose")
 		], [
 			Q("Type", [Z("BindPose")]),
-			Q("Version", [Y(100)]),
-			Q("NbPoseNodes", [Y(v.length)]),
+			Q("Version", [iD(100)]),
+			Q("NbPoseNodes", [iD(v.length)]),
 			...v
 		])), A = n.length, M = n.length + 1;
 		for (let e of i) {
@@ -52432,7 +52432,7 @@ function kD(e, t, n, r, i = [], a = {}) {
 						Z("")
 					], [
 						Q("Default", [aD(i[0][t])]),
-						Q("KeyVer", [Y(4009)]),
+						Q("KeyVer", [iD(4009)]),
 						Q("KeyTime", [uD(a)]),
 						Q("KeyValueFloat", [lD(i.map((e) => e[t]))]),
 						Q("KeyAttrFlags", [sD([24836])]),
@@ -52490,7 +52490,7 @@ function kD(e, t, n, r, i = [], a = {}) {
 					Z("")
 				], [
 					Q("Default", [aD(s[0])]),
-					Q("KeyVer", [Y(4009)]),
+					Q("KeyVer", [iD(4009)]),
 					Q("KeyTime", [uD(a)]),
 					Q("KeyValueFloat", [lD(s)]),
 					Q("KeyAttrFlags", [sD([24836])]),
@@ -52513,64 +52513,64 @@ function kD(e, t, n, r, i = [], a = {}) {
 	let re = /* @__PURE__ */ new Date();
 	return CD([
 		Q("FBXHeaderExtension", [], [
-			Q("FBXHeaderVersion", [Y(1003)]),
-			Q("FBXVersion", [Y(SD)]),
-			Q("EncryptionType", [Y(0)]),
+			Q("FBXHeaderVersion", [iD(1003)]),
+			Q("FBXVersion", [iD(SD)]),
+			Q("EncryptionType", [iD(0)]),
 			Q("CreationTimeStamp", [], [
-				Q("Version", [Y(1e3)]),
-				Q("Year", [Y(re.getFullYear())]),
-				Q("Month", [Y(re.getMonth() + 1)]),
-				Q("Day", [Y(re.getDate())]),
-				Q("Hour", [Y(re.getHours())]),
-				Q("Minute", [Y(re.getMinutes())]),
-				Q("Second", [Y(re.getSeconds())]),
-				Q("Millisecond", [Y(0)])
+				Q("Version", [iD(1e3)]),
+				Q("Year", [iD(re.getFullYear())]),
+				Q("Month", [iD(re.getMonth() + 1)]),
+				Q("Day", [iD(re.getDate())]),
+				Q("Hour", [iD(re.getHours())]),
+				Q("Minute", [iD(re.getMinutes())]),
+				Q("Second", [iD(re.getSeconds())]),
+				Q("Millisecond", [iD(0)])
 			]),
 			Q("Creator", [Z("Ara 3D Gen character generator")])
 		]),
 		Q("FileId", [oD(vD)]),
 		Q("CreationTime", [Z(yD)]),
 		Q("Creator", [Z("Ara 3D Gen character generator")]),
-		Q("GlobalSettings", [], [Q("Version", [Y(1e3)]), Q("Properties70", [], [
-			dD("UpAxis", "int", "Integer", "", Y(1)),
-			dD("UpAxisSign", "int", "Integer", "", Y(1)),
-			dD("FrontAxis", "int", "Integer", "", Y(2)),
-			dD("FrontAxisSign", "int", "Integer", "", Y(1)),
-			dD("CoordAxis", "int", "Integer", "", Y(0)),
-			dD("CoordAxisSign", "int", "Integer", "", Y(1)),
-			dD("OriginalUpAxis", "int", "Integer", "", Y(1)),
-			dD("OriginalUpAxisSign", "int", "Integer", "", Y(1)),
+		Q("GlobalSettings", [], [Q("Version", [iD(1e3)]), Q("Properties70", [], [
+			dD("UpAxis", "int", "Integer", "", iD(1)),
+			dD("UpAxisSign", "int", "Integer", "", iD(1)),
+			dD("FrontAxis", "int", "Integer", "", iD(2)),
+			dD("FrontAxisSign", "int", "Integer", "", iD(1)),
+			dD("CoordAxis", "int", "Integer", "", iD(0)),
+			dD("CoordAxisSign", "int", "Integer", "", iD(1)),
+			dD("OriginalUpAxis", "int", "Integer", "", iD(1)),
+			dD("OriginalUpAxisSign", "int", "Integer", "", iD(1)),
 			dD("UnitScaleFactor", "double", "Number", "", aD(1)),
 			dD("OriginalUnitScaleFactor", "double", "Number", "", aD(1)),
 			dD("AmbientColor", "ColorRGB", "Color", "", aD(0), aD(0), aD(0)),
 			dD("DefaultCamera", "KString", "", "", Z("Producer Perspective")),
-			dD("TimeMode", "enum", "", "", Y(6)),
+			dD("TimeMode", "enum", "", "", iD(6)),
 			dD("TimeSpanStart", "KTime", "Time", "", X(0)),
 			dD("TimeSpanStop", "KTime", "Time", "", X(Math.max(OD, ...F.map((e) => e.stop)))),
 			dD("CustomFrameRate", "double", "Number", "", aD(30))
 		])]),
-		Q("Documents", [], [Q("Count", [Y(1)]), Q("Document", [
+		Q("Documents", [], [Q("Count", [iD(1)]), Q("Document", [
 			X(d),
 			Z("Scene"),
 			Z("Scene")
 		], [Q("Properties70", [], [dD("SourceObject", "object", "", ""), dD("ActiveAnimStackName", "KString", "", "", Z(""))]), Q("RootNode", [X(0)])])]),
 		Q("References"),
 		Q("Definitions", [], [
-			Q("Version", [Y(100)]),
-			Q("Count", [Y((o ? 1 : 3 + e.materials.length + D * 2) + (A ? A + 1 + M + j + +!o : 0) + te + ee * 2 + F.length * 2 + N + P)]),
-			Q("ObjectType", [Z("GlobalSettings")], [Q("Count", [Y(1)])]),
-			Q("ObjectType", [Z("Model")], [Q("Count", [Y(+!o + (A ? A + 1 : 0))])]),
-			...A ? [Q("ObjectType", [Z("NodeAttribute")], [Q("Count", [Y(M)])])] : [],
-			...!o && j + te + ee ? [Q("ObjectType", [Z("Deformer")], [Q("Count", [Y(j + te + ee)])])] : [],
-			...A && !o ? [Q("ObjectType", [Z("Pose")], [Q("Count", [Y(1)])])] : [],
+			Q("Version", [iD(100)]),
+			Q("Count", [iD((o ? 1 : 3 + e.materials.length + D * 2) + (A ? A + 1 + M + j + +!o : 0) + te + ee * 2 + F.length * 2 + N + P)]),
+			Q("ObjectType", [Z("GlobalSettings")], [Q("Count", [iD(1)])]),
+			Q("ObjectType", [Z("Model")], [Q("Count", [iD(+!o + (A ? A + 1 : 0))])]),
+			...A ? [Q("ObjectType", [Z("NodeAttribute")], [Q("Count", [iD(M)])])] : [],
+			...!o && j + te + ee ? [Q("ObjectType", [Z("Deformer")], [Q("Count", [iD(j + te + ee)])])] : [],
+			...A && !o ? [Q("ObjectType", [Z("Pose")], [Q("Count", [iD(1)])])] : [],
 			...F.length ? [
-				Q("ObjectType", [Z("AnimationStack")], [Q("Count", [Y(F.length)])]),
-				Q("ObjectType", [Z("AnimationLayer")], [Q("Count", [Y(F.length)])]),
-				Q("ObjectType", [Z("AnimationCurveNode")], [Q("Count", [Y(N)])]),
-				Q("ObjectType", [Z("AnimationCurve")], [Q("Count", [Y(P)])])
+				Q("ObjectType", [Z("AnimationStack")], [Q("Count", [iD(F.length)])]),
+				Q("ObjectType", [Z("AnimationLayer")], [Q("Count", [iD(F.length)])]),
+				Q("ObjectType", [Z("AnimationCurveNode")], [Q("Count", [iD(N)])]),
+				Q("ObjectType", [Z("AnimationCurve")], [Q("Count", [iD(P)])])
 			] : [],
-			...o ? [] : [Q("ObjectType", [Z("Geometry")], [Q("Count", [Y(1 + ee)])]), Q("ObjectType", [Z("Material")], [Q("Count", [Y(e.materials.length)])])],
-			...D && !o ? [Q("ObjectType", [Z("Texture")], [Q("Count", [Y(D)])]), Q("ObjectType", [Z("Video")], [Q("Count", [Y(D)])])] : []
+			...o ? [] : [Q("ObjectType", [Z("Geometry")], [Q("Count", [iD(1 + ee)])]), Q("ObjectType", [Z("Material")], [Q("Count", [iD(e.materials.length)])])],
+			...D && !o ? [Q("ObjectType", [Z("Texture")], [Q("Count", [iD(D)])]), Q("ObjectType", [Z("Video")], [Q("Count", [iD(D)])])] : []
 		]),
 		Q("Objects", [], o ? O : [
 			b,
@@ -52748,17 +52748,17 @@ function ID(e, t, n, r, i = [], a = {}) {
 			name: "Armature",
 			children: n
 		}), C.push(1), t.forEach((e, n) => {
-			let { t: r, R: i } = $v(t, n), a = t.map((e, t) => e.parent === n ? 2 + t : -1).filter((e) => e >= 0);
+			let { t: r, R: i } = Qv(t, n), a = t.map((e, t) => e.parent === n ? 2 + t : -1).filter((e) => e >= 0);
 			S.push({
 				name: e.name,
 				translation: r,
-				rotation: Uv(i),
+				rotation: Hv(i),
 				...a.length ? { children: a } : {}
 			});
 		});
 		let a = new Float32Array(t.length * 16);
 		t.forEach((e, t) => {
-			let n = Rv(e.rot), r = Iv(n, e.head).map((e) => -e);
+			let n = Lv(e.rot), r = Fv(n, e.head).map((e) => -e);
 			a.set([
 				n[0],
 				n[1],
@@ -52945,7 +52945,7 @@ function RD(e, t, n, r = "textures/") {
 		`# ${e.positions.length / 3} vertices`,
 		`mtllib ${n}`,
 		`o ${t}`
-	], a = bE(e), o = e.normals, s = e.uvs;
+	], a = yE(e), o = e.normals, s = e.uvs;
 	for (let e = 0; e < a.length; e += 3) i.push(`v ${LD(a[e])} ${LD(a[e + 1])} ${LD(a[e + 2])}`);
 	for (let e = 0; e < s.length; e += 2) i.push(`vt ${LD(s[e])} ${LD(s[e + 1])}`);
 	for (let e = 0; e < o.length; e += 3) i.push(`vn ${LD(o[e])} ${LD(o[e + 1])} ${LD(o[e + 2])}`);
@@ -53021,7 +53021,7 @@ var zD = {
 //#endregion
 //#region ../vendor/3d-gen/src/export/plan.ts
 function UD(e, t) {
-	let n = WT.get(e), r = n.pack && UT.some((e) => e !== n && e.name === n.name) ? `${n.name} (${n.pack.name})` : n.name;
+	let n = UT.get(e), r = n.pack && HT.some((e) => e !== n && e.name === n.name) ? `${n.name} (${n.pack.name})` : n.name;
 	return t.loopSuffix && n.loop ? `${r}-loop` : r;
 }
 var WD = {
@@ -53035,7 +53035,7 @@ function GD(e) {
 function KD(e, t) {
 	let n = [], r = GD(e.params.name), i = t.mode;
 	i !== "static" && !e.rig && (n.push("This character has no rig (skeleton set to \"none\"), so it exports as a static model."), i = "static"), t.format === "obj" && i !== "static" && (n.push("OBJ cannot store skeletons or animations: exporting a static OBJ. Pick GLB or FBX to keep the rig."), i = "static");
-	let a = i === "animated" ? t.clips.filter((e) => WT.has(e)) : [];
+	let a = i === "animated" ? t.clips.filter((e) => UT.has(e)) : [];
 	i === "animated" && !a.length && (n.push("No animations selected: exporting the rigged model only."), i = "rigged");
 	let o = t.format === "all" ? i === "static" ? [
 		"glb",
@@ -53043,11 +53043,11 @@ function KD(e, t) {
 		"obj"
 	] : ["glb", "fbx"] : [t.format];
 	t.format === "all" && i !== "static" && n.push("OBJ is left out of \"All formats\" because it cannot hold the rig.");
-	let s = xE(e.mesh).toLocaleString(), c = new Set(e.mesh.materials.flatMap((e) => [
+	let s = bE(e.mesh).toLocaleString(), c = new Set(e.mesh.materials.flatMap((e) => [
 		e.map,
 		e.normalMap,
 		e.roughnessMap
-	]).filter(Boolean)).size, l = e.rig, u = l ? `${l.bones.length}-bone ${kv[l.type].split(" —")[0].split(" (")[0].toLowerCase()}, ${l.restPose}-pose bind` : "", d = (e) => UD(e, t), f = (e) => e.map(d).join(", "), p = i === "animated" && t.packaging === "separate", m = e.weapon, h = m ? Fl[m.id] : "", g = !!m && t.weaponFile === "separate" && o.some((e) => e !== "obj"), _ = [];
+	]).filter(Boolean)).size, l = e.rig, u = l ? `${l.bones.length}-bone ${Ov[l.type].split(" —")[0].split(" (")[0].toLowerCase()}, ${l.restPose}-pose bind` : "", d = (e) => UD(e, t), f = (e) => e.map(d).join(", "), p = i === "animated" && t.packaging === "separate", m = e.weapon, h = m ? Fl[m.id] : "", g = !!m && t.weaponFile === "separate" && o.some((e) => e !== "obj"), _ = [];
 	for (let e of o) {
 		let n = o.length > 1 || p || e === "obj", l = (t) => n && o.length > 1 ? `${e}/${t}` : t;
 		if (e === "obj") {
@@ -53085,7 +53085,7 @@ function KD(e, t) {
 			meshless: !1,
 			desc: `${h} prop · static · origin at the grip: parent it to the ${m.id === "grenade" ? "Grenade" : "WeaponR"} bone with zero offset`
 		}), p) for (let n of a) {
-			let i = WT.get(n);
+			let i = UT.get(n);
 			_.push({
 				path: l(`${r}@${n}.${e}`),
 				kind: "clip",
@@ -53101,7 +53101,7 @@ function KD(e, t) {
 		let s = i === "animated" ? void 0 : t.vehiclePreviewClip, c = e.params.vehicle === "auto" ? _l.filter((e) => a.some((t) => bl[t] === e) || s && bl[s] === e) : [e.params.vehicle];
 		if (!l) n.push("Vehicle props need a character skeleton for fitting. Choose a rig to include them.");
 		else for (let t of c) {
-			let n = a.filter((n) => e.params.vehicle === "auto" ? bl[n] === t : Nl(t, n) === t), c = Ml(t) ? [!1, !0].map((e) => n.find((n) => jl(n) === e && bl[n] === t && !WT.get(n).vehicleTransition) ?? n.find((t) => jl(t) === e)).filter((e) => !!e) : n.slice(0, 1);
+			let n = a.filter((n) => e.params.vehicle === "auto" ? bl[n] === t : Nl(t, n) === t), c = Ml(t) ? [!1, !0].map((e) => n.find((n) => jl(n) === e && bl[n] === t && !UT.get(n).vehicleTransition) ?? n.find((t) => jl(t) === e)).filter((e) => !!e) : n.slice(0, 1);
 			for (let e of c.length ? c : s && Nl(t, s) === t ? [s] : [xl[t]]) {
 				let a = Ml(t) ? `${t}_${jl(e) ? "passenger" : "driver"}` : t, s = i === "animated" && c.includes(e), l = n.filter((n) => !Ml(t) || jl(n) === jl(e));
 				for (let n of o) _.push({
@@ -53133,7 +53133,7 @@ function KD(e, t) {
 		});
 		s.length && n.push("Stage props share the character's origin where the clip starts. Play climbing clips with root motion and the hands and feet stay on the prop.");
 	}
-	i === "animated" && t.rootMotion && a.some((e) => WT.get(e).travel) && n.push("Root motion on: walk/run/strafe clips move the hips forward or sideways instead of playing in place."), i === "animated" && t.loopSuffix && a.some((e) => WT.get(e).loop) && n.push("Looping clips are named \"…-loop\", which Godot imports as looping automatically."), m && i !== "static" && !g && n.push(m.id === "grenade" ? "The grenade is skinned to the Grenade root: it follows WeaponR until release, then animates independently. Attach a separately exported grenade to Grenade to retain its thrown motion." : `The ${h.toLowerCase()} is skinned to the WeaponR bone (child of the right hand). To swap weapons in-engine, export it as a separate file and attach props to WeaponR.`), m && i === "static" && !g && n.push(`The ${h.toLowerCase()} is part of the static mesh, in the rest-pose hand.`), m && t.weaponFile === "separate" && o.includes("obj") && n.push("OBJ keeps the weapon in the mesh (no separate prop file for OBJ)."), p && !t.clipMesh && n.push("Clip files hold only the skeleton + animation (Unity \"model@clip\" convention): import the model first, then the clips onto its skeleton.");
+	i === "animated" && t.rootMotion && a.some((e) => UT.get(e).travel) && n.push("Root motion on: walk/run/strafe clips move the hips forward or sideways instead of playing in place."), i === "animated" && t.loopSuffix && a.some((e) => UT.get(e).loop) && n.push("Looping clips are named \"…-loop\", which Godot imports as looping automatically."), m && i !== "static" && !g && n.push(m.id === "grenade" ? "The grenade is skinned to the Grenade root: it follows WeaponR until release, then animates independently. Attach a separately exported grenade to Grenade to retain its thrown motion." : `The ${h.toLowerCase()} is skinned to the WeaponR bone (child of the right hand). To swap weapons in-engine, export it as a separate file and attach props to WeaponR.`), m && i === "static" && !g && n.push(`The ${h.toLowerCase()} is part of the static mesh, in the rest-pose hand.`), m && t.weaponFile === "separate" && o.includes("obj") && n.push("OBJ keeps the weapon in the mesh (no separate prop file for OBJ)."), p && !t.clipMesh && n.push("Clip files hold only the skeleton + animation (Unity \"model@clip\" convention): import the model first, then the clips onto its skeleton.");
 	let v = _.length > 1 || _[0].kind === "obj";
 	v && (e.imported || _.push({
 		path: `${r}.params.json`,
@@ -53250,7 +53250,7 @@ var $ = (e = 0, t = 0, n = 0) => new U(e, t, n), XD = class {
 		}));
 	}
 	fromFrame(e) {
-		let t = this.animator.positions(e), n = this.rig.bones, r = (e) => n.findIndex((t) => t.name === Cv(this.rig.type, e)), i = (e) => {
+		let t = this.animator.positions(e), n = this.rig.bones, r = (e) => n.findIndex((t) => t.name === Sv(this.rig.type, e)), i = (e) => {
 			let n = r(e);
 			if (n < 0) throw Error(`Vehicle needs ${e} on its rider.`);
 			return $(...t[n]);
@@ -53819,11 +53819,11 @@ function aO(e) {
 	e.ellipsoid($(0, .12 * t, 0), $(.91 * t, .4 * t, .78 * t), e.paint, b), e.box($(0, .39 * t, -.12 * t), $(1.15 * t, .12 * t, .8 * t), e.paint, b), e.tube($(0, .22 * t, .48 * t), $(0, .22 * t, 3.55 * t), .085 * t, e.paint, b), e.tube($(0, .22 * t, 3.5 * t), $(0, .22 * t, 3.82 * t), .115 * t, e.dark, b), e.tube($(i - .67 * t, a + .3 * t, r - 1.7 * t), $(i - .67 * t, a + 1.45 * t, r - 1.7 * t), .009 * t, e.dark), rO(e);
 }
 function oO(e, t) {
-	let n = e.fit.scale, r = e.fit.fromFrame(e.fit.animator.frame(WT.get("gun_tank"), 0, {
+	let n = e.fit.scale, r = e.fit.fromFrame(e.fit.animator.frame(UT.get("gun_tank"), 0, {
 		vehicleLift: e.fit.lift,
 		weaponPose: "hidden",
 		vehicleMotion: !1
-	})), i = r.left.clone().add(r.right).multiplyScalar(.5).clone().add($(0, -.05 * n, (rS.pivot - .4) * n)), a = -(rS.pivot - .4) * n, o = e.dark;
+	})), i = r.left.clone().add(r.right).multiplyScalar(.5).clone().add($(0, -.05 * n, (nS.pivot - .4) * n)), a = -(nS.pivot - .4) * n, o = e.dark;
 	e.tube($(i.x, t, i.z), i.clone().add($(0, -.02 * n, 0)), .035 * n, o);
 	let s = e.component("Tank_gun", i), c = .05 * n;
 	for (let t of [-1, 1]) e.tube($(t * .11 * n, c - .06 * n, a), $(t * .11 * n, c + .06 * n, a), .016 * n, e.rubber, s);
@@ -53904,7 +53904,7 @@ cl();
 var lO = (e) => new U(e[0], e[1], e[2]);
 function uO(e, t) {
 	let n = (n) => {
-		let r = e.bones.findIndex((t) => t.name === Cv(e.type, n));
+		let r = e.bones.findIndex((t) => t.name === Sv(e.type, n));
 		return r >= 0 ? lO(t[r]) : void 0;
 	}, r = (e) => {
 		let t = n(`${e}Foot`), r = n(`${e}ToeBase`);
@@ -55134,7 +55134,7 @@ function IO(e, t, n, r = 2.2) {
 	return AO(a, 24);
 }
 function LO(e) {
-	let t = e.fit.scale, n = Sx.duration, r = Math.min(...e.fit.samples.map((r, i) => r.hip.y - Tx(i * n / e.fit.samples.length) * t)) - .08 * t, i = e.fit.average("hip").z, a = (e, n) => $(0, r + e * t, i + n * t), o = MO([
+	let t = e.fit.scale, n = xx.duration, r = Math.min(...e.fit.samples.map((r, i) => r.hip.y - wx(i * n / e.fit.samples.length) * t)) - .08 * t, i = e.fit.average("hip").z, a = (e, n) => $(0, r + e * t, i + n * t), o = MO([
 		[
 			-.88,
 			-.17,
@@ -55226,7 +55226,7 @@ function LO(e) {
 		};
 	}, c = .31 * t;
 	for (let [r, a] of e.fit.samples.entries()) for (let [o, l] of [[a.kneeLeft, a.footLeft], [a.kneeRight, a.footRight]]) {
-		let u = Tx(r * n / e.fit.samples.length) * t;
+		let u = wx(r * n / e.fit.samples.length) * t;
 		for (let e = 0; e <= 12; e++) {
 			let n = e / 12, r = e < 6 ? a.hip.clone().lerp(o, .35 + n * 1.3) : o.clone().lerp(l, (e - 6) / 6), d = (e < 6 ? .075 : e < 8 ? .058 : .048) * t + .012 * t, f = s((r.z - i) / t, 1), p = (r.y - u - f.c.y) / f.b;
 			if (Math.abs(p) >= 1) continue;
@@ -55484,7 +55484,7 @@ function LO(e) {
 			r.setXYZ(n, r.getX(n), i, r.getZ(n) * (1.12 - .12 * a) - (.065 + .02 * a) * t);
 		}
 		return n.computeVertexNormals(), n;
-	}, oe = $(0, .068 * t, -.085 * t), se = .1 * t, ce = Sx.speed * Sx.duty * Sx.duration * t, I = [
+	}, oe = $(0, .068 * t, -.085 * t), se = .1 * t, ce = xx.speed * xx.duty * xx.duration * t, I = [
 		[
 			!0,
 			1,
@@ -55662,13 +55662,13 @@ function LO(e) {
 	}, fe = new Ua(), pe = new Ua(), me = new Da(), he = new Ua();
 	e.updates.push((r, i) => {
 		let a = 1 - (e.group.userData.parkedWeight ?? 0), o = PO(i / n);
-		fe.makeTranslation(0, Tx(i) * t * a, 0).multiply(he.makeTranslation(g.x, g.y, g.z)).multiply(new Ua().makeRotationX(-Ex(i) * a)).multiply(he.clone().makeTranslation(-g.x, -g.y, -g.z));
+		fe.makeTranslation(0, wx(i) * t * a, 0).multiply(he.makeTranslation(g.x, g.y, g.z)).multiply(new Ua().makeRotationX(-Tx(i) * a)).multiply(he.clone().makeTranslation(-g.x, -g.y, -g.z));
 		let s = (e, t, n) => {
 			e.position.copy(n).applyMatrix4(t), e.quaternion.setFromRotationMatrix(t);
 		};
-		s(_, fe, g), pe.copy(fe).multiply(he.makeTranslation(x.x, x.y, x.z)).multiply(new Ua().makeRotationX(.035 * a * Math.cos(4 * Math.PI * (o - Sx.duty / 2)))).multiply(new Ua().makeTranslation(-x.x, -x.y, -x.z)), s(M, pe, x), s(re, fe, re.userData.rest ??= re.position.clone()), re.quaternion.multiply(me.setFromEuler(new $a(.58 + .14 * a + .05 * a * Math.sin(4 * Math.PI * o), 0, .06 * a * Math.sin(2 * Math.PI * o)))), ie.slice(1).forEach((e, t) => e.rotation.set(-.2 + .05 * t * (1 - a * .3) + .05 * a * Math.sin(4 * Math.PI * o - .9 * (t + 1)), 0, .09 * a * Math.sin(2 * Math.PI * o - .7 * (t + 1))));
+		s(_, fe, g), pe.copy(fe).multiply(he.makeTranslation(x.x, x.y, x.z)).multiply(new Ua().makeRotationX(.035 * a * Math.cos(4 * Math.PI * (o - xx.duty / 2)))).multiply(new Ua().makeTranslation(-x.x, -x.y, -x.z)), s(M, pe, x), s(re, fe, re.userData.rest ??= re.position.clone()), re.quaternion.multiply(me.setFromEuler(new $a(.58 + .14 * a + .05 * a * Math.sin(4 * Math.PI * o), 0, .06 * a * Math.sin(2 * Math.PI * o)))), ie.slice(1).forEach((e, t) => e.rotation.set(-.2 + .05 * t * (1 - a * .3) + .05 * a * Math.sin(4 * Math.PI * o - .9 * (t + 1)), 0, .09 * a * Math.sin(2 * Math.PI * o - .7 * (t + 1))));
 		for (let e of I) {
-			let n = PO(o - e.phase), r = Sx.duty, i = (n) => {
+			let n = PO(o - e.phase), r = xx.duty, i = (n) => {
 				if (n < r) {
 					let e = n / r;
 					return {
@@ -56519,7 +56519,7 @@ var mk = class {
 	bicycle;
 	constructor(e, t, n, r, i, a) {
 		this.id = e, this.clip = r, this.fitOptions = a;
-		let o = WT.get(sr(r.id));
+		let o = UT.get(sr(r.id));
 		if (this.fit = new XD(t, n, o, e, Al(i)), this.lift = this.fit.lift, e === "bicycle") this.bicycle = new dO(t, n, o, Al(i)), this.group = this.bicycle.group, this.group.userData.component = !0;
 		else {
 			let t = this.kit = new ZD(Al(i), this.fit);
@@ -56551,14 +56551,14 @@ var mk = class {
 				let e = g ? g.left.clone().add(g.right).multiplyScalar(.5) : void 0;
 				t.rotation.y = e ? Math.atan2(-(e.x - t.position.x), -(e.z - t.position.z)) : 0;
 			}
-			t.name === "Muzzle_flash" && (t.visible = c === "gun" && iS(e) && Math.floor(e * 24) % 2 == 0);
+			t.name === "Muzzle_flash" && (t.visible = c === "gun" && rS(e) && Math.floor(e * 24) % 2 == 0);
 		}), u && (n = u.distance), n !== void 0 && this.group.traverse((e) => {
 			e.userData.wheelRadius && (e.rotation.x = n / e.userData.wheelRadius);
 		}), r.vehicleStunt) {
-			let t = xv(this.id, e, r.duration, this.fit.scale);
+			let t = bv(this.id, e, r.duration, this.fit.scale);
 			this.stuntRoot.quaternion.set(...t.rotation), this.stuntRoot.position.set(...t.translation);
 		} else if (c === "crash") {
-			let t = Sv(this.id, e, this.fit.scale);
+			let t = xv(this.id, e, this.fit.scale);
 			this.stuntRoot.quaternion.set(...t.rotation), this.stuntRoot.position.set(...t.translation);
 		} else u ? (this.stuntRoot.quaternion.set(...u.rotation), this.stuntRoot.position.set(u.translation[0], u.translation[1], u.translation[2] + Xn(r.id, e))) : (this.stuntRoot.quaternion.identity(), this.stuntRoot.position.set(0, 0, 0));
 		this.id === "jet" && this.setFlight(u?.retract ?? 0, u ? u.throttle : s || i ? 0 : .15), this.group.updateMatrixWorld(!0);
@@ -56707,7 +56707,7 @@ function _k(e, t, n) {
 function vk(e, t, n = !0, r = 0) {
 	let i = new vo(), a = t;
 	if (e === "ladder") {
-		let e = hk(), t = n ? -.6 : 0, r = n ? 6 : 4, o = (Pw.width / 2 + .03) * a;
+		let e = hk(), t = n ? -.6 : 0, r = n ? 6 : 4, o = (Nw.width / 2 + .03) * a;
 		for (let n of [-o, o]) i.add(_k([
 			.035 * a,
 			r * a,
@@ -56715,21 +56715,21 @@ function vk(e, t, n = !0, r = 0) {
 		], [
 			n,
 			(t + r / 2) * a,
-			Pw.plane * a
+			Nw.plane * a
 		], e));
-		for (let s = Pw.first - (n ? 2 : 1) * Pw.rung; s < t + r - .1; s += Pw.rung) {
+		for (let s = Nw.first - (n ? 2 : 1) * Nw.rung; s < t + r - .1; s += Nw.rung) {
 			let t = new Bs(new Us(.016 * a, .016 * a, 2 * o, 12), e);
-			t.rotation.z = Math.PI / 2, t.position.set(0, s * a, Pw.plane * a), t.castShadow = !0, i.add(t);
+			t.rotation.z = Math.PI / 2, t.position.set(0, s * a, Nw.plane * a), t.castShadow = !0, i.add(t);
 		}
-		i.userData.repeat = Pw.rung * a;
+		i.userData.repeat = Nw.rung * a;
 	} else if (e === "obstacle") i.add(_k([
 		1.4 * a,
-		Hw.height * a,
-		Hw.depth * a
+		Vw.height * a,
+		Vw.depth * a
 	], [
 		0,
-		Hw.height / 2 * a,
-		(Hw.near + Hw.depth / 2) * a
+		Vw.height / 2 * a,
+		(Vw.near + Vw.depth / 2) * a
 	], gk()));
 	else if (e === "football") {
 		let e = new vo(), t = HD * a, n = new Cc({
@@ -56752,24 +56752,24 @@ function vk(e, t, n = !0, r = 0) {
 		}
 		s.dispose(), e.name = "football", e.position.set(0, t, .4 * a), i.add(e), i.userData.ball = e;
 	} else if (e === "cover") i.add(_k([
-		rx.width * a,
-		rx.height * a,
-		rx.depth * a
+		nx.width * a,
+		nx.height * a,
+		nx.depth * a
 	], [
 		0,
-		rx.height / 2 * a,
-		(rx.near + r + rx.depth / 2) * a
+		nx.height / 2 * a,
+		(nx.near + r + nx.depth / 2) * a
 	], gk()));
 	else {
 		let e = 1.2;
 		i.add(_k([
 			3 * a,
-			Jw.top * a,
+			qw.top * a,
 			e * a
 		], [
 			0,
-			Jw.top / 2 * a,
-			(Jw.face + e / 2) * a
+			qw.top / 2 * a,
+			(qw.face + e / 2) * a
 		], gk()));
 	}
 	return i;
@@ -56814,7 +56814,7 @@ function yk(e, t) {
 //#region ../vendor/3d-gen/src/export/index.ts
 var bk = "Character assets derive from MakeHuman (makehumancommunity.org), released as\nCC0 1.0 (public domain) by Data Collection AB, Joel Palmius and Jonas Hauquier.\nFree for commercial and non-commercial use, no attribution required.\n\nThe Walk, Slouch walk, Run, Strafe left/right, Jump, Low punch, Cry and the chair (sit down,\nsit idle, stand up) animations are retargeted from the CMU Graphics Lab Motion Capture\nDatabase (mocap.cs.cmu.edu; created with funding from NSF EIA-0196217). They may be used in\ncommercial and non-commercial products; the motion data itself may not be resold on its own.\n";
 async function xk(e, t, n = !1) {
-	let r = tD(t.mesh), i = await Promise.all(r.map((t) => e.texture(t, n)));
+	let r = eD(t.mesh), i = await Promise.all(r.map((t) => e.texture(t, n)));
 	return new Map(r.map((e, t) => [e, i[t]]));
 }
 function Sk(e) {
@@ -56829,7 +56829,7 @@ function Sk(e) {
 			parent: e.parent >= 0 ? t.bones[e.parent].name : null,
 			head: e.head.map((e) => +e.toFixed(5)),
 			tail: e.tail.map((e) => +e.toFixed(5)),
-			rotation: Uv(e.rot).map((e) => +e.toFixed(6))
+			rotation: Hv(e.rot).map((e) => +e.toFixed(6))
 		}))
 	};
 }
@@ -56856,10 +56856,10 @@ function Ck(e, t) {
 async function wk(e, t, n, r = {}) {
 	let i = GD(t.params.name), a = [...new Set(n.files.flatMap((e) => e.clips))].length + n.files.length + +!!n.zipped, o = 0, s = (e) => r.onProgress?.(e, Math.min(1, o++ / a));
 	s("Loading textures"), o = 0;
-	let c = await xk(e, t, r.smallTextures), l = t.rig ? new yE(t.rig, t.face) : null, u = t.rig ? Math.max(...t.rig.bones.flatMap((e) => [e.head[1], e.tail[1]])) / 1.8 : 1, d = /* @__PURE__ */ new Map(), f = (e) => e.map((e) => {
+	let c = await xk(e, t, r.smallTextures), l = t.rig ? new vE(t.rig, t.face) : null, u = t.rig ? Math.max(...t.rig.bones.flatMap((e) => [e.head[1], e.tail[1]])) / 1.8 : 1, d = /* @__PURE__ */ new Map(), f = (e) => e.map((e) => {
 		let i = d.get(e);
 		if (!i) {
-			let a = WT.get(e);
+			let a = UT.get(e);
 			s(`Baking ${a.name}`);
 			let o = Nl(t.params.vehicle, e);
 			i = {
@@ -56884,7 +56884,7 @@ async function wk(e, t, n, r = {}) {
 		}
 		if (e.kind === "meta") return e.path.endsWith(".params.json") ? xe(JSON.stringify(t.params, null, 2)) : e.path.endsWith(".rig.json") ? xe(JSON.stringify(Sk(t), null, 1)) : e.path === "README.txt" ? xe(Ck(t, n)) : e.path === "LICENSE.txt" ? xe(bk) : r.previewPng ?? /* @__PURE__ */ new Uint8Array();
 		if (e.kind === "vehicle") {
-			let r = new mk(e.vehicleId, t.rig, l, WT.get(e.vehicleClip), t.params.vehicleStyle);
+			let r = new mk(e.vehicleId, t.rig, l, UT.get(e.vehicleClip), t.params.vehicleStyle);
 			try {
 				let { mesh: t, rig: a, bake: o } = r.asset(), s = `${i}_${e.vehicleId}`;
 				if (e.format === "obj") {
@@ -56895,7 +56895,7 @@ async function wk(e, t, n, r = {}) {
 					};
 				}
 				let c = e.format === "glb" ? ID : kD, l = e.clips.map((e) => ({
-					...o(WT.get(e)),
+					...o(UT.get(e)),
 					name: UD(e, n.settings)
 				}));
 				return c(t, s, /* @__PURE__ */ new Map(), e.rigged ? a : void 0, l, {});
@@ -56915,8 +56915,8 @@ async function wk(e, t, n, r = {}) {
 			return (e.format === "glb" ? ID : kD)(t, n, /* @__PURE__ */ new Map(), void 0, [], {});
 		}
 		let a = e.format === "glb" ? ID : kD;
-		if (e.kind === "prop") return a(rD(t), `${i}_${t.weapon.id}`, /* @__PURE__ */ new Map(), void 0, [], {});
-		let o = n.files.some((e) => e.kind === "prop") ? nD(t) : t.mesh, d = e.rigged ? t.rig : void 0, p = d && e.clips.length ? f(e.clips) : [];
+		if (e.kind === "prop") return a(nD(t), `${i}_${t.weapon.id}`, /* @__PURE__ */ new Map(), void 0, [], {});
+		let o = n.files.some((e) => e.kind === "prop") ? tD(t) : t.mesh, d = e.rigged ? t.rig : void 0, p = d && e.clips.length ? f(e.clips) : [];
 		return a(o, i, e.meshless ? /* @__PURE__ */ new Map() : c, d, p, { meshless: e.meshless });
 	};
 	if (!n.zipped) {
@@ -57015,8 +57015,8 @@ function kk(e) {
 			color2: "#000000",
 			preserveUnderJacket: !0,
 			build: (t) => jk(e.id, t.body.coords, t.faceVerts.length / 4, i, e.slot === "top" || e.slot === "acc" ? t.worn : void 0, (e) => t.body.joint(e))
-		}, a = P_.findIndex((e) => e.id === t);
-		a >= 0 ? P_.splice(a, 1, r) : P_.push(r), H_.set(t, r);
+		}, a = N_.findIndex((e) => e.id === t);
+		a >= 0 ? N_.splice(a, 1, r) : N_.push(r), V_.set(t, r);
 	}
 }
 var Ak = .06;
@@ -57159,9 +57159,1129 @@ function jk(e, t, n, r, i, a) {
 	});
 }
 //#endregion
-//#region tools/character/ara-ext/worker.ts
-var Mk = (e, t = []) => self.postMessage(e, t);
-async function Nk(e) {
+//#region tools/character/ara-ext/boots.ts
+var Mk = "btr_sheepskin_boots", Nk = R(21), Pk = 40, Fk = (e) => {
+	let t = Math.max(0, Math.min(1, e));
+	return t * t * (3 - 2 * t);
+}, Ik = (e) => {
+	let t = [
+		0,
+		0,
+		0
+	];
+	for (let n of e) t = z.add(t, z.scale(n, 1 / e.length));
+	return t;
+};
+function Lk(e, t) {
+	let n = Hf(e, t, {
+		margin: R(1.25),
+		toeH: R(6.4),
+		instep: R(1.9),
+		toe: R(1.5),
+		heel: R(1.3),
+		collarRise: R(2.6),
+		toeFrom: .66
+	});
+	if (!n) return null;
+	let { minY: r, sx0: i, sx1: a, world: o, collarY: s } = n, c = a - i, { level: l, zMid: u } = Uf(n, R(1.45), .75), d = r + R(.9), f = r - R(2.1), p = [
+		l(d, R(.3)),
+		l(d - R(.2), 0),
+		l(f + R(.5), 0),
+		l(f + R(.12), R(.25)),
+		l(f, R(.6))
+	], m = st(B([
+		ot(p, {
+			closedAround: !0,
+			tileU: .12,
+			tileV: .05
+		}),
+		Wf(p[0], !0),
+		Wf(p[p.length - 1], !1)
+	]), o(i + c / 2, r - R(.5), u)), h = e.verts(L.lowerleg, t).map((t) => e.p(t)), g = e.verts(L.foot, t).map((t) => e.p(t)), _ = e.joint(`foot${t > 0 ? ".L" : ".R"}____head`), v = s - R(2.2), y = _[1] + Nk, b = [], x = [];
+	for (let n = 0; n <= 12; n++) {
+		let r = n / 12, i = v + (y - v) * r, a = i < s + R(1) ? [...h, ...g.filter((e) => e[1] > i - R(1.5))] : h, o = null;
+		for (let t of [
+			1.6,
+			3,
+			5,
+			8
+		]) if (o = at(a, Qd(e, i), {
+			slab: R(t),
+			samples: Pk,
+			offset: R(1.7)
+		})) break;
+		if (!o) return null;
+		let c = Ik(o), l = R(5.7) + R(.5) * r, u = 0, d = o.map((e) => {
+			let a = [
+				e[0] - c[0],
+				0,
+				e[2] - c[2]
+			], o = Math.hypot(a[0], a[2]) || 1e-6, s = R(.28) * Math.sin(i / R(1.9) + Ye(a[0] * 3 + t * 5, a[2] * 3, i * 3) * 5) * Math.sin(Math.PI * Math.min(1, r * 1.15)), d = (Math.max(o, l) + s) * (n === 0 ? .72 : 1);
+			return u = Math.max(u, d), [
+				c[0] + a[0] / o * d,
+				i,
+				c[2] + a[2] / o * d
+			];
+		});
+		b.push(d), x.push({
+			y: i,
+			c,
+			r: u + (n >= 11 ? R(1.3) : 0)
+		});
+	}
+	let S = st(ot(b, {
+		closedAround: !0,
+		tileU: .12,
+		tileV: .12
+	}), [
+		x[0].c[0],
+		(v + y) / 2,
+		x[0].c[2]
+	]), C = V(b[12].map((e) => [
+		e[0],
+		e[1] + R(.3),
+		e[2]
+	]), R(1), !0, 8), w = b[2].map((e) => {
+		let t = x[2].c;
+		return z.madd(e, z.norm([
+			e[0] - t[0],
+			0,
+			e[2] - t[2]
+		]), R(.08));
+	}), T = 0;
+	for (let e = 1; e < Pk; e++) b[0][e][2] < b[0][T][2] && (T = e);
+	let E = b.map((e, t) => z.madd(e[T], z.norm([
+		e[T][0] - x[t].c[0],
+		0,
+		e[T][2] - x[t].c[2]
+	]), R(.08))), D = B([V(w, R(.13), !0, 4), V(E, R(.13), !1, 4)]);
+	return {
+		upper: n.upper,
+		sole: m,
+		shaft: S,
+		cuff: C,
+		seams: D,
+		mid: n.mid,
+		rings: x,
+		top: y,
+		rest: s + R(.6)
+	};
+}
+var Rk = /* @__PURE__ */ new WeakMap();
+function zk(e) {
+	let t = Rk.get(e);
+	return t || Rk.set(e, t = [Lk(e, 1), Lk(e, -1)]), t;
+}
+function Bk(e) {
+	let t = e.body, n = zk(t).filter((e) => !!e);
+	if (n.length < 2) return [];
+	let r = Math.min(n[0].top, n[1].top), i = K("Sheepskin boot", null, {
+		color: "#f3f0e9",
+		roughness: .97
+	}), a = (e, t, r = {}) => {
+		let i = B(n.map(e));
+		return {
+			mesh: i,
+			material: t,
+			skinAt: Kf(i, n.map((e) => e.mid)),
+			...r
+		};
+	};
+	return [
+		a((e) => e.upper, i, { hides: fp(e, (e, t) => e.region === L.foot || e.region === L.lowerleg && t < r - R(1.5)) }),
+		a((e) => e.sole, K("Sheepskin boot sole", null, {
+			color: "#ece8df",
+			roughness: .9
+		}), { ground: !0 }),
+		{
+			mesh: B(n.map((e) => e.shaft)),
+			material: i
+		},
+		{
+			mesh: B(n.map((e) => e.cuff)),
+			material: K("Sheepskin boot fleece", null, {
+				color: "#fbf9f4",
+				roughness: 1
+			})
+		},
+		{
+			mesh: B(n.map((e) => e.seams)),
+			material: K("Sheepskin boot seams", null, {
+				color: "#e2ddd2",
+				roughness: .9
+			})
+		}
+	];
+}
+var Vk = !1, Hk = (e) => {
+	Vk = e;
+};
+function Uk(e, t) {
+	let n = zk(e);
+	for (let e of t) {
+		let t = e.mesh.positions;
+		for (let e of [1, -1]) {
+			let r = n[e > 0 ? 0 : 1];
+			if (!r) continue;
+			let i = r.rest + R(13), a = Infinity;
+			for (let n = 0; n < t.length; n += 3) t[n] * e > 0 && t[n + 1] < i && (a = Math.min(a, t[n + 1]));
+			a < r.rest || (a = r.rest);
+			let o = (i - r.rest) / (i - a);
+			for (let n = 0; n < t.length; n += 3) {
+				if (t[n] * e <= 0 || t[n + 1] > r.top + R(10)) continue;
+				let s = t[n + 1], c = 0;
+				if (s < i) {
+					let e = (i - s) / (i - a);
+					s = i - (i - s) * o, c = Math.min(1, (1 - o) * 2.6) * Math.min(1, e * 2.5);
+				}
+				let l = r.rings, u = 0;
+				for (; u < l.length - 2 && l[u + 1].y < s;) u++;
+				let d = Math.max(0, Math.min(1, (s - l[u].y) / (l[u + 1].y - l[u].y))), f = l[u].c[0] + (l[u + 1].c[0] - l[u].c[0]) * d, p = l[u].c[2] + (l[u + 1].c[2] - l[u].c[2]) * d, m = l[u].r + (l[u + 1].r - l[u].r) * d, h = t[n] - f, g = t[n + 2] - p, _ = Math.hypot(h, g) || 1e-6, v = Math.atan2(h, g), y = c * (R(.4) + R(1.7) * (.5 + .5 * Math.sin(s / R(1.15) + Ye(Math.sin(v) * 2 + e * 4, Math.cos(v) * 2, s * 2.5) * 5))), b = 1 - Fk((s - r.top - R(1)) / R(9)), x = Math.max(_, (m + R(1)) * b) + y;
+				t[n] = f + h / _ * x, t[n + 1] = s, t[n + 2] = p + g / _ * x;
+			}
+		}
+	}
+	return t;
+}
+function Wk() {
+	if (V_.has("btr_sheepskin_boots")) return;
+	let e = {
+		id: Mk,
+		label: "White sheepskin boots",
+		slot: "feet",
+		patterns: ["solid"],
+		color: "#f3f0e9",
+		color2: "#fbf9f4",
+		build: Bk
+	};
+	N_.push(e), V_.set(Mk, e);
+	for (let e of N_) {
+		if (e.slot !== "bottom") continue;
+		let t = e.build;
+		e.build = (e, n) => {
+			let r = t(e, n);
+			return Vk ? Uk(e.body, r) : r;
+		};
+	}
+}
+//#endregion
+//#region tools/character/ara-ext/hair.ts
+var Gk = [
+	"afro",
+	"puffs",
+	"hightop",
+	"spikes",
+	"fan",
+	"anime",
+	"bantu",
+	"fountain"
+], Kk = (e) => `btr_hair_${e}`, qk = null, Jk = (e) => {
+	qk = e;
+}, Yk = (e, t, n) => {
+	let r = Math.max(0, Math.min(1, (n - e) / (t - e)));
+	return r * r * (3 - 2 * r);
+}, Xk = (e) => e - Math.floor(e), Zk = (e, t = 0) => Xk(Math.sin(e * 127.1 + t * 311.7 + 17.3) * 43758.5453);
+function Qk() {
+	return Pt(128, (e, t) => {
+		let n = 0;
+		for (let [r, i] of [[7, .13], [11, .61]]) {
+			let a = e * r + i, o = t * r + i * 2, s = Math.floor(a), c = Math.floor(o);
+			for (let e = -1; e <= 1; e++) for (let t = -1; t <= 1; t++) {
+				let i = s + e, l = c + t, u = (e) => (e % r + r) % r, d = i + .5 + (Zk(u(i) * 13 + u(l) * 7, r) - .5) * .7, f = l + .5 + (Zk(u(i) * 5 + u(l) * 11, r + 1) - .5) * .7;
+				n = Math.max(n, 1 - Math.hypot(a - d, o - f) / .62);
+			}
+		}
+		n = Math.max(0, n);
+		let r = 70 + 185 * n ** .8;
+		return {
+			c: [
+				r,
+				r,
+				r
+			],
+			h: n
+		};
+	}, !1, 4);
+}
+function $k(e) {
+	if (!qk) return null;
+	let t = e.verts(L.head), n = t.map((t) => e.p(t)), r = -Infinity, i = 0, a = Infinity, o = -Infinity, s = [];
+	for (let n of t) {
+		if (Ql([
+			qk[n * 3],
+			qk[n * 3 + 1],
+			qk[n * 3 + 2]
+		]) < .6) continue;
+		s.push(n);
+		let t = e.p(n);
+		r = Math.max(r, t[1]), i = Math.max(i, Math.abs(t[0])), a = Math.min(a, t[2]), o = Math.max(o, t[2]);
+	}
+	if (s.length < 50) return null;
+	let c = (o - a) / 2, l = i * 1.22, u = [
+		0,
+		r - l,
+		(a + o) / 2
+	], d = s.map((t) => {
+		let n = e.p(t);
+		return {
+			p: n,
+			n: z.norm([
+				e.normals[t * 3],
+				e.normals[t * 3 + 1],
+				e.normals[t * 3 + 2]
+			]),
+			d: z.norm(z.sub(n, u))
+		};
+	});
+	return {
+		C: u,
+		W: i,
+		H: l,
+		D: c,
+		crown: r,
+		scalp: d,
+		pts: n
+	};
+}
+function eA(e, t) {
+	let n = e.scalp[0], r = -2;
+	for (let i of e.scalp) {
+		let e = z.dot(i.d, t);
+		e > r && (r = e, n = i);
+	}
+	return n;
+}
+function tA(e, t, n = -.15) {
+	let r = [];
+	for (let i = 0; r.length < t && i < t * 6; i++) {
+		let a = 1 - (i + .5) / (t * 1.9), o = Math.sqrt(Math.max(0, 1 - a * a)), s = i * 2.399963, c = [
+			Math.cos(s) * o,
+			a,
+			Math.sin(s) * o
+		];
+		if (a < n) break;
+		let l = eA(e, c);
+		z.dot(l.d, c) > .93 && r.push(c);
+	}
+	return r;
+}
+function nA(e, t, n = 40, r = 26, i = 5) {
+	let a = [];
+	for (let i = 0; i <= r; i++) {
+		let o = Math.max(.02, Math.min(Math.PI - .02, i / r * Math.PI)), s = [];
+		for (let r = 0; r < n; r++) {
+			let i = r / n * Math.PI * 2, a = [
+				Math.sin(o) * Math.sin(i),
+				Math.cos(o),
+				Math.sin(o) * Math.cos(i)
+			];
+			s.push(z.madd(e, a, t(a)));
+		}
+		a.push(s);
+	}
+	let o = ot(a, {
+		closedAround: !0,
+		uRepeats: i * 2,
+		tileV: .1
+	});
+	for (let e = 0; e < o.uvs.length; e += 2) o.uvs[e + 1] = o.uvs[e + 1] / (o.uvs[o.uvs.length - 1] || 1) * i;
+	return st(o, e);
+}
+var rA = (e, t, n = 7) => (Ye(e[0] * n + 3, e[1] * n + 9, e[2] * n + 5) - .5) * 2 * t + (Ye(e[0] * n * 2.7, e[1] * n * 2.7, e[2] * n * 2.7) - .5) * t;
+function iA(e, t, n, r, i = {}) {
+	let a = i.sides ?? 7, o = i.steps ?? 6, s = [], c = z.norm(z.cross(t, i.across ?? (Math.abs(t[1]) < .9 ? [
+		0,
+		1,
+		0
+	] : [
+		1,
+		0,
+		0
+	])));
+	i.across && (c = z.norm(i.across));
+	for (let l = 0; l <= o; l++) {
+		let u = l / o, d = z.add(z.madd(e, t, n * u - r * .6), z.scale(i.bend ?? [
+			0,
+			0,
+			0
+		], n * u * u)), f = z.norm(z.add(t, z.scale(i.bend ?? [
+			0,
+			0,
+			0
+		], 2 * u))), p = z.norm(z.sub(c, z.scale(f, z.dot(c, f)))), m = z.cross(f, p), h = r * Math.max(.03, (1 - u) ** .85), g = [];
+		for (let e = 0; e < a; e++) {
+			let t = e / a * Math.PI * 2;
+			g.push(z.add(d, z.add(z.scale(p, Math.cos(t) * h), z.scale(m, Math.sin(t) * h * (i.flat ?? 1)))));
+		}
+		s.push(g);
+	}
+	return ot(s, {
+		closedAround: !0,
+		uRepeats: 2,
+		tileV: .06
+	});
+}
+var aA = {
+	afro: (e) => [{
+		tex: "curl",
+		rough: .95,
+		mesh: nA([
+			0,
+			e.C[1] + e.H * .32,
+			e.C[2] - e.D * .12
+		], (t) => {
+			let n = Yk(.25, .8, t[2]) * Yk(.5, .05, t[1]), r = Yk(-.25, -.9, t[1]);
+			return e.W * (2.05 - 1.25 * n - .9 * r) * (1 + rA(t, .05));
+		}, 48, 32, 9)
+	}],
+	puffs: (e) => [1, -1].map((t) => {
+		let n = z.norm([
+			t * .72,
+			.62,
+			-.25
+		]), r = eA(e, n);
+		return {
+			tex: "curl",
+			rough: .95,
+			mesh: nA(z.madd(r.p, n, e.W * .42), (t) => e.W * .66 * (1 + rA(t, .07, 6)), 28, 18, 4)
+		};
+	}),
+	hightop: (e, t) => {
+		let n = e.crown - e.H * .52, r = R(11.5), i = [], a = at(e.pts, Qd(t, n), {
+			slab: R(1.4),
+			samples: 44,
+			offset: R(-.5)
+		}), o = at(e.pts, Qd(t, n + R(2.5)), {
+			slab: R(1.6),
+			samples: 44,
+			offset: R(.7)
+		});
+		if (!a || !o) return [];
+		let s = [
+			0,
+			0,
+			0
+		];
+		for (let e of o) s = z.add(s, z.scale(e, 1 / o.length));
+		let c = (e, t, n) => e.map((e) => [
+			s[0] + (e[0] - s[0]) * n,
+			t,
+			s[2] + (e[2] - s[2]) * n
+		]), l = e.crown + r;
+		return i.push(a, c(o, n + R(2.5), 1), c(o, e.crown, 1.04), c(o, l - R(1.2), 1.1), c(o, l - R(.3), 1.07), c(o, l, .98), c(o, l + R(.1), .6), c(o, l + R(.1), .2), c(o, l + R(.1), .01)), [{
+			tex: "curl",
+			rough: .95,
+			mesh: st(ot(i, {
+				closedAround: !0,
+				tileU: .035,
+				tileV: .035
+			}), [
+				s[0],
+				e.crown,
+				s[2]
+			])
+		}];
+	},
+	spikes: (e) => {
+		let t = [];
+		for (let e = 0; e < 9; e++) {
+			let n = -.45 + e / 8 * 2.85;
+			t.push([
+				0,
+				Math.cos(n - .5),
+				-Math.sin(n - .5)
+			]);
+		}
+		for (let e of [1, -1]) for (let n = 0; n < 5; n++) {
+			let r = -.2 + n / 4 * 2.2;
+			t.push(z.norm([
+				e * .75,
+				Math.cos(r - .5) * .75,
+				-Math.sin(r - .5) * .8
+			]));
+		}
+		return [{
+			tex: "spike",
+			rough: .35,
+			mesh: B(t.map((t, n) => {
+				let r = eA(e, t);
+				return iA(r.p, z.norm(z.lerp(r.n, t, .6)), R(15 + 6 * Zk(n)), R(2.1), {
+					sides: 8,
+					steps: 5
+				});
+			}))
+		}];
+	},
+	fan: (e) => {
+		let t = [];
+		for (let n = 0; n < 13; n++) {
+			let r = -.95 + n / 12 * 2.75, i = [
+				0,
+				Math.cos(r),
+				-Math.sin(r)
+			], a = eA(e, i);
+			t.push(iA(a.p, i, R(19 + 4 * Math.sin(n / 12 * Math.PI) + 1.5 * Zk(n)), R(3.1), {
+				flat: .3,
+				across: z.cross(i, [
+					1,
+					0,
+					0
+				]),
+				sides: 8,
+				steps: 5
+			}));
+		}
+		return [{
+			tex: "spike",
+			rough: .35,
+			mesh: B(t)
+		}];
+	},
+	anime: (e) => {
+		let t = tA(e, 46).map((t, n) => {
+			let r = eA(e, t), i = z.norm(z.add(z.lerp(r.n, t, .5), [
+				0,
+				.25,
+				-.2
+			]));
+			return iA(r.p, i, R(9 + 9 * Zk(n, 1)), R(2.6 + Zk(n, 2)), {
+				bend: [
+					(Zk(n, 3) - .5) * .5,
+					-.25 + Zk(n, 4) * .4,
+					-.2
+				],
+				sides: 6,
+				steps: 5,
+				flat: .75
+			});
+		});
+		return [{
+			tex: "spike",
+			rough: .45,
+			mesh: B([nA([
+				e.C[0],
+				e.C[1] + e.H * .18,
+				e.C[2] - e.D * .08
+			], (t) => (e.W * 1.13 - e.W * .55 * Yk(.2, .75, t[2]) * Yk(.45, .05, t[1]) - e.W * .6 * Yk(-.1, -.8, t[1])) * (1 + Math.abs(t[2]) * .12), 28, 18, 3), ...t])
+		}];
+	},
+	bantu: (e) => [{
+		tex: "braid",
+		rough: .6,
+		mesh: B(tA(e, 15, .05).map((t, n) => {
+			let r = eA(e, t), i = r.n, a = z.norm(z.cross(i, Math.abs(i[1]) < .9 ? [
+				0,
+				1,
+				0
+			] : [
+				1,
+				0,
+				0
+			])), o = z.cross(i, a), s = [];
+			for (let e = 0; e <= 40; e++) {
+				let t = e / 40, c = t * Math.PI * 2 * 3.2 + n, l = R(1.75) * (1 - t * .82);
+				s.push(z.add(z.madd(r.p, i, R(.2) + R(3.1) * t), z.add(z.scale(a, Math.cos(c) * l), z.scale(o, Math.sin(c) * l))));
+			}
+			return V(s, R(.62), !1, 6);
+		}))
+	}],
+	fountain: (e) => {
+		let t = z.norm([
+			0,
+			1,
+			-.22
+		]), n = z.madd(eA(e, t).p, t, R(.5)), r = [];
+		for (let e = 0; e < 54; e++) {
+			let t = e / 54 * Math.PI * 2 + Zk(e) * .1, i = Math.max(0, Math.cos(t)), a = R(6 + 9 * Zk(e, 1)) * (1 - .35 * i), o = R(16 + 26 * Zk(e, 2)) * (1 - .72 * i ** 2), s = R(7 + 5 * Zk(e, 3)), c = [
+				Math.sin(t),
+				0,
+				Math.cos(t)
+			], l = [];
+			for (let e = 0; e <= 12; e++) {
+				let t = e / 12, r = s * Math.sin(Math.min(1, t * 2.4) * Math.PI / 2) - o * Math.max(0, t - .3) ** 1.6 / .7 ** 1.6;
+				l.push(z.add(z.madd(n, c, R(1.2) + a * t ** .8 + R(2.5) * t * t), [
+					0,
+					r,
+					0
+				]));
+			}
+			r.push(V(l, R(.5 + .14 * Zk(e, 4)), !1, 5));
+		}
+		let i = [];
+		for (let e = 0; e < 16; e++) {
+			let t = e / 16 * Math.PI * 2;
+			i.push([
+				n[0] + Math.sin(t) * R(2.6),
+				n[1] + R(2.2),
+				n[2] + Math.cos(t) * R(2.6)
+			]);
+		}
+		return [{
+			tex: "braid",
+			rough: .6,
+			mesh: B([...r, V(i, R(.75), !0, 6)])
+		}];
+	}
+};
+function oA(e, t, n) {
+	let r = $k(t.body);
+	if (!r) return [];
+	let i = {
+		curl: () => t.texture("btr_hair_curl", Qk),
+		spike: () => t.texture("btr_hair_spike", ld),
+		braid: () => t.texture("btr_hair_braid", cd)
+	}, a = [];
+	for (let o of aA[e](r, t.body)) {
+		if (!o.mesh) continue;
+		let e = new Float32Array(o.mesh.positions.length);
+		for (let t = 0; t < e.length; t += 3) e[t] = r.C[0], e[t + 1] = r.C[1] + r.H * .5, e[t + 2] = r.C[2];
+		a.push({
+			mesh: o.mesh,
+			material: K("Hair wild " + o.tex, i[o.tex](), {
+				color: n,
+				roughness: o.rough,
+				alpha: "opaque"
+			}),
+			skinAt: e
+		});
+	}
+	return a;
+}
+function sA() {
+	for (let e of Gk) {
+		let t = Kk(e);
+		if (V_.has(t)) continue;
+		let n = {
+			id: t,
+			label: "Hair: " + e,
+			slot: "acc",
+			patterns: ["solid"],
+			color: "#0f0d0c",
+			color2: "#0f0d0c",
+			build: (t, n) => oA(e, t, n.color)
+		};
+		N_.push(n), V_.set(t, n);
+	}
+}
+//#endregion
+//#region tools/character/ara-ext/cut.ts
+var cA = {
+	tee: {
+		long: !1,
+		ease: R(1.6),
+		hem: .3,
+		rib: !1,
+		neckRib: !0,
+		hood: !1,
+		pouch: !1
+	},
+	crewneck: {
+		long: !0,
+		ease: R(1.9),
+		hem: .1,
+		rib: !0,
+		neckRib: !0,
+		hood: !1,
+		pouch: !1
+	},
+	hoodie: {
+		long: !0,
+		ease: R(2.2),
+		hem: .12,
+		rib: !0,
+		neckRib: !1,
+		hood: !0,
+		pouch: !0
+	}
+}, lA = (e, t) => e.L.hipY - (e.L.hipY - ap(e)) * t, uA = (e) => {
+	let t = Ud(e, 0, 1);
+	return t * t * (3 - 2 * t);
+};
+function dA(e, t, n, r, i) {
+	let a = R(1), o = [], s = /* @__PURE__ */ new Float32Array(96);
+	for (let c = 0, l = n; l >= r - a; c++, l = n - c * a) {
+		let n = at(t, Qd(e, l), {
+			slab: R(1.2),
+			samples: 96,
+			offset: 0
+		});
+		if (n) for (let e = 0; e < 96; e++) {
+			let t = -Math.PI + 2 * Math.PI * e / 96, r = ht(n, [
+				i[0],
+				l,
+				i[1]
+			], [
+				Math.sin(t),
+				0,
+				Math.cos(t)
+			]);
+			r !== null && (s[e] = Math.max(s[e], r));
+		}
+		o.push(s.slice());
+	}
+	return (e, t) => {
+		let r = Ud((n - e) / a, 0, o.length - 1), i = Math.floor(r), s = Math.min(o.length - 1, i + 1), c = ((t + Math.PI) / (2 * Math.PI) * 96 + 96) % 96, l = Math.floor(c) % 96, u = (l + 1) % 96, d = (e) => e[l] + (e[u] - e[l]) * (c - Math.floor(c));
+		return d(o[i]) + (d(o[s]) - d(o[i])) * (r - i);
+	};
+}
+function fA(e) {
+	let t = /* @__PURE__ */ new Map(), n = (e, t) => e < t ? `${e},${t}` : `${t},${e}`;
+	for (let r = 0, i = 0; r < e.faceSizes.length; i += e.faceSizes[r++]) for (let a = 0; a < e.faceSizes[r]; a++) {
+		let o = n(e.faceVerts[i + a], e.faceVerts[i + (a + 1) % e.faceSizes[r]]);
+		t.set(o, (t.get(o) ?? 0) + 1);
+	}
+	let r = /* @__PURE__ */ new Map();
+	for (let [e, n] of t) {
+		if (n !== 1) continue;
+		let [t, i] = e.split(",").map(Number);
+		r.set(t, [...r.get(t) ?? [], i]), r.set(i, [...r.get(i) ?? [], t]);
+	}
+	let i = /* @__PURE__ */ new Set(), a = [];
+	for (let e of r.keys()) {
+		if (i.has(e)) continue;
+		let t = [], n = [e];
+		for (; n.length;) {
+			let e = n.pop();
+			if (!i.has(e)) {
+				i.add(e), t.push(e);
+				for (let t of r.get(e) ?? []) i.has(t) || n.push(t);
+			}
+		}
+		a.push(t);
+	}
+	return a;
+}
+var pA = class {
+	parts;
+	tris = [];
+	grid = /* @__PURE__ */ new Map();
+	cell = .25;
+	constructor(e) {
+		this.parts = e, e.forEach((e, t) => {
+			let n = e.mesh, r = n.positions, i = (e) => [
+				r[e * 3],
+				r[e * 3 + 1],
+				r[e * 3 + 2]
+			];
+			for (let e = 0, r = 0; e < n.faceSizes.length; r += n.faceSizes[e++]) for (let a = 1; a + 1 < n.faceSizes[e]; a++) {
+				let e = n.faceVerts[r], o = {
+					a: i(e),
+					b: i(n.faceVerts[r + a]),
+					c: i(n.faceVerts[r + a + 1]),
+					part: t,
+					v: e
+				}, s = this.tris.push(o) - 1, c = Math.floor(Math.min(o.a[0], o.b[0], o.c[0]) / this.cell), l = Math.floor(Math.max(o.a[0], o.b[0], o.c[0]) / this.cell), u = Math.floor(Math.min(o.a[1], o.b[1], o.c[1]) / this.cell), d = Math.floor(Math.max(o.a[1], o.b[1], o.c[1]) / this.cell);
+				for (let e = c; e <= l; e++) for (let t = u; t <= d; t++) {
+					let n = e + "," + t, r = this.grid.get(n);
+					r || this.grid.set(n, r = []), r.push(s);
+				}
+			}
+		});
+	}
+	hit(e, t, n) {
+		let r = null;
+		for (let i of this.grid.get(Math.floor(e / this.cell) + "," + Math.floor(t / this.cell)) ?? []) {
+			let { a, b: o, c: s, part: c, v: l } = this.tris[i], u = (o[1] - s[1]) * (a[0] - s[0]) + (s[0] - o[0]) * (a[1] - s[1]);
+			if (Math.abs(u) < 1e-12) continue;
+			let d = ((o[1] - s[1]) * (e - s[0]) + (s[0] - o[0]) * (t - s[1])) / u, f = ((s[1] - a[1]) * (e - s[0]) + (a[0] - s[0]) * (t - s[1])) / u, p = 1 - d - f;
+			if (d < -1e-6 || f < -1e-6 || p < -1e-6) continue;
+			let m = a[2] * d + o[2] * f + s[2] * p;
+			if (r && (n ? m <= r.p[2] : m >= r.p[2])) continue;
+			let h = this.parts[c].skinAt;
+			r = {
+				p: [
+					e,
+					t,
+					m
+				],
+				at: h ? [
+					h[l * 3],
+					h[l * 3 + 1],
+					h[l * 3 + 2]
+				] : a
+			};
+		}
+		return r;
+	}
+	patch(e, t, n, r, i, a, o = 22, s = 26, c) {
+		let l = new Int32Array((o + 1) * (s + 1)).fill(-1), u = [], d = [], f = [];
+		for (let p = 0; p <= s; p++) for (let m = 0; m <= o; m++) {
+			let h = m / o, g = p / s;
+			if (c && !c(h, g)) continue;
+			let _ = this.hit(e + (t - e) * h, n + (r - n) * g, i);
+			_ && (l[p * (o + 1) + m] = u.length / 3, u.push(_.p[0], _.p[1], _.p[2] + (i ? a : -a)), f.push(..._.at), d.push(i ? h : 1 - h, g));
+		}
+		let p = [], m = [];
+		for (let e = 0; e < s; e++) for (let t = 0; t < o; t++) {
+			let n = [
+				l[e * (o + 1) + t],
+				l[e * (o + 1) + t + 1],
+				l[(e + 1) * (o + 1) + t + 1],
+				l[(e + 1) * (o + 1) + t]
+			];
+			if (n.some((e) => e < 0)) continue;
+			let r = n.map((e) => u[e * 3 + 2]);
+			Math.max(...r) - Math.min(...r) > R(4) || (i || n.reverse(), m.push(4), p.push(...n));
+		}
+		return m.length ? {
+			mesh: {
+				positions: Float32Array.from(u),
+				uvs: Float32Array.from(d),
+				faceVerts: Uint32Array.from(p),
+				faceUVs: Uint32Array.from(p),
+				faceSizes: Uint8Array.from(m)
+			},
+			skinAt: Float32Array.from(f),
+			edge: []
+		} : null;
+	}
+};
+function mA(e, t, n) {
+	let r = t.body, i = cA[e], a = n === "inner", o = (t) => `BTR|${e}|${t}`, s = K(o("cloth"), null, {
+		color: "#d8d4ca",
+		roughness: .95,
+		doubleSided: !0
+	}), c = K(o("rib"), null, {
+		color: "#d8d4ca",
+		roughness: .95,
+		doubleSided: !0
+	}), l = r.L.shoulderX, u = a ? R(.55) : i.ease + (n === "outer" ? R(.5) : 0), d = (e) => (e.ax / ((i.hood ? .42 : .38) * l)) ** 2 + ((1.02 - e.tt) / (Math.abs(e.tth) > Math.PI / 2 ? .035 : i.hood ? .1 : .08)) ** 2 < 1, f = W(r, .16), p = lA(r, i.hem), m = .9, h = Xd(t, {
+		covers: (e, t) => (Gd(e) && t[1] > f || e.region === L.upperarm && (i.long || e.t < .82) || i.long && e.region === L.lowerarm && e.t < m) && !d(e),
+		offset: (e) => a ? u : e.region === L.upperarm ? i.long ? u + R(.4) : u + R(1.6) + R(3.4) * Ud(e.t / .82, 0, 1) : e.region === L.lowerarm ? u + R(.4) + R(.5) * Math.sin(Math.PI * Ud(e.t / m, 0, 1)) - (u - R(.2)) * uA((e.t - m * .72) / (m * .28)) : u,
+		tile: .3,
+		relax: 6,
+		noRim: !0
+	});
+	if (!h?.mesh.ref) return [];
+	let g = u + R(.4) + (t.layered.bottom ? R(2.4) : 0), _ = [0, r.L.torsoZ], v = dA(r, sp(r), W(r, .78), p, _), y = W(r, .97), b = W(r, .7), x = h.mesh.positions;
+	for (let e = 0; e < x.length / 3; e++) {
+		let t = h.mesh.ref[e];
+		if (t < 0 || !G(r.info[t])) continue;
+		let n = x[e * 3 + 1];
+		if (n >= y) continue;
+		let i = uA((y - n) / (y - b)), a = x[e * 3] - _[0], o = x[e * 3 + 2] - _[1], s = Math.hypot(a, o) || 1, c = v(n, Math.atan2(a, o)) + g;
+		if (s >= c) continue;
+		let l = (s + (c - s) * i) / s;
+		x[e * 3] = _[0] + a * l, x[e * 3 + 2] = _[1] + o * l;
+	}
+	let S = fA(h.mesh), C = (e) => e.reduce((e, t) => e + x[t * 3 + 1], 0) / e.length, w = S.reduce((e, t) => C(t) < C(e) ? t : e), T = (e) => Math.atan2(x[e * 3] - _[0], x[e * 3 + 2] - _[1]);
+	w.sort((e, t) => T(e) - T(t));
+	let E = x.length / 3, D = w.length, O = Math.max(6, Math.ceil((C(w) - p) / R(1.5))), k = Array.from(x), A = Array.from(h.mesh.uvs), j = Array.from(h.mesh.faceVerts), M = Array.from(h.mesh.faceUVs), N = Array.from(h.mesh.faceSizes), P = Array.from(h.mesh.ref), F = A.length / 2, ee = [];
+	for (let e = 1; e <= O; e++) {
+		let t = e / O;
+		for (let n of w) {
+			let r = T(n), o = x[n * 3 + 1], s = o + (p - o) * t, c = i.rib && !a ? R(.5) * Math.sin(Math.PI * Math.min(1, t * 1.15)) * +(t < .87) - R(1.6) * uA((t - .7) / .3) : 0, l = Math.max(v(s, r) + (a ? u : R(.9)), v(s, r) + g + R(.5) * t * Math.sin(r * 7 + .4) * (i.rib ? 1 - t : 1) + c), d = [
+				_[0] + Math.sin(r) * l,
+				s,
+				_[1] + Math.cos(r) * l
+			];
+			k.push(...d), P.push(-1), e === O && ee.push(d);
+		}
+	}
+	let te = /* @__PURE__ */ new Map();
+	for (let e = 0; e < h.mesh.faceVerts.length; e++) te.has(h.mesh.faceVerts[e]) || te.set(h.mesh.faceVerts[e], h.mesh.faceUVs[e]);
+	let ne = (C(w) - p) / O;
+	for (let e = 1; e <= O; e++) for (let t of w) {
+		let n = te.get(t);
+		A.push(h.mesh.uvs[n * 2], h.mesh.uvs[n * 2 + 1] - e * ne * .1 / .3);
+	}
+	let re = (e, t) => e === 0 ? w[t % D] : E + (e - 1) * D + t % D, ie = (e, t) => e === 0 ? te.get(w[t % D]) : F + (e - 1) * D + t % D, ae = (() => {
+		let e = re(1, 0), t = re(1, 1), n = re(2, 0), r = [
+			k[e * 3],
+			k[e * 3 + 1],
+			k[e * 3 + 2]
+		], i = [
+			0,
+			1,
+			2
+		].map((e) => k[t * 3 + e] - r[e]), a = [
+			0,
+			1,
+			2
+		].map((e) => k[n * 3 + e] - r[e]), o = [
+			i[1] * a[2] - i[2] * a[1],
+			i[2] * a[0] - i[0] * a[2],
+			i[0] * a[1] - i[1] * a[0]
+		];
+		return o[0] * (r[0] - _[0]) + o[2] * (r[2] - _[1]) > 0;
+	})();
+	for (let e = 0; e < O; e++) for (let t = 0; t < D; t++) {
+		let n = [
+			[e, t],
+			[e, t + 1],
+			[e + 1, t + 1],
+			[e + 1, t]
+		];
+		ae || n.reverse(), N.push(4), j.push(...n.map(([e, t]) => re(e, t))), M.push(...n.map(([e, t]) => ie(e, t)));
+	}
+	let oe = W(r, .55);
+	for (let e = 0; e < E; e++) P[e] >= 0 && G(r.info[P[e]]) && k[e * 3 + 1] < oe && (P[e] = -1);
+	let se = {
+		positions: Float32Array.from(k),
+		uvs: Float32Array.from(A),
+		faceVerts: Uint32Array.from(j),
+		faceUVs: Uint32Array.from(M),
+		faceSizes: Uint8Array.from(N),
+		ref: Int32Array.from(P)
+	}, ce = {
+		mesh: se,
+		material: s,
+		hides: h.covered,
+		smooth: !0,
+		skinAt: hp(r, se)
+	}, I = [ce];
+	if (a) return I;
+	let le = (e, t = c) => {
+		e && I.push({
+			mesh: e,
+			material: t,
+			skinAt: hp(r, e)
+		});
+	}, ue = (e, t = c) => {
+		e && I.push({
+			mesh: e,
+			material: t
+		});
+	};
+	if (i.rib && ee.length > 8) {
+		let e = [
+			_[0],
+			p,
+			_[1]
+		], t = (t, n) => ee.map((r) => {
+			let i = z.norm([
+				r[0] - e[0],
+				0,
+				r[2] - e[2]
+			]);
+			return [
+				r[0] + i[0] * n,
+				p + t,
+				r[2] + i[2] * n
+			];
+		});
+		le(st(ot([
+			t(R(.4), R(-.1)),
+			t(R(.5), R(.4)),
+			t(R(-2.6), R(.45)),
+			t(R(-5.4), R(.3)),
+			t(R(-5.6), R(-.2))
+		], {
+			closedAround: !0,
+			uRepeats: 60,
+			tileV: .3
+		}), e));
+		for (let e of [1, -1]) ue(tf(r, L.lowerarm, e, .935, R(6), R(.4), R(.75), .02));
+	}
+	if (i.neckRib && ue(ct(Wd(r, (e) => e.region === L.neck || G(e) && e.tt > .9), {
+		origin: [
+			0,
+			r.L.neckY - R(1.6),
+			r.L.torsoZ
+		],
+		normal: z.norm([
+			0,
+			1,
+			.3
+		])
+	}, R(2), R(.35), u * .6, {
+		samples: 64,
+		slab: R(1.2),
+		uRepeats: 40
+	})), i.hood) {
+		let e = at(Wd(r, (e) => e.region === L.neck || G(e) && e.tt > .93), {
+			origin: [
+				0,
+				r.L.neckY - R(1.2),
+				r.L.torsoZ
+			],
+			normal: z.norm([
+				0,
+				1,
+				.3
+			])
+		}, {
+			slab: R(1.6),
+			samples: 48,
+			offset: u * .55
+		});
+		if (e) {
+			let t = [
+				0,
+				0,
+				0
+			];
+			for (let n of e) t = z.add(t, z.scale(n, 1 / e.length));
+			let n = [], i = [
+				[0, 0],
+				[1.4, 2.2],
+				[3.6, 3.2],
+				[6.2, 2],
+				[7.4, -3.5],
+				[7, -10],
+				[5.2, -14.5],
+				[2.6, -15.5],
+				[.6, -12],
+				[.2, -4]
+			];
+			for (let r = 0; r <= 40; r++) {
+				let a = -2.5 + 5 * r / 40, o = .2 + .8 * (Math.cos(a / 2) ** 2) ** 1.5, s = Math.sin(Math.PI * r / 40) ** .35, c = [
+					-Math.sin(a),
+					0,
+					-Math.cos(a)
+				], l = ht(e, t, c) ?? R(6), u = [
+					t[0] + c[0] * l,
+					t[1],
+					t[2] + c[2] * l
+				], d = t[1];
+				{
+					let n = -2;
+					for (let r of e) {
+						let e = z.dot(z.norm([
+							r[0] - t[0],
+							0,
+							r[2] - t[2]
+						]), c);
+						e > n && (n = e, d = r[1]);
+					}
+				}
+				n.push(i.map(([e, t]) => [
+					u[0] + c[0] * R(e) * (.45 + .55 * o) * s,
+					d + R(t > 0 ? t * (.55 + .45 * o) : t * o) * s,
+					u[2] + c[2] * R(e) * (.45 + .55 * o) * s
+				]));
+			}
+			le(st(ot(n, {
+				closedAround: !0,
+				tileU: .3,
+				tileV: .3
+			}), [
+				t[0],
+				t[1] - R(4),
+				t[2] - R(9)
+			]), s);
+			for (let e of [1, -1]) {
+				let t = e * R(3.6), n = [];
+				for (let i = 0; i <= 8; i++) {
+					let a = r.L.neckY - R(4) - R(2.3) * i;
+					n.push([
+						t + e * R(.5) * Math.sin(i * .9),
+						a,
+						_[1] + v(Math.min(a, W(r, .78)), Math.atan2(t, 1)) + g + R(.55)
+					]);
+				}
+				le(V(n, R(.32), !1, 5), c);
+			}
+		}
+	}
+	if (i.pouch) {
+		let e = new pA([ce]), t = Math.min(R(19), l * .95), n = p + R(3.5), r = p + R(24), i = e.patch(-t, t, n, r, !0, R(.55), 24, 14, (e, t) => Math.abs(e - .5) * 2 <= 1 - .36 * uA((t - .3) / .7) + 1e-6);
+		i && I.push({
+			mesh: i.mesh,
+			material: s,
+			skinAt: i.skinAt
+		});
+	}
+	return I;
+}
+function hA(e, t, n) {
+	let r = (n.jacketParts?.length ? n.jacketParts : n.topParts)?.filter((e) => /\|cloth$/.test(e.material.name));
+	if (!r?.length) return [];
+	let i = n.body, a = new pA(r), o = Ud(i.L.shoulderX / 1.95, .78, 1.12) * 10, s = i.L.neckY + R(1.4), c = [];
+	for (let n of t) {
+		let t = n.side === "front", r = K(`BTR|${e}|${n.part}`, null, {
+			alpha: n.rect ? "blend" : "opaque",
+			roughness: .9
+		});
+		if (n.rect && n.u && n.v) {
+			let [e, i, l, u] = n.rect, d = a.patch(e * o, i * o, s + l * o, s + u * o, t, R(.12), 26, 30);
+			if (!d) continue;
+			let f = d.mesh.positions, p = d.mesh.uvs;
+			for (let e = 0; e < p.length / 2; e++) {
+				let t = f[e * 3] / o, r = (f[e * 3 + 1] - s) / o;
+				p[e * 2] = n.u[0] * t + n.u[1] * r + n.u[2], p[e * 2 + 1] = 1 - (n.v[0] * t + n.v[1] * r + n.v[2]);
+			}
+			c.push({
+				mesh: d.mesh,
+				material: r,
+				skinAt: d.skinAt
+			});
+		} else if (n.mesh) {
+			let { xy: e, index: i } = n.mesh, l = e.length / 2, u = new Float32Array(l * 3), d = new Float32Array(l * 3), f = new Uint8Array(l);
+			for (let n = 0; n < l; n++) {
+				let r = a.hit(e[n * 2] * o, s + e[n * 2 + 1] * o, t);
+				r && (f[n] = 1, u.set([
+					r.p[0],
+					r.p[1],
+					r.p[2] + (t ? R(.14) : -R(.14))
+				], n * 3), d.set(r.at, n * 3));
+			}
+			let p = [];
+			for (let e = 0; e < i.length; e += 3) f[i[e]] && f[i[e + 1]] && f[i[e + 2]] && p.push(i[e], i[e + 1], i[e + 2]);
+			p.length && c.push({
+				mesh: {
+					positions: u,
+					uvs: /* @__PURE__ */ new Float32Array(2),
+					faceVerts: Uint32Array.from(p),
+					faceUVs: new Uint32Array(p.length),
+					faceSizes: new Uint8Array(p.length / 3).fill(3)
+				},
+				material: {
+					...r,
+					doubleSided: !0
+				},
+				skinAt: d
+			});
+		}
+	}
+	return c;
+}
+function gA(e, t, n) {
+	let r = {
+		id: e,
+		label: "Artwork",
+		slot: "acc",
+		patterns: ["solid"],
+		color: "#ffffff",
+		color2: "#000000",
+		build: (e) => hA(t, n, e)
+	}, i = N_.findIndex((t) => t.id === e);
+	i >= 0 ? N_.splice(i, 1, r) : N_.push(r), V_.set(e, r);
+}
+function _A() {
+	for (let e of Object.keys(cA)) for (let [t, n, r] of [
+		[
+			"",
+			"top",
+			"normal"
+		],
+		[
+			"@inner",
+			"top",
+			"inner"
+		],
+		[
+			"@outer",
+			"jacket",
+			"outer"
+		]
+	]) {
+		let i = `btr_${e}${t}`, a = {
+			id: i,
+			label: e,
+			slot: n,
+			patterns: ["solid"],
+			color: "#ffffff",
+			color2: "#000000",
+			preserveUnderJacket: !0,
+			build: (t) => mA(e, t, r)
+		}, o = N_.findIndex((e) => e.id === i);
+		o >= 0 ? N_.splice(o, 1, a) : N_.push(a), V_.set(i, a);
+	}
+}
+_A(), Wk(), sA();
+var vA = (e, t = []) => self.postMessage(e, t);
+async function yA(e) {
 	for (let t = 0;; t++) {
 		let n = 0;
 		try {
@@ -57174,24 +58294,42 @@ async function Nk(e) {
 		await new Promise((e) => setTimeout(e, 400 * 2 ** t));
 	}
 }
-var Pk = /* @__PURE__ */ new Map();
-function Fk(e) {
-	let t = Pk.get(e);
-	return t || (t = new Ae({ read: (t) => Nk(e + t) }).initWeb(), t.catch(() => Pk.delete(e)), Pk.set(e, t)), t;
+var bA = /* @__PURE__ */ new Map();
+function xA(e) {
+	let t = bA.get(e);
+	return t || (t = new Ae({ read: (t) => yA(e + t) }).initWeb(), t.catch(() => bA.delete(e)), bA.set(e, t)), t;
 }
-var Ik = /* @__PURE__ */ new Map();
-function Lk(e) {
-	if (Ok(e.id)) return Promise.resolve();
-	let t = Ik.get(e.url);
+var SA = /* @__PURE__ */ new Map(), CA = /* @__PURE__ */ new Map();
+function wA(e) {
+	if (e.prints) {
+		let t = (e) => Uint8Array.from(atob(e), (e) => e.charCodeAt(0)).buffer;
+		return Promise.all(e.prints.map(async (e) => {
+			if (!e.flat) return e;
+			let n = CA.get(e.flat);
+			return n || (n = fetch(e.flat).then(async (e) => {
+				if (!e.ok) throw Error(`Artwork could not load (${e.status}).`);
+				let n = await e.json();
+				return {
+					xy: new Float32Array(t(n.xy)),
+					index: new Uint32Array(t(n.index))
+				};
+			}), n.catch(() => CA.delete(e.flat)), CA.set(e.flat, n)), {
+				...e,
+				mesh: await n
+			};
+		})).then((t) => gA(e.id, e.on, t));
+	}
+	if (!e.url || Ok(e.id)) return Promise.resolve();
+	let t = SA.get(e.url);
 	return t || (t = fetch(e.url).then(async (t) => {
 		if (!t.ok) throw Error(`Wearable ${e.id} could not load (${t.status}).`);
 		kk(await t.json());
-	}), t.catch(() => Ik.delete(e.url)), Ik.set(e.url, t)), t;
+	}), t.catch(() => SA.delete(e.url)), SA.set(e.url, t)), t;
 }
 self.onmessage = async ({ data: e }) => {
 	let { id: t } = e, n = performance.now();
 	try {
-		let [r] = await Promise.all([Fk(e.assetsUrl), ...e.wearables.map(Lk)]), i = {
+		let [r] = await Promise.all([xA(e.assetsUrl), ...e.wearables.map(wA)]), i = {
 			...zd,
 			...e.params,
 			modifiers: { ...e.params.modifiers ?? {} },
@@ -57207,14 +58345,14 @@ self.onmessage = async ({ data: e }) => {
 			carry: "none",
 			vehicle: "none"
 		};
-		Mk({
+		vA({
 			id: t,
 			type: "progress",
 			label: "Shaping the body",
 			fraction: .1
-		}), await r.loadTargets(Cd(r, i));
-		let a = await eD(r, i);
-		Mk({
+		}), Jk(r.base.arrays.positions), Hk(i.shoes === Mk), await r.loadTargets(Cd(r, i));
+		let a = await $E(r, i);
+		vA({
 			id: t,
 			type: "progress",
 			label: "Dressing",
@@ -57231,7 +58369,7 @@ self.onmessage = async ({ data: e }) => {
 			weaponFile: "held",
 			stageProps: !1
 		}), { smallTextures: i.detail !== "high" });
-		Mk({
+		vA({
 			id: t,
 			type: "done",
 			glb: o.data,
@@ -57240,7 +58378,7 @@ self.onmessage = async ({ data: e }) => {
 			params: i
 		}, [o.data.buffer]);
 	} catch (e) {
-		Mk({
+		vA({
 			id: t,
 			type: "error",
 			message: e?.message ?? String(e)
