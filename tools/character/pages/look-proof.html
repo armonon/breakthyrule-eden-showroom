@@ -1,0 +1,22 @@
+<!doctype html><meta charset="utf-8"><title>look proof</title><body style="margin:0;background:#222">
+<script src="/assets/three.min.js"></script><script src="/movement-state.js"></script><script src="/character-details.js"></script><script src="/character-anim.js"></script><script src="/character-motion.js"></script>
+<script src="/character-recipe.js"></script><script src="/character-wardrobe.js"></script><script src="/character-ara.js"></script><script src="/character-look.js"></script>
+<script>
+// proof(appearance, outfit, view, restyle): one character, old look or new, for side-by-side review.
+window.proof=async(appearance={},outfit=null,view='face',restyle=true)=>{
+ const T=THREE;await BTRAra.loadSchema();
+ if(outfit){await BTRWardrobe.load();outfit={items:outfit.map(([slot,id,color])=>{const e=BTRWardrobe.entries().find(x=>x.id===id);return {slot,config:BTRWardrobe.defaultConfig(e,{color})};})};}
+ const {entry}=await BTRAra.prepare(T,{appearance,outfit});
+ window.r?.dispose();window.r?.forceContextLoss?.();const renderer=window.r=new T.WebGLRenderer({antialias:true});renderer.setPixelRatio(2);renderer.setSize(720,900);renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;document.body.replaceChildren(renderer.domElement);
+ const scene=new T.Scene();scene.background=new T.Color(restyle?'#1d1c1b':'#2b2a28');
+ const group=new T.Group();scene.add(group);const inst=BTRAra.instantiate(T,entry,group);const model={root:group,skeleton:inst.skeleton,byName:inst.byName};
+ GardenCharacterMotion.create(T,model).animate(0);
+ const info=inst.meshes.map(m=>{const a=Array.isArray(m.material)?m.material[0]:m.material;return a.name+':'+a.type+(a.transparent?' blend':'')+(a.alphaTest?' test'+a.alphaTest:'')+' r'+a.roughness+(a.normalMap?' N':'')+(a.roughnessMap?' R':'')+' '+m.geometry.attributes.position.count+'v';});
+ if(restyle){BTRLook.stage(T,renderer,scene);BTRLook.apply(T,inst.meshes);const floor=new T.Mesh(new T.CircleGeometry(1.6,48).rotateX(-Math.PI/2),new T.MeshStandardMaterial({color:'#262321',roughness:.95}));floor.receiveShadow=true;scene.add(floor);}
+ else{scene.add(new T.HemisphereLight('#fff4e6','#4a4f58',1.4));const key=new T.DirectionalLight('#ffffff',2.2);key.position.set(2,4,3);scene.add(key);const rim=new T.DirectionalLight('#9fb6ff',1);rim.position.set(-2,3,-3);scene.add(rim);}
+ const cam=new T.PerspectiveCamera(view==='front'?30:24,720/900,.05,50),h=entry.height;
+ if(view==='face'){cam.position.set(0,h*.925,.95);cam.lookAt(0,h*.925,0);}else if(view==='bust'){cam.position.set(.75,h*.9,1.35);cam.lookAt(0,h*.87,0);}else{cam.position.set(0,h*.55,4.6);cam.lookAt(0,h*.52,0);}
+ await new Promise(r=>setTimeout(r,1200));renderer.render(scene,cam);
+ return {info};
+};
+</script>
