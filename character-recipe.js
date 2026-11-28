@@ -6,14 +6,10 @@
  const clamp=(n,l,h)=>Math.max(l,Math.min(h,n));
  function yearsToAge(y){y=clamp(y,11,90);return y<25?.1875+(y-11)/14*.3125:.5+(y-25)/65*.5;}
  function defaults(schema){const a={};for(const [k,s] of Object.entries(schema.numbers))a[k]=s.default;for(const [k,s] of Object.entries(schema.choices))a[k]=s.default;for(const [k,s] of Object.entries(schema.colors))a[k]=s.default;return a;}
- // Starting characters: every one slim and in shape (low body weight, toned, narrow waist), differing in stature and frame.
+ // Starting bodies: the creator opens on one of these two. Both are slim and in shape; face and skin are left alone.
  const PRESETS={
-  Ezra:{sex:1,ageYears:29,height:.52,weight:.4,muscle:.85,arms:.35,chest:.35,legs:.2,shoulders:.35,waist:-.4,hips:-.2,african:.9,asian:.03,caucasian:.07,jawWidth:.25,cheekbones:.2,noseWidth:.2,upperLip:.15,lowerLip:.2,hair:'wild_coils',hairColor:'#0f0d0c',facialHair:'short_beard',beardColor:'#0f0d0c',eyes:'darkbrown',eyebrows:'eyebrow005'},
-  Mara:{sex:0,ageYears:26,height:.5,weight:.32,muscle:.66,arms:.1,legs:.1,glutes:.25,bust:.4,shoulders:-.15,waist:-.5,hips:.25,african:.05,asian:.05,caucasian:.9,eyeSize:.2,cheekbones:.25,noseWidth:-.25,upperLip:.25,lowerLip:.3,jawWidth:-.3,hair:'wild_waves',hairColor:'#4a3020',eyes:'green',eyebrows:'eyebrow002',eyelashes:'eyelashes03',earrings:'small_hoops'},
-  Kenji:{sex:1,ageYears:34,height:.45,weight:.38,muscle:.8,arms:.3,chest:.3,legs:.15,shoulders:.2,waist:-.4,hips:-.15,african:.04,asian:.9,caucasian:.06,eyeFold:.3,noseBridge:-.2,cheekbones:.15,hair:'wild_swept',hairColor:'#0f0d0c',eyes:'blackbrown',eyebrows:'eyebrow003'},
-  Amara:{sex:0,ageYears:31,height:.55,weight:.37,muscle:.7,arms:.15,legs:.15,bust:.5,shoulders:0,waist:-.5,hips:.35,glutes:.35,african:.9,asian:.03,caucasian:.07,noseWidth:.3,upperLip:.4,lowerLip:.45,cheekbones:.3,hair:'box_braids',hairColor:'#0f0d0c',eyes:'darkbrown',eyebrows:'eyebrow006',earrings:'big_hoops'},
-  Rafael:{sex:1,ageYears:46,height:.4,weight:.42,muscle:.82,arms:.3,chest:.3,legs:.15,shoulders:.3,waist:-.25,hips:-.1,african:.2,asian:.25,caucasian:.55,skinTint:'#e2c39c',jawWidth:.3,chinHeight:-.1,noseLength:.25,noseBridge:.35,hair:'wild_layered',hairColor:'#0f0d0c',facialHair:'mustache_stubble',beardColor:'#0f0d0c',eyes:'darkbrown',eyebrows:'eyebrow010'},
-  Noor:{sex:.05,ageYears:22,height:.35,weight:.3,muscle:.62,arms:.1,legs:.1,glutes:.2,bust:.4,shoulders:-.25,waist:-.45,hips:.2,african:.15,asian:.1,caucasian:.75,skinTint:'#e8cfae',eyeSize:.25,eyeTilt:.15,noseWidth:-.1,noseTip:-.2,upperLip:.15,lowerLip:.2,jawWidth:-.35,chinHeight:-.1,hair:'wild_pony',hairColor:'#2a1e16',eyes:'brownlight',eyebrows:'eyebrow009'}
+  Male:{sex:1,weight:.4,muscle:.85,arms:.35,chest:.35,legs:.2,shoulders:.35,waist:-.4,hips:-.2,hair:'wild_swept'},
+  Female:{sex:0,weight:.32,muscle:.66,arms:.1,legs:.1,glutes:.25,bust:.4,shoulders:-.15,waist:-.5,hips:.25,jawWidth:-.3,hair:'wild_waves',eyelashes:'eyelashes03'}
  };
  // Skin tone, as the creator offers it: one slider from light to deep. The generator blends three base shapes and
  // paints the skin to match the strongest; the slider walks a fixed path through those blends, with a tone laid
@@ -53,6 +49,8 @@
   p.breastFirmness=.8;p.modifiers['breast/breast-point']=-.6;p.modifiers['breast/breast-dist']=-.3;
   for(const [id,v] of Object.entries(p.modifiers))if(!v)delete p.modifiers[id];
   for(const [k,s] of Object.entries(schema.choices)){if(['baseBottom','baseShoes'].includes(k))continue;p[s.to]=a[k];}
+  // Rainbow skin is a look laid over the painted skin when the character is drawn (character-look.js).
+  if(p.skin==='rainbow')p.skin='auto';
   p.bottom=a.baseBottom==='baggy_jeans'?'btr_sweatpants':a.baseBottom;p.shoes=a.baseShoes==='sheepskin_boots'?'btr_sheepskin_boots':a.baseShoes;
   // Wild hairstyles are worn pieces over a buzzed scalp (see tools/character/ara-ext/hair.ts).
   // (The stock afro is a broken shape; the built one takes its place.)

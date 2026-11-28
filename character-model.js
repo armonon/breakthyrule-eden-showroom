@@ -47,7 +47,7 @@ window.GardenCharacter = {
   model.markDisposed?.();this.disposeParts(previous);handle.skeleton?.dispose();handle.release?.();
   model.root.scale.setScalar(1);
   const built=BTRAra.instantiate(T,entry,model.root);
-  handle.parts=built.parts;handle.skeleton=model.skeleton=built.skeleton;handle.release=built.release;handle.blink=BTRAra.blinker(built.meshes);window.BTRLook?.apply(T,built.meshes);handle.sway=window.BTRLook?.sway(T,{root:model.root,byName:built.byName,meshes:built.meshes,height:entry.height});
+  handle.parts=built.parts;handle.skeleton=model.skeleton=built.skeleton;handle.release=built.release;handle.blink=BTRAra.blinker(built.meshes);window.BTRLook?.apply(T,built.meshes);handle.sway=window.BTRLook?.sway(T,{root:model.root,byName:built.byName,meshes:built.meshes,height:entry.height,rainbow:entry.rainbow});
   if(model.root.castShadow)for(const part of built.parts)if(part.isSkinnedMesh)part.castShadow=true;
   for(const key of Object.keys(model.byName))delete model.byName[key];Object.assign(model.byName,built.byName);
   model.limbs.length=0;for(const side of ['L','R'])model.limbs.push(built.byName['upperleg01.'+side],built.byName['upperarm01.'+side]);

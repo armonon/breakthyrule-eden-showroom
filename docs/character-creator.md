@@ -13,7 +13,7 @@ Built from `BreakThyRule_3D_Gen_Master_Prompt.txt`, `BreakThyRule_Character_Crea
 
 ## The completion demonstration (`tools/character/creator-e2e.mjs`)
 
-In the real `showroom.html` (public-preview mode, so it saves on the device): open the creator, Ezra preset, shoulders +0.5,
+In the real `showroom.html` (public-preview mode, so it saves on the device): open the creator, shoulders +0.5,
 waist -0.3, jaw +0.5, nose -0.3, Wardrobe > Layers > Jesus Is My Health Insurance Hoodie, size L, white (normalised by
 `labkit/pricing.mjs normalizeItem`), front/back/walk/arms-up shots, Wear into Eden: the Eden player body is the ara3d
 character (`userData.characterStyle === 'ara3d'`). Reload, reopen: same ID, shoulders 0.5, same outfit. Pictures:
@@ -305,3 +305,15 @@ the problem (60 a second in the creator and in Eden); the wait after each edit w
 - Phone on its side: character on the left at full height, a narrower settings column (icons only on the tabs) on the
   right, view buttons in a column.
 - Checked at 390x844, 360x640 and 844x390 in headless Chrome with touch emulation; not on a physical phone.
+
+## Update: Male / Female and rainbow skin
+
+- The six starting characters are gone. The Identity tab has two buttons, Male and Female (`PRESETS` in
+  `character-recipe.js`): each sets the body to that starting shape and leaves face, skin, hair colour and clothes alone.
+- A new character (and Full reset) starts with `skin: "rainbow"`: one colour over the whole skin that runs round the
+  colour wheel every 3.2 s (`RAINBOW_SECONDS` in `character-look.js`). The generator still builds the painted skin
+  (`rainbow` maps to `auto` in `toAra`); the colour is laid over it in the skin shader, so lips and shading stay.
+- Touching the skin tone slider (a drag or a tap) sets a real tone and turns rainbow off. A character saved without
+  touching it stays rainbow everywhere it is drawn. "Rainbow" is also in the Skin list under Hair & details, to go back.
+- Existing saved characters are unchanged (the schema default is still `auto`).
+- Check: `node tools/character/rainbow-check.mjs http://127.0.0.1:8761 <dir>`.

@@ -87,7 +87,7 @@
   const appearance=R.validate(schema,definition.appearance||{}),dress=root.BTRWardrobe?root.BTRWardrobe.dress(definition.outfit):{wearables:[],wear:{}};
   const params=R.toAra(schema,appearance,{...dress.wear,detail:definition.detail||'medium'});params.name='btr';params.seed=1;if(definition.draft)params.draft=true;
   for(const w of dress.wearables)if(w.styles)Object.assign(params.garmentStyles,w.styles);
-  return {params,wearables:dress.wearables,ctx:dress.ctx,missing:dress.missing||[],key:R.buildKey(params,dress.wearables)};
+  return {params,wearables:dress.wearables,ctx:dress.ctx,missing:dress.missing||[],rainbow:appearance.skin==='rainbow',key:R.buildKey(params,dress.wearables)+(appearance.skin==='rainbow'?'|rainbow':'')};
  }
  const stats={builds:0,lastMs:0,lastParseMs:0,lastBytes:0};
  async function prepare(T,definition,progress){
@@ -97,7 +97,7 @@
   if(!pending.has(p.key)){const job=(async()=>{
     
     const t0=performance.now(),result=await generate(p.params,p.wearables,progress);const t1=performance.now();
-    const entry=await parse(T,result.glb,p.ctx);entry.missing=p.missing;entry.height=result.height;entry.buildMs=result.ms;entry.shapeMs=result.shapeMs;entry.steps=result.steps;entry.parseMs=Math.round(performance.now()-t1);entry.bytes=result.glb.byteLength;
+    const entry=await parse(T,result.glb,p.ctx);entry.missing=p.missing;entry.rainbow=p.rainbow;entry.height=result.height;entry.buildMs=result.ms;entry.shapeMs=result.shapeMs;entry.steps=result.steps;entry.parseMs=Math.round(performance.now()-t1);entry.bytes=result.glb.byteLength;
     stats.builds++;stats.lastMs=Math.round(t1-t0);stats.lastParseMs=entry.parseMs;stats.lastBytes=entry.bytes;
     touch(p.key,entry);return {key:p.key,entry};
    })();pending.set(p.key,job);job.finally(()=>pending.delete(p.key));}

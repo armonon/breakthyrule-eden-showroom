@@ -118,7 +118,18 @@
 	  transformed += btrMove; }`);});
   return u;
  }
- // sway(T,{root,byName,meshes,height}) -> update(t): call once a frame with the time in seconds.
+ // Rainbow skin: the painted skin keeps its shading (lips, creases, shadowed hollows) and takes one colour that runs
+ // round the whole wheel every few seconds.
+ const RAINBOW_SECONDS=3.2;
+ function rainbowed(T,material){
+  if(material.userData.btrRainbow)return material.userData.btrRainbow;
+  const u=material.userData.btrRainbow={value:new T.Color('#ff0000')};
+  extend(material,'rainbow',shader=>{shader.uniforms.btrRainbow=u;
+   shader.fragmentShader='uniform vec3 btrRainbow;\n'+shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+	{ float btrL = dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ); diffuseColor.rgb = btrRainbow * ( 0.5 + 0.5 * smoothstep( 0.0, 0.45, btrL ) ); }`);});
+  return u;
+ }
+ // sway(T,{root,byName,meshes,height,rainbow}) -> update(t): call once a frame with the time in seconds.
  function sway(T,model){
   const sets=[];
   for(const [kind,bone,test] of [['hair','head',n=>/^Hair($| wild| spikes)|^Braids/.test(n)],['cloth','root',n=>/^Wardrobe .* (cloth|rib|stitch|decor\d+)$/.test(n)]]){
@@ -129,6 +140,7 @@
    const span=kind==='hair'?[y+.07*k,y-.26*k,9,10]:[y+.36*k,y+.04*k,.3*k,.42*k];
    sets.push({cfg:SWAY[kind],bone:b,mats:[...mats],span,drop:new T.Vector3(0,-.25*k,0),p:null,v:new T.Vector3(),p2:null,v2:new T.Vector3(),k});
   }
+  const hues=[];if(model.rainbow)for(const mesh of model.meshes)for(const m of Array.isArray(mesh.material)?mesh.material:[mesh.material])if(m&&/^Skin$/.test(m.name||''))hues.push(rainbowed(T,m));
   const target=new T.Vector3(),q=new T.Quaternion(),a=new T.Vector3(),local=new T.Vector3(),local2=new T.Vector3(),wind=new T.Vector3();let last=null;
   // One loose end chasing the point it would hang at if it were rigid, on a damped spring; the offset comes back
   // in the character's own space (the shader moves vertices there).
@@ -138,6 +150,7 @@
    return out.applyQuaternion(q);
   };
   return t=>{
+   for(const u of hues)u.value.setHSL((t/RAINBOW_SECONDS)%1,.95,.52);
    const dt=last===null?0:Math.min(.05,Math.max(0,t-last));last=t;
    for(const s of sets){
     s.bone.getWorldQuaternion(q);s.bone.getWorldPosition(target).add(a.copy(s.drop).applyQuaternion(q));

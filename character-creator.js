@@ -39,7 +39,9 @@ window.createCharacterEditor=function({T,save,stopMoving,draftOwner=()=> 'guest'
  const newId=()=> 'chr_'+Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>b.toString(36).padStart(2,'0')).join('').slice(0,16);
  // Nobody starts undressed: a new character wears the plain black tee until something else is chosen.
  const starter=()=>{try{const e=W.entries().find(x=>x.id==='core-tee'&&x.wearable)||W.entries().find(x=>x.wearable&&x.slot==='top');return {items:e?[{slot:'top',config:W.defaultConfig(e,{color:'black'})}]:[]};}catch{return {items:[]};}};
- const defaults=()=>({version:2,family:'ara3d',id:newId(),name:'',appearance:R.defaults(schema),outfit:starter(),visibility:'public',likeness:null,legacy:null});
+ // A new character starts with rainbow skin; it stays until the skin tone slider is touched.
+ const fresh=(body='Male')=>({...R.defaults(schema),...R.PRESETS[body],skin:'rainbow'});
+ const defaults=()=>({version:2,family:'ara3d',id:newId(),name:'',appearance:fresh(),outfit:starter(),visibility:'public',likeness:null,legacy:null});
  // ---------------------------------------------------------------- state, history and drafts
  const snapshot=()=>JSON.stringify({appearance:draft.appearance,outfit:draft.outfit,name:draft.name});
  function remember(){const s=snapshot();if(history[history.length-1]!==s){history.push(s);if(history.length>80)history.shift();future=[];}updateHistoryButtons();}
@@ -129,7 +131,7 @@ window.createCharacterEditor=function({T,save,stopMoving,draftOwner=()=> 'guest'
  }
  function swapModel(result){
   const group=new T.Group(),inst=A.instantiate(T,result.entry,group),m={root:group,skeleton:inst.skeleton,byName:inst.byName,height:result.entry.height,release:inst.release};
-  m.motion=GardenCharacterMotion.create(T,{root:group,skeleton:inst.skeleton});m.animate=m.motion.animate;m.blink=A.blinker(inst.meshes);window.BTRLook?.apply(T,inst.meshes);m.sway=window.BTRLook?.sway(T,{root:group,byName:inst.byName,meshes:inst.meshes,height:result.entry.height});
+  m.motion=GardenCharacterMotion.create(T,{root:group,skeleton:inst.skeleton});m.animate=m.motion.animate;m.blink=A.blinker(inst.meshes);window.BTRLook?.apply(T,inst.meshes);m.sway=window.BTRLook?.sway(T,{root:group,byName:inst.byName,meshes:inst.meshes,height:result.entry.height,rainbow:result.entry.rainbow});
   group.rotation.y=angle;scene.add(group);
   // The previous complete character stays on screen until this one is ready; then it goes, with its GPU resources.
   if(model){scene.remove(model.root);model.skeleton.dispose();model.release();GardenCharacterMotion.bodies?.delete?.(model);}
@@ -170,16 +172,20 @@ window.createCharacterEditor=function({T,save,stopMoving,draftOwner=()=> 'guest'
   return el('div',{className:'cc-field'},el('span',{className:'cc-label'},s.label,el('output',{value:named||'Custom'})),group);
  }
  function section(title,...kids){return el('section',{className:'cc-section'},el('h4',{textContent:title}),...kids);}
- function presetCards(){
-  const grid=el('div',{className:'cc-presets',role:'group',ariaLabel:'Starting characters'});
-  for(const [name,p] of Object.entries(R.PRESETS)){const b=el('button',{type:'button',className:'cc-preset'},el('span',{className:'cc-preset-mark',textContent:name[0]}),el('span',{textContent:name}));b.style.setProperty('--tone',R.toneColor(R.toneOf({...R.defaults(schema),...p})));
-   b.onclick=()=>{change(d=>{d.appearance={...R.defaults(schema),...p};if(!d.outfit.items.some(i=>i.slot==='top'||i.slot==='outer'))d.outfit={items:[...d.outfit.items,...starter().items]};});renderFields();status(name+' loaded. Every setting stays editable.');};grid.append(b);}
+ // Male or Female: sets the body to that starting shape and leaves face, skin, hair colour and clothes as they are.
+ function bodyCards(){
+  const grid=el('div',{className:'cc-presets',role:'group',ariaLabel:'Body'}),now=draft.appearance.sex>=.5?'Male':'Female';
+  for(const [name,p] of Object.entries(R.PRESETS)){const b=el('button',{type:'button',className:'cc-preset',ariaPressed:String(name===now),textContent:name});
+   b.onclick=()=>{change(d=>{const base=R.defaults(schema);for(const k of Object.keys({...R.PRESETS.Male,...R.PRESETS.Female}))d.appearance[k]=base[k];Object.assign(d.appearance,p);});renderFields();status(name+' body. Every setting stays editable.');};grid.append(b);}
   return grid;
  }
  function toneSlider(){
   const input=el('input',{type:'range',id:'cc-tone',min:0,max:100,step:1,value:Math.round(R.toneOf(draft.appearance)*100)});
   input.oninput=()=>change(d=>{R.setTone(d.appearance,Number(input.value)/100);},{record:false,quick:true});input.onchange=()=>{remember();rebuild();};
-  const f=el('label',{className:'cc-field cc-tone',htmlFor:'cc-tone'},el('span',{className:'cc-label',textContent:'Skin tone'}),input);f.style.setProperty('--tones','linear-gradient(90deg,'+R.TONE_SHOW.join(',')+')');return f;
+  // Rainbow skin lasts until this slider is touched; a tap that leaves it where it is counts too.
+  const label=el('span',{className:'cc-label'}),name=()=>{label.textContent=draft.appearance.skin==='rainbow'?'Skin tone: rainbow until you touch this':'Skin tone';};name();
+  input.addEventListener('input',name);input.addEventListener('click',()=>{if(draft.appearance.skin!=='rainbow')return;change(d=>{R.setTone(d.appearance,Number(input.value)/100);});name();});
+  const f=el('label',{className:'cc-field cc-tone',htmlFor:'cc-tone'},label,input);f.style.setProperty('--tones','linear-gradient(90deg,'+R.TONE_SHOW.join(',')+')');return f;
  }
  function renderFields(){
   if(!schema||!draft)return;const box=$('cc-fields');box.replaceChildren();
@@ -187,7 +193,7 @@ window.createCharacterEditor=function({T,save,stopMoving,draftOwner=()=> 'guest'
   const nums=Object.entries(schema.numbers).filter(([,s])=>s.tab===tab&&(advanced||s.simple)),chs=Object.entries(schema.choices).filter(([,s])=>s.tab===tab),cols=Object.entries(schema.colors).filter(([,s])=>s.tab===tab);
   if(tab==='identity'){
    const name=el('input',{id:'cc-name',maxLength:40,value:draft.name||'',autocomplete:'off',placeholder:'Optional'});name.oninput=()=>{draft.name=name.value;storeDraft();};name.onchange=()=>remember();
-   box.append(section('Name',el('label',{className:'cc-field',htmlFor:'cc-name'},el('span',{className:'cc-label',textContent:'Character name'}),name)),section('Starting characters',presetCards()));
+   box.append(section('Name',el('label',{className:'cc-field',htmlFor:'cc-name'},el('span',{className:'cc-label',textContent:'Character name'}),name)),section('Body',bodyCards()));
    if(legacy)box.append(section('Your classic character',el('p',{className:'cc-note',textContent:'Your saved character uses the classic look. It stays exactly as it is in Eden until you save a new character here. Height and body proportions were carried over; the face, hair and clothes start fresh because the classic look has no matching settings.'}),el('button',{type:'button',className:'cc-small',textContent:'Keep my classic character and close',onclick:()=>{draft=null;dialog.close();}})));
    box.append(section('Skin and age',toneSlider(),...Object.entries(schema.numbers).filter(([,s])=>s.tab==='identity'&&s.to[0][0]!=='ancestry').map(([k,s])=>slider(k,s))));
    box.append(section('Photo likeness',el('p',{className:'cc-note',textContent:'Make a face from your photo: blocked. The Digital Human project has photo capture and processing jobs but no reconstruction that produces ara3d face settings, so no likeness is generated. Photos are never uploaded here.'}),el('button',{type:'button',className:'cc-small',textContent:'Open the photo likeness checkpoint',onclick:()=>window.BTRLikeness?.open({characterId:draft.id,revision:session?.revision||0})})));
@@ -283,7 +289,7 @@ window.createCharacterEditor=function({T,save,stopMoving,draftOwner=()=> 'guest'
  dialog.querySelectorAll('[data-light]').forEach(b=>b.onclick=()=>setLight(b.dataset.light));
  $('cc-advanced').onchange=e=>{advanced=e.target.checked;renderFields();};
  $('cc-reset-tab').onclick=resetTab;
- $('cc-reset-all').onclick=()=>{if(!confirm('Reset every setting and go back to the plain tee?'))return;change(d=>{d.appearance=R.defaults(schema);d.outfit=starter();});renderFields();};
+ $('cc-reset-all').onclick=()=>{if(!confirm('Reset every setting and go back to the plain tee?'))return;change(d=>{d.appearance=fresh();d.outfit=starter();});renderFields();};
  $('cc-undo').onclick=()=>{if(history.length<2)return;future.push(history.pop());restoreSnap(history[history.length-1]);updateHistoryButtons();};
  $('cc-redo').onclick=()=>{if(!future.length)return;const s=future.pop();history.push(s);restoreSnap(s);updateHistoryButtons();};
  $('cc-random').onclick=randomize;
@@ -312,7 +318,7 @@ window.createCharacterEditor=function({T,save,stopMoving,draftOwner=()=> 'guest'
      // Only fields with a real equivalent are carried over: stature and proportions. No face is invented.
      a.sex=(e.hips||1)-(e.shoulders||1)>.05?0:1;a.height=Math.max(0,Math.min(1,((e.height||175)-150)/50));a.weight=Math.max(0,Math.min(1,((e.weight||72)-48)/80));a.muscle=Math.max(0,Math.min(1,e.build??.35));
      a.shoulders=Math.max(-1,Math.min(1,((e.shoulders||1)-1)/.2));a.waist=Math.max(-1,Math.min(1,((e.waist||1)-1)/.2));a.hips=Math.max(-1,Math.min(1,((e.hips||1)-1)/.2));a.legLength=Math.max(-1,Math.min(1,((e.legLength||1)-1)/.06));draft.legacy=e;}
-    else draft.appearance={...draft.appearance,...R.PRESETS.Ezra};}
+    }
    const restored=restoreDraft(character?.savedAt?Date.parse(character.savedAt):0);if(restored&&!legacy)draft=restored;
    initScene();
    session=A.createSession(T,{onModel:swapModel,onState:s=>{if(s.state==='building')status(s.label?s.label+'…':'Building your character…');else if(s.state==='ready'){status(ready?'':'Ready.');ready=true;renderFieldsIfHeight();}else if(s.state==='error'){status('This change could not be built: '+s.error.message+' ','error');const retry=el('button',{type:'button',className:'cc-small',textContent:'Retry',onclick:()=>rebuild()});$('cc-status').append(retry);}}});

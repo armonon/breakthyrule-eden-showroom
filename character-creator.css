@@ -97,10 +97,11 @@
 .cc-note a,.cc-photo a{color:var(--holo)}
 .btr-creator .cc-small{font-size:13px;min-height:28px;padding:4px 10px}
 /* Starting characters and the wardrobe are item slots: sunken stone squares with a bevel. */
-.cc-presets{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.cc-presets{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.btr-creator .cc-preset[aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--gold),inset 0 0 18px var(--holo-dim);color:var(--gold)}
 .btr-creator .cc-preset,.btr-creator .cc-card{clip-path:none;background:linear-gradient(#1b150e,#251e15);border:1px solid #000;box-shadow:inset 0 0 0 1px #4f402e,inset 3px 3px 6px #000a;color:var(--ink)}
 .btr-creator .cc-preset:hover:not(:disabled),.btr-creator .cc-card:hover:not(:disabled){box-shadow:inset 0 0 0 1px var(--holo),inset 0 0 18px var(--holo-dim)}
-.cc-preset{flex-direction:column;padding:12px 4px 8px!important;font-family:var(--rune)!important;letter-spacing:.08em!important;text-transform:none!important;font-size:13px!important}
+.cc-preset{flex-direction:column;padding:12px 4px!important;font-family:var(--rune)!important;letter-spacing:.08em!important;text-transform:none!important;font-size:13px!important}
 .cc-preset-mark{width:48px;height:48px;display:grid;place-items:center;font:700 20px var(--rune);background:radial-gradient(circle at 40% 30%,color-mix(in srgb,var(--tone) 75%,white),var(--tone) 70%);color:#120d06;clip-path:polygon(50% 0,93% 25%,93% 75%,50% 100%,7% 75%,7% 25%);filter:drop-shadow(0 0 0 var(--gold))}
 .cc-tone input[type=range]::-webkit-slider-runnable-track{height:12px;background:var(--tones);border:1px solid #0d0a06;box-shadow:inset 0 1px 2px #0008}
 .cc-tone input[type=range]::-moz-range-track{height:12px;background:var(--tones);border:1px solid #0d0a06}
@@ -179,6 +180,6 @@
  .cc-pose{left:10px;bottom:10px;gap:3px}.cc-pose::before{display:none}.cc-pose button{min-width:0}
  .cc-view{left:auto;right:10px;bottom:10px;transform:none;flex-direction:column;gap:3px;padding:3px}
  .cc-light{right:12px;top:34px;bottom:auto}
- .cc-cards{grid-template-columns:repeat(2,1fr)}.cc-presets{grid-template-columns:repeat(3,1fr)}
+ .cc-cards{grid-template-columns:repeat(2,1fr)}
 }
 @media (prefers-reduced-motion:reduce){.btr-creator *{transition:none!important;animation:none!important}}
