@@ -154,6 +154,7 @@
     {
      "part": "decor0",
      "side": "back",
+     "turn": 1,
      "rect": [
       -0.2006,
       0.2006,

@@ -39,7 +39,7 @@ function drapeEnvelope(b: Body, src: Vec3[], yStart: number, yEnd: number, c: [n
     if (ring) for (let j = 0; j < N; j++) { const a = -Math.PI + (2 * Math.PI * j) / N, r = rayRing(ring, [c[0], y, c[1]], [Math.sin(a), 0, Math.cos(a)]); if (r !== null) {
       if (r >= cum[j]) { cum[j] = r; peak[j] = y; }
       // Cloth leaving the chest hangs free for a hand's width before it settles back towards the body.
-      row[j] = r + (cum[j] - r) * (1 - fit * (Math.abs(a) < 1.1 ? 0.3 + 0.7 * smooth((peak[j] - y) / cm(7)) : 1));
+      row[j] = r + (cum[j] - r) * (1 - fit * (Math.abs(a) < 1.1 ? 0.45 + 0.55 * smooth((peak[j] - y) / cm(5)) : 1));
     } }
     // Cloth bridges hollows round the body rather than dipping into each one.
     rows.push(row.map((_, j) => Math.max(row[j], (row[(j + 1) % N] + row[(j + N - 1) % N]) / 2)) as unknown as Float32Array);
@@ -133,7 +133,7 @@ function knit(kind: Kind, g: GCtx, mode: 'normal' | 'inner' | 'outer'): GPart[] 
   const m = mat(name('cloth'), null, { color: '#d8d4ca', roughness: 0.95, doubleSided: true });
   const ribMat = mat(name('rib'), null, { color: '#d8d4ca', roughness: 0.95, doubleSided: true });
   const sx = b.L.shoulderX, ease = inner ? cm(0.55) : cut.ease + (mode === 'outer' ? cm(0.5) : 0);
-  const neck = (v: VInfo) => (v.ax / ((cut.hood ? 0.42 : 0.38) * sx)) ** 2 + ((1.02 - v.tt) / (Math.abs(v.tth) > Math.PI / 2 ? 0.035 : cut.hood ? 0.1 : 0.08)) ** 2 < 1;
+  const neck = (v: VInfo) => (v.ax / ((cut.hood ? 0.42 : 0.38) * sx)) ** 2 + ((1.02 - v.tt) / (Math.abs(v.tth) > Math.PI / 2 ? 0.035 : 0.1)) ** 2 < 1;
   const yJoin = torsoY(b, 0.36), hem = legY(b, cut.hem), cuffT = 0.9;
   const top = shell(g, {
     covers: (v, p) => ((isUpper(v) && p[1] > yJoin) || (v.region === REGION.upperarm && (cut.long || v.t < SLEEVE)) || (cut.long && v.region === REGION.lowerarm && v.t < cuffT)) && !neck(v),
@@ -149,8 +149,8 @@ function knit(kind: Kind, g: GCtx, mode: 'normal' | 'inner' | 'outer'): GPart[] 
   if (!top?.mesh.ref) return [];
   const drop = ease + cm(0.2) + (g.layered.bottom ? cm(1.7) : 0);
   const axis: [number, number] = [0, b.L.torsoZ];
-  const env = drapeEnvelope(b, dressPts(b), torsoY(b, 0.78), hem, axis, inner ? 0 : cut.fit);
-  const yFrom = torsoY(b, 0.97), yEase = torsoY(b, 0.7);
+  const env = drapeEnvelope(b, dressPts(b), torsoY(b, 0.78), hem, [0, b.L.torsoZ], inner ? 0 : cut.fit);
+  const yFrom = torsoY(b, 0.86), yEase = torsoY(b, 0.7);
   const P = top.mesh.positions;
   for (let i = 0; i < P.length / 3; i++) {
     const r = top.mesh.ref[i];
@@ -163,13 +163,37 @@ function knit(kind: Kind, g: GCtx, mode: 'normal' | 'inner' | 'outer'): GPart[] 
     const k = (rc + (target - rc) * w) / rc;
     P[i * 3] = axis[0] + dx * k; P[i * 3 + 2] = axis[1] + dz * k;
   }
-  // The lowest open edge is the waist: the cloth carries on straight down from it to the hem.
+  // A short sleeve is a tube of cloth hanging from the shoulder, not a skin on the arm: round, standing clear of the
+  // arm and widening a little to an open end.
+  if (!cut.long && !inner) for (const side of [1, -1]) {
+    const [A, B] = b.axis(REGION.upperarm, side), ax = v3.sub(B, A), len2 = v3.dot(ax, ax);
+    const radial = (q: Vec3) => { const t = v3.dot(v3.sub(q, A), ax) / len2, c = v3.add(A, v3.scale(ax, t)); return { c, d: v3.sub(q, c) }; };
+    const radii = b.verts(REGION.upperarm, side).filter((v) => b.info[v].t > 0.15 && b.info[v].t < SLEEVE).map((v) => v3.len(radial(b.p(v)).d)).sort((x, y) => x - y);
+    const Rb = radii[Math.floor(radii.length * 0.9)] ?? cm(5);
+    for (let i = 0; i < P.length / 3; i++) {
+      const r = top.mesh.ref[i], v = r >= 0 ? b.info[r] : null;
+      if (!v || v.region !== REGION.upperarm || v.side !== side) continue;
+      const q: Vec3 = [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]], { c, d } = radial(q), cur = v3.len(d) || 1, k = clamp(v.t / SLEEVE, 0, 1), w = smooth((v.t - 0.04) / 0.22);
+      // The stitched hem: a shallow line a finger's width above the open end.
+      const stitch = Math.abs(v.t - (SLEEVE - 0.085)) < 0.014 ? cm(0.14) : 0;
+      const R = cur + (Rb + cm(1.1) + cm(0.6) * k - stitch - cur) * w;
+      // The tube hangs off the shoulder point: its open end sits a little away from the body.
+      P[i * 3] = c[0] + (d[0] / cur) * R + side * cm(0.25) * k * w; P[i * 3 + 1] = c[1] + (d[1] / cur) * R; P[i * 3 + 2] = c[2] + (d[2] / cur) * R;
+    }
+  }
   const loops = boundaryLoops(top.mesh), avgY = (l: number[]) => l.reduce((s2, v) => s2 + P[v * 3 + 1], 0) / l.length;
   const onTrunk = (l: number[]) => l.filter((v) => top.mesh.ref![v] >= 0 && isTrunk(b.info[top.mesh.ref![v]])).length > l.length / 2;
-  const waist = loops.filter(onTrunk).reduce((a, l) => (avgY(l) < avgY(a) ? l : a));
   const angle = (v: number) => Math.atan2(P[v * 3] - axis[0], P[v * 3 + 2] - axis[1]);
+  // The neckline is cut as one clean curve (the body's own faces leave it stepped).
+  const neckLoop = loops.filter(onTrunk).reduce((a, l) => (avgY(l) > avgY(a) ? l : a)).sort((a, c) => angle(a) - angle(c));
+  if (!inner) for (let it = 0, n = neckLoop.length; it < 8; it++) {
+    const old = neckLoop.map((v) => [P[v * 3], P[v * 3 + 1], P[v * 3 + 2]]);
+    neckLoop.forEach((v, i) => { for (let k = 0; k < 3; k++) P[v * 3 + k] = (old[(i + n - 1) % n][k] + 2 * old[i][k] + old[(i + 1) % n][k]) / 4; });
+  }
+  // The lowest open edge is the waist: the cloth carries on straight down from it to the hem.
+  const waist = loops.filter(onTrunk).reduce((a, l) => (avgY(l) < avgY(a) ? l : a));
   waist.sort((a, c) => angle(a) - angle(c));
-  const n0 = P.length / 3, Wn = waist.length, R = Math.max(6, Math.ceil((avgY(waist) - hem) / cm(1.5)));
+  const n0 = P.length / 3, Wn = waist.length, R = Math.max(6, Math.ceil((avgY(waist) - hem) / cm(0.9))), hemRow = R - Math.round(cm(2) / ((avgY(waist) - hem) / R));
   const pos = Array.from(P), uvs = Array.from(top.mesh.uvs), fv = Array.from(top.mesh.faceVerts), fu = Array.from(top.mesh.faceUVs), sizes = Array.from(top.mesh.faceSizes), refs = Array.from(top.mesh.ref), uvBase = uvs.length / 2;
   const hemRing: Vec3[] = [];
   for (let i = 1; i <= R; i++) {
@@ -179,7 +203,7 @@ function knit(kind: Kind, g: GCtx, mode: 'normal' | 'inner' | 'outer'): GPart[] 
       // A rib hem gathers the cloth: it blouses out above the band and draws in at it.
       // Light cloth swings out a little from the body and falls into soft flutes that deepen towards the hem.
       const flow = inner ? 0 : cm(0.5) * t + cm(1.1) * t * (Math.sin(a * 5 + 0.4) + 0.55 * Math.sin(a * 9 + 1.9) + 0.3 * Math.sin(a * 14 + 0.2));
-      const r = Math.max(env(y, a) + (inner ? ease : cm(0.9)), env(y, a) + drop + flow);
+      const r = Math.max(env(y, a) + (inner ? ease : cm(0.9)), env(y, a) + drop + flow) - (i === hemRow && !inner ? cm(0.14) : 0);
       const q: Vec3 = [axis[0] + Math.sin(a) * r, y, axis[1] + Math.cos(a) * r];
       pos.push(...q); refs.push(-1);
       if (i === R) hemRing.push(q);
@@ -209,19 +233,23 @@ function knit(kind: Kind, g: GCtx, mode: 'normal' | 'inner' | 'outer'): GPart[] 
   if (!inner) {
     const N = vertexNormals(body), Q = body.positions, src = top.mesh.ref, chestTop = b.L.neckY - cm(6), chestBot = torsoY(b, 0.42);
     const ridge = (x: number, y: number, z: number) => { const n = noise3(x, y, z); return (1 - Math.abs(2 * n - 1)) ** 2; };
+    // The armhole seam: where sleeve meets body the cloth is stitched down, a fine line round the shoulder.
+    const seam = new Uint8Array(Q.length / 3), arm = (i: number) => i < n0 && src[i] >= 0 && b.info[src[i]].region === REGION.upperarm, trunk = (i: number) => i < n0 && src[i] >= 0 && isTrunk(b.info[src[i]]);
+    for (let f = 0, c = 0; f < body.faceSizes.length; c += body.faceSizes[f++]) { const vs = Array.from(body.faceVerts.subarray(c, c + body.faceSizes[f])); if (vs.some(arm) && vs.some(trunk)) for (const v of vs) if (arm(v)) seam[v] = 1; }
     for (let i = 0; i < Q.length / 3; i++) {
       const x = Q[i * 3], y = Q[i * 3 + 1], z = Q[i * 3 + 2], v = i < n0 && src[i] >= 0 ? b.info[src[i]] : null;
       let d = 0;
       if (v && (v.region === REGION.upperarm || v.region === REGION.lowerarm)) {
         const along = v.region === REGION.upperarm ? v.t : 1 + v.t;
         if (cut.long) d = cm(0.6) * Math.exp(-(((along - 1.02) / 0.3) ** 2)) * Math.sin(along * 34 + noise3(x * 2, y * 2, z * 2) * 5) + cm(0.2) * smooth((along - 1.45) / 0.3) * Math.sin(along * 40 + v.theta * 1.5);
-        else d = cm(0.18) * (ridge(x * 1.6 + 5, y * 2.6, z * 1.6) - 0.3);
+        else d = cm(0.3) * (ridge(x * 1.6 + 5, y * 2.2, z * 1.6) - 0.3) * smooth(v.t / 0.2);
       } else {
         const calm = z > b.L.torsoZ ? smooth((y - chestBot) / cm(6)) * smooth((chestTop - y) / cm(5)) * smooth((b.L.shoulderX * 0.85 - Math.abs(x)) / cm(4)) : 0;
         // Drag lines slant from the underarm towards the opposite hip; ripples deepen towards the hem.
         const slant = ridge(x * 0.9 + 3, (y + Math.abs(x) * 0.55) * 2.4, z * 0.9), low = smooth((torsoY(b, 0.62) - y) / cm(16));
         d = (cm(0.5) * (slant - 0.3) + cm(0.7) * low * (ridge(x * 1.9 + 9, y * 0.7, z * 1.9) - 0.3) + cm(0.16) * (ridge(x * 4.3 + 2, y * 3.1, z * 4.3) - 0.3)) * (1 - 0.85 * calm) * smooth((b.L.neckY - cm(2.5) - y) / cm(5));
       }
+      if (seam[i]) d -= cm(0.2);
       Q[i * 3] += N[i * 3] * d; Q[i * 3 + 1] += N[i * 3 + 1] * d; Q[i * 3 + 2] += N[i * 3 + 2] * d;
     }
   }
@@ -238,8 +266,19 @@ function knit(kind: Kind, g: GCtx, mode: 'normal' | 'inner' | 'outer'): GPart[] 
     for (const s of [1, -1]) fitted(limbBand(b, REGION.lowerarm, s, cuffT + 0.035, cm(6), cm(0.4), cm(0.75), 0.02));
   }
   if (cut.neckRib) {
-    const neckPts = points(b, (v) => v.region === REGION.neck || (isTrunk(v) && v.tt > 0.9));
-    fitted(solidBand(neckPts, { origin: [0, b.L.neckY - cm(1.6), b.L.torsoZ], normal: v3.norm([0, 1, 0.3]) }, cm(2.3), cm(0.5), ease * 0.9, { samples: 64, slab: cm(1.2), uRepeats: 40 }));
+    // Rib collar: a flat band sewn to the neckline, lying up the base of the neck and rolled over at its inner edge.
+    // It never sinks into the neck: at each angle it stays outside the skin at its own height and just above.
+    const NB = 72, buckets: Vec3[][] = Array.from({ length: NB }, () => []);
+    for (const q of points(b, (v) => v.region === REGION.neck || (isTrunk(v) && v.tt > 0.8))) buckets[Math.floor(((Math.atan2(q[0] - axis[0], q[2] - axis[1]) + Math.PI) / (2 * Math.PI)) * NB) % NB].push(q);
+    const skinY = (r: number, a: number, y0: number) => { const j = Math.floor(((a + Math.PI) / (2 * Math.PI)) * NB); let m = Infinity; for (let d = -2; d <= 2; d++) for (const q of buckets[(j + d + NB) % NB]) if (Math.abs(Math.hypot(q[0] - axis[0], q[2] - axis[1]) - r) < cm(0.6) && q[1] > y0 - cm(0.6)) m = Math.min(m, q[1]); return m === Infinity ? y0 : Math.min(m, y0 + cm(1.3)); };
+    const edge = neckLoop.map((v) => [body.positions[v * 3], body.positions[v * 3 + 1], body.positions[v * 3 + 2]] as Vec3);
+    const ring = (inward: number, up: number, lift: number) => {
+      const out = edge.map((q) => { const dx = q[0] - axis[0], dz = q[2] - axis[1], r0 = Math.hypot(dx, dz) || 1, r = r0 - inward; return [axis[0] + (dx / r0) * r, inward > 0 ? Math.max(q[1] + up, skinY(r, Math.atan2(dx, dz), q[1]) + lift) : q[1] + up, axis[1] + (dz / r0) * r] as Vec3; });
+      // Evened out round the neck, so the band is one smooth curve.
+      for (let it = 0, n = out.length; it < 6; it++) { const ys = out.map((q) => q[1]); out.forEach((q, i) => { q[1] = (ys[(i + n - 1) % n] + 2 * ys[i] + ys[(i + 1) % n]) / 4; }); }
+      return out;
+    };
+    fitted(orientOutward(loftRings([ring(cm(-0.5), cm(-0.2), 0), ring(cm(-0.3), cm(0.3), 0), ring(cm(0.6), cm(0.5), cm(0.5)), ring(cm(1.5), cm(0.6), cm(0.55)), ring(cm(1.95), cm(0.45), cm(0.4)), ring(cm(2.0), cm(0.1), cm(0.05))], { closedAround: true, uRepeats: 70, tileV: 0.3 }), [axis[0], b.L.neckY - cm(6), axis[1]]));
   }
   if (cut.hood) {
     // The hood, down: a soft roll standing round the neck that deepens into the hood's bag lying on the upper back.
@@ -283,7 +322,7 @@ function knit(kind: Kind, g: GCtx, mode: 'normal' | 'inner' | 'outer'): GPart[] 
  * over a rectangle (metres on the source garment, y down from its top edge; `u`/`v` map a point to the image), or a
  * stitched mark kept as a flat outline (`mesh`).
  */
-export interface PrintSpec { part: string; side: 'front' | 'back'; rect?: [number, number, number, number]; u?: [number, number, number]; v?: [number, number, number]; flat?: string; mesh?: { xy: Float32Array; index: Uint32Array } }
+export interface PrintSpec { part: string; side: 'front' | 'back'; rect?: [number, number, number, number]; u?: [number, number, number]; v?: [number, number, number]; flat?: string; turn?: number; mesh?: { xy: Float32Array; index: Uint32Array } }
 function prints(owner: string, list: PrintSpec[], g: GCtx): GPart[] {
   const on = (g.jacketParts?.length ? g.jacketParts : g.topParts)?.filter((p) => /\|cloth$/.test(p.material.name));
   if (!on?.length) return [];
@@ -296,7 +335,9 @@ function prints(owner: string, list: PrintSpec[], g: GCtx): GPart[] {
       if (!p) continue;
       // The patch's own UVs are replaced by the artwork's mapping on the source garment.
       const P = p.mesh.positions, uv = p.mesh.uvs;
-      for (let i = 0; i < uv.length / 2; i++) { const x = P[i * 3] / k, y = (P[i * 3 + 1] - top) / k; uv[i * 2] = spec.u[0] * x + spec.u[1] * y + spec.u[2]; uv[i * 2 + 1] = 1 - (spec.v[0] * x + spec.v[1] * y + spec.v[2]); }
+      for (let i = 0; i < uv.length / 2; i++) { const x = P[i * 3] / k, y = (P[i * 3 + 1] - top) / k; const U = spec.u[0] * x + spec.u[1] * y + spec.u[2], V = spec.v[0] * x + spec.v[1] * y + spec.v[2];
+        // `turn`: the artwork picture lies on its side (its top is at the picture's left edge).
+        if (spec.turn) { uv[i * 2] = V; uv[i * 2 + 1] = U; } else { uv[i * 2] = U; uv[i * 2 + 1] = 1 - V; } }
       out.push({ mesh: p.mesh, material, skinAt: p.skinAt });
     } else if (spec.mesh) {
       const { xy, index } = spec.mesh, n = xy.length / 2, pos = new Float32Array(n * 3), sk = new Float32Array(n * 3), ok = new Uint8Array(n);

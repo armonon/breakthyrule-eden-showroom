@@ -167,6 +167,9 @@
    // Cotton jersey: matt, a soft bloom at glancing angles and the fine vertical rib of the knit.
    const g=grain(T,'jersey').clone();g.repeat.set(60,60);g.needsUpdate=true;
    out=new T.MeshPhysicalMaterial({name,color:m.color,map:m.map,roughness:1,metalness:0,side:m.side,envMapIntensity:.4,bumpMap:g,bumpScale:1.6,sheen:.7,sheenRoughness:.6,sheenColor:new T.Color('#ffffff'),specularIntensity:.2});
+  }else if(/^Wardrobe .* (cloth|rib)$/.test(name)&&m.isMeshPhysicalMaterial){
+   // Woven cotton, not clay: no gloss at all, a soft pale bloom at glancing angles, and the weave deep enough to read.
+   m.roughness=1;m.specularIntensity=.12;m.envMapIntensity=.3;m.sheen=.85;m.sheenRoughness=.5;if(m.normalMap)m.normalScale.setScalar(Math.max(m.normalScale.x,.55));m.needsUpdate=true;
   }else if(name==='Teeth'){m.roughness=.25;m.color.set('#d9d2c6');}
   out.userData={...m.userData,look:true};done.set(m,out);done.set(out,out);return out;
  }

@@ -168,3 +168,12 @@ body measurements of a reference wearer per size, to replace the "modelled fit" 
 - Cloth below the chest hangs with soft flutes and finer folds, and sways further and more loosely (`SWAY.cloth` in `character-look.js`).
 - Chest: cloth spans chest tips and the dip between them instead of clinging (the drape envelope widens and evens out small bumps). The body itself uses a firmer, rounder, closer-set chest (`toAra` in `character-recipe.js`).
 - Known gap, older than this change: a large back print (seen on `war-witnesses-tee`) is drawn sideways with a piece missing.
+
+## Update: sleeves, neck and shoulders as fabric
+
+- Short sleeves are tubes hanging off the shoulder (round, clear of the arm, open end, a stitched hem line) instead of a skin on the arm; the armhole has a seam line.
+- The neckline is smoothed into one curve and carries a flat rib collar that follows the base of the neck.
+- Shoulders and upper chest are no longer padded out by the drape (it starts lower).
+- Cut cloth materials are fully matt with a pale bloom and a deeper weave (`character-look.js`).
+- Prints: a print spec may carry `turn: 1` for artwork that lies on its side in the source (`TURNED` in `tools/wardrobe/print-specs.mjs`); `war-witnesses-tee` back uses it.
+- Known gaps: the collar is the cloth's own colour and only faintly visible; long sleeves (crewneck, hoodie) still follow the arm; the War Witnesses back artwork is a photo of a whole shirt, so the shirt's outline shows in the print.

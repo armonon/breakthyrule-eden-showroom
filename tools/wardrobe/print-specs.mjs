@@ -23,6 +23,8 @@ function fit(pts, vals) {
     for (let r = 0; r < 3; r++) if (r !== i) { const f = M[r][i] / M[i][i]; for (let c = i; c < 4; c++) M[r][c] -= f * M[i][c]; } }
   return [0, 1, 2].map((i) => +(M[i][3] / M[i][i]).toFixed(5));
 }
+// Artwork pictures that lie on their side in the source (top of the garment at the picture's left edge).
+const TURNED = { 'war-witnesses-tee': ['decor0'] };
 let count = 0;
 for (const [key, product] of Object.entries(manifest.products)) {
   const decor = Object.entries(product.materials || {}).filter(([k]) => /^decor/.test(k));
@@ -51,7 +53,7 @@ for (const [key, product] of Object.entries(manifest.products)) {
       mkdirSync(resolve(repo, 'assets/wardrobe/marks'), { recursive: true }); writeFileSync(resolve(repo, 'assets/wardrobe/marks', name), data);
       return { part, side: z >= 0 ? 'front' : 'back', flat: '/assets/wardrobe/marks/' + name };
     }
-    return { part, side: z >= 0 ? 'front' : 'back', rect: [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)].map((v) => +v.toFixed(4)), u: fit(xy, prim.uv.map((t) => t[0])), v: fit(xy, prim.uv.map((t) => t[1])) };
+    return { part, side: z >= 0 ? 'front' : 'back', ...(TURNED[key]?.includes(part) ? { turn: 1 } : {}), rect: [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)].map((v) => +v.toFixed(4)), u: fit(xy, prim.uv.map((t) => t[0])), v: fit(xy, prim.uv.map((t) => t[1])) };
   });
   count++;
 }
