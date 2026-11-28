@@ -102,9 +102,9 @@
 .btr-creator .cc-preset:hover:not(:disabled),.btr-creator .cc-card:hover:not(:disabled){box-shadow:inset 0 0 0 1px var(--holo),inset 0 0 18px var(--holo-dim)}
 .cc-preset{flex-direction:column;padding:12px 4px 8px!important;font-family:var(--rune)!important;letter-spacing:.08em!important;text-transform:none!important;font-size:13px!important}
 .cc-preset-mark{width:48px;height:48px;display:grid;place-items:center;font:700 20px var(--rune);background:radial-gradient(circle at 40% 30%,color-mix(in srgb,var(--tone) 75%,white),var(--tone) 70%);color:#120d06;clip-path:polygon(50% 0,93% 25%,93% 75%,50% 100%,7% 75%,7% 25%);filter:drop-shadow(0 0 0 var(--gold))}
-.cc-races{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
-.cc-races button{justify-content:flex-start;gap:10px;min-height:40px}
-.cc-race-gem{width:16px;height:16px;flex:none;background:var(--c);border:1px solid #000;transform:rotate(45deg) scale(.85);box-shadow:inset 2px 2px 2px #fff5,inset -2px -2px 3px #0007}
+.cc-tone input[type=range]::-webkit-slider-runnable-track{height:12px;background:var(--tones);border:1px solid #0d0a06;box-shadow:inset 0 1px 2px #0008}
+.cc-tone input[type=range]::-moz-range-track{height:12px;background:var(--tones);border:1px solid #0d0a06}
+.cc-tone input[type=range]::-webkit-slider-thumb{margin-top:-2px}
 .cc-chips{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
 .cc-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .cc-card{flex-direction:column;align-items:stretch!important;padding:5px!important;text-align:left;position:relative;text-transform:none!important;letter-spacing:.02em!important}

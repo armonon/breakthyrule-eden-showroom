@@ -15,20 +15,19 @@
   Rafael:{sex:1,ageYears:46,height:.4,weight:.42,muscle:.82,arms:.3,chest:.3,legs:.15,shoulders:.3,waist:-.25,hips:-.1,african:.2,asian:.25,caucasian:.55,skinTint:'#e2c39c',jawWidth:.3,chinHeight:-.1,noseLength:.25,noseBridge:.35,hair:'wild_layered',hairColor:'#0f0d0c',facialHair:'mustache_stubble',beardColor:'#0f0d0c',eyes:'darkbrown',eyebrows:'eyebrow010'},
   Noor:{sex:.05,ageYears:22,height:.35,weight:.3,muscle:.62,arms:.1,legs:.1,glutes:.2,bust:.4,shoulders:-.25,waist:-.45,hips:.2,african:.15,asian:.1,caucasian:.75,skinTint:'#e8cfae',eyeSize:.25,eyeTilt:.15,noseWidth:-.1,noseTip:-.2,upperLip:.15,lowerLip:.2,jawWidth:-.35,chinHeight:-.1,hair:'wild_pony',hairColor:'#2a1e16',eyes:'brownlight',eyebrows:'eyebrow009'}
  };
- // Race, as the creator offers it. The generator blends three base head-and-body shapes; a race is a fixed blend of
- // them plus a skin tone laid over the painted skin, so Latino and Middle Eastern differ from European mostly in colour.
- const RACES={
-  african:{label:'African',mix:[.9,.03,.07],tint:'#ffffff',swatch:'#5a3a2a'},
-  asian:{label:'Asian',mix:[.04,.9,.06],tint:'#ffffff',swatch:'#d9b08c'},
-  european:{label:'European',mix:[.05,.05,.9],tint:'#ffffff',swatch:'#e8c7ad'},
-  latino:{label:'Latino',mix:[.2,.25,.55],tint:'#e2c39c',swatch:'#b98862'},
-  middleEastern:{label:'Middle Eastern',mix:[.15,.1,.75],tint:'#e8cfae',swatch:'#c79d76'}
- };
- // The race an appearance is set to, or null for a blend none of them describes (older saved characters).
- function raceOf(a){for(const [id,r] of Object.entries(RACES))if(ancestry.every((k,i)=>Math.abs(a[k]-r.mix[i])<.011)&&String(a.skinTint).toLowerCase()===r.tint)return id;return null;}
- // Nearest race by blend alone, for a colour to show beside a character.
- function nearestRace(a){const s=ancestry.reduce((t,k)=>t+(a[k]||0),0)||1;let best='european',bd=9;for(const [id,r] of Object.entries(RACES)){const d=ancestry.reduce((t,k,i)=>t+((a[k]||0)/s-r.mix[i])**2,0)+(String(a.skinTint||'#ffffff').toLowerCase()===r.tint?0:.02);if(d<bd){bd=d;best=id;}}return best;}
- function setRace(a,id){const r=RACES[id];ancestry.forEach((k,i)=>{a[k]=r.mix[i];});a.skinTint=r.tint;a.skin='auto';return a;}
+ // Skin tone, as the creator offers it: one slider from light to deep. The generator blends three base shapes and
+ // paints the skin to match the strongest; the slider walks a fixed path through those blends, with a tone laid
+ // over the painted skin for the shades in between. Each stop: [position, blend, tone].
+ const TONE_PATH=[[0,[.05,.05,.9],'#ffffff'],[.2,[.04,.9,.06],'#ffffff'],[.42,[.15,.1,.75],'#e8cfae'],[.62,[.2,.25,.55],'#e2c39c'],[.8,[.35,.15,.5],'#c09468'],[.81,[.6,.1,.3],'#ffffff'],[1,[.95,.02,.03],'#dcd2ca']];
+ const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),hex=c=>'#'+c.map(v=>Math.round(v).toString(16).padStart(2,'0')).join('');
+ function toneAt(t){t=clamp(t,0,1);let i=1;while(i<TONE_PATH.length-1&&TONE_PATH[i][0]<t)i++;const [t0,m0,c0]=TONE_PATH[i-1],[t1,m1,c1]=TONE_PATH[i],k=(t-t0)/(t1-t0||1),A=rgb(c0),B=rgb(c1);
+  return {mix:m0.map((v,j)=>Number((v+(m1[j]-v)*k).toFixed(2))),tint:hex(A.map((v,j)=>v+(B[j]-v)*k))};}
+ // Where on the slider an appearance sits (the nearest point; older saved characters may not be exactly on it).
+ function toneOf(a){const c=rgb(/^#[0-9a-f]{6}$/i.test(a.skinTint||'')?a.skinTint:'#ffffff');let best=0,bd=Infinity;for(let n=0;n<=100;n++){const s=toneAt(n/100),sc=rgb(s.tint);const d=ancestry.reduce((x,k,i)=>x+((a[k]||0)-s.mix[i])**2,0)+sc.reduce((x,v,i)=>x+((v-c[i])/255)**2,0);if(d<bd){bd=d;best=n/100;}}return best;}
+ function setTone(a,t){const s=toneAt(t);ancestry.forEach((k,i)=>{a[k]=s.mix[i];});a.skinTint=s.tint;a.skin='auto';return a;}
+ // A colour to show for a slider position (for swatches; the real skin is painted, this is only a guide).
+ const TONE_SHOW=['#f0d2ba','#e6c19c','#cfa47c','#b98862','#96673f','#5a3a2a','#3f271b'];
+ function toneColor(t){const x=clamp(t,0,1)*(TONE_SHOW.length-1),i=Math.min(TONE_SHOW.length-2,Math.floor(x)),A=rgb(TONE_SHOW[i]),B=rgb(TONE_SHOW[i+1]);return hex(A.map((v,j)=>v+(B[j]-v)*(x-i)));}
  // Body configurations for checks across the supported range (tall/short, broad/narrow, full/lean, mixed).
  const BODY_RANGE={tall_broad:{sex:1,height:.58,weight:.7,muscle:.9,shoulders:1,waist:.2,hips:0},short_lean:{sex:0,height:.15,weight:.15,muscle:.3,shoulders:-1,waist:-.8,hips:-.4},full_soft:{sex:.5,height:.5,weight:1,muscle:.2,waist:1,belly:1,hips:1},athletic_v:{sex:1,height:.7,weight:.45,muscle:1,shoulders:1,waist:-1,hips:-.5},curvy:{sex:0,height:.55,weight:.6,muscle:.4,bust:1,waist:-.6,hips:1,glutes:1},mixed_extreme:{sex:.3,height:.56,weight:.85,muscle:.1,shoulders:-.6,waist:.7,hips:-.8,legLength:1,arms:1}};
  function validate(schema,a,{strict=true}={}){
@@ -71,6 +70,6 @@
  function envelope(c){const a=c.appearance||{},n=(k,d)=>Number.isFinite(a[k])?a[k]:d,round=(v,s)=>Math.round(v/s)*s;
   return {version:1,height:clamp(Math.round(Number.isFinite(c.metrics?.heightCm)?c.metrics.heightCm:175),145,210),weight:clamp(Math.round(48+n('weight',.5)*70+n('muscle',.55)*12),45,140),build:round(clamp(n('muscle',.55),0,1),.01),
    shoulders:round(clamp(1+n('shoulders',0)*.2,.8,1.3),.01),waist:round(clamp(1+n('waist',0)*.2+n('belly',0)*.1,.75,1.3),.01),hips:round(clamp(1+n('hips',0)*.2,.8,1.35),.01),legLength:round(clamp(1+n('legLength',0)*.06,.9,1.1),.01)};}
- const api={envelope,RACES,raceOf,nearestRace,setRace,PRESETS,BODY_RANGE,defaults,validate,toAra,buildKey,yearsToAge};
+ const api={envelope,toneAt,toneOf,setTone,toneColor,TONE_SHOW,PRESETS,BODY_RANGE,defaults,validate,toAra,buildKey,yearsToAge};
  root.BTRCharacterRecipe=api;
 })(typeof window==='object'?window:globalThis);

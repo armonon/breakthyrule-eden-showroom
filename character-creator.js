@@ -154,14 +154,14 @@ window.createCharacterEditor=function({T,save,stopMoving,draftOwner=()=> 'guest'
  function section(title,...kids){return el('section',{className:'cc-section'},el('h4',{textContent:title}),...kids);}
  function presetCards(){
   const grid=el('div',{className:'cc-presets',role:'group',ariaLabel:'Starting characters'});
-  for(const [name,p] of Object.entries(R.PRESETS)){const b=el('button',{type:'button',className:'cc-preset'},el('span',{className:'cc-preset-mark',textContent:name[0]}),el('span',{textContent:name}));b.style.setProperty('--tone',R.RACES[R.nearestRace(p)].swatch);
+  for(const [name,p] of Object.entries(R.PRESETS)){const b=el('button',{type:'button',className:'cc-preset'},el('span',{className:'cc-preset-mark',textContent:name[0]}),el('span',{textContent:name}));b.style.setProperty('--tone',R.toneColor(R.toneOf({...R.defaults(schema),...p})));
    b.onclick=()=>{change(d=>{d.appearance={...R.defaults(schema),...p};if(!d.outfit.items.some(i=>i.slot==='top'||i.slot==='outer'))d.outfit={items:[...d.outfit.items,...starter().items]};});renderFields();status(name+' loaded. Every setting stays editable.');};grid.append(b);}
   return grid;
  }
- function racePicker(){
-  const cur=R.raceOf(draft.appearance),grid=el('div',{className:'cc-races',role:'radiogroup',ariaLabel:'Race'});
-  for(const [id,r] of Object.entries(R.RACES)){const gem=el('span',{className:'cc-race-gem'});gem.style.setProperty('--c',r.swatch);const b=el('button',{type:'button',role:'radio'},gem,el('span',{textContent:r.label}));b.dataset.race=id;b.setAttribute('aria-checked',String(cur===id));b.onclick=()=>{change(d=>{R.setRace(d.appearance,id);});renderFields();};grid.append(b);}
-  return [grid,el('p',{className:'cc-note',textContent:cur?'Sets the starting face shape and skin tone. Fine-tune both under Face and Hair & Details.':'This character uses a custom blend from an earlier version. It stays as it is until you pick a race.'})];
+ function toneSlider(){
+  const input=el('input',{type:'range',id:'cc-tone',min:0,max:100,step:1,value:Math.round(R.toneOf(draft.appearance)*100)});
+  input.oninput=()=>change(d=>{R.setTone(d.appearance,Number(input.value)/100);},{record:false});input.onchange=()=>remember();
+  const f=el('label',{className:'cc-field cc-tone',htmlFor:'cc-tone'},el('span',{className:'cc-label',textContent:'Skin tone'}),input);f.style.setProperty('--tones','linear-gradient(90deg,'+R.TONE_SHOW.join(',')+')');return f;
  }
  function renderFields(){
   if(!schema||!draft)return;const box=$('cc-fields');box.replaceChildren();
@@ -171,7 +171,7 @@ window.createCharacterEditor=function({T,save,stopMoving,draftOwner=()=> 'guest'
    const name=el('input',{id:'cc-name',maxLength:40,value:draft.name||'',autocomplete:'off',placeholder:'Optional'});name.oninput=()=>{draft.name=name.value;storeDraft();};name.onchange=()=>remember();
    box.append(section('Name',el('label',{className:'cc-field',htmlFor:'cc-name'},el('span',{className:'cc-label',textContent:'Character name'}),name)),section('Starting characters',presetCards()));
    if(legacy)box.append(section('Your classic character',el('p',{className:'cc-note',textContent:'Your saved character uses the classic look. It stays exactly as it is in Eden until you save a new character here. Height and body proportions were carried over; the face, hair and clothes start fresh because the classic look has no matching settings.'}),el('button',{type:'button',className:'cc-small',textContent:'Keep my classic character and close',onclick:()=>{draft=null;dialog.close();}})));
-   box.append(section('Race',...racePicker()),section('Age',...Object.entries(schema.numbers).filter(([,s])=>s.tab==='identity'&&s.to[0][0]!=='ancestry').map(([k,s])=>slider(k,s))));
+   box.append(section('Skin and age',toneSlider(),...Object.entries(schema.numbers).filter(([,s])=>s.tab==='identity'&&s.to[0][0]!=='ancestry').map(([k,s])=>slider(k,s))));
    box.append(section('Photo likeness',el('p',{className:'cc-note',textContent:'Make a face from your photo: blocked. The Digital Human project has photo capture and processing jobs but no reconstruction that produces ara3d face settings, so no likeness is generated. Photos are never uploaded here.'}),el('button',{type:'button',className:'cc-small',textContent:'Open the photo likeness checkpoint',onclick:()=>window.BTRLikeness?.open({characterId:draft.id,revision:session?.revision||0})})));
    const vis=el('select',{id:'cc-vis'},el('option',{value:'public',textContent:'Everyone in Eden sees this character'}),el('option',{value:'private',textContent:'Only I see it (others see a ghost)'}));vis.value=draft.visibility||'public';vis.onchange=()=>{draft.visibility=vis.value;storeDraft();};
    box.append(section('Visibility',el('label',{className:'cc-field',htmlFor:'cc-vis'},el('span',{className:'cc-label',textContent:'Public avatar'}),vis)));
@@ -234,7 +234,7 @@ window.createCharacterEditor=function({T,save,stopMoving,draftOwner=()=> 'guest'
    const span=s.min<0?.6:1;a[k]=Number((s.min<0?rnd(-span,span):rnd(s.min,s.max)).toFixed(2));}
   if(!locks.has('details'))for(const [k,s] of Object.entries(schema.choices))if(s.tab==='details'){const o=Object.keys(s.options);a[k]=o[Math.floor(Math.random()*o.length)];}
   if(!locks.has('details'))for(const [k,s] of Object.entries(schema.colors))if(s.tab==='details'){const o=Object.keys(s.named);a[k]=o[Math.floor(Math.random()*o.length)];}
-  if(!locks.has('body')){const ids=Object.keys(R.RACES);R.setRace(a,ids[Math.floor(Math.random()*ids.length)]);}
+  if(!locks.has('body'))R.setTone(a,Math.random());
   change(d=>{d.appearance=a;if(!locks.has('outfit')){const top=W.entries().filter(e=>e.wearable&&e.slot==='top');d.outfit={items:top.length?[{slot:'top',config:W.defaultConfig(top[Math.floor(Math.random()*top.length)],{})}]:[]};}});renderFields();
  }
  function resetTab(){const base=R.defaults(schema);change(d=>{if(tab==='wardrobe')d.outfit={items:[]};else for(const group of ['numbers','choices','colors'])for(const [k,s] of Object.entries(schema[group]))if(s.tab===tab)d.appearance[k]=base[k];});renderFields();}

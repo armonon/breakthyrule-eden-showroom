@@ -251,17 +251,15 @@ Known gaps: hair movement was checked for errors and in stills, not judged in mo
 look like glossy ribbons; strand hair shows pale slivers at its outline against the dark backdrop; starting
 characters open undressed until a top is chosen.
 
-## Update: race picker, starter tee, old-adventurer menu
+## Update: skin tone slider, starter tee, old-adventurer menu
 
-- **Race instead of heritage sliders.** The Identity tab now has five choices: African, Asian, European, Latino and
-  Middle Eastern (`RACES` in `character-recipe.js`). The generator still blends three base shapes; each race is a
-  fixed blend plus a skin tone (`skinTint`) and sets the skin to "Match race and age". Latino and Middle Eastern
-  differ from European mostly in colour. The three blend keys stay in the schema, so saved characters still load;
-  one with an older custom blend shows no race selected and is unchanged until a race is picked. Randomize picks a race.
+- **One skin tone slider instead of heritage sliders.** Identity has a single light-to-deep slider (`TONE_PATH` in
+  `character-recipe.js`). Moving it sets the generator's three base-shape blends and a skin tone together, so the
+  face shape follows the colour automatically; nothing on screen names a race or heritage. The blend keys stay in the
+  schema, so saved characters still load, and the slider opens at the nearest point for them. Randomize picks a point.
 - **Nobody starts undressed.** A new character, a starting character picked while no top is on, and Full reset all
   wear the plain black Core Tee. Resetting the Wardrobe tab still takes everything off.
 - **Menu look.** The navy-and-cyan console is gone: warm brown stone panels, bevelled keys, engraved serif capitals
   (Cinzel) over Crimson Pro text, amber values, thin gold corner frame, no scan lines; the platform's ring glows amber.
 - **Known gaps.** On a phone the footer and panel leave the character small, and the brief "Ready." note sits over the
-  head. Race changes face shape only through the generator's three base shapes; there is no dedicated Latino or
-  Middle Eastern face shape.
+  head. Near the deep end of the slider the painted skin switches from a light base to a deep one, so there is one visible step there.
