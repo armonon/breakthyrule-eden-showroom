@@ -216,3 +216,9 @@ body measurements of a reference wearer per size, to replace the "modelled fit" 
 - Hair: strand cards are filled in (full-width strands, backing sheet further down the lock) so long hair reads as locks instead of comb teeth; hair's plain surface shine is held down so dark hair stays dark instead of going grey; the buzz cut is matt with smoothed normals and casts no shadow on itself (no flecks).
 - The stock `afro01` shape is broken (a gridded shell); the recipe now builds `wild_afro` in its place.
 - Known gaps: ribbon styles (`wild_ringlets`, `wild_mane`) still show pale edges; the stock short cuts, bobs and beards are solid shapes with hard, blocky edges; hands are unchanged in shape; lips have no colour or gloss of their own.
+
+## Update: rib waist cuff, long-sleeve cut
+
+- `Cut.waistCuff` (`cut.ts`): the bottom 5.5 cm of the top is gathered to a rib band that hugs whatever it goes round (the body, or the trousers under it). The cloth is held inside the cuff during settling, so the body of the garment blouses over it. The hoodie has it; its pouch sits above the cuff.
+- New cut `longsleeve` (`btr_longsleeve`): a close-fitting long-sleeve jersey top with rib collar, rib wrist cuffs and the same waist cuff.
+- `assets/wardrobe/manifest.json`: construction `longsleeve` and products `warlord-longsleeve`, `eternal-thermal`, `adonai-tee` were added by hand (they were in `unassigned`). They are worn as the plain cut: their own artwork is not bound, and `tools/wardrobe/bind-wearable.ts` does not know this construction, so regenerating the manifest with it will drop these entries until it is taught.

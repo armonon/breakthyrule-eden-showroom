@@ -16,17 +16,21 @@ import { clamp, hplane, isTrunk, isUpper, limbBand, mat, points, shell, torsoY, 
 import { settle, type Collider } from './sim';
 import { cord, ellipsoid, frameOf, hullRing, loftRings, merge, orientOutward, rayRing, solidBand, v3 } from '@ara/src/core/garments/ring';
 
-type Kind = 'tee' | 'crewneck' | 'hoodie';
+type Kind = 'tee' | 'crewneck' | 'hoodie' | 'longsleeve';
 /** `fit`: how closely the hanging cloth follows the body's own outline (0 hangs straight from the chest, 1 is skin tight). */
-interface Cut { long: boolean; ease: number; hem: number; rib: boolean; neckRib: boolean; hood: boolean; pouch: boolean; fit: number }
+interface Cut { long: boolean; ease: number; hem: number; rib: boolean; neckRib: boolean; hood: boolean; pouch: boolean; fit: number; waistCuff: boolean }
+/** Height of a rib waist cuff: it grips the waist, and the body of the garment blouses over it. */
+const CUFF = cm(5.5);
 /** Every top is cropped to the same line: the waist, where the trousers' waistband begins. */
 const WAIST = -0.2;
 /** A short sleeve ends this far down the upper arm (0 shoulder, 1 elbow): mid upper arm. */
 const SLEEVE = 0.5;
 const CUTS: Record<Kind, Cut> = {
-  tee: { long: false, ease: cm(0.45), hem: WAIST, rib: false, neckRib: true, hood: false, pouch: false, fit: 0.92 },
-  crewneck: { long: true, ease: cm(0.8), hem: WAIST, rib: true, neckRib: true, hood: false, pouch: false, fit: 0.78 },
-  hoodie: { long: true, ease: cm(1.1), hem: WAIST, rib: true, neckRib: false, hood: true, pouch: true, fit: 0.68 },
+  tee: { long: false, ease: cm(0.45), hem: WAIST, rib: false, neckRib: true, hood: false, pouch: false, fit: 0.92, waistCuff: false },
+  crewneck: { long: true, ease: cm(0.8), hem: WAIST, rib: true, neckRib: true, hood: false, pouch: false, fit: 0.78, waistCuff: false },
+  hoodie: { long: true, ease: cm(1.1), hem: WAIST, rib: true, neckRib: false, hood: true, pouch: true, fit: 0.68, waistCuff: true },
+  // A close-fitting long-sleeve top in the tee's jersey: rib collar, rib cuffs at the wrists and a rib cuff at the waist.
+  longsleeve: { long: true, ease: cm(0.55), hem: WAIST, rib: true, neckRib: true, hood: false, pouch: false, fit: 0.9, waistCuff: true },
 };
 const legY = (b: Body, f: number) => b.L.hipY - (b.L.hipY - knee(b)) * f;
 const smooth = (x: number) => { const t = clamp(x, 0, 1); return t * t * (3 - 2 * t); };
@@ -36,6 +40,7 @@ const SLACK: Record<Kind, { round: number; length: number; sleeveRound: number; 
   tee: { round: 0.015, length: 1.01, sleeveRound: 1.04, sleeveLength: 1, bend: 0.2, steps: 140 },
   crewneck: { round: 0.04, length: 1.03, sleeveRound: 1.08, sleeveLength: 1.07, bend: 0.22, steps: 150 },
   hoodie: { round: 0.08, length: 1.05, sleeveRound: 1.1, sleeveLength: 1.09, bend: 0.3, steps: 150 },
+  longsleeve: { round: 0.03, length: 1.04, sleeveRound: 1.05, sleeveLength: 1.05, bend: 0.2, steps: 140 },
 };
 /** The surface cloth rests on: the body's own skin (trunk, neck, arms, thighs). */
 function bodyCollider(g: GCtx): Collider {
@@ -231,6 +236,9 @@ function knit(kind: Kind, g: GCtx, mode: 'normal' | 'inner' | 'outer'): GPart[] 
   const drop = ease + cm(0.2) + (g.layered.bottom ? (under?.length ? cm(0.5) : cm(1.7)) : 0);
   const axis: [number, number] = [0, b.L.torsoZ];
   const env = drapeEnvelope(b, under?.length ? [...dressPts(b), ...under] : dressPts(b), torsoY(b, 0.78), hem, [0, b.L.torsoZ], inner ? 0 : cut.fit);
+  // A waist cuff hugs whatever it goes round (the body, or the trousers worn under it).
+  const cuffed = cut.waistCuff && !inner, envFit = cuffed ? drapeEnvelope(b, under?.length ? [...dressPts(b), ...under] : dressPts(b), torsoY(b, 0.78), hem, [0, b.L.torsoZ], 1) : env;
+  const cuffR = (y: number, a: number) => envFit(y, a) + cm(0.4);
   const yFrom = torsoY(b, 0.86), yEase = torsoY(b, 0.7);
   const P = top.mesh.positions;
   for (let i = 0; i < P.length / 3; i++) {
@@ -275,7 +283,7 @@ function knit(kind: Kind, g: GCtx, mode: 'normal' | 'inner' | 'outer'): GPart[] 
   waist.sort((a, c) => angle(a) - angle(c));
   // The edge itself sits exactly where the hanging cloth starts, or a crease shows round the waist.
   for (const v of waist) { const dx = P[v * 3] - axis[0], dz = P[v * 3 + 2] - axis[1], rc = Math.hypot(dx, dz) || 1, k = Math.max(rc, env(P[v * 3 + 1], Math.atan2(dx, dz)) + drop) / rc; P[v * 3] = axis[0] + dx * k; P[v * 3 + 2] = axis[1] + dz * k; }
-  const n0 = P.length / 3, Wn = waist.length, R = Math.max(6, Math.ceil((avgY(waist) - hem) / cm(0.9))), rowH = (avgY(waist) - hem) / R, RT = inner ? R : R + 3;
+  const n0 = P.length / 3, Wn = waist.length, R = Math.max(6, Math.ceil((avgY(waist) - hem) / cm(0.9))), rowH = (avgY(waist) - hem) / R, RT = inner || cuffed ? R : R + 3;
   const pos = Array.from(P), uvs = Array.from(top.mesh.uvs), fv = Array.from(top.mesh.faceVerts), fu = Array.from(top.mesh.faceUVs), sizes = Array.from(top.mesh.faceSizes), refs = Array.from(top.mesh.ref), uvBase = uvs.length / 2;
   // Notes kept per vertex and carried onto the finer mesh: height above the bottom edge, whether it is hem turned to
   // the inside, and which arm vertex a sleeve's cloth belongs to.
@@ -284,10 +292,12 @@ function knit(kind: Kind, g: GCtx, mode: 'normal' | 'inner' | 'outer'): GPart[] 
   for (let i = 1; i <= R; i++) {
     const t = i / R;
     for (const v of waist) {
-      const a = angle(v), y0 = P[v * 3 + 1], y = y0 + (hem + (inner ? 0 : cm(0.3) * Math.sin(a * 3 + 1.1) + cm(0.2) * Math.sin(a * 8 + 0.3)) - y0) * t;
+      const a = angle(v), y0 = P[v * 3 + 1], y = y0 + (hem + (inner || cuffed ? 0 : cm(0.3) * Math.sin(a * 3 + 1.1) + cm(0.2) * Math.sin(a * 8 + 0.3)) - y0) * t;
       // Light cloth swings out a little from the body and falls into soft flutes that deepen towards the hem.
-      const flow = inner ? 0 : cm(0.25) * t + cm(0.6) * t * (Math.sin(a * 5 + 0.4) + 0.55 * Math.sin(a * 9 + 1.9) + 0.3 * Math.sin(a * 14 + 0.2));
-      const r = Math.max(env(y, a) + (inner ? ease : cm(0.9)), env(y, a) + drop + flow + (g.layered.bottom && !inner ? cm(0.2) * t : 0));
+      const flow = inner || cuffed ? 0 : cm(0.25) * t + cm(0.6) * t * (Math.sin(a * 5 + 0.4) + 0.55 * Math.sin(a * 9 + 1.9) + 0.3 * Math.sin(a * 14 + 0.2));
+      const free = Math.max(env(y, a) + (inner ? ease : cm(0.9)), env(y, a) + drop + flow + (g.layered.bottom && !inner ? cm(0.2) * t : 0)), above = (R - i) * rowH;
+      // Inside a waist cuff the cloth is gathered to the cuff; just above it, it opens out again.
+      const r = cuffed ? cuffR(y, a) + (Math.max(free, cuffR(y, a)) - cuffR(y, a)) * smooth((above - CUFF) / cm(3)) : free;
       const q: Vec3 = [axis[0] + Math.sin(a) * r, y, axis[1] + Math.cos(a) * r];
       pos.push(...q); refs.push(-1); hemAbove.push((R - i) * rowH); turned.push(0); armRef.push(-1);
       if (i === R) hemRing.push(q);
@@ -295,7 +305,7 @@ function knit(kind: Kind, g: GCtx, mode: 'normal' | 'inner' | 'outer'): GPart[] 
   }
   // A real hem: the bottom edge is turned to the inside and stitched, so the edge has the thickness of folded cloth.
   const TURN_IN = [cm(0.1), cm(0.26), cm(0.28)], TURN_UP = [-cm(0.07), cm(0.2), cm(1.9)];
-  if (!inner) for (let k = 0; k < 3; k++) hemRing.forEach((q, j) => {
+  if (!inner && !cuffed) for (let k = 0; k < 3; k++) hemRing.forEach((q, j) => {
     const a = angle(waist[j]), r = Math.hypot(q[0] - axis[0], q[2] - axis[1]) - TURN_IN[k];
     pos.push(axis[0] + Math.sin(a) * r, q[1] + TURN_UP[k], axis[1] + Math.cos(a) * r); refs.push(-1); hemAbove.push(0); turned.push(1); armRef.push(-1);
   });
@@ -364,7 +374,7 @@ function knit(kind: Kind, g: GCtx, mode: 'normal' | 'inner' | 'outer'): GPart[] 
     const armOf = (i: number) => B1[i * 3] > 0.5, alongOf = (i: number) => B1[i * 3 + 1] / (B1[i * 3] || 1);
     // Held: the yoke on the shoulders and the neckline, the head of each sleeve, and a long sleeve's end inside its cuff.
     const sim = new Uint8Array(nQ), pinned = new Uint8Array(nQ);
-    for (let i = 0; i < nQ; i++) { sim[i] = B2[i * 3] > 0.5 ? 0 : 1; pinned[i] = armOf(i) ? (alongOf(i) < 0.1 || (cut.long && alongOf(i) > 1 + cuffT - 0.07) ? 1 : 0) : Q[i * 3 + 1] > yPin ? 1 : 0; }
+    for (let i = 0; i < nQ; i++) { sim[i] = B2[i * 3] > 0.5 ? 0 : 1; pinned[i] = armOf(i) ? (alongOf(i) < 0.1 || (cut.long && alongOf(i) > 1 + cuffT - 0.07) ? 1 : 0) : Q[i * 3 + 1] > yPin || (cuffed && B2[i * 3 + 1] < CUFF) ? 1 : 0; }
     // Turned-in hems do not take part: each of their points rides on the nearest point of the outer cloth.
     let N = vertexNormals(mesh);
     const frame = (i: number, n: Float32Array): [Vec3, Vec3, Vec3] => { const nn: Vec3 = [n[i * 3], n[i * 3 + 1], n[i * 3 + 2]], up: Vec3 = Math.abs(nn[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], e1 = v3.norm(v3.sub(up, v3.scale(nn, v3.dot(up, nn)))); return [nn, e1, [nn[1] * e1[2] - nn[2] * e1[1], nn[2] * e1[0] - nn[0] * e1[2], nn[0] * e1[1] - nn[1] * e1[0]]]; };
@@ -431,7 +441,7 @@ function knit(kind: Kind, g: GCtx, mode: 'normal' | 'inner' | 'outer'): GPart[] 
       const x = Q[i * 3], y = Q[i * 3 + 1], z = Q[i * 3 + 2], ret = B2[i * 3] > 0.5;
       let d = cm(0.1) * (ridge(x * 4.3 + 2, y * 3.1, z * 4.3) - 0.3) * smooth((b.L.neckY - cm(2.5) - y) / cm(5));
       if (armOf(i)) { if (!cut.long && !ret && Math.abs(alongOf(i) - (SLEEVE - 0.09)) < 0.02) d -= cm(0.1); }
-      else if (!ret && Math.abs(B2[i * 3 + 1] - cm(2)) < cm(0.3)) d -= cm(0.1);
+      else if (!cuffed && !ret && Math.abs(B2[i * 3 + 1] - cm(2)) < cm(0.3)) d -= cm(0.1);
       d = (d - cm(0.18) * B1[i * 3 + 2]) * (ret ? -1 : 1);
       Q[i * 3] += N[i * 3] * d; Q[i * 3 + 1] += N[i * 3 + 1] * d; Q[i * 3 + 2] += N[i * 3 + 2] * d;
     }
@@ -460,6 +470,13 @@ function knit(kind: Kind, g: GCtx, mode: 'normal' | 'inner' | 'outer'): GPart[] 
   // Cropped tops end in the cloth's own free edge (a hem band would hold it stiff); long sleeves keep their rib cuffs.
   if (cut.rib) {
     for (const s of [1, -1]) fitted(limbBand(b, REGION.lowerarm, s, cuffT + 0.035, cm(6), cm(0.4), cm(0.75), 0.02));
+  }
+  if (cuffed) {
+    // Rib waist cuff: a close band of rib knit round the waist, its edges rolled in, standing just proud of the
+    // gathered cloth it is sewn to.
+    const NA = 96, prof: [number, number][] = [[-cm(0.15), -cm(0.2)], [-cm(0.05), cm(0.26)], [CUFF * 0.25, cm(0.36)], [CUFF * 0.5, cm(0.38)], [CUFF * 0.75, cm(0.36)], [CUFF + cm(0.05), cm(0.26)], [CUFF + cm(0.2), -cm(0.15)]];
+    const rings = prof.map(([up, out]) => Array.from({ length: NA }, (_, j) => { const a = -Math.PI + (2 * Math.PI * j) / NA, y = hem + up, r = cuffR(clamp(y, hem, hem + CUFF), a) + out; return [axis[0] + Math.sin(a) * r, y, axis[1] + Math.cos(a) * r] as Vec3; }));
+    loose(orientOutward(loftRings(rings, { closedAround: true, uRepeats: 64, tileV: 0.3 }), [axis[0], hem + CUFF / 2, axis[1]]), ribMat);
   }
   if (cut.neckRib) {
     // Rib collar: a band sewn to the cloth's own neck edge (so there is never a gap between them), lying up the base
@@ -530,7 +547,7 @@ function knit(kind: Kind, g: GCtx, mode: 'normal' | 'inner' | 'outer'): GPart[] 
   }
   if (cut.pouch) {
     // Kangaroo pouch: a panel laid on the front above the hem band, narrower at the top, its side openings cut in.
-    const surf = new Surface([cloth]), w = Math.min(cm(19), sx * 0.95), y0 = hem + cm(2.5), y1 = hem + cm(17);
+    const surf = new Surface([cloth]), w = Math.min(cm(19), sx * 0.95), y0 = hem + (cuffed ? CUFF + cm(1.2) : cm(2.5)), y1 = hem + cm(17);
     const p = surf.patch(-w, w, y0, y1, true, cm(0.55), 24, 14, (u, v) => { const x = Math.abs(u - 0.5) * 2; return x <= 1 - 0.36 * smooth((v - 0.3) / 0.7) + 1e-6; });
     if (p) parts.push({ mesh: p.mesh, material: m, skinAt: p.skinAt });
   }

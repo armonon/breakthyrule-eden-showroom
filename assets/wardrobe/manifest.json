@@ -62,6 +62,15 @@
      "-1": -21
     }
    }
+  },
+  "longsleeve": {
+   "ara": "btr_longsleeve",
+   "slot": "top",
+   "label": "Fitted long-sleeve top",
+   "cut": "Close-fitting long-sleeve jersey top, rib collar, rib cuffs at the wrists and a rib cuff at the waist",
+   "layer": 1,
+   "frontParts": [],
+   "note": "Cut on the body by the generator (tools/character/ara-ext/cut.ts); added by hand, not by bind-wearable.ts."
   }
  },
  "products": {
@@ -3655,6 +3664,180 @@
      "flat": "/assets/wardrobe/marks/39895a57a65b.json"
     }
    ]
+  },
+  "warlord-longsleeve": {
+   "id": "warlord-longsleeve",
+   "design": "warlord-longsleeve",
+   "color": "black",
+   "label": "WARLORD Longsleeve",
+   "source": "graphic-models/models/warlord-longsleeve.glb",
+   "garment": "longsleeve",
+   "archiveShape": false,
+   "construction": "longsleeve",
+   "materials": {
+    "cloth": {
+     "name": "Long-sleeve fabric",
+     "color": "#1c1c1f",
+     "roughness": 0.9,
+     "metalness": 0,
+     "normalMap": "/assets/wardrobe/shared/normal-bf982a5004e8.webp",
+     "normalScale": 0.18,
+     "normalTransform": {
+      "offset": [
+       0,
+       -139
+      ],
+      "scale": [
+       120,
+       140
+      ],
+      "rotation": 0
+     }
+    },
+    "rib": {
+     "name": "Long-sleeve rib knit",
+     "color": "#191a1c",
+     "roughness": 0.9,
+     "metalness": 0,
+     "normalMap": "/assets/wardrobe/shared/normal-bf982a5004e8.webp",
+     "normalScale": 0.35,
+     "normalTransform": {
+      "offset": [
+       0,
+       -84
+      ],
+      "scale": [
+       40,
+       85
+      ],
+      "rotation": 0
+     }
+    },
+    "stitch": {
+     "name": "Long-sleeve stitching",
+     "color": "#2a2a2e",
+     "roughness": 0.9,
+     "metalness": 0
+    }
+   },
+   "prints": [],
+   "note": "Worn as the plain long-sleeve cut: this product's own artwork is not bound yet."
+  },
+  "eternal-thermal": {
+   "id": "eternal-thermal",
+   "design": "eternal-thermal",
+   "color": "white",
+   "label": "Eternal Thermal",
+   "source": "graphic-models/models/eternal-thermal.glb",
+   "garment": "longsleeve",
+   "archiveShape": false,
+   "construction": "longsleeve",
+   "materials": {
+    "cloth": {
+     "name": "Long-sleeve fabric",
+     "color": "#1c1c1f",
+     "roughness": 0.9,
+     "metalness": 0,
+     "normalMap": "/assets/wardrobe/shared/normal-bf982a5004e8.webp",
+     "normalScale": 0.18,
+     "normalTransform": {
+      "offset": [
+       0,
+       -139
+      ],
+      "scale": [
+       120,
+       140
+      ],
+      "rotation": 0
+     }
+    },
+    "rib": {
+     "name": "Long-sleeve rib knit",
+     "color": "#191a1c",
+     "roughness": 0.9,
+     "metalness": 0,
+     "normalMap": "/assets/wardrobe/shared/normal-bf982a5004e8.webp",
+     "normalScale": 0.35,
+     "normalTransform": {
+      "offset": [
+       0,
+       -84
+      ],
+      "scale": [
+       40,
+       85
+      ],
+      "rotation": 0
+     }
+    },
+    "stitch": {
+     "name": "Long-sleeve stitching",
+     "color": "#2a2a2e",
+     "roughness": 0.9,
+     "metalness": 0
+    }
+   },
+   "prints": [],
+   "note": "Worn as the plain long-sleeve cut: this product's own artwork is not bound yet."
+  },
+  "adonai-tee": {
+   "id": "adonai-tee",
+   "design": "adonai-tee",
+   "color": "white",
+   "label": "Adonai 3/4 Sleeve",
+   "source": "graphic-models/models/adonai-tee.glb",
+   "garment": "longsleeve",
+   "archiveShape": false,
+   "construction": "longsleeve",
+   "materials": {
+    "cloth": {
+     "name": "Long-sleeve fabric",
+     "color": "#1c1c1f",
+     "roughness": 0.9,
+     "metalness": 0,
+     "normalMap": "/assets/wardrobe/shared/normal-bf982a5004e8.webp",
+     "normalScale": 0.18,
+     "normalTransform": {
+      "offset": [
+       0,
+       -139
+      ],
+      "scale": [
+       120,
+       140
+      ],
+      "rotation": 0
+     }
+    },
+    "rib": {
+     "name": "Long-sleeve rib knit",
+     "color": "#191a1c",
+     "roughness": 0.9,
+     "metalness": 0,
+     "normalMap": "/assets/wardrobe/shared/normal-bf982a5004e8.webp",
+     "normalScale": 0.35,
+     "normalTransform": {
+      "offset": [
+       0,
+       -84
+      ],
+      "scale": [
+       40,
+       85
+      ],
+      "rotation": 0
+     }
+    },
+    "stitch": {
+     "name": "Long-sleeve stitching",
+     "color": "#2a2a2e",
+     "roughness": 0.9,
+     "metalness": 0
+    }
+   },
+   "prints": [],
+   "note": "Worn as the plain long-sleeve cut: this product's own artwork is not bound yet."
   }
  },
  "unassigned": [
@@ -3662,12 +3845,6 @@
    "id": "family-tank",
    "garment": "tee",
    "source": "graphic-models/models/family-tank.glb",
-   "reason": "No prepared construction matches this source model yet."
-  },
-  {
-   "id": "adonai-tee",
-   "garment": "longsleeve",
-   "source": "graphic-models/models/adonai-tee.glb",
    "reason": "No prepared construction matches this source model yet."
   },
   {
@@ -3695,21 +3872,9 @@
    "reason": "No prepared construction matches this source model yet."
   },
   {
-   "id": "eternal-thermal",
-   "garment": "longsleeve",
-   "source": "graphic-models/models/eternal-thermal.glb",
-   "reason": "No prepared construction matches this source model yet."
-  },
-  {
    "id": "spiritual-warfare-tank",
    "garment": "tee",
    "source": "graphic-models/models/spiritual-warfare-tank.glb",
-   "reason": "No prepared construction matches this source model yet."
-  },
-  {
-   "id": "warlord-longsleeve",
-   "garment": "longsleeve",
-   "source": "graphic-models/models/warlord-longsleeve.glb",
    "reason": "No prepared construction matches this source model yet."
   }
  ],
