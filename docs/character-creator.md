@@ -185,3 +185,11 @@ body measurements of a reference wearer per size, to replace the "modelled fit" 
 - A top worn over trousers is measured over the trousers themselves (their waistband included) instead of guessing a fixed gap, so the waistband no longer pushes through a close-fitting top. Cloth tapers up from the waistband rather than pinching in above it.
 - Fixed: on very muscular builds the waist edge was taken for the neckline, so the collar band was sewn round the waist and the neck had none. Neck and waist edges are now the two edges that are not sleeve ends.
 - Known gaps: the neckline is still slightly ragged at the sides on broad builds; the trousers are built a second time for the measurement, which adds a little to each outfit build.
+
+## Update: garment construction pass (towards realism)
+
+- Tops are built like sewn garments: the neckline is one fitted smooth curve with a rib collar band lying up the neck (ribbed surface, rolled inner edge); the bottom edge and short sleeve ends are turned to the inside so they have the thickness of a hem, with a stitch line.
+- Folds are worked into a mesh four times finer than the cut (subdivided in `cut.ts`, not by the generator afterwards), so they hold: creases fanning from the underarm, compression wrinkles at the sides of the waist, sag in the hanging cloth, elbow rings on long sleeves.
+- Sweatpants are no longer the generator's baggy jeans (a tight seat with tubes starting at the thigh, which left a ledge). Each leg now hangs from an elastic waistband, roomy over the seat, easing to a wide leg; the legs overlap along the centre seam.
+- Stage light has more contrast between key and fill.
+- Honest status: this reads as a well-made game character, not a photograph. Still missing for that: simulated drape, baked occlusion in creases, scanned fabric detail, better skin and hands. See the session report for options.

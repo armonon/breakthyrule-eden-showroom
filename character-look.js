@@ -69,7 +69,8 @@
   if(grains.has(kind))return grains.get(kind);
   const N=256,c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d'),im=x.createImageData(N,N),d=im.data;let s=kind.length*7919+11;const rnd=()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};
   const f=new Float32Array(N*N);
-  if(kind==='jersey'){for(let j=0;j<N;j++)for(let i=0;i<N;i++)f[j*N+i]=.5+.3*Math.sin(i*Math.PI/2)*(.6+.4*Math.sin(j*Math.PI/3+i))+.25*(rnd()-.5);}
+  if(kind==='rib'){for(let j=0;j<N;j++)for(let i=0;i<N;i++)f[j*N+i]=.5+.42*Math.sin(i*Math.PI/16)+.1*(rnd()-.5);}
+  else if(kind==='jersey'){for(let j=0;j<N;j++)for(let i=0;i<N;i++)f[j*N+i]=.5+.3*Math.sin(i*Math.PI/2)*(.6+.4*Math.sin(j*Math.PI/3+i))+.25*(rnd()-.5);}
   else if(kind==='twill'){for(let j=0;j<N;j++)for(let i=0;i<N;i++){const w=.5+.5*Math.sin((i+j)*Math.PI/4),weft=((i*3+j*5)%16<2)?.35:0;f[j*N+i]=.34+.42*w+weft*rnd()+.16*(rnd()-.5);}}
   else{for(let i=0;i<N*N;i++)f[i]=rnd();const blur=kind==='fleece'?5:1,passes=kind==='fleece'?3:1;
    for(let p=0;p<passes;p++){const g=f.slice();for(let j=0;j<N;j++)for(let i=0;i<N;i++){let a=0;for(let k=-blur;k<=blur;k++)a+=g[((j+(p%2?k:0)+N)%N)*N+((i+(p%2?0:k)+N)%N)];f[j*N+i]=a/(2*blur+1);}}
@@ -163,13 +164,16 @@
     sheen:sole?0:1,sheenRoughness:fleece?.7:.45,sheenColor:new T.Color(fleece?'#ffffff':'#fff6e8'),specularIntensity:sole?.4:.15});
   }else if(/^(Baggy jeans|Jeans legs)/.test(name)){
    m.roughness=.92;m.envMapIntensity=.45;if(m.map)weave(T,m,'twill',46,.5);
-  }else if(name==='Sweatpants'){
+  }else if(/^Sweatpants/.test(name)){
    // Cotton jersey: matt, a soft bloom at glancing angles and the fine vertical rib of the knit.
    const g=grain(T,'jersey').clone();g.repeat.set(60,60);g.needsUpdate=true;
    out=new T.MeshPhysicalMaterial({name,color:m.color,map:m.map,roughness:1,metalness:0,side:m.side,envMapIntensity:.4,bumpMap:g,bumpScale:1.6,sheen:.7,sheenRoughness:.6,sheenColor:new T.Color('#ffffff'),specularIntensity:.2});
   }else if(/^Wardrobe .* (cloth|rib)$/.test(name)&&m.isMeshPhysicalMaterial){
    // Woven cotton, not clay: no gloss at all, a soft pale bloom at glancing angles, and the weave deep enough to read.
-   m.roughness=1;m.specularIntensity=.12;m.envMapIntensity=.3;m.sheen=.85;m.sheenRoughness=.5;if(m.normalMap)m.normalScale.setScalar(Math.max(m.normalScale.x,.55));m.needsUpdate=true;
+   m.roughness=1;m.specularIntensity=.12;m.envMapIntensity=.3;m.sheen=.85;m.sheenRoughness=.5;if(m.normalMap)m.normalScale.setScalar(Math.max(m.normalScale.x,.55));
+   // Rib trim (collar, cuffs): the knit's raised ribs run across the band.
+   if(/ rib$/.test(name)){const g=grain(T,'rib').clone();g.repeat.set(.5,1);g.needsUpdate=true;m.normalMap=null;m.bumpMap=g;m.bumpScale=.8;m.color.multiplyScalar(.94);}
+   m.needsUpdate=true;
   }else if(name==='Teeth'){m.roughness=.25;m.color.set('#d9d2c6');}
   out.userData={...m.userData,look:true};done.set(m,out);done.set(out,out);return out;
  }
@@ -190,12 +194,12 @@
  }
  function stage(T,renderer,scene){
   renderer.toneMapping=T.NeutralToneMapping;renderer.toneMappingExposure=.98;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;
-  scene.environment=environment(T,renderer);scene.environmentIntensity=.55;
-  const key=new T.DirectionalLight('#fff9f2',2.5);key.position.set(2.3,3.1,2.6);key.castShadow=true;key.shadow.mapSize.set(2048,2048);key.shadow.bias=-.0008;key.shadow.normalBias=.03;key.shadow.radius=5;
+  scene.environment=environment(T,renderer);scene.environmentIntensity=.5;
+  const key=new T.DirectionalLight('#fff9f2',3);key.position.set(2.7,3.4,2.1);key.castShadow=true;key.shadow.mapSize.set(2048,2048);key.shadow.bias=-.0008;key.shadow.normalBias=.03;key.shadow.radius=5;
   Object.assign(key.shadow.camera,{left:-1.6,right:1.6,top:1.7,bottom:-1.7,near:.2,far:12});key.shadow.camera.updateProjectionMatrix();
-  const fill=new T.DirectionalLight('#d8e4ff',.7);fill.position.set(-3,1.6,2.2);
+  const fill=new T.DirectionalLight('#d8e4ff',.45);fill.position.set(-3,1.6,2.2);
   const rim=new T.DirectionalLight('#dfe8ff',1.6);rim.position.set(-2,3,-3.2);
-  const hemi=new T.HemisphereLight('#fff6ea','#4a4038',.35);
+  const hemi=new T.HemisphereLight('#fff6ea','#4a4038',.24);
   scene.add(key,key.target,fill,rim,hemi);key.target.position.set(0,1,0);
   return {key,fill,rim,hemi};
  }
