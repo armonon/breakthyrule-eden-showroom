@@ -2,7 +2,13 @@
 // runs: change a value in the console and it takes effect at once.
 export const TUNE = {
   herd: {
-    penSize: { hall: 8, pen: 5 },      // cows per enclosure (site.json's counts are used when present)
+    penSize: { hall: 8, pen: 5 },
+    lostDelay: 1.2, closeRange: 2,     // crouched this long, the herd loses you unless a cow is this close (hidden: half that)
+    findRange: 25,                     // once lost, standing up this near a cow lets them find you again
+    calledFor: 6,                      // after Q they find you wherever you are, for this long
+    autoAfter: 4,                      // seconds on their own before they go to free other cows
+    autoTries: 3, autoCooldown: 40,    // charges at one pen before giving it up, and for how long
+    autoReach: 140,                    // how far off a pen they will go for      // cows per enclosure (site.json's counts are used when present)
     followSpeedOver: 1.1,              // herd top speed as a multiple of the leader's, plus `followSpeedPlus`
     followSpeedPlus: 2, followMin: 3, followMax: 10.5,
     huddle: 1.15,                      // huddle radius = 1.4 + sqrt(cows) * huddle (metres)

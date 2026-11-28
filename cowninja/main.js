@@ -161,6 +161,10 @@ async function boot() {
     }
     else if (e.type === 'bounce') say(`THE GATE HELD · ${Math.round(e.power)} OF ${e.need} FORCE · MORE COWS, MORE RUN-UP, TOGETHER`, 4);
     else if (e.type === 'saved') lastSaveAt = performance.now();
+    else if (e.type === 'lost') say('THE HERD HAS LOST YOU · LEFT ALONE THEY GO FREE THE OTHERS · Q CALLS THEM', 3.5);
+    else if (e.type === 'found') say('THE HERD HAS FOUND YOU', 1.6);
+    else if (e.type === 'auto-charge') { audio.moo(.3); say(`THE HERD IS GOING FOR THE ${e.gate.kind === 'hall' ? 'HOLDING PEN' : 'PEN'} · ${e.cows} COWS`, 3); }
+    else if (e.type === 'auto-quit') say('THE HERD GAVE UP ON THAT GATE · IT NEEDS MORE OF THEM', 3);
     else if (e.type === 'cow-lost') { blood.burst(e.x, 1, e.z, 0, 0, 22); blood.splat?.(e.x, e.z, 1.6); }
   }
   const herd = createHerd({ scene, world, cow, farmers, assets, leader: actor, onEvent: onHerd });
