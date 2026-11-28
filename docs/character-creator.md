@@ -193,3 +193,12 @@ body measurements of a reference wearer per size, to replace the "modelled fit" 
 - Sweatpants are no longer the generator's baggy jeans (a tight seat with tubes starting at the thigh, which left a ledge). Each leg now hangs from an elastic waistband, roomy over the seat, easing to a wide leg; the legs overlap along the centre seam.
 - Stage light has more contrast between key and fill.
 - Honest status: this reads as a well-made game character, not a photograph. Still missing for that: simulated drape, baked occlusion in creases, scanned fabric detail, better skin and hands. See the session report for options.
+
+## Update: simulated cloth, collar sewn to the neck edge, new hood
+
+- `tools/character/ara-ext/sim.ts`: tops are settled by a small cloth solver when the character is built. Each garment is cut with slack (`SLACK` in `cut.ts`), held at the yoke, neckline, sleeve heads and cuffs, and falls under gravity against the body's skin until it rests. Cloth cannot stretch (each point is tethered by the length of cloth to where the garment is held). The rule-drawn folds are gone; only fine crumple, stitch lines and the armhole seam are added afterwards.
+- Worn over trousers, cloth is led outside the trousers' widest line so it hangs over the waistband. After settling, the hem is brought back to the waist line the top is cut to.
+- Collar: lofted from the cloth's own final neck edge (no gap possible at the seam); it moves with the cloth where it is sewn on and with the neck at its inner edge. Held cloth is lifted clear of the skin so no skin shows beside the collar.
+- Hood: a closed fold sewn to the neckline that stands up the neck, rolls out and falls into a bag on the upper back; it rests on the shoulders and back, is subdivided, and artwork stays under it. Drawstrings lie on the settled cloth.
+- Cost: about 1.7 s (tee) to 2.2 s (hoodie) per top on a desktop Mac, of which the solver is about 1 s. Not measured on a phone.
+- Known gaps: a crease under each chest point where cloth leaves the chest (softened, still visible on the crewneck); no cloth-on-cloth collision; the settled shape is baked in the rest pose, so it does not re-drape as the character moves.
