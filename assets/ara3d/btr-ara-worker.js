@@ -57469,8 +57469,8 @@ function $k() {
 	let e = [0, 1].map((e) => Array.from({ length: 64 }, (t, n) => ({
 		x: (n + .5 + (Zk(n, 20 + e) - .5) * .95) / 64,
 		len: e ? .4 + .6 * Zk(n, 22) : .56 + .44 * Zk(n, 23) ** .7,
-		w: (e ? .36 : .66) / 64 * (.7 + .6 * Zk(n, 24)),
-		shade: .66 + .34 * Zk(n, 25 + e),
+		w: (e ? .4 : .98) / 64 * (.75 + .5 * Zk(n, 24)),
+		shade: .6 + .4 * Zk(n, 25 + e),
 		ph: Zk(n, 27) * 6.3,
 		sway: .004 + .012 * Zk(n, 28)
 	})));
@@ -57484,7 +57484,7 @@ function $k() {
 				n > s && (s = n, o = t.shade, a = e > .86 ? Math.min(1, (1 - e) / .14 + .45) : 1);
 			}
 		}
-		!r && !a && n < (.36 + .3 * Zk(Math.floor(i * 90), 31)) * Math.min(1, Math.min(i, 1 - i) / .16 + .25 * Zk(Math.floor(i * 60), 33)) && i > .02 && i < .98 && (a = 1, o = .5 + .16 * Zk(Math.floor(i * 140), 32), s = .1);
+		!r && !a && n < (.62 + .3 * Zk(Math.floor(i * 90), 31)) * Math.min(1, Math.min(i, 1 - i) / .16 + .25 * Zk(Math.floor(i * 60), 33)) && i > .02 && i < .98 && (a = 1, o = .42 + .16 * Zk(Math.floor(i * 140), 32), s = .1);
 		let c = 255 * o;
 		return {
 			c: [
@@ -58220,7 +58220,7 @@ function gA(e, t, n) {
 		curl: () => t.texture("btr_hair_curl2", Qk),
 		spike: () => t.texture("btr_hair_spike", ld),
 		braid: () => t.texture("btr_hair_braid", cd),
-		strand: () => t.texture("btr_hair_strand2", $k)
+		strand: () => t.texture("btr_hair_strand3", $k)
 	}, a = [], o = (e) => {
 		let t = new Float32Array(e.positions.length);
 		for (let e = 0; e < t.length; e += 3) t[e] = r.C[0], t[e + 1] = r.C[1] + r.H * .5, t[e + 2] = r.C[2];

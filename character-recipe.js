@@ -42,7 +42,9 @@
   for(const [k,s] of Object.entries(schema.choices)){if(['baseBottom','baseShoes'].includes(k))continue;p[s.to]=a[k];}
   p.bottom=a.baseBottom==='baggy_jeans'?'btr_sweatpants':a.baseBottom;p.shoes=a.baseShoes==='sheepskin_boots'?'btr_sheepskin_boots':a.baseShoes;
   // Wild hairstyles are worn pieces over a buzzed scalp (see tools/character/ara-ext/hair.ts).
-  if(/^wild_/.test(a.hair)){const id='btr_hair_'+a.hair.slice(5);p.hair='buzz';p.accessories.push(id);p.garmentStyles[id]={pattern:'solid',color:a.hairColor};}
+  // (The stock afro is a broken shape; the built one takes its place.)
+  const hairStyle=a.hair==='afro01'?'wild_afro':a.hair;
+  if(/^wild_/.test(hairStyle)){const id='btr_hair_'+hairStyle.slice(5);p.hair='buzz';p.accessories.push(id);p.garmentStyles[id]={pattern:'solid',color:a.hairColor};}
   p.garmentStyles[p.bottom]={pattern:'solid',color:a.baseBottomColor};
   p.skinTint=a.skinTint;p.hairColor=a.hairColor;p.hairTint=a.hairColor;p.beardColor=a.beardColor;
   return p;

@@ -36,17 +36,20 @@
     `vec3 irradiance = dotNL * directLight.color;
 	#ifdef USE_MAP
 	float btrWrap = saturate( dot( geometryNormal, directLight.direction ) * 0.5 + 0.5 );
-	irradiance = mix( irradiance, btrWrap * btrWrap * directLight.color, 0.65 );
+	irradiance = mix( irradiance, btrWrap * btrWrap * directLight.color, 0.5 );
 	vec3 btrH = normalize( directLight.direction + geometryViewDir );
 	vec3 btrT1 = normalize( btrT + geometryNormal * ( btrShift - 0.10 ) ), btrT2 = normalize( btrT + geometryNormal * ( btrShift + 0.16 ) );
 	float btrS1 = sqrt( max( 0.0, 1.0 - pow2( dot( btrT1, btrH ) ) ) ), btrS2 = sqrt( max( 0.0, 1.0 - pow2( dot( btrT2, btrH ) ) ) );
-	reflectedLight.directSpecular += directLight.color * btrWrap * ( vec3( ${rooted?'0.045':'0.012'} ) * pow( btrS1, 220.0 ) + ( material.diffuseColor * 0.4 + vec3( 0.006 ) ) * pow( btrS2, 48.0 ) );
+	reflectedLight.directSpecular += directLight.color * btrWrap * ( vec3( ${rooted?'0.03':'0.004'} ) * pow( btrS1, 220.0 ) + ( material.diffuseColor * 0.4 + vec3( 0.006 ) ) * pow( btrS2, 48.0 ) );
 	#endif`);
    shader.fragmentShader=shader.fragmentShader.replace('#include <lights_physical_pars_fragment>','vec3 btrT = vec3( 0.0, 1.0, 0.0 ); float btrShift = 0.0;\n'+chunk)
     .replace('#include <map_fragment>',`#include <map_fragment>
 	#ifdef USE_MAP
-	${rooted?'diffuseColor.rgb *= mix( 0.5, 1.08, smoothstep( 0.0, 0.42, vMapUv.y ) );':''}
+	${rooted?'diffuseColor.rgb *= mix( 0.55, 0.96, smoothstep( 0.0, 0.42, vMapUv.y ) );':''}
 	#endif`)
+    .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+	// Hair's own highlight is the pair above; the plain surface shine (white at glancing angles) is held well down.
+	reflectedLight.directSpecular *= 0.3; reflectedLight.indirectSpecular *= 0.5;`)
     .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
 	#ifdef USE_MAP
 	{ vec3 btrP1 = dFdx( -vViewPosition ), btrP2 = dFdy( -vViewPosition ); vec2 btrU1 = dFdx( vMapUv ), btrU2 = dFdy( vMapUv );
@@ -70,6 +73,8 @@
   const N=256,c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d'),im=x.createImageData(N,N),d=im.data;let s=kind.length*7919+11;const rnd=()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};
   const f=new Float32Array(N*N);
   if(kind==='rib'){for(let j=0;j<N;j++)for(let i=0;i<N;i++)f[j*N+i]=.5+.42*Math.sin(i*Math.PI/16)+.1*(rnd()-.5);}
+  else if(kind==='pore'){for(let i=0;i<N*N;i++)f[i]=rnd();for(let p=0;p<2;p++){const g=f.slice();for(let j=0;j<N;j++)for(let i=0;i<N;i++){let a=0;for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++)a+=g[((j+dj+N)%N)*N+((i+di+N)%N)];f[j*N+i]=a/9;}}
+   let lo=1,hi=0;for(const v of f){lo=Math.min(lo,v);hi=Math.max(hi,v);}for(let i=0;i<f.length;i++){const v=(f[i]-lo)/(hi-lo||1);f[i]=Math.min(1,v*1.25);}}
   else if(kind==='jersey'){for(let j=0;j<N;j++)for(let i=0;i<N;i++)f[j*N+i]=.5+.3*Math.sin(i*Math.PI/2)*(.6+.4*Math.sin(j*Math.PI/3+i))+.25*(rnd()-.5);}
   else if(kind==='twill'){for(let j=0;j<N;j++)for(let i=0;i<N;i++){const w=.5+.5*Math.sin((i+j)*Math.PI/4),weft=((i*3+j*5)%16<2)?.35:0;f[j*N+i]=.34+.42*w+weft*rnd()+.16*(rnd()-.5);}}
   else{for(let i=0;i<N*N;i++)f[i]=rnd();const blur=kind==='fleece'?5:1,passes=kind==='fleece'?3:1;
@@ -144,17 +149,36 @@
    out=new T.MeshPhysicalMaterial({name,map:m.map,color:m.color,roughnessMap:m.roughnessMap,roughness:name==='Mouth'?.4:m.roughnessMap?.8:.5,metalness:0,transparent:m.transparent,opacity:m.opacity,alphaTest:m.alphaTest,depthWrite:m.depthWrite,side:m.side,
     specularIntensity:.6,envMapIntensity:.85,polygonOffset:m.polygonOffset,polygonOffsetFactor:m.polygonOffsetFactor,polygonOffsetUnits:m.polygonOffsetUnits});
    if(name==='Skin'&&m.map?.image){out.bumpMap=skinBump(T,m.map);out.bumpScale=1.1;}
-   scatter(out,.16);
+   scatter(out,.12);
+   // Skin is never smooth or evenly coloured: pores and fine creases break up its shine, its tone mottles slightly,
+   // and it is less saturated than the stock texture. The detail fades out by itself with distance.
+   if(name==='Skin'&&out.bumpMap){const pore=grain(T,'pore');
+    extend(out,'pores',shader=>{shader.uniforms.btrPore={value:pore};
+     shader.fragmentShader='uniform sampler2D btrPore;\n'+shader.fragmentShader
+      .replace('#include <map_fragment>',`#include <map_fragment>
+	float btrFine = texture2D( btrPore, vMapUv * 150.0 ).r, btrMid = texture2D( btrPore, vMapUv * 37.0 + 0.37 ).r, btrBroad = texture2D( btrPore, vMapUv * 6.0 + 0.11 ).r;
+	float btrSkinH = btrFine * 0.6 + btrMid * 0.4;
+	diffuseColor.rgb = mix( vec3( dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) ), diffuseColor.rgb, 0.86 ) * ( 0.9 + 0.2 * btrBroad ) * ( 0.96 + 0.08 * btrMid );`)
+      .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+	roughnessFactor = clamp( roughnessFactor * ( 0.62 + 0.62 * btrSkinH ), 0.28, 1.0 );`)
+      .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+	normal = perturbNormalArb( - vViewPosition, normal, vec2( dFdx( btrSkinH ), dFdy( btrSkinH ) ) * 0.9, faceDirection );`);
+    });}
   }else if(name==='Eyes'){
    out=new T.MeshPhysicalMaterial({name,map:m.map?.image?eyeGrade(T,m.map):m.map,color:new T.Color('#e9e4de'),roughness:.32,metalness:0,clearcoat:1,clearcoatRoughness:.03,envMapIntensity:1.5,specularIntensity:.6});
    scatter(out,.5);
   }else if(/^(Hair|Beard|Facial hair|Buzz cut|Braids)/i.test(name)||/hair|beard|brow|lash/i.test(name)){
    m.roughness=Math.max(m.roughness??.6,.62);m.metalness=0;m.envMapIntensity=.45;
-   const shell=name.match(/^Hair wild curl shell (\d)/),strands=/^Hair wild (strand|spike)|^Hair( spikes)?$|^Buzz cut$|^Beard$/.test(name);
+   const shell=name.match(/^Hair wild curl shell (\d)/),strands=/^Hair wild (strand|spike)|^Hair( spikes)?$|^Beard$/.test(name);
    if(shell){m.alphaTest=[.3,.46,.62,.78][shell[1]-1];m.alphaToCoverage=true;m.side=T.FrontSide;}
-   if(/^Hair wild strand/.test(name)){m.alphaTest=.4;m.alphaToCoverage=true;m.side=T.DoubleSide;m.roughness=.85;m.envMapIntensity=.2;if(m.normalMap)m.normalScale.setScalar(.6);}
-   if(strands&&m.map){m.roughness=Math.max(m.roughness,.8);m.envMapIntensity=.2;strandLight(m,/^Hair wild strand/.test(name));}
+   if(/^Hair wild strand/.test(name)){m.alphaTest=.4;m.alphaToCoverage=true;m.side=T.DoubleSide;m.roughness=1;m.envMapIntensity=.06;if(m.normalMap)m.normalScale.setScalar(.35);}
+   // Dark hair must stay dark: a broad white shine over it reads as grey, or as white edges on ribbons of hair.
+   if(/^Hair wild spike/.test(name)){m.roughness=Math.max(m.roughness,.9);m.envMapIntensity=.08;if(m.normalMap)m.normalScale.setScalar(.4);}
+   if(/^Hair$/.test(name)){m.roughness=Math.max(m.roughness,.85);m.envMapIntensity=.12;}
+   if(strands&&m.map){m.roughness=Math.max(m.roughness,.8);m.envMapIntensity=Math.min(m.envMapIntensity,.2);strandLight(m,/^Hair wild strand/.test(name));}
    if(/^Hair$/.test(name)&&!m.transparent){m.alphaToCoverage=true;if(m.alphaTest)m.alphaTest=Math.min(m.alphaTest,.3);}
+   // Cropped hair is a matt nap on the scalp: single hairs must not catch the light as bright or dark flecks.
+   if(name==='Buzz cut'){m.roughness=1;m.envMapIntensity=0;m.alphaToCoverage=true;}
    if(/brow/i.test(name)){m.opacity=1;m.color.multiplyScalar(.7);}
    m.needsUpdate=true;
   }else if(/^Sheepskin boot/.test(name)){
@@ -212,10 +236,10 @@
  function apply(T,meshes){
   for(const mesh of meshes){
    const list=Array.isArray(mesh.material)?mesh.material:[mesh.material],names=list.map(m=>m?.name||'');
-   if(names.some(n=>/^Hair($| spikes)/.test(n))&&!mesh.geometry.userData.lookSmooth){smoothNormals(T,mesh.geometry);mesh.geometry.userData.lookSmooth=true;}
+   if(names.some(n=>/^Hair($| spikes)|^Buzz cut$/.test(n))&&!mesh.geometry.userData.lookSmooth){smoothNormals(T,mesh.geometry);mesh.geometry.userData.lookSmooth=true;}
    const next=list.map(m=>upgrade(T,m,mesh.geometry));mesh.material=Array.isArray(mesh.material)?next:next[0];
    if(next.length===1&&/^(Wardrobe .* (cloth|rib)|Sweatpants.*)$/.test(next[0].name||''))occlusion(T,mesh,next[0]);
-   const soft=names.some(n=>/lash|brow|Skin details|Beard/i.test(n));mesh.castShadow=!soft;mesh.receiveShadow=!names.some(n=>/lash|brow|Beard|^Hair/i.test(n));
+   const soft=names.some(n=>/lash|brow|Skin details|Beard|Buzz cut/i.test(n));mesh.castShadow=!soft;mesh.receiveShadow=!names.some(n=>/lash|brow|Beard|^Hair|Buzz cut/i.test(n));
   }
  }
  // A soft studio: an environment of light panels (for reflections and gentle fill) and three shaped lights.

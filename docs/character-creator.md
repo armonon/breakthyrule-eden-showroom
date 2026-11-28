@@ -209,3 +209,10 @@ body measurements of a reference wearer per size, to replace the "modelled fit" 
 - Chest: no slack is cut across the chest (it gathered into a tuck at each point); the surface the cloth rests on is evened out there; small pits and ridges left by settling are levelled. Cloth quads are split into triangles along their flatter diagonal.
 - Sweatpants: gathered (ribbed) waistband, a drawstring with knotted ends at the centre front, an outside leg seam line.
 - Known gaps: a small bump still shows at each chest point; the leg seam is too faint to read; trousers still have no simulated folds.
+
+## Update: skin, hair
+
+- Skin (`character-look.js`): three scales of pore and crease detail break up the shine and perturb the normal (fading out with distance by themselves), tone mottles slightly, saturation is lowered, and the warm light-wrap is reduced. Applies to the whole body.
+- Hair: strand cards are filled in (full-width strands, backing sheet further down the lock) so long hair reads as locks instead of comb teeth; hair's plain surface shine is held down so dark hair stays dark instead of going grey; the buzz cut is matt with smoothed normals and casts no shadow on itself (no flecks).
+- The stock `afro01` shape is broken (a gridded shell); the recipe now builds `wild_afro` in its place.
+- Known gaps: ribbon styles (`wild_ringlets`, `wild_mane`) still show pale edges; the stock short cuts, bobs and beards are solid shapes with hard, blocky edges; hands are unchanged in shape; lips have no colour or gloss of their own.
