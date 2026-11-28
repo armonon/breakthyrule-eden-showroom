@@ -30,7 +30,9 @@ function buildCow(assets, { tint = null } = {}) {
   if (model) {
     body.add(model); model.updateMatrixWorld(true);
     model.traverse(o => {
-      if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; if (tint && !/eye/i.test(o.material.name)) { o.material = o.material.clone(); o.material.color.set(tint); } }
+      // Culled by a generous sphere round the rest pose (the legs and head never swing far beyond it), so cows behind
+      // the camera or outside a shadow's reach are not drawn.
+      if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); o.boundingSphere = o.geometry.boundingSphere.clone(); o.boundingSphere.radius *= 1.6; o.frustumCulled = true; if (tint && !/eye/i.test(o.material.name)) { o.material = o.material.clone(); o.material.color.set(tint); } }
       if (o.isBone) {
         // Rotations are given about the cow's own axes (x across, y up, z back); each bone keeps those axes as seen
         // from its parent at rest, which stay right while the chain above it only swings fore and aft.

@@ -61,6 +61,7 @@ async function boot() {
     Promise.race([Promise.all([...['harbor', 'boulevard', 'coast', 'midnight'].map(id => window.GardenCharacterRocketbox?.load(id).catch(() => {})), Promise.resolve(window.GardenAnim?.load?.()).catch(() => {})]), new Promise(r => setTimeout(r, 30000))]).catch(() => {}),
   ]);
   const world = createWorld({ scene, physics, assets, style: STYLE, quality: Number(query.get('q') ?? (matchMedia?.('(pointer: coarse)').matches ? 2 : 0)), shadows: query.has('sh') ? Number(query.get('sh')) : matchMedia?.('(pointer: coarse)').matches ? 2 : 7 });
+  world.setCamera(camera);
   const blood = createBlood({ scene });
   const audio = createAudio({ camera });
   const stats = { knockouts: 0, herdKnockouts: 0, flips: 0, hits: 0, start: 0, time: 0, thrown: 0 };
@@ -526,13 +527,16 @@ async function boot() {
     physics.step(STEP);
   }
   // Slow machines: step the picture down (resolution, then the ambient occlusion pass, then shadows) until it holds.
-  let slow = 0, measured = 0, measureFrom = 0;
+  let slow = 0, measured = 0, measureFrom = 0, scale = 1;
   function tune(dt, now) {
     if (phase !== 'play' || quality >= 3 || query.has('q')) return;
     if (!measureFrom) measureFrom = now + 2500; if (now < measureFrom) return;
     slow += dt; measured++;
     if (measured < 90) return;
     const average = slow / measured; slow = 0; measured = 0;
+    if (average < .021) return;
+    // First the resolution, in steps, keeping every effect; then the effects.
+    if (scale > .76) { scale = Math.max(.75, scale - .125); renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5) * scale); renderer.setSize(container.clientWidth, container.clientHeight, false); measureFrom = now + 1200; return; }
     if (average < .03) return;
     quality++; measureFrom = now + 1500;
     // 1: no reflections · 2: also no occlusion, pixel ratio 1 · 3: also no temporal AA, pixel ratio .75, smaller shadows.
@@ -630,7 +634,7 @@ async function boot() {
       hud.prompt.textContent = aim.on && forecast ? forecast : o ? (o.kind === 'none' ? o.label : `${touch.active ? 'USE' : 'E'} · ${o.label}`) : forecast; hud.prompt.classList.toggle('show', !!o || !!forecast);
       if (hud.keys.dataset.mode !== mode) hud.keys.dataset.mode = mode;
       if (message && now > messageUntil) { message = ''; $('cn-toast').classList.remove('show'); } }
-    post.render();
+    world.renderSky(renderer); post.render();
   }
   addEventListener('resize', () => { renderer.setSize(container.clientWidth, container.clientHeight, false); camera.aspect = container.clientWidth / container.clientHeight; camera.updateProjectionMatrix(); });
   status.hidden = true; $('cn-gate').hidden = false;
