@@ -21,6 +21,8 @@
  // Where on the slider an appearance sits (the nearest point; older saved characters may not be exactly on it).
  function toneOf(a){const c=rgb(/^#[0-9a-f]{6}$/i.test(a.skinTint||'')?a.skinTint:'#ffffff');let best=0,bd=Infinity;for(let n=0;n<=100;n++){const s=toneAt(n/100),sc=rgb(s.tint);const d=ancestry.reduce((x,k,i)=>x+((a[k]||0)-s.mix[i])**2,0)+sc.reduce((x,v,i)=>x+((v-c[i])/255)**2,0);if(d<bd){bd=d;best=n/100;}}return best;}
  function setTone(a,t){const s=toneAt(t);ancestry.forEach((k,i)=>{a[k]=s.mix[i];});a.skinTint=s.tint;a.skin='auto';return a;}
+ // Skin drawn in a rainbow colour: null for painted skin, {hue:null} for the changing rainbow, {hue:0..1} for one colour.
+ const skinLook=a=>a?.skin==='rainbow'?{hue:null}:a?.skin==='colour'?{hue:clamp(Number(a.skinHue)||0,0,1)}:null;
  // A colour to show for a slider position (for swatches; the real skin is painted, this is only a guide).
  const TONE_SHOW=['#f0d2ba','#e6c19c','#cfa47c','#b98862','#96673f','#5a3a2a','#3f271b'];
  function toneColor(t){const x=clamp(t,0,1)*(TONE_SHOW.length-1),i=Math.min(TONE_SHOW.length-2,Math.floor(x)),A=rgb(TONE_SHOW[i]),B=rgb(TONE_SHOW[i+1]);return hex(A.map((v,j)=>v+(B[j]-v)*(x-i)));}
@@ -50,7 +52,7 @@
   for(const [id,v] of Object.entries(p.modifiers))if(!v)delete p.modifiers[id];
   for(const [k,s] of Object.entries(schema.choices)){if(['baseBottom','baseShoes'].includes(k))continue;p[s.to]=a[k];}
   // Rainbow skin is a look laid over the painted skin when the character is drawn (character-look.js).
-  if(p.skin==='rainbow')p.skin='auto';
+  if(p.skin==='rainbow'||p.skin==='colour')p.skin='auto';
   p.bottom=a.baseBottom==='baggy_jeans'?'btr_sweatpants':a.baseBottom;p.shoes=a.baseShoes==='sheepskin_boots'?'btr_sheepskin_boots':a.baseShoes;
   // Wild hairstyles are worn pieces over a buzzed scalp (see tools/character/ara-ext/hair.ts).
   // (The stock afro is a broken shape; the built one takes its place.)
@@ -68,6 +70,6 @@
  function envelope(c){const a=c.appearance||{},n=(k,d)=>Number.isFinite(a[k])?a[k]:d,round=(v,s)=>Math.round(v/s)*s;
   return {version:1,height:clamp(Math.round(Number.isFinite(c.metrics?.heightCm)?c.metrics.heightCm:175),145,210),weight:clamp(Math.round(48+n('weight',.5)*70+n('muscle',.55)*12),45,140),build:round(clamp(n('muscle',.55),0,1),.01),
    shoulders:round(clamp(1+n('shoulders',0)*.2,.8,1.3),.01),waist:round(clamp(1+n('waist',0)*.2+n('belly',0)*.1,.75,1.3),.01),hips:round(clamp(1+n('hips',0)*.2,.8,1.35),.01),legLength:round(clamp(1+n('legLength',0)*.06,.9,1.1),.01)};}
- const api={envelope,toneAt,toneOf,setTone,toneColor,TONE_SHOW,PRESETS,BODY_RANGE,defaults,validate,toAra,buildKey,yearsToAge};
+ const api={envelope,skinLook,toneAt,toneOf,setTone,toneColor,TONE_SHOW,PRESETS,BODY_RANGE,defaults,validate,toAra,buildKey,yearsToAge};
  root.BTRCharacterRecipe=api;
 })(typeof window==='object'?window:globalThis);

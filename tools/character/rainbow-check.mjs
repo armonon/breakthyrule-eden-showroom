@@ -15,6 +15,12 @@ try {
   for (let i = 0; i < 3; i++) { await p.shot(`${out}/rainbow-male-${i}.jpg`); await sleep(900); }
   await p.evaluate(`[...document.querySelectorAll('.cc-preset')].find(b=>b.textContent==='Female').click();true`); await sleep(500); await until(ready);
   console.log('after Female:', await label()); await p.shot(`${out}/rainbow-female.jpg`);
+  // One colour: held (two captures a second apart match), with no rebuild.
+  const builds=()=>p.evaluate(`BTRAra.stats.builds`),b0=await builds();
+  await p.evaluate(`(()=>{const i=document.getElementById('cc-hue');i.value=62;i.dispatchEvent(new Event('input'));i.dispatchEvent(new Event('change'));return true;})()`); await sleep(400);
+  console.log('after colour slider:', await p.evaluate(`document.querySelector('.cc-hue .cc-label').textContent`), '| rebuilt:', (await builds()) - b0, '| saved as:', await p.evaluate(`(()=>{const k=Object.keys(localStorage).find(k=>/draft/.test(k)),a=JSON.parse(localStorage.getItem(k)).appearance.appearance;return a.skin+' '+a.skinHue;})()`));
+  await p.shot(`${out}/rainbow-blue-0.jpg`); await sleep(1000); await p.shot(`${out}/rainbow-blue-1.jpg`);
+  await p.evaluate(`document.querySelector('.cc-hue .cc-small').click();true`); await sleep(300); console.log('after Keep changing:', await p.evaluate(`document.querySelector('.cc-hue .cc-label').textContent`));
   await p.evaluate(`(()=>{const i=document.getElementById('cc-tone');i.value=70;i.dispatchEvent(new Event('input'));i.dispatchEvent(new Event('change'));return true;})()`); await sleep(500); await until(ready);
   console.log('after slider:', await label()); await p.shot(`${out}/rainbow-off.jpg`);
   console.log('errors:', errors.length ? errors : 'none');

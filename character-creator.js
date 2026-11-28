@@ -131,7 +131,7 @@ window.createCharacterEditor=function({T,save,stopMoving,draftOwner=()=> 'guest'
  }
  function swapModel(result){
   const group=new T.Group(),inst=A.instantiate(T,result.entry,group),m={root:group,skeleton:inst.skeleton,byName:inst.byName,height:result.entry.height,release:inst.release};
-  m.motion=GardenCharacterMotion.create(T,{root:group,skeleton:inst.skeleton});m.animate=m.motion.animate;m.blink=A.blinker(inst.meshes);window.BTRLook?.apply(T,inst.meshes);m.sway=window.BTRLook?.sway(T,{root:group,byName:inst.byName,meshes:inst.meshes,height:result.entry.height,rainbow:result.entry.rainbow});
+  m.motion=GardenCharacterMotion.create(T,{root:group,skeleton:inst.skeleton});m.animate=m.motion.animate;m.blink=A.blinker(inst.meshes);window.BTRLook?.apply(T,inst.meshes);m.sway=window.BTRLook?.sway(T,{root:group,byName:inst.byName,meshes:inst.meshes,height:result.entry.height,rainbow:result.entry.rainbow&&(m.look=R.skinLook(draft.appearance))});
   group.rotation.y=angle;scene.add(group);
   // The previous complete character stays on screen until this one is ready; then it goes, with its GPU resources.
   if(model){scene.remove(model.root);model.skeleton.dispose();model.release();GardenCharacterMotion.bodies?.delete?.(model);}
@@ -140,7 +140,7 @@ window.createCharacterEditor=function({T,save,stopMoving,draftOwner=()=> 'guest'
  }
  function status(text,kind=''){const s=$('cc-status');s.textContent=text;s.dataset.kind=kind;}
  // `quick`: a slider is mid-drag, so clothes get a short settle; letting go asks for the full one.
- function rebuild(quick=false){if(!session||!draft)return;session.request({appearance:draft.appearance,outfit:draft.outfit,...(quick?{draft:true}:{})});}
+ function rebuild(quick=false){if(!session||!draft)return;{const l=R.skinLook(draft.appearance);if(l&&model?.look)model.look.hue=l.hue;}session.request({appearance:draft.appearance,outfit:draft.outfit,...(quick?{draft:true}:{})});}
  // ---------------------------------------------------------------- panels
  function renderTabs(){
   const nav=dialog.querySelector('.cc-tabs');nav.replaceChildren();
@@ -179,12 +179,29 @@ window.createCharacterEditor=function({T,save,stopMoving,draftOwner=()=> 'guest'
    b.onclick=()=>{change(d=>{const base=R.defaults(schema);for(const k of Object.keys({...R.PRESETS.Male,...R.PRESETS.Female}))d.appearance[k]=base[k];Object.assign(d.appearance,p);});renderFields();status(name+' body. Every setting stays editable.');};grid.append(b);}
   return grid;
  }
+ // Any colour on the rainbow: dragging holds the skin at that colour; "Keep changing" goes back to the full rainbow.
+ // Between rainbow looks nothing is rebuilt (the colour is handed straight to the character on screen).
+ function hueSlider(){
+  const a=()=>draft.appearance,input=el('input',{type:'range',id:'cc-hue',min:0,max:100,step:1,value:Math.round((a().skinHue||0)*100)}),label=el('span',{className:'cc-label'});
+  const cycle=el('button',{type:'button',className:'cc-small',textContent:'Keep changing'});
+  const name=()=>{label.textContent=a().skin==='colour'?'Rainbow colour':a().skin==='rainbow'?'Rainbow colour: changing, drag to pick one':'Rainbow colour: drag to pick one';cycle.hidden=a().skin==='rainbow';};name();
+  const set=(skin,hue,record)=>{const live=model?.look&&R.skinLook(a());
+   if(live){if(hue!==null)draft.appearance.skinHue=hue;draft.appearance.skin=skin;model.look.hue=skin==='colour'?draft.appearance.skinHue:null;storeDraft();if(record)remember();click();}
+   else change(d=>{if(hue!==null)d.appearance.skinHue=hue;d.appearance.skin=skin;},{record});
+   name();dialog.querySelector('.cc-tone .cc-label').textContent='Skin tone'+(skin==='rainbow'?': rainbow until you touch this':'');};
+  input.oninput=()=>set('colour',Number(input.value)/100,false);input.onchange=()=>remember();
+  input.addEventListener('click',()=>{if(a().skin!=='colour')set('colour',Number(input.value)/100,true);});
+  cycle.onclick=()=>set('rainbow',null,true);
+  const f=el('div',{className:'cc-field cc-tone cc-hue'},el('label',{htmlFor:'cc-hue'},label),input,cycle);f.addEventListener('cc-sync',name);
+  f.style.setProperty('--tones','linear-gradient(90deg,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)');return f;
+ }
  function toneSlider(){
   const input=el('input',{type:'range',id:'cc-tone',min:0,max:100,step:1,value:Math.round(R.toneOf(draft.appearance)*100)});
   input.oninput=()=>change(d=>{R.setTone(d.appearance,Number(input.value)/100);},{record:false,quick:true});input.onchange=()=>{remember();rebuild();};
   // Rainbow skin lasts until this slider is touched; a tap that leaves it where it is counts too.
   const label=el('span',{className:'cc-label'}),name=()=>{label.textContent=draft.appearance.skin==='rainbow'?'Skin tone: rainbow until you touch this':'Skin tone';};name();
   input.addEventListener('input',name);input.addEventListener('click',()=>{if(draft.appearance.skin!=='rainbow')return;change(d=>{R.setTone(d.appearance,Number(input.value)/100);});name();});
+  input.addEventListener('input',()=>dialog.querySelector('.cc-hue')?.dispatchEvent(new Event('cc-sync')));
   const f=el('label',{className:'cc-field cc-tone',htmlFor:'cc-tone'},label,input);f.style.setProperty('--tones','linear-gradient(90deg,'+R.TONE_SHOW.join(',')+')');return f;
  }
  function renderFields(){
@@ -195,7 +212,7 @@ window.createCharacterEditor=function({T,save,stopMoving,draftOwner=()=> 'guest'
    const name=el('input',{id:'cc-name',maxLength:40,value:draft.name||'',autocomplete:'off',placeholder:'Optional'});name.oninput=()=>{draft.name=name.value;storeDraft();};name.onchange=()=>remember();
    box.append(section('Name',el('label',{className:'cc-field',htmlFor:'cc-name'},el('span',{className:'cc-label',textContent:'Character name'}),name)),section('Body',bodyCards()));
    if(legacy)box.append(section('Your classic character',el('p',{className:'cc-note',textContent:'Your saved character uses the classic look. It stays exactly as it is in Eden until you save a new character here. Height and body proportions were carried over; the face, hair and clothes start fresh because the classic look has no matching settings.'}),el('button',{type:'button',className:'cc-small',textContent:'Keep my classic character and close',onclick:()=>{draft=null;dialog.close();}})));
-   box.append(section('Skin and age',toneSlider(),...Object.entries(schema.numbers).filter(([,s])=>s.tab==='identity'&&s.to[0][0]!=='ancestry').map(([k,s])=>slider(k,s))));
+   box.append(section('Skin and age',toneSlider(),hueSlider(),...Object.entries(schema.numbers).filter(([,s])=>s.tab==='identity'&&s.to[0][0]!=='ancestry').map(([k,s])=>slider(k,s))));
    box.append(section('Photo likeness',el('p',{className:'cc-note',textContent:'Make a face from your photo: blocked. The Digital Human project has photo capture and processing jobs but no reconstruction that produces ara3d face settings, so no likeness is generated. Photos are never uploaded here.'}),el('button',{type:'button',className:'cc-small',textContent:'Open the photo likeness checkpoint',onclick:()=>window.BTRLikeness?.open({characterId:draft.id,revision:session?.revision||0})})));
    const vis=el('select',{id:'cc-vis'},el('option',{value:'public',textContent:'Everyone in Eden sees this character'}),el('option',{value:'private',textContent:'Only I see it (others see a ghost)'}));vis.value=draft.visibility||'public';vis.onchange=()=>{draft.visibility=vis.value;storeDraft();};
    box.append(section('Visibility',el('label',{className:'cc-field',htmlFor:'cc-vis'},el('span',{className:'cc-label',textContent:'Public avatar'}),vis)));

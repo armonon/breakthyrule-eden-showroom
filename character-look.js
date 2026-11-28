@@ -119,7 +119,7 @@
   return u;
  }
  // Rainbow skin: the painted skin keeps its shading (lips, creases, shadowed hollows) and takes one colour that runs
- // round the whole wheel every few seconds.
+ // round the whole wheel every few seconds, or holds at one hue (`rainbow:{hue}` to sway(); null hue = changing).
  const RAINBOW_SECONDS=3.2;
  function rainbowed(T,material){
   if(material.userData.btrRainbow)return material.userData.btrRainbow;
@@ -140,7 +140,9 @@
    const span=kind==='hair'?[y+.07*k,y-.26*k,9,10]:[y+.36*k,y+.04*k,.3*k,.42*k];
    sets.push({cfg:SWAY[kind],bone:b,mats:[...mats],span,drop:new T.Vector3(0,-.25*k,0),p:null,v:new T.Vector3(),p2:null,v2:new T.Vector3(),k});
   }
-  const hues=[];if(model.rainbow)for(const mesh of model.meshes)for(const m of Array.isArray(mesh.material)?mesh.material:[mesh.material])if(m&&/^Skin$/.test(m.name||''))hues.push(rainbowed(T,m));
+  // Characters of the same build share materials, so each one hands its own colour over just before it is drawn.
+  const look=model.rainbow&&typeof model.rainbow==='object'?model.rainbow:model.rainbow?{hue:null}:null,tone=new T.Color('#ff0000');
+  if(look)for(const mesh of model.meshes)for(const m of Array.isArray(mesh.material)?mesh.material:[mesh.material])if(m&&/^Skin$/.test(m.name||'')){const u=rainbowed(T,m);mesh.onBeforeRender=()=>{u.value.copy(tone);m.uniformsNeedUpdate=true;};}
   const target=new T.Vector3(),q=new T.Quaternion(),a=new T.Vector3(),local=new T.Vector3(),local2=new T.Vector3(),wind=new T.Vector3();let last=null;
   // One loose end chasing the point it would hang at if it were rigid, on a damped spring; the offset comes back
   // in the character's own space (the shader moves vertices there).
@@ -150,7 +152,7 @@
    return out.applyQuaternion(q);
   };
   return t=>{
-   for(const u of hues)u.value.setHSL((t/RAINBOW_SECONDS)%1,.95,.52);
+   if(look)tone.setHSL(look.hue??(t/RAINBOW_SECONDS)%1,.95,.52);
    const dt=last===null?0:Math.min(.05,Math.max(0,t-last));last=t;
    for(const s of sets){
     s.bone.getWorldQuaternion(q);s.bone.getWorldPosition(target).add(a.copy(s.drop).applyQuaternion(q));

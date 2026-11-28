@@ -87,7 +87,7 @@
   const appearance=R.validate(schema,definition.appearance||{}),dress=root.BTRWardrobe?root.BTRWardrobe.dress(definition.outfit):{wearables:[],wear:{}};
   const params=R.toAra(schema,appearance,{...dress.wear,detail:definition.detail||'medium'});params.name='btr';params.seed=1;if(definition.draft)params.draft=true;
   for(const w of dress.wearables)if(w.styles)Object.assign(params.garmentStyles,w.styles);
-  return {params,wearables:dress.wearables,ctx:dress.ctx,missing:dress.missing||[],rainbow:appearance.skin==='rainbow',key:R.buildKey(params,dress.wearables)+(appearance.skin==='rainbow'?'|rainbow':'')};
+  return {params,wearables:dress.wearables,ctx:dress.ctx,missing:dress.missing||[],rainbow:!!R.skinLook(appearance),key:R.buildKey(params,dress.wearables)+(R.skinLook(appearance)?'|rainbow':'')};
  }
  const stats={builds:0,lastMs:0,lastParseMs:0,lastBytes:0};
  async function prepare(T,definition,progress){

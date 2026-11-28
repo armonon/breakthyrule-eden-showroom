@@ -317,3 +317,12 @@ the problem (60 a second in the creator and in Eden); the wait after each edit w
   touching it stays rainbow everywhere it is drawn. "Rainbow" is also in the Skin list under Hair & details, to go back.
 - Existing saved characters are unchanged (the schema default is still `auto`).
 - Check: `node tools/character/rainbow-check.mjs http://127.0.0.1:8761 <dir>`.
+
+## Update: any colour on the rainbow
+
+- Under the skin tone slider is a "Rainbow colour" slider. Dragging it holds the skin at that colour
+  (`skin: "colour"`, `skinHue` 0..1); "Keep changing" goes back to the full rainbow. The skin tone slider still
+  switches to a real tone.
+- Moving between rainbow looks rebuilds nothing: `BTRCharacterRecipe.skinLook(appearance)` gives `{hue}` and the
+  character on screen reads it every frame. Characters of the same build share materials, so each one hands its own
+  colour to the skin shader just before it is drawn (`onBeforeRender` in `sway`, `character-look.js`).
