@@ -97,11 +97,28 @@ window.createCharacterEditor=function({T,save,stopMoving,draftOwner=()=> 'guest'
   return {y:h*f.y,d:f.d/zoom};
  }
  let camY=1,camD=4;
+ // The part of the stage no control covers. The camera frames the character inside it, so on a phone (where headings
+ // and buttons take a third of the stage) the whole character is still in view.
+ let safe={top:0,bottom:0,left:0,right:0,at:-1};
+ function safeArea(w,h){
+  if(mirror)return safe={top:0,bottom:0,left:0,right:0,at:0};
+  const s=stage.getBoundingClientRect(),box=q=>{const e=stage.querySelector(q);if(!e||e.hidden)return null;const r=e.getBoundingClientRect();return r.width&&r.height?r:null;};
+  let top=0,bottom=0,left=0,right=0;
+  for(const q of ['.cc-stage-head','.cc-measure','.cc-light']){const r=box(q);if(r&&r.bottom-s.top<h*.4)top=Math.max(top,r.bottom-s.top);}
+  for(const q of ['.cc-pose','.cc-view','.cc-light']){const r=box(q);if(!r||r.top-s.top<h*.5)continue;
+   // A bar across the bottom takes height; a column at one side takes width.
+   if(r.width>w*.5||(r.left-s.left<w*.75&&r.right-s.left>w*.25))bottom=Math.max(bottom,s.bottom-r.top);else if(r.left-s.left<w/2)left=Math.max(left,r.right-s.left);else right=Math.max(right,s.right-r.left);}
+  if(w>900)left=right=0; // on a wide stage the side columns are far from the character
+  return safe={top:Math.min(top+6,h*.3),bottom:Math.min(bottom+6,h*.35),left:Math.min(left,w*.3),right:Math.min(right,w*.3),at:0};
+ }
  function draw(t){
   frame=requestAnimationFrame(draw);if(!dialog.open||!renderer)return;
   const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;
   if(renderer.domElement.width!==Math.round(w*renderer.getPixelRatio())||renderer.domElement.height!==Math.round(h*renderer.getPixelRatio())){renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
-  const f=framing(),k=reduced?1:.12;camY+=(f.y-camY)*k;camD+=(f.d-camD)*k;
+  if(safe.at<0||++safe.at>20)safeArea(w,h);
+  const freeH=h-safe.top-safe.bottom,freeW=w-safe.left-safe.right,fit=Math.max(h/freeH,camera.aspect<.62?(.62/camera.aspect)*(w/freeW):1);
+  camera.setViewOffset(w,h,(safe.right-safe.left)/2,(safe.bottom-safe.top)/2,w,h);
+  const f=framing(),k=reduced?1:.12;f.d*=fit;camY+=(f.y-camY)*k;camD+=(f.d-camD)*k;
   camera.position.set(0,camY+(camD>2?.1:0),camD);camera.lookAt(0,camY,0);
   if(model){const s=t/1000;if(pose==='turn'&&!reduced)angle+=.006;model.root.rotation.y=angle;
    model.motion.crouch?.(pose==='crouch'?.8:0);

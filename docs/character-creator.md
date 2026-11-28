@@ -295,3 +295,13 @@ the problem (60 a second in the creator and in Eden); the wait after each edit w
   steps. Letting go runs the full settle, so a saved character never keeps the quick result.
 - **Still true.** The first build of a body-and-garment pair pays the full settle (over half of the build). Timings on
   an idle machine were not possible during this pass; other work kept the machine at a load of 10 to 16.
+
+## Update: phones (2026-11-28)
+
+- The camera now frames the character inside the part of the stage no control covers (`safeArea` in
+  `character-creator.js`), so headings and button rows never sit over the head or feet.
+- Upright phone: the stage keeps about half the screen, settings take 40% and scroll, and every action is in one row
+  that scrolls sideways with "Wear into Eden" first. Notes such as "Ready." sit in the heading band.
+- Phone on its side: character on the left at full height, a narrower settings column (icons only on the tabs) on the
+  right, view buttons in a column.
+- Checked at 390x844, 360x640 and 844x390 in headless Chrome with touch emulation; not on a physical phone.
