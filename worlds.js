@@ -102,7 +102,8 @@
     stop(){on=false;target=1;video?.pause();if(r&&!raf)raf=requestAnimationFrame(tick);},
     inspect:()=>({ready:!!r,failed,playing:!!video&&!video.paused,dissolve:+dis.toFixed(2)})};
   })();
-  function show(title,sub='',kicker='BREAKTHYRULE',quick=false){q('.wl-kicker').textContent=kicker;q('.wl-title').textContent=title;q('.wl-sub').textContent=sub;progress(0);el.hidden=false;el.classList.remove('out','card');void el.offsetWidth;el.classList.add('in');if(!quick)film.start();}
+  let shownAt=0;
+  function show(title,sub='',kicker='BREAKTHYRULE',quick=false){shownAt=performance.now();q('.wl-kicker').textContent=kicker;q('.wl-title').textContent=title;q('.wl-sub').textContent=sub;progress(0);el.hidden=false;el.classList.remove('out','card');void el.offsetWidth;el.classList.add('in');if(!quick)film.start();}
   function progress(k){const n=Math.round(Math.max(0,Math.min(1,k))*100);q('.wl-bar i').style.width=n+'%';q('.wl-bar').setAttribute('aria-valuenow',n);q('.wl-pct').textContent=n+'%';}
   function hide(){film.stop();el.classList.remove('in');el.classList.add('out');setTimeout(()=>{if(el.classList.contains('out'))el.hidden=true;},620);}
   const frame=()=>new Promise(r=>requestAnimationFrame(()=>r()));
@@ -120,6 +121,8 @@
      let t0=performance.now();for(const t of list){try{renderer.initTexture(t);}catch{}if(performance.now()-t0>8){await frame();t0=performance.now();}}}
     // Force initial geometry, depth shaders and textures with the final display color space
     // while the opaque loading card covers the world. Live frames reuse the GPU resources.
+    // The first-person weapons too, without blocking, before the priming draw below asks for them.
+    {const view=root.breakThyRuleShowroom?.combat()?.primeViewAsync?.();if(view)await Promise.race([view,new Promise(r=>setTimeout(r,8000))]);}
     renderer.shadowMap.needsUpdate=true;renderer.render(scene,camera);root.breakThyRuleShowroom?.combat()?.primeView?.();renderer.getContext().finish();primed=true;
    }catch(e){console.warn('World warm-up failed; live rendering will retry.',e);}finally{renderer.setRenderTarget(target);for(const [o,v,f,cast]of changed){o.visible=v;o.frustumCulled=f;o.castShadow=cast;}window.edenBaked?.refreshShadows();root.breakThyRuleShowroom?.battle()?.refreshShadows?.();renderer.shadowMap.needsUpdate=true;}
   }
@@ -129,9 +132,16 @@
    if(busy||next===world)return;busy=true;const t0=performance.now();
    try{
     if(title)show(title,sub,kicker);await frame();await frame();
+    // Let the screen finish fading in before the next world is switched on: until it covers, frames are still
+    // drawn, and drawing the new world there compiled its first shaders with the page blocked.
+    if(title){const wait=680-(performance.now()-shownAt);if(wait>0)await new Promise(r=>setTimeout(r,wait));}
     world=next;apply();releaseHidden();stats.switches++;
     for(let i=0;i<steps.length;i++){await steps[i]();progress((i+1)/(steps.length+1));await frame();}
-    await compile();progress(1);apply();requestDraw();
+    await compile(30000);progress(1);apply();
+    // Whatever the steps and the switch above changed after that compile (characters swapping to their night
+    // materials, for one): compile those too while the screen still covers, instead of in the first frame shown.
+    try{if(renderer.compileAsync)await Promise.race([renderer.compileAsync(scene,camera),new Promise(r=>setTimeout(r,4000))]);}catch{}
+    requestDraw();
     const left=min-(performance.now()-t0);if(title&&left>0)await new Promise(r=>setTimeout(r,left));
    }finally{if(title)hide();busy=false;requestDraw();}
   }
@@ -161,6 +171,11 @@
    finally{hide();busy=false;requestDraw();}
   }
   syncLights(true);
-  return {enter,veil,card,prepareInterior,chapter,chapters,world:()=>world,loading:()=>busy||!el.hidden,apply,syncLights,compileFor,inspect:()=>({world,busy,primed,stableLights:stableLights.size+pointPool.length,pointSources:pointSources.size,...stats,film:film.inspect()})};
+  return {enter,veil,card,prepareInterior,chapter,chapters,world:()=>world,loading:()=>busy||!el.hidden,
+   // True while the opaque loading screen fully hides the world (its fade-in is 0.45 s). app.js draws nothing then:
+   // drawing the hidden world compiled every newly loaded model's shaders inside a frame, with the page blocked
+   // until the driver finished each one (about 200 shaders and 14 s of freezes on the way into Beyond Eden).
+   // compile() above builds them all at once without blocking, just before the screen lifts.
+   covered:()=>busy&&!el.hidden&&el.classList.contains('in')&&!el.classList.contains('card')&&performance.now()-shownAt>650,apply,syncLights,compileFor,inspect:()=>({world,busy,primed,stableLights:stableLights.size+pointPool.length,pointSources:pointSources.size,...stats,film:film.inspect()})};
  };
 })(window);
