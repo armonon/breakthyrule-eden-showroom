@@ -8,13 +8,27 @@
  function defaults(schema){const a={};for(const [k,s] of Object.entries(schema.numbers))a[k]=s.default;for(const [k,s] of Object.entries(schema.choices))a[k]=s.default;for(const [k,s] of Object.entries(schema.colors))a[k]=s.default;return a;}
  // Starting characters: every one slim and in shape (low body weight, toned, narrow waist), differing in stature and frame.
  const PRESETS={
-  Ezra:{sex:1,ageYears:29,height:.52,weight:.4,muscle:.85,arms:.35,chest:.35,legs:.2,shoulders:.35,waist:-.4,hips:-.2,african:.85,asian:.05,caucasian:.1,jawWidth:.25,cheekbones:.2,noseWidth:.2,upperLip:.15,lowerLip:.2,hair:'wild_coils',hairColor:'#0f0d0c',facialHair:'short_beard',beardColor:'#0f0d0c',eyes:'darkbrown',eyebrows:'eyebrow005'},
-  Mara:{sex:0,ageYears:26,height:.5,weight:.32,muscle:.66,arms:.1,legs:.1,glutes:.25,bust:.4,shoulders:-.15,waist:-.5,hips:.25,african:.1,asian:.1,caucasian:.8,eyeSize:.2,cheekbones:.25,noseWidth:-.25,upperLip:.25,lowerLip:.3,jawWidth:-.3,hair:'wild_waves',hairColor:'#4a3020',eyes:'green',eyebrows:'eyebrow002',eyelashes:'eyelashes03',earrings:'small_hoops'},
-  Kenji:{sex:1,ageYears:34,height:.45,weight:.38,muscle:.8,arms:.3,chest:.3,legs:.15,shoulders:.2,waist:-.4,hips:-.15,african:.05,asian:.9,caucasian:.05,eyeFold:.3,noseBridge:-.2,cheekbones:.15,hair:'wild_swept',hairColor:'#0f0d0c',eyes:'blackbrown',eyebrows:'eyebrow003'},
-  Amara:{sex:0,ageYears:31,height:.55,weight:.37,muscle:.7,arms:.15,legs:.15,bust:.5,shoulders:0,waist:-.5,hips:.35,glutes:.35,african:.9,asian:0,caucasian:.1,noseWidth:.3,upperLip:.4,lowerLip:.45,cheekbones:.3,hair:'box_braids',hairColor:'#0f0d0c',eyes:'darkbrown',eyebrows:'eyebrow006',earrings:'big_hoops'},
-  Rafael:{sex:1,ageYears:46,height:.4,weight:.42,muscle:.82,arms:.3,chest:.3,legs:.15,shoulders:.3,waist:-.25,hips:-.1,african:.15,asian:.1,caucasian:.75,jawWidth:.3,chinHeight:-.1,noseLength:.25,noseBridge:.35,hair:'wild_layered',hairColor:'#4a3020',facialHair:'mustache_stubble',beardColor:'#4a3020',eyes:'brown',eyebrows:'eyebrow010'},
-  Noor:{sex:.05,ageYears:22,height:.35,weight:.3,muscle:.62,arms:.1,legs:.1,glutes:.2,bust:.4,shoulders:-.25,waist:-.45,hips:.2,african:.2,asian:.35,caucasian:.45,eyeSize:.25,eyeTilt:.15,noseWidth:-.1,noseTip:-.2,upperLip:.15,lowerLip:.2,jawWidth:-.35,chinHeight:-.1,hair:'wild_pony',hairColor:'#2a1e16',eyes:'brownlight',eyebrows:'eyebrow009'}
+  Ezra:{sex:1,ageYears:29,height:.52,weight:.4,muscle:.85,arms:.35,chest:.35,legs:.2,shoulders:.35,waist:-.4,hips:-.2,african:.9,asian:.03,caucasian:.07,jawWidth:.25,cheekbones:.2,noseWidth:.2,upperLip:.15,lowerLip:.2,hair:'wild_coils',hairColor:'#0f0d0c',facialHair:'short_beard',beardColor:'#0f0d0c',eyes:'darkbrown',eyebrows:'eyebrow005'},
+  Mara:{sex:0,ageYears:26,height:.5,weight:.32,muscle:.66,arms:.1,legs:.1,glutes:.25,bust:.4,shoulders:-.15,waist:-.5,hips:.25,african:.05,asian:.05,caucasian:.9,eyeSize:.2,cheekbones:.25,noseWidth:-.25,upperLip:.25,lowerLip:.3,jawWidth:-.3,hair:'wild_waves',hairColor:'#4a3020',eyes:'green',eyebrows:'eyebrow002',eyelashes:'eyelashes03',earrings:'small_hoops'},
+  Kenji:{sex:1,ageYears:34,height:.45,weight:.38,muscle:.8,arms:.3,chest:.3,legs:.15,shoulders:.2,waist:-.4,hips:-.15,african:.04,asian:.9,caucasian:.06,eyeFold:.3,noseBridge:-.2,cheekbones:.15,hair:'wild_swept',hairColor:'#0f0d0c',eyes:'blackbrown',eyebrows:'eyebrow003'},
+  Amara:{sex:0,ageYears:31,height:.55,weight:.37,muscle:.7,arms:.15,legs:.15,bust:.5,shoulders:0,waist:-.5,hips:.35,glutes:.35,african:.9,asian:.03,caucasian:.07,noseWidth:.3,upperLip:.4,lowerLip:.45,cheekbones:.3,hair:'box_braids',hairColor:'#0f0d0c',eyes:'darkbrown',eyebrows:'eyebrow006',earrings:'big_hoops'},
+  Rafael:{sex:1,ageYears:46,height:.4,weight:.42,muscle:.82,arms:.3,chest:.3,legs:.15,shoulders:.3,waist:-.25,hips:-.1,african:.2,asian:.25,caucasian:.55,skinTint:'#e2c39c',jawWidth:.3,chinHeight:-.1,noseLength:.25,noseBridge:.35,hair:'wild_layered',hairColor:'#0f0d0c',facialHair:'mustache_stubble',beardColor:'#0f0d0c',eyes:'darkbrown',eyebrows:'eyebrow010'},
+  Noor:{sex:.05,ageYears:22,height:.35,weight:.3,muscle:.62,arms:.1,legs:.1,glutes:.2,bust:.4,shoulders:-.25,waist:-.45,hips:.2,african:.15,asian:.1,caucasian:.75,skinTint:'#e8cfae',eyeSize:.25,eyeTilt:.15,noseWidth:-.1,noseTip:-.2,upperLip:.15,lowerLip:.2,jawWidth:-.35,chinHeight:-.1,hair:'wild_pony',hairColor:'#2a1e16',eyes:'brownlight',eyebrows:'eyebrow009'}
  };
+ // Race, as the creator offers it. The generator blends three base head-and-body shapes; a race is a fixed blend of
+ // them plus a skin tone laid over the painted skin, so Latino and Middle Eastern differ from European mostly in colour.
+ const RACES={
+  african:{label:'African',mix:[.9,.03,.07],tint:'#ffffff',swatch:'#5a3a2a'},
+  asian:{label:'Asian',mix:[.04,.9,.06],tint:'#ffffff',swatch:'#d9b08c'},
+  european:{label:'European',mix:[.05,.05,.9],tint:'#ffffff',swatch:'#e8c7ad'},
+  latino:{label:'Latino',mix:[.2,.25,.55],tint:'#e2c39c',swatch:'#b98862'},
+  middleEastern:{label:'Middle Eastern',mix:[.15,.1,.75],tint:'#e8cfae',swatch:'#c79d76'}
+ };
+ // The race an appearance is set to, or null for a blend none of them describes (older saved characters).
+ function raceOf(a){for(const [id,r] of Object.entries(RACES))if(ancestry.every((k,i)=>Math.abs(a[k]-r.mix[i])<.011)&&String(a.skinTint).toLowerCase()===r.tint)return id;return null;}
+ // Nearest race by blend alone, for a colour to show beside a character.
+ function nearestRace(a){const s=ancestry.reduce((t,k)=>t+(a[k]||0),0)||1;let best='european',bd=9;for(const [id,r] of Object.entries(RACES)){const d=ancestry.reduce((t,k,i)=>t+((a[k]||0)/s-r.mix[i])**2,0)+(String(a.skinTint||'#ffffff').toLowerCase()===r.tint?0:.02);if(d<bd){bd=d;best=id;}}return best;}
+ function setRace(a,id){const r=RACES[id];ancestry.forEach((k,i)=>{a[k]=r.mix[i];});a.skinTint=r.tint;a.skin='auto';return a;}
  // Body configurations for checks across the supported range (tall/short, broad/narrow, full/lean, mixed).
  const BODY_RANGE={tall_broad:{sex:1,height:.58,weight:.7,muscle:.9,shoulders:1,waist:.2,hips:0},short_lean:{sex:0,height:.15,weight:.15,muscle:.3,shoulders:-1,waist:-.8,hips:-.4},full_soft:{sex:.5,height:.5,weight:1,muscle:.2,waist:1,belly:1,hips:1},athletic_v:{sex:1,height:.7,weight:.45,muscle:1,shoulders:1,waist:-1,hips:-.5},curvy:{sex:0,height:.55,weight:.6,muscle:.4,bust:1,waist:-.6,hips:1,glutes:1},mixed_extreme:{sex:.3,height:.56,weight:.85,muscle:.1,shoulders:-.6,waist:.7,hips:-.8,legLength:1,arms:1}};
  function validate(schema,a,{strict=true}={}){
@@ -57,6 +71,6 @@
  function envelope(c){const a=c.appearance||{},n=(k,d)=>Number.isFinite(a[k])?a[k]:d,round=(v,s)=>Math.round(v/s)*s;
   return {version:1,height:clamp(Math.round(Number.isFinite(c.metrics?.heightCm)?c.metrics.heightCm:175),145,210),weight:clamp(Math.round(48+n('weight',.5)*70+n('muscle',.55)*12),45,140),build:round(clamp(n('muscle',.55),0,1),.01),
    shoulders:round(clamp(1+n('shoulders',0)*.2,.8,1.3),.01),waist:round(clamp(1+n('waist',0)*.2+n('belly',0)*.1,.75,1.3),.01),hips:round(clamp(1+n('hips',0)*.2,.8,1.35),.01),legLength:round(clamp(1+n('legLength',0)*.06,.9,1.1),.01)};}
- const api={envelope,PRESETS,BODY_RANGE,defaults,validate,toAra,buildKey,yearsToAge};
+ const api={envelope,RACES,raceOf,nearestRace,setRace,PRESETS,BODY_RANGE,defaults,validate,toAra,buildKey,yearsToAge};
  root.BTRCharacterRecipe=api;
 })(typeof window==='object'?window:globalThis);

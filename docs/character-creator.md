@@ -250,3 +250,18 @@ body measurements of a reference wearer per size, to replace the "modelled fit" 
 Known gaps: hair movement was checked for errors and in stills, not judged in motion on a phone; twin tails still
 look like glossy ribbons; strand hair shows pale slivers at its outline against the dark backdrop; starting
 characters open undressed until a top is chosen.
+
+## Update: race picker, starter tee, old-adventurer menu
+
+- **Race instead of heritage sliders.** The Identity tab now has five choices: African, Asian, European, Latino and
+  Middle Eastern (`RACES` in `character-recipe.js`). The generator still blends three base shapes; each race is a
+  fixed blend plus a skin tone (`skinTint`) and sets the skin to "Match race and age". Latino and Middle Eastern
+  differ from European mostly in colour. The three blend keys stay in the schema, so saved characters still load;
+  one with an older custom blend shows no race selected and is unchanged until a race is picked. Randomize picks a race.
+- **Nobody starts undressed.** A new character, a starting character picked while no top is on, and Full reset all
+  wear the plain black Core Tee. Resetting the Wardrobe tab still takes everything off.
+- **Menu look.** The navy-and-cyan console is gone: warm brown stone panels, bevelled keys, engraved serif capitals
+  (Cinzel) over Crimson Pro text, amber values, thin gold corner frame, no scan lines; the platform's ring glows amber.
+- **Known gaps.** On a phone the footer and panel leave the character small, and the brief "Ready." note sits over the
+  head. Race changes face shape only through the generator's three base shapes; there is no dedicated Latino or
+  Middle Eastern face shape.

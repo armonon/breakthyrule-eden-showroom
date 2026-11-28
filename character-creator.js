@@ -37,7 +37,9 @@ window.createCharacterEditor=function({T,save,stopMoving,draftOwner=()=> 'guest'
  let angle=0,zoom=1,pose='idle',mirror=false,sound=false,drag=null,pinch=null,lastEntry=null,history=[],future=[],wardCat=null,ready=false;
  const draftKey=()=> 'eden-character-draft-v2-'+draftOwner(),outfitKey=()=> 'eden-outfits-v1-'+draftOwner();
  const newId=()=> 'chr_'+Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>b.toString(36).padStart(2,'0')).join('').slice(0,16);
- const defaults=()=>({version:2,family:'ara3d',id:newId(),name:'',appearance:R.defaults(schema),outfit:{items:[]},visibility:'public',likeness:null,legacy:null});
+ // Nobody starts undressed: a new character wears the plain black tee until something else is chosen.
+ const starter=()=>{try{const e=W.entries().find(x=>x.id==='core-tee'&&x.wearable)||W.entries().find(x=>x.wearable&&x.slot==='top');return {items:e?[{slot:'top',config:W.defaultConfig(e,{color:'black'})}]:[]};}catch{return {items:[]};}};
+ const defaults=()=>({version:2,family:'ara3d',id:newId(),name:'',appearance:R.defaults(schema),outfit:starter(),visibility:'public',likeness:null,legacy:null});
  // ---------------------------------------------------------------- state, history and drafts
  const snapshot=()=>JSON.stringify({appearance:draft.appearance,outfit:draft.outfit,name:draft.name});
  function remember(){const s=snapshot();if(history[history.length-1]!==s){history.push(s);if(history.length>80)history.shift();future=[];}updateHistoryButtons();}
@@ -58,15 +60,15 @@ window.createCharacterEditor=function({T,save,stopMoving,draftOwner=()=> 'guest'
   scene=new T.Scene();camera=new T.PerspectiveCamera(30,1,.05,40);
   // The dais: worn stone ringed in gold, with a lit ring of marks cut into it (stone for the old world, light for the new).
   const dais=(()=>{const S=1024,mk=()=>{const c=document.createElement('canvas');c.width=c.height=S;return c;},base=mk(),glow=mk(),b=base.getContext('2d'),g=glow.getContext('2d'),C=S/2;
-   const grad=b.createRadialGradient(C,C,40,C,C,C);grad.addColorStop(0,'#2b3442');grad.addColorStop(.7,'#1a212d');grad.addColorStop(1,'#0c1118');b.fillStyle=grad;b.fillRect(0,0,S,S);
+   const grad=b.createRadialGradient(C,C,40,C,C,C);grad.addColorStop(0,'#473a2a');grad.addColorStop(.7,'#2f261b');grad.addColorStop(1,'#1a150e');b.fillStyle=grad;b.fillRect(0,0,S,S);
    for(let i=0;i<5000;i++){const a=Math.random()*6.283,r=Math.sqrt(Math.random())*C;b.fillStyle=Math.random()<.5?'#ffffff0a':'#00000018';b.fillRect(C+Math.cos(a)*r,C+Math.sin(a)*r,2+Math.random()*3,2+Math.random()*3);}
    const ring=(x,r,w,col)=>{x.strokeStyle=col;x.lineWidth=w;x.beginPath();x.arc(C,C,r,0,6.2832);x.stroke();};
-   b.strokeStyle='#05080c';b.lineWidth=3;for(let k=0;k<12;k++){const a=k/12*6.2832;b.beginPath();b.moveTo(C+Math.cos(a)*150,C+Math.sin(a)*150);b.lineTo(C+Math.cos(a)*C,C+Math.sin(a)*C);b.stroke();}ring(b,150,3,'#05080c');
+   b.strokeStyle='#0f0b07';b.lineWidth=3;for(let k=0;k<12;k++){const a=k/12*6.2832;b.beginPath();b.moveTo(C+Math.cos(a)*150,C+Math.sin(a)*150);b.lineTo(C+Math.cos(a)*C,C+Math.sin(a)*C);b.stroke();}ring(b,150,3,'#0f0b07');
    ring(b,498,18,'#6b5222');ring(b,498,6,'#e2c170');ring(b,470,3,'#8a6c2c');
-   g.fillStyle='#000';g.fillRect(0,0,S,S);ring(g,420,5,'#58d6ff');ring(g,330,2,'#2f93b8');ring(g,150,3,'#2f93b8');ring(g,498,3,'#7a5f24');
-   g.strokeStyle='#58d6ff';for(let k=0;k<72;k++){const a=k/72*6.2832,l=k%6?10:26;g.lineWidth=k%6?2:4;g.beginPath();g.moveTo(C+Math.cos(a)*420,C+Math.sin(a)*420);g.lineTo(C+Math.cos(a)*(420-l),C+Math.sin(a)*(420-l));g.stroke();}
+   g.fillStyle='#000';g.fillRect(0,0,S,S);ring(g,420,5,'#e0a743');ring(g,330,2,'#a8742a');ring(g,150,3,'#a8742a');ring(g,498,3,'#7a5f24');
+   g.strokeStyle='#e0a743';for(let k=0;k<72;k++){const a=k/72*6.2832,l=k%6?10:26;g.lineWidth=k%6?2:4;g.beginPath();g.moveTo(C+Math.cos(a)*420,C+Math.sin(a)*420);g.lineTo(C+Math.cos(a)*(420-l),C+Math.sin(a)*(420-l));g.stroke();}
    // Marks between the rings: each a few straight cuts, no two alike.
-   g.lineWidth=4;g.lineCap='round';for(let k=0;k<24;k++){const a=(k+.5)/24*6.2832;g.save();g.translate(C+Math.cos(a)*367,C+Math.sin(a)*367);g.rotate(a+Math.PI/2);g.strokeStyle=k%4?'#3fb4dc':'#e2c170';g.beginPath();g.moveTo(0,-16);g.lineTo(0,16);const n=(k*7)%5;if(n!==1){g.moveTo(0,-16+n*4);g.lineTo(11,-6+n*3);}if(n>1){g.moveTo(0,6);g.lineTo(-10,n%2?16:-2);}if(n===0){g.moveTo(-9,-16);g.lineTo(9,-16);}g.stroke();g.restore();}
+   g.lineWidth=4;g.lineCap='round';for(let k=0;k<24;k++){const a=(k+.5)/24*6.2832;g.save();g.translate(C+Math.cos(a)*367,C+Math.sin(a)*367);g.rotate(a+Math.PI/2);g.strokeStyle=k%4?'#d08a2e':'#e2c170';g.beginPath();g.moveTo(0,-16);g.lineTo(0,16);const n=(k*7)%5;if(n!==1){g.moveTo(0,-16+n*4);g.lineTo(11,-6+n*3);}if(n>1){g.moveTo(0,6);g.lineTo(-10,n%2?16:-2);}if(n===0){g.moveTo(-9,-16);g.lineTo(9,-16);}g.stroke();g.restore();}
    const tb=new T.CanvasTexture(base),tg=new T.CanvasTexture(glow);tb.colorSpace=tg.colorSpace=T.SRGBColorSpace;tb.anisotropy=tg.anisotropy=8;
    return new T.MeshStandardMaterial({map:tb,emissiveMap:tg,emissive:'#ffffff',emissiveIntensity:1.6,roughness:.85});})();
   const floor=new T.Mesh(new T.CircleGeometry(1.6,64).rotateX(-Math.PI/2),dais);floor.name='Dais';scene.add(floor);
@@ -85,7 +87,7 @@ window.createCharacterEditor=function({T,save,stopMoving,draftOwner=()=> 'guest'
   W.onTexture=()=>{};
  }
  function setLight(kind){
-  const eden=kind==='eden';scene.background=new T.Color(eden?'#16201a':'#0a1019');scene.fog=eden?new T.Fog('#16201a',4,11):null;
+  const eden=kind==='eden';scene.background=new T.Color(eden?'#16201a':'#0d0b09');scene.fog=eden?new T.Fog('#16201a',4,11):null;
   const look=!!window.BTRLook;light.hemi.color.set(eden?'#d9ecd2':'#fff6ea');light.hemi.groundColor.set(eden?'#243020':'#3a342e');light.hemi.intensity=look?(eden?.45:.35):eden?.9:1.25;light.key.color.set(eden?'#ffd59a':look?'#fff9f2':'#fff1dc');light.key.intensity=look?(eden?2.8:2.5):eden?2.6:2.1;light.rim.color.set(eden?'#88c9ff':'#c9d6ff');
   for(const b of dialog.querySelectorAll('[data-light]'))b.setAttribute('aria-checked',String(b.dataset.light===kind));
  }
@@ -152,9 +154,14 @@ window.createCharacterEditor=function({T,save,stopMoving,draftOwner=()=> 'guest'
  function section(title,...kids){return el('section',{className:'cc-section'},el('h4',{textContent:title}),...kids);}
  function presetCards(){
   const grid=el('div',{className:'cc-presets',role:'group',ariaLabel:'Starting characters'});
-  for(const [name,p] of Object.entries(R.PRESETS)){const b=el('button',{type:'button',className:'cc-preset'},el('span',{className:'cc-preset-mark',textContent:name[0]}),el('span',{textContent:name}));b.style.setProperty('--tone',p.african>.5?'#5a3a2a':p.asian>.5?'#c99c78':'#d8b092');
-   b.onclick=()=>{change(d=>{d.appearance={...R.defaults(schema),...p};});renderFields();status(name+' loaded. Every setting stays editable.');};grid.append(b);}
+  for(const [name,p] of Object.entries(R.PRESETS)){const b=el('button',{type:'button',className:'cc-preset'},el('span',{className:'cc-preset-mark',textContent:name[0]}),el('span',{textContent:name}));b.style.setProperty('--tone',R.RACES[R.nearestRace(p)].swatch);
+   b.onclick=()=>{change(d=>{d.appearance={...R.defaults(schema),...p};if(!d.outfit.items.some(i=>i.slot==='top'||i.slot==='outer'))d.outfit={items:[...d.outfit.items,...starter().items]};});renderFields();status(name+' loaded. Every setting stays editable.');};grid.append(b);}
   return grid;
+ }
+ function racePicker(){
+  const cur=R.raceOf(draft.appearance),grid=el('div',{className:'cc-races',role:'radiogroup',ariaLabel:'Race'});
+  for(const [id,r] of Object.entries(R.RACES)){const gem=el('span',{className:'cc-race-gem'});gem.style.setProperty('--c',r.swatch);const b=el('button',{type:'button',role:'radio'},gem,el('span',{textContent:r.label}));b.dataset.race=id;b.setAttribute('aria-checked',String(cur===id));b.onclick=()=>{change(d=>{R.setRace(d.appearance,id);});renderFields();};grid.append(b);}
+  return [grid,el('p',{className:'cc-note',textContent:cur?'Sets the starting face shape and skin tone. Fine-tune both under Face and Hair & Details.':'This character uses a custom blend from an earlier version. It stays as it is until you pick a race.'})];
  }
  function renderFields(){
   if(!schema||!draft)return;const box=$('cc-fields');box.replaceChildren();
@@ -164,7 +171,7 @@ window.createCharacterEditor=function({T,save,stopMoving,draftOwner=()=> 'guest'
    const name=el('input',{id:'cc-name',maxLength:40,value:draft.name||'',autocomplete:'off',placeholder:'Optional'});name.oninput=()=>{draft.name=name.value;storeDraft();};name.onchange=()=>remember();
    box.append(section('Name',el('label',{className:'cc-field',htmlFor:'cc-name'},el('span',{className:'cc-label',textContent:'Character name'}),name)),section('Starting characters',presetCards()));
    if(legacy)box.append(section('Your classic character',el('p',{className:'cc-note',textContent:'Your saved character uses the classic look. It stays exactly as it is in Eden until you save a new character here. Height and body proportions were carried over; the face, hair and clothes start fresh because the classic look has no matching settings.'}),el('button',{type:'button',className:'cc-small',textContent:'Keep my classic character and close',onclick:()=>{draft=null;dialog.close();}})));
-   box.append(section('Heritage and age',...Object.entries(schema.numbers).filter(([,s])=>s.tab==='identity').map(([k,s])=>slider(k,s))));
+   box.append(section('Race',...racePicker()),section('Age',...Object.entries(schema.numbers).filter(([,s])=>s.tab==='identity'&&s.to[0][0]!=='ancestry').map(([k,s])=>slider(k,s))));
    box.append(section('Photo likeness',el('p',{className:'cc-note',textContent:'Make a face from your photo: blocked. The Digital Human project has photo capture and processing jobs but no reconstruction that produces ara3d face settings, so no likeness is generated. Photos are never uploaded here.'}),el('button',{type:'button',className:'cc-small',textContent:'Open the photo likeness checkpoint',onclick:()=>window.BTRLikeness?.open({characterId:draft.id,revision:session?.revision||0})})));
    const vis=el('select',{id:'cc-vis'},el('option',{value:'public',textContent:'Everyone in Eden sees this character'}),el('option',{value:'private',textContent:'Only I see it (others see a ghost)'}));vis.value=draft.visibility||'public';vis.onchange=()=>{draft.visibility=vis.value;storeDraft();};
    box.append(section('Visibility',el('label',{className:'cc-field',htmlFor:'cc-vis'},el('span',{className:'cc-label',textContent:'Public avatar'}),vis)));
@@ -223,10 +230,11 @@ window.createCharacterEditor=function({T,save,stopMoving,draftOwner=()=> 'guest'
  // ---------------------------------------------------------------- randomize, reset
  function randomize(){
   const locks=new Set([...dialog.querySelectorAll('[data-lock]:checked')].map(i=>i.dataset.lock)),a={...draft.appearance},rnd=(lo,hi)=>lo+Math.random()*(hi-lo);
-  for(const [k,s] of Object.entries(schema.numbers)){const t=s.tab==='identity'?'body':s.tab;if(locks.has(t))continue;if(s.tab==='identity'&&k==='ageYears'){a[k]=Math.round(rnd(19,60));continue;}
+  for(const [k,s] of Object.entries(schema.numbers)){const t=s.tab==='identity'?'body':s.tab;if(locks.has(t))continue;if(s.to[0][0]==='ancestry')continue;if(s.tab==='identity'&&k==='ageYears'){a[k]=Math.round(rnd(19,60));continue;}
    const span=s.min<0?.6:1;a[k]=Number((s.min<0?rnd(-span,span):rnd(s.min,s.max)).toFixed(2));}
   if(!locks.has('details'))for(const [k,s] of Object.entries(schema.choices))if(s.tab==='details'){const o=Object.keys(s.options);a[k]=o[Math.floor(Math.random()*o.length)];}
   if(!locks.has('details'))for(const [k,s] of Object.entries(schema.colors))if(s.tab==='details'){const o=Object.keys(s.named);a[k]=o[Math.floor(Math.random()*o.length)];}
+  if(!locks.has('body')){const ids=Object.keys(R.RACES);R.setRace(a,ids[Math.floor(Math.random()*ids.length)]);}
   change(d=>{d.appearance=a;if(!locks.has('outfit')){const top=W.entries().filter(e=>e.wearable&&e.slot==='top');d.outfit={items:top.length?[{slot:'top',config:W.defaultConfig(top[Math.floor(Math.random()*top.length)],{})}]:[]};}});renderFields();
  }
  function resetTab(){const base=R.defaults(schema);change(d=>{if(tab==='wardrobe')d.outfit={items:[]};else for(const group of ['numbers','choices','colors'])for(const [k,s] of Object.entries(schema[group]))if(s.tab===tab)d.appearance[k]=base[k];});renderFields();}
@@ -257,7 +265,7 @@ window.createCharacterEditor=function({T,save,stopMoving,draftOwner=()=> 'guest'
  dialog.querySelectorAll('[data-light]').forEach(b=>b.onclick=()=>setLight(b.dataset.light));
  $('cc-advanced').onchange=e=>{advanced=e.target.checked;renderFields();};
  $('cc-reset-tab').onclick=resetTab;
- $('cc-reset-all').onclick=()=>{if(!confirm('Reset every setting and take off the outfit?'))return;change(d=>{d.appearance=R.defaults(schema);d.outfit={items:[]};});renderFields();};
+ $('cc-reset-all').onclick=()=>{if(!confirm('Reset every setting and go back to the plain tee?'))return;change(d=>{d.appearance=R.defaults(schema);d.outfit=starter();});renderFields();};
  $('cc-undo').onclick=()=>{if(history.length<2)return;future.push(history.pop());restoreSnap(history[history.length-1]);updateHistoryButtons();};
  $('cc-redo').onclick=()=>{if(!future.length)return;const s=future.pop();history.push(s);restoreSnap(s);updateHistoryButtons();};
  $('cc-random').onclick=randomize;
@@ -277,7 +285,7 @@ window.createCharacterEditor=function({T,save,stopMoving,draftOwner=()=> 'guest'
   if(dialog.open)return;const epoch=++opened;dialog.showModal();stopMoving();ready=false;history=[];future=[];tab='identity';advanced=false;mirror=false;dialog.classList.remove('is-mirror');
   status('Opening the dressing chamber…');$('character-error').textContent='';
   try{
-   schema=await A.loadSchema();W.load().catch(()=>{});if(epoch!==opened)return;
+   schema=await A.loadSchema();await W.load().catch(()=>{});if(epoch!==opened)return;
    // Without an account, the character last worn into Eden on this device is the saved one.
    if(!character){try{const w=JSON.parse(localStorage.getItem('eden-character-worn-v2-'+draftOwner())||'null');if(w?.appearance?.version===2)character=w.appearance;}catch{}}
    legacy=character&&character.version!==2?character:null;
