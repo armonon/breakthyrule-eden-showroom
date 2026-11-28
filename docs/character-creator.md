@@ -263,3 +263,21 @@ characters open undressed until a top is chosen.
   (Cinzel) over Crimson Pro text, amber values, thin gold corner frame, no scan lines; the platform's ring glows amber.
 - **Known gaps.** On a phone the footer and panel leave the character small, and the brief "Ready." note sits over the
   head. Near the deep end of the slider the painted skin switches from a light base to a deep one, so there is one visible step there.
+
+## Update: build time (performance pass, 2026-11-28)
+
+Measured with `tools/character/creator-measure.mjs` and the new `tools/character/build-times.mjs`. Frame rate was never
+the problem (60 a second in the creator and in Eden); the wait after each edit was. An undressed character builds in about
+0.6 s; with the tee it was about 4 s and with the hoodie about 5 s, because the cloth is settled again on every build
+(over half of a dressed build), and new characters now start in a tee.
+
+- **Settled cloth is reused.** `settle` (sim.ts) keeps its last six results, keyed by the cloth as cut, the body within
+  reach of it and its settings. Face, hair, colour and detail edits, and undo/redo, no longer settle the cloth again.
+  Body edits and a change of garment or size still do.
+- **Step timings.** The worker's reply now carries `shapeMs` and `steps` (settle, garment, prints), kept on the cache
+  entry, so the next pass can see where a build's time goes.
+- **Not fixed.** A short beard is about 67,000 triangles and doubles the download from the worker (8 MB to 17 MB) and
+  the time to read it. Reading a dressed character on the main thread takes 0.5 to 1.3 s. The JS heap reached about
+  980 MB after eight edits in the measurement. Body edits on a dressed character still take the full settle.
+- The machine was under heavy load from other work during the after-measurements, so there is no clean before/after
+  number for the reuse; within one run a face edit on a tee took about a third of the first build's generator time.
