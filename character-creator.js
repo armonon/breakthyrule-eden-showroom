@@ -1,122 +1,309 @@
 'use strict';
+// The Eden dressing chamber: a game-style character creator over the ara3d generator (character-ara.js) with the real
+// store wardrobe (character-wardrobe.js). Same contract as before: createCharacterEditor({T,save,stopMoving,draftOwner,
+// preview}) -> {open(character)}; save() receives the character record to store.
+// Version-1 (classic) characters stay as they are until their owner converts them into an editable new draft.
 window.createCharacterEditor=function({T,save,stopMoving,draftOwner=()=> 'guest',preview=false}){
- const dialog=document.createElement('dialog');dialog.id='character-dialog';dialog.setAttribute('aria-labelledby','character-title');
- dialog.innerHTML=`<header class="character-header"><div><small>BREAKTHYRULE / IDENTITY</small><h2 id="character-title">Create your character</h2></div><button type="button" class="icon-button" id="character-close" aria-label="Close character creator" title="Close character creator"><i data-lucide="x"></i></button></header>
- <div class="character-layout"><div class="character-stage" id="character-stage"><span id="character-measure" class="character-measure"></span><span class="character-studio-name">EDEN / 01</span><p class="character-loading" id="character-loading" role="status">Loading character...</p><div class="character-tools"><button type="button" id="character-left" aria-label="Rotate left" title="Rotate left"><i data-lucide="rotate-ccw"></i></button><button type="button" id="character-front" aria-label="Front view" title="Front view"><i data-lucide="user-round"></i></button><button type="button" id="character-face" aria-label="Face close-up" title="Face close-up" aria-pressed="false"><i data-lucide="scan-face"></i></button><button type="button" id="character-right" aria-label="Rotate right" title="Rotate right"><i data-lucide="rotate-cw"></i></button><button type="button" id="character-random" aria-label="Randomize character" title="Randomize character"><i data-lucide="shuffle"></i></button><button type="button" id="character-reset" aria-label="Reset changes" title="Reset changes"><i data-lucide="undo-2"></i></button></div></div>
- <div class="character-sidebar"><nav class="character-tabs" role="tablist" aria-label="Character settings"></nav><div id="character-panels" style="display:contents"></div></div></div>
- <footer class="character-footer"><p id="character-error" role="status"></p><button id="character-save" type="button" disabled>Save & enter garden</button></footer>`;
+ const R=window.BTRCharacterRecipe,A=window.BTRAra,W=window.BTRWardrobe;
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const dialog=document.createElement('dialog');dialog.id='character-dialog';dialog.className='btr-creator';dialog.setAttribute('aria-labelledby','character-title');
+ dialog.innerHTML=`<div class="cc-stage" id="cc-stage"><div class="cc-stage-head"><small>BREAKTHYRULE · EDEN DRESSING CHAMBER</small><h2 id="character-title">Create your character</h2></div>
+  <p class="cc-status" id="cc-status" role="status" aria-live="polite"></p><p class="cc-measure" id="cc-measure"></p>
+  <div class="cc-view" role="toolbar" aria-label="View">
+   <button type="button" data-view="left" title="Turn left" aria-label="Turn left"><i data-lucide="rotate-ccw"></i></button>
+   <button type="button" data-view="front" title="Front" aria-label="Front view">Front</button><button type="button" data-view="back" title="Back" aria-label="Back view">Back</button>
+   <button type="button" data-view="right" title="Turn right" aria-label="Turn right"><i data-lucide="rotate-cw"></i></button>
+   <button type="button" data-view="in" title="Zoom in" aria-label="Zoom in"><i data-lucide="zoom-in"></i></button><button type="button" data-view="out" title="Zoom out" aria-label="Zoom out"><i data-lucide="zoom-out"></i></button>
+   <button type="button" data-view="reset" title="Reset camera" aria-label="Reset camera"><i data-lucide="scan"></i></button>
+  </div>
+  <div class="cc-pose" role="radiogroup" aria-label="Preview pose">${['idle:Idle','turn:Turn','walk:Walk','arms:Arms up','crouch:Crouch'].map(p=>{const [id,l]=p.split(':');return `<button type="button" role="radio" data-pose="${id}" aria-checked="${id==='idle'}">${l}</button>`;}).join('')}</div>
+  <div class="cc-light" role="radiogroup" aria-label="Lighting"><button type="button" role="radio" data-light="studio" aria-checked="true">Studio</button><button type="button" role="radio" data-light="eden" aria-checked="false">Eden</button></div>
+  <button type="button" class="cc-mirror-exit" id="cc-mirror-exit" hidden>Leave mirror</button></div>
+ <aside class="cc-panel" aria-label="Character settings"><nav class="cc-tabs" role="tablist" aria-label="Categories"></nav>
+  <div class="cc-panel-head"><h3 id="cc-tab-title"></h3><label class="cc-advanced"><input type="checkbox" id="cc-advanced"> Advanced</label><button type="button" id="cc-reset-tab" class="cc-small">Reset category</button></div>
+  <div class="cc-fields" id="cc-fields"></div></aside>
+ <footer class="cc-footer"><div class="cc-footer-tools">
+   <button type="button" id="cc-undo" title="Undo (Ctrl+Z)" aria-label="Undo"><i data-lucide="undo-2"></i></button><button type="button" id="cc-redo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo"><i data-lucide="redo-2"></i></button>
+   <button type="button" id="cc-random" title="Randomize unlocked parts"><i data-lucide="shuffle"></i> Randomize</button>
+   <span class="cc-locks" role="group" aria-label="Randomize locks">${['body','face','details','outfit'].map(k=>`<label><input type="checkbox" data-lock="${k}"> Lock ${k}</label>`).join('')}</span>
+   <button type="button" id="cc-reset-all" class="cc-small">Full reset</button><button type="button" id="cc-mirror" title="Mirror mode"><i data-lucide="eye"></i> Mirror</button>
+   <button type="button" id="cc-sound" aria-pressed="false" title="Interface sound"><i data-lucide="volume-x"></i></button>
+  </div><p id="character-error" class="cc-error" role="alert"></p>
+  <div class="cc-actions"><button type="button" id="cc-close" class="cc-small">Close</button><button type="button" id="cc-save-outfit">Save outfit</button><button type="button" id="cc-save">Save character</button><button type="button" id="character-save" class="cc-primary">Wear into Eden</button></div></footer>`;
  document.body.append(dialog);
- const $=id=>document.getElementById(id),stage=$('character-stage');
- const bases={
-  Boulevard:{character:'boulevard',height:182,weight:82,build:.7,shoulders:1.14,waist:.96,hips:.97,faceWidth:1.09,faceHeight:.97,jawWidth:1.2,cheekWidth:1.04,chinLength:1.09,eyeSize:.92,noseWidth:1.06,noseLength:1.13,mouthWidth:1.02,faceDefinition:.9,age:.36,skinTone:'#ba8564',hairStyle:'slick',hairColor:'#302821',outfit:'resort',shirtColor:'#68bdb0',pantsColor:'#586778'},
-  Riviera:{height:170,weight:61,build:.23,shoulders:.87,waist:.85,hips:1.12,faceWidth:.94,faceHeight:1.02,jawWidth:.8,cheekWidth:1.06,chinLength:.9,noseWidth:.84,noseLength:.92,lipFullness:1.19,faceDefinition:.3,browWeight:.72,skinTone:'#dfb393',hairStyle:'bob',hairColor:'#302821',outfit:'sleeveless',shirtColor:'#e9e8e2',pantsColor:'#3b4048'},
-  Harbor:{height:188,weight:94,build:.84,shoulders:1.18,waist:1.04,hips:1.02,faceWidth:1.12,faceHeight:1.05,jawWidth:1.2,cheekWidth:1.06,noseWidth:1.2,lipFullness:1.18,faceDefinition:.8,age:.3,skinTone:'#754630',hairStyle:'locs',hairColor:'#19191b',outfit:'tee',shirtColor:'#e9e8e2',pantsColor:'#586778'},
-  Sunset:{height:174,weight:63,build:.3,shoulders:.94,waist:.9,hips:1.05,faceWidth:.98,faceHeight:1.03,jawWidth:.91,cheekWidth:1.1,noseWidth:.97,lipFullness:1.13,faceDefinition:.44,skinTone:'#9a6349',hairStyle:'curls',hairColor:'#70482c',outfit:'resort',shirtColor:'#d885a8',pantsColor:'#dedbd2'},
-  Midnight:{height:180,weight:70,build:.5,shoulders:1.04,waist:.88,hips:.95,faceWidth:.95,faceHeight:1.08,jawWidth:1.07,chinLength:1.12,eyeSize:.87,noseLength:1.15,faceDefinition:.88,age:.47,skinTone:'#dfb393',hairStyle:'quiff',hairColor:'#19191b',facialHair:'mustache',eyewear:'aviators',outfit:'longsleeve',shirtColor:'#2d3035',pantsColor:'#3b4048'},
-  Marina:{height:168,weight:59,build:.2,shoulders:.86,waist:.84,hips:1.12,faceWidth:.93,faceHeight:.99,jawWidth:.84,cheekWidth:1.12,noseWidth:.86,lipFullness:1.17,faceDefinition:.38,browWeight:.8,skinTone:'#482d24',hairStyle:'ponytail',hairColor:'#19191b',outfit:'sleeveless',shirtColor:'#b18a42',pantsColor:'#dedbd2'}
- };
- let schema,draft,original,renderer,scene,camera,model,angle=0,closeup=false,busy=false,opened=0,drag=null,rebuildFrame=0;
- let moving=false,motionFrame=0,rebuildWanted=0;
- let draftKey='',draftStored=false;
- function storeDraft(){if(!draft||!draftKey)return;try{localStorage.setItem(draftKey,JSON.stringify({at:Date.now(),appearance:draft}));draftStored=true;}catch{draftStored=false;}}
- function restoreDraft(){try{const entry=JSON.parse(localStorage.getItem(draftKey)||'null');if(!entry||!Number.isFinite(entry.at)||entry.at>Date.now()+60000||Date.now()-entry.at>30*86400000||entry.appearance?.version!==1)return null;const value=entry.appearance;
-  for(const [key,s] of Object.entries(schema.numbers))if(typeof value[key]!=='number'||!Number.isFinite(value[key])||value[key]<s.min||value[key]>s.max)return null;
-  for(const [key,s] of Object.entries(schema.choices))if(value[key]===undefined&&s.optional)value[key]=s.default;else if(!Object.hasOwn(s.options,value[key]))return null;
-  for(const key of Object.keys(schema.colors))if(!/^#[0-9a-f]{6}$/i.test(value[key]))return null;
-  return Object.fromEntries(['version',...Object.keys(schema.numbers),...Object.keys(schema.choices),...Object.keys(schema.colors)].map(k=>[k,value[k]]));
- }catch{return null;}}
- const motion=document.createElement('button');motion.id='character-motion';motion.type='button';motion.title='Preview walk';motion.setAttribute('aria-label','Preview walk');motion.setAttribute('aria-pressed','false');motion.innerHTML='<i data-lucide="footprints"></i>';$('character-front').after(motion);
- function animatePreview(){if(!moving||!dialog.open)return;draw();motionFrame=requestAnimationFrame(animatePreview);}
- motion.onclick=()=>{moving=!moving;motion.setAttribute('aria-pressed',String(moving));cancelAnimationFrame(motionFrame);if(moving)animatePreview();else draw();};
- let schemaPromise;
- function loadSchema(){return schemaPromise||=fetch('/character-schema.json?v=4',{signal:AbortSignal.timeout(10000)}).then(r=>{if(!r.ok)throw Error('Character settings could not load. Close and reopen to retry.');return r.json();}).catch(error=>{schemaPromise=null;throw error;});}
- const defaults=()=>Object.fromEntries([['version',1],...Object.values(schema).filter(v=>v&&typeof v==='object').flatMap(group=>Object.entries(group).map(([key,s])=>[key,s.default]))]);
+ const $=id=>dialog.querySelector('#'+id),stage=$('cc-stage');
+ const TABS=[['identity','Identity','id-card'],['body','Body','person-standing'],['face','Face','scan-face'],['details','Hair & Details','scissors'],['wardrobe','Wardrobe','shirt']];
+ let schema=null,draft=null,saved=null,legacy=null,session=null,renderer=null,scene=null,camera=null,model=null,light={},frame=0,opened=0,tab='identity',advanced=false,busy=false;
+ let angle=0,zoom=1,pose='idle',mirror=false,sound=false,drag=null,pinch=null,lastEntry=null,history=[],future=[],wardCat=null,ready=false;
+ const draftKey=()=> 'eden-character-draft-v2-'+draftOwner(),outfitKey=()=> 'eden-outfits-v1-'+draftOwner();
+ const newId=()=> 'chr_'+Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>b.toString(36).padStart(2,'0')).join('').slice(0,16);
+ // Nobody starts undressed: a new character wears the plain black tee until something else is chosen.
+ const starter=()=>{try{const e=W.entries().find(x=>x.id==='core-tee'&&x.wearable)||W.entries().find(x=>x.wearable&&x.slot==='top');return {items:e?[{slot:'top',config:W.defaultConfig(e,{color:'black'})}]:[]};}catch{return {items:[]};}};
+ const defaults=()=>({version:2,family:'ara3d',id:newId(),name:'',appearance:R.defaults(schema),outfit:starter(),visibility:'public',likeness:null,legacy:null});
+ // ---------------------------------------------------------------- state, history and drafts
+ const snapshot=()=>JSON.stringify({appearance:draft.appearance,outfit:draft.outfit,name:draft.name});
+ function remember(){const s=snapshot();if(history[history.length-1]!==s){history.push(s);if(history.length>80)history.shift();future=[];}updateHistoryButtons();}
+ function restoreSnap(s){const v=JSON.parse(s);Object.assign(draft,v);renderFields();rebuild();}
+ function updateHistoryButtons(){$('cc-undo').disabled=history.length<2;$('cc-redo').disabled=!future.length;}
+ function storeDraft(){try{localStorage.setItem(draftKey(),JSON.stringify({at:Date.now(),appearance:draft}));}catch{}}
+ // Drafts expire after 30 days, as before; v1 drafts are left untouched (they belong to the classic look).
+ function restoreDraft(after=0){try{const e=JSON.parse(localStorage.getItem(draftKey())||'null');if(!e||!Number.isFinite(e.at)||e.at<=after||Date.now()-e.at>30*86400000||e.appearance?.version!==2)return null;R.validate(schema,e.appearance.appearance);return e.appearance;}catch{return null;}}
+ function change(mutate,{record=true}={}){mutate(draft);storeDraft();rebuild();if(record)remember();click();}
+ // ---------------------------------------------------------------- sound (off by default, remembered)
+ let audio=null;try{sound=localStorage.getItem('btr-creator-sound')==='on';}catch{}
+ function click(f=660){if(!sound)return;try{audio??=new AudioContext();const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=f;g.gain.value=.025;g.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+.08);o.connect(g).connect(audio.destination);o.start();o.stop(audio.currentTime+.09);}catch{}}
+ // ---------------------------------------------------------------- 3D stage
  function initScene(){
   if(renderer)return;
-  // PS2-era presentation: no MSAA, at most 1x pixel ratio (upscaled softly), no shadow-map pass.
-  renderer=new T.WebGLRenderer({antialias:false,alpha:true,powerPreference:'low-power'});renderer.setClearColor(0x101819,0);renderer.setPixelRatio(Math.min(devicePixelRatio,1));renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
-  renderer.domElement.tabIndex=0;renderer.domElement.setAttribute('aria-label','3D character preview');stage.prepend(renderer.domElement);
-  scene=new T.Scene();camera=new T.PerspectiveCamera(32,1,.01,30);
-  scene.add(new T.HemisphereLight('#fff4e6','#6a6f80',1.55));
-  const key=new T.DirectionalLight('#ffe9cf',1.9);key.position.set(3,5,4);scene.add(key);
-  const rim=new T.DirectionalLight('#ff9dce',.7);rim.position.set(0,3,-3);scene.add(rim);
-  renderer.domElement.onpointerdown=e=>{drag={x:e.clientX,angle};renderer.domElement.setPointerCapture(e.pointerId);};
-  renderer.domElement.onpointermove=e=>{if(drag){angle=drag.angle+(e.clientX-drag.x)*.012;draw();}};
-  renderer.domElement.onpointerup=renderer.domElement.onpointercancel=renderer.domElement.onlostpointercapture=()=>drag=null;
-  renderer.domElement.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();angle+=(e.key==='ArrowLeft'?-1:1)*.2;draw();}};
-  renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();$('character-error').textContent='3D preview interrupted. Reload the page to continue.';$('character-save').disabled=true;});
-  new ResizeObserver(draw).observe(stage);window.GardenCharacterRocketbox?.textureListeners.add(draw);
+  renderer=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1;
+  renderer.domElement.tabIndex=0;renderer.domElement.setAttribute('aria-label','Your character. Drag or use the arrow keys to turn; pinch or plus and minus to zoom.');stage.prepend(renderer.domElement);
+  scene=new T.Scene();camera=new T.PerspectiveCamera(30,1,.05,40);
+  // The dais: worn stone ringed in gold, with a lit ring of marks cut into it (stone for the old world, light for the new).
+  const dais=(()=>{const S=1024,mk=()=>{const c=document.createElement('canvas');c.width=c.height=S;return c;},base=mk(),glow=mk(),b=base.getContext('2d'),g=glow.getContext('2d'),C=S/2;
+   const grad=b.createRadialGradient(C,C,40,C,C,C);grad.addColorStop(0,'#473a2a');grad.addColorStop(.7,'#2f261b');grad.addColorStop(1,'#1a150e');b.fillStyle=grad;b.fillRect(0,0,S,S);
+   for(let i=0;i<5000;i++){const a=Math.random()*6.283,r=Math.sqrt(Math.random())*C;b.fillStyle=Math.random()<.5?'#ffffff0a':'#00000018';b.fillRect(C+Math.cos(a)*r,C+Math.sin(a)*r,2+Math.random()*3,2+Math.random()*3);}
+   const ring=(x,r,w,col)=>{x.strokeStyle=col;x.lineWidth=w;x.beginPath();x.arc(C,C,r,0,6.2832);x.stroke();};
+   b.strokeStyle='#0f0b07';b.lineWidth=3;for(let k=0;k<12;k++){const a=k/12*6.2832;b.beginPath();b.moveTo(C+Math.cos(a)*150,C+Math.sin(a)*150);b.lineTo(C+Math.cos(a)*C,C+Math.sin(a)*C);b.stroke();}ring(b,150,3,'#0f0b07');
+   ring(b,498,18,'#6b5222');ring(b,498,6,'#e2c170');ring(b,470,3,'#8a6c2c');
+   g.fillStyle='#000';g.fillRect(0,0,S,S);ring(g,420,5,'#e0a743');ring(g,330,2,'#a8742a');ring(g,150,3,'#a8742a');ring(g,498,3,'#7a5f24');
+   g.strokeStyle='#e0a743';for(let k=0;k<72;k++){const a=k/72*6.2832,l=k%6?10:26;g.lineWidth=k%6?2:4;g.beginPath();g.moveTo(C+Math.cos(a)*420,C+Math.sin(a)*420);g.lineTo(C+Math.cos(a)*(420-l),C+Math.sin(a)*(420-l));g.stroke();}
+   // Marks between the rings: each a few straight cuts, no two alike.
+   g.lineWidth=4;g.lineCap='round';for(let k=0;k<24;k++){const a=(k+.5)/24*6.2832;g.save();g.translate(C+Math.cos(a)*367,C+Math.sin(a)*367);g.rotate(a+Math.PI/2);g.strokeStyle=k%4?'#d08a2e':'#e2c170';g.beginPath();g.moveTo(0,-16);g.lineTo(0,16);const n=(k*7)%5;if(n!==1){g.moveTo(0,-16+n*4);g.lineTo(11,-6+n*3);}if(n>1){g.moveTo(0,6);g.lineTo(-10,n%2?16:-2);}if(n===0){g.moveTo(-9,-16);g.lineTo(9,-16);}g.stroke();g.restore();}
+   const tb=new T.CanvasTexture(base),tg=new T.CanvasTexture(glow);tb.colorSpace=tg.colorSpace=T.SRGBColorSpace;tb.anisotropy=tg.anisotropy=8;
+   return new T.MeshStandardMaterial({map:tb,emissiveMap:tg,emissive:'#ffffff',emissiveIntensity:1.6,roughness:.85});})();
+  const floor=new T.Mesh(new T.CircleGeometry(1.6,64).rotateX(-Math.PI/2),dais);floor.name='Dais';scene.add(floor);
+  // The studio (soft environment, shaped lights, shadows) comes from character-look.js; plain lights are the fallback.
+  if(window.BTRLook){Object.assign(light,BTRLook.stage(T,renderer,scene));floor.receiveShadow=true;}
+  else{light.hemi=new T.HemisphereLight('#fff6ea','#3a342e',1.25);light.key=new T.DirectionalLight('#fff1dc',2.1);light.key.position.set(2.2,4,3);light.rim=new T.DirectionalLight('#c9d6ff',1.1);light.rim.position.set(-2.5,3,-3);light.fill=new T.DirectionalLight('#ffd9b0',.4);light.fill.position.set(-3,1.5,2);
+  scene.add(light.hemi,light.key,light.rim,light.fill);}
+  setLight('studio');
+  const el=renderer.domElement,pointers=new Map();
+  el.onpointerdown=e=>{pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});el.setPointerCapture(e.pointerId);if(pointers.size===1)drag={x:e.clientX,angle};else if(pointers.size===2){const [a,b]=[...pointers.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),zoom};drag=null;}};
+  el.onpointermove=e=>{if(!pointers.has(e.pointerId))return;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pinch&&pointers.size===2){const [a,b]=[...pointers.values()];zoom=Math.max(.6,Math.min(3.2,pinch.zoom*Math.hypot(a.x-b.x,a.y-b.y)/pinch.d));}else if(drag){angle=drag.angle+(e.clientX-drag.x)*.012;}};
+  el.onpointerup=el.onpointercancel=e=>{pointers.delete(e.pointerId);if(pointers.size<2)pinch=null;if(!pointers.size)drag=null;};
+  el.onwheel=e=>{e.preventDefault();zoom=Math.max(.6,Math.min(3.2,zoom*(e.deltaY<0?1.1:.9)));};
+  el.onkeydown=e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();angle+=(e.key==='ArrowLeft'?-1:1)*.25;}if(e.key==='+'||e.key==='=')zoom=Math.min(3.2,zoom*1.15);if(e.key==='-')zoom=Math.max(.6,zoom/1.15);};
+  el.addEventListener('webglcontextlost',e=>{e.preventDefault();status('The 3D view was interrupted. Close and reopen the creator.','error');});
+  W.onTexture=()=>{};
  }
- function draw(){
-  if(!renderer||!dialog.open||!model)return;
+ function setLight(kind){
+  const eden=kind==='eden';scene.background=new T.Color(eden?'#16201a':'#0d0b09');scene.fog=eden?new T.Fog('#16201a',4,11):null;
+  const look=!!window.BTRLook;light.hemi.color.set(eden?'#d9ecd2':'#fff6ea');light.hemi.groundColor.set(eden?'#243020':'#3a342e');light.hemi.intensity=look?(eden?.45:.35):eden?.9:1.25;light.key.color.set(eden?'#ffd59a':look?'#fff9f2':'#fff1dc');light.key.intensity=look?(eden?2.8:2.5):eden?2.6:2.1;light.rim.color.set(eden?'#88c9ff':'#c9d6ff');
+  for(const b of dialog.querySelectorAll('[data-light]'))b.setAttribute('aria-checked',String(b.dataset.light===kind));
+ }
+ // Contextual framing: the face tab frames the head; wardrobe slots frame their region; everything else the full body.
+ function framing(){
+  const h=model?.height||1.75,f=tab==='face'||(tab==='details'&&!advanced)?{y:.92,d:.95}:tab==='wardrobe'?({head:{y:.93,d:1.1},neck:{y:.78,d:1.4},waist:{y:.55,d:1.8},hands:{y:.5,d:2}}[wardCat]||{y:.6,d:3.4}):{y:.55,d:4.1};
+  return {y:h*f.y,d:f.d/zoom};
+ }
+ let camY=1,camD=4;
+ function draw(t){
+  frame=requestAnimationFrame(draw);if(!dialog.open||!renderer)return;
   const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;
-  const viewHeight=Math.max(1,h-52);renderer.setSize(w,h,false);renderer.setViewport(0,52,w,viewHeight);camera.aspect=w/viewHeight;camera.updateProjectionMatrix();
-  const height=model.height,target=closeup?height*.885:height*.52;
-  const distance=closeup?Math.max(1.12*height/1.8,.85/camera.aspect):Math.max(3.1,height/(2*Math.tan(Math.PI*32/360))*(1.25/Math.min(1,camera.aspect)));
-  camera.position.set(0,closeup?target:height*.55,distance);camera.lookAt(0,target,0);model.root.rotation.y=angle;const time=moving?performance.now()/1000:0;model.animate(time,moving?Math.sin(time*7)*.42:0);renderer.render(scene,camera);
+  if(renderer.domElement.width!==Math.round(w*renderer.getPixelRatio())||renderer.domElement.height!==Math.round(h*renderer.getPixelRatio())){renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
+  const f=framing(),k=reduced?1:.12;camY+=(f.y-camY)*k;camD+=(f.d-camD)*k;
+  camera.position.set(0,camY+(camD>2?.1:0),camD);camera.lookAt(0,camY,0);
+  if(model){const s=t/1000;if(pose==='turn'&&!reduced)angle+=.006;model.root.rotation.y=angle;
+   model.motion.crouch?.(pose==='crouch'?.8:0);
+   model.animate(s,pose==='walk'?Math.sin(s*7)*.42:0);
+   if(pose==='arms'){for(const [side,dir] of [['L',1],['R',-1]]){const u=model.byName['upperarm01.'+side],l=model.byName['lowerarm01.'+side];if(u){u.quaternion.setFromAxisAngle(new T.Vector3(0,0,1),dir*1.9);l?.quaternion.identity();}}model.root.updateMatrixWorld(true);}
+   model.blink?.(s);model.sway?.(s);}
+  renderer.render(scene,camera);
  }
- function rebuild(){
-  storeDraft();
-  cancelAnimationFrame(rebuildFrame);const wanted=++rebuildWanted;rebuildFrame=requestAnimationFrame(async()=>{if(!draft||!dialog.open)return;$('character-loading').hidden=window.GardenCharacterRocketbox?.loaded(GardenCharacterRocketbox.idFor(draft))??true;try{await GardenCharacter.load(draft);}catch{$('character-error').textContent='This character could not load. Showing a simple stand-in.';}if(wanted!==rebuildWanted||!draft||!dialog.open)return;$('character-loading').hidden=true;if(model)GardenCharacter.dispose(model);model=GardenCharacter.create(T,draft);scene.add(model.root);$('character-measure').textContent=draft.height+' cm / '+draft.weight+' kg';draw();});
+ function swapModel(result){
+  const group=new T.Group(),inst=A.instantiate(T,result.entry,group),m={root:group,skeleton:inst.skeleton,byName:inst.byName,height:result.entry.height,release:inst.release};
+  m.motion=GardenCharacterMotion.create(T,{root:group,skeleton:inst.skeleton});m.animate=m.motion.animate;m.blink=A.blinker(inst.meshes);window.BTRLook?.apply(T,inst.meshes);m.sway=window.BTRLook?.sway(T,{root:group,byName:inst.byName,meshes:inst.meshes,height:result.entry.height});
+  group.rotation.y=angle;scene.add(group);
+  // The previous complete character stays on screen until this one is ready; then it goes, with its GPU resources.
+  if(model){scene.remove(model.root);model.skeleton.dispose();model.release();GardenCharacterMotion.bodies?.delete?.(model);}
+  model=m;lastEntry=result.entry;
+  $('cc-measure').textContent=Math.round(result.entry.height*100)+' cm'+(result.entry.missing?.length?' · '+result.entry.missing.length+' item(s) shown as product photos only':'');
  }
- function syncFields(){
-  // Hidden schema fields keep their stored values but have no input.
-  for(const [key,spec] of Object.entries(schema.numbers)){const input=$('character-'+key);if(!input)continue;input.value=draft[key];$('value-'+key).value=spec.unit?draft[key]+' '+spec.unit:Math.round(draft[key]*100)+'%';}
-  for(const key of Object.keys(schema.choices)){const input=$('character-'+key);if(input)input.value=draft[key];}
-  for(const b of dialog.querySelectorAll('[data-character]'))b.setAttribute('aria-pressed',String(b.dataset.character===draft.character));
-  for(const key of ['hairLength','hairVolume']){const input=$('character-'+key);if(input)input.disabled=draft.hairStyle==='none';}
-  for(const key of Object.keys(schema.colors)){const input=$('character-'+key);if(!input)continue;input.value=draft[key];for(const b of dialog.querySelectorAll('[data-color-key="'+key+'"]'))b.setAttribute('aria-pressed',String(b.dataset.color===draft[key]));}
+ function status(text,kind=''){const s=$('cc-status');s.textContent=text;s.dataset.kind=kind;}
+ function rebuild(){if(!session||!draft)return;session.request({appearance:draft.appearance,outfit:draft.outfit});}
+ // ---------------------------------------------------------------- panels
+ function renderTabs(){
+  const nav=dialog.querySelector('.cc-tabs');nav.replaceChildren();
+  for(const [id,label,icon] of TABS){const b=document.createElement('button');b.type='button';b.role='tab';b.id='cc-tab-'+id;b.setAttribute('aria-selected',String(id===tab));b.tabIndex=id===tab?0:-1;b.innerHTML=`<i data-lucide="${icon}" aria-hidden="true"></i><span>${label}</span>`;b.onclick=()=>{tab=id;wardCat=null;renderTabs();renderFields();click(520);};
+   b.onkeydown=e=>{const i=TABS.findIndex(x=>x[0]===tab);if(['ArrowDown','ArrowRight','ArrowUp','ArrowLeft'].includes(e.key)){e.preventDefault();const n=TABS[(i+(['ArrowDown','ArrowRight'].includes(e.key)?1:TABS.length-1))%TABS.length][0];tab=n;renderTabs();renderFields();nav.querySelector('#cc-tab-'+n).focus();}};nav.append(b);}
+  window.lucide?.createIcons();
  }
- function change(key,value){draft[key]=value;$('character-base').value='Custom';syncFields();rebuild();$('character-error').textContent='';}
- function buildFields(){
-  const tabs=dialog.querySelector('.character-tabs'),panels=$('character-panels');tabs.replaceChildren();panels.replaceChildren();
-  for(const [tab,title] of [['body','Body'],['face','Face'],['hair','Hair'],['style','Style']]){
-   const button=document.createElement('button');button.type='button';const icon=document.createElement('i');icon.dataset.lucide={body:'person-standing',face:'scan-face',hair:'scissors',style:'shirt'}[tab];icon.setAttribute('aria-hidden','true');const label=document.createElement('span');label.textContent=title;button.append(icon,label);button.id='character-tab-'+tab;button.setAttribute('role','tab');button.setAttribute('aria-controls','character-fields-'+tab);button.onclick=()=>selectTab(tab);tabs.append(button);
-   button.onkeydown=e=>{if(['ArrowLeft','ArrowRight','Home','End'].includes(e.key)){e.preventDefault();const buttons=[...tabs.children].filter(b=>!b.hidden),index=buttons.indexOf(button),last=buttons.length-1,next=e.key==='Home'?0:e.key==='End'?last:(index+(e.key==='ArrowLeft'?last:1))%buttons.length;buttons[next].click();buttons[next].focus();}};
-   const panel=document.createElement('div');panel.className='character-fields';panel.id='character-fields-'+tab;panel.setAttribute('role','tabpanel');panel.setAttribute('aria-labelledby',button.id);panels.append(panel);
-   // Only the body tab applies: a character's face, hair and clothes are part of who they are.
-   if(tab!=='body'){button.hidden=true;panel.hidden=true;}
-   if(tab==='body'){
-    const baseLabel=document.createElement('label');baseLabel.className='character-field';baseLabel.textContent='Character base';const base=document.createElement('select');base.id='character-base';base.setAttribute('aria-label','Character base');for(const name of ['Custom',...Object.keys(bases)]){const option=document.createElement('option');option.textContent=name;base.append(option);}baseLabel.append(base);baseLabel.hidden=true;panel.append(baseLabel);
-    base.onchange=()=>{if(!bases[base.value])return;draft={...defaults(),...bases[base.value]};syncFields();$('character-preset').value='Custom';rebuild();};
-    const label=document.createElement('label');label.className='character-field';label.textContent='Starting shape';const select=document.createElement('select');select.id='character-preset';select.setAttribute('aria-label','Starting shape');for(const name of ['Custom','Balanced','Lean','Athletic','Soft']){const o=document.createElement('option');o.textContent=name;select.append(o);}label.append(select);panel.append(label);
-    select.onchange=()=>{const presets={Balanced:{weight:72,build:.35,shoulders:1,waist:1,hips:1},Lean:{weight:55,build:.2,shoulders:.94,waist:.85,hips:.94},Athletic:{weight:85,build:.9,shoulders:1.18,waist:.9,hips:1},Soft:{weight:108,build:.12,shoulders:1,waist:1.12,hips:1.2}};Object.assign(draft,presets[select.value]||{});$('character-base').value='Custom';syncFields();rebuild();};
-   }
-   for(const [key,spec] of Object.entries(schema.numbers).filter(([,s])=>s.tab===tab&&!s.hidden)){
-    const label=document.createElement('label');label.className='character-field';label.htmlFor='character-'+key;const row=document.createElement('span');row.append(document.createTextNode(spec.label));const out=document.createElement('output');out.id='value-'+key;out.htmlFor='character-'+key;row.append(out);
-    const input=document.createElement('input');input.type='range';input.id='character-'+key;input.min=spec.min;input.max=spec.max;input.step=spec.step;input.oninput=()=>{change(key,Number(input.value));$('character-preset').value='Custom';};label.append(row,input);panel.append(label);
-   }
-   for(const [key,spec] of Object.entries(schema.choices).filter(([,s])=>s.tab===tab&&s.picker)){
-    const field=document.createElement('div');field.className='character-field';const label=document.createElement('span');label.textContent=spec.label;const grid=document.createElement('div');grid.className='character-people';grid.setAttribute('role','group');grid.setAttribute('aria-label',spec.label);
-    const value=document.createElement('input');value.type='hidden';value.id='character-'+key;
-    for(const [id,name] of Object.entries(spec.options)){const b=document.createElement('button');b.type='button';b.dataset.character=id;b.title=name;b.setAttribute('aria-label',name);const img=document.createElement('img');img.src=GardenCharacterRocketbox.thumb(id);img.alt='';img.loading='lazy';const caption=document.createElement('span');caption.textContent=name;b.append(img,caption);b.onclick=()=>change(key,id);grid.append(b);}
-    field.append(label,value,grid);panel.prepend(field);
-   }
-   for(const [key,spec] of Object.entries(schema.choices).filter(([,s])=>s.tab===tab&&!s.picker&&!s.hidden)){
-    const label=document.createElement('label');label.className='character-field';label.htmlFor='character-'+key;const row=document.createElement('span');row.textContent=spec.label;const select=document.createElement('select');select.id='character-'+key;
-    for(const [value,name] of Object.entries(spec.options)){const option=document.createElement('option');option.value=value;option.textContent=name;select.append(option);}select.onchange=()=>change(key,select.value);label.append(row,select);panel.append(label);
-   }
-   for(const [key,spec] of Object.entries(schema.colors).filter(([,s])=>s.tab===tab&&!s.hidden)){
-    const field=document.createElement('div');field.className='character-field';const label=document.createElement('span');label.textContent=spec.label;field.append(label);const swatches=document.createElement('div');swatches.className='character-swatches';swatches.setAttribute('role','group');swatches.setAttribute('aria-label',spec.label);
-    for(const color of spec.swatches){const b=document.createElement('button');b.type='button';b.dataset.colorKey=key;b.dataset.color=color;b.style.background=color;b.title=spec.label+' '+color;b.setAttribute('aria-label',b.title);b.onclick=()=>change(key,color);swatches.append(b);}
-    const picker=document.createElement('input');picker.type='color';picker.id='character-'+key;picker.setAttribute('aria-label','Custom '+spec.label.toLowerCase());picker.title=picker.getAttribute('aria-label');picker.oninput=()=>change(key,picker.value);swatches.append(picker);field.append(swatches);panel.append(field);
-   }
-   if(tab==='hair'){
-    const field=$('character-hairStyle').closest('label');panel.prepend(field);const select=$('character-hairStyle'),row=document.createElement('div');row.className='character-choice-cycle';select.before(row);
-    for(const [direction,icon,title] of [[-1,'chevron-left','Previous hairstyle'],[1,'chevron-right','Next hairstyle']]){const b=document.createElement('button');b.type='button';b.title=title;b.setAttribute('aria-label',title);b.innerHTML='<i data-lucide="'+icon+'"></i>';b.onclick=()=>{const keys=Object.keys(schema.choices.hairStyle.options);change('hairStyle',keys[(keys.indexOf(draft.hairStyle)+direction+keys.length)%keys.length]);};row.append(b);if(direction===-1)row.append(select);}
-   }
+ const el=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);for(const k of kids.flat())if(k!=null)e.append(k);return e;};
+ function slider(key,s){
+  const v=draft.appearance[key],id='cc-n-'+key,out=el('output',{htmlFor:id});
+  const fmt=x=>s.unit?Math.round(x)+' '+s.unit:s.display==='sex'?(x>.85?'Masculine':x<.15?'Feminine':'Blend '+Math.round(x*100)+'%'):s.display==='height'?(lastEntry?Math.round(lastEntry.height*100)+' cm':Math.round(x*100)+'%'):s.min<0?(x>0?'+':'')+Math.round(x*100):Math.round(x*100)+'%';
+  const input=el('input',{type:'range',id,min:s.min,max:s.max,step:s.step,value:v});out.value=fmt(v);
+  const needs=s.needs&&Object.entries(s.needs).some(([k,[lo,hi]])=>draft.appearance[k]<lo||draft.appearance[k]>hi);if(needs){input.disabled=true;out.value='Not used for this body';}
+  input.oninput=()=>{const n=Number(input.value);out.value=fmt(n);change(d=>{d.appearance[key]=n;},{record:false});};input.onchange=()=>remember();
+  return el('label',{className:'cc-field',htmlFor:id},el('span',{className:'cc-label'},s.label,out),input);
+ }
+ function choice(key,s){
+  const id='cc-c-'+key,select=el('select',{id});for(const [v,l] of Object.entries(s.options))select.append(el('option',{value:v,textContent:l,selected:draft.appearance[key]===v}));
+  select.onchange=()=>change(d=>{d.appearance[key]=select.value;});
+  const cycle=d=>{const k=Object.keys(s.options),i=k.indexOf(draft.appearance[key]);change(x=>{x.appearance[key]=k[(i+d+k.length)%k.length];});renderFields();};
+  return el('div',{className:'cc-field'},el('label',{className:'cc-label',htmlFor:id,textContent:s.label}),el('div',{className:'cc-cycle'},el('button',{type:'button',textContent:'‹',ariaLabel:'Previous '+s.label,onclick:()=>cycle(-1)}),select,el('button',{type:'button',textContent:'›',ariaLabel:'Next '+s.label,onclick:()=>cycle(1)})));
+ }
+ function colors(key,s){
+  const group=el('div',{className:'cc-swatches',role:'radiogroup',ariaLabel:s.label});
+  for(const [hex,name] of Object.entries(s.named)){const b=el('button',{type:'button',role:'radio',title:name,ariaLabel:name,className:'cc-swatch'});b.style.setProperty('--c',hex);b.setAttribute('aria-checked',String(draft.appearance[key]===hex));b.onclick=()=>{change(d=>{d.appearance[key]=hex;});renderFields();};group.append(b);}
+  // Any colour at all: a free picker beside the named swatches.
+  if(s.custom){const pick=el('input',{type:'color',value:draft.appearance[key],title:'Any colour',ariaLabel:s.label+': any colour',className:'cc-swatch cc-swatch-any'});pick.oninput=()=>change(d=>{d.appearance[key]=pick.value.toLowerCase();});pick.onchange=()=>renderFields();group.append(pick);}
+  const named=s.named[draft.appearance[key]];
+  return el('div',{className:'cc-field'},el('span',{className:'cc-label'},s.label,el('output',{value:named||'Custom'})),group);
+ }
+ function section(title,...kids){return el('section',{className:'cc-section'},el('h4',{textContent:title}),...kids);}
+ function presetCards(){
+  const grid=el('div',{className:'cc-presets',role:'group',ariaLabel:'Starting characters'});
+  for(const [name,p] of Object.entries(R.PRESETS)){const b=el('button',{type:'button',className:'cc-preset'},el('span',{className:'cc-preset-mark',textContent:name[0]}),el('span',{textContent:name}));b.style.setProperty('--tone',R.toneColor(R.toneOf({...R.defaults(schema),...p})));
+   b.onclick=()=>{change(d=>{d.appearance={...R.defaults(schema),...p};if(!d.outfit.items.some(i=>i.slot==='top'||i.slot==='outer'))d.outfit={items:[...d.outfit.items,...starter().items]};});renderFields();status(name+' loaded. Every setting stays editable.');};grid.append(b);}
+  return grid;
+ }
+ function toneSlider(){
+  const input=el('input',{type:'range',id:'cc-tone',min:0,max:100,step:1,value:Math.round(R.toneOf(draft.appearance)*100)});
+  input.oninput=()=>change(d=>{R.setTone(d.appearance,Number(input.value)/100);},{record:false});input.onchange=()=>remember();
+  const f=el('label',{className:'cc-field cc-tone',htmlFor:'cc-tone'},el('span',{className:'cc-label',textContent:'Skin tone'}),input);f.style.setProperty('--tones','linear-gradient(90deg,'+R.TONE_SHOW.join(',')+')');return f;
+ }
+ function renderFields(){
+  if(!schema||!draft)return;const box=$('cc-fields');box.replaceChildren();
+  $('cc-tab-title').textContent=TABS.find(t=>t[0]===tab)[1];$('cc-advanced').checked=advanced;$('cc-advanced').parentElement.hidden=tab==='wardrobe'||tab==='identity';
+  const nums=Object.entries(schema.numbers).filter(([,s])=>s.tab===tab&&(advanced||s.simple)),chs=Object.entries(schema.choices).filter(([,s])=>s.tab===tab),cols=Object.entries(schema.colors).filter(([,s])=>s.tab===tab);
+  if(tab==='identity'){
+   const name=el('input',{id:'cc-name',maxLength:40,value:draft.name||'',autocomplete:'off',placeholder:'Optional'});name.oninput=()=>{draft.name=name.value;storeDraft();};name.onchange=()=>remember();
+   box.append(section('Name',el('label',{className:'cc-field',htmlFor:'cc-name'},el('span',{className:'cc-label',textContent:'Character name'}),name)),section('Starting characters',presetCards()));
+   if(legacy)box.append(section('Your classic character',el('p',{className:'cc-note',textContent:'Your saved character uses the classic look. It stays exactly as it is in Eden until you save a new character here. Height and body proportions were carried over; the face, hair and clothes start fresh because the classic look has no matching settings.'}),el('button',{type:'button',className:'cc-small',textContent:'Keep my classic character and close',onclick:()=>{draft=null;dialog.close();}})));
+   box.append(section('Skin and age',toneSlider(),...Object.entries(schema.numbers).filter(([,s])=>s.tab==='identity'&&s.to[0][0]!=='ancestry').map(([k,s])=>slider(k,s))));
+   box.append(section('Photo likeness',el('p',{className:'cc-note',textContent:'Make a face from your photo: blocked. The Digital Human project has photo capture and processing jobs but no reconstruction that produces ara3d face settings, so no likeness is generated. Photos are never uploaded here.'}),el('button',{type:'button',className:'cc-small',textContent:'Open the photo likeness checkpoint',onclick:()=>window.BTRLikeness?.open({characterId:draft.id,revision:session?.revision||0})})));
+   const vis=el('select',{id:'cc-vis'},el('option',{value:'public',textContent:'Everyone in Eden sees this character'}),el('option',{value:'private',textContent:'Only I see it (others see a ghost)'}));vis.value=draft.visibility||'public';vis.onchange=()=>{draft.visibility=vis.value;storeDraft();};
+   box.append(section('Visibility',el('label',{className:'cc-field',htmlFor:'cc-vis'},el('span',{className:'cc-label',textContent:'Public avatar'}),vis)));
+  }else if(tab==='wardrobe')renderWardrobe(box);
+  else{
+   if(tab==='face'){const regions=[...new Set(nums.map(([,s])=>s.region||''))];for(const r of regions)box.append(section(r?r[0].toUpperCase()+r.slice(1):'Shape',...nums.filter(([,s])=>(s.region||'')===r).map(([k,s])=>slider(k,s))));}
+   else if(nums.length)box.append(section(tab==='body'?'Body':'Settings',...nums.map(([k,s])=>slider(k,s))));
+   if(chs.length)box.append(section(tab==='details'?'Hair, skin and eyes':'Choices',...chs.map(([k,s])=>choice(k,s))));
+   if(cols.length)box.append(section('Colours',...cols.map(([k,s])=>colors(k,s))));
+   if(!advanced&&Object.values(schema.numbers).some(s=>s.tab===tab&&!s.simple))box.append(el('p',{className:'cc-note',textContent:'More detailed controls are under Advanced.'}));
   }
-  selectTab('body');
+  window.lucide?.createIcons();
  }
- function selectTab(tab){for(const name of ['body','face','hair','style']){const b=$('character-tab-'+name);b.setAttribute('aria-selected',String(name===tab));b.tabIndex=name===tab?0:-1;$('character-fields-'+name).hidden=name!==tab;}closeup=tab==='face'||tab==='hair';$('character-face').setAttribute('aria-pressed',String(closeup));draw();}
- function close(){if(busy)return;storeDraft();if(!draftStored&&draft&&JSON.stringify(draft)!==JSON.stringify(original)&&!confirm('Discard unsaved character changes?'))return;dialog.close();}
- $('character-close').onclick=close;dialog.addEventListener('cancel',e=>{e.preventDefault();close();});dialog.addEventListener('close',()=>{opened++;cancelAnimationFrame(rebuildFrame);cancelAnimationFrame(motionFrame);moving=false;motion.setAttribute('aria-pressed','false');if(model){GardenCharacter.dispose(model);model=null;}stopMoving();});
- $('character-left').onclick=()=>{angle-=Math.PI/4;draw();};$('character-right').onclick=()=>{angle+=Math.PI/4;draw();};$('character-front').onclick=()=>{angle=0;draw();};$('character-face').onclick=()=>{closeup=!closeup;$('character-face').setAttribute('aria-pressed',String(closeup));draw();};
- $('character-reset').onclick=()=>{draft=structuredClone(original);$('character-base').value='Custom';$('character-preset').value='Custom';syncFields();rebuild();};
- $('character-random').onclick=()=>{draft=defaults();for(const [key,s] of Object.entries(schema.numbers)){const value=s.min+Math.random()*(s.max-s.min);draft[key]=Number((Math.round(value/s.step)*s.step).toFixed(2));}for(const [key,s] of Object.entries(schema.colors))draft[key]=s.swatches[Math.floor(Math.random()*s.swatches.length)];for(const [key,s] of Object.entries(schema.choices)){const options=Object.keys(s.options);draft[key]=options[Math.floor(Math.random()*options.length)];}draft.weight=Math.round(50+Math.random()*60);draft.height=Math.round(155+Math.random()*40);$('character-base').value='Custom';$('character-preset').value='Custom';syncFields();rebuild();};
- $('character-save').onclick=async()=>{if(busy||!draft)return;if(preview){storeDraft();$('character-error').textContent=draftStored?'Character saved on this device. Online entry is not available yet.':'This browser cannot save your draft. Keep this window open.';return;}busy=true;const submitted=structuredClone(draft);$('character-save').disabled=true;$('character-save').textContent='Saving...';$('character-error').textContent='';try{await save(submitted);original=submitted;try{localStorage.removeItem(draftKey);}catch{}dialog.close();}catch(e){storeDraft();$('character-error').textContent=e.message;}finally{busy=false;$('character-save').disabled=false;$('character-save').textContent='Save & enter garden';}};
+ // ---------------------------------------------------------------- wardrobe
+ function equipped(slot){return draft.outfit.items.find(i=>i.slot===slot);}
+ function setItem(slot,config){change(d=>{d.outfit.items=d.outfit.items.filter(i=>i.slot!==slot);if(config)d.outfit.items.push({slot,config});});renderFields();}
+ function renderWardrobe(box){
+  const entries=W.entries();if(!entries.length){box.append(el('p',{className:'cc-note',textContent:'Loading the store wardrobe…'}));W.load().then(renderFields).catch(e=>status(e.message,'error'));return;}
+  const cats=[...new Set(entries.map(e=>e.slot))];wardCat??=cats[0];
+  const chips=el('div',{className:'cc-chips',role:'tablist',ariaLabel:'Wardrobe'});
+  for(const c of cats){const b=el('button',{type:'button',role:'tab',textContent:W.CATEGORY[c]});b.setAttribute('aria-selected',String(c===wardCat));b.onclick=()=>{wardCat=c;renderFields();};chips.append(b);}
+  box.append(chips);
+  const cur=equipped(wardCat);
+  if(cur){const e=W.entryFor(cur.config);if(e)box.append(itemConfig(e,cur));}
+  const grid=el('div',{className:'cc-cards'});
+  for(const e of entries.filter(x=>x.slot===wardCat)){
+   const on=cur&&W.entryFor(cur.config)?.id===e.id;
+   const card=el('button',{type:'button',className:'cc-card'+(on?' is-on':'')+(e.wearable?'':' is-photo'),title:e.name},el('img',{src:e.poster||'',alt:'',loading:'lazy'}),el('span',{className:'cc-card-name',textContent:e.name}),el('span',{className:'cc-card-tag',textContent:e.wearable?'Try on':'Photo only'}));
+   card.setAttribute('aria-pressed',String(!!on));
+   card.onclick=()=>{if(!e.wearable){status(e.name+': on-character preview is not ready yet; the product photo is shown. '+(e.note||''));showPhoto(e);return;}try{setItem(wardCat,W.defaultConfig(e,{}));}catch(err){status(err.message,'error');}};
+   grid.append(card);
+  }
+  box.append(grid);
+  box.append(section('Base layer (not sold in the store)',choice('baseBottom',schema.choices.baseBottom),colors('baseBottomColor',schema.colors.baseBottomColor),choice('baseShoes',schema.choices.baseShoes)));
+  const outfits=savedOutfits();
+  if(outfits.length){box.append(section('Saved outfits',...outfits.map((o,i)=>el('div',{className:'cc-outfit'},el('button',{type:'button',textContent:o.name,onclick:()=>{const items=o.outfit.items.map(it=>({...it,n:W.normalize(it.config)})).filter(it=>it.n.ok).map(it=>({slot:it.slot,config:it.n.config}));change(d=>{d.outfit={items};});renderFields();if(items.length<o.outfit.items.length)status('Some pieces of that outfit are no longer in the store and were left out.');}}),el('button',{type:'button',className:'cc-small',textContent:'Delete',ariaLabel:'Delete outfit '+o.name,onclick:()=>{const l=savedOutfits();l.splice(i,1);try{localStorage.setItem(outfitKey(),JSON.stringify(l));}catch{}renderFields();}})))));}
+ }
+ function showPhoto(e){const d=$('cc-fields'),old=d.querySelector('.cc-photo');old?.remove();d.prepend(el('figure',{className:'cc-photo'},el('img',{src:e.poster,alt:e.name}),el('figcaption',{textContent:e.name+' · product photo. On-character preview is still being prepared for this piece.'}),el('a',{href:e.eden,target:'_blank',rel:'noopener',textContent:'View product'})));}
+ function itemConfig(e,item){
+  const c=item.config,box=el('div',{className:'cc-item'});
+  box.append(el('div',{className:'cc-item-head'},el('strong',{textContent:e.name}),el('span',{className:'cc-small-text',textContent:e.cut||e.family||''})));
+  if(c.product==='garment'){
+   const color=el('div',{className:'cc-swatches',role:'radiogroup',ariaLabel:'Garment color'});
+   for(const [v,name,hex] of [['black','Black','#151619'],['white','White','#eeeae0']]){const b=el('button',{type:'button',role:'radio',className:'cc-swatch',title:name,ariaLabel:name});b.style.setProperty('--c',hex);b.setAttribute('aria-checked',String(c.color===v));b.onclick=()=>update({color:v});color.append(b);}
+   const size=el('div',{className:'cc-sizes',role:'radiogroup',ariaLabel:'Size'});for(const s of W.sizes(c)){const b=el('button',{type:'button',role:'radio',textContent:s});b.setAttribute('aria-checked',String(c.size===s));b.onclick=()=>update({size:s});size.append(b);}
+   const art=el('select',{ariaLabel:'Artwork'},el('option',{value:'product-design',textContent:'This design'}),el('option',{value:'artists-choice',textContent:'Studio surprise (not previewed)'}));art.value=c.artwork;art.onchange=()=>update({artwork:art.value});
+   const ev=W.sizeEvidence(c);
+   box.append(el('div',{className:'cc-field'},el('span',{className:'cc-label',textContent:'Color'}),color),el('div',{className:'cc-field'},el('span',{className:'cc-label',textContent:'Size'}),size),el('p',{className:'cc-note',textContent:ev.text},...(ev.guide?.href?[' ',el('a',{href:ev.guide.href,target:'_blank',rel:'noopener',textContent:ev.guide.label})]:[])),el('label',{className:'cc-field'},el('span',{className:'cc-label',textContent:'Artwork'}),art));
+  }else if(c.options?.color&&['headband','skully'].includes(e.family)){const color=el('div',{className:'cc-swatches'});for(const [v,hex] of [['black','#151619'],['white','#eeeae0']]){const b=el('button',{type:'button',className:'cc-swatch',title:v,ariaLabel:v});b.style.setProperty('--c',hex);b.setAttribute('aria-checked',String(c.options.color===v));b.onclick=()=>update({options:{...c.options,color:v}});color.append(b);}box.append(color);}
+  const price=W.price(c);
+  box.append(el('div',{className:'cc-item-actions'},el('span',{className:'cc-price',textContent:price?W.format(price.totalCents):''}),el('a',{href:e.eden,target:'_blank',rel:'noopener',className:'cc-small',textContent:'View product'}),el('button',{type:'button',className:'cc-small',textContent:'Take off',onclick:()=>setItem(item.slot,null)})));
+  function update(patch){const n=W.normalize({...c,...patch});if(!n.ok){status(n.errors.join(' '),'error');return;}setItem(item.slot,n.config);}
+  return box;
+ }
+ function savedOutfits(){try{const l=JSON.parse(localStorage.getItem(outfitKey())||'[]');return Array.isArray(l)?l.slice(0,8):[];}catch{return [];}}
+ // ---------------------------------------------------------------- randomize, reset
+ function randomize(){
+  const locks=new Set([...dialog.querySelectorAll('[data-lock]:checked')].map(i=>i.dataset.lock)),a={...draft.appearance},rnd=(lo,hi)=>lo+Math.random()*(hi-lo);
+  for(const [k,s] of Object.entries(schema.numbers)){const t=s.tab==='identity'?'body':s.tab;if(locks.has(t))continue;if(s.to[0][0]==='ancestry')continue;if(s.tab==='identity'&&k==='ageYears'){a[k]=Math.round(rnd(19,60));continue;}
+   const span=s.min<0?.6:1;a[k]=Number((s.min<0?rnd(-span,span):rnd(s.min,s.max)).toFixed(2));}
+  if(!locks.has('details'))for(const [k,s] of Object.entries(schema.choices))if(s.tab==='details'){const o=Object.keys(s.options);a[k]=o[Math.floor(Math.random()*o.length)];}
+  if(!locks.has('details'))for(const [k,s] of Object.entries(schema.colors))if(s.tab==='details'){const o=Object.keys(s.named);a[k]=o[Math.floor(Math.random()*o.length)];}
+  if(!locks.has('body'))R.setTone(a,Math.random());
+  change(d=>{d.appearance=a;if(!locks.has('outfit')){const top=W.entries().filter(e=>e.wearable&&e.slot==='top');d.outfit={items:top.length?[{slot:'top',config:W.defaultConfig(top[Math.floor(Math.random()*top.length)],{})}]:[]};}});renderFields();
+ }
+ function resetTab(){const base=R.defaults(schema);change(d=>{if(tab==='wardrobe')d.outfit={items:[]};else for(const group of ['numbers','choices','colors'])for(const [k,s] of Object.entries(schema[group]))if(s.tab===tab)d.appearance[k]=base[k];});renderFields();}
+ // ---------------------------------------------------------------- saving
+ async function record(){
+  status('Finishing your character…');
+  const result=await session.whenReady();
+  const out={...draft,generator:{...schema.generator},rig:schema.rig,metrics:{heightCm:Math.round(result.entry.height*1000)/10},savedAt:new Date().toISOString()};
+  out.appearance=R.validate(schema,out.appearance);
+  return out;
+ }
+ async function saveCharacter(close){
+  if(busy)return;busy=true;$('character-error').textContent='';for(const b of dialog.querySelectorAll('.cc-actions button'))b.disabled=true;
+  try{
+   const rec=await record();
+   // Without an account (or on the public preview) the character is kept on this device and worn locally in Eden.
+   try{localStorage.setItem('eden-character-worn-v2-'+draftOwner(),JSON.stringify({at:Date.now(),appearance:rec}));}catch{}
+   try{localStorage.removeItem(draftKey());}catch{}
+   if(preview){status(close?'Worn into Eden on this device. Accounts are not enabled on this preview, so others do not see it.':'Saved on this device.');saved=rec;if(close)setTimeout(()=>dialog.close(),600);return;}
+   await save(rec);saved=rec;legacy=null;try{localStorage.removeItem(draftKey());}catch{}
+   status('Saved.');if(close)dialog.close();
+  }catch(e){$('character-error').textContent=e.message;status('');}
+  finally{busy=false;for(const b of dialog.querySelectorAll('.cc-actions button'))b.disabled=false;}
+ }
+ // ---------------------------------------------------------------- controls
+ dialog.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{const v=b.dataset.view;if(v==='left')angle-=Math.PI/4;if(v==='right')angle+=Math.PI/4;if(v==='front')angle=0;if(v==='back')angle=Math.PI;if(v==='in')zoom=Math.min(3.2,zoom*1.2);if(v==='out')zoom=Math.max(.6,zoom/1.2);if(v==='reset'){angle=0;zoom=1;}click(440);});
+ dialog.querySelectorAll('[data-pose]').forEach(b=>b.onclick=()=>{pose=b.dataset.pose;for(const x of dialog.querySelectorAll('[data-pose]'))x.setAttribute('aria-checked',String(x===b));if(pose!=='arms'&&model)for(const bone of model.skeleton.bones)bone.quaternion.identity();});
+ dialog.querySelectorAll('[data-light]').forEach(b=>b.onclick=()=>setLight(b.dataset.light));
+ $('cc-advanced').onchange=e=>{advanced=e.target.checked;renderFields();};
+ $('cc-reset-tab').onclick=resetTab;
+ $('cc-reset-all').onclick=()=>{if(!confirm('Reset every setting and go back to the plain tee?'))return;change(d=>{d.appearance=R.defaults(schema);d.outfit=starter();});renderFields();};
+ $('cc-undo').onclick=()=>{if(history.length<2)return;future.push(history.pop());restoreSnap(history[history.length-1]);updateHistoryButtons();};
+ $('cc-redo').onclick=()=>{if(!future.length)return;const s=future.pop();history.push(s);restoreSnap(s);updateHistoryButtons();};
+ $('cc-random').onclick=randomize;
+ $('cc-mirror').onclick=()=>{mirror=true;dialog.classList.add('is-mirror');$('cc-mirror-exit').hidden=false;$('cc-mirror-exit').focus();};
+ $('cc-mirror-exit').onclick=()=>{mirror=false;dialog.classList.remove('is-mirror');$('cc-mirror-exit').hidden=true;$('cc-mirror').focus();};
+ $('cc-sound').onclick=()=>{sound=!sound;$('cc-sound').setAttribute('aria-pressed',String(sound));$('cc-sound').innerHTML=`<i data-lucide="${sound?'volume-2':'volume-x'}"></i>`;window.lucide?.createIcons();try{localStorage.setItem('btr-creator-sound',sound?'on':'off');}catch{}click();};
+ $('cc-save-outfit').onclick=()=>{const name=(prompt('Name this outfit','Outfit '+(savedOutfits().length+1))||'').trim().slice(0,30);if(!name)return;const l=savedOutfits().filter(o=>o.name!==name);l.unshift({name,outfit:structuredClone(draft.outfit)});try{localStorage.setItem(outfitKey(),JSON.stringify(l.slice(0,8)));status('Outfit saved: '+name);}catch{status('This browser cannot save outfits.','error');}if(tab==='wardrobe')renderFields();};
+ $('cc-save').onclick=()=>saveCharacter(false);$('character-save').onclick=()=>saveCharacter(true);
+ $('cc-close').onclick=()=>close();
+ dialog.addEventListener('cancel',e=>{e.preventDefault();if(mirror)$('cc-mirror-exit').click();else close();});
+ // Creator input never reaches gameplay: keys stop at the dialog.
+ dialog.addEventListener('keydown',e=>{e.stopPropagation();if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){if(e.target.matches('input[type=text],input:not([type]),textarea'))return;e.preventDefault();(e.shiftKey?$('cc-redo'):$('cc-undo')).click();}});
+ dialog.addEventListener('keyup',e=>e.stopPropagation());
+ function close(){if(busy)return;dialog.close();}
+ dialog.addEventListener('close',()=>{opened++;cancelAnimationFrame(frame);session?.dispose();session=null;if(model){scene.remove(model.root);model.skeleton.dispose();model.release();model=null;}renderer?.renderLists.dispose();A.trim(1);stopMoving();});
  return {async open(character){
-  if(dialog.open)return;const epoch=++opened;dialog.showModal();stopMoving();draft=null;$('character-loading').hidden=false;$('character-error').textContent='';$('character-save').disabled=true;$('character-title').textContent=character?'Edit your character':'Create your character';
-  try{schema=await loadSchema();if(epoch!==opened)return;draftKey='eden-character-draft-v1-'+draftOwner();original={...defaults(),...(character||bases.Boulevard)};original.character=character?.character&&schema.choices.character.options[character.character]?character.character:character?GardenCharacterRocketbox.idFor(character):original.character;const restored=restoreDraft();draft=restored||structuredClone(original);buildFields();if(!character&&!restored)$('character-base').value='Boulevard';syncFields();initScene();angle=0;closeup=false;rebuild();$('character-save').disabled=false;$('character-save').textContent=preview?'Save on this device':'Save & enter garden';$('character-title').textContent=preview?'Preview your character':character?'Edit your character':'Create your character';$('character-error').textContent=preview?'Online entry is not available yet.':restored?'Restored your saved draft.':'';$('character-loading').hidden=true;window.lucide?.createIcons();}catch(e){$('character-loading').hidden=true;$('character-error').textContent=e.message;}
+  if(dialog.open)return;const epoch=++opened;dialog.showModal();stopMoving();ready=false;history=[];future=[];tab='identity';advanced=false;mirror=false;dialog.classList.remove('is-mirror');
+  status('Opening the dressing chamber…');$('character-error').textContent='';
+  try{
+   schema=await A.loadSchema();await W.load().catch(()=>{});if(epoch!==opened)return;
+   // Without an account, the character last worn into Eden on this device is the saved one.
+   if(!character){try{const w=JSON.parse(localStorage.getItem('eden-character-worn-v2-'+draftOwner())||'null');if(w?.appearance?.version===2)character=w.appearance;}catch{}}
+   legacy=character&&character.version!==2?character:null;
+   if(character?.version===2){const n=structuredClone(character);n.appearance=R.validate(schema,n.appearance);draft=n;}
+   else{draft=defaults();if(legacy){const e=legacy,a=draft.appearance;
+     // Only fields with a real equivalent are carried over: stature and proportions. No face is invented.
+     a.sex=(e.hips||1)-(e.shoulders||1)>.05?0:1;a.height=Math.max(0,Math.min(1,((e.height||175)-150)/50));a.weight=Math.max(0,Math.min(1,((e.weight||72)-48)/80));a.muscle=Math.max(0,Math.min(1,e.build??.35));
+     a.shoulders=Math.max(-1,Math.min(1,((e.shoulders||1)-1)/.2));a.waist=Math.max(-1,Math.min(1,((e.waist||1)-1)/.2));a.hips=Math.max(-1,Math.min(1,((e.hips||1)-1)/.2));a.legLength=Math.max(-1,Math.min(1,((e.legLength||1)-1)/.06));draft.legacy=e;}
+    else draft.appearance={...draft.appearance,...R.PRESETS.Ezra};}
+   const restored=restoreDraft(character?.savedAt?Date.parse(character.savedAt):0);if(restored&&!legacy)draft=restored;
+   initScene();
+   session=A.createSession(T,{onModel:swapModel,onState:s=>{if(s.state==='building')status(s.label?s.label+'…':'Building your character…');else if(s.state==='ready'){status(ready?'':'Ready.');ready=true;renderFieldsIfHeight();}else if(s.state==='error'){status('This change could not be built: '+s.error.message+' ','error');const retry=el('button',{type:'button',className:'cc-small',textContent:'Retry',onclick:()=>rebuild()});$('cc-status').append(retry);}}});
+   renderTabs();renderFields();remember();rebuild();cancelAnimationFrame(frame);frame=requestAnimationFrame(draw);
+   $('character-title').textContent=legacy?'Convert your character':character?'Edit your character':'Create your character';
+   $('character-save').textContent=preview?'Wear into Eden (this device)':'Wear into Eden';
+   if(restored&&!legacy)status('Restored your unsaved draft.');
+   window.lucide?.createIcons();
+  }catch(e){status('');$('character-error').textContent=e.message;}
  }};
+ function renderFieldsIfHeight(){const out=dialog.querySelector('#cc-n-height')?.parentElement?.querySelector('output');if(out&&lastEntry)out.value=Math.round(lastEntry.height*100)+' cm';}
 };

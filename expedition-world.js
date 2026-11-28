@@ -40,7 +40,7 @@ function createBodyClearance({boxes=()=>[],fields=()=>[]}){
  }
  return {fits,fraction,ray,canTranslate};
 }
-function playerBodyProfile(character){const height=Math.max(145,Math.min(210,Number(character?.height)||175))/100,radius=.26*Math.max(.9,Math.min(1.3,Number(character?.shoulders)||1));return {height,radius,crouch:height*.68};}
+function playerBodyProfile(character){const v2=character?.version===2,h=v2?character.metrics?.heightCm:character?.height,sh=v2?1+(Number(character.appearance?.shoulders)||0)*.2:character?.shoulders;const height=Math.max(145,Math.min(210,Number(h)||175))/100,radius=.26*Math.max(.9,Math.min(1.3,Number(sh)||1));return {height,radius,crouch:height*.68};}
 root.createBodyClearance=createBodyClearance;root.playerBodyProfile=playerBodyProfile;
 // These coordinates also place the visible cards. Collision cannot depend on
 // whether a texture has decoded on a particular client.
