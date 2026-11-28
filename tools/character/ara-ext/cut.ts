@@ -28,7 +28,7 @@ const SLEEVE = 0.5;
 const CUTS: Record<Kind, Cut> = {
   tee: { long: false, ease: cm(0.45), hem: WAIST, rib: false, neckRib: true, hood: false, pouch: false, fit: 0.92, waistCuff: false },
   crewneck: { long: true, ease: cm(0.8), hem: WAIST, rib: true, neckRib: true, hood: false, pouch: false, fit: 0.78, waistCuff: false },
-  hoodie: { long: true, ease: cm(1.1), hem: WAIST, rib: true, neckRib: false, hood: true, pouch: true, fit: 0.68, waistCuff: true },
+  hoodie: { long: true, ease: cm(1.1), hem: WAIST, rib: true, neckRib: false, hood: true, pouch: true, fit: 0.8, waistCuff: true },
   // A close-fitting long-sleeve top in the tee's jersey: rib collar, rib cuffs at the wrists and a rib cuff at the waist.
   longsleeve: { long: true, ease: cm(0.55), hem: WAIST, rib: true, neckRib: true, hood: false, pouch: false, fit: 0.9, waistCuff: true },
 };
@@ -38,8 +38,8 @@ const smooth = (x: number) => { const t = clamp(x, 0, 1); return t * t * (3 - 2 
 /** How much more cloth than the body each garment is cut with, and how stiffly it folds. */
 const SLACK: Record<Kind, { round: number; length: number; sleeveRound: number; sleeveLength: number; bend: number; steps: number }> = {
   tee: { round: 0.015, length: 1.01, sleeveRound: 1.04, sleeveLength: 1, bend: 0.2, steps: 140 },
-  crewneck: { round: 0.04, length: 1.03, sleeveRound: 1.08, sleeveLength: 1.07, bend: 0.22, steps: 150 },
-  hoodie: { round: 0.08, length: 1.05, sleeveRound: 1.1, sleeveLength: 1.09, bend: 0.3, steps: 150 },
+  crewneck: { round: 0.03, length: 1.03, sleeveRound: 1.04, sleeveLength: 1.04, bend: 0.22, steps: 150 },
+  hoodie: { round: 0.05, length: 1.04, sleeveRound: 1.06, sleeveLength: 1.05, bend: 0.3, steps: 150 },
   longsleeve: { round: 0.03, length: 1.04, sleeveRound: 1.05, sleeveLength: 1.05, bend: 0.2, steps: 140 },
 };
 /** The surface cloth rests on: the body's own skin (trunk, neck, arms, thighs). */
@@ -53,10 +53,10 @@ function bodyCollider(g: GCtx): Collider {
   }
   // Cloth lies over the chest as one soft shape: small sharp points there (which would hold it up like a tent pole
   // and leave a pinched crease) are evened out of the surface it rests on.
-  const S = Float32Array.from(C), chest = (v: number) => { const i = b.info[v]; return !!i && isTrunk(i) && i.tt > 0.5 && i.tt < 0.9 && C[v * 3 + 2] > b.L.torsoZ; };
+  const S = Float32Array.from(C), chest = (v: number) => { const i = b.info[v]; return !!i && isTrunk(i) && i.tt > 0.45 && i.tt < 0.92 && C[v * 3 + 2] > b.L.torsoZ; };
   { const nbr: number[][] = Array.from({ length: nv }, () => []);
     for (let f = 0; f < fv.length; f += 4) for (let k = 0; k < 4; k++) { const a = fv[f + k], c = fv[f + ((k + 1) % 4)]; if (a < b.info.length && c < b.info.length) { nbr[a].push(c); nbr[c].push(a); } }
-    for (let pass = 0; pass < 6; pass++) { const O = S.slice(); for (let v = 0; v < Math.min(nv, b.info.length); v++) { if (!chest(v) || nbr[v].length < 3) continue; for (let d = 0; d < 3; d++) { let m = 0; for (const j of nbr[v]) m += O[j * 3 + d]; S[v * 3 + d] = (O[v * 3 + d] + m / nbr[v].length) / 2; } } } }
+    for (let pass = 0; pass < 16; pass++) { const O = S.slice(); for (let v = 0; v < Math.min(nv, b.info.length); v++) { if (!chest(v) || nbr[v].length < 3) continue; for (let d = 0; d < 3; d++) { let m = 0; for (const j of nbr[v]) m += O[j * 3 + d]; S[v * 3 + d] = (O[v * 3 + d] + m / nbr[v].length) / 2; } } } }
   const keep: number[] = [];
   let facing = 0;
   for (let v = 0; v < Math.min(nv, b.info.length); v++) {
@@ -87,11 +87,19 @@ function drapeEnvelope(b: Body, src: Vec3[], yStart: number, yEnd: number, c: [n
   for (let k = 0, y = yStart; y >= yEnd - step; k++, y = yStart - k * step) {
     const ring = hullRing(src, hplane(b, y), { slab: cm(1.2), samples: 96, offset: 0 });
     const row = cum.slice();
-    if (ring) for (let j = 0; j < N; j++) { const a = -Math.PI + (2 * Math.PI * j) / N, r = rayRing(ring, [c[0], y, c[1]], [Math.sin(a), 0, Math.cos(a)]); if (r !== null) {
-      if (r >= cum[j]) { cum[j] = r; peak[j] = y; }
-      // Cloth leaving the chest hangs free for a hand's width before it settles back towards the body.
-      row[j] = r + (cum[j] - r) * (1 - fit * (Math.abs(a) < 1.1 ? 0.4 + 0.6 * smooth((peak[j] - y) / cm(8)) : 1));
-    } }
+    if (ring) {
+      const rs = new Float32Array(N).fill(-1);
+      for (let j = 0; j < N; j++) { const a = -Math.PI + (2 * Math.PI * j) / N, r = rayRing(ring, [c[0], y, c[1]], [Math.sin(a), 0, Math.cos(a)]); if (r !== null) { rs[j] = r; if (r >= cum[j]) { cum[j] = r; peak[j] = y; } } }
+      for (let j = 0; j < N; j++) {
+        if (rs[j] < 0) continue;
+        // Cloth leaving the chest hangs free for a hand's width before it settles back towards the body. How far
+        // below the chest's fullest point a column is, is read across its neighbours too, and the front blends into
+        // the sides: a jump from one column to the next would be cut into the cloth as a crease.
+        let pk = 0, wsum = 0; for (let d = -8; d <= 8; d++) { const w = 9 - Math.abs(d); pk += peak[(j + d + N) % N] * w; wsum += w; }
+        const a = -Math.PI + (2 * Math.PI * j) / N, front = smooth((1.3 - Math.abs(a)) / 0.5), held = 0.4 + 0.6 * smooth((pk / wsum - y) / cm(8));
+        row[j] = rs[j] + (cum[j] - rs[j]) * (1 - fit * (1 + (held - 1) * front));
+      }
+    }
     // Cloth bridges hollows round the body rather than dipping into each one.
     rows.push(row.map((_, j) => Math.max(row[j], (row[(j + 1) % N] + row[(j + N - 1) % N]) / 2)) as unknown as Float32Array);
   }
@@ -297,7 +305,7 @@ function knit(kind: Kind, g: GCtx, mode: 'normal' | 'inner' | 'outer'): GPart[] 
       const flow = inner || cuffed ? 0 : cm(0.25) * t + cm(0.6) * t * (Math.sin(a * 5 + 0.4) + 0.55 * Math.sin(a * 9 + 1.9) + 0.3 * Math.sin(a * 14 + 0.2));
       const free = Math.max(env(y, a) + (inner ? ease : cm(0.9)), env(y, a) + drop + flow + (g.layered.bottom && !inner ? cm(0.2) * t : 0)), above = (R - i) * rowH;
       // Inside a waist cuff the cloth is gathered to the cuff; just above it, it opens out again.
-      const r = cuffed ? cuffR(y, a) + (Math.max(free, cuffR(y, a)) - cuffR(y, a)) * smooth((above - CUFF) / cm(3)) : free;
+      const r = cuffed ? cuffR(y, a) + (Math.max(free, cuffR(y, a)) - cuffR(y, a)) * smooth((above - CUFF) / cm(6)) : free;
       const q: Vec3 = [axis[0] + Math.sin(a) * r, y, axis[1] + Math.cos(a) * r];
       pos.push(...q); refs.push(-1); hemAbove.push((R - i) * rowH); turned.push(0); armRef.push(-1);
       if (i === R) hemRing.push(q);
@@ -414,15 +422,29 @@ function knit(kind: Kind, g: GCtx, mode: 'normal' | 'inner' | 'outer'): GPart[] 
         P2[i * 3] = axis[0] + dx * k; P2[i * 3 + 2] = axis[1] + dz * k;
       };
     }
-    settle(Q, mesh.faceVerts, { sim, pinned, rest, keepOut, collider: surface(), margin: cm(0.6), steps: slack.steps, iters: 8, bend: slack.bend });
-    // Across the chest the cloth is one calm surface: any small pit or sharp ridge left by the settling is evened
-    // out level with the cloth round it.
-    { const F = mesh.faceVerts, nbr = new Map<number, Set<number>>(), yA = torsoY(b, 0.5), yB = torsoY(b, 0.9);
-      const inChest = (i: number) => sim[i] && !pinned[i] && !armOf(i) && Q[i * 3 + 2] > b.L.torsoZ && Q[i * 3 + 1] > yA && Q[i * 3 + 1] < yB && Math.abs(Q[i * 3]) < b.L.shoulderX * 0.85;
-      for (let f = 0; f < F.length; f += 4) for (let k = 0; k < 4; k++) { const a = F[f + k], c = F[f + ((k + 1) % 4)]; if (!sim[a] || !sim[c]) continue; if (inChest(a)) (nbr.get(a) ?? nbr.set(a, new Set()).get(a)!).add(c); if (inChest(c)) (nbr.get(c) ?? nbr.set(c, new Set()).get(c)!).add(a); }
-      let Nn = vertexNormals(mesh);
-      for (let pass = 0; pass < 72; pass++) { if (pass % 8 === 7) Nn = vertexNormals(mesh); const O = Q.slice();
-        for (const [i, l] of nbr) { if (l.size < 3) continue; const m = [0, 0, 0]; for (const j of l) for (let d = 0; d < 3; d++) m[d] += O[j * 3 + d] / l.size; const up = (m[0] - O[i * 3]) * Nn[i * 3] + (m[1] - O[i * 3 + 1]) * Nn[i * 3 + 1] + (m[2] - O[i * 3 + 2]) * Nn[i * 3 + 2]; for (let d = 0; d < 3; d++) Q[i * 3 + d] += Nn[i * 3 + d] * up * (up > 0 ? 0.9 : 0.6); } } }
+    // Sleeves are cut for an arm at the side: settling them on the raised arm of the rest pose would leave a sag
+    // that turns into a bulge once the arm comes down, so they feel only a little of their weight here.
+    const weight = Float32Array.from({ length: nQ }, (_, i) => (armOf(i) ? 0.3 : 1));
+    settle(Q, mesh.faceVerts, { sim, pinned, rest, keepOut, weight, collider: surface(), margin: cm(0.6), steps: slack.steps, iters: 8, bend: slack.bend });
+    // Across the chest the cloth is one calm surface. Where the mesh's lines converge on a point (as they do at each
+    // chest point) plain smoothing leaves a nub, so each vertex there is set onto the curved surface that best fits
+    // the cloth a little further out round it.
+    { const F = mesh.faceVerts, nbr = new Map<number, Set<number>>(), yA = torsoY(b, 0.5), yB = torsoY(b, 0.9), add = (a: number, c: number) => (nbr.get(a) ?? nbr.set(a, new Set()).get(a)!).add(c);
+      const inChest = (i: number) => sim[i] && !pinned[i] && !armOf(i) && Q[i * 3 + 2] > b.L.torsoZ && Q[i * 3 + 1] > yA && Q[i * 3 + 1] < yB && Math.abs(Q[i * 3]) < b.L.shoulderX * 1.15;
+      for (let f = 0; f < F.length; f += 4) for (let k = 0; k < 4; k++) { const a = F[f + k], c = F[f + ((k + 1) % 4)]; if (sim[a] && sim[c]) { add(a, c); add(c, a); } }
+      const chest = [...nbr.keys()].filter(inChest);
+      for (let pass = 0; pass < 4; pass++) { const Nn = vertexNormals(mesh), O = Q.slice();
+        for (const i of chest) {
+          const r1 = nbr.get(i)!, far = new Set<number>(); for (const j of r1) for (const k of nbr.get(j) ?? []) { if (k !== i && !r1.has(k)) far.add(k); for (const k2 of nbr.get(k) ?? []) if (k2 !== i && !r1.has(k2)) far.add(k2); }
+          if (far.size < 10) continue;
+          const n: Vec3 = [Nn[i * 3], Nn[i * 3 + 1], Nn[i * 3 + 2]], up: Vec3 = Math.abs(n[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], e1 = v3.norm(v3.sub(up, v3.scale(n, v3.dot(up, n)))), e2: Vec3 = [n[1] * e1[2] - n[2] * e1[1], n[2] * e1[0] - n[0] * e1[2], n[0] * e1[1] - n[1] * e1[0]];
+          const M = Array.from({ length: 6 }, () => new Float64Array(7));
+          for (const j of far) { const d: Vec3 = [O[j * 3] - O[i * 3], O[j * 3 + 1] - O[i * 3 + 1], O[j * 3 + 2] - O[i * 3 + 2]], u = v3.dot(d, e1), v = v3.dot(d, e2), w = v3.dot(d, n), bs = [u * u, u * v, v * v, u, v, 1]; for (let r = 0; r < 6; r++) { for (let c = 0; c < 6; c++) M[r][c] += bs[r] * bs[c]; M[r][6] += bs[r] * w; } }
+          for (let r = 0; r < 6; r++) M[r][r] += 1e-9;
+          for (let c = 0; c < 6; c++) { let pv = c; for (let r = c + 1; r < 6; r++) if (Math.abs(M[r][c]) > Math.abs(M[pv][c])) pv = r; [M[c], M[pv]] = [M[pv], M[c]]; const dv = M[c][c] || 1e-12; for (let r = 0; r < 6; r++) if (r !== c) { const k = M[r][c] / dv; for (let q = c; q <= 6; q++) M[r][q] -= k * M[c][q]; } }
+          const lift = clamp(M[5][6] / (M[5][5] || 1e-12), -cm(1), cm(1));
+          for (let d = 0; d < 3; d++) Q[i * 3 + d] = O[i * 3 + d] + n[d] * lift * 0.85;
+        } } }
     // The held cloth (yoke, neckline, sleeve heads) is lifted clear of the skin too: the finer mesh rounds off over
     // ridges like the top of the shoulder, and skin must not show through beside the collar.
     { const col = surface(), CP = col.P, CN = col.N, want = cm(0.3);

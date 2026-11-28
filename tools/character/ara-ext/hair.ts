@@ -157,17 +157,24 @@ function flow(h: Head, b: Body, reach: ReturnType<typeof torsoReach>, p0: Vec3, 
   let p = p0, v = v3.norm(v0);
   const lift = cm(f.lift), stiff = f.stiff ?? 0;
   for (let k = 1; k <= steps; k++) {
-    v = v3.norm(v3.add(v, [0, -(0.22 + k * 0.07) * (1 - stiff), 0]));
+    // Hair is heavy: it turns down within a finger's length of the scalp instead of standing out from it.
+    v = v3.norm(v3.add(v, [0, -(0.42 + k * 0.12) * (1 - stiff), 0]));
     // Below the jaw, hair gathers behind the shoulders (or in front of them) instead of lying along their tops.
-    if (!fringe && p[1] < h.C[1] - h.H * 0.55 && p[1] > b.L.neckY - cm(9)) { const fwd = p0[2] > h.C[2] + h.D * 0.45 ? 1 : -1; v = v3.norm([v[0] - Math.sign(p[0]) * 0.22 * Math.min(1, Math.abs(p[0]) / (h.W * 0.6)), v[1], v[2] + fwd * 0.3]); }
+    if (!fringe && p[1] < h.C[1] - h.H * 0.55 && p[1] > b.L.neckY - cm(9)) { const fwd = p0[2] > h.C[2] + h.D * 0.45 ? 1 : -1; v = v3.norm([v[0] - Math.sign(p[0]) * 0.07 * Math.min(1, Math.abs(p[0]) / (h.W * 0.6)), v[1], v[2] + fwd * 0.3]); }
     p = v3.madd(p, v, ds);
     // Rest on the skull.
     const e: Vec3 = [(p[0] - h.C[0]) / (h.W + lift), (p[1] - h.C[1]) / (h.H + lift), (p[2] - h.C[2]) / (h.D + lift)], m = Math.hypot(e[0], e[1], e[2]);
     if (m < 1 && p[1] > h.C[1] - h.H * 0.75) p = [h.C[0] + (p[0] - h.C[0]) / m, h.C[1] + (p[1] - h.C[1]) / m, h.C[2] + (p[2] - h.C[2]) / m];
     // Keep the face clear: hair in front of it parts to the sides (a fringe stops above the brows instead).
-    if (!fringe && p[2] > h.C[2] + h.D * 0.3 && p[1] < h.C[1] + h.H * 0.62 && Math.abs(p[0]) < h.W * 0.97) p = [side * h.W * (0.97 + 0.04 * rnd(i, 7)), p[1], p[2]];
-    // Rest on the shoulders, chest and back.
-    if (p[1] < b.L.neckY + cm(3)) { const dx = p[0], dz = p[2] - b.L.torsoZ, r = Math.hypot(dx, dz) || 1e-6, R = reach(p[1], dx, dz); if (r < R) p = [(dx / r) * R, p[1], b.L.torsoZ + (dz / r) * R]; }
+    if (!fringe && p[2] > h.C[2] + h.D * 0.3 && p[1] < h.C[1] + h.H * 0.62 && p[1] > h.C[1] - h.H * 1.05 && Math.abs(p[0]) < h.W * 0.97) p = [side * h.W * (0.97 + 0.04 * rnd(i, 7)), p[1], p[2]];
+    // Past the chin the two sides are free to close in a little: locks fan across the chest instead of hanging as two cords.
+    if (!fringe && p[1] <= h.C[1] - h.H * 1.05 && p[2] > b.L.torsoZ && Math.abs(p[0]) > h.W * (0.45 + 0.5 * rnd(i, 9))) v = v3.norm([v[0] - side * 0.07, v[1], v[2]]);
+    // Hanging hair stays close: no wider than the head beside the face and neck, a little wider once it is past the
+    // shoulders. (Styles with body to them are allowed more.)
+    if (!fringe && p[1] < h.C[1]) { const wide = h.W * (1.1 + 0.09 * f.lift) + cm(0.5) + cm(1.6) * smooth(b.L.neckY - cm(2), b.L.neckY - cm(16), p[1]); if (Math.abs(p[0]) > wide) { p = [Math.sign(p[0]) * (wide + (Math.abs(p[0]) - wide) * 0.15), p[1], p[2]]; v = v3.norm([v[0] * 0.3, v[1], v[2]]); } }
+    // Rest on the chest and back: hair falls in front of the shoulders or behind them, not out along their tops.
+    if (p[1] < b.L.neckY + cm(3)) { const dx = p[0], dz = p[2] - b.L.torsoZ, r = Math.hypot(dx, dz) || 1e-6, R = reach(p[1], dx, dz);
+      if (r < R) { const fwd = p0[2] > h.C[2] + h.D * 0.45 ? 1 : -1, z2 = Math.sqrt(Math.max(0, R * R - dx * dx)); p = z2 > cm(1.5) ? [dx, p[1], b.L.torsoZ + fwd * z2] : [(dx / r) * R, p[1], b.L.torsoZ + (dz / r) * R]; } }
     path.push(p);
   }
   if (!f.wave) return path;
@@ -226,9 +233,9 @@ function loose(h: Head, b: Body, n: number, f: Flow, minY = -0.12): PolyMesh[] {
   spread(h, n, minY).forEach((d, i) => {
     const r = root(h, d), front = d[2] > 0.3 && d[1] < 0.93, side = (f.sweep ? Math.sign(f.sweep) : 0) || (Math.abs(d[0]) > 0.04 ? Math.sign(d[0]) : i % 2 ? 1 : -1);
     const fringe = !!f.fringe && front && Math.abs(d[0]) < 0.62;
-    const comb: Vec3 = fringe ? [(f.sweep ?? 0) * 0.9, -0.35, 0.75] : [d[0] * 0.7 + side * (front ? 0.55 : 0.1) + (f.sweep ?? 0) * 0.4, -0.45, d[2] * 0.35 - (f.back ?? 0.25)];
+    const comb: Vec3 = fringe ? [(f.sweep ?? 0) * 0.9, -0.35, 0.75] : [d[0] * 0.4 + side * (front ? 0.5 : 0.05) + (f.sweep ?? 0) * 0.4, -0.6, d[2] * 0.35 - (f.back ?? 0.25)];
     const length = fringe ? cm(f.fringe! * (0.85 + 0.3 * rnd(i, 5))) : f.len[0] + (f.len[1] - f.len[0]) * rnd(i, 1);
-    const path = flow(h, b, reach, v3.madd(r.p, r.n, -cm(0.3)), v3.add(v3.scale(r.n, 0.55 + f.lift * 0.12), v3.norm(comb)), length, fringe ? { ...f, wave: (f.wave ?? 0) * 0.4 } : f, side, i, fringe);
+    const path = flow(h, b, reach, v3.madd(r.p, r.n, -cm(0.3)), v3.add(v3.scale(r.n, 0.28 + f.lift * 0.14), v3.norm(comb)), length, fringe ? { ...f, wave: (f.wave ?? 0) * 0.4 } : f, side, i, fringe);
     out.push(f.tube ? strand(path, h, f.width * (0.8 + 0.4 * rnd(i, 2)), f.thick) : cards(path, h, f.width * (0.8 + 0.4 * rnd(i, 2)), f.thick, i, f.coil ? 2 : 3));
   });
   return out;

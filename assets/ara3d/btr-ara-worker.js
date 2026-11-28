@@ -57641,12 +57641,12 @@ function sA(e, t, n, r, i, a, o, s, c, l) {
 	for (let i = 1; i <= u; i++) {
 		if (m = z.norm(z.add(m, [
 			0,
-			-(.22 + i * .07) * (1 - g),
+			-(.42 + i * .12) * (1 - g),
 			0
 		])), !l && p[1] < e.C[1] - e.H * .55 && p[1] > t.L.neckY - R(9)) {
 			let t = r[2] > e.C[2] + e.D * .45 ? 1 : -1;
 			m = z.norm([
-				m[0] - Math.sign(p[0]) * .22 * Math.min(1, Math.abs(p[0]) / (e.W * .6)),
+				m[0] - Math.sign(p[0]) * .07 * Math.min(1, Math.abs(p[0]) / (e.W * .6)),
 				m[1],
 				m[2] + t * .3
 			]);
@@ -57656,22 +57656,45 @@ function sA(e, t, n, r, i, a, o, s, c, l) {
 			(p[0] - e.C[0]) / (e.W + h),
 			(p[1] - e.C[1]) / (e.H + h),
 			(p[2] - e.C[2]) / (e.D + h)
-		], o = Math.hypot(a[0], a[1], a[2]);
-		if (o < 1 && p[1] > e.C[1] - e.H * .75 && (p = [
-			e.C[0] + (p[0] - e.C[0]) / o,
-			e.C[1] + (p[1] - e.C[1]) / o,
-			e.C[2] + (p[2] - e.C[2]) / o
-		]), !l && p[2] > e.C[2] + e.D * .3 && p[1] < e.C[1] + e.H * .62 && Math.abs(p[0]) < e.W * .97 && (p = [
+		], u = Math.hypot(a[0], a[1], a[2]);
+		if (u < 1 && p[1] > e.C[1] - e.H * .75 && (p = [
+			e.C[0] + (p[0] - e.C[0]) / u,
+			e.C[1] + (p[1] - e.C[1]) / u,
+			e.C[2] + (p[2] - e.C[2]) / u
+		]), !l && p[2] > e.C[2] + e.D * .3 && p[1] < e.C[1] + e.H * .62 && p[1] > e.C[1] - e.H * 1.05 && Math.abs(p[0]) < e.W * .97 && (p = [
 			s * e.W * (.97 + .04 * Zk(c, 7)),
 			p[1],
 			p[2]
-		]), p[1] < t.L.neckY + R(3)) {
-			let e = p[0], r = p[2] - t.L.torsoZ, i = Math.hypot(e, r) || 1e-6, a = n(p[1], e, r);
-			i < a && (p = [
-				e / i * a,
+		]), !l && p[1] <= e.C[1] - e.H * 1.05 && p[2] > t.L.torsoZ && Math.abs(p[0]) > e.W * (.45 + .5 * Zk(c, 9)) && (m = z.norm([
+			m[0] - s * .07,
+			m[1],
+			m[2]
+		])), !l && p[1] < e.C[1]) {
+			let n = e.W * (1.1 + .09 * o.lift) + R(.5) + R(1.6) * Yk(t.L.neckY - R(2), t.L.neckY - R(16), p[1]);
+			Math.abs(p[0]) > n && (p = [
+				Math.sign(p[0]) * (n + (Math.abs(p[0]) - n) * .15),
 				p[1],
-				t.L.torsoZ + r / i * a
-			]);
+				p[2]
+			], m = z.norm([
+				m[0] * .3,
+				m[1],
+				m[2]
+			]));
+		}
+		if (p[1] < t.L.neckY + R(3)) {
+			let i = p[0], a = p[2] - t.L.torsoZ, o = Math.hypot(i, a) || 1e-6, s = n(p[1], i, a);
+			if (o < s) {
+				let n = r[2] > e.C[2] + e.D * .45 ? 1 : -1, c = Math.sqrt(Math.max(0, s * s - i * i));
+				p = c > R(1.5) ? [
+					i,
+					p[1],
+					t.L.torsoZ + n * c
+				] : [
+					i / o * s,
+					p[1],
+					t.L.torsoZ + a / o * s
+				];
+			}
 		}
 		f.push(p);
 	}
@@ -57763,10 +57786,10 @@ function uA(e, t, n, r, i = -.12) {
 			-.35,
 			.75
 		] : [
-			n[0] * .7 + l * (c ? .55 : .1) + (r.sweep ?? 0) * .4,
-			-.45,
+			n[0] * .4 + l * (c ? .5 : .05) + (r.sweep ?? 0) * .4,
+			-.6,
 			n[2] * .35 - (r.back ?? .25)
-		], f = u ? R(r.fringe * (.85 + .3 * Zk(i, 5))) : r.len[0] + (r.len[1] - r.len[0]) * Zk(i, 1), p = sA(e, t, a, z.madd(s.p, s.n, -R(.3)), z.add(z.scale(s.n, .55 + r.lift * .12), z.norm(d)), f, u ? {
+		], f = u ? R(r.fringe * (.85 + .3 * Zk(i, 5))) : r.len[0] + (r.len[1] - r.len[0]) * Zk(i, 1), p = sA(e, t, a, z.madd(s.p, s.n, -R(.3)), z.add(z.scale(s.n, .28 + r.lift * .14), z.norm(d)), f, u ? {
 			...r,
 			wave: (r.wave ?? 0) * .4
 		} : r, l, i, u);
@@ -58377,9 +58400,9 @@ function vA(e, t, n) {
 		}
 	}, M = e.slice();
 	for (let t = 0; t < n.steps; t++) {
-		for (let t of T) for (let n = 0; n < 3; n++) {
-			let r = e[t * 3 + n], i = (r - M[t * 3 + n]) * .9;
-			M[t * 3 + n] = r, e[t * 3 + n] = r + i - (n === 1 ? .0032666666666666664 : 0);
+		for (let t of T) for (let r = 0; r < 3; r++) {
+			let i = e[t * 3 + r], a = (i - M[t * 3 + r]) * .9;
+			M[t * 3 + r] = i, e[t * 3 + r] = i + a - (r === 1 ? .0032666666666666664 * (n.weight ? n.weight[t] : 1) : 0);
 		}
 		t % 4 == 0 && E();
 		for (let e = 0; e < n.iters; e++) O(), j(), D(.35, e === n.iters - 1 ? M : null);
@@ -58431,7 +58454,7 @@ var yA = R(5.5), bA = -.2, xA = .5, SA = {
 		neckRib: !1,
 		hood: !0,
 		pouch: !0,
-		fit: .68,
+		fit: .8,
 		waistCuff: !0
 	},
 	longsleeve: {
@@ -58458,18 +58481,18 @@ var yA = R(5.5), bA = -.2, xA = .5, SA = {
 		steps: 140
 	},
 	crewneck: {
-		round: .04,
+		round: .03,
 		length: 1.03,
-		sleeveRound: 1.08,
-		sleeveLength: 1.07,
+		sleeveRound: 1.04,
+		sleeveLength: 1.04,
 		bend: .22,
 		steps: 150
 	},
 	hoodie: {
-		round: .08,
-		length: 1.05,
-		sleeveRound: 1.1,
-		sleeveLength: 1.09,
+		round: .05,
+		length: 1.04,
+		sleeveRound: 1.06,
+		sleeveLength: 1.05,
 		bend: .3,
 		steps: 150
 	},
@@ -58500,7 +58523,7 @@ function EA(e) {
 	}
 	let o = Float32Array.from(n), s = (e) => {
 		let r = t.info[e];
-		return !!r && G(r) && r.tt > .5 && r.tt < .9 && n[e * 3 + 2] > t.L.torsoZ;
+		return !!r && G(r) && r.tt > .45 && r.tt < .92 && n[e * 3 + 2] > t.L.torsoZ;
 	};
 	{
 		let e = Array.from({ length: r }, () => []);
@@ -58508,7 +58531,7 @@ function EA(e) {
 			let i = a[n + r], o = a[n + (r + 1) % 4];
 			i < t.info.length && o < t.info.length && (e[i].push(o), e[o].push(i));
 		}
-		for (let n = 0; n < 6; n++) {
+		for (let n = 0; n < 16; n++) {
 			let n = o.slice();
 			for (let i = 0; i < Math.min(r, t.info.length); i++) if (!(!s(i) || e[i].length < 3)) for (let t = 0; t < 3; t++) {
 				let r = 0;
@@ -58565,17 +58588,30 @@ function DA(e, t, n, r, i, a = 0) {
 			samples: 96,
 			offset: 0
 		}), r = s.slice();
-		if (n) for (let e = 0; e < 96; e++) {
-			let t = -Math.PI + 2 * Math.PI * e / 96, o = ht(n, [
-				i[0],
-				d,
-				i[1]
-			], [
-				Math.sin(t),
-				0,
-				Math.cos(t)
-			]);
-			o !== null && (o >= s[e] && (s[e] = o, c[e] = d), r[e] = o + (s[e] - o) * (1 - a * (Math.abs(t) < 1.1 ? .4 + .6 * wA((c[e] - d) / R(8)) : 1)));
+		if (n) {
+			let e = (/* @__PURE__ */ new Float32Array(96)).fill(-1);
+			for (let t = 0; t < 96; t++) {
+				let r = -Math.PI + 2 * Math.PI * t / 96, a = ht(n, [
+					i[0],
+					d,
+					i[1]
+				], [
+					Math.sin(r),
+					0,
+					Math.cos(r)
+				]);
+				a !== null && (e[t] = a, a >= s[t] && (s[t] = a, c[t] = d));
+			}
+			for (let t = 0; t < 96; t++) {
+				if (e[t] < 0) continue;
+				let n = 0, i = 0;
+				for (let e = -8; e <= 8; e++) {
+					let r = 9 - Math.abs(e);
+					n += c[(t + e + 96) % 96] * r, i += r;
+				}
+				let o = -Math.PI + 2 * Math.PI * t / 96, l = wA((1.3 - Math.abs(o)) / .5), u = .4 + .6 * wA((n / i - d) / R(8));
+				r[t] = e[t] + (s[t] - e[t]) * (1 - a * (1 + (u - 1) * l));
+			}
 		}
 		l.push(r.map((e, t) => Math.max(r[t], (r[(t + 1) % 96] + r[(t + 96 - 1) % 96]) / 2)));
 	}
@@ -58828,7 +58864,7 @@ function MA(e, t, n) {
 	for (let e = 1; e <= ie; e++) {
 		let n = e / ie;
 		for (let r of te) {
-			let i = j(r), o = D[r * 3 + 1], s = o + (h + (a || S ? 0 : R(.3) * Math.sin(i * 3 + 1.1) + R(.2) * Math.sin(i * 8 + .3)) - o) * n, c = a || S ? 0 : R(.25) * n + R(.6) * n * (Math.sin(i * 5 + .4) + .55 * Math.sin(i * 9 + 1.9) + .3 * Math.sin(i * 14 + .2)), l = Math.max(x(s, i) + (a ? f : R(.9)), x(s, i) + y + c + (t.layered.bottom && !a ? R(.2) * n : 0)), u = (ie - e) * ae, d = S ? w(s, i) + (Math.max(l, w(s, i)) - w(s, i)) * wA((u - yA) / R(3)) : l, p = [
+			let i = j(r), o = D[r * 3 + 1], s = o + (h + (a || S ? 0 : R(.3) * Math.sin(i * 3 + 1.1) + R(.2) * Math.sin(i * 8 + .3)) - o) * n, c = a || S ? 0 : R(.25) * n + R(.6) * n * (Math.sin(i * 5 + .4) + .55 * Math.sin(i * 9 + 1.9) + .3 * Math.sin(i * 14 + .2)), l = Math.max(x(s, i) + (a ? f : R(.9)), x(s, i) + y + c + (t.layered.bottom && !a ? R(.2) * n : 0)), u = (ie - e) * ae, d = S ? w(s, i) + (Math.max(l, w(s, i)) - w(s, i)) * wA((u - yA) / R(6)) : l, p = [
 				b[0] + Math.sin(i) * d,
 				s,
 				b[1] + Math.cos(i) * d
@@ -59032,11 +59068,13 @@ function MA(e, t, n) {
 				n[r * 3] = b[0] + a * l, n[r * 3 + 2] = b[1] + o * l;
 			};
 		}
+		let D = Float32Array.from({ length: l }, (e, t) => f(t) ? .3 : 1);
 		vA(c, Ae.faceVerts, {
 			sim: m,
 			pinned: g,
 			rest: T,
 			keepOut: E,
+			weight: D,
 			collider: s(),
 			margin: R(.6),
 			steps: u.steps,
@@ -59044,25 +59082,69 @@ function MA(e, t, n) {
 			bend: u.bend
 		});
 		{
-			let e = Ae.faceVerts, t = /* @__PURE__ */ new Map(), n = W(r, .5), i = W(r, .9), a = (e) => m[e] && !g[e] && !f(e) && c[e * 3 + 2] > r.L.torsoZ && c[e * 3 + 1] > n && c[e * 3 + 1] < i && Math.abs(c[e * 3]) < r.L.shoulderX * .85;
-			for (let n = 0; n < e.length; n += 4) for (let r = 0; r < 4; r++) {
-				let i = e[n + r], o = e[n + (r + 1) % 4];
-				m[i] && m[o] && (a(i) && (t.get(i) ?? t.set(i, /* @__PURE__ */ new Set()).get(i)).add(o), a(o) && (t.get(o) ?? t.set(o, /* @__PURE__ */ new Set()).get(o)).add(i));
+			let e = Ae.faceVerts, t = /* @__PURE__ */ new Map(), n = W(r, .5), i = W(r, .9), a = (e, n) => (t.get(e) ?? t.set(e, /* @__PURE__ */ new Set()).get(e)).add(n), o = (e) => m[e] && !g[e] && !f(e) && c[e * 3 + 2] > r.L.torsoZ && c[e * 3 + 1] > n && c[e * 3 + 1] < i && Math.abs(c[e * 3]) < r.L.shoulderX * 1.15;
+			for (let t = 0; t < e.length; t += 4) for (let n = 0; n < 4; n++) {
+				let r = e[t + n], i = e[t + (n + 1) % 4];
+				m[r] && m[i] && (a(r, i), a(i, r));
 			}
-			let o = Fe(Ae);
-			for (let e = 0; e < 72; e++) {
-				e % 8 == 7 && (o = Fe(Ae));
-				let n = c.slice();
-				for (let [e, r] of t) {
-					if (r.size < 3) continue;
-					let t = [
-						0,
+			let s = [...t.keys()].filter(o);
+			for (let e = 0; e < 4; e++) {
+				let e = Fe(Ae), n = c.slice();
+				for (let r of s) {
+					let i = t.get(r), a = /* @__PURE__ */ new Set();
+					for (let e of i) for (let n of t.get(e) ?? []) {
+						n !== r && !i.has(n) && a.add(n);
+						for (let e of t.get(n) ?? []) e !== r && !i.has(e) && a.add(e);
+					}
+					if (a.size < 10) continue;
+					let o = [
+						e[r * 3],
+						e[r * 3 + 1],
+						e[r * 3 + 2]
+					], s = Math.abs(o[1]) > .9 ? [
+						1,
 						0,
 						0
-					];
-					for (let e of r) for (let i = 0; i < 3; i++) t[i] += n[e * 3 + i] / r.size;
-					let i = (t[0] - n[e * 3]) * o[e * 3] + (t[1] - n[e * 3 + 1]) * o[e * 3 + 1] + (t[2] - n[e * 3 + 2]) * o[e * 3 + 2];
-					for (let t = 0; t < 3; t++) c[e * 3 + t] += o[e * 3 + t] * i * (i > 0 ? .9 : .6);
+					] : [
+						0,
+						1,
+						0
+					], l = z.norm(z.sub(s, z.scale(o, z.dot(s, o)))), u = [
+						o[1] * l[2] - o[2] * l[1],
+						o[2] * l[0] - o[0] * l[2],
+						o[0] * l[1] - o[1] * l[0]
+					], d = Array.from({ length: 6 }, () => /* @__PURE__ */ new Float64Array(7));
+					for (let e of a) {
+						let t = [
+							n[e * 3] - n[r * 3],
+							n[e * 3 + 1] - n[r * 3 + 1],
+							n[e * 3 + 2] - n[r * 3 + 2]
+						], i = z.dot(t, l), a = z.dot(t, u), s = z.dot(t, o), c = [
+							i * i,
+							i * a,
+							a * a,
+							i,
+							a,
+							1
+						];
+						for (let e = 0; e < 6; e++) {
+							for (let t = 0; t < 6; t++) d[e][t] += c[e] * c[t];
+							d[e][6] += c[e] * s;
+						}
+					}
+					for (let e = 0; e < 6; e++) d[e][e] += 1e-9;
+					for (let e = 0; e < 6; e++) {
+						let t = e;
+						for (let n = e + 1; n < 6; n++) Math.abs(d[n][e]) > Math.abs(d[t][e]) && (t = n);
+						[d[e], d[t]] = [d[t], d[e]];
+						let n = d[e][e] || 1e-12;
+						for (let t = 0; t < 6; t++) if (t !== e) {
+							let r = d[t][e] / n;
+							for (let n = e; n <= 6; n++) d[t][n] -= r * d[e][n];
+						}
+					}
+					let f = Ud(d[5][6] / (d[5][5] || 1e-12), -R(1), R(1));
+					for (let e = 0; e < 3; e++) c[r * 3 + e] = n[r * 3 + e] + o[e] * f * .85;
 				}
 			}
 		}
@@ -59092,12 +59174,12 @@ function MA(e, t, n) {
 			for (let n = 0; n < 3; n++) c[e.i * 3 + n] = c[e.a * 3 + n] + t[0][n] * e.c[0] + t[1][n] * e.c[1] + t[2][n] * e.c[2];
 		}
 		_ = Fe(Ae);
-		let D = (e, t, n) => {
+		let O = (e, t, n) => {
 			let r = Ye(e, t, n);
 			return (1 - Math.abs(2 * r - 1)) ** 2;
 		};
 		for (let e = 0; e < l; e++) {
-			let t = c[e * 3], n = c[e * 3 + 1], s = c[e * 3 + 2], l = o[e * 3] > .5, u = R(.1) * (D(t * 4.3 + 2, n * 3.1, s * 4.3) - .3) * wA((r.L.neckY - R(2.5) - n) / R(5));
+			let t = c[e * 3], n = c[e * 3 + 1], s = c[e * 3 + 2], l = o[e * 3] > .5, u = R(.1) * (O(t * 4.3 + 2, n * 3.1, s * 4.3) - .3) * wA((r.L.neckY - R(2.5) - n) / R(5));
 			f(e) ? !i.long && !l && Math.abs(p(e) - .41000000000000003) < .02 && (u -= R(.1)) : !S && !l && Math.abs(o[e * 3 + 1] - R(2)) < R(.3) && (u -= R(.1)), u = (u - R(.18) * a[e * 3 + 2]) * (l ? -1 : 1), c[e * 3] += _[e * 3] * u, c[e * 3 + 1] += _[e * 3 + 1] * u, c[e * 3 + 2] += _[e * 3 + 2] * u;
 		}
 	}

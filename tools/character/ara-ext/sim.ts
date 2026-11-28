@@ -18,6 +18,8 @@ export interface SettleOpts {
   margin: number;
   steps: number;
   iters: number;
+  /** How much of its weight each vertex feels (default 1). */
+  weight?: Float32Array;
   /** Anything else a point of cloth must stay clear of (moves it in place). */
   keepOut?: (Q: Float32Array, i: number) => void;
   /** Bending resistance, 0..1: higher gives broader, softer folds. */
@@ -113,7 +115,7 @@ export function settle(Q: Float32Array, quads: Uint32Array, o: SettleOpts): void
   };
   const prev = Q.slice(), g = 98 / 3600 * 0.12, damp = 0.9;
   for (let s = 0; s < o.steps; s++) {
-    for (const i of free) for (let d = 0; d < 3; d++) { const p = Q[i * 3 + d], v = (p - prev[i * 3 + d]) * damp; prev[i * 3 + d] = p; Q[i * 3 + d] = p + v - (d === 1 ? g : 0); }
+    for (const i of free) for (let d = 0; d < 3; d++) { const p = Q[i * 3 + d], v = (p - prev[i * 3 + d]) * damp; prev[i * 3 + d] = p; Q[i * 3 + d] = p + v - (d === 1 ? g * (o.weight ? o.weight[i] : 1) : 0); }
     if (s % 4 === 0) refresh();
     for (let it = 0; it < o.iters; it++) { solve(); tether(); contact(0.35, it === o.iters - 1 ? prev : null); }
   }

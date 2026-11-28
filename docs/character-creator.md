@@ -222,3 +222,10 @@ body measurements of a reference wearer per size, to replace the "modelled fit" 
 - `Cut.waistCuff` (`cut.ts`): the bottom 5.5 cm of the top is gathered to a rib band that hugs whatever it goes round (the body, or the trousers under it). The cloth is held inside the cuff during settling, so the body of the garment blouses over it. The hoodie has it; its pouch sits above the cuff.
 - New cut `longsleeve` (`btr_longsleeve`): a close-fitting long-sleeve jersey top with rib collar, rib wrist cuffs and the same waist cuff.
 - `assets/wardrobe/manifest.json`: construction `longsleeve` and products `warlord-longsleeve`, `eternal-thermal`, `adonai-tee` were added by hand (they were in `unassigned`). They are worn as the plain cut: their own artwork is not bound, and `tools/wardrobe/bind-wearable.ts` does not know this construction, so regenerating the manifest with it will drop these entries until it is taught.
+
+## Update: narrower long hair; hoodie and crewneck body
+
+- Long hair (`hair.ts`, `flow`): locks turn down close to the scalp, stay within about head width beside the face and neck, and fall in front of the shoulders or behind them instead of out along their tops; past the chin the front locks fan slightly across the chest.
+- Hoodie and crewneck: less slack in body and sleeves; sleeves feel only part of their weight while settling (they are cut for an arm at the side, but settle on the raised arm of the rest pose); the hoodie is cut closer and blouses over its cuff in a longer, rounder curve.
+- Chest: the starting shape no longer jumps from one column of cloth to the next below the chest (that jump was being cut into the cloth); chest vertices are set onto a fitted curved surface instead of plain smoothing; the surface the cloth rests on is evened out more under the chest.
+- Known gap: a faint V-shaped crease remains under each chest point on long-sleeved tops.
