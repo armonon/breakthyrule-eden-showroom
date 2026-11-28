@@ -127,10 +127,13 @@ export function createFarmers({ scene, physics, world, cow, blood, onEvent, targ
       // On foot the ninja is a small dark shape: seen from less far (less still when crouched), heard only by how he moves.
       // Someone busy at his post (talking, smoking, leaning) sees less far until something has caught his attention.
       const busy = f.act && f.state === 'patrol' && f.alert < .3 && f.atPost ? S.distracted : 1;
-      const range = (foot ? SEE * (c.crouched ? .5 : .8) : SEE) * busy;
-      const sees = live && !c.hidden && dist < range && facing > SEE_COS && !(foot && world.sightBlocked?.(f.p.x, f.p.z, c.x, c.z));
+      // In a cardboard box: still, it is just a box; on the move, only someone close notices that boxes do not walk.
+      const boxMove = c.boxed && !c.hidden ? TUNE.boxes.sightMoving : 1;
+      const range = (foot ? SEE * (c.crouched ? .5 : .8) : SEE) * busy * boxMove;
+      // Hidden (hay, a bush, a box, long grass) until someone walks right into you.
+      const sees = live && (!c.hidden || dist < 1.3) && dist < range && facing > SEE_COS && !(foot && world.sightBlocked?.(f.p.x, f.p.z, c.x, c.z));
       const hears = live && !c.hidden && (foot ? dist < HEAR * 1.25 * (c.noise || 0) : dist < HEAR * (c.charging || c.skid > .4 ? 1.6 : Math.abs(c.speed) > 6 ? 1 : .45));
-      if (sees || hears) { f.alert = Math.min(1, f.alert + dt * (sees ? (foot ? (c.crouched ? .55 : 1) * (1.7 - dist / range) : 1.8) : .9)); f.seenAt = time; f.heard = { x: c.x, z: c.z, at: time }; } else if (time - f.seenAt > (c.hidden ? 1.5 : 4)) f.alert = Math.max(0, f.alert - dt * (c.hidden ? .6 : .3));
+      if (sees || hears) { f.alert = Math.min(1, f.alert + dt * (sees ? (foot ? (c.crouched ? .55 : 1) * (1.7 - dist / range) * (c.boxed ? TUNE.boxes.alertMoving : 1) : 1.8) : .9)); f.seenAt = time; f.heard = { x: c.x, z: c.z, at: time }; } else if (time - f.seenAt > (c.hidden ? 1.5 : 4)) f.alert = Math.max(0, f.alert - dt * (c.hidden ? .6 : .3));
       // A body on the ground, seen: whoever finds it knows something is wrong (a quiet takedown is only quiet until then).
       // An opened pen gate, seen: he goes to look (a broken one means trouble at once).
       if (live && (f.state === 'patrol' || f.state === 'search')) for (const g of world.gates || []) if (g.open && !(f.gatesSeen ||= new Set()).has(g.id)) {
@@ -206,7 +209,9 @@ export function createFarmers({ scene, physics, world, cow, blood, onEvent, targ
       // Pose: the character animates itself from how fast its root is moving; the fork comes up in a chase.
       if (live && f.state === 'chase' && dist < 1.9 && f.strike > 1.25) f.person?.motion.play?.('swingA', { fade: .06, speed: 1.5, mask: 'upper' });
       f.group.position.set(f.p.x, 0, f.p.z); f.group.rotation.y = -f.yaw;
-      if (f.person) { if (f.shadowed !== f.person.skeleton && f.person.skeleton) { f.shadowed = f.person.skeleton; f.person.root.traverse(o => { if (o.isSkinnedMesh) o.castShadow = true; }); } f.person.motion.update(dt); }
+      // Far from the action, a person's pose is worked out every third frame (with the time saved up), not every frame.
+      if (f.person) { if (f.shadowed !== f.person.skeleton && f.person.skeleton) { f.shadowed = f.person.skeleton; f.person.root.traverse(o => { if (o.isSkinnedMesh) o.castShadow = true; }); }
+        f.lodDt = (f.lodDt || 0) + dt; f.lodN = (f.lodN || 0) + 1; if (dist < 45 || f.lodN % 3 === 0) { f.person.motion.update(f.lodDt); f.lodDt = 0; } }
       f.fork.rotation.x = f.state === 'chase' ? -.1 : .9; f.fork.position.z = -.2 - (f.strike > 1 ? (f.strike - 1) * 2.2 : 0);
     }
   }

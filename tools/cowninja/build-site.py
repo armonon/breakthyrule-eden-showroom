@@ -59,6 +59,10 @@ material('grass', 'withered_grass', 6, color=(.62, .64, .55))
 material('mud', 'brown_mud_leaves_01', 2.5, color=(.62, .56, .5), rough=.36)
 material('tracks', 'muddy_tracks', 3, color=(.7, .66, .62), rough=.5)
 material('water', None, color=(.025, .04, .045), rough=.03, metal=0)
+material('container_red', 'corrugated_iron_02', 1.6, color=(.62, .2, .14), rough=.55)
+material('container_blue', 'corrugated_iron_02', 1.6, color=(.2, .32, .46), rough=.55)
+material('container_green', 'corrugated_iron_02', 1.6, color=(.24, .38, .27), rough=.55)
+material('container_rust', 'rusty_corrugated_iron', 1.6, color=(.8, .7, .62))
 material('road', 'asphalt_02', 4) if os.path.exists(f'{WORK}/tex/asphalt_02-diff.jpg') else material('road', 'hangar_concrete_floor', 4, color=(.55, .55, .55))
 material('gravel', 'gravel_floor_02', 3, color=(.6, .6, .6))
 material('apron', 'hangar_concrete_floor', 4, color=(.85, .84, .82))
@@ -96,18 +100,39 @@ def gen_textures():
     from PIL import Image, ImageFilter
     g = f'{WORK}/gen'; os.makedirs(g, exist_ok=True)
     rnd = random.Random(3)
-    if not os.path.exists(f'{g}/hay-diff.jpg'):
-        im = Image.new('RGB', (512, 512)); px = im.load()
-        for y in range(512):
-            for x in range(512): t = rnd.random(); px[x, y] = (int(150 + 70 * t), int(120 + 60 * t), int(50 + 40 * t))
-        im = im.filter(ImageFilter.GaussianBlur(.6))
+    def straw(name, aligned, seed):
+        # Strands drawn over a golden base, each with a shadow under it and a highlight along it, wrapped so the image
+        # tiles; the stack of strands is also a height field, turned into the normal map and the occlusion.
+        if os.path.exists(f'{g}/{name}-v2'): return
+        import numpy as np
         from PIL import ImageDraw
-        d = ImageDraw.Draw(im)
-        for _ in range(2600):
-            x, y = rnd.randrange(512), rnd.randrange(512); l = rnd.randrange(8, 40); c = rnd.randrange(150, 235)
-            d.line([(x, y), (x + rnd.randrange(-6, 6), y + l)], fill=(c, int(c * .82), int(c * .38)), width=1)
-        im.save(f'{g}/hay-diff.jpg', quality=88)
-        Image.new('RGB', (4, 4), (128, 128, 255)).save(f'{g}/hay-nor.jpg'); Image.new('RGB', (4, 4), (255, 235, 0)).save(f'{g}/hay-arm.jpg')
+        N = 1024; rr = random.Random(seed)
+        col = Image.new('RGB', (N, N), (150, 118, 58)); hgt = Image.new('L', (N, N), 0)
+        dc, dh = ImageDraw.Draw(col), ImageDraw.Draw(hgt)
+        pal = [(222, 190, 112), (204, 168, 88), (236, 212, 146), (176, 140, 72), (150, 116, 56), (214, 186, 120), (190, 150, 70)]
+        for i in range(16000 if aligned else 13000):
+            x, y = rr.uniform(0, N), rr.uniform(0, N)
+            ang = (math.pi / 2 + rr.gauss(0, .12)) if aligned else rr.uniform(0, math.pi)
+            L = rr.uniform(40, 150) if aligned else rr.uniform(24, 110); w = rr.choice((2, 2, 3, 3, 4))
+            dx, dy = math.cos(ang) * L, math.sin(ang) * L
+            c = pal[rr.randrange(len(pal))]; k = rr.uniform(.85, 1.08); c = tuple(min(255, int(v * k)) for v in c)
+            h = int(60 + 190 * i / (16000 if aligned else 13000))
+            for ox in (-N, 0, N):
+                for oy in (-N, 0, N):
+                    p0, p1 = (x + ox, y + oy), (x + ox + dx, y + oy + dy)
+                    dc.line([(p0[0] + 2, p0[1] + 2), (p1[0] + 2, p1[1] + 2)], fill=(70, 52, 24), width=w + 1)
+                    dc.line([p0, p1], fill=c, width=w); dh.line([p0, p1], fill=h, width=w)
+                    if w > 2: dc.line([(p0[0] - .6, p0[1] - .6), (p1[0] - .6, p1[1] - .6)], fill=tuple(min(255, v + 28) for v in c), width=1)
+        col = col.filter(ImageFilter.GaussianBlur(.5)); col.save(f'{g}/{name}-diff.jpg', quality=90)
+        H = np.asarray(hgt.filter(ImageFilter.GaussianBlur(1.2)), dtype=np.float32) / 255.0
+        gx = (np.roll(H, -1, 1) - np.roll(H, 1, 1)) * 3.0; gy = (np.roll(H, -1, 0) - np.roll(H, 1, 0)) * 3.0
+        nz = 1.0 / np.sqrt(gx * gx + gy * gy + 1.0)
+        nor = np.stack([(-gx * nz) * .5 + .5, (gy * nz) * .5 + .5, nz * .5 + .5], -1)
+        Image.fromarray((nor * 255).astype(np.uint8)).save(f'{g}/{name}-nor.jpg', quality=92)
+        ao = np.clip(.45 + H * .8, 0, 1); rough = np.clip(.95 - H * .2, 0, 1)
+        Image.fromarray((np.stack([ao, rough, np.zeros_like(H)], -1) * 255).astype(np.uint8)).save(f'{g}/{name}-arm.jpg', quality=90)
+        open(f'{g}/{name}-v2', 'w').write('1')
+    straw('hay', False, 3); straw('bale', True, 4)
     if not os.path.exists(f'{g}/meat-diff.jpg') or True:
         im = Image.new('RGB', (512, 512)); px = im.load()
         for y in range(512):
@@ -119,13 +144,58 @@ def gen_textures():
                 f = min(1, fat); px[x, y] = (int(r + (208 - r) * f), int(gg + (180 - gg) * f), int(bb + (140 - bb) * f))
         im.filter(ImageFilter.GaussianBlur(1.1)).save(f'{g}/meat-diff.jpg', quality=88)
         Image.new('RGB', (4, 4), (128, 128, 255)).save(f'{g}/meat-nor.jpg'); Image.new('RGB', (4, 4), (255, 90, 0)).save(f'{g}/meat-arm.jpg')
-    for name in ('hay', 'meat'):
+    for name in ('hay', 'bale', 'meat'):
         for kind in ('diff', 'nor', 'arm'):
             dst = f'{WORK}/tex/{name}-{kind}.jpg'
             if os.path.exists(dst): os.remove(dst)
             os.link(f'{g}/{name}-{kind}.jpg', dst)
 gen_textures()
-material('hay', 'hay', 1.0)
+material('hay', 'hay', 1.4, normal=1.6)
+material('bale', 'bale', 1.1, normal=1.8)
+material('twine', None, color=(.62, .2, .04), rough=.55)
+material('plinth', 'concrete_wall_008', 1.5, color=(.62, .61, .58))
+# A hay bale: rounded edges, a little uneven, two bands of orange baler twine round its short way.
+def bale(x0, y0, z0, x1, y1, z1, solid=True, group='kit'):
+    rr = random.Random(int(x0 * 131 + z0 * 71 + y0 * 37))
+    c = [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2]; h = [(x1 - x0) / 2 * .985, (y1 - y0) / 2 * .97, (z1 - z0) / 2 * .985]
+    bm = bmesh.new(); bm_box(bm, c, h)
+    try: bmesh.ops.bevel(bm, geom=bm.edges[:], offset=min(h) * .3, segments=3, profile=.7, affect='EDGES')
+    except Exception as error: print('bale bevel', error)
+    for v in bm.verts: v.co += Vector((rr.uniform(-.014, .014), rr.uniform(-.014, .014), rr.uniform(-.01, .01)))
+    emit('bale', bm, 'bale', group)
+    along_x = (x1 - x0) >= (z1 - z0)
+    for t in (.3, .7):
+        if along_x:
+            xb = x0 + (x1 - x0) * t
+            box('twine', (xb - .012, y1 - .002, z0 + .05), (xb + .012, y1 + .006, z1 - .05), 'twine', group='kit', solid=False)
+            for z in (z0 - .004, z1 - .004): box('twine', (xb - .012, y0 + .05, z), (xb + .012, y1 - .05, z + .008), 'twine', group='kit', solid=False)
+        else:
+            zb = z0 + (z1 - z0) * t
+            box('twine', (x0 + .05, y1 - .002, zb - .012), (x1 - .05, y1 + .006, zb + .012), 'twine', group='kit', solid=False)
+            for x in (x0 - .004, x1 - .004): box('twine', (x, y0 + .05, zb - .012), (x + .008, y1 - .05, zb + .012), 'twine', group='kit', solid=False)
+    if solid: SOLIDS.append({'b': [round(v, 3) for v in (x0, y0, z0, x1, y1, z1)], 'w': True, 's': True})
+# A round bale lying on its side: a drum with softened shoulders.
+def rbale(a, b, r, group='kit'):
+    a, b = Vector(a), Vector(b); d = b - a; L = d.length; n = d.normalized()
+    u = n.cross(Vector((0, 1, 0)) if abs(n.y) < .9 else Vector((1, 0, 0))).normalized(); v = n.cross(u); seg = 24
+    rings = [(0, r * .82), (.07, r * .97), (.16, r), (L - .16, r), (L - .07, r * .97), (L, r * .82)]
+    bm = bmesh.new(); rv = []
+    for (t, rad) in rings: rv.append([bm.verts.new(B(a + n * t + (u * math.cos(q) + v * math.sin(q)) * rad)) for q in (i / seg * math.tau for i in range(seg))])
+    for k in range(len(rv) - 1):
+        for i in range(seg): j = (i + 1) % seg; bm.faces.new((rv[k][i], rv[k][j], rv[k + 1][j], rv[k + 1][i]))
+    bm.faces.new(rv[0][::-1]); bm.faces.new(rv[-1])
+    o = emit('round-bale', bm, 'bale', group)
+    for f in o.data.polygons: f.use_smooth = len(f.vertices) == 4   # smooth round the drum, flat ends
+# Loose straw: thin strands lying on the ground (or on a pile, `top(x, z)` its height), pointing every way.
+def straw(cx, cz, rx, rz, n, seed, top=None, y0=.02):
+    rr = random.Random(seed); bm = bmesh.new()
+    for i in range(n):
+        x, z = cx + rr.uniform(-rx, rx), cz + rr.uniform(-rz, rz); y = (top(x, z) if top else y0) + .004
+        L = rr.uniform(.1, .3); ang = rr.uniform(0, math.tau); lift = rr.uniform(0, .5) if top else rr.uniform(0, .18)
+        dx, dz, dy = math.cos(ang) * L * math.cos(lift), math.sin(ang) * L * math.cos(lift), L * math.sin(lift); w = rr.uniform(.004, .008)
+        ps = [(x - math.sin(ang) * w, y, z + math.cos(ang) * w), (x + math.sin(ang) * w, y, z - math.cos(ang) * w), (x + dx, y + dy, z + dz)]
+        bm.faces.new([bm.verts.new(B(p)) for p in ps])
+    if n: emit('straw', bm, 'hay', 'kit')
 # Blood decals (generated RGBA, alpha-blended): fresh and wet, smeared, sprayed, dripping, dried brown; pink wash water.
 def blood_textures():
     from PIL import Image, ImageDraw, ImageFilter
@@ -332,24 +402,61 @@ box('carpark', (-50, 0, -56), (-22, .018, -30), 'gravel', solid=False)
 box('farm-pad', (30, 0, 3), (96, .02, 57), 'apron', solid=False)
 box('backyard', (-46, 0, 48.5), (50, .02, 66), 'apron', solid=False)
 
+# ---- the countryside: sculpted. Rolling farmland round the site, cut into fields by hedgerows; a creek winding
+# down the east side between real banks; a pond to the west; a dirt track from the main road round to the staff
+# gate (the way you came); woodland on the hills beyond and bigger hills further out. The site and a margin round
+# it stay flat. The game gets a height map of it (site.json terrain.h) so grass and plants grow on the slopes.
+CREEK = [(300, -330), (230, -230), (175, -120), (150, -20), (165, 80), (150, 170), (95, 250), (20, 300)]
+POND = (-150, 70, 20)
+TRACK = [(5, -170), (55, -158), (112, -100), (122, -30), (116, 12), (110, 30)]
+def seg_dist(x, z, pts):
+    best = 1e9
+    for (ax, az), (bx, bz) in zip(pts, pts[1:]):
+        dx, dz = bx - ax, bz - az; t = max(0, min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))); best = min(best, math.hypot(x - ax - dx * t, z - az - dz * t))
+    return best
+def terrain_height(x, z):
+    margin = max(FX0 - 14 - x, x - FX1 - 14, FZ0 - 14 - z, z - FZ1 - 14, 0)
+    road = max(0, 1 - max(0, abs(x) - 7) / 18) if z < FZ0 else 0
+    hills = (math.sin(x * .011) * 7 + math.sin(z * .013 + 1.3) * 6 + math.sin((x + z) * .025) * 3 + math.sin(x * .05 + z * .03) * 1.2)
+    farm = (math.sin(x * .031 + 2.1) * math.sin(z * .027) * 1.1 + math.sin(x * .07 + z * .05) * .35)   # gentle swells across the fields
+    near = min(1, margin / 30) ** 1.5; far = min(1, max(0, margin - 120) / 140) ** 1.3
+    y = -.04 + near * farm * 1.4 + far * (hills + 9) * 1.15
+    y *= (1 - road * .85)
+    dc = seg_dist(x, z, CREEK)                               # the creek: a bed 2.4 m down, banks easing out over 9 m
+    if dc < 12: y -= 2.4 * (1 - smooth(min(1, max(0, dc - 2.5) / 9)))
+    dp = math.hypot(x - POND[0], z - POND[1])
+    if dp < POND[2] + 10: y -= 2.2 * (1 - smooth(min(1, max(0, dp - POND[2] * .6) / (POND[2] * .4 + 10))))
+    dt = seg_dist(x, z, TRACK)                               # the track: worn a little into the ground
+    if dt < 4 and margin > 0: y = y * (min(1, dt / 4)) - .08 * (1 - dt / 4)
+    return y
+def smooth(t): return t * t * (3 - 2 * t)
+TERRAIN = {'x0': -380.0, 'z0': -440.0, 'size': 760.0}
 def terrain():
-    N, S = 150, 720.0; bm = bmesh.new(); verts = []
-    def h(x, z):
-        inside = max(FX0 - 14 - x, x - FX1 - 14, FZ0 - 14 - z, z - FZ1 - 14, 0)
-        road = max(0, 1 - max(0, abs(x) - 7) / 18) if z < FZ0 else 0
-        hills = (math.sin(x * .011) * 7 + math.sin(z * .013 + 1.3) * 6 + math.sin((x + z) * .025) * 3 + math.sin(x * .05 + z * .03) * 1.2)
-        rise = min(1, inside / 90) ** 1.4
-        return -.04 + rise * (hills + 9) * (1 - road * .85)
+    N, S = 230, TERRAIN['size']; bm = bmesh.new(); verts = []
     for j in range(N + 1):
         row = []
         for i in range(N + 1):
-            x = -S / 2 + S * i / N; z = -S / 2 + S * j / N - 60; row.append(bm.verts.new(B((x, h(x, z), z))))
+            x = TERRAIN['x0'] + S * i / N; z = TERRAIN['z0'] + S * j / N; row.append(bm.verts.new(B((x, terrain_height(x, z), z))))
         verts.append(row)
     for j in range(N):
         for i in range(N): bm.faces.new((verts[j][i], verts[j][i + 1], verts[j + 1][i + 1], verts[j + 1][i]))
     o = emit('terrain', bm, 'grass', 'terrain')
     for p in o.data.polygons: p.use_smooth = True
-    return h
+    # Water: a ribbon down the creek and a disc in the pond, a little below the banks.
+    bm = bmesh.new(); pts = []
+    for (ax, az), (bx, bz) in zip(CREEK, CREEK[1:]):
+        n = max(2, int(math.hypot(bx - ax, bz - az) / 4))
+        for k in range(n): pts.append((ax + (bx - ax) * k / n, az + (bz - az) * k / n))
+    pts.append(CREEK[-1]); prev = None
+    for k, (x, z) in enumerate(pts):
+        nx, nz = pts[min(k + 1, len(pts) - 1)][0] - pts[max(k - 1, 0)][0], pts[min(k + 1, len(pts) - 1)][1] - pts[max(k - 1, 0)][1]; L = math.hypot(nx, nz) or 1
+        ox, oz = -nz / L * 3.6, nx / L * 3.6; y = terrain_height(x, z) + .75
+        pair = (bm.verts.new(B((x + ox, y, z + oz))), bm.verts.new(B((x - ox, y, z - oz))))
+        if prev: bm.faces.new((prev[0], prev[1], pair[1], pair[0]))
+        prev = pair
+    emit('creek', bm, 'water', 'terrain')
+    bm = bmesh.new(); bm_cyl(bm, (POND[0], terrain_height(*POND[:2]) + 1.2, POND[1]), (POND[0], terrain_height(*POND[:2]) + 1.22, POND[1]), POND[2] * .92, 40); emit('pond', bm, 'water', 'terrain')
+    return terrain_height
 terrain_h = terrain()
 
 # Perimeter fence (chain-link panels placed by the game along these runs) and its collision.
@@ -371,8 +478,8 @@ box('barrier-post', (-8.3, 0, -61.2), (-7.7, 1.1, -60.6), 'yellow')
 
 # ---- the main building
 openN = [(-4, 4, 0, 5.2), (8, 12, 1.1, 2.3, 'glass'), (14, 18, 1.1, 2.3, 'glass'), (20, 24, 1.1, 2.3, 'glass')]
-openE = [(15, 16.8, 0, 2.3), (30, 32.6, 0, 2.6)]                                # staff door, race door into the pen
-openW = [(10, 14, 1.3, 4.6), (18, 22, 1.3, 4.6), (28, 30, 2.5, 3.5, 'glass')]  # dock shutters (at dock height), a window
+openE = [(15, 16.8, 0, 2.3), (20, 21.3, 0, 1.3), (30, 32.6, 0, 2.6)]              # staff door, a crawl hole, race door into the pen
+openW = [(10, 14, 1.3, 4.6), (18, 22, 1.3, 4.6), (28, 30, 2.5, 3.5, 'glass'), (32.5, 33.8, 0, 1.3)]  # dock shutters (at dock height), a window, a crawl hole
 openS = [(-21, -17, 0, 3.4), (12, 13.6, 0, 2.3)]                                # chiller loadout, rear door
 wall('x', BZ0, BX0, BX1, H, T, 'blockwall', openN, skin=-1, name='north')
 wall('x', BZ1, BX0, BX1, H, T, 'blockwall', openS, skin=1, name='south')
@@ -538,8 +645,9 @@ for row, (z0, z1, gz, nz) in enumerate(((LANE0 - PD, LANE0, LANE0, 1), (LANE1, L
         rail_fence(x0, gz, cx - 2.5, gz, name='pen-fence'); rail_fence(cx + 2.5, gz, x1, gz, name='pen-fence')
         for gx in (cx - 2.5, cx + 2.5): box('gate-post', (gx - .12, 0, gz - .12), (gx + .12, 1.9, gz + .12), 'yellow', group='kit')
         box('trough', (x0 + 1.2, 0, far + (.5 if nz == 1 else -1.1)), (x0 + 4.2, .6, far + (1.1 if nz == 1 else -.5)), 'concrete')
-        cyl('hay', (x1 - 2.6, .7, far + nz * 2.2), (x1 - 1.4, .7, far + nz * 2.2), .7, 'hay', 18)
+        rbale((x1 - 2.6, .7, far + nz * 2.2), (x1 - 1.4, .7, far + nz * 2.2), .7)
         box('pen-straw', (x0 + .3, .02, z0 + .3), (x1 - .3, .05, z1 - .3), 'hay', solid=False)
+        straw((x0 + x1) / 2, (z0 + z1) / 2, (x1 - x0) / 2 - .4, (z1 - z0) / 2 - .4, 260, int(x0 * 3 + z0), y0=.05)
         V = VARIETY[k]; lever = {'x': cx + 3.3, 'z': gz + nz * .7}
         if V.get('lever') == 'back': lever = {'x': cx, 'z': far - nz * 1.0}
         elif V.get('lever') == 'platform':   # a feed platform beside the gate, 2.2 m up, with crates to climb
@@ -552,7 +660,7 @@ for row, (z0, z1, gz, nz) in enumerate(((LANE0 - PD, LANE0, LANE0, 1), (LANE1, L
             for fx in (cx - 1.6, cx + 1.6): box('feeder', (fx - 1.1, 0, gz + nz * 7.2 - .5), (fx + 1.1, 1.1, gz + nz * 7.2 + .5), 'concrete')
         elif V.get('lever') == 'hay':
             lever = {'x': x1 + 1.6, 'z': gz - nz * 3.0}
-            for i in range(3): cyl('hay', (x1 + 1.0 + i * .1, .7 + (i == 2) * 1.2, gz - nz * (1.2 - (i == 2) * .0) + (i == 1) * nz * -1.5), (x1 + 2.3 + i * .1, .7 + (i == 2) * 1.2, gz - nz * 1.2 + (i == 1) * nz * -1.5), .7, 'hay', 18)
+            for i in range(3): rbale((x1 + 1.0 + i * .1, .7 + (i == 2) * 1.2, gz - nz * 1.2 + (i == 1) * nz * -1.5), (x1 + 2.3 + i * .1, .7 + (i == 2) * 1.2, gz - nz * 1.2 + (i == 1) * nz * -1.5), .7)
         PENS.append({'id': f'pen{k}', 'minX': x0 + 1.6, 'maxX': x1 - 1.6, 'minZ': z0 + 1.6, 'maxZ': z1 - 1.6, 'count': V['count']})
         GATES.append({'id': f'pen{k}', 'kind': 'pen', 'x': cx, 'z': gz, 'axis': 'x', 'half': 2.5, 'n': [0, nz], 'lever': lever, 'strength': V['strength']})
 # A working farm: trodden mud at every gate and round the troughs, water in the troughs, a muddy track down the
@@ -578,7 +686,8 @@ box('lane-track', (31, .021, 27.2), (98, .026, 32.8), 'tracks', solid=False)
 for (x, z, r) in ((44, 29, 1.6), (58.5, 31.2, 1.1), (67, 28.6, 2.0), (79, 31, 1.3), (88, 29.4, 1.7), (36, 30.5, 1.2), (96, 12, 1.5), (34, 50, 1.4)):
     cyl('water', (x, .028, z), (x, .034, z), r, 'water', 20, group='kit')
 for (x, z, n) in ((38.5, 2.5, 3), (73, 60.5, 2), (97.5, 45, 3), (49, 62, 2)):
-    for i in range(n): box('bale', (x - 1.1, i * .55, z - .5 + (i % 2) * .1), (x + 1.1, i * .55 + .55, z + .5 + (i % 2) * .1), 'hay')
+    for i in range(n): bale(x - 1.1, i * .55, z - .5 + (i % 2) * .1, x + 1.1, i * .55 + .55, z + .5 + (i % 2) * .1, group='arch')
+    straw(x, z, 2, 1.4, 70, int(x * 7 + z))
 # Cover along the lane and round the farm: crate stacks to move between.
 for (x, z) in ((51, 26.5), (71, 33.5), (91.5, 25), (94, 36), (31, 12), (93, 50)):
     box('crate', (x - .9, 0, z - .9), (x + .9, 1.7, z + .9), 'planks'); box('crate', (x + .9, 0, z - .6), (x + 2.1, 1.0, z + .6), 'planks')
@@ -615,7 +724,7 @@ for i, x in enumerate((38, 45.5)):
     cyl('silo', (x, 2.2, 58), (x, 13, 58), 3.0, 'galv', 24); cyl('silo-top', (x, 13, 58), (x, 15.4, 58), 3.0, 'galv', 24, r2=.3)
     cyl('silo-hopper', (x, .9, 58), (x, 2.2, 58), .5, 'galv', 16, r2=3.0)
     for a in range(4): box('silo-leg', (x + math.cos(a * math.pi / 2 + .78) * 2.4 - .1, 0, 58 + math.sin(a * math.pi / 2 + .78) * 2.4 - .1), (x + math.cos(a * math.pi / 2 + .78) * 2.4 + .1, 2.4, 58 + math.sin(a * math.pi / 2 + .78) * 2.4 + .1), 'galv', group='kit', solid=False)
-    solid_only((x - 3, 0, 55), (x + 3, 15, 61), surface=False)
+    solid_only((x - 3, 0, 55), (x + 3, 15, 61), surface=True)   # the top is somewhere to stand
 cyl('blood-tank', (-2, 1.3, 53), (8, 1.3, 53), 1.25, 'galv', 20); solid_only((-2, 0, 51.7), (8, 2.6, 54.3), surface=True)
 for x in (14, 18.5):
     box('skip', (x, 0, 50.4), (x + 3.6, 1.6, 52.4), 'rust', group='kit');
@@ -635,6 +744,32 @@ scatter('fir_sapling', 130, (14, 240), (2.6, 4.2));   # grown on: the full Poly 
 scatter('boulder_01', 30, (6, 200), (.6, 1.8)); scatter('shrub_02', 120, (3, 160), (.7, 1.3)); scatter('shrub_04', 80, (3, 160), (.7, 1.3))
 scatter('grass_medium_01', 420, (1, 90), (.8, 1.4)); scatter('grass_medium_02', 300, (1, 90), (.8, 1.4))
 scatter('fir_sapling', 40, (4, 120), (.9, 1.5)); scatter('tree_stump_01', 14, (4, 80), (.9, 1.3))
+# ---- the countryside planting: hedgerows along every field boundary (shrubs every couple of metres, a tree every
+# fifteen or twenty), gaps for the road and the track; woodland in drifts on the hills; field types for the
+# ground blend (pasture, stubble, plough).
+HEDGES = [[(-120, -220), (-120, 200)], [(-220, -140), (-14, -140)], [(14, -140), (148, -140)], [(-220, 150), (140, 150)], [(60, -220), (60, -84)],
+          [(-220, -60), (-74, -60)], [(232, -200), (232, 200)], [(-220, -220), (-220, 200)]]
+FIELDS = [[-220, -120, -140, -60, 'stubble'], [-220, -120, -60, 150, 'pasture'], [-120, -14, -220, -140, 'plough'], [14, 60, -220, -140, 'stubble'],
+          [60, 150, -220, -84, 'pasture'], [-120, -70, -140, 150, 'pasture'], [-220, 140, 150, 232, 'stubble'], [118, 232, -84, 150, 'pasture'], [-220, -120, -220, -140, 'plough']]
+HR = random.Random(31)
+def hedge(a, b):
+    L = math.hypot(b[0] - a[0], b[1] - a[1]); n = int(L / 2.3); next_tree = HR.uniform(6, 18)
+    for k in range(n):
+        t = k / max(1, n); x = a[0] + (b[0] - a[0]) * t + HR.uniform(-.6, .6); z = a[1] + (b[1] - a[1]) * t + HR.uniform(-.6, .6)
+        if abs(x) < 10 and z < FZ0 or seg_dist(x, z, TRACK) < 5 or seg_dist(x, z, CREEK) < 6: continue
+        y = round(terrain_height(x, z), 2)
+        SCATTER.setdefault(HR.choice(['shrub_02', 'shrub_02', 'wild_rooibos_bush', 'searsia_lucida', 'pine_sapling_small']), []).append([round(x, 2), y, round(z, 2), round(HR.uniform(0, 6.28), 2), round(HR.uniform(1.0, 1.6), 2)])
+        if k * 2.3 >= next_tree:
+            next_tree += HR.uniform(14, 24); SCATTER.setdefault('tree_small_02', []).append([round(x, 2), y, round(z, 2), round(HR.uniform(0, 6.28), 2), round(HR.uniform(1.5, 2.4), 2)])
+for a, b in HEDGES: hedge(a, b)
+for i in range(4000):
+    x, z = HR.uniform(TERRAIN['x0'] + 20, TERRAIN['x0'] + TERRAIN['size'] - 20), HR.uniform(TERRAIN['z0'] + 20, TERRAIN['z0'] + TERRAIN['size'] - 20)
+    margin = max(FX0 - 14 - x, x - FX1 - 14, FZ0 - 14 - z, z - FZ1 - 14, 0)
+    if margin < 150 or abs(x) < 14 and z < FZ0: continue
+    if math.sin(x * .018 + 1.7) * math.sin(z * .021) + math.sin((x - z) * .009) * .5 < .25: continue   # woodland comes in drifts
+    if len(SCATTER.get('tree_small_02', [])) + len(SCATTER.get('fir_sapling', [])) > 900: break
+    SCATTER.setdefault('tree_small_02' if HR.random() < .6 else 'fir_sapling', []).append([round(x, 2), round(terrain_height(x, z), 2), round(z, 2), round(HR.uniform(0, 6.28), 2), round(HR.uniform(1.6, 2.8), 2)])
+
 # Weeds along the inside of the fence.
 for i in range(140):
     side = i % 4; t = random.random()
@@ -761,6 +896,336 @@ for (n, x, z, yaw, m) in (('meat-trolley', -14, 33.2, .3, 35), ('meat-trolley', 
 for (x, z) in ((-29, 14), (-29.6, 14.4), (-31, 20)): loose_modly('carton-boxed-beef', x, z, R.uniform(0, 3), 1.0, 14, 1.3)
 loose_modly('pallet-jack', -32, 18, 1.2, 1.0, 60, 1.3)
 
+# ================================================================================================ the parkour layer
+# The site is built to be crossed off the ground. Every area has a high route and a low one: the lane gantry from the
+# staff gate over the pens to the hall roof, beams over the kill floor to drop on guards from, a container yard to
+# run across, an awning over the dock, silos to climb and leap from into hay, a hay barn with a loft and a walkable
+# roof, a water tower to look out from, crawl holes into the hall too low for anyone standing, and tall grass along
+# the fences to move through unseen.
+EXTRA_GRIPS, EXTRA_HAY, COVER, COW_WALLS = [], [], [], []
+def ladder(x0, z0, x1, z1, top, rungs_along='x'):
+    # A ladder is a climbable block (the free-climb takes it) with rails and rungs drawn on it.
+    solid_only((x0, 0, z0), (x1, top, z1), surface=True)
+    for i in range(int(top / .3)):
+        box('ladder-rung', (x0, .25 + i * .3, z0), (x1, .29 + i * .3, z1), 'steel', group='kit', solid=False)
+    for (a, b) in (((x0, z0), (x0 + .05, z0 + .05)), ((x1 - .05, z1 - .05), (x1, z1))): box('ladder-rail', (a[0], 0, a[1]), (b[0], top + .9, b[1]), 'steel', group='kit', solid=False)
+def deck(x0, z0, x1, z1, y, key='grate', rail=True):
+    box('deck', (x0, y - .12, z0), (x1, y, z1), key)
+    if rail:   # a hand rail you can vault, not a wall
+        for (a, b, c, d) in ((x0, z0, x1, z0), (x0, z1, x1, z1)) if (x1 - x0) > (z1 - z0) else ((x0, z0, x0, z1), (x1, z0, x1, z1)):
+            cyl('deck-rail', (a, y + 1.0, b), (c, y + 1.0, d), .03, 'galv', 6)
+def posts(points, y, key='galv', r=.1):
+    for (x, z) in points: box('post', (x - r, 0, z - r), (x + r, y, z + r), key, group='kit')
+# -- the lane gantry: a feed conveyor walkway at 4.4 m from the staff gate to the hall, frames over the alleys
+GY = 4.4
+for fx in (31.4, 52, 72, 92, 97.4):
+    posts([(fx, 23.7), (fx, 36.3)], GY + .3)
+    box('gantry-frame', (fx - .12, GY - .32, 23.6), (fx + .12, GY - .12, 36.4), 'galv', group='kit', solid=False)
+deck(31, 29.3, 97.8, 30.7, GY)
+for x in range(32, 98, 4): cyl('gantry-truss', (x, GY - .12, 29.3), (x + 2, GY - 1.1, 29.3), .035, 'galv', 6); cyl('gantry-truss', (x + 2, GY - 1.1, 30.7), (x + 4, GY - .12, 30.7), .035, 'galv', 6)
+box('conveyor', (31, GY + .05, 29.45), (97.8, GY + .35, 29.85), 'blackrubber', group='kit', solid=False)
+ladder(97.6, 30.75, 98.2, 31.35, GY)                                    # up from the staff gate
+for (x, z) in ((52, 25.2), (72, 34.8), (92, 25.2)): EXTRA_GRIPS.append({'type': 'rope', 'x': x, 'z': z, 'top': GY - .3, 'len': 3.6})
+for x in (41, 62.5, 83): EXTRA_GRIPS.append({'type': 'bar', 'a': [x, GY - .55, 24.2], 'b': [x, GY - .55, 28.8]}); EXTRA_GRIPS.append({'type': 'bar', 'a': [x, GY - .55, 31.2], 'b': [x, GY - .55, 35.8]})
+# West end: scaffolding against the hall up to the eave.
+posts([(27.1, 24.2), (30.5, 24.2), (27.1, 28.4), (30.5, 28.4)], 6.7, 'galv', .05)
+deck(27, 24.1, 30.6, 28.5, GY, 'planks', rail=False); deck(27, 24.1, 30.6, 28.5, 6.6, 'planks', rail=False)
+ladder(30.0, 24.2, 30.6, 24.8, 6.6)
+# -- the container yard (north-east of the road): stacks of one, two and three, gaps to jump, lanes to hide in
+CONT = []
+def container(x0, z0, along, level, key):
+    L, W, Hc = 6.06, 2.44, 2.59
+    x1, z1 = (x0 + L, z0 + W) if along == 'x' else (x0 + W, z0 + L)
+    box('container', (x0, level * Hc, z0), (x1, level * Hc + Hc, z1), key)
+    for i in range(1, 6):   # door bars and corner castings for scale
+        t = i / 6
+        if along == 'x': box('container-rib', (x0 + (x1 - x0) * t - .03, level * Hc + .1, z0 - .03), (x0 + (x1 - x0) * t + .03, level * Hc + Hc - .1, z0), 'steel', group='kit', solid=False)
+        else: box('container-rib', (x0 - .03, level * Hc + .1, z0 + (z1 - z0) * t - .03), (x0, level * Hc + Hc - .1, z0 + (z1 - z0) * t + .03), 'steel', group='kit', solid=False)
+    CONT.append((x0, z0, x1, z1, level))
+for (x0, z0, along, n, keys) in (
+        (56, -52, 'x', 2, ('container_red', 'container_blue')), (63, -52, 'x', 1, ('container_rust',)), (70, -52, 'x', 3, ('container_green', 'container_red', 'container_blue')),
+        (58, -47, 'x', 1, ('container_blue',)), (65.6, -47, 'x', 2, ('container_rust', 'container_green')), (73.2, -47, 'x', 1, ('container_red',)),
+        (56, -40, 'z', 2, ('container_green', 'container_rust')), (60.8, -38, 'z', 1, ('container_red',)), (76.5, -42, 'z', 2, ('container_blue', 'container_green')), (67, -36, 'x', 1, ('container_rust',))):
+    for lv in range(n): container(x0, z0, along, lv, keys[lv])
+deck(76.06, -51.2, 79.2, -50.4, 7.77, 'planks', rail=False)            # a plank out from the top of the three-high
+deck(66.6, -49.56, 67.4, -47, 5.18, 'planks', rail=False)              # and one across between rows
+ladder(55.4, -50.6, 56, -50, 5.18); ladder(76.5, -42.6, 77.1, -42, 5.18)
+EXTRA_GRIPS.append({'type': 'bar', 'a': [69.3, 4.0, -51.5], 'b': [69.3, 4.0, -49.9]})
+# -- the dock awning: a roof over the loading bay to run along, a pipe up its end post
+posts([(-35.8, 6.2), (-35.8, 16), (-35.8, 25.8)], 4.2, 'galv', .08)
+box('dock-awning', (-36.4, 4.2, 5.6), (BX0 - .2, 4.38, 26.4), 'roof')
+EXTRA_GRIPS.append({'type': 'pipe', 'x': -36.85, 'z': 25.8, 'y0': .2, 'y1': 4.38 + 1.35, 'n': [-1, 0]})
+# -- the silos: a caged ladder up the west one, a walkway between their tops, and hay below to leap into
+EXTRA_GRIPS.append({'type': 'pipe', 'x': 34.75, 'z': 58, 'y0': .2, 'y1': 15 + 1.35, 'n': [-1, 0]})
+for y in range(3, 15, 1): cyl('silo-cage', (34.5, y, 57.4), (34.5, y, 58.6), .025, 'galv', 6)
+deck(41, 57.3, 42.5, 58.7, 15.0, 'grate', rail=True)
+EXTRA_HAY.append([51.5, 58, 2.1])
+# -- the hay barn (north of the south pens): open front, a loft at the back, a roof you can walk
+BB0, BB1, BZa, BZb = 58, 84, 58.5, 70
+posts([(x, z) for x in (58, 64.5, 71, 77.5, 84) for z in (58.5, 70)], 7.6, 'planks', .14)
+wall('x', BZb + .15, BB0, BB1, 7.4, .2, 'cladding', name='barn'); wall('z', BB0 - .15, BZa + 4, BZb, 6, .2, 'cladding', name='barn'); wall('z', BB1 + .15, BZa + 4, BZb, 6, .2, 'cladding', name='barn')
+deck(BB0, 64, BB1, BZb, 3.6, 'planks', rail=True)
+for i in range(6):   # bales stacked as steps to the loft
+    for k in range(i + 1): bale(79 - i * 1.1, .6 * k, 60.5, 80.2 - i * 1.1, .6 * (k + 1), 61.6, solid=False, group='arch')
+    solid_only((79 - i * 1.1, 0, 60.5), (80.2 - i * 1.1, .6 * (i + 1), 61.6))
+for (x, z) in ((62, 66), (66, 68), (74, 67), (62, 66.05), (79, 68.4)): bale(x - 1.1, 3.6, z - .5, x + 1.1, 4.2, z + .5)
+bale(60.9, 4.2, 65.55, 63.1, 4.8, 66.55); straw((BB0 + BB1) / 2, 67, 12, 2.6, 300, 41, y0=3.6); straw((BB0 + BB1) / 2, 63, 12, 4, 360, 42, y0=.06)
+ladder(BB0 + .3, 63.4, BB0 + .9, 64.0, 3.6)
+# Roof: a monopitch from 7.6 at the back to 6.4 at the front, walked as terraces.
+pitch_b = math.atan2(1.2, BZb - BZa)
+obox('barn-roof', ((BB0 + BB1) / 2, 7.0 + .1, (BZa + BZb) / 2), ((BB1 - BB0) / 2 + .5, .06, (BZb - BZa) / 2 / math.cos(pitch_b) + .4), rot_x(pitch_b), 'roof', group='arch')
+for i in range(5):
+    za, zb = BZa - .4 + (BZb - BZa + .8) * i / 5, BZa - .4 + (BZb - BZa + .8) * (i + 1) / 5; top = 6.4 + 1.2 * (i + .5) / 5 + .16
+    ROOF_STEPS.append([BB0 - .5, BB1 + .5, round(za, 2), round(zb, 2), round(top, 3), round(top - .3, 3)])
+CEILINGS.append([BB0, BB1, BZa, BZb, 6.2]); INTERIORS.append([BB0, BB1, BZa, BZb])
+EXTRA_GRIPS.append({'type': 'pipe', 'x': BB1 + .45, 'z': 58.5, 'y0': .2, 'y1': 6.6 + 1.35, 'n': [1, 0]})
+EXTRA_GRIPS.append({'type': 'rope', 'x': 70, 'z': 61.5, 'top': 6.2, 'len': 4.8})
+EXTRA_HAY += [[67, 61.5, 1.6], [61.5, 66.5, 1.5]]
+# -- the water tower: a lookout over the farm and the yard
+WX, WZ = 93, 64
+posts([(WX - 2, WZ - 2), (WX + 2, WZ - 2), (WX - 2, WZ + 2), (WX + 2, WZ + 2)], 8, 'rust', .12)
+for y in (2.6, 5.3): cyl('tower-brace', (WX - 2, y, WZ - 2), (WX + 2, y + 2.5, WZ - 2), .04, 'rust', 6); cyl('tower-brace', (WX + 2, y, WZ + 2), (WX - 2, y + 2.5, WZ + 2), .04, 'rust', 6)
+deck(WX - 2.8, WZ - 2.8, WX + 2.8, WZ + 2.8, 8.0, 'grate', rail=True)
+cyl('tower-tank', (WX, 8.0, WZ), (WX, 11.4, WZ), 2.1, 'galv', 20); solid_only((WX - 1.5, 8, WZ - 1.5), (WX + 1.5, 11.4, WZ + 1.5), surface=True)
+EXTRA_GRIPS.append({'type': 'pipe', 'x': WX - 3.05, 'z': WZ, 'y0': .2, 'y1': 8 + 1.35, 'n': [-1, 0]})
+EXTRA_HAY.append([88.5, 60, 1.8])
+# -- inside the hall: walkable beams on the trusses over the kill floor (headroom only towards the ridge), a beam
+# along the ridge joining them, and a pipe up from the catwalk; from up there you drop onto whoever walks below
+for z in range(3, 48, 6): box('truss-beam', (-13.5, 6.86, z - .14), (13.5, 7.0, z + .14), 'steel', group='kit')
+box('ridge-beam', (-.14, 6.86, 2.6), (.14, 7.0, 45.4), 'steel', group='kit')
+EXTRA_GRIPS.append({'type': 'pipe', 'x': -12.0, 'z': 2.85, 'y0': 3.25, 'y1': 7.0 + 1.3, 'n': [0, -1]})
+EXTRA_GRIPS.append({'type': 'pipe', 'x': 6.2, 'z': 9.0, 'y0': 3.3, 'y1': 7.0 + 1.3, 'n': [1, 0]})   # from the office roof
+# -- crawl holes: a short duct round each; a cow cannot follow (a wall for the herd only)
+for (x0, x1, z0, z1) in ((BX1 - .3, BX1 + .9, 20, 21.3), (BX0 - .9, BX0 + .3, 32.5, 33.8)):
+    COW_WALLS.append([x0, x1, z0, z1])
+    box('duct', (x0, 1.3, z0 - .1), (x1, 1.42, z1 + .1), 'galv', group='kit', solid=False)
+    box('duct', (x0, 0, z0 - .12), (x1, 1.42, z0 - .02), 'galv', group='kit', solid=False); box('duct', (x0, 0, z1 + .02), (x1, 1.42, z1 + .12), 'galv', group='kit', solid=False)
+# -- rooftop plant on the hall: units to hide behind up there (searchlights sweep the roof)
+for (x, z) in ((-8, 16), (8, 38), (-15, 40), (16, 22)):
+    ry = RIDGE - abs(x) / (BX1 + .6) * (RIDGE - H) + .16
+    box('roof-unit', (x - 1.1, ry - .3, z - 1.4), (x + 1.1, ry + 1.4, z + 1.4), 'galv'); box('roof-fan', (x - .7, ry + 1.4, z - .7), (x + .7, ry + 1.55, z + .7), 'grate', group='kit', solid=False)
+# -- tall grass along the fences: crouched in it, nobody sees you
+COVER += [[96.6, 99.6, 38, 71.5], [30, 99.6, -61.6, -57.4], [-55.6, -51, -60, 70], [-46, 26, 67.5, 71.6], [91, 99.6, 3, 21]]
+for (x0, x1, z0, z1) in COVER:
+    n = int((x1 - x0) * (z1 - z0) * .55); rr = random.Random(int(x0 * 7 + z0))
+    for i in range(n):
+        x, z = rr.uniform(x0, x1), rr.uniform(z0, z1)
+        if True: continue   # the grass field (grass.js) draws the long grass now
+        SCATTER.setdefault('grass_medium_01' if i % 2 else 'grass_medium_02', []).append([round(x, 2), 0, round(z, 2), round(rr.uniform(0, math.tau), 2), round(rr.uniform(2.2, 2.9), 2)])
+
+# ================================================================================================== the detail pass
+# Real things on every structure: container doors, lock rods and corner castings; scaffold ledgers, braces and toe
+# boards; conveyor rollers; barn trusses, purlins, sliding doors and straw; tank bands; gutters on the hall; a steel
+# fire escape up the hall's north gable to the roof; an overhead crane over the container yard you can walk along;
+# wall lights, cameras, boxes and hoses; and the clutter of a working yard and farm (Poly Haven, CC0).
+LATER_DECALS = []   # grime decals: drawn once decal() exists (the gore pass below)
+for (x0, z0, x1, z1, lv) in CONT:
+    y0, y1 = lv * 2.59, lv * 2.59 + 2.59; alongx = (x1 - x0) > (z1 - z0)
+    for (cx, cz) in ((x0, z0), (x1, z0), (x0, z1), (x1, z1)):
+        for cy in (y0, y1 - .16): box('casting', (cx - .09, cy, cz - .09), (cx + .09, cy + .16, cz + .09), 'rust', group='kit', solid=False)
+    if alongx:   # doors on the +x end: two leaves, four lock rods, cam handles
+        for zc in ((z0 + z1) / 2 - .6, (z0 + z1) / 2 + .6):
+            for dz in (-.32, .32): cyl('lock-rod', (x1 + .05, y0 + .1, zc + dz), (x1 + .05, y1 - .1, zc + dz), .018, 'galv', 6); box('cam', (x1 + .03, y0 + 1.1, zc + dz - .02), (x1 + .1, y0 + 1.16, zc + dz + .14), 'galv', group='kit', solid=False)
+        box('door-seam', (x1 + .01, y0 + .05, (z0 + z1) / 2 - .015), (x1 + .04, y1 - .05, (z0 + z1) / 2 + .015), 'blackrubber', group='kit', solid=False)
+    else:
+        for xc in ((x0 + x1) / 2 - .6, (x0 + x1) / 2 + .6):
+            for dx in (-.32, .32): cyl('lock-rod', (xc + dx, y0 + .1, z1 + .05), (xc + dx, y1 - .1, z1 + .05), .018, 'galv', 6)
+    if lv == 0:
+        if alongx: LATER_DECALS.append(lambda: decal('grime_rust', (x0 + x1) / 2, .02, z0 - .02, x1 - x0, 1.3, face=('z', '-')))
+        else: LATER_DECALS.append(lambda: decal('grime_rust', x0 - .02, .02, (z0 + z1) / 2, z1 - z0, 1.3, face=('x', '-')))
+# Scaffolding up the hall's east wall: ledgers, cross braces and toe boards.
+for y in (2.2, GY, 6.6):
+    for (a, b) in (((27.1, 24.2), (30.5, 24.2)), ((27.1, 28.4), (30.5, 28.4)), ((27.1, 24.2), (27.1, 28.4)), ((30.5, 24.2), (30.5, 28.4))):
+        cyl('ledger', (a[0], y + .9, a[1]), (b[0], y + .9, b[1]), .024, 'galv', 6)
+for (a, b, c) in (((27.1, 24.2), (30.5, 24.2), 0), ((27.1, 28.4), (30.5, 28.4), 1)):
+    cyl('brace', (a[0], .1, a[1]), (b[0], GY, b[1]), .022, 'galv', 6); cyl('brace', (b[0], GY, b[1]), (a[0], 6.5, a[1]), .022, 'galv', 6)
+for y in (GY, 6.6): box('toe-board', (27, y, 28.4), (30.6, y + .15, 28.45), 'planks', group='kit', solid=False)
+# The conveyor: rollers along its length, a motor at the east end.
+for x in [31.6 + i * 1.2 for i in range(55)]: cyl('roller', (x, GY + .3, 29.45), (x, GY + .3, 29.85), .045, 'galv', 8, caps=False)
+box('conveyor-motor', (96.4, GY, 29.3), (97.6, GY + .7, 29.9), 'pipe_green'); cyl('motor-drum', (96.2, GY + .35, 29.4), (96.2, GY + .35, 29.8), .2, 'steel', 12)
+lamp((52, GY - .5, 30), 0xffd8a8, 70, 16, .15, [.4, .1, .2]); lamp((82, GY - .5, 30), 0xffd8a8, 70, 16, 0, [.4, .1, .2])
+# The barn: timber trusses on every post line, purlins, sliding doors on their track, straw on the floor.
+for x in (58, 64.5, 71, 77.5, 84):
+    cyl('barn-rafter', (x, 6.35, BZa - .4), (x, 7.55, BZb + .4), .09, 'planks', 6)
+    cyl('barn-tie', (x, 6.0, BZa), (x, 6.0, BZb), .08, 'planks', 6); cyl('barn-strut', (x, 6.0, (BZa + BZb) / 2), (x, 6.95, (BZa + BZb) / 2), .06, 'planks', 6)
+for z in (BZa + .5, 61.5, 64.5, 67.5, BZb - .3): cyl('barn-purlin', (BB0 - .4, 6.4 + 1.2 * (z - BZa) / (BZb - BZa) + .02, z), (BB1 + .4, 6.4 + 1.2 * (z - BZa) / (BZb - BZa) + .02, z), .06, 'planks', 6)
+cyl('door-track', (BB0 - .3, 6.1, BZa - .25), (BB1 + .3, 6.1, BZa - .25), .04, 'rust', 6)
+for (dx0, dx1) in ((BB0 - .1, BB0 + 3.4), (BB1 - 3.4, BB1 + .1)):
+    box('barn-door', (dx0, .05, BZa - .4), (dx1, 6.0, BZa - .28), 'planks')
+    for y in (1.2, 3.0, 4.8): box('door-brace', (dx0, y, BZa - .45), (dx1, y + .14, BZa - .4), 'planks', group='kit', solid=False)
+box('barn-straw', (BB0 + .2, .03, BZa + .1), (BB1 - .2, .06, BZb - .1), 'hay', solid=False)
+LATER_DECALS.append(lambda: decal('grime_base', (BB0 + BB1) / 2, .02, BZb + .03, BB1 - BB0, 1.1, face=('z', '-')))
+lamp((64.5, 5.7, 62), 0xffc890, 80, 16, .2, [.28, .08, .28]); lamp((77.5, 5.7, 62), 0xffc890, 80, 16, 0, [.28, .08, .28])
+# The water tower: bands round the tank, a cone roof, the outlet down to a valve.
+for y in (8.5, 9.6, 10.7): cyl('tank-band', (WX, y, WZ), (WX, y + .07, WZ), 2.14, 'rust', 20, caps=False)
+cyl('tank-roof', (WX, 11.4, WZ), (WX, 12.2, WZ), 2.2, 'rust', 20, r2=.25)
+cyl('tank-outlet', (WX + 1.2, 0, WZ + 1.2), (WX + 1.2, 8.05, WZ + 1.2), .12, 'rust', 10); cyl('valve', (WX + 1.2, .9, WZ + 1.05), (WX + 1.2, .9, WZ + 1.35), .2, 'red', 10)
+lamp((WX, 8.9, WZ - 2.7), 0xfff0d0, 90, 22, 0, [.25, .1, .2])
+# Gutters along the hall's eaves.
+for sx in (-1, 1): box('gutter', (sx * (BX1 + .6) - .1, H - .18, -.6), (sx * (BX1 + .6) + .1, H, 48.6), 'galv', group='kit', solid=False)
+# A steel fire escape up the north gable: a flight to a landing at 3.5 m, a flight back up to a landing at 6.9 m
+# under the roof edge, rails all the way.
+def flight(xa, xb, ya, yb, za, zb):
+    n = int(round((yb - ya) / .25)); dx = (xb - xa) / n
+    for i in range(n):
+        x0, x1 = sorted((xa + dx * i, xa + dx * (i + 1))); y = ya + (yb - ya) * (i + 1) / n
+        box('fe-step', (x0, y - .05, za), (x1, y, zb), 'grate')
+    for z in (za, zb): cyl('fe-rail', (xa, ya + 1.0, z), (xb, yb + 1.0, z), .025, 'steel', 6)
+flight(22.4, 15.4, 0, 3.5, -1.4, -.35); box('fe-landing', (13.8, 3.38, -2.6), (15.4, 3.5, -.35), 'grate')
+flight(15.4, 22.4, 3.5, 6.9, -2.55, -1.5); box('fe-landing', (22.4, 6.78, -2.6), (24.2, 6.9, -.35), 'grate')
+posts([(13.9, -2.5), (13.9, -.45), (24.1, -2.5), (24.1, -.45)], 6.9, 'steel', .05)
+# The overhead crane over the container yard: columns, runway beams, the crane on top (walk its bridge), a ladder up.
+for (cx, cz) in ((63.4, -47.4), (63.4, -42.6), (76.6, -47.4), (76.6, -42.6)): box('crane-column', (cx - .15, 0, cz - .15), (cx + .15, 8.2, cz + .15), 'yellow', group='kit')
+for cx in (63.4, 76.6): box('crane-runway', (cx - .2, 8.0, -47.6), (cx + .2, 8.25, -42.4), 'yellow', group='kit', solid=False)
+PROPS.append(['overhead_crane', 70, 8.2, -45, 0, 1.0, None])
+solid_only((63.75, 9.1, -45.4), (76.25, 9.42, -44.6), surface=True)
+ladder(76.75, -48.05, 77.35, -47.45, 9.42)
+EXTRA_GRIPS.append({'type': 'rope', 'x': 70.6, 'z': -45, 'top': 8.6, 'len': 4.2})
+lamp((63.4, 8.6, -45), 0xffe6c0, 120, 26, 0, [.4, .12, .25]); lamp((76.6, 8.6, -45), 0xffe6c0, 120, 26, 0, [.4, .12, .25])
+# Wall plant: security lights over the doors, cameras on the corners, electrical boxes, hoses.
+for (x, y, z, yaw) in ((0, 5.5, -.3, math.pi), (BX1 + .3, 2.9, 15.9, math.pi / 2), (BX1 + .3, 3.1, 31.3, math.pi / 2), (-9.3, 2.5, -56.2, math.pi / 2), (64.5, 5.4, BZa - .2, math.pi), (77.5, 5.4, BZa - .2, math.pi), (BX0 - .3, 4.9, 16, -math.pi / 2)):
+    PROPS.append(['security_light', x, y, z, yaw, 1.4, None])
+for (x, y, z, yaw) in ((BX1 - .2, 6.4, -.35, 2.4), (BX0 + .2, 6.4, -.35, -2.4), (BX1 - .2, 6.4, BZ1 + .35, .8), (BX0 + .2, 6.4, BZ1 + .35, -.8), (-9.3, 2.8, -59.3, 2.4), (97.4, 4.9, 23.7, 2.2), (BB1, 5.6, BZa, 2.6)):
+    PROPS.append(['security_camera_02', x, y, z, yaw, 1.6, None])
+for (x, y, z, yaw) in ((BX1 + .2, 1.3, 12, math.pi / 2), (-15.2, 1.2, -56, -math.pi / 2), (71, 1.3, BZb - .1, math.pi), (BX0 - .2, 1.4, 38, -math.pi / 2)):
+    PROPS.append(['power_box_01', x, y, z, yaw, 1.2, None])
+for (x, z, yaw) in ((BX1 + .35, 18.5, math.pi / 2), (-8.7, -55, math.pi / 2), (96.8, 26, -math.pi / 2)): PROPS.append(['utility_box_02', x, 0, z, yaw, 1.0, None])
+for (x, z, yaw) in ((BB0 - .25, 66, -math.pi / 2), (6, BZ1 + .25, 0), (BX1 + .25, 36, math.pi / 2)): PROPS.append(['garden_hose_wall_mounted_01', x, 1.1, z, yaw, 1.3, None])
+# Clutter: the barn, the container yard, the dock, the pens, the gatehouse.
+R2 = random.Random(19)
+CLUTTER = [
+    ('wooden_barrels_01', 61.5, 0, 67.5, .3, 1.0), ('worn_metal_rack', 82.6, 0, 69.3, math.pi, 1.0), ('worn_metal_rack', 81.6, 0, 69.3, math.pi, 1.0),
+    ('metal_tool_chest', 80.2, 0, 66.8, 2.8, 1.0), ('rubber_boots', 59.6, 0, 59.2, .2, 1.0), ('watering_can_metal_01', 60.6, 0, 59.4, 1.1, 1.0),
+    ('hand_truck', 63, 0, 59.6, .4, 1.0), ('wooden_ladder_02', 83.2, 0, 62.5, -math.pi / 2, 1.2), ('rusted_spade_01', 58.5, 0, 62, 0, 1.0),
+    ('plastic_broom', 58.6, 0, 62.9, .3, 1.0), ('sledgehammer_01', 83.5, 0, 60.2, 1.2, 1.0),
+    ('cement_bag', 66, 0, 68.9, .1, 1.3), ('cement_bag', 66.9, 0, 68.9, -.1, 1.3), ('cement_bag', 66.45, .28, 68.9, .05, 1.3), ('cement_bag', 68.4, 0, 69.0, 1.5, 1.3),
+    ('plastic_crate_01', 74, 0, 69.0, 0, 1.6), ('plastic_crate_01', 74, .42, 69.0, .1, 1.6), ('plastic_crate_01', 74.6, 0, 69.0, -.1, 1.6),
+    ('industrial_storage_cart', 66, 0, -40, .4, 1.0), ('hand_truck', 64.2, 0, -32.6, 2.1, 1.0), ('old_military_crate', 60.2, 0, -42.8, .2, 1.0),
+    ('wooden_crate_01', 72.5, 0, -38, 1.1, 1.3), ('wooden_crate_01', 72.5, .46, -38, 1.0, 1.3), ('rusted_wheel_rim_01', 79.6, 0, -46.2, 0, 1.0),
+    ('small_lpg_tank', 58.6, 0, -30.6, 0, 1.2), ('small_lpg_tank', 59.2, 0, -30.4, .5, 1.2), ('plastic_jerrycan', 61, 0, -30.2, .7, 1.3),
+    ('metal_tool_chest', 68.6, 0, -41.6, -.4, 1.0), ('industrial_pastic_container', 81, 0, -33, 0, 1.6),
+    ('industrial_storage_cart', -31, 1.3, 9, 1.6, 1.0), ('plastic_crate_01', -33.5, 1.3, 23.6, 0, 1.6), ('plastic_crate_01', -33.5, 1.72, 23.6, .2, 1.6), ('hand_truck', -28.4, 1.3, 24.4, -1, 1.0),
+    ('plastic_broom', -15.6, 0, -54.3, 0, 1.0), ('plastic_jerrycan', -9, 0, -58.6, 0, 1.3),
+    ('wooden_ladder_02', 96.3, 0, 36.5, math.pi / 2, 1.2), ('rubber_boots', 98.6, 0, 27.8, 2, 1.0), ('industrial_storage_cart', 28.5, 0, 21.5, 1.6, 1.0),
+]
+for g in GATES[1:7]:
+    nz = g['n'][1]; CLUTTER += [('watering_can_metal_01', g['x'] - 3.4, 0, g['z'] - nz * .6, R2.uniform(0, 6), 1.0), ('plastic_jerrycan', g['x'] + 4.6, 0, g['z'] - nz * .7, R2.uniform(0, 6), 1.3)]
+for (name, x, y, z, yaw, sc) in CLUTTER: PROPS.append([name, x, y, z, round(yaw, 3), sc, None])
+
+# ================================================================================================= the realism pass
+# What makes a shed read as real: a concrete plinth where the walls meet the ground, flashing on the corners, fascia
+# and barge boards on the roof edges, a ridge cap, sills under the windows with rust running down from them,
+# louvred vents and an extract fan high on the walls, and the same on the gatehouse, boiler house and barn.
+def spans(a0, a1, holes):
+    out, cur = [], a0
+    for (h0, h1) in sorted(holes):
+        if h0 > cur: out.append((cur, h0))
+        cur = max(cur, h1)
+    if cur < a1: out.append((cur, a1))
+    return out
+def plinth(axis, at, sign, a0, a1, holes, h=.62, t=.06):
+    for (p0, p1) in spans(a0, a1, holes):
+        if axis == 'x': box('plinth', (p0, 0, min(at, at + sign * t)), (p1, h, max(at, at + sign * t)), 'plinth', group='kit', solid=False)
+        else: box('plinth', (min(at, at + sign * t), 0, p0), (max(at, at + sign * t), h, p1), 'plinth', group='kit', solid=False)
+OUT_N, OUT_S, OUT_W, OUT_E = BZ0 - T / 2, BZ1 + T / 2, BX0 - T / 2, BX1 + T / 2
+plinth('x', OUT_N, -1, BX0 - .2, BX1 + .2, [(-4, 4)]); plinth('x', OUT_S, 1, BX0 - .2, BX1 + .2, [(-21, -17), (12, 13.6)])
+plinth('z', OUT_W, -1, BZ0, BZ1, [(6, 26), (32.5, 33.8)]); plinth('z', OUT_E, 1, BZ0, BZ1, [(15, 16.8), (20, 21.3), (30, 32.6)])
+for (cx, cz, sx, sz) in ((BX0, BZ0, -1, -1), (BX1, BZ0, 1, -1), (BX0, BZ1, -1, 1), (BX1, BZ1, 1, 1)):   # corner flashing
+    box('flashing', (cx + sx * T / 2 - (.3 if sx > 0 else 0), 0, cz + sz * T / 2 - (.04 if sz > 0 else 0)), (cx + sx * T / 2 + (0 if sx > 0 else .3), H, cz + sz * T / 2 + (0 if sz > 0 else .04)), 'galv', group='kit', solid=False)
+    box('flashing', (cx + sx * T / 2 - (.04 if sx > 0 else 0), 0, cz + sz * T / 2 - (.3 if sz > 0 else 0)), (cx + sx * T / 2 + (0 if sx > 0 else .04), H, cz + sz * T / 2 + (0 if sz > 0 else .3)), 'galv', group='kit', solid=False)
+for sx in (-1, 1): box('fascia', (sx * (BX1 + .6) - .03, H - .42, -.6), (sx * (BX1 + .6) + .03, H - .14, 48.6), 'galv', group='kit', solid=False)
+for z in (-.66, 48.66):   # barge boards up the gable edges
+    for sx in (-1, 1):
+        run = (BX1 + .6) / math.cos(pitch); obox('barge', (sx * (BX1 + .6) / 2, (H + RIDGE) / 2 + .02, z), (run / 2, .16, .03), rot_z(-sx * pitch), 'galv', group='kit')
+box('ridge-cap', (-.32, RIDGE + .08, -.66), (.32, RIDGE + .2, 48.66), 'galv', group='kit', solid=False)
+for (a0, a1, y0, y1, *g) in openN:
+    if g: box('sill', (a0 - .08, y0 - .08, OUT_N - .16), (a1 + .08, y0, OUT_N), 'concrete', group='kit', solid=False); LATER_DECALS.append(lambda a0=a0, a1=a1, y0=y0: decal('grime_rust', (a0 + a1) / 2, .05, OUT_N - .02, a1 - a0 + .3, y0 - .1, face=('z', '-')))
+box('sill', (OUT_W - .16, 2.42, 27.92), (OUT_W, 2.5, 30.08), 'concrete', group='kit', solid=False)
+for z in (8, 40):   # louvred vents high on the east wall, and an extract fan
+    box('louvre', (OUT_E, 5.0, z - .6), (OUT_E + .12, 5.9, z + .6), 'grate', group='kit', solid=False)
+    for k in range(5): box('louvre-blade', (OUT_E + .02, 5.08 + k * .17, z - .58), (OUT_E + .16, 5.12 + k * .17, z + .58), 'galv', group='kit', solid=False)
+cyl('extract-fan', (OUT_E, 5.4, 35.5), (OUT_E + .35, 5.4, 35.5), .5, 'galv', 20); box('fan-guard', (OUT_E + .35, 4.95, 35.05), (OUT_E + .38, 5.85, 35.95), 'grate', group='kit', solid=False)
+cyl('extract-fan', (OUT_W, 5.4, 12), (OUT_W - .35, 5.4, 12), .5, 'galv', 20); box('fan-guard', (OUT_W - .38, 4.95, 11.55), (OUT_W - .35, 5.85, 12.45), 'grate', group='kit', solid=False)
+for (x, z) in ((-14, 48.4), (16, 48.4)): LATER_DECALS.append(lambda x=x, z=z: decal('grime_rust', x, H - 3.2, OUT_S + .02, 1.6, 3.0, face=('z', '+')))   # rust run from the gutter outlets
+# The gatehouse and the boiler house: plinths, fascias, sills.
+plinth('x', gz0 - .1, -1, gx0 - .1, gx1 + .1, []); plinth('x', gz1 + .1, 1, gx0 - .1, gx1 + .1, []); plinth('z', gx0 - .1, -1, gz0, gz1, []); plinth('z', gx1 + .1, 1, gz0, gz1, [(-56.8, -55.6)])
+box('fascia', (gx0 - .42, 2.72, gz0 - .42), (gx1 + .42, 2.9, gz0 - .38), 'galv', group='kit', solid=False); box('fascia', (gx0 - .42, 2.72, gz1 + .38), (gx1 + .42, 2.9, gz1 + .42), 'galv', group='kit', solid=False)
+box('sill', (-13.58, .92, gz1 + .1), (-10.92, 1.0, gz1 + .24), 'concrete', group='kit', solid=False)
+plinth('x', 51.85, -1, -44.2, -33.8, []); plinth('x', 62.15, 1, -44.2, -33.8, []); plinth('z', -44.15, -1, 52, 62, []); plinth('z', -33.85, 1, 52, 62, [(55, 56.6)])
+# The barn: corner flashing, rot and muck along the bottom of the cladding.
+for (x, z) in ((BB0 - .25, BZb + .25), (BB1 + .25, BZb + .25)): box('flashing', (x - .06, 0, z - .06), (x + .06, 7.2, z + .06), 'galv', group='kit', solid=False)
+LATER_DECALS.append(lambda: decal('grime_base', (BB0 + BB1) / 2, .02, BZb + .27, BB1 - BB0, 1.3, face=('z', '+')))
+for x in (BB0 - .27, BB1 + .27): LATER_DECALS.append(lambda x=x: decal('grime_base', x, .02, (BZa + 4 + BZb) / 2, BZb - BZa - 4, 1.2, face=('x', '-' if x < BB0 else '+')))
+
+# More things: workbenches in the barn and the container yard with their tools, lamps and extinguishers round the
+# hall, a compressor and a welding cart in the yard, barriers, ladders, buckets and baskets, fallen trees outside.
+def workbench(x0, z0, x1, z1, items):
+    box('bench-top', (x0, .86, z0), (x1, .92, z1), 'planks'); box('bench-shelf', (x0 + .05, .2, z0 + .05), (x1 - .05, .24, z1 - .05), 'planks', group='kit', solid=False)
+    for (x, z) in ((x0 + .06, z0 + .06), (x1 - .06, z0 + .06), (x0 + .06, z1 - .06), (x1 - .06, z1 - .06)): box('bench-leg', (x - .04, 0, z - .04), (x + .04, .86, z + .04), 'steel', group='kit', solid=False)
+    for (name, fx, fz, yaw, sc) in items: PROPS.append([name, round(x0 + (x1 - x0) * fx, 3), .92, round(z0 + (z1 - z0) * fz, 3), yaw, sc, None])
+workbench(79.4, 69.2, 83.4, 69.9, [('metal_toolbox', .15, .5, .2, 1.0), ('oil_tin', .38, .4, .9, 1.0), ('can_rusted', .45, .6, 0, 1.0), ('multi_cleaner_5_litre', .62, .5, .4, 1.0), ('plastic_bottle_gallon', .72, .45, 1.2, 1.0), ('medical_box', .88, .5, .1, 1.0)])
+workbench(64.2, -31.2, 67.6, -30.4, [('metal_toolbox', .2, .5, -.3, 1.0), ('oil_tin', .5, .5, .4, 1.0), ('can_rusted', .58, .4, 0, 1.0), ('multi_cleaner_5_litre', .82, .5, 1.0, 1.0)])
+MORE = [
+    ('drawer_cabinet', 78.6, 0, 69.6, math.pi, 1.0), ('metal_stool_02', 81, 0, 68.6, .4, 1.0), ('tire_pump', 83.7, 0, 68.9, -1.2, 1.0), ('wall_clock', 71, 2.6, 69.98, math.pi, 1.0),
+    ('wooden_bucket_02', 61.8, 0, 59.6, 0, 1.0), ('wicker_basket_01', 62.6, 0, 59.3, .6, 1.4), ('wooden_broom', 58.6, 0, 63.7, .2, 1.0), ('korean_fire_extinguisher_01', 71.3, 0, 58.9, math.pi, 1.0),
+    ('old_military_compressor', 62.6, 0, -29.6, math.pi / 2, 1.0), ('portable_welding_cart', 75, 0, -34, 2.4, 1.0), ('wooden_military_crate', 69.6, 0, -44, .2, 1.0), ('wooden_military_crate', 69.6, .47, -44, .25, 1.0),
+    ('metal_jerrycan_green', 61.6, 0, -30.1, .3, 1.0), ('metal_jerrycan_green', 61.95, 0, -30.2, .5, 1.0), ('rusted_wheel_rim_02', 80.1, 0, -46.0, .4, 1.0), ('plastic_crate_02', 74.8, 0, -30.9, 0, 1.4), ('plastic_crate_02', 74.8, .35, -30.9, .2, 1.4),
+    ('ladder_sectioned_01', 55.7, 0, -47.6, -math.pi / 2, 1.0), ('korean_fire_extinguisher_01', 63.8, 0, -29.9, math.pi, 1.0), ('metal_stool_02', 65.6, 0, -29.6, 1.3, 1.0),
+    ('concrete_road_barrier_02', 53.6, 0, -27.8, 0, 1.0), ('concrete_road_barrier_02', 55.3, 0, -27.8, .05, 1.0), ('concrete_road_barrier_02', 83.6, 0, -27.8, 0, 1.0), ('concrete_road_barrier_02', -8.6, 0, -64.5, 0, 1.0), ('concrete_road_barrier_02', 8.6, 0, -64.5, 0, 1.0),
+    ('korean_fire_extinguisher_01', BX1 - .55, 0, 14.4, -math.pi / 2, 1.0), ('korean_fire_extinguisher_01', -4.7, 0, .6, 0, 1.0), ('korean_fire_extinguisher_01', BX0 + .55, 0, 27.4, math.pi / 2, 1.0), ('korean_fire_extinguisher_01', -10.4, 0, -54.7, 0, 1.0),
+    ('wooden_broom', -33.6, 1.3, 25.4, 1.4, 1.0), ('wooden_bucket_02', -30.2, 1.3, 7.2, 0, 1.0), ('metal_stool_02', -11.6, 0, -57.4, .3, 1.0), ('drawer_cabinet', -14.4, 0, -55.3, math.pi / 2, .9),
+    ('dead_tree_trunk_02', -48, 0, 20, .4, 1.4), ('dead_tree_trunk_02', 98.2, 0, 52, 1.7, 1.2), ('tree_stump_02', 40.5, 0, 68.5, .3, 1.2), ('tree_stump_02', -30, 0, 69.6, 2, 1.1), ('tree_stump_02', 97.8, 0, 12, .9, 1.0),
+    ('dead_tree_trunk_02', 64, 0, -59.6, 2.9, 1.3), ('tree_stump_02', -53, 0, -40, 1.2, 1.2),
+]
+for (name, x, y, z, yaw, sc) in MORE: PROPS.append([name, x, y, z, round(yaw, 3), sc, None])
+for (x, y, z, yaw) in ((OUT_E + .1, 3.4, 4, math.pi / 2), (OUT_E + .1, 3.4, 44, math.pi / 2), (OUT_W - .1, 3.4, 30, -math.pi / 2), (OUT_W - .1, 3.4, 44, -math.pi / 2),
+                       (-8, 3.4, OUT_S + .1, 0), (22, 3.4, OUT_S + .1, 0), (-18, 3.4, OUT_N - .1, math.pi), (gx1 + .15, 2.3, -58, math.pi / 2), (BB0 - .3, 4.2, 64, -math.pi / 2), (BB1 + .3, 4.2, 64, math.pi / 2)):
+    PROPS.append(['industrial_wall_lamp', x, y, z, yaw, 1.4, None])
+for (x, y, z, yaw) in ((gx0 - .2, 2.6, -56.5, -math.pi / 2), (-33.9, 3.0, 52, math.pi)): PROPS.append(['street_lamp_02', x, y, z, yaw, 1.2, None])
+
+# =============================================================================================== the vegetation pass
+# The ground the game blends (ground.js) needs to know what is paved or built on; the plants keep off it too.
+PAVED = [[-5, 5, -340, -2], [-30, 30, -24, -.5], [-50, -22, -56, -30], [30, 96, 3, 57], [-46, 50, 48.5, 66], [BX0 - .3, BX1 + .3, BZ0 - .3, BZ1 + .3],
+         [BX0 - 10, BX0, 6, 26], [gx0, gx1, gz0, gz1], [-44.2, -33.8, 51.8, 62.2], [BB0 - .3, BB1 + .3, BZa - .5, BZb + .3], [55.4, 82, -52.2, -29.8], [26.8, 30.8, 23.8, 33.2]]
+def unpaved(x, z, pad=.4):
+    if not (FX0 + .5 < x < FX1 - .5 and FZ0 + .5 < z < FZ1 - .5): return False
+    if any(r[0] - pad < x < r[1] + pad and r[2] - pad < z < r[3] + pad for r in PAVED): return False
+    return not any(b['b'][0] - .3 < x < b['b'][3] + .3 and b['b'][2] - .3 < z < b['b'][5] + .3 and b['b'][1] < 1.2 and b['b'][4] > .2 and (b['b'][3] - b['b'][0]) < 60 for b in SOLIDS)
+VR = random.Random(23)
+def plant(name, x, z, s0, s1, y=0):
+    SCATTER.setdefault(name, []).append([round(x, 2), y, round(z, 2), round(VR.uniform(0, math.tau), 2), round(VR.uniform(s0, s1), 2)])
+def sow(names, n, s0, s1, test, tries=60):
+    placed = 0
+    for _ in range(n * tries):
+        if placed >= n: break
+        x, z = VR.uniform(FX0, FX1), VR.uniform(FZ0, FZ1)
+        if not test(x, z) or not unpaved(x, z): continue
+        plant(names[placed % len(names)], x, z, s0, s1); placed += 1
+# Along the fence and the foot of every wall: weeds and wildflowers where the mower never reaches.
+WALL_LINES = [(FX0, None), (FX1, None), (None, FZ0), (None, FZ1), (BX0 - .5, None), (BX1 + .5, None), (None, BZ0 - .5), (None, BZ1 + .5)]
+def by_edge(x, z):
+    return any((ax is not None and abs(x - ax) < 1.6) or (az is not None and abs(z - az) < 1.6) for ax, az in WALL_LINES)
+sow(['dandelion_01', 'celandine_01', 'shrub_sorrel_01', 'periwinkle_plant', 'nettle_plant', 'weed_plant_02', 'grass_bermuda_01'], 620, .9, 1.4, by_edge)
+# Open ground: flowers and low grasses in drifts, stones, bark and twigs.
+drift = lambda x, z: math.sin(x * .09) * math.sin(z * .07 + 1.3) > -.1
+sow(['dandelion_01', 'celandine_01', 'grass_bermuda_01', 'grass_bermuda_01'], 520, .9, 1.5, drift)
+sow(['stone_01', 'rock_07'], 110, 1.5, 3.5, lambda x, z: True)
+sow(['bark_debris_01'], 26, .8, 1.2, lambda x, z: True)
+# Shrubs, roots and mossy rocks in the corners and the long grass.
+corner = lambda x, z: (min(abs(x - FX0), abs(x - FX1)) < 9 and min(abs(z - FZ0), abs(z - FZ1)) < 12) or any(c[0] < x < c[1] and c[2] < z < c[3] for c in COVER)
+sow(['shrub_03', 'wild_rooibos_bush', 'pine_sapling_small', 'searsia_lucida'], 44, .8, 1.2, corner)
+sow(['rock_moss_set_02'], 7, .7, 1.0, corner); sow(['pine_roots', 'root_cluster_01'], 8, .8, 1.1, corner)
+# Beyond the fence: a scatter of small trees with ferns and roots at their feet, bushes and rocks.
+for i in range(110):
+    a, r = VR.uniform(0, math.tau), VR.uniform(16, 110); x, z = math.cos(a) * r * 1.3 + 22, math.sin(a) * r - 6
+    if FX0 - 6 < x < FX1 + 6 and FZ0 - 6 < z < FZ1 + 6 or (abs(x) < 10 and z < FZ0): continue
+    y = round(terrain_h(x, z), 2); plant('tree_small_02', x, z, .9, 1.5, y)
+    for k in range(3): fx, fz = x + VR.uniform(-3, 3), z + VR.uniform(-3, 3); plant('fern_02' if k < 2 else 'pine_roots', fx, fz, .8, 1.3, round(terrain_h(fx, fz), 2))
+for i in range(60):
+    a, r = VR.uniform(0, math.tau), VR.uniform(10, 120); x, z = math.cos(a) * r * 1.3 + 22, math.sin(a) * r - 6
+    if FX0 - 3 < x < FX1 + 3 and FZ0 - 3 < z < FZ1 + 3 or (abs(x) < 9 and z < FZ0): continue
+    plant(['searsia_lucida', 'wild_rooibos_bush', 'shrub_03', 'rock_moss_set_02', 'rock_07', 'pine_sapling_small'][i % 6], x, z, .8, 1.3, round(terrain_h(x, z), 2))
+
 # Freerunning: drainpipes to the eaves on every side, a rope from the trusses, bars across the yard; hay to leap into
 # and hide in. parkour.js reads GRIPS (the same format as parkour-grips.js).
 GRIPS = [
@@ -773,7 +1238,7 @@ GRIPS = [
     {'type': 'rope', 'x': -6, 'z': 30, 'top': H - .2, 'len': 5.6},
     {'type': 'rope', 'x': 0, 'z': 14, 'top': H - .2, 'len': 5.6},
     {'type': 'bar', 'a': [26.6, 3.0, -14], 'b': [29.4, 3.0, -14]}, {'type': 'bar', 'a': [26.6, 3.0, -17], 'b': [29.4, 3.0, -17]},
-]
+] + EXTRA_GRIPS
 for g in GRIPS:
     if g['type'] == 'pipe':
         cyl('grip-pipe', (g['x'], 0, g['z']), (g['x'], g['y1'] + .1, g['z']), .06, 'pipe_grey', 10)
@@ -783,22 +1248,28 @@ for g in GRIPS:
     else:
         cyl('grip-bar', g['a'], g['b'], .035, 'stainless', 8)
         for p in (g['a'], g['b']): box('grip-post', (p[0] - .06, 0, p[2] - .06), (p[0] + .06, p[1] + .1, p[2] + .06), 'steel', group='kit')
-HAY = [[28.8, 19, 1.9], [-38.5, 31, 1.9], [9.5, -3.4, 1.7], [15, 44.5, 1.7], [-28.8, 40, 1.7], [31.5, 56, 1.8], [92.5, 30, 1.8]]
+HAY = [[28.8, 19, 1.9], [-38.5, 31, 1.9], [9.5, -3.4, 1.7], [15, 44.5, 1.7], [-28.8, 40, 1.7], [31.5, 56, 1.8], [92.5, 30, 1.8]] + EXTRA_HAY
 for hx, hz, hr in HAY:
-    bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=16, v_segments=8, radius=1)
-    for v in bm.verts: v.co = Vector((hx + v.co.x * hr, -(hz + v.co.y * hr), max(0, v.co.z * .75 + .12) * 1.1))
-    emit('haypile', bm, 'hay', 'kit')
+    rr = random.Random(int(hx * 31 + hz * 17)); ph = [rr.uniform(0, 6.28) for _ in range(5)]
+    bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=30, v_segments=15, radius=1)
+    for v in bm.verts:
+        d = v.co.normalized(); n = 1 + .11 * math.sin(d.x * 5 + ph[0]) * math.sin(d.y * 4 + ph[1]) + .07 * math.sin(d.x * 11 + d.y * 9 + ph[2]) + .045 * math.sin(d.y * 19 + d.x * 7 + ph[3]) + .03 * math.sin(d.x * 31 + ph[4])
+        v.co = Vector((hx + v.co.x * hr * n, -(hz + v.co.y * hr * n), max(0, v.co.z * .75 + .12) * 1.1 * n))
+    o = emit('haypile', bm, 'hay', 'kit')
+    for f in o.data.polygons: f.use_smooth = True   # a soft heap, not facets
+    dome = lambda x, z, hx=hx, hz=hz, hr=hr: max(0, 1 - (math.hypot(x - hx, z - hz) / hr) ** 2) ** .5 * .96
+    straw(hx, hz, hr * .9, hr * .9, int(140 * hr), int(hx * 13 + hz), top=dome); straw(hx, hz, hr * 1.6, hr * 1.6, int(90 * hr), int(hx * 5 + hz * 3))
 
 POINTS = {
     'spawn': {'x': FX1 + 9, 'z': 30, 'yaw': -math.pi / 2}, 'cowSpawn': {'x': 16, 'z': 40, 'yaw': -math.pi / 2},
-    'exit': {'x': 0, 'z': -128, 'radius': 18}, 'gateZ': FZ0, 'pens': PENS, 'gates': GATES, 'bounds': [-150, 150, -340, 160],
+    'exit': {'x': 0, 'z': -128, 'radius': 18}, 'cover': COVER, 'cowWalls': COW_WALLS, 'paved': PAVED, 'fields': FIELDS, 'track': TRACK, 'creek': CREEK, 'pond': list(POND), 'gateZ': FZ0, 'pens': PENS, 'gates': GATES, 'bounds': [-150, 150, -340, 160],
     'pen': PEN, 'gate': {'x': 6, 'z': 34.5, 'half': 2.55}, 'lever': {'x': 5.2, 'z': 31.2},
     'escape': [[9, 34.5], [3, 34.5], [0, 27], [0, 12], [0, -3], [0, -30]],
     'truckStart': {'x': 44, 'z': -40, 'yaw': math.pi},
     'fence': FENCE, 'gateX': GATE,
     'patrols': [
         [[-20, -40], [20, -40], [20, -12], [-20, -12]],
-        [[32, 2], [92, 2], [92, 63.5], [32, 63.5]],
+        [[32, 2], [92, 2], [92, 55.5], [50.5, 55.5], [50.5, 63.5], [32, 63.5]],
         [[-12, -4], [12, -4]],
         [[-22, 8], [-2, 8], [-2, 33], [-22, 33]],
         [[8, 18], [24, 18]],
@@ -828,6 +1299,7 @@ def decal(kind, x, y, z, w, h, yaw=0.0, face=None):
     for l, uv in zip(f.loops, ((0, 0), (1, 0), (1, 1), (0, 1))): l[uvl].uv = uv
     me = bpy.data.meshes.new('decal'); bm.to_mesh(me); bm.free(); me.uv_layers[0].name = 'UVMap'
     o = bpy.data.objects.new('decal', me); scene.collection.objects.link(o); me.materials.append(MATS[kind if kind in MATS else 'blood_' + kind][0]); OBJS['kit'].append(o)
+for later in LATER_DECALS: later()
 rg = random.Random(77)
 F = .05   # kill-floor tile top
 # Under the bleed rail: the sticking point and long pools draining to the channel, drag smears along the rails.
@@ -1052,15 +1524,13 @@ OBJS['arch'] = join_by_material(OBJS['arch'], 'arch')
 OBJS['kit'] = join_by_material(OBJS['kit'], 'kit')
 if BAKE: bake()
 for o in OBJS['arch']: o['lightmap'] = 1
-for o in bpy.data.objects:
-    if o.type == 'MESH':
-        for p in o.data.polygons:
-            if o.name.startswith('terrain') or 'half' in o.name: continue
-            p.use_smooth = False
+# Faces are flat unless something asked for smooth (the terrain, hay piles, round bales): keep what was set.
 bpy.ops.object.select_all(action='DESELECT')
 bpy.ops.export_scene.gltf(filepath=f'{OUT}/site.glb', export_format='GLB', export_image_format='WEBP', export_image_quality=80, export_extras=True,
                           export_apply=True, export_animations=False, export_yup=True, export_lights=False, export_cameras=False)
-data = {'version': 1, 'grips': GRIPS, 'hay': HAY, 'roofSteps': ROOF_STEPS, 'modly': sorted(MODLY), 'solids': SOLIDS, 'ceilings': CEILINGS, 'interiors': INTERIORS, 'ramps': RAMPS, 'lights': LIGHTS, 'props': PROPS, 'loose': LOOSE, 'scatter': SCATTER, 'points': POINTS}
+STEP = 4.0; TN = int(TERRAIN['size'] / STEP) + 1
+TERRAIN_DATA = {'x0': TERRAIN['x0'], 'z0': TERRAIN['z0'], 'step': STEP, 'n': TN, 'h': [round(terrain_height(TERRAIN['x0'] + i * STEP, TERRAIN['z0'] + j * STEP), 2) for j in range(TN) for i in range(TN)]}
+data = {'version': 1, 'terrain': TERRAIN_DATA, 'grips': GRIPS, 'hay': HAY, 'roofSteps': ROOF_STEPS, 'modly': sorted(MODLY), 'solids': SOLIDS, 'ceilings': CEILINGS, 'interiors': INTERIORS, 'ramps': RAMPS, 'lights': LIGHTS, 'props': PROPS, 'loose': LOOSE, 'scatter': SCATTER, 'points': POINTS}
 json.dump(data, open(f'{OUT}/site.json', 'w'), separators=(',', ':'))
 tris = sum(sum(len(p.vertices) - 2 for p in o.data.polygons) for o in bpy.data.objects if o.type == 'MESH')
 print('SITE', os.path.getsize(f'{OUT}/site.glb') // 1024, 'KB', tris, 'tris', len(SOLIDS), 'solids', sum(len(v) for v in SCATTER.values()), 'scattered', flush=True)

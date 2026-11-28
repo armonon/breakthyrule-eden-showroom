@@ -1544,27 +1544,27 @@
   "tris": 1200,
   "min": [
    -0.748,
-   -0.074,
-   -0.948
+   -0.075,
+   -0.932
   ],
   "max": [
-   0.524,
-   0.93,
-   0.882
+   0.526,
+   0.929,
+   0.881
   ],
   "parts": {}
  },
  "shrub_02": {
-  "tris": 2400,
+  "tris": 7244,
   "min": [
-   -2.309,
-   -0.606,
-   -1.191
+   -2.404,
+   -0.532,
+   -0.922
   ],
   "max": [
-   4.264,
-   1.942,
-   1.345
+   4.15,
+   1.93,
+   1.415
   ],
   "parts": {
    "shrub_02_a": [
@@ -1590,30 +1590,30 @@
   }
  },
  "shrub_04": {
-  "tris": 1800,
+  "tris": 1296,
   "min": [
-   -0.024,
-   -0.006,
-   -0.075
+   0.024,
+   -0.011,
+   -0.055
   ],
   "max": [
-   0.559,
-   0.213,
-   0.071
+   0.524,
+   0.195,
+   0.07
   ],
   "parts": {}
  },
  "grass_medium_01": {
-  "tris": 1200,
+  "tris": 1642,
   "min": [
-   -2.553,
-   -0.026,
-   -0.158
+   -2.529,
+   -0.207,
+   -0.231
   ],
   "max": [
-   3.052,
-   0.317,
-   0.169
+   3.051,
+   0.426,
+   0.199
   ],
   "parts": {
    "grass_medium_01_large_a_LOD0": [
@@ -1704,16 +1704,16 @@
   }
  },
  "grass_medium_02": {
-  "tris": 1200,
+  "tris": 1291,
   "min": [
-   -0.056,
-   -0.006,
-   -0.175
+   -0.049,
+   -0.196,
+   -0.26
   ],
   "max": [
-   1.255,
-   0.4,
-   0.258
+   1.194,
+   0.416,
+   0.352
   ],
   "parts": {
    "grass_medium_02_a": [
@@ -1744,16 +1744,16 @@
   }
  },
  "fir_sapling": {
-  "tris": 3000,
+  "tris": 12,
   "min": [
-   -0.437,
-   -0.008,
-   -0.43
+   -0.683,
+   -0.018,
+   -0.691
   ],
   "max": [
-   2.306,
-   1.293,
-   0.396
+   2.377,
+   1.335,
+   0.661
   ],
   "parts": {
    "fir_sapling_a": [
@@ -1788,16 +1788,16 @@
   "parts": {}
  },
  "nettle_plant": {
-  "tris": 1500,
+  "tris": 3064,
   "min": [
-   -0.053,
-   -0.006,
-   -0.049
+   -0.097,
+   -0.001,
+   -0.087
   ],
   "max": [
    1.03,
-   0.213,
-   0.046
+   0.202,
+   0.074
   ],
   "parts": {
    "nettle_plant_medium_a_LOD0": [
@@ -1833,15 +1833,15 @@
   }
  },
  "weed_plant_02": {
-  "tris": 1500,
+  "tris": 11116,
   "min": [
    -0.086,
-   -0.009,
-   -0.111
+   -0.008,
+   -0.112
   ],
   "max": [
    2.04,
-   0.067,
+   0.066,
    0.18
   ],
   "parts": {
@@ -1869,6 +1869,2239 @@
     2.0,
     0.0,
     -0.0
+   ]
+  }
+ },
+ "garden_hose_wall_mounted_01": {
+  "tris": 3000,
+  "min": [
+   -0.234,
+   -0.302,
+   -0.006
+  ],
+  "max": [
+   0.232,
+   0.255,
+   0.245
+  ],
+  "parts": {
+   "garden_hose": [
+    -0.013,
+    -0.056,
+    0.064
+   ],
+   "garden_hose_wall_bracket": [
+    0.0,
+    0.0,
+    -0.0
+   ]
+  }
+ },
+ "hand_truck": {
+  "tris": 3000,
+  "min": [
+   -0.297,
+   -0.0,
+   -0.096
+  ],
+  "max": [
+   0.297,
+   1.402,
+   0.597
+  ],
+  "parts": {}
+ },
+ "industrial_pastic_container": {
+  "tris": 5000,
+  "min": [
+   -0.237,
+   0.0,
+   -0.316
+  ],
+  "max": [
+   0.239,
+   0.423,
+   0.315
+  ],
+  "parts": {
+   "industrial_pastic_container": [
+    0.0,
+    0.0,
+    -0.0
+   ],
+   "industrial_pastic_container_lid_a": [
+    0.167,
+    0.409,
+    -0.001
+   ],
+   "industrial_pastic_container_lid_b": [
+    -0.167,
+    0.409,
+    -0.0
+   ]
+  }
+ },
+ "industrial_storage_cart": {
+  "tris": 4000,
+  "min": [
+   -0.802,
+   0.002,
+   -0.551
+  ],
+  "max": [
+   0.802,
+   1.38,
+   0.551
+  ],
+  "parts": {}
+ },
+ "metal_tool_chest": {
+  "tris": 3000,
+  "min": [
+   -0.369,
+   0.001,
+   -0.197
+  ],
+  "max": [
+   0.316,
+   0.653,
+   0.21
+  ],
+  "parts": {
+   "metal_tool_chest_chest": [
+    -0.027,
+    0.191,
+    0.027
+   ],
+   "metal_tool_chest_handle_left": [
+    -0.363,
+    0.218,
+    0.027
+   ],
+   "metal_tool_chest_handle_right": [
+    0.31,
+    0.218,
+    0.027
+   ],
+   "metal_tool_chest_hinge_chest": [
+    -0.027,
+    0.323,
+    0.01
+   ],
+   "metal_tool_chest_hinge_lid": [
+    -0.027,
+    0.477,
+    -0.144
+   ],
+   "metal_tool_chest_lid": [
+    -0.027,
+    0.345,
+    -0.129
+   ],
+   "metal_tool_chest_lock": [
+    -0.027,
+    0.303,
+    0.183
+   ]
+  }
+ },
+ "old_military_crate": {
+  "tris": 2500,
+  "min": [
+   -0.913,
+   -0.0,
+   -0.67
+  ],
+  "max": [
+   0.902,
+   0.301,
+   0.309
+  ],
+  "parts": {
+   "old_military_crate_a": [
+    -0.5,
+    0.0,
+    -0.0
+   ],
+   "old_military_crate_b": [
+    0.5,
+    0.0,
+    -0.0
+   ],
+   "old_military_crate_cloth_a": [
+    -0.5,
+    0.024,
+    -0.0
+   ],
+   "old_military_crate_cloth_b": [
+    0.5,
+    0.024,
+    -0.0
+   ],
+   "old_military_crate_latch_a": [
+    -0.5,
+    0.227,
+    0.227
+   ],
+   "old_military_crate_latch_b": [
+    0.5,
+    0.227,
+    0.227
+   ],
+   "old_military_crate_lid_a": [
+    -0.354,
+    0.251,
+    -0.222
+   ],
+   "old_military_crate_lid_b": [
+    0.646,
+    0.251,
+    -0.222
+   ],
+   "old_military_crate_loop_a": [
+    -0.5,
+    0.209,
+    0.223
+   ],
+   "old_military_crate_loop_b": [
+    0.5,
+    0.209,
+    0.223
+   ]
+  }
+ },
+ "overhead_crane": {
+  "tris": 18000,
+  "min": [
+   -6.246,
+   -3.913,
+   -0.955
+  ],
+  "max": [
+   6.246,
+   1.219,
+   3.045
+  ],
+  "parts": {
+   "overhead_crane": [
+    0.0,
+    0.0,
+    -0.0
+   ],
+   "overhead_crane_rails": [
+    0.0,
+    -0.404,
+    -0.955
+   ],
+   "overhead_crane_winch": [
+    -0.066,
+    -0.566,
+    0.029
+   ]
+  }
+ },
+ "plastic_broom": {
+  "tris": 1500,
+  "min": [
+   -0.208,
+   -0.0,
+   -0.528
+  ],
+  "max": [
+   0.208,
+   1.197,
+   0.039
+  ],
+  "parts": {}
+ },
+ "plastic_crate_01": {
+  "tris": 1500,
+  "min": [
+   -0.149,
+   0.0,
+   -0.204
+  ],
+  "max": [
+   0.149,
+   0.264,
+   0.204
+  ],
+  "parts": {}
+ },
+ "plastic_jerrycan": {
+  "tris": 1500,
+  "min": [
+   -0.135,
+   -0.0,
+   -0.167
+  ],
+  "max": [
+   0.133,
+   0.318,
+   0.174
+  ],
+  "parts": {}
+ },
+ "power_box_01": {
+  "tris": 2500,
+  "min": [
+   -0.288,
+   -0.252,
+   -0.047
+  ],
+  "max": [
+   0.175,
+   0.252,
+   0.354
+  ],
+  "parts": {
+   "power_box_01_box": [
+    0.0,
+    0.0,
+    -0.0
+   ],
+   "power_box_01_door": [
+    -0.164,
+    0.0,
+    0.043
+   ]
+  }
+ },
+ "rubber_boots": {
+  "tris": 2000,
+  "min": [
+   -0.445,
+   0.0,
+   -0.134
+  ],
+  "max": [
+   0.445,
+   0.373,
+   0.132
+  ],
+  "parts": {
+   "rubber_boots_dirt_r": [
+    0.2,
+    0.0,
+    -0.0
+   ],
+   "rubber_boots_dirty_l": [
+    0.4,
+    0.0,
+    -0.0
+   ],
+   "rubber_boots_l": [
+    -0.2,
+    0.0,
+    -0.0
+   ],
+   "rubber_boots_r": [
+    -0.4,
+    0.0,
+    -0.0
+   ]
+  }
+ },
+ "rusted_spade_01": {
+  "tris": 1200,
+  "min": [
+   -0.084,
+   -0.503,
+   -0.023
+  ],
+  "max": [
+   0.084,
+   0.598,
+   0.023
+  ],
+  "parts": {}
+ },
+ "rusted_wheel_rim_01": {
+  "tris": 2500,
+  "min": [
+   -0.202,
+   -0.193,
+   -0.077
+  ],
+  "max": [
+   0.2,
+   0.202,
+   0.077
+  ],
+  "parts": {}
+ },
+ "security_camera_02": {
+  "tris": 2000,
+  "min": [
+   -0.07,
+   -0.045,
+   -0.0
+  ],
+  "max": [
+   0.07,
+   0.164,
+   0.394
+  ],
+  "parts": {
+   "security_camera_02": [
+    0.0,
+    0.028,
+    0.152
+   ],
+   "security_camera_02_mount": [
+    0.0,
+    0.0,
+    -0.0
+   ]
+  }
+ },
+ "security_light": {
+  "tris": 2000,
+  "min": [
+   -0.162,
+   -0.359,
+   -0.031
+  ],
+  "max": [
+   0.161,
+   0.172,
+   0.386
+  ],
+  "parts": {
+   "security_light": [
+    0.0,
+    0.0,
+    -0.0
+   ],
+   "security_light_glass": [
+    0.0,
+    0.0,
+    -0.0
+   ]
+  }
+ },
+ "sledgehammer_01": {
+  "tris": 1200,
+  "min": [
+   -0.104,
+   -0.747,
+   -0.045
+  ],
+  "max": [
+   0.104,
+   0.259,
+   0.045
+  ],
+  "parts": {}
+ },
+ "small_lpg_tank": {
+  "tris": 2500,
+  "min": [
+   -0.205,
+   0.0,
+   -0.205
+  ],
+  "max": [
+   0.205,
+   0.642,
+   0.204
+  ],
+  "parts": {}
+ },
+ "utility_box_02": {
+  "tris": 2500,
+  "min": [
+   -0.46,
+   0.0,
+   -0.21
+  ],
+  "max": [
+   0.46,
+   1.12,
+   0.222
+  ],
+  "parts": {}
+ },
+ "watering_can_metal_01": {
+  "tris": 2000,
+  "min": [
+   -0.095,
+   -0.001,
+   -0.175
+  ],
+  "max": [
+   0.096,
+   0.196,
+   0.278
+  ],
+  "parts": {}
+ },
+ "wooden_barrels_01": {
+  "tris": 6000,
+  "min": [
+   -2.332,
+   -0.04,
+   -1.933
+  ],
+  "max": [
+   2.108,
+   0.917,
+   1.412
+  ],
+  "parts": {
+   "wooden_barrels_01_barrel01": [
+    1.476,
+    0.0,
+    -1.561
+   ],
+   "wooden_barrels_01_barrel02": [
+    -0.94,
+    0.0,
+    -1.561
+   ],
+   "wooden_barrels_01_piece01": [
+    -0.738,
+    0.0,
+    -0.007
+   ],
+   "wooden_barrels_01_piece02": [
+    -2.036,
+    0.005,
+    0.013
+   ],
+   "wooden_barrels_01_piece03": [
+    0.373,
+    0.051,
+    -0.0
+   ],
+   "wooden_barrels_01_piece04": [
+    1.466,
+    0.056,
+    -0.0
+   ],
+   "wooden_barrels_01_piece05": [
+    1.759,
+    0.053,
+    -0.0
+   ],
+   "wooden_barrels_01_piece06": [
+    2.073,
+    0.051,
+    -0.0
+   ],
+   "wooden_barrels_01_piece07": [
+    1.193,
+    0.023,
+    -0.33
+   ],
+   "wooden_barrels_01_piece08": [
+    0.741,
+    0.0,
+    1.015
+   ],
+   "wooden_barrels_01_piece09": [
+    0.741,
+    0.0,
+    1.126
+   ],
+   "wooden_barrels_01_piece10": [
+    -0.442,
+    0.035,
+    0.691
+   ],
+   "wooden_barrels_01_piece11": [
+    -0.444,
+    0.035,
+    1.092
+   ],
+   "wooden_barrels_01_piece12": [
+    -0.451,
+    0.035,
+    1.342
+   ],
+   "wooden_barrels_01_piece13": [
+    -1.411,
+    0.037,
+    0.642
+   ],
+   "wooden_barrels_01_piece14": [
+    -1.383,
+    0.037,
+    0.945
+   ],
+   "wooden_barrels_01_piece15": [
+    1.268,
+    -0.01,
+    1.076
+   ],
+   "wooden_barrels_01_piece16": [
+    1.498,
+    -0.01,
+    1.071
+   ],
+   "wooden_barrels_01_piece17": [
+    1.688,
+    -0.013,
+    1.06
+   ]
+  }
+ },
+ "wooden_crate_01": {
+  "tris": 2000,
+  "min": [
+   -0.413,
+   -0.008,
+   -0.196
+  ],
+  "max": [
+   0.413,
+   0.342,
+   0.213
+  ],
+  "parts": {
+   "wooden_crate_01": [
+    0.0,
+    0.0,
+    -0.0
+   ],
+   "wooden_crate_01_latch": [
+    0.0,
+    0.0,
+    -0.0
+   ],
+   "wooden_crate_01_lid": [
+    0.0,
+    0.0,
+    -0.0
+   ]
+  }
+ },
+ "wooden_ladder_02": {
+  "tris": 2000,
+  "min": [
+   -0.537,
+   -0.002,
+   -0.312
+  ],
+  "max": [
+   0.452,
+   1.721,
+   0.306
+  ],
+  "parts": {}
+ },
+ "worn_metal_rack": {
+  "tris": 4000,
+  "min": [
+   -0.46,
+   -0.0,
+   -0.3
+  ],
+  "max": [
+   0.455,
+   1.9,
+   0.3
+  ],
+  "parts": {}
+ },
+ "can_rusted": {
+  "tris": 800,
+  "min": [
+   -0.062,
+   -0.001,
+   -0.061
+  ],
+  "max": [
+   0.063,
+   0.15,
+   0.063
+  ],
+  "parts": {}
+ },
+ "concrete_road_barrier_02": {
+  "tris": 2500,
+  "min": [
+   -0.776,
+   -0.003,
+   -0.254
+  ],
+  "max": [
+   0.789,
+   1.109,
+   0.188
+  ],
+  "parts": {}
+ },
+ "dead_tree_trunk_02": {
+  "tris": 6000,
+  "min": [
+   -1.924,
+   -0.328,
+   -0.501
+  ],
+  "max": [
+   2.127,
+   0.727,
+   0.555
+  ],
+  "parts": {}
+ },
+ "drawer_cabinet": {
+  "tris": 3000,
+  "min": [
+   -0.571,
+   0.0,
+   -0.248
+  ],
+  "max": [
+   0.571,
+   1.881,
+   0.24
+  ],
+  "parts": {
+   "drawer_cabinet": [
+    0.0,
+    0.0,
+    -0.0
+   ],
+   "drawer_cabinet_drawer_01": [
+    0.0,
+    0.0,
+    -0.0
+   ],
+   "drawer_cabinet_drawer_02": [
+    0.0,
+    0.0,
+    -0.0
+   ],
+   "drawer_cabinet_drawer_03": [
+    0.0,
+    0.0,
+    -0.0
+   ],
+   "drawer_cabinet_drawer_04": [
+    0.0,
+    0.0,
+    -0.0
+   ]
+  }
+ },
+ "industrial_wall_lamp": {
+  "tris": 2000,
+  "min": [
+   -0.137,
+   -0.215,
+   0.0
+  ],
+  "max": [
+   0.137,
+   0.215,
+   0.14
+  ],
+  "parts": {}
+ },
+ "korean_fire_extinguisher_01": {
+  "tris": 2000,
+  "min": [
+   -0.14,
+   -0.0,
+   -0.123
+  ],
+  "max": [
+   0.14,
+   0.659,
+   0.244
+  ],
+  "parts": {}
+ },
+ "ladder_sectioned_01": {
+  "tris": 3000,
+  "min": [
+   -0.301,
+   -0.0,
+   -0.096
+  ],
+  "max": [
+   0.361,
+   2.134,
+   0.081
+  ],
+  "parts": {
+   "ladder_ribbon": [
+    0.03,
+    0.0,
+    -0.052
+   ],
+   "ladder_section_01": [
+    0.03,
+    -0.0,
+    -0.022
+   ],
+   "ladder_section_02": [
+    0.03,
+    -0.002,
+    0.017
+   ],
+   "ladder_section_03": [
+    0.03,
+    -0.0,
+    0.057
+   ]
+  }
+ },
+ "medical_box": {
+  "tris": 1200,
+  "min": [
+   -0.263,
+   0.0,
+   -0.172
+  ],
+  "max": [
+   0.263,
+   0.098,
+   0.178
+  ],
+  "parts": {
+   "medical_box": [
+    0.0,
+    0.0,
+    -0.0
+   ],
+   "medical_box_handle": [
+    0.0,
+    0.044,
+    0.169
+   ],
+   "medical_box_latch": [
+    0.0,
+    0.057,
+    0.17
+   ],
+   "medical_box_latch_rings": [
+    0.0,
+    0.035,
+    0.171
+   ],
+   "medical_box_lid": [
+    0.0,
+    0.066,
+    -0.169
+   ]
+  }
+ },
+ "metal_jerrycan_green": {
+  "tris": 1500,
+  "min": [
+   -0.202,
+   0.0,
+   -0.085
+  ],
+  "max": [
+   0.172,
+   0.501,
+   0.085
+  ],
+  "parts": {
+   "metal_jerrycan_green_body": [
+    0.0,
+    0.0,
+    -0.0
+   ],
+   "metal_jerrycan_green_cap": [
+    -0.162,
+    0.421,
+    0.029
+   ],
+   "metal_jerrycan_green_fastener": [
+    -0.157,
+    0.456,
+    0.026
+   ],
+   "metal_jerrycan_green_latch": [
+    -0.172,
+    0.435,
+    0.029
+   ],
+   "metal_jerrycan_green_pin": [
+    -0.157,
+    0.456,
+    0.027
+   ]
+  }
+ },
+ "metal_stool_02": {
+  "tris": 2000,
+  "min": [
+   -0.224,
+   -0.0,
+   -0.235
+  ],
+  "max": [
+   0.224,
+   0.458,
+   0.238
+  ],
+  "parts": {}
+ },
+ "metal_toolbox": {
+  "tris": 2500,
+  "min": [
+   -0.2,
+   0.0,
+   -0.179
+  ],
+  "max": [
+   0.2,
+   0.347,
+   0.114
+  ],
+  "parts": {
+   "metal_toolbox": [
+    -0.0,
+    0.001,
+    -0.0
+   ],
+   "metal_toolbox_handle": [
+    -0.0,
+    0.253,
+    -0.118
+   ],
+   "metal_toolbox_handle_latch_l": [
+    -0.118,
+    0.299,
+    0.006
+   ],
+   "metal_toolbox_handle_latch_r": [
+    0.118,
+    0.299,
+    0.006
+   ],
+   "metal_toolbox_lid": [
+    -0.0,
+    0.12,
+    -0.103
+   ],
+   "metal_toolbox_tray": [
+    0.0,
+    0.152,
+    -0.0
+   ]
+  }
+ },
+ "multi_cleaner_5_litre": {
+  "tris": 1000,
+  "min": [
+   -0.115,
+   -0.0,
+   -0.053
+  ],
+  "max": [
+   0.105,
+   0.3,
+   0.053
+  ],
+  "parts": {
+   "multi_cleaner_5_litre": [
+    0.0,
+    0.0,
+    -0.0
+   ],
+   "multi_cleaner_5_litre_cap": [
+    0.056,
+    0.276,
+    -0.0
+   ]
+  }
+ },
+ "oil_tin": {
+  "tris": 1000,
+  "min": [
+   -0.067,
+   -0.001,
+   -0.078
+  ],
+  "max": [
+   0.048,
+   0.205,
+   0.076
+  ],
+  "parts": {
+   "oil_tin": [
+    0.0,
+    0.0,
+    -0.0
+   ],
+   "oil_tin_handle": [
+    -0.001,
+    0.193,
+    -0.009
+   ]
+  }
+ },
+ "old_military_compressor": {
+  "tris": 6000,
+  "min": [
+   -0.721,
+   -0.002,
+   -5.057
+  ],
+  "max": [
+   -0.123,
+   1.177,
+   -3.381
+  ],
+  "parts": {}
+ },
+ "plastic_bottle_gallon": {
+  "tris": 1000,
+  "min": [
+   -0.088,
+   -0.0,
+   -0.065
+  ],
+  "max": [
+   0.078,
+   0.274,
+   0.061
+  ],
+  "parts": {}
+ },
+ "plastic_crate_02": {
+  "tris": 1500,
+  "min": [
+   -0.253,
+   -0.0,
+   -0.203
+  ],
+  "max": [
+   0.253,
+   0.254,
+   0.203
+  ],
+  "parts": {}
+ },
+ "portable_welding_cart": {
+  "tris": 5000,
+  "min": [
+   -0.423,
+   -0.002,
+   -0.387
+  ],
+  "max": [
+   0.416,
+   1.561,
+   0.268
+  ],
+  "parts": {}
+ },
+ "rusted_wheel_rim_02": {
+  "tris": 2500,
+  "min": [
+   -0.167,
+   -0.169,
+   -0.057
+  ],
+  "max": [
+   0.169,
+   0.169,
+   0.064
+  ],
+  "parts": {}
+ },
+ "street_lamp_02": {
+  "tris": 4000,
+  "min": [
+   -0.193,
+   -0.395,
+   -0.0
+  ],
+  "max": [
+   0.193,
+   1.28,
+   0.807
+  ],
+  "parts": {}
+ },
+ "tire_pump": {
+  "tris": 2000,
+  "min": [
+   -0.127,
+   0.0,
+   -0.06
+  ],
+  "max": [
+   0.127,
+   0.58,
+   0.041
+  ],
+  "parts": {}
+ },
+ "tree_stump_02": {
+  "tris": 4000,
+  "min": [
+   -0.718,
+   -0.233,
+   -0.674
+  ],
+  "max": [
+   0.804,
+   0.289,
+   0.718
+  ],
+  "parts": {}
+ },
+ "wall_clock": {
+  "tris": 1000,
+  "min": [
+   -0.16,
+   -0.16,
+   -0.0
+  ],
+  "max": [
+   0.16,
+   0.16,
+   0.047
+  ],
+  "parts": {
+   "wall_clock": [
+    0.0,
+    0.0,
+    -0.0
+   ],
+   "wall_clock_hours_hand": [
+    0.0,
+    0.0,
+    -0.0
+   ],
+   "wall_clock_minute_hand": [
+    0.0,
+    0.0,
+    -0.0
+   ],
+   "wall_clock_second_hand": [
+    0.0,
+    0.0,
+    -0.0
+   ]
+  }
+ },
+ "wicker_basket_01": {
+  "tris": 3000,
+  "min": [
+   -0.192,
+   -0.001,
+   -0.148
+  ],
+  "max": [
+   0.191,
+   0.117,
+   0.147
+  ],
+  "parts": {}
+ },
+ "wooden_broom": {
+  "tris": 1200,
+  "min": [
+   -0.245,
+   -0.122,
+   -0.056
+  ],
+  "max": [
+   0.245,
+   1.331,
+   0.056
+  ],
+  "parts": {
+   "wooden_broom": [
+    0.0,
+    0.0,
+    -0.0
+   ],
+   "wooden_broom_bristles": [
+    0.0,
+    0.0,
+    -0.0
+   ],
+   "wooden_broom_handle": [
+    0.0,
+    0.0,
+    -0.0
+   ]
+  }
+ },
+ "wooden_bucket_02": {
+  "tris": 2000,
+  "min": [
+   -0.308,
+   0.0,
+   -0.309
+  ],
+  "max": [
+   0.308,
+   0.351,
+   0.308
+  ],
+  "parts": {
+   "wooden_bucket_02": [
+    0.0,
+    0.0,
+    -0.0
+   ],
+   "wooden_bucket_02_handle_01": [
+    -0.294,
+    0.257,
+    0.001
+   ],
+   "wooden_bucket_02_handle_02": [
+    0.293,
+    0.257,
+    0.001
+   ]
+  }
+ },
+ "wooden_military_crate": {
+  "tris": 2500,
+  "min": [
+   -0.621,
+   0.0,
+   -0.26
+  ],
+  "max": [
+   0.621,
+   0.465,
+   0.26
+  ],
+  "parts": {
+   "wooden_military_crate": [
+    0.0,
+    0.034,
+    -0.0
+   ],
+   "wooden_military_crate_latch": [
+    0.0,
+    0.397,
+    0.235
+   ],
+   "wooden_military_crate_lid": [
+    0.0,
+    0.416,
+    -0.232
+   ]
+  }
+ },
+ "bark_debris_01": {
+  "tris": 1200,
+  "min": [
+   -0.607,
+   -0.058,
+   -0.382
+  ],
+  "max": [
+   0.603,
+   0.055,
+   0.292
+  ],
+  "parts": {
+   "bark_debris_01_a": [
+    -0.498,
+    -0.002,
+    -0.001
+   ],
+   "bark_debris_01_b": [
+    -0.155,
+    -0.002,
+    -0.0
+   ],
+   "bark_debris_01_c": [
+    0.18,
+    -0.002,
+    -0.001
+   ],
+   "bark_debris_01_d": [
+    0.53,
+    -0.002,
+    -0.007
+   ]
+  }
+ },
+ "celandine_01": {
+  "tris": 3037,
+  "min": [
+   -1.145,
+   -0.129,
+   -0.159
+  ],
+  "max": [
+   1.095,
+   0.26,
+   0.148
+  ],
+  "parts": {
+   "celandine_01_a_LOD0": [
+    -1.0,
+    0.0,
+    -0.0
+   ],
+   "celandine_01_b_LOD0": [
+    -0.5,
+    0.0,
+    -0.0
+   ],
+   "celandine_01_c_LOD0": [
+    0.0,
+    0.0,
+    -0.0
+   ],
+   "celandine_01_d_LOD0": [
+    0.5,
+    0.0,
+    -0.0
+   ],
+   "celandine_01_e_LOD0": [
+    1.0,
+    0.0,
+    -0.0
+   ]
+  }
+ },
+ "dandelion_01": {
+  "tris": 3678,
+  "min": [
+   -4.12,
+   -0.012,
+   -0.09
+  ],
+  "max": [
+   0.011,
+   0.164,
+   0.116
+  ],
+  "parts": {
+   "dandelion_01_a_LOD0": [
+    0.0,
+    0.0,
+    -0.0
+   ],
+   "dandelion_01_b_LOD0": [
+    -1.0,
+    0.0,
+    -0.0
+   ],
+   "dandelion_01_c_LOD0": [
+    -2.0,
+    0.0,
+    -0.0
+   ],
+   "dandelion_01_d_LOD0": [
+    -3.0,
+    0.0,
+    -0.0
+   ],
+   "dandelion_01_e_LOD0": [
+    -4.0,
+    0.0,
+    -0.0
+   ]
+  }
+ },
+ "fern_02": {
+  "tris": 4624,
+  "min": [
+   -0.478,
+   -0.085,
+   -0.503
+  ],
+  "max": [
+   1.33,
+   0.383,
+   1.302
+  ],
+  "parts": {
+   "fern_02_a": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "fern_02_b": [
+    0.0,
+    0.0,
+    -0.0
+   ],
+   "fern_02_c": [
+    1.0,
+    0.0,
+    -0.0
+   ],
+   "fern_02_d": [
+    1.0,
+    0.0,
+    1.0
+   ]
+  }
+ },
+ "grass_bermuda_01": {
+  "tris": 941,
+  "min": [
+   -0.759,
+   -0.011,
+   -0.07
+  ],
+  "max": [
+   0.928,
+   0.147,
+   0.072
+  ],
+  "parts": {
+   "grass_bermuda_01_dead_a": [
+    -0.593,
+    0.001,
+    -0.002
+   ],
+   "grass_bermuda_01_dead_b": [
+    -0.54,
+    0.001,
+    -0.001
+   ],
+   "grass_bermuda_01_flattened_a": [
+    -0.688,
+    -0.0,
+    -0.004
+   ],
+   "grass_bermuda_01_medium_a": [
+    -0.743,
+    -0.001,
+    -0.003
+   ],
+   "grass_bermuda_01_medium_b": [
+    0.738,
+    0.001,
+    0.008
+   ],
+   "grass_bermuda_01_medium_c": [
+    0.072,
+    -0.002,
+    0.001
+   ],
+   "grass_bermuda_01_medium_d": [
+    0.834,
+    0.0,
+    0.01
+   ],
+   "grass_bermuda_01_medium_e": [
+    0.162,
+    -0.003,
+    0.001
+   ],
+   "grass_bermuda_01_medium_f": [
+    0.244,
+    -0.002,
+    0.002
+   ],
+   "grass_bermuda_01_seedling_a": [
+    0.349,
+    -0.002,
+    0.002
+   ],
+   "grass_bermuda_01_seedling_b": [
+    0.463,
+    -0.004,
+    0.003
+   ],
+   "grass_bermuda_01_seedling_c": [
+    0.554,
+    -0.002,
+    0.003
+   ],
+   "grass_bermuda_01_seedling_d": [
+    0.635,
+    -0.005,
+    0.003
+   ],
+   "grass_bermuda_01_single_a": [
+    0.916,
+    -0.002,
+    0.004
+   ],
+   "grass_bermuda_01_single_b": [
+    0.926,
+    -0.002,
+    0.004
+   ],
+   "grass_bermuda_01_small_a": [
+    -0.432,
+    -0.0,
+    0.005
+   ],
+   "grass_bermuda_01_small_b": [
+    -0.212,
+    0.005,
+    0.001
+   ],
+   "grass_bermuda_01_small_c": [
+    -0.133,
+    0.0,
+    0.0
+   ],
+   "grass_bermuda_01_small_d": [
+    -0.027,
+    0.002,
+    0.001
+   ],
+   "grass_bermuda_01_small_e": [
+    -0.348,
+    -0.0,
+    -0.0
+   ],
+   "grass_bermuda_01_small_f": [
+    -0.281,
+    -0.003,
+    -0.0
+   ]
+  }
+ },
+ "periwinkle_plant": {
+  "tris": 1000,
+  "min": [
+   -0.56,
+   -0.0,
+   -0.19
+  ],
+  "max": [
+   0.675,
+   0.411,
+   0.131
+  ],
+  "parts": {
+   "periwinkle_plant_01_LOD0": [
+    0.55,
+    0.0,
+    -0.0
+   ],
+   "periwinkle_plant_02_LOD0": [
+    0.25,
+    0.0,
+    -0.0
+   ],
+   "periwinkle_plant_03_LOD0": [
+    0.0,
+    0.0,
+    -0.0
+   ],
+   "periwinkle_plant_04_LOD0": [
+    -0.2,
+    0.0,
+    -0.0
+   ],
+   "periwinkle_plant_05_LOD0": [
+    -0.35,
+    0.0,
+    -0.0
+   ],
+   "periwinkle_plant_06_LOD0": [
+    -0.5,
+    0.0,
+    -0.0
+   ]
+  }
+ },
+ "pine_roots": {
+  "tris": 2500,
+  "min": [
+   -0.826,
+   -0.033,
+   -1.343
+  ],
+  "max": [
+   0.946,
+   0.122,
+   0.55
+  ],
+  "parts": {
+   "pine_roots_a": [
+    0.0,
+    0.0,
+    -0.926
+   ],
+   "pine_roots_b": [
+    0.0,
+    0.0,
+    -0.0
+   ]
+  }
+ },
+ "pine_sapling_small": {
+  "tris": 12,
+  "min": [
+   -0.642,
+   -0.025,
+   -0.683
+  ],
+  "max": [
+   2.525,
+   1.325,
+   0.668
+  ],
+  "parts": {
+   "pine_sapling_small_a": [
+    0.0,
+    0.0,
+    -0.0
+   ],
+   "pine_sapling_small_b": [
+    1.0,
+    0.0,
+    -0.0
+   ],
+   "pine_sapling_small_c": [
+    2.0,
+    0.0,
+    -0.0
+   ]
+  }
+ },
+ "rock_07": {
+  "tris": 1500,
+  "min": [
+   -0.088,
+   -0.002,
+   -0.178
+  ],
+  "max": [
+   0.081,
+   0.142,
+   0.142
+  ],
+  "parts": {}
+ },
+ "rock_moss_set_02": {
+  "tris": 3000,
+  "min": [
+   -3.809,
+   -0.315,
+   -1.914
+  ],
+  "max": [
+   4.47,
+   1.053,
+   1.496
+  ],
+  "parts": {
+   "rock_moss_set_02_rock07": [
+    -2.916,
+    0.226,
+    0.729
+   ],
+   "rock_moss_set_02_rock08": [
+    -0.967,
+    0.0,
+    0.729
+   ],
+   "rock_moss_set_02_rock09": [
+    0.854,
+    0.0,
+    0.729
+   ],
+   "rock_moss_set_02_rock10": [
+    3.331,
+    0.0,
+    0.729
+   ],
+   "rock_moss_set_02_rock11": [
+    -2.125,
+    0.0,
+    -0.961
+   ],
+   "rock_moss_set_02_rock12": [
+    0.16,
+    0.0,
+    -0.961
+   ],
+   "rock_moss_set_02_rock13": [
+    2.665,
+    0.344,
+    -0.558
+   ]
+  }
+ },
+ "root_cluster_01": {
+  "tris": 2500,
+  "min": [
+   -2.064,
+   -0.045,
+   -0.994
+  ],
+  "max": [
+   2.058,
+   1.464,
+   1.689
+  ],
+  "parts": {}
+ },
+ "searsia_lucida": {
+  "tris": 28,
+  "min": [
+   -2.408,
+   -0.034,
+   -1.86
+  ],
+  "max": [
+   2.802,
+   2.398,
+   1.516
+  ],
+  "parts": {
+   "searsia_lucida_a_LOD0": [
+    1.5,
+    0.0,
+    -0.725
+   ],
+   "searsia_lucida_b_LOD0": [
+    0.0,
+    0.0,
+    -0.725
+   ],
+   "searsia_lucida_c_LOD0": [
+    -1.5,
+    0.0,
+    -0.725
+   ],
+   "searsia_lucida_d_LOD0": [
+    1.5,
+    0.0,
+    0.725
+   ],
+   "searsia_lucida_e_LOD0": [
+    0.5,
+    0.0,
+    0.725
+   ],
+   "searsia_lucida_f_LOD0": [
+    -0.5,
+    0.0,
+    0.725
+   ],
+   "searsia_lucida_g_LOD0": [
+    -1.5,
+    0.0,
+    0.725
+   ]
+  }
+ },
+ "shrub_03": {
+  "tris": 3332,
+  "min": [
+   -0.069,
+   -0.137,
+   -0.09
+  ],
+  "max": [
+   1.303,
+   0.49,
+   0.096
+  ],
+  "parts": {
+   "shrub_03_a": [
+    0.0,
+    0.0,
+    -0.0
+   ],
+   "shrub_03_b": [
+    0.458,
+    0.0,
+    -0.0
+   ],
+   "shrub_03_c": [
+    0.851,
+    0.0,
+    -0.0
+   ],
+   "shrub_03_d": [
+    1.228,
+    0.0,
+    -0.0
+   ]
+  }
+ },
+ "shrub_sorrel_01": {
+  "tris": 2231,
+  "min": [
+   -0.19,
+   -0.013,
+   -0.128
+  ],
+  "max": [
+   0.154,
+   0.059,
+   0.023
+  ],
+  "parts": {
+   "shrub_sorrel_01_a": [
+    -0.161,
+    0.0,
+    -0.094
+   ],
+   "shrub_sorrel_01_b": [
+    -0.098,
+    -0.0,
+    -0.094
+   ],
+   "shrub_sorrel_01_c": [
+    -0.016,
+    0.0,
+    -0.093
+   ],
+   "shrub_sorrel_01_d": [
+    0.054,
+    -0.0,
+    -0.093
+   ],
+   "shrub_sorrel_01_e": [
+    0.14,
+    -0.0,
+    -0.09
+   ],
+   "shrub_sorrel_01_f": [
+    -0.122,
+    -0.0,
+    -0.003
+   ],
+   "shrub_sorrel_01_g": [
+    -0.066,
+    0.0,
+    -0.003
+   ],
+   "shrub_sorrel_01_h": [
+    -0.023,
+    0.0,
+    -0.003
+   ],
+   "shrub_sorrel_01_i": [
+    0.025,
+    0.0,
+    -0.003
+   ],
+   "shrub_sorrel_01_j": [
+    0.062,
+    -0.0,
+    -0.003
+   ],
+   "shrub_sorrel_01_k": [
+    0.097,
+    -0.0,
+    -0.003
+   ]
+  }
+ },
+ "stone_01": {
+  "tris": 800,
+  "min": [
+   -0.07,
+   -0.015,
+   -0.045
+  ],
+  "max": [
+   0.077,
+   0.057,
+   0.044
+  ],
+  "parts": {}
+ },
+ "tree_small_02": {
+  "tris": 4,
+  "min": [
+   -2.22,
+   -0.034,
+   -1.606
+  ],
+  "max": [
+   2.519,
+   4.705,
+   3.133
+  ],
+  "parts": {}
+ },
+ "wild_rooibos_bush": {
+  "tris": 6245,
+  "min": [
+   -0.366,
+   -0.196,
+   -0.475
+  ],
+  "max": [
+   1.956,
+   0.618,
+   0.347
+  ],
+  "parts": {
+   "wild_rooibos_bush_a": [
+    1.6,
+    0.0,
+    -0.0
+   ],
+   "wild_rooibos_bush_a.001": [
+    1.6,
+    0.0,
+    -0.0
+   ],
+   "wild_rooibos_bush_a.002": [
+    1.6,
+    0.0,
+    -0.0
+   ],
+   "wild_rooibos_bush_b": [
+    1.0,
+    0.0,
+    -0.0
+   ],
+   "wild_rooibos_bush_b.001": [
+    1.0,
+    0.0,
+    -0.0
+   ],
+   "wild_rooibos_bush_b.002": [
+    1.0,
+    0.0,
+    -0.0
+   ],
+   "wild_rooibos_bush_c": [
+    0.5,
+    0.0,
+    -0.0
+   ],
+   "wild_rooibos_bush_c.001": [
+    0.5,
+    0.0,
+    -0.0
+   ],
+   "wild_rooibos_bush_c.002": [
+    0.5,
+    0.0,
+    -0.0
+   ],
+   "wild_rooibos_bush_d": [
+    0.1,
+    0.0,
+    -0.0
+   ],
+   "wild_rooibos_bush_d.001": [
+    0.1,
+    0.0,
+    -0.0
+   ],
+   "wild_rooibos_bush_d.002": [
+    0.1,
+    0.0,
+    -0.0
+   ],
+   "wild_rooibos_bush_e": [
+    -0.2,
+    0.0,
+    -0.0
+   ],
+   "wild_rooibos_bush_e.001": [
+    -0.2,
+    0.0,
+    -0.0
+   ],
+   "wild_rooibos_bush_e.002": [
+    -0.2,
+    0.0,
+    -0.0
+   ]
+  }
+ },
+ "grass_medium_01_far": {
+  "tris": 68,
+  "min": [
+   -0.167,
+   -0.036,
+   -0.164
+  ],
+  "max": [
+   0.176,
+   0.322,
+   0.175
+  ],
+  "parts": {
+   "grass_medium_01_large_a_LOD0": [
+    0,
+    0,
+    0
+   ],
+   "grass_medium_01_large_b_LOD0": [
+    0,
+    0,
+    0
+   ],
+   "grass_medium_01_large_c_LOD0": [
+    0,
+    0,
+    0
+   ],
+   "grass_medium_01_mid_a_LOD0": [
+    0,
+    0,
+    0
+   ],
+   "grass_medium_01_mid_b_LOD0": [
+    0,
+    0,
+    0
+   ],
+   "grass_medium_01_mid_c_LOD0": [
+    0,
+    0,
+    0
+   ],
+   "grass_medium_01_small_a_LOD0": [
+    0,
+    0,
+    0
+   ],
+   "grass_medium_01_small_b_LOD0": [
+    0,
+    0,
+    0
+   ],
+   "grass_medium_01_tall_a_LOD0": [
+    0,
+    0,
+    0
+   ],
+   "grass_medium_01_tall_b_LOD0": [
+    0,
+    0,
+    0
+   ],
+   "grass_medium_01_tall_c_LOD0": [
+    0,
+    0,
+    0
+   ],
+   "grass_medium_01_tiny_a_LOD0": [
+    0,
+    0,
+    0
+   ],
+   "grass_medium_01_tiny_b_LOD0": [
+    0,
+    0,
+    0
+   ],
+   "grass_medium_01_tiny_c_LOD0": [
+    0,
+    0,
+    0
+   ],
+   "grass_medium_01_tiny_d_LOD0": [
+    0,
+    0,
+    0
+   ],
+   "grass_medium_01_tiny_e_LOD0": [
+    0,
+    0,
+    0
+   ],
+   "grass_medium_01_tiny_f_LOD0": [
+    0,
+    0,
+    0
+   ]
+  }
+ },
+ "grass_medium_02_far": {
+  "tris": 20,
+  "min": [
+   -0.261,
+   -0.016,
+   -0.184
+  ],
+  "max": [
+   0.19,
+   0.437,
+   0.267
+  ],
+  "parts": {
+   "grass_medium_02_a": [
+    0,
+    0,
+    0
+   ],
+   "grass_medium_02_b": [
+    0,
+    0,
+    0
+   ],
+   "grass_medium_02_c": [
+    0,
+    0,
+    0
+   ],
+   "grass_medium_02_d": [
+    0,
+    0,
+    0
+   ],
+   "grass_medium_02_e": [
+    0,
+    0,
+    0
+   ]
+  }
+ },
+ "nettle_plant_far": {
+  "tris": 24,
+  "min": [
+   -0.114,
+   -0.016,
+   -0.113
+  ],
+  "max": [
+   0.112,
+   0.212,
+   0.112
+  ],
+  "parts": {
+   "nettle_plant_medium_a_LOD0": [
+    0,
+    0,
+    0
+   ],
+   "nettle_plant_medium_b_LOD0": [
+    0,
+    0,
+    0
+   ],
+   "nettle_plant_small_a_LOD0": [
+    0,
+    0,
+    0
+   ],
+   "nettle_plant_small_b_LOD0": [
+    0,
+    0,
+    0
+   ],
+   "nettle_plant_tall_a_LOD0": [
+    0,
+    0,
+    0
+   ],
+   "nettle_plant_tall_b_LOD0": [
+    0,
+    0,
+    0
+   ]
+  }
+ },
+ "shrub_02_far": {
+  "tris": 16,
+  "min": [
+   -1.216,
+   -0.611,
+   -1.236
+  ],
+  "max": [
+   1.421,
+   2.027,
+   1.402
+  ],
+  "parts": {
+   "shrub_02_a": [
+    0,
+    0,
+    0
+   ],
+   "shrub_02_b": [
+    0,
+    0,
+    0
+   ],
+   "shrub_02_c": [
+    0,
+    0,
+    0
+   ],
+   "shrub_02_d": [
+    0,
+    0,
+    0
+   ]
+  }
+ },
+ "shrub_03_far": {
+  "tris": 16,
+  "min": [
+   -0.184,
+   -0.012,
+   -0.207
+  ],
+  "max": [
+   0.236,
+   0.407,
+   0.212
+  ],
+  "parts": {
+   "shrub_03_a": [
+    0,
+    0,
+    0
+   ],
+   "shrub_03_b": [
+    0,
+    0,
+    0
+   ],
+   "shrub_03_c": [
+    0,
+    0,
+    0
+   ],
+   "shrub_03_d": [
+    0,
+    0,
+    0
+   ]
+  }
+ },
+ "wild_rooibos_bush_far": {
+  "tris": 20,
+  "min": [
+   -0.441,
+   -0.012,
+   -0.554
+  ],
+  "max": [
+   0.437,
+   0.865,
+   0.323
+  ],
+  "parts": {
+   "wild_rooibos_bush_a": [
+    0,
+    0,
+    0
+   ],
+   "wild_rooibos_bush_b": [
+    0,
+    0,
+    0
+   ],
+   "wild_rooibos_bush_c": [
+    0,
+    0,
+    0
+   ],
+   "wild_rooibos_bush_d": [
+    0,
+    0,
+    0
+   ],
+   "wild_rooibos_bush_e": [
+    0,
+    0,
+    0
    ]
   }
  }
