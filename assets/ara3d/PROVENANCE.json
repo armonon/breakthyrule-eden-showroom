@@ -10,6 +10,20 @@
  "license": "MIT (code), CC0-1.0 (MakeHuman-derived character data)",
  "builtFrom": "025894503533e59fcaa4dd32e37f0c86f824618c",
  "ext": "tools/character/ara-ext",
- "sha256": "c58dad24ca74776674fe3b21837aa66dec1e0a8a650d1c9766f38a049915dc05",
- "bytes": 1875771
+ "patches": [
+  {
+   "file": "src/core/looks/hair.ts",
+   "why": "beard: half the hairs"
+  },
+  {
+   "file": "src/core/looks/hair.ts",
+   "why": "beard: each hair a third wider"
+  },
+  {
+   "file": "src/core/looks/hair.ts",
+   "why": "beard: two steps along a hair, not three"
+  }
+ ],
+ "sha256": "b5f9bf97b528f4230cef0d4a8d9a58d838528cff5cf117511a4c98fced5f565b",
+ "bytes": 1877915
 }

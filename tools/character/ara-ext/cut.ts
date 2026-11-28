@@ -13,7 +13,7 @@ import { cm, noise3, REGION, type Body, type VInfo } from '@ara/src/core/garment
 import { garmentById, GARMENTS } from '@ara/src/core/garments/catalog';
 import { crotchY, dressPts, hideMask, knee, looseSkin, soleY } from '@ara/src/core/garments/drape';
 import { clamp, hplane, isTrunk, isUpper, limbBand, mat, points, shell, torsoY, type GarmentDef, type GCtx, type GPart, type Slot } from '@ara/src/core/garments/kit';
-import { settle, type Collider } from './sim';
+import { timed, settle, type Collider } from './sim';
 import { cord, ellipsoid, frameOf, hullRing, loftRings, merge, orientOutward, rayRing, solidBand, v3 } from '@ara/src/core/garments/ring';
 
 type Kind = 'tee' | 'crewneck' | 'hoodie' | 'longsleeve';
@@ -425,7 +425,8 @@ function knit(kind: Kind, g: GCtx, mode: 'normal' | 'inner' | 'outer'): GPart[] 
     // Sleeves are cut for an arm at the side: settling them on the raised arm of the rest pose would leave a sag
     // that turns into a bulge once the arm comes down, so they feel only a little of their weight here.
     const weight = Float32Array.from({ length: nQ }, (_, i) => (armOf(i) ? 0.3 : 1));
-    settle(Q, mesh.faceVerts, { sim, pinned, rest, keepOut, weight, collider: surface(), margin: cm(0.6), steps: slack.steps, iters: 8, bend: slack.bend });
+    settle(Q, mesh.faceVerts, { sim, pinned, rest, keepOut, weight, collider: surface(), margin: cm(0.6), steps: slack.steps, iters: 8, bend: slack.bend,
+      key: under?.length ? under.map((q) => q.map((v) => v.toFixed(3)).join(',')).join(';') + '|' + axis.join(',') + '|' + hem.toFixed(3) : '' });
     // Across the chest the cloth is one calm surface. Where the mesh's lines converge on a point (as they do at each
     // chest point) plain smoothing leaves a nub, so each vertex there is set onto the curved surface that best fits
     // the cloth a little further out round it.
@@ -609,7 +610,7 @@ function prints(owner: string, list: PrintSpec[], g: GCtx): GPart[] {
   return out;
 }
 export function registerPrints(id: string, owner: string, list: PrintSpec[]) {
-  const def: GarmentDef = { id, label: 'Artwork', slot: 'acc', patterns: ['solid'], color: '#ffffff', color2: '#000000', build: (g) => prints(owner, list, g) };
+  const def: GarmentDef = { id, label: 'Artwork', slot: 'acc', patterns: ['solid'], color: '#ffffff', color2: '#000000', build: (g) => timed('prints', () => prints(owner, list, g)) };
   const old = GARMENTS.findIndex((d) => d.id === id);
   if (old >= 0) GARMENTS.splice(old, 1, def); else GARMENTS.push(def);
   garmentById.set(id, def);
@@ -715,7 +716,7 @@ export function registerCuts() {
   registerSweats();
   for (const kind of Object.keys(CUTS) as Kind[]) for (const [suffix, slot, mode] of [['', 'top', 'normal'], ['@inner', 'top', 'inner'], ['@outer', 'jacket', 'outer']] as [string, Slot, 'normal' | 'inner' | 'outer'][]) {
     const id = `btr_${kind}${suffix}`;
-    const def: GarmentDef = { id, label: kind, slot, patterns: ['solid'], color: '#ffffff', color2: '#000000', preserveUnderJacket: true, build: (g) => knit(kind, g, mode) };
+    const def: GarmentDef = { id, label: kind, slot, patterns: ['solid'], color: '#ffffff', color2: '#000000', preserveUnderJacket: true, build: (g) => timed('garment', () => knit(kind, g, mode)) };
     const old = GARMENTS.findIndex((d) => d.id === id);
     if (old >= 0) GARMENTS.splice(old, 1, def); else GARMENTS.push(def);
     garmentById.set(id, def);

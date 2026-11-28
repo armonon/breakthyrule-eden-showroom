@@ -3,6 +3,7 @@
  * It builds one character from a resolved Ara parameter set plus BTR store wearables and returns a rigged GLB.
  * Only the generator, its rig and its GLB exporter are used: no clips (the game animates procedurally), no props.
  */
+import { clock, setDraft } from './sim';
 import { AssetLibrary } from '@ara/src/core/assets';
 import { buildHuman } from '@ara/src/core/human';
 import { neededTargets } from '@ara/src/core/morph';
@@ -20,7 +21,7 @@ registerWildHair();
 export type BuildRequest = { id: number; type: 'build'; assetsUrl: string; params: Partial<HumanParams>; wearables: { id: string; url?: string; on?: string; prints?: PrintSpec[] }[] };
 export type BuildReply =
   | { id: number; type: 'progress'; label: string; fraction: number }
-  | { id: number; type: 'done'; glb: Uint8Array; height: number; ms: number; params: HumanParams }
+  | { id: number; type: 'done'; glb: Uint8Array; height: number; ms: number; shapeMs: number; steps: Record<string, number>; params: HumanParams }
   | { id: number; type: 'error'; message: string };
 
 const post = (r: BuildReply, transfer: Transferable[] = []) => (self as unknown as Worker).postMessage(r, transfer);
@@ -63,6 +64,8 @@ function loadWearable(w: { id: string; url?: string; on?: string; prints?: Print
 
 self.onmessage = async ({ data }: MessageEvent<BuildRequest>) => {
   const { id } = data, t0 = performance.now();
+  for (const k of Object.keys(clock)) delete clock[k];
+  setDraft(!!(data.params as { draft?: boolean }).draft);
   try {
     const [lib] = await Promise.all([library(data.assetsUrl), ...data.wearables.map(loadWearable)]);
     const params: HumanParams = { ...DEFAULT_PARAMS, ...data.params, modifiers: { ...(data.params.modifiers ?? {}) }, accessories: [...(data.params.accessories ?? [])], garmentStyles: { ...(data.params.garmentStyles ?? {}) },
@@ -73,10 +76,11 @@ self.onmessage = async ({ data }: MessageEvent<BuildRequest>) => {
     setBootsWorn(params.shoes === BOOTS_ID);
     await lib.loadTargets(neededTargets(lib, params));
     const character = await buildHuman(lib, params);
+    const tBuilt = performance.now();
     post({ id, type: 'progress', label: 'Dressing', fraction: 0.6 });
     const settings: ExportSettings = { mode: 'rigged', format: 'glb', clips: [], packaging: 'embedded', clipMesh: false, rootMotion: false, loopSuffix: false, weaponFile: 'held', stageProps: false };
     const file = await runExport(lib, character, planExport(character, settings), { smallTextures: params.detail !== 'high' });
-    post({ id, type: 'done', glb: file.data, height: character.height, ms: Math.round(performance.now() - t0), params }, [file.data.buffer as ArrayBuffer]);
+    post({ id, type: 'done', glb: file.data, height: character.height, ms: Math.round(performance.now() - t0), shapeMs: Math.round(tBuilt - t0), steps: Object.fromEntries(Object.entries(clock).map(([k, v]) => [k, Math.round(v)])), params }, [file.data.buffer as ArrayBuffer]);
   } catch (error) {
     post({ id, type: 'error', message: (error as Error)?.message ?? String(error) });
   }
