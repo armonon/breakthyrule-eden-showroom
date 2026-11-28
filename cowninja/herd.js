@@ -32,6 +32,10 @@ export function createHerd({ scene, world, cow, farmers, assets, leader, onEvent
   const free = () => cows.filter(c => c.state === 'free');
   const gateStrength = g => TUNE.gates[g.kind] ?? g.strength ?? 30;
   const series = new Map();   // gate id -> { hits: [{t, power}], peak, count, last }
+  // Losing the herd: on foot and crouched far enough off, or hidden (bush, hay, box, tall grass), the cows lose sight of
+  // the leader and go no further than where they last saw them. Left on their own, they go for the nearest pen still
+  // holding cows and ram its gate; freed cows join, and they try the next. Standing up near them or Q gets them back.
+  let lostSince = null, lastSeen = null, calledUntil = -1, autoTried = new Map();   // gate id -> time it was given up on
 
   function centroid(list = free()) { let x = 0, z = 0; for (const c of list) { x += c.p.x; z += c.p.z; } const n = list.length || 1; return { x: x / n, z: z / n }; }
   function setField(x, z, time, force = false) {
@@ -45,7 +49,7 @@ export function createHerd({ scene, world, cow, farmers, assets, leader, onEvent
     let n = 0; for (const c of cows) if (c.state === 'penned' && c.pen.id === id) { c.state = 'free'; n++; }
     navDirty = true; if (n) onEvent({ type: 'released', id, count: n }); return n;
   }
-  function recall() { order = { type: 'follow' }; field = null; for (const c of cows) c.flee = null; return free().length; }
+  function recall() { order = { type: 'follow' }; field = null; if (lostSince != null) onEvent({ type: 'found' }); lostSince = null; lastSeen = null; calledUntil = clock + H.calledFor; for (const c of cows) c.flee = null; return free().length; }
   // The run-up to a gate from the herd's side: which way the charge goes and how far back there is room to start.
   function approach(gate, from) {
     const side = (from.x - gate.x) * gate.n[0] + (from.z - gate.z) * gate.n[1] > 0 ? -1 : 1, dir = [gate.n[0] * side, gate.n[1] * side];
@@ -103,14 +107,37 @@ export function createHerd({ scene, world, cow, farmers, assets, leader, onEvent
       onEvent({ type: 'break', gate, power: sum, need: gateStrength(gate), cows: s.hits.length });
       if (order.type === 'charge' && order.gate === gate) {   // on through, and gather beyond the opening
         let far = 4; while (far < 13 && !world.blocked(gate.x + dir[0] * (far + 1.5), gate.z + dir[1] * (far + 1.5), 1.2)) far += 1;
-        order = { type: 'move', x: gate.x + dir[0] * far, z: gate.z + dir[1] * far, after: gate }; field = null;
+        order = { type: 'move', x: gate.x + dir[0] * far, z: gate.z + dir[1] * far, after: gate, auto: order.auto, until: order.auto ? clock + 7 : undefined }; field = null;
       }
       return true;
     }
     return false;
   }
   // A gate was opened (lever or force): free its cows and redraw the routes.
-  world.onGate(gate => { navDirty = true; release(gate.id); if (order.type === 'charge' && order.gate === gate) { order = { type: 'move', x: gate.x + order.dir[0] * 6, z: gate.z + order.dir[1] * 6, after: gate }; field = null; } });
+  world.onGate(gate => { navDirty = true; release(gate.id); if (order.type === 'charge' && order.gate === gate) { order = { type: 'move', x: gate.x + order.dir[0] * 6, z: gate.z + order.dir[1] * 6, after: gate, auto: order.auto, until: order.auto ? clock + 7 : undefined }; field = null; } });
+  let clock = 0;
+  // Whether the cows can see their leader: never lost while riding (the leader is a cow), nor while standing in the open.
+  // Crouched for a moment they lose track of you unless one is right beside you; once lost, they find you again only
+  // when you stand up within H.findRange of them (or call them).
+  let crouchSince = null;
+  function seesLeader(lead, list, time) {
+    if (lead.onFoot !== true) { crouchSince = null; return true; }
+    let d = 1e9; for (const c of list) d = Math.min(d, Math.hypot(lead.x - c.p.x, lead.z - c.p.z));
+    if (lead.hidden || lead.boxed) return d < H.closeRange * .5;
+    if (lead.crouched) { if (crouchSince == null) crouchSince = time; return time - crouchSince < H.lostDelay || d < H.closeRange; }
+    crouchSince = null;
+    return lostSince == null || d < H.findRange;
+  }
+  // A herd on its own picks the nearest closed pen gate that still has cows behind it (the main gate is yours).
+  function autoTarget(from, time) {
+    let best = null, bd = 1e9;
+    for (const g of world.gates) {
+      if (g.open || g.kind === 'main' || time - (autoTried.get(g.id) ?? -1e9) < H.autoCooldown) continue;
+      if (!cows.some(c => c.state === 'penned' && c.pen.id === g.id)) continue;
+      const d = Math.hypot(g.x - from.x, g.z - from.z); if (d < bd && d < H.autoReach) { bd = d; best = g; }
+    }
+    return best;
+  }
 
   function update(dt, time, focus = null) {
     if (navDirty) { nav.rebuild(); navDirty = false; field = null; }
@@ -119,10 +146,24 @@ export function createHerd({ scene, world, cow, farmers, assets, leader, onEvent
     for (const [id, s] of series) if (time - s.first > H.impactWindow + .5) {
       const gate = world.gates.find(g => g.id === id); series.delete(id);
       if (gate && !gate.open && (s.peak > gateStrength(gate) * .2 || (order.type === 'charge' && order.gate === gate && order.phase === 'run'))) { onEvent({ type: 'bounce', gate, power: s.peak, need: gateStrength(gate), cows: s.count });
-        if (order.type === 'charge' && order.gate === gate) { order.phase = 'gather'; order.since = null; order.rest = time + H.bounceStun + .6; } }
+        if (order.type === 'charge' && order.gate === gate) { order.phase = 'gather'; order.since = null; order.rest = time + H.bounceStun + .6;
+          if (order.auto && ++order.tries >= H.autoTries) { autoTried.set(gate.id, clock); order = { type: 'follow' }; field = null; onEvent({ type: 'auto-quit', gate }); } } }
     }
+    clock += dt; const now = clock;
+    // Can they still see the leader?
+    if (n) {
+      const from = centroid(list), sees = now < calledUntil || seesLeader(lead, list, now);
+      if (sees) { if (lostSince != null) { onEvent({ type: 'found' }); if (order.auto) { order = { type: 'follow' }; field = null; } } lostSince = null; lastSeen = { x: lead.x, z: lead.z }; }
+      else if (lostSince == null) { lostSince = now; if (!lastSeen) lastSeen = { x: from.x, z: from.z }; if (order.type === 'follow') onEvent({ type: 'lost' }); }
+      if (order.auto && order.type === 'move' && now > (order.until ?? 0)) { order = { type: 'follow' }; field = null; }
+      if (lostSince != null && order.type === 'follow' && now - lostSince > H.autoAfter) {
+        const gate = autoTarget(from, now);
+        if (gate) { const r = command(gate.x, gate.z); if (r.ok && r.type === 'charge') { order.auto = true; order.tries = 0; onEvent({ type: 'auto-charge', gate, cows: n }); } else autoTried.set(gate.id, now); }
+      }
+    } else if (lostSince != null) lostSince = null;
+    const lostLead = lostSince != null && lastSeen;
     // Where the herd is headed this frame.
-    let tx = lead.x, tz = lead.z, top = Math.max(H.followMin, Math.min(H.followMax, Math.abs(lead.speed) * H.followSpeedOver + H.followSpeedPlus)), hold = huddle, charging = false;
+    let tx = lostLead ? lastSeen.x : lead.x, tz = lostLead ? lastSeen.z : lead.z, top = Math.max(H.followMin, Math.min(H.followMax, Math.abs(lead.speed) * H.followSpeedOver + H.followSpeedPlus)), hold = huddle, charging = false;
     if (order.type === 'move') { tx = order.x; tz = order.z; top = H.moveSpeed; }
     else if (order.type === 'charge') {
       tx = order.ax; tz = order.az; top = H.moveSpeed; hold = Math.min(huddle, H.gatherRadius * .7);
@@ -226,7 +267,7 @@ export function createHerd({ scene, world, cow, farmers, assets, leader, onEvent
       const blow = gate ? Math.abs(s.speed) * Math.abs(s.forward.x * gate.n[0] + s.forward.z * gate.n[1]) : 0;
       if (blow >= H.minBlow) { cow.herdHitAt = time; strike(gate, blow, time); }
     }
-    status = !n ? (saved ? 'safe' : lost ? 'lost' : 'penned') : order.type === 'charge' ? (charging ? 'charging' : 'forming up') : fleeing > n * .3 || astray > n * .4 || (order.type === 'follow' && nearCount < n * .5) ? 'scattered' : order.type === 'follow' ? 'following' : nearCount >= n * .7 ? 'holding' : 'moving';
+    status = !n ? (saved ? 'safe' : lost ? 'lost' : 'penned') : order.type === 'charge' ? (charging ? 'charging' : order.auto ? 'going for a pen' : 'forming up') : fleeing > n * .3 || astray > n * .4 || (order.type === 'follow' && nearCount < n * .5) ? 'scattered' : order.type === 'follow' ? (lostLead ? 'on their own' : 'following') : nearCount >= n * .7 ? 'holding' : 'moving';
   }
 
   // A blast: cows close to it die (they stay where they fell and are counted lost), the rest nearby bolt from it
@@ -248,7 +289,7 @@ export function createHerd({ scene, world, cow, farmers, assets, leader, onEvent
     const pen = pens.find(p => x > p.minX && x < p.maxX && z > p.minZ && z < p.maxZ), gate = pen && world.gates.find(g => g.id === pen.id);
     if (pen && gate && !gate.open) { c.pen = pen; c.state = 'penned'; }
   }
-  return { update, nearest, swap, release, recall, command, check, assess, blast, cows, nav, count, get lost() { return lost; },
+  return { update, nearest, swap, release, recall, command, check, assess, blast, cows, nav, count, get lost() { return lost; }, get onTheirOwn() { return lostSince != null; },
     get order() { return order; }, get status() { return status; }, get freeCount() { return cows.filter(c => c.state === 'free').length; },
     get penned() { return cows.filter(c => c.state === 'penned').length; },
     get free() { return cows.some(c => c.state !== 'penned'); }, get saved() { return saved; } };
