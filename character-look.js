@@ -40,7 +40,7 @@
 	vec3 btrH = normalize( directLight.direction + geometryViewDir );
 	vec3 btrT1 = normalize( btrT + geometryNormal * ( btrShift - 0.10 ) ), btrT2 = normalize( btrT + geometryNormal * ( btrShift + 0.16 ) );
 	float btrS1 = sqrt( max( 0.0, 1.0 - pow2( dot( btrT1, btrH ) ) ) ), btrS2 = sqrt( max( 0.0, 1.0 - pow2( dot( btrT2, btrH ) ) ) );
-	reflectedLight.directSpecular += directLight.color * btrWrap * ( vec3( ${rooted?'0.03':'0.004'} ) * pow( btrS1, 220.0 ) + ( material.diffuseColor * 0.4 + vec3( 0.006 ) ) * pow( btrS2, 48.0 ) );
+	reflectedLight.directSpecular += directLight.color * btrWrap * ( vec3( ${rooted?'0.012':'0.004'} ) * pow( btrS1, 220.0 ) + ( material.diffuseColor * 0.4 + vec3( 0.006 ) ) * pow( btrS2, 48.0 ) );
 	#endif`);
    shader.fragmentShader=shader.fragmentShader.replace('#include <lights_physical_pars_fragment>','vec3 btrT = vec3( 0.0, 1.0, 0.0 ); float btrShift = 0.0;\n'+chunk)
     .replace('#include <map_fragment>',`#include <map_fragment>
@@ -96,15 +96,26 @@
  // Secondary motion. Hair below the ears and cloth below the chest are not rigid: each trails a little behind the
  // head or hips when they move and swings back, and drifts slightly at rest. The amount grows towards the tips and
  // the hem (read from each vertex's height in the rest pose), so roots and waistbands stay put.
- const SWAY={hair:{reach:.085,stiff:70,damp:5.5,drift:.006},cloth:{reach:.08,stiff:60,damp:5,drift:.006}};
+ const SWAY={hair:{reach:.085,stiff:70,damp:5.5,drift:.006,reach2:.2,stiff2:24,damp2:2.6,breeze:.011},cloth:{reach:.08,stiff:60,damp:5,drift:.006,reach2:0,stiff2:40,damp2:5,breeze:0}};
+ // Hair moves as hair, not as one piece: the lengths trail the head on a quick spring and the ends on a slower,
+ // looser one, so a turn of the head runs down the hair as a wave and the tips arrive last and swing past. Every
+ // lock has its own timing, and a light breeze passes through in gusts, so hair at rest is never quite still.
  function swayable(T,material,kind){
   if(material.userData.btrSway)return material.userData.btrSway;
-  const u=material.userData.btrSway={kind,lag:{value:new T.Vector3()},span:{value:new T.Vector4(0,-1,9,10)},time:{value:0}};
-  extend(material,'sway',shader=>{shader.uniforms.btrLag=u.lag;shader.uniforms.btrSpan=u.span;shader.uniforms.btrTime=u.time;
-   shader.vertexShader='uniform vec3 btrLag; uniform vec4 btrSpan; uniform float btrTime;\n'+shader.vertexShader.replace('#include <skinning_vertex>',`#include <skinning_vertex>
+  const cards=/^Hair wild strand/.test(material.name||'');
+  const u=material.userData.btrSway={kind,lag:{value:new T.Vector3()},lag2:{value:new T.Vector3()},span:{value:new T.Vector4(0,-1,9,10)},time:{value:0},breeze:{value:new T.Vector3()}};
+  extend(material,'sway2'+(cards?'c':''),shader=>{shader.uniforms.btrLag=u.lag;shader.uniforms.btrLag2=u.lag2;shader.uniforms.btrSpan=u.span;shader.uniforms.btrTime=u.time;shader.uniforms.btrBreeze=u.breeze;
+   shader.vertexShader='uniform vec3 btrLag; uniform vec3 btrLag2; uniform vec3 btrBreeze; uniform vec4 btrSpan; uniform float btrTime;\n'+shader.vertexShader.replace('#include <skinning_vertex>',`#include <skinning_vertex>
 	{ float btrW = smoothstep( btrSpan.x, btrSpan.y, position.y ) * ( 1.0 - smoothstep( btrSpan.z, btrSpan.w, abs( position.x ) ) ); btrW *= btrW;
-	  float btrF = sin( btrTime * 2.3 + position.x * 9.0 + position.y * 5.0 ) + 0.6 * sin( btrTime * 3.7 + position.z * 11.0 + position.y * 3.0 );
-	  transformed += ( btrLag + length( btrLag ) * 0.25 * vec3( btrF, 0.0, -btrF ) ) * btrW; }`);});
+	  ${cards?'float btrTip = clamp( ( 0.985 - uv.y ) / 0.97, 0.0, 1.0 ), btrLock = floor( uv.x * 37.0 ) * 1.7 + position.x * 23.0 + position.z * 17.0; float btrFree = btrTip * btrTip;':'float btrTip = btrW, btrLock = position.x * 9.0 + position.z * 7.0; float btrFree = 0.0;'}
+	  float btrF = sin( btrTime * 2.3 + btrLock + position.y * 5.0 ) + 0.6 * sin( btrTime * 3.7 + btrLock * 1.9 + position.y * 3.0 );
+	  float btrG = sin( btrTime * 1.4 + btrLock * 0.7 - btrTip * 3.0 ) + 0.5 * sin( btrTime * 2.9 + btrLock * 1.3 - btrTip * 5.0 );
+	  vec3 btrMove = btrLag * btrW + btrLag2 * btrW * btrW * ( 0.75 + 0.25 * sin( btrLock * 3.1 ) );
+	  btrMove += ( length( btrLag ) + length( btrLag2 ) ) * 0.22 * vec3( btrF, 0.0, -btrF ) * btrW;
+	  float btrLoose = btrW + 0.22 * btrFree;
+	  btrMove += btrBreeze * btrLoose * ( 0.55 + 0.45 * btrG ) + vec3( btrBreeze.z, 0.0, -btrBreeze.x ) * 0.5 * btrF * btrLoose;
+	  btrMove.y += dot( btrMove, btrMove ) * 2.2;
+	  transformed += btrMove; }`);});
   return u;
  }
  // sway(T,{root,byName,meshes,height}) -> update(t): call once a frame with the time in seconds.
@@ -116,21 +127,29 @@
    if(!mats.size)continue;
    model.root.updateWorldMatrix(true,true);const y=model.root.worldToLocal(b.getWorldPosition(new T.Vector3())).y,k=(model.height||1.75)/1.75;
    const span=kind==='hair'?[y+.07*k,y-.26*k,9,10]:[y+.36*k,y+.04*k,.3*k,.42*k];
-   sets.push({cfg:SWAY[kind],bone:b,mats:[...mats],span,drop:new T.Vector3(0,-.25*k,0),p:null,v:new T.Vector3(),k});
+   sets.push({cfg:SWAY[kind],bone:b,mats:[...mats],span,drop:new T.Vector3(0,-.25*k,0),p:null,v:new T.Vector3(),p2:null,v2:new T.Vector3(),k});
   }
-  const target=new T.Vector3(),q=new T.Quaternion(),a=new T.Vector3(),local=new T.Vector3();let last=null;
+  const target=new T.Vector3(),q=new T.Quaternion(),a=new T.Vector3(),local=new T.Vector3(),local2=new T.Vector3(),wind=new T.Vector3();let last=null;
+  // One loose end chasing the point it would hang at if it were rigid, on a damped spring; the offset comes back
+  // in the character's own space (the shader moves vertices there).
+  const chase=(p,v,stiff,damp,reach,dt,out)=>{
+   for(let n=Math.max(1,Math.ceil(dt/.008)),h=dt/n,i=0;i<n&&dt>0;i++){a.copy(target).sub(p).multiplyScalar(stiff).addScaledVector(v,-damp);v.addScaledVector(a,h);p.addScaledVector(v,h);}
+   out.copy(p).sub(target);const len=out.length();if(len>reach){out.multiplyScalar(reach/len);p.copy(target).add(out);}
+   return out.applyQuaternion(q);
+  };
   return t=>{
    const dt=last===null?0:Math.min(.05,Math.max(0,t-last));last=t;
    for(const s of sets){
-    // The point a loose end would hang at if it were rigid; the real end chases it on a damped spring.
     s.bone.getWorldQuaternion(q);s.bone.getWorldPosition(target).add(a.copy(s.drop).applyQuaternion(q));
-    if(!s.p||s.p.distanceToSquared(target)>1){s.p=target.clone();s.v.set(0,0,0);}
-    for(let n=Math.max(1,Math.ceil(dt/.008)),h=dt/n,i=0;i<n&&dt>0;i++){a.copy(target).sub(s.p).multiplyScalar(s.cfg.stiff).addScaledVector(s.v,-s.cfg.damp);s.v.addScaledVector(a,h);s.p.addScaledVector(s.v,h);}
-    local.copy(s.p).sub(target);const reach=s.cfg.reach*s.k,len=local.length();if(len>reach){local.multiplyScalar(reach/len);s.p.copy(target).add(local);}
-    // Into the character's own space (the shader moves vertices there), plus a slow drift so nothing is ever frozen.
-    model.root.getWorldQuaternion(q).invert();local.applyQuaternion(q);
+    if(!s.p||s.p.distanceToSquared(target)>1){s.p=target.clone();s.v.set(0,0,0);s.p2=target.clone();s.v2.set(0,0,0);}
+    model.root.getWorldQuaternion(q).invert();
+    chase(s.p,s.v,s.cfg.stiff,s.cfg.damp,s.cfg.reach*s.k,dt,local);
+    if(s.cfg.reach2)chase(s.p2,s.v2,s.cfg.stiff2,s.cfg.damp2,s.cfg.reach2*s.k,dt,local2);else local2.set(0,0,0);
+    // A slow drift so nothing is ever frozen, and a breeze that comes and goes, turning slowly.
     local.x+=s.cfg.drift*s.k*(Math.sin(t*.9)+.5*Math.sin(t*2.1+1.3));local.z+=s.cfg.drift*s.k*.6*Math.sin(t*1.3+.7);
-    for(const u of s.mats){u.lag.value.copy(local);u.span.value.fromArray(s.span);u.time.value=t;}
+    const gust=s.cfg.breeze*s.k*Math.max(0,.45+.4*Math.sin(t*.37)+.3*Math.sin(t*.83+2.1)),dir=.6*Math.sin(t*.11)+.5;
+    wind.set(Math.cos(dir)*gust,0,-Math.sin(dir)*gust*.6);
+    for(const u of s.mats){u.lag.value.copy(local);u.lag2.value.copy(local2);u.breeze.value.copy(wind);u.span.value.fromArray(s.span);u.time.value=t;}
    }
   };
  }

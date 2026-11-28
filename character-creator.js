@@ -56,7 +56,20 @@ window.createCharacterEditor=function({T,save,stopMoving,draftOwner=()=> 'guest'
   renderer=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1;
   renderer.domElement.tabIndex=0;renderer.domElement.setAttribute('aria-label','Your character. Drag or use the arrow keys to turn; pinch or plus and minus to zoom.');stage.prepend(renderer.domElement);
   scene=new T.Scene();camera=new T.PerspectiveCamera(30,1,.05,40);
-  const floor=new T.Mesh(new T.CircleGeometry(1.6,48).rotateX(-Math.PI/2),new T.MeshStandardMaterial({color:'#2a2622',roughness:.9}));floor.name='Dais';scene.add(floor);
+  // The dais: worn stone ringed in gold, with a lit ring of marks cut into it (stone for the old world, light for the new).
+  const dais=(()=>{const S=1024,mk=()=>{const c=document.createElement('canvas');c.width=c.height=S;return c;},base=mk(),glow=mk(),b=base.getContext('2d'),g=glow.getContext('2d'),C=S/2;
+   const grad=b.createRadialGradient(C,C,40,C,C,C);grad.addColorStop(0,'#2b3442');grad.addColorStop(.7,'#1a212d');grad.addColorStop(1,'#0c1118');b.fillStyle=grad;b.fillRect(0,0,S,S);
+   for(let i=0;i<5000;i++){const a=Math.random()*6.283,r=Math.sqrt(Math.random())*C;b.fillStyle=Math.random()<.5?'#ffffff0a':'#00000018';b.fillRect(C+Math.cos(a)*r,C+Math.sin(a)*r,2+Math.random()*3,2+Math.random()*3);}
+   const ring=(x,r,w,col)=>{x.strokeStyle=col;x.lineWidth=w;x.beginPath();x.arc(C,C,r,0,6.2832);x.stroke();};
+   b.strokeStyle='#05080c';b.lineWidth=3;for(let k=0;k<12;k++){const a=k/12*6.2832;b.beginPath();b.moveTo(C+Math.cos(a)*150,C+Math.sin(a)*150);b.lineTo(C+Math.cos(a)*C,C+Math.sin(a)*C);b.stroke();}ring(b,150,3,'#05080c');
+   ring(b,498,18,'#6b5222');ring(b,498,6,'#e2c170');ring(b,470,3,'#8a6c2c');
+   g.fillStyle='#000';g.fillRect(0,0,S,S);ring(g,420,5,'#58d6ff');ring(g,330,2,'#2f93b8');ring(g,150,3,'#2f93b8');ring(g,498,3,'#7a5f24');
+   g.strokeStyle='#58d6ff';for(let k=0;k<72;k++){const a=k/72*6.2832,l=k%6?10:26;g.lineWidth=k%6?2:4;g.beginPath();g.moveTo(C+Math.cos(a)*420,C+Math.sin(a)*420);g.lineTo(C+Math.cos(a)*(420-l),C+Math.sin(a)*(420-l));g.stroke();}
+   // Marks between the rings: each a few straight cuts, no two alike.
+   g.lineWidth=4;g.lineCap='round';for(let k=0;k<24;k++){const a=(k+.5)/24*6.2832;g.save();g.translate(C+Math.cos(a)*367,C+Math.sin(a)*367);g.rotate(a+Math.PI/2);g.strokeStyle=k%4?'#3fb4dc':'#e2c170';g.beginPath();g.moveTo(0,-16);g.lineTo(0,16);const n=(k*7)%5;if(n!==1){g.moveTo(0,-16+n*4);g.lineTo(11,-6+n*3);}if(n>1){g.moveTo(0,6);g.lineTo(-10,n%2?16:-2);}if(n===0){g.moveTo(-9,-16);g.lineTo(9,-16);}g.stroke();g.restore();}
+   const tb=new T.CanvasTexture(base),tg=new T.CanvasTexture(glow);tb.colorSpace=tg.colorSpace=T.SRGBColorSpace;tb.anisotropy=tg.anisotropy=8;
+   return new T.MeshStandardMaterial({map:tb,emissiveMap:tg,emissive:'#ffffff',emissiveIntensity:1.6,roughness:.85});})();
+  const floor=new T.Mesh(new T.CircleGeometry(1.6,64).rotateX(-Math.PI/2),dais);floor.name='Dais';scene.add(floor);
   // The studio (soft environment, shaped lights, shadows) comes from character-look.js; plain lights are the fallback.
   if(window.BTRLook){Object.assign(light,BTRLook.stage(T,renderer,scene));floor.receiveShadow=true;}
   else{light.hemi=new T.HemisphereLight('#fff6ea','#3a342e',1.25);light.key=new T.DirectionalLight('#fff1dc',2.1);light.key.position.set(2.2,4,3);light.rim=new T.DirectionalLight('#c9d6ff',1.1);light.rim.position.set(-2.5,3,-3);light.fill=new T.DirectionalLight('#ffd9b0',.4);light.fill.position.set(-3,1.5,2);
@@ -72,7 +85,7 @@ window.createCharacterEditor=function({T,save,stopMoving,draftOwner=()=> 'guest'
   W.onTexture=()=>{};
  }
  function setLight(kind){
-  const eden=kind==='eden';scene.background=new T.Color(eden?'#16201a':'#1b1a19');scene.fog=eden?new T.Fog('#16201a',4,11):null;
+  const eden=kind==='eden';scene.background=new T.Color(eden?'#16201a':'#0a1019');scene.fog=eden?new T.Fog('#16201a',4,11):null;
   const look=!!window.BTRLook;light.hemi.color.set(eden?'#d9ecd2':'#fff6ea');light.hemi.groundColor.set(eden?'#243020':'#3a342e');light.hemi.intensity=look?(eden?.45:.35):eden?.9:1.25;light.key.color.set(eden?'#ffd59a':look?'#fff9f2':'#fff1dc');light.key.intensity=look?(eden?2.8:2.5):eden?2.6:2.1;light.rim.color.set(eden?'#88c9ff':'#c9d6ff');
   for(const b of dialog.querySelectorAll('[data-light]'))b.setAttribute('aria-checked',String(b.dataset.light===kind));
  }

@@ -229,3 +229,24 @@ body measurements of a reference wearer per size, to replace the "modelled fit" 
 - Hoodie and crewneck: less slack in body and sleeves; sleeves feel only part of their weight while settling (they are cut for an arm at the side, but settle on the raised arm of the rest pose); the hoodie is cut closer and blouses over its cuff in a longer, rounder curve.
 - Chest: the starting shape no longer jumps from one column of cloth to the next below the chest (that jump was being cut into the cloth); chest vertices are set onto a fitted curved surface instead of plain smoothing; the surface the cloth rests on is evened out more under the chest.
 - Known gap: a faint V-shaped crease remains under each chest point on long-sleeved tops.
+
+## Update: slim builds, hair by hair, console-and-stone screen
+
+- **Bodies.** Every starting character and the default body are slim and toned (low body weight, high muscle,
+  narrow waist; the men carry a little extra arm and chest). The sliders still cover the full range.
+- **Short hair.** Five new cuts built from strand cards (`wild_crop`, `wild_textured`, `wild_swept`, `wild_layered`,
+  `wild_lob`). Short hair follows the scalp (`Flow.short`, `Flow.comb`). The stock short cuts, bobs, long hair and
+  ponytail were solid shapes; `character-recipe.js` now maps each of them onto a built style, so saved characters
+  keep their setting and get the better hair.
+- **Tied hair.** Ponytail, twin tails and top knot draw the hair back to the tie lock by lock (`pulled`, `Flow.to`).
+- **Long hair.** The opening round the face is an arch instead of a square cut; about one lock in six carries a
+  thin stray wisp.
+- **Movement.** Hair trails the head on two springs (lengths quick, ends slower and looser), each lock with its own
+  timing, and a light breeze passes through in gusts (`character-look.js`, `SWAY`).
+- **Screen.** `character-creator.css` is a new skin: navy console with thin cyan light and cut corners, set in a
+  gold-trimmed stone panel with engraved headings, diamond sliders, gem swatches and item slots. The dais is a stone
+  disc with a lit ring of marks. Markup and ids are unchanged.
+
+Known gaps: hair movement was checked for errors and in stills, not judged in motion on a phone; twin tails still
+look like glossy ribbons; strand hair shows pale slivers at its outline against the dark backdrop; starting
+characters open undressed until a top is chosen.

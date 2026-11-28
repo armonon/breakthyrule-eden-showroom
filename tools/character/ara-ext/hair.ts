@@ -14,7 +14,7 @@ import { scalpMask } from '@ara/src/core/looks/hair';
 import { braidTexture, spikeTexture } from '@ara/src/core/looks/textures';
 
 export const WILD_HAIR = ['afro', 'puffs', 'hightop', 'spikes', 'fan', 'anime', 'bantu', 'fountain',
-  'sleek', 'rapunzel', 'bob', 'pony', 'twintails', 'emo', 'topknot', 'waves', 'ringlets', 'mane', 'coils', 'curlytop', 'frohawk', 'locs'] as const;
+  'sleek', 'rapunzel', 'bob', 'pony', 'twintails', 'emo', 'topknot', 'waves', 'ringlets', 'mane', 'coils', 'curlytop', 'frohawk', 'locs', 'crop', 'textured', 'swept', 'layered', 'lob'] as const;
 export type WildHair = (typeof WILD_HAIR)[number];
 export const wildHairId = (style: string) => `btr_hair_${style}`;
 
@@ -138,7 +138,17 @@ function spike(p: Vec3, dir: Vec3, len: number, r0: number, o: { bend?: Vec3; fl
 // --- Loose hair: locks that grow from the scalp, are combed, fall under their own weight and rest on the head,
 // --- round the face and on the shoulders and back. Straight, wavy or coiled.
 
-interface Flow { len: [number, number]; width: number; thick: number; lift: number; wave?: number; freq?: number; coil?: boolean; tube?: boolean; fringe?: number; back?: number; sweep?: number; stiff?: number }
+interface Flow { len: [number, number]; width: number; thick: number; lift: number; wave?: number; freq?: number; coil?: boolean; tube?: boolean; fringe?: number; back?: number; sweep?: number; stiff?: number;
+  /** Cut short: lies along the scalp the way it is combed and never reaches the face. */
+  short?: boolean;
+  /** The way each lock is combed, from its direction on the scalp. */
+  comb?: (d: Vec3, i: number) => Vec3;
+  /** Share of locks with a stray wisp standing off them (default 0.16). */
+  stray?: number;
+  /** How far hair on the sides of a short cut is combed straight down (default 1). */
+  sides?: number;
+  /** Where the hair is gathered: each lock runs to the nearest of these points and ends there. */
+  to?: Vec3[] }
 
 /** How far the torso (with room for clothes) reaches from its axis at height y in a direction. */
 function torsoReach(b: Body) {
@@ -158,15 +168,20 @@ function flow(h: Head, b: Body, reach: ReturnType<typeof torsoReach>, p0: Vec3, 
   const lift = cm(f.lift), stiff = f.stiff ?? 0;
   for (let k = 1; k <= steps; k++) {
     // Hair is heavy: it turns down within a finger's length of the scalp instead of standing out from it.
-    v = v3.norm(v3.add(v, [0, -(0.42 + k * 0.12) * (1 - stiff), 0]));
+    v = v3.norm(v3.add(v, [0, -(0.42 + k * 0.12) * (1 - stiff) * (f.short ? Math.min(1, ds / cm(2.2)) : 1), 0]));
     // Below the jaw, hair gathers behind the shoulders (or in front of them) instead of lying along their tops.
     if (!fringe && p[1] < h.C[1] - h.H * 0.55 && p[1] > b.L.neckY - cm(9)) { const fwd = p0[2] > h.C[2] + h.D * 0.45 ? 1 : -1; v = v3.norm([v[0] - Math.sign(p[0]) * 0.07 * Math.min(1, Math.abs(p[0]) / (h.W * 0.6)), v[1], v[2] + fwd * 0.3]); }
+    if (f.to) { let best = f.to[0]; for (const t of f.to) if (v3.len(v3.sub(t, p)) < v3.len(v3.sub(best, p))) best = t; const gap = v3.sub(best, p); if (v3.len(gap) < ds * 1.3) { path.push(best); break; } v = v3.norm(v3.lerp(v, v3.norm(gap), 0.55)); }
     p = v3.madd(p, v, ds);
     // Rest on the skull.
     const e: Vec3 = [(p[0] - h.C[0]) / (h.W + lift), (p[1] - h.C[1]) / (h.H + lift), (p[2] - h.C[2]) / (h.D + lift)], m = Math.hypot(e[0], e[1], e[2]);
     if (m < 1 && p[1] > h.C[1] - h.H * 0.75) p = [h.C[0] + (p[0] - h.C[0]) / m, h.C[1] + (p[1] - h.C[1]) / m, h.C[2] + (p[2] - h.C[2]) / m];
+    // Short hair follows the head: it lies along the scalp, its ends lifting only as far as the cut allows.
+    else if (f.short && !fringe) { const top = 1 + (k / steps) ** 1.5 * (0.5 * lift / h.W) * smooth(-0.1, 0.6, (p[1] - h.C[1]) / h.H); if (m > top) { p = [h.C[0] + (p[0] - h.C[0]) * top / m, h.C[1] + (p[1] - h.C[1]) * top / m, h.C[2] + (p[2] - h.C[2]) * top / m]; v = v3.norm(v3.sub(p, path[path.length - 1])); } }
     // Keep the face clear: hair in front of it parts to the sides (a fringe stops above the brows instead).
-    if (!fringe && p[2] > h.C[2] + h.D * 0.3 && p[1] < h.C[1] + h.H * 0.62 && p[1] > h.C[1] - h.H * 1.05 && Math.abs(p[0]) < h.W * 0.97) p = [side * h.W * (0.97 + 0.04 * rnd(i, 7)), p[1], p[2]];
+    // The opening is an arch: narrow at the top of the forehead, the full width of the face from the brows down, so
+    // hair from the parting falls away to each side as a curtain instead of being cut square.
+    if (!fringe && !f.short && p[2] > h.C[2] + h.D * 0.3 && p[1] < h.C[1] + h.H * 0.74 && p[1] > h.C[1] - h.H * 1.05) { const u = Math.max(0, Math.min(1, (p[1] - h.C[1] - h.H * 0.12) / (h.H * 0.62))), half = h.W * (0.97 + 0.04 * rnd(i, 7)) * (1 - u * u) ** 0.35; if (Math.abs(p[0]) < half) { p = [side * half, p[1], p[2]]; v = v3.norm([v[0] * 0.5 + side * 0.25, v[1], v[2]]); } }
     // Past the chin the two sides are free to close in a little: locks fan across the chest instead of hanging as two cords.
     if (!fringe && p[1] <= h.C[1] - h.H * 1.05 && p[2] > b.L.torsoZ && Math.abs(p[0]) > h.W * (0.45 + 0.5 * rnd(i, 9))) v = v3.norm([v[0] - side * 0.07, v[1], v[2]]);
     // Hanging hair stays close: no wider than the head beside the face and neck, a little wider once it is past the
@@ -181,7 +196,7 @@ function flow(h: Head, b: Body, reach: ReturnType<typeof torsoReach>, p0: Vec3, 
   // Waves and coils ride on the fallen line, growing from the root.
   return path.map((q, k) => {
     if (k === 0) return q;
-    const t = v3.norm(v3.sub(path[Math.min(steps, k + 1)], path[k - 1])), a = v3.norm(v3.cross(t, Math.abs(t[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0])), c = v3.cross(t, a);
+    const t = v3.norm(v3.sub(path[Math.min(path.length - 1, k + 1)], path[k - 1])), a = v3.norm(v3.cross(t, Math.abs(t[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0])), c = v3.cross(t, a);
     const s2 = k * ds, ph = s2 * (f.freq ?? 3) + i * 1.7, amp = cm(f.wave!) * Math.min(1, s2 / cm(4));
     return f.coil ? v3.add(q, v3.add(v3.scale(a, Math.cos(ph) * amp), v3.scale(c, Math.sin(ph) * amp))) : v3.madd(q, a, Math.sin(ph) * amp);
   });
@@ -208,9 +223,9 @@ function strand(path: Vec3[], h: Head, width: number, thick: number, sides = 6):
  * A lock of hair as layered cards: a dense sheet of fine strands with one or two wispy sheets floating just over it.
  * Far more hair-like than a solid strand: the edges and tips break up into individual hairs.
  */
-function cards(path: Vec3[], h: Head, width: number, thick: number, i: number, layers = 2): PolyMesh {
+function cards(path: Vec3[], h: Head, width: number, thick: number, i: number, layers = 2, first = 0): PolyMesh {
   const n = path.length - 1, pos: number[] = [], uv: number[] = [], fv: number[] = [], sizes: number[] = [];
-  for (let layer = 0; layer < layers; layer++) {
+  for (let layer = first; layer < first + layers; layer++) {
     const base = pos.length / 3, u0 = layer ? 0.52 + 0.24 * rnd(i, 40 + layer) : 0.02 + 0.24 * rnd(i, 40), du = 0.22, lift = cm(0.28) * layer, shift = layer ? (rnd(i, 44 + layer) - 0.5) * cm(width) * 0.5 : 0, w = cm(width) * 0.5 * (layer ? 1.15 : 1);
     for (let k = 0; k <= n; k++) {
       const t = v3.norm(v3.sub(path[Math.min(n, k + 1)], path[Math.max(0, k - 1)])), out = v3.norm([path[k][0] - h.C[0], 0.2, path[k][2] - h.C[2]]);
@@ -233,10 +248,16 @@ function loose(h: Head, b: Body, n: number, f: Flow, minY = -0.12): PolyMesh[] {
   spread(h, n, minY).forEach((d, i) => {
     const r = root(h, d), front = d[2] > 0.3 && d[1] < 0.93, side = (f.sweep ? Math.sign(f.sweep) : 0) || (Math.abs(d[0]) > 0.04 ? Math.sign(d[0]) : i % 2 ? 1 : -1);
     const fringe = !!f.fringe && front && Math.abs(d[0]) < 0.62;
-    const comb: Vec3 = fringe ? [(f.sweep ?? 0) * 0.9, -0.35, 0.75] : [d[0] * 0.4 + side * (front ? 0.5 : 0.05) + (f.sweep ?? 0) * 0.4, -0.6, d[2] * 0.35 - (f.back ?? 0.25)];
+    const comb: Vec3 = fringe ? [(f.sweep ?? 0) * 0.9, -0.35, 0.75] : f.comb ? v3.lerp(f.comb(d, i), [0, -1, -0.15], f.short ? smooth(0.5, 0.05, d[1]) * (f.sides ?? 1) : 0) : [d[0] * 0.4 + side * (front ? 0.5 : 0.05) + (f.sweep ?? 0) * 0.4, -0.6, d[2] * 0.35 - (f.back ?? 0.25)];
     const length = fringe ? cm(f.fringe! * (0.85 + 0.3 * rnd(i, 5))) : f.len[0] + (f.len[1] - f.len[0]) * rnd(i, 1);
     const path = flow(h, b, reach, v3.madd(r.p, r.n, -cm(0.3)), v3.add(v3.scale(r.n, 0.28 + f.lift * 0.14), v3.norm(comb)), length, fringe ? { ...f, wave: (f.wave ?? 0) * 0.4 } : f, side, i, fringe);
     out.push(f.tube ? strand(path, h, f.width * (0.8 + 0.4 * rnd(i, 2)), f.thick) : cards(path, h, f.width * (0.8 + 0.4 * rnd(i, 2)), f.thick, i, f.coil ? 2 : 3));
+    // Real hair is never all in place: here and there a thin wisp stands off its lock and ends short of it.
+    if (!f.tube && !fringe && rnd(i, 60) < (f.stray ?? 0.16)) {
+      const j: Vec3 = [(rnd(i, 61) - 0.5) * 0.3, (rnd(i, 62) - 0.5) * 0.2, (rnd(i, 63) - 0.5) * 0.3];
+      const wisp = flow(h, b, reach, v3.madd(r.p, r.n, -cm(0.2)), v3.add(v3.scale(r.n, 0.3 + f.lift * 0.14), v3.norm(v3.add(v3.norm(comb), j))), length * (0.45 + 0.5 * rnd(i, 64)), { ...f, lift: f.lift + 0.25 + (f.short ? 0.6 : 0.7) * rnd(i, 65), wave: (f.wave ?? 0) + 0.35, freq: f.freq ?? 1.4, coil: false }, side, i + 977, false);
+      out.push(cards(wisp, h, f.width * 0.45, f.thick, i + 977, 1, 1));
+    }
   });
   return out;
 }
@@ -256,6 +277,10 @@ function sleekCap(h: Head, scale = 1.05, grain = 0): PolyMesh {
     const ell = 1 / Math.sqrt((d[0] / h.W) ** 2 + (d[1] / h.H) ** 2 + (d[2] / h.D) ** 2);
     return ell * (scale - 0.5 * smooth(0.2, 0.75, d[2]) * smooth(0.5, 0.1, d[1]) - 0.5 * smooth(-0.15, -0.8, d[1])) * (1 + (grain ? curl(d, grain, 8) : 0));
   }, 34, 22, grain ? 6 : 3);
+}
+/** Hair drawn back over the skull to where it is tied, hair by hair, over the close layer. */
+function pulled(h: Head, b: Body, ties: Vec3[]): PolyMesh[] {
+  return loose(h, b, 280, { len: [2.6, 2.8], width: 2.6, thick: 0.5, lift: 0.3, short: true, stiff: 1, stray: 0, sides: 0, to: ties, comb: (d) => { const p = root(h, d).p; let best = ties[0]; for (const t of ties) if (v3.len(v3.sub(t, p)) < v3.len(v3.sub(best, p))) best = t; return v3.norm(v3.sub(best, p)); } });
 }
 const band = (c: Vec3, r: number, axis: Vec3): PolyMesh => { const a = v3.norm(v3.cross(axis, Math.abs(axis[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0])), e = v3.cross(axis, a), ring: Vec3[] = []; for (let k = 0; k < 14; k++) { const t = (k / 14) * Math.PI * 2; ring.push(v3.add(c, v3.add(v3.scale(a, Math.cos(t) * r), v3.scale(e, Math.sin(t) * r)))); } return cord(ring, cm(0.7), true, 6); };
 
@@ -334,12 +359,13 @@ const STYLES: Record<WildHair, (h: Head, b: Body) => Built> = {
   sleek: (h, b) => full(h, b, 170, { len: [4.6, 5.4], width: 4.4, thick: 0.9, lift: 0.5, back: 0.3 }),
   rapunzel: (h, b) => full(h, b, 170, { len: [10.5, 12.5], width: 4.4, thick: 0.9, lift: 0.6, back: 0.4 }),
   bob: (h, b) => full(h, b, 150, { len: [2.05, 2.25], width: 3.8, thick: 1.0, lift: 1.2, fringe: 6.2, back: 0.15, stiff: 0.25 }),
-  pony: (h, b) => { const d = v3.norm([0, 0.72, -0.7]), at = v3.madd(root(h, d).p, d, cm(1.2)); return [{ tex: 'spike', rough: 0.4, mesh: merge([sleekCap(h), band(v3.madd(at, d, cm(0.6)), cm(1.9), d)]) }, { tex: 'strand', rough: 0.45, mesh: merge(tail(h, b, at, v3.add(d, [0, 0.9, -0.2]), 60, { len: [6.5, 8], width: 3, thick: 0.9, lift: 0.4, wave: 0.5, freq: 1.3, stiff: 0.2 }, 3)) }]; },
+  pony: (h, b) => { const d = v3.norm([0, 0.72, -0.7]), at = v3.madd(root(h, d).p, d, cm(1.2)); return [{ tex: 'spike', rough: 0.4, mesh: merge([sleekCap(h, 1.02), band(v3.madd(at, d, cm(0.6)), cm(1.9), d)]) }, { tex: 'strand', rough: 0.45, mesh: merge([...pulled(h, b, [at]), ...tail(h, b, at, v3.add(d, [0, 0.9, -0.2]), 60, { len: [6.5, 8], width: 3, thick: 0.9, lift: 0.4, wave: 0.5, freq: 1.3, stiff: 0.2 }, 3)]) }]; },
   twintails: (h, b) => { const caps: PolyMesh[] = [sleekCap(h)], hair: PolyMesh[] = loose(h, b, 40, { len: [0.5, 0.6], width: 3.4, thick: 0.8, lift: 0.5, fringe: 6 }, 0.55);
     for (const s of [1, -1]) { const d = v3.norm([s * 0.8, 0.55, -0.2]), at = v3.madd(root(h, d).p, d, cm(1)); caps.push(band(v3.madd(at, d, cm(0.5)), cm(1.6), d)); hair.push(...tail(h, b, at, v3.add(d, [s * 0.5, 0.5, 0]), 40, { len: [6, 7.5], width: 2.8, thick: 0.9, lift: 0.4, wave: 0.4, freq: 1.2, stiff: 0.15 }, s > 0 ? 5 : 9)); }
+    hair.push(...pulled(h, b, [1, -1].map((s) => { const d = v3.norm([s * 0.8, 0.55, -0.2]); return v3.madd(root(h, d).p, d, cm(1)); })));
     return [{ tex: 'spike', rough: 0.4, mesh: merge(caps) }, { tex: 'strand', rough: 0.45, mesh: merge(hair) }]; },
   emo: (h, b) => full(h, b, 140, { len: [1.5, 2.3], width: 3.6, thick: 0.9, lift: 1.4, fringe: 9.5, sweep: 0.9, back: 0.05, stiff: 0.3 }),
-  topknot: (h) => { const d = v3.norm([0, 1, -0.25]), at = v3.madd(root(h, d).p, d, cm(2.6)); return [{ tex: 'spike', rough: 0.4, mesh: merge([sleekCap(h), blob(at, (q) => cm(3.3) * (1 + curl(q, 0.06, 5)) * (1 - 0.25 * Math.abs(q[1])), 18, 12, 2), band(v3.madd(at, d, -cm(2.2)), cm(1.9), d)]) }]; },
+  topknot: (h, b) => { const d = v3.norm([0, 1, -0.25]), at = v3.madd(root(h, d).p, d, cm(2.6)); return [{ tex: 'strand', rough: 0.45, mesh: merge(pulled(h, b, [v3.madd(at, d, -cm(2.2))])) }, { tex: 'spike', rough: 0.4, mesh: merge([sleekCap(h), blob(at, (q) => cm(3.3) * (1 + curl(q, 0.06, 5)) * (1 - 0.25 * Math.abs(q[1])), 18, 12, 2), band(v3.madd(at, d, -cm(2.2)), cm(1.9), d)]) }]; },
   // --- Wavy and curly ---
   waves: (h, b) => full(h, b, 160, { len: [4.2, 5.2], width: 4.2, thick: 1.1, lift: 1.3, wave: 1.1, freq: 2.2, back: 0.25 }, 0.5),
   ringlets: (h, b) => [{ tex: 'spike', rough: 0.6, mesh: merge([sleekCap(h, 1.025), ...loose(h, b, 150, { len: [2.6, 3.4], width: 1.15, thick: 0.95, lift: 1.6, wave: 0.85, freq: 5.5, coil: true, tube: true, back: 0.2 })]) }],
@@ -347,6 +373,12 @@ const STYLES: Record<WildHair, (h: Head, b: Body) => Built> = {
   coils: (h) => [{ tex: 'curl', rough: 0.95, mesh: sleekCap(h, 1.2, 0.05) }],
   curlytop: (h) => [{ tex: 'curl', rough: 0.95, mesh: blob([h.C[0], h.C[1] + h.H * 0.1, h.C[2]], (d) => { const ell = 1 / Math.sqrt((d[0] / h.W) ** 2 + (d[1] / h.H) ** 2 + (d[2] / h.D) ** 2); return ell * (0.86 + 0.5 * smooth(0.3, 0.75, d[1]) + 0.12 * smooth(0.2, 0.8, d[2]) * smooth(0.3, 0.7, d[1])) * (1 + curl(d, 0.07, 7)); }, 38, 26, 7) }],
   frohawk: (h) => { const out: PolyMesh[] = []; for (let i = 0; i < 6; i++) { const a = -0.75 + (i / 5) * 2.45, d: Vec3 = [0, Math.cos(a), -Math.sin(a)], r = root(h, d), size = h.W * (0.52 + 0.12 * Math.sin((i / 5) * Math.PI)); out.push(blob(v3.madd(r.p, d, size * 0.55), (q) => size * (1 - 0.3 * Math.abs(q[0])) * (1 + curl(q, 0.08, 6)), 22, 14, 3)); } return [{ tex: 'curl', rough: 0.95, mesh: merge(out) }]; },
+  // --- Short cuts, hair by hair ---
+  crop: (h, b) => full(h, b, 300, { len: [0.28, 0.5], width: 2.1, thick: 0.5, lift: 0.7, short: true, stiff: 0.55, stray: 0.1, comb: (d, i) => [d[0] * 0.5 + (rnd(i, 70) - 0.5) * 0.3, -0.15, 0.9] }),
+  textured: (h, b) => full(h, b, 300, { len: [0.5, 0.85], width: 2.2, thick: 0.6, lift: 1.7, short: true, stiff: 0.75, stray: 0.22, comb: (d, i) => [d[0] * 0.3 + (rnd(i, 70) - 0.5) * 0.9, 0.35 + 0.3 * rnd(i, 71), 0.5 + (rnd(i, 72) - 0.5) * 0.8] }),
+  swept: (h, b) => full(h, b, 280, { len: [0.7, 1.15], width: 2.4, thick: 0.6, lift: 1.3, short: true, stiff: 0.5, comb: (d, i) => [d[0] * 0.25 + (rnd(i, 70) - 0.5) * 0.15, 0.2, -1] }),
+  layered: (h, b) => full(h, b, 280, { len: [0.8, 1.35], width: 2.6, thick: 0.6, lift: 1.1, short: true, stiff: 0.35, comb: (d, i) => [0.85 + (rnd(i, 70) - 0.5) * 0.2, d[0] < -0.35 ? -0.6 : 0.1, -0.25 + d[2] * 0.2] }),
+  lob: (h, b) => full(h, b, 160, { len: [2.9, 3.3], width: 4, thick: 1.0, lift: 1.1, back: 0.2, wave: 0.35, freq: 1.2 }),
   locs: (h, b) => [{ tex: 'braid', rough: 0.7, mesh: merge(loose(h, b, 64, { len: [2.6, 3.8], width: 1.25, thick: 1.15, lift: 1.5, wave: 0.25, freq: 3, back: 0.2, stiff: 0.2, tube: true })) }],
 };
 
