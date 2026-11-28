@@ -177,3 +177,11 @@ body measurements of a reference wearer per size, to replace the "modelled fit" 
 - Cut cloth materials are fully matt with a pale bloom and a deeper weave (`character-look.js`).
 - Prints: a print spec may carry `turn: 1` for artwork that lies on its side in the source (`TURNED` in `tools/wardrobe/print-specs.mjs`); `war-witnesses-tee` back uses it.
 - Known gaps: the collar is the cloth's own colour and only faintly visible; long sleeves (crewneck, hoodie) still follow the arm; the War Witnesses back artwork is a photo of a whole shirt, so the shirt's outline shows in the print.
+
+## Update: fitted tops
+
+- Every top is cut closer: less ease (tee 0.45 cm, crewneck 0.8 cm, hoodie 1.1 cm) and the hanging cloth follows the body's own outline more (fit 0.92 / 0.78 / 0.68). Flutes at the hem are shallower.
+- The tee sleeve follows the arm's outline, only slightly rounded towards a tube, and never cuts into a large arm.
+- A top worn over trousers is measured over the trousers themselves (their waistband included) instead of guessing a fixed gap, so the waistband no longer pushes through a close-fitting top. Cloth tapers up from the waistband rather than pinching in above it.
+- Fixed: on very muscular builds the waist edge was taken for the neckline, so the collar band was sewn round the waist and the neck had none. Neck and waist edges are now the two edges that are not sleeve ends.
+- Known gaps: the neckline is still slightly ragged at the sides on broad builds; the trousers are built a second time for the measurement, which adds a little to each outfit build.

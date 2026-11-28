@@ -4,7 +4,7 @@
 // maps those products onto wearable assets (assets/wardrobe/manifest.json, written by tools/wardrobe/bind-wearable.ts)
 // and onto materials. It keeps no prices, stock or options of its own.
 (function(root){
- const MANIFEST='/assets/wardrobe/manifest.json?v=2',CUT='cut-5';
+ const MANIFEST='/assets/wardrobe/manifest.json?v=2',CUT='cut-6';
  let state=null,loading=null;
  // Wardrobe slots: a top, one outer layer over it, and one item per accessory slot.
  const SLOT_OF_GARMENT={tee:'top',longsleeve:'top',hoodie:'outer',crewneck:'outer'};
