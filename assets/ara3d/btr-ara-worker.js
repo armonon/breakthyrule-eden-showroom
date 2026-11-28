@@ -58476,28 +58476,47 @@ function TA(e) {
 			s
 		]) i[e * 3] += m, i[e * 3 + 1] += h, i[e * 3 + 2] += g;
 	}
-	let o = [], s = 0;
+	let o = Float32Array.from(n), s = (e) => {
+		let r = t.info[e];
+		return !!r && G(r) && r.tt > .5 && r.tt < .9 && n[e * 3 + 2] > t.L.torsoZ;
+	};
+	{
+		let e = Array.from({ length: r }, () => []);
+		for (let n = 0; n < a.length; n += 4) for (let r = 0; r < 4; r++) {
+			let i = a[n + r], o = a[n + (r + 1) % 4];
+			i < t.info.length && o < t.info.length && (e[i].push(o), e[o].push(i));
+		}
+		for (let n = 0; n < 6; n++) {
+			let n = o.slice();
+			for (let i = 0; i < Math.min(r, t.info.length); i++) if (!(!s(i) || e[i].length < 3)) for (let t = 0; t < 3; t++) {
+				let r = 0;
+				for (let a of e[i]) r += n[a * 3 + t];
+				o[i * 3 + t] = (n[i * 3 + t] + r / e[i].length) / 2;
+			}
+		}
+	}
+	let c = [], l = 0;
 	for (let e = 0; e < Math.min(r, t.info.length); e++) {
 		let r = t.info[e];
 		if (!r || !(G(r) || r.region === L.neck || r.region === L.upperarm || r.region === L.lowerarm || r.region === L.upperleg)) continue;
 		let a = Math.hypot(i[e * 3], i[e * 3 + 1], i[e * 3 + 2]);
-		a > 0 && (i[e * 3] /= a, i[e * 3 + 1] /= a, i[e * 3 + 2] /= a, G(r) && (s += i[e * 3] * n[e * 3] + i[e * 3 + 2] * (n[e * 3 + 2] - t.L.torsoZ)), o.push(e));
+		a > 0 && (i[e * 3] /= a, i[e * 3 + 1] /= a, i[e * 3 + 2] /= a, G(r) && (l += i[e * 3] * n[e * 3] + i[e * 3 + 2] * (n[e * 3 + 2] - t.L.torsoZ)), c.push(e));
 	}
-	let c = s < 0 ? -1 : 1, l = new Uint8Array(r), u = [], d = [];
-	for (let e of o) l[e] = 1, u.push(n[e * 3], n[e * 3 + 1], n[e * 3 + 2]), d.push(i[e * 3] * c, i[e * 3 + 1] * c, i[e * 3 + 2] * c);
-	let f = (e) => {
+	let u = l < 0 ? -1 : 1, d = new Uint8Array(r), f = [], p = [];
+	for (let e of c) d[e] = 1, f.push(o[e * 3], o[e * 3 + 1], o[e * 3 + 2]), p.push(i[e * 3] * u, i[e * 3 + 1] * u, i[e * 3 + 2] * u);
+	let m = (e) => {
 		let t = [
 			0,
 			0,
 			0
-		], r = [
+		], n = [
 			0,
 			0,
 			0
 		];
-		for (let a of e) for (let o = 0; o < 3; o++) t[o] += n[a * 3 + o] / e.length, r[o] += i[a * 3 + o] * c;
-		let a = Math.hypot(r[0], r[1], r[2]) || 1;
-		u.push(t[0], t[1], t[2]), d.push(r[0] / a, r[1] / a, r[2] / a);
+		for (let r of e) for (let a = 0; a < 3; a++) t[a] += o[r * 3 + a] / e.length, n[a] += i[r * 3 + a] * u;
+		let r = Math.hypot(n[0], n[1], n[2]) || 1;
+		f.push(t[0], t[1], t[2]), p.push(n[0] / r, n[1] / r, n[2] / r);
 	};
 	for (let e = 0; e < a.length; e += 4) {
 		let t = [
@@ -58506,14 +58525,14 @@ function TA(e) {
 			a[e + 2],
 			a[e + 3]
 		];
-		if (t.every((e) => l[e])) {
-			f(t);
-			for (let e = 0; e < 4; e++) t[e] < t[(e + 1) % 4] && f([t[e], t[(e + 1) % 4]]);
+		if (t.every((e) => d[e])) {
+			m(t);
+			for (let e = 0; e < 4; e++) t[e] < t[(e + 1) % 4] && m([t[e], t[(e + 1) % 4]]);
 		}
 	}
 	return {
-		P: Float32Array.from(u),
-		N: Float32Array.from(d)
+		P: Float32Array.from(f),
+		N: Float32Array.from(p)
 	};
 }
 function EA(e, t, n, r, i, a = 0) {
@@ -58728,6 +58747,7 @@ function jA(e, t, n) {
 			color: e.color,
 			color2: e.color2
 		}) : []) {
+			if (/cord$/.test(r.material.name)) continue;
 			let e = r.mesh.positions;
 			for (let t = 0; t < e.length; t += 3) e[t + 1] > n && v.push([
 				e[t],
@@ -58962,26 +58982,26 @@ function jA(e, t, n) {
 				]
 			});
 		}
-		let S = [1, -1].map((e) => [L.upperarm, L.lowerarm].map((t) => {
+		let S = W(r, .64), C = [1, -1].map((e) => [L.upperarm, L.lowerarm].map((t) => {
 			let [n, i] = r.axis(t, e);
 			return z.norm(z.sub(i, n));
-		})), C = (e, t) => {
+		})), w = (e, t) => {
 			let n = c[t * 3] - c[e * 3], r = c[t * 3 + 1] - c[e * 3 + 1], i = c[t * 3 + 2] - c[e * 3 + 2];
 			if (f(e) && f(t)) {
-				let t = S[c[e * 3] >= 0 ? 0 : 1][+(p(e) > 1)], a = n * t[0] + r * t[1] + i * t[2], o = Math.sqrt(Math.max(0, n * n + r * r + i * i - a * a));
+				let t = C[c[e * 3] >= 0 ? 0 : 1][+(p(e) > 1)], a = n * t[0] + r * t[1] + i * t[2], o = Math.sqrt(Math.max(0, n * n + r * r + i * i - a * a));
 				return Math.hypot(o * u.sleeveRound, a * u.sleeveLength);
 			}
-			let a = 1 + u.round * CA((d - (c[e * 3 + 1] + c[t * 3 + 1]) / 2) / R(14));
-			return Math.hypot(Math.hypot(n, i) * a, r * u.length);
+			let a = CA((S - (c[e * 3 + 1] + c[t * 3 + 1]) / 2) / R(9));
+			return Math.hypot(Math.hypot(n, i) * (1 + u.round * a), r * (1 + (u.length - 1) * a));
 		};
 		for (let e = 0; e < l; e++) if (m[e] && !g[e]) {
 			let t = R(.08) * (Ye(c[e * 3] * 2.3, c[e * 3 + 1] * 2.3, c[e * 3 + 2] * 2.3) - .5);
 			for (let n = 0; n < 3; n++) c[e * 3 + n] += _[e * 3 + n] * t;
 		}
-		let w;
+		let T;
 		if (v?.length) {
 			let e = v.reduce((e, t) => Math.max(e, t[1]), -Infinity), t = EA(r, v, e, h - R(3), b, 0);
-			w = (n, r) => {
+			T = (n, r) => {
 				let i = n[r * 3 + 1];
 				if (i > e + R(3)) return;
 				let a = n[r * 3] - b[0], o = n[r * 3 + 2] - b[1], s = Math.hypot(a, o) || 1, c = t(Math.min(i, e), Math.atan2(a, o)) + R(.45);
@@ -58993,14 +59013,37 @@ function jA(e, t, n) {
 		vA(c, De.faceVerts, {
 			sim: m,
 			pinned: g,
-			rest: C,
-			keepOut: w,
+			rest: w,
+			keepOut: T,
 			collider: s(),
 			margin: R(.6),
 			steps: u.steps,
 			iters: 8,
 			bend: u.bend
 		});
+		{
+			let e = De.faceVerts, t = /* @__PURE__ */ new Map(), n = W(r, .5), i = W(r, .9), a = (e) => m[e] && !g[e] && !f(e) && c[e * 3 + 2] > r.L.torsoZ && c[e * 3 + 1] > n && c[e * 3 + 1] < i && Math.abs(c[e * 3]) < r.L.shoulderX * .85;
+			for (let n = 0; n < e.length; n += 4) for (let r = 0; r < 4; r++) {
+				let i = e[n + r], o = e[n + (r + 1) % 4];
+				m[i] && m[o] && (a(i) && (t.get(i) ?? t.set(i, /* @__PURE__ */ new Set()).get(i)).add(o), a(o) && (t.get(o) ?? t.set(o, /* @__PURE__ */ new Set()).get(o)).add(i));
+			}
+			let o = Fe(De);
+			for (let e = 0; e < 72; e++) {
+				e % 8 == 7 && (o = Fe(De));
+				let n = c.slice();
+				for (let [e, r] of t) {
+					if (r.size < 3) continue;
+					let t = [
+						0,
+						0,
+						0
+					];
+					for (let e of r) for (let i = 0; i < 3; i++) t[i] += n[e * 3 + i] / r.size;
+					let i = (t[0] - n[e * 3]) * o[e * 3] + (t[1] - n[e * 3 + 1]) * o[e * 3 + 1] + (t[2] - n[e * 3 + 2]) * o[e * 3 + 2];
+					for (let t = 0; t < 3; t++) c[e * 3 + t] += o[e * 3 + t] * i * (i > 0 ? .9 : .6);
+				}
+			}
+		}
 		{
 			let e = s(), t = e.P, n = e.N, r = R(.3);
 			for (let e = 0; e < l; e++) {
@@ -59027,14 +59070,54 @@ function jA(e, t, n) {
 			for (let n = 0; n < 3; n++) c[e.i * 3 + n] = c[e.a * 3 + n] + t[0][n] * e.c[0] + t[1][n] * e.c[1] + t[2][n] * e.c[2];
 		}
 		_ = Fe(De);
-		let T = (e, t, n) => {
+		let E = (e, t, n) => {
 			let r = Ye(e, t, n);
 			return (1 - Math.abs(2 * r - 1)) ** 2;
 		};
 		for (let e = 0; e < l; e++) {
-			let t = c[e * 3], n = c[e * 3 + 1], s = c[e * 3 + 2], l = o[e * 3] > .5, u = R(.1) * (T(t * 4.3 + 2, n * 3.1, s * 4.3) - .3) * CA((r.L.neckY - R(2.5) - n) / R(5));
+			let t = c[e * 3], n = c[e * 3 + 1], s = c[e * 3 + 2], l = o[e * 3] > .5, u = R(.1) * (E(t * 4.3 + 2, n * 3.1, s * 4.3) - .3) * CA((r.L.neckY - R(2.5) - n) / R(5));
 			f(e) ? !i.long && !l && Math.abs(p(e) - .41000000000000003) < .02 && (u -= R(.1)) : !l && Math.abs(o[e * 3 + 1] - R(2)) < R(.3) && (u -= R(.1)), u = (u - R(.18) * a[e * 3 + 2]) * (l ? -1 : 1), c[e * 3] += _[e * 3] * u, c[e * 3 + 1] += _[e * 3 + 1] * u, c[e * 3 + 2] += _[e * 3 + 2] * u;
 		}
+	}
+	if (!a) {
+		let e = De.positions, t = De.faceVerts, n = De.faceUVs, r = [], i = [], a = (t, n, r) => {
+			let i = e[n * 3] - e[t * 3], a = e[n * 3 + 1] - e[t * 3 + 1], o = e[n * 3 + 2] - e[t * 3 + 2], s = e[r * 3] - e[t * 3], c = e[r * 3 + 1] - e[t * 3 + 1], l = e[r * 3 + 2] - e[t * 3 + 2];
+			return z.norm([
+				a * l - o * c,
+				o * s - i * l,
+				i * c - a * s
+			]);
+		};
+		for (let e = 0; e < t.length; e += 4) {
+			let [o, s, c, l] = [
+				t[e],
+				t[e + 1],
+				t[e + 2],
+				t[e + 3]
+			], u = z.dot(a(o, s, c), a(o, c, l)) >= z.dot(a(s, c, l), a(s, l, o)) ? [
+				0,
+				1,
+				2,
+				0,
+				2,
+				3
+			] : [
+				1,
+				2,
+				3,
+				1,
+				3,
+				0
+			];
+			for (let a of u) r.push(t[e + a]), i.push(n[e + a]);
+		}
+		De = {
+			positions: e,
+			uvs: De.uvs,
+			faceVerts: Uint32Array.from(r),
+			faceUVs: Uint32Array.from(i),
+			faceSizes: new Uint8Array(r.length / 3).fill(3)
+		};
 	}
 	let ke = _.covered ? Uint8Array.from(_.covered) : void 0;
 	if (ke && !i.long) for (let e = 0; e < ke.length; e++) ke[e] && [...t.faceVerts.subarray(e * 4, e * 4 + 4)].some((e) => r.info[e].region === L.upperarm && r.info[e].t > .2) && (ke[e] = 0);
@@ -59367,6 +59450,7 @@ function PA(e, t, n, r) {
 		let t = b[e].slice();
 		for (let n = 0; n < 56; n++) b[e][n] = (t[(n + 56 - 1) % 56] + 2 * t[n] + t[(n + 1) % 56]) / 4;
 	}
+	for (let e = 0; e <= v; e++) b[e][42] -= R(.22);
 	let w = [], T = [], E = [];
 	for (let e = 0; e <= v; e++) for (let t = 0; t <= 56; t++) {
 		let r = t % 56, i = y[r], a = b[e][r], o = x[e][r], s = C(S(o));
@@ -59425,14 +59509,54 @@ function IA() {
 				samples: 72,
 				tileU: .25
 			});
-			return s && o.push({
-				mesh: s,
-				material: K("Sweatpants band", null, {
-					color: t.color,
-					roughness: .97,
-					doubleSided: !0
-				})
-			}), o;
+			if (s) {
+				o.push({
+					mesh: s,
+					material: K("Sweatpants band", null, {
+						color: t.color,
+						roughness: .97,
+						doubleSided: !0
+					})
+				});
+				let e = s.positions, r = -Infinity, i = 0, a = 0;
+				for (let t = 0; t < e.length; t += 3) i += e[t + 1], a++, Math.abs(e[t]) < R(3) && (r = Math.max(r, e[t + 2]));
+				i /= a || 1;
+				let c = [];
+				for (let e of [1, -1]) {
+					let t = [];
+					for (let n = 0; n <= 7; n++) t.push([
+						e * (R(1.1) + R(.9) * Math.sin(n * .55)),
+						i - R(.4) - R(1.6) * n,
+						r + R(.25) + R(.25) * Math.sin(n * .8)
+					]);
+					c.push(V(t, R(.27), !1, 6));
+					let n = t[t.length - 1];
+					c.push(dt(ut(n, [
+						0,
+						0,
+						1
+					], [
+						0,
+						1,
+						0
+					]), [
+						R(.45),
+						R(.55),
+						R(.45)
+					], [0, 0], 8, 5));
+				}
+				let l = B(c);
+				l && o.push({
+					mesh: l,
+					material: K("Sweatpants cord", null, {
+						color: "#e9e6df",
+						roughness: .9,
+						doubleSided: !0
+					}),
+					skinAt: hp(n, l)
+				});
+			}
+			return o;
 		}
 	};
 	N_.push(e), V_.set(FA, e);

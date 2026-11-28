@@ -202,3 +202,10 @@ body measurements of a reference wearer per size, to replace the "modelled fit" 
 - Hood: a closed fold sewn to the neckline that stands up the neck, rolls out and falls into a bag on the upper back; it rests on the shoulders and back, is subdivided, and artwork stays under it. Drawstrings lie on the settled cloth.
 - Cost: about 1.7 s (tee) to 2.2 s (hoodie) per top on a desktop Mac, of which the solver is about 1 s. Not measured on a phone.
 - Known gaps: a crease under each chest point where cloth leaves the chest (softened, still visible on the crewneck); no cloth-on-cloth collision; the settled shape is baked in the rest pose, so it does not re-drape as the character moves.
+
+## Update: look pass after simulation
+
+- Fold shading (`character-look.js`, `occlusion`): for cloth and sweatpants, how far each vertex lies below the smoothed surface around it is computed once per geometry and stored as a `btrOcc` attribute; the material darkens by it, so the valleys of folds read darker. A mesh without the attribute draws unshaded.
+- Chest: no slack is cut across the chest (it gathered into a tuck at each point); the surface the cloth rests on is evened out there; small pits and ridges left by settling are levelled. Cloth quads are split into triangles along their flatter diagonal.
+- Sweatpants: gathered (ribbed) waistband, a drawstring with knotted ends at the centre front, an outside leg seam line.
+- Known gaps: a small bump still shows at each chest point; the leg seam is too faint to read; trousers still have no simulated folds.

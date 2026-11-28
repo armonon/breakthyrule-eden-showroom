@@ -168,6 +168,9 @@
    // Cotton jersey: matt, a soft bloom at glancing angles and the fine vertical rib of the knit.
    const g=grain(T,'jersey').clone();g.repeat.set(60,60);g.needsUpdate=true;
    out=new T.MeshPhysicalMaterial({name,color:m.color,map:m.map,roughness:1,metalness:0,side:m.side,envMapIntensity:.4,bumpMap:g,bumpScale:1.6,sheen:.7,sheenRoughness:.6,sheenColor:new T.Color('#ffffff'),specularIntensity:.2});
+   // The elastic waistband is gathered: close vertical ribs. The drawstring is a plain woven cord.
+   if(/band$/.test(name)){const rb=grain(T,'rib').clone();rb.repeat.set(6,1);rb.needsUpdate=true;out.bumpMap=rb;out.bumpScale=2.6;}
+   if(/cord$/.test(name)){out.bumpScale=.8;out.sheen=.3;}
   }else if(/^Wardrobe .* (cloth|rib)$/.test(name)&&m.isMeshPhysicalMaterial){
    // Woven cotton, not clay: no gloss at all, a soft pale bloom at glancing angles, and the weave deep enough to read.
    m.roughness=1;m.specularIntensity=.12;m.envMapIntensity=.3;m.sheen=.85;m.sheenRoughness=.5;if(m.normalMap)m.normalScale.setScalar(Math.max(m.normalScale.x,.55));
@@ -177,11 +180,41 @@
   }else if(name==='Teeth'){m.roughness=.25;m.color.set('#d9d2c6');}
   out.userData={...m.userData,look:true};done.set(m,out);done.set(out,out);return out;
  }
+ // Folds in cloth are darker in their valleys: light reaches the bottom of a crease from fewer directions. How deep
+ // each point of cloth lies below the smoothed-out surface around it is worked out once and stored per vertex; a
+ // mesh without that data draws unshaded.
+ const occluded=new WeakMap();
+ function occlusion(T,mesh,material){
+  const g=mesh.geometry,pos=g.attributes.position,nor=g.attributes.normal,index=g.index;if(!pos||!nor||!index)return;
+  let occ=occluded.get(pos);if(!occ){occ=new T.Float32BufferAttribute(new Float32Array(pos.count),1);occluded.set(pos,occ);}
+  if(g.attributes.btrOcc!==occ)g.setAttribute('btrOcc',occ);
+  if(!material.userData.btrOcc){material.userData.btrOcc=true;
+   extend(material,'occ',shader=>{
+    shader.vertexShader='attribute float btrOcc;\nvarying float vBtrOcc;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n\tvBtrOcc = btrOcc;');
+    shader.fragmentShader='varying float vBtrOcc;\n'+shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n\tdiffuseColor.rgb *= 1.0 - vBtrOcc;');
+   });}
+  if(g.userData.btrOccDone)return;g.userData.btrOccDone=true;
+  // Weld the section's vertices by position (seams duplicate them), then find neighbours from its triangles.
+  const P=pos.array,N=nor.array,I=index.array,weld=new Map(),of=new Int32Array(pos.count).fill(-1),wp=[],wn=[];
+  for(let k=0;k<I.length;k++){const v=I[k];if(of[v]>=0)continue;const key=Math.round(P[v*3]*2e4)+','+Math.round(P[v*3+1]*2e4)+','+Math.round(P[v*3+2]*2e4);let w=weld.get(key);
+   if(w===undefined){w=wp.length/3;weld.set(key,w);wp.push(P[v*3],P[v*3+1],P[v*3+2]);wn.push(0,0,0);}of[v]=w;wn[w*3]+=N[v*3];wn[w*3+1]+=N[v*3+1];wn[w*3+2]+=N[v*3+2];}
+  const n=wp.length/3,nb=Array.from({length:n},()=>new Set());
+  for(let k=0;k<I.length;k+=3){const a=of[I[k]],b=of[I[k+1]],c=of[I[k+2]];if(a!==b){nb[a].add(b);nb[b].add(a);}if(b!==c){nb[b].add(c);nb[c].add(b);}if(a!==c){nb[a].add(c);nb[c].add(a);}}
+  const nbs=nb.map(s=>[...s]);let S=Float32Array.from(wp);
+  for(let pass=0;pass<16;pass++){const O=S.slice();for(let i=0;i<n;i++){const l=nbs[i];if(l.length<3)continue;let x=0,y=0,z=0;for(const j of l){x+=O[j*3];y+=O[j*3+1];z+=O[j*3+2];}S[i*3]=(O[i*3]+x/l.length)/2;S[i*3+1]=(O[i*3+1]+y/l.length)/2;S[i*3+2]=(O[i*3+2]+z/l.length)/2;}}
+  let shade=new Float32Array(n);
+  for(let i=0;i<n;i++){const l=Math.hypot(wn[i*3],wn[i*3+1],wn[i*3+2])||1,depth=((S[i*3]-wp[i*3])*wn[i*3]+(S[i*3+1]-wp[i*3+1])*wn[i*3+1]+(S[i*3+2]-wp[i*3+2])*wn[i*3+2])/l;
+   shade[i]=Math.max(0,Math.min(1,depth/.006))*.42;}
+  for(let pass=0;pass<2;pass++){const O=shade.slice();for(let i=0;i<n;i++){const l=nbs[i];if(!l.length)continue;let m=0;for(const j of l)m+=O[j];shade[i]=(O[i]+m/l.length)/2;}}
+  for(let v=0;v<pos.count;v++)if(of[v]>=0)occ.array[v]=shade[of[v]];
+  occ.needsUpdate=true;
+ }
  function apply(T,meshes){
   for(const mesh of meshes){
    const list=Array.isArray(mesh.material)?mesh.material:[mesh.material],names=list.map(m=>m?.name||'');
    if(names.some(n=>/^Hair($| spikes)/.test(n))&&!mesh.geometry.userData.lookSmooth){smoothNormals(T,mesh.geometry);mesh.geometry.userData.lookSmooth=true;}
    const next=list.map(m=>upgrade(T,m,mesh.geometry));mesh.material=Array.isArray(mesh.material)?next:next[0];
+   if(next.length===1&&/^(Wardrobe .* (cloth|rib)|Sweatpants.*)$/.test(next[0].name||''))occlusion(T,mesh,next[0]);
    const soft=names.some(n=>/lash|brow|Skin details|Beard/i.test(n));mesh.castShadow=!soft;mesh.receiveShadow=!names.some(n=>/lash|brow|Beard|^Hair/i.test(n));
   }
  }

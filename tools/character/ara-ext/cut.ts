@@ -14,7 +14,7 @@ import { garmentById, GARMENTS } from '@ara/src/core/garments/catalog';
 import { crotchY, dressPts, hideMask, knee, looseSkin, soleY } from '@ara/src/core/garments/drape';
 import { clamp, hplane, isTrunk, isUpper, limbBand, mat, points, shell, torsoY, type GarmentDef, type GCtx, type GPart, type Slot } from '@ara/src/core/garments/kit';
 import { settle, type Collider } from './sim';
-import { cord, hullRing, loftRings, merge, orientOutward, rayRing, solidBand, v3 } from '@ara/src/core/garments/ring';
+import { cord, ellipsoid, frameOf, hullRing, loftRings, merge, orientOutward, rayRing, solidBand, v3 } from '@ara/src/core/garments/ring';
 
 type Kind = 'tee' | 'crewneck' | 'hoodie';
 /** `fit`: how closely the hanging cloth follows the body's own outline (0 hangs straight from the chest, 1 is skin tight). */
@@ -46,6 +46,12 @@ function bodyCollider(g: GCtx): Collider {
     const nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx;
     for (const v of [a, c, d, e]) { Nr[v * 3] += nx; Nr[v * 3 + 1] += ny; Nr[v * 3 + 2] += nz; }
   }
+  // Cloth lies over the chest as one soft shape: small sharp points there (which would hold it up like a tent pole
+  // and leave a pinched crease) are evened out of the surface it rests on.
+  const S = Float32Array.from(C), chest = (v: number) => { const i = b.info[v]; return !!i && isTrunk(i) && i.tt > 0.5 && i.tt < 0.9 && C[v * 3 + 2] > b.L.torsoZ; };
+  { const nbr: number[][] = Array.from({ length: nv }, () => []);
+    for (let f = 0; f < fv.length; f += 4) for (let k = 0; k < 4; k++) { const a = fv[f + k], c = fv[f + ((k + 1) % 4)]; if (a < b.info.length && c < b.info.length) { nbr[a].push(c); nbr[c].push(a); } }
+    for (let pass = 0; pass < 6; pass++) { const O = S.slice(); for (let v = 0; v < Math.min(nv, b.info.length); v++) { if (!chest(v) || nbr[v].length < 3) continue; for (let d = 0; d < 3; d++) { let m = 0; for (const j of nbr[v]) m += O[j * 3 + d]; S[v * 3 + d] = (O[v * 3 + d] + m / nbr[v].length) / 2; } } } }
   const keep: number[] = [];
   let facing = 0;
   for (let v = 0; v < Math.min(nv, b.info.length); v++) {
@@ -59,8 +65,8 @@ function bodyCollider(g: GCtx): Collider {
   }
   // The body's own points are too far apart to rest cloth on: each face adds its centre and the middles of its edges.
   const sign = facing < 0 ? -1 : 1, kept = new Uint8Array(nv), pp: number[] = [], pn: number[] = [];
-  for (const v of keep) { kept[v] = 1; pp.push(C[v * 3], C[v * 3 + 1], C[v * 3 + 2]); pn.push(Nr[v * 3] * sign, Nr[v * 3 + 1] * sign, Nr[v * 3 + 2] * sign); }
-  const mix = (vs: number[]) => { const p = [0, 0, 0], q = [0, 0, 0]; for (const v of vs) for (let d = 0; d < 3; d++) { p[d] += C[v * 3 + d] / vs.length; q[d] += Nr[v * 3 + d] * sign; } const l = Math.hypot(q[0], q[1], q[2]) || 1; pp.push(p[0], p[1], p[2]); pn.push(q[0] / l, q[1] / l, q[2] / l); };
+  for (const v of keep) { kept[v] = 1; pp.push(S[v * 3], S[v * 3 + 1], S[v * 3 + 2]); pn.push(Nr[v * 3] * sign, Nr[v * 3 + 1] * sign, Nr[v * 3 + 2] * sign); }
+  const mix = (vs: number[]) => { const p = [0, 0, 0], q = [0, 0, 0]; for (const v of vs) for (let d = 0; d < 3; d++) { p[d] += S[v * 3 + d] / vs.length; q[d] += Nr[v * 3 + d] * sign; } const l = Math.hypot(q[0], q[1], q[2]) || 1; pp.push(p[0], p[1], p[2]); pn.push(q[0] / l, q[1] / l, q[2] / l); };
   for (let f = 0; f < fv.length; f += 4) {
     const q = [fv[f], fv[f + 1], fv[f + 2], fv[f + 3]];
     if (!q.every((v) => kept[v])) continue;
@@ -220,7 +226,7 @@ function knit(kind: Kind, g: GCtx, mode: 'normal' | 'inner' | 'outer'): GPart[] 
   if (g.layered.bottom && g.layered.bottomId) try {
     const def = garmentById.get(g.layered.bottomId), yMin = hem - cm(3);
     under = [];
-    for (const part of def ? def.build(g, { pattern: def.patterns[0], color: def.color, color2: def.color2 } as never) : []) { const Q = part.mesh.positions; for (let i = 0; i < Q.length; i += 3) if (Q[i + 1] > yMin) under.push([Q[i], Q[i + 1], Q[i + 2]]); }
+    for (const part of def ? def.build(g, { pattern: def.patterns[0], color: def.color, color2: def.color2 } as never) : []) { if (/cord$/.test(part.material.name)) continue; const Q = part.mesh.positions; for (let i = 0; i < Q.length; i += 3) if (Q[i + 1] > yMin) under.push([Q[i], Q[i + 1], Q[i + 2]]); }
   } catch { under = null; }
   const drop = ease + cm(0.2) + (g.layered.bottom ? (under?.length ? cm(0.5) : cm(1.7)) : 0);
   const axis: [number, number] = [0, b.L.torsoZ];
@@ -370,6 +376,7 @@ function knit(kind: Kind, g: GCtx, mode: 'normal' | 'inner' | 'outer'): GPart[] 
       riders.push({ i, a, c: [v3.dot(off, f[0]), v3.dot(off, f[1]), v3.dot(off, f[2])] });
     }
     // The cloth is cut with slack: more round the body below the yoke, a little more length, and fuller, longer sleeves.
+    const ySlack = torsoY(b, 0.64);
     const armAxis = [1, -1].map((s) => [REGION.upperarm, REGION.lowerarm].map((r) => { const [A, B] = b.axis(r, s); return v3.norm(v3.sub(B, A)); }));
     const rest = (a: number, c: number) => {
       const dx = Q[c * 3] - Q[a * 3], dy = Q[c * 3 + 1] - Q[a * 3 + 1], dz = Q[c * 3 + 2] - Q[a * 3 + 2];
@@ -377,8 +384,9 @@ function knit(kind: Kind, g: GCtx, mode: 'normal' | 'inner' | 'outer'): GPart[] 
         const ax = armAxis[Q[a * 3] >= 0 ? 0 : 1][alongOf(a) > 1 ? 1 : 0], da = dx * ax[0] + dy * ax[1] + dz * ax[2], dr = Math.sqrt(Math.max(0, dx * dx + dy * dy + dz * dz - da * da));
         return Math.hypot(dr * slack.sleeveRound, da * slack.sleeveLength);
       }
-      const round = 1 + slack.round * smooth((yPin - (Q[a * 3 + 1] + Q[c * 3 + 1]) / 2) / cm(14));
-      return Math.hypot(Math.hypot(dx, dz) * round, dy * slack.length);
+      // (No slack across the chest itself: spare cloth there has nowhere to go and gathers into a tuck at each point.)
+      const low = smooth((ySlack - (Q[a * 3 + 1] + Q[c * 3 + 1]) / 2) / cm(9));
+      return Math.hypot(Math.hypot(dx, dz) * (1 + slack.round * low), dy * (1 + (slack.length - 1) * low));
     };
     // A breath of unevenness, so slack has somewhere to start folding.
     for (let i = 0; i < nQ; i++) if (sim[i] && !pinned[i]) { const k = cm(0.08) * (noise3(Q[i * 3] * 2.3, Q[i * 3 + 1] * 2.3, Q[i * 3 + 2] * 2.3) - 0.5); for (let d = 0; d < 3; d++) Q[i * 3 + d] += N[i * 3 + d] * k; }
@@ -397,6 +405,14 @@ function knit(kind: Kind, g: GCtx, mode: 'normal' | 'inner' | 'outer'): GPart[] 
       };
     }
     settle(Q, mesh.faceVerts, { sim, pinned, rest, keepOut, collider: surface(), margin: cm(0.6), steps: slack.steps, iters: 8, bend: slack.bend });
+    // Across the chest the cloth is one calm surface: any small pit or sharp ridge left by the settling is evened
+    // out level with the cloth round it.
+    { const F = mesh.faceVerts, nbr = new Map<number, Set<number>>(), yA = torsoY(b, 0.5), yB = torsoY(b, 0.9);
+      const inChest = (i: number) => sim[i] && !pinned[i] && !armOf(i) && Q[i * 3 + 2] > b.L.torsoZ && Q[i * 3 + 1] > yA && Q[i * 3 + 1] < yB && Math.abs(Q[i * 3]) < b.L.shoulderX * 0.85;
+      for (let f = 0; f < F.length; f += 4) for (let k = 0; k < 4; k++) { const a = F[f + k], c = F[f + ((k + 1) % 4)]; if (!sim[a] || !sim[c]) continue; if (inChest(a)) (nbr.get(a) ?? nbr.set(a, new Set()).get(a)!).add(c); if (inChest(c)) (nbr.get(c) ?? nbr.set(c, new Set()).get(c)!).add(a); }
+      let Nn = vertexNormals(mesh);
+      for (let pass = 0; pass < 72; pass++) { if (pass % 8 === 7) Nn = vertexNormals(mesh); const O = Q.slice();
+        for (const [i, l] of nbr) { if (l.size < 3) continue; const m = [0, 0, 0]; for (const j of l) for (let d = 0; d < 3; d++) m[d] += O[j * 3 + d] / l.size; const up = (m[0] - O[i * 3]) * Nn[i * 3] + (m[1] - O[i * 3 + 1]) * Nn[i * 3 + 1] + (m[2] - O[i * 3 + 2]) * Nn[i * 3 + 2]; for (let d = 0; d < 3; d++) Q[i * 3 + d] += Nn[i * 3 + d] * up * (up > 0 ? 0.9 : 0.6); } } }
     // The held cloth (yoke, neckline, sleeve heads) is lifted clear of the skin too: the finer mesh rounds off over
     // ridges like the top of the shoulder, and skin must not show through beside the collar.
     { const col = surface(), CP = col.P, CN = col.N, want = cm(0.3);
@@ -419,6 +435,19 @@ function knit(kind: Kind, g: GCtx, mode: 'normal' | 'inner' | 'outer'): GPart[] 
       d = (d - cm(0.18) * B1[i * 3 + 2]) * (ret ? -1 : 1);
       Q[i * 3] += N[i * 3] * d; Q[i * 3 + 1] += N[i * 3 + 1] * d; Q[i * 3 + 2] += N[i * 3 + 2] * d;
     }
+  }
+  // Each four-sided patch of cloth is drawn as two triangles. Over a curve the choice of diagonal matters: the wrong
+  // one leaves a notch. Take the diagonal across which the two triangles lie flattest.
+  if (!inner) {
+    const Q = mesh.positions, F = mesh.faceVerts, U = mesh.faceUVs, fv2: number[] = [], fu2: number[] = [];
+    const nrm = (a: number, c: number, d: number): Vec3 => { const ux = Q[c * 3] - Q[a * 3], uy = Q[c * 3 + 1] - Q[a * 3 + 1], uz = Q[c * 3 + 2] - Q[a * 3 + 2], wx = Q[d * 3] - Q[a * 3], wy = Q[d * 3 + 1] - Q[a * 3 + 1], wz = Q[d * 3 + 2] - Q[a * 3 + 2]; return v3.norm([uy * wz - uz * wy, uz * wx - ux * wz, ux * wy - uy * wx]); };
+    for (let f = 0; f < F.length; f += 4) {
+      const [a, c, d, e] = [F[f], F[f + 1], F[f + 2], F[f + 3]];
+      const flatAD = v3.dot(nrm(a, c, d), nrm(a, d, e)), flatCE = v3.dot(nrm(c, d, e), nrm(c, e, a));
+      const order = flatAD >= flatCE ? [0, 1, 2, 0, 2, 3] : [1, 2, 3, 1, 3, 0];
+      for (const k of order) { fv2.push(F[f + k]); fu2.push(U[f + k]); }
+    }
+    mesh = { positions: Q, uvs: mesh.uvs, faceVerts: Uint32Array.from(fv2), faceUVs: Uint32Array.from(fu2), faceSizes: new Uint8Array(fv2.length / 3).fill(3) };
   }
   // Skin stays whole near a short sleeve's open end: hidden there, the arm shows holes once it hangs down.
   const hides = top.covered ? Uint8Array.from(top.covered) : undefined;
@@ -591,6 +620,9 @@ function sweatLeg(b: Body, s: number, yTop: number, yHem: number): { mesh: PolyM
   }
   for (let it = 0; it < 2; it++) for (let i = 1; i < R; i++) for (let j = 0; j < N; j++) radius[i][j] = (radius[i - 1][j] + 2 * radius[i][j] + radius[i + 1][j]) / 4;
   for (let it = 0; it < 2; it++) for (let i = 0; i <= R; i++) { const o = radius[i].slice(); for (let j = 0; j < N; j++) radius[i][j] = (o[(j + N - 1) % N] + 2 * o[j] + o[(j + 1) % N]) / 4; }
+  // The outside leg seam: a fine stitched line from waistband to hem.
+  const seamJ = Math.round(0.75 * N) % N;
+  for (let i = 0; i <= R; i++) radius[i][seamJ] -= cm(0.22);
   const pos: number[] = [], uv: number[] = [], look: number[] = [];
   for (let i = 0; i <= R; i++) for (let j = 0; j <= N; j++) {
     const jj = j % N, d = dirs[jj], r = radius[i][jj], y = ys[i][jj], c = centre(down(y));
@@ -618,7 +650,23 @@ function registerSweats() {
     if (parts.length) parts[0] = { ...parts[0], hides: hideMask(g, (v, y) => ((v.region === REGION.upperleg || v.region === REGION.lowerleg) && y > yHem + cm(8)) || (isTrunk(v) && v.t < 0.2)) };
     // Elastic waistband: a soft, slightly gathered band standing a little proud of the legs it holds up.
     const band = solidBand(points(b, isTrunk), hplane(b, torsoY(b, 0.215)), cm(4.4), cm(0.5), cm(2.35), { samples: 72, tileU: 0.25 });
-    if (band) parts.push({ mesh: band, material: mat('Sweatpants band', null, { color: st.color, roughness: 0.97, doubleSided: true }) });
+    if (band) {
+      parts.push({ mesh: band, material: mat('Sweatpants band', null, { color: st.color, roughness: 0.97, doubleSided: true }) });
+      // Drawstring: two cord ends out of the waistband at the centre front, hanging over the lap, each with a knot.
+      const BP = band.positions; let zF = -Infinity, yMid = 0, k = 0;
+      for (let i = 0; i < BP.length; i += 3) { yMid += BP[i + 1]; k++; if (Math.abs(BP[i]) < cm(3)) zF = Math.max(zF, BP[i + 2]); }
+      yMid /= k || 1;
+      const cords: (PolyMesh | null)[] = [];
+      for (const s of [1, -1]) {
+        const line: Vec3[] = [];
+        for (let j = 0; j <= 7; j++) line.push([s * (cm(1.1) + cm(0.9) * Math.sin(j * 0.55)), yMid - cm(0.4) - cm(1.6) * j, zF + cm(0.25) + cm(0.25) * Math.sin(j * 0.8)]);
+        cords.push(cord(line, cm(0.27), false, 6));
+        const end = line[line.length - 1];
+        cords.push(ellipsoid(frameOf(end, [0, 0, 1], [0, 1, 0]), [cm(0.45), cm(0.55), cm(0.45)], [0, 0], 8, 5));
+      }
+      const all = merge(cords);
+      if (all) parts.push({ mesh: all, material: mat('Sweatpants cord', null, { color: '#e9e6df', roughness: 0.9, doubleSided: true }), skinAt: looseSkin(b, all) });
+    }
     return parts;
   } };
   GARMENTS.push(def); garmentById.set(SWEATS_ID, def);
