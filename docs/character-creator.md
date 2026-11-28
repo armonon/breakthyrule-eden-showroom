@@ -281,3 +281,17 @@ the problem (60 a second in the creator and in Eden); the wait after each edit w
   980 MB after eight edits in the measurement. Body edits on a dressed character still take the full settle.
 - The machine was under heavy load from other work during the after-measurements, so there is no clean before/after
   number for the reuse; within one run a face edit on a tee took about a third of the first build's generator time.
+
+## Update: memory, beards, slider drags (2026-11-28, second pass)
+
+- **Memory and reading time.** Every section of a character (24 to 30 of them) was given its own copy of the remapped
+  skin weights for the whole character. They are now remapped once and shared (`parse` in `character-ara.js`).
+  `tools/character/heap-retained.mjs`: after eight edits 400 MB -> 116 MB; creator closed 185 MB -> 90 MB (Eden alone
+  is 76 MB). Reading a dressed character on the main thread: 1.3 to 3 s -> 0.3 to 0.5 s, on a busy machine.
+- **Beards.** `tools/character/build-ara-worker.mjs` now applies three recorded changes to the pinned source as it is
+  built (listed in `PROVENANCE.json`; the build fails if one stops matching): half the beard hairs, each a third
+  wider, two steps along a hair instead of three. A short beard's character went from 17.5 MB to 12 MB.
+- **Slider drags.** While a slider is being dragged the build is a quick one (`draft`): cloth gets 30% of its settling
+  steps. Letting go runs the full settle, so a saved character never keeps the quick result.
+- **Still true.** The first build of a body-and-garment pair pays the full settle (over half of the build). Timings on
+  an idle machine were not possible during this pass; other work kept the machine at a load of 10 to 16.

@@ -31,6 +31,11 @@ export interface SettleOpts {
   key?: string;
 }
 
+// While a slider is being dragged the creator asks for a quick build: the cloth gets under a third of its settling
+// steps, enough to follow the body, and the full settle runs when the slider is let go.
+let quick = false;
+export const setDraft = (on: boolean) => { quick = on; };
+
 // Settling is the slowest step of a build and its result depends only on the cloth as cut, the body under it and the
 // numbers above. Changing a face, hair or a colour changes none of those, so the last few results are kept and reused.
 const settled = new Map<string, Float32Array>(), KEEP = 6;
@@ -45,7 +50,7 @@ function digest(parts: (ArrayBufferView | string)[]): string {
 }
 
 export function settle(Q: Float32Array, quads: Uint32Array, o: SettleOpts): void {
-  const n = Q.length / 3, { sim, pinned } = o;
+  const n = Q.length / 3, { sim, pinned } = o, steps = quick ? Math.ceil(o.steps * 0.3) : o.steps;
   const seen = new Set<number>(), nb: number[][] = Array.from({ length: n }, () => []);
   const ca: number[] = [], cb: number[] = [], cr: number[] = [], ck: number[] = [];
   const graph: [number, number][][] = Array.from({ length: n }, () => []);
@@ -79,7 +84,7 @@ export function settle(Q: Float32Array, quads: Uint32Array, o: SettleOpts): void
     for (let i = 0; i < n; i++) if (sim[i]) for (let d = 0; d < 3; d++) { const v = Q[i * 3 + d]; if (v < lo[d]) lo[d] = v; if (v > hi[d]) hi[d] = v; }
     const P0 = o.collider.P, N0 = o.collider.N, reach: number[] = [], pad = 1.2;
     for (let i = 0; i < P0.length; i += 3) if (P0[i] > lo[0] - pad && P0[i] < hi[0] + pad && P0[i + 1] > lo[1] - pad && P0[i + 1] < hi[1] + pad && P0[i + 2] > lo[2] - pad && P0[i + 2] < hi[2] + pad) reach.push(P0[i], P0[i + 1], P0[i + 2], N0[i], N0[i + 1], N0[i + 2]);
-    memo = digest([Q, Float32Array.from(reach), CA, CB, CR, CK, sim, pinned, o.weight ?? '', `${o.margin}|${o.steps}|${o.iters}|${o.bend}|${o.key ?? ''}`]);
+    memo = digest([Q, Float32Array.from(reach), CA, CB, CR, CK, sim, pinned, o.weight ?? '', `${o.margin}|${steps}|${o.iters}|${o.bend}|${o.key ?? ''}`]);
     const hit = settled.get(memo);
     if (hit) { settled.delete(memo); settled.set(memo, hit); Q.set(hit); return; }
   }
@@ -144,7 +149,7 @@ export function settle(Q: Float32Array, quads: Uint32Array, o: SettleOpts): void
     }
   };
   const prev = Q.slice(), g = 98 / 3600 * 0.12, damp = 0.9;
-  for (let s = 0; s < o.steps; s++) {
+  for (let s = 0; s < steps; s++) {
     for (const i of free) for (let d = 0; d < 3; d++) { const p = Q[i * 3 + d], v = (p - prev[i * 3 + d]) * damp; prev[i * 3 + d] = p; Q[i * 3 + d] = p + v - (d === 1 ? g * (o.weight ? o.weight[i] : 1) : 0); }
     if (s % 4 === 0) refresh();
     for (let it = 0; it < o.iters; it++) { solve(); tether(); contact(0.35, it === o.iters - 1 ? prev : null); }

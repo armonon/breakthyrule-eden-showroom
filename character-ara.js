@@ -4,7 +4,7 @@
 // with the site's one three.js (window.THREE + ShowroomGLTFLoader) and turns it into the game's model contract: the
 // 52-bone rig the procedural motion, punches, ragdolls and COWNinja already drive, with identity rest rotations.
 (function(root){
- const WORKER='/assets/ara3d/btr-ara-worker.js?v=6bb3a185677d',ASSETS='/assets/ara3d-data/1.2.0/';
+ const WORKER='/assets/ara3d/btr-ara-worker.js?v=b5f9bf97b528',ASSETS='/assets/ara3d-data/1.2.0/';
  // ara3d game rig (Mixamo names) -> the game's rig. Bones the game rig lacks hand their weights to the nearest one kept.
  const GE=[['root',null,'Hips'],['upperleg01.L','root','LeftUpLeg'],['lowerleg01.L','upperleg01.L','LeftLeg'],['foot.L','lowerleg01.L','LeftFoot'],['toe.L','foot.L','LeftToeBase'],
   ['upperleg01.R','root','RightUpLeg'],['lowerleg01.R','upperleg01.R','RightLeg'],['foot.R','lowerleg01.R','RightFoot'],['toe.R','foot.R','RightToeBase'],
@@ -25,7 +25,7 @@
  }
  function generate(params,wearables,progress){return new Promise((resolve,reject)=>{const id=nextId++;jobs.set(id,{resolve,reject,progress});startWorker().postMessage({id,type:'build',assetsUrl:new URL(ASSETS,location.href).href,params,wearables:wearables.map(w=>w.prints?{id:w.ara,on:w.on,prints:w.prints}:w.fit?{id:w.ara,url:new URL(w.fit,location.href).href}:{id:w.ara})});});}
  // Parsed characters, by everything that shapes them. Geometry is shared by every model made from one entry.
- const cache=new Map(),pending=new Map(),LIMIT=3;
+ const cache=new Map(),pending=new Map(),LIMIT=4;
  function touch(key,entry){cache.delete(key);cache.set(key,entry);for(const [k,e] of cache){if(cache.size<=LIMIT)break;if(e.users>0)continue;cache.delete(k);release(e);}}
  function release(entry){for(const g of entry.geometries)g.dispose();for(const m of entry.materials)if(!m.userData.wardrobe){root.BTRLook?.release(m);m.map?.dispose();m.normalMap?.dispose();m.roughnessMap?.dispose();m.dispose();}}
  async function parse(T,glb,ctx){
@@ -40,7 +40,7 @@
   // The game's left side is +X. Check, rather than assume, the generator's convention.
   if(joint.LeftArm.x<0)throw Error('Unexpected rig handedness.');
   const joints=GE.map(([,,ara])=>joint[ara].toArray()),index=Object.fromEntries(GE.map(([n],i)=>[n,i]));
-  const geometries=[],materials=new Set(),sections=[],baked=new Set();
+  const geometries=[],materials=new Set(),sections=[],baked=new Set(),remapped=new Map();
   // Face shapes: the generator exports dozens, and three.js keeps a float texture of all of them for every mesh section
   // (about a gigabyte per character). The game only blinks, so the resting expression is baked into the mesh and only
   // the two blink shapes stay, on the face sections alone.
@@ -55,10 +55,21 @@
     else mg.morphAttributes={};
    }
    const g=mesh.geometry,map=mesh.skeleton.bones.map(b=>index[byAra[b.name]]??index.root);
-   const si=g.attributes.skinIndex,sw=g.attributes.skinWeight,n=si.count,ni=new Uint16Array(n*4),nw=new Float32Array(n*4);
-   for(let v=0;v<n;v++){const acc=new Map();for(let k=0;k<4;k++){const w=sw.getComponent(v,k);if(!w)continue;const j=map[si.getComponent(v,k)];acc.set(j,(acc.get(j)||0)+w);}
-    const top=[...acc].sort((a,b)=>b[1]-a[1]).slice(0,4),sum=top.reduce((s,e)=>s+e[1],0)||1;top.forEach(([j,w],k)=>{ni[v*4+k]=j;nw[v*4+k]=w/sum;});}
-   g.setAttribute('skinIndex',new T.Uint16BufferAttribute(ni,4));g.setAttribute('skinWeight',new T.Float32BufferAttribute(nw,4));
+   // Every section of a character shares one set of vertex arrays, so the weights are remapped once and shared too
+   // (done per section, this was two thirds of a character's memory and most of the time spent reading it).
+   const si=g.attributes.skinIndex,sw=g.attributes.skinWeight,mapKey=map.join();
+   let done=remapped.get(si);if(done&&(done.sw!==sw||done.mapKey!==mapKey))done=null;
+   if(!done){
+    const n=si.count,ni=new Uint16Array(n*4),nw=new Float32Array(n*4),A=si.array,W=sw.array,scale=sw.normalized?1/(W instanceof Uint8Array?255:65535):1,js=[0,0,0,0],ws=[0,0,0,0];
+    for(let v=0;v<n;v++){let m=0;
+     for(let k=0;k<4;k++){const w=W[v*4+k]*scale;if(!w)continue;const j=map[A[v*4+k]];let at=-1;for(let q=0;q<m;q++)if(js[q]===j){at=q;break;}if(at<0){js[m]=j;ws[m]=w;m++;}else ws[at]+=w;}
+     let sum=0;for(let q=0;q<m;q++)sum+=ws[q];sum=sum||1;
+     // Heaviest first, as before.
+     for(let q=1;q<m;q++){const j=js[q],w=ws[q];let r=q-1;while(r>=0&&ws[r]<w){js[r+1]=js[r];ws[r+1]=ws[r];r--;}js[r+1]=j;ws[r+1]=w;}
+     for(let q=0;q<m;q++){ni[v*4+q]=js[q];nw[v*4+q]=ws[q]/sum;}}
+    done={sw,mapKey,index:new T.Uint16BufferAttribute(ni,4),weight:new T.Float32BufferAttribute(nw,4)};remapped.set(si,done);
+   }
+   g.setAttribute('skinIndex',done.index);g.setAttribute('skinWeight',done.weight);
    // Bake the mesh's own transform (identity for ara3d exports) so the new skeleton binds with an identity bind matrix.
    const bind=mesh.bindMatrix.clone();if(!bind.equals(new T.Matrix4())){g.applyMatrix4(bind);const n3=new T.Matrix3().setFromMatrix4(bind);for(const d of g.morphAttributes.position||[])d.applyMatrix3(n3);}
    g.userData.shared=true;geometries.push(g);
@@ -74,7 +85,7 @@
  function plan(definition){
   const R=root.BTRCharacterRecipe,schema=root.BTRAra.schema;if(!schema)throw Error('Character settings are not loaded.');
   const appearance=R.validate(schema,definition.appearance||{}),dress=root.BTRWardrobe?root.BTRWardrobe.dress(definition.outfit):{wearables:[],wear:{}};
-  const params=R.toAra(schema,appearance,{...dress.wear,detail:definition.detail||'medium'});params.name='btr';params.seed=1;
+  const params=R.toAra(schema,appearance,{...dress.wear,detail:definition.detail||'medium'});params.name='btr';params.seed=1;if(definition.draft)params.draft=true;
   for(const w of dress.wearables)if(w.styles)Object.assign(params.garmentStyles,w.styles);
   return {params,wearables:dress.wearables,ctx:dress.ctx,missing:dress.missing||[],key:R.buildKey(params,dress.wearables)};
  }

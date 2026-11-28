@@ -48,7 +48,7 @@ window.createCharacterEditor=function({T,save,stopMoving,draftOwner=()=> 'guest'
  function storeDraft(){try{localStorage.setItem(draftKey(),JSON.stringify({at:Date.now(),appearance:draft}));}catch{}}
  // Drafts expire after 30 days, as before; v1 drafts are left untouched (they belong to the classic look).
  function restoreDraft(after=0){try{const e=JSON.parse(localStorage.getItem(draftKey())||'null');if(!e||!Number.isFinite(e.at)||e.at<=after||Date.now()-e.at>30*86400000||e.appearance?.version!==2)return null;R.validate(schema,e.appearance.appearance);return e.appearance;}catch{return null;}}
- function change(mutate,{record=true}={}){mutate(draft);storeDraft();rebuild();if(record)remember();click();}
+ function change(mutate,{record=true,quick=false}={}){mutate(draft);storeDraft();rebuild(quick);if(record)remember();click();}
  // ---------------------------------------------------------------- sound (off by default, remembered)
  let audio=null;try{sound=localStorage.getItem('btr-creator-sound')==='on';}catch{}
  function click(f=660){if(!sound)return;try{audio??=new AudioContext();const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=f;g.gain.value=.025;g.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+.08);o.connect(g).connect(audio.destination);o.start();o.stop(audio.currentTime+.09);}catch{}}
@@ -120,7 +120,8 @@ window.createCharacterEditor=function({T,save,stopMoving,draftOwner=()=> 'guest'
   $('cc-measure').textContent=Math.round(result.entry.height*100)+' cm'+(result.entry.missing?.length?' · '+result.entry.missing.length+' item(s) shown as product photos only':'');
  }
  function status(text,kind=''){const s=$('cc-status');s.textContent=text;s.dataset.kind=kind;}
- function rebuild(){if(!session||!draft)return;session.request({appearance:draft.appearance,outfit:draft.outfit});}
+ // `quick`: a slider is mid-drag, so clothes get a short settle; letting go asks for the full one.
+ function rebuild(quick=false){if(!session||!draft)return;session.request({appearance:draft.appearance,outfit:draft.outfit,...(quick?{draft:true}:{})});}
  // ---------------------------------------------------------------- panels
  function renderTabs(){
   const nav=dialog.querySelector('.cc-tabs');nav.replaceChildren();
@@ -134,7 +135,7 @@ window.createCharacterEditor=function({T,save,stopMoving,draftOwner=()=> 'guest'
   const fmt=x=>s.unit?Math.round(x)+' '+s.unit:s.display==='sex'?(x>.85?'Masculine':x<.15?'Feminine':'Blend '+Math.round(x*100)+'%'):s.display==='height'?(lastEntry?Math.round(lastEntry.height*100)+' cm':Math.round(x*100)+'%'):s.min<0?(x>0?'+':'')+Math.round(x*100):Math.round(x*100)+'%';
   const input=el('input',{type:'range',id,min:s.min,max:s.max,step:s.step,value:v});out.value=fmt(v);
   const needs=s.needs&&Object.entries(s.needs).some(([k,[lo,hi]])=>draft.appearance[k]<lo||draft.appearance[k]>hi);if(needs){input.disabled=true;out.value='Not used for this body';}
-  input.oninput=()=>{const n=Number(input.value);out.value=fmt(n);change(d=>{d.appearance[key]=n;},{record:false});};input.onchange=()=>remember();
+  input.oninput=()=>{const n=Number(input.value);out.value=fmt(n);change(d=>{d.appearance[key]=n;},{record:false,quick:true});};input.onchange=()=>{remember();rebuild();};
   return el('label',{className:'cc-field',htmlFor:id},el('span',{className:'cc-label'},s.label,out),input);
  }
  function choice(key,s){
@@ -160,7 +161,7 @@ window.createCharacterEditor=function({T,save,stopMoving,draftOwner=()=> 'guest'
  }
  function toneSlider(){
   const input=el('input',{type:'range',id:'cc-tone',min:0,max:100,step:1,value:Math.round(R.toneOf(draft.appearance)*100)});
-  input.oninput=()=>change(d=>{R.setTone(d.appearance,Number(input.value)/100);},{record:false});input.onchange=()=>remember();
+  input.oninput=()=>change(d=>{R.setTone(d.appearance,Number(input.value)/100);},{record:false,quick:true});input.onchange=()=>{remember();rebuild();};
   const f=el('label',{className:'cc-field cc-tone',htmlFor:'cc-tone'},el('span',{className:'cc-label',textContent:'Skin tone'}),input);f.style.setProperty('--tones','linear-gradient(90deg,'+R.TONE_SHOW.join(',')+')');return f;
  }
  function renderFields(){

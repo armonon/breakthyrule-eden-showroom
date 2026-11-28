@@ -3,7 +3,7 @@
  * It builds one character from a resolved Ara parameter set plus BTR store wearables and returns a rigged GLB.
  * Only the generator, its rig and its GLB exporter are used: no clips (the game animates procedurally), no props.
  */
-import { clock } from './sim';
+import { clock, setDraft } from './sim';
 import { AssetLibrary } from '@ara/src/core/assets';
 import { buildHuman } from '@ara/src/core/human';
 import { neededTargets } from '@ara/src/core/morph';
@@ -65,6 +65,7 @@ function loadWearable(w: { id: string; url?: string; on?: string; prints?: Print
 self.onmessage = async ({ data }: MessageEvent<BuildRequest>) => {
   const { id } = data, t0 = performance.now();
   for (const k of Object.keys(clock)) delete clock[k];
+  setDraft(!!(data.params as { draft?: boolean }).draft);
   try {
     const [lib] = await Promise.all([library(data.assetsUrl), ...data.wearables.map(loadWearable)]);
     const params: HumanParams = { ...DEFAULT_PARAMS, ...data.params, modifiers: { ...(data.params.modifiers ?? {}) }, accessories: [...(data.params.accessories ?? [])], garmentStyles: { ...(data.params.garmentStyles ?? {}) },
