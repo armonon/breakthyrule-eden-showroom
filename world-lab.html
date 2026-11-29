@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><title>Endless world lab</title>
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#9ec3e6;font:13px/1.45 ui-monospace,Menlo,monospace}
+#scene{position:fixed;inset:0;touch-action:none}#scene canvas{display:block}
+#hud{position:fixed;left:10px;top:10px;margin:0;padding:8px 10px;border-radius:6px;background:rgba(10,14,18,.62);color:#e9f1f6;white-space:pre;pointer-events:none}
+#help{position:fixed;left:10px;bottom:10px;padding:6px 10px;border-radius:6px;background:rgba(10,14,18,.5);color:#d6e0e6;pointer-events:none}
+@media (pointer:coarse){#help{display:none}#hud{font-size:11px}}
+</style>
+<script src="/assets/three.min.js?v=187"></script>
+<script src="/movement-state.js"></script>
+<script src="/expedition-world.js"></script>
+<script src="/player-motion.js"></script>
+<script src="/parkour.js"></script>
+<script src="/player-movement.js"></script>
+<script src="/world-chunks.js"></script>
+</head><body>
+<div id="scene"></div>
+<pre id="hud">building the world…</pre>
+<div id="help">Click to look · WASD move · Shift sprint · Space jump · C crouch</div>
+<script src="/world-lab.js"></script>
+</body></html>
