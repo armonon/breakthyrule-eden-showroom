@@ -14,7 +14,10 @@ import { buildHerdCow, animateCow } from '/cowninja/cow.js';
 import { TUNE } from '/cowninja/config.js';
 import { createNav } from '/cowninja/nav.js';
 
-export function createHerd({ scene, world, cow, farmers, assets, leader, onEvent = () => {} }) {
+export function createHerd({ scene, world, cow, farmers, assets, leader, onEvent: report = () => {} }) {
+  // The last few events, for playtests and the console (cowNinja.herd.events).
+  let clock = 0;
+  const events = [], onEvent = e => { events.push({ t: +clock.toFixed(2), type: e.type, gate: e.gate?.id, power: e.power != null ? +e.power.toFixed(1) : undefined, sum: e.sum != null ? +e.sum.toFixed(1) : undefined, cows: e.cows }); if (events.length > 80) events.shift(); report(e); };
   const H = TUNE.herd, nav = createNav({ world }), cows = [], out = { x: 0, z: 0 };
   const pens = world.pens.length ? world.pens : [{ id: 'hall', ...world.pen, count: 8 }];
   let index = 0;
@@ -31,6 +34,10 @@ export function createHerd({ scene, world, cow, farmers, assets, leader, onEvent
   let saved = 0, lost = 0, order = { type: 'follow' }, field = null, fieldAt = -9, fieldCell = -2, status = 'penned', navDirty = false;
   const free = () => cows.filter(c => c.state === 'free');
   const gateStrength = g => TUNE.gates[g.kind] ?? g.strength ?? 30;
+  // A charge that fails still hurts the gate: part of its force stays as lasting damage, so every charge gets you closer.
+  const gateNeed = g => Math.max(gateStrength(g) * (1 - H.wearMax), gateStrength(g) - (g.wear || 0));
+  // Blows add up for longer while the herd is running at that gate (the rear ranks and a rider out in front count).
+  const windowFor = g => order.type === 'charge' && order.gate === g && order.phase === 'run' ? H.chargeWindow : H.impactWindow;
   const series = new Map();   // gate id -> { hits: [{t, power}], peak, count, last }
   // Losing the herd: on foot and crouched far enough off, or hidden (bush, hay, box, tall grass), the cows lose sight of
   // the leader and go no further than where they last saw them. Left on their own, they go for the nearest pen still
@@ -58,7 +65,7 @@ export function createHerd({ scene, world, cow, farmers, assets, leader, onEvent
   }
   // What a charge at this gate would do, before it is ordered: the force the herd can bring against what is needed.
   function assess(gate) {
-    const list = free(), n = list.length, need = gateStrength(gate); if (!n) return { verdict: 'NO FREE COWS', ok: false, need, power: 0, cows: 0 };
+    const list = free(), n = list.length, need = gateNeed(gate); if (!n) return { verdict: 'NO FREE COWS', ok: false, need, power: 0, cows: 0 };
     if (navDirty) { nav.rebuild(); navDirty = false; }
     const from = centroid(list), near = list.reduce((a, c) => Math.hypot(c.p.x - from.x, c.p.z - from.z) < Math.hypot(a.p.x - from.x, a.p.z - from.z) ? c : a, list[0]);
     const a = approach(gate, near.p), reach = nav.field(a.ax, a.az).steps(near.p.x, near.p.z) >= 0;
@@ -68,7 +75,7 @@ export function createHerd({ scene, world, cow, farmers, assets, leader, onEvent
     const most = Math.min(n, across * (Math.floor(H.impactWindow * H.chargeSpeed / (H.separation * .8)) + 2)) * H.chargeSpeed * H.assessAim;
     const wanted = Math.ceil(need / (H.chargeSpeed * H.assessAim));
     return { ok: power >= need, power, need, cows: n, wanted, back: a.back,
-      verdict: power >= need ? 'READY TO BREAK' : most < need ? `NEED MORE COWS (${n} OF ABOUT ${wanted})` : 'NEED A LONGER RUN-UP' };
+      verdict: power >= need ? 'READY TO BREAK' : most < need ? `NEED MORE COWS (${n} OF ABOUT ${wanted}) · EACH CHARGE WEAKENS IT` : 'NEED A LONGER RUN-UP' };
   }
   // An order at a point on the ground: charge the closed gate there if there is one, else go there and hold.
   // Returns { ok, type, x, z, gate } or { ok: false, reason } and then the standing order is kept.
@@ -95,16 +102,20 @@ export function createHerd({ scene, world, cow, farmers, assets, leader, onEvent
   }
 
   // ---- gates under load
-  function strike(gate, power, time) {
-    let s = series.get(gate.id); if (!s) series.set(gate.id, s = { hits: [], peak: 0, count: 0, last: 0, first: time });
-    s.hits.push({ t: time, power }); s.hits = s.hits.filter(h => h.t > time - H.impactWindow); s.count++; s.last = time;
+  function strike(gate, power, time, rider = false, who = null) {
+    let s = series.get(gate.id); if (!s) series.set(gate.id, s = { hits: [], peak: 0, count: 0, last: 0, first: time, rider: false });
+    if (rider) s.rider = true;
+    s.hits = s.hits.filter(h => h.t > time - windowFor(gate));
+    const mine = who != null && s.hits.find(h => h.who === who);   // one cow counts once in a charge, at its hardest blow
+    if (mine) { if (power <= mine.power) { s.count++; s.last = time; onEvent({ type: 'thud', gate, power, sum: s.hits.reduce((a, h) => a + h.power, 0), need: gateNeed(gate) }); return false; } mine.power = power; mine.t = time; }
+    else s.hits.push({ t: time, power, who }); s.count++; s.last = time;
     const sum = s.hits.reduce((a, h) => a + h.power, 0); s.peak = Math.max(s.peak, sum);
-    onEvent({ type: 'thud', gate, power, sum, need: gateStrength(gate) });
-    if (sum >= gateStrength(gate)) {
+    onEvent({ type: 'thud', gate, power, sum, need: gateNeed(gate) });
+    if (sum >= gateNeed(gate)) {
       const dir = order.type === 'charge' && order.gate === gate ? order.dir : gate.n;
       series.delete(gate.id); world.openGate(gate.id, { broken: true, dir, power: sum });
       for (const c of cows) if (c.hitGate === gate) { c.stun = 0; c.hitGate = null; c.speed = Math.max(c.speed, 6); }
-      onEvent({ type: 'break', gate, power: sum, need: gateStrength(gate), cows: s.hits.length });
+      onEvent({ type: 'break', gate, power: sum, need: gateNeed(gate), cows: s.hits.length });
       if (order.type === 'charge' && order.gate === gate) {   // on through, and gather beyond the opening
         let far = 4; while (far < 13 && !world.blocked(gate.x + dir[0] * (far + 1.5), gate.z + dir[1] * (far + 1.5), 1.2)) far += 1;
         order = { type: 'move', x: gate.x + dir[0] * far, z: gate.z + dir[1] * far, after: gate, auto: order.auto, until: order.auto ? clock + 7 : undefined }; field = null;
@@ -115,7 +126,7 @@ export function createHerd({ scene, world, cow, farmers, assets, leader, onEvent
   }
   // A gate was opened (lever or force): free its cows and redraw the routes.
   world.onGate(gate => { navDirty = true; release(gate.id); if (order.type === 'charge' && order.gate === gate) { order = { type: 'move', x: gate.x + order.dir[0] * 6, z: gate.z + order.dir[1] * 6, after: gate, auto: order.auto, until: order.auto ? clock + 7 : undefined }; field = null; } });
-  let clock = 0, frameNo = 0;
+  let frameNo = 0;
   // Whether the cows can see their leader: never lost while riding (the leader is a cow), nor while standing in the open.
   // Crouched for a moment they lose track of you unless one is right beside you; once lost, they find you again only
   // when you stand up within H.findRange of them (or call them).
@@ -139,17 +150,44 @@ export function createHerd({ scene, world, cow, farmers, assets, leader, onEvent
     return best;
   }
 
-  function update(dt, time, focus = null) {
+  // Lanes across the opening, front rank first.
+  function lanes(list, o) {
+    const tangent = [-o.dir[1], o.dir[0]], width = Math.max(.5, o.gate.half - .9), across = Math.max(1, Math.floor(width * 2 / H.separation) + 1);
+    const along = c => (c.p.x - o.gate.x) * o.dir[0] + (c.p.z - o.gate.z) * o.dir[1], off = c => (c.p.x - o.gate.x) * tangent[0] + (c.p.z - o.gate.z) * tangent[1];
+    const ranked = list.slice().sort((a, b) => along(b) - along(a));
+    for (let r = 0; r * across < ranked.length; r++) { const row = ranked.slice(r * across, (r + 1) * across).sort((a, b) => off(a) - off(b));
+      row.forEach((c, i) => { c.lane = row.length > 1 ? (i / (row.length - 1) * 2 - 1) * width : 0; }); }
+  }
+  // The closed gate the rider is charging at, if the herd is close enough behind to join in.
+  function ledGate(list) {
+    const s = cow.state; if (s.mounted === false || !s.charging || s.speed < H.leadSpeed) return null;
+    let best = null, bestD = H.leadRange;
+    for (const g of world.gates) { if (g.open) continue;
+      const dx = g.x - s.x, dz = g.z - s.z, ahead = dx * s.forward.x + dz * s.forward.z, across = Math.abs(dx * s.forward.z - dz * s.forward.x);
+      if (ahead < 3 || ahead > bestD || across > g.half + 1.5 || Math.abs(s.forward.x * g.n[0] + s.forward.z * g.n[1]) < H.leadAim) continue;
+      best = g; bestD = ahead; }
+    if (!best) return null;
+    let near = 0; for (const c of list) if (Math.hypot(c.p.x - s.x, c.p.z - s.z) < H.leadHerd) near++;
+    return near ? best : null;
+  }
+
+  function update(dt, wallTime, focus = null) {
+    // The herd keeps its own clock (game time from its own steps), so a pause or a test harness can't skew its timers.
+    clock += dt; frameNo++; const time = clock;
     if (navDirty) { nav.rebuild(); navDirty = false; field = null; }
     const lead = leader(), list = free(), n = list.length, huddle = 1.4 + Math.sqrt(n) * H.huddle;
     // A charge that did not break the gate: report it once the blows stop, and regroup at the run-up.
-    for (const [id, s] of series) if (time - s.first > H.impactWindow + .5) {
-      const gate = world.gates.find(g => g.id === id); series.delete(id);
-      if (gate && !gate.open && (s.peak > gateStrength(gate) * .2 || (order.type === 'charge' && order.gate === gate && order.phase === 'run'))) { onEvent({ type: 'bounce', gate, power: s.peak, need: gateStrength(gate), cows: s.count });
-        if (order.type === 'charge' && order.gate === gate) { order.phase = 'gather'; order.since = null; order.rest = time + H.bounceStun + .6;
-          if (order.auto && ++order.tries >= H.autoTries) { autoTried.set(gate.id, clock); order = { type: 'follow' }; field = null; onEvent({ type: 'auto-quit', gate }); } } }
+    for (const [id, s] of series) { const gate = world.gates.find(g => g.id === id); if (time - s.first <= (gate ? windowFor(gate) : H.impactWindow) + .5) continue;
+      series.delete(id);
+      if (gate && !gate.open && (s.peak > gateStrength(gate) * .2 || s.rider || (order.type === 'charge' && order.gate === gate && order.phase === 'run'))) {
+        const before = gateNeed(gate); gate.wear = Math.min(gateStrength(gate) * H.wearMax, (gate.wear || 0) + s.peak * H.wear);
+        onEvent({ type: 'bounce', gate, power: s.peak, need: before, left: gateNeed(gate) / gateStrength(gate), cows: s.count, rider: s.rider, alone: s.rider && s.count <= 1 });
+        if (order.type === 'charge' && order.gate === gate) {
+          if (order.led) { order = { type: 'follow' }; field = null; }   // a charge you led: back to following you
+          else { order.phase = 'gather'; order.since = null; order.rest = time + H.bounceStun + .6;
+            if (order.auto && ++order.tries >= H.autoTries) { autoTried.set(gate.id, clock); order = { type: 'follow' }; field = null; onEvent({ type: 'auto-quit', gate }); } } } }
     }
-    clock += dt; frameNo++; const now = clock;
+    const now = clock;
     // Can they still see the leader?
     if (n) {
       const from = centroid(list), sees = now < calledUntil || seesLeader(lead, list, now);
@@ -162,6 +200,11 @@ export function createHerd({ scene, world, cow, farmers, assets, leader, onEvent
       }
     } else if (lostSince != null) lostSince = null;
     const lostLead = lostSince != null && lastSeen;
+    // Leading a charge: riding flat out at a closed gate with the herd behind you, they charge it with you.
+    if (n && order.type !== 'charge' && !lostLead) { const g = ledGate(list); if (g) {
+      const s = cow.state, side = s.forward.x * g.n[0] + s.forward.z * g.n[1] > 0 ? 1 : -1, dir = [g.n[0] * side, g.n[1] * side];
+      order = { type: 'charge', gate: g, dir, ax: g.x - dir[0] * 10, az: g.z - dir[1] * 10, back: 10, phase: 'run', runAt: time, led: true, x: g.x, z: g.z }; field = null;
+      lanes(list, order); onEvent({ type: 'charge', gate: g, cows: n, led: true }); } }
     // Where the herd is headed this frame.
     let tx = lostLead ? lastSeen.x : lead.x, tz = lostLead ? lastSeen.z : lead.z, top = Math.max(H.followMin, Math.min(H.followMax, Math.abs(lead.speed) * H.followSpeedOver + H.followSpeedPlus)), hold = huddle, charging = false;
     if (order.type === 'move') { tx = order.x; tz = order.z; top = H.moveSpeed; }
@@ -173,18 +216,15 @@ export function createHerd({ scene, world, cow, farmers, assets, leader, onEvent
         if (ready && order.since == null) order.since = time;
         if (n && time > (order.rest || 0) && (ready >= Math.ceil(n * H.gatherFraction) || (order.since != null && time - order.since > H.gatherTimeout))) {
           order.phase = 'run'; order.runAt = time;
-          // Lanes across the opening, front rank first.
-          const tangent = [-order.dir[1], order.dir[0]], width = Math.max(.5, order.gate.half - .9), across = Math.max(1, Math.floor(width * 2 / H.separation) + 1);
-          const ranked = list.slice().sort((a, b) => ((b.p.x - order.gate.x) * order.dir[0] + (b.p.z - order.gate.z) * order.dir[1]) - ((a.p.x - order.gate.x) * order.dir[0] + (a.p.z - order.gate.z) * order.dir[1]));
-          for (let r = 0; r * across < ranked.length; r++) { const row = ranked.slice(r * across, (r + 1) * across).sort((a, b) => ((a.p.x - order.gate.x) * tangent[0] + (a.p.z - order.gate.z) * tangent[1]) - ((b.p.x - order.gate.x) * tangent[0] + (b.p.z - order.gate.z) * tangent[1]));
-            row.forEach((c, i) => { c.lane = row.length > 1 ? (i / (row.length - 1) * 2 - 1) * width : 0; }); }
+          lanes(list, order);
           onEvent({ type: 'charge', gate: order.gate, cows: n });
         }
-      } else if (order.phase === 'run') { charging = true; if (time - order.runAt > 9) { order.phase = 'gather'; order.since = null; } }
+      } else if (order.phase === 'run') { charging = true; if (time - order.runAt > 9) { if (order.led) { order = { type: 'follow' }; field = null; charging = false; } else { order.phase = 'gather'; order.since = null; } } }
     }
     const f = charging ? null : (field && order.type !== 'follow' && field.version === nav.version ? field : setField(tx, tz, time, order.type !== 'follow' && !field));
     // How far the front of a charge has got (those behind hurry to close up).
-    let front = -1e9; if (charging) for (const c of list) front = Math.max(front, (c.p.x - order.gate.x) * order.dir[0] + (c.p.z - order.gate.z) * order.dir[1]);
+    let front = -1e9; if (charging) { for (const c of list) front = Math.max(front, (c.p.x - order.gate.x) * order.dir[0] + (c.p.z - order.gate.z) * order.dir[1]);
+      if (order.led) front = Math.max(front, Math.min(0, (cow.state.x - order.gate.x) * order.dir[0] + (cow.state.z - order.gate.z) * order.dir[1])); }
     let nearCount = 0, astray = 0, fleeing = 0;
     const rush = charging ? order : null;   // the order may change mid-loop (the gate gives): this charge's own data
 
@@ -239,6 +279,7 @@ export function createHerd({ scene, world, cow, farmers, assets, leader, onEvent
         // Meeting a closed gate at speed is a blow on it; so is shoving into the back of a cow that just struck.
         if (c.state === 'free' && c.speed > 1.5 && time - c.hitAt > 1) {
           let gate = world.gateAt(c.p.x + vx * dt * 2 + Math.sin(c.yaw) * .9, c.p.z + vz * dt * 2 - Math.cos(c.yaw) * .9, .35);
+          if (!gate && cow.herdGate && time - cow.herdHitAt < H.chargeWindow && !cow.herdGate.open && Math.hypot(cow.state.x - c.p.x - Math.sin(c.yaw) * 1.4, cow.state.z - c.p.z + Math.cos(c.yaw) * 1.4) < 1.6) gate = cow.herdGate;
           if (!gate) for (const o of cows) if (o !== c && o.hitGate && time - o.hitAt < H.impactWindow && !o.hitGate.open && Math.hypot(o.p.x - c.p.x - Math.sin(c.yaw) * 1.1, o.p.z - c.p.z + Math.cos(c.yaw) * 1.1) < 1.3) { gate = o.hitGate; break; }
           if (gate) {
             const aim = Math.abs(Math.sin(c.yaw) * gate.n[0] - Math.cos(c.yaw) * gate.n[1]);   // 1 square on, 0 along the gate
@@ -247,7 +288,7 @@ export function createHerd({ scene, world, cow, farmers, assets, leader, onEvent
           if (gate) {
             const aim = Math.abs(Math.sin(c.yaw) * gate.n[0] - Math.cos(c.yaw) * gate.n[1]);
             c.hitAt = time; c.hitGate = gate;
-            if (!strike(gate, c.speed * aim, time)) { c.stun = H.bounceStun; c.p.x -= Math.sin(c.yaw) * .25; c.p.z += Math.cos(c.yaw) * .25; c.speed *= .15; }
+            if (!strike(gate, c.speed * aim, time, false, c.slot)) { c.stun = H.bounceStun; c.p.x -= Math.sin(c.yaw) * .25; c.p.z += Math.cos(c.yaw) * .25; c.speed *= .15; }
           }
         }
         const moved = world.walk(c.p, vx * dt, vz * dt, .6);
@@ -276,7 +317,7 @@ export function createHerd({ scene, world, cow, farmers, assets, leader, onEvent
     if (cow.state.mounted !== false && Math.abs(cow.state.speed) > 3 && time - (cow.herdHitAt || -9) > 1) {
       const s = cow.state, gate = world.gateAt(s.x + s.forward.x * 1.5, s.z + s.forward.z * 1.5, .4);
       const blow = gate ? Math.abs(s.speed) * Math.abs(s.forward.x * gate.n[0] + s.forward.z * gate.n[1]) : 0;
-      if (blow >= H.minBlow) { cow.herdHitAt = time; strike(gate, blow, time); }
+      if (blow >= H.minBlow) { cow.herdHitAt = time; cow.herdGate = gate; strike(gate, blow, time, true, 'rider'); }
     }
     status = !n ? (saved ? 'safe' : lost ? 'lost' : 'penned') : order.type === 'charge' ? (charging ? 'charging' : order.auto ? 'going for a pen' : 'forming up') : fleeing > n * .3 || astray > n * .4 || (order.type === 'follow' && nearCount < n * .5) ? 'scattered' : order.type === 'follow' ? (lostLead ? 'on their own' : 'following') : nearCount >= n * .7 ? 'holding' : 'moving';
   }
@@ -288,7 +329,7 @@ export function createHerd({ scene, world, cow, farmers, assets, leader, onEvent
     for (const c of cows) {
       if (c.state === 'lost' || c.state === 'saved') continue; const d = Math.hypot(c.p.x - x, c.p.z - z);
       if (d < lethal && !covered(c.p.x, c.p.z)) { c.state = 'lost'; lost++; killed++; c.speed = 0; c.dying = 0; c.side = (c.p.x - x) * Math.cos(c.yaw) + (c.p.z - z) * Math.sin(c.yaw) > 0 ? -1 : 1; onEvent({ type: 'cow-lost', x: c.p.x, z: c.p.z, lost }); }
-      else if (d < scatter && c.state === 'free') { c.flee = { x, z, until: time + seconds * (1 - d / scatter * .5) }; c.stun = 0; scattered++; }
+      else if (d < scatter && c.state === 'free') { c.flee = { x, z, until: clock + seconds * (1 - d / scatter * .5) }; c.stun = 0; scattered++; }
     }
     return { killed, scattered };
   }
@@ -300,7 +341,7 @@ export function createHerd({ scene, world, cow, farmers, assets, leader, onEvent
     const pen = pens.find(p => x > p.minX && x < p.maxX && z > p.minZ && z < p.maxZ), gate = pen && world.gates.find(g => g.id === pen.id);
     if (pen && gate && !gate.open) { c.pen = pen; c.state = 'penned'; }
   }
-  return { update, nearest, swap, release, recall, command, check, assess, blast, cows, nav, count, get lost() { return lost; }, get onTheirOwn() { return lostSince != null; },
+  return { events, update, nearest, swap, release, recall, command, check, assess, blast, cows, nav, count, get lost() { return lost; }, get onTheirOwn() { return lostSince != null; },
     get order() { return order; }, get status() { return status; }, get freeCount() { return cows.filter(c => c.state === 'free').length; },
     get penned() { return cows.filter(c => c.state === 'penned').length; },
     get free() { return cows.some(c => c.state !== 'penned'); }, get saved() { return saved; } };

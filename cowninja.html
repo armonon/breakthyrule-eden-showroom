@@ -4,12 +4,62 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0b0e10">
-  <meta name="robots" content="noindex">
-  <meta name="description" content="COWNinja · Demo 1: ride in, free the pens, lead the herd out. A stealth and parkour rescue in a night-time slaughterhouse. Graphic content.">
-  <meta property="og:title" content="COWNinja · Demo 1 — Break Thy Rule">
-  <meta property="og:description" content="Ride in, free the pens, lead the herd out. Stealth, parkour and a stampede, in the browser.">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <meta name="description" content="COWNinja is a free vegan browser game: break into a slaughterhouse at night, free the cows from their pens, ride them, and lead the whole herd out to safety. Stealth, parkour and a stampede. No download.">
+  <meta name="keywords" content="free the cows game, vegan game, vegan video game, slaughterhouse game, slaughterhouse escape game, animal rescue game, cow game, cow rescue game, save the cows, animal liberation game, animal rights game, free browser game, stealth game, parkour game, ninja game, play online free, no download, WebGPU game, COWNinja, Break Thy Rule">
+  <meta name="author" content="Break Thy Rule">
+  <link rel="canonical" href="https://breakthyrule-eden-showroom.netlify.app/cowninja.html">
+  <meta property="og:site_name" content="Break Thy Rule">
+  <meta property="og:title" content="COWNinja — free the cows, a vegan slaughterhouse rescue game">
+  <meta property="og:description" content="Break into a slaughterhouse at night, free 38 cows, ride one and lead the herd out. Stealth, parkour and a stampede. Free in your browser.">
   <meta property="og:type" content="website">
-  <title>COWNinja · Demo 1 — Break Thy Rule</title>
+  <meta property="og:url" content="https://breakthyrule-eden-showroom.netlify.app/cowninja.html">
+  <meta property="og:image" content="https://breakthyrule-eden-showroom.netlify.app/assets/cowninja/og-cowninja.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="COWNinja title screen: a slaughterhouse yard at night">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="COWNinja — free the cows, a vegan rescue game">
+  <meta name="twitter:description" content="Free 38 cows from a slaughterhouse and lead the herd out. Free browser game, no download.">
+  <meta name="twitter:image" content="https://breakthyrule-eden-showroom.netlify.app/assets/cowninja/og-cowninja.jpg">
+  <title>COWNinja — Free the Cows · Vegan Slaughterhouse Rescue Game (Free, Browser)</title>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "VideoGame",
+        "name": "COWNinja",
+        "alternateName": ["COWNinja Demo 1", "Free the Cows"],
+        "url": "https://breakthyrule-eden-showroom.netlify.app/cowninja.html",
+        "image": "https://breakthyrule-eden-showroom.netlify.app/assets/cowninja/og-cowninja.jpg",
+        "description": "A free vegan browser game. Break into a slaughterhouse at night, free the cows from their pens, ride them and lead the whole herd to safety, with stealth, parkour and stampedes.",
+        "genre": ["Stealth", "Action", "Parkour", "Animal rescue"],
+        "keywords": "free the cows, vegan game, slaughterhouse game, animal rescue, animal liberation, cow game, stealth, parkour",
+        "gamePlatform": ["Web browser", "PC", "Mac", "Mobile"],
+        "applicationCategory": "Game",
+        "operatingSystem": "Any (modern web browser)",
+        "playMode": "SinglePlayer",
+        "inLanguage": "en",
+        "isAccessibleForFree": true,
+        "contentRating": "Graphic violence and animal slaughter imagery",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD", "availability": "https://schema.org/InStock" },
+        "author": { "@type": "Organization", "name": "Break Thy Rule" },
+        "publisher": { "@type": "Organization", "name": "Break Thy Rule" }
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          { "@type": "Question", "name": "Is COWNinja free to play?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. COWNinja is free and runs in your web browser on desktop and mobile. There is nothing to download or install." } },
+          { "@type": "Question", "name": "What is COWNinja about?", "acceptedAnswer": { "@type": "Answer", "text": "You sneak into a slaughterhouse at night and free the 38 cows held in its pens. Pull the red levers, ride a cow, charge gates with the herd and lead every animal out to safe ground beyond the main gate." } },
+          { "@type": "Question", "name": "Is COWNinja a vegan game?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. The whole game is about animal rescue: you win by getting the cows out of the slaughterhouse alive, and the more you save, the better your rating." } },
+          { "@type": "Question", "name": "Is it suitable for children?", "acceptedAnswer": { "@type": "Answer", "text": "No. It is set in a working slaughterhouse and shows blood, violence against people and animal slaughter imagery. It is meant for adults and older teens." } },
+          { "@type": "Question", "name": "What do I need to play?", "acceptedAnswer": { "@type": "Answer", "text": "A modern browser such as Chrome, Edge, Safari or Firefox. It uses WebGPU where available and falls back to WebGL2. Keyboard and mouse work best; touch controls are included for phones and tablets." } }
+        ]
+      }
+    ]
+  }
+  </script>
   <link rel="icon" href="/assets/favicon-32.png">
   <link rel="stylesheet" href="/cowninja/cowninja.css?v=9">
   <script type="importmap">
@@ -74,6 +124,7 @@
             <button type="button" data-open="controls">CONTROLS</button>
             <button type="button" data-open="settings">SETTINGS</button>
             <button type="button" data-open="credits">CREDITS</button>
+            <button type="button" data-open="about">ABOUT</button>
             <a href="/showroom.html">BACK TO EDEN</a>
           </nav>
           <p class="cn-warning"><strong>Content warning.</strong> Set in a working slaughterhouse: blood, violence against people and animal slaughter imagery.</p>
@@ -155,6 +206,43 @@
           <p class="cn-eyebrow">ASSETS</p>
           <pre id="cn-credits-assets" class="cn-credits">Loading…</pre>
         </div>
+        <article data-panel="about" hidden class="cn-about">
+          <h2>ABOUT COWNINJA</h2>
+          <p><strong>COWNinja is a free vegan game you play in your browser.</strong> One night, one slaughterhouse, thirty-eight cows. You break in, free the cows from their pens and lead the whole herd out to safe ground before the staff, the police and the searchlights stop you. No download, no account.</p>
+
+          <h3>Free the cows</h3>
+          <p>Every pen in the slaughterhouse has a red lever. Pull it and the cows inside are free, and they follow you. Free more pens and the herd grows. Ride a cow through the yard, send the herd ahead, or line them up and charge a gate together: enough cows hitting at speed will smash it open and free the animals behind it. Lose the herd by crouching or hiding and the cows carry on without you, ramming the gates that still hold other cows. Given time, they can free each other.</p>
+
+          <h3>A slaughterhouse escape game</h3>
+          <p>The site is a working abattoir at night: a kill hall, holding pens, a farm lane, a container yard, silos, a hay barn and a water tower, all set in open countryside. The main gate is the only way out for the herd. Open it from the gatehouse lever, or break it with a big enough stampede, and get every cow you can to the fields beyond.</p>
+
+          <h3>Stealth and parkour</h3>
+          <p>Stay off the ground. Gantries over the lane, truss beams over the kill floor, container stacks, the barn loft and roof, silos and the water tower all link into high routes. Wall-run, climb any tall wall, swing on pipes and bars, take a leap of faith into hay. Down low, crawl through holes into the hall and hide in tall grass, bushes, hay bales or a cardboard box. Guards have sight cones; workers run to raise the alarm; searchlights sweep the yard once it is up.</p>
+
+          <h3>Quiet or loud</h3>
+          <p>Slip through unseen and take guards down from behind, or ride straight through them. The response grows with the harm you and the herd cause: suspicion, alarm, police roadblocks, pursuit and heavy units. You are rated on how many cows you save, how quietly you worked and how fast you got out.</p>
+
+          <h3>Why a vegan game?</h3>
+          <p>Most games treat animals as scenery, resources or targets. COWNinja turns that around: the cows are the point, and saving them is the only way to win. It is an animal rescue and animal liberation fantasy made by Break Thy Rule for anyone who has ever wished they could open the gates.</p>
+
+          <h3>How to play</h3>
+          <ul>
+            <li><strong>Move</strong> with WASD, look with the mouse, jump with Space, crouch with C. Hold Shift to freerun: you vault, climb and jump gaps by yourself.</li>
+            <li><strong>E</strong> uses things: levers, gates, mounting a cow, hiding in hay.</li>
+            <li>Hold <strong>F</strong> to aim an order and let go to send the herd there (aim at a gate to charge it); <strong>Q</strong> whistles them back to you.</li>
+            <li><strong>Esc</strong> pauses. Every key is listed under CONTROLS.</li>
+            <li>On a phone or tablet, on-screen sticks and buttons appear; landscape works best.</li>
+          </ul>
+
+          <h3>Questions</h3>
+          <dl>
+            <dt>Is COWNinja free?</dt><dd>Yes, completely. It runs in Chrome, Edge, Safari and Firefox on computers, phones and tablets.</dd>
+            <dt>Is it for children?</dt><dd>No. It is set in a slaughterhouse and shows blood, violence against people and animal slaughter imagery. It is for adults and older teens.</dd>
+            <dt>Is this the full game?</dt><dd>This is Demo 1: one complete night and one map, playable start to finish. More is coming.</dd>
+            <dt>Do I need a fast computer?</dt><dd>It adjusts its graphics automatically. If it runs slowly, pick a lower graphics level in SETTINGS.</dd>
+          </dl>
+          <p class="cn-small">More from Break Thy Rule: <a href="/">the shop</a> · <a href="/showroom.html">the Eden showroom</a>.</p>
+        </article>
       </div>
     </section>
   </main>

@@ -1,2 +1,10 @@
 User-agent: *
+# COWNinja is public: its page and everything it loads may be crawled.
+Allow: /cowninja.html
+Allow: /cowninja/
+Allow: /assets/
+Allow: /*.js$
+Allow: /*.css$
 Disallow: /
+
+Sitemap: https://breakthyrule-eden-showroom.netlify.app/sitemap.xml

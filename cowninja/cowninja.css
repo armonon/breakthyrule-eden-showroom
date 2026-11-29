@@ -230,3 +230,11 @@ html,body{margin:0;height:100%;background:#0b0e10;color:var(--cn-ink);font-famil
 #cn-app:has(#cn-gate:not([hidden])) :is(.cn-top,.cn-herd,.cn-objective,.cn-hud,.cn-keys,#cn-map,#cn-marker,#cn-prompt,#cn-toast,.cn-pause-btn),
 #cn-app:has(#cn-status:not([hidden])) :is(.cn-top,.cn-herd,.cn-objective,.cn-hud,.cn-keys){visibility:hidden}
 #cn-app:has(#cn-gate:not([hidden])) #cn-touch,#cn-app:has(#cn-pause:not([hidden])) #cn-touch{visibility:hidden}
+/* About panel (public page copy) */
+.cn-about{max-width:66ch;color:rgba(232,230,224,.86);font-size:14px;line-height:1.6}
+.cn-about h3{margin:22px 0 6px}
+.cn-about p,.cn-about ul,.cn-about dl{margin:0 0 10px}
+.cn-about ul{padding-left:18px}
+.cn-about dt{font-weight:700;margin-top:8px}
+.cn-about dd{margin:2px 0 0}
+.cn-about a{color:inherit}
