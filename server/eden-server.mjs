@@ -19,6 +19,7 @@ import {createArena} from './arena.mjs';
 import {createBrawl} from './brawl.mjs';
 import {createWorld} from './world.mjs';
 import {createExpeditionService} from './expedition.mjs';
+import {createOpenWorldService} from './open-world.mjs';
 import {normalizeCharacter} from './character.mjs';
 import {createHandler as createLabHandler, labFromEnv} from './lab/api.mjs';
 
@@ -310,6 +311,8 @@ const expedition = createExpeditionService({storageDir:args['expedition-memory']
   user.expeditionStats={runs:(previous.runs||0)+1, escapes:(previous.escapes||0)+(result.status==='escaped'?1:0), bestPages:Math.max(previous.bestPages||0,result.pages)};
   save();
 }});
+// The open world keeps only what players changed; the map itself comes from the seed (server/open-world.mjs).
+const openWorld = createOpenWorldService({directory:path.join(DATA,'open-world')});
 setInterval(()=>{try{expedition.tick();}catch(error){console.error('Expedition checkpoint failed; service stopped accepting commands:',error.message);}},1000/60).unref();
 
 // ---------- HTTP ----------
@@ -395,6 +398,11 @@ const server = http.createServer(async (req, res) => {
       }
       const result=expedition.command(body,{user,ip:clientIp(req)});
       return send(res,200,JSON.stringify(result),{'Content-Type':'application/json'});
+    }
+    if(url.pathname.startsWith('/api/open-world/')) {
+      if(req.method!=='GET' && !sameOrigin(req)) throw new HttpError(403,'Cross-site request refused.');
+      if(await openWorld.handle(req,res,url,readBody)) return;
+      throw new HttpError(404,'Not found.');
     }
     if (url.pathname === '/healthz') return send(res, 200, JSON.stringify({ok: true, live: liveSockets.size, uptime: Math.round(process.uptime())}), {'Content-Type': 'application/json'});
     if (url.pathname.startsWith('/api/lab/')) {

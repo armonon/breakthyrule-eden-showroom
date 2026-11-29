@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Break Thy Rule · Beyond Eden, open</title>
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0b1618">
+<link rel="icon" href="/assets/favicon-32.png">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#0b1618;font:13px/1.45 ui-monospace,Menlo,monospace}
+#scene{position:fixed;inset:0;touch-action:none}#scene canvas{display:block}
+#hud{position:fixed;left:10px;top:10px;margin:0;padding:8px 10px;border-radius:6px;background:rgba(6,12,13,.6);color:#e3ece6;white-space:pre;pointer-events:none}
+#help{position:fixed;left:10px;bottom:10px;padding:6px 10px;border-radius:6px;background:rgba(6,12,13,.5);color:#cdd8d0;pointer-events:none}
+@media (pointer:coarse){#help{display:none}#hud{font-size:11px}}
+</style>
+ <script defer src="/deployment.js"></script>
+ <script defer src="/assets/three.min.js"></script>
+ <script defer src="/asset-loader.js"></script>
+ <script defer src="/assets/roof-heights.js"></script>
+ <script defer src="/expedition-world.js"></script>
+ <script defer src="/pyramid-gathering.js"></script>
+ <script defer src="/road-pyramid.js"></script>
+ <script defer src="/matrix-world.js"></script>
+ <script defer src="/night-district.js"></script>
+ <script defer src="/night-road.js"></script>
+ <script defer src="/eden-flora.js"></script>
+ <script defer src="/eden-baked-light.js"></script>
+ <script defer src="/eden-lighting.js"></script>
+ <script defer src="/eden-post.js"></script>
+ <script defer src="/eden-atmosphere.js"></script>
+ <script defer src="/eden-quality.js"></script>
+ <script defer src="/world-model-prep.js"></script>
+ <script defer src="/render-warmup.js"></script>
+ <script defer src="/movement-state.js"></script>
+ <script defer src="/player-motion.js"></script>
+ <script defer src="/parkour-grips.js"></script>
+ <script defer src="/parkour.js"></script>
+ <script defer src="/player-movement.js"></script>
+ <script defer src="/expedition-scene.js"></script>
+ <script defer src="/world-chunks.js"></script>
+ <script defer src="/open-world-config.js"></script>
+ <script defer src="/world-mesh.js"></script>
+ <script defer src="/open-world.js"></script>
+</head><body>
+<div id="scene"></div>
+<pre id="hud">opening the district…</pre>
+<div id="help">Click to look · WASD move · Shift sprint · Space jump · C crouch · X knock down the building ahead</div>
+</body></html>
