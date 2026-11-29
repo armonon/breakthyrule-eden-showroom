@@ -270,7 +270,7 @@ async function boot() {
   let camYaw = world.spawn.yaw, camPitch = -.12;
   addEventListener('keydown', e => {
     const k = map[e.code];
-    if (!k) { if (e.repeat) return; if (e.code === 'KeyR' && phase !== 'intro') restart(); else if (e.code === 'KeyE') use(); else if (e.code === 'KeyQ') whistle(); else if (e.code === 'KeyF') { if (phase === 'play') { aim.on = true; aim.at = performance.now(); aim.checkedAt = 0; } } else if (e.code === 'KeyC') toggleCrouch(); else if (e.code === 'KeyV') cycleView(); else if (e.code === 'KeyG') throwStone(); else if (e.code === 'KeyP') { const q = new URLSearchParams(location.search), next = { photo: 'dusk', dusk: 'rain', rain: null, painted: null }[STYLE]; if (next) q.set('style', next); else q.delete('style'); location.search = q.toString(); } return; }
+    if (!k) { if (e.repeat) return; if (e.code === 'KeyR' && phase !== 'intro') restart(); else if (e.code === 'KeyE') use(); else if (e.code === 'KeyH') { const full = hud.keys.classList.toggle('compact') === false; try { localStorage.setItem('cowninja-keys', full ? 'full' : 'compact'); } catch {} } else if (e.code === 'KeyQ') whistle(); else if (e.code === 'KeyF') { if (phase === 'play') { aim.on = true; aim.at = performance.now(); aim.checkedAt = 0; } } else if (e.code === 'KeyC') toggleCrouch(); else if (e.code === 'KeyV') cycleView(); else if (e.code === 'KeyG') throwStone(); else if (e.code === 'KeyP') { const q = new URLSearchParams(location.search), next = { photo: 'dusk', dusk: 'rain', rain: null, painted: null }[STYLE]; if (next) q.set('style', next); else q.delete('style'); location.search = q.toString(); } return; }
     e.preventDefault(); if (k === 'space' && e.repeat) return; keys.add(k);
   });
   addEventListener('keyup', e => { const k = map[e.code]; if (k) keys.delete(k); if (e.code === 'KeyF' && aim.on) { aim.on = false; commandAt2D(pointer.x, pointer.y); } });
@@ -551,11 +551,19 @@ async function boot() {
   function objective(a) {
     const main = world.gates.find(g => g.kind === 'main'), free = herd.freeCount, tally = `${herd.penned} PENNED · ${free} FREE · ${herd.saved}/${herd.count} SAFE${herd.lost ? ` · ${herd.lost} LOST` : ''}`;
     if (!free && herd.penned) { let best = null, d = 1e9; for (const g of world.gates) if (!g.open && g.kind !== 'main') { const r = Math.hypot(g.lever.x - a.x, g.lever.z - a.z); if (r < d) { d = r; best = g; } }
-      if (best) return { at: [best.lever.x, 2.6 + (best.lever.y || 0), best.lever.z], text: `PULL A RED LEVER TO FREE A PEN · ${tally}` }; }
-    if (main && !main.open) return { at: [main.x, 3, main.z], text: `MAIN GATE: THE GATEHOUSE LEVER, OR A HERD CHARGE (F ON THE GATE) · ${tally}` };
-    return { at: [world.exit.x, 3, world.exit.z], text: `LEAD THEM TO THE SAFE GROUND BEYOND THE GATE · ${tally}` };
+      if (best) return { at: [best.lever.x, 2.6 + (best.lever.y || 0), best.lever.z], text: `PULL A RED LEVER TO FREE A PEN`, tally }; }
+    if (main && !main.open) return { at: [main.x, 3, main.z], text: `OPEN THE MAIN GATE: THE GATEHOUSE LEVER, OR A HERD CHARGE (${touch.active ? 'TAP' : 'F'} ON THE GATE)`, tally };
+    return { at: [world.exit.x, 3, world.exit.z], text: `LEAD THEM TO THE SAFE GROUND BEYOND THE GATE`, tally };
   }
-  const hud = { chargeLabel: $('cn-charge-label'), marker: $('cn-marker'), speed: $('cn-speed'), charge: $('cn-charge-fill'), health: $('cn-health-fill'), goal: $('cn-goal'), count: $('cn-count'), prompt: $('cn-prompt'), seen: $('cn-seen-fill'), stealth: $('cn-stealth'), keys: $('cn-keys-text') };
+  const hud = { chargeLabel: $('cn-charge-label'), marker: $('cn-marker'), speed: $('cn-speed'), charge: $('cn-charge-fill'), health: $('cn-health-fill'), goal: $('cn-goal'), count: $('cn-count'), prompt: $('cn-prompt'), seen: $('cn-seen-fill'), stealth: $('cn-stealth'), keys: $('cn-keys-text'), herdFree: $('cn-herd-free'), herdStatus: $('cn-herd-status'), herdPenned: $('cn-herd-penned'), herdSafe: $('cn-herd-safe'), herdLost: $('cn-herd-lost'), herdDown: $('cn-herd-down'), herdHeat: $('cn-herd-heat'), heat: $('cn-heat') };
+  // Short labels written only when they change (no layout work on frames where nothing moved).
+  const put = (el, v) => { if (el && el.textContent !== String(v)) el.textContent = v; };
+  // A prompt such as 'E · OPEN THE GATE' shows its key as a key cap.
+  try { if (localStorage.getItem('cowninja-keys') === 'full') hud.keys.classList.remove('compact'); } catch {}
+  function setPrompt(text) {
+    if (hud.prompt.dataset.text === text) return; hud.prompt.dataset.text = text; hud.prompt.textContent = '';
+    const m = /^([A-Z]{1,5}) · (.*)$/.exec(text || ''); if (m) { const k = document.createElement('kbd'); k.textContent = m[1]; hud.prompt.append(k, m[2]); } else hud.prompt.textContent = text || '';
+  }
   let last = performance.now(), acc = 0, hudAt = 0, beat = 0;
   function frame(now) {
     const raw = Math.min(.1, (now - last) / 1000); last = now;
@@ -619,19 +627,22 @@ async function boot() {
       if (!target || window.cowNinja?.freeCam) m.hidden = true; else {
         mark.set(target[0], target[1], target[2]); const far = Math.hypot(target[0] - a.x, target[2] - a.z); mark.project(camera);
         const behind = mark.z > 1; let sx = mark.x, sy = mark.y; if (behind) { sx = -sx; sy = -1; }
-        const k = Math.max(Math.abs(sx) / .92, Math.abs(sy) / .86, 1); sx /= k; sy /= k;
+        const k = Math.max(Math.abs(sx) / .9, sy > 0 ? sy / .74 : -sy / .6, 1)   /* pinned inside the panels: clear of the top bar and the vitals */; sx /= k; sy /= k;
         m.hidden = false; m.style.transform = `translate(${((sx * .5 + .5) * container.clientWidth).toFixed(1)}px, ${((-sy * .5 + .5) * container.clientHeight).toFixed(1)}px)`; m.dataset.edge = k > 1 || behind ? '1' : '0'; m.lastChild.textContent = Math.round(far) + ' m'; } }
     if (now - hudAt > 90) { hudAt = now; if (phase !== 'intro') updateBeats(); const c = cow.state, level = farmers.alertLevel(), o = option();
       hud.speed.textContent = Math.round((mode === 'foot' ? foot.state.speed : Math.abs(c.speed)) * 3.6) + ' km/h'; hud.charge.style.transform = `scaleX(${(mode === 'foot' ? fight.stamina() / 100 : c.charge).toFixed(2)})`; if (hud.chargeLabel && hud.chargeLabel.dataset.mode !== mode) { hud.chargeLabel.dataset.mode = mode; hud.chargeLabel.textContent = mode === 'foot' ? 'GUARD' : 'CHARGE'; } hud.charge.parentElement.classList.toggle('full', mode === 'ride' && c.charge > .97);
       hud.health.style.transform = `scaleX(${(health / 100).toFixed(2)})`;
-      hud.goal.textContent = phase === 'intro' ? '' : (shaken ? 'SHAKEN · ' : '') + objective(a).text;
+      put(hud.goal, phase === 'intro' ? '' : (shaken ? 'SHAKEN · ' : '') + objective(a).text);
       hud.count.textContent = `HERD ${herd.freeCount} · ${herd.status.toUpperCase()} · ${farmers.out()} DOWN · HEAT ${response.aggression}`;
+      put(hud.herdFree, herd.freeCount); put(hud.herdStatus, herd.status.toUpperCase()); put(hud.herdPenned, herd.penned); put(hud.herdSafe, `${herd.saved}/${herd.count}`);
+      put(hud.herdLost, herd.lost); hud.herdLost.parentElement.hidden = !herd.lost; put(hud.herdDown, farmers.out()); put(hud.herdHeat, response.aggression);
+      { const lv = String(Math.min(5, response.stage)); if (hud.heat.dataset.level !== lv) hud.heat.dataset.level = lv; }
       hud.seen.style.transform = `scaleX(${level.toFixed(2)})`; hud.stealth.textContent = mode === 'foot' && foot.state.hidden ? (boxed ? 'IN A BOX' : foot.state.inBush ? 'IN A BUSH' : world.inCover?.(foot.state.x, foot.state.z) ? 'IN THE GRASS' : 'IN THE HAY') : response.stage >= 3 ? STAGES[response.stage] : alarm ? 'ALARM' : level >= 1 ? 'SPOTTED' : level > .3 ? 'SUSPICIOUS' : 'HIDDEN'; hud.stealth.parentElement.dataset.state = alarm || level >= 1 ? 'hot' : level > .3 ? 'warm' : 'cold';
       // With nothing to use, the prompt forecasts a charge at the gate you are aiming at, before you order it.
       let forecast = '';
       if (!o && live && herd.freeCount) { ray.setFromCamera(pointer, camera); if (ray.ray.intersectPlane(ground, mark)) { const g = world.gateNear(mark.x, mark.z, TUNE.herd.commandGateRadius); if (g) { const f = herd.assess(g); forecast = `${touch.active ? 'TAP' : 'F'} · CHARGE · ${f.verdict}`; } } }
       if (aim.on && aim.check) { const r = aim.check; forecast = !r.ok ? `${r.reason}` : r.type === 'charge' ? `LET GO · CHARGE · ${r.outlook.verdict}` : `LET GO · GO HERE AND HOLD`; }
-      hud.prompt.textContent = aim.on && forecast ? forecast : o ? (o.kind === 'none' ? o.label : `${touch.active ? 'USE' : 'E'} · ${o.label}`) : forecast; hud.prompt.classList.toggle('show', !!o || !!forecast);
+      setPrompt(aim.on && forecast ? forecast : o ? (o.kind === 'none' ? o.label : `${touch.active ? 'USE' : 'E'} · ${o.label}`) : forecast); hud.prompt.classList.toggle('show', !!o || !!forecast);
       if (hud.keys.dataset.mode !== mode) hud.keys.dataset.mode = mode;
       if (message && now > messageUntil) { message = ''; $('cn-toast').classList.remove('show'); } }
     world.renderSky(renderer); post.render();

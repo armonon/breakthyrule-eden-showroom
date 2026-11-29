@@ -30,19 +30,29 @@
       <a class="cn-back" href="/showroom.html">← Eden</a>
     </header>
 
-    <section class="cn-hud" aria-label="Status">
+    <section class="cn-objective" aria-label="Objective">
+      <ol id="cn-beats" aria-label="Mission"><li data-beat="0">GET IN · FREE A PEN</li><li data-beat="1">BUILD THE HERD</li><li data-beat="2">BREAK OUT</li></ol>
       <p id="cn-goal" role="status"></p>
+    </section>
+    <section class="cn-hud" aria-label="Status">
       <div class="cn-row"><span class="cn-label">HEALTH</span><div class="cn-bar cn-health"><i id="cn-health-fill"></i></div></div>
       <div class="cn-row"><span class="cn-label" id="cn-charge-label">CHARGE</span><div class="cn-bar cn-charge"><i id="cn-charge-fill"></i></div><strong id="cn-speed">0 km/h</strong></div>
       <div class="cn-row cn-stealth-row" data-state="cold"><span class="cn-label" id="cn-stealth">HIDDEN</span><div class="cn-bar cn-seen"><i id="cn-seen-fill"></i></div></div>
-      <p id="cn-count"></p>
-      <ol id="cn-beats" aria-label="Mission"><li data-beat="0">GET IN · FREE A PEN</li><li data-beat="1">BUILD THE HERD</li><li data-beat="2">BREAK OUT</li></ol>
+    </section>
+    <section class="cn-herd" aria-label="Herd">
+      <span class="cn-chip cn-chip-main"><b id="cn-herd-free">0</b> IN THE HERD <em id="cn-herd-status">PENNED</em></span>
+      <span class="cn-chip"><b id="cn-herd-penned">0</b> PENNED</span>
+      <span class="cn-chip cn-chip-safe"><b id="cn-herd-safe">0/0</b> SAFE</span>
+      <span class="cn-chip cn-chip-lost" hidden><b id="cn-herd-lost">0</b> LOST</span>
+      <span class="cn-chip"><b id="cn-herd-down">0</b> DOWN</span>
+      <span class="cn-chip cn-chip-heat" id="cn-heat" data-level="0"><b id="cn-herd-heat">0</b> HEAT</span>
+      <p id="cn-count" hidden></p>
     </section>
     <p id="cn-toast" role="status" aria-live="polite"></p>
-    <footer class="cn-keys" id="cn-keys-text" data-mode="ride">
-      <span class="ride"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> ride</span><span class="ride"><kbd>SHIFT</kbd> charge</span><span class="ride"><kbd>S</kbd>+turn skid</span><span class="ride"><kbd>SPACE</kbd> hop</span><span class="ride"><kbd>E</kbd> get off</span>
-      <span class="foot"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move</span><span class="foot"><kbd>MOUSE</kbd> look</span><span class="foot"><kbd>SHIFT</kbd> freerun</span><span class="foot"><kbd>SPACE</kbd> jump</span><span class="foot"><kbd>C</kbd> crouch on/off · in the air: flip</span><span class="foot"><kbd>LMB</kbd> punch</span><span class="foot"><kbd>RMB</kbd> block</span><span class="foot"><kbd>E</kbd> use · drag · get in a box</span><span class="foot"><kbd>G</kbd> throw a stone</span>
-      <span><kbd>F</kbd> hold: aim · let go: send herd</span><span><kbd>Q</kbd> call herd</span><span><kbd>V</kbd> camera</span><span><kbd>WHEEL</kbd> zoom</span><span class="ride"><kbd>RMB</kbd> drag: look</span><span><kbd>R</kbd> restart</span><span><kbd>P</kbd> look: photo · anime dusk · anime rain</span><span id="cn-backend"></span>
+    <footer class="cn-keys compact" id="cn-keys-text" data-mode="ride">
+      <span class="ride core"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> ride</span><span class="ride core"><kbd>SHIFT</kbd> charge</span><span class="ride"><kbd>S</kbd>+turn skid</span><span class="ride"><kbd>SPACE</kbd> hop</span><span class="ride core"><kbd>E</kbd> get off</span>
+      <span class="foot"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move</span><span class="foot"><kbd>MOUSE</kbd> look</span><span class="foot core"><kbd>SHIFT</kbd> freerun</span><span class="foot"><kbd>SPACE</kbd> jump</span><span class="foot core"><kbd>C</kbd> crouch on/off · in the air: flip</span><span class="foot"><kbd>LMB</kbd> punch</span><span class="foot"><kbd>RMB</kbd> block</span><span class="foot core"><kbd>E</kbd> use · drag · get in a box</span><span class="foot"><kbd>G</kbd> throw a stone</span>
+      <span class="core"><kbd>F</kbd> hold: aim · let go: send herd</span><span class="core"><kbd>Q</kbd> call herd</span><span><kbd>V</kbd> camera</span><span><kbd>WHEEL</kbd> zoom</span><span class="ride"><kbd>RMB</kbd> drag: look</span><span><kbd>R</kbd> restart</span><span><kbd>P</kbd> look: photo · anime dusk · anime rain</span><span class="cn-more core"><kbd>H</kbd> <i class="when-compact">all keys</i><i class="when-full">fewer keys</i></span><span id="cn-backend"></span>
     </footer>
     <p id="cn-prompt" role="status"></p>
     <div id="cn-marker" hidden aria-hidden="true"><i></i><span></span></div>
