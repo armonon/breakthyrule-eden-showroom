@@ -11,7 +11,7 @@
 // bodies (40 on phones, 300 on desktop); cells beyond it turn to dust. Everything random comes from the event's
 // seed, so every player sees the same fall.
 (function(root){
-root.createFortDebris=function({T,scene,render,world,phone=false,shadows=false,groundAt=()=>0,maxMoving=phone?40:300,maxRubble=phone?240:1000}){
+root.createFortDebris=function({T,scene,render,world,phone=false,shadows=false,groundAt=()=>0,flatGround=true,hostSolids=null,maxMoving=phone?40:300,maxRubble=phone?240:1000}){
  const F=root.FortRules,fx=render.fx;
  let J=null,Jolt=null,bodies=null,jv,jw,jr,jq,failed=null,initMs=0;
  const statics=new Map(),pending=[],groups=[],fragments=[];
@@ -28,8 +28,8 @@ root.createFortDebris=function({T,scene,render,world,phone=false,shadows=false,g
   J=w;Jolt=w.Jolt;bodies=w.bodies;initMs=w.initMs;jv=new Jolt.Vec3();jw=new Jolt.Vec3();jr=new Jolt.RVec3();jq=new Jolt.Quat();
   for(const mat of F.MATERIAL_NAMES){const h=chunks[mat].half;jv.Set(h[0],h[1],h[2]);shapes[mat]=new Jolt.BoxShape(jv,.02);shapes[mat].AddRef();}
   // The ground under the test room. Inside a generated world this becomes that world's own ground bodies.
-  J.box([0,groundAt(0,0)-10,0],[600,10,600]);
-  syncStatics([...world.pieces.keys()]);return true;
+  if(flatGround)J.box([0,groundAt(0,0)-10,0],[600,10,600]);
+  syncStatics([...world.pieces.keys()]);for(const k of pendingGround.splice(0))groundNear(...k);return true;
  }).catch(error=>{failed=error;console.warn('Fort debris physics unavailable; rubble will be dust only.',error);return false;});
 
  /* ---------------------------------------------------------------- statics */
@@ -42,6 +42,22 @@ root.createFortDebris=function({T,scene,render,world,phone=false,shadows=false,g
    if(list.length)statics.set(id,list);}
  }
 
+ /* ----------------------------------------------------------------- ground */
+ // Uneven ground (a generated world): debris lands on 2 m tiles laid along it, made only where something may fall.
+ // Each tile's top is the highest of its corners and middle, so nothing sinks into a slope; at most 3,000 are kept.
+ const TILE=2,tiles=new Map(),solids=new Map(),pendingGround=[];
+ function groundNear(x,z,radius){
+  if(flatGround)return;if(!J){pendingGround.push([x,z,radius]);return;}const r=Math.ceil(radius/TILE),ix=Math.floor(x/TILE),iz=Math.floor(z/TILE);
+  for(let a=ix-r;a<=ix+r;a++)for(let b=iz-r;b<=iz+r;b++){const k=a+','+b;if(tiles.has(k)){const t=tiles.get(k);tiles.delete(k);tiles.set(k,t);continue;}
+   const x0=a*TILE,z0=b*TILE,top=Math.max(groundAt(x0,z0),groundAt(x0+TILE,z0),groundAt(x0,z0+TILE),groundAt(x0+TILE,z0+TILE),groundAt(x0+TILE/2,z0+TILE/2));
+   tiles.set(k,J.box([x0+TILE/2,top-2,z0+TILE/2],[TILE/2,2,TILE/2]));
+   if(tiles.size>3000){const [old,h]=tiles.entries().next().value;h.remove();tiles.delete(old);}}
+  // The host's own solid boxes nearby (generated buildings), so debris piles against them instead of passing through.
+  if(hostSolids)for(const b of hostSolids(x,z,radius)){if(solids.has(b.id))continue;solids.set(b.id,J.box([(b.box[0]+b.box[3])/2,(b.box[1]+b.box[4])/2,(b.box[2]+b.box[5])/2],[(b.box[3]-b.box[0])/2,(b.box[4]-b.box[1])/2,(b.box[5]-b.box[2])/2]));
+   if(solids.size>400){const [old,h]=solids.entries().next().value;h.remove();solids.delete(old);}}
+ }
+ // A host box that has gone (a building knocked down) leaves the physics too.
+ function dropSolid(id){const h=solids.get(id);if(h){h.remove();solids.delete(id);}}
  /* ----------------------------------------------------------------- bodies */
  function addBody(shape,x,y,z,q,vx,vy,vz,wx,wy,wz){
   jr.Set(x,y,z);jq.Set(q[0],q[1],q[2],q[3]);
@@ -119,6 +135,8 @@ root.createFortDebris=function({T,scene,render,world,phone=false,shadows=false,g
  function stage(event,now){
   if(!event.debris?.length)return;
   const o=event.origin,seed=event.seed,r=event.r||1,dir=event.dir;
+  if(!flatGround){let x0=Infinity,x1=-Infinity,z0=Infinity,z1=-Infinity;for(const d of event.debris)for(const i of d.cells){const c=F.cellCentre(d,i);x0=Math.min(x0,c[0]);x1=Math.max(x1,c[0]);z0=Math.min(z0,c[2]);z1=Math.max(z1,c[2]);}
+   if(x0<=x1)groundNear((x0+x1)/2,(z0+z1)/2,Math.min(40,Math.max(x1-x0,z1-z0)/2+10));}
   for(const d of event.debris){
    if(d.kind==='fall'||d.kind==='piece'){
     if(d.cells.length<=2&&d.kind==='fall'){for(const i of d.cells){const c=F.cellCentre(d,i);fragment(d.mat,c[0],c[1],c[2],0,0,0,seed,d.id*131+i);}continue;}
@@ -172,9 +190,9 @@ root.createFortDebris=function({T,scene,render,world,phone=false,shadows=false,g
   renderer.compile(scene,camera);renderer.render(scene,camera);
   for(const mat of F.MATERIAL_NAMES){flying[mat].count=0;flying[mat].visible=false;rubble[mat].mesh.count=rubble[mat].items.length;rubble[mat].mesh.visible=rubble[mat].items.length>0;}
  }
- return {ready,stage,update,syncStatics,clear,prewarm,
+ return {ready,stage,update,syncStatics,clear,prewarm,groundNear,dropSolid,fragment:(mat,x,y,z,vx,vy,vz,seed,k)=>fragment(mat,x,y,z,vx,vy,vz,seed,k),
   colliders:()=>({surfaces,rev:colliderRev}),
   stats:()=>({moving:movingCount(),fragments:fragments.length,groups:groups.length,pending:pending.length,rubble:rubbleCount,dusted,spawned,shattered,budget:maxMoving,
-   physics:J?'jolt':failed?'failed':'loading',joltInitMs:Math.round(initMs),joltHeapMB:J&&J.heapBytes()?Math.round(J.heapBytes()/1048576):null,staticBodies:[...statics.values()].reduce((n,l)=>n+l.length,0)})};
+   physics:J?'jolt':failed?'failed':'loading',joltInitMs:Math.round(initMs),joltHeapMB:J&&J.heapBytes()?Math.round(J.heapBytes()/1048576):null,staticBodies:[...statics.values()].reduce((n,l)=>n+l.length,0),groundTiles:tiles.size})};
 };
 })(typeof window!=='undefined'?window:globalThis);
