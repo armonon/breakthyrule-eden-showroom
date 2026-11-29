@@ -72,7 +72,7 @@ function buildDemo(){
 }
 const SAVE_KEY='fort-lab-world-v1';
 function loadSaved(){
- if(Q.get('fresh')==='1'||AUTO||EMPTY||Q.get('room'))return false;
+ if(Q.get('fresh')==='1'||AUTO||Q.get('room'))return false;
  try{const text=localStorage.getItem(SAVE_KEY);if(!text)return false;const saved=F.deserialise(JSON.parse(text),{groundAt:hostWorld.groundAt||null});
   F.applyEvent(world,{add:saved.pieces.size?[...saved.pieces.values()].map(F.snapshot):[],set:[],del:[]});world.next=saved.next;world.events=saved.events;return world.pieces.size>0;}
  catch(error){console.warn('Saved fort could not be read; starting fresh.',error);return false;}
@@ -166,7 +166,7 @@ addTool({id:'c4',label:'Charge',hint:'Charge: a large blast at the point you aim
 function useKey(){const h=F.raycast(world,aimRay().o,aimRay().d,4,'full'),p=h&&world.pieces.get(h.id);if(p&&F.TYPES[p.type].hasLeaf){send({t:'toggle',id:p.id});status(p.open?'Closed':'Opened');}}
 
 /* --------------------------------------------------------------- simulate */
-let travelled=0,highest=0;
+let travelled=0,highest=0,wasPrimary=false;
 function simulate(){
  tick++;clock=tick/60;keys.clear();for(const k of ['w','s','a','d','shift','space'])if(held.has(k))keys.add(k);movement.crouchHeld=held.has('c');
  const f=forward();aim.set(pos.x+f[0]*5,pos.y+f[1]*5,pos.z+f[2]*5);const bx=pos.x,bz=pos.z;
@@ -174,8 +174,8 @@ function simulate(){
  movement.move(1/60,tick);movement.updateJump(1/60);movement.updateCrouch(1/60);movement.updateAir(1/60,Math.hypot(vel.x,vel.z),motion.inspect().airborne,tick);
  edges=0;travelled+=Math.hypot(pos.x-bx,pos.z-bz);highest=Math.max(highest,pos.y-1.75);
  gunCool-=1/60;launchCool-=1/60;const tool=tools[active];
- if(tool){if(input.primaryEdge)tool.press?.();if(input.primary)tool.hold?.(1/60);if(input.altEdge)tool.alt?.();if(input.turnEdge)tool.turn?.();}
- input.primaryEdge=input.altEdge=input.turnEdge=false;
+ if(tool){if(input.primaryEdge)tool.press?.();if(input.primary)tool.hold?.(1/60);if(wasPrimary&&!input.primary&&!input.primaryEdge)tool.release?.();if(input.altEdge)tool.alt?.();if(input.turnEdge)tool.turn?.();}
+ wasPrimary=input.primary||input.primaryEdge;input.primaryEdge=input.altEdge=input.turnEdge=false;
  for(const t of tools)t.update?.(1/60,t===tool);
  updateRockets(1/60);
  for(const fn of tickers)fn(1/60);
