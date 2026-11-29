@@ -140,7 +140,7 @@ test('colliders: an intact wall is one box; holes split it without losing or add
   assert.equal(F.worldColliders(w),F.worldColliders(w),'cached until cells change');
   // Stairs become treads no higher than the game can step.
   const stairs=put(w,'stairs','stone',30,0,0,0),tops=F.colliders(w,w.pieces.get(stairs)).boxes.map(b=>b[4]).sort((a,b)=>a-b);
-  assert.equal(tops.length,12);assert.equal(tops[0],.25);assert.equal(tops[11],3);for(let i=1;i<tops.length;i++)assert.ok(tops[i]-tops[i-1]<=.45);
+  assert.equal(tops.length,12);assert.equal(tops[0],.125);assert.equal(tops[11],2.875);for(let i=1;i<tops.length;i++)assert.ok(tops[i]-tops[i-1]<=.45);
   // A gate lets you through when open.
   const gate=put(w,'gate','wood',42,0,0,0),shut=F.colliders(w,w.pieces.get(gate)).boxes.length;F.apply(w,{t:'toggle',id:gate});
   assert.equal(shut,1);assert.equal(F.colliders(w,w.pieces.get(gate)).boxes.length,3);

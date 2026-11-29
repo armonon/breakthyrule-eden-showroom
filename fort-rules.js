@@ -57,9 +57,10 @@
  defType('pillar',1,6,1);
  defType('beam',6,1,1);
  // Slopes: `rise` is cells climbed per cell of run; `thick` (cells) makes a slab instead of a solid wedge.
- defType('stairs',6,6,3,{has:(u,v)=>v<=u,slope:{rise:1,thick:0,smooth:false}});
- defType('ramp',6,3,3,{has:(u,v)=>v<=(u>>1),slope:{rise:.5,thick:0,smooth:true}});
- defType('roof',6,3,6,{has:(u,v)=>v===(u>>1)||((u&1)===0&&v===(u>>1)-1),slope:{rise:.5,thick:1,smooth:true}});
+  // The walked surface is the plane v = rise*u + lift; movement gets it as half-cell treads (see colliders).
+ defType('stairs',6,6,3,{has:(u,v)=>v<=u,slope:{rise:1,thick:0,lift:0}});
+ defType('ramp',6,3,3,{has:(u,v)=>v<=(u>>1),slope:{rise:.5,thick:0,lift:0}});
+ defType('roof',6,3,6,{has:(u,v)=>v===(u>>1)||((u&1)===0&&v===(u>>1)-1),slope:{rise:.5,thick:1,lift:.5}});
  defType('gate',6,6,1,{leaf:(u,v)=>u>=1&&u<=4&&v<=4});
  defType('door',2,4,1,{leaf:()=>true});
  defType('ladder',2,6,1,{solid:false,climb:true});
@@ -471,6 +472,8 @@
   if(!validPoint(op.c))return {ok:false,why:'point'};
   const r=Math.max(.2,Math.min(8,Number(op.r)||1)),power=clampDamage(op.power===undefined?400:op.power),c=op.c,reach=r*1.9+.9;
   const event=newEvent(world,'blast',[c[0],c[1],c[2]]);event.r=r;
+  // Which way the charge was travelling (optional): only used to stage the debris.
+  if(validPoint(op.d)){const l=Math.sqrt(op.d[0]*op.d[0]+op.d[1]*op.d[1]+op.d[2]*op.d[2]);if(l>1e-6)event.dir=[op.d[0]/l,op.d[1]/l,op.d[2]/l];}
   const pieces=[...world.pieces.values()].sort((a,b)=>a.id-b.id);
   for(const p of pieces){const b=pieceBox(p);
    if(c[0]<b[0]-reach||c[0]>b[3]+reach||c[1]<b[1]-reach||c[1]>b[4]+reach||c[2]<b[2]-reach||c[2]>b[5]+reach)continue;
@@ -514,13 +517,14 @@
    let mask=p.mask;
    if(p.open&&t.hasLeaf)mask=p.mask.map((v,i)=>v&~t.leaf[i]);
    if(t.slope){
-    // Treads: each column whose top cell stands becomes two half steps, so the game's 0.45 m step limit can climb it.
+    // Treads: each column whose top cell stands becomes two half steps at the height of the slope there, so the
+    // game's 0.45 m step limit can climb it.
     const rest=mask.slice(),s=t.slope,top=newMask(t.W*t.D);
     for(let w=0;w<t.D;w++)for(let u=0;u<t.W;u++){let v=t.H-1;while(v>=0&&!has(t.full,u+t.W*(w+t.D*v)))v--;
      if(v<0||!has(mask,u+t.W*(w+t.D*v)))continue;setBit(top,u+t.W*w);
      for(let k=0;k<=v;k++){const i=u+t.W*(w+t.D*k);if(s.thick?k>=v-1:true)clearBit(rest,i);}}
     for(let u=0;u<t.W;u++){let w=0;while(w<t.D){if(!has(top,u+t.W*w)){w++;continue;}let w1=w+1;while(w1<t.D&&has(top,u+t.W*w1))w1++;
-     for(let h=0;h<2;h++){const y1=s.rise*(u+(h+1)/2),y0=s.thick?Math.max(0,y1-s.thick):0;boxes.push(localBox(p,u+h/2,y0,w,u+(h+1)/2,y1,w1));}
+     for(let h=0;h<2;h++){const y1=Math.min(t.H,s.rise*(u+h/2+.25)+s.lift),y0=s.thick?Math.max(0,y1-s.thick):0;boxes.push(localBox(p,u+h/2,y0,w,u+(h+1)/2,y1,w1));}
      w=w1;}}
     for(const b of mergeCells(t,rest))boxes.push(localBox(p,b[0],b[1],b[2],b[3],b[4],b[5]));
    }else for(const b of mergeCells(t,mask))boxes.push(localBox(p,b[0],b[1],b[2],b[3],b[4],b[5]));

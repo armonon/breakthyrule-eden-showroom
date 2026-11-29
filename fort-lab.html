@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><title>Fort lab</title>
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#a9c4dc;font:13px/1.45 ui-monospace,Menlo,monospace;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#scene{position:fixed;inset:0;touch-action:none}#scene canvas{display:block}
+#hud{position:fixed;left:10px;top:10px;margin:0;padding:8px 10px;border-radius:6px;background:rgba(10,14,18,.62);color:#e9f1f6;white-space:pre;pointer-events:none;max-width:calc(100vw - 40px);overflow:hidden}
+#help{position:fixed;right:10px;top:10px;padding:6px 10px;border-radius:6px;background:rgba(10,14,18,.5);color:#d6e0e6;pointer-events:none;white-space:pre;text-align:right}
+#status{position:fixed;left:50%;top:58%;transform:translateX(-50%);padding:4px 10px;border-radius:6px;background:rgba(10,14,18,.6);color:#fff;pointer-events:none;opacity:0;transition:opacity .25s}
+#status.on{opacity:1}
+#cross{position:fixed;left:50%;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;pointer-events:none}
+#cross:before,#cross:after{content:"";position:absolute;background:rgba(255,255,255,.9);box-shadow:0 0 2px #000}
+#cross:before{left:8px;top:0;width:2px;height:18px}#cross:after{left:0;top:8px;width:18px;height:2px}
+#bar{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;max-width:calc(100vw - 16px)}
+#tools,#options{display:flex;gap:4px;flex-wrap:wrap;justify-content:center}
+#bar button{font:inherit;color:#e9f1f6;background:rgba(10,14,18,.66);border:1px solid rgba(255,255,255,.22);border-radius:6px;padding:6px 9px;min-width:44px;min-height:34px;touch-action:manipulation}
+#bar button.on{background:#e9f1f6;color:#10161b;border-color:#fff}
+#bar button small{opacity:.6;margin-right:4px}
+#wave{position:fixed;left:50%;top:10px;transform:translateX(-50%);padding:6px 12px;border-radius:6px;background:rgba(10,14,18,.62);color:#fff;pointer-events:none;display:none;text-align:center;white-space:pre}
+#pads{position:fixed;right:12px;bottom:96px;display:none;grid-template-columns:repeat(2,64px);gap:10px}
+#pads button{width:64px;height:64px;border-radius:50%;font:inherit;font-size:11px;color:#fff;background:rgba(10,14,18,.5);border:1px solid rgba(255,255,255,.35);touch-action:none}
+#pads button.down{background:rgba(255,255,255,.4)}
+@media (pointer:coarse){#help{display:none}#hud{font-size:10px;padding:5px 7px}#pads{display:grid}#bar button{padding:5px 7px;min-height:38px}}
+</style>
+<script src="/assets/three.min.js?v=187"></script>
+<script src="/movement-state.js"></script>
+<script src="/expedition-world.js"></script>
+<script src="/player-motion.js"></script>
+<script src="/parkour.js"></script>
+<script src="/player-movement.js"></script>
+<script src="/fort-rules.js"></script>
+<script src="/fort-render.js"></script>
+<script src="/fort-debris.js"></script>
+</head><body>
+<div id="scene"></div>
+<pre id="hud">building the fort…</pre>
+<div id="help"></div>
+<div id="wave"></div>
+<div id="cross"></div>
+<div id="status"></div>
+<div id="pads"><button data-pad="alt">ALT</button><button data-pad="turn">TURN</button><button data-pad="jump">JUMP</button><button data-pad="use">USE</button></div>
+<div id="bar"><div id="options"></div><div id="tools"></div></div>
+<script src="/fort-lab.js"></script>
+</body></html>
