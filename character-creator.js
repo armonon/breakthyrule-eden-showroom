@@ -41,6 +41,7 @@ window.createCharacterEditor=function({T,save,stopMoving,draftOwner=()=> 'guest'
  const starter=()=>{try{const e=W.entries().find(x=>x.id==='core-tee'&&x.wearable)||W.entries().find(x=>x.wearable&&x.slot==='top');return {items:e?[{slot:'top',config:W.defaultConfig(e,{color:'black'})}]:[]};}catch{return {items:[]};}};
  // A new character starts with rainbow skin; it stays until the skin tone slider is touched.
  const fresh=(body='Male')=>({...R.defaults(schema),...R.PRESETS[body],skin:'rainbow'});
+ const SHOW_LIKENESS=false;
  const defaults=()=>({version:2,family:'ara3d',id:newId(),name:'',appearance:fresh(),outfit:starter(),visibility:'public',likeness:null,legacy:null});
  // ---------------------------------------------------------------- state, history and drafts
  const snapshot=()=>JSON.stringify({appearance:draft.appearance,outfit:draft.outfit,name:draft.name});
@@ -213,7 +214,8 @@ window.createCharacterEditor=function({T,save,stopMoving,draftOwner=()=> 'guest'
    box.append(section('Name',el('label',{className:'cc-field',htmlFor:'cc-name'},el('span',{className:'cc-label',textContent:'Character name'}),name)),section('Body',bodyCards()));
    if(legacy)box.append(section('Your classic character',el('p',{className:'cc-note',textContent:'Your saved character uses the classic look. It stays exactly as it is in Eden until you save a new character here. Height and body proportions were carried over; the face, hair and clothes start fresh because the classic look has no matching settings.'}),el('button',{type:'button',className:'cc-small',textContent:'Keep my classic character and close',onclick:()=>{draft=null;dialog.close();}})));
    box.append(section('Skin and age',toneSlider(),hueSlider(),...Object.entries(schema.numbers).filter(([,s])=>s.tab==='identity'&&s.to[0][0]!=='ancestry').map(([k,s])=>slider(k,s))));
-   box.append(section('Photo likeness',el('p',{className:'cc-note',textContent:'Make a face from your photo: blocked. The Digital Human project has photo capture and processing jobs but no reconstruction that produces ara3d face settings, so no likeness is generated. Photos are never uploaded here.'}),el('button',{type:'button',className:'cc-small',textContent:'Open the photo likeness checkpoint',onclick:()=>window.BTRLikeness?.open({characterId:draft.id,revision:session?.revision||0})})));
+   // Photo likeness is hidden for now (no reconstruction without a rented GPU); set SHOW_LIKENESS to bring the section back.
+   if(SHOW_LIKENESS)box.append(section('Photo likeness',el('p',{className:'cc-note',textContent:'Make a face from your photo: blocked. The Digital Human project has photo capture and processing jobs but no reconstruction that produces ara3d face settings, so no likeness is generated. Photos are never uploaded here.'}),el('button',{type:'button',className:'cc-small',textContent:'Open the photo likeness checkpoint',onclick:()=>window.BTRLikeness?.open({characterId:draft.id,revision:session?.revision||0})})));
    const vis=el('select',{id:'cc-vis'},el('option',{value:'public',textContent:'Everyone in Eden sees this character'}),el('option',{value:'private',textContent:'Only I see it (others see a ghost)'}));vis.value=draft.visibility||'public';vis.onchange=()=>{draft.visibility=vis.value;storeDraft();};
    box.append(section('Visibility',el('label',{className:'cc-field',htmlFor:'cc-vis'},el('span',{className:'cc-label',textContent:'Public avatar'}),vis)));
   }else if(tab==='wardrobe')renderWardrobe(box);

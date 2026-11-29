@@ -326,3 +326,10 @@ the problem (60 a second in the creator and in Eden); the wait after each edit w
 - Moving between rainbow looks rebuilds nothing: `BTRCharacterRecipe.skinLook(appearance)` gives `{hue}` and the
   character on screen reads it every frame. Characters of the same build share materials, so each one hands its own
   colour to the skin shader just before it is drawn (`onBeforeRender` in `sway`, `character-look.js`).
+
+## Update: photo likeness hidden
+
+The Photo likeness section is hidden in the creator (`SHOW_LIKENESS=false` in `character-creator.js`) and
+`character-likeness.js` is no longer loaded by `showroom.html`. The module stays in the repo. The Digital Human repo's
+gaussian head path (LAM) works but needs a rented GPU, which is ruled out; an on-device landmark match was offered and
+not built.
