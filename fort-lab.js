@@ -67,6 +67,8 @@ function buildDemo(){
  const door=put('wall','wood',hx,0,hz+5),win=put('wall','wood',hx+6,0,hz+5);put('wall','wood',hx,0,hz,1);put('wall','wood',hx+11,0,hz,1);
  F.apply(world,{t:'carve',id:door,cells:[2,3].flatMap(u=>[0,1,2,3].map(v=>u+6*v))},actor);F.apply(world,{t:'carve',id:win,cells:[2+6*2,3+6*2,2+6*3,3+6*3]},actor);
  put('roof','thatch',hx,6,hz,1);put('roof','thatch',hx+6,6,hz,1);
+ // The banner the fort is held for, behind the curtain wall.
+ put('banner','wood',2,0,-22);
  // A free-standing wall to shoot at, close to where you start.
  put('wall','stone',-9,0,2);put('wall','wood',6,0,2);
 }
@@ -140,14 +142,19 @@ function renderBar(){
 // Tracer for bullets: one line, shown for a moment.
 const tracer=new T.Line(new T.BufferGeometry().setAttribute('position',new T.BufferAttribute(new Float32Array(6),3)),new T.LineBasicMaterial({color:0xfff2c0,transparent:true,opacity:.8}));tracer.frustumCulled=false;tracer.visible=false;scene.add(tracer);let tracerUntil=0;
 const counters={shots:0,hits:0,rockets:0,blasts:0};
+const targets=[];   // other things a bullet can hit (siege attackers): fn(o,d,range) -> {t, point, hit(dmg)}
 function shoot(o,d,dmg=34,range=200){
- counters.shots++;const event=send({t:'hit',o,d,dmg,range,weapon:'rifle'});let end;
+ counters.shots++;
+ let struck=null;for(const fn of targets){const h=fn(o,d,range);if(h&&(!struck||h.t<struck.t))struck=h;}
+ if(struck){const wall=F.raycast(world,o,d,struck.t);if(!wall){struck.hit(dmg);showTracer(o,d,struck.point);return null;}}
+ const event=send({t:'hit',o,d,dmg,range,weapon:'rifle'});let end;
  if(event&&event.ok){counters.hits++;end=event.hit.point;}
  else if(event&&event.pending&&F.raycast(world,o,d,range))end=F.raycast(world,o,d,range).point;   // shared world: the server will answer
  else{const g=groundRay(o,d,range);if(g){end=g.point;fx.chips(end[0],end[1]+.02,end[2],0,1,0,'wood',4);}else end=[o[0]+d[0]*range,o[1]+d[1]*range,o[2]+d[2]*range];}
- const a=tracer.geometry.attributes.position,r=[Math.cos(yaw),0,-Math.sin(yaw)];a.setXYZ(0,o[0]+d[0]*.6-r[0]*.14,o[1]+d[1]*.6-.12,o[2]+d[2]*.6-r[2]*.14);a.setXYZ(1,end[0],end[1],end[2]);a.needsUpdate=true;tracer.visible=true;tracerUntil=clock+.05;
+ showTracer(o,d,end);
  return event;
 }
+function showTracer(o,d,end){const a=tracer.geometry.attributes.position,r=[Math.cos(yaw),0,-Math.sin(yaw)];a.setXYZ(0,o[0]+d[0]*.6-r[0]*.14,o[1]+d[1]*.6-.12,o[2]+d[2]*.6-r[2]*.14);a.setXYZ(1,end[0],end[1],end[2]);a.needsUpdate=true;tracer.visible=true;tracerUntil=clock+.05;}
 function explode(c,r=1,power=420,d=null,weapon=r>1.4?'c4':'rocket'){counters.blasts++;const event=send(d?{t:'blast',c,r,power,d,weapon}:{t:'blast',c,r,power,weapon});
  if(event&&!event.ok&&!event.pending){fx.flash(c[0],c[1],c[2],r);}return event;}
 // Rockets: a visible round that flies, then blasts where it lands.
@@ -265,7 +272,7 @@ const lab=window.fortLab={F,T,world,scene,camera,render,debris,fx,stats,pos,acto
 // What plug-ins (building, shared worlds, sieges) get to work with.
 const context={T,F,Q,world,scene,camera,render,debris,fx,phone,groundAt,pos,actor,lab,send,handle,addTool,selectTool,renderBar,status,aimRay,aimHit,groundRay,shoot,explode,fireRocket,
  setAuthority(fn){authority=fn;},onEvent(fn){listeners.push(fn);},onTick(fn){tickers.push(fn);},onDraw(fn){drawers.push(fn);},hudLine(fn){hudLines.push(fn);},
- colliders,parkour,motion,held,loadWorld,get clock(){return clock;},get yaw(){return yaw;},get pitch(){return pitch;},resetWorld,forward};
+ colliders,parkour,motion,held,loadWorld,addTarget(fn){targets.push(fn);},get clock(){return clock;},get yaw(){return yaw;},get pitch(){return pitch;},resetWorld,forward};
 for(const plug of G.fortLabPlugins||[])plug(context);
 renderBar();
 if(AUTO){
