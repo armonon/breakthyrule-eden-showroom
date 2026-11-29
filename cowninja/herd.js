@@ -115,7 +115,7 @@ export function createHerd({ scene, world, cow, farmers, assets, leader, onEvent
   }
   // A gate was opened (lever or force): free its cows and redraw the routes.
   world.onGate(gate => { navDirty = true; release(gate.id); if (order.type === 'charge' && order.gate === gate) { order = { type: 'move', x: gate.x + order.dir[0] * 6, z: gate.z + order.dir[1] * 6, after: gate, auto: order.auto, until: order.auto ? clock + 7 : undefined }; field = null; } });
-  let clock = 0;
+  let clock = 0, frameNo = 0;
   // Whether the cows can see their leader: never lost while riding (the leader is a cow), nor while standing in the open.
   // Crouched for a moment they lose track of you unless one is right beside you; once lost, they find you again only
   // when you stand up within H.findRange of them (or call them).
@@ -149,7 +149,7 @@ export function createHerd({ scene, world, cow, farmers, assets, leader, onEvent
         if (order.type === 'charge' && order.gate === gate) { order.phase = 'gather'; order.since = null; order.rest = time + H.bounceStun + .6;
           if (order.auto && ++order.tries >= H.autoTries) { autoTried.set(gate.id, clock); order = { type: 'follow' }; field = null; onEvent({ type: 'auto-quit', gate }); } } }
     }
-    clock += dt; const now = clock;
+    clock += dt; frameNo++; const now = clock;
     // Can they still see the leader?
     if (n) {
       const from = centroid(list), sees = now < calledUntil || seesLeader(lead, list, now);
@@ -258,7 +258,9 @@ export function createHerd({ scene, world, cow, farmers, assets, leader, onEvent
       const run = Math.min(1, c.speed / 15), moving = Math.min(1, c.speed / 1.2);
       c.gait += dt * (.5 + c.speed * .19) * moving;
       c.model.group.position.set(c.p.x, Math.abs(Math.sin(c.gait * Math.PI * 2)) * .05 * run, c.p.z); c.model.group.rotation.y = -c.yaw; c.model.group.rotation.z = -c.turn * .12 * run;
-      const far = focus ? Math.hypot(c.p.x - focus.x, c.p.z - focus.z) : 0; c.model.group.visible = far < 150;
+      const far = focus ? Math.hypot(c.p.x - focus.x, c.p.z - focus.z) : 0, grp = c.model.group; grp.visible = far < 150;
+      // Far off (not animated), a cow's matrices are brought up to date every fourth frame, staggered across the herd.
+      grp.matrixWorldAutoUpdate = far < 70; if (far >= 70 && grp.visible && (frameNo + c.slot) % 4 === 0) grp.updateMatrixWorld(true);
       if (far < 70) animateCow(c.model, { gait: c.gait, run, moving, charge: charging && c.state === 'free' ? 1 : 0, time: time + c.slot * 1.7, graze: graze * (1 - moving), turn: c.turn || 0, recoil: c.stun > 0 && c.hitGate ? Math.sin(Math.min(1, c.stun / H.bounceStun) * Math.PI) : 0, toss: c.state === 'penned' && Math.sin(time * .7 + c.slot * 3.1) > .985 ? 1 : 0, stumble: c.flee && time < c.flee.until && c.speed > 3 ? Math.max(0, Math.sin(time * 5 + c.slot)) * .5 : 0 });
     }
     // The ridden cow counts against a gate like any other.
