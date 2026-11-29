@@ -38,8 +38,8 @@ if(DISTRICT){
  districtParts=[...garden.root.children,...scene.children.filter(c=>!before.has(c)&&c!==garden.root&&c!==garden.sky&&!c.isLight)];
  garden.sky.scale.setScalar(Math.max(1,(FAR-30)/160));
 }else{scene.background=new T.Color(0x0b1618);scene.fog=new T.FogExp2(0xc7d9b8,.016);}
-let fogIn=scene.fog.density;const FOG_OUT=2.1/(RADIUS*C);        // out in the open the air clears to the draw distance
-let lighting=null,post=null,atmosphere=null;
+let fogIn=scene.fog.density;const FOG_OUT=1.5/(RADIUS*C);        // out in the open the air clears to the draw distance
+let lighting=null,post=null,atmosphere=null,quality=null;
 if(!PLAIN&&G.createEdenLighting&&G.createEdenPost){
  lighting=G.createEdenLighting(T,renderer,scene,{sun,hemi,camera,mobile:phone,getNight:()=>1});post=G.createEdenPost(T,renderer,scene,camera,{enabled:true});
  post.setLights({sky:garden?.sky,lamps:()=>garden?.district.lamps||[]});
@@ -47,6 +47,8 @@ if(!PLAIN&&G.createEdenLighting&&G.createEdenPost){
  const q=phone?{samples:0,shadow:1024,motionBlur:0,air:0}:{samples:2,shadow:2048,motionBlur:.3,air:1};
  post.set({enabled:true,samples:q.samples,ao:0,rays:.7,flare:.8,glare:.9,grain:.028,bloom:.2,exposure:1,haze:.3,clouds:0,dof:0,wet:0,motionBlur:reduced?0:q.motionBlur});
  atmosphere?.set({dust:0,fireflies:q.air,cones:q.air,life:q.air});lighting.set({shadowSize:q.shadow});renderer.shadowMap.needsUpdate=true;
+ // The same automatic quality control as the expedition: resolution steps down first, then the costly effects go.
+ quality=G.createAdaptiveResolution?.(renderer,{targetFps:phone?30:60,max:Math.min(devicePixelRatio||1,phone?1:1.25),onFloor(){post.set({ao:0,rays:0,flare:0,glare:0,wet:0,motionBlur:0,haze:0,exposure:0});atmosphere?.set({fireflies:0,cones:0,life:0});}})||null;
 }
 
 /* -------------------------------------------------------- generated land */
@@ -57,15 +59,15 @@ function windowMaps(){
  g.fillStyle='#fff';g.fillRect(0,0,size,size);e.fillStyle='#000';e.fillRect(0,0,size,size);let s=9173;const rnd=()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};
  for(let r=0;r<8;r++)for(let c=0;c<8;c++){const x=c*cell+cell*.22,y=r*cell+cell*.2,w=cell*.56,h=cell*.58,lit=rnd();
   g.fillStyle='#2c3a48';g.fillRect(x,y,w,h);g.fillStyle='#46596c';g.fillRect(x,y,w,h*.3);g.fillStyle='#d9d4c8';g.fillRect(x-cell*.04,y+h,w+cell*.08,cell*.05);
-  if(lit<.2){e.fillStyle=lit<.05?'#9fb4c8':lit<.12?'#ffd79a':'#ffb766';e.fillRect(x,y,w,h);e.fillStyle='rgba(0,0,0,.35)';e.fillRect(x,y+h*.55,w,h*.45);}}
+  if(lit<.3){e.fillStyle=lit<.06?'#9fb4c8':lit<.18?'#ffd79a':'#ffb766';e.fillRect(x,y,w,h);e.fillStyle='rgba(0,0,0,.35)';e.fillRect(x,y+h*.55,w,h*.45);}}
  // The first texel stays blank wall: roofs, plinths and stair huts sample it.
  g.fillStyle='#fff';g.fillRect(0,size-2,2,2);
  const maps=[a,b].map(c=>{const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=T.SRGBColorSpace;t.anisotropy=phone?1:4;return t;});return maps;}
 const [winMap,litMap]=windowMaps();
 // Night tint: the land is painted in daylight colours and dimmed here to sit beside the district's moonlit stone.
-const NIGHT=new T.Color(.15,.19,.2),landMat=new T.MeshLambertMaterial({vertexColors:true,color:NIGHT}),builtMat=new T.MeshLambertMaterial({vertexColors:true,color:NIGHT,map:winMap,emissive:0xffffff,emissiveMap:litMap,emissiveIntensity:1.5});
+const NIGHT=new T.Color(.15,.19,.2),landMat=new T.MeshLambertMaterial({vertexColors:true,color:NIGHT}),builtMat=new T.MeshLambertMaterial({vertexColors:true,color:NIGHT,map:winMap,emissive:0xffffff,emissiveMap:litMap,emissiveIntensity:.5});
 const glowTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,236,200,1)');r.addColorStop(.25,'rgba(255,200,130,.55)');r.addColorStop(1,'rgba(255,170,90,0)');g.fillStyle=r;g.fillRect(0,0,64,64);return new T.CanvasTexture(c);})();
-const lampMat=new T.PointsMaterial({map:glowTex,size:3.2,sizeAttenuation:true,transparent:true,depthWrite:false,blending:T.AdditiveBlending,color:0xffd9a6});
+const lampMat=new T.PointsMaterial({map:glowTex,size:4.5,sizeAttenuation:true,transparent:true,depthWrite:false,blending:T.AdditiveBlending,color:0xffd9a6});
 
 // The saved differences from the seed, per chunk. Everything else is regenerated.
 const SAVE='open-world:'+seed,key=(cx,cz)=>cx+','+cz;let edits={};try{edits=JSON.parse(localStorage.getItem(SAVE)||'{}')||{};}catch{}
@@ -181,11 +183,14 @@ function applyEdits(next){const changed=new Set([...Object.keys(edits),...Object
 function resetEdits(){applyEdits({});sync.reset();}
 // A world server, when one answers, keeps the differences for everyone (server/open-world.mjs). Without it they stay on this device.
 const sync=(()=>{const social=G.showroomDeployment?.socialApi||'/api/social/',base=(G.showroomDeployment?.openWorldApi||social.replace(/social\/$/,'open-world/'))+encodeURIComponent(seed);let online=false,version=-1,timer=0;
- async function pull(){try{const r=await fetch(base,{signal:AbortSignal.timeout(4000)});if(!r.ok)throw 0;const data=await r.json();online=true;if(data.version!==version){version=data.version;applyEdits(data.edits||{});}}catch{online=false;}}
+ // No server at all (the static site) answers 404 and is left alone; a slow or briefly missing one is tried again.
+ let gaveUp=false,retry=5000;
+ async function pull(){if(gaveUp)return;try{const r=await fetch(base,{signal:AbortSignal.timeout(8000)});if(r.status===404||r.status===405){gaveUp=true;online=false;return;}if(!r.ok)throw 0;const data=await r.json();online=true;retry=5000;if(data.version!==version){version=data.version;applyEdits(data.edits||{});}}
+  catch{online=false;setTimeout(pull,retry);retry=Math.min(60000,retry*2);}}
  function push(){if(!online)return;clearTimeout(timer);timer=setTimeout(async()=>{try{const r=await fetch(base,{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify({edits})});if(r.ok)version=(await r.json()).version;}catch{}},300);}
  async function reset(){if(!online)return;try{const r=await fetch(base,{method:'DELETE'});if(r.ok)version=(await r.json()).version;}catch{}}
  // Both sides generate the starting chunk and compare fingerprints: a mismatch means the page and server files are out of step.
- async function agree(cx,cz){try{const r=await fetch(base+'/chunk/'+cx+','+cz,{signal:AbortSignal.timeout(4000)});if(!r.ok)return null;return (await r.json()).fingerprint===fingerprint(gen.chunk(cx,cz,edits[key(cx,cz)]));}catch{return null;}}
+ async function agree(cx,cz){try{const r=await fetch(base+'/chunk/'+cx+','+cz,{signal:AbortSignal.timeout(8000)});if(!r.ok)return null;return (await r.json()).fingerprint===fingerprint(gen.chunk(cx,cz,edits[key(cx,cz)]));}catch{return null;}}
  if(Q.get('server')!=='0'){pull();setInterval(()=>{if(online&&!document.hidden)pull();},5000);}
  return {push,pull,reset,agree,get online(){return online;}};})();
 
@@ -217,13 +222,13 @@ function stats(){
  return {fps:f.length?1000/avg(f):0,frameMs:{avg:avg(f),p95:f[Math.floor(f.length*.95)]||0,max:f[f.length-1]||0},chunks:live.size,waiting:queue.length+pending.size,built:timing.built,dropped:timing.dropped,
   buildMs:{avg:avg(timing.build),max:timing.build.length?Math.max(...timing.build):0},attachMs:{avg:avg(timing.attach),max:timing.attach.length?Math.max(...timing.attach):0},
   drawCalls:info.render.calls,triangles:info.render.triangles,geometries:info.memory.geometries,textures:info.memory.textures,walls:collision.walls.length,position:[pos.x,pos.y-1.75,pos.z],travelled,rebases,
-  radius:RADIUS,phone,worker:!!worker,post:!!post,district:!!garden&&districtShown,fog:scene.fog.density,sites:sites.inspect(),edits:Object.values(edits).reduce((n,e)=>n+(e.gone?.length||0),0),server:sync.online,
+  radius:RADIUS,phone,worker:!!worker,post:!!post,pixelRatio:renderer.getPixelRatio(),district:!!garden&&districtShown,fog:scene.fog.density,sites:sites.inspect(),edits:Object.values(edits).reduce((n,e)=>n+(e.gone?.length||0),0),server:sync.online,
   heapMB:performance.memory?performance.memory.usedJSHeapSize/1048576:null};
 }
 function frame(now){
  if(failed)return;requestAnimationFrame(frame);
  try{
- const dt=Math.min(.1,(now-last)/1000);note(timing.frames,now-last,600);last=now;
+ const dt=Math.min(.1,(now-last)/1000);note(timing.frames,now-last,600);if(Q.get('adapt')!=='0')quality?.frame(now,now-last<250);last=now;
  acc+=dt;let steps=0;while(acc>=1/60&&steps<5){simulate();acc-=1/60;steps++;}if(steps===5)acc=0;
  const cx=Math.floor(pos.x/C),cz=Math.floor(pos.z/C);plan(cx,cz);stream(live.size<9?40:4);
  // The district is drawn at its true coordinates, so the drawing origin stays at zero anywhere near it.
@@ -247,7 +252,7 @@ function frame(now){
 plan(Math.floor(sx/C),Math.floor(sz/C));
 // The district's baked light, exactly as the expedition applies it.
 if(garden&&G.edenBaked){garden.ready.then(()=>G.edenBaked.loadBeyond?.()??G.edenBaked.beyondReady).then(()=>{for(const c of scene.children)if(['Garden of Eden','Beyond Eden / the old civilization','Parkour grips','Pyramid at the end of the road'].includes(c.name))G.edenBaked.registerStatic(c);renderer.shadowMap.needsUpdate=true;}).catch(e=>console.warn('Baked light unavailable',e));}
-G.openWorld={stats,gen,groundAt,demolish,buildingAhead,resetEdits,sync,sites,scene,camera,renderer,garden,pos,live,collision,edits:()=>edits,
+G.openWorld={clearTimings(){timing.frames.length=timing.build.length=timing.attach.length=0;},stats,gen,groundAt,demolish,buildingAhead,resetEdits,sync,sites,scene,camera,renderer,garden,pos,live,collision,edits:()=>edits,
  teleport(x,z){pos.set(x,groundAt(x,z)+1.75,z);vel.set(0,0,0);motion.reset?.();},turn(a,p=pitch){yaw=a;pitch=p;},hold(k,on=true){on?held.add(k):held.delete(k);},
  get ready(){return live.size>=9&&!queue.length&&!pending.size;}};
 requestAnimationFrame(frame);

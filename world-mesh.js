@@ -8,7 +8,7 @@ const lin=c=>c<=.04045?c/12.92:Math.pow((c+.055)/1.055,2.4);
 const rgb=hex=>[lin((hex>>16&255)/255),lin((hex>>8&255)/255),lin((hex&255)/255)];
 const mix3=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t],scale3=(a,k)=>[a[0]*k,a[1]*k,a[2]*k];
 const clamp01=v=>v<0?0:v>1?1:v;
-const GRASS=[rgb(0x58803a),rgb(0x789648)],WOOD=rgb(0x3d5a2c),PAVE=rgb(0x8f8f88),ROAD=rgb(0x3a3c3f),MAIN=rgb(0x2e3034),LINE=rgb(0xc9c3a0);
+const GRASS=[rgb(0x58803a),rgb(0x789648)],WOOD=rgb(0x3d5a2c),PAVE=rgb(0x8f8f88),ROAD=rgb(0x5a5c5e),MAIN=rgb(0x4e5054),LINE=rgb(0xe6dfb8);
 const BARK=rgb(0x4a3a2a),LEAF=[rgb(0x2f5a2a),rgb(0x44702f),rgb(0x5b7a34)],ROCK=[rgb(0x7c7b74),rgb(0x93907f)],RUBBLE=rgb(0x5d5750),PLINTH=rgb(0xcfcabb),POLE=rgb(0x2c2f31);
 const WALLS=[0xd8cfc0,0xb9b2a6,0xc9b8a0,0xa9b4bd,0xd9d4cc,0x9c8f84,0xbfc6c9,0xb59d86].map(rgb);
 const WIN=8;                                   // the window texture holds an 8 x 8 grid of windows
@@ -30,6 +30,14 @@ root.buildWorldChunkMesh=function(gen,d){
   quad([x1,y0,z1],[x1,y0,z0],[x1,y1,z0],[x1,y1,z1],[1,0,0],col);quad([x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0],[-1,0,0],col);
   quad([x0,y1,z1],[x1,y1,z1],[x1,y1,z0],[x0,y1,z0],[0,1,0],top);};
 
+ /* street lamps: on main roads in towns, every 32 m on alternating sides. Found first, so the ground can carry their light. */
+ const spots=[],WARM=[1.9,1.35,.75];
+ for(const road of d.roads){if(!road.main)continue;const alongZ=road.x1-road.x0<road.z1-road.z0,mid=alongZ?(road.x0+road.x1)/2:(road.z0+road.z1)/2,a0=alongZ?road.z0:road.x0,a1=alongZ?road.z1:road.x1;
+  if((alongZ?road.x1-road.x0:road.z1-road.z0)<9.9)continue;
+  for(let k=Math.ceil(a0/32);k*32<a1;k++){const s=k*32,side=k&1?1:-1,x=alongZ?mid+side*6.1:s,z=alongZ?s:mid+side*6.1;
+   if(x<X0||x>=X0+d.size||z<Z0||z>=Z0+d.size||gen.urban(x,z)<.35)continue;spots.push({x,z,ax:alongZ?-side*1.6:0,az:alongZ?0:-side*1.6});}}
+ // A pool of warm light painted into the ground's colours under each lamp: no real lights, so it costs nothing to draw.
+ const lit=(col,x,z)=>{let k=0;for(const s of spots){const dx=x-s.x-s.ax,dz=z-s.z-s.az,q=dx*dx+dz*dz;if(q<121)k+=(1-q/121)*(1-q/121);}return k?[col[0]+WARM[0]*k*(.25+col[0]),col[1]+WARM[1]*k*(.25+col[1]),col[2]+WARM[2]*k*(.25+col[2])]:col;};
  /* ground lattice */
  const sites=d.sites||[];
  for(let r=0;r<=RES;r++)for(let c=0;c<=RES;c++){
@@ -38,7 +46,7 @@ root.buildWorldChunkMesh=function(gen,d){
   const u=gen.urban(wx,wz),f=gen.forest(wx,wz),v=ihash(wx,wz);
   let col=mix3(mix3(GRASS[0],GRASS[1],v),WOOD,f*.7);col=mix3(col,PAVE,clamp01((u-.2)/.25)*gen.beyond(wx,wz));
   for(const s of sites)if(wx>=s.x0&&wx<=s.x1&&wz>=s.z0&&wz<=s.z1)col=PAVE;
-  C.push(col[0],col[1],col[2]);
+  col=lit(col,wx,wz);C.push(col[0],col[1],col[2]);
  }
  for(let r=0;r<RES;r++)for(let c=0;c<RES;c++){const a=r*(RES+1)+c,b=a+1,e=a+RES+1,f=e+1;I.push(a,e,b,b,e,f);}
 
@@ -47,21 +55,19 @@ root.buildWorldChunkMesh=function(gen,d){
  for(const road of d.roads){
   const cuts=(a,b)=>{const out=[a];for(let v=Math.ceil(a/CELL)*CELL;v<b;v+=CELL)if(v>a+1e-6)out.push(v);out.push(b);return out;};
   const xs=cuts(road.x0,road.x1),zs=cuts(road.z0,road.z1),base=P.length/3,c=road.main?MAIN:ROAD;
-  for(const z of zs)for(const x of xs){P.push(x-X0,ground(x,z)+.07,z-Z0);Nn.push(0,1,0);C.push(c[0],c[1],c[2]);}
+  for(const z of zs)for(const x of xs){P.push(x-X0,ground(x,z)+.07,z-Z0);Nn.push(0,1,0);const k=lit(c,x,z);C.push(k[0],k[1],k[2]);}
   for(let r=0;r<zs.length-1;r++)for(let q=0;q<xs.length-1;q++){const a=base+r*xs.length+q,b=a+1,e=a+xs.length,f=e+1;I.push(a,e,b,b,e,f);}
   if(!road.main)continue;
-  // Centre dashes and, in towns, a lamp every 32 m on alternating sides.
+  // Centre dashes.
   const alongZ=road.x1-road.x0<road.z1-road.z0,mid=alongZ?(road.x0+road.x1)/2:(road.z0+road.z1)/2,a0=alongZ?road.z0:road.x0,a1=alongZ?road.z1:road.x1;
   const wide=alongZ?road.x1-road.x0:road.z1-road.z0;if(wide<9.9)continue;      // a road cut by the chunk edge: the neighbour draws the middle
   for(let k=Math.ceil(a0/8);k*8+3<=a1;k++){const s=k*8,e=s+3;if(s<a0)continue;
    const p=alongZ?[[mid-.12,s],[mid+.12,s],[mid+.12,e],[mid-.12,e]]:[[s,mid+.12],[s,mid-.12],[e,mid-.12],[e,mid+.12]];
    quad(...p.map(([x,z])=>[x,ground(x,z)+.085,z]),[0,1,0],LINE);}
-  for(let k=Math.ceil(a0/32);k*32<a1;k++){const s=k*32,side=k&1?1:-1,x=alongZ?mid+side*6.1:s,z=alongZ?s:mid+side*6.1;
-   if(x<X0||x>=X0+d.size||z<Z0||z>=Z0+d.size||gen.urban(x,z)<.35)continue;const y=ground(x,z);
-   boxOn(x-.09,x+.09,z-.09,z+.09,y,y+5.4,POLE);const ax=alongZ?-side*1.1:0,az=alongZ?0:-side*1.1;
-   boxOn(Math.min(x,x+ax)-.06,Math.max(x,x+ax)+.06,Math.min(z,z+az)-.06,Math.max(z,z+az)+.06,y+5.3,y+5.42,POLE);lamps.push(x+ax-X0,y+5.22,z+az-Z0);}
  }
 
+ for(const sp of spots){const {x,z}=sp,y=ground(x,z),ax=sp.ax*.7,az=sp.az*.7;boxOn(x-.09,x+.09,z-.09,z+.09,y,y+5.4,POLE);
+  boxOn(Math.min(x,x+ax)-.06,Math.max(x,x+ax)+.06,Math.min(z,z+az)-.06,Math.max(z,z+az)+.06,y+5.3,y+5.42,POLE);lamps.push(x+ax-X0,y+5.2,z+az-Z0);}
  /* trees, rocks, rubble, landmark plinths */
  for(const p of d.props||[]){
   if(p.kind==='tree'){

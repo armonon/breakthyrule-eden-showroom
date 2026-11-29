@@ -52,9 +52,9 @@ root.createWorldGenerator=function({seed=1,core=null,landmarks=[]}={}){
  }
  /* ------------------------------------------------------------ landmarks */
  // One candidate block in every SITE x SITE group of blocks; it becomes a landmark's plaza if it lies in a town.
- const SITE=6;
+ const SITE=4;
  function siteOf(i,j,x0,x1,z0,z1,u){
-  if(!landmarks.length||u<.55)return null;
+  if(!landmarks.length||u<.5)return null;
   const a=Math.floor(i/SITE),b=Math.floor(j/SITE);
   if(i-a*SITE!==Math.floor(hash(seed+61,a,b)*SITE)||j-b*SITE!==Math.floor(hash(seed+62,a,b)*SITE))return null;
   const kind=Math.floor(hash(seed+63,a,b)*landmarks.length)%landmarks.length,L=landmarks[kind];
@@ -130,7 +130,7 @@ root.createWorldGenerator=function({seed=1,core=null,landmarks=[]}={}){
    if(core&&nearCore(x,x,z,z,core.keep))continue;
    const size=hash(seed+74,gx,gz);
    if(pick<f*.6&&!taken(x,z,2.5)){if(!inSite(x,z))props.push({kind:'tree',x,z,y:surface(x,z),h:5.5+size*6.5,r:1.6+size*1.9,tone:hash(seed+75,gx,gz)});}
-   else if(pick>.6&&u<.4&&!taken(x,z,1.5))props.push({kind:'rock',x,z,y:surface(x,z),h:.5+size*1.3,r:.6+size*1.4,tone:hash(seed+75,gx,gz)});
+   else if(pick>.6&&u<.4&&!taken(x,z,1.5)&&!inSite(x,z))props.push({kind:'rock',x,z,y:surface(x,z),h:.5+size*1.3,r:.6+size*1.4,tone:hash(seed+75,gx,gz)});
   }
   function inSite(x,z){for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const s=block(i,j).site;if(s&&x>s.x0&&x<s.x1&&z>s.z0&&z<s.z1)return true;}return false;}
   return {cx,cz,x0,z0,size:CHUNK,cell:CELL,res:RES,heights,roads,buildings,rubble,sites,props,urban:urban(x0+CHUNK/2,z0+CHUNK/2)};

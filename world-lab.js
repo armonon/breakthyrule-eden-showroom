@@ -25,7 +25,8 @@ const world=new T.Group();scene.add(world);const origin={x:0,z:0};
 
 function windowTexture(){const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,64,64);
  g.fillStyle='#39485a';g.fillRect(14,16,36,34);g.fillStyle='#5f7892';g.fillRect(14,16,36,10);
- const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t;}
+ g.fillStyle='#fff';g.fillRect(0,62,2,2);
+ const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(8,8);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t;}
 const groundMat=new T.MeshLambertMaterial({vertexColors:true}),buildMat=new T.MeshLambertMaterial({vertexColors:true,map:windowTexture()});
 
 /* ----------------------------------------------------------------- chunks */
@@ -36,48 +37,15 @@ function chunkSurface(d,x,z){const lx=(x-d.x0)/CELL,lz=(z-d.z0)/CELL,ix=Math.min
  const a=h[(iz+1)*N+ix+1],b=h[(iz+1)*N+ix+2],c=h[(iz+2)*N+ix+1];if(fx+fz<=1)return a+(b-a)*fx+(c-a)*fz;const e=h[(iz+2)*N+ix+2];return e+(c-e)*(1-fx)+(b-e)*(1-fz);}
 const groundAt=(x,z)=>chunkSurface(dataOf(Math.floor(x/C),Math.floor(z/C)),x,z);
 
-const GRASS=[new T.Color(0x5f8a3c),new T.Color(0x7d9a48)],PAVE=new T.Color(0x9a9a94),ROAD=new T.Color(0x3b3d40),MAINROAD=new T.Color(0x303236),tmp=new T.Color();
-const WALLS=[0xd8cfc0,0xb9b2a6,0xc9b8a0,0xa9b4bd,0xd9d4cc,0x9c8f84,0xbfc6c9].map(c=>new T.Color(c));
+// The chunk's shapes come from world-mesh.js, the same builder the open world uses.
+const attr=(a,n)=>new T.BufferAttribute(a,n);
 function buildChunk(d){
- const pos=[],nor=[],col=[],idx=[],h=d.heights;
- const onRoad=(x,z)=>{for(const r of d.roads)if(x>=r.x0&&x<=r.x1&&z>=r.z0&&z<=r.z1)return r;return null;};
- for(let r=0;r<=RES;r++)for(let c=0;c<=RES;c++){
-  const wx=d.x0+c*CELL,wz=d.z0+r*CELL,i=(r+1)*N+c+1,y=h[i];pos.push(c*CELL,y,r*CELL);
-  const nx=h[i-1]-h[i+1],nz=h[i-N]-h[i+N],len=Math.hypot(nx,2*CELL,nz);nor.push(nx/len,2*CELL/len,nz/len);
-  const road=onRoad(wx,wz);
-  if(road)tmp.copy(road.main?MAINROAD:ROAD);
-  else{const u=gen.urban(wx,wz),v=((Math.imul(wx|0,73856093)^Math.imul(wz|0,19349663))>>>0)%1000/1000;tmp.copy(GRASS[0]).lerp(GRASS[1],v).lerp(PAVE,Math.min(1,Math.max(0,(u-.2)/.25)));}
-  col.push(tmp.r,tmp.g,tmp.b);
- }
- for(let r=0;r<RES;r++)for(let c=0;c<RES;c++){const a=r*(RES+1)+c,b=a+1,e=a+RES+1,f=e+1;idx.push(a,e,b,b,e,f);}
- // Roads: a skin laid on the ground's own triangles, so it never sinks into or floats over the land.
- for(const road of d.roads){
-  const cuts=(a,b)=>{const out=[a];for(let v=Math.ceil(a/CELL)*CELL;v<b;v+=CELL)if(v>a+1e-6)out.push(v);out.push(b);return out;};
-  const xs=cuts(road.x0,road.x1),zs=cuts(road.z0,road.z1),base=pos.length/3,c=road.main?MAINROAD:ROAD;
-  for(const z of zs)for(const x of xs){pos.push(x-d.x0,chunkSurface(d,x,z)+.07,z-d.z0);nor.push(0,1,0);col.push(c.r,c.g,c.b);}
-  for(let r=0;r<zs.length-1;r++)for(let q=0;q<xs.length-1;q++){const a=base+r*xs.length+q,b=a+1,e=a+xs.length,f=e+1;idx.push(a,e,b,b,e,f);}
- }
- const group=new T.Group();group.position.set(d.x0,0,d.z0);
- const ground=new T.BufferGeometry();ground.setAttribute('position',new T.Float32BufferAttribute(pos,3));ground.setAttribute('normal',new T.Float32BufferAttribute(nor,3));ground.setAttribute('color',new T.Float32BufferAttribute(col,3));
- ground.setIndex(pos.length/3>65535?new T.Uint32BufferAttribute(idx,1):new T.Uint16BufferAttribute(idx,1));ground.computeBoundingSphere();
- const land=new T.Mesh(ground,groundMat);land.receiveShadow=true;group.add(land);let triangles=idx.length/3;
- if(d.buildings.length){
-  const p=[],n=[],cc=[],uv=[],ix=[];
-  const quad=(a,b,c2,e,normal,color,uvs)=>{const s=p.length/3;for(const v of [a,b,c2,e]){p.push(v[0]-d.x0,v[1],v[2]-d.z0);n.push(...normal);cc.push(color.r,color.g,color.b);}uv.push(...uvs);ix.push(s,s+1,s+2,s,s+2,s+3);};
-  for(const b of d.buildings){
-   const color=WALLS[Math.floor(b.tone*WALLS.length)%WALLS.length],y0=b.base-2,y1=b.top,w=(b.x1-b.x0)/3,dp=(b.z1-b.z0)/3,v0=-2/3.2,v1=(b.top-b.base)/3.2;
-   quad([b.x0,y0,b.z1],[b.x1,y0,b.z1],[b.x1,y1,b.z1],[b.x0,y1,b.z1],[0,0,1],color,[0,v0,w,v0,w,v1,0,v1]);
-   quad([b.x1,y0,b.z0],[b.x0,y0,b.z0],[b.x0,y1,b.z0],[b.x1,y1,b.z0],[0,0,-1],color,[0,v0,w,v0,w,v1,0,v1]);
-   quad([b.x1,y0,b.z1],[b.x1,y0,b.z0],[b.x1,y1,b.z0],[b.x1,y1,b.z1],[1,0,0],color,[0,v0,dp,v0,dp,v1,0,v1]);
-   quad([b.x0,y0,b.z0],[b.x0,y0,b.z1],[b.x0,y1,b.z1],[b.x0,y1,b.z0],[-1,0,0],color,[0,v0,dp,v0,dp,v1,0,v1]);
-   tmp.copy(color).multiplyScalar(.55);quad([b.x0,y1,b.z1],[b.x1,y1,b.z1],[b.x1,y1,b.z0],[b.x0,y1,b.z0],[0,1,0],tmp,[.02,.02,.02,.02,.02,.02,.02,.02]);
-  }
-  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('normal',new T.Float32BufferAttribute(n,3));g.setAttribute('color',new T.Float32BufferAttribute(cc,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
-  g.setIndex(p.length/3>65535?new T.Uint32BufferAttribute(ix,1):new T.Uint16BufferAttribute(ix,1));g.computeBoundingSphere();
-  const m=new T.Mesh(g,buildMat);m.castShadow=m.receiveShadow=true;group.add(m);triangles+=ix.length/3;
- }
- group.updateMatrix();group.matrixAutoUpdate=false;for(const m of group.children){m.matrixAutoUpdate=false;m.updateMatrix();}
- return {group,triangles};
+ const m=G.buildWorldChunkMesh(gen,d),group=new T.Group();group.position.set(d.x0,0,d.z0);
+ const g=new T.BufferGeometry();g.setAttribute('position',attr(m.land.position,3));g.setAttribute('normal',attr(m.land.normal,3));g.setAttribute('color',attr(m.land.color,3));g.setIndex(attr(m.land.index,1));g.computeBoundingSphere();
+ const land=new T.Mesh(g,groundMat);land.receiveShadow=land.castShadow=true;group.add(land);
+ if(m.built){const b=new T.BufferGeometry();for(const [n,k] of [['position',3],['normal',3],['color',3],['uv',2]])b.setAttribute(n,attr(m.built[n],k));b.setIndex(attr(m.built.index,1));b.computeBoundingSphere();const mesh=new T.Mesh(b,buildMat);mesh.castShadow=mesh.receiveShadow=true;group.add(mesh);}
+ group.updateMatrix();group.matrixAutoUpdate=false;for(const o of group.children){o.matrixAutoUpdate=false;o.updateMatrix();}
+ return {group,triangles:m.triangles};
 }
 const timing={build:[],frames:[],built:0,dropped:0};
 const note=(list,v,max)=>{list.push(v);if(list.length>max)list.shift();};
