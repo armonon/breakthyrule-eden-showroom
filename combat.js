@@ -599,6 +599,8 @@
    if(kind==='metal')sfx.ding(hit.point,power);else if(kind==='wood'||kind==='leaf')sfx.wood(hit.point,power*(kind==='leaf'?.35:1));else sfx.dirt(hit.point,!['earth','water'].includes(kind));
   }
   function impact(hit,dir,power=1,isTrue=false){
+   // Optional host hook: every bullet and melee hit on the world, before its effects (fort-combat.js chips cells with it).
+   o.onImpact?.(hit,dir,power,isTrue,current?.id);
    const t=targetOf(hit.object);
    const n=hit.face?hit.face.normal.clone().transformDirection(hit.object.matrixWorld):dir.clone().negate();
    const mat=Array.isArray(hit.object.material)?hit.object.material[0]:hit.object.material;
