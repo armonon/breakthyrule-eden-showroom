@@ -157,7 +157,7 @@ async function boot() {
   let cine = null, lastSaveAt = 0, commandAt = -1e9;
   function onHerd(e) {
     if (e.type === 'released') { audio.moo(.25); say(`${e.count} COWS FREE · ${herd.freeCount} IN THE HERD · F SENDS THEM · Q CALLS THEM`, 4); }
-    else if (e.type === 'charge') { audio.moo(.3); say('CHARGE', 1.2); }
+    else if (e.type === 'charge') { audio.moo(.3); say(e.led ? `CHARGE · ${e.cows} ${e.cows === 1 ? 'COW' : 'COWS'} WITH YOU` : 'CHARGE', 1.6); }
     else if (e.type === 'thud') { fx.puff(e.gate.x, .6, e.gate.z, 4); if (e.power > 6) fx.sparks(e.gate.x, 1, e.gate.z, 0, 0, 6); audio.hit(e.gate.kind === 'main' ? 'metal' : 'wood', e.gate.x, e.gate.z, Math.min(1.4, .5 + e.power / 14)); shake = Math.max(shake, Math.min(.5, e.sum / e.need * .45)); }
     else if (e.type === 'break') {
       rig.wideUntil = performance.now() + 3000; fx.sparks(e.gate.x, 1.1, e.gate.z, e.gate.n[0], e.gate.n[1], 50); fx.puff(e.gate.x, .5, e.gate.z, 18);
@@ -166,7 +166,9 @@ async function boot() {
       // A short look at the breakthrough from beyond the gate. Any input takes the camera back.
       if (cinematic) { const d = e.gate.n, tx = -d[1], tz = d[0]; cine = { until: performance.now() + 1700, pos: [e.gate.x + d[0] * 9 + tx * 5, 2.6, e.gate.z + d[1] * 9 + tz * 5], aim: [e.gate.x, 1.2, e.gate.z] }; }
     }
-    else if (e.type === 'bounce') say(`THE GATE HELD · ${Math.round(e.power)} OF ${e.need} FORCE · MORE COWS, MORE RUN-UP, TOGETHER`, 4);
+    else if (e.type === 'bounce') { const left = Math.round(e.left * 100);
+      say(e.alone ? `ONE COW WON'T BREAK IT · GATE ${left}% · RIDE AT IT WITH THE HERD BEHIND YOU, OR AIM F AT IT`
+        : `THE GATE HELD · ${Math.round(e.power)} OF ${Math.round(e.need)} FORCE · GATE ${left}% · CHARGE AGAIN, IT'S WEAKER NOW`, 4); }
     else if (e.type === 'saved') lastSaveAt = performance.now();
     else if (e.type === 'lost') say('THE HERD HAS LOST YOU · LEFT ALONE THEY GO FREE THE OTHERS · Q CALLS THEM', 3.5);
     else if (e.type === 'found') say('THE HERD HAS FOUND YOU', 1.6);
