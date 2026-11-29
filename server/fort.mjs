@@ -18,7 +18,8 @@ export const FORT_WEAPONS={rifle:{dmg:34,range:200},pistol:{dmg:22,range:120},sm
 const TEAMS=['red','blue','green','gold'];
 
 export function createFortService({storageDir=null,storageAdapter=null,clock=()=>(performance.timeOrigin+performance.now())/1000,wallClock=()=>Date.now()/1000,
-  grace=60,maxWorlds=32,maxPlayers=10,maxPieces=F.MAX_PIECES,idleUnload=300,groundAt=null}={}){
+  grace=60,maxWorlds=32,maxPlayers=10,maxPieces=F.MAX_PIECES,idleUnload=300,groundAt=null,permanent=[]}={}){
+  // permanent: codes of worlds that always exist (an open world's one shared fort world); joining one creates it if needed.
   const storage=storageAdapter||(storageDir?openFortStorage(storageDir):null);
   const worlds=new Map(),sessions=new Map(),limits=new Map();let closed=false,lastPlayers=-Infinity;
   const fail=(status,message)=>{throw new FortError(status,message);};
@@ -106,7 +107,9 @@ export function createFortService({storageDir=null,storageAdapter=null,clock=()=
       worlds.set(code,room);save(room,true);return enter(room,data);}
     if(action==='join'){limit('entry:'+ip,20,60);
       const code=String(data.code||'').trim().toUpperCase();if(!/^[A-F0-9]{6}$/.test(code))fail(404,'That fort code was not found.');
-      const room=load(code);if(!room)fail(404,'That fort code was not found.');return enter(room,data);}
+      let room=load(code);
+      if(!room&&permanent.includes(code)){room={code,world:F.createWorld({seed:parseInt(code,16)>>>0,groundAt,maxPieces}),members:new Map(),created:wallClock(),dirty:true,savedAt:-Infinity,emptySince:null};worlds.set(code,room);save(room,true);}
+      if(!room)fail(404,'That fort code was not found.');return enter(room,data);}
     const member=authorize(data.token),room=member.room;
     if(action==='leave'){drop(member);return {ok:true};}
     if(action==='sync')return snapshot(room,member);

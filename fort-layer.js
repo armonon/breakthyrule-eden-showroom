@@ -13,7 +13,7 @@
 //   onOutsideHit(hit, dmg, kind) / onBlast(c, r, power): what the host does when they are struck
 (function(root){
 root.createFortLayer=function({T,parent,camera,renderer,phone=false,shadows=false,Q=new URLSearchParams(),seed=7,groundAt=()=>0,ruleGround=null,flatGround=true,
- outside=()=>({walls:[],surfaces:[],rev:0}),outsideRay=null,hostSolids=null,onOutsideHit=null,onBlast=null,player,saveKey=null,ui={},fortApi='/api/fort',tint=null}){
+ outside=()=>({walls:[],surfaces:[],rev:0}),outsideRay=null,hostSolids=null,onOutsideHit=null,onBlast=null,player,saveKey=null,ui={},fortApi='/api/fort',autoRoom=null,tint=null}){
  const F=root.FortRules,G=root;
  // ruleGround: the ground the rules support pieces on (null: flat at 0). A shared world's server must use the same one.
  const world=F.createWorld({seed,groundAt:ruleGround});
@@ -28,7 +28,8 @@ root.createFortLayer=function({T,parent,camera,renderer,phone=false,shadows=fals
  let clock=0,tick=0,saveDirty=false,shake=0,savedAt=0;
  // Everything that changes the building goes through send(): applied here when playing alone, or sent to the server
  // by fort-net.js, which then calls handle() with what the server decided.
- let authority=op=>handle(F.apply(world,op,actor));
+ const localAuthority=op=>handle(F.apply(world,op,actor));
+ let authority=localAuthority;
  const send=op=>authority(op);
  const listeners=[];
  function handle(event){
@@ -42,13 +43,15 @@ root.createFortLayer=function({T,parent,camera,renderer,phone=false,shadows=fals
  }
  function flash(c,r){fx.flash(c[0],c[1],c[2],r);blastLight.position.set(c[0],c[1]+.4,c[2]);blastLight.intensity=260*r;
   const d=Math.hypot(c[0]-pos.x,c[1]-pos.y,c[2]-pos.z);shake=Math.max(shake,Math.min(1,r*5/(d+2)));}
+ // saveKey: a localStorage key, or a function giving one (or null, while a shared world holds the building).
+ const keyNow=()=>typeof saveKey==='function'?saveKey():saveKey;
  function loadSaved(){
-  if(!saveKey)return false;
+  const saveKey=keyNow();if(!saveKey)return false;
   try{const text=localStorage.getItem(saveKey);if(!text)return false;const saved=F.deserialise(JSON.parse(text),{groundAt:world.groundAt||null});
    F.applyEvent(world,{add:saved.pieces.size?[...saved.pieces.values()].map(F.snapshot):[],set:[],del:[]});world.next=saved.next;world.events=saved.events;return world.pieces.size>0;}
   catch(error){console.warn('Saved fort could not be read; starting fresh.',error);return false;}
  }
- function save(){if(!saveKey)return;try{localStorage.setItem(saveKey,JSON.stringify(F.serialise(world)));}catch(error){console.warn('Fort could not be saved.',error);}}
+ function save(){const saveKey=keyNow();if(!saveKey)return;try{localStorage.setItem(saveKey,JSON.stringify(F.serialise(world)));}catch(error){console.warn('Fort could not be saved.',error);}}
  function emptyWorld(){const old=[...world.pieces.keys()];F.applyEvent(world,{del:old});world.next=1;debris.clear();return old;}
  let demo=()=>{};
  function resetWorld(withDemo=true){const old=emptyWorld();if(withDemo)demo();render.rebuildAll();debris.syncStatics(old.concat([...world.pieces.keys()]));render.syncOutlines();saveDirty=true;}
@@ -186,10 +189,16 @@ root.createFortLayer=function({T,parent,camera,renderer,phone=false,shadows=fals
   send,reset:resetWorld,save,tool:selectTool,get activeTool(){return tools[active]?.id;},
   press(){input.primaryEdge=true;},holdUse(on=true){input.primary=on;if(on)input.primaryEdge=true;},alt(){input.altEdge=true;},turn(){input.turnEdge=true;}};
  // What plug-ins (building, shared worlds, sieges) get to work with. `scene` is the layer's parent group.
- const context={T,F,Q,world,scene:parent,camera,render,debris,fx,phone,groundAt,pos,actor,lab,send,handle,addTool,selectTool,renderBar,status,aimRay,aimHit,groundRay,shoot,explode,fireRocket,fortApi,
-  setAuthority(fn){authority=fn;},onEvent(fn){listeners.push(fn);},onTick(fn){tickers.push(fn);},onDraw(fn){drawers.push(fn);},hudLine(fn){hudLines.push(fn);},
+ const context={T,F,Q,world,scene:parent,camera,render,debris,fx,phone,groundAt,pos,actor,lab,send,handle,addTool,selectTool,renderBar,status,aimRay,aimHit,groundRay,shoot,explode,fireRocket,fortApi,autoRoom,
+  setAuthority(fn){authority=fn;},onEvent(fn){listeners.push(fn);},onTick(fn){tickers.push(fn);},onDraw(fn){drawers.push(fn);},hudLine(fn){hudLines.push(fn);},localAuthority,
   colliders,parkour:player.parkour,motion:player.motion,held:player.held,loadWorld,addTarget(fn){targets.push(fn);},get clock(){return clock;},get yaw(){return player.yaw();},get pitch(){return player.pitch();},resetWorld,forward};
- return {F,world,render,debris,fx,actor,context,lab,controls,simulate,frame,stats,hudText,colliders,send,handle,save,loadSaved,resetWorld,loadWorld,aimHit,aimRay,status,renderBar,
+ // Compile every material the fort may need before it is first needed, so the first shot does not wait for shaders.
+ function prewarm(root,extra=[]){
+  const temp=[new T.Mesh(rocketGeo,rocketMat),new T.Mesh(flameGeo,flameMat),...extra];for(const m of temp){m.position.set(pos.x,-500,pos.z);parent.add(m);}
+  let done;try{done=debris.prewarm(renderer,camera,root);}catch(error){console.warn('Fort prewarm skipped',error);}
+  return Promise.resolve(done).finally(()=>{for(const m of temp)parent.remove(m);});
+ }
+ return {F,world,render,debris,fx,actor,context,lab,controls,prewarm,simulate,frame,stats,hudText,colliders,send,handle,save,loadSaved,resetWorld,loadWorld,aimHit,aimRay,status,renderBar,
   // Plug-ins run after the host has finished its own setup, so they can add to what it already offers.
   plug(list=G.fortLabPlugins||[]){for(const fn of list)fn(context);renderBar();},
   setDemo(fn){demo=fn;},setHelpTail(text){helpTail=text;renderBar();},

@@ -87,5 +87,5 @@ export function createOpenWorldService({directory=null,runtime=loadOpenWorldRunt
   }catch(error){if(!error.status)console.error('Open world request failed:',error);reply(error.status||500,{error:error.status?error.message:'The world server had a problem.'});}
   return true;
  }
- return {read,merge,reset,ground,chunk,validPose,handle,revision:runtime.revision,stats:()=>({worlds:worlds.size})};
+ return {read,merge,reset,ground,chunk,validPose,handle,runtime,revision:runtime.revision,stats:()=>({worlds:worlds.size})};
 }

@@ -74,3 +74,33 @@ test('the HTTP routes read, merge, fingerprint and reset a world',async()=>{
   assert.deepEqual((await (await fetch(base,{method:'DELETE'})).json()).edits,{});
  }finally{server.close();}
 });
+
+/* ---- forts in the open world ---- */
+import {createOpenWorldForts,fortCodeFor} from './open-world-fort.mjs';
+import '../fort-rules.js';
+test('each seed has one shared fort world on its own generated ground, and only that one can be joined',async()=>{
+ const directory=temp(),forts=createOpenWorldForts({directory,runtime}),F=globalThis.FortRules,g=browser(7);
+ const readBody=req=>new Promise(resolve=>{let s='';req.on('data',c=>s+=c);req.on('end',()=>resolve(s));});
+ const server=http.createServer(async(req,res)=>{if(!await forts.handle(req,res,new URL(req.url,'http://local'),readBody)){res.writeHead(404);res.end();}});
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port+'/api/open-world/7/fort';
+ const post=async body=>{const r=await fetch(base,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});return {status:r.status,body:await r.json()};};
+ try{
+  assert.equal(fortCodeFor(7),'000007');assert.equal(fortCodeFor(0xabcdef12),'CDEF12');
+  assert.equal((await (await fetch(base)).json()).code,'000007');
+  assert.equal((await post({action:'create'})).status,404);
+  assert.equal((await post({action:'join',code:'ABCDEF'})).status,404);
+  const a=await post({action:'join',code:'000007',name:'Ada'});assert.equal(a.status,200);assert.equal(a.body.code,'000007');
+  // A wall on a hillside, where the generated ground is not level: the server must judge support on that ground.
+  let spot=null;for(let x=150;x<3000&&!spot;x+=7)for(let z=-400;z<400;z+=7){const s=Math.abs(g.surface(x+1.5,z)-g.surface(x-1.5,z));if(s>.3&&g.urban(x,z)<.3){spot=[x,z];break;}}
+  assert.ok(spot,'no hillside found');
+  const [x,z]=spot,low=Math.min(g.surface(x-1.5,z),g.surface(x+1.5,z)),cell=F.CELL,op={t:'place',type:'wall',mat:'stone',rot:0,filled:true,x:Math.round(x/cell/3)*3-3,y:Math.round(low/cell),z:Math.round(z/cell/3)*3};
+  assert.equal((await post({action:'pose',token:a.body.token,p:[x,low+1.7,z+3],yaw:0})).status,200);
+  const placed=await post({action:'op',token:a.body.token,op});assert.equal(placed.status,200);assert.ok(placed.body.ok,'refused: '+placed.body.why);
+  // The same world, and the same ground, in the browser's rules: the wall is supported there too.
+  const b=await post({action:'join',code:'000007',name:'Bo'}),world=F.deserialise(b.body.world,{groundAt:g.surface});
+  assert.equal(world.pieces.size,1);
+  const local=F.createWorld({seed:7,groundAt:g.surface});assert.ok(F.apply(local,op,{team:'red',id:'x'}).ok);
+  // Another seed is another fort world.
+  const other=await fetch(base.replace('/7/','/8/'));assert.equal((await other.json()).code,'000008');
+ }finally{server.close();forts.close();fs.rmSync(directory,{recursive:true});}
+});

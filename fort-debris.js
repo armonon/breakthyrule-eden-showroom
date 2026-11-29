@@ -184,11 +184,14 @@ root.createFortDebris=function({T,scene,render,world,phone=false,shadows=false,g
   rubbleCount=0;surfaces=[];colliderRev++;
  }
  // Draw one of everything once, so the first shot does not wait for shaders to compile.
- function prewarm(renderer,camera){
+ // root: the scene to compile (the host's whole scene, when these meshes live in a group inside it).
+ function prewarm(renderer,camera,root=scene){
   dummy.position.set(0,-50,0);dummy.updateMatrix();
   for(const mat of F.MATERIAL_NAMES)for(const mesh of [flying[mat],rubble[mat].mesh]){mesh.setMatrixAt(0,dummy.matrix);mesh.count=1;mesh.visible=true;}
-  renderer.compile(scene,camera);renderer.render(scene,camera);
-  for(const mat of F.MATERIAL_NAMES){flying[mat].count=0;flying[mat].visible=false;rubble[mat].mesh.count=rubble[mat].items.length;rubble[mat].mesh.visible=rubble[mat].items.length>0;}
+  const restore=()=>{for(const mat of F.MATERIAL_NAMES){flying[mat].count=0;flying[mat].visible=false;rubble[mat].mesh.count=rubble[mat].items.length;rubble[mat].mesh.visible=rubble[mat].items.length>0;}};
+  // Inside a bigger scene, compile in the background where the browser can (no frame waits for it); alone, at once.
+  if(root!==scene&&renderer.compileAsync)return renderer.compileAsync(root,camera).catch(()=>{}).then(restore);
+  renderer.compile(root,camera);if(root===scene)renderer.render(scene,camera);restore();return Promise.resolve();
  }
  return {ready,stage,update,syncStatics,clear,prewarm,groundNear,dropSolid,fragment:(mat,x,y,z,vx,vy,vz,seed,k)=>fragment(mat,x,y,z,vx,vy,vz,seed,k),
   colliders:()=>({surfaces,rev:colliderRev}),

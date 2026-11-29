@@ -146,7 +146,10 @@ let tick=0,movement,yaw=Math.PI,pitch=0;const sway={bump:noop},footsteps={step:n
 if(Q.get('yaw'))yaw=+Q.get('yaw');
 collide(Math.floor(sx/C),Math.floor(sz/C));
 const noSurfaces=[];
-const parkour=G.createParkour({T,walls:()=>collision.walls,surfaces:()=>collision.near?garden.district.surfaces:noSurfaces,ground:groundAt,revision:()=>'open'+collision.rev,
+let fort=null;      // the fort layer (fort-layer.js), made below; it merges these boxes with fort pieces and rubble
+const hostSurfaces=()=>collision.near?garden.district.surfaces:noSurfaces;
+const parkour=G.createParkour({T,walls:()=>fort?fort.colliders().walls:collision.walls,surfaces:()=>fort?fort.colliders().surfaces:hostSurfaces(),ground:groundAt,
+ revision:()=>'open'+collision.rev+(fort?':'+fort.world.rev+':'+fort.debris.colliders().rev:''),
  player:{pos,aim,vel,motion,keys,bodyDimensions:()=>profile,crouchHeld:()=>movement.crouchHeld,sway,footsteps,surface:()=>'grass',requestDraw:noop,onFall:noop}});
 const shiftHeight=d=>{pos.y+=d;aim.y+=d;};
 const constrain=(next,previous,feet=0,body=null)=>{if(collision.near){if(pyramidGate.blocks(next))next.copy(previous);else if(!body&&garden.district.blocks(next,feet))next.copy(previous);}return next;};
@@ -163,6 +166,7 @@ function simulate(){
  else{if(edges&2){parkour.crouchPressed();if(movement.crouchHeld)movement.startSlide();}if(edges&1)movement.jump();
   movement.move(1/60,tick);movement.updateJump(1/60);movement.updateCrouch(1/60);movement.updateAir(1/60,Math.hypot(vel.x,vel.z),motion.inspect().airborne,tick);}
  edges=0;const moved=Math.hypot(pos.x-bx,pos.z-bz);travelled+=moved;
+ fort?.simulate();
  if(AUTO&&!FLY){stuck=moved<.01?stuck+1:0;if(stuck>60){yaw+=Math.PI/2;stuck=0;}}
  collide(Math.floor(pos.x/C),Math.floor(pos.z/C));
 }
@@ -196,12 +200,85 @@ const sync=(()=>{const social=G.showroomDeployment?.socialApi||'/api/social/',ba
 
 function fingerprint(data){let h=2166136261;const eat=v=>{h^=v;h=Math.imul(h,16777619);};for(let i=0;i<data.heights.length;i+=7)eat(Math.round(data.heights[i]*1000)|0);
  for(const b of data.buildings){eat(Math.round(b.x0*100)|0);eat(Math.round(b.z1*100)|0);eat(Math.round(b.top*100)|0);}for(const p of data.props)eat(Math.round(p.x*100)|0);eat(data.roads.length);eat(data.sites.length);return (h>>>0).toString(16);}
+/* ------------------------------------------------- building and destruction */
+// The fort layer (fort-layer.js) brings fort-rules.js building, the weapons, falling debris, sieges and shared fort
+// worlds. Here it gets this world's ground, its solid boxes, and the generated buildings as things a rocket can hit.
+const NEAR=[-1,0,1];
+function nearBuildings(x,z,fn){const cx=Math.floor(x/C),cz=Math.floor(z/C);for(const a of NEAR)for(const b of NEAR){const d=dataOf(cx+a,cz+b);for(const bl of d.buildings)fn(bl,cx+a,cz+b);}}
+const boxesOf=b=>{const out=[[b.x0,b.base-3,b.z0,b.x1,b.top,b.z1]];if(b.tier)out.push([b.tier.x0,b.top-.1,b.tier.z0,b.tier.x1,b.tier.top,b.tier.z1]);if(b.hut)out.push([b.hut.x0,b.top-.1,b.hut.z0,b.hut.x1,b.hut.top,b.hut.z1]);return out;};
+function rayBox(o,d,q,max){let t0=0,t1=max,axis=-1,sign=0;for(let k=0;k<3;k++){const lo=q[k],hi=q[k+3];if(Math.abs(d[k])<1e-9){if(o[k]<lo||o[k]>hi)return null;continue;}
+ let a=(lo-o[k])/d[k],b=(hi-o[k])/d[k],s=-1;if(a>b){const t=a;a=b;b=t;s=1;}if(a>t0){t0=a;axis=k;sign=s;}t1=Math.min(t1,b);if(t0>t1)return null;}
+ if(axis<0)return null;const n=[0,0,0];n[axis]=sign;return {t:t0,normal:n};}
+// What a shot or a rocket meets that is not a fort piece: generated buildings (which can be destroyed) and the district's walls (which cannot).
+function outsideRay(o,d,range){
+ let best=null;
+ nearBuildings(o[0],o[2],(b,cx,cz)=>{for(const q of boxesOf(b)){const h=rayBox(o,d,q,best?best.t:range);if(h&&(!best||h.t<best.t))best={t:h.t,normal:h.normal,building:b,cx,cz};}});
+ if(collision.near)for(const [x,z,w,dd,top] of garden.district.walls){const h=rayBox(o,d,[x-w/2,-1,z-dd/2,x+w/2,top,z+dd/2],best?best.t:range);if(h&&(!best||h.t<best.t))best={t:h.t,normal:h.normal,building:null};}
+ if(best)best.point=[o[0]+d[0]*best.t,o[1]+d[1]*best.t,o[2]+d[2]*best.t],best.mat='stone';
+ return best;
+}
+// Generated buildings take damage from blasts and come down when it is enough: a house to a few rockets, a tower to many.
+const damage=new Map(),hpOf=b=>{const h=(b.tier?b.tier.top:b.top)-b.base;return 500+(b.x1-b.x0)*(b.z1-b.z0)*h*.6;};
+const falling=[];
+function harm(b,cx,cz,amount){
+ if(edits[key(cx,cz)]?.gone?.includes(b.id))return;
+ const total=(damage.get(b.id)||0)+amount,hp=hpOf(b);damage.set(b.id,total);
+ if(total>=hp){damage.delete(b.id);topple(b,cx,cz);}else fort?.status('Building '+Math.round(total/hp*100)+'% down');
+}
+function onBlast(c,r,power){
+ let any=false;
+ nearBuildings(c[0],c[2],(b,cx,cz)=>{let d=Infinity;for(const q of boxesOf(b)){const dx=Math.max(q[0]-c[0],0,c[0]-q[3]),dy=Math.max(q[1]-c[1],0,c[1]-q[4]),dz=Math.max(q[2]-c[2],0,c[2]-q[5]);d=Math.min(d,Math.hypot(dx,dy,dz));}
+  if(d<=r+.6){any=true;harm(b,cx,cz,power*(d<.3?1:.6));}});
+ return any;
+}
+const shellMat=new T.MeshLambertMaterial({color:NIGHT.clone().multiplyScalar(2.2),map:winMap});
+// A building coming down: the saved difference first (so it stays down for everyone), then the show. Its shell sinks
+// into a rising cloud of dust while real fragments tumble off the top, and what is left is a low pile to climb.
+function topple(b,cx,cz){
+ demolish({id:b.id,cx,cz});for(let i=0;i<3;i++)fort?.debris.dropSolid('b:'+b.id+(i?':'+i:''));
+ const top=b.tier?b.tier.top:b.top,h=top-b.base,w=b.x1-b.x0,dp=b.z1-b.z0,mx=(b.x0+b.x1)/2,mz=(b.z0+b.z1)/2;
+ const geo=new T.BoxGeometry(w,h,dp),shell=new T.Mesh(geo,shellMat);shell.position.set(mx,b.base+h/2,mz);world.add(shell);
+ falling.push({shell,geo,b,h,t:0,mx,mz,w,dp});
+ const fx=fort?.fx,debris=fort?.debris;
+ if(fx){fx.flash(mx,b.base+2,mz,2.4);for(let k=0;k<(phone?4:10);k++)fx.puff(b.x0+Math.random()*w,b.base+.5,b.z0+Math.random()*dp,3.2,'stone',phone?1:2);}
+ if(debris){debris.groundNear(mx,mz,Math.max(w,dp)/2+12);const n=phone?16:70,seedB=(Math.imul(cx,73856093)^Math.imul(cz,19349663))>>>0;
+  for(let k=0;k<n;k++){const u=Math.random(),v=Math.random(),y=b.base+h*(.55+.45*Math.random()),x=b.x0+u*w,z=b.z0+v*dp,ox=(u-.5)*2,oz=(v-.5)*2;
+   debris.fragment('stone',x,y,z,ox*3,Math.random()*2,oz*3,seedB,k);}}
+ const dist=Math.hypot(mx-pos.x,mz-pos.z);fort?.status(dist<160?'It is coming down':'A building came down');
+}
+function updateFalling(dt){
+ for(let i=falling.length-1;i>=0;i--){const f=falling[i];f.t+=dt;const k=Math.min(1,f.t/2.6),drop=k*k*f.h;
+  f.shell.position.y=f.b.base+f.h/2-drop;f.shell.rotation.z=Math.sin(f.t*9)*.012*(1-k);f.shell.rotation.x=Math.sin(f.t*7.3)*.01*(1-k);
+  if(fort&&Math.random()<dt*(phone?6:18))fort.fx.puff(f.b.x0+Math.random()*f.w,f.b.base+.3+Math.random()*2,f.b.z0+Math.random()*f.dp,3.5,'stone',1);
+  if(k>=1){world.remove(f.shell);f.geo.dispose();falling.splice(i,1);}}
+}
+function hostSolids(x,z,r){const out=[];nearBuildings(x,z,b=>{if(Math.abs((b.x0+b.x1)/2-x)>r+40||Math.abs((b.z0+b.z1)/2-z)>r+40)return;boxesOf(b).forEach((q,i)=>out.push({id:'b:'+b.id+(i?':'+i:''),box:q}));});return out;}
+const fortCode=((seed>>>0)&0xffffff).toString(16).toUpperCase().padStart(6,'0'),worldApi=(G.showroomDeployment?.openWorldApi||(G.showroomDeployment?.socialApi||'/api/social/').replace(/social\/$/,'open-world/'))+encodeURIComponent(seed);
+fort=G.createFortLayer({T,parent:world,camera,renderer,phone,shadows:false,Q,seed,groundAt,ruleGround:gen.surface,flatGround:false,tint:NIGHT.clone().multiplyScalar(2.6),
+ outside:()=>({walls:collision.walls,surfaces:hostSurfaces(),rev:collision.rev}),outsideRay,hostSolids,onBlast,
+ onOutsideHit(hit){if(hit.building)fort.status('Bullets barely mark it. Rockets and charges bring it down.');},
+ player:{pos,yaw:()=>yaw,pitch:()=>pitch,nudgePitch:d=>{pitch=Math.min(1.3,pitch+d);},parkour,motion,held},
+ saveKey:()=>fort?.lab.net&&fort.lab.net.state!=='local'?null:'open-world-fort:'+seed,
+ fortApi:worldApi+'/fort',autoRoom:Q.get('server')==='0'||Q.get('fort')==='local'?null:fortCode,
+ ui:{help:$('help'),status:$('status'),tools:$('tools'),options:$('options')}});
+fort.setHelpTail('\nClick to look · WASD move · Shift sprint · Space jump · C crouch\nE gates · F rocket · G charge · number keys or the bar pick a tool');
+fort.loadSaved();fort.render.rebuildAll();fort.render.syncOutlines();
+fort.plug();
+fort.debris.ready.then(()=>fort.prewarm(scene,[new T.Mesh(new T.BoxGeometry(1,1,1),shellMat)]));
+
 /* ------------------------------------------------------------------ input */
 const KEY={KeyW:'w',KeyS:'s',KeyA:'a',KeyD:'d',ShiftLeft:'shift',ShiftRight:'shift',Space:'space',KeyC:'c',ArrowUp:'w',ArrowDown:'s',ArrowLeft:'a',ArrowRight:'d'};
-addEventListener('keydown',e=>{if(e.code==='KeyX'&&!e.repeat){demolish();return;}const k=KEY[e.code];if(!k||e.repeat)return;e.preventDefault();held.add(k);if(k==='space')edges|=1;if(k==='c')edges|=2;});
+addEventListener('keydown',e=>{const k=KEY[e.code];if(k&&!e.repeat){e.preventDefault();held.add(k);if(k==='space')edges|=1;if(k==='c')edges|=2;return;}if(!e.repeat&&!k)fort.controls.key(e.code);});
 addEventListener('keyup',e=>{const k=KEY[e.code];if(k)held.delete(k);});
 const look=(dx,dy,s)=>{yaw-=dx*s;pitch=Math.max(-1.3,Math.min(1.3,pitch-dy*s));};
-renderer.domElement.addEventListener('click',()=>{if(!phone)renderer.domElement.requestPointerLock?.();});
+const canvas=renderer.domElement,locked=()=>document.pointerLockElement===canvas;
+canvas.addEventListener('mousedown',e=>{if(phone)return;if(!locked()){canvas.requestPointerLock?.();return;}if(e.button===0)fort.controls.press();else if(e.button===2)fort.controls.alt();});
+addEventListener('mouseup',e=>{if(e.button===0)fort.controls.release();});canvas.addEventListener('contextmenu',e=>e.preventDefault());
+addEventListener('wheel',e=>{if(locked())fort.controls.wheel(Math.sign(e.deltaY));},{passive:true});
+for(const b of document.querySelectorAll('#pads button')){const kind=b.dataset.pad;
+ const down=e=>{e.preventDefault();b.classList.add('down');if(kind==='use')fort.controls.press();else if(kind==='alt')fort.controls.alt();else if(kind==='turn')fort.controls.turn();else if(kind==='jump'){held.add('space');edges|=1;}};
+ const up=e=>{e.preventDefault();b.classList.remove('down');if(kind==='use')fort.controls.release();if(kind==='jump')held.delete('space');};
+ b.addEventListener('pointerdown',down);b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('pointerleave',up);}
 addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement)look(e.movementX,e.movementY,.0024);});
 // Touch: the left half is a walking stick (push far to sprint), the right half looks around, two fingers on the right jump.
 const touches=new Map();
@@ -209,7 +286,8 @@ const stick=()=>{for(const k of ['w','s','a','d','shift'])held.delete(k);for(con
 renderer.domElement.addEventListener('touchstart',e=>{e.preventDefault();for(const t of e.changedTouches)touches.set(t.identifier,{left:t.clientX<innerWidth/2,x0:t.clientX,y0:t.clientY,x:t.clientX,y:t.clientY});if([...touches.values()].filter(t=>!t.left).length>1)edges|=1;},{passive:false});
 renderer.domElement.addEventListener('touchmove',e=>{e.preventDefault();for(const t of e.changedTouches){const s=touches.get(t.identifier);if(!s)continue;if(!s.left)look(t.clientX-s.x,t.clientY-s.y,.005);s.x=t.clientX;s.y=t.clientY;}stick();},{passive:false});
 const lift=e=>{for(const t of e.changedTouches)touches.delete(t.identifier);stick();};renderer.domElement.addEventListener('touchend',lift);renderer.domElement.addEventListener('touchcancel',lift);
-addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();});
+function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();fort.fx.resize(innerHeight,camera.fov);}
+addEventListener('resize',resize);resize();
 if(AUTO){held.add('w');held.add('shift');}
 
 /* ------------------------------------------------------------------- loop */
@@ -223,7 +301,7 @@ function stats(){
   buildMs:{avg:avg(timing.build),max:timing.build.length?Math.max(...timing.build):0},attachMs:{avg:avg(timing.attach),max:timing.attach.length?Math.max(...timing.attach):0},
   drawCalls:info.render.calls,triangles:info.render.triangles,geometries:info.memory.geometries,textures:info.memory.textures,walls:collision.walls.length,position:[pos.x,pos.y-1.75,pos.z],travelled,rebases,
   radius:RADIUS,phone,worker:!!worker,post:!!post,pixelRatio:renderer.getPixelRatio(),district:!!garden&&districtShown,fog:scene.fog.density,sites:sites.inspect(),edits:Object.values(edits).reduce((n,e)=>n+(e.gone?.length||0),0),server:sync.online,
-  heapMB:performance.memory?performance.memory.usedJSHeapSize/1048576:null};
+  fort:fort.stats(),heapMB:performance.memory?performance.memory.usedJSHeapSize/1048576:null};
 }
 function frame(now){
  if(failed)return;requestAnimationFrame(frame);
@@ -235,7 +313,8 @@ function frame(now){
  const away=Math.hypot(pos.x-coreMid.x,pos.z-coreMid.z);
  if(away<800){if(origin.x||origin.z){origin.x=origin.z=0;world.position.set(0,0,0);world.updateMatrixWorld(true);rebases++;}}
  else if(away>900&&(Math.abs(pos.x-origin.x)>256||Math.abs(pos.z-origin.z)>256)){origin.x=cx*C;origin.z=cz*C;world.position.set(-origin.x,0,-origin.z);world.updateMatrixWorld(true);rebases++;}
- camera.position.set(pos.x-origin.x,pos.y,pos.z-origin.z);camera.lookAt(aim.x-origin.x,aim.y,aim.z-origin.z);
+ fort.frame(dt,now);updateFalling(dt);const sh=fort.shake*fort.shake*.12;
+ camera.position.set(pos.x-origin.x+Math.sin(now*.09)*sh,pos.y+Math.cos(now*.11)*sh,pos.z-origin.z);camera.lookAt(aim.x-origin.x,aim.y+Math.sin(now*.13)*sh*2,aim.z-origin.z);
  const out=outside(pos.x,pos.z),t=Math.min(1,out/220);
  if(garden){if(!nightSet){nightSet=true;garden.update(now/1000,camera);fogIn=scene.fog.density;}      // one pass sets the moonlight and fog, wherever the player starts
   showDistrict(out<420&&!origin.x&&!origin.z);
@@ -246,15 +325,16 @@ function frame(now){
  if(lighting)lighting.update();atmosphere?.update(now/1000);
  if(post)post.render();else renderer.render(scene,camera);
  if(now-hudAt>400&&hud){hudAt=now;const s=stats(),home=Math.hypot(pos.x-layout.spawn[0],pos.z-layout.spawn[1]);
-  hud.textContent=`${s.fps.toFixed(0)} fps · worst ${s.frameMs.max.toFixed(0)} ms · ${s.chunks} chunks · ${s.drawCalls} draws · ${(s.triangles/1000).toFixed(0)}k triangles\n${home<1000?home.toFixed(0)+' m':(home/1000).toFixed(2)+' km'} from the district gate · ${(travelled/1000).toFixed(2)} km travelled${s.edits?' · '+s.edits+' buildings down':''}${s.server?' · shared':''}`;}
+  hud.textContent=`${s.fps.toFixed(0)} fps · worst ${s.frameMs.max.toFixed(0)} ms · ${s.chunks} chunks · ${s.drawCalls} draws · ${(s.triangles/1000).toFixed(0)}k triangles\n${home<1000?home.toFixed(0)+' m':(home/1000).toFixed(2)+' km'} from the district gate · ${(travelled/1000).toFixed(2)} km travelled${s.edits?' · '+s.edits+' buildings down':''}${s.server?' · shared':''}`+'\n'+fort.hudText();}
  }catch(e){failed=true;fail(e);}
 }
 plan(Math.floor(sx/C),Math.floor(sz/C));
 // The district's baked light, exactly as the expedition applies it.
 if(garden&&G.edenBaked){garden.ready.then(()=>G.edenBaked.loadBeyond?.()??G.edenBaked.beyondReady).then(()=>{for(const c of scene.children)if(['Garden of Eden','Beyond Eden / the old civilization','Parkour grips','Pyramid at the end of the road'].includes(c.name))G.edenBaked.registerStatic(c);renderer.shadowMap.needsUpdate=true;}).catch(e=>console.warn('Baked light unavailable',e));}
-G.openWorld={clearTimings(){timing.frames.length=timing.build.length=timing.attach.length=0;},stats,gen,groundAt,demolish,buildingAhead,resetEdits,sync,sites,scene,camera,renderer,garden,pos,live,collision,edits:()=>edits,
- teleport(x,z){pos.set(x,groundAt(x,z)+1.75,z);vel.set(0,0,0);motion.reset?.();},turn(a,p=pitch){yaw=a;pitch=p;},hold(k,on=true){on?held.add(k):held.delete(k);},
- get ready(){return live.size>=9&&!queue.length&&!pending.size;}};
+G.openWorld={fort:fort.lab,topple,damage,hpOf,outsideRay,clearTimings(){timing.frames.length=timing.build.length=timing.attach.length=0;},stats,gen,groundAt,demolish,buildingAhead,resetEdits,sync,sites,scene,camera,renderer,garden,pos,live,collision,edits:()=>edits,
+ teleport(x,z){pos.set(x,groundAt(x,z)+1.75,z);vel.set(0,0,0);motion.reset?.();},turn(a,p=pitch){yaw=a;pitch=p;},
+ lookAt(x,y,z){const dx=x-pos.x,dy=y-pos.y,dz=z-pos.z;yaw=Math.atan2(dx,dz);pitch=Math.atan2(dy,Math.hypot(dx,dz));},hold(k,on=true){on?held.add(k):held.delete(k);},
+ get ready(){return live.size>=9&&!queue.length&&!pending.size;},get fortReady(){return fort.debris.stats().physics!=='loading';}};
 requestAnimationFrame(frame);
 }catch(e){fail(e);}
 })();
