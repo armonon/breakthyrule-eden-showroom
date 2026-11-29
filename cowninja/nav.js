@@ -30,7 +30,10 @@ export function createNav({ world, bounds = [-60, 104, -160, 76], cell = 1, radi
       const c = i % cols, r = (i - c) / cols; let best = dist[i], bx = 0, bz = 0;
       for (let k = 0; k < 8; k++) { const nc = c + DC[k], nr = r + DR[k]; if (!inside(nc, nr)) continue; const j = nr * cols + nc; if (dist[j] < 0 || dist[j] >= best) continue;
         if (k > 3 && (!open[r * cols + nc] || !open[nr * cols + c])) continue; best = dist[j]; bx = DC[k]; bz = DR[k]; }
-      const l = Math.hypot(bx, bz) || 1; out.x = bx / l; out.z = bz / l; return out;
+      if (!bx && !bz) { out.x = 0; out.z = 0; return out; }
+      // Toward the middle of that next cell (not just its compass direction): a cow pressed against a wall is drawn
+      // back into the open instead of scraping along into a corner.
+      const ex = x0 + (c + bx + .5) * cell - x, ez = z0 + (r + bz + .5) * cell - z, l = Math.hypot(ex, ez) || 1; out.x = ex / l; out.z = ez / l; return out;
     }
     const steps = (x, z) => { const i = snap(x, z); return i < 0 ? -1 : dist[i]; };
     return { dir, steps, x: tx, z: tz, version, cell: start };

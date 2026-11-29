@@ -250,7 +250,16 @@ export function createHerd({ scene, world, cow, farmers, assets, leader, onEvent
             if (!strike(gate, c.speed * aim, time)) { c.stun = H.bounceStun; c.p.x -= Math.sin(c.yaw) * .25; c.p.z += Math.cos(c.yaw) * .25; c.speed *= .15; }
           }
         }
-        world.walk(c.p, vx * dt, vz * dt, .6);
+        const moved = world.walk(c.p, vx * dt, vz * dt, .6);
+        // Wedged: wanting to go somewhere but not getting anywhere for a moment. Step aside to whichever way is open.
+        if (c.state === 'free' && target > 1 && c.stun <= 0) {
+          if (!c.since || Math.hypot(c.p.x - c.since.x, c.p.z - c.since.z) > .5) c.since = { x: c.p.x, z: c.p.z, t: clock };
+          else if (clock - c.since.t > 1.5 || !moved && clock - c.since.t > .6) {
+            for (let k = 0; k < 8; k++) { const a = c.yaw + Math.PI / 2 + (k % 2 ? -1 : 1) * Math.ceil(k / 2) * Math.PI / 4, sx = Math.sin(a) * .35, sz = -Math.cos(a) * .35;
+              if (!world.blocked(c.p.x + sx, c.p.z + sz, .6)) { c.p.x += sx; c.p.z += sz; break; } }
+            c.since = { x: c.p.x, z: c.p.z, t: clock - .9 };
+          }
+        } else c.since = null;
       }
       if (c.state === 'free' && c.speed > H.knockSpeed) for (const p of farmers.standing()) if (Math.hypot(p.p.x - c.p.x, p.p.z - c.p.z) < 1.2) farmers.knock(p, vx, vz, 'herd');
       if (c.state === 'free' && Math.hypot(c.p.x - exit.x, c.p.z - exit.z) < exit.radius) { c.state = 'saved'; saved++; onEvent({ type: 'saved', saved, count }); }
