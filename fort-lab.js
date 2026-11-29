@@ -152,7 +152,8 @@ function explode(c,r=1,power=420,d=null,weapon=r>1.4?'c4':'rocket'){counters.bla
  if(event&&!event.ok&&!event.pending){fx.flash(c[0],c[1],c[2],r);}return event;}
 // Rockets: a visible round that flies, then blasts where it lands.
 const rockets=[],rocketGeo=new T.CylinderGeometry(.05,.07,.55,8).rotateX(Math.PI/2),rocketMat=new T.MeshBasicMaterial({color:0x2e3238}),flameMat=new T.MeshBasicMaterial({color:0xffc878});
-function fireRocket(o,d,speed=46){
+const ROCKET=G.FortCombat.ROCKET;
+function fireRocket(o,d,speed=ROCKET.speed){
  const l=Math.hypot(d[0],d[1],d[2])||1,mesh=new T.Mesh(rocketGeo,rocketMat),flame=new T.Mesh(new T.SphereGeometry(.09,8,6),flameMat);flame.position.z=-.32;mesh.add(flame);scene.add(mesh);
  rockets.push({p:[o[0],o[1],o[2]],v:[d[0]/l*speed,d[1]/l*speed,d[2]/l*speed],mesh,age:0});counters.rockets++;
 }
@@ -161,13 +162,13 @@ function updateRockets(dt){
   const hit=aimHit(step+.05,'present',{o:r.p,d});
   if(hit||r.age>6){scene.remove(r.mesh);rockets.splice(i,1);
    // The charge goes off a little inside what it struck, so the hole goes through a wall instead of scorching its face.
-   if(hit){const inset=hit.ground?-.1:.2;explode([hit.point[0]+d[0]*inset,hit.point[1]+d[1]*inset,hit.point[2]+d[2]*inset],1,420,hit.ground?null:d);}continue;}
-  r.p[0]+=r.v[0]*dt;r.p[1]+=r.v[1]*dt;r.p[2]+=r.v[2]*dt;r.v[1]-=2.2*dt;r.age+=dt;
+   if(hit){const inset=hit.ground?-.1:.2;explode([hit.point[0]+d[0]*inset,hit.point[1]+d[1]*inset,hit.point[2]+d[2]*inset],ROCKET.radius,ROCKET.power,hit.ground?null:d,'rocket');}continue;}
+  r.p[0]+=r.v[0]*dt;r.p[1]+=r.v[1]*dt;r.p[2]+=r.v[2]*dt;r.v[1]-=ROCKET.drop*dt;r.age+=dt;
   r.mesh.position.set(r.p[0],r.p[1],r.p[2]);r.mesh.lookAt(r.p[0]+r.v[0],r.p[1]+r.v[1],r.p[2]+r.v[2]);fx.trail(r.p[0]-d[0]*.4,r.p[1]-d[1]*.4,r.p[2]-d[2]*.4);}
 }
 let gunCool=0,launchCool=0;
 addTool({id:'gun',label:'Rifle',hint:'Rifle: hold fire to chip cells. Wood chips fast, stone slowly.',hold(){if(gunCool>0)return;gunCool=.11;const r=aimRay();shoot(r.o,r.d,34);pitch=Math.min(1.3,pitch+.004);}});
-addTool({id:'rocket',label:'Rocket',hint:'Rocket launcher: a flying round that blows a hole about 2 m across in stone.',press(){if(launchCool>0)return;launchCool=.7;const r=aimRay(),right=[Math.cos(yaw),0,-Math.sin(yaw)];fireRocket([r.o[0]+r.d[0]*.7-right[0]*.2,r.o[1]+r.d[1]*.7-.15,r.o[2]+r.d[2]*.7-right[2]*.2],r.d);}});
+addTool({id:'rocket',label:'Rocket',hint:'Rocket launcher: a flying round that blows a hole about 2 m across in stone.',press(){if(launchCool>0)return;launchCool=ROCKET.interval;const r=aimRay(),right=[Math.cos(yaw),0,-Math.sin(yaw)];fireRocket([r.o[0]+r.d[0]*.7-right[0]*.2,r.o[1]+r.d[1]*.7-.15,r.o[2]+r.d[2]*.7-right[2]*.2],r.d);}});
 addTool({id:'c4',label:'Charge',hint:'Charge: a large blast at the point you aim at. Put it on a support.',press(){if(launchCool>0)return;launchCool=.5;const h=aimHit(60);if(!h){status('Nothing in reach');return;}explode([h.point[0],h.point[1]+(h.ground?.3:0),h.point[2]],1.8,900,h.ground?null:[-h.normal[0],-h.normal[1],-h.normal[2]]);}});
 function useKey(){const h=F.raycast(world,aimRay().o,aimRay().d,4,'full'),p=h&&world.pieces.get(h.id);if(p&&F.TYPES[p.type].hasLeaf){send({t:'toggle',id:p.id});status(p.open?'Closed':'Opened');}}
 
