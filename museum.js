@@ -21,7 +21,7 @@ window.createMuseum=function createMuseum(T,pockets,{onChange=()=>{},camera=null
  function loadExhibition(){
   if(exhibition||exhibitionLoading||performance.now()<exhibitionRetryAt)return;
   exhibitionLoading=true;
-  import('/museum-exhibition.js?v=mobile-memory-2').then(module=>module.createMuseumExhibition(T,{place,camera,stage,onChange}))
+  import('/museum-exhibition.js?v=walk-in-1').then(module=>module.createMuseumExhibition(T,{place,camera,stage,onChange}))
    .then(result=>{exhibition=result;onChange();})
    .catch(error=>{exhibitionRetryAt=performance.now()+5000;console.warn('Museum exhibition unavailable:',error.message);})
    .finally(()=>{exhibitionLoading=false;});
@@ -46,7 +46,16 @@ window.createMuseum=function createMuseum(T,pockets,{onChange=()=>{},camera=null
   solid:solids,
   blocksOutside:q=>(q.x>body[0]&&q.x<body[1]&&q.z>body[2]&&q.z<body[3]&&!(q.x>tunnel[0]&&q.x<tunnel[1]&&q.z>tunnel[2]&&q.z<tunnel[3]))||columns.some(c=>Math.hypot(q.x-c.x,q.z-c.z)<.19+m),
   enclosedOutside:q=>q.x>-1.25&&q.x<1&&Math.abs(q.z)<width/2,
-  update:(camPos,inside)=>{if(inside){loadSculptures();loadExhibition();loadGraffiti();}sculptures?.update(camPos,inside);exhibition?.update(camPos,inside);graffiti?.update(camPos,inside);broadcast?.update(camPos,inside);}});
+  update:(camPos,inside)=>{
+   // Walking up to the pavilion streams Hall A as if you were standing just inside it, so crossing the threshold
+   // needs no loading screen: within 22 m of the door it starts, beyond 36 m it lets go again.
+   const r=place.toReal(camPos),door=Math.hypot(r.x,r.z);previewing=!inside&&door<(previewing?36:22);
+   if(inside||previewing){loadSculptures();loadExhibition();}if(inside)loadGraffiti();
+   const at=previewing?entry():camPos;
+   sculptures?.update(at,inside||previewing);exhibition?.update(at,inside,previewing);graffiti?.update(camPos,inside);broadcast?.update(camPos,inside);}});
+ // A point just inside Hall A, in world space, for the walk-up preview.
+ let previewing=false;const entryPoint=new T.Vector3();
+ function entry(){return place.far.localToWorld(entryPoint.set(3.2,1.7,0));}
 
  // Outside: plaster walls around a single doorway, a portico of four columns and a cornice.
  const plaster=new T.MeshStandardMaterial({color:0xffffff,roughness:1,emissive:0xffffff,emissiveIntensity:.35});
@@ -113,5 +122,5 @@ window.createMuseum=function createMuseum(T,pockets,{onChange=()=>{},camera=null
    await new Promise(resolve=>setTimeout(resolve,50));
   }
  }
- return Object.assign(place,{adopt,prepare,pickables:[...(broadcast?.pickables||[])],broadcast:()=>broadcast,sculptures:()=>sculptures,exhibition:()=>exhibition,graffiti:()=>graffiti});
+ return Object.assign(place,{adopt,prepare,previewing:()=>previewing,ready:()=>{const a=exhibition?.inspect();return !!a&&a.loaded>0&&!a.active;},pickables:[...(broadcast?.pickables||[])],broadcast:()=>broadcast,sculptures:()=>sculptures,exhibition:()=>exhibition,graffiti:()=>graffiti});
 };

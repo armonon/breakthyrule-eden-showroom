@@ -1,7 +1,7 @@
 ---
 id: arnold-forster-studies-in-dreams
 title: Studies in Dreams
-author: Mary Arnold-Forster (Mrs. H. O. Arnold-Forster), with a foreword by Morton Prince
+author: Mary Arnold-Forster
 year: 1921
 category: dreams-consciousness
 topics: [dream-journals, lucid-dreaming, dream-interpretation]

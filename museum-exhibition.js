@@ -179,12 +179,15 @@ export async function createMuseumExhibition(T,{place,camera,stage,onChange=()=>
  host.addEventListener('pointerdown',down,true);host.addEventListener('click',click,true);host.addEventListener('auxclick',click,true);document.addEventListener('keydown',key,true);
  let maxConcurrent=0;
  const api={
-  update(position,inside){
+  // preview: the visitor is walking up to the door. Stream and show Hall A's frames as if standing inside (position is
+  // then a point just inside the entrance), without the inside-only UI, prompts and portal.
+  update(position,inside,preview=false){
    if(disposed)return;if(inside!==insideNow)document.body.classList.toggle('lost-eden-inside',inside);insideNow=inside;const now=performance.now(),dialog=!!document.querySelector('dialog[open]');ui.hidden=!inside||dialog||document.hidden;
    if(!initialVisit&&window.breakThyRuleShowroom?.getState().ready){initialVisit=true;const target=new URLSearchParams(location.search).get('exhibit');const f=frames.find(x=>x.id===target);if(f)visit(f);}
    // Away from the exhibition, settle once (hide everything, release textures) and then skip the per-frame work.
-   if(!inside){if(outsideSettled)return;outsideSettled=true;}else outsideSettled=false;
-   for(const f of frames){f.distance=inside?position.distanceTo(f.world):Infinity;f.wanted=inside&&f.distance<(f.wanted?32:23);f.mount.visible=inside&&f.distance<65;for(const l of f.layers)l.mesh.visible=f.wanted&&!!l.entry.texture;}
+   const near=inside||preview;
+   if(!near){if(outsideSettled)return;outsideSettled=true;}else outsideSettled=false;
+   for(const f of frames){f.distance=near?position.distanceTo(f.world):Infinity;f.wanted=near&&f.distance<(f.wanted?32:23);f.mount.visible=near&&f.distance<65;for(const l of f.layers)l.mesh.visible=f.wanted&&!!l.entry.texture;}
    for(const e of pool.values()){e.wanted=e.refs.some(l=>l.frame.wanted);e.distance=Math.min(...e.refs.map(l=>l.frame.distance));}
    const nearest=[...pool.values()].sort((a,b)=>a.distance-b.distance);let kept=0;
    for(const e of nearest){if(e.wanted&&kept++>=textureLimit)e.wanted=false;if(!e.wanted)release(e);}
