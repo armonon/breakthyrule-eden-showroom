@@ -30,7 +30,7 @@ window.createMuseum=function createMuseum(T,pockets,{onChange=()=>{},camera=null
  function loadGraffiti(){
   if(graffiti||graffitiLoading||performance.now()<graffitiRetryAt)return;
   graffitiLoading=true;
-  import('/museum-graffiti.js?v=2').then(module=>{graffiti=module.createMuseumGraffiti(T,{place,onChange});onChange();})
+  import('/museum-graffiti.js?v=6').then(module=>{graffiti=module.createMuseumGraffiti(T,{place,onChange});onChange();})
    .catch(error=>{graffitiRetryAt=performance.now()+5000;console.warn('Museum graffiti unavailable:',error.message);})
    .finally(()=>{graffitiLoading=false;});
  }

@@ -2,62 +2,91 @@
 // curated Lost Eden exhibition; the corridors between and beyond them get every Break Thy Rule graphic, sprayed and
 // pasted between the exhibition's panels at slight angles, the way a wall fills up over years.
 //
-// About 380 pictures cost a couple of dozen draws: pieces are grouped by wall stretch, 16 to a group, and each group
-// is one instanced mesh whose texture is a 4x4 sheet the browser builds from the existing thumbnails when you walk
-// near it (256 px cells on desktop, 128 px on phones), then gives back when you walk away.
+// About 380 big pieces, on the walls and the ceilings, cost a couple of dozen draws: pieces are grouped by stretch, 16
+// to a group, and each group is one instanced mesh whose texture is a 4x4 sheet the browser builds from the existing
+// thumbnails when you walk near it (352 px cells on desktop, 160 px on phones), then gives back when you walk away.
 // Laid out in the museum's own frame (museum.js), like museum-exhibition.js.
 const SKIP=new Set([
  // byte-identical copies of other pieces
  'ohsofly-1','dove-1','ye24-1','mini-suns-1','app-copy','the-work-force-1','buzzin-like-a-bee2','silver-angel-1',
  'spiritual-warfare-2-final-1','nomad-copy','music-is-my-savior-1','cipids-1','planetry-1','perezident-1-2',
  // left off the public walls: vintage adult classifieds headed "Pictures of My Little Girls"
- 'liuttle-girls'
+ 'liuttle-girls',
+ // the owner asked for these two off the walls
+ 'arman','autistic'
 ]);
 const PER=16,GRID=4;
 
 export function createMuseumGraffiti(T,{place,onChange=()=>{}}){
  const compact=matchMedia('(pointer:coarse), (max-width:760px)').matches;
- const cell=compact?128:256,sheet=cell*GRID,keepGroups=compact?3:6,wantNear=30,keepFar=45;
+ // Cells as sharp as the thumbnails allow (they are at most 360 px): 352 px on desktop, 160 px on phones.
+ const cell=compact?160:352,sheet=cell*GRID,keepGroups=compact?3:6,wantNear=32,keepFar=48;
  const art=(window.breakthyruleAssets?.graphics||[]).filter(g=>!SKIP.has(g.id));
  const root=new T.Group();root.name='House graffiti';place.far.add(root);
 
- // Seeded so the wall looks the same for everyone, every visit.
+ // Seeded so the walls look the same for everyone, every visit.
  let seed=20261130;const rnd=()=>((seed=(seed*1664525+1013904223)>>>0)/4294967296);
 
- // Free stretches of wall: [wall, from, to]. Walls: 'g1w' x=3.6 facing +x, 'g1e' x=6.6 facing -x (along z);
- // 'g2n' z=52.35 facing +z, 'g2s' z=55.35 facing -z (along x). The exhibition's panels (and their labels) are left clear.
- const spans=[];
- const free=(wall,from,to,blocks)=>{let a=from;for(const [b0,b1] of blocks.sort((p,q)=>p[0]-q[0])){if(b0-a>.9)spans.push([wall,a,b0]);a=Math.max(a,b1);}if(to-a>.9)spans.push([wall,a,to]);};
- free('g1w',5.3,44.2,[[12-2.75,12+2.75],[30-2.75,30+2.75]]);
- free('g1e',5.3,44.2,[[21-2.75,21+2.75],[39-2.6,39+2.6]]);
+ // Surfaces and their free stretches. Walls: 'g1w' x=3.6 facing +x, 'g1e' x=6.6 facing -x (Gallery One, along z);
+ // 'g2n' z=52.35 facing +z, 'g2s' z=55.35 facing -z (Gallery Two, along x). Ceilings: 'c1' over Gallery One, 'c2' over
+ // Gallery Two, both at 4 m. The exhibition's panels (and their labels) are left clear; ceilings are clear end to end.
+ const cut=(from,to,blocks)=>{const out=[];let a=from;for(const [b0,b1] of blocks.sort((p,q)=>p[0]-q[0])){if(b0-a>1.4)out.push([a,b0]);a=Math.max(a,b1);}if(to-a>1.4)out.push([a,to]);return out;};
  const news=[],archive=[];for(let i=0;i<18;i++){const x=21+i*13;news.push([x-3,x+3]);archive.push(i===1?[34-1.35,34+1.35]:[x-2,x+2]);}
- free('g2n',14.8,261,news);free('g2s',14.8,261,archive);
- // Gallery One first (both walls, interleaved by distance from Hall A), then Gallery Two outward from Hall B.
- const order=s=>(s[0].startsWith('g1')?0:1000)+s[1];spans.sort((a,b)=>order(a)-order(b));
+ // base puts both galleries on one running distance from Hall A, so art fills outward evenly across all six surfaces.
+ const surfaces=[
+  {id:'g1w',spans:cut(5.3,44.2,[[12-2.75,12+2.75],[30-2.75,30+2.75]]),base:0},
+  {id:'g1e',spans:cut(5.3,44.2,[[21-2.75,21+2.75],[39-2.6,39+2.6]]),base:0},
+  {id:'c1',spans:[[5.1,44.2]],base:0},
+  {id:'g2n',spans:cut(14.8,261,news),base:31},
+  {id:'g2s',spans:cut(14.8,261,archive),base:31},
+  {id:'c2',spans:[[14.6,261.6]],base:31}
+ ];
+ for(const f of surfaces){f.i=0;f.cur=f.spans[0][0]+rnd()*.5;f.done=false;}
 
- // Fill stretches with pieces: two loose rows that wander, sizes 0.75–1.35 m, tilted up to ±7°, overlapping a little.
- const pieces=[];let k=0;
- for(const [wall,from,to] of spans){
-  for(const row of [0,1]){
-   let s=from+.2+rnd()*.35+(row?.45:0);
-   while(k<art.length){
-    const g=art[k],ratio=Math.min(1.6,Math.max(.6,g.ratio||1)),w=(.75+rnd()*.6)*(ratio>1.25?.85:1),h=w*ratio;
-    if(s+w/2>to-.15)break;
-    const y=row?2.75+rnd()*.35:1.35+rnd()*.35;
-    if(y+h/2>3.85||y-h/2<.25){s+=.3;if(s>to)break;continue;}
-    pieces.push({g,wall,s,y,w,h,tilt:(rnd()-.5)*.24,lift:.004+(k%7)*.0007});
-    k++;s+=w*(.82+rnd()*.25);
+ // Big pieces: 1.6–2.3 m on the walls (never taller than the wall allows), 1.85–2.55 m on the ceilings (never wider
+ // than the corridor). Neighbours overlap by a fifth to a third, collage-style, tilted a few degrees, like a wall that filled up over years.
+ const pieces=[];
+ function fit(f,g){
+  const r=Math.min(1.6,Math.max(.6,g.ratio||1)),ceiling=f.id[0]==='c';
+  let w=ceiling?1.85+rnd()*.7:1.6+rnd()*.7;
+  if(ceiling)w=Math.min(w,2.6/Math.max(1,r));else w=Math.min(w,3.3/r);
+  const h=w*r,along=ceiling?h:w;
+  while(!f.done){
+   const [a,b]=f.spans[f.i];
+   if(f.cur+along<=b+.05){
+    const s=f.cur+along/2;f.cur+=along*(.64+rnd()*.16);
+    if(ceiling)return {g,wall:f.id,s,w,h,across:(rnd()-.5)*Math.max(0,2.7-w),tilt:(rnd()-.5)*.5,lift:.004+(pieces.length%7)*.0007};
+    const y=Math.min(3.8-h/2,Math.max(.3+h/2,2.05+(rnd()-.5)*.5));
+    return {g,wall:f.id,s,y,w,h,tilt:(rnd()-.5)*.2,lift:.004+(pieces.length%7)*.0007};
    }
+   if(++f.i>=f.spans.length){f.done=true;break;}
+   f.cur=f.spans[f.i][0]+rnd()*.4;
   }
-  if(k>=art.length)break;
+  return null;
  }
+ for(const g of art){
+  let placedHere=null;
+  while(!placedHere){
+   const open=surfaces.filter(f=>!f.done);if(!open.length)break;
+   const f=open.reduce((m,x)=>x.base+x.cur<m.base+m.cur?x:m);
+   placedHere=fit(f,g);
+  }
+  if(!placedHere)break;
+  pieces.push(placedHere);
+ }
+ // Keep pieces near each other in the same sheet: sort by running distance so each group of 16 is one stretch.
+ const run=p=>(p.wall.endsWith('1')||p.wall.startsWith('g1')?0:31)+p.s;pieces.sort((a,b)=>run(a)-run(b));
  const placed=pieces.length;
 
- // World pose of a piece on its wall.
+ // World pose of a piece on its wall or ceiling. Ceiling pieces face down and read the right way up for someone
+ // walking away from Hall A (Gallery One) or from Hall B (Gallery Two).
  const pose=new T.Object3D();
  function setPose(p){
-  const [x,z,turn]=p.wall==='g1w'?[3.6+p.lift,p.s,Math.PI/2]:p.wall==='g1e'?[6.6-p.lift,p.s,-Math.PI/2]:p.wall==='g2n'?[p.s,52.35+p.lift,0]:[p.s,55.35-p.lift,Math.PI];
-  pose.position.set(x,p.y,z);pose.rotation.set(0,turn,p.tilt);pose.scale.set(p.w,p.h,1);pose.updateMatrix();return pose.matrix;
+  if(p.wall==='c1'){pose.position.set(5.1+p.across,4-p.lift,p.s);pose.rotation.set(Math.PI/2,0,Math.PI+p.tilt);}
+  else if(p.wall==='c2'){pose.position.set(p.s,4-p.lift,53.85+p.across);pose.rotation.set(Math.PI/2,0,Math.PI/2+p.tilt);}
+  else{const [x,z,turn]=p.wall==='g1w'?[3.6+p.lift,p.s,Math.PI/2]:p.wall==='g1e'?[6.6-p.lift,p.s,-Math.PI/2]:p.wall==='g2n'?[p.s,52.35+p.lift,0]:[p.s,55.35-p.lift,Math.PI];
+   pose.position.set(x,p.y,z);pose.rotation.set(0,turn,p.tilt);}
+  pose.scale.set(p.w,p.h,1);pose.updateMatrix();return pose.matrix;
  }
 
  // Spray-paint look: edges eaten by speckle, a little paint drift, colours sitting in the plaster rather than on it,
