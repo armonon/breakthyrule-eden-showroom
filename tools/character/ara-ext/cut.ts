@@ -416,7 +416,7 @@ function knit(kind: Kind, g: GCtx, mode: 'normal' | 'inner' | 'outer'): GPart[] 
       keepOut = (P2, i) => {
         const y = P2[i * 3 + 1];
         if (y > yU + cm(3)) return;
-        const dx = P2[i * 3] - axis[0], dz = P2[i * 3 + 2] - axis[1], r = Math.hypot(dx, dz) || 1, need = envU(Math.min(y, yU), Math.atan2(dx, dz)) + cm(0.45);
+        const dx = P2[i * 3] - axis[0], dz = P2[i * 3 + 2] - axis[1], r = Math.sqrt(dx * dx + dz * dz) || 1, need = envU(Math.min(y, yU), Math.atan2(dx, dz)) + cm(0.45);
         if (r >= need) return;
         const k = (r + (need - r) * smooth((yU + cm(3) - y) / cm(3))) / r;
         P2[i * 3] = axis[0] + dx * k; P2[i * 3 + 2] = axis[1] + dz * k;

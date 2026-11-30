@@ -77,7 +77,7 @@
   "skinTint": {"label":"Skin tone adjust","default":"#ffffff","tab":"details","to":"skinTint","named":{"#ffffff":"As painted","#e8cfae":"Olive","#e2c39c":"Golden tan","#d2ac84":"Bronze","#fff1e6":"Warmer","#f2f4ff":"Cooler","#f2e2d2":"Deeper","#ffe9e1":"Rosier"}},
   "hairColor": {"label":"Hair colour","default":"#2a1e16","tab":"details","to":["hairColor","hairTint"],"named":{"#0f0d0c":"Jet black","#2a1e16":"Dark brown","#4a3020":"Chestnut","#6b4a2e":"Light brown","#a7804f":"Dark blond","#d7b37a":"Blond","#8a3b22":"Auburn","#b8b5b0":"Silver","#e8e4dc":"White","#e9dcc0":"Platinum","#c81e2c":"Red","#ff5a1f":"Orange","#f2c230":"Yellow","#3fae49":"Green","#1fb8a6":"Teal","#2f6fdd":"Blue","#6a3fd0":"Purple","#e2409a":"Pink","#f4a6c8":"Pastel pink","#9fd3f2":"Pastel blue"},"custom":true},
   "beardColor": {"label":"Beard colour","default":"#241a13","tab":"details","to":"beardColor","named":{"#0f0d0c":"Jet black","#241a13":"Dark brown","#4a3020":"Chestnut","#a7804f":"Dark blond","#8a3b22":"Auburn","#b8b5b0":"Silver"}},
-  "baseBottomColor": {"label":"Trouser colour","default":"#8d8f93","tab":"wardrobe","to":"bottomColor","named":{"#8d8f93":"Heather grey","#26303d":"Navy","#1b1b1d":"Black","#5c5a52":"Stone","#3e4a3a":"Olive"}}
+  "baseBottomColor": {"label":"Trouser colour","default":"#8d8f93","tab":"wardrobe","to":"bottomColor","named":{"#8d8f93":"Heather grey","#26303d":"Navy","#1b1b1d":"Black","#5c5a52":"Stone","#3e4a3a":"Olive"},"custom":true}
  },
  "wardrobeSlots": {
   "top": {"label":"Top","layer":1},

@@ -123,10 +123,12 @@ export function settle(Q: Float32Array, quads: Uint32Array, o: SettleOpts): void
       if (prev) for (let d = 0; d < 3; d++) prev[i * 3 + d] = Q[i * 3 + d] - (Q[i * 3 + d] - prev[i * 3 + d]) * friction;
     }
   };
+  // (Math.sqrt, not Math.hypot, in the loops that run every step: hypot is several times slower and the extra
+  // precision it guards against overflow for is never needed at body scale.)
   const solve = () => {
     for (let c = 0; c < nc; c++) {
       const a = CA[c], b = CB[c], wa = pinned[a] ? 0 : 1, wb = pinned[b] ? 0 : 1;
-      const dx = Q[b * 3] - Q[a * 3], dy = Q[b * 3 + 1] - Q[a * 3 + 1], dz = Q[b * 3 + 2] - Q[a * 3 + 2], len = Math.hypot(dx, dy, dz) || 1e-9;
+      const dx = Q[b * 3] - Q[a * 3], dy = Q[b * 3 + 1] - Q[a * 3 + 1], dz = Q[b * 3 + 2] - Q[a * 3 + 2], len = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-9;
       const s = ((len - CR[c]) / len) * CK[c] / (wa + wb);
       if (wa) { Q[a * 3] += dx * s; Q[a * 3 + 1] += dy * s; Q[a * 3 + 2] += dz * s; }
       if (wb) { Q[b * 3] -= dx * s; Q[b * 3 + 1] -= dy * s; Q[b * 3 + 2] -= dz * s; }
@@ -144,7 +146,7 @@ export function settle(Q: Float32Array, quads: Uint32Array, o: SettleOpts): void
     for (const i of free) {
       const a = tetherTo[i];
       if (a < 0) continue;
-      const dx = Q[i * 3] - Q[a * 3], dy = Q[i * 3 + 1] - Q[a * 3 + 1], dz = Q[i * 3 + 2] - Q[a * 3 + 2], d = Math.hypot(dx, dy, dz), L = tetherLen[i];
+      const dx = Q[i * 3] - Q[a * 3], dy = Q[i * 3 + 1] - Q[a * 3 + 1], dz = Q[i * 3 + 2] - Q[a * 3 + 2], d = Math.sqrt(dx * dx + dy * dy + dz * dz), L = tetherLen[i];
       if (d > L) { const k = L / d; Q[i * 3] = Q[a * 3] + dx * k; Q[i * 3 + 1] = Q[a * 3 + 1] + dy * k; Q[i * 3 + 2] = Q[a * 3 + 2] + dz * k; }
     }
   };

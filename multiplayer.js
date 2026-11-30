@@ -136,7 +136,12 @@ window.createGardenMultiplayer=function({T,scene,camera,getPose,enter,lookAt,req
  function showPanel(tab='chat'){$('social-panel').hidden=false;unread=0;$('social-unread').hidden=true;switchTab(tab);closeChat();renderFeed();}
  function switchTab(tab){const chat=tab==='chat';$('social-messages').hidden=!chat;$('social-people').hidden=chat;$('social-chat-form').hidden=!chat;$('social-chat-tab').setAttribute('aria-selected',String(chat));$('social-people-tab').setAttribute('aria-selected',String(!chat));$('social-empty').hidden=!chat||messages.some(m=>!muted.has(m.userId));if(chat)$('social-messages').scrollTop=$('social-messages').scrollHeight;}
  $('social-launcher').onclick=()=>{if(!$('social-panel').hidden){$('social-panel').hidden=true;renderFeed();}else showPanel();};
- $('character-launcher').onclick=()=>editor.open(user?.character);$('social-gate').onclick=gate;$('social-edit').onclick=gate;
+ $('character-launcher').onclick=()=>editor.open(user?.character);
+ // Build the character ahead: as soon as the player reaches for the button, and on a desktop once the page has
+ // settled (the builder runs in its own thread; nothing is read into the page until the creator opens).
+ {const warm=()=>editor.warm?.(user?.character);for(const e of ['pointerenter','pointerdown','focus'])$('character-launcher').addEventListener(e,warm,{passive:true});
+  const later=()=>setTimeout(()=>(window.requestIdleCallback||setTimeout)(warm,{timeout:8000}),6000);
+  if(!matchMedia('(pointer:coarse)').matches){if(document.readyState==='complete')later();else addEventListener('load',later,{once:true});}}$('social-gate').onclick=gate;$('social-edit').onclick=gate;
  $('social-close').onclick=()=>{$('social-panel').hidden=true;$('social-launcher').focus();renderFeed();};
  $('social-chat-tab').onclick=()=>switchTab('chat');$('social-people-tab').onclick=()=>switchTab('people');
  $('social-auth-close').onclick=()=>$('social-auth').close();

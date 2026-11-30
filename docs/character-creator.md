@@ -1,4 +1,4 @@
-# Character creator, store wardrobe and photo likeness (branch `character/3dgen-creator`)
+# Character creator and store wardrobe (branch `character/3dgen-creator`)
 
 Built from `BreakThyRule_3D_Gen_Master_Prompt.txt`, `BreakThyRule_Character_Creator_Plan.md` and
 `BreakThyRule_Wardrobe_Source_Inventory.json` (November 26, 2026). Cut from `origin/main` at 8a532ec. Not merged, not shipped.
@@ -9,7 +9,7 @@ Built from `BreakThyRule_3D_Gen_Master_Prompt.txt`, `BreakThyRule_Character_Crea
 |---|---|---|
 | Core creator | **Working; validated on desktop headless Chrome only** | ara3d characters built in a worker, coalesced revisions, 51 body/face controls that all change the mesh, 6 starting characters, hair/skin/eyes/details, undo/redo, category and full reset, randomize with locks, mirror mode, contextual camera, idle/turn/walk/arms-up/crouch preview, Studio/Eden light, keyboard and touch (rotate, pinch). Save, Wear into Eden and reopen work end to end. Not tested on a real phone, Safari or iOS. |
 | On-character wardrobe coverage | **Partial, not validated** | 25 of 34 active garment designs try on (tee, hoodie, cropped crewneck constructions; 28 product/colour variants with their own prints and embroidery). After the Blender settle the tees fit on every body tried, and hoodies and crewnecks have clean sleeves, hoods and hem bands on average builds (`docs/character-creator-garments.jpg`). Known defects: on broad-shouldered, narrow-waisted bodies the hoodie's front hem and pouch area still fray (`docs/character-creator-e2e-fit.jpg`); stitching lines stray off the sleeves; a few spots of the base trousers show at the lower back; cuffs are cluttered at the wrists; raised arms spread the underarm cloth like a cape. 9 garments (5 tanks, 1 crop, 3 long sleeves/thermal) and every accessory family (headwear, gloves, belts, necklaces) are product photos only. Daily Apple 3 Pack is photo only (no Hanes tee source model). |
-| Photo likeness | **Blocked** | No compatible reconstruction exists (see below). The capture, private job, cancel, deletion and adapter checkpoint works on the device; no likeness is generated or applied. |
+| Photo likeness | **Removed** | Taken out of the creator, the page and the saved record (see "Update: photo likeness removed"). |
 
 ## The completion demonstration (`tools/character/creator-e2e.mjs`)
 
@@ -51,7 +51,7 @@ fitting reference: ara3d default parameters, base mesh 19,158 vertices / 13,378 
 - `character-schema-v2.json` (stable keys → ara3d parameters/modifiers), `character-recipe.js` (defaults, presets, validation,
   mapping, `envelope()`), `server/character.mjs` (v1 unchanged; v2 bounded: known keys, generator/data/rig versions, ranges,
   outfit items normalised by the store's `normalizeItem`, uploads stripped, 12 kB limit). Record: `{version:2, family:'ara3d',
-  id, name, generator, rig, appearance, outfit:{items:[{slot,config}]}, metrics:{heightCm}, visibility, savedAt, likeness, legacy}`.
+  id, name, generator, rig, appearance, outfit:{items:[{slot,config}]}, metrics:{heightCm}, visibility, savedAt, legacy}` (an old `likeness` field is accepted and dropped).
 - v1 characters keep rendering through Rocketbox exactly as before. Opening one offers conversion as a new draft: height and
   proportions are carried over, no face is invented, and the previous appearance is stored in `legacy` until saved. v1 drafts
   (`eden-character-draft-v1-*`) are not touched; v2 drafts use `eden-character-draft-v2-<owner>` with the same 30-day expiry.
@@ -98,15 +98,7 @@ lift, and holds an inner tee close to the body under a hoodie. Blender 5.0 does 
 
 ## Photo likeness
 
-The Digital Human project is the private repo `armonon/digital-human-mvp` (no local clone; `~/digital-human-live-engines`
-holds LivePortrait and MuseTalk without weights). It has photo upload, identity records, job records and local storage, but
-FLAME/MICA is a stub (`FlameProvider.ts`, `mesh_placeholder.obj`), the photo-to-GLB path bends a sphere from landmark
-heuristics, and the working engines produce talking-head video. Its docs restrict MediaPipe to detection and alignment.
-Nothing outputs ara3d face modifiers or a base-mesh face texture, so `character-likeness.js` marks the feature blocked and
-delivers: neutral front (+ optional sides) capture or upload, a private IndexedDB job tied to character ID and recipe
-revision (queued/processing/failed/complete/canceled), cancel, deletion of the source photos, and the adapter interface a
-real engine would implement. Exact remaining dependency: a local photo→face-parameter (or base-mesh UV texture) reconstruction
-compatible with MakeHuman/ara3d topology, under the project's local-processing rule.
+Removed (see the update at the end). The blocked checkpoint that was here (`character-likeness.js`) is gone.
 
 ## Measurements (headless Chrome, Apple M4 Metal GPU, this Mac; not a phone)
 
@@ -333,3 +325,38 @@ The Photo likeness section is hidden in the creator (`SHOW_LIKENESS=false` in `c
 `character-likeness.js` is no longer loaded by `showroom.html`. The module stays in the repo. The Digital Human repo's
 gaussian head path (LAM) works but needs a rented GPU, which is ruled out; an on-device landmark match was offered and
 not built.
+
+## Update: photo likeness removed
+
+Photo likeness is gone, not hidden: the section and its "blocked" note are out of the creator, `character-likeness.js`
+is deleted, and new characters no longer carry a `likeness` field. The server still accepts a record saved with one
+(older drafts and accounts) and drops it.
+
+## Update: any colour for the top and the trousers
+
+- **Top (store garment).** Next to Black and White is a colour picker. The pick is saved as the store's own custom colour
+  (`color: "custom"`, `customColor` set to the hex, through `labkit/pricing.mjs normalizeItem`, so the price shows the custom
+  colour charge), and the fabric takes it (`fabricColor` in `character-wardrobe.js`). Dragging recolours the character
+  without redrawing the panel; letting go records it for undo.
+- **Trousers (base layer).** `baseBottomColor` takes any colour (`custom: true` in the schema): the named swatches plus
+  a picker, as hair colour already had.
+- Both are part of the saved character, so they go into Eden and to other players with it.
+- A new garment colour needs no new build: the character cache keys builds (`glbKey`) apart from colours, keeps the last
+  three builds' bytes, and reads the character again with the new fabric.
+
+## Update: speed (2026-11-30)
+
+- **Quick look first.** When the creator opens and the dressed character is not ready, the undressed body is shown first
+  (it builds several times faster), then the dressed one. A body or face change (a face slider moves the neck under the collar) or other clothes show the cloth with a short
+  settle first, then the full settle. Hair, colour and other choices go straight to the full build (the settled cloth
+  is reused for them). `createSession().request(def, {preview})` in `character-ara.js`.
+- **Kept on the device.** Finished characters (the builder's GLB bytes) are stored in IndexedDB (`btr-ara-characters`, the
+  newest 12, 6 on phones), keyed by the build and the builder's version. Reopening, reloading or coming back reads one
+  instead of building it. Eden's own character loading goes through the same path.
+- **Built ahead.** The creator builds the character it would open with when the player reaches for the button (hover,
+  focus, press) and, on desktops, once the page has been idle for a few seconds. Only the builder thread works; nothing
+  is read into the page until the creator opens. Phones only build ahead on a press.
+- **Cloth settle.** The settle's per-step loops use `Math.sqrt` instead of `Math.hypot` (`sim.ts`, `cut.ts`); the worker
+  was rebuilt from the pin (only those lines differ).
+- Measuring: `node tools/character/creator-speed.mjs <url> <out> [--phone] [--settled]`; checks:
+  `node tools/character/creator-batch-check.mjs <url> <out> [--phone]`.

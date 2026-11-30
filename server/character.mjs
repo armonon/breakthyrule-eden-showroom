@@ -47,11 +47,10 @@ function normalizeV2(value){
  if(!plain(value.metrics)||Object.keys(value.metrics).some(k=>k!=='heightCm')||typeof h!=='number'||!Number.isFinite(h)||h<140||h>215)fail();
  const visibility=value.visibility==='private'?'private':'public';
  const savedAt=value.savedAt==null?null:typeof value.savedAt==='string'&&!Number.isNaN(Date.parse(value.savedAt))&&value.savedAt.length<40?value.savedAt:fail();
- // A likeness reference names a local job result; photos and meshes are never stored in the character.
- const likeness=value.likeness==null?null:plain(value.likeness)&&/^lk_[a-z0-9]{8,32}$/.test(value.likeness.id||'')&&['applied','refined'].includes(value.likeness.state)?{id:value.likeness.id,state:value.likeness.state}:fail();
+ // (`likeness`, from the removed photo likeness feature, is still accepted on older records and dropped.)
  // The previous version-1 appearance, kept when a legacy character is converted, so it can be restored.
  const legacy=value.legacy==null?null:plain(value.legacy)?normalizeV1(value.legacy):fail();
- const result={version:2,family:schemaV2.family,id,name,generator:{...schemaV2.generator},rig:schemaV2.rig,appearance,outfit:normalizeOutfit(value.outfit),metrics:{heightCm:Math.round(h*10)/10},visibility,savedAt,likeness,legacy};
+ const result={version:2,family:schemaV2.family,id,name,generator:{...schemaV2.generator},rig:schemaV2.rig,appearance,outfit:normalizeOutfit(value.outfit),metrics:{heightCm:Math.round(h*10)/10},visibility,savedAt,legacy};
  if(JSON.stringify(result).length>schemaV2.maxBytes)fail('This character is too large to save.');
  return result;
 }

@@ -41,8 +41,7 @@ window.createCharacterEditor=function({T,save,stopMoving,draftOwner=()=> 'guest'
  const starter=()=>{try{const e=W.entries().find(x=>x.id==='core-tee'&&x.wearable)||W.entries().find(x=>x.wearable&&x.slot==='top');return {items:e?[{slot:'top',config:W.defaultConfig(e,{color:'black'})}]:[]};}catch{return {items:[]};}};
  // A new character starts with rainbow skin; it stays until the skin tone slider is touched.
  const fresh=(body='Male')=>({...R.defaults(schema),...R.PRESETS[body],skin:'rainbow'});
- const SHOW_LIKENESS=false;
- const defaults=()=>({version:2,family:'ara3d',id:newId(),name:'',appearance:fresh(),outfit:starter(),visibility:'public',likeness:null,legacy:null});
+ const defaults=()=>({version:2,family:'ara3d',id:newId(),name:'',appearance:fresh(),outfit:starter(),visibility:'public',legacy:null});
  // ---------------------------------------------------------------- state, history and drafts
  const snapshot=()=>JSON.stringify({appearance:draft.appearance,outfit:draft.outfit,name:draft.name});
  function remember(){const s=snapshot();if(history[history.length-1]!==s){history.push(s);if(history.length>80)history.shift();future=[];}updateHistoryButtons();}
@@ -141,7 +140,20 @@ window.createCharacterEditor=function({T,save,stopMoving,draftOwner=()=> 'guest'
  }
  function status(text,kind=''){const s=$('cc-status');s.textContent=text;s.dataset.kind=kind;}
  // `quick`: a slider is mid-drag, so clothes get a short settle; letting go asks for the full one.
- function rebuild(quick=false){if(!session||!draft)return;{const l=R.skinLook(draft.appearance);if(l&&model?.look)model.look.hue=l.hue;}session.request({appearance:draft.appearance,outfit:draft.outfit,...(quick?{draft:true}:{})});}
+ // A full build that has to settle cloth again (the first one, a body or face change, other clothes) shows a quick look first:
+ // the undressed body when there is nothing on screen yet, otherwise the cloth with a short settle.
+ let asked=null;
+ function rebuild(quick=false){if(!session||!draft)return;{const l=R.skinLook(draft.appearance);if(l&&model?.look)model.look.hue=l.hue;}
+  const def={appearance:draft.appearance,outfit:draft.outfit,...(quick?{draft:true}:{})};let preview=null;
+  if(!quick&&draft.outfit?.items?.length){
+   // Any body or face number can move the body under the cloth (the neck under a collar), so the cloth settles again.
+   const bodyKeys=Object.keys(schema.numbers);
+   if(!model)preview={appearance:draft.appearance,outfit:{items:[]}};
+   else if(!asked||JSON.stringify(asked.outfit)!==JSON.stringify(draft.outfit)||bodyKeys.some(k=>asked.appearance[k]!==draft.appearance[k]))preview={...def,draft:true};
+  }
+  // (Only full builds count as asked: the quick builds of a drag must not hide the change from the full one.)
+  if(!quick)asked=structuredClone({appearance:draft.appearance,outfit:draft.outfit});
+  session.request(def,{preview});}
  // ---------------------------------------------------------------- panels
  function renderTabs(){
   const nav=dialog.querySelector('.cc-tabs');nav.replaceChildren();
@@ -214,8 +226,6 @@ window.createCharacterEditor=function({T,save,stopMoving,draftOwner=()=> 'guest'
    box.append(section('Name',el('label',{className:'cc-field',htmlFor:'cc-name'},el('span',{className:'cc-label',textContent:'Character name'}),name)),section('Body',bodyCards()));
    if(legacy)box.append(section('Your classic character',el('p',{className:'cc-note',textContent:'Your saved character uses the classic look. It stays exactly as it is in Eden until you save a new character here. Height and body proportions were carried over; the face, hair and clothes start fresh because the classic look has no matching settings.'}),el('button',{type:'button',className:'cc-small',textContent:'Keep my classic character and close',onclick:()=>{draft=null;dialog.close();}})));
    box.append(section('Skin and age',toneSlider(),hueSlider(),...Object.entries(schema.numbers).filter(([,s])=>s.tab==='identity'&&s.to[0][0]!=='ancestry').map(([k,s])=>slider(k,s))));
-   // Photo likeness is hidden for now (no reconstruction without a rented GPU); set SHOW_LIKENESS to bring the section back.
-   if(SHOW_LIKENESS)box.append(section('Photo likeness',el('p',{className:'cc-note',textContent:'Make a face from your photo: blocked. The Digital Human project has photo capture and processing jobs but no reconstruction that produces ara3d face settings, so no likeness is generated. Photos are never uploaded here.'}),el('button',{type:'button',className:'cc-small',textContent:'Open the photo likeness checkpoint',onclick:()=>window.BTRLikeness?.open({characterId:draft.id,revision:session?.revision||0})})));
    const vis=el('select',{id:'cc-vis'},el('option',{value:'public',textContent:'Everyone in Eden sees this character'}),el('option',{value:'private',textContent:'Only I see it (others see a ghost)'}));vis.value=draft.visibility||'public';vis.onchange=()=>{draft.visibility=vis.value;storeDraft();};
    box.append(section('Visibility',el('label',{className:'cc-field',htmlFor:'cc-vis'},el('span',{className:'cc-label',textContent:'Public avatar'}),vis)));
   }else if(tab==='wardrobe')renderWardrobe(box);
@@ -259,6 +269,13 @@ window.createCharacterEditor=function({T,save,stopMoving,draftOwner=()=> 'guest'
   if(c.product==='garment'){
    const color=el('div',{className:'cc-swatches',role:'radiogroup',ariaLabel:'Garment color'});
    for(const [v,name,hex] of [['black','Black','#151619'],['white','White','#eeeae0']]){const b=el('button',{type:'button',role:'radio',className:'cc-swatch',title:name,ariaLabel:name});b.style.setProperty('--c',hex);b.setAttribute('aria-checked',String(c.color===v));b.onclick=()=>update({color:v});color.append(b);}
+   // Any colour: the store's custom colour, named by the picked hex. Dragging recolours the character without redrawing
+   // this panel (that would close the picker); letting go records it.
+   const hexNow=c.color==='custom'&&/^#[0-9a-f]{6}$/i.test(c.customColor||'')?c.customColor:c.color==='white'?'#eeeae0':'#151619';
+   const any=el('input',{type:'color',value:hexNow,title:'Any colour',ariaLabel:'Garment: any colour',className:'cc-swatch cc-swatch-any'});any.setAttribute('aria-checked',String(c.color==='custom'));
+   const recolour=record=>{const n=W.normalize({...c,color:'custom',customColor:any.value.toLowerCase()});if(!n.ok){status(n.errors.join(' '),'error');return;}
+    change(d=>{d.outfit.items=d.outfit.items.filter(i=>i.slot!==item.slot);d.outfit.items.push({slot:item.slot,config:n.config});},{record});if(record)renderFields();};
+   any.oninput=()=>recolour(false);any.onchange=()=>recolour(true);color.append(any);
    const size=el('div',{className:'cc-sizes',role:'radiogroup',ariaLabel:'Size'});for(const s of W.sizes(c)){const b=el('button',{type:'button',role:'radio',textContent:s});b.setAttribute('aria-checked',String(c.size===s));b.onclick=()=>update({size:s});size.append(b);}
    const art=el('select',{ariaLabel:'Artwork'},el('option',{value:'product-design',textContent:'This design'}),el('option',{value:'artists-choice',textContent:'Studio surprise (not previewed)'}));art.value=c.artwork;art.onchange=()=>update({artwork:art.value});
    const ev=W.sizeEvidence(c);
@@ -324,21 +341,34 @@ window.createCharacterEditor=function({T,save,stopMoving,draftOwner=()=> 'guest'
  dialog.addEventListener('keyup',e=>e.stopPropagation());
  function close(){if(busy)return;dialog.close();}
  dialog.addEventListener('close',()=>{opened++;cancelAnimationFrame(frame);session?.dispose();session=null;if(model){scene.remove(model.root);model.skeleton.dispose();model.release();model=null;}renderer?.renderLists.dispose();A.trim(1);stopMoving();});
- return {async open(character){
-  if(dialog.open)return;const epoch=++opened;dialog.showModal();stopMoving();ready=false;history=[];future=[];tab='identity';advanced=false;mirror=false;dialog.classList.remove('is-mirror');
+// The character the creator opens with: the saved one (or the one last worn into Eden on this device), a classic
+ // character converted into a draft, or a new one; an unsaved draft newer than the saved character wins.
+ function firstDraft(character){
+  if(!character){try{const w=JSON.parse(localStorage.getItem('eden-character-worn-v2-'+draftOwner())||'null');if(w?.appearance?.version===2)character=w.appearance;}catch{}}
+  const legacy=character&&character.version!==2?character:null;let draft;
+  if(character?.version===2){const n=structuredClone(character);n.appearance=R.validate(schema,n.appearance);draft=n;}
+  else{draft=defaults();if(legacy){const e=legacy,a=draft.appearance;
+    // Only fields with a real equivalent are carried over: stature and proportions. No face is invented.
+    a.sex=(e.hips||1)-(e.shoulders||1)>.05?0:1;a.height=Math.max(0,Math.min(1,((e.height||175)-150)/50));a.weight=Math.max(0,Math.min(1,((e.weight||72)-48)/80));a.muscle=Math.max(0,Math.min(1,e.build??.35));
+    a.shoulders=Math.max(-1,Math.min(1,((e.shoulders||1)-1)/.2));a.waist=Math.max(-1,Math.min(1,((e.waist||1)-1)/.2));a.hips=Math.max(-1,Math.min(1,((e.hips||1)-1)/.2));a.legLength=Math.max(-1,Math.min(1,((e.legLength||1)-1)/.06));draft.legacy=e;}
+   }
+  const restored=restoreDraft(character?.savedAt?Date.parse(character.savedAt):0);if(restored&&!legacy)draft=restored;
+  return {draft,legacy,restored:restored&&!legacy?restored:null};
+ }
+ // Build the character the creator would open with before it is opened (the bytes wait unread until then), so it
+ // appears at once. Called when the player reaches for the button, and once the page is idle on a desktop.
+ let warming=null;
+ function warm(character){
+  if(dialog.open||warming)return warming;
+  warming=(async()=>{try{schema=await A.loadSchema();await W.load().catch(()=>{});const d=firstDraft(character).draft;await A.prefetch({appearance:d.appearance,outfit:d.outfit});}catch{}finally{warming=null;}})();
+  return warming;
+ }
+ return {warm,async open(character){
+  if(dialog.open)return;const epoch=++opened;dialog.showModal();asked=null;stopMoving();ready=false;history=[];future=[];tab='identity';advanced=false;mirror=false;dialog.classList.remove('is-mirror');
   status('Opening the dressing chamber…');$('character-error').textContent='';
   try{
    schema=await A.loadSchema();await W.load().catch(()=>{});if(epoch!==opened)return;
-   // Without an account, the character last worn into Eden on this device is the saved one.
-   if(!character){try{const w=JSON.parse(localStorage.getItem('eden-character-worn-v2-'+draftOwner())||'null');if(w?.appearance?.version===2)character=w.appearance;}catch{}}
-   legacy=character&&character.version!==2?character:null;
-   if(character?.version===2){const n=structuredClone(character);n.appearance=R.validate(schema,n.appearance);draft=n;}
-   else{draft=defaults();if(legacy){const e=legacy,a=draft.appearance;
-     // Only fields with a real equivalent are carried over: stature and proportions. No face is invented.
-     a.sex=(e.hips||1)-(e.shoulders||1)>.05?0:1;a.height=Math.max(0,Math.min(1,((e.height||175)-150)/50));a.weight=Math.max(0,Math.min(1,((e.weight||72)-48)/80));a.muscle=Math.max(0,Math.min(1,e.build??.35));
-     a.shoulders=Math.max(-1,Math.min(1,((e.shoulders||1)-1)/.2));a.waist=Math.max(-1,Math.min(1,((e.waist||1)-1)/.2));a.hips=Math.max(-1,Math.min(1,((e.hips||1)-1)/.2));a.legLength=Math.max(-1,Math.min(1,((e.legLength||1)-1)/.06));draft.legacy=e;}
-    }
-   const restored=restoreDraft(character?.savedAt?Date.parse(character.savedAt):0);if(restored&&!legacy)draft=restored;
+   let restored;({draft,legacy,restored}=firstDraft(character));
    initScene();
    session=A.createSession(T,{onModel:swapModel,onState:s=>{if(s.state==='building')status(s.label?s.label+'…':'Building your character…');else if(s.state==='ready'){status(ready?'':'Ready.');ready=true;renderFieldsIfHeight();}else if(s.state==='error'){status('This change could not be built: '+s.error.message+' ','error');const retry=el('button',{type:'button',className:'cc-small',textContent:'Retry',onclick:()=>rebuild()});$('cc-status').append(retry);}}});
    renderTabs();renderFields();remember();rebuild();cancelAnimationFrame(frame);frame=requestAnimationFrame(draw);
