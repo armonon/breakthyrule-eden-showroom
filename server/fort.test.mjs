@@ -144,3 +144,46 @@ test('storage refuses bad codes and never leaves a partial file',()=>{
   store.write('ABC123',{v:1});assert.deepEqual(store.read('ABC123'),{v:1});assert.deepEqual(store.list(),['ABC123']);assert.equal(store.read('FFFFFF'),null);
   store.close();assert.throws(()=>store.read('ABC123'),/closed/);fs.rmSync(dir,{recursive:true});
 });
+
+test('team keys: the first player may lock a team; others need the key to join it, and it survives a restart',()=>{
+  const dir=tmp();let now=1000;let service=createFortService({clock:()=>now,storageDir:dir});
+  const a=service.command({action:'create',name:'Ada',team:'red',key:'oak tree'});assert.equal(a.team,'red');assert.deepEqual(a.locked,['red']);
+  assert.throws(()=>service.command({action:'join',code:a.code,team:'red'}),e=>e.status===403&&/locked/.test(e.message));
+  assert.throws(()=>service.command({action:'join',code:a.code,team:'red',key:'pine'}),e=>e.status===403);
+  assert.equal(service.command({action:'join',code:a.code,team:'red',key:'oak tree'}).team,'red');
+  // No team asked for: a key finds its team; no key goes to an open team, never a locked one.
+  assert.equal(service.command({action:'join',code:a.code,key:'oak tree'}).team,'red');
+  const c=service.command({action:'join',code:a.code});assert.notEqual(c.team,'red');
+  // Switching into a locked team needs the key too; locking your own team works.
+  assert.throws(()=>service.command({action:'team',token:c.token,team:'red'}),e=>e.status===403);
+  assert.equal(service.command({action:'lock',token:c.token,key:'birch'}).ok,true);
+  service.close();service=createFortService({clock:()=>now,storageDir:dir});
+  assert.throws(()=>service.command({action:'join',code:a.code,team:'red'}),e=>e.status===403);
+  assert.equal(service.command({action:'join',code:a.code,team:c.team,key:'birch'}).team,c.team);
+  assert.equal(service.command({action:'join',code:a.code,team:'red',key:'oak tree'}).team,'red');
+  service.close();
+});
+
+test('a shared siege runs on the server: everyone sees the same attackers, they strike players, and shots count',()=>{
+  let now=1000;const service=createFortService({clock:()=>now});
+  const entry=service.command({action:'create',name:'Ada',team:'red'}),a=client(service,entry),b=client(service,service.command({action:'join',code:entry.code,name:'Bo'}));
+  const seen={a:[],b:[]},hurt=[];
+  // Watch the siege messages on both streams.
+  for(const [who,c] of [['a',a],['b',b]]){c.close();c.close=service.subscribe(c.token,m=>{if(m.type==='world')c.world=F.deserialise(m.world);else if(m.type==='event')F.applyEvent(c.world,m.event);
+    else if(m.type==='siege')seen[who].push(m.s);else if(m.type==='hurt')hurt.push([who,m.dmg]);});}
+  a.pose(0,1.75,-3);b.pose(-10,1.75,10);
+  assert.equal(service.command({action:'siege',token:a.token,cmd:'start'}).why,'nobanner');
+  assert.equal(a.op({t:'place',type:'banner',mat:'wood',x:0,y:0,z:0,rot:0,filled:true}).ok,true);
+  assert.equal(service.command({action:'siege',token:a.token,cmd:'start'}).ok,true);
+  let shot=false;
+  for(let i=0;i<300;i++){now+=.1;service.tick();
+    // Keep both players' poses fresh (the server drops silent ones only after the grace period anyway).
+    const s=seen.a.at(-1);if(!shot&&s&&s.a.length){const t=s.a[0],o=[t[2]+2,t[3]+1.2,t[4]];b.pose(o[0],o[1]+.55,o[2]);
+      const r=service.command({action:'siegeHit',token:b.token,o,d:[-1,0,0],weapon:'rifle'});if(r.hit)shot=true;}}
+  assert.ok(seen.a.length>100,'a stream of siege states');assert.deepEqual(seen.a.at(-1),seen.b.at(-1),'both players see the same siege');
+  assert.ok(seen.a.some(s=>s.phase==='wave'&&s.a.length>0),'a wave came');
+  assert.ok(shot,'a player shot an attacker');assert.ok(hurt.length>0,'attackers struck a player');
+  assert.equal(text(a.world),text(service._world(entry.code)));
+  assert.equal(service.command({action:'siege',token:a.token,cmd:'stop'}).ok,true);
+  service.close();
+});

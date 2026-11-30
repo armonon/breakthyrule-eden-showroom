@@ -189,8 +189,8 @@
   return S;
  }
  // Remove everything unsupported and describe it as an ordered list of falling groups.
- function collapse(world,origin,seed,event){
-  const S=solve(world,event._seen||[]),falling=[];
+ function collapse(world,origin,seed,event,depth=0){
+  const S=solve(world,event._seen||[]),falling=[],drops=[];
   for(const p of solve.pieces){const c=p._c;let lost=0,best=0;
    for(let k=0;k<c.count;k++){if(S[p._n0+k]>0){if(S[p._n0+k]>best)best=S[p._n0+k];continue;}lost++;}
    p.sup=best;if(lost)falling.push([p,lost]);}
@@ -200,12 +200,37 @@
     const cells=[];let sx=0,sy=0,sz=0;for(let i=0;i<t.n;i++)if(c.label[i]===k){cells.push(i);const q=cellCentre(p,i);sx+=q[0];sy+=q[1];sz+=q[2];}
     const dx=sx/cells.length-origin[0],dy=sy/cells.length-origin[1],dz=sz/cells.length-origin[2];
     const delay=Math.sqrt(dx*dx+dy*dy+dz*dz)/RIPPLE+(hash(seed,p.id,cells[0],7)%1000)/1000*.14;
-    event.debris.push(debrisOf(p,cells,whole&&c.count===1?'piece':'fall',Math.floor(delay*1000)/1000));}
+    event.debris.push(debrisOf(p,cells,whole&&c.count===1?'piece':'fall',Math.floor(delay*1000)/1000));
+    // Where the section will land: the lowest cell of each column it spans (a few columns at most).
+    const low=new Map();for(const i of cells){const q=cellCentre(p,i),key=Math.floor(q[0]/CELL)+','+Math.floor(q[2]/CELL),o=low.get(key);if(!o||q[1]<o[1])low.set(key,q);}
+    const cols=[...low.values()].sort((a,b)=>a[0]-b[0]||a[2]-b[2]),every=Math.max(1,Math.ceil(cols.length/8));
+    drops.push({mat:p.mat,id:p.id,delay,cells:cells.length,cols:cols.filter((_,k)=>k%every===0)});}
   }
   for(const [p,lost] of falling){const c=p._c,t=TYPES[p.type];
    for(let i=0;i<t.n;i++)if(c.label[i]>=0&&S[p._n0+c.label[i]]<=0){clearBit(p.mask,i);if(p.dmg)p.dmg[i]=0;}
    touch(world,p);mark(world,event,p);}
+  if(depth<3&&drops.length)crush(world,origin,seed,event,drops,depth);
   event.debris.sort((a,b)=>a.delay-b.delay||a.id-b.id||a.cells[0]-b.cells[0]);
+ }
+ // Falling sections land on what is below them: each column straight down to the first standing cell, which takes a
+ // blow from the weight and the height of the fall (a stone floor dropped two storeys breaks the floor beneath it).
+ // What that breaks may in turn fall: up to three rounds. The crushed cells come away when the section arrives.
+ const DENSITY={thatch:.25,wood:.6,stone:2.4,metal:3.2};
+ function crush(world,origin,seed,event,drops,depth){
+  let broke=false;
+  for(const d of drops){const per=d.cells/d.cols.length;
+   for(const q of d.cols){const o=[q[0],q[1]-CELL/2-.01,q[2]],h=raycast(world,o,[0,-1,0],40);if(!h)continue;
+    const g=world.flat?0:world.ground(q[0],q[2]);if(h.point[1]<g-.05)continue;
+    const fall=o[1]-h.point[1];if(fall<1)continue;   // resting on it or a short drop, not falling onto it
+    const p=world.pieces.get(h.id),amount=Math.min(5000,DENSITY[d.mat]*per*(fall+.5)*28),before=event.debris.length;
+    if(!(amount>hpOf(p)*.08))continue;
+    const t=TYPES[p.type],off=t.off[p.rot];
+    if(damageCell(world,p,h.cell,amount,event,'crush'))broke=true;
+    for(let k=1;k<7;k++){const nb=NEIGHBOURS[k],j=localIndex(p,p.x+off[h.cell*3]+nb[0],p.y+off[h.cell*3+1]+nb[1],p.z+off[h.cell*3+2]+nb[2]);if(j>=0&&damageCell(world,p,j,amount/3,event,'crush'))broke=true;}
+    // Crushed cells let go when the falling section gets there.
+    const at=Math.floor((d.delay+Math.sqrt(2*fall/9.8))*1000)/1000;for(let k=before;k<event.debris.length;k++)event.debris[k].delay=at;
+    event.crushed=(event.crushed||0)+1;}}
+  if(broke)collapse(world,origin,seed,event,depth+1);
  }
  const debrisOf=(p,cells,kind,delay)=>({id:p.id,type:p.type,mat:p.mat,x:p.x,y:p.y,z:p.z,rot:p.rot,cells,kind,delay});
  // Record a changed piece in the event; a piece with no cells left that was not an outline is deleted.

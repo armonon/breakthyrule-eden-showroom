@@ -104,9 +104,25 @@ test('level 3: a link held by too few cells lets go',()=>{
   // The same at the ground: a wall standing on one cell of its base row falls.
   ({w,a}=build());const e2=F.apply(w,{t:'carve',id:a,cells:[0,1,2,3,4].map(u=>wallIndex(u,0))});
   assert.equal(w.pieces.size,0,'one base cell cannot carry two walls');assert.equal(e2.debris.filter(d=>d.kind==='piece').length,2);
-  // A small stub on one base cell does stand.
-  ({w,a}=build());F.apply(w,{t:'carve',id:a,cells:[1,2,3,4,5].flatMap(u=>[0,1,2,3,4,5].map(v=>wallIndex(u,v))).concat([wallIndex(0,3)])});
+  // A small stub on one base cell does stand (with nothing left above to fall on it: see the crush test).
+  ({w,a,b}=build());F.apply(w,{t:'remove',id:b});F.apply(w,{t:'carve',id:a,cells:[1,2,3,4,5].flatMap(u=>[0,1,2,3,4,5].map(v=>wallIndex(u,v))).concat([wallIndex(0,3)])});
   assert.equal(cellCount(w),3);
+});
+
+test('falling sections crush what they land on, and what that breaks falls too',()=>{
+  // Two stone floors carried by one stone wall, over a wooden floor on the ground. Take the wall away: the stone lands on the wood.
+  const scene=()=>{const w=F.createWorld(),low=put(w,'floor','wood',6,0,0,0),wall=put(w,'wall','stone',0,0,0,0);put(w,'floor','stone',0,6,0,0);put(w,'floor','stone',6,6,0,0);return {w,low,wall};};
+  const {w,low,wall}=scene(),before=F.popcount(w.pieces.get(low).mask);
+  const e=F.apply(w,{t:'remove',id:wall});
+  assert.ok(e.crushed>0,'something landed on something');
+  assert.ok((w.pieces.has(low)?F.popcount(w.pieces.get(low).mask):0)<before,'the floor below lost cells');
+  const crush=e.debris.filter(d=>d.kind==='crush');assert.ok(crush.length>0);
+  for(const d of crush)assert.ok(d.delay>.5,'crushed cells wait for what lands on them');
+  // The same operation on a second world gives the same result (followers and the server agree).
+  const v=scene();F.apply(v.w,{t:'remove',id:v.wall});assert.deepEqual(F.serialise(v.w),F.serialise(w));
+  // A short drop does nothing: a cell resting on another is not crushed.
+  const s=F.createWorld(),id=put(s,'wall','stone',0,0,0,0);
+  const e3=F.apply(s,{t:'carve',id,cells:[0,1,2,3,4,5].map(u=>wallIndex(u,3))});assert.ok(!e3.crushed);
 });
 
 test('a tower comes down when its base is blasted, rippling out from the blast',()=>{

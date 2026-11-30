@@ -239,7 +239,7 @@ function topple(b,cx,cz){
  const top=b.tier?b.tier.top:b.top,h=top-b.base,w=b.x1-b.x0,dp=b.z1-b.z0,mx=(b.x0+b.x1)/2,mz=(b.z0+b.z1)/2;
  const geo=new T.BoxGeometry(w,h,dp),shell=new T.Mesh(geo,shellMat);shell.position.set(mx,b.base+h/2,mz);world.add(shell);
  falling.push({shell,geo,b,h,t:0,mx,mz,w,dp});
- const fx=fort?.fx,debris=fort?.debris;
+ const fx=fort?.fx,debris=fort?.debris;fort?.sound?.('topple',[mx,b.base,mz],{h,w,d:dp});
  if(fx){fx.flash(mx,b.base+2,mz,2.4);for(let k=0;k<(phone?4:10);k++)fx.puff(b.x0+Math.random()*w,b.base+.5,b.z0+Math.random()*dp,3.2,'stone',phone?1:2);}
  if(debris){debris.groundNear(mx,mz,Math.max(w,dp)/2+12);const n=phone?16:70,seedB=(Math.imul(cx,73856093)^Math.imul(cz,19349663))>>>0;
   for(let k=0;k<n;k++){const u=Math.random(),v=Math.random(),y=b.base+h*(.55+.45*Math.random()),x=b.x0+u*w,z=b.z0+v*dp,ox=(u-.5)*2,oz=(v-.5)*2;
@@ -250,6 +250,8 @@ function updateFalling(dt){
  for(let i=falling.length-1;i>=0;i--){const f=falling[i];f.t+=dt;const k=Math.min(1,f.t/2.6),drop=k*k*f.h;
   f.shell.position.y=f.b.base+f.h/2-drop;f.shell.rotation.z=Math.sin(f.t*9)*.012*(1-k);f.shell.rotation.x=Math.sin(f.t*7.3)*.01*(1-k);
   if(fort&&Math.random()<dt*(phone?6:18))fort.fx.puff(f.b.x0+Math.random()*f.w,f.b.base+.3+Math.random()*2,f.b.z0+Math.random()*f.dp,3.5,'stone',1);
+  // Standing on it or beside it while it comes down: falling stone and the roof going from under your feet.
+  if(fort&&k<.85&&pos.x>f.b.x0-2&&pos.x<f.b.x1+2&&pos.z>f.b.z0-2&&pos.z<f.b.z1+2&&pos.y<f.b.base+f.h+3)fort.hurt(dt*48,'debris');
   if(k>=1){world.remove(f.shell);f.geo.dispose();falling.splice(i,1);}}
 }
 function hostSolids(x,z,r){const out=[];nearBuildings(x,z,b=>{if(Math.abs((b.x0+b.x1)/2-x)>r+40||Math.abs((b.z0+b.z1)/2-z)>r+40)return;boxesOf(b).forEach((q,i)=>out.push({id:'b:'+b.id+(i?':'+i:''),box:q}));});return out;}
@@ -257,7 +259,8 @@ const fortCode=((seed>>>0)&0xffffff).toString(16).toUpperCase().padStart(6,'0'),
 fort=G.createFortLayer({T,parent:world,camera,renderer,phone,shadows:false,Q,seed,groundAt,ruleGround:gen.surface,flatGround:false,tint:NIGHT.clone().multiplyScalar(2.6),
  outside:()=>({walls:collision.walls,surfaces:hostSurfaces(),rev:collision.rev}),outsideRay,hostSolids,onBlast,
  onOutsideHit(hit){if(hit.building)fort.status('Bullets barely mark it. Rockets and charges bring it down.');},
- player:{pos,yaw:()=>yaw,pitch:()=>pitch,nudgePitch:d=>{pitch=Math.min(1.3,pitch+d);},parkour,motion,held},
+ player:{pos,vel,yaw:()=>yaw,pitch:()=>pitch,nudgePitch:d=>{pitch=Math.min(1.3,pitch+d);},parkour,motion,held,
+  respawn(){const y=groundAt(sx,sz)+1.75,d=new T.Vector3(sx-pos.x,y-pos.y,sz-pos.z);pos.add(d);aim.add(d);vel.set(0,0,0);}},
  saveKey:()=>fort?.lab.net&&fort.lab.net.state!=='local'?null:'open-world-fort:'+seed,
  fortApi:worldApi+'/fort',autoRoom:Q.get('server')==='0'||Q.get('fort')==='local'?null:fortCode,
  ui:{help:$('help'),status:$('status'),tools:$('tools'),options:$('options')}});

@@ -315,7 +315,7 @@ const expedition = createExpeditionService({storageDir:args['expedition-memory']
 // The open world keeps only what players changed; the map itself comes from the seed (server/open-world.mjs).
 const openWorld = createOpenWorldService({directory:path.join(DATA,'open-world')});
 // Forts in the open world: one shared fort world per seed, built on that seed's own ground (server/open-world-fort.mjs).
-const openForts = createOpenWorldForts({directory:path.join(DATA,'open-world'),runtime:openWorld.runtime});
+const openForts = createOpenWorldForts({directory:path.join(DATA,'open-world'),runtime:openWorld.runtime,buildingBoxes:openWorld.buildingBoxes});
 setInterval(()=>{try{openForts.tick();}catch(error){console.error('Open world fort tick failed:',error.message);}},100).unref();
 setInterval(()=>{try{expedition.tick();}catch(error){console.error('Expedition checkpoint failed; service stopped accepting commands:',error.message);}},1000/60).unref();
 

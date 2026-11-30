@@ -23,7 +23,11 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b1618;font:13px/1.45
 #pads{position:fixed;right:12px;bottom:96px;display:none;grid-template-columns:repeat(2,64px);gap:10px}
 #pads button{width:64px;height:64px;border-radius:50%;font:inherit;font-size:11px;color:#fff;background:rgba(10,14,18,.5);border:1px solid rgba(255,255,255,.35);touch-action:none}
 #pads button.down{background:rgba(255,255,255,.4)}
-@media (pointer:coarse){#help{display:none}#hud{font-size:10px;padding:5px 7px}#pads{display:grid}#bar button{padding:5px 7px;min-height:38px}}
+@media (pointer:coarse){#help{display:none}#hud{font-size:10px;padding:5px 7px}#pads{display:grid}#bar button{padding:5px 7px;min-height:38px;flex:none}
+ /* Phones: the tools stay one row at the bottom; the options (piece types, materials) go to the top corner, so they never cover the crosshair. */
+ #bar{left:8px;right:8px;transform:none;max-width:none}#tools{flex-wrap:nowrap;overflow-x:auto;max-width:100%;justify-content:safe center;scrollbar-width:none}
+ #options{position:fixed;top:8px;right:8px;max-width:calc(50vw - 16px);justify-content:flex-end}}
+@media (pointer:coarse) and (orientation:portrait){#options{top:64px;left:8px;max-width:none;justify-content:center}#tools{flex-wrap:wrap}#pads{bottom:150px}#fort-health{bottom:calc(env(safe-area-inset-bottom,0px) + 142px)!important}}
 body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 </style>
  <script defer src="/deployment.js"></script>
@@ -59,8 +63,10 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
  <script defer src="/fort-combat.js"></script>
  <script defer src="/fort-layer.js"></script>
  <script defer src="/fort-build.js"></script>
+ <script defer src="/fort-figure.js"></script>
  <script defer src="/fort-net.js"></script>
  <script defer src="/fort-siege.js"></script>
+ <script defer src="/fort-audio.js"></script>
  <script defer src="/open-world.js"></script>
 </head><body>
 <div id="scene"></div>

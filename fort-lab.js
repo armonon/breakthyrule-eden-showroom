@@ -46,7 +46,8 @@ const forward=()=>[Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*M
 /* ------------------------------------------------------------- the fort */
 // Building, weapons, debris and the plug-ins live in fort-layer.js; this page is their scene and player.
 const layer=G.createFortLayer({T,parent:scene,camera,renderer,phone,shadows:SHADOWS,Q,seed:+(Q.get('seed')||7),groundAt,ruleGround:hostWorld.groundAt||null,outside,
- player:{pos,yaw:()=>yaw,pitch:()=>pitch,nudgePitch:d=>{pitch=Math.min(1.3,pitch+d);},parkour,motion,held},
+ player:{pos,vel,yaw:()=>yaw,pitch:()=>pitch,nudgePitch:d=>{pitch=Math.min(1.3,pitch+d);},parkour,motion,held,
+  respawn(){const d=new T.Vector3(start[0]-pos.x,groundAt(start[0],start[1])+1.75-pos.y,start[1]-pos.z);pos.add(d);aim.add(d);vel.set(0,0,0);}},
  saveKey:Q.get('fresh')==='1'||AUTO||Q.get('room')?null:'fort-lab-world-v1',ui:{help:document.getElementById('help'),status:document.getElementById('status'),tools:document.getElementById('tools'),options:document.getElementById('options')}});
 const {world,render,debris,fx,actor}=layer;
 {const map=render.groundTexture();map.repeat.set(90,90);groundPlane.material.map=map;groundPlane.material.needsUpdate=true;}

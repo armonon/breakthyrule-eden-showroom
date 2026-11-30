@@ -920,7 +920,7 @@ combat=window.createCombat?.({T,scene,camera,renderer,stage,sky:garden.sky,fill,
  placePlayer(x,z,lx,lz){if(expedition?.active())expedition.leave();followResident=null;stage.classList.remove('resident-view');motion.reset();walkVelocity.set(0,0,0);freeView();targetPosition.set(x,1.75+groundHeight(new T.Vector3(x,0,z)),z);targetAim.set(lx,targetPosition.y,lz);camera.position.copy(targetPosition);aim.copy(targetAim);camera.fov=70;camera.updateProjectionMatrix();camera.lookAt(aim);requestDraw();},
  movement:()=>({sprinting:sprintNow,airborne:motion.inspect().airborne,crouch:movement.crouchAmount||0}),cancelSprint(){if(sprintNow)sprintCut=true;},
  // Body camera (Beyond Eden): the weapon aims freely inside the frame; a shot clips the picture for a moment.
- freeAim:()=>bodycam.aim()&&bodycam.active(),onMuzzleFlash(id){if(bodycam.active())post.flash(id==='pump'||id==='sniper'?1:id==='rifle'?.85:.7);},
+ freeAim:()=>bodycam.aim()&&bodycam.active(),onMuzzleFlash(id){if(bodycam.active())post.flash(id==='pump'||id==='sniper'||id==='rocket'?1:id==='rifle'?.85:.7);},
  keepLock:()=>matchMedia('(pointer: fine)').matches,
  hitStop
 });

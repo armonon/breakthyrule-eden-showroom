@@ -11,63 +11,135 @@
 // changes. Falling groups get their own closed mesh (groupMesh). Dust, chips and flashes are one Points object.
 (function(root){
 root.createFortRenderer=function({T,scene,world,phone=false,shadows=false}){
- const F=root.FortRules,CELL=F.CELL,TILE=24,JITTER=.36,UV=1/2.6;
+ const F=root.FortRules,CELL=F.CELL,TILE=24,JITTER=.36,UV=1/2;
  const rng=seed=>{let a=seed>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};};
 
  /* --------------------------------------------------------------- textures */
- const SIZE=phone?256:512;
+ // Every texture tiles and covers 2 m of wall (UV), drawn on a canvas once at start: 512 px, 256 px on phones.
+ // Light is baked in from above (canvas top is up on a wall): edges catch light on top, shadow underneath.
+ const SIZE=phone?256:512,S=SIZE,PX=S/512;
  function canvas(){const c=document.createElement('canvas');c.width=c.height=SIZE;return c;}
  function finish(c){const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=T.SRGBColorSpace;t.anisotropy=phone?1:4;return t;}
- // Rubble masonry: small irregular stones (a wrapped Voronoi pattern, flattened so they lie in rough beds) with thin
- // mortar between, so it tiles and has no courses to line up with the cells.
+ // Smooth wrapped value noise in 0..1, cx by cy cells across the tile (stretch it by making them differ).
+ function smooth(cx,cy,salt){
+  const grid=new Float32Array(cx*cy),out=new Float32Array(S*S);
+  for(let j=0;j<cy;j++)for(let i=0;i<cx;i++)grid[i+cx*j]=(F.hash(i,j,salt,8)&1023)/1023;
+  for(let y=0;y<S;y++){const fy=y*cy/S,j=Math.floor(fy),j1=(j+1)%cy;let b=fy-j;b=b*b*(3-2*b);
+   for(let x=0;x<S;x++){const fx=x*cx/S,i=Math.floor(fx),i1=(i+1)%cx;let a=fx-i;a=a*a*(3-2*a);
+    out[y*S+x]=(grid[i+cx*j]*(1-a)+grid[i1+cx*j]*a)*(1-b)+(grid[i+cx*j1]*(1-a)+grid[i1+cx*j1]*a)*b;}}
+  return out;
+ }
+ const grain=(x,y,salt)=>(F.hash(x,y,salt,4)&255)/255;
+ const clamp255=v=>v<0?0:v>255?255:v;
+ // Widths that add up to the tile: n parts, each 1 to 1+spread times the narrowest.
+ const split=(n,spread,r)=>{const w=[];for(let i=0;i<n;i++)w.push(1+r()*spread);const s=w.reduce((a,b)=>a+b,0);let x=0;return w.map(v=>{const a=x;x+=v/s*S;return [a,x];});};
+ // Cut stone: courses of ashlar blocks in a running bond with sunk mortar joints. Each block has its own tone and
+ // warmth, a bevelled arris (lit on top, shadowed below), chipped corners, speckle, pitting and rain streaks.
  function stoneTexture(){
-  const c=canvas(),g=c.getContext('2d'),img=g.createImageData(SIZE,SIZE),d=img.data,GX=9,GY=15,r=rng(11),sx=[],sy=[],tone=[],warm=[];
-  for(let i=0;i<GX*GY;i++){sx.push((i%GX+.1+r()*.8)/GX);sy.push((Math.floor(i/GX)+.15+r()*.7)/GY);tone.push(.84+r()*.2);warm.push(r()*.07-.035);}
-  const TAU=Math.PI*2;
-  for(let y=0;y<SIZE;y++)for(let x=0;x<SIZE;x++){
-   const u=x/SIZE,v=y/SIZE,cx=Math.floor(u*GX),cy=Math.floor(v*GY);let d1=9,d2=9,id=0;
-   for(let oy=-2;oy<=2;oy++)for(let ox=-1;ox<=1;ox++){const i=((cy+oy+GY)%GY)*GX+(cx+ox+GX)%GX;let dx=sx[i]-u,dy=sy[i]-v;dx-=Math.round(dx);dy-=Math.round(dy);
-    const dd=dx*dx+dy*dy*2.4;if(dd<d1){d2=d1;d1=dd;id=i;}else if(dd<d2)d2=dd;}
-   const edge=Math.sqrt(d2)-Math.sqrt(d1),m=edge<.004?0:edge<.016?(edge-.004)/.012:1;
-   const grain=((F.hash(x,y,5,1)&255)/255-.5)*.13+((F.hash(x>>2,y>>2,6,2)&255)/255-.5)*.07;
-   const weather=.05*Math.sin(TAU*(u+v*.5))*Math.sin(TAU*(v*2-u))+.04*Math.sin(TAU*(u*3+.2))*Math.sin(TAU*v);
-   const t=(tone[id]+grain+weather-Math.sqrt(d1)*.5)*(.6+.4*m),o=(y*SIZE+x)*4,w=warm[id];
-   d[o]=Math.min(255,158*t*(1+w));d[o+1]=Math.min(255,153*t);d[o+2]=Math.min(255,143*t*(1-w));d[o+3]=255;}
+  const c=canvas(),g=c.getContext('2d'),img=g.createImageData(S,S),d=img.data,r=rng(11);
+  const rows=split(5,.45,r).map(([y0,y1],k)=>{const start=r()*S,blocks=split(3+(r()<.5?1:0),.6,r),blk=new Int8Array(S),dl=new Float32Array(S),dr=new Float32Array(S);
+   for(let x=0;x<S;x++){const xs=(x-start+S*2)%S;let b=0;while(b<blocks.length-1&&xs>=blocks[b][1])b++;blk[x]=b;dl[x]=xs-blocks[b][0];dr[x]=blocks[b][1]-xs;}
+   return {y0,y1,blk,dl,dr,tone:blocks.map(()=>.86+r()*.2),warm:blocks.map(()=>r()*.1-.05),round:blocks.map(()=>.5+r()),k};});
+  const wear=smooth(26,26,3),patch=smooth(4,4,4),face=smooth(14,14,5),mottle=smooth(44,44,10),streak=smooth(20,4,6),MW=2.6*PX+.4;
+  let row=0;
+  for(let y=0;y<S;y++){while(y>=rows[row].y1)row++;const R=rows[row],dt=y-R.y0,db=R.y1-y,h=R.y1-R.y0;
+   for(let x=0;x<S;x++){const i=y*S+x,o=i*4,b=R.blk[x],dl=R.dl[x],dr=R.dr[x],dx=Math.min(dl,dr),dy=Math.min(dt,db),f=grain(x,y,7);
+    const e=MW*(.6+1.5*wear[i])+(f>.94?MW*.7:0),rr=MW*2.6*R.round[b];
+    const sd=dx<rr&&dy<rr?rr-Math.hypot(rr-dx,rr-dy):Math.min(dx,dy),q=sd-e;
+    if(q<0){// mortar, sunk: darker under the block above it
+     const m=(.62+wear[i]*.2+(f-.5)*.16)*(dt<db?.78:1)*(q>-1.2?.85:1);
+     d[o]=clamp255(132*m);d[o+1]=clamp255(125*m);d[o+2]=clamp255(111*m);d[o+3]=255;continue;}
+    let t=R.tone[b]+(face[i]-.5)*.14+(mottle[i]-.5)*.1+(patch[i]-.5)*.12+(f-.5)*.12;
+    const sp=grain(x,y,8);if(sp>.975)t-=.2;else if(sp<.02)t+=.12;
+    if(wear[i]>.72&&grain(x>>1,y>>1,9)>.6)t-=.1; // pitting
+    const bw=MW*2.4;if(q<bw){const k=1-q/bw,near=Math.min(dt,db,dl,dr);t+=near===dt?.17*k:near===db?-.24*k:near===dl?.06*k:-.13*k;}
+    t*=1.04-.09*dt/h; // a block's face turns slightly from the sky toward its foot
+    t*=1-Math.max(0,streak[i]-.55)*.3*(.3+dt/h);
+    const w=R.warm[b]+(patch[i]-.5)*.05;
+    d[o]=clamp255(156*t*(1+w));d[o+1]=clamp255(150*t);d[o+2]=clamp255(139*t*(1-w*1.3));d[o+3]=255;}}
   g.putImageData(img,0,0);return finish(c);
  }
+ // Nail head with a rust bloom and a short run of rust below it.
+ function nail(g,x,y,rad,r){
+  let grad=g.createRadialGradient(x,y,0,x,y,rad*3.2);grad.addColorStop(0,'rgba(92,48,20,.38)');grad.addColorStop(1,'rgba(92,48,20,0)');g.fillStyle=grad;g.fillRect(x-rad*3.2,y-rad*3.2,rad*6.4,rad*6.4);
+  if(r()<.6){const len=S*(.015+r()*.05);grad=g.createLinearGradient(0,y,0,y+len);grad.addColorStop(0,'rgba(88,44,18,.32)');grad.addColorStop(1,'rgba(88,44,18,0)');g.fillStyle=grad;g.fillRect(x-rad*.55,y,rad*1.1,len);}
+  g.fillStyle='rgba(0,0,0,.4)';g.beginPath();g.arc(x+rad*.25,y+rad*.3,rad*1.05,0,6.3);g.fill();
+  g.fillStyle='#34302c';g.beginPath();g.arc(x,y,rad,0,6.3);g.fill();
+  g.fillStyle='rgba(255,240,220,.3)';g.beginPath();g.arc(x-rad*.3,y-rad*.35,rad*.42,0,6.3);g.fill();
+ }
+ // Boards standing side by side, 8 to the tile (about 25 cm): growth rings drawn across each board and bent round
+ // its knots, fibre streaks along it, dark seams between boards, a butt joint where two boards meet over a batten,
+ // and nails along the two battens.
  function woodTexture(){
-  const c=canvas(),g=c.getContext('2d'),r=rng(23),S=SIZE;g.fillStyle='#6b4a2c';g.fillRect(0,0,S,S);
-  let x=0;while(x<S){const w=Math.min(S-x,S*(.1+r()*.1)),l=34+r()*16;
-   g.fillStyle=`hsl(${24+r()*10},${38+r()*14}%,${l}%)`;g.fillRect(x,0,w,S);
-   for(let k=0;k<26;k++){const gx=x+r()*w;g.strokeStyle=`rgba(${r()<.5?30:210},${r()<.5?18:170},${r()<.5?8:120},${.05+r()*.12})`;g.lineWidth=.6+r()*1.6;
-    g.beginPath();g.moveTo(gx,0);g.bezierCurveTo(gx+r()*6-3,S*.3,gx+r()*6-3,S*.7,gx,S);g.stroke();}
-   if(r()<.6){const ky=r()*S,kx=x+w*(.25+r()*.5),kr=3+r()*5;g.fillStyle='rgba(40,24,12,.55)';g.beginPath();g.ellipse(kx,ky,kr*.7,kr,0,0,6.3);g.fill();}
-   const ey=r()*S;g.fillStyle='rgba(20,12,6,.6)';g.fillRect(x,ey,w,Math.max(1.5,S/256));
-   g.fillStyle='rgba(18,10,5,.75)';g.fillRect(x+w-Math.max(1.5,S/200),0,Math.max(1.5,S/200),S);x+=w;}
+  const c=canvas(),g=c.getContext('2d'),img=g.createImageData(S,S),d=img.data,r=rng(23);
+  const battens=[S*.2,S*.7],planks=split(8,.4,r).map(([x0,x1])=>({x0,x1,w:x1-x0,rings:6+r()*8,phase:r()*9,tone:.84+r()*.26,hue:r()*.12-.06,grey:r()*.25,
+   joint:battens[r()<.5?0:1]+(r()-.5)*S*.01,knots:Array.from({length:r()<.35?0:r()<.7?1:2},()=>({x:0,y:r()*S,rk:S*(.008+r()*.012),fx:.2+r()*.6}))}));
+  for(const p of planks)for(const k of p.knots)k.x=p.x0+p.w*k.fx;
+  const pOf=new Int8Array(S);let pi=0;for(let x=0;x<S;x++){while(x>=planks[pi].x1)pi++;pOf[x]=pi;}
+  const warp=smooth(4,5,21),fibre=smooth(S/4,5,22),stain=smooth(5,4,24),GAP=Math.max(1,1.6*PX);
+  for(let y=0;y<S;y++)for(let x=0;x<S;x++){const i=y*S+x,o=i*4,p=planks[pOf[x]],lx=(x-p.x0)/p.w,el=x-p.x0,er=p.x1-x;
+   let s=p.phase+lx*p.rings+(warp[i]-.5)*1.6,knot=1;
+   for(const k of p.knots){const dx=x-k.x;let dy=y-k.y;dy-=Math.round(dy/S)*S;s+=1.7*Math.exp(-(dx*dx+dy*dy*.1)/(k.rk*k.rk*7));
+    const dk=Math.hypot(dx,dy*.8)/k.rk;if(dk<1)knot=.42+.14*Math.sin(dk*11)+.1*dk;else if(dk<1.35)knot=.75+.25*(dk-1)/.35;}
+   const a=.5+.5*Math.cos(6.2832*s),line=a*a*a*a*a*a;
+   let t=p.tone*(1-.2*line-.07*a+(fibre[i]-.5)*.32+(grain(x,y,25)-.5)*.08)*knot*(.88+.24*stain[i]);
+   // seams between boards, bevelled; the joint where two board ends meet
+   if(el<GAP||er<GAP)t*=.28;else{if(el<GAP*3)t*=1+.1*(1-el/(GAP*3));if(er<GAP*3.5)t*=1-.2*(1-er/(GAP*3.5));}
+   let dj=y-p.joint;dj-=Math.round(dj/S)*S;if(Math.abs(dj)<GAP*.8)t*=.3;else if(dj>0&&dj<GAP*4)t*=.82+.18*dj/(GAP*4);else if(dj<0&&dj>-GAP*2)t*=1.06;
+   const grey=Math.min(.6,p.grey+Math.max(0,stain[i]-.6)*.8),R=(124*(1+p.hue))*(1-grey)+104*grey,G=88*(1-grey)+99*grey,B=(56*(1-p.hue))*(1-grey)+90*grey;
+   d[o]=clamp255(R*t);d[o+1]=clamp255(G*t);d[o+2]=clamp255(B*t);d[o+3]=255;}
+  g.putImageData(img,0,0);
+  const rad=Math.max(1.2,2.6*PX);
+  for(const p of planks){for(const y of battens)for(const f of [.27,.73])nail(g,p.x0+p.w*(f+(r()-.5)*.08),y+(r()-.5)*S*.006+(Math.abs(y-p.joint)<S*.02?(y<p.joint?-1:1)*S*.016:0),rad,r);}
   return finish(c);
  }
+ // Thatch: six overlapping courses of straw tied in bundles. Each course is drawn above the one below it, its loose
+ // ends hanging over that course's tops and throwing a shadow on it.
  function thatchTexture(){
-  const c=canvas(),g=c.getContext('2d'),r=rng(37),S=SIZE;g.fillStyle='#a58a4a';g.fillRect(0,0,S,S);
-  for(let band=0;band<4;band++){const y0=band*S/4,grad=g.createLinearGradient(0,y0,0,y0+S/4);grad.addColorStop(0,'rgba(40,28,10,.5)');grad.addColorStop(.3,'rgba(40,28,10,0)');g.fillStyle=grad;g.fillRect(0,y0,S,S/4);}
-  for(let k=0;k<(phone?1600:5200);k++){const x=r()*S,y=r()*S,len=S*(.05+r()*.11);g.strokeStyle=`hsla(${38+r()*14},${40+r()*25}%,${38+r()*34}%,${.35+r()*.4})`;g.lineWidth=.7+r()*1.3;
-   g.beginPath();g.moveTo(x,y);g.lineTo(x+r()*5-2.5,y+len);g.stroke();if(y+len>S){g.beginPath();g.moveTo(x,y-S);g.lineTo(x,y+len-S);g.stroke();}}
+  const c=canvas(),g=c.getContext('2d'),r=rng(37),ROWS=6,h=S/ROWS,late=[];
+  g.fillStyle='#4a3a1c';g.fillRect(0,0,S,S);g.lineCap='round';
+  const stroke=(x0,y,len,lean,col,wd)=>{const x=(x0%S+S)%S;for(const ox of x<S*.06?[0,S]:x>S*.94?[0,-S]:[0]){g.strokeStyle=col;g.lineWidth=wd;g.beginPath();g.moveTo(x+ox,y);g.quadraticCurveTo(x+ox+lean*.3,y+len*.55,x+ox+lean,y+len);g.stroke();}};
+  const per=phone?300:780;
+  for(let k=ROWS-1;k>=0;k--){
+   const y0=k*h,bundles=[];const bx0=r()*S;let bx=bx0;while(bx<bx0+S){const bw=S*(.07+r()*.05);bundles.push({x:bx+bw/2,w:bw,tone:r()*14-7,hue:r()*6-3});bx+=bw;}
+   for(let pass=0;pass<2;pass++)for(let n=0;n<per/2;n++){const bd=bundles[Math.floor(r()*bundles.length)],x=bd.x+(r()-.5)*bd.w,len=h*(1.15+r()*.35),lean=(x-bd.x)*.25+(r()-.5)*5*PX,
+     l=(pass?44:30)+r()*(pass?22:16)+bd.tone,col=`hsla(${40+bd.hue+r()*9},${38+r()*24}%,${l}%,${.6+r()*.35})`,wd=(.8+r()*1.3)*PX*1.6,y=y0-h*.08+r()*h*.1;
+    stroke(x,y,len,lean,col,wd);if(y+len>S)late.push([x,y-S,len,lean,col,wd]);}
+   // the course above hangs over this one: shade where its ends lie
+   const sy=y0+h*.22,grad=g.createLinearGradient(0,sy,0,sy+h*.4);grad.addColorStop(0,'rgba(28,18,6,.62)');grad.addColorStop(1,'rgba(28,18,6,0)');g.fillStyle=grad;g.fillRect(0,sy,S,h*.4);
+  }
+  for(const a of late)stroke(...a);
   return finish(c);
  }
+ // Metal: riveted steel plates, staggered, with a brushed grain, rust where water gathers at the plates' feet,
+ // runs of rust from the rivets and grime streaks down from the seams.
  function metalTexture(){
-  const c=canvas(),g=c.getContext('2d'),r=rng(51),S=SIZE;g.fillStyle='#5b6068';g.fillRect(0,0,S,S);
-  for(let k=0;k<900;k++){g.strokeStyle=`rgba(${r()<.5?255:0},${r()<.5?255:0},${r()<.5?255:0},${.02+r()*.05})`;g.lineWidth=.6;const x=r()*S,y=r()*S;g.beginPath();g.moveTo(x,y);g.lineTo(x+r()*40-20,y+r()*6-3);g.stroke();}
-  for(let k=0;k<26;k++){const x=r()*S,y=r()*S,rad=S*(.02+r()*.07),grad=g.createRadialGradient(x,y,0,x,y,rad);grad.addColorStop(0,`rgba(${120+r()*40},${58+r()*20},24,.5)`);grad.addColorStop(1,'rgba(120,60,24,0)');g.fillStyle=grad;g.fillRect(x-rad,y-rad,rad*2,rad*2);}
-  for(let i=0;i<2;i++){const q=i*S/2;g.fillStyle='rgba(15,17,20,.75)';g.fillRect(q,0,Math.max(2,S/170),S);g.fillRect(0,q,S,Math.max(2,S/170));g.fillStyle='rgba(255,255,255,.14)';g.fillRect(q+Math.max(2,S/170),0,1,S);g.fillRect(0,q+Math.max(2,S/170),S,1);
-   for(let k=0;k<8;k++){const p=(k+.5)*S/8;for(const [x,y] of [[q+S*.03,p],[p,q+S*.03]]){g.fillStyle='#2b2e33';g.beginPath();g.arc(x,y,S/110,0,6.3);g.fill();g.fillStyle='rgba(255,255,255,.35)';g.beginPath();g.arc(x-S/400,y-S/400,S/260,0,6.3);g.fill();}}}
+  const c=canvas(),g=c.getContext('2d'),img=g.createImageData(S,S),d=img.data,r=rng(51),h=S/2;
+  const plates=[0,1].map(k=>({off:k?S/4:0,tone:[.9+r()*.16,.9+r()*.16],warm:[r()*.06,r()*.06]}));
+  const brush=smooth(4,Math.round(S/3),52),rust=smooth(7,7,53),grime=smooth(64,2,54),blot=smooth(16,16,55),GAP=Math.max(1,1.4*PX);
+  for(let y=0;y<S;y++){const k=y<h?0:1,P=plates[k],dt=y-k*h,db=(k+1)*h-y;
+   for(let x=0;x<S;x++){const i=y*S+x,o=i*4,xs=(x-P.off+S)%S,j=xs<h?0:1,dl=xs-j*h,dr=(j+1)*h-xs,e=Math.min(dl,dr,dt,db);
+    let t=P.tone[j]*(1+(brush[i]-.5)*.16+(grain(x,y,56)-.5)*.06+(blot[i]-.5)*.1);
+    if(e<GAP){t=.3;}else{const lip=GAP*2.5;if(dt<lip)t*=1.22-.1*dt/lip;else if(db<lip*1.6)t*=.68+.32*db/(lip*1.6);else if(dr<lip)t*=.85;else if(dl<lip)t*=1.07;
+     t*=1-.13*Math.max(0,1-e/(S*.05));}
+    t*=1-Math.max(0,grime[i]-.45)*.4*(.3+dt/h);
+    const rr=Math.min(1,Math.max(0,(rust[i]+dt/h*.22+(grain(x>>1,y>>1,57)-.5)*.16-.86)*4))*.8;
+    const w=P.warm[j],R=94*(1+w),G=99,B=108*(1-w);
+    d[o]=clamp255((R*(1-rr)+116*rr)*t);d[o+1]=clamp255((G*(1-rr)+70*rr)*t);d[o+2]=clamp255((B*(1-rr)+46*rr)*t);d[o+3]=255;}}
+  g.putImageData(img,0,0);
+  const rad=Math.max(1.3,3*PX),inset=S*.024,step=S/14;
+  const rivet=(x,y)=>{if(r()<.25){const len=S*(.03+r()*.08);for(const oy of y+len>S?[0,-S]:[0]){const grad=g.createLinearGradient(0,y+oy,0,y+oy+len);grad.addColorStop(0,'rgba(112,64,34,.38)');grad.addColorStop(1,'rgba(112,64,34,0)');g.fillStyle=grad;g.fillRect(x-rad*.6,y+oy,rad*1.2,len);}}
+   g.fillStyle='rgba(0,0,0,.45)';g.beginPath();g.arc(x+rad*.35,y+rad*.4,rad*1.1,0,6.3);g.fill();
+   g.fillStyle='#575c63';g.beginPath();g.arc(x,y,rad,0,6.3);g.fill();
+   g.fillStyle='rgba(255,255,255,.42)';g.beginPath();g.arc(x-rad*.35,y-rad*.35,rad*.45,0,6.3);g.fill();};
+  for(let k=0;k<2;k++)for(let j=0;j<2;j++){const x0=plates[k].off+j*h,y0=k*h;
+   for(let a=inset;a<h-inset/2;a+=step){rivet((x0+a)%S,y0+inset);rivet((x0+a)%S,y0+h-inset);}
+   for(let a=inset+step;a<h-inset-step/2;a+=step){rivet((x0+inset)%S,y0+a);rivet((x0+h-inset)%S,y0+a);}}
   return finish(c);
  }
  function groundTexture(){
   const c=canvas(),g=c.getContext('2d'),img=g.createImageData(SIZE,SIZE),d=img.data;
-  // Smooth wrapped noise: random values on a coarse grid, blended between.
-  const layer=(cells,salt)=>{const out=new Float32Array(SIZE*SIZE),step=SIZE/cells,val=(i,j)=>(F.hash((i+cells)%cells,(j+cells)%cells,salt,8)&1023)/1023;
-   for(let y=0;y<SIZE;y++)for(let x=0;x<SIZE;x++){const fx=x/step,fy=y/step,i=Math.floor(fx),j=Math.floor(fy);let a=fx-i,b=fy-j;a=a*a*(3-2*a);b=b*b*(3-2*b);
-    out[y*SIZE+x]=(val(i,j)*(1-a)+val(i+1,j)*a)*(1-b)+(val(i,j+1)*(1-a)+val(i+1,j+1)*a)*b;}return out;};
-  const big=layer(5,1),mid=layer(17,2),small=layer(61,3);
+  const big=smooth(5,5,1),mid=smooth(17,17,2),small=smooth(61,61,3);
   for(let i=0;i<SIZE*SIZE;i++){const fine=(F.hash(i%SIZE,Math.floor(i/SIZE),1,4)&255)/255,dirt=Math.max(0,Math.min(1,(big[i]*.6+mid[i]*.4-.56)*7)),t=.7+small[i]*.3+fine*.14+mid[i]*.12,o=i*4;
    d[o]=(84+dirt*38)*t;d[o+1]=(112-dirt*18)*t;d[o+2]=(56+dirt*10)*t;d[o+3]=255;}
   g.putImageData(img,0,0);return finish(c);
@@ -115,11 +187,11 @@ root.createFortRenderer=function({T,scene,world,phone=false,shadows=false}){
   for(const [a,c,e,i,j,k] of [[p0,p1,p2,0,1,2],[p0,p2,p3,0,2,3]]){if(normalOf(a,c,e,N)<1e-5)continue;const s=b.pos.length/3;
    pushVertex(b,a,N,q[i],q[i],q[i]);pushVertex(b,c,N,q[j],q[j],q[j]);pushVertex(b,e,N,q[k],q[k],q[k]);b.idx.push(s,s+1,s+2);}
  }
- function brokenFace(b,p0,p1,p2,p3,core,seed){
+ function brokenFace(b,p0,p1,p2,p3,core,seed,scale=1){
   if(normalOf(p0,p1,p2,M)<1e-5&&normalOf(p0,p2,p3,M)<1e-5)return;
   // A fan round a centre point pushed in or out, so the break is faceted instead of a flat cut
   // (mostly into the standing cell: a break is a hollow, and openings stay clear).
-  const h=F.hash(seed,91,17,3),push=.03-((h&255)/255)*.17,tone=.72+((h>>>8)&255)/255*.36;
+  const h=F.hash(seed,91,17,3),push=(.03-((h&255)/255)*.17)*scale,tone=.72+((h>>>8)&255)/255*.36;
   const c=[(p0[0]+p1[0]+p2[0]+p3[0])/4+M[0]*push,(p0[1]+p1[1]+p2[1]+p3[1])/4+M[1]*push,(p0[2]+p1[2]+p2[2]+p3[2])/4+M[2]*push],ring=[p0,p1,p2,p3];
   for(let k=0;k<4;k++){const a=ring[k],e=ring[(k+1)&3];if(normalOf(a,e,c,N)<1e-5)continue;const s=b.pos.length/3,t=tone*(.9+((h>>>(16+k*3))&7)/7*.2);
    pushVertex(b,a,N,core[0]*t,core[1]*t,core[2]*t);pushVertex(b,e,N,core[0]*t,core[1]*t,core[2]*t);pushVertex(b,c,N,core[0]*t*.9,core[1]*t*.9,core[2]*t*.9);b.idx.push(s,s+1,s+2);}
@@ -129,6 +201,52 @@ root.createFortRenderer=function({T,scene,world,phone=false,shadows=false}){
   const P=[[x0,y0,z0],[x1,y0,z0],[x1,y1,z0],[x0,y1,z0],[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]];
   for(const f of [[1,2,6,5],[0,4,7,3],[3,7,6,2],[0,1,5,4],[4,5,6,7],[0,3,2,1]]){normalOf(P[f[0]],P[f[1]],P[f[2]],N);const s=b.pos.length/3;
    for(const i of f)pushVertex(b,P[i],N,r,g,bl);b.idx.push(s,s+1,s+2,s,s+2,s+3);}
+ }
+ // Stairs: real steps instead of the slope's plane. Each column's top cell is cut into two half steps whose treads
+ // sit where the colliders put them (fort-rules.js: rise*(u+h/2+.25)+lift), so feet land on what is drawn. Built on a
+ // fine grid, 2 columns by 4 layers per cell, without jitter: a fine face is skin where it looks onto air (or the cut
+ // away part of a step), a broken face where it looks onto a cell that is missing, and nothing where the neighbour
+ // stands. Faces are merged per cell, face direction and layer, so a whole cell side is still one quad.
+ const FINE=[2,4,1];
+ function stepsInto(desc,draw,bufs,origin,closed,fresh){
+  const t=F.TYPES[desc.type],s=t.slope,W1=t.W+1,H1=t.H+1,hp=F.MATERIALS[desc.mat].hp,b=fresh(desc.mat),core=CORE[desc.mat],px=desc.x,py=desc.y,pz=desc.z;
+  const top=new Int8Array(t.W*t.D);
+  for(let w=0;w<t.D;w++)for(let u=0;u<t.W;u++){let v=t.H-1;while(v>=0&&!F.has(t.full,u+t.W*(w+t.D*v)))v--;top[u+t.W*w]=v;}
+  // The cell a fine voxel belongs to, or -1 for air (outside the piece, outside its shape, or above a tread).
+  const cellOf=(fu,fv,fw)=>{
+   if(fu<0||fv<0||fw<0||fu>=t.W*2||fv>=t.H*4||fw>=t.D)return -1;const u=fu>>1,v=fv>>2,i=u+t.W*(fw+t.D*v);if(!F.has(t.full,i))return -1;
+   if(v===top[u+t.W*fw]){const y1=s.rise*(u+(fu&1)/2+.25)+s.lift,n=Math.max(1,Math.min(4,Math.round((y1-v)*4)));if((fv&3)>=n)return -1;}
+   return i;};
+  // Damage per lattice corner as in buildCells, read back at any point by blending the eight corners round it.
+  let hurt=null;
+  if(desc.dmg){hurt=new Float32Array(W1*H1*(t.D+1));
+   for(let i=0;i<t.n;i++){const dm=desc.dmg[i];if(!(dm>0)||!F.has(draw,i))continue;const f=Math.min(1,dm/hp),u=t.cu[i],v=t.cv[i],w=t.cw[i];
+    for(let c=0;c<8;c++){const o=(u+(c&1))+W1*((v+((c>>1)&1))+H1*(w+(c>>2)));if(f>hurt[o])hurt[o]=f;}}}
+  const hurtAt=(U,V,Wd)=>{if(!hurt)return 0;const i=Math.min(t.W-1,Math.floor(U)),j=Math.min(t.H-1,Math.floor(V)),k=Math.min(t.D-1,Math.floor(Wd)),a=U-i,bb=V-j,c=Wd-k;let sum=0;
+   for(let n=0;n<8;n++){const di=n&1,dj=(n>>1)&1,dk=n>>2;sum+=hurt[(i+di)+W1*((j+dj)+H1*(k+dk))]*(di?a:1-a)*(dj?bb:1-bb)*(dk?c:1-c);}return sum;};
+  const toPos=(U,V,Wd)=>{let X,Z;switch(desc.rot){case 0:X=U;Z=Wd;break;case 1:X=t.D-Wd;Z=U;break;case 2:X=t.W-U;Z=t.D-Wd;break;default:X=Wd;Z=t.W-U;}
+   return [(px+X)*CELL-origin[0],(py+V)*CELL-origin[1],(pz+Z)*CELL-origin[2]];};
+  const kind=new Int8Array(8),lo=[0,0,0],hi=[0,0,0],cn=[0,0,0,0],shades=[1,1,1,1],q=[0,0,0];
+  for(let i=0;i<t.n;i++){if(!F.has(draw,i))continue;const base=[t.cu[i]*2,t.cv[i]*4,t.cw[i]];
+   for(let f=0;f<6;f++){const face=FACES[f],dir=[face[0],face[1],face[2]],nA=f>>1,ta=nA===0?1:0,tb=nA===2?1:2,NA=FINE[ta],NB=FINE[tb];
+    for(let layer=0;layer<FINE[nA];layer++){let any=false;
+     for(let bq=0;bq<NB;bq++)for(let aq=0;aq<NA;aq++){q[nA]=base[nA]+layer;q[ta]=base[ta]+aq;q[tb]=base[tb]+bq;let k=0;
+      if(cellOf(q[0],q[1],q[2])===i){const j=cellOf(q[0]+dir[0],q[1]+dir[1],q[2]+dir[2]);
+       if(!(j>=0&&F.has(draw,j))&&!(!closed&&f===3&&q[1]===0&&py<=0))k=j>=0?2:1;}
+      kind[aq+NA*bq]=k;if(k)any=true;}
+     if(!any)continue;
+     // Greedy merge: grow along a, then along b while the whole run matches.
+     for(let bq=0;bq<NB;bq++)for(let aq=0;aq<NA;aq++){const k=kind[aq+NA*bq];if(!k)continue;let a1=aq;while(a1+1<NA&&kind[a1+1+NA*bq]===k)a1++;
+      let b1=bq;grow:while(b1+1<NB){for(let x=aq;x<=a1;x++)if(kind[x+NA*(b1+1)]!==k)break grow;b1++;}
+      for(let y=bq;y<=b1;y++)for(let x=aq;x<=a1;x++)kind[x+NA*y]=0;
+      lo[nA]=(base[nA]+layer)/FINE[nA];hi[nA]=(base[nA]+layer+1)/FINE[nA];lo[ta]=(base[ta]+aq)/NA;hi[ta]=(base[ta]+a1+1)/NA;lo[tb]=(base[tb]+bq)/NB;hi[tb]=(base[tb]+b1+1)/NB;
+      const tpl=face[3],c=[];
+      // Treads and risers vary a little from step to step, like separately cut stones or boards.
+      const step=(f===2||f===1)?.93+((F.hash(desc.id|0,Math.floor(lo[0]*2),5,7)&255)/255)*.12:1;
+      for(let m=0;m<4;m++){const U=tpl[m*3]?hi[0]:lo[0],V=tpl[m*3+1]?hi[1]:lo[1],Wd=tpl[m*3+2]?hi[2]:lo[2];c.push(toPos(U,V,Wd));shades[m]=step*(1-.5*hurtAt(U,V,Wd));}
+      if(k===1)skinFace(b,c[0],c[1],c[2],c[3],shades);
+      else brokenFace(b,c[0],c[1],c[2],c[3],core,F.hash(desc.id|0,i,f*8+layer,t.index),Math.min(1,hi[ta]-lo[ta],hi[tb]-lo[tb]));}}}
+  }
  }
  const TEAM={red:[2.2,.35,.3],blue:[.35,.6,2.3],green:[.4,1.9,.5],gold:[2.3,1.8,.4]};
  // Append a set of cells of one piece to per-material buffers. desc = {type, mat, x, y, z, rot, dmg, open, team}.
@@ -145,6 +263,7 @@ root.createFortRenderer=function({T,scene,world,phone=false,shadows=false}){
    for(let i=0;i<t.n;i++){if(!F.has(mask,i))continue;const v=t.cv[i];boxInto(b,desc,.3,v,.3,.7,v+1,.7,origin,.8,.8,.8);if(v===5)top=true;}
    if(top)boxInto(fresh('thatch'),desc,.7,3.4,.44,4.4,5.8,.56,origin,c[0],c[1],c[2]);
    return;}
+  if(t.slope&&!t.slope.thick&&t.slope.rise>=1){stepsInto(desc,mask,bufs,origin,closed,fresh);return;}
   const L=lattice(t),hp=F.MATERIALS[desc.mat].hp,leafMat=desc.mat==='metal'?'metal':'wood',P=new Float32Array(L.length);
   let draw=mask;if(desc.open&&t.hasLeaf&&!closed)draw=mask.map((v,i)=>v&~t.leaf[i]);
   const px=desc.x,py=desc.y,pz=desc.z;

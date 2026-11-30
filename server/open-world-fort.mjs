@@ -7,13 +7,13 @@ import path from 'node:path';
 import {createFortService} from './fort.mjs';
 
 export const fortCodeFor=seed=>((seed>>>0)&0xffffff).toString(16).toUpperCase().padStart(6,'0');
-export function createOpenWorldForts({directory=null,runtime,maxSeeds=4}){
+export function createOpenWorldForts({directory=null,runtime,maxSeeds=4,buildingBoxes=null}){
  const services=new Map();
  function serviceFor(seed){
   let s=services.get(seed);if(s)return s;
   if(services.size>=maxSeeds){const err=new Error('Too many open worlds are running.');err.status=503;throw err;}
   const gen=runtime.generator(seed);
-  s=createFortService({storageDir:directory?path.join(directory,'fort-'+seed):null,groundAt:gen.surface,permanent:[fortCodeFor(seed)]});
+  s=createFortService({storageDir:directory?path.join(directory,'fort-'+seed):null,groundAt:gen.surface,permanent:[fortCodeFor(seed)],obstacles:buildingBoxes?(x,z,r)=>buildingBoxes(seed,x,z,r):null});
   services.set(seed,s);return s;
  }
  async function handle(req,res,url,readBody){

@@ -2,7 +2,7 @@
 /*
  * Eden combat system.
  *
- * Weapons: WITNESS 9mm pistol, JUDGMENT 12ga pump, CAIN felling axe, REVELATION C4.
+ * Weapons: WITNESS 9mm pistol, JUDGMENT 12ga pump, CAIN felling axe, REVELATION C4, JERICHO rocket launcher.
  * Models are built locally. Licensed recorded sound and effect resources are cached
  * during warm-up; procedural sound remains available if recordings fail to load.
  *
@@ -48,8 +48,12 @@
   {id:'smg',slot:5,name:'PSALM',kind:'.45 SMG',mag:30,interval:.068,auto:true,focusTime:.3,window:.35,dmg:15,ammo:'smg',range:70,hip:.05,aim:.012,heat:.004,rec:{z:.45,x:1.3,yaw:.03,pitch:.014},snd:'smg'},
   {id:'rifle',slot:6,name:'EXODUS',kind:'7.62 RIFLE',mag:30,interval:.1,auto:true,focusTime:.42,window:.3,dmg:17,ammo:'rifle',range:160,hip:.045,aim:.004,heat:.003,rec:{z:.75,x:2.1,yaw:.035,pitch:.022},snd:'rifle'},
   {id:'sniper',slot:7,name:'GENESIS',kind:'BOLT SNIPER',mag:5,interval:1.1,focusTime:.75,window:.45,dmg:95,ammo:'sniper',range:300,hip:.1,aim:0,scope:true,rec:{z:2.2,x:5.5,yaw:.03,pitch:.085},snd:'sniper'},
+  // The fort's rocket launcher (fort-combat.js FortCombat.ROCKET) as a carried weapon: one round in the tube, a flying
+  // rocket with a smoke trail that goes off on contact through the C4's explosion (and its onExplosion host hook).
+  // dmg/radius are the blast to people (falling off with distance, as C4); a direct hit adds half of dmg on top.
+  {id:'rocket',slot:8,name:'JERICHO',kind:'ROCKET LAUNCHER',mag:1,interval:.7,focusTime:.6,window:.4,dmg:140,radius:5,speed:46,drop:2.2,life:4.5,ammo:'rocket',range:200,hip:.03,aim:.004,rec:{z:2.6,x:4.2,yaw:.04,pitch:.07},snd:'rocket'},
   // Always with you (never dropped or looted): what comes up when you attack with empty hands.
-  {id:'fists',slot:8,name:'FISTS',kind:'BARE HANDS',mag:0,interval:.05,focusTime:1,window:1,dmg:20}
+  {id:'fists',slot:9,name:'FISTS',kind:'BARE HANDS',mag:0,interval:.05,focusTime:1,window:1,dmg:20}
  ];
  // Variants: other guns of the same class (same slot, ammo, loot table and bot behaviour; own model, name and feel).
  // Models in models/combat/variants (CC0, see models/combat/CREDITS.md), already in weapon space; points from
@@ -93,9 +97,9 @@
   const hudHost=stage.parentElement,mobile=o.mobile??matchMedia('(pointer:coarse)').matches,sceneryQuery=window.createNearestSceneryQuery(T);
   let touchMode=false,built=false,armed=false,locked=false,current=null,previous=null,lastTime=0,scoped=false,arsenal=null;
   let yaw=0,pitch=0,buttons={left:false,right:false},pendingFire=false;
-  const RECOIL_RECOVERY={pistol:[150,22,.25],smg:[190,26,.15],rifle:[135,21,.5],pump:[85,17,1.6],sniper:[65,15,2]};
+  const RECOIL_RECOVERY={pistol:[150,22,.25],smg:[190,26,.15],rifle:[135,21,.5],pump:[85,17,1.6],sniper:[65,15,2],rocket:[55,13,2.6]};
   const look={fovPulse:0,kickPitch:new Spring(120,16),kickYaw:new Spring(120,16),shake:0};
-  const stats={hits:0,trueShots:0,shots:0,bodyHits:0,headHits:0,kills:0};
+  const stats={hits:0,trueShots:0,shots:0,bodyHits:0,headHits:0,kills:0,blasts:0};
   let lastCamPos=null,speedSmoothed=0,bobPhase=0,verticalVel=0,lastY=0;
   let viewHemi=null,viewRim=null,fillBase=null,env,M,viewScene,viewCamera,sunView,world,fxGroup,flashLight,blastLight,raycaster,hud,audio=null;
   const models={},state={},particles=[],shells=[],decals=[],tracers=[],charges=[],targets=[],debris=[];
@@ -353,7 +357,7 @@
    }
    {const mk=()=>new T.Object3D();models.fists={holder:new T.Group(),model:new T.Group(),parts:{muzzle:mk(),sight:mk(),ejector:mk()},rig:RIG.axe,adsPos:null};}
    // Realistic-only guns: empty holders until combat-arms.js delivers the models.
-   for(const id of ['smg','rifle','sniper']){const holder=new T.Group();holder.visible=false;viewScene.add(holder);const mk=()=>new T.Object3D();models[id]={holder,model:new T.Group(),parts:{muzzle:mk(),sight:mk(),ejector:mk()},rig:{hip:[.13,-.15,-.27],hipRot:[0,0,0],sprint:[0,-.08,0],sprintRot:[-.3,.6,.3],ads:0},adsPos:null,pending:true};holder.add(models[id].model);}
+   for(const id of ['smg','rifle','sniper','rocket']){const holder=new T.Group();holder.visible=false;viewScene.add(holder);const mk=()=>new T.Object3D();models[id]={holder,model:new T.Group(),parts:{muzzle:mk(),sight:mk(),ejector:mk()},rig:{hip:[.13,-.15,-.27],hipRot:[0,0,0],sprint:[0,-.08,0],sprintRot:[-.3,.6,.3],ads:0},adsPos:null,pending:true};holder.add(models[id].model);}
    if(models.c4){models.c4.parts.remote.position.set(-.3,-.17,-.36);models.c4.parts.remote.rotation.set(.25,.35,-.05);models.c4.parts.remote.visible=false;viewScene.add(models.c4.parts.remote);}
   }
 
@@ -365,7 +369,9 @@
    axe:{hip:[.17,-.14,-.36],hipRot:[-.25,.25,.3],sprint:[.02,-.06,.04],sprintRot:[-.25,.3,.2],ads:0},
    smg:{hip:[.14,-.16,-.33],hipRot:[0,0,0],sprint:[.03,-.08,.04],sprintRot:[-.35,.7,.3],ads:.27},
    rifle:{hip:[.13,-.15,-.26],hipRot:[0,0,0],sprint:[.03,-.08,.04],sprintRot:[-.3,.7,.3],ads:.3},
-   sniper:{hip:[.13,-.15,-.26],hipRot:[0,0,0],sprint:[.03,-.08,.04],sprintRot:[-.3,.7,.3],ads:.1}
+   sniper:{hip:[.13,-.15,-.26],hipRot:[0,0,0],sprint:[.03,-.08,.04],sprintRot:[-.3,.7,.3],ads:.1},
+   // On the shoulder: the tube's back end runs past the lens, the optic comes to the eye.
+   rocket:{hip:[.17,-.2,-.4],hipRot:[0,.04,0],sprint:[.02,-.1,.05],sprintRot:[-.3,.55,.25],ads:.26}
   };
   // Put one realistic model (class base or a variant) in a class's holder and rebuild its parts and aim point.
   const baseGuns={},variants={},baseGrips={};
@@ -410,7 +416,7 @@
   function upgradeModels(){
    const R=armsRig;if(!R)return;
    if(R.arms){viewScene.add(R.arms.group);R.arms.group.visible=armed;}
-   for(const id of ['pistol','pump','axe','smg','rifle','sniper']){
+   for(const id of ['pistol','pump','axe','smg','rifle','sniper','rocket']){
     const w=R.weapons[id],m=models[id];if(!w||!m)continue;
     baseGuns[id]=w;wireGun(id,variants[id]?null:w);
     if(variants[id])applyVariant(id,variants[id]);
@@ -754,6 +760,68 @@
    const r=models.c4.parts;state.c4press=lastTime;r.remoteLed.material.emissiveIntensity=6;sfx.beep();
    live.forEach((c,i)=>{c.done=true;setTimeout(()=>explode(c),260+i*140);});
   }
+  /* ------------------------------------------------------------ rockets (JERICHO) */
+  // A rocket flies from the muzzle toward what the crosshair is on, drops a little (W.drop m/s²), trails smoke and goes
+  // off on the first thing it meets (scenery, or a person through the host's shotHook), or in the air after W.life s.
+  const rockets=[],rkNegZ=new T.Vector3(0,0,-1),rkStep=new T.Vector3(),rkDir=new T.Vector3();
+  function rocketBody(){
+   const g=new T.Group(),src=models.rocket?.parts.round;
+   if(src){const c=src.clone(true);c.position.set(0,0,0);c.rotation.set(0,0,0);c.visible=true;g.add(c);}
+   else{const m=new T.Mesh(new T.ConeGeometry(.05,.3,16),M.steelDark);m.rotation.x=-Math.PI/2;g.add(m);}
+   g.traverse(x=>{x.userData.noHit=true;if(x.isMesh){x.castShadow=false;x.frustumCulled=false;}});return g;
+  }
+  function fireRocket(w,s){
+   if(s.action)return;
+   if(models.rocket.pending){hud.toast('LOADING '+w.name+'…');return;}
+   if(s.ammo<=0){sfx.dry();s.lastFire=lastTime;hud.toast(reserveOf(w)>0?'EMPTY · '+controlHint('reload','R'):'NO ROCKETS');return;}
+   s.ammo--;s.lastFire=lastTime;stats.shots++;o.onAction?.('shoot',w.id,.25);
+   const m=models.rocket;m.holder.updateMatrixWorld(true);
+   const muzzle=viewToWorld(m.parts.muzzle.getWorldPosition(new T.Vector3())),eye=lensPosition(new T.Vector3()),fwd=aimForward();
+   // Toward the point under the crosshair; when the muzzle is blocked or the target is too close to aim from it, straight
+   // down the line of sight from the eye.
+   const aimHit=worldHits(eye,fwd,w.range||200),aimAt=aimHit?aimHit.point.clone():eye.clone().addScaledVector(fwd,w.range||200);
+   let from=muzzle,dir=aimAt.clone().sub(muzzle);const toMuzzle=muzzle.clone().sub(eye),reach=toMuzzle.length(),blocked=reach>.01&&worldHits(eye,toMuzzle.divideScalar(reach),reach+.05);
+   if(blocked||dir.length()<2||dir.dot(fwd)<=0){from=eye.clone().addScaledVector(fwd,.3);dir.copy(fwd);}dir.normalize();
+   const g=rocketBody();g.position.copy(from);g.quaternion.setFromUnitVectors(rkNegZ,dir);world.add(g);
+   rockets.push({group:g,pos:from.clone(),vel:dir.clone().multiplyScalar(w.speed||46),age:0,trailAt:0,w});
+   if(m.parts.round)m.parts.round.visible=false;
+   // Flash at the muzzle, back-blast out of the venturi.
+   state.flash=1;state.flashVariant=Math.floor(Math.random()*(tx.flashes?.length||1));state.flashRot=rand(0,TAU);state.flashScale=rand(1.3,1.7);flashLight.position.copy(muzzle);o.onMuzzleFlash?.(w.id);
+   const rear=viewToWorld((m.parts.rear||m.parts.ejector).getWorldPosition(new T.Vector3()));
+   for(let i=0;i<9;i++)spawn({map:tx.puff,pos:rear,vel:fwd.clone().multiplyScalar(-rand(3,8)).add(new T.Vector3(rand(-1,1),rand(-.2,1),rand(-1,1))),life:rand(.9,1.6),size:[.3,rand(1.4,2.2)],alpha:.5,color:0xd8d2c8,color1:0x9a958c,drag:2.2,gravity:-.3});
+   for(let i=0;i<4;i++)spawn({map:tx.soft,additive:true,pos:rear,vel:fwd.clone().multiplyScalar(-rand(2,5)),life:.12,size:[.4,.9],color:0xffd08a,color1:0xff6a20,drag:3});
+   sfx.rocket(from);sfx.weight(w.id);
+   // A heavy shove back into the shoulder and a climb that settles.
+   const rc=RECOIL_RECOVERY.rocket;look.kickPitch.k=rc[0];look.kickPitch.d=rc[1];look.kickYaw.k=rc[0]*1.15;look.kickYaw.d=rc[1];look.fovPulse=Math.max(look.fovPulse||0,rc[2]);
+   const rec=w.rec,adsK=lerp(1,.7,adsBlend);anim.posZ.kick(rec.z*adsK);anim.rotX.kick(rec.x*adsK);anim.rotZ.kick(rand(-1,1)*rec.x*.15);
+   {const before=pitch;pitch=clamp(pitch+(BF.kick.rocket||.07)*(touchMode?.55:1),-1.35,1.35);recoilDebt.y+=pitch-before;recoilDebt.back=0;}
+   look.kickPitch.kick(rec.pitch*10*adsK);look.kickYaw.kick(rand(-1,1)*rec.yaw*8*adsK);look.shake=Math.max(look.shake,.5);
+   s.focus=0;s.windowT=0;s.breath=0;
+   // An empty tube reloads by itself once the shove has settled, if there is a round to load.
+   if(s.ammo===0&&reserveOf(w)>0)setTimeout(()=>{if(current?.id==='rocket'&&armed&&!state.rocket.action&&state.rocket.ammo===0)reload();},650);
+   hud.update();requestFrame();
+  }
+  function updateRockets(dt){
+   for(let i=rockets.length-1;i>=0;i--){
+    const r=rockets[i],w=r.w;r.age+=dt;r.vel.y-=(w.drop??2.2)*dt;
+    rkStep.copy(r.vel).multiplyScalar(dt);const len=rkStep.length();rkDir.copy(rkStep).divideScalar(len||1);
+    const h=worldHits(r.pos,rkDir,len+.05),ch=o.shotHook?.(r.pos,rkDir,h?h.distance:len+.05,{weapon:'rocket',player:true});
+    // The ground as well (large ground meshes are left out of the scenery ray test): the step that ends under it.
+    let floor=null;if(!h&&!ch&&rkDir.y<0){const nx=r.pos.x+rkStep.x,nz=r.pos.z+rkStep.z,gy=groundAt(nx,nz,r.pos.y+.5);if(r.pos.y+rkStep.y<=gy+.02){const k=clamp((r.pos.y-gy)/Math.max(1e-4,-rkStep.y),0,1);floor=r.pos.clone().addScaledVector(rkStep,k);floor.y=gy+.05;}}
+    if(ch||h||floor||r.age>=(w.life||4.5)){
+     rockets.splice(i,1);
+     const at=ch?ch.point.clone():h?h.point.clone().addScaledVector(rkDir,-.12):floor||r.pos.clone().add(rkStep);
+     if(ch){const res=ch.apply(w.dmg*.5,{head:ch.head,weapon:'rocket'});if(res?.killed)stats.kills++;stats.bodyHits++;bloodPuff(ch.point,rkDir);hud.hitmarker(ch.head,res?.killed,ch.head);}
+     r.group.position.copy(at);state.blastSeen=1;
+     explode({group:r.group,radius:w.radius||5,dmg:w.dmg,weapon:'rocket',dir:h&&!ch?[rkDir.x,rkDir.y,rkDir.z]:null});continue;
+    }
+    // Smoke laid along the path every 0.4 m, the motor's flame at the tail.
+    const tail=r.pos.clone().addScaledVector(rkDir,.25);
+    let d=r.trailAt;for(;d<len;d+=.4)spawn({map:tx.puff,pos:r.pos.clone().addScaledVector(rkDir,d+.3),vel:new T.Vector3(rand(-.25,.25),rand(.05,.35),rand(-.25,.25)),life:rand(.8,1.1),size:[.35,rand(1.3,1.9)],alpha:.5,color:0xe2ddd4,color1:0x8f8a82,drag:1.4,gravity:-.15,fadeIn:.02});r.trailAt=d-len;
+    spawn({map:tx.soft,additive:true,pos:tail,life:.05,size:[.32,.12],color:0xfff0c0,color1:0xff7a20});
+    r.pos.add(rkStep);r.group.position.copy(r.pos);r.group.quaternion.setFromUnitVectors(rkNegZ,rkDir);
+   }
+  }
   /* ------------------------------------------------------------ flipbooks (Unity Labs CC0 Houdini sims, models/combat/vfx) */
   const FLIP_SRC={
    explosion02:{file:'explosion02_5x5.webp',cols:5,frames:25},
@@ -875,7 +943,8 @@
    heat.push({pos:p.clone().add(new T.Vector3(0,1.6,0)),t:0,life:2.2,size:7.5});
    const dist0=camera.position.distanceTo(p);
    if(dist0<14){hud.flash(clamp(1.15-dist0/12,.15,.95));sfx.deafen(clamp(1.2-dist0/12,.1,1));}
-   o.onExplosion?.(p,c.radius||6.5,c.dmg||WEAPONS[3].dmg,{player:!c.remote});
+   stats.blasts++;
+   o.onExplosion?.(p,c.radius||6.5,c.dmg||WEAPONS[3].dmg,{player:!c.remote,...(c.weapon?{weapon:c.weapon}:{}),...(c.dir?{dir:c.dir}:{})});
    for(const t of targets){const tp=t.root.getWorldPosition(new T.Vector3());const d=tp.distanceTo(p);if(d<6.5){const f=1-d/6.5;t.swing.kick(f*14*(Math.random()<.5?-1:1));t.twist.kick(f*8*(Math.random()-.5));if(d<3.2&&!t.down){t.down=1;t.downT=lastTime;t.fallDir=Math.atan2(tp.x-p.x,tp.z-p.z);}}}
    const dist=camera.position.distanceTo(p);look.shake=Math.max(look.shake,clamp(1.6-dist/20,.15,1.6));
    sfx.boom(p,dist);requestFrame();
@@ -923,7 +992,7 @@
     rack:go((t,back)=>{if(recorded?.play((current?.id||'pistol')+'-mechanical',{time:t,gain:.5,pitch:back?.95:1.05}))return;noise(t,{dur:.06,type:'bandpass',f0:back?1300:1900,f1:back?700:2600,q:1.5,gain:.5,send:.1});noise(t+.055,{dur:.02,type:'bandpass',f0:3400,q:4,gain:.5,send:.05});}),
     dry:go(t=>{if(recorded?.play((current?.id||'pistol')+'-dry',{time:t,gain:.5}))return;noise(t,{dur:.01,type:'bandpass',f0:4200,q:6,gain:.3,send:0});}),
     // Weight under every shot: a sub-bass thump, the action cycling, and a long low tail into the space.
-    weight:go((t,id)=>{if(recorded?.inspect().ready){tone(t,{f0:62,f1:28,dur:.12,gain:.18,send:0});return;}const k={pistol:.7,smg:.55,rifle:.9,pump:1.2,sniper:1.4}[id]||.7;tone(t,{f0:62,f1:28,dur:.16+.08*k,gain:.75*k,send:0});noise(t+.035,{dur:.025,type:'bandpass',f0:2600,q:3,gain:.22,send:.05});noise(t+.09,{dur:.5+.3*k,type:'lowpass',f0:520,f1:90,gain:.17*k,send:1.2,curve:2.2});}),
+    weight:go((t,id)=>{if(recorded?.inspect().ready){tone(t,{f0:62,f1:28,dur:.12,gain:.18,send:0});return;}const k={pistol:.7,smg:.55,rifle:.9,pump:1.2,sniper:1.4,rocket:1.7}[id]||.7;tone(t,{f0:62,f1:28,dur:.16+.08*k,gain:.75*k,send:0});noise(t+.035,{dur:.025,type:'bandpass',f0:2600,q:3,gain:.22,send:.05});noise(t+.09,{dur:.5+.3*k,type:'lowpass',f0:520,f1:90,gain:.17*k,send:1.2,curve:2.2});}),
     // A bullet meeting a body: low thump and wet slap; a sharper crack on the head; a heavier fall on a kill.
     flesh:go((t,pos,head,kill)=>{if(recorded?.play(head?'head':'body',{time:t,pos,gain:.85})){if(kill)recorded.play('kill',{time:t,pos,gain:.8,delay:.045});return;}tone(t,{f0:head?190:125,f1:42,dur:.1,gain:.75,pos,send:.05});noise(t,{dur:.075,type:'bandpass',f0:head?2300:950,q:1.2,gain:.95,pos,send:.12});if(head)noise(t,{dur:.02,type:'highpass',f0:4200,gain:.85,pos,send:.05});if(kill)noise(t+.03,{dur:.2,type:'lowpass',f0:620,f1:110,gain:.85,pos,send:.3});}),
     // The hit tick (heard as the hitmarker): crisp on the body, a bright ping on the head, a low double hit on a kill.
@@ -945,6 +1014,10 @@
     ring:go(t=>{tone(t,{f0:1250,dur:.12,gain:.05,send:.2});}),
     deafen:go((t,amount)=>{if(!muffle)return;const f=muffle.frequency;f.cancelScheduledValues(t);f.setValueAtTime(lerp(9000,450,amount),t+.02);f.exponentialRampToValueAtTime(18000,t+1.2+amount*3.5);
      const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=rand(3400,3900);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.05*amount,t+.15);g.gain.exponentialRampToValueAtTime(.0001,t+1.5+amount*3);o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+5);}),
+    // JERICHO: the launch is a deep thump with a hard crack, then the motor's hiss and roar running away from you
+    // (a recorded 'rocket' bank in combat-audio.js's manifest wins when there is one). The blast is boom, like C4.
+    rocket:go((t,pos)=>{if(recorded?.shot('rocket',t))return;noise(t,{dur:.012,type:'highpass',f0:1800,gain:1.5,send:.1});tone(t,{f0:78,f1:26,dur:.42,gain:1.6,send:0});noise(t,{dur:.32,f0:3200,f1:180,gain:1.5,send:.9});
+     noise(t+.04,{dur:1.5,type:'bandpass',f0:2400,f1:700,q:.8,gain:.55,attack:.05,send:.8,curve:1.6});noise(t+.05,{dur:1.8,type:'lowpass',f0:900,f1:140,gain:.45,send:1.2,curve:2});}),
     swap:go(t=>{noise(t,{dur:.05,type:'bandpass',f0:1600,q:2,gain:.25});noise(t+.07,{dur:.03,type:'bandpass',f0:2600,q:3,gain:.25});})
    };
   })();
@@ -1090,7 +1163,7 @@
   // Zoom by scrolling the wheel, a two-finger trackpad scroll or pinch, or pinching a touch screen: the weapon comes up
   // to the sights and the view narrows to the weapon's magnification. Heavier weapons sway more, bob harder, swing
   // further behind your turns, come up to the sights slower and slow you down.
-  const ZOOM={pistol:1.35,smg:1.55,pump:1.3,rifle:2.2,sniper:4.6},zoomOf=w=>w?.zoom??ZOOM[w?.id];
+  const ZOOM={pistol:1.35,smg:1.55,pump:1.3,rifle:2.2,sniper:4.6,rocket:1.6},zoomOf=w=>w?.zoom??ZOOM[w?.id];
   // Gun feel, tuned Battlefield-style on purpose (moderate time to kill, heavier recoil with sideways randomness, gentle
   // damage falloff, bullets that travel and drop, suppression). Recoil: every gun climbs along its own learnable pattern
   // (up, then side to side), scaled by `kick` radians a shot, with a first-shot kick, a little random sideways jitter on
@@ -1101,13 +1174,13 @@
     rifle:[[1,.25],[1,.35],[.9,.1],[.9,-.3],[.85,-.5],[.8,-.2],[.8,.3],[.85,.55],[.8,.2],[.8,-.4],[.8,-.55],[.75,-.1]],
     pump:[[1,.1]],sniper:[[1,.05]]},
    // (no entry: never waits after a sprint)
-   kick:{pistol:.013,smg:.0085,rifle:.0125,pump:.045,sniper:.06},
+   kick:{pistol:.013,smg:.0085,rifle:.0125,pump:.045,sniper:.06,rocket:.07},
    jitter:{pistol:.35,smg:.5,rifle:.55,pump:.3,sniper:.2},
    first:{pistol:1.2,smg:1.3,rifle:1.6,pump:1,sniper:1},
    recover:.45,
-   ads:{pistol:.18,smg:.2,pump:.28,rifle:.3,sniper:.42},
-   swap:{pistol:.32,smg:.42,pump:.5,rifle:.5,sniper:.6,axe:.4,c4:.35,fists:.25},
-   sprintFire:{pistol:.14,smg:.18,pump:.24,rifle:.26,sniper:.34},
+   ads:{pistol:.18,smg:.2,pump:.28,rifle:.3,sniper:.42,rocket:.4},
+   swap:{pistol:.32,smg:.42,pump:.5,rifle:.5,sniper:.6,axe:.4,c4:.35,fists:.25,rocket:.7},
+   sprintFire:{pistol:.14,smg:.18,pump:.24,rifle:.26,sniper:.34,rocket:.36},
    speed:{pistol:360,smg:400,rifle:715,sniper:850},
    falloff:{pistol:[18,55,.6],smg:[15,60,.55],rifle:[40,140,.7]},
    tracerEvery:{rifle:3,smg:4,sniper:1,pistol:4,pump:2},
@@ -1117,7 +1190,7 @@
   const resetRecoil=()=>{recoilDebt.x=recoilDebt.y=recoilDebt.bx=recoilDebt.by=recoilDebt.back=0;};
   const cancelInspect=()=>{const a=current&&state[current.id]?.action;if(a?.name==='inspect')state[current.id].action=null;};
   const falloff=(id,d)=>{const f=BF.falloff[id];if(!f)return 1;return d<=f[0]?1:d>=f[1]?f[2]:lerp(1,f[2],(d-f[0])/(f[1]-f[0]));};
-  const WEIGHT={pistol:.2,smg:.45,pump:.62,rifle:.72,sniper:.95,axe:.55,c4:.15};
+  const WEIGHT={pistol:.2,smg:.45,pump:.62,rifle:.72,sniper:.95,axe:.55,c4:.15,rocket:1};
   const zoomable=()=>!!(current&&zoomOf(current));
   const setting=(k,d)=>window.edenSettings?.get(k)??d;
   const lookScale=()=>setting('sens',1)*lerp(1,setting('adsSens',1),adsBlend),ySign=()=>setting('invertY',false)?-1:1;
@@ -1178,6 +1251,7 @@
    if(w.id==='fists'){punch(false);return;}
    if(w.id==='axe'){if(s.action)return;const heavy=inWindow();startAction('swing',meleeMove(heavy?'cleave':'chop').recover,{heavy,hit:false});sfx.whoosh(heavy);meleeLunge(heavy?'cleave':'chop');s.focus=0;s.windowT=0;return;}
    if(w.id==='c4'){if(s.action)return;if(throwCharge()){startAction('throw',.55);}return;}
+   if(w.id==='rocket'){fireRocket(w,s);return;}
    if(s.action?.name==='reload'&&w.id==='pump'){s.action.cancel=true;return;}
    if(w.id==='pump'&&!s.chamber){if(s.ammo>0&&!s.action){startAction('pump',.42);}else sfx.dry();return;}
    if(models[w.id].pending){hud.toast('LOADING '+w.name+'…');return;}
@@ -1238,7 +1312,7 @@
   // that keeps your pace at first and then falls behind (not with reduced motion).
   const hot={quick:0,last:-9,until:-9,next:0,k:0,span:1,id:null,seen:false},barrelAt=new T.Vector3(),barrelVel=new T.Vector3();
   function barrelShot(id){
-   if(!real()||o.reduced||id==='axe'||id==='fists'||id==='c4'){hot.quick=0;return;}
+   if(!real()||o.reduced||id==='axe'||id==='fists'||id==='c4'||id==='rocket'){hot.quick=0;return;}
    hot.quick=lastTime-hot.last<.45&&hot.id===id?hot.quick+1:1;hot.last=lastTime;hot.id=id;
    if(hot.quick>=3){hot.k=Math.min(1,.45+hot.quick*.06);hot.span=lerp(1.3,2.6,hot.k);hot.until=lastTime+hot.span;}
   }
@@ -1275,6 +1349,7 @@
    const have=reserveOf(w);if(have<=0){hud.toast('NO '+w.ammo.toUpperCase()+' AMMO');return;}
    if(w.id==='pistol'){startAction('reload',s.lockedBack?1.62:1.4,{dropped:false,inserted:false,slap:s.lockedBack});}
    if(w.id==='pump'){const need=Math.min(w.mag-s.ammo,have);startAction('reload',.35+need*.48,{loaded:0,need,wasEmpty:!s.chamber});}
+   if(w.id==='rocket')startAction('reload',2.1,{inserted:false});
    if(w.id==='smg'||w.id==='rifle'||w.id==='sniper'){const empty=s.ammo===0;startAction('reload',(w.id==='sniper'?2.3:1.9)*(empty?1.12:.82),{inserted:false,wasEmpty:empty});} // a tactical reload skips the charging handle
   }
 
@@ -1364,6 +1439,19 @@
     if(t>.32&&!a.out){a.out=true;sfx.click(1600,.35);}
     if(t>d*.72&&!a.inserted){a.inserted=true;sfx.click(2300,.5);anim.posY.kick(.4);anim.rotZ.kick(-1.4);loadMag(w,s);}
     if(a.wasEmpty&&t>d*.86&&!a.charged){a.charged=true;sfx.rack(false);anim.posZ.kick(-.4);}
+   }
+   if(a.name==='reload'&&w.id==='rocket'){
+    // Off the shoulder, muzzle swung up and in toward the support hand (the tube is a metre long: at the shoulder the
+    // muzzle is out of reach); the hand leaves the fore grip, comes back with a round, swings it up into line with the
+    // muzzle and pushes it home (click), then returns to the grip.
+    const d=a.duration,tilt=smooth(seg(t,0,.3))*(1-smooth(seg(t,d-.35,d)));
+    out.rx+=.28*tilt;out.ry+=.38*tilt;out.rz+=.1*tilt;out.y+=-.1*tilt;out.x+=-.05*tilt;out.z+=.2*tilt;
+    const Rd=P.round,home=P.roundHome;
+    if(t<.62){if(Rd)Rd.visible=false;a.leftGrip=undefined;a.leftSpace=undefined;a.leftAway=smooth(seg(t,.15,.55));a.leftOffset=a.leftOffset||new T.Vector3(-.2,-.5,-.15);}
+    else if(t<1.42){if(Rd&&home){const k=easeOut(seg(t,.62,1.4));Rd.visible=true;Rd.position.copy(home);Rd.position.z-=.34*(1-k);Rd.position.y-=.12*(1-k)*(1-k);}
+     if(armsRig&&Rd){a.leftGrip=armsRig.grips.rocket.round;a.leftSpace=Rd;a.leftAway=1-smooth(seg(t,.62,.8));a.roundHand=armsRig.gripPos(a.leftGrip,Rd,a.roundHand);}}
+    else{if(Rd&&home){Rd.visible=true;Rd.position.copy(home);}a.leftGrip=undefined;a.leftSpace=undefined;a.leftAway=1-smooth(seg(t,1.42,1.75));a.leftOffset=a.roundHand||a.leftOffset;}
+    if(t>1.4&&!a.inserted){a.inserted=true;sfx.click(1500,.5);sfx.rack(false);loadMag(w,s);}
    }
    if(a.name==='bolt'){
     // Bolt cycle: right hand leaves the grip, works the bolt up-back-forward-down, returns.
@@ -1515,7 +1603,7 @@
    if(root.edenControls&&!['walk','combat','battle'].includes(root.edenControls.context()))return;
    const k=inputKey(e);
    if(k==='fire'||k==='aim'){e.preventDefault();pressButton(k);return;}
-   if(/^[1-7]$/.test(k)){if(!o.canAct())return;const id=slotIds()[+k-1];if(!id)return;e.preventDefault();if(armed&&current?.id===id)holster();else equip(id);return;}
+   if(/^[1-8]$/.test(k)){if(!o.canAct())return;const id=slotIds()[+k-1];if(!id)return;e.preventDefault();if(armed&&current?.id===id)holster();else equip(id);return;}
    if((k==='0'||k==='`')&&armed){e.preventDefault();holster();return;}
    if(k==='g'&&armed&&o.canAct()&&current?.id==='c4'){e.preventDefault();detonate();return;}
    if(k==='q'&&o.canAct()&&(armed||arsenal)){e.preventDefault();cycle();return;}
@@ -1558,7 +1646,7 @@
   // Inspect (I): turn the weapon over in the light; firing cancels it.
   document.addEventListener('keydown',e=>{if(e.code!=='KeyI'||e.repeat||!armed||!current||inputBlocked(e)||!o.canAct()||!(locked||touchMode)||root.edenControls&&!['walk','combat','battle'].includes(root.edenControls.context())||['fists','c4'].includes(current.id))return;const st=state[current.id];if(!st.action)startAction('inspect',2.1);});
   // Wheel: zoom in / out with a gun (a mouse notch is a third of the way; trackpad scrolls and pinches, which arrive
-  // as ctrl+wheel, are smooth). Scrolling out past hip-fire goes to third person (app.js). Weapons swap on 1-7 and Q.
+  // as ctrl+wheel, are smooth). Scrolling out past hip-fire goes to third person (app.js). Weapons swap on 1-8 and Q.
   let lastWheel=0;
   document.addEventListener('wheel',e=>{
    if(!armed||!locked||document.querySelector('dialog[open]'))return;e.preventDefault();
@@ -1624,7 +1712,7 @@
    // Rounds still in the air land, holstered or not (and none that outlived what they were aimed at).
    for(let i=flights.length-1;i>=0;i--)if(lastTime>=flights[i].at){const f=flights[i];flights.splice(i,1);if(f.ok())try{f.land();}catch(e){console.warn(e);}}
    // Effects keep running even when holstered
-   updateParticles(dt);updateEmbers(dt);for(let i=heat.length-1;i>=0;i--){heat[i].t+=dt;heat[i].pos.y+=dt*.6;if(heat[i].t>=heat[i].life)heat.splice(i,1);}updateBarrel();updateFlips(dt);updateShells(dt);updateCharges(dt);
+   updateParticles(dt);updateEmbers(dt);for(let i=heat.length-1;i>=0;i--){heat[i].t+=dt;heat[i].pos.y+=dt*.6;if(heat[i].t>=heat[i].life)heat.splice(i,1);}updateBarrel();updateFlips(dt);updateShells(dt);updateCharges(dt);updateRockets(dt);
    for(const tr of tracers){if(!tr.alive)continue;tr.t+=dt;tr.mesh.material.opacity=1-tr.t/tr.life;if(tr.t>=tr.life){tr.alive=false;tr.mesh.visible=false;}}
    for(let i=debris.length-1;i>=0;i--){const d=debris[i];d.t+=dt;const k=d.t/d.life;if(d.ring){d.mesh.scale.setScalar(1+k*9);d.mesh.material.opacity=.5*(1-k);}if(k>=1){d.mesh.parent?.remove(d.mesh);debris.splice(i,1);}}
    for(const d of decals){const age=time-d.userData.born;if(age>d.userData.life-2)d.material.opacity=Math.max(0,(d.userData.life-age)/2);if(age>d.userData.life)d.visible=false;}
@@ -1719,6 +1807,7 @@
     lerp(r0[1],0,adsBlend)+rig.sprintRot[1]*sprintBlend+act.ry+anim.rotY.step(0,dt)*.02+swx*.06+bobX*1.5,
     lerp(r0[2],0,adsBlend)+rig.sprintRot[2]*sprintBlend+act.rz+anim.rotZ.step(0,dt)*.02+swx*.08+bobX*2-latK*.09+gb*1.15,'YXZ');
    if(w.id==='c4'){const live=charges.some(c=>!c.done);const r=m.parts.remote;r.visible=live||lastTime-(state.c4press||-9)<.6;const press=lastTime-(state.c4press||-9);r.position.set(-.2+bobX,-.16+bobY+(press<.2?-.01:0),-.34);m.parts.button.position.z=press<.15?.008:.012;m.parts.remoteLed.material.emissiveIntensity=press<.6?6:(Math.floor(time*2)%2?2:.2);}
+   if(w.id==='rocket'&&!s.action&&m.parts.round){m.parts.round.visible=s.ammo>0;if(m.parts.roundHome)m.parts.round.position.copy(m.parts.roundHome);}
    poseArms(w,s,m);
    // The weapon HUD refreshes 10 times a second from here; equips, pickups and reloads refresh it at once.
    {const t=performance.now();if(t-hudFrameAt>100){hudFrameAt=t;hud.update();}}
@@ -1901,7 +1990,7 @@
   }
   const arsenalApi={
    set(a){build();if(!a){arsenal=null;resetState();hud.el.classList.remove('empty');if(!armed)hud.el.classList.remove('on');hud.update();return;}
-    arsenal={owned:new Set(a.owned||[]),reserve:{...(a.reserve||{})},order:['pistol','smg','rifle','sniper','pump','axe','c4','fists'],
+    arsenal={owned:new Set(a.owned||[]),reserve:{...(a.reserve||{})},order:['pistol','smg','rifle','sniper','pump','rocket','axe','c4','fists'],
      slots(){return this.order.filter(id=>this.owned.has(id));}};arsenal.owned.add('fists');
     for(const id in VARIANTS)applyVariant(id,a.variants?.[id]||null);
     for(const w of WEAPONS){state[w.id]={...state[w.id],ammo:a.loaded?.[w.id]??0,chamber:true,action:null,lockedBack:false};}
@@ -1958,9 +2047,9 @@
    weapon:()=>current&&current.id!=='fists'?current.id:null,
    setHandsBusy(on){handsBusy=!!on;},handsBusy:()=>handsBusy,weaponShown:()=>armed&&!(handsBusy&&equipBlend<.04),
    capturing:()=>armed,
-   busy:()=>armed||(built&&(glowActive()||embers.length||heat.length||flips.some(f=>f.alive)||particles.some(p=>p.alive)||chipList.some(c=>c.alive)||shells.some(s=>s.mesh.visible&&(s.real?!s.rest:s.bounces<4))||charges.some(c=>!c.done)||targets.some(t=>Math.abs(t.swing.v)>.001||Math.abs(t.swing.x)>.001||t.down)||debris.length||tracers.some(t=>t.alive)||(state.blast||0)>0)),
+   busy:()=>armed||(built&&(glowActive()||embers.length||heat.length||flips.some(f=>f.alive)||particles.some(p=>p.alive)||chipList.some(c=>c.alive)||shells.some(s=>s.mesh.visible&&(s.real?!s.rest:s.bounces<4))||charges.some(c=>!c.done)||rockets.length||targets.some(t=>Math.abs(t.swing.v)>.001||Math.abs(t.swing.x)>.001||t.down)||debris.length||tracers.some(t=>t.alive)||(state.blast||0)>0)),
    blocks(p){for(const t of targets){const q=t.root.position;if(t.kind==='plate'?Math.abs(p.x-q.x)<.62&&Math.abs(p.z-q.z)<.25:Math.hypot(p.x-q.x,p.z-q.z)<t.radius)return true;}return false;},
-   inspect:()=>({audio:recorded?.inspect(),pools:{ready:poolsReady,particles:particles.length,tracers:tracers.length,shells:shells.length,decals:decals.length,flips:flips.length},aimAssist:window.edenSettings?.get('aimAssist')||'high',wallPull,action:current?state[current.id]?.action?.name||null:null,built,armed,locked,weapon:current?.id||null,ammo:current?state[current.id].ammo:null,focus:current?state[current.id].focus:0,charges:charges.filter(c=>!c.done).length,stats:{...stats},targets:targets.length,particles:particles.filter(p=>p.alive).length}),
+   inspect:()=>({audio:recorded?.inspect(),pools:{ready:poolsReady,particles:particles.length,tracers:tracers.length,shells:shells.length,decals:decals.length,flips:flips.length},aimAssist:window.edenSettings?.get('aimAssist')||'high',wallPull,action:current?state[current.id]?.action?.name||null:null,built,armed,locked,weapon:current?.id||null,ammo:current?state[current.id].ammo:null,focus:current?state[current.id].focus:0,charges:charges.filter(c=>!c.done).length,rockets:rockets.length,stats:{...stats},targets:targets.length,particles:particles.filter(p=>p.alive).length}),
    _debug:{flight:(o2,d,range,id)=>flight(o2,d,range,WEAPONS.find(x=>x.id===id)),shells:()=>shells,flips:()=>flips,barrel:()=>({...hot}),chips:()=>chipList,look:(dx,dy)=>{freeLook(dx,dy);requestFrame();},startAudioCapture:()=>recorded?.startCapture(),stopAudioCapture:()=>recorded?.stopCapture(),explodeAt:(x,z)=>{const g=new T.Group();g.position.set(x,groundAt(x,z)+.05,z);world.add(g);state.blastSeen=1;explode({group:g});},viewScene:()=>viewScene,fire:()=>{if(current)fire();},state,models,setButtons:b=>Object.assign(buttons,b),setLocked:v=>{locked=v;},detonate:()=>detonate(),reload:()=>{const l=locked;locked=true;reload();locked=l;}}
   };
  }

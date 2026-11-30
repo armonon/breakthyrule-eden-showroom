@@ -62,6 +62,11 @@ export function createOpenWorldService({directory=null,runtime=loadOpenWorldRunt
  function ground(seedValue,x,z){const seed=parseSeed(seedValue);if(!Number.isFinite(x)||!Number.isFinite(z))throw new OpenWorldError(400,'Bad position.');return runtime.generator(seed).surface(x,z);}
  function chunk(seedValue,cx,cz){const seed=parseSeed(seedValue);if(!Number.isInteger(cx)||!Number.isInteger(cz))throw new OpenWorldError(400,'Bad chunk.');const w=open(seed),data=runtime.generator(seed).chunk(cx,cz,w.edits[cx+','+cz]);
   return {fingerprint:chunkFingerprint(data),buildings:data.buildings.length,down:data.rubble.length,trees:data.props.length,roads:data.roads.length,sites:data.sites.map(s=>s.id)};}
+ // The solid boxes of the buildings still standing near (x, z): a shared siege's attackers walk round them.
+ function buildingBoxes(seedValue,x,z,r){const seed=parseSeed(seedValue),w=open(seed),gen=runtime.generator(seed),C=gen.CHUNK,out=[];
+  for(let cx=Math.floor((x-r)/C);cx<=Math.floor((x+r)/C);cx++)for(let cz=Math.floor((z-r)/C);cz<=Math.floor((z+r)/C);cz++)for(const b of gen.chunk(cx,cz,w.edits[cx+','+cz]).buildings){
+   out.push([b.x0,b.base-3,b.z0,b.x1,b.top,b.z1]);if(b.tier)out.push([b.tier.x0,b.top-.1,b.tier.z0,b.tier.x1,b.tier.top,b.tier.z1]);if(b.hut)out.push([b.hut.x0,b.top-.1,b.hut.z0,b.hut.x1,b.hut.top,b.hut.z1]);}
+  return out;}
  // A reported move is believable if it stays above the ground, outside every solid box, and within running speed.
  function validPose(seedValue,a,b,dt){
   const seed=parseSeed(seedValue);for(const p of [a,b])if(!p||!['x','y','z'].every(k=>Number.isFinite(p[k])))return false;
@@ -87,5 +92,5 @@ export function createOpenWorldService({directory=null,runtime=loadOpenWorldRunt
   }catch(error){if(!error.status)console.error('Open world request failed:',error);reply(error.status||500,{error:error.status?error.message:'The world server had a problem.'});}
   return true;
  }
- return {read,merge,reset,ground,chunk,validPose,handle,runtime,revision:runtime.revision,stats:()=>({worlds:worlds.size})};
+ return {read,merge,reset,ground,chunk,buildingBoxes,validPose,handle,runtime,revision:runtime.revision,stats:()=>({worlds:worlds.size})};
 }

@@ -65,3 +65,26 @@ test('waves grow with the fort; beating every wave wins',()=>{
   const hp=a.hp;s2.blastAt([a.x+1,.5,a.z],1);assert.ok(a.hp<hp);
   assert.equal(Siege.create({F,world:F.createWorld(),send(){}}).start(),false,'no banner, no siege');
 });
+
+test('attackers go for a defender standing in the open, and leave the walls alone while they do',()=>{
+  const w=keep('wood'),hurts=[];
+  // A defender outside the walls, across the way two of the first wave come in.
+  const me={id:'me',x:-10,y:0,z:10};
+  const {s,log}=run(w,30,{waves:1,players:()=>[me],onHurt:(id,dmg,weapon)=>hurts.push([id,dmg,weapon])});
+  assert.ok(hurts.length>0,'the defender was struck');assert.ok(hurts.every(h=>h[0]==='me'&&h[1]>0));
+  // Behind a wall they cannot see the defender: inside the keep, nobody is struck until the wall is breached.
+  const w2=keep('stone'),hurts2=[];const inside={id:'in',x:1,y:0,z:2};
+  run(w2,12,{waves:1,players:()=>[inside],onHurt:id=>hurts2.push(id)});
+  assert.equal(hurts2.length,0,'walls hide the defender');
+});
+
+test('attackers walk round the host\'s own buildings instead of through them',()=>{
+  const w=keep('wood',true);
+  // A big block south of the keep, across the gap's way out.
+  const block=[-8,0,6,8,9,14];
+  const plain=Siege.create({F,world:w,seed:11,send:op=>F.apply(w,op)}),round=Siege.create({F,world:w,seed:11,send:op=>F.apply(w,op),obstacles:()=>[block]});
+  plain.start();round.start();plain.debug.flow();round.debug.flow();
+  assert.ok(round.debug.blocked(0,10)>=60000&&plain.debug.blocked(0,10)===0,'the block is in the grid');
+  assert.ok(round.debug.dist(0,16)>plain.debug.dist(0,16)+4,'the way from behind it goes round');
+  assert.ok(Number.isFinite(round.debug.dist(0,16)));
+});

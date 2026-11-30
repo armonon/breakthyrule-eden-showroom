@@ -11,10 +11,10 @@
 // bodies (40 on phones, 300 on desktop); cells beyond it turn to dust. Everything random comes from the event's
 // seed, so every player sees the same fall.
 (function(root){
-root.createFortDebris=function({T,scene,render,world,phone=false,shadows=false,groundAt=()=>0,flatGround=true,hostSolids=null,maxMoving=phone?40:300,maxRubble=phone?240:1000}){
+root.createFortDebris=function({T,scene,render,world,phone=false,shadows=false,groundAt=()=>0,flatGround=true,hostSolids=null,sound=()=>{},maxMoving=phone?40:300,maxRubble=phone?240:1000}){
  const F=root.FortRules,fx=render.fx;
  let J=null,Jolt=null,bodies=null,jv,jw,jr,jq,failed=null,initMs=0;
- const statics=new Map(),pending=[],groups=[],fragments=[];
+ const statics=new Map(),pending=[],groups=[],fragments=[],later=[];
  const chunks={},shapes={},flying={},rubble={},dummy=new T.Object3D();
  for(const mat of F.MATERIAL_NAMES){
   const chunk=(chunks[mat]=render.chunkGeometry(mat)).geometry;
@@ -126,7 +126,7 @@ root.createFortDebris=function({T,scene,render,world,phone=false,shadows=false,g
   const quat=new T.Quaternion(q[0],q[1],q[2],q[3]),v=new T.Vector3();
   for(let k=0;k<d.cells.length;k++){const i=d.cells[k],c=F.cellCentre(d,i);v.set(c[0]-g.centre[0],c[1]-g.centre[1],c[2]-g.centre[2]).applyQuaternion(quat);
    fragment(d.mat,pos[0]+v.x,pos[1]+v.y,pos[2]+v.z,vel[0]*.5+(rand(seed,d.id,i,21)-.5)*3,vel[1]*.3+rand(seed,d.id,i,22)*1.5,vel[2]*.5+(rand(seed,d.id,i,23)-.5)*3,seed,d.id*131+i);}
-  fx.puff(pos[0],pos[1],pos[2],Math.min(3,.8+d.cells.length*.06),d.mat,phone?1:3);
+  fx.puff(pos[0],pos[1],pos[2],Math.min(3,.8+d.cells.length*.06),d.mat,phone?1:3);sound('crash',pos,{mat:d.mat,cells:d.cells.length,speed:Math.hypot(vel[0],vel[1],vel[2])});
   scene.remove(g.object);g.dispose();shattered++;
  }
 
@@ -141,6 +141,8 @@ root.createFortDebris=function({T,scene,render,world,phone=false,shadows=false,g
    if(d.kind==='fall'||d.kind==='piece'){
     if(d.cells.length<=2&&d.kind==='fall'){for(const i of d.cells){const c=F.cellCentre(d,i);fragment(d.mat,c[0],c[1],c[2],0,0,0,seed,d.id*131+i);}continue;}
     const g=render.groupMesh(d);scene.add(g.object);pending.push({d,g,at:now+d.delay,seed,origin:o});continue;}
+   // Cells crushed by something falling onto them come away when it lands.
+   if(d.kind==='crush'&&d.delay>0){later.push({at:now+d.delay,d,seed});continue;}
    const n=event.hit?.normal;
    for(const i of d.cells){const c=F.cellCentre(d,i);
     if(d.kind==='blast'){let dx=c[0]-o[0],dy=c[1]-o[1],dz=c[2]-o[2];const l=Math.hypot(dx,dy,dz)||1,speed=(2+rand(seed,d.id,i,31)*4.5)*Math.min(1.4,r);dx/=l;dy/=l;dz/=l;
@@ -155,6 +157,9 @@ root.createFortDebris=function({T,scene,render,world,phone=false,shadows=false,g
  /* ----------------------------------------------------------------- update */
  const counts={};
  function update(dt,now){
+  for(let i=later.length-1;i>=0;i--)if(now>=later[i].at){const {d,seed}=later[i];later.splice(i,1);
+   for(const k of d.cells){const c=F.cellCentre(d,k);fragment(d.mat,c[0],c[1],c[2],(rand(seed,d.id,k,38)-.5)*2,-.5,(rand(seed,d.id,k,39)-.5)*2,seed,d.id*131+k);}
+   const c=F.cellCentre(d,d.cells[0]);fx.puff(c[0],c[1],c[2],1.2,d.mat,phone?1:2);sound('crash',c,{mat:d.mat,cells:d.cells.length,speed:6});}
   for(let i=pending.length-1;i>=0;i--)if(now>=pending[i].at){const p=pending[i];pending.splice(i,1);release(p,now);}
   if(!J)return;
   if(groups.length||fragments.length)J.step(Math.min(dt,1/30));
@@ -164,20 +169,29 @@ root.createFortDebris=function({T,scene,render,world,phone=false,shadows=false,g
    // It has hit something when it loses speed it had gathered, or stops, or has simply been falling too long.
    const hit=(g.peak>2.2&&speed<g.peak*.62)||(g.age>.5&&speed<.25)||g.age>5||y<groundAt(x,z)-3;
    if(hit){dropBody(g.id);groups.splice(i,1);breakUp(g.d,g.g,[x,y,z],q,[vx,vy,vz],g.seed);continue;}
-   g.speed=speed;g.g.object.position.set(x,y,z);g.g.object.quaternion.set(q[0],q[1],q[2],q[3]);}
+   g.speed=speed;g.x=x;g.y=y;g.z=z;g.g.object.position.set(x,y,z);g.g.object.quaternion.set(q[0],q[1],q[2],q[3]);}
   for(const mat of F.MATERIAL_NAMES)counts[mat]=0;
   for(let i=fragments.length-1;i>=0;i--){const f=fragments[i],p=bodies.GetPosition(f.id),r=bodies.GetRotation(f.id),v=bodies.GetLinearVelocity(f.id);
    const x=p.GetX(),y=p.GetY(),z=p.GetZ();f.age+=dt;f.speed=Math.hypot(v.GetX(),v.GetY(),v.GetZ());f.still=f.speed<.18?f.still+dt:0;
    if(f.still>.45||f.age>7||!bodies.IsActive(f.id)||y<groundAt(x,z)-3){settle(f);fragments.splice(i,1);continue;}
-   const mesh=flying[f.mat],n=counts[f.mat]++;dummy.position.set(x,y,z);dummy.quaternion.set(r.GetX(),r.GetY(),r.GetZ(),r.GetW());dummy.scale.set(f.sx,f.sy,f.sz);dummy.updateMatrix();mesh.setMatrixAt(n,dummy.matrix);}
+   f.x=x;f.y=y;f.z=z;const mesh=flying[f.mat],n=counts[f.mat]++;dummy.position.set(x,y,z);dummy.quaternion.set(r.GetX(),r.GetY(),r.GetZ(),r.GetW());dummy.scale.set(f.sx,f.sy,f.sz);dummy.updateMatrix();mesh.setMatrixAt(n,dummy.matrix);}
   for(const mat of F.MATERIAL_NAMES){const mesh=flying[mat];if(mesh.count||counts[mat]){mesh.count=counts[mat];mesh.visible=counts[mat]>0;mesh.instanceMatrix.needsUpdate=true;}}
   // Rubble the player can stand on: published a few times a second at most, and only when the pile changed.
   if(collidersDirty&&now-publishedAt>.35){collidersDirty=false;publishedAt=now;surfaces=[];
    for(const mat of F.MATERIAL_NAMES)for(const it of rubble[mat].items)surfaces.push({minX:it.x-.24,maxX:it.x+.24,minZ:it.z-.24,maxZ:it.z+.24,top:it.y+.19,bottom:it.y-.22,rubble:true});
    colliderRev++;}
  }
+ // What is flying at a body standing at (x, z) from feet to head: the damage it takes. Each piece of debris hurts once.
+ const WEIGHT={thatch:.15,wood:.5,stone:1.4,metal:1.8};
+ function danger(x,feet,head,z){
+  let total=0;
+  for(const f of fragments){if(f.hurt||f.speed<4.5||f.y===undefined)continue;const dx=f.x-x,dz=f.z-z;if(dx*dx+dz*dz>.42*.42||f.y<feet-.2||f.y>head+.2)continue;f.hurt=true;total+=f.speed*2.2*WEIGHT[f.mat];}
+  for(const g of groups){if(g.hurt||g.speed<2.5||g.y===undefined)continue;const n=g.d.cells.length,r=.35+Math.cbrt(n)*.28,dx=g.x-x,dz=g.z-z;
+   if(dx*dx+dz*dz>r*r||g.y<feet-r||g.y>head+r)continue;g.hurt=true;total+=Math.min(400,n*WEIGHT[g.d.mat]*g.speed*1.6);}
+  return total;
+ }
  function clear(){
-  for(const p of pending){scene.remove(p.g.object);p.g.dispose();}pending.length=0;
+  for(const p of pending){scene.remove(p.g.object);p.g.dispose();}pending.length=0;later.length=0;
   if(J){for(const g of groups){dropBody(g.id);scene.remove(g.g.object);g.g.dispose();}for(const f of fragments)dropBody(f.id);}
   groups.length=fragments.length=0;
   for(const mat of F.MATERIAL_NAMES){for(const it of rubble[mat].items)it.handle?.remove();rubble[mat].items.length=0;rubble[mat].next=0;rubble[mat].mesh.count=0;rubble[mat].mesh.visible=false;flying[mat].count=0;flying[mat].visible=false;}
@@ -193,7 +207,7 @@ root.createFortDebris=function({T,scene,render,world,phone=false,shadows=false,g
   if(root!==scene&&renderer.compileAsync)return renderer.compileAsync(root,camera).catch(()=>{}).then(restore);
   renderer.compile(root,camera);if(root===scene)renderer.render(scene,camera);restore();return Promise.resolve();
  }
- return {ready,stage,update,syncStatics,clear,prewarm,groundNear,dropSolid,fragment:(mat,x,y,z,vx,vy,vz,seed,k)=>fragment(mat,x,y,z,vx,vy,vz,seed,k),
+ return {ready,stage,update,syncStatics,clear,danger,prewarm,groundNear,dropSolid,fragment:(mat,x,y,z,vx,vy,vz,seed,k)=>fragment(mat,x,y,z,vx,vy,vz,seed,k),
   colliders:()=>({surfaces,rev:colliderRev}),
   stats:()=>({moving:movingCount(),fragments:fragments.length,groups:groups.length,pending:pending.length,rubble:rubbleCount,dusted,spawned,shattered,budget:maxMoving,
    physics:J?'jolt':failed?'failed':'loading',joltInitMs:Math.round(initMs),joltHeapMB:J&&J.heapBytes()?Math.round(J.heapBytes()/1048576):null,staticBodies:[...statics.values()].reduce((n,l)=>n+l.length,0),groundTiles:tiles.size})};

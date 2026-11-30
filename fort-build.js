@@ -30,7 +30,11 @@
     // A flat piece aimed at a wall goes on top of it: towards you if that holds, else away from you.
     const make=sign=>{const q=F.snap(state.type,state.rot,x+sign*n[0]*(d[0]*CELL/2+.01),b[4],z+sign*n[2]*(d[2]*CELL/2+.01));return {t:'place',type:state.type,mat:state.mat,x:q.x,y:q.y,z:q.z,rot:state.rot};};
     const near=make(1);if(F.preview(world,near,ctx.actor).ok)return near;const far=make(-1);return F.preview(world,far,ctx.actor).ok?far:near;}
-   else{x+=n[0]*(d[0]*CELL/2+.01);z+=n[2]*(d[2]*CELL/2+.01);y=b[1];}}
+   else{x+=n[0]*(d[0]*CELL/2+.01);z+=n[2]*(d[2]*CELL/2+.01);y=b[1];
+    // A ladder goes flush against the face you aim at; the grid alone would leave it a cell off one side of a wall.
+    if(F.TYPES[state.type].climb){const s=F.snap(state.type,state.rot,x,y,z),f=h.point;
+     if(n[0])s.x=Math.round((n[0]>0?f[0]:f[0]-d[0]*CELL)/CELL);if(n[2])s.z=Math.round((n[2]>0?f[2]:f[2]-d[2]*CELL)/CELL);
+     return {t:'place',type:state.type,mat:state.mat,x:s.x,y:s.y,z:s.z,rot:state.rot};}}}
   const s=F.snap(state.type,state.rot,x,y,z);return {t:'place',type:state.type,mat:state.mat,x:s.x,y:s.y,z:s.z,rot:state.rot};
  }
  // The pieces of a run from the anchor to the piece aimed at, along whichever way the sweep mostly goes.
@@ -73,7 +77,8 @@
    hold:def.every?()=>{if(cool>0)return;cool=def.every;const h=aimed(def.mode||'full');if(h)def.act(h,true);}:undefined,
    press:def.every?undefined:()=>{const h=aimed(def.mode||'full');if(h)report(def.act(h));else status('Aim at a piece');}});
  }
- let told=0;
+ let told=0,sure=null,sureUntil=0;
+ ctx.onTick(()=>{if(sure&&ctx.clock>sureUntil){sure=null;ctx.renderBar();}});
  pieceTool({id:'hammer',label:'Hammer',hint:'Hammer: hold on an outline or a broken piece to fill its cells.',every:.09,color:0x7dff9a,
   act(h){const e=send({t:'fillNear',id:h.id,n:2,p:h.point});if(e&&!e.ok&&ctx.clock-told>1.5){told=ctx.clock;report(e);}return e;}});
  pieceTool({id:'chisel',label:'Chisel',hint:'Chisel: hold to cut away the cell you aim at.',every:.14,mode:'present',cell:true,color:0xffd75e,
@@ -83,15 +88,19 @@
  pieceTool({id:'upgrade',label:'Upgrade',hint:'Upgrade: click a piece to rebuild it in the chosen material · Q changes material',color:0xd9a8ff,options:matOptions,key(code){if(code==='KeyQ')nextMat();},
   act(h){return send({t:'upgrade',id:h.id,mat:state.mat});}});
  pieceTool({id:'demolish',label:'Demolish',hint:'Demolish: click a piece to take it down. What it carried falls.',color:0xff6a5e,
-  options:()=>[{label:'Clear everything',pick(){ctx.resetWorld(false);status('Cleared');}},{label:'Rebuild the demo',pick(){ctx.resetWorld(true);status('Demo rebuilt');}}],
+  // Clearing only changes this page's copy, so it is offered only when playing alone; and it asks for a second tap,
+  // because on a phone the button sits where a finger lands.
+  options:()=>{const net=ctx.lab.net;if(net&&net.state!=='local')return [];
+   const ask=(id,label,fn)=>({label:sure===id&&ctx.clock<sureUntil?'Sure? Tap again':label,on:sure===id&&ctx.clock<sureUntil,pick(){if(sure===id&&ctx.clock<sureUntil){sure=null;fn();}else{sure=id;sureUntil=ctx.clock+3;}}});
+   return [ask('clear','Clear everything',()=>{ctx.resetWorld(false);status('Cleared');}),ask('demo','Rebuild the demo',()=>{ctx.resetWorld(true);status('Demo rebuilt');})];},
   act(h){return send({t:'remove',id:h.id});}});
 
- // Ladders: push into one and you climb it.
+ // Ladders: push into one (W) and you climb it; hold S or C on one and you climb down instead of dropping.
  ctx.onTick(()=>{
-  if(!ctx.held.has('w'))return;const pos=ctx.pos,feet=pos.y-1.75;
+  const up=ctx.held.has('w'),down=!up&&(ctx.held.has('s')||ctx.held.has('c'));if(!up&&!down)return;const pos=ctx.pos,feet=pos.y-1.75;
   for(const p of world.pieces.values()){if(p.type!=='ladder'||!F.popcount(p.mask))continue;const b=F.pieceBox(p);
    if(pos.x<b[0]-.45||pos.x>b[3]+.45||pos.z<b[2]-.45||pos.z>b[5]+.45||feet<b[1]-.2||feet>b[4]+.05)continue;
-   const m=ctx.motion.inspect();ctx.motion.set(m.height+2.6/60,0);return;}
+   const m=ctx.motion.inspect();if(down&&m.height<=.02)return;ctx.motion.set(down?Math.max(0,m.height-2.2/60):m.height+2.6/60,0);return;}
  });
  ctx.lab.build={state,wish,refresh};
 });
