@@ -118,7 +118,7 @@ function c(e, n, i) {
 		}
 	}, te = () => {
 		for (let t = 0; t < w; t++) {
-			let n = b[t], r = x[t], i = +!u[n], a = +!u[r], o = e[r * 3] - e[n * 3], s = e[r * 3 + 1] - e[n * 3 + 1], c = e[r * 3 + 2] - e[n * 3 + 2], l = Math.hypot(o, s, c) || 1e-9, d = (l - S[t]) / l * C[t] / (i + a);
+			let n = b[t], r = x[t], i = +!u[n], a = +!u[r], o = e[r * 3] - e[n * 3], s = e[r * 3 + 1] - e[n * 3 + 1], c = e[r * 3 + 2] - e[n * 3 + 2], l = Math.sqrt(o * o + s * s + c * c) || 1e-9, d = (l - S[t]) / l * C[t] / (i + a);
 			i && (e[n * 3] += o * d, e[n * 3 + 1] += s * d, e[n * 3 + 2] += c * d), a && (e[r * 3] -= o * d, e[r * 3 + 1] -= s * d, e[r * 3 + 2] -= c * d);
 		}
 	}, F = new Int32Array(c).fill(-1), ne = new Float32Array(c).fill(Infinity);
@@ -154,7 +154,7 @@ function c(e, n, i) {
 		for (let t of N) {
 			let n = F[t];
 			if (n < 0) continue;
-			let r = e[t * 3] - e[n * 3], i = e[t * 3 + 1] - e[n * 3 + 1], a = e[t * 3 + 2] - e[n * 3 + 2], o = Math.hypot(r, i, a), s = ne[t];
+			let r = e[t * 3] - e[n * 3], i = e[t * 3 + 1] - e[n * 3 + 1], a = e[t * 3 + 2] - e[n * 3 + 2], o = Math.sqrt(r * r + i * i + a * a), s = ne[t];
 			if (o > s) {
 				let c = s / o;
 				e[t * 3] = e[n * 3] + r * c, e[t * 3 + 1] = e[n * 3 + 1] + i * c, e[t * 3 + 2] = e[n * 3 + 2] + a * c;
@@ -59243,7 +59243,7 @@ function BA(e, t, n) {
 			D = (n, r) => {
 				let i = n[r * 3 + 1];
 				if (i > e + L(3)) return;
-				let a = n[r * 3] - x[0], o = n[r * 3 + 2] - x[1], s = Math.hypot(a, o) || 1, c = t(Math.min(i, e), Math.atan2(a, o)) + L(.45);
+				let a = n[r * 3] - x[0], o = n[r * 3 + 2] - x[1], s = Math.sqrt(a * a + o * o) || 1, c = t(Math.min(i, e), Math.atan2(a, o)) + L(.45);
 				if (s >= c) return;
 				let l = (s + (c - s) * MA((e + L(3) - i) / L(3))) / s;
 				n[r * 3] = x[0] + a * l, n[r * 3 + 2] = x[1] + o * l;

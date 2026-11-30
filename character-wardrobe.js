@@ -97,7 +97,7 @@
  const materials=new Map(),textures=new Map();
  function texture(T,url,srgb){if(!url)return null;let t=textures.get(url);if(!t){t=new T.TextureLoader().load(url,()=>root.BTRWardrobe.onTexture?.());t.colorSpace=srgb?T.SRGBColorSpace:T.NoColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;t.flipY=false;t.userData.shared=true;textures.set(url,t);}return t;}
  const FABRIC=/^(cloth|rib|stitch|hood|hoodhem|pouch|pocket|pouchstitch|crown)\d*$/;
- function fabricColor(config,fallback){if(!config||config.product!=='garment')return fallback;return config.color==='white'?'#eeeae0':config.color==='black'?'#151619':config.color==='custom'?'#87665c':fallback;}
+ function fabricColor(config,fallback){if(!config||config.product!=='garment')return fallback;return config.color==='white'?'#eeeae0':config.color==='black'?'#151619':config.color==='custom'?(/^#[0-9a-f]{6}$/i.test(config.customColor||'')?config.customColor.toLowerCase():'#87665c'):fallback;}
  function material(T,name,ctx){
   const [owner,part]=name.split('|'),c=ctx?.[owner];if(!c)return null;
   const spec=c.asset.materials?.[part]||state?.manifest.products[c.product]?.materials?.[part];if(!spec)return null;

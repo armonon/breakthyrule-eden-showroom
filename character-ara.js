@@ -4,7 +4,7 @@
 // with the site's one three.js (window.THREE + ShowroomGLTFLoader) and turns it into the game's model contract: the
 // 52-bone rig the procedural motion, punches, ragdolls and COWNinja already drive, with identity rest rotations.
 (function(root){
- const WORKER='/assets/ara3d/btr-ara-worker.js?v=b5f9bf97b528',ASSETS='/assets/ara3d-data/1.2.0/';
+ const WORKER='/assets/ara3d/btr-ara-worker.js?v=d75b85d46444',ASSETS='/assets/ara3d-data/1.2.0/';
  // ara3d game rig (Mixamo names) -> the game's rig. Bones the game rig lacks hand their weights to the nearest one kept.
  const GE=[['root',null,'Hips'],['upperleg01.L','root','LeftUpLeg'],['lowerleg01.L','upperleg01.L','LeftLeg'],['foot.L','lowerleg01.L','LeftFoot'],['toe.L','foot.L','LeftToeBase'],
   ['upperleg01.R','root','RightUpLeg'],['lowerleg01.R','upperleg01.R','RightLeg'],['foot.R','lowerleg01.R','RightFoot'],['toe.R','foot.R','RightToeBase'],
@@ -24,6 +24,36 @@
   return worker;
  }
  function generate(params,wearables,progress){return new Promise((resolve,reject)=>{const id=nextId++;jobs.set(id,{resolve,reject,progress});startWorker().postMessage({id,type:'build',assetsUrl:new URL(ASSETS,location.href).href,params,wearables:wearables.map(w=>w.prints?{id:w.ara,on:w.on,prints:w.prints}:w.fit?{id:w.ara,url:new URL(w.fit,location.href).href}:{id:w.ara})});});}
+ // Finished characters are kept on the device (IndexedDB), by everything that shapes them and the builder's version, so
+ // opening the creator again, reloading the page or coming back another day reads one instead of building it again.
+ // Only the builder's output is stored (the GLB bytes); reading it into the page is unchanged. Oldest go first.
+ const STORE='btr-ara-characters',STORE_KEEP=/Mobi|Android|iPhone|iPad/.test(navigator.userAgent||'')?6:12,VERSION=WORKER+'|'+ASSETS+'|1';
+ let dbOpen=null;
+ function db(){if(dbOpen)return dbOpen;dbOpen=new Promise((resolve)=>{try{const r=indexedDB.open(STORE,1);r.onupgradeneeded=()=>r.result.createObjectStore('glb');r.onsuccess=()=>resolve(r.result);r.onerror=()=>resolve(null);r.onblocked=()=>resolve(null);}catch{resolve(null);}});return dbOpen;}
+ const tx=async(mode,run)=>{const d=await db();if(!d)return null;return new Promise(resolve=>{try{const t=d.transaction('glb',mode),st=t.objectStore('glb'),out=run(st);t.oncomplete=()=>resolve(out?.result??null);t.onerror=t.onabort=()=>resolve(null);}catch{resolve(null);}});};
+ const stored=key=>tx('readonly',st=>st.get(VERSION+'|'+key)).catch(()=>null);
+ async function store(key,result){
+  try{await tx('readwrite',st=>st.put({glb:result.glb,height:result.height,ms:result.ms,shapeMs:result.shapeMs,steps:result.steps,at:Date.now()},VERSION+'|'+key));
+   // Keep the newest few; anything from another builder version goes too.
+   const all=await tx('readonly',st=>st.getAllKeys());if(!all)return;const old=[];
+   for(const k of all)if(!String(k).startsWith(VERSION+'|'))old.push(k);
+   const mine=all.filter(k=>String(k).startsWith(VERSION+'|'));
+   if(mine.length>STORE_KEEP){const ats=await Promise.all(mine.map(k=>tx('readonly',st=>st.get(k)).then(v=>[k,v?.at||0])));ats.sort((a,b)=>a[1]-b[1]);old.push(...ats.slice(0,mine.length-STORE_KEEP).map(a=>a[0]));}
+   if(old.length)await tx('readwrite',st=>{for(const k of old)st.delete(k);});
+  }catch{}
+ }
+ // Built but not yet read into the page (prefetch): by key.
+ const raw=new Map();
+ // The last few builds' bytes stay in memory too: a new garment colour is read again from them, without the builder.
+ const recent=new Map();
+ const keep=(k,r)=>{recent.delete(k);recent.set(k,r);for(const x of recent.keys()){if(recent.size<=3)break;recent.delete(x);}return r;};
+ async function build(p,progress){
+  const k=p.glbKey;
+  if(recent.has(k))return keep(k,recent.get(k));
+  if(raw.has(k)){const r=await raw.get(k);raw.delete(k);return keep(k,r);}
+  const kept=await stored(k);if(kept?.glb){stats.fromDevice++;return keep(k,{...kept,glb:kept.glb instanceof Uint8Array?kept.glb:new Uint8Array(kept.glb)});}
+  stats.generated++;const result=await generate(p.params,p.wearables,progress);store(k,result);return keep(k,result);
+ }
  // Parsed characters, by everything that shapes them. Geometry is shared by every model made from one entry.
  const cache=new Map(),pending=new Map(),LIMIT=4;
  function touch(key,entry){cache.delete(key);cache.set(key,entry);for(const [k,e] of cache){if(cache.size<=LIMIT)break;if(e.users>0)continue;cache.delete(k);release(e);}}
@@ -87,21 +117,30 @@
   const appearance=R.validate(schema,definition.appearance||{}),dress=root.BTRWardrobe?root.BTRWardrobe.dress(definition.outfit):{wearables:[],wear:{}};
   const params=R.toAra(schema,appearance,{...dress.wear,detail:definition.detail||'medium'});params.name='btr';params.seed=1;if(definition.draft)params.draft=true;
   for(const w of dress.wearables)if(w.styles)Object.assign(params.garmentStyles,w.styles);
-  return {params,wearables:dress.wearables,ctx:dress.ctx,missing:dress.missing||[],rainbow:!!R.skinLook(appearance),key:R.buildKey(params,dress.wearables)+(R.skinLook(appearance)?'|rainbow':'')};
+  const glbKey=R.buildKey(params,dress.wearables),tint=(definition.outfit?.items||[]).map(i=>i.config?.color==='custom'?i.config.customColor||'':'').join(',');
+  return {params,wearables:dress.wearables,ctx:dress.ctx,missing:dress.missing||[],rainbow:!!R.skinLook(appearance),glbKey,key:glbKey+(R.skinLook(appearance)?'|rainbow':'')+(tint.replace(/,/g,'')?'|tint:'+tint:'')};
  }
- const stats={builds:0,lastMs:0,lastParseMs:0,lastBytes:0};
+ const stats={builds:0,generated:0,fromDevice:0,lastMs:0,lastParseMs:0,lastBytes:0};
  async function prepare(T,definition,progress){
   if(definition.outfit?.items?.length)await root.BTRWardrobe?.load();
   const p=plan(definition);
   if(cache.has(p.key)){const e=cache.get(p.key);touch(p.key,e);return {key:p.key,entry:e};}
   if(!pending.has(p.key)){const job=(async()=>{
     
-    const t0=performance.now(),result=await generate(p.params,p.wearables,progress);const t1=performance.now();
+    const t0=performance.now(),result=await build(p,progress);const t1=performance.now();
     const entry=await parse(T,result.glb,p.ctx);entry.missing=p.missing;entry.rainbow=p.rainbow;entry.height=result.height;entry.buildMs=result.ms;entry.shapeMs=result.shapeMs;entry.steps=result.steps;entry.parseMs=Math.round(performance.now()-t1);entry.bytes=result.glb.byteLength;
     stats.builds++;stats.lastMs=Math.round(t1-t0);stats.lastParseMs=entry.parseMs;stats.lastBytes=entry.bytes;
     touch(p.key,entry);return {key:p.key,entry};
    })();pending.set(p.key,job);job.finally(()=>pending.delete(p.key));}
   return pending.get(p.key);
+ }
+ // Build a character ahead of time (the creator does this while the page is idle): the bytes wait, unread, until
+ // prepare() asks for them, so the page does no work for it now. Nothing happens if it is cached or stored already.
+ async function prefetch(definition){
+  if(definition.outfit?.items?.length)await root.BTRWardrobe?.load();
+  const p=plan(definition);if(cache.has(p.key)||pending.has(p.key)||raw.has(p.glbKey)||recent.has(p.glbKey))return false;
+  if(await stored(p.glbKey))return false;
+  const job=generate(p.params,p.wearables).then(r=>{store(p.glbKey,r);stats.prefetched=(stats.prefetched||0)+1;return r;});raw.set(p.glbKey,job);job.catch(()=>raw.delete(p.glbKey));await job;return true;
  }
  // A model in the GardenCharacter contract from a parsed entry: own skeleton (identity rests), shared geometry.
  function instantiate(T,entry,group){
@@ -124,21 +163,31 @@
   const ready=new Set();
   async function pump(){
    if(running||!queued||disposed)return;const job=queued;queued=null;running=job;onState?.({state:'building',revision:job.revision});
-   try{const result=await prepare(T,job.definition,(label,f)=>onState?.({state:'building',revision:job.revision,label,fraction:f}));
+   try{
+    // A quick look first (undressed, or cloth with a short settle) when the full one is not ready: shown at once,
+    // then replaced by the full character, unless a newer change has come in meanwhile.
+    if(job.preview&&!(await cachedKey(job.definition))){
+     const quick=await prepare(T,job.preview,(label,f)=>onState?.({state:'building',revision:job.revision,label,fraction:f*.4}));
+     if(!disposed&&job.revision===revision&&!queued&&quick.key!==last?.key){last={...quick,revision:job.revision,definition:job.preview,provisional:true};onModel?.(last);onState?.({state:'building',revision:job.revision,label:'Finishing'});}
+     if(disposed||job.revision!==revision||queued){running=null;pump();return;}
+    }
+    const result=await prepare(T,job.definition,(label,f)=>onState?.({state:'building',revision:job.revision,label,fraction:f}));
     if(!disposed&&job.revision===revision){accepted=job.revision;last={...result,revision:job.revision,definition:job.definition};onModel?.(last);onState?.({state:'ready',revision:accepted});}
    }catch(error){if(!disposed&&job.revision===revision)onState?.({state:'error',revision:job.revision,error});}
    running=null;if(queued)pump();else for(const r of [...ready])r();
   }
   return {
-   request(definition){revision++;queued={revision,definition:structuredClone(definition)};pump();return revision;},
+   request(definition,{preview=null}={}){revision++;queued={revision,definition:structuredClone(definition),preview:preview&&structuredClone(preview)};pump();return revision;},
    get revision(){return revision;},get accepted(){return accepted;},get current(){return last;},
    // Resolves once the newest requested revision is the one on screen (or rejects if it failed).
    whenReady(){return new Promise((resolve,reject)=>{const check=()=>{if(accepted===revision&&!running&&!queued){ready.delete(check);resolve(last);}else if(!running&&!queued){ready.delete(check);reject(Error('The latest character could not be built.'));}};ready.add(check);check();});},
    dispose(){disposed=true;queued=null;}
   };
  }
- root.BTRAra={schema:null,stats,GE,ASSETS,WORKER,prepare,instantiate,blinker,createSession,plan,
-  async loadSchema(){if(this.schema)return this.schema;const r=await fetch('/character-schema-v2.json?v=4',{signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error('Character settings could not load.');return this.schema=await r.json();},
+ // Is the full character close at hand: read already, being built, built ahead, or stored on the device?
+ async function cachedKey(definition){try{const p=plan(definition);return cache.has(p.key)||pending.has(p.key)||raw.has(p.glbKey)||recent.has(p.glbKey)||!!(await stored(p.glbKey));}catch{return false;}}
+ root.BTRAra={schema:null,stats,GE,ASSETS,WORKER,prepare,prefetch,instantiate,blinker,createSession,plan,
+  async loadSchema(){if(this.schema)return this.schema;const r=await fetch('/character-schema-v2.json?v=5',{signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error('Character settings could not load.');return this.schema=await r.json();},
   cached:definition=>{try{return cache.get(plan(definition).key)||null;}catch{return null;}},
   cacheSize:()=>cache.size,
   // Free every cached character nothing is wearing (the creator calls this when it closes).
