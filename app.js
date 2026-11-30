@@ -571,7 +571,9 @@ function prepareWalking(){
 // Parkour (parkour.js): roofs, crate staircases and walls with height beyond the door; wall-runs, climbs, hangs.
 const parkourOn=()=>garden.nightBuilt()&&targetPosition.z<garden.road.door-.2&&!arena?.active()&&!pockets?.inside(targetPosition);
 let parkour=null,playerBail=null,bailLoading=false;
-let worlds=null,lastPocket=null,pendingMuseumEntry=false,officeSeen=false;let gripsView=null,momentumHud=null,prewarm=null,rootCount=0,perfHud=null;
+let worlds=null,lastPocket=null,pendingMuseumEntry=false,officeSeen=false,museumWarm=false;
+function museumFlash(){let f=document.getElementById('museum-flash');if(!f){f=document.createElement('div');f.id='museum-flash';f.setAttribute('aria-hidden','true');f.style.cssText='position:fixed;inset:0;background:#fff;pointer-events:none;z-index:40;opacity:0;transition:opacity .35s ease-out';document.body.append(f);}
+ f.style.transition='none';f.style.opacity='1';requestAnimationFrame(()=>requestAnimationFrame(()=>{f.style.transition='opacity .45s ease-out';f.style.opacity='0';}));}let gripsView=null,momentumHud=null,prewarm=null,rootCount=0,perfHud=null;
 const expeditionPreferences=window.createExpeditionPreferences?.({onChange:()=>{movement.crouchHeld=false;keys.clear();requestDraw();}});
 window.edenControls?.setContext(()=>expedition?.active()?'expedition':arena?.active()?'arena':horror?.interactionActive()?'horror':battle?.active()?'battle':combat?.armed()?'combat':fistsEngaged()?'fists':'walk');
 const expeditionPrefs=()=>expedition?.active()?expeditionPreferences?.get():null;
@@ -668,7 +670,13 @@ function updateFeel(dt){
  if(!gripsView&&garden.nightBuilt?.())gripsView=window.parkourGrips?.mount(T,scene,{getPose:()=>parkour?.ropePose?.()})||null;gripsView?.update();
  momentumHud??=window.createMomentumHud?.({host:document.body})||null;momentumHud?.update({momentum:movement.momentum?.()||0,chain:parkour?.chain?.()||0,mode:movement.state(),armed:!!combat?.armed(),speed:Math.hypot(walkVelocity.x,walkVelocity.z),active:!!arena?.active()&&!modalOpen()&&!worlds?.loading()&&!battle?.dead?.()});
  {const pkt=pockets?.inside(camera.position)||null;if(pkt!==lastPocket){if(pkt?.name==='Black box')worlds?.veil({title:'THE BLACK CUBE',sub:'THE WHITE WORLD',kicker:'INSIDE THE BLACK BOX'});pendingMuseumEntry=pkt?.name==='Museum';lastPocket=pkt;}
- if(pendingMuseumEntry&&!worlds?.loading()){pendingMuseumEntry=false;keys.clear();combat?.holster();battle?.suspend();void worlds?.prepareInterior('THE MUSEUM',progress=>museum.prepare(camera.position.clone(),progress));}}
+ // The museum streams Hall A while you walk up (museum.js), so the door opens straight onto it. Only if Hall A is
+ // still on its way (a slow phone or network) does a short white flash cover the last moment, like eyes adjusting.
+ if(pendingMuseumEntry&&!worlds?.loading()){pendingMuseumEntry=false;keys.clear();combat?.holster();battle?.suspend();if(!museum.ready?.())museumFlash();}}
+ // Once Hall A has its pictures, compile its shaders with the interior's tone mapping in the background, so the
+ // first frames inside don't stall on the switch from the garden's grade.
+ if(museum?.previewing?.()&&museum.ready?.()&&!museumWarm){museumWarm=true;const was=renderer.toneMapping;renderer.toneMapping=T.NeutralToneMapping;
+  try{const job=renderer.compileAsync?.(museum.far,camera,scene);job?.catch?.(()=>{});}catch{}finally{renderer.toneMapping=was;}}
  const fallen=battle?.dead?.()&&!battle.soul?.();
  deathDrop+=((fallen?1.25:0)-deathDrop)*(1-Math.exp(-(fallen?5:10)*dt));
  // Low health drains the colour and closes the vignette (the blood itself is battle-arena.js's HUD).
