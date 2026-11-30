@@ -48,6 +48,13 @@
    right:{pos:[.0,-.02,.085],fingers:[0,-.05,-1],thumb:[0,1,0],curl:[85,90,90,90],thumbCurl:[30,45,30]},
    left:null
   },
+  // JERICHO launcher: right hand on the pistol grip, left on the vertical fore grip; round = the left hand carrying a
+  // fresh rocket into the muzzle (in the round's own space, warhead toward -Z).
+  rocket:{
+   right:{pos:[.022,.03,.062],fingers:[0,-.6,-.8],thumb:[0,.8,-.6],curl:[[20,35,30],70,75,80],thumbCurl:[10,25,20]},
+   left:{pos:[-.042,-.03,-.215],fingers:[.92,-.12,-.36],thumb:[.05,.98,-.2],curl:[60,65,70,75],thumbCurl:[10,20,20]},
+   round:{pos:[-.03,-.085,-.06],fingers:[.35,.88,-.3],thumb:[.1,.3,-.95],curl:[50,55,60,65],thumbCurl:[15,25,20]}
+  },
   c4:{
    right:{pos:[.05,-.06,.07],fingers:[-.2,.35,-.92],thumb:[-.8,.5,.2],curl:[40,45,50,55],thumbCurl:[0,15,10]},
    left:null,
@@ -223,6 +230,53 @@
    const pivot=new T.Group();pivot.add(scene);scene.rotation.y=Math.PI;scene.position.set(0,.03,0);g.add(pivot);
    weapons.axe={model:g,parts:{blade:marker(scene,[0,.2,.06])}};
   }
+
+  // JERICHO rocket launcher: built here from primitives (no asset), so it is ready at once. Weapon space as the scans:
+  // -Z forward, origin at the firing hand. An olive tube on the shoulder with a flared venturi at the back, pistol grip
+  // and trigger housing under it, a vertical fore grip, an offset optic on the left (the sight point), and the loaded
+  // round's warhead standing out of the muzzle (parts.round; combat.js hides it once fired and slides a new one in).
+  function setupRocket(){
+   const g=new T.Group();g.name='JERICHO launcher';
+   const base=env?{envMap:env}:{};
+   const olive=new T.MeshStandardMaterial({...base,color:0x4b5334,roughness:.62,metalness:.05}),dark=new T.MeshStandardMaterial({...base,color:0x1d1e1c,metalness:.7,roughness:.45}),
+    rubber=new T.MeshStandardMaterial({...base,color:0x161616,roughness:.9}),bore=new T.MeshBasicMaterial({color:0x050505}),
+    glass=new T.MeshStandardMaterial({...base,color:0x0e1a1c,metalness:.2,roughness:.08}),dot=new T.MeshStandardMaterial({color:0x330000,emissive:0xff3020,emissiveIntensity:2.4}),
+    head=new T.MeshStandardMaterial({...base,color:0x5d6a3e,roughness:.5,metalness:.15}),band=new T.MeshStandardMaterial({...base,color:0xc8a043,metalness:.8,roughness:.3}),
+    nose=new T.MeshStandardMaterial({...base,color:0x8d8f8a,metalness:.9,roughness:.3});
+   const add=(geo,mat,pos,rot,parent=g)=>{const m=new T.Mesh(geo,mat);m.position.fromArray(pos);if(rot)m.rotation.set(...rot);m.castShadow=false;m.frustumCulled=false;parent.add(m);return m;};
+   // along: a cylinder turned onto the Z axis (its top end toward the back, +Z).
+   const along=[Math.PI/2,0,0],Y=.095,FRONT=-.575,BACK=.475;
+   // Tube, reinforcing rings, venturi and the dark bore at the muzzle.
+   add(new T.CylinderGeometry(.042,.042,BACK-FRONT,32,1,true),olive,[0,Y,(BACK+FRONT)/2],along);
+   add(new T.CylinderGeometry(.04,.04,BACK-FRONT-.01,24,1,true),bore,[0,Y,(BACK+FRONT)/2],along).material.side=T.BackSide;
+   for(const z of [FRONT+.018,-.19,BACK-.02])add(new T.CylinderGeometry(.0465,.0465,.032,32,1,true),dark,[0,Y,z],along).material.side=T.DoubleSide;
+   add(new T.CylinderGeometry(.062,.047,.1,32,1,true),dark,[0,Y,BACK+.045],along).material.side=T.DoubleSide;
+   add(new T.CircleGeometry(.039,24),bore,[0,Y,FRONT+.06],[0,Math.PI,0]);
+   // Shoulder pad, trigger housing, pistol grip with its guard, fore grip.
+   add(new T.BoxGeometry(.05,.04,.17),rubber,[0,Y-.055,.27]);
+   add(new T.BoxGeometry(.032,.04,.11),dark,[0,.04,-.005]);
+   add(new T.BoxGeometry(.03,.105,.045),rubber,[0,-.025,.012],[.28,0,0]);
+   add(new T.TorusGeometry(.022,.0035,8,20,Math.PI),dark,[0,.012,-.032],[0,Math.PI/2,Math.PI]);
+   add(new T.BoxGeometry(.004,.02,.006),dark,[0,.008,-.03],[.3,0,0]);
+   add(new T.BoxGeometry(.028,.03,.05),dark,[0,Y-.06,-.215]);
+   add(new T.CylinderGeometry(.016,.014,.1,16),rubber,[0,Y-.12,-.215]);
+   // Optic on a bracket to the left of the tube, with a lit reticle dot.
+   add(new T.BoxGeometry(.03,.03,.04),dark,[-.04,Y+.015,-.1]);
+   add(new T.BoxGeometry(.034,.042,.1),dark,[-.058,Y+.06,-.1]);
+   add(new T.CylinderGeometry(.017,.017,.012,20),glass,[-.058,Y+.064,-.152],along);
+   add(new T.SphereGeometry(.0022,8,6),dot,[-.058,Y+.064,-.146]);
+   add(new T.CylinderGeometry(.019,.017,.03,20,1,true),rubber,[-.058,Y+.064,-.035],along).material.side=T.DoubleSide;
+   // The loaded round: motor and fin band inside the tube, the warhead standing out of the muzzle.
+   const round=new T.Group();round.name='Rocket round';round.position.set(0,Y,FRONT);g.add(round);
+   add(new T.CylinderGeometry(.03,.03,.14,20),dark,[0,0,.07],along,round);
+   add(new T.CylinderGeometry(.03,.039,.03,24),head,[0,0,-.015],along,round);
+   add(new T.CylinderGeometry(.039,.052,.12,28),head,[0,0,-.09],along,round);
+   add(new T.CylinderGeometry(.0525,.0525,.012,28),band,[0,0,-.12],along,round);
+   add(new T.CylinderGeometry(.052,.012,.15,28),head,[0,0,-.225],along,round);
+   add(new T.CylinderGeometry(.011,.006,.04,12),nose,[0,0,-.32],along,round);
+   weapons.rocket={model:g,parts:{round,roundHome:round.position.clone(),muzzle:marker(g,[0,Y,FRONT-.02]),sight:marker(g,[-.058,Y+.064,-.1]),ejector:marker(g,[0,Y,BACK]),rear:marker(g,[0,Y,BACK+.1])}};
+  }
+  setupRocket();
 
   // Variant guns (models/combat/variants, CC0, see models/combat/CREDITS.md), already in weapon space.
   // v: {file, points:{muzzle, sight, ejector?}, metal?, rough?}. Pistols get a slide group (meshes named Slide*),

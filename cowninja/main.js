@@ -31,7 +31,12 @@ const $ = id => document.getElementById(id);
 const query = new URLSearchParams(location.search);
 // The look: photoreal at night (default); anime dusk or anime rain (?style=dusk | rain; P cycles them in game);
 // or the painted late-afternoon style (?style=painted).
-const STYLE = { painted: 'painted', ghibli: 'painted', dusk: 'dusk', anime: 'dusk', rain: 'rain' }[query.get('style') || ''] || 'photo';
+// Player settings, kept in this browser. The look and the graphics level are read at start (a URL parameter wins).
+const SETTINGS_KEY = 'cowninja-settings', SETTINGS_DEFAULT = { sensitivity: 1, invertY: false, volume: .8, quality: 'auto', style: 'photo', shake: true, fov: 62, hints: true };
+const settings = (() => { try { return { ...SETTINGS_DEFAULT, ...JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}') }; } catch { return { ...SETTINGS_DEFAULT }; } })();
+const saveSettings = () => { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch { /* private mode */ } };
+const QUALITY = { high: 0, medium: 1, low: 2, lowest: 3 };
+const STYLE = { painted: 'painted', ghibli: 'painted', dusk: 'dusk', anime: 'dusk', rain: 'rain' }[query.get('style') || settings.style || ''] || 'photo';
 const STEP = 1 / 60;
 
 async function boot() {
@@ -54,13 +59,14 @@ async function boot() {
       // Name what is still coming, with megabytes for the big files, so a slow connection never looks like a hang.
       const mb = n => (n / 1048576).toFixed(1), big = waiting.filter(n => bytes.has(n)).map(n => `${n} ${mb(bytes.get(n)[0])}/${mb(bytes.get(n)[1])} MB`);
       const rest = waiting.length - big.length;
+      status.style.setProperty('--p', Math.floor(done / total * 100) + '%');
       status.textContent = `Loading the yard… ${Math.floor(done / total * 100)}%` + (waiting.length && waiting.length <= 6 ? ` · ${[...big, ...(rest ? [rest + ' more'] : [])].join(' · ')}` : big.length ? ` · ${big.join(' · ')}` : '');
     } }),
     // People: the Rocketbox meshes the farmers and the rider use, and the shared animation clips.
     // (never allowed to hold the page: after 30 s the game starts and they appear when they arrive)
     Promise.race([Promise.all([...['harbor', 'boulevard', 'coast', 'midnight'].map(id => window.GardenCharacterRocketbox?.load(id).catch(() => {})), Promise.resolve(window.GardenAnim?.load?.()).catch(() => {})]), new Promise(r => setTimeout(r, 30000))]).catch(() => {}),
   ]);
-  const world = createWorld({ scene, physics, assets, style: STYLE, quality: Number(query.get('q') ?? (matchMedia?.('(pointer: coarse)').matches ? 2 : 0)), shadows: query.has('sh') ? Number(query.get('sh')) : matchMedia?.('(pointer: coarse)').matches ? 2 : 7 });
+  const world = createWorld({ scene, physics, assets, style: STYLE, quality: Number(query.get('q') ?? (settings.quality !== 'auto' && QUALITY[settings.quality] != null ? QUALITY[settings.quality] : (matchMedia?.('(pointer: coarse)').matches ? 2 : 0))), shadows: query.has('sh') ? Number(query.get('sh')) : matchMedia?.('(pointer: coarse)').matches ? 2 : 7 });
   world.setCamera(camera);
   const blood = createBlood({ scene });
   const audio = createAudio({ camera });
@@ -144,14 +150,14 @@ async function boot() {
     else if (e.type === 'flipped') { { const t = truck.body.read().p; fx.sparks(t[0], .5, t[2], 0, 0, 40); fx.puff(t[0], .3, t[2], 14); } provoke('vehicle', 'truck'); stats.flips++; say('TRUCK FLIPPED', 2); audio.hit('metal', cow.state.x, cow.state.z, 1.5, .55); }
     else if (e.type === 'truck-coming') say('THEY CALLED THE TRUCK', 2.4);
   }
-  const fx = createFx({ scene, camera, quality: Number(query.get('q') ?? (matchMedia?.('(pointer: coarse)').matches ? 2 : 0)), rain: query.get('rain') === '1' || STYLE === 'rain' });
+  const fx = createFx({ scene, camera, quality: Number(query.get('q') ?? (settings.quality !== 'auto' && QUALITY[settings.quality] != null ? QUALITY[settings.quality] : (matchMedia?.('(pointer: coarse)').matches ? 2 : 0))), rain: query.get('rain') === '1' || STYLE === 'rain' });
   const farmers = createFarmers({ scene, physics, world, cow, blood, onEvent, target: actor });
   const truck = createTruck({ scene, physics, world, cow, blood, onEvent, assets, target: actor });
   // The herd reports what happens to it: cows freed, blows on a gate, a gate that gives or holds, cows made safe.
   let cine = null, lastSaveAt = 0, commandAt = -1e9;
   function onHerd(e) {
     if (e.type === 'released') { audio.moo(.25); say(`${e.count} COWS FREE · ${herd.freeCount} IN THE HERD · F SENDS THEM · Q CALLS THEM`, 4); }
-    else if (e.type === 'charge') { audio.moo(.3); say('CHARGE', 1.2); }
+    else if (e.type === 'charge') { audio.moo(.3); say(e.led ? `CHARGE · ${e.cows} ${e.cows === 1 ? 'COW' : 'COWS'} WITH YOU` : 'CHARGE', 1.6); }
     else if (e.type === 'thud') { fx.puff(e.gate.x, .6, e.gate.z, 4); if (e.power > 6) fx.sparks(e.gate.x, 1, e.gate.z, 0, 0, 6); audio.hit(e.gate.kind === 'main' ? 'metal' : 'wood', e.gate.x, e.gate.z, Math.min(1.4, .5 + e.power / 14)); shake = Math.max(shake, Math.min(.5, e.sum / e.need * .45)); }
     else if (e.type === 'break') {
       rig.wideUntil = performance.now() + 3000; fx.sparks(e.gate.x, 1.1, e.gate.z, e.gate.n[0], e.gate.n[1], 50); fx.puff(e.gate.x, .5, e.gate.z, 18);
@@ -160,7 +166,9 @@ async function boot() {
       // A short look at the breakthrough from beyond the gate. Any input takes the camera back.
       if (cinematic) { const d = e.gate.n, tx = -d[1], tz = d[0]; cine = { until: performance.now() + 1700, pos: [e.gate.x + d[0] * 9 + tx * 5, 2.6, e.gate.z + d[1] * 9 + tz * 5], aim: [e.gate.x, 1.2, e.gate.z] }; }
     }
-    else if (e.type === 'bounce') say(`THE GATE HELD · ${Math.round(e.power)} OF ${e.need} FORCE · MORE COWS, MORE RUN-UP, TOGETHER`, 4);
+    else if (e.type === 'bounce') { const left = Math.round(e.left * 100);
+      say(e.alone ? `ONE COW WON'T BREAK IT · GATE ${left}% · RIDE AT IT WITH THE HERD BEHIND YOU, OR AIM F AT IT`
+        : `THE GATE HELD · ${Math.round(e.power)} OF ${Math.round(e.need)} FORCE · GATE ${left}% · CHARGE AGAIN, IT'S WEAKER NOW`, 4); }
     else if (e.type === 'saved') lastSaveAt = performance.now();
     else if (e.type === 'lost') say('THE HERD HAS LOST YOU · LEFT ALONE THEY GO FREE THE OTHERS · Q CALLS THEM', 3.5);
     else if (e.type === 'found') say('THE HERD HAS FOUND YOU', 1.6);
@@ -170,7 +178,7 @@ async function boot() {
   }
   const herd = createHerd({ scene, world, cow, farmers, assets, leader: actor, onEvent: onHerd });
   farmers.setNav(herd.nav);
-  const grass = query.get('grass') === '0' ? { update() {}, count: 0 } : createGrass({ scene, world, mask: world.groundMask, quality: Number(query.get('q') ?? (matchMedia?.('(pointer: coarse)').matches ? 2 : 0)) });
+  const grass = query.get('grass') === '0' ? { update() {}, count: 0 } : createGrass({ scene, world, mask: world.groundMask, quality: Number(query.get('q') ?? (settings.quality !== 'auto' && QUALITY[settings.quality] != null ? QUALITY[settings.quality] : (matchMedia?.('(pointer: coarse)').matches ? 2 : 0))) });
   const minimap = createMinimap({ canvas: $('cn-map'), world, herd, farmers });
   const awareness = createAwareness({ root: container, scene, camera, farmers });
   let caughtAt = 0;
@@ -263,14 +271,15 @@ async function boot() {
     onHit: ({ farmer }) => { audio.hit('body', farmer.p.x, farmer.p.z, 1); farmers.noise(farmer.p.x, farmer.p.z, 9, .35); } } });
   // Phones and tablets start without reflections and occlusion; desktops get everything and step down if slow.
   const handheld = matchMedia?.('(pointer: coarse)').matches;
-  let quality = Number(query.get('q') ?? (handheld ? 2 : 0)), post = createGrimPost({ renderer, scene, camera, level: quality, occlusion: query.get('ao') !== '0', style: STYLE });
+  let quality = Number(query.get('q') ?? (settings.quality !== 'auto' && QUALITY[settings.quality] != null ? QUALITY[settings.quality] : (handheld ? 2 : 0))), post = createGrimPost({ renderer, scene, camera, level: quality, occlusion: query.get('ao') !== '0', style: STYLE });
 
   // Input. `keys` holds what is held; E (use) and Q (whistle) are single presses.
   const keys = new Set(), map = { KeyW: 'w', ArrowUp: 'w', KeyS: 's', ArrowDown: 's', KeyA: 'a', ArrowLeft: 'a', KeyD: 'd', ArrowRight: 'd', ShiftLeft: 'shift', ShiftRight: 'shift', Space: 'space',  ControlLeft: 'crouch' };
   let camYaw = world.spawn.yaw, camPitch = -.12;
   addEventListener('keydown', e => {
     const k = map[e.code];
-    if (!k) { if (e.repeat) return; if (e.code === 'KeyR' && phase !== 'intro') restart(); else if (e.code === 'KeyE') use(); else if (e.code === 'KeyQ') whistle(); else if (e.code === 'KeyF') { if (phase === 'play') { aim.on = true; aim.at = performance.now(); aim.checkedAt = 0; } } else if (e.code === 'KeyC') toggleCrouch(); else if (e.code === 'KeyV') cycleView(); else if (e.code === 'KeyG') throwStone(); else if (e.code === 'KeyP') { const q = new URLSearchParams(location.search), next = { photo: 'dusk', dusk: 'rain', rain: null, painted: null }[STYLE]; if (next) q.set('style', next); else q.delete('style'); location.search = q.toString(); } return; }
+    if (!k) { if (e.repeat) return; if (e.code === 'Escape' && (phase === 'play')) { paused ? resumeGame() : pauseGame(); } else if (paused) { if (e.code === 'KeyR') askRestart(); return; } else if (e.code === 'KeyR' && phase === 'play') pauseGame('restart'); else if (e.code === 'KeyR' && phase !== 'intro') restart(); else if (e.code === 'KeyE') use(); else if (e.code === 'KeyH') { const full = hud.keys.classList.toggle('compact') === false; try { localStorage.setItem('cowninja-keys', full ? 'full' : 'compact'); } catch {} } else if (e.code === 'KeyQ') whistle(); else if (e.code === 'KeyF') { if (phase === 'play') { aim.on = true; aim.at = performance.now(); aim.checkedAt = 0; } } else if (e.code === 'KeyC') toggleCrouch(); else if (e.code === 'KeyV') cycleView(); else if (e.code === 'KeyG') throwStone(); else if (e.code === 'KeyP' && phase === 'play') pauseGame('settings'); return; }
+    if (paused || phase !== 'play' && document.activeElement?.closest?.('.cn-menu-layer')) return;
     e.preventDefault(); if (k === 'space' && e.repeat) return; keys.add(k);
   });
   addEventListener('keyup', e => { const k = map[e.code]; if (k) keys.delete(k); if (e.code === 'KeyF' && aim.on) { aim.on = false; commandAt2D(pointer.x, pointer.y); } });
@@ -307,6 +316,8 @@ async function boot() {
       if (quick) { const b = renderer.domElement.getBoundingClientRect(); commandAt2D((e.clientX - b.left) / b.width * 2 - 1, -((e.clientY - b.top) / b.height * 2 - 1)); } }); }
   addEventListener('blur', () => keys.clear());
   const look = (dx, dy) => {
+    if (paused) return;
+    dx *= settings.sensitivity; dy *= settings.sensitivity * (settings.invertY ? -1 : 1);
     if (mode === 'ride') { rig.orbitYaw = Math.max(-2.6, Math.min(2.6, rig.orbitYaw - dx * .004)); rig.orbitPitch = Math.max(-.35, Math.min(.6, rig.orbitPitch - dy * .003)); rig.orbitIdle = 0; return; }
     camYaw -= dx * .0024; camPitch = Math.max(-1.1, Math.min(.75, camPitch - dy * .002)); rig.lookIdle = 0; };
   renderer.domElement.addEventListener('click', () => { if (phase === 'play' && mode === 'foot' && document.pointerLockElement !== renderer.domElement) renderer.domElement.requestPointerLock?.(); });
@@ -398,10 +409,70 @@ async function boot() {
     $('cn-continue').hidden = won || !checkpoint;
     const full = won && herd.saved === herd.count, tally = `${herd.saved} of ${herd.count} cows safe · ${herd.lost} lost · ${herd.penned + herd.freeCount} left behind`;
     $('cn-end-title').textContent = won ? (full ? (ghost ? 'GHOST · FULL RESCUE' : 'FULL RESCUE') : `PARTIAL RESCUE · ${herd.saved} OF ${herd.count}`) : 'THEY GOT YOU';
-    $('cn-end-body').textContent = `${tally} · ${down} people down (${takedowns} quietly, ${stats.herdKnockouts} by the herd) · ${stats.flips} truck${stats.flips === 1 ? '' : 's'} flipped · response reached ${STAGES[Math.max(response.stage, alarm ? 2 : 0)]} · ${stats.thrown} time${stats.thrown === 1 ? '' : 's'} thrown · ${stats.time.toFixed(0)} s`;
+    $('cn-end-body').textContent = `${tally} · ${down} ${down === 1 ? 'person' : 'people'} down (${takedowns} quietly, ${stats.herdKnockouts} by the herd) · ${stats.flips} truck${stats.flips === 1 ? '' : 's'} flipped · response reached ${STAGES[Math.max(response.stage, alarm ? 2 : 0)]} · ${stats.thrown} time${stats.thrown === 1 ? '' : 's'} thrown · ${stats.time.toFixed(0)} s`;
     $('cn-end').hidden = false;
   }
   function restart() { location.reload(); }
+
+  // ---- Pause, settings, controls, credits. Esc (or losing the mouse, or leaving the tab) pauses; the picture holds,
+  // the sound stops and game time stands still. The same panels open from the title screen.
+  let paused = false;
+  const layer = $('cn-pause'), panel = $('cn-panel');
+  function pauseGame(open = null) {
+    if (phase !== 'play') return;
+    if (!paused) { paused = true; keys.clear(); aim.on = false; fight.attack?.(false); fight.guard?.(false); audio.pause?.(true); document.exitPointerLock?.(); layer.hidden = false; $('cn-pause-checkpoint').hidden = !checkpoint; $('cn-confirm').hidden = true; }
+    if (open === 'restart') askRestart(); else if (open) openPanel(open); else $('cn-resume').focus();
+  }
+  function resumeGame() {
+    if (!paused) return; paused = false; layer.hidden = true; panel.hidden = true; $('cn-confirm').hidden = true; audio.pause?.(false); last = performance.now();
+    if (!touch.active && mode === 'foot') renderer.domElement.requestPointerLock?.(); renderer.domElement.focus();
+  }
+  function askRestart() { $('cn-confirm').hidden = false; $('cn-confirm-yes').focus(); }
+  $('cn-resume').onclick = resumeGame;
+  $('cn-pause-restart').onclick = askRestart; $('cn-confirm-no').onclick = () => { $('cn-confirm').hidden = true; $('cn-resume').focus(); }; $('cn-confirm-yes').onclick = restart;
+  $('cn-pause-checkpoint').onclick = () => { if (!checkpoint) return; paused = false; layer.hidden = true; audio.pause?.(false); last = performance.now(); phase = 'lost'; resume(); };
+  // Leaving the game: pointer lock lost on foot (Esc), or the tab hidden.
+  document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && phase === 'play' && mode === 'foot' && !touch.active && !paused && !lockReleaseOk) pauseGame(); lockReleaseOk = false; });
+  let lockReleaseOk = false;
+  document.addEventListener('visibilitychange', () => { if (document.hidden && phase === 'play') pauseGame(); });
+  addEventListener('blur', () => { if (phase === 'play' && !paused && !touch.active) pauseGame(); });
+  if (touch.active) { const b = document.createElement('button'); b.type = 'button'; b.className = 'cn-pause-btn'; b.textContent = 'II'; b.setAttribute('aria-label', 'Pause'); b.onclick = () => pauseGame(); $('cn-app').append(b); }
+  for (const b of document.querySelectorAll('[data-open]')) b.addEventListener('click', () => openPanel(b.dataset.open));
+  function openPanel(name) {
+    panel.hidden = false; panel.dataset.show = name; for (const sec of panel.querySelectorAll('[data-panel]')) sec.hidden = sec.dataset.panel !== name;
+    if (name === 'credits') loadCredits();
+    panel.querySelector('.cn-panel-close').focus();
+  }
+  function closePanel() { panel.hidden = true; (paused ? $('cn-resume') : $('cn-enter')).focus(); }
+  panel.querySelector('.cn-panel-close').onclick = closePanel;
+  addEventListener('keydown', e => { if (e.code === 'Escape' && !panel.hidden && phase !== 'play') { closePanel(); } });
+  let credited = false;
+  function loadCredits() {
+    if (credited) return; credited = true;
+    fetch('/assets/cowninja/CREDITS.txt').then(r => r.ok ? r.text() : '').then(t => { $('cn-credits-assets').textContent = t || 'See assets/cowninja/CREDITS.txt.'; }).catch(() => {});
+  }
+  // Settings: every control writes straight through, applies at once where it can, and is kept for next time.
+  { const form = $('cn-settings');
+    const set = (name, v) => { const el = form.elements[name]; if (!el) return; if (el.type === 'checkbox') el.checked = !!v; else el.value = v; };
+    for (const [k, v] of Object.entries(settings)) set(k, v);
+    const show = () => { for (const out of form.querySelectorAll('output[for]')) { const el = form.elements[out.htmlFor]; out.textContent = el.name === 'volume' ? Math.round(el.value * 100) + '%' : el.name === 'fov' ? el.value + '°' : (+el.value).toFixed(2) + '×'; } };
+    show();
+    form.addEventListener('input', e => {
+      const el = e.target; if (!el.name) return; const v = el.type === 'checkbox' ? el.checked : el.type === 'range' ? Number(el.value) : el.value; settings[el.name] = v; saveSettings(); show();
+      if (el.name === 'volume') audio.volume?.(v);
+      if (el.name === 'hints') hud.keys.hidden = !v;
+      if (el.name === 'quality') applyQuality();
+      if (el.name === 'style' || el.name === 'quality') $('cn-settings-note').hidden = false;
+    });
+    form.addEventListener('submit', e => e.preventDefault());
+    $('cn-settings-reset').onclick = () => { Object.assign(settings, SETTINGS_DEFAULT); saveSettings(); for (const [k, v] of Object.entries(settings)) set(k, v); show(); audio.volume?.(settings.volume); hud.keys.hidden = !settings.hints; applyQuality(); };
+  }
+  function applyQuality() {
+    if (settings.quality === 'auto' || query.has('q')) return;
+    const next = QUALITY[settings.quality]; if (next == null || next === quality) return; quality = next;
+    post.dispose(); post = createGrimPost({ renderer, scene, camera, level: quality, style: STYLE });
+    renderer.setPixelRatio(quality >= 3 ? .75 : quality >= 2 ? 1 : Math.min(devicePixelRatio || 1, 1.5)); renderer.setSize(container.clientWidth, container.clientHeight, false);
+  }
   // The checkpoint: once a pen is open, dying puts you back at the staff gate with the world as you left it
   // (gates, herd, losses, police); the guards who had you lose track of you.
   let checkpoint = null;
@@ -449,7 +520,7 @@ async function boot() {
     const free = window.cowNinja?.freeCam; // debug: [x, y, z, lookX, lookY, lookZ] pins the camera for screenshots
     if (free) { camera.position.set(free[0], free[1], free[2]); camera.lookAt(free[3], free[4], free[5]); return; }
     const now = performance.now();
-    let fov = 62, roll = 0;
+    let fov = settings.fov, roll = 0;
     // How wide: the view setting, the herd's size while riding, an order just given or being aimed, and framing requests.
     { const close = view === 'close', framed = now < rig.wideUntil && !close ? .85 : 0, aiming = aim.on ? (mode === 'ride' ? .9 : .7) : 0;
       const target = Math.max(view === 'herd' ? 1 : close ? 0 : mode === 'ride' ? Math.min(1, herd.freeCount / TUNE.camera.herdFull) : now - commandAt < 4500 ? .8 : 0, framed, aiming);
@@ -486,7 +557,7 @@ async function boot() {
       const sx = -Math.cos(camYaw) * cam.side, sz = Math.sin(camYaw) * cam.side;   // to the camera's right
       let reach = cam.reach; for (let d = .5; d <= cam.reach; d += .25) if (world.solidAt(p.x + sx - dx * d, eye - dy * d + .25, p.z + sz - dz * d, .2)) { reach = Math.max(.5, d - .3); break; }
       want.set(p.x + sx - dx * reach, Math.max(.35, eye - dy * reach + .3), p.z + sz - dz * reach); { const ceiling = Math.min(world.ceilingAt(want.x, want.z), world.ceilingAt(p.x, p.z)); if (p.y < ceiling - .5 && want.y > ceiling - .35) want.y = ceiling - .35; }
-      camPos.lerp(want, 1 - Math.exp(-(camEase > 0 ? 3.5 : 14) * dt)); camAim.set(p.x + sx * .6 + cam.lead.x + dx * 4, eye + dy * 4 + .1, p.z + sz * .6 + cam.lead.z + dz * 4); fov = 62 + fast * 9 + (p.airborne ? 5 : 0) - (close ? 6 : 0);
+      camPos.lerp(want, 1 - Math.exp(-(camEase > 0 ? 3.5 : 14) * dt)); camAim.set(p.x + sx * .6 + cam.lead.x + dx * 4, eye + dy * 4 + .1, p.z + sz * .6 + cam.lead.z + dz * 4); fov = settings.fov + fast * 9 + (p.airborne ? 5 : 0) - (close ? 6 : 0);
       rig.vel.set(0, 0, 0); rig.orbitYaw = 0; rig.orbitPitch = 0;
     } else {
       // Riding: a chase camera on a spring. It sits lower and closer as the cow gathers into a charge (and the lens
@@ -505,11 +576,11 @@ async function boot() {
       // Roll into the turn, from how fast the cow's heading is changing.
       let turn = Math.atan2(c.forward.x, c.forward.z) - rig.lastYaw; turn = Math.atan2(Math.sin(turn), Math.cos(turn)); rig.lastYaw = Math.atan2(c.forward.x, c.forward.z);
       rig.roll += (Math.max(-.07, Math.min(.07, -turn / Math.max(dt, .001) * .025 * fast)) - rig.roll) * (1 - Math.exp(-5 * dt)); roll = rig.roll;
-      fov = 62 + fast * 13 + charging * 8;
+      fov = settings.fov + fast * 13 + charging * 8;
     }
     shake = Math.max(0, shake - dt * 2.4);
     camera.position.copy(camPos).add(rig.kick); camera.position.y += rig.dip;
-    if (shake > 0) camera.position.add(want.set((Math.random() - .5), (Math.random() - .5), (Math.random() - .5)).multiplyScalar(shake * .35));
+    if (shake > 0 && settings.shake) camera.position.add(want.set((Math.random() - .5), (Math.random() - .5), (Math.random() - .5)).multiplyScalar(shake * .35));
     camera.lookAt(camAim); if (roll) camera.rotateZ(roll);
     if (Math.abs(camera.fov - fov) > .05) { camera.fov += (fov - camera.fov) * Math.min(1, dt * 5); camera.updateProjectionMatrix(); }
   }
@@ -529,7 +600,7 @@ async function boot() {
   // Slow machines: step the picture down (resolution, then the ambient occlusion pass, then shadows) until it holds.
   let slow = 0, measured = 0, measureFrom = 0, scale = 1;
   function tune(dt, now) {
-    if (phase !== 'play' || quality >= 3 || query.has('q')) return;
+    if (phase !== 'play' || paused || quality >= 3 || query.has('q') || settings.quality !== 'auto') return;
     if (!measureFrom) measureFrom = now + 2500; if (now < measureFrom) return;
     slow += dt; measured++;
     if (measured < 90) return;
@@ -551,21 +622,31 @@ async function boot() {
   function objective(a) {
     const main = world.gates.find(g => g.kind === 'main'), free = herd.freeCount, tally = `${herd.penned} PENNED · ${free} FREE · ${herd.saved}/${herd.count} SAFE${herd.lost ? ` · ${herd.lost} LOST` : ''}`;
     if (!free && herd.penned) { let best = null, d = 1e9; for (const g of world.gates) if (!g.open && g.kind !== 'main') { const r = Math.hypot(g.lever.x - a.x, g.lever.z - a.z); if (r < d) { d = r; best = g; } }
-      if (best) return { at: [best.lever.x, 2.6 + (best.lever.y || 0), best.lever.z], text: `PULL A RED LEVER TO FREE A PEN · ${tally}` }; }
-    if (main && !main.open) return { at: [main.x, 3, main.z], text: `MAIN GATE: THE GATEHOUSE LEVER, OR A HERD CHARGE (F ON THE GATE) · ${tally}` };
-    return { at: [world.exit.x, 3, world.exit.z], text: `LEAD THEM TO THE SAFE GROUND BEYOND THE GATE · ${tally}` };
+      if (best) return { at: [best.lever.x, 2.6 + (best.lever.y || 0), best.lever.z], text: `PULL A RED LEVER TO FREE A PEN`, tally }; }
+    if (main && !main.open) return { at: [main.x, 3, main.z], text: `OPEN THE MAIN GATE: THE GATEHOUSE LEVER, OR A HERD CHARGE (${touch.active ? 'TAP' : 'F'} ON THE GATE)`, tally };
+    return { at: [world.exit.x, 3, world.exit.z], text: `LEAD THEM TO THE SAFE GROUND BEYOND THE GATE`, tally };
   }
-  const hud = { chargeLabel: $('cn-charge-label'), marker: $('cn-marker'), speed: $('cn-speed'), charge: $('cn-charge-fill'), health: $('cn-health-fill'), goal: $('cn-goal'), count: $('cn-count'), prompt: $('cn-prompt'), seen: $('cn-seen-fill'), stealth: $('cn-stealth'), keys: $('cn-keys-text') };
-  let last = performance.now(), acc = 0, hudAt = 0, beat = 0;
+  const hud = { chargeLabel: $('cn-charge-label'), marker: $('cn-marker'), speed: $('cn-speed'), charge: $('cn-charge-fill'), health: $('cn-health-fill'), goal: $('cn-goal'), count: $('cn-count'), prompt: $('cn-prompt'), seen: $('cn-seen-fill'), stealth: $('cn-stealth'), keys: $('cn-keys-text'), herdFree: $('cn-herd-free'), herdStatus: $('cn-herd-status'), herdPenned: $('cn-herd-penned'), herdSafe: $('cn-herd-safe'), herdLost: $('cn-herd-lost'), herdDown: $('cn-herd-down'), herdHeat: $('cn-herd-heat'), heat: $('cn-heat') };
+  // Short labels written only when they change (no layout work on frames where nothing moved).
+  const put = (el, v) => { if (el && el.textContent !== String(v)) el.textContent = v; };
+  // A prompt such as 'E · OPEN THE GATE' shows its key as a key cap.
+  try { if (localStorage.getItem('cowninja-keys') === 'full') hud.keys.classList.remove('compact'); } catch {}
+  hud.keys.hidden = !settings.hints; audio.volume?.(settings.volume);
+  function setPrompt(text) {
+    if (hud.prompt.dataset.text === text) return; hud.prompt.dataset.text = text; hud.prompt.textContent = '';
+    const m = /^([A-Z]{1,5}) · (.*)$/.exec(text || ''); if (m) { const k = document.createElement('kbd'); k.textContent = m[1]; hud.prompt.append(k, m[2]); } else hud.prompt.textContent = text || '';
+  }
+  let last = performance.now(), acc = 0, hudAt = 0, beat = 0, pausedFor = 0;
   function frame(now) {
     const raw = Math.min(.1, (now - last) / 1000); last = now;
+    if (paused) { pausedFor += raw * 1000; world.renderSky(renderer); post.render(); return; }   // the picture holds; nothing moves
     if (now < hitStopUntil) { post.render(); return; }   // hit-stop: the blow hangs for a few frames
     const dt = raw * (window.EdenMelee?.timeScale() ?? 1); acc += dt;
     const live = phase === 'play';
     let steps = 0;
     while (acc >= STEP && steps < 4) { tick(live); acc -= STEP; steps++; }
     if (steps === 4) acc = 0;
-    const time = now / 1000, a = actor();
+    const time = (now - pausedFor) / 1000, a = actor();   // game time: pauses do not count (fuses, sightings, sirens)
     cow.update(dt); world.update(time, a); farmers.update(dt, time, live); truck.update(dt, live); herd.update(dt, time, a); blood.update(dt); blasts.update(dt, time); police.update(dt, time, live); tracer.update(now);
     // Dragging: the body comes along behind you at a walk; climbing, jumping or getting on a cow lets go.
     // The herd at a run kicks up dust; standing cows near you breathe out into the cold.
@@ -619,19 +700,22 @@ async function boot() {
       if (!target || window.cowNinja?.freeCam) m.hidden = true; else {
         mark.set(target[0], target[1], target[2]); const far = Math.hypot(target[0] - a.x, target[2] - a.z); mark.project(camera);
         const behind = mark.z > 1; let sx = mark.x, sy = mark.y; if (behind) { sx = -sx; sy = -1; }
-        const k = Math.max(Math.abs(sx) / .92, Math.abs(sy) / .86, 1); sx /= k; sy /= k;
+        const k = Math.max(Math.abs(sx) / .9, sy > 0 ? sy / .74 : -sy / .6, 1)   /* pinned inside the panels: clear of the top bar and the vitals */; sx /= k; sy /= k;
         m.hidden = false; m.style.transform = `translate(${((sx * .5 + .5) * container.clientWidth).toFixed(1)}px, ${((-sy * .5 + .5) * container.clientHeight).toFixed(1)}px)`; m.dataset.edge = k > 1 || behind ? '1' : '0'; m.lastChild.textContent = Math.round(far) + ' m'; } }
     if (now - hudAt > 90) { hudAt = now; if (phase !== 'intro') updateBeats(); const c = cow.state, level = farmers.alertLevel(), o = option();
       hud.speed.textContent = Math.round((mode === 'foot' ? foot.state.speed : Math.abs(c.speed)) * 3.6) + ' km/h'; hud.charge.style.transform = `scaleX(${(mode === 'foot' ? fight.stamina() / 100 : c.charge).toFixed(2)})`; if (hud.chargeLabel && hud.chargeLabel.dataset.mode !== mode) { hud.chargeLabel.dataset.mode = mode; hud.chargeLabel.textContent = mode === 'foot' ? 'GUARD' : 'CHARGE'; } hud.charge.parentElement.classList.toggle('full', mode === 'ride' && c.charge > .97);
       hud.health.style.transform = `scaleX(${(health / 100).toFixed(2)})`;
-      hud.goal.textContent = phase === 'intro' ? '' : (shaken ? 'SHAKEN · ' : '') + objective(a).text;
+      put(hud.goal, phase === 'intro' ? '' : (shaken ? 'SHAKEN · ' : '') + objective(a).text);
       hud.count.textContent = `HERD ${herd.freeCount} · ${herd.status.toUpperCase()} · ${farmers.out()} DOWN · HEAT ${response.aggression}`;
+      put(hud.herdFree, herd.freeCount); put(hud.herdStatus, herd.status.toUpperCase()); put(hud.herdPenned, herd.penned); put(hud.herdSafe, `${herd.saved}/${herd.count}`);
+      put(hud.herdLost, herd.lost); hud.herdLost.parentElement.hidden = !herd.lost; put(hud.herdDown, farmers.out()); put(hud.herdHeat, response.aggression);
+      { const lv = String(Math.min(5, response.stage)); if (hud.heat.dataset.level !== lv) hud.heat.dataset.level = lv; }
       hud.seen.style.transform = `scaleX(${level.toFixed(2)})`; hud.stealth.textContent = mode === 'foot' && foot.state.hidden ? (boxed ? 'IN A BOX' : foot.state.inBush ? 'IN A BUSH' : world.inCover?.(foot.state.x, foot.state.z) ? 'IN THE GRASS' : 'IN THE HAY') : response.stage >= 3 ? STAGES[response.stage] : alarm ? 'ALARM' : level >= 1 ? 'SPOTTED' : level > .3 ? 'SUSPICIOUS' : 'HIDDEN'; hud.stealth.parentElement.dataset.state = alarm || level >= 1 ? 'hot' : level > .3 ? 'warm' : 'cold';
       // With nothing to use, the prompt forecasts a charge at the gate you are aiming at, before you order it.
       let forecast = '';
       if (!o && live && herd.freeCount) { ray.setFromCamera(pointer, camera); if (ray.ray.intersectPlane(ground, mark)) { const g = world.gateNear(mark.x, mark.z, TUNE.herd.commandGateRadius); if (g) { const f = herd.assess(g); forecast = `${touch.active ? 'TAP' : 'F'} · CHARGE · ${f.verdict}`; } } }
       if (aim.on && aim.check) { const r = aim.check; forecast = !r.ok ? `${r.reason}` : r.type === 'charge' ? `LET GO · CHARGE · ${r.outlook.verdict}` : `LET GO · GO HERE AND HOLD`; }
-      hud.prompt.textContent = aim.on && forecast ? forecast : o ? (o.kind === 'none' ? o.label : `${touch.active ? 'USE' : 'E'} · ${o.label}`) : forecast; hud.prompt.classList.toggle('show', !!o || !!forecast);
+      setPrompt(aim.on && forecast ? forecast : o ? (o.kind === 'none' ? o.label : `${touch.active ? 'USE' : 'E'} · ${o.label}`) : forecast); hud.prompt.classList.toggle('show', !!o || !!forecast);
       if (hud.keys.dataset.mode !== mode) hud.keys.dataset.mode = mode;
       if (message && now > messageUntil) { message = ''; $('cn-toast').classList.remove('show'); } }
     world.renderSky(renderer); post.render();
@@ -639,7 +723,7 @@ async function boot() {
   addEventListener('resize', () => { renderer.setSize(container.clientWidth, container.clientHeight, false); camera.aspect = container.clientWidth / container.clientHeight; camera.updateProjectionMatrix(); });
   status.hidden = true; $('cn-gate').hidden = false;
   renderer.setAnimationLoop(frame);
-  window.cowNinja = { fight, assets, renderer, scene, camera, cow, foot, farmers, truck, herd, blood, world, physics, audio, keys, stats, use, whistle, look, option, command, TUNE, cycleView, toggleCrouch, grass, boxes, get boxed() { return boxed; }, get crouchOn() { return crouchOn; }, blasts, police, response, throwStone, fx, searchlights, get dragging() { return dragging; }, provoke, raiseAlarm,
+  window.cowNinja = { damage, fight, assets, renderer, scene, camera, cow, foot, farmers, truck, herd, blood, world, physics, audio, keys, stats, use, whistle, look, option, command, TUNE, cycleView, toggleCrouch, grass, boxes, get boxed() { return boxed; }, get crouchOn() { return crouchOn; }, blasts, police, response, throwStone, fx, searchlights, get dragging() { return dragging; }, provoke, raiseAlarm,
     get post() { return post; }, get mode() { return mode; }, set yaw(v) { camYaw = v; }, get yaw() { return camYaw; },
     state: () => ({ phase, mode, health, alarm, quality, takedowns, level: farmers.alertLevel(), option: option()?.kind || null, cow: { ...cow.state, forward: cow.state.forward.toArray(), velocity: cow.state.velocity.toArray() }, foot: { ...foot.state, forward: foot.state.forward.toArray(), velocity: foot.state.velocity.toArray() }, out: farmers.out(), flips: stats.flips, herdFree: herd.free, saved: herd.saved, response: { stage: response.stage, name: STAGES[response.stage], aggression: response.aggression }, shaken, thrown: stats.thrown, lost: herd.lost, herd: { status: herd.status, order: herd.order.type, free: herd.freeCount, penned: herd.penned, count: herd.count }, gates: world.gates.filter(g => g.open).map(g => g.id), blood: blood.inspect(), truckFlipped: truck.flipped }),
     begin: () => $('cn-enter').click(),

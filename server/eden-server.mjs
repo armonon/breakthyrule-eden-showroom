@@ -19,6 +19,8 @@ import {createArena} from './arena.mjs';
 import {createBrawl} from './brawl.mjs';
 import {createWorld} from './world.mjs';
 import {createExpeditionService} from './expedition.mjs';
+import {createOpenWorldService} from './open-world.mjs';
+import {createOpenWorldForts} from './open-world-fort.mjs';
 import {normalizeCharacter} from './character.mjs';
 import {createHandler as createLabHandler, labFromEnv} from './lab/api.mjs';
 
@@ -310,6 +312,11 @@ const expedition = createExpeditionService({storageDir:args['expedition-memory']
   user.expeditionStats={runs:(previous.runs||0)+1, escapes:(previous.escapes||0)+(result.status==='escaped'?1:0), bestPages:Math.max(previous.bestPages||0,result.pages)};
   save();
 }});
+// The open world keeps only what players changed; the map itself comes from the seed (server/open-world.mjs).
+const openWorld = createOpenWorldService({directory:path.join(DATA,'open-world')});
+// Forts in the open world: one shared fort world per seed, built on that seed's own ground (server/open-world-fort.mjs).
+const openForts = createOpenWorldForts({directory:path.join(DATA,'open-world'),runtime:openWorld.runtime,buildingBoxes:openWorld.buildingBoxes});
+setInterval(()=>{try{openForts.tick();}catch(error){console.error('Open world fort tick failed:',error.message);}},100).unref();
 setInterval(()=>{try{expedition.tick();}catch(error){console.error('Expedition checkpoint failed; service stopped accepting commands:',error.message);}},1000/60).unref();
 
 // ---------- HTTP ----------
@@ -396,6 +403,12 @@ const server = http.createServer(async (req, res) => {
       const result=expedition.command(body,{user,ip:clientIp(req)});
       return send(res,200,JSON.stringify(result),{'Content-Type':'application/json'});
     }
+    if(url.pathname.startsWith('/api/open-world/')) {
+      if(req.method!=='GET' && !sameOrigin(req)) throw new HttpError(403,'Cross-site request refused.');
+      if(/\/fort(\/events)?$/.test(url.pathname)) { if(!sameOrigin(req)) throw new HttpError(403,'Cross-site request refused.'); if(await openForts.handle(req,res,url,readBody)) return; }
+      if(await openWorld.handle(req,res,url,readBody)) return;
+      throw new HttpError(404,'Not found.');
+    }
     if (url.pathname === '/healthz') return send(res, 200, JSON.stringify({ok: true, live: liveSockets.size, uptime: Math.round(process.uptime())}), {'Content-Type': 'application/json'});
     if (url.pathname.startsWith('/api/lab/')) {
       // Shop orders live in the Netlify function in production; a second store here would split customer data.
@@ -453,6 +466,7 @@ server.on('upgrade', (req, socket) => {
 server.listen(PORT, HOST, () => console.log(`Eden server: http://${HOST}:${server.address().port}/  (live multiplayer on, data in ${DATA}${PRODUCTION ? `, public at ${PUBLIC_ORIGIN}${TRUST_PROXY ? ', behind a proxy' : ''}` : ''})`));
 let stopping=false;
 function shutdown(){if(stopping)return;stopping=true;
+  try{openForts.close();}catch(error){console.error('Open world forts did not close cleanly:',error.message);}
   try{expedition.close();if(saveTimer){clearTimeout(saveTimer);const temporary=STORE_FILE+'.tmp';fs.writeFileSync(temporary,JSON.stringify(store,null,1));fs.renameSync(temporary,STORE_FILE);}}
   catch(error){console.error('Shutdown persistence failed:',error.message);process.exitCode=1;}
   server.close();for(const client of liveSockets.values())client.socket.destroy();

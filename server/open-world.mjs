@@ -1,0 +1,96 @@
+// The server's side of the open world. It runs the very same generator file the browser runs (world-chunks.js),
+// so both agree on every hill, road and building without sending the map. What it keeps on disk is only the
+// differences players made (buildings knocked down so far), one small file per world, written crash-safely.
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import crypto from 'node:crypto';
+
+const base=new URL('../',import.meta.url);
+export const openWorldFiles=['world-chunks.js','open-world-config.js','night-layout.json'];
+export class OpenWorldError extends Error{constructor(status,message){super(message);this.status=status;}}
+
+export function loadOpenWorldRuntime(){
+ const scope=vm.createContext({});scope.globalThis=scope;
+ for(const file of ['world-chunks.js','open-world-config.js'])vm.runInContext(fs.readFileSync(new URL(file,base),'utf8'),scope,{filename:file});
+ const layout=JSON.parse(fs.readFileSync(new URL('night-layout.json',base),'utf8'));
+ const revision=crypto.createHash('sha256').update(openWorldFiles.map(f=>fs.readFileSync(new URL(f,base))).reduce((a,b)=>Buffer.concat([a,b]))).digest('hex').slice(0,16);
+ const generators=new Map();
+ function generator(seed){let g=generators.get(seed);if(!g){g=scope.createWorldGenerator(scope.openWorldOptions(layout,seed));generators.set(seed,g);if(generators.size>8)generators.delete(generators.keys().next().value);}return g;}
+ return {revision,layout,generator,core:scope.openWorldCore};
+}
+// A short fingerprint of a chunk. The page computes the same one; if they differ, the two sides are out of step.
+export function chunkFingerprint(data){let h=2166136261;const eat=v=>{h^=v;h=Math.imul(h,16777619);};
+ for(let i=0;i<data.heights.length;i+=7)eat(Math.round(data.heights[i]*1000)|0);
+ for(const b of data.buildings){eat(Math.round(b.x0*100)|0);eat(Math.round(b.z1*100)|0);eat(Math.round(b.top*100)|0);}
+ for(const p of data.props)eat(Math.round(p.x*100)|0);eat(data.roads.length);eat(data.sites.length);return (h>>>0).toString(16);}
+
+const KEY=/^-?\d{1,7},-?\d{1,7}$/,MAX_CHUNKS=4000,MAX_GONE=64;
+export function createOpenWorldService({directory=null,runtime=loadOpenWorldRuntime()}={}){
+ if(directory)fs.mkdirSync(directory,{recursive:true,mode:0o700});
+ const worlds=new Map();
+ const file=seed=>path.join(directory,'world-'+seed+'.json');
+ const parseSeed=value=>{const seed=Number(value);if(!Number.isInteger(seed)||Math.abs(seed)>2147483647)throw new OpenWorldError(400,'Unknown world.');return seed;};
+ function open(seed){
+  let w=worlds.get(seed);if(w)return w;w={seed,version:0,edits:{}};
+  if(directory&&fs.existsSync(file(seed))){const stat=fs.statSync(file(seed));if(stat.size>8*1024*1024)throw new OpenWorldError(500,'World file is too large.');
+   const saved=JSON.parse(fs.readFileSync(file(seed),'utf8'));if(saved.seed===seed&&saved.edits&&typeof saved.edits==='object'){w.version=saved.version|0;w.edits=saved.edits;}}
+  worlds.set(seed,w);return w;
+ }
+ function persist(w){if(!directory)return;const target=file(w.seed),temporary=target+'.'+process.pid+'.tmp';let fd;
+  try{fd=fs.openSync(temporary,'w',0o600);fs.writeFileSync(fd,JSON.stringify({seed:w.seed,version:w.version,revision:runtime.revision,edits:w.edits}));fs.fsyncSync(fd);fs.closeSync(fd);fd=undefined;fs.renameSync(temporary,target);}
+  finally{if(fd!==undefined)fs.closeSync(fd);if(fs.existsSync(temporary))fs.unlinkSync(temporary);}}
+ const view=w=>({seed:w.seed,version:w.version,revision:runtime.revision,edits:w.edits});
+ function read(seedValue){return view(open(parseSeed(seedValue)));}
+ // Adds differences. Only buildings the generator really put in that chunk can be knocked down, so a client cannot
+ // invent state; and merging is add-only, so a stale client can never undo someone else's change.
+ function merge(seedValue,edits){
+  const seed=parseSeed(seedValue),w=open(seed),gen=runtime.generator(seed);
+  if(!edits||typeof edits!=='object'||Array.isArray(edits))throw new OpenWorldError(400,'Bad request.');
+  const keys=Object.keys(edits);if(keys.length>MAX_CHUNKS)throw new OpenWorldError(413,'Too many changes.');
+  let changed=false;
+  for(const k of keys){
+   if(!KEY.test(k))throw new OpenWorldError(400,'Bad chunk.');const gone=edits[k]?.gone;if(!Array.isArray(gone)||gone.length>MAX_GONE)throw new OpenWorldError(400,'Bad change.');
+   if(!gone.length)continue;const [cx,cz]=k.split(',').map(Number),real=new Set(gen.chunk(cx,cz).buildings.map(b=>b.id)),have=new Set(w.edits[k]?.gone||[]);
+   for(const id of gone){if(typeof id!=='string'||!real.has(id))throw new OpenWorldError(409,'That building is not in this world.');if(!have.has(id)){have.add(id);changed=true;}}
+   if(have.size){if(!w.edits[k]&&Object.keys(w.edits).length>=MAX_CHUNKS)throw new OpenWorldError(413,'This world is full.');w.edits[k]={gone:[...have].sort()};}
+  }
+  if(changed){w.version++;persist(w);}return view(w);
+ }
+ function reset(seedValue){const w=open(parseSeed(seedValue));if(Object.keys(w.edits).length){w.edits={};w.version++;persist(w);}return view(w);}
+ // What the server believes about a place: used to check a player's reported position against the same world.
+ function ground(seedValue,x,z){const seed=parseSeed(seedValue);if(!Number.isFinite(x)||!Number.isFinite(z))throw new OpenWorldError(400,'Bad position.');return runtime.generator(seed).surface(x,z);}
+ function chunk(seedValue,cx,cz){const seed=parseSeed(seedValue);if(!Number.isInteger(cx)||!Number.isInteger(cz))throw new OpenWorldError(400,'Bad chunk.');const w=open(seed),data=runtime.generator(seed).chunk(cx,cz,w.edits[cx+','+cz]);
+  return {fingerprint:chunkFingerprint(data),buildings:data.buildings.length,down:data.rubble.length,trees:data.props.length,roads:data.roads.length,sites:data.sites.map(s=>s.id)};}
+ // The solid boxes of the buildings still standing near (x, z): a shared siege's attackers walk round them.
+ function buildingBoxes(seedValue,x,z,r){const seed=parseSeed(seedValue),w=open(seed),gen=runtime.generator(seed),C=gen.CHUNK,out=[];
+  for(let cx=Math.floor((x-r)/C);cx<=Math.floor((x+r)/C);cx++)for(let cz=Math.floor((z-r)/C);cz<=Math.floor((z+r)/C);cz++)for(const b of gen.chunk(cx,cz,w.edits[cx+','+cz]).buildings){
+   out.push([b.x0,b.base-3,b.z0,b.x1,b.top,b.z1]);if(b.tier)out.push([b.tier.x0,b.top-.1,b.tier.z0,b.tier.x1,b.tier.top,b.tier.z1]);if(b.hut)out.push([b.hut.x0,b.top-.1,b.hut.z0,b.hut.x1,b.hut.top,b.hut.z1]);}
+  return out;}
+ // A reported move is believable if it stays above the ground, outside every solid box, and within running speed.
+ function validPose(seedValue,a,b,dt){
+  const seed=parseSeed(seedValue);for(const p of [a,b])if(!p||!['x','y','z'].every(k=>Number.isFinite(p[k])))return false;
+  if(!(dt>0)||dt>1)return false;if(Math.hypot(b.x-a.x,b.z-a.z)>Math.max(.6,dt*24))return false;
+  const gen=runtime.generator(seed),w=open(seed),core=gen.core,inCore=core&&b.x>core.minX&&b.x<core.maxX&&b.z>core.minZ&&b.z<core.maxZ;
+  if(inCore)return b.y>-.2;                                   // the district has its own authority (expedition-world.js)
+  if(b.y<gen.surface(b.x,b.z)-.5)return false;
+  const cx=Math.floor(b.x/gen.CHUNK),cz=Math.floor(b.z/gen.CHUNK);
+  for(let x=cx-1;x<=cx+1;x++)for(let z=cz-1;z<=cz+1;z++)for(const [wx,wz,ww,wd,top] of gen.colliders(gen.chunk(x,z,w.edits[x+','+z])).walls)
+   if(Math.abs(b.x-wx)<ww/2-.05&&Math.abs(b.z-wz)<wd/2-.05&&b.y<top-.3)return false;
+  return true;
+ }
+ // HTTP: GET /api/open-world/<seed>, PUT {edits}, DELETE; GET /api/open-world/<seed>/chunk/<cx>,<cz>. Returns false if the path is not ours.
+ async function handle(req,res,url,readBody){
+  const m=/^\/api\/open-world\/(-?\d{1,10})(?:\/chunk\/(-?\d{1,7}),(-?\d{1,7}))?$/.exec(url.pathname);if(!m)return false;
+  const reply=(status,value)=>{res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(value));};
+  try{
+   if(m[2]!==undefined){if(req.method!=='GET')throw new OpenWorldError(405,'Method not allowed.');reply(200,chunk(m[1],+m[2],+m[3]));}
+   else if(req.method==='GET')reply(200,read(m[1]));
+   else if(req.method==='PUT'){let body;try{body=JSON.parse(await readBody(req,512*1024));}catch(e){throw e.status?e:new OpenWorldError(400,'Bad request.');}reply(200,merge(m[1],body?.edits));}
+   else if(req.method==='DELETE')reply(200,reset(m[1]));
+   else throw new OpenWorldError(405,'Method not allowed.');
+  }catch(error){if(!error.status)console.error('Open world request failed:',error);reply(error.status||500,{error:error.status?error.message:'The world server had a problem.'});}
+  return true;
+ }
+ return {read,merge,reset,ground,chunk,buildingBoxes,validPose,handle,runtime,revision:runtime.revision,stats:()=>({worlds:worlds.size})};
+}

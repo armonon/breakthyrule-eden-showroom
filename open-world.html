@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Break Thy Rule · Beyond Eden, open</title>
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0b1618">
+<link rel="icon" href="/assets/favicon-32.png">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#0b1618;font:13px/1.45 ui-monospace,Menlo,monospace}
+#scene{position:fixed;inset:0;touch-action:none}#scene canvas{display:block}
+#hud{position:fixed;left:10px;top:10px;margin:0;padding:8px 10px;border-radius:6px;background:rgba(6,12,13,.6);color:#e3ece6;white-space:pre;pointer-events:none}
+#help{position:fixed;right:10px;top:10px;padding:6px 10px;border-radius:6px;background:rgba(6,12,13,.5);color:#cdd8d0;pointer-events:none;white-space:pre;text-align:right}
+#status{position:fixed;left:50%;top:58%;transform:translateX(-50%);padding:4px 10px;border-radius:6px;background:rgba(10,14,18,.6);color:#fff;pointer-events:none;opacity:0;transition:opacity .25s}
+#status.on{opacity:1}
+#cross{position:fixed;left:50%;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;pointer-events:none}
+#cross:before,#cross:after{content:"";position:absolute;background:rgba(255,255,255,.9);box-shadow:0 0 2px #000}
+#cross:before{left:8px;top:0;width:2px;height:18px}#cross:after{left:0;top:8px;width:18px;height:2px}
+#bar{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;max-width:calc(100vw - 16px)}
+#tools,#options{display:flex;gap:4px;flex-wrap:wrap;justify-content:center}
+#bar button{font:inherit;color:#e9f1f6;background:rgba(10,14,18,.66);border:1px solid rgba(255,255,255,.22);border-radius:6px;padding:6px 9px;min-width:44px;min-height:34px;touch-action:manipulation}
+#bar button.on{background:#e9f1f6;color:#10161b;border-color:#fff}
+#bar button small{opacity:.6;margin-right:4px}
+#wave{position:fixed;left:50%;top:10px;transform:translateX(-50%);padding:6px 12px;border-radius:6px;background:rgba(10,14,18,.62);color:#fff;pointer-events:none;display:none;text-align:center;white-space:pre}
+#pads{position:fixed;right:12px;bottom:96px;display:none;grid-template-columns:repeat(2,64px);gap:10px}
+#pads button{width:64px;height:64px;border-radius:50%;font:inherit;font-size:11px;color:#fff;background:rgba(10,14,18,.5);border:1px solid rgba(255,255,255,.35);touch-action:none}
+#pads button.down{background:rgba(255,255,255,.4)}
+@media (pointer:coarse){#help{display:none}#hud{font-size:10px;padding:5px 7px}#pads{display:grid}#bar button{padding:5px 7px;min-height:38px;flex:none}
+ /* Phones: the tools stay one row at the bottom; the options (piece types, materials) go to the top corner, so they never cover the crosshair. */
+ #bar{left:8px;right:8px;transform:none;max-width:none}#tools{flex-wrap:nowrap;overflow-x:auto;max-width:100%;justify-content:safe center;scrollbar-width:none}
+ #options{position:fixed;top:8px;right:8px;max-width:calc(50vw - 16px);justify-content:flex-end}}
+@media (pointer:coarse) and (orientation:portrait){#options{top:64px;left:8px;max-width:none;justify-content:center}#tools{flex-wrap:wrap}#pads{bottom:150px}#fort-health{bottom:calc(env(safe-area-inset-bottom,0px) + 142px)!important}}
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+</style>
+ <script defer src="/deployment.js"></script>
+ <script defer src="/assets/three.min.js"></script>
+ <script defer src="/asset-loader.js"></script>
+ <script defer src="/assets/roof-heights.js"></script>
+ <script defer src="/expedition-world.js"></script>
+ <script defer src="/pyramid-gathering.js"></script>
+ <script defer src="/road-pyramid.js"></script>
+ <script defer src="/matrix-world.js"></script>
+ <script defer src="/night-district.js"></script>
+ <script defer src="/night-road.js"></script>
+ <script defer src="/eden-flora.js"></script>
+ <script defer src="/eden-baked-light.js"></script>
+ <script defer src="/eden-lighting.js"></script>
+ <script defer src="/eden-post.js"></script>
+ <script defer src="/eden-atmosphere.js"></script>
+ <script defer src="/eden-quality.js"></script>
+ <script defer src="/world-model-prep.js"></script>
+ <script defer src="/render-warmup.js"></script>
+ <script defer src="/movement-state.js"></script>
+ <script defer src="/player-motion.js"></script>
+ <script defer src="/parkour-grips.js"></script>
+ <script defer src="/parkour.js"></script>
+ <script defer src="/player-movement.js"></script>
+ <script defer src="/expedition-scene.js"></script>
+ <script defer src="/world-chunks.js"></script>
+ <script defer src="/open-world-config.js"></script>
+ <script defer src="/world-mesh.js"></script>
+ <script defer src="/fort-rules.js"></script>
+ <script defer src="/fort-render.js"></script>
+ <script defer src="/fort-debris.js"></script>
+ <script defer src="/fort-combat.js"></script>
+ <script defer src="/fort-layer.js"></script>
+ <script defer src="/fort-build.js"></script>
+ <script defer src="/fort-figure.js"></script>
+ <script defer src="/fort-net.js"></script>
+ <script defer src="/fort-siege.js"></script>
+ <script defer src="/fort-audio.js"></script>
+ <script defer src="/open-world.js"></script>
+</head><body>
+<div id="scene"></div>
+<pre id="hud">opening the district…</pre>
+<div id="help"></div>
+<div id="wave"></div>
+<div id="cross"></div>
+<div id="status"></div>
+<div id="pads"><button data-pad="alt">ALT</button><button data-pad="turn">TURN</button><button data-pad="jump">JUMP</button><button data-pad="use">USE</button></div>
+<div id="bar"><div id="options"></div><div id="tools"></div></div>
+</body></html>

@@ -50,6 +50,13 @@ to = "https://lillypads-macbook-air.tail4736c7.ts.net:10000/showroom"
 status = 302
 force = true
 
+# Free World (open world, forts) is shared through the same game host; showroom-start.html sends players here when it is up.
+[[redirects]]
+from = "/play-free"
+to = "https://lillypads-macbook-air.tail4736c7.ts.net:10000/open-world.html"
+status = 302
+force = true
+
 # Lets showroom-start.html check whether the game host is up before offering multiplayer.
 [[redirects]]
 from = "/play-status"

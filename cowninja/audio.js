@@ -4,12 +4,12 @@
 import * as THREE from 'three/webgpu';
 
 export function createAudio({ camera }) {
-  let ctx = null, master = null, bank = null, steps = null, engine = null, engineGain = null, sirenUntil = 0, noise = null;
+  let ctx = null, master = null, level = .9, held = false, bank = null, steps = null, engine = null, engineGain = null, sirenUntil = 0, noise = null;
   const at = new THREE.Vector3();
   function start() {
-    if (ctx) { ctx.resume?.(); return; }
+    if (ctx) { if (!held) ctx.resume?.(); return; }
     try {
-      const A = window.AudioContext || window.webkitAudioContext; if (!A) return; ctx = new A(); master = ctx.createGain(); master.gain.value = .9; master.connect(ctx.destination);
+      const A = window.AudioContext || window.webkitAudioContext; if (!A) return; ctx = new A(); master = ctx.createGain(); master.gain.value = level; master.connect(ctx.destination);
       bank = window.createCombatAudio?.({ camera, T: THREE }); bank?.load(ctx, master);
       steps = window.createFootsteps?.();
       noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -43,5 +43,8 @@ export function createAudio({ camera }) {
     if (!ctx || !engine) return; const t = ctx.currentTime, level = running ? Math.min(.16, 2.2 / Math.max(6, distance)) : 0, hz = 38 + Math.abs(speed) * 5.5;
     engineGain.gain.setTargetAtTime(level, t, .15); engine.frequency.setTargetAtTime(hz, t, .1); engine.second.frequency.setTargetAtTime(hz * 1.5, t, .1);
   }
-  return { start, hit, hoof, land, moo, whistle, siren, truck, get running() { return !!ctx; } };
+  // Settings volume (0..1, of the mix's own level) and the pause: the context stops, so every sound waits.
+  function volume(v) { level = .9 * Math.max(0, Math.min(1, v)); if (master) master.gain.setTargetAtTime(level, ctx.currentTime, .05); }
+  function pause(on) { held = !!on; if (!ctx) return; if (on) ctx.suspend?.(); else ctx.resume?.(); }
+  return { volume, pause, start, hit, hoof, land, moo, whistle, siren, truck, get running() { return !!ctx; } };
 }

@@ -18,6 +18,9 @@ export const TUNE = {
     runup: 17,                         // how far back from a gate the herd forms up
     gatherRadius: 6.5, gatherFraction: .7, gatherTimeout: 8,
     impactWindow: .6,                  // cows arriving within this many seconds strike together
+    chargeWindow: 1.8,                 // ... and this long while the herd is charging that gate (rear ranks, a rider out in front)
+    wear: .35, wearMax: .7,            // a gate that holds keeps this share of the charge's force as damage, up to this share of its strength
+    leadSpeed: 9, leadRange: 34, leadAim: .55, leadHerd: 30,   // riding flat out at a gate this near and this square, cows this close charge with you
     bounceStun: 1.1,                   // seconds a cow reels after a charge that fails
     commandGateRadius: 3.5,              // a command this close to a closed gate means "charge it"
     assessAim: .88,                    // how much of its speed a cow is expected to land, for the forecast shown before a charge
