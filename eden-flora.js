@@ -182,6 +182,12 @@ window.createEdenFlora=function(T,garden,{bark,openGround,mobile=false,heroModel
   });
  }
  const matrix=(x,z,scale,y=0)=>{dummy.position.set(x,y,z);dummy.rotation.set(0,between(0,6.28),0);dummy.scale.setScalar(scale);dummy.updateMatrix();return dummy.matrix.clone();};
+ // Trees are told apart by their own shape, not just their turn: a lean of up to about 5 degrees, taller-and-slimmer
+ // or shorter-and-broader crowns. All of it comes from a hash of the trunk's position (not the shared random stream),
+ // so every other planting and the baked lighting stay exactly where they were.
+ const hash=(x,z,k)=>{const v=Math.sin(x*12.9898+z*78.233+k*37.719)*43758.5453;return v-Math.floor(v);};
+ const treeMatrix=(x,z,scale,y=0)=>{const yaw=hash(x,z,1)*6.283,lean=hash(x,z,2)*.085,dir=hash(x,z,3)*6.283,tall=.88+hash(x,z,4)*.26,wide=.94+hash(x,z,5)*.12;
+  dummy.position.set(x,y,z);dummy.rotation.order='YXZ';dummy.rotation.set(Math.cos(dir)*lean,yaw,Math.sin(dir)*lean);dummy.scale.set(scale*wide,scale*tall,scale*wide);dummy.updateMatrix();dummy.rotation.order='XYZ';return dummy.matrix.clone();};
  const tintFrom=(h,s,l)=>()=>new T.Color().setHSL(h+between(-.02,.02),s+between(-.08,.08),l+between(-.06,.06));
 
  // Same footprint rules as the trees they replace: nothing on the road, the amphitheatre or the spawn-side clearing.
@@ -207,7 +213,7 @@ window.createEdenFlora=function(T,garden,{bark,openGround,mobile=false,heroModel
    cypresses.push({x,z,s:1.15+Math.sin(a*7)*.12});trunks.push([x,z]);
   }}
  const cypressTemplates=[0,1].map(()=>buildCypress());
- plant(cypressTemplates,cypresses.map(t=>({matrix:matrix(t.x,t.z,t.s*.85)})),cypressMaterial,tintFrom(.3,.25,.85));
+ plant(cypressTemplates,cypresses.map(t=>{const m=matrix(t.x,t.z,t.s*.85);return {matrix:m.multiply(new T.Matrix4().makeScale(1,.9+hash(t.x,t.z,6)*.22,1))};}),cypressMaterial,tintFrom(.3,.25,.85));
  // The hero apple tree keeps its trunk where the snake's branch meets it (garden x .5, z -7).
  const hero=buildTree(species.hero);
  dummy.position.set(.5,0,-7);dummy.rotation.set(0,0,0);dummy.scale.setScalar(1.15);dummy.updateMatrix();
@@ -245,7 +251,8 @@ window.createEdenFlora=function(T,garden,{bark,openGround,mobile=false,heroModel
  const LOD_NEAR=mobile?30:42,jacaranda={ready:false,wood:null,leaves:null,woodMaterial:null,leafMaterial:null,near:[],far:null,height:9,tints:[]};
  jacarandaSpots.forEach(t=>{t.bloom=random()<.5;jacaranda.tints.push(new T.Color().setHSL(.24+between(-.03,.03),.32+between(-.08,.08),.78+between(-.08,.08)));});
  const lilac=new T.Color(0xc9a6ff);
- const spotMatrices=jacarandaSpots.map(t=>matrix(t.x,t.z,t.s));
+ // between() is still drawn once per tree, as the old turn was, so the shared random stream (and every later planting) is unchanged.
+ const spotMatrices=jacarandaSpots.map(t=>{between(0,6.28);return treeMatrix(t.x,t.z,t.s);});
  const jacarandaReady=window.showroomAssets.model('/assets/flora/jacaranda.glb').then(gltf=>{
   gltf.scene.updateMatrixWorld(true);let woodMesh,leafMesh;
   gltf.scene.traverse(o=>{if(o.isMesh){if(/leaves/.test(o.name)||o.material.transparent||o.material.alphaTest)leafMesh=o;else woodMesh=o;}});
