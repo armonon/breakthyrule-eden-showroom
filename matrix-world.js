@@ -310,7 +310,7 @@ ${OLD?`     float mxPool=.35+.65*pow(.5+.5*cos(mxUv.x*1.05),3.);totalEmissiveRad
  }
 
  // ---- forming: models crystallise out of a cloud of glyphs
- const forming=[],up=[];let pointMaterial=null;
+ const forming=[],up=[],leaving=[];let pointMaterial=null;
  function points(T,object,parent){
   pointMaterial??=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false,uniforms:{kit,time,k:{value:0},px:{value:1}},
    vertexShader:`attribute vec3 rnd;uniform float time,k,px;varying float vA,vId;void main(){float t=clamp((k*1.5-rnd.x*.5),0.,1.),e=1.-pow(1.-t,3.);vec3 away=vec3(cos(rnd.y*6.283),1.2+rnd.z*2.2,sin(rnd.y*6.283))*(1.-e)*(.5+rnd.z*1.6);vec3 p=position+away;
@@ -333,8 +333,19 @@ ${OLD?`     float mxPool=.35+.65*pow(.5+.5*cos(mxUv.x*1.05),3.);totalEmissiveRad
   const h=Math.max(.2,box.max.y-box.min.y);for(const s of states)s.value.set(0,box.min.y,h,0);
   forming.push({T,object,scene,states,start:performance.now()+delay*1000,duration:duration*1000*(.75+Math.min(1.2,h*.07)),cloud,points:null});
  }
+ // The reverse of form: the object vanishes into its own glyphs, which scatter upward and fade (bots leaving the
+ // district for the pyramid). The object is hidden at once; onDone runs when the cloud has gone.
+ function unform(T,object,{duration=1.3,scene=root.edenScene,onDone}={}){
+  const done=()=>{try{onDone?.();}catch(e){console.warn(e);}};
+  if(!object||!scene||still()||up.length>=14){if(object)object.visible=false;done();return;}build(T);
+  const p=points(T,object,scene);object.visible=false;if(!p){done();return;}
+  p.material.uniforms.k.value=.7;up.push(p);leaving.push({p,start:performance.now(),duration:duration*1000,done});
+ }
  function tick(){
-  if(!forming.length)return;const now=performance.now();
+  const now=performance.now();
+  for(let i=leaving.length-1;i>=0;i--){const l=leaving[i],e=Math.min(1,(now-l.start)/l.duration);l.p.material.uniforms.k.value=.7*(1-e);
+   if(e>=1){l.p.removeFromParent();l.p.geometry.dispose();l.p.material.dispose();up.splice(up.indexOf(l.p),1);leaving.splice(i,1);l.done();}}
+  if(!forming.length)return;
   for(let i=forming.length-1;i>=0;i--){const f=forming[i],k=(now-f.start)/f.duration;if(k<0)continue;
    if(f.cloud&&!f.points&&k<.8&&up.length<14){f.points=points(f.T,f.object,f.scene);if(f.points)up.push(f.points);f.cloud=false;}
    const e=Math.min(1,Math.max(0,k));for(const s of f.states)s.value.x=e>=1?1:e;
@@ -412,5 +423,5 @@ ${OLD?`     float mxPool=.35+.65*pow(.5+.5*cos(mxUv.x*1.05),3.);totalEmissiveRad
   const edge=onRoad&&!OLD?smooth(1.25,2,Math.abs(x-11.7)+fine*.5-.2):0,dirt=edge*smooth(.3,.62,noise(x*.61,z*.61,2)+.45*edge);
   return {type,wet:type!=='earth'&&puddle&&dirt<.6,damp:type==='earth'?damp*.45:damp};
  }
- root.edenMatrix={sky,update,patch,surface,form,wave,altar,build,ground,groundType:(x,z)=>ground(x,z).type,layers:LAYERS,strength,time,verses:VERSES,lines:LINES,inspect:()=>({strength:strength.value,forming:forming.length,clouds:up.length})};
+ root.edenMatrix={sky,update,patch,surface,form,unform,wave,altar,build,ground,groundType:(x,z)=>ground(x,z).type,layers:LAYERS,strength,time,verses:VERSES,lines:LINES,inspect:()=>({strength:strength.value,forming:forming.length,leaving:leaving.length,clouds:up.length})};
 })(window);

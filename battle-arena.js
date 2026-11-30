@@ -401,6 +401,10 @@
   const aimList=[];
   function damage(target,amount,attacker,meta={}){
    if(!active||!target?.alive||phase==='ended')return {killed:false};
+   // Gathering: untouchable while dissolving out of the district, and while watching, by anyone but you.
+   if(target.bot&&target.frozen&&!target.root.visible)return {killed:false};
+   if(target.hall&&target.watch&&attacker!==player)return {killed:false};
+   if(attacker===player&&target.hall&&target.watch)betray('shot');
    if(phase==='countdown')return {killed:false};
    if(!target.bot&&godMode)return {killed:false};
    if(target===player&&clock<(player.protectUntil||0))return {killed:false};
@@ -469,12 +473,13 @@
     combat.holster();hud?.prompt(null);player.focus=null;player.killedBy=attacker&&attacker!==target?nameOf(attacker):null;
     // Die at night and your soul is taken to the Gathering inside the pyramid; you rise again at its gate, a long
     // way from the temple.
-    player.soul=nightLevel()>.5;player.respawnAt=clock+(player.soul?SOUL_TIME:RESPAWN_PLAYER);
+    player.soul=nightLevel()>.5&&hall.state==='idle';player.respawnAt=clock+(player.soul?SOUL_TIME:RESPAWN_PLAYER);
     announce(player.soul?'YOUR SOUL IS TAKEN':player.killedBy?`TAKEN BY ${player.killedBy}`:'YOU FELL');o.onDeath?.();
     if(player.soul)setTimeout(()=>{if(active&&player&&!player.alive&&player.soul){const g=SOUL_SPOT();o.placePlayer(g.x,g.z,g.x,g.z-12);combat.syncLook();bloodHit=0;o.onSoul?.(true);announce('THE GATHERING · YOUR SOUL WAITS');}},1100);
    }
    dropPages(target);
-   if(target.bot)target.respawnAt=clock+(target.K?.respawn?rand(...target.K.respawn):rand(6,10));
+   if(target.bot)target.respawnAt=target.hall?Infinity:clock+(target.K?.respawn?rand(...target.K.respawn):rand(6,10));
+   if(target.bot&&target.hall)hallFell(target);
    hud?.update();
   }
   const nameOf=c=>c===player?'YOU':c.name;
@@ -571,9 +576,14 @@
    if(b.alive&&(b.flinchT||0)>0){b.flinchT=Math.max(0,b.flinchT-dt);b.root.rotation.x=-Math.sin(Math.min(1,b.flinchT/.22)*Math.PI)*.15;if(!b.flinchT)b.root.rotation.x=0;}
    const p=b.root.position;
    if(!b.alive){if(b.respawnAt&&clock>=b.respawnAt){respawnBot(b);return;}if(b.model.motion?.downAmount?.()>0){b.model.animate?.(clock,0);return;}const k=clamp((clock-b.deathT)/.6,0,1);b.root.rotation.x=-k*k*Math.PI/2*.96;b.root.position.y=groundY(p.x,p.z)+k*.15;return;}
+   // In the pyramid, watching: face you, follow you with the eyes, nod now and then. Nothing else.
+   if(b.hall&&b.watch&&!b.frozen){const q=player?.alive?posOf(player):null;if(q){b.heading=Math.atan2(q.x-p.x,q.z-p.z);b.model.motion?.lookAt?.(eyeOf(player));}
+    p.y=hall.floorY;const dw=((b.heading-b.root.rotation.y+Math.PI*3)%TAU)-Math.PI;b.root.rotation.y+=dw*Math.min(1,dt*5);
+    if(clock>(b.nodT||0)){b.nodT=clock+rand(6,12);if(Math.random()<.45)b.model.motion?.play?.('nod',{mask:'upper',fade:.2});}
+    b.model.animate?.(clock,0);return;}
    if(b.frozen||b.takedown){b.model.animate?.(clock,0);return;}
    // Zone damage
-   if(phase==='live'&&outside(p)>0){b.zoneTick=(b.zoneTick||0)+dt;if(b.zoneTick>=1){b.zoneTick=0;damage(b,zoneDps(),null,{kind:'zone'});if(!b.alive)return;}}
+   if(phase==='live'&&!b.hall&&outside(p)>0){b.zoneTick=(b.zoneTick||0)+dt;if(b.zoneTick>=1){b.zoneTick=0;damage(b,zoneDps(),null,{kind:'zone'});if(!b.alive)return;}}
    if(b.model.motion?.downAmount?.()>0){b.model.animate?.(clock,0);return;}
    // A stagger slides the bot along the blow, fast at first then settling; while stunned it can't act.
    if(b.stagger){const st=b.stagger,k=Math.max(0,1-st.t/st.duration),step=st.distance/st.duration*2*k*dt,next=p.clone().addScaledVector(st.dir,step);
@@ -665,10 +675,10 @@
    if(b.kind==='zombie'){if(b.state!=='fight')speed=Math.min(speed,1.1);}else if(b.K?.speed)speed*=b.K.speed*(b.K.nightSpeed?lerp(1,b.K.nightSpeed/b.K.speed,nightLevel()):1);
    if((b.limpT||0)>0){b.limpT-=dt;speed*=.62;} // a leg that was shot
    if(move.lengthSq()>0){move.normalize().multiplyScalar(speed*dt);const next=p.clone().add(move);
-    if(!blocked(next)&&next.x>B[0]+1&&next.x<B[1]-1&&next.z>B[2]+1&&next.z<B[3]-1){p.x=next.x;p.z=next.z;}
+    if(b.hall?!hallBlocked(next):!blocked(next)&&next.x>B[0]+1&&next.x<B[1]-1&&next.z>B[2]+1&&next.z<B[3]-1){p.x=next.x;p.z=next.z;}
     else if(b.goal&&b.repath<=0){b.repath=1.5;b.path=findPath(p,b.goal);}
     b.stride=Math.min(1,b.stride+dt*4);}else b.stride=Math.max(0,b.stride-dt*4);
-   {const y=feetY(p.x,p.z,p.y);p.y=y<p.y?Math.max(y,p.y-dt*9):y;} // steps up at once, falls off an edge rather than teleporting down
+   if(b.hall)p.y=hall.floorY;else{const y=feetY(p.x,p.z,p.y);p.y=y<p.y?Math.max(y,p.y-dt*9):y;} // steps up at once, falls off an edge rather than teleporting down
    const dh=((b.heading-b.root.rotation.y+Math.PI*3)%TAU)-Math.PI;b.root.rotation.y+=dh*Math.min(1,dt*8);
    if(animateNow(b))b.model.animate?.(clock,Math.min(1,b.stride*(speed/4.2)));
   }
@@ -760,7 +770,8 @@
    player.focus=best;hud.prompt(best?.catch?'CATCH '+best.loot.item.label:best?best.chest?'OPEN CHEST':(best.loot.item.type==='weapon'&&(combat.arsenal.inspect()?.owned||[]).filter(id=>!['axe','c4'].includes(id)).length>=2&&!(combat.arsenal.inspect()?.owned||[]).includes(best.loot.item.weapon)?'SWAP FOR ':'PICK UP ')+best.loot.item.label:null,best?.loot?.item.rarity);
   }
   function interact(){
-   if(phase!=='live'||!player?.alive)return true;const f=player.focus;if(!f)return false;
+   if(phase!=='live'||!player?.alive)return true;
+   if(atGate())return gather('gate'),true;const f=player.focus;if(!f)return false;
    if(f.takedown){if(!startTakedown(f.takedown))announce('NO ROOM FOR A TAKEDOWN');return true;}
    if(f.chest)openChest(f.chest,player);else{if(f.catch){if(!loot.includes(f.loot))return;announce('CAUGHT · '+f.loot.item.label);chime([523,784],.06,.05);}playerTake(f.loot);}
    return true;
@@ -890,7 +901,8 @@
     announce(t){const a=q('.ar-announce');a.textContent=t;a.classList.remove('show');requestAnimationFrame(()=>a.classList.add('show'));clearTimeout(annT);annT=setTimeout(()=>a.classList.remove('show'),2600);},
     toast(t){this.announce(t);},
     // A page card every time you pick up a lost page: number and title, what you carry (the chime plays at pickup).
-    pageNote(no,title,line){const n=q('.ar-page-note');if(!n)return;n.querySelector('small').textContent='PAGE '+no+' COLLECTED';n.querySelector('strong').textContent=title;n.querySelector('span').textContent=line;
+    pageNote(no,title,line){this.note('PAGE '+no+' COLLECTED',title,line);},
+    note(kicker,title,line){const n=q('.ar-page-note');if(!n)return;n.querySelector('small').textContent=kicker;n.querySelector('strong').textContent=title;n.querySelector('span').textContent=line;
      n.classList.remove('show');void n.offsetWidth;n.classList.add('show');clearTimeout(pageT);pageT=setTimeout(()=>n.classList.remove('show'),4200);},
     feed(){q('.ar-feed').innerHTML=feed.slice(-5).map(f=>`<div>${f.html}</div>`).join('');},
     end(won){
@@ -918,6 +930,56 @@
   const DOOR_SPAWN=()=>new T.Vector3(11.7+rand(-1.5,1.5),0,-24.6);
   // The Gathering inside the pyramid at the end of the road, and its gate, where a taken soul rises again.
   const PYRAMID=()=>{const p=garden.pyramid?.inspect?.();return p?{x:p.x,z:p.z}:{x:11.7,z:-134.8};};
+  /* ---------------------------------------------------------------- the gathering (after the eight pages) */
+  // When the eight pages are in (delivered to the temple, or E at the pyramid gate once they have been), every bot
+  // that isn't a zombie dissolves into glyphs and forms again inside the pyramid, in a ring round the altar, watching
+  // you. One key lies on the altar (horror-chapter.js): take it and walk out, and they let you go. Shoot any of them,
+  // or reach for more, and they all turn on you with the masked crowd; zombies stay outside. Each one that falls
+  // leaves a key, and the crowd leaves the rest: 33 in all (horror-chapter.js).
+  const hall={state:'idle',bots:[],floorY:0,announced:false,keyTaken:false,wasInside:false,gateNoteAt:-99,releaseAt:0};
+  const inHall=q=>{const c=PYRAMID();return Math.abs(q.x-c.x)<17.2&&Math.abs(q.z-c.z)<17.2&&Math.hypot(q.x-c.x,q.z-c.z)>1.35;};
+  const hallBlocked=q=>!inHall(q)||!!garden.pyramid?.blocks?.(q);
+  const playerInHall=()=>!!garden.pyramid?.gathering?.inspect?.().inside;
+  function atGate(){if(hall.state!=='idle'||!window.edenStory?.has('pages')||!player?.alive)return false;const c=PYRAMID(),q=posOf(player);return Math.hypot(q.x-c.x,q.z-(c.z+24.3))<3.6;}
+  function hallFloor(){let g=null;scene.traverse(n=>{if(!g&&n.name==='The masked gathering')g=n;});const c=PYRAMID();return g?g.getWorldPosition(new T.Vector3()).y:groundY(c.x,c.z);}
+  function gather(why){
+   if(hall.state!=='idle'||phase!=='live')return false;
+   const list=bots.filter(b=>b.alive&&b.kind!=='zombie'&&!b.takedown);if(!list.length)return false;
+   Object.assign(hall,{state:'gathering',bots:list,announced:false,keyTaken:false,wasInside:false,floorY:hallFloor()});
+   const c=PYRAMID(),n=list.length,gap=.6;
+   o.card?.('THEY ARE GATHERING',why==='gate'?'YOU CALLED THEM · EVERY FIGURE IN THE DISTRICT GOES TO THE PYRAMID':'THE PAGES ARE IN · EVERY FIGURE IN THE DISTRICT GOES TO THE PYRAMID','THE GATHERING',3800);
+   list.forEach((b,i)=>{b.frozen=true;b.target=null;b.goal=null;b.path=[];b.lunge=null;b.stagger=null;
+    setTimeout(()=>{if(!active||!b.alive||hall.state==='idle'){b.frozen=false;return;}dropPages(b);
+     const leave=done=>window.edenMatrix?.unform?window.edenMatrix.unform(T,b.root,{duration:1.25,onDone:done}):(b.root.visible=false,done());
+     leave(()=>{if(!b.alive){b.frozen=false;return;}
+      // A ring between the candles and the masked guests, open toward the door so you can walk up to the altar.
+      const a=gap+(TAU-2*gap)*(n>1?i/(n-1):.5),x=c.x+Math.sin(a)*7,z=c.z+Math.cos(a)*7;
+      b.root.position.set(x,hall.floorY,z);b.heading=Math.atan2(c.x-x,c.z-z);b.root.rotation.set(0,b.heading,0);
+      Object.assign(b,{hall:true,watch:true,frozen:false,state:'watch',target:null,goal:null,path:[],seen:null});b.root.visible=true;formBot(b);
+      if(hall.bots.every(m=>!m.alive||m.hall))hall.state='watch';});
+    },400+i*190);});
+   return true;
+  }
+  function betray(why){
+   if(hall.state!=='watch'&&hall.state!=='gathering')return;hall.state='fight';
+   for(const b of hall.bots)if(b.alive){Object.assign(b,{watch:false,frozen:false,state:'fight',target:player,aimT:(b.reaction||.45)*.5,think:0});b.root.visible=true;}
+   o.card?.('THEY ALL TURN',why==='greed'?'YOU WANTED MORE THAN ONE':'YOU FIRED ON THE GATHERING','THE GATHERING',2400);o.onBetray?.();
+  }
+  function hallFell(b){o.onHallKill?.(b.root.position.clone().setY(hall.floorY));
+   if(hall.bots.every(m=>!m.alive)){hall.state='cleared';hall.releaseAt=clock+30;o.onHallCleared?.();}}
+  // Let them go: dissolve the survivors out of the hall and back into the district.
+  function release(){for(const b of hall.bots){if(b.alive&&b.hall){b.frozen=true;const back=()=>{b.frozen=false;respawnBot(b);formBot(b);};window.edenMatrix?.unform?window.edenMatrix.unform(T,b.root,{duration:1.1,onDone:back}):back();}else if(!b.alive){b.hall=false;b.respawnAt=clock+rand(4,8);}}hall.bots=[];}
+  function updateHall(dt){
+   if(hall.state==='idle'){if(atGate()&&clock-hall.gateNoteAt>12){hall.gateNoteAt=clock;hud?.note('THE PYRAMID GATE','PRESS E · CALL THEM ALL IN','THE EIGHT PAGES ARE IN · EVERY FIGURE WILL COME');}return;}
+   const inside=playerInHall();
+   if(hall.state==='watch'&&inside&&!hall.announced){hall.announced=true;o.card?.('THEY ARE ALL WATCHING','ONE OF YOU MAY TAKE THE KEY FROM THE ALTAR AND LEAVE','THE GATHERING',4600);}
+   if(inside)hall.wasInside=true;
+   // Took the one key and walked out without a shot: they let you go.
+   if(hall.state==='watch'&&hall.keyTaken&&hall.wasInside&&!inside){hall.state='done';o.card?.('YOU TOOK THE KEY AND LEFT','THEY LET YOU GO · IT OPENS THE BLACK CUBE IN THE GARDEN VALLEY','THE GATHERING',4200);release();hall.state='idle';}
+   if(hall.state==='cleared'&&clock>=hall.releaseAt){release();hall.state='idle';}
+   // Dying ends it too: they go back to the district.
+   if((hall.state==='fight'||hall.state==='watch')&&!player?.alive){release();hall.state='idle';}
+  }
   const SOUL_SPOT=()=>{const p=PYRAMID();return new T.Vector3(p.x+rand(-1,1),0,p.z+11);};
   const GATE_SPAWN=()=>{const p=PYRAMID();return new T.Vector3(p.x+rand(-1.5,1.5),0,p.z+27.5);};
   // Landmarks near the middle of the district: event sites and bot spawns.
@@ -936,6 +998,7 @@
    b.weapons={axe:{loaded:0},pistol:{loaded:12}};b.reserve={pistol:24};setBotWeapon(b,'pistol');}
   function kitPlayer(){combat.arsenal.set({owned:['axe','pistol'],reserve:{pistol:24},loaded:{pistol:12}});combat.equip('pistol');}
   function respawnBot(b){
+   b.hall=false;b.watch=false;b.frozen=false;b.root.visible=true;
    const spot=spawnFor(b);b.takedown=null;b.model.motion?.stop?.('stealthVictim',0);b.model.motion?.revive?.();b.root.position.set(spot.x,groundY(spot.x,spot.z),spot.z);b.root.rotation.set(0,rand(0,TAU),0);
    Object.assign(b,{stagger:null,stunT:0,limpT:0,hurtSum:0,lastFold:-9,lastStep:-9,lastLeg:-9,lastArm:-9,hp:100,shield:SHIELD_BOT,shieldMax:SHIELD_BOT,armor:0,armorMax:0,garment:null,alive:true,respawnAt:0,lastHurt:-9,lastFlinch:-9,flinchT:0,dodgeT:0,bashT:0,deathT:0,target:null,goal:null,seen:null,healing:null,healT:0,fireT:0,reloadT:0,aimT:0,think:rand(0,.3),repath:0,strafeT:0,stride:0,heading:b.root.rotation.y,heals:{bandage:0,medkit:0},state:'roam'});
    b.hp=b.hpMax||100;b.shield=b.shieldMax=b.K?.shield??SHIELD_BOT;
@@ -1035,6 +1098,7 @@
     best.score=(best.score||0)+POINTS.ceremony;round++;
     setTimeout(()=>{announce(`THE CEREMONY · ${best===player?'YOU WIN IT':nameOf(best)+' WINS IT'} · +${POINTS.ceremony} · THE PAGES SCATTER AGAIN`);pushFeed(`${nameOf(best)} <i>WON THE CEREMONY</i>`);},1800);
     scatterPages();
+    if(hall.state==='idle')setTimeout(()=>gather('pages'),2600);
    }
    hud.update();
   }
@@ -1497,7 +1561,7 @@
    if(!active)return;
    clock+=dt;
    if(phase==='countdown'){countdown-=dt;hud.count(Math.ceil(countdown));if(countdown<=0){phase='live';matchStart=clock;hud.count(0);hud.announce('GO · THE CACHE IS OPEN');}}
-   updateZone(dt);updateNight(dt);updatePages(dt);updateEvent(dt);updateDoors(dt);bloodHit=Math.max(0,bloodHit-dt*.9);
+   updateZone(dt);updateNight(dt);updatePages(dt);updateHall(dt);updateEvent(dt);updateDoors(dt);bloodHit=Math.max(0,bloodHit-dt*.9);
    if(Math.floor(clock)!==Math.floor(clock-dt))restock();
    if(player&&!player.alive&&player.respawnAt!=null){const left=player.respawnAt-clock;if(left<=0)respawnPlayer();else hud.count(Math.ceil(left));}
    updateRunTackle(dt);
@@ -1556,6 +1620,8 @@
    inspect:()=>({active,phase,clock:+clock.toFixed(1),alive:combatants().length,event:event&&{kind:event.kind,label:event.label},night:+nightLevel().toFixed(2),attendant:attendant&&{x:+attendant.pos.x.toFixed(1),z:+attendant.pos.z.toFixed(1),stunned:clock<attendant.stunUntil},pages:player?pagesOf(player):0,power:player?.power||0,pageState:pages.map(pg=>pg.state),delivered:pages.filter(pg=>pg.state==='delivered').length,pinged:pinged?nameOf(pinged):null,watcher:attendant&&{mode:attendant.mode,page:attendant.page?attendant.page.i:null,x:+attendant.pos.x.toFixed(1),z:+attendant.pos.z.toFixed(1)},templeOpen:templeOpen(),soul:!!player?.soul,nextEvent:+(nextEventAt-clock).toFixed(1),pads:pads.length,player:player&&{alive:player.alive,stomps:player.stomps||0,rams:player.rams||0,score:player.score||0,deaths:player.deaths||0,hp:Math.round(player.hp),shield:Math.round(player.shield),armor:Math.round(player.armor),garment:player.garment?.name||null,heals:player.heals,kills:player.kills},
     cash:window.EdenWallet?.get(),bots:bots.map(b=>({kind:b.kind,dressed:!!b.dressed,name:b.name,score:b.score||0,kills:b.kills||0,alive:b.alive,hp:Math.round(b.hp),shield:Math.round(b.shield),down:+(b.model.motion?.downAmount?.()||0).toFixed(2),state:b.state,weapon:b.weapon,armor:b.armor,x:+b.root.position.x.toFixed(1),z:+b.root.position.z.toFixed(1)})),
     zone:zone&&{phase:zone.phase,state:zone.state,r:+zone.r.toFixed(1),x:+zone.center.x.toFixed(1),z:+zone.center.z.toFixed(1)},chests:chests.filter(c=>c.open).length+'/'+chests.length,loot:loot.length,arsenal:combat.arsenal.inspect()}),
+   gather:why=>gather(why||'debug'),betray:why=>betray(why||'debug'),hallKey(){hall.keyTaken=true;},hallGreed(){betray('greed');},
+   hall:()=>({state:hall.state,count:hall.bots.length,alive:hall.bots.filter(b=>b.alive).length,watching:hall.bots.filter(b=>b.alive&&b.watch).length,keyTaken:hall.keyTaken}),
    _debug:{get bots(){return bots;},get muzzleLight(){return muzzleLight;},shoot(b,target=player,hold=0){if(!(b?.alive&&target))return;botShoot(b,target,W(b.weapon==='axe'?'pistol':b.weapon),posOf(b).distanceTo(posOf(target)));muzzleHold=hold;},/* hold: keep the flash lit that long, for stills */get reactions(){return reactions;},get player(){return player;},get loot(){return loot;},get chests(){return chests;},interact,damage,god(v=true){godMode=v;},place:(x,z,lx,lz,dp=0)=>{o.placePlayer(x,z,lx,lz);combat.syncLook(dp);},skip(t){countdown=0;clock+=t||0;},setZone(r){if(zone){zone.r=r;}},get pages(){return pages;},get watcher(){return attendant;},dropPages,deliver,placePage,setPower,night(){const total=CYCLE.day+CYCLE.dusk+CYCLE.night+CYCLE.dawn;worldOffset+=CYCLE.day+CYCLE.dusk+1-worldClock()%total;},blood(v){bloodHit=v;}}
   };
  }

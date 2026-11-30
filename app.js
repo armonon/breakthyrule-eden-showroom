@@ -634,7 +634,7 @@ function updateMatchGate(){
   if(home&&worlds.world()==='beyond'){if(battle.active())battle.suspend();worlds.enter('eden',{title:'GARDEN OF EDEN',sub:'IN THE BEGINNING',kicker:'BACK THROUGH THE DOOR',min:500});return;}
  }
  // The office: once the eight pages are in, walking into the pyramid starts the office (locked for good).
- if(!officeSeen&&window.edenStory?.has('pages')&&garden.nightBuilt()&&garden.pyramid.gathering.inspect().inside&&!battle.soul?.()){officeSeen=true;window.edenStory.set('office');
+ if(!officeSeen&&window.edenStory?.has('pages')&&garden.nightBuilt()&&garden.pyramid.gathering.inspect().inside&&!battle.soul?.()&&(battle.hall?.().state||'idle')==='idle'){officeSeen=true;window.edenStory.set('office');
   worlds?.chapter('office').then(c=>worlds.card('THE OFFICE',c.status==='live'?'A CROWD OF MASKS SURROUNDS THE ALTAR':c.sealed||'',"INSIDE THE PYRAMID",3800));}
  if(battle.active()){if(elsewhere||targetPosition.z>garden.road.door+.3)battle.suspend();}
  else if(!battle.busy()&&!elsewhere&&state.view==='free'&&targetPosition.z<garden.road.door-.8)battle.enter();
@@ -987,13 +987,18 @@ battle=window.createBattleArena?.({T,scene,camera,combat,garden,playerAnchor:()=
  onBlastLaunch(vel){if(movement.launch?.(vel)){sway.bump(1.8,Math.random()<.5?-1:1);hitStop(60);requestDraw();}},onTackled(dir){playerBody?.anim?.('knockback',{fade:.05});movement.proneT=1;movement.slide=null;movement.dive=null;walkVelocity.copy(dir).setY(0).multiplyScalar(4.5);sway.bump(1.4,Math.random()<.5?-1:1);hitStop(90);footsteps?.land(surfaceAt(targetPosition),1);requestDraw();},
  onPagesComplete(fresh){garden.pyramid.setPages(8);if(fresh)worlds?.card('THE OFFICE IS OPEN','ALL EIGHT PAGES ARE IN · FOLLOW THE BRICK ROAD TO THE PYRAMID','EIGHT PAGES',3600);},
  onSoul(on){document.body.classList.toggle('soul-taken',!!on);requestDraw();},
+ // The gathering in the pyramid after the eight pages (battle-arena.js + horror-chapter.js).
+ card:(title,sub,kicker,ms)=>worlds?.card(title,sub,kicker,ms),
+ onBetray(){horror?.startShowdown?.();},
+ onHallKill(at){horror?.dropKey?.(at);},
  onImpact(at,k=1){const d=at.distanceTo(targetPosition);if(d<30){sway.bump(k*(1-d/30),0);const p=at.clone();puff(p,8,1.6,'stone');}},
  onExit(){go('spawn');},
  openShop(){document.exitPointerLock?.();shop.open?.();}
 });
 // Phones and tablets: on-screen stick, look pad and buttons while playing (touch-controls.js).
 // The horror chapter after the eight pages (horror-chapter.js): the office, the showdown, keys, the cube's lab.
-const horror=window.createHorrorChapter?.({T,scene,camera,garden,pockets,worlds:()=>worlds,battle:()=>battle,playerBody,requestDraw,thirdPerson:on=>{lastThirdToggle=0;setThird(!!on);}});
+const horror=window.createHorrorChapter?.({T,scene,camera,garden,pockets,worlds:()=>worlds,battle:()=>battle,playerBody,requestDraw,
+ onKey:()=>battle?.hallKey?.(),onGreed:()=>battle?.hallGreed?.(),onShowdown:()=>battle?.betray?.('crowd'),thirdPerson:on=>{lastThirdToggle=0;setThird(!!on);}});
 const touch=window.createTouchControls?.({host:stage.parentElement,combat:()=>combat,third:()=>{lastThirdToggle=0;setThird(!thirdOn);},armed:()=>!!combat?.armed(),expedition:()=>!!expedition?.active(),
  arena:()=>!!battle?.active(),leave:()=>battle?.exit(),settings:()=>play?.openSettings?.(),
  visible:()=>state.ready&&state.view==='free'&&!modalOpen()&&!worlds?.loading()&&!arena?.active()&&(!!expedition?.active()||!!battle?.active()||!!combat?.armed()),

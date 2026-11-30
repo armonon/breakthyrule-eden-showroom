@@ -14,11 +14,12 @@
 //   playerBody, requestDraw, thirdPerson:on=>...})
 (function(root){
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),TAU=Math.PI*2;
- root.createHorrorChapter=function({T,scene,camera,garden,pockets,worlds:worldsIn,battle,playerBody,requestDraw,thirdPerson=()=>{}}){
+ // Gathering hooks (battle-arena.js): onKey (the one key taken), onGreed (reached for another), onShowdown (the crowd turned).
+ root.createHorrorChapter=function({T,scene,camera,garden,pockets,worlds:worldsIn,battle,playerBody,requestDraw,thirdPerson=()=>{},onKey=()=>{},onGreed=()=>{},onShowdown=()=>{}}){
   // worlds may be a getter: app.js creates the worlds system after this chapter.
   const W=()=>typeof worldsIn==='function'?worldsIn():worldsIn;
   const story=root.edenStory;
-  let built=false,hall=null,altar=null,ticket=null,crowd=[],keys=[],showdown=null,clock=0,keyCount=0,labOpen=false,labEntering=false,lastModel=null,prompt=null;
+  let built=false,hall=null,altar=null,ticket=null,crowd=[],keys=[],showdown=null,clock=0,keyCount=(()=>{try{return +localStorage.getItem('eden-keys-v1')||0;}catch{return 0;}})(),keysDropped=0,greedAsked=false,labOpen=false,labEntering=false,lastModel=null,prompt=null;
   const keyGeo=new T.TorusGeometry(.06,.018,6,14),keyBit=new T.BoxGeometry(.02,.12,.02),gold=new T.MeshStandardMaterial({color:0xd8b04a,metalness:.9,roughness:.3,emissive:0x5a3a08,emissiveIntensity:.6});
 
   /* ---------------------------------------------------------------- the office */
@@ -30,8 +31,9 @@
    const stone=new T.MeshStandardMaterial({color:0x2b2a2e,roughness:.85}),cloth=new T.MeshStandardMaterial({color:0x5e1018,roughness:.9});
    const slab=new T.Mesh(new T.BoxGeometry(1.6,.95,.9),stone);slab.position.y=.475;altar.add(slab);
    const runner=new T.Mesh(new T.BoxGeometry(1.66,.02,.42),cloth);runner.position.y=.96;altar.add(runner);
-   ticket=new T.Mesh(new T.PlaneGeometry(.22,.1),new T.MeshStandardMaterial({color:0xf3e6c4,emissive:0xffcf7a,emissiveIntensity:.9,side:T.DoubleSide,roughness:.8}));
-   ticket.rotation.x=-Math.PI/2;ticket.position.set(0,.985,0);ticket.name='The ticket';altar.add(ticket);ticket.visible=!story?.has('ticket');
+   // The one key: gold, lying flat on the runner. (Saved as the story's 'ticket', so earlier progress still counts.)
+   ticket=new T.Group();{const r=new T.Mesh(new T.TorusGeometry(.05,.014,8,18),gold),b=new T.Mesh(new T.BoxGeometry(.018,.16,.018),gold),t=new T.Mesh(new T.BoxGeometry(.05,.018,.018),gold);b.position.y=-.11;t.position.set(.02,-.17,0);ticket.add(r,b,t);}
+   ticket.rotation.x=-Math.PI/2;ticket.position.set(0,.985,0);ticket.name='The key';altar.add(ticket);ticket.visible=!story?.has('ticket');
    altar.traverse(n=>{n.castShadow=n.receiveShadow=true;n.userData.noHit=false;});
    crowd=[];hall.traverse(o=>{if(o.name==='Masked guest image card')crowd.push({card:o,home:o.position.clone(),alive:true,hp:2,delay:0,fall:0,speed:0});});
   }
@@ -48,18 +50,20 @@
    return {c:null,distance:best.t,head:best.p.y>best.g.card.getWorldPosition(new T.Vector3()).y+best.g.card.scale.y*.32,point:best.p,apply:(dmg,meta={})=>{const g=best.g;if(g.alive===false||g.hp<=0)return {killed:false};startShowdown();g.hp-=dmg>=40||meta.head?2:1;if(g.hp<=0)drop(g);return {killed:g.hp<=0};}};
   }
   function startShowdown(){
-   if(showdown||!crowd.length)return;showdown={t:0,left:crowd.length};const first=story?.set('showdown');
-   W()?.card('THE MASKS TURN','YOU FIRED INTO THE CROWD','THE SHOWDOWN',2200);
+   if(showdown||!crowd.length)return;showdown={t:0,left:crowd.length};const first=story?.set('showdown');onShowdown();
    for(const g of crowd){g.delay=.2+Math.random()*2.6;g.speed=2.3+Math.random()*1.6;}
    document.body.classList.add('office-showdown');
   }
   function drop(g){if(!g.alive)return;g.alive=false;g.fall=0.001;showdown&&showdown.left--;}
 
   /* ---------------------------------------------------------------- keys */
-  function scatterKeys(at){
-   const n=14;for(let i=0;i<n;i++){const k=new T.Group();const ring=new T.Mesh(keyGeo,gold),bit=new T.Mesh(keyBit,gold);bit.position.y=-.09;k.add(ring,bit);
-    const a=i/n*TAU+Math.random()*.4,r=1.4+Math.random()*3.2;k.position.set(at.x+Math.cos(a)*r,at.y+.5,at.z+Math.sin(a)*r);k.userData.noHit=true;scene.add(k);keys.push({mesh:k,y:at.y,phase:Math.random()*TAU});}
-   W()?.card('THE CROWD IS STILL','KEYS LIE WHERE THEY FELL · THEY OPEN THE BLACK CUBE','KEYS',3200);
+  const KEYS_TOTAL=33;
+  function makeKey(x,y,z){const k=new T.Group();const ring=new T.Mesh(keyGeo,gold),bit=new T.Mesh(keyBit,gold);bit.position.y=-.09;k.add(ring,bit);k.position.set(x,y+.5,z);k.userData.noHit=true;scene.add(k);keys.push({mesh:k,y,phase:Math.random()*TAU});}
+  function dropKey(at){keysDropped++;makeKey(at.x,at.y,at.z);requestDraw();}
+  function scatterKeys(at,n=Math.max(0,KEYS_TOTAL-keysDropped-(battle()?.hall?.().alive||0))){
+   if(!n)return;for(let i=0;i<n;i++){const k=new T.Group();const ring=new T.Mesh(keyGeo,gold),bit=new T.Mesh(keyBit,gold);bit.position.y=-.09;k.add(ring,bit);
+    keysDropped++;const a=i/n*TAU+Math.random()*.4,r=1.4+Math.random()*3.2;k.position.set(at.x+Math.cos(a)*r,at.y+.5,at.z+Math.sin(a)*r);k.userData.noHit=true;scene.add(k);keys.push({mesh:k,y:at.y,phase:Math.random()*TAU});}
+   W()?.card('THE CROWD IS STILL','KEYS LIE WHERE THEY FELL · '+KEYS_TOTAL+' IN ALL · THEY OPEN THE BLACK CUBE','KEYS',3200);
   }
 
   /* ---------------------------------------------------------------- the black cube's lab */
@@ -175,7 +179,8 @@
    if(built&&!crowd.length&&hall)hall.traverse(o=>{if(o.name==='Masked guest image card')crowd.push({card:o,home:o.position.clone(),alive:true,hp:2,delay:0,fall:0,speed:0});});
    const eye=camera.position;let text=null;
    // The ticket on the altar.
-   if(built&&inOffice()&&ticket?.visible&&!showdown){const a=altarWorld();if(a&&Math.hypot(eye.x-a.x,eye.z-a.z)<2.2)text='<kbd>'+(window.edenControls?.hint('chapterInteract')||'F')+'</kbd> TAKE THE TICKET';}
+   const kf='<kbd>'+(window.edenControls?.hint('chapterInteract')||'F')+'</kbd> ';
+   if(built&&inOffice()&&!showdown){const a=altarWorld();if(a&&Math.hypot(eye.x-a.x,eye.z-a.z)<2.2)text=ticket?.visible?kf+'TAKE THE KEY · ONLY ONE':(!greedAsked&&story?.has('ticket'))?kf+'TAKE MORE':null;}
    // The crowd rushes during the showdown.
    if(showdown){showdown.t+=dt;const target=new T.Vector3(eye.x,0,eye.z);
     for(const g of crowd){const c=g.card;
@@ -183,10 +188,10 @@
      if(showdown.t<g.delay)continue;const wp=c.parent.worldToLocal(target.clone()),to=wp.sub(c.position).setY(0),d=to.length();
      if(d>.7){c.position.addScaledVector(to.normalize(),Math.min(d-.6,g.speed*dt));c.position.y=c.scale.y/2+.04+Math.abs(Math.sin(clock*7+g.home.x))*.06;}
      else if(!g.hitT||clock>g.hitT){g.hitT=clock+.9+Math.random()*.4;battle()?.hurtPlayer?.(9,c.getWorldPosition(new T.Vector3()));}}
-    if(showdown.left<=0&&!showdown.done){showdown.done=true;document.body.classList.remove('office-showdown');if(!story?.has('keys'))scatterKeys(altarWorld()||eye.clone());else W()?.card('THE CROWD IS STILL','','THE SHOWDOWN',2000);}}
+    if(showdown.left<=0&&!showdown.done){showdown.done=true;document.body.classList.remove('office-showdown');scatterKeys(altarWorld()||eye.clone());}}
    // Keys: spin, and walk over them to take them.
    for(let i=keys.length-1;i>=0;i--){const k=keys[i];k.mesh.rotation.y+=dt*2;k.mesh.position.y=k.y+.45+Math.sin(clock*2+k.phase)*.06;
-    if(Math.hypot(eye.x-k.mesh.position.x,eye.z-k.mesh.position.z)<1&&Math.abs(eye.y-1.6-k.y)<1.6){scene.remove(k.mesh);keys.splice(i,1);keyCount++;if(story?.set('keys'))W()?.card('A KEY','IT OPENS THE BLACK CUBE · FIND IT IN THE GARDEN VALLEY','KEYS',3000);}}
+    if(Math.hypot(eye.x-k.mesh.position.x,eye.z-k.mesh.position.z)<1&&Math.abs(eye.y-1.6-k.y)<1.6){scene.remove(k.mesh);keys.splice(i,1);keyCount++;try{localStorage.setItem('eden-keys-v1',String(keyCount));}catch{}if(story?.set('keys'))W()?.card('A KEY','IT OPENS THE BLACK CUBE · FIND IT IN THE GARDEN VALLEY','KEYS',3000);}}
    if(keyCount&&keys.length)text=text||`KEYS ${keyCount}`;
    // The monolith in the black cube: the lab door.
    const place=pockets?.inside(eye);labNear=false;dbg.place=place?.name||null;dbg.mono=(()=>{const m=monolithWorld();return m?+Math.hypot(eye.x-m.x,eye.z-m.z).toFixed(2):null;})();
@@ -198,11 +203,14 @@
    const model=playerBody?.model?.();if(model&&model!==lastModel){lastModel=model;const s=saved();if(s&&!model.root.userData.freeGarment)wear(s.design);}
    showPrompt(text);
   }
-  function interactionActive(){if(labEntering||labNear&&canEnterLab())return true;if(!built||!inOffice()||!ticket?.visible||showdown)return false;const a=altarWorld(),eye=camera.position;return !!a&&Math.hypot(eye.x-a.x,eye.z-a.z)<2.2;}
+  function interactionActive(){if(labEntering||labNear&&canEnterLab())return true;if(!built||!inOffice()||showdown||(!ticket?.visible&&(greedAsked||!story?.has('ticket'))))return false;const a=altarWorld(),eye=camera.position;return !!a&&Math.hypot(eye.x-a.x,eye.z-a.z)<2.2;}
   function interact(){
    if(labOpen||document.querySelector('dialog[open]'))return false;
    if(labEntering)return true;
-   if(built&&inOffice()&&ticket?.visible&&!showdown){const a=altarWorld(),eye=camera.position;if(a&&Math.hypot(eye.x-a.x,eye.z-a.z)<2.2){ticket.visible=false;story?.set('ticket');W()?.card('THE TICKET','ADMIT ONE · IT OPENS THE BLACK CUBE IN THE GARDEN VALLEY','THE OFFICE',3400);requestDraw();return true;}}
+   if(built&&inOffice()&&!showdown){const a=altarWorld(),eye=camera.position;if(a&&Math.hypot(eye.x-a.x,eye.z-a.z)<2.2){
+    if(ticket?.visible){ticket.visible=false;story?.set('ticket');keyCount++;try{localStorage.setItem('eden-keys-v1',String(keyCount));}catch{}W()?.card('THE KEY','ONE KEY · NOW WALK OUT · IT OPENS THE BLACK CUBE IN THE GARDEN VALLEY','THE GATHERING',3400);onKey();requestDraw();return true;}
+    // Wanting more breaks the peace: everyone in the hall turns on you.
+    if(!greedAsked&&story?.has('ticket')){greedAsked=true;onGreed();startShowdown();requestDraw();return true;}}}
    if(labNear&&canEnterLab()){
     if(W()?.loading?.())return true;
     labEntering=true;story?.set('cube');
@@ -215,7 +223,7 @@
    if(window.edenControls?window.edenControls.key(e)!=='chapter':e.key.toLowerCase()!=='f')return;
    if(interact()){e.preventDefault();e.stopPropagation();}}
   document.addEventListener('keydown',onStoryKey,true);
-  return {interactionActive,update,shotHook,openLab,wear,interact,inspect:()=>({built,office:inOffice(),ticket:!!ticket?.visible,crowd:crowd.length,alive:crowd.filter(g=>g.alive).length,showdown:!!showdown,keysOut:keys.length,keyCount,labNear,dbg,garment:saved()?.design||null}),
-   _debug:{build,startShowdown,get crowd(){return crowd;},scatterKeys,altarWorld}};
+  return {interactionActive,update,shotHook,openLab,wear,interact,dropKey,startShowdown,inspect:()=>({built,office:inOffice(),ticket:!!ticket?.visible,crowd:crowd.length,alive:crowd.filter(g=>g.alive).length,showdown:!!showdown,keysOut:keys.length,keyCount,keysDropped,labNear,dbg,garment:saved()?.design||null}),
+   _debug:{build,startShowdown,get crowd(){return crowd;},scatterKeys,altarWorld,clearCrowd(){for(const g of crowd)drop(g);}}};
  };
 })(window);
