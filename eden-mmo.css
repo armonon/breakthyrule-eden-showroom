@@ -1,0 +1,91 @@
+/* Eden menus, old-MMO edition: dark carved panels with bronze-and-gold bevelled frames (the classic fantasy-MMO
+   interface look), and green phosphor text that lights up like a terminal (the Matrix part). Loaded after
+   eden-menu.css, play-menu.css and eden-mobile.css; it only restyles, it changes no layout or behaviour. */
+:root{
+ --mmo-stone:#17150f;--mmo-stone-2:#231f16;--mmo-stone-3:#2e281c;
+ --mmo-bronze:#6b5124;--mmo-gold:#c9a24a;--mmo-gold-hi:#f0d27a;--mmo-dark:#0c0b07;
+ --mmo-parch:#e3d3a6;--mmo-parch-dim:#a8997a;
+ --mmo-green:#46ff86;--mmo-green-dim:#2fae5c;--mmo-green-glow:0 0 8px rgb(70 255 134 / .55);
+ --mmo-serif:'Trajan Pro','Cinzel',Georgia,'Times New Roman',serif;
+ --mmo-mono:ui-monospace,'SFMono-Regular',Menlo,Consolas,monospace;
+ /* The frame: dark rim, gold line, dark gap, bronze rim. */
+ --mmo-frame:inset 0 0 0 1px var(--mmo-gold),inset 0 0 0 3px var(--mmo-dark),inset 0 0 0 4px var(--mmo-bronze);
+ /* Stone with faint scan lines. */
+ --mmo-panel:repeating-linear-gradient(0deg,rgb(70 255 134 / .025) 0 1px,transparent 1px 3px),radial-gradient(120% 80% at 50% 0%,#2a251a 0%,var(--mmo-stone) 70%);
+}
+
+/* ---------- The Eden bar (desktop) ---------- */
+body.eden-menus .btr-world-tools .eden-bar{background:linear-gradient(#262117,#14120c)!important;border:1px solid var(--mmo-bronze)!important;border-radius:6px!important;box-shadow:var(--mmo-frame),0 6px 18px #000a!important;backdrop-filter:none!important;padding:5px!important}
+body.eden-menus .eden-bar>:is(a,button){color:var(--mmo-parch)!important;border-radius:3px!important;text-shadow:0 1px 0 #000!important;font-family:var(--mmo-mono)!important}
+body.eden-menus .eden-bar>:is(a,button):hover:not(:disabled),body.eden-menus .eden-bar>:is(a,button):focus-visible{background:rgb(70 255 134 / .08)!important;color:var(--mmo-green)!important;text-shadow:var(--mmo-green-glow)!important;outline:none}
+body.eden-menus .eden-bar #play-launch{background:linear-gradient(var(--mmo-gold-hi),var(--mmo-gold) 45%,#8a6a26)!important;color:#1b1407!important;border:1px solid #3a2a0e!important;box-shadow:inset 0 1px 0 #fff6,inset 0 -2px 0 #0005,0 0 0 1px #000!important;text-shadow:0 1px 0 #f7e2a0!important;font-family:var(--mmo-serif)!important;font-size:13px!important;letter-spacing:.18em!important}
+body.eden-menus .eden-bar #play-launch:hover{filter:brightness(1.08);color:#000!important;text-shadow:0 1px 0 #f7e2a0!important}
+body.eden-menus .eden-bar .eden-bar-menu{border-left:1px solid var(--mmo-bronze)!important;border-radius:0 3px 3px 0!important}
+body.eden-menus .eden-bar .social-dot.live{background:var(--mmo-green)!important;box-shadow:var(--mmo-green-glow)}
+
+/* ---------- Shared panel look: Eden menu, Play menu, controls card, phone menu ---------- */
+:is(#eden-menu,#play-menu,#controls-card,#eden-mobile-menu){background:var(--mmo-panel)!important;color:var(--mmo-parch)!important;border:2px solid var(--mmo-bronze)!important;box-shadow:var(--mmo-frame),0 24px 70px #000c!important}
+:is(#eden-menu,#play-menu,#controls-card,#eden-mobile-menu)::backdrop{background:rgb(4 8 5 / .6)!important;backdrop-filter:blur(2px)}
+:is(#play-menu,#controls-card){border-radius:6px!important}
+#eden-menu{border-width:0 0 0 2px!important}
+#eden-mobile-menu{border-radius:14px 14px 0 0!important}
+
+/* Headers: engraved gold title, terminal kicker. */
+:is(#eden-menu,#eden-mobile-menu) header{background:linear-gradient(#2b2519,#1a170f)!important;border-bottom:1px solid var(--mmo-bronze)!important;box-shadow:0 1px 0 #000,0 2px 0 rgb(201 162 74 / .25)}
+:is(#eden-menu,#play-menu,#controls-card,#eden-mobile-menu) h2{font-family:var(--mmo-serif)!important;font-weight:400!important;letter-spacing:.06em;background:linear-gradient(var(--mmo-gold-hi),var(--mmo-gold) 55%,#8a6a26);-webkit-background-clip:text;background-clip:text;color:transparent!important;text-shadow:none!important;filter:drop-shadow(0 2px 0 #000)}
+:is(#eden-menu,#play-menu,#controls-card,#eden-mobile-menu) header small{font-family:var(--mmo-mono)!important;color:var(--mmo-green-dim)!important;letter-spacing:.2em!important}
+:is(#eden-menu,#play-menu,#controls-card,#eden-mobile-menu) header small::before{content:'> ';color:var(--mmo-green)}
+
+/* Section titles read like terminal prompts. */
+:is(#eden-menu,#eden-mobile-menu) h3{font-family:var(--mmo-mono)!important;color:var(--mmo-green)!important;text-shadow:var(--mmo-green-glow);letter-spacing:.18em!important}
+:is(#eden-menu,#eden-mobile-menu) h3::after{content:'_';margin-left:2px;animation:mmo-caret 1.1s steps(1) infinite}
+@keyframes mmo-caret{50%{opacity:0}}
+
+/* Close buttons: round bronze studs. */
+:is(.eden-menu-close,#play-menu .play-close,#controls-card .icon-button,#eden-mobile-menu .em-close){background:radial-gradient(circle at 40% 35%,#3a3222,#15130d)!important;color:var(--mmo-gold-hi)!important;border:1px solid var(--mmo-gold)!important;box-shadow:0 0 0 2px #000,0 0 0 3px var(--mmo-bronze)!important}
+:is(.eden-menu-close,#play-menu .play-close,#controls-card .icon-button,#eden-mobile-menu .em-close):hover{color:var(--mmo-green)!important;border-color:var(--mmo-green)!important}
+
+/* Item buttons: bevelled stone slabs; hover lights them green. */
+:is(#eden-menu .eden-menu-grid button,#play-menu .play-item,#eden-mobile-menu :is(.em-destinations,.em-shortcuts,.em-museum-actions) button){background:linear-gradient(var(--mmo-stone-3),var(--mmo-stone-2))!important;color:var(--mmo-parch)!important;border:1px solid var(--mmo-bronze)!important;border-radius:4px!important;box-shadow:inset 0 1px 0 rgb(255 255 255 / .07),inset 0 -2px 0 rgb(0 0 0 / .5),0 1px 0 #000!important;transition:border-color .12s,box-shadow .12s,transform .12s}
+:is(#eden-menu .eden-menu-grid button,#play-menu .play-item,#eden-mobile-menu :is(.em-destinations,.em-shortcuts,.em-museum-actions) button):hover:not(:disabled),
+:is(#eden-menu .eden-menu-grid button,#play-menu .play-item,#eden-mobile-menu :is(.em-destinations,.em-shortcuts,.em-museum-actions) button):focus-visible{border-color:var(--mmo-green)!important;box-shadow:inset 0 0 0 1px rgb(70 255 134 / .35),0 0 14px rgb(70 255 134 / .25)!important;outline:none;transform:translateY(-1px)}
+:is(#eden-menu .eden-menu-grid button,#play-menu .play-item,#eden-mobile-menu button) strong{color:var(--mmo-gold-hi)!important;font-family:var(--mmo-serif)!important;font-weight:400!important;letter-spacing:.04em!important;text-shadow:0 1px 0 #000}
+:is(#eden-menu .eden-menu-grid button,#play-menu .play-item):hover:not(:disabled) strong{color:var(--mmo-green)!important;text-shadow:var(--mmo-green-glow)}
+:is(#eden-menu .eden-menu-grid button small,#play-menu .play-text,#eden-mobile-menu button small){color:var(--mmo-parch-dim)!important}
+#play-menu .play-keys{color:var(--mmo-green-dim)!important;font-family:var(--mmo-mono)!important}
+:is(#eden-menu .eden-menu-grid button,#play-menu .play-item,#eden-mobile-menu button):disabled{opacity:.4!important;filter:grayscale(.6)}
+/* The first Play entry and the place you're in are inlaid in gold. */
+#eden-menu section:first-child .eden-menu-grid button:first-child,#eden-menu .eden-menu-grid button.here{background:linear-gradient(#3b301b,#241d10)!important;border-color:var(--mmo-gold)!important}
+#eden-menu section:first-child .eden-menu-grid button:first-child small{color:var(--mmo-parch)!important}
+
+/* Play menu insides: settings, graphics, footer, kbd keys. */
+#play-menu :is(.play-settings,.play-graphics,footer){border-color:var(--mmo-bronze)!important;color:var(--mmo-parch)!important}
+#play-menu .play-settings summary,#play-menu .play-graphics>span{font-family:var(--mmo-mono)!important;color:var(--mmo-green)!important;letter-spacing:.16em}
+#play-menu :is(.ps-row span,.play-settings small,.play-graphics small,footer span){color:var(--mmo-parch-dim)!important}
+#play-menu :is(.ps-choice button,.play-graphics-options button,.ps-reset,.play-controls){background:linear-gradient(var(--mmo-stone-3),var(--mmo-stone-2))!important;color:var(--mmo-parch)!important;border:1px solid var(--mmo-bronze)!important;border-radius:3px!important}
+#play-menu :is(.ps-choice button,.play-graphics-options button)[aria-pressed="true"]{background:linear-gradient(var(--mmo-gold-hi),var(--mmo-gold) 50%,#8a6a26)!important;color:#1b1407!important;border-color:#3a2a0e!important}
+#play-menu :is(.ps-choice button,.play-graphics-options button,.ps-reset,.play-controls):hover{border-color:var(--mmo-green)!important;color:var(--mmo-green)!important}
+#play-menu :is(.ps-choice button,.play-graphics-options button)[aria-pressed="true"]:hover{color:#000!important}
+#play-menu input[type=range]{accent-color:var(--mmo-gold)}
+#play-menu output{color:var(--mmo-green)!important;font-family:var(--mmo-mono)}
+:is(#play-menu,#controls-card) kbd{background:#0c0b07!important;color:var(--mmo-green)!important;border:1px solid var(--mmo-green-dim)!important;font-family:var(--mmo-mono)!important}
+
+/* Controls card tables. */
+#controls-card :is(section,.controls-section,table,div){border-color:var(--mmo-bronze)!important}
+#controls-card :is(td,th,dt,dd,li,span,p){color:var(--mmo-parch)!important}
+#controls-card :is(h3,caption,strong){color:var(--mmo-gold-hi)!important;font-family:var(--mmo-serif)!important;font-weight:400!important}
+
+/* Phone menu extras. */
+#eden-mobile-menu :is(.em-how p,.em-home){color:var(--mmo-parch-dim)!important}
+#eden-mobile-menu .em-home{border-color:var(--mmo-bronze)!important}
+
+/* Scrollbars in the panels. */
+:is(#eden-menu,#play-menu,#controls-card,#eden-mobile-menu){scrollbar-color:var(--mmo-bronze) var(--mmo-stone)}
+
+@media (prefers-reduced-motion:reduce){:is(#eden-menu,#eden-mobile-menu) h3::after{animation:none}}
+
+/* Phone top corners: the EDEN badge and Shop / Menu buttons get the same carved frame. */
+body.eden-mobile-explore :is(.em-brand,.em-top-actions button){background:linear-gradient(#2a2418,#14120c)!important;border:1px solid var(--mmo-bronze)!important;box-shadow:var(--mmo-frame),0 4px 12px #0009!important;backdrop-filter:none!important;color:var(--mmo-parch)!important;text-shadow:0 1px 0 #000!important}
+body.eden-mobile-explore .em-brand strong{font-family:var(--mmo-serif)!important;font-weight:400!important;color:var(--mmo-gold-hi)!important;text-shadow:0 2px 0 #000,0 0 10px rgb(201 162 74 / .35)!important}
+body.eden-mobile-explore .em-brand small{color:var(--mmo-green-dim)!important;font-family:var(--mmo-mono)!important}
+body.eden-mobile-explore .em-top-actions button:active{color:var(--mmo-green)!important;border-color:var(--mmo-green)!important}

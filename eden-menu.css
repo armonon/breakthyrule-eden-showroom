@@ -1,0 +1,53 @@
+/* Eden's desktop bar and menu panel (eden-menu.js). Phones hide all of this and use eden-mobile.css instead. */
+body.eden-menus .btr-world-tools .eden-bar{gap:2px!important;padding:4px!important}
+body.eden-menus .eden-bar #open-library,body.eden-menus .eden-bar #open-residents{display:none!important}
+body.eden-menus .eden-bar>:is(a,button){font-family:var(--e-mono,ui-monospace,monospace)!important;font-size:11px!important;font-weight:700!important;letter-spacing:.08em!important;white-space:nowrap}
+body.eden-menus .eden-bar svg{width:16px!important;height:16px!important;flex:none}
+
+/* PLAY leads the bar and is the one filled button. */
+body.eden-menus .eden-bar #play-launch{display:inline-flex!important;align-items:center;gap:8px;background:#f4efe4!important;color:#1d2a20!important;padding:0 18px 0 14px!important;text-shadow:none;letter-spacing:.14em!important}
+body.eden-menus .eden-bar #play-launch:hover{background:#fff!important}
+body.eden-menus .eden-bar #play-launch svg{width:13px!important;height:13px!important}
+
+/* Chat and character lose their old floating white cards and sit in the bar like the rest. */
+body.eden-menus .eden-bar .social-launcher{position:static!important;inset:auto!important;max-width:none!important;min-height:34px!important;box-shadow:none!important;background:transparent!important;color:#fff!important;border:0!important;border-radius:999px!important;padding:0 12px!important;gap:7px!important;font-size:11px!important;text-transform:uppercase}
+body.eden-menus .eden-bar .social-launcher:hover{background:rgb(255 255 255 / .14)!important}
+body.eden-menus .eden-bar .social-dot{order:-1;width:7px;height:7px}
+body.eden-menus .eden-bar .eden-bar-menu{display:inline-flex;align-items:center;gap:7px;border-left:1px solid rgb(255 255 255 / .18)!important;border-radius:0 999px 999px 0!important;padding:0 16px 0 13px!important;color:#fff;background:transparent;cursor:pointer}
+body.eden-menus .eden-bar .eden-bar-menu:hover{background:rgb(255 255 255 / .14)!important}
+body.eden-menus .eden-bar>:is(a,button):focus-visible{outline:2px solid #f4efe4;outline-offset:2px}
+
+/* The footer is for places only now: PLAY moved up, and SHOP PHOTOS is the bar's SHOP. */
+body.eden-menus .world-footer #inspect-jacket{display:none!important}
+
+/* Expeditions bring their own tools and exit; the Eden bar steps aside, as the old header buttons did. */
+body.in-expedition .btr-world-tools{display:none!important}
+/* Fades with the footer while a weapon is drawn, as PLAY did when it lived there. */
+body.combat-armed.eden-menus .btr-world-tools{opacity:0;pointer-events:none;transition:opacity .2s}
+body.combat-armed.eden-menus .btr-world-tools *{pointer-events:none!important}
+
+/* The menu panel slides in from the right. */
+#eden-menu{position:fixed;inset:0 0 0 auto;margin:0;height:100%;max-height:none;width:min(460px,100vw);padding:0;border:0;border-left:1px solid #d9d2c3;background:#f6f2e9;color:#1d2a20;box-shadow:-24px 0 60px #0003;overflow:auto;font-family:Inter,system-ui,sans-serif}
+#eden-menu::backdrop{background:rgb(10 14 11 / .38);backdrop-filter:blur(2px)}
+#eden-menu[open]{animation:eden-menu-in .22s cubic-bezier(.2,.8,.2,1)}
+@keyframes eden-menu-in{from{transform:translateX(24px);opacity:0}}
+#eden-menu header{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;padding:26px 28px 18px;background:#f6f2e9;border-bottom:1px solid #e3dccd}
+#eden-menu header small{display:block;font:700 10px/1 var(--e-mono,ui-monospace,monospace);letter-spacing:.18em;color:#6d6a60}
+#eden-menu header h2{margin:8px 0 0;font:400 36px/1 'Cormorant Garamond',Georgia,serif}
+#eden-menu .eden-menu-close{width:44px;height:44px;border:1px solid #cfc7b6;border-radius:50%;background:#fff;color:#1d2a20;font-size:22px;line-height:1;cursor:pointer}
+#eden-menu .eden-menu-close:hover{border-color:#1d2a20}
+#eden-menu .eden-menu-body{padding:6px 28px 36px}
+#eden-menu section{margin-top:22px}
+#eden-menu h3{margin:0 0 10px;font:700 11px/1 var(--e-mono,ui-monospace,monospace);letter-spacing:.16em;text-transform:uppercase;color:#6d6a60}
+#eden-menu .eden-menu-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#eden-menu .eden-menu-grid button{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-height:64px;padding:12px 14px;border:1px solid #e1d9c8;border-radius:12px;background:#fffdf8;color:inherit;text-align:left;cursor:pointer;font:inherit}
+#eden-menu .eden-menu-grid button:hover:not(:disabled),#eden-menu .eden-menu-grid button:focus-visible{border-color:#1d2a20;outline:none}
+#eden-menu .eden-menu-grid button strong{font-size:15px;font-weight:600}
+#eden-menu .eden-menu-grid button small{font-size:12px;line-height:1.35;color:#6d6a60}
+#eden-menu .eden-menu-grid button:disabled{opacity:.45;cursor:default}
+#eden-menu .eden-menu-grid button.here{border-color:#345c4c;background:#eef3ec}
+#eden-menu section:first-child .eden-menu-grid button:first-child{background:#1d2a20;color:#f6f2e9;border-color:#1d2a20}
+#eden-menu section:first-child .eden-menu-grid button:first-child small{color:#c9c3b5}
+@media (prefers-reduced-motion:reduce){#eden-menu[open]{animation:none}}
+/* Narrow laptops and tablets in landscape: chat and character keep their icons; the words stay for screen readers. */
+@media (max-width:1000px){body.eden-menus .eden-bar :is(#character-launch-label,#social-launch-label){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}body.eden-menus .eden-bar>:is(a,button){padding:0 11px!important}}
