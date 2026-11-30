@@ -1,6 +1,8 @@
 // Collection-only print finish. Blank/custom Lab models keep the customer's own plan.
-// The 3D showroom's rack shows the print small, so it takes a 1024 px copy; every other page keeps the full artwork.
-const EYE_URL = /\/showroom(\.html)?$/.test(globalThis.location?.pathname || '') ? '/site/artwork/eye-back-1024.webp' : '/site/artwork/eye-back.webp';
+// The 3D showroom's rack and phone-sized screens show the print small, so they take the 1024 px copy (0.8 MB);
+// larger screens keep the full artwork (4 MB).
+const SMALL_SCREEN = !!globalThis.matchMedia?.('(max-width: 900px), (pointer: coarse)').matches;
+const EYE_URL = SMALL_SCREEN || /\/showroom(\.html)?$/.test(globalThis.location?.pathname || '') ? '/site/artwork/eye-back-1024.webp' : '/site/artwork/eye-back.webp';
 const EYE_ASPECT = 4800 / 5700;
 let eyeImage;
 function loadEye() {
