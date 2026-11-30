@@ -707,7 +707,7 @@
   function playerTake(l){
    if(l.item.type!=='page')o.onPlayerAction?.('pickup');
    const it=l.item;const ars=combat.arsenal;
-   if(it.type==='page'){takePage(player,l);const n=pagesOf(player);toast(`${it.label} · ${n} CARRIED · ${nightLevel()>.5?'THE TEMPLE IS OPEN':'THE TEMPLE OPENS WITH THE WATCH'}`);hud.update();return;}
+   if(it.type==='page'){takePage(player,l);chime([784,1175],.07,.11);const n=pagesOf(player),inT=pages.filter(pg=>pg.state==='delivered').length;hud?.pageNote(it.page+1,(infoOf(it.page)?.title||'A lost page').toUpperCase(),`${n} CARRIED · ${inT}/${PAGE_COUNT} IN THE TEMPLE · ${nightLevel()>.5?'THE TEMPLE IS OPEN':'THE TEMPLE OPENS WITH THE WATCH'}`);hud.update();return;}
    if(it.type==='weapon'){
     const inv=ars.inspect();const guns=inv.owned.filter(id=>!['axe','c4'].includes(id));
     if(inv.owned.includes(it.weapon)&&(it.variant||null)!==(ars.variantOf?.(it.weapon)||null)){
@@ -826,7 +826,7 @@
     <canvas class="ar-map" width="180" height="160" aria-label="Arena map"></canvas>
     <div class="ar-feed" aria-live="polite"></div>
     <div class="ar-count" aria-live="assertive"></div>
-    <div class="ar-announce"></div><div class="ar-blood" aria-hidden="true"><i></i></div><div class="ar-pages" aria-live="polite"></div><div class="ar-power"></div><div class="ar-power-glow" aria-hidden="true"></div>
+    <div class="ar-announce"></div><div class="ar-page-note" role="status" aria-live="assertive"><i aria-hidden="true"></i><div><small></small><strong></strong><span></span></div></div><div class="ar-blood" aria-hidden="true"><i></i></div><div class="ar-pages" aria-live="polite"></div><div class="ar-power"></div><div class="ar-power-glow" aria-hidden="true"></div>
     <div class="ar-prompt"><kbd>F</kbd><span></span></div>
     <div class="ar-cash"><b></b><button class="ar-market-btn" type="button">BUY <kbd>M</kbd></button><span class="ar-cash-pop"></span></div>
     <div class="ar-market" hidden role="dialog" aria-label="Black market"><h3>BLACK MARKET</h3><p class="ar-market-cash"></p><div class="ar-market-list"></div><button class="ar-market-close" type="button">CLOSE</button></div>
@@ -843,7 +843,7 @@
    const showCash=()=>{const W2=window.EdenWallet;if(!W2)return;text('.ar-cash b',W2.format(W2.get()));text('.ar-market-cash','CASH '+W2.format(W2.get()));
     for(const btn of q('.ar-market-list').querySelectorAll('button'))btn.disabled=MARKET.find(m=>m.id===btn.dataset.id).price>W2.get();};
    window.EdenWallet?.onChange(showCash);let popT=0;q('.ar-leave').onclick=q('.ar-exit').onclick=()=>exit();
-   let toastT=0,annT=0,lastMap=-Infinity;const map=q('.ar-map').getContext('2d');
+   let toastT=0,annT=0,pageT=0,lastMap=-Infinity;const map=q('.ar-map').getContext('2d');
    const toMap=(x,z)=>[(x-B[0])/(B[1]-B[0])*180,(z-B[2])/(B[3]-B[2])*160];
    return {el,showCash,
     cash(t){showCash();const box=q('.ar-cash'),n=q('.ar-cash-pop');n.textContent=t||'';box.classList.add('show');clearTimeout(popT);popT=setTimeout(()=>box.classList.remove('show'),2600);},
@@ -889,6 +889,9 @@
     count(n){const c=q('.ar-count');c.textContent=n>0?n:'';c.classList.toggle('show',n>0);},
     announce(t){const a=q('.ar-announce');a.textContent=t;a.classList.remove('show');requestAnimationFrame(()=>a.classList.add('show'));clearTimeout(annT);annT=setTimeout(()=>a.classList.remove('show'),2600);},
     toast(t){this.announce(t);},
+    // A page card every time you pick up a lost page: number and title, what you carry (the chime plays at pickup).
+    pageNote(no,title,line){const n=q('.ar-page-note');if(!n)return;n.querySelector('small').textContent='PAGE '+no+' COLLECTED';n.querySelector('strong').textContent=title;n.querySelector('span').textContent=line;
+     n.classList.remove('show');void n.offsetWidth;n.classList.add('show');clearTimeout(pageT);pageT=setTimeout(()=>n.classList.remove('show'),4200);},
     feed(){q('.ar-feed').innerHTML=feed.slice(-5).map(f=>`<div>${f.html}</div>`).join('');},
     end(won){
      const card=q('.ar-end');card.hidden=false;const place=won?1:combatants().length+1;
