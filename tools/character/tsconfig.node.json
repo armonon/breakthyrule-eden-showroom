@@ -1,0 +1,4 @@
+{
+ "//": "For running tools/character/ara-ext under tsx in node: @ara points at the pinned 3d-gen checkout beside this repo (~/Projects/vendor/3d-gen). The worker build passes ARA_SRC instead.",
+ "compilerOptions": { "baseUrl": ".", "paths": { "@ara/*": ["../../../vendor/3d-gen/*"] }, "module": "esnext", "target": "es2022", "moduleResolution": "bundler", "allowImportingTsExtensions": true }
+}

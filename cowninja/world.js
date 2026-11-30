@@ -6,10 +6,64 @@
 // gate planks and the red lever. Units are metres; +x east, -z north (the way out).
 import * as THREE from 'three/webgpu';
 import { buildMask, groundMaterial } from '/cowninja/ground.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { positionWorldDirection, mix, vec3, vec2, smoothstep, pow, max, float, time, mx_fractal_noise_float, texture as tslTexture, equirectUV, Fn, Loop, exp, dot, clamp, hash, screenUV, vec4, atan, uv as tslUv, attribute, instancedBufferAttribute } from 'three/tsl';
+// The night sky with volumetric cloud: the photographed sky behind, and a layer of cloud between 900 m and 1,700 m
+// marched through in ten steps per pixel. Each step's density comes from drifting 3D noise; a second look toward the
+// moon darkens what is in the cloud's own shadow, so tops catch silver light and undersides go dark.
+// The march is costly (seventy noise samples a pixel), so it is not done per screen pixel: it is baked into a small
+// texture over the upper sky (CLOUD_W × CLOUD_H, azimuth across, elevation up) a slice at a time, and the background
+// only samples that. The clouds drift a few metres a second a kilometre up: a refresh every few frames is invisible.
+const CLOUD_W = 768, CLOUD_H = 192, CLOUD_SLICES = 6;
+const skyDir = (u, v) => { const az = u.mul(Math.PI * 2), el = v.mul(v).mul(Math.PI / 2), c = el.cos(); return vec3(az.sin().mul(c), el.sin(), az.cos().mul(c)); };
+function cloudBake(moonDir) {
+  return Fn(([at]) => {
+    const d = skyDir(at.x, at.y), up = max(d.y, float(.035)), md = vec3(moonDir.x, moonDir.y, moonDir.z);
+    const T = float(1).toVar(), light = vec3(0).toVar();
+    const jitter = float(.5);
+    const t0 = float(900).div(up), t1 = float(1700).div(up), dt = t1.sub(t0).div(10), wind = vec3(time.mul(3.2), 0, time.mul(1.4));
+    Loop(10, ({ i }) => {
+      const p = d.mul(t0.add(dt.mul(float(i).add(jitter)))).add(wind);
+      const n = mx_fractal_noise_float(p.mul(.0011), 4).mul(.5).add(.5), h = clamp(p.y.sub(900).div(800), float(0), float(1));
+      const dens = max(n.sub(.56).mul(3.2).mul(smoothstep(float(0), float(.25), h)).mul(smoothstep(float(1), float(.6), h)), float(0));
+      const shade = mx_fractal_noise_float(p.add(md.mul(160)).mul(.0011), 3).mul(.5).add(.5), lit = exp(max(shade.sub(.5), float(0)).mul(-7));
+      const a = float(1).sub(exp(dens.mul(dt).mul(-.004)));
+      light.addAssign(mix(vec3(.012, .016, .028), vec3(.2, .23, .3), lit).mul(a).mul(T));
+      T.mulAssign(float(1).sub(a));
+    });
+    return vec4(light, T);
+  });
+}
+function nightSky(sky, cloudTex, intensity) {
+  const d = positionWorldDirection, base = tslTexture(sky, equirectUV(d)).rgb.mul(intensity);
+  const u = atan(d.x, d.z).div(Math.PI * 2).fract(), v = max(d.y, float(0)).asin().div(Math.PI / 2).sqrt();
+  const c = tslTexture(cloudTex, vec2(u, v));
+  const horizon = smoothstep(float(.0), float(.12), d.y);   // thin out at the horizon, where the layer would be endless
+  return mix(base, base.mul(c.a).add(c.rgb), horizon);
+}
+// Anime skies: dusk, graded from a hot pink-orange horizon through rose and lavender to deep violet, with dark
+// painted cloud banks drifting across it; rain, a heavy grey-blue overcast with darker rolling cloud.
+function animeSky(mood) {
+  const d = positionWorldDirection, y = d.y, uv = vec2(d.x, d.z).div(max(y, float(.04)).add(.12)).mul(.35);
+  const n = mx_fractal_noise_float(vec3(uv.x.add(time.mul(.004)), uv.y, float(.3)), 4).mul(.5).add(.5);
+  if (mood === 'dusk') {
+    const g = mix(mix(vec3(1.9, .85, .55), vec3(1.6, .72, 1.05), smoothstep(float(0), float(.14), y)), vec3(.42, .24, .72), smoothstep(float(.12), float(.65), y));
+    const cloud = smoothstep(float(.5), float(.72), n).mul(smoothstep(float(.0), float(.08), y));
+    return mix(g, vec3(.2, .1, .26), cloud.mul(.85));
+  }
+  const g = mix(vec3(.6, .65, .7), vec3(.36, .41, .47), smoothstep(float(0), float(.5), y));
+  return mix(g, vec3(.24, .27, .31), smoothstep(float(.38), float(.7), n).mul(.7));
+}
+function paintedSky() {
+  const y = positionWorldDirection.y, top = vec3(.18, .38, .72), mid = vec3(.55, .74, .92), low = vec3(.98, .86, .7);
+  return mix(mix(low, mid, smoothstep(float(-.02), float(.18), y)), top, pow(max(y, float(0)), float(.65)));
+}
 
-export function createWorld({ scene, physics, assets, shadows = 7, quality = 0 }) {
+export function createWorld({ scene, physics, assets, shadows = 7, quality = 0, style = 'photo' }) {
+  const painted = style === 'painted', dusk = style === 'dusk', rain = style === 'rain', toon = painted || dusk || rain;
   const data = assets.siteData, P = data.points;
   const root = new THREE.Group(); root.name = 'COWNinja site'; scene.add(root);
+  let clouds = null, view = null;   // the baked cloud layer; the camera (setCamera), for culling the scatter
   const walls2d = [], solids = [], dynamic = [], lights = [];
   const box3 = new THREE.Box3(), tmp = new THREE.Matrix4();
 
@@ -17,7 +71,16 @@ export function createWorld({ scene, physics, assets, shadows = 7, quality = 0 }
   // The ground: the yard inside the fence and the countryside round it, re-dressed with the blended surfaces
   // (ground.js) on a mask built from the site's paved areas. Kept when the textures are missing.
   const groundFence = P.fence ? [Math.min(...P.fence.map(f => Math.min(f[0], f[2]))), Math.max(...P.fence.map(f => Math.max(f[0], f[2]))), Math.min(...P.fence.map(f => Math.min(f[1], f[3]))), Math.max(...P.fence.map(f => Math.max(f[1], f[3])))] : null;
-  const groundMask = buildMask({ paved: P.paved || [], fence: groundFence });
+  // The countryside's height (site.json terrain: a 4 m grid), for anything that stands on the slopes.
+  const T = data.terrain;
+  function heightAt(x, z) {
+    if (!T) return 0; const fx = (x - T.x0) / T.step, fz = (z - T.z0) / T.step, i = Math.floor(fx), j = Math.floor(fz);
+    if (i < 0 || j < 0 || i >= T.n - 1 || j >= T.n - 1) return 0;
+    const u = fx - i, v = fz - j, k = j * T.n + i, h = T.h;
+    return (h[k] * (1 - u) + h[k + 1] * u) * (1 - v) + (h[k + T.n] * (1 - u) + h[k + T.n + 1] * u) * v;
+  }
+  const groundMask = buildMask({ paved: P.paved || [], fence: groundFence, fields: P.fields, track: P.track, creek: P.creek, pond: P.pond,
+    bounds: T ? [T.x0, T.x0 + (T.n - 1) * T.step, T.z0, T.z0 + (T.n - 1) * T.step] : undefined, res: T ? 640 : 512 });
   if (assets.site) {
     const site = assets.site; root.add(site);
     const lm = assets.lightmap, scale = (P.lightmap?.scale || 1) * .3, lit = new Map();
@@ -31,7 +94,7 @@ export function createWorld({ scene, physics, assets, shadows = 7, quality = 0 }
         if (m.transparent) { m.depthWrite = false; m.side = THREE.DoubleSide; }
         if (lm && (o.userData.lightmap || o.parent?.userData?.lightmap) && o.geometry.attributes.uv1) {
           // Its own copy: the same material may also be on unbaked kit, which has no lightmap UVs.
-          if (!lit.has(m)) { const c = m.clone(); c.lightMap = lm; c.lightMapIntensity = scale; c.envMapIntensity = .2; lit.set(m, c); }
+          if (!lit.has(m)) { const c = m.clone(); c.lightMap = lm; c.lightMapIntensity = scale * (painted ? .45 : dusk ? .5 : rain ? .55 : 1); c.envMapIntensity = .2; lit.set(m, c); }
           if (Array.isArray(o.material)) o.material = o.material.map(x => x === m ? lit.get(m) : x); else o.material = lit.get(m);
         }
       }
@@ -85,7 +148,73 @@ export function createWorld({ scene, physics, assets, shadows = 7, quality = 0 }
   // Many copies of one model (or one of its parts) in a single draw call per mesh.
   // Copies are split into 48 m tiles so each tile is culled on its own (one batch spanning the whole map would be
   // drawn in full for every camera and every shadow).
-  function instanced(node, placements, { cast = true, tile = 48 } = {}) {
+  // The countryside scatter: one instanced mesh per piece for the whole map, refilled with only the instances within
+  // reach of the camera whenever it has moved a little (small plants close, shrubs further, trees far).
+  const scatterSets = []; let scatterAt = { x: 1e9, z: 1e9 };
+  const REACH = name => /tree|fir|boulder|trunk|stump/.test(name) ? 450 : /shrub|searsia|rooibos|sapling|rock_moss|root|pine_roots/.test(name) ? 160 : 75;
+  // Plants drawn as crossed cards (impostors and distance versions): each variant's two cards have their own picture
+  // and material, two draws a variant. They are gathered per species instead (cardJobs) and drawn as one instanced
+  // mesh over a picture atlas, each copy picking its variant's size and pictures: one draw a species.
+  const cardJobs = new Map();
+  const cardPieces = node => { const ms = []; node.traverse(m => { if (m.isMesh) ms.push(m); }); return ms.length === 2 && ms.every(m => m.geometry.attributes.position.count === 4 && m.material.map?.image?.width && m.geometry.attributes.uv) ? ms : null; };
+  function scattered(node, placements, reach, near = 0, cards = null) {
+    if (!node || !placements.length) return; node.updateMatrixWorld(true);
+    if (cards && cardPieces(node)) { const k = cards + '|' + reach + '|' + near; if (!cardJobs.has(k)) cardJobs.set(k, { reach, near, jobs: [] }); cardJobs.get(k).jobs.push({ node, placements }); return; }
+    node.traverse(m => { if (!m.isMesh) return;
+      const mats = placements.map(p => new THREE.Matrix4().multiplyMatrices(p, m.matrixWorld)), at = placements.map(p => [p.elements[12], p.elements[14]]);
+      const im = new THREE.InstancedMesh(m.geometry, m.material, mats.length); im.count = 0; im.frustumCulled = false; im.castShadow = false; im.receiveShadow = true; root.add(im);
+      const xz = new Float32Array(at.length * 2); at.forEach((a, i) => { xz[i * 2] = a[0]; xz[i * 2 + 1] = a[1]; });
+      im.visible = false; scatterSets.push({ im, mats, xz, r2: reach * reach, n2: near * near }); });
+  }
+  // Refilled when the camera has moved a few metres or turned: copies within reach and inside a wedge a little wider
+  // than the view (everything close by is kept, for the edges of the screen and quick turns).
+  let scatterYaw = 1e9, scatterTime = -1e9;
+  const viewDir = new THREE.Vector3();
+  function buildCards({ reach, near, jobs }) {
+    const box = new THREE.Box3(), V = () => new THREE.Vector3();
+    const per = jobs.map(j => { const ms = cardPieces(j.node).sort((a, b) => (a.material.name || '').localeCompare(b.material.name || '')); box.makeEmpty();
+      for (const m of ms) { m.geometry.computeBoundingBox(); box.union(m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld)); }
+      const size = box.getSize(V()); return { j, ms, c: box.getCenter(V()), s: Math.max(size.x, size.y, size.z) || 1 }; });
+    const cells = per.length * 2, cols = Math.ceil(Math.sqrt(cells)), rows = Math.ceil(cells / cols), cell = Math.min(per[0].ms[0].material.map.image.width, Math.floor(2048 / cols));
+    const canvas = document.createElement('canvas'); canvas.width = cols * cell; canvas.height = rows * cell; const g = canvas.getContext('2d');
+    per.forEach((p, k) => { p.rects = p.ms.map((m, side) => { const i = k * 2 + side, x = (i % cols) * cell, y = Math.floor(i / cols) * cell; g.drawImage(m.material.map.image, x, y, cell, cell); return [x / canvas.width, y / canvas.height, cell / canvas.width, cell / canvas.height]; }); });
+    const atlas = new THREE.CanvasTexture(canvas); atlas.flipY = false; atlas.colorSpace = THREE.SRGBColorSpace; atlas.anisotropy = 4;
+    // The first variant's two cards, centred and brought to unit size: every copy scales and moves it into place.
+    const P0 = per[0], pos = [], nor = [], uvs = [], side = [], idx = [], v = V();
+    P0.ms.forEach((m, k) => { const ga = m.geometry.attributes, base = pos.length / 3, nm = new THREE.Matrix3().getNormalMatrix(m.matrixWorld);
+      for (let i = 0; i < 4; i++) { v.fromBufferAttribute(ga.position, i).applyMatrix4(m.matrixWorld).sub(P0.c).divideScalar(P0.s); pos.push(v.x, v.y, v.z);
+        if (ga.normal) { v.fromBufferAttribute(ga.normal, i).applyMatrix3(nm).normalize(); nor.push(v.x, v.y, v.z); } else nor.push(0, 0, 1);
+        uvs.push(ga.uv.getX(i), ga.uv.getY(i)); side.push(k); }
+      const ix = m.geometry.index; if (ix) for (let i = 0; i < ix.count; i++) idx.push(base + ix.getX(i)); else idx.push(base, base + 1, base + 2, base, base + 2, base + 3); });
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); geo.setAttribute('side', new THREE.Float32BufferAttribute(side, 1)); geo.setIndex(idx);
+    const total = jobs.reduce((a, j) => a + j.placements.length, 0), ra = new THREE.InstancedBufferAttribute(new Float32Array(total * 4), 4), rb = new THREE.InstancedBufferAttribute(new Float32Array(total * 4), 4);
+    const src = P0.ms[0].material, mat = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide, alphaTest: src.alphaTest || .5, roughness: src.roughness ?? .9, metalness: 0 });
+    const rect = mix(instancedBufferAttribute(ra, 'vec4'), instancedBufferAttribute(rb, 'vec4'), attribute('side', 'float'));
+    mat.colorNode = tslTexture(atlas, rect.xy.add(tslUv().mul(rect.zw)));
+    const im = new THREE.InstancedMesh(geo, mat, total); im.count = 0; im.frustumCulled = false; im.castShadow = false; im.receiveShadow = true; im.visible = false; root.add(im);
+    const mats = [], xz = new Float32Array(total * 2), rects = new Float32Array(total * 8), local = new THREE.Matrix4(); let n = 0;
+    for (const p of per) { local.makeScale(p.s, p.s, p.s).setPosition(p.c);
+      for (const at of p.j.placements) { mats.push(new THREE.Matrix4().multiplyMatrices(at, local)); xz[n * 2] = at.elements[12]; xz[n * 2 + 1] = at.elements[14]; rects.set(p.rects[0], n * 8); rects.set(p.rects[1], n * 8 + 4); n++; } }
+    scatterSets.push({ im, mats, xz, r2: reach * reach, n2: near * near, rects, ra, rb });
+  }
+  function updateScatter(focus, now) {
+    let cx = focus.x, cz = focus.z, fx = 0, fz = 0, cone = -2;
+    if (view) { cx = view.position.x; cz = view.position.z; view.getWorldDirection(viewDir); const l = Math.hypot(viewDir.x, viewDir.z) || 1; fx = viewDir.x / l; fz = viewDir.z / l;
+      const half = Math.atan(Math.tan(view.fov * Math.PI / 360) * view.aspect) + .5; cone = Math.cos(Math.min(Math.PI, half)); }
+    const yaw = Math.atan2(fx, fz), turned = Math.abs(Math.atan2(Math.sin(yaw - scatterYaw), Math.cos(yaw - scatterYaw)));
+    if (Math.hypot(cx - scatterAt.x, cz - scatterAt.z) < 5 && turned < .17) return;
+    if (now - scatterTime < 90 && Math.hypot(cx - scatterAt.x, cz - scatterAt.z) < 12 && turned < .5) return;
+    scatterAt = { x: cx, z: cz }; scatterYaw = yaw; scatterTime = now;
+    const bx = cx - fx * 6, bz = cz - fz * 6;   // the wedge's apex a little behind the camera
+    for (const s of scatterSets) { let n = 0; const xz = s.xz, m = s.mats.length;
+      for (let i = 0; i < m; i++) { const dx = xz[i * 2] - cx, dz = xz[i * 2 + 1] - cz, d2 = dx * dx + dz * dz; if (d2 >= s.r2 || d2 < s.n2) continue;
+        if (d2 > 144 && cone > -1) { const ex = xz[i * 2] - bx, ez = xz[i * 2 + 1] - bz, e = Math.sqrt(ex * ex + ez * ez); if ((ex * fx + ez * fz) < cone * e) continue; }
+        if (s.rects) { s.ra.array.set(s.rects.subarray(i * 8, i * 8 + 4), n * 4); s.rb.array.set(s.rects.subarray(i * 8 + 4, i * 8 + 8), n * 4); }
+        s.im.setMatrixAt(n++, s.mats[i]); }
+      s.im.count = n; s.im.visible = n > 0; if (n) { s.im.instanceMatrix.needsUpdate = true; if (s.rects) { s.ra.needsUpdate = true; s.rb.needsUpdate = true; } } }
+  }
+  function instanced(node, placements, { cast = true, tile = 48, detail = true } = {}) {
     if (!node || !placements.length) return;
     node.updateMatrixWorld(true);
     const tiles = new Map(), pos = new THREE.Vector3();
@@ -95,14 +224,24 @@ export function createWorld({ scene, physics, assets, shadows = 7, quality = 0 }
       for (const list of tiles.values()) {
         const im = new THREE.InstancedMesh(m.geometry, m.material, list.length);
         list.forEach((p, i) => im.setMatrixAt(i, tmp.multiplyMatrices(p, m.matrixWorld)));
-        im.castShadow = cast; im.receiveShadow = true; im.computeBoundingSphere(); root.add(im);
+        im.castShadow = cast; im.receiveShadow = true; im.computeBoundingSphere(); im.userData.detail = detail; root.add(im);
       }
     });
   }
   // The named variants inside a model (Poly Haven packs several clumps or shrubs in one file).
   const variants = name => { const m = assets.models.get(name); if (!m) return []; const out = []; m.traverse(o => { if (o !== m && o.name && (o.isMesh || o.children.some(k => k.isMesh)) && (o.parent === m || o.parent?.parent === m && !o.parent.isMesh && o.parent.children.length === 1)) out.push(o.name); }); return out.length > 1 ? out : []; };
 
-  for (const [name, x, y, z, yaw, scale, part] of data.props) place(name, x, y, z, { yaw, scale, part });
+  // Props: a model placed more than once becomes one instanced mesh per piece (one draw instead of one per copy).
+  { const groups = new Map();
+    for (const pr of data.props) { const [name, , , , , , part] = pr; if (name.startsWith('modly:')) { place(name, pr[1], pr[2], pr[3], { yaw: pr[4], scale: pr[5], part }); continue; } const k = name + '|' + (part || ''); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(pr); }
+    const q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
+    for (const list of groups.values()) {
+      const [name, , , , , , part] = list[0];
+      if (list.length < 4) { for (const one of list) place(name, one[1], one[2], one[3], { yaw: one[4], scale: one[5], part }); continue; }
+      if (list.length < 2) { place(name, list[0][1], list[0][2], list[0][3], { yaw: list[0][4], scale: list[0][5], part }); continue; }
+      const node = assets.clone(name, part); if (!node) continue;
+      instanced(node, list.map(([, x, y, z, yaw, sc]) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), q.setFromAxisAngle(up, yaw).clone(), new THREE.Vector3(sc, sc, sc))), { cast: true, tile: 48 });   // tiled, so the camera and the shadows can cull them
+    } }
   for (const [name, x, z, yaw, scale, mass, part, y] of data.loose) looseModel(name, x, z, { yaw, scale, mass, part, y });
 
   // Countryside: each model's variants share the copies out; grass and weeds cast no shadow.
@@ -114,9 +253,15 @@ export function createWorld({ scene, physics, assets, shadows = 7, quality = 0 }
     for (const [v, ps] of groups) {
       const node = assets.clone(name, v); if (!node) continue;
       node.position.set(0, 0, 0);
-      instanced(node, ps.map(([x, y, z, yaw, s]) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw), new THREE.Vector3(s, s, s))), { cast: false });   // plants: no shadow casting (they are outdoors at night; casting would redraw them per shadow)
+      // A distance version (cards) exists for this plant: the model up close, the cards beyond.
+      const farNode = assets.models.has(name + '_far') ? assets.clone(name + '_far', v) : null, NEAR = 42;
+      if (farNode) { farNode.position.set(0, 0, 0); scattered(farNode, ps.map(([x, y, z, yaw, s]) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw), new THREE.Vector3(s, s, s))), REACH(name), NEAR, name + '_far'); }
+      scattered(node, ps.map(([x, y, z, yaw, s]) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw), new THREE.Vector3(s, s, s))), farNode ? NEAR : REACH(name), 0, name);   // plants: no shadow casting
     }
   }
+
+  if (new URLSearchParams(location.search).get('atlas') !== '0') for (const job of cardJobs.values()) buildCards(job);
+  else for (const job of cardJobs.values()) for (const j of job.jobs) { scattered(j.node, j.placements, job.reach, job.near); }
 
   // Chain-link fence panels along the perimeter runs.
   const panel = assets.clone('modular_chainlink_fence', 'modular_chainlink_fence');
@@ -127,13 +272,13 @@ export function createWorld({ scene, physics, assets, shadows = 7, quality = 0 }
       const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.atan2(-dz, dx));
       for (let i = 0; i < count; i++) placements.push(new THREE.Matrix4().compose(new THREE.Vector3(x1 + dx * (i * width * stretch - start * stretch), 0, z1 + dz * (i * width * stretch - start * stretch)), q, new THREE.Vector3(stretch, 1, 1)));
     }
-    instanced(panel, placements, { cast: false });
+    instanced(panel, placements, { cast: false, detail: false });   // the fence line stays at any distance
   }
 
   if (assets.site && assets.maps.get('ground/aerial_grass_rockdiff')) {
     const swapped = new Map();
     assets.site.traverse(o => { if (!o.isMesh) return; const m = o.material; if (Array.isArray(m) || !/^(ground|grass)$/.test(m?.name || '')) return;
-      if (!swapped.has(m)) swapped.set(m, groundMaterial({ maps: assets.maps, mask: groundMask, base: m, quality })); o.material = swapped.get(m); o.receiveShadow = true; });
+      if (!swapped.has(m)) swapped.set(m, groundMaterial({ maps: assets.maps, mask: groundMask, base: m, quality, wet: rain })); o.material = swapped.get(m); o.receiveShadow = true; });
   }
   // ---- gates and their levers. Every enclosure (the holding pen in the hall, six pens on the farm) has a barred
   // gate and a red lever beside it; the main gate has its lever in the gatehouse. A closed gate is a barrier for
@@ -151,7 +296,7 @@ export function createWorld({ scene, physics, assets, shadows = 7, quality = 0 }
     part(rod, dark, 0, .36, 0, .045, .72, .045, arm); part(rod, grip, 0, .74, 0, .09, .2, .09, arm);
     const sign = part(cube, new THREE.MeshBasicMaterial({ color: 0xff3020 }), 0, 2.25, 0, .16, .16, .16);
     // Only the hall's and the main gate's levers carry a real light (lights are costly); the rest glow.
-    let light = null; if (big) { light = new THREE.PointLight(0xff3a20, 14, 9, 1.6); light.position.set(0, 2.2, 0); lever.add(light); }
+    const light = null;   // the sign glows by itself; real lights come from the lamp pool
     physics.staticBox([at.x, base + .55, at.z], [.14, .55, .12]);
     return { group: lever, arm, sign, light, pulled: 0 };
   }
@@ -183,7 +328,7 @@ export function createWorld({ scene, physics, assets, shadows = 7, quality = 0 }
     g.post.pulled = g.openedAt; g.post.sign.material.color.set(0x35ff5a); g.post.light?.color.set(0x35ff5a);
     if (broken) {
       const d = dir || g.n, along = g.axis === 'x' ? [1, 0] : [0, 1], push = 40 + Math.min(80, power);
-      for (const leaf of g.leaves) leaf.hinge.visible = false;
+      for (const leaf of g.leaves) { leaf.hinge.visible = false; leaf.hinge.userData.hidden = true; }
       const bars = g.kind === 'main' ? 9 : 5;
       for (let k = 0; k < bars; k++) { const s = (k / (bars - 1) * 2 - 1) * (g.half - .8), y = .4 + (k % 3) * .45;
         const piece = loose([g.x + along[0] * s, y, g.z + along[1] * s], g.axis === 'x' ? [.75, .05, .04] : [.04, .05, .75], steel, 16);
@@ -203,27 +348,60 @@ export function createWorld({ scene, physics, assets, shadows = 7, quality = 0 }
 
   // ---- light: the night sky as image-based light (dimmed: the baked map carries the ambient on the architecture),
   // a cold moon whose shadow follows the action, and the site's lamps (tubes stutter)
-  if (assets.sky) { scene.environment = assets.sky; scene.environmentIntensity = .25; /* clamped sky: reflections and a little fill */ scene.background = assets.sky; scene.backgroundIntensity = .22; scene.backgroundBlurriness = .04; }
-  scene.add(new THREE.HemisphereLight(0x8fa4b5, 0x1d1b18, .35));
-  const moon = new THREE.DirectionalLight(0xbfd2e6, 2.4); moon.castShadow = true;
-  moon.shadow.mapSize.set(2048, 2048); Object.assign(moon.shadow.camera, { left: -40, right: 40, top: 40, bottom: -40, near: 10, far: 190 }); moon.shadow.bias = -.0003; moon.shadow.normalBias = .04;
-  const moonOffset = new THREE.Vector3(-38, 60, -30); moon.position.copy(moonOffset); scene.add(moon, moon.target);
+  if (assets.sky) { scene.environment = assets.sky; scene.environmentIntensity = .25; /* clamped sky: reflections and a little fill */ scene.background = assets.sky; scene.backgroundIntensity = .22; scene.backgroundBlurriness = .04;
+    if (new URLSearchParams(location.search).get('clouds') !== '0') {
+      clouds = { target: new THREE.RenderTarget(CLOUD_W, CLOUD_H, { type: THREE.HalfFloatType, depthBuffer: false }), slice: 0, primed: false };
+      clouds.target.texture.wrapS = THREE.RepeatWrapping; clouds.target.texture.generateMipmaps = false;
+      const m = new THREE.MeshBasicNodeMaterial(); m.colorNode = cloudBake(new THREE.Vector3(-38, 60, -30).normalize())(tslUv()); m.toneMapped = false;
+      clouds.quad = new THREE.QuadMesh(m);
+      scene.backgroundNode = nightSky(assets.sky, clouds.target.texture, .22);
+    } }
+  scene.add(painted ? new THREE.HemisphereLight(0xbcd6f2, 0x5e6a3c, 1.25) : dusk ? new THREE.HemisphereLight(0xc9a6d6, 0x2a2238, .9) : rain ? new THREE.HemisphereLight(0x9fb0c0, 0x30363c, 1.1) : new THREE.HemisphereLight(0x8fa4b5, 0x1d1b18, .35));
+  const moon = painted ? new THREE.DirectionalLight(0xffd7a0, 4.2) : dusk ? new THREE.DirectionalLight(0xffb0a0, 3.2) : rain ? new THREE.DirectionalLight(0xc8d4e0, 1.1) : new THREE.DirectionalLight(0xbfd2e6, 2.4); moon.castShadow = true;
+  // The painted style is late afternoon: a sky graded from deep blue overhead through pale blue to a warm haze at the
+  // horizon, low warm sun, cool shade, and a soft haze that pales distant hills.
+  if (toon) {
+    clouds = null; scene.backgroundNode = painted ? paintedSky() : animeSky(dusk ? 'dusk' : 'rain'); scene.environment = null; scene.environmentIntensity = 0;
+    scene.fog = painted ? new THREE.Fog(0xdfe6df, 70, 420) : dusk ? new THREE.Fog(0xb89ab8, 50, 360) : new THREE.Fog(0x8a96a2, 25, 220);
+  }
+  moon.shadow.autoUpdate = false; moon.shadow.mapSize.set(2048, 2048); Object.assign(moon.shadow.camera, { left: -40, right: 40, top: 40, bottom: -40, near: 10, far: 190 }); moon.shadow.bias = -.0003; moon.shadow.normalBias = .04;
+  // painted: a low afternoon sun, long shadows; dusk: the sun on the horizon behind the site; rain: high and dim.
+  const moonOffset = painted ? new THREE.Vector3(-70, 34, -46) : dusk ? new THREE.Vector3(30, 14, 70) : rain ? new THREE.Vector3(-20, 70, -10) : new THREE.Vector3(-38, 60, -30);
+  moon.position.copy(moonOffset); scene.add(moon, moon.target);
   const glow = new THREE.BoxGeometry(1, 1, 1);
   // Ceiling tubes indoors are spotlights pointing down that cast shadows (rails, chains, carcasses, people throw real
   // shadows on the floor); the rest are point lights. `shadows` is how many may cast (0 on slow devices).
-  let shadowBudget = shadows;
-  for (const L of data.lights) {
-    const tube = L.b && L.b[0] > 1 && indoors(L.p[0], L.p[2]);
-    const l = tube ? new THREE.SpotLight(L.c, L.i * 1.6, L.d * 1.3, 1.25, .85, 1.6) : new THREE.PointLight(L.c, L.i, L.d, 1.8);
-    l.position.set(...L.p); scene.add(l);
-    if (tube) { l.target.position.set(L.p[0], 0, L.p[2]); scene.add(l.target);
-      if (shadowBudget-- > 0) { l.castShadow = true; l.shadow.mapSize.set(1024, 1024); l.shadow.bias = -.0006; l.shadow.normalBias = .03; l.shadow.camera.near = .2; l.shadow.camera.far = L.d * 1.3; } }
+  // Lamps: every lamp keeps its glowing fitting, but only a fixed pool of real lights is ever live: the nearest
+  // lamps to the action borrow them (a few times a second). The baked light map already carries the lamps' light
+  // on the architecture; the pool lights people, cows and anything that moves, and gives the speculars. A fixed
+  // count means no shader rebuilds as you move. Indoor tubes that cast shadows share a smaller pool of spotlights.
+  const POOL = quality >= 3 ? 4 : quality >= 2 ? 6 : 8, SPOTS = Math.min(shadows, quality >= 3 ? 0 : quality >= 2 ? 1 : 2);
+  const lamps = data.lights.map(L => {
     const bulb = new THREE.Mesh(glow, new THREE.MeshBasicMaterial({ color: L.c })); bulb.position.set(...L.p); bulb.scale.set(...(L.b || [.28, .08, .28])); root.add(bulb);
-    lights.push({ light: l, bulb, base: L.i, flicker: L.f, phase: Math.random() * 10 });
+    return { L, bulb, base: L.i, flicker: L.f, phase: Math.random() * 10, tube: !!(L.b && L.b[0] > 1 && indoors(L.p[0], L.p[2])), drop: 1 };
+  });
+  const pool = Array.from({ length: POOL }, () => { const l = new THREE.PointLight(0xffffff, 0, 10, 1.8); scene.add(l); return { light: l, lamp: null }; });
+  const spotPool = Array.from({ length: SPOTS }, () => { const l = new THREE.SpotLight(0xffffff, 0, 10, 1.25, .85, 1.6); l.castShadow = true; l.shadow.mapSize.set(1024, 1024); l.shadow.bias = -.0006; l.shadow.normalBias = .03; l.shadow.camera.near = .2; l.shadow.autoUpdate = false; scene.add(l, l.target); return { light: l, lamp: null }; });
+  let poolAt = -1e9, frameNo = 0;
+  function assignLamps(focus, now) {
+    if (now - poolAt < 250) return; poolAt = now;
+    const score = m => { const dx = m.L.p[0] - focus.x, dz = m.L.p[2] - focus.z; return (dx * dx + dz * dz) / Math.max(.3, m.L.d * m.L.d); };
+    const tubes = lamps.filter(m => m.tube).sort((a, b) => score(a) - score(b)).slice(0, SPOTS);
+    const rest = lamps.filter(m => !tubes.includes(m)).sort((a, b) => score(a) - score(b)).slice(0, POOL);
+    spotPool.forEach((s, i) => { const m = tubes[i]; s.lamp = m || null; if (!m) { s.light.intensity = 0; return; }
+      s.light.color.set(m.L.c); s.light.distance = m.L.d * 1.3; s.light.position.set(...m.L.p); s.light.target.position.set(m.L.p[0], 0, m.L.p[2]); s.light.target.updateMatrixWorld(); s.light.shadow.camera.far = m.L.d * 1.3; s.light.shadow.needsUpdate = true; });
+    pool.forEach((s, i) => { const m = rest[i]; s.lamp = m || null; if (!m) { s.light.intensity = 0; return; } s.light.color.set(m.L.c); s.light.distance = m.L.d; s.light.position.set(...m.L.p); });
   }
-
   // ---- queries
-  function blocked(x, z, r = .35) { for (const w of walls2d) if (x > w[0] - r && x < w[1] + r && z > w[2] - r && z < w[3] + r) return true; return false; }
+  // The walkers' walls in an 8 m grid (rebuilt whenever a wall comes or goes: a gate opens).
+  const WCELL = 8, wallGrid = new Map(); let wallGridFor = -1, wallGridRef = null;
+  function wallsIn(x, z) {
+    if (wallGridFor !== walls2d.length || wallGridRef !== walls2d[walls2d.length - 1]) { wallGrid.clear(); wallGridFor = walls2d.length; wallGridRef = walls2d[walls2d.length - 1];
+      for (const w of walls2d) for (let i = Math.floor((w[0] - 1) / WCELL); i <= Math.floor((w[1] + 1) / WCELL); i++) for (let j = Math.floor((w[2] - 1) / WCELL); j <= Math.floor((w[3] + 1) / WCELL); j++) { const k = i * 4096 + j; let l = wallGrid.get(k); if (!l) wallGrid.set(k, l = []); l.push(w); } }
+    return wallGrid.get(Math.floor(x / WCELL) * 4096 + Math.floor(z / WCELL));
+  }
+  function blocked(x, z, r = .35) { if (r > 1) { for (const w of walls2d) if (x > w[0] - r && x < w[1] + r && z > w[2] - r && z < w[3] + r) return true; return false; }
+    const l = wallsIn(x, z); if (!l) return false; for (const w of l) if (x > w[0] - r && x < w[1] + r && z > w[2] - r && z < w[3] + r) return true; return false; }
   function walk(p, dx, dz, r) {
     if (!blocked(p.x + dx, p.z + dz, r)) { p.x += dx; p.z += dz; return true; }
     if (!blocked(p.x + dx, p.z, r)) { p.x += dx; return true; }
@@ -252,10 +430,15 @@ export function createWorld({ scene, physics, assets, shadows = 7, quality = 0 }
 
   function update(time, focus = null) {
     for (const d of dynamic) { const t = d.body.read(); d.mesh.position.set(t.p[0], t.p[1], t.p[2]); d.mesh.quaternion.set(t.q[0], t.q[1], t.q[2], t.q[3]); }
-    for (const l of lights) if (l.flicker) {
-      const n = Math.sin(time * 31 + l.phase) * Math.sin(time * 7.3 + l.phase * 2), drop = n > .82 - l.flicker * .25 ? .15 : 1;
-      l.light.intensity = l.base * drop * (.92 + .08 * Math.sin(time * 60 + l.phase)); l.bulb.material.color.setScalar(drop).multiply(l.light.color);
+    for (const m of lamps) if (m.flicker) {
+      const n = Math.sin(time * 31 + m.phase) * Math.sin(time * 7.3 + m.phase * 2); m.drop = n > .82 - m.flicker * .25 ? .15 : 1;
+      m.bulb.material.color.set(m.L.c).multiplyScalar(m.drop);
     }
+    if (focus) assignLamps(focus, performance.now());
+    for (const s of pool) if (s.lamp) s.light.intensity = s.lamp.base * s.lamp.drop * (s.lamp.flicker ? .92 + .08 * Math.sin(time * 60 + s.lamp.phase) : 1);
+    frameNo++;
+    for (const s of spotPool) if (s.lamp) { s.light.intensity = s.lamp.base * 1.6 * s.lamp.drop; if (frameNo % 2 === 0) s.light.shadow.needsUpdate = true; }   // shadows refresh every other frame
+    if (focus) { updateScatter(focus, performance.now()); cullDetails(view ? view.position.x : focus.x, view ? view.position.z : focus.z); }
     const now = performance.now();
     for (const g of gates) {
       const post = g.post, pulled = post.pulled ? Math.min(1, (now - post.pulled) / 260) : 0; post.arm.rotation.x = -.85 + pulled * 1.7;
@@ -263,11 +446,92 @@ export function createWorld({ scene, physics, assets, shadows = 7, quality = 0 }
       else if (!g.broken) { const k = Math.min(1, (now - g.openedAt) / 900), ease = 1 - (1 - k) * (1 - k), swing = (g.axis === 'x' ? -g.n[1] : g.n[0]) * 1.75;
         for (const leaf of g.leaves) leaf.hinge.rotation.y = leaf.rest + swing * leaf.dirn * ease; }
     }
-    if (focus) { const fx = Math.round(focus.x / 2) * 2, fz = Math.round(focus.z / 2) * 2; if (moon.target.position.x !== fx || moon.target.position.z !== fz) { moon.target.position.set(fx, 0, fz); moon.position.set(fx + moonOffset.x, moonOffset.y, fz + moonOffset.z); moon.target.updateMatrixWorld(); } }
+    if (focus) { const fx = Math.round(focus.x / 2) * 2, fz = Math.round(focus.z / 2) * 2; if (frameNo % 2 === 1) moon.shadow.needsUpdate = true; if (moon.target.position.x !== fx || moon.target.position.z !== fz) { moon.shadow.needsUpdate = true; moon.target.position.set(fx, 0, fz); moon.position.set(fx + moonOffset.x, moonOffset.y, fz + moonOffset.z); moon.target.updateMatrixWorld(); } }
+  }
+
+  // ---- static batching. Everything placed on its own (props, kit, posts, bulbs) that shares a material and stands in
+  // the same 40 m tile becomes one mesh in world space: one draw instead of dozens. Small things stop casting shadows.
+  // Then the whole static world stops recomputing its matrices every frame (only gates, levers and loose bodies move).
+  const moving = new Set([...dynamic.map(d => d.mesh), ...gates.flatMap(g => [...g.leaves.map(l => l.hinge), g.post.group])]);
+  const batchStats = { before: 0, after: 0 };
+  if (new URLSearchParams(location.search).get('batch') !== '0') {
+    const TILE = 40, groups = new Map(), sphere = new THREE.Sphere(), attrKey = g => Object.keys(g.attributes).sort().map(k => k + g.attributes[k].itemSize).join(',');
+    for (const top of root.children) {
+      if (moving.has(top) || top === assets.site || top.isInstancedMesh) continue;
+      top.updateMatrixWorld(true);
+      top.traverse(o => {
+        if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || Array.isArray(o.material) || o.material.transparent || o.geometry.groups.length > 1 || o.geometry.morphAttributes.position || !o.geometry.attributes.position) return;
+        for (let p = o; p; p = p.parent) if (moving.has(p) || !p.visible) return;
+        const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); sphere.copy(g.boundingSphere).applyMatrix4(o.matrixWorld);
+        if (sphere.radius < .35) o.castShadow = false;
+        const k = [o.material.uuid, o.castShadow, o.receiveShadow, attrKey(g), Math.floor(sphere.center.x / TILE), Math.floor(sphere.center.z / TILE)].join('|');
+        let l = groups.get(k); if (!l) groups.set(k, l = []); l.push(o); batchStats.before++;
+      });
+    }
+    // A plain float copy of a geometry in world space (quantised and interleaved attributes come out as float).
+    const flat = (o) => {
+      const src = o.geometry, out = new THREE.BufferGeometry(), m = o.matrixWorld;
+      for (const [name, a] of Object.entries(src.attributes)) { const arr = new Float32Array(a.count * a.itemSize);
+        for (let i = 0; i < a.count; i++) for (let c = 0; c < a.itemSize; c++) arr[i * a.itemSize + c] = a.getComponent(i, c);
+        out.setAttribute(name, new THREE.BufferAttribute(arr, a.itemSize)); }
+      let index = src.index ? Array.from(src.index.array) : Array.from({ length: src.attributes.position.count }, (_, i) => i);
+      if (m.determinant() < 0) for (let i = 0; i < index.length; i += 3) { const t = index[i + 1]; index[i + 1] = index[i + 2]; index[i + 2] = t; }
+      out.setIndex(index); out.applyMatrix4(m); return out;
+    };
+    for (const list of groups.values()) {
+      if (list.length < 2) { batchStats.after++; continue; }
+      let merged = null; try { merged = mergeGeometries(list.map(flat), false); } catch (error) { merged = null; }
+      if (!merged) { batchStats.after += list.length; continue; }
+      merged.computeBoundingSphere(); merged.computeBoundingBox();
+      const one = new THREE.Mesh(merged, list[0].material); one.castShadow = list[0].castShadow; one.receiveShadow = list[0].receiveShadow; one.name = 'batch';
+      root.add(one); for (const o of list) o.removeFromParent(); batchStats.after++;
+    }
+    // Drop the groups left empty.
+    const prune = o => { for (const c of [...o.children]) prune(c); if (o !== root && !o.isMesh && !o.isLight && !o.children.length && !moving.has(o) && o.type === 'Group') o.removeFromParent(); };
+    prune(root);
+  }
+  for (const top of root.children) {
+    if (moving.has(top)) continue;
+    top.updateMatrixWorld(true); top.traverse(o => { o.matrixAutoUpdate = false; }); top.matrixWorldAutoUpdate = false;
+  }
+  // Small props placed in instanced groups stop casting shadows too.
+  root.traverse(o => { if (o.isInstancedMesh && o.castShadow) { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); if (o.geometry.boundingSphere.radius < .35) o.castShadow = false; } });
+
+  // ---- detail culling: a prop drawn on its own is hidden beyond about 90 times its radius (never nearer than 35 m),
+  // checked whenever the camera has moved a few metres. Loose props are measured where their body is now.
+  const details = [], dynHolders = new Map(dynamic.map(d => [d.mesh, d]));
+  { const box = new THREE.Box3(), sph = new THREE.Sphere();
+    for (const top of root.children) {
+      if (top === assets.site || top.name === 'batch' || top.isLight || (top.isInstancedMesh && !top.userData.detail)) continue;
+      if (top.isInstancedMesh) {   // a tile of copies: how big one copy is decides the reach; measured from the tile's edge
+        if (!top.geometry.boundingSphere) top.geometry.computeBoundingSphere(); const e = new THREE.Matrix4().fromArray(top.instanceMatrix.array, 0);
+        const reach = Math.max(35, top.geometry.boundingSphere.radius * e.getMaxScaleOnAxis() * 90); if (reach > 300) continue;
+        const b = top.boundingSphere; details.push({ o: top, x: b.center.x, z: b.center.z, r2: (reach + b.radius) ** 2, dyn: null }); continue;
+      }
+      root.updateMatrixWorld(true); box.setFromObject(top); if (box.isEmpty()) continue; box.getBoundingSphere(sph);
+      const reach = Math.max(35, sph.radius * 90); if (reach > 300) continue;
+      details.push({ o: top, x: sph.center.x, y: sph.center.y, z: sph.center.z, r2: reach * reach, dyn: dynHolders.get(top) || null, dx: sph.center.x - top.position.x, dz: sph.center.z - top.position.z });
+    } }
+  let detailAt = { x: 1e9, z: 1e9 };
+  function cullDetails(cx, cz) {
+    if (Math.hypot(cx - detailAt.x, cz - detailAt.z) < 3) return; detailAt = { x: cx, z: cz };
+    for (const d of details) { const x = d.dyn ? d.o.position.x + d.dx : d.x, z = d.dyn ? d.o.position.z + d.dz : d.z, ex = x - cx, ez = z - cz; d.o.visible = ex * ex + ez * ez < d.r2 && !d.o.userData.hidden; }
+  }
+  batchStats.details = details.length;
+
+  // The cloud layer: one slice of the texture per frame (the first time all of it).
+  function renderSky(renderer) {
+    if (!clouds) return;
+    const slices = clouds.primed ? 1 : CLOUD_SLICES, h = CLOUD_H / CLOUD_SLICES, before = renderer.getRenderTarget(), clear = renderer.autoClear;
+    renderer.setRenderTarget(clouds.target); renderer.autoClear = false;   // a slice at a time: the rest of the texture is kept
+    for (let k = 0; k < slices; k++) { const s = clouds.slice; clouds.slice = (s + 1) % CLOUD_SLICES;
+      clouds.target.scissor.set(0, s * h, CLOUD_W, h); clouds.target.scissorTest = true; clouds.quad.render(renderer); }
+    clouds.target.scissorTest = false; renderer.autoClear = clear; renderer.setRenderTarget(before); clouds.primed = true;
   }
 
   return {
-    groundMask, fence: groundFence, ceilingsList: data.ceilings || [], root, mat, blocked, walk, update, gateBroken, openGate, gates, gateAt, gateNear, leverNear, onGate: fn => gateListeners.push(fn), pens: P.pens || [], solids, solidAt, sightBlocked, ceilingAt, indoors, walls2d, dynamic, loose, looseModel, place,
+    renderSky, setCamera(cam) { view = cam; }, batchStats, Frustum: THREE.Frustum, Matrix4: THREE.Matrix4,   /* the last two for audits in the console */
+    groundMask, heightAt, fence: groundFence, ceilingsList: data.ceilings || [], root, mat, blocked, walk, update, gateBroken, openGate, gates, gateAt, gateNear, leverNear, onGate: fn => gateListeners.push(fn), pens: P.pens || [], solids, solidAt, sightBlocked, ceilingAt, indoors, walls2d, dynamic, loose, looseModel, place,
     grips: data.grips || [], hay: data.hay || [], roofSteps: data.roofSteps || [],
     inHay: (x, z) => (data.hay || []).some(h => Math.hypot(x - h[0], z - h[1]) < h[2] * .85),
     bushes: [], inBush(x, z) { return this.bushes.find(b => Math.hypot(x - b.x, z - b.z) < b.r * .85) || null; },

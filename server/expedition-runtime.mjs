@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import crypto from 'node:crypto';
 import vm from 'node:vm';
 import {createJoltWorld} from '../ragdoll-jolt.js';
-import {normalizeCharacter} from './character.mjs';
+import {normalizeCharacter,physicalAppearance} from './character.mjs';
 export const simulationFiles=['assets/three.min.js','assets/night-pathfinding.js','assets/roof-heights.js','night-layout.json','character-schema.json','expedition-world.js','movement-state.js','player-motion.js','parkour-grips.js','parkour.js','player-movement.js','expedition-controller.js','expedition-inputs.js','solo-expedition.js','character-rocketbox.js','character-motion.js','character-anim.js','assets/anim/clips.json','ragdoll-jolt.js','jolt-state.js','player-bail.js','expedition-pose.js','server/expedition-actor.mjs','server/character.mjs','server/expedition-runtime.mjs','server/expedition-authority.mjs','server/expedition.mjs','expedition-actor.js','assets/vendor/jolt-physics-1.1.1/jolt-physics.wasm.js','assets/vendor/jolt-physics-1.1.1/jolt-physics.wasm.wasm'];
 const ids=['boulevard','harbor','midnight','coast','riviera','marina','garden','sunset'];
 const base=new URL('../',import.meta.url),sha=data=>crypto.createHash('sha256').update(data).digest('hex');
@@ -20,7 +20,7 @@ export async function loadExpeditionRuntime(){
  }
  const moduleURL=new URL('assets/vendor/jolt-physics-1.1.1/jolt-physics.wasm.js',base).href,wasmBinary=fs.readFileSync(new URL('assets/vendor/jolt-physics-1.1.1/jolt-physics.wasm.wasm',base));
  const T=scope.THREE,layout=JSON.parse(fs.readFileSync(new URL('night-layout.json',base),'utf8'));
- function characterRig(value){const appearance=normalizeCharacter(value),id=scope.GardenCharacterRocketbox.idFor(appearance),header=headers.get(id),root=new T.Group();root.scale.setScalar(appearance.height/175);root.userData.characterStyle='rocketbox';
+ function characterRig(value){const appearance=physicalAppearance(value),id=scope.GardenCharacterRocketbox.idFor(appearance),header=headers.get(id),root=new T.Group();root.scale.setScalar(appearance.height/175);root.userData.characterStyle='rocketbox';
   const rig=scope.GardenCharacterRocketbox.buildRig(T,header,appearance,root),model={root,...rig,characterId:id,appearance,height:appearance.height/100};
   model.motion=scope.GardenCharacterMotion.create(T,model,{canonical:true});model.motion.animate(0);model.root.updateMatrixWorld(true);
   model.rigRevision=sha(JSON.stringify({id,header,appearance,source:revision.files.find(f=>f.path==='character-rocketbox.js').sha256}));

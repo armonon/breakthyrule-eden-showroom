@@ -47,7 +47,7 @@ window.createEdenPost=function(T,renderer,scene,camera,{enabled=true}={}){
  const noise=new T.DataTexture(noiseData,NOISE,NOISE);noise.wrapS=noise.wrapT=T.RepeatWrapping;noise.magFilter=noise.minFilter=T.LinearFilter;noise.needsUpdate=true;
  const NIGHT_AIR=new T.Color(.022,.028,.036),HAZE_NIGHT=new T.Color(.05,.07,.085),airNear=[];
  const tmpMatrix=new T.Matrix4(),camRot=new T.Matrix3(),camPos=new T.Vector3(),cloudOffset=new T.Vector2(),hazeColor=new T.Color(),moveReproject=new T.Matrix4(),prevCamPos=new T.Vector3(),moveMatrix=new T.Matrix4();let moveSpeed=0;
- const prevView=new T.Matrix4(),prevQuat=new T.Quaternion(),camQuat=new T.Quaternion();let turnSpeed=0,turnK=0,flashNow=0,flashDip=0,prevViewValid=false;
+ const prevView=new T.Matrix4(),prevQuat=new T.Quaternion(),camQuat=new T.Quaternion();let turnSpeed=0,turnK=0,flashNow=0,flashDip=0,prevViewValid=false,cutNext=false;
  // Rolling shutter: the signed turn rate across the picture (rad/s, + to the right) and the lean it gives. A hard hit: frames
  // left of lost sync (jolt()), and whether the weapon was drawn in front of the lens this frame (overlayMask()).
  const turnQ=new T.Quaternion();let yawRate=0,joltFrames=0,joltK=0,overlayShown=false;
@@ -414,7 +414,7 @@ window.createEdenPost=function(T,renderer,scene,camera,{enabled=true}={}){
    r.tHist.value=hist.texture;r.feedback.value=taaValid?settings.taaFeedback:0;pass(resolve,dest);prevViewProj.copy(viewProj);taaValid=true;color=dest.texture;
   }else taaValid=false;
   // Motion blur from translation only: reproject with the previous camera position but the current orientation.
-  moveSpeed=dt>0?tmp.copy(camPos).distanceTo(prevCamPos)/dt:0;
+  moveSpeed=dt>0&&!cutNext?tmp.copy(camPos).distanceTo(prevCamPos)/dt:0;if(cutNext){cutNext=false;prevViewValid=false;}
   const blur=settings.motionBlur>0&&moveSpeed>4.5&&moveSpeed<60;
   // Blur from turning (body camera): how far the lens swung since the last frame. A cut (teleport, a new view) is not a turn.
   camera.getWorldQuaternion(camQuat);turnSpeed=prevViewValid&&dt>0?2*Math.acos(Math.min(1,Math.abs(camQuat.dot(prevQuat))))/dt:0;if(turnSpeed>40||moveSpeed>=60)turnSpeed=0;
@@ -455,6 +455,8 @@ window.createEdenPost=function(T,renderer,scene,camera,{enabled=true}={}){
   // draw(): renders into the bound target, or returns false. null: nothing in front of the lens.
   setOverlay(draw){if(!draw&&overlayDraw&&viewRT){viewRT.dispose();mergeRT.dispose();}overlayDraw=draw;},get overlays(){return settings.enabled&&composite.uniforms.view.value===0&&!!overlayDraw;},
   // A muzzle flash (0..1) in front of the lens: clips the frame for a few frames where flashClip is set (Beyond Eden).
+  // A hard cut to another camera (cine-camera.js): no history carried over, no blur from the jump.
+  cut(){taaValid=false;taaStill=0;cutNext=true;},
   flash(strength=1){if(!(settings.flashClip>0))return;flashNow=Math.max(flashNow,Math.min(1,strength));flashDip=Math.max(flashDip,flashNow);},
   // A hard hit on the wearer (0..1): the picture loses sync for 2-4 frames, rolling and tearing sideways (Beyond Eden only, like flash).
   jolt(strength=1){if(!(settings.flashClip>0)||!settings.enabled)return;const k=Math.min(1,Math.max(0,strength));if(k<=0)return;joltFrames=Math.max(joltFrames,2+Math.round(k*2));joltK=Math.max(joltK,k);},

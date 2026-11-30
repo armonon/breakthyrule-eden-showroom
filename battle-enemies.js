@@ -6,8 +6,9 @@
  * (character-rocketbox.js LOOKS) plus a few meshes added here, with its own numbers and behaviour:
  *  agent   dark suit, white shirt, tie, dark glasses, an earpiece. Few, tough, quick and accurate with a pistol; they
  *          track you across the district and side-step most shots.
- *  order   a hooded secret society in black robes. They move as a pack behind a leader with ritual axes, quieter and
- *          faster at night, and see further in the dark.
+ *  order   a hooded secret society in black robes. They move as a pack behind a leader with ritual axes at a slow,
+ *          deliberate pace (a little quicker at night, never faster than a rival), see further in the dark, and go
+ *          down fast: no shield and three quarters of a rival's health.
  *  zombie  grey-green, bruised, bloody. Slow shamble with the arms out, a burst when close; soak body shots, a headshot
  *          does triple. They come as a horde, attack anyone living, and get back up quickly.
  *
@@ -23,7 +24,7 @@
    gait:{walk:'walkFormal'},hp:150,shield:100,skill:[.72,.86],reaction:[.18,.3],speed:1.15,dodge:.8,kit:{pistol:{loaded:12,reserve:96}},
    cash:250,points:20,team:'agents',respawn:[14,20],hunts:140},
   order:{label:'HOODED',names:['THE HOODED','INITIATE','ACOLYTE','KEEPER','VEILED ONE','ADEPT'],look:'order',characters:ANY,height:[170,190],weight:[60,85],
-   hp:120,shield:40,skill:[.5,.6],reaction:[.3,.45],speed:1.08,nightSpeed:1.3,melee:'axe',cash:150,points:15,team:'order',respawn:[10,14],sight:[20,34],pack:3},
+   hp:75,shield:0,skill:[.5,.6],reaction:[.3,.45],speed:.82,nightSpeed:1,melee:'axe',cash:150,points:15,team:'order',respawn:[10,14],sight:[20,34],pack:3},
   zombie:{label:'ZOMBIE',names:['ZOMBIE'],look:'zombie',characters:ANY,height:[160,188],weight:[50,95],
    gait:{walk:'walkCarry',jog:'walkCarry',sprint:'walkCarry'},hp:160,shield:0,skill:[.5,.5],reaction:[.5,.8],unarmed:true,hit:16,
    headMul:3,bodyMul:.7,cash:40,points:3,team:'zombies',respawn:[4,7],sight:[16,16],noPower:true,horde:true}

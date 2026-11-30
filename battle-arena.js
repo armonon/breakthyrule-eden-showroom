@@ -439,6 +439,8 @@
     attacker.multi=clock-(attacker.lastKillT??-9)<4?(attacker.multi||1)+1:1;attacker.lastKillT=clock;attacker.streak=(attacker.streak||0)+1;
     const call=SPREES[attacker.streak]||STREAKS[Math.min(4,attacker.multi)];
     if(call){if(attacker===player)announce(call);else if(SPREES[attacker.streak])pushFeed(`${nameOf(attacker)} <i>${call}</i>`);}
+    // A kill that matters gets the set-piece camera (cine-camera.js): a finisher, a triple kill or more, a spree.
+    if(attacker===player&&target.bot&&meta.weapon!=='takedown'&&(meta.finisher||attacker.multi>=3||SPREES[attacker.streak])){const q=target.root.position;o.onKill?.({x:q.x,y:q.y,z:q.z},posOf(player));}
     if(event?.kind==='bounty'&&event.target===target){attacker.score+=POINTS.bounty;endEvent(`${nameOf(attacker)} CLAIMED THE BOUNTY · +${POINTS.bounty}`);}
    }
    // Power changes hands: the killer takes the victim's power plus a level for the kill; other deaths lose it.
@@ -1289,7 +1291,7 @@
    const weapon=combat.armed?.()?combat.inspect().weapon:null;combat.holster?.();
    player.takedown={b,t:0,start,duration:(end-start)/TAKEDOWN.speed,path,from:{x:from.x,z:from.z},yaw,weapon,
     align:clamp(Math.hypot(at.x-from.x,at.z-from.z)/3,.16,.45)};
-   o.onTakedown?.('start',{start});chime([98,73],.08,.09);
+   o.onTakedown?.('start',{start,duration:player.takedown.duration+player.takedown.align,x:from.x,z:from.z,feet:feetY(from.x,from.z,b.root.position.y),yaw});chime([98,73],.08,.09);
    return true;
   }
   function updateTakedown(dt){
@@ -1299,7 +1301,7 @@
    const k=clamp(t.t/t.align,0,1),e=k*k*(3-2*k),progress=clamp((t.t-t.align)/t.duration,0,1);
    const v=b.takedown.path.sample(progress);b.takedown.layer.t=v.time;b.root.position.set(v.x,feetY(v.x,v.z,b.root.position.y),v.z);
    const a=t.path.sample(progress);
-   o.onTakedown?.('step',{x:t.from.x+(a.x-t.from.x)*e,z:t.from.z+(a.z-t.from.z)*e,yaw:t.yaw,time:a.time});
+   o.onTakedown?.('step',{x:t.from.x+(a.x-t.from.x)*e,z:t.from.z+(a.z-t.from.z)*e,yaw:t.yaw,time:a.time,progress,feet:b.root.position.y});
    if(progress>=1){
     b.takedown=null;player.takedowns=(player.takedowns||0)+1;
     const dir=new T.Vector3(Math.sin(t.yaw),0,Math.cos(t.yaw)),res=damage(b,9999,player,{weapon:'takedown',pinned:true,dir});

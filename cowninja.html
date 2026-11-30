@@ -4,9 +4,62 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0b0e10">
-  <meta name="robots" content="noindex">
-  <meta name="description" content="COWNinja prototype: ride in, break the pen, lead the herd out. Graphic content.">
-  <title>COWNinja — Break Thy Rule (prototype)</title>
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <meta name="description" content="COWNinja is a free vegan browser game: break into a slaughterhouse at night, free the cows from their pens, ride them, and lead the whole herd out to safety. Stealth, parkour and a stampede. No download.">
+  <meta name="keywords" content="free the cows game, vegan game, vegan video game, slaughterhouse game, slaughterhouse escape game, animal rescue game, cow game, cow rescue game, save the cows, animal liberation game, animal rights game, free browser game, stealth game, parkour game, ninja game, play online free, no download, WebGPU game, COWNinja, Break Thy Rule">
+  <meta name="author" content="Break Thy Rule">
+  <link rel="canonical" href="https://breakthyrule-eden-showroom.netlify.app/cowninja.html">
+  <meta property="og:site_name" content="Break Thy Rule">
+  <meta property="og:title" content="COWNinja — free the cows, a vegan slaughterhouse rescue game">
+  <meta property="og:description" content="Break into a slaughterhouse at night, free 38 cows, ride one and lead the herd out. Stealth, parkour and a stampede. Free in your browser.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://breakthyrule-eden-showroom.netlify.app/cowninja.html">
+  <meta property="og:image" content="https://breakthyrule-eden-showroom.netlify.app/assets/cowninja/og-cowninja.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="COWNinja title screen: a slaughterhouse yard at night">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="COWNinja — free the cows, a vegan rescue game">
+  <meta name="twitter:description" content="Free 38 cows from a slaughterhouse and lead the herd out. Free browser game, no download.">
+  <meta name="twitter:image" content="https://breakthyrule-eden-showroom.netlify.app/assets/cowninja/og-cowninja.jpg">
+  <title>COWNinja — Free the Cows · Vegan Slaughterhouse Rescue Game (Free, Browser)</title>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "VideoGame",
+        "name": "COWNinja",
+        "alternateName": ["COWNinja Demo 1", "Free the Cows"],
+        "url": "https://breakthyrule-eden-showroom.netlify.app/cowninja.html",
+        "image": "https://breakthyrule-eden-showroom.netlify.app/assets/cowninja/og-cowninja.jpg",
+        "description": "A free vegan browser game. Break into a slaughterhouse at night, free the cows from their pens, ride them and lead the whole herd to safety, with stealth, parkour and stampedes.",
+        "genre": ["Stealth", "Action", "Parkour", "Animal rescue"],
+        "keywords": "free the cows, vegan game, slaughterhouse game, animal rescue, animal liberation, cow game, stealth, parkour",
+        "gamePlatform": ["Web browser", "PC", "Mac", "Mobile"],
+        "applicationCategory": "Game",
+        "operatingSystem": "Any (modern web browser)",
+        "playMode": "SinglePlayer",
+        "inLanguage": "en",
+        "isAccessibleForFree": true,
+        "contentRating": "Graphic violence and animal slaughter imagery",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD", "availability": "https://schema.org/InStock" },
+        "author": { "@type": "Organization", "name": "Break Thy Rule" },
+        "publisher": { "@type": "Organization", "name": "Break Thy Rule" }
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          { "@type": "Question", "name": "Is COWNinja free to play?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. COWNinja is free and runs in your web browser on desktop and mobile. There is nothing to download or install." } },
+          { "@type": "Question", "name": "What is COWNinja about?", "acceptedAnswer": { "@type": "Answer", "text": "You sneak into a slaughterhouse at night and free the 38 cows held in its pens. Pull the red levers, ride a cow, charge gates with the herd and lead every animal out to safe ground beyond the main gate." } },
+          { "@type": "Question", "name": "Is COWNinja a vegan game?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. The whole game is about animal rescue: you win by getting the cows out of the slaughterhouse alive, and the more you save, the better your rating." } },
+          { "@type": "Question", "name": "Is it suitable for children?", "acceptedAnswer": { "@type": "Answer", "text": "No. It is set in a working slaughterhouse and shows blood, violence against people and animal slaughter imagery. It is meant for adults and older teens." } },
+          { "@type": "Question", "name": "What do I need to play?", "acceptedAnswer": { "@type": "Answer", "text": "A modern browser such as Chrome, Edge, Safari or Firefox. It uses WebGPU where available and falls back to WebGL2. Keyboard and mouse work best; touch controls are included for phones and tablets." } }
+        ]
+      }
+    ]
+  }
+  </script>
   <link rel="icon" href="/assets/favicon-32.png">
   <link rel="stylesheet" href="/cowninja/cowninja.css?v=9">
   <script type="importmap">
@@ -21,52 +74,176 @@
   </script>
 </head>
 <body>
-  <main id="cn-app" aria-label="COWNinja prototype">
+  <main id="cn-app" aria-label="COWNinja, demo 1">
     <div id="scene" aria-label="The slaughterhouse yard"></div>
     <p id="cn-status" role="status">Starting renderer…</p>
+    <div class="cn-loading-brand" aria-hidden="true"><p class="cn-eyebrow">BREAK THY RULE</p><strong>COWNINJA</strong><span>DEMO 1</span></div>
 
     <header class="cn-top">
-      <div><p class="cn-eyebrow">BREAK THY RULE / PROTOTYPE</p><h1>COWNINJA</h1></div>
+      <div><p class="cn-eyebrow">BREAK THY RULE · DEMO 1</p><h1>COWNINJA</h1></div>
       <a class="cn-back" href="/showroom.html">← Eden</a>
     </header>
 
-    <section class="cn-hud" aria-label="Status">
+    <section class="cn-objective" aria-label="Objective">
+      <ol id="cn-beats" aria-label="Mission"><li data-beat="0">GET IN · FREE A PEN</li><li data-beat="1">BUILD THE HERD</li><li data-beat="2">BREAK OUT</li></ol>
       <p id="cn-goal" role="status"></p>
+    </section>
+    <section class="cn-hud" aria-label="Status">
       <div class="cn-row"><span class="cn-label">HEALTH</span><div class="cn-bar cn-health"><i id="cn-health-fill"></i></div></div>
       <div class="cn-row"><span class="cn-label" id="cn-charge-label">CHARGE</span><div class="cn-bar cn-charge"><i id="cn-charge-fill"></i></div><strong id="cn-speed">0 km/h</strong></div>
       <div class="cn-row cn-stealth-row" data-state="cold"><span class="cn-label" id="cn-stealth">HIDDEN</span><div class="cn-bar cn-seen"><i id="cn-seen-fill"></i></div></div>
-      <p id="cn-count"></p>
-      <ol id="cn-beats" aria-label="Mission"><li data-beat="0">GET IN · FREE A PEN</li><li data-beat="1">BUILD THE HERD</li><li data-beat="2">BREAK OUT</li></ol>
+    </section>
+    <section class="cn-herd" aria-label="Herd">
+      <span class="cn-chip cn-chip-main"><b id="cn-herd-free">0</b> IN THE HERD <em id="cn-herd-status">PENNED</em></span>
+      <span class="cn-chip"><b id="cn-herd-penned">0</b> PENNED</span>
+      <span class="cn-chip cn-chip-safe"><b id="cn-herd-safe">0/0</b> SAFE</span>
+      <span class="cn-chip cn-chip-lost" hidden><b id="cn-herd-lost">0</b> LOST</span>
+      <span class="cn-chip"><b id="cn-herd-down">0</b> DOWN</span>
+      <span class="cn-chip cn-chip-heat" id="cn-heat" data-level="0"><b id="cn-herd-heat">0</b> HEAT</span>
+      <p id="cn-count" hidden></p>
     </section>
     <p id="cn-toast" role="status" aria-live="polite"></p>
-    <footer class="cn-keys" id="cn-keys-text" data-mode="ride">
-      <span class="ride"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> ride</span><span class="ride"><kbd>SHIFT</kbd> charge</span><span class="ride"><kbd>S</kbd>+turn skid</span><span class="ride"><kbd>SPACE</kbd> hop</span><span class="ride"><kbd>E</kbd> get off</span>
-      <span class="foot"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move</span><span class="foot"><kbd>MOUSE</kbd> look</span><span class="foot"><kbd>SHIFT</kbd> freerun</span><span class="foot"><kbd>SPACE</kbd> jump</span><span class="foot"><kbd>C</kbd> crouch on/off · in the air: flip</span><span class="foot"><kbd>LMB</kbd> punch</span><span class="foot"><kbd>RMB</kbd> block</span><span class="foot"><kbd>E</kbd> use · drag · get in a box</span><span class="foot"><kbd>G</kbd> throw a stone</span>
-      <span><kbd>F</kbd> hold: aim · let go: send herd</span><span><kbd>Q</kbd> call herd</span><span><kbd>V</kbd> camera</span><span><kbd>WHEEL</kbd> zoom</span><span class="ride"><kbd>RMB</kbd> drag: look</span><span><kbd>R</kbd> restart</span><span id="cn-backend"></span>
+    <footer class="cn-keys compact" id="cn-keys-text" data-mode="ride">
+      <span class="ride core"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> ride</span><span class="ride core"><kbd>SHIFT</kbd> charge</span><span class="ride"><kbd>S</kbd>+turn skid</span><span class="ride"><kbd>SPACE</kbd> hop</span><span class="ride core"><kbd>E</kbd> get off</span>
+      <span class="foot"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move</span><span class="foot"><kbd>MOUSE</kbd> look</span><span class="foot core"><kbd>SHIFT</kbd> freerun</span><span class="foot"><kbd>SPACE</kbd> jump</span><span class="foot core"><kbd>C</kbd> crouch on/off · in the air: flip</span><span class="foot"><kbd>LMB</kbd> punch</span><span class="foot"><kbd>RMB</kbd> block</span><span class="foot core"><kbd>E</kbd> use · drag · get in a box</span><span class="foot"><kbd>G</kbd> throw a stone</span>
+      <span class="core"><kbd>F</kbd> hold: aim · let go: send herd</span><span class="core"><kbd>Q</kbd> call herd</span><span><kbd>V</kbd> camera</span><span><kbd>WHEEL</kbd> zoom</span><span class="ride"><kbd>RMB</kbd> drag: look</span><span><kbd>R</kbd> restart</span><span><kbd>P</kbd> look: photo · anime dusk · anime rain</span><span class="cn-more core"><kbd>H</kbd> <i class="when-compact">all keys</i><i class="when-full">fewer keys</i></span><span id="cn-backend"></span>
     </footer>
     <p id="cn-prompt" role="status"></p>
     <div id="cn-marker" hidden aria-hidden="true"><i></i><span></span></div>
     <canvas id="cn-map" width="180" height="180" aria-hidden="true" hidden></canvas>
     <div id="cn-touch" hidden></div>
 
-    <section id="cn-gate" hidden role="dialog" aria-labelledby="cn-gate-title">
-      <div>
-        <p class="cn-eyebrow">CONTENT WARNING</p>
-        <h2 id="cn-gate-title">COWNinja</h2>
-        <p>This is a prototype set in a working slaughterhouse. It shows blood, violence against people and animal slaughter imagery.</p>
-        <p class="cn-eyebrow">BRIEFING</p>
-        <ol class="cn-brief">
-          <li><strong>Get in.</strong> The staff gate on the east side is open. Every pen has a <strong>red lever</strong>; pull one to free its cows.</li>
-          <li><strong>Build the herd.</strong> Freed cows follow you. Ride one, send the rest with <kbd>F</kbd>, charge a gate with them to free the pen behind it.</li>
-          <li><strong>Break out.</strong> Open the main gate from the gatehouse lever, or break it with a big enough charge, and get the cows to the safe ground beyond.</li>
-        </ol>
-        <p class="cn-small">Stay off the ground: the gantry over the farm lane runs from the staff gate to the hall roof; beams over the kill floor, the container yard, the dock awning, the silos, the barn loft and the water tower all connect high routes, and crawl holes (crouch with <kbd>C</kbd>) lead into the hall. Tall grass along the fences hides you when crouched.</p>
-        <p class="cn-small">Quiet or loud is your call: take guards down from behind and hide them in hay, or ride through them. The harder you hit people and police cars, the harder they hit back.</p>
-        <div class="cn-actions"><button id="cn-enter" type="button">I UNDERSTAND · RIDE</button><a href="/showroom.html">Back to Eden</a></div>
+    <section id="cn-gate" class="cn-menu-layer" hidden role="dialog" aria-labelledby="cn-gate-title">
+      <div class="cn-title">
+        <div class="cn-title-main">
+          <p class="cn-eyebrow">BREAK THY RULE PRESENTS</p>
+          <h2 id="cn-gate-title">COWNINJA</h2>
+          <p class="cn-title-sub">DEMO 1 · ONE NIGHT · THIRTY-EIGHT COWS</p>
+          <nav class="cn-menu" aria-label="Main menu">
+            <button id="cn-enter" type="button" class="cn-primary">PLAY</button>
+            <button type="button" data-open="controls">CONTROLS</button>
+            <button type="button" data-open="settings">SETTINGS</button>
+            <button type="button" data-open="credits">CREDITS</button>
+            <button type="button" data-open="about">ABOUT</button>
+            <a href="/showroom.html">BACK TO EDEN</a>
+          </nav>
+          <p class="cn-warning"><strong>Content warning.</strong> Set in a working slaughterhouse: blood, violence against people and animal slaughter imagery.</p>
+        </div>
+        <aside class="cn-title-brief" aria-label="Briefing">
+          <p class="cn-eyebrow">BRIEFING</p>
+          <ol class="cn-brief">
+            <li><strong>Get in.</strong> The staff gate on the east side is open. Every pen has a <strong>red lever</strong>; pull one to free its cows.</li>
+            <li><strong>Build the herd.</strong> Freed cows follow you. Ride one, send the rest with <kbd>F</kbd>, charge a gate with them to free the pen behind it. Lose them by crouching and they free pens on their own.</li>
+            <li><strong>Break out.</strong> Open the main gate from the gatehouse lever, or break it with a big enough charge, and get the cows to the safe ground beyond.</li>
+          </ol>
+          <p class="cn-small">Stay off the ground: the gantry over the farm lane, the beams over the kill floor, the container yard, the silos, the barn loft and the water tower all connect high routes; crawl holes (<kbd>C</kbd>) lead into the hall; tall grass, bushes, hay and cardboard boxes hide you.</p>
+          <p class="cn-small">Quiet or loud is your call: take guards down from behind and hide them in hay, or ride through them. The harder you hit people and police cars, the harder they hit back.</p>
+        </aside>
       </div>
     </section>
     <section id="cn-end" hidden role="dialog" aria-labelledby="cn-end-title">
-      <div><h2 id="cn-end-title"></h2><ul id="cn-ratings"></ul><p id="cn-end-body"></p><div class="cn-actions"><button id="cn-continue" type="button" hidden>FROM THE CHECKPOINT</button><button id="cn-again" type="button">RIDE AGAIN</button><a href="/showroom.html">Back to Eden</a></div></div>
+      <div><h2 id="cn-end-title"></h2><ul id="cn-ratings"></ul><p id="cn-end-body"></p><div class="cn-actions"><button id="cn-continue" type="button" hidden>FROM THE CHECKPOINT</button><button id="cn-again" type="button">PLAY AGAIN</button><button type="button" class="cn-ghost" onclick="location.reload()">MAIN MENU</button><a href="/showroom.html">Back to Eden</a></div></div>
+    </section>
+    <section id="cn-pause" class="cn-menu-layer" hidden role="dialog" aria-labelledby="cn-pause-title">
+      <div class="cn-pause-box">
+        <p class="cn-eyebrow">COWNINJA · DEMO 1</p>
+        <h2 id="cn-pause-title">PAUSED</h2>
+        <nav class="cn-menu" aria-label="Pause menu">
+          <button id="cn-resume" type="button" class="cn-primary">RESUME</button>
+          <button id="cn-pause-checkpoint" type="button" hidden>BACK TO THE CHECKPOINT</button>
+          <button type="button" data-open="controls">CONTROLS</button>
+          <button type="button" data-open="settings">SETTINGS</button>
+          <button id="cn-pause-restart" type="button">RESTART</button>
+          <a href="/showroom.html">QUIT TO EDEN</a>
+        </nav>
+        <div id="cn-confirm" hidden role="alertdialog" aria-label="Restart?"><p>Restart from the beginning? This run is lost.</p><div class="cn-actions"><button id="cn-confirm-yes" type="button">RESTART</button><button id="cn-confirm-no" type="button" class="cn-ghost">KEEP PLAYING</button></div></div>
+      </div>
+    </section>
+    <section id="cn-panel" class="cn-menu-layer" hidden role="dialog" aria-label="Menu">
+      <div class="cn-panel-box">
+        <button type="button" class="cn-panel-close" aria-label="Close">✕</button>
+        <div data-panel="settings" hidden>
+          <h2>SETTINGS</h2>
+          <form id="cn-settings" class="cn-settings">
+            <label>Mouse sensitivity <input type="range" name="sensitivity" min=".3" max="3" step=".05"><output for="sensitivity"></output></label>
+            <label class="cn-check"><input type="checkbox" name="invertY"> Invert vertical look</label>
+            <label>Field of view <input type="range" name="fov" min="50" max="85" step="1"><output for="fov"></output></label>
+            <label class="cn-check"><input type="checkbox" name="shake"> Camera shake</label>
+            <label>Volume <input type="range" name="volume" min="0" max="1" step=".05"><output for="volume"></output></label>
+            <label>Graphics <select name="quality"><option value="auto">Auto (adjusts to your machine)</option><option value="high">High</option><option value="medium">Medium · no reflections</option><option value="low">Low · no reflections or occlusion</option><option value="lowest">Lowest</option></select></label>
+            <label>Look <select name="style"><option value="photo">Photoreal night</option><option value="dusk">Anime dusk</option><option value="rain">Anime rain</option><option value="painted">Painted afternoon</option></select></label>
+            <label class="cn-check"><input type="checkbox" name="hints"> Key hints on screen</label>
+            <p id="cn-settings-note" class="cn-small" hidden>The look, and the graphics level in full, apply the next time the game starts.</p>
+            <button type="button" id="cn-settings-reset" class="cn-ghost">RESET TO DEFAULTS</button>
+          </form>
+        </div>
+        <div data-panel="controls" hidden>
+          <h2>CONTROLS</h2>
+          <div class="cn-controls">
+            <section><h3>On foot</h3><dl>
+              <dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Move</dd><dt><kbd>MOUSE</kbd></dt><dd>Look</dd>
+              <dt><kbd>SHIFT</kbd></dt><dd>Freerun: vault, climb, jump gaps by itself</dd><dt><kbd>SPACE</kbd></dt><dd>Jump · on a wall: kick off</dd>
+              <dt><kbd>C</kbd></dt><dd>Crouch on/off · in the air: flip · climbing: let go</dd><dt><kbd>LMB</kbd> / <kbd>J</kbd></dt><dd>Punch (hold: haymaker)</dd>
+              <dt><kbd>RMB</kbd> / <kbd>K</kbd></dt><dd>Block · in time: parry</dd><dt><kbd>E</kbd></dt><dd>Use: lever, ride, take down, drag a body, get in a box</dd>
+              <dt><kbd>G</kbd></dt><dd>Throw a stone (draws a guard)</dd></dl></section>
+            <section><h3>Riding</h3><dl>
+              <dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Ride</dd><dt><kbd>SHIFT</kbd></dt><dd>Charge (fill the bar, then ram)</dd>
+              <dt><kbd>S</kbd> + turn</dt><dd>Skid</dd><dt><kbd>SPACE</kbd></dt><dd>Hop</dd><dt><kbd>E</kbd></dt><dd>Get off</dd>
+              <dt><kbd>RMB</kbd> drag</dt><dd>Look round</dd><dt><kbd>CLICK</kbd></dt><dd>Send the herd there</dd></dl></section>
+            <section><h3>The herd</h3><dl>
+              <dt><kbd>F</kbd> hold</dt><dd>Aim an order; let go to give it · on a gate: charge it</dd><dt><kbd>Q</kbd></dt><dd>Call the herd to you</dd>
+              <dt><kbd>C</kbd></dt><dd>Crouch out of sight to leave them: they go free other pens</dd></dl></section>
+            <section><h3>Game</h3><dl>
+              <dt><kbd>ESC</kbd></dt><dd>Pause</dd><dt><kbd>V</kbd></dt><dd>Camera: auto · herd · close</dd><dt><kbd>WHEEL</kbd></dt><dd>Zoom</dd>
+              <dt><kbd>H</kbd></dt><dd>All key hints</dd><dt><kbd>P</kbd></dt><dd>Settings</dd><dt><kbd>R</kbd></dt><dd>Restart (asks first)</dd></dl></section>
+            <section><h3>Touch</h3><p class="cn-small">Left stick moves; drag anywhere else to look; tap the ground to send the herd. Buttons: RUN, USE, JUMP, LOW (crouch), CALL, THROW, HIT, BLOCK; II pauses.</p></section>
+          </div>
+        </div>
+        <div data-panel="credits" hidden>
+          <h2>CREDITS</h2>
+          <p><strong>COWNinja · Demo 1</strong> — a Break Thy Rule game.</p>
+          <p class="cn-small">Built on three.js (MIT) with its WebGPU renderer, Jolt Physics through JoltPhysics.js (MIT), and the Eden game's own characters, movement, parkour, fists and sound. The site, its lighting and props were made in Blender.</p>
+          <p class="cn-eyebrow">ASSETS</p>
+          <pre id="cn-credits-assets" class="cn-credits">Loading…</pre>
+        </div>
+        <article data-panel="about" hidden class="cn-about">
+          <h2>ABOUT COWNINJA</h2>
+          <p><strong>COWNinja is a free vegan game you play in your browser.</strong> One night, one slaughterhouse, thirty-eight cows. You break in, free the cows from their pens and lead the whole herd out to safe ground before the staff, the police and the searchlights stop you. No download, no account.</p>
+
+          <h3>Free the cows</h3>
+          <p>Every pen in the slaughterhouse has a red lever. Pull it and the cows inside are free, and they follow you. Free more pens and the herd grows. Ride a cow through the yard, send the herd ahead, or line them up and charge a gate together: enough cows hitting at speed will smash it open and free the animals behind it. Lose the herd by crouching or hiding and the cows carry on without you, ramming the gates that still hold other cows. Given time, they can free each other.</p>
+
+          <h3>A slaughterhouse escape game</h3>
+          <p>The site is a working abattoir at night: a kill hall, holding pens, a farm lane, a container yard, silos, a hay barn and a water tower, all set in open countryside. The main gate is the only way out for the herd. Open it from the gatehouse lever, or break it with a big enough stampede, and get every cow you can to the fields beyond.</p>
+
+          <h3>Stealth and parkour</h3>
+          <p>Stay off the ground. Gantries over the lane, truss beams over the kill floor, container stacks, the barn loft and roof, silos and the water tower all link into high routes. Wall-run, climb any tall wall, swing on pipes and bars, take a leap of faith into hay. Down low, crawl through holes into the hall and hide in tall grass, bushes, hay bales or a cardboard box. Guards have sight cones; workers run to raise the alarm; searchlights sweep the yard once it is up.</p>
+
+          <h3>Quiet or loud</h3>
+          <p>Slip through unseen and take guards down from behind, or ride straight through them. The response grows with the harm you and the herd cause: suspicion, alarm, police roadblocks, pursuit and heavy units. You are rated on how many cows you save, how quietly you worked and how fast you got out.</p>
+
+          <h3>Why a vegan game?</h3>
+          <p>Most games treat animals as scenery, resources or targets. COWNinja turns that around: the cows are the point, and saving them is the only way to win. It is an animal rescue and animal liberation fantasy made by Break Thy Rule for anyone who has ever wished they could open the gates.</p>
+
+          <h3>How to play</h3>
+          <ul>
+            <li><strong>Move</strong> with WASD, look with the mouse, jump with Space, crouch with C. Hold Shift to freerun: you vault, climb and jump gaps by yourself.</li>
+            <li><strong>E</strong> uses things: levers, gates, mounting a cow, hiding in hay.</li>
+            <li>Hold <strong>F</strong> to aim an order and let go to send the herd there (aim at a gate to charge it); <strong>Q</strong> whistles them back to you.</li>
+            <li><strong>Esc</strong> pauses. Every key is listed under CONTROLS.</li>
+            <li>On a phone or tablet, on-screen sticks and buttons appear; landscape works best.</li>
+          </ul>
+
+          <h3>Questions</h3>
+          <dl>
+            <dt>Is COWNinja free?</dt><dd>Yes, completely. It runs in Chrome, Edge, Safari and Firefox on computers, phones and tablets.</dd>
+            <dt>Is it for children?</dt><dd>No. It is set in a slaughterhouse and shows blood, violence against people and animal slaughter imagery. It is for adults and older teens.</dd>
+            <dt>Is this the full game?</dt><dd>This is Demo 1: one complete night and one map, playable start to finish. More is coming.</dd>
+            <dt>Do I need a fast computer?</dt><dd>It adjusts its graphics automatically. If it runs slowly, pick a lower graphics level in SETTINGS.</dd>
+          </dl>
+          <p class="cn-small">More from Break Thy Rule: <a href="/">the shop</a> · <a href="/showroom.html">the Eden showroom</a>.</p>
+        </article>
+      </div>
     </section>
   </main>
   <!-- People come from the main game: the same characters, animation and ragdoll as Eden. -->
