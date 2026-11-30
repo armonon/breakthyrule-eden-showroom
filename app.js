@@ -817,31 +817,17 @@ function cameraBlock(origin,dir,far){
 }
 // Free running: the camera swings out behind you while you vault, leap, climb or run a wall, then returns to the view you chose. Sprinting alone does not.
 const runCam={owned:false,since:0,k:0};
-// Set-piece camera (cine-camera.js): the takedown, a kill that matters, and a tracking shot beside you on a steady walk
-// in Eden's garden with a warm summer grade. Settings `cinematic` (all of it) and `cinematicWalk` (the garden shot), on
-// unless set to false.
-const cine=window.createCineCamera?.(T,{clockScale:SLOWMO,reduced,enabled:()=>window.edenSettings?.get?.('cinematic')!==false,walkEnabled:()=>window.edenSettings?.get?.('cinematicWalk')!==false,clear:cineClear})||null;
+// Set-piece camera (cine-camera.js): the takedown and a kill that matters. Setting `cinematic`, on unless set to false.
+const cine=window.createCineCamera?.(T,{clockScale:SLOWMO,reduced,enabled:()=>window.edenSettings?.get?.('cinematic')!==false,clear:cineClear})||null;
 // Room for a shot's lens: the first mesh along the ray (leaves count: a shot from inside a bush is no shot), and in
 // Eden also the walking footprints (trunks, props, the library), since its merged batches are too big for the ray list.
 function cineClear(o,d,f){const h=combat?.worldHits?.(o,d,f);let near=h?h.distance:Infinity;
  if(worlds?.world?.()!=='beyond'){const p=new T.Vector3();for(let k=.4;k<Math.min(near,f);k+=.3){p.copy(o).addScaledVector(d,k);if(obstacle(p)||garden.skybox?.blocks?.(p,p)){near=k;break;}}}
  return near;}
-let cineBody=false,cineGradeBase=null,cineGradeShown=0,cineBlur=null;
+let cineBlur=null;
 function updateCine(){
  if(!cine)return;
- const d=targetAim.clone().sub(targetPosition),inGarden=worlds?.world?.()!=='beyond'&&targetPosition.z>-21&&!pockets?.inside(camera.position);
- const allowed=inGarden&&state.view==='free'&&!modalOpen()&&!followResident&&!battle?.active()&&!combat?.armed()&&!expedition?.active()&&!arena?.active()&&!fistsEngaged()&&!playerBail?.active&&!pk()?.active()&&!movement.slide&&!bodyAnim.emote;
- if(cineBody&&!thirdOn)cine.cancel();// you took the view back
- cine.update({allowed,x:targetPosition.x,z:targetPosition.z,feet:targetPosition.y-1.75,yaw:Math.atan2(d.x,-d.z),vx:walkVelocity.x,vz:walkVelocity.z,grounded:!motion.inspect().airborne});
- // The walk shot looks at you, so your body is drawn (out to third person under it, back after).
- const want=cine.shot()==='walk';
- if(want&&!cineBody&&!thirdOn){lastThirdToggle=0;if(setThird(true))cineBody=true;}
- else if(!want&&cineBody){cineBody=false;if(thirdOn&&!takedownView){lastThirdToggle=0;setThird(false);}}
- // Warm late-summer grade while the walk shot is on: warmer, richer colour, a touch more contrast and vignette.
- const g=cine.grade();
- if(g>0&&!cineGradeBase){const s=post.inspect?.()||{};cineGradeBase={warmth:s.warmth??.025,saturation:s.saturation??1.06,contrast:s.contrast??.12,vignette:s.vignette??.22,split:s.split??.035};}
- if(cineGradeBase&&Math.abs(g-cineGradeShown)>.008){cineGradeShown=g;const b=cineGradeBase;post.set({warmth:b.warmth+.07*g,saturation:b.saturation+.16*g,contrast:b.contrast+.06*g,vignette:b.vignette+.1*g,split:b.split+.03*g});}
- if(cineGradeBase&&g===0){post.set(cineGradeBase);cineGradeBase=null;cineGradeShown=0;}
+ cine.update();
  // Shots are crisp: no translation blur while a shot is on screen (the dolly's own move would smear the frame).
  const on=cine.active();if(on&&cineBlur===null){cineBlur=post.inspect?.().motionBlur??0;post.set({motionBlur:0});}else if(!on&&cineBlur!==null){post.set({motionBlur:cineBlur});cineBlur=null;}
  cine.apply(camera);if(cine.takeCut())post.cut?.();
