@@ -129,20 +129,45 @@ const sites=(()=>{
  return {add,remove,update,inspect:()=>[...known.values()].map(e=>({id:e.s.id,landmark:e.L.id,x:e.s.x,z:e.s.z,state:e.state}))};
 })();
 
+/* --------------------------------------------------------------- doorway */
+// The district is its own place: a lit stone doorway on its south side opens onto the free world, where anything can
+// be built and broken. Building stays outside the district (fort-layer's noBuild); crossing the threshold says so.
+const DOOR={x:layout.spawn[0],z:CORE.maxZ-4,open:7,h:6.2,post:1.4};
+const doorWalls=[[DOOR.x-(DOOR.open+DOOR.post)/2,DOOR.z,DOOR.post,DOOR.post,DOOR.h+1],[DOOR.x+(DOOR.open+DOOR.post)/2,DOOR.z,DOOR.post,DOOR.post,DOOR.h+1]];
+const inDistrict=(x,z)=>x>CORE.minX&&x<CORE.maxX&&z>CORE.minZ&&z<DOOR.z;
+const doorway=(()=>{
+ const g=new T.Group();g.name='Doorway to the free world';
+ const stone=new T.MeshLambertMaterial({color:new T.Color(0x9a8f7c).multiply(NIGHT).multiplyScalar(4.2)});
+ const glow=new T.MeshBasicMaterial({color:0xffc98a});
+ const veil=new T.MeshBasicMaterial({color:0xffd9a8,transparent:true,opacity:.12,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending});
+ const box=(w,h,d,x,y,z,m=stone)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);g.add(o);return o;};
+ const side=(DOOR.open+DOOR.post)/2;
+ for(const s of [-1,1]){box(DOOR.post,DOOR.h,DOOR.post,DOOR.x+s*side,DOOR.h/2,DOOR.z);box(DOOR.post+.5,.5,DOOR.post+.5,DOOR.x+s*side,.25,DOOR.z);
+  box(.12,DOOR.h-1.2,.12,DOOR.x+s*(DOOR.open/2+.07),DOOR.h/2-.2,DOOR.z,glow);}
+ box(DOOR.open+DOOR.post*2+.8,1.1,DOOR.post+.3,DOOR.x,DOOR.h+.55,DOOR.z);box(DOOR.open,.12,.12,DOOR.x,DOOR.h-.07,DOOR.z,glow);
+ box(DOOR.open,DOOR.h-.1,.02,DOOR.x,(DOOR.h-.1)/2,DOOR.z,veil);
+ // Over the opening: where it leads, on each face.
+ const sign=text=>{const c=document.createElement('canvas');c.width=1024;c.height=128;const x=c.getContext('2d');
+  x.fillStyle='#1d1914';x.fillRect(0,0,1024,128);x.fillStyle='#ffd7a0';x.font='600 74px Georgia,serif';x.textAlign='center';x.textBaseline='middle';x.fillText(text,512,68);
+  const m=new T.MeshBasicMaterial({map:new T.CanvasTexture(c)});m.map.colorSpace=T.SRGBColorSpace;return m;};
+ for(const s of [-1,1]){const m=new T.Mesh(new T.PlaneGeometry(DOOR.open+1.6,(DOOR.open+1.6)/8),sign(s<0?'THE FREE WORLD':'THE DISTRICT'));m.position.set(DOOR.x,DOOR.h+.55,DOOR.z+s*(DOOR.post/2+.16));if(s<0)m.rotation.y=Math.PI;g.add(m);}
+ world.add(g);return g;})();
+
 /* ----------------------------------------------------------------- player */
-const collision={walls:[],rev:0,cx:1e9,cz:1e9,near:null};
+const collision={walls:[],rev:0,cx:1e9,cz:1e9,near:null};let wasInside=null;
 const nearCore=(x,z,m)=>x>CORE.minX-m&&x<CORE.maxX+m&&z>CORE.minZ-m&&z<CORE.maxZ+m;
 function collide(cx,cz){
  const near=!!garden&&nearCore(pos.x,pos.z,40);if(cx===collision.cx&&cz===collision.cz&&near===collision.near)return;collision.cx=cx;collision.cz=cz;collision.near=near;
  const walls=[];for(let x=cx-1;x<=cx+1;x++)for(let z=cz-1;z<=cz+1;z++)walls.push(...gen.colliders(dataOf(x,z)).walls);
- if(near)walls.push(...garden.district.walls);collision.walls=walls;collision.rev++;}
+ if(near)walls.push(...garden.district.walls,...doorWalls);collision.walls=walls;collision.rev++;}
 function findStart(){
  if(Q.get('at')){const [x,z]=Q.get('at').split(',').map(Number);if(Number.isFinite(x)&&Number.isFinite(z))return [x,z];}
- return garden?[layout.spawn[0],layout.spawn[1]]:[gen.line(0,0),0];
+ // Inside the district, a few steps from the doorway and facing it (yaw 0 looks south, to +z).
+ return garden?[DOOR.x,DOOR.z-14]:[gen.line(0,0),0];
 }
 const [sx,sz]=findStart(),profile=G.playerBodyProfile({height:176,shoulders:1});
-const pos=new T.Vector3(sx,groundAt(sx,sz)+1.75,sz),aim=pos.clone().add(new T.Vector3(0,0,-5)),vel=new T.Vector3(),keys=new Set(),motion=G.createPlayerMotion();
-let tick=0,movement,yaw=Math.PI,pitch=0;const sway={bump:noop},footsteps={step:noop,land:noop,slide:noop};
+const pos=new T.Vector3(sx,groundAt(sx,sz)+1.75,sz),aim=pos.clone().add(new T.Vector3(0,0,garden&&!Q.get('at')?5:-5)),vel=new T.Vector3(),keys=new Set(),motion=G.createPlayerMotion();
+let tick=0,movement,yaw=garden&&!Q.get('at')?0:Math.PI,pitch=0;const sway={bump:noop},footsteps={step:noop,land:noop,slide:noop};
 if(Q.get('yaw'))yaw=+Q.get('yaw');
 collide(Math.floor(sx/C),Math.floor(sz/C));
 const noSurfaces=[];
@@ -263,6 +288,7 @@ fort=G.createFortLayer({T,parent:world,camera,renderer,phone,shadows:false,Q,see
   respawn(){const y=groundAt(sx,sz)+1.75,d=new T.Vector3(sx-pos.x,y-pos.y,sz-pos.z);pos.add(d);aim.add(d);vel.set(0,0,0);}},
  saveKey:()=>fort?.lab.net&&fort.lab.net.state!=='local'?null:'open-world-fort:'+seed,
  fortApi:worldApi+'/fort',autoRoom:Q.get('server')==='0'||Q.get('fort')==='local'?null:fortCode,
+ noBuild:garden?Object.assign((x,z)=>inDistrict(x,z),{why:'No building in the district. Go through the doorway to the free world.'}):null,
  ui:{help:$('help'),status:$('status'),tools:$('tools'),options:$('options')}});
 fort.setHelpTail('\nClick to look · WASD move · Shift sprint · Space jump · C crouch\nE gates · F rocket · G charge · number keys or the bar pick a tool');
 fort.loadSaved();fort.render.rebuildAll();fort.render.syncOutlines();
@@ -316,6 +342,7 @@ function frame(now){
  const away=Math.hypot(pos.x-coreMid.x,pos.z-coreMid.z);
  if(away<800){if(origin.x||origin.z){origin.x=origin.z=0;world.position.set(0,0,0);world.updateMatrixWorld(true);rebases++;}}
  else if(away>900&&(Math.abs(pos.x-origin.x)>256||Math.abs(pos.z-origin.z)>256)){origin.x=cx*C;origin.z=cz*C;world.position.set(-origin.x,0,-origin.z);world.updateMatrixWorld(true);rebases++;}
+ if(garden){const inside=inDistrict(pos.x,pos.z);if(inside!==wasInside){if(wasInside!==null)fort.status(inside?'The district: no building here':'The free world: build anything, break anything');wasInside=inside;}}
  fort.frame(dt,now);updateFalling(dt);const sh=fort.shake*fort.shake*.12;
  camera.position.set(pos.x-origin.x+Math.sin(now*.09)*sh,pos.y+Math.cos(now*.11)*sh,pos.z-origin.z);camera.lookAt(aim.x-origin.x,aim.y+Math.sin(now*.13)*sh*2,aim.z-origin.z);
  const out=outside(pos.x,pos.z),t=Math.min(1,out/220);

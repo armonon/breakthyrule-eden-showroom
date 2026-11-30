@@ -13,7 +13,7 @@
 //   onOutsideHit(hit, dmg, kind) / onBlast(c, r, power): what the host does when they are struck
 (function(root){
 root.createFortLayer=function({T,parent,camera,renderer,phone=false,shadows=false,Q=new URLSearchParams(),seed=7,groundAt=()=>0,ruleGround=null,flatGround=true,
- outside=()=>({walls:[],surfaces:[],rev:0}),outsideRay=null,hostSolids=null,onOutsideHit=null,onBlast=null,player,saveKey=null,ui={},fortApi='/api/fort',autoRoom=null,tint=null}){
+ outside=()=>({walls:[],surfaces:[],rev:0}),outsideRay=null,hostSolids=null,onOutsideHit=null,onBlast=null,player,saveKey=null,ui={},fortApi='/api/fort',autoRoom=null,tint=null,noBuild=null}){
  const F=root.FortRules,G=root;
  // ruleGround: the ground the rules support pieces on (null: flat at 0). A shared world's server must use the same one.
  const world=F.createWorld({seed,groundAt:ruleGround});
@@ -32,7 +32,8 @@ root.createFortLayer=function({T,parent,camera,renderer,phone=false,shadows=fals
  // by fort-net.js, which then calls handle() with what the server decided.
  const localAuthority=op=>handle(F.apply(world,op,actor));
  let authority=localAuthority;
- const send=op=>authority(op);
+ // noBuild(x,z): where the host forbids new pieces (the open world's district); its .why is what the player is told.
+ const send=op=>op.t==='place'&&noBuild?.(op.x,op.z)?{ok:false,why:noBuild.why||'No building here'}:authority(op);
  const listeners=[];
  function handle(event){
   if(!event||!event.ok)return event;
