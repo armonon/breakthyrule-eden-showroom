@@ -136,7 +136,8 @@
     // drawn, and drawing the new world there compiled its first shaders with the page blocked.
     if(title){const wait=680-(performance.now()-shownAt);if(wait>0)await new Promise(r=>setTimeout(r,wait));}
     world=next;apply();releaseHidden();stats.switches++;
-    for(let i=0;i<steps.length;i++){await steps[i]();progress((i+1)/(steps.length+1));await frame();}
+    // A step may report its own share (0–1) so a long wait still moves the bar.
+    for(let i=0;i<steps.length;i++){await steps[i](part=>progress((i+Math.max(0,Math.min(1,part)))/(steps.length+1)));progress((i+1)/(steps.length+1));await frame();}
     await compile(30000);progress(1);apply();
     // Whatever the steps and the switch above changed after that compile (characters swapping to their night
     // materials, for one): compile those too while the screen still covers, instead of in the first frame shown.

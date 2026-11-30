@@ -10,3 +10,11 @@
 /studio https://sattarimusic.com/studio 302!
 /studio/ https://sattarimusic.com/studio 302!
 /studio.html https://sattarimusic.com/studio 302!
+
+# Internal files stay in the repo but are not served: notes, the game-host server, build tools, agent instructions.
+/docs/* /404.html 404!
+/server/* /404.html 404!
+/tools/* /404.html 404!
+/AGENTS.md /404.html 404!
+/CLAUDE.md /404.html 404!
+/Dockerfile /404.html 404!

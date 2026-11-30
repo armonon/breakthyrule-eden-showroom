@@ -622,9 +622,11 @@ function updateMatchGate(){
  if(worlds&&!worlds.loading()&&!pockets?.inside(camera.position)){
   const there=targetPosition.z<garden.road.door-.8,home=targetPosition.z>garden.road.door+.3;
   if(there&&worlds.world()==='eden'){walkVelocity.set(0,0,0);worlds.enter('beyond',{title:'BEYOND EDEN',sub:'THE OLD CIVILIZATION · EIGHT PAGES ARE WAITING',kicker:'THROUGH THE HIDDEN DOOR',
-   steps:[async()=>{garden.district;garden.pyramid;await (window.edenBaked?.loadBeyond?.()??window.edenBaked?.beyondReady);const d=garden.district,ids=nightLayout.landmarks.filter(s=>!mobileDevice||Math.hypot(s.x-garden.road.x,s.z-garden.road.door)<60).map(s=>s.id);d.prepare(ids);const start=performance.now();
-    // Phones only wait for the landmarks near the door; the rest stream in (and out) as the player walks (night-district.js).
-    while(ids.some(id=>['waiting','loading'].includes(d.inspect().models[id]))){if(performance.now()-start>90000)break;d.update(performance.now()/1000,camera,0);await new Promise(r=>setTimeout(r,50));}},async()=>{if(!battle.busy()&&!expedition?.active()&&!combat?.inRange()&&!arena?.active()&&state.view==='free')await battle.enter();}]}).then(()=>{if(worlds.world()!=='beyond'||!window.edenMatrix)return;const d=garden.district.root,list=d.children.filter(c=>c.visible&&c.userData.landmarkModel);
+   steps:[async report=>{garden.district;garden.pyramid;await (window.edenBaked?.loadBeyond?.()??window.edenBaked?.beyondReady);const d=garden.district,ids=nightLayout.landmarks.filter(s=>!mobileDevice||Math.hypot(s.x-garden.road.x,s.z-garden.road.door)<60).map(s=>s.id);d.prepare(ids);const start=performance.now();
+    // Phones only wait for the landmarks near the door, and at most 25 s; the rest stream in (and out) as the player
+    // walks (night-district.js). The bar moves with each landmark that arrives.
+    const cap=mobileDevice?25000:90000;
+    while(ids.some(id=>['waiting','loading'].includes(d.inspect().models[id]))){if(performance.now()-start>cap)break;d.update(performance.now()/1000,camera,0);const m=d.inspect().models;report?.(ids.filter(id=>!['waiting','loading'].includes(m[id])).length/Math.max(1,ids.length));await new Promise(r=>setTimeout(r,50));}},async()=>{if(!battle.busy()&&!expedition?.active()&&!combat?.inRange()&&!arena?.active()&&state.view==='free')await battle.enter();}]}).then(()=>{if(worlds.world()!=='beyond'||!window.edenMatrix)return;const d=garden.district.root,list=d.children.filter(c=>c.visible&&c.userData.landmarkModel);
     // Everything already standing crystallises out of the dark as the loading screen lifts, nearest first.
     edenMatrix.wave(T,[...list,...(garden.worldProps?.root.children||[]),garden.altar?.group,...(battle._debug?.chests||[]).map(c=>c.group)].filter(Boolean),camera.position);requestDraw();});return;}
   if(home&&worlds.world()==='beyond'){if(battle.active())battle.suspend();worlds.enter('eden',{title:'GARDEN OF EDEN',sub:'IN THE BEGINNING',kicker:'BACK THROUGH THE DOOR',min:500});return;}
@@ -1018,6 +1020,8 @@ const play=window.createPlayMenu?.({nav:document.querySelector('.view-nav'),afte
   {id:'range',title:'FIRING RANGE',text:'Steel targets and posts on the brick road, beyond the hidden door. Try every weapon.',keys:'1–7 DRAW · CLICK FIRE · X PUT AWAY',available:finePointerOnly,note:'Needs a mouse and keyboard.',
    run(){rangeLaunch.click();play?.hint('range','1–7 DRAW · CLICK TO FIRE · WHEEL SWAPS · X PUTS IT AWAY · ? FOR ALL CONTROLS');}},
   {id:'expedition',title:'SOLO HUNT',text:'The separate bell-start expedition: ring the Moon Temple bell, recover eight pages and reach the pyramid. Three defensive flares buy time.',keys:'E INTERACT · F FLASHLIGHT · G FLARE',run:()=>nightLaunch.click()},
+  {id:'free-world',title:'FREE WORLD',text:'Start in the night district, then step through its doorway into an endless land. Build forts, defend them and knock everything down.',keys:'OPENS ITS OWN PAGE',run:()=>{location.href='/open-world.html'+location.search;}},
+  {id:'cowninja',title:'COWNinja',text:'Sneak into a slaughterhouse at night, free the cows, ride one and lead the whole herd out to safety.',keys:'OPENS ITS OWN PAGE',run:()=>{location.href='/cowninja.html';}},
   {id:'arena',title:'ONLINE ARENA',text:'Swords and crossbows against other visitors.',keys:'1 / 2 WEAPONS · TAB SCORES',available:()=>!!window.showroomDeployment?.realtime,note:'Online PvP with swords and crossbows. Opens when the live server is running.',run:()=>arenaLaunch.click()}
  ]});
 
