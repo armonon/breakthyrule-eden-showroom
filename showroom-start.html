@@ -49,7 +49,8 @@
    </a>
    <a class="choice" id="free" href="/open-world.html">
     <strong>Free World</strong>
-    <span>Start in the night district, then step through its doorway into an endless land. Build forts, defend them, and knock everything down, alone or with friends.</span>
+    <span>Start in the night district, then step through its doorway into an endless land. Build forts, defend them, and knock everything down together.</span>
+    <em class="status" id="free-status" data-state="checking">Checking server…</em>
    </a>
   </div>
   <p class="note" id="note" hidden>We couldn't reach the multiplayer server, so it may be offline. Solo always works.</p>
@@ -60,7 +61,9 @@
   const q = location.search;
   document.getElementById('solo').href = '/showroom.html' + q;
   document.getElementById('multi').href = '/play' + q;
-  document.getElementById('free').href = '/open-world.html' + q;
+  // Free World is shared through the game host, like Multiplayer. If the host can't be reached, it still opens here, alone.
+  const free = document.getElementById('free'), freeStatus = document.getElementById('free-status');
+  free.href = '/play-free' + q;
   // /play-status redirects to the game host's /deployment.js (netlify.toml). It only counts as online if that script
   // actually ran and declared the live-multiplayer mode. A failed check is only a hint and never blocks Multiplayer:
   // devices on the host's own tailnet resolve it to a private address, which browsers may refuse to a public page.
@@ -68,8 +71,9 @@
   let settled = false;
   const finish = online => {
    if (settled) return; settled = true;
-   if (online) { status.dataset.state = 'online'; status.textContent = 'Server online'; return; }
+   if (online) { status.dataset.state = freeStatus.dataset.state = 'online'; status.textContent = 'Server online'; freeStatus.textContent = 'Shared with friends'; return; }
    status.dataset.state = 'offline'; status.textContent = 'May be offline';
+   free.href = '/open-world.html' + q; freeStatus.dataset.state = 'offline'; freeStatus.textContent = 'Server offline: you play alone';
    document.getElementById('note').hidden = false;
   };
   const probe = document.createElement('script');

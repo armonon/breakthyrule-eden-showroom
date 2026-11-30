@@ -14,8 +14,10 @@ const report = {};
 const start = await openPage(view);
 try {
   await start.goto(`${base}/showroom-start.html`);
-  report.startPage = await ev(start, `const a=document.getElementById('free');return a&&{text:a.querySelector('strong').textContent,href:a.getAttribute('href')}`);
-  assert.equal(report.startPage?.href, '/open-world.html', 'the start page offers the Free World');
+  // Free World goes through the game host (/play-free) when it answers, and opens here, alone, when it does not.
+  for (let i = 0; i < 40 && (await start.evaluate(`document.getElementById('free-status').dataset.state`)) === 'checking'; i++) await sleep(200);
+  report.startPage = await ev(start, `const a=document.getElementById('free');return a&&{text:a.querySelector('strong').textContent,href:a.getAttribute('href'),status:document.getElementById('free-status').textContent}`);
+  assert.ok(['/open-world.html', '/play-free'].includes(report.startPage?.href), 'the start page offers the Free World');
   await start.shot(path.join(out, `door-0-start-${mobile ? 'mobile' : 'desktop'}.jpg`));
 } finally { await start.close(); }
 
