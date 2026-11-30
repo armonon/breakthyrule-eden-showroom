@@ -1,6 +1,6 @@
 ---
 id: hamilton-incubation
-title: Incubation, or The Cure of Disease in Pagan Temples and Christian Churches
+title: Incubation
 author: Mary Hamilton
 year: 1906
 category: dreams-consciousness
