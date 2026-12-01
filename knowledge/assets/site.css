@@ -11,6 +11,8 @@
   --accent:#7cc39a; --accent-ink:#0d1510; --fruit:#f08a4b; --glow:#4a6a3a; --bark:#8a6a4c; --bark2:#a5845f; --leaf:#4f7d43; --adult:#e07a87;
   color-scheme:dark;}}
 :root[data-theme="dark"]{--bg:#121a15;--bg2:#18231c;--card:#1c2920;--ink:#ece6d6;--muted:#a3ad9f;--line:#2e3d32;--accent:#7cc39a;--accent-ink:#0d1510;--fruit:#f08a4b;--glow:#4a6a3a;--bark:#8a6a4c; --bark2:#a5845f;--leaf:#4f7d43;--adult:#e07a87;color-scheme:dark}
+/* Break Thy Rule's site-wide dark "cave" theme sets --ink/--muted/--line on body; give the tree its whole dark palette there so bars and notes are not pale-on-pale. */
+html[data-btr-theme="cave"] body:not(#_){--bg:#121a15!important;--bg2:#18231c!important;--card:#1c2920!important;--ink:#ece6d6!important;--muted:#a3ad9f!important;--line:#2e3d32!important;--accent:#7cc39a!important;--accent-ink:#0d1510!important;--fruit:#f08a4b!important;--glow:#4a6a3a!important;--bark:#8a6a4c!important;--bark2:#a5845f!important;--leaf:#4f7d43!important;--adult:#e07a87!important;color-scheme:dark}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 var(--sans);overflow-x:hidden}
