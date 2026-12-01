@@ -830,7 +830,8 @@ lamp((16, 5.6, 36), 0xd8f0e6, 30, 22, .5, [1.9, .05, .12])        # pen
 SIZE = {'hide-puller': (2.5, 1.6, 3.5), 'boning-table': (2.0, 1.5, 2.45), 'viscera-table': (1.2, 2.4, 1.07), 'bandsaw-meat': (1.2, 1.3, 1.9),
         'locker-bank': (2.0, 1.8, 1.9), 'safety-cabinet': (1.1, 1.2, 1.8), 'ice-machine': (.62, .51, 1.2), 'splitting-platform': (2.0, 2.3, 2.0),
         'pallet-cartons': (1.2, 1.2, .83), 'bleeding-trough': (1.1, 2.5, 1.2), 'blood-tank-small': (.92, .93, 1.2), 'apron-wash': (1.0, .5, 1.84),
-        'mincer': (.31, .44, .6), 'inspection-stand': (.48, .54, 1.5)}
+        'mincer': (.31, .44, .6), 'inspection-stand': (.48, .54, 1.5),
+        'scales-platform': (1.0, .94, 1.35), 'vacuum-packer': (.8, .76, .99), 'hose-reel': (.33, .8, .95)}
 def modly(name, x, y, z, yaw=0.0, scale=1.0, anchor=None, solid=False):
     if name not in MODLY: return False
     PROPS.append(['modly:' + name, round(x, 3), round(y, 3), round(z, 3), round(yaw, 3), scale, anchor])
@@ -895,6 +896,16 @@ for (n, x, z, yaw, m) in (('meat-trolley', -14, 33.2, .3, 35), ('meat-trolley', 
                           ('carton-boxed-beef', -9.2, 35.2, .3, 14), ('shackle-chain', 1, 24.6, .8, 9), ('shackle-chain', -13.2, 7.2, 2, 9)): loose_modly(n, x, z, yaw, 1.0, m)
 for (x, z) in ((-29, 14), (-29.6, 14.4), (-31, 20)): loose_modly('carton-boxed-beef', x, z, R.uniform(0, 3), 1.0, 14, 1.3)
 loose_modly('pallet-jack', -32, 18, 1.2, 1.0, 60, 1.3)
+# ---- the second batch: fans and lights in the roof, the chiller's cooling units, scales, the packer, small kit
+for (z, yaw) in ((14, .4), (26, 1.1)): modly('ceiling-fan-industrial', -2, 6.9, z, yaw, 1.0, 'top')
+for x in (-21, -12): modly('chiller-evaporator', x, CH - .05, CZ1 - .8, math.pi, 1.0, 'top')
+for (x, z) in ((12, 30), (20, 30), (12, 40), (20, 40)): modly('fluorescent-fitting', x, 6.9, z, 0, 1.0, 'top')
+modly('hose-reel', BX0 + T / 2 + .25, .05, 13.6, math.pi / 2, 1.0, solid=True)   # beside the wall reels (8, 26), which stay
+modly('scales-platform', -3.5, .05, 38.5, 0, 1.0, solid=True); modly('vacuum-packer', 3.6, .05, 33.2, -math.pi / 2, 1.0, solid=True)
+for (n, x, y, z, yaw) in (('label-printer', -2.9, .96, 32.0, .3), ('sharpening-steel', -6.1, .96, 32.9, 0), ('air-knife', -7.2, 1.1, 17.9, .8), ('hairnet-box', 15.6, 1.95, 13.2, .2)): modly(n, x, y, z, yaw)
+modly('gloves-mesh', 13.4, 1.9, OZ1 + .1, 0, 1.0, 'top')
+for x in (-11.5, -11.2, -10.9): modly('meat-hook-single', x, 1.9, BZ0 + T / 2 + .05, 0, 1.0, 'top')
+loose_modly('pitchfork-farmer', 23.6, 44.5, .3, 1.0, 3)
 
 # ================================================================================================ the parkour layer
 # The site is built to be crossed off the ground. Every area has a high route and a low one: the lane gantry from the
