@@ -306,6 +306,8 @@ post.setLights({sky:garden.sky,lamps:()=>garden.nightBuilt()&&garden.district.ro
 // Dust by day, fireflies and lantern light cones at night (eden-atmosphere.js); off on Low.
 atmosphere=window.createEdenAtmosphere?.(T,scene,camera,{getNight:()=>post.night(),getLamps:()=>garden.nightBuilt()&&garden.district.root.visible?garden.district.lamps:null,isGarden:p=>p.z>-21&&!pockets?.inside(p),reduced})||null;
 atmosphere?.set({dust:GRAPHICS[graphics].air,fireflies:GRAPHICS[graphics].air,cones:GRAPHICS[graphics].air,life:GRAPHICS[graphics].air});
+// Koi in the garden pond (eden-koi.js): one instanced draw, shaded and swimming in the shader.
+const koi=window.createEdenKoi?.(T,garden.pond?.water,{mobile:mobileDevice})||null;
 const nightLaunch=document.createElement('button');nightLaunch.id='night-launch';nightLaunch.textContent='BEYOND EDEN';nightLaunch.title='Night expeditions';$('amphitheater-view').after(nightLaunch);
 const arenaLaunch=document.createElement('button');arenaLaunch.id='arena-launch';arenaLaunch.textContent='ARENA';arenaLaunch.title='PvP arena: swords and crossbows';arenaLaunch.hidden=!window.showroomDeployment?.realtime;nightLaunch.after(arenaLaunch);arenaLaunch.onclick=()=>{if(battle?.active())battle.exit();arena?.enter();};
 const rangeLaunch=document.createElement('button');rangeLaunch.id='range-launch';rangeLaunch.textContent='RANGE';rangeLaunch.title='Firing range · 1–4 to draw a weapon';arenaLaunch.after(rangeLaunch);rangeLaunch.onclick=()=>{if(!state.ready)return;if(battle?.active())battle.exit();if(arena?.active())arena.leave?.();combat?.enterRange();};

@@ -78,7 +78,7 @@ window.createEdenAtmosphere=function(T,scene,camera,{getNight=()=>0,getLamps=()=
  birds.frustumCulled=false;birds.visible=false;birds.name='Birds';root.add(birds);
 
  // Butterflies: a few white, yellow and orange flutterers wandering a box around you, knee to head height, by day.
- const FLIES=10,flyGeometry=new T.InstancedBufferGeometry();{
+ const FLIES=matchMedia('(pointer:coarse), (max-width:760px)').matches?12:20,flyGeometry=new T.InstancedBufferGeometry();{
   flyGeometry.setAttribute('position',new T.Float32BufferAttribute([-1,0,-.7, 0,0,-.7, 0,0,.7, -1,0,.7, 0,0,-.7, 1,0,-.7, 1,0,.7, 0,0,.7],3));
   flyGeometry.setAttribute('uv',new T.Float32BufferAttribute([0,0,1,0,1,1,0,1, 1,0,0,0,0,1,1,1],2));flyGeometry.setIndex([0,1,2,0,2,3,4,5,6,4,6,7]);
   const home=[],tint=[],palette=[[.96,.95,.88],[.98,.85,.3],[.95,.55,.18],[.55,.7,.98]];let s=4242;const rnd=()=>((s=(s*1664525+1013904223)>>>0)/4294967296);
