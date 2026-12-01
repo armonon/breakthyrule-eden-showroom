@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-adult-default="1">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -16,15 +16,16 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&display=swap">
 <link rel="stylesheet" href="../../assets/site.css">
-<script>try{if(localStorage.getItem('kt-adult')==='1')document.documentElement.classList.add('adult')}catch(e){}</script>
+<script>try{var a=localStorage.getItem('kt-adult'),r=document.documentElement;if(a==='1'||(a===null&&r.getAttribute('data-adult-default')==='1'))r.classList.add('adult')}catch(e){}</script>
 </head>
 <body data-root="../../">
 <a class="skip" href="#main">Skip to content</a>
 <header class="top kt-bar">
   <a class="brand" href="../../"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 30V14M16 20c-4 0-7-3-8-7M16 17c4 0 7-3 8-7" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round"/><circle cx="8" cy="11" r="3.2" fill="var(--fruit)"/><circle cx="24" cy="9" r="3.2" fill="var(--fruit)"/><circle cx="16" cy="7" r="3.2" fill="var(--fruit)"/></svg><span>The Knowledge Tree</span></a>
-  <button class="adult-toggle" type="button" aria-pressed="false" title="Deeper, frank analysis for adults"><span class="dot"></span><span class="lbl">18+ mode</span></button>
+  <button class="adult-toggle" type="button" aria-pressed="false" title="Deeper, frank analysis for adults"><span class="dot"></span><span class="lbl">18+</span></button>
   <nav class="nav" aria-label="Main"><a href="/archive" class="back">← Archive</a><a href="../../" aria-current="page">Tree</a><a href="../../areas.html">Branches</a><a href="../../reading-list.html">Reading list</a><a href="../../timeline.html">Timeline</a><a href="../../paths.html">Paths</a><a href="../../quiz.html">Quiz</a><a href="../../sparks.html">Sparks</a><a href="../../search.html">Search</a><a href="../../about.html">About</a></nav>
 </header>
+<div class="adult-note" id="adultNote" hidden role="region" aria-label="About 18+ mode"><p><span class="tag18">18+</span> <b>18+ mode is on.</b> Book and branch pages include frank analysis of sex, violence, drugs, religion, the occult and empire. It is sourced and not explicit, but not meant for children.</p><p class="an-actions"><button type="button" class="btn" data-adult-off>Switch to the general view</button> <button type="button" class="btn primary" data-adult-keep>Keep 18+ on</button></p></div>
 <main id="main">
 
 <header class="ph chapter" style="--h:315"><p class="eyebrow"><a href="./">Studies in Dreams</a> · Mary Arnold-Forster, 1921</p><h1>Chapter VII. Symbolism in dreams, and dreams in tradition</h1>
