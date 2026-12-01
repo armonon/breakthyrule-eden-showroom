@@ -1,0 +1,1103 @@
+{
+ "version": 1,
+ "currency": "usd",
+ "sourceRevision": "armonon/breakthyrule-eden-showroom@8eb293f",
+ "sections": [
+  {
+   "id": "tops",
+   "name": "Tops"
+  },
+  {
+   "id": "bottoms",
+   "name": "Bottoms"
+  },
+  {
+   "id": "outerwear",
+   "name": "Outerwear"
+  },
+  {
+   "id": "footwear",
+   "name": "Footwear"
+  },
+  {
+   "id": "accessories",
+   "name": "Accessories"
+  },
+  {
+   "id": "essentials",
+   "name": "Essentials"
+  }
+ ],
+ "products": [
+  {
+   "id": "hy-tee",
+   "slug": "tee",
+   "name": "Tee",
+   "section": "tops",
+   "family": "tees",
+   "fits": [
+    {
+     "name": "Oversized",
+     "status": "source-recovered",
+     "note": "Dropped shoulder, wide body and a short, wide sleeve. This is the cut shown in the images."
+    },
+    {
+     "name": "Slim",
+     "status": "proposed",
+     "note": "Closer through the chest and sleeve with a set-in shoulder. Pattern not yet drafted."
+    },
+    {
+     "name": "Loose",
+     "status": "proposed",
+     "note": "Regular shoulder with extra room through the body. Pattern not yet drafted."
+    }
+   ],
+   "colors": [
+    "black",
+    "white"
+   ],
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL",
+    "XXL"
+   ],
+   "sizeType": "alpha",
+   "summary": "A plain short-sleeve tee with a ribbed crew neck.",
+   "details": [
+    "Ribbed crew neckline",
+    "Dropped shoulder seam",
+    "Short, wide sleeve",
+    "Straight hem"
+   ],
+   "media": {
+    "kind": "render",
+    "views": [
+     "front",
+     "back",
+     "quarter",
+     "side",
+     "detail-top",
+     "detail-hem"
+    ],
+    "ext": "webp"
+   },
+   "readiness": {
+    "design": "source-recovered",
+    "storefront": "page-built",
+    "fulfillment": "not-started"
+   },
+   "source": {
+    "paths": [
+     "models/blanks/tee.glb",
+     "core-collection/models/core-tee-{black,white}.glb",
+     "tools/character/ara-ext/cut.ts (btr_tee)"
+    ],
+    "kind": "display model (plain blank), recoloured",
+    "sizeChartRef": "shaka-raw-hem-tee"
+   },
+   "productionPacket": {
+    "construction": "Proposed: jersey body, 1x1 rib neck, twin-needle hems",
+    "toConfirm": [
+     "fabric and weight",
+     "supplier or factory",
+     "graded measurements for each fit",
+     "neck label and care label"
+    ],
+    "sample": "none"
+   },
+   "published": false
+  },
+  {
+   "id": "hy-thermal",
+   "slug": "thermal",
+   "name": "Thermal",
+   "section": "tops",
+   "family": "thermals",
+   "fits": [
+    {
+     "name": "Slim",
+     "status": "source-recovered",
+     "note": "Long sleeve, close to the body, cropped at the waist. This is the cut shown in the images."
+    },
+    {
+     "name": "Oversized",
+     "status": "proposed",
+     "note": "Same waffle knit with a dropped shoulder and longer body. Pattern not yet drafted."
+    }
+   ],
+   "colors": [
+    "black",
+    "white"
+   ],
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL",
+    "XXL"
+   ],
+   "sizeType": "alpha",
+   "summary": "A long-sleeve waffle-knit layer with a crew neck.",
+   "details": [
+    "Waffle-knit texture",
+    "Crew neckline",
+    "Long sleeve with cuff"
+   ],
+   "media": {
+    "kind": "render",
+    "views": [
+     "front",
+     "back",
+     "quarter",
+     "detail-top",
+     "detail-hem"
+    ],
+    "ext": "webp"
+   },
+   "readiness": {
+    "design": "source-recovered",
+    "storefront": "page-built",
+    "fulfillment": "not-started"
+   },
+   "source": {
+    "paths": [
+     "core-collection/models/core-thermal-{black,white}.glb (print and embroidery meshes hidden)",
+     "graphic-models/models/eternal-thermal.glb"
+    ],
+    "kind": "display model with BreakThyRule artwork removed at render time",
+    "sizeChartRef": "shaka-thermal"
+   },
+   "productionPacket": {
+    "construction": "Proposed: waffle knit body, rib cuffs",
+    "toConfirm": [
+     "fabric and weight",
+     "supplier or factory",
+     "graded measurements",
+     "a clean hy mesh export without the hidden artwork meshes"
+    ],
+    "sample": "none"
+   },
+   "published": false
+  },
+  {
+   "id": "hy-polo",
+   "slug": "polo",
+   "name": "Polo",
+   "section": "tops",
+   "family": "polos",
+   "fits": [
+    {
+     "name": "Slim",
+     "status": "proposed",
+     "note": "Set-in shoulder, close sleeve."
+    },
+    {
+     "name": "Oversized",
+     "status": "proposed",
+     "note": "Dropped shoulder, wider body."
+    }
+   ],
+   "colors": [
+    "black",
+    "white"
+   ],
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL",
+    "XXL"
+   ],
+   "sizeType": "alpha",
+   "summary": "A short-sleeve polo with a flat collar and three-button placket.",
+   "details": [
+    "Flat knit collar",
+    "Three-button placket",
+    "Side vents at the hem"
+   ],
+   "media": {
+    "kind": "flat",
+    "views": [
+     "front",
+     "back"
+    ],
+    "ext": "svg"
+   },
+   "readiness": {
+    "design": "concept-drawing",
+    "storefront": "page-built",
+    "fulfillment": "not-started"
+   },
+   "source": {
+    "paths": [],
+    "kind": "none recovered; new hy design drawing (tools/hy/flats.mjs)"
+   },
+   "productionPacket": {
+    "construction": "Proposed: pique or heavy jersey body, self-fabric placket, flat knit collar",
+    "toConfirm": [
+     "fabric",
+     "collar construction",
+     "buttons",
+     "pattern and grading",
+     "factory"
+    ],
+    "sample": "none"
+   },
+   "published": false
+  },
+  {
+   "id": "hy-crewneck",
+   "slug": "crewneck",
+   "name": "Crewneck",
+   "section": "tops",
+   "family": "crewnecks",
+   "fits": [
+    {
+     "name": "Oversized",
+     "status": "source-recovered",
+     "note": "Dropped shoulder with a wide body and ribbed hem. This is the cut shown in the images."
+    },
+    {
+     "name": "Loose",
+     "status": "proposed",
+     "note": "Regular shoulder with a longer body. Pattern not yet drafted."
+    }
+   ],
+   "colors": [
+    "black",
+    "white"
+   ],
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL",
+    "XXL"
+   ],
+   "sizeType": "alpha",
+   "summary": "A plain fleece crewneck sweatshirt.",
+   "details": [
+    "Ribbed neck, cuffs and hem",
+    "Dropped shoulder seam"
+   ],
+   "media": {
+    "kind": "render",
+    "views": [
+     "front",
+     "back",
+     "quarter",
+     "side",
+     "detail-top",
+     "detail-hem"
+    ],
+    "ext": "webp"
+   },
+   "readiness": {
+    "design": "source-recovered",
+    "storefront": "page-built",
+    "fulfillment": "not-started"
+   },
+   "source": {
+    "paths": [
+     "models/blanks/crewneck.glb",
+     "core-collection/models/core-crewneck-{black,white}.glb",
+     "tools/character/ara-ext/cut.ts (btr_crewneck)"
+    ],
+    "kind": "display model (plain blank), recoloured",
+    "sizeChartRef": "shaka-cropped-crewneck"
+   },
+   "productionPacket": {
+    "construction": "Proposed: fleece body, 1x1 rib trims",
+    "toConfirm": [
+     "fabric and weight",
+     "supplier or factory",
+     "graded measurements",
+     "labels"
+    ],
+    "sample": "none"
+   },
+   "published": false
+  },
+  {
+   "id": "hy-hoodie",
+   "slug": "hoodie",
+   "name": "Hoodie",
+   "section": "tops",
+   "family": "hoodies",
+   "fits": [
+    {
+     "name": "Oversized",
+     "status": "source-recovered",
+     "note": "Dropped shoulder, wide body, two-panel hood. This is the cut shown in the images."
+    },
+    {
+     "name": "Loose",
+     "status": "proposed",
+     "note": "Regular shoulder with a longer body. Pattern not yet drafted."
+    }
+   ],
+   "colors": [
+    "black",
+    "white"
+   ],
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL",
+    "XXL"
+   ],
+   "sizeType": "alpha",
+   "summary": "A plain pullover hoodie with a kangaroo pocket.",
+   "details": [
+    "Two-panel hood",
+    "Kangaroo pocket",
+    "Ribbed cuffs and hem"
+   ],
+   "media": {
+    "kind": "render",
+    "views": [
+     "front",
+     "back",
+     "quarter",
+     "side",
+     "detail-top",
+     "detail-hem"
+    ],
+    "ext": "webp"
+   },
+   "readiness": {
+    "design": "source-recovered",
+    "storefront": "page-built",
+    "fulfillment": "not-started"
+   },
+   "source": {
+    "paths": [
+     "models/blanks/hoodie.glb",
+     "core-collection/models/core-hoodie-{black,white}.glb",
+     "tools/character/ara-ext/cut.ts (btr_hoodie)"
+    ],
+    "kind": "display model (plain blank), recoloured",
+    "sizeChartRef": "shaka-reversible-hoodie"
+   },
+   "productionPacket": {
+    "construction": "Proposed: fleece body, lined hood, rib trims",
+    "toConfirm": [
+     "fabric and weight",
+     "whether the hood has a drawcord",
+     "supplier or factory",
+     "graded measurements"
+    ],
+    "sample": "none"
+   },
+   "published": false
+  },
+  {
+   "id": "hy-zip-hoodie",
+   "slug": "zip-hoodie",
+   "name": "Zip Hoodie",
+   "section": "tops",
+   "family": "zip-hoodies",
+   "fits": [
+    {
+     "name": "Oversized",
+     "status": "proposed",
+     "note": "Dropped shoulder with a wide body."
+    }
+   ],
+   "colors": [
+    "black",
+    "white"
+   ],
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL",
+    "XXL"
+   ],
+   "sizeType": "alpha",
+   "summary": "A full-zip hoodie with split front pockets.",
+   "details": [
+    "Full-length front zip",
+    "Split front pockets",
+    "Ribbed cuffs and hem"
+   ],
+   "media": {
+    "kind": "flat",
+    "views": [
+     "front",
+     "back"
+    ],
+    "ext": "svg"
+   },
+   "readiness": {
+    "design": "concept-drawing",
+    "storefront": "page-built",
+    "fulfillment": "not-started"
+   },
+   "source": {
+    "paths": [
+     "labkit/sizing.mjs (Shaka hooded fleece bomber chart: reference only)"
+    ],
+    "kind": "none recovered; new hy design drawing"
+   },
+   "productionPacket": {
+    "construction": "Proposed: fleece body, two-way metal zip",
+    "toConfirm": [
+     "zip type and finish",
+     "fabric",
+     "pattern and grading",
+     "factory"
+    ],
+    "hardware": [
+     "front zip: finish to confirm"
+    ],
+    "sample": "none"
+   },
+   "published": false
+  },
+  {
+   "id": "hy-sweatpants",
+   "slug": "sweatpants",
+   "name": "Sweatpants",
+   "section": "bottoms",
+   "family": "sweatpants",
+   "fits": [
+    {
+     "name": "Loose",
+     "status": "source-recovered",
+     "note": "Wide straight leg that stacks at the hem. This is the cut shown in the images."
+    },
+    {
+     "name": "Slim",
+     "status": "proposed",
+     "note": "Tapered leg with a ribbed cuff. Pattern not yet drafted."
+    }
+   ],
+   "colors": [
+    "black",
+    "white"
+   ],
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL",
+    "XXL"
+   ],
+   "sizeType": "alpha",
+   "summary": "Plain fleece sweatpants with an elastic waist and drawcord.",
+   "details": [
+    "Elastic waistband with drawcord",
+    "Slanted hip pockets",
+    "Rear patch pocket",
+    "Open hem"
+   ],
+   "media": {
+    "kind": "render",
+    "views": [
+     "front",
+     "back",
+     "quarter",
+     "side",
+     "detail-top",
+     "detail-hem"
+    ],
+    "ext": "webp"
+   },
+   "readiness": {
+    "design": "source-recovered",
+    "storefront": "page-built",
+    "fulfillment": "not-started"
+   },
+   "source": {
+    "paths": [
+     "models/blanks/pants.glb",
+     "tools/character/ara-ext/cut.ts (btr_sweatpants)"
+    ],
+    "kind": "display model (plain blank), recoloured",
+    "sizeChartRef": "shaka-baggy-sweatpants"
+   },
+   "productionPacket": {
+    "construction": "Proposed: fleece body, elastic waist, cotton drawcord",
+    "toConfirm": [
+     "fabric and weight",
+     "inseam and length per size (the supplier chart omits length)",
+     "supplier or factory"
+    ],
+    "sample": "none"
+   },
+   "published": false
+  },
+  {
+   "id": "hy-sweat-shorts",
+   "slug": "sweat-shorts",
+   "name": "Sweat Shorts",
+   "section": "bottoms",
+   "family": "sweat-shorts",
+   "fits": [
+    {
+     "name": "Loose",
+     "status": "study",
+     "note": "Wide leg ending above the knee. The images are a study cut from the sweatpants model, not a finished short."
+    }
+   ],
+   "colors": [
+    "black",
+    "white"
+   ],
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL",
+    "XXL"
+   ],
+   "sizeType": "alpha",
+   "summary": "Plain fleece shorts with an elastic waist and drawcord.",
+   "details": [
+    "Elastic waistband with drawcord",
+    "Slanted hip pockets",
+    "Rear patch pocket"
+   ],
+   "media": {
+    "kind": "render",
+    "views": [
+     "front",
+     "back",
+     "quarter"
+    ],
+    "ext": "webp"
+   },
+   "readiness": {
+    "design": "study",
+    "storefront": "page-built",
+    "fulfillment": "not-started"
+   },
+   "source": {
+    "paths": [
+     "models/blanks/pants.glb (clipped at short length)",
+     "labkit/catalog.mjs (shorts garment type)",
+     "labkit/sizing.mjs (Shaka fleece shorts chart)"
+    ],
+    "kind": "study derived from the sweatpants display model",
+    "sizeChartRef": "shaka-fleece-shorts"
+   },
+   "productionPacket": {
+    "construction": "Proposed: same fleece and waistband as the sweatpants, hemmed leg",
+    "toConfirm": [
+     "a real shorts model with a finished hem",
+     "inseam",
+     "supplier or factory"
+    ],
+    "sample": "none"
+   },
+   "published": false
+  },
+  {
+   "id": "hy-waxed-denim",
+   "slug": "waxed-denim",
+   "name": "Waxed Denim",
+   "section": "bottoms",
+   "family": "waxed-denim",
+   "fits": [
+    {
+     "name": "Slim",
+     "status": "proposed",
+     "note": "Straight from the knee with a narrow opening."
+    },
+    {
+     "name": "Loose",
+     "status": "proposed",
+     "note": "Wide straight leg."
+    }
+   ],
+   "colors": [
+    "black",
+    "white"
+   ],
+   "sizes": [
+    "28",
+    "30",
+    "32",
+    "34",
+    "36",
+    "38"
+   ],
+   "sizeType": "waist",
+   "summary": "Five-pocket jeans in coated denim.",
+   "details": [
+    "Five-pocket layout",
+    "Button fly front",
+    "Back yoke and patch pockets"
+   ],
+   "media": {
+    "kind": "flat",
+    "views": [
+     "front",
+     "back"
+    ],
+    "ext": "svg"
+   },
+   "readiness": {
+    "design": "concept-drawing",
+    "storefront": "page-built",
+    "fulfillment": "not-started"
+   },
+   "source": {
+    "paths": [],
+    "kind": "none recovered; new hy design drawing. The creator's sweatpants are not denim and are not reused here."
+   },
+   "productionPacket": {
+    "construction": "Proposed: denim with a wax or resin coating",
+    "toConfirm": [
+     "denim weight and coating",
+     "whether white is achievable in a coated finish",
+     "hardware finish",
+     "waist and inseam grading",
+     "factory"
+    ],
+    "hardware": [
+     "waist button",
+     "rivets"
+    ],
+    "sample": "none"
+   },
+   "published": false
+  },
+  {
+   "id": "hy-trucker-jacket",
+   "slug": "trucker-jacket",
+   "name": "Trucker Jacket",
+   "section": "outerwear",
+   "family": "trucker-jackets",
+   "fits": [
+    {
+     "name": "Oversized",
+     "status": "proposed",
+     "note": "Dropped shoulder, boxy body ending at the waist."
+    }
+   ],
+   "colors": [
+    "black",
+    "white"
+   ],
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL",
+    "XXL"
+   ],
+   "sizeType": "alpha",
+   "summary": "A waist-length button-front jacket with flap chest pockets.",
+   "details": [
+    "Point collar",
+    "Button front",
+    "Flap chest pockets",
+    "Adjustable waistband tabs"
+   ],
+   "media": {
+    "kind": "flat",
+    "views": [
+     "front",
+     "back"
+    ],
+    "ext": "svg"
+   },
+   "readiness": {
+    "design": "concept-drawing",
+    "storefront": "page-built",
+    "fulfillment": "not-started"
+   },
+   "source": {
+    "paths": [
+     "graphic-models/models/initiates-coach-jacket.glb (a retired printed coach jacket: different garment, not reused)"
+    ],
+    "kind": "none recovered; new hy design drawing. Trucker hats in accessory-collection are a different product."
+   },
+   "productionPacket": {
+    "construction": "Proposed: denim or canvas shell, unlined",
+    "toConfirm": [
+     "shell fabric",
+     "button finish",
+     "pattern and grading",
+     "factory"
+    ],
+    "hardware": [
+     "front buttons",
+     "cuff buttons",
+     "waist adjusters"
+    ],
+    "sample": "none"
+   },
+   "published": false
+  },
+  {
+   "id": "hy-boots",
+   "slug": "boots",
+   "name": "Boots",
+   "section": "footwear",
+   "family": "boots",
+   "fits": [],
+   "colors": [
+    "white",
+    "black"
+   ],
+   "sizes": [
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10",
+    "11",
+    "12",
+    "13"
+   ],
+   "sizeType": "footwear",
+   "summary": "A pull-on boot with a rounded toe, a soft mid-calf shaft, a rolled cuff and a flat sole.",
+   "details": [
+    "Rounded toe",
+    "Soft straight shaft to mid-calf",
+    "Rolled cuff at the top",
+    "Flat sole",
+    "Seams round the ankle and up the back"
+   ],
+   "media": {
+    "kind": "render",
+    "views": [
+     "quarter",
+     "side",
+     "front",
+     "back",
+     "top",
+     "detail-top",
+     "detail-hem"
+    ],
+    "ext": "webp",
+    "colors": [
+     "white",
+     "black"
+    ]
+   },
+   "readiness": {
+    "design": "source-recovered",
+    "storefront": "page-built",
+    "fulfillment": "not-started"
+   },
+   "source": {
+    "paths": [
+     "tools/character/ara-ext/boots.ts (btr_sheepskin_boots)",
+     "docs/character-creator.md",
+     "tools/hy/procedural.mjs (standalone build)"
+    ],
+    "kind": "wearable character asset rebuilt standalone from the same measurements",
+    "notes": "The source is white only; black is a proposed hy colour. \"Sheepskin\" is the source code's design term, not a confirmed material."
+   },
+   "productionPacket": {
+    "construction": "Proposed from the design: suede-finish upper, fleece-type cuff and lining, moulded flat sole 3.6 cm, shaft 21 cm above the ankle",
+    "toConfirm": [
+     "upper, lining and sole materials",
+     "last and size run (US, EU or UK)",
+     "whether half sizes exist",
+     "factory",
+     "black colourway approval"
+    ],
+    "sample": "none"
+   },
+   "published": false
+  },
+  {
+   "id": "hy-belt",
+   "slug": "belt",
+   "name": "Belt",
+   "section": "accessories",
+   "family": "belts",
+   "fits": [],
+   "colors": [
+    "black",
+    "white"
+   ],
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL"
+   ],
+   "sizeType": "belt",
+   "summary": "A plain strap belt with a flat plate buckle.",
+   "details": [
+    "40 mm strap",
+    "Flat plate clamp buckle",
+    "Metal keeper"
+   ],
+   "media": {
+    "kind": "render",
+    "views": [
+     "quarter",
+     "front",
+     "top",
+     "detail-mid"
+    ],
+    "ext": "webp"
+   },
+   "readiness": {
+    "design": "source-recovered",
+    "storefront": "page-built",
+    "fulfillment": "not-started"
+   },
+   "source": {
+    "paths": [
+     "btr-belts/models/blackout.glb (per-design artwork mesh hidden)",
+     "btr-belts/product-manifest.json"
+    ],
+    "kind": "display model with BreakThyRule buckle artwork removed at render time",
+    "notes": "The source has one fixed loop and no sizes. Strap 40 mm wide, 3.5 mm thick."
+   },
+   "productionPacket": {
+    "construction": "Proposed: 40 mm strap, no-hole clamp buckle",
+    "toConfirm": [
+     "strap material",
+     "buckle and keeper metal and finish",
+     "length per size",
+     "whether a white strap is offered",
+     "maker"
+    ],
+    "hardware": [
+     "plate buckle: finish to confirm",
+     "keeper"
+    ],
+    "sample": "none"
+   },
+   "finishes": [],
+   "published": false
+  },
+  {
+   "id": "hy-chain",
+   "slug": "chain",
+   "name": "Chain",
+   "section": "accessories",
+   "family": "chains",
+   "fits": [],
+   "colors": [
+    "silver"
+   ],
+   "sizes": [
+    "22 in"
+   ],
+   "sizeType": "length",
+   "summary": "A plain cable-link chain.",
+   "details": [
+    "Cable links",
+    "Closed loop as modelled; clasp not yet designed"
+   ],
+   "media": {
+    "kind": "render",
+    "views": [
+     "front",
+     "quarter",
+     "detail-hem"
+    ],
+    "ext": "webp",
+    "colors": [
+     "silver"
+    ]
+   },
+   "readiness": {
+    "design": "source-recovered",
+    "storefront": "page-built",
+    "fulfillment": "not-started"
+   },
+   "source": {
+    "paths": [
+     "pendant-collection/models/sara-la-kali-discovery.glb (pendant node hidden)",
+     "labkit/product-options.mjs (chain spec string)"
+    ],
+    "kind": "display model with the BreakThyRule pendant removed at render time",
+    "notes": "Source copy describes a 22-inch, 3.4 mm sterling silver French cable chain. That is site copy, not a confirmed specification."
+   },
+   "productionPacket": {
+    "construction": "Proposed: cable chain with a clasp",
+    "toConfirm": [
+     "metal and finish",
+     "link width",
+     "lengths offered",
+     "clasp design",
+     "maker"
+    ],
+    "hardware": [
+     "chain",
+     "clasp"
+    ],
+    "sample": "none"
+   },
+   "finishes": [],
+   "published": false
+  },
+  {
+   "id": "hy-backpack",
+   "slug": "backpack",
+   "name": "Backpack",
+   "section": "accessories",
+   "family": "backpacks",
+   "fits": [],
+   "colors": [
+    "black",
+    "white"
+   ],
+   "sizes": [
+    "One size"
+   ],
+   "sizeType": "one",
+   "summary": "A plain backpack with a front pocket and padded straps.",
+   "details": [
+    "Top handle",
+    "Zip main compartment",
+    "Front zip pocket",
+    "Padded shoulder straps and back panel"
+   ],
+   "media": {
+    "kind": "flat",
+    "views": [
+     "front",
+     "back"
+    ],
+    "ext": "svg"
+   },
+   "readiness": {
+    "design": "concept-drawing",
+    "storefront": "page-built",
+    "fulfillment": "not-started"
+   },
+   "source": {
+    "paths": [],
+    "kind": "none recovered; new hy design drawing"
+   },
+   "productionPacket": {
+    "construction": "Proposed: woven shell, lined, two zips",
+    "toConfirm": [
+     "shell fabric",
+     "capacity and dimensions",
+     "zip and buckle finish",
+     "maker"
+    ],
+    "hardware": [
+     "main zip",
+     "pocket zip",
+     "strap adjusters"
+    ],
+    "sample": "none"
+   },
+   "published": false
+  },
+  {
+   "id": "hy-underwear",
+   "slug": "underwear",
+   "name": "Underwear",
+   "section": "essentials",
+   "family": "underwear",
+   "fits": [],
+   "colors": [
+    "black",
+    "white"
+   ],
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL",
+    "XXL"
+   ],
+   "sizeType": "alpha",
+   "summary": "A boxer brief with a ribbed elastic waistband.",
+   "details": [
+    "Elastic waistband",
+    "Contoured front panel",
+    "Mid-thigh leg"
+   ],
+   "media": {
+    "kind": "flat",
+    "views": [
+     "front",
+     "back"
+    ],
+    "ext": "svg"
+   },
+   "readiness": {
+    "design": "concept-drawing",
+    "storefront": "page-built",
+    "fulfillment": "not-started"
+   },
+   "source": {
+    "paths": [],
+    "kind": "none recovered; new hy design drawing"
+   },
+   "productionPacket": {
+    "construction": "Proposed: stretch jersey body, covered elastic waistband",
+    "toConfirm": [
+     "fabric",
+     "waistband",
+     "pack size (single or multi-pack)",
+     "grading",
+     "factory"
+    ],
+    "sample": "none"
+   },
+   "published": false
+  },
+  {
+   "id": "hy-socks",
+   "slug": "socks",
+   "name": "Socks",
+   "section": "essentials",
+   "family": "socks",
+   "fits": [],
+   "colors": [
+    "black",
+    "white"
+   ],
+   "sizes": [
+    "S/M",
+    "L/XL"
+   ],
+   "sizeType": "alpha",
+   "summary": "A crew sock with a ribbed cuff.",
+   "details": [
+    "Ribbed cuff",
+    "Shaped heel and toe"
+   ],
+   "media": {
+    "kind": "flat",
+    "views": [
+     "pair"
+    ],
+    "ext": "svg"
+   },
+   "readiness": {
+    "design": "concept-drawing",
+    "storefront": "page-built",
+    "fulfillment": "not-started"
+   },
+   "source": {
+    "paths": [],
+    "kind": "none recovered; new hy design drawing"
+   },
+   "productionPacket": {
+    "construction": "Proposed: knitted crew sock",
+    "toConfirm": [
+     "yarn",
+     "cushioning",
+     "size ranges",
+     "pack size",
+     "mill"
+    ],
+    "sample": "none"
+   },
+   "published": false
+  }
+ ]
+}

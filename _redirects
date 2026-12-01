@@ -15,6 +15,8 @@
 /docs/* /404.html 404!
 /server/* /404.html 404!
 /tools/* /404.html 404!
+# hy is a separate storefront with its own Netlify site (base directory hy/); it is not served from this site.
+/hy/* /404.html 404!
 /AGENTS.md /404.html 404!
 /CLAUDE.md /404.html 404!
 /Dockerfile /404.html 404!

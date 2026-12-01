@@ -1,0 +1,12 @@
+{
+  "name": "hy-storefront",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20.18" },
+  "scripts": {
+    "build": "node build.mjs",
+    "dev": "node server/dev.mjs --seed",
+    "test": "node --test server/api.test.mjs"
+  },
+  "dependencies": { "@netlify/blobs": "^11.1.9" }
+}

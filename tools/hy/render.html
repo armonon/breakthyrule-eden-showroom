@@ -1,0 +1,122 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>hy product render studio (internal)</title>
+<style>html,body{margin:0;background:#e9e9e6}canvas{display:block;max-width:100vw;max-height:100vh}</style>
+<script type="importmap">{"imports":{"three":"/assets/vendor/three-r187/build/three.module.js","three/addons/":"/assets/vendor/three-r187/examples/jsm/"}}</script>
+<script type="module">
+// Renders hy product images from the recovered 3D sources. One shared light, crop, scale and colour treatment
+// for every product, so the range reads as one collection. Driven by tools/hy/render-jobs.json; run with
+// `node tools/hy/render.mjs`. Output: transparent WebP, composited over the store's tile colour in CSS.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { build as buildProcedural } from '/tools/hy/procedural.mjs';
+
+const params = new URLSearchParams(location.search);
+const W = 1600, H = 2000;
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+renderer.setSize(W, H, false); renderer.setPixelRatio(1);
+renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.0;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.localClippingEnabled = true; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.append(renderer.domElement);
+
+const pmrem = new THREE.PMREMGenerator(renderer);
+const envMap = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+
+// The two hy colours as rendered. Black is lifted off pure black and white is pulled off pure white so seams,
+// ribs and folds stay readable on the light tile.
+export const COLORS = { black: '#1a1a1a', white: '#dcdbd6' };
+const HARDWARE = { silver: { color: '#c9cbd0', metalness: 1, roughness: 0.28 }, black: { color: '#1b1b1d', metalness: 0.9, roughness: 0.45 } };
+
+const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+const draco = new DRACOLoader(); draco.setDecoderPath('/assets/vendor/three-r187/examples/jsm/libs/draco/'); loader.setDRACOLoader(draco);
+const cache = new Map();
+const load = url => { if (!cache.has(url)) cache.set(url, loader.loadAsync(url)); return cache.get(url); };
+
+const isThread = name => /topstitch|thread|stitch/i.test(name);
+const isHardware = name => /metal|buckle|zip|rivet|button|eyelet|hardware|chain|link|clasp|silver|graphite|cassette|clamp|release|keeper/i.test(name);
+const isSole = name => /sole|outsole/i.test(name);
+
+function tint(root, job) {
+  const base = new THREE.Color(COLORS[job.color] || job.color);
+  const dark = job.color === 'black';
+  root.traverse(node => {
+    if (!node.isMesh) return;
+    node.castShadow = node.receiveShadow = true;
+    node.material = [].concat(node.material).map(source => {
+      const m = source.clone(); const name = `${m.name} ${node.name}`;
+      if (isHardware(name)) { if (!job.hardware) return m; Object.assign(m, { map: null, metalness: HARDWARE[job.hardware].metalness, roughness: HARDWARE[job.hardware].roughness }); m.color.set(HARDWARE[job.hardware].color); }
+      else if (isThread(name)) { m.map = null; m.color.copy(base).multiplyScalar(dark ? 1.9 : 0.86); }
+      else if (isSole(name)) { m.map = null; m.color.copy(base).multiplyScalar(dark ? 0.8 : 0.93); m.roughness = 0.9; }
+      else if (job.keepMaps !== true) { m.map = null; m.color.copy(base); if ('sheenColor' in m) { m.sheen = dark ? 0.6 : 0.15; m.sheenColor.set(dark ? '#5c5c5c' : '#ffffff'); m.sheenRoughness = 0.6; } }
+      m.envMapIntensity = dark ? 1.5 : 0.45; m.needsUpdate = true; return m;
+    });
+    if (node.material.length === 1) node.material = node.material[0];
+  });
+}
+
+// Camera yaw (degrees, around the garment), pitch, and an optional crop window in the garment's own
+// bounding box (0..1 from the bottom) for detail views.
+const VIEWS = {
+  front: { yaw: 0 }, back: { yaw: 180 }, side: { yaw: 90 }, quarter: { yaw: -32, pitch: 6 },
+  'detail-top': { yaw: -14, pitch: 8, crop: [0.62, 1.0] }, 'detail-hem': { yaw: 18, pitch: 2, crop: [0.0, 0.38] },
+  'detail-mid': { yaw: -10, pitch: 4, crop: [0.3, 0.7] }, top: { yaw: -25, pitch: 38 }
+};
+
+async function renderJob(job) {
+  const scene = new THREE.Scene(); scene.environment = envMap; scene.environmentIntensity = 0.5;
+  let root;
+  if (job.procedural) root = buildProcedural(THREE, job.procedural, job);
+  else root = (await load(job.model)).scene.clone(true);
+  if (job.hide) root.traverse(n => { if (new RegExp(job.hide, 'i').test(n.name)) n.visible = false; });
+  if (job.only) root.traverse(n => { if (n.isMesh && !new RegExp(job.only, 'i').test(n.name + ' ' + [].concat(n.material).map(m => m.name).join(' '))) n.visible = false; });
+  if (!job.procedural || job.tint) tint(root, job);
+  if (job.procedural) root.traverse(n => { if (n.isMesh) n.castShadow = n.receiveShadow = true; });
+  if (job.clipBelow != null) { // Cuts a garment off at a height (fraction of its own height from the bottom), e.g. shorts from the sweatpants.
+    const b0 = new THREE.Box3().setFromObject(root), cutY = b0.min.y + (b0.max.y - b0.min.y) * job.clipBelow, plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -cutY);
+    root.traverse(n => { if (n.isMesh) for (const m of [].concat(n.material)) { m.clippingPlanes = [plane]; m.side = THREE.DoubleSide; } });
+    root.userData.minY = cutY;
+  }
+  if (job.rotateY) root.rotation.y = THREE.MathUtils.degToRad(job.rotateY);
+  scene.add(root); root.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(root); if (root.userData.minY) box.min.y = root.userData.minY; const size = box.getSize(new THREE.Vector3()), center = box.getCenter(new THREE.Vector3());
+
+  const key = new THREE.DirectionalLight('#ffffff', 2.4), fill = new THREE.DirectionalLight('#ffffff', 0.3), rim = new THREE.DirectionalLight('#ffffff', 1.0);
+  const view = { pitch: 0, ...VIEWS[job.view || 'front'], ...(job.camera || {}) };
+  const yaw = THREE.MathUtils.degToRad(view.yaw), pitch = THREE.MathUtils.degToRad(view.pitch);
+  const dir = new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
+  const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
+  // Lights travel with the camera so every view of every product is lit the same way.
+  key.position.copy(center).addScaledVector(dir, 1.6).addScaledVector(right, -3).add(new THREE.Vector3(0, 2.4, 0));
+  fill.position.copy(center).addScaledVector(dir, 3).addScaledVector(right, 2.6).add(new THREE.Vector3(0, 0.4, 0));
+  rim.position.copy(center).addScaledVector(dir, -3).add(new THREE.Vector3(0, 2.2, 0));
+  if (job.color === 'black') { key.intensity *= 1.7; fill.intensity *= 2.5; rim.intensity *= 1.6; }
+  for (const l of [key, fill, rim]) { l.target.position.copy(center); scene.add(l, l.target); }
+
+  let focus = center.clone(), spanY = size.y, spanX = Math.max(size.x, size.z);
+  if (view.crop) { const [a, b] = view.crop; focus.y = box.min.y + size.y * (a + b) / 2; spanY = size.y * (b - a); spanX *= 0.62; }
+  else { const c = Math.abs(Math.cos(yaw)), s = Math.abs(Math.sin(yaw)); spanX = size.x * c + size.z * s; }
+  const fov = 18, margin = job.margin ?? 1.24, aspect = W / H;
+  const fitH = spanY * margin, fitW = spanX * margin / aspect, dist = Math.max(fitH, fitW) / 2 / Math.tan(THREE.MathUtils.degToRad(fov / 2));
+  const camera = new THREE.PerspectiveCamera(fov, aspect, 0.05, 100);
+  camera.position.copy(focus).addScaledVector(dir, dist + Math.max(size.x, size.z) / 2); camera.lookAt(focus);
+  renderer.setClearColor(0x000000, 0); renderer.render(scene, camera);
+  const blob = await new Promise(resolve => renderer.domElement.toBlob(resolve, 'image/webp', 0.92));
+  scene.traverse(n => { if (n.isMesh && !cache.size) n.geometry.dispose(); });
+  return blob;
+}
+
+const { jobs } = await import('/tools/hy/render-jobs.mjs');
+const filter = params.get('only'); let done = 0, failed = [];
+for (const job of jobs) {
+  if (filter && !job.out.includes(filter)) continue;
+  try { const blob = await renderJob(job); await fetch('/__save?file=' + encodeURIComponent(job.out), { method: 'POST', body: blob }); done++; }
+  catch (error) { failed.push(`${job.out}: ${error.message}`); console.error(job.out, error); }
+  document.title = `${done} rendered`;
+}
+await fetch('/__done', { method: 'POST', body: JSON.stringify({ done, failed }) });
+document.title = `done: ${done} rendered, ${failed.length} failed`;
+</script>

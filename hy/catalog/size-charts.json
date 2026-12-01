@@ -1,0 +1,156 @@
+{
+ "status": "supplier-reference",
+ "note": "Copied from labkit/sizing.mjs (Shaka Wear published measurements, checked against the supplier on 2026-11-17). They describe the Shaka garments the BreakThyRule display models were built from. They become a hy size chart only when hy confirms it sells that exact garment; a house pattern needs its own measured chart.",
+ "unit": "in",
+ "sizes": [
+  "S",
+  "M",
+  "L",
+  "XL",
+  "XXL"
+ ],
+ "charts": {
+  "shaka-raw-hem-tee": {
+   "name": "Shaka Wear 7.5 oz Max Heavyweight Garment Dye Raw Hem tee",
+   "source": "https://www.shakawear.com/products/7-5-oz-max-heavyweight-garment-dye-raw-hem",
+   "rows": {
+    "Chest": [
+     18.75,
+     20.75,
+     22.75,
+     24.75,
+     26.5
+    ],
+    "Length": [
+     24,
+     25,
+     26,
+     26.5,
+     27
+    ]
+   }
+  },
+  "shaka-reversible-hoodie": {
+   "name": "Shaka Wear Garment Dye Double Layer Reversible Hoodie",
+   "source": "https://www.shakawear.com/products/garment-dye-double-layer-reversible-hoodie",
+   "rows": {
+    "Chest": [
+     24,
+     26,
+     28,
+     30,
+     32
+    ],
+    "Length": [
+     28.5,
+     29.5,
+     31.5,
+     31.5,
+     32.5
+    ],
+    "Sleeve": [
+     24.5,
+     25,
+     25.5,
+     26,
+     26.5
+    ]
+   }
+  },
+  "shaka-cropped-crewneck": {
+   "name": "Shaka Wear Cropped Crewneck",
+   "source": "https://www.shakawear.com/products/cropped-crewneck",
+   "rows": {
+    "Chest": [
+     25,
+     26.5,
+     28,
+     29.5,
+     31
+    ],
+    "Length": [
+     24,
+     24.5,
+     25,
+     25.5,
+     26.5
+    ],
+    "Sleeve": [
+     20,
+     21,
+     21.5,
+     21.5,
+     22
+    ]
+   }
+  },
+  "shaka-baggy-sweatpants": {
+   "name": "Shaka Wear Los Angeles 13.5oz Heavyweight Garment Dye Baggy Sweatpants",
+   "source": "https://www.shakawear.com/products/los-angeles-13-5oz-heavyweight-garment-dye-baggy-sweatpants",
+   "rows": {
+    "Waist": [
+     14,
+     15,
+     16,
+     17,
+     18
+    ],
+    "Leg opening": [
+     8.5,
+     9,
+     9.5,
+     10,
+     10.5
+    ]
+   },
+   "note": "Length omitted: the supplier's published length label and measuring instructions disagree."
+  },
+  "shaka-thermal": {
+   "name": "Shaka Wear 9.0oz Heavyweight Thermal",
+   "source": "https://www.shakawear.com/products/9-0oz-heavyweight-thermal",
+   "rows": {
+    "Chest": [
+     18,
+     20,
+     22,
+     24,
+     26
+    ],
+    "Length": [
+     29,
+     30,
+     31,
+     33,
+     35
+    ],
+    "Sleeve": [
+     28,
+     30,
+     31.25,
+     32.25,
+     34.5
+    ]
+   }
+  },
+  "shaka-fleece-shorts": {
+   "name": "Shaka Wear Garment Dye Fleece Mens Shorts",
+   "source": "https://www.shakawear.com/products/garment-dye-fleece-mens-shorts",
+   "rows": {
+    "Waist": [
+     14,
+     15,
+     16,
+     17,
+     18
+    ],
+    "Outseam": [
+     18.75,
+     19.75,
+     19.75,
+     20.75,
+     21.75
+    ]
+   }
+  }
+ }
+}
