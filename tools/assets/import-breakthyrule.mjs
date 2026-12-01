@@ -19,6 +19,8 @@ const redo = new Set(redoAt >= 0 ? (argv.splice(redoAt, 2)[1] || '').split(',') 
 const source = path.resolve(argv[0] || path.join(process.env.HOME, 'Downloads/breakthyrule'));
 const outRoot = path.join(root, 'images/breakthyrule');
 const IMAGE = /\.(png|jpe?g|heic)$/i;
+// Pieces the owner took off the site for good: never imported again, even if they are still in the source folder.
+const REMOVED = new Set(['chronic-masturbator']);
 
 const sets = [
   { key: 'graphics', dir: 'GRAPHICS', thumb: 360, full: 1400, quality: 82 },
@@ -58,7 +60,7 @@ await run('swiftc', ['-O', path.join(root, 'tools/assets/oriented-resize.swift')
 const manifest = {};
 for (const set of sets) {
   const dir = path.join(source, set.dir);
-  const files = (await readdir(dir)).filter(f => IMAGE.test(f) && !f.startsWith('.')).sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
+  const files = (await readdir(dir)).filter(f => IMAGE.test(f) && !f.startsWith('.') && !REMOVED.has(slug(f))).sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
   await mkdir(path.join(outRoot, set.key, 'thumb'), { recursive: true });
   await mkdir(path.join(outRoot, set.key, 'full'), { recursive: true });
   const used = new Set(), entries = [];
