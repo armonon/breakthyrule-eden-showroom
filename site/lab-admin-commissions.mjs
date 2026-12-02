@@ -6,7 +6,7 @@ const h = (tag, props = {}, ...kids) => { const n = Object.assign(document.creat
 const money = c => c == null ? '—' : '$' + (c / 100).toFixed(2);
 const label = id => STATUSES.find(s => s[0] === id)?.[1] || id;
 let engine = null;
-const loadEngine = () => engine ||= import('/site/form/form-fabric.mjs?v=1').catch(() => null);
+const loadEngine = () => engine ||= import('/site/form/form-fabric.mjs?v=2').catch(() => null);
 
 /** A pattern sheet: every piece's sewing line at 1:1 in millimetres, with its name, cut count, seam allowance and grainline. */
 export async function patternSvg(project) {
