@@ -422,6 +422,8 @@
    if(target.bot&&meta.kind!=='zone')flashBot(target,shielded>0&&a<=0?'shield':'body');
    if(target.bot&&a>0){target.flinchT=Math.min(.42,(meta.head?.25:.14)+a/120);target.flinchZone=meta.zone||'chest';} // a hit rocks them back for a moment
    if(target.armor>0&&!raw&&a>0){const absorb=Math.min(target.armor,a*.65);target.armor-=absorb;a-=absorb;}
+   // Some hits hurt but never finish anyone (an explosive round's burst): they leave at least 1 health.
+   if(meta.nonlethal&&target.hp-a<1)a=Math.max(0,target.hp-1);
    target.hp-=a;target.lastHurt=clock;
    if(target===player&&!godMode)bloodHit=Math.min(1,bloodHit+a/45+shielded/160+(a>0?.12:0));
    if(target.bot){target.seen=attacker&&attacker!==target?attacker:target.seen;if(target.state!=='fight'&&attacker&&attacker!==target){target.state='fight';target.target=attacker;target.aimT=target.reaction*.5;}
@@ -1695,7 +1697,11 @@
     // Rockets and C4 take buildings apart: ten rockets bring one down. A grenade knocks a chunk out (about 2 m) and
     // fourteen bring one down.
     if(opts.weapon==='grenade')ruinBlast(p,radius*.75,dmg*1.5,10/14);else if(opts.weapon==='round')ruinBlast(p,radius*.8,240,0);else ruinBlast(p,radius*.85,dmg*1.8,null);
-    for(const dr of doors){const dd=Math.hypot(dr.x-p.x,dr.z-p.z);if(dd<radius+1)smashDoor(dr,new T.Vector3(dr.x-p.x,0,dr.z-p.z),9*(1-dd/(radius+1))+3);}if(attendant&&attendant.pos.distanceTo(p)<radius)hurtAttendant(dmg);for(const c of combatants()){if(opts.weapon==='round'&&c===player)continue;const d=posOf(c).distanceTo(p);if(d<radius&&los(p.clone().add(new T.Vector3(0,.4,0)),eyeOf(c))){const dir=posOf(c).clone().sub(p).setY(0);if(dir.lengthSq()<1e-4)dir.set(rand(-1,1),0,rand(-1,1));dir.normalize();
+    for(const dr of doors){const dd=Math.hypot(dr.x-p.x,dr.z-p.z);if(dd<radius+1)smashDoor(dr,new T.Vector3(dr.x-p.x,0,dr.z-p.z),9*(1-dd/(radius+1))+3);}if(attendant&&attendant.pos.distanceTo(p)<radius)hurtAttendant(dmg);for(const c of combatants()){const direct=opts.weapon==='round'&&c===opts.target,d=direct?0:posOf(c).distanceTo(p);if(direct||d<radius&&los(p.clone().add(new T.Vector3(0,.4,0)),eyeOf(c))){const dir=posOf(c).clone().sub(p).setY(0);if(dir.lengthSq()<1e-4)dir.set(rand(-1,1),0,rand(-1,1));dir.normalize();
+     // Explosive rounds (The Refiner's Fire): the burst hurts anyone in reach, the shooter too, but never kills; a
+     // direct hit throws its target through the air.
+     if(opts.weapon==='round'){if(direct&&opts.dir){dir.copy(opts.dir).setY(0);if(dir.lengthSq()<1e-4)dir.set(1,0,0);dir.normalize();}
+      damage(c,dmg*(direct?1.4:Math.pow(1-d/radius,1.2)),player,{weapon:'c4',blast:true,dir:dir.clone(),nonlethal:true});launch(c,dir,direct?1:1-d/radius,direct?1.6:opts.throw??1);continue;}
      damage(c,dmg*Math.pow(1-d/radius,1.2),player,{weapon:opts.weapon==='rocket'?'rocket':'c4',blast:true,dir:dir.clone()});launch(c,dir,1-d/radius,opts.throw??1);}}},
    inspect:()=>({active,phase,clock:+clock.toFixed(1),alive:combatants().length,event:event&&{kind:event.kind,label:event.label},night:+nightLevel().toFixed(2),attendant:attendant&&{x:+attendant.pos.x.toFixed(1),z:+attendant.pos.z.toFixed(1),stunned:clock<attendant.stunUntil},pages:player?pagesOf(player):0,power:player?.power||0,pageState:pages.map(pg=>pg.state),delivered:pages.filter(pg=>pg.state==='delivered').length,pinged:pinged?nameOf(pinged):null,watcher:attendant&&{mode:attendant.mode,page:attendant.page?attendant.page.i:null,x:+attendant.pos.x.toFixed(1),z:+attendant.pos.z.toFixed(1)},templeOpen:templeOpen(),soul:!!player?.soul,nextEvent:+(nextEventAt-clock).toFixed(1),pads:pads.length,player:player&&{alive:player.alive,stomps:player.stomps||0,rams:player.rams||0,score:player.score||0,deaths:player.deaths||0,hp:Math.round(player.hp),shield:Math.round(player.shield),armor:Math.round(player.armor),garment:player.garment?.name||null,heals:player.heals,kills:player.kills},
     cash:window.EdenWallet?.get(),bots:bots.map(b=>({kind:b.kind,dressed:!!b.dressed,name:b.name,score:b.score||0,kills:b.kills||0,alive:b.alive,hp:Math.round(b.hp),shield:Math.round(b.shield),down:+(b.model.motion?.downAmount?.()||0).toFixed(2),state:b.state,weapon:b.weapon,armor:b.armor,x:+b.root.position.x.toFixed(1),z:+b.root.position.z.toFixed(1)})),

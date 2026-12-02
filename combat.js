@@ -706,12 +706,12 @@
   function refine(id){const r=refined[id]||(refined[id]={tier:0,gift:null});if(r.tier>=REFINE_MAX)return null;r.tier++;
    if(r.tier===REFINE_MAX&&!['rocket','axe','c4','fists'].includes(id))r.gift=GIFTS[Math.floor(Math.random()*GIFTS.length)];hud.update();return {...r};}
   // An explosive round: a small burst where it lands (people within reach, and a chip out of a landmark).
-  function burst(p){
+  function burst(p,target=null,dir=null){
    spawn({map:tx.soft,additive:true,pos:p.clone(),life:.08,size:[.5,.9],color:0xfff0c8,color1:0xff8a30});
    spawnFlip('explosion01',{groundY:groundAt(p.x,p.z,p.y+1),soft:.5,pos:p.clone().add(new T.Vector3(0,.35,0)),size:[1.2,1.5],life:1.1,curve:.8,glow:true,glowGain:1.2,vel:new T.Vector3(0,.4,0),rise:.2});
    for(let i=0;i<10;i++)spawn({map:tx.soft,additive:true,pos:p,vel:new T.Vector3(rand(-1,1),rand(.2,1.3),rand(-1,1)).normalize().multiplyScalar(rand(3,8)),life:rand(.2,.6),size:[.05,.015],color:0xffd27a,color1:0xff4a00,gravity:9.8,drag:.6});
    const dist=camera.position.distanceTo(p);sfx.boom(p,dist+18);look.shake=Math.max(look.shake,clamp(.5-dist/30,0,.5));
-   o.onExplosion?.(p,2.4,30,{player:true,weapon:'round',throw:.25});requestFrame();
+   o.onExplosion?.(p,2.4,30,{player:true,weapon:'round',throw:.25,...(target?{target}:{}),...(dir?{dir:dir.clone()}:{})});requestFrame();
   }
 
   /* ------------------------------------------------------------ C4 */
@@ -1308,7 +1308,7 @@
     const range=w.range||160,fl=flight(origin,dir,range,w,gift==='laser'),h=fl.h,ch=fl.ch,showTracer=gift==='laser'&&i<(w.id==='pump'?3:1)||i===0&&(BF.tracerEvery[w.id]??1)>0&&shotCount%(BF.tracerEvery[w.id]||1)===0||w.id==='pump'&&i<2;
     // A round with a long way to go lands when it gets there (and has dropped on the way).
     const land=()=>{
-    if(ch){stats[ch.head?'headHits':'bodyHits']++;const dmg=w.dmg*refineMult(w.id)*(isTrue?1.25:1)*(ch.head?(w.id==='sniper'?2.5:1.8):1)*(w.id==='pump'?clamp(1.25-ch.distance/30,.35,1.1):1)*falloff(w.id,fl.distance);if(gift==='explosive'&&i===0)burst(ch.point.clone());const r=ch.apply(dmg,{head:ch.head,isTrue,weapon:w.id});if(r?.killed)stats.kills++;bloodPuff(ch.point,dir);hud.hitmarker(isTrue||ch.head,r?.killed,ch.head);
+    if(ch){stats[ch.head?'headHits':'bodyHits']++;const dmg=w.dmg*refineMult(w.id)*(isTrue?1.25:1)*(ch.head?(w.id==='sniper'?2.5:1.8):1)*(w.id==='pump'?clamp(1.25-ch.distance/30,.35,1.1):1)*falloff(w.id,fl.distance);if(gift==='explosive'&&i===0)burst(ch.point.clone(),ch.c||null,dir);const r=ch.apply(dmg,{head:ch.head,isTrue,weapon:w.id,...(gift==='explosive'?{nonlethal:true}:{})});if(r?.killed)stats.kills++;bloodPuff(ch.point,dir);hud.hitmarker(isTrue||ch.head,r?.killed,ch.head);
      // The body answers: a meaty impact, a hit tick, and a grunt or a scream (one voice per shot, pellets included).
      if(!voiced){voiced=true;sfx.flesh(ch.point,ch.head,r?.killed);sfx.hitTick(ch.head,r?.killed);const v=voiceOf(ch.c);if(r?.killed)sfx.scream(ch.point,v,ch.c?.kind);else if(!ch.c||lastTime-(lastPain.get(ch.c)??-9)>.4){sfx.pain(ch.point,v,dmg,ch.c?.kind);if(ch.c)lastPain.set(ch.c,lastTime);}}if(r?.killed){state.hitStop=.06;o.hitStop?.(70);look.shake=Math.max(look.shake,.2);}else if(ch.head)o.hitStop?.(28);return;}
     if(h){impact(h,fl.dir,(w.id==='pump'?.45:1)*(isTrue?2:1),isTrue);if(gift==='explosive'&&i===0)burst(h.point.clone().addScaledVector(fl.dir,-.15));}};
