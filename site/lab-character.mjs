@@ -7,9 +7,9 @@ const SCRIPTS = ['/movement-state.js', '/assets/character-human-base.js', '/asse
   '/character-details.js', '/character-human-proxies.js', '/character-anim.js', '/character-motion.js', '/character-rocketbox.js',
   '/character-recipe.js', '/character-wardrobe.js', '/character-look.js', '/character-ara.js', '/character-model.js'];
 // Fitting pose: arms 23° out, as on Form's own fitting body, so the drape that starts on Form's body carries over cleanly.
-// Arms long enough to hang past the hip joints would put the hands in the path of a loose hem or a skirt (it snags,
-// tears open and flares), so those swing out: 30° for tops (long sleeves still follow the arm out of Form's pose; at 40°
-// they were left hanging) and 40° for legwear (a skirt clears the hands).
+// Arms long enough to hang past the hip joints would put the hands in the path of a loose hem or a skirt (it snags and
+// flares), so those swing out: 30° for tops and dresses (long sleeves still follow the arm out of Form's pose; at 40°
+// they were left hanging) and 40° for legwear (trousers and skirts on a tall slim body measured cleaner).
 const FORM_ARM_ANGLE = 23 * Math.PI / 180, LONG_ARM_TOP = 30 * Math.PI / 180, LONG_ARM_LEGWEAR = 40 * Math.PI / 180, ARM_LONG_BELOW = 0; // metres
 export const LOWER_BODY_MATERIALS = /sweatpants|jeans|cargo|trousers|pants|uniform|denim|belt|cord|band/i;
 let loading = null;
@@ -98,6 +98,7 @@ export function fitCharacter(T, model, { legwear = false } = {}) {
   let angle = FORM_ARM_ANGLE;
   { const u = wp(bone('upperarm01.L')), l = wp(bone('lowerarm01.L')), w = wp(bone('wrist.L')), hip = wp(bone('upperleg01.L'));
     if (u && l && w && hip) { const reach = (u.distanceTo(l) + l.distanceTo(w)) * Math.cos(FORM_ARM_ANGLE), below = hip.y - (u.y - reach); model.armBelowHip = below; if (below > ARM_LONG_BELOW) angle = legwear ? LONG_ARM_LEGWEAR : LONG_ARM_TOP; } }
+  model.fitArmDeg = angle * 180 / Math.PI;
   // Straighten the elbows and swing each arm out to Form's A-pose, in world space then back into the bone's frame.
   for (const side of ['L', 'R']) {
     const upper = bone('upperarm01.' + side), lower = bone('lowerarm01.' + side), wrist = bone('wrist.' + side);

@@ -11,11 +11,12 @@ import { loadCharacterSystem, savedCharacter, randomCharacter, buildCharacter, f
 
 const LOWER_GARMENTS = new Set(['shorts', 'trousers', 'skirt', 'dress']);
 /**
- * Which build of a real character a garment kind is fitted on: legwear on the character wearing the starter top
- * (`top`), and every lower garment (dresses too) with long arms swung wider, clear of the skirt (`wide`). A block is cut
- * to the measurements of the same build it drapes on.
+ * Which build of a real character a garment kind is fitted on: legwear (shorts, trousers, skirt) on the character
+ * wearing the starter top, with long arms swung wider (`top`, `wide`); tops and dresses on the bare torso. A block is
+ * cut to the measurements of the same build it drapes on.
  */
-export function bodyVariant(kind) { return { top: LOWER_GARMENTS.has(kind) && kind !== 'dress', wide: LOWER_GARMENTS.has(kind) }; }
+const INSEAM_CAP = .45; // of height, for the fitting body under tops and dresses
+export function bodyVariant(kind) { const legwear = LOWER_GARMENTS.has(kind) && kind !== 'dress'; return { top: legwear, wide: legwear }; }
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const cache = new Map();
@@ -302,6 +303,14 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
     if (body.kind === 'real') showLowerBody(body.model, true);
     const field = body.kind === 'real' && legs ? body.legsCollider : body.collider;
     if (!project.pieces.length || !project.seams.length) { onStatus(project.pieces.length ? 'Sew the pieces together to drape them: draw more pieces or press Auto-sew.' : 'Draw a piece to begin.'); render(); return; }
+    // Tops and dresses first settle on Form's fitting body, built from these measurements. On a long-legged character
+    // (inseam near half the height) that body's legs part high enough for a skirt to drop between them, and it stays
+    // trapped there when the body turns into the character: the fitting body gets an ordinary inseam instead (legwear,
+    // which fits the legs, keeps the real one; the pattern itself is not changed).
+    if (body.kind === 'real' && !wantsTop && project.avatar?.inseam && project.avatar?.height) {
+      const cap = Math.round(project.avatar.height * (window.labInseamCap ?? INSEAM_CAP));
+      if (project.avatar.inseam > cap) project = { ...project, avatar: { ...project.avatar, inseam: cap } };
+    }
     onStatus('Cutting and sewing the pattern…');
     await new Promise(r => setTimeout(r, 0));
     try {

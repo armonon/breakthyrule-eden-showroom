@@ -31,7 +31,7 @@ The Make tab and Design's **On your model** view share one fitting room (`site/l
 
 - **Your model** is the visitor's Eden character, built in the Lab exactly as the showroom builds it
   (`site/lab-character.mjs` loads the same character scripts; the character is read from localStorage
-  `eden-character-worn-v2-*` / `eden-character-draft-v2-*`). It is posed to Form's fitting A-pose (arms 23° out; when the arms are long enough to hang past the hip joints, 30° for tops and 40° for legwear),
+  `eden-character-worn-v2-*` / `eden-character-draft-v2-*`). It is posed to Form's fitting A-pose (arms 23° out; when the arms are long enough to hang past the hip joints, 30° for tops and dresses and 40° for legwear),
   rotated into Form's frame (Z up, facing −Y), tape-measured from horizontal slices of the posed skin (chest, waist, hip,
   neck, shoulder span, crotch height for the inseam; `measureBody`), shoulder-aligned with Form's layout body (±5 cm),
   and its skin is the cloth's collision surface (Form's `buildAvatarMeshSdf`, 96 cells). Tops collide with skin plus the
@@ -73,13 +73,17 @@ character's) and sleeves past the wrist; the hem snagged between the legs and sp
 flat pattern and ends long sleeves 3 cm short of the arm length (wrist bone), scaling only below the waist / sleeve cap
 so the shapes keep their lines. Only blocks are adjusted, never pieces the visitor draws. Curve handles are moved with the
 outline, so necklines and armholes keep their curves. The fitting pose holds the arms at Form's 23°, except when the
-wrists would hang below the hip joints (long arms, measured from the skeleton before posing): then 30° for tops and 40° for
-legwear, so the hands stay clear of a loose hem or a skirt (at 23° and 30° they tore a dress open at the hips; at 40° a
-hoodie's long sleeves stayed at Form's angle and the arms came out through them; 30° for every body made a heavy body's
-tee catch at the lower back). Each garment kind is fitted on its own build of the character
-(`bodyVariant` in `site/lab-fitting.mjs`: legwear wears the starter top; lower garments, dresses included, use the wide
-arms), and a block is cut to the measurements of that same build: a dress cut to another build of the same character
-(6 mm apart across the shoulders) tore open at the hips. Crewneck and long sleeve are the hoodie's body
+wrists would hang below the hip joints (long arms, measured from the skeleton before posing): then 30° for tops and dresses and
+40° for legwear, so the hands stay clear of a loose hem (at 40° a hoodie's long sleeves stayed at Form's angle and the
+arms came out through them; 30° for every body made a heavy body's tee catch at the lower back). Each garment kind is fitted on its own build of the character
+(`bodyVariant` in `site/lab-fitting.mjs`: legwear wears the starter top and uses the wide arms; tops and dresses use the
+bare torso), and a block is cut to the measurements of that same build.
+
+Tops and dresses first settle on Form's fitting body built from the character's measurements; on a long-legged
+character (inseam near half the height) that body's legs parted high enough for a dress's skirt to drop between them,
+and it stayed trapped there when the body turned into the character (a dress torn open at the hips at every arm angle).
+For tops and dresses the fitting body's inseam is capped at 45% of the height (`INSEAM_CAP`); legwear keeps the real
+inseam and the pattern is never changed. Crewneck and long sleeve are the hoodie's body
 and sleeves with the T-shirt's round neckline. Prints on the model are placed by their visible top edge (transparent
 margins trimmed): chest 3 in below the neckline, back 4 in below the back neck, never past 2 in above the hem.
 
