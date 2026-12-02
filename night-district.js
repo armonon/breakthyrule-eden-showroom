@@ -177,7 +177,7 @@ window.createNightDistrict=function(T,scene,{stone,leafMat,layout,reduced,prepar
    scene.traverse(o=>{if(!o.isMesh)return;o.receiveShadow=true;o.castShadow=!/bulb|sign|relief|glass/.test(o.name+o.material?.name);});
    if(phone)window.shrinkModelTextures?.(scene,{maxTextureSize:512,detailSize:256});
    window.edenMatrix?.surface(T,scene,{kind:'model',wash:OLD});window.edenBaked?.registerStatic(scene);if(prepareModel)await prepareModel(scene);else if(warmup)await warmup.prepare(scene);if(disposed){releaseModel(scene);return;}
-   showShell(shell,false);root.add(scene);window.edenMatrix?.form(T,scene,{duration:2.6,scene:root.parent});modelState[s.id]='model';loadedModels.set(s.id,{s,model,shell,scene});breaker?.attach(s,scene);
+   showShell(shell,false);root.add(scene);window.edenMatrix?.form(T,scene,{duration:2.6,scene:root.parent});modelState[s.id]='model';loadedModels.set(s.id,{s,model,shell,scene});breaker?.attach(s,scene);if(breaker&&!breaker.warmed)setTimeout(()=>breaker.warm(window.breakThyRuleShowroom?.renderer?.(),window.edenCamera,root.parent),500);
   }).catch(error=>{if(disposed)return;modelState[s.id]='fallback';console.warn(s.name+' model unavailable; keeping the procedural building',error);})
    .finally(()=>{modelInFlight=false;});
  }
@@ -215,10 +215,15 @@ window.createNightDistrict=function(T,scene,{stone,leafMat,layout,reduced,prepar
  function followDamage(st){
   const s=st.site,inside=W=>Math.abs(W[0]-s.x)<s.w/2+.6&&Math.abs(W[1]-s.z)<s.d/2+.6;
   original.walls??=walls.map(W=>W.slice());
-  const mine=original.walls.filter(inside),keep=walls.filter(W=>!inside(W)),C=breaker.C,pieces=[];
+  const mine=original.walls.filter(W=>inside(W)&&!W.ruinOf),keep=walls.filter(W=>!inside(W)&&W.ruinOf!==s.id),C=breaker.C,pieces=[];
   for(const W of mine){const long=W[2]>=W[3],len=long?W[2]:W[3],n=Math.max(1,Math.round(len/C));
    for(let i=0;i<n;i++){const t=-len/2+(i+.5)*len/n,x=W[0]+(long?t:0),z=W[1]+(long?0:t),col=breaker.column(s.id,x,z);
     const h=col?.gone?Math.min(W[4],col.top):W[4];if(h<.3)continue;pieces.push(long?[x,z,len/n,W[3],h]:[x,z,W[2],len/n,h]);}}
+  // Fallen sections are cover and footing: a wall to the height of each, and a surface on top to stand on.
+  const lying=breaker.ruins?.(s.id)||[];
+  for(const b of lying){const W=[(b.minX+b.maxX)/2,(b.minZ+b.maxZ)/2,Math.max(.4,b.maxX-b.minX),Math.max(.4,b.maxZ-b.minZ),b.top];W.ruinOf=s.id;pieces.push(W);}
+  for(let i=surfaces.length-1;i>=0;i--)if(surfaces[i].ruinOf===s.id)surfaces.splice(i,1);
+  for(const b of lying)surfaces.push({minX:b.minX,maxX:b.maxX,minZ:b.minZ,maxZ:b.maxZ,top:b.top,bottom:b.top-.4,roof:true,id:s.id,ruinOf:s.id});
   walls.splice(0,walls.length,...keep,...pieces);
   const F=ROOFS[s.id];
   if(F){if(!original.roofs.has(s.id))original.roofs.set(s.id,F.h.slice());const h0=original.roofs.get(s.id);

@@ -67,10 +67,18 @@
   function redraw(st){
    for(const e of st.meshes){let n=0;for(let j=0;j<e.cells.length;j++)if(!st.gone[e.cells[j]])n+=e.counts[j];if(n===e.shown)continue;
     const out=new e.full.constructor(n);let o=0;for(let j=0;j<e.cells.length;j++)if(!st.gone[e.cells[j]]){out.set(e.full.subarray(e.starts[j],e.starts[j]+e.counts[j]),o);o+=e.counts[j];}
-    e.mesh.geometry.setIndex(new T.BufferAttribute(out,1));e.shown=n;e.mesh.visible=n>0;}
+    e.mesh.geometry.setIndex(new T.BufferAttribute(out,1));e.shown=n;e.mesh.visible=n>0;
+    const damaged=n<e.full.length;
+    if(damaged&&!e.back&&![].concat(e.mesh.material).some(m=>m?.side===T.DoubleSide)){e.back=backOf(e.mesh.geometry,e.mesh);e.mesh.parent?.add(e.back);}
+    if(e.back){e.back.visible=damaged&&n>0;e.back.matrix.copy(e.mesh.matrix);}}
   }
   // ------------------------------------------------------------------ chunks: the building's own triangles, falling
-  const fragGeo=new T.BoxGeometry(1,1,1),fragMat=new T.MeshStandardMaterial({color:0xffffff,roughness:.95});
+  // Rubble: low stones (a squashed twenty-sided shape, flat-shaded), not boxes.
+  const fragGeo=new T.IcosahedronGeometry(.62,0).scale(1,.62,.85),fragMat=new T.MeshStandardMaterial({color:0xffffff,roughness:.95,flatShading:true});
+  // The models are shells: through a break you would see the inside of the wall and nothing behind it. Their back faces
+  // are drawn as dark broken stone instead (the same geometry, one shared material), so a break reads as thick wall.
+  const inner=new T.MeshStandardMaterial({color:0x2b2621,roughness:1,metalness:0,side:T.BackSide});inner.name='Broken stone (inside)';
+  const backOf=(geometry,owner)=>{const m=new T.Mesh(geometry,inner);m.name='Broken stone';m.raycast=noHit;m.userData.noHit=true;m.castShadow=false;m.receiveShadow=true;m.matrixAutoUpdate=false;m.matrix.copy(owner.matrix);return m;};
   const frags=new T.InstancedMesh(fragGeo,fragMat,MAX_FRAGS);frags.name='Landmark rubble';frags.raycast=noHit;frags.userData.noHit=true;frags.count=0;frags.frustumCulled=false;frags.instanceMatrix.setUsage(T.DynamicDrawUsage);
   frags.setColorAt(0,new T.Color());const fr=Array.from({length:MAX_FRAGS},()=>({p:new T.Vector3(),v:new T.Vector3(),r:new T.Euler(),s:0,t:0,rest:true}));let fragNext=0,fragsMoving=0;
   const dustTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),gr=g.createRadialGradient(32,32,2,32,32,31);gr.addColorStop(0,'rgba(200,190,170,.55)');gr.addColorStop(1,'rgba(200,190,170,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);return new T.CanvasTexture(c);})();
@@ -78,15 +86,15 @@
   function host(st){if(!holder){holder=new T.Group();holder.name='Landmark debris';}if(holder.parent!==st.scene.parent)st.scene.parent?.add(holder);if(frags.parent!==holder)holder.add(frags);return holder;}
   function chunk(st,cells,vel,spin,delay=0){
    if(!cells.length)return;
-   const set=new Set(cells),group=new T.Group(),inner=new T.Group(),parentInv=new T.Matrix4().copy(st.scene.parent.matrixWorld).invert();
+   const set=new Set(cells),group=new T.Group(),inside=new T.Group(),parentInv=new T.Matrix4().copy(st.scene.parent.matrixWorld).invert();
    const c=new T.Vector3();let minY=Infinity,maxY=-Infinity;for(const k of cells){centre(st,k,v);c.add(v);minY=Math.min(minY,v.y-C/2);maxY=Math.max(maxY,v.y+C/2);}c.divideScalar(cells.length).applyMatrix4(parentInv);
    let tris=0;
    for(const e of st.meshes){let n=0;for(let j=0;j<e.cells.length;j++)if(set.has(e.cells[j]))n+=e.counts[j];if(!n)continue;
     const idx=new e.full.constructor(n);let o=0;for(let j=0;j<e.cells.length;j++)if(set.has(e.cells[j])){idx.set(e.full.subarray(e.starts[j],e.starts[j]+e.counts[j]),o);o+=e.counts[j];}
     const g=new T.BufferGeometry();for(const [name,a] of Object.entries(e.mesh.geometry.attributes))g.setAttribute(name,a);g.setIndex(new T.BufferAttribute(idx,1));
-    const piece=new T.Mesh(g,e.mesh.material);piece.raycast=noHit;piece.userData.noHit=true;piece.matrixAutoUpdate=false;piece.matrix.multiplyMatrices(parentInv,e.mesh.matrixWorld);piece.castShadow=e.mesh.castShadow;inner.add(piece);tris+=n/3;}
-   if(!inner.children.length)return;
-   group.position.copy(c);inner.position.copy(c).negate();group.add(inner);host(st).add(group);
+    const piece=new T.Mesh(g,e.mesh.material);piece.raycast=noHit;piece.userData.noHit=true;piece.matrixAutoUpdate=false;piece.matrix.multiplyMatrices(parentInv,e.mesh.matrixWorld);piece.castShadow=e.mesh.castShadow;inside.add(piece);const b=backOf(g,piece);inside.add(b);tris+=n/3;}
+   if(!inside.children.length)return;
+   group.position.copy(c);inside.position.copy(c).negate();group.add(inside);host(st).add(group);
    // Where it lands: the ground, or the top of what still stands under it.
    let land=0;for(const k of cells){const ix=k%st.NX,iz=Math.floor(k/(st.NX*st.NY));for(let iy=st.NY-1;iy>=0;iy--){const kk=ix+st.NX*(iy+st.NY*iz);if(st.solid[kk]&&!st.gone[kk]&&!set.has(kk)){centre(st,kk,v);if(v.y+C/2<minY+.01)land=Math.max(land,v.y+C/2);break;}}}
    chunks.push({st,group,vel:vel.clone(),spin:spin.clone(),delay,bottom:c.y-(minY-st.scene.parent.matrixWorld.elements[13]),land,cells:cells.length,tris,size:Math.max(C,(maxY-minY))});
@@ -108,7 +116,7 @@
    for(let j=0;j<n;j++){const f=fr[fragNext];const slot=fragNext;if(!f.rest&&f.s)fragsMoving--;fragNext=(fragNext+1)%MAX_FRAGS;frags.count=Math.max(frags.count,fragNext||MAX_FRAGS);
     f.p.set(p.x+(Math.random()-.5)*k.size,Math.max(k.land,p.y-k.bottom)+.2+Math.random()*.6,p.z+(Math.random()-.5)*k.size);
     f.v.set((Math.random()-.5)*4,1.5+Math.random()*3.5,(Math.random()-.5)*4).addScaledVector(k.vel,.25);f.r.set(Math.random()*3,Math.random()*3,Math.random()*3);f.s=.1+Math.random()*.3*(k.cells>3?1.25:1);f.t=0;f.rest=false;fragsMoving++;
-    frags.setColorAt(slot,tint.copy(k.st.color).multiplyScalar(.45+Math.random()*.3));}
+    frags.setColorAt(slot,tint.copy(k.st.color).multiplyScalar(.3+Math.random()*.22));}
    if(frags.instanceColor)frags.instanceColor.needsUpdate=true;
   }
   function puff(x,y,z,size){
@@ -144,6 +152,15 @@
     (root.requestIdleCallback||setTimeout)(go,{timeout:3000});
    },
    detach(id){const st=sites.get(id);if(st)st.scene=null;},
+   // Build the shaders for rubble, dust and broken stone now (while a landmark loads), not on the first blast's frame.
+   warm(renderer,camera,scene){
+    if(api.warmed||!renderer?.compile||!camera||!scene)return;api.warmed=true;
+    const g=new T.Group();g.position.copy(camera.position).add(new T.Vector3(0,-500,0));
+    const box=new T.Mesh(new T.BoxGeometry(.01,.01,.01),inner);g.add(box);frags.count=1;frags.setMatrixAt(0,new T.Matrix4());g.add(frags);
+    puff(0,0,0,.01);const d=dust[0];if(d){d.sprite.material.opacity=.01;g.add(d.sprite);}
+    scene.add(g);try{renderer.compile(scene,camera);}catch{}
+    scene.remove(g);g.remove(frags);if(d){d.t=d.life;d.sprite.material.opacity=0;g.remove(d.sprite);}frags.count=0;box.geometry.dispose();
+   },
    // A blast at `p` (world): cells within `radius` lose power*(1-d/r)^1.3; what goes flies outward, what loses its
    // support falls. Returns the number of cells that went.
    blast(p,radius,power,{strike=null}={}){
@@ -179,13 +196,14 @@
      if(k.group.position.y-k.bottom<=k.land){
       // Big sections come to rest as what they are, pieces of the building lying on their side; small ones shatter.
       if(k.cells>=5&&!k.blown){chunks.splice(i,1);k.group.position.y=k.land+k.bottom*.55;k.group.quaternion.multiply(q.setFromEuler(new T.Euler((Math.random()-.5)*.6,0,(Math.random()-.5)*.6)));
-       ruins.push(k);while(ruins.length>MAX_RUINS){const old=ruins.shift();shatterGroup(old);}
+       k.group.updateMatrixWorld(true);k.box=new T.Box3().setFromObject(k.group);
+       ruins.push(k);while(ruins.length>MAX_RUINS){const old=ruins.shift();shatterGroup(old);if(old.st!==k.st)onChange?.(old.st);}onChange?.(k.st);
        const p=k.group.position;puff(p.x,k.land+.4,p.z,Math.min(6,1.8+k.cells*.3));sound?.('crash',[p.x,p.y,p.z],{size:k.cells});hurt?.(p.x,k.land,p.z,k.size*.7+.6,Math.min(140,25+k.cells*14));spray(k,Math.round(k.cells*.6));draw?.();}
       else shatter(i);}}
     if(fragsMoving){for(let i=0;i<frags.count;i++){const f=fr[i];if(f.rest)continue;f.t+=dt;f.v.y-=9.8*dt;f.p.addScaledVector(f.v,dt);f.r.x+=f.v.z*dt;f.r.z-=f.v.x*dt;
       if(f.p.y<f.s/2){f.p.y=f.s/2;f.v.y=Math.abs(f.v.y)>1.5?-f.v.y*.3:0;f.v.x*=.6;f.v.z*=.6;if(!f.v.y&&f.v.lengthSq()<.05){f.rest=true;fragsMoving--;}}
       if(f.t>5&&!f.rest){f.rest=true;fragsMoving--;}
-      m4.compose(f.p,q.setFromEuler(f.r),w.set(f.s,f.s*.7,f.s*.85));frags.setMatrixAt(i,m4);}
+      m4.compose(f.p,q.setFromEuler(f.r),w.set(f.s,f.s,f.s));frags.setMatrixAt(i,m4);}
      frags.instanceMatrix.needsUpdate=true;}
     for(const d of dust){if(d.t>=d.life)continue;d.t+=dt;const a=d.t/d.life;d.sprite.material.opacity=Math.sin(Math.min(1,a)*Math.PI)*.9;d.sprite.scale.setScalar(d.size*(.6+a*1.4));d.sprite.position.y+=dt*.25;if(d.t>=d.life)d.sprite.material.opacity=0;}
    },
@@ -209,6 +227,8 @@
     return had?{top,gone}:null;},
    lostFraction(id){const st=sites.get(id);if(!st?.ready)return 0;let s=0,g=0;for(let k=0;k<st.N;k++)if(st.solid[k]){s++;if(st.gone[k])g++;}return s?g/s:0;},
    site:id=>sites.get(id)||null,
+   // Fallen sections lying near a landmark, as world boxes (for cover and footing): [{minX,maxX,minZ,maxZ,top}].
+   ruins:id=>ruins.filter(k=>k.st.id===id&&k.box).map(k=>{const b=k.box,sx=(b.max.x-b.min.x)*.12,sz=(b.max.z-b.min.z)*.12;return {minX:b.min.x+sx,maxX:b.max.x-sx,minZ:b.min.z+sz,maxZ:b.max.z-sz,top:Math.max(.3,b.max.y*.85)};}),
    meshes:id=>{const st=sites.get(id);return st?.ready?st.meshes.map(e=>({name:e.mesh.name,shown:e.shown/3,full:e.full.length/3,visible:e.mesh.visible,inScene:!!e.mesh.parent?.parent,drawIndex:e.mesh.geometry.index?.count/3})):null;},
    inspect:()=>({sites:[...sites.values()].map(st=>({id:st.id,ready:!!st.ready,strikes:+(st.strikes||0).toFixed(2),cells:st.ready?st.solid.reduce((a,b)=>a+b,0):0,gone:st.ready?st.gone.reduce((a,b)=>a+(b?1:0),0):0})),chunks:chunks.length,ruins:ruins.length,falling:chunks.filter(k=>k.delay<=0).length,fragments:frags.count,fragsMoving,dust:dust.filter(d=>d.t<d.life).length,limits:{chunks:MAX_CHUNKS,fragments:MAX_FRAGS}}),
   };
