@@ -291,6 +291,8 @@
 
   // Halo-style shields: hits drain the recharging shield first, then armour soaks part of the rest, then health.
   // The night zone ignores shields and armour. After SHIELD_DELAY seconds without damage the shield refills.
+  // A generated sound (assets/audio/sfx) by group name; false when it has not been recorded.
+  const snd=(key,pos=null,gain=1,opts={})=>window.btrSfx?.(key,{pos,gain,...opts})||false;let sndDark=null;
   function chime(freqs,gain=.08,step=.07){try{const ac=chime.ac||=new (window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')return;const t=ac.currentTime;
    freqs.forEach((f,i)=>{const o2=ac.createOscillator(),g=ac.createGain();o2.type='triangle';o2.frequency.value=f;g.gain.setValueAtTime(0,t+i*step);g.gain.linearRampToValueAtTime(gain,t+i*step+.01);g.gain.exponentialRampToValueAtTime(.0001,t+i*step+.22);o2.connect(g);g.connect(ac.destination);o2.start(t+i*step);o2.stop(t+i*step+.25);});}catch{}}
   // How hard a killing or heavy blow throws a body, by weapon.
@@ -372,7 +374,7 @@
   // thrown off balance and a counter opens; blocked, only chip damage gets through; a guard that gives way takes it all.
   function botStrike(b,m,weapon){
    if(!b.alive||!b.target?.alive||phase!=='live')return;
-   const tp=posOf(b.target);if(tp.distanceTo(b.root.position)>m.reach)return;
+   const tp=posOf(b.target);if(tp.distanceTo(b.root.position)>m.reach)return;if(b.kind==='zombie'||b.kind==='order')snd(b.kind+'-attack',b.root.position,.8);
    const meta={weapon,tier:m.tier,dir:tp.clone().sub(b.root.position).setY(0).normalize()};
    if(b.target!==player){damage(b.target,m.damage,b,meta);return;}
    const M=window.EdenMelee,g=combat.guard?.(),look=camera.getWorldDirection(new T.Vector3()).setY(0).normalize();
@@ -443,6 +445,10 @@
     attacker.kills++;attacker.score=(attacker.score||0)+(target.K?.points??POINTS.kill)+(meta.head?POINTS.head:0)+(meta.finisher?POINTS.finisher:0);if(meta.finisher&&attacker===player)setTimeout(()=>announce(`FINISHER · +${POINTS.finisher}`),700);
     attacker.multi=clock-(attacker.lastKillT??-9)<4?(attacker.multi||1)+1:1;attacker.lastKillT=clock;attacker.streak=(attacker.streak||0)+1;
     const call=SPREES[attacker.streak]||STREAKS[Math.min(4,attacker.multi)];
+    // Blows and blasts bring the victim's own death sound (bullets do in combat.js); a stinger under the big calls.
+    if(target.bot&&(meta.tier||meta.blast||meta.weapon==='axe'||meta.weapon==='melee'||meta.weapon==='takedown')){const p=posOf(target);snd(target.kind==='zombie'?'zombie-death':target.kind==='order'?'order-death':'death-m',p,.9);if(meta.weapon==='axe')snd('axe-hit',p,.8);}
+    if(target.bot)snd('body-fall',posOf(target),.55,{delay:.45,optional:true});
+    if(attacker===player){if(SPREES[attacker.streak]){snd('stinger-spree',null,.45);snd('crowd-roar',null,.3,{delay:.3});}else if(attacker.multi>=2)snd('stinger-kill',null,.35);}
     if(attacker===player)window.btrAnnouncer?.kill({multi:attacker.multi,streak:attacker.streak,head:!!meta.head,finisher:!!meta.finisher,kind:target.kind||'rival',weapon:meta.weapon});
     if(call){if(attacker===player)announce(call);else if(SPREES[attacker.streak])pushFeed(`${nameOf(attacker)} <i>${call}</i>`);}
     // A kill that matters gets the set-piece camera (cine-camera.js): a finisher, a triple kill or more, a spree.
@@ -550,7 +556,7 @@
   function tintBot(b){/* garments read as a colour band on the torso */const col=new T.Color().setHSL(Math.random(),.35,.5);b.model.root.traverse(n=>{if(n.isMesh&&n.material?.name==='shirt'){n.material=n.material.clone();n.material.color.copy(col);}});}
 
   function openChest(c,by){
-   if(c.open||c.dropping)return;if(by===player)o.onPlayerAction?.('chestOpen');c.open=true;c.openT=clock;
+   if(c.open||c.dropping)return;snd('chest-open',c.pos,.8);if(by===player)o.onPlayerAction?.('chestOpen');c.open=true;c.openT=clock;
    const n=1+(Math.random()<.55?1:0);let any=false;
    if(c.supply){for(const spec of [weighted(SUPPLY_TABLE),'medkit','armor',{ammo:'rifle'}]){const it=rollItem(spec);if(!it)continue;const a=rand(0,TAU);const l=dropItem(it,c.pos.x+Math.cos(a)*.2,c.pos.z+Math.sin(a)*.2,new T.Vector3(Math.cos(a)*rand(1.4,2.4),3.6,Math.sin(a)*rand(1.4,2.4)));l.y=c.pos.y+.5;l.group.position.y=l.y;}c.glow.visible=false;c.restockAt=Infinity;if(event?.kind==='supply'&&event.chest===c)endEvent(`${nameOf(by)} TOOK THE SUPPLY DROP`);return;}
    c.restockAt=clock+CHEST_RESTOCK;
@@ -716,9 +722,9 @@
 
   /* ---------------------------------------------------------------- player */
   function playerTake(l){
-   if(l.item.type!=='page')o.onPlayerAction?.('pickup');
+   if(l.item.type!=='page'){o.onPlayerAction?.('pickup');snd('loot-pickup',null,.5);}
    const it=l.item;const ars=combat.arsenal;
-   if(it.type==='page'){takePage(player,l);chime([784,1175],.07,.11);const n=pagesOf(player),inT=pages.filter(pg=>pg.state==='delivered').length;hud?.pageNote(it.page+1,(infoOf(it.page)?.title||'A lost page').toUpperCase(),`${n} CARRIED · ${inT}/${PAGE_COUNT} IN THE TEMPLE · ${nightLevel()>.5?'THE TEMPLE IS OPEN':'THE TEMPLE OPENS WITH THE WATCH'}`);hud.update();return;}
+   if(it.type==='page'){takePage(player,l);chime([784,1175],.07,.11);snd('page-pickup',null,.6);const n=pagesOf(player),inT=pages.filter(pg=>pg.state==='delivered').length;hud?.pageNote(it.page+1,(infoOf(it.page)?.title||'A lost page').toUpperCase(),`${n} CARRIED · ${inT}/${PAGE_COUNT} IN THE TEMPLE · ${nightLevel()>.5?'THE TEMPLE IS OPEN':'THE TEMPLE OPENS WITH THE WATCH'}`);hud.update();return;}
    if(it.type==='weapon'){
     const inv=ars.inspect();const guns=inv.owned.filter(id=>!['axe','c4'].includes(id));
     if(inv.owned.includes(it.weapon)&&(it.variant||null)!==(ars.variantOf?.(it.weapon)||null)){
@@ -739,7 +745,7 @@
   function useHeal(){
    if(!player?.alive||player.healing)return;const kind=player.heals.medkit&&player.hp<70?'medkit':player.heals.bandage&&player.hp<75?'bandage':player.heals.medkit&&player.hp<100?'medkit':null;
    if(!kind){toast(player.hp>=100?'FULL HEALTH':'NOTHING TO HEAL WITH');return;}
-   player.healing={kind,t:0,dur:kind==='medkit'?3.2:1.6};
+   player.healing={kind,t:0,dur:kind==='medkit'?3.2:1.6};snd('heal',null,.6);
   }
   function updatePlayer(dt){
    if(!player.alive)return;
@@ -805,7 +811,7 @@
    return off?[['rival',7]]:[['rival',lite?4:5],['agent',2],['order',3],['zombie',lite?3:6]];
   }
   function payKill(target,meta){
-   const W2=window.EdenWallet;if(!W2)return;const K=target.K||{},head=meta.head||meta.zone==='head';
+   const W2=window.EdenWallet;if(!W2)return;snd('cash',null,.35,{delay:.25});const K=target.K||{},head=meta.head||meta.zone==='head';
    const pay=Math.round((K.cash||100)*(head?1.5:1))+(meta.finisher?25:0);W2.add(pay,'kill');
    hud?.cash?.(`+${W2.format(pay)}${K.label?' · '+K.label:''}${head?' · HEAD':''}`);
   }
@@ -1024,7 +1030,7 @@
    const lm=pick(nearLandmarks());
    if(kind==='supply'){
     const x=lm.x+rand(-3,3),z=lm.z+lm.d/2+6,c=makeChest(x,z,rand(0,TAU));c.supply=true;c.dropping=true;c.group.position.y=c.pos.y+34;
-    event={kind,chest:c,until:clock+75,label:'SUPPLY DROP · '+lm.name.toUpperCase(),pos:c.pos.clone()};announce('SUPPLY DROP INBOUND · '+lm.name.toUpperCase());
+    event={kind,chest:c,until:clock+75,label:'SUPPLY DROP · '+lm.name.toUpperCase(),pos:c.pos.clone()};announce('SUPPLY DROP INBOUND · '+lm.name.toUpperCase());snd('supply-plane',null,.5);
    }else if(kind==='hill'){
     const pos=new T.Vector3(lm.x,0,lm.z+lm.d/2+6);event={kind,pos,r:6,until:clock+60,tick:0,ring:hillRing(pos),label:'HOLD THE HILL · '+lm.name.toUpperCase()};announce('HOLD THE HILL · '+lm.name.toUpperCase());
    }else{const t=leader();event={kind,target:t,until:clock+60,label:'BOUNTY · '+nameOf(t)};announce(t===player?'THERE IS A BOUNTY ON YOU':`BOUNTY ON ${nameOf(t)} · +${POINTS.bounty}`);}
@@ -1086,7 +1092,7 @@
   }
   const templeOpen=()=>nightLevel()>.5;
   function deliver(c){
-   const mine=pages.filter(pg=>pg.carrier===c);if(!mine.length)return;
+   const mine=pages.filter(pg=>pg.carrier===c);if(!mine.length)return;snd('page-deliver',c===player?null:posOf(c),.7);
    for(const pg of mine){pg.state='delivered';pg.carrier=null;pg.by=c;}
    const k=mine.length,in_=pages.filter(pg=>pg.state==='delivered').length;
    c.score=(c.score||0)+k*POINTS.page;c.delivered=(c.delivered||0)+k;
@@ -1155,7 +1161,7 @@
     if(d>1.1)a.pos.addScaledVector(to.normalize(),Math.min(d-1,sp*dt));
     if(d>.05)w.rotation.y=Math.atan2(to.x,to.z);
     if(a.mode==='hunt'&&a.target?.alive&&d<1.6&&a.hitT<=0&&level(a.target)){a.hitT=WATCHER.every;const t=a.target,dir=posOf(t).clone().sub(a.pos).setY(0).normalize();
-     damage(t,night?WATCHER.hitNight:WATCHER.hitDay,null,{kind:'attendant',blast:true,dir});chime([62,41],.16,.09);if(t===player)o.onImpact?.(a.pos,1.2);
+     damage(t,night?WATCHER.hitNight:WATCHER.hitDay,null,{kind:'attendant',blast:true,dir});chime([62,41],.16,.09);snd('watcher-roar',a.pos,1);if(t===player)o.onImpact?.(a.pos,1.2);
      if(t.alive&&pagesOf(t)){dropPages(t);if(t===player)announce('THE WATCHER TORE THE PAGES FROM YOU');}}
     if(a.mode==='fetch'&&a.fetch&&d<1.3){const pg=a.fetch;if(pg.state==='loose'&&pg.loot){removeLoot(pg.loot);pg.loot=null;pg.state='watcher';pg.carrier=null;a.page=pg;a.think=0;}a.fetch=null;}
     if(a.mode==='return'&&a.page&&d<1.3){const pg=a.page;placePage(pg,pg.home&&!pages.some(o2=>o2!==pg&&o2.loot&&o2.loot.pos.distanceTo(pg.home)<2.5)?pg.home:pageSpot(pg.i));a.page=null;a.think=0;pushFeed(`<i>THE WATCHER RETURNED PAGE ${pg.i+1}</i>`);}
@@ -1195,7 +1201,7 @@
      doors.push({g,end,lm,leaves,x:lm.x,z,brokenAt:0});}}
   }
   function smashDoor(d,dir,force=6){
-   if(d.leaves.every(l=>l.gone))return false;
+   if(d.leaves.every(l=>l.gone))return false;snd('door-smash',new T.Vector3(d.x,1,d.z),.9);
    for(const l of d.leaves){if(l.gone)continue;l.gone=true;const w=l.leaf.getWorldPosition(new T.Vector3());const q=l.leaf.getWorldQuaternion(new T.Quaternion());l.pivot.remove(l.leaf);root.add(l.leaf);l.leaf.position.copy(root.worldToLocal(w));l.leaf.quaternion.copy(q);
     l.debris={vel:dir.clone().setY(0).normalize().multiplyScalar(force*rand(.8,1.2)).add(new T.Vector3(l.side*rand(.5,1.5),rand(1.5,3),0)),spin:new T.Vector3(rand(-4,4),rand(-3,3),rand(-4,4)),t:0};}
    d.brokenAt=clock;chime([180,120,90],.12,.03);o.onImpact?.(new T.Vector3(d.x,0,d.z),.5);return true;
@@ -1564,6 +1570,12 @@
    if(phase==='countdown'){countdown-=dt;hud.count(Math.ceil(countdown));if(countdown<=0){phase='live';matchStart=clock;hud.count(0);hud.announce('GO · THE CACHE IS OPEN');}}
    updateZone(dt);updateNight(dt);updatePages(dt);updateHall(dt);updateEvent(dt);updateDoors(dt);bloodHit=Math.max(0,bloodHit-dt*.9);
    if(Math.floor(clock)!==Math.floor(clock-dt))restock();
+   // Once a second: something near you makes its noise (a zombie moans, the hooded chant, an agent's earpiece
+   // crackles, the Watcher breathes), and night falls with a swell.
+   if(player&&Math.floor(clock)!==Math.floor(clock-dt)){const q=posOf(player),near=bots.filter(b=>b.alive&&!b.hall&&['zombie','order','agent'].includes(b.kind)&&b.root.position.distanceToSquared(q)<1444);
+    if(near.length&&Math.random()<.28){const b=pick(near);snd(b.kind==='zombie'?'zombie-moan':b.kind==='order'?'order-chant':'agent-radio',b.root.position,b.kind==='agent'?.6:.85,{optional:true});}
+    if(attendant&&attendant.pos.distanceTo(q)<30&&Math.random()<.12)snd('watcher-near',attendant.pos,.9);
+    const dark=nightLevel()>.5;if(sndDark===false&&dark)snd('stinger-night',null,.45);sndDark=dark;}
    // The announcers (announcer.js) get a look at the match once a second: where you are, how you are, who is near.
    if(window.btrAnnouncer&&player&&Math.floor(clock)!==Math.floor(clock-dt)){const q=posOf(player),f=camera.getWorldDirection(new T.Vector3());window.btrAnnouncer.arenaTick({x:q.x,z:q.z,fx:f.x,fz:f.z,hp:player.hp,alive:!!player.alive&&!player.soul,live:phase==='live',night:nightLevel(),carried:pagesOf(player),delivered:pages.filter(pg=>pg.state==='delivered').length,watcher:attendant?attendant.pos.distanceTo(q):null,threats:bots.filter(b=>b.alive&&!b.hall).map(b=>[b.kind||'rival',b.root.position.x,b.root.position.z])});}
    if(player&&!player.alive&&player.respawnAt!=null){const left=player.respawnAt-clock;if(left<=0)respawnPlayer();else hud.count(Math.ceil(left));}

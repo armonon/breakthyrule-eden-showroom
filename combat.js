@@ -987,7 +987,7 @@
     remote:go((t,kind,pos)=>{if(recorded?.shot(kind,t,pos))return;const d=camera.position.distanceTo(pos),tt=t+d/343,far=clamp(d/120,0,1);const g=clamp(1.4-d/70,.12,1);
      noise(tt,{dur:kind==='sniper'?.3:.12,f0:lerp(5000,900,far),f1:200,gain:1.1*g,send:.9,pos});tone(tt,{f0:kind==='pump'||kind==='sniper'?100:150,f1:40,dur:.15,gain:.6*g,pos});
      if(d>25)noise(tt+.05,{dur:.6,f0:600,f1:120,gain:.25*g,send:1.2,pos});}),
-    hurt:go((t,a)=>{tone(t,{f0:120,f1:70,dur:.12,gain:Math.min(.5,a/60)});noise(t,{dur:.08,f0:700,f1:200,gain:Math.min(.6,a/50),send:.1});}),
+    hurt:go((t,a)=>{if(a>8&&Math.random()<.6)recorded?.play('pain-'+playerVoice(),{time:t,gain:.45});tone(t,{f0:120,f1:70,dur:.12,gain:Math.min(.5,a/60)});noise(t,{dur:.08,f0:700,f1:200,gain:Math.min(.6,a/50),send:.1});}),
     click:go((t,f=3200,g=.25)=>{if(recorded?.play((current?.id||'pistol')+'-mechanical',{time:t,gain:g}))return;noise(t,{dur:.012,type:'bandpass',f0:f,q:3,gain:g,send:.05});tone(t,{f0:f*.7,dur:.03,gain:g*.2,type:'triangle',send:0});}),
     rack:go((t,back)=>{if(recorded?.play((current?.id||'pistol')+'-mechanical',{time:t,gain:.5,pitch:back?.95:1.05}))return;noise(t,{dur:.06,type:'bandpass',f0:back?1300:1900,f1:back?700:2600,q:1.5,gain:.5,send:.1});noise(t+.055,{dur:.02,type:'bandpass',f0:3400,q:4,gain:.5,send:.05});}),
     dry:go(t=>{if(recorded?.play((current?.id||'pistol')+'-dry',{time:t,gain:.5}))return;noise(t,{dur:.01,type:'bandpass',f0:4200,q:6,gain:.3,send:0});}),
@@ -998,9 +998,9 @@
     // The hit tick (heard as the hitmarker): crisp on the body, a bright ping on the head, a low double hit on a kill.
     hitTick:go((t,head,kill)=>{tone(t,{f0:head?2600:1900,dur:.04,type:'triangle',gain:.22,send:0});if(head)tone(t+.03,{f0:3400,dur:.08,gain:.15,send:.05});if(kill){tone(t+.05,{f0:1250,f1:620,dur:.13,gain:.26,send:.1});tone(t,{f0:80,f1:40,dur:.2,gain:.5,send:0});}}),
     // Voices: a sawtooth throat through three vowel formants, vibrato and breath; each enemy has its own pitch.
-    pain:go((t,pos,seed=.5,dmg=15)=>{if(recorded?.play(seed<.5?'voice-a-pain':'voice-b-pain',{time:t,pos,gain:.65}))return;voiceAt(t,{pos,seed,dur:rand(.2,.32),f0:rand(200,240),f1:rand(130,160),gain:Math.min(.55,.25+dmg/60)});}),
-    scream:go((t,pos,seed=.5)=>{if(recorded?.play(seed<.5?'voice-a-death':'voice-b-death',{time:t,pos,gain:.9}))return;voiceAt(t,{pos,seed,dur:rand(.8,1.05),f0:rand(280,330),f1:rand(140,170),scream:true,gain:.7});}),
-    whoosh:go((t,heavy)=>{noise(t,{dur:heavy?.34:.24,type:'bandpass',f0:300,f1:heavy?1400:1800,q:1.2,gain:heavy?.7:.45,attack:.08,send:.1,curve:2});}),
+    pain:go((t,pos,seed=.5,dmg=15,kind=null)=>{const k=kind==='zombie'?pickKey(['zombie-attack']):kind==='agent'?pickKey(['agent-pain','pain-m']):seed>.75&&kind!=='order'?pickKey(['pain-f']):pickKey([seed<.4?'voice-a-pain':'voice-b-pain','pain-m']);if(k&&recorded.play(k,{time:t,pos,gain:.65}))return;if(recorded?.play(seed<.5?'voice-a-pain':'voice-b-pain',{time:t,pos,gain:.65}))return;voiceAt(t,{pos,seed,dur:rand(.2,.32),f0:rand(200,240),f1:rand(130,160),gain:Math.min(.55,.25+dmg/60)});}),
+    scream:go((t,pos,seed=.5,kind=null)=>{const k=kind==='zombie'?pickKey(['zombie-death']):kind==='order'?pickKey(['order-death','death-m']):seed>.75&&kind!=='agent'?pickKey(Math.random()<.25?['scream-f']:['death-f']):pickKey(Math.random()<.15?['scream-m']:[seed<.4?'voice-a-death':'voice-b-death','death-m']);if(k&&recorded.play(k,{time:t,pos,gain:.9}))return;if(recorded?.play(seed<.5?'voice-a-death':'voice-b-death',{time:t,pos,gain:.9}))return;voiceAt(t,{pos,seed,dur:rand(.8,1.05),f0:rand(280,330),f1:rand(140,170),scream:true,gain:.7});}),
+    whoosh:go((t,heavy)=>{if(recorded?.play(heavy?'whoosh-axe':'whoosh-punch',{time:t,gain:.55})){if(Math.random()<.35)recorded.play('grunt-attack-'+playerVoice(),{time:t,gain:.4});return;}noise(t,{dur:heavy?.34:.24,type:'bandpass',f0:300,f1:heavy?1400:1800,q:1.2,gain:heavy?.7:.45,attack:.08,send:.1,curve:2});}),
     wood:go((t,pos,p=1)=>{if(recorded?.play('wood',{time:t,pos,gain:p*.6}))return;tone(t,{f0:210,f1:120,dur:.12,gain:.6*p,type:'triangle',pos});noise(t,{dur:.08,f0:1800,f1:400,gain:.6*p,pos,send:.3});}),
     ding:go((t,pos,p=1)=>{if(recorded?.play('metal',{time:t,pos,gain:p*.65}))return;const base=rand(480,560);[[1,.32],[2.71,.16],[4.1,.09],[5.8,.05]].forEach(([m,g])=>tone(t,{f0:base*m,dur:1.4/m+.3,gain:g*Math.min(1.5,p),pos,send:.4}));noise(t,{dur:.01,type:'highpass',f0:4000,gain:.4,pos});}),
     dirt:go((t,pos,hard=false)=>{if(recorded?.play(hard?'stone':'dirt',{time:t,pos,gain:.5}))return;noise(t,{dur:.06,f0:1500,f1:300,gain:.25,pos,send:.1});}),
@@ -1010,17 +1010,23 @@
     stick:go((t,pos)=>{tone(t,{f0:140,f1:90,dur:.08,gain:.35,pos});noise(t,{dur:.04,f0:900,gain:.2,pos});}),
     beep:go(t=>{tone(t,{f0:2600,dur:.07,type:'square',gain:.08,send:0});tone(t+.11,{f0:2600,dur:.07,type:'square',gain:.08,send:0});}),
     arm:go(t=>{tone(t,{f0:1900,dur:.05,type:'square',gain:.05,send:0});}),
-    boom:go((t,pos,d)=>{const far=clamp(d/40,0,1),tt=t+d/343;noise(tt,{dur:.02,type:'highpass',f0:1200,gain:1.6*(1-far*.7),send:.3});noise(tt,{dur:2.4,f0:2400*(1-far*.6),f1:60,gain:1.9,send:1.2,curve:2.2});tone(tt,{f0:62,f1:22,dur:1.6,gain:1.6});noise(tt+.25,{dur:1.8,type:'bandpass',f0:500,f1:120,q:.6,gain:.4,send:1});}),
+    boom:go((t,pos,d)=>{const far=clamp(d/40,0,1),tt=t+d/343;recorded?.play('explosion',{time:tt,pos,gain:1.1});noise(tt,{dur:.02,type:'highpass',f0:1200,gain:1.6*(1-far*.7),send:.3});noise(tt,{dur:2.4,f0:2400*(1-far*.6),f1:60,gain:1.9,send:1.2,curve:2.2});tone(tt,{f0:62,f1:22,dur:1.6,gain:1.6});noise(tt+.25,{dur:1.8,type:'bandpass',f0:500,f1:120,q:.6,gain:.4,send:1});}),
     ring:go(t=>{tone(t,{f0:1250,dur:.12,gain:.05,send:.2});}),
     deafen:go((t,amount)=>{if(!muffle)return;const f=muffle.frequency;f.cancelScheduledValues(t);f.setValueAtTime(lerp(9000,450,amount),t+.02);f.exponentialRampToValueAtTime(18000,t+1.2+amount*3.5);
      const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=rand(3400,3900);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.05*amount,t+.15);g.gain.exponentialRampToValueAtTime(.0001,t+1.5+amount*3);o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+5);}),
     // JERICHO: the launch is a deep thump with a hard crack, then the motor's hiss and roar running away from you
     // (a recorded 'rocket' bank in combat-audio.js's manifest wins when there is one). The blast is boom, like C4.
-    rocket:go((t,pos)=>{if(recorded?.shot('rocket',t))return;noise(t,{dur:.012,type:'highpass',f0:1800,gain:1.5,send:.1});tone(t,{f0:78,f1:26,dur:.42,gain:1.6,send:0});noise(t,{dur:.32,f0:3200,f1:180,gain:1.5,send:.9});
+    rocket:go((t,pos)=>{if(recorded?.shot('rocket',t))return;recorded?.play('rocket-launch',{time:t,gain:.8});noise(t,{dur:.012,type:'highpass',f0:1800,gain:1.5,send:.1});tone(t,{f0:78,f1:26,dur:.42,gain:1.6,send:0});noise(t,{dur:.32,f0:3200,f1:180,gain:1.5,send:.9});
      noise(t+.04,{dur:1.5,type:'bandpass',f0:2400,f1:700,q:.8,gain:.55,attack:.05,send:.8,curve:1.6});noise(t+.05,{dur:1.8,type:'lowpass',f0:900,f1:140,gain:.45,send:1.2,curve:2});}),
     swap:go(t=>{noise(t,{dur:.05,type:'bandpass',f0:1600,q:2,gain:.25});noise(t+.07,{dur:.03,type:'bandpass',f0:2600,q:3,gain:.25});})
    };
   })();
+
+  // Generated sounds (assets/audio/sfx) for the rest of the game: btrSfx('zombie-moan',{pos,gain,delay}). False when
+  // the group has not been recorded, so callers keep their synthesised sound.
+  const pickKey=keys=>{const have=keys.filter(k=>recorded?.has(k));return have.length?have[Math.random()*have.length|0]:null;};
+  window.btrSfx=(key,opts={})=>{const c=sfx.init();if(!c||!recorded?.has(key))return false;if(c.state==='suspended'){c.resume().catch(()=>{});return true;}return recorded.play(key,opts);};
+  const playerVoice=()=>window.btrPlayerVoice?.()||'m';
 
   /* ------------------------------------------------------------ HUD */
   function buildHUD(){
@@ -1276,7 +1282,7 @@
     const land=()=>{
     if(ch){stats[ch.head?'headHits':'bodyHits']++;const dmg=w.dmg*(isTrue?1.25:1)*(ch.head?(w.id==='sniper'?2.5:1.8):1)*(w.id==='pump'?clamp(1.25-ch.distance/30,.35,1.1):1)*falloff(w.id,fl.distance);const r=ch.apply(dmg,{head:ch.head,isTrue,weapon:w.id});if(r?.killed)stats.kills++;bloodPuff(ch.point,dir);hud.hitmarker(isTrue||ch.head,r?.killed,ch.head);
      // The body answers: a meaty impact, a hit tick, and a grunt or a scream (one voice per shot, pellets included).
-     if(!voiced){voiced=true;sfx.flesh(ch.point,ch.head,r?.killed);sfx.hitTick(ch.head,r?.killed);const v=voiceOf(ch.c);if(r?.killed)sfx.scream(ch.point,v);else if(!ch.c||lastTime-(lastPain.get(ch.c)??-9)>.4){sfx.pain(ch.point,v,dmg);if(ch.c)lastPain.set(ch.c,lastTime);}}if(r?.killed){state.hitStop=.06;o.hitStop?.(70);look.shake=Math.max(look.shake,.2);}else if(ch.head)o.hitStop?.(28);return;}
+     if(!voiced){voiced=true;sfx.flesh(ch.point,ch.head,r?.killed);sfx.hitTick(ch.head,r?.killed);const v=voiceOf(ch.c);if(r?.killed)sfx.scream(ch.point,v,ch.c?.kind);else if(!ch.c||lastTime-(lastPain.get(ch.c)??-9)>.4){sfx.pain(ch.point,v,dmg,ch.c?.kind);if(ch.c)lastPain.set(ch.c,lastTime);}}if(r?.killed){state.hitStop=.06;o.hitStop?.(70);look.shake=Math.max(look.shake,.2);}else if(ch.head)o.hitStop?.(28);return;}
     if(h)impact(h,fl.dir,(w.id==='pump'?.45:1)*(isTrue?2:1),isTrue);};
     if(showTracer)tracer(muzzleWorld,fl.end,isTrue);
     if(fl.time>.034){const who=ch?.c,life=who?.deaths||0,epoch=flightEpoch;flights.push({at:lastTime+fl.time,land,ok:()=>epoch===flightEpoch&&(!who||who.alive&&(who.deaths||0)===life)});}else land();

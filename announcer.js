@@ -239,7 +239,7 @@
   else if(A.kills===1)id='hype.first';
   else{priority=1;
    if(k.head&&r<.6)id='hype.head';else if((w==='c4'||w==='rocket')&&r<.7)id='hype.blast';else if(w==='axe'&&r<.5)id='hype.axe';else if(w==='melee'&&r<.5)id='hype.melee';
-   else if(['zombie','agent','order'].includes(k.kind)&&r<.4)id='hype.'+k.kind;else if(r<.3)id='hype.kill';}
+   else if(['zombie','agent','order'].includes(k.kind)&&r<(k.kind==='order'?.7:.4))id='hype.'+k.kind;else if(r<.4)id=r<.2?'hype.kill':'hype.holy';}
   // A bigger multi-kill outranks the call before it, so TRIPLE cuts off DOUBLE.
   if(id)say(id,{priority:priority+(priority===3?Math.min(k.multi||1,8)*.1:0),delay:.35,ttl:2.5,group:'kill'});
  }
