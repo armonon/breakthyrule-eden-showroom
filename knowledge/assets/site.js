@@ -192,6 +192,16 @@
     });
   })();
 
+  /* ---------- today's hook line above the tree ---------- */
+  var hook = document.getElementById('hook');
+  if (hook) {
+    try {
+      var hs = JSON.parse(hook.getAttribute('data-hooks') || '[]'), hd = Math.floor(Date.now() / 864e5);
+      if (hs.length) { var hh = hs[hd % hs.length], ha = hook.querySelector('a');
+        ha.setAttribute('href', hh.u); ha.querySelector('.ht').textContent = hh.h; ha.querySelector('.hb').textContent = hh.b + ' →'; }
+    } catch (e) {}
+  }
+
   /* ---------- spark of the day ---------- */
   var sbox = document.getElementById('spark');
   if (sbox) {
@@ -222,15 +232,45 @@
   var q = document.getElementById('q');
   if (q) {
     var idx = null, out = document.getElementById('results');
+    var W = { Book: 3, Branch: 3, Chapter: 1, Spark: 0 }, ORDER = ['Book', 'Branch', 'Chapter', 'Spark'];
+    var NAMES = { Book: 'Books', Branch: 'Branches', Chapter: 'Chapters', Spark: 'Sparks' };
+    var rxEsc = function (t) { return t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); };
+    var mark = function (text, terms) {
+      var h = esc(text);
+      terms.filter(function (t) { return t.length > 1 && !/^(amp|quot|lt|gt|#?\d+;?)$/.test(t); }).forEach(function (t) { h = h.replace(new RegExp('(' + rxEsc(esc(t)) + ')', 'gi'), '<mark>$1</mark>'); });
+      return h;
+    };
+    var score = function (d, terms) {
+      var t = d.t.toLowerCase(), a = (d.a || '').toLowerCase(), x = d.x.toLowerCase(), sc = W[d.k] || 0;
+      for (var i = 0; i < terms.length; i++) {
+        var w = terms[i], wb = new RegExp('\\b' + rxEsc(w));
+        if (t.indexOf(w) < 0 && a.indexOf(w) < 0 && x.indexOf(w) < 0) return -1;
+        if (wb.test(t)) sc += 10; else if (t.indexOf(w) >= 0) sc += 5;
+        if (wb.test(a)) sc += 4;
+        var n = x.split(w).length - 1; sc += Math.min(n, 6);
+      }
+      return sc;
+    };
     var run = function () {
       var terms = q.value.toLowerCase().split(/\s+/).filter(Boolean);
       if (!terms.length || !idx) { out.innerHTML = ''; return; }
-      var hits = idx.filter(function (d) { var s = (d.t + ' ' + d.x).toLowerCase(); return terms.every(function (t) { return s.indexOf(t) >= 0; }); });
-      hits.sort(function (a, b) { var o = { Book: 0, Branch: 1, Chapter: 2, Spark: 3 }; return o[a.k] - o[b.k]; });
-      out.innerHTML = hits.slice(0, 60).map(function (d) {
-        var s = d.x, at = s.toLowerCase().indexOf(terms[0]), snip = at >= 0 ? s.slice(Math.max(0, at - 70), at + 130) : s.slice(0, 160);
-        return '<li><span class="k">' + d.k + '</span><a href="' + esc(d.u) + '">' + esc(d.t) + '</a>' + (snip ? '<br><span class="muted">…' + esc(snip) + '…</span>' : '') + '</li>';
-      }).join('') || '<li class="muted">Nothing found. Try another word.</li>';
+      var hits = [];
+      idx.forEach(function (d) { var sc = score(d, terms); if (sc >= 0) hits.push({ d: d, s: sc }); });
+      hits.sort(function (a, b) { return b.s - a.s; });
+      var html = '';
+      ORDER.forEach(function (k) {
+        var g = hits.filter(function (h) { return h.d.k === k; });
+        if (!g.length) return;
+        html += '<li class="rgroup"><h2>' + NAMES[k] + ' <span class="muted">' + g.length + '</span></h2></li>';
+        html += g.slice(0, k === 'Book' || k === 'Branch' ? 30 : 15).map(function (h) {
+          var d = h.d, s = d.x, at = -1;
+          terms.forEach(function (t) { var i = s.toLowerCase().indexOf(t); if (at < 0 && i >= 0) at = i; });
+          var snip = at >= 0 ? s.slice(Math.max(0, at - 70), at + 130) : s.slice(0, 160);
+          return '<li><a href="' + esc(d.u) + '">' + mark(d.t, terms) + '</a>' + (d.a && k !== 'Branch' ? ' <span class="k">' + esc(d.a) + '</span>' : '') +
+            (snip ? '<br><span class="muted">…' + mark(snip, terms) + '…</span>' : '') + '</li>';
+        }).join('');
+      });
+      out.innerHTML = html || '<li class="muted">Nothing found. Try another word.</li>';
     };
     fetch('search.json').then(function (r) { return r.json(); }).then(function (d) { idx = d; var p = new URLSearchParams(location.search).get('q'); if (p) q.value = p; run(); });
     q.addEventListener('input', run);
