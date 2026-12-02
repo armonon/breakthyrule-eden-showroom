@@ -52,7 +52,23 @@
   var svg = document.getElementById('ktTree');
   if (svg) (function () {
     var narrowQ = window.matchMedia ? matchMedia('(max-width: 700px)') : { matches: false };
-    var full = svg.getAttribute(narrowQ.matches && svg.getAttribute('data-vb-narrow') ? 'data-vb-narrow' : 'data-vb').split(' ').map(Number), vb = full.slice(), anim = null;
+    /* The starting view: the phone crop or the full tree, widened if needed so every visible
+       branch label fits. Worked out again when the width class changes or fonts finish loading,
+       so a window opened narrow and then widened never keeps the phone crop. */
+    function fitView() {
+      var v = svg.getAttribute(narrowQ.matches && svg.getAttribute('data-vb-narrow') ? 'data-vb-narrow' : 'data-vb').split(' ').map(Number);
+      var x0 = v[0], x1 = v[0] + v[2], pad = 14;
+      svg.querySelectorAll('.blabel').forEach(function (t) {
+        var b; try { b = t.getBBox(); } catch (e) { return; }
+        if (!b.width || getComputedStyle(t).display === 'none') return;
+        x0 = Math.min(x0, b.x - pad); x1 = Math.max(x1, b.x + b.width + pad);
+      });
+      var half = Math.max(v[0] + v[2] / 2 - x0, x1 - (v[0] + v[2] / 2)), w = half * 2;
+      if (w <= v[2] + 0.5) return v;
+      var h = w * v[3] / v[2];
+      return [v[0] + v[2] / 2 - half, v[1] + v[3] / 2 - h / 2, w, h];
+    }
+    var full = fitView(), vb = full.slice(), anim = null;
     svg.setAttribute('viewBox', full.join(' '));
     var panel = document.getElementById('treePanel'), pbody = panel && panel.querySelector('.tp-body');
     var links = Array.prototype.slice.call(svg.querySelectorAll('.limb-link'));
@@ -79,6 +95,17 @@
     }
     function zoomAt(f, px, py) { var w = vb[2] / f, h = vb[3] / f; return [px - (px - vb[0]) / f, py - (py - vb[1]) / f, w, h]; }
     function center() { return [vb[0] + vb[2] / 2, vb[1] + vb[3] / 2]; }
+    function refit() {
+      var nf = fitView();
+      if (nf.join() === full.join()) return;
+      var wasFull = vb[2] >= full[2] - 1 && !svg.classList.contains('dim');
+      full = nf;
+      if (anim) { cancelAnimationFrame(anim); anim = null; }
+      setVB(wasFull ? full.slice() : clamp(vb));
+    }
+    if (narrowQ.addEventListener) narrowQ.addEventListener('change', refit); else if (narrowQ.addListener) narrowQ.addListener(refit);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(refit);
+    var rT; window.addEventListener('resize', function () { clearTimeout(rT); rT = setTimeout(refit, 150); });
     function toSvg(ev) { var r = svg.getBoundingClientRect(); return [vb[0] + (ev.clientX - r.left) / r.width * vb[2], vb[1] + (ev.clientY - r.top) / r.height * vb[3]]; }
     function closePanel(back) {
       if (!panel) return; panel.hidden = true; svg.classList.remove('dim');
