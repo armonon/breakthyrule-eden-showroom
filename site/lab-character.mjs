@@ -7,7 +7,7 @@ const SCRIPTS = ['/movement-state.js', '/assets/character-human-base.js', '/asse
   '/character-details.js', '/character-human-proxies.js', '/character-anim.js', '/character-motion.js', '/character-rocketbox.js',
   '/character-recipe.js', '/character-wardrobe.js', '/character-look.js', '/character-ara.js', '/character-model.js'];
 const FORM_ARM_ANGLE = 23 * Math.PI / 180; // Form's neutral fitting body: arms ~23° out from vertical.
-export const LOWER_BODY_MATERIALS = /sweatpants|jeans|cargo|trousers|pants|uniform/i;
+export const LOWER_BODY_MATERIALS = /sweatpants|jeans|cargo|trousers|pants|uniform|denim|belt|cord|band/i;
 let loading = null;
 
 function script(src) {
@@ -53,10 +53,20 @@ export function randomCharacter(schema, R) {
   return { version: 2, name: 'Random model', appearance: a, outfit: {}, metrics: { heightCm: Math.round(rnd(a.sex ? 168 : 156, a.sex ? 196 : 184)) } };
 }
 
-/** Builds the character and resolves once its generated body is in place (not the stand-in). */
-export function buildCharacter(character, { timeout = 90000 } = {}) {
+/**
+ * Builds the character and resolves once its generated body is in place (not the stand-in). With `top`, it wears the
+ * creator's starter top (the plain black Core tee: "nobody starts undressed"), for fittings of legwear only.
+ */
+export async function buildCharacter(character, { timeout = 90000, top = false } = {}) {
+  let outfit = {};
+  if (top) {
+    try { const W = window.BTRWardrobe; await W.load(); const e = W.entries().find(x => x.id === 'core-tee' && x.wearable) || W.entries().find(x => x.wearable && x.slot === 'top'); if (e) outfit = { items: [{ slot: 'top', config: W.defaultConfig(e, { color: 'black' }) }] }; } catch {}
+  }
   return new Promise((resolve, reject) => {
-    const def = { ...character, outfit: {} }; // the Lab dresses the body itself; store wardrobe pieces stay off
+    // The Lab dresses the body itself: store wardrobe pieces stay off, and the character wears its slimmest trousers
+    // (in its own colour). The generator removes the skin hidden under clothing, so these trousers are the leg surface
+    // that legwear drapes over and that hips and inseam are measured from.
+    const def = { ...character, outfit, appearance: { ...character.appearance, baseBottom: 'uniform_trousers' } };
     let model;
     try { model = window.GardenCharacter.create(window.THREE, def); } catch (e) { reject(e); return; }
     const timer = setTimeout(() => reject(new Error('Your character took too long to build.')), timeout);
@@ -92,6 +102,10 @@ export function fitCharacter(T, model) {
     }
   }
   root.updateMatrixWorld(true);
+  // Arm length from the skeleton: shoulder joint to wrist, plus the shoulder point beyond the joint (~3 cm).
+  const at = n => n && new T.Vector3().setFromMatrixPosition(n.matrixWorld);
+  const arms = ['L', 'R'].map(sd => { const a = at(bone('upperarm01.' + sd)), b = at(bone('lowerarm01.' + sd)), c = at(bone('wrist.' + sd)); return a && b && c ? a.distanceTo(b) + b.distanceTo(c) + .03 : 0; }).filter(Boolean);
+  const armLength = arms.length ? arms.reduce((x, y) => x + y) / arms.length : 0;
   // Bake the posed skin (CPU skinning) into world space, plus the default trousers for tops to rest over.
   const meshes = []; root.traverse(n => { if (n.isSkinnedMesh) meshes.push(n); });
   const skinMesh = meshes.find(n => /^skin$/i.test(n.material?.name || '')) || meshes[0];
@@ -110,10 +124,18 @@ export function fitCharacter(T, model) {
   skinGeo.applyMatrix4(place); skinGeo.computeBoundingBox();
   const skin = new T.Mesh(skinGeo, new T.MeshBasicMaterial());
   const bottoms = new T.Group(); bottoms.add(skin.clone());
-  for (const m of meshes) if (LOWER_BODY_MATERIALS.test(m.material?.name || '')) { const g = bake(m); g.applyMatrix4(toForm); g.applyMatrix4(place); bottoms.add(new T.Mesh(g, new T.MeshBasicMaterial())); }
+  // Live mesh ↔ baked surface pairs, for hiding whatever ends up beneath a settled garment.
+  const pairs = [{ live: skinMesh, baked: skin }];
+  // Everything worn (fitting trousers, the starter top) is part of the surface; head details and shoes are not.
+  const HEAD = /mouth|eye|teeth|tongue|hair|buzz|beard|brow|lash|earring|gold|pearl|boot|shoe|sneaker|sole|fleece|seams|^skin details$/i;
+  for (const m of meshes) if (m !== skinMesh && !HEAD.test(m.material?.name || '')) { const g = bake(m); g.applyMatrix4(toForm); g.applyMatrix4(place); const baked = new T.Mesh(g, new T.MeshBasicMaterial()); bottoms.add(baked); pairs.push({ live: m, baked }); }
   const stage = new T.Group(); stage.add(root);
   stage.matrixAutoUpdate = false; stage.matrix.copy(place.clone().multiply(toForm)); stage.matrixWorldNeedsUpdate = true;
-  return { stage, skin, withBottoms: bottoms, height: box.max.z - box.min.z };
+  // One static surface (skin + trousers) for tape-measuring hips and inseam, where the skin itself has been removed.
+  const parts = bottoms.children.map(m => m.geometry.attributes.position.array), merged = new Float32Array(parts.reduce((n, a) => n + a.length, 0));
+  let o = 0; for (const a of parts) { merged.set(a, o); o += a.length; }
+  const surfaceGeo = new T.BufferGeometry(); surfaceGeo.setAttribute('position', new T.BufferAttribute(merged, 3)); surfaceGeo.computeBoundingBox();
+  return { stage, skin, withBottoms: bottoms, pairs, surface: new T.Mesh(surfaceGeo), height: box.max.z - box.min.z, armLength };
 }
 
 /** Hides the default trousers when the garment being fitted covers the legs (shorts, trousers, skirt, dress). */

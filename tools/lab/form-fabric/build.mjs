@@ -20,5 +20,9 @@ try {
   await esbuild.build({ ...common, entryPoints: [entry], outfile: path.join(out, 'form-fabric.mjs'), plugins: [toGlobalThree], loader: { '.json': 'json' } });
   // The cloth solver runs in a worker with no window.THREE; it does not use three.
   await esbuild.build({ ...common, entryPoints: [path.join(formApp, 'fabric-solver.worker.ts')], outfile: path.join(out, 'form-fabric-worker.mjs') });
+  // The Lab's own staged worker (settle on Form's body, morph to the character, rest), on Form's solver.
+  const staged = path.join(here, '.btr-cloth-worker.ts');
+  fs.writeFileSync(staged, fs.readFileSync(path.join(here, 'btr-cloth-worker.ts'), 'utf8').replaceAll('FORM_APP', formApp));
+  try { await esbuild.build({ ...common, entryPoints: [staged], outfile: path.join(out, 'btr-cloth-worker.mjs') }); } finally { fs.rmSync(staged, { force: true }); }
 } finally { fs.rmSync(entry, { force: true }); }
-console.log('Built site/form/form-fabric.mjs and form-fabric-worker.mjs from ' + formApp);
+console.log('Built site/form/form-fabric.mjs, form-fabric-worker.mjs and btr-cloth-worker.mjs from ' + formApp);

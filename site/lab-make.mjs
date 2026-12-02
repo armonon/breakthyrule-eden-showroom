@@ -3,8 +3,8 @@
 // from armonon/form-studio by tools/lab/form-fabric/). This file is the lab's own interface around it:
 // start from a block, reshape or draw pattern pieces, place artwork on a piece, see the cloth fall on a body
 // (your Eden character's proportions, a random body, or the garment alone), then send it to the studio for a quote.
-import { openCreator } from './lab-character.mjs?v=2';
-import { loadFabric, createFittingRoom, newRandomModel } from './lab-fitting.mjs?v=1';
+import { openCreator } from './lab-character.mjs?v=3';
+import { loadFabric, createFittingRoom, newRandomModel } from './lab-fitting.mjs?v=2';
 const $ = id => document.getElementById(id);
 const h = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids.filter(k => k != null)); return n; };
 const SVG = 'http://www.w3.org/2000/svg';

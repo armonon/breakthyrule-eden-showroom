@@ -7,7 +7,8 @@ the sewn garment on a fitting body. The engine is bundled from the `armonon/form
 | File | What it is |
 | --- | --- |
 | `site/form/form-fabric.mjs` | Pattern, seam, graphics, grading, topology (`buildGarmentClothTopology`) and fitting-body code (`entry.ts` lists the exports). Uses the page's `window.THREE` (r187) instead of its own copy, so garments share one three.js with the lab. Includes the 1.3 MB fitting-body data. |
-| `site/form/form-fabric-worker.mjs` | Form's cloth solver worker (`app/fabric-solver.worker.ts`). |
+| `site/form/form-fabric-worker.mjs` | Form's cloth solver worker (`app/fabric-solver.worker.ts`), for the studio fit model. |
+| `site/form/btr-cloth-worker.mjs` | The Lab's staged worker on Form's solver (`btr-cloth-worker.ts` here), for real characters: see Fitting below. |
 
 It also includes **cdt2d** (MIT, cuts pattern pieces into triangles) and **three-mesh-bvh** (MIT, fast cloth-to-body
 queries), approved by the owner on 2026-12-02. These are build-time only; the site's own `package.json` is unchanged.
@@ -39,9 +40,32 @@ The Make tab and Design's **On your model** view share one fitting room (`site/l
 - **Studio fit model** is Form's anatomical fitting body at XS–XL.
 - **Edit character / Create your character** opens the showroom's creator (the Eden dressing chamber) over the Lab
   (`openCreator`); it saves on the device like "Wear into Eden" without an account, and the Lab rebuilds its model.
-- When the cloth settles, skin under the garment (or poking through a seam gap) is hidden in the shader, so shoulders
-  never show through; openings (neckline, hem, cuffs) are left alone.
 - Switching bodies grades the pattern to the new measurements (Form's `gradeGarment`). **Garment only** hides the body.
+
+## Fitting a real character (the engine)
+
+Form dresses garments on its own fitting body: panels launch around it, collar and waistband are pinned to it and a
+soft dressing guide holds the launch pose while the seams close. A real Eden character is fitted in three stages
+(`btr-cloth-worker.ts`):
+
+1. **Settle**: Form's own dressing on its fitting body, built to the character's measurements (pins and guide on).
+2. **Morph**: the collision field is blended point by point from Form's body to the character's (both on one grid),
+   collar pins are released, the guide fades out. Legwear keeps its waistband pinned and the ring is moved onto the
+   character's real waist each frame (horizontally, snug), as a closure would hold it.
+3. **Rest**: the cloth settles on the character alone.
+
+The garment is hidden during the settle stage. Real characters get a finer cloth (20 mm instead of 30 mm), 12 solver
+iterations and slightly more cloth clearance. Arm length comes from the skeleton (shoulder to wrist), girths and inseam
+from slices of the posed body.
+
+The character generator removes skin hidden under clothing, so in the fitting room the character wears its slimmest
+trousers (`uniform_trousers`, its own colour) as the leg surface, and for legwear also the creator's starter top (the
+black Core tee) so nobody is fitted bare-chested; the tee then reads as tucked in. Everything worn except shoes and head
+details is part of the collision surface, and whatever ends up under a settled garment sinks 2.5 cm (vertex shader), so
+skin or the fitting trousers never show through. Openings (neckline, hem, cuffs) are left alone.
+
+Fit checks: drape each garment on a saved character and look at front and back (the session used a Playwright script
+that saves `#make-3d` crops for T-shirt, hoodie, trousers, shorts, skirt and dress on two very different bodies).
 
 ## Design: On your model
 
