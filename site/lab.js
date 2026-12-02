@@ -760,7 +760,7 @@ function showTab(id, push = true) {
   if (push) history.replaceState(history.state, '', location.pathname + location.search + (productPage || id === 'build' ? '' : '#' + id));
   if (id === 'build' && three.viewer) three.viewer.redraw();
   // Make your garment: Form Studio's pattern engine loads only when the tab is opened.
-  if (id === 'make') import('./lab-make.mjs?v=10').then(m => m.mountMake()).catch(() => {});
+  if (id === 'make') import('./lab-make.mjs?v=11').then(m => m.mountMake()).catch(() => {});
 }
 TABS.forEach(t => { $('tab-' + t).onclick = () => showTab(t); });
 document.querySelector('.lab-tabs').addEventListener('keydown', e => {

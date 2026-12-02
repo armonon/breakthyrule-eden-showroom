@@ -7,6 +7,7 @@ import { openCreator } from './lab-character.mjs?v=7';
 import { loadFabric, createFittingRoom, newRandomModel, fitTemplateLength, bodyVariant } from './lab-fitting.mjs?v=11';
 import { patternSvg } from './lab-admin-commissions.mjs?v=2';
 const $ = id => document.getElementById(id);
+import { ARTWORK_POOL, artworkThumb, PICKER_TAGS } from '/labkit/artwork-pool.mjs';
 const h = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids.filter(k => k != null)); return n; };
 const SVG = 'http://www.w3.org/2000/svg';
 const s = (tag, attrs = {}) => { const n = document.createElementNS(SVG, tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); return n; };
@@ -16,6 +17,8 @@ const SWATCHES = ['#f2efe6', '#1b1a18', '#7a1f2b', '#2f3d2c', '#415b79', '#b9a27
 
 let F = null, project = null, history = [], future = [], selected = null, tool = 'select', room = null;
 let userView = null, symmetric = true, pendingSew = null, fitMapOn = false;
+// Artwork tool: the graphic being placed (archive item or upload), the graphic selected on the pattern, drawer filters.
+let artPick = null, selGraphic = null, artFilter = 'All', artQuery = '', artShown = 48;
 const DRAFT_KEY = 'btr-make-draft-v1';
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const startDrape = () => room?.drape(project);
@@ -32,12 +35,12 @@ async function newProject(kind, { standard = false } = {}) {
   // the same character (6 mm across the shoulders apart) tore open at the hips.
   const body = room && (room.body || !standard) ? await room.prepareBody(bodyVariant(kind)) : { measurements: F.AVATAR_PRESETS[2].measurements, profile: F.DEFAULT_AVATAR_PROFILE };
   const fitting = { avatar: structuredClone(body.measurements), avatarProfile: structuredClone(body.profile) };
-  const fabric = project?.fabric;
+  const fabric = project?.fabric, before = project?.pieces ? project : null;
   project = kind === 'custom' ? { ...F.emptyGarmentProject(), ...fitting } : fitTemplateLength(F.createGarmentTemplate(kind, $('make-size').value, fitting), body);
   if (fabric) project.fabric = { ...project.fabric, color: fabric.color };
-  project.graphics = [];
+  project.graphics = carryGraphics(before, project);
   history = []; future = []; syncHistory(); userView = null; pendingSew = null;
-  selected = project.pieces[0]?.id || null; tool = kind === 'custom' ? 'draw' : 'select';
+  selected = project.pieces[0]?.id || null; selGraphic = null; tool = kind === 'custom' ? 'draw' : 'select'; renderArtDrawer();
   for (const b of $('make-bases').children) b.setAttribute('aria-pressed', String(b.dataset.kind === kind));
   changed();
 }
@@ -94,9 +97,22 @@ function drawPattern() {
     const pts = outline(p).map(q => `${q.x},${-q.y}`).join(' ');
     const poly = s('polygon', { points: pts, 'data-piece': p.id }); poly.style.setProperty('--fill', project.fabric.color);
     g.append(poly);
-    for (const gr of (project.graphics || []).filter(x => x.pieceId === p.id)) {
-      const img = s('image', { href: gr.dataUrl, x: gr.x - gr.width / 2, y: -gr.y - gr.height / 2, width: gr.width, height: gr.height, opacity: gr.opacity, transform: `rotate(${-gr.rotation} ${gr.x} ${-gr.y})`, class: 'mk-graphic', 'data-graphic': gr.id, preserveAspectRatio: 'none' });
-      g.append(img);
+    // Artwork is printed inside the piece: clipped to its outline, the way it will be cut.
+    const mine = (project.graphics || []).filter(x => x.pieceId === p.id);
+    if (mine.length) {
+      const clip = s('clipPath', { id: 'mk-clip-' + p.id }); clip.append(s('polygon', { points: pts })); g.append(clip);
+      const art = s('g', { 'clip-path': `url(#mk-clip-${p.id})` });
+      for (const gr of mine) art.append(s('image', { href: gr.dataUrl, x: gr.x - gr.width / 2, y: -gr.y - gr.height / 2, width: gr.width, height: gr.height, opacity: gr.opacity, transform: `rotate(${-gr.rotation} ${gr.x} ${-gr.y})`, class: 'mk-graphic', 'data-graphic': gr.id, preserveAspectRatio: 'none' }));
+      g.append(art);
+      const sel = mine.find(x => x.id === selGraphic);
+      if (sel && (tool === 'select' || tool === 'art')) {
+        const box = s('g', { transform: `rotate(${-sel.rotation} ${sel.x} ${-sel.y})` }), hw = sel.width / 2, hh = sel.height / 2, r = (coarse ? 14 : 8) * unit;
+        box.append(s('rect', { x: sel.x - hw, y: -sel.y - hh, width: sel.width, height: sel.height, class: 'mk-graphic-box' }),
+          s('line', { x1: sel.x, y1: -sel.y - hh, x2: sel.x, y2: -sel.y - hh - 34 * unit, class: 'mk-handle-line' }),
+          s('circle', { cx: sel.x, cy: -sel.y - hh - 34 * unit, r, class: 'mk-graphic-turn', 'data-grotate': sel.id, 'data-piece': p.id }),
+          s('rect', { x: sel.x + hw - r, y: -sel.y + hh - r, width: r * 2, height: r * 2, class: 'mk-graphic-size', 'data-gresize': sel.id, 'data-piece': p.id }));
+        g.append(box);
+      }
     }
     const label = s('text', { x: 0, y: 0, class: 'mk-label' }); label.textContent = p.name; g.append(label);
     // Edges: seams drawn in their seam's colour (the matching edge on the other piece has the same colour and number),
@@ -141,13 +157,15 @@ const HINTS = {
   select: 'Drag a point to reshape (snaps to 5 mm; hold Alt for free) · double-click or press-and-hold an edge to add a point, a point to remove it · drag a curve handle to bend an edge · drag empty paper to pan, scroll or pinch to zoom.',
   draw: 'Click to place points. Click the first point to close the piece. Esc cancels.',
   curve: 'Click an edge to curve it, then drag its two handles. Click a curved edge again to straighten it.',
-  sew: 'Click one edge, then the edge it sews to. Click a sewn edge to unpick that seam. Matching seams share a colour and number.'
+  sew: 'Click one edge, then the edge it sews to. Click a sewn edge to unpick that seam. Matching seams share a colour and number.',
+  art: 'Pick a graphic (or upload your own), then click any piece to print it there; click again to add more. Drag artwork to move it, its corner to resize, its top handle to turn it; Delete removes it, arrow keys nudge. You can also drop an image file straight onto a piece.'
 };
 const TOUCH_HINTS = {
   select: 'Drag a point to reshape (snaps to 5 mm) · press and hold an edge to add a point, a point to remove it · drag a curve handle to bend an edge · drag empty paper to pan, pinch to zoom.',
   draw: 'Tap to place points. Tap the first point to close the piece.',
   curve: 'Tap an edge to curve it, then drag its two handles. Tap a curved edge again to straighten it.',
-  sew: 'Tap one edge, then the edge it sews to. Tap a sewn edge to unpick that seam. Matching seams share a colour and number.'
+  sew: 'Tap one edge, then the edge it sews to. Tap a sewn edge to unpick that seam. Matching seams share a colour and number.',
+  art: 'Pick a graphic (or upload your own), then tap any piece to print it there. Drag artwork to move it, its corner to resize, its top handle to turn it.'
 };
 const seamColor = i => `hsl(${(i * 47) % 360} 70% 38%)`;
 function seamIndex(pieceId, edge) { return project.seams.findIndex(sm => (sm.a.pieceId === pieceId && sm.a.edgeIndex === edge) || (sm.b.pieceId === pieceId && sm.b.edgeIndex === edge)); }
@@ -167,13 +185,24 @@ function onPointerDown(e) {
   if (pointers.size === 2) { const [a, b] = [...pointers.values()]; if (dragging && dragging.kind !== 'pan') history.pop(); dragging = { kind: 'pinch', dist: Math.hypot(a.x - b.x, a.y - b.y), view: { ...viewBox } }; clearTimeout(hold?.timer); hold = null; return; }
   if (tool === 'sew' && target.dataset.edge != null) { sewClick(target.dataset.piece, +target.dataset.edge); return; }
   if (tool === 'curve' && target.dataset.edge != null) { curveClick(target.dataset.piece, +target.dataset.edge); return; }
+  if (target.dataset.gresize || target.dataset.grotate) {
+    const gr = project.graphics.find(g => g.id === (target.dataset.gresize || target.dataset.grotate)), p = piece(target.dataset.piece), q = toPattern(e, p);
+    remember(); dragging = { kind: target.dataset.gresize ? 'gresize' : 'grotate', id: gr.id, piece: p.id, d0: Math.hypot(q.x - gr.x, q.y - gr.y) || 1, w0: gr.width, ratio: gr.height / gr.width };
+    $('make-svg').setPointerCapture(e.pointerId); return;
+  }
+  if (tool === 'art' && !target.dataset.graphic) {
+    const pid = target.dataset.piece;
+    if (!pid) { selGraphic = null; drawPattern(); return; }
+    if (!artPick) { status('Pick a graphic from the artwork drawer first.'); return; }
+    const p = piece(pid); selected = pid; placeArt(artPick, p, toPattern(e, p)); return;
+  }
   if (target.dataset.handle) { remember(); dragging = { kind: 'handle', piece: target.dataset.piece, edge: +target.dataset.curve, key: target.dataset.handle }; $('make-svg').setPointerCapture(e.pointerId); return; }
   if (tool === 'draw') {
     const q = toPattern(e);
     if (drawing.length >= 3 && Math.hypot(q.x - drawing[0].x, q.y - drawing[0].y) < Math.max(viewBox.w, viewBox.h) / 45) return closeDrawing();
     drawing.push(q); drawPattern(); return;
   }
-  const pid = target.dataset.piece || target.closest('[data-graphic]')?.parentNode?.querySelector('polygon')?.dataset.piece;
+  const pid = target.dataset.piece || target.closest('g.mk-piece')?.querySelector('polygon')?.dataset.piece;
   if (target.dataset.point != null) {
     remember(); dragging = { kind: 'point', piece: target.dataset.piece, index: +target.dataset.point };
     const p = piece(target.dataset.piece), xs = p.points.map(q => q.x), axis = (Math.min(...xs) + Math.max(...xs)) / 2, me = p.points[dragging.index];
@@ -181,11 +210,11 @@ function onPointerDown(e) {
     let best = -1, dist = 3; p.points.forEach((q, k) => { const d = Math.hypot(q.x - (2 * axis - me.x), q.y - me.y); if (d < dist) { dist = d; best = k; } });
     Object.assign(dragging, { axis, mirror: best >= 0 ? best : null });
   } else if (target.dataset.graphic) {
-    const p = piece(target.closest('g').querySelector('polygon').dataset.piece); selected = p.id;
+    const p = piece(target.closest('g.mk-piece').querySelector('polygon').dataset.piece); selected = p.id; selGraphic = target.dataset.graphic;
     const gr = project.graphics.find(g => g.id === target.dataset.graphic), q = toPattern(e, p);
     remember(); dragging = { kind: 'graphic', id: gr.id, piece: p.id, dx: gr.x - q.x, dy: gr.y - q.y };
   } else if (pid) {
-    selected = pid; const p = piece(pid), q = toPattern(e);
+    selected = pid; selGraphic = null; const p = piece(pid), q = toPattern(e);
     remember(); dragging = { kind: 'piece', piece: pid, dx: p.position.x - q.x, dy: p.position.y - q.y, moved: false };
   } else {
     // Empty paper: pan the view (a click without moving deselects).
@@ -207,6 +236,13 @@ function onPointerMove(e) {
     userView = { ...v, x: v.x - dx * sc, y: v.y - dy * sc }; drawPattern(); return;
   }
   const p = piece(dragging.piece);
+  if (dragging.kind === 'gresize' || dragging.kind === 'grotate') {
+    const gr = project.graphics.find(g => g.id === dragging.id), q = toPattern(e, p);
+    let change;
+    if (dragging.kind === 'gresize') { const w = clamp(Math.round(dragging.w0 * Math.hypot(q.x - gr.x, q.y - gr.y) / dragging.d0), 10, 1500); change = { width: w, height: Math.round(w * dragging.ratio) }; }
+    else { let a = Math.atan2(q.y - gr.y, q.x - gr.x) * 180 / Math.PI - 90; if (!e.altKey) a = Math.round(a / 15) * 15; a = ((a + 540) % 360) - 180; change = { rotation: Math.round(a) }; }
+    project.graphics = project.graphics.map(g => g.id === dragging.id ? { ...g, ...change } : g); dragging.moved = true; drawPattern(); return;
+  }
   if (dragging.kind === 'handle') {
     const q = toPattern(e, p), curves = (p.curves || []).map(c => c.edgeIndex === dragging.edge ? { ...c, [dragging.key]: { x: Math.round(q.x), y: Math.round(q.y) } } : c);
     tryStep({ ...p, curves }); return;
@@ -222,7 +258,7 @@ function onPointerMove(e) {
     } catch {}
   } else if (dragging.kind === 'graphic') {
     const q = toPattern(e, p);
-    project.graphics = project.graphics.map(g => g.id === dragging.id ? { ...g, x: Math.round(q.x + dragging.dx), y: Math.round(q.y + dragging.dy) } : g);
+    project.graphics = project.graphics.map(g => g.id === dragging.id ? { ...g, x: Math.round(q.x + dragging.dx), y: Math.round(q.y + dragging.dy) } : g); dragging.moved = true;
   } else { const q = toPattern(e); p.position = { x: Math.round(q.x + dragging.dx), y: Math.round(q.y + dragging.dy) }; dragging.moved = true; }
   drawPattern();
 }
@@ -244,7 +280,7 @@ function onPointerUp(e) {
     if (!d.moved) { revert(); return; }
     try { project = F.updatePatternPiece(project, piece(d.piece)); } catch (err) { status(err.message, true); revert(); return; }
     changed();
-  } else if (d.kind === 'graphic') changed();
+  } else if (d.kind === 'graphic' || d.kind === 'gresize' || d.kind === 'grotate') { if (!d.moved) { revert(); return; } changed(); }
   else { history.pop(); $('make-undo').disabled = !history.length; changed({ drape: false }); }
 }
 // Double-click an edge to add a point there; double-click a point to remove it (a piece keeps at least three).
@@ -368,7 +404,9 @@ function renderPiecePanel() {
   role.onchange = () => { remember(); p.role = role.value; changed(); };
   const mirror = h('button', { type: 'button', className: 'ghost', textContent: 'Mirror' }); mirror.onclick = () => { remember(); try { project = F.mirrorPatternPiece(project, p.id, 'x'); changed(); } catch (err) { history.pop(); status(err.message, true); } };
   const del = h('button', { type: 'button', className: 'ghost', textContent: 'Delete piece' }); del.onclick = () => { remember(); project = { ...project, pieces: project.pieces.filter(x => x.id !== p.id), seams: project.seams.filter(sm => sm.a.pieceId !== p.id && sm.b.pieceId !== p.id), graphics: (project.graphics || []).filter(g => g.pieceId !== p.id) }; selected = project.pieces[0]?.id || null; changed(); };
-  const file = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp', className: 'mk-file' }), add = h('label', { className: 'solid mk-add-art' }, file, 'Add artwork to this piece');
+  const file = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp', className: 'mk-file' }), upload = h('label', { className: 'ghost mk-add-art' }, file, 'Upload artwork');
+  const archive = h('button', { type: 'button', className: 'solid mk-add-art', textContent: 'Add artwork from the archive' }); archive.onclick = () => { setTool('art'); $('make-art').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
+  const add = h('div', { className: 'mk-piece-row' }, archive, upload);
   file.onchange = () => { const f = file.files[0]; file.value = ''; if (f) addGraphic(f, p); };
   const list = h('div', { className: 'mk-graphics' });
   for (const g of (project.graphics || []).filter(x => x.pieceId === p.id)) {
@@ -379,7 +417,7 @@ function renderPiecePanel() {
     turn.oninput = () => set({ rotation: +turn.value });
     size.onchange = turn.onchange = () => changed();
     size.onpointerdown = turn.onpointerdown = () => remember();
-    const rm = h('button', { type: 'button', className: 'ghost', textContent: 'Remove', ariaLabel: 'Remove ' + g.name }); rm.onclick = () => { remember(); project.graphics = project.graphics.filter(x => x.id !== g.id); changed(); };
+    const rm = h('button', { type: 'button', className: 'ghost', textContent: 'Remove', ariaLabel: 'Remove ' + g.name }); rm.onclick = () => removeGraphic(g.id);
     list.append(h('div', { className: 'mk-graphic-row' }, h('img', { src: g.dataUrl, alt: '' }), h('span', { textContent: g.name }), h('label', {}, 'Size ', size), h('label', {}, 'Turn ', turn), rm));
   }
   // Seams on this piece: both lengths, the ease between them, and a way to unpick.
@@ -399,23 +437,102 @@ function renderPiecePanel() {
     hasSleeve ? h('div', { className: 'mk-shape-row' }, h('span', { textContent: 'Sleeves' }), step('− 2 cm', 'sleeve', -20), step('+ 2 cm', 'sleeve', 20)) : null) : null;
   box.replaceChildren(h('div', { className: 'mk-piece-head' }, name, h('span', { className: 'fine', textContent: `${p.points.length} points · ${seams} seam${seams === 1 ? '' : 's'}` })),
     h('div', { className: 'mk-piece-row' }, role, mirror, del), shapes, seams ? h('span', { className: 'field-label', textContent: 'Seams on this piece' }) : null, seamList, add, list,
-    h('p', { className: 'fine', textContent: 'Drag artwork on the pattern to move it. It stays on this piece as the cloth drapes.' }));
+    h('p', { className: 'fine', textContent: 'Drag artwork on the pattern to move it; select it for corner (size) and top (turn) handles. It is printed inside the piece and stays on it as the cloth drapes and as you reshape.' }));
 }
-/** Any image becomes a PNG on the piece (Form's graphics take PNG), downscaled to 2048 px. */
-async function addGraphic(file, p) {
-  if (file.size > 12 * 1024 * 1024) return status('Choose an image under 12 MB.', true);
+let nudgeTimer = 0;
+/**
+ * Artwork follows a change of block: each graphic moves to the new piece with the same name, or the same body region
+ * and side, keeping its place relative to the piece and its size relative to the piece's width.
+ */
+function carryGraphics(from, to) {
+  if (!from?.graphics?.length || !to.pieces.length) return [];
+  const key = p => (p.stockPlacement?.region || '') + ':' + p.role;
+  const out = [];
+  for (const g of from.graphics) {
+    const a = from.pieces.find(p => p.id === g.pieceId); if (!a) continue;
+    const b = to.pieces.find(p => p.name === a.name) || to.pieces.find(p => key(p) === key(a)) || to.pieces.find(p => p.role === a.role);
+    if (!b) continue;
+    try {
+      const ba = F.patternGraphicBounds(a), bb = F.patternGraphicBounds(b), k = bb.width / ba.width;
+      out.push({ ...g, pieceId: b.id, x: Math.round(bb.minX + (g.x - ba.minX) / ba.width * bb.width), y: Math.round(bb.minY + (g.y - ba.minY) / ba.height * bb.height), width: Math.round(g.width * k), height: Math.round(g.height * k) });
+    } catch {}
+  }
+  return out.slice(0, 32);
+}
+function setTool(t) { tool = t; drawing = []; pendingSew = null; if (t !== 'select' && t !== 'art') selGraphic = null; renderArtDrawer(); drawPattern(); }
+function removeGraphic(id) { if (!project.graphics?.some(g => g.id === id)) return; remember(); project.graphics = project.graphics.filter(g => g.id !== id); if (selGraphic === id) selGraphic = null; changed(); }
+
+/**
+ * Any image as an embedded PNG (Form's graphics take PNG), with transparent margins trimmed so the art is placed by what
+ * is visible, at most `max` pixels across and under Form's 2.8 MB per-graphic limit.
+ */
+async function imagePng(source, max = 1600) {
+  const blob = source instanceof Blob ? source : await (await fetch(source)).blob();
+  if (blob.size > 12 * 1024 * 1024) throw new Error('Choose an image under 12 MB.');
+  const bmp = await createImageBitmap(blob), probe = h('canvas', { width: bmp.width, height: bmp.height }), pc = probe.getContext('2d', { willReadFrequently: true });
+  pc.drawImage(bmp, 0, 0);
+  const px = pc.getImageData(0, 0, bmp.width, bmp.height).data; let x0 = bmp.width, y0 = bmp.height, x1 = -1, y1 = -1;
+  for (let y = 0; y < bmp.height; y++) for (let x = 0; x < bmp.width; x++) if (px[(y * bmp.width + x) * 4 + 3] > 12) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  if (x1 < 0) { x0 = 0; y0 = 0; x1 = bmp.width - 1; y1 = bmp.height - 1; }
+  const sw = x1 - x0 + 1, sh = y1 - y0 + 1; let k = Math.min(1, max / Math.max(sw, sh)), dataUrl;
+  const c = h('canvas');
+  for (let tries = 0; tries < 4; tries++) {
+    c.width = Math.max(1, Math.round(sw * k)); c.height = Math.max(1, Math.round(sh * k));
+    c.getContext('2d').drawImage(probe, x0, y0, sw, sh, 0, 0, c.width, c.height); dataUrl = c.toDataURL('image/png');
+    if (dataUrl.length <= 2_600_000) break; k *= Math.sqrt(2_400_000 / dataUrl.length);
+  }
+  return { dataUrl, ratio: c.height / c.width };
+}
+/** Prints `item` (an archive graphic or { file, name }) on piece `p`, centred at `at` (pattern millimetres), sized to sit inside the piece. */
+async function placeArt(item, p, at) {
+  if ((project.graphics || []).length >= 32) return status('A garment takes up to 32 pieces of artwork.', true);
+  status('Placing ' + (item.display || item.name) + '…');
   try {
-    const bitmap = await createImageBitmap(file), k = Math.min(1, 2048 / Math.max(bitmap.width, bitmap.height));
-    const c = h('canvas', { width: Math.round(bitmap.width * k), height: Math.round(bitmap.height * k) }); c.getContext('2d').drawImage(bitmap, 0, 0, c.width, c.height);
-    let dataUrl = c.toDataURL('image/png');
-    if (dataUrl.length > 2_700_000) { const k2 = Math.sqrt(2_400_000 / dataUrl.length); c.width = Math.round(c.width * k2); c.height = Math.round(c.height * k2); c.getContext('2d').drawImage(bitmap, 0, 0, c.width, c.height); dataUrl = c.toDataURL('image/png'); }
-    const b = F.patternGraphicBounds(p), width = Math.min(b.width * .5, b.height * .5 * c.width / c.height);
-    remember();
-    project.graphics = [...(project.graphics || []), { id: crypto.randomUUID(), name: file.name.slice(0, 60), pieceId: p.id, dataUrl, x: Math.round(b.minX + b.width / 2), y: Math.round(b.minY + b.height * .58), width: Math.round(width), height: Math.round(width * c.height / c.width), rotation: 0, opacity: 1 }];
-    F.validateGarmentGraphics(project.graphics, new Set(project.pieces.map(x => x.id)));
+    const art = await imagePng(item.file || '/images/breakthyrule/graphics/full/' + item.id + '.webp');
+    const b = F.patternGraphicBounds(p);
+    let width = Math.min(b.width * .45, 260); if (width * art.ratio > b.height * .45) width = b.height * .45 / art.ratio;
+    const g = { id: crypto.randomUUID(), name: String(item.display || item.name || 'Artwork').slice(0, 60), pieceId: p.id, dataUrl: art.dataUrl, x: Math.round(at?.x ?? b.minX + b.width / 2), y: Math.round(at?.y ?? b.minY + b.height * .58), width: Math.round(width), height: Math.round(width * art.ratio), rotation: 0, opacity: 1 };
+    const next = [...(project.graphics || []), g];
+    F.validateGarmentGraphics(next, new Set(project.pieces.map(x => x.id)));
+    remember(); project.graphics = next; selGraphic = g.id; selected = p.id;
+    status(`${g.name} printed on ${p.name}. Drag it to move, its corner to resize, the top handle to turn it.`);
     changed();
   } catch (err) { status(err.message || 'That image could not be used.', true); }
 }
+/** The artwork drawer under the toolbar (Artwork tool): the Break Thy Rule archive, searchable by name and theme, and uploads. */
+function renderArtDrawer() {
+  const box = $('make-art'); if (!box) return;
+  box.hidden = tool !== 'art'; if (box.hidden) return;
+  if (!box.dataset.built) {
+    box.dataset.built = '1';
+    const q = h('input', { type: 'search', placeholder: 'Search the archive', ariaLabel: 'Search the artwork archive', className: 'mk-art-search' });
+    q.oninput = () => { artQuery = q.value.trim().toLowerCase(); artShown = 48; fillArt(); };
+    const tags = h('div', { className: 'mk-art-tags', role: 'group', ariaLabel: 'Themes' }, ...['All', ...PICKER_TAGS].map(t => { const b = h('button', { type: 'button', textContent: t }); b.dataset.tag = t; b.onclick = () => { artFilter = t; artShown = 48; fillArt(); }; return b; }));
+    const file = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp', className: 'mk-file' }), up = h('label', { className: 'ghost mk-art-upload' }, file, 'Upload your own');
+    file.onchange = () => { const f = file.files[0]; file.value = ''; if (!f) return; artPick = { file: f, name: f.name.replace(/\.[a-z]+$/i, ''), thumb: URL.createObjectURL(f) }; fillArt(); status('Now click a piece to print ' + artPick.name + ' on it.'); };
+    box.append(h('div', { className: 'mk-art-head' }, q, up), tags, h('p', { className: 'fine mk-art-picked', id: 'make-art-picked' }), h('div', { className: 'mk-art-grid', id: 'make-art-grid' }));
+  }
+  fillArt();
+}
+function fillArt() {
+  for (const b of $('make-art').querySelectorAll('[data-tag]')) b.setAttribute('aria-pressed', String(b.dataset.tag === artFilter));
+  $('make-art-picked').textContent = artPick ? `Placing: ${artPick.display || artPick.name} · click a piece to print it` : 'Pick a graphic, then click a piece.';
+  const items = ARTWORK_POOL.filter(a => !a.explicit && (artFilter === 'All' || a.tags?.includes(artFilter) || (artFilter === 'From the collection' && a.collection)) && (!artQuery || (a.display || a.name).toLowerCase().includes(artQuery)));
+  const grid = $('make-art-grid');
+  const cells = items.slice(0, artShown).map(a => {
+    const b = h('button', { type: 'button', className: 'mk-art-item', title: a.display || a.name, ariaLabel: 'Use ' + (a.display || a.name), draggable: true }, h('img', { src: artworkThumb(a.id), alt: '', loading: 'lazy', decoding: 'async' }));
+    b.setAttribute('aria-pressed', String(artPick?.id === a.id));
+    b.onclick = () => { artPick = a; fillArt(); status('Now click a piece to print ' + (a.display || a.name) + ' on it.'); };
+    b.ondragstart = e => { e.dataTransfer.setData('text/x-btr-art', a.id); e.dataTransfer.effectAllowed = 'copy'; };
+    return b;
+  });
+  if (artPick?.file) cells.unshift(h('button', { type: 'button', className: 'mk-art-item', ariaPressed: 'true', title: artPick.name }, h('img', { src: artPick.thumb, alt: '' })));
+  if (items.length > artShown) { const more = h('button', { type: 'button', className: 'ghost mk-art-more', textContent: `Show more (${items.length - artShown})` }); more.onclick = () => { artShown += 48; fillArt(); }; cells.push(more); }
+  if (!cells.length) cells.push(h('p', { className: 'fine', textContent: 'Nothing in the archive matches that.' }));
+  grid.replaceChildren(...cells);
+}
+/** Upload from the piece panel: placed in the middle of the piece. */
+function addGraphic(file, p) { return placeArt({ file, name: file.name.replace(/\.[a-z]+$/i, '') }, p, null); }
 
 // ---------------------------------------------------------------- fabric, audit, send to the studio
 function renderFabric() {
@@ -487,7 +604,17 @@ export async function mountMake() {
     for (const x of document.querySelectorAll('[data-make-view]')) x.setAttribute('aria-pressed', String(x === b));
     document.querySelector('.make-panel').dataset.view = b.dataset.makeView; $('make-model-wrap').hidden = b.dataset.makeView !== 'model'; room?.setView(b.dataset.makeView);
   };
-  for (const b of document.querySelectorAll('[data-make-tool]')) b.onclick = () => { tool = b.dataset.makeTool; drawing = []; pendingSew = null; drawPattern(); };
+  for (const b of document.querySelectorAll('[data-make-tool]')) b.onclick = () => setTool(b.dataset.makeTool);
+  // Images dropped on the pattern: a file, or a graphic dragged from the artwork drawer, lands where it is dropped.
+  $('make-svg').addEventListener('dragover', e => { if ([...e.dataTransfer.types].some(t => t === 'Files' || t === 'text/x-btr-art')) e.preventDefault(); });
+  $('make-svg').addEventListener('drop', e => {
+    e.preventDefault();
+    const pid = e.target.dataset?.piece || e.target.closest?.('g.mk-piece')?.querySelector('polygon')?.dataset.piece;
+    if (!pid) { status('Drop artwork onto a piece.', true); return; }
+    const p = piece(pid), at = toPattern(e, p), id = e.dataTransfer.getData('text/x-btr-art'), file = e.dataTransfer.files?.[0];
+    const item = id ? ARTWORK_POOL.find(a => a.id === id) : file && /^image\//.test(file.type) ? { file, name: file.name } : null;
+    if (item) { selected = pid; placeArt(item, p, at); }
+  });
   $('make-undo').onclick = undo; $('make-redo').onclick = redo; $('make-autosew').onclick = autoSew; $('make-redrape').onclick = startDrape;
   $('make-fit-view').onclick = fitView; $('make-export').onclick = () => exportSvg().catch(() => status('The pattern could not be exported.', true));
   $('make-symmetric').onclick = () => { symmetric = !symmetric; $('make-symmetric').setAttribute('aria-pressed', String(symmetric)); };
@@ -501,7 +628,12 @@ export async function mountMake() {
     if (mod && k === 'y') { e.preventDefault(); redo(); return; }
     if (mod) return;
     if (e.key === 'Escape') { drawing = []; pendingSew = null; drawPattern(); return; }
-    const t = { v: 'select', p: 'draw', c: 'curve', s: 'sew' }[k]; if (t) { tool = t; drawing = []; pendingSew = null; drawPattern(); return; }
+    if (selGraphic && (e.key === 'Delete' || e.key === 'Backspace')) { e.preventDefault(); removeGraphic(selGraphic); return; }
+    if (selGraphic && e.key.startsWith('Arrow')) {
+      e.preventDefault(); const step = e.shiftKey ? 20 : 5, dx = { ArrowLeft: -step, ArrowRight: step }[e.key] || 0, dy = { ArrowUp: step, ArrowDown: -step }[e.key] || 0;
+      if (!e.repeat) remember(); project.graphics = project.graphics.map(g => g.id === selGraphic ? { ...g, x: g.x + dx, y: g.y + dy } : g); drawPattern(); clearTimeout(nudgeTimer); nudgeTimer = setTimeout(() => changed(), 400); return;
+    }
+    const t = { v: 'select', p: 'draw', c: 'curve', s: 'sew', a: 'art' }[k]; if (t) { setTool(t); return; }
     if (k === 'f') fitView();
   });
   $('make-send').onsubmit = send;

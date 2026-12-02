@@ -117,3 +117,22 @@
 .mk-fitmap-legend i{flex:0 0 140px;height:8px;background:linear-gradient(90deg,#3b6fd6,#f2efe6,#d2232a);border:1px solid #0d0a06}
 .make-send-actions{display:flex;gap:8px;flex-wrap:wrap}
 @media(max-width:560px){.make-tools .mk-group+.mk-group{border-left:0;padding-left:0}.mk-seam-row{grid-template-columns:auto minmax(0,1fr) auto}.mk-seam-row .mk-seam-len{grid-column:2}}
+
+/* Artwork tool: the archive drawer under the toolbar and the selected-artwork handles on the pattern */
+.mk-art{border:1px solid var(--mk-line);background:rgba(11,16,11,.55);padding:10px;margin:0 0 10px;display:grid;gap:8px}
+.mk-art[hidden]{display:none}
+.mk-art-head{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.mk-art-search{flex:1 1 180px;min-width:0}
+.mk-art-upload{position:relative;cursor:pointer}
+.mk-art-tags{display:flex;gap:6px;flex-wrap:wrap}
+.mk-art-tags button{font-size:12px;padding:4px 8px}
+.mk-art-picked{margin:0}
+.mk-art-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px;max-height:228px;overflow:auto;padding:2px}
+.mk-art-item{aspect-ratio:1;padding:4px;background:#1a1f17;border:1px solid var(--mk-line);display:grid;place-items:center;cursor:grab}
+.mk-art-item img{max-width:100%;max-height:100%;object-fit:contain;pointer-events:none}
+.mk-art-item[aria-pressed=true]{background:#2b331f;border-color:var(--mk-acid);box-shadow:0 0 0 2px var(--mk-acid) inset}
+.mk-art-more{grid-column:1/-1}
+.mk-graphic{cursor:move}
+.mk-graphic-box{fill:none;stroke:var(--mk-acid);stroke-width:calc(var(--u,1) * 2px);stroke-dasharray:calc(var(--u,1) * 6px);pointer-events:none}
+.mk-graphic-size{fill:#fff;stroke:#0b100b;stroke-width:calc(var(--u,1) * 2px);cursor:nwse-resize}
+.mk-graphic-turn{fill:var(--mk-acid);stroke:#0b100b;stroke-width:calc(var(--u,1) * 2px);cursor:grab}

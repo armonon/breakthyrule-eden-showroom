@@ -120,6 +120,13 @@ at the waistband.
   the first to close), Curve `C` (click an edge to bow it, then drag its two handles; click a curved edge to straighten),
   Sew `S` (click an edge, then the edge it joins, through Form's `bindPatternEdges`; click a sewn edge to unpick it).
   Double-click or press-and-hold an edge to add a point, a point to remove it.
+- **Artwork** `A`, at any point while drafting: a drawer of the Break Thy Rule archive (`labkit/artwork-pool.mjs`,
+  searchable, theme filters, explicit art hidden) plus your own uploads; pick one and click any piece to print it there
+  (click again for more), or drag a thumbnail or an image file onto a piece. Selected artwork has a corner handle (size)
+  and a top handle (turn, 15° steps, Alt for free); Delete removes it, arrow keys nudge 5 mm (Shift 20). Artwork is
+  drawn clipped to its piece's outline, keeps its place through reshaping, and follows a change of block to the matching
+  piece (`carryGraphics`). Images are trimmed of transparent margins and embedded as PNG (Form's limits: 32 graphics,
+  2.8 MB each).
 - **Symmetric** (on by default): dragging a point moves its mirror partner across the piece's centre line.
 - **Undo / Redo** (Ctrl+Z, Ctrl+Shift+Z or Ctrl+Y), 60 steps. A drag stops at the last valid outline: a step that would
   make the outline cross itself is refused as you drag and never lands in the history.
