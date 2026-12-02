@@ -10,6 +10,7 @@
    if(disposed||muted())return null;
    try{const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)return null;context ||= new Audio();if(context.state==='suspended')context.resume().catch(()=>{});}catch{return null;}
    if(context.state!=='running')return null;
+   loadSamples(context);
    if(!noise){noise=context.createBuffer(1,Math.ceil(context.sampleRate*.4),context.sampleRate);const d=noise.getChannelData(0);let seed=12345;for(let i=0;i<d.length;i++){seed=(seed*1664525+1013904223)>>>0;d[i]=seed/2147483648-1;}}
    return context;
   }
@@ -18,6 +19,18 @@
   document.addEventListener('pointerdown',unlock,true);document.addEventListener('keydown',unlock,true);
   // Through the room's acoustics (eden-acoustics.js) when present: steps echo in halls, not on the lawn.
   const out=ac=>window.edenAcoustics?.input(ac)||ac.destination;
+  // Recorded takes (assets/audio/sfx: step-grass, step-stone, step-wood, land-hard, slide) once they have loaded;
+  // until then, and for anything missing, the synthesised sound below.
+  const GROUPS={grass:'step-grass',stone:'step-stone',brick:'step-stone',wood:'step-wood'},samples={},lastTake={};let fetching=false;
+  function loadSamples(ac){
+   if(fetching)return;fetching=true;const url='/assets/audio/sfx/';
+   (async()=>{const r=await fetch(url+'manifest.json',{cache:'no-cache'});if(!r.ok)return;const groups=(await r.json()).groups||{};
+    for(const g of ['step-grass','step-stone','step-wood','land-hard','slide'])for(const name of groups[g]||[]){try{const f=await fetch(url+name);if(f.ok)(samples[g]??=[]).push(await ac.decodeAudioData(await f.arrayBuffer()));}catch{}}})().catch(()=>{});
+  }
+  function sample(ac,group,level,when=ac.currentTime){
+   const list=samples[group];if(!list?.length)return false;let i=Math.random()*list.length|0;if(list.length>1&&i===lastTake[group])i=(i+1)%list.length;lastTake[group]=i;
+   const src=ac.createBufferSource(),gain=ac.createGain();src.buffer=list[i];src.playbackRate.value=.94+Math.random()*.12;gain.gain.value=level;src.connect(gain);gain.connect(out(ac));src.start(when);return true;
+  }
   const SURFACES={
    grass:{freq:900,q:.7,decay:.11,gain:.07,type:'lowpass',click:0},
    stone:{freq:2600,q:1.1,decay:.055,gain:.09,type:'bandpass',click:.05},
@@ -33,16 +46,16 @@
   }
   return {
    // speed in m/s: louder and brighter when running.
-   step(surface,speed=3.4){const ac=ready();if(!ac)return;const t=ac.currentTime;if(t-lastStep<.16)return;lastStep=t;burst(ac,surface,t,Math.min(1.4,.55+speed*.12));},
+   step(surface,speed=3.4){const ac=ready();if(!ac)return;const t=ac.currentTime;if(t-lastStep<.16)return;lastStep=t;if(sample(ac,GROUPS[surface]||'step-grass',Math.min(.7,.22+speed*.05)))return;burst(ac,surface,t,Math.min(1.4,.55+speed*.12));},
    // strength 0..1 from the fall.
    land(surface,strength=.5){
-    const ac=ready();if(!ac)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();
+    const ac=ready();if(!ac)return;if(sample(ac,'land-hard',.3+strength*.5)){lastStep=ac.currentTime;return;}const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();
     o.type='sine';o.frequency.setValueAtTime(95,t);o.frequency.exponentialRampToValueAtTime(42,t+.16);
     g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.32*strength+.08,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+.22);
     o.connect(g);g.connect(out(ac));o.start(t);o.stop(t+.25);burst(ac,surface,t,.9+strength,1.6);lastStep=t;
    },
    // Slides scrape the surface for their whole length.
-   slide(surface,duration=.7){const ac=ready();if(!ac)return;burst(ac,surface,ac.currentTime,1.1,duration/.08);},
+   slide(surface,duration=.7){const ac=ready();if(!ac)return;if(sample(ac,'slide',.45))return;burst(ac,surface,ac.currentTime,1.1,duration/.08);},
    dispose(){if(disposed)return;disposed=true;document.removeEventListener('pointerdown',unlock,true);document.removeEventListener('keydown',unlock,true);context?.close().catch(()=>{});context=null;noise=null;}
   };
  };
