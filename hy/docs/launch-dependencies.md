@@ -14,6 +14,7 @@ Status on 2026-12-01, branch `claude/hy-storefront` (from `armonon/breakthyrule-
 | **Shipping**: regions, flat rates, carrier, dispatch time | Checkout opening; the Shipping page |
 | **Tax treatment** (none, or Square catalog taxes) | Checkout opening |
 | **Order routing**: the business email for orders and bulk requests, and a sending service (Resend key and from-address) or a webhook | Checkout opening; confirmation emails; bulk requests being delivered rather than only stored |
+| ~~Where garments are made~~ Done: "Cut and sewn in Los Angeles" (owner, 2026-12-02), shown on sewn garments only | — |
 | **Support email and legal business name** | Support page contact; policies |
 | **Returns policy, privacy policy, terms of sale** (approved text) | Those pages (they are noindex and empty until supplied); launch |
 | **Fit decisions**: which of Slim / Oversized / Loose go to pattern for each product | Publishing fits that have no pattern yet |

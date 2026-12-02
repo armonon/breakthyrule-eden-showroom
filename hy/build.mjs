@@ -10,6 +10,9 @@ const root = dirname(fileURLToPath(import.meta.url)), out = join(root, 'public')
 const read = name => JSON.parse(readFileSync(join(root, 'catalog', name), 'utf8'));
 const catalog = read('products.json'), charts = read('size-charts.json'), business = read('business.json');
 const live = process.env.HY_SITE_MODE === 'live';
+// Where the garments are made, as approved by the owner. Shown only on cut-and-sewn garments.
+const madeIn = business.madeIn?.text || '';
+const SEWN = new Set(['tops', 'bottoms', 'outerwear']), isSewn = product => SEWN.has(product.section) || product.slug === 'underwear';
 const products = catalog.products.filter(p => !live || p.published);
 const esc = value => String(value ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const origin = business.domain ? `https://${business.domain}` : '';
@@ -67,7 +70,7 @@ ${origin ? `<meta property="og:image" content="${origin}/brand/hy-social.png"><m
 ${body}
 </main>
 <footer class="site-footer">
-  <div class="foot-brand">${wordmark}<p>Plain clothing in black and white.<br>One piece or many.</p></div>
+  <div class="foot-brand">${wordmark}<p>Plain clothing in black and white.<br>One piece or many.${madeIn ? '<br>Clothing cut and sewn in Los Angeles.' : ''}</p></div>
   <nav aria-label="Shop"><h2>Shop</h2><a href="/shop.html">All products</a><a href="/collections/black.html">All black</a><a href="/collections/white.html">All white</a>${catalog.sections.map(s => `<a href="/${s.id}.html">${s.name}</a>`).join('')}</nav>
   <nav aria-label="Help"><h2>Help</h2><a href="/fit.html">Fit and sizing</a><a href="/bulk.html">Bulk orders</a><a href="/support.html">Support</a><a href="/order.html">Order status</a></nav>
   <nav aria-label="Company"><h2>hy</h2><a href="/about.html">About</a><a href="/shipping.html">Shipping</a><a href="/returns.html">Returns</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a></nav>
@@ -98,7 +101,7 @@ const pick = slug => products.find(p => p.slug === slug);
   const highlights = ['tee', 'hoodie', 'sweatpants', 'boots'].map(pick).filter(Boolean);
   pages['/index.html'] = layout({ path: '/index.html', title: '', page: 'home', wide: true, description: 'hy makes plain, well-cut clothing in black and white, sold one piece at a time or in bulk.',
     body: `<section class="hero">
-  <div class="hero-copy"><h1>Plain clothing,<br>cut properly.</h1><p>Black and white. Nothing printed on it. Buy one piece or a few hundred.</p><p class="actions"><a class="button" href="/shop.html">Shop all</a><a class="button ghost" href="/bulk.html">Bulk orders</a></p></div>
+  <div class="hero-copy"><h1>Plain clothing,<br>cut properly.</h1><p>Black and white. Nothing printed on it.${madeIn ? ' Clothing cut and sewn in Los Angeles.' : ''} Buy one piece or a few hundred.</p><p class="actions"><a class="button" href="/shop.html">Shop all</a><a class="button ghost" href="/bulk.html">Bulk orders</a></p></div>
   <div class="hero-tiles">${heroes.map(([s, c, v]) => `<a class="tile" href="/product/${s}.html"><img src="${image(pick(s), c, v)}" alt="${esc(pick(s).name)} in ${c}" width="800" height="1000"${s === heroes[0][0] ? ' fetchpriority="high"' : ' loading="lazy"'}><span>${esc(pick(s).name)}</span></a>`).join('')}</div>
 </section>
 <section class="band"><h2>A small range, two colours.</h2><p>hy is a small range of everyday clothing: tops, bottoms, a jacket, boots and the things worn with them. Every piece comes in black or white, and each one is drawn to work with the rest.</p></section>
@@ -165,7 +168,7 @@ for (const product of products) {
       <p class="buy-message" id="buy-message" role="status"></p>
     </form>
     <p class="bulk-link"><a href="/bulk.html?product=${product.id}">Need more than ten? Ask for a bulk quote.</a></p>
-    <section class="detail"><h2>Details</h2><ul>${product.details.map(d => `<li>${esc(d)}</li>`).join('')}</ul></section>
+    <section class="detail"><h2>Details</h2><ul>${product.details.map(d => `<li>${esc(d)}</li>`).join('')}${madeIn && isSewn(product) ? `<li>${esc(madeIn)}</li>` : ''}</ul></section>
     ${product.fits.length ? `<section class="detail"><h2>Fits</h2><dl class="fits">${product.fits.map(f => `<dt>${esc(product.name)} — ${f.name}</dt><dd>${esc(f.note)}</dd>`).join('')}</dl>${product.fitDrawings?.length > 1 ? `<h3 class="compare-head">Compare fits</h3>${fitStrip(product)}` : ''}<p><a href="/fit.html#${product.slug}">Fit and sizing</a></p></section>` : `<section class="detail"><h2>Sizing</h2><p><a href="/fit.html#${product.slug}">Fit and sizing for the ${esc(product.name.toLowerCase())}</a></p></section>`}
     ${product.care?.length ? `<section class="detail"><h2>Care</h2><ul>${product.care.map(c => `<li>${esc(c)}</li>`).join('')}</ul></section>` : ''}
     <section class="detail" id="delivery" hidden><h2>Delivery and returns</h2><div id="delivery-text"></div></section>
@@ -211,7 +214,7 @@ pages['/bulk.html'] = layout({ path: '/bulk.html', title: 'Bulk orders', page: '
 pages['/about.html'] = layout({ path: '/about.html', title: 'About', page: 'about', description: 'hy is a small range of plain clothing in black and white, designed around fit.',
   body: lead('', 'About hy', 'Clothing you do not have to think about.') + `<section class="prose">
 <p>hy makes the plain things: a tee, a hoodie, sweatpants, a jacket, a pair of boots. Black or white. No graphics, no slogans, no logo on the outside.</p>
-<p>That leaves the parts that decide whether you keep wearing something: how it fits, what it is made of, and how it is put together. We spend our time there. Each piece is offered in named fits, and each fit is its own pattern.</p>
+<p>That leaves the parts that decide whether you keep wearing something: how it fits, what it is made of, and how it is put together. We spend our time there.${madeIn ? ' Our clothing is cut and sewn in Los Angeles.' : ''} Each piece is offered in named fits, and each fit is its own pattern.</p>
 <p>The range is small on purpose. A short list of product families that are meant to be worn together, so a choice here is quick: pick the piece, the fit, black or white, and your size.</p>
 <p>The same garments are sold one at a time and in quantity. A studio can order two hundred tees for printing as easily as one person can order a hoodie.</p>
 <h2>The mark</h2><p>The hy wordmark is two letters drawn from one shape: turn the h upside down and it becomes the y. It reads the same on a neck label whichever way the garment is hanging.</p>

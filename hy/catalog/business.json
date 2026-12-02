@@ -1,6 +1,11 @@
 {
  "_note": "Approved business facts only. null means not yet confirmed: the storefront leaves that item out and docs/launch-dependencies.md lists it.",
  "brand": "hy",
+ "madeIn": {
+  "text": "Cut and sewn in Los Angeles.",
+  "appliesTo": "Sewn garments: tops, bottoms, outerwear and underwear. Not boots, belts, chains, backpacks or socks, which are not cut and sewn garments.",
+  "approved": "Stated by the owner on 2026-12-02."
+ },
  "legalName": null,
  "supportEmail": null,
  "ordersEmail": null,
