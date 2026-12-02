@@ -783,6 +783,8 @@ function focusVisitor(p){
  targetAim.set(p.x,p.ghost?.9:(p.character?.height||175)/100*.58,p.z);requestDraw();
 }
 multiplayer=window.createGardenMultiplayer?.({T,scene,camera,requestDraw,enter:enterMultiplayer,inExpedition:()=>expedition?.active(),getPose:()=>state.ready&&!expedition?.active()?{x:camera.position.x,z:camera.position.z,yaw:Math.atan2(aim.x-camera.position.x,aim.z-camera.position.z),...arena?.poseExtras()}:null,lookAt:focusVisitor,stopMoving:()=>{keys.clear();drag=null;}});
+// Shared ruins (ruins-sync.js): landmark blasts shared through the live socket, and the quarter-hour reboot.
+window.edenRuins=window.createRuinsSync?.({T,scene,multiplayer:()=>multiplayer,breaker:()=>garden.nightBuilt?.()?garden.district?.breaker||null:null})||null;
 arena=multiplayer&&window.createArena?.({T,scene,camera,renderer,multiplayer,requestDraw,hitStop:ms=>hitStop(ms),
  player:{position:targetPosition,aim:targetAim,motion,
   place(x,z,lx,lz){motion.reset();walkVelocity.set(0,0,0);freeView();targetPosition.set(x,1.75,z);targetAim.set(lx,1.75,lz);camera.position.copy(targetPosition);aim.copy(targetAim);requestDraw();},
