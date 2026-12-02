@@ -4,7 +4,7 @@
 // start from a block, reshape or draw pattern pieces, place artwork on a piece, see the cloth fall on a body
 // (your Eden character's proportions, a random body, or the garment alone), then send it to the studio for a quote.
 import { openCreator } from './lab-character.mjs?v=7';
-import { loadFabric, createFittingRoom, newRandomModel, fitTemplateLength, bodyVariant } from './lab-fitting.mjs?v=10';
+import { loadFabric, createFittingRoom, newRandomModel, fitTemplateLength, bodyVariant } from './lab-fitting.mjs?v=11';
 import { patternSvg } from './lab-admin-commissions.mjs?v=2';
 const $ = id => document.getElementById(id);
 const h = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids.filter(k => k != null)); return n; };

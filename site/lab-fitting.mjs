@@ -15,7 +15,9 @@ const LOWER_GARMENTS = new Set(['shorts', 'trousers', 'skirt', 'dress']);
  * wearing the starter top, with long arms swung wider (`top`, `wide`); tops and dresses on the bare torso. A block is
  * cut to the measurements of the same build it drapes on.
  */
-const INSEAM_CAP = .45; // of height, for the fitting body under tops and dresses
+// Fitting body under tops and dresses: an inseam over 47% of the height counts as long-legged and is fitted at 45%
+// (capping every body moved a few cm of hip under the cloth and pushed through at the back on ordinary proportions).
+const INSEAM_LONG = .47, INSEAM_CAP = .45;
 export function bodyVariant(kind) { const legwear = LOWER_GARMENTS.has(kind) && kind !== 'dress'; return { top: legwear, wide: legwear }; }
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -122,7 +124,8 @@ function maskUnderCloth(body, cloth, owner, legwearTop = null) {
   for (const m of masks) {
   const nrm = m.nrm;
   m.hide.fill(0);
-  // Under a top the fitting trousers stay whole (the top hangs over them); they are only hidden under legwear.
+  // Under a top the fitting trousers stay whole (the top hangs over them); they are hidden where covered under legwear
+  // and dresses (legwearTop: the height above which they go entirely, Infinity for a dress).
   if (m.lower && legwearTop == null) { m.mesh.geometry.attributes.labHide.needsUpdate = true; continue; }
   for (const v of m.verts) {
     if (isFace(m.pos[v * 3], m.pos[v * 3 + 1], m.pos[v * 3 + 2])) continue;
@@ -308,8 +311,8 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
     // trapped there when the body turns into the character: the fitting body gets an ordinary inseam instead (legwear,
     // which fits the legs, keeps the real one; the pattern itself is not changed).
     if (body.kind === 'real' && !wantsTop && project.avatar?.inseam && project.avatar?.height) {
-      const cap = Math.round(project.avatar.height * (window.labInseamCap ?? INSEAM_CAP));
-      if (project.avatar.inseam > cap) project = { ...project, avatar: { ...project.avatar, inseam: cap } };
+      const { height, inseam } = project.avatar;
+      if (inseam > height * INSEAM_LONG) project = { ...project, avatar: { ...project.avatar, inseam: Math.round(height * INSEAM_CAP) } };
     }
     onStatus('Cutting and sewing the pattern…');
     await new Promise(r => setTimeout(r, 0));
@@ -376,7 +379,7 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
         if (frames > total || (!staged && reduced && frames > 60)) {
           worker.terminate(); if (st.solver === worker) st.solver = null;
           if (fitMap) setTimeout(applyFitMap, 0);
-          if (staged) { st.cloth.visible = true; try { maskUnderCloth(body, st.cloth, owner, wantsTop ? new T.Box3().setFromObject(st.cloth).max.z - .02 : null); } catch (err) { console.warn('Lab skin mask:', err); } onStatus('Draped. Drag to turn it.'); render(); }
+          if (staged) { st.cloth.visible = true; try { maskUnderCloth(body, st.cloth, owner, wantsTop ? new T.Box3().setFromObject(st.cloth).max.z - .02 : project.kind === 'dress' ? Infinity : null); } catch (err) { console.warn('Lab skin mask:', err); } onStatus('Draped. Drag to turn it.'); render(); }
         }
       };
       const { positions, triangles, constraints, capsules, solverProfile } = topo;
