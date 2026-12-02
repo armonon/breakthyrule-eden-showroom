@@ -994,7 +994,7 @@
     // Weight under every shot: a sub-bass thump, the action cycling, and a long low tail into the space.
     weight:go((t,id)=>{if(recorded?.inspect().ready){tone(t,{f0:62,f1:28,dur:.12,gain:.18,send:0});return;}const k={pistol:.7,smg:.55,rifle:.9,pump:1.2,sniper:1.4,rocket:1.7}[id]||.7;tone(t,{f0:62,f1:28,dur:.16+.08*k,gain:.75*k,send:0});noise(t+.035,{dur:.025,type:'bandpass',f0:2600,q:3,gain:.22,send:.05});noise(t+.09,{dur:.5+.3*k,type:'lowpass',f0:520,f1:90,gain:.17*k,send:1.2,curve:2.2});}),
     // A bullet meeting a body: low thump and wet slap; a sharper crack on the head; a heavier fall on a kill.
-    flesh:go((t,pos,head,kill)=>{if(recorded?.play(head?'head':'body',{time:t,pos,gain:.85})){if(kill)recorded.play('kill',{time:t,pos,gain:.8,delay:.045});return;}tone(t,{f0:head?190:125,f1:42,dur:.1,gain:.75,pos,send:.05});noise(t,{dur:.075,type:'bandpass',f0:head?2300:950,q:1.2,gain:.95,pos,send:.12});if(head)noise(t,{dur:.02,type:'highpass',f0:4200,gain:.85,pos,send:.05});if(kill)noise(t+.03,{dur:.2,type:'lowpass',f0:620,f1:110,gain:.85,pos,send:.3});}),
+    flesh:go((t,pos,head,kill)=>{if(Math.random()<.4)recorded?.play('bullet-hit-flesh',{time:t,pos,gain:.5,optional:true});if(kill&&Math.random()<.5)recorded?.play('blood-splat',{time:t,pos,gain:.45,delay:.12,optional:true});if(recorded?.play(head?'head':'body',{time:t,pos,gain:.85})){if(kill)recorded.play('kill',{time:t,pos,gain:.8,delay:.045});return;}tone(t,{f0:head?190:125,f1:42,dur:.1,gain:.75,pos,send:.05});noise(t,{dur:.075,type:'bandpass',f0:head?2300:950,q:1.2,gain:.95,pos,send:.12});if(head)noise(t,{dur:.02,type:'highpass',f0:4200,gain:.85,pos,send:.05});if(kill)noise(t+.03,{dur:.2,type:'lowpass',f0:620,f1:110,gain:.85,pos,send:.3});}),
     // The hit tick (heard as the hitmarker): crisp on the body, a bright ping on the head, a low double hit on a kill.
     hitTick:go((t,head,kill)=>{tone(t,{f0:head?2600:1900,dur:.04,type:'triangle',gain:.22,send:0});if(head)tone(t+.03,{f0:3400,dur:.08,gain:.15,send:.05});if(kill){tone(t+.05,{f0:1250,f1:620,dur:.13,gain:.26,send:.1});tone(t,{f0:80,f1:40,dur:.2,gain:.5,send:0});}}),
     // Voices: a sawtooth throat through three vowel formants, vibrato and breath; each enemy has its own pitch.
@@ -1002,14 +1002,14 @@
     scream:go((t,pos,seed=.5,kind=null)=>{const k=kind==='zombie'?pickKey(['zombie-death']):kind==='order'?pickKey(['order-death','death-m']):seed>.75&&kind!=='agent'?pickKey(Math.random()<.25?['scream-f']:['death-f']):pickKey(Math.random()<.15?['scream-m']:[seed<.4?'voice-a-death':'voice-b-death','death-m']);if(k&&recorded.play(k,{time:t,pos,gain:.9}))return;if(recorded?.play(seed<.5?'voice-a-death':'voice-b-death',{time:t,pos,gain:.9}))return;voiceAt(t,{pos,seed,dur:rand(.8,1.05),f0:rand(280,330),f1:rand(140,170),scream:true,gain:.7});}),
     whoosh:go((t,heavy)=>{if(recorded?.play(heavy?'whoosh-axe':'whoosh-punch',{time:t,gain:.55})){if(Math.random()<.35)recorded.play('grunt-attack-'+playerVoice(),{time:t,gain:.4});return;}noise(t,{dur:heavy?.34:.24,type:'bandpass',f0:300,f1:heavy?1400:1800,q:1.2,gain:heavy?.7:.45,attack:.08,send:.1,curve:2});}),
     wood:go((t,pos,p=1)=>{if(recorded?.play('wood',{time:t,pos,gain:p*.6}))return;tone(t,{f0:210,f1:120,dur:.12,gain:.6*p,type:'triangle',pos});noise(t,{dur:.08,f0:1800,f1:400,gain:.6*p,pos,send:.3});}),
-    ding:go((t,pos,p=1)=>{if(recorded?.play('metal',{time:t,pos,gain:p*.65}))return;const base=rand(480,560);[[1,.32],[2.71,.16],[4.1,.09],[5.8,.05]].forEach(([m,g])=>tone(t,{f0:base*m,dur:1.4/m+.3,gain:g*Math.min(1.5,p),pos,send:.4}));noise(t,{dur:.01,type:'highpass',f0:4000,gain:.4,pos});}),
+    ding:go((t,pos,p=1)=>{if(Math.random()<.3)recorded?.play('ricochet',{time:t,pos,gain:p*.35,optional:true});if(recorded?.play('metal',{time:t,pos,gain:p*.65}))return;const base=rand(480,560);[[1,.32],[2.71,.16],[4.1,.09],[5.8,.05]].forEach(([m,g])=>tone(t,{f0:base*m,dur:1.4/m+.3,gain:g*Math.min(1.5,p),pos,send:.4}));noise(t,{dur:.01,type:'highpass',f0:4000,gain:.4,pos});}),
     dirt:go((t,pos,hard=false)=>{if(recorded?.play(hard?'stone':'dirt',{time:t,pos,gain:.5}))return;noise(t,{dur:.06,f0:1500,f1:300,gain:.25,pos,send:.1});}),
-    nearMiss:go((t,pos)=>recorded?.play('near-miss',{time:t,pos,gain:.3})),
-    tink:go((t,kind,pos,loud=1)=>{if(recorded?.play('casing',{time:t,pos,gain:(kind==='pump'?.14:.1)*loud})||loud<1)return;const f=kind==='pump'?900:rand(3600,4400);tone(t,{f0:f,dur:kind==='pump'?.08:.2,gain:.06,pos,send:.05,type:kind==='pump'?'triangle':'sine'});tone(t+.09,{f0:f*1.04,dur:.12,gain:.03,pos,send:0});}),
-    throw:go(t=>noise(t,{dur:.2,type:'bandpass',f0:500,f1:1500,q:1,gain:.3,attack:.05})),
+    nearMiss:go((t,pos)=>{if(Math.random()<.5&&recorded?.has('bullet-flyby')&&recorded.play('bullet-flyby',{time:t,pos,gain:.35}))return;recorded?.play('near-miss',{time:t,pos,gain:.3});}),
+    tink:go((t,kind,pos,loud=1)=>{if(kind!=='pump'&&Math.random()<.35&&recorded?.has('shell-drop')&&recorded.play('shell-drop',{time:t,pos,gain:.12*loud,optional:true}))return;if(recorded?.play('casing',{time:t,pos,gain:(kind==='pump'?.14:.1)*loud})||loud<1)return;const f=kind==='pump'?900:rand(3600,4400);tone(t,{f0:f,dur:kind==='pump'?.08:.2,gain:.06,pos,send:.05,type:kind==='pump'?'triangle':'sine'});tone(t+.09,{f0:f*1.04,dur:.12,gain:.03,pos,send:0});}),
+    throw:go(t=>{recorded?.play('grenade-pin',{time:t,gain:.4});return noise(t,{dur:.2,type:'bandpass',f0:500,f1:1500,q:1,gain:.3,attack:.05});}),
     stick:go((t,pos)=>{tone(t,{f0:140,f1:90,dur:.08,gain:.35,pos});noise(t,{dur:.04,f0:900,gain:.2,pos});}),
     beep:go(t=>{tone(t,{f0:2600,dur:.07,type:'square',gain:.08,send:0});tone(t+.11,{f0:2600,dur:.07,type:'square',gain:.08,send:0});}),
-    arm:go(t=>{tone(t,{f0:1900,dur:.05,type:'square',gain:.05,send:0});}),
+    arm:go(t=>{if(recorded?.has('c4-beep')&&recorded.play('c4-beep',{time:t,gain:.35}))return;tone(t,{f0:1900,dur:.05,type:'square',gain:.05,send:0});}),
     boom:go((t,pos,d)=>{const far=clamp(d/40,0,1),tt=t+d/343;recorded?.play('explosion',{time:tt,pos,gain:1.1});noise(tt,{dur:.02,type:'highpass',f0:1200,gain:1.6*(1-far*.7),send:.3});noise(tt,{dur:2.4,f0:2400*(1-far*.6),f1:60,gain:1.9,send:1.2,curve:2.2});tone(tt,{f0:62,f1:22,dur:1.6,gain:1.6});noise(tt+.25,{dur:1.8,type:'bandpass',f0:500,f1:120,q:.6,gain:.4,send:1});}),
     ring:go(t=>{tone(t,{f0:1250,dur:.12,gain:.05,send:.2});}),
     deafen:go((t,amount)=>{if(!muffle)return;const f=muffle.frequency;f.cancelScheduledValues(t);f.setValueAtTime(lerp(9000,450,amount),t+.02);f.exponentialRampToValueAtTime(18000,t+1.2+amount*3.5);
@@ -1018,7 +1018,7 @@
     // (a recorded 'rocket' bank in combat-audio.js's manifest wins when there is one). The blast is boom, like C4.
     rocket:go((t,pos)=>{if(recorded?.shot('rocket',t))return;recorded?.play('rocket-launch',{time:t,gain:.8});noise(t,{dur:.012,type:'highpass',f0:1800,gain:1.5,send:.1});tone(t,{f0:78,f1:26,dur:.42,gain:1.6,send:0});noise(t,{dur:.32,f0:3200,f1:180,gain:1.5,send:.9});
      noise(t+.04,{dur:1.5,type:'bandpass',f0:2400,f1:700,q:.8,gain:.55,attack:.05,send:.8,curve:1.6});noise(t+.05,{dur:1.8,type:'lowpass',f0:900,f1:140,gain:.45,send:1.2,curve:2});}),
-    swap:go(t=>{noise(t,{dur:.05,type:'bandpass',f0:1600,q:2,gain:.25});noise(t+.07,{dur:.03,type:'bandpass',f0:2600,q:3,gain:.25});})
+    swap:go(t=>{if(recorded?.has('weapon-draw')&&recorded.play(Math.random()<.5?'weapon-draw':'weapon-switch',{time:t,gain:.4}))return;noise(t,{dur:.05,type:'bandpass',f0:1600,q:2,gain:.25});noise(t+.07,{dur:.03,type:'bandpass',f0:2600,q:3,gain:.25});})
    };
   })();
 
@@ -1027,6 +1027,7 @@
   const pickKey=keys=>{const have=keys.filter(k=>recorded?.has(k));return have.length?have[Math.random()*have.length|0]:null;};
   window.btrSfx=(key,opts={})=>{const c=sfx.init();if(!c||!recorded?.has(key))return false;if(c.state==='suspended'){c.resume().catch(()=>{});return true;}return recorded.play(key,opts);};
   const playerVoice=()=>window.btrPlayerVoice?.()||'m';
+  window.btrSfx.warm=keys=>recorded?.warm(keys);
 
   /* ------------------------------------------------------------ HUD */
   function buildHUD(){
@@ -1353,6 +1354,7 @@
    if(!current||!(locked||touchMode))return;const w=current,s=state[w.id];
    if(w.id==='axe'||w.id==='fists'||w.id==='c4'||s.action||s.ammo>=w.mag&&(w.id!=='pump'||s.chamber))return;
    const have=reserveOf(w);if(have<=0){hud.toast('NO '+w.ammo.toUpperCase()+' AMMO');return;}
+   window.btrSfx?.(w.id==='pump'?'pump-rack':'reload-mag',{gain:.3,delay:.15});
    if(w.id==='pistol'){startAction('reload',s.lockedBack?1.62:1.4,{dropped:false,inserted:false,slap:s.lockedBack});}
    if(w.id==='pump'){const need=Math.min(w.mag-s.ammo,have);startAction('reload',.35+need*.48,{loaded:0,need,wasEmpty:!s.chamber});}
    if(w.id==='rocket')startAction('reload',2.1,{inserted:false});

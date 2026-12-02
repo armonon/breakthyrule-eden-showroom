@@ -300,6 +300,8 @@
    "axe-hit-3.mp3"
   ],
   "block-hit": [
+   "block-hit-0.mp3",
+   "block-hit-1.mp3",
    "block-hit-2.mp3",
    "block-hit-3.mp3"
   ],
@@ -389,6 +391,518 @@
    "crowd-roar-0.mp3",
    "crowd-roar-1.mp3",
    "crowd-roar-2.mp3"
+  ],
+  "bullet-flyby": [
+   "bullet-flyby-0.mp3",
+   "bullet-flyby-1.mp3",
+   "bullet-flyby-2.mp3",
+   "bullet-flyby-3.mp3",
+   "bullet-flyby-4.mp3"
+  ],
+  "ricochet": [
+   "ricochet-0.mp3",
+   "ricochet-1.mp3",
+   "ricochet-2.mp3",
+   "ricochet-3.mp3",
+   "ricochet-4.mp3"
+  ],
+  "bullet-hit-flesh": [
+   "bullet-hit-flesh-0.mp3",
+   "bullet-hit-flesh-1.mp3",
+   "bullet-hit-flesh-2.mp3",
+   "bullet-hit-flesh-3.mp3",
+   "bullet-hit-flesh-4.mp3"
+  ],
+  "bullet-hit-glass": [
+   "bullet-hit-glass-0.mp3",
+   "bullet-hit-glass-1.mp3",
+   "bullet-hit-glass-2.mp3"
+  ],
+  "bullet-hit-water": [
+   "bullet-hit-water-0.mp3",
+   "bullet-hit-water-1.mp3",
+   "bullet-hit-water-2.mp3"
+  ],
+  "shell-drop": [
+   "shell-drop-0.mp3",
+   "shell-drop-1.mp3",
+   "shell-drop-2.mp3",
+   "shell-drop-3.mp3"
+  ],
+  "weapon-draw": [
+   "weapon-draw-0.mp3",
+   "weapon-draw-1.mp3",
+   "weapon-draw-2.mp3",
+   "weapon-draw-3.mp3"
+  ],
+  "weapon-switch": [
+   "weapon-switch-0.mp3",
+   "weapon-switch-1.mp3",
+   "weapon-switch-2.mp3"
+  ],
+  "silenced-shot": [
+   "silenced-shot-0.mp3",
+   "silenced-shot-1.mp3",
+   "silenced-shot-2.mp3"
+  ],
+  "minigun-burst": [
+   "minigun-burst-0.mp3",
+   "minigun-burst-1.mp3"
+  ],
+  "grenade-pin": [
+   "grenade-pin-0.mp3",
+   "grenade-pin-1.mp3",
+   "grenade-pin-2.mp3"
+  ],
+  "grenade-bounce": [
+   "grenade-bounce-0.mp3",
+   "grenade-bounce-1.mp3",
+   "grenade-bounce-2.mp3"
+  ],
+  "c4-beep": [
+   "c4-beep-0.mp3",
+   "c4-beep-1.mp3"
+  ],
+  "knife-stab": [
+   "knife-stab-0.mp3",
+   "knife-stab-1.mp3",
+   "knife-stab-2.mp3",
+   "knife-stab-3.mp3"
+  ],
+  "sword-clash": [
+   "sword-clash-0.mp3",
+   "sword-clash-1.mp3",
+   "sword-clash-2.mp3",
+   "sword-clash-3.mp3"
+  ],
+  "bone-crack": [
+   "bone-crack-0.mp3",
+   "bone-crack-1.mp3",
+   "bone-crack-2.mp3",
+   "bone-crack-3.mp3"
+  ],
+  "neck-snap": [
+   "neck-snap-0.mp3",
+   "neck-snap-1.mp3"
+  ],
+  "kick-hit": [
+   "kick-hit-0.mp3",
+   "kick-hit-1.mp3",
+   "kick-hit-2.mp3",
+   "kick-hit-3.mp3"
+  ],
+  "choke": [
+   "choke-0.mp3",
+   "choke-1.mp3",
+   "choke-2.mp3"
+  ],
+  "jump": [
+   "jump-0.mp3",
+   "jump-1.mp3",
+   "jump-2.mp3",
+   "jump-3.mp3"
+  ],
+  "climb-grab": [
+   "climb-grab-0.mp3",
+   "climb-grab-1.mp3",
+   "climb-grab-2.mp3",
+   "climb-grab-3.mp3"
+  ],
+  "wall-run": [
+   "wall-run-0.mp3",
+   "wall-run-1.mp3",
+   "wall-run-2.mp3"
+  ],
+  "roll": [
+   "roll-0.mp3",
+   "roll-1.mp3",
+   "roll-2.mp3"
+  ],
+  "ladder-step": [
+   "ladder-step-0.mp3",
+   "ladder-step-1.mp3",
+   "ladder-step-2.mp3",
+   "ladder-step-3.mp3"
+  ],
+  "rope-swing": [
+   "rope-swing-0.mp3",
+   "rope-swing-1.mp3"
+  ],
+  "swim-stroke": [
+   "swim-stroke-0.mp3",
+   "swim-stroke-1.mp3",
+   "swim-stroke-2.mp3"
+  ],
+  "heartbeat": [
+   "heartbeat-0.mp3",
+   "heartbeat-1.mp3"
+  ],
+  "zombie-horde": [
+   "zombie-horde-0.mp3",
+   "zombie-horde-1.mp3",
+   "zombie-horde-2.mp3"
+  ],
+  "zombie-scream": [
+   "zombie-scream-0.mp3",
+   "zombie-scream-1.mp3",
+   "zombie-scream-2.mp3",
+   "zombie-scream-3.mp3"
+  ],
+  "demon-growl": [
+   "demon-growl-0.mp3",
+   "demon-growl-1.mp3",
+   "demon-growl-2.mp3",
+   "demon-growl-3.mp3"
+  ],
+  "demon-laugh": [
+   "demon-laugh-0.mp3",
+   "demon-laugh-1.mp3",
+   "demon-laugh-2.mp3"
+  ],
+  "demon-death": [
+   "demon-death-0.mp3",
+   "demon-death-1.mp3",
+   "demon-death-2.mp3"
+  ],
+  "ghost-whisper": [
+   "ghost-whisper-0.mp3",
+   "ghost-whisper-1.mp3",
+   "ghost-whisper-2.mp3",
+   "ghost-whisper-3.mp3"
+  ],
+  "cult-bell": [
+   "cult-bell-0.mp3",
+   "cult-bell-1.mp3"
+  ],
+  "cult-drum": [
+   "cult-drum-0.mp3",
+   "cult-drum-1.mp3"
+  ],
+  "crow": [
+   "crow-0.mp3",
+   "crow-1.mp3",
+   "crow-2.mp3"
+  ],
+  "wolf-howl": [
+   "wolf-howl-0.mp3",
+   "wolf-howl-1.mp3"
+  ],
+  "dog-bark": [
+   "dog-bark-0.mp3",
+   "dog-bark-1.mp3",
+   "dog-bark-2.mp3"
+  ],
+  "jump-scare": [
+   "jump-scare-0.mp3",
+   "jump-scare-1.mp3",
+   "jump-scare-2.mp3"
+  ],
+  "holy-choir": [
+   "holy-choir-0.mp3",
+   "holy-choir-1.mp3",
+   "holy-choir-2.mp3"
+  ],
+  "holy-light": [
+   "holy-light-0.mp3",
+   "holy-light-1.mp3",
+   "holy-light-2.mp3"
+  ],
+  "church-bell": [
+   "church-bell-0.mp3",
+   "church-bell-1.mp3"
+  ],
+  "amb-night-city": [
+   "amb-night-city-0.mp3",
+   "amb-night-city-1.mp3"
+  ],
+  "amb-garden": [
+   "amb-garden-0.mp3",
+   "amb-garden-1.mp3"
+  ],
+  "amb-wind": [
+   "amb-wind-0.mp3",
+   "amb-wind-1.mp3"
+  ],
+  "amb-rain": [
+   "amb-rain-0.mp3",
+   "amb-rain-1.mp3"
+  ],
+  "amb-fire": [
+   "amb-fire-0.mp3",
+   "amb-fire-1.mp3"
+  ],
+  "amb-cave": [
+   "amb-cave-0.mp3",
+   "amb-cave-1.mp3"
+  ],
+  "amb-crowd": [
+   "amb-crowd-0.mp3",
+   "amb-crowd-1.mp3"
+  ],
+  "thunder": [
+   "thunder-0.mp3",
+   "thunder-1.mp3",
+   "thunder-2.mp3",
+   "thunder-3.mp3"
+  ],
+  "wind-gust": [
+   "wind-gust-0.mp3",
+   "wind-gust-1.mp3",
+   "wind-gust-2.mp3"
+  ],
+  "water-splash": [
+   "water-splash-0.mp3",
+   "water-splash-1.mp3",
+   "water-splash-2.mp3",
+   "water-splash-3.mp3"
+  ],
+  "fire-whoosh": [
+   "fire-whoosh-0.mp3",
+   "fire-whoosh-1.mp3",
+   "fire-whoosh-2.mp3"
+  ],
+  "electric-zap": [
+   "electric-zap-0.mp3",
+   "electric-zap-1.mp3",
+   "electric-zap-2.mp3",
+   "electric-zap-3.mp3"
+  ],
+  "metal-clang": [
+   "metal-clang-0.mp3",
+   "metal-clang-1.mp3",
+   "metal-clang-2.mp3",
+   "metal-clang-3.mp3"
+  ],
+  "wood-break": [
+   "wood-break-0.mp3",
+   "wood-break-1.mp3",
+   "wood-break-2.mp3",
+   "wood-break-3.mp3"
+  ],
+  "rock-crumble": [
+   "rock-crumble-0.mp3",
+   "rock-crumble-1.mp3",
+   "rock-crumble-2.mp3"
+  ],
+  "building-collapse": [
+   "building-collapse-0.mp3",
+   "building-collapse-1.mp3"
+  ],
+  "door-open": [
+   "door-open-0.mp3",
+   "door-open-1.mp3",
+   "door-open-2.mp3"
+  ],
+  "door-close": [
+   "door-close-0.mp3",
+   "door-close-1.mp3",
+   "door-close-2.mp3"
+  ],
+  "gate-creak": [
+   "gate-creak-0.mp3",
+   "gate-creak-1.mp3"
+  ],
+  "lock-click": [
+   "lock-click-0.mp3",
+   "lock-click-1.mp3",
+   "lock-click-2.mp3"
+  ],
+  "elevator-ding": [
+   "elevator-ding-0.mp3",
+   "elevator-ding-1.mp3"
+  ],
+  "car-pass": [
+   "car-pass-0.mp3",
+   "car-pass-1.mp3",
+   "car-pass-2.mp3"
+  ],
+  "helicopter": [
+   "helicopter-0.mp3",
+   "helicopter-1.mp3"
+  ],
+  "siren": [
+   "siren-0.mp3",
+   "siren-1.mp3"
+  ],
+  "alarm": [
+   "alarm-0.mp3",
+   "alarm-1.mp3"
+  ],
+  "build-place": [
+   "build-place-0.mp3",
+   "build-place-1.mp3",
+   "build-place-2.mp3",
+   "build-place-3.mp3"
+  ],
+  "build-remove": [
+   "build-remove-0.mp3",
+   "build-remove-1.mp3",
+   "build-remove-2.mp3"
+  ],
+  "build-hammer": [
+   "build-hammer-0.mp3",
+   "build-hammer-1.mp3"
+  ],
+  "build-upgrade": [
+   "build-upgrade-0.mp3",
+   "build-upgrade-1.mp3",
+   "build-upgrade-2.mp3"
+  ],
+  "build-deny": [
+   "build-deny-0.mp3",
+   "build-deny-1.mp3"
+  ],
+  "ui-hover": [
+   "ui-hover-2.mp3"
+  ],
+  "ui-open": [
+   "ui-open-0.mp3",
+   "ui-open-1.mp3",
+   "ui-open-2.mp3"
+  ],
+  "ui-close": [
+   "ui-close-0.mp3",
+   "ui-close-1.mp3",
+   "ui-close-2.mp3"
+  ],
+  "ui-error": [
+   "ui-error-0.mp3",
+   "ui-error-1.mp3",
+   "ui-error-2.mp3"
+  ],
+  "ui-confirm": [
+   "ui-confirm-0.mp3",
+   "ui-confirm-1.mp3",
+   "ui-confirm-2.mp3"
+  ],
+  "level-up": [
+   "level-up-0.mp3",
+   "level-up-1.mp3",
+   "level-up-2.mp3"
+  ],
+  "quest-complete": [
+   "quest-complete-0.mp3",
+   "quest-complete-1.mp3",
+   "quest-complete-2.mp3"
+  ],
+  "quest-new": [
+   "quest-new-0.mp3",
+   "quest-new-1.mp3",
+   "quest-new-2.mp3"
+  ],
+  "countdown-beep": [
+   "countdown-beep-0.mp3",
+   "countdown-beep-1.mp3"
+  ],
+  "countdown-go": [
+   "countdown-go-0.mp3",
+   "countdown-go-1.mp3"
+  ],
+  "coin": [
+   "coin-0.mp3",
+   "coin-1.mp3",
+   "coin-2.mp3",
+   "coin-3.mp3"
+  ],
+  "power-up": [
+   "power-up-0.mp3",
+   "power-up-1.mp3",
+   "power-up-2.mp3"
+  ],
+  "power-down": [
+   "power-down-0.mp3",
+   "power-down-1.mp3",
+   "power-down-2.mp3"
+  ],
+  "respawn": [
+   "respawn-0.mp3",
+   "respawn-1.mp3",
+   "respawn-2.mp3"
+  ],
+  "teleport": [
+   "teleport-0.mp3",
+   "teleport-1.mp3",
+   "teleport-2.mp3"
+  ],
+  "victory": [
+   "victory-0.mp3",
+   "victory-1.mp3"
+  ],
+  "defeat": [
+   "defeat-0.mp3",
+   "defeat-1.mp3"
+  ],
+  "crowd-cheer": [
+   "crowd-cheer-0.mp3",
+   "crowd-cheer-1.mp3",
+   "crowd-cheer-2.mp3"
+  ],
+  "crowd-boo": [
+   "crowd-boo-0.mp3",
+   "crowd-boo-1.mp3"
+  ],
+  "crowd-gasp": [
+   "crowd-gasp-0.mp3",
+   "crowd-gasp-1.mp3"
+  ],
+  "air-horn": [
+   "air-horn-0.mp3",
+   "air-horn-1.mp3",
+   "air-horn-2.mp3"
+  ],
+  "record-scratch": [
+   "record-scratch-0.mp3",
+   "record-scratch-1.mp3"
+  ],
+  "sad-trombone": [
+   "sad-trombone-0.mp3",
+   "sad-trombone-1.mp3"
+  ],
+  "rimshot": [
+   "rimshot-0.mp3",
+   "rimshot-1.mp3"
+  ],
+  "laugh-m": [
+   "laugh-m-0.mp3",
+   "laugh-m-1.mp3",
+   "laugh-m-2.mp3",
+   "laugh-m-3.mp3"
+  ],
+  "laugh-evil": [
+   "laugh-evil-0.mp3",
+   "laugh-evil-1.mp3",
+   "laugh-evil-2.mp3"
+  ],
+  "cheer-m": [
+   "cheer-m-0.mp3",
+   "cheer-m-1.mp3",
+   "cheer-m-2.mp3"
+  ],
+  "cheer-f": [
+   "cheer-f-0.mp3",
+   "cheer-f-1.mp3",
+   "cheer-f-2.mp3"
+  ],
+  "gasp-m": [
+   "gasp-m-0.mp3",
+   "gasp-m-1.mp3",
+   "gasp-m-2.mp3"
+  ],
+  "gasp-f": [
+   "gasp-f-0.mp3",
+   "gasp-f-1.mp3",
+   "gasp-f-2.mp3"
+  ],
+  "cough": [
+   "cough-0.mp3",
+   "cough-1.mp3",
+   "cough-2.mp3"
+  ],
+  "ui-click": [
+   "ui-click-0.mp3",
+   "ui-click-1.mp3",
+   "ui-click-2.mp3",
+   "ui-click-3.mp3"
   ]
  },
  "hashes": {
@@ -600,8 +1114,8 @@
   "axe-hit-1.mp3": "debeb45fe7186e82",
   "axe-hit-2.mp3": "47e9b413b7fc3fe9",
   "axe-hit-3.mp3": "9391e8806407405d",
-  "block-hit-0.mp3": "skip",
-  "block-hit-1.mp3": "skip",
+  "block-hit-0.mp3": "43c3fcbf43e95000",
+  "block-hit-1.mp3": "ff2467343eb30aaf",
   "block-hit-2.mp3": "f38c0e53711d239c",
   "block-hit-3.mp3": "1f45ad9eeba1c9bc",
   "body-fall-0.mp3": "50d188475504764c",
@@ -654,6 +1168,314 @@
   "stinger-night-1.mp3": "2daad838d812fa32",
   "crowd-roar-0.mp3": "e4a22234d0be0e4b",
   "crowd-roar-1.mp3": "2195b1f033c546fb",
-  "crowd-roar-2.mp3": "58f17ac011ec8b4a"
+  "crowd-roar-2.mp3": "58f17ac011ec8b4a",
+  "bullet-flyby-0.mp3": "8efcb54a884d5034",
+  "bullet-flyby-1.mp3": "e374efe851915d87",
+  "bullet-flyby-2.mp3": "a46c2e34c039ca4a",
+  "bullet-flyby-3.mp3": "ae7ac9557100b2a3",
+  "bullet-flyby-4.mp3": "5d2cc9c26dc89b00",
+  "ricochet-0.mp3": "cd5a5f979d4e9a34",
+  "ricochet-1.mp3": "3fdc331b889885f3",
+  "ricochet-2.mp3": "3fd60b02fc97f0ec",
+  "ricochet-3.mp3": "5d5d7302ec1a8258",
+  "ricochet-4.mp3": "0b5c0b3dc413c164",
+  "bullet-hit-flesh-0.mp3": "cd3028ede9c5e93c",
+  "bullet-hit-flesh-1.mp3": "26a736e4700edcdf",
+  "bullet-hit-flesh-2.mp3": "76de1a17c04b5ad2",
+  "bullet-hit-flesh-3.mp3": "8e4a2d49f78192cb",
+  "bullet-hit-flesh-4.mp3": "d0ddb34dd588b78e",
+  "bullet-hit-glass-0.mp3": "447fd0d0113b98b7",
+  "bullet-hit-glass-1.mp3": "b953ac97b705af38",
+  "bullet-hit-glass-2.mp3": "3331ac2940a5439e",
+  "bullet-hit-water-0.mp3": "54e4398dd60e25e1",
+  "bullet-hit-water-1.mp3": "90f8b436662da408",
+  "bullet-hit-water-2.mp3": "793f9cfb4befa930",
+  "shell-drop-0.mp3": "cb73f687a39114b1",
+  "shell-drop-1.mp3": "506bc52b52e43ec3",
+  "shell-drop-2.mp3": "b571853cb3083708",
+  "shell-drop-3.mp3": "da15a4304403502d",
+  "weapon-draw-0.mp3": "849000cf9d2251db",
+  "weapon-draw-1.mp3": "e1121f5c881a0e92",
+  "weapon-draw-2.mp3": "d4d894c41d8ccc47",
+  "weapon-draw-3.mp3": "5d49b7d7a93e09af",
+  "weapon-switch-0.mp3": "87ba9e5ac980b1d1",
+  "weapon-switch-1.mp3": "1a540c0bcc08e3cd",
+  "weapon-switch-2.mp3": "2d60fce43ad7b988",
+  "silenced-shot-0.mp3": "01bf7e3ce4d8872e",
+  "silenced-shot-1.mp3": "46abe19071e59a3c",
+  "silenced-shot-2.mp3": "0e8b61071ea82486",
+  "minigun-burst-0.mp3": "b1c3e754a12543db",
+  "minigun-burst-1.mp3": "bb7b9cedec6698ad",
+  "grenade-pin-0.mp3": "220b5ca201fc7e82",
+  "grenade-pin-1.mp3": "409fdfff254f0c41",
+  "grenade-pin-2.mp3": "19d86af172baa74d",
+  "grenade-bounce-0.mp3": "06fb857d93fd5fbe",
+  "grenade-bounce-1.mp3": "872f605b9dc839f4",
+  "grenade-bounce-2.mp3": "d9d8da8ad517f9b4",
+  "c4-beep-0.mp3": "9d236d1bcfd68145",
+  "c4-beep-1.mp3": "13c1229e0d8a98ad",
+  "knife-stab-0.mp3": "4a22b5ccf71cbcd2",
+  "knife-stab-1.mp3": "b7db9d81ba514388",
+  "knife-stab-2.mp3": "c71e15485b857a6a",
+  "knife-stab-3.mp3": "da5ac0ab41a29f66",
+  "sword-clash-0.mp3": "226ffe573432522c",
+  "sword-clash-1.mp3": "f5a694ae4e2b0e2a",
+  "sword-clash-2.mp3": "482e91c532676a7b",
+  "sword-clash-3.mp3": "b44c8a33bc2edc8e",
+  "bone-crack-0.mp3": "a45d6b27e6ffb256",
+  "bone-crack-1.mp3": "048276adfa60f5e3",
+  "bone-crack-2.mp3": "6dc17003016efd25",
+  "bone-crack-3.mp3": "93857c3e141554aa",
+  "neck-snap-0.mp3": "5d660b5cd51cd068",
+  "neck-snap-1.mp3": "226452251c7bde3e",
+  "kick-hit-0.mp3": "8d319ecadf5cd2c1",
+  "kick-hit-1.mp3": "30a681cc048f86dc",
+  "kick-hit-2.mp3": "a1a6896c641a27de",
+  "kick-hit-3.mp3": "161d8384f7ff9c18",
+  "choke-0.mp3": "63a78fd08e498a5c",
+  "choke-1.mp3": "9d6cf36a196183c7",
+  "choke-2.mp3": "b81bfc63138fa81a",
+  "jump-0.mp3": "a382f0b8a3439e4e",
+  "jump-1.mp3": "1acd9f2991ed6014",
+  "jump-2.mp3": "ff5feb1d3c1a6d1f",
+  "jump-3.mp3": "f4ad8c178bf6318e",
+  "climb-grab-0.mp3": "44da38c70cc82fd6",
+  "climb-grab-1.mp3": "86b228f234963d7f",
+  "climb-grab-2.mp3": "19b915380a02d690",
+  "climb-grab-3.mp3": "d0d113cd88901a65",
+  "wall-run-0.mp3": "d42ac8bae0756819",
+  "wall-run-1.mp3": "61f7081ae94d00c2",
+  "wall-run-2.mp3": "f5a13aa40cc6c38f",
+  "roll-0.mp3": "a0ece452ccd551cf",
+  "roll-1.mp3": "f1dc0e2038f835e6",
+  "roll-2.mp3": "a233e113c01d7979",
+  "ladder-step-0.mp3": "2a1ba6aa90704ae5",
+  "ladder-step-1.mp3": "2278b7f7b7bca161",
+  "ladder-step-2.mp3": "acbe577b69d774ae",
+  "ladder-step-3.mp3": "cec2102be33ecf85",
+  "rope-swing-0.mp3": "850d135d94bc728a",
+  "rope-swing-1.mp3": "50ff70fccda4897c",
+  "swim-stroke-0.mp3": "4b3199cf0e11de06",
+  "swim-stroke-1.mp3": "75cbddd8be6b2904",
+  "swim-stroke-2.mp3": "d3467055ffe27d3c",
+  "heartbeat-0.mp3": "2cff5e899c31be45",
+  "heartbeat-1.mp3": "4c2e609e44c842b3",
+  "zombie-horde-0.mp3": "e584d64dc940ede6",
+  "zombie-horde-1.mp3": "df7cdb553117fb1f",
+  "zombie-horde-2.mp3": "df9dabe1207d5e7a",
+  "zombie-scream-0.mp3": "2b0aef91c47633b2",
+  "zombie-scream-1.mp3": "dbb4f2e8c7ee06bc",
+  "zombie-scream-2.mp3": "cee114622c20ce83",
+  "zombie-scream-3.mp3": "d256916f4a3a3fb0",
+  "demon-growl-0.mp3": "1c5c3cb9e6ce8bc2",
+  "demon-growl-1.mp3": "f0b4cdf367a89dfc",
+  "demon-growl-2.mp3": "d07dc1eb9ce6a7ff",
+  "demon-growl-3.mp3": "f6b2f134c54fb7ad",
+  "demon-laugh-0.mp3": "bcfc177a2f6b088e",
+  "demon-laugh-1.mp3": "27f2b880761d0098",
+  "demon-laugh-2.mp3": "cb31b00f10f712eb",
+  "demon-death-0.mp3": "fe28f8c45ca2ad17",
+  "demon-death-1.mp3": "3878acac8fb587ad",
+  "demon-death-2.mp3": "4dc4ce894e929e8e",
+  "ghost-whisper-0.mp3": "e03b924b43c4c26e",
+  "ghost-whisper-1.mp3": "c183467594a8f826",
+  "ghost-whisper-2.mp3": "73e126b30fc63e3b",
+  "ghost-whisper-3.mp3": "ba980009dc2c956c",
+  "cult-bell-0.mp3": "22d20ead18a4b5ad",
+  "cult-bell-1.mp3": "508fc78949ab719c",
+  "cult-drum-0.mp3": "07fd01df03b27868",
+  "cult-drum-1.mp3": "a328f45a52355acc",
+  "crow-0.mp3": "3b77911acf39d2a4",
+  "crow-1.mp3": "9bd45fd4e9db838b",
+  "crow-2.mp3": "a587f834b6e2d9bd",
+  "wolf-howl-0.mp3": "3113209ca777731e",
+  "wolf-howl-1.mp3": "ca97bfdf4acd22cf",
+  "dog-bark-0.mp3": "f5ffc818363e10a5",
+  "dog-bark-1.mp3": "99a725a2fb58d02c",
+  "dog-bark-2.mp3": "d3fc88981e834b13",
+  "jump-scare-0.mp3": "cdb8459e0fcc3c49",
+  "jump-scare-1.mp3": "5e52675248bcb7ff",
+  "jump-scare-2.mp3": "bdec4c248a3a3099",
+  "holy-choir-0.mp3": "3dc46932024e4584",
+  "holy-choir-1.mp3": "8187fc4fc7d7f89f",
+  "holy-choir-2.mp3": "c0565c6edec8464b",
+  "holy-light-0.mp3": "660731d2dfc58f3a",
+  "holy-light-1.mp3": "592c14605fb18db8",
+  "holy-light-2.mp3": "b749a6deeab54d3e",
+  "church-bell-0.mp3": "e556569395776304",
+  "church-bell-1.mp3": "6798c1ddec572754",
+  "amb-night-city-0.mp3": "ae38a58aa9514879",
+  "amb-night-city-1.mp3": "954e991c7f99ff97",
+  "amb-garden-0.mp3": "0b96ce32271af90f",
+  "amb-garden-1.mp3": "07ec5c734fc51db2",
+  "amb-wind-0.mp3": "b4ad0fb8f1c6d860",
+  "amb-wind-1.mp3": "a6811f8e09ec3f77",
+  "amb-rain-0.mp3": "3d86f168488d5974",
+  "amb-rain-1.mp3": "413c957baed0dc87",
+  "amb-fire-0.mp3": "aaf3729780a3ff21",
+  "amb-fire-1.mp3": "a00883419b88baa5",
+  "amb-cave-0.mp3": "bf26e614d43db31c",
+  "amb-cave-1.mp3": "708d2ba168db3f25",
+  "amb-crowd-0.mp3": "8765a707d6dc885b",
+  "amb-crowd-1.mp3": "36b4162023531b6b",
+  "thunder-0.mp3": "65bdf09dd9db12da",
+  "thunder-1.mp3": "99832af103ea5389",
+  "thunder-2.mp3": "416b302b3d35bc7d",
+  "thunder-3.mp3": "7aef43936e44b06a",
+  "wind-gust-0.mp3": "be5b08c09a8607d7",
+  "wind-gust-1.mp3": "3e10327632fa4743",
+  "wind-gust-2.mp3": "fe77a3fdb11e6ab3",
+  "water-splash-0.mp3": "c625869d52ab6c82",
+  "water-splash-1.mp3": "f3da4bd3ddc691c7",
+  "water-splash-2.mp3": "6860d1185c4f482e",
+  "water-splash-3.mp3": "e0aa154273ee0dba",
+  "fire-whoosh-0.mp3": "4188dfe2074bf65d",
+  "fire-whoosh-1.mp3": "8ca4ffbce84a4256",
+  "fire-whoosh-2.mp3": "6494db9e02b8b2d6",
+  "electric-zap-0.mp3": "e1cdb17927b8dac3",
+  "electric-zap-1.mp3": "fb30a124bb504d28",
+  "electric-zap-2.mp3": "d7a76fa896874466",
+  "electric-zap-3.mp3": "e068ac46a338aae0",
+  "metal-clang-0.mp3": "e848edad2dda18ce",
+  "metal-clang-1.mp3": "371161ebfc9619f4",
+  "metal-clang-2.mp3": "609be88dd98e871b",
+  "metal-clang-3.mp3": "6537ccd42c1b26c5",
+  "wood-break-0.mp3": "8a61886c0d7beb6b",
+  "wood-break-1.mp3": "435ceb1f269a8827",
+  "wood-break-2.mp3": "1800c9c28b26910a",
+  "wood-break-3.mp3": "3322e0759eed6157",
+  "rock-crumble-0.mp3": "256a7371f5110293",
+  "rock-crumble-1.mp3": "f22e26e21275f137",
+  "rock-crumble-2.mp3": "8f8b2f8eeac2c824",
+  "building-collapse-0.mp3": "77027dc22d9f5a61",
+  "building-collapse-1.mp3": "ee9827400dadaf22",
+  "door-open-0.mp3": "6d58941f80e8050c",
+  "door-open-1.mp3": "b8fdf39a6a06aa4a",
+  "door-open-2.mp3": "853ba11e93e40331",
+  "door-close-0.mp3": "6bb9296a05cfe99a",
+  "door-close-1.mp3": "e65483766c7a724a",
+  "door-close-2.mp3": "cd17f548d2648b3e",
+  "gate-creak-0.mp3": "a434c8004894d0f4",
+  "gate-creak-1.mp3": "722a4436a81d46e4",
+  "lock-click-0.mp3": "78e54b35b617f3d3",
+  "lock-click-1.mp3": "4a33212f8846bb87",
+  "lock-click-2.mp3": "beb560ce2d5476ee",
+  "elevator-ding-0.mp3": "e4e2af4df49d64e2",
+  "elevator-ding-1.mp3": "6fe2b66de05920a5",
+  "car-pass-0.mp3": "f2cbe9df910e7b7c",
+  "car-pass-1.mp3": "f8a5e8fcf26d0655",
+  "car-pass-2.mp3": "c4a18e464f486a9e",
+  "helicopter-0.mp3": "c0de090cf806b462",
+  "helicopter-1.mp3": "ed7ed033db607add",
+  "siren-0.mp3": "ff1e42a2147b895e",
+  "siren-1.mp3": "92eda36a26805834",
+  "alarm-0.mp3": "ad9b782fb9ebc12c",
+  "alarm-1.mp3": "d2bd927a1d57499e",
+  "build-place-0.mp3": "8f65d27ea42c4911",
+  "build-place-1.mp3": "78bc44c29a067bb9",
+  "build-place-2.mp3": "45ce3f181bfb42b9",
+  "build-place-3.mp3": "8ed315568eb4b60c",
+  "build-remove-0.mp3": "4aa050472498425d",
+  "build-remove-1.mp3": "07a39a516691c164",
+  "build-remove-2.mp3": "dbef6b0a6fed30a7",
+  "build-hammer-0.mp3": "80786be249584f52",
+  "build-hammer-1.mp3": "481ee2c7a9ea46ee",
+  "build-hammer-2.mp3": "skip",
+  "build-hammer-3.mp3": "skip",
+  "build-upgrade-0.mp3": "1f4273e058bed790",
+  "build-upgrade-1.mp3": "0ef9f2c562c464a7",
+  "build-upgrade-2.mp3": "c006e903f6a36b2b",
+  "build-deny-0.mp3": "096b19500979d969",
+  "build-deny-1.mp3": "3db155d1b8dfaa2c",
+  "ui-click-0.mp3": "725ef2e15e3a8b0e",
+  "ui-click-1.mp3": "cf9830f0b9c480e4",
+  "ui-click-2.mp3": "f409cda72fe678c9",
+  "ui-click-3.mp3": "85ef6ce676fc5f26",
+  "ui-hover-0.mp3": "skip",
+  "ui-hover-1.mp3": "skip",
+  "ui-hover-2.mp3": "38bb0dec14cce9f5",
+  "ui-open-0.mp3": "04871cb7f1754924",
+  "ui-open-1.mp3": "5032426c70e847a2",
+  "ui-open-2.mp3": "771f996fa6997ce0",
+  "ui-close-0.mp3": "19a9c9f5ab91cfdd",
+  "ui-close-1.mp3": "eeb2119fd031f7b1",
+  "ui-close-2.mp3": "050a9fba32b3ab2e",
+  "ui-error-0.mp3": "40a55a6939d5e137",
+  "ui-error-1.mp3": "c8c24094d0f53bee",
+  "ui-error-2.mp3": "6b83d869bce681c8",
+  "ui-confirm-0.mp3": "4e43096ae196726d",
+  "ui-confirm-1.mp3": "8d60de27648e6810",
+  "ui-confirm-2.mp3": "cd51a0f7081bec82",
+  "level-up-0.mp3": "667ea9bef58abd9a",
+  "level-up-1.mp3": "41e4978df85fc6fa",
+  "level-up-2.mp3": "663bc1788c72f187",
+  "quest-complete-0.mp3": "8759c66e144f431b",
+  "quest-complete-1.mp3": "6818ceb970ed73a1",
+  "quest-complete-2.mp3": "861dc384bc80c71c",
+  "quest-new-0.mp3": "1b1246c91aefe492",
+  "quest-new-1.mp3": "459cbc89c63755f7",
+  "quest-new-2.mp3": "5ab16de144fd4cdb",
+  "countdown-beep-0.mp3": "f42c1889af5c55d9",
+  "countdown-beep-1.mp3": "4f4a788f9caa8250",
+  "countdown-go-0.mp3": "ea2a4b68f871b469",
+  "countdown-go-1.mp3": "92d8db952f2bbfdf",
+  "coin-0.mp3": "1492df4904e011d8",
+  "coin-1.mp3": "c4af137e473de427",
+  "coin-2.mp3": "058f79d565ea3cd3",
+  "coin-3.mp3": "5e2fce574faeee54",
+  "power-up-0.mp3": "32d5b5d3a74fe845",
+  "power-up-1.mp3": "d1f3dca25eaf6272",
+  "power-up-2.mp3": "2d0ce5324039be93",
+  "power-down-0.mp3": "7a6e86264a4d46f8",
+  "power-down-1.mp3": "27b422d6e61b3e8a",
+  "power-down-2.mp3": "5c3dd67798a2dc00",
+  "respawn-0.mp3": "99a01b4736d0c407",
+  "respawn-1.mp3": "9039d7de0de1e17f",
+  "respawn-2.mp3": "90e07c3849877ffb",
+  "teleport-0.mp3": "d5fea671326e5d30",
+  "teleport-1.mp3": "18fad0b8dac48fe6",
+  "teleport-2.mp3": "4d2066de9484d78f",
+  "victory-0.mp3": "b9a353a6aaa5b6ee",
+  "victory-1.mp3": "1c5ccbed0acdfa1c",
+  "defeat-0.mp3": "99da8eccc250b8c4",
+  "defeat-1.mp3": "8b7d9c9c5700fbf2",
+  "crowd-cheer-0.mp3": "5ef5d7ec7d184504",
+  "crowd-cheer-1.mp3": "e2b6d2ccf5f2e9d8",
+  "crowd-cheer-2.mp3": "2ee5f44cfd38b4e3",
+  "crowd-boo-0.mp3": "7ab18943cb423e37",
+  "crowd-boo-1.mp3": "6fa5ab61e3cc2bed",
+  "crowd-gasp-0.mp3": "e757b02a2f4624f2",
+  "crowd-gasp-1.mp3": "9fff4c67fdbd7523",
+  "air-horn-0.mp3": "04ab0d0e6ce5becb",
+  "air-horn-1.mp3": "e459a07b6a0f166e",
+  "air-horn-2.mp3": "75409776a0a15929",
+  "record-scratch-0.mp3": "dc21ee18be17fb14",
+  "record-scratch-1.mp3": "f3cb5c1baae8b2d8",
+  "sad-trombone-0.mp3": "62f3f6e61ada8106",
+  "sad-trombone-1.mp3": "86611b2cf783fabb",
+  "rimshot-0.mp3": "695c2b46b33b2186",
+  "rimshot-1.mp3": "bc2994bf2e41923d",
+  "laugh-m-0.mp3": "62f2e167737bcd61",
+  "laugh-m-1.mp3": "835c50df99916a52",
+  "laugh-m-2.mp3": "7b68bb6e266858b8",
+  "laugh-m-3.mp3": "2fe6076493c6adba",
+  "laugh-evil-0.mp3": "d97359a94b4972fc",
+  "laugh-evil-1.mp3": "44d781dfc6a77508",
+  "laugh-evil-2.mp3": "5fb3364e86e56060",
+  "cheer-m-0.mp3": "3446be2ba5af8bd2",
+  "cheer-m-1.mp3": "0c6fa09fbd1354d3",
+  "cheer-m-2.mp3": "4635cbec6f3b6e3b",
+  "cheer-f-0.mp3": "8550175aafc5a8b0",
+  "cheer-f-1.mp3": "4c9e492702e51787",
+  "cheer-f-2.mp3": "21492946562b207c",
+  "gasp-m-0.mp3": "77b0d86692cb57ef",
+  "gasp-m-1.mp3": "97ec42f06e7ade58",
+  "gasp-m-2.mp3": "e02e66488d75e7cc",
+  "gasp-f-0.mp3": "a57517664000beb6",
+  "gasp-f-1.mp3": "19462e2e251cef3d",
+  "gasp-f-2.mp3": "b0df74d26546cde9",
+  "cough-0.mp3": "dbc5049da6c8d946",
+  "cough-1.mp3": "d99223a729e8f66c",
+  "cough-2.mp3": "57d9449d8c39ee32"
  }
 }
