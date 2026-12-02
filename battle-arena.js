@@ -924,6 +924,20 @@
   }
   function toast(t){hud?.toast(t);}
   function announce(t){hud?.announce(t);}
+  // Ruins: rockets and charges break the landmarks apart (landmark-breaker.js, through the district). Every 15 minutes
+  // the simulation reboots and every building forms again out of the code rain.
+  const REBOOT=900;let rebootAt=0,rebootWarned=0;
+  const breaker=()=>garden.district?.breaker||null;
+  function hookRuins(){const h=garden.district?.breakerHooks;if(!h||h.arena)return;h.arena=true;h.draw=()=>o.requestDraw?.();
+   // Falling stone hurts whoever is under it when it lands.
+   h.hurt=(x,y,z,r,amount)=>{if(!active)return;for(const c of combatants()){const p=posOf(c);if(Math.hypot(p.x-x,p.z-z)<r&&p.y<y+2.5){const dir=new T.Vector3(p.x-x,0,p.z-z);if(dir.lengthSq()<1e-4)dir.set(1,0,0);damage(c,amount,null,{kind:'debris',blast:true,dir:dir.normalize()});}}};
+   h.sound=(name,p,opts={})=>{chime(name==='crash'?[96,64,44]:[72,50,34,26],name==='crash'?.12:.16,.06);o.onImpact?.(new T.Vector3(p[0],p[1],p[2]),name==='crash'?Math.min(1.1,.25+(opts.size||1)*.07):.9);};}
+  function reboot(quiet=false){rebootAt=clock+REBOOT;rebootWarned=0;const b=breaker();if(!b)return;const scenes=b.reset();
+   for(const sc of scenes)window.edenMatrix?.form(T,sc,{duration:3.2,scene:o.scene||sc.parent});if(scenes.length&&!quiet)announce('THE SIMULATION REBOOTS');}
+  function updateRuins(){const b=breaker();if(!b)return;hookRuins();if(!rebootAt)rebootAt=clock+REBOOT;const left=rebootAt-clock;
+   if(left<=60&&rebootWarned<1){rebootWarned=1;announce('REBOOT IN 60 SECONDS');}
+   if(left<=10&&rebootWarned<2){rebootWarned=2;announce('REBOOT IN 10');}
+   if(left<=0)reboot();}
   function pushFeed(html){feed.push({html,t:clock});hud?.feed();}
 
   /* ---------------------------------------------------------------- forever match: spawns, kits, events */
@@ -1530,7 +1544,7 @@
       for(let tries=0;tries<200;tries++){const x=rand(B[0]+6,B[1]-6),z=rand(B[2]+6,B[3]-6),p=new T.Vector3(x,0,z);
        if(blocked(p)||Math.hypot(x-CENTER.x,z-CENTER.z)<A.r+2||taken.some(([tx,tz])=>Math.hypot(tx-x,tz-z)<(tries<150?9:5)))continue;
        taken.push([x,z]);pads.push({spec,x,z,l:dropItem(rollItem(spec),x,z),respawnAt:0});break;}}}
-    buildDoors();templeRing=hillRing(temple());templeRing.scale.setScalar(.55);beacon=makeBeacon();pinged=null;pingAt=clock+PING_EVERY;round=1;
+    reboot(true);buildDoors();templeRing=hillRing(temple());templeRing.scale.setScalar(.55);beacon=makeBeacon();pinged=null;pingAt=clock+PING_EVERY;round=1;
     player={alive:true,hp:100,shield:SHIELD_PLAYER,shieldMax:SHIELD_PLAYER,armor:0,armorMax:0,garment:null,worn:new Set(),heals:{bandage:0,medkit:0},kills:0,deaths:0,score:0,lastHurt:-9,protectUntil:SPAWN_PROTECT};
     if(!walkIn){const spot=DOOR_SPAWN();o.placePlayer(spot.x,spot.z,spot.x,spot.z-6);combat.syncLook();}
     // One bot per task: building all seven characters at once was a half-second freeze on entering Beyond Eden.
@@ -1561,7 +1575,7 @@
    if(!active)return;
    clock+=dt;
    if(phase==='countdown'){countdown-=dt;hud.count(Math.ceil(countdown));if(countdown<=0){phase='live';matchStart=clock;hud.count(0);hud.announce('GO · THE CACHE IS OPEN');}}
-   updateZone(dt);updateNight(dt);updatePages(dt);updateHall(dt);updateEvent(dt);updateDoors(dt);bloodHit=Math.max(0,bloodHit-dt*.9);
+   updateZone(dt);updateNight(dt);updatePages(dt);updateHall(dt);updateEvent(dt);updateDoors(dt);updateRuins();bloodHit=Math.max(0,bloodHit-dt*.9);
    if(Math.floor(clock)!==Math.floor(clock-dt))restock();
    if(player&&!player.alive&&player.respawnAt!=null){const left=player.respawnAt-clock;if(left<=0)respawnPlayer();else hud.count(Math.ceil(left));}
    updateRunTackle(dt);
@@ -1615,6 +1629,7 @@
     // The blast throws loot and jolts chests.
     for(const l of loot){if(l.item.type==='page')continue;const d=l.group.position.distanceTo(p);if(d<radius*1.3){const out=l.group.position.clone().sub(p).setY(0);if(out.lengthSq()<1e-4)out.set(rand(-1,1),0,rand(-1,1));out.normalize().multiplyScalar(6*(1-d/(radius*1.3))+1);l.vel=out.add(new T.Vector3(0,4+rand(0,2),0));l.y+=.05;}}
     for(const c of chests){const d=c.pos.distanceTo(p);if(d<radius){c.jolt=.5*(1-d/radius)+.15;}}
+    breaker()?.blast(p,radius*.85,dmg*1.8);
     for(const dr of doors){const dd=Math.hypot(dr.x-p.x,dr.z-p.z);if(dd<radius+1)smashDoor(dr,new T.Vector3(dr.x-p.x,0,dr.z-p.z),9*(1-dd/(radius+1))+3);}if(attendant&&attendant.pos.distanceTo(p)<radius)hurtAttendant(dmg);for(const c of combatants()){const d=posOf(c).distanceTo(p);if(d<radius&&los(p.clone().add(new T.Vector3(0,.4,0)),eyeOf(c))){const dir=posOf(c).clone().sub(p).setY(0);if(dir.lengthSq()<1e-4)dir.set(rand(-1,1),0,rand(-1,1));dir.normalize();
      damage(c,dmg*Math.pow(1-d/radius,1.2),player,{weapon:opts.weapon==='rocket'?'rocket':'c4',blast:true,dir:dir.clone()});launch(c,dir,1-d/radius,opts.throw??1);}}},
    inspect:()=>({active,phase,clock:+clock.toFixed(1),alive:combatants().length,event:event&&{kind:event.kind,label:event.label},night:+nightLevel().toFixed(2),attendant:attendant&&{x:+attendant.pos.x.toFixed(1),z:+attendant.pos.z.toFixed(1),stunned:clock<attendant.stunUntil},pages:player?pagesOf(player):0,power:player?.power||0,pageState:pages.map(pg=>pg.state),delivered:pages.filter(pg=>pg.state==='delivered').length,pinged:pinged?nameOf(pinged):null,watcher:attendant&&{mode:attendant.mode,page:attendant.page?attendant.page.i:null,x:+attendant.pos.x.toFixed(1),z:+attendant.pos.z.toFixed(1)},templeOpen:templeOpen(),soul:!!player?.soul,nextEvent:+(nextEventAt-clock).toFixed(1),pads:pads.length,player:player&&{alive:player.alive,stomps:player.stomps||0,rams:player.rams||0,score:player.score||0,deaths:player.deaths||0,hp:Math.round(player.hp),shield:Math.round(player.shield),armor:Math.round(player.armor),garment:player.garment?.name||null,heals:player.heals,kills:player.kills},
@@ -1622,7 +1637,7 @@
     zone:zone&&{phase:zone.phase,state:zone.state,r:+zone.r.toFixed(1),x:+zone.center.x.toFixed(1),z:+zone.center.z.toFixed(1)},chests:chests.filter(c=>c.open).length+'/'+chests.length,loot:loot.length,arsenal:combat.arsenal.inspect()}),
    gather:why=>gather(why||'debug'),betray:why=>betray(why||'debug'),hallKey(){hall.keyTaken=true;},hallGreed(){betray('greed');},
    hall:()=>({state:hall.state,count:hall.bots.length,alive:hall.bots.filter(b=>b.alive).length,watching:hall.bots.filter(b=>b.alive&&b.watch).length,keyTaken:hall.keyTaken}),
-   _debug:{get bots(){return bots;},get muzzleLight(){return muzzleLight;},shoot(b,target=player,hold=0){if(!(b?.alive&&target))return;botShoot(b,target,W(b.weapon==='axe'?'pistol':b.weapon),posOf(b).distanceTo(posOf(target)));muzzleHold=hold;},/* hold: keep the flash lit that long, for stills */get reactions(){return reactions;},get player(){return player;},get loot(){return loot;},get chests(){return chests;},interact,damage,god(v=true){godMode=v;},place:(x,z,lx,lz,dp=0)=>{o.placePlayer(x,z,lx,lz);combat.syncLook(dp);},skip(t){countdown=0;clock+=t||0;},setZone(r){if(zone){zone.r=r;}},get pages(){return pages;},get watcher(){return attendant;},dropPages,deliver,placePage,setPower,night(){const total=CYCLE.day+CYCLE.dusk+CYCLE.night+CYCLE.dawn;worldOffset+=CYCLE.day+CYCLE.dusk+1-worldClock()%total;},blood(v){bloodHit=v;}}
+   _debug:{reboot:()=>reboot(),rebootIn:()=>Math.max(0,rebootAt-clock),get bots(){return bots;},get muzzleLight(){return muzzleLight;},shoot(b,target=player,hold=0){if(!(b?.alive&&target))return;botShoot(b,target,W(b.weapon==='axe'?'pistol':b.weapon),posOf(b).distanceTo(posOf(target)));muzzleHold=hold;},/* hold: keep the flash lit that long, for stills */get reactions(){return reactions;},get player(){return player;},get loot(){return loot;},get chests(){return chests;},interact,damage,god(v=true){godMode=v;},place:(x,z,lx,lz,dp=0)=>{o.placePlayer(x,z,lx,lz);combat.syncLook(dp);},skip(t){countdown=0;clock+=t||0;},setZone(r){if(zone){zone.r=r;}},get pages(){return pages;},get watcher(){return attendant;},dropPages,deliver,placePage,setPower,night(){const total=CYCLE.day+CYCLE.dusk+CYCLE.night+CYCLE.dawn;worldOffset+=CYCLE.day+CYCLE.dusk+1-worldClock()%total;},blood(v){bloodHit=v;}}
   };
  }
  root.createBattleArena=createArena;
