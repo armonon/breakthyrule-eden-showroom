@@ -10,6 +10,12 @@
 import { loadCharacterSystem, savedCharacter, randomCharacter, buildCharacter, fitCharacter, showLowerBody, measureBody, shoulderTop, shiftFit, crotchZ } from './lab-character.mjs?v=7';
 
 const LOWER_GARMENTS = new Set(['shorts', 'trousers', 'skirt', 'dress']);
+/**
+ * Which build of a real character a garment kind is fitted on: legwear on the character wearing the starter top
+ * (`top`), and every lower garment (dresses too) with long arms swung wider, clear of the skirt (`wide`). A block is cut
+ * to the measurements of the same build it drapes on.
+ */
+export function bodyVariant(kind) { return { top: LOWER_GARMENTS.has(kind) && kind !== 'dress', wide: LOWER_GARMENTS.has(kind) }; }
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const cache = new Map();
@@ -285,9 +291,7 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
     if (st.cloth) { turn.remove(st.cloth); st.cloth.geometry.dispose(); for (const m of [].concat(st.cloth.material)) { m.map?.dispose(); m.dispose(); } st.cloth = null; }
     let body = room.body || await prepareBody();
     // Legwear is fitted on the character wearing the creator's starter top; tops on the bare torso they drape over.
-    const wantsTop = LOWER_GARMENTS.has(project.kind) && project.kind !== 'dress';
-    // Skirts and dresses (all lower garments) are fitted with long arms swung wider, clear of the skirt.
-    const wantsWide = LOWER_GARMENTS.has(project.kind);
+    const { top: wantsTop, wide: wantsWide } = bodyVariant(project.kind);
     if (body.kind === 'real' && (!!body.top !== wantsTop || !!body.wide !== wantsWide)) body = await prepareBody({ top: wantsTop, wide: wantsWide });
     if (run !== st.run) return;
     if (body.kind === 'real') unmask(body);

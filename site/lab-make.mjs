@@ -4,7 +4,7 @@
 // start from a block, reshape or draw pattern pieces, place artwork on a piece, see the cloth fall on a body
 // (your Eden character's proportions, a random body, or the garment alone), then send it to the studio for a quote.
 import { openCreator } from './lab-character.mjs?v=7';
-import { loadFabric, createFittingRoom, newRandomModel, fitTemplateLength } from './lab-fitting.mjs?v=8';
+import { loadFabric, createFittingRoom, newRandomModel, fitTemplateLength, bodyVariant } from './lab-fitting.mjs?v=9';
 import { patternSvg } from './lab-admin-commissions.mjs?v=2';
 const $ = id => document.getElementById(id);
 const h = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids.filter(k => k != null)); return n; };
@@ -28,9 +28,9 @@ function undo() { const prev = history.pop(); if (!prev) return; future.push(F.s
 function revert() { const prev = history.pop(); if (prev) project = F.parseGarment(prev); syncHistory(); drawPattern(); renderPiecePanel(); }
 function redo() { const next = future.pop(); if (!next) return; history.push(F.serializeGarment(project)); project = F.parseGarment(next); selected = project.pieces.some(p => p.id === selected) ? selected : project.pieces[0]?.id || null; syncHistory(); changed(); }
 async function newProject(kind, { standard = false } = {}) {
-  // Blocks are always cut to the bare body's measurements: the legwear body wears the starter top, which adds ~6 cm to
-  // the chest, and a dress cut to that tore open on the bare body it drapes on.
-  const body = room?.body?.top ? await room.prepareBody() : room?.body || (room && !standard ? await room.prepareBody() : { measurements: F.AVATAR_PRESETS[2].measurements, profile: F.DEFAULT_AVATAR_PROFILE });
+  // A block is cut to the measurements of the very body it drapes on (see bodyVariant): a dress cut to another build of
+  // the same character (6 mm across the shoulders apart) tore open at the hips.
+  const body = room && (room.body || !standard) ? await room.prepareBody(bodyVariant(kind)) : { measurements: F.AVATAR_PRESETS[2].measurements, profile: F.DEFAULT_AVATAR_PROFILE };
   const fitting = { avatar: structuredClone(body.measurements), avatarProfile: structuredClone(body.profile) };
   const fabric = project?.fabric;
   project = kind === 'custom' ? { ...F.emptyGarmentProject(), ...fitting } : fitTemplateLength(F.createGarmentTemplate(kind, $('make-size').value, fitting), body);
@@ -44,7 +44,7 @@ async function newProject(kind, { standard = false } = {}) {
 /** Refit the same pattern to a different body: Form grades every piece to the new measurements. */
 async function refit() {
   if (!room) return;
-  const body = await room.prepareBody();
+  const body = await room.prepareBody(bodyVariant(project?.kind));
   if (!project?.pieces) return;
   if (project.kind !== 'custom' && project.pieces.length) {
     try { const graded = F.gradeGarment(project, body.measurements, $('make-size').value); project = fitTemplateLength({ ...graded, avatarProfile: structuredClone(body.profile) }, body); }

@@ -76,7 +76,10 @@ outline, so necklines and armholes keep their curves. The fitting pose holds the
 wrists would hang below the hip joints (long arms, measured from the skeleton before posing): then 30° for tops and 40° for
 legwear, so the hands stay clear of a loose hem or a skirt (at 23° and 30° they tore a dress open at the hips; at 40° a
 hoodie's long sleeves stayed at Form's angle and the arms came out through them; 30° for every body made a heavy body's
-tee catch at the lower back). Crewneck and long sleeve are the hoodie's body
+tee catch at the lower back). Each garment kind is fitted on its own build of the character
+(`bodyVariant` in `site/lab-fitting.mjs`: legwear wears the starter top; lower garments, dresses included, use the wide
+arms), and a block is cut to the measurements of that same build: a dress cut to another build of the same character
+(6 mm apart across the shoulders) tore open at the hips. Crewneck and long sleeve are the hoodie's body
 and sleeves with the T-shirt's round neckline. Prints on the model are placed by their visible top edge (transparent
 margins trimmed): chest 3 in below the neckline, back 4 in below the back neck, never past 2 in above the hem.
 
