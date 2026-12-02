@@ -501,7 +501,7 @@ function renderAll() { renderConstruction(); renderGarments(); renderSizes(); re
 // The "On your model" view (site/lab-onmodel.mjs) follows every change to the design.
 function announceDesign() { try { window.dispatchEvent(new CustomEvent('btr:lab-design', { detail: { ...config(), backSize: state.backSize } })); } catch {} }
 window.btrLabDesign = { config: () => ({ ...config(), backSize: state.backSize }), artUrl: (id, full) => isUploadId(id) ? uploadedArtworkUrl(uploadForId(id, state.uploads)) : full ? '/images/breakthyrule/graphics/full/' + id + '.webp' : artworkThumb(id) };
-document.querySelectorAll('[data-stage-view]').forEach(b => { b.onclick = () => import('./lab-onmodel.mjs?v=8').then(m => m.showOnModel(b.dataset.stageView === 'model')).catch(() => {}); });
+document.querySelectorAll('[data-stage-view]').forEach(b => { b.onclick = () => import('./lab-onmodel.mjs?v=9').then(m => m.showOnModel(b.dataset.stageView === 'model')).catch(() => {}); });
 const refresh = () => { renderArt(); renderStage(); renderReview(); };
 
 // ---------- events ----------
@@ -760,7 +760,7 @@ function showTab(id, push = true) {
   if (push) history.replaceState(history.state, '', location.pathname + location.search + (productPage || id === 'build' ? '' : '#' + id));
   if (id === 'build' && three.viewer) three.viewer.redraw();
   // Make your garment: Form Studio's pattern engine loads only when the tab is opened.
-  if (id === 'make') import('./lab-make.mjs?v=6').then(m => m.mountMake()).catch(() => {});
+  if (id === 'make') import('./lab-make.mjs?v=7').then(m => m.mountMake()).catch(() => {});
 }
 TABS.forEach(t => { $('tab-' + t).onclick = () => showTab(t); });
 document.querySelector('.lab-tabs').addEventListener('keydown', e => {

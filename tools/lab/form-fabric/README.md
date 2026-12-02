@@ -31,7 +31,7 @@ The Make tab and Design's **On your model** view share one fitting room (`site/l
 
 - **Your model** is the visitor's Eden character, built in the Lab exactly as the showroom builds it
   (`site/lab-character.mjs` loads the same character scripts; the character is read from localStorage
-  `eden-character-worn-v2-*` / `eden-character-draft-v2-*`). It is posed to Form's fitting A-pose (arms 23° out),
+  `eden-character-worn-v2-*` / `eden-character-draft-v2-*`). It is posed to Form's fitting A-pose (arms 23° out; when the arms are long enough to hang past the hip joints, 30° for tops and 40° for legwear),
   rotated into Form's frame (Z up, facing −Y), tape-measured from horizontal slices of the posed skin (chest, waist, hip,
   neck, shoulder span, crotch height for the inseam; `measureBody`), shoulder-aligned with Form's layout body (±5 cm),
   and its skin is the cloth's collision surface (Form's `buildAvatarMeshSdf`, 96 cells). Tops collide with skin plus the
@@ -71,8 +71,12 @@ hem at the crotch of Form's fitting body (where the garment first settles; its c
 character's) and sleeves past the wrist; the hem snagged between the legs and spiked, sleeves tangled round the hands.
 `fitTemplateLength` (in `site/lab-fitting.mjs`) raises a standard top's hem to end 12 cm above the higher crotch on the
 flat pattern and ends long sleeves 3 cm short of the arm length (wrist bone), scaling only below the waist / sleeve cap
-so the shapes keep their lines. Only blocks are adjusted, never pieces the visitor draws. The fitting pose holds the arms
-30° out (Form uses 23°) so long arms keep the hands clear of a loose hem. Crewneck and long sleeve are the hoodie's body
+so the shapes keep their lines. Only blocks are adjusted, never pieces the visitor draws. Curve handles are moved with the
+outline, so necklines and armholes keep their curves. The fitting pose holds the arms at Form's 23°, except when the
+wrists would hang below the hip joints (long arms, measured from the skeleton before posing): then 30° for tops and 40° for
+legwear, so the hands stay clear of a loose hem or a skirt (at 23° and 30° they tore a dress open at the hips; at 40° a
+hoodie's long sleeves stayed at Form's angle and the arms came out through them; 30° for every body made a heavy body's
+tee catch at the lower back). Crewneck and long sleeve are the hoodie's body
 and sleeves with the T-shirt's round neckline. Prints on the model are placed by their visible top edge (transparent
 margins trimmed): chest 3 in below the neckline, back 4 in below the back neck, never past 2 in above the hem.
 
@@ -98,6 +102,31 @@ is the starter top hanging over legwear. `tools/lab/fit-check.cjs` runs it for a
 Results on 2026-12-02 (flagged pixels of ~500,000 garment pixels across 9 views), tall male / short full-figured female:
 T-shirt 18 / 20, hoodie 394 / 116 (a fold at the hood's front edge over the forehead; every cloth point measured ≥ 6 mm
 off the head), trousers 41 / 0, shorts 0 / 0, skirt 0 / 0, dress 3 / 3.
+
+## The pattern editor (Make)
+
+`site/lab-make.mjs`, on Form's pattern functions:
+
+- **Tools** (keys): Select `V` (drag points and pieces; points snap to 5 mm, Alt for free), Draw `P` (click points, click
+  the first to close), Curve `C` (click an edge to bow it, then drag its two handles; click a curved edge to straighten),
+  Sew `S` (click an edge, then the edge it joins, through Form's `bindPatternEdges`; click a sewn edge to unpick it).
+  Double-click or press-and-hold an edge to add a point, a point to remove it.
+- **Symmetric** (on by default): dragging a point moves its mirror partner across the piece's centre line.
+- **Undo / Redo** (Ctrl+Z, Ctrl+Shift+Z or Ctrl+Y), 60 steps. A drag stops at the last valid outline: a step that would
+  make the outline cross itself is refused as you drag and never lands in the history.
+- **View:** scroll or pinch to zoom, drag empty paper to pan, `F` or Fit view to frame everything.
+- **Measurements:** the selected piece shows every edge length in cm; seams are coloured and numbered the same on both
+  edges. The piece panel lists its seams with both lengths, the ease (cm gathered in) and an Unpick button; mismatched
+  seams over 1.5 cm are flagged.
+- **Shape the garment** (blocks): body length ±2 cm, width ±1 cm, sleeves ±2 cm, applied to the matching pieces
+  together, curves kept.
+- **3D:** click the cloth to select its piece. **Fit map** colours the draped cloth by stretch (red tight, blue eased),
+  measured from the solver's own positions against the lengths it holds the cloth to (Form's sewn launch shape).
+- **Drafts** autosave in localStorage `btr-make-draft-v1`; "Restore your last design" brings one back.
+- **Download pattern (SVG, 1:1)**: every piece's sewing line in millimetres with name, cut count, seam allowance and a
+  100 mm check bar (`patternSvg`, shared with the studio's commission view).
+
+`window.btrMake` exposes `project`, `room`, `F`, `shape`, `sewClick`, `curveClick`, `undo`, `redo` for tests.
 
 ## Design: On your model
 

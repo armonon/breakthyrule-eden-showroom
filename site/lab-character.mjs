@@ -6,9 +6,11 @@
 const SCRIPTS = ['/movement-state.js', '/assets/character-human-base.js', '/assets/character-human-full.js', '/assets/character-human-assets.js',
   '/character-details.js', '/character-human-proxies.js', '/character-anim.js', '/character-motion.js', '/character-rocketbox.js',
   '/character-recipe.js', '/character-wardrobe.js', '/character-look.js', '/character-ara.js', '/character-model.js'];
-// Fitting pose: arms 30° out (Form's own fitting body uses 23°); long arms on slim bodies otherwise put the hands in
-// the path of a loose hem, which snags and flares.
-const FORM_ARM_ANGLE = 30 * Math.PI / 180;
+// Fitting pose: arms 23° out, as on Form's own fitting body, so the drape that starts on Form's body carries over cleanly.
+// Arms long enough to hang past the hip joints would put the hands in the path of a loose hem or a skirt (it snags,
+// tears open and flares), so those swing out: 30° for tops (long sleeves still follow the arm out of Form's pose; at 40°
+// they were left hanging) and 40° for legwear (a skirt clears the hands).
+const FORM_ARM_ANGLE = 23 * Math.PI / 180, LONG_ARM_TOP = 30 * Math.PI / 180, LONG_ARM_LEGWEAR = 40 * Math.PI / 180, ARM_LONG_BELOW = 0; // metres
 export const LOWER_BODY_MATERIALS = /sweatpants|jeans|cargo|trousers|pants|uniform|denim|belt|cord|band/i;
 let loading = null;
 
@@ -71,6 +73,9 @@ export async function buildCharacter(character, { timeout = 90000, top = false }
     const def = { ...character, outfit, appearance: { ...character.appearance, baseBottom: 'uniform_trousers', baseShoes: 'sneakers' } };
     let model;
     try { model = window.GardenCharacter.create(window.THREE, def); } catch (e) { reject(e); return; }
+    // A character already generated once on this page is fitted inside create() itself, before a ready callback
+    // could be attached: it is ready now.
+    if (model.characterId === 'ara3d') { resolve(model); return; }
     const timer = setTimeout(() => reject(new Error('Your character took too long to build.')), timeout);
     model.onCharacterReady = m => { clearTimeout(timer); resolve(m); };
   });
@@ -83,17 +88,22 @@ export async function buildCharacter(character, { timeout = 90000, top = false }
  *  - `withBottoms`: the skin plus the default trousers, so tops drape over the trousers instead of under them;
  *  - `height`: metres.
  */
-export function fitCharacter(T, model) {
+export function fitCharacter(T, model, { legwear = false } = {}) {
   const root = model.root;
   model.handle?.motion?.animate?.(0); // idle stance
   root.updateMatrixWorld(true);
   const bone = n => model.byName[n];
+  const wp = n => n && new T.Vector3().setFromMatrixPosition(n.matrixWorld);
+  // Wrist height at Form's angle against the hip joints (bone lengths do not depend on the pose).
+  let angle = FORM_ARM_ANGLE;
+  { const u = wp(bone('upperarm01.L')), l = wp(bone('lowerarm01.L')), w = wp(bone('wrist.L')), hip = wp(bone('upperleg01.L'));
+    if (u && l && w && hip) { const reach = (u.distanceTo(l) + l.distanceTo(w)) * Math.cos(FORM_ARM_ANGLE), below = hip.y - (u.y - reach); model.armBelowHip = below; if (below > ARM_LONG_BELOW) angle = legwear ? LONG_ARM_LEGWEAR : LONG_ARM_TOP; } }
   // Straighten the elbows and swing each arm out to Form's A-pose, in world space then back into the bone's frame.
   for (const side of ['L', 'R']) {
     const upper = bone('upperarm01.' + side), lower = bone('lowerarm01.' + side), wrist = bone('wrist.' + side);
     if (!upper || !lower || !wrist) continue;
     const out = Math.sign(new T.Vector3().setFromMatrixPosition(upper.matrixWorld).x - new T.Vector3().setFromMatrixPosition(root.matrixWorld).x) || (side === 'L' ? 1 : -1);
-    const want = new T.Vector3(out * Math.sin(FORM_ARM_ANGLE), -Math.cos(FORM_ARM_ANGLE), 0).normalize();
+    const want = new T.Vector3(out * Math.sin(angle), -Math.cos(angle), 0).normalize();
     for (const [b, child] of [[upper, lower], [lower, wrist]]) {
       root.updateMatrixWorld(true);
       const a = new T.Vector3().setFromMatrixPosition(b.matrixWorld), c = new T.Vector3().setFromMatrixPosition(child.matrixWorld);

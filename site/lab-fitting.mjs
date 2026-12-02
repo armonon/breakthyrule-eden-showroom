@@ -7,7 +7,7 @@
 //    collides with.
 //  - Studio fit model: Form's own anatomical fitting body at a standard size.
 // Built bodies are cached per character and shared by every room on the page.
-import { loadCharacterSystem, savedCharacter, randomCharacter, buildCharacter, fitCharacter, showLowerBody, measureBody, shoulderTop, shiftFit, crotchZ } from './lab-character.mjs?v=5';
+import { loadCharacterSystem, savedCharacter, randomCharacter, buildCharacter, fitCharacter, showLowerBody, measureBody, shoulderTop, shiftFit, crotchZ } from './lab-character.mjs?v=7';
 
 const LOWER_GARMENTS = new Set(['shorts', 'trousers', 'skirt', 'dress']);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -36,9 +36,9 @@ async function formBody(size) {
   return { kind: 'form', key: 'form:' + preset.size, profile, measurements, visual, box: new T.Box3().setFromObject(visual),
     collider: await F.builtInAvatarCollider(profile, measurements), label: 'Studio fit model · ' + preset.size };
 }
-async function realBody(c, label, top = false) {
+async function realBody(c, label, top = false, wide = top) {
   await loadCharacterSystem();
-  const model = await buildCharacter(c, { top }), fit = fitCharacter(T, model);
+  const model = await buildCharacter(c, { top }), fit = fitCharacter(T, model, { legwear: wide });
   const base = bodyFromCharacter(c, Math.round(fit.height * 1000));
   let measurements = base.measurements;
   try { measurements = measureBody(fit.surface, base.measurements); if (fit.armLength > .4 && fit.armLength < .9) measurements.armLength = Math.round(fit.armLength * 1000); } catch (err) { console.warn('Lab model measure:', err); }
@@ -56,7 +56,7 @@ async function realBody(c, label, top = false) {
   let crotch = fit.skin.geometry.boundingBox.min.z + measurements.inseam / 1000;
   try { crotch = Math.max(crotch, crotchZ(F.createBuiltInAvatar(base.profile, measurements).object)); } catch {}
   const torsoDrop = Math.min(shoulderTop(fit.skin), (() => { try { return shoulderTop(F.createBuiltInAvatar(base.profile, measurements).object); } catch { return Infinity; } })()) - crotch;
-  return { kind: 'real', key: JSON.stringify(c) + (top ? ':top' : ''), top, torsoDrop, model, profile: base.profile, measurements, visual: fit.stage, box: fit.skin.geometry.boundingBox.clone(), collider, legsCollider, skin: fit.skin, pairs: fit.pairs,
+  return { kind: 'real', key: JSON.stringify(c) + (top ? ':top' : '') + (wide ? ':wide' : ''), top, wide, torsoDrop, model, profile: base.profile, measurements, visual: fit.stage, box: fit.skin.geometry.boundingBox.clone(), collider, legsCollider, skin: fit.skin, pairs: fit.pairs,
     label: `${label} · ${Math.round(fit.height * 100)} cm` };
 }
 function cached(key, make) {
@@ -155,8 +155,8 @@ export function fitTemplateLength(project, body) {
     const waistIdx = pc.edgeNames.findIndex(n => /side-waist/.test(n)), minY = Math.min(...pc.points.map(q => q.y));
     const waistY = waistIdx >= 0 ? pc.points[waistIdx].y : top - (top - minY) * .6;
     if (limit >= waistY - 40) return pc;
-    const k = (waistY - limit) / (waistY - minY);
-    return { ...pc, points: pc.points.map(q => q.y < waistY ? { ...q, y: Math.round(waistY - (waistY - q.y) * k) } : q), curves: undefined };
+    const k = (waistY - limit) / (waistY - minY), map = q => q.y < waistY ? { ...q, y: Math.round(waistY - (waistY - q.y) * k) } : q;
+    return { ...pc, points: pc.points.map(map), curves: pc.curves?.map(c => ({ ...c, c1: map(c.c1), c2: map(c.c2) })) };
   });
   // Long sleeves end at the wrist bone: pattern sleeve length (cap top to cuff) at most the arm length less 3 cm.
   const arm = body.measurements?.armLength;
@@ -166,8 +166,8 @@ export function fitTemplateLength(project, body) {
     if (top - bottom <= want) return pc;
     const cuff = bottom, newCuff = top - want, capBottom = [...ys].sort((a, b) => a - b)[2];
     if (newCuff >= capBottom - 20) return pc;
-    const k = (capBottom - newCuff) / (capBottom - cuff);
-    return { ...pc, points: pc.points.map(q => q.y < capBottom ? { ...q, y: Math.round(capBottom - (capBottom - q.y) * k) } : q), curves: undefined };
+    const k = (capBottom - newCuff) / (capBottom - cuff), map = q => q.y < capBottom ? { ...q, y: Math.round(capBottom - (capBottom - q.y) * k) } : q;
+    return { ...pc, points: pc.points.map(map), curves: pc.curves?.map(c => ({ ...c, c1: map(c.c1), c2: map(c.c2) })) };
   });
   return { ...project, pieces: sleeved };
 }
@@ -176,7 +176,7 @@ export function fitTemplateLength(project, body) {
  * A fitting room on `el` (an empty element sized by CSS). `onStatus(text, isError)` and `onLabel(text)` report progress.
  * room.model: 'yours' | 'random' | 'standard'; room.view: 'model' | 'solo'.
  */
-export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {}, size = () => 'M', frameLift = 0 } = {}) {
+export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {}, size = () => 'M', frameLift = 0, onPick = null } = {}) {
   const room = { model: savedCharacter() ? 'yours' : 'random', view: 'model', character: savedCharacter(), body: null, project: null };
   const renderer = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); renderer.setClearColor(0x000000, 0);
   window.showroomEnableKTX2?.(renderer); renderer.outputColorSpace = T.SRGBColorSpace; renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
@@ -191,7 +191,51 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
   let bodyJob = 0, drag = null;
   el.addEventListener('pointerdown', e => { if (e.button) return; drag = { x: e.clientX, y: e.clientY, yaw: st.yaw, pitch: st.pitch }; el.setPointerCapture(e.pointerId); });
   el.addEventListener('pointermove', e => { if (!drag) return; st.yaw = drag.yaw + (e.clientX - drag.x) * .01; st.pitch = clamp(drag.pitch + (e.clientY - drag.y) * .005, -.5, .6); render(); });
-  el.addEventListener('pointerup', () => drag = null); el.addEventListener('pointercancel', () => drag = null);
+  // A click (no drag) on the garment picks its pattern piece.
+  el.addEventListener('pointerup', e => { const d = drag; drag = null; if (onPick && d && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 5) { const id = pick(e.clientX, e.clientY); if (id) onPick(id); } });
+  el.addEventListener('pointercancel', () => drag = null);
+  const ray = new T.Raycaster(), ndc = new T.Vector2();
+  function pick(x, y) {
+    if (!st.cloth?.visible || !st.groupPieces) return null;
+    const r = el.getBoundingClientRect(); ndc.set((x - r.left) / r.width * 2 - 1, -((y - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ndc, camera); const hit = ray.intersectObject(st.cloth, false)[0]; if (!hit) return null;
+    const at = hit.faceIndex * 3, gi = st.cloth.geometry.groups.findIndex(g => at >= g.start && at < g.start + g.count);
+    return st.groupPieces[gi] || null;
+  }
+  // Fit map: how much each part of the settled cloth is stretched (red) or eased/compressed (blue) against its pattern.
+  let fitMap = false;
+  function strainColors() {
+    const c = st.cloth; if (!c || !st.launch) return;
+    // Strain is measured from the solver's own positions (the drawn cloth is lifted off the body, which would read as
+    // stretch) against the lengths the solver holds the cloth to: Form's sewn launch shape, not the flat pattern.
+    const pos = st.simPositions || c.geometry.attributes.position.array, idx = c.geometry.index.array, L = st.launch, n = pos.length / 3;
+    const sum = new Float32Array(n), cnt = new Float32Array(n);
+    for (let t = 0; t < idx.length; t += 3) for (const [a, b] of [[idx[t], idx[t + 1]], [idx[t + 1], idx[t + 2]], [idx[t + 2], idx[t]]]) {
+      const rest = Math.hypot(L[a * 3] - L[b * 3], L[a * 3 + 1] - L[b * 3 + 1], L[a * 3 + 2] - L[b * 3 + 2]); if (rest < 1e-5) continue;
+      const len = Math.hypot(pos[a * 3] - pos[b * 3], pos[a * 3 + 1] - pos[b * 3 + 1], pos[a * 3 + 2] - pos[b * 3 + 2]), strain = len / rest - 1;
+      sum[a] += strain; sum[b] += strain; cnt[a]++; cnt[b]++;
+    }
+    const col = new Float32Array(n * 3), cold = new T.Color(0x3b6fd6), mid = new T.Color(0xf2efe6), hot = new T.Color(0xd2232a), tmp = new T.Color();
+    let tight = 0;
+    for (let i = 0; i < n; i++) {
+      const v = cnt[i] ? sum[i] / cnt[i] : 0, k = Math.max(-1, Math.min(1, v / .04)); if (v > .02) tight++;
+      tmp.copy(mid).lerp(k > 0 ? hot : cold, Math.abs(k)); col.set([tmp.r, tmp.g, tmp.b], i * 3);
+    }
+    c.geometry.setAttribute('color', new T.BufferAttribute(col, 3));
+    return { tightShare: n ? tight / n : 0 };
+  }
+  let fitMaterial = null, savedMaterials = null;
+  function applyFitMap() {
+    const c = st.cloth; if (!c) return null;
+    if (fitMap) {
+      const info = strainColors();
+      fitMaterial ||= new T.MeshStandardMaterial({ vertexColors: true, roughness: .85, side: T.DoubleSide });
+      if (!savedMaterials) { savedMaterials = c.material; c.material = Array.isArray(savedMaterials) ? savedMaterials.map(() => fitMaterial) : fitMaterial; }
+      render(); return info;
+    }
+    if (savedMaterials) { c.material = savedMaterials; savedMaterials = null; }
+    render(); return null;
+  }
   el.addEventListener('wheel', e => { e.preventDefault(); st.zoom = clamp(st.zoom * (e.deltaY > 0 ? .92 : 1.08), .7, 3); render(); }, { passive: false });
   el.addEventListener('keydown', e => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d) { e.preventDefault(); st.yaw += d * Math.PI / 8; render(); } });
   new ResizeObserver(() => { const w = el.clientWidth, h = el.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); render(); }).observe(el);
@@ -211,7 +255,7 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
     });
   }
   /** Resolves the body for the current model choice; falls back to the fit model if a character cannot build. */
-  async function prepareBody({ top = false } = {}) {
+  async function prepareBody({ top = false, wide = top } = {}) {
     const job = ++bodyJob;
     let next;
     try {
@@ -221,7 +265,7 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
         const sys = await loadCharacterSystem();
         const c = room.model === 'yours' && room.character ? room.character : (randomChar ||= randomCharacter(sys.schema, sys.R));
         const label = room.model === 'yours' ? (c.name || 'Your model') : 'Random model';
-        next = await cached(JSON.stringify(c) + (top ? ':top' : ''), () => realBody(c, label, top));
+        next = await cached(JSON.stringify(c) + (top ? ':top' : '') + (wide ? ':wide' : ''), () => realBody(c, label, top, wide));
       }
     } catch (err) {
       console.warn('Lab model:', err);
@@ -242,7 +286,9 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
     let body = room.body || await prepareBody();
     // Legwear is fitted on the character wearing the creator's starter top; tops on the bare torso they drape over.
     const wantsTop = LOWER_GARMENTS.has(project.kind) && project.kind !== 'dress';
-    if (body.kind === 'real' && !!body.top !== wantsTop) body = await prepareBody({ top: wantsTop });
+    // Skirts and dresses (all lower garments) are fitted with long arms swung wider, clear of the skirt.
+    const wantsWide = LOWER_GARMENTS.has(project.kind);
+    if (body.kind === 'real' && (!!body.top !== wantsTop || !!body.wide !== wantsWide)) body = await prepareBody({ top: wantsTop, wide: wantsWide });
     if (run !== st.run) return;
     if (body.kind === 'real') unmask(body);
     if (body.visual.parent !== turn) { turn.add(body.visual); }
@@ -273,6 +319,7 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
       const index = []; byPiece.forEach((list, k) => { geo.addGroup(index.length, list.length, k); index.push(...list); });
       geo.setIndex(index); geo.computeVertexNormals();
       st.cloth = new T.Mesh(geo, mats); turn.add(st.cloth); frameGarment(); render();
+      st.groupPieces = topo.pieceParticleRanges.map(r => r.pieceId); st.material = topo.materialCoordinates; st.launch = topo.positions.slice(); savedMaterials = null;
       // Real characters drape in three stages (tools/lab/form-fabric/btr-cloth-worker.ts): Form's dressing on its fitting
       // body built to the character's measurements, then that body morphs into the character (pins released), then rest.
       const staged = body.kind === 'real', settle = 110, morph = 140, total = staged ? settle + morph + 150 : maxFrames;
@@ -305,7 +352,7 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
         // Draw the cloth a hair off the body (its real thickness), so skin never flickers through a settled garment.
         // Seams are welded for drawing: both sides of a stitch share one position and one normal, so the lift never
         // opens a crack between panels.
-        const out = geo.attributes.position.array; out.set(e.data.positions); weld(out, 3); geo.computeVertexNormals();
+        const out = geo.attributes.position.array; st.simPositions = e.data.positions; out.set(e.data.positions); weld(out, 3); geo.computeVertexNormals();
         const nrm = geo.attributes.normal.array, lift = staged ? .005 : .0015; weld(nrm, 3, true);
         for (let i = 0; i < out.length; i++) out[i] += nrm[i] * lift;
         geo.attributes.position.needsUpdate = true;
@@ -315,6 +362,7 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
         if (frames === (staged ? settle + morph : 40)) onStatus('Draped. Drag to turn it.');
         if (frames > total || (!staged && reduced && frames > 60)) {
           worker.terminate(); if (st.solver === worker) st.solver = null;
+          if (fitMap) setTimeout(applyFitMap, 0);
           if (staged) { st.cloth.visible = true; try { maskUnderCloth(body, st.cloth, owner, wantsTop ? new T.Box3().setFromObject(st.cloth).max.z - .02 : null); } catch (err) { console.warn('Lab skin mask:', err); } onStatus('Draped. Drag to turn it.'); render(); }
         }
       };
@@ -334,8 +382,12 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
   }
   return Object.assign(room, {
     /** For fit checks (site/lab-fitcheck.mjs): the live renderer, scene, camera and cloth. */
-    debug: () => ({ renderer, scene, camera, turn, cloth: st.cloth, body: room.body, solving: !!st.solver }),
+    debug: () => ({ renderer, scene, camera, turn, cloth: st.cloth, body: room.body, solving: !!st.solver, st }),
     prepareBody, drape, render,
+    /** Fit map on or off; returns { tightShare } (share of cloth stretched over 3%) when on. */
+    setFitMap(on) { fitMap = !!on; return applyFitMap(); },
+    refreshFitMap() { return fitMap ? applyFitMap() : null; },
+    pick,
     setView(v) { room.view = v; if (room.body) room.body.visual.visible = v === 'model'; render(); },
     setModel(kind) { room.model = kind; },
     setCharacter(c) { room.character = c; room.model = 'yours'; },

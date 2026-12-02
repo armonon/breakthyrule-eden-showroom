@@ -3,8 +3,9 @@
 // from armonon/form-studio by tools/lab/form-fabric/). This file is the lab's own interface around it:
 // start from a block, reshape or draw pattern pieces, place artwork on a piece, see the cloth fall on a body
 // (your Eden character's proportions, a random body, or the garment alone), then send it to the studio for a quote.
-import { openCreator } from './lab-character.mjs?v=5';
-import { loadFabric, createFittingRoom, newRandomModel, fitTemplateLength } from './lab-fitting.mjs?v=4';
+import { openCreator } from './lab-character.mjs?v=7';
+import { loadFabric, createFittingRoom, newRandomModel, fitTemplateLength } from './lab-fitting.mjs?v=8';
+import { patternSvg } from './lab-admin-commissions.mjs?v=2';
 const $ = id => document.getElementById(id);
 const h = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids.filter(k => k != null)); return n; };
 const SVG = 'http://www.w3.org/2000/svg';
@@ -13,21 +14,29 @@ const BASES = [['tshirt', 'T-shirt'], ['hoodie', 'Hoodie'], ['shorts', 'Shorts']
 const SIZES = ['XS', 'S', 'M', 'L', 'XL'];
 const SWATCHES = ['#f2efe6', '#1b1a18', '#7a1f2b', '#2f3d2c', '#415b79', '#b9a27a', '#c9473b', '#6d6966'];
 
-let F = null, project = null, history = [], selected = null, tool = 'select', room = null;
+let F = null, project = null, history = [], future = [], selected = null, tool = 'select', room = null;
+let userView = null, symmetric = true, pendingSew = null, fitMapOn = false;
+const DRAFT_KEY = 'btr-make-draft-v1';
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const startDrape = () => room?.drape(project);
 
 // ---------------------------------------------------------------- project and history
-function remember() { history.push(F.serializeGarment(project)); if (history.length > 40) history.shift(); $('make-undo').disabled = false; }
-function undo() { const prev = history.pop(); if (!prev) return; project = F.parseGarment(prev); selected = project.pieces.some(p => p.id === selected) ? selected : project.pieces[0]?.id || null; $('make-undo').disabled = !history.length; changed(); }
+function remember() { history.push(F.serializeGarment(project)); if (history.length > 60) history.shift(); future = []; syncHistory(); }
+function syncHistory() { $('make-undo').disabled = !history.length; $('make-redo').disabled = !future.length; }
+function undo() { const prev = history.pop(); if (!prev) return; future.push(F.serializeGarment(project)); project = F.parseGarment(prev); selected = project.pieces.some(p => p.id === selected) ? selected : project.pieces[0]?.id || null; syncHistory(); changed(); }
+// A refused edit goes back to the state before it without becoming something to redo.
+function revert() { const prev = history.pop(); if (prev) project = F.parseGarment(prev); syncHistory(); drawPattern(); renderPiecePanel(); }
+function redo() { const next = future.pop(); if (!next) return; history.push(F.serializeGarment(project)); project = F.parseGarment(next); selected = project.pieces.some(p => p.id === selected) ? selected : project.pieces[0]?.id || null; syncHistory(); changed(); }
 async function newProject(kind, { standard = false } = {}) {
-  const body = room?.body || (room && !standard ? await room.prepareBody() : { measurements: F.AVATAR_PRESETS[2].measurements, profile: F.DEFAULT_AVATAR_PROFILE });
+  // Blocks are always cut to the bare body's measurements: the legwear body wears the starter top, which adds ~6 cm to
+  // the chest, and a dress cut to that tore open on the bare body it drapes on.
+  const body = room?.body?.top ? await room.prepareBody() : room?.body || (room && !standard ? await room.prepareBody() : { measurements: F.AVATAR_PRESETS[2].measurements, profile: F.DEFAULT_AVATAR_PROFILE });
   const fitting = { avatar: structuredClone(body.measurements), avatarProfile: structuredClone(body.profile) };
   const fabric = project?.fabric;
   project = kind === 'custom' ? { ...F.emptyGarmentProject(), ...fitting } : fitTemplateLength(F.createGarmentTemplate(kind, $('make-size').value, fitting), body);
   if (fabric) project.fabric = { ...project.fabric, color: fabric.color };
   project.graphics = [];
-  history = []; $('make-undo').disabled = true;
+  history = []; future = []; syncHistory(); userView = null; pendingSew = null;
   selected = project.pieces[0]?.id || null; tool = kind === 'custom' ? 'draw' : 'select';
   for (const b of $('make-bases').children) b.setAttribute('aria-pressed', String(b.dataset.kind === kind));
   changed();
@@ -44,13 +53,17 @@ async function refit() {
   changed();
 }
 let drapeTimer = 0;
+let saveTimer = 0;
 function changed({ drape = true } = {}) {
   drawPattern(); renderPiecePanel(); renderAudit();
+  // Drafts are kept on this device, so a design survives a refresh.
+  clearTimeout(saveTimer); saveTimer = setTimeout(() => { try { localStorage.setItem(DRAFT_KEY, JSON.stringify({ at: Date.now(), project: F.serializeGarment(project) })); } catch { try { localStorage.setItem(DRAFT_KEY, JSON.stringify({ at: Date.now(), project: F.serializeGarment({ ...project, graphics: [] }) })); } catch {} } }, 600);
   if (drape) { clearTimeout(drapeTimer); drapeTimer = setTimeout(startDrape, 450); }
 }
 
 // ---------------------------------------------------------------- pattern canvas (millimetres, y up)
 let viewBox = null, dragging = null, drawing = [], hold = null;
+const pointers = new Map();
 // Touch: points are drawn larger, and press-and-hold stands in for double-click (add a point on an edge, remove a point).
 const coarse = matchMedia('(pointer: coarse)').matches;
 const piece = id => project.pieces.find(p => p.id === id);
@@ -68,7 +81,7 @@ function toPattern(event, p) {
 }
 function drawPattern() {
   const svg = $('make-svg');
-  if (!dragging) { viewBox = layoutBox(); svg.setAttribute('viewBox', `${viewBox.x} ${viewBox.y} ${viewBox.w} ${viewBox.h}`); }
+  if (!dragging || dragging.kind === 'pan' || dragging.kind === 'pinch') { viewBox = userView || layoutBox(); svg.setAttribute('viewBox', `${viewBox.x} ${viewBox.y} ${viewBox.w} ${viewBox.h}`); }
   const unit = Math.max(viewBox.w, viewBox.h) / 700; svg.style.setProperty('--u', unit);
   svg.replaceChildren();
   // A 10 cm grid, like pattern paper.
@@ -86,7 +99,31 @@ function drawPattern() {
       g.append(img);
     }
     const label = s('text', { x: 0, y: 0, class: 'mk-label' }); label.textContent = p.name; g.append(label);
-    if (p.id === selected && tool === 'select') p.points.forEach((q, i) => g.append(s('circle', { cx: q.x, cy: -q.y, r: (coarse ? 16 : 9) * unit, class: 'mk-point', 'data-point': i, 'data-piece': p.id })));
+    // Edges: seams drawn in their seam's colour (the matching edge on the other piece has the same colour and number),
+    // edge lengths on the selected piece, and wide invisible hit lines for the Sew and Curve tools.
+    p.points.forEach((_, i) => {
+      let pts; try { pts = F.samplePatternEdge(p, i); } catch { return; }
+      const d = pts.map((q, k) => (k ? 'L' : 'M') + q.x + ' ' + (-q.y)).join(' ');
+      const si = seamIndex(p.id, i);
+      if (si >= 0) { const e = s('path', { d, class: 'mk-seam' }); e.style.setProperty('--seam', seamColor(si)); g.append(e); }
+      if (pendingSew && pendingSew.pieceId === p.id && pendingSew.edgeIndex === i) g.append(s('path', { d, class: 'mk-edge-pending' }));
+      if (tool === 'sew' || tool === 'curve') g.append(s('path', { d, class: 'mk-edge-hit', 'data-edge': i, 'data-piece': p.id }));
+      const mid = pts[Math.floor(pts.length / 2)] || pts[0], a = pts[0], b = pts[pts.length - 1];
+      const tx = b.x - a.x, ty = b.y - a.y, tl = Math.hypot(tx, ty) || 1, off = 14 * unit;
+      if (p.id === selected) {
+        let len = 0; try { len = F.patternEdgeLength(p, i); } catch {}
+        if (len > 25) { const t = s('text', { x: mid.x + ty / tl * off, y: -(mid.y - tx / tl * off), class: 'mk-measure' }); t.textContent = (len / 10).toFixed(1); g.append(t); }
+      }
+      if (si >= 0 && (p.id === selected || tool === 'sew')) { const t = s('text', { x: mid.x - ty / tl * off * 1.4, y: -(mid.y + tx / tl * off * 1.4), class: 'mk-seam-no' }); t.textContent = String(si + 1); t.style.setProperty('--seam', seamColor(si)); g.append(t); }
+    });
+    if (p.id === selected && tool === 'select') {
+      for (const c of p.curves || []) {
+        const a = p.points[c.edgeIndex], b = p.points[(c.edgeIndex + 1) % p.points.length];
+        g.append(s('line', { x1: a.x, y1: -a.y, x2: c.c1.x, y2: -c.c1.y, class: 'mk-handle-line' }), s('line', { x1: b.x, y1: -b.y, x2: c.c2.x, y2: -c.c2.y, class: 'mk-handle-line' }));
+        for (const k of ['c1', 'c2']) g.append(s('rect', { x: c[k].x - 7 * unit, y: -c[k].y - 7 * unit, width: 14 * unit, height: 14 * unit, class: 'mk-handle', 'data-handle': k, 'data-curve': c.edgeIndex, 'data-piece': p.id }));
+      }
+      p.points.forEach((q, i) => g.append(s('circle', { cx: q.x, cy: -q.y, r: (coarse ? 16 : 9) * unit, class: 'mk-point', 'data-point': i, 'data-piece': p.id })));
+    }
     svg.append(g);
   }
   if (tool === 'draw' && drawing.length) {
@@ -97,7 +134,23 @@ function drawPattern() {
     const t = s('text', { x: viewBox.x + viewBox.w / 2, y: viewBox.y + viewBox.h / 2, class: 'mk-empty' }); t.textContent = 'Click to place points. Click the first point to close the piece.'; svg.append(t);
   }
   for (const b of document.querySelectorAll('[data-make-tool]')) b.setAttribute('aria-pressed', String(b.dataset.makeTool === tool));
+  svg.dataset.tool = tool;
+  $('make-hint').textContent = (coarse ? TOUCH_HINTS : HINTS)[tool] || '';
 }
+const HINTS = {
+  select: 'Drag a point to reshape (snaps to 5 mm; hold Alt for free) · double-click or press-and-hold an edge to add a point, a point to remove it · drag a curve handle to bend an edge · drag empty paper to pan, scroll or pinch to zoom.',
+  draw: 'Click to place points. Click the first point to close the piece. Esc cancels.',
+  curve: 'Click an edge to curve it, then drag its two handles. Click a curved edge again to straighten it.',
+  sew: 'Click one edge, then the edge it sews to. Click a sewn edge to unpick that seam. Matching seams share a colour and number.'
+};
+const TOUCH_HINTS = {
+  select: 'Drag a point to reshape (snaps to 5 mm) · press and hold an edge to add a point, a point to remove it · drag a curve handle to bend an edge · drag empty paper to pan, pinch to zoom.',
+  draw: 'Tap to place points. Tap the first point to close the piece.',
+  curve: 'Tap an edge to curve it, then drag its two handles. Tap a curved edge again to straighten it.',
+  sew: 'Tap one edge, then the edge it sews to. Tap a sewn edge to unpick that seam. Matching seams share a colour and number.'
+};
+const seamColor = i => `hsl(${(i * 47) % 360} 70% 38%)`;
+function seamIndex(pieceId, edge) { return project.seams.findIndex(sm => (sm.a.pieceId === pieceId && sm.a.edgeIndex === edge) || (sm.b.pieceId === pieceId && sm.b.edgeIndex === edge)); }
 function onPointerDown(e) {
   clearTimeout(hold?.timer); hold = null;
   if (e.pointerType !== 'mouse' && tool === 'select' && (e.target.dataset.point != null || e.target.dataset.piece)) {
@@ -110,6 +163,11 @@ function onPointerDown(e) {
     }, 550) };
   }
   const target = e.target;
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pointers.size === 2) { const [a, b] = [...pointers.values()]; if (dragging && dragging.kind !== 'pan') history.pop(); dragging = { kind: 'pinch', dist: Math.hypot(a.x - b.x, a.y - b.y), view: { ...viewBox } }; clearTimeout(hold?.timer); hold = null; return; }
+  if (tool === 'sew' && target.dataset.edge != null) { sewClick(target.dataset.piece, +target.dataset.edge); return; }
+  if (tool === 'curve' && target.dataset.edge != null) { curveClick(target.dataset.piece, +target.dataset.edge); return; }
+  if (target.dataset.handle) { remember(); dragging = { kind: 'handle', piece: target.dataset.piece, edge: +target.dataset.curve, key: target.dataset.handle }; $('make-svg').setPointerCapture(e.pointerId); return; }
   if (tool === 'draw') {
     const q = toPattern(e);
     if (drawing.length >= 3 && Math.hypot(q.x - drawing[0].x, q.y - drawing[0].y) < Math.max(viewBox.w, viewBox.h) / 45) return closeDrawing();
@@ -118,6 +176,10 @@ function onPointerDown(e) {
   const pid = target.dataset.piece || target.closest('[data-graphic]')?.parentNode?.querySelector('polygon')?.dataset.piece;
   if (target.dataset.point != null) {
     remember(); dragging = { kind: 'point', piece: target.dataset.piece, index: +target.dataset.point };
+    const p = piece(target.dataset.piece), xs = p.points.map(q => q.x), axis = (Math.min(...xs) + Math.max(...xs)) / 2, me = p.points[dragging.index];
+    // A point's mirror partner: the point nearest its reflection across the piece's centre line, within 3 mm.
+    let best = -1, dist = 3; p.points.forEach((q, k) => { const d = Math.hypot(q.x - (2 * axis - me.x), q.y - me.y); if (d < dist) { dist = d; best = k; } });
+    Object.assign(dragging, { axis, mirror: best >= 0 ? best : null });
   } else if (target.dataset.graphic) {
     const p = piece(target.closest('g').querySelector('polygon').dataset.piece); selected = p.id;
     const gr = project.graphics.find(g => g.id === target.dataset.graphic), q = toPattern(e, p);
@@ -125,28 +187,62 @@ function onPointerDown(e) {
   } else if (pid) {
     selected = pid; const p = piece(pid), q = toPattern(e);
     remember(); dragging = { kind: 'piece', piece: pid, dx: p.position.x - q.x, dy: p.position.y - q.y, moved: false };
-  } else { selected = null; }
+  } else {
+    // Empty paper: pan the view (a click without moving deselects).
+    dragging = { kind: 'pan', view: { ...viewBox }, from: { x: e.clientX, y: e.clientY }, moved: false };
+  }
   $('make-svg').setPointerCapture(e.pointerId); drawPattern(); renderPiecePanel();
 }
 function onPointerMove(e) {
   if (hold && Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > 8) { clearTimeout(hold.timer); hold = null; }
+  if (pointers.has(e.pointerId)) pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (!dragging) return;
+  if (dragging.kind === 'pinch') {
+    if (pointers.size < 2) return; const [a, b] = [...pointers.values()], k = dragging.dist / Math.max(20, Math.hypot(a.x - b.x, a.y - b.y));
+    zoomTo(dragging.view, k, dragging.view.x + dragging.view.w / 2, dragging.view.y + dragging.view.h / 2); return;
+  }
+  if (dragging.kind === 'pan') {
+    const dx = e.clientX - dragging.from.x, dy = e.clientY - dragging.from.y; if (Math.hypot(dx, dy) > 3) dragging.moved = true; if (!dragging.moved) return;
+    const r = $('make-svg').getBoundingClientRect(), v = dragging.view, sc = Math.max(v.w / r.width, v.h / r.height);
+    userView = { ...v, x: v.x - dx * sc, y: v.y - dy * sc }; drawPattern(); return;
+  }
   const p = piece(dragging.piece);
+  if (dragging.kind === 'handle') {
+    const q = toPattern(e, p), curves = (p.curves || []).map(c => c.edgeIndex === dragging.edge ? { ...c, [dragging.key]: { x: Math.round(q.x), y: Math.round(q.y) } } : c);
+    tryStep({ ...p, curves }); return;
+  }
   if (dragging.kind === 'point') {
-    const q = toPattern(e, p);
-    try { const next = F.movePatternPoint(p, dragging.index, { x: Math.round(q.x), y: Math.round(q.y) }); project = { ...project, pieces: project.pieces.map(x => x.id === p.id ? next : x) }; } catch {}
+    const q = toPattern(e, p), snap = v => e.altKey ? Math.round(v) : Math.round(v / 5) * 5;
+    const target = { x: snap(q.x), y: snap(q.y) };
+    try {
+      let next = F.movePatternPoint(p, dragging.index, target);
+      // Symmetric pieces: the mirror point across the piece's centre line follows.
+      if (symmetric && dragging.mirror != null && dragging.mirror !== dragging.index) next = F.movePatternPoint(next, dragging.mirror, { x: Math.round(2 * dragging.axis - target.x), y: target.y });
+      tryStep(next); return;
+    } catch {}
   } else if (dragging.kind === 'graphic') {
     const q = toPattern(e, p);
     project.graphics = project.graphics.map(g => g.id === dragging.id ? { ...g, x: Math.round(q.x + dragging.dx), y: Math.round(q.y + dragging.dy) } : g);
   } else { const q = toPattern(e); p.position = { x: Math.round(q.x + dragging.dx), y: Math.round(q.y + dragging.dy) }; dragging.moved = true; }
   drawPattern();
 }
-function onPointerUp() {
+/** One step of a point or handle drag: kept only if the outline stays valid, so a drag stops at the last good shape. */
+function tryStep(next) {
+  dragging.moved = true;
+  try { F.updatePatternPiece(project, next); } catch (err) { if (!dragging.warned) { dragging.warned = true; status(err.message || 'That would make the outline cross itself.', true); } return; }
+  if (dragging.warned) { dragging.warned = false; status('Reshaping…'); }
+  project = { ...project, pieces: project.pieces.map(x => x.id === next.id ? next : x) }; drawPattern();
+}
+function onPointerUp(e) {
   clearTimeout(hold?.timer); hold = null;
+  if (e?.pointerId != null) pointers.delete(e.pointerId);
   if (!dragging) return;
   const d = dragging; dragging = null;
-  if (d.kind === 'point') {
-    try { project = F.updatePatternPiece(project, piece(d.piece)); } catch (err) { status(err.message, true); undo(); return; }
+  if (d.kind === 'pan') { if (!d.moved) { selected = null; drawPattern(); renderPiecePanel(); } return; }
+  if (d.kind === 'pinch') return;
+  if (d.kind === 'handle' || d.kind === 'point') {
+    if (!d.moved) { revert(); return; }
+    try { project = F.updatePatternPiece(project, piece(d.piece)); } catch (err) { status(err.message, true); revert(); return; }
     changed();
   } else if (d.kind === 'graphic') changed();
   else { history.pop(); $('make-undo').disabled = !history.length; changed({ drape: false }); }
@@ -170,6 +266,77 @@ function onDoubleClick(e) {
   const edgeNames = [...p.edgeNames]; edgeNames.splice(best + 1, 0, (p.edgeNames[best] || 'Edge') + ' b');
   applyPieceEdit({ ...p, points, edgeNames, curves: undefined, notches: undefined, gradeRules: undefined }, p);
 }
+function zoomTo(v, k, cx, cy) {
+  const w = clamp(v.w * k, 120, 6000), h2 = w * v.h / v.w, kk = w / v.w;
+  userView = { x: cx - (cx - v.x) * kk, y: cy - (cy - v.y) * kk, w, h: h2 }; drawPattern();
+}
+function onWheel(e) {
+  e.preventDefault(); const svg = $('make-svg'), pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+  const q = pt.matrixTransform(svg.getScreenCTM().inverse()); zoomTo(viewBox, e.deltaY > 0 ? 1.12 : 1 / 1.12, q.x, q.y);
+}
+function fitView() { userView = null; drawPattern(); }
+/** Sew tool: first edge, then the edge it joins. Clicking a sewn edge with nothing pending unpicks that seam. */
+function sewClick(pieceId, edge) {
+  const si = seamIndex(pieceId, edge);
+  if (!pendingSew && si >= 0) { remember(); const sm = project.seams[si]; project = { ...project, seams: project.seams.filter((_, k) => k !== si) }; status(`Unpicked ${sm.name || 'the seam'}.`); changed(); return; }
+  if (!pendingSew) { pendingSew = { pieceId, edgeIndex: edge }; status('Now click the edge it sews to.'); drawPattern(); return; }
+  if (pendingSew.pieceId === pieceId && pendingSew.edgeIndex === edge) { pendingSew = null; drawPattern(); return; }
+  remember();
+  try {
+    const a = pendingSew, b = { pieceId, edgeIndex: edge }, used = r => sm => !((sm.a.pieceId === r.pieceId && sm.a.edgeIndex === r.edgeIndex) || (sm.b.pieceId === r.pieceId && sm.b.edgeIndex === r.edgeIndex));
+    project = F.bindPatternEdges({ ...project, seams: project.seams.filter(used(a)).filter(used(b)) }, a, b);
+    const la = F.patternEdgeLength(piece(a.pieceId), a.edgeIndex), lb = F.patternEdgeLength(piece(b.pieceId), b.edgeIndex);
+    status(`Sewn: ${(la / 10).toFixed(1)} cm to ${(lb / 10).toFixed(1)} cm${Math.abs(la - lb) > 5 ? ` · ${(Math.abs(la - lb) / 10).toFixed(1)} cm is eased in` : ''}.`);
+    pendingSew = null; changed();
+  } catch (err) { history.pop(); pendingSew = null; status(err.message || 'Those edges cannot be sewn.', true); drawPattern(); }
+}
+/** Curve tool: bend a straight edge (handles at a third and two thirds, bowed 15 mm outward); a curved edge straightens. */
+function curveClick(pieceId, edge) {
+  const p = piece(pieceId), has = (p.curves || []).some(c => c.edgeIndex === edge);
+  remember();
+  let curves;
+  if (has) curves = p.curves.filter(c => c.edgeIndex !== edge);
+  else {
+    const a = p.points[edge], b = p.points[(edge + 1) % p.points.length], cx = p.points.reduce((t, q) => t + q.x, 0) / p.points.length, cy = p.points.reduce((t, q) => t + q.y, 0) / p.points.length;
+    let nx = -(b.y - a.y), ny = b.x - a.x; const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l;
+    const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2; if ((mx - cx) * nx + (my - cy) * ny < 0) { nx = -nx; ny = -ny; }
+    const at = t => ({ x: Math.round(a.x + (b.x - a.x) * t + nx * 15), y: Math.round(a.y + (b.y - a.y) * t + ny * 15) });
+    curves = [...(p.curves || []), { edgeIndex: edge, c1: at(1 / 3), c2: at(2 / 3) }];
+  }
+  try { project = F.updatePatternPiece(project, { ...p, curves }); selected = pieceId; tool = 'select'; status(has ? 'Edge straightened.' : 'Edge curved: drag its two handles to shape it.'); changed(); }
+  catch (err) { history.pop(); status(err.message, true); }
+}
+/** Shape controls on blocks: body length, body width, sleeve length, applied to the matching pieces together. */
+function shape(kind, delta) {
+  const torso = p => p.stockPlacement?.region === 'torso', sleeve = p => p.stockPlacement?.region === 'sleeve';
+  remember();
+  let draft = project;
+  try {
+    for (const p of project.pieces) {
+      // One mapping per control, applied to the outline points and to curve handles alike, so curved edges keep their shape.
+      const ys = p.points.map(q => q.y), xs = p.points.map(q => q.x), neck = i => /^(neck|attach-hood)/.test(p.edgeNames[i] || '');
+      let map;
+      if (kind === 'length' && torso(p)) { const top = Math.max(...ys), bottom = Math.min(...ys), pivot = top - (top - bottom) * .4; map = q => q.y < pivot ? { ...q, y: Math.round(q.y - delta * (pivot - q.y) / (pivot - bottom)) } : q; }
+      else if (kind === 'width' && torso(p)) {
+        // The neckline keeps its place; the sides move out or in.
+        const c = (Math.min(...xs) + Math.max(...xs)) / 2, half = (Math.max(...xs) - Math.min(...xs)) / 2;
+        map = q => ({ ...q, x: Math.round(q.x + Math.sign(q.x - c) * delta * Math.min(1, Math.abs(q.x - c) / half)) });
+      }
+      else if (kind === 'sleeve' && sleeve(p)) { const cuff = Math.min(...ys), capBottom = [...ys].sort((x, y) => x - y)[2]; map = q => q.y < capBottom ? { ...q, y: Math.round(q.y - delta * (capBottom - q.y) / Math.max(1, capBottom - cuff)) } : q; }
+      else continue;
+      const keep = i => kind === 'width' && neck(i);
+      const points = p.points.map((q, i) => keep(i) ? q : map(q));
+      const curves = p.curves?.map(c => keep(c.edgeIndex) && keep((c.edgeIndex + 1) % p.points.length) ? c : { ...c, c1: map(c.c1), c2: map(c.c2) });
+      draft = F.updatePatternPiece(draft, { ...p, points, curves });
+    }
+    project = draft; changed();
+  } catch (err) { history.pop(); status(err.message, true); }
+}
+async function exportSvg() {
+  const svg = await patternSvg(project), url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+  const a = h('a', { href: url, download: (project.name || 'garment').replace(/[^\w-]+/g, '-') + '-pattern.svg' }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+function savedDraft() { try { const d = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'); return d?.project ? d : null; } catch { return null; } }
 /** Adding or removing points renumbers edges, so that piece's seams are re-made by Form's edge matcher. */
 function applyPieceEdit(next, before) {
   try {
@@ -215,8 +382,23 @@ function renderPiecePanel() {
     const rm = h('button', { type: 'button', className: 'ghost', textContent: 'Remove', ariaLabel: 'Remove ' + g.name }); rm.onclick = () => { remember(); project.graphics = project.graphics.filter(x => x.id !== g.id); changed(); };
     list.append(h('div', { className: 'mk-graphic-row' }, h('img', { src: g.dataUrl, alt: '' }), h('span', { textContent: g.name }), h('label', {}, 'Size ', size), h('label', {}, 'Turn ', turn), rm));
   }
+  // Seams on this piece: both lengths, the ease between them, and a way to unpick.
+  const seamList = h('div', { className: 'mk-seams' });
+  project.seams.forEach((sm, si) => {
+    if (sm.a.pieceId !== p.id && sm.b.pieceId !== p.id) return;
+    const pa = piece(sm.a.pieceId), pb = piece(sm.b.pieceId); let la = 0, lb = 0; try { la = F.patternEdgeLength(pa, sm.a.edgeIndex); lb = F.patternEdgeLength(pb, sm.b.edgeIndex); } catch {}
+    const diff = Math.abs(la - lb), dot = h('span', { className: 'mk-seam-dot', textContent: String(si + 1) }); dot.style.setProperty('--seam', seamColor(si));
+    const rm = h('button', { type: 'button', className: 'ghost', textContent: 'Unpick', ariaLabel: 'Unpick seam ' + (si + 1) }); rm.onclick = () => { remember(); project = { ...project, seams: project.seams.filter((_, k) => k !== si) }; changed(); };
+    seamList.append(h('div', { className: 'mk-seam-row' + (diff > 15 ? ' is-off' : '') }, dot, h('span', { textContent: `${pa.name} ↔ ${pb.name}` }), h('span', { className: 'mk-seam-len', textContent: `${(la / 10).toFixed(1)} / ${(lb / 10).toFixed(1)} cm${diff > 5 ? ` · ease ${(diff / 10).toFixed(1)}` : ''}` }), rm));
+  });
+  const step = (label, kind, d) => { const b = h('button', { type: 'button', className: 'ghost', textContent: label }); b.onclick = () => shape(kind, d); return b; };
+  const hasTorso = project.pieces.some(x => x.stockPlacement?.region === 'torso'), hasSleeve = project.pieces.some(x => x.stockPlacement?.region === 'sleeve');
+  const shapes = hasTorso ? h('div', { className: 'mk-shape' }, h('span', { className: 'field-label', textContent: 'Shape the garment' }),
+    h('div', { className: 'mk-shape-row' }, h('span', { textContent: 'Length' }), step('− 2 cm', 'length', -20), step('+ 2 cm', 'length', 20)),
+    h('div', { className: 'mk-shape-row' }, h('span', { textContent: 'Width' }), step('− 1 cm', 'width', -10), step('+ 1 cm', 'width', 10)),
+    hasSleeve ? h('div', { className: 'mk-shape-row' }, h('span', { textContent: 'Sleeves' }), step('− 2 cm', 'sleeve', -20), step('+ 2 cm', 'sleeve', 20)) : null) : null;
   box.replaceChildren(h('div', { className: 'mk-piece-head' }, name, h('span', { className: 'fine', textContent: `${p.points.length} points · ${seams} seam${seams === 1 ? '' : 's'}` })),
-    h('div', { className: 'mk-piece-row' }, role, mirror, del), add, list,
+    h('div', { className: 'mk-piece-row' }, role, mirror, del), shapes, seams ? h('span', { className: 'field-label', textContent: 'Seams on this piece' }) : null, seamList, add, list,
     h('p', { className: 'fine', textContent: 'Drag artwork on the pattern to move it. It stays on this piece as the cloth drapes.' }));
 }
 /** Any image becomes a PNG on the piece (Form's graphics take PNG), downscaled to 2048 px. */
@@ -288,7 +470,8 @@ export async function mountMake() {
   catch { status('The pattern studio could not load. Please refresh.', true); mounted = false; return; }
   $('make-size').replaceChildren(...SIZES.map(z => h('option', { value: z, textContent: z, selected: z === 'M' })));
   for (const [k, label] of BASES) { const b = h('button', { type: 'button', textContent: label }); b.dataset.kind = k; b.onclick = () => newProject(k); $('make-bases').append(b); }
-  try { room = createFittingRoom($('make-3d'), { onStatus: status, onLabel: t => { $('make-model-label').textContent = t; }, size: () => $('make-size').value }); }
+  try { room = createFittingRoom($('make-3d'), { onStatus: status, onLabel: t => { $('make-model-label').textContent = t; }, size: () => $('make-size').value,
+    onPick: id => { selected = id; tool = 'select'; drawPattern(); renderPiecePanel(); status(`${piece(id)?.name || 'Piece'} selected on the pattern.`); } }); }
   catch { status('3D is unavailable on this device; the pattern still works.', true); }
   const yours = $('make-model').querySelector('[value=yours]');
   if (!room?.character) { yours.disabled = true; yours.textContent = 'Your model (create one)'; $('make-model').value = 'random'; $('make-edit-character').textContent = 'Create your character'; }
@@ -304,15 +487,33 @@ export async function mountMake() {
     for (const x of document.querySelectorAll('[data-make-view]')) x.setAttribute('aria-pressed', String(x === b));
     document.querySelector('.make-panel').dataset.view = b.dataset.makeView; $('make-model-wrap').hidden = b.dataset.makeView !== 'model'; room?.setView(b.dataset.makeView);
   };
-  for (const b of document.querySelectorAll('[data-make-tool]')) b.onclick = () => { tool = b.dataset.makeTool; drawing = []; drawPattern(); };
-  $('make-undo').onclick = undo; $('make-autosew').onclick = autoSew; $('make-redrape').onclick = startDrape;
+  for (const b of document.querySelectorAll('[data-make-tool]')) b.onclick = () => { tool = b.dataset.makeTool; drawing = []; pendingSew = null; drawPattern(); };
+  $('make-undo').onclick = undo; $('make-redo').onclick = redo; $('make-autosew').onclick = autoSew; $('make-redrape').onclick = startDrape;
+  $('make-fit-view').onclick = fitView; $('make-export').onclick = () => exportSvg().catch(() => status('The pattern could not be exported.', true));
+  $('make-symmetric').onclick = () => { symmetric = !symmetric; $('make-symmetric').setAttribute('aria-pressed', String(symmetric)); };
+  $('make-fitmap').onclick = () => { fitMapOn = !fitMapOn; $('make-fitmap').setAttribute('aria-pressed', String(fitMapOn)); $('make-fitmap-legend').hidden = !fitMapOn; const r = room?.setFitMap(fitMapOn); if (r) status(`Fit map: ${Math.round(r.tightShare * 100)}% of the cloth is stretched more than 2%. Red is tight, blue is eased.`); };
   $('make-front').onclick = () => room?.turnTo('front'); $('make-back').onclick = () => room?.turnTo('back');
-  const svg = $('make-svg'); svg.addEventListener('pointerdown', onPointerDown); svg.addEventListener('pointermove', onPointerMove); svg.addEventListener('pointerup', onPointerUp); svg.addEventListener('pointercancel', onPointerUp); svg.addEventListener('dblclick', onDoubleClick);
-  addEventListener('keydown', e => { if (document.querySelector('.make-panel')?.hidden) return; if ((e.metaKey || e.ctrlKey) && e.key === 'z' && !e.target.closest?.('input,textarea')) { e.preventDefault(); undo(); } if (e.key === 'Escape' && drawing.length) { drawing = []; drawPattern(); } });
+  const svg = $('make-svg'); svg.addEventListener('wheel', onWheel, { passive: false }); svg.addEventListener('pointerdown', onPointerDown); svg.addEventListener('pointermove', onPointerMove); svg.addEventListener('pointerup', onPointerUp); svg.addEventListener('pointercancel', onPointerUp); svg.addEventListener('dblclick', onDoubleClick);
+  addEventListener('keydown', e => {
+    if (document.querySelector('.make-panel')?.hidden || e.target.closest?.('input,textarea,select')) return;
+    const mod = e.metaKey || e.ctrlKey, k = e.key.toLowerCase();
+    if (mod && k === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
+    if (mod && k === 'y') { e.preventDefault(); redo(); return; }
+    if (mod) return;
+    if (e.key === 'Escape') { drawing = []; pendingSew = null; drawPattern(); return; }
+    const t = { v: 'select', p: 'draw', c: 'curve', s: 'sew' }[k]; if (t) { tool = t; drawing = []; pendingSew = null; drawPattern(); return; }
+    if (k === 'f') fitView();
+  });
   $('make-send').onsubmit = send;
   project = { fabric: { color: '#7a1f2b' } };
   // The pattern appears at once on a standard body; when the character is built, the pattern is refitted to it.
+  const draft = savedDraft();
   await newProject('tshirt', { standard: true }); renderFabric(); renderAudit();
+  if (draft) {
+    const b = h('button', { type: 'button', className: 'solid', textContent: 'Restore your last design' });
+    b.onclick = () => { try { remember(); project = F.parseGarment(draft.project); selected = project.pieces[0]?.id || null; userView = null; b.remove(); renderFabric(); changed(); status('Your last design is back.'); } catch { status('That draft could not be opened.', true); b.remove(); } };
+    $('make-bases').append(b);
+  }
   if (room) room.prepareBody().then(() => refit()).catch(() => {});
-  window.btrMake = { get project() { return project; }, get body() { return room?.body; }, room, F };
+  window.btrMake = { get project() { return project; }, get body() { return room?.body; }, room, F, shape, sewClick, curveClick, redo, undo };
 }
