@@ -31,26 +31,26 @@ try {
   await sleep(1500); await clearBots(); await p.shot(`${out}/${tag}-0-before.jpg`);
   r.idle = await frames(2500);
   const wallsBefore = await p.evaluate(`S.garden().district.walls.length`);
-  // C4 against the front wall.
-  const boom = (x, y, z) => p.evaluate(`S.battle().onExplosion(new THREE.Vector3(${x},${y},${z}),6.5,150,{weapon:'c4'});true`);
-  await boom(-12, 1, -35.2);
-  r.battleState = await J(`return {active:S.battle().active(),phase:S.battle().inspect().phase}`);
-  assert.ok(r.battleState.active, 'the match is on');
-  r.afterOne = await J(`return S.garden().district.breaker.inspect().sites.find(s=>s.id==='temple')`);
-  r.templeMeshes = await J(`return S.garden().district.breaker.meshes('temple')`);
-  r.dist = await J(`const sc=S.garden().district.breaker.site('temple').scene;return {visible:sc.visible,parent:!!sc.parent,pos:sc.position.toArray(),inRoot:!!sc.parent?.parent}`);
-  assert.ok(r.afterOne.gone > 0, 'the charge blew cells out of the temple');
-  r.holeFrames = await frames(2500);
-  await clearBots(); await p.shot(`${out}/${tag}-1-hole.jpg`);
-  // Charges round the base: the rest has nothing to stand on.
-  for (const [x, z] of [[-19.5, -35.5], [-4.5, -35.5], [-19.8, -43], [-4.2, -43], [-19.5, -50.5], [-4.5, -50.5], [-12, -50.8]]) { await boom(x, 1, z); await sleep(150); }
+  const temple = () => J(`return S.garden().district.breaker.inspect().sites.find(s=>s.id==='temple')`);
+  // Gunfire chips and marks the stone but never breaks it: a magazine into the front.
+  await p.evaluate(`S.combat().arsenal.addAmmo('pistol',200);S.combat().touchFire(true);true`); await sleep(3000); await p.evaluate(`S.combat().touchFire(false);true`);
+  r.afterGunfire = { ...(await temple()), shots: await p.evaluate(`S.combat().inspect().stats?.shots||0`) };
+  assert.equal(r.afterGunfire.gone, 0, 'gunfire broke nothing'); assert.equal(r.afterGunfire.strikes, 0);
+  // Rockets: nine leave it standing (with holes), the tenth brings it down.
+  const rocket = (x, y, z) => p.evaluate(`S.battle().onExplosion(new THREE.Vector3(${x},${y},${z}),5,140,{weapon:'rocket'});true`);
+  const spots = [[-12, 3, -34.8], [-17, 5, -34.8], [-7, 5, -34.8], [-20.2, 4, -40], [-3.8, 4, -40], [-20.2, 4, -47], [-3.8, 4, -47], [-12, 4, -51.2], [-16, 6, -51.2], [-8, 3, -51.2]];
+  for (let i = 0; i < 9; i++) { await rocket(...spots[i]); await sleep(250); if (i === 0) { r.holeFrames = await frames(1500); await clearBots(); await p.shot(`${out}/${tag}-1-hole.jpg`); } }
+  await sleep(3000);
+  r.afterNine = await temple(); r.lostAfterNine = await p.evaluate(`S.garden().district.breaker.lostFraction('temple')`);
+  assert.ok(r.lostAfterNine < .6, 'nine rockets leave the temple standing: ' + r.lostAfterNine);
+  await clearBots(); await p.shot(`${out}/${tag}-2-nine-rockets.jpg`);
+  await rocket(...spots[9]);
   r.collapse = await J(`return S.garden().district.breaker.inspect()`);
   r.collapseFrames = await frames(3500);
-  await clearBots(); await p.shot(`${out}/${tag}-2-collapse.jpg`);
   await sleep(2500);
   r.settled = await J(`return S.garden().district.breaker.inspect()`);
   r.lost = await p.evaluate(`S.garden().district.breaker.lostFraction('temple')`);
-  assert.ok(r.lost > .4, 'most of the temple has come down: ' + r.lost);
+  assert.ok(r.lost > .9, 'the tenth rocket brought the temple down: ' + r.lost);
   await clearBots(); await p.shot(`${out}/${tag}-3-ruins.jpg`);
   // Collision follows: the front wall's middle no longer blocks.
   r.walls = { before: wallsBefore, after: await p.evaluate(`S.garden().district.walls.length`) };
@@ -66,6 +66,6 @@ try {
   r.problems = p.problems.filter(x => /^EXC|Error|error/.test(x)).slice(0, 6);
   assert.deepEqual(r.problems, [], 'no page errors');
   fs.writeFileSync(`${out}/${tag}.json`, JSON.stringify(r, null, 1));
-  console.log(JSON.stringify({ idle: r.idle, hole: r.holeFrames, collapse: r.collapseFrames, lost: r.lost, walls: r.walls, frontBlocks: r.frontBlocks, peak: { chunks: r.collapse.chunks, ruins: r.collapse.ruins, fragments: r.collapse.fragments }, rebootIn: r.rebootIn })); console.log('Landmark destruction check passed (' + tag + ').');
+  console.log(JSON.stringify({ gunfire: r.afterGunfire, lostAfterNine: r.lostAfterNine, idle: r.idle, hole: r.holeFrames, collapse: r.collapseFrames, lost: r.lost, walls: r.walls, frontBlocks: r.frontBlocks, peak: { chunks: r.collapse.chunks, ruins: r.collapse.ruins, fragments: r.collapse.fragments }, rebootIn: r.rebootIn })); console.log('Landmark destruction check passed (' + tag + ').');
 } catch (e) { fs.writeFileSync(`${out}/${tag}.json`, JSON.stringify(r, null, 1)); console.log(JSON.stringify({ ...r, collapse: undefined, settled: undefined }, null, 1)); console.error(e.message); if (p.problems.length) console.error(p.problems.slice(0, 8).join('\n')); process.exitCode = 1; }
 finally { await p.close(); }

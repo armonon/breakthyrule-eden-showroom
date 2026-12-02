@@ -699,6 +699,15 @@
   }
 
   /* ------------------------------------------------------------ C4 */
+  // Quick grenade (G, or NADE on a touch screen): a frag thrown from whatever is in hand, without changing weapon.
+  // Frags are their own stock (arsenal.reserve.frag), apart from the explosives slot.
+  let quickAt=-9;
+  function quickThrow(){
+   if(!arsenal||!o.canAct())return false;const now=performance.now()/1000;if(now-quickAt<.45)return false;
+   const v=variantOfSpec('c4','frag');if(!v)return false;
+   if(!(arsenal.reserve.frag>0)){hud.toast('NO GRENADES');return false;}
+   quickAt=now;return throwGrenade(v,'frag');
+  }
   function throwCharge(){
    const gv=variantOfSpec('c4',variants.c4);
    if(gv)return throwGrenade(gv);
@@ -711,13 +720,13 @@
    const c={group:g,vel:dir.multiplyScalar(8.5).add(new T.Vector3(0,2.2,0)),spin:new T.Vector3(rand(-9,9),rand(-6,6),rand(-9,9)),stuck:false,done:false,age:0,led:g.userData.led};
    charges.push(c);sfx.throw();return true;
   }
-  function throwGrenade(v){
-   if(arsenal){if(!(arsenal.reserve.c4>0)){hud.toast('NONE LEFT');return false;}arsenal.reserve.c4--;}
+  function throwGrenade(v,pool='c4'){
+   if(arsenal){if(!(arsenal.reserve[pool]>0)){hud.toast(pool==='frag'?'NO GRENADES':'NONE LEFT');return false;}arsenal.reserve[pool]--;}
    const g=new T.Group();world.add(g);
    throwableModel(v).then(src=>{const k=src.clone();g.add(k);}).catch(()=>{const b=buildC4Block();g.add(b);});
    const start=viewToWorld(new T.Vector3(.15,-.08,-.45));start.y-=o.lensDrop?.()||0;g.position.copy(start);
    const dir=aimForward();
-   charges.push({group:g,vel:dir.multiplyScalar(v.speed).add(new T.Vector3(0,3,0)),spin:new T.Vector3(rand(-12,12),rand(-8,8),rand(-12,12)),stuck:false,done:false,age:0,fuse:v.fuse,radius:v.radius,dmg:v.dmg,bounce:v.bounce,rest:false});
+   charges.push({group:g,vel:dir.multiplyScalar(v.speed).add(new T.Vector3(0,3,0)),spin:new T.Vector3(rand(-12,12),rand(-8,8),rand(-12,12)),stuck:false,done:false,age:0,fuse:v.fuse,radius:v.radius,dmg:v.dmg,bounce:v.bounce,rest:false,weapon:'grenade'});
    sfx.throw();hud.update();return true;
   }
   // A thrown grenade: bounces off what it meets, rolls to a stop, and goes off when its fuse runs out.
@@ -1033,6 +1042,7 @@
     <div class="ch-toast"></div>
     <div class="ch-flash"></div>
     <div class="ch-ammo"><span class="ch-name"></span><span class="ch-count"><b></b><small></small></span><span class="ch-mag"><i></i></span><span class="ch-state"></span><span class="ch-guard" title="Guard"><i></i></span></div>
+    <div class="ch-nade" hidden></div>
     <div class="ch-zoom"></div>
     <div class="ch-slots"></div>
     <div class="ch-scope" aria-hidden="true"><i></i></div>
@@ -1060,6 +1070,7 @@
     flash(a){const f=q('.ch-flash');f.style.transition='none';f.style.opacity=a;requestAnimationFrame(()=>{f.style.transition='opacity .9s ease-out';f.style.opacity=0;});},
     update(){
      cls('locked',locked||touchMode);
+     {const n=q('.ch-nade');if(n){const c=arsenal?arsenal.reserve.frag||0:-1;n.hidden=c<0;if(c>=0)n.textContent=(touchMode?'':'G · ')+'GRENADE ×'+c;n.classList.toggle('none',c===0);}}
      if(!current)return;
      const w=current,s=state[w.id];
      text('.ch-name',w.name+' / '+w.kind);
@@ -1605,7 +1616,8 @@
    if(k==='fire'||k==='aim'){e.preventDefault();pressButton(k);return;}
    if(/^[1-8]$/.test(k)){if(!o.canAct())return;const id=slotIds()[+k-1];if(!id)return;e.preventDefault();if(armed&&current?.id===id)holster();else equip(id);return;}
    if((k==='0'||k==='`')&&armed){e.preventDefault();holster();return;}
-   if(k==='g'&&armed&&o.canAct()&&current?.id==='c4'){e.preventDefault();detonate();return;}
+   // G: detonate while holding remote C4; otherwise throw a grenade.
+   if(k==='g'&&o.canAct()){if(armed&&current?.id==='c4'&&!variants.c4){e.preventDefault();detonate();return;}if(arsenal){e.preventDefault();quickThrow();return;}}
    if(k==='q'&&o.canAct()&&(armed||arsenal)){e.preventDefault();cycle();return;}
    if(!armed||!o.canAct())return;
    if(k==='r'){e.preventDefault();reload();}
@@ -1998,6 +2010,8 @@
    give(id,loaded,variant){build();if(!arsenal)return false;const W=WEAPONS.find(x=>x.id===id);if(!W)return false;const had=arsenal.owned.has(id);arsenal.owned.add(id);if(!had&&VARIANTS[id])applyVariant(id,variant||null);if(!had)state[id]={...state[id],ammo:loaded??W.mag,chamber:true,action:null,lockedBack:false};hud.update();return !had;},
    drop(id){if(!arsenal)return 0;const ammo=state[id]?.ammo||0;arsenal.owned.delete(id);if(current?.id===id){const n=arsenal.slots()[0];if(n)equip(n);else holster();}hud.update();return ammo;},
    addAmmo(type,n){if(!arsenal)return;arsenal.reserve[type]=(arsenal.reserve[type]||0)+n;hud.update();},
+   grenades:()=>arsenal?arsenal.reserve.frag||0:0,
+   addGrenades(n,max=Infinity){if(!arsenal)return 0;const had=arsenal.reserve.frag||0,now=Math.min(max,had+n);arsenal.reserve.frag=Math.max(had,now);hud.update();return arsenal.reserve.frag-had;},
    variantOf:id=>variants[id]||null,
    setVariant(id,vid){build();if(VARIANTS[id])applyVariant(id,vid||null);},
    inspect(){return arsenal?{owned:[...arsenal.owned].filter(id=>id!=='fists'),reserve:{...arsenal.reserve},variants:{...variants},loaded:Object.fromEntries([...arsenal.owned].filter(id=>id!=='fists').map(id=>[id,state[id]?.ammo||0]))}:null;}

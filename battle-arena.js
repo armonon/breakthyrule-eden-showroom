@@ -19,20 +19,20 @@
 
  // Loot tables. Weights are relative. Guns in the centre are deliberately rare.
  const CENTER_TABLE=[
-  [30,'armor'],[18,'bandage'],[10,'medkit'],[14,'c4'],[8,'ammo'],
+  [30,'armor'],[18,'bandage'],[10,'medkit'],[14,'c4'],[24,{explosive:'frag'}],[8,'ammo'],
   [8,{weapon:'pistol'}],[3,{weapon:'smg'}],[9,'nothing']
  ];
  const AMMO_FOR={pistol:['pistol',24],smg:['smg',60],rifle:['rifle',60],sniper:['sniper',10],pump:['shells',12],rocket:['rocket',2]};
  const AMMO_LABEL={pistol:'9MM',smg:'.45 ACP',rifle:'7.62',sniper:'.308',shells:'12GA',rocket:'ROCKET'};
  const RARITY={common:0xe9e6dc,uncommon:0x7fd18b,rare:0x64a8ff,epic:0xc183ff};
  const GUN_RARITY={pistol:'uncommon',pump:'uncommon',smg:'rare',rifle:'rare',sniper:'epic',rocket:'epic'};
- // Landmark loot: guaranteed racks + random floor spots.
+ // Landmark loot: guaranteed racks + random floor spots. Every landmark has grenades.
  const LANDMARK_LOOT={
-  hotel:[{weapon:'sniper'},{ammo:'sniper'},{ammo:'sniper'},'armor','medkit'],
-  observatory:[{weapon:'rifle'},{ammo:'rifle'},{ammo:'rifle'},'armor','bandage'],
-  temple:[{weapon:'smg'},{weapon:'pump'},{ammo:'smg'},{ammo:'shells'},'bandage'],
-  playhouse:[{weapon:'pistol'},{weapon:'pistol'},{ammo:'pistol'},'c4','c4','armor'],
-  gardens:[{weapon:'pump'},{weapon:'rifle'},{ammo:'shells'},{ammo:'rifle'},'medkit','armor']
+  hotel:[{weapon:'sniper'},{explosive:'frag'},{ammo:'sniper'},{ammo:'sniper'},'armor','medkit'],
+  observatory:[{weapon:'rifle'},{explosive:'frag'},{ammo:'rifle'},{ammo:'rifle'},'armor','bandage'],
+  temple:[{weapon:'smg'},{explosive:'frag'},{weapon:'pump'},{ammo:'smg'},{ammo:'shells'},'bandage'],
+  playhouse:[{weapon:'pistol'},{explosive:'frag'},{weapon:'pistol'},{ammo:'pistol'},'c4','c4','armor'],
+  gardens:[{weapon:'pump'},{explosive:'frag'},{weapon:'rifle'},{ammo:'shells'},{ammo:'rifle'},'medkit','armor']
  };
  // The night closes in slowly: about seven minutes from the first wait to full dark, and the dark only nibbles at first.
  // Recharging shields over 100 health: the player's matches a full health bar, the bots' is half that.
@@ -107,7 +107,7 @@
    if(spec==='bandage')return {type:'heal',heal:'bandage',count:2,rarity:'common',label:'BANDAGES ×2'};
    if(spec==='medkit')return {type:'heal',heal:'medkit',count:1,rarity:'uncommon',label:'MEDKIT'};
    // The explosives slot: C4 (remote), or a frag grenade or pipe bomb (thrown, on a fuse); grenades turn up most.
-   if(spec==='c4'||spec?.explosive!==undefined){const variant=spec==='c4'?pick([null,'frag','frag','pipe']):spec.explosive,count=variant?2:1;return {type:'c4',variant,count,rarity:'uncommon',label:(variant&&combat.gunLabel?combat.gunLabel('c4',variant).split(' · ')[1]:'C4 CHARGE')+(count>1?' ×'+count:'')};}
+   if(spec==='c4'||spec?.explosive!==undefined){const variant=spec==='c4'?pick([null,'frag','frag','frag','frag','pipe']):spec.explosive,count=variant==='frag'?3:variant?2:1;return {type:'c4',variant,count,rarity:variant==='frag'?'common':'uncommon',label:(variant&&combat.gunLabel?combat.gunLabel('c4',variant).split(' · ')[1]:'C4 CHARGE')+(count>1?' ×'+count:'')};}
    if(spec==='ammo'){const k=pick(Object.keys(AMMO_FOR));return rollItem({ammo:AMMO_FOR[k][0]});}
    if(spec.ammo){const [type,n]=Object.values(AMMO_FOR).find(([t])=>t===spec.ammo)||[spec.ammo,20];return {type:'ammo',ammo:type,count:n,rarity:'common',label:AMMO_LABEL[type]+' AMMO ×'+n};}
    if(spec.weapon){const W=combat.weapons.find(w=>w.id===spec.weapon);
@@ -732,6 +732,7 @@
     player.armor=it.armor;player.armorMax=Math.max(it.armor,player.garment?.armor||0);player.garment=it.garment;player.worn.add(it.garment);
    }else if(it.type==='ammo')ars.addAmmo(it.ammo,it.count);
    else if(it.type==='heal')player.heals[it.heal]+=it.count;
+   else if(it.type==='c4'&&it.variant==='frag'&&ars.addGrenades){ars.addGrenades(it.count,9);}
    else if(it.type==='c4'){const inv=ars.inspect();if(!inv.owned.includes('c4'))ars.give('c4',0,it.variant);else if((it.variant||null)!==(ars.variantOf?.('c4')||null))ars.setVariant?.('c4',it.variant);ars.addAmmo('c4',it.count);}
    toast(it.label);removeLoot(l);hud.update();
   }
@@ -1010,7 +1011,11 @@
    if(K.melee){b.weapons={axe:{loaded:0}};b.reserve={};setBotWeapon(b,'axe');return;}
    if(K.kit){b.weapons={axe:{loaded:0}};b.reserve={};for(const [id,v] of Object.entries(K.kit)){b.weapons[id]={loaded:v.loaded};b.reserve[W(id).ammo]=v.reserve;}setBotWeapon(b,Object.keys(K.kit)[0]);return;}
    b.weapons={axe:{loaded:0},pistol:{loaded:12}};b.reserve={pistol:24};setBotWeapon(b,'pistol');}
-  function kitPlayer(){combat.arsenal.set({owned:['axe','pistol'],reserve:{pistol:24},loaded:{pistol:12}});combat.equip('pistol');}
+  // Everyone starts with grenades (G or NADE throws one without changing weapon); one comes back every few seconds
+  // up to NADES, and grenade pickups add more, so there is nearly always one to throw.
+  const NADES=3,NADE_BACK=6;let nadeT=0;
+  function kitPlayer(){combat.arsenal.set({owned:['axe','pistol'],reserve:{pistol:24,frag:NADES},loaded:{pistol:12}});combat.equip('pistol');}
+  function updateNades(dt){if(!player?.alive)return;nadeT+=dt;if(nadeT<NADE_BACK)return;nadeT=0;if((combat.arsenal.grenades?.()??NADES)<NADES)combat.arsenal.addGrenades?.(1,NADES);}
   function respawnBot(b){
    b.hall=false;b.watch=false;b.frozen=false;b.root.visible=true;
    const spot=spawnFor(b);b.takedown=null;b.model.motion?.stop?.('stealthVictim',0);b.model.motion?.revive?.();b.root.position.set(spot.x,groundY(spot.x,spot.z),spot.z);b.root.rotation.set(0,rand(0,TAU),0);
@@ -1575,7 +1580,7 @@
    if(!active)return;
    clock+=dt;
    if(phase==='countdown'){countdown-=dt;hud.count(Math.ceil(countdown));if(countdown<=0){phase='live';matchStart=clock;hud.count(0);hud.announce('GO · THE CACHE IS OPEN');}}
-   updateZone(dt);updateNight(dt);updatePages(dt);updateHall(dt);updateEvent(dt);updateDoors(dt);updateRuins();bloodHit=Math.max(0,bloodHit-dt*.9);
+   updateZone(dt);updateNight(dt);updatePages(dt);updateHall(dt);updateEvent(dt);updateDoors(dt);updateRuins();updateNades(dt);bloodHit=Math.max(0,bloodHit-dt*.9);
    if(Math.floor(clock)!==Math.floor(clock-dt))restock();
    if(player&&!player.alive&&player.respawnAt!=null){const left=player.respawnAt-clock;if(left<=0)respawnPlayer();else hud.count(Math.ceil(left));}
    updateRunTackle(dt);
@@ -1629,7 +1634,8 @@
     // The blast throws loot and jolts chests.
     for(const l of loot){if(l.item.type==='page')continue;const d=l.group.position.distanceTo(p);if(d<radius*1.3){const out=l.group.position.clone().sub(p).setY(0);if(out.lengthSq()<1e-4)out.set(rand(-1,1),0,rand(-1,1));out.normalize().multiplyScalar(6*(1-d/(radius*1.3))+1);l.vel=out.add(new T.Vector3(0,4+rand(0,2),0));l.y+=.05;}}
     for(const c of chests){const d=c.pos.distanceTo(p);if(d<radius){c.jolt=.5*(1-d/radius)+.15;}}
-    breaker()?.blast(p,radius*.85,dmg*1.8);
+    // Rockets and C4 take buildings apart (ten rockets bring one down); a grenade only knocks a small hole in them.
+    if(opts.weapon==='grenade')breaker()?.blast(p,radius*.5,dmg*1.1,{strike:.25});else breaker()?.blast(p,radius*.85,dmg*1.8);
     for(const dr of doors){const dd=Math.hypot(dr.x-p.x,dr.z-p.z);if(dd<radius+1)smashDoor(dr,new T.Vector3(dr.x-p.x,0,dr.z-p.z),9*(1-dd/(radius+1))+3);}if(attendant&&attendant.pos.distanceTo(p)<radius)hurtAttendant(dmg);for(const c of combatants()){const d=posOf(c).distanceTo(p);if(d<radius&&los(p.clone().add(new T.Vector3(0,.4,0)),eyeOf(c))){const dir=posOf(c).clone().sub(p).setY(0);if(dir.lengthSq()<1e-4)dir.set(rand(-1,1),0,rand(-1,1));dir.normalize();
      damage(c,dmg*Math.pow(1-d/radius,1.2),player,{weapon:opts.weapon==='rocket'?'rocket':'c4',blast:true,dir:dir.clone()});launch(c,dir,1-d/radius,opts.throw??1);}}},
    inspect:()=>({active,phase,clock:+clock.toFixed(1),alive:combatants().length,event:event&&{kind:event.kind,label:event.label},night:+nightLevel().toFixed(2),attendant:attendant&&{x:+attendant.pos.x.toFixed(1),z:+attendant.pos.z.toFixed(1),stunned:clock<attendant.stunUntil},pages:player?pagesOf(player):0,power:player?.power||0,pageState:pages.map(pg=>pg.state),delivered:pages.filter(pg=>pg.state==='delivered').length,pinged:pinged?nameOf(pinged):null,watcher:attendant&&{mode:attendant.mode,page:attendant.page?attendant.page.i:null,x:+attendant.pos.x.toFixed(1),z:+attendant.pos.z.toFixed(1)},templeOpen:templeOpen(),soul:!!player?.soul,nextEvent:+(nextEventAt-clock).toFixed(1),pads:pads.length,player:player&&{alive:player.alive,stomps:player.stomps||0,rams:player.rams||0,score:player.score||0,deaths:player.deaths||0,hp:Math.round(player.hp),shield:Math.round(player.shield),armor:Math.round(player.armor),garment:player.garment?.name||null,heals:player.heals,kills:player.kills},

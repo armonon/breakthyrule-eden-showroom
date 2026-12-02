@@ -73,6 +73,9 @@ html body.touch-arena header#btr-site-header.btr-about-header[data-shared-header
 #touch-controls.tc-arena .tc-fire{right:calc(18px + env(safe-area-inset-right));bottom:calc(100px + env(safe-area-inset-bottom));width:72px!important;height:72px!important}
 #touch-controls.tc-arena .tc-aim{right:calc(104px + env(safe-area-inset-right));bottom:calc(110px + env(safe-area-inset-bottom));width:56px;height:56px}
 #touch-controls.tc-arena .tc-use{right:calc(182px + env(safe-area-inset-right));bottom:calc(28px + env(safe-area-inset-bottom));width:50px;height:50px}
+#touch-controls.tc-arena .tc-nade{right:calc(166px + env(safe-area-inset-right));bottom:calc(186px + env(safe-area-inset-bottom));width:54px!important;height:50px!important;font-size:9px!important}
+.tc-nade{right:258px;bottom:156px;width:54px!important;height:46px!important;font-size:9px}
+#touch-controls .tc-nade.empty{opacity:.4}
 #touch-controls.tc-arena .tc-reload{right:calc(104px + env(safe-area-inset-right));bottom:calc(186px + env(safe-area-inset-bottom));width:50px!important;height:50px!important}
 #touch-controls.tc-arena .tc-melee{right:calc(22px + env(safe-area-inset-right));bottom:calc(190px + env(safe-area-inset-bottom));width:50px!important;height:50px!important}
 #touch-controls.tc-arena .tc-guard{right:calc(22px + env(safe-area-inset-right));bottom:calc(252px + env(safe-area-inset-bottom));width:50px!important;height:50px!important}
