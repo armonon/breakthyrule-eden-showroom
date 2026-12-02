@@ -64,8 +64,28 @@ black Core tee) so nobody is fitted bare-chested; the tee then reads as tucked i
 details is part of the collision surface, and whatever ends up under a settled garment sinks 2.5 cm (vertex shader), so
 skin or the fitting trousers never show through. Openings (neckline, hem, cuffs) are left alone.
 
-Fit checks: drape each garment on a saved character and look at front and back (the session used a Playwright script
-that saves `#make-3d` crops for T-shirt, hoodie, trousers, shorts, skirt and dress on two very different bodies).
+### No clipping: how it is guaranteed and measured
+
+- **Hard push-out:** in the rest stage every cloth point closer to the body than the cloth's thickness is projected back
+  out along the body's normal each frame; open edges (neckline, cuffs, hem: unsewn boundary) keep 10 mm extra.
+- **Fine body field:** `btr-sdf.ts` is Form's `buildAvatarMeshSdf` without its 64-cell cap: 12 mm cells, coarse grid
+  first and exact distances only near the surface (Form's own field was ~30 mm per cell, too coarse for a forehead).
+- **Fitting outfit:** slim trousers and low sneakers (tall boots' fleece poked through trouser legs); shoes are solid
+  for the cloth but never hidden.
+- **Covered surfaces:** skin and its detail overlay sink 2.5 cm under the settled garment; the fitting trousers and
+  starter top are hidden where covered under legwear (left whole under tops); covered hair and brows are hidden. The face
+  (hairline to chin, front of the head) is never touched.
+- **Drawing:** seams are welded (one position and normal per stitch) so the render lift never opens a crack.
+
+`site/lab-fitcheck.mjs` measures poke-through: it renders 8 angles around plus one from above in flat colours, once as is
+and once with the body pushed 4 cm back in depth; body pixels that turn into the garment's **outer** face are body
+less than 4 cm in front of the outside of the garment. Arms seen inside an open sleeve (inner face) are not counted, nor
+is the starter top hanging over legwear. `tools/lab/fit-check.cjs` runs it for a list of garments on a saved character
+(`BODY="sex=0,weight=.85,..."`) and saves overlay pictures with clipping in magenta.
+
+Results on 2026-12-02 (flagged pixels of ~500,000 garment pixels across 9 views), tall male / short full-figured female:
+T-shirt 18 / 20, hoodie 394 / 116 (a fold at the hood's front edge over the forehead; every cloth point measured ≥ 6 mm
+off the head), trousers 41 / 0, shorts 0 / 0, skirt 0 / 0, dress 3 / 3.
 
 ## Design: On your model
 

@@ -66,7 +66,7 @@ export async function buildCharacter(character, { timeout = 90000, top = false }
     // The Lab dresses the body itself: store wardrobe pieces stay off, and the character wears its slimmest trousers
     // (in its own colour). The generator removes the skin hidden under clothing, so these trousers are the leg surface
     // that legwear drapes over and that hips and inseam are measured from.
-    const def = { ...character, outfit, appearance: { ...character.appearance, baseBottom: 'uniform_trousers' } };
+    const def = { ...character, outfit, appearance: { ...character.appearance, baseBottom: 'uniform_trousers', baseShoes: 'sneakers' } };
     let model;
     try { model = window.GardenCharacter.create(window.THREE, def); } catch (e) { reject(e); return; }
     const timer = setTimeout(() => reject(new Error('Your character took too long to build.')), timeout);
@@ -126,9 +126,17 @@ export function fitCharacter(T, model) {
   const bottoms = new T.Group(); bottoms.add(skin.clone());
   // Live mesh ↔ baked surface pairs, for hiding whatever ends up beneath a settled garment.
   const pairs = [{ live: skinMesh, baked: skin }];
+  // The skin's detail overlay (pores, blush, stubble) sits on the skin and must sink with it, or it shows through.
+  for (const m of meshes) if (/^skin details$/i.test(m.material?.name || '')) { const g = bake(m); g.applyMatrix4(toForm); g.applyMatrix4(place); pairs.push({ live: m, baked: new T.Mesh(g) }); }
   // Everything worn (fitting trousers, the starter top) is part of the surface; head details and shoes are not.
   const HEAD = /mouth|eye|teeth|tongue|hair|buzz|beard|brow|lash|earring|gold|pearl|boot|shoe|sneaker|sole|fleece|seams|^skin details$/i;
-  for (const m of meshes) if (m !== skinMesh && !HEAD.test(m.material?.name || '')) { const g = bake(m); g.applyMatrix4(toForm); g.applyMatrix4(place); const baked = new T.Mesh(g, new T.MeshBasicMaterial()); bottoms.add(baked); pairs.push({ live: m, baked }); }
+  for (const m of meshes) if (m !== skinMesh && !HEAD.test(m.material?.name || '')) { const g = bake(m); g.applyMatrix4(toForm); g.applyMatrix4(place); const baked = new T.Mesh(g, new T.MeshBasicMaterial()); bottoms.add(baked); pairs.push({ live: m, baked, lower: LOWER_BODY_MATERIALS.test(m.material?.name || ''), discard: true }); if (!LOWER_BODY_MATERIALS.test(m.material?.name || '')) m.userData.labWorn = true; }
+  // Hair and face details are not collision surface (spiky hair would hold a hood off the head), but whatever of them a
+  // garment covers (a hood over hair, a collar over a beard) is hidden outright.
+  // Shoes are solid for the cloth (a trouser hem lies over a boot) but are never sunk or hidden.
+  for (const m of meshes) if (/boot|shoe|sneaker|sole|fleece/i.test(m.material?.name || '')) { const g = bake(m); g.applyMatrix4(toForm); g.applyMatrix4(place); bottoms.add(new T.Mesh(g, new T.MeshBasicMaterial())); }
+  const HAIR = /hair|buzz|beard|brow|lash|earring|gold|pearl/i;
+  for (const m of meshes) if (HAIR.test(m.material?.name || '')) { const g = bake(m); g.applyMatrix4(toForm); g.applyMatrix4(place); pairs.push({ live: m, baked: new T.Mesh(g), discard: true }); }
   const stage = new T.Group(); stage.add(root);
   stage.matrixAutoUpdate = false; stage.matrix.copy(place.clone().multiply(toForm)); stage.matrixWorldNeedsUpdate = true;
   // One static surface (skin + trousers) for tape-measuring hips and inseam, where the skin itself has been removed.

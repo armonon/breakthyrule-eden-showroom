@@ -7,7 +7,7 @@
 //    collides with.
 //  - Studio fit model: Form's own anatomical fitting body at a standard size.
 // Built bodies are cached per character and shared by every room on the page.
-import { loadCharacterSystem, savedCharacter, randomCharacter, buildCharacter, fitCharacter, showLowerBody, measureBody, shoulderTop, shiftFit } from './lab-character.mjs?v=3';
+import { loadCharacterSystem, savedCharacter, randomCharacter, buildCharacter, fitCharacter, showLowerBody, measureBody, shoulderTop, shiftFit } from './lab-character.mjs?v=4';
 
 const LOWER_GARMENTS = new Set(['shorts', 'trousers', 'skirt', 'dress']);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -15,7 +15,7 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const cache = new Map();
 let F = null, T = null;
 
-export async function loadFabric() { F ||= await import('./form/form-fabric.mjs'); T = window.THREE; return F; }
+export async function loadFabric() { F ||= await import('./form/form-fabric.mjs?v=2'); T = window.THREE; return F; }
 
 /** A starting estimate from the character's sliders; the real posed body is then tape-measured. */
 function bodyFromCharacter(c, heightMm) {
@@ -49,7 +49,7 @@ async function realBody(c, label, top = false) {
   // Two collision fields: bare skin for garments that cover the legs (the default trousers are hidden then), and
   // skin + trousers for tops, so a T-shirt falls over the waistband instead of inside it.
   // One collision surface: skin plus the fitting-room trousers (which stand in for the legs under legwear).
-  const collider = await F.buildAvatarMeshSdf(fit.withBottoms, 96), legsCollider = collider;
+  const collider = await F.buildBodySdf(fit.withBottoms, .012), legsCollider = collider;
   if (!collider) throw new Error('No collision surface');
   return { kind: 'real', key: JSON.stringify(c) + (top ? ':top' : ''), top, model, profile: base.profile, measurements, visual: fit.stage, box: fit.skin.geometry.boundingBox.clone(), collider, legsCollider, skin: fit.skin, pairs: fit.pairs,
     label: `${label} · ${Math.round(fit.height * 100)} cm` };
@@ -67,22 +67,25 @@ function cached(key, make) {
 function skinMask(body) {
   if (body.mask) return body.mask;
   const masks = [];
-  for (const { live, baked } of body.pairs || []) {
+  for (const { live, baked, discard, lower } of body.pairs || []) {
     live.geometry = live.geometry.clone();
     const hide = new Float32Array(live.geometry.attributes.position.count); live.geometry.setAttribute('labHide', new T.BufferAttribute(hide, 1));
     live.material = live.material.clone();
     live.material.onBeforeCompile = sh => {
       // Covered skin sinks 2.5 cm along its normal (before skinning), so it disappears behind the fabric with smooth
       // edges instead of leaving cut-out holes.
-      sh.vertexShader = 'attribute float labHide;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed -= normalize(objectNormal) * labHide * .025;');
+      if (discard) {
+        sh.vertexShader = 'attribute float labHide;\nvarying float vLabHide;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvLabHide = labHide;');
+        sh.fragmentShader = 'varying float vLabHide;\n' + sh.fragmentShader.replace('void main() {', 'void main() {\nif (vLabHide > .01) discard;');
+      } else sh.vertexShader = 'attribute float labHide;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed -= normalize(objectNormal) * labHide * .025;');
     };
-    live.material.customProgramCacheKey = () => 'lab-skin-sink';
+    live.material.customProgramCacheKey = () => discard ? 'lab-hair-hide' : 'lab-skin-sink';
     if (!baked.geometry.attributes.normal) baked.geometry.computeVertexNormals();
-    masks.push({ mesh: live, hide, verts: [...new Set(live.geometry.index ? live.geometry.index.array : [])], pos: baked.geometry.attributes.position.array, nrm: baked.geometry.attributes.normal.array });
+    masks.push({ mesh: live, discard, lower, hide, verts: [...new Set(live.geometry.index ? live.geometry.index.array : [])], pos: baked.geometry.attributes.position.array, nrm: baked.geometry.attributes.normal.array });
   }
   return body.mask = masks.length ? masks : null;
 }
-function maskUnderCloth(body, cloth, owner) {
+function maskUnderCloth(body, cloth, owner, legwearTop = null) {
   const masks = skinMask(body); if (!masks) return;
   const box = new T.Box3().setFromObject(cloth).expandByScalar(.03);
   const cp = cloth.geometry.attributes.position.array, idx = cloth.geometry.index.array, cell = .03;
@@ -99,10 +102,18 @@ function maskUnderCloth(body, cloth, owner) {
   const all = grid(Array.from({ length: cp.length / 3 }, (_, i) => i)), openGrid = grid(open);
   const ray = new T.Raycaster(), o = new T.Vector3(), d = new T.Vector3(), probe = new T.Mesh(cloth.geometry, new T.MeshBasicMaterial({ side: T.DoubleSide }));
   probe.matrixWorld.copy(cloth.matrixWorld);
+  // The face is never touched: skin, brows and lashes in front of the ears (hairline to chin: 6–26 cm below the crown, front half of the head)
+  // stay exactly as built. A hood or collar keeps its clearance from the face through the solver instead.
+  const top = body.box.max.z, sp = body.skin.geometry.attributes.position.array; let hy = 0, hn = 0;
+  for (let i = 0; i < sp.length; i += 3) if (sp[i + 2] > top - .2) { hy += sp[i + 1]; hn++; }
+  const headY = hn ? hy / hn : 0, isFace = (x, y, z) => z > top - .26 && z < top - .06 && y < headY + .01;
   for (const m of masks) {
   const nrm = m.nrm;
   m.hide.fill(0);
+  // Under a top the fitting trousers stay whole (the top hangs over them); they are only hidden under legwear.
+  if (m.lower && legwearTop == null) { m.mesh.geometry.attributes.labHide.needsUpdate = true; continue; }
   for (const v of m.verts) {
+    if (isFace(m.pos[v * 3], m.pos[v * 3 + 1], m.pos[v * 3 + 2])) continue;
     const x = m.pos[v * 3], y = m.pos[v * 3 + 1], z = m.pos[v * 3 + 2]; o.set(x, y, z); if (!box.containsPoint(o)) continue;
     // Skin close to the fabric and away from its openings is inside the garment (this catches small seam gaps).
     if (near(all, x, y, z, .03) < .03 && near(openGrid, x, y, z, .045) > .045) { m.hide[v] = 1; continue; }
@@ -112,8 +123,10 @@ function maskUnderCloth(body, cloth, owner) {
     if (!hit) { ray.set(o, d.negate()); ray.far = .05; hit = ray.intersectObject(probe, false).length > 0; }
     if (hit) m.hide[v] = 1;
   }
+  // Legwear: the fitting trousers above the garment's waistband sit under the top; hide them so no band peeks out.
+  if (m.lower && legwearTop != null) for (const v of m.verts) if (m.pos[v * 3 + 2] > legwearTop) m.hide[v] = 1;
   // Grow the sunk region by one ring of neighbours, so the edge of a covered patch never peeks out.
-  const idx = m.mesh.geometry.index?.array; if (idx) { const grown = m.hide.slice(); for (let t = 0; t < idx.length; t += 3) { const a = idx[t], b = idx[t + 1], c = idx[t + 2]; if (m.hide[a] || m.hide[b] || m.hide[c]) grown[a] = grown[b] = grown[c] = 1; } m.hide.set(grown); }
+  const idx = m.mesh.geometry.index?.array; if (idx) { const grown = m.hide.slice(); for (let t = 0; t < idx.length; t += 3) { const a = idx[t], b = idx[t + 1], c = idx[t + 2]; if (m.hide[a] || m.hide[b] || m.hide[c]) for (const v of [a, b, c]) if (!isFace(m.pos[v * 3], m.pos[v * 3 + 1], m.pos[v * 3 + 2])) grown[v] = 1; } m.hide.set(grown); }
   m.mesh.geometry.attributes.labHide.needsUpdate = true;
   }
 }
@@ -228,7 +241,19 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
       const staged = body.kind === 'real', settle = 110, morph = 140, total = staged ? settle + morph + 150 : maxFrames;
       const fitField = staged ? await F.builtInAvatarCollider(project.avatarProfile, project.avatar) : field;
       if (run !== st.run) return;
-      const worker = new Worker(new URL(staged ? './form/btr-cloth-worker.mjs' : './form/form-fabric-worker.mjs', import.meta.url), { type: 'module' }); st.solver = worker;
+      // Stitch groups from Form's seam constraints (particles sewn together), found once per drape.
+      const parent = new Int32Array(count).map((_, i) => i), find = i => { while (parent[i] !== i) i = parent[i] = parent[parent[i]]; return i; };
+      for (const c of topo.constraints) if (c.kind === 'seam') { const a = find(c.a), b = find(c.b); if (a !== b) parent[a] = b; }
+      const groupsOf = new Map(); for (let i = 0; i < count; i++) { const r = find(i); if (r !== i || groupsOf.has(r)) (groupsOf.get(r) || groupsOf.set(r, [r]).get(r)).push(i); }
+      const stitches = [...groupsOf.values()].filter(g => g.length > 1);
+      const weld = (arr, k, normalise = false) => {
+        for (const g of stitches) {
+          let x = 0, y = 0, z = 0; for (const i of g) { x += arr[i * k]; y += arr[i * k + 1]; z += arr[i * k + 2]; }
+          if (normalise) { const l = Math.hypot(x, y, z) || 1; x /= l; y /= l; z /= l; } else { x /= g.length; y /= g.length; z /= g.length; }
+          for (const i of g) { arr[i * k] = x; arr[i * k + 1] = y; arr[i * k + 2] = z; }
+        }
+      };
+      const worker = new Worker(new URL(staged ? './form/btr-cloth-worker.mjs?v=2' : './form/form-fabric-worker.mjs', import.meta.url), { type: 'module' }); st.solver = worker;
       let frames = 0;
       if (staged) { st.cloth.visible = false; onStatus('Fitting the garment to your model…'); }
       worker.onmessage = e => {
@@ -239,8 +264,10 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
         // the body starts turning into the character (with reduced motion, until it has come to rest).
         if (staged) { const show = reduced ? frames > total : stage !== 'settle'; if (st.cloth.visible !== show) st.cloth.visible = show; if (!show && frames <= total) return; }
         // Draw the cloth a hair off the body (its real thickness), so skin never flickers through a settled garment.
-        const out = geo.attributes.position.array; out.set(e.data.positions); geo.computeVertexNormals();
-        const nrm = geo.attributes.normal.array, lift = staged ? .005 : .0015;
+        // Seams are welded for drawing: both sides of a stitch share one position and one normal, so the lift never
+        // opens a crack between panels.
+        const out = geo.attributes.position.array; out.set(e.data.positions); weld(out, 3); geo.computeVertexNormals();
+        const nrm = geo.attributes.normal.array, lift = staged ? .005 : .0015; weld(nrm, 3, true);
         for (let i = 0; i < out.length; i++) out[i] += nrm[i] * lift;
         geo.attributes.position.needsUpdate = true;
         if (frames % 20 === 0) frameGarment();
@@ -249,7 +276,7 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
         if (frames === (staged ? settle + morph : 40)) onStatus('Draped. Drag to turn it.');
         if (frames > total || (!staged && reduced && frames > 60)) {
           worker.terminate(); if (st.solver === worker) st.solver = null;
-          if (staged) { st.cloth.visible = true; try { maskUnderCloth(body, st.cloth, owner); } catch (err) { console.warn('Lab skin mask:', err); } onStatus('Draped. Drag to turn it.'); render(); }
+          if (staged) { st.cloth.visible = true; try { maskUnderCloth(body, st.cloth, owner, wantsTop ? new T.Box3().setFromObject(st.cloth).max.z - .02 : null); } catch (err) { console.warn('Lab skin mask:', err); } onStatus('Draped. Drag to turn it.'); render(); }
         }
       };
       const { positions, triangles, constraints, capsules, solverProfile } = topo;
@@ -267,6 +294,8 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
     st.focus = box.getCenter(new T.Vector3()); st.focusSize = Math.max(.35, box.getSize(new T.Vector3()).length());
   }
   return Object.assign(room, {
+    /** For fit checks (site/lab-fitcheck.mjs): the live renderer, scene, camera and cloth. */
+    debug: () => ({ renderer, scene, camera, turn, cloth: st.cloth, body: room.body, solving: !!st.solver }),
     prepareBody, drape, render,
     setView(v) { room.view = v; if (room.body) room.body.visual.visible = v === 'model'; render(); },
     setModel(kind) { room.model = kind; },

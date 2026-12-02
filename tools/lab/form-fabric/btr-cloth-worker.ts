@@ -23,7 +23,7 @@ type Init = {
 
 let state: ClothSolverState | null = null, init: Init | null = null, config: Partial<ClothSolverConfig> = {};
 let fit: MeshSdfCollider | null = null, body: MeshSdfCollider | null = null, fitOnBodyGrid: Float32Array | null = null, blended: MeshSdfCollider | null = null;
-let pinned: number[] = [], freeMass = 1, frame = 0, running = false, timer: number | null = null;
+let pinned: number[] = [], rimExtra: Float32Array | null = null, freeMass = 1, frame = 0, running = false, timer: number | null = null;
 
 /** Form's fitting-body field resampled onto the character's grid, so the two can be blended value by value. */
 function resample(from: MeshSdfCollider, onto: MeshSdfCollider) {
@@ -53,6 +53,25 @@ function snapPinned(field: MeshSdfCollider, offset: number) {
   }
 }
 
+function projectOut(field: MeshSdfCollider, clearance: number) {
+  if (!state) return;
+  const p = state.positions, e = .004;
+  for (let i = 0; i < state.inverseMass.length; i++) {
+    if (state.inverseMass[i] <= 0) continue;
+    const x = p[i * 3], y = p[i * 3 + 1], z = p[i * 3 + 2], d = sampleMeshSdf(field, x, y, z);
+    const want = clearance + (rimExtra ? rimExtra[i] : 0);
+    if (!Number.isFinite(d) || d >= want) continue;
+    let gx = sampleMeshSdf(field, x + e, y, z) - sampleMeshSdf(field, x - e, y, z);
+    let gy = sampleMeshSdf(field, x, y + e, z) - sampleMeshSdf(field, x, y - e, z);
+    let gz = sampleMeshSdf(field, x, y, z + e) - sampleMeshSdf(field, x, y, z - e);
+    const len = Math.hypot(gx, gy, gz); if (!Number.isFinite(len) || len < 1e-6) continue;
+    const push = want - d; gx /= len; gy /= len; gz /= len;
+    p[i * 3] += gx * push; p[i * 3 + 1] += gy * push; p[i * 3 + 2] += gz * push;
+    // No bounce: the point arrives at the surface at rest.
+    state.previous[i * 3] = p[i * 3]; state.previous[i * 3 + 1] = p[i * 3 + 1]; state.previous[i * 3 + 2] = p[i * 3 + 2];
+  }
+}
+
 function step() {
   if (!state || !init) return;
   const settle = init.stages?.settle ?? 110, morph = init.stages?.morph ?? 70;
@@ -71,6 +90,9 @@ function step() {
   }
   const stats = stepClothSolver(state, cfg, capsules, collider);
   if (init.keepPins && frame >= settle && blended) snapPinned(blended, (cfg.collisionThickness ?? .008) + .004);
+  // Rest stage: a hard guarantee on top of the solver's soft contact. Every cloth point inside the body (or closer than
+  // the cloth's own thickness) is projected straight back out along the body's surface normal.
+  if (body && frame >= settle + morph) projectOut(body, init.bodyThickness ?? .009);
   frame++;
   const positions = state.positions.slice();
   self.postMessage({ type: "frame", runId: init.runId, positions, stats: { ...stats, stage: !body ? "form" : frame <= settle ? "settle" : frame <= settle + morph ? "morph" : "rest" } }, { transfer: [positions.buffer] });
@@ -87,6 +109,13 @@ self.onmessage = (event: MessageEvent<Init | { type: "start" | "pause" }>) => {
     pinned = []; let sum = 0, n = 0;
     for (let i = 0; i < m.inverseMass.length; i++) { if (m.inverseMass[i] <= 0) pinned.push(i); else { sum += m.inverseMass[i]; n++; } }
     freeMass = n ? sum / n : 1;
+    // Open edges (neckline, cuffs, hems): triangle edges used once that are not sewn to anything. They rest 10 mm
+    // further off the body, so a collar lies on the neck instead of tucking under its skin between cloth points.
+    const sewn = new Set<number>(); for (const c of m.constraints) if (c.kind === 'seam') { sewn.add(c.a); sewn.add(c.b); }
+    const uses = new Map<string, number>(), tri = m.triangles;
+    for (let t = 0; t < tri.length; t += 3) for (const [a, b] of [[tri[t], tri[t + 1]], [tri[t + 1], tri[t + 2]], [tri[t + 2], tri[t]]]) { const k = a < b ? a + ':' + b : b + ':' + a; uses.set(k, (uses.get(k) || 0) + 1); }
+    rimExtra = new Float32Array(m.inverseMass.length);
+    for (const [k, u] of uses) if (u === 1) for (const v of k.split(':').map(Number)) if (!sewn.has(v)) rimExtra[v] = .010;
     if (fit && body) { fitOnBodyGrid = resample(fit, body); blended = { ...body, values: fitOnBodyGrid.slice() }; } else { fitOnBodyGrid = null; blended = null; }
     self.postMessage({ type: "ready", runId: m.runId, particles: state.inverseMass.length, pinned: pinned.length });
     return;

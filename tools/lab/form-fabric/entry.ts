@@ -9,3 +9,4 @@ export { buildGarmentClothTopology, prepareGarmentPreviewMeshes, garmentSolverPr
 export { builtInAvatarCollider, createBuiltInAvatar, buildAvatarMeshSdf, inferAvatarMeasurements } from "FORM_APP/avatar-model.ts";
 export { createFittingBody } from "FORM_APP/fitting-body.ts";
 export { STOCK_GARMENTS } from "FORM_APP/fabric-stock.ts";
+export { buildBodySdf } from "BTR_DIR/btr-sdf.ts";

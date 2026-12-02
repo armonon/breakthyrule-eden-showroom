@@ -3,8 +3,8 @@
 // from armonon/form-studio by tools/lab/form-fabric/). This file is the lab's own interface around it:
 // start from a block, reshape or draw pattern pieces, place artwork on a piece, see the cloth fall on a body
 // (your Eden character's proportions, a random body, or the garment alone), then send it to the studio for a quote.
-import { openCreator } from './lab-character.mjs?v=3';
-import { loadFabric, createFittingRoom, newRandomModel } from './lab-fitting.mjs?v=2';
+import { openCreator } from './lab-character.mjs?v=4';
+import { loadFabric, createFittingRoom, newRandomModel } from './lab-fitting.mjs?v=3';
 const $ = id => document.getElementById(id);
 const h = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids.filter(k => k != null)); return n; };
 const SVG = 'http://www.w3.org/2000/svg';
@@ -20,8 +20,8 @@ const startDrape = () => room?.drape(project);
 // ---------------------------------------------------------------- project and history
 function remember() { history.push(F.serializeGarment(project)); if (history.length > 40) history.shift(); $('make-undo').disabled = false; }
 function undo() { const prev = history.pop(); if (!prev) return; project = F.parseGarment(prev); selected = project.pieces.some(p => p.id === selected) ? selected : project.pieces[0]?.id || null; $('make-undo').disabled = !history.length; changed(); }
-async function newProject(kind) {
-  const body = room?.body || (room ? await room.prepareBody() : { measurements: F.AVATAR_PRESETS[2].measurements, profile: F.DEFAULT_AVATAR_PROFILE });
+async function newProject(kind, { standard = false } = {}) {
+  const body = room?.body || (room && !standard ? await room.prepareBody() : { measurements: F.AVATAR_PRESETS[2].measurements, profile: F.DEFAULT_AVATAR_PROFILE });
   const fitting = { avatar: structuredClone(body.measurements), avatarProfile: structuredClone(body.profile) };
   const fabric = project?.fabric;
   project = kind === 'custom' ? { ...F.emptyGarmentProject(), ...fitting } : F.createGarmentTemplate(kind, $('make-size').value, fitting);
@@ -297,7 +297,8 @@ export async function mountMake() {
   addEventListener('keydown', e => { if (document.querySelector('.make-panel')?.hidden) return; if ((e.metaKey || e.ctrlKey) && e.key === 'z' && !e.target.closest?.('input,textarea')) { e.preventDefault(); undo(); } if (e.key === 'Escape' && drawing.length) { drawing = []; drawPattern(); } });
   $('make-send').onsubmit = send;
   project = { fabric: { color: '#7a1f2b' } };
-  await room?.prepareBody();
-  await newProject('tshirt'); renderFabric(); renderAudit();
+  // The pattern appears at once on a standard body; when the character is built, the pattern is refitted to it.
+  await newProject('tshirt', { standard: true }); renderFabric(); renderAudit();
+  if (room) room.prepareBody().then(() => refit()).catch(() => {});
   window.btrMake = { get project() { return project; }, get body() { return room?.body; }, room, F };
 }
