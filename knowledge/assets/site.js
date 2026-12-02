@@ -193,34 +193,6 @@
     q.addEventListener('input', run);
   }
 
-  /* ---------- quiz ---------- */
-  var qz = document.getElementById('quiz');
-  if (qz) {
-    var all = JSON.parse(qz.getAttribute('data-q')), authors = JSON.parse(qz.getAttribute('data-authors'));
-    var shuffle = function (a) { for (var k = a.length - 1; k > 0; k--) { var j = Math.floor(Math.random() * (k + 1)); var t = a[k]; a[k] = a[j]; a[j] = t; } return a; };
-    var round = 0, score = 0, deck = shuffle(all.slice()).slice(0, 10);
-    var ask = function () {
-      if (round >= deck.length) {
-        qz.innerHTML = '<p class="claim">You scored ' + score + ' out of ' + deck.length + '.</p><p>' + (score > 7 ? 'You know your shelves.' : 'Every claim links back to its book, so the next round is a reading list.') + '</p><button class="btn primary" id="again">Play again</button>';
-        document.getElementById('again').onclick = function () { round = 0; score = 0; deck = shuffle(all.slice()).slice(0, 10); ask(); };
-        return;
-      }
-      var c = deck[round], opts = shuffle(authors.filter(function (a) { return a !== c.a; })).slice(0, 3).concat([c.a]);
-      shuffle(opts);
-      qz.innerHTML = '<p class="muted">Round ' + (round + 1) + ' of ' + deck.length + ' · score ' + score + '</p><p class="claim">“' + esc(c.c) + '”</p><div class="opts">' +
-        opts.map(function (o) { return '<button class="btn" data-a="' + esc(o) + '">' + esc(o) + '</button>'; }).join('') + '</div><div class="after"></div>';
-      qz.querySelectorAll('.opts button').forEach(function (b) {
-        b.onclick = function () {
-          var ok = b.getAttribute('data-a') === c.a; if (ok) score++;
-          qz.querySelectorAll('.opts button').forEach(function (x) { x.disabled = true; if (x.getAttribute('data-a') === c.a) x.classList.add('right'); else if (x === b) x.classList.add('wrong'); });
-          qz.querySelector('.after').innerHTML = '<p>' + (ok ? 'Right: ' : 'It was ') + '<a href="' + esc(c.u) + '">' + esc(c.a) + ', <i>' + esc(c.t) + '</i> (' + esc(c.y) + ')</a>.</p><button class="btn primary" id="next">Next</button>';
-          document.getElementById('next').onclick = function () { round++; ask(); };
-        };
-      });
-    };
-    ask();
-  }
-
   /* ---------- chapter reader: text size + listen ---------- */
   var art = document.querySelector('.chaptertext');
   if (art) {

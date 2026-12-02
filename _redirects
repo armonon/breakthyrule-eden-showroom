@@ -1,6 +1,10 @@
 /about /about.html 200
 /about/ /about.html 200
 
+# The Knowledge Tree quiz was removed.
+/knowledge/quiz.html /knowledge/ 301!
+/knowledge/quiz /knowledge/ 301!
+
 /mystery-box /lab.html 200
 /mystery-box/ /lab.html 200
 /random-shirt /lab.html 200
