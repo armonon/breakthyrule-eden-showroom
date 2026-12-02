@@ -443,6 +443,7 @@
     attacker.kills++;attacker.score=(attacker.score||0)+(target.K?.points??POINTS.kill)+(meta.head?POINTS.head:0)+(meta.finisher?POINTS.finisher:0);if(meta.finisher&&attacker===player)setTimeout(()=>announce(`FINISHER · +${POINTS.finisher}`),700);
     attacker.multi=clock-(attacker.lastKillT??-9)<4?(attacker.multi||1)+1:1;attacker.lastKillT=clock;attacker.streak=(attacker.streak||0)+1;
     const call=SPREES[attacker.streak]||STREAKS[Math.min(4,attacker.multi)];
+    if(attacker===player)window.btrAnnouncer?.kill({multi:attacker.multi,streak:attacker.streak,head:!!meta.head,finisher:!!meta.finisher,kind:target.kind||'rival',weapon:meta.weapon});
     if(call){if(attacker===player)announce(call);else if(SPREES[attacker.streak])pushFeed(`${nameOf(attacker)} <i>${call}</i>`);}
     // A kill that matters gets the set-piece camera (cine-camera.js): a finisher, a triple kill or more, a spree.
     if(attacker===player&&target.bot&&meta.weapon!=='takedown'&&(meta.finisher||attacker.multi>=3||SPREES[attacker.streak])){const q=target.root.position;o.onKill?.({x:q.x,y:q.y,z:q.z},posOf(player));}
@@ -898,7 +899,7 @@
     },
     prompt(text,rarity){const p=q('.ar-prompt');p.classList.toggle('show',!!text);if(text){p.querySelector('span').textContent=text;p.style.setProperty('--rar','#'+new T.Color(RARITY[rarity]||RARITY.common).getHexString());}},
     count(n){const c=q('.ar-count');c.textContent=n>0?n:'';c.classList.toggle('show',n>0);},
-    announce(t){const a=q('.ar-announce');a.textContent=t;a.classList.remove('show');requestAnimationFrame(()=>a.classList.add('show'));clearTimeout(annT);annT=setTimeout(()=>a.classList.remove('show'),2600);},
+    announce(t){window.btrAnnouncer?.heard(t);const a=q('.ar-announce');a.textContent=t;a.classList.remove('show');requestAnimationFrame(()=>a.classList.add('show'));clearTimeout(annT);annT=setTimeout(()=>a.classList.remove('show'),2600);},
     toast(t){this.announce(t);},
     // A page card every time you pick up a lost page: number and title, what you carry (the chime plays at pickup).
     pageNote(no,title,line){this.note('PAGE '+no+' COLLECTED',title,line);},
@@ -1563,6 +1564,8 @@
    if(phase==='countdown'){countdown-=dt;hud.count(Math.ceil(countdown));if(countdown<=0){phase='live';matchStart=clock;hud.count(0);hud.announce('GO · THE CACHE IS OPEN');}}
    updateZone(dt);updateNight(dt);updatePages(dt);updateHall(dt);updateEvent(dt);updateDoors(dt);bloodHit=Math.max(0,bloodHit-dt*.9);
    if(Math.floor(clock)!==Math.floor(clock-dt))restock();
+   // The announcers (announcer.js) get a look at the match once a second: where you are, how you are, who is near.
+   if(window.btrAnnouncer&&player&&Math.floor(clock)!==Math.floor(clock-dt)){const q=posOf(player),f=camera.getWorldDirection(new T.Vector3());window.btrAnnouncer.arenaTick({x:q.x,z:q.z,fx:f.x,fz:f.z,hp:player.hp,alive:!!player.alive&&!player.soul,live:phase==='live',night:nightLevel(),carried:pagesOf(player),delivered:pages.filter(pg=>pg.state==='delivered').length,watcher:attendant?attendant.pos.distanceTo(q):null,threats:bots.filter(b=>b.alive&&!b.hall).map(b=>[b.kind||'rival',b.root.position.x,b.root.position.z])});}
    if(player&&!player.alive&&player.respawnAt!=null){const left=player.respawnAt-clock;if(left<=0)respawnPlayer();else hud.count(Math.ceil(left));}
    updateRunTackle(dt);
    updateHold();updateTakedown(dt);
