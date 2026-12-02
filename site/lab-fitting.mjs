@@ -7,7 +7,7 @@
 //    collides with.
 //  - Studio fit model: Form's own anatomical fitting body at a standard size.
 // Built bodies are cached per character and shared by every room on the page.
-import { loadCharacterSystem, savedCharacter, randomCharacter, buildCharacter, fitCharacter, showLowerBody, measureBody, shoulderTop, shiftFit } from './lab-character.mjs?v=4';
+import { loadCharacterSystem, savedCharacter, randomCharacter, buildCharacter, fitCharacter, showLowerBody, measureBody, shoulderTop, shiftFit, crotchZ } from './lab-character.mjs?v=5';
 
 const LOWER_GARMENTS = new Set(['shorts', 'trousers', 'skirt', 'dress']);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -51,7 +51,12 @@ async function realBody(c, label, top = false) {
   // One collision surface: skin plus the fitting-room trousers (which stand in for the legs under legwear).
   const collider = await F.buildBodySdf(fit.withBottoms, .012), legsCollider = collider;
   if (!collider) throw new Error('No collision surface');
-  return { kind: 'real', key: JSON.stringify(c) + (top ? ':top' : ''), top, model, profile: base.profile, measurements, visual: fit.stage, box: fit.skin.geometry.boundingBox.clone(), collider, legsCollider, skin: fit.skin, pairs: fit.pairs,
+  // Shoulder-top to crotch on this body, for capping a template's length (fitTemplateLength).
+  // The garment first settles on Form's fitting body, whose crotch can sit higher than the character's: use the higher.
+  let crotch = fit.skin.geometry.boundingBox.min.z + measurements.inseam / 1000;
+  try { crotch = Math.max(crotch, crotchZ(F.createBuiltInAvatar(base.profile, measurements).object)); } catch {}
+  const torsoDrop = Math.min(shoulderTop(fit.skin), (() => { try { return shoulderTop(F.createBuiltInAvatar(base.profile, measurements).object); } catch { return Infinity; } })()) - crotch;
+  return { kind: 'real', key: JSON.stringify(c) + (top ? ':top' : ''), top, torsoDrop, model, profile: base.profile, measurements, visual: fit.stage, box: fit.skin.geometry.boundingBox.clone(), collider, legsCollider, skin: fit.skin, pairs: fit.pairs,
     label: `${label} · ${Math.round(fit.height * 100)} cm` };
 }
 function cached(key, make) {
@@ -134,6 +139,38 @@ function unmask(body) { for (const m of body?.mask || []) { m.hide.fill(0); m.me
 
 let randomChar = null;
 export function newRandomModel() { randomChar = null; }
+
+/**
+ * A standard top (T-shirt, hoodie, crewneck, long sleeve) is sized by overall height; on a long-legged body its hem can
+ * fall below the crotch, where it snags between the legs. Real tops end at the hip, so a template's hem is raised to end
+ * at least 12 cm above the crotch on the flat pattern (cloth drops a few cm as it hangs). Only used on blocks the visitor has not reshaped.
+ */
+export function fitTemplateLength(project, body) {
+  if (!body?.torsoDrop || !['tshirt', 'hoodie'].includes(project.kind)) return project;
+  const pieces = project.pieces.map(pc => {
+    if (pc.stockPlacement?.region !== 'torso') return pc;
+    const top = Math.max(...pc.points.map(q => q.y)), limit = top - (body.torsoDrop * 1000 - 120);
+    if (Math.min(...pc.points.map(q => q.y)) >= limit) return pc;
+    // Scale the part below the waist so the lowest point lands on the limit; the hem keeps its shape.
+    const waistIdx = pc.edgeNames.findIndex(n => /side-waist/.test(n)), minY = Math.min(...pc.points.map(q => q.y));
+    const waistY = waistIdx >= 0 ? pc.points[waistIdx].y : top - (top - minY) * .6;
+    if (limit >= waistY - 40) return pc;
+    const k = (waistY - limit) / (waistY - minY);
+    return { ...pc, points: pc.points.map(q => q.y < waistY ? { ...q, y: Math.round(waistY - (waistY - q.y) * k) } : q), curves: undefined };
+  });
+  // Long sleeves end at the wrist bone: pattern sleeve length (cap top to cuff) at most the arm length less 3 cm.
+  const arm = body.measurements?.armLength;
+  const sleeved = pieces.map(pc => {
+    if (pc.stockPlacement?.region !== 'sleeve' || !arm) return pc;
+    const ys = pc.points.map(q => q.y), top = Math.max(...ys), bottom = Math.min(...ys), want = arm - 30;
+    if (top - bottom <= want) return pc;
+    const cuff = bottom, newCuff = top - want, capBottom = [...ys].sort((a, b) => a - b)[2];
+    if (newCuff >= capBottom - 20) return pc;
+    const k = (capBottom - newCuff) / (capBottom - cuff);
+    return { ...pc, points: pc.points.map(q => q.y < capBottom ? { ...q, y: Math.round(capBottom - (capBottom - q.y) * k) } : q), curves: undefined };
+  });
+  return { ...project, pieces: sleeved };
+}
 
 /**
  * A fitting room on `el` (an empty element sized by CSS). `onStatus(text, isError)` and `onLabel(text)` report progress.
@@ -262,6 +299,8 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
         const stage = e.data.stats?.stage;
         // While the garment settles on Form's fitting body it is out of place on the character: keep it hidden until
         // the body starts turning into the character (with reduced motion, until it has come to rest).
+        // Fit-check hook: window.labStopAt = n freezes the drape after n frames (shown, solver stopped).
+        if (window.labStopAt && frames >= window.labStopAt) { st.cloth.visible = true; const out = geo.attributes.position.array; out.set(e.data.positions); geo.computeVertexNormals(); geo.attributes.position.needsUpdate = true; worker.terminate(); if (st.solver === worker) st.solver = null; render(); onStatus('Draped. Drag to turn it.'); return; }
         if (staged) { const show = reduced ? frames > total : stage !== 'settle'; if (st.cloth.visible !== show) st.cloth.visible = show; if (!show && frames <= total) return; }
         // Draw the cloth a hair off the body (its real thickness), so skin never flickers through a settled garment.
         // Seams are welded for drawing: both sides of a stitch share one position and one normal, so the lift never

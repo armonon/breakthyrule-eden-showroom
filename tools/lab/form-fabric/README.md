@@ -64,6 +64,18 @@ black Core tee) so nobody is fitted bare-chested; the tee then reads as tucked i
 details is part of the collision surface, and whatever ends up under a settled garment sinks 2.5 cm (vertex shader), so
 skin or the fitting trousers never show through. Openings (neckline, hem, cuffs) are left alone.
 
+### Template proportions on real bodies
+
+Form sizes its standard tops by overall height. On long-legged or long-armed characters that put a T-shirt or hoodie
+hem at the crotch of Form's fitting body (where the garment first settles; its crotch can sit higher than the
+character's) and sleeves past the wrist; the hem snagged between the legs and spiked, sleeves tangled round the hands.
+`fitTemplateLength` (in `site/lab-fitting.mjs`) raises a standard top's hem to end 12 cm above the higher crotch on the
+flat pattern and ends long sleeves 3 cm short of the arm length (wrist bone), scaling only below the waist / sleeve cap
+so the shapes keep their lines. Only blocks are adjusted, never pieces the visitor draws. The fitting pose holds the arms
+30° out (Form uses 23°) so long arms keep the hands clear of a loose hem. Crewneck and long sleeve are the hoodie's body
+and sleeves with the T-shirt's round neckline. Prints on the model are placed by their visible top edge (transparent
+margins trimmed): chest 3 in below the neckline, back 4 in below the back neck, never past 2 in above the hem.
+
 ### No clipping: how it is guaranteed and measured
 
 - **Hard push-out:** in the rest stage every cloth point closer to the body than the cloth's thickness is projected back

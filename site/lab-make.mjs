@@ -3,8 +3,8 @@
 // from armonon/form-studio by tools/lab/form-fabric/). This file is the lab's own interface around it:
 // start from a block, reshape or draw pattern pieces, place artwork on a piece, see the cloth fall on a body
 // (your Eden character's proportions, a random body, or the garment alone), then send it to the studio for a quote.
-import { openCreator } from './lab-character.mjs?v=4';
-import { loadFabric, createFittingRoom, newRandomModel } from './lab-fitting.mjs?v=3';
+import { openCreator } from './lab-character.mjs?v=5';
+import { loadFabric, createFittingRoom, newRandomModel, fitTemplateLength } from './lab-fitting.mjs?v=4';
 const $ = id => document.getElementById(id);
 const h = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids.filter(k => k != null)); return n; };
 const SVG = 'http://www.w3.org/2000/svg';
@@ -24,7 +24,7 @@ async function newProject(kind, { standard = false } = {}) {
   const body = room?.body || (room && !standard ? await room.prepareBody() : { measurements: F.AVATAR_PRESETS[2].measurements, profile: F.DEFAULT_AVATAR_PROFILE });
   const fitting = { avatar: structuredClone(body.measurements), avatarProfile: structuredClone(body.profile) };
   const fabric = project?.fabric;
-  project = kind === 'custom' ? { ...F.emptyGarmentProject(), ...fitting } : F.createGarmentTemplate(kind, $('make-size').value, fitting);
+  project = kind === 'custom' ? { ...F.emptyGarmentProject(), ...fitting } : fitTemplateLength(F.createGarmentTemplate(kind, $('make-size').value, fitting), body);
   if (fabric) project.fabric = { ...project.fabric, color: fabric.color };
   project.graphics = [];
   history = []; $('make-undo').disabled = true;
@@ -38,8 +38,8 @@ async function refit() {
   const body = await room.prepareBody();
   if (!project?.pieces) return;
   if (project.kind !== 'custom' && project.pieces.length) {
-    try { const graded = F.gradeGarment(project, body.measurements, $('make-size').value); project = { ...graded, avatarProfile: structuredClone(body.profile) }; }
-    catch { project = { ...project, avatar: structuredClone(body.measurements), avatarProfile: structuredClone(body.profile) }; }
+    try { const graded = F.gradeGarment(project, body.measurements, $('make-size').value); project = fitTemplateLength({ ...graded, avatarProfile: structuredClone(body.profile) }, body); }
+    catch (err) { console.warn('Lab refit:', err?.message); project = fitTemplateLength({ ...project, avatar: structuredClone(body.measurements), avatarProfile: structuredClone(body.profile) }, body); }
   } else project = { ...project, avatar: structuredClone(body.measurements), avatarProfile: structuredClone(body.profile) };
   changed();
 }
@@ -50,7 +50,9 @@ function changed({ drape = true } = {}) {
 }
 
 // ---------------------------------------------------------------- pattern canvas (millimetres, y up)
-let viewBox = null, dragging = null, drawing = [];
+let viewBox = null, dragging = null, drawing = [], hold = null;
+// Touch: points are drawn larger, and press-and-hold stands in for double-click (add a point on an edge, remove a point).
+const coarse = matchMedia('(pointer: coarse)').matches;
 const piece = id => project.pieces.find(p => p.id === id);
 const outline = p => { try { return F.patternOutline(p).points; } catch { return p.points; } };
 function layoutBox() {
@@ -84,7 +86,7 @@ function drawPattern() {
       g.append(img);
     }
     const label = s('text', { x: 0, y: 0, class: 'mk-label' }); label.textContent = p.name; g.append(label);
-    if (p.id === selected && tool === 'select') p.points.forEach((q, i) => g.append(s('circle', { cx: q.x, cy: -q.y, r: 9 * unit, class: 'mk-point', 'data-point': i, 'data-piece': p.id })));
+    if (p.id === selected && tool === 'select') p.points.forEach((q, i) => g.append(s('circle', { cx: q.x, cy: -q.y, r: (coarse ? 16 : 9) * unit, class: 'mk-point', 'data-point': i, 'data-piece': p.id })));
     svg.append(g);
   }
   if (tool === 'draw' && drawing.length) {
@@ -97,6 +99,16 @@ function drawPattern() {
   for (const b of document.querySelectorAll('[data-make-tool]')) b.setAttribute('aria-pressed', String(b.dataset.makeTool === tool));
 }
 function onPointerDown(e) {
+  clearTimeout(hold?.timer); hold = null;
+  if (e.pointerType !== 'mouse' && tool === 'select' && (e.target.dataset.point != null || e.target.dataset.piece)) {
+    const target = e.target, x = e.clientX, y = e.clientY;
+    hold = { x, y, timer: setTimeout(() => {
+      if (!hold) return; hold = null;
+      if (dragging) { const d = dragging; dragging = null; history.pop(); $('make-undo').disabled = !history.length; if (d.kind === 'piece') {} }
+      onDoubleClick({ target, clientX: x, clientY: y });
+      navigator.vibrate?.(15);
+    }, 550) };
+  }
   const target = e.target;
   if (tool === 'draw') {
     const q = toPattern(e);
@@ -117,6 +129,7 @@ function onPointerDown(e) {
   $('make-svg').setPointerCapture(e.pointerId); drawPattern(); renderPiecePanel();
 }
 function onPointerMove(e) {
+  if (hold && Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > 8) { clearTimeout(hold.timer); hold = null; }
   if (!dragging) return;
   const p = piece(dragging.piece);
   if (dragging.kind === 'point') {
@@ -129,6 +142,7 @@ function onPointerMove(e) {
   drawPattern();
 }
 function onPointerUp() {
+  clearTimeout(hold?.timer); hold = null;
   if (!dragging) return;
   const d = dragging; dragging = null;
   if (d.kind === 'point') {

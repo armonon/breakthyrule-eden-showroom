@@ -6,7 +6,9 @@
 const SCRIPTS = ['/movement-state.js', '/assets/character-human-base.js', '/assets/character-human-full.js', '/assets/character-human-assets.js',
   '/character-details.js', '/character-human-proxies.js', '/character-anim.js', '/character-motion.js', '/character-rocketbox.js',
   '/character-recipe.js', '/character-wardrobe.js', '/character-look.js', '/character-ara.js', '/character-model.js'];
-const FORM_ARM_ANGLE = 23 * Math.PI / 180; // Form's neutral fitting body: arms ~23° out from vertical.
+// Fitting pose: arms 30° out (Form's own fitting body uses 23°); long arms on slim bodies otherwise put the hands in
+// the path of a loose hem, which snags and flares.
+const FORM_ARM_ANGLE = 30 * Math.PI / 180;
 export const LOWER_BODY_MATERIALS = /sweatpants|jeans|cargo|trousers|pants|uniform|denim|belt|cord|band/i;
 let loading = null;
 
@@ -130,7 +132,7 @@ export function fitCharacter(T, model) {
   for (const m of meshes) if (/^skin details$/i.test(m.material?.name || '')) { const g = bake(m); g.applyMatrix4(toForm); g.applyMatrix4(place); pairs.push({ live: m, baked: new T.Mesh(g) }); }
   // Everything worn (fitting trousers, the starter top) is part of the surface; head details and shoes are not.
   const HEAD = /mouth|eye|teeth|tongue|hair|buzz|beard|brow|lash|earring|gold|pearl|boot|shoe|sneaker|sole|fleece|seams|^skin details$/i;
-  for (const m of meshes) if (m !== skinMesh && !HEAD.test(m.material?.name || '')) { const g = bake(m); g.applyMatrix4(toForm); g.applyMatrix4(place); const baked = new T.Mesh(g, new T.MeshBasicMaterial()); bottoms.add(baked); pairs.push({ live: m, baked, lower: LOWER_BODY_MATERIALS.test(m.material?.name || ''), discard: true }); if (!LOWER_BODY_MATERIALS.test(m.material?.name || '')) m.userData.labWorn = true; }
+  for (const m of meshes) if (m !== skinMesh && !HEAD.test(m.material?.name || '')) { const g = bake(m); g.applyMatrix4(toForm); g.applyMatrix4(place); const baked = new T.Mesh(g, new T.MeshBasicMaterial()); bottoms.add(new T.Mesh(capped(g), baked.material)); pairs.push({ live: m, baked, lower: LOWER_BODY_MATERIALS.test(m.material?.name || ''), discard: true }); if (!LOWER_BODY_MATERIALS.test(m.material?.name || '')) m.userData.labWorn = true; }
   // Hair and face details are not collision surface (spiky hair would hold a hood off the head), but whatever of them a
   // garment covers (a hood over hair, a collar over a beard) is hidden outright.
   // Shoes are solid for the cloth (a trouser hem lies over a boot) but are never sunk or hidden.
@@ -144,6 +146,32 @@ export function fitCharacter(T, model) {
   let o = 0; for (const a of parts) { merged.set(a, o); o += a.length; }
   const surfaceGeo = new T.BufferGeometry(); surfaceGeo.setAttribute('position', new T.BufferAttribute(merged, 3)); surfaceGeo.computeBoundingBox();
   return { stage, skin, withBottoms: bottoms, pairs, surface: new T.Mesh(surfaceGeo), height: box.max.z - box.min.z, armLength };
+}
+
+/**
+ * Closes a worn garment's openings (waist, ankles, neck, cuffs) with a fan of triangles, for collision only. An open lip
+ * has no clear inside, and cloth meeting it (a short tee's hem on a waistband) was pushed the wrong way and spiked.
+ */
+function capped(geo) {
+  const T = window.THREE, g = geo.index ? geo.clone() : geo.clone(), idx = g.index ? Array.from(g.index.array) : [...Array(g.attributes.position.count).keys()];
+  const pos = g.attributes.position, edges = new Map();
+  for (let t = 0; t < idx.length; t += 3) for (const [a, b] of [[idx[t], idx[t + 1]], [idx[t + 1], idx[t + 2]], [idx[t + 2], idx[t]]]) { const k = a < b ? a + ':' + b : b + ':' + a; const e = edges.get(k); if (e) e.n++; else edges.set(k, { a, b, n: 1 }); }
+  // Boundary edges keep their winding (a -> b as in the one triangle that uses them); chain them into loops.
+  const next = new Map(); for (const e of edges.values()) if (e.n === 1) next.set(e.a, e.b);
+  const seen = new Set(), verts = Array.from({ length: pos.count }, (_, i) => [pos.getX(i), pos.getY(i), pos.getZ(i)]), extra = [];
+  for (const start of next.keys()) {
+    if (seen.has(start)) continue;
+    const loop = []; let v = start; while (v != null && !seen.has(v)) { seen.add(v); loop.push(v); v = next.get(v); }
+    if (loop.length < 3) continue;
+    const c = loop.reduce((s, i) => [s[0] + verts[i][0], s[1] + verts[i][1], s[2] + verts[i][2]], [0, 0, 0]).map(x => x / loop.length);
+    const ci = verts.length + extra.length; extra.push(c);
+    for (let k = 0; k < loop.length; k++) idx.push(loop[(k + 1) % loop.length], loop[k], ci);
+  }
+  if (!extra.length) return geo;
+  const out = new T.BufferGeometry(), arr = new Float32Array((verts.length + extra.length) * 3);
+  [...verts, ...extra].forEach((q, i) => arr.set(q, i * 3));
+  out.setAttribute('position', new T.BufferAttribute(arr, 3)); out.setIndex(idx); out.computeVertexNormals(); out.computeBoundingBox();
+  return out;
 }
 
 /** Hides the default trousers when the garment being fitted covers the legs (shorts, trousers, skirt, dress). */
@@ -238,4 +266,14 @@ export async function openCreator({ onSaved } = {}) {
   const current = savedCharacter();
   editor.lastKey = current && JSON.stringify(current); editor.onSaved = onSaved;
   await editor.open(current);
+}
+
+/** Crotch height (metres, Form frame) of any body: the lowest height where the body crosses the centre line. */
+export function crotchZ(object) {
+  const T = window.THREE, v = new T.Vector3(), pts = []; object.updateMatrixWorld(true);
+  object.traverse(n => { if (!n.isMesh) return; const p = n.geometry.attributes.position; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(n.matrixWorld); pts.push(v.x, v.z); } });
+  let z0 = Infinity, z1 = -Infinity, cx = 0; for (let i = 0; i < pts.length; i += 2) { z0 = Math.min(z0, pts[i + 1]); z1 = Math.max(z1, pts[i + 1]); cx += pts[i]; }
+  cx /= pts.length / 2; const H = z1 - z0;
+  for (let f = .36; f <= .6; f += .004) { const z = z0 + H * f; for (let i = 0; i < pts.length; i += 2) if (Math.abs(pts[i + 1] - z) < H * .003 && Math.abs(pts[i] - cx) < .012) return z; }
+  return z0 + H * .47;
 }
