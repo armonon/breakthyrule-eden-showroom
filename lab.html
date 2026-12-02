@@ -28,6 +28,7 @@
 <link rel="stylesheet" href="/site/garment-graphics-editor.css?v=2">
 <link rel="stylesheet" href="/site/brand-logo.css?v=night-2">
 <link rel="stylesheet" href="/site/lab-product.css?v=1">
+<link rel="stylesheet" href="/site/lab-make.css?v=1">
 <script type="module" src="/site/product-navigation.mjs?v=1"></script>
 </head>
 <body data-page="lab" class="lab-flow-build" data-base-mode="random" data-lab-step="garment">
@@ -39,7 +40,8 @@
    </div>
    <p class="lab-notice" id="lab-notice" role="status" hidden></p>
    <nav class="lab-tabs" role="tablist" aria-label="The Lab">
-    <button type="button" role="tab" id="tab-build" aria-controls="build" aria-selected="true">Build a garment</button>
+    <button type="button" role="tab" id="tab-build" aria-controls="build" aria-selected="true">Design your garment</button>
+    <button type="button" role="tab" id="tab-make" aria-controls="make" aria-selected="false" tabindex="-1">Make your garment</button>
     <button type="button" role="tab" id="tab-packages" aria-controls="packages" aria-selected="false" tabindex="-1">Mystery packages</button>
     <button type="button" role="tab" id="tab-catalog" aria-controls="catalog" aria-selected="false">All offerings</button>
    </nav>
@@ -48,6 +50,7 @@
   <section class="wrap lab-build lab-panel" id="build" role="tabpanel" aria-labelledby="tab-build">
    <div class="lab-flow-head">
     <span id="flow-step-label">Your garment</span>
+    <nav class="lab-mode is-compact" aria-label="The Garment Lab"><a href="#build" data-lab-mode="build">Design</a><a href="#make" data-lab-mode="make">Make your own</a></nav>
     <nav id="lab-progress" aria-label="Design steps"></nav>
    </div>
    <div class="lab-stage" aria-live="polite">
@@ -140,6 +143,59 @@
    <aside class="lab-worn" aria-labelledby="worn-title"><p class="kicker" id="worn-title">Worn by the witnesses</p><div class="lab-worn-strip" id="lab-worn"></div></aside>
   </section>
 
+  <section class="wrap lab-panel make-panel" id="make" role="tabpanel" aria-labelledby="tab-make" data-view="model" hidden>
+   <nav class="lab-mode" aria-label="The Garment Lab"><a href="#build" data-lab-mode="build">Design your garment<small>Our blanks, your colour, the codex graphics</small></a><a href="#make" data-lab-mode="make">Make your garment<small>Draft your own pattern; we cut and sew it</small></a></nav>
+   <div class="make-intro">
+    <p class="kicker">Make your garment</p>
+    <h2>Draft it. Drape it. <span class="rubric">We sew it.</span></h2>
+    <p class="lede">Start from a block or a blank page, reshape the pattern pieces, put your artwork on them, and watch the cloth fall on a body. Send it to the studio and we quote a price to cut and sew it by hand.</p>
+   </div>
+   <div class="make-bases" id="make-bases" role="group" aria-label="Start from"></div>
+   <div class="make-work">
+    <div class="make-stage">
+     <div class="make-viewbar">
+      <div class="seg" role="group" aria-label="Show"><button type="button" data-make-view="solo" aria-pressed="false">Garment only</button><button type="button" data-make-view="model" aria-pressed="true">On a model</button></div>
+      <div class="make-model-wrap" id="make-model-wrap">
+       <select id="make-model" aria-label="Model"><option value="yours">Your model</option><option value="random">Random model</option><option value="standard">Studio fit model</option></select>
+       <button type="button" class="ghost" id="make-reroll" title="Another random body">New random</button>
+      </div>
+     </div>
+     <p class="make-model-label" id="make-model-label"></p>
+     <div class="make-3d" id="make-3d" tabindex="0" aria-label="The draped garment. Drag or use the arrow keys to turn it."></div>
+     <div class="make-stage-tools"><button type="button" class="ghost" id="make-front">Front</button><button type="button" class="ghost" id="make-back">Back</button><button type="button" class="ghost" id="make-redrape">Drape again</button></div>
+     <p class="make-status" id="make-status" role="status"></p>
+    </div>
+    <div class="make-pattern">
+     <div class="make-tools" role="toolbar" aria-label="Pattern tools">
+      <button type="button" data-make-tool="select" aria-pressed="true">Select &amp; reshape</button>
+      <button type="button" data-make-tool="draw" aria-pressed="false">Draw a piece</button>
+      <button type="button" id="make-autosew">Auto-sew</button>
+      <button type="button" id="make-undo" disabled>Undo</button>
+      <label class="make-size">Size <select id="make-size"></select></label>
+     </div>
+     <svg id="make-svg" class="make-svg" role="img" aria-label="Pattern pieces on a 10 cm grid"></svg>
+     <p class="fine make-help">Drag a point to reshape a piece · double-click an edge to add a point, a point to remove it · drag a piece to move it on the paper.</p>
+     <div class="make-piece" id="make-piece"></div>
+    </div>
+   </div>
+   <div class="make-bottom">
+    <div class="make-fabric-box">
+     <p class="field-label">Fabric</p>
+     <select id="make-fabric" aria-label="Fabric"></select>
+     <div class="make-swatches" id="make-swatches"></div>
+     <p class="make-audit" id="make-audit"></p>
+    </div>
+    <form class="make-send" id="make-send" novalidate>
+     <p class="field-label">Send it to the studio</p>
+     <p class="fine">We check the pattern, choose the cloth with you and email a quote. Nothing is charged until you accept.</p>
+     <div class="make-send-row"><input name="name" autocomplete="name" placeholder="Your name" maxlength="80" required><input name="email" type="email" autocomplete="email" placeholder="Email" maxlength="200" required><input name="phone" autocomplete="tel" placeholder="Phone (optional)" maxlength="40"></div>
+     <textarea name="note" rows="2" maxlength="1500" placeholder="Anything we should know — fit, fabric weight, where the art goes…"></textarea>
+     <button type="submit" class="solid">Request a quote</button>
+     <p class="fine" id="make-send-status" role="status"></p>
+    </form>
+   </div>
+   <p class="fine make-credit">Pattern drafting, sewing and cloth simulation by Form Studio's Fabric Studio.</p>
+  </section>
   <section class="wrap lab-panel package-panel" id="packages" role="tabpanel" aria-labelledby="tab-packages" hidden>
    <form id="package-form" class="package-sheet" novalidate>
     <div class="package-menu">

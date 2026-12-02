@@ -1,0 +1,100 @@
+// Make-your-garment commission requests from the Garment Lab's Make studio (Form Studio patterns).
+// A request carries the customer's Form garment project (pattern pieces, seams, fabric, placed graphics), a 3D
+// preview and their contact details. Nothing is charged here: the studio reviews the pattern and quotes a price.
+import crypto from 'node:crypto';
+
+export const COMMISSION_STATUSES = ['new', 'reviewing', 'quoted', 'accepted', 'declined', 'in-production', 'shipped'];
+const MAX_PROJECT_CHARS = 3_500_000, MAX_PREVIEW_CHARS = 900_000, MAX_PIECES = 40;
+const KINDS = new Set(['tshirt', 'hoodie', 'shorts', 'dress', 'skirt', 'trousers', 'custom']);
+const ID_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const clean = (v, n) => String(v ?? '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '').trim().slice(0, n);
+const finite = v => typeof v === 'number' && Number.isFinite(v) && Math.abs(v) <= 1e6;
+
+export class CommissionError extends Error {
+  constructor(status, code, message) { super(message); this.status = status; this.code = code; }
+}
+const bad = message => new CommissionError(400, 'bad_request', message);
+
+/** Structural check of a Form garment project; the studio opens it in Form Studio for the real audit. */
+export function validateCommissionProject(project) {
+  if (!project || typeof project !== 'object' || project.version !== 1) throw bad('Send a Form garment project.');
+  if (!KINDS.has(project.kind)) throw bad('Unknown garment type.');
+  if (!Array.isArray(project.pieces) || !project.pieces.length || project.pieces.length > MAX_PIECES) throw bad('A garment needs 1–40 pattern pieces.');
+  const ids = new Set();
+  for (const piece of project.pieces) {
+    if (!piece || typeof piece.id !== 'string' || ids.has(piece.id) || !Array.isArray(piece.points) || piece.points.length < 3 || piece.points.length > 512) throw bad('A pattern piece is incomplete.');
+    if (!piece.points.every(p => p && finite(p.x) && finite(p.y))) throw bad('A pattern piece has invalid points.');
+    ids.add(piece.id);
+  }
+  if (!Array.isArray(project.seams) || project.seams.length > 400) throw bad('Invalid seams.');
+  for (const s of project.seams) if (!s || !ids.has(s.a?.pieceId) || !ids.has(s.b?.pieceId)) throw bad('A seam joins a missing piece.');
+  if (project.graphics != null) {
+    if (!Array.isArray(project.graphics) || project.graphics.length > 32) throw bad('Up to 32 graphics.');
+    for (const g of project.graphics) if (!g || !ids.has(g.pieceId) || typeof g.dataUrl !== 'string' || !/^data:image\/png;base64,/.test(g.dataUrl)) throw bad('Graphics must be PNG images on a pattern piece.');
+  }
+  return project;
+}
+
+export function createCommissions({ store, now = () => Date.now() }) {
+  const randomId = () => 'MAKE-' + Array.from(crypto.randomBytes(8), b => ID_ALPHABET[b % ID_ALPHABET.length]).join('');
+  async function submit(body) {
+    const email = clean(body?.email, 200).toLowerCase();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw bad('Enter a valid email so the studio can send your quote.');
+    const name = clean(body?.name, 80);
+    if (!name) throw bad('Tell us your name.');
+    const projectText = typeof body?.project === 'string' ? body.project : JSON.stringify(body?.project ?? null);
+    if (projectText.length > MAX_PROJECT_CHARS) throw new CommissionError(413, 'too_large', 'This design is too large to send. Remove a graphic or use smaller images.');
+    let project;
+    try { project = JSON.parse(projectText); } catch { throw bad('The design could not be read.'); }
+    validateCommissionProject(project);
+    const preview = typeof body?.preview === 'string' ? body.preview : '';
+    if (preview && (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(preview) || preview.length > MAX_PREVIEW_CHARS)) throw bad('The preview image is invalid.');
+    const id = randomId(), key = crypto.randomBytes(32).toString('hex');
+    const record = {
+      id, status: 'new', createdAt: new Date(now()).toISOString(),
+      customer: { name, email, phone: clean(body?.phone, 40) },
+      size: clean(body?.size, 20), note: clean(body?.note, 1500),
+      model: clean(body?.model, 40), fabric: clean(project.fabric?.name, 80), color: clean(project.fabric?.color, 20),
+      garment: { kind: project.kind, name: clean(project.name, 120), pieces: project.pieces.length, seams: project.seams.length, graphics: (project.graphics || []).length },
+      keyHash: crypto.createHash('sha256').update(key).digest('hex'),
+      history: [{ at: new Date(now()).toISOString(), status: 'new' }], notes: [], quote: null
+    };
+    await store.set('commissions/' + id, record, { ifNew: true });
+    await store.set('commission-files/' + id, { project: projectText, preview });
+    return { ok: true, id, key, status: record.status };
+  }
+  const summary = ({ keyHash, ...r }) => r;
+  async function list() {
+    const out = [];
+    for (const k of await store.list('commissions/')) { const v = (await store.get(k))?.value; if (v) out.push(summary(v)); }
+    return out.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  }
+  async function get(id) {
+    const v = (await store.get('commissions/' + id))?.value;
+    if (!v) throw new CommissionError(404, 'not_found', 'Commission not found.');
+    const files = (await store.get('commission-files/' + id))?.value || {};
+    return { ...summary(v), project: files.project || null, preview: files.preview || '' };
+  }
+  async function customerView(id, key) {
+    const v = (await store.get('commissions/' + id))?.value;
+    if (!v || typeof key !== 'string' || !/^[a-f0-9]{64}$/.test(key) || crypto.createHash('sha256').update(key).digest('hex') !== v.keyHash) throw new CommissionError(404, 'not_found', 'Commission not found.');
+    return { id: v.id, status: v.status, createdAt: v.createdAt, garment: v.garment, size: v.size, quote: v.quote };
+  }
+  async function update(id, { status, note, quoteCents, quoteNote }, staffEmail = '') {
+    const key = 'commissions/' + id, current = (await store.get(key))?.value;
+    if (!current) throw new CommissionError(404, 'not_found', 'Commission not found.');
+    const next = { ...current, history: [...current.history], notes: [...current.notes] }, at = new Date(now()).toISOString();
+    if (status != null) {
+      if (!COMMISSION_STATUSES.includes(status)) throw bad('Unknown status.');
+      next.status = status; next.history.push({ at, status, by: staffEmail });
+    }
+    if (quoteCents != null) {
+      if (!Number.isInteger(quoteCents) || quoteCents < 0 || quoteCents > 10_000_00) throw bad('Quote must be a whole number of cents.');
+      next.quote = { cents: quoteCents, note: clean(quoteNote, 600), at, by: staffEmail };
+    }
+    if (note) next.notes.push({ at, by: staffEmail, text: clean(note, 1500) });
+    await store.set(key, next);
+    return summary(next);
+  }
+  return { submit, list, get, customerView, update };
+}

@@ -38,7 +38,7 @@ snapshots still load. World props that movement uses must come from data both si
 | Area | Files |
 |---|---|
 | Eden showroom, entry point | `showroom.html`, `app.js` |
-| Public site, shop, lab | `index.html`, `product.html`, `site/`, `labkit/`, `*-collection/`, `btr-belts/` |
+| Public site, shop, lab | `index.html`, `product.html`, `site/`, `labkit/`, `*-collection/`, `btr-belts/`. Lab **Make your garment** tab: `site/lab-make.mjs` on Form Studio's fabric engine (`site/form/`, rebuilt by `tools/lab/form-fabric/`, see its README); commission requests `server/lab/commissions.mjs` (+ test), studio view `site/lab-admin-commissions.mjs` |
 | Beyond Eden expedition | `expedition.html`, `expedition-*.js`, `solo-expedition.js`, `server/expedition*.mjs` |
 | Movement and parkour | `player-movement.js` (momentum, held jumps), `parkour.js` (wall-run, wall jumps, climbing, bars/pipes/ropes), `parkour-grips.js` (the grip props) |
 | Mobile | `eden-mobile.*`, `touch-controls.*`, `game-input-guard.*` |

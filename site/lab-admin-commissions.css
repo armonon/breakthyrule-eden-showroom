@@ -1,0 +1,17 @@
+/* Studio dashboard · Commissions (site/lab-admin-commissions.mjs). */
+.commission-detail{margin-top:24px;border:1px solid var(--line,#d6cab3);padding:18px;display:flex;flex-direction:column;gap:14px}
+.commission-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.commission-head h3{margin:0;font-size:28px}
+.commission-body{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr) minmax(0,1fr);gap:16px;align-items:start}
+.commission-preview{width:100%;border:1px solid var(--line,#d6cab3);background:#efe8da}
+.commission-pattern{background:#fbf8f1;border:1px solid var(--line,#d6cab3);padding:8px;max-height:520px;overflow:auto}
+.commission-pattern svg{width:100%;height:auto;display:block}
+.commission-spec{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:0;font-size:14px}
+.commission-spec dt{color:var(--muted,#6e6458)}
+.commission-spec dd{margin:0;white-space:pre-wrap}
+.commission-files{display:flex;flex-wrap:wrap;gap:8px}
+.commission-form{display:grid;grid-template-columns:auto auto 1fr;gap:8px;align-items:center}
+.commission-form textarea,.commission-form .solid,.commission-form p{grid-column:1/-1}
+.commission-form .solid{justify-self:start}
+.commission-form input,.commission-form select,.commission-form textarea{min-height:40px;font:inherit;padding:6px 10px}
+@media(max-width:900px){.commission-body{grid-template-columns:1fr}.commission-form{grid-template-columns:1fr}}

@@ -744,16 +744,19 @@ function preselect(c, g) {
 if ($('placement-dialog') && !$('placement-dialog').contains($('print-place'))) $('placement-dialog').append($('print-place'));
 
 // ---------- tabs ----------
-const TABS = ['build', 'packages', 'catalog'];
+const TABS = ['build', 'make', 'packages', 'catalog'];
 function showTab(id, push = true) {
   if (productPage) id = productPage === 'mystery' ? 'packages' : 'build';
   if (id === 'relic' || id === 'trinity') id = 'packages';
   if (!TABS.includes(id)) id = 'build';
   for (const t of TABS) { $('tab-' + t).setAttribute('aria-selected', String(t === id)); $('tab-' + t).tabIndex = t === id ? 0 : -1; $(t).hidden = t !== id; }
   document.body.dataset.labTab = id;
+  for (const a of document.querySelectorAll('[data-lab-mode]')) { if (a.dataset.labMode === id) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }
   flow?.refresh();
   if (push) history.replaceState(history.state, '', location.pathname + location.search + (productPage || id === 'build' ? '' : '#' + id));
   if (id === 'build' && three.viewer) three.viewer.redraw();
+  // Make your garment: Form Studio's pattern engine loads only when the tab is opened.
+  if (id === 'make') import('./lab-make.mjs?v=1').then(m => m.mountMake()).catch(() => {});
 }
 TABS.forEach(t => { $('tab-' + t).onclick = () => showTab(t); });
 document.querySelector('.lab-tabs').addEventListener('keydown', e => {
