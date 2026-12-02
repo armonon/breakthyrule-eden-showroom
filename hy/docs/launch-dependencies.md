@@ -1,6 +1,6 @@
 # hy launch dependencies and test results
 
-Status on 2026-11-30, branch `claude/hy-storefront` (from `armonon/breakthyrule-eden-showroom@8eb293f`).
+Status on 2026-12-01, branch `claude/hy-storefront` (from `armonon/breakthyrule-eden-showroom@8eb293f`).
 
 ## What is needed, and what each item blocks
 
@@ -19,12 +19,16 @@ Status on 2026-11-30, branch `claude/hy-storefront` (from `armonon/breakthyrule-
 | **Fit decisions**: which of Slim / Oversized / Loose go to pattern for each product | Publishing fits that have no pattern yet |
 | **Boots**: materials, size system, factory; approval of the black colourway | Selling boots; publishing black |
 | **Photography or on-body imagery** | On-body and styled views; replacing renders once goods exist |
+| **Quantity pricing for bulk** (if any) | Showing bulk estimates. The mechanism is built: enter tiers per product in `/admin.html` |
+| **Shared stock with BreakThyRule**: whether both brands will sell from the same physical units | Linking the two stock records. Today hy keeps its own stock, so shared units would be counted twice |
+| **Care instructions** per product (once fabric is confirmed) | The Care section on product pages (`care` in `products.json`; hidden while empty) |
 
 ## What was tested
 
 | Check | Result |
 |---|---|
-| `node --test hy/server/api.test.mjs` | 12 of 12 pass: nothing purchasable by default, admin auth, offer rules, stock holds and release, idempotent checkout, out-of-stock, quantity limits, made-to-order, closed-until-configured, test gateway off in production, live mode hides unpublished products, Square payment link and signed webhook (mocked), bulk request stored and routed |
+| `node --test hy/server/api.test.mjs hy/server/site.test.mjs` | 18 of 18 pass. Site checks: every local link, image, srcset entry and 3D model on all 39 pages exists; every product has images for every listed view and colour; no page loads the BreakThyRule game or a third-party script; unconfirmed facts are marked review-only. API checks (14), including unpaid checkouts expiring after 40 minutes: nothing purchasable by default, admin auth, offer rules, stock holds and release, idempotent checkout, out-of-stock, quantity limits, made-to-order, closed-until-configured, test gateway off in production, live mode hides unpublished products, Square payment link and signed webhook (mocked), bulk request stored and routed, bulk quantity pricing validated and used for estimates |
+| `node hy/server/e2e.mjs` (headless Chrome, local test build) | 18 of 18 pass: add to bag; unoffered sizes and fits disabled; checkout → test payment → paid order, stock 5 → 3, bag cleared; declined and cancelled payments release held stock; overselling refused; made-to-order lead time shown; 3D viewer loads only on request, draws and closes; fit drawings load; Black and White collections show only that colour; shop filters and search; bulk request with quantity-pricing estimate ($480.00 for 60 boots at the 50+ test tier); admin lists orders, requests and pricing; Tab reaches the options and arrow keys change them; accessibility rules on 17 pages (labels, alt text, names, one h1, no duplicate ids, text contrast ≥ 4.5:1); no sideways scrolling at 375 px; no script errors |
 | Browser, local test build: product → bag → checkout → test payment → order page | Passed. Stock went 5 → 3 for 2 units; order page showed paid |
 | Browser: declined and cancelled test payments | Passed. Order shown failed / cancelled, held stock returned |
 | Browser: overselling attempt | Refused with "out of stock" |
@@ -41,5 +45,5 @@ Status on 2026-11-30, branch `claude/hy-storefront` (from `armonon/breakthyrule-
 - A real Square sandbox payment and webhook (no hy Square credentials).
 - Email delivery (no sending service configured).
 - A deployed Netlify preview, Netlify Blobs storage, HTTPS and domain routing (no hy Netlify site exists yet).
-- Screen-reader and full keyboard walkthrough. Pages use native controls, labels, focus styles and a skip link, but
-  this was not audited end to end.
+- A screen-reader walkthrough with real assistive technology. The automated rules above pass and the options are
+  keyboard-operable, but no one has listened to the pages with VoiceOver or NVDA.

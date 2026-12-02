@@ -21,6 +21,8 @@ Three separate states per product. A product may be sold only when all of: an ap
 | Underwear | — | Proposed: drawing only | Page, images and variants built; unpublished | Not started: no supplier, sample, stock or price | fabric; waistband; pack size (single or multi-pack); grading; factory |
 | Socks | — | Proposed: drawing only | Page, images and variants built; unpublished | Not started: no supplier, sample, stock or price | yarn; cushioning; size ranges; pack size; mill |
 
+Fit drawings for every named fit are in each product's image folder (`fit-<fit>.svg`). They are proposals for pattern-making, not patterns.
+
 ## Production packets
 
 Each product's packet is in `hy/catalog/products.json` under `productionPacket` (proposed construction, items to confirm, hardware, sample status) with its approved views in `hy/public/images/products/<product>/`. Everything in a packet is **proposed** until the business confirms it.

@@ -25,4 +25,8 @@ for (const color of ['black', 'white']) for (const [view, camera] of [['quarter'
 // Chain: the French cable chain from the pendant models with the pendant left out.
 for (const [view, camera] of [['front', { yaw: 0, pitch: 0 }], ['quarter', { yaw: -30, pitch: 18 }], ['detail-hem', { yaw: 0, pitch: 6, crop: [0, 0.3] }]])
   jobs.push({ out: `public/images/products/chain/silver-${view}.webp`, model: '/pendant-collection/models/sara-la-kali-discovery.glb', hide: 'pendant', color: 'white', view: 'front', camera, margin: view === 'detail-hem' ? 1 : 1.4 });
+// Standalone boot models for the 3D viewer (compressed afterwards by tools/hy/export-models.mjs).
+for (const color of ['white', 'black']) jobs.push({ out: `public/models/boots-${color}.glb`, procedural: 'boots', color, export: true, title: 'hy Boots' });
+// Checks that the exported hy models carry no BreakThyRule artwork (rendered as stored, no recolouring).
+if (globalThis.location?.search.includes('verify')) for (const m of ['thermal-black', 'belt-white', 'chain-silver', 'tee-white']) jobs.push({ out: `_verify/${m}.webp`, model: `/hy/public/models/${m}.glb`, color: 'white', noTint: true, view: m.startsWith('belt') ? 'top' : 'front', margin: 1.4 });
 export { jobs };

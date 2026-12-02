@@ -107,7 +107,21 @@
     ],
     "sample": "none"
    },
-   "published": false
+   "published": false,
+   "model": {
+    "colors": [
+     "black",
+     "white"
+    ],
+    "path": "/models/tee-{color}.glb",
+    "fit": "Oversized"
+   },
+   "care": null,
+   "fitDrawings": [
+    "Oversized",
+    "Slim",
+    "Loose"
+   ]
   },
   {
    "id": "hy-thermal",
@@ -179,7 +193,20 @@
     ],
     "sample": "none"
    },
-   "published": false
+   "published": false,
+   "model": {
+    "colors": [
+     "black",
+     "white"
+    ],
+    "path": "/models/thermal-{color}.glb",
+    "fit": "Slim"
+   },
+   "care": null,
+   "fitDrawings": [
+    "Slim",
+    "Oversized"
+   ]
   },
   {
    "id": "hy-polo",
@@ -221,7 +248,8 @@
     "kind": "flat",
     "views": [
      "front",
-     "back"
+     "back",
+     "detail"
     ],
     "ext": "svg"
    },
@@ -245,7 +273,12 @@
     ],
     "sample": "none"
    },
-   "published": false
+   "published": false,
+   "care": null,
+   "fitDrawings": [
+    "Slim",
+    "Oversized"
+   ]
   },
   {
    "id": "hy-crewneck",
@@ -318,7 +351,20 @@
     ],
     "sample": "none"
    },
-   "published": false
+   "published": false,
+   "model": {
+    "colors": [
+     "black",
+     "white"
+    ],
+    "path": "/models/crewneck-{color}.glb",
+    "fit": "Oversized"
+   },
+   "care": null,
+   "fitDrawings": [
+    "Oversized",
+    "Loose"
+   ]
   },
   {
    "id": "hy-hoodie",
@@ -392,7 +438,20 @@
     ],
     "sample": "none"
    },
-   "published": false
+   "published": false,
+   "model": {
+    "colors": [
+     "black",
+     "white"
+    ],
+    "path": "/models/hoodie-{color}.glb",
+    "fit": "Oversized"
+   },
+   "care": null,
+   "fitDrawings": [
+    "Oversized",
+    "Loose"
+   ]
   },
   {
    "id": "hy-zip-hoodie",
@@ -429,7 +488,8 @@
     "kind": "flat",
     "views": [
      "front",
-     "back"
+     "back",
+     "detail"
     ],
     "ext": "svg"
    },
@@ -457,7 +517,11 @@
     ],
     "sample": "none"
    },
-   "published": false
+   "published": false,
+   "care": null,
+   "fitDrawings": [
+    "Oversized"
+   ]
   },
   {
    "id": "hy-sweatpants",
@@ -530,7 +594,20 @@
     ],
     "sample": "none"
    },
-   "published": false
+   "published": false,
+   "model": {
+    "colors": [
+     "black",
+     "white"
+    ],
+    "path": "/models/sweatpants-{color}.glb",
+    "fit": "Loose"
+   },
+   "care": null,
+   "fitDrawings": [
+    "Loose",
+    "Slim"
+   ]
   },
   {
    "id": "hy-sweat-shorts",
@@ -595,7 +672,11 @@
     ],
     "sample": "none"
    },
-   "published": false
+   "published": false,
+   "care": null,
+   "fitDrawings": [
+    "Loose"
+   ]
   },
   {
    "id": "hy-waxed-denim",
@@ -638,7 +719,8 @@
     "kind": "flat",
     "views": [
      "front",
-     "back"
+     "back",
+     "detail"
     ],
     "ext": "svg"
    },
@@ -666,7 +748,12 @@
     ],
     "sample": "none"
    },
-   "published": false
+   "published": false,
+   "care": null,
+   "fitDrawings": [
+    "Slim",
+    "Loose"
+   ]
   },
   {
    "id": "hy-trucker-jacket",
@@ -704,7 +791,8 @@
     "kind": "flat",
     "views": [
      "front",
-     "back"
+     "back",
+     "detail"
     ],
     "ext": "svg"
    },
@@ -734,7 +822,11 @@
     ],
     "sample": "none"
    },
-   "published": false
+   "published": false,
+   "care": null,
+   "fitDrawings": [
+    "Oversized"
+   ]
   },
   {
    "id": "hy-boots",
@@ -809,7 +901,17 @@
     ],
     "sample": "none"
    },
-   "published": false
+   "published": false,
+   "model": {
+    "colors": [
+     "white",
+     "black"
+    ],
+    "path": "/models/boots-{color}.glb",
+    "fit": null
+   },
+   "care": null,
+   "fitDrawings": []
   },
   {
    "id": "hy-belt",
@@ -874,7 +976,17 @@
     "sample": "none"
    },
    "finishes": [],
-   "published": false
+   "published": false,
+   "model": {
+    "colors": [
+     "black",
+     "white"
+    ],
+    "path": "/models/belt-{color}.glb",
+    "fit": null
+   },
+   "care": null,
+   "fitDrawings": []
   },
   {
    "id": "hy-chain",
@@ -936,7 +1048,16 @@
     "sample": "none"
    },
    "finishes": [],
-   "published": false
+   "published": false,
+   "model": {
+    "colors": [
+     "silver"
+    ],
+    "path": "/models/chain-{color}.glb",
+    "fit": null
+   },
+   "care": null,
+   "fitDrawings": []
   },
   {
    "id": "hy-backpack",
@@ -964,7 +1085,8 @@
     "kind": "flat",
     "views": [
      "front",
-     "back"
+     "back",
+     "detail"
     ],
     "ext": "svg"
    },
@@ -992,7 +1114,9 @@
     ],
     "sample": "none"
    },
-   "published": false
+   "published": false,
+   "care": null,
+   "fitDrawings": []
   },
   {
    "id": "hy-underwear",
@@ -1023,7 +1147,8 @@
     "kind": "flat",
     "views": [
      "front",
-     "back"
+     "back",
+     "detail"
     ],
     "ext": "svg"
    },
@@ -1047,7 +1172,9 @@
     ],
     "sample": "none"
    },
-   "published": false
+   "published": false,
+   "care": null,
+   "fitDrawings": []
   },
   {
    "id": "hy-socks",
@@ -1073,7 +1200,8 @@
    "media": {
     "kind": "flat",
     "views": [
-     "pair"
+     "pair",
+     "detail"
     ],
     "ext": "svg"
    },
@@ -1097,7 +1225,9 @@
     ],
     "sample": "none"
    },
-   "published": false
+   "published": false,
+   "care": null,
+   "fitDrawings": []
   }
  ]
 }

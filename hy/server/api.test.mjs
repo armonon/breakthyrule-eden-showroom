@@ -163,3 +163,34 @@ test('bulk request without routing is stored and says it was not routed', async 
   const sent = await call('POST', 'quote', { name: 'A', email: 'a@example.com', destination: 'X', lines: [{ productId: 'hy-belt', color: 'black', size: 'M', quantity: 2 }] });
   assert.equal(sent.body.received, true); assert.equal(sent.body.routed, false);
 });
+
+test('bulk quantity pricing: validated in admin, shown in status, used for the quote estimate', async () => {
+  const { call, admin, calls } = setup();
+  assert.equal((await admin('offer', { productId: 'hy-tee', state: 'inquiry', bulkTiers: [{ minUnits: 24, unitCents: 3000 }, { minUnits: 100, unitCents: 3200 }] })).status, 400, 'a larger tier must be cheaper');
+  assert.equal((await admin('offer', { productId: 'hy-tee', state: 'inquiry', bulkTiers: [{ minUnits: 1, unitCents: 3000 }] })).status, 400);
+  assert.equal((await admin('offer', { productId: 'hy-tee', state: 'inquiry', bulkTiers: [{ minUnits: 100, unitCents: 2600 }, { minUnits: 24, unitCents: 3000 }] })).status, 200);
+  const offer = (await call('GET', 'status')).body.offers['hy-tee'];
+  assert.deepEqual(offer.bulkTiers, [{ minUnits: 24, unitCents: 3000 }, { minUnits: 100, unitCents: 2600 }]);
+  assert.equal(offer.priceCents, null, 'an inquiry offer is not purchasable');
+  const lines = [{ productId: 'hy-tee', fit: 'Oversized', color: 'black', size: 'M', quantity: 60 }, { productId: 'hy-tee', fit: 'Oversized', color: 'white', size: 'L', quantity: 60 }];
+  const first = (await call('POST', 'quote', { name: 'A', email: 'a@example.com', destination: 'X', lines })).body.quoteId;
+  assert.match(calls.at(-1).body.text, /Estimate from quantity pricing: \$3120\.00/, '120 units across colours reach the 100+ tier');
+  const second = (await call('POST', 'quote', { name: 'A', email: 'a@example.com', destination: 'X', lines: [...lines, { productId: 'hy-socks', color: 'white', size: 'L/XL', quantity: 50 }] })).body.quoteId;
+  const quotes = (await admin('overview')).body.quotes, find = id => quotes.find(q => q.id === id);
+  assert.equal(find(first).estimateCents, 312000);
+  assert.equal(find(second).estimateCents, null, 'no estimate when a product has no quantity pricing');
+});
+
+test('an unpaid checkout expires after the hold time and releases its stock', async () => {
+  let clock = Date.parse('2026-12-01T10:00:00Z');
+  const store = memoryStore(), api = createApi({ catalog: baseCatalog, store, env: baseEnv, fetchImpl: async () => new Response('{}'), now: () => clock });
+  const call = async (method, path, body, headers = {}) => { const r = await api(new Request('http://localhost/api/' + path, { method, headers: { 'content-type': 'application/json', ...headers }, body: body ? JSON.stringify(body) : undefined })); return r.json(); };
+  await call('POST', 'admin/offer', { productId: 'hy-tee', state: 'in-stock', priceCents: 4000, fits: ['Oversized'], colors: ['black'], sizes: ['M'] }, { authorization: 'Bearer ' + ADMIN });
+  await call('POST', 'admin/stock', { variantId: TEE, onHand: 2 }, { authorization: 'Bearer ' + ADMIN });
+  const { orderId } = await call('POST', 'checkout', order());
+  assert.equal((await call('GET', 'status')).offers['hy-tee'].variants[TEE].available, 0);
+  clock += 41 * 60000;
+  assert.equal((await call('GET', 'status')).offers['hy-tee'].variants[TEE].available, 2);
+  assert.equal((await store.get('orders/' + orderId)).status, 'expired');
+  assert.deepEqual(await store.get('pending'), {});
+});

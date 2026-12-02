@@ -13,14 +13,16 @@ whole store and is deployed as its own Netlify site. It shares no pages, cart, o
 | `server/api.mjs` | Commerce API: offers, stock, checkout, orders, bulk requests, admin |
 | `netlify/functions/api.mjs`, `netlify.toml` | Netlify entry point and site configuration |
 | `docs/` | Identity, asset inventory, readiness, launch dependencies |
-| `../tools/hy/` | Image pipeline: `render.mjs` (3D renders), `flats.mjs` (design drawings), `procedural.mjs` (boots) |
+| `public/models/`, `public/js/viewer.js` | Clean hy 3D models and the on-demand 3D viewer (three.js loads only when a customer presses Inspect in 3D) |
+| `../tools/hy/` | Asset pipeline: `render.mjs` (3D renders), `thumbs.sh` (640 px copies), `flats.mjs` (drawings, fit drawings), `export-models.mjs` (3D models), `procedural.mjs` (boots) |
 
 ## Run it locally
 
 ```bash
 node hy/server/dev.mjs            # http://127.0.0.1:8796, exactly as a fresh deployment: nothing for sale
 node hy/server/dev.mjs --seed     # loads catalog/test-offers.json (TEST prices) and the test payment page
-node --test hy/server/api.test.mjs
+node hy/build.mjs && node --test hy/server/api.test.mjs hy/server/site.test.mjs
+node hy/server/e2e.mjs            # headless Chrome: whole customer journey, admin, accessibility, phone layout
 ```
 
 Local admin token: `local-admin-token-hy-dev` at `/admin.html`.
@@ -34,6 +36,10 @@ A product appears on the live site only with `"published": true`.
 **Set what is for sale.** `/admin.html` → Offers. Choose the state, the price in cents, and tick the fits, colours
 and sizes on offer. States: `review` (not for sale), `inquiry` (bulk request only), `made-to-order` (needs a lead
 time in days), `in-stock`. Prices and stock live in the site's data store, not in the catalog file.
+
+**Set bulk quantity pricing (optional).** In the same Offers row, enter tiers as `units:cents`, e.g.
+`24:3000, 100:2600`. Each tier must be cheaper than the one before. The Bulk page then shows customers an estimate,
+counting all units of a product across colours and sizes; the request records it; the quote confirms the price.
 
 **Change stock.** `/admin.html` → Stock lists every variant of every in-stock offer. Enter units on hand and press
 Set. Units are held while a customer is paying and released after 40 minutes if they do not finish.
@@ -52,6 +58,11 @@ timeline and contact. Reply by email, then set the status to answered or closed.
 
 **Customer order status.** Every order has a private link (`/order.html?ref=…&key=…`) shown after payment and sent
 in the confirmation email.
+
+**Regenerate images and models** after changing a source: `node tools/hy/render.mjs`, `tools/hy/thumbs.sh`,
+`node tools/hy/flats.mjs`, `node tools/hy/export-models.mjs`, then `node hy/build.mjs`.
+
+**Colour collections** (`/collections/black.html`, `/collections/white.html`) are built from each product's colours.
 
 ## Deploying
 

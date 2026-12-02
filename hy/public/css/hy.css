@@ -1,6 +1,6 @@
 /* hy storefront. Tokens first; everything else uses them. */
 @font-face { font-family: "Inter"; src: url("/fonts/inter.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
-:root { --ink: #111111; --paper: #f6f5f2; --tile: #e9e9e6; --soft: #6b6b68; --line: rgba(17,17,17,.14); --line-strong: rgba(17,17,17,.6); --focus: #1f5fd6; --error: #a3261d; --gutter: clamp(16px, 4vw, 48px); --max: 1360px; --ease: cubic-bezier(.2,.7,.2,1); }
+:root { --ink: #111111; --paper: #f6f5f2; --tile: #e9e9e6; --soft: #5f5f5c; --line: rgba(17,17,17,.14); --line-strong: rgba(17,17,17,.6); --focus: #1f5fd6; --error: #a3261d; --gutter: clamp(16px, 4vw, 48px); --max: 1360px; --ease: cubic-bezier(.2,.7,.2,1); }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: var(--paper); color: var(--ink); font: 400 16px/1.5 "Inter", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif; font-feature-settings: "ss01", "cv11"; letter-spacing: -.011em; -webkit-font-smoothing: antialiased; }
@@ -190,3 +190,26 @@ thead th { font-weight: 500; color: var(--soft); font-size: .8125rem; }
   .filters label { flex: 1 1 40%; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+
+/* 3D inspection, fit comparison, colour collections */
+.view3d-row { margin: 12px 0 0 86px; }
+.viewer { position: relative; aspect-ratio: 4 / 5; max-height: calc(100vh - 140px); margin-left: 86px; }
+.viewer-stage { position: absolute; inset: 0; }
+.viewer-stage canvas { width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+.viewer-stage canvas:active { cursor: grabbing; }
+.viewer-help { position: absolute; left: 14px; bottom: 6px; font-size: .75rem; color: var(--soft); margin: 0; }
+.viewer-close { position: absolute; right: 12px; top: 12px; min-height: 40px; background: var(--paper); }
+.viewer-loading { position: absolute; inset: 0; display: grid; place-items: center; color: var(--soft); font-size: .875rem; }
+.compare-head { font-size: .9375rem; letter-spacing: -.01em; margin: 18px 0 10px; }
+.fit-compare { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px; margin: 14px 0; max-width: 520px; }
+.fit-compare figure { margin: 0; }
+.fit-compare figcaption { display: grid; font-size: .8125rem; color: var(--soft); margin-top: 6px; }
+.fit-compare figcaption strong { color: var(--ink); font-weight: 600; }
+.colourways { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding-bottom: clamp(40px, 6vw, 80px); }
+.colourway { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: end; text-decoration: none; border-top: 1px solid var(--line); padding-top: 16px; }
+.colourway span:last-child { display: grid; gap: 4px; color: var(--soft); font-size: .9375rem; padding-bottom: 8px; }
+.colourway strong { color: var(--ink); font-size: 1.25rem; letter-spacing: -.02em; }
+@media (max-width: 620px) { .view3d-row, .viewer { margin-left: 0; } .colourways { grid-template-columns: 1fr; } }
+
+.tier-note { grid-column: 1 / -1; margin: 0; font-size: .8125rem; color: var(--soft); } .tier-note:empty { display: none; }
+.estimate { margin: 0; color: var(--soft); } .estimate:empty { display: none; }

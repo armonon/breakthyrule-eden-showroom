@@ -16,10 +16,14 @@ const origin = business.domain ? `https://${business.domain}` : '';
 const V = Date.now().toString(36);
 
 const image = (product, color, view) => `/images/products/${product.slug}/${color}-${view}.${product.media.ext}`;
+const small = (product, color, view) => product.media.ext === 'webp' ? image(product, color, view).replace(/\.webp$/, '-640.webp') : image(product, color, view);
+const srcset = (product, color, view, sizes) => product.media.ext === 'webp' ? ` srcset="${small(product, color, view)} 640w, ${image(product, color, view)} 1600w" sizes="${sizes}"` : '';
+const GRID_SIZES = '(max-width: 980px) 50vw, 25vw';
 const mediaColors = product => product.media.colors || product.colors;
 const cardView = product => product.media.views.includes('quarter') && ['boots', 'belt'].includes(product.slug) ? 'quarter' : product.media.views[0];
-const viewLabel = { front: 'Front', back: 'Back', quarter: 'Three-quarter', side: 'Side', top: 'From above', pair: 'Pair', 'detail-top': 'Detail: top', 'detail-hem': 'Detail: lower edge', 'detail-mid': 'Detail: buckle' };
+const viewLabel = { front: 'Front', back: 'Back', quarter: 'Three-quarter', side: 'Side', top: 'From above', pair: 'Pair', 'detail-top': 'Detail: top', 'detail-hem': 'Detail: lower edge', 'detail-mid': 'Detail: buckle', detail: 'Detail' };
 const mediaNote = product => product.media.kind === 'flat' ? 'Design drawing' : product.readiness.design === 'study' ? 'Design study' : '3D render';
+const title = value => value[0].toUpperCase() + value.slice(1);
 const sectionName = id => catalog.sections.find(s => s.id === id).name;
 
 const NAV = [['Shop', '/shop.html'], ...catalog.sections.map(s => [s.name, `/${s.id}.html`]), ['Bulk', '/bulk.html'], ['About', '/about.html']];
@@ -64,7 +68,7 @@ ${body}
 </main>
 <footer class="site-footer">
   <div class="foot-brand">${wordmark}<p>Plain clothing in black and white.<br>One piece or many.</p></div>
-  <nav aria-label="Shop"><h2>Shop</h2><a href="/shop.html">All products</a>${catalog.sections.map(s => `<a href="/${s.id}.html">${s.name}</a>`).join('')}</nav>
+  <nav aria-label="Shop"><h2>Shop</h2><a href="/shop.html">All products</a><a href="/collections/black.html">All black</a><a href="/collections/white.html">All white</a>${catalog.sections.map(s => `<a href="/${s.id}.html">${s.name}</a>`).join('')}</nav>
   <nav aria-label="Help"><h2>Help</h2><a href="/fit.html">Fit and sizing</a><a href="/bulk.html">Bulk orders</a><a href="/support.html">Support</a><a href="/order.html">Order status</a></nav>
   <nav aria-label="Company"><h2>hy</h2><a href="/about.html">About</a><a href="/shipping.html">Shipping</a><a href="/returns.html">Returns</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a></nav>
 </footer>
@@ -73,15 +77,16 @@ ${body}
 `;
 }
 
-const card = product => {
-  const colors = mediaColors(product), view = cardView(product);
+const card = (product, only) => {
+  const colors = only ? [only] : mediaColors(product), view = cardView(product);
   return `<a class="card" href="/product/${product.slug}.html" data-product="${product.id}" data-section="${product.section}" data-colors="${product.colors.join(' ')}" data-fits="${product.fits.map(f => f.name).join('|')}" data-sizes="${product.sizes.join('|')}" data-search="${esc([product.name, product.family, sectionName(product.section), product.summary, ...product.fits.map(f => f.name), ...product.colors].join(' ').toLowerCase())}">
-  <span class="tile"><img src="${image(product, colors[0], view)}" alt="${esc(product.name)} in ${colors[0]}, ${viewLabel[view].toLowerCase()}" loading="lazy" width="800" height="1000">${colors[1] ? `<img class="alt" src="${image(product, colors[1], view)}" alt="" loading="lazy" width="800" height="1000">` : ''}</span>
+  <span class="tile"><img src="${small(product, colors[0], view)}"${srcset(product, colors[0], view, GRID_SIZES)} alt="${esc(product.name)} in ${colors[0]}, ${viewLabel[view].toLowerCase()}" loading="lazy" width="800" height="1000">${colors[1] ? `<img class="alt" src="${small(product, colors[1], view)}"${srcset(product, colors[1], view, GRID_SIZES)} alt="" loading="lazy" width="800" height="1000">` : ''}</span>
   <span class="card-text"><span class="card-name">${esc(product.name)}</span><span class="card-meta">${product.fits.length ? product.fits.map(f => f.name).join(' · ') : esc(product.sizes.length > 1 ? `${product.sizes.length} sizes` : product.sizes[0])}</span><span class="card-state" data-state></span></span>
   <span class="swatches" aria-hidden="true">${product.colors.map(c => `<i class="sw sw-${c}"></i>`).join('')}</span>
 </a>`;
 };
-const grid = list => `<div class="grid" id="grid">${list.map(card).join('\n')}</div>`;
+const fitStrip = product => product.fitDrawings?.length ? `<div class="fit-compare">${product.fits.filter(f => product.fitDrawings.includes(f.name)).map(f => `<figure><span class="tile"><img src="/images/products/${product.slug}/fit-${f.name.toLowerCase()}.svg" alt="${esc(product.name)} — ${f.name}, front drawing" loading="lazy" width="800" height="1000"></span><figcaption><strong>${f.name}</strong>${f.status === 'source-recovered' ? 'The cut in the images' : f.status === 'study' ? 'Study' : 'Proposed'}</figcaption></figure>`).join('')}</div>` : '';
+const grid = list => `<div class="grid" id="grid">${list.map(p => card(p)).join('\n')}</div>`;
 const lead = (kicker, heading, text) => `<section class="lead">${kicker ? `<p class="kicker">${kicker}</p>` : ''}<h1>${heading}</h1>${text ? `<p class="lead-text">${text}</p>` : ''}</section>`;
 
 const pages = {};
@@ -98,7 +103,8 @@ const pick = slug => products.find(p => p.slug === slug);
 </section>
 <section class="band"><h2>A small range, two colours.</h2><p>hy is a small range of everyday clothing: tops, bottoms, a jacket, boots and the things worn with them. Every piece comes in black or white, and each one is drawn to work with the rest.</p></section>
 <section class="categories" aria-label="Categories">${catalog.sections.map(s => { const first = products.find(p => p.section === s.id); return first ? `<a class="category" href="/${s.id}.html"><span class="tile"><img src="${image(first, mediaColors(first)[0], cardView(first))}" alt="" loading="lazy" width="800" height="1000"></span><span class="category-name">${s.name}</span><span class="category-list">${products.filter(p => p.section === s.id).map(p => p.name).join(', ')}</span></a>` : ''; }).join('')}</section>
-${highlights.length ? `<section class="section"><div class="section-head"><h2>Start here</h2><a href="/shop.html">See everything</a></div><div class="grid four">${highlights.map(card).join('')}</div></section>` : ''}
+${products.length ? `<section class="colourways" aria-label="Shop by colour">${['black', 'white'].map(color => { const p = pick(color === 'black' ? 'hoodie' : 'tee') || products.find(x => x.colors.includes(color)); return p ? `<a class="colourway colourway-${color}" href="/collections/${color}.html"><span class="tile"><img src="${small(p, mediaColors(p).includes(color) ? color : mediaColors(p)[0], 'front')}" alt="" loading="lazy" width="800" height="1000"></span><span><strong>All ${color}</strong>Every piece in ${color}.</span></a>` : ''; }).join('')}</section>` : ''}
+${highlights.length ? `<section class="section"><div class="section-head"><h2>Start here</h2><a href="/shop.html">See everything</a></div><div class="grid four">${highlights.map(p => card(p)).join('')}</div></section>` : ''}
 <section class="story">
   ${products.length ? `<div class="tile"><img src="${pick('hoodie') ? image(pick('hoodie'), 'white', 'detail-top') : image(products[0], mediaColors(products[0])[0], cardView(products[0]))}" alt="${pick('hoodie') ? 'Hood and neckline of the white hoodie' : ''}" loading="lazy" width="800" height="1000"></div>` : ''}
   <div><h2>Fit is the design.</h2><p>With no graphics, the cut is all there is. Each piece is offered in named fits (Slim, Oversized, Loose) and each fit is its own pattern: where the shoulder sits, how wide the sleeve is, where the hem lands.</p><p>The fit pages say plainly which cut a picture shows and give the measurements we have confirmed.</p><p class="actions"><a class="button ghost" href="/fit.html">Fit and sizing</a></p></div>
@@ -125,18 +131,25 @@ for (const section of catalog.sections) {
   pages[`/${section.id}.html`] = layout({ path: `/${section.id}.html`, title: section.name, page: 'category', wide: true, description: `hy ${section.name.toLowerCase()}: ${sectionCopy[section.id]}`, body: lead('<a href="/shop.html">Shop</a>', section.name, sectionCopy[section.id]) + (list.length ? grid(list) : '<p class="empty">Nothing in this category is available yet.</p>') });
 }
 
+// ---------- Colour collections ----------
+const COLLECTIONS = { black: 'Every piece offered in black.', white: 'Every piece offered in white.' };
+for (const [color, text] of Object.entries(COLLECTIONS)) {
+  const list = products.filter(p => p.colors.includes(color));
+  pages[`/collections/${color}.html`] = layout({ path: `/collections/${color}.html`, title: title(color), page: 'category', wide: true, description: `hy in ${color}: ${list.map(p => p.name.toLowerCase()).join(', ')}.`, body: lead('<a href="/shop.html">Shop</a>', `All ${color}`, text) + (list.length ? `<div class="grid" id="grid">${list.map(p => card(p, mediaColors(p).includes(color) ? color : null)).join('\n')}</div>` : '<p class="empty">Nothing in this colour is available yet.</p>') });
+}
+
 // ---------- Product pages ----------
 for (const product of products) {
   const colors = mediaColors(product), sizeLabel = { alpha: 'Size', waist: 'Waist (inches)', footwear: 'Size', belt: 'Size', length: 'Length', one: 'Size' }[product.sizeType];
   const gallery = colors.map(color => `<div class="gallery" data-gallery="${color}"${color === colors[0] ? '' : ' hidden'}>
-    <div class="tile main"><img id="main-${color}" src="${image(product, color, product.media.views[0])}" alt="${esc(product.name)} in ${color}, ${viewLabel[product.media.views[0]].toLowerCase()}" width="800" height="1000"${color === colors[0] ? ' fetchpriority="high"' : ' loading="lazy"'}></div>
-    <div class="thumbs" role="group" aria-label="${esc(product.name)} views, ${color}">${product.media.views.map((view, i) => `<button type="button" class="thumb" data-view="${view}" data-src="${image(product, color, view)}" data-alt="${esc(product.name)} in ${color}, ${viewLabel[view].toLowerCase()}" aria-pressed="${i === 0}"><img src="${image(product, color, view)}" alt="${viewLabel[view]}" loading="lazy" width="160" height="200"></button>`).join('')}</div>
+    <div class="tile main"><img id="main-${color}" src="${image(product, color, product.media.views[0])}"${srcset(product, color, product.media.views[0], '(max-width: 980px) 100vw, 55vw')} alt="${esc(product.name)} in ${color}, ${viewLabel[product.media.views[0]].toLowerCase()}" width="800" height="1000"${color === colors[0] ? ' fetchpriority="high"' : ' loading="lazy"'}></div>
+    <div class="thumbs" role="group" aria-label="${esc(product.name)} views, ${color}">${product.media.views.map((view, i) => `<button type="button" class="thumb" data-view="${view}" data-src="${image(product, color, view)}" data-srcset="${product.media.ext === 'webp' ? `${small(product, color, view)} 640w, ${image(product, color, view)} 1600w` : ''}" data-alt="${esc(product.name)} in ${color}, ${viewLabel[view].toLowerCase()}" aria-pressed="${i === 0}"><img src="${small(product, color, view)}" alt="${viewLabel[view]}" loading="lazy" width="160" height="200"></button>`).join('')}</div>
   </div>`).join('');
   const option = (name, legend, values, labels = v => v) => values.length ? `<fieldset class="option" data-option="${name}"><legend>${legend}</legend><div class="choices">${values.map((v, i) => `<label class="choice"><input type="radio" name="${name}" value="${esc(v)}"${values.length === 1 || (name !== 'size' && i === 0) ? ' checked' : ''}><span>${esc(labels(v))}</span></label>`).join('')}</div></fieldset>` : '';
   const jsonLd = live ? `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'Product', name: `hy ${product.name}`, description: product.summary, brand: { '@type': 'Brand', name: 'hy' }, color: product.colors.join(', '), ...(origin ? { image: origin + image(product, colors[0], product.media.views[0]) } : {}) })}</script>` : '';
   pages[`/product/${product.slug}.html`] = layout({ path: `/product/${product.slug}.html`, title: product.name, page: 'product', wide: true, description: `hy ${product.name}. ${product.summary}`,
     body: `<article class="product" data-product="${product.id}">
-  <div class="product-media">${gallery}<p class="media-note">${mediaNote(product)}${product.media.kind === 'flat' ? '. This product is still being designed; the drawing shows the intended shape.' : product.readiness.design === 'study' ? '. A study of the intended shape, not the finished product.' : '. Not a photograph of a finished garment.'}</p></div>
+  <div class="product-media">${gallery}${product.model ? `<div class="viewer tile" id="viewer" hidden><div class="viewer-stage" id="viewer-stage"></div><p class="viewer-help">Drag or use the arrow keys to turn. Scroll or pinch to zoom.</p><button type="button" class="button ghost viewer-close" id="viewer-close">Close 3D</button></div><p class="view3d-row"><button type="button" class="button ghost" id="view3d" data-model="${product.model.path}" data-model-colors="${product.model.colors.join(' ')}">Inspect in 3D</button></p>` : ''}<p class="media-note">${mediaNote(product)}${product.media.kind === 'flat' ? '. This product is still being designed; the drawing shows the intended shape.' : product.readiness.design === 'study' ? '. A study of the intended shape, not the finished product.' : '. Not a photograph of a finished garment.'}</p></div>
   <div class="product-info">
     <p class="kicker"><a href="/${product.section}.html">${sectionName(product.section)}</a></p>
     <h1>${esc(product.name)}</h1>
@@ -153,7 +166,8 @@ for (const product of products) {
     </form>
     <p class="bulk-link"><a href="/bulk.html?product=${product.id}">Need more than ten? Ask for a bulk quote.</a></p>
     <section class="detail"><h2>Details</h2><ul>${product.details.map(d => `<li>${esc(d)}</li>`).join('')}</ul></section>
-    ${product.fits.length ? `<section class="detail"><h2>Fits</h2><dl class="fits">${product.fits.map(f => `<dt>${esc(product.name)} — ${f.name}</dt><dd>${esc(f.note)}</dd>`).join('')}</dl><p><a href="/fit.html#${product.slug}">Fit and sizing</a></p></section>` : `<section class="detail"><h2>Sizing</h2><p><a href="/fit.html#${product.slug}">Fit and sizing for the ${esc(product.name.toLowerCase())}</a></p></section>`}
+    ${product.fits.length ? `<section class="detail"><h2>Fits</h2><dl class="fits">${product.fits.map(f => `<dt>${esc(product.name)} — ${f.name}</dt><dd>${esc(f.note)}</dd>`).join('')}</dl>${product.fitDrawings?.length > 1 ? `<h3 class="compare-head">Compare fits</h3>${fitStrip(product)}` : ''}<p><a href="/fit.html#${product.slug}">Fit and sizing</a></p></section>` : `<section class="detail"><h2>Sizing</h2><p><a href="/fit.html#${product.slug}">Fit and sizing for the ${esc(product.name.toLowerCase())}</a></p></section>`}
+    ${product.care?.length ? `<section class="detail"><h2>Care</h2><ul>${product.care.map(c => `<li>${esc(c)}</li>`).join('')}</ul></section>` : ''}
     <section class="detail" id="delivery" hidden><h2>Delivery and returns</h2><div id="delivery-text"></div></section>
   </div>
 </article>
@@ -167,7 +181,7 @@ for (const product of products) {
     const fits = product.fits.length ? `<dl class="fits">${product.fits.map(f => `<dt>${esc(product.name)} — ${f.name}</dt><dd>${esc(f.note)}</dd>`).join('')}</dl>` : `<p>Sizes: ${product.sizes.map(esc).join(', ')}.</p>`;
     // A supplier's chart is shown publicly only once the business confirms hy sells that exact garment.
     const table = chart && product.sizeChartConfirmed ? `<div class="table-wrap"><table><caption>${esc(product.name)}, measured flat, in inches</caption><thead><tr><th scope="col">Measure</th>${charts.sizes.map(s => `<th scope="col">${s}</th>`).join('')}</tr></thead><tbody>${Object.entries(chart.rows).map(([row, values]) => `<tr><th scope="row">${row}</th>${values.map(v => `<td>${v}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : `<p class="pending" data-review-only>Measurements for this product are not confirmed yet.${chart ? ` A supplier reference chart exists (${esc(chart.name)}) and will be published once hy confirms it sells that garment.` : ''}</p>`;
-    return `<section class="fit-block" id="${product.slug}"><h2><a href="/product/${product.slug}.html">${esc(product.name)}</a></h2>${fits}${table}</section>`;
+    return `<section class="fit-block" id="${product.slug}"><h2><a href="/product/${product.slug}.html">${esc(product.name)}</a></h2>${fits}${fitStrip(product)}${table}</section>`;
   }).join('');
   pages['/fit.html'] = layout({ path: '/fit.html', title: 'Fit and sizing', page: 'fit', description: 'How hy cuts fit: Slim, Oversized and Loose explained, with measurements for each product.',
     body: lead('', 'Fit and sizing', 'Three named fits, each cut as its own pattern.') + `<section class="prose"><h2>The three fits</h2><dl class="fits"><dt>Slim</dt><dd>Follows the body. The shoulder seam sits on the shoulder, the sleeve is narrow, and the hem lands at the hip.</dd><dt>Oversized</dt><dd>The shoulder seam drops down the arm, the body and sleeve are wide, and the length stays short enough to keep its shape.</dd><dt>Loose</dt><dd>The shoulder sits where it normally would, with extra room through the body and leg.</dd></dl><h2>How we measure</h2><p>Garments are measured flat. Chest is across the front, 1 inch below the armhole. Length is from the highest point of the shoulder to the hem. Sleeve is from the shoulder seam to the cuff edge. Waist is across the relaxed waistband.</p></section>${blocks}` });
@@ -176,7 +190,7 @@ for (const product of products) {
 // ---------- Bulk ----------
 pages['/bulk.html'] = layout({ path: '/bulk.html', title: 'Bulk orders', page: 'bulk', description: 'Request a quote for hy clothing in quantity: choose products, colours, sizes and quantities.',
   body: lead('', 'Bulk orders', 'For teams, shops, studios and print runs. List what you need and we reply with availability and a quote.') + `<form id="bulk" class="form" novalidate>
-  <fieldset><legend>What you need</legend><div id="bulk-lines"></div><p><button type="button" class="button ghost" id="bulk-add">Add another line</button></p><p class="total" id="bulk-total" aria-live="polite"></p></fieldset>
+  <fieldset><legend>What you need</legend><div id="bulk-lines"></div><p><button type="button" class="button ghost" id="bulk-add">Add another line</button></p><p class="total" id="bulk-total" aria-live="polite"></p><p class="estimate" id="bulk-estimate" aria-live="polite"></p></fieldset>
   <fieldset><legend>Where and when</legend>
     <label>Ship to (city, region, country)<input name="destination" required autocomplete="off"></label>
     <label>When you need it<input name="timeline" placeholder="A date or a rough window"></label>
@@ -243,11 +257,11 @@ pages['/admin.html'] = layout({ path: '/admin.html', title: 'Admin', page: 'admi
 pages['/404.html'] = layout({ path: '/404.html', title: 'Not found', page: 'missing', noindex: true, description: 'Page not found.', body: lead('', 'Nothing here', 'That page does not exist.') + '<p class="actions"><a class="button" href="/shop.html">Shop all</a></p>' });
 
 // ---------- write ----------
-for (const dir of ['product']) rmSync(join(out, dir), { recursive: true, force: true });
+for (const dir of ['product', 'collections']) rmSync(join(out, dir), { recursive: true, force: true });
 for (const name of existsSync(out) ? readdirSync(out) : []) if (name.endsWith('.html')) rmSync(join(out, name));
 for (const [path, html] of Object.entries(pages)) { const file = join(out, path); mkdirSync(dirname(file), { recursive: true }); writeFileSync(file, html); }
 mkdirSync(join(out, 'data'), { recursive: true });
-writeFileSync(join(out, 'data/catalog.json'), JSON.stringify({ currency: catalog.currency, sections: catalog.sections, products: products.map(({ id, slug, name, section, fits, colors, sizes, media, readiness }) => ({ id, slug, name, section, fits: fits.map(f => f.name), colors, sizes, image: image({ slug, media }, (media.colors || colors)[0], cardView({ slug, media })), design: readiness.design })) }));
+writeFileSync(join(out, 'data/catalog.json'), JSON.stringify({ currency: catalog.currency, sections: catalog.sections, products: products.map(({ id, slug, name, section, fits, colors, sizes, media, readiness }) => ({ id, slug, name, section, fits: fits.map(f => f.name), colors, sizes, image: small({ slug, media }, (media.colors || colors)[0], cardView({ slug, media })), design: readiness.design })) }));
 writeFileSync(join(out, 'robots.txt'), live && origin ? `User-agent: *\nAllow: /\nDisallow: /admin.html\nDisallow: /api/\nSitemap: ${origin}/sitemap.xml\n` : 'User-agent: *\nDisallow: /\n');
-if (live && origin) writeFileSync(join(out, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['/', '/shop.html', ...catalog.sections.map(s => `/${s.id}.html`), ...products.map(p => `/product/${p.slug}.html`), '/fit.html', '/bulk.html', '/about.html', '/support.html'].map(u => `<url><loc>${origin}${u}</loc></url>`).join('\n')}\n</urlset>\n`);
+if (live && origin) writeFileSync(join(out, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['/', '/shop.html', '/collections/black.html', '/collections/white.html', ...catalog.sections.map(s => `/${s.id}.html`), ...products.map(p => `/product/${p.slug}.html`), '/fit.html', '/bulk.html', '/about.html', '/support.html'].map(u => `<url><loc>${origin}${u}</loc></url>`).join('\n')}\n</urlset>\n`);
 console.log(`hy ${live ? 'live' : 'review'} build: ${Object.keys(pages).length} pages, ${products.length} products`);

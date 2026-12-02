@@ -10,7 +10,7 @@ drawn as a single 15-unit stroke with square ends (`public/brand/hy-wordmark.svg
 screen, 5 mm in print. Do not outline, tilt, tint or set it in a typeface.
 
 **Colour.** Ink `#111111`, Paper `#f6f5f2`, Tile `#e9e9e6` (the ground behind every product image), Soft
-`#6b6b68` (secondary text, 5.0:1 on Paper), hairlines at 14% ink. No accent colour. Focus ring `#1f5fd6`.
+`#5f5f5c` (secondary text, 5.8:1 on Paper, 5.2:1 on Tile), hairlines at 14% ink. No accent colour. Focus ring `#1f5fd6`.
 Product black renders at `#1a1a1a` and product white at `#dcdbd6` under the studio light so seams and ribs stay
 visible on Tile.
 

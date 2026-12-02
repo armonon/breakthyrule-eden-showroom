@@ -2,7 +2,7 @@
 // hy design flats: front and back line drawings for product families that have no recovered 3D source.
 // These are proposed designs for review and the production packet, not pictures of finished goods.
 //   node tools/hy/flats.mjs      writes hy/public/images/products/<id>/<colour>-<view>.svg
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -64,10 +64,68 @@ const drawings = {
   }
 };
 
-const views = { socks: ['pair'], default: ['front', 'back'] };
+// Close-up crops of the front drawing, as a detail view for each drawn product.
+const DETAIL = { polo: '230 110 340 425', 'zip-hoodie': '250 200 300 375', 'trucker-jacket': '240 150 320 400', 'waxed-denim': '240 120 320 400', backpack: '250 430 300 375', underwear: '230 220 340 425', socks: '100 100 400 500' };
+const views = { socks: ['pair', 'detail'], default: ['front', 'back', 'detail'] };
+
+// Fit comparison drawings: one parametric front view per named fit, so the cut can be compared side by side.
+// Proportions follow the fit definitions on the site (Slim: shoulder on the shoulder, narrow sleeve; Oversized:
+// dropped shoulder, wide body and sleeve, kept short; Loose: normal shoulder, extra room).
+const FIT = {
+  Slim: { sh: 150, drop: 0, bh: 138, arm: 128, len: 650, sw: 66, sAng: 26, cuff: 46 },
+  Oversized: { sh: 205, drop: 26, bh: 196, arm: 176, len: 620, sw: 112, sAng: 34, cuff: 62 },
+  Loose: { sh: 168, drop: 6, bh: 176, arm: 150, len: 690, sw: 88, sAng: 30, cuff: 54 }
+};
+const TOPS = { tee: { sleeve: 150 }, polo: { sleeve: 150, collar: true }, thermal: { sleeve: 470, rib: true }, crewneck: { sleeve: 470, rib: true }, hoodie: { sleeve: 470, rib: true, hood: true, pouch: true }, 'zip-hoodie': { sleeve: 470, rib: true, hood: true, zip: true }, 'trucker-jacket': { sleeve: 460, collar: true, buttons: true, jacket: true } };
+const PANTS = { sweatpants: { hem: 880 }, 'sweat-shorts': { hem: 560 }, 'waxed-denim': { hem: 880, denim: true } };
+function topFit(kind, fit, c) {
+  const k = TOPS[kind], f = FIT[fit], cx = 400, nh = 64, ny = 158, sy = 178 + f.drop, ay = sy + f.arm, hy = 160 + (k.jacket ? f.len - 70 : f.len);
+  const S = [cx - f.sh, sy], A = [cx - f.bh, ay], mid = [(S[0] + A[0]) / 2, (S[1] + A[1]) / 2];
+  const ang = (k.sleeve > 300 ? 74 : f.sAng) * Math.PI / 180, dir = [-Math.cos(ang), Math.sin(ang)], perp = [dir[1], -dir[0]];
+  const open = k.sleeve > 300 ? f.cuff : f.sw, len = k.sleeve > 300 ? k.sleeve : k.sleeve + (fit === 'Oversized' ? 30 : fit === 'Slim' ? -20 : 0);
+  const oc = [mid[0] + dir[0] * len, mid[1] + dir[1] * len], o1 = [oc[0] + perp[0] * open / 2, oc[1] + perp[1] * open / 2], o2 = [oc[0] - perp[0] * open / 2, oc[1] - perp[1] * open / 2];
+  const P = q => `${q[0].toFixed(1)} ${q[1].toFixed(1)}`;
+  const body = `M${cx} ${ny + 40} C${cx - 30} ${ny + 40} ${cx - nh + 4} ${ny + 24} ${cx - nh} ${ny} L${P(S)} L${P(o2)} L${P(o1)} L${P(A)} L${cx - f.bh + (fit === 'Slim' ? 8 : 0)} ${hy} L${cx} ${hy}`;
+  let d = shape(body, c);
+  d += line(`M${P(S)} C${S[0] + 6} ${(S[1] + A[1]) / 2} ${A[0] + 4} ${A[1] - 30} ${P(A)}`, c, 1.6);
+  if (k.rib) { const rh = 40; d += part(`M${cx - f.bh + (fit === 'Slim' ? 8 : 0)} ${hy - rh} H${cx} V${hy} H${cx - f.bh + (fit === 'Slim' ? 8 : 0)} Z`, c, c.rib); const t = rh / Math.hypot(...dir) ; d += part(`M${P(o1)} L${P(o2)} L${o2[0] - dir[0] * 44} ${o2[1] - dir[1] * 44} L${o1[0] - dir[0] * 44} ${o1[1] - dir[1] * 44} Z`, c, c.rib); }
+  else d += stitch(`M${cx - f.bh + 6} ${hy - 16} H${cx}`, c);
+  if (k.hood) d += shape(`M${cx} ${ny + 70} C${cx - 46} ${ny + 64} ${cx - nh - 14} ${ny + 34} ${cx - nh - 16} ${ny - 6} C${cx - nh - 20} ${ny - 70} ${cx - 44} ${ny - 108} ${cx} ${ny - 112}`, c);
+  if (k.pouch) d += line(`M${cx} ${hy - 230} H${cx - 100} L${cx - 140} ${hy - 50} H${cx}`, c);
+  if (k.collar) d += part(`M${cx} ${ny + 66} L${cx - nh + 10} ${ny - 4} L${cx - nh - 26} ${ny + 10} C${cx - nh - 10} ${ny + 50} ${cx - 30} ${ny + 80} ${cx - 8} ${ny + 92} Z`, c);
+  return d;
+}
+function topFitFull(kind, fit, c) {
+  let d = both(topFit(kind, fit, c)); const k = TOPS[kind], cx = 400, hy = 160 + (k.jacket ? FIT[fit].len - 70 : FIT[fit].len);
+  if (k.zip || k.buttons) d += line(`M${cx} ${k.hood ? 228 : 232} V${hy}`, c, 3);
+  if (k.buttons) for (let y = 300; y < hy - 30; y += 85) d += dot(cx, y, c);
+  if (k.zip) d += `<rect x="393" y="236" width="14" height="26" rx="4" fill="${c.metal}" stroke="${c.line}" stroke-width="1.5"/>`;
+  if (kind === 'polo') d += part('M382 250 H418 V400 H382 Z', c) + dot(400, 290, c) + dot(400, 340, c);
+  return d;
+}
+const PFIT = { Slim: { wh: 146, hip: 168, knee: 112, open: 92, gap: 44 }, Loose: { wh: 158, hip: 190, knee: 160, open: 150, gap: 38 } };
+function pantFit(kind, fit, c) {
+  const k = PANTS[kind], f = PFIT[fit] || PFIT.Loose, cx = 400, top = 150, crotch = 390, hem = k.hem, knee = Math.min(hem - 60, 600);
+  const kneeOut = cx - f.gap - f.knee, hemOut = cx - f.gap - f.open, t = (hem - crotch);
+  const leg = `M${cx} ${top} L${cx - f.wh} ${top} L${cx - f.hip} 300 C${cx - f.hip - 4} 360 ${hem < 700 ? hemOut - 8 : kneeOut} ${hem < 700 ? hem - 40 : knee} ${hem < 700 ? hemOut - 10 : kneeOut} ${hem < 700 ? hem : knee} ${hem < 700 ? '' : `L${hemOut} ${hem}`} L${cx - f.gap} ${hem} L${cx - (hem < 700 ? f.gap : f.gap - 4)} ${crotch + Math.min(140, t * 0.3)} Q${cx - 6} ${crotch} ${cx} ${crotch - 10} Z`;
+  let d = both(shape(leg, c));
+  d += both(k.denim ? part(`M${cx - f.wh} ${top} H${cx} V${top + 38} H${cx - f.wh - 2} Z`, c) : part(`M${cx - f.wh} ${top} H${cx} V${top + 48} H${cx - f.wh - 1} Z`, c, c.rib));
+  if (k.denim) d += both(line(`M${cx - f.wh + 10} ${top + 40} C${cx - f.wh + 40} ${top + 110} ${cx - 90} ${top + 120} ${cx - 60} ${top + 40}`, c)) + dot(cx, top + 18, c, 7) + stitch(`M${cx} ${top + 44} C${cx + 22} ${top + 110} ${cx + 22} ${top + 150} ${cx} ${top + 190}`, c);
+  else d += both(line(`M${cx - f.wh + 14} ${top + 56} L${cx - f.hip + 30} ${top + 170}`, c)) + line(`M${cx - 10} ${top + 48} V${top + 150} M${cx + 10} ${top + 48} V${top + 150}`, c, 1.6);
+  return d;
+}
+const products = JSON.parse(readFileSync(join(out, '../../../catalog/products.json'), 'utf8')).products;
+let fitCount = 0;
+for (const p of products) for (const fit of p.fits) {
+  const art = TOPS[p.slug] ? topFitFull(p.slug, fit.name, INK.white) : PANTS[p.slug] ? pantFit(p.slug, fit.name, INK.white) : null;
+  if (!art) continue;
+  const file = join(out, p.slug, `fit-${fit.name.toLowerCase()}.svg`); mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" role="img" aria-label="hy ${p.name} — ${fit.name}, fit drawing">${art}</svg>\n`); fitCount++;
+}
+
 let count = 0;
 for (const [id, draw] of Object.entries(drawings)) for (const color of ['black', 'white']) for (const view of views[id] || views.default) {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" role="img" aria-label="hy ${id.replace('-', ' ')}, ${color}, ${view} design drawing">${draw(INK[color], view)}</svg>\n`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${view === 'detail' ? DETAIL[id] : '0 0 800 1000'}" role="img" aria-label="hy ${id.replace('-', ' ')}, ${color}, ${view} design drawing">${draw(INK[color], view === 'detail' ? (id === 'socks' ? 'pair' : 'front') : view)}</svg>\n`;
   const file = join(out, id, `${color}-${view}.svg`); mkdirSync(dirname(file), { recursive: true }); writeFileSync(file, svg); count++;
 }
-console.log(`wrote ${count} design flats`);
+console.log(`wrote ${count} design flats and ${fitCount} fit drawings`);

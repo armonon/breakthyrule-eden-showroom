@@ -1,9 +1,66 @@
 {
-  "_note": "TEST DATA for local and preview checkout runs only (node hy/server/dev.mjs --seed). These prices, lead times and stock counts are placeholders for exercising the flow. They are not hy prices and are never loaded on a deployed site.",
-  "offers": [
-    { "productId": "hy-tee", "state": "in-stock", "priceCents": 100, "fits": ["Oversized"], "colors": ["black", "white"], "sizes": ["S", "M", "L", "XL"] },
-    { "productId": "hy-hoodie", "state": "made-to-order", "priceCents": 200, "leadTimeDays": 14, "fits": ["Oversized"], "colors": ["black", "white"], "sizes": ["S", "M", "L", "XL", "XXL"] },
-    { "productId": "hy-boots", "state": "inquiry", "fits": [], "colors": [], "sizes": [] }
-  ],
-  "stock": { "hy-tee:Oversized:black:M": 5, "hy-tee:Oversized:black:L": 2, "hy-tee:Oversized:white:M": 3, "hy-tee:Oversized:black:S": 0 }
+ "_note": "TEST DATA for local and preview checkout runs only (node hy/server/dev.mjs --seed). These prices, lead times and stock counts are placeholders for exercising the flow. They are not hy prices and are never loaded on a deployed site.",
+ "offers": [
+  {
+   "productId": "hy-tee",
+   "state": "in-stock",
+   "priceCents": 100,
+   "fits": [
+    "Oversized"
+   ],
+   "colors": [
+    "black",
+    "white"
+   ],
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL"
+   ]
+  },
+  {
+   "productId": "hy-hoodie",
+   "state": "made-to-order",
+   "priceCents": 200,
+   "leadTimeDays": 14,
+   "fits": [
+    "Oversized"
+   ],
+   "colors": [
+    "black",
+    "white"
+   ],
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL",
+    "XXL"
+   ]
+  },
+  {
+   "productId": "hy-boots",
+   "state": "inquiry",
+   "fits": [],
+   "colors": [],
+   "sizes": [],
+   "bulkTiers": [
+    {
+     "minUnits": 12,
+     "unitCents": 900
+    },
+    {
+     "minUnits": 50,
+     "unitCents": 800
+    }
+   ]
+  }
+ ],
+ "stock": {
+  "hy-tee:Oversized:black:M": 5,
+  "hy-tee:Oversized:black:L": 2,
+  "hy-tee:Oversized:white:M": 3,
+  "hy-tee:Oversized:black:S": 0
+ }
 }

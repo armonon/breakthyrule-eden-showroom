@@ -73,7 +73,12 @@ async function renderJob(job) {
   else root = (await load(job.model)).scene.clone(true);
   if (job.hide) root.traverse(n => { if (new RegExp(job.hide, 'i').test(n.name)) n.visible = false; });
   if (job.only) root.traverse(n => { if (n.isMesh && !new RegExp(job.only, 'i').test(n.name + ' ' + [].concat(n.material).map(m => m.name).join(' '))) n.visible = false; });
-  if (!job.procedural || job.tint) tint(root, job);
+  if (job.export) { // Write the built model itself (used for the procedural boots).
+    const { GLTFExporter } = await import('three/addons/exporters/GLTFExporter.js');
+    root.name = job.title || root.name; root.traverse(n => { if (n.isMesh && !n.name) n.name = [].concat(n.material)[0].name; });
+    return new Blob([await new GLTFExporter().parseAsync(root, { binary: true })], { type: 'model/gltf-binary' });
+  }
+  if (!job.noTint && (!job.procedural || job.tint)) tint(root, job);
   if (job.procedural) root.traverse(n => { if (n.isMesh) n.castShadow = n.receiveShadow = true; });
   if (job.clipBelow != null) { // Cuts a garment off at a height (fraction of its own height from the bottom), e.g. shorts from the sweatpants.
     const b0 = new THREE.Box3().setFromObject(root), cutY = b0.min.y + (b0.max.y - b0.min.y) * job.clipBelow, plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -cutY);

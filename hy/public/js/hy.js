@@ -82,7 +82,7 @@ if (page === 'product') {
   let state = null;
   const chosen = name => form.elements[name] ? new FormData(form).get(name) : null;
   const showColor = color => { const shown = product.mediaColors.includes(color) ? color : product.mediaColors[0]; for (const gallery of $$('.gallery')) gallery.hidden = gallery.dataset.gallery !== shown; };
-  for (const thumb of $$('.thumb')) thumb.addEventListener('click', () => { const gallery = thumb.closest('.gallery'), main = $('.main img', gallery); main.src = thumb.dataset.src; main.alt = thumb.dataset.alt; $$('.thumb', gallery).forEach(t => t.setAttribute('aria-pressed', String(t === thumb))); });
+  for (const thumb of $$('.thumb')) thumb.addEventListener('click', () => { const gallery = thumb.closest('.gallery'), main = $('.main img', gallery); if (thumb.dataset.srcset) main.srcset = thumb.dataset.srcset; else main.removeAttribute('srcset'); main.src = thumb.dataset.src; main.alt = thumb.dataset.alt; $$('.thumb', gallery).forEach(t => t.setAttribute('aria-pressed', String(t === thumb))); });
   // Keep the same view when the colour changes.
   const syncView = () => { const current = $('.gallery:not([hidden])'); if (!current) return; const view = sessionStorage.getItem('hy-view'); const thumb = view && $(`.thumb[data-view="${view}"]`, current); if (thumb) thumb.click(); };
   document.addEventListener('click', event => { const thumb = event.target.closest('.thumb'); if (thumb && event.isTrusted) sessionStorage.setItem('hy-view', thumb.dataset.view); });
@@ -131,6 +131,22 @@ if (page === 'product') {
     message.replaceChildren(`Added. ${total} in your bag. `, el('a', { href: '/bag.html' }, 'View bag'));
   });
   document.addEventListener('hy:status', event => { state = event.detail; render(); }); render();
+
+  // 3D inspection: three.js and the model load only after the button is pressed.
+  const view3d = $('#view3d'), viewer = $('#viewer');
+  if (view3d && viewer) {
+    let close = null;
+    const shut = () => { close?.(); close = null; viewer.hidden = true; showColor(chosen('color')); view3d.hidden = false; view3d.focus(); };
+    view3d.addEventListener('click', async () => {
+      const colors = view3d.dataset.modelColors.split(' '), color = colors.includes(chosen('color')) ? chosen('color') : colors[0];
+      view3d.hidden = true; $$('.gallery').forEach(g => { g.hidden = true; }); viewer.hidden = false;
+      const stage = $('#viewer-stage'); stage.replaceChildren(el('p', { className: 'viewer-loading' }, 'Loading 3D model…'));
+      try { const { open } = await import('/js/viewer.js'); close = await open(stage, view3d.dataset.model.replace('{color}', color), { label: `${product.name} in ${color}`, onClose: () => { close = null; shut(); } }); }
+      catch { stage.replaceChildren(el('p', { className: 'viewer-loading' }, 'The 3D view could not load on this device. The images show every side.')); }
+    });
+    $('#viewer-close').addEventListener('click', shut);
+    form.addEventListener('change', event => { if (event.target.name === 'color' && !viewer.hidden) { shut(); view3d.click(); } });
+  }
 }
 
 // ---------- bag ----------
@@ -147,7 +163,7 @@ if (page === 'bag') {
       const quantity = el('input', { type: 'number', min: 1, max: variant?.available ?? state.limits?.maxLineQuantity ?? 10, value: line.quantity, ariaLabel: `Quantity, ${product?.name || 'item'}` });
       quantity.addEventListener('change', () => { bag.set(line.variantId, Math.max(1, Math.min(Number(quantity.max) || 10, parseInt(quantity.value, 10) || 1))); render(); });
       const remove = el('button', { type: 'button', className: 'link' }, 'Remove'); remove.addEventListener('click', () => { bag.set(line.variantId, 0); render(); });
-      const img = el('img', { src: product ? product.image.replace(/\/[a-z]+-([a-z-]+\.\w+)$/, `/${color}-$1`) : '', alt: '', width: 96, height: 120 });
+      const img = el('img', { src: product ? product.image.replace(/\/[a-z]+-([\w-]+\.\w+)$/, `/${color}-$1`) : '', alt: '', width: 96, height: 120 });
       list.append(el('li', { className: 'bag-line' }, el('span', { className: 'tile' }, img),
         el('div', {}, el('h2', {}, el('a', { href: product ? `/product/${product.slug}.html` : '/shop.html' }, (product?.name || 'Unavailable item') + (fit !== '-' ? ` — ${fit}` : ''))), el('p', {}, `${title(color)} · ${size}`),
           el('p', {}, !available ? (variant && !variant.madeToOrder ? `Only ${variant.available} available. Lower the quantity or remove this line.` : 'No longer available. Remove this line to check out.') : variant.madeToOrder ? `Made to order: about ${offer.leadTimeDays} days, then shipping.` : 'Ready to ship.'),
@@ -217,7 +233,15 @@ if (page === 'bulk') {
     $('select', product).addEventListener('change', fill); fill(); holder.append(row); sum();
   }
   const readLines = () => $$('.bulk-line', holder).map(row => { const [productId, ...rest] = $$('select', row).map(s => s.value), p = products.find(x => x.id === productId); const fit = p.fits.length ? rest.shift() : null; return { productId, fit, color: rest[0], size: rest[1], quantity: parseInt($('input', row).value, 10) }; });
-  const sum = () => { const units = readLines().reduce((n, l) => n + (l.quantity > 0 ? l.quantity : 0), 0); total.textContent = `${units} ${units === 1 ? 'unit' : 'units'} across ${$$('.bulk-line', holder).length} ${$$('.bulk-line', holder).length === 1 ? 'line' : 'lines'}`; };
+  const tiers = {};
+  status().then(state => { for (const [id, offer] of Object.entries(state.offers)) if (offer.bulkTiers?.length) tiers[id] = offer.bulkTiers; sum(); });
+  const tierFor = (productId, units) => (tiers[productId] || []).filter(t => units >= t.minUnits).sort((a, b) => b.minUnits - a.minUnits)[0];
+  const sum = () => { const lines = readLines(), units = lines.reduce((n, l) => n + (l.quantity > 0 ? l.quantity : 0), 0);
+    // Quantity pricing counts all units of the same product across colours and sizes.
+    const perProduct = {}; for (const l of lines) if (l.quantity > 0) perProduct[l.productId] = (perProduct[l.productId] || 0) + l.quantity;
+    let estimate = 0, priced = true; for (const [id, n] of Object.entries(perProduct)) { const tier = tierFor(id, n); if (tier) estimate += tier.unitCents * n; else priced = false; }
+    $$('.bulk-line', holder).forEach((row, i) => { const l = lines[i], have = l ? perProduct[l.productId] || 0 : 0, tier = l && tierFor(l.productId, have), next = l && (tiers[l.productId] || []).find(t => t.minUnits > have), note = $('.tier-note', row) || row.appendChild(el('p', { className: 'tier-note' })); note.textContent = tier ? `${money(tier.unitCents)} each at ${tier.minUnits}+ units` + (next ? ` · ${money(next.unitCents)} at ${next.minUnits}+` : '') : next ? `Quantity pricing from ${next.minUnits} units: ${money(next.unitCents)} each` : ''; });
+    $('#bulk-estimate').textContent = Object.keys(perProduct).length && priced ? `Estimated ${money(estimate)} before shipping and tax. The quote confirms the final price.` : ''; total.textContent = `${units} ${units === 1 ? 'unit' : 'units'} across ${$$('.bulk-line', holder).length} ${$$('.bulk-line', holder).length === 1 ? 'line' : 'lines'}`; };
   holder.addEventListener('input', sum); $('#bulk-add').addEventListener('click', () => addLine());
   addLine(new URLSearchParams(location.search).get('product'));
   form.addEventListener('submit', async event => {
@@ -241,19 +265,20 @@ if (page === 'admin') {
     const [{ data, ok }, cat] = await Promise.all([call('overview'), catalog()]);
     if (!ok) { problem.textContent = data.error || 'That token was not accepted.'; return; }
     login.hidden = true; root.hidden = false;
-    const offers = el('table', {}, el('thead', {}, el('tr', {}, ...['Product', 'State', 'Price (cents)', 'Lead days', 'Fits', 'Colours', 'Sizes', ''].map(h => el('th', {}, h)))), el('tbody', {}, ...cat.products.map(p => {
+    const offers = el('table', {}, el('thead', {}, el('tr', {}, ...['Product', 'State', 'Price (cents)', 'Lead days', 'Fits', 'Colours', 'Sizes', 'Bulk pricing', ''].map(h => el('th', {}, h)))), el('tbody', {}, ...cat.products.map(p => {
       const o = data.offers[p.id] || { state: 'review', fits: [], colors: [], sizes: [] }, row = el('tr', {}), state = el('select', {}, ...['review', 'inquiry', 'made-to-order', 'in-stock'].map(s => el('option', { value: s, selected: s === o.state }, s)));
       const price = el('input', { type: 'number', min: 0, value: o.priceCents ?? '' }), lead = el('input', { type: 'number', min: 0, value: o.leadTimeDays ?? '' }), note = el('span');
+      const tiersInput = el('input', { placeholder: 'units:cents, …', title: 'Quantity pricing for bulk requests, e.g. 24:3000, 100:2600 (24+ units at $30.00, 100+ at $26.00)', value: (o.bulkTiers || []).map(t => `${t.minUnits}:${t.unitCents}`).join(', ') });
       const save = el('button', { className: 'button', type: 'button' }, 'Save');
-      save.addEventListener('click', async () => { const picked = name => $$(`input[name=${name}]:checked`, row).map(i => i.value); const r = await call('offer', { productId: p.id, state: state.value, priceCents: price.value === '' ? null : Number(price.value), leadTimeDays: lead.value === '' ? null : Number(lead.value), fits: picked('fits'), colors: picked('colors'), sizes: picked('sizes') }); note.textContent = r.ok ? ' Saved' : ' ' + r.data.error; if (r.ok) render(); });
-      row.append(el('td', {}, p.name), el('td', {}, state), el('td', {}, price), el('td', {}, lead), el('td', {}, checks('fits', p.fits, o.fits || [])), el('td', {}, checks('colors', p.colors, o.colors || [])), el('td', {}, checks('sizes', p.sizes, o.sizes || [])), el('td', {}, save, note)); return row; })));
+      save.addEventListener('click', async () => { const picked = name => $$(`input[name=${name}]:checked`, row).map(i => i.value); const r = await call('offer', { productId: p.id, state: state.value, priceCents: price.value === '' ? null : Number(price.value), leadTimeDays: lead.value === '' ? null : Number(lead.value), fits: picked('fits'), colors: picked('colors'), sizes: picked('sizes'), bulkTiers: tiersInput.value.split(',').map(t => t.trim()).filter(Boolean).map(t => { const [minUnits, unitCents] = t.split(':').map(Number); return { minUnits, unitCents }; }) }); note.textContent = r.ok ? ' Saved' : ' ' + r.data.error; if (r.ok) render(); });
+      row.append(el('td', {}, p.name), el('td', {}, state), el('td', {}, price), el('td', {}, lead), el('td', {}, checks('fits', p.fits, o.fits || [])), el('td', {}, checks('colors', p.colors, o.colors || [])), el('td', {}, checks('sizes', p.sizes, o.sizes || [])), el('td', {}, tiersInput), el('td', {}, save, note)); return row; })));
     const stockRows = []; for (const p of cat.products) { const o = data.offers[p.id]; if (o?.state !== 'in-stock') continue; for (const fit of p.fits.length ? o.fits : ['-']) for (const color of o.colors) for (const size of o.sizes) { const id = [p.id, fit, color, size].join(':'), record = data.stock[id] || { onHand: 0, reserved: 0 }, input = el('input', { type: 'number', min: 0, value: record.onHand }), save = el('button', { className: 'button', type: 'button' }, 'Set'); save.addEventListener('click', async () => { await call('stock', { variantId: id, onHand: Number(input.value) }); render(); }); stockRows.push(el('tr', {}, el('td', {}, `${p.name}${fit !== '-' ? ' — ' + fit : ''}, ${color}, ${size}`), el('td', {}, input), el('td', {}, String(record.reserved)), el('td', {}, save))); } }
     const orders = data.orders.map(o => { const cells = [o.id, o.createdAt.slice(0, 16).replace('T', ' '), o.status + (o.mode === 'test' ? ' (test)' : '') + (o.review ? ' — REVIEW: ' + o.review : ''), o.email, o.lines.map(l => `${l.quantity} × ${l.name}, ${l.color}, ${l.size}`).join('; '), money(o.subtotalCents + o.shippingCents)].map(c => el('td', {}, c)); const action = el('td', {}); if (o.status === 'paid') { const carrier = el('input', { placeholder: 'Carrier' }), tracking = el('input', { placeholder: 'Tracking' }), ship = el('button', { className: 'button', type: 'button' }, 'Mark shipped'); ship.addEventListener('click', async () => { await call('order', { id: o.id, action: 'fulfil', carrier: carrier.value, tracking: tracking.value }); render(); }); action.append(carrier, tracking, ship); } else if (o.shipment) action.append(`${o.shipment.carrier} ${o.shipment.tracking}`); return el('tr', {}, ...cells, action); });
     const quotes = data.quotes.map(q => { const status = el('select', {}, ...['new', 'answered', 'closed'].map(s => el('option', { value: s, selected: s === q.status }, s))); status.addEventListener('change', () => call('quote', { id: q.id, status: status.value })); return el('tr', {}, ...[q.id, q.createdAt.slice(0, 10), `${q.name} <${q.email}>${q.company ? ', ' + q.company : ''}`, q.destination, q.timeline, q.lines.map(l => `${l.quantity} × ${l.name}, ${l.color}, ${l.size}`).join('; ') + (q.notes ? ` — ${q.notes}` : '')].map(c => el('td', {}, c)), el('td', {}, status)); });
     const table = (heads, rows, none) => rows.length ? el('div', { className: 'table-wrap' }, el('table', {}, el('thead', {}, el('tr', {}, ...heads.map(h => el('th', {}, h)))), el('tbody', {}, ...rows))) : el('p', { className: 'empty' }, none);
     root.replaceChildren(el('div', { className: 'admin-grid' },
       el('section', {}, el('h2', {}, 'Launch checks'), el('p', {}, `Site mode: ${data.mode}. Payment: ${data.configuration.provider || 'not connected'} (${data.configuration.mode}). Order routing: ${data.configuration.routed ? 'configured' : 'not configured'}. Storage: ${data.store}.`), data.configuration.reasons.length ? el('ul', {}, ...data.configuration.reasons.map(r => el('li', {}, r))) : el('p', {}, 'Checkout is open.')),
-      el('section', {}, el('h2', {}, 'Offers'), el('p', {}, 'A product can be bought only when its state is in-stock or made-to-order, with a price and the fits, colours and sizes ticked.'), el('div', { className: 'table-wrap' }, offers)),
+      el('section', {}, el('h2', {}, 'Offers'), el('p', {}, 'A product can be bought only when its state is in-stock or made-to-order, with a price and the fits, colours and sizes ticked. Bulk pricing (optional) is shown on the bulk page as an estimate: units:cents per tier, each tier cheaper than the last.'), el('div', { className: 'table-wrap' }, offers)),
       el('section', {}, el('h2', {}, 'Stock'), table(['Variant', 'On hand', 'Held in checkout', ''], stockRows, 'No in-stock offers yet.')),
       el('section', {}, el('h2', {}, 'Orders'), table(['Order', 'Placed', 'Status', 'Email', 'Items', 'Total', 'Shipment'], orders, 'No orders yet.')),
       el('section', {}, el('h2', {}, 'Bulk requests'), table(['Request', 'Date', 'From', 'Ship to', 'Timeline', 'Lines', 'Status'], quotes, 'No bulk requests yet.'))));

@@ -1,3 +1,4 @@
 .data/
 node_modules/
 .netlify/
+_verify/

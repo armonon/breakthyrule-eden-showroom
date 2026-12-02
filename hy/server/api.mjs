@@ -61,7 +61,7 @@ export function createApi({ catalog, store, env = {}, fetchImpl = globalThis.fet
     for (const product of catalog.products) {
       const offer = allOffers[product.id] || { state: 'review' };
       if (live && !product.published) continue;
-      const entry = { state: offer.state, priceCents: purchasable(offer) ? offer.priceCents : null, leadTimeDays: offer.state === 'made-to-order' ? offer.leadTimeDays ?? null : null, variants: {} };
+      const entry = { state: offer.state, bulkTiers: offer.state !== 'review' && offer.bulkTiers?.length ? offer.bulkTiers : null, priceCents: purchasable(offer) ? offer.priceCents : null, leadTimeDays: offer.state === 'made-to-order' ? offer.leadTimeDays ?? null : null, variants: {} };
       if (purchasable(offer)) for (const v of variantsOf(product, offer)) entry.variants[v.id] = offer.state === 'made-to-order' ? { available: null, madeToOrder: true } : { available: availableUnits(allStock[v.id]) };
       view[product.id] = entry;
     }
@@ -134,6 +134,7 @@ export function createApi({ catalog, store, env = {}, fetchImpl = globalThis.fet
       else { const link = await squareLink(order, returnUrl); order.square = { orderId: link.orderId, linkId: link.id }; url = link.url; await store.update('square/' + link.orderId, () => ({ orderId: id })); }
     } catch (error) { await settle(priced.lines, false); return fail(502, 'payment_unavailable', 'The payment provider could not start checkout. Nothing was charged.'); }
     await store.update('orders/' + id, () => order);
+    await store.update('pending', current => ({ ...(current || {}), [id]: order.createdAt }));
     const result = { orderId: id, url }; await store.update('idem/' + sha256(body.idempotencyKey), () => result);
     return json(result);
   }
@@ -153,6 +154,7 @@ export function createApi({ catalog, store, env = {}, fetchImpl = globalThis.fet
   async function finish(id, outcome, detail = {}) {
     let changed = null;
     await store.update('orders/' + id, order => { if (!order || order.status !== 'pending') return undefined; changed = { ...order, ...detail, status: outcome, history: [...order.history, { status: outcome, at: new Date(now()).toISOString() }] }; return changed; });
+    await store.update('pending', current => { if (!current?.[id]) return undefined; const next = { ...current }; delete next[id]; return next; });
     if (!changed) return null;
     await settle(changed.lines, outcome === 'paid');
     if (outcome === 'paid') {
@@ -164,7 +166,9 @@ export function createApi({ catalog, store, env = {}, fetchImpl = globalThis.fet
   }
 
   async function sweepExpired() {
-    for (const key of (await store.list('orders/')).slice(-40)) { const order = await store.get(key); if (order?.status === 'pending' && now() - Date.parse(order.createdAt) > HOLD_MINUTES * 60000) { await finish(order.id, 'expired'); return; } }
+    // Only orders still waiting for payment are listed in "pending", so this stays cheap however many orders exist.
+    const pending = await store.get('pending') || {};
+    for (const [id, createdAt] of Object.entries(pending)) if (now() - Date.parse(createdAt) > HOLD_MINUTES * 60000) { await finish(id, 'expired'); return; }
   }
 
   async function customerOrder(id, key) {
@@ -216,9 +220,12 @@ export function createApi({ catalog, store, env = {}, fetchImpl = globalThis.fet
     const hour = Math.floor(now() / 3600000), client = sha256((request.headers.get('x-nf-client-connection-ip') || request.headers.get('x-forwarded-for') || 'local') + hour).slice(0, 24);
     let limited = false; await store.update('rate/quote/' + client, n => { if ((n || 0) >= 10) { limited = true; return undefined; } return (n || 0) + 1; });
     if (limited) return fail(429, 'rate_limited', 'Too many requests. Try again later.');
-    const id = orderId('HYQ'), record = { id, createdAt: new Date(now()).toISOString(), status: 'new', name, email: body.email, company: text(body.company, 160), destination, timeline, notes: text(body.notes, 2000), lines, units: lines.reduce((s, l) => s + l.quantity, 0) };
+    const allOffers = await offers(), units = {};
+    for (const l of lines) units[l.productId] = (units[l.productId] || 0) + l.quantity;
+    let estimateCents = 0; for (const [productId, n] of Object.entries(units)) { const tier = (allOffers[productId]?.bulkTiers || []).filter(t => n >= t.minUnits).pop(); if (!tier) { estimateCents = null; break; } estimateCents += tier.unitCents * n; }
+    const id = orderId('HYQ'), record = { id, estimateCents, createdAt: new Date(now()).toISOString(), status: 'new', name, email: body.email, company: text(body.company, 160), destination, timeline, notes: text(body.notes, 2000), lines, units: lines.reduce((s, l) => s + l.quantity, 0) };
     await store.update('quotes/' + id, () => record);
-    const sent = await notify('quote', `hy bulk request ${id} — ${record.units} units`, [`Bulk request ${id}`, `${name} <${body.email}>${record.company ? `, ${record.company}` : ''}`, `Ship to: ${destination}`, `Timeline: ${timeline || 'not given'}`, '', ...lines.map(l => `${l.quantity} × ${l.name}, ${l.color}, ${l.size}`), record.notes ? `\nNotes: ${record.notes}` : ''].filter(Boolean));
+    const sent = await notify('quote', `hy bulk request ${id} — ${record.units} units`, [`Bulk request ${id}`, `${name} <${body.email}>${record.company ? `, ${record.company}` : ''}`, `Ship to: ${destination}`, `Timeline: ${timeline || 'not given'}`, record.estimateCents != null ? `Estimate from quantity pricing: ${money(record.estimateCents)} before shipping and tax` : '', '', ...lines.map(l => `${l.quantity} × ${l.name}, ${l.color}, ${l.size}`), record.notes ? `\nNotes: ${record.notes}` : ''].filter(Boolean));
     await store.update('quotes/' + id, q => ({ ...q, notifications: sent }));
     return json({ quoteId: id, received: true, routed: sent.some(s => s.channel !== 'email-customer' && s.ok), units: record.units });
   }
@@ -231,14 +238,21 @@ export function createApi({ catalog, store, env = {}, fetchImpl = globalThis.fet
   }
   async function admin(path, request) {
     if (!authorised(request)) return fail(401, 'unauthorised', 'Sign in again.');
-    const records = async prefix => (await Promise.all((await store.list(prefix)).slice(-200).map(k => store.get(k)))).filter(Boolean).reverse();
+    const records = async prefix => (await Promise.all((await store.list(prefix)).map(k => store.get(k)))).filter(Boolean).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 200);
     if (request.method === 'GET' && path === 'overview') return json({ configuration: configuration(), mode: live ? 'live' : 'review', store: store.kind, offers: await offers(), stock: await stock(), orders: (await records('orders/')).map(({ keyHash, ...o }) => o), quotes: await records('quotes/') });
     const body = await readJson(request); if (request.method !== 'POST' || !body) return fail(400, 'invalid_request', 'The request could not be read.');
     if (path === 'offer') {
       const product = products.get(body.productId); if (!product) return fail(400, 'invalid_request', 'Unknown product.');
       if (!OFFER_STATES.includes(body.state)) return fail(400, 'invalid_request', 'Unknown offer state.');
       const pick = (given, allowed) => Array.isArray(given) ? allowed.filter(v => given.includes(v)) : [];
-      const offer = { state: body.state, priceCents: body.priceCents == null ? null : cents(body.priceCents), leadTimeDays: body.leadTimeDays == null ? null : cents(body.leadTimeDays), fits: pick(body.fits, product.fits.map(f => f.name)), colors: pick(body.colors, product.colors), sizes: pick(body.sizes, product.sizes), updatedAt: new Date(now()).toISOString() };
+      const offer = { state: body.state, priceCents: body.priceCents == null ? null : cents(body.priceCents), leadTimeDays: body.leadTimeDays == null ? null : cents(body.leadTimeDays), fits: pick(body.fits, product.fits.map(f => f.name)), colors: pick(body.colors, product.colors), sizes: pick(body.sizes, product.sizes), bulkTiers: [], updatedAt: new Date(now()).toISOString() };
+      // Approved quantity pricing for bulk requests: [{ minUnits, unitCents }], each tier cheaper than the one before.
+      if (body.bulkTiers != null) {
+        if (!Array.isArray(body.bulkTiers) || body.bulkTiers.length > 8) return fail(400, 'invalid_request', 'Quantity pricing must be a list of up to 8 tiers.');
+        const tiers = body.bulkTiers.map(t => ({ minUnits: cents(t?.minUnits), unitCents: cents(t?.unitCents) })).sort((a, b) => a.minUnits - b.minUnits);
+        if (tiers.some((t, i) => !t.minUnits || t.minUnits < 2 || !t.unitCents || i && (t.minUnits === tiers[i - 1].minUnits || t.unitCents >= tiers[i - 1].unitCents))) return fail(400, 'invalid_request', 'Each quantity tier needs a minimum of 2 or more units and a lower unit price than the tier before it.');
+        offer.bulkTiers = tiers;
+      }
       if (['in-stock', 'made-to-order'].includes(offer.state)) {
         if (!offer.priceCents) return fail(400, 'invalid_request', 'A purchasable offer needs a price.');
         if (offer.state === 'made-to-order' && !offer.leadTimeDays) return fail(400, 'invalid_request', 'A made-to-order offer needs a lead time in days.');

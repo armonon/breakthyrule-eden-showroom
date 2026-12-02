@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const outRoot = join(root, 'hy');
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.glb': 'model/gltf-binary', '.webp': 'image/webp', '.png': 'image/png', '.wasm': 'application/wasm', '.jpg': 'image/jpeg' };
-const only = process.argv[2] || '';
+const only = process.argv[2] || '', extra = process.argv[3] || '';
 let chrome, finish;
 const finished = new Promise(resolvePromise => { finish = resolvePromise; });
 
@@ -38,7 +38,7 @@ const server = createServer((req, res) => {
 
 server.listen(0, '127.0.0.1', () => {
   const { port } = server.address();
-  const page = `http://127.0.0.1:${port}/tools/hy/render.html${only ? `?only=${encodeURIComponent(only)}` : ''}`;
+  const page = `http://127.0.0.1:${port}/tools/hy/render.html?only=${encodeURIComponent(only)}${extra ? '&' + extra : ''}`;
   console.log('rendering via', page);
   chrome = spawn(process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', ['--headless=new', `--user-data-dir=${mkdtempSync(join(tmpdir(), 'hy-render-'))}`, '--no-first-run', '--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--window-size=900,1100', page], { stdio: 'ignore' });
 });

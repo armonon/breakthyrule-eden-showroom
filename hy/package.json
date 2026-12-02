@@ -6,7 +6,8 @@
   "scripts": {
     "build": "node build.mjs",
     "dev": "node server/dev.mjs --seed",
-    "test": "node --test server/api.test.mjs"
+    "test": "node build.mjs && node --test server/api.test.mjs server/site.test.mjs",
+    "e2e": "node build.mjs && node server/e2e.mjs"
   },
   "dependencies": { "@netlify/blobs": "^11.1.9" }
 }
