@@ -1,1 +1,59 @@
-{"version":1,"files":{},"hashes":{}}
+{
+ "version": 1,
+ "files": {
+  "eden.welcome": [
+   "eden/eden.welcome-0.mp3",
+   "eden/eden.welcome-1.mp3",
+   "eden/eden.welcome-2.mp3"
+  ],
+  "eden.welcomeBack": [
+   "eden/eden.welcomeBack-0.mp3",
+   "eden/eden.welcomeBack-1.mp3",
+   "eden/eden.welcomeBack-2.mp3"
+  ],
+  "hype.go": [
+   "hype/hype.go-0.mp3",
+   "hype/hype.go-1.mp3",
+   "hype/hype.go-2.mp3",
+   "hype/hype.go-3.mp3"
+  ],
+  "hype.multi5": [
+   "hype/hype.multi5-0.mp3",
+   "hype/hype.multi5-1.mp3",
+   "hype/hype.multi5-2.mp3"
+  ],
+  "bc.spot.zombie": [
+   "broadcast/bc.spot.zombie-0.mp3",
+   "broadcast/bc.spot.zombie-1.mp3",
+   "broadcast/bc.spot.zombie-2.mp3",
+   "broadcast/bc.spot.zombie-3.mp3"
+  ],
+  "bc.dir.behind": [
+   "broadcast/bc.dir.behind-0.mp3",
+   "broadcast/bc.dir.behind-1.mp3",
+   "broadcast/bc.dir.behind-2.mp3"
+  ]
+ },
+ "hashes": {
+  "eden/eden.welcome-0.mp3": "a621aa3c8b9c0809",
+  "eden/eden.welcome-1.mp3": "98b59a0a409282c3",
+  "eden/eden.welcome-2.mp3": "6a912ccf55f7048a",
+  "eden/eden.welcomeBack-0.mp3": "b213fade21d1d711",
+  "eden/eden.welcomeBack-1.mp3": "5fd1c550fa041af8",
+  "eden/eden.welcomeBack-2.mp3": "dc3407e0b3ed5670",
+  "hype/hype.go-0.mp3": "de9652a20d639559",
+  "hype/hype.go-1.mp3": "4070c59eb5d0f94a",
+  "hype/hype.go-2.mp3": "8060bc22b0389d00",
+  "hype/hype.go-3.mp3": "c0498280ed93eda8",
+  "hype/hype.multi5-0.mp3": "3c66fe22a3f22f7d",
+  "hype/hype.multi5-1.mp3": "e65cba77b5ff120c",
+  "hype/hype.multi5-2.mp3": "8f53ac9311938fdb",
+  "broadcast/bc.spot.zombie-0.mp3": "056b5c14e487d163",
+  "broadcast/bc.spot.zombie-1.mp3": "8b537e3b36f9f87f",
+  "broadcast/bc.spot.zombie-2.mp3": "439f9532ff018c79",
+  "broadcast/bc.spot.zombie-3.mp3": "8eef3cc5fe18de9d",
+  "broadcast/bc.dir.behind-0.mp3": "43fd8f7b5e7921a6",
+  "broadcast/bc.dir.behind-1.mp3": "8392520ab5969509",
+  "broadcast/bc.dir.behind-2.mp3": "8a14b1bf93994d3e"
+ }
+}

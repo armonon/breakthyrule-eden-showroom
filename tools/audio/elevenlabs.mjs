@@ -72,7 +72,12 @@ async function announcer(){
  const dir=path.join(ROOT,'assets/audio/announcer'),script=await readJson(path.join(dir,'lines.json')),manifest=await readJson(path.join(dir,'manifest.json'),{version:1,files:{},hashes:{}});
  manifest.files??={};manifest.hashes??={};
  let ids={};
- if(!dry){const all=await voices();for(const [slot,v] of Object.entries(script.voices)){const hit=all.find(x=>x.voice_id===v.voice)||all.find(x=>x.name.toLowerCase()===v.voice.toLowerCase())||all.find(x=>x.name.toLowerCase().startsWith(v.voice.toLowerCase()));
+ // A key without the voices_read permission cannot list voices: voice ids are then used as written, and the
+ // ElevenLabs default voices are known by name.
+ const KNOWN={brian:'nPczCjzI2devNBz1zQrb',alice:'Xb7hH8MSUJpSbSDYk0k2',adam:'pNInz6obpgDQGcFmaJgB',bill:'pqHfZKP75CvOlQylNhV4',charlotte:'XB0fDUnXU5powFPYEZXQ',sarah:'EXAVITQu4vr4xnSDxMaL',matilda:'XrExE9yKIg1WjnnlVkGx'};
+ if(!dry){let all=null;try{all=await voices();}catch(e){if(!/voices_read/.test(e.body||''))throw e;console.warn('This key cannot list voices (no voices_read permission); using voice ids as written.');}
+  if(!all)for(const [slot,v] of Object.entries(script.voices)){ids[slot]=KNOWN[v.voice.toLowerCase()]||(/^[A-Za-z0-9]{18,}$/.test(v.voice)?v.voice:null);if(!ids[slot]){console.error(`Voice "${v.voice}" (${slot}): give its voice id in lines.json, or use a key with the voices_read permission.`);process.exit(1);}}
+  else for(const [slot,v] of Object.entries(script.voices)){const hit=all.find(x=>x.voice_id===v.voice)||all.find(x=>x.name.toLowerCase()===v.voice.toLowerCase())||all.find(x=>x.name.toLowerCase().startsWith(v.voice.toLowerCase()));
    if(!hit){console.error(`Voice "${v.voice}" (${slot}) is not in your account. Add it to My Voices on elevenlabs.io, or set another one in lines.json. You have:\n  `+all.map(x=>x.name).join('\n  '));process.exit(1);}
    ids[slot]=hit.voice_id;console.log(`${slot}: ${hit.name}`);}}
  const state={};let chars=0,todo=0;

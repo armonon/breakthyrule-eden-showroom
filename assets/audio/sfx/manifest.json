@@ -1,1 +1,13 @@
-{"version":1,"groups":{},"hashes":{}}
+{
+ "version": 1,
+ "groups": {
+  "zombie-moan": [
+   "zombie-moan-0.mp3",
+   "zombie-moan-1.mp3"
+  ]
+ },
+ "hashes": {
+  "zombie-moan-0.mp3": "680867a3c50fff6a",
+  "zombie-moan-1.mp3": "4d3af5b848a49964"
+ }
+}
