@@ -208,6 +208,8 @@ ul.sparks.all li{background:var(--card);border:1px solid var(--line);border-top:
 ul.sparks.all .from{display:block;font-size:.84rem;margin-top:6px}
 .search input{width:100%;font-size:1.1rem;padding:12px 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
 .results{list-style:none;padding:0} .results li{padding:10px 0;border-bottom:1px solid var(--line)}
+.results li.rgroup{border-bottom:0;padding:22px 0 2px}.results li.rgroup h2{margin:0;font-size:1.15rem}.results li.rgroup .muted{font:500 .85rem var(--sans)}
+.results mark{background:color-mix(in srgb,var(--accent) 30%,transparent);color:inherit;border-radius:3px;padding:0 1px}
 .results .k{font:600 .72rem var(--sans);text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-right:6px}
 .path{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:2px 20px 14px;margin:16px 0}
 .path h2{margin-top:.8em} .steps li{margin-bottom:.7em}
@@ -259,3 +261,19 @@ section h2{margin:1.6em 0 .6em}
 .timeline li>a,.steps li>a:first-child,table.rl td>a:first-child{font-family:var(--serif);font-weight:600;text-decoration:none;font-size:1.04rem}
 .timeline li>a:hover,.steps li>a:first-child:hover,table.rl td>a:first-child:hover{text-decoration:underline}
 .timeline li{gap:2px}
+
+/* read next */
+.read-next{margin-top:32px}
+.rn-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.rn{display:flex;flex-direction:column;gap:4px;padding:14px 16px;border:1px solid var(--line);border-left:5px solid hsl(var(--h) 52% 45%);border-radius:14px;background:var(--card);color:var(--ink);text-decoration:none}
+.rn:hover,.rn:focus-visible{border-color:hsl(var(--h) 52% 45%)}
+.rn .rk{font:600 .72rem var(--sans);text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.rn b{font-family:var(--serif);font-size:1.08rem}.rn .muted{font-size:.88rem}
+.back-book{text-align:center;margin:10px 0}
+
+/* today's hook */
+.hook{margin:14px 0 4px;max-width:46rem}
+.hook a{display:block;color:var(--ink);text-decoration:none;font:italic 400 1.18rem/1.45 var(--serif)}
+.hook a:hover .ht,.hook a:focus-visible .ht{text-decoration:underline;text-underline-offset:3px}
+.hook .hk{display:block;font:600 .72rem var(--sans);font-style:normal;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);margin-bottom:2px}
+.hook .hb{font:500 .9rem var(--sans);font-style:normal;color:var(--muted);white-space:nowrap}
