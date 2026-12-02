@@ -181,6 +181,15 @@
     svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up);
     svg.addEventListener('click', function (e) { if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; } }, true);
     svg.addEventListener('touchmove', function (e) { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+    /* the numbered branch key under the tree on phones */
+    document.querySelectorAll('.tree-key button').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var l = svg.querySelector('.limb-link[data-branch="' + btn.getAttribute('data-branch') + '"]');
+        if (!l) return;
+        focusBranch(l);
+        var st = svg.closest('.tree-stage'); if (st && st.scrollIntoView) st.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+      });
+    });
   })();
 
   /* ---------- spark of the day ---------- */
@@ -190,7 +199,14 @@
     var day = Math.floor(Date.now() / 864e5), i = sparks.length ? day % sparks.length : 0;
     var show = function () { var s = sparks[i]; if (!s) return; sbox.innerHTML = '<b>' + esc(s.t) + '</b>' + esc(s.h) + ' <a href="' + esc(s.u) + '">— ' + esc(s.b) + '</a>'; };
     show();
-    document.getElementById('nextSpark').addEventListener('click', function () { i = Math.floor(Math.random() * sparks.length); show(); });
+    var full = null;
+    var pick = function () { var j; do { j = Math.floor(Math.random() * sparks.length); } while (sparks.length > 1 && j === i); i = j; show(); };
+    document.getElementById('nextSpark').addEventListener('click', function () {
+      // the day's list is small; the whole list loads only the first time someone asks for another
+      if (full || !sbox.getAttribute('data-all') || !window.fetch) return pick();
+      full = fetch(sbox.getAttribute('data-all')).then(function (r) { return r.json(); })
+        .then(function (all) { if (all && all.length) { sparks = all; } pick(); }, pick);
+    });
   }
 
   /* ---------- sparks filter ---------- */
