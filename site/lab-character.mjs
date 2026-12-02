@@ -1,0 +1,211 @@
+// Your Eden character in the Garment Lab.
+// Loads the showroom's character system (the same scripts showroom.html uses), finds the visitor's saved character
+// (the creator stores it in localStorage), builds it with GardenCharacter, and can pose it for a cloth fitting:
+// arms swung out to Form Studio's fitting A-pose, rotated into Form's frame (Z up, facing -Y, centred) and its skin
+// baked into a static mesh the cloth solver can collide with.
+const SCRIPTS = ['/movement-state.js', '/assets/character-human-base.js', '/assets/character-human-full.js', '/assets/character-human-assets.js',
+  '/character-details.js', '/character-human-proxies.js', '/character-anim.js', '/character-motion.js', '/character-rocketbox.js',
+  '/character-recipe.js', '/character-wardrobe.js', '/character-look.js', '/character-ara.js', '/character-model.js'];
+const FORM_ARM_ANGLE = 23 * Math.PI / 180; // Form's neutral fitting body: arms ~23° out from vertical.
+export const LOWER_BODY_MATERIALS = /sweatpants|jeans|cargo|trousers|pants|uniform/i;
+let loading = null;
+
+function script(src) {
+  return new Promise((resolve, reject) => {
+    if (document.querySelector(`script[data-lab-character="${src}"]`)) return resolve();
+    const s = document.createElement('script'); s.src = src; s.dataset.labCharacter = src;
+    s.onload = resolve; s.onerror = () => reject(new Error('Character files could not load.')); document.head.append(s);
+  });
+}
+/** The character system, once per page. Scripts must run in order (each registers globals the next uses). */
+export function loadCharacterSystem() {
+  return loading ||= (async () => {
+    if (!window.GardenCharacter) for (const src of SCRIPTS) await script(src);
+    const schema = await window.BTRAra.loadSchema();
+    return { schema, R: window.BTRCharacterRecipe };
+  })().catch(e => { loading = null; throw e; });
+}
+
+/** The newest version-2 character this browser saved (worn into Eden, or a creator draft). */
+export function savedCharacter() {
+  let best = null;
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (!/^eden-character-(draft|worn)-v2-/.test(key)) continue;
+      const e = JSON.parse(localStorage.getItem(key) || 'null');
+      if (e?.appearance?.version === 2 && (!best || (e.at || 0) > best.at)) best = { c: e.appearance, at: e.at || 0 };
+    }
+  } catch {}
+  return best?.c || null;
+}
+
+/** A different real Eden character each time: random body, height, skin and hair, like the creator's Randomize. */
+export function randomCharacter(schema, R) {
+  const a = R.defaults(schema), rnd = (lo, hi) => lo + Math.random() * (hi - lo);
+  for (const [k, s] of Object.entries(schema.numbers)) {
+    if (s.tab === 'body' && s.simple) a[k] = +(k === 'height' ? rnd(.38, Math.min(s.max ?? .58, .58)) : rnd(Math.max(s.min ?? 0, -.7), Math.min(s.max ?? 1, .9))).toFixed(2);
+  }
+  if ('sex' in a) a.sex = Math.random() < .5 ? 0 : 1;
+  for (const [k, s] of Object.entries(schema.choices)) if (s.tab === 'details') { const o = Object.keys(s.options); a[k] = o[Math.floor(Math.random() * o.length)]; }
+  for (const [k, s] of Object.entries(schema.colors || {})) if (s.tab === 'details' && Array.isArray(s.options) && s.options.length) a[k] = s.options[Math.floor(Math.random() * s.options.length)];
+  try { R.validate(schema, a); } catch { return { version: 2, appearance: R.defaults(schema), outfit: {}, metrics: { heightCm: 175 } }; }
+  return { version: 2, name: 'Random model', appearance: a, outfit: {}, metrics: { heightCm: Math.round(rnd(a.sex ? 168 : 156, a.sex ? 196 : 184)) } };
+}
+
+/** Builds the character and resolves once its generated body is in place (not the stand-in). */
+export function buildCharacter(character, { timeout = 90000 } = {}) {
+  return new Promise((resolve, reject) => {
+    const def = { ...character, outfit: {} }; // the Lab dresses the body itself; store wardrobe pieces stay off
+    let model;
+    try { model = window.GardenCharacter.create(window.THREE, def); } catch (e) { reject(e); return; }
+    const timer = setTimeout(() => reject(new Error('Your character took too long to build.')), timeout);
+    model.onCharacterReady = m => { clearTimeout(timer); resolve(m); };
+  });
+}
+
+/**
+ * Poses the model for a fitting and returns it in Form's frame:
+ *  - `stage`: a group holding the live character, rotated and moved into Form space (show it in the scene);
+ *  - `skin`: a static mesh of the posed skin in Form space (for Form's collision field and measurements);
+ *  - `withBottoms`: the skin plus the default trousers, so tops drape over the trousers instead of under them;
+ *  - `height`: metres.
+ */
+export function fitCharacter(T, model) {
+  const root = model.root;
+  model.handle?.motion?.animate?.(0); // idle stance
+  root.updateMatrixWorld(true);
+  const bone = n => model.byName[n];
+  // Straighten the elbows and swing each arm out to Form's A-pose, in world space then back into the bone's frame.
+  for (const side of ['L', 'R']) {
+    const upper = bone('upperarm01.' + side), lower = bone('lowerarm01.' + side), wrist = bone('wrist.' + side);
+    if (!upper || !lower || !wrist) continue;
+    const out = Math.sign(new T.Vector3().setFromMatrixPosition(upper.matrixWorld).x - new T.Vector3().setFromMatrixPosition(root.matrixWorld).x) || (side === 'L' ? 1 : -1);
+    const want = new T.Vector3(out * Math.sin(FORM_ARM_ANGLE), -Math.cos(FORM_ARM_ANGLE), 0).normalize();
+    for (const [b, child] of [[upper, lower], [lower, wrist]]) {
+      root.updateMatrixWorld(true);
+      const a = new T.Vector3().setFromMatrixPosition(b.matrixWorld), c = new T.Vector3().setFromMatrixPosition(child.matrixWorld);
+      const have = c.sub(a).normalize(), turn = new T.Quaternion().setFromUnitVectors(have, want);
+      const parentWorld = new T.Quaternion(); b.parent.getWorldQuaternion(parentWorld);
+      const boneWorld = new T.Quaternion(); b.getWorldQuaternion(boneWorld);
+      b.quaternion.copy(parentWorld.clone().invert().multiply(turn.multiply(boneWorld)));
+    }
+  }
+  root.updateMatrixWorld(true);
+  // Bake the posed skin (CPU skinning) into world space, plus the default trousers for tops to rest over.
+  const meshes = []; root.traverse(n => { if (n.isSkinnedMesh) meshes.push(n); });
+  const skinMesh = meshes.find(n => /^skin$/i.test(n.material?.name || '')) || meshes[0];
+  if (!skinMesh) throw new Error('Your character has no body mesh yet.');
+  const bake = mesh => {
+    mesh.skeleton.update();
+    const src = mesh.geometry, count = src.attributes.position.count, pos = new Float32Array(count * 3), p = new T.Vector3();
+    for (let i = 0; i < count; i++) { mesh.getVertexPosition(i, p); p.applyMatrix4(mesh.matrixWorld); pos[i * 3] = p.x; pos[i * 3 + 1] = p.y; pos[i * 3 + 2] = p.z; }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3)); if (src.index) g.setIndex(src.index.clone());
+    return g;
+  };
+  // Into Form's frame: Y up -> Z up, facing +Z -> facing -Y, centred on the body's own box.
+  const toForm = new T.Matrix4().makeRotationX(Math.PI / 2);
+  const skinGeo = bake(skinMesh); skinGeo.applyMatrix4(toForm); skinGeo.computeBoundingBox();
+  const box = skinGeo.boundingBox.clone(), centre = box.getCenter(new T.Vector3()), place = new T.Matrix4().makeTranslation(-centre.x, -centre.y, -centre.z);
+  skinGeo.applyMatrix4(place); skinGeo.computeBoundingBox();
+  const skin = new T.Mesh(skinGeo, new T.MeshBasicMaterial());
+  const bottoms = new T.Group(); bottoms.add(skin.clone());
+  for (const m of meshes) if (LOWER_BODY_MATERIALS.test(m.material?.name || '')) { const g = bake(m); g.applyMatrix4(toForm); g.applyMatrix4(place); bottoms.add(new T.Mesh(g, new T.MeshBasicMaterial())); }
+  const stage = new T.Group(); stage.add(root);
+  stage.matrixAutoUpdate = false; stage.matrix.copy(place.clone().multiply(toForm)); stage.matrixWorldNeedsUpdate = true;
+  return { stage, skin, withBottoms: bottoms, height: box.max.z - box.min.z };
+}
+
+/** Hides the default trousers when the garment being fitted covers the legs (shorts, trousers, skirt, dress). */
+export function showLowerBody(model, visible) {
+  model.root.traverse(n => { if (n.isMesh && LOWER_BODY_MATERIALS.test(n.material?.name || '')) n.visible = visible; });
+}
+
+/**
+ * Tape-measures the posed body (Form frame, millimetres) for pattern grading. Form's general-purpose estimator counts
+ * the A-posed arms into the torso, so girths are taken from horizontal slices with the arms set apart: points are
+ * split wherever there is a gap across the body and only the central group is measured (convex outline = tape line).
+ */
+export function measureBody(skin, base) {
+  const pos = skin.geometry.attributes.position, n = pos.count, box = skin.geometry.boundingBox;
+  const z0 = box.min.z, H = box.max.z - box.min.z;
+  const slice = (frac, band = .008) => {
+    const z = z0 + H * frac, pts = [];
+    for (let i = 0; i < n; i++) { const pz = pos.getZ(i); if (Math.abs(pz - z) < band) pts.push([pos.getX(i), pos.getY(i)]); }
+    return pts;
+  };
+  const centralGroup = pts => {
+    if (pts.length < 8) return pts;
+    pts.sort((a, b) => a[0] - b[0]);
+    const groups = [[pts[0]]];
+    for (let i = 1; i < pts.length; i++) { if (pts[i][0] - pts[i - 1][0] > .012) groups.push([]); groups.at(-1).push(pts[i]); }
+    return groups.reduce((best, g) => { const cx = Math.abs(g.reduce((s, p) => s + p[0], 0) / g.length); const bx = Math.abs(best.reduce((s, p) => s + p[0], 0) / best.length); return cx < bx || (cx === bx && g.length > best.length) ? g : best; });
+  };
+  const hullPerimeter = pts => {
+    if (pts.length < 3) return 0;
+    const p = [...pts].sort((a, b) => a[0] - b[0] || a[1] - b[1]), cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+    const lower = [], upper = [];
+    for (const q of p) { while (lower.length >= 2 && cross(lower.at(-2), lower.at(-1), q) <= 0) lower.pop(); lower.push(q); }
+    for (const q of p.reverse()) { while (upper.length >= 2 && cross(upper.at(-2), upper.at(-1), q) <= 0) upper.pop(); upper.push(q); }
+    const hull = [...lower.slice(0, -1), ...upper.slice(0, -1)];
+    return hull.reduce((s, q, i) => { const r = hull[(i + 1) % hull.length]; return s + Math.hypot(r[0] - q[0], r[1] - q[1]); }, 0);
+  };
+  // Girth at the widest / narrowest point of a band of heights, like a tailor finding the line.
+  const girth = (from, to, pick) => { let best = null; for (let f = from; f <= to + 1e-9; f += .01) { const g = hullPerimeter(centralGroup(slice(f))); if (g > 0 && (best == null || pick(g, best))) best = g; } return best; };
+  const bust = girth(.70, .75, (a, b) => a > b), waist = girth(.58, .64, (a, b) => a < b), hip = girth(.48, .54, (a, b) => a > b), neck = girth(.86, .89, (a, b) => a < b);
+  // Crotch: the lowest height where the body no longer has a gap between the legs at the centre line.
+  let crotch = .47;
+  for (let f = .36; f <= .54; f += .005) { const c = slice(f, .004).filter(p => Math.abs(p[0]) < .012); if (c.length) { crotch = f; break; } }
+  // Shoulder width: the body's span just under the shoulder tops (deltoids included), less the deltoid padding.
+  let span = 0; for (let f = .80; f <= .825; f += .005) { const pts = slice(f); if (pts.length) { const xs = pts.map(p => p[0]); span = Math.max(span, Math.max(...xs) - Math.min(...xs)); } }
+  const m = { ...base, height: Math.round(H * 1000) };
+  if (span) m.shoulder = Math.round(clampRange(span * 1000 * .9, base.shoulder * .85, base.shoulder * 1.35));
+  const sane = (v, ref, lo = .7, hi = 1.4) => v && v * 1000 > ref * lo && v * 1000 < ref * hi ? Math.round(v * 1000) : ref;
+  m.bust = sane(bust, base.bust); m.waist = sane(waist, base.waist); m.hip = sane(hip, base.hip); m.neck = sane(neck, base.neck, .7, 1.3);
+  m.inseam = Math.round(clampRange(crotch * H * 1000, H * 350, H * 560));
+  return m;
+}
+const clampRange = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+/** Height of the top of the shoulders (body surface at ±13–17 cm from the centre line, head excluded), in metres. */
+export function shoulderTop(object) {
+  let top = -Infinity; const v = new (window.THREE.Vector3)();
+  object.updateMatrixWorld(true);
+  object.traverse(n => {
+    if (!n.isMesh) return; const p = n.geometry.attributes.position;
+    for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(n.matrixWorld); const x = Math.abs(v.x); if (x > .13 && x < .17 && v.z > top) top = v.z; }
+  });
+  return top;
+}
+/** Moves the fitted character (live model, collision meshes and box) up or down by dz metres. */
+export function shiftFit(fit, dz) {
+  if (!dz) return;
+  const seen = new Set();
+  for (const mesh of [fit.skin, ...fit.withBottoms.children]) { if (seen.has(mesh.geometry)) continue; seen.add(mesh.geometry); mesh.geometry.translate(0, 0, dz); mesh.geometry.computeBoundingBox(); }
+  fit.stage.matrix.premultiply(new (window.THREE.Matrix4)().makeTranslation(0, 0, dz)); fit.stage.matrixWorldNeedsUpdate = true;
+}
+
+// The showroom's character creator (the Eden dressing chamber), opened over the Lab. It saves on this device the way
+// "Wear into Eden" does without an account (localStorage eden-character-worn-v2-guest), so the showroom picks the same
+// character up next time; the Lab rebuilds its model when the creator closes with a new character.
+let editor = null;
+function stylesheet(href) {
+  if (document.querySelector(`link[data-lab-character="${href}"]`)) return;
+  const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; l.dataset.labCharacter = href; document.head.append(l);
+}
+export async function openCreator({ onSaved } = {}) {
+  await loadCharacterSystem();
+  stylesheet('/character-creator.css');
+  if (!window.lucide) await script('/assets/lucide.min.js');
+  if (!window.createCharacterEditor) await script('/character-creator.js');
+  if (!editor) {
+    editor = window.createCharacterEditor({ T: window.THREE, stopMoving() {}, draftOwner: () => 'guest', preview: false, save: async () => {} });
+    document.getElementById('character-dialog')?.addEventListener('close', () => {
+      const c = savedCharacter(), key = c && JSON.stringify(c);
+      if (c && key !== editor.lastKey) { editor.lastKey = key; editor.onSaved?.(c); }
+    });
+  }
+  const current = savedCharacter();
+  editor.lastKey = current && JSON.stringify(current); editor.onSaved = onSaved;
+  await editor.open(current);
+}

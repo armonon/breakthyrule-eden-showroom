@@ -18,7 +18,7 @@
  <script defer src="/site/config.js?v=1"></script>
  <script defer src="/site/site.js?v=toolbar-no-account-1"></script>
  <script type="module" src="/site/cart-ui.js?v=accessory-packs-1"></script>
-  <script type="module" src="/site/lab.js?v=made-to-order-1"></script>
+  <script type="module" src="/site/lab.js?v=fitting-room-1"></script>
  <script defer src="/site/ad-breaks.js?v=6"></script>
  <link rel="stylesheet" href="/site/shared-header.css?v=about-1">
  <link rel="stylesheet" href="/site/shared-header-layout.css?v=about-1">
@@ -28,7 +28,8 @@
 <link rel="stylesheet" href="/site/garment-graphics-editor.css?v=2">
 <link rel="stylesheet" href="/site/brand-logo.css?v=night-2">
 <link rel="stylesheet" href="/site/lab-product.css?v=1">
-<link rel="stylesheet" href="/site/lab-make.css?v=1">
+<link rel="stylesheet" href="/site/lab-make.css?v=2">
+<link rel="stylesheet" href="/site/lab-fitting.css?v=1">
 <script type="module" src="/site/product-navigation.mjs?v=1"></script>
 </head>
 <body data-page="lab" class="lab-flow-build" data-base-mode="random" data-lab-step="garment">
@@ -65,6 +66,18 @@
      <p class="stage-note" id="stage-note" hidden></p>
      <div class="print-drag" id="print-drag" hidden aria-hidden="true"></div>
      <div class="print-sides" id="print-sides" aria-label="Your prints"></div>
+     <div class="stage-view" role="group" aria-label="Show"><button type="button" data-stage-view="garment" aria-pressed="true">Garment</button><button type="button" data-stage-view="model" aria-pressed="false">On your model</button></div>
+     <div class="stage-model" id="stage-model" hidden>
+      <div class="stage-model-bar">
+       <select id="stage-model-select" aria-label="Model"><option value="yours">Your model</option><option value="random">Random model</option><option value="standard">Studio fit model</option></select>
+       <button type="button" id="stage-model-reroll" title="Another random model">New random</button>
+       <button type="button" id="stage-model-edit" title="Open the dressing chamber">Edit character</button>
+      </div>
+      <p class="stage-model-label" id="stage-model-label"></p>
+      <div class="stage-model-3d" id="stage-model-3d" tabindex="0" aria-label="Your garment on a model. Drag or use the arrow keys to turn it."></div>
+      <div class="stage-model-foot"><button type="button" id="stage-model-front">Front</button><button type="button" id="stage-model-back">Back</button><span class="stage-model-note" id="stage-model-note"></span></div>
+      <p class="stage-model-status" id="stage-model-status" role="status"></p>
+     </div>
     </div>
     <div class="stage-tools">
      <div class="seg" role="group" aria-label="Preview side"><button type="button" id="side-front" aria-pressed="true">Front</button><button type="button" id="side-back" aria-pressed="false">Back</button></div>
@@ -158,6 +171,7 @@
       <div class="make-model-wrap" id="make-model-wrap">
        <select id="make-model" aria-label="Model"><option value="yours">Your model</option><option value="random">Random model</option><option value="standard">Studio fit model</option></select>
        <button type="button" class="ghost" id="make-reroll" title="Another random body">New random</button>
+       <button type="button" class="ghost" id="make-edit-character" title="Open the dressing chamber">Edit character</button>
       </div>
      </div>
      <p class="make-model-label" id="make-model-label"></p>

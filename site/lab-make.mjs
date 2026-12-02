@@ -3,6 +3,8 @@
 // from armonon/form-studio by tools/lab/form-fabric/). This file is the lab's own interface around it:
 // start from a block, reshape or draw pattern pieces, place artwork on a piece, see the cloth fall on a body
 // (your Eden character's proportions, a random body, or the garment alone), then send it to the studio for a quote.
+import { openCreator } from './lab-character.mjs?v=2';
+import { loadFabric, createFittingRoom, newRandomModel } from './lab-fitting.mjs?v=1';
 const $ = id => document.getElementById(id);
 const h = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids.filter(k => k != null)); return n; };
 const SVG = 'http://www.w3.org/2000/svg';
@@ -10,60 +12,16 @@ const s = (tag, attrs = {}) => { const n = document.createElementNS(SVG, tag); f
 const BASES = [['tshirt', 'T-shirt'], ['hoodie', 'Hoodie'], ['shorts', 'Shorts'], ['trousers', 'Trousers'], ['skirt', 'Skirt'], ['dress', 'Dress'], ['custom', 'Blank page']];
 const SIZES = ['XS', 'S', 'M', 'L', 'XL'];
 const SWATCHES = ['#f2efe6', '#1b1a18', '#7a1f2b', '#2f3d2c', '#415b79', '#b9a27a', '#c9473b', '#6d6966'];
-const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-let F = null, T = null, project = null, history = [], selected = null, tool = 'select', dirty = false;
-let view = 'model', modelKind = 'yours', body = null, character = null;
-const stage = {};
-
-// ---------------------------------------------------------------- bodies
-function findCharacter() {
-  let best = null;
-  try {
-    for (let i = 0; i < localStorage.length; i++) {
-      const key = localStorage.key(i);
-      if (!/^eden-character-(draft|worn)-v2-/.test(key)) continue;
-      const e = JSON.parse(localStorage.getItem(key) || 'null');
-      if (e?.appearance?.version === 2 && (!best || (e.at || 0) > best.at)) best = { c: e.appearance, at: e.at || 0 };
-    }
-  } catch {}
-  return best?.c || null;
-}
+let F = null, project = null, history = [], selected = null, tool = 'select', room = null;
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
-/** Your Eden character's proportions on Form's fitting body (sex, build, height, shoulders, waist, hips, bust). */
-function bodyFromCharacter(c) {
-  const a = c.appearance || {}, n = (k, d) => Number.isFinite(a[k]) ? a[k] : d;
-  const sex = n('sex', .5) >= .5 ? 'male' : 'female';
-  const build = Math.round(clamp((n('weight', .5) * .75 + n('belly', 0) * .15 + .12) * 100, 5, 95));
-  const heightMm = clamp(Math.round((Number.isFinite(c.metrics?.heightCm) ? c.metrics.heightCm : 175) * 10), 1450, 2100);
-  const profile = { sex, build, pose: 'neutral' }, m = F.bodyMeasurementsForProfile(profile, heightMm);
-  m.shoulder = Math.round(m.shoulder * (1 + n('shoulders', 0) * .08));
-  m.waist = Math.round(m.waist * (1 + n('waist', 0) * .1 + n('belly', 0) * .06));
-  m.hip = Math.round(m.hip * (1 + n('hips', 0) * .08));
-  if (sex === 'female') m.bust = Math.round(m.bust * (1 + n('bust', 0) * .06));
-  return { profile, measurements: m, label: (c.name ? c.name + ' · ' : '') + Math.round(heightMm / 10) + ' cm' };
-}
-function randomBody() {
-  const sex = Math.random() < .5 ? 'female' : 'male', build = Math.round(10 + Math.random() * 80);
-  const heightMm = Math.round((sex === 'male' ? 1680 : 1560) + Math.random() * 260), profile = { sex, build, pose: 'neutral' };
-  return { profile, measurements: F.bodyMeasurementsForProfile(profile, heightMm), label: `${sex === 'male' ? 'Male' : 'Female'} · ${Math.round(heightMm / 10)} cm · build ${build}` };
-}
-function standardBody(size) {
-  const preset = F.AVATAR_PRESETS.find(p => p.size === size) || F.AVATAR_PRESETS[2];
-  return { profile: { ...F.DEFAULT_AVATAR_PROFILE }, measurements: structuredClone(preset.measurements), label: `Studio fit model · ${preset.size}` };
-}
-function chooseBody() {
-  if (modelKind === 'yours' && character) body = bodyFromCharacter(character);
-  else if (modelKind === 'random') body = body?.random ? body : { ...randomBody(), random: true };
-  else body = standardBody($('make-size').value);
-  $('make-model-label').textContent = body.label;
-}
+const startDrape = () => room?.drape(project);
 
 // ---------------------------------------------------------------- project and history
 function remember() { history.push(F.serializeGarment(project)); if (history.length > 40) history.shift(); $('make-undo').disabled = false; }
 function undo() { const prev = history.pop(); if (!prev) return; project = F.parseGarment(prev); selected = project.pieces.some(p => p.id === selected) ? selected : project.pieces[0]?.id || null; $('make-undo').disabled = !history.length; changed(); }
-function newProject(kind) {
-  chooseBody();
+async function newProject(kind) {
+  const body = room?.body || (room ? await room.prepareBody() : { measurements: F.AVATAR_PRESETS[2].measurements, profile: F.DEFAULT_AVATAR_PROFILE });
   const fitting = { avatar: structuredClone(body.measurements), avatarProfile: structuredClone(body.profile) };
   const fabric = project?.fabric;
   project = kind === 'custom' ? { ...F.emptyGarmentProject(), ...fitting } : F.createGarmentTemplate(kind, $('make-size').value, fitting);
@@ -75,9 +33,10 @@ function newProject(kind) {
   changed();
 }
 /** Refit the same pattern to a different body: Form grades every piece to the new measurements. */
-function refit() {
-  chooseBody();
-  if (!project) return;
+async function refit() {
+  if (!room) return;
+  const body = await room.prepareBody();
+  if (!project?.pieces) return;
   if (project.kind !== 'custom' && project.pieces.length) {
     try { const graded = F.gradeGarment(project, body.measurements, $('make-size').value); project = { ...graded, avatarProfile: structuredClone(body.profile) }; }
     catch { project = { ...project, avatar: structuredClone(body.measurements), avatarProfile: structuredClone(body.profile) }; }
@@ -86,7 +45,7 @@ function refit() {
 }
 let drapeTimer = 0;
 function changed({ drape = true } = {}) {
-  dirty = true; drawPattern(); renderPiecePanel(); renderAudit();
+  drawPattern(); renderPiecePanel(); renderAudit();
   if (drape) { clearTimeout(drapeTimer); drapeTimer = setTimeout(startDrape, 450); }
 }
 
@@ -262,102 +221,6 @@ async function addGraphic(file, p) {
   } catch (err) { status(err.message || 'That image could not be used.', true); }
 }
 
-// ---------------------------------------------------------------- 3D drape (Form's cloth solver in a worker)
-function initStage() {
-  T = window.THREE;
-  const el = $('make-3d'), renderer = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); renderer.setClearColor(0x000000, 0);
-  window.showroomEnableKTX2?.(renderer); renderer.outputColorSpace = T.SRGBColorSpace; renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); el.append(renderer.domElement);
-  const scene = new T.Scene(), camera = new T.PerspectiveCamera(28, 1, .05, 50); camera.up.set(0, 0, 1);
-  scene.add(new T.HemisphereLight(0xfff8ee, 0x6e6458, 1.9));
-  const key = new T.DirectionalLight(0xffffff, 2.2); key.position.set(-2, -3, 4); scene.add(key);
-  const rim = new T.DirectionalLight(0xe8eeff, 1.1); rim.position.set(3, 2.5, 2); scene.add(rim);
-  const turn = new T.Group(); scene.add(turn);
-  Object.assign(stage, { el, renderer, scene, camera, turn, yaw: .45, pitch: .06, zoom: 1, frame: 0, solver: null, cloth: null, body: null, run: 0 });
-  let drag = null;
-  el.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, yaw: stage.yaw, pitch: stage.pitch }; el.setPointerCapture(e.pointerId); });
-  el.addEventListener('pointermove', e => { if (!drag) return; stage.yaw = drag.yaw + (e.clientX - drag.x) * .01; stage.pitch = clamp(drag.pitch + (e.clientY - drag.y) * .005, -.5, .6); render(); });
-  el.addEventListener('pointerup', () => drag = null); el.addEventListener('pointercancel', () => drag = null);
-  el.addEventListener('wheel', e => { e.preventDefault(); stage.zoom = clamp(stage.zoom * (e.deltaY > 0 ? .92 : 1.08), .7, 3); render(); }, { passive: false });
-  el.addEventListener('keydown', e => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d) { e.preventDefault(); stage.yaw += d * Math.PI / 8; render(); } });
-  new ResizeObserver(() => { const w = el.clientWidth, hh = el.clientHeight; if (!w || !hh) return; renderer.setSize(w, hh, false); camera.aspect = w / hh; camera.updateProjectionMatrix(); render(); }).observe(el);
-}
-function render() {
-  if (stage.frame) return;
-  stage.frame = requestAnimationFrame(() => {
-    stage.frame = 0; const { camera, renderer, scene, turn } = stage;
-    turn.rotation.z = stage.yaw;
-    // Frame the whole body on a model; frame just the cloth when the garment is shown alone.
-    const box = stage.bodyBox, hgt = box ? box.max.z - box.min.z : 1.7;
-    const focus = view === 'solo' && stage.focus ? stage.focus : box ? new T.Vector3((box.min.x + box.max.x) / 2, (box.min.y + box.max.y) / 2, box.min.z + hgt * .52) : new T.Vector3(0, 0, .9);
-    const dist = (view === 'solo' && stage.focusSize ? stage.focusSize * 2.2 : hgt * 2.15) / stage.zoom;
-    camera.position.set(focus.x, focus.y - dist * Math.cos(stage.pitch), focus.z + dist * Math.sin(stage.pitch)); camera.lookAt(focus);
-    renderer.render(scene, camera);
-  });
-}
-let collider = null, colliderKey = '';
-async function startDrape() {
-  if (!project || !stage.renderer) return;
-  const run = ++stage.run;
-  stage.solver?.terminate(); stage.solver = null;
-  if (stage.cloth) { stage.turn.remove(stage.cloth); stage.cloth.geometry.dispose(); for (const m of [].concat(stage.cloth.material)) { m.map?.dispose(); m.dispose(); } stage.cloth = null; }
-  const bodyKey = JSON.stringify([project.avatar, project.avatarProfile]);
-  if (bodyKey !== colliderKey || !stage.body) {
-    if (stage.body) { stage.turn.remove(stage.body); stage.body.traverse(n => { n.geometry?.dispose(); }); }
-    stage.body = F.createBuiltInAvatar(project.avatarProfile, project.avatar).object;
-    stage.body.traverse(n => { if (n.isMesh) n.material = new T.MeshStandardMaterial({ color: 0x9a8f86, roughness: .75 }); });
-    stage.turn.add(stage.body); stage.bodyBox = new T.Box3().setFromObject(stage.body);
-    // Turn about the body's own axis, not the world origin.
-    const c = stage.bodyBox.getCenter(new T.Vector3()); stage.turn.position.set(c.x, c.y, 0); for (const n of stage.turn.children) n.position.set(-c.x, -c.y, 0); stage.bodyBox.translate(new T.Vector3(-c.x, -c.y, 0)).translate(new T.Vector3(c.x, c.y, 0));
-  }
-  stage.body.visible = view === 'model';
-  if (!project.pieces.length || !project.seams.length) { status(project.pieces.length ? 'Sew the pieces together to drape them: draw more pieces or press Auto-sew.' : 'Draw a piece to begin.'); render(); return; }
-  status('Cutting and sewing the pattern…');
-  await new Promise(r => setTimeout(r, 0));
-  try {
-    if (bodyKey !== colliderKey) { collider = await F.builtInAvatarCollider(project.avatarProfile, project.avatar); colliderKey = bodyKey; }
-    if (run !== stage.run) return;
-    const topo = F.buildGarmentClothTopology(project, 3, false, true, true);
-    const geo = new T.BufferGeometry(), count = topo.inverseMass.length;
-    geo.setAttribute('position', new T.BufferAttribute(topo.positions.slice(), 3));
-    const uv = new Float32Array(count * 2), owner = new Int32Array(count).fill(-1), mats = [];
-    for (const [k, range] of topo.pieceParticleRanges.entries()) {
-      const p = project.pieces.find(x => x.id === range.pieceId), b = F.patternGraphicBounds(p);
-      for (let i = range.offset; i < range.offset + range.count; i++) { uv.set(F.garmentUV(p, topo.materialCoordinates[i * 2], topo.materialCoordinates[i * 2 + 1], b), i * 2); owner[i] = k; }
-      const mat = new T.MeshStandardMaterial({ color: project.fabric.color, roughness: .92, side: T.DoubleSide }); mats.push(mat);
-      F.garmentPieceTexture(project, p).then(tex => { if (!tex || run !== stage.run) return tex?.dispose(); tex.anisotropy = 4; mat.map = tex; mat.color.set(0xffffff); mat.needsUpdate = true; render(); }).catch(() => {});
-    }
-    geo.setAttribute('uv', new T.BufferAttribute(uv, 2));
-    // One draw group per pattern piece, so each piece can carry its own printed texture.
-    const byPiece = mats.map(() => []), tris = topo.triangles;
-    for (let t = 0; t < tris.length; t += 3) byPiece[Math.max(0, owner[tris[t]])].push(tris[t], tris[t + 1], tris[t + 2]);
-    const index = []; byPiece.forEach((list, k) => { geo.addGroup(index.length, list.length, k); index.push(...list); });
-    geo.setIndex(index); geo.computeVertexNormals();
-    stage.cloth = new T.Mesh(geo, mats); stage.turn.add(stage.cloth); stage.cloth.position.copy(stage.body.position); frameGarment(); render();
-    const worker = new Worker(new URL('./form/form-fabric-worker.mjs', import.meta.url), { type: 'module' }); stage.solver = worker;
-    let frames = 0;
-    worker.onmessage = e => {
-      if (run !== stage.run || !e.data.positions) return;
-      geo.attributes.position.array.set(e.data.positions); geo.attributes.position.needsUpdate = true; geo.computeVertexNormals();
-      if (++frames % 20 === 0) frameGarment();
-      render();
-      if (frames === 40) status('Draped. Drag to turn it; keep editing the pattern and it re-drapes.');
-      if (frames > 240 || (reduced && frames > 60)) { worker.terminate(); if (stage.solver === worker) stage.solver = null; }
-    };
-    const { positions, triangles, constraints, capsules, solverProfile } = topo;
-    worker.postMessage({ type: 'init', runId: String(run), positions, triangles, inverseMass: new Float32Array(topo.inverseMass), layers: new Uint16Array(topo.layers), constraints,
-      config: { iterations: 8, selfCollision: false, adaptiveSubsteps: true, maxSubsteps: 4, collisionThickness: solverProfile.collisionThickness, selfCollisionRadius: solverProfile.selfCollisionRadius, dressingGuide: solverProfile.dressingGuide },
-      colliders: capsules, meshCollider: collider ? { ...collider, values: collider.values.slice() } : null });
-    worker.postMessage({ type: 'start' });
-    status('Draping the cloth…');
-  } catch (err) { status('This pattern cannot be sewn yet: ' + (err.message || 'check the pieces and seams.'), true); render(); }
-}
-function frameGarment() {
-  if (!stage.cloth) return;
-  const box = new T.Box3().setFromObject(stage.cloth); if (box.isEmpty()) return;
-  stage.focus = box.getCenter(new T.Vector3()); stage.focusSize = Math.max(.35, box.getSize(new T.Vector3()).length());
-}
-
 // ---------------------------------------------------------------- fabric, audit, send to the studio
 function renderFabric() {
   const row = $('make-swatches'); row.replaceChildren();
@@ -384,14 +247,6 @@ function autoSew() {
   try { project = F.autoBindPatternEdges(project); status(`${project.seams.length} seams sewn.`); changed(); }
   catch (err) { history.pop(); status(err.message || 'No matching edges were found.', true); }
 }
-function snapshot() {
-  const wasSolo = view, r = stage.renderer; if (!r) return '';
-  const c = h('canvas', { width: 720, height: 900 }), ctx = c.getContext('2d');
-  ctx.fillStyle = '#efe8da'; ctx.fillRect(0, 0, 720, 900);
-  const src = r.domElement, k = Math.min(720 / src.width, 900 / src.height);
-  ctx.drawImage(src, (720 - src.width * k) / 2, (900 - src.height * k) / 2, src.width * k, src.height * k); void wasSolo;
-  return c.toDataURL('image/jpeg', .82);
-}
 async function send(e) {
   e.preventDefault();
   const form = $('make-send'), msg = $('make-send-status'), button = form.querySelector('button[type=submit]');
@@ -401,7 +256,7 @@ async function send(e) {
   try {
     const res = await fetch('/api/lab/commissions', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
       name: form.elements.name.value, email: form.elements.email.value, phone: form.elements.phone.value, size: $('make-size').value, note: form.elements.note.value,
-      model: view === 'solo' ? 'solo' : modelKind, project: F.serializeGarment(project), preview: snapshot() }) });
+      model: room?.view === 'solo' ? 'solo' : room?.model, project: F.serializeGarment(project), preview: room?.snapshot() || '' }) });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || 'The studio could not receive it. Please try again.');
     try { localStorage.setItem('btr-make-commission-' + data.id, JSON.stringify({ id: data.id, key: data.key, at: Date.now() })); } catch {}
@@ -413,26 +268,36 @@ function status(text, error = false) { const el = $('make-status'); el.textConte
 // ---------------------------------------------------------------- mount
 let mounted = false;
 export async function mountMake() {
-  if (mounted) { stage.renderer && render(); return; } mounted = true;
+  if (mounted) { room?.render(); return; } mounted = true;
   status('Loading the pattern studio…');
-  try { F = await import('./form/form-fabric.mjs'); }
+  try { F = await loadFabric(); }
   catch { status('The pattern studio could not load. Please refresh.', true); mounted = false; return; }
-  character = findCharacter();
   $('make-size').replaceChildren(...SIZES.map(z => h('option', { value: z, textContent: z, selected: z === 'M' })));
   for (const [k, label] of BASES) { const b = h('button', { type: 'button', textContent: label }); b.dataset.kind = k; b.onclick = () => newProject(k); $('make-bases').append(b); }
-  const yours = $('make-model').querySelector('[value=yours]'); if (!character) { yours.disabled = true; yours.textContent = 'Your model (make one in the showroom)'; modelKind = 'random'; $('make-model').value = 'random'; } else modelKind = 'yours';
-  $('make-model').onchange = () => { modelKind = $('make-model').value; if (modelKind === 'random') body = null; refit(); };
-  $('make-reroll').onclick = () => { modelKind = 'random'; $('make-model').value = 'random'; body = null; refit(); };
-  $('make-size').onchange = () => { if (modelKind === 'standard') refit(); else changed(); };
-  for (const b of document.querySelectorAll('[data-make-view]')) b.onclick = () => { view = b.dataset.makeView; for (const x of document.querySelectorAll('[data-make-view]')) x.setAttribute('aria-pressed', String(x === b)); document.querySelector('.make-panel').dataset.view = view; if (stage.body) stage.body.visible = view === 'model'; $('make-model-wrap').hidden = view !== 'model'; render(); };
+  try { room = createFittingRoom($('make-3d'), { onStatus: status, onLabel: t => { $('make-model-label').textContent = t; }, size: () => $('make-size').value }); }
+  catch { status('3D is unavailable on this device; the pattern still works.', true); }
+  const yours = $('make-model').querySelector('[value=yours]');
+  if (!room?.character) { yours.disabled = true; yours.textContent = 'Your model (create one)'; $('make-model').value = 'random'; $('make-edit-character').textContent = 'Create your character'; }
+  $('make-model').onchange = () => { room?.setModel($('make-model').value); refit(); };
+  $('make-reroll').onclick = () => { $('make-model').value = 'random'; room?.setModel('random'); newRandomModel(); refit(); };
+  // Edit character: the showroom's dressing chamber, over the Lab. A saved character becomes Your model at once.
+  $('make-edit-character').onclick = () => openCreator({ onSaved: c => {
+    yours.disabled = false; yours.textContent = 'Your model'; $('make-model').value = 'yours'; $('make-edit-character').textContent = 'Edit character';
+    room?.setCharacter(c); refit();
+  } }).catch(err => status(err.message || 'The dressing chamber could not open.', true));
+  $('make-size').onchange = () => { if (room?.model === 'standard') refit(); else if (project.kind !== 'custom') newProject(project.kind); };
+  for (const b of document.querySelectorAll('[data-make-view]')) b.onclick = () => {
+    for (const x of document.querySelectorAll('[data-make-view]')) x.setAttribute('aria-pressed', String(x === b));
+    document.querySelector('.make-panel').dataset.view = b.dataset.makeView; $('make-model-wrap').hidden = b.dataset.makeView !== 'model'; room?.setView(b.dataset.makeView);
+  };
   for (const b of document.querySelectorAll('[data-make-tool]')) b.onclick = () => { tool = b.dataset.makeTool; drawing = []; drawPattern(); };
   $('make-undo').onclick = undo; $('make-autosew').onclick = autoSew; $('make-redrape').onclick = startDrape;
-  $('make-front').onclick = () => { stage.yaw = 0; render(); }; $('make-back').onclick = () => { stage.yaw = Math.PI; render(); };
+  $('make-front').onclick = () => room?.turnTo('front'); $('make-back').onclick = () => room?.turnTo('back');
   const svg = $('make-svg'); svg.addEventListener('pointerdown', onPointerDown); svg.addEventListener('pointermove', onPointerMove); svg.addEventListener('pointerup', onPointerUp); svg.addEventListener('pointercancel', onPointerUp); svg.addEventListener('dblclick', onDoubleClick);
-  addEventListener('keydown', e => { if (document.querySelector('.make-panel')?.hidden) return; if ((e.metaKey || e.ctrlKey) && e.key === 'z') { e.preventDefault(); undo(); } if (e.key === 'Escape' && drawing.length) { drawing = []; drawPattern(); } });
+  addEventListener('keydown', e => { if (document.querySelector('.make-panel')?.hidden) return; if ((e.metaKey || e.ctrlKey) && e.key === 'z' && !e.target.closest?.('input,textarea')) { e.preventDefault(); undo(); } if (e.key === 'Escape' && drawing.length) { drawing = []; drawPattern(); } });
   $('make-send').onsubmit = send;
-  try { initStage(); } catch { status('3D is unavailable on this device; the pattern still works.', true); }
   project = { fabric: { color: '#7a1f2b' } };
-  newProject('tshirt'); renderFabric(); renderAudit();
-  window.btrMake = { get project() { return project; }, F, stage, startDrape };
+  await room?.prepareBody();
+  await newProject('tshirt'); renderFabric(); renderAudit();
+  window.btrMake = { get project() { return project; }, get body() { return room?.body; }, room, F };
 }
