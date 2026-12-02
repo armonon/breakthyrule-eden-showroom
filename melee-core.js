@@ -60,6 +60,8 @@
  let audio=null;
  function sound(kind,gain=1){
   if(!kind)return;
+  // A recorded take (assets/audio/sfx, through combat.js) when there is one.
+  {const key={whoosh:'whoosh-punch',swoosh:'whoosh-axe',hit:'punch-hit',heavy:'punch-face',finisher:'punch-face',block:'block-hit',thud:'tackle'}[kind];if(key&&root.btrSfx?.(key,{gain:.85*gain}))return;}
   try{
    audio??=new (root.AudioContext||root.webkitAudioContext)();if(audio.state==='suspended')audio.resume();
    const t=audio.currentTime,out=audio.createGain();out.gain.value=.32*gain;out.connect(globalThis.edenAcoustics?.input(audio)||audio.destination);

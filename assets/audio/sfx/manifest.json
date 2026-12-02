@@ -1,0 +1,659 @@
+{
+ "version": 1,
+ "groups": {
+  "zombie-moan": [
+   "zombie-moan-0.mp3",
+   "zombie-moan-1.mp3",
+   "zombie-moan-2.mp3",
+   "zombie-moan-3.mp3",
+   "zombie-moan-4.mp3",
+   "zombie-moan-5.mp3",
+   "zombie-moan-6.mp3",
+   "zombie-moan-7.mp3"
+  ],
+  "pistol-shot": [
+   "pistol-shot-0.mp3",
+   "pistol-shot-1.mp3",
+   "pistol-shot-2.mp3"
+  ],
+  "smg-shot": [
+   "smg-shot-0.mp3",
+   "smg-shot-1.mp3",
+   "smg-shot-2.mp3"
+  ],
+  "rifle-shot": [
+   "rifle-shot-0.mp3",
+   "rifle-shot-1.mp3",
+   "rifle-shot-2.mp3"
+  ],
+  "pump-shot": [
+   "pump-shot-0.mp3",
+   "pump-shot-1.mp3",
+   "pump-shot-2.mp3"
+  ],
+  "sniper-shot": [
+   "sniper-shot-0.mp3",
+   "sniper-shot-1.mp3",
+   "sniper-shot-2.mp3"
+  ],
+  "pump-rack": [
+   "pump-rack-0.mp3",
+   "pump-rack-1.mp3"
+  ],
+  "reload-mag": [
+   "reload-mag-0.mp3",
+   "reload-mag-1.mp3",
+   "reload-mag-2.mp3"
+  ],
+  "explosion": [
+   "explosion-0.mp3",
+   "explosion-1.mp3",
+   "explosion-2.mp3"
+  ],
+  "rocket-launch": [
+   "rocket-launch-0.mp3",
+   "rocket-launch-1.mp3"
+  ],
+  "step-grass": [
+   "step-grass-0.mp3",
+   "step-grass-1.mp3",
+   "step-grass-2.mp3",
+   "step-grass-3.mp3",
+   "step-grass-4.mp3",
+   "step-grass-5.mp3"
+  ],
+  "step-stone": [
+   "step-stone-0.mp3",
+   "step-stone-1.mp3",
+   "step-stone-2.mp3",
+   "step-stone-3.mp3",
+   "step-stone-4.mp3",
+   "step-stone-5.mp3"
+  ],
+  "step-dirt": [
+   "step-dirt-0.mp3",
+   "step-dirt-1.mp3",
+   "step-dirt-2.mp3",
+   "step-dirt-3.mp3",
+   "step-dirt-4.mp3",
+   "step-dirt-5.mp3"
+  ],
+  "step-wood": [
+   "step-wood-0.mp3",
+   "step-wood-1.mp3",
+   "step-wood-2.mp3",
+   "step-wood-3.mp3",
+   "step-wood-4.mp3",
+   "step-wood-5.mp3"
+  ],
+  "step-metal": [
+   "step-metal-0.mp3",
+   "step-metal-1.mp3",
+   "step-metal-2.mp3",
+   "step-metal-3.mp3",
+   "step-metal-4.mp3",
+   "step-metal-5.mp3"
+  ],
+  "step-water": [
+   "step-water-0.mp3",
+   "step-water-1.mp3",
+   "step-water-2.mp3",
+   "step-water-3.mp3"
+  ],
+  "land-hard": [
+   "land-hard-0.mp3",
+   "land-hard-1.mp3",
+   "land-hard-2.mp3"
+  ],
+  "slide": [
+   "slide-0.mp3",
+   "slide-1.mp3"
+  ],
+  "cloth-move": [
+   "cloth-move-0.mp3",
+   "cloth-move-1.mp3",
+   "cloth-move-2.mp3",
+   "cloth-move-3.mp3"
+  ],
+  "grunt-effort-m": [
+   "grunt-effort-m-0.mp3",
+   "grunt-effort-m-1.mp3",
+   "grunt-effort-m-2.mp3",
+   "grunt-effort-m-3.mp3",
+   "grunt-effort-m-4.mp3",
+   "grunt-effort-m-5.mp3"
+  ],
+  "grunt-effort-f": [
+   "grunt-effort-f-0.mp3",
+   "grunt-effort-f-1.mp3",
+   "grunt-effort-f-2.mp3",
+   "grunt-effort-f-3.mp3",
+   "grunt-effort-f-4.mp3",
+   "grunt-effort-f-5.mp3"
+  ],
+  "grunt-attack-m": [
+   "grunt-attack-m-0.mp3",
+   "grunt-attack-m-1.mp3",
+   "grunt-attack-m-2.mp3",
+   "grunt-attack-m-3.mp3",
+   "grunt-attack-m-4.mp3",
+   "grunt-attack-m-5.mp3"
+  ],
+  "grunt-attack-f": [
+   "grunt-attack-f-0.mp3",
+   "grunt-attack-f-1.mp3",
+   "grunt-attack-f-2.mp3",
+   "grunt-attack-f-3.mp3",
+   "grunt-attack-f-4.mp3",
+   "grunt-attack-f-5.mp3"
+  ],
+  "pain-m": [
+   "pain-m-0.mp3",
+   "pain-m-1.mp3",
+   "pain-m-2.mp3",
+   "pain-m-3.mp3",
+   "pain-m-4.mp3",
+   "pain-m-5.mp3",
+   "pain-m-6.mp3",
+   "pain-m-7.mp3"
+  ],
+  "pain-f": [
+   "pain-f-0.mp3",
+   "pain-f-1.mp3",
+   "pain-f-2.mp3",
+   "pain-f-3.mp3",
+   "pain-f-4.mp3",
+   "pain-f-5.mp3",
+   "pain-f-6.mp3",
+   "pain-f-7.mp3"
+  ],
+  "death-m": [
+   "death-m-0.mp3",
+   "death-m-1.mp3",
+   "death-m-2.mp3",
+   "death-m-3.mp3",
+   "death-m-4.mp3",
+   "death-m-5.mp3"
+  ],
+  "death-f": [
+   "death-f-0.mp3",
+   "death-f-1.mp3",
+   "death-f-2.mp3",
+   "death-f-3.mp3",
+   "death-f-4.mp3",
+   "death-f-5.mp3"
+  ],
+  "scream-m": [
+   "scream-m-0.mp3",
+   "scream-m-1.mp3",
+   "scream-m-2.mp3",
+   "scream-m-3.mp3",
+   "scream-m-4.mp3"
+  ],
+  "scream-f": [
+   "scream-f-0.mp3",
+   "scream-f-1.mp3",
+   "scream-f-2.mp3",
+   "scream-f-3.mp3",
+   "scream-f-4.mp3"
+  ],
+  "scream-fall": [
+   "scream-fall-0.mp3",
+   "scream-fall-1.mp3",
+   "scream-fall-2.mp3"
+  ],
+  "breath-heavy": [
+   "breath-heavy-0.mp3",
+   "breath-heavy-1.mp3",
+   "breath-heavy-2.mp3"
+  ],
+  "zombie-attack": [
+   "zombie-attack-0.mp3",
+   "zombie-attack-1.mp3",
+   "zombie-attack-2.mp3",
+   "zombie-attack-3.mp3",
+   "zombie-attack-4.mp3",
+   "zombie-attack-5.mp3"
+  ],
+  "zombie-death": [
+   "zombie-death-0.mp3",
+   "zombie-death-1.mp3",
+   "zombie-death-2.mp3",
+   "zombie-death-3.mp3"
+  ],
+  "order-chant": [
+   "order-chant-0.mp3",
+   "order-chant-1.mp3",
+   "order-chant-2.mp3",
+   "order-chant-3.mp3",
+   "order-chant-4.mp3"
+  ],
+  "order-attack": [
+   "order-attack-0.mp3",
+   "order-attack-1.mp3",
+   "order-attack-2.mp3",
+   "order-attack-3.mp3",
+   "order-attack-4.mp3"
+  ],
+  "order-death": [
+   "order-death-0.mp3",
+   "order-death-1.mp3",
+   "order-death-2.mp3",
+   "order-death-3.mp3"
+  ],
+  "agent-radio": [
+   "agent-radio-0.mp3",
+   "agent-radio-1.mp3",
+   "agent-radio-2.mp3",
+   "agent-radio-3.mp3",
+   "agent-radio-4.mp3",
+   "agent-radio-5.mp3"
+  ],
+  "agent-pain": [
+   "agent-pain-0.mp3",
+   "agent-pain-1.mp3",
+   "agent-pain-2.mp3",
+   "agent-pain-3.mp3"
+  ],
+  "watcher-roar": [
+   "watcher-roar-0.mp3",
+   "watcher-roar-1.mp3",
+   "watcher-roar-2.mp3"
+  ],
+  "watcher-near": [
+   "watcher-near-0.mp3",
+   "watcher-near-1.mp3",
+   "watcher-near-2.mp3"
+  ],
+  "whoosh-punch": [
+   "whoosh-punch-0.mp3",
+   "whoosh-punch-1.mp3",
+   "whoosh-punch-2.mp3",
+   "whoosh-punch-3.mp3",
+   "whoosh-punch-4.mp3"
+  ],
+  "whoosh-axe": [
+   "whoosh-axe-0.mp3",
+   "whoosh-axe-1.mp3",
+   "whoosh-axe-2.mp3",
+   "whoosh-axe-3.mp3"
+  ],
+  "punch-hit": [
+   "punch-hit-0.mp3",
+   "punch-hit-1.mp3",
+   "punch-hit-2.mp3",
+   "punch-hit-3.mp3",
+   "punch-hit-4.mp3",
+   "punch-hit-5.mp3"
+  ],
+  "punch-face": [
+   "punch-face-0.mp3",
+   "punch-face-1.mp3",
+   "punch-face-2.mp3",
+   "punch-face-3.mp3",
+   "punch-face-4.mp3"
+  ],
+  "axe-hit": [
+   "axe-hit-0.mp3",
+   "axe-hit-1.mp3",
+   "axe-hit-2.mp3",
+   "axe-hit-3.mp3"
+  ],
+  "block-hit": [
+   "block-hit-2.mp3",
+   "block-hit-3.mp3"
+  ],
+  "body-fall": [
+   "body-fall-0.mp3",
+   "body-fall-1.mp3",
+   "body-fall-2.mp3",
+   "body-fall-3.mp3",
+   "body-fall-4.mp3"
+  ],
+  "tackle": [
+   "tackle-0.mp3",
+   "tackle-1.mp3",
+   "tackle-2.mp3"
+  ],
+  "blood-splat": [
+   "blood-splat-0.mp3",
+   "blood-splat-1.mp3",
+   "blood-splat-2.mp3",
+   "blood-splat-3.mp3"
+  ],
+  "door-smash": [
+   "door-smash-0.mp3",
+   "door-smash-1.mp3",
+   "door-smash-2.mp3"
+  ],
+  "glass-break": [
+   "glass-break-0.mp3",
+   "glass-break-1.mp3",
+   "glass-break-2.mp3"
+  ],
+  "page-pickup": [
+   "page-pickup-0.mp3",
+   "page-pickup-1.mp3",
+   "page-pickup-2.mp3"
+  ],
+  "page-deliver": [
+   "page-deliver-0.mp3",
+   "page-deliver-1.mp3"
+  ],
+  "loot-pickup": [
+   "loot-pickup-0.mp3",
+   "loot-pickup-1.mp3",
+   "loot-pickup-2.mp3"
+  ],
+  "chest-open": [
+   "chest-open-0.mp3",
+   "chest-open-1.mp3"
+  ],
+  "cash": [
+   "cash-0.mp3",
+   "cash-1.mp3",
+   "cash-2.mp3"
+  ],
+  "heal": [
+   "heal-0.mp3",
+   "heal-1.mp3"
+  ],
+  "supply-plane": [
+   "supply-plane-0.mp3",
+   "supply-plane-1.mp3"
+  ],
+  "radio-on": [
+   "radio-on-0.mp3",
+   "radio-on-1.mp3",
+   "radio-on-2.mp3"
+  ],
+  "radio-off": [
+   "radio-off-0.mp3",
+   "radio-off-1.mp3",
+   "radio-off-2.mp3"
+  ],
+  "stinger-kill": [
+   "stinger-kill-0.mp3",
+   "stinger-kill-1.mp3",
+   "stinger-kill-2.mp3"
+  ],
+  "stinger-spree": [
+   "stinger-spree-0.mp3",
+   "stinger-spree-1.mp3"
+  ],
+  "stinger-night": [
+   "stinger-night-0.mp3",
+   "stinger-night-1.mp3"
+  ],
+  "crowd-roar": [
+   "crowd-roar-0.mp3",
+   "crowd-roar-1.mp3",
+   "crowd-roar-2.mp3"
+  ]
+ },
+ "hashes": {
+  "zombie-moan-0.mp3": "680867a3c50fff6a",
+  "zombie-moan-1.mp3": "4d3af5b848a49964",
+  "pistol-shot-0.mp3": "16cf59272a7322cb",
+  "pistol-shot-1.mp3": "e361f987d7f54035",
+  "pistol-shot-2.mp3": "d5c52ef450e6f4e1",
+  "smg-shot-0.mp3": "cf0f88417b5be806",
+  "smg-shot-1.mp3": "1d26da5eba9adfcd",
+  "smg-shot-2.mp3": "d0f2c425f783cd5b",
+  "rifle-shot-0.mp3": "fdced7c0a032538b",
+  "rifle-shot-1.mp3": "23fd86c06ae59fd8",
+  "rifle-shot-2.mp3": "d7cb08050a9aa00b",
+  "pump-shot-0.mp3": "659b9cbdde4f0b88",
+  "pump-shot-1.mp3": "203522af35de83d3",
+  "pump-shot-2.mp3": "335dc9b15acc1b56",
+  "sniper-shot-0.mp3": "b47864f52c1967c9",
+  "sniper-shot-1.mp3": "171f9f40a0d1cbde",
+  "sniper-shot-2.mp3": "3456e276cb9dbebb",
+  "pump-rack-0.mp3": "40849c868834c8b3",
+  "pump-rack-1.mp3": "1c64c5d6dde7ce85",
+  "reload-mag-0.mp3": "08beacc8cbfeca4a",
+  "reload-mag-1.mp3": "018811c1603efd67",
+  "reload-mag-2.mp3": "3b545eefe8119ee0",
+  "explosion-0.mp3": "d32be1da6920be6e",
+  "explosion-1.mp3": "537c4cf442e8278b",
+  "explosion-2.mp3": "9fcda0cc4fba4a53",
+  "rocket-launch-0.mp3": "ae6d6678d2f293e8",
+  "rocket-launch-1.mp3": "8b0cbfcb67a63498",
+  "step-grass-0.mp3": "1d5706fa1e971983",
+  "step-grass-1.mp3": "0c137e749a47b00e",
+  "step-grass-2.mp3": "b48cafb01ce3f2fc",
+  "step-grass-3.mp3": "4c91bb65456be8db",
+  "step-grass-4.mp3": "8684e5da68432fc3",
+  "step-grass-5.mp3": "43d95a663c0c1d23",
+  "step-stone-0.mp3": "9490e4dc02227291",
+  "step-stone-1.mp3": "71cb71858762ab47",
+  "step-stone-2.mp3": "041d111f690d9d28",
+  "step-stone-3.mp3": "5c8e1b023ed9da0f",
+  "step-stone-4.mp3": "32f186501a0f175f",
+  "step-stone-5.mp3": "79cb931b2153d71b",
+  "step-dirt-0.mp3": "0da31e5c7b87ad5f",
+  "step-dirt-1.mp3": "81c2200acdb689a4",
+  "step-dirt-2.mp3": "16a6d1ef6753f6e0",
+  "step-dirt-3.mp3": "cae97fc2a213c44b",
+  "step-dirt-4.mp3": "c0d452363551bae1",
+  "step-dirt-5.mp3": "12a62e26a0ac07ae",
+  "step-wood-0.mp3": "2fee2ab2f86d2bc8",
+  "step-wood-1.mp3": "2c1d6278cc327fe2",
+  "step-wood-2.mp3": "3165e6bea775f810",
+  "step-wood-3.mp3": "91d1edc1a90c1c21",
+  "step-wood-4.mp3": "5b5c50ee928cc61a",
+  "step-wood-5.mp3": "0f4ff8be8153d3c5",
+  "step-metal-0.mp3": "6e7aa6e892e5c4c8",
+  "step-metal-1.mp3": "47bb80ca62edc36c",
+  "step-metal-2.mp3": "da99aadb687f4cb9",
+  "step-metal-3.mp3": "da438691256f715b",
+  "step-metal-4.mp3": "5dff35637c3b1e4f",
+  "step-metal-5.mp3": "0dfc9984da73adb3",
+  "step-water-0.mp3": "801be572b9aea31d",
+  "step-water-1.mp3": "65ba55e752d4e432",
+  "step-water-2.mp3": "8d2cf388b921997f",
+  "step-water-3.mp3": "b25e2928e87f5bc0",
+  "land-hard-0.mp3": "202bdff65a3b3bf8",
+  "land-hard-1.mp3": "7d1c54369d39d211",
+  "land-hard-2.mp3": "1f8117a5b6b7f898",
+  "slide-0.mp3": "2a8f18a5179e9309",
+  "slide-1.mp3": "ea46590fcac6520e",
+  "cloth-move-0.mp3": "d873827437dc9a08",
+  "cloth-move-1.mp3": "7037349d15054dc7",
+  "cloth-move-2.mp3": "45c062cf49279c38",
+  "cloth-move-3.mp3": "179bcbf4c5a3ff70",
+  "grunt-effort-m-0.mp3": "cdd93d4e6d7fb8cd",
+  "grunt-effort-m-1.mp3": "95c098e6e090bcca",
+  "grunt-effort-m-2.mp3": "1c48070d491aebf5",
+  "grunt-effort-m-3.mp3": "f198d93b2576c091",
+  "grunt-effort-m-4.mp3": "66b6fe015f659ae6",
+  "grunt-effort-m-5.mp3": "e4883c25f16e3bac",
+  "grunt-effort-f-0.mp3": "a03d596fabe329d8",
+  "grunt-effort-f-1.mp3": "925dbe475e857970",
+  "grunt-effort-f-2.mp3": "533a4caeb57feb31",
+  "grunt-effort-f-3.mp3": "ad0b97332da0620e",
+  "grunt-effort-f-4.mp3": "022a4470cbfd931a",
+  "grunt-effort-f-5.mp3": "b9fc9cdc1fa2d7d7",
+  "grunt-attack-m-0.mp3": "f4f22835ec8871db",
+  "grunt-attack-m-1.mp3": "3d617538061abcf6",
+  "grunt-attack-m-2.mp3": "f404a50e9f56e97c",
+  "grunt-attack-m-3.mp3": "489f0927bb22e905",
+  "grunt-attack-m-4.mp3": "018d3c5a89df2d47",
+  "grunt-attack-m-5.mp3": "40da95b07881bd81",
+  "grunt-attack-f-0.mp3": "71a732b0a9d44374",
+  "grunt-attack-f-1.mp3": "a0047416e6e2f852",
+  "grunt-attack-f-2.mp3": "f5c8a428e394327c",
+  "grunt-attack-f-3.mp3": "c8b9da12beb6c2ec",
+  "grunt-attack-f-4.mp3": "6c7210d5a2e94d8f",
+  "grunt-attack-f-5.mp3": "ba72ac8b4f05d316",
+  "pain-m-0.mp3": "71fab2de594176db",
+  "pain-m-1.mp3": "bbce5c99a64c5f4a",
+  "pain-m-2.mp3": "262c5c226b860289",
+  "pain-m-3.mp3": "19e9c72e82266f59",
+  "pain-m-4.mp3": "7579937f866f6b23",
+  "pain-m-5.mp3": "9edecf1443734f24",
+  "pain-m-6.mp3": "e954f33542c5d6fe",
+  "pain-m-7.mp3": "dd0f8f8e45f326e1",
+  "pain-f-0.mp3": "73c515c6246e9f7e",
+  "pain-f-1.mp3": "2f3b9d4f24fbc2cf",
+  "pain-f-2.mp3": "a6937a0507b1719d",
+  "pain-f-3.mp3": "94a0cfb28891e2b2",
+  "pain-f-4.mp3": "7ba9a65799607ca4",
+  "pain-f-5.mp3": "8385315d68b2ea13",
+  "pain-f-6.mp3": "01727fbc0391d36e",
+  "pain-f-7.mp3": "3a0bde1054e42e87",
+  "death-m-0.mp3": "6d54a6d4f8ac9f31",
+  "death-m-1.mp3": "c27d0afc73fd7622",
+  "death-m-2.mp3": "9d3b0fcb476c42f6",
+  "death-m-3.mp3": "f634e941e4dd448a",
+  "death-m-4.mp3": "553b404e7932f047",
+  "death-m-5.mp3": "a1651c3654cb2f6f",
+  "death-f-0.mp3": "bda8a607c7c26fcf",
+  "death-f-1.mp3": "996492f86c8dd2e6",
+  "death-f-2.mp3": "20041bd29d5484bd",
+  "death-f-3.mp3": "e0c67a38531d58f4",
+  "death-f-4.mp3": "916c29252c9e19bb",
+  "death-f-5.mp3": "b97a07458fabffae",
+  "scream-m-0.mp3": "1ef481fb20a25082",
+  "scream-m-1.mp3": "c267b1397154520d",
+  "scream-m-2.mp3": "96d327cbc0ef1d86",
+  "scream-m-3.mp3": "686f483517e50b0b",
+  "scream-m-4.mp3": "ab5358e5a3cfea43",
+  "scream-f-0.mp3": "a388e62ff229cfaf",
+  "scream-f-1.mp3": "6a5bd71c5a9b5c61",
+  "scream-f-2.mp3": "b746d390b2aea85b",
+  "scream-f-3.mp3": "183a416d839c919b",
+  "scream-f-4.mp3": "f2109a58a9b1432d",
+  "scream-fall-0.mp3": "43cc1349f8d2a9a5",
+  "scream-fall-1.mp3": "573ef3b70adf266d",
+  "scream-fall-2.mp3": "13423209814322af",
+  "breath-heavy-0.mp3": "6da5533c456f95a5",
+  "breath-heavy-1.mp3": "b949347e208bac46",
+  "breath-heavy-2.mp3": "0385a862352fad47",
+  "zombie-moan-2.mp3": "42a0652887f88711",
+  "zombie-moan-3.mp3": "06501c9d66a0e5ef",
+  "zombie-moan-4.mp3": "cef365fae5ac9ba3",
+  "zombie-moan-5.mp3": "4af3986877356db4",
+  "zombie-moan-6.mp3": "4e1254752ec54501",
+  "zombie-moan-7.mp3": "73074fc89c036342",
+  "zombie-attack-0.mp3": "d16dcff88f5bef3c",
+  "zombie-attack-1.mp3": "56c6e5834bc4e817",
+  "zombie-attack-2.mp3": "d47a10731ef6eb8a",
+  "zombie-attack-3.mp3": "aed43ec4e94bed10",
+  "zombie-attack-4.mp3": "f912aa76d6964920",
+  "zombie-attack-5.mp3": "395f8d7c930b77fb",
+  "zombie-death-0.mp3": "bdcde3c0084ce334",
+  "zombie-death-1.mp3": "8127a7683bc4836c",
+  "zombie-death-2.mp3": "8d57c359dbc3a382",
+  "zombie-death-3.mp3": "b84e75f21065f514",
+  "order-chant-0.mp3": "706e3a191b0db9b4",
+  "order-chant-1.mp3": "395a7aee2f58fbb4",
+  "order-chant-2.mp3": "414510529960a212",
+  "order-chant-3.mp3": "f5c78b059214f89e",
+  "order-chant-4.mp3": "591f3fdc89b05aa4",
+  "order-attack-0.mp3": "c0c26f6d93b066b7",
+  "order-attack-1.mp3": "5d73871b4f48cfa6",
+  "order-attack-2.mp3": "5662b2ce92749c74",
+  "order-attack-3.mp3": "b54b95b696960e42",
+  "order-attack-4.mp3": "5f872bdd54a6918a",
+  "order-death-0.mp3": "df2399c3c309900f",
+  "order-death-1.mp3": "0f30e8a30a51e07c",
+  "order-death-2.mp3": "7553c740fa32bf96",
+  "order-death-3.mp3": "d30ec85b6afdf0d8",
+  "agent-radio-0.mp3": "b0e946bc4670f7db",
+  "agent-radio-1.mp3": "9c392511f8046ce5",
+  "agent-radio-2.mp3": "7491ef5b99304d92",
+  "agent-radio-3.mp3": "4515d13576d79f67",
+  "agent-radio-4.mp3": "0cc917d64671ac30",
+  "agent-radio-5.mp3": "2b868ed74629c20e",
+  "agent-pain-0.mp3": "ddc6d3685b3bdf90",
+  "agent-pain-1.mp3": "17d604895a9da0f2",
+  "agent-pain-2.mp3": "aab1cecc16f1cf89",
+  "agent-pain-3.mp3": "efb3a10c0eeba937",
+  "watcher-roar-0.mp3": "119b9cda0b9c719f",
+  "watcher-roar-1.mp3": "5b784a62e7da1b2a",
+  "watcher-roar-2.mp3": "cba27c9a16b08980",
+  "watcher-near-0.mp3": "f347d59cbe70b80f",
+  "watcher-near-1.mp3": "e9c5f0318d107651",
+  "watcher-near-2.mp3": "b1e601cd70decc31",
+  "whoosh-punch-0.mp3": "df02d6b5020b0c81",
+  "whoosh-punch-1.mp3": "198523fcacaf12ce",
+  "whoosh-punch-2.mp3": "907084e63c962d30",
+  "whoosh-punch-3.mp3": "48f8cb0c5f4d3023",
+  "whoosh-punch-4.mp3": "7bdca8d3d8134bb1",
+  "whoosh-axe-0.mp3": "29b09dc03caef1df",
+  "whoosh-axe-1.mp3": "c405e4272817bab6",
+  "whoosh-axe-2.mp3": "bae9a99c68a5811a",
+  "whoosh-axe-3.mp3": "1a5b73adcd0bcaa8",
+  "punch-hit-0.mp3": "a5025ace235bc1cf",
+  "punch-hit-1.mp3": "ec08d98f5312458e",
+  "punch-hit-2.mp3": "50d9605816650442",
+  "punch-hit-3.mp3": "69b21fd121fc87d7",
+  "punch-hit-4.mp3": "9cbe0c4d4ab2abc9",
+  "punch-hit-5.mp3": "949835d185c8e621",
+  "punch-face-0.mp3": "1848bea061978fc2",
+  "punch-face-1.mp3": "839f554b68773631",
+  "punch-face-2.mp3": "ab1565f5aa20d0da",
+  "punch-face-3.mp3": "08d62ef9abd2c58c",
+  "punch-face-4.mp3": "bc24364add0e50bd",
+  "axe-hit-0.mp3": "fb69b5f3df0f79dc",
+  "axe-hit-1.mp3": "debeb45fe7186e82",
+  "axe-hit-2.mp3": "47e9b413b7fc3fe9",
+  "axe-hit-3.mp3": "9391e8806407405d",
+  "block-hit-0.mp3": "skip",
+  "block-hit-1.mp3": "skip",
+  "block-hit-2.mp3": "f38c0e53711d239c",
+  "block-hit-3.mp3": "1f45ad9eeba1c9bc",
+  "body-fall-0.mp3": "50d188475504764c",
+  "body-fall-1.mp3": "10de1434d39be5e7",
+  "body-fall-2.mp3": "22edff19788c002c",
+  "body-fall-3.mp3": "95edc2d33ad547ec",
+  "body-fall-4.mp3": "7be902007b432f4a",
+  "tackle-0.mp3": "01057ba804bd9cc6",
+  "tackle-1.mp3": "dc8bd5a58f1b19a9",
+  "tackle-2.mp3": "91f0717fbaf33df3",
+  "blood-splat-0.mp3": "f6e80287f74656de",
+  "blood-splat-1.mp3": "9caba33d7bb1219f",
+  "blood-splat-2.mp3": "6a526b2e0aa5d1ab",
+  "blood-splat-3.mp3": "464df2612b4da78d",
+  "door-smash-0.mp3": "7ac323276006ef0f",
+  "door-smash-1.mp3": "1e33c62c435619ed",
+  "door-smash-2.mp3": "6f039eb9003509b6",
+  "glass-break-0.mp3": "88ce93a49e351ca6",
+  "glass-break-1.mp3": "e1dd9f6c0a2b5748",
+  "glass-break-2.mp3": "5f22ebfe34f17b02",
+  "page-pickup-0.mp3": "ebc02b5162116ad4",
+  "page-pickup-1.mp3": "d0a7586ae796d42a",
+  "page-pickup-2.mp3": "e5c5317560a4a4ad",
+  "page-deliver-0.mp3": "e881b2b907102f07",
+  "page-deliver-1.mp3": "792a947d0d871471",
+  "loot-pickup-0.mp3": "87f55dce2a900a74",
+  "loot-pickup-1.mp3": "c05d8e13cc585aa2",
+  "loot-pickup-2.mp3": "e805938ba0ec8c7a",
+  "chest-open-0.mp3": "baccea0c1024464d",
+  "chest-open-1.mp3": "9cd9a9982decaf7a",
+  "cash-0.mp3": "4b1a3bfa1bbbe959",
+  "cash-1.mp3": "4591e2fd19be8aee",
+  "cash-2.mp3": "361802c1969d93d0",
+  "heal-0.mp3": "4b04503e6029dd3d",
+  "heal-1.mp3": "17f626838ad3b95d",
+  "supply-plane-0.mp3": "9b23b08680b68cfa",
+  "supply-plane-1.mp3": "89fd861f5e7bd044",
+  "radio-on-0.mp3": "cb264a74663beaf7",
+  "radio-on-1.mp3": "d72868d864df1176",
+  "radio-on-2.mp3": "7f157ed68738a1ec",
+  "radio-off-0.mp3": "df7d488adc9de83e",
+  "radio-off-1.mp3": "b0614c2857637789",
+  "radio-off-2.mp3": "5fd52b913278ba5f",
+  "stinger-kill-0.mp3": "c8f2d4d62b69715f",
+  "stinger-kill-1.mp3": "2186c0bbcb87e7ba",
+  "stinger-kill-2.mp3": "9bb226530f95f1d8",
+  "stinger-spree-0.mp3": "5dccad4cfe860719",
+  "stinger-spree-1.mp3": "4fd79b8b2b9f6f77",
+  "stinger-night-0.mp3": "a4c8c26de51a9246",
+  "stinger-night-1.mp3": "2daad838d812fa32",
+  "crowd-roar-0.mp3": "e4a22234d0be0e4b",
+  "crowd-roar-1.mp3": "2195b1f033c546fb",
+  "crowd-roar-2.mp3": "58f17ac011ec8b4a"
+ }
+}
