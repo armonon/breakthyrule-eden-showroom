@@ -9,7 +9,7 @@ Status on 2026-12-01, branch `claude/hy-storefront` (from `armonon/breakthyrule-
 | **Supply for each product**: supplier or factory, materials, sample, sizes actually offered | Selling that product. Today this is all 16; see `readiness.md` |
 | **Prices** (retail, and any bulk quantity pricing and minimums) | Every purchasable offer; showing quantity pricing on the Bulk page |
 | **Domain decision.** `hy.contact` resolves today to an unrelated-looking site titled "Hy – Reach the right person at any company". Either confirm you control it and want to repurpose it, or name another domain you own. No domain has been bought | Canonical URLs, sitemap, social previews, Square return and webhook addresses, launch |
-| **A Netlify site for hy** (new site, base directory `hy`) and access to set its environment variables | The independent preview deployment and everything after it |
+| ~~A Netlify site for hy~~ Done 2026-12-02: `hy-storefront` on the OGT team, https://hy-storefront.netlify.app, deployed from `claude/hy-storefront` with the Netlify CLI as a review build. **Still needed:** connect the site to the GitHub repository (Site configuration → Build & deploy → Link repository, base directory `hy`) so pushes deploy themselves; set the admin token and the settings below | Automatic deploys from git; using `/admin.html` on the live site |
 | **Square account for hy** (location, access token, webhook key), or confirmation to use BreakThyRule's | Live checkout; a real sandbox run of the Square path |
 | **Shipping**: regions, flat rates, carrier, dispatch time | Checkout opening; the Shipping page |
 | **Tax treatment** (none, or Square catalog taxes) | Checkout opening |

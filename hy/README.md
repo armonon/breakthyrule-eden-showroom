@@ -66,6 +66,11 @@ in the confirmation email.
 
 ## Deploying
 
+The store's Netlify site is **hy-storefront** (https://hy-storefront.netlify.app, team OGT). It was first deployed
+from this folder with `netlify deploy --build --prod` and is not yet linked to GitHub; once it is, deploys follow git
+like the BreakThyRule site and should not be made by hand. `HY_PUBLIC_URL` is set; nothing else is.
+
+
 Create a new Netlify site from this repository with **base directory `hy`** (build command and publish folder come
 from `hy/netlify.toml`). Settings to add in Netlify (never in git):
 
