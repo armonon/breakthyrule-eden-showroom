@@ -1,0 +1,138 @@
+/* The Garment Lab · Make your garment (site/lab-make.mjs), in the Lab's flow look (site/lab-flow.css). */
+.make-panel{
+  --mk-bone:var(--flow-bone,#e3dfc7);--mk-ink:var(--flow-ink,#0b100b);--mk-green:var(--flow-green,#1b291b);--mk-line:var(--flow-line,#667052);--mk-acid:var(--flow-acid,#d4e568);
+  --mk-font:var(--flow-font,'Courier Prime','Courier New',monospace);
+  color:var(--mk-bone);font:14px/1.35 var(--mk-font);padding:10px 0 40px;width:calc(100% - 56px);max-width:1500px;margin:0 auto
+}
+.make-panel *{box-sizing:border-box}
+.make-panel :is(button,.solid,.ghost,select,input,textarea){font:700 13px/1.2 var(--mk-font);letter-spacing:0;text-transform:none;border-radius:0}
+.make-panel :is(button,.solid,.ghost){min-height:36px;padding:7px 12px;border:2px solid var(--mk-line);background:var(--mk-green);color:var(--mk-bone);box-shadow:2px 2px 0 #000;cursor:pointer}
+.make-panel :is(button,.ghost):hover:not(:disabled){border-color:var(--mk-bone)}
+.make-panel :is(.solid,[aria-pressed=true]){background:var(--mk-acid);border-color:var(--mk-acid);color:var(--mk-ink)}
+.make-panel button:disabled{opacity:.45;cursor:not-allowed}
+.make-panel :is(button,input,select,textarea,a,[tabindex]):focus-visible{outline:2px solid var(--mk-acid);outline-offset:2px}
+.make-panel :is(select,input:not([type=range]):not([type=color]):not([type=file]),textarea){min-height:38px;border:2px solid var(--mk-line);background:var(--mk-bone);color:var(--mk-ink);padding:6px 10px;min-width:0}
+.make-panel .fine{font-size:12px;color:color-mix(in srgb,var(--mk-bone) 72%,transparent);margin:0}
+.make-intro{max-width:880px;margin:4px 0 16px}
+.make-intro .kicker{font:700 12px var(--mk-font);color:var(--mk-acid);margin:0 0 6px;letter-spacing:.04em}
+.make-intro .kicker::before{content:none}
+.make-intro h2{font:700 clamp(28px,3.6vw,46px)/1.05 var(--mk-font);color:var(--mk-bone);margin:0 0 10px;letter-spacing:-.01em}
+.make-intro h2 .rubric{color:var(--mk-acid);font-style:normal}
+.make-intro .lede{font:400 15px/1.5 var(--mk-font);color:color-mix(in srgb,var(--mk-bone) 85%,transparent);margin:0;max-width:760px}
+.make-bases{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
+.make-work{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:18px;align-items:start}
+.make-work>*,.make-bottom>*{min-width:0}
+.make-stage{position:relative;border:2px solid var(--mk-line);background:radial-gradient(70% 55% at 50% 45%,#2a3a26,var(--mk-ink));box-shadow:4px 4px 0 #000}
+.make-viewbar{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;padding:10px;position:relative;z-index:2}
+.make-panel .seg{display:inline-flex;gap:4px}
+.make-model-wrap{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.make-model-label{margin:0;padding:0 12px;min-height:20px;font:400 12px var(--mk-font);color:var(--mk-acid);position:relative;z-index:2}
+.make-panel[data-view=solo] .make-model-label{visibility:hidden}
+.make-3d{height:min(66svh,620px);min-height:380px;cursor:grab;touch-action:none;outline-offset:-3px}
+.make-3d:active{cursor:grabbing}
+.make-3d canvas{display:block;width:100%;height:100%}
+.make-stage-tools{display:flex;gap:6px;padding:0 10px 10px}
+.make-status{margin:0;padding:10px 12px;border-top:2px solid var(--mk-line);font-size:13px;min-height:42px;color:var(--mk-bone)}
+.make-status.is-error{color:#ff9d84}
+.make-pattern{display:flex;flex-direction:column;gap:10px}
+.make-tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.make-size{margin-left:auto;display:flex;gap:6px;align-items:center;font-weight:700}
+.make-svg{width:100%;height:min(54svh,540px);min-height:340px;border:2px solid var(--mk-line);background:var(--mk-bone);touch-action:none;user-select:none;box-shadow:4px 4px 0 #000}
+.mk-grid line{stroke:#cfcab0;stroke-width:calc(var(--u,1) * 1px)}
+.mk-piece polygon{fill:color-mix(in srgb,var(--fill,#7a1f2b) 26%,#f4f1e2);stroke:#1b291b;stroke-width:calc(var(--u,1) * 1.8px);cursor:move}
+.mk-piece.is-selected polygon{stroke:#0b100b;stroke-width:calc(var(--u,1) * 3.2px);fill:color-mix(in srgb,var(--fill,#7a1f2b) 40%,#f4f1e2)}
+.mk-label{font:700 calc(var(--u,1) * 14px) var(--mk-font);text-anchor:middle;fill:#1b291b;pointer-events:none}
+.mk-point{fill:var(--mk-acid);stroke:#0b100b;stroke-width:calc(var(--u,1) * 2.5px);cursor:grab}
+.mk-point:hover{fill:#fff}
+.mk-graphic{cursor:move}
+.mk-drawing{fill:none;stroke:#0b100b;stroke-width:calc(var(--u,1) * 2.5px);stroke-dasharray:calc(var(--u,1) * 8px)}
+.mk-draw-point{fill:#0b100b}.mk-draw-point.is-first{fill:var(--mk-acid);stroke:#0b100b;stroke-width:calc(var(--u,1) * 3px)}
+.mk-empty{font:700 calc(var(--u,1) * 16px) var(--mk-font);text-anchor:middle;fill:#4b5340}
+.make-help{margin:0}
+/* Bone boxes, like the Design flow's option cards. */
+.make-piece,.make-fabric-box,.make-send{position:relative;border:2px solid var(--mk-line);background:var(--mk-bone);color:var(--mk-ink);padding:16px 14px 14px;display:flex;flex-direction:column;gap:10px;box-shadow:4px 4px 0 #000}
+.make-piece p,.make-fabric-box p,.make-send p{margin:0}
+.make-panel :is(.make-piece,.make-fabric-box,.make-send) .fine{color:#3c4334}
+.make-panel .field-label{font:700 13px var(--mk-font);letter-spacing:0;text-transform:none;color:var(--mk-ink)}
+.mk-piece-head{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.mk-piece-head input{flex:1;min-width:140px}
+.mk-piece-row{display:flex;gap:6px;flex-wrap:wrap}
+.mk-add-art{position:relative;align-self:flex-start;cursor:pointer;display:inline-flex;align-items:center}
+.mk-file{position:absolute;opacity:0;width:1px;height:1px}
+.mk-add-art:focus-within{outline:2px solid var(--mk-ink);outline-offset:3px}
+.mk-graphics{display:flex;flex-direction:column;gap:6px}
+.mk-graphic-row{display:grid;grid-template-columns:44px minmax(0,1fr) auto auto auto;gap:8px;align-items:center;font-size:13px}
+.mk-graphic-row img{width:44px;height:44px;object-fit:contain;background:#fff;border:2px solid var(--mk-line)}
+.mk-graphic-row span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mk-graphic-row label{display:flex;gap:4px;align-items:center}
+.mk-graphic-row input[type=range]{width:90px;accent-color:#1b291b}
+.make-bottom{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:18px;margin-top:20px}
+.make-swatches{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.make-panel .mk-swatch{width:34px;height:34px;min-height:0;border:2px solid #0b100b;padding:0;box-shadow:2px 2px 0 #000}
+.make-swatches input[type=color]{width:42px;height:36px;border:2px solid #0b100b;background:none;padding:2px}
+.make-audit{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:#3c4334}
+.make-audit strong{color:var(--mk-ink)}
+.make-send-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.make-panel .make-send .solid{align-self:flex-start;background:var(--mk-green);border-color:var(--mk-green);color:var(--mk-acid)}
+.mk-sent{font-size:15px;line-height:1.5}
+.make-credit{margin-top:22px}
+@media(max-width:980px){.make-panel{width:calc(100% - 28px)}.make-work,.make-bottom{grid-template-columns:1fr}.make-3d{height:56svh}.make-send-row{grid-template-columns:1fr}.make-size{margin-left:0}}
+@media(max-width:560px){.make-model-wrap{flex:1 1 100%}.make-model-wrap select{flex:1;min-width:0}.mk-graphic-row{grid-template-columns:44px minmax(0,1fr) auto}.mk-graphic-row label{grid-column:2/-1}}
+
+/* Design / Make switch: big at the top of the Make panel, compact in the Design flow's header. */
+.lab-mode{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 0 18px}
+.lab-mode a{display:flex;flex-direction:column;gap:3px;padding:10px 14px;text-decoration:none;font:700 15px/1.2 var(--flow-font,'Courier New',monospace);color:var(--flow-bone,#e3dfc7);background:var(--flow-green,#1b291b);border:2px solid var(--flow-line,#667052);box-shadow:2px 2px 0 #000}
+.lab-mode a small{font:400 12px/1.3 var(--flow-font,'Courier New',monospace);opacity:.8}
+.lab-mode a:hover{border-color:var(--flow-bone,#e3dfc7)}
+.lab-mode a[aria-current=page]{background:var(--flow-acid,#d4e568);border-color:var(--flow-acid,#d4e568);color:var(--flow-ink,#0b100b)}
+.lab-mode.is-compact{display:flex;margin:0 auto 0 14px;gap:4px}
+.lab-mode.is-compact a{flex-direction:row;font-size:12px;padding:5px 9px;white-space:nowrap;align-items:center}
+@media(max-width:560px){.lab-mode a{font-size:13px;padding:8px 10px}.lab-mode a small{font-size:11px}.lab-mode.is-compact{margin-left:8px}.lab-mode.is-compact a{font-size:11px;padding:4px 7px}}
+
+/* Professional editor: tool groups, seams, measurements, curve handles, fit map. */
+.make-tools .mk-group{display:inline-flex;gap:4px;flex-wrap:wrap}
+.make-tools .mk-group+.mk-group{padding-left:8px;border-left:2px solid var(--mk-line)}
+.make-svg[data-tool=sew],.make-svg[data-tool=curve]{cursor:crosshair}
+.make-svg[data-tool=select]{cursor:grab}
+.mk-seam{fill:none;stroke:var(--seam);stroke-width:calc(var(--u,1) * 4px);stroke-linecap:round;pointer-events:none;opacity:.9}
+.mk-edge-hit{fill:none;stroke:transparent;stroke-width:calc(var(--u,1) * 18px);stroke-linecap:round;cursor:pointer;pointer-events:stroke}
+.mk-edge-hit:hover{stroke:#d4e56899}
+.mk-edge-pending{fill:none;stroke:#0b100b;stroke-width:calc(var(--u,1) * 7px);stroke-dasharray:calc(var(--u,1) * 10px);pointer-events:none}
+.mk-measure{font:700 calc(var(--u,1) * 11px) var(--mk-font);fill:#3c4334;text-anchor:middle;dominant-baseline:middle;pointer-events:none}
+.mk-seam-no{font:700 calc(var(--u,1) * 11px) var(--mk-font);fill:var(--seam);text-anchor:middle;dominant-baseline:middle;pointer-events:none}
+.mk-handle{fill:#fff;stroke:#0b100b;stroke-width:calc(var(--u,1) * 2px);cursor:move}
+.mk-handle:hover{fill:var(--mk-acid)}
+.mk-handle-line{stroke:#0b100b;stroke-width:calc(var(--u,1) * 1px);stroke-dasharray:calc(var(--u,1) * 4px);pointer-events:none}
+.mk-legend-measure{margin:0}
+.mk-shape{display:flex;flex-direction:column;gap:6px;border-top:2px dashed #b9b49a;padding-top:10px}
+.mk-shape-row{display:flex;align-items:center;gap:6px}
+.mk-shape-row>span{min-width:70px;font-weight:700}
+.mk-seams{display:flex;flex-direction:column;gap:4px}
+.mk-seam-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:8px;align-items:center;font-size:12px}
+.mk-seam-row.is-off .mk-seam-len{color:#a3322a;font-weight:700}
+.mk-seam-dot{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--seam);color:#fff;font-weight:700;font-size:11px}
+.mk-seam-len{font-variant-numeric:tabular-nums}
+.make-panel .mk-seam-row .ghost{min-height:28px;padding:3px 8px;font-size:11px}
+.mk-fitmap-legend{display:flex;align-items:center;gap:8px;padding:0 12px 8px;font:600 11px var(--ch-rune,serif);letter-spacing:.08em;text-transform:uppercase;color:var(--ch-mute,#a8977a)}
+.mk-fitmap-legend i{flex:0 0 140px;height:8px;background:linear-gradient(90deg,#3b6fd6,#f2efe6,#d2232a);border:1px solid #0d0a06}
+.make-send-actions{display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:560px){.make-tools .mk-group+.mk-group{border-left:0;padding-left:0}.mk-seam-row{grid-template-columns:auto minmax(0,1fr) auto}.mk-seam-row .mk-seam-len{grid-column:2}}
+
+/* Artwork tool: the archive drawer under the toolbar and the selected-artwork handles on the pattern */
+.mk-art{border:1px solid var(--mk-line);background:rgba(11,16,11,.55);padding:10px;margin:0 0 10px;display:grid;gap:8px}
+.mk-art[hidden]{display:none}
+.mk-art-head{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.mk-art-search{flex:1 1 180px;min-width:0}
+.mk-art-upload{position:relative;cursor:pointer}
+.mk-art-tags{display:flex;gap:6px;flex-wrap:wrap}
+.mk-art-tags button{font-size:12px;padding:4px 8px}
+.mk-art-picked{margin:0}
+.mk-art-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px;max-height:228px;overflow:auto;padding:2px}
+.mk-art-item{aspect-ratio:1;padding:4px;background:#1a1f17;border:1px solid var(--mk-line);display:grid;place-items:center;cursor:grab}
+.mk-art-item img{max-width:100%;max-height:100%;object-fit:contain;pointer-events:none}
+.mk-art-item[aria-pressed=true]{background:#2b331f;border-color:var(--mk-acid);box-shadow:0 0 0 2px var(--mk-acid) inset}
+.mk-art-more{grid-column:1/-1}
+.mk-graphic{cursor:move}
+.mk-graphic-box{fill:none;stroke:var(--mk-acid);stroke-width:calc(var(--u,1) * 2px);stroke-dasharray:calc(var(--u,1) * 6px);pointer-events:none}
+.mk-graphic-size{fill:#fff;stroke:#0b100b;stroke-width:calc(var(--u,1) * 2px);cursor:nwse-resize}
+.mk-graphic-turn{fill:var(--mk-acid);stroke:#0b100b;stroke-width:calc(var(--u,1) * 2px);cursor:grab}

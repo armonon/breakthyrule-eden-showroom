@@ -5,6 +5,16 @@ Current production setup uses Square; follow [SQUARE.md](./SQUARE.md) and the re
 Branch: `claude/garment-lab` (built on `claude/gifted-edison-gyg0ql`). Nothing here is live until the activation
 checklist at the bottom is complete.
 
+## Make your garment (added 2026-12-02)
+
+The Lab now has two ways in: **Design your garment** (the builder below: a blank, your colour, our graphics) and
+**Make your garment** (`/lab#make`): start from a Form Studio block (T-shirt, hoodie, shorts, trousers, skirt, dress)
+or a blank page, reshape, draw, curve and sew pattern pieces, print archive graphics or your own art on any piece as you draft (snapping, symmetry, undo/redo, edge lengths, seam
+list with ease, length/width/sleeve controls, fit map, autosaved drafts, 1:1 SVG pattern download), put your own artwork on any piece, and watch Form's cloth solver drape
+it on your Eden character's proportions, a random body, a studio fit model, or alone. **Request a quote** sends the
+pattern to the studio as a commission (no payment); staff quote it from `/lab-admin` → Commissions. Details:
+`tools/lab/form-fabric/README.md`.
+
 ## What it does
 
 | Page | URL | What it is |

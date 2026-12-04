@@ -5,6 +5,7 @@ import { priceCart, describeItem, unitsFor, expectedUnitsFor } from '../../labki
 import { ARTWORK_POOL } from '../../labkit/artwork-pool.mjs';
 import { createSquare, squareConfiguration, verifySquareSignature } from './square.mjs';
 import { createSquareOrders } from './square-orders.mjs';
+import { createCommissions, CommissionError } from './commissions.mjs';
 import { createRequire as __cr } from "node:module";
 import crypto3 from "node:crypto";
 import crypto2 from "node:crypto";
@@ -949,7 +950,9 @@ function createLab({ store, env = {}, stripe = null, square = null, artworkPool 
     if (!e || e.status !== "published") throw new LabError(404, "not_found", "No passport with that number.");
     return publicEntry(e);
   }
+  const commissions = createCommissions({ store, now });
   return {
+    commissions,
     provider,
     mode,
     publicStatus,
@@ -2141,6 +2144,12 @@ function createHandler(getLab, env = process.env) {
       }
       if (is("POST", "test-gateway", "*")) return json(200, await lab.testGateway(seg[1], body()));
       if (is("POST", "waitlist")) return json(200, await lab.joinWaitlist(body()));
+      // Make-your-garment commission requests (Form Studio patterns): customers submit; the studio quotes.
+      if (is("POST", "commissions")) {
+        if (headers.origin && headers.origin !== url.origin || headers["sec-fetch-site"] === "cross-site") throw new LabError(403, "cross_origin", "Send your design from this shop.");
+        return json(201, await lab.commissions.submit(body()));
+      }
+      if (is("GET", "commissions", "*")) return json(200, await lab.commissions.customerView(seg[1], url.searchParams.get("key")));
       if (is("GET", "archive")) return json(200, await lab.listArchive(null));
       if (is("GET", "archive", "*")) return json(200, await lab.getArchive(seg[1]));
       if (is("GET", "uploads", "*")) {
@@ -2187,6 +2196,9 @@ function createHandler(getLab, env = process.env) {
         if (is("GET", "admin", "settings")) return json(200, await lab.getSettings(staff));
         if (is("POST", "admin", "settings")) return json(200, await lab.saveSettings(staff, body()));
         if (is("GET", "admin", "waitlist")) return json(200, await lab.listWaitlist(staff));
+        if (is("GET", "admin", "commissions")) { if (!can(staff, "orders:read")) throw new LabError(403, "forbidden", "Not allowed."); return json(200, await lab.commissions.list()); }
+        if (is("GET", "admin", "commissions", "*")) { if (!can(staff, "orders:read")) throw new LabError(403, "forbidden", "Not allowed."); return json(200, await lab.commissions.get(seg[2])); }
+        if (is("POST", "admin", "commissions", "*")) { if (!can(staff, "orders:write")) throw new LabError(403, "forbidden", "Not allowed."); return json(200, await lab.commissions.update(seg[2], body(), staff.email)); }
         if (is("POST", "admin", "uploads")) return json(200, await lab.upload(staff, body()));
         if (is("GET", "admin", "archive")) return json(200, await lab.listArchive(staff));
         if (is("POST", "admin", "archive")) return json(200, await lab.saveArchive(staff, body()));
@@ -2200,6 +2212,7 @@ function createHandler(getLab, env = process.env) {
       return json(404, { error: "Not found." });
     } catch (e) {
       if (e instanceof LabError) return json(e.status, { error: e.message, code: e.code, ...e.extra || {} });
+      if (e instanceof CommissionError) return json(e.status, { error: e.message, code: e.code });
       if (e.code === "STORE_UNAVAILABLE") return json(503, { error: "The order store is not set up yet.", code: "store_unavailable" });
       if (e.code === "CONFLICT") return json(409, { error: "Busy \u2014 please try again.", code: "conflict" });
       if (e.code === "SQUARE_UNAVAILABLE") return json(502, { error: "Square could not be reached. Please retry the same request.", code: "payment_unavailable" });
