@@ -8,6 +8,7 @@
  *  movement    jumps, climbs, wall-runs, rolls, bars and ropes, a scream on a long fall, effort grunts.
  *  body        a heartbeat and hard breathing when badly hurt.
  *  interface   clicks on buttons, Escape, the story's milestones, money spent.
+ *  vintage 80s the vice-* groups: far-off city life, tape and synth between places, arcade blips, cash.
  * Follows the garden's sound toggle (localStorage 'eden-effects-muted'). ?sfx=0 switches this file off.
  */
 (function(root){
@@ -53,12 +54,14 @@
 
  // ---- the hooks
  const FAR={
-  eden:[['crow',.12],['wind-gust',.14],['church-bell',.1],['holy-light',.08]],
-  arena:[['wolf-howl',.14],['dog-bark',.1],['siren',.1],['wind-gust',.16],['crow',.1],['thunder',.16],['helicopter',.1],['car-pass',.1],['zombie-horde',.12],['cult-bell',.12],['cult-drum',.1],['ghost-whisper',.1]],
-  world:[['ghost-whisper',.14],['cult-bell',.12],['demon-growl',.1],['wind-gust',.1]]
+  eden:[['crow',.12],['wind-gust',.14],['church-bell',.1],['holy-light',.08],['vice-palm-wind',.1],['vice-seagulls',.07]],
+  arena:[['wolf-howl',.14],['dog-bark',.1],['siren',.1],['wind-gust',.16],['crow',.1],['thunder',.16],['helicopter',.1],['car-pass',.1],['zombie-horde',.12],['cult-bell',.12],['cult-drum',.1],['ghost-whisper',.1],
+   // the vintage 80s set: a city that is still awake somewhere
+   ['vice-police-siren',.1],['vice-chopper',.1],['vice-muscle-car',.12],['vice-motorbike',.1],['vice-car-horn',.08],['vice-car-skid',.1],['vice-car-crash',.1],['vice-car-alarm',.08],['vice-car-door',.08],['vice-police-radio',.09],['vice-police-megaphone',.09],['vice-boombox',.08],['vice-radio-tune',.08],['vice-radio-jingle',.07],['vice-payphone',.08],['vice-neon-buzz',.08],['vice-crowd-disco',.07],['vice-speedboat',.07]],
+  world:[['ghost-whisper',.14],['cult-bell',.12],['demon-growl',.1],['wind-gust',.1],['vice-tv-static',.08],['vice-vhs',.09],['vice-synth-pad',.1],['vice-typewriter',.07],['vice-radio-static',.07]]
  };
  const MOVE={wallrun:['wall-run',.4],climb:['climb-grab',.4],scramble:['climb-grab',.4],hang:['climb-grab',.35],bar:['rope-swing',.3],rope:['rope-swing',.35],pipe:['ladder-step',.4],roll:['roll',.4],dive:['roll',.4],vault:['jump',.4],slide:['cloth-move',.3]};
- let place=null,nextFar=0,state='ground',airAt=0,screamed=false,beatAt=0,breathAt=0;
+ let place=null,strip=false,nextFar=0,state='ground',airAt=0,screamed=false,beatAt=0,breathAt=0;
  function tick(){
   const S=root.breakThyRuleShowroom;if(!S||document.getElementById('loading')?.hidden!==true)return;
   const c=audio();if(!c||c.state!=='running')return;const t=c.currentTime;
@@ -66,8 +69,9 @@
   try{const b=S.battle?.();arena=!!b?.active?.();hurt=arena?b.lowHealth?.()||0:0;world=S.worlds?.()?.world?.()||'eden';move=S._player?.().movement?.state?.()||null;voice=root.btrPlayerVoice?.()||'m';}catch{}
   // The place.
   const now=arena?'arena':world==='eden'?'eden':'world';
-  if(now!==place){place=now;nextFar=t+rand(12,25);}
-  ambience(now==='arena'?'amb-night-city':now==='eden'?'amb-garden':'amb-cave',now==='eden'?.14:.2);
+  // Changing place: a tape clunk between worlds, a synth rise into the arena; the arena's bed is the night city or the 80s strip.
+  if(now!==place){if(place)play(now==='arena'?'vice-synth-rise':now==='world'?'vice-vhs':'vice-cassette',{gain:.28});if(now==='arena')strip=Math.random()<.5;place=now;nextFar=t+rand(12,25);}
+  ambience(now==='arena'?(strip?'vice-amb-strip':'amb-night-city'):now==='eden'?'amb-garden':'amb-cave',now==='eden'?.14:.2);
   if(t>nextFar){nextFar=t+rand(22,50);const [key,gain]=pick(FAR[now]);play(key,{gain});}
   // The body in motion.
   if(move&&move!==state){
@@ -84,9 +88,10 @@
  // The interface.
  document.addEventListener('click',e=>{if(!e.isTrusted||document.pointerLockElement)return;if(e.target.closest?.('button,[role=button],a,summary,select,input[type=checkbox]'))play('ui-click',{gain:.18,cool:.05});},true);
  document.addEventListener('keydown',e=>{if(e.isTrusted&&e.key==='Escape')play('ui-close',{gain:.16,cool:.3});},true);
+ document.addEventListener('change',e=>{if(e.isTrusted&&e.target.matches?.('select,input[type=range],input[type=checkbox],input[type=radio]'))play('vice-arcade-blip',{gain:.14,cool:.08});},true);
  const late=()=>{
-  root.edenStory?.on?.(m=>{if(typeof m==='string'&&m!=='sync'&&m!=='reset'){play('quest-complete',{gain:.35});play('holy-choir',{gain:.2,delay:.4});}});
-  root.EdenWallet?.onChange?.((cash,n)=>{if(n<0)play('coin',{gain:.3});});
+  root.edenStory?.on?.(m=>{if(typeof m==='string'&&m!=='sync'&&m!=='reset'){play('quest-complete',{gain:.35});play('holy-choir',{gain:.2,delay:.4});play('vice-stinger-mission',{gain:.25,delay:1.4});}});
+  root.EdenWallet?.onChange?.((cash,n)=>{if(n<0){play('coin',{gain:.3});play('vice-cash-count',{gain:.2,delay:.1,cool:2});}else if(n>0)play('vice-arcade-coin',{gain:.22,cool:1});});
  };
  if(document.readyState==='complete')late();else root.addEventListener('load',late);
 })(window);

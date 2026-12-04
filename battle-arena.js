@@ -292,7 +292,9 @@
   // Halo-style shields: hits drain the recharging shield first, then armour soaks part of the rest, then health.
   // The night zone ignores shields and armour. After SHIELD_DELAY seconds without damage the shield refills.
   // A generated sound (assets/audio/sfx) by group name; false when it has not been recorded.
-  const snd=(key,pos=null,gain=1,opts={})=>window.btrSfx?.(key,{pos,gain,...opts})||false;let sndDark=null;
+  // The vintage 80s set (assets/audio/sfx, vice-*) rides on top of the match's big moments: [group, gain x, delay].
+  const VICE={victory:['vice-arcade-win',.8,1.1],defeat:['vice-stinger-fail',.8,.9],'quest-new':['vice-stinger-mission',.7,.15],'supply-plane':['vice-chopper',.7,.4],'stinger-spree':['vice-guitar-lick',.8,.5],'stinger-night':['vice-stinger-wanted',.8,.8],'watcher-roar':['vice-stinger-wanted',.6,1.2],'countdown-go':['vice-drum-fill',.9,.05],'countdown-beep':['vice-arcade-blip',.6,0],'chest-open':['vice-briefcase',.9,.1],cash:['vice-cash-count',.7,.15],'page-deliver':['vice-stinger-cash',.7,.35],'level-up':['vice-synth-rise',.8,0],'power-down':['vice-arcade-lose',.6,.1],'crowd-roar':['vice-sax-lick',.8,.6]};
+  const snd=(key,pos=null,gain=1,opts={})=>{const v=VICE[key];if(v)window.btrSfx?.(v[0],{pos,gain:gain*v[1],...opts,delay:(opts.delay||0)+v[2],optional:true});return window.btrSfx?.(key,{pos,gain,...opts})||false;};let sndDark=null;
   function chime(freqs,gain=.08,step=.07){try{const ac=chime.ac||=new (window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')return;const t=ac.currentTime;
    freqs.forEach((f,i)=>{const o2=ac.createOscillator(),g=ac.createGain();o2.type='triangle';o2.frequency.value=f;g.gain.setValueAtTime(0,t+i*step);g.gain.linearRampToValueAtTime(gain,t+i*step+.01);g.gain.exponentialRampToValueAtTime(.0001,t+i*step+.22);o2.connect(g);g.connect(ac.destination);o2.start(t+i*step);o2.stop(t+i*step+.25);});}catch{}}
   // How hard a killing or heavy blow throws a body, by weapon.
@@ -1613,7 +1615,7 @@
       const proto={kind,leader},spot=spawnFor(proto),b=makeBot(i++,new T.Vector3(spot.x,groundY(spot.x,spot.z),spot.z),rand(0,TAU),kind);
       if(kind==='order'){if(!leader)leader=b;b.leader=leader;b.slot=new T.Vector3(k%2?1.4:-1.4,0,-1.6*Math.ceil(k/2));}
       kitBot(b);b.state='roam';b.score=0;b.deaths=0;await new Promise(r=>setTimeout(r,16));}}
-    window.btrSfx?.warm?.(['zombie-moan','zombie-attack','zombie-death','zombie-scream','order-chant','order-attack','order-death','agent-radio','agent-pain','pain-m','pain-f','death-m','death-f','scream-m','scream-f','punch-hit','punch-face','whoosh-punch','whoosh-axe','block-hit','tackle','body-fall','axe-hit','kick-hit','bone-crack','explosion','bullet-flyby','ricochet','bullet-hit-flesh','blood-splat','shell-drop','reload-mag','pump-rack','weapon-draw','weapon-switch','loot-pickup','page-pickup','cash','stinger-kill','grunt-attack-m','grunt-attack-f']);
+    window.btrSfx?.warm?.(['zombie-moan','zombie-attack','zombie-death','zombie-scream','order-chant','order-attack','order-death','agent-radio','agent-pain','pain-m','pain-f','death-m','death-f','scream-m','scream-f','punch-hit','punch-face','whoosh-punch','whoosh-axe','block-hit','tackle','body-fall','axe-hit','kick-hit','bone-crack','explosion','bullet-flyby','ricochet','bullet-hit-flesh','blood-splat','shell-drop','reload-mag','pump-rack','weapon-draw','weapon-switch','loot-pickup','page-pickup','cash','stinger-kill','grunt-attack-m','grunt-attack-f',...Object.values(VICE).map(v=>v[0])]);
     scatterPages();kitPlayer();hud.showCash();if(window.edenStory?.has('pages'))o.onPagesComplete?.(false);hud.update();hud.feed();hud.announce('BEYOND EDEN · FIND THE 8 LOST PAGES');
    }finally{entering=false;}
   }
