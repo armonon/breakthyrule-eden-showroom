@@ -21,7 +21,7 @@
  add('fire','Fire / attack','fire',['Mouse0'],['combat','battle','arena','horror']);add('aim','Aim / block / alternate fire','aim',['Mouse2'],['combat','battle','arena','horror']);
  add('swap','Next weapon / swap','q',['KeyQ'],['walk','combat','battle','arena','horror']);
  add('holster','Holster weapon','x',['KeyX','Digit0'],['walk','combat','battle','horror']);add('bash','Melee bash (hold: slam)','b',['KeyB'],['combat','battle','horror']);add('guard','Block (tap just before a hit: parry)','z',['KeyZ','Mouse4'],['combat','battle','horror']);
- add('detonate','Detonate C4','g',['KeyG'],['combat','battle','horror']);
+ add('detonate','Throw grenade / detonate C4','g',['KeyG'],['combat','battle','horror']);
  for(let n=1;n<=8;n++)add('weapon'+n,'Weapon slot '+n,String(n),['Digit'+n],n<=2?['walk','combat','battle','arena','horror']:['walk','combat','battle','horror']);
  add('chapterInteract','Take the key / enter garment lab','chapter',['KeyF'],['horror']);
  add('loot','Interact / pick up loot','f',['KeyF','KeyE'],['battle']);add('heal','Heal','h',['KeyH'],['battle']);add('scores','Scores','tab',['Tab'],['battle','arena']);add('market','Black market (buy)','market',['KeyM'],['battle']);

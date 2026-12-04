@@ -645,12 +645,12 @@
   function bloodPuff(p,dir){
    for(let i=0;i<5;i++)spawn({map:tx.puff,pos:p,vel:dir.clone().multiplyScalar(rand(.4,1.4)).add(new T.Vector3(rand(-.3,.3),rand(-.1,.4),rand(-.3,.3))),life:rand(.25,.5),size:[.05,.28],alpha:.7,color:0x6a0f0c,color1:0x3a0806,gravity:1.5,drag:3});
   }
-  function tracer(from,to,gold){
+  function tracer(from,to,gold,laser=false){
    let tr=tracers.find(x=>!x.alive);
    if(!tr){if(poolsReady||tracers.length>=32)return;const m=new T.Mesh(new T.CylinderGeometry(1,1,1,6,1,true),new T.MeshBasicMaterial({color:0xffd9a0,transparent:true,blending:T.AdditiveBlending,depthWrite:false}));m.userData.noHit=true;fxGroup.add(m);m.layers.enable(GLOW);tr={mesh:m};tracers.push(tr);}
    const d=effectDir.copy(to).sub(from),len=d.length();
-   tr.alive=true;tr.t=0;tr.life=gold?.16:.07;tr.mesh.visible=true;tr.mesh.material.color.set(gold?0xffc24a:0xffe2b0);
-   tr.mesh.position.copy(from).addScaledVector(d,.5);tr.mesh.quaternion.setFromUnitVectors(effectUp,d.normalize());tr.mesh.scale.set(gold?.006:.0035,len,gold?.006:.0035);
+   tr.alive=true;tr.t=0;tr.life=laser?.28:gold?.16:.07;tr.mesh.visible=true;tr.mesh.material.color.set(laser?0x7dffb0:gold?0xffc24a:0xffe2b0);
+   const wd=laser?.05:gold?.006:.0035;tr.mesh.position.copy(from).addScaledVector(d,.5);tr.mesh.quaternion.setFromUnitVectors(effectUp,d.normalize());tr.mesh.scale.set(wd,len,wd);
   }
 
   function ejectShell(kind){
@@ -698,7 +698,32 @@
    }
   }
 
+  /* ------------------------------------------------------------ The Refiner's Fire */
+  // A gun refined at the altar in the open match (battle-arena.js) hits harder at each tier; at the last it is given a
+  // gift: laser shots (straight and instant, a green beam) or explosive rounds (every hit bursts). Lost on death.
+  const REFINE_MAX=3,GIFTS=['laser','explosive'];let refined={};
+  const refineMult=id=>1+.35*(refined[id]?.tier||0),giftOf=id=>refined[id]?.gift||null;
+  function refine(id){const r=refined[id]||(refined[id]={tier:0,gift:null});if(r.tier>=REFINE_MAX)return null;r.tier++;
+   if(r.tier===REFINE_MAX&&!['rocket','axe','c4','fists'].includes(id))r.gift=GIFTS[Math.floor(Math.random()*GIFTS.length)];hud.update();return {...r};}
+  // An explosive round: a small burst where it lands (people within reach, and a chip out of a landmark).
+  function burst(p,target=null,dir=null){
+   spawn({map:tx.soft,additive:true,pos:p.clone(),life:.08,size:[.5,.9],color:0xfff0c8,color1:0xff8a30});
+   spawnFlip('explosion01',{groundY:groundAt(p.x,p.z,p.y+1),soft:.5,pos:p.clone().add(new T.Vector3(0,.35,0)),size:[1.2,1.5],life:1.1,curve:.8,glow:true,glowGain:1.2,vel:new T.Vector3(0,.4,0),rise:.2});
+   for(let i=0;i<10;i++)spawn({map:tx.soft,additive:true,pos:p,vel:new T.Vector3(rand(-1,1),rand(.2,1.3),rand(-1,1)).normalize().multiplyScalar(rand(3,8)),life:rand(.2,.6),size:[.05,.015],color:0xffd27a,color1:0xff4a00,gravity:9.8,drag:.6});
+   const dist=camera.position.distanceTo(p);sfx.boom(p,dist+18);look.shake=Math.max(look.shake,clamp(.5-dist/30,0,.5));
+   o.onExplosion?.(p,2.4,30,{player:true,weapon:'round',throw:.25,...(target?{target}:{}),...(dir?{dir:dir.clone()}:{})});requestFrame();
+  }
+
   /* ------------------------------------------------------------ C4 */
+  // Quick grenade (G, or NADE on a touch screen): a frag thrown from whatever is in hand, without changing weapon.
+  // Frags are their own stock (arsenal.reserve.frag), apart from the explosives slot.
+  let quickAt=-9;
+  function quickThrow(){
+   if(!arsenal||!o.canAct())return false;const now=performance.now()/1000;if(now-quickAt<.45)return false;
+   const v=variantOfSpec('c4','frag');if(!v)return false;
+   if(!(arsenal.reserve.frag>0)){hud.toast('NO GRENADES');return false;}
+   quickAt=now;return throwGrenade(v,'frag');
+  }
   function throwCharge(){
    const gv=variantOfSpec('c4',variants.c4);
    if(gv)return throwGrenade(gv);
@@ -711,13 +736,13 @@
    const c={group:g,vel:dir.multiplyScalar(8.5).add(new T.Vector3(0,2.2,0)),spin:new T.Vector3(rand(-9,9),rand(-6,6),rand(-9,9)),stuck:false,done:false,age:0,led:g.userData.led};
    charges.push(c);sfx.throw();return true;
   }
-  function throwGrenade(v){
-   if(arsenal){if(!(arsenal.reserve.c4>0)){hud.toast('NONE LEFT');return false;}arsenal.reserve.c4--;}
+  function throwGrenade(v,pool='c4'){
+   if(arsenal){if(!(arsenal.reserve[pool]>0)){hud.toast(pool==='frag'?'NO GRENADES':'NONE LEFT');return false;}arsenal.reserve[pool]--;}
    const g=new T.Group();world.add(g);
    throwableModel(v).then(src=>{const k=src.clone();g.add(k);}).catch(()=>{const b=buildC4Block();g.add(b);});
    const start=viewToWorld(new T.Vector3(.15,-.08,-.45));start.y-=o.lensDrop?.()||0;g.position.copy(start);
    const dir=aimForward();
-   charges.push({group:g,vel:dir.multiplyScalar(v.speed).add(new T.Vector3(0,3,0)),spin:new T.Vector3(rand(-12,12),rand(-8,8),rand(-12,12)),stuck:false,done:false,age:0,fuse:v.fuse,radius:v.radius,dmg:v.dmg,bounce:v.bounce,rest:false});
+   charges.push({group:g,vel:dir.multiplyScalar(v.speed).add(new T.Vector3(0,3,0)),spin:new T.Vector3(rand(-12,12),rand(-8,8),rand(-12,12)),stuck:false,done:false,age:0,fuse:v.fuse,radius:v.radius,dmg:v.dmg,bounce:v.bounce,rest:false,weapon:'grenade'});
    sfx.throw();hud.update();return true;
   }
   // A thrown grenade: bounces off what it meets, rolls to a stop, and goes off when its fuse runs out.
@@ -1040,6 +1065,7 @@
     <div class="ch-toast"></div>
     <div class="ch-flash"></div>
     <div class="ch-ammo"><span class="ch-name"></span><span class="ch-count"><b></b><small></small></span><span class="ch-mag"><i></i></span><span class="ch-state"></span><span class="ch-guard" title="Guard"><i></i></span></div>
+    <div class="ch-nade" hidden></div>
     <div class="ch-zoom"></div>
     <div class="ch-slots"></div>
     <div class="ch-scope" aria-hidden="true"><i></i></div>
@@ -1067,6 +1093,7 @@
     flash(a){const f=q('.ch-flash');f.style.transition='none';f.style.opacity=a;requestAnimationFrame(()=>{f.style.transition='opacity .9s ease-out';f.style.opacity=0;});},
     update(){
      cls('locked',locked||touchMode);
+     {const n=q('.ch-nade');if(n){const c=arsenal?arsenal.reserve.frag||0:-1;n.hidden=c<0;if(c>=0)n.textContent=(touchMode?'':'G · ')+'GRENADE ×'+c;n.classList.toggle('none',c===0);}}
      if(!current)return;
      const w=current,s=state[w.id];
      text('.ch-name',w.name+' / '+w.kind);
@@ -1275,17 +1302,18 @@
    let voiced=false;
    // Aim assist: bend the shot toward a target inside the cone, if nothing stands between.
    assistScan();if(assist.target&&assist.angle<lerp(ASSIST.cone,ASSIST.coneAds,adsBlend)){const to=assist.point.clone().sub(origin).normalize(),los=worldHits(origin,to,assist.dist);if(!los||los.distance>assist.dist-.6)forward.lerp(to,ASSIST.magnet).normalize();}
+   const gift=giftOf(w.id);
    for(let i=0;i<pellets;i++){
     const a=Math.random()*TAU,r=Math.sqrt(Math.random())*spread;
     const dir=forward.clone().addScaledVector(right,Math.cos(a)*r).addScaledVector(up,Math.sin(a)*r).normalize();
-    const range=w.range||160,fl=flight(origin,dir,range,w),h=fl.h,ch=fl.ch,showTracer=i===0&&(BF.tracerEvery[w.id]??1)>0&&shotCount%(BF.tracerEvery[w.id]||1)===0||w.id==='pump'&&i<2;
+    const range=w.range||160,fl=flight(origin,dir,range,w,gift==='laser'),h=fl.h,ch=fl.ch,showTracer=gift==='laser'&&i<(w.id==='pump'?3:1)||i===0&&(BF.tracerEvery[w.id]??1)>0&&shotCount%(BF.tracerEvery[w.id]||1)===0||w.id==='pump'&&i<2;
     // A round with a long way to go lands when it gets there (and has dropped on the way).
     const land=()=>{
-    if(ch){stats[ch.head?'headHits':'bodyHits']++;const dmg=w.dmg*(isTrue?1.25:1)*(ch.head?(w.id==='sniper'?2.5:1.8):1)*(w.id==='pump'?clamp(1.25-ch.distance/30,.35,1.1):1)*falloff(w.id,fl.distance);const r=ch.apply(dmg,{head:ch.head,isTrue,weapon:w.id});if(r?.killed)stats.kills++;bloodPuff(ch.point,dir);hud.hitmarker(isTrue||ch.head,r?.killed,ch.head);
+    if(ch){stats[ch.head?'headHits':'bodyHits']++;const dmg=w.dmg*refineMult(w.id)*(isTrue?1.25:1)*(ch.head?(w.id==='sniper'?2.5:1.8):1)*(w.id==='pump'?clamp(1.25-ch.distance/30,.35,1.1):1)*falloff(w.id,fl.distance);if(gift==='explosive'&&i===0)burst(ch.point.clone(),ch.c||null,dir);const r=ch.apply(dmg,{head:ch.head,isTrue,weapon:w.id,...(gift==='explosive'?{nonlethal:true}:{})});if(r?.killed)stats.kills++;bloodPuff(ch.point,dir);hud.hitmarker(isTrue||ch.head,r?.killed,ch.head);
      // The body answers: a meaty impact, a hit tick, and a grunt or a scream (one voice per shot, pellets included).
      if(!voiced){voiced=true;sfx.flesh(ch.point,ch.head,r?.killed);sfx.hitTick(ch.head,r?.killed);const v=voiceOf(ch.c);if(r?.killed)sfx.scream(ch.point,v,ch.c?.kind);else if(!ch.c||lastTime-(lastPain.get(ch.c)??-9)>.4){sfx.pain(ch.point,v,dmg,ch.c?.kind);if(ch.c)lastPain.set(ch.c,lastTime);}}if(r?.killed){state.hitStop=.06;o.hitStop?.(70);look.shake=Math.max(look.shake,.2);}else if(ch.head)o.hitStop?.(28);return;}
-    if(h)impact(h,fl.dir,(w.id==='pump'?.45:1)*(isTrue?2:1),isTrue);};
-    if(showTracer)tracer(muzzleWorld,fl.end,isTrue);
+    if(h){impact(h,fl.dir,(w.id==='pump'?.45:1)*(isTrue?2:1),isTrue);if(gift==='explosive'&&i===0)burst(h.point.clone().addScaledVector(fl.dir,-.15));}};
+    if(showTracer)tracer(muzzleWorld,fl.end,isTrue,gift==='laser');
     if(fl.time>.034){const who=ch?.c,life=who?.deaths||0,epoch=flightEpoch;flights.push({at:lastTime+fl.time,land,ok:()=>epoch===flightEpoch&&(!who||who.alive&&(who.deaths||0)===life)});}else land();
    }
    shotCount++;
@@ -1339,8 +1367,8 @@
   // Where a round goes: straight for a shotgun, otherwise a falling arc in up to four straight pieces (world and
   // characters tested on each), and how long it takes to get there.
   const flUp=new T.Vector3(0,1,0),flA=new T.Vector3(),flB=new T.Vector3(),flD=new T.Vector3();
-  function flight(origin,dir,range,w){
-   const v=BF.speed[w.id];
+  function flight(origin,dir,range,w,straight=false){
+   const v=straight?0:BF.speed[w.id];
    if(!v){const h=worldHits(origin,dir,range),ch=o.shotHook?.(origin,dir,h?h.distance:range,{weapon:w.id,player:true});const d=ch?ch.distance:h?h.distance:range;return {h:ch?null:h,ch,dir,distance:d,time:0,end:ch?ch.point:h?h.point:origin.clone().addScaledVector(dir,range)};}
    const n=range>60?4:2,drop=d=>4.905*(d/v)**2;flA.copy(origin);let travelled=0;
    for(let k=1;k<=n;k++){const d=range*k/n;flB.copy(origin).addScaledVector(dir,d).addScaledVector(flUp,-drop(d));flD.copy(flB).sub(flA);const len=flD.length();flD.multiplyScalar(1/len);
@@ -1613,7 +1641,8 @@
    if(k==='fire'||k==='aim'){e.preventDefault();pressButton(k);return;}
    if(/^[1-8]$/.test(k)){if(!o.canAct())return;const id=slotIds()[+k-1];if(!id)return;e.preventDefault();if(armed&&current?.id===id)holster();else equip(id);return;}
    if((k==='0'||k==='`')&&armed){e.preventDefault();holster();return;}
-   if(k==='g'&&armed&&o.canAct()&&current?.id==='c4'){e.preventDefault();detonate();return;}
+   // G: detonate while holding remote C4; otherwise throw a grenade.
+   if(k==='g'&&o.canAct()){if(armed&&current?.id==='c4'&&!variants.c4){e.preventDefault();detonate();return;}if(arsenal){e.preventDefault();quickThrow();return;}}
    if(k==='q'&&o.canAct()&&(armed||arsenal)){e.preventDefault();cycle();return;}
    if(!armed||!o.canAct())return;
    if(k==='r'){e.preventDefault();reload();}
@@ -2000,15 +2029,19 @@
    set(a){build();if(!a){arsenal=null;resetState();hud.el.classList.remove('empty');if(!armed)hud.el.classList.remove('on');hud.update();return;}
     arsenal={owned:new Set(a.owned||[]),reserve:{...(a.reserve||{})},order:['pistol','smg','rifle','sniper','pump','rocket','axe','c4','fists'],
      slots(){return this.order.filter(id=>this.owned.has(id));}};arsenal.owned.add('fists');
+    refined=JSON.parse(JSON.stringify(a.refined||{}));
     for(const id in VARIANTS)applyVariant(id,a.variants?.[id]||null);
     for(const w of WEAPONS){state[w.id]={...state[w.id],ammo:a.loaded?.[w.id]??0,chamber:true,action:null,lockedBack:false};}
     if(current&&!arsenal.owned.has(current.id)){const first=arsenal.slots()[0];if(first)equip(first);else holster();}hud.update();},
    give(id,loaded,variant){build();if(!arsenal)return false;const W=WEAPONS.find(x=>x.id===id);if(!W)return false;const had=arsenal.owned.has(id);arsenal.owned.add(id);if(!had&&VARIANTS[id])applyVariant(id,variant||null);if(!had)state[id]={...state[id],ammo:loaded??W.mag,chamber:true,action:null,lockedBack:false};hud.update();return !had;},
    drop(id){if(!arsenal)return 0;const ammo=state[id]?.ammo||0;arsenal.owned.delete(id);if(current?.id===id){const n=arsenal.slots()[0];if(n)equip(n);else holster();}hud.update();return ammo;},
    addAmmo(type,n){if(!arsenal)return;arsenal.reserve[type]=(arsenal.reserve[type]||0)+n;hud.update();},
+   grenades:()=>arsenal?arsenal.reserve.frag||0:0,
+   addGrenades(n,max=Infinity){if(!arsenal)return 0;const had=arsenal.reserve.frag||0,now=Math.min(max,had+n);arsenal.reserve.frag=Math.max(had,now);hud.update();return arsenal.reserve.frag-had;},
    variantOf:id=>variants[id]||null,
    setVariant(id,vid){build();if(VARIANTS[id])applyVariant(id,vid||null);},
-   inspect(){return arsenal?{owned:[...arsenal.owned].filter(id=>id!=='fists'),reserve:{...arsenal.reserve},variants:{...variants},loaded:Object.fromEntries([...arsenal.owned].filter(id=>id!=='fists').map(id=>[id,state[id]?.ammo||0]))}:null;}
+   refine,refined:id=>({tier:refined[id]?.tier||0,gift:refined[id]?.gift||null,max:REFINE_MAX}),
+   inspect(){return arsenal?{owned:[...arsenal.owned].filter(id=>id!=='fists'),reserve:{...arsenal.reserve},variants:{...variants},refined:JSON.parse(JSON.stringify(refined)),loaded:Object.fromEntries([...arsenal.owned].filter(id=>id!=='fists').map(id=>[id,state[id]?.ammo||0]))}:null;}
   };
 
   return {

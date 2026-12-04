@@ -1,0 +1,12 @@
+{
+  "name": "btr-form-fabric-build",
+  "private": true,
+  "type": "module",
+  "description": "Build-only dependencies for bundling Form Studio's fabric engine into site/form/. Not used by the site at runtime.",
+  "devDependencies": {
+    "cdt2d": "1.0.0",
+    "esbuild": "0.25.12",
+    "three": "0.187.0",
+    "three-mesh-bvh": "0.9.13"
+  }
+}

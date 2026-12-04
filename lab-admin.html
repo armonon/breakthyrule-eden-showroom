@@ -16,7 +16,8 @@
  <link rel="stylesheet" href="/site/lab-admin.css?v=1">
  <script defer src="/site/config.js?v=1"></script>
  <script defer src="/site/site.js?v=toolbar-no-account-1"></script>
- <script type="module" src="/site/lab-admin.js?v=made-to-order-1"></script>
+ <script type="module" src="/site/lab-admin.js?v=commissions-1"></script>
+ <link rel="stylesheet" href="/site/lab-admin-commissions.css?v=1">
  <link rel="stylesheet" href="/site/shared-header.css?v=about-1">
  <link rel="stylesheet" href="/site/shared-header-layout.css?v=about-1">
  <script defer src="/site/shared-header.js?v=small-apple-1"></script>
@@ -43,6 +44,7 @@
     <button role="tab" data-tab="orders" aria-selected="true">Orders</button>
     <button role="tab" data-tab="stock" aria-selected="false">Stock &amp; capacity</button>
     <button role="tab" data-tab="archive" aria-selected="false">Archive</button>
+    <button role="tab" data-tab="commissions" aria-selected="false">Commissions</button>
     <button role="tab" data-tab="waitlist" aria-selected="false">Waitlist</button>
     <button role="tab" data-tab="settings" aria-selected="false">Launch settings</button>
     <button role="tab" data-tab="staff" aria-selected="false" data-owner>Staff</button>
@@ -91,6 +93,13 @@
      <p class="lab-error wide" id="a-error" role="alert"></p>
     </form>
     <table class="admin-table" aria-label="Archive entries"><thead><tr><th>Passport</th><th>Title</th><th>Status</th><th></th></tr></thead><tbody id="archive"></tbody></table>
+   </div>
+
+   <div class="tab-panel" data-panel="commissions" hidden>
+    <h2>Commissions</h2>
+    <p class="fine">Make-your-garment requests from the Lab: the customer's own pattern, drafted and draped with Form Studio. Quote a price; nothing is charged until they accept.</p>
+    <table class="admin-table" aria-label="Commission requests"><thead><tr><th>Ref</th><th>Customer</th><th>Garment</th><th>Size</th><th>Status</th><th>Received</th></tr></thead><tbody id="commissions"></tbody></table>
+    <section class="commission-detail" id="commission-detail" hidden></section>
    </div>
 
    <div class="tab-panel" data-panel="waitlist" hidden>

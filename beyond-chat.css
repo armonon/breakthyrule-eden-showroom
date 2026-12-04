@@ -1,0 +1,57 @@
+/* Beyond Eden chat (beyond-chat.js): a classic fantasy-MMO chat box in the RuneScape manner.
+   Parchment log in a carved wooden frame, stone tab bar with orange labels, names in black and speech in blue;
+   closed, new lines float bottom left in yellow with a black edge. Original CSS only, no borrowed art. */
+#night-chat.rs-chat{
+ --rs-wood:#3a2f22;--rs-wood-dark:#1f1912;--rs-wood-light:#6e5a3f;
+ --rs-parch:#d8c6a0;--rs-parch-dark:#c3ab7e;--rs-ink:#0d0a06;--rs-speech:#0b20b8;--rs-orange:#ff981f;
+ position:absolute;z-index:30;left:12px;right:auto;top:auto;bottom:12px;width:min(520px,calc(100% - 24px));height:auto;
+ display:flex;flex-direction:column;color:var(--rs-ink);font:600 13px/1.38 Tahoma,Verdana,'Segoe UI',sans-serif;letter-spacing:.01em;
+ background:var(--rs-wood);border:2px solid var(--rs-wood-dark);border-radius:3px;padding:4px;
+ box-shadow:inset 0 0 0 1px var(--rs-wood-light),inset 0 0 0 3px var(--rs-wood),inset 0 0 0 4px var(--rs-wood-dark),0 6px 18px rgba(0,0,0,.55);
+ user-select:text;-webkit-user-select:text
+}
+#night-chat.rs-chat[hidden]{display:none}
+#night-chat-log{list-style:none;margin:0;padding:6px 9px 4px;height:156px;flex:none;overflow-y:auto;overflow-x:hidden;font-size:13px;
+ background:repeating-linear-gradient(0deg,rgba(90,64,28,.045) 0 2px,transparent 2px 5px),radial-gradient(120% 140% at 50% 40%,var(--rs-parch) 55%,var(--rs-parch-dark) 100%);
+ border:1px solid var(--rs-wood-dark);box-shadow:inset 0 2px 6px rgba(70,46,14,.35);scrollbar-width:thin;scrollbar-color:#7a6446 #b9a073}
+#night-chat-log .rs-line{margin:0 0 1px;overflow-wrap:anywhere}
+#night-chat-log .rs-line strong{color:var(--rs-ink);font-weight:700}
+#night-chat-log .rs-public span{color:var(--rs-speech)}
+#night-chat-log .rs-game span{color:var(--rs-ink)}
+#night-chat-log .rs-own strong{color:#5a1a00}
+#night-chat-form{display:flex;align-items:center;gap:6px;margin:0;padding:3px 9px;min-height:26px;
+ background:var(--rs-parch-dark);border:1px solid var(--rs-wood-dark);border-top:0}
+#night-chat-name{flex:none;color:var(--rs-ink);font-weight:700;max-width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#night-chat-input{flex:1;min-width:0;margin:0;padding:2px 0;border:0;border-radius:0;background:transparent;color:var(--rs-speech);font:inherit;font-size:13px;caret-color:var(--rs-ink);outline:none;box-shadow:none}
+#night-chat-input::placeholder{color:#6d5a3c;font-style:italic;font-weight:600}
+#night-chat-input:disabled{opacity:.75}
+#night-chat-input:focus-visible{background:rgba(255,248,226,.35)}
+#night-chat.rs-chat button{font:700 12px/1 Tahoma,Verdana,sans-serif;color:var(--rs-orange);text-shadow:1px 1px 0 #000;cursor:pointer;
+ background:linear-gradient(#5a4936,#3b2f22);border:1px solid var(--rs-wood-dark);border-radius:2px;box-shadow:inset 0 1px 0 rgba(255,226,170,.22),inset 0 -1px 0 rgba(0,0,0,.4);
+ width:auto;height:auto;min-height:24px;padding:4px 10px}
+#night-chat.rs-chat button:hover{color:#ffbf5a;background:linear-gradient(#6a573f,#45372a)}
+#night-chat.rs-chat button:focus-visible{outline:2px solid #ffd23f;outline-offset:1px}
+#night-chat.rs-chat button:disabled{opacity:.55;cursor:default}
+#night-chat-send{flex:none}
+#night-chat-note{margin:0;padding:3px 9px;background:#2a2219;color:#ffff00;font-size:12px;text-shadow:1px 1px 0 #000;border-inline:1px solid var(--rs-wood-dark)}
+#night-chat-note.action{cursor:pointer;text-decoration:underline}
+#night-chat-note[hidden]{display:none}
+.rs-chat-tabs{display:flex;align-items:center;gap:3px;margin-top:4px}
+.rs-chat-tabs [data-filter]{min-width:64px}
+#night-chat.rs-chat .rs-chat-tabs [aria-pressed="true"]{color:#fff;background:linear-gradient(#7a6248,#4f3e2d);box-shadow:inset 0 1px 0 rgba(255,236,190,.35),inset 0 0 0 1px #9b7f58}
+#night-chat-online{margin-left:auto;padding:0 6px;color:#ffff00;font-size:12px;text-shadow:1px 1px 0 #000;white-space:nowrap}
+#night-chat.rs-chat #night-chat-close{min-width:28px;padding:4px 7px;font-size:15px}
+/* Closed: fresh lines float bottom left like speech over a game, then fade. */
+#beyond-feed{position:absolute;z-index:8;left:16px;bottom:64px;width:min(520px,calc(100% - 32px));margin:0;padding:0;list-style:none;pointer-events:none;
+ font:700 13px/1.4 Tahoma,Verdana,sans-serif;text-shadow:1px 1px 0 #000,-1px 0 0 #000,0 -1px 0 #000,1px 0 0 #000}
+#beyond-feed:empty{display:none}
+#beyond-feed .rs-line{color:#ffff00;overflow-wrap:anywhere;transition:opacity 1.4s}
+#beyond-feed .rs-line strong{color:#fff}
+#beyond-feed .rs-line.fading{opacity:0}
+body.beyond-chat-open #beyond-feed{display:none}
+/* Phones and tablets: the box spans the bottom and the log grows. */
+.entry-touch #night-chat.rs-chat,:where(body.touch-ui) #night-chat.rs-chat{left:8px;right:8px;bottom:8px;width:auto}
+.entry-touch #night-chat-log{height:min(38vh,260px)}
+.entry-touch #night-chat.rs-chat button{min-height:36px}
+@media(pointer:coarse){#night-chat-input{font-size:16px}}
+@media(prefers-reduced-motion:reduce){#beyond-feed .rs-line{transition:none}}

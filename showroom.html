@@ -16,12 +16,13 @@
  <link rel="stylesheet" href="/stemdeck-panel.css?v=504b38cc8fcd7844">
  <link rel="stylesheet" href="/community-library.css?v=ab7d3c2157a2cc5b">
  <link rel="stylesheet" href="/tree-snake.css?v=c0913fd93073ca29">
- <link rel="stylesheet" href="/expedition.css?v=15500968b89dc95f">
+ <link rel="stylesheet" href="/expedition.css?v=9438daa7905fc184">
+ <link rel="stylesheet" href="/beyond-chat.css?v=3dfe3777171cae86">
  <link rel="stylesheet" href="/shop.css?v=e0017c938ae3f502">
- <link rel="stylesheet" href="/combat.css?v=2ea95a30fa37123a">
+ <link rel="stylesheet" href="/combat.css?v=844fc11eee2e8b59">
  <link rel="stylesheet" href="/battle-arena.css?v=9ff510f1f02d4d1f">
  <link rel="stylesheet" href="/fist-combat.css?v=1c97a7953354ea42">
- <link rel="stylesheet" href="/touch-controls.css?v=947c5e64bd390a07">
+ <link rel="stylesheet" href="/touch-controls.css?v=cd721cd960429dbe">
  <link rel="stylesheet" href="/horror.css?v=c5a7d23d84759e76">
  <link rel="stylesheet" href="/play-menu.css?v=14e7929090758d42">
  <link rel="stylesheet" href="/eden-secrets.css?v=b8991f5e4af2c084">
@@ -58,7 +59,9 @@
 <script defer="" src="/road-pyramid.js?v=77d6d7b8b9b59f15"></script>
  <script defer="" src="/assets/roof-heights.js?v=c0a3657d2c82d49d"></script>
 <script defer src="/matrix-world.js?v=b0cb06486bb947cf"></script>
- <script defer="" src="/night-district.js?v=6238a5bff284a795"></script>
+ <script defer src="/landmark-breaker.js?v=4d4bbffb340cae51"></script>
+<script defer="" src="/ruins-sync.js?v=b2b486d956286289"></script>
+ <script defer="" src="/night-district.js?v=57055f746273c413"></script>
  <script defer="" src="/world-props-layout.js?v=bb0f48fe93a5d814"></script>
  <script defer="" src="/world-props.js?v=a63c39d98033c173"></script>
  <script defer="" src="/castle.js?v=4643e72b9a2218f8"></script>
@@ -111,10 +114,10 @@
  <script defer="" src="/eden-extras.js?v=79dca150b33e451f"></script>
  <script defer="" src="/assets/night-pathfinding.js?v=c654bc071726090d"></script>
  <script defer="" src="/expedition-world.js?v=14b7108956373c35"></script>
- <script defer="" src="/solo-expedition.js?v=a0fba097ea7d7f5e"></script>
- <script defer src="/game-bindings.js?v=cbcebba9e6ff650b"></script>
+ <script defer="" src="/solo-expedition.js?v=fc8609fb45054b07"></script>
+ <script defer src="/game-bindings.js?v=73c1f05a5feb2e59"></script>
  <script defer="" src="/expedition-preferences.js?v=c9c5b360e995b8d0"></script>
- <script defer="" src="/expedition.js?v=0992e2b61277f1cb"></script>
+ <script defer="" src="/expedition.js?v=9a8ecfe6a05073b2"></script>
  <script defer="" src="/movement-state.js?v=9caee36084b07234"></script>
 <script defer="" src="/player-motion.js?v=7177a609957b76a9"></script>
  <script defer src="/parkour-grips.js?v=f608ffdcd0e50d17"></script>
@@ -129,19 +132,19 @@
  <script defer src="/beyond-audio.js?v=76411c65981b61de"></script>
  <script defer src="/combat-audio.js?v=b1f83ac560c5fbb3"></script>
  <script defer src="/combat-query.js?v=7cca7145c8fc37e1"></script>
- <script defer="" src="/combat.js?v=abdcc9ab73049460"></script>
+ <script defer="" src="/combat.js?v=9c68c427ea073cc0"></script>
  <script defer src="/sfx-hooks.js?v=545d7bd5af664823"></script>
  <script defer src="/announcer.js?v=28ae75bdfe41a7e7"></script>
  <script defer="" src="/battle-enemies.js?v=0bc28cd0aec62589"></script>
- <script defer="" src="/battle-arena.js?v=467b554740286d95"></script>
+ <script defer="" src="/battle-arena.js?v=52e38ee3bb185015"></script>
  <script defer="" src="/eden-acoustics.js?v=ace597a5b45d6d71"></script>
  <script defer="" src="/footsteps.js?v=5123d93c74567853"></script>
  <script defer="" src="/play-menu.js?v=5b36271c0aa81d42"></script>
- <script defer="" src="/touch-controls.js?v=ad93ccd37cd406f0"></script>
+ <script defer="" src="/touch-controls.js?v=b4af0bd9ac08042f"></script>
 <script defer="" src="/breakthyrule-assets.js?v=35fc091c36b3173c"></script>
 <script defer src="/eden-mobile.js?v=1fd7a97362021dd3"></script>
 <script defer="" src="/static-freeze.js?v=13fb14f7870cf8d2"></script>
-<script defer="" src="/app.js?v=4d8405cfd0c54358"></script>
+<script defer="" src="/app.js?v=f97929dad7f6e5b3"></script>
 
  <link rel="stylesheet" href="/site/shared-header.css?v=cff0c560feef5b56">
  <link rel="stylesheet" href="/site/shared-header-layout.css?v=dd0a67d3d4d8dbcc">
@@ -183,13 +186,13 @@
      <button id="night-bail" hidden="" title="Manual bail / recover (B)">B · Bail</button>
      <button id="night-journal-open" aria-label="Read recovered pages" title="Read recovered pages"><i data-lucide="book-open"></i></button>
      <button id="night-sound" aria-label="Night ambience" title="Night ambience" aria-pressed="false"><i data-lucide="audio-lines"></i></button>
-     <button id="night-chat-open" aria-label="Party chat" title="Party chat"><i data-lucide="messages-square"></i></button>
+     <button id="night-chat-open" aria-label="Beyond Eden chat" title="Beyond Eden chat (T)"><i data-lucide="messages-square"></i></button>
      <button id="night-return" aria-label="Leave expedition and return to Eden" title="Leave expedition and return to Eden"><i data-lucide="log-out"></i></button>
     </div>
     <div id="night-outcome" hidden=""><h3 id="night-outcome-title"></h3><button id="night-spectate">Watch teammate</button><button id="night-retry">Try again</button></div>
    </section>
    <button id="night-action" hidden=""><i data-lucide="file-text"></i><span id="night-action-label">Take page</span></button>
-   <aside id="night-chat" hidden="" aria-label="Party chat"><header><strong>Party chat</strong><button id="night-chat-close" aria-label="Close party chat" title="Close party chat"><i data-lucide="x"></i></button></header><ol id="night-chat-log" role="log" aria-live="polite"></ol><form id="night-chat-form"><input id="night-chat-input" aria-label="Message your expedition" maxlength="280" autocomplete="off" placeholder="Message the party"><button id="night-chat-send" aria-label="Send message" title="Send message"><i data-lucide="send"></i></button></form></aside>
+   <aside id="night-chat" class="rs-chat" hidden aria-label="Beyond Eden chat"><ol id="night-chat-log" role="log" aria-live="polite"></ol><form id="night-chat-form"><label id="night-chat-name" for="night-chat-input">You:</label><input id="night-chat-input" aria-label="Message everyone in Beyond Eden" maxlength="280" autocomplete="off" placeholder="Enter sends · Esc closes"><button id="night-chat-send" aria-label="Send message">Send</button></form><p id="night-chat-note" hidden></p><nav class="rs-chat-tabs" aria-label="Chat filter"><button type="button" data-filter="all" aria-pressed="true">All</button><button type="button" data-filter="game" aria-pressed="false">Game</button><button type="button" data-filter="public" aria-pressed="false">Public</button><span id="night-chat-online"></span><button type="button" id="night-chat-close" aria-label="Close Beyond Eden chat">×</button></nav></aside><ol id="beyond-feed" aria-hidden="true"></ol>
    <button id="garden-effects" class="icon-button" aria-label="Mute garden sound effects" title="Mute garden sound effects" aria-pressed="true" hidden=""><i data-lucide="volume-2"></i></button>
    <button id="npc-prompt" hidden=""><i data-lucide="message-circle"></i><span>Talk to the librarian</span></button>
    <button id="music-prompt" hidden=""><i data-lucide="disc-3"></i><span>Sattari StemDeck</span></button>
@@ -212,11 +215,10 @@
  <dialog id="night-dialog" aria-labelledby="night-title">
   <header class="night-heading"><div><small>CHAPTER 01 / THE OLD CIVILIZATION</small><h2 id="night-title">Beyond Eden</h2></div><button id="night-close" class="icon-button" aria-label="Close expedition menu" title="Close expedition menu"><i data-lucide="x"></i></button></header>
   <div id="night-service" role="status">Connecting...</div>
-  <div id="night-entry"><p class="night-account-note">Private rooms require an account and saved character. <a href="/showroom">Create yours in Eden</a>, or explore solo.</p><div class="night-buttons"><button id="night-solo"><i data-lucide="footprints"></i>Enter alone</button><button id="night-create"><i data-lucide="users"></i>Create party</button></div>
-   <form id="night-join-form"><label>Expedition code<input id="night-join-code" maxlength="6" minlength="6" pattern="[a-fA-F0-9]{6}" autocomplete="off" required=""></label><button id="night-join" type="submit">Join party</button></form>
+  <div id="night-entry"><p class="night-account-note">Everyone in Beyond Eden shares one chat: press T. <a href="/showroom">Create your character in Eden</a> to talk.</p><div class="night-buttons"><button id="night-solo"><i data-lucide="footprints"></i>Enter Beyond Eden</button></div>
   </div>
-  <div id="night-room" hidden=""><p>Expedition <strong id="night-code"></strong></p><ul id="night-party"></ul><div class="night-buttons"><button id="night-ready">Ready up</button><button id="night-start">Begin expedition</button><button id="night-resume">Return to expedition</button><button id="night-abandon">Leave party</button></div></div>
-  <p class="night-exploration-hint">Explore first, then ring the brass bell outside the Moon Temple to begin the hunt. E interacts. G fires a nonlethal flare; R reloads. B bails or recovers. F keeps the flashlight. Parties must ready up before the leader begins.</p>
+  <div id="night-room" hidden=""><div class="night-buttons"><button id="night-resume">Return to expedition</button><button id="night-abandon">Leave expedition</button></div></div>
+  <p class="night-exploration-hint">Explore first, then ring the brass bell outside the Moon Temple to begin the hunt. E interacts. G fires a nonlethal flare; R reloads. B bails or recovers. F keeps the flashlight.</p>
   <p id="night-error" role="alert"></p>
  </dialog>
  <dialog id="night-journal" aria-labelledby="night-journal-title"><header class="night-heading"><div><small>THE EMPTY BINDING</small><h2 id="night-journal-title">Recovered pages</h2></div><button id="night-journal-close" class="icon-button" aria-label="Close journal" title="Close journal"><i data-lucide="x"></i></button></header><p id="night-journal-empty">The binding is empty.</p><ol id="night-journal-list"></ol></dialog>

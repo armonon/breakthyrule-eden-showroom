@@ -1,0 +1,54 @@
+/* The Garment Lab's fitting rooms (Make, and Design's "On your model"), in the hybrid look the owner chose:
+   the 3D stage is the Eden dressing chamber from the character creator (character-creator.css): worn stone, bronze
+   bevelled frame, Cinzel capitals, amber light and an engraved floor ring. The working panels around it stay the
+   Lab's green terminal (lab-flow.css, lab-make.css). */
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Crimson+Pro:wght@400;600&display=swap');
+:root{--ch-void:#130e09;--ch-panel:#221b13;--ch-stone:#332a1e;--ch-line:#524330;--ch-gold:#c9a24a;--ch-gold2:#f3d98f;--ch-amber:#e0a743;--ch-ink:#e9e4d4;--ch-mute:#a8977a;
+ --ch-rune:'Cinzel','Trajan Pro',Georgia,serif;--ch-bevel:inset 0 1px 0 #8a765577,inset 1px 0 0 #8a765533,inset 0 -2px 0 #0009,inset -1px 0 0 #0006}
+
+/* The chamber: stone walls, a bronze frame with a thin gold rule, amber pooling on the floor, an engraved ring. */
+.make-stage,.stage-model{position:relative;isolation:isolate;color:var(--ch-ink);
+ background:radial-gradient(60% 34% at 50% 88%,#e0a74326,transparent 70%),radial-gradient(85% 70% at 50% 40%,#2d241a,var(--ch-void) 78%)!important;
+ border:2px solid #0d0a06!important;box-shadow:0 0 0 1px var(--ch-gold),0 0 0 4px #2a2117,0 0 0 5px #6b5222,6px 6px 0 #000!important}
+.make-stage::before,.stage-model::before{content:'';position:absolute;left:50%;bottom:9%;width:min(78%,520px);aspect-ratio:3.2;transform:translateX(-50%);z-index:-1;pointer-events:none;border-radius:50%;
+ background:radial-gradient(closest-side,transparent 62%,#c9a24a55 63%,transparent 65%,transparent 78%,#c9a24a33 79%,transparent 81%),radial-gradient(closest-side,#e0a7431c,transparent 75%)}
+.make-stage::after,.stage-model::after{content:'BREAKTHYRULE · FITTING ROOM';position:absolute;right:14px;top:14px;z-index:1;pointer-events:none;font:600 10px/1 var(--ch-rune);letter-spacing:.24em;color:var(--ch-gold)}
+
+/* Chamber keys for the stage's own controls (Cinzel, bronze bevel), as in the creator. */
+:is(.make-stage,.stage-model) :is(button,select),html body.lab-flow-build #build .stage-model :is(button,select){font:600 11px/1 var(--ch-rune)!important;letter-spacing:.08em!important;text-transform:uppercase!important;color:#e6d4a6!important;
+ background:linear-gradient(#4b3e2d,#33291d 55%,#2a2117)!important;border:1px solid #0d0a06!important;border-radius:2px!important;box-shadow:var(--ch-bevel)!important;min-height:34px;padding:6px 11px;text-shadow:0 1px 0 #000}
+:is(.make-stage,.stage-model) select{padding-right:26px}
+:is(.make-stage,.stage-model) :is(button:hover:not(:disabled),select:hover){color:#ffd24a!important;filter:brightness(1.15)}
+:is(.make-stage,.stage-model) [aria-pressed=true],html body.lab-flow-build #build .stage-model [aria-pressed=true]{background:linear-gradient(#6d5320,#4a3812)!important;color:var(--ch-gold2)!important;box-shadow:var(--ch-bevel),0 0 0 1px var(--ch-gold)!important}
+:is(.make-stage,.stage-model) :focus-visible{outline:2px solid var(--ch-gold2)!important;outline-offset:2px}
+:is(.make-stage,.stage-model) .make-model-label,.stage-model-label{font:600 12px/1.2 var(--ch-rune)!important;letter-spacing:.14em;text-transform:uppercase;color:var(--ch-amber)!important}
+.make-stage .make-status,.stage-model-status{border-top:1px solid var(--ch-line)!important;font:15px/1.35 'Crimson Pro',Georgia,serif!important;color:var(--ch-mute)!important;background:linear-gradient(#1a150e00,#1a150ecc)}
+.make-stage .make-status.is-error,.stage-model-status.is-error{color:#ff9d84!important}
+
+/* Design's "On your model" overlay fills the Design stage frame. */
+html body.lab-flow-build #stage-frame{position:relative}
+.stage-model{position:absolute;inset:0;z-index:6;display:grid;grid-template-rows:auto auto auto auto minmax(0,1fr)}
+/* Controls and notes at the top: the flow's price bar overlaps the bottom of the Design stage. */
+.stage-model-bar{order:0}.stage-model-label{order:1}.stage-model-foot{order:2}.stage-model-status{order:3}.stage-model-3d{order:4}
+.stage-model[hidden]{display:none!important}
+.stage-model-bar{display:flex;flex-wrap:wrap;gap:6px;padding:10px 10px 4px;position:relative;z-index:2;max-width:calc(100% - 250px)}
+.stage-model-label{margin:0;padding:2px 12px 0;min-height:18px;position:relative;z-index:2}
+.stage-model-3d{min-height:0;cursor:grab;touch-action:none;outline-offset:-3px}
+.stage-model-3d:active{cursor:grabbing}
+.stage-model-3d canvas{display:block;width:100%;height:100%}
+.stage-model-foot{display:flex;gap:6px;align-items:center;padding:6px 10px;flex-wrap:wrap}
+.stage-model-note{font:italic 14px/1.3 'Crimson Pro',Georgia,serif;color:var(--ch-mute)}
+.stage-model-status{margin:0;padding:2px 12px 4px;font-size:14px;min-height:22px;border-top:0!important;background:none!important}
+#stage-frame.is-on-model .print-drag,#stage-frame.is-on-model .print-sides{visibility:hidden}
+/* The Garment / On your model switch sits in the Design stage frame itself, in every mode (the flow hides the toolbar
+   in Random mode, where the garment type is still known). */
+html body.lab-flow-build #build .stage-view{position:absolute;top:10px;right:10px;z-index:8;display:flex!important;gap:4px}
+html body.lab-flow-build #build .stage-view button{min-height:32px;padding:5px 10px;font:600 11px/1 var(--ch-rune)!important;letter-spacing:.08em!important;text-transform:uppercase!important;color:#e6d4a6!important;
+ background:linear-gradient(#4b3e2d,#33291d 55%,#2a2117)!important;border:1px solid #0d0a06!important;box-shadow:var(--ch-bevel),2px 2px 0 #000!important}
+html body.lab-flow-build #build .stage-view button[aria-pressed=true]{background:linear-gradient(#6d5320,#4a3812)!important;color:var(--ch-gold2)!important;box-shadow:var(--ch-bevel),0 0 0 1px var(--ch-gold)!important}
+.stage-model::after{display:none}
+@media(max-width:700px){
+ html body.lab-flow-build #stage-frame.is-on-model{min-height:min(84svh,660px)!important;flex:0 0 auto!important}
+ html body.lab-flow-build #build .stage-model :is(button,select){min-height:30px;padding:4px 8px;font-size:10px!important}
+ .stage-model-note{display:none}.stage-model-foot{padding:2px 10px}.stage-model-status{font-size:13px;min-height:18px}
+ .stage-model-bar{max-width:none;padding-top:48px}.make-stage::after,.stage-model::after{display:none}}

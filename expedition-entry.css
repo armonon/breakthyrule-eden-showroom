@@ -23,7 +23,7 @@ body.entry-touch{overscroll-behavior:none;padding:0}
 .entry-touch .night-tools button{flex-shrink:0;min-height:44px;min-width:44px;height:44px;border-radius:12px;touch-action:pan-x}
 .entry-touch :is(#night-flare,#night-reload,#night-view){display:none!important}
 .entry-touch #night-action{bottom:248px;max-width:calc(100% - 24px);min-height:44px}
-.entry-touch #night-chat{top:12px;bottom:12px;height:auto;left:12px;right:12px;width:auto}
+
 .entry-touch #controls-help{bottom:auto;right:max(12px,env(safe-area-inset-right));top:190px;min-width:44px;min-height:44px}
 .entry-touch :is(#night-dialog,#night-journal){max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));padding:20px}
 @media(max-height:500px) and (orientation:landscape){.entry-touch .entry-header>div{display:none}.entry-touch .entry-header{height:calc(52px + env(safe-area-inset-top));padding-top:calc(4px + env(safe-area-inset-top));padding-bottom:4px}.entry-touch #world{height:calc(100dvh - 52px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}.entry-touch #touch-controls{top:calc(52px + env(safe-area-inset-top))}.entry-touch #night-hud{left:145px;top:8px;width:calc(100% - 340px);max-width:340px}.entry-touch #night-action{bottom:20px;max-width:calc(100% - 340px);font-size:10px}.entry-touch #controls-help{top:8px;right:auto;left:18px}}

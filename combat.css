@@ -126,3 +126,8 @@ body.combat-armed #scene canvas{cursor:crosshair}
 /* Suppression: being shot at closes the picture in at the edges. */
 #combat-hud.suppressed::after{content:'';position:fixed;inset:0;pointer-events:none;opacity:var(--suppress,0);background:radial-gradient(ellipse at center,transparent 45%,rgba(0,0,0,.55) 100%);-webkit-mask:radial-gradient(ellipse at center,transparent 50%,#000 95%);mask:radial-gradient(ellipse at center,transparent 50%,#000 95%)}
 @media (pointer:fine){#combat-hud.suppressed::after{backdrop-filter:blur(calc(var(--suppress,0) * 3px))}}
+
+/* Grenades in hand (quick throw: G, or NADE on a touch screen). */
+.ch-nade{position:fixed;right:4.3%;bottom:62px;font:600 11px/1 Inter,system-ui,sans-serif;letter-spacing:.12em;color:#eee;text-shadow:0 1px 3px rgba(0,0,0,.75)}
+.ch-nade.none{opacity:.45}
+body.touch-play .ch-nade{display:none}

@@ -5,10 +5,11 @@
  <meta name="theme-color" content="#0b1618"><title>Break Thy Rule · Solo Hunt</title>
  <meta name="description" content="Enter the actual Beyond Eden night district. Explore the old civilization, ring the temple bell, recover the lost pages and return to Eden.">
  <link rel="icon" href="/assets/favicon-32.png">
- <link rel="stylesheet" href="/expedition.css?v=15500968b89dc95f">
+ <link rel="stylesheet" href="/expedition.css?v=9438daa7905fc184">
  <link rel="stylesheet" href="/play-menu.css?v=14e7929090758d42">
- <link rel="stylesheet" href="/touch-controls.css?v=947c5e64bd390a07">
- <link rel="stylesheet" href="/expedition-entry.css?v=894e894b6e7cf023">
+ <link rel="stylesheet" href="/touch-controls.css?v=cd721cd960429dbe">
+ <link rel="stylesheet" href="/expedition-entry.css?v=d115806262c090f9">
+ <link rel="stylesheet" href="/beyond-chat.css?v=3dfe3777171cae86">
  <script src="/deployment.js?v=6468bf0929e006b6"></script>
  <script defer src="/assets/three.min.js?v=0c535de97fa620db"></script>
  <script defer src="/assets/lucide.min.js?v=ab85225ecc1daa20"></script>
@@ -19,7 +20,8 @@
  <script defer src="/pyramid-gathering.js?v=05cab5df8a69f63a"></script>
  <script defer src="/road-pyramid.js?v=77d6d7b8b9b59f15"></script>
  <script defer src="/matrix-world.js?v=b0cb06486bb947cf"></script>
- <script defer src="/night-district.js?v=6238a5bff284a795"></script>
+ <script defer src="/landmark-breaker.js?v=4d4bbffb340cae51"></script>
+ <script defer src="/night-district.js?v=57055f746273c413"></script>
  <script defer src="/night-road.js?v=c2ded7c160c71a3e"></script>
  <script defer src="/eden-flora.js?v=2a7696b46b7e912d"></script>
  <script defer src="/eden-baked-light.js?v=c9ccb0e90a0e18eb"></script>
@@ -57,11 +59,12 @@
  <script defer src="/footsteps.js?v=5123d93c74567853"></script>
 
  <script defer src="/play-menu.js?v=5b36271c0aa81d42"></script>
- <script defer src="/game-bindings.js?v=cbcebba9e6ff650b"></script>
+ <script defer src="/game-bindings.js?v=73c1f05a5feb2e59"></script>
  <script defer src="/expedition-preferences.js?v=c9c5b360e995b8d0"></script>
- <script defer src="/touch-controls.js?v=ad93ccd37cd406f0"></script>
- <script defer src="/solo-expedition.js?v=a0fba097ea7d7f5e"></script>
- <script defer src="/expedition.js?v=0992e2b61277f1cb"></script>
+ <script defer src="/touch-controls.js?v=b4af0bd9ac08042f"></script>
+ <script defer src="/solo-expedition.js?v=fc8609fb45054b07"></script>
+ <script defer src="/beyond-chat.js?v=e6e6ca8f8caf54e6"></script>
+<script defer src="/expedition.js?v=9a8ecfe6a05073b2"></script>
  <script defer src="/expedition-scene.js?v=41a5aac5aef63f46"></script>
  <script defer src="/expedition-entry.js?v=50bc0ad35f2d7fdc"></script>
 <link rel="stylesheet" href="/game-input-guard.css?v=f0dcfbcee34fd748">
@@ -88,21 +91,21 @@
     <button id="night-reset" hidden title="Return to entrance during safe exploration">Reset position</button>
     <button id="night-journal-open" aria-label="Read recovered pages" title="Read recovered pages"><i data-lucide="book-open"></i></button>
     <button id="night-sound" aria-label="Night ambience" title="Night ambience" aria-pressed="false"><i data-lucide="audio-lines"></i></button>
-    <button id="night-chat-open" aria-label="Party chat" title="Party chat"><i data-lucide="messages-square"></i></button>
+    <button id="night-chat-open" aria-label="Beyond Eden chat" title="Beyond Eden chat (T)"><i data-lucide="messages-square"></i></button>
     <button id="night-return" aria-label="Leave expedition and return to Eden" title="Leave expedition and return to Eden"><i data-lucide="log-out"></i></button>
    </div>
    <div id="night-outcome" hidden><h3 id="night-outcome-title"></h3><button id="night-spectate">Watch teammate</button><button id="night-retry">Try again</button></div>
   </section>
   <button id="night-action" hidden><i data-lucide="file-text"></i><span id="night-action-label">Take page</span></button>
-  <aside id="night-chat" hidden aria-label="Party chat"><header><strong>Party chat</strong><button id="night-chat-close" aria-label="Close party chat">×</button></header><ol id="night-chat-log" role="log" aria-live="polite"></ol><form id="night-chat-form"><input id="night-chat-input" aria-label="Message your expedition" maxlength="280" autocomplete="off" placeholder="Message the party"><button id="night-chat-send" aria-label="Send message">Send</button></form></aside>
+  <aside id="night-chat" class="rs-chat" hidden aria-label="Beyond Eden chat"><ol id="night-chat-log" role="log" aria-live="polite"></ol><form id="night-chat-form"><label id="night-chat-name" for="night-chat-input">You:</label><input id="night-chat-input" aria-label="Message everyone in Beyond Eden" maxlength="280" autocomplete="off" placeholder="Enter sends · Esc closes"><button id="night-chat-send" aria-label="Send message">Send</button></form><p id="night-chat-note" hidden></p><nav class="rs-chat-tabs" aria-label="Chat filter"><button type="button" data-filter="all" aria-pressed="true">All</button><button type="button" data-filter="game" aria-pressed="false">Game</button><button type="button" data-filter="public" aria-pressed="false">Public</button><span id="night-chat-online"></span><button type="button" id="night-chat-close" aria-label="Close Beyond Eden chat">×</button></nav></aside><ol id="beyond-feed" aria-hidden="true"></ol>
   <section id="entry-loading" role="status" aria-live="polite"><span class="entry-spinner" aria-hidden="true"></span><h1>Beyond Eden</h1><p id="entry-loading-status">Preparing the old civilization…</p><button id="entry-retry" hidden>Retry loading</button><a href="/showroom.html?v=ea1b93cf0836fd6f">Return to Eden</a></section>
  </main>
  <footer class="entry-footer"><span id="entry-hint">WASD move · Click to look · Space jump · Shift sprint · C crouch · ? controls</span><span id="entry-identity">Your Eden character and settings follow you.</span></footer>
  <dialog id="night-dialog" aria-labelledby="night-title">
   <header class="night-heading"><div><small>CHAPTER 01 / THE OLD CIVILIZATION</small><h2 id="night-title">Beyond Eden</h2></div><button id="night-close" class="icon-button" aria-label="Close expedition menu">×</button></header>
   <div id="night-service" role="status">Connecting…</div>
-  <div id="night-entry"><p class="night-account-note">Private rooms require an account and saved character. <a href="/showroom">Create yours in Eden</a>, or explore solo.</p><div class="night-buttons"><button id="night-solo">Enter alone</button><button id="night-create">Create party</button></div><form id="night-join-form"><label>Expedition code<input id="night-join-code" maxlength="6" minlength="6" pattern="[a-fA-F0-9]{6}" autocomplete="off" required></label><button id="night-join" type="submit">Join party</button></form></div>
-  <div id="night-room" hidden><p>Expedition <strong id="night-code"></strong></p><ul id="night-party"></ul><div class="night-buttons"><button id="night-ready">Ready up</button><button id="night-start">Begin expedition</button><button id="night-resume">Return to expedition</button><button id="night-abandon">Leave party</button></div></div>
+  <div id="night-entry"><p class="night-account-note">Everyone in Beyond Eden shares one chat: press T. <a href="/showroom">Create your character in Eden</a> to talk.</p><div class="night-buttons"><button id="night-solo">Enter Beyond Eden</button></div></div>
+  <div id="night-room" hidden><div class="night-buttons"><button id="night-resume">Return to expedition</button><button id="night-abandon">Leave expedition</button></div></div>
   <p class="night-exploration-hint">Explore first. Ring the brass bell outside the Moon Temple to begin the hunt. E interacts. F toggles the flashlight. G fires a nonlethal flare, R reloads. B bails or gets up. Recover all eight pages and reach the pyramid.</p><p id="night-error" role="alert"></p>
  </dialog>
  <dialog id="night-journal" aria-labelledby="night-journal-title"><header class="night-heading"><div><small>THE EMPTY BINDING</small><h2 id="night-journal-title">Recovered pages</h2></div><button id="night-journal-close" class="icon-button" aria-label="Close journal">×</button></header><p id="night-journal-empty">The binding is empty.</p><ol id="night-journal-list"></ol></dialog>

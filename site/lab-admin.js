@@ -37,7 +37,7 @@ $('login').addEventListener('submit', async e => {
 document.querySelectorAll('.admin-tabs [role=tab]').forEach(b => b.onclick = () => {
   document.querySelectorAll('.admin-tabs [role=tab]').forEach(x => x.setAttribute('aria-selected', String(x === b)));
   document.querySelectorAll('.tab-panel').forEach(p => p.hidden = p.dataset.panel !== b.dataset.tab);
-  ({ orders: loadOrders, stock: loadStock, archive: loadArchive, waitlist: loadWaitlist, settings: loadSettings, staff: loadStaff })[b.dataset.tab]?.();
+  ({ orders: loadOrders, stock: loadStock, archive: loadArchive, commissions: loadCommissions, waitlist: loadWaitlist, settings: loadSettings, staff: loadStaff })[b.dataset.tab]?.();
 });
 
 // ---------- orders ----------
@@ -177,6 +177,12 @@ async function loadArchive() {
     h('td', {}, h('button', { className: 'link', type: 'button', textContent: 'Edit', onclick: () => editEntry(e) }), ' ', e.status === 'published' ? h('a', { className: 'link', href: '/passport?id=' + e.id, target: '_blank', textContent: 'Passport ↗' }) : null))) : [h('tr', {}, h('td', { colSpan: 4, className: 'fine', textContent: 'No entries yet.' }))]));
 }
 
+// ---------- commissions (Make your garment) ----------
+let commissions = null;
+async function loadCommissions() {
+  commissions ||= (await import('/site/lab-admin-commissions.mjs?v=1')).mountCommissions({ api, list: $('commissions'), detail: $('commission-detail') });
+  commissions.load();
+}
 // ---------- waitlist, settings, staff ----------
 async function loadWaitlist() { const list = await api('waitlist'); $('waitlist').replaceChildren(...(list.length ? list.map(w => h('tr', {}, h('td', { textContent: w.slot }), h('td', { textContent: w.email }), h('td', { textContent: new Date(w.at).toLocaleDateString() }))) : [h('tr', {}, h('td', { colSpan: 3, className: 'fine', textContent: 'Nobody waiting.' }))])); }
 async function loadSettings() {
