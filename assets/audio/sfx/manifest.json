@@ -741,7 +741,9 @@
   ],
   "build-hammer": [
    "build-hammer-0.mp3",
-   "build-hammer-1.mp3"
+   "build-hammer-1.mp3",
+   "build-hammer-2.mp3",
+   "build-hammer-3.mp3"
   ],
   "build-upgrade": [
    "build-upgrade-0.mp3",
@@ -753,6 +755,8 @@
    "build-deny-1.mp3"
   ],
   "ui-hover": [
+   "ui-hover-0.mp3",
+   "ui-hover-1.mp3",
    "ui-hover-2.mp3"
   ],
   "ui-open": [
@@ -903,6 +907,277 @@
    "ui-click-1.mp3",
    "ui-click-2.mp3",
    "ui-click-3.mp3"
+  ],
+  "vice-stinger-mission": [
+   "vice-stinger-mission-0.mp3",
+   "vice-stinger-mission-1.mp3",
+   "vice-stinger-mission-2.mp3"
+  ],
+  "vice-stinger-fail": [
+   "vice-stinger-fail-0.mp3",
+   "vice-stinger-fail-1.mp3",
+   "vice-stinger-fail-2.mp3"
+  ],
+  "vice-stinger-wanted": [
+   "vice-stinger-wanted-0.mp3",
+   "vice-stinger-wanted-1.mp3",
+   "vice-stinger-wanted-2.mp3"
+  ],
+  "vice-stinger-cash": [
+   "vice-stinger-cash-0.mp3",
+   "vice-stinger-cash-1.mp3",
+   "vice-stinger-cash-2.mp3"
+  ],
+  "vice-synth-rise": [
+   "vice-synth-rise-0.mp3",
+   "vice-synth-rise-1.mp3",
+   "vice-synth-rise-2.mp3"
+  ],
+  "vice-synth-pad": [
+   "vice-synth-pad-0.mp3",
+   "vice-synth-pad-1.mp3"
+  ],
+  "vice-drum-fill": [
+   "vice-drum-fill-0.mp3",
+   "vice-drum-fill-1.mp3",
+   "vice-drum-fill-2.mp3"
+  ],
+  "vice-sax-lick": [
+   "vice-sax-lick-0.mp3",
+   "vice-sax-lick-1.mp3",
+   "vice-sax-lick-2.mp3"
+  ],
+  "vice-guitar-lick": [
+   "vice-guitar-lick-0.mp3",
+   "vice-guitar-lick-1.mp3",
+   "vice-guitar-lick-2.mp3"
+  ],
+  "vice-slap-bass": [
+   "vice-slap-bass-0.mp3",
+   "vice-slap-bass-1.mp3"
+  ],
+  "vice-radio-tune": [
+   "vice-radio-tune-0.mp3",
+   "vice-radio-tune-1.mp3",
+   "vice-radio-tune-2.mp3",
+   "vice-radio-tune-3.mp3"
+  ],
+  "vice-radio-static": [
+   "vice-radio-static-0.mp3",
+   "vice-radio-static-1.mp3"
+  ],
+  "vice-radio-jingle": [
+   "vice-radio-jingle-0.mp3",
+   "vice-radio-jingle-1.mp3",
+   "vice-radio-jingle-2.mp3"
+  ],
+  "vice-pager": [
+   "vice-pager-0.mp3",
+   "vice-pager-1.mp3"
+  ],
+  "vice-payphone": [
+   "vice-payphone-0.mp3",
+   "vice-payphone-1.mp3"
+  ],
+  "vice-phone-pickup": [
+   "vice-phone-pickup-0.mp3",
+   "vice-phone-pickup-1.mp3"
+  ],
+  "vice-brick-phone": [
+   "vice-brick-phone-0.mp3",
+   "vice-brick-phone-1.mp3"
+  ],
+  "vice-arcade-coin": [
+   "vice-arcade-coin-0.mp3",
+   "vice-arcade-coin-1.mp3",
+   "vice-arcade-coin-2.mp3"
+  ],
+  "vice-arcade-blip": [
+   "vice-arcade-blip-0.mp3",
+   "vice-arcade-blip-1.mp3",
+   "vice-arcade-blip-2.mp3",
+   "vice-arcade-blip-3.mp3"
+  ],
+  "vice-arcade-win": [
+   "vice-arcade-win-0.mp3",
+   "vice-arcade-win-1.mp3",
+   "vice-arcade-win-2.mp3"
+  ],
+  "vice-arcade-lose": [
+   "vice-arcade-lose-0.mp3",
+   "vice-arcade-lose-1.mp3",
+   "vice-arcade-lose-2.mp3"
+  ],
+  "vice-vhs": [
+   "vice-vhs-0.mp3",
+   "vice-vhs-1.mp3",
+   "vice-vhs-2.mp3"
+  ],
+  "vice-cassette": [
+   "vice-cassette-0.mp3",
+   "vice-cassette-1.mp3",
+   "vice-cassette-2.mp3"
+  ],
+  "vice-boombox": [
+   "vice-boombox-0.mp3",
+   "vice-boombox-1.mp3"
+  ],
+  "vice-muscle-car": [
+   "vice-muscle-car-0.mp3",
+   "vice-muscle-car-1.mp3",
+   "vice-muscle-car-2.mp3"
+  ],
+  "vice-car-skid": [
+   "vice-car-skid-0.mp3",
+   "vice-car-skid-1.mp3",
+   "vice-car-skid-2.mp3"
+  ],
+  "vice-car-crash": [
+   "vice-car-crash-0.mp3",
+   "vice-car-crash-1.mp3",
+   "vice-car-crash-2.mp3"
+  ],
+  "vice-car-horn": [
+   "vice-car-horn-0.mp3",
+   "vice-car-horn-1.mp3",
+   "vice-car-horn-2.mp3"
+  ],
+  "vice-car-door": [
+   "vice-car-door-0.mp3",
+   "vice-car-door-1.mp3",
+   "vice-car-door-2.mp3"
+  ],
+  "vice-car-alarm": [
+   "vice-car-alarm-0.mp3",
+   "vice-car-alarm-1.mp3"
+  ],
+  "vice-motorbike": [
+   "vice-motorbike-0.mp3",
+   "vice-motorbike-1.mp3",
+   "vice-motorbike-2.mp3"
+  ],
+  "vice-speedboat": [
+   "vice-speedboat-0.mp3",
+   "vice-speedboat-1.mp3"
+  ],
+  "vice-police-siren": [
+   "vice-police-siren-0.mp3",
+   "vice-police-siren-1.mp3",
+   "vice-police-siren-2.mp3"
+  ],
+  "vice-police-radio": [
+   "vice-police-radio-0.mp3",
+   "vice-police-radio-1.mp3",
+   "vice-police-radio-2.mp3",
+   "vice-police-radio-3.mp3"
+  ],
+  "vice-police-megaphone": [
+   "vice-police-megaphone-0.mp3",
+   "vice-police-megaphone-1.mp3",
+   "vice-police-megaphone-2.mp3"
+  ],
+  "vice-chopper": [
+   "vice-chopper-0.mp3",
+   "vice-chopper-1.mp3"
+  ],
+  "vice-uzi-burst": [
+   "vice-uzi-burst-0.mp3",
+   "vice-uzi-burst-1.mp3",
+   "vice-uzi-burst-2.mp3"
+  ],
+  "vice-revolver": [
+   "vice-revolver-0.mp3",
+   "vice-revolver-1.mp3",
+   "vice-revolver-2.mp3"
+  ],
+  "vice-shotgun-film": [
+   "vice-shotgun-film-0.mp3",
+   "vice-shotgun-film-1.mp3",
+   "vice-shotgun-film-2.mp3"
+  ],
+  "vice-chainsaw": [
+   "vice-chainsaw-0.mp3",
+   "vice-chainsaw-1.mp3"
+  ],
+  "vice-bat-hit": [
+   "vice-bat-hit-0.mp3",
+   "vice-bat-hit-1.mp3",
+   "vice-bat-hit-2.mp3"
+  ],
+  "vice-golf-swing": [
+   "vice-golf-swing-0.mp3",
+   "vice-golf-swing-1.mp3"
+  ],
+  "vice-neon-buzz": [
+   "vice-neon-buzz-0.mp3",
+   "vice-neon-buzz-1.mp3"
+  ],
+  "vice-amb-beach": [
+   "vice-amb-beach-0.mp3",
+   "vice-amb-beach-1.mp3"
+  ],
+  "vice-amb-strip": [
+   "vice-amb-strip-0.mp3",
+   "vice-amb-strip-1.mp3"
+  ],
+  "vice-amb-club": [
+   "vice-amb-club-0.mp3",
+   "vice-amb-club-1.mp3"
+  ],
+  "vice-amb-marina": [
+   "vice-amb-marina-0.mp3",
+   "vice-amb-marina-1.mp3"
+  ],
+  "vice-seagulls": [
+   "vice-seagulls-0.mp3",
+   "vice-seagulls-1.mp3",
+   "vice-seagulls-2.mp3"
+  ],
+  "vice-wave-crash": [
+   "vice-wave-crash-0.mp3",
+   "vice-wave-crash-1.mp3",
+   "vice-wave-crash-2.mp3"
+  ],
+  "vice-palm-wind": [
+   "vice-palm-wind-0.mp3",
+   "vice-palm-wind-1.mp3"
+  ],
+  "vice-cash-count": [
+   "vice-cash-count-0.mp3",
+   "vice-cash-count-1.mp3",
+   "vice-cash-count-2.mp3"
+  ],
+  "vice-briefcase": [
+   "vice-briefcase-0.mp3",
+   "vice-briefcase-1.mp3",
+   "vice-briefcase-2.mp3"
+  ],
+  "vice-lighter": [
+   "vice-lighter-0.mp3",
+   "vice-lighter-1.mp3",
+   "vice-lighter-2.mp3"
+  ],
+  "vice-ice-glass": [
+   "vice-ice-glass-0.mp3",
+   "vice-ice-glass-1.mp3",
+   "vice-ice-glass-2.mp3"
+  ],
+  "vice-crowd-disco": [
+   "vice-crowd-disco-0.mp3",
+   "vice-crowd-disco-1.mp3"
+  ],
+  "vice-tv-static": [
+   "vice-tv-static-0.mp3",
+   "vice-tv-static-1.mp3"
+  ],
+  "vice-typewriter": [
+   "vice-typewriter-0.mp3",
+   "vice-typewriter-1.mp3"
+  ],
+  "vice-camera-flash": [
+   "vice-camera-flash-0.mp3",
+   "vice-camera-flash-1.mp3",
+   "vice-camera-flash-2.mp3"
   ]
  },
  "hashes": {
@@ -1380,8 +1655,8 @@
   "build-remove-2.mp3": "dbef6b0a6fed30a7",
   "build-hammer-0.mp3": "80786be249584f52",
   "build-hammer-1.mp3": "481ee2c7a9ea46ee",
-  "build-hammer-2.mp3": "skip",
-  "build-hammer-3.mp3": "skip",
+  "build-hammer-2.mp3": "ed5e3f7b3d8492aa",
+  "build-hammer-3.mp3": "da83f3f30e2ad529",
   "build-upgrade-0.mp3": "1f4273e058bed790",
   "build-upgrade-1.mp3": "0ef9f2c562c464a7",
   "build-upgrade-2.mp3": "c006e903f6a36b2b",
@@ -1391,8 +1666,8 @@
   "ui-click-1.mp3": "cf9830f0b9c480e4",
   "ui-click-2.mp3": "f409cda72fe678c9",
   "ui-click-3.mp3": "85ef6ce676fc5f26",
-  "ui-hover-0.mp3": "skip",
-  "ui-hover-1.mp3": "skip",
+  "ui-hover-0.mp3": "3c7adad5270ada06",
+  "ui-hover-1.mp3": "f3be7df5d96824c3",
   "ui-hover-2.mp3": "38bb0dec14cce9f5",
   "ui-open-0.mp3": "04871cb7f1754924",
   "ui-open-1.mp3": "5032426c70e847a2",
@@ -1476,6 +1751,161 @@
   "gasp-f-2.mp3": "b0df74d26546cde9",
   "cough-0.mp3": "dbc5049da6c8d946",
   "cough-1.mp3": "d99223a729e8f66c",
-  "cough-2.mp3": "57d9449d8c39ee32"
+  "cough-2.mp3": "57d9449d8c39ee32",
+  "vice-stinger-mission-0.mp3": "aeea557ec21bcafc",
+  "vice-stinger-mission-1.mp3": "f983b2dfe907ddc5",
+  "vice-stinger-mission-2.mp3": "b1ecca4db7be6e60",
+  "vice-stinger-fail-0.mp3": "48c3eefee46f3e0f",
+  "vice-stinger-fail-1.mp3": "ae591db47b5351c2",
+  "vice-stinger-fail-2.mp3": "7cef396e5bc2b296",
+  "vice-stinger-wanted-0.mp3": "03542531cb97943c",
+  "vice-stinger-wanted-1.mp3": "db04e6bd71761cb3",
+  "vice-stinger-wanted-2.mp3": "4b5fbda1ba6d0558",
+  "vice-stinger-cash-0.mp3": "271870e91dafded6",
+  "vice-stinger-cash-1.mp3": "c19412aa400c37e8",
+  "vice-stinger-cash-2.mp3": "9b0894532578bb16",
+  "vice-synth-rise-0.mp3": "c1a0c7ccc2adb432",
+  "vice-synth-rise-1.mp3": "822eee36601b96f6",
+  "vice-synth-rise-2.mp3": "907ed3ba93cb3d4b",
+  "vice-synth-pad-0.mp3": "235e21af6c8ca8d5",
+  "vice-synth-pad-1.mp3": "73a9f00e5839da4d",
+  "vice-drum-fill-0.mp3": "ef2d51279051f4a4",
+  "vice-drum-fill-1.mp3": "e79ee8eb6a3b8345",
+  "vice-drum-fill-2.mp3": "aee72c8711c70d57",
+  "vice-sax-lick-0.mp3": "365ad967b1081f28",
+  "vice-sax-lick-1.mp3": "246e744078f5703d",
+  "vice-sax-lick-2.mp3": "264c38fe7cbdca33",
+  "vice-guitar-lick-0.mp3": "6b81749a88f64d03",
+  "vice-guitar-lick-1.mp3": "156981aa66307c3f",
+  "vice-guitar-lick-2.mp3": "60c12a9000a91191",
+  "vice-slap-bass-0.mp3": "67b9e2ed88ded75e",
+  "vice-slap-bass-1.mp3": "040d827b86c58eb5",
+  "vice-radio-tune-0.mp3": "1dbb792716f33619",
+  "vice-radio-tune-1.mp3": "bd4be53072732e43",
+  "vice-radio-tune-2.mp3": "5c7b97d5fec6bddd",
+  "vice-radio-tune-3.mp3": "f93abeac796b38c0",
+  "vice-radio-static-0.mp3": "8d930f9349e9d7ea",
+  "vice-radio-static-1.mp3": "882500078bcecc77",
+  "vice-radio-jingle-0.mp3": "9b46fa859d20302b",
+  "vice-radio-jingle-1.mp3": "f0b59004dfe73da4",
+  "vice-radio-jingle-2.mp3": "e17169c8d5d2e725",
+  "vice-pager-0.mp3": "2c08841844831c7a",
+  "vice-pager-1.mp3": "64d4834d3ba61e92",
+  "vice-payphone-0.mp3": "c2eb7afb86a1d4f0",
+  "vice-payphone-1.mp3": "0a7711eecb88e844",
+  "vice-phone-pickup-0.mp3": "020efb10eff7e920",
+  "vice-phone-pickup-1.mp3": "148d2b0b4940a68c",
+  "vice-brick-phone-0.mp3": "a108e4ec4ca7c11b",
+  "vice-brick-phone-1.mp3": "6b83a00940171c42",
+  "vice-arcade-coin-0.mp3": "1e11852d0f4bb305",
+  "vice-arcade-coin-1.mp3": "47a51cd691b975bd",
+  "vice-arcade-coin-2.mp3": "4d21379d460c1996",
+  "vice-arcade-blip-0.mp3": "16951e7bbe15a1c3",
+  "vice-arcade-blip-1.mp3": "939f50852bfc8a06",
+  "vice-arcade-blip-2.mp3": "fc23f2c08e9d7f8d",
+  "vice-arcade-blip-3.mp3": "73be626b32a855ae",
+  "vice-arcade-win-0.mp3": "ee4b7ca3f6b3d306",
+  "vice-arcade-win-1.mp3": "68e9e6d2281a3489",
+  "vice-arcade-win-2.mp3": "d806b7d791ef61ca",
+  "vice-arcade-lose-0.mp3": "f3ae443770eeb4f1",
+  "vice-arcade-lose-1.mp3": "7b8f7051fd49c86a",
+  "vice-arcade-lose-2.mp3": "10a7ee262c0449f5",
+  "vice-vhs-0.mp3": "a71b31da36fb5a66",
+  "vice-vhs-1.mp3": "9857a19df27e7880",
+  "vice-vhs-2.mp3": "0f8e9f51eaab01ca",
+  "vice-cassette-0.mp3": "85e3aae865fff14d",
+  "vice-cassette-1.mp3": "5c934d452b6018a4",
+  "vice-cassette-2.mp3": "a1f0733d8df74718",
+  "vice-boombox-0.mp3": "0474c8a17059afd9",
+  "vice-boombox-1.mp3": "918c1202ad38d42c",
+  "vice-muscle-car-0.mp3": "298b94eae652759b",
+  "vice-muscle-car-1.mp3": "5dc1d37568dba1cf",
+  "vice-muscle-car-2.mp3": "ad24540e2cd55f8f",
+  "vice-car-skid-0.mp3": "0a9b6dd0a0d7aedc",
+  "vice-car-skid-1.mp3": "51b2547f34ebfee0",
+  "vice-car-skid-2.mp3": "cc172a69d7beef57",
+  "vice-car-crash-0.mp3": "7650d9c976a00549",
+  "vice-car-crash-1.mp3": "70579815e46c9915",
+  "vice-car-crash-2.mp3": "dbbab0d928c7965e",
+  "vice-car-horn-0.mp3": "d9655997dd752792",
+  "vice-car-horn-1.mp3": "038b25edbb0ecad2",
+  "vice-car-horn-2.mp3": "08349c3407f1e4aa",
+  "vice-car-door-0.mp3": "626c0fd609886509",
+  "vice-car-door-1.mp3": "725070b8c8cea044",
+  "vice-car-door-2.mp3": "1f0eada8c8f60ac1",
+  "vice-car-alarm-0.mp3": "62813a06cce5b1be",
+  "vice-car-alarm-1.mp3": "ae221124a0aef173",
+  "vice-motorbike-0.mp3": "7ebd3e2de7038a42",
+  "vice-motorbike-1.mp3": "1c7097d0b202d8a7",
+  "vice-motorbike-2.mp3": "e09c7ccfb329345b",
+  "vice-speedboat-0.mp3": "dd06d488f7c727fa",
+  "vice-speedboat-1.mp3": "e00b8b06410445b6",
+  "vice-police-siren-0.mp3": "a23399cbca40cb1b",
+  "vice-police-siren-1.mp3": "ee98732f3ae4b405",
+  "vice-police-siren-2.mp3": "5166da8d75147a77",
+  "vice-police-radio-0.mp3": "73aa3f4274fee52b",
+  "vice-police-radio-1.mp3": "192639d02767a7c5",
+  "vice-police-radio-2.mp3": "66f7efedbb7853c3",
+  "vice-police-radio-3.mp3": "343aeb542430e2d6",
+  "vice-police-megaphone-0.mp3": "5df9ee25f506c385",
+  "vice-police-megaphone-1.mp3": "33da7978123ac418",
+  "vice-police-megaphone-2.mp3": "a5de0045cf6583d2",
+  "vice-chopper-0.mp3": "c4de798fa9955068",
+  "vice-chopper-1.mp3": "cefdbd95b3f30af5",
+  "vice-uzi-burst-0.mp3": "d7b9ebe4af74e38e",
+  "vice-uzi-burst-1.mp3": "90dc4c1918efc5a0",
+  "vice-uzi-burst-2.mp3": "9f93e2cdac5fd3ba",
+  "vice-revolver-0.mp3": "de4d4bcb218bbaae",
+  "vice-revolver-1.mp3": "b2cd6dc4e1fd63c2",
+  "vice-revolver-2.mp3": "a9162a519564e7dd",
+  "vice-shotgun-film-0.mp3": "a56b5a94cbc29f4c",
+  "vice-shotgun-film-1.mp3": "a9467006482cf726",
+  "vice-shotgun-film-2.mp3": "ab21ae67f1cfddc6",
+  "vice-chainsaw-0.mp3": "57ec3c07355ecac3",
+  "vice-chainsaw-1.mp3": "6d51566d755d632f",
+  "vice-bat-hit-0.mp3": "55ec5bc19987ac1e",
+  "vice-bat-hit-1.mp3": "1e5377ab7344d064",
+  "vice-bat-hit-2.mp3": "2161ffd745d43e12",
+  "vice-golf-swing-0.mp3": "a8720b06fcf9077b",
+  "vice-golf-swing-1.mp3": "57274b559508e969",
+  "vice-neon-buzz-0.mp3": "a1974259a4edf03f",
+  "vice-neon-buzz-1.mp3": "6bcc9ca00b911138",
+  "vice-amb-beach-0.mp3": "a0b6e833e40195c8",
+  "vice-amb-beach-1.mp3": "cb75997df042ad4d",
+  "vice-amb-strip-0.mp3": "94d3f5955a6475ff",
+  "vice-amb-strip-1.mp3": "739850d245f47124",
+  "vice-amb-club-0.mp3": "e3f347f1047d8e80",
+  "vice-amb-club-1.mp3": "f45bedae33212e97",
+  "vice-amb-marina-0.mp3": "5cf930ab88dce54c",
+  "vice-amb-marina-1.mp3": "6bc3665f0334ee95",
+  "vice-seagulls-0.mp3": "0b0914a82b2fad07",
+  "vice-seagulls-1.mp3": "e35e6344f7b07e40",
+  "vice-seagulls-2.mp3": "b46f96d086eb5a60",
+  "vice-wave-crash-0.mp3": "1efe68dcd7a41696",
+  "vice-wave-crash-1.mp3": "09f705dc4f2e5e79",
+  "vice-wave-crash-2.mp3": "bdb3457f89683f3c",
+  "vice-palm-wind-0.mp3": "7497dbba360feb9b",
+  "vice-palm-wind-1.mp3": "df07c3dd01a8087e",
+  "vice-cash-count-0.mp3": "23e2c8ec1679a247",
+  "vice-cash-count-1.mp3": "efed72f733c1fdef",
+  "vice-cash-count-2.mp3": "1f57b6dea6b7d320",
+  "vice-briefcase-0.mp3": "78cec3c962c173ff",
+  "vice-briefcase-1.mp3": "42c131525754aef5",
+  "vice-briefcase-2.mp3": "2c7eb941366fb8d6",
+  "vice-lighter-0.mp3": "3f33a84c66b581db",
+  "vice-lighter-1.mp3": "5ee111047000695b",
+  "vice-lighter-2.mp3": "dd2083ad57e9efa8",
+  "vice-ice-glass-0.mp3": "222ee16ecb0fc380",
+  "vice-ice-glass-1.mp3": "3e674a1bcfb66b45",
+  "vice-ice-glass-2.mp3": "c3f492d029d6ad91",
+  "vice-crowd-disco-0.mp3": "e277cf60b1eaa991",
+  "vice-crowd-disco-1.mp3": "41f7728441481d1c",
+  "vice-tv-static-0.mp3": "3a6836bec8fce4a4",
+  "vice-tv-static-1.mp3": "33462b3c8a97a2be",
+  "vice-typewriter-0.mp3": "7e02bce1005e12bb",
+  "vice-typewriter-1.mp3": "871ebb83f0f8dd0f",
+  "vice-camera-flash-0.mp3": "4a6779563d20c5d5",
+  "vice-camera-flash-1.mp3": "c6b3571d2e33a034",
+  "vice-camera-flash-2.mp3": "d2ab1047a94aaadb"
  }
 }

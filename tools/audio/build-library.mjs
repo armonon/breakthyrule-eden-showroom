@@ -7,6 +7,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..'),OUT=path.join(ROOT,'sound-library');
 const KINDS=[
+ ['09 Vintage 80s',/^vice-/],
  ['01 Weapons',/^(pistol|smg|rifle|pump|sniper|rocket|explosion|reload|silenced|minigun|grenade|c4|bullet|ricochet|shell|weapon|casing|near-miss)/],
  ['02 Footsteps and movement',/^(step|land|slide|cloth|jump|climb|wall-run|roll|ladder|rope|swim)/],
  ['03 Voices - grunts, pain, screams',/^(grunt|pain|death|scream|breath|laugh|cheer|gasp|cough|choke|heartbeat|voice-)/],
