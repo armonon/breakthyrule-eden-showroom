@@ -20,6 +20,7 @@ import {createBrawl} from './brawl.mjs';
 import {createWorld} from './world.mjs';
 import {createExpeditionService} from './expedition.mjs';
 import {createOpenWorldService} from './open-world.mjs';
+import {createRuins} from './ruins.mjs';
 import {createOpenWorldForts} from './open-world-fort.mjs';
 import {normalizeCharacter} from './character.mjs';
 import {createHandler as createLabHandler, labFromEnv} from './lab/api.mjs';
@@ -231,6 +232,7 @@ function wsAccept(req, socket) {
   setPose(connectionId, userFromRequest(req).user, null);
   sendSnapshot(connectionId, client);
   socket.write(frame(Buffer.from(JSON.stringify(world.state()))));
+  socket.write(frame(Buffer.from(JSON.stringify(ruins.state()))));
   let buffer = Buffer.alloc(0);
   socket.on('data', chunk => {
     client.heard = Date.now();
@@ -267,6 +269,8 @@ function onLiveMessage(connectionId, client, text) {
     const p = presence.get(connectionId); if (p) arena.action(connectionId, p, message);
   } else if (message.t === 'punch') {
     const p = presence.get(connectionId); if (p) brawl.punch(connectionId, p);
+  } else if (message.t === 'ruin') {
+    ruins.add(connectionId, message.blast);
   } else if (message.t === 'weather') {
     world.weather(userFromRequest(client.req).user, message);
   }
@@ -297,6 +301,12 @@ const arena = createArena({root: ROOT, presence, emit(events) {
 const brawl = createBrawl({presence, emit(zone, events) {
   const payload = frame(Buffer.from(JSON.stringify({t: 'brawl', events})));
   for (const [id, c] of liveSockets) if ((presence.get(id)?.zone || 'garden') === zone) c.socket.write(payload);
+}});
+
+// Shared ruins (server/ruins.mjs): each blast at the landmarks goes to every other live client.
+const ruins = createRuins({emit(payload, except) {
+  const data = frame(Buffer.from(JSON.stringify(payload)));
+  for (const [id, c] of liveSockets) if (id !== except) c.socket.write(data);
 }});
 
 // Shared garden state (weather lever, Fools' Ladder) goes to every live client.

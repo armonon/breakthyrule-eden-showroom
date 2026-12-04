@@ -1,0 +1,4 @@
+Announcer voices (this folder) and the sound effects in ../sfx were generated with ElevenLabs
+(text to speech: voices "Bill" and "Alice"; sound effects: text to sound) by Break Thy Rule,
+from lines.json and ../sfx/shots.json with tools/audio/elevenlabs.mjs. Edits: silence trimmed,
+mono, levelled. The recorded CC0 set in ../combat is separate (see its CREDITS.txt).

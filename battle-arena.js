@@ -19,20 +19,20 @@
 
  // Loot tables. Weights are relative. Guns in the centre are deliberately rare.
  const CENTER_TABLE=[
-  [30,'armor'],[18,'bandage'],[10,'medkit'],[14,'c4'],[8,'ammo'],
+  [30,'armor'],[18,'bandage'],[10,'medkit'],[14,'c4'],[24,{explosive:'frag'}],[8,'ammo'],
   [8,{weapon:'pistol'}],[3,{weapon:'smg'}],[9,'nothing']
  ];
  const AMMO_FOR={pistol:['pistol',24],smg:['smg',60],rifle:['rifle',60],sniper:['sniper',10],pump:['shells',12],rocket:['rocket',2]};
  const AMMO_LABEL={pistol:'9MM',smg:'.45 ACP',rifle:'7.62',sniper:'.308',shells:'12GA',rocket:'ROCKET'};
  const RARITY={common:0xe9e6dc,uncommon:0x7fd18b,rare:0x64a8ff,epic:0xc183ff};
  const GUN_RARITY={pistol:'uncommon',pump:'uncommon',smg:'rare',rifle:'rare',sniper:'epic',rocket:'epic'};
- // Landmark loot: guaranteed racks + random floor spots.
+ // Landmark loot: guaranteed racks + random floor spots. Every landmark has grenades.
  const LANDMARK_LOOT={
-  hotel:[{weapon:'sniper'},{ammo:'sniper'},{ammo:'sniper'},'armor','medkit'],
-  observatory:[{weapon:'rifle'},{ammo:'rifle'},{ammo:'rifle'},'armor','bandage'],
-  temple:[{weapon:'smg'},{weapon:'pump'},{ammo:'smg'},{ammo:'shells'},'bandage'],
-  playhouse:[{weapon:'pistol'},{weapon:'pistol'},{ammo:'pistol'},'c4','c4','armor'],
-  gardens:[{weapon:'pump'},{weapon:'rifle'},{ammo:'shells'},{ammo:'rifle'},'medkit','armor']
+  hotel:[{weapon:'sniper'},{explosive:'frag'},{ammo:'sniper'},{ammo:'sniper'},'armor','medkit'],
+  observatory:[{weapon:'rifle'},{explosive:'frag'},{ammo:'rifle'},{ammo:'rifle'},'armor','bandage'],
+  temple:[{weapon:'smg'},{explosive:'frag'},{weapon:'pump'},{ammo:'smg'},{ammo:'shells'},'bandage'],
+  playhouse:[{weapon:'pistol'},{explosive:'frag'},{weapon:'pistol'},{ammo:'pistol'},'c4','c4','armor'],
+  gardens:[{weapon:'pump'},{explosive:'frag'},{weapon:'rifle'},{ammo:'shells'},{ammo:'rifle'},'medkit','armor']
  };
  // The night closes in slowly: about seven minutes from the first wait to full dark, and the dark only nibbles at first.
  // Recharging shields over 100 health: the player's matches a full health bar, the bots' is half that.
@@ -107,7 +107,7 @@
    if(spec==='bandage')return {type:'heal',heal:'bandage',count:2,rarity:'common',label:'BANDAGES ×2'};
    if(spec==='medkit')return {type:'heal',heal:'medkit',count:1,rarity:'uncommon',label:'MEDKIT'};
    // The explosives slot: C4 (remote), or a frag grenade or pipe bomb (thrown, on a fuse); grenades turn up most.
-   if(spec==='c4'||spec?.explosive!==undefined){const variant=spec==='c4'?pick([null,'frag','frag','pipe']):spec.explosive,count=variant?2:1;return {type:'c4',variant,count,rarity:'uncommon',label:(variant&&combat.gunLabel?combat.gunLabel('c4',variant).split(' · ')[1]:'C4 CHARGE')+(count>1?' ×'+count:'')};}
+   if(spec==='c4'||spec?.explosive!==undefined){const variant=spec==='c4'?pick([null,'frag','frag','frag','frag','pipe']):spec.explosive,count=variant==='frag'?3:variant?2:1;return {type:'c4',variant,count,rarity:variant==='frag'?'common':'uncommon',label:(variant&&combat.gunLabel?combat.gunLabel('c4',variant).split(' · ')[1]:'C4 CHARGE')+(count>1?' ×'+count:'')};}
    if(spec==='ammo'){const k=pick(Object.keys(AMMO_FOR));return rollItem({ammo:AMMO_FOR[k][0]});}
    if(spec.ammo){const [type,n]=Object.values(AMMO_FOR).find(([t])=>t===spec.ammo)||[spec.ammo,20];return {type:'ammo',ammo:type,count:n,rarity:'common',label:AMMO_LABEL[type]+' AMMO ×'+n};}
    if(spec.weapon){const W=combat.weapons.find(w=>w.id===spec.weapon);
@@ -291,6 +291,8 @@
 
   // Halo-style shields: hits drain the recharging shield first, then armour soaks part of the rest, then health.
   // The night zone ignores shields and armour. After SHIELD_DELAY seconds without damage the shield refills.
+  // A generated sound (assets/audio/sfx) by group name; false when it has not been recorded.
+  const snd=(key,pos=null,gain=1,opts={})=>window.btrSfx?.(key,{pos,gain,...opts})||false;let sndDark=null;
   function chime(freqs,gain=.08,step=.07){try{const ac=chime.ac||=new (window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')return;const t=ac.currentTime;
    freqs.forEach((f,i)=>{const o2=ac.createOscillator(),g=ac.createGain();o2.type='triangle';o2.frequency.value=f;g.gain.setValueAtTime(0,t+i*step);g.gain.linearRampToValueAtTime(gain,t+i*step+.01);g.gain.exponentialRampToValueAtTime(.0001,t+i*step+.22);o2.connect(g);g.connect(ac.destination);o2.start(t+i*step);o2.stop(t+i*step+.25);});}catch{}}
   // How hard a killing or heavy blow throws a body, by weapon.
@@ -372,7 +374,7 @@
   // thrown off balance and a counter opens; blocked, only chip damage gets through; a guard that gives way takes it all.
   function botStrike(b,m,weapon){
    if(!b.alive||!b.target?.alive||phase!=='live')return;
-   const tp=posOf(b.target);if(tp.distanceTo(b.root.position)>m.reach)return;
+   const tp=posOf(b.target);if(tp.distanceTo(b.root.position)>m.reach)return;if(b.kind==='zombie'||b.kind==='order')snd(b.kind+'-attack',b.root.position,.8);
    const meta={weapon,tier:m.tier,dir:tp.clone().sub(b.root.position).setY(0).normalize()};
    if(b.target!==player){damage(b.target,m.damage,b,meta);return;}
    const M=window.EdenMelee,g=combat.guard?.(),look=camera.getWorldDirection(new T.Vector3()).setY(0).normalize();
@@ -420,6 +422,8 @@
    if(target.bot&&meta.kind!=='zone')flashBot(target,shielded>0&&a<=0?'shield':'body');
    if(target.bot&&a>0){target.flinchT=Math.min(.42,(meta.head?.25:.14)+a/120);target.flinchZone=meta.zone||'chest';} // a hit rocks them back for a moment
    if(target.armor>0&&!raw&&a>0){const absorb=Math.min(target.armor,a*.65);target.armor-=absorb;a-=absorb;}
+   // Some hits hurt but never finish anyone (an explosive round's burst): they leave at least 1 health.
+   if(meta.nonlethal&&target.hp-a<1)a=Math.max(0,target.hp-1);
    target.hp-=a;target.lastHurt=clock;
    if(target===player&&!godMode)bloodHit=Math.min(1,bloodHit+a/45+shielded/160+(a>0?.12:0));
    if(target.bot){target.seen=attacker&&attacker!==target?attacker:target.seen;if(target.state!=='fight'&&attacker&&attacker!==target){target.state='fight';target.target=attacker;target.aimT=target.reaction*.5;}
@@ -443,6 +447,11 @@
     attacker.kills++;attacker.score=(attacker.score||0)+(target.K?.points??POINTS.kill)+(meta.head?POINTS.head:0)+(meta.finisher?POINTS.finisher:0);if(meta.finisher&&attacker===player)setTimeout(()=>announce(`FINISHER · +${POINTS.finisher}`),700);
     attacker.multi=clock-(attacker.lastKillT??-9)<4?(attacker.multi||1)+1:1;attacker.lastKillT=clock;attacker.streak=(attacker.streak||0)+1;
     const call=SPREES[attacker.streak]||STREAKS[Math.min(4,attacker.multi)];
+    // Blows and blasts bring the victim's own death sound (bullets do in combat.js); a stinger under the big calls.
+    if(target.bot&&(meta.tier||meta.blast||meta.weapon==='axe'||meta.weapon==='melee'||meta.weapon==='takedown')){const p=posOf(target);snd(target.kind==='zombie'?'zombie-death':target.kind==='order'?'order-death':'death-m',p,.9);if(meta.weapon==='axe')snd('axe-hit',p,.8);}
+    if(target.bot)snd('body-fall',posOf(target),.55,{delay:.45,optional:true});
+    if(attacker===player){if(SPREES[attacker.streak]){snd('stinger-spree',null,.45);snd('crowd-roar',null,.3,{delay:.3});}else if(attacker.multi>=2)snd('stinger-kill',null,.35);}
+    if(attacker===player)window.btrAnnouncer?.kill({multi:attacker.multi,streak:attacker.streak,head:!!meta.head,finisher:!!meta.finisher,kind:target.kind||'rival',weapon:meta.weapon});
     if(call){if(attacker===player)announce(call);else if(SPREES[attacker.streak])pushFeed(`${nameOf(attacker)} <i>${call}</i>`);}
     // A kill that matters gets the set-piece camera (cine-camera.js): a finisher, a triple kill or more, a spree.
     if(attacker===player&&target.bot&&meta.weapon!=='takedown'&&(meta.finisher||attacker.multi>=3||SPREES[attacker.streak])){const q=target.root.position;o.onKill?.({x:q.x,y:q.y,z:q.z},posOf(player));}
@@ -549,7 +558,7 @@
   function tintBot(b){/* garments read as a colour band on the torso */const col=new T.Color().setHSL(Math.random(),.35,.5);b.model.root.traverse(n=>{if(n.isMesh&&n.material?.name==='shirt'){n.material=n.material.clone();n.material.color.copy(col);}});}
 
   function openChest(c,by){
-   if(c.open||c.dropping)return;if(by===player)o.onPlayerAction?.('chestOpen');c.open=true;c.openT=clock;
+   if(c.open||c.dropping)return;snd('chest-open',c.pos,.8);if(by===player)o.onPlayerAction?.('chestOpen');c.open=true;c.openT=clock;
    const n=1+(Math.random()<.55?1:0);let any=false;
    if(c.supply){for(const spec of [weighted(SUPPLY_TABLE),'medkit','armor',{ammo:'rifle'}]){const it=rollItem(spec);if(!it)continue;const a=rand(0,TAU);const l=dropItem(it,c.pos.x+Math.cos(a)*.2,c.pos.z+Math.sin(a)*.2,new T.Vector3(Math.cos(a)*rand(1.4,2.4),3.6,Math.sin(a)*rand(1.4,2.4)));l.y=c.pos.y+.5;l.group.position.y=l.y;}c.glow.visible=false;c.restockAt=Infinity;if(event?.kind==='supply'&&event.chest===c)endEvent(`${nameOf(by)} TOOK THE SUPPLY DROP`);return;}
    c.restockAt=clock+CHEST_RESTOCK;
@@ -715,9 +724,9 @@
 
   /* ---------------------------------------------------------------- player */
   function playerTake(l){
-   if(l.item.type!=='page')o.onPlayerAction?.('pickup');
+   if(l.item.type!=='page'){o.onPlayerAction?.('pickup');snd('loot-pickup',null,.5);}
    const it=l.item;const ars=combat.arsenal;
-   if(it.type==='page'){takePage(player,l);chime([784,1175],.07,.11);const n=pagesOf(player),inT=pages.filter(pg=>pg.state==='delivered').length;hud?.pageNote(it.page+1,(infoOf(it.page)?.title||'A lost page').toUpperCase(),`${n} CARRIED · ${inT}/${PAGE_COUNT} IN THE TEMPLE · ${nightLevel()>.5?'THE TEMPLE IS OPEN':'THE TEMPLE OPENS WITH THE WATCH'}`);hud.update();return;}
+   if(it.type==='page'){takePage(player,l);chime([784,1175],.07,.11);snd('page-pickup',null,.6);const n=pagesOf(player),inT=pages.filter(pg=>pg.state==='delivered').length;hud?.pageNote(it.page+1,(infoOf(it.page)?.title||'A lost page').toUpperCase(),`${n} CARRIED · ${inT}/${PAGE_COUNT} IN THE TEMPLE · ${nightLevel()>.5?'THE TEMPLE IS OPEN':'THE TEMPLE OPENS WITH THE WATCH'}`);hud.update();return;}
    if(it.type==='weapon'){
     const inv=ars.inspect();const guns=inv.owned.filter(id=>!['axe','c4'].includes(id));
     if(inv.owned.includes(it.weapon)&&(it.variant||null)!==(ars.variantOf?.(it.weapon)||null)){
@@ -732,13 +741,14 @@
     player.armor=it.armor;player.armorMax=Math.max(it.armor,player.garment?.armor||0);player.garment=it.garment;player.worn.add(it.garment);
    }else if(it.type==='ammo')ars.addAmmo(it.ammo,it.count);
    else if(it.type==='heal')player.heals[it.heal]+=it.count;
+   else if(it.type==='c4'&&it.variant==='frag'&&ars.addGrenades){ars.addGrenades(it.count,9);}
    else if(it.type==='c4'){const inv=ars.inspect();if(!inv.owned.includes('c4'))ars.give('c4',0,it.variant);else if((it.variant||null)!==(ars.variantOf?.('c4')||null))ars.setVariant?.('c4',it.variant);ars.addAmmo('c4',it.count);}
    toast(it.label);removeLoot(l);hud.update();
   }
   function useHeal(){
    if(!player?.alive||player.healing)return;const kind=player.heals.medkit&&player.hp<70?'medkit':player.heals.bandage&&player.hp<75?'bandage':player.heals.medkit&&player.hp<100?'medkit':null;
    if(!kind){toast(player.hp>=100?'FULL HEALTH':'NOTHING TO HEAL WITH');return;}
-   player.healing={kind,t:0,dur:kind==='medkit'?3.2:1.6};
+   player.healing={kind,t:0,dur:kind==='medkit'?3.2:1.6};snd('heal',null,.6);
   }
   function updatePlayer(dt){
    if(!player.alive)return;
@@ -764,6 +774,7 @@
    // A gun in the air within reach can be caught.
    for(const l of loot){if(!l.vel||l.item.type==='page')continue;const g=l.group.position;const d=Math.hypot(g.x-p.x,g.z-p.z);if(d<2.4&&g.y>p.y+.4){const s=4+(2.4-d);if(s>bs){bs=s;best={loot:l,catch:true};}}}
    for(const l of loot){if(l.vel||Math.abs(l.pos.y-p.y)>1.4)continue;const d=Math.hypot(l.pos.x-p.x,l.pos.z-p.z);if(d<2){const s=(2-d)+Math.max(0,fwd.dot(l.pos.clone().sub(camera.position).normalize()))*1.2;if(s>bs){bs=s;best={loot:l};}}}
+   if(forge&&!best?.catch){const fp=forge.pos;if(Math.hypot(fp.x-p.x,fp.z-p.z)<2.8){player.focus={forge:true};const off=forgeOffer();hud.prompt(off.text,off.ok?'epic':'rare');return;}}
    if(player.hold){player.focus=null;hud.prompt(holdPrompt(),'epic');return;}
    if(player.takedown){player.focus=null;hud.prompt(null);return;}
    {const td=takedownTarget();if(td){player.focus={takedown:td};hud.prompt('TAKE DOWN · '+td.name,'epic');return;}}
@@ -772,6 +783,7 @@
   function interact(){
    if(phase!=='live'||!player?.alive)return true;
    if(atGate())return gather('gate'),true;const f=player.focus;if(!f)return false;
+   if(f.forge){refineGun();return true;}
    if(f.takedown){if(!startTakedown(f.takedown))announce('NO ROOM FOR A TAKEDOWN');return true;}
    if(f.chest)openChest(f.chest,player);else{if(f.catch){if(!loot.includes(f.loot))return;announce('CAUGHT · '+f.loot.item.label);chime([523,784],.06,.05);}playerTake(f.loot);}
    return true;
@@ -804,7 +816,7 @@
    return off?[['rival',7]]:[['rival',lite?4:5],['agent',2],['order',3],['zombie',lite?3:6]];
   }
   function payKill(target,meta){
-   const W2=window.EdenWallet;if(!W2)return;const K=target.K||{},head=meta.head||meta.zone==='head';
+   const W2=window.EdenWallet;if(!W2)return;snd('cash',null,.35,{delay:.25});const K=target.K||{},head=meta.head||meta.zone==='head';
    const pay=Math.round((K.cash||100)*(head?1.5:1))+(meta.finisher?25:0);W2.add(pay,'kill');
    hud?.cash?.(`+${W2.format(pay)}${K.label?' · '+K.label:''}${head?' · HEAD':''}`);
   }
@@ -898,7 +910,7 @@
     },
     prompt(text,rarity){const p=q('.ar-prompt');p.classList.toggle('show',!!text);if(text){p.querySelector('span').textContent=text;p.style.setProperty('--rar','#'+new T.Color(RARITY[rarity]||RARITY.common).getHexString());}},
     count(n){const c=q('.ar-count');c.textContent=n>0?n:'';c.classList.toggle('show',n>0);},
-    announce(t){const a=q('.ar-announce');a.textContent=t;a.classList.remove('show');requestAnimationFrame(()=>a.classList.add('show'));clearTimeout(annT);annT=setTimeout(()=>a.classList.remove('show'),2600);},
+    announce(t){window.btrAnnouncer?.heard(t);const a=q('.ar-announce');a.textContent=t;a.classList.remove('show');requestAnimationFrame(()=>a.classList.add('show'));clearTimeout(annT);annT=setTimeout(()=>a.classList.remove('show'),2600);},
     toast(t){this.announce(t);},
     // A page card every time you pick up a lost page: number and title, what you carry (the chime plays at pickup).
     pageNote(no,title,line){this.note('PAGE '+no+' COLLECTED',title,line);},
@@ -924,6 +936,23 @@
   }
   function toast(t){hud?.toast(t);}
   function announce(t){hud?.announce(t);}
+  // Ruins: rockets and charges break the landmarks apart (landmark-breaker.js, through the district). Every 15 minutes
+  // the simulation reboots and every building forms again out of the code rain.
+  let rebootWarned=0;const toReboot=()=>(window.edenRuins?.msToReboot?.()??9e5)/1000;
+  const breaker=()=>garden.district?.breaker||null;
+  // A blast at the landmarks: here, and (through ruins-sync.js) for everyone else in the world.
+  function ruinBlast(p,radius,power,strike){const b=breaker();if(!b)return;b.blast(p,radius,power,{strike});window.edenRuins?.share({x:p.x,y:p.y,z:p.z,r:radius,p:power,s:strike});}
+  function hookRuins(){const h=garden.district?.breakerHooks;if(!h||h.arena)return;h.arena=true;h.draw=()=>o.requestDraw?.();
+   // Falling stone hurts whoever is under it when it lands.
+   h.hurt=(x,y,z,r,amount)=>{if(!active)return;for(const c of combatants()){const p=posOf(c);if(Math.hypot(p.x-x,p.z-z)<r&&p.y<y+2.5){const dir=new T.Vector3(p.x-x,0,p.z-z);if(dir.lengthSq()<1e-4)dir.set(1,0,0);damage(c,amount,null,{kind:'debris',blast:true,dir:dir.normalize()});}}};
+   h.sound=(name,p,opts={})=>{if(name==='topple'&&opts.whole&&active){announce((opts.name||'A BUILDING').toUpperCase()+' HAS FALLEN');o.onImpact?.(new T.Vector3(p[0],p[1],p[2]),1.6);}chime(name==='crash'?[96,64,44]:[72,50,34,26],name==='crash'?.12:.16,.06);o.onImpact?.(new T.Vector3(p[0],p[1],p[2]),name==='crash'?Math.min(1.1,.25+(opts.size||1)*.07):.9);};}
+  // The reboot itself runs on the shared clock (ruins-sync.js), in or out of a match; the match only announces it.
+  function reboot(){if(window.edenRuins)window.edenRuins.rebootNow();}
+  addEventListener('eden-reboot',e=>{rebootWarned=0;if(active&&e.detail?.rebuilt)announce('THE SIMULATION REBOOTS');});
+  function updateRuins(){const b=breaker();if(!b)return;hookRuins();const left=toReboot();
+   if(left>61&&rebootWarned)rebootWarned=0;
+   if(left<=60&&rebootWarned<1){rebootWarned=1;announce('REBOOT IN 60 SECONDS');}
+   if(left<=10&&rebootWarned<2){rebootWarned=2;announce('REBOOT IN 10');}}
   function pushFeed(html){feed.push({html,t:clock});hud?.feed();}
 
   /* ---------------------------------------------------------------- forever match: spawns, kits, events */
@@ -996,7 +1025,11 @@
    if(K.melee){b.weapons={axe:{loaded:0}};b.reserve={};setBotWeapon(b,'axe');return;}
    if(K.kit){b.weapons={axe:{loaded:0}};b.reserve={};for(const [id,v] of Object.entries(K.kit)){b.weapons[id]={loaded:v.loaded};b.reserve[W(id).ammo]=v.reserve;}setBotWeapon(b,Object.keys(K.kit)[0]);return;}
    b.weapons={axe:{loaded:0},pistol:{loaded:12}};b.reserve={pistol:24};setBotWeapon(b,'pistol');}
-  function kitPlayer(){combat.arsenal.set({owned:['axe','pistol'],reserve:{pistol:24},loaded:{pistol:12}});combat.equip('pistol');}
+  // Everyone starts with grenades (G or NADE throws one without changing weapon); one comes back every few seconds
+  // up to NADES, and grenade pickups add more, so there is nearly always one to throw.
+  const NADES=3,NADE_BACK=6;let nadeT=0;
+  function kitPlayer(){combat.arsenal.set({owned:['axe','pistol'],reserve:{pistol:24,frag:NADES},loaded:{pistol:12}});combat.equip('pistol');}
+  function updateNades(dt){if(!player?.alive)return;nadeT+=dt;if(nadeT<NADE_BACK)return;nadeT=0;if((combat.arsenal.grenades?.()??NADES)<NADES)combat.arsenal.addGrenades?.(1,NADES);}
   function respawnBot(b){
    b.hall=false;b.watch=false;b.frozen=false;b.root.visible=true;
    const spot=spawnFor(b);b.takedown=null;b.model.motion?.stop?.('stealthVictim',0);b.model.motion?.revive?.();b.root.position.set(spot.x,groundY(spot.x,spot.z),spot.z);b.root.rotation.set(0,rand(0,TAU),0);
@@ -1023,7 +1056,7 @@
    const lm=pick(nearLandmarks());
    if(kind==='supply'){
     const x=lm.x+rand(-3,3),z=lm.z+lm.d/2+6,c=makeChest(x,z,rand(0,TAU));c.supply=true;c.dropping=true;c.group.position.y=c.pos.y+34;
-    event={kind,chest:c,until:clock+75,label:'SUPPLY DROP · '+lm.name.toUpperCase(),pos:c.pos.clone()};announce('SUPPLY DROP INBOUND · '+lm.name.toUpperCase());
+    event={kind,chest:c,until:clock+75,label:'SUPPLY DROP · '+lm.name.toUpperCase(),pos:c.pos.clone()};announce('SUPPLY DROP INBOUND · '+lm.name.toUpperCase());snd('supply-plane',null,.5);
    }else if(kind==='hill'){
     const pos=new T.Vector3(lm.x,0,lm.z+lm.d/2+6);event={kind,pos,r:6,until:clock+60,tick:0,ring:hillRing(pos),label:'HOLD THE HILL · '+lm.name.toUpperCase()};announce('HOLD THE HILL · '+lm.name.toUpperCase());
    }else{const t=leader();event={kind,target:t,until:clock+60,label:'BOUNTY · '+nameOf(t)};announce(t===player?'THERE IS A BOUNTY ON YOU':`BOUNTY ON ${nameOf(t)} · +${POINTS.bounty}`);}
@@ -1085,7 +1118,7 @@
   }
   const templeOpen=()=>nightLevel()>.5;
   function deliver(c){
-   const mine=pages.filter(pg=>pg.carrier===c);if(!mine.length)return;
+   const mine=pages.filter(pg=>pg.carrier===c);if(!mine.length)return;snd('page-deliver',c===player?null:posOf(c),.7);
    for(const pg of mine){pg.state='delivered';pg.carrier=null;pg.by=c;}
    const k=mine.length,in_=pages.filter(pg=>pg.state==='delivered').length;
    c.score=(c.score||0)+k*POINTS.page;c.delivered=(c.delivered||0)+k;
@@ -1154,7 +1187,7 @@
     if(d>1.1)a.pos.addScaledVector(to.normalize(),Math.min(d-1,sp*dt));
     if(d>.05)w.rotation.y=Math.atan2(to.x,to.z);
     if(a.mode==='hunt'&&a.target?.alive&&d<1.6&&a.hitT<=0&&level(a.target)){a.hitT=WATCHER.every;const t=a.target,dir=posOf(t).clone().sub(a.pos).setY(0).normalize();
-     damage(t,night?WATCHER.hitNight:WATCHER.hitDay,null,{kind:'attendant',blast:true,dir});chime([62,41],.16,.09);if(t===player)o.onImpact?.(a.pos,1.2);
+     damage(t,night?WATCHER.hitNight:WATCHER.hitDay,null,{kind:'attendant',blast:true,dir});chime([62,41],.16,.09);snd('watcher-roar',a.pos,1);if(t===player)o.onImpact?.(a.pos,1.2);
      if(t.alive&&pagesOf(t)){dropPages(t);if(t===player)announce('THE WATCHER TORE THE PAGES FROM YOU');}}
     if(a.mode==='fetch'&&a.fetch&&d<1.3){const pg=a.fetch;if(pg.state==='loose'&&pg.loot){removeLoot(pg.loot);pg.loot=null;pg.state='watcher';pg.carrier=null;a.page=pg;a.think=0;}a.fetch=null;}
     if(a.mode==='return'&&a.page&&d<1.3){const pg=a.page;placePage(pg,pg.home&&!pages.some(o2=>o2!==pg&&o2.loot&&o2.loot.pos.distanceTo(pg.home)<2.5)?pg.home:pageSpot(pg.i));a.page=null;a.think=0;pushFeed(`<i>THE WATCHER RETURNED PAGE ${pg.i+1}</i>`);}
@@ -1183,6 +1216,44 @@
   }
   // Doors in every building's front and back arch: pushed open by whoever walks through, smashed off their hinges by
   // anyone charging through (sprint, slide, dive) or by a blast; re-hung a minute later.
+  /* ---------------------------------------------------------------- The Refiner's Fire */
+  // An altar at the edge of the Commons where cash refines the gun in hand (combat.js refine): three tiers, the last
+  // with a gift, laser shots or explosive rounds. "He is like a refiner's fire" (Malachi 3:2).
+  const FORGE_COST=[500,1200,2500];let forge=null;
+  function buildForge(){
+   if(forge){forge.g.removeFromParent();forge=null;}
+   const spots=[[30,-62],[-6,-62],[12,-84],[12,-41],[34,-55]];let at=null;
+   for(const [x,z] of spots){const q=new T.Vector3(x,0,z);if(!blocked(q)&&!blocked(q.clone().add(new T.Vector3(1.2,0,0)))&&!blocked(q.clone().add(new T.Vector3(-1.2,0,0)))){at=q;break;}}
+   if(!at)at=new T.Vector3(spots[0][0],0,spots[0][1]);
+   const g=new T.Group();g.name="The Refiner's Fire";g.position.set(at.x,groundY(at.x,at.z),at.z);
+   const stone=new T.MeshStandardMaterial({color:0x5a554e,roughness:.92}),dark=new T.MeshStandardMaterial({color:0x26231f,roughness:1}),brass=new T.MeshStandardMaterial({color:0xb08a3e,roughness:.4,metalness:.8});
+   const fire=new T.MeshBasicMaterial({color:0x0f9a3c,transparent:true,opacity:.7,blending:T.AdditiveBlending,depthWrite:false}),glow=new T.MeshBasicMaterial({color:0x1aff6a,transparent:true,opacity:.35,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide});
+   const add=(geo,m,x,y,z)=>{const o2=new T.Mesh(geo,m);o2.position.set(x,y,z);g.add(o2);return o2;};
+   add(new T.BoxGeometry(2.2,.3,1.6),dark,0,.15,0);add(new T.BoxGeometry(1.7,.9,1.2),stone,0,.75,0);add(new T.BoxGeometry(1.9,.14,1.4),brass,0,1.27,0);
+   add(new T.CylinderGeometry(.55,.4,.3,16,1,true),dark,0,1.48,0);
+   const flames=[0,1,2].map(i=>{const f=add(new T.ConeGeometry(.3-i*.07,.9+i*.25,10,1,true),fire,(i-1)*.12,1.85+i*.12,(i%2-.5)*.1);f.userData.base=f.scale.clone();return f;});
+   const ring=add(new T.RingGeometry(1.15,1.45,48),glow,0,.04,0);ring.rotation.x=-Math.PI/2;
+   const c=document.createElement('canvas');c.width=512;c.height=96;const x=c.getContext('2d');x.fillStyle='rgba(8,12,9,.85)';x.fillRect(0,0,512,96);x.fillStyle='#7dffaa';x.font='600 44px Georgia,serif';x.textAlign='center';x.textBaseline='middle';x.fillText("THE REFINER'S FIRE",256,50);
+   const sign=new T.Mesh(new T.PlaneGeometry(2.1,.4),new T.MeshBasicMaterial({map:new T.CanvasTexture(c),transparent:true}));sign.position.set(0,3.05,0);g.add(sign);
+   g.traverse(n=>{n.userData.noHit=true;});root.add(g);
+   forge={g,pos:at,flames,ring,sign};
+  }
+  function updateForge(dt){if(!forge)return;const t=clock;forge.flames.forEach((f,i)=>{const k=1+Math.sin(t*(9+i*3)+i)*.12+Math.sin(t*23+i*2)*.06;f.scale.set(f.userData.base.x*(1+(k-1)*.5),f.userData.base.y*k,f.userData.base.z*(1+(k-1)*.5));});forge.ring.rotation.z+=dt*.4;forge.sign.quaternion.copy(camera.quaternion);}
+  function forgeOffer(){
+   const w=combat.inspect().weapon;if(!w||['fists','axe','c4'].includes(w))return {text:"THE REFINER'S FIRE · HOLD A GUN",ok:false};
+   const r=combat.arsenal.refined?.(w);if(!r)return {text:"THE REFINER'S FIRE",ok:false};
+   const name=(combat.weapons.find(x=>x.id===w)?.name||w.toUpperCase());
+   if(r.tier>=r.max)return {text:name+' · FULLY REFINED'+(r.gift?' · '+(r.gift==='laser'?'LASER':'EXPLOSIVE ROUNDS'):''),ok:false};
+   const cost=FORGE_COST[r.tier];return {text:'REFINE '+name+' · '+(window.EdenWallet?.format?.(cost)||'$'+cost)+(r.tier+1===r.max?' · A GIFT':''),ok:true,cost,w};
+  }
+  function refineGun(){
+   const o2=forgeOffer();if(!o2.ok){announce(o2.text);return;}
+   const W2=window.EdenWallet;if(!W2?.spend(o2.cost,'refine')){announce('NOT ENOUGH CASH · '+(W2?.format?.(o2.cost)||'$'+o2.cost));chime([220,180],.05,.06);return;}
+   const r=combat.arsenal.refine(o2.w);if(!r)return;hud.showCash?.();
+   chime([523,659,784,1046],.07,.06);o.onImpact?.(forge.pos.clone().add(new T.Vector3(0,1.6,0)),.4);
+   announce(r.gift?'REFINED · '+(r.gift==='laser'?'LASER SHOTS':'EXPLOSIVE ROUNDS'):'REFINED · TIER '+r.tier+' · +'+Math.round(r.tier*35)+'% DAMAGE');
+  }
+
   function buildDoors(){
    const M=materials();doors=[];
    for(const lm of layout.landmarks){if(lm.id==='gardens')continue;
@@ -1194,7 +1265,7 @@
      doors.push({g,end,lm,leaves,x:lm.x,z,brokenAt:0});}}
   }
   function smashDoor(d,dir,force=6){
-   if(d.leaves.every(l=>l.gone))return false;
+   if(d.leaves.every(l=>l.gone))return false;snd('door-smash',new T.Vector3(d.x,1,d.z),.9);
    for(const l of d.leaves){if(l.gone)continue;l.gone=true;const w=l.leaf.getWorldPosition(new T.Vector3());const q=l.leaf.getWorldQuaternion(new T.Quaternion());l.pivot.remove(l.leaf);root.add(l.leaf);l.leaf.position.copy(root.worldToLocal(w));l.leaf.quaternion.copy(q);
     l.debris={vel:dir.clone().setY(0).normalize().multiplyScalar(force*rand(.8,1.2)).add(new T.Vector3(l.side*rand(.5,1.5),rand(1.5,3),0)),spin:new T.Vector3(rand(-4,4),rand(-3,3),rand(-4,4)),t:0};}
    d.brokenAt=clock;chime([180,120,90],.12,.03);o.onImpact?.(new T.Vector3(d.x,0,d.z),.5);return true;
@@ -1530,7 +1601,7 @@
       for(let tries=0;tries<200;tries++){const x=rand(B[0]+6,B[1]-6),z=rand(B[2]+6,B[3]-6),p=new T.Vector3(x,0,z);
        if(blocked(p)||Math.hypot(x-CENTER.x,z-CENTER.z)<A.r+2||taken.some(([tx,tz])=>Math.hypot(tx-x,tz-z)<(tries<150?9:5)))continue;
        taken.push([x,z]);pads.push({spec,x,z,l:dropItem(rollItem(spec),x,z),respawnAt:0});break;}}}
-    buildDoors();templeRing=hillRing(temple());templeRing.scale.setScalar(.55);beacon=makeBeacon();pinged=null;pingAt=clock+PING_EVERY;round=1;
+    buildDoors();buildForge();templeRing=hillRing(temple());templeRing.scale.setScalar(.55);beacon=makeBeacon();pinged=null;pingAt=clock+PING_EVERY;round=1;
     player={alive:true,hp:100,shield:SHIELD_PLAYER,shieldMax:SHIELD_PLAYER,armor:0,armorMax:0,garment:null,worn:new Set(),heals:{bandage:0,medkit:0},kills:0,deaths:0,score:0,lastHurt:-9,protectUntil:SPAWN_PROTECT};
     if(!walkIn){const spot=DOOR_SPAWN();o.placePlayer(spot.x,spot.z,spot.x,spot.z-6);combat.syncLook();}
     // One bot per task: building all seven characters at once was a half-second freeze on entering Beyond Eden.
@@ -1561,8 +1632,16 @@
    if(!active)return;
    clock+=dt;
    if(phase==='countdown'){countdown-=dt;hud.count(Math.ceil(countdown));if(countdown<=0){phase='live';matchStart=clock;hud.count(0);hud.announce('GO · THE CACHE IS OPEN');}}
-   updateZone(dt);updateNight(dt);updatePages(dt);updateHall(dt);updateEvent(dt);updateDoors(dt);bloodHit=Math.max(0,bloodHit-dt*.9);
+   updateZone(dt);updateNight(dt);updatePages(dt);updateHall(dt);updateEvent(dt);updateDoors(dt);updateRuins();updateNades(dt);updateForge(dt);bloodHit=Math.max(0,bloodHit-dt*.9);
    if(Math.floor(clock)!==Math.floor(clock-dt))restock();
+   // Once a second: something near you makes its noise (a zombie moans, the hooded chant, an agent's earpiece
+   // crackles, the Watcher breathes), and night falls with a swell.
+   if(player&&Math.floor(clock)!==Math.floor(clock-dt)){const q=posOf(player),near=bots.filter(b=>b.alive&&!b.hall&&['zombie','order','agent'].includes(b.kind)&&b.root.position.distanceToSquared(q)<1444);
+    if(near.length&&Math.random()<.28){const b=pick(near);snd(b.kind==='zombie'?'zombie-moan':b.kind==='order'?'order-chant':'agent-radio',b.root.position,b.kind==='agent'?.6:.85,{optional:true});}
+    if(attendant&&attendant.pos.distanceTo(q)<30&&Math.random()<.12)snd('watcher-near',attendant.pos,.9);
+    const dark=nightLevel()>.5;if(sndDark===false&&dark)snd('stinger-night',null,.45);sndDark=dark;}
+   // The announcers (announcer.js) get a look at the match once a second: where you are, how you are, who is near.
+   if(window.btrAnnouncer&&player&&Math.floor(clock)!==Math.floor(clock-dt)){const q=posOf(player),f=camera.getWorldDirection(new T.Vector3());window.btrAnnouncer.arenaTick({x:q.x,z:q.z,fx:f.x,fz:f.z,hp:player.hp,alive:!!player.alive&&!player.soul,live:phase==='live',night:nightLevel(),carried:pagesOf(player),delivered:pages.filter(pg=>pg.state==='delivered').length,watcher:attendant?attendant.pos.distanceTo(q):null,threats:bots.filter(b=>b.alive&&!b.hall).map(b=>[b.kind||'rival',b.root.position.x,b.root.position.z])});}
    if(player&&!player.alive&&player.respawnAt!=null){const left=player.respawnAt-clock;if(left<=0)respawnPlayer();else hud.count(Math.ceil(left));}
    updateRunTackle(dt);
    updateHold();updateTakedown(dt);
@@ -1615,14 +1694,21 @@
     // The blast throws loot and jolts chests.
     for(const l of loot){if(l.item.type==='page')continue;const d=l.group.position.distanceTo(p);if(d<radius*1.3){const out=l.group.position.clone().sub(p).setY(0);if(out.lengthSq()<1e-4)out.set(rand(-1,1),0,rand(-1,1));out.normalize().multiplyScalar(6*(1-d/(radius*1.3))+1);l.vel=out.add(new T.Vector3(0,4+rand(0,2),0));l.y+=.05;}}
     for(const c of chests){const d=c.pos.distanceTo(p);if(d<radius){c.jolt=.5*(1-d/radius)+.15;}}
-    for(const dr of doors){const dd=Math.hypot(dr.x-p.x,dr.z-p.z);if(dd<radius+1)smashDoor(dr,new T.Vector3(dr.x-p.x,0,dr.z-p.z),9*(1-dd/(radius+1))+3);}if(attendant&&attendant.pos.distanceTo(p)<radius)hurtAttendant(dmg);for(const c of combatants()){const d=posOf(c).distanceTo(p);if(d<radius&&los(p.clone().add(new T.Vector3(0,.4,0)),eyeOf(c))){const dir=posOf(c).clone().sub(p).setY(0);if(dir.lengthSq()<1e-4)dir.set(rand(-1,1),0,rand(-1,1));dir.normalize();
+    // Rockets and C4 take buildings apart: ten rockets bring one down. A grenade knocks a chunk out (about 2 m) and
+    // fourteen bring one down.
+    if(opts.weapon==='grenade')ruinBlast(p,radius*.75,dmg*1.5,10/14);else if(opts.weapon==='round')ruinBlast(p,radius*.8,240,0);else ruinBlast(p,radius*.85,dmg*1.8,null);
+    for(const dr of doors){const dd=Math.hypot(dr.x-p.x,dr.z-p.z);if(dd<radius+1)smashDoor(dr,new T.Vector3(dr.x-p.x,0,dr.z-p.z),9*(1-dd/(radius+1))+3);}if(attendant&&attendant.pos.distanceTo(p)<radius)hurtAttendant(dmg);for(const c of combatants()){const direct=opts.weapon==='round'&&c===opts.target,d=direct?0:posOf(c).distanceTo(p);if(direct||d<radius&&los(p.clone().add(new T.Vector3(0,.4,0)),eyeOf(c))){const dir=posOf(c).clone().sub(p).setY(0);if(dir.lengthSq()<1e-4)dir.set(rand(-1,1),0,rand(-1,1));dir.normalize();
+     // Explosive rounds (The Refiner's Fire): the burst hurts anyone in reach, the shooter too, but never kills; a
+     // direct hit throws its target through the air.
+     if(opts.weapon==='round'){if(direct&&opts.dir){dir.copy(opts.dir).setY(0);if(dir.lengthSq()<1e-4)dir.set(1,0,0);dir.normalize();}
+      damage(c,dmg*(direct?1.4:Math.pow(1-d/radius,1.2)),player,{weapon:'c4',blast:true,dir:dir.clone(),nonlethal:true});launch(c,dir,direct?1:1-d/radius,direct?1.6:opts.throw??1);continue;}
      damage(c,dmg*Math.pow(1-d/radius,1.2),player,{weapon:opts.weapon==='rocket'?'rocket':'c4',blast:true,dir:dir.clone()});launch(c,dir,1-d/radius,opts.throw??1);}}},
    inspect:()=>({active,phase,clock:+clock.toFixed(1),alive:combatants().length,event:event&&{kind:event.kind,label:event.label},night:+nightLevel().toFixed(2),attendant:attendant&&{x:+attendant.pos.x.toFixed(1),z:+attendant.pos.z.toFixed(1),stunned:clock<attendant.stunUntil},pages:player?pagesOf(player):0,power:player?.power||0,pageState:pages.map(pg=>pg.state),delivered:pages.filter(pg=>pg.state==='delivered').length,pinged:pinged?nameOf(pinged):null,watcher:attendant&&{mode:attendant.mode,page:attendant.page?attendant.page.i:null,x:+attendant.pos.x.toFixed(1),z:+attendant.pos.z.toFixed(1)},templeOpen:templeOpen(),soul:!!player?.soul,nextEvent:+(nextEventAt-clock).toFixed(1),pads:pads.length,player:player&&{alive:player.alive,stomps:player.stomps||0,rams:player.rams||0,score:player.score||0,deaths:player.deaths||0,hp:Math.round(player.hp),shield:Math.round(player.shield),armor:Math.round(player.armor),garment:player.garment?.name||null,heals:player.heals,kills:player.kills},
     cash:window.EdenWallet?.get(),bots:bots.map(b=>({kind:b.kind,dressed:!!b.dressed,name:b.name,score:b.score||0,kills:b.kills||0,alive:b.alive,hp:Math.round(b.hp),shield:Math.round(b.shield),down:+(b.model.motion?.downAmount?.()||0).toFixed(2),state:b.state,weapon:b.weapon,armor:b.armor,x:+b.root.position.x.toFixed(1),z:+b.root.position.z.toFixed(1)})),
     zone:zone&&{phase:zone.phase,state:zone.state,r:+zone.r.toFixed(1),x:+zone.center.x.toFixed(1),z:+zone.center.z.toFixed(1)},chests:chests.filter(c=>c.open).length+'/'+chests.length,loot:loot.length,arsenal:combat.arsenal.inspect()}),
    gather:why=>gather(why||'debug'),betray:why=>betray(why||'debug'),hallKey(){hall.keyTaken=true;},hallGreed(){betray('greed');},
    hall:()=>({state:hall.state,count:hall.bots.length,alive:hall.bots.filter(b=>b.alive).length,watching:hall.bots.filter(b=>b.alive&&b.watch).length,keyTaken:hall.keyTaken}),
-   _debug:{get bots(){return bots;},get muzzleLight(){return muzzleLight;},shoot(b,target=player,hold=0){if(!(b?.alive&&target))return;botShoot(b,target,W(b.weapon==='axe'?'pistol':b.weapon),posOf(b).distanceTo(posOf(target)));muzzleHold=hold;},/* hold: keep the flash lit that long, for stills */get reactions(){return reactions;},get player(){return player;},get loot(){return loot;},get chests(){return chests;},interact,damage,god(v=true){godMode=v;},place:(x,z,lx,lz,dp=0)=>{o.placePlayer(x,z,lx,lz);combat.syncLook(dp);},skip(t){countdown=0;clock+=t||0;},setZone(r){if(zone){zone.r=r;}},get pages(){return pages;},get watcher(){return attendant;},dropPages,deliver,placePage,setPower,night(){const total=CYCLE.day+CYCLE.dusk+CYCLE.night+CYCLE.dawn;worldOffset+=CYCLE.day+CYCLE.dusk+1-worldClock()%total;},blood(v){bloodHit=v;}}
+   _debug:{forge:()=>forge&&{x:forge.pos.x,z:forge.pos.z},refineGun:()=>refineGun(),forgeOffer:()=>forgeOffer(),reboot:()=>reboot(),rebootIn:()=>toReboot(),get bots(){return bots;},get muzzleLight(){return muzzleLight;},shoot(b,target=player,hold=0){if(!(b?.alive&&target))return;botShoot(b,target,W(b.weapon==='axe'?'pistol':b.weapon),posOf(b).distanceTo(posOf(target)));muzzleHold=hold;},/* hold: keep the flash lit that long, for stills */get reactions(){return reactions;},get player(){return player;},get loot(){return loot;},get chests(){return chests;},interact,damage,god(v=true){godMode=v;},place:(x,z,lx,lz,dp=0)=>{o.placePlayer(x,z,lx,lz);combat.syncLook(dp);},skip(t){countdown=0;clock+=t||0;},setZone(r){if(zone){zone.r=r;}},get pages(){return pages;},get watcher(){return attendant;},dropPages,deliver,placePage,setPower,night(){const total=CYCLE.day+CYCLE.dusk+CYCLE.night+CYCLE.dawn;worldOffset+=CYCLE.day+CYCLE.dusk+1-worldClock()%total;},blood(v){bloodHit=v;}}
   };
  }
  root.createBattleArena=createArena;

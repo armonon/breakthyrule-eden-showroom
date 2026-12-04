@@ -4,7 +4,7 @@
 // In the Beyond Eden night world (beyond-audio.js, when loaded) the channels run through its bus: space reverb sends,
 // walls that muffle, slap-backs off facades and the body-cam microphone. Elsewhere that bus is a plain wire.
 (function(root){
- root.createCombatAudio=function({camera,T,url='/assets/audio/combat/'}){
+ root.createCombatAudio=function({camera,T,url='/assets/audio/combat/',extra='/assets/audio/sfx/'}){
   let ctx,output,loading=null,ready=false,failed=0,played=0,dropped=0,beyond=null,link=null;
   const groups=new Map(),buffers=new Map(),last=new Map(),channels=[],right=new T.Vector3(),delta=new T.Vector3();
   function load(context,destination){
@@ -13,7 +13,12 @@
    for(let i=0;i<48;i++){const gain=ctx.createGain(),filter=ctx.createBiquadFilter(),pan=ctx.createStereoPanner();filter.type='lowpass';gain.connect(filter).connect(pan).connect(out);let send=null;if(link){send=ctx.createGain();send.gain.value=0;pan.connect(send).connect(link.send);}channels.push({gain,filter,pan,send,until:0,source:null});}
    loading=(async()=>{const r=await fetch(url+'manifest.json');if(!r.ok)throw Error('audio manifest '+r.status);const manifest=await r.json();const files=[...new Set(Object.values(manifest.groups).flat())];let cursor=0;
     await Promise.all(Array.from({length:4},async()=>{while(cursor<files.length){const name=files[cursor++];try{const r=await fetch(url+name);if(!r.ok)throw Error(r.status);buffers.set(name,await ctx.decodeAudioData(await r.arrayBuffer()));}catch{failed++;}}}));
-    for(const [key,names]of Object.entries(manifest.groups)){const available=names.filter(n=>buffers.has(n));if(available.length)groups.set(key,available);}ready=groups.size>0;return ready;
+    for(const [key,names]of Object.entries(manifest.groups)){const available=names.filter(n=>buffers.has(n));if(available.length)groups.set(key,available);}ready=groups.size>0;
+    // More takes and new groups from the generated library (assets/audio/sfx, tools/audio/elevenlabs.mjs), loaded after
+    // the recorded set so the first shots never wait for it. A group both have gets the extra takes.
+    (async()=>{const r=await fetch(extra+'manifest.json',{cache:'no-cache'});if(!r.ok)return;const more=(await r.json()).groups||{};const list=Object.entries(more).flatMap(([key,names])=>names.map(n=>[key,n]));let at=0;
+     await Promise.all(Array.from({length:3},async()=>{while(at<list.length){const [key,name]=list[at++];try{const r=await fetch(extra+name);if(!r.ok)throw Error(r.status);buffers.set('sfx/'+name,await ctx.decodeAudioData(await r.arrayBuffer()));groups.set(key,[...(groups.get(key)||[]),'sfx/'+name]);}catch{failed++;}}}));})().catch(()=>{});
+    return ready;
    })().catch(e=>{failed++;console.warn('Recorded audio unavailable; using procedural fallback.',e);return false;});return loading;
   }
   // Beyond only: send = reverb amount, lowpass = a ceiling on the channel filter, pan = fixed pan (an echo's wall),
@@ -42,6 +47,6 @@
   let capture=null;
   function startCapture(){if(!ctx||!root.MediaRecorder)return false;const destination=ctx.createMediaStreamDestination(),chunks=[];output.connect(destination);const recorder=new MediaRecorder(destination.stream);recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};recorder.start();capture={recorder,destination,chunks};return true;}
   async function stopCapture(){if(!capture)return null;const c=capture;capture=null;await new Promise(r=>{c.recorder.onstop=r;c.recorder.stop();});output.disconnect(c.destination);return new Promise(r=>{const reader=new FileReader();reader.onload=()=>r(reader.result);reader.readAsDataURL(new Blob(c.chunks,{type:c.recorder.mimeType}));});}
-  return {load,play,shot,startCapture,stopCapture,inspect:()=>({ready,failed,beyond:!!link&&beyond.active(),buffers:buffers.size,groups:groups.size,channels:channels.length,active:channels.filter(c=>c.until>(ctx?.currentTime||0)).length,played,dropped}),dispose(){for(const c of channels){try{c.source?.stop();}catch{}c.gain.disconnect();c.filter.disconnect();c.pan.disconnect();c.send?.disconnect();}buffers.clear();groups.clear();}};
+  return {load,play,shot,has:key=>groups.has(key),startCapture,stopCapture,inspect:()=>({ready,failed,beyond:!!link&&beyond.active(),buffers:buffers.size,groups:groups.size,channels:channels.length,active:channels.filter(c=>c.until>(ctx?.currentTime||0)).length,played,dropped}),dispose(){for(const c of channels){try{c.source?.stop();}catch{}c.gain.disconnect();c.filter.disconnect();c.pan.disconnect();c.send?.disconnect();}buffers.clear();groups.clear();}};
  };
 })(window);

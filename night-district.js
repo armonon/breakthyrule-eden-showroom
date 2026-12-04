@@ -124,7 +124,7 @@ window.createNightDistrict=function(T,scene,{stone,leafMat,layout,reduced,prepar
  // for iOS to kill the tab on the way through the door. Desktop keeps every prepared landmark at full size.
  const phone=!!window.edenRenderProfile?.().mobile,LOAD_WITHIN=phone?60:75,RELEASE_PAST=phone?95:130;
  const renderer=window.breakThyRuleShowroom?.renderer?.(),camera=window.edenCamera;const warmup=!prepareModel&&renderer&&camera&&window.createRenderWarmup?.(renderer,camera,scene);
- function releaseModel(scene){window.edenBaked?.unregisterStatic(scene);scene.traverse(o=>{if(!o.isMesh)return;o.geometry.dispose();for(const m of [].concat(o.material)){for(const v of Object.values(m))if(v?.isTexture)v.dispose();m.dispose();}});}
+ function releaseModel(scene){breaker&&[...loadedModels.values()].forEach(e=>{if(e.scene===scene)breaker.detach(e.s.id);});window.edenBaked?.unregisterStatic(scene);scene.traverse(o=>{if(!o.isMesh)return;o.geometry.dispose();for(const m of [].concat(o.material)){for(const v of Object.values(m))if(v?.isTexture)v.dispose();m.dispose();}});}
  // A hidden stand-in leaves the scene graph too: raycasts (shots, hits, picking) do not test visibility, so a hidden
  // procedural wall a few centimetres in front of the model would still stop a bullet.
  function showShell(shell,on){shell.visible=on;if(on&&!shell.parent)root.add(shell);else if(!on&&shell.parent)shell.removeFromParent();}
@@ -177,7 +177,7 @@ window.createNightDistrict=function(T,scene,{stone,leafMat,layout,reduced,prepar
    scene.traverse(o=>{if(!o.isMesh)return;o.receiveShadow=true;o.castShadow=!/bulb|sign|relief|glass/.test(o.name+o.material?.name);});
    if(phone)window.shrinkModelTextures?.(scene,{maxTextureSize:512,detailSize:256});
    window.edenMatrix?.surface(T,scene,{kind:'model',wash:OLD});window.edenBaked?.registerStatic(scene);if(prepareModel)await prepareModel(scene);else if(warmup)await warmup.prepare(scene);if(disposed){releaseModel(scene);return;}
-   showShell(shell,false);root.add(scene);window.edenMatrix?.form(T,scene,{duration:2.6,scene:root.parent});modelState[s.id]='model';loadedModels.set(s.id,{s,model,shell,scene});
+   showShell(shell,false);root.add(scene);window.edenMatrix?.form(T,scene,{duration:2.6,scene:root.parent});modelState[s.id]='model';loadedModels.set(s.id,{s,model,shell,scene});breaker?.attach(s,scene);if(breaker&&!breaker.warmed)setTimeout(()=>breaker.warm(window.breakThyRuleShowroom?.renderer?.(),window.edenCamera,root.parent),500);
   }).catch(error=>{if(disposed)return;modelState[s.id]='fallback';console.warn(s.name+' model unavailable; keeping the procedural building',error);})
    .finally(()=>{modelInFlight=false;});
  }
@@ -208,6 +208,31 @@ window.createNightDistrict=function(T,scene,{stone,leafMat,layout,reduced,prepar
  // Publish the same deterministic collision authority used by the expedition server.
  const authority=window.createExpeditionWorld?.({layout,roofs:ROOFS});
  if(authority){walls.splice(0,walls.length,...authority.walls);surfaces.splice(0,surfaces.length,...authority.surfaces);climbs.splice(0,climbs.length,...authority.climbs.map(c=>({x:c.x,z:c.z,top:c.y,id:c.id})));}
+ // Destruction (landmark-breaker.js): the modelled buildings break apart. When one changes, its walls are cut into short
+ // pieces and only the pieces still standing are kept, at the height of what stands; its roof drops where it has gone.
+ // Everything is kept as it was, to put back on reset.
+ const original={walls:null,roofs:new Map(),surfaces:new Map()};
+ function followDamage(st){
+  const s=st.site,inside=W=>Math.abs(W[0]-s.x)<s.w/2+.6&&Math.abs(W[1]-s.z)<s.d/2+.6;
+  original.walls??=walls.map(W=>W.slice());
+  const mine=original.walls.filter(W=>inside(W)&&!W.ruinOf),keep=walls.filter(W=>!inside(W)&&W.ruinOf!==s.id),C=breaker.C,pieces=[];
+  for(const W of mine){const long=W[2]>=W[3],len=long?W[2]:W[3],n=Math.max(1,Math.round(len/C));
+   for(let i=0;i<n;i++){const t=-len/2+(i+.5)*len/n,x=W[0]+(long?t:0),z=W[1]+(long?0:t),col=breaker.column(s.id,x,z);
+    const h=col?.gone?Math.min(W[4],col.top):W[4];if(h<.3)continue;pieces.push(long?[x,z,len/n,W[3],h]:[x,z,W[2],len/n,h]);}}
+  // Fallen sections are cover and footing: a wall to the height of each, and a surface on top to stand on.
+  const lying=breaker.ruins?.(s.id)||[];
+  for(const b of lying){const W=[(b.minX+b.maxX)/2,(b.minZ+b.maxZ)/2,Math.max(.4,b.maxX-b.minX),Math.max(.4,b.maxZ-b.minZ),b.top];W.ruinOf=s.id;pieces.push(W);}
+  for(let i=surfaces.length-1;i>=0;i--)if(surfaces[i].ruinOf===s.id)surfaces.splice(i,1);
+  for(const b of lying)surfaces.push({minX:b.minX,maxX:b.maxX,minZ:b.minZ,maxZ:b.maxZ,top:b.top,bottom:b.top-.4,roof:true,id:s.id,ruinOf:s.id});
+  walls.splice(0,walls.length,...keep,...pieces);
+  const F=ROOFS[s.id];
+  if(F){if(!original.roofs.has(s.id))original.roofs.set(s.id,F.h.slice());const h0=original.roofs.get(s.id);
+   for(let r=0;r<F.rows;r++)for(let c=0;c<F.cols;c++){const i=r*F.cols+c,col=breaker.column(s.id,F.minX+(c+.5)*F.cell,F.minZ+(r+.5)*F.cell);F.h[i]=col?.gone?Math.min(h0[i],col.top):h0[i];}}
+  for(const sf of surfaces)if(sf.id===s.id&&sf.roof&&!sf.field&&!sf.route){if(!original.surfaces.has(sf))original.surfaces.set(sf,[sf.top,sf.bottom]);const [t0,b0]=original.surfaces.get(sf),col=breaker.column(s.id,(sf.minX+sf.maxX)/2,(sf.minZ+sf.maxZ)/2);
+   if(col?.gone&&col.top<t0-1){sf.top=-50;sf.bottom=-51;}else{sf.top=t0;sf.bottom=b0;}}
+ }
+ const breaker=window.createLandmarkBreaker?.({T,phone,onChange:followDamage,hurt:(...a)=>breakerHooks.hurt?.(...a),sound:(...a)=>breakerHooks.sound?.(...a),draw:()=>breakerHooks.draw?.()})||null;
+ const breakerHooks={};
  // Visible route decks use the exact same dimensions as the shared collision source.
  for(const b of authority?.routeSurfaces||[]){box(staticRoot,b.id==='observatory-challenge'?charcoal:marble,(b.minX+b.maxX)/2,(b.top+b.bottom)/2,(b.minZ+b.maxZ)/2,b.maxX-b.minX,b.top-b.bottom,b.maxZ-b.minZ);}
  for(const cue of authority?.routeCues||[]){const sign=new T.Mesh(new T.PlaneGeometry(2.2,.85),new T.MeshBasicMaterial({map:glyphTexture(cue.label),side:T.DoubleSide}));sign.position.set(cue.x,cue.y+1.25,cue.z);staticRoot.add(sign);box(staticRoot,brass,cue.x,cue.y+.45,cue.z,.05,.9,.05);box(staticRoot,copper,cue.x,cue.y+.025,cue.z,.5,.05,.65);}
@@ -245,12 +270,12 @@ window.createNightDistrict=function(T,scene,{stone,leafMat,layout,reduced,prepar
  box(watcher,brass,0,2.3,.245,.04,.75,.035);const sigil=mesh(watcher,new T.TorusGeometry(.12,.018,6,24),brass,0,2.61,.24);
  let snapshot=null;
  // The host registers the static root after its geometry-merging pass.
- return {root,watcher,walls,lamps,routes:authority?.routes||[],setPages,setLOD(on){lodEnabled=!!on;},setLampShadows(n){if((n|0)!==activeShadows&&!disposed)setLampShadows(n);},get lampShadows(){return activeShadows;},prepare(ids){if(disposed)return;if(ids.length>=layout.landmarks.length&&!phone)retainPrepared=true;for(const id of ids)if(modelState[id]==='waiting')priorityModels.add(id);},dispose(){disposed=true;snapshot=null;pendingModels.length=0;priorityModels.clear();for(const entry of loadedModels.values())releaseModel(entry.scene);loadedModels.clear();window.edenBaked?.unregisterStatic(root);for(const light of lightPool)scene.remove(light);setLampShadows(0);},setState(value){if(disposed)return;if(value&&value.code!==snapshot?.code)watcher.position.set(value.watcher.x,value.watcher.y||0,value.watcher.z);snapshot=value;watcher.visible=!!value&&value.phase==='playing'&&value.huntStarted!==false;if(value)setPages(value.pages,value.collected);else pageRoot.visible=false;},
+ return {root,watcher,walls,lamps,breaker,breakerHooks,routes:authority?.routes||[],setPages,setLOD(on){lodEnabled=!!on;},setLampShadows(n){if((n|0)!==activeShadows&&!disposed)setLampShadows(n);},get lampShadows(){return activeShadows;},prepare(ids){if(disposed)return;if(ids.length>=layout.landmarks.length&&!phone)retainPrepared=true;for(const id of ids)if(modelState[id]==='waiting')priorityModels.add(id);},dispose(){disposed=true;snapshot=null;pendingModels.length=0;priorityModels.clear();for(const entry of loadedModels.values())releaseModel(entry.scene);loadedModels.clear();window.edenBaked?.unregisterStatic(root);for(const light of lightPool)scene.remove(light);setLampShadows(0);},setState(value){if(disposed)return;if(value&&value.code!==snapshot?.code)watcher.position.set(value.watcher.x,value.watcher.y||0,value.watcher.z);snapshot=value;watcher.visible=!!value&&value.phase==='playing'&&value.huntStarted!==false;if(value)setPages(value.pages,value.collected);else pageRoot.visible=false;},
   // feet: the height of the player's feet, when known: walls lower than a step up from there do not block.
   // Same answer as testing every wall, through a 4 m grid of them (rebuilt when walls are added): called for every step.
   blocks(p,feet=null){const g=wallGrid();const list=g.cells.get(Math.floor(p.x/4)+','+Math.floor(p.z/4));if(!list)return false;for(let i=0;i<list.length;i++){const W=list[i],h=W[4]??99;if(Math.abs(p.x-W[0])<W[2]/2+.3&&Math.abs(p.z-W[1])<W[3]/2+.3&&(feet==null||h>feet+.45))return true;}return false;},surfaces,climbs,
   clearGround(x,z){if(layout.arena&&Math.hypot(x-layout.arena.x,z-layout.arena.z)<layout.arena.r)return true;return layout.landmarks.some(s=>Math.abs(x-s.x)<s.w/2+3&&z-s.z>-s.d/2-4&&z-s.z<s.d/2+9)||layout.landmarks.some(s=>Math.abs(z-(s.z+s.d/2+3))<1.8&&x>Math.min(s.x,11.7)-1&&x<Math.max(s.x,11.7)+1);},
-  update(time,viewer,night){if(disposed)return;root.visible=viewer.position.z<0;if(root.visible)streamModels(viewer);pageRoot.visible=!!snapshot;distances.fill(Infinity);nearest.fill(null);for(const p of lamps){const d=p.distanceToSquared(viewer.position);for(let i=0;i<3;i++)if(d<distances[i]){for(let j=2;j>i;j--){distances[j]=distances[j-1];nearest[j]=nearest[j-1];}distances[i]=d;nearest[i]=p;break;}}let shadowDirty=false;shadowPool.forEach((l,i)=>{if(i>=activeShadows){l.intensity=0;l.shadow.intensity=0;}});lightPool.forEach((pooled,i)=>{const own=i<activeShadows?shadowPool[i]:null,l=own||pooled;if(own)pooled.intensity=0;if(nearest[i])l.position.copy(nearest[i]);l.intensity=root.visible?night*(window.edenMatrix?(document.body?.classList.contains('expedition-entry')?16:22):10)*(1-(window.edenMatrix?.35:1)*(window.edenBaked?.nightStrength()||0)):0;
+  update(time,viewer,night){if(disposed)return;if(breaker){breaker.update(Math.min(.1,Math.max(0,time-(breakerHooks.t??time))));breakerHooks.t=time;}root.visible=viewer.position.z<0;if(root.visible)streamModels(viewer);pageRoot.visible=!!snapshot;distances.fill(Infinity);nearest.fill(null);for(const p of lamps){const d=p.distanceToSquared(viewer.position);for(let i=0;i<3;i++)if(d<distances[i]){for(let j=2;j>i;j--){distances[j]=distances[j-1];nearest[j]=nearest[j-1];}distances[i]=d;nearest[i]=p;break;}}let shadowDirty=false;shadowPool.forEach((l,i)=>{if(i>=activeShadows){l.intensity=0;l.shadow.intensity=0;}});lightPool.forEach((pooled,i)=>{const own=i<activeShadows?shadowPool[i]:null,l=own||pooled;if(own)pooled.intensity=0;if(nearest[i])l.position.copy(nearest[i]);l.intensity=root.visible?night*(window.edenMatrix?(document.body?.classList.contains('expedition-entry')?16:22):10)*(1-(window.edenMatrix?.35:1)*(window.edenBaked?.nightStrength()||0)):0;
    if(own){const reach=Math.sqrt(distances[i]);l.shadow.intensity=1-T.MathUtils.smoothstep(reach,SHADOW_REACH-4,SHADOW_REACH);if(l.intensity>0&&l.shadow.intensity>0){l.shadow.needsUpdate=true;shadowDirty=true;}}});
    // The renderer only redraws shadow maps on request (app.js); a shadowed lamp in reach asks every frame, so moving
    // characters' shadows follow them (eden-lighting.js keeps the moon's map from redrawing with them).

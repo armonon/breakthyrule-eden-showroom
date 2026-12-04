@@ -1,0 +1,133 @@
+// Design your garment · On your model.
+// Turns the Design flow's current choice (garment, colour, picked graphics and print position, from site/lab.js) into a
+// Form Studio garment and drapes it in the shared fitting room (site/lab-fitting.mjs) on your Eden character, a random
+// model, or the studio fit model. Graphics are placed at their real print sizes: up to 10 in across the chest, and the
+// back print at 16 × 20 in (full) or 12 × 13 in (medium). It is a preview; the studio places every print by hand.
+import { openCreator } from './lab-character.mjs?v=7';
+import { loadFabric, createFittingRoom, newRandomModel, fitTemplateLength, bodyVariant } from './lab-fitting.mjs?v=11';
+
+const KIND = { tee: 'tshirt', hoodie: 'hoodie', crewneck: 'hoodie', longsleeve: 'hoodie', sweatpants: 'trousers', shorts: 'shorts' };
+const NO_HOOD = new Set(['crewneck', 'longsleeve']);
+const COLOR = { black: '#141414', white: '#f4f1ea' };
+const SIZE = { XS: 'XS', S: 'S', M: 'M', L: 'L', XL: 'XL', XXL: 'XL', '2XL': 'XL', '3XL': 'XL' };
+const IN = 25.4;
+const $ = id => document.getElementById(id);
+let F = null, room = null, design = null, timer = 0, mounted = false;
+const pngCache = new Map();
+
+/** Graphics are stored as WebP; Form's prints take PNG. Converted once per image, at most 1600 px. */
+function pngOf(url) {
+  if (!pngCache.has(url)) pngCache.set(url, (async () => {
+    const r = await fetch(url); if (!r.ok) throw new Error('Graphic unavailable');
+    const bmp = await createImageBitmap(await r.blob());
+    // Trim transparent margins first, so placement is measured from the visible art, not its frame.
+    const probe = document.createElement('canvas'); probe.width = bmp.width; probe.height = bmp.height;
+    const pc = probe.getContext('2d', { willReadFrequently: true }); pc.drawImage(bmp, 0, 0);
+    const px = pc.getImageData(0, 0, bmp.width, bmp.height).data; let x0 = bmp.width, y0 = bmp.height, x1 = -1, y1 = -1;
+    for (let y = 0; y < bmp.height; y++) for (let x = 0; x < bmp.width; x++) if (px[(y * bmp.width + x) * 4 + 3] > 12) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    if (x1 < 0) { x0 = 0; y0 = 0; x1 = bmp.width - 1; y1 = bmp.height - 1; }
+    const sw = x1 - x0 + 1, sh = y1 - y0 + 1, k = Math.min(1, 1600 / Math.max(sw, sh));
+    const c = document.createElement('canvas'); c.width = Math.round(sw * k); c.height = Math.round(sh * k);
+    c.getContext('2d').drawImage(probe, x0, y0, sw, sh, 0, 0, c.width, c.height);
+    return { dataUrl: c.toDataURL('image/png'), ratio: c.height / c.width };
+  })().catch(e => { pngCache.delete(url); throw e; }));
+  return pngCache.get(url);
+}
+const fullArt = id => '/images/breakthyrule/graphics/full/' + id + '.webp';
+
+async function projectFor(cfg, body) {
+  const kind = KIND[cfg.garment] || 'tshirt';
+  let p = fitTemplateLength(F.createGarmentTemplate(kind, SIZE[cfg.size] || 'M', { avatar: structuredClone(body.measurements), avatarProfile: structuredClone(body.profile) }), body);
+  if (NO_HOOD.has(cfg.garment)) {
+    // A crewneck / long sleeve: the hoodie's roomier body and long sleeves, without the hood, finished with the T-shirt's
+    // round neckline (both blocks share the shoulder points, so only the neck edge changes and every seam stays put).
+    const tee = F.createGarmentTemplate('tshirt', SIZE[cfg.size] || 'M', { avatar: structuredClone(body.measurements), avatarProfile: structuredClone(body.profile) });
+    const hood = new Set(p.pieces.filter(x => x.stockPlacement?.region === 'hood' || /hood/i.test(x.name)).map(x => x.id));
+    const crew = piece => {
+      const t = tee.pieces.find(x => x.role === piece.role && x.stockPlacement?.region === 'torso');
+      const keep = piece.points.findIndex((_, i) => /^attach-hood/.test(piece.edgeNames[i]));
+      if (!t || keep < 0) return piece;
+      const ti = t.edgeNames.findIndex(n => /^neck-0$/.test(n)), dx = piece.points[keep].x - t.points[ti].x, dy = piece.points[keep].y - t.points[ti].y;
+      const neck = t.points.slice(ti).map(q => ({ x: q.x + dx, y: q.y + dy })), names = t.edgeNames.slice(ti);
+      return { ...piece, points: [...piece.points.slice(0, keep), ...neck], edgeNames: [...piece.edgeNames.slice(0, keep), ...names], curves: piece.curves?.filter(c => c.edgeIndex < keep), notches: piece.notches?.filter(n => n.edgeIndex < keep), gradeRules: piece.gradeRules?.filter(r => r.pointIndex < keep) };
+    };
+    p = { ...p, name: cfg.garment === 'crewneck' ? 'Crewneck' : 'Long sleeve', pieces: p.pieces.filter(x => !hood.has(x.id)).map(x => x.stockPlacement?.region === 'torso' ? crew(x) : x), seams: p.seams.filter(s => !hood.has(s.a.pieceId) && !hood.has(s.b.pieceId)) };
+    if (cfg.garment === 'longsleeve') p.fabric = structuredClone(F.FABRIC_PRESETS.find(f => f.id === 'jersey') || p.fabric);
+  }
+  const color = cfg.color === 'custom' ? (/^#[0-9a-f]{6}$/i.test(cfg.customColor || '') ? cfg.customColor : '#7a1f2b') : COLOR[cfg.color] || '#8d8676';
+  p.fabric = { ...p.fabric, color };
+  p.graphics = [];
+  const front = p.pieces.find(x => x.role === 'front' && (x.stockPlacement?.region === 'torso' || /front/i.test(x.name))) || p.pieces.find(x => x.role === 'front');
+  const back = p.pieces.find(x => x.role === 'back' && (x.stockPlacement?.region === 'torso' || /back/i.test(x.name))) || p.pieces.find(x => x.role === 'back');
+  const picks = cfg.artwork === 'pick' ? cfg.picks || { front: [], back: [] } : { front: [], back: [] };
+  const print = cfg.print || { x: 0, y: 0, scale: 1 };
+  // Prints are placed by their top edge, the way a print shop does: chest prints 3 in below the lowest point of the
+  // neckline, back prints 4 in below the back neck. Tall art is narrowed so it never runs past the waist.
+  const neckLow = piece => { const ys = piece.points.filter((_, i) => /^(neck|attach-hood)/.test(piece.edgeNames[i] || '')).map(q => q.y); return ys.length ? Math.min(...ys) : F.patternGraphicBounds(piece).minY + F.patternGraphicBounds(piece).height * .9; };
+  const place = async (id, piece, cx, top, width, maxHeight) => {
+    const url = window.btrLabDesign?.artUrl?.(id, true) || fullArt(id), art = await pngOf(url);
+    // Never past 2 in above the hem.
+    maxHeight = Math.min(maxHeight, top - (F.patternGraphicBounds(piece).minY + 2 * IN));
+    if (width * art.ratio > maxHeight) width = maxHeight / art.ratio;
+    const height = width * art.ratio;
+    p.graphics.push({ id: crypto.randomUUID(), name: String(id), pieceId: piece.id, dataUrl: art.dataUrl, x: Math.round(cx), y: Math.round(top - height / 2), width: Math.round(width), height: Math.round(height), rotation: 0, opacity: 1 });
+  };
+  const jobs = [];
+  if (front && picks.front.length && !['sweatpants', 'shorts'].includes(cfg.garment)) {
+    const b = F.patternGraphicBounds(front), n = picks.front.length, scale = print.scale || 1;
+    const width = Math.min(10 * IN, b.width * .55) * scale / (n > 1 ? n * .8 : 1), span = width * 1.08;
+    const top = neckLow(front) - 3 * IN - (print.y || 0) * b.height * .5;
+    picks.front.forEach((id, i) => jobs.push(place(id, front, b.minX + b.width / 2 + (print.x || 0) * b.width * .5 + (i - (n - 1) / 2) * span, top, width, 12 * IN * scale)));
+  }
+  if (back && picks.back.length && !['sweatpants', 'shorts'].includes(cfg.garment)) {
+    const b = F.patternGraphicBounds(back), medium = cfg.backSize === 'medium';
+    jobs.push(place(picks.back[0], back, b.minX + b.width / 2, neckLow(back) - 4 * IN, Math.min((medium ? 12 : 16) * IN, b.width * .82), (medium ? 13 : 20) * IN));
+  }
+  await Promise.allSettled(jobs);
+  return p;
+}
+
+function note(cfg) {
+  const bits = [];
+  if (cfg.color === 'random') bits.push('Random colour: the studio picks it, shown here in stone');
+  if (cfg.artwork !== 'pick') bits.push(cfg.artwork === 'product-design' ? 'Collection design: printed as shown in the collection' : 'Artwork stays a surprise');
+  return bits.join(' · ');
+}
+
+async function refresh() {
+  if (!room || !design) return;
+  const cfg = design;
+  const body = await room.prepareBody(bodyVariant(KIND[cfg.garment] || 'tshirt'));
+  if (cfg !== design) return;
+  try { const p = await projectFor(cfg, body); if (cfg === design) { $('stage-model-note').textContent = note(cfg); room.drape(p, { maxFrames: 200 }); } }
+  catch (err) { $('stage-model-status').textContent = 'This garment could not be shown on a model: ' + err.message; }
+}
+const schedule = () => { clearTimeout(timer); timer = setTimeout(refresh, 300); };
+
+export async function showOnModel(on) {
+  const frame = $('stage-frame'), overlay = $('stage-model');
+  overlay.hidden = !on; frame.classList.toggle('is-on-model', on);
+  // The flow's price bar can overlap the bottom of the stage (phones): keep the fitting room above it.
+  const fit = () => { const foot = document.querySelector('.lab-flow-footer'), f = frame.getBoundingClientRect(), r = foot?.getBoundingClientRect(); overlay.style.bottom = r && r.top < f.bottom && r.bottom > f.top ? Math.max(0, f.bottom - r.top) + 'px' : ''; room?.render(); };
+  if (on) { fit(); if (!overlay.dataset.fits) { overlay.dataset.fits = '1'; addEventListener('resize', fit); addEventListener('scroll', fit, { passive: true }); } }
+  for (const b of document.querySelectorAll('[data-stage-view]')) b.setAttribute('aria-pressed', String((b.dataset.stageView === 'model') === on));
+  if (!on) { room?.stop(); return; }
+  if (!mounted) {
+    mounted = true;
+    $('stage-model-status').textContent = 'Opening the fitting room…';
+    F = await loadFabric();
+    room = createFittingRoom($('stage-model-3d'), { onStatus: (t, err) => { $('stage-model-status').textContent = t; $('stage-model-status').classList.toggle('is-error', !!err); }, onLabel: t => { $('stage-model-label').textContent = t; }, size: () => SIZE[design?.size] || 'M', frameLift: .1 });
+    const select = $('stage-model-select'), yours = select.querySelector('[value=yours]');
+    if (!room.character) { yours.disabled = true; yours.textContent = 'Your model (create one)'; select.value = 'random'; $('stage-model-edit').textContent = 'Create your character'; }
+    else select.value = 'yours';
+    select.onchange = () => { room.setModel(select.value); schedule(); };
+    $('stage-model-reroll').onclick = () => { select.value = 'random'; room.setModel('random'); newRandomModel(); schedule(); };
+    $('stage-model-edit').onclick = () => openCreator({ onSaved: c => { yours.disabled = false; yours.textContent = 'Your model'; select.value = 'yours'; $('stage-model-edit').textContent = 'Edit character'; room.setCharacter(c); schedule(); } })
+      .catch(err => { $('stage-model-status').textContent = err.message; });
+    $('stage-model-front').onclick = () => room.turnTo('front'); $('stage-model-back').onclick = () => room.turnTo('back');
+    window.addEventListener('btr:lab-design', e => { design = e.detail; if (!overlay.hidden) schedule(); });
+    window.btrOnModel = { room, refresh };
+  }
+  design = window.btrLabDesign?.config() || design;
+  schedule();
+}
