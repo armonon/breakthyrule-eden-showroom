@@ -51,3 +51,28 @@ test('garden chat: characters only, cleaned text, rate limited, shared with ever
   assert.equal((await post('/api/social/chat',{text:'still here'},bob)).status,200,'the limit is per person');
  }finally{await stopServer(child);await rm(directory,{recursive:true,force:true});}
 });
+
+test('Beyond Eden chat: its own channel, characters only, delivered after an id, counts who is there',async()=>{
+ const directory=await mkdtemp(path.join(os.tmpdir(),'eden-beyond-chat-'));const {child,base}=await startServer(directory);
+ try{
+  const post=async(route,body,cookie='')=>{const response=await fetch(base+route,{method:'POST',headers:{'Content-Type':'application/json',Origin:base,...(cookie?{Cookie:cookie}:{})},body:JSON.stringify(body)});return {status:response.status,data:await response.json(),response};};
+  const account=async(name)=>{const r=await post('/api/social/register',{name,password:'temporary-test-only-password'});assert.equal(r.status,200,JSON.stringify(r.data));return r.response.headers.get('set-cookie').split(';')[0];};
+  const alice=await account('Beyond Talker'),bob=await account('Beyond Reader');
+  assert.equal((await post('/api/social/beyond-chat',{text:'hello'},alice)).status,401,'a ghost cannot post');
+  assert.equal((await post('/api/social/beyond-chat',{text:'hello'})).status,401,'a guest cannot post');
+  for(const cookie of [alice,bob])assert.equal((await post('/api/social/character',{character:{version:1,height:180}},cookie)).status,200);
+  assert.equal((await post('/api/social/beyond-chat',{text:' ‮ '},alice)).status,400,'nothing to say');
+  const sent=await post('/api/social/beyond-chat',{text:'  into the\n night ',nonce:'b-1'},alice);
+  assert.equal(sent.status,200);assert.equal(sent.data.message.text,'into the night');
+  assert.equal((await post('/api/social/beyond-chat',{text:'into the night',nonce:'b-1'},alice)).data.message.id,sent.data.message.id,'a retried send is not posted twice');
+  const read=await post('/api/social/beyond',{connectionId:'reader'},bob);
+  assert.ok(read.data.messages.some(m=>m.id===sent.data.message.id&&m.name==='Beyond Talker'),'another player reads it');
+  assert.equal(read.data.online,2,'both players are counted as in Beyond Eden');
+  assert.equal(read.data.user.name,'Beyond Reader');
+  assert.deepEqual((await post('/api/social/beyond',{after:sent.data.message.id},bob)).data.messages,[],'only newer messages after an id');
+  const garden=await post('/api/social/sync',{connectionId:'garden',pose:null},bob);
+  assert.ok(!garden.data.messages.some(m=>m.id===sent.data.message.id),'the garden chat does not show Beyond Eden messages');
+  assert.equal((await post('/api/social/chat',{text:'garden only'},bob)).status,200);
+  assert.ok(!(await post('/api/social/beyond',{},bob)).data.messages.some(m=>m.text==='garden only'),'Beyond Eden does not show garden messages');
+ }finally{await stopServer(child);await rm(directory,{recursive:true,force:true});}
+});

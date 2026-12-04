@@ -4,7 +4,7 @@
 //   node server/eden-server.mjs [--port 8777] [--host 127.0.0.1] [--data server/data]
 //
 // HTTP (same contract multiplayer.js already uses):  /api/social/{me,register,login,recover,logout,character,sync,
-// chat,wave,leave}, plus /api/social/{world,ladder,progress} for the garden's shared state (server/world.mjs).  Live: WebSocket /api/social/live?connectionId=… — the client sends {t:'pose',x,z,yaw} up to
+// chat,wave,leave,beyond,beyond-chat}, plus /api/social/{world,ladder,progress} for the garden's shared state (server/world.mjs).  Live: WebSocket /api/social/live?connectionId=… — the client sends {t:'pose',x,z,yaw} up to
 // 15×/s and {t:'punch'} when it throws one (server/brawl.mjs decides hits and knockdowns); the server pushes sync-shaped snapshots ({t:'snapshot',selfId,user,people,messages}) ~20×/s while
 // anything changes and at once on chat. Also serves the static site with caching off, the prop editor's
 // PUT /assets/props/scene.json, and a local deployment.js that switches the client into live mode.
@@ -103,6 +103,8 @@ function allow(key, perWindow, windowMs) {
 // ---------- room state ----------
 const presence = new Map(); // connectionId -> {userId|null, guestName, pose:{x,z,yaw}, seen, wave}
 const messages = []; let messageId = 0; const nonces = new Map();
+// Beyond Eden has its own chat: one channel for everyone on the Beyond Eden page, kept apart from the garden's.
+const beyondMessages = [], beyondNonces = new Map(), beyondSeen = new Map(); // seen: account id or guest key -> last poll
 const PRESENCE_TTL = 15000, MAX_MESSAGES = 80;
 let version = 0; // bumps on any change; live clients get a snapshot when it moves
 function touch() { version++; }
@@ -145,6 +147,15 @@ function postMessage(user, kind, text, nonce) {
   touch(); broadcast(true);
   return message;
 }
+const cleanChat = value => String(value || '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u200b\u200e\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, '').replace(/\s+/g, ' ').trim().slice(0, 280);
+function postBeyond(user, text, nonce) {
+  if (nonce && beyondNonces.has(nonce)) return beyondNonces.get(nonce);
+  const message = {id: ++messageId, userId: user.id, name: user.name, color: user.color, kind: 'chat', text, time: Math.floor(Date.now() / 1000)};
+  beyondMessages.push(message); if (beyondMessages.length > MAX_MESSAGES) beyondMessages.shift();
+  if (nonce) { beyondNonces.set(nonce, message); if (beyondNonces.size > 500) beyondNonces.delete(beyondNonces.keys().next().value); }
+  return message;
+}
+function beyondOnline() { const now = Date.now(); let count = 0; for (const [key, seen] of beyondSeen) if (now - seen > PRESENCE_TTL) beyondSeen.delete(key); else count++; return count; }
 
 // ---------- social API ----------
 class HttpError extends Error { constructor(status, message) { super(message); this.status = status; } }
@@ -189,6 +200,8 @@ async function social(action, req, res, body) {
       delete store.users[user.id]; world.forget(user.id);
       for (const [t, s] of Object.entries(store.sessions)) if (s.userId === user.id) delete store.sessions[t];
       for (let i = messages.length - 1; i >= 0; i--) if (messages[i].userId === user.id) messages.splice(i, 1);
+      for (let i = beyondMessages.length - 1; i >= 0; i--) if (beyondMessages[i].userId === user.id) beyondMessages.splice(i, 1);
+      beyondSeen.delete(user.id);
       save(); touch(); broadcast(true);
       return reply({ok: true}, {'Set-Cookie': clearCookie});
     }
@@ -204,11 +217,26 @@ async function social(action, req, res, body) {
       if (!user?.character) throw new HttpError(401, 'Create a character to chat.');
       if (!allow('chat:' + user.id, 8, 10e3)) throw new HttpError(429, 'Slow down a little.');
       // Control characters and invisible direction overrides could hide or reorder what others see: drop them.
-      const text = action === 'wave' ? 'waves' : String(body.text || '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u200b\u200e\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, '').replace(/\s+/g, ' ').trim().slice(0, 280);
+      const text = action === 'wave' ? 'waves' : cleanChat(body.text);
       if (!text) throw new HttpError(400, 'Say something first.');
       return reply({message: postMessage(user, action, text, typeof body.nonce === 'string' ? body.nonce.slice(0, 64) : null)});
     }
     case 'leave': leave(String(body.connectionId || '')); return reply({ok: true});
+    // Beyond Eden chat: the page polls 'beyond' (messages after an id, who is signed in, how many are here) and posts with 'beyond-chat'.
+    case 'beyond': {
+      const key = user ? user.id : 'guest:' + String(body.connectionId || '').slice(0, 64);
+      if (key !== 'guest:') beyondSeen.set(key, Date.now());
+      const after = Number.isFinite(+body.after) ? +body.after : 0;
+      return reply({user: publicUser(user), online: beyondOnline(), messages: beyondMessages.filter(m => m.id > after)});
+    }
+    case 'beyond-chat': {
+      if (!user?.character) throw new HttpError(401, 'Create a character in Eden to chat.');
+      if (!allow('beyond:' + user.id, 8, 10e3)) throw new HttpError(429, 'Slow down a little.');
+      const text = cleanChat(body.text);
+      if (!text) throw new HttpError(400, 'Say something first.');
+      beyondSeen.set(user.id, Date.now());
+      return reply({message: postBeyond(user, text, typeof body.nonce === 'string' ? body.nonce.slice(0, 64) : null)});
+    }
     case 'world': return reply(world.state());
     case 'ladder': return reply(world.ladder(user, body));
     case 'progress': return reply(world.progress(user, body));
