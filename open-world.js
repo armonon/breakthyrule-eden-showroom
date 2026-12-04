@@ -129,6 +129,11 @@ const sites=(()=>{
  return {add,remove,update,inspect:()=>[...known.values()].map(e=>({id:e.s.id,landmark:e.L.id,x:e.s.x,z:e.s.z,state:e.state}))};
 })();
 
+/* ------------------------------------------------------ Fruit Life Studios */
+// A film lot on flat ground just south of the doorway (studio-lot.js); its stages are the cartoon's sets.
+const studioLot=G.createStudioLot&&G.openWorldStudio?G.createStudioLot(T,world,{studio:G.openWorldStudio,phone,assets:G.showroomAssets,tint:NIGHT,renderer,onShadows:()=>{renderer.shadowMap.needsUpdate=true;}}):null;
+const nearLot=(x,z,m)=>!!studioLot&&x>G.openWorldStudio.minX-m&&x<G.openWorldStudio.maxX+m&&z>G.openWorldStudio.minZ-m&&z<G.openWorldStudio.maxZ+m;
+
 /* --------------------------------------------------------------- doorway */
 // The district is its own place: a lit stone doorway on its south side opens onto the free world, where anything can
 // be built and broken. Building stays outside the district (fort-layer's noBuild); crossing the threshold says so.
@@ -154,12 +159,12 @@ const doorway=(()=>{
  world.add(g);return g;})();
 
 /* ----------------------------------------------------------------- player */
-const collision={walls:[],rev:0,cx:1e9,cz:1e9,near:null};let wasInside=null;
+const collision={walls:[],rev:0,cx:1e9,cz:1e9,near:null,lot:null};let wasInside=null,wasOnLot=null;
 const nearCore=(x,z,m)=>x>CORE.minX-m&&x<CORE.maxX+m&&z>CORE.minZ-m&&z<CORE.maxZ+m;
 function collide(cx,cz){
- const near=!!garden&&nearCore(pos.x,pos.z,40);if(cx===collision.cx&&cz===collision.cz&&near===collision.near)return;collision.cx=cx;collision.cz=cz;collision.near=near;
+ const near=!!garden&&nearCore(pos.x,pos.z,40),lot=nearLot(pos.x,pos.z,40);if(cx===collision.cx&&cz===collision.cz&&near===collision.near&&lot===collision.lot)return;collision.cx=cx;collision.cz=cz;collision.near=near;collision.lot=lot;
  const walls=[];for(let x=cx-1;x<=cx+1;x++)for(let z=cz-1;z<=cz+1;z++)walls.push(...gen.colliders(dataOf(x,z)).walls);
- if(near)walls.push(...garden.district.walls,...doorWalls);collision.walls=walls;collision.rev++;}
+ if(near)walls.push(...garden.district.walls,...doorWalls);if(lot)walls.push(...studioLot.walls);collision.walls=walls;collision.rev++;}
 function findStart(){
  if(Q.get('at')){const [x,z]=Q.get('at').split(',').map(Number);if(Number.isFinite(x)&&Number.isFinite(z))return [x,z];}
  // Inside the district, a few steps from the doorway and facing it (yaw 0 looks south, to +z).
@@ -288,7 +293,7 @@ fort=G.createFortLayer({T,parent:world,camera,renderer,phone,shadows:false,Q,see
   respawn(){const y=groundAt(sx,sz)+1.75,d=new T.Vector3(sx-pos.x,y-pos.y,sz-pos.z);pos.add(d);aim.add(d);vel.set(0,0,0);}},
  saveKey:()=>fort?.lab.net&&fort.lab.net.state!=='local'?null:'open-world-fort:'+seed,
  fortApi:worldApi+'/fort',autoRoom:Q.get('server')==='0'||Q.get('fort')==='local'?null:fortCode,
- noBuild:garden?Object.assign((x,z)=>inDistrict(x,z),{why:'No building in the district. Go through the doorway to the free world.'}):null,
+ noBuild:garden||studioLot?Object.assign((x,z)=>(!!garden&&inDistrict(x,z))||!!studioLot?.inLot(x,z),{why:'No building in the district or on the studio lot. The free world is all around them.'}):null,
  ui:{help:$('help'),status:$('status'),tools:$('tools'),options:$('options')}});
 fort.setHelpTail('\nClick to look · WASD move · Shift sprint · Space jump · C crouch\nE gates · F rocket · G charge · number keys or the bar pick a tool');
 fort.loadSaved();fort.render.rebuildAll();fort.render.syncOutlines();
@@ -343,6 +348,8 @@ function frame(now){
  if(away<800){if(origin.x||origin.z){origin.x=origin.z=0;world.position.set(0,0,0);world.updateMatrixWorld(true);rebases++;}}
  else if(away>900&&(Math.abs(pos.x-origin.x)>256||Math.abs(pos.z-origin.z)>256)){origin.x=cx*C;origin.z=cz*C;world.position.set(-origin.x,0,-origin.z);world.updateMatrixWorld(true);rebases++;}
  if(garden){const inside=inDistrict(pos.x,pos.z);if(inside!==wasInside){if(wasInside!==null)fort.status(inside?'The district: no building here':'The free world: build anything, break anything');wasInside=inside;}}
+ if(studioLot){const onLot=studioLot.inLot(pos.x,pos.z);if(onLot!==wasOnLot){if(wasOnLot!==null)fort.status(onLot?'Fruit Life Studios: every stage is a set from the show':'The free world: build anything, break anything');wasOnLot=onLot;}
+  if(nearLot(pos.x,pos.z,260))studioLot.update(now/1000,pos);}
  fort.frame(dt,now);updateFalling(dt);const sh=fort.shake*fort.shake*.12;
  camera.position.set(pos.x-origin.x+Math.sin(now*.09)*sh,pos.y+Math.cos(now*.11)*sh,pos.z-origin.z);camera.lookAt(aim.x-origin.x,aim.y+Math.sin(now*.13)*sh*2,aim.z-origin.z);
  const out=outside(pos.x,pos.z),t=Math.min(1,out/220);
@@ -361,7 +368,7 @@ function frame(now){
 plan(Math.floor(sx/C),Math.floor(sz/C));
 // The district's baked light, exactly as the expedition applies it.
 if(garden&&G.edenBaked){garden.ready.then(()=>G.edenBaked.loadBeyond?.()??G.edenBaked.beyondReady).then(()=>{for(const c of scene.children)if(['Garden of Eden','Beyond Eden / the old civilization','Parkour grips','Pyramid at the end of the road'].includes(c.name))G.edenBaked.registerStatic(c);renderer.shadowMap.needsUpdate=true;}).catch(e=>console.warn('Baked light unavailable',e));}
-G.openWorld={fort:fort.lab,topple,damage,hpOf,outsideRay,clearTimings(){timing.frames.length=timing.build.length=timing.attach.length=0;},stats,gen,groundAt,demolish,buildingAhead,resetEdits,sync,sites,scene,camera,renderer,garden,pos,live,collision,edits:()=>edits,
+G.openWorld={studioLot,fort:fort.lab,topple,damage,hpOf,outsideRay,clearTimings(){timing.frames.length=timing.build.length=timing.attach.length=0;},stats,gen,groundAt,demolish,buildingAhead,resetEdits,sync,sites,scene,camera,renderer,garden,pos,live,collision,edits:()=>edits,
  teleport(x,z){pos.set(x,groundAt(x,z)+1.75,z);vel.set(0,0,0);motion.reset?.();},turn(a,p=pitch){yaw=a;pitch=p;},
  lookAt(x,y,z){const dx=x-pos.x,dy=y-pos.y,dz=z-pos.z;yaw=Math.atan2(dx,dz);pitch=Math.atan2(dy,Math.hypot(dx,dz));},hold(k,on=true){on?held.add(k):held.delete(k);},
  get ready(){return live.size>=9&&!queue.length&&!pending.size;},get fortReady(){return fort.debris.stats().physics!=='loading';}};

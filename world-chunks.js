@@ -20,12 +20,17 @@ function stream(seed){let s=seed|0||1;return ()=>{s^=s<<13;s^=s>>>17;s^=s<<5;ret
 // core: {minX,maxX,minZ,maxZ,level,blend} is a hand-made place the endless land is built around: the ground is flat
 //       at `level` inside it and rises to the generated land over `blend` metres; nothing is generated inside it.
 // landmarks: [{w,d,h}] footprints of hand-made buildings. The generator gives them fixed sites far out in the towns.
-root.createWorldGenerator=function({seed=1,core=null,landmarks=[]}={}){
+// flats: [{minX,maxX,minZ,maxZ,level,blend,keep}] more hand-made places treated exactly like the core (the studio lot).
+root.createWorldGenerator=function({seed=1,core=null,landmarks=[],flats=[]}={}){
  seed=seed|0;
  if(core)core={level:0,blend:140,keep:26,...core};
- // 0 inside the core, 1 once the generated land has taken over.
- const beyond=(x,z)=>{if(!core)return 1;const dx=Math.max(core.minX-x,0,x-core.maxX),dz=Math.max(core.minZ-z,0,z-core.maxZ);return step(0,core.blend,Math.sqrt(dx*dx+dz*dz));};
- const nearCore=(x0,x1,z0,z1,m)=>!!core&&x1>core.minX-m&&x0<core.maxX+m&&z1>core.minZ-m&&z0<core.maxZ+m;
+ const zones=[...(core?[core]:[]),...flats.map(f=>({level:0,blend:90,keep:20,...f}))];
+ // 0 inside the core (or a flat), 1 once the generated land has taken over. The nearest hand-made place wins.
+ const away=(q,x,z)=>{const dx=Math.max(q.minX-x,0,x-q.maxX),dz=Math.max(q.minZ-z,0,z-q.maxZ);return step(0,q.blend,Math.sqrt(dx*dx+dz*dz));};
+ const beyond=(x,z)=>{let t=1;for(const q of zones){const a=away(q,x,z);if(a<t)t=a;}return t;};
+ const levelAt=(x,z)=>{let t=2,l=0;for(const q of zones){const a=away(q,x,z);if(a<t){t=a;l=q.level;}}return l;};
+ const nearCore=(x0,x1,z0,z1,m)=>{for(const q of zones){const k=m===undefined?q.keep:m;if(x1>q.minX-k&&x0<q.maxX+k&&z1>q.minZ-k&&z0<q.maxZ+k)return true;}return false;};
+ const nearBlend=(x0,x1,z0,z1)=>{for(const q of zones)if(x1>q.minX-q.blend&&x0<q.maxX+q.blend&&z1>q.minZ-q.blend&&z0<q.maxZ+q.blend)return true;return false;};
  // How built-up a place is, 0 (wild) to 1 (downtown). Changes over about a kilometre.
  const urban=(x,z)=>step(.5,.7,fbm(seed+11,x/1100,z/1100,2));
  // The land: broad swells, with towns sitting on calmer ground.
@@ -33,7 +38,7 @@ root.createWorldGenerator=function({seed=1,core=null,landmarks=[]}={}){
   const broad=fbm(seed+1,x/900,z/900,2),hills=fbm(seed+2,x/260,z/260,3),fine=noise(seed+3,x/36,z/36);
   const wild=4+broad*14+hills*22*step(.3,.75,broad)+fine*1.1,town=6+broad*10;
   const land=mix(wild,town,urban(x,z)*.92);
-  if(!core)return land;const t=beyond(x,z);return t>=1?land:mix(core.level,land,t);
+  if(!zones.length)return land;const t=beyond(x,z);return t>=1?land:mix(levelAt(x,z),land,t);
  }
  // How wooded a place is, 0 to 1. Towns and the core's surroundings stay open.
  const forest=(x,z)=>step(.46,.66,fbm(seed+51,x/420,z/420,3))*(1-urban(x,z));
@@ -45,7 +50,7 @@ root.createWorldGenerator=function({seed=1,core=null,landmarks=[]}={}){
  // Road line i is cut into 96 m stretches along its length; main roads always exist, side streets only in towns.
  function exists(axis,i,j){
   const along=(j+.5)*GRID,across=line(axis,i),h=half(i);
-  if(axis?nearCore(j*GRID,(j+1)*GRID,across-h,across+h,core?.keep):nearCore(across-h,across+h,j*GRID,(j+1)*GRID,core?.keep))return false;
+  if(axis?nearCore(j*GRID,(j+1)*GRID,across-h,across+h):nearCore(across-h,across+h,j*GRID,(j+1)*GRID))return false;
   if(main(i))return true;
   const u=axis?urban(along,across):urban(across,along);
   return u>.3&&hash(seed+31+axis,i,j)<.35+u*.6;
@@ -58,7 +63,7 @@ root.createWorldGenerator=function({seed=1,core=null,landmarks=[]}={}){
   const a=Math.floor(i/SITE),b=Math.floor(j/SITE);
   if(i-a*SITE!==Math.floor(hash(seed+61,a,b)*SITE)||j-b*SITE!==Math.floor(hash(seed+62,a,b)*SITE))return null;
   const kind=Math.floor(hash(seed+63,a,b)*landmarks.length)%landmarks.length,L=landmarks[kind];
-  if(x1-x0<L.w+8||z1-z0<L.d+8||nearCore(x0,x1,z0,z1,core?core.blend:0))return null;
+  if(x1-x0<L.w+8||z1-z0<L.d+8||nearBlend(x0,x1,z0,z1))return null;
   const x=(x0+x1)/2,z=(z0+z1)/2;let lo=Infinity,hi=-Infinity;
   for(const px of [x0,x,x1])for(const pz of [z0,z,z1]){const h=height(px,pz);if(h<lo)lo=h;if(h>hi)hi=h;}
   if(hi-lo>2.5)return null;
@@ -74,7 +79,7 @@ root.createWorldGenerator=function({seed=1,core=null,landmarks=[]}={}){
   const u=urban((x0+x1)/2,(z0+z1)/2),rand=stream(Math.floor(hash(seed+41,i,j)*4294967296));
   const site=siteOf(i,j,x0,x1,z0,z1,u);
   if(site){list.site=site;}
-  else if(u>.18&&x1-x0>14&&z1-z0>14&&!nearCore(x0,x1,z0,z1,core?.keep)){
+  else if(u>.18&&x1-x0>14&&z1-z0>14&&!nearCore(x0,x1,z0,z1)){
    const target=mix(30,17,u);
    (function split(ax0,ax1,az0,az1,depth){
     const w=ax1-ax0,d=az1-az0;
@@ -127,7 +132,7 @@ root.createWorldGenerator=function({seed=1,core=null,landmarks=[]}={}){
    const x=(gx+.15+hash(seed+72,gx,gz)*.7)*P,z=(gz+.15+hash(seed+73,gx,gz)*.7)*P;
    if(x<x0||x>=x1||z<z0||z>=z1)continue;
    const f=forest(x,z),u=urban(x,z);
-   if(core&&nearCore(x,x,z,z,core.keep))continue;
+   if(nearCore(x,x,z,z))continue;
    const size=hash(seed+74,gx,gz);
    if(pick<f*.6&&!taken(x,z,2.5)){if(!inSite(x,z))props.push({kind:'tree',x,z,y:surface(x,z),h:5.5+size*6.5,r:1.6+size*1.9,tone:hash(seed+75,gx,gz)});}
    else if(pick>.6&&u<.4&&!taken(x,z,1.5)&&!inSite(x,z))props.push({kind:'rock',x,z,y:surface(x,z),h:.5+size*1.3,r:.6+size*1.4,tone:hash(seed+75,gx,gz)});
