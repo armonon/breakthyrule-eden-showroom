@@ -21,3 +21,6 @@ tools/wardrobe/.work/
 # API keys for the generators (tools/audio/elevenlabs.mjs).
 .env.local
 .env
+
+# Browsable copy of every sound, rebuilt by tools/audio/build-library.mjs.
+sound-library/

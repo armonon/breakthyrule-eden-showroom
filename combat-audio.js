@@ -16,14 +16,19 @@
     for(const [key,names]of Object.entries(manifest.groups)){const available=names.filter(n=>buffers.has(n));if(available.length)groups.set(key,available);}ready=groups.size>0;
     // More takes and new groups from the generated library (assets/audio/sfx, tools/audio/elevenlabs.mjs), loaded after
     // the recorded set so the first shots never wait for it. A group both have gets the extra takes.
-    (async()=>{const r=await fetch(extra+'manifest.json',{cache:'no-cache'});if(!r.ok)return;const more=(await r.json()).groups||{};const list=Object.entries(more).flatMap(([key,names])=>names.map(n=>[key,n]));let at=0;
-     await Promise.all(Array.from({length:3},async()=>{while(at<list.length){const [key,name]=list[at++];try{const r=await fetch(extra+name);if(!r.ok)throw Error(r.status);buffers.set('sfx/'+name,await ctx.decodeAudioData(await r.arrayBuffer()));groups.set(key,[...(groups.get(key)||[]),'sfx/'+name]);}catch{failed++;}}}));})().catch(()=>{});
+    // The library is large, so only takes for groups the recorded set already has (more gunshot variety) load now;
+    // every other group loads the first time it is asked for, or ahead of time through warm([...]).
+    (async()=>{const r=await fetch(extra+'manifest.json',{cache:'no-cache'});if(!r.ok)return;for(const [key,names]of Object.entries((await r.json()).groups||{}))lazy.set(key,names);for(const key of [...lazy.keys()])if(groups.has(key))ensure(key);for(const key of wanted)ensure(key);})().catch(()=>{});
     return ready;
    })().catch(e=>{failed++;console.warn('Recorded audio unavailable; using procedural fallback.',e);return false;});return loading;
   }
   // Beyond only: send = reverb amount, lowpass = a ceiling on the channel filter, pan = fixed pan (an echo's wall),
   // raw = no wall test (reflections), optional = dropped first when channels run short.
+  const lazy=new Map(),wanted=new Set();
+  function ensure(key){const names=lazy.get(key);if(!names||!ctx){wanted.add(key);return;}lazy.delete(key);
+   (async()=>{for(const name of names){try{const r=await fetch(extra+name);if(!r.ok)throw Error(r.status);buffers.set('sfx/'+name,await ctx.decodeAudioData(await r.arrayBuffer()));groups.set(key,[...(groups.get(key)||[]),'sfx/'+name]);}catch{failed++;}}})();}
   function play(key,{time=ctx?.currentTime||0,pos=null,gain=1,delay=0,pitch=1,travel=false,send=null,lowpass=null,pan:fixedPan=null,raw=false,optional=false}={}){
+   if(lazy.has(key)){const first=!groups.has(key);ensure(key);if(first)return true;}
    const names=groups.get(key);if(!names?.length||!ctx)return false;if(ctx.state!=='running')return true;
    let i=Math.floor(Math.random()*names.length);if(names.length>1&&i===last.get(key))i=(i+1+Math.floor(Math.random()*(names.length-1)))%names.length;last.set(key,i);
    const inBeyond=!!link&&beyond.active();if(optional&&channels.reduce((n,c)=>n+(c.until>ctx.currentTime?1:0),0)>34){dropped++;return true;}
@@ -47,6 +52,6 @@
   let capture=null;
   function startCapture(){if(!ctx||!root.MediaRecorder)return false;const destination=ctx.createMediaStreamDestination(),chunks=[];output.connect(destination);const recorder=new MediaRecorder(destination.stream);recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};recorder.start();capture={recorder,destination,chunks};return true;}
   async function stopCapture(){if(!capture)return null;const c=capture;capture=null;await new Promise(r=>{c.recorder.onstop=r;c.recorder.stop();});output.disconnect(c.destination);return new Promise(r=>{const reader=new FileReader();reader.onload=()=>r(reader.result);reader.readAsDataURL(new Blob(c.chunks,{type:c.recorder.mimeType}));});}
-  return {load,play,shot,has:key=>groups.has(key),startCapture,stopCapture,inspect:()=>({ready,failed,beyond:!!link&&beyond.active(),buffers:buffers.size,groups:groups.size,channels:channels.length,active:channels.filter(c=>c.until>(ctx?.currentTime||0)).length,played,dropped}),dispose(){for(const c of channels){try{c.source?.stop();}catch{}c.gain.disconnect();c.filter.disconnect();c.pan.disconnect();c.send?.disconnect();}buffers.clear();groups.clear();}};
+  return {load,play,shot,has:key=>groups.has(key)||lazy.has(key),warm:keys=>{for(const k of keys)ensure(k);},startCapture,stopCapture,inspect:()=>({ready,failed,beyond:!!link&&beyond.active(),buffers:buffers.size,groups:groups.size,channels:channels.length,active:channels.filter(c=>c.until>(ctx?.currentTime||0)).length,played,dropped}),dispose(){for(const c of channels){try{c.source?.stop();}catch{}c.gain.disconnect();c.filter.disconnect();c.pan.disconnect();c.send?.disconnect();}buffers.clear();groups.clear();}};
  };
 })(window);

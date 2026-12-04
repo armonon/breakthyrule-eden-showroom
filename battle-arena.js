@@ -292,7 +292,9 @@
   // Halo-style shields: hits drain the recharging shield first, then armour soaks part of the rest, then health.
   // The night zone ignores shields and armour. After SHIELD_DELAY seconds without damage the shield refills.
   // A generated sound (assets/audio/sfx) by group name; false when it has not been recorded.
-  const snd=(key,pos=null,gain=1,opts={})=>window.btrSfx?.(key,{pos,gain,...opts})||false;let sndDark=null;
+  // The vintage 80s set (assets/audio/sfx, vice-*) rides on top of the match's big moments: [group, gain x, delay].
+  const VICE={victory:['vice-arcade-win',.8,1.1],defeat:['vice-stinger-fail',.8,.9],'quest-new':['vice-stinger-mission',.7,.15],'supply-plane':['vice-chopper',.7,.4],'stinger-spree':['vice-guitar-lick',.8,.5],'stinger-night':['vice-stinger-wanted',.8,.8],'watcher-roar':['vice-stinger-wanted',.6,1.2],'countdown-go':['vice-drum-fill',.9,.05],'countdown-beep':['vice-arcade-blip',.6,0],'chest-open':['vice-briefcase',.9,.1],cash:['vice-cash-count',.7,.15],'page-deliver':['vice-stinger-cash',.7,.35],'level-up':['vice-synth-rise',.8,0],'power-down':['vice-arcade-lose',.6,.1],'crowd-roar':['vice-sax-lick',.8,.6]};
+  const snd=(key,pos=null,gain=1,opts={})=>{const v=VICE[key];if(v)window.btrSfx?.(v[0],{pos,gain:gain*v[1],...opts,delay:(opts.delay||0)+v[2],optional:true});return window.btrSfx?.(key,{pos,gain,...opts})||false;};let sndDark=null;
   function chime(freqs,gain=.08,step=.07){try{const ac=chime.ac||=new (window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')return;const t=ac.currentTime;
    freqs.forEach((f,i)=>{const o2=ac.createOscillator(),g=ac.createGain();o2.type='triangle';o2.frequency.value=f;g.gain.setValueAtTime(0,t+i*step);g.gain.linearRampToValueAtTime(gain,t+i*step+.01);g.gain.exponentialRampToValueAtTime(.0001,t+i*step+.22);o2.connect(g);g.connect(ac.destination);o2.start(t+i*step);o2.stop(t+i*step+.25);});}catch{}}
   // How hard a killing or heavy blow throws a body, by weapon.
@@ -449,6 +451,8 @@
     const call=SPREES[attacker.streak]||STREAKS[Math.min(4,attacker.multi)];
     // Blows and blasts bring the victim's own death sound (bullets do in combat.js); a stinger under the big calls.
     if(target.bot&&(meta.tier||meta.blast||meta.weapon==='axe'||meta.weapon==='melee'||meta.weapon==='takedown')){const p=posOf(target);snd(target.kind==='zombie'?'zombie-death':target.kind==='order'?'order-death':'death-m',p,.9);if(meta.weapon==='axe')snd('axe-hit',p,.8);}
+    if(attacker===player&&target.kind==='order'&&Math.random()<.35)snd('holy-light',null,.3,{delay:.3});
+    if(meta.blast)snd('rock-crumble',posOf(target),.5,{delay:.5,optional:true});
     if(target.bot)snd('body-fall',posOf(target),.55,{delay:.45,optional:true});
     if(attacker===player){if(SPREES[attacker.streak]){snd('stinger-spree',null,.45);snd('crowd-roar',null,.3,{delay:.3});}else if(attacker.multi>=2)snd('stinger-kill',null,.35);}
     if(attacker===player)window.btrAnnouncer?.kill({multi:attacker.multi,streak:attacker.streak,head:!!meta.head,finisher:!!meta.finisher,kind:target.kind||'rival',weapon:meta.weapon});
@@ -483,6 +487,7 @@
     // Die at night and your soul is taken to the Gathering inside the pyramid; you rise again at its gate, a long
     // way from the temple.
     player.soul=nightLevel()>.5&&hall.state==='idle';player.respawnAt=clock+(player.soul?SOUL_TIME:RESPAWN_PLAYER);
+    snd(player.soul?'demon-laugh':Math.random()<.2?'sad-trombone':'crowd-gasp',null,.35,{delay:.6});
     announce(player.soul?'YOUR SOUL IS TAKEN':player.killedBy?`TAKEN BY ${player.killedBy}`:'YOU FELL');o.onDeath?.();
     if(player.soul)setTimeout(()=>{if(active&&player&&!player.alive&&player.soul){const g=SOUL_SPOT();o.placePlayer(g.x,g.z,g.x,g.z-12);combat.syncLook();bloodHit=0;o.onSoul?.(true);announce('THE GATHERING · YOUR SOUL WAITS');}},1100);
    }
@@ -492,7 +497,7 @@
    hud?.update();
   }
   const nameOf=c=>c===player?'YOU':c.name;
-  function setPower(c,v){if(!c)return;if(c.aura&&v<POWER_GLOW)c.aura.visible=false;c.power=Math.min(POWER_MAX*3,Math.max(0,v));const lv=Math.min(POWER_MAX,c.power);c.shieldMax=(c===player?SHIELD_PLAYER:(c.K?.shield??SHIELD_BOT))+POWER_SHIELD*lv;if(c.alive)c.shield=Math.min(c.shieldMax,(c.shield||0)+POWER_SHIELD);hud?.update();}
+  function setPower(c,v){if(!c)return;if(c===player&&active){const was=c.power||0;if(v>was)snd(v>=POWER_GLOW&&was<POWER_GLOW?'level-up':'power-up',null,.35,{delay:.5});else if(v<was&&was>=2)snd('power-down',null,.35);}if(c.aura&&v<POWER_GLOW)c.aura.visible=false;c.power=Math.min(POWER_MAX*3,Math.max(0,v));const lv=Math.min(POWER_MAX,c.power);c.shieldMax=(c===player?SHIELD_PLAYER:(c.K?.shield??SHIELD_BOT))+POWER_SHIELD*lv;if(c.alive)c.shield=Math.min(c.shieldMax,(c.shield||0)+POWER_SHIELD);hud?.update();}
   // The red glow: a ground ring and a column of red light around anyone at POWER_GLOW or more, stronger with power.
   function aura(){const M=materials(),g=new T.Group();
    const ring=new T.Mesh(new T.PlaneGeometry(2.6,2.6),new T.MeshBasicMaterial({map:M.ring,color:0xff2a1a,transparent:true,opacity:.7,depthWrite:false,blending:T.AdditiveBlending}));ring.rotation.x=-Math.PI/2;ring.position.y=.04;g.add(ring);
@@ -558,7 +563,7 @@
   function tintBot(b){/* garments read as a colour band on the torso */const col=new T.Color().setHSL(Math.random(),.35,.5);b.model.root.traverse(n=>{if(n.isMesh&&n.material?.name==='shirt'){n.material=n.material.clone();n.material.color.copy(col);}});}
 
   function openChest(c,by){
-   if(c.open||c.dropping)return;snd('chest-open',c.pos,.8);if(by===player)o.onPlayerAction?.('chestOpen');c.open=true;c.openT=clock;
+   if(c.open||c.dropping)return;snd('chest-open',c.pos,.8);snd('lock-click',c.pos,.6);if(by===player)o.onPlayerAction?.('chestOpen');c.open=true;c.openT=clock;
    const n=1+(Math.random()<.55?1:0);let any=false;
    if(c.supply){for(const spec of [weighted(SUPPLY_TABLE),'medkit','armor',{ammo:'rifle'}]){const it=rollItem(spec);if(!it)continue;const a=rand(0,TAU);const l=dropItem(it,c.pos.x+Math.cos(a)*.2,c.pos.z+Math.sin(a)*.2,new T.Vector3(Math.cos(a)*rand(1.4,2.4),3.6,Math.sin(a)*rand(1.4,2.4)));l.y=c.pos.y+.5;l.group.position.y=l.y;}c.glow.visible=false;c.restockAt=Infinity;if(event?.kind==='supply'&&event.chest===c)endEvent(`${nameOf(by)} TOOK THE SUPPLY DROP`);return;}
    c.restockAt=clock+CHEST_RESTOCK;
@@ -1039,7 +1044,7 @@
   }
   function rendererShadowDirty(){const r=window.breakThyRuleShowroom?.renderer?.();if(r)r.shadowMap.needsUpdate=true;}
   function respawnPlayer(){
-   const soul=player.soul,spot=soul?GATE_SPAWN():DOOR_SPAWN();
+   const soul=player.soul,spot=soul?GATE_SPAWN():DOOR_SPAWN();snd(soul?'teleport':'respawn',null,.4);
    if(soul)o.onSoul?.(false);
    Object.assign(player,{runPoint:null,ramUntil:0,impactPoint:null,impactAir:false,impactCharge:false,impactUsed:false,soul:false,alive:true,hp:100,shield:SHIELD_PLAYER,shieldMax:SHIELD_PLAYER,armor:0,armorMax:0,garment:null,lastHurt:-9,healing:null,respawnAt:null,protectUntil:clock+SPAWN_PROTECT});
    o.placePlayer(spot.x,spot.z,spot.x,soul?spot.z+6:spot.z-6);combat.syncLook();kitPlayer();hud.count(0);hud.update();announce(soul?'YOUR SOUL RETURNS · THE PYRAMID GATE':'BACK IN · '+SPAWN_PROTECT+'s PROTECTED');
@@ -1058,8 +1063,8 @@
     const x=lm.x+rand(-3,3),z=lm.z+lm.d/2+6,c=makeChest(x,z,rand(0,TAU));c.supply=true;c.dropping=true;c.group.position.y=c.pos.y+34;
     event={kind,chest:c,until:clock+75,label:'SUPPLY DROP · '+lm.name.toUpperCase(),pos:c.pos.clone()};announce('SUPPLY DROP INBOUND · '+lm.name.toUpperCase());snd('supply-plane',null,.5);
    }else if(kind==='hill'){
-    const pos=new T.Vector3(lm.x,0,lm.z+lm.d/2+6);event={kind,pos,r:6,until:clock+60,tick:0,ring:hillRing(pos),label:'HOLD THE HILL · '+lm.name.toUpperCase()};announce('HOLD THE HILL · '+lm.name.toUpperCase());
-   }else{const t=leader();event={kind,target:t,until:clock+60,label:'BOUNTY · '+nameOf(t)};announce(t===player?'THERE IS A BOUNTY ON YOU':`BOUNTY ON ${nameOf(t)} · +${POINTS.bounty}`);}
+    const pos=new T.Vector3(lm.x,0,lm.z+lm.d/2+6);event={kind,pos,r:6,until:clock+60,tick:0,ring:hillRing(pos),label:'HOLD THE HILL · '+lm.name.toUpperCase()};announce('HOLD THE HILL · '+lm.name.toUpperCase());snd('quest-new',null,.4);
+   }else{const t=leader();event={kind,target:t,until:clock+60,label:'BOUNTY · '+nameOf(t)};announce(t===player?'THERE IS A BOUNTY ON YOU':`BOUNTY ON ${nameOf(t)} · +${POINTS.bounty}`);snd('quest-new',null,.4);}
    hud.update();
   }
   function endEvent(msg){if(!event)return;if(event.ring)event.ring.parent?.remove(event.ring);event=null;nextEventAt=clock+EVENT_GAP;if(msg)announce(msg);hud?.update();}
@@ -1126,7 +1131,7 @@
    pushFeed(`${nameOf(c)} <i>DELIVERED ${k} PAGE${k>1?'S':''}</i>`);chime([523,659,784,1046],.07,.08);
    if(in_>=PAGE_COUNT){
     // The story's first milestone, locked for good: the office opens.
-    if(window.edenStory?.set('pages')){setTimeout(()=>{announce('ALL EIGHT PAGES · THE OFFICE IS OPEN');o.onPagesComplete?.(true);},900);setTimeout(()=>announce('FOLLOW THE ROAD TO THE PYRAMID'),4200);}
+    snd('holy-choir',null,.4);if(window.edenStory?.set('pages')){setTimeout(()=>{announce('ALL EIGHT PAGES · THE OFFICE IS OPEN');o.onPagesComplete?.(true);},900);setTimeout(()=>announce('FOLLOW THE ROAD TO THE PYRAMID'),4200);}
     const best=[player,...bots].filter(Boolean).sort((a,b)=>(b.delivered||0)-(a.delivered||0))[0];
     best.score=(best.score||0)+POINTS.ceremony;round++;
     setTimeout(()=>{announce(`THE CEREMONY · ${best===player?'YOU WIN IT':nameOf(best)+' WINS IT'} · +${POINTS.ceremony} · THE PAGES SCATTER AGAIN`);pushFeed(`${nameOf(best)} <i>WON THE CEREMONY</i>`);},1800);
@@ -1187,7 +1192,7 @@
     if(d>1.1)a.pos.addScaledVector(to.normalize(),Math.min(d-1,sp*dt));
     if(d>.05)w.rotation.y=Math.atan2(to.x,to.z);
     if(a.mode==='hunt'&&a.target?.alive&&d<1.6&&a.hitT<=0&&level(a.target)){a.hitT=WATCHER.every;const t=a.target,dir=posOf(t).clone().sub(a.pos).setY(0).normalize();
-     damage(t,night?WATCHER.hitNight:WATCHER.hitDay,null,{kind:'attendant',blast:true,dir});chime([62,41],.16,.09);snd('watcher-roar',a.pos,1);if(t===player)o.onImpact?.(a.pos,1.2);
+     damage(t,night?WATCHER.hitNight:WATCHER.hitDay,null,{kind:'attendant',blast:true,dir});chime([62,41],.16,.09);snd('watcher-roar',a.pos,1);if(t===player)snd('jump-scare',null,.4);if(t===player)o.onImpact?.(a.pos,1.2);
      if(t.alive&&pagesOf(t)){dropPages(t);if(t===player)announce('THE WATCHER TORE THE PAGES FROM YOU');}}
     if(a.mode==='fetch'&&a.fetch&&d<1.3){const pg=a.fetch;if(pg.state==='loose'&&pg.loot){removeLoot(pg.loot);pg.loot=null;pg.state='watcher';pg.carrier=null;a.page=pg;a.think=0;}a.fetch=null;}
     if(a.mode==='return'&&a.page&&d<1.3){const pg=a.page;placePage(pg,pg.home&&!pages.some(o2=>o2!==pg&&o2.loot&&o2.loot.pos.distanceTo(pg.home)<2.5)?pg.home:pageSpot(pg.i));a.page=null;a.think=0;pushFeed(`<i>THE WATCHER RETURNED PAGE ${pg.i+1}</i>`);}
@@ -1452,7 +1457,7 @@
    const t=player?.takedown;if(!t)return;player.takedown=null;const b=t.b;
    if(b.takedown){b.takedown=null;b.model.motion?.stop?.('stealthVictim',.18);
     if(b.alive){setBotWeapon(b,b.weapon);b.state='fight';b.target=player;b.aimT=b.reaction;b.fireT=Math.max(1,b.fireT-8);b.bashT=0;}}
-   o.onTakedown?.('end',{});
+   snd(Math.random()<.5?'neck-snap':'bone-crack',null,.5);o.onTakedown?.('end',{});
    if(player.alive&&t.weapon)combat.equip?.(t.weapon);
   }
 
@@ -1610,6 +1615,7 @@
       const proto={kind,leader},spot=spawnFor(proto),b=makeBot(i++,new T.Vector3(spot.x,groundY(spot.x,spot.z),spot.z),rand(0,TAU),kind);
       if(kind==='order'){if(!leader)leader=b;b.leader=leader;b.slot=new T.Vector3(k%2?1.4:-1.4,0,-1.6*Math.ceil(k/2));}
       kitBot(b);b.state='roam';b.score=0;b.deaths=0;await new Promise(r=>setTimeout(r,16));}}
+    window.btrSfx?.warm?.(['zombie-moan','zombie-attack','zombie-death','zombie-scream','order-chant','order-attack','order-death','agent-radio','agent-pain','pain-m','pain-f','death-m','death-f','scream-m','scream-f','punch-hit','punch-face','whoosh-punch','whoosh-axe','block-hit','tackle','body-fall','axe-hit','kick-hit','bone-crack','explosion','bullet-flyby','ricochet','bullet-hit-flesh','blood-splat','shell-drop','reload-mag','pump-rack','weapon-draw','weapon-switch','loot-pickup','page-pickup','cash','stinger-kill','grunt-attack-m','grunt-attack-f',...Object.values(VICE).map(v=>v[0])]);
     scatterPages();kitPlayer();hud.showCash();if(window.edenStory?.has('pages'))o.onPagesComplete?.(false);hud.update();hud.feed();hud.announce('BEYOND EDEN · FIND THE 8 LOST PAGES');
    }finally{entering=false;}
   }
@@ -1624,21 +1630,21 @@
    hud.update();announce('BACK BEYOND EDEN');
   }
   async function enter(){if(active||entering)return;if(suspended&&player){resume();return;}await start({walkIn:true});}
-  function finish(won){if(phase==='ended')return;phase='ended';ended={won,at:clock};setTimeout(()=>hud.end(won),won?600:1400);}
+  function finish(won){if(phase==='ended')return;snd(won?'victory':'defeat',null,.5,{delay:.5});snd(won?'crowd-cheer':'crowd-boo',null,.3,{delay:.8});phase='ended';ended={won,at:clock};setTimeout(()=>hud.end(won),won?600:1400);}
   // LEAVE: back to the garden; the match waits there for you.
   function exit(){suspend();o.onExit?.();}
 
   function update(time,dt){
    if(!active)return;
    clock+=dt;
-   if(phase==='countdown'){countdown-=dt;hud.count(Math.ceil(countdown));if(countdown<=0){phase='live';matchStart=clock;hud.count(0);hud.announce('GO · THE CACHE IS OPEN');}}
+   if(phase==='countdown'){const was=Math.ceil(countdown);countdown-=dt;if(Math.ceil(countdown)!==was&&countdown>0)snd('countdown-beep',null,.35);hud.count(Math.ceil(countdown));if(countdown<=0){phase='live';matchStart=clock;hud.count(0);snd('countdown-go',null,.35);snd('air-horn',null,.3,{delay:.15});hud.announce('GO · THE CACHE IS OPEN');}}
    updateZone(dt);updateNight(dt);updatePages(dt);updateHall(dt);updateEvent(dt);updateDoors(dt);updateRuins();updateNades(dt);updateForge(dt);bloodHit=Math.max(0,bloodHit-dt*.9);
    if(Math.floor(clock)!==Math.floor(clock-dt))restock();
    // Once a second: something near you makes its noise (a zombie moans, the hooded chant, an agent's earpiece
    // crackles, the Watcher breathes), and night falls with a swell.
    if(player&&Math.floor(clock)!==Math.floor(clock-dt)){const q=posOf(player),near=bots.filter(b=>b.alive&&!b.hall&&['zombie','order','agent'].includes(b.kind)&&b.root.position.distanceToSquared(q)<1444);
-    if(near.length&&Math.random()<.28){const b=pick(near);snd(b.kind==='zombie'?'zombie-moan':b.kind==='order'?'order-chant':'agent-radio',b.root.position,b.kind==='agent'?.6:.85,{optional:true});}
-    if(attendant&&attendant.pos.distanceTo(q)<30&&Math.random()<.12)snd('watcher-near',attendant.pos,.9);
+    if(near.length&&Math.random()<.28){const b=pick(near);snd(b.kind==='zombie'?(Math.random()<.2?'zombie-scream':'zombie-moan'):b.kind==='order'?pick(['order-chant','order-chant','cult-drum','cult-bell']):'agent-radio',b.root.position,b.kind==='agent'?.6:.85,{optional:true});}
+    if(attendant&&attendant.pos.distanceTo(q)<30&&Math.random()<.12)snd(Math.random()<.4?'demon-growl':'watcher-near',attendant.pos,.9);
     const dark=nightLevel()>.5;if(sndDark===false&&dark)snd('stinger-night',null,.45);sndDark=dark;}
    // The announcers (announcer.js) get a look at the match once a second: where you are, how you are, who is near.
    if(window.btrAnnouncer&&player&&Math.floor(clock)!==Math.floor(clock-dt)){const q=posOf(player),f=camera.getWorldDirection(new T.Vector3());window.btrAnnouncer.arenaTick({x:q.x,z:q.z,fx:f.x,fz:f.z,hp:player.hp,alive:!!player.alive&&!player.soul,live:phase==='live',night:nightLevel(),carried:pagesOf(player),delivered:pages.filter(pg=>pg.state==='delivered').length,watcher:attendant?attendant.pos.distanceTo(q):null,threats:bots.filter(b=>b.alive&&!b.hall).map(b=>[b.kind||'rival',b.root.position.x,b.root.position.z])});}
