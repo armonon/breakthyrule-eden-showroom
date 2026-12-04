@@ -105,7 +105,7 @@ main{max-width:var(--max);margin:0 auto;padding:0 16px 48px}
 .tree-key{display:none;list-style:none;margin:10px 0 0;padding:0 16px;grid-template-columns:1fr 1fr;gap:6px}
 .tree-key button{display:flex;align-items:center;gap:8px;width:100%;min-height:40px;padding:6px 10px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:600 .9rem var(--sans);text-align:left;cursor:pointer}
 .tree-key button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-.tree-key .kn{flex:none;display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:hsl(var(--h) 52% 38%);color:#fff;font-size:.78rem}
+.tree-key .kn{flex:none;display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:hsl(var(--h) 52% 30%);color:#fff;font-size:.78rem}
 .tree-panel{position:absolute;right:14px;top:64px;width:min(360px,calc(100% - 28px));max-height:calc(100% - 80px);overflow:auto;background:var(--card);border:1px solid var(--line);border-top:5px solid hsl(var(--h,140) 52% 42%);border-radius:var(--r);padding:6px 18px 16px;box-shadow:0 12px 32px rgb(0 0 0/.16)}
 .tree-panel h3{margin:.2em 0 .1em;font-size:1.35rem}.tree-panel .eyebrow{margin-top:10px}
 .tree-panel:focus{outline:none}
@@ -179,7 +179,7 @@ details.q li.none{color:var(--muted)}
 .adult .adult-locked{display:none}
 html:not(.adult) .adult-body{display:none}
 .adult-body:empty::before{content:"Loading…";color:var(--muted)}
-.tag18{display:inline-block;background:var(--adult);color:#fff;font:700 .72rem var(--sans);padding:2px 7px;border-radius:6px;vertical-align:2px}
+.tag18{display:inline-block;background:var(--adult);color:#1d0a0e;font:700 .72rem var(--sans);padding:2px 7px;border-radius:6px;vertical-align:2px}
 .adult-h{color:var(--adult);margin-top:.4em}
 .linklike{background:none;border:0;padding:0;color:var(--adult);font:inherit;font-weight:600;text-decoration:underline;cursor:pointer}
 .gate{border:1px solid var(--line);border-radius:var(--r);background:var(--card);color:var(--ink);max-width:min(520px,calc(100vw - 32px));padding:8px 22px 20px}
@@ -229,7 +229,7 @@ section[id]{scroll-margin-top:150px}@media (min-width:900px){section[id]{scroll-
 .adult-note p{max-width:var(--max);margin:4px auto;font-size:.92rem}
 .adult-note .an-actions{display:flex;flex-wrap:wrap;gap:8px}
 .adult-note .btn{min-height:36px;padding:6px 14px}
-.adult-note .btn.primary{background:var(--adult);border-color:var(--adult);color:#fff}
+.adult-note .btn.primary{background:var(--adult);border-color:var(--adult);color:#1d0a0e}
 html.adult .gen-only{display:none} html:not(.adult) .adult-only{display:none!important}
 table.rl{table-layout:fixed} table.rl th:nth-child(2),table.rl td:nth-child(2){width:4.2em} table.rl th:nth-child(3),table.rl td:nth-child(3){width:34%}
 table.rl td{overflow-wrap:anywhere} table.rl .badge{white-space:normal;line-height:1.3}
@@ -339,3 +339,12 @@ a.cite{text-decoration:underline dotted;text-underline-offset:3px}
 }
 .results mark{padding:0}
 .tvn-foot #tvnShareWrap[hidden]{display:none}
+/* hidden must win over display rules (the 18+ notice used display:flex and could never be dismissed) */
+[hidden]{display:none!important}
+/* a visible focus ring on everything you can tab to */
+a:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+:root[data-theme="dark"] .card .num,:root[data-theme="dark"] .who{color:hsl(var(--h) 60% 70%)}:root[data-theme="dark"] .tree .bloom circle{fill:hsl(var(--h) 45% 78%)}
+/* bigger tap targets on touch screens */
+@media (max-width:959px){.kt-bar .nav a{padding:9px 12px}}
+ul.sparks.all .from{display:inline-block;padding:6px 0;margin-top:0}
+.mspark summary{padding:6px 0}
