@@ -192,6 +192,88 @@
     });
   })();
 
+  /* ---------- water a bud; what's new since your last visit (all kept in this browser) ---------- */
+  var readJSON = function (k, d) { try { var v = JSON.parse(get(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } };
+  var watered = readJSON('kt-watered', {});
+  var toast = function (msg) {
+    var t = document.getElementById('ktToast');
+    if (!t) { t = document.createElement('div'); t.id = 'ktToast'; t.className = 'kt-toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
+    t.textContent = msg; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(function () { t.classList.remove('on'); }, 2600);
+  };
+  var paintWater = function (root) {
+    (root || document).querySelectorAll('.water').forEach(function (btn) {
+      var on = !!watered[btn.getAttribute('data-water')];
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false'); btn.classList.toggle('on', on);
+      var l = btn.querySelector('.wl'); if (l) l.textContent = on ? 'Watered' : 'Water';
+    });
+    document.querySelectorAll('.bloom[data-id]').forEach(function (g) { g.classList.toggle('watered', !!watered[g.getAttribute('data-id')]); });
+  };
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest && e.target.closest('.water'); if (!btn) return;
+    e.preventDefault(); e.stopPropagation();
+    var id = btn.getAttribute('data-water');
+    if (watered[id]) { delete watered[id]; toast('Unwatered.'); }
+    else { watered[id] = { t: btn.getAttribute('data-title'), at: Date.now() }; toast('Watered. You\'ll see it here when it ripens.'); }
+    set('kt-watered', JSON.stringify(watered)); paintWater();
+  });
+  paintWater();
+  if (window.MutationObserver) { var tp = document.getElementById('treePanel'); if (tp) new MutationObserver(function () { paintWater(tp); }).observe(tp, { childList: true, subtree: true }); }
+  var wn = document.getElementById('whatsnew'), fruits = Array.prototype.slice.call(document.querySelectorAll('.tree .fruit[data-id]'));
+  if (wn && fruits.length) {
+    var ids = fruits.map(function (f) { return f.getAttribute('data-id'); });
+    var seen = readJSON('kt-seen', null);
+    var name = function (f) { var t = f.querySelector('title'); return (t ? t.textContent : f.getAttribute('data-id')).replace(/ \(.*$/, ''); };
+    var link = function (f) { return '<a href="' + esc(f.getAttribute('href')) + '">' + esc(name(f)) + '</a>'; };
+    var lines = [];
+    var ripe = fruits.filter(function (f) { return watered[f.getAttribute('data-id')]; });
+    if (ripe.length) {
+      lines.push('<b>A bud you watered has ripened:</b> ' + ripe.map(link).join(', '));
+      ripe.forEach(function (f) { delete watered[f.getAttribute('data-id')]; f.classList.add('is-new'); });
+      set('kt-watered', JSON.stringify(watered));
+    }
+    if (seen && seen.length) {
+      var fresh = fruits.filter(function (f) { return seen.indexOf(f.getAttribute('data-id')) < 0 && ripe.indexOf(f) < 0; });
+      if (fresh.length) {
+        lines.push('<b>' + fresh.length + ' new since your last visit:</b> ' + fresh.slice(0, 4).map(link).join(', ') + (fresh.length > 4 ? ' and ' + (fresh.length - 4) + ' more' : ''));
+        fresh.forEach(function (f) { f.classList.add('is-new'); });
+      }
+    }
+    if (lines.length) { wn.innerHTML = lines.map(function (l) { return '<p>' + l + '</p>'; }).join(''); wn.hidden = false; }
+    set('kt-seen', JSON.stringify(ids));
+  }
+
+  /* ---------- Then vs Now: one old claim a day ---------- */
+  var tvn = document.getElementById('tvn');
+  if (tvn && window.fetch) {
+    var V = { holds: 'Still holds', half: 'Half right', overturned: 'Overturned' };
+    fetch(tvn.getAttribute('data-src')).then(function (r) { return r.json(); }).then(function (d) {
+      var cards = d.cards || []; if (!cards.length) return;
+      var ep = Date.parse(d.epoch + 'T00:00:00'), day = Math.floor((Date.now() - ep) / 864e5);
+      var c = cards[((day % cards.length) + cards.length) % cards.length];
+      var answers = readJSON('kt-tvn', {});
+      document.getElementById('tvnNo').textContent = '#' + c.n;
+      document.getElementById('tvnThen').innerHTML = 'In ' + esc(c.year) + ', <a href="books/' + esc(c.book) + '/">' + esc(c.title) + '</a> (' + esc(c.author) + ') said:';
+      document.getElementById('tvnClaim').textContent = c.claim;
+      var rev = document.getElementById('tvnReveal'), share = document.getElementById('tvnShare');
+      var reveal = function (g) {
+        var right = g === c.v;
+        rev.innerHTML = '<p><b class="v-' + c.v + '">' + (right ? 'You got it: ' : 'Not quite: ') + V[c.v].toLowerCase() + '.</b> ' + esc(c.now) + '</p><p class="muted small">Source: ' + esc(c.src) + (c.cite ? ' · The claim: ' + esc(c.cite) : '') + '</p>';
+        rev.hidden = false;
+        tvn.querySelectorAll('.tvn-btns button').forEach(function (b) { b.disabled = true; b.classList.toggle('picked', b.getAttribute('data-v') === g); b.classList.toggle('answer', b.getAttribute('data-v') === c.v); });
+        share.hidden = false;
+        share.onclick = function () {
+          var txt = 'Then vs Now #' + c.n + ' · The Knowledge Tree\n' + (right ? '✅ ' : '❌ ') + 'In ' + c.year + ': ' + c.claim + '\n' + location.origin + location.pathname;
+          if (navigator.clipboard) navigator.clipboard.writeText(txt).then(function () { toast('Copied. Paste it anywhere.'); }, function () { toast(txt); });
+        };
+      };
+      tvn.querySelectorAll('.tvn-btns button').forEach(function (b) {
+        b.addEventListener('click', function () { var g = b.getAttribute('data-v'); answers[c.id] = g; set('kt-tvn', JSON.stringify(answers)); reveal(g); });
+      });
+      if (answers[c.id]) reveal(answers[c.id]);
+      tvn.hidden = false;
+    }, function () {});
+  }
+
   /* ---------- today's hook line above the tree ---------- */
   var hook = document.getElementById('hook');
   if (hook) {
@@ -276,6 +358,21 @@
     q.addEventListener('input', run);
   }
 
+  /* ---------- page citations land on the passage; margin sparks ---------- */
+  var showPage = function () {
+    var m = /^#p(\d+)$/.exec(location.hash); if (!m) return;
+    var pg = document.getElementById('p' + m[1]); if (!pg) return;
+    var para = pg.closest('p, h3') || pg.parentNode;
+    document.querySelectorAll('.page-hit').forEach(function (x) { x.classList.remove('page-hit'); });
+    para.classList.add('page-hit');
+    para.setAttribute('tabindex', '-1');
+    setTimeout(function () { para.scrollIntoView({ block: 'center' }); try { para.focus({ preventScroll: true }); } catch (e) {} }, 60);
+  };
+  showPage(); window.addEventListener('hashchange', showPage);
+  var wideQ = window.matchMedia ? matchMedia('(min-width: 1240px)') : null;
+  var setMargins = function () { var w = wideQ && wideQ.matches; document.querySelectorAll('.mspark details').forEach(function (d) { if (w) d.setAttribute('open', ''); else d.removeAttribute('open'); }); };
+  if (document.querySelector('.mspark')) { setMargins(); if (wideQ && wideQ.addEventListener) wideQ.addEventListener('change', setMargins); }
+
   /* ---------- chapter reader: text size + listen ---------- */
   var art = document.querySelector('.chaptertext');
   if (art) {
@@ -287,7 +384,7 @@
     var lb = document.querySelector('.listen');
     if (!('speechSynthesis' in window)) { if (lb) lb.hidden = true; }
     else if (lb) {
-      var paras = Array.prototype.slice.call(art.querySelectorAll('p,h3')), at = 0, playing = false;
+      var paras = Array.prototype.slice.call(art.querySelectorAll('p,h3')).filter(function (p) { return !p.closest('.mspark, .scan-notes'); }), at = 0, playing = false;
       var stop = function () { playing = false; speechSynthesis.cancel(); lb.textContent = '▶ Listen'; lb.setAttribute('aria-pressed', 'false'); paras.forEach(function (p) { p.classList.remove('speaking'); }); };
       var speak = function () {
         if (!playing || at >= paras.length) { stop(); return; }
