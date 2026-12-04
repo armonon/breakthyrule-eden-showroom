@@ -2,8 +2,8 @@
  "version": 1,
  "note": "The announcers' script. Edit the text here, then run: node tools/audio/elevenlabs.mjs announcer. Each entry in t is one recorded take; the game picks a different take each time. voices.*.voice is an ElevenLabs voice name or voice id from your account (node tools/audio/elevenlabs.mjs voices lists them).",
  "voices": {
-  "eden": {"label": "EDEN", "voice": "Bill", "direction": "calm, deep, warm, mythic male narrator", "settings": {"stability": 0.55, "similarity_boost": 0.8, "style": 0.25, "speed": 0.94}},
-  "hype": {"label": "ANNOUNCER", "voice": "Bill", "direction": "loud American arena announcer, male, big bravado", "settings": {"stability": 0.25, "similarity_boost": 0.8, "style": 0.85, "speed": 1.04}},
+  "eden": {"label": "EDEN", "voice": "2G4bJODDrfBCKiGwbKQP", "direction": "calm, deep, warm, mythic male narrator", "settings": {"stability": 0.55, "similarity_boost": 0.8, "style": 0.25, "speed": 0.94}},
+  "hype": {"label": "ANNOUNCER", "voice": "UfvhYnQSLHa9yUWeSJNZ", "direction": "loud American arena announcer, male, big bravado", "settings": {"stability": 0.25, "similarity_boost": 0.8, "style": 0.85, "speed": 1.04}},
   "broadcast": {"label": "BROADCAST", "voice": "Alice", "direction": "cool, clear female news and dispatch voice", "settings": {"stability": 0.6, "similarity_boost": 0.8, "style": 0.2, "speed": 1.03}}
  },
  "lines": {
