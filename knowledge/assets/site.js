@@ -242,27 +242,47 @@
     set('kt-seen', JSON.stringify(ids));
   }
 
+  /* ---------- phone menu: one swipeable row; show the current page and drop the fade at the end ---------- */
+  var navRow = document.querySelector('.kt-bar .nav');
+  if (navRow) {
+    var cur = navRow.querySelector('[aria-current]');
+    if (cur && navRow.scrollWidth > navRow.clientWidth) navRow.scrollLeft = Math.max(0, cur.offsetLeft - navRow.clientWidth / 2 + cur.offsetWidth / 2);
+    var navEnd = function () { navRow.classList.toggle('at-end', navRow.scrollLeft + navRow.clientWidth >= navRow.scrollWidth - 4); };
+    navRow.addEventListener('scroll', navEnd, { passive: true }); window.addEventListener('resize', navEnd); navEnd();
+  }
+
   /* ---------- Then vs Now: one old claim a day ---------- */
+  // days since card #1 went up (never negative, so a visitor whose clock is a day behind still gets #1)
+  function tvnDay(d) { return Math.max(0, Math.floor((Date.now() - Date.parse(d.epoch + 'T00:00:00')) / 864e5)); }
+  var tvnList = document.getElementById('tvnList');
+  if (tvnList && window.fetch) {
+    fetch(tvnList.getAttribute('data-src')).then(function (r) { return r.json(); }).then(function (d) {
+      var n = (d.cards || []).length, day = tvnDay(d); if (!n || day >= n) return;
+      var later = 0;
+      tvnList.querySelectorAll('.tvn-row').forEach(function (li) { if (+li.getAttribute('data-n') > day + 1) { li.hidden = true; later++; } });
+      var more = document.getElementById('tvnMore');
+      if (later) { more.textContent = later + ' more card' + (later > 1 ? 's' : '') + ' to come, one a day.'; more.hidden = false; }
+    }, function () {});
+  }
   var tvn = document.getElementById('tvn');
   if (tvn && window.fetch) {
     var V = { holds: 'Still holds', half: 'Half right', overturned: 'Overturned' };
     fetch(tvn.getAttribute('data-src')).then(function (r) { return r.json(); }).then(function (d) {
       var cards = d.cards || []; if (!cards.length) return;
-      var ep = Date.parse(d.epoch + 'T00:00:00'), day = Math.floor((Date.now() - ep) / 864e5);
-      var c = cards[((day % cards.length) + cards.length) % cards.length];
+      var c = cards[tvnDay(d) % cards.length];
       var answers = readJSON('kt-tvn', {});
       document.getElementById('tvnNo').textContent = '#' + c.n;
-      document.getElementById('tvnThen').innerHTML = 'In ' + esc(c.year) + ', <a href="books/' + esc(c.book) + '/">' + esc(c.title) + '</a> (' + esc(c.author) + ') said:';
+      document.getElementById('tvnThen').innerHTML = '<a href="books/' + esc(c.book) + '/">' + esc(c.title) + '</a> (' + esc(c.author) + ', ' + esc(c.year) + ' edition) says:';
       document.getElementById('tvnClaim').textContent = c.claim;
-      var rev = document.getElementById('tvnReveal'), share = document.getElementById('tvnShare');
+      var rev = document.getElementById('tvnReveal'), share = document.getElementById('tvnShare'), shareWrap = document.getElementById('tvnShareWrap');
       var reveal = function (g) {
         var right = g === c.v;
         rev.innerHTML = '<p><b class="v-' + c.v + '">' + (right ? 'You got it: ' : 'Not quite: ') + V[c.v].toLowerCase() + '.</b> ' + esc(c.now) + '</p><p class="muted small">Source: ' + esc(c.src) + (c.cite ? ' · The claim: ' + esc(c.cite) : '') + '</p>';
         rev.hidden = false;
         tvn.querySelectorAll('.tvn-btns button').forEach(function (b) { b.disabled = true; b.classList.toggle('picked', b.getAttribute('data-v') === g); b.classList.toggle('answer', b.getAttribute('data-v') === c.v); });
-        share.hidden = false;
+        shareWrap.hidden = false;
         share.onclick = function () {
-          var txt = 'Then vs Now #' + c.n + ' · The Knowledge Tree\n' + (right ? '✅ ' : '❌ ') + 'In ' + c.year + ': ' + c.claim + '\n' + location.origin + location.pathname;
+          var txt = 'Then vs Now #' + c.n + ' · The Knowledge Tree\n' + (right ? '✅ ' : '❌ ') + c.title + ' (' + c.year + '): ' + c.claim + '\n' + location.origin + location.pathname;
           if (navigator.clipboard) navigator.clipboard.writeText(txt).then(function () { toast('Copied. Paste it anywhere.'); }, function () { toast(txt); });
         };
       };
@@ -347,9 +367,12 @@
         html += g.slice(0, k === 'Book' || k === 'Branch' ? 30 : 15).map(function (h) {
           var d = h.d, s = d.x, at = -1;
           terms.forEach(function (t) { var i = s.toLowerCase().indexOf(t); if (at < 0 && i >= 0) at = i; });
-          var snip = at >= 0 ? s.slice(Math.max(0, at - 70), at + 130) : s.slice(0, 160);
+          var a0 = at >= 0 ? Math.max(0, at - 70) : 0, a1 = at >= 0 ? at + 130 : 160;
+          if (a0) { var sp = s.indexOf(' ', a0); if (sp > 0 && sp < at) a0 = sp + 1; }  // start and end on whole words
+          if (a1 < s.length) { var sp2 = s.lastIndexOf(' ', a1); if (sp2 > a0) a1 = sp2; }
+          var snip = (a0 ? '…' : '') + (a1 < s.length ? s.slice(a0, a1).replace(/[\s,;:]+$/, '') + '…' : s.slice(a0));
           return '<li><a href="' + esc(d.u) + '">' + mark(d.t, terms) + '</a>' + (d.a && k !== 'Branch' ? ' <span class="k">' + esc(d.a) + '</span>' : '') +
-            (snip ? '<br><span class="muted">…' + mark(snip, terms) + '…</span>' : '') + '</li>';
+            (s ? '<br><span class="muted">' + mark(snip, terms) + '</span>' : '') + '</li>';
         }).join('');
       });
       out.innerHTML = html || '<li class="muted">Nothing found. Try another word.</li>';

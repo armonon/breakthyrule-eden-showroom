@@ -329,3 +329,13 @@ a.cite{text-decoration:underline dotted;text-underline-offset:3px}
 .linkish{background:none;border:0;padding:0;color:var(--accent);font:inherit;text-decoration:underline;cursor:pointer}
 .tvn-list{list-style:none;padding:0}.tvn-row{padding:14px 0;border-bottom:1px solid var(--line)}
 .tvn-row .tvn-claim{font-size:1.05rem;margin-bottom:6px}
+
+/* Dec 2026 polish: one-row swipeable menu on phones and tablets (it wrapped to two or three rows) */
+@media (max-width:959px){
+  .kt-bar .nav{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-padding:0 24px;padding-right:28px;
+    -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
+  .kt-bar .nav.at-end{-webkit-mask-image:none;mask-image:none}
+  section[id]{scroll-margin-top:118px}
+}
+.results mark{padding:0}
+.tvn-foot #tvnShareWrap[hidden]{display:none}
