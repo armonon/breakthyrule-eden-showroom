@@ -65,7 +65,7 @@
    {id:'zealot',name:'ZEALOT',kind:'9MM COMPACT',file:'makarov.glb',points:{muzzle:[0,.078,-.13],sight:[0,.09,-.06]},stats:{interval:.1}},
    {id:'serpent',name:'SERPENT',kind:'9MM MACHINE PISTOL',file:'tec9.glb',points:{muzzle:[0,.058,-.26],sight:[0,.09,-.06]},stats:{interval:.085}},
    // The vintage 80s guns (build: a model made from primitives in combat-arms.js; shot: their own recorded sound).
-   {id:'goliath',name:'GOLIATH',kind:'.357 REVOLVER',build:'revolver',points:{muzzle:[0,.075,-.2],sight:[0,.097,-.06]},stats:{interval:.3,mag:6,power:1.7,shot:'vice-revolver'}}
+   {id:'goliath',name:'GOLIATH',kind:'.357 REVOLVER',file:'revolver357.glb',place:{pos:[0,-.02,.07]},points:{muzzle:[0,.072,-.235],sight:[0,.098,-.06]},stats:{interval:.3,mag:6,power:1.7,shot:'vice-revolver'}}
   ],
   smg:[
    {id:'choir',name:'CHOIR',kind:'9MM SMG',file:'mp5.glb',points:{muzzle:[0,.13,-.375],sight:[0,.193,-.125]},stats:{interval:.075,rec:{z:.38,x:1.1,yaw:.025,pitch:.012}}},
@@ -89,13 +89,13 @@
   ],
   pump:[
    {id:'lament',name:'LAMENT',kind:'12GA PUMP',file:'shotgun870.glb',points:{muzzle:[0,.098,-.715],sight:[0,.115,-.125]},stats:{interval:.22}},
-   {id:'wrath',name:'WRATH',kind:'12GA SAWED-OFF',build:'sawedoff',points:{muzzle:[0,.11,-.41],sight:[0,.128,-.125]},stats:{interval:.2,power:1.2,hip:.07,shot:'vice-shotgun-film'},left:[-.04,.048,-.25]}
+   {id:'wrath',name:'WRATH',kind:'12GA SAWED-OFF',file:'doublebarrel.glb',place:{pos:[.0115,.09,-.05]},metal:1,points:{muzzle:[0,.11,-.255],sight:[0,.137,-.125]},stats:{interval:.2,power:1.2,hip:.07,shot:'vice-shotgun-film'},left:[-.04,.085,-.15]}
   ],
   // Other things to swing, in the axe's slot (power: the player's damage against the axe's; own sounds).
   axe:[
-   {id:'jawbone',name:'JAWBONE',kind:'BASEBALL BAT',build:'bat',blade:[0,.55,.06],stats:{power:.9,hitSnd:'vice-bat-hit'}},
+   {id:'jawbone',name:'JAWBONE',kind:'BASEBALL BAT',file:'baseball_bat/baseball_bat_1k.gltf',place:{pos:[0,.17,.06]},metal:1,rough:0,blade:[0,.62,.06],stats:{power:.9,hitSnd:'vice-bat-hit'}},
    {id:'rod',name:'ROD',kind:'GOLF CLUB',build:'golf',blade:[0,.68,.1],stats:{power:.8,swingSnd:'vice-golf-swing'}},
-   {id:'harvest',name:'HARVEST',kind:'CHAINSAW',build:'chainsaw',blade:[0,.25,-.22],stats:{power:1.6,swingSnd:'vice-chainsaw',swingCool:3.4}}
+   {id:'harvest',name:'HARVEST',kind:'CHAINSAW',file:'chainsaw.glb',place:{rot:[.72,0,0],pos:[0,.0575,-.036]},metal:1,blade:[0,.36,-.37],stats:{power:1.6,swingSnd:'vice-chainsaw',swingCool:3.4}}
   ]
  };
  const VARIANT_STATS=['name','kind','interval','rec','hip','aim','scope','zoom','mag','power','shot','slice','swingSnd','hitSnd','swingCool'];

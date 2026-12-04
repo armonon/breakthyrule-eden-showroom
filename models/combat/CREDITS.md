@@ -9,6 +9,10 @@
 | `hatchet/` | [Hatchet](https://polyhaven.com/a/hatchet), 1k glTF | Poly Haven | CC0 |
 | `variants/1911.glb`, `variants/tec9.glb`, `variants/mp5.glb`, `variants/mac10.glb`, `variants/m14.glb`, `variants/m700.glb`, `variants/leveraction.glb` | [Free Classic Weapons Pack](https://stein-indie.itch.io/classic-weapons-pack) v1.2 | Stein Games | CC0 |
 | `variants/luger.glb`, `variants/makarov.glb`, `variants/greasegun.glb`, `variants/suomi.glb`, `variants/m4a1.glb`, `variants/shotgun870.glb`, `variants/fraggrenade.glb`, `variants/pipebomb.glb` | [Free CC0 Guns & Explosives Pack](https://3dmodelscc0.itch.io/free-cc0-guns-explosives-pack) | 3DModelsCC0 | CC0 |
+| `variants/baseball_bat/` | [Baseball Bat](https://polyhaven.com/a/baseball_bat), 1k glTF | Enrique Martín, Poly Haven | CC0 |
+| `variants/revolver357.glb` | [Revolver Game Asset](https://opengameart.org/content/revolver-game-asset) | loafbrr1 (TheLoafbrr) | CC0 |
+| `variants/chainsaw.glb` | [Chainsaw](https://opengameart.org/content/chainsaw-1) | loafbrr1 (TheLoafbrr) | CC0 |
+| `variants/doublebarrel.glb` | [Double Barrel Shotgun](https://opengameart.org/content/double-barrel-shotgun) | jean-pfp | CC0 |
 
 The arms, pistol and shotgun GLBs are the first-person conversions published in
 [vvanghelue/mini-cry](https://github.com/vvanghelue/mini-cry) (`public/models/fp`): re-oriented into
@@ -17,7 +21,9 @@ generated in code (`combat.js`).
 
 The `variants/` guns were converted for Break Thy Rule: textures resized to 1024 px and packed for glTF, rigs
 removed, and each gun turned and moved into weapon space so its grip sits where its class's hands go
-(`VARIANTS` in `combat.js` lists their muzzle and sight points).
+(`VARIANTS` in `combat.js` lists their muzzle and sight points). The revolver, chainsaw and double barrel were
+converted with Blender (rig, animations and spare parts removed, turned to face −Z, textures at 1024 px) and are
+put in the hand by each variant's `place` in `combat.js`.
 
 ## Microsoft Rocketbox: MIT License
 
