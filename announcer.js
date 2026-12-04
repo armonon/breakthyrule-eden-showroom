@@ -94,7 +94,9 @@
  function say(ids,{priority=1,cool=0,delay=0,ttl=3.5,group=null}={}){
   if(off||muted()||document.hidden)return false;
   ids=[].concat(ids).filter(Boolean);if(!ids.length)return false;
-  if(!script){load().then(ok=>ok&&say(ids,{priority,cool,delay,ttl,group}));return false;}
+  // Before the script has loaded only the load is started: callers that poll (the welcome) ask again, and a line
+  // asked for several times while loading must not be spoken several times.
+  if(!script){load();return false;}
   ids=ids.filter(has);if(!ids.length)return false;
   const t=now(),key=ids[0];if(cool&&t-(lastSaid.get(key)??-1e9)<cool)return false;
   if(!draft){const c=audio();if(!c||c.state!=='running')return false;}
