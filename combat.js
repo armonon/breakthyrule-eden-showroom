@@ -63,13 +63,16 @@
    {id:'elder',name:'ELDER',kind:'.45 PISTOL',file:'1911.glb',points:{muzzle:[0,.07,-.18],sight:[0,.09,-.06]},stats:{interval:.14}},
    {id:'pilgrim',name:'PILGRIM',kind:'9MM TOGGLE PISTOL',file:'luger.glb',points:{muzzle:[0,.078,-.18],sight:[0,.09,-.06]},stats:{interval:.12}},
    {id:'zealot',name:'ZEALOT',kind:'9MM COMPACT',file:'makarov.glb',points:{muzzle:[0,.078,-.13],sight:[0,.09,-.06]},stats:{interval:.1}},
-   {id:'serpent',name:'SERPENT',kind:'9MM MACHINE PISTOL',file:'tec9.glb',points:{muzzle:[0,.058,-.26],sight:[0,.09,-.06]},stats:{interval:.085}}
+   {id:'serpent',name:'SERPENT',kind:'9MM MACHINE PISTOL',file:'tec9.glb',points:{muzzle:[0,.058,-.26],sight:[0,.09,-.06]},stats:{interval:.085}},
+   // The vintage 80s guns (build: a model made from primitives in combat-arms.js; shot: their own recorded sound).
+   {id:'goliath',name:'GOLIATH',kind:'.357 REVOLVER',build:'revolver',points:{muzzle:[0,.075,-.2],sight:[0,.097,-.06]},stats:{interval:.3,mag:6,power:1.7,shot:'vice-revolver'}}
   ],
   smg:[
    {id:'choir',name:'CHOIR',kind:'9MM SMG',file:'mp5.glb',points:{muzzle:[0,.13,-.375],sight:[0,.193,-.125]},stats:{interval:.075,rec:{z:.38,x:1.1,yaw:.025,pitch:.012}}},
    {id:'locust',name:'LOCUST',kind:'.45 MACHINE PISTOL',file:'mac10.glb',points:{muzzle:[0,.111,-.175],sight:[0,.155,-.125]},stats:{interval:.05,hip:.06,rec:{z:.55,x:1.6,yaw:.045,pitch:.018}},left:[-.03,.0,-.12]},
    {id:'brazen',name:'BRAZEN',kind:'.45 GREASE GUN',file:'greasegun.glb',points:{muzzle:[0,.146,-.485],sight:[0,.2,-.125]},stats:{interval:.1,rec:{z:.4,x:1.1,yaw:.02,pitch:.012}}},
-   {id:'shepherd',name:'SHEPHERD',kind:'9MM DRUM SMG',file:'suomi.glb',points:{muzzle:[0,.133,-.515],sight:[0,.165,-.125]},stats:{interval:.06}}
+   {id:'shepherd',name:'SHEPHERD',kind:'9MM DRUM SMG',file:'suomi.glb',points:{muzzle:[0,.133,-.515],sight:[0,.165,-.125]},stats:{interval:.06}},
+   {id:'legion',name:'LEGION',kind:'9MM UZI',build:'uzi',points:{muzzle:[0,.13,-.235],sight:[0,.172,-.125]},stats:{interval:.075,hip:.055,shot:'vice-uzi-burst',slice:.16,rec:{z:.42,x:1.25,yaw:.035,pitch:.014}},left:[-.03,-.04,.055]}
   ],
   rifle:[
    {id:'vigil',name:'VIGIL',kind:'5.56 CARBINE',file:'m4a1.glb',points:{muzzle:[0,.093,-.62],sight:[0,.155,-.125]},stats:{interval:.085,rec:{z:.6,x:1.7,yaw:.03,pitch:.018}}},
@@ -85,10 +88,17 @@
    {id:'pipe',name:'JERICHO',kind:'PIPE BOMB',file:'pipebomb.glb',fuse:3.2,radius:9.5,dmg:165,speed:9,bounce:.25}
   ],
   pump:[
-   {id:'lament',name:'LAMENT',kind:'12GA PUMP',file:'shotgun870.glb',points:{muzzle:[0,.098,-.715],sight:[0,.115,-.125]},stats:{interval:.22}}
+   {id:'lament',name:'LAMENT',kind:'12GA PUMP',file:'shotgun870.glb',points:{muzzle:[0,.098,-.715],sight:[0,.115,-.125]},stats:{interval:.22}},
+   {id:'wrath',name:'WRATH',kind:'12GA SAWED-OFF',build:'sawedoff',points:{muzzle:[0,.11,-.41],sight:[0,.128,-.125]},stats:{interval:.2,power:1.2,hip:.07,shot:'vice-shotgun-film'},left:[-.04,.048,-.25]}
+  ],
+  // Other things to swing, in the axe's slot (power: the player's damage against the axe's; own sounds).
+  axe:[
+   {id:'jawbone',name:'JAWBONE',kind:'BASEBALL BAT',build:'bat',blade:[0,.55,.06],stats:{power:.9,hitSnd:'vice-bat-hit'}},
+   {id:'rod',name:'ROD',kind:'GOLF CLUB',build:'golf',blade:[0,.68,.1],stats:{power:.8,swingSnd:'vice-golf-swing'}},
+   {id:'harvest',name:'HARVEST',kind:'CHAINSAW',build:'chainsaw',blade:[0,.25,-.22],stats:{power:1.6,swingSnd:'vice-chainsaw',swingCool:3.4}}
   ]
  };
- const VARIANT_STATS=['name','kind','interval','rec','hip','aim','scope','zoom'];
+ const VARIANT_STATS=['name','kind','interval','rec','hip','aim','scope','zoom','mag','power','shot','slice','swingSnd','hitSnd','swingCool'];
  const BASE_STATS=Object.fromEntries(WEAPONS.map(w=>[w.id,Object.fromEntries(VARIANT_STATS.map(k=>[k,w[k]]))]));
  const variantOfSpec=(id,vid)=>vid&&VARIANTS[id]?.find(v=>v.id===vid)||null;
 
@@ -393,12 +403,14 @@
    variants[id]=v?v.id:null;
    for(const k of VARIANT_STATS){if(b[k]===undefined)delete W[k];else W[k]=b[k];}
    if(v)Object.assign(W,v.stats||{},{name:v.name,kind:v.kind});
+   if(W.mag&&state[id])state[id].ammo=Math.min(state[id].ammo,W.mag);
+   window.btrSfx?.warm?.([W.shot,W.swingSnd,W.hitSnd].filter(Boolean));
    hud?.update();
    if(id==='c4'){heldThrowable(v);return;}
    const R=armsRig;if(!R||!baseGuns[id])return;
    const G=R.grips[id];if(G){baseGrips[id]=baseGrips[id]||G.left;G.left=v?.left&&G.left?{...baseGrips[id],pos:v.left}:baseGrips[id];}
    if(!v){wireGun(id,baseGuns[id]);return;}
-   R.loadVariant(id,v).then(gun=>{if(variants[id]===v.id)wireGun(id,gun);requestFrame();}).catch(e=>{console.warn('Variant model unavailable',v.file,e);});
+   R.loadVariant(id,v).then(gun=>{if(variants[id]===v.id)wireGun(id,gun);requestFrame();}).catch(e=>{console.warn('Variant model unavailable',v.file||v.build,e);});
   }
   // Grenade models (variants of the C4 slot), centred on the hand's hold point; one copy in the hand, clones thrown.
   const throwableModels={};
@@ -1283,7 +1295,7 @@
   function fire(){
    const w=current,s=state[w.id];
    if(w.id==='fists'){punch(false);return;}
-   if(w.id==='axe'){if(s.action)return;const heavy=inWindow();startAction('swing',meleeMove(heavy?'cleave':'chop').recover,{heavy,hit:false});sfx.whoosh(heavy);meleeLunge(heavy?'cleave':'chop');s.focus=0;s.windowT=0;return;}
+   if(w.id==='axe'){if(s.action)return;const heavy=inWindow();startAction('swing',meleeMove(heavy?'cleave':'chop').recover,{heavy,hit:false});sfx.whoosh(heavy);swingVoice();meleeLunge(heavy?'cleave':'chop');s.focus=0;s.windowT=0;return;}
    if(w.id==='c4'){if(s.action)return;if(throwCharge()){startAction('throw',.55);}return;}
    if(w.id==='rocket'){fireRocket(w,s);return;}
    if(s.action?.name==='reload'&&w.id==='pump'){s.action.cancel=true;return;}
@@ -1309,7 +1321,7 @@
     const range=w.range||160,fl=flight(origin,dir,range,w,gift==='laser'),h=fl.h,ch=fl.ch,showTracer=gift==='laser'&&i<(w.id==='pump'?3:1)||i===0&&(BF.tracerEvery[w.id]??1)>0&&shotCount%(BF.tracerEvery[w.id]||1)===0||w.id==='pump'&&i<2;
     // A round with a long way to go lands when it gets there (and has dropped on the way).
     const land=()=>{
-    if(ch){stats[ch.head?'headHits':'bodyHits']++;const dmg=w.dmg*refineMult(w.id)*(isTrue?1.25:1)*(ch.head?(w.id==='sniper'?2.5:1.8):1)*(w.id==='pump'?clamp(1.25-ch.distance/30,.35,1.1):1)*falloff(w.id,fl.distance);if(gift==='explosive'&&i===0)burst(ch.point.clone(),ch.c||null,dir);const r=ch.apply(dmg,{head:ch.head,isTrue,weapon:w.id,...(gift==='explosive'?{nonlethal:true}:{})});if(r?.killed)stats.kills++;bloodPuff(ch.point,dir);hud.hitmarker(isTrue||ch.head,r?.killed,ch.head);
+    if(ch){stats[ch.head?'headHits':'bodyHits']++;const dmg=w.dmg*(w.power||1)*refineMult(w.id)*(isTrue?1.25:1)*(ch.head?(w.id==='sniper'?2.5:1.8):1)*(w.id==='pump'?clamp(1.25-ch.distance/30,.35,1.1):1)*falloff(w.id,fl.distance);if(gift==='explosive'&&i===0)burst(ch.point.clone(),ch.c||null,dir);const r=ch.apply(dmg,{head:ch.head,isTrue,weapon:w.id,...(gift==='explosive'?{nonlethal:true}:{})});if(r?.killed)stats.kills++;bloodPuff(ch.point,dir);hud.hitmarker(isTrue||ch.head,r?.killed,ch.head);
      // The body answers: a meaty impact, a hit tick, and a grunt or a scream (one voice per shot, pellets included).
      if(!voiced){voiced=true;sfx.flesh(ch.point,ch.head,r?.killed);sfx.hitTick(ch.head,r?.killed);const v=voiceOf(ch.c);if(r?.killed)sfx.scream(ch.point,v,ch.c?.kind);else if(!ch.c||lastTime-(lastPain.get(ch.c)??-9)>.4){sfx.pain(ch.point,v,dmg,ch.c?.kind);if(ch.c)lastPain.set(ch.c,lastTime);}}if(r?.killed){state.hitStop=.06;o.hitStop?.(70);look.shake=Math.max(look.shake,.2);}else if(ch.head)o.hitStop?.(28);return;}
     if(h){impact(h,fl.dir,(w.id==='pump'?.45:1)*(isTrue?2:1),isTrue);if(gift==='explosive'&&i===0)burst(h.point.clone().addScaledVector(fl.dir,-.15));}};
@@ -1322,7 +1334,7 @@
    state.flash=1;state.flashVariant=Math.floor(Math.random()*(tx.flashes?.length||1));state.flashRot=rand(0,TAU);state.flashScale=rand(.85,1.2);flashLight.position.copy(muzzleWorld);o.onMuzzleFlash?.(w.id);
    for(let i=0;i<(w.id==='pump'?2:1);i++)spawnFlip('wisp',{pos:muzzleWorld.clone().addScaledVector(forward,.05+i*.08),size:[w.id==='pump'?.22:.14,w.id==='pump'?.75:.45],life:rand(1.1,1.6),loop:28,start:rand(0,63),fadeIn:.06,alpha:w.id==='pump'?.5:.38,vel:forward.clone().multiplyScalar(rand(.5,1.2)).add(new T.Vector3(0,.12,0)),rise:.18,drag:1.6,spin:rand(-.4,.4),tint:0xd9d4cb});
    barrelShot(w.id);
-   (sfx[w.snd||w.id]||sfx.pistol)(isTrue);sfx.weight(w.id);
+   if(!(w.shot&&window.btrSfx?.(w.shot,{gain:.95,slice:w.slice||0})))(sfx[w.snd||w.id]||sfx.pistol)(isTrue);sfx.weight(w.id);
    // Recoil
    const recovery=RECOIL_RECOVERY[w.id]||RECOIL_RECOVERY.pistol;look.kickPitch.k=recovery[0];look.kickPitch.d=recovery[1];look.kickYaw.k=recovery[0]*1.15;look.kickYaw.d=recovery[1];look.fovPulse=Math.max(look.fovPulse||0,recovery[2]);
    const rec=w.rec||(w.id==='pump'?{z:1.7,x:4.6,yaw:.035,pitch:.06}:{z:1.1,x:3.2,yaw:.012,pitch:.022});
@@ -1564,7 +1576,7 @@
   function bash(heavy=false){
    cancelInspect();
    if(!current||!o.canAct())return;const s=state[current.id];
-   if(current.id==='axe'){if(!s.action){startAction('swing',meleeMove('cleave').recover,{heavy:true,hit:false});sfx.whoosh(true);meleeLunge('cleave');}return;}
+   if(current.id==='axe'){if(!s.action){startAction('swing',meleeMove('cleave').recover,{heavy:true,hit:false});sfx.whoosh(true);swingVoice();meleeLunge('cleave');}return;}
    if(current.id==='fists'){punch(true);return;}
    const move=meleeMove(heavy?'slam':'bash');
    // Input buffer: a press in the last 0.35 s of the previous blow's recovery is held and thrown the moment it can be,
@@ -1588,9 +1600,12 @@
    const h=worldHits(origin,f,move.reach-.3);if(h){impact(h,f,move.tier==='heavy'?2.2:1.4,false);sfx.wood(h.point,.8);look.shake=Math.max(look.shake,.16);state.hitStop=.05;root.EdenMelee?.combo.reset();return true;}
    root.EdenMelee?.whiff();return false;
   }
+  // What is swung in the axe's slot may have a voice of its own (a chainsaw revs, not on every swing).
+  let swingVoiceAt=-9;
+  function swingVoice(){const W=WEAPONS[2];if(!W.swingSnd)return;if(W.swingCool&&lastTime-swingVoiceAt<W.swingCool)return;swingVoiceAt=lastTime;window.btrSfx?.(W.swingSnd,{gain:.6});}
   function meleeHit(heavy){
    const origin=lensPosition(new T.Vector3()),f=aimForward(),r=aimRight();
-   for(const off of [0,-.2,.2]){const d=f.clone().addScaledVector(r,off).normalize();const move=meleeMove(heavy?'cleave':'chop');const ch=o.shotHook?.(origin,d,move.reach,{weapon:'axe',player:true});if(ch){const boost=meleeBoost(move);const res=ch.apply(move.damage*boost.scale*(ch.head?1.4:1),{head:ch.head,isTrue:heavy,weapon:'axe',melee:true,tier:move.tier,knockdown:move.knockdown||boost.finisher,finisher:boost.finisher,dir:f.clone().setY(0).normalize()});bloodPuff(ch.point,d);hud.hitmarker(heavy,res?.killed);state.hitStop=.07;meleeLand(move,res?.killed,boost);anim.posZ.kick(1.2);sfx.wood(ch.point,.7);return;}}
+   for(const off of [0,-.2,.2]){const d=f.clone().addScaledVector(r,off).normalize();const move=meleeMove(heavy?'cleave':'chop');const ch=o.shotHook?.(origin,d,move.reach,{weapon:'axe',player:true});if(ch){const boost=meleeBoost(move);if(WEAPONS[2].hitSnd)window.btrSfx?.(WEAPONS[2].hitSnd,{pos:ch.point,gain:.9});const res=ch.apply(move.damage*(WEAPONS[2].power||1)*boost.scale*(ch.head?1.4:1),{head:ch.head,isTrue:heavy,weapon:'axe',melee:true,tier:move.tier,knockdown:move.knockdown||boost.finisher,finisher:boost.finisher,dir:f.clone().setY(0).normalize()});bloodPuff(ch.point,d);hud.hitmarker(heavy,res?.killed);state.hitStop=.07;meleeLand(move,res?.killed,boost);anim.posZ.kick(1.2);sfx.wood(ch.point,.7);return;}}
    let hit=null;for(const off of [0,-.18,.18,-.35,.35]){const d=f.clone().addScaledVector(r,off).normalize();const h=worldHits(origin,d,2.1);if(h&&(!hit||targetOf(h.object)&&!targetOf(hit.object)))hit=h;if(hit&&targetOf(hit.object))break;}
    if(!hit){root.EdenMelee?.whiff();return;}
    const t=impact(hit,f,heavy?3.2:1.6,heavy);
@@ -1611,7 +1626,7 @@
   // its finisher without this file's own hit test, 'bash' the bash kick for a punch thrown with a gun in hand.
   function heldInput(input){
    const r=o.heldStrike?.(input,current?.id==='fists'?null:current?.id||null);if(!r)return false;
-   if(r==='swing'&&current?.id==='axe'){if(!state.axe.action){startAction('swing',meleeMove('cleave').recover,{heavy:true,hit:true});sfx.whoosh(true);}}
+   if(r==='swing'&&current?.id==='axe'){if(!state.axe.action){startAction('swing',meleeMove('cleave').recover,{heavy:true,hit:true});sfx.whoosh(true);swingVoice();}}
    else if(r==='bash'){anim.posZ.kick(-5);anim.rotX.kick(-8);anim.rotY.kick(5);anim.rotZ.kick(-3);look.kickPitch.kick(-.5);}
    requestFrame();return true;
   }
@@ -2033,7 +2048,7 @@
     for(const id in VARIANTS)applyVariant(id,a.variants?.[id]||null);
     for(const w of WEAPONS){state[w.id]={...state[w.id],ammo:a.loaded?.[w.id]??0,chamber:true,action:null,lockedBack:false};}
     if(current&&!arsenal.owned.has(current.id)){const first=arsenal.slots()[0];if(first)equip(first);else holster();}hud.update();},
-   give(id,loaded,variant){build();if(!arsenal)return false;const W=WEAPONS.find(x=>x.id===id);if(!W)return false;const had=arsenal.owned.has(id);arsenal.owned.add(id);if(!had&&VARIANTS[id])applyVariant(id,variant||null);if(!had)state[id]={...state[id],ammo:loaded??W.mag,chamber:true,action:null,lockedBack:false};hud.update();return !had;},
+   give(id,loaded,variant){build();if(!arsenal)return false;const W=WEAPONS.find(x=>x.id===id);if(!W)return false;const had=arsenal.owned.has(id);arsenal.owned.add(id);if(!had&&VARIANTS[id])applyVariant(id,variant||null);if(!had)state[id]={...state[id],ammo:W.mag?Math.min(loaded??W.mag,W.mag):loaded??W.mag,chamber:true,action:null,lockedBack:false};hud.update();return !had;},
    drop(id){if(!arsenal)return 0;const ammo=state[id]?.ammo||0;arsenal.owned.delete(id);if(current?.id===id){const n=arsenal.slots()[0];if(n)equip(n);else holster();}hud.update();return ammo;},
    addAmmo(type,n){if(!arsenal)return;arsenal.reserve[type]=(arsenal.reserve[type]||0)+n;hud.update();},
    grenades:()=>arsenal?arsenal.reserve.frag||0:0,

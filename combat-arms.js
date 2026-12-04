@@ -281,11 +281,51 @@
   // Variant guns (models/combat/variants, CC0, see models/combat/CREDITS.md), already in weapon space.
   // v: {file, points:{muzzle, sight, ejector?}, metal?, rough?}. Pistols get a slide group (meshes named Slide*),
   // pumps a fore-end group (meshes named *Fore*), so the class's actions and grips keep working.
+  // Variants without a scan (v.build): the vintage 80s weapons, made from primitives in weapon space (-Z forward, the
+  // firing hand where the class's grip expects it; melee: the handle up +Y through the hand, the working end toward +Z).
+  function buildVariant(kind){
+   const g=new T.Group();g.name=kind;const base=env?{envMap:env}:{};
+   const mat=(color,metalness,roughness)=>new T.MeshStandardMaterial({...base,color,metalness,roughness});
+   const steel=mat(0x2a2c2f,.85,.38),blued=mat(0x15171b,.9,.3),bright=mat(0x9a9da0,.95,.25),wood=mat(0x5a3418,.05,.6),ash=mat(0xb98a52,.02,.55),rubber=mat(0x141414,0,.9),red=mat(0x9c1f14,.3,.5),brass=mat(0xb08a3a,.9,.3);
+   const add=(geo,m,pos,rot,name)=>{const x=new T.Mesh(geo,m);x.position.fromArray(pos);if(rot)x.rotation.set(...rot);if(name)x.name=name;x.castShadow=false;x.frustumCulled=false;g.add(x);return x;};
+   const box=(w,h,d,m,pos,rot,name)=>add(new T.BoxGeometry(w,h,d),m,pos,rot,name),along=[Math.PI/2,0,0];
+   const cyl=(r1,r2,len,m,pos,rot,name)=>add(new T.CylinderGeometry(r1,r2,len,20),m,pos,rot,name);
+   if(kind==='revolver'){
+    box(.03,.1,.042,wood,[0,-.035,.062],[.3,0,0]);box(.024,.052,.1,blued,[0,.045,.0]);box(.02,.02,.05,blued,[0,.082,.02]);
+    cyl(.0245,.0245,.046,bright,[0,.058,-.03],along);for(let i=0;i<6;i++){const a=i/6*Math.PI*2;cyl(.0062,.0062,.047,blued,[Math.cos(a)*.0215,.058+Math.sin(a)*.0215,-.03],along);}
+    cyl(.0095,.0095,.15,blued,[0,.075,-.125],along);box(.012,.016,.13,blued,[0,.058,-.118]);box(.004,.012,.014,blued,[0,.09,-.19]);box(.012,.008,.012,blued,[0,.094,.03]);
+    box(.008,.02,.012,blued,[0,.088,.052],[-.5,0,0]);add(new T.TorusGeometry(.019,.003,8,18,Math.PI),blued,[0,.02,-.02],[0,Math.PI/2,Math.PI]);box(.004,.018,.006,bright,[0,.012,-.018],[.3,0,0]);
+   }else if(kind==='uzi'){
+    box(.04,.056,.25,blued,[0,.13,-.03]);box(.034,.004,.2,steel,[0,.16,-.03]);cyl(.012,.012,.03,steel,[0,.13,-.17],along);cyl(.0075,.0075,.055,blued,[0,.13,-.205],along);
+    box(.032,.12,.044,rubber,[0,.045,.063]);box(.023,.13,.032,steel,[0,-.07,.063]);box(.014,.012,.02,steel,[0,.168,-.02]);
+    box(.004,.016,.01,blued,[0,.166,-.12]);box(.014,.016,.006,blued,[0,.166,.07]);add(new T.TorusGeometry(.02,.003,8,18,Math.PI),blued,[0,.1,.02],[0,Math.PI/2,Math.PI]);box(.004,.016,.006,bright,[0,.092,.03],[.3,0,0]);
+    for(const x of [-.023,.023])box(.004,.006,.2,steel,[x,.115,.02]);box(.05,.03,.008,steel,[0,.115,.12]);
+   }else if(kind==='sawedoff'){
+    box(.042,.062,.2,blued,[0,.095,.03]);box(.036,.1,.062,wood,[0,.04,.175],[.55,0,0]);
+    cyl(.0125,.0125,.34,blued,[0,.11,-.24],along);cyl(.011,.011,.3,blued,[0,.085,-.22],along);cyl(.0215,.0215,.12,wood,[0,.085,-.25],along,'Fore');
+    box(.004,.006,.006,brass,[0,.125,-.4]);box(.02,.03,.05,steel,[.022,.1,.02]);add(new T.TorusGeometry(.02,.003,8,18,Math.PI),blued,[0,.058,.1],[0,Math.PI/2,Math.PI]);box(.004,.018,.006,bright,[0,.05,.1],[.3,0,0]);
+   }else if(kind==='bat'){
+    const Z=.06;cyl(.022,.022,.016,ash,[0,-.085,Z]);cyl(.0125,.0135,.3,rubber,[0,.07,Z]);cyl(.03,.0125,.3,ash,[0,.37,Z]);cyl(.033,.03,.22,ash,[0,.63,Z]);add(new T.SphereGeometry(.033,16,10),ash,[0,.74,Z]);cyl(.0305,.0305,.012,red,[0,.5,Z]);
+   }else if(kind==='golf'){
+    const Z=.06;cyl(.011,.0125,.24,rubber,[0,.03,Z]);cyl(.0045,.006,.5,bright,[0,.4,Z]);cyl(.007,.007,.05,blued,[0,.66,Z+.004],[.25,0,0]);
+    box(.022,.045,.085,bright,[0,.685,Z+.045],[.35,0,0]);box(.024,.03,.004,blued,[0,.685,Z+.089],[.35,0,0]);
+   }else if(kind==='chainsaw'){
+    // Built upright, then leaned well forward about the hand so the body sits low and the bar reaches out ahead.
+    const Z=.06;cyl(.014,.014,.14,rubber,[0,0,Z]);box(.07,.1,.11,red,[0,.12,Z]);box(.056,.036,.08,rubber,[0,.188,Z]);cyl(.015,.015,.024,steel,[.042,.1,Z],[0,0,Math.PI/2]);
+    add(new T.TorusGeometry(.05,.006,8,20,Math.PI),rubber,[0,.15,Z-.015],[Math.PI/2,0,0]);box(.006,.4,.05,bright,[0,.37,Z+.01]);cyl(.025,.025,.006,bright,[0,.57,Z+.01],[0,0,Math.PI/2]);
+    box(.009,.41,.06,blued,[0,.37,Z+.01]);cyl(.03,.03,.009,blued,[0,.57,Z+.01],[0,0,Math.PI/2]);
+    for(let i=0;i<12;i++)for(const side of [-1,1])box(.01,.01,.007,steel,[0,.2+i*.031,Z+.01+side*.032]);
+    const lean=new T.Group();lean.position.set(0,0,Z);lean.rotation.x=-.85;for(const x of [...g.children]){x.position.z-=Z;lean.add(x);}g.add(lean);
+   }
+   return g;
+  }
   const variantLoads={};
   function loadVariant(cls,v){
-   return variantLoads[v.file]||(variantLoads[v.file]=window.showroomAssets.model(base+'variants/'+v.file).then(gltf=>{
-    const g=new T.Group();g.name=v.file;const scene=prep(gltf.scene,{metalBoost:v.metal??.5,minRough:v.rough??.4});g.add(scene);g.updateMatrixWorld(true);
+   const key=v.file||'build:'+v.build;
+   return variantLoads[key]||(variantLoads[key]=(v.build?Promise.resolve(null):window.showroomAssets.model(base+'variants/'+v.file)).then(gltf=>{
+    const g=new T.Group();g.name=key;const scene=gltf?prep(gltf.scene,{metalBoost:v.metal??.5,minRough:v.rough??.4}):buildVariant(v.build);g.add(scene);g.updateMatrixWorld(true);
     const find=re=>{const out=[];scene.traverse(o=>{if(o.isMesh&&re.test(o.name))out.push(o);});return out;};
+    if(cls==='axe')return {model:g,parts:{blade:marker(g,v.blade||[0,.3,.06])}};
     const P=v.points,parts={sight:marker(g,P.sight),ejector:marker(g,P.ejector||[.015,P.sight[1]-.03,-.02])};
     if(cls==='pistol'){const slide=new T.Group();g.add(slide);find(/^slide/i).forEach(m=>slide.attach(m));parts.slide=slide;parts.muzzle=marker(slide,P.muzzle);}
     else parts.muzzle=marker(g,P.muzzle);

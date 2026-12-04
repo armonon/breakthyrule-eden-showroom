@@ -27,7 +27,7 @@
   const lazy=new Map(),wanted=new Set();
   function ensure(key){const names=lazy.get(key);if(!names||!ctx){wanted.add(key);return;}lazy.delete(key);
    (async()=>{for(const name of names){try{const r=await fetch(extra+name);if(!r.ok)throw Error(r.status);buffers.set('sfx/'+name,await ctx.decodeAudioData(await r.arrayBuffer()));groups.set(key,[...(groups.get(key)||[]),'sfx/'+name]);}catch{failed++;}}})();}
-  function play(key,{time=ctx?.currentTime||0,pos=null,gain=1,delay=0,pitch=1,travel=false,send=null,lowpass=null,pan:fixedPan=null,raw=false,optional=false}={}){
+  function play(key,{time=ctx?.currentTime||0,pos=null,gain=1,delay=0,pitch=1,travel=false,send=null,lowpass=null,pan:fixedPan=null,raw=false,optional=false,slice=0}={}){
    if(lazy.has(key)){const first=!groups.has(key);ensure(key);if(first)return true;}
    const names=groups.get(key);if(!names?.length||!ctx)return false;if(ctx.state!=='running')return true;
    let i=Math.floor(Math.random()*names.length);if(names.length>1&&i===last.get(key))i=(i+1+Math.floor(Math.random()*(names.length-1)))%names.length;last.set(key,i);
@@ -37,9 +37,11 @@
    const rate=pitch*(.96+Math.random()*.08),at=Math.max(ctx.currentTime,time)+delay+(travel?distance/343:0);
    let cutoff=Math.max(800,18000/(1+distance*.06)),wet=0;
    if(inBeyond){const v=raw?null:beyond.voice(pos);if(v){gain*=v.gain;cutoff=Math.min(cutoff,v.lowpass);}wet=send??v?.send??.2;if(lowpass)cutoff=Math.min(cutoff,lowpass);if(fixedPan!=null)pan=fixedPan;}
-   c.until=at+buffer.duration/rate+.02;c.gain.gain.setValueAtTime(gain/(1+distance*.075),at);c.filter.frequency.setValueAtTime(cutoff,at);c.pan.pan.setValueAtTime(pan,at);if(c.send)c.send.gain.setValueAtTime(wet,at);
+   c.until=at+(slice||buffer.duration/rate)+.02;c.gain.gain.cancelScheduledValues(at);c.gain.gain.setValueAtTime(gain/(1+distance*.075),at);
+   // slice: only the first part of the take (one shot out of a recorded burst), faded out over its last 50 ms.
+   if(slice){c.gain.gain.setValueAtTime(gain/(1+distance*.075),at+Math.max(0,slice-.05));c.gain.gain.linearRampToValueAtTime(0,at+slice);}c.filter.frequency.setValueAtTime(cutoff,at);c.pan.pan.setValueAtTime(pan,at);if(c.send)c.send.gain.setValueAtTime(wet,at);
    const source=ctx.createBufferSource();source.buffer=buffer;source.playbackRate.value=rate;source.connect(c.gain);c.source=source;
-   source.onended=()=>{source.disconnect();if(c.source===source)c.source=null;};source.start(at);played++;return true;
+   source.onended=()=>{source.disconnect();if(c.source===source)c.source=null;};if(slice)source.start(at,0,slice*rate+.01);else source.start(at);played++;return true;
   }
   function shot(kind,time,pos=null){if(link&&beyond.active())return beyondShot(kind,time,pos);const distant=pos&&camera.position.distanceToSquared(pos)>625;if(!play(kind+(distant?'-distant':'-shot'),{time,pos,gain:distant?.9:1,travel:!!pos}))return false;
    play(kind+'-tail',{time,pos,gain:.13,delay:.09,travel:!!pos});if(!distant)play(kind+'-mechanical',{time,pos,gain:.18,delay:.04,travel:!!pos});return true;}
