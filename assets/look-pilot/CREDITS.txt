@@ -1,3 +1,3 @@
 Assets for the look pilot (eden-look-pilot.js, ?look=pilot only).
 All CC0: Poly Haven (polyhaven.com) models gothic_statue, planter_box_01, moon_rock_01/03/05, rock_moss_set_01/02; ambientCG (ambientcg.com) PavingStones150, Moss002, Travertine004.
-EZ-Tree 1.1.0 by Daniel Greenheck, MIT (ez-tree-LICENSE.txt).
+EZ-Tree 1.1.0 by Daniel Greenheck, MIT (ez-tree-LICENSE.txt): trees.glb holds four of its trees (Oak Medium x2, Oak Large, Ash Medium) and its bark and leaf textures, baked by tools/look/bake-trees/.

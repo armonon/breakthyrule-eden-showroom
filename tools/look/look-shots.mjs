@@ -8,15 +8,19 @@ const [url = 'http://127.0.0.1:8832/showroom.html', out = '/tmp/look-shots'] = a
 fs.mkdirSync(out, { recursive: true });
 const views = { // [x, z, lookX, lookY, lookZ]
   approach: [-12, -27.5, -12, 4, -40],
-  quarter: [-2, -28.5, -12, 4, -42],
+  quarter: [-0.6, -27.4, -12, 4, -42],
   along: [-21.5, -28.6, -2, 3, -31],
   up: [-12, -27.8, -12, 8, -40],
   across: [-21, -29, -8, 3, -38],
+  west: [-27, -30.5, -18, 4, -45],
+  windows: [-24.5, -39, -20, 4.5, -44],
 };
 const p = await openPage(phone ? { width: 844, height: 390, deviceScaleFactor: 2, mobile: true } : { width: 1280, height: 720 });
 const r = {};
 try {
   await p.goto(url);
+  for (let i = 0; i < 100 && !(await p.evaluate(`!!window.breakThyRuleShowroom`).catch(() => false)); i++) await sleep(300);
+  await p.evaluate(`window.S = breakThyRuleShowroom; true`);
   // The open match (as players see the district): god mode, bots sent far off and hidden.
   for (let i = 0; i < 40 && !(await p.evaluate(`!!window.breakThyRuleShowroom?.battle?.()?.active?.()`).catch(() => false)); i++) { await p.evaluate(`window.S=breakThyRuleShowroom;document.getElementById('battle-launch').click();true`).catch(() => {}); await sleep(3000); }
   await p.evaluate(`new Promise(ok => { const t = performance.now(); (function w(){ if (S.battle().active() && !S.worlds().loading() || performance.now() - t > 300000) ok(true); else setTimeout(w, 400); })(); })`);
