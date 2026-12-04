@@ -166,7 +166,7 @@
   if(p){if(lastPos){const d=Math.hypot(p.x-lastPos.x,p.z-lastPos.z);if(d<6)walked+=d;}lastPos={x:p.x,z:p.z};}
   if(!saidFree&&walked>45){if(say('eden.free',{priority:2,ttl:10})){saidFree=true;nextLore=t+120;remember();}}
   else if(!saidExplore&&walked>260){if(say('eden.explore',{priority:1,ttl:10})){saidExplore=true;nextLore=t+120;remember();}}
-  else if(saidFree&&t>nextLore&&!busy()){nextLore=t+170+Math.random()*120;say('eden.idle',{priority:0});}
+  else if(saidFree&&t>nextLore&&!busy()){nextLore=t+150+Math.random()*110;say(Math.random()<.45?'eden.wisdom':'eden.idle',{priority:0});}
  }
  if(!off){
   setInterval(edenTick,500);
@@ -223,13 +223,15 @@
   for(const kind of Object.keys(RANGE)){const g=groups[kind],inRange=!!g&&g.n>=RANGE[kind][1];
    if(!inRange){if(!g&&A.near[kind]&&t-A.near[kind]>20)A.near[kind]=0;continue;}
    const fresh=!A.near[kind];A.near[kind]=t;
-   if(fresh&&t>A.calloutAt&&t-(A.kindAt[kind]??-1e9)>45&&say(['bc.spot.'+kind,'bc.dir.'+direction(s,g.x,g.z)],{priority:1})){A.kindAt[kind]=t;A.calloutAt=t+10;return;}}
+   if(fresh&&t>A.calloutAt&&t-(A.kindAt[kind]??-1e9)>45&&say(['bc.spot.'+kind,'bc.dir.'+direction(s,g.x,g.z)],{priority:1})){A.kindAt[kind]=t;A.calloutAt=t+10;
+    // The arena announcer piles on after her: Satanists, Illuminati, the dead.
+    if(Math.random()<.6)say('hype.alert.'+kind,{priority:1,delay:3.2,ttl:6,cool:60});return;}}
   // Where you are, when it is quiet.
   let here=null;for(const l of A.landmarks())if(Math.abs(s.x-l.x)<l.w/2+7&&Math.abs(s.z-l.z)<l.d/2+7){here=l.id;break;}
   if(here&&here!==A.here&&t-A.hereAt>50&&t-A.spokeAt>4&&!busy()&&say('bc.here.'+here,{priority:0})){A.here=here;A.hereAt=t;return;}
   if(!here)A.here=null;
   // The mission, if nobody has spoken for a while.
-  if(t-A.spokeAt>80&&t-arenaSince>40&&say('bc.mission',{priority:0}))A.spokeAt=t;
+  if(t-A.spokeAt>80&&t-arenaSince>40&&say(Math.random()<.5?'hype.sermon':'bc.mission',{priority:0}))A.spokeAt=t;
  }
  function kill(k={}){
   if(off||mode!=='arena')return;A.kills++;const r=Math.random(),w=k.weapon;let id=null,priority=3;
