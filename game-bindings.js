@@ -8,13 +8,13 @@
  add('left','Move left / shimmy','a',['KeyA','ArrowLeft']);add('right','Move right / shimmy','d',['KeyD','ArrowRight']);
  add('jump','Jump / vault / climb',' ',['Space']);add('sprint','Sprint / steady scope','shift',['ShiftLeft','ShiftRight']);
  add('crouch','Crouch / slide / dive / drop','c',['KeyC']);add('view','First / third person','view',['KeyK']);
- add('shoulder','Swap camera shoulder','v',['KeyV']);add('wave','Wave / emote','t',['KeyT']);
+ add('shoulder','Swap camera shoulder','v',['KeyV']);add('wave','Wave / emote','t',['KeyY']);
  add('help','Controls help','?',['Slash']);add('menu','Play menu','menu',['KeyP']);
  add('interact','Interact / collect / ring bell','e',['KeyE'],['walk','expedition']);
  add('flashlight','Flashlight','f',['KeyF'],['expedition']);add('flare','Fire flare','g',['KeyG','Mouse0'],['expedition']);
  add('reload','Reload','r',['KeyR'],['expedition','combat','battle','walk','horror']);
  add('bail','Bail / get up','b',['KeyB'],['expedition']);add('journal','Page journal','j',['KeyJ'],['expedition']);
- add('chat','Chat','chat',['Enter'],['walk','combat','fists','expedition']);
+ add('chat','Chat','chat',['KeyT','Enter'],['walk','combat','fists','expedition']);
  add('useTarget','Use object under cursor','use',['Mouse0'],['walk']);add('ambience','Mute garden ambience','m',['KeyM'],['walk','fists']);
  add('punch','Punch / jab','f',['KeyF','Mouse0'],['fists']);add('haymaker','Haymaker','g',['KeyG'],['fists']);add('block','Block','q',['KeyQ','Mouse2'],['fists']);
  add('gardenPunch','Punch','f',['KeyF'],['walk']);
