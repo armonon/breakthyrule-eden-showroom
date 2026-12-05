@@ -72,12 +72,13 @@
   const punchHold=root.EdenMelee?.charge({light:()=>api.punch(false),heavy:()=>api.punch(true)});
   document.addEventListener('keydown',onKey);document.addEventListener('keyup',onKeyUp);
   // Someone else's punch landed on us: the body flinches (no first-person knockdown yet).
+  const ride={base:null,f:0,l:0,out:new T.Vector3()};
   const onPunched=event=>{const d=event.detail?.direction;if(!physicsActive&&model&&d){const dir=camera.position.clone().set(d.x,0,d.z);if(event.detail.knockdown)model.motion.knockdown(dir,1.7);else model.motion.hit(dir,1.1);}requestDraw();};
   root.addEventListener?.('eden-punched',onPunched);
   const api={
    // crouch: metres the eye is lowered; fovKick: degrees added while sprinting.
    // pose: {dive 0..1 (lying forward in the air), slide 0..1 (leaning back into a slide)}.
-   update(dt,{aim,velocity=null,airborne=false,crouch=0,fovKick=0,pose=null,hands=null,position=null,eyeOffset=0,sprint=0,effects=null,manageFov=true}={}){
+   update(dt,{aim,velocity=null,airborne=false,crouch=0,fovKick=0,pose=null,hands=null,position=null,eyeOffset=0,sprint=0,effects=null,manageFov=true,hideArms=false}={}){
     if(disposed)return;
     clock+=dt;frame++;
     if(!physicsActive&&clock-checked>1.5){checked=clock;refresh();}
@@ -94,7 +95,7 @@
     if(down>0){
      model.motion.update(dt,{});const head=model.byName.head;head.getWorldPosition(eye);head.getWorldQuaternion(headQ);
      eye.add(probe.set(0,.035,.09).multiplyScalar(model.root.scale.x).applyQuaternion(headQ));headQ.multiply(turnAround);eye.y=Math.max(eye.y,model.root.position.y+.26); // never inside the ground
-     const k=down>=1?1:smooth(0,1,down);camera.position.lerp(eye,k);camera.quaternion.slerp(headQ,k);requestDraw();return;
+     const k=down>=1?1:smooth(0,1,down);camera.position.lerp(eye,k);camera.quaternion.slerp(headQ,k*.6);/* the eyes go with the head; the horizon only partly, so a tumble reads without spinning the whole view */requestDraw();return;
     }
     forward.subVectors(aim,position||camera.position);if(position)forward.y-=eyeOffset;const pitch=Math.atan2(forward.y,Math.hypot(forward.x,forward.z));forward.y=0;forward.normalize();left.set(forward.z,0,-forward.x);
     // The body turns with the view only once the head is twisted far enough, or while walking, like a real neck.
@@ -109,7 +110,7 @@
     if(manageFov){if(ownFov===null||Math.abs(camera.fov-ownFov)>.01)baseFov=camera.fov;
     // The master comfort control owns all visual FOV changes; the speed option
     // only controls sprint/impact kicks. Callers without preferences keep the existing framing.
-    const visualFov=effects?.cameraEffects===false?0:30*smooth(-.3,-1.2,pitch)+(effects?.speedFov===false?0:fovKick);
+    const visualFov=effects?.cameraEffects===false?0:(hideArms?0:30*smooth(-.3,-1.2,pitch))/* a weapon keeps its own framing */+(effects?.speedFov===false?0:fovKick);
     const fov=baseFov+visualFov;if(Math.abs(fov-camera.fov)>.01){camera.fov=fov;camera.updateProjectionMatrix();}ownFov=camera.fov;}
     // An explicit player eye anchor keeps the feet independent of visual camera bob.
     const anchor=position||camera.position;model.root.position.set(anchor.x-Math.sin(yaw)*back,anchor.y-1.75+(position?0:crouch),anchor.z-Math.cos(yaw)*back);
@@ -138,10 +139,24 @@
     if(model.motion.held?.()?.mesh!==heldMesh)model.motion.hold?.(heldMesh,heldId);
     if(heldMesh)model.motion.aimAt?.(aim);
     model.motion.update(dt,{velocity,wade:brush});
+    // First person with something in the hands (a gun, fists): the weapon's own arms are drawn over the view, so the body's
+    // arms fold away into the shoulders; chest, hips and legs stay in the world under you.
+    {const hide=!!hideArms&&thirdView<.15&&!hands,arm=model.byName['upperarm01.L'];if(arm&&(arm.scale.x<.5)!==hide)for(const n of ['upperarm01.L','upperarm01.R'])model.byName[n]?.scale.setScalar(hide?.001:1);}
+    // The view rides the body: where the head goes beyond its usual place over the hips (a lean into a sprint, the sway of a
+    // stride, a blow that rocks you back), the eyes go with it. Only the change counts (a held lean settles out), it is
+    // smoothed and kept within a hand's width; looking around stays entirely the player's (app.js adds this to the camera).
+    {const head=model.byName.head;if(head&&dt>0&&root.GardenCharacterMotion.natural?.camera){head.getWorldPosition(eye);eye.sub(model.root.position);
+      const f=eye.x*Math.sin(yaw)+eye.z*Math.cos(yaw),l=eye.x*Math.cos(yaw)-eye.z*Math.sin(yaw);
+      if(ride.base===null||Math.abs(f-ride.base)>.6)ride.base=f;ride.base+=(f-ride.base)*(1-Math.exp(-dt/2.2));
+      const k=1-Math.exp(-dt/.07);ride.f+=(clamp(f-ride.base,-.13,.13)-ride.f)*k;ride.l+=(clamp(l,-.09,.09)-ride.l)*k;
+      ride.out.set(Math.sin(yaw)*ride.f+Math.cos(yaw)*ride.l,0,Math.cos(yaw)*ride.f-Math.sin(yaw)*ride.l).multiplyScalar(1-thirdView);}
+     else ride.out.set(0,0,0);}
     if(heldMesh)heldMesh.visible=thirdView>.15&&!hands&&model.root.visible;
    },
    // Click on something within reach: the hand gets there first, then the caller opens it.
    // The body's own vertical bob for the first-person camera, or null when the body is not what the camera rides.
+   // How far the head has carried the eyes off the capsule this frame (world metres, horizontal), or null.
+   ride:()=>model&&model.root.visible&&!physicsActive&&model.motion.downAmount()===0?ride.out:null,
    bob:()=>model&&model.root.visible&&!physicsActive&&model.motion.downAmount()===0&&root.GardenCharacterMotion.natural?.camera?model.motion.bob?.()??null:null,
    getModel:()=>model,
    bodyDimensions:()=>root.playerBodyProfile?.(bodyAppearance)||{height:1.75,radius:.26,crouch:1.19},

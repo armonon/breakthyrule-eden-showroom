@@ -334,7 +334,7 @@
    // A person is thrown a few metres, not across the district: about 1.5 m up and 6 m out right beside the charge.
    const up=(2.2+3.2*k)*rand(.9,1.1),out=(2.4+4.6*k)*rand(.85,1.15);
    // You: far from the blast it only shoves you (a stagger, feet on the ground); close in it takes you off your feet.
-   if(c===player){if(!player.alive)return;o.onBlastLaunch?.(new T.Vector3(dir.x*out,k<.45?0:up,dir.z*out),k);return;}
+   if(c===player){if(!player.alive)return;const kp=Math.min(1,k);o.onBlastLaunch?.(new T.Vector3(dir.x*(2+3*kp),kp<.45?0:2.4+1.6*kp,dir.z*(2+3*kp)),kp);return;}
    const motion=c.model?.motion;if(!motion?.knockdown)return;
    reactions?.release?.(c.model);c.stagger=null;c.stunT=0;c.lunge=null;
    motion.knockdown(dir,3,{stay:!c.alive,launch:new T.Vector3(dir.x*out,up,dir.z*out)});
