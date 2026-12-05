@@ -91,6 +91,8 @@
     const on=enabled();model.root.visible=on;root.GardenCharacterMotion.attention=on?camera.position:null;if(!on){yaw=null;lastView=lastPitch=null;if(ownFov!==null&&Math.abs(camera.fov-ownFov)<.01){camera.fov=baseFov;camera.updateProjectionMatrix();}ownFov=null;return;}
     // Knocked down: the body ragdolls where it stood and the camera rides its head (eyes forward of the skull),
     // then hands the view back to the player's camera as the body gets up.
+    // A respawn restores the whole rest pose, head included: fold it away again unless the view has pulled back.
+    {const nk=model.byName.neck01,want=headVisible?1:.001;if(nk&&nk.scale.x!==want)nk.scale.setScalar(want);}
     const down=model.motion.downAmount();
     if(down>0){
      model.motion.update(dt,{});const head=model.byName.head;head.getWorldPosition(eye);head.getWorldQuaternion(headQ);
