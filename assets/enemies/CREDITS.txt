@@ -1,0 +1,5 @@
+watcher.glb — "Alien Male HQ for Blender, Unreal and Unity" by repeatloader
+https://repeatloader.itch.io/alien-male-hq-for-blender-unreal-and-unity
+The author's terms: free to use without commission; recognition appreciated, not required. Thank you, repeatloader.
+Converted from the pack's LOD1 FBX with Blender (transforms applied, textures as WebP, no animations); the raw pack
+is not in this repository. In game it is animated with the clips in assets/anim (see assets/anim/CREDITS.txt).

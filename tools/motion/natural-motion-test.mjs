@@ -135,13 +135,13 @@ function travel(r,{angle=0,speed=3,seconds=2.5,dt=1/60}={}){
  return out;
 }
 test('strafing turns the hips towards travel and keeps the chest on the look',async()=>{
- const r=await rig({ground:flat}),f=travel(r,{angle:Math.PI/2}).filter(s=>s.t>1);
+ const r=await rig({ground:flat});r.motion.animTune.dir=false;const f=travel(r,{angle:Math.PI/2}).filter(s=>s.t>1);
  const hips=f.reduce((a,s)=>a+s.hips,0)/f.length,chest=f.reduce((a,s)=>a+s.chest,0)/f.length;
  assert.ok(hips>.8,`hips turned ${hips.toFixed(2)} rad towards travel`);
  assert.ok(Math.abs(chest)<.35,`chest stays near the look (${chest.toFixed(2)} rad)`);
 });
 test('a diagonal turns the hips part of the way',async()=>{
- const r=await rig({ground:flat}),f=travel(r,{angle:-Math.PI/4}).filter(s=>s.t>1),hips=f.reduce((a,s)=>a+s.hips,0)/f.length;
+ const r=await rig({ground:flat});r.motion.animTune.dir=false;const f=travel(r,{angle:-Math.PI/4}).filter(s=>s.t>1),hips=f.reduce((a,s)=>a+s.hips,0)/f.length;
  assert.ok(hips<-.45&&hips>-1.1,`hips ${hips.toFixed(2)}`);
 });
 test('moving straight back is a backpedal: hips stay square, nothing spins round',async()=>{
@@ -152,6 +152,11 @@ test('moving straight back is a backpedal: hips stay square, nothing spins round
 test('planted feet do not slide while strafing or backpedalling',async()=>{
  for(const angle of [Math.PI/2,-Math.PI/2,Math.PI,Math.PI*.75]){const r=await rig({ground:flat}),f=travel(r,{angle,speed:2.6}).filter(s=>s.t>.8);
   const speed=(slide(f,'L').speed+slide(f,'R').speed)/2;assert.ok(slide(f,'L').frames>15,'feet spend time planted');assert.ok(speed<.12,`angle ${angle.toFixed(2)}: planted feet move ${speed.toFixed(3)} m/s`);}
+});
+test('with the 8-way set, a strafe plays the strafe clips and the hips stay near square',async()=>{
+ const r=await rig({ground:flat}),f=travel(r,{angle:Math.PI/2,speed:3}).filter(s=>s.t>1),ids=r.motion.inspect().locomotion.map(l=>l.id);
+ assert.ok(ids.some(id=>/^k(Walk|Run)L$/.test(id)),'plays a left strafe: '+ids.join(','));
+ const hips=f.reduce((a,s)=>a+s.hips,0)/f.length;assert.ok(Math.abs(hips)<.6,`hips ${hips.toFixed(2)}`);
 });
 test('with natural motion off there is no warp',async()=>{
  const r=await rig({ground:flat,natural:false}),f=travel(r,{angle:Math.PI/2}).filter(s=>s.t>1);

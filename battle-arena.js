@@ -376,6 +376,13 @@
    b.hurtSum=(clock-(b.hurtAt??-9)<1.1?b.hurtSum||0:0)+through;b.hurtAt=clock;
    if(b.hurtSum>42&&clock-(b.lastFold??-9)>2.6){b.lastFold=clock;b.hurtSum=0;b.stunT=Math.max(b.stunT||0,.35);b.model.motion?.play?.('hitChest',{mask:'upper',fade:.05,speed:.85});b.model.motion?.hit?.(dir,1,{zone:'leg',fall:false});}
   }
+  // The reaction clip by zone and by where the shot came from in the bot's own frame: from the front the head snaps
+  // back (hitHead) or the chest takes it (hitChest), from behind or a heavy blow the body is pushed through (knockback).
+  function hitClip(b,dir,meta,heavy){
+   const h=b.root.rotation.y,along=dir.x*Math.sin(h)+dir.z*Math.cos(h),head=meta.head||meta.zone==='head';
+   const clip=heavy&&along<-.2?'knockback':head?'hitHead':'hitChest';
+   b.model.motion?.play?.(clip,clip==='knockback'?{fade:.05,speed:1.1}:{mask:'upper',fade:.04,speed:heavy?1:1.25});
+  }
   function stagger(b,dir,distance,duration){b.stagger={dir:dir.clone().setY(0).normalize(),distance,duration,t:0};}
   // Bot melee: before the blow lands the bot telegraphs it (an amber glow, a glint at its weapon, a ring you can
   // hear, and a wind-up slowed to fill the windup), so you can read it and dodge, block or parry.
@@ -442,7 +449,6 @@
    const raw=meta.kind==='zone'||meta.kind==='attendant'||meta.kind==='fall';
    if(target.shield>0&&!raw){shielded=Math.min(target.shield,a);target.shield-=shielded;a-=shielded;if(target===player)hud?.shieldHit?.(shielded/40+(target.shield<=0?.5:0));if(target.shield<=0&&target===player){chime([520,330,196],.09,.05);hud?.shieldBroken?.();}}
    if(target.bot&&meta.kind!=='zone')flashBot(target,shielded>0&&a<=0?'shield':'body');
-   if(target.bot&&a>0){target.flinchT=Math.min(.42,(meta.head?.25:.14)+a/120);target.flinchZone=meta.zone||'chest';} // a hit rocks them back for a moment
    if(target.armor>0&&!raw&&a>0){const absorb=Math.min(target.armor,a*.65);target.armor-=absorb;a-=absorb;}
    // Some hits hurt but never finish anyone (an explosive round's burst): they leave at least 1 health.
    if(meta.nonlethal&&target.hp-a<1)a=Math.max(0,target.hp-1);
@@ -455,8 +461,10 @@
     if(target.hp>0&&meta.kind!=='zone'&&!meta.pinned){const heavy=meta.tier?meta.tier!=='light':meta.blast||['sniper','axe','melee'].includes(meta.weapon)||(meta.weapon==='pump'&&amount>=30)||amount>=45;
      const dir=blowDirection(target,attacker,meta);
      if(meta.tier)meleeReaction(target,dir,meta);
-     else if(heavy){const force=meta.blast?2.8:meta.weapon==='sniper'?2.6:meta.weapon==='pump'?2.1:2;if(physicalHit(target,dir,force,meta.zone))target.model.motion?.hit?.(dir,1.1,{zone:meta.zone});else target.model.motion?.hit?.(dir,2.2);}
-     else{wound(target,dir,meta,a);physicalHit(target,dir,meta.head?.9:.6,meta.zone);if(clock-target.lastFlinch>.7){target.lastFlinch=clock;target.model.motion?.hit?.(dir,meta.head?1.2:.7,{zone:meta.zone,fall:false});target.model.motion?.play?.(meta.head?'hitHead':'hitChest',{mask:'upper',fade:.04,speed:1.2});}}
+     // One reaction per hit, not five stacked: the hit clip for the zone is what the body does, and the physical body
+     // (jolt-hit-reactions.js) chases it with the blow's weight. Only without physics does the procedural flinch stand in.
+     else if(heavy){const force=meta.blast?2.8:meta.weapon==='sniper'?2.6:meta.weapon==='pump'?2.1:2;hitClip(target,dir,meta,true);if(!physicalHit(target,dir,force,meta.zone))target.model.motion?.hit?.(dir,1.6,{zone:meta.zone});}
+     else{wound(target,dir,meta,a);const physical=physicalHit(target,dir,meta.head?.9:.6,meta.zone);if(clock-target.lastFlinch>.45){target.lastFlinch=clock;hitClip(target,dir,meta,false);if(!physical)target.model.motion?.hit?.(dir,meta.head?1:.6,{zone:meta.zone,fall:false});}}
      if(clock-(target.lastDodge??-9)>(target.K?.dodge?1.2:2.2)&&Math.random()<(target.K?.dodge??.45)){target.lastDodge=clock;target.dodgeT=.32;target.strafe=Math.random()<.5?1:-1;}}}
    else{combat.hurt(attacker&&attacker!==target?eyeOf(attacker):null,a+(amount-a)*.4+shielded*.55);
     if(!meta.kind&&!meta.blast&&a+shielded>0&&target.hp-0>0)playerPhysicalHit(meta.dir?meta.dir.clone().setY(0).normalize():attacker&&attacker!==target?blowDirection(target,attacker,meta):null,a+shielded*.5,meta);
@@ -503,7 +511,10 @@
     for(const [type,n] of Object.entries(target.reserve)){if(n>0&&type!=='c4'){const [x,z]=spot();dropItem({type:'ammo',ammo:type,count:n,rarity:'common',label:AMMO_LABEL[type]+' AMMO ×'+n},x,z);}}
     if(target.garment){const [x,z]=spot();dropItem({type:'armor',armor:target.garment.armor,garment:target.garment,rarity:target.garment.rarity,label:target.garment.name.toUpperCase()+' · '+target.garment.armor+' ARMOR'},x,z);}
     target.hand.clear();target.model.motion?.hold?.(null);
-    target.model.motion?.knockdown?.(blowDirection(target,attacker,meta),meta.kind==='zone'?1.3:meta.pinned?.8:(FORCE[meta.weapon]||(meta.kind==='attendant'?5.2:2.4))*(meta.head?1.15:1),{stay:true});
+    // Every death is a ragdoll from the pose it was in: the physical flinch lets go first (two bodies never drive the bones),
+    // and the fall keeps the run the bot was in as well as the shot's push.
+    reactions?.release?.(target.model);target.stagger=null;
+    target.model.motion?.knockdown?.(blowDirection(target,attacker,meta),meta.kind==='zone'?1.3:meta.pinned?.8:(FORCE[meta.weapon]||(meta.kind==='attendant'?5.2:2.4))*(meta.head?1.15:1),{stay:true,carry:target.vel?target.vel.clone().setY(0).multiplyScalar(.85):null});
    }else{
     combat.holster();hud?.prompt(null);player.focus=null;player.killedBy=attacker&&attacker!==target?nameOf(attacker):null;
     // Die at night and your soul is taken to the Gathering inside the pyramid; you rise again at its gate, a long
@@ -609,7 +620,6 @@
    if(b.K?.gait&&b.model.motion&&b.model.motion.gait!==b.K.gait)b.model.motion.gait=b.K.gait;
    if(b.K?.look&&!b.dressed)ENEMY()?.dress(T,b);
    updateFlash(b,dt);
-   if(b.alive&&(b.flinchT||0)>0){b.flinchT=Math.max(0,b.flinchT-dt);b.root.rotation.x=-Math.sin(Math.min(1,b.flinchT/.22)*Math.PI)*.15;if(!b.flinchT)b.root.rotation.x=0;}
    const p=b.root.position;
    if(!b.alive){if(b.respawnAt&&clock>=b.respawnAt){respawnBot(b);return;}if(b.model.motion?.downAmount?.()>0){b.model.animate?.(clock,0);return;}const k=clamp((clock-b.deathT)/.6,0,1);b.root.rotation.x=-k*k*Math.PI/2*.96;b.root.position.y=groundY(p.x,p.z)+k*.15;return;}
    // In the pyramid, watching: face you, follow you with the eyes, nod now and then. Nothing else.
@@ -710,13 +720,18 @@
     if((player.speed||0)>4.8&&clock-b.lastFlinch>.9){b.lastFlinch=clock;b.model.motion?.hit?.(new T.Vector3(dx/d,0,dz/d),.9);}}}
    if(b.kind==='zombie'){if(b.state!=='fight')speed=Math.min(speed,1.1);}else if(b.K?.speed)speed*=b.K.speed*(b.K.nightSpeed?lerp(1,b.K.nightSpeed/b.K.speed,nightLevel()):1);
    if((b.limpT||0)>0){b.limpT-=dt;speed*=.62;} // a leg that was shot
-   if(move.lengthSq()>0){move.normalize().multiplyScalar(speed*dt);const next=p.clone().add(move);
+   // Bodies have weight: the bot eases up to the speed and heading it wants (about a quarter second) and brakes a little
+   // harder than it starts, so a change of mind or a strafe flip curves instead of snapping, and the legs read a steady pace.
+   b.mv??=new T.Vector3();const want=move.lengthSq()>0?move.normalize().multiplyScalar(speed):move.set(0,0,0);
+   {const reverse=b.mv.lengthSq()>.25&&want.lengthSq()>.25&&b.mv.dot(want)<0,rate=!want.lengthSq()?9:reverse?10:7;b.mv.lerp(want,1-Math.exp(-rate*dt));if(b.mv.lengthSq()<.0025)b.mv.set(0,0,0);}
+   if(b.mv.lengthSq()>0){const next=p.clone().addScaledVector(b.mv,dt);
     if(b.hall?!hallBlocked(next):!blocked(next)&&next.x>B[0]+1&&next.x<B[1]-1&&next.z>B[2]+1&&next.z<B[3]-1){p.x=next.x;p.z=next.z;}
-    else if(b.goal&&b.repath<=0){b.repath=1.5;b.path=findPath(p,b.goal);}
-    b.stride=Math.min(1,b.stride+dt*4);}else b.stride=Math.max(0,b.stride-dt*4);
+    else{b.mv.multiplyScalar(.3);if(b.goal&&b.repath<=0){b.repath=1.5;b.path=findPath(p,b.goal);}}}
+   const pace=b.mv.length();b.stride=Math.min(1,pace/Math.max(.5,speed||3.6));
    if(b.hall)p.y=hall.floorY;else{const y=feetY(p.x,p.z,p.y);p.y=y<p.y?Math.max(y,p.y-dt*9):y;} // steps up at once, falls off an edge rather than teleporting down
-   const dh=((b.heading-b.root.rotation.y+Math.PI*3)%TAU)-Math.PI;b.root.rotation.y+=dh*Math.min(1,dt*8);
-   if(animateNow(b))b.model.animate?.(clock,Math.min(1,b.stride*(speed/4.2)));
+   // The body turns at a person's rate (at most about 9 rad/s), not in a snap.
+   {const dh=((b.heading-b.root.rotation.y+Math.PI*3)%TAU)-Math.PI;b.root.rotation.y+=Math.sign(dh)*Math.min(Math.abs(dh)*Math.min(1,dt*8),9*dt);}
+   if(animateNow(b))b.model.animate?.(clock,Math.min(1,pace/4.2));
   }
   // A bot's muzzle flash lights the bot and what stands beside it for a frame or two. One light, added once with the
   // arena (while Beyond Eden loads) and never removed; it rests at intensity 0 and the nearest shot takes it. It lives in
@@ -1060,7 +1075,7 @@
   function respawnBot(b){
    b.hall=false;b.watch=false;b.frozen=false;b.root.visible=true;
    const spot=spawnFor(b);b.takedown=null;b.model.motion?.stop?.('stealthVictim',0);b.model.motion?.revive?.();b.root.position.set(spot.x,groundY(spot.x,spot.z),spot.z);b.root.rotation.set(0,rand(0,TAU),0);
-   Object.assign(b,{stagger:null,stunT:0,limpT:0,hurtSum:0,lastFold:-9,lastStep:-9,lastLeg:-9,lastArm:-9,hp:100,shield:SHIELD_BOT,shieldMax:SHIELD_BOT,armor:0,armorMax:0,garment:null,alive:true,respawnAt:0,lastHurt:-9,lastFlinch:-9,flinchT:0,dodgeT:0,bashT:0,deathT:0,target:null,goal:null,seen:null,healing:null,healT:0,fireT:0,reloadT:0,aimT:0,think:rand(0,.3),repath:0,strafeT:0,stride:0,heading:b.root.rotation.y,heals:{bandage:0,medkit:0},state:'roam'});
+   Object.assign(b,{mv:null,stagger:null,stunT:0,limpT:0,hurtSum:0,lastFold:-9,lastStep:-9,lastLeg:-9,lastArm:-9,hp:100,shield:SHIELD_BOT,shieldMax:SHIELD_BOT,armor:0,armorMax:0,garment:null,alive:true,respawnAt:0,lastHurt:-9,lastFlinch:-9,flinchT:0,dodgeT:0,bashT:0,deathT:0,target:null,goal:null,seen:null,healing:null,healT:0,fireT:0,reloadT:0,aimT:0,think:rand(0,.3),repath:0,strafeT:0,stride:0,heading:b.root.rotation.y,heals:{bandage:0,medkit:0},state:'roam'});
    b.hp=b.hpMax||100;b.shield=b.shieldMax=b.K?.shield??SHIELD_BOT;
    b.path.length=0;kitBot(b);formBot(b);rendererShadowDirty();
   }

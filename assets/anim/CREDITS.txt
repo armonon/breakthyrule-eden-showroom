@@ -1,4 +1,4 @@
-Breakthyrule animation library — 95 clips
+Breakthyrule animation library — 125 clips
 
 51 in-place clips retargeted from Quaternius Universal Animation Libraries 1 and 2 (Standard).
 License: CC0-1.0. Original notices: licenses/ual1-CC0.txt and licenses/ual2-CC0.txt.
@@ -21,7 +21,14 @@ The runtime loads only the baked rotations in clips.json, not the FBX build inpu
 Source hashes, export settings and runtime mapping: mixamo-manifest.json.
 Rebuild instructions and root-motion handling: tools/animation/README.md.
 
-Runtime clips.json SHA-256: 0f0ae4ed003d19ced1d811e58b42679e0dbc4afab5eb09417d1e669ce34ab83c
+27 locomotion clips from Kevin Iglesias, Human Basic Motions FREE (Unity Asset Store EULA: use in games,
+no redistribution of the source files): kWalk*/kRun* in eight directions, kSprint* in five, kTurnL/kTurnR,
+kJumpStart, kJumpLand, kFall, kIdle. https://kevdev.itch.io/basic-motions-free
+3 clips from Humane Basics (Mixamo motions, royalty-free in projects): hitPunched, hitKicked, deathB.
+https://oudarya.itch.io/human-basics
+Baked by tools/animation/bake-packs.cjs from .anim-work/packs (git-ignored; the source files are not redistributed).
+
+Runtime clips.json SHA-256: 1f794d27a1872f5c9bb96e0fc407ea6869c2f0587de9450b948ceb83db84261a
 
 The original portable source/build kit is retained separately (not a runtime download):
 animation-build-kit.tar.gz SHA-256 f3160519e8c4085e22b4a0670f82783c1430d0759db5edbab22b421ee1c04899.

@@ -70,3 +70,25 @@ It skips their already-completed approach, plays source seconds 2–7 on one clo
 checks both root paths for obstructions, and hands the final victim pose to the
 ragdoll. Damage and invalid targets cancel the pair. Beyond Eden uses the shared
 parkour integration; it does not add a new stealth-combat interaction.
+
+## Locomotion packs (`bake-packs.cjs`)
+
+`node tools/animation/bake-packs.cjs` adds directional locomotion from two free packs to the
+library. Raw pack files stay in the git-ignored `.anim-work/packs/` (`kevin`: Kevin Iglesias'
+Basic Motions / Human Villager, `humane`: Humane Basics); only the baked `clips.json` is
+committed, because the repository is public. Restore the pre-pack library before rebaking, or
+the clips are merged twice.
+
+- `kWalk*` and `kRun*` in eight directions (F, FL, FR, L, R, B, BL, BR) and `kSprint*` in five,
+  as loops. Each carries `vel` [left, forward] in hip heights per second, measured from the
+  pack's root-motion twin, so a player can match playback rate to ground speed.
+- `kTurnL` / `kTurnR`: turns on the spot, with the hips' twist taken out of every bone (the
+  controller turns the body) and `turn` = ±π/2 for the authored quarter turn.
+- `kIdle`, `kFall`, `kJumpStart`, `kJumpLand`, `hitPunched`, `hitKicked`, `deathB`.
+
+The script updates the runtime hash in `mixamo-manifest.json` and the clip count and hash in
+`assets/anim/CREDITS.txt`. In game, `character-motion.js` blends the eight directions by the
+angle between facing and travel (`blend`, the "8-way set"; `animTune.dir=false` turns it off and
+brings back the warped forward stride), chooses idle, the turn clips and the fall by the body's
+speed, yaw rate and vertical speed, and `watcher-body.js` drives the Watcher's alien model with
+the same clips.
