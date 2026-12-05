@@ -161,6 +161,35 @@
     m.customProgramCacheKey=()=>(prevKey?prevKey():'')+'|look-pilot-hall-2';m.needsUpdate=true;
     o.onBeforeRender=()=>{lgTime.value=performance.now()/1000;};}});
    st.windows=seen.size;
+   // ---- 2c. the windows' light on the ground: a warm pool outside each lower window on the side walls, crossed by the
+   // shadow of its glazing bars, flickering with the chandelier, and only at night (eden-baked-light's night strength).
+   const panes=[];const lo=[];site.scene.traverse(o=>{if(o.isMesh&&/temple_glass/.test([].concat(o.material)[0]?.name))lo.push(o);});
+   for(const g of lo){g.updateMatrixWorld(true);const p=g.geometry.attributes.position,v=new T.Vector3();
+    // panes on the side walls (x faces) below 7 m: group their vertices by wall side and by 1.3 m slot along the wall
+    for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(g.matrixWorld);if(v.y>7)continue;
+     const side=Math.abs(v.x-fb.min.x)<1?-1:Math.abs(v.x-fb.max.x)<1?1:0;if(!side)continue;
+     let e=panes.find(q=>q.side===side&&v.z>q.z0-1.6&&v.z<q.z1+1.6);if(!e)panes.push(e={side,x:v.x,z:v.z,z0:v.z,z1:v.z,y0:v.y});
+     e.z0=Math.min(e.z0,v.z);e.z1=Math.max(e.z1,v.z);e.z=(e.z0+e.z1)/2;e.y0=Math.min(e.y0,v.y);}}
+   const night={value:0},poolMat=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,fog:false,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-6,
+    uniforms:{lgTime,night},
+    vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader:`varying vec2 vUv;uniform float lgTime;uniform float night;
+     void main(){float out_=vUv.y;float along=(vUv.x-.5)*2.;
+      // the pool widens away from the wall and fades; bars: one upright down the middle, one transom across
+      float spread=.42+out_*.55;float edge=1.-smoothstep(spread*.4,spread,abs(along));
+      float bars=(1.-.75*(1.-smoothstep(.015,.045,abs(along))))*(1.-.6*(1.-smoothstep(.02,.06,abs(out_-.42))));
+      float fl=.9+.06*sin(lgTime*5.3)*sin(lgTime*2.1)+.04*sin(lgTime*13.7);
+      float k=edge*bars*smoothstep(.0,.08,out_)*smoothstep(1.,.55,out_)*exp(-out_*1.6)*fl*night;
+      gl_FragColor=vec4(vec3(1.,.64,.34)*k*.55,1.);}`});
+   for(const e of panes){const width=Math.max(.8,e.z1-e.z0)+.4,reach=e.side<0?3.2:2.0;
+    // the ground right outside the wall (the lowest of a few probes: ferns and leaves above it are not the ground)
+    const ys=[.4,.8,1.2].map(o=>groundAt(e.x+e.side*o,e.z)).filter(v=>v!=null);const y=ys.length?Math.min(...ys):0;st.poolY=(st.poolY||[]).concat(+y.toFixed(3));if(y>.5)continue;
+    const g=new T.PlaneGeometry(width*1.9,reach);g.rotateX(-Math.PI/2);
+    // uv.y runs from the wall (0) outward (1)
+    g.rotateY(e.side>0?-Math.PI/2:Math.PI/2);
+    const mesh=new T.Mesh(g,poolMat);mesh.position.set(e.x+e.side*(reach/2+.05),y+.025,e.z);mesh.renderOrder=2;mesh.raycast=()=>{};mesh.name='Look pilot window light';group.add(mesh);}
+   st.windowPools=panes.length;
+   const tick=()=>{night.value=window.edenBaked?.nightStrength?.()??1;requestAnimationFrame(tick);};tick();
   }catch(e){fail('windows',e);}
 
   // ---- 3. props from Poly Haven scans
@@ -174,7 +203,7 @@
    try{const src=await glb(name),o=src.clone(true);const box=new T.Box3().setFromObject(o),dim=box.getSize(new T.Vector3());
     const k=size/Math.max(1e-3,axis==='max'?Math.max(dim.x,dim.y,dim.z):dim[axis]);o.scale.setScalar(k);o.rotation.set(tilt,turn,0);
     const y=groundAt(x,z)??(st.plaza?.y0||0);o.updateMatrixWorld(true);const b2=new T.Box3().setFromObject(o);
-    o.position.set(x,y-b2.min.y-sink*size,z);o.traverse(c=>{if(c.isMesh){c.castShadow=true;c.receiveShadow=true;c.raycast=()=>{};}});group.add(o);st.props++;
+    o.position.set(x,y-b2.min.y-sink*size,z);o.traverse(c=>{if(c.isMesh){c.castShadow=true;c.receiveShadow=true;}});group.add(o);st.props++; // solid to bullets too (combat.js gathers the scene's meshes)
     // the box covers the inner part of its footprint (scans are irregular), as tall as the prop
     if(solid){o.updateMatrixWorld(true);const b3=new T.Box3().setFromObject(o),c3=b3.getCenter(new T.Vector3()),s3=b3.getSize(new T.Vector3());solidBox(c3.x,c3.z,s3.x*solid,s3.z*solid,b3.max.y);}
     return o;}
@@ -228,12 +257,33 @@
    plant('ash_a',-29.8,-36.2,9.8,.3);
    plant('oak_b',-29.4,-53.4,9.0,5.1);
    plant('oak_b',-31.2,-47.6,8.6,3.3);
+   // Wind: the whole crown leans and swings slowly (more the higher up, so trunks stay planted), and the leaves flutter
+   // on top. Done in the vertex shader per instance; bark and leaves bend alike so the leaves stay on their twigs.
+   const wind={value:0},bent=new Set();
+   const sway=(mat,leaves)=>{if(bent.has(mat))return;bent.add(mat);const prev=mat.onBeforeCompile;
+    mat.onBeforeCompile=(sh,r)=>{prev?.call(mat,sh,r);sh.uniforms.lpWind=wind;
+     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform float lpWind;').replace('#include <begin_vertex>',`#include <begin_vertex>
+      {
+      #ifdef USE_INSTANCING
+       vec2 lpSeed=instanceMatrix[3].xz;
+      #else
+       vec2 lpSeed=vec2(0.);
+      #endif
+       float lpH=clamp(transformed.y/70.,0.,1.5);float lpB=lpH*lpH;float lpT=lpWind+dot(lpSeed,vec2(.37,.23));
+       vec2 lpLean=vec2(sin(lpT*.9)+.35*sin(lpT*2.3+1.7),.6*sin(lpT*.7+2.1)+.3*sin(lpT*1.9))*2.2*lpB;
+       transformed.xz+=lpLean;transformed.y-=dot(lpLean,lpLean)*.04;`+(leaves?`
+       transformed+=vec3(sin(lpWind*7.+transformed.y*.9+transformed.x*.6),sin(lpWind*8.3+transformed.z*.8)*.6,cos(lpWind*6.1+transformed.x*.7))*.35*lpH;`:'')+`
+      }`);};
+    mat.customProgramCacheKey=(k=>()=>k()+'|look-pilot-wind-1')(mat.customProgramCacheKey.bind(mat));mat.needsUpdate=true;};
    const m4=new T.Matrix4(),q=new T.Quaternion(),up=new T.Vector3(0,1,0),sc=new T.Vector3(),ps=new T.Vector3();
    for(const k of Object.values(kinds)){if(!k.spots.length)continue;
     for(const part of k.parts){const im=new T.InstancedMesh(part.geometry,part.material,k.spots.length);im.name='Look pilot trees: '+part.name;
      k.spots.forEach((p,i)=>{const s=p.height/k.height;q.setFromAxisAngle(up,p.turn);sc.setScalar(s);ps.set(p.x,p.y-k.base*s-.05,p.z);
       m4.compose(ps,q,sc).multiply(part.matrixWorld);im.setMatrixAt(i,m4);});
-     im.instanceMatrix.needsUpdate=true;im.computeBoundingSphere();im.castShadow=true;im.receiveShadow=true;im.raycast=()=>{};group.add(im);}
+     const leaves=/leaves/.test(part.name);sway(part.material,leaves);
+     // bark stops bullets; leaves don't (combat.js skips alpha-tested instanced meshes anyway)
+     im.instanceMatrix.needsUpdate=true;im.computeBoundingSphere();im.castShadow=true;im.receiveShadow=true;if(leaves)im.raycast=()=>{};group.add(im);
+     if(!wind.driver){wind.driver=im;im.onBeforeRender=()=>{wind.value=performance.now()/1000;};}}
     st.trees+=k.spots.length;}
   }catch(e){fail('trees',e);}
 
