@@ -57,7 +57,7 @@
     {let p=0,r=0,d=0;const u=move&&move.duration>0?T.MathUtils.clamp(move.time/move.duration,0,1):-1;
      if(u>=0){const s=Math.sin(u*Math.PI),side=move.side||1;
       if(move.kind==='roll'){p=-.62*s*(1-.25*u);d=.36*s;r=.06*Math.sin(u*Math.PI*2);}
-      else if(move.kind==='vault'){p=-.2*Math.sin(Math.min(1,u*1.35)*Math.PI);r=.07*s*side;d=.05*s;}
+      else if(move.kind==='vault'){p=-.3*Math.sin(Math.min(1,u*1.35)*Math.PI);/* eyes drop to the top you plant your hands on */r=.07*s*side;d=.05*s;}
       else if(move.kind==='climb'){p=-.2*Math.sin(Math.min(1,u*1.6)*Math.PI)+.06*Math.sin(Math.max(0,u-.6)/.4*Math.PI);r=.035*Math.sin(u*Math.PI*2);}
       else if(move.kind==='warp'){p=-.07*s;}
       else if(move.kind==='hangdrop'){p=-.1*s;}
