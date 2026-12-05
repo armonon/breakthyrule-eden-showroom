@@ -782,7 +782,7 @@ function focusVisitor(p){
  if(offset.length()<3.5){if(offset.length()<.01)offset.set(0,0,1);offset.setLength(3.5);targetPosition.set(T.MathUtils.clamp(p.x+offset.x,-20,20),1.7,T.MathUtils.clamp(p.z+offset.z,-20,26));}
  targetAim.set(p.x,p.ghost?.9:(p.character?.height||175)/100*.58,p.z);requestDraw();
 }
-multiplayer=window.createGardenMultiplayer?.({T,scene,camera,requestDraw,enter:enterMultiplayer,inExpedition:()=>expedition?.active(),getPose:()=>state.ready&&!expedition?.active()?{x:camera.position.x,z:camera.position.z,yaw:Math.atan2(aim.x-camera.position.x,aim.z-camera.position.z),...arena?.poseExtras()}:null,lookAt:focusVisitor,stopMoving:()=>{keys.clear();drag=null;}});
+multiplayer=window.createGardenMultiplayer?.({T,scene,camera,requestDraw,enter:enterMultiplayer,inExpedition:()=>expedition?.active(),getPose:()=>state.ready&&!expedition?.active()?{x:camera.position.x,z:camera.position.z,yaw:Math.atan2(aim.x-camera.position.x,aim.z-camera.position.z),...bodyPose(),...arena?.poseExtras()}:null,lookAt:focusVisitor,stopMoving:()=>{keys.clear();drag=null;}});
 // Shared ruins (ruins-sync.js): landmark blasts shared through the live socket, and the quarter-hour reboot.
 window.edenRuins=window.createRuinsSync?.({T,scene,multiplayer:()=>multiplayer,breaker:()=>garden.nightBuilt?.()?garden.district?.breaker||null:null})||null;
 arena=multiplayer&&window.createArena?.({T,scene,camera,renderer,multiplayer,requestDraw,hitStop:ms=>hitStop(ms),
@@ -834,6 +834,9 @@ const runCam={owned:false,since:0,k:0};let hurtAnimAt=0,lastHurtDir=null;
 // A flip: crouch (C) while well clear of the ground in a jump. The body turns over (the flip clips) and, in first person,
 // the view goes round with it; forwards unless you are moving backwards. Looks only: movement is untouched.
 const flip={on:false,t:0,dur:.62,dir:1,angle:0};
+// What other visitors need to draw your body doing what you are doing (multiplayer.js applies it; looks only).
+function bodyPose(){const m=motion.inspect(),t=playerBody?.downed?.()?null:movement.traversal(),d=targetAim.clone().sub(targetPosition);
+ return {air:+(m.height||0).toFixed(2),crouch:movement.crouchAmount>.5&&!t?1:0,move:flip.on?'roll':t?.kind||'',moveFor:+(flip.on?flip.dur:t?.duration||0).toFixed(2),side:t?.side>0?1:t?.side<0?-1:0,look:+Math.atan2(d.y,Math.hypot(d.x,d.z)).toFixed(2)};}
 function tryFlip(){
  const m=motion.inspect();if(flip.on||!state.ready||!m.airborne||!(m.height>=1.1||m.height>=.3&&m.velocity>0)||pk()?.active()||movement.dive||movement.slide||movement.vault||playerBody?.downed?.()||expedition?.active())return false;
  const f=new T.Vector3().subVectors(targetAim,targetPosition).setY(0).normalize();flip.dir=walkVelocity.dot(f)<-.8?-1:1;flip.on=true;flip.t=0;flip.dur=T.MathUtils.clamp(.46+m.height*.06,.5,.8);

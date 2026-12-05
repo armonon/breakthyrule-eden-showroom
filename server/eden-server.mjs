@@ -109,6 +109,13 @@ const PRESENCE_TTL = 15000, MAX_MESSAGES = 80;
 let version = 0; // bumps on any change; live clients get a snapshot when it moves
 function touch() { version++; }
 function guestName(connectionId) { return 'Ghost ' + connectionId.slice(0, 4).toUpperCase(); }
+// What the body is doing besides standing somewhere: height off the ground, crouched, the parkour move it is in and
+// where it looks. Relayed as-is to other visitors (looks only); everything is bounded and from a fixed list.
+const MOVES = new Set(['vault', 'dive', 'roll', 'slide', 'dash', 'hang', 'climb', 'ladderExit', 'warp', 'scramble', 'wallrun', 'bar', 'pipe', 'rope', 'hangdrop']);
+function bodyState(pose) {
+  const n = (v, lo, hi, d = 2) => Number.isFinite(v) ? +Math.max(lo, Math.min(hi, v)).toFixed(d) : 0;
+  return {air: n(pose.air, 0, 200), crouch: pose.crouch ? 1 : 0, move: MOVES.has(pose.move) ? pose.move : '', moveFor: n(pose.moveFor, 0, 5), side: pose.side > 0 ? 1 : pose.side < 0 ? -1 : 0, look: n(pose.look, -1.5, 1.5)};
+}
 function setPose(connectionId, user, pose) {
   let p = presence.get(connectionId);
   if (!p) { p = {userId: null, zone: 'garden', pose: {x: 0, z: 12, yaw: Math.PI}, seen: 0, wave: 0}; presence.set(connectionId, p); touch(); }
@@ -118,6 +125,7 @@ function setPose(connectionId, user, pose) {
     const zone = p.zone; arena.pose(p, pose);
     const leftArena = zone === 'arena' && p.zone !== 'arena', blockedEntry = pose.zone === 'arena' && p.zone !== 'arena';
     if (!blockedEntry && !(p.arena?.dead && p.zone === 'arena') && (pose.x !== p.pose.x || pose.z !== p.pose.z || pose.yaw !== p.pose.yaw)) { p.pose = {x: +pose.x.toFixed(3), z: +pose.z.toFixed(3), yaw: +pose.yaw.toFixed(3)}; p.poseAt = Date.now(); p.poseTs = Number.isFinite(pose.ts) && pose.ts > 0 ? Math.round(pose.ts) : 0; touch(); }
+    { const b = bodyState(pose), o = p.body; if (!o || o.air !== b.air || o.crouch !== b.crouch || o.move !== b.move || o.side !== b.side || o.look !== b.look) { p.body = b; touch(); } }
     if (zone !== p.zone || leftArena || p.zone === 'arena') touch();
   }
   return p;
@@ -131,7 +139,7 @@ function people() {
     if (u && seenUsers.has(u.id)) continue; // one avatar per account even with two tabs
     if (u) seenUsers.add(u.id);
     list.push({id: u ? u.id : 'guest:' + id, name: u ? u.name : guestName(id), color: u ? u.color : '#9aa5a0', ghost: !u?.character,
-      character: u?.character || null, x: p.pose.x, z: p.pose.z, yaw: p.pose.yaw, at: p.poseAt || 0, ts: p.poseTs || 0, wave: p.wave, zone: p.zone || 'garden', arena: arena.publicState(p)});
+      character: u?.character || null, x: p.pose.x, z: p.pose.z, yaw: p.pose.yaw, at: p.poseAt || 0, ts: p.poseTs || 0, wave: p.wave, zone: p.zone || 'garden', body: p.body || null, arena: arena.publicState(p)});
   }
   return list;
 }
