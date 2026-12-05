@@ -639,6 +639,13 @@ const scale=group.scale.x||1;group.updateMatrixWorld(true);
    // The body runs a little closer in, feet near the wall, as the lean builds.
    model.root.position.addScaledVector(n,-Math.max(0,Math.min(.15,gap-.22))*clamp(Math.abs(model.root.rotation.z)/.18,0,1));
    wallTouch=true;model.motion.touch(side,at,n.clone(),1,'press');model.motion.touch(other,null,null,0);handsOn=true;}
+  else if(natural.hands&&tr?.kind==='vault'&&tr.plant&&tr.duration>0){
+   // Vault: both palms come down on the obstacle's real top as the body goes over, then push off. The clip brings the
+   // arms there; the reach pins them to the surface so they do not float above it or sink into it.
+   const u=tr.time/tr.duration,w=smooth(.06,.2,u)*(1-smooth(.46,.64,u)),[x,y,z,dx,dz]=tr.plant,pts=traverseBody.plants||(traverseBody.plants=[new T.Vector3(),new T.Vector3()]);
+   pts[0].set(x-dz*.17,y+.02,z+dx*.17);pts[1].set(x+dz*.17,y+.02,z-dx*.17);
+   const swap=shoulder?shoulder.getWorldPosition(probe).distanceToSquared(pts[0])>probe.distanceToSquared(pts[1]):false;
+   model.motion.touch('L',pts[swap?1:0],upward,w,'press');model.motion.touch('R',pts[swap?0:1],upward,w,'press');handsOn=true;}
   else if(handsOn){model.motion.touch('L',null,null,0);model.motion.touch('R',null,null,0);handsOn=false;}
   model.motion.traversal?.(pose?.traversal);
   // The vault clip rises over the obstacle by itself (its hip track); drop the model by the controller's lift so the

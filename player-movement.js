@@ -166,6 +166,8 @@ function vaultPoint(v,k){
 }
 // How far the vault path has raised the body above the ground right now (metres): the vault clip carries its own
 // rise over the obstacle, so character-motion.js lowers the model by this much to plant the hand on the top.
+// Where the hands come down on the obstacle's top (world), worked out from the plan itself so no new state is kept.
+function vaultPlant(v){const dx=v.to.x-v.from.x,dz=v.to.z-v.from.z,l=Math.hypot(dx,dz)||1,along=v.lead+.5;return [v.from.x+dx/l*along,v.from.y-1.75+v.lift-.035,v.from.z+dz/l*along,dx/l,dz/l];}
 function vaultLift(v){const k=Math.min(1,v.t/v.dur);return v.lift*(k<.28?T.MathUtils.smoothstep(k,0,.28):k>.78?1-T.MathUtils.smoothstep(k,.78,1):1);}
 function tryVault(dir){
  const P=h.pk(),probe=P?.raycast?((o,d,n)=>P.raycast(o,d,n)):h.combat?.worldHits?.bind(h.combat);
@@ -296,7 +298,7 @@ function updateJump(dt){
  const api={launch,blastFlying:()=>blastFlight,captureState,restoreState,validateState,move,jump,updateJump,tryVault,cancelTraversal,bodyHeight,tryStep,startSlide,tapDodge,updateCrouch,updateAir,
   needsStep:()=>!!(keys.size||walkVelocity.lengthSq()||slide||vault||h.parkour()?.active()||momentum>0||rollTime!==null),
   momentum:()=>h.momentumEnabled?.()===false?0:momentum,
-  traversal:()=>h.parkour()?.presentation?.()||(vault?{kind:'vault',time:vault.t,duration:vault.dur,lift:vaultLift(vault)}:dive?{kind:'dive',time:dive.t}:rollTime!==null?{kind:'roll',time:rollTime,duration:ROLL_TIME}:slide?{kind:slide.kind,time:slide.t,duration:slide.dur}:null),
+  traversal:()=>h.parkour()?.presentation?.()||(vault?{kind:'vault',time:vault.t,duration:vault.dur,lift:vaultLift(vault),plant:vaultPlant(vault)}:dive?{kind:'dive',time:dive.t}:rollTime!==null?{kind:'roll',time:rollTime,duration:ROLL_TIME}:slide?{kind:slide.kind,time:slide.t,duration:slide.dur}:null),
   get slide(){return slide;},set slide(v){slide=v;},get dive(){return dive;},set dive(v){dive=v;},get vault(){return vault;},set vault(v){if(v===null)cancelTraversal();},
   // Exactly one answer to "what is the player doing".
   state:()=>h.parkour()?.kind()||(vault?'vault':dive?'dive':slide?slide.kind:motion.inspect().airborne?'air':proneT>0?'prone':crouchAmount>.1?'crouch':'ground'),
