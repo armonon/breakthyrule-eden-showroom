@@ -1256,7 +1256,10 @@
    // Aiming down the sights tightens everything (the shotgun's pattern least).
    return base*lerp(1,current.id==='pump'?.7:.4,adsBlend);
   }
-  function movementInfo(){const m=o.movement?.()||{};return {speed:speedSmoothed,sprinting:!!m.sprinting&&speedSmoothed>1,airborne:!!m.airborne,crouch:m.crouch||0};}
+  function movementInfo(){const m=o.movement?.()||{};return {speed:speedSmoothed,sprinting:!!m.sprinting&&speedSmoothed>1,airborne:!!m.airborne,crouch:m.crouch||0,slide:m.slide||0,momentum:m.momentum||0,move:m.move||null};}
+  // The weapon's own weight in the body's big moves: it trails a jump and floats up in a fall, rolls flat in a slide,
+  // tucks in to the chest in a roll or a dive.
+  const carry={air:0,slide:0,tuck:0};
   function startAction(name,duration,data={}){const s=state[current.id];s.action={name,t:0,duration,...data};o.onAction?.(name,current.id,duration);}
   function canFire(){if(!current||!(locked||touchMode)||!o.canAct()||guard?.raised)return false;const s=state[current.id];if(equipBlend<.85&&current.id!=='fists')return false;if(s.action?.name==='inspect')s.action=null;if(s.action&&!(s.action.name==='reload'&&current.id==='pump'))return false;if(BF.sprintFire[current.id]!=null&&lastTime-sprintEndAt<BF.sprintFire[current.id])return false;return lastTime-s.lastFire>=current.interval*(current.id==='pump'?lerp(1,.72,adsBlend):1);}
   function reserveOf(w){if(!w.ammo)return Infinity;if(!arsenal)return Infinity;return arsenal.reserve[w.ammo]||0;}
@@ -1567,9 +1570,11 @@
   }
   function updateFists(time,dt){
    const show=armed&&current?.id==='fists'&&o.canAct()&&!handsBusy&&!((o.thirdPerson?.()||0)>.35);
-   if(!fistArms){if(!show)return;try{fistArms=root.createFistViewModel?.(T,camera,{reduced:!!o.reduced})||{update(){}};}catch(error){console.warn('Fists unavailable',error);fistArms={update(){}};}}
+   // Parkour puts your own hands on the world in first person (a vault's top, a ledge, a bar), armed or not.
+   const world=!((o.thirdPerson?.()||0)>.35)&&!o.reduced?o.worldHands?.()||null:null;
+   if(!fistArms){if(!show&&!world)return;try{fistArms=root.createFistViewModel?.(T,camera,{reduced:!!o.reduced})||{update(){}};}catch(error){console.warn('Fists unavailable',error);fistArms={update(){}};}}
    const a=fistAttack&&time-fistAttack.start<fistAttack.recover?{...fistAttack,elapsed:time-fistAttack.start,freeze:fistAttack.landed?.06:0}:null;
-   fistArms.update(time,dt,{show,blocking:!!guard?.raised,attack:a,leadHand:0});
+   fistArms.update(time,dt,{show,blocking:!!guard?.raised,attack:a,leadHand:0,world});
   }
   // B (or right click): a Halo-style melee bash with whatever is in your hands. Hold B for a wound-up slam that hits harder.
   // With the axe, a bash is its heavy swing.
@@ -1760,7 +1765,7 @@
    // Walking back into the garden or far off down the road ends the range.
    if(rangeOn&&(camera.position.z>-21||Math.hypot(camera.position.x-11.7,camera.position.z+40)>45))setRange(false);
    lastTime=time;
-   if(!built)return;
+   if(!built){updateFists(time,dt);return;}// parkour hands work before any weapon has been built
    // Rounds still in the air land, holstered or not (and none that outlived what they were aimed at).
    for(let i=flights.length-1;i>=0;i--)if(lastTime>=flights[i].at){const f=flights[i];flights.splice(i,1);if(f.ok())try{f.land();}catch(e){console.warn(e);}}
    // Effects keep running even when holstered
@@ -1838,7 +1843,10 @@
    const m=models[w.id],rig=m.rig,act=updateAction(dt);
    const hip=rig.hip,ads=m.adsPos||hip;
    const heavy=WEIGHT[w.id]||0;
-   const bobAmt=clamp(speedSmoothed/6,0,1)*(1-adsBlend*.8)*(mv.airborne?.2:1)*(1+heavy*1.1);
+   const bobAmt=clamp(speedSmoothed/6,0,1)*(1-adsBlend*.8)*(mv.airborne?.2:1)*(1+heavy*1.1)*(1+.35*mv.momentum);
+   {const calm=o.reduced?0:1-adsBlend*.75,ease=(v,to,r)=>v+(to-v)*(1-Math.exp(-r*dt));
+    carry.air=ease(carry.air,mv.airborne?clamp(-verticalVel*.0042,-.026,.034)*(1+heavy*.5)*calm:0,mv.airborne?7:14);
+    carry.slide=ease(carry.slide,mv.slide*calm,mv.slide?9:6);carry.tuck=ease(carry.tuck,(mv.move==='roll'||mv.move==='dive')?calm:0,12);}
    const bobX=Math.sin(bobPhase)*.013*bobAmt,bobY=-Math.abs(Math.cos(bobPhase))*.014*bobAmt-stepDip*stepDip*.006*(.4+heavy)*(1-adsBlend*.7);
    // Strafing: the weapon trails and tilts against the way you move.
    const latK=lateral/6*(1-adsBlend*.7)*(1+heavy);
@@ -1848,16 +1856,16 @@
    // Guard: the weapon comes up across the chest, turned flat to take the blow.
    if(guard){guard.raised&&!armed&&guard.lower();root.EdenMelee?.guardTick(guard,dt);guardBlend+=((guard.raised?1:0)-guardBlend)*(1-Math.exp(-18*dt));}
    const gb=guardBlend;
-   const tx_=lerp(hip[0],ads[0],adsBlend)+rig.sprint[0]*sprintBlend+bobX+act.x-latK*.012-gb*.11;
-   const ty_=lerp(hip[1],ads[1],adsBlend)+rig.sprint[1]*sprintBlend+bobY+breathe+act.y-eq*.22-wallPull*.12+anim.land.step(0,dt)*.02+gb*.07;
+   const tx_=lerp(hip[0],ads[0],adsBlend)+rig.sprint[0]*sprintBlend+bobX+act.x-latK*.012-gb*.11+carry.slide*.025-carry.tuck*.04;
+   const ty_=lerp(hip[1],ads[1],adsBlend)+rig.sprint[1]*sprintBlend+bobY+breathe+act.y-eq*.22-wallPull*.12+anim.land.step(0,dt)*.02+gb*.07+carry.air-carry.slide*.03-carry.tuck*.09;
    const tz_=lerp(hip[2],ads[2],adsBlend)+rig.sprint[2]*sprintBlend+act.z+wallPull*.3+gb*.06;
    const swx=anim.swayX.step(0,dt),swy=anim.swayY.step(0,dt);
    m.holder.position.set(tx_+swx*.01+anim.posX.step(0,dt)*.01,ty_+swy*.008+anim.posY.step(0,dt)*-.01,tz_+anim.posZ.step(0,dt)*.012);
    const r0=rig.hipRot;
    m.holder.rotation.set(
-    lerp(r0[0],0,adsBlend)+rig.sprintRot[0]*sprintBlend+act.rx+anim.rotX.step(0,dt)*.02+swy*.04+eq*-.9-wallPull*.6,
+    lerp(r0[0],0,adsBlend)+rig.sprintRot[0]*sprintBlend+act.rx+anim.rotX.step(0,dt)*.02+swy*.04+eq*-.9-wallPull*.6-carry.tuck*.55+carry.air*2.2,
     lerp(r0[1],0,adsBlend)+rig.sprintRot[1]*sprintBlend+act.ry+anim.rotY.step(0,dt)*.02+swx*.06+bobX*1.5,
-    lerp(r0[2],0,adsBlend)+rig.sprintRot[2]*sprintBlend+act.rz+anim.rotZ.step(0,dt)*.02+swx*.08+bobX*2-latK*.09+gb*1.15,'YXZ');
+    lerp(r0[2],0,adsBlend)+rig.sprintRot[2]*sprintBlend+act.rz+anim.rotZ.step(0,dt)*.02+swx*.08+bobX*2-latK*.09+gb*1.15+carry.slide*.38+carry.tuck*.3,'YXZ');
    if(w.id==='c4'){const live=charges.some(c=>!c.done);const r=m.parts.remote;r.visible=live||lastTime-(state.c4press||-9)<.6;const press=lastTime-(state.c4press||-9);r.position.set(-.2+bobX,-.16+bobY+(press<.2?-.01:0),-.34);m.parts.button.position.z=press<.15?.008:.012;m.parts.remoteLed.material.emissiveIntensity=press<.6?6:(Math.floor(time*2)%2?2:.2);}
    if(w.id==='rocket'&&!s.action&&m.parts.round){m.parts.round.visible=s.ammo>0;if(m.parts.roundHome)m.parts.round.position.copy(m.parts.roundHome);}
    poseArms(w,s,m);
@@ -2101,7 +2109,7 @@
    setHudMode(mode){build();hud.el.dataset.mode=mode||'';},
    armed:()=>armed,
    weapon:()=>current&&current.id!=='fists'?current.id:null,
-   setHandsBusy(on){handsBusy=!!on;},handsBusy:()=>handsBusy,weaponShown:()=>armed&&!(handsBusy&&equipBlend<.04),
+   setHandsBusy(on){handsBusy=!!on;},handsBusy:()=>handsBusy,worldHands:()=>!!fistArms?.worldHands?.(),weaponShown:()=>armed&&!(handsBusy&&equipBlend<.04),
    capturing:()=>armed,
    busy:()=>armed||(built&&(glowActive()||embers.length||heat.length||flips.some(f=>f.alive)||particles.some(p=>p.alive)||chipList.some(c=>c.alive)||shells.some(s=>s.mesh.visible&&(s.real?!s.rest:s.bounces<4))||charges.some(c=>!c.done)||rockets.length||targets.some(t=>Math.abs(t.swing.v)>.001||Math.abs(t.swing.x)>.001||t.down)||debris.length||tracers.some(t=>t.alive)||(state.blast||0)>0)),
    blocks(p){for(const t of targets){const q=t.root.position;if(t.kind==='plate'?Math.abs(p.x-q.x)<.62&&Math.abs(p.z-q.z)<.25:Math.hypot(p.x-q.x,p.z-q.z)<t.radius)return true;}return false;},
