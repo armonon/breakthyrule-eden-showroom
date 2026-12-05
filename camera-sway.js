@@ -4,16 +4,21 @@
 (function(root){
  function createCameraSway(T,{reduced=false}={}){
   const offset=new T.Vector3(),applied=new T.Vector3(),right=new T.Vector3(),forward=new T.Vector3(),up=new T.Vector3(0,1,0),look=new T.Vector3();
+  let punchRoll=0,punchRollV=0,punchBack=0,punchBackV=0,punchSide=0,punchSideV=0;
   let slideK=0,sprintK=0,phase=0,intensity=0,roll=0,clock=0,landing=0,landingVelocity=0,wasAirborne=false,lastYaw=null,turn=0,shake=0,rollKick=0,rollKickV=0,perspectiveK=0,strafeK=0,bodyK=0;
   // Chest-mounted camera (Beyond Eden): the lens rides the sternum, so it takes each footfall, breathes, and follows the look a beat late.
   let chestK=0,jolt=0,joltV=0,nod=0,nodV=0,stepRoll=0,stepRollV=0,stepSide=1,exert=0,breathPhase=0,lagYaw=null,lagPitch=0,lagErr=0,drop=0,placed=false;const lagDir=new T.Vector3();
   const spring=(dt)=>{const n=Math.max(1,Math.ceil(dt*120)),h=dt/n;for(let i=0;i<n;i++){landingVelocity+=(-landing*140-landingVelocity*16)*h;landing+=landingVelocity*h;rollKickV+=(-rollKick*160-rollKickV*14)*h;rollKick+=rollKickV*h;
+   punchRollV+=(-punchRoll*210-punchRollV*17)*h;punchRoll+=punchRollV*h;punchBackV+=(-punchBack*260-punchBackV*22)*h;punchBack+=punchBackV*h;punchSideV+=(-punchSide*260-punchSideV*22)*h;punchSide+=punchSideV*h;
    if(chestK>0||jolt||nod||stepRoll){joltV+=(-jolt*520-joltV*30)*h;jolt+=joltV*h;nodV+=(-nod*420-nodV*26)*h;nod+=nodV*h;stepRollV+=(-stepRoll*300-stepRollV*20)*h;stepRoll+=stepRollV*h;}}};
   return {
    // A teleport or camera-mode owner may replace the pose between frames.
    // How far below the eyes the chest lens sits, while the camera is back at the eyes (between remove and apply): aim starts at the lens.
    lensDrop:()=>placed?0:drop,
    remove(camera){placed=false;if(camera.position.equals(applied))camera.position.sub(offset);offset.set(0,0,0);},
+   // Being hit: the head is knocked away from the blow. side/back are the blow's direction in view space (-1..1: from the
+   // right is side>0, from the front is back>0). Roll and a small shove of the lens only, so the aim stays where it was.
+   punch(strength=1,side=0,back=1){const k=Math.min(2.2,Math.max(0,strength));punchRollV+=side*1.9*k;punchSideV-=side*.55*k;punchBackV+=back*.75*k;landingVelocity-=.22*k;shake=Math.min(1,shake+.3*k);},
    bump(strength=1,side=0){landingVelocity-=.55*strength;rollKickV+=side*1.4*strength;shake=Math.min(1,shake+.55*strength);},
    // perspective: 0 first person, 1 shoulder camera. Controls isolate each effect.
    // bodyBob: the visible body's own stride and landing bob (metres); when given, the view rides it instead of its own.
@@ -26,7 +31,7 @@
     if((effects?!effects.cameraEffects:reduced)||!dt){
      placed=true;drop=chest?chestDrop*(1-T.MathUtils.clamp(perspective,0,1)):0;chestK=chest?1:0;jolt=joltV=nod=nodV=stepRoll=stepRollV=0;lagYaw=null;lagErr=0;
      offset.set(0,-crouch-(chest?chestDrop*(1-T.MathUtils.clamp(perspective,0,1)):0),0);camera.position.add(offset);applied.copy(camera.position);camera.lookAt(look.copy(aim).add(offset));
-     landing=landingVelocity=roll=rollKick=rollKickV=shake=turn=strafeK=0;lastYaw=null;wasAirborne=airborne;return footstep;
+     landing=landingVelocity=roll=rollKick=rollKickV=shake=turn=strafeK=0;punchRoll=punchRollV=punchBack=punchBackV=punchSide=punchSideV=0;lastYaw=null;wasAirborne=airborne;return footstep;
     }
     clock+=dt;
     forward.subVectors(aim,camera.position);forward.y=0;if(forward.lengthSq()<1e-8)forward.set(0,0,-1);else forward.normalize();right.crossVectors(forward,up);
@@ -56,7 +61,8 @@
     const breath=Math.sin(clock*1.55)*.006*rest*vertical*(1-cw)+(cw>0?(Math.sin(breathPhase)*(.0035+.0065*exert)+jolt)*cw:0);
     roll+=((-Math.sin(phase)*(.007+.006*sprintK)*intensity*(1+.25*perspectiveK))-strafeK*(.02+.022*cw)-turn*1.3+lean-roll)*(1-Math.exp(-8*dt));
     shake=Math.max(0,shake-dt*3.2);const jitter=shake*shake*.035;
-    offset.copy(right).multiplyScalar((effects?.sway===false?0:sway)+(effects?.shake===false?0:Math.sin(clock*71)*jitter*.5))
+    offset.copy(right).multiplyScalar((effects?.sway===false?0:sway)+(effects?.shake===false?0:Math.sin(clock*71)*jitter*.5+punchSide*(1-.5*ads)))
+      .addScaledVector(forward,effects?.shake===false?0:-punchBack*(1-.5*ads))
       .addScaledVector(up,(effects?.bob===false?0:bob+breath+landing*vertical*(1-bodyK*.7))-crouch-chestDrop*cw+(effects?.shake===false?0:judder+Math.sin(clock*89)*jitter*.5));
     camera.position.add(offset);applied.copy(camera.position);look.copy(aim).add(offset);
     if(cw>0){
@@ -73,7 +79,7 @@
      look.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch)).multiplyScalar(reach).add(camera.position);
     }else lagErr=0;
     camera.lookAt(look);
-    if(effects?.roll!==false)camera.rotateZ(roll+rollKick*.06+stepRoll*cw*.8+(effects?.shake===false?0:rock));
+    if(effects?.roll!==false)camera.rotateZ(roll+rollKick*.06+punchRoll*(1-.4*ads)+stepRoll*cw*.8+(effects?.shake===false?0:rock));
     return footstep;
    },
    inspect:()=>({perspective:+perspectiveK.toFixed(3),sprint:+sprintK.toFixed(3),phase:+phase.toFixed(3),slide:+slideK.toFixed(2),intensity:+intensity.toFixed(3),roll:+roll.toFixed(4),offset:offset.toArray().map(v=>+v.toFixed(4)),landing:+landing.toFixed(4),chest:+chestK.toFixed(3),jolt:+jolt.toFixed(4),lag:+lagErr.toFixed(4),exert:+exert.toFixed(2)})

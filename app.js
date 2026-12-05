@@ -646,7 +646,7 @@ function updateMatchGate(){
 const bodyWeapons=new Map();let heldBodyWeapon=null;
 const bodyAnim={slide:false,dive:false,air:false,climb:false,prone:false,emote:null,emoteAt:0};
 const EMOTES=['wave','cheer','clap','danceCool','dance','nod'];let emoteIndex=0;
-function playEmote(){if(!playerBody?.anim||!state.ready)return;const id=EMOTES[emoteIndex++%EMOTES.length];if(bodyAnim.emote)playerBody.stopAnim(bodyAnim.emote,.2);bodyAnim.emote=playerBody.anim(id,{fade:.25,loop:id==='danceCool'||id==='dance'})?id:null;bodyAnim.emoteAt=performance.now();if(bodyAnim.emote&&!thirdOn){lastThirdToggle=0;setThird(true);}}
+function playEmote(){if(!playerBody?.anim||!state.ready)return;const id=EMOTES[emoteIndex++%EMOTES.length];if(bodyAnim.emote)playerBody.stopAnim(bodyAnim.emote,.2);bodyAnim.emote=playerBody.anim(id,{fade:.25,loop:id==='danceCool'||id==='dance'})?id:null;bodyAnim.emoteAt=performance.now();}
 function updateBodyAnim(){
  const B=playerBody;if(!B?.anim)return;
  const weapon=combat?.weapon?.()||null;
@@ -830,9 +830,9 @@ function cameraBlock(origin,dir,far){
  return Infinity;
 }
 // Free running: the camera swings out behind you while you vault, leap, climb or run a wall, then returns to the view you chose. Sprinting alone does not.
-const runCam={owned:false,since:0,k:0};
+const runCam={owned:false,since:0,k:0};let hurtAnimAt=0;
 // Set-piece camera (cine-camera.js): the takedown and a kill that matters. Setting `cinematic`, on unless set to false.
-const cine=window.createCineCamera?.(T,{clockScale:SLOWMO,reduced,enabled:()=>window.edenSettings?.get?.('cinematic')!==false,clear:cineClear})||null;
+const cine=window.createCineCamera?.(T,{clockScale:SLOWMO,reduced,enabled:()=>window.edenSettings?.get?.('cinematic')===true,clear:cineClear})||null;
 // Room for a shot's lens: the first mesh along the ray (leaves count: a shot from inside a bush is no shot), and in
 // Eden also the walking footprints (trunks, props, the library), since its merged batches are too big for the ray list.
 function cineClear(o,d,f){const h=combat?.worldHits?.(o,d,f);let near=h?h.distance:Infinity;
@@ -880,7 +880,7 @@ if($('night-view'))$('night-view').onclick=()=>{lastThirdToggle=0;setThird(!thir
 window.addEventListener('pagehide',event=>{if(event.persisted)playerBail?.cancel();else{playerBail?.dispose();playerBail=null;}});
 function applyThird(dt){
  if(thirdOn&&!thirdAllowed())thirdOn=false;
- {const P=pk(),now=performance.now(),run=!!P&&window.edenSettings?.get?.('freeRunCamera')!==false&&P.active();// sprinting alone keeps the view you chose
+ {const P=pk(),now=performance.now(),run=!!P&&window.edenSettings?.get?.('freeRunCamera')===true&&P.active();// only the player's own key changes the view; the free-run camera is opt-in
   if(run)runCam.since=now;
   if(run&&!thirdOn&&thirdAllowed()){thirdOn=true;runCam.owned=true;thirdSide=window.edenSettings?.get('shoulder')==='left'?-1:1;combat?.zoom?.(0);}
   else if(runCam.owned&&thirdOn&&!run&&now-runCam.since>900&&!P?.active()){thirdOn=false;runCam.owned=false;}
@@ -988,7 +988,23 @@ battle=window.createBattleArena?.({T,scene,camera,combat,garden,playerAnchor:()=
  onDeath(){sway.bump(1.5,Math.random()<.5?-1:1);hitStop(160);requestDraw();},
  dodging:()=>movement.slide?.kind==='dash'||!!movement.dive||!!movement.vault,
  onGuardBroken(){sway.bump(1.1,Math.random()<.5?-1:1);playerBody?.anim?.('hitChest',{fade:.05,mask:'upper'});requestDraw();},
- onBlastLaunch(vel){if(movement.launch?.(vel)){sway.bump(1.8,Math.random()<.5?-1:1);hitStop(60);requestDraw();}},onTackled(dir){playerBody?.anim?.('knockback',{fade:.05});movement.proneT=1;movement.slide=null;movement.dive=null;walkVelocity.copy(dir).setY(0).multiplyScalar(4.5);sway.bump(1.4,Math.random()<.5?-1:1);hitStop(90);footsteps?.land(surfaceAt(targetPosition),1);requestDraw();},
+ // You were hit (battle-arena.js): the head is knocked away from the blow, the body takes it, and it shoves you a little.
+ // The view punch is roll and a lens shove only (camera-sway.js punch), so the aim stays where you left it.
+ onPlayerHurt(dir,amount,info={}){
+  const f=new T.Vector3().subVectors(targetAim,targetPosition).setY(0);if(f.lengthSq()<1e-6)f.set(0,0,-1);f.normalize();const r=new T.Vector3().crossVectors(f,new T.Vector3(0,1,0));
+  const d=dir&&dir.lengthSq()>1e-6?dir.clone().setY(0).normalize():null,k=Math.min(2,Math.max(.3,.25+amount/32))*(info.head?1.25:1);
+  let side=d?-d.dot(r):(Math.random()<.5?-1:1)*.6,back=d?-d.dot(f):.4;if(Math.abs(side)<.25)side=(side<0?-1:1)*.25; // a blow from dead ahead still tips the head a little
+  sway.punch?.(k,side,info.fall?0:back);
+  const now=performance.now();
+  if(d&&!info.fall){playerBody?.model?.()?.motion?.hit?.(d,Math.min(1.6,.5+amount/40),{zone:info.head?'head':'chest',fall:false});
+   if(now-(hurtAnimAt||0)>450&&!playerBody?.downed?.()){hurtAnimAt=now;playerBody?.anim?.(info.head?'hitHead':'hitChest',{fade:.04,mask:'upper',weight:Math.min(.85,.35+amount/60),speed:1.25});}
+   if(!info.blast)walkVelocity.addScaledVector(d,Math.min(info.melee?3.2:2,amount*(info.melee?.09:.05)));}
+  if(!combat?.armed?.()&&amount>=18)hitStop(Math.min(120,36+amount*1.6));
+  requestDraw();},
+ // A blast: far from it you are shoved and stagger with your feet on the ground; close in it takes you off your feet.
+ onBlastLaunch(vel,near=1){
+  if(!(vel.y>0)){walkVelocity.x+=vel.x*.9;walkVelocity.z+=vel.z*.9;sway.bump(.5+near,Math.random()<.5?-1:1);playerBody?.anim?.('hitChest',{fade:.05,mask:'upper',weight:.8});hitStop(40);requestDraw();return;}
+  if(movement.launch?.(vel)){sway.bump(1.8,Math.random()<.5?-1:1);hitStop(60);requestDraw();}},onTackled(dir){playerBody?.anim?.('knockback',{fade:.05});movement.proneT=1;movement.slide=null;movement.dive=null;walkVelocity.copy(dir).setY(0).multiplyScalar(4.5);sway.bump(1.4,Math.random()<.5?-1:1);hitStop(90);footsteps?.land(surfaceAt(targetPosition),1);requestDraw();},
  onPagesComplete(fresh){garden.pyramid.setPages(8);if(fresh)worlds?.card('THE OFFICE IS OPEN','ALL EIGHT PAGES ARE IN · FOLLOW THE BRICK ROAD TO THE PYRAMID','EIGHT PAGES',3600);},
  onSoul(on){document.body.classList.toggle('soul-taken',!!on);requestDraw();},
  // The gathering in the pyramid after the eight pages (battle-arena.js + horror-chapter.js).

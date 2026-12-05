@@ -2035,7 +2035,7 @@
    const local=d.applyQuaternion(camera.quaternion.clone().invert());const ang=Math.atan2(local.x,-local.z);
    // Shot while aiming down the sights: the sights get knocked off target (flank people who are scoped in).
    const flinch=1+adsBlend*(zoomOf(current)>3?2.2:1.2);
-   hud.hurt(.35+amount/40,ang);look.kickPitch.kick((amount*.055+.15)*flinch);if(adsBlend>.2)look.kickYaw.kick(rand(-1,1)*amount*.05*adsBlend);look.kickYaw.kick(rand(-1,1)*amount*.035+Math.sin(ang)*amount*.02);look.shake=Math.max(look.shake,Math.min(.75,.18+amount/45));sfx.hurt(amount);if(amount>=18)o.hitStop?.(Math.min(140,40+amount*2));
+   hud.hurt(.35+amount/40,ang);look.kickPitch.kick((amount*.15+.4)*flinch);if(adsBlend>.2)look.kickYaw.kick(rand(-1,1)*amount*.05*adsBlend);look.kickYaw.kick(rand(-1,1)*amount*.035+Math.sin(ang)*amount*.02);look.shake=Math.max(look.shake,Math.min(.75,.18+amount/45));sfx.hurt(amount);if(amount>=18)o.hitStop?.(Math.min(140,40+amount*2));
    // Body camera: a hard hit from someone close (a blow, a tackle, a point-blank shot) knocks the picture out of sync for a
    // few frames. Not the zone's burn (no one struck you), not with reduced motion.
    if(fromPos&&real()&&!o.reduced){const near=1-clamp((fromPos.distanceTo(camera.position)-2.5)/4,0,1),k=clamp((amount-10)/30,0,1)*(.45+.55*near);if(amount>=14&&(near>0||amount>=30))lensPost()?.jolt?.(Math.max(.35,k));}

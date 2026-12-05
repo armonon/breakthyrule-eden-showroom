@@ -331,8 +331,10 @@
   // a tumbling ragdoll the whole way (character-motion.js); bots get up where they come down, corpses stay there.
   function launch(c,dir,near,scale=1){
    const k=Math.max(0,Math.min(1,near))*scale;if(k<.08)return;
-   const up=(5+8*k)*rand(.9,1.1),out=(3+6.5*k)*rand(.85,1.15);
-   if(c===player){o.onBlastLaunch?.(new T.Vector3(dir.x*out,up*1.2,dir.z*out));return;}
+   // A person is thrown a few metres, not across the district: about 1.5 m up and 6 m out right beside the charge.
+   const up=(2.2+3.2*k)*rand(.9,1.1),out=(2.4+4.6*k)*rand(.85,1.15);
+   // You: far from the blast it only shoves you (a stagger, feet on the ground); close in it takes you off your feet.
+   if(c===player){if(!player.alive)return;o.onBlastLaunch?.(new T.Vector3(dir.x*out,k<.45?0:up,dir.z*out),k);return;}
    const motion=c.model?.motion;if(!motion?.knockdown)return;
    reactions?.release?.(c.model);c.stagger=null;c.stunT=0;c.lunge=null;
    motion.knockdown(dir,3,{stay:!c.alive,launch:new T.Vector3(dir.x*out,up,dir.z*out)});
@@ -440,7 +442,8 @@
      else if(heavy){const force=meta.blast?2.8:meta.weapon==='sniper'?2.6:meta.weapon==='pump'?2.1:2;if(physicalHit(target,dir,force,meta.zone))target.model.motion?.hit?.(dir,1.1,{zone:meta.zone});else target.model.motion?.hit?.(dir,2.2);}
      else{wound(target,dir,meta,a);physicalHit(target,dir,meta.head?.9:.6,meta.zone);if(clock-target.lastFlinch>.7){target.lastFlinch=clock;target.model.motion?.hit?.(dir,meta.head?1.2:.7,{zone:meta.zone,fall:false});target.model.motion?.play?.(meta.head?'hitHead':'hitChest',{mask:'upper',fade:.04,speed:1.2});}}
      if(clock-(target.lastDodge??-9)>(target.K?.dodge?1.2:2.2)&&Math.random()<(target.K?.dodge??.45)){target.lastDodge=clock;target.dodgeT=.32;target.strafe=Math.random()<.5?1:-1;}}}
-   else{combat.hurt(attacker&&attacker!==target?eyeOf(attacker):null,a+(amount-a)*.4+shielded*.55);if(meta.kind==='zone')combat.hurt(null,a*.4);hud.update();}
+   else{combat.hurt(attacker&&attacker!==target?eyeOf(attacker):null,a+(amount-a)*.4+shielded*.55);
+    if(meta.kind!=='zone'&&meta.kind!=='attendant')o.onPlayerHurt?.(meta.dir||(attacker&&attacker!==target?blowDirection(target,attacker,meta):null),a+shielded*.5,{blast:!!meta.blast,head:!!meta.head||meta.zone==='head',melee:['melee','axe'].includes(meta.weapon),fall:meta.kind==='fall'});if(meta.kind==='zone')combat.hurt(null,a*.4);hud.update();}
    if(target.hp<=0){kill(target,attacker,meta);return {killed:true};}
    return {killed:false};
   }
