@@ -123,3 +123,37 @@ test('wall run: the hand on the wall side lies on the wall face',async()=>{
  assert.ok(far<.08,`a wider gap still reaches the wall, got ${far.toFixed(3)} m`);
  assert.ok(off>on+.15,'with natural hands off the hand does not reach for the wall');
 });
+
+// Strafing and backpedalling: the body keeps facing forward (the look), the hips turn towards the way the feet travel and
+// the chest turns back; straight back the stride plays in reverse. Planted feet still do not slide.
+function travel(r,{angle=0,speed=3,seconds=2.5,dt=1/60}={}){
+ const out=[];
+ for(let t=0;t<seconds;t+=dt){r.group.position.x+=Math.sin(angle)*speed*dt;r.group.position.z+=Math.cos(angle)*speed*dt;
+  r.motion.update(dt,{});r.group.updateMatrixWorld(true);
+  const yawOf=n=>{const f=new T.Vector3(0,0,1).applyQuaternion(r.bone(n).getWorldQuaternion(new T.Quaternion()));return Math.atan2(f.x,f.z);};
+  out.push({t,root:r.group.position.clone(),hips:yawOf('root'),chest:yawOf('spine01'),L:r.foot('foot.L'),R:r.foot('foot.R')});}
+ return out;
+}
+test('strafing turns the hips towards travel and keeps the chest on the look',async()=>{
+ const r=await rig({ground:flat}),f=travel(r,{angle:Math.PI/2}).filter(s=>s.t>1);
+ const hips=f.reduce((a,s)=>a+s.hips,0)/f.length,chest=f.reduce((a,s)=>a+s.chest,0)/f.length;
+ assert.ok(hips>.8,`hips turned ${hips.toFixed(2)} rad towards travel`);
+ assert.ok(Math.abs(chest)<.35,`chest stays near the look (${chest.toFixed(2)} rad)`);
+});
+test('a diagonal turns the hips part of the way',async()=>{
+ const r=await rig({ground:flat}),f=travel(r,{angle:-Math.PI/4}).filter(s=>s.t>1),hips=f.reduce((a,s)=>a+s.hips,0)/f.length;
+ assert.ok(hips<-.45&&hips>-1.1,`hips ${hips.toFixed(2)}`);
+});
+test('moving straight back is a backpedal: hips stay square, nothing spins round',async()=>{
+ const r=await rig({ground:flat}),all=travel(r,{angle:Math.PI,speed:2.2}),f=all.filter(s=>s.t>1);
+ assert.ok(Math.max(...all.map(s=>Math.abs(s.hips)))<.5,'hips never swing round');
+ assert.ok(Math.abs(f.reduce((a,s)=>a+s.chest,0)/f.length)<.3,'chest forward');
+});
+test('planted feet do not slide while strafing or backpedalling',async()=>{
+ for(const angle of [Math.PI/2,-Math.PI/2,Math.PI,Math.PI*.75]){const r=await rig({ground:flat}),f=travel(r,{angle,speed:2.6}).filter(s=>s.t>.8);
+  const speed=(slide(f,'L').speed+slide(f,'R').speed)/2;assert.ok(slide(f,'L').frames>15,'feet spend time planted');assert.ok(speed<.12,`angle ${angle.toFixed(2)}: planted feet move ${speed.toFixed(3)} m/s`);}
+});
+test('with natural motion off there is no warp',async()=>{
+ const r=await rig({ground:flat,natural:false}),f=travel(r,{angle:Math.PI/2}).filter(s=>s.t>1);
+ assert.ok(Math.abs(f.reduce((a,s)=>a+s.hips,0)/f.length)<.25);
+});

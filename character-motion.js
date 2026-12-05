@@ -311,6 +311,17 @@ const scale=group.scale.x||1;group.updateMatrixWorld(true);
     state.speed+=(Math.max(speed,turning)-state.speed)*(1-Math.exp(-8*dt));
     const gait=state.speed,w=smooth(.04,.5,gait);state.weight=w;
     const heading=headingLocal.copy(moving);if(speed>.05)heading.normalize();else heading.set(0,0,0);
+    // Orientation warping: the body keeps facing where it looks, so the hips turn towards the way the feet travel and the
+    // spine turns the chest back. One forward walk, jog or sprint then covers every direction; past about 115 degrees the
+    // hips face the other way and the stride plays backwards (a backpedal). Off for the canonical pose and ?natural=0.
+    state.warp??={x:0,v:0};let travel=0,warpTarget=0;const warping=!canonical&&natural.feet&&!state.airborne;
+    if(warping&&speed>.25){travel=Math.atan2(heading.x,heading.z);
+     if(state.reverse){if(Math.abs(travel)<1.75)state.reverse=false;}else if(Math.abs(travel)>2.05)state.reverse=true;
+     warpTarget=clamp(state.reverse?wrap(travel-Math.PI):travel,-1.3,1.3)*smooth(.25,1.1,speed);}
+    else if(speed<=.25||!warping)state.reverse=false;
+    scalar(state.warp,warpTarget,dt,3.4,.95);const warp=warping||Math.abs(state.warp.x)>.002?state.warp.x:0;
+    // How well the stride lines up with the hips (1: the feet travel the way the hips face, or straight back in a backpedal).
+    const strideFit=warping?speed>.25?smooth(.2,.85,(state.reverse?-1:1)*Math.cos(travel-warp)):1:smooth(.2,.85,heading.z);
     const stance=T.MathUtils.lerp(.62,.42,smooth(3,6,gait)),cycle=Math.min(1.15+.22*gait,.85/stance),stride=stance*cycle;
     // Turning on the spot takes quicker, shorter steps than walking at the same measured speed.
     const turnSteps=!canonical&&natural.feet&&speed<.5?clamp(Math.abs(state.yawRate)*.75,0,1.6):0;
@@ -370,7 +381,7 @@ const scale=group.scale.x||1;group.updateMatrixWorld(true);
      const p=(state.phase+i*.5)%1;let offset,lift,swingT=-1;
      if(p<stance){offset=stride*(.5-p/stance);lift=0;}else{swingT=(p-stance)/(1-stance);offset=stride*(smooth(0,1,swingT)-.5);lift=Math.sin(swingT*Math.PI)*(.07+.05*run);}
      offsets[i]=offset*w;
-     const target=plants[i].target.copy(s.ankle).addScaledVector(heading,offset*w).add(v3.set(0,lift*w,0));
+     const target=plants[i].target.copy(s.ankle);if(warp)target.applyAxisAngle(worldUp,warp);target.addScaledVector(heading,offset*w).add(v3.set(0,lift*w,0));
      if(state.airborne)target.add(v3.set(0,.16,.05+i*.06));
      const P=plants[i];P.pinned=false;P.pitch=0;
      if(!G){P.on=false;P.step=-1;continue;}
@@ -398,10 +409,10 @@ const scale=group.scale.x||1;group.updateMatrixWorld(true);
     for(const [i,s] of sides.entries()){
      const p=(state.phase+i*.5)%1,P=plants[i],target=P.target;
      if(P.pinned){s.foot.x.copy(target);s.foot.v.set(0,0,0);}else spring(s.foot,target,dt,14,.9);
-     s.footTarget.copy(worldTemp(s.foot.x));s.footPole.copy(group.localToWorld(v3.set(s.sign*.15,0,1).add(s.hip)).sub(group.localToWorld(copyV(s.hip))));
+     s.footTarget.copy(worldTemp(s.foot.x));s.footPole.copy(group.localToWorld(v3.set(s.sign*.15,0,1).applyAxisAngle(worldUp,warp).add(s.hip)).sub(group.localToWorld(copyV(s.hip))));
      solve(s.leg,s.footTarget,s.footPole);
      e.set(-Math.sin(p<stance?0:((p-stance)/(1-stance))*Math.PI)*.35*w*(P.pinned?0:1)+P.pitch,0,0);
-     s.footRotation.copy(group.getWorldQuaternion(tempQ()).multiply(tempQ().setFromEuler(e)));orient(s.leg.end,s.footRotation);
+     s.footRotation.copy(group.getWorldQuaternion(tempQ()));if(warp)s.footRotation.multiply(tempQ().setFromAxisAngle(worldUp,warp));s.footRotation.multiply(tempQ().setFromEuler(e));orient(s.leg.end,s.footRotation);
     }
     // Arms: swing opposite the legs, then blend towards guard, wave, touch and punch targets.
     for(const [i,s] of sides.entries()){
@@ -485,10 +496,10 @@ const scale=group.scale.x||1;group.updateMatrixWorld(true);
      if(api.animTune.loco){const gait=state.weight,jog=smooth(2.7,4.3,state.speed),sprint=smooth(4.5,6.3,state.speed),grounded=state.airborne?0:1;
       state.locoK+=(gait*grounded-state.locoK)*(1-Math.exp(-9*dt));state.idleK+=((1-gait)*grounded-state.idleK)*(1-Math.exp(-6*dt));
       travelMask??=M.full.slice();
-      const forwardBlend=smooth(.2,.85,heading.z),baseMask=busy?noArms('full'):M.full;
+      const forwardBlend=strideFit,baseMask=busy?noArms('full'):M.full;
       for(let i=0;i<travelMask.length;i++)travelMask[i]=baseMask[i]*(state.airborne?1:i===0?.2:!M.upper[i]?.35*forwardBlend:1);
       const mask=travelMask;
-      const add=(id,weight,walking=false)=>{const swap=api.gait?.[id];if(swap&&A.has(swap))id=swap;/* a per-body gait (battle-arena.js enemies: an agent's formal walk, a zombie's shamble) */weight*=1-full;if(weight<=.005||!A.has(id))return;const entry=locoEntries[locoCount++];entry.id=id;entry.weight=Math.round(weight*1000)/1000;loco.push(entry);addAnim(id,walking?((state.phase+A.phase0(id))%1)*A.duration(id):(state.time||0)%A.duration(id),weight,mask);};
+      const add=(id,weight,walking=false)=>{const swap=api.gait?.[id];if(swap&&A.has(swap))id=swap;/* a per-body gait (battle-arena.js enemies: an agent's formal walk, a zombie's shamble) */weight*=1-full;if(weight<=.005||!A.has(id))return;const entry=locoEntries[locoCount++];entry.id=id;entry.weight=Math.round(weight*1000)/1000;loco.push(entry);addAnim(id,walking?(((state.reverse?(stance-state.phase+1)%1:state.phase)+A.phase0(id))%1)*A.duration(id):(state.time||0)%A.duration(id),weight,mask);};
       // Adjacent gaits crossfade at one shared footfall phase instead of popping.
       add('walk',.85*state.locoK*(1-crouch)*(1-jog),true);add('jog',.85*state.locoK*(1-crouch)*jog*(1-sprint),true);add('sprint',.85*state.locoK*(1-crouch)*sprint,true);
       add('crouchWalk',.7*state.locoK*crouch,true);add('idle',.55*state.idleK*(1-crouch));add('crouchIdle',.65*state.idleK*crouch);
@@ -499,6 +510,8 @@ const scale=group.scale.x||1;group.updateMatrixWorld(true);
       if(view.first>.001&&['pistolShoot','pistolReload','pickup','interact'].includes(L.id)){L.viewMask??=mask.slice();for(let i=0;i<mask.length;i++)L.viewMask[i]=mask[i]*(M.arms[i]?1-view.first:1);mask=L.viewMask;}
       addAnim(L.id,L.t,L.w*L.weight,mask,L.loop,L.traversal?'traversal':null);}
      A.apply(T,model,list);
+     // The warp goes on after the clips (they would overwrite it): hips towards travel, chest back towards the look.
+     if(warp){pelvis.quaternion.premultiply(q2.setFromAxisAngle(worldUp,warp));spineLow.quaternion.premultiply(q2.setFromAxisAngle(worldUp,-warp*.5));spineHigh.quaternion.premultiply(q2.setFromAxisAngle(worldUp,-warp*.5));}
      // Cosmetic torso/clip layers must not detach solved world contacts. Reuse
      // this frame's targets; do not advance gait, springs or action time twice.
      group.updateMatrixWorld(true);
@@ -510,7 +523,7 @@ const scale=group.scale.x||1;group.updateMatrixWorld(true);
        const phase=(state.phase+i*.5)%1,contact=phase<stance?1:1-smooth(0,.15,(phase-stance)/(1-stance))*smooth(1,.85,(phase-stance)/(1-stance));
        // Keep most of the continuous IK trajectory during the swing as well;
        // releasing it fully let retargeted ankles jump at the contact boundary.
-       const blend=1-state.weight*(1-contact)*.35*smooth(.2,.85,heading.z);
+       const blend=1-state.weight*(1-contact)*.35*strideFit;
        const a=copyV(s.leg.end.getWorldPosition(v3)),q=tempQ().copy(s.leg.end.getWorldQuaternion(tempQ()));
        a.lerp(s.footTarget,blend);q.slerp(s.footRotation,blend);
        solve(s.leg,a,s.footPole);orient(s.leg.end,q);
@@ -522,7 +535,7 @@ const scale=group.scale.x||1;group.updateMatrixWorld(true);
     // carries into the new one and the difference fades in about a fifth of a second (inertialization), so nothing pops.
     // Planted legs and hands holding something keep their solved contacts.
     if(!canonical&&natural.blend){
-     const bones=model.skeleton.bones,sig=(state.airborne?'a:':'g:')+state.layers.filter(L=>!L.out&&L.mask==='full').map(L=>L.id).join(',');
+     const bones=model.skeleton.bones,sig=(state.airborne?'a:':'g:')+(state.reverse?'r:':'')+state.layers.filter(L=>!L.out&&L.mask==='full').map(L=>L.id).join(',');
      // Only a change that happens as time passes blends; a zero-time evaluation (a pose sample, a restore) is exact.
      if(dt>0&&nat.rest&&nat.sig&&sig!==nat.sig){nat.inert??=bones.map(()=>new T.Quaternion());bones.forEach((b,i)=>nat.inert[i].copy(nat.rest[i]).multiply(q1.copy(b.quaternion).invert()));nat.inertP.copy(nat.restP).sub(pelvis.position);nat.inertT=0;}
      nat.sig=sig;
