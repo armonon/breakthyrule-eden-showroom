@@ -19,7 +19,7 @@
  const st={ready:false,step:'waiting',walls:0,surfaces:0,removed:0,meshes:0,found:[],errors:[]};
  const wait=(f,ms=400)=>new Promise(ok=>{(function w(){let v=null;try{v=f();}catch{}if(v)ok(v);else setTimeout(w,ms);})();});
  const fail=(what,e)=>{st.errors.push(what+': '+(e?.message||e));console.warn('look shrine',what,e);};
- let api={};window.edenLookShrine={state:()=>JSON.parse(JSON.stringify(st)),reset:()=>api.reset?.(),grantAll:()=>api.grantAll?.()};
+ let api={};window.edenLookShrine={state:()=>JSON.parse(JSON.stringify(st)),reset:()=>api.reset?.(),grantAll:()=>api.grantAll?.(),api:()=>st.ready?api:null};
 
  // ---- the story: plaques (read with E) and the crescent tokens (picked up by walking over them)
  const PLAQUES=[
@@ -461,7 +461,12 @@
     const i=district.walls.indexOf(curtainWall);if(on&&i>=0)district.walls.splice(i,1);if(!on&&i<0)district.walls.push(curtainWall);
     if(instant)finaleT=on?1:0;}
    function save(){try{localStorage.setItem(KEY,JSON.stringify([...saved]));}catch{}st.found=[...saved];}
-   api.reset=()=>{saved.clear();save();tokens.forEach(k=>k.m.visible=true);stone.m.visible=true;setFinale(false,true);return 'reset';};
+   // shared with eden-look-lore.js: the other landmarks register their cards and relics with this reader
+   const relics=[];
+   api.register=(p,pos)=>{readables.push({p,mesh:new T.Object3D(),pos:new T.Vector3(...pos)});return true;};
+   api.relic=def=>{const r={...def,pos:new T.Vector3(...def.pos)};r.mesh.visible=!saved.has('relic:'+def.id);relics.push(r);return r.mesh.visible;};
+   api.relicCount=()=>[relics.filter(r=>saved.has('relic:'+r.id)).length,relics.length];api.say=(t,ms)=>say(t,ms);api.show=(p,pos)=>show({p,pos:new T.Vector3(...pos)});
+   api.reset=()=>{saved.clear();save();tokens.forEach(k=>k.m.visible=true);stone.m.visible=true;relics.forEach(r=>r.mesh.visible=true);setFinale(false,true);return 'reset';};
    api.grantAll=()=>{TOKENS.forEach(t=>saved.add(t.id));save();tokens.forEach(k=>k.m.visible=false);setFinale(true);return 'granted';};
    if(count()>=TOKENS.length)setFinale(true,true);
 
@@ -475,6 +480,7 @@
      const feet=p.y-1.75;if(Math.hypot(p.x-k.pos.x,p.z-k.pos.z)<1.1&&Math.abs(feet-(k.t.at[1]-.4))<1.5){k.m.visible=false;saved.add(k.t.id);save();
       const n=count();say(n<TOKENS.length?'The token of '+PLANET[k.t.id]+' · '+n+'/7':'Seven metals, seven spheres, seven guests. Listen: the curtain is rising.',4600);
       if(n>=TOKENS.length)setTimeout(()=>setFinale(true),1200);}}
+    for(const r of relics){if(!r.mesh.visible)continue;r.mesh.rotation.y=t*1.2;if(Math.hypot(p.x-r.pos.x,p.z-r.pos.z)<1.2&&Math.abs(p.y-1.75-(r.pos.y-.6))<1.5){r.mesh.visible=false;saved.add('relic:'+r.id);save();show({p:r.p,pos:r.pos});r.onPick?.(...api.relicCount());}}
     if(stone.m.visible){stone.m.rotation.y=t*.7;stoneMat.emissiveIntensity=.45+Math.sin(t*1.7)*.2;if(Math.hypot(p.x-stone.pos.x,p.z-stone.pos.z)<1.2&&Math.abs(p.y-1.75-.5)<1.5){stone.m.visible=false;saved.add('stone');save();show({p:STONE,pos:stone.pos});}}
     let best=null,bd=2.3;for(const r of readables){if(!r.mesh.visible)continue;const d=Math.hypot(p.x-r.pos.x,p.z-r.pos.z),dy=Math.abs(p.y-1.2-r.pos.y);if(d<bd&&dy<2.2){bd=d;best=r;}}
     focus=best;if(open&&(!best||best!==open)&&Math.hypot(p.x-open.pos.x,p.z-open.pos.z)>3.5)hide();
