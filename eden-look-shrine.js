@@ -50,6 +50,34 @@
   {id:'rowh',at:[4.6,.25,-2.4],hint:'Under the last seat'},
  ];
 
+ // ---- the lodge: the Crescent Order was a masonic order with a hermetic inner circle. Symbols round the building and
+ // grounds carry readable cards; a cipher over the stage door leads to the Chamber of Reflection and the eighth find.
+ const LODGE=[
+  {id:'pillars',title:'The Two Pillars',at:[-3.65,1.2,9.6],bare:true,
+   text:'Two bronze pillars stand at the porch, as they stand in every lodge of the Order. The left is lettered B, the right J: strength, and establishment.\n\nOne carries a globe of the heavens, the other a globe of the earth.\n\nThe space between them is the threshold. The Order swore that whatever crosses it is weighed, and that the scales are kept inside.'},
+  {id:'compasses',title:'The Square and Compasses',at:[0,1.2,9.7],bare:true,
+   text:'Over the portal: the compasses, which draw the circle a man must keep within, laid across the square, which tries his work.\n\nInitiates were told the letter between them stood for Geometry.\n\nThe Attendant, asked once, said it stood for Guests.'},
+  {id:'planets',title:'The Seven Planets',at:[3.65,1.2,9.6],bare:true,
+   text:'Seven medallions along the cornice: Sun, Moon, Mercury, Venus, Mars, Jupiter, Saturn. Gold, silver, quicksilver, copper, iron, tin, lead.\n\nThe old hermetic teaching: every soul comes down to earth through the seven spheres, taking a metal from each, and must climb back up through them to get home.\n\nSeven guests had tickets. Seven tokens were struck, one in each metal.'},
+  {id:'pavement',title:'The Mosaic Pavement',at:[1.4,.06,5.3],face:0,flat:true,
+   text:'Black and white squares, as in every lodge: day and night, light and dark, the living and the other guests.\n\nThe Order taught that you walk this floor all your life and never step off it.\n\nCount the rows from the door to the arches. There are eight.'},
+  {id:'tracing',title:'The Tracing Board',at:[-1.65,1.2,4.75],bare:true,
+   text:'A painted board for teaching the newly made: the two pillars, a ladder of seven rungs climbing to a star, the sun and the moon on either side of the Eye.\n\nAlong the bottom runs the Order\'s cipher key, the old pigpen grid that masons scratched in the margins of their books.\n\nSomeone has gone over the key in pencil, many times.'},
+  {id:'stair',title:'The Winding Stair',at:[-2.24,.3,6.75],face:0,flat:true,
+   text:'Eleven steps. The old lodges counted three, then five, then seven, and the Order added them wrong on purpose.\n\nFellows climbed to the middle chamber to be paid their wages.\n\nThe balcony is the middle chamber. Wages were paid in crescent tokens.'},
+  {id:'eye',title:'The Eye in the Lantern',at:[0,1,.4],bare:true,
+   text:'Look up. In the lantern of the dome, the Eye in its triangle, ringed by the twelve signs of the zodiac.\n\nThe builders set it so that from one seat in the house the Eye looks straight back at you: Row H, Seat 8.\n\nThere is no Row H down here.'},
+  {id:'cipher',title:'Over the Stage Door',at:[0,1.2,-9.3],bare:true,
+   text:'Carved over the stage door in the Order\'s cipher: angles, boxes and dots, in two lines.\n\nThe key hangs in the lobby, on the tracing board.'},
+  {id:'chamber',title:'The Chamber of Reflection',at:[-6,1.2,-12.4],bare:true,
+   text:'A small black room where a candidate waited alone before he was made, as in the old Rosicrucian rites: a skull, an hourglass, bread, salt, sulphur, quicksilver, a cockerel on the wall, and one word.\n\nV.I.T.R.I.O.L. Visit the interior of the earth; by setting it right you will find the hidden stone.\n\nCandidates wrote their last testament here. Eight are on file for the night of the Moon Exposition.'},
+  {id:'emerald',title:'The Emerald Tablet',at:[-9.8,1.2,-10.3],bare:true,
+   text:'On the needle in the Order\'s garden, the oldest words of the hermetic art: that which is below is as that which is above, and that which is above is as that which is below, to work the miracle of the one thing.\n\nCut more roughly underneath, in a later hand:\n\nTHE GUESTS WENT UP. SOMETHING CAME DOWN.'},
+ ];
+ const STONE={id:'stone',title:'The Stone',
+  text:'A red stone, warm as a hand, hidden behind the skull.\n\nThe alchemists called it the eighth thing: not a metal, but what the seven metals become when the Great Work is finished.\n\nThe Order did the Work with guests instead of metals. Seven climbed up through the spheres, one for each token.\n\nThis is what was left in the eighth seat. It is still warm.'};
+ const PLANET={tower:'Saturn, in lead',balcony:'the Sun, in gold',booth:'Mercury, in quicksilver',eastbox:'Jupiter, in tin',stage:'Venus, in copper',fly:'the Moon, in silver',rowh:'Mars, in iron'};
+
  (async()=>{
   const S=await wait(()=>window.breakThyRuleShowroom);
   await wait(()=>S.getState?.().district?.models?.temple==='model');
@@ -307,7 +335,7 @@
     g.fillStyle=p.flat?'#3a2a1a':'#e9d4a0';g.textAlign='center';g.font='bold 34px Georgia';g.fillText(p.title.toUpperCase().slice(0,26),w/2,80);g.font='22px Georgia';
     const words=p.text.replace(/\n+/g,' ').split(' ');let line='',y=130;for(const wd of words){if((line+wd).length>34){g.fillText(line,w/2,y);y+=30;line='';if(y>h-30)break;}line+=wd+' ';}if(y<=h-30)g.fillText(line,w/2,y);});
    const readables=[];
-   function addPlaque(p,visible=true){const mesh=new T.Mesh(new T.PlaneGeometry(p.flat?.42:.85,p.flat?.28:.55),new T.MeshStandardMaterial({map:plaqueTex(p),roughness:.6,emissive:0xffffff,emissiveIntensity:.06,alphaTest:1e-4}));
+   function addPlaque(p,visible=true){const mesh=p.bare?new T.Object3D():new T.Mesh(new T.PlaneGeometry(p.flat?.42:.85,p.flat?.28:.55),new T.MeshStandardMaterial({map:plaqueTex(p),roughness:.6,emissive:0xffffff,emissiveIntensity:.06,alphaTest:1e-4}));
     mesh.position.set(...p.at);if(p.flat){mesh.rotation.x=-Math.PI/2;mesh.rotation.z=-p.face;mesh.position.y+=.012;}else mesh.rotation.y=p.face;mesh.name='Look shrine plaque: '+p.id;mesh.visible=visible;live.add(mesh);
     const r={p,mesh,pos:new T.Vector3(CX+p.at[0],p.at[1],CZ+p.at[2])};readables.push(r);return r;}
    PLAQUES.forEach(p=>addPlaque(p));const finale=addPlaque(FINALE,false);
@@ -317,6 +345,94 @@
     const halo=new T.Mesh(new T.SphereGeometry(.32,12,8),new T.MeshBasicMaterial({color:0xffc56a,transparent:true,opacity:.12,depthWrite:false}));halo.raycast=()=>{};m.add(halo);
     return {t,m,pos:new T.Vector3(CX+t.at[0],t.at[1],CZ+t.at[2])};});
    st.found=[...saved];
+   const count=()=>TOKENS.filter(t=>saved.has(t.id)).length;
+   // ================= THE LODGE =================
+   st.step='lodge';
+   const MA=o=>M({alphaTest:1e-4,...o});
+   const decal=(tex,w,h,x,y,z,ry=0,{rx=0,glow=.15,parent=live,cut=.4}={})=>{const m=new T.Mesh(new T.PlaneGeometry(w,h),MA({map:tex,alphaTest:cut,emissive:0xffffff,emissiveMap:tex,emissiveIntensity:glow,roughness:.5,side:T.DoubleSide}));m.position.set(x,y,z);m.rotation.set(rx,ry,0,'YXZ');m.raycast=()=>{};parent.add(m);return m;};
+   const GOLD='#d6ad5c';
+   function compasses(g,w,col=GOLD){g.strokeStyle=col;g.fillStyle=col;g.lineCap='round';g.lineWidth=w*.055;
+    g.beginPath();g.moveTo(w*.2,w*.8);g.lineTo(w*.5,w*.12);g.lineTo(w*.8,w*.8);g.stroke();g.beginPath();g.arc(w*.5,w*.12,w*.045,0,7);g.fill();
+    g.lineWidth=w*.07;g.beginPath();g.moveTo(w*.14,w*.5);g.lineTo(w*.5,w*.9);g.lineTo(w*.86,w*.5);g.stroke();
+    g.font='bold '+Math.round(w*.24)+'px Georgia';g.textAlign='center';g.textBaseline='middle';g.fillText('G',w*.5,w*.56);}
+   function drawEye(g,w,col=GOLD){g.strokeStyle=col;g.fillStyle=col;g.lineWidth=w*.012;
+    for(let i=0;i<32;i++){const a=i*Math.PI/16;g.beginPath();g.moveTo(w/2+Math.cos(a)*w*.3,w*.56+Math.sin(a)*w*.3);g.lineTo(w/2+Math.cos(a)*w*.49,w*.56+Math.sin(a)*w*.49);g.stroke();}
+    g.lineWidth=w*.03;g.beginPath();g.moveTo(w*.5,w*.2);g.lineTo(w*.2,w*.74);g.lineTo(w*.8,w*.74);g.closePath();g.stroke();
+    g.beginPath();g.moveTo(w*.36,w*.58);g.quadraticCurveTo(w*.5,w*.44,w*.64,w*.58);g.quadraticCurveTo(w*.5,w*.7,w*.36,w*.58);g.stroke();g.beginPath();g.arc(w*.5,w*.58,w*.045,0,7);g.fill();}
+   function pigpen(g,ch,x,y,s){const i=ch.charCodeAt(0)-65;if(i<0||i>25)return;g.beginPath();
+    if(i<18){const k=i%9,r=Math.floor(k/3),c=k%3;if(c<2){g.moveTo(x+s,y);g.lineTo(x+s,y+s);}if(c>0){g.moveTo(x,y);g.lineTo(x,y+s);}if(r<2){g.moveTo(x,y+s);g.lineTo(x+s,y+s);}if(r>0){g.moveTo(x,y);g.lineTo(x+s,y);}
+     g.stroke();if(i>=9){g.beginPath();g.arc(x+s/2,y+s/2,s*.09,0,7);g.fill();}}
+    else{const k=(i-18)%4,cx=x+s/2,cy=y+s/2;if(k===0){g.moveTo(x,y);g.lineTo(cx,y+s);g.lineTo(x+s,y);}if(k===1){g.moveTo(x,y);g.lineTo(x+s,cy);g.lineTo(x,y+s);}if(k===2){g.moveTo(x+s,y);g.lineTo(x,cy);g.lineTo(x+s,y+s);}if(k===3){g.moveTo(x,y+s);g.lineTo(cx,y);g.lineTo(x+s,y+s);}
+     g.stroke();if(i>=22){const d=[[cx,y+s*.3],[x+s*.3,cy],[x+s*.7,cy],[cx,y+s*.7]][k];g.beginPath();g.arc(d[0],d[1],s*.09,0,7);g.fill();}}}
+   // the cipher key as masons drew it: two grids and two crosses with the letters in their places
+   function pigKey(g,x,y,s){g.font='bold '+Math.round(s*.22)+'px Georgia';g.textAlign='center';g.textBaseline='middle';const c=s/3;
+    for(const [n,ox] of [[0,0],[9,s*1.2]]){for(const k of [1,2]){g.beginPath();g.moveTo(x+ox+k*c,y);g.lineTo(x+ox+k*c,y+s);g.moveTo(x+ox,y+k*c);g.lineTo(x+ox+s,y+k*c);g.stroke();}
+     for(let k=0;k<9;k++){const px=x+ox+(k%3+.5)*c,py=y+(Math.floor(k/3)+.5)*c;g.fillText(String.fromCharCode(65+n+k),px-(n?c*.18:0),py);if(n){g.beginPath();g.arc(px+c*.22,py,s*.025,0,7);g.fill();}}}
+    for(const [n,ox] of [[18,s*2.4],[22,s*3.6]]){g.beginPath();g.moveTo(x+ox,y);g.lineTo(x+ox+s,y+s);g.moveTo(x+ox+s,y);g.lineTo(x+ox,y+s);g.stroke();
+     [[.5,.18],[.18,.5],[.82,.5],[.5,.82]].forEach(([u,v],k)=>{g.fillText(String.fromCharCode(65+n+k),x+ox+u*s,y+v*s);if(n===22){g.beginPath();g.arc(x+ox+u*s+(k===1?s*.1:k===2?-s*.1:0),y+v*s+(k===0?s*.1:k===3?-s*.1:0)+(k===1||k===2?0:0),s*.022,0,7);g.fill();}});}}
+   // 1. the two pillars at the porch, with their globes and letters
+   const bronze=MA({color:0x6e4b2a,metalness:.85,roughness:.42,name:'lodge bronze'});
+   const celestial=canvas(512,256,(g,w,h)=>{g.fillStyle='#14284a';g.fillRect(0,0,w,h);g.fillStyle='#e8cf8a';for(let i=0;i<180;i++){star(g,(i*331)%w,(i*97)%h,1.5+(i%4));g.fill();}g.strokeStyle='#d6ad5c';g.lineWidth=3;g.beginPath();for(let x=0;x<=w;x+=8)g.lineTo(x,h/2+Math.sin(x/w*Math.PI*2)*h*.2);g.stroke();});
+   const terrestrial=canvas(512,256,(g,w,h)=>{g.fillStyle='#2d4d5a';g.fillRect(0,0,w,h);g.fillStyle='#8f7a4c';for(let i=0;i<14;i++){g.beginPath();g.ellipse((i*173)%w,(i*71)%h,30+(i%5)*14,18+(i%3)*12,i,0,7);g.fill();}g.strokeStyle='rgba(230,210,160,.5)';for(let x=0;x<w;x+=64){g.beginPath();g.moveTo(x,0);g.lineTo(x,h);g.stroke();}});
+   for(const side of [-1,1]){const x=side*3.65,z=8.9;
+    box(mat.cream,x,.3,z,.82,.6,.82);box(bronze,x,.66,z,.62,.12,.62);put(new T.CylinderGeometry(.25,.28,3.6,20),bronze,x,2.52,z);
+    put(lathe([[.26,0],[.38,.25],[.42,.45],[.3,.6]],1,1,16),bronze,x,4.3,z);put(new T.SphereGeometry(.3,16,12),bronze,x,5.1,z);
+    const globe=put(new T.SphereGeometry(.34,24,16),MA({map:side<0?celestial:terrestrial,metalness:.3,roughness:.5,emissive:0xffffff,emissiveMap:side<0?celestial:terrestrial,emissiveIntensity:.08}),x,5.62,z);globe.userData.keepSeparate=true;live.add(globe);
+    if(side<0){const ring=put(new T.TorusGeometry(.42,.018,6,40),bronze,x,5.62,z);ring.rotation.x=1.1;}
+    wall(x,z,.82,.82,6);
+    decal(canvas(128,128,(g)=>{g.fillStyle='#2a1f15';g.fillRect(0,0,128,128);g.fillStyle=GOLD;g.font='bold 92px Georgia';g.textAlign='center';g.textBaseline='middle';g.fillText(side<0?'B':'J',64,70);}),.44,.44,x,.32,z+.42,0,{cut:0,glow:.12});}
+   // 2. the square and compasses over the portal; 3. the seven planets along the cornice
+   decal(canvas(512,512,(g,w)=>compasses(g,w)),1.0,1.0,0,6.7,8.33,0,{glow:.35});
+   ['☉','☽','☿','♀','♂','♃','♄'].forEach((p,i)=>{decal(canvas(128,128,(g,w)=>{g.fillStyle=GOLD;g.beginPath();g.arc(64,64,60,0,7);g.fill();g.strokeStyle='#5a3f1c';g.lineWidth=5;g.beginPath();g.arc(64,64,50,0,7);g.stroke();g.fillStyle='#3a2a14';g.font='bold 70px Georgia, serif';g.textAlign='center';g.textBaseline='middle';g.fillText(p,64,68);}),.6,.6,-4.8+i*1.6,8.55,8.33,0,{glow:.3});});
+   // 4. the mosaic pavement in the lobby
+   {const t=canvas(128,128,(g)=>{g.fillStyle='#e9e0cc';g.fillRect(0,0,128,128);g.fillStyle='#161210';g.fillRect(0,0,64,64);g.fillRect(64,64,64,64);});t.repeat.set(15.4/1.1,3.2/1.1);
+    const f=new T.Mesh(new T.PlaneGeometry(15.4,3.2),MA({map:t,roughness:.35,name:'lodge pavement'}));f.rotation.x=-Math.PI/2;f.position.set(0,.054,6.08);f.receiveShadow=true;f.raycast=()=>{};live.add(f);
+    box(mat.gold,0,.056,4.5,15.4,.01,.06);}
+   // 5. the tracing board on the lobby side of the arches, with the cipher key along its foot
+   {const t=canvas(512,768,(g,w,h)=>{g.fillStyle='#16233d';g.fillRect(0,0,w,h);g.strokeStyle=GOLD;g.fillStyle=GOLD;g.lineWidth=8;g.strokeRect(10,10,w-20,h-20);
+     g.save();g.translate(w/2-60,60);drawEye(g,120);g.restore();g.beginPath();g.arc(80,110,34,0,7);g.fill();g.fillStyle='#16233d';g.beginPath();g.arc(w-80+12,104,30,0,7);g.fill();g.fillStyle=GOLD;g.beginPath();g.arc(w-80,110,34,-1.2,1.2,true);g.arc(w-80+14,106,28,1.3,-1.3,false);g.fill();
+     for(const x of [90,w-90]){g.fillRect(x-22,250,44,250);g.beginPath();g.arc(x,236,26,0,7);g.fill();}g.font='bold 30px Georgia';g.textAlign='center';g.fillStyle='#16233d';g.fillText('B',90,390);g.fillText('J',w-90,390);g.fillStyle=GOLD;
+     g.lineWidth=5;g.beginPath();g.moveTo(w/2-34,500);g.lineTo(w/2-20,200);g.moveTo(w/2+34,500);g.lineTo(w/2+20,200);for(let i=0;i<7;i++){const y=470-i*42;g.moveTo(w/2-32+i*2,y);g.lineTo(w/2+32-i*2,y);}g.stroke();star(g,w/2,175,20);g.fill();
+     for(let i=0;i<8;i++)for(let j=0;j<3;j++)if((i+j)%2){g.fillRect(40+i*54,520+j*22,54,22);}g.strokeRect(40,520,432,66);
+     g.lineWidth=3;pigKey(g,34,616,88);});
+    box(mat.gold,-1.65,1.45,4.465,1.1,1.55,.03);decal(t,1.0,1.45,-1.65,1.45,4.49,0,{cut:0,glow:.18});}
+   // 6. the Eye in the lantern of the dome, ringed by the zodiac
+   decal(canvas(512,512,(g,w)=>drawEye(g,w,'#f2d48a')),1.7,1.7,0,10.38,0,0,{rx:Math.PI/2,glow:.7});
+   {const t=canvas(2048,128,(g,w,h)=>{g.fillStyle='#0f1d33';g.fillRect(0,0,w,h);g.strokeStyle=GOLD;g.lineWidth=4;g.strokeRect(0,6,w,h-12);g.fillStyle='#e9c779';g.font='70px Georgia, serif';g.textAlign='center';g.textBaseline='middle';
+     '♈♉♊♋♌♍♎♏♐♑♒♓'.split('').forEach((c,i)=>{g.fillText(c,(i+.5)*w/12,h/2+4);star(g,(i+1)*w/12,h/2,8);g.fill();});});
+    const band=new T.Mesh(new T.CylinderGeometry(3.55,3.55,.55,48,1,true),MA({map:t,side:T.BackSide,emissive:0xffffff,emissiveMap:t,emissiveIntensity:.3,roughness:.6}));band.position.set(0,7.25,0);band.raycast=()=>{};live.add(band);}
+   // 7. the cipher over the stage door, outside: SEEK THE STONE / BEHIND THE SKULL
+   {const t=canvas(1024,320,(g,w,h)=>{g.fillStyle='#cdbb98';g.fillRect(0,0,w,h);g.strokeStyle='#5a4630';g.lineWidth=10;g.strokeRect(8,8,w-16,h-16);g.strokeStyle='#2a1e12';g.fillStyle='#2a1e12';g.lineWidth=6;g.lineCap='square';
+     ['SEEK THE STONE','BEHIND THE SKULL'].forEach((line,row)=>{const s=46,gap=14,wg=34;let width=0;for(const ch of line)width+=ch===' '?wg:s+gap;let x=(w-width)/2;for(const ch of line){if(ch===' '){x+=wg;continue;}pigpen(g,ch,x,48+row*130,s);x+=s+gap;}});});
+    decal(t,3.4,1.06,0,5.15,-8.31,Math.PI,{cut:0,glow:.1});}
+   // 8. the Chamber of Reflection in the garden behind, and 9. the hermetic needle beside the path
+   {const cx=-6,cz=-13,black=MA({color:0x0b0a09,roughness:1,name:'lodge black'}),bone=MA({color:0xd9ccb0,roughness:.7}),wax=MA({color:0xe8dcc0,roughness:.6});
+    const W2=(x,z,w,d,h=3.2)=>{box(mat.stucco,cx+x,h/2,cz+z,w,h,d);wall(cx+x,cz+z,w,d,h);};
+    W2(0,-2.1,4.4,.3);W2(-2.05,0,.3,4.4);W2(2.05,0,.3,4.4);W2(-1.4,2.05,1.6,.3);W2(1.4,2.05,1.6,.3);box(mat.stucco,cx,2.75,cz+2.05,1.2,.9,.3);
+    voussoirs(still,cx,2.0,.6,.82,.3,cz+2.2,0,9);box(mat.tile,cx,3.0,cz+2.21,4.4,.3,.04);
+    for(const [x,z,w,d] of [[0,-1.93,3.8,.04],[-1.88,0,.04,3.8],[1.88,0,.04,3.8],[-1.28,1.88,1.25,.04],[1.28,1.88,1.25,.04]])box(black,cx+x,1.5,cz+z,w,3,d);
+    box(black,cx,.03,cz,3.8,.02,3.8);box(black,cx,3.12,cz,3.8,.04,3.8);box(mat.cream,cx,3.3,cz,4.7,.2,4.7);surface(cx-2.35,cx+2.35,cz-2.35,cz+2.35,3.4,.3);
+    put(lathe(ONION,1.1,1.7,14),mat.dome,cx,3.4,cz);crescent(still,cx,5.0,cz,.55);
+    // inside: the table with the skull, the hourglass, bread, the three dishes and a candle; the wall with the word
+    box(mat.wood,cx,.4,cz-1.45,2.6,.8,.7);wall(cx,cz-1.45,2.6,.7,.8);
+    const skull=new T.Group();skull.position.set(cx-.35,.8,cz-1.3);live.add(skull);
+    put(new T.SphereGeometry(.13,16,12),bone,0,.15,0,0,skull).scale.set(1,.95,1.15);put(new T.BoxGeometry(.13,.07,.11),bone,0,.05,.06,0,skull);
+    for(const s of [-1,1])put(new T.SphereGeometry(.033,8,6),black,s*.048,.16,.125,0,skull);put(new T.ConeGeometry(.02,.04,3),black,0,.11,.14,0,skull).rotation.x=Math.PI;
+    const glass=MA({color:0xcfe2e8,roughness:.1,metalness:.2});put(new T.ConeGeometry(.08,.16,12),glass,cx+.35,.98,cz-1.35).rotation.x=Math.PI;put(new T.ConeGeometry(.08,.16,12),glass,cx+.35,.88,cz-1.35);box(mat.wood,cx+.35,1.07,cz-1.35,.2,.02,.2);box(mat.wood,cx+.35,.81,cz-1.35,.2,.02,.2);
+    box(MA({color:0xb8874e,roughness:.9}),cx-.85,.86,cz-1.3,.26,.1,.13);
+    [[0xf2f0ea,-.2],[0xd8c23a,.05],[0xb9bec4,.6]].forEach(([c,x])=>{put(new T.CylinderGeometry(.07,.05,.04,12),mat.wood,cx+x,.82,cz-1.15);put(new T.CylinderGeometry(.055,.055,.02,12),MA({color:c,roughness:.4,metalness:c===0xb9bec4?.9:0}),cx+x,.845,cz-1.15);});
+    put(new T.CylinderGeometry(.03,.03,.22,10),wax,cx+.9,.91,cz-1.4);{const fl=put(new T.SphereGeometry(.025,8,6),mat.lamp,cx+.9,1.05,cz-1.4);fl.scale.y=1.8;live.add(fl);}
+    decal(canvas(512,256,(g,w,h)=>{g.fillStyle='#0b0a09';g.fillRect(0,0,w,h);g.fillStyle='#e9e2d0';g.font='bold 44px Georgia';g.textAlign='center';g.fillText('V.I.T.R.I.O.L.',w/2,64);g.font='italic 18px Georgia';g.fillText('Visita Interiora Terrae Rectificando Invenies Occultum Lapidem',w/2,100);
+     g.strokeStyle='#e9e2d0';g.lineWidth=4;g.beginPath();g.ellipse(w/2,180,44,30,0,0,7);g.moveTo(w/2+40,165);g.quadraticCurveTo(w/2+60,130,w/2+52,112);g.moveTo(w/2-40,172);g.quadraticCurveTo(w/2-90,130,w/2-70,200);g.moveTo(w/2-44,168);g.quadraticCurveTo(w/2-100,150,w/2-80,215);g.stroke();
+     g.beginPath();g.arc(w/2+56,104,12,0,7);g.stroke();g.fillStyle='#a8322a';g.beginPath();g.moveTo(w/2+48,94);g.lineTo(w/2+54,80);g.lineTo(w/2+60,92);g.lineTo(w/2+66,82);g.lineTo(w/2+66,96);g.fill();g.fillStyle='#e9e2d0';g.beginPath();g.moveTo(w/2+68,104);g.lineTo(w/2+80,108);g.lineTo(w/2+68,110);g.fill();
+     g.beginPath();g.moveTo(w/2-10,208);g.lineTo(w/2-14,240);g.moveTo(w/2+12,208);g.lineTo(w/2+14,240);g.stroke();}),2.8,1.4,cx,1.95,cz-1.9,0,{cut:0,glow:.25});
+    // the needle: a small obelisk with the Emerald Tablet cut in it
+    const nx=-9.8,nz=-11.2;box(mat.cream,nx,.2,nz,1.1,.4,1.1);put(new T.CylinderGeometry(.2,.36,3.2,4),mat.cream,nx,2.0,nz).rotation.y=Math.PI/4;put(new T.ConeGeometry(.2,.35,4),mat.gold,nx,3.77,nz).rotation.y=Math.PI/4;wall(nx,nz,1.1,1.1,4);
+    decal(canvas(128,512,(g,w,h)=>{g.fillStyle='rgba(0,0,0,0)';g.clearRect(0,0,w,h);g.fillStyle='#3d3020';g.font='bold 15px Georgia';g.textAlign='center';['AS ABOVE','SO','BELOW','·','AS','BELOW','SO','ABOVE','·','☿'].forEach((s,i)=>g.fillText(s,w/2,40+i*46));}),.36,1.45,nx,1.9,nz+.31,0,{glow:.05});}
+   // the eighth find: the Stone, behind the skull
+   const stoneMat=MA({color:0x9c1c16,emissive:0xff3a1a,emissiveIntensity:.6,roughness:.3,metalness:.1});
+   const stone={m:put(new T.IcosahedronGeometry(.075,1),stoneMat,-6.35,.88,-14.6),pos:new T.Vector3(CX-6.35,.88,CZ-14.6)};live.add(stone.m);stone.m.visible=!saved.has('stone');
+   LODGE.forEach(p=>addPlaque(p));
 
    // ---- a small reader and prompt (the game's own E handler stays in charge everywhere else)
    const css=document.createElement('style');css.textContent=`
@@ -332,7 +448,7 @@
    let toastT=0,open=null,focus=null;
    const say=(t,ms=3800)=>{toast.textContent=t;toast.style.opacity=1;clearTimeout(toastT);toastT=setTimeout(()=>toast.style.opacity=0,ms);};
    const fine=matchMedia('(pointer: fine)').matches;
-   function show(r){open=r;card.querySelector('h3').textContent=r.p.title;card.querySelector('p').textContent=r.p.text;card.querySelector('small').textContent=(fine?'E or Esc to close':'Tap to close')+' · Crescent tokens '+saved.size+'/7';card.style.display='block';}
+   function show(r){open=r;card.querySelector('h3').textContent=r.p.title;card.querySelector('p').textContent=r.p.text;card.querySelector('small').textContent=(fine?'E or Esc to close':'Tap to close')+' · Crescent tokens '+count()+'/7';card.style.display='block';}
    function hide(){open=null;card.style.display='none';}
    card.addEventListener('click',hide);prompt.addEventListener('click',()=>{if(focus)show(focus);});
    document.addEventListener('keydown',e=>{const k=e.key?.toLowerCase();if(open&&(k==='e'||k==='escape')){e.preventDefault();e.stopImmediatePropagation();hide();return;}
@@ -345,9 +461,9 @@
     const i=district.walls.indexOf(curtainWall);if(on&&i>=0)district.walls.splice(i,1);if(!on&&i<0)district.walls.push(curtainWall);
     if(instant)finaleT=on?1:0;}
    function save(){try{localStorage.setItem(KEY,JSON.stringify([...saved]));}catch{}st.found=[...saved];}
-   api.reset=()=>{saved.clear();save();tokens.forEach(k=>k.m.visible=true);setFinale(false,true);return 'reset';};
+   api.reset=()=>{saved.clear();save();tokens.forEach(k=>k.m.visible=true);stone.m.visible=true;setFinale(false,true);return 'reset';};
    api.grantAll=()=>{TOKENS.forEach(t=>saved.add(t.id));save();tokens.forEach(k=>k.m.visible=false);setFinale(true);return 'granted';};
-   if(saved.size>=TOKENS.length)setFinale(true,true);
+   if(count()>=TOKENS.length)setFinale(true,true);
 
    // ---- per frame: tokens spin and are picked up, the nearest readable is offered, the lights follow night and finale
    const clock=new T.Clock();
@@ -357,8 +473,9 @@
     live.visible=near;
     for(const k of tokens){if(!k.m.visible)continue;k.m.rotation.y=t*1.6;k.m.position.y=k.t.at[1]+Math.sin(t*2+k.pos.x)*.06;
      const feet=p.y-1.75;if(Math.hypot(p.x-k.pos.x,p.z-k.pos.z)<1.1&&Math.abs(feet-(k.t.at[1]-.4))<1.5){k.m.visible=false;saved.add(k.t.id);save();
-      say(saved.size<TOKENS.length?'Crescent token '+saved.size+'/7 · "'+k.t.hint+'"':'Seven tokens for seven guests. Listen: the curtain is rising.',4600);
-      if(saved.size>=TOKENS.length)setTimeout(()=>setFinale(true),1200);}}
+      const n=count();say(n<TOKENS.length?'The token of '+PLANET[k.t.id]+' · '+n+'/7':'Seven metals, seven spheres, seven guests. Listen: the curtain is rising.',4600);
+      if(n>=TOKENS.length)setTimeout(()=>setFinale(true),1200);}}
+    if(stone.m.visible){stone.m.rotation.y=t*.7;stoneMat.emissiveIntensity=.45+Math.sin(t*1.7)*.2;if(Math.hypot(p.x-stone.pos.x,p.z-stone.pos.z)<1.2&&Math.abs(p.y-1.75-.5)<1.5){stone.m.visible=false;saved.add('stone');save();show({p:STONE,pos:stone.pos});}}
     let best=null,bd=2.3;for(const r of readables){if(!r.mesh.visible)continue;const d=Math.hypot(p.x-r.pos.x,p.z-r.pos.z),dy=Math.abs(p.y-1.2-r.pos.y);if(d<bd&&dy<2.2){bd=d;best=r;}}
     focus=best;if(open&&(!best||best!==open)&&Math.hypot(p.x-open.pos.x,p.z-open.pos.z)>3.5)hide();
     const label=best?('READ · '+best.p.title+(fine?'  (E)':'')):'';if(prompt.textContent!==label)prompt.textContent=label;prompt.style.display=best&&!open?'block':'none';
