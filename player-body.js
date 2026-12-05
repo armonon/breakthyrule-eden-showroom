@@ -95,7 +95,12 @@
     {const nk=model.byName.neck01,want=headVisible?1:.001;if(nk&&nk.scale.x!==want)nk.scale.setScalar(want);}
     const down=model.motion.downAmount();
     if(down>0){
-     model.motion.update(dt,{});const head=model.byName.head;head.getWorldPosition(eye);head.getWorldQuaternion(headQ);
+     model.motion.update(dt,{});const head=model.byName.head,nk=model.byName.neck01;
+     // In first person the neck is folded away (scaled to nothing), which pulls the head down onto the base of the neck:
+     // its own world position would put the eyes inside the chest. Rebuild where the head is from the neck at full size.
+     if(nk&&head?.parent===nk){nk.getWorldPosition(eye);nk.getWorldQuaternion(headQ);const s=nk.parent?nk.parent.getWorldScale(probe).x:model.root.scale.x;
+      eye.add(probe.copy(head.position).multiplyScalar(s).applyQuaternion(headQ));headQ.multiply(head.quaternion);}
+     else{head.getWorldPosition(eye);head.getWorldQuaternion(headQ);}
      eye.add(probe.set(0,.035,.09).multiplyScalar(model.root.scale.x).applyQuaternion(headQ));headQ.multiply(turnAround);eye.y=Math.max(eye.y,model.root.position.y+.26); // never inside the ground
      const k=down>=1?1:smooth(0,1,down);camera.position.lerp(eye,k);camera.quaternion.slerp(headQ,k*.6);/* the eyes go with the head; the horizon only partly, so a tumble reads without spinning the whole view */requestDraw();return;
     }
