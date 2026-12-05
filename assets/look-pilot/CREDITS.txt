@@ -1,3 +1,9 @@
 Assets for the look pilot (eden-look-pilot.js, ?look=pilot only).
 All CC0: Poly Haven (polyhaven.com) models gothic_statue, planter_box_01, moon_rock_01/03/05, rock_moss_set_01/02; ambientCG (ambientcg.com) PavingStones150, Moss002, Travertine004.
 EZ-Tree 1.1.0 by Daniel Greenheck, MIT (ez-tree-LICENSE.txt): trees.glb holds four of its trees (Oak Medium x2, Oak Large, Ash Medium) and its bark and leaf textures, baked by tools/look/bake-trees/.
+
+shrine/ (the Moon Temple rebuilt in the Moorish revival style, eden-look-shrine.js), all CC0, resized to 1024 px:
+  stucco_col.jpg, stucco_nor.jpg  Poly Haven "White Rough Plaster" (polyhaven.com/a/white_rough_plaster)
+  floor_col.jpg, floor_nor.jpg    Poly Haven "Floor Pattern 01" (polyhaven.com/a/floor_pattern_01)
+  marble_col.jpg                  ambientCG "Marble012" (ambientcg.com/a/Marble012)
+  Zellige tiles, lattice, painted dome, backdrop and plaques are drawn in code (canvas), no outside images.
