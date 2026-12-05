@@ -91,7 +91,7 @@
    const mesh=new T.SkinnedMesh(geometry,skin);mesh.frustumCulled=false;mesh.renderOrder=999;mesh.name=(side<0?'Left':'Right')+' arm';holder.add(mesh);
    holder.updateMatrixWorld(true);const skeleton=new T.Skeleton(bones);mesh.bind(skeleton,mesh.matrixWorld);
    const wraps=new T.SkinnedMesh(geometry,wrapMaterial);wraps.frustumCulled=false;wraps.renderOrder=1000;wraps.visible=false;holder.add(wraps);wraps.bind(skeleton,mesh.matrixWorld);
-   arms.push({side,holder,mesh,wraps,bones:Object.fromEntries(bones.map(b=>[b.name.replace('.R',''),b])),pos:new T.Vector3(),rot:new T.Euler(),clench:.9});
+   arms.push({side,holder,mesh,wraps,bones:Object.fromEntries(bones.map(b=>[b.name.replace('.R',''),b])),pos:new T.Vector3(),rot:new T.Euler(),clench:.9,lift:0});
   }
   const q=new T.Quaternion(),q2=new T.Quaternion();
   function twistAbout(rotation,axis){const r=new T.Vector3(rotation.x,rotation.y,rotation.z),p=axis.clone().multiplyScalar(r.dot(axis));const t=new T.Quaternion(p.x,p.y,p.z,rotation.w);return t.lengthSq()<1e-10?new T.Quaternion():t.normalize();}
@@ -99,7 +99,7 @@
   function solve(a){
    const B=a.bones;
    const k=1/SCALE,P=a.pos.clone().multiplyScalar(k),handQ=new T.Quaternion().setFromEuler(a.rot).multiply(restBasis.clone().invert());
-   const S=new T.Vector3(...SHOULDER).multiplyScalar(k);
+   const S=new T.Vector3(SHOULDER[0],SHOULDER[1]+(a.lift||0),SHOULDER[2]).multiplyScalar(k);// hands overhead raise the shoulder with them
    const W=P.clone().sub(knuckle0.clone().sub(wrist0).applyQuaternion(handQ));
    const toW=W.clone().sub(S),d=Math.min(toW.length(),upperLength+foreLength-1e-4),dir=toW.normalize();
    const along=(upperLength**2-foreLength**2+d*d)/(2*d),h=Math.sqrt(Math.max(0,upperLength**2-along*along));
@@ -135,7 +135,53 @@
    return guard;
   }
   let twist=0,lean=0,lunge=0,skinKey='';
-  function update(t,dt,{show,blocking,attack,hurtAge=9,landedAge=9,leadHand=0}){
+  // Hands on the world (parkour): open palms pressed on a vault's top or a ledge, fists round a bar, a pipe or a rope,
+  // flat on a wall in a scramble. The real contact points come in world space; each is brought into the rig, kept
+  // inside the frame (the eyes would look at their own hands) and inside the arm's reach.
+  const DEG=Math.PI/180,tmp=new T.Vector3(),REACH_MAX=.6;
+  const HOLD={ledge:[-.55,.28,0,.42],hang:[-.4,.28,0,.62],bar:[1.15,.2,0,.98],rope:[0,.1,-1.45,.98],pipe:[0,.1,-1.45,.98],wall:[1.35,.15,0,.22]};
+  let worldWas=null,leaving=0;
+  // A point well off to the side or behind (looking away from the ledge) is out of sight: that hand stays below the
+  // frame. Otherwise it keeps its direction from the eye, is held at least an arm's bend away from the lens, and is
+  // kept inside the frame's top and bottom edges.
+  const AWAY=[.2,-.62,-.18];
+  function inFrame(p,side){
+   const ahead=-p.z,across=Math.atan2(p.x,Math.max(1e-3,ahead));
+   if(ahead<.08||Math.abs(across)>.95)return [side*AWAY[0],AWAY[1],AWAY[2]];
+   const flat=Math.hypot(p.x,ahead),near=.34;if(flat<near){const k=near/flat;p.x*=k;p.z*=k;}
+   const fwd=-p.z,v=Math.tan(Math.max(10,camera.fov/2-7)*DEG),hz=v*(camera.aspect||1.6)*.9;
+   p.y=Math.max(-v*fwd*.98,Math.min(v*fwd*.78,p.y));p.x=Math.max(-hz*fwd,Math.min(hz*fwd,p.x));
+   const len=p.length();if(len>REACH_MAX)p.multiplyScalar(REACH_MAX/len);return [p.x,p.y,p.z];
+  }
+  function worldPoses(w,t){
+   rig.updateWorldMatrix(true,false);
+   const out={};const u=w.u??0;
+   if(w.points&&w.points.length>=2){
+    const l=w.points.map(v=>rig.worldToLocal(tmp.copy(v)).clone());const [r,lf]=l[0].x>=l[1].x?[l[0],l[1]]:[l[1],l[0]];
+    const hold=HOLD[w.kind==='vault'||w.kind==='climb'?'ledge':w.kind]||HOLD.ledge;
+    for(const [side,p] of [[1,r],[-1,lf]]){
+     // A vault: the hands come up into view and slap down on the top, then the body passes over them and they sweep
+     // back out under the frame. A climb's push-up drives them down the same way.
+     if(w.kind==='vault'){if(u<.16)p.y+=.16*(1-u/.16);if(u>.48){const k=Math.min(1,(u-.48)/.25);p.y-=.45*k;p.z+=.3*k;}}
+     if(w.kind==='climb'&&u>.55){const k=Math.min(1,(u-.55)/.3);p.y-=.3*k;}
+     const [x,y,z]=inFrame(p,side);out[side]=[side*x,y,z,hold[0],hold[1],hold[2],hold[3]];
+    }
+    return out;
+   }
+   if(w.kind==='scramble'){// flat palms walking up the wall, one after the other
+    const ph=t*9;for(const side of [1,-1]){const k=Math.sin(ph+(side>0?0:Math.PI));out[side]=[.15,.02+.13*k,-.34+.03*Math.abs(k),...HOLD.wall];}
+    return out;
+   }
+   return null;
+  }
+  function update(t,dt,{show,blocking,attack,hurtAge=9,landedAge=9,leadHand=0,world=null}){
+   if(world){const poses=worldPoses(world,t);if(poses){worldWas=poses;leaving=0;}else world=null;}
+   if(!world&&worldWas){leaving+=dt;if(leaving>.22||show){worldWas=null;leaving=0;}}
+   if((world||worldWas)&&!show){const fresh=!rig.visible;rig.visible=true;
+    const poses=world?worldWas:Object.fromEntries(Object.entries(worldWas).map(([k,p])=>[k,[p[0],p[1]-leaving*2.6,p[2]+leaving*.9,...p.slice(3)]]));
+    const k=1-Math.exp(-(world?38:14)*dt);
+    for(const a of arms){const p=poses[a.side>0?1:-1];if(fresh){a.pos.set(p[0],p[1]-.35,p[2]+.1);a.rot.set(p[3],p[4],p[5]);a.clench=p[6];}a.pos.x+=(p[0]-a.pos.x)*k;a.pos.y+=(p[1]-a.pos.y)*k;a.pos.z+=(p[2]-a.pos.z)*k;a.rot.x+=(p[3]-a.rot.x)*k;a.rot.y+=(p[4]-a.rot.y)*k;a.rot.z+=(p[5]-a.rot.z)*k;a.clench+=(p[6]-a.clench)*k;a.lift+=(Math.max(0,Math.min(.3,a.pos.y+.12))-a.lift)*k;solve(a);}
+    twist=lean=lunge=0;return;}
    rig.visible=show;if(!show){twist=lean=lunge=0;return;}
    const bounce=reduced?0:Math.sin(t*7.2),sway=reduced?0:Math.sin(t*3.6);
    let targetTwist=0,targetLean=0,targetLunge=0;
@@ -157,7 +203,7 @@
     // Each holder is mirrored for the left arm, so poses stay in right-hand space.
     const k=attack&&attack.hand===hand?1-Math.exp(-60*dt):1-Math.exp(-18*dt);
     a.pos.x+=(pose[0]-a.pos.x)*k;a.pos.y+=(pose[1]-a.pos.y)*k;a.pos.z+=(pose[2]-a.pos.z)*k;
-    a.rot.x+=(pose[3]-a.rot.x)*k;a.rot.y+=(pose[4]-a.rot.y)*k;a.rot.z+=(pose[5]-a.rot.z)*k;a.clench+=(clench-a.clench)*k;
+    a.rot.x+=(pose[3]-a.rot.x)*k;a.rot.y+=(pose[4]-a.rot.y)*k;a.rot.z+=(pose[5]-a.rot.z)*k;a.clench+=(clench-a.clench)*k;a.lift*=1-k;
     solve(a);
    }
    if(landedAge<.12)targetLunge+=.015;
@@ -180,7 +226,8 @@
    aim(q){if(q)rig.quaternion.copy(q);else if(rig.quaternion.w!==1)rig.quaternion.identity();},
    setWraps(on){wrapsOn=!!on;for(const a of arms)a.wraps.visible=wrapsOn;},
    camera:()=>({yaw:reduced?0:twist,roll:reduced?0:-twist*.35,pitch:reduced?0:-lean,lunge:reduced?0:lunge}),
-   inspect:()=>({visible:rig.visible,model:'makehuman-arm',wraps:wrapsOn,hands:arms.map(a=>({side:a.side,position:a.pos.toArray().map(v=>+v.toFixed(3)),clench:+a.clench.toFixed(2)}))})
+   worldHands:()=>rig.visible&&!!worldWas,
+   inspect:()=>({visible:rig.visible,world:!!worldWas,model:'makehuman-arm',wraps:wrapsOn,hands:arms.map(a=>({side:a.side,position:a.pos.toArray().map(v=>+v.toFixed(3)),clench:+a.clench.toFixed(2)}))})
   };
  }
  root.createFistViewModel=createFistViewModel;

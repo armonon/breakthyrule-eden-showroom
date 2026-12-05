@@ -60,24 +60,27 @@
  // tools/combat/align_guns notes. stats override the class entry while that variant is carried.
  const VARIANTS={
   pistol:[
-   {id:'elder',name:'ELDER',kind:'.45 PISTOL',file:'1911.glb',points:{muzzle:[0,.07,-.18],sight:[0,.09,-.06]},stats:{interval:.14}},
-   {id:'pilgrim',name:'PILGRIM',kind:'9MM TOGGLE PISTOL',file:'luger.glb',points:{muzzle:[0,.078,-.18],sight:[0,.09,-.06]},stats:{interval:.12}},
-   {id:'zealot',name:'ZEALOT',kind:'9MM COMPACT',file:'makarov.glb',points:{muzzle:[0,.078,-.13],sight:[0,.09,-.06]},stats:{interval:.1}},
-   {id:'serpent',name:'SERPENT',kind:'9MM MACHINE PISTOL',file:'tec9.glb',points:{muzzle:[0,.058,-.26],sight:[0,.09,-.06]},stats:{interval:.085}}
+   {id:'elder',name:'ELDER',kind:'.45 PISTOL',file:'1911.glb',points:{muzzle:[0,.07,-.18],sight:[0,.09,-.06]},stats:{kick:.016,first:1.35,jitter:.25,interval:.14}},
+   {id:'pilgrim',name:'PILGRIM',kind:'9MM TOGGLE PISTOL',file:'luger.glb',points:{muzzle:[0,.078,-.18],sight:[0,.09,-.06]},stats:{kick:.012,jitter:.22,interval:.12}},
+   {id:'zealot',name:'ZEALOT',kind:'9MM COMPACT',file:'makarov.glb',points:{muzzle:[0,.078,-.13],sight:[0,.09,-.06]},stats:{kick:.011,jitter:.5,interval:.1}},
+   {id:'serpent',name:'SERPENT',kind:'9MM MACHINE PISTOL',file:'tec9.glb',points:{muzzle:[0,.058,-.26],sight:[0,.09,-.06]},stats:{kick:.009,jitter:.7,interval:.085}},
+   // The vintage 80s guns (build: a model made from primitives in combat-arms.js; shot: their own recorded sound).
+   {id:'goliath',name:'GOLIATH',kind:'.357 REVOLVER',file:'revolver357.glb',place:{pos:[0,-.02,.07]},points:{muzzle:[0,.072,-.235],sight:[0,.098,-.06]},stats:{kick:.032,first:1.1,jitter:.2,interval:.3,mag:6,power:1.7,shot:'vice-revolver'}}
   ],
   smg:[
-   {id:'choir',name:'CHOIR',kind:'9MM SMG',file:'mp5.glb',points:{muzzle:[0,.13,-.375],sight:[0,.193,-.125]},stats:{interval:.075,rec:{z:.38,x:1.1,yaw:.025,pitch:.012}}},
-   {id:'locust',name:'LOCUST',kind:'.45 MACHINE PISTOL',file:'mac10.glb',points:{muzzle:[0,.111,-.175],sight:[0,.155,-.125]},stats:{interval:.05,hip:.06,rec:{z:.55,x:1.6,yaw:.045,pitch:.018}},left:[-.03,.0,-.12]},
-   {id:'brazen',name:'BRAZEN',kind:'.45 GREASE GUN',file:'greasegun.glb',points:{muzzle:[0,.146,-.485],sight:[0,.2,-.125]},stats:{interval:.1,rec:{z:.4,x:1.1,yaw:.02,pitch:.012}}},
-   {id:'shepherd',name:'SHEPHERD',kind:'9MM DRUM SMG',file:'suomi.glb',points:{muzzle:[0,.133,-.515],sight:[0,.165,-.125]},stats:{interval:.06}}
+   {id:'choir',name:'CHOIR',kind:'9MM SMG',file:'mp5.glb',points:{muzzle:[0,.13,-.375],sight:[0,.193,-.125]},stats:{kick:.0075,jitter:.3,pattern:[[1,.1],[.9,.15],[.85,-.05],[.8,-.15],[.75,-.1],[.75,.1],[.75,.2],[.7,.05]],interval:.075,rec:{z:.38,x:1.1,yaw:.025,pitch:.012}}},
+   {id:'locust',name:'LOCUST',kind:'.45 MACHINE PISTOL',file:'mac10.glb',points:{muzzle:[0,.111,-.175],sight:[0,.155,-.125]},stats:{kick:.0095,jitter:.85,interval:.05,hip:.06,rec:{z:.55,x:1.6,yaw:.045,pitch:.018}},left:[-.03,.0,-.12]},
+   {id:'brazen',name:'BRAZEN',kind:'.45 GREASE GUN',file:'greasegun.glb',points:{muzzle:[0,.146,-.485],sight:[0,.2,-.125]},stats:{kick:.0095,jitter:.25,pattern:[[1,0],[1,.05],[.95,-.05],[.9,.08],[.9,-.08]],interval:.1,rec:{z:.4,x:1.1,yaw:.02,pitch:.012}}},
+   {id:'shepherd',name:'SHEPHERD',kind:'9MM DRUM SMG',file:'suomi.glb',points:{muzzle:[0,.133,-.515],sight:[0,.165,-.125]},stats:{kick:.0072,jitter:.45,interval:.06}},
+   {id:'legion',name:'LEGION',kind:'9MM UZI',build:'uzi',points:{muzzle:[0,.13,-.235],sight:[0,.172,-.125]},stats:{kick:.009,jitter:.55,interval:.075,hip:.055,shot:'vice-uzi-burst',slice:.16,rec:{z:.42,x:1.25,yaw:.035,pitch:.014}},left:[-.03,-.04,.055]}
   ],
   rifle:[
-   {id:'vigil',name:'VIGIL',kind:'5.56 CARBINE',file:'m4a1.glb',points:{muzzle:[0,.093,-.62],sight:[0,.155,-.125]},stats:{interval:.085,rec:{z:.6,x:1.7,yaw:.03,pitch:.018}}},
-   {id:'watchman',name:'WATCHMAN',kind:'7.62 BATTLE RIFLE',file:'m14.glb',points:{muzzle:[0,.1,-.64],sight:[0,.128,-.125]},stats:{interval:.13,rec:{z:.9,x:2.6,yaw:.04,pitch:.028}}}
+   {id:'vigil',name:'VIGIL',kind:'5.56 CARBINE',file:'m4a1.glb',points:{muzzle:[0,.093,-.62],sight:[0,.155,-.125]},stats:{kick:.011,jitter:.4,interval:.085,rec:{z:.6,x:1.7,yaw:.03,pitch:.018}}},
+   {id:'watchman',name:'WATCHMAN',kind:'7.62 BATTLE RIFLE',file:'m14.glb',points:{muzzle:[0,.1,-.64],sight:[0,.128,-.125]},stats:{kick:.02,first:1.3,jitter:.3,pattern:[[1,.2],[1.05,-.15],[1,.3],[1.05,-.3]],interval:.13,rec:{z:.9,x:2.6,yaw:.04,pitch:.028}}}
   ],
   sniper:[
    {id:'oracle',name:'ORACLE',kind:'.308 BOLT RIFLE',file:'m700.glb',points:{muzzle:[0,.129,-.892],sight:[0,.15,-.125]},stats:{interval:1}},
-   {id:'deacon',name:'DEACON',kind:'.30 LEVER RIFLE',file:'leveraction.glb',points:{muzzle:[0,.114,-.892],sight:[0,.135,-.125]},stats:{interval:.6,scope:false,zoom:1.8}}
+   {id:'deacon',name:'DEACON',kind:'.30 LEVER RIFLE',file:'leveraction.glb',points:{muzzle:[0,.114,-.892],sight:[0,.135,-.125]},stats:{kick:.045,interval:.6,scope:false,zoom:1.8}}
   ],
   // Thrown explosives share the C4 slot and its pouch: no remote, they bounce and go off on a fuse.
   c4:[
@@ -85,10 +88,17 @@
    {id:'pipe',name:'JERICHO',kind:'PIPE BOMB',file:'pipebomb.glb',fuse:3.2,radius:9.5,dmg:165,speed:9,bounce:.25}
   ],
   pump:[
-   {id:'lament',name:'LAMENT',kind:'12GA PUMP',file:'shotgun870.glb',points:{muzzle:[0,.098,-.715],sight:[0,.115,-.125]},stats:{interval:.22}}
+   {id:'lament',name:'LAMENT',kind:'12GA PUMP',file:'shotgun870.glb',points:{muzzle:[0,.098,-.715],sight:[0,.115,-.125]},stats:{interval:.22}},
+   {id:'wrath',name:'WRATH',kind:'12GA SAWED-OFF',file:'doublebarrel.glb',place:{pos:[.0115,.09,-.05]},metal:1,points:{muzzle:[0,.11,-.255],sight:[0,.137,-.125]},stats:{kick:.06,interval:.2,power:1.2,hip:.07,shot:'vice-shotgun-film'},left:[-.04,.085,-.15]}
+  ],
+  // Other things to swing, in the axe's slot (power: the player's damage against the axe's; own sounds).
+  axe:[
+   {id:'jawbone',name:'JAWBONE',kind:'BASEBALL BAT',file:'baseball_bat/baseball_bat_1k.gltf',place:{pos:[0,.17,.06]},metal:1,rough:0,blade:[0,.62,.06],stats:{power:.9,hitSnd:'vice-bat-hit'}},
+   {id:'rod',name:'ROD',kind:'GOLF CLUB',build:'golf',blade:[0,.68,.1],stats:{power:.8,swingSnd:'vice-golf-swing'}},
+   {id:'harvest',name:'HARVEST',kind:'CHAINSAW',file:'chainsaw.glb',place:{rot:[.72,0,0],pos:[0,.0575,-.036]},metal:1,blade:[0,.36,-.37],stats:{power:1.6,swingSnd:'vice-chainsaw',swingCool:3.4}}
   ]
  };
- const VARIANT_STATS=['name','kind','interval','rec','hip','aim','scope','zoom'];
+ const VARIANT_STATS=['name','kind','interval','rec','hip','aim','scope','zoom','mag','power','shot','slice','swingSnd','hitSnd','swingCool'];
  const BASE_STATS=Object.fromEntries(WEAPONS.map(w=>[w.id,Object.fromEntries(VARIANT_STATS.map(k=>[k,w[k]]))]));
  const variantOfSpec=(id,vid)=>vid&&VARIANTS[id]?.find(v=>v.id===vid)||null;
 
@@ -96,7 +106,7 @@
   const {T,scene,camera,renderer,stage}=o;
   const hudHost=stage.parentElement,mobile=o.mobile??matchMedia('(pointer:coarse)').matches,sceneryQuery=window.createNearestSceneryQuery(T);
   let touchMode=false,built=false,armed=false,locked=false,current=null,previous=null,lastTime=0,scoped=false,arsenal=null;
-  let yaw=0,pitch=0,buttons={left:false,right:false},pendingFire=false;
+  let yaw=0,pitch=0,buttons={left:false,right:false},pendingFire=false,pendingAt=0;
   const RECOIL_RECOVERY={pistol:[150,22,.25],smg:[190,26,.15],rifle:[135,21,.5],pump:[85,17,1.6],sniper:[65,15,2],rocket:[55,13,2.6]};
   const look={fovPulse:0,kickPitch:new Spring(120,16),kickYaw:new Spring(120,16),shake:0};
   const stats={hits:0,trueShots:0,shots:0,bodyHits:0,headHits:0,kills:0,blasts:0};
@@ -393,12 +403,14 @@
    variants[id]=v?v.id:null;
    for(const k of VARIANT_STATS){if(b[k]===undefined)delete W[k];else W[k]=b[k];}
    if(v)Object.assign(W,v.stats||{},{name:v.name,kind:v.kind});
+   if(W.mag&&state[id])state[id].ammo=Math.min(state[id].ammo,W.mag);
+   window.btrSfx?.warm?.([W.shot,W.swingSnd,W.hitSnd].filter(Boolean));
    hud?.update();
    if(id==='c4'){heldThrowable(v);return;}
    const R=armsRig;if(!R||!baseGuns[id])return;
    const G=R.grips[id];if(G){baseGrips[id]=baseGrips[id]||G.left;G.left=v?.left&&G.left?{...baseGrips[id],pos:v.left}:baseGrips[id];}
    if(!v){wireGun(id,baseGuns[id]);return;}
-   R.loadVariant(id,v).then(gun=>{if(variants[id]===v.id)wireGun(id,gun);requestFrame();}).catch(e=>{console.warn('Variant model unavailable',v.file,e);});
+   R.loadVariant(id,v).then(gun=>{if(variants[id]===v.id)wireGun(id,gun);requestFrame();}).catch(e=>{console.warn('Variant model unavailable',v.file||v.build,e);});
   }
   // Grenade models (variants of the C4 slot), centred on the hand's hold point; one copy in the hand, clones thrown.
   const throwableModels={};
@@ -645,11 +657,13 @@
   function bloodPuff(p,dir){
    for(let i=0;i<5;i++)spawn({map:tx.puff,pos:p,vel:dir.clone().multiplyScalar(rand(.4,1.4)).add(new T.Vector3(rand(-.3,.3),rand(-.1,.4),rand(-.3,.3))),life:rand(.25,.5),size:[.05,.28],alpha:.7,color:0x6a0f0c,color1:0x3a0806,gravity:1.5,drag:3});
   }
-  function tracer(from,to,gold,laser=false){
+  // A round that takes a while to arrive (time, seconds) is drawn as a streak travelling at its speed, so it reaches the
+  // target when the hit lands; a near one is a flash of the whole line.
+  function tracer(from,to,gold,laser=false,time=0){
    let tr=tracers.find(x=>!x.alive);
    if(!tr){if(poolsReady||tracers.length>=32)return;const m=new T.Mesh(new T.CylinderGeometry(1,1,1,6,1,true),new T.MeshBasicMaterial({color:0xffd9a0,transparent:true,blending:T.AdditiveBlending,depthWrite:false}));m.userData.noHit=true;fxGroup.add(m);m.layers.enable(GLOW);tr={mesh:m};tracers.push(tr);}
    const d=effectDir.copy(to).sub(from),len=d.length();
-   tr.alive=true;tr.t=0;tr.life=laser?.28:gold?.16:.07;tr.mesh.visible=true;tr.mesh.material.color.set(laser?0x7dffb0:gold?0xffc24a:0xffe2b0);
+   tr.alive=true;tr.t=0;tr.travel=!laser&&time>.034?{from:from.clone(),to:to.clone(),time,len}:null;tr.life=laser?.28:(gold?.16:.07)+(tr.travel?time:0);tr.mesh.visible=true;tr.mesh.material.color.set(laser?0x7dffb0:gold?0xffc24a:0xffe2b0);
    const wd=laser?.05:gold?.006:.0035;tr.mesh.position.copy(from).addScaledVector(d,.5);tr.mesh.quaternion.setFromUnitVectors(effectUp,d.normalize());tr.mesh.scale.set(wd,len,wd);
   }
 
@@ -823,7 +837,7 @@
    look.kickPitch.kick(rec.pitch*10*adsK);look.kickYaw.kick(rand(-1,1)*rec.yaw*8*adsK);look.shake=Math.max(look.shake,.5);
    s.focus=0;s.windowT=0;s.breath=0;
    // An empty tube reloads by itself once the shove has settled, if there is a round to load.
-   if(s.ammo===0&&reserveOf(w)>0)setTimeout(()=>{if(current?.id==='rocket'&&armed&&!state.rocket.action&&state.rocket.ammo===0)reload();},650);
+   if(s.ammo===0&&reserveOf(w)>0)after(.65,()=>{if(current?.id==='rocket'&&armed&&!state.rocket.action&&state.rocket.ammo===0)reload();});
    hud.update();requestFrame();
   }
   function updateRockets(dt){
@@ -1220,6 +1234,8 @@
    tracerEvery:{rifle:3,smg:4,sniper:1,pistol:4,pump:2},
    bloom:{smg:.0022,rifle:.0028}
   };
+  // Timers on game time (not setTimeout): a pause or a hidden tab holds them, like everything else.
+  const later=[];const after=(sec,fn)=>{later.push({at:lastTime+sec,fn});};
   const recoilDebt={x:0,y:0,back:0,bx:0,by:0};let sprintEndAt=-9,suppress=0,shotCount=0,flightEpoch=0,shownSuppress='';const flights=[];
   const resetRecoil=()=>{recoilDebt.x=recoilDebt.y=recoilDebt.bx=recoilDebt.by=recoilDebt.back=0;};
   const cancelInspect=()=>{const a=current&&state[current.id]?.action;if(a?.name==='inspect')state[current.id].action=null;};
@@ -1244,7 +1260,10 @@
    // Aiming down the sights tightens everything (the shotgun's pattern least).
    return base*lerp(1,current.id==='pump'?.7:.4,adsBlend);
   }
-  function movementInfo(){const m=o.movement?.()||{};return {speed:speedSmoothed,sprinting:!!m.sprinting&&speedSmoothed>1,airborne:!!m.airborne,crouch:m.crouch||0};}
+  function movementInfo(){const m=o.movement?.()||{};return {speed:speedSmoothed,sprinting:!!m.sprinting&&speedSmoothed>1,airborne:!!m.airborne,crouch:m.crouch||0,slide:m.slide||0,momentum:m.momentum||0,move:m.move||null};}
+  // The weapon's own weight in the body's big moves: it trails a jump and floats up in a fall, rolls flat in a slide,
+  // tucks in to the chest in a roll or a dive.
+  const carry={air:0,slide:0,tuck:0};
   function startAction(name,duration,data={}){const s=state[current.id];s.action={name,t:0,duration,...data};o.onAction?.(name,current.id,duration);}
   function canFire(){if(!current||!(locked||touchMode)||!o.canAct()||guard?.raised)return false;const s=state[current.id];if(equipBlend<.85&&current.id!=='fists')return false;if(s.action?.name==='inspect')s.action=null;if(s.action&&!(s.action.name==='reload'&&current.id==='pump'))return false;if(BF.sprintFire[current.id]!=null&&lastTime-sprintEndAt<BF.sprintFire[current.id])return false;return lastTime-s.lastFire>=current.interval*(current.id==='pump'?lerp(1,.72,adsBlend):1);}
   function reserveOf(w){if(!w.ammo)return Infinity;if(!arsenal)return Infinity;return arsenal.reserve[w.ammo]||0;}
@@ -1252,7 +1271,11 @@
   // Aim assist: a wider visible-target cone, stable target preference, slower
   // look over targets, and bounded tracking while firing, aiming or moving.
   const ASSIST_BASE={cone:.085,coneAds:.055,magnet:.9,frictionCone:.13,friction:.46,pull:3.2,range:90},ASSIST={...ASSIST_BASE};let assistStrength=1;
-  function configureAssist(){const selected=window.edenSettings?.get('aimAssist')||'high';assistStrength=({off:0,low:.5,medium:1,high:1.35})[selected]??1;for(const k of ['cone','coneAds','frictionCone'])ASSIST[k]=ASSIST_BASE[k]*Math.sqrt(assistStrength);ASSIST.magnet=Math.min(.97,ASSIST_BASE.magnet*assistStrength);ASSIST.friction=Math.max(.6,1-(1-ASSIST_BASE.friction)*assistStrength*.6);ASSIST.pull=ASSIST_BASE.pull*assistStrength;}
+  // Touch keeps the full help (a thumb cannot flick); with a mouse it is a light touch: a narrow cone, a partial bend and
+  // little pull, so a hit is still yours. The setting scales both.
+  function configureAssist(){const selected=window.edenSettings?.get('aimAssist')||'high';assistStrength=({off:0,low:.5,medium:1,high:1.35})[selected]??1;const pad=touchMode,cone=pad?1:.5;
+   for(const k of ['cone','coneAds','frictionCone'])ASSIST[k]=ASSIST_BASE[k]*Math.sqrt(assistStrength)*cone;ASSIST.magnet=pad?Math.min(.92,ASSIST_BASE.magnet*assistStrength):Math.min(.45,ASSIST_BASE.magnet*assistStrength*.35);
+   ASSIST.friction=Math.max(.6,1-(1-ASSIST_BASE.friction)*assistStrength*(pad?.6:.35));ASSIST.pull=ASSIST_BASE.pull*assistStrength*(pad?1:.3);}
   configureAssist();window.edenSettings?.on(k=>{if(!k||k==='aimAssist')configureAssist();});
   const assist={target:null,angle:Infinity,point:new T.Vector3(),head:false,dist:0,friction:1},asEye=new T.Vector3(),asFwd=new T.Vector3(),asTo=new T.Vector3();
   // Line of sight to an assist point, cached for a tenth of a second while neither you nor the point move much:
@@ -1283,7 +1306,7 @@
   function fire(){
    const w=current,s=state[w.id];
    if(w.id==='fists'){punch(false);return;}
-   if(w.id==='axe'){if(s.action)return;const heavy=inWindow();startAction('swing',meleeMove(heavy?'cleave':'chop').recover,{heavy,hit:false});sfx.whoosh(heavy);meleeLunge(heavy?'cleave':'chop');s.focus=0;s.windowT=0;return;}
+   if(w.id==='axe'){if(s.action)return;const heavy=inWindow();startAction('swing',meleeMove(heavy?'cleave':'chop').recover,{heavy,hit:false});sfx.whoosh(heavy);swingVoice();meleeLunge(heavy?'cleave':'chop');s.focus=0;s.windowT=0;return;}
    if(w.id==='c4'){if(s.action)return;if(throwCharge()){startAction('throw',.55);}return;}
    if(w.id==='rocket'){fireRocket(w,s);return;}
    if(s.action?.name==='reload'&&w.id==='pump'){s.action.cancel=true;return;}
@@ -1291,9 +1314,11 @@
    if(models[w.id].pending){hud.toast('LOADING '+w.name+'…');return;}
    if(s.ammo<=0){sfx.dry();s.lastFire=lastTime;if(!w.auto||!s.dryWarned){hud.toast(reserveOf(w)>0?'EMPTY · PRESS R':'NO '+w.ammo.toUpperCase()+' AMMO');s.dryWarned=true;}return;}
    const isTrue=inWindow();
-   s.ammo--;s.lastFire=lastTime;stats.shots++;
+   // Automatic fire keeps its own beat: each shot is booked one interval after the last, not at the frame that fired it,
+   // so the rate is exact at any frame rate (a pause in the trigger starts the beat again).
+   s.ammo--;s.lastFire=w.auto&&lastTime-s.lastFire<w.interval*1.5?s.lastFire+w.interval:lastTime;stats.shots++;
    // The last quarter of a magazine rattles, higher for each round left; the last one rings.
-   if(w.mag>=5&&s.ammo<=Math.ceil(w.mag*.25))setTimeout(()=>sfx.click(s.ammo===0?3400:2100+s.ammo*90,s.ammo===0?.32:.16),45);o.onAction?.('shoot',w.id,.25);
+   if(w.mag>=5&&s.ammo<=Math.ceil(w.mag*.25))after(.045,()=>sfx.click(s.ammo===0?3400:2100+s.ammo*90,s.ammo===0?.32:.16));o.onAction?.('shoot',w.id,.25);
    const origin=lensPosition(new T.Vector3()),forward=aimForward();
    const right=aimRight(),up=aimUp();
    const spread=isTrue?(w.id==='pump'?.022:0):currentSpread();if(w.heat)s.heat=Math.min(1,(s.heat||0)+.12);
@@ -1309,11 +1334,11 @@
     const range=w.range||160,fl=flight(origin,dir,range,w,gift==='laser'),h=fl.h,ch=fl.ch,showTracer=gift==='laser'&&i<(w.id==='pump'?3:1)||i===0&&(BF.tracerEvery[w.id]??1)>0&&shotCount%(BF.tracerEvery[w.id]||1)===0||w.id==='pump'&&i<2;
     // A round with a long way to go lands when it gets there (and has dropped on the way).
     const land=()=>{
-    if(ch){stats[ch.head?'headHits':'bodyHits']++;const dmg=w.dmg*refineMult(w.id)*(isTrue?1.25:1)*(ch.head?(w.id==='sniper'?2.5:1.8):1)*(w.id==='pump'?clamp(1.25-ch.distance/30,.35,1.1):1)*falloff(w.id,fl.distance);if(gift==='explosive'&&i===0)burst(ch.point.clone(),ch.c||null,dir);const r=ch.apply(dmg,{head:ch.head,isTrue,weapon:w.id,...(gift==='explosive'?{nonlethal:true}:{})});if(r?.killed)stats.kills++;bloodPuff(ch.point,dir);hud.hitmarker(isTrue||ch.head,r?.killed,ch.head);
+    if(ch){stats[ch.head?'headHits':'bodyHits']++;const dmg=w.dmg*(w.power||1)*refineMult(w.id)*(isTrue?1.25:1)*(ch.head?(w.id==='sniper'?2.5:1.8):1)*(w.id==='pump'?clamp(1.25-ch.distance/30,.35,1.1):1)*falloff(w.id,fl.distance);if(gift==='explosive'&&i===0)burst(ch.point.clone(),ch.c||null,dir);const r=ch.apply(dmg,{head:ch.head,isTrue,weapon:w.id,...(gift==='explosive'?{nonlethal:true}:{})});if(r?.killed)stats.kills++;bloodPuff(ch.point,dir);hud.hitmarker(isTrue||ch.head,r?.killed,ch.head);
      // The body answers: a meaty impact, a hit tick, and a grunt or a scream (one voice per shot, pellets included).
-     if(!voiced){voiced=true;sfx.flesh(ch.point,ch.head,r?.killed);sfx.hitTick(ch.head,r?.killed);const v=voiceOf(ch.c);if(r?.killed)sfx.scream(ch.point,v,ch.c?.kind);else if(!ch.c||lastTime-(lastPain.get(ch.c)??-9)>.4){sfx.pain(ch.point,v,dmg,ch.c?.kind);if(ch.c)lastPain.set(ch.c,lastTime);}}if(r?.killed){state.hitStop=.06;o.hitStop?.(70);look.shake=Math.max(look.shake,.2);}else if(ch.head)o.hitStop?.(28);return;}
+     if(!voiced){voiced=true;sfx.flesh(ch.point,ch.head,r?.killed);sfx.hitTick(ch.head,r?.killed);const v=voiceOf(ch.c);if(r?.killed)sfx.scream(ch.point,v,ch.c?.kind);else if(!ch.c||lastTime-(lastPain.get(ch.c)??-9)>.4){sfx.pain(ch.point,v,dmg,ch.c?.kind);if(ch.c)lastPain.set(ch.c,lastTime);}}if(r?.killed){/* a kill lands with a beat; a sprayed gun keeps its rhythm */if(!w.auto){state.hitStop=.06;o.hitStop?.(70);}else o.hitStop?.(22);look.shake=Math.max(look.shake,.2);}else if(ch.head&&!w.auto)o.hitStop?.(28);return;}
     if(h){impact(h,fl.dir,(w.id==='pump'?.45:1)*(isTrue?2:1),isTrue);if(gift==='explosive'&&i===0)burst(h.point.clone().addScaledVector(fl.dir,-.15));}};
-    if(showTracer)tracer(muzzleWorld,fl.end,isTrue,gift==='laser');
+    if(showTracer)tracer(muzzleWorld,fl.end,isTrue,gift==='laser',fl.time);
     if(fl.time>.034){const who=ch?.c,life=who?.deaths||0,epoch=flightEpoch;flights.push({at:lastTime+fl.time,land,ok:()=>epoch===flightEpoch&&(!who||who.alive&&(who.deaths||0)===life)});}else land();
    }
    shotCount++;
@@ -1322,7 +1347,7 @@
    state.flash=1;state.flashVariant=Math.floor(Math.random()*(tx.flashes?.length||1));state.flashRot=rand(0,TAU);state.flashScale=rand(.85,1.2);flashLight.position.copy(muzzleWorld);o.onMuzzleFlash?.(w.id);
    for(let i=0;i<(w.id==='pump'?2:1);i++)spawnFlip('wisp',{pos:muzzleWorld.clone().addScaledVector(forward,.05+i*.08),size:[w.id==='pump'?.22:.14,w.id==='pump'?.75:.45],life:rand(1.1,1.6),loop:28,start:rand(0,63),fadeIn:.06,alpha:w.id==='pump'?.5:.38,vel:forward.clone().multiplyScalar(rand(.5,1.2)).add(new T.Vector3(0,.12,0)),rise:.18,drag:1.6,spin:rand(-.4,.4),tint:0xd9d4cb});
    barrelShot(w.id);
-   (sfx[w.snd||w.id]||sfx.pistol)(isTrue);sfx.weight(w.id);
+   if(!(w.shot&&window.btrSfx?.(w.shot,{gain:.95,slice:w.slice||0})))(sfx[w.snd||w.id]||sfx.pistol)(isTrue);sfx.weight(w.id);
    // Recoil
    const recovery=RECOIL_RECOVERY[w.id]||RECOIL_RECOVERY.pistol;look.kickPitch.k=recovery[0];look.kickPitch.d=recovery[1];look.kickYaw.k=recovery[0]*1.15;look.kickYaw.d=recovery[1];look.fovPulse=Math.max(look.fovPulse||0,recovery[2]);
    const rec=w.rec||(w.id==='pump'?{z:1.7,x:4.6,yaw:.035,pitch:.06}:{z:1.1,x:3.2,yaw:.012,pitch:.022});
@@ -1330,16 +1355,16 @@
    anim.posZ.kick(rec.z*adsK);anim.rotX.kick(rec.x*adsK);anim.rotY.kick(rand(-1,1)*rec.x*.15);anim.rotZ.kick(rand(-1,1)*rec.x*.2);
    if(lastTime-(state.lastSprayShot??-9)>Math.max(.35,w.interval*2.2))sprayIndex=0;state.lastSprayShot=lastTime;
    // The view itself climbs (and stays climbed); the springs add the snap on top and settle.
-   {const P=BF.pattern[w.id]||BF.pattern.pistol,step=sprayIndex<P.length?P[sprayIndex]:P[Math.max(0,P.length-4)+((sprayIndex-P.length)%Math.min(4,P.length))];
-    const k=(BF.kick[w.id]||.012)*(touchMode?.55:1)*(sprayIndex===0?(BF.first[w.id]||1):1)*lerp(1,.78,adsBlend)*lerp(1,.75,movementInfo().crouch||0),up=k*step[0],side=k*(step[1]+rand(-1,1)*(BF.jitter[w.id]||.3));
+   {const P=w.pattern||BF.pattern[w.id]||BF.pattern.pistol,step=sprayIndex<P.length?P[sprayIndex]:P[Math.max(0,P.length-4)+((sprayIndex-P.length)%Math.min(4,P.length))];
+    const k=(w.kick||BF.kick[w.id]||.012)*(touchMode?.55:1)*(sprayIndex===0?(w.first||BF.first[w.id]||1):1)*lerp(1,.78,adsBlend)*lerp(1,.75,movementInfo().crouch||0),up=k*step[0],side=k*(step[1]+rand(-1,1)*(w.jitter??BF.jitter[w.id]??.3));
     const before=pitch;pitch=clamp(pitch+up,-1.35,1.35);yaw+=side;recoilDebt.y+=pitch-before;recoilDebt.x+=side;recoilDebt.back=0;}
    look.kickPitch.kick(rec.pitch*10*adsK);look.kickYaw.kick(rand(-1,1)*rec.yaw*8*adsK);sprayIndex++;
    look.shake=Math.max(look.shake,{pump:.34,sniper:.42,rifle:.13,smg:.09,pistol:.11}[w.id]||.1);
    s.focus=Math.min(s.focus,.25);s.windowT=0;s.breath=0;
    if(w.id==='pistol'){s.slideT=0;ejectShell('pistol');if(s.ammo===0)s.lockedBack=true;}
    if(w.id==='smg'||w.id==='rifle')ejectShell('pistol');
-   if(w.id==='sniper'&&s.ammo>0)setTimeout(()=>{if(current?.id==='sniper'&&!state.sniper.action)startAction('bolt',.85);},260);
-   if(w.id==='pump'){s.chamber=false;const quick=lerp(1,.72,adsBlend);if(s.ammo>0)setTimeout(()=>{if(current?.id==='pump'&&!state.pump.action)startAction('pump',.42*quick);},170*quick);}
+   if(w.id==='sniper'&&s.ammo>0)after(.26,()=>{if(current?.id==='sniper'&&!state.sniper.action)startAction('bolt',.85);});
+   if(w.id==='pump'){s.chamber=false;const quick=lerp(1,.72,adsBlend);if(s.ammo>0)after(.17*quick,()=>{if(current?.id==='pump'&&!state.pump.action)startAction('pump',.42*quick);});}
    requestFrame();
   }
 
@@ -1546,38 +1571,40 @@
   let fistArms=null,fistHand=0,fistAttack=null,fistReady=0;
   const FIST_MOVES={jab:{windup:.1,recover:.26,reach:1.75,damage:8,tier:'light',label:'JAB'},cross:{windup:.13,recover:.34,reach:1.8,damage:12,tier:'light',label:'CROSS'},haymaker:{windup:.25,recover:.62,reach:1.9,damage:22,tier:'heavy',label:'HAYMAKER'}};
   function punch(heavy){
-   const left=fistReady-lastTime;if(left>0){if(left<.3&&!state.punchQueued){state.punchQueued=true;setTimeout(()=>{state.punchQueued=false;if(armed&&current?.id==='fists')punch(heavy);},left*1000+10);}return;}
+   const left=fistReady-lastTime;if(left>0){if(left<.3&&!state.punchQueued){state.punchQueued=true;after(left+.01,()=>{state.punchQueued=false;if(armed&&current?.id==='fists')punch(heavy);});}return;}
    const id=heavy?'haymaker':fistHand?'cross':'jab',base=root.EdenMelee?.move(id)||FIST_MOVES[id],move={...base,damage:base.damage*2.4,reach:base.reach+.35};
    guard?.lower();fistAttack={kind:heavy?'power':id,hand:heavy||fistHand?1:0,start:lastTime,impact:base.windup,recover:base.recover,landed:false,missed:false};fistHand=heavy?0:fistHand^1;fistReady=lastTime+base.recover*.85;
    sfx.whoosh(heavy);meleeLunge(id);o.onAction?.('punch','fists',base.recover);
-   const a=fistAttack;setTimeout(()=>{if(!armed||current?.id!=='fists'||!o.canAct())return;const struck=bashStrike(move,true);a.landed=struck;a.missed=!struck;requestFrame();},base.windup*1000);
+   const a=fistAttack;after(base.windup,()=>{if(!armed||current?.id!=='fists'||!o.canAct())return;const struck=bashStrike(move,true);a.landed=struck;a.missed=!struck;requestFrame();});
    requestFrame();
   }
   function updateFists(time,dt){
    const show=armed&&current?.id==='fists'&&o.canAct()&&!handsBusy&&!((o.thirdPerson?.()||0)>.35);
-   if(!fistArms){if(!show)return;try{fistArms=root.createFistViewModel?.(T,camera,{reduced:!!o.reduced})||{update(){}};}catch(error){console.warn('Fists unavailable',error);fistArms={update(){}};}}
+   // Parkour puts your own hands on the world in first person (a vault's top, a ledge, a bar), armed or not.
+   const world=!((o.thirdPerson?.()||0)>.35)&&!o.reduced?o.worldHands?.()||null:null;
+   if(!fistArms){if(!show&&!world)return;try{fistArms=root.createFistViewModel?.(T,camera,{reduced:!!o.reduced})||{update(){}};}catch(error){console.warn('Fists unavailable',error);fistArms={update(){}};}}
    const a=fistAttack&&time-fistAttack.start<fistAttack.recover?{...fistAttack,elapsed:time-fistAttack.start,freeze:fistAttack.landed?.06:0}:null;
-   fistArms.update(time,dt,{show,blocking:!!guard?.raised,attack:a,leadHand:0});
+   fistArms.update(time,dt,{show,blocking:!!guard?.raised,attack:a,leadHand:0,world});
   }
   // B (or right click): a Halo-style melee bash with whatever is in your hands. Hold B for a wound-up slam that hits harder.
   // With the axe, a bash is its heavy swing.
   function bash(heavy=false){
    cancelInspect();
    if(!current||!o.canAct())return;const s=state[current.id];
-   if(current.id==='axe'){if(!s.action){startAction('swing',meleeMove('cleave').recover,{heavy:true,hit:false});sfx.whoosh(true);meleeLunge('cleave');}return;}
+   if(current.id==='axe'){if(!s.action){startAction('swing',meleeMove('cleave').recover,{heavy:true,hit:false});sfx.whoosh(true);swingVoice();meleeLunge('cleave');}return;}
    if(current.id==='fists'){punch(true);return;}
    const move=meleeMove(heavy?'slam':'bash');
    // Input buffer: a press in the last 0.35 s of the previous blow's recovery is held and thrown the moment it can be,
    // so chains (and combo finishers) don't drop presses.
    const left=(state.bashRecover??.75)-(lastTime-(state.lastBash??-9));
-   if(left>0){if(left<.35&&!state.bashQueued){state.bashQueued=true;setTimeout(()=>{state.bashQueued=false;bash(heavy);},left*1000+20);}return;}
+   if(left>0){if(left<.35&&!state.bashQueued){state.bashQueued=true;after(left+.02,()=>{state.bashQueued=false;bash(heavy);});}return;}
    if(s.action&&s.action.name!=='reload')return;
    guard?.lower();
    if(s.action?.name==='reload')s.action=null;
    state.lastBash=lastTime;state.bashRecover=move.windup+move.recover;sfx.whoosh(heavy);root.EdenMelee?.sound(heavy?'swoosh':'whoosh',.6);
    const k=heavy?1.6:1;anim.posZ.kick(-5*k);anim.rotX.kick(-8*k);anim.rotY.kick(5*k);anim.rotZ.kick(-3*k);look.kickPitch.kick(-.5*k);
    meleeLunge(heavy?'slam':'bash');
-   setTimeout(()=>{if(armed)bashStrike(move);},move.windup*1000);
+   after(move.windup,()=>{if(armed)bashStrike(move);});
   }
   function bashStrike(move=meleeMove('bash'),seek=false){
    const origin=lensPosition(new T.Vector3()),body=new T.Vector3(0,0,-1).applyQuaternion(camera.quaternion),f=aimForward(),r=aimRight();
@@ -1588,9 +1615,12 @@
    const h=worldHits(origin,f,move.reach-.3);if(h){impact(h,f,move.tier==='heavy'?2.2:1.4,false);sfx.wood(h.point,.8);look.shake=Math.max(look.shake,.16);state.hitStop=.05;root.EdenMelee?.combo.reset();return true;}
    root.EdenMelee?.whiff();return false;
   }
+  // What is swung in the axe's slot may have a voice of its own (a chainsaw revs, not on every swing).
+  let swingVoiceAt=-9;
+  function swingVoice(){const W=WEAPONS[2];if(!W.swingSnd)return;if(W.swingCool&&lastTime-swingVoiceAt<W.swingCool)return;swingVoiceAt=lastTime;window.btrSfx?.(W.swingSnd,{gain:.6});}
   function meleeHit(heavy){
    const origin=lensPosition(new T.Vector3()),f=aimForward(),r=aimRight();
-   for(const off of [0,-.2,.2]){const d=f.clone().addScaledVector(r,off).normalize();const move=meleeMove(heavy?'cleave':'chop');const ch=o.shotHook?.(origin,d,move.reach,{weapon:'axe',player:true});if(ch){const boost=meleeBoost(move);const res=ch.apply(move.damage*boost.scale*(ch.head?1.4:1),{head:ch.head,isTrue:heavy,weapon:'axe',melee:true,tier:move.tier,knockdown:move.knockdown||boost.finisher,finisher:boost.finisher,dir:f.clone().setY(0).normalize()});bloodPuff(ch.point,d);hud.hitmarker(heavy,res?.killed);state.hitStop=.07;meleeLand(move,res?.killed,boost);anim.posZ.kick(1.2);sfx.wood(ch.point,.7);return;}}
+   for(const off of [0,-.2,.2]){const d=f.clone().addScaledVector(r,off).normalize();const move=meleeMove(heavy?'cleave':'chop');const ch=o.shotHook?.(origin,d,move.reach,{weapon:'axe',player:true});if(ch){const boost=meleeBoost(move);if(WEAPONS[2].hitSnd)window.btrSfx?.(WEAPONS[2].hitSnd,{pos:ch.point,gain:.9});const res=ch.apply(move.damage*(WEAPONS[2].power||1)*boost.scale*(ch.head?1.4:1),{head:ch.head,isTrue:heavy,weapon:'axe',melee:true,tier:move.tier,knockdown:move.knockdown||boost.finisher,finisher:boost.finisher,dir:f.clone().setY(0).normalize()});bloodPuff(ch.point,d);hud.hitmarker(heavy,res?.killed);state.hitStop=.07;meleeLand(move,res?.killed,boost);anim.posZ.kick(1.2);sfx.wood(ch.point,.7);return;}}
    let hit=null;for(const off of [0,-.18,.18,-.35,.35]){const d=f.clone().addScaledVector(r,off).normalize();const h=worldHits(origin,d,2.1);if(h&&(!hit||targetOf(h.object)&&!targetOf(hit.object)))hit=h;if(hit&&targetOf(hit.object))break;}
    if(!hit){root.EdenMelee?.whiff();return;}
    const t=impact(hit,f,heavy?3.2:1.6,heavy);
@@ -1611,7 +1641,7 @@
   // its finisher without this file's own hit test, 'bash' the bash kick for a punch thrown with a gun in hand.
   function heldInput(input){
    const r=o.heldStrike?.(input,current?.id==='fists'?null:current?.id||null);if(!r)return false;
-   if(r==='swing'&&current?.id==='axe'){if(!state.axe.action){startAction('swing',meleeMove('cleave').recover,{heavy:true,hit:true});sfx.whoosh(true);}}
+   if(r==='swing'&&current?.id==='axe'){if(!state.axe.action){startAction('swing',meleeMove('cleave').recover,{heavy:true,hit:true});sfx.whoosh(true);swingVoice();}}
    else if(r==='bash'){anim.posZ.kick(-5);anim.rotX.kick(-8);anim.rotY.kick(5);anim.rotZ.kick(-3);look.kickPitch.kick(-.5);}
    requestFrame();return true;
   }
@@ -1623,12 +1653,12 @@
    if(!armed&&(key==='fire'||key==='aim')&&(locked||touchMode)){raiseFists();return;}
    if(!armed||!(locked||touchMode)||!o.canAct())return;
    if((key==='fire'||key==='aim')&&heldInput(key))return;
-   if(key==='fire'){buttons.left=true;pendingFire=true;o.cancelSprint?.();}
-   if(key==='aim'){cancelInspect();buttons.right=true;if(current?.id==='c4')detonate();else if(setting('aim','wheel')==='hold'&&zoomable()){zoomTarget=1;o.setThird?.(false);}else bash();}
+   if(key==='fire'){buttons.left=true;pendingFire=true;pendingAt=lastTime;o.cancelSprint?.();}
+   if(key==='aim'){cancelInspect();buttons.right=true;if(current?.id==='c4')detonate();else if(setting('aim','hold')==='hold'&&zoomable()){zoomTarget=1;o.setThird?.(false);}else bash();}
    requestFrame();
   }
-  function releaseButton(key){if(key==='fire')buttons.left=false;if(key==='aim'){buttons.right=false;if(setting('aim','wheel')==='hold')zoomTarget=0;}}
-  function releaseInputs(){bashHold.cancel();if(typeof guard!=='undefined')guard?.lower();shiftHeld=false;buttons.left=buttons.right=false;pendingFire=false;if(setting('aim','wheel')==='hold')zoomTarget=0;}
+  function releaseButton(key){if(key==='fire')buttons.left=false;if(key==='aim'){buttons.right=false;if(setting('aim','hold')==='hold')zoomTarget=0;}}
+  function releaseInputs(){bashHold.cancel();if(typeof guard!=='undefined')guard?.lower();shiftHeld=false;buttons.left=buttons.right=false;pendingFire=false;if(setting('aim','hold')==='hold')zoomTarget=0;}
   function onMouseDown(e){if(inputBlocked(e))return;if(!armed){if(!locked&&e.target===renderer.domElement&&e.button===0)raiseFists();return;}if(!locked){if(e.target===renderer.domElement&&e.button===0)requestLock();return;}if(root.edenControls)return;e.preventDefault();pressButton(e.button===0?'fire':e.button===2?'aim':'');}
   function onMouseUp(e){if(!root.edenControls)releaseButton(e.button===0?'fire':e.button===2?'aim':'');}
   // B: tap to bash, hold to slam (the shared tap-for-light, hold-for-heavy melee rule).
@@ -1745,12 +1775,15 @@
    // Walking back into the garden or far off down the road ends the range.
    if(rangeOn&&(camera.position.z>-21||Math.hypot(camera.position.x-11.7,camera.position.z+40)>45))setRange(false);
    lastTime=time;
-   if(!built)return;
+   for(let i=later.length-1;i>=0;i--)if(lastTime>=later[i].at){const f=later[i].fn;later.splice(i,1);try{f();}catch(e){console.warn(e);}}
+   if(!built){updateFists(time,dt);return;}// parkour hands work before any weapon has been built
    // Rounds still in the air land, holstered or not (and none that outlived what they were aimed at).
    for(let i=flights.length-1;i>=0;i--)if(lastTime>=flights[i].at){const f=flights[i];flights.splice(i,1);if(f.ok())try{f.land();}catch(e){console.warn(e);}}
    // Effects keep running even when holstered
    updateParticles(dt);updateEmbers(dt);for(let i=heat.length-1;i>=0;i--){heat[i].t+=dt;heat[i].pos.y+=dt*.6;if(heat[i].t>=heat[i].life)heat.splice(i,1);}updateBarrel();updateFlips(dt);updateShells(dt);updateCharges(dt);updateRockets(dt);
-   for(const tr of tracers){if(!tr.alive)continue;tr.t+=dt;tr.mesh.material.opacity=1-tr.t/tr.life;if(tr.t>=tr.life){tr.alive=false;tr.mesh.visible=false;}}
+   for(const tr of tracers){if(!tr.alive)continue;tr.t+=dt;const v=tr.travel;
+    if(v){const u=Math.min(1,tr.t/v.time),seg=Math.min(1,Math.max(.12,5/v.len)),a=Math.max(0,u-seg),d=effectDir.copy(v.to).sub(v.from);tr.mesh.position.copy(v.from).addScaledVector(d,(a+u)/2);tr.mesh.scale.y=Math.max(.01,(u-a)*v.len);tr.mesh.material.opacity=u<1?1:Math.max(0,1-(tr.t-v.time)/Math.max(.01,tr.life-v.time));}
+    else tr.mesh.material.opacity=1-tr.t/tr.life;if(tr.t>=tr.life){tr.alive=false;tr.mesh.visible=false;}}
    for(let i=debris.length-1;i>=0;i--){const d=debris[i];d.t+=dt;const k=d.t/d.life;if(d.ring){d.mesh.scale.setScalar(1+k*9);d.mesh.material.opacity=.5*(1-k);}if(k>=1){d.mesh.parent?.remove(d.mesh);debris.splice(i,1);}}
    for(const d of decals){const age=time-d.userData.born;if(age>d.userData.life-2)d.material.opacity=Math.max(0,(d.userData.life-age)/2);if(age>d.userData.life)d.visible=false;}
    for(const t of targets){
@@ -1785,7 +1818,8 @@
    // After a burst the view gives back part of the climb, eased (a held trigger keeps it).
    if(lastTime-s.lastFire>Math.max(.12,w.interval*1.6)&&(recoilDebt.y||recoilDebt.x)){if(!recoilDebt.back){recoilDebt.back=1;recoilDebt.by=recoilDebt.y*BF.recover;recoilDebt.bx=recoilDebt.x*BF.recover;recoilDebt.x=recoilDebt.y=0;}}
    if(recoilDebt.back){const k=1-Math.exp(-dt*9),dy=recoilDebt.by*k,dx=recoilDebt.bx*k;pitch=clamp(pitch-dy,-1.35,1.35);yaw-=dx;recoilDebt.by-=dy;recoilDebt.bx-=dx;if(Math.abs(recoilDebt.by)+Math.abs(recoilDebt.bx)<1e-4)recoilDebt.back=0;}
-   if(state.hitStop>0){state.hitStop-=dt;dt*=.08;}
+   // A hit-stop holds the weapon's own animation; the aim, the sights and the recoil springs keep real time.
+   const realDt=dt;if(state.hitStop>0){state.hitStop-=dt;dt*=.08;}
    // Focus / TRUE SHOT state
    const settling=!mv.sprinting&&w.id!=='c4'&&!s.action&&lastTime-s.lastFire>.16&&!buttons.left;
    if(settling){const rate=1/w.focusTime*(1-clamp(speedSmoothed/6,0,.6));s.focus=Math.min(1,s.focus+dt*rate);}
@@ -1794,20 +1828,21 @@
    // Sights: sprinting drops them, reloading and pumping lower them for the action.
    if(mv.sprinting)zoomTarget=0;
    const wantAds=zoomable()&&!(s.action&&s.action.name!=='bolt')?zoomTarget:0,weight=WEIGHT[w.id]||0;
-   adsBlend+=(wantAds-adsBlend)*(1-Math.exp(-(3/(BF.ads[w.id]||(.18+weight*.25)))*dt));if(Math.abs(adsBlend-wantAds)<.002)adsBlend=wantAds;
+   adsBlend+=(wantAds-adsBlend)*(1-Math.exp(-(3/(BF.ads[w.id]||(.18+weight*.25)))*realDt));if(Math.abs(adsBlend-wantAds)<.002)adsBlend=wantAds;
    sprintBlend=lerp(sprintBlend,mv.sprinting&&!s.action?1:0,1-Math.exp(-8*dt));
    // Both hands on a ledge: the weapon drops out of view and cannot fire until they are free again.
    if(handsBusy){equipBlend=Math.max(0,equipBlend-dt*7);zoomTarget=0;}else equipBlend=Math.min(1,equipBlend+dt*.9/(BF.swap[current?.id]||.45));
    look.fovPulse*=Math.exp(-dt*(w.id==='sniper'?7:11));const punch=look.fovPulse*lerp(1,.3,adsBlend);const zoom=(1+((zoomOf(w)||1)-1)*adsBlend)*Math.tan(camera.fov*Math.PI/360)/Math.tan((camera.fov+punch)*Math.PI/360);if(Math.abs(camera.zoom-zoom)>1e-4){camera.zoom=zoom;camera.updateProjectionMatrix();}
 
    if(pendingFire&&BF.sprintFire[w.id]!=null&&lastTime-sprintEndAt<BF.sprintFire[w.id]&&!s.action){/* the click waits out the sprint-to-fire moment */}
-   else if(pendingFire){pendingFire=false;if(canFire())fire();else if(w.id==='pump'&&s.action?.name==='reload')s.action.cancel=true;}
-   else if(w.auto&&buttons.left&&canFire())fire();
+   // A click a moment early is kept and fires the instant the gun is ready, instead of being lost.
+   else if(pendingFire){if(canFire()){pendingFire=false;fire();}else{const wait=w.interval-(lastTime-s.lastFire);if(!(wait>0&&wait<.14&&!s.action&&lastTime-pendingAt<.2)){pendingFire=false;if(w.id==='pump'&&s.action?.name==='reload')s.action.cancel=true;}}}
+   else if(w.auto&&buttons.left){for(let n=0;n<3&&canFire();n++)fire();}
    if(s.heat)s.heat=Math.max(0,s.heat-dt*(buttons.left?.6:2.6));
    const wantScope=!!w.scope&&adsBlend>.9;if(wantScope!==scoped){scoped=wantScope;hud.el.classList.toggle('scoped',scoped);}
 
    // Look with recoil + shake
-   const kp=look.kickPitch.step(0,dt),ky=look.kickYaw.step(0,dt);
+   const kp=look.kickPitch.step(0,realDt),ky=look.kickYaw.step(0,realDt);
    look.shake=Math.max(0,look.shake-dt*1.8);
    const sh=look.shake*look.shake;const shx=(Math.sin(time*61)+Math.sin(time*37))*.012*sh,shy=(Math.sin(time*53)+Math.sin(time*29))*.012*sh;
    // Aiming breathes: the sights drift a little, more with heavy weapons and when zoomed in further.
@@ -1823,7 +1858,10 @@
    const m=models[w.id],rig=m.rig,act=updateAction(dt);
    const hip=rig.hip,ads=m.adsPos||hip;
    const heavy=WEIGHT[w.id]||0;
-   const bobAmt=clamp(speedSmoothed/6,0,1)*(1-adsBlend*.8)*(mv.airborne?.2:1)*(1+heavy*1.1);
+   const bobAmt=clamp(speedSmoothed/6,0,1)*(1-adsBlend*.8)*(mv.airborne?.2:1)*(1+heavy*1.1)*(1+.35*mv.momentum);
+   {const calm=o.reduced?0:1-adsBlend*.75,ease=(v,to,r)=>v+(to-v)*(1-Math.exp(-r*dt));
+    carry.air=ease(carry.air,mv.airborne?clamp(-verticalVel*.0042,-.026,.034)*(1+heavy*.5)*calm:0,mv.airborne?7:14);
+    carry.slide=ease(carry.slide,mv.slide*calm,mv.slide?9:6);carry.tuck=ease(carry.tuck,(mv.move==='roll'||mv.move==='dive')?calm:0,12);}
    const bobX=Math.sin(bobPhase)*.013*bobAmt,bobY=-Math.abs(Math.cos(bobPhase))*.014*bobAmt-stepDip*stepDip*.006*(.4+heavy)*(1-adsBlend*.7);
    // Strafing: the weapon trails and tilts against the way you move.
    const latK=lateral/6*(1-adsBlend*.7)*(1+heavy);
@@ -1833,16 +1871,16 @@
    // Guard: the weapon comes up across the chest, turned flat to take the blow.
    if(guard){guard.raised&&!armed&&guard.lower();root.EdenMelee?.guardTick(guard,dt);guardBlend+=((guard.raised?1:0)-guardBlend)*(1-Math.exp(-18*dt));}
    const gb=guardBlend;
-   const tx_=lerp(hip[0],ads[0],adsBlend)+rig.sprint[0]*sprintBlend+bobX+act.x-latK*.012-gb*.11;
-   const ty_=lerp(hip[1],ads[1],adsBlend)+rig.sprint[1]*sprintBlend+bobY+breathe+act.y-eq*.22-wallPull*.12+anim.land.step(0,dt)*.02+gb*.07;
+   const tx_=lerp(hip[0],ads[0],adsBlend)+rig.sprint[0]*sprintBlend+bobX+act.x-latK*.012-gb*.11+carry.slide*.025-carry.tuck*.04;
+   const ty_=lerp(hip[1],ads[1],adsBlend)+rig.sprint[1]*sprintBlend+bobY+breathe+act.y-eq*.22-wallPull*.12+anim.land.step(0,dt)*.02+gb*.07+carry.air-carry.slide*.03-carry.tuck*.09;
    const tz_=lerp(hip[2],ads[2],adsBlend)+rig.sprint[2]*sprintBlend+act.z+wallPull*.3+gb*.06;
    const swx=anim.swayX.step(0,dt),swy=anim.swayY.step(0,dt);
    m.holder.position.set(tx_+swx*.01+anim.posX.step(0,dt)*.01,ty_+swy*.008+anim.posY.step(0,dt)*-.01,tz_+anim.posZ.step(0,dt)*.012);
    const r0=rig.hipRot;
    m.holder.rotation.set(
-    lerp(r0[0],0,adsBlend)+rig.sprintRot[0]*sprintBlend+act.rx+anim.rotX.step(0,dt)*.02+swy*.04+eq*-.9-wallPull*.6,
+    lerp(r0[0],0,adsBlend)+rig.sprintRot[0]*sprintBlend+act.rx+anim.rotX.step(0,dt)*.02+swy*.04+eq*-.9-wallPull*.6-carry.tuck*.55+carry.air*2.2,
     lerp(r0[1],0,adsBlend)+rig.sprintRot[1]*sprintBlend+act.ry+anim.rotY.step(0,dt)*.02+swx*.06+bobX*1.5,
-    lerp(r0[2],0,adsBlend)+rig.sprintRot[2]*sprintBlend+act.rz+anim.rotZ.step(0,dt)*.02+swx*.08+bobX*2-latK*.09+gb*1.15,'YXZ');
+    lerp(r0[2],0,adsBlend)+rig.sprintRot[2]*sprintBlend+act.rz+anim.rotZ.step(0,dt)*.02+swx*.08+bobX*2-latK*.09+gb*1.15+carry.slide*.38+carry.tuck*.3,'YXZ');
    if(w.id==='c4'){const live=charges.some(c=>!c.done);const r=m.parts.remote;r.visible=live||lastTime-(state.c4press||-9)<.6;const press=lastTime-(state.c4press||-9);r.position.set(-.2+bobX,-.16+bobY+(press<.2?-.01:0),-.34);m.parts.button.position.z=press<.15?.008:.012;m.parts.remoteLed.material.emissiveIntensity=press<.6?6:(Math.floor(time*2)%2?2:.2);}
    if(w.id==='rocket'&&!s.action&&m.parts.round){m.parts.round.visible=s.ammo>0;if(m.parts.roundHome)m.parts.round.position.copy(m.parts.roundHome);}
    poseArms(w,s,m);
@@ -2020,7 +2058,7 @@
    const local=d.applyQuaternion(camera.quaternion.clone().invert());const ang=Math.atan2(local.x,-local.z);
    // Shot while aiming down the sights: the sights get knocked off target (flank people who are scoped in).
    const flinch=1+adsBlend*(zoomOf(current)>3?2.2:1.2);
-   hud.hurt(.35+amount/40,ang);look.kickPitch.kick((amount*.055+.15)*flinch);if(adsBlend>.2)look.kickYaw.kick(rand(-1,1)*amount*.05*adsBlend);look.kickYaw.kick(rand(-1,1)*amount*.035+Math.sin(ang)*amount*.02);look.shake=Math.max(look.shake,Math.min(.75,.18+amount/45));sfx.hurt(amount);if(amount>=18)o.hitStop?.(Math.min(140,40+amount*2));
+   hud.hurt(.35+amount/40,ang);look.kickPitch.kick((amount*.15+.4)*flinch);if(adsBlend>.2)look.kickYaw.kick(rand(-1,1)*amount*.05*adsBlend);look.kickYaw.kick(rand(-1,1)*amount*.035+Math.sin(ang)*amount*.02);look.shake=Math.max(look.shake,Math.min(.75,.18+amount/45));sfx.hurt(amount);if(amount>=18)o.hitStop?.(Math.min(140,40+amount*2));
    // Body camera: a hard hit from someone close (a blow, a tackle, a point-blank shot) knocks the picture out of sync for a
    // few frames. Not the zone's burn (no one struck you), not with reduced motion.
    if(fromPos&&real()&&!o.reduced){const near=1-clamp((fromPos.distanceTo(camera.position)-2.5)/4,0,1),k=clamp((amount-10)/30,0,1)*(.45+.55*near);if(amount>=14&&(near>0||amount>=30))lensPost()?.jolt?.(Math.max(.35,k));}
@@ -2033,7 +2071,7 @@
     for(const id in VARIANTS)applyVariant(id,a.variants?.[id]||null);
     for(const w of WEAPONS){state[w.id]={...state[w.id],ammo:a.loaded?.[w.id]??0,chamber:true,action:null,lockedBack:false};}
     if(current&&!arsenal.owned.has(current.id)){const first=arsenal.slots()[0];if(first)equip(first);else holster();}hud.update();},
-   give(id,loaded,variant){build();if(!arsenal)return false;const W=WEAPONS.find(x=>x.id===id);if(!W)return false;const had=arsenal.owned.has(id);arsenal.owned.add(id);if(!had&&VARIANTS[id])applyVariant(id,variant||null);if(!had)state[id]={...state[id],ammo:loaded??W.mag,chamber:true,action:null,lockedBack:false};hud.update();return !had;},
+   give(id,loaded,variant){build();if(!arsenal)return false;const W=WEAPONS.find(x=>x.id===id);if(!W)return false;const had=arsenal.owned.has(id);arsenal.owned.add(id);if(!had&&VARIANTS[id])applyVariant(id,variant||null);if(!had)state[id]={...state[id],ammo:W.mag?Math.min(loaded??W.mag,W.mag):loaded??W.mag,chamber:true,action:null,lockedBack:false};hud.update();return !had;},
    drop(id){if(!arsenal)return 0;const ammo=state[id]?.ammo||0;arsenal.owned.delete(id);if(current?.id===id){const n=arsenal.slots()[0];if(n)equip(n);else holster();}hud.update();return ammo;},
    addAmmo(type,n){if(!arsenal)return;arsenal.reserve[type]=(arsenal.reserve[type]||0)+n;hud.update();},
    grenades:()=>arsenal?arsenal.reserve.frag||0:0,
@@ -2052,13 +2090,13 @@
    gunLabel:(id,vid)=>{const v=variantOfSpec(id,vid),b=BASE_STATS[id]||{};return v?v.name+' · '+v.kind:b.name+' · '+b.kind;},
    worldHits:(o2,d,f)=>{build();return worldHits(o2,d,f);},groundAt:(x,z,y)=>{build();return groundAt(x,z,y);},
    // Touch screens (touch-controls.js): no pointer lock; look, fire, melee and zoom come from on-screen controls.
-   setTouch(on){touchMode=!!on;hud?.update();},
+   setTouch(on){touchMode=!!on;configureAssist();hud?.update();},
    touchLook(dx,dy){if(!armed||!o.canAct())return;
     // A swipe away from the assisted target hands control back to the thumb (see the pull above).
     awayFrom(dx);
     // Friction slows fine aiming over a target; a quick swipe turns at full speed.
     const friction=lerp(assist.friction,1,Math.min(1,Math.hypot(dx,dy)/8)),z=zoomOf(current)||1,sens=.0052*lerp(1,Math.min(.7,1.35/z),adsBlend)*lookScale()*friction;freeLook(dx*sens,-dy*sens*ySign());anim.swayX.kick(-dx*.02);anim.swayY.kick(dy*.02);requestFrame();},
-   touchFire(on){if(!armed){if(on)raiseFists();return;}buttons.left=!!on;if(on)pendingFire=true;requestFrame();},
+   touchFire(on){if(!armed){if(on)raiseFists();return;}buttons.left=!!on;if(on){pendingFire=true;pendingAt=lastTime;}requestFrame();},
    touchMelee(){if(!armed)return;if(current?.id==='c4')detonate();else bash();},
    // Phones: the HIT button follows the keyboard (tap to bash, hold to slam); BLOCK raises the guard while held.
    touchMeleeDown(){if(!armed)return;if(heldInput('b'))return;if(current?.id==='c4')detonate();else bashHold.down();},
@@ -2086,7 +2124,7 @@
    setHudMode(mode){build();hud.el.dataset.mode=mode||'';},
    armed:()=>armed,
    weapon:()=>current&&current.id!=='fists'?current.id:null,
-   setHandsBusy(on){handsBusy=!!on;},handsBusy:()=>handsBusy,weaponShown:()=>armed&&!(handsBusy&&equipBlend<.04),
+   setHandsBusy(on){handsBusy=!!on;},handsBusy:()=>handsBusy,worldHands:()=>!!fistArms?.worldHands?.(),weaponShown:()=>armed&&!(handsBusy&&equipBlend<.04),
    capturing:()=>armed,
    busy:()=>armed||(built&&(glowActive()||embers.length||heat.length||flips.some(f=>f.alive)||particles.some(p=>p.alive)||chipList.some(c=>c.alive)||shells.some(s=>s.mesh.visible&&(s.real?!s.rest:s.bounces<4))||charges.some(c=>!c.done)||rockets.length||targets.some(t=>Math.abs(t.swing.v)>.001||Math.abs(t.swing.x)>.001||t.down)||debris.length||tracers.some(t=>t.alive)||(state.blast||0)>0)),
    blocks(p){for(const t of targets){const q=t.root.position;if(t.kind==='plate'?Math.abs(p.x-q.x)<.62&&Math.abs(p.z-q.z)<.25:Math.hypot(p.x-q.x,p.z-q.z)<t.radius)return true;}return false;},

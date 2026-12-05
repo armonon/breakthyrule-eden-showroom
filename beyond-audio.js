@@ -328,6 +328,7 @@
     step:(surface,speed)=>{if(!step(surface,speed))original?.step?.(surface,speed);},
     land:(surface,strength)=>{if(!land(surface,strength))original?.land?.(surface,strength);},
     slide:(surface,duration)=>{if(!slide(surface,duration))original?.slide?.(surface,duration);},
+    motion:o=>original?.motion?.(o),whoosh:k=>original?.whoosh?.(k),
     dispose:()=>original?.dispose?.()};},
    // surfaceAt(x,z[,y]) -> 'asphalt' | 'concrete' | 'paving' | 'metal' | 'grass' | 'dirt' (or null to fall back).
    setSurfaceQuery(fn){surfaceQuery=typeof fn==='function'?fn:null;},

@@ -18,7 +18,7 @@ window.createGardenMultiplayer=function({T,scene,camera,getPose,enter,lookAt,req
   ws.onmessage=event=>{if(epoch!==generation||socket!==ws)return;let data;try{data=JSON.parse(event.data);}catch{return;}if(data.t==='snapshot')snapshot(data);else for(const listener of liveListeners)listener(data);};
   ws.onclose=()=>{if(socket!==ws)return;if(window.GardenCharacterMotion)GardenCharacterMotion.serverDecides=false;socket=null;failures++;setConnected(false,'Reconnecting...');if(failures>3)clearAvatars();if(!document.hidden)liveTimer=setTimeout(poll,Math.min(10000,500*2**liveRetry++));};
  }
- if(liveUrl)setInterval(()=>{if(socket?.readyState!==1||socketEpoch!==generation)return;const pose=getPose();if(!pose)return;const key=pose.x.toFixed(2)+','+pose.z.toFixed(2)+','+pose.yaw.toFixed(2)+','+(pose.zone||'')+','+(pose.weapon||'')+','+(pose.blocking?1:0)+','+(pose.pitch??0).toFixed(2)+','+(pose.y??0).toFixed(2);if(key===lastPoseSent)return;lastPoseSent=key;socket.send(JSON.stringify({t:'pose',...pose,ts:Math.round(performance.now())}));},66);
+ if(liveUrl)setInterval(()=>{if(socket?.readyState!==1||socketEpoch!==generation)return;const pose=getPose();if(!pose)return;const key=pose.x.toFixed(2)+','+pose.z.toFixed(2)+','+pose.yaw.toFixed(2)+','+(pose.zone||'')+','+(pose.weapon||'')+','+(pose.blocking?1:0)+','+(pose.pitch??0).toFixed(2)+','+(pose.y??0).toFixed(2)+','+(pose.air??0)+','+(pose.crouch??0)+','+(pose.move||'')+','+(pose.look??0);if(key===lastPoseSent)return;lastPoseSent=key;socket.send(JSON.stringify({t:'pose',...pose,ts:Math.round(performance.now())}));},66);
  const icons=()=>window.lucide?.createIcons();
  async function api(action,data){
   if(preview)throw new Error('Accounts and shared rooms are not enabled on this public preview.');
@@ -113,7 +113,7 @@ window.createGardenMultiplayer=function({T,scene,camera,getPose,enter,lookAt,req
  function snapshot(data){
   selfId=data.selfId;user=data.user;accountUI();
   const signature=JSON.stringify(data.people.map(p=>[p.id,p.name,p.color]));const previous=JSON.stringify(people.map(p=>[p.id,p.name,p.color]));people=data.people;if(signature!==previous)renderPeople();
-  const ids=new Set();const zone=getPose()?.zone||'garden';for(const p of people){if(p.id===selfId||(p.zone||'garden')!==zone)continue;ids.add(p.id);let a=avatars.get(p.id);const signature=JSON.stringify([p.ghost,p.character,p.name]);if(a&&a.signature!==signature){destroyAvatar(a);a=null;}if(!a){a=avatar(p);avatars.set(p.id,a);}a.target.set(p.x,.02,p.z);a.yaw=p.yaw;a.wave=p.wave;remember(a,p);}
+  const ids=new Set();const zone=getPose()?.zone||'garden';for(const p of people){if(p.id===selfId||(p.zone||'garden')!==zone)continue;ids.add(p.id);let a=avatars.get(p.id);const signature=JSON.stringify([p.ghost,p.character,p.name]);if(a&&a.signature!==signature){destroyAvatar(a);a=null;}if(!a){a=avatar(p);avatars.set(p.id,a);}a.target.set(p.x,.02,p.z);a.yaw=p.yaw;a.wave=p.wave;a.body=p.body||null;remember(a,p);}
   for(const [id,a] of avatars)if(!ids.has(id)){destroyAvatar(a);avatars.delete(id);}
   const nextId=data.messages.at(-1)?.id||0;if(JSON.stringify(data.messages)!==JSON.stringify(messages)||firstSnapshot){if(!firstSnapshot){const now=Date.now();for(const m of data.messages)if(m.id>lastId&&!arrived.has(m.id))arrived.set(m.id,now);for(const id of arrived.keys())if(!data.messages.some(m=>m.id===id))arrived.delete(id);}if(!firstSnapshot&&$('social-panel').hidden)unread+=data.messages.filter(m=>m.id>lastId&&m.userId!==selfId&&!muted.has(m.userId)).length;messages=data.messages;lastId=nextId;firstSnapshot=false;renderMessages();}
   $('social-unread').hidden=!unread;$('social-unread').textContent=String(unread);setConnected(true,'Live room / '+people.length+' online');requestDraw();
@@ -181,14 +181,27 @@ window.createGardenMultiplayer=function({T,scene,camera,getPose,enter,lookAt,req
   update(time,dt){const away=inExpedition();if(overlay.hidden!==away){overlay.hidden=away;if(away)closeChat();}let active=false;for(const a of avatars.values()){
    a.root.visible=!inExpedition();const distance=a.root.position.distanceTo(a.target);active=active||(a.ghost&&!reducedMotion)||distance>.005||Date.now()/1000-a.wave<3;
    const smooth=!!window.GardenCharacterMotion?.natural?.net&&a.motion&&!(a.ghost&&reducedMotion);
-   if(smooth&&a.smoothing?.draw(performance.now()/1000,smoothPose)){
+   let drawn=smooth&&!!a.smoothing?.draw(performance.now()/1000,smoothPose);
+   // Standing still (no new samples to interpolate): ease to the last reported spot, and still show what the body does.
+   if(smooth&&!drawn){const k=1-Math.exp(-10*dt);smoothPose.x=a.root.position.x+(a.target.x-a.root.position.x)*k;smoothPose.z=a.root.position.z+(a.target.z-a.root.position.z)*k;smoothPose.yaw=a.yaw;drawn=true;}
+   if(drawn){
     // Drawn on the ground under them, at their interpolated spot; the gait reads their real speed from the motion.
-    const g=window.GardenCharacterMotion.ground?.(smoothPose.x,smoothPose.z,(a.root.position.y||0)+.6);a.root.position.set(smoothPose.x,Number.isFinite(g)?g+.02:.02,smoothPose.z);
+    // What their body is doing (server relays it from their game): off the ground in a jump, crouched, in a parkour move,
+    // looking up or down. The move's clock runs here from the moment it changed.
+    const B=a.body,M=window.GardenCharacterMotion;a.air=(a.air||0)+((B?.air||0)-(a.air||0))*(1-Math.exp(-16*dt));
+    if((B?.move||'')!==(a.moveKind||'')){a.moveKind=B?.move||'';a.moveT=0;}else a.moveT=(a.moveT||0)+dt;
+    const loops=['hang','wallrun','bar','pipe','rope','scramble','dive'].includes(a.moveKind),tr=a.moveKind&&a.moveKind!=='dive'&&(loops||a.moveT<(B.moveFor||.8)+.1)?{kind:a.moveKind,time:a.moveT,duration:loops?0:B.moveFor||.8,side:B.side||0}:null;
+    const gy=(a.root.position.y||0)-(a.airShown||0),g=M.ground?.(smoothPose.x,smoothPose.z,gy+.6);a.airShown=tr&&!['roll','slide','dash','vault'].includes(tr.kind)?a.air:Math.max(0,a.air);a.root.position.set(smoothPose.x,(Number.isFinite(g)?g+.02:.02)+a.airShown,smoothPose.z);
+    a.motion.airborne?.(a.air>.15&&!tr);a.motion.crouch?.(B?.crouch?1:0);
+    if(B&&Math.abs(B.look)>.05){const h=1.6*(a.root.scale.y||1),y=a.root.rotation.y,c=Math.cos(B.look);a.motion.lookAt?.((a.lookPoint??=new T.Vector3()).set(a.root.position.x+Math.sin(y)*c*6,a.root.position.y+h+Math.sin(B.look)*6,a.root.position.z+Math.cos(y)*c*6));}else a.motion.lookAt?.(null);
+    if(M.traverseBody&&a.byName){a.trav??={handRise:0,handsOn:false};a.travModel??={root:a.root,motion:a.motion,byName:a.byName,skeleton:{bones:[],boneInverses:[]}};a.trav=M.traverseBody(T,a.travModel,{hands:null,handRise:a.trav.handRise,handsOn:a.trav.handsOn,pose:{traversal:tr,dive:a.moveKind==='dive'?Math.min(1,a.moveT*4):0,slide:0},dt});}
     a.root.rotation.y+=Math.atan2(Math.sin(smoothPose.yaw-a.root.rotation.y),Math.cos(smoothPose.yaw-a.root.rotation.y))*(1-Math.exp(-14*dt));
-    active=active||a.smoothing.recent(performance.now()/1000);
+    active=active||!!a.smoothing?.recent(performance.now()/1000)||a.air>.02||!!a.moveKind||!!a.body?.crouch;
     a.motion.update(dt,{wave:Date.now()/1000-a.wave<3});
    }else{
-   a.root.position.lerp(a.target,1-Math.exp(-10*dt));a.root.rotation.y+=Math.atan2(Math.sin(a.yaw-a.root.rotation.y),Math.cos(a.yaw-a.root.rotation.y))*(1-Math.exp(-10*dt));
+   // A ghost has no skeleton to pose, but it still leaves the ground when its player jumps.
+   a.air=(a.air||0)+((a.body?.air||0)-(a.air||0))*(1-Math.exp(-16*dt));active=active||a.air>.02;
+   a.root.position.y-=a.airShown||0;a.root.position.lerp(a.target,1-Math.exp(-10*dt));a.airShown=a.air;a.root.position.y+=a.airShown;a.root.rotation.y+=Math.atan2(Math.sin(a.yaw-a.root.rotation.y),Math.cos(a.yaw-a.root.rotation.y))*(1-Math.exp(-10*dt));
    a.moving=T.MathUtils.lerp(a.moving,distance>.02?1:0,.18);const stride=Math.sin(time*9)*.35*a.moving;
    a.animate(a.ghost&&reducedMotion?0:time,stride,Date.now()/1000-a.wave<3);}
    // Knocked down: the name tag follows the head to the ground and back up instead of floating where they stood.

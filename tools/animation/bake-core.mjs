@@ -23,6 +23,15 @@ const SOURCES={
    ...Object.fromEntries([...'LR'].flatMap(s=>[[`clavicle.${s}`,`Bip01 ${s} Clavicle`],[`upperarm01.${s}`,`Bip01 ${s} UpperArm`],[`lowerarm01.${s}`,`Bip01 ${s} Forearm`],[`wrist.${s}`,`Bip01 ${s} Hand`],[`upperleg01.${s}`,`Bip01 ${s} Thigh`],[`lowerleg01.${s}`,`Bip01 ${s} Calf`],[`foot.${s}`,`Bip01 ${s} Foot`],[`toes.${s}`,`Bip01 ${s} Toe0`]]))},
   end:{head:'Bip01 HeadNub',...Object.fromEntries([...'LR'].flatMap(s=>[[`wrist.${s}`,`Bip01 ${s} Finger2`],[`toes.${s}`,`Bip01 ${s} Toe0Nub`]]))}}
 };
+ // Kevin Iglesias' Human Basic Motions (B- rig: two spine bones, so the upper chest bone drives both of ours above the waist).
+SOURCES.ki={bone:{root:'B-hips',spine03:'B-spine',spine02:'B-chest',spine01:'B-chest',neck01:'B-neck',head:'B-head',
+  ...Object.fromEntries([...'LR'].flatMap(s=>[[`clavicle.${s}`,`B-shoulder${s}`],[`upperarm01.${s}`,`B-upperArm${s}`],[`lowerarm01.${s}`,`B-forearm${s}`],[`wrist.${s}`,`B-hand${s}`],[`upperleg01.${s}`,`B-thigh${s}`],[`lowerleg01.${s}`,`B-shin${s}`],[`foot.${s}`,`B-foot${s}`],[`toes.${s}`,`B-toe${s}`]]))},
+ end:{...Object.fromEntries([...'LR'].flatMap(s=>[[`wrist.${s}`,`B-middleFinger01${s}`]]))}};
+// CMU motion capture as converted by cgspeed (BVH skeleton: hip, abdomen, chest; no toes, so the foot drives both).
+SOURCES.cmu={bone:{root:'hip',spine03:'abdomen',spine02:'chest',spine01:'chest',neck01:'neck',head:'head',
+  ...Object.fromEntries([...'LR'].flatMap(s=>{const l=s.toLowerCase();return [[`clavicle.${s}`,`${l}Collar`],[`upperarm01.${s}`,`${l}Shldr`],[`lowerarm01.${s}`,`${l}ForeArm`],[`wrist.${s}`,`${l}Hand`],[`upperleg01.${s}`,`${l}Thigh`],[`lowerleg01.${s}`,`${l}Shin`],[`foot.${s}`,`${l}Foot`],[`toes.${s}`,`${l}Foot`]];}))},
+ end:{...Object.fromEntries([...'LR'].flatMap(s=>{const l=s.toLowerCase();return [[`wrist.${s}`,`${l}Mid1`]];}))}};
+SOURCES.mixamoH=SOURCES.mixamo;
 // Keep independently baked Mixamo rigs in distinct source spaces. Existing clips keep their own correction.
 SOURCES.mixamoX=SOURCES.mixamo;
 // Our rig's chain: the child that marks each bone's direction.
@@ -43,7 +52,7 @@ function measureRest(scene,src){
  const fwd=new THREE.Vector3().crossVectors(left,up).normalize();
  const M=new THREE.Matrix4().makeBasis(left,up,fwd),Mq=new THREE.Quaternion().setFromRotationMatrix(M),Mi=Mq.clone().invert();
  const toOurs=v=>v.clone().applyQuaternion(Mi);
- const dirs={};for(const ours of OURS){const tail=CHILD[ours]&&wp[CHILD[ours]]||end[ours];if(!tail)continue;dirs[ours]=toOurs(tail.clone().sub(wp[ours])).normalize().toArray().map(v=>+v.toFixed(4));}
+ const dirs={};for(const ours of OURS){const tail=CHILD[ours]&&wp[CHILD[ours]]||end[ours];if(!tail)continue;const v=toOurs(tail.clone().sub(wp[ours]));if(v.lengthSq()<1e-10)continue;/* two of ours on one source bone: no direction of its own */dirs[ours]=v.normalize().toArray().map(v=>+v.toFixed(4));}
  const floor=Math.min(...['foot.L','foot.R','toes.L','toes.R'].map(n=>toOurs(wp[n]).y)),hipH=toOurs(wp.root).y-floor;
  return {wq,wp,Mq,Mi,toOurs,dirs,hipH,by};
 }

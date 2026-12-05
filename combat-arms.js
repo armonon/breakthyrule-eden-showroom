@@ -281,11 +281,35 @@
   // Variant guns (models/combat/variants, CC0, see models/combat/CREDITS.md), already in weapon space.
   // v: {file, points:{muzzle, sight, ejector?}, metal?, rough?}. Pistols get a slide group (meshes named Slide*),
   // pumps a fore-end group (meshes named *Fore*), so the class's actions and grips keep working.
+  // Variants without a scan yet (v.build: the Uzi and the golf club), made from primitives in weapon space (-Z forward, the
+  // firing hand where the class's grip expects it; melee: the handle up +Y through the hand, the working end toward +Z).
+  function buildVariant(kind){
+   const g=new T.Group();g.name=kind;const base=env?{envMap:env}:{};
+   const mat=(color,metalness,roughness)=>new T.MeshStandardMaterial({...base,color,metalness,roughness});
+   const steel=mat(0x2a2c2f,.85,.38),blued=mat(0x15171b,.9,.3),bright=mat(0x9a9da0,.95,.25),wood=mat(0x5a3418,.05,.6),ash=mat(0xb98a52,.02,.55),rubber=mat(0x141414,0,.9),red=mat(0x9c1f14,.3,.5),brass=mat(0xb08a3a,.9,.3);
+   const add=(geo,m,pos,rot,name)=>{const x=new T.Mesh(geo,m);x.position.fromArray(pos);if(rot)x.rotation.set(...rot);if(name)x.name=name;x.castShadow=false;x.frustumCulled=false;g.add(x);return x;};
+   const box=(w,h,d,m,pos,rot,name)=>add(new T.BoxGeometry(w,h,d),m,pos,rot,name),along=[Math.PI/2,0,0];
+   const cyl=(r1,r2,len,m,pos,rot,name)=>add(new T.CylinderGeometry(r1,r2,len,20),m,pos,rot,name);
+   if(kind==='uzi'){
+    box(.04,.056,.25,blued,[0,.13,-.03]);box(.034,.004,.2,steel,[0,.16,-.03]);cyl(.012,.012,.03,steel,[0,.13,-.17],along);cyl(.0075,.0075,.055,blued,[0,.13,-.205],along);
+    box(.032,.12,.044,rubber,[0,.045,.063]);box(.023,.13,.032,steel,[0,-.07,.063]);box(.014,.012,.02,steel,[0,.168,-.02]);
+    box(.004,.016,.01,blued,[0,.166,-.12]);box(.014,.016,.006,blued,[0,.166,.07]);add(new T.TorusGeometry(.02,.003,8,18,Math.PI),blued,[0,.1,.02],[0,Math.PI/2,Math.PI]);box(.004,.016,.006,bright,[0,.092,.03],[.3,0,0]);
+    for(const x of [-.023,.023])box(.004,.006,.2,steel,[x,.115,.02]);box(.05,.03,.008,steel,[0,.115,.12]);
+   }else if(kind==='golf'){
+    const Z=.06;cyl(.011,.0125,.24,rubber,[0,.03,Z]);cyl(.0045,.006,.5,bright,[0,.4,Z]);cyl(.007,.007,.05,blued,[0,.66,Z+.004],[.25,0,0]);
+    box(.022,.045,.085,bright,[0,.685,Z+.045],[.35,0,0]);box(.024,.03,.004,blued,[0,.685,Z+.089],[.35,0,0]);
+   }
+   return g;
+  }
   const variantLoads={};
   function loadVariant(cls,v){
-   return variantLoads[v.file]||(variantLoads[v.file]=window.showroomAssets.model(base+'variants/'+v.file).then(gltf=>{
-    const g=new T.Group();g.name=v.file;const scene=prep(gltf.scene,{metalBoost:v.metal??.5,minRough:v.rough??.4});g.add(scene);g.updateMatrixWorld(true);
+   const key=v.file||'build:'+v.build;
+   return variantLoads[key]||(variantLoads[key]=(v.build?Promise.resolve(null):window.showroomAssets.model(base+'variants/'+v.file)).then(gltf=>{
+    const g=new T.Group();g.name=key;const scene=gltf?prep(gltf.scene,{metalBoost:v.metal??.5,minRough:v.rough??.4}):buildVariant(v.build);
+    // place: a model that is not in weapon space yet (pos, rot, scale put it there).
+    if(v.place){const P=v.place,w=new T.Group();w.add(scene);if(P.rot)w.rotation.set(...P.rot);if(P.scale)w.scale.setScalar(P.scale);if(P.pos)w.position.fromArray(P.pos);g.add(w);}else g.add(scene);g.updateMatrixWorld(true);
     const find=re=>{const out=[];scene.traverse(o=>{if(o.isMesh&&re.test(o.name))out.push(o);});return out;};
+    if(cls==='axe')return {model:g,parts:{blade:marker(g,v.blade||[0,.3,.06])}};
     const P=v.points,parts={sight:marker(g,P.sight),ejector:marker(g,P.ejector||[.015,P.sight[1]-.03,-.02])};
     if(cls==='pistol'){const slide=new T.Group();g.add(slide);find(/^slide/i).forEach(m=>slide.attach(m));parts.slide=slide;parts.muzzle=marker(slide,P.muzzle);}
     else parts.muzzle=marker(g,P.muzzle);

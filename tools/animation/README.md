@@ -70,3 +70,38 @@ It skips their already-completed approach, plays source seconds 2–7 on one clo
 checks both root paths for obstructions, and hands the final victim pose to the
 ragdoll. Damage and invalid targets cancel the pair. Beyond Eden uses the shared
 parkour integration; it does not add a new stealth-combat interaction.
+
+## Locomotion packs (`bake-packs.cjs`)
+
+`node tools/animation/bake-packs.cjs` adds directional locomotion from two free packs to the
+library. Raw pack files stay in the git-ignored `.anim-work/packs/` (`kevin`: Kevin Iglesias'
+Basic Motions / Human Villager, `humane`: Humane Basics); only the baked `clips.json` is
+committed, because the repository is public. Restore the pre-pack library before rebaking, or
+the clips are merged twice.
+
+- `kWalk*` and `kRun*` in eight directions (F, FL, FR, L, R, B, BL, BR) and `kSprint*` in five,
+  as loops. Each carries `vel` [left, forward] in hip heights per second, measured from the
+  pack's root-motion twin, so a player can match playback rate to ground speed.
+- `kTurnL` / `kTurnR`: turns on the spot, with the hips' twist taken out of every bone (the
+  controller turns the body) and `turn` = ±π/2 for the authored quarter turn.
+- `kIdle`, `kFall`, `kJumpStart`, `kJumpLand`, `hitPunched`, `hitKicked`, `deathB`.
+
+The script updates the runtime hash in `mixamo-manifest.json` and the clip count and hash in
+`assets/anim/CREDITS.txt`. In game, `motion-match.js` picks among them by motion matching (a
+feature database of every frame: feet, foot and hip velocity, the path 0.2/0.4/0.6 s ahead and the
+facing; searched every 0.1 s with the current pose and the predicted path; `animTune.mm=false`
+falls back to blending the eight directions by the angle between facing and travel, and
+`animTune.dir=false` to the warped forward stride), and `watcher-body.js` drives the Watcher's alien model with
+the same clips.
+
+## Starts, stops and turns (`bake-cmu.cjs`)
+
+`node tools/animation/bake-cmu.cjs` (`--analyze` to print the windows only) cuts walk, jog and run
+starts and stops, 90° turns on the move and a 180° walking turn out of CMU motion capture (the
+RancidMilk FBX conversion in the git-ignored `.anim-work/packs/cmu`; trial descriptions in
+`index.tsv` there). Each window is found from the root's speed and turn rate; the heading is taken
+out of every bone (the game turns the body), the root's track is kept as `path` ([left, forward,
+heading] per frame), and capture jitter is smoothed. `motion-match.js` reads `path` for these clips'
+trajectories and footfall phase; in game they drive the torso, arms and lean while the planted feet
+keep the legs. Restore the library from before the CMU bake before rebaking, or bake on top: the
+clips are replaced by id.

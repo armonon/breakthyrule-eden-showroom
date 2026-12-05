@@ -8,7 +8,7 @@
  const SLIDE_TIME=.75;
  let crouchHeld=false,crouchAmount=0,slide=null,airTime=0,wasAirborne=false,dive=null,proneT=0,diveCount=0,tackleCount=0,airPeak=0,blastFlight=false;
  // Forgiveness: a jump still counts just after walking off an edge, and a press made too early is kept for a moment.
- const COYOTE=.12,JUMP_BUFFER=.15;
+ const COYOTE=.14,JUMP_BUFFER=.18;
  let coyote=0,jumpBuffer=0;
  // Momentum (0..1): hold a sprint and it builds (about 4 s to full); it raises sprint speed (up to +45%), the first
  // jump's power, and through parkour.js the length of wall-runs, the height of wall-climbs and the kick of wall jumps.
@@ -22,6 +22,9 @@
  // else outward in widening rings at the same height (in the air) or on the floor there (on the ground). Pure
  // geometry, so the shared simulation does the same.
  let unsticks=0;
+ // The simulation's own clock (ms), kept in the snapshot: double-taps and bump cool-downs never read the wall clock, so the
+ // browser and the server agree.
+ let simMs=0;
  function unstick(){
   const P=h.pk();if(!P||P.active?.()||vault)return false;const f=feetPoint();if(fits(f))return false;
   const air=motion.inspect().airborne,height=bodyHeight();let to=null;
@@ -43,7 +46,8 @@
   else if(kind)momentum=Math.min(1,momentum+dt*.06);
   else if(air)momentum=Math.max(0,momentum-dt*MOM.air);
   else if(keys.has('shift')&&(keys.has('w')||keys.has('arrowup'))&&sp>4.6&&crouchAmount<.3&&proneT<=0)momentum=Math.min(1,momentum+dt*MOM.build*(1-.35*momentum));
-  else if(slide)momentum=Math.max(0,momentum-dt*.2);
+  // A slide carried downhill (its speed climbing past the sprint) feeds the run; a slide on the flat bleeds it.
+  else if(slide)momentum=slide.kind==='slide'&&slide.speed>7.6?Math.min(1,momentum+dt*.12):Math.max(0,momentum-dt*.2);
   else momentum=Math.max(0,momentum-dt*(sp>.5?MOM.walk:MOM.stop));
   if(momentum<1e-4)momentum=0;P?.setMomentum?.(momentum);
  }
@@ -53,7 +57,7 @@
  const fits=(p,height=bodyHeight())=>h.pk()?.bodyFits?.(p,height,profile().radius)??!(h.pk()?.solid(p.x,p.z,p.y,p.y+height,profile().radius));
  const sweep=(a,b,height=bodyHeight())=>h.pk()?.bodySweep?.(a,b,height,profile().radius)??(fits(b,height)?1:0);
 function move(dt,tick=null){
- updateMomentum(dt);
+ simMs+=dt*1000;updateMomentum(dt);
  moveStep(dt,tick);unstick();
 }
 function moveStep(dt,tick=null){
@@ -72,7 +76,9 @@ function moveStep(dt,tick=null){
   else{
    // Downhill slides keep going and pick up speed; uphill ones bleed out sooner.
    if(slide.kind==='slide'){const dh=groundHeight(targetPosition.clone().addScaledVector(slide.dir,.6))-groundHeight(targetPosition);slide.speed=Math.min(11,Math.max(1.5,slide.speed-dh*14*dt));if(dh<-.01)slide.t=Math.max(0,slide.t-dt*Math.min(.85,-dh*12));}
-   if(wish.lengthSq())slide.dir.lerp(wish.clone().normalize(),Math.min(1,dt*1.6)).normalize();walkVelocity.copy(slide.dir).multiplyScalar(T.MathUtils.lerp(slide.speed,slide.kind==='dash'?2:1.6,k*k));}
+   if(wish.lengthSq())slide.dir.lerp(wish.clone().normalize(),Math.min(1,dt*1.6)).normalize();// Holding a sprint through it, the slide runs out into the run instead of a crawl, so there is no dead spot to re-accelerate from.
+   const out=slide.kind==='dash'?2:keys.has('shift')&&wish.lengthSq()&&!slide.belly?Math.min(slide.speed,motion.speed(true)*.92):1.6;
+   walkVelocity.copy(slide.dir).multiplyScalar(T.MathUtils.lerp(slide.speed,out,k*k));}
  }
  // Ease up to speed (~0.25 s) and glide to a stop instead of starting and stopping instantly; keep momentum in the air.
  if(!slide){const air=motion.inspect().airborne;
@@ -80,9 +86,14 @@ function moveStep(dt,tick=null){
   if(air&&wish.lengthSq())wish.setLength(Math.max(wish.length(),Math.hypot(walkVelocity.x,walkVelocity.z)));
   // At a run the body cannot turn on a coin: the heading swings round at a limited rate, widest at a full sprint.
   const run=Math.hypot(walkVelocity.x,walkVelocity.z);
-  if(!air&&run>4.2&&wish.lengthSq()){const now=Math.atan2(walkVelocity.x,walkVelocity.z),want=Math.atan2(wish.x,wish.z),d=Math.atan2(Math.sin(want-now),Math.cos(want-now)),limit=dt*T.MathUtils.lerp(9,3.4,T.MathUtils.smoothstep(run,4.2,6.4));
+  if(!air&&run>4.2&&wish.lengthSq()){const now=Math.atan2(walkVelocity.x,walkVelocity.z),want=Math.atan2(wish.x,wish.z),d=Math.atan2(Math.sin(want-now),Math.cos(want-now)),limit=dt*T.MathUtils.lerp(12,7.5,T.MathUtils.smoothstep(run,4.2,6.4));
    if(Math.abs(d)>limit&&Math.abs(d)<2.2){const a=now+Math.sign(d)*limit,len=wish.length();wish.set(Math.sin(a)*len,0,Math.cos(a)*len);}}
-  walkVelocity.lerp(wish,1-Math.exp(-(air?(blastFlight?.06:wish.lengthSq()?1.5:.2):wish.lengthSq()?9:11)*dt));}
+  // On the ground a press answers at once and a reversal bites hardest (a plant and push, not a long arc); letting go
+  // brakes with friction as well as easing, so a stop ends cleanly instead of creeping the last few centimetres.
+  let rate=air?(blastFlight?.55:wish.lengthSq()?1.8:.2):11;
+  if(!air&&wish.lengthSq()){const along=run>.5?(walkVelocity.x*wish.x+walkVelocity.z*wish.z)/(run*wish.length()):1;rate=along<-.2?17:run<1.5?13:10;}
+  walkVelocity.lerp(wish,1-Math.exp(-rate*dt));
+  if(!air&&!wish.lengthSq()){const v=Math.hypot(walkVelocity.x,walkVelocity.z),cut=Math.min(v,3.2*dt);if(v>0)walkVelocity.multiplyScalar((v-cut)/v);}}
  if(walkVelocity.lengthSq()<1e-4){walkVelocity.set(0,0,0);return;}
  if(x||z)prepareWalking();
  // Try the full step, then each axis alone, so walls, props and the pond edge slide the player along.
@@ -100,8 +111,8 @@ function moveStep(dt,tick=null){
  // A slide that clips a wall at a glancing angle pops off it, keeping (and adding to) the speed along it.
  const sp=Math.hypot(walkVelocity.x,walkVelocity.z),glance=sp>0?into.length()/sp:1;
  if(slide?.kind==='slide'&&!slide.belly&&sp>4&&glance>.15&&glance<.75&&!motion.inspect().airborne){const along=walkVelocity.clone().sub(into);const n=into.clone().normalize().multiplyScalar(-1.8);walkVelocity.copy(along.multiplyScalar(1.12)).add(n);slide=null;motion.jump(3.6);wallPops++;sway.bump(.7,Math.sign(into.dot(right))||0);h.kick(4);footsteps?.land(surfaceAt(targetPosition),.6);requestDraw();return;}
- wallHit(into);
- const bounce=slide?.38:into.length()>4?.18:0;
+ wallHit(into,glance);
+ const bounce=slide?.38:into.length()>4&&glance>.85?.12:0;
  if(!byX)walkVelocity.x*=-bounce;if(!byZ)walkVelocity.z*=-bounce;
  if(slide){if(walkVelocity.lengthSq()>.25){slide.dir.copy(walkVelocity).setY(0).normalize();slide.speed=Math.max(2.4,slide.speed*.62);}else slide=null;}
  const along=byX&&byZ?(Math.abs(step.x)>Math.abs(step.z)?byX:byZ):byX||byZ;
@@ -166,6 +177,8 @@ function vaultPoint(v,k){
 }
 // How far the vault path has raised the body above the ground right now (metres): the vault clip carries its own
 // rise over the obstacle, so character-motion.js lowers the model by this much to plant the hand on the top.
+// Where the hands come down on the obstacle's top (world), worked out from the plan itself so no new state is kept.
+function vaultPlant(v){const dx=v.to.x-v.from.x,dz=v.to.z-v.from.z,l=Math.hypot(dx,dz)||1,along=v.lead+.5;return [v.from.x+dx/l*along,v.from.y-1.75+v.lift-.035,v.from.z+dz/l*along,dx/l,dz/l];}
 function vaultLift(v){const k=Math.min(1,v.t/v.dur);return v.lift*(k<.28?T.MathUtils.smoothstep(k,0,.28):k>.78?1-T.MathUtils.smoothstep(k,.78,1):1);}
 function tryVault(dir){
  const P=h.pk(),probe=P?.raycast?((o,d,n)=>P.raycast(o,d,n)):h.combat?.worldHits?.bind(h.combat);
@@ -181,7 +194,7 @@ function tryVault(dir){
   if(Math.hypot(constrained.x-to.x,constrained.z-to.z)>.02||obstacle(to)||obstacle(to.clone().addScaledVector(d,-.25))||// land a stride clear, so the trailing leg does not clip the far face
 !fits(feetPoint(to),profile().height))continue;
   if(P&&[[radius,radius],[-radius,radius],[radius,-radius],[-radius,-radius]].some(([x,z])=>Math.abs(P.floorAt(to.x+x,to.z+z,feet+.2)-floor)>.18))continue;
-  const plan={from:targetPosition.clone(),to,t:0,dur:.62,lift:top.point.y-feet+.035,speed:Math.max(3.5,Math.hypot(walkVelocity.x,walkVelocity.z)),lead:T.MathUtils.clamp(topAt-.2-profile().radius,0,.35)};
+  const run=Math.hypot(walkVelocity.x,walkVelocity.z),plan={from:targetPosition.clone(),to,t:0,dur:T.MathUtils.clamp(.62*4.2/Math.max(run,.1),.42,.62)/* quicker at a run, so a sprint does not stall over it */,lift:top.point.y-feet+.035,speed:Math.max(3.5,Math.hypot(walkVelocity.x,walkVelocity.z)),lead:T.MathUtils.clamp(topAt-.2-profile().radius,0,.35)};
   // The take-off lead is a nicety: where it would brush the near face, vault straight up as before.
   const clear=()=>{let previous=feetPoint();for(let i=1;i<=32;i++){const next=feetPoint(vaultPoint(plan,i/32));if(sweep(previous,next,profile().height)<1)return false;previous=next;}return true;};
   if(!clear()){if(!plan.lead)continue;plan.lead=0;if(!clear())continue;}
@@ -192,7 +205,7 @@ function updateVault(dt){
  if(!vault)return false;vault.t+=dt;const k=Math.min(1,vault.t/vault.dur),p=vaultPoint(vault,k);
  if(sweep(feetPoint(),feetPoint(p),profile().height)<1){const floor=h.pk()?.floorAt(targetPosition.x,targetPosition.z,targetPosition.y-1.75+.05)??groundHeight(targetPosition);cancelTraversal();motion.set(Math.max(0,targetPosition.y-1.75-floor),0);return true;}
  const delta=p.clone().sub(targetPosition);targetPosition.copy(p);targetAim.add(delta);
- if(k>=1){const d=vault.to.clone().sub(vault.from).setY(0).normalize();walkVelocity.copy(d).multiplyScalar(vault.speed);footsteps?.land(surfaceAt(targetPosition),.4);sway.bump(.3,0);vault=null;}
+ if(k>=1){const d=vault.to.clone().sub(vault.from).setY(0).normalize();walkVelocity.copy(d).multiplyScalar(vault.speed);if(vault.speed>5.5)momentum=Math.min(1,momentum+.06);/* a vault taken at a run is free speed */footsteps?.land(surfaceAt(targetPosition),.4);sway.bump(.3,0);vault=null;}
  requestDraw();return true;
 }
 function tryTackle(){
@@ -207,13 +220,13 @@ function startSlide(){
  if(slide||dive||vault||!keys.has('shift')||speed<4.2||motion.inspect().airborne||h.playerBody?.downed()||h.modalOpen())return;
  slide={kind:'slide',dur:SLIDE_TIME,t:0,dir:walkVelocity.clone().setY(0).normalize(),speed:Math.max(speed*1.25,7.2)};footsteps?.slide(surfaceAt(targetPosition),SLIDE_TIME);
  // Dropping into a slide: the view dips and kicks to one side.
- sway.bump(.45,Math.random()<.5?-1:1);h.kick(3);requestDraw();
+ sway.bump(.45,(walkVelocity.x*(targetAim.z-targetPosition.z)-walkVelocity.z*(targetAim.x-targetPosition.x))>=0?1:-1);h.kick(3);requestDraw();
 }
 // Dodge: double-tap A or D in a fight (the jester, a battle, a weapon drawn) for a quick side-step; blows from the
 // jester miss during it (fists.dodge()).
 const lastTap={a:0,d:0};
 function tapDodge(key){
- const t=h.now?.()??performance.now(),quick=t-lastTap[key]<260;lastTap[key]=quick?0:t;
+ const t=simMs,quick=t-lastTap[key]<260;lastTap[key]=quick?0:t;
  if(!quick||slide||motion.inspect().airborne||h.playerBody?.downed()||!(h.fistsEngaged()||h.battle?.active()||h.combat?.armed()))return;
  const forward=targetAim.clone().sub(targetPosition).setY(0).normalize(),side=new T.Vector3().crossVectors(forward,new T.Vector3(0,1,0)).multiplyScalar(key==='d'?1:-1);
  prepareWalking();slide={kind:'dash',dur:.26,t:0,dir:side,speed:8};h.fists?.dodge();footsteps?.step(surfaceAt(targetPosition),7);requestDraw();
@@ -221,8 +234,8 @@ function tapDodge(key){
 // Running or sliding into something: a jolt through the view (rolled towards the side that hit), a thud, and on a
 // hard hit a short frame hold.
 let lastBump=0,bumpCount=0;
-function wallHit(into){
- const impact=into.length(),t=h.now?.()??performance.now();if(impact<2.4||t-lastBump<300)return;if(impact>4)momentum*=.4;lastBump=t;bumpCount++;
+function wallHit(into,glance=1){
+ const impact=into.length(),t=simMs;if(impact<2.4||t-lastBump<300)return;if(impact>4&&glance>.8)momentum*=.6;/* only a head-on hit costs the run */lastBump=t;bumpCount++;
  const forward=targetAim.clone().sub(targetPosition).setY(0).normalize(),right=new T.Vector3().crossVectors(forward,new T.Vector3(0,1,0));
  const k=Math.min(1.4,impact/6);sway.bump(k,Math.sign(into.dot(right))||0);footsteps?.land(surfaceAt(targetPosition),Math.min(1,impact/8));
  h.kick(-(4*k));if(impact>5.5)hitStop(40+impact*4);{const feet=targetPosition.clone();feet.y-=1.72;puff(feet,Math.round(3+4*k),.6);}requestDraw();
@@ -262,10 +275,12 @@ function updateJump(dt){
  // A caught ledge ends a blast flight too (else its near-zero air steering would stick to every later jump).
  if(h.parkour()?.active()){blastFlight=false;slide=null;dive=null;rollTime=null;airTime=0;wasAirborne=false;airPeak=targetPosition.y-1.75;proneT=Math.max(0,proneT-dt);return;}
  // Thrown by a blast: the landing is a hard one (a moment on the ground) but the blast already did its damage.
- if(blastFlight&&!airborne&&wasAirborne){blastFlight=false;airPeak=targetPosition.y-1.75;proneT=Math.max(proneT,.85);momentum=0;h.playerBody?.anim?.('jumpLand',{fade:.06,speed:1.3});h.kick(7);sway.bump(1.6,Math.random()<.5?-1:1);footsteps?.land(surfaceAt(targetPosition),1);{const feet=targetPosition.clone();feet.y-=1.72;puff(feet,10,.9);}wasAirborne=false;return;}
+ if(blastFlight&&!airborne&&wasAirborne){blastFlight=false;airPeak=targetPosition.y-1.75;proneT=Math.max(proneT,.85);momentum=0;h.playerBody?.anim?.('jumpLand',{fade:.06,speed:1.3});h.kick(7);sway.bump(1.6,bumpCount%2?-1:1);footsteps?.land(surfaceAt(targetPosition),1);{const feet=targetPosition.clone();feet.y-=1.72;puff(feet,10,.9);}wasAirborne=false;return;}
  if(airborne){airTime+=dt;airPeak=Math.max(airPeak,targetPosition.y-1.75);}else if(wasAirborne){
   const fell=airPeak-(targetPosition.y-1.75),res=Pk?.land(fell);airPeak=targetPosition.y-1.75;
-  if(res?.kind==='roll'){proneT=0;rollTime=0;h.kick(4);{const feet=targetPosition.clone();feet.y-=1.72;puff(feet,8,.8);}}else if(res?.kind==='hard'){proneT=res.stun;momentum=0;h.playerBody?.anim?.('jumpLand',{fade:.06,speed:1.6});}footsteps?.land(surfaceAt(targetPosition),Math.min(1,airTime/.7));if(airTime>.45){const feet=targetPosition.clone();feet.y-=1.72;puff(feet,5,.7);}airTime=0;
+  if(res?.kind==='roll'){proneT=0;rollTime=0;h.kick(4);momentum=Math.min(1,momentum+.05);/* a clean roll keeps the run going */{const feet=targetPosition.clone();feet.y-=1.72;puff(feet,8,.8);}}else if(res?.kind==='hard'){proneT=res.stun;momentum=0;h.playerBody?.anim?.('jumpLand',{fade:.06,speed:1.6});sway.bump(1.1,walkVelocity.x>=0?1:-1);{const feet=targetPosition.clone();feet.y-=1.72;puff(feet,9,.9);}}
+  // A long drop that was neither rolled nor hard still lands with weight: a jolt through the view.
+  else if(fell>2.2)sway.bump(Math.min(.8,fell*.18),0);footsteps?.land(surfaceAt(targetPosition),Math.min(1,airTime/.7));if(airTime>.45){const feet=targetPosition.clone();feet.y-=1.72;puff(feet,5,.7);}airTime=0;
   if(dive)landDive();
   // Land with C held at speed and you go straight into a slide.
   else if(crouchHeld&&!slide&&speed>4.2){slide={kind:'slide',dur:SLIDE_TIME,t:0,dir:walkVelocity.clone().setY(0).normalize(),speed:speed*1.15,noDive:true};footsteps?.slide(surfaceAt(targetPosition),SLIDE_TIME);}}
@@ -274,7 +289,7 @@ function updateJump(dt){
  if(dive)dive.t+=dt;proneT=Math.max(0,proneT-dt);
  tryTackle();
  }
- function captureState(){return root.createMovementStateCodec({T}).encode({version:1,crouchHeld,crouchAmount,slide,airTime,wasAirborne,dive,proneT,diveCount,tackleCount,airPeak,coyote,jumpBuffer,vault,vaultCount,wallPops,rolls,lastTap,lastBump,bumpCount,momentum,jumpHold,rollTime});}
+ function captureState(){return root.createMovementStateCodec({T}).encode({version:1,crouchHeld,crouchAmount,slide,airTime,wasAirborne,dive,proneT,diveCount,tackleCount,airPeak,coyote,jumpBuffer,vault,vaultCount,wallPops,rolls,lastTap,lastBump,bumpCount,momentum,jumpHold,rollTime,simMs});}
  function validateState(value){const s=root.createMovementStateCodec({T}).decode(value);
   if(s.version!==1||typeof s.crouchHeld!=='boolean'||typeof s.wasAirborne!=='boolean'||!['crouchAmount','airTime','proneT','diveCount','tackleCount','airPeak','coyote','jumpBuffer','vaultCount','wallPops','rolls','lastBump','bumpCount'].every(k=>Number.isFinite(s[k]))||s.crouchAmount<0||s.crouchAmount>1||!s.lastTap||!Number.isFinite(s.lastTap.a)||!Number.isFinite(s.lastTap.d))throw Error('Incompatible locomotion snapshot.');
   const nonnegative=['airTime','proneT','diveCount','tackleCount','coyote','jumpBuffer','vaultCount','wallPops','rolls','lastBump','bumpCount'];
@@ -284,11 +299,14 @@ function updateJump(dt){
   if(s.dive!==null&&(!s.dive||!vec(s.dive.dir)||!numbers(s.dive,['t','speed'])||s.dive.t<0))throw Error('Invalid dive snapshot.');
   if(s.vault!==null&&(!s.vault||!vec(s.vault.from)||!vec(s.vault.to)||!numbers(s.vault,['t','dur','lift','speed'])||s.vault.lead!==undefined&&!(Number.isFinite(s.vault.lead)&&s.vault.lead>=0&&s.vault.lead<=.5)||s.vault.t<0||s.vault.dur<=0))throw Error('Invalid vault snapshot.');
   if(s.momentum!==undefined&&(!Number.isFinite(s.momentum)||s.momentum<0||s.momentum>1)||s.jumpHold!==undefined&&(!Number.isFinite(s.jumpHold)||s.jumpHold<-1||s.jumpHold>1))throw Error('Invalid momentum snapshot.');
+  if(s.simMs!==undefined&&(!Number.isFinite(s.simMs)||s.simMs<0))throw Error('Invalid movement clock.');
   if(s.rollTime!=null&&(!Number.isFinite(s.rollTime)||s.rollTime<0||s.rollTime>=ROLL_TIME))throw Error('Invalid landing roll clock.');
   return s;
  }
  function restoreState(value){const s=validateState(value);momentum=s.momentum??0;jumpHold=s.jumpHold??-1;rollTime=s.rollTime??null;
   ({crouchHeld,crouchAmount,slide,airTime,wasAirborne,dive,proneT,diveCount,tackleCount,airPeak,coyote,jumpBuffer,vault,vaultCount,wallPops,rolls,lastBump,bumpCount}=s);Object.assign(lastTap,s.lastTap);
+  // Older snapshots kept browser milliseconds: start the clock past them so no cool-down sticks.
+  simMs=Math.max(s.simMs??0,lastBump,lastTap.a,lastTap.d);
  }
  // A blast throws the player: vel in m/s (up and away). Nearly ballistic until the landing.
  function launch(vel){if(!vel||h.playerBody?.downed?.())return false;cancelTraversal();slide=null;dive=null;rollTime=null;prepareWalking();
@@ -296,7 +314,7 @@ function updateJump(dt){
  const api={launch,blastFlying:()=>blastFlight,captureState,restoreState,validateState,move,jump,updateJump,tryVault,cancelTraversal,bodyHeight,tryStep,startSlide,tapDodge,updateCrouch,updateAir,
   needsStep:()=>!!(keys.size||walkVelocity.lengthSq()||slide||vault||h.parkour()?.active()||momentum>0||rollTime!==null),
   momentum:()=>h.momentumEnabled?.()===false?0:momentum,
-  traversal:()=>h.parkour()?.presentation?.()||(vault?{kind:'vault',time:vault.t,duration:vault.dur,lift:vaultLift(vault)}:dive?{kind:'dive',time:dive.t}:rollTime!==null?{kind:'roll',time:rollTime,duration:ROLL_TIME}:slide?{kind:slide.kind,time:slide.t,duration:slide.dur}:null),
+  traversal:()=>h.parkour()?.presentation?.()||(vault?{kind:'vault',time:vault.t,duration:vault.dur,lift:vaultLift(vault),plant:vaultPlant(vault)}:dive?{kind:'dive',time:dive.t}:rollTime!==null?{kind:'roll',time:rollTime,duration:ROLL_TIME}:slide?{kind:slide.kind,time:slide.t,duration:slide.dur}:null),
   get slide(){return slide;},set slide(v){slide=v;},get dive(){return dive;},set dive(v){dive=v;},get vault(){return vault;},set vault(v){if(v===null)cancelTraversal();},
   // Exactly one answer to "what is the player doing".
   state:()=>h.parkour()?.kind()||(vault?'vault':dive?'dive':slide?slide.kind:motion.inspect().airborne?'air':proneT>0?'prone':crouchAmount>.1?'crouch':'ground'),

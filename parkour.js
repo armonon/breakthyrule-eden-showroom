@@ -141,8 +141,8 @@
     for(let d=2;d<=6.5;d+=.5){const q=P.pos.clone().addScaledVector(dir,d);let best=null;refresh();
      for(const b of boxes)if(inside(b,q.x,q.z,-.15)&&b.top>=f-4&&b.top<=f+REACH&&(!best||b.top>best.top))best=b;
      if(!best||!bodyFits({x:q.x,y:best.top,z:q.z}))continue;
-     if(best.top<=f+1){startWarp(new T.Vector3(q.x,best.top,q.z),{dur:.32+d*.06,arc:Math.max(.9,best.top-f+.9),then:'land'});return true;}
-     const ledge=ledgeAhead(P.pos,f,dir,1,REACH+.4,d+.5);if(ledge){startWarp(new T.Vector3(ledge.point.x+ledge.normal.x*.38,hangFeet(ledge.top),ledge.point.z+ledge.normal.z*.38),{dur:.32+d*.06,arc:.7,then:'hang',ledge});return true;}
+     if(best.top<=f+1){startWarp(new T.Vector3(q.x,best.top,q.z),{dur:clamp(d/Math.max(speed,4.5),.32,.9),arc:Math.max(.9,best.top-f+.9),then:'land'});return true;}
+     const ledge=ledgeAhead(P.pos,f,dir,1,REACH+.4,d+.5);if(ledge){startWarp(new T.Vector3(ledge.point.x+ledge.normal.x*.38,hangFeet(ledge.top),ledge.point.z+ledge.normal.z*.38),{dur:clamp(d/Math.max(speed,4.5),.32,.9),arc:.7,then:'hang',ledge});return true;}
      break;}}}
    return false;
   }
@@ -307,8 +307,10 @@
   function land(height,speed){
    chain=0;dropAt=null;if(height<2.2+1.2*mom)return null;
    if(clock-crouchAt<.38){stats.rolls++;P.sway.bump(.6,stats.rolls%2?-1:1);P.footsteps?.land(P.surface(),.6);return {kind:'roll'};}
-   stats.hard++;stats.lastFall=+height.toFixed(2);P.sway.bump(Math.min(1.6,.6+height*.15),0);P.footsteps?.land(P.surface(),1);P.vel.multiplyScalar(height<4?.55:.25);
-   if(height>5.5)P.onFall?.(Math.round((height-5.5)*10));return {kind:'hard',stun:Math.min(.7,.2+height*.06)};
+   // Up to about four metres the legs take it (a jolt through the view, no stop); only a real drop stuns and slows you.
+   if(height<4.2+1.2*mom)return null;
+   stats.hard++;stats.lastFall=+height.toFixed(2);P.sway.bump(Math.min(1.6,.6+height*.15),0);P.footsteps?.land(P.surface(),1);P.vel.multiplyScalar(height<6?.6:.3);
+   if(height>5.5)P.onFall?.(Math.round((height-5.5)*10));return {kind:'hard',stun:Math.min(.6,.15+(height-4.2)*.08)};
   }
 
   /* ---------------------------------------------------------------- state update */
@@ -324,8 +326,10 @@
    if(!state&&P.keys.has('shift')&&clock>cool.auto&&!P.motion.inspect().airborne&&autoRun())return true;
    if(!state)return false;const s=state;s.t+=dt;
    if(s.kind==='wallrun'){
-    s.vy-=5.5*(1-.4*mom)*dt;const f=feetOf()+s.vy*dt,nx=P.pos.x+s.tangent.x*s.speed*dt,nz=P.pos.z+s.tangent.z*s.speed*dt;
-    const {r}=view(),wall=wallBeside(new T.Vector3(nx,P.pos.y,nz),f,r,s.side),fl=floorAt(nx,nz,f+STEP);
+    // The first moments along the wall are nearly flat; then the run sinks.
+    s.vy-=5.5*(1-.4*mom)*(s.t<.4?.45:1)*dt;const f=feetOf()+s.vy*dt,nx=P.pos.x+s.tangent.x*s.speed*dt,nz=P.pos.z+s.tangent.z*s.speed*dt;
+    // The wall is looked for from its own face, not the view, so you can look anywhere while running along it.
+    const wall=wallBeside(new T.Vector3(nx,P.pos.y,nz),f,s.normal.clone().multiplyScalar(-s.side),s.side),fl=floorAt(nx,nz,f+STEP);
     if(solid(nx,nz,f,f+1.7,.2)&&!wall){release(s.tangent.clone().multiplyScalar(s.speed*.5),s.vy);return true;}
     if(!safePlace(nx,Math.max(f,fl),nz))return true;
     s.step+=dt;if(s.step>.2){s.step=0;P.footsteps?.step('stone',7);}
@@ -349,7 +353,7 @@
     const faceOffset=Math.max(.3,profile().radius+.04),wallX=L.point.x+L.normal.x*faceOffset,wallZ=L.point.z+L.normal.z*faceOffset;
     const x=a.x+(wallX-a.x)*Math.min(1,upK*1.3)+(L.stand.x-wallX)*overK,z=a.z+(wallZ-a.z)*Math.min(1,upK*1.3)+(L.stand.z-wallZ)*overK;
     const feet=a.y+(L.top-a.y)*upK;if(!bodyFits(L.stand)||!safePlace(x,feet,z))return true;
-    if(k>=1){place(L.stand.x,L.top,L.stand.z);stand();P.vel.copy(L.normal).multiplyScalar(-Math.max(1.4,s.entry*(s.quick?.8:.5)));P.footsteps?.step(P.surface(),3);}
+    if(k>=1){place(L.stand.x,L.top,L.stand.z);stand();P.vel.copy(L.normal).multiplyScalar(-Math.max(2,s.entry*(s.quick?.95:.7)));/* the run goes on over the top */P.footsteps?.step(P.surface(),3);}
     P.requestDraw();return true;
    }
    if(s.kind==='hang'){
@@ -367,7 +371,8 @@
    }
    if(['bar','pipe','rope'].includes(s.kind)){updateGrip(dt);P.requestDraw();return true;}
    if(s.kind==='warp'){
-    const k=Math.min(1,s.t/s.dur),e=smooth(k),p=s.from.clone().lerp(s.to,e);p.y+=Math.sin(k*Math.PI)*s.arc;if(!safePlace(p.x,p.y,p.z))return true;
+    // Even pace across (a leap keeps its speed; easing in and out stopped you dead in the air), the height eased.
+    const k=Math.min(1,s.t/s.dur),e=smooth(k),p=s.from.clone().lerp(s.to,k);p.y=s.from.y+(s.to.y-s.from.y)*e+Math.sin(k*Math.PI)*s.arc;if(!safePlace(p.x,p.y,p.z))return true;
     if(k>=1){if(s.then==='hang'&&s.ledge)startHang(s.ledge,'leap');else{stand();const d=flat(s.to.clone().sub(s.from));P.vel.copy(d).multiplyScalar(Math.max(4,s.entry*.9));P.footsteps?.land(P.surface(),.5);}}
     P.requestDraw();return true;
    }
