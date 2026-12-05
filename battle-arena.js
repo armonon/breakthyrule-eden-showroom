@@ -327,6 +327,18 @@
   // character-motion.js still layers on the pose the motors chase. Light hits push at most every 0.22 s, so a spray
   // jostles rather than topples. Returns false (the caller keeps the procedural reaction) when it is unavailable.
   let reactions=null;
+  // Your own body takes blows the same way, in a world of its own: it is posed later in the frame than the bots (in the
+  // page's draw, player-body.js), so it is stepped there (afterPlayerPose) and never shares a step with them.
+  let playerReactions=null;
+  function playerPhysicalHit(dir,amount,meta){
+   const pm=o.playerModel?.();if(!playerReactions||!pm||!dir||!pm.root.visible||clock-(player.lastPhysical??-9)<.3)return;
+   // In first person the arms and head are folded away (scaled to nothing); the rig must start from the full body.
+   const folded=['upperarm01.L','upperarm01.R','neck01'].map(n=>pm.byName?.[n]).filter(b=>b&&b.scale.x<.5),was=folded.map(b=>b.scale.x);
+   try{folded.forEach(b=>b.scale.setScalar(1));pm.root.updateMatrixWorld(true);
+    if(playerReactions.hit(pm,{direction:dir,strength:Math.min(1.1,.3+amount/60),zone:meta.zone||(meta.head?'head':'chest'),velocity:o.playerVelocity?.()||null,fall:false}))player.lastPhysical=clock;}
+   catch(error){console.warn('Player hit reactions stopped.',error);try{playerReactions.clear();}catch{}playerReactions=null;}
+   finally{folded.forEach((b,i)=>b.scale.setScalar(was[i]));pm.root.updateMatrixWorld(true);}
+  }
   // Blasts throw people: up and away, harder the closer they stood (near the charge, three seconds or so in the air),
   // a tumbling ragdoll the whole way (character-motion.js); bots get up where they come down, corpses stay there.
   function launch(c,dir,near,scale=1){
@@ -334,7 +346,7 @@
    // A person is thrown a few metres, not across the district: about 1.5 m up and 6 m out right beside the charge.
    const up=(2.2+3.2*k)*rand(.9,1.1),out=(2.4+4.6*k)*rand(.85,1.15);
    // You: far from the blast it only shoves you (a stagger, feet on the ground); close in it takes you off your feet.
-   if(c===player){if(!player.alive)return;const kp=Math.min(1,k);o.onBlastLaunch?.(new T.Vector3(dir.x*(2+3*kp),kp<.45?0:2.4+1.6*kp,dir.z*(2+3*kp)),kp);return;}
+   if(c===player){if(!player.alive)return;playerReactions?.release?.(o.playerModel?.());const kp=Math.min(1,k);o.onBlastLaunch?.(new T.Vector3(dir.x*(2+3*kp),kp<.45?0:2.4+1.6*kp,dir.z*(2+3*kp)),kp);return;}
    const motion=c.model?.motion;if(!motion?.knockdown)return;
    reactions?.release?.(c.model);c.stagger=null;c.stunT=0;c.lunge=null;
    motion.knockdown(dir,3,{stay:!c.alive,launch:new T.Vector3(dir.x*out,up,dir.z*out)});
@@ -349,6 +361,7 @@
    if(loadReactions.started)return;loadReactions.started=true;
    import('/jolt-hit-reactions.js?v=20261126-hit11').then(m=>m.createHitReactions({T,groundY,walls,onFall:model=>{const b=bots.find(x=>x.model===model);if(b){b.stagger=null;b.stunT=0;b.lunge=null;}}}))
     .then(r=>{reactions=r;}).catch(error=>console.warn('Physical hit reactions unavailable; keeping procedural ones.',error));
+   import('/jolt-hit-reactions.js?v=20261126-hit11').then(m=>m.createHitReactions({T,groundY,walls,max:1})).then(r=>{playerReactions=r;}).catch(()=>{});
   }
   // A bullet that gets through the shield: a step back with it, a leg that gives for a moment, an arm whose aim is thrown off,
   // and, when several land close together, a moment folded over. Each has its own rest, so a spray cannot hold a bot still.
@@ -443,6 +456,7 @@
      else{wound(target,dir,meta,a);physicalHit(target,dir,meta.head?.9:.6,meta.zone);if(clock-target.lastFlinch>.7){target.lastFlinch=clock;target.model.motion?.hit?.(dir,meta.head?1.2:.7,{zone:meta.zone,fall:false});target.model.motion?.play?.(meta.head?'hitHead':'hitChest',{mask:'upper',fade:.04,speed:1.2});}}
      if(clock-(target.lastDodge??-9)>(target.K?.dodge?1.2:2.2)&&Math.random()<(target.K?.dodge??.45)){target.lastDodge=clock;target.dodgeT=.32;target.strafe=Math.random()<.5?1:-1;}}}
    else{combat.hurt(attacker&&attacker!==target?eyeOf(attacker):null,a+(amount-a)*.4+shielded*.55);
+    if(!meta.kind&&!meta.blast&&a+shielded>0&&target.hp-0>0)playerPhysicalHit(meta.dir?meta.dir.clone().setY(0).normalize():attacker&&attacker!==target?blowDirection(target,attacker,meta):null,a+shielded*.5,meta);
     if(meta.kind!=='zone'&&meta.kind!=='attendant')o.onPlayerHurt?.(meta.dir||(attacker&&attacker!==target?blowDirection(target,attacker,meta):null),a+shielded*.5,{blast:!!meta.blast,head:!!meta.head||meta.zone==='head',melee:['melee','axe'].includes(meta.weapon),fall:meta.kind==='fall'});if(meta.kind==='zone')combat.hurt(null,a*.4);hud.update();}
    if(target.hp<=0){kill(target,attacker,meta);return {killed:true};}
    return {killed:false};
@@ -493,7 +507,7 @@
     // way from the temple.
     player.soul=nightLevel()>.5&&hall.state==='idle';player.respawnAt=clock+(player.soul?SOUL_TIME:RESPAWN_PLAYER);
     snd(player.soul?'demon-laugh':Math.random()<.2?'sad-trombone':'crowd-gasp',null,.35,{delay:.6});
-    announce(player.soul?'YOUR SOUL IS TAKEN':player.killedBy?`TAKEN BY ${player.killedBy}`:'YOU FELL');o.onDeath?.();
+    announce(player.soul?'YOUR SOUL IS TAKEN':player.killedBy?`TAKEN BY ${player.killedBy}`:'YOU FELL');try{playerReactions?.clear?.();}catch{}o.onDeath?.();
     if(player.soul)setTimeout(()=>{if(active&&player&&!player.alive&&player.soul){const g=SOUL_SPOT();o.placePlayer(g.x,g.z,g.x,g.z-12);combat.syncLook();bloodHit=0;o.onSoul?.(true);announce('THE GATHERING · YOUR SOUL WAITS');}},1100);
    }
    dropPages(target);
@@ -1628,7 +1642,7 @@
    }finally{entering=false;}
   }
   function suspend(){
-   if(!active)return;marketToggle(false);endHold(null);reactions?.clear();muzzleT=0;if(muzzleLight)muzzleLight.intensity=0;if(player){player.runPoint=null;player.ramUntil=0;player.impactPoint=null;player.impactAir=false;player.impactCharge=false;}active=false;suspended=true;savedArsenal=combat.arsenal.inspect();
+   if(!active)return;marketToggle(false);endHold(null);reactions?.clear();try{playerReactions?.clear?.();}catch{}muzzleT=0;if(muzzleLight)muzzleLight.intensity=0;if(player){player.runPoint=null;player.ramUntil=0;player.impactPoint=null;player.impactAir=false;player.impactCharge=false;}active=false;suspended=true;savedArsenal=combat.arsenal.inspect();
    document.body.classList.remove('battle-on');hud?.el.classList.remove('on');o.setNight(null);combat.holster();if(garden.district?.watcher)garden.district.watcher.visible=false;combat.arsenal.set(null);combat.setHudMode('');
   }
   function resume(){
@@ -1691,6 +1705,8 @@
    // Aim assist (combat.js): living enemies' head and chest points.
    aimTargets:()=>{aimList.length=0;if(!active)return aimList;for(const b of bots){if(!b.alive)continue;const p=b.root.position,s=b.root.scale?.y||1;const t=b.aimTarget||(b.aimTarget={c:b,head:new T.Vector3(),chest:new T.Vector3()});t.head.set(p.x,p.y+1.62*s,p.z);t.chest.set(p.x,p.y+1.22*s,p.z);aimList.push(t);}return aimList;},
    lowHealth:()=>active?Math.max(lowHealth(),bloodHit*.5):0,soul:()=>active&&!!player&&!player.alive&&!!player.soul,
+   // Called by the page right after it has posed the player's body this frame (player-body.js afterPose).
+   afterPlayerPose(dt){if(playerReactions&&active)try{playerReactions.update(dt);}catch(error){console.warn('Player hit reactions stopped.',error);try{playerReactions.clear();}catch{}playerReactions=null;}},playerReacting:()=>!!playerReactions?.reacting?.(o.playerModel?.()),
    active:()=>active,busy:()=>active||entering,suspended:()=>suspended,dead:()=>active&&!!player&&!player.alive,
    canMove:()=>!active||phase==='live'||phase==='ended',
    canAct:()=>!active||(phase==='live'&&!!player?.alive&&!player.takedown),

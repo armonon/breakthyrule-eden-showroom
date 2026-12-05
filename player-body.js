@@ -78,7 +78,7 @@
   const api={
    // crouch: metres the eye is lowered; fovKick: degrees added while sprinting.
    // pose: {dive 0..1 (lying forward in the air), slide 0..1 (leaning back into a slide)}.
-   update(dt,{aim,velocity=null,airborne=false,crouch=0,fovKick=0,pose=null,hands=null,position=null,eyeOffset=0,sprint=0,effects=null,manageFov=true,hideArms=false}={}){
+   update(dt,{aim,velocity=null,airborne=false,crouch=0,fovKick=0,pose=null,hands=null,position=null,eyeOffset=0,sprint=0,effects=null,manageFov=true,hideArms=false,afterPose=null}={}){
     if(disposed)return;
     clock+=dt;frame++;
     if(!physicsActive&&clock-checked>1.5){checked=clock;refresh();}
@@ -139,6 +139,7 @@
     if(model.motion.held?.()?.mesh!==heldMesh)model.motion.hold?.(heldMesh,heldId);
     if(heldMesh)model.motion.aimAt?.(aim);
     model.motion.update(dt,{velocity,wade:brush});
+    afterPose?.(dt);// physics that rides on this frame's pose (a blow taken as an active ragdoll, battle-arena.js)
     // First person with something in the hands (a gun, fists): the weapon's own arms are drawn over the view, so the body's
     // arms fold away into the shoulders; chest, hips and legs stay in the world under you.
     {const hide=!!hideArms&&thirdView<.15&&!hands,arm=model.byName['upperarm01.L'];if(arm&&(arm.scale.x<.5)!==hide)for(const n of ['upperarm01.L','upperarm01.R'])model.byName[n]?.scale.setScalar(hide?.001:1);}
