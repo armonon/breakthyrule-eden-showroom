@@ -87,8 +87,9 @@ the clips are merged twice.
 - `kIdle`, `kFall`, `kJumpStart`, `kJumpLand`, `hitPunched`, `hitKicked`, `deathB`.
 
 The script updates the runtime hash in `mixamo-manifest.json` and the clip count and hash in
-`assets/anim/CREDITS.txt`. In game, `character-motion.js` blends the eight directions by the
-angle between facing and travel (`blend`, the "8-way set"; `animTune.dir=false` turns it off and
-brings back the warped forward stride), chooses idle, the turn clips and the fall by the body's
-speed, yaw rate and vertical speed, and `watcher-body.js` drives the Watcher's alien model with
+`assets/anim/CREDITS.txt`. In game, `motion-match.js` picks among them by motion matching (a
+feature database of every frame: feet, foot and hip velocity, the path 0.2/0.4/0.6 s ahead and the
+facing; searched every 0.1 s with the current pose and the predicted path; `animTune.mm=false`
+falls back to blending the eight directions by the angle between facing and travel, and
+`animTune.dir=false` to the warped forward stride), and `watcher-body.js` drives the Watcher's alien model with
 the same clips.

@@ -505,7 +505,27 @@ const scale=group.scale.x||1;group.updateMatrixWorld(true);
       const mask=travelMask;
       const add=(id,weight,walking=false)=>{const swap=api.gait?.[id];if(swap&&A.has(swap))id=swap;/* a per-body gait (battle-arena.js enemies: an agent's formal walk, a zombie's shamble) */weight*=1-full;if(weight<=.005||!A.has(id))return;const entry=locoEntries[locoCount++];entry.id=id;entry.weight=Math.round(weight*1000)/1000;loco.push(entry);addAnim(id,walking?(((nat.reverse?(stance-state.phase+1)%1:state.phase)+A.phase0(id))%1)*A.duration(id):(state.time||0)%A.duration(id),weight,mask);};
       // Adjacent gaits crossfade at one shared footfall phase instead of popping.
-      if(dirSet){
+      const mmDb=dirSet&&api.animTune.mm!==false&&root.GardenMotionMatch?root.GardenMotionMatch.build(A):null;nat.mmOn=!!mmDb;
+      if(mmDb){
+       // Motion matching (motion-match.js): every tenth of a second once a clip has played for 0.3 s
+       // (at once when the body starts or stops, or a turn clip nears its end), the frame of
+       // the locomotion set that best fits the pose playing now and the path predicted for the next 0.6 s takes over.
+       // Directional loops run on the procedural footfall clock (so the planted feet and the clip agree, and the playback
+       // speed follows the ground speed); a switch between loops keeps the phase, a start from standing or a turn takes
+       // the matched frame's phase, so the first step is the foot that is ready. Idle and turns run on their own clocks
+       // (a turn at the body's turn rate). The switch itself is smoothed by the inertial blend below.
+       const hipY=pelvisRest.y||1,vx=moving.x/hipY,vz=moving.z/hipY,mm=nat.mm??={id:null,t:0,next:0,vx:0,vz:0,ax:0,az:0,switches:0};
+       if(dt>0){const k=1-Math.exp(-4*dt);mm.ax+=((vx-mm.vx)/dt-mm.ax)*k;mm.az+=((vz-mm.vz)/dt-mm.az)*k;}mm.vx=vx;mm.vz=vz;if(Math.hypot(vx,vz)>.3){mm.dx=vx;mm.dz=vz;}else if(state.idleK>.9){mm.dx=mm.dz=0;}
+       const info=id=>A.clip(id),isLoop=id=>/^k(Walk|Run|Sprint)/.test(id||''),turnRate=id=>{const c=info(id);return Math.abs((c?.turn||1.571)/(c?.duration||1));};
+       if(mm.id&&!isLoop(mm.id)){const d=A.duration(mm.id);mm.t+=dt*(/^kTurn/.test(mm.id)?clamp(Math.abs(state.yawRate)/turnRate(mm.id),.8,1.9):1);if(info(mm.id)?.loop)mm.t%=d;}
+       if(isLoop(mm.id))mm.t=((state.phase+A.phase0(mm.id))%1)*A.duration(mm.id);
+       mm.next-=dt;mm.held=(mm.held||0)+dt;const ending=mm.id&&!isLoop(mm.id)&&!info(mm.id)?.loop&&mm.t>A.duration(mm.id)-.2;
+       const startStop=mm.id&&(mm.id==='kIdle')!==(Math.hypot(vx,vz)<.3);
+       if(!mm.id||ending||mm.next<=0&&(mm.held>=.3||startStop)){mm.next=.1;const r=root.GardenMotionMatch.search(mmDb,{vx,vz,ax:mm.ax,az:mm.az,dx:mm.dx??vx,dz:mm.dz??vz,yawRate:state.yawRate},mm.id&&!ending?{id:mm.id,t:mm.t}:null);
+        if(r&&(!r.stay||ending)){if(isLoop(r.id)){if(!isLoop(mm.id))state.phase=((r.t/r.duration-r.phase0)%1+1)%1;mm.t=((state.phase+r.phase0)%1)*r.duration;}else mm.t=r.t;if(mm.id!==r.id){mm.switches++;mm.held=0;}mm.id=r.id;mm.cost=r.cost;}}
+       const ww=(.85*state.locoK+.55*state.idleK)*(1-crouch)*(1-full);
+       if(mm.id&&ww>.005){const entry=locoEntries[locoCount++];entry.id=mm.id;entry.weight=Math.round(ww*1000)/1000;loco.push(entry);addAnim(mm.id,mm.t,ww,isLoop(mm.id)?mask:baseMask,info(mm.id)?.loop);}
+      }else if(dirSet){
        // Eight-way blend: the two clips either side of the travel direction (in the body's own frame), per gait, all on
        // the forward clip's footfall phase so neighbours cross-fade without crossing their feet. Sprints have no backward
        // set: past the side the run takes over.
@@ -517,13 +537,13 @@ const scale=group.scale.x||1;group.updateMatrixWorld(true);
        const side=smooth(1.35,1.75,Math.abs(th)),sp=sprint*(1-side);
        blend('Walk',D8,lw*(1-jog));blend('Run',D8,lw*jog*(1-sp));if(sp>0)blend('Sprint',D5,lw*jog*sp,clamp(th,-1.57,1.57));
       }else{add('walk',.85*state.locoK*(1-crouch)*(1-jog),true);add('jog',.85*state.locoK*(1-crouch)*jog*(1-sprint),true);add('sprint',.85*state.locoK*(1-crouch)*sprint,true);}
-      add('crouchWalk',.7*state.locoK*crouch,true);add(dirSet&&A.has('kIdle')?'kIdle':'idle',.55*state.idleK*(1-crouch));add('crouchIdle',.65*state.idleK*crouch);
+      add('crouchWalk',.7*state.locoK*crouch,true);if(!mmDb)add(dirSet&&A.has('kIdle')?'kIdle':'idle',.55*state.idleK*(1-crouch));add('crouchIdle',.65*state.idleK*crouch);
       // In the air: the tuck of a jump, or after a long fall (falling past 7 m/s) the flailing fall loop.
       if(state.airborne){const long=dirSet&&A.has('kFall')?smooth(6,9,-nat.vy):0;add('jumpLoop',.85*(1-long));if(long>0)add('kFall',.85*long);}}
      // Motion selection (trajectory matched): standing still while the body is turned quickly is a turn on the spot, so
      // the feet step round with it (kTurnL / kTurnR, baked with their own turn taken out); the predicted turn over the next
      // half second decides the side and how fast the steps go. Starting to move again cuts it short.
-     if(dirSet&&!state.airborne&&A.has('kTurnL')){const turning=speed<.35&&Math.abs(state.yawRate)>1.3,id=state.yawRate>0?'kTurnL':'kTurnR',other=id==='kTurnL'?'kTurnR':'kTurnL';
+     if(dirSet&&!nat.mmOn&&!state.airborne&&A.has('kTurnL')){const turning=speed<.35&&Math.abs(state.yawRate)>1.3,id=state.yawRate>0?'kTurnL':'kTurnR',other=id==='kTurnL'?'kTurnR':'kTurnL';
       if(turning&&!api.playing(id)&&!state.layers.some(L=>L.traversal&&!L.out)){api.stop(other,.1);api.play(id,{fade:.12,mask:'full',weight:.9,speed:clamp(Math.abs(state.yawRate)*.5/ (Math.abs(A.clip(id)?.turn||1.571)/A.duration(id)),.8,1.9)});}
       else if(!turning&&speed>.6){if(api.playing('kTurnL'))api.stop('kTurnL',.15);if(api.playing('kTurnR'))api.stop('kTurnR',.15);}}
      for(const L of state.layers){let mask=busy&&!L.arms?noArms(L.mask):M[L.mask];
@@ -557,7 +577,7 @@ const scale=group.scale.x||1;group.updateMatrixWorld(true);
     // carries into the new one and the difference fades in about a fifth of a second (inertialization), so nothing pops.
     // Planted legs and hands holding something keep their solved contacts.
     if(!canonical&&natural.blend){
-     const bones=model.skeleton.bones,sig=(state.airborne?'a:':'g:')+(nat.reverse?'r:':'')+state.layers.filter(L=>!L.out&&L.mask==='full').map(L=>L.id).join(',');
+     const bones=model.skeleton.bones,sig=(state.airborne?'a:':'g:')+(nat.reverse?'r:':'')+(nat.mmOn&&nat.mm?.id?nat.mm.id+':':'')+state.layers.filter(L=>!L.out&&L.mask==='full').map(L=>L.id).join(',');
      // Only a change that happens as time passes blends; a zero-time evaluation (a pose sample, a restore) is exact.
      if(dt>0&&nat.rest&&nat.sig&&sig!==nat.sig){nat.inert??=bones.map(()=>new T.Quaternion());bones.forEach((b,i)=>nat.inert[i].copy(nat.rest[i]).multiply(q1.copy(b.quaternion).invert()));nat.inertP.copy(nat.restP).sub(pelvis.position);nat.inertT=0;}
      nat.sig=sig;
@@ -620,7 +640,7 @@ const scale=group.scale.x||1;group.updateMatrixWorld(true);
    // Vertical bob of the body's own stride and landings (metres), for a first-person camera that moves with the body.
    bob:()=>nat.bob-nat.dip,
    feet:()=>plants.map(P=>({pinned:!!P.pinned,stepping:P.step>=0})),
-   inspect:()=>({locomotion:loco.map(L=>({...L})),actions:state.layers.filter(L=>!L.out).map(L=>L.id),presentation:{firstPerson:+view.first.toFixed(3),sprint:+view.sprint.toFixed(3),lookLag:view.enabled&&view.sway},phase:+state.phase.toFixed(3),speed:+state.speed.toFixed(2),weight:+state.weight.toFixed(2),guard:+state.guard.x.toFixed(2),ragdoll:ragdoll.inspect(),wade:+state.wade.x.toFixed(2),hit:+state.hitPitch.x.toFixed(2),touch:sides.map(s=>+s.touchWeight.x.toFixed(2)),punching:sides.some(s=>s.punch)})
+   inspect:()=>({locomotion:loco.map(L=>({...L})),match:nat.mmOn&&nat.mm?{id:nat.mm.id,t:+nat.mm.t.toFixed(3),cost:+(nat.mm.cost||0).toFixed(3),switches:nat.mm.switches}:null,actions:state.layers.filter(L=>!L.out).map(L=>L.id),presentation:{firstPerson:+view.first.toFixed(3),sprint:+view.sprint.toFixed(3),lookLag:view.enabled&&view.sway},phase:+state.phase.toFixed(3),speed:+state.speed.toFixed(2),weight:+state.weight.toFixed(2),guard:+state.guard.x.toFixed(2),ragdoll:ragdoll.inspect(),wade:+state.wade.x.toFixed(2),hit:+state.hitPitch.x.toFixed(2),touch:sides.map(s=>+s.touchWeight.x.toFixed(2)),punching:sides.some(s=>s.punch)})
   };
   // Each asynchronous replacement rig owns its own compatible spawn pose.
   const restPose=canonical?null:api.captureState();

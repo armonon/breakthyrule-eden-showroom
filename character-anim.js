@@ -108,5 +108,5 @@
    if(m[0]&&r.pelvis)r.pelvis.position.y+=hip*L.weight*m[0];
   }
  }
- root.GardenAnim={load,ready:()=>!!data,clip,rootOffset,masks:()=>data?masks():null,apply,duration:id=>data?.clips[id]?.duration||0,phase0:id=>data?.clips[id]?.phase0||0,has:id=>!!data&&Object.hasOwn(data.clips,id)};
+ root.GardenAnim={load,ready:()=>!!data,clip,rootOffset,masks:()=>data?masks():null,apply,duration:id=>data?.clips[id]?.duration||0,phase0:id=>data?.clips[id]?.phase0||0,has:id=>!!data&&Object.hasOwn(data.clips,id),bones:()=>data?.bones||null,source:id=>data?.sources[id]||null};
 })(window);

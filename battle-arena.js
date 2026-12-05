@@ -1071,7 +1071,8 @@
   // up to NADES, and grenade pickups add more, so there is nearly always one to throw.
   const NADES=3,NADE_BACK=6;let nadeT=0;
   function kitPlayer(){combat.arsenal.set({owned:['axe','pistol'],reserve:{pistol:24,frag:NADES},loaded:{pistol:12}});combat.equip('pistol');}
-  function updateNades(dt){if(!player?.alive)return;nadeT+=dt;if(nadeT<NADE_BACK)return;nadeT=0;if((combat.arsenal.grenades?.()??NADES)<NADES)combat.arsenal.addGrenades?.(1,NADES);}
+  // The clock only runs while you are short, so one comes back NADE_BACK seconds after a throw, never the instant after.
+  function updateNades(dt){if(!player?.alive)return;if((combat.arsenal.grenades?.()??NADES)>=NADES){nadeT=0;return;}nadeT+=dt;if(nadeT<NADE_BACK)return;nadeT=0;combat.arsenal.addGrenades?.(1,NADES);}
   function respawnBot(b){
    b.hall=false;b.watch=false;b.frozen=false;b.root.visible=true;
    const spot=spawnFor(b);b.takedown=null;b.model.motion?.stop?.('stealthVictim',0);b.model.motion?.revive?.();b.root.position.set(spot.x,groundY(spot.x,spot.z),spot.z);b.root.rotation.set(0,rand(0,TAU),0);

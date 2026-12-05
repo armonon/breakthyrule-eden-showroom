@@ -9,7 +9,7 @@ import * as T from 'three';
 const root=new URL('../../',import.meta.url);
 async function rig({ground=null,natural=true}={}){
  const scope={console,atob,AbortController,setTimeout,clearTimeout,fetch:async()=>({ok:true,json:async()=>JSON.parse(readFileSync(new URL('assets/anim/clips.json',root),'utf8'))})};scope.window=scope;
- for(const name of ['movement-state.js','assets/character-human-base.js','character-anim.js','character-motion.js'])vm.runInNewContext(readFileSync(new URL(name,root),'utf8'),scope);
+ for(const name of ['movement-state.js','assets/character-human-base.js','character-anim.js','motion-match.js','character-motion.js'])vm.runInNewContext(readFileSync(new URL(name,root),'utf8'),scope);
  await scope.GardenAnim.load();
  const M=scope.GardenCharacterMotion;for(const k of Object.keys(M.natural))M.natural[k]=natural;M.ground=ground;
  const data=scope.GardenHumanBase,group=new T.Group(),scale=1.75/16.6589;
@@ -42,7 +42,7 @@ test('planted feet stay put in the world while walking, also through a turn',asy
   const before=(slide(a,'L').speed+slide(a,'R').speed)/2,after=(slide(b,'L').speed+slide(b,'R').speed)/2;
   assert.ok(slide(b,'L').frames>20,'feet spend time planted');
   assert.ok(after<.08,`planted feet barely move (turn ${turn}): ${after.toFixed(3)} m/s, was ${before.toFixed(3)}`);
-  assert.ok(after<before,'better than before');
+  assert.ok(after<before,`better than before: ${after.toFixed(4)} vs ${before.toFixed(4)} (turn ${turn})`);
  }
 });
 
@@ -157,6 +157,27 @@ test('with the 8-way set, a strafe plays the strafe clips and the hips stay near
  const r=await rig({ground:flat}),f=travel(r,{angle:Math.PI/2,speed:3}).filter(s=>s.t>1),ids=r.motion.inspect().locomotion.map(l=>l.id);
  assert.ok(ids.some(id=>/^k(Walk|Run)L$/.test(id)),'plays a left strafe: '+ids.join(','));
  const hips=f.reduce((a,s)=>a+s.hips,0)/f.length;assert.ok(Math.abs(hips)<.6,`hips ${hips.toFixed(2)}`);
+});
+// Motion matching (motion-match.js): drive the root through a plan of [left, forward, turn rate, seconds] in the body's
+// own frame and record which clip the matcher chose, in order.
+function plan(r,steps,dt=1/60){let yaw=0;const seen=[];
+ for(const [vx,vz,turn,sec] of steps)for(let t=0;t<sec;t+=dt){yaw+=turn*dt;r.group.rotation.y=yaw;const c=Math.cos(yaw),s=Math.sin(yaw);
+  r.group.position.x+=(vx*c+vz*s)*dt;r.group.position.z+=(-vx*s+vz*c)*dt;r.motion.update(dt,{});const m=r.motion.inspect().match;if(m&&seen.at(-1)!==m.id)seen.push(m.id);}
+ return seen;}
+test('motion matching picks the clip for each kind of travel',async()=>{
+ const cases=[[[[0,0,0,1]],/^kIdle$/],[[[1.6,0,0,1.5]],/^kWalkL$/],[[[-3.4,0,0,1.5]],/^kRunR$/],[[[0,-1.6,0,1.5]],/^kWalkB$/],[[[0,0,2.5,1]],/^kTurnL$/],[[[0,0,-2.5,1]],/^kTurnR$/],
+  [[[0,3.4,0,1.5]],/^kRunF$/],[[[0,6,0,1.5]],/^kSprintF$/],[[[2.4,2.4,0,1.5]],/^kRunFL$/],[[[0,1.6,1.2,2]],/^kWalkF$/]];
+ for(const [steps,want] of cases){const r=await rig({ground:flat}),seen=plan(r,[[0,0,0,.3],...steps]);assert.match(seen.at(-1),want,JSON.stringify(steps)+' → '+seen.join(','));}
+});
+test('motion matching: speeding up goes idle, walk, run, sprint; stopping never steps backwards',async()=>{
+ const r=await rig({ground:flat}),steps=[[0,0,0,.5]];for(let v=.2;v<=6;v+=.2)steps.push([0,v,0,.08]);for(let v=6;v>=0;v-=.4)steps.push([0,v,0,.06]);steps.push([0,0,0,1]);
+ const seen=plan(r,steps),order=['kIdle','kWalkF','kRunF','kSprintF'].map(id=>seen.indexOf(id));
+ assert.ok(order.every((i,k)=>i>=0&&(k===0||i>order[k-1])),'in order: '+seen.join(','));
+ assert.ok(!seen.some(id=>/B(L|R)?$/.test(id)),'no backward clip: '+seen.join(','));assert.equal(seen.at(-1),'kIdle');
+});
+test('motion matching off brings back the eight-way blend',async()=>{
+ const r=await rig({ground:flat});r.motion.animTune.mm=false;plan(r,[[1.6,0,0,1.5]]);
+ assert.equal(r.motion.inspect().match,null);assert.ok(r.motion.inspect().locomotion.some(l=>/^kWalkL$/.test(l.id)));
 });
 test('with natural motion off there is no warp',async()=>{
  const r=await rig({ground:flat,natural:false}),f=travel(r,{angle:Math.PI/2}).filter(s=>s.t>1);
