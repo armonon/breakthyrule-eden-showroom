@@ -271,14 +271,20 @@
     for(const z of [-3.6,0,3.6]){put(new T.CylinderGeometry(.12,.14,BT-.24,10),mat.cream,side*5.22,(BT-.24)/2,z);wall(side*5.22,z,.3,.3,BT-.25);}}
    box(mat.stuccoIn,0,BT+.42,4.3,10.3,.84,.12);box(mat.velvet,0,BT+.88,4.3,10.3,.08,.22);for(let x=-4.6;x<=4.7;x+=.9)box(mat.gold,x,BT+.42,4.24,.5,.5,.03);
    // the Attendant's booth at the east end of the lobby
-   box(mat.wood,6.25,.53,5.62,1.5,1.06,.5);wall(6.25,5.62,1.5,.5,1.06);box(mat.cream,6.25,1.08,5.62,1.62,.05,.62);
-   box(mat.wood,5.5,1.3,6.7,.1,2.6,2.1);wall(5.5,6.7,.12,2.1,2.6);box(mat.lattice,6.6,2.35,5.42,2.2,.5,.04).userData.keepSeparate=true;
-   {const lamp=put(new T.SphereGeometry(.08,10,8),mat.lamp,7.2,1.25,5.6);lamp.raycast=()=>{};put(new T.CylinderGeometry(.1,.14,.12,8),mat.gold,7.2,1.15,5.6);}
+   let attendant=null,counted=false;const LM=window.edenLookModels,LMM={velvet:mat.velvet,iron:mat.iron,wood:mat.wood,gold:mat.gold,lamp:mat.lamp,marble:mat.cream};
+   wall(6.25,5.62,1.5,.5,1.06);wall(5.5,6.7,.12,2.1,2.6);
+   if(LM){const b=LM.booth(T,LMM);b.position.set(6.25,0,5.62);still.add(b);box(mat.wood,5.5,1.3,6.7,.1,2.6,2.1);
+    // the Attendant behind his counter, counting (a post keeps players from walking through him)
+    attendant=LM.attendant(T,LMM);attendant.group.position.set(6.2,0,6.42);attendant.group.rotation.y=Math.PI;live.add(attendant.group);wall(6.2,6.42,.5,.4,1.8);}
+   else{box(mat.wood,6.25,.53,5.62,1.5,1.06,.5);box(mat.cream,6.25,1.08,5.62,1.62,.05,.62);box(mat.wood,5.5,1.3,6.7,.1,2.6,2.1);box(mat.lattice,6.6,2.35,5.42,2.2,.5,.04).userData.keepSeparate=true;}
    // the house: 84 seats in six rows, an aisle down the middle (seven seats each side of it)
    {const rows=[2.6,1.6,.6,-.4,-1.4,-2.4],xs=[];for(let i=0;i<7;i++){xs.push(1.0+i*.6);xs.push(-1.0-i*.6);}
-    const n=rows.length*xs.length,seat=new T.InstancedMesh(new T.BoxGeometry(.5,.12,.48),mat.velvet,n),back=new T.InstancedMesh(new T.BoxGeometry(.5,.62,.1),mat.velvet,n),leg=new T.InstancedMesh(new T.BoxGeometry(.46,.36,.06),mat.iron,n);
-    const o=new T.Object3D();let k=0;for(const z of rows)for(const x of xs){o.position.set(x,.45,z);o.updateMatrix();seat.setMatrixAt(k,o.matrix);o.position.set(x,.72,z+.25);o.rotation.x=-.12;o.updateMatrix();back.setMatrixAt(k,o.matrix);o.rotation.x=0;o.position.set(x,.2,z);o.updateMatrix();leg.setMatrixAt(k,o.matrix);k++;}
-    for(const im of [seat,back,leg]){im.name='Look shrine seats';G.add(im);}
+    const n=rows.length*xs.length,o=new T.Object3D();
+    if(LM){// shaped seats: velvet cushion and back, cast-iron scrolled standards, wooden arms (one draw per material)
+     for(const {geo,mat:m} of LM.seat(T,LMM)){const im=new T.InstancedMesh(geo,m,n);let k=0;for(const z of rows)for(const x of xs){o.position.set(x,.055,z);o.updateMatrix();im.setMatrixAt(k++,o.matrix);}im.name='Look shrine seats';im.castShadow=im.receiveShadow=true;G.add(im);}}
+    else{const seat=new T.InstancedMesh(new T.BoxGeometry(.5,.12,.48),mat.velvet,n),back=new T.InstancedMesh(new T.BoxGeometry(.5,.62,.1),mat.velvet,n),leg=new T.InstancedMesh(new T.BoxGeometry(.46,.36,.06),mat.iron,n);
+     let k=0;for(const z of rows)for(const x of xs){o.position.set(x,.45,z);o.updateMatrix();seat.setMatrixAt(k,o.matrix);o.position.set(x,.72,z+.25);o.rotation.x=-.12;o.updateMatrix();back.setMatrixAt(k,o.matrix);o.rotation.x=0;o.position.set(x,.2,z);o.updateMatrix();leg.setMatrixAt(k,o.matrix);k++;}
+     for(const im of [seat,back,leg]){im.name='Look shrine seats';G.add(im);}}
     // a red runner down the aisle
     box(mat.velvet,0,.055,1,1.3,.012,6.8);}
    // the stage: a raised platform behind a horseshoe proscenium, steps at the front and from both wings
@@ -321,11 +327,13 @@
 
    // the chandelier: two gilded rings of lamps, crystal strands, one warm light (dimmed until the finale)
    const chand=new T.Group();chand.name='Look shrine chandelier';chand.position.set(0,5.45,.4);live.add(chand);
-   put(new T.CylinderGeometry(.015,.015,1.5,4),mat.iron,0,.75,0,0,chand);
+   let crystal=null;
+   if(LM){const c=LM.chandelier(T,LMM);chand.add(c.group);crystal=c.crystal;}
+   else{put(new T.CylinderGeometry(.015,.015,1.5,4),mat.iron,0,.75,0,0,chand);
    for(const [r,y,n] of [[1.55,0,28],[.95,.35,18],[.45,.62,10]]){put(new T.TorusGeometry(r,.045,6,48),mat.gold,0,y,0,0,chand).rotation.x=Math.PI/2;
     for(let i=0;i<n;i++){const a=i*Math.PI*2/n;const b=put(new T.SphereGeometry(.055,8,6),mat.lamp,Math.cos(a)*r,y+.07,Math.sin(a)*r,0,chand);b.raycast=()=>{};
      if(i%2===0){const s=put(new T.CylinderGeometry(.008,.008,.5,3),mat.glass,Math.cos(a)*r,y-.25,Math.sin(a)*r,0,chand);s.raycast=()=>{};}}}
-   const bowl=put(lathe([[.02,-.6],[.3,-.45],[.5,-.2],[.55,0]],1,1,16),mat.gold,0,0,0,0,chand);
+   put(lathe([[.02,-.6],[.3,-.45],[.5,-.2],[.55,0]],1,1,16),mat.gold,0,0,0,0,chand);}
    const light=new T.PointLight(0xffc68a,0,15,1.8);light.position.set(0,5.2,.4);G.add(light);
    const fill=new T.PointLight(0xffb070,0,9,2);fill.position.set(0,2.4,6);G.add(fill);
 
@@ -376,7 +384,7 @@
    const terrestrial=canvas(512,256,(g,w,h)=>{g.fillStyle='#2d4d5a';g.fillRect(0,0,w,h);g.fillStyle='#8f7a4c';for(let i=0;i<14;i++){g.beginPath();g.ellipse((i*173)%w,(i*71)%h,30+(i%5)*14,18+(i%3)*12,i,0,7);g.fill();}g.strokeStyle='rgba(230,210,160,.5)';for(let x=0;x<w;x+=64){g.beginPath();g.moveTo(x,0);g.lineTo(x,h);g.stroke();}});
    for(const side of [-1,1]){const x=side*3.65,z=8.9;
     box(mat.cream,x,.3,z,.82,.6,.82);box(bronze,x,.66,z,.62,.12,.62);put(new T.CylinderGeometry(.25,.28,3.6,20),bronze,x,2.52,z);
-    put(lathe([[.26,0],[.38,.25],[.42,.45],[.3,.6]],1,1,16),bronze,x,4.3,z);put(new T.SphereGeometry(.3,16,12),bronze,x,5.1,z);
+    if(LM){const c=LM.capital(T,{bronze});c.position.set(x,4.3,z);still.add(c);}else put(lathe([[.26,0],[.38,.25],[.42,.45],[.3,.6]],1,1,16),bronze,x,4.3,z);put(new T.SphereGeometry(.3,16,12),bronze,x,5.1,z);
     const globe=put(new T.SphereGeometry(.34,24,16),MA({map:side<0?celestial:terrestrial,metalness:.3,roughness:.5,emissive:0xffffff,emissiveMap:side<0?celestial:terrestrial,emissiveIntensity:.08}),x,5.62,z);globe.userData.keepSeparate=true;live.add(globe);
     if(side<0){const ring=put(new T.TorusGeometry(.42,.018,6,40),bronze,x,5.62,z);ring.rotation.x=1.1;}
     wall(x,z,.82,.82,6);
@@ -415,13 +423,18 @@
     put(lathe(ONION,1.1,1.7,14),mat.dome,cx,3.4,cz);crescent(still,cx,5.0,cz,.55);
     // inside: the table with the skull, the hourglass, bread, the three dishes and a candle; the wall with the word
     box(mat.wood,cx,.4,cz-1.45,2.6,.8,.7);wall(cx,cz-1.45,2.6,.7,.8);
-    const skull=new T.Group();skull.position.set(cx-.35,.8,cz-1.3);live.add(skull);
+    if(LM){const at=(o,x,z,ry=0)=>{o.position.set(cx+x,.8,cz+z);o.rotation.y=ry;live.add(o);return o;};
+     at(LM.skull(T,LMM),-.35,-1.3,.15);at(LM.hourglass(T,LMM),.35,-1.35);at(LM.candle(T,LMM),.9,-1.4);
+     // bread on a board, and the three dishes: salt, sulphur, quicksilver
+     box(mat.wood,cx-.85,.81,cz-1.3,.34,.02,.2);{const loaf=put(new T.SphereGeometry(.09,14,10),MA({color:0xb8874e,roughness:.9}),cx-.85,.86,cz-1.3);loaf.scale.set(1.5,.6,.8);}
+     [[0xf2f0ea,-.2,0],[0xd8c23a,.05,0],[0xb9bec4,.6,.9]].forEach(([c,x,mt])=>at(LM.dish(T,LMM,MA({color:c,roughness:mt?.15:.8,metalness:mt})),x,-1.15));}
+    else{const skull=new T.Group();skull.position.set(cx-.35,.8,cz-1.3);live.add(skull);
     put(new T.SphereGeometry(.13,16,12),bone,0,.15,0,0,skull).scale.set(1,.95,1.15);put(new T.BoxGeometry(.13,.07,.11),bone,0,.05,.06,0,skull);
     for(const s of [-1,1])put(new T.SphereGeometry(.033,8,6),black,s*.048,.16,.125,0,skull);put(new T.ConeGeometry(.02,.04,3),black,0,.11,.14,0,skull).rotation.x=Math.PI;
     const glass=MA({color:0xcfe2e8,roughness:.1,metalness:.2});put(new T.ConeGeometry(.08,.16,12),glass,cx+.35,.98,cz-1.35).rotation.x=Math.PI;put(new T.ConeGeometry(.08,.16,12),glass,cx+.35,.88,cz-1.35);box(mat.wood,cx+.35,1.07,cz-1.35,.2,.02,.2);box(mat.wood,cx+.35,.81,cz-1.35,.2,.02,.2);
     box(MA({color:0xb8874e,roughness:.9}),cx-.85,.86,cz-1.3,.26,.1,.13);
     [[0xf2f0ea,-.2],[0xd8c23a,.05],[0xb9bec4,.6]].forEach(([c,x])=>{put(new T.CylinderGeometry(.07,.05,.04,12),mat.wood,cx+x,.82,cz-1.15);put(new T.CylinderGeometry(.055,.055,.02,12),MA({color:c,roughness:.4,metalness:c===0xb9bec4?.9:0}),cx+x,.845,cz-1.15);});
-    put(new T.CylinderGeometry(.03,.03,.22,10),wax,cx+.9,.91,cz-1.4);{const fl=put(new T.SphereGeometry(.025,8,6),mat.lamp,cx+.9,1.05,cz-1.4);fl.scale.y=1.8;live.add(fl);}
+    put(new T.CylinderGeometry(.03,.03,.22,10),wax,cx+.9,.91,cz-1.4);{const fl=put(new T.SphereGeometry(.025,8,6),mat.lamp,cx+.9,1.05,cz-1.4);fl.scale.y=1.8;live.add(fl);}}
     decal(canvas(512,256,(g,w,h)=>{g.fillStyle='#0b0a09';g.fillRect(0,0,w,h);g.fillStyle='#e9e2d0';g.font='bold 44px Georgia';g.textAlign='center';g.fillText('V.I.T.R.I.O.L.',w/2,64);g.font='italic 18px Georgia';g.fillText('Visita Interiora Terrae Rectificando Invenies Occultum Lapidem',w/2,100);
      g.strokeStyle='#e9e2d0';g.lineWidth=4;g.beginPath();g.ellipse(w/2,180,44,30,0,0,7);g.moveTo(w/2+40,165);g.quadraticCurveTo(w/2+60,130,w/2+52,112);g.moveTo(w/2-40,172);g.quadraticCurveTo(w/2-90,130,w/2-70,200);g.moveTo(w/2-44,168);g.quadraticCurveTo(w/2-100,150,w/2-80,215);g.stroke();
      g.beginPath();g.arc(w/2+56,104,12,0,7);g.stroke();g.fillStyle='#a8322a';g.beginPath();g.moveTo(w/2+48,94);g.lineTo(w/2+54,80);g.lineTo(w/2+60,92);g.lineTo(w/2+66,82);g.lineTo(w/2+66,96);g.fill();g.fillStyle='#e9e2d0';g.beginPath();g.moveTo(w/2+68,104);g.lineTo(w/2+80,108);g.lineTo(w/2+68,110);g.fill();
@@ -490,7 +503,11 @@
     const inside=Math.abs(p.x-CX)<8&&Math.abs(p.z-CZ)<8;
     light.intensity=near?(6+f*34)*(inside?1:.7):0;fill.intensity=near?3:0;
     mat.lamp.emissiveIntensity=1.4+f*1.6;mat.glass.emissiveIntensity=.25+.75*n;mat.lattice.emissiveIntensity=.25+.9*n;
-    tokenMat.emissiveIntensity=.7+Math.sin(t*3)*.3;}
+    tokenMat.emissiveIntensity=.7+Math.sin(t*3)*.3;if(crystal)crystal.emissiveIntensity=.2+f*.9+Math.sin(t*5)*.04;
+    // the Attendant counts. Come close and he looks up, and counts you too.
+    if(attendant&&near){const lx=p.x-CX,lz=p.z-CZ,d=Math.hypot(lx-6.2,lz-6.42),close=d<3.4&&p.y<4;
+     attendant.update(t,close?{x:lx,y:p.y-.1,z:lz}:null);attendant.setCount(close?9:8);
+     if(close&&!counted){counted=true;say('Click. The Attendant has counted you: 9.',4200);}if(d>7)counted=false;}}
 
    // world-space UVs (box projection) so scans tile at a real size on every part, then one draw per material
    {const scale=new Map([[mat.stucco,.42],[mat.stuccoIn,.42],[mat.red,.42],[mat.cream,.5],[mat.floor,.45],[mat.tile,1.6],[mat.wood,.8]]);

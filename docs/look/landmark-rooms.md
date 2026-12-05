@@ -28,14 +28,17 @@ meant to come down after one season. In Eden none of them did: the Moon Expositi
   - collision boxes on `district.walls`;
   - for balconies and stairs, walkable surfaces on `district.surfaces`.
 
-Already shared across buildings: the lectern (procedural), the souvenir relics (procedural), and the Moon Temple's
-velvet seats, chandelier and curtain (procedural; they can be reused anywhere).
+Already shared across buildings: the lectern (procedural), the souvenir relics (procedural), the Moon Temple's curtain,
+and the hand-built models in `eden-look-models.js` (theatre seat, sunburst chandelier, ticket booth, the Attendant figure,
+skull, hourglass, candle, dish, bronze capital). Pass your own materials to reuse them: the Playhouse seats, the Hotel's
+chandelier and the Playhouse's ticket-taker's box can start from these.
 
 ---
 
 ## The Moon Temple · the Moon Exposition (built: `eden-look-shrine.js`)
 Rooms: lobby and Attendant's booth, the house with its balcony, stage and wings, fly gallery, Chamber of Reflection.
-Upgrades from procedural boxes to real models:
+Upgrades from procedural boxes to real models. **Done (December 2026):** all six below are now built by hand in
+`eden-look-models.js` instead of generated; a generated model can still replace any of them later.
 
 | Model | Count | Size | Budget | Notes |
 |---|---|---|---|---|
