@@ -66,13 +66,13 @@
     slideK+=(slide-slideK)*(1-Math.exp(-10*dt));sprintK+=(sprint-sprintK)*(1-Math.exp(-5*dt));
     const carry=(1+weight*.55)*(1-ads*.65),vertical=1-.45*perspectiveK,lateral=1+.65*perspectiveK;
     const own=bodyBob!=null&&Number.isFinite(bodyBob)&&perspectiveK<.5;bodyK+=((own?1:0)-bodyK)*(1-Math.exp(-6*dt));
-    const bob=(Math.abs(Math.sin(phase))-.64)*(.045+.025*sprintK)*intensity*(1-slideK)*carry*vertical*(1-bodyK)+(own?bodyBob*1.8*(1-slideK)*carry*bodyK:0);
+    const bob=(Math.abs(Math.sin(phase))-.64)*(.03+.016*sprintK)/* calm enough to run all day */*intensity*(1-slideK)*carry*vertical*(1-bodyK)+(own?bodyBob*1.8*(1-slideK)*carry*bodyK:0);
     const sway=(Math.sin(phase)*(.024+.012*sprintK)*intensity*(1-slideK)*carry+Math.sin(clock*.7)*.004*rest)*lateral
       +Math.sin(clock*9.3)*.03*slideK+(strafe-strafeK)*.018*perspectiveK;
     // Bounded deterministic harmonics avoid random frame-rate-dependent shake.
-    const judder=slideK*(Math.sin(clock*53)*.012+Math.sin(clock*23)*.012),rock=slideK*(Math.sin(clock*7.1)*.035+Math.sin(clock*17.3)*.012);
+    const judder=slideK*(Math.sin(clock*41)*.005+Math.sin(clock*23)*.006),rock=slideK*(Math.sin(clock*7.1)*.018+Math.sin(clock*17.3)*.006);
     const breath=Math.sin(clock*1.55)*.006*rest*vertical*(1-cw)+(cw>0?(Math.sin(breathPhase)*(.0035+.0065*exert)+jolt)*cw:0);
-    roll+=((-Math.sin(phase)*(.007+.006*sprintK)*intensity*(1+.25*perspectiveK))-strafeK*(.02+.022*cw)-turn*1.3+lean-roll)*(1-Math.exp(-8*dt));
+    roll+=((-Math.sin(phase)*(.007+.006*sprintK)*intensity*(1+.25*perspectiveK))-strafeK*(.02+.022*cw)-turn*1.3*perspectiveK/* turning the mouse never rolls the eyes */+lean-roll)*(1-Math.exp(-8*dt));
     shake=Math.max(0,shake-dt*3.2);const jitter=shake*shake*.035;
     offset.copy(right).multiplyScalar((effects?.sway===false?0:sway)+(effects?.shake===false?0:Math.sin(clock*71)*jitter*.5+punchSide*(1-.5*ads)))
       .addScaledVector(forward,effects?.shake===false?0:-punchBack*(1-.5*ads))

@@ -284,8 +284,11 @@
    for(const c of combatants()){if(c===exclude)continue;const p=posOf(c),scale=c.bot?1:1.02;
     // On the ground or getting up the body is not a standing capsule: test it where its bones are.
     if(c.bot&&(c.model.motion?.downAmount?.()||0)>0){const t=downHit(c,origin,dir);if(t&&t.distance<maxDist&&(!best||t.distance<best.distance))best={c,distance:t.distance,head:t.head};continue;}
-    const head=new T.Vector3(p.x,p.y+(c.bot?1.6:1.62),p.z);const th=raySphere(origin,dir,head,.15);
-    const tb=rayCapsule(origin,dir,new T.Vector3(p.x,p.y+.3,p.z),new T.Vector3(p.x,p.y+1.38*scale,p.z),.27);
+    // Bots are hit where their body is (a crouch, a flinch, a lean, a stride), from the bones; others by the standing capsule.
+    let th,tb;const hb=c.bot&&boneAt(c,'head'),cb=hb&&boneAt(c,'spine01'),pb=cb&&boneAt(c,'root');
+    if(pb){hb.y+=.08;th=raySphere(origin,dir,hb,.15);const top=cb.clone().lerp(hb,.25);tb=rayCapsule(origin,dir,top,pb,.26);const knee=new T.Vector3(pb.x,Math.min(pb.y-.1,p.y+.28),pb.z),tl=rayCapsule(origin,dir,pb,knee,.2);if(tl!=null&&(tb==null||tl<tb))tb=tl;}
+    else{const head=new T.Vector3(p.x,p.y+(c.bot?1.6:1.62),p.z);th=raySphere(origin,dir,head,.15);
+    tb=rayCapsule(origin,dir,new T.Vector3(p.x,p.y+.3,p.z),new T.Vector3(p.x,p.y+1.38*scale,p.z),.27);}
     let t=null,headHit=false;if(th!=null&&(tb==null||th<=tb+.05)){t=th;headHit=true;}else t=tb;
     if(t!=null&&t<maxDist&&(!best||t<best.distance))best={c,distance:t,head:headHit};}
    if(!best)return null;best.point=origin.clone().addScaledVector(dir,best.distance);return best;
