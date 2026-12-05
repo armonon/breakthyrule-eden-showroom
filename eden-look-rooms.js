@@ -61,11 +61,23 @@
   grain.wrapS=grain.wrapT=T.RepeatWrapping;grain.userData.world=1.1;
   const ld=new T.TextureLoader(),img=(f,srgb,per)=>{const t=ld.load('/assets/look-pilot/rooms/'+f);if(srgb)t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;t.userData.world=per;return t;};
   const plCol=img('plaster_col.jpg',true,.45),plNor=img('plaster_nor.jpg',false,.45),tiles=img('tiles_col.jpg',true,1.6);
-  const woody=(mt,nm)=>{const c=mt.clone();c.map=grain;c.name=nm;return c;};
+  // the grain's own normal map (Sobel over its brightness), so lamplight catches the figure in the wood
+  const grainNor=(()=>{const src=grain.image,w=src.width,h=src.height,d=src.getContext('2d').getImageData(0,0,w,h).data,c=document.createElement('canvas');c.width=w;c.height=h;
+   const g=c.getContext('2d'),o=g.createImageData(w,h),L=(x,y)=>d[(((y+h)%h)*w+((x+w)%w))*4]/255;
+   for(let y=0;y<h;y++)for(let x=0;x<w;x++){const dx=(L(x+1,y)-L(x-1,y))*3.2,dy=(L(x,y+1)-L(x,y-1))*3.2,n=Math.hypot(dx,dy,1),i=(y*w+x)*4;o.data[i]=(-dx/n*.5+.5)*255;o.data[i+1]=(dy/n*.5+.5)*255;o.data[i+2]=(1/n*.5+.5)*255;o.data[i+3]=255;}
+   g.putImageData(o,0,0);const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;t.userData.world=grain.userData.world;return t;})();
+  const woody=(mt,nm)=>{const c=mt.clone();c.map=grain;c.normalMap=grainNor;c.normalScale=new T.Vector2(.55,.55);c.roughness=Math.min(c.roughness,.55);c.userData.varnish=true;c.name=nm;return c;};
   Object.assign(MM,{wood:woody(base.wood,'room wood'),darkwood:woody(base.darkwood,'room dark wood'),oak:woody(MM.oak,'room oak'),redwood:woody(MM.redwood,'room redwood')});
   MM.plaster.map=plCol;MM.plaster.normalMap=plNor;MM.plaster.normalScale=new T.Vector2(.7,.7);
   MM.stone.map=plCol;MM.stone.normalMap=plNor;MM.stone.normalScale=new T.Vector2(.5,.5);
   MM.kerb=new T.MeshStandardMaterial({map:tiles,color:0xd8d2c4,roughness:.5,alphaTest:1e-4,name:'room tiled kerb'});
+  const mbCol=img('marble_col.jpg',true,.6),mbNor=img('marble_nor.jpg',false,.6),mbRough=img('marble_rough.jpg',false,.6);
+  const trCol=img('travertine_col.jpg',true,.5),trNor=img('travertine_nor.jpg',false,.5),trRough=img('travertine_rough.jpg',false,.5);
+  Object.assign(MM.marble,{map:mbCol,normalMap:mbNor,roughnessMap:mbRough,roughness:.6});MM.marble.userData.varnish=true;
+  Object.assign(MM.stone,{map:trCol,normalMap:trNor,roughnessMap:trRough,roughness:1,normalScale:new T.Vector2(.8,.8)});
+  // velvet with sheen: the pile lights up at grazing angles, as real velvet does
+  const plush=(c,sh,nm)=>new T.MeshPhysicalMaterial({color:c,roughness:.9,sheen:1,sheenColor:new T.Color(sh),sheenRoughness:.6,alphaTest:1e-4,name:nm});
+  Object.assign(MM,{velvet:plush(0x4a0d14,0x8a3a44,'room velvet'),blue:plush(0x141f3a,0x3e5080,'room blue velvet'),green:plush(0x1e331e,0x55704f,'room green velvet')});
   return MM;}
  const decalMat=(T,t,glow=0)=>new T.MeshStandardMaterial({map:t,roughness:.8,emissive:glow?0xffffff:0,emissiveMap:glow?t:null,emissiveIntensity:glow,alphaTest:1e-4,side:T.DoubleSide});
  const label=(T,txt,{w=512,h=128,bg='#2b2118',fg='#e9d4a0',font='bold 54px Georgia'}={})=>tex(T,w,h,(g)=>{g.fillStyle=bg;g.fillRect(0,0,w,h);g.strokeStyle=fg;g.lineWidth=6;g.strokeRect(8,8,w-16,h-16);g.fillStyle=fg;g.font=font;g.textAlign='center';g.textBaseline='middle';g.fillText(txt,w/2,h/2+3);});
@@ -465,6 +477,23 @@
    // one warm light follows the player between rooms (it was two: every light costs every lit shader)
    const light=new T.PointLight(0xffc68a,0,16,1.6);light.name='Look room light';root.add(light);
    const lamps=new Set([m.lamp]);
+   // realism: an interior reflection map (warm walls, dark floor, lamp glints) for metals, glass, marble and varnish only,
+   // so brass reads as brass at night instead of black; the street keeps the district's own environment
+   st.step='env';{const c=document.createElement('canvas');c.width=512;c.height=256;const g=c.getContext('2d'),gr=g.createLinearGradient(0,0,0,256);
+    gr.addColorStop(0,'#1a120c');gr.addColorStop(.35,'#6a4a2c');gr.addColorStop(.5,'#8a6440');gr.addColorStop(.62,'#3a2818');gr.addColorStop(1,'#0c0806');g.fillStyle=gr;g.fillRect(0,0,512,256);
+    for(let i=0;i<9;i++){const x=(i+.5)*512/9,y=40+(i%3)*14,rg=g.createRadialGradient(x,y,1,x,y,26);rg.addColorStop(0,'#fff2d0');rg.addColorStop(.25,'rgba(255,200,130,.7)');rg.addColorStop(1,'rgba(255,180,100,0)');g.fillStyle=rg;g.fillRect(x-30,y-30,60,60);}
+    for(let i=0;i<4;i++){g.fillStyle='rgba(150,170,200,.35)';g.fillRect(40+i*128,96,30,44);}
+    const t=new T.CanvasTexture(c);t.mapping=T.EquirectangularReflectionMapping;t.colorSpace=T.SRGBColorSpace;
+    const rd=S.renderer?.();if(rd){const pm=new T.PMREMGenerator(rd);const env=pm.fromEquirectangular(t).texture;pm.dispose();t.dispose();st.env=true;
+     const shine=mt=>{if(!mt||mt.envMap)return;const metal=mt.metalness>.5,glass=mt.transparent&&mt.opacity<.7;if(!metal&&!glass&&!mt.userData?.varnish&&!/gold|brass|bronze|crystal|mirror|tin|marble|glass/i.test(mt.name||''))return;
+      mt.envMap=env;mt.envMapIntensity=metal?1.1:glass?.9:.35;mt.needsUpdate=true;};
+     for(const mt of Object.values(m))shine(mt);window.edenLookRooms.shine=shine;
+     // the temple's interior metals too, once it has built
+     const temple=()=>{let n=0;district.root.traverse(o=>{if(o.isMesh&&/^shrine (gold|dome|iron|cream)|model (gold|bronze|crystal|brass|iron|marble)/.test(o.material?.name||'')){shine(o.material);n++;}});return n;};
+     wait(()=>window.edenLookShrine?.state?.()?.ready,1000).then(()=>{st.templeShine=temple();});}}
+   const blobTex=tex(T,128,128,(g,w)=>{const rg=g.createRadialGradient(w/2,w/2,0,w/2,w/2,w/2);rg.addColorStop(0,'rgba(255,255,255,1)');rg.addColorStop(.55,'rgba(255,255,255,.6)');rg.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=rg;g.fillRect(0,0,w,w);});
+   blobTex.colorSpace=T.NoColorSpace;const blobMat=new T.MeshBasicMaterial({color:0x000000,alphaMap:blobTex,transparent:true,opacity:.62,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,name:'room contact shadow'});
+   const blobGeo=new T.PlaneGeometry(1,1).rotateX(-PI/2);
    const R=ROOMS(T,m);st.step='build';st.galleries={};st.surfaces=0;
    for(const L of layout.landmarks){const items=R[L.id];if(!items)continue;
     const hw=L.w/2,hd=L.d/2,rects=[],hrects=[],urects=[],lows=[],ups=[],G=new T.Group();G.name='Look room: '+L.id;G.position.set(L.x,0,L.z);root.add(G);
@@ -506,8 +535,8 @@
      still.add(k.g);
      // under the high steps a low wall turns walkers on the floor away; on the treads it is below a step and does not block
      const z3=edge+dir*(run-2*tread);wall(sx,(z3+zTop)/2,sw,Math.abs(z3-zTop),.7);
-     const sr=[sx,(zFoot+zTop)/2,sw+.3,run+.3];rects.push(sr,[sx,zFoot+dir*.6,sw,1.2]);hrects.push(sr);
-     urects.push([sx,edge-dir*.7,sw+.4,1.4]);// keep the stairhead clear upstairs
+     const sr=[sx,(zFoot+zTop)/2,sw+.3,run+.3],foot=[sx,zFoot+dir*.6,sw,1.2];sr.keep=foot.keep=true;rects.push(sr,foot);hrects.push(sr);
+     const head=[sx,edge-dir*.7,sw+.4,1.4];head.keep=true;urects.push(head);// keep the stairhead clear upstairs
      st.galleries[L.id]={top,depth:dp,side:gd.side,steps:N,stair:[+(L.x+sx).toFixed(2),+(L.z+zFoot).toFixed(2),+(L.z+zTop).toFixed(2)]};placed.push('gallery');}
     // is a rectangle (local centre cx,cz, extents ex,ez) free? Floor items keep tall things out from under the gallery;
     // upper items must sit wholly on a gallery; hung items only clash with other hung items.
@@ -571,6 +600,9 @@
       k.B(m.stone,0,.15,it.d/2-.4,it.w+.2,.3,.8);k.P(m.water,0,.25,it.d/2-.4,it.w-.1,.7,-PI/2);hold.add(k.g);mov.add(hold);live(hold);
       ticks.push({L,f:t=>{sheets.forEach((s,i)=>{s.position.y=.9-i*.22+.01+Math.sin(t*3+i)*.006;});}});wall(p.x,p.z,p.ex,p.ez,.9);}
     }
+    // contact shadows: a soft dark pool under everything that stands on a floor or gallery (one instanced draw per room)
+    {const fp=[...rects.filter(r=>!r.keep).map(r=>[r[0],.012,r[1],r[2],r[3]]),...urects.filter(r=>!r.keep).map(r=>[r[0],D.top+.012,r[1],r[2],r[3]])];
+     if(fp.length){const im=new T.InstancedMesh(blobGeo,blobMat,fp.length),o3=new T.Object3D();fp.forEach(([x,y,z,a,b],i)=>{o3.position.set(x,y,z);o3.scale.set(a*1.3+.25,1,b*1.3+.25);o3.updateMatrix();im.setMatrixAt(i,o3.matrix);});im.renderOrder=-1;im.name='Look room contact shadows';mov.add(im);}}
     // performance: the interiors cast no shadows (the district's shadow lamps redraw every caster in up to 25 passes a
     // frame); they still receive them. Then world-space grain, then one merge per material.
     worldUV(T,still);
@@ -580,9 +612,16 @@
    }
    // per frame: moving parts tick near the player; the warm light takes the nearest room; rooms draw only near
    const clock=new T.Clock();
+   // dust in the lamplight: 360 motes in a box round the warm light, drifting and turning (one draw)
+   const DN=360,dp=new Float32Array(DN*3),seedD=[];for(let i=0;i<DN;i++){seedD.push([Math.random()*2-1,Math.random(),Math.random()*2-1,Math.random()*6.3]);}
+   const dg=new T.BufferGeometry();dg.setAttribute('position',new T.BufferAttribute(dp,3));
+   const dustTex=tex(T,32,32,(g,w)=>{const rg=g.createRadialGradient(w/2,w/2,0,w/2,w/2,w/2);rg.addColorStop(0,'rgba(255,240,210,1)');rg.addColorStop(1,'rgba(255,240,210,0)');g.fillStyle=rg;g.fillRect(0,0,w,w);});
+   const dust=new T.Points(dg,new T.PointsMaterial({map:dustTex,color:0xffd9a0,size:.035,transparent:true,opacity:.55,depthWrite:false,blending:T.AdditiveBlending,name:'room dust'}));dust.name='Look room dust';dust.frustumCulled=false;dust.visible=false;root.add(dust);
    (function tick(){requestAnimationFrame(tick);try{const t=clock.getElapsedTime(),p=S._player?.()?.targetPosition;if(!p)return;
     let best=null,bd=1e9;for(const r of rooms){const d=Math.hypot(p.x-r.cx,p.z-r.cz);r.G.visible=d<r.r;if(d<bd){bd=d;best=r;}}
     if(best&&bd<22){light.position.set(best.cx,best.y,best.cz);light.intensity=10*(1-Math.max(0,bd-10)/12);}else light.intensity=0;
+    dust.visible=!!best&&bd<best.r-6;if(dust.visible){const hw=best.L.w/2-1.2,hd=best.L.d/2-1.2,hh=Math.min(best.L.h-1,6);for(let i=0;i<DN;i++){const q=seedD[i],a=t*.07+q[3];
+     dp[i*3]=best.cx+q[0]*hw+Math.sin(a)*.4;dp[i*3+1]=.4+((q[1]*hh+t*.04*(1+q[3]%1))%hh);dp[i*3+2]=best.cz+q[2]*hd+Math.cos(a*1.3)*.4;}dg.attributes.position.needsUpdate=true;}
     for(const k of ticks){if(Math.hypot(p.x-k.L.x,p.z-k.L.z)<30)k.f(t);}}catch(e){if(!st.tickError){st.tickError=String(e?.stack||e).slice(0,300);console.warn('look rooms tick',e);}}})();
    st.rooms=rooms.length;st.ready=true;st.step='done';
   }catch(e){st.error=st.step+': '+String(e?.stack||e).slice(0,400);console.warn('look rooms',e);}

@@ -12,3 +12,6 @@ rooms/ (the furnished landmark rooms, eden-look-rooms.js), all CC0, resized to 5
   plaster_col.jpg, plaster_nor.jpg  Poly Haven "White Plaster 02" (polyhaven.com/a/white_plaster_02)
   tiles_col.jpg                     Poly Haven "Interior Tiles" (polyhaven.com/a/interior_tiles)
   Wood grain, velvet, signs, banners, posters and the Chronicle placards are drawn in code (canvas), no outside images.
+  marble_col/nor/rough.jpg          ambientCG "Marble006" (ambientcg.com/a/Marble006)
+  travertine_col/nor/rough.jpg      ambientCG "Travertine004" (ambientcg.com/a/Travertine004)
+  The wood's normal map, the interior reflection map, contact shadows and dust are drawn in code (canvas), no outside images.
