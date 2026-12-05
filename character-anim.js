@@ -26,7 +26,7 @@
   for(let attempt=0;attempt<2;attempt++){
    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
    try{
-    const response=await fetch('/assets/anim/clips.json?v=20261205-packs',{signal:controller.signal});
+    const response=await fetch('/assets/anim/clips.json?v=20261205-cmu',{signal:controller.signal});
     if(!response.ok){const error=Error('Animation library HTTP '+response.status);error.retry=response.status>=500||response.status===429;throw error;}
     return validate(await response.json());
    }catch(error){
@@ -108,5 +108,5 @@
    if(m[0]&&r.pelvis)r.pelvis.position.y+=hip*L.weight*m[0];
   }
  }
- root.GardenAnim={load,ready:()=>!!data,clip,rootOffset,masks:()=>data?masks():null,apply,duration:id=>data?.clips[id]?.duration||0,phase0:id=>data?.clips[id]?.phase0||0,has:id=>!!data&&Object.hasOwn(data.clips,id),bones:()=>data?.bones||null,source:id=>data?.sources[id]||null};
+ root.GardenAnim={load,ready:()=>!!data,clip,rootOffset,masks:()=>data?masks():null,apply,duration:id=>data?.clips[id]?.duration||0,phase0:id=>data?.clips[id]?.phase0||0,has:id=>!!data&&Object.hasOwn(data.clips,id),bones:()=>data?.bones||null,ids:()=>data?Object.keys(data.clips):[],source:id=>data?.sources[id]||null};
 })(window);

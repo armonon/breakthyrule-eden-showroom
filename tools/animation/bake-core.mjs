@@ -27,6 +27,10 @@ const SOURCES={
 SOURCES.ki={bone:{root:'B-hips',spine03:'B-spine',spine02:'B-chest',spine01:'B-chest',neck01:'B-neck',head:'B-head',
   ...Object.fromEntries([...'LR'].flatMap(s=>[[`clavicle.${s}`,`B-shoulder${s}`],[`upperarm01.${s}`,`B-upperArm${s}`],[`lowerarm01.${s}`,`B-forearm${s}`],[`wrist.${s}`,`B-hand${s}`],[`upperleg01.${s}`,`B-thigh${s}`],[`lowerleg01.${s}`,`B-shin${s}`],[`foot.${s}`,`B-foot${s}`],[`toes.${s}`,`B-toe${s}`]]))},
  end:{...Object.fromEntries([...'LR'].flatMap(s=>[[`wrist.${s}`,`B-middleFinger01${s}`]]))}};
+// CMU motion capture as converted by cgspeed (BVH skeleton: hip, abdomen, chest; no toes, so the foot drives both).
+SOURCES.cmu={bone:{root:'hip',spine03:'abdomen',spine02:'chest',spine01:'chest',neck01:'neck',head:'head',
+  ...Object.fromEntries([...'LR'].flatMap(s=>{const l=s.toLowerCase();return [[`clavicle.${s}`,`${l}Collar`],[`upperarm01.${s}`,`${l}Shldr`],[`lowerarm01.${s}`,`${l}ForeArm`],[`wrist.${s}`,`${l}Hand`],[`upperleg01.${s}`,`${l}Thigh`],[`lowerleg01.${s}`,`${l}Shin`],[`foot.${s}`,`${l}Foot`],[`toes.${s}`,`${l}Foot`]];}))},
+ end:{...Object.fromEntries([...'LR'].flatMap(s=>{const l=s.toLowerCase();return [[`wrist.${s}`,`${l}Mid1`]];}))}};
 SOURCES.mixamoH=SOURCES.mixamo;
 // Keep independently baked Mixamo rigs in distinct source spaces. Existing clips keep their own correction.
 SOURCES.mixamoX=SOURCES.mixamo;

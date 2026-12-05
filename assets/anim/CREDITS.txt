@@ -1,4 +1,4 @@
-Breakthyrule animation library — 125 clips
+Breakthyrule animation library — 145 clips
 
 51 in-place clips retargeted from Quaternius Universal Animation Libraries 1 and 2 (Standard).
 License: CC0-1.0. Original notices: licenses/ual1-CC0.txt and licenses/ual2-CC0.txt.
@@ -25,10 +25,20 @@ Rebuild instructions and root-motion handling: tools/animation/README.md.
 no redistribution of the source files): kWalk*/kRun* in eight directions, kSprint* in five, kTurnL/kTurnR,
 kJumpStart, kJumpLand, kFall, kIdle. https://kevdev.itch.io/basic-motions-free
 3 clips from Humane Basics (Mixamo motions, royalty-free in projects): hitPunched, hitKicked, deathB.
+
+20 start, stop and turn clips from the CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu): cStopWalk,
+cStopWalk2, cStopJog, cStopJog2, cStopJog3, cStopRun, cStartWalk, cStartWalk2, cStartWalk3, cStartJog, cStartJog2,
+cStartRun, cStartRun2, cTurnWalkL, cTurnWalkR, cTurnJogL, cTurnJogR, cTurnRunL, cTurnRunR, cTurnWalk180 (CMU trials
+16_08, 16_17, 16_19, 16_31, 16_32, 16_33, 16_34, 16_41, 16_43, 16_51, 16_53, 16_57, 47_01, 69_01, 104_06, 104_08,
+104_09, 104_53, 104_56, 143_03). "The data used in this project was obtained from mocap.cs.cmu.edu. The database was
+created with funding from NSF EIA-0196217." BVH conversion by Bruce Hahne (cgspeed), FBX conversion by RancidMilk
+(rancidmilk.itch.io/free-character-animations). CMU: the data may be copied, modified or redistributed without
+permission and included in commercial products, but not resold as data, even converted; these baked clips carry the
+same terms. Cut, retargeted and cleaned by tools/animation/bake-cmu.cjs.
 https://oudarya.itch.io/human-basics
 Baked by tools/animation/bake-packs.cjs from .anim-work/packs (git-ignored; the source files are not redistributed).
 
-Runtime clips.json SHA-256: 1f794d27a1872f5c9bb96e0fc407ea6869c2f0587de9450b948ceb83db84261a
+Runtime clips.json SHA-256: a34d8acff686f1c0859e179e91c48b9246d03c8df53550034222c25aa4a501f3
 
 The original portable source/build kit is retained separately (not a runtime download):
 animation-build-kit.tar.gz SHA-256 f3160519e8c4085e22b4a0670f82783c1430d0759db5edbab22b421ee1c04899.

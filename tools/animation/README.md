@@ -93,3 +93,15 @@ facing; searched every 0.1 s with the current pose and the predicted path; `anim
 falls back to blending the eight directions by the angle between facing and travel, and
 `animTune.dir=false` to the warped forward stride), and `watcher-body.js` drives the Watcher's alien model with
 the same clips.
+
+## Starts, stops and turns (`bake-cmu.cjs`)
+
+`node tools/animation/bake-cmu.cjs` (`--analyze` to print the windows only) cuts walk, jog and run
+starts and stops, 90° turns on the move and a 180° walking turn out of CMU motion capture (the
+RancidMilk FBX conversion in the git-ignored `.anim-work/packs/cmu`; trial descriptions in
+`index.tsv` there). Each window is found from the root's speed and turn rate; the heading is taken
+out of every bone (the game turns the body), the root's track is kept as `path` ([left, forward,
+heading] per frame), and capture jitter is smoothed. `motion-match.js` reads `path` for these clips'
+trajectories and footfall phase; in game they drive the torso, arms and lean while the planted feet
+keep the legs. Restore the library from before the CMU bake before rebaking, or bake on top: the
+clips are replaced by id.

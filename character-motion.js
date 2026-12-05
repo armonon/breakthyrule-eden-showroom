@@ -521,10 +521,16 @@ const scale=group.scale.x||1;group.updateMatrixWorld(true);
        if(isLoop(mm.id))mm.t=((state.phase+A.phase0(mm.id))%1)*A.duration(mm.id);
        mm.next-=dt;mm.held=(mm.held||0)+dt;const ending=mm.id&&!isLoop(mm.id)&&!info(mm.id)?.loop&&mm.t>A.duration(mm.id)-.2;
        const startStop=mm.id&&(mm.id==='kIdle')!==(Math.hypot(vx,vz)<.3);
-       if(!mm.id||ending||mm.next<=0&&(mm.held>=.3||startStop)){mm.next=.1;const r=root.GardenMotionMatch.search(mmDb,{vx,vz,ax:mm.ax,az:mm.az,dx:mm.dx??vx,dz:mm.dz??vz,yawRate:state.yawRate},mm.id&&!ending?{id:mm.id,t:mm.t}:null);
+       if(!mm.id||ending||mm.next<=0&&(mm.held>=.3||startStop)){mm.next=.1;const r=root.GardenMotionMatch.search(mmDb,{vx,vz,ax:mm.ax,az:mm.az,dx:mm.dx??vx,dz:mm.dz??vz,yawRate:state.yawRate},mm.id?{id:mm.id,t:mm.t}:null,ending&&info(mm.id)?.path?{exclude:mm.id}:undefined);/* a recorded start, stop or turn that has run out does not start itself over */
         if(r&&(!r.stay||ending)){if(isLoop(r.id)){if(!isLoop(mm.id))state.phase=((r.t/r.duration-r.phase0)%1+1)%1;mm.t=((state.phase+r.phase0)%1)*r.duration;}else mm.t=r.t;if(mm.id!==r.id){mm.switches++;mm.held=0;}mm.id=r.id;mm.cost=r.cost;}}
+       // A recorded clip pulls the footfall clock towards its own (in about a sixth of a second, so a switch never jumps the
+       // feet), so the procedural feet plant when its feet do.
+       if(info(mm.id)?.path){const ph=root.GardenMotionMatch.phaseAt(mmDb,mm.id,mm.t);if(ph!=null){let e=ph-state.phase;e-=Math.round(e);state.phase=((state.phase+e*Math.min(1,dt*6))%1+1)%1;}}
        const ww=(.85*state.locoK+.55*state.idleK)*(1-crouch)*(1-full);
-       if(mm.id&&ww>.005){const entry=locoEntries[locoCount++];entry.id=mm.id;entry.weight=Math.round(ww*1000)/1000;loco.push(entry);addAnim(mm.id,mm.t,ww,isLoop(mm.id)?mask:baseMask,info(mm.id)?.loop);}
+       if(mm.id&&ww>.005){const entry=locoEntries[locoCount++];entry.id=mm.id;entry.weight=Math.round(ww*1000)/1000;loco.push(entry);// A recorded start, stop or turn gives the torso, arms and lean (and a little of the hips); its legs stepped on
+        // another clock and a straighter path than ours, so the planted feet keep the legs.
+        if(info(mm.id)?.path){nat.pathMask??=mask.slice();for(let i=0;i<mask.length;i++)nat.pathMask[i]=M.upper[i]||i===0?mask[i]:0;}
+        addAnim(mm.id,mm.t,ww,isLoop(mm.id)?mask:info(mm.id)?.path?nat.pathMask:baseMask,info(mm.id)?.loop);}
       }else if(dirSet){
        // Eight-way blend: the two clips either side of the travel direction (in the body's own frame), per gait, all on
        // the forward clip's footfall phase so neighbours cross-fade without crossing their feet. Sprints have no backward
