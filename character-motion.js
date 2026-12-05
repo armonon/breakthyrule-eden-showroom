@@ -314,14 +314,14 @@ const scale=group.scale.x||1;group.updateMatrixWorld(true);
     // Orientation warping: the body keeps facing where it looks, so the hips turn towards the way the feet travel and the
     // spine turns the chest back. One forward walk, jog or sprint then covers every direction; past about 115 degrees the
     // hips face the other way and the stride plays backwards (a backpedal). Off for the canonical pose and ?natural=0.
-    state.warp??={x:0,v:0};let travel=0,warpTarget=0;const warping=!canonical&&natural.feet&&!state.airborne;
+    nat.warp??={x:0,v:0};let travel=0,warpTarget=0;const warping=!canonical&&natural.feet&&!state.airborne;
     if(warping&&speed>.25){travel=Math.atan2(heading.x,heading.z);
-     if(state.reverse){if(Math.abs(travel)<1.75)state.reverse=false;}else if(Math.abs(travel)>2.05)state.reverse=true;
-     warpTarget=clamp(state.reverse?wrap(travel-Math.PI):travel,-1.3,1.3)*smooth(.25,1.1,speed);}
-    else if(speed<=.25||!warping)state.reverse=false;
-    scalar(state.warp,warpTarget,dt,3.4,.95);const warp=warping||Math.abs(state.warp.x)>.002?state.warp.x:0;
+     if(nat.reverse){if(Math.abs(travel)<1.75)nat.reverse=false;}else if(Math.abs(travel)>2.05)nat.reverse=true;
+     warpTarget=clamp(nat.reverse?wrap(travel-Math.PI):travel,-1.3,1.3)*smooth(.25,1.1,speed);}
+    else if(speed<=.25||!warping)nat.reverse=false;
+    scalar(nat.warp,warpTarget,dt,3.4,.95);const warp=warping||Math.abs(nat.warp.x)>.002?nat.warp.x:0;
     // How well the stride lines up with the hips (1: the feet travel the way the hips face, or straight back in a backpedal).
-    const strideFit=warping?speed>.25?smooth(.2,.85,(state.reverse?-1:1)*Math.cos(travel-warp)):1:smooth(.2,.85,heading.z);
+    const strideFit=warping?speed>.25?smooth(.2,.85,(nat.reverse?-1:1)*Math.cos(travel-warp)):1:smooth(.2,.85,heading.z);
     const stance=T.MathUtils.lerp(.62,.42,smooth(3,6,gait)),cycle=Math.min(1.15+.22*gait,.85/stance),stride=stance*cycle;
     // Turning on the spot takes quicker, shorter steps than walking at the same measured speed.
     const turnSteps=!canonical&&natural.feet&&speed<.5?clamp(Math.abs(state.yawRate)*.75,0,1.6):0;
@@ -499,7 +499,7 @@ const scale=group.scale.x||1;group.updateMatrixWorld(true);
       const forwardBlend=strideFit,baseMask=busy?noArms('full'):M.full;
       for(let i=0;i<travelMask.length;i++)travelMask[i]=baseMask[i]*(state.airborne?1:i===0?.2:!M.upper[i]?.35*forwardBlend:1);
       const mask=travelMask;
-      const add=(id,weight,walking=false)=>{const swap=api.gait?.[id];if(swap&&A.has(swap))id=swap;/* a per-body gait (battle-arena.js enemies: an agent's formal walk, a zombie's shamble) */weight*=1-full;if(weight<=.005||!A.has(id))return;const entry=locoEntries[locoCount++];entry.id=id;entry.weight=Math.round(weight*1000)/1000;loco.push(entry);addAnim(id,walking?(((state.reverse?(stance-state.phase+1)%1:state.phase)+A.phase0(id))%1)*A.duration(id):(state.time||0)%A.duration(id),weight,mask);};
+      const add=(id,weight,walking=false)=>{const swap=api.gait?.[id];if(swap&&A.has(swap))id=swap;/* a per-body gait (battle-arena.js enemies: an agent's formal walk, a zombie's shamble) */weight*=1-full;if(weight<=.005||!A.has(id))return;const entry=locoEntries[locoCount++];entry.id=id;entry.weight=Math.round(weight*1000)/1000;loco.push(entry);addAnim(id,walking?(((nat.reverse?(stance-state.phase+1)%1:state.phase)+A.phase0(id))%1)*A.duration(id):(state.time||0)%A.duration(id),weight,mask);};
       // Adjacent gaits crossfade at one shared footfall phase instead of popping.
       add('walk',.85*state.locoK*(1-crouch)*(1-jog),true);add('jog',.85*state.locoK*(1-crouch)*jog*(1-sprint),true);add('sprint',.85*state.locoK*(1-crouch)*sprint,true);
       add('crouchWalk',.7*state.locoK*crouch,true);add('idle',.55*state.idleK*(1-crouch));add('crouchIdle',.65*state.idleK*crouch);
@@ -535,7 +535,7 @@ const scale=group.scale.x||1;group.updateMatrixWorld(true);
     // carries into the new one and the difference fades in about a fifth of a second (inertialization), so nothing pops.
     // Planted legs and hands holding something keep their solved contacts.
     if(!canonical&&natural.blend){
-     const bones=model.skeleton.bones,sig=(state.airborne?'a:':'g:')+(state.reverse?'r:':'')+state.layers.filter(L=>!L.out&&L.mask==='full').map(L=>L.id).join(',');
+     const bones=model.skeleton.bones,sig=(state.airborne?'a:':'g:')+(nat.reverse?'r:':'')+state.layers.filter(L=>!L.out&&L.mask==='full').map(L=>L.id).join(',');
      // Only a change that happens as time passes blends; a zero-time evaluation (a pose sample, a restore) is exact.
      if(dt>0&&nat.rest&&nat.sig&&sig!==nat.sig){nat.inert??=bones.map(()=>new T.Quaternion());bones.forEach((b,i)=>nat.inert[i].copy(nat.rest[i]).multiply(q1.copy(b.quaternion).invert()));nat.inertP.copy(nat.restP).sub(pelvis.position);nat.inertT=0;}
      nat.sig=sig;
