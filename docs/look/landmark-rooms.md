@@ -49,6 +49,11 @@ Upgrades from procedural boxes to real models. **Done (December 2026):** all six
 | Bronze pillar capitals with globes | 2 | Ø 0.9 m | prop | lily-work and pomegranates |
 | The Attendant (character) | 1 | 1.8 m | hero | a figure in a uniform with a tally counter, always counting |
 
+**All landmarks furnished (December 2026):** `eden-look-rooms.js` builds every model in the tables below by hand (procedural
+three.js) and places it at run time. Generated models (Poly Haven or Modly) can still replace any of them later; the tables
+stay the list of what each room holds. Not yet built: the Hotel's grand staircase balustrade, the Playhouse's under-stage
+machinery, the Palace of Mirrors' delayed-reflection shader (the mirrors are plain silvered metal for now).
+
 ## The Observatory · New York, 1853–54 (Crystal Palace, Exhibition of the Industry of All Nations)
 Rooms: the **Instrument Room** under the dome; the **Keeper's Study**; a **Glass Gallery** of crystal-palace
 fragments.

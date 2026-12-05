@@ -21,7 +21,7 @@
   out.computeBoundingSphere();return out;}
  const MX=(T,x=0,y=0,z=0,rx=0,ry=0,rz=0,sx=1,sy=sx,sz=sx)=>new T.Matrix4().compose(new T.Vector3(x,y,z),new T.Quaternion().setFromEuler(new T.Euler(rx,ry,rz)),new T.Vector3(sx,sy,sz));
  const roundRect=(T,w,h,r)=>{const s=new T.Shape(),x=-w/2,y=-h/2;s.moveTo(x+r,y);s.lineTo(x+w-r,y);s.quadraticCurveTo(x+w,y,x+w,y+r);s.lineTo(x+w,y+h-r);s.quadraticCurveTo(x+w,y+h,x+w-r,y+h);s.lineTo(x+r,y+h);s.quadraticCurveTo(x,y+h,x,y+h-r);s.lineTo(x,y+r);s.quadraticCurveTo(x,y,x+r,y);return s;};
- const slab=(T,shape,depth,bevel,seg=3)=>{const g=new T.ExtrudeGeometry(shape,{depth,bevelEnabled:bevel>0,bevelThickness:bevel,bevelSize:bevel,bevelSegments:2,curveSegments:seg});g.translate(0,0,-depth/2);return g;};
+ const slab=(T,shape,depth,bevel,seg=2)=>{const g=new T.ExtrudeGeometry(shape,{depth,bevelEnabled:bevel>0,bevelThickness:bevel,bevelSize:bevel,bevelSegments:1,curveSegments:seg});g.translate(0,0,-depth/2);return g;};
  const lathe=(T,pts,seg=16)=>new T.LatheGeometry(V2(T,pts),seg);
  const quiet=o=>{o.traverse(c=>{if(c.isMesh)c.raycast=()=>{};});return o;};
  // shared default materials (alphaTest keeps them out of the garden's matrix pass, like every look-pilot material)
@@ -47,7 +47,7 @@
   const side=(()=>{const s=new T.Shape(),P=(z,y)=>[-z,y];s.moveTo(...P(-.24,0));s.lineTo(...P(.3,0));s.lineTo(...P(.3,.035));s.quadraticCurveTo(...P(.17,.05),...P(.16,.2));s.quadraticCurveTo(...P(.15,.5),...P(.26,.64));
    s.lineTo(...P(.3,.68));s.lineTo(...P(-.22,.68));s.quadraticCurveTo(...P(-.27,.66),...P(-.22,.6));s.quadraticCurveTo(...P(-.1,.46),...P(-.14,.2));s.quadraticCurveTo(...P(-.17,.06),...P(-.24,.035));s.closePath();
    const h=new T.Path();h.absellipse(-.02,.36,.055,.11,0,Math.PI*2,true);s.holes.push(h);const h2=new T.Path();h2.absarc(-.08,.15,.03,0,Math.PI*2,true);s.holes.push(h2);
-   return slab(T,s,.03,.006,4);})();
+   return slab(T,s,.03,0,3);})();
   const arm=slab(T,roundRect(T,.06,.5,.025),.035,.008);
   const axle=new T.CylinderGeometry(.012,.012,.5,6);
   return [
