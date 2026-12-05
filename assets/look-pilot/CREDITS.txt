@@ -7,3 +7,8 @@ shrine/ (the Moon Temple rebuilt in the Moorish revival style, eden-look-shrine.
   floor_col.jpg, floor_nor.jpg    Poly Haven "Floor Pattern 01" (polyhaven.com/a/floor_pattern_01)
   marble_col.jpg                  ambientCG "Marble012" (ambientcg.com/a/Marble012)
   Zellige tiles, lattice, painted dome, backdrop and plaques are drawn in code (canvas), no outside images.
+
+rooms/ (the furnished landmark rooms, eden-look-rooms.js), all CC0, resized to 512 px:
+  plaster_col.jpg, plaster_nor.jpg  Poly Haven "White Plaster 02" (polyhaven.com/a/white_plaster_02)
+  tiles_col.jpg                     Poly Haven "Interior Tiles" (polyhaven.com/a/interior_tiles)
+  Wood grain, velvet, signs, banners, posters and the Chronicle placards are drawn in code (canvas), no outside images.

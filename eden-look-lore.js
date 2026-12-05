@@ -101,7 +101,9 @@
   function free(x,z,m=.75){for(const w of walls())if((w[4]??9)>.3&&Math.abs(x-w[0])<w[2]/2+m&&Math.abs(z-w[1])<w[3]/2+m)return false;return true;}
   const floor=(x,z)=>{const f=window.GardenCharacterMotion?.ground?.(x,z,1.2);return Number.isFinite(f)?f:0;};
   function pick(s,list){for(const [lx,lz] of list){const x=s.x+lx,z=s.z+lz;if(free(x,z))return [x,floor(x,z),z];}return null;}
-  function lectern(x,y,z,face,title,fair){const l=new T.Group();l.position.set(x,y,z);l.rotation.y=face;G.add(l);
+  // lecterns go in their own group, merged at the end: iron and brass become one draw each for all 39 stands
+  const stands=new T.Group();stands.name='Look lore stands';G.add(stands);
+  function lectern(x,y,z,face,title,fair){const l=new T.Group();l.position.set(x,y,z);l.rotation.y=face;stands.add(l);
    const post=new T.Mesh(new T.CylinderGeometry(.05,.07,1.0,8),iron);post.position.y=.5;l.add(post);const foot=new T.Mesh(new T.CylinderGeometry(.22,.26,.06,12),iron);foot.position.y=.03;l.add(foot);
    const top=new T.Mesh(new T.BoxGeometry(.58,.04,.4),brass);top.position.set(0,1.04,0);top.rotation.x=.55;l.add(top);
    const face_=new T.Mesh(new T.PlaneGeometry(.52,.34),M({map:plaqueTex(title,fair),roughness:.6,emissive:0xffffff,emissiveIntensity:.08}));face_.position.set(0,1.06+.022*Math.cos(.55),.022*Math.sin(.55));face_.rotation.x=-1.02;l.add(face_);
@@ -133,6 +135,7 @@
    else st.skipped.push(s.id+':relic');
    st.placed[s.id]=out;}
   G.traverse(o=>{if(o.isMesh&&o.material?.map)o.raycast=()=>{};});
+  window.mergeStatic?.(T,stands);
   st.ready=true;
  }catch(e){st.errors.push(String(e?.stack||e).slice(0,300));console.warn('look lore',e);}})();
 })();

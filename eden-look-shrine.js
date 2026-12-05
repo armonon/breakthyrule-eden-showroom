@@ -281,7 +281,7 @@
    {const rows=[2.6,1.6,.6,-.4,-1.4,-2.4],xs=[];for(let i=0;i<7;i++){xs.push(1.0+i*.6);xs.push(-1.0-i*.6);}
     const n=rows.length*xs.length,o=new T.Object3D();
     if(LM){// shaped seats: velvet cushion and back, cast-iron scrolled standards, wooden arms (one draw per material)
-     for(const {geo,mat:m} of LM.seat(T,LMM)){const im=new T.InstancedMesh(geo,m,n);let k=0;for(const z of rows)for(const x of xs){o.position.set(x,.055,z);o.updateMatrix();im.setMatrixAt(k++,o.matrix);}im.name='Look shrine seats';im.castShadow=im.receiveShadow=true;G.add(im);}}
+     for(const {geo,mat:m} of LM.seat(T,LMM)){const im=new T.InstancedMesh(geo,m,n);let k=0;for(const z of rows)for(const x of xs){o.position.set(x,.055,z);o.updateMatrix();im.setMatrixAt(k++,o.matrix);}im.name='Look shrine seats';im.castShadow=false;im.receiveShadow=true;G.add(im);}}
     else{const seat=new T.InstancedMesh(new T.BoxGeometry(.5,.12,.48),mat.velvet,n),back=new T.InstancedMesh(new T.BoxGeometry(.5,.62,.1),mat.velvet,n),leg=new T.InstancedMesh(new T.BoxGeometry(.46,.36,.06),mat.iron,n);
      let k=0;for(const z of rows)for(const x of xs){o.position.set(x,.45,z);o.updateMatrix();seat.setMatrixAt(k,o.matrix);o.position.set(x,.72,z+.25);o.rotation.x=-.12;o.updateMatrix();back.setMatrixAt(k,o.matrix);o.rotation.x=0;o.position.set(x,.2,z);o.updateMatrix();leg.setMatrixAt(k,o.matrix);k++;}
      for(const im of [seat,back,leg]){im.name='Look shrine seats';G.add(im);}}
@@ -335,7 +335,7 @@
      if(i%2===0){const s=put(new T.CylinderGeometry(.008,.008,.5,3),mat.glass,Math.cos(a)*r,y-.25,Math.sin(a)*r,0,chand);s.raycast=()=>{};}}}
    put(lathe([[.02,-.6],[.3,-.45],[.5,-.2],[.55,0]],1,1,16),mat.gold,0,0,0,0,chand);}
    const light=new T.PointLight(0xffc68a,0,15,1.8);light.position.set(0,5.2,.4);G.add(light);
-   const fill=new T.PointLight(0xffb070,0,9,2);fill.position.set(0,2.4,6);G.add(fill);
+   const fill={intensity:0};// the fill light went in the performance pass (each light costs every lit shader)
 
    // ---- the readables and the tokens
    st.step='lore';

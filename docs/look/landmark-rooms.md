@@ -51,8 +51,16 @@ Upgrades from procedural boxes to real models. **Done (December 2026):** all six
 
 **All landmarks furnished (December 2026):** `eden-look-rooms.js` builds every model in the tables below by hand (procedural
 three.js) and places it at run time. Generated models (Poly Haven or Modly) can still replace any of them later; the tables
-stay the list of what each room holds. Not yet built: the Hotel's grand staircase balustrade, the Playhouse's under-stage
-machinery, the Palace of Mirrors' delayed-reflection shader (the mirrors are plain silvered metal for now).
+stay the list of what each room holds. Not yet built: the Playhouse's under-stage machinery, the Palace of Mirrors'
+delayed-reflection shader (the mirrors are plain silvered metal for now).
+
+**From the fairs PDF, and two storeys (December 2026):** `eden-look-exhibits.js` adds each fair's scale model in a glass
+case, a Chronicle placard (then and now), banners and placards with the PDF's place names, and fair pieces: a balloon over
+the Hotel (Portland's Lakeview Terrace), festoon lights, roof trusses in the Campanile, the icicle fountain (New Orleans), a
+tea house and aquarium (Omaha), an arcade (San Diego), a lagoon (San Francisco), a lattice tower and monument (St. Louis).
+Five rooms have a walkable gallery with a stair: Hotel (grand stair, balustrade and newels), Palace of Mirrors (projection
+booth), First Cathedral, Campanile (U-shaped, as the Main Building's galleries; the spiral stair is gone) and Organ Tower
+(organ loft). Only New Orleans clearly documents galleries; the others are in the spirit of their halls.
 
 ## The Observatory · New York, 1853–54 (Crystal Palace, Exhibition of the Industry of All Nations)
 Rooms: the **Instrument Room** under the dome; the **Keeper's Study**; a **Glass Gallery** of crystal-palace

@@ -52,6 +52,20 @@
    beam:new T.MeshBasicMaterial({color:0xfff1c8,transparent:true,opacity:.09,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,alphaTest:1e-4,name:'room projector beam'}),
    glassG:new T.MeshStandardMaterial({color:0x6fa58c,roughness:.1,transparent:true,opacity:.55,alphaTest:1e-4,name:'room green glass'}),
    smoke:new T.MeshStandardMaterial({color:0x4a4a44,roughness:.1,metalness:.3,transparent:true,opacity:.45,side:T.DoubleSide,alphaTest:1e-4,name:'room smoked glass'})};
+  // realism: a wood-grain map (seeded, so every visit draws the same grain) and the Poly Haven plaster and tile maps;
+  // userData.world = repeats per metre, laid in world space by worldUV() before the still parts merge
+  let seed=11;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  const grain=tex(T,512,512,(g,w)=>{g.fillStyle='#f4f4f4';g.fillRect(0,0,w,w);
+   for(let i=0;i<240;i++){const y=rnd()*w,a=.04+rnd()*.15,ph=rnd()*6.3,amp=1+rnd()*5;g.strokeStyle=`rgba(70,44,20,${a.toFixed(3)})`;g.lineWidth=.6+rnd()*2.6;g.beginPath();for(let x=0;x<=w;x+=16)g.lineTo(x,y+Math.sin(x/w*PI*4+ph)*amp);g.stroke();}
+   for(let i=0;i<6;i++){const x=rnd()*w,y=rnd()*w;for(let j=1;j<6;j++){g.strokeStyle=`rgba(60,36,16,${(.25-j*.035).toFixed(3)})`;g.lineWidth=1.2;g.beginPath();g.ellipse(x,y,j*8,j*2.6,0,0,7);g.stroke();}}});
+  grain.wrapS=grain.wrapT=T.RepeatWrapping;grain.userData.world=1.1;
+  const ld=new T.TextureLoader(),img=(f,srgb,per)=>{const t=ld.load('/assets/look-pilot/rooms/'+f);if(srgb)t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;t.userData.world=per;return t;};
+  const plCol=img('plaster_col.jpg',true,.45),plNor=img('plaster_nor.jpg',false,.45),tiles=img('tiles_col.jpg',true,1.6);
+  const woody=(mt,nm)=>{const c=mt.clone();c.map=grain;c.name=nm;return c;};
+  Object.assign(MM,{wood:woody(base.wood,'room wood'),darkwood:woody(base.darkwood,'room dark wood'),oak:woody(MM.oak,'room oak'),redwood:woody(MM.redwood,'room redwood')});
+  MM.plaster.map=plCol;MM.plaster.normalMap=plNor;MM.plaster.normalScale=new T.Vector2(.7,.7);
+  MM.stone.map=plCol;MM.stone.normalMap=plNor;MM.stone.normalScale=new T.Vector2(.5,.5);
+  MM.kerb=new T.MeshStandardMaterial({map:tiles,color:0xd8d2c4,roughness:.5,alphaTest:1e-4,name:'room tiled kerb'});
   return MM;}
  const decalMat=(T,t,glow=0)=>new T.MeshStandardMaterial({map:t,roughness:.8,emissive:glow?0xffffff:0,emissiveMap:glow?t:null,emissiveIntensity:glow,alphaTest:1e-4,side:T.DoubleSide});
  const label=(T,txt,{w=512,h=128,bg='#2b2118',fg='#e9d4a0',font='bold 54px Georgia'}={})=>tex(T,w,h,(g)=>{g.fillStyle=bg;g.fillRect(0,0,w,h);g.strokeStyle=fg;g.lineWidth=6;g.strokeRect(8,8,w-16,h-16);g.fillStyle=fg;g.font=font;g.textAlign='center';g.textBaseline='middle';g.fillText(txt,w/2,h/2+3);});
@@ -271,108 +285,244 @@
  // ================= ROOMS =================
  // at: back | front | left | right | side (left or right) | wall (back, left, right) | middle; w,d: footprint (before turning);
  // solid: collision height (0 = walk through); y: lift (for wall-hung things); grid: rows of instanced copies.
- const ROOMS=(T,m)=>{const R={
-  observatory:[{id:'armillary',make:()=>MOD.armillary(T,m),w:1.6,d:1.6,at:'middle',solid:1.2,near:[0,4]},
+ // Each room: a list of items. Placement: at = back | front | left | right | side | wall | middle; w,d footprint; solid =
+ // collision height (0 walk through); hang = on a wall at height y; upper = on the gallery (second storey); fixed(D) = exact
+ // spots from the room's inner size D={iw,id,h,top}; h = how tall it stands (kept out from under galleries when too tall).
+ // Wording on banners, placards and Chronicle placards follows The Daily Apple's Exposition Chronicle (the fairs PDF).
+ const ROOMS=(T,m)=>{const X=window.edenLookModels;
+  const banner=(id,text,sub,at='wall',o={})=>({id,make:()=>X.banner(T,m,{text,sub,...o}),w:1.4,d:.12,at,y:o.y??4.4,h:4.4,hang:true,solid:0,side:true,...o.it});
+  const placard=(id,text,sub,at='wall',o={})=>({id,make:()=>X.placard(T,m,{text,sub,w:o.w||1.8,h:o.h||.5}),w:(o.w||1.8)+.2,d:.1,at,y:o.y??2.3,h:2.6,hang:true,solid:0,...o.it});
+  const chron=(id,kind,title,caption,at='middle',near)=>({id,make:()=>X.chronicle(T,m,{kind,title,caption}),w:.95,d:.6,at,near,solid:0,h:1.9});
+  const model=(id,kind,label,at='middle',near)=>({id,make:()=>X.scaleModel(T,m,{kind,label}),w:1.7,d:1.2,at,near,solid:1,h:1.6});
+  const poster=(id,title,sub,kind,bg,at='wall')=>({id,make:()=>X.poster(T,m,{title,sub,kind,bg}),w:1,d:.1,at,y:1.9,h:2.6,hang:true,solid:0});
+  const trusses=(n)=>({id:'trusses',fixed:D=>{const a=[];for(let i=0;i<n;i++)a.push({x:0,y:D.h-2.6,z:-D.id+1.5+i*(2*D.id-3)/(n-1),ry:0,make:()=>X.truss(T,m,{span:2*D.iw+.2,rise:1.6})});return a;}});
+  const R={
+  observatory:[
+   model('crystal','crystal','The Crystal Palace, 1853','middle',[3.5,-3]),
+   chron('chron','crystal','The Crystal Palace, New York','Reservoir Square, now Bryant Park. The Crystal Palace no longer stands.','middle',[-3.5,3.5]),
+   banner('banner','Exhibition of the Industry of All Nations','New York, 1853–54','back'),
+   placard('square','Reservoir Square','now Bryant Park','side'),
+   {id:'vitrine1',make:()=>X.vitrine(T,m),w:1.4,d:.7,at:'wall',solid:1.35},{id:'vitrine2',make:()=>X.vitrine(T,m),w:1.4,d:.7,at:'wall',solid:1.35},
+   {id:'armillary',make:()=>MOD.armillary(T,m),w:1.6,d:1.6,at:'middle',solid:1.2,near:[0,4]},
    {id:'telescope',make:()=>MOD.telescope(T,m),w:1.4,d:2.4,at:'middle',solid:1.2,near:[-4,-3]},
    {id:'desk',make:()=>MOD.desk(T,m,{}),w:1.6,d:1.6,at:'side',solid:.8},
    {id:'chartcabinet',make:()=>MOD.cabinet(T,m,{w:1.1,h:1.25,d:.55}),w:1.1,d:.6,at:'wall',solid:1.3},
-   {id:'mapchest',make:()=>MOD.cabinet(T,m,{w:1.3,h:.8,d:.8}),w:1.3,d:.8,at:'wall',solid:.85},
-   {id:'fragment',make:()=>MOD.fragment(T,m),w:1.6,d:.6,at:'wall',solid:3},
-   {id:'fragment2',make:()=>MOD.fragment(T,m),w:1.6,d:.6,at:'wall',solid:3}],
-  playhouse:[{id:'stage',make:()=>MOD.stage(T,m,{w:5.4,d:2.6}),w:5.4,d:2.6,at:'back',solid:.6,lane:false},
-   {id:'seats',grid:{make:'seat',mat:m.blue,cols:10,rows:6,dx:.6,dz:1.0,aisle:2},w:7,d:6,at:'middle',near:[0,1],solid:0},
+   {id:'fragment',make:()=>MOD.fragment(T,m),w:1.6,d:.6,at:'wall',solid:3},{id:'fragment2',make:()=>MOD.fragment(T,m),w:1.6,d:.6,at:'wall',solid:3}],
+  playhouse:[
+   {id:'stage',make:()=>MOD.stage(T,m,{w:5.4,d:2.6,title:'MIDWAY PLAISANCE · CHICAGO 1893'}),w:5.4,d:2.6,at:'back',solid:.6,lane:false},
+   {id:'statue',make:()=>X.fairStatue(T,m),w:1.2,d:1.2,at:'middle',near:[-5,-4],solid:3.4,h:3.6},
+   model('court','court','The Court of Honor, 1893','middle',[5,-4]),
+   chron('chron','court','World’s Columbian Exposition, 1893','The Court of Honor: a water axis between facing palaces. The Palace of Fine Arts survives, altered, as a museum of science.','front'),
+   banner('banner1','Court of Honor','Jackson Park','side'),banner('banner2','Midway Plaisance','Chicago, 1893','side'),
+   poster('poster','Midway Plaisance','World’s Columbian Exposition','court','#5a1a1e'),
+   {id:'seats',grid:{make:'seat',mat:m.blue,cols:10,rows:5,dx:.6,dz:1.0,aisle:2},w:7,d:5,at:'middle',near:[0,1.5],solid:0},
    {id:'barker',make:()=>MOD.barker(T,m),w:1.2,d:1.2,at:'front',solid:1.1},
    {id:'ticketbox',make:()=>MOD.ticketBox(T,m,{text:'ADMIT ONE'}),w:1.1,d:1,at:'front',solid:2.2}],
-  hotel:[{id:'frontdesk',make:()=>MOD.frontDesk(T,m),w:3.2,d:1.8,at:'back',solid:1.15},
+  hotel:[
+   {id:'gallery',gallery:{side:'back',depth:5,top:3.4,stair:{center:true,width:2.6}}},
+   {id:'balloon',fixed:D=>[{x:-D.iw*.45,y:D.h-.6,z:D.id*.25,ry:0,make:()=>X.balloon(T,m)}]},
+   placard('terrace','Lakeview Terrace','over Guild’s Lake','back',{it:{upper:true},y:1.6}),
+   {id:'bed',make:()=>MOD.bed(T,m),w:1.5,d:2.1,at:'back',solid:0,upper:true},{id:'washstand',make:()=>MOD.washstand(T,m),w:.9,d:.5,at:'back',solid:0,upper:true},
+   {id:'wardrobe',make:()=>MOD.cabinet(T,m,{w:1.2,h:2.1,d:.6,kind:'wardrobe'}),w:1.3,d:.65,at:'back',solid:0,upper:true},
+   {id:'armchairU',make:()=>MOD.armchair(T,m,{mat:m.blue}),w:.8,d:.8,at:'back',solid:0,upper:true},
+   {id:'frontdesk',make:()=>MOD.frontDesk(T,m),w:3.2,d:1.8,at:'side',solid:1.15,h:2.5},
+   model('gate','gate','The Colonnade Entrance, 1905','middle',[4.5,4]),
+   chron('chron','gate','Lewis and Clark Exposition, Portland 1905','The Grand Stairway, and Lakeview Terrace lit at night over Guild’s Lake. The lake was filled in.','front'),
+   poster('chutes','Shooting the Chutes','Lewis and Clark Exposition','geyser','#1f4a5a'),poster('japan','Fair Japan','On the Trail','bandstand','#5a2a1a'),
    {id:'trolley',make:()=>MOD.trolley(T,m),w:1.2,d:.7,at:'front',solid:1},
    {id:'armchair1',make:()=>MOD.armchair(T,m),w:.8,d:.8,at:'side',solid:.5},{id:'armchair2',make:()=>MOD.armchair(T,m),w:.8,d:.8,at:'side',solid:.5},
-   {id:'armchair3',make:()=>MOD.armchair(T,m),w:.8,d:.8,at:'side',solid:.5},{id:'armchair4',make:()=>MOD.armchair(T,m),w:.8,d:.8,at:'side',solid:.5},
-   {id:'palm1',make:()=>MOD.palm(T,m),w:.8,d:.8,at:'front',solid:.6},{id:'palm2',make:()=>MOD.palm(T,m),w:.8,d:.8,at:'back',solid:.6},
-   {id:'bed',make:()=>MOD.bed(T,m),w:1.5,d:2.1,at:'wall',solid:.6},{id:'washstand',make:()=>MOD.washstand(T,m),w:.9,d:.5,at:'wall',solid:.85},
-   {id:'wardrobe',make:()=>MOD.cabinet(T,m,{w:1.2,h:2.1,d:.6,kind:'wardrobe'}),w:1.3,d:.65,at:'wall',solid:2.2}],
-  gardens:[{id:'geyser',make:()=>MOD.geyser(T,m),w:2.5,d:2.5,at:'middle',solid:.45},
-   ...[0,1,2,3,4,5].map(i=>({id:'urn'+i,make:()=>MOD.urn(T,m),w:.6,d:.6,at:i%2?'left':'right',solid:1.6})),
-   ...[0,1,2,3].map(i=>({id:'bench'+i,make:()=>MOD.bench(T,m),w:1.7,d:.6,at:i<2?'back':'side',solid:.45})),
+   {id:'palm1',make:()=>MOD.palm(T,m),w:.8,d:.8,at:'front',solid:.6},{id:'palm2',make:()=>MOD.palm(T,m),w:.8,d:.8,at:'middle',near:[-2.5,-3],solid:.6}],
+  gardens:[
+   {id:'geyser',make:()=>MOD.geyser(T,m),w:2.5,d:2.5,at:'middle',solid:.45},
+   {id:'lights',festoon:D=>[[-D.iw,3.2,-D.id],[0,3.6,-D.id*.3],[D.iw,3.2,-D.id],[D.iw,3.2,D.id-1],[0,3.6,D.id*.3],[-D.iw,3.2,D.id-1],[-D.iw,3.2,-D.id]]},
+   model('geyserModel','geyser','Geyser Basin and Rainier Vista','middle',[-5,-3]),
+   chron('chron','geyser','Alaska-Yukon-Pacific Exposition, Seattle 1909','The Geyser Basin on the Rainier Vista axis; the Agriculture Building, illuminated at night. The basin survives as a fountain.','middle',[5,-3]),
+   placard('basin','Geyser Basin','Rainier Vista','wall',{y:2.0}),placard('agri','Agriculture Building','illuminated at night','wall',{y:2.0}),
+   ...[0,1,2,3].map(i=>({id:'urn'+i,make:()=>MOD.urn(T,m),w:.6,d:.6,at:i%2?'left':'right',solid:1.6})),
+   ...[0,1,2].map(i=>({id:'bench'+i,make:()=>MOD.bench(T,m),w:1.7,d:.6,at:i<1?'back':'side',solid:.45})),
    {id:'fairgoer1',make:()=>MOD.figure(T,m,{dress:true,hat:'bonnet',pose:'stand'}),w:.6,d:.6,at:'middle',near:[-3,2],solid:1.8},
    {id:'fairgoer2',make:()=>MOD.figure(T,m,{dress:false,hat:'top',pose:'point'}),w:.6,d:.6,at:'middle',near:[3,2],solid:1.8},
    {id:'fairgoer3',make:()=>MOD.figure(T,m,{dress:true,hat:'none',pose:'wave'}),w:.6,d:.6,at:'middle',near:[0,-3],solid:1.8}],
-  girard:[{id:'fountain',make:()=>MOD.tiledFountain(T,m),w:3.2,d:3.2,at:'middle',solid:.55},
-   {id:'stall1',make:()=>MOD.stall(T,m,{sign:'CURIOS',color:'#1f4f8c'}),w:2.1,d:1.4,at:'back',solid:.9},
-   {id:'stall2',make:()=>MOD.stall(T,m,{sign:'OLIVES · FIGS',color:'#d9a62c'}),w:2.1,d:1.4,at:'wall',solid:.9},
-   {id:'stall3',make:()=>MOD.stall(T,m,{sign:'POSTCARDS',color:'#a82a22'}),w:2.1,d:1.4,at:'side',solid:.9},
+  girard:[
+   {id:'arcade',make:()=>X.arcade(T,m,{n:2,span:1.9,h:3.2}),w:4.1,d:.5,at:'wall',solid:0,inset:.05,lane:false,h:3.3},
+   {id:'fountain',make:()=>MOD.tiledFountain(T,m),w:3.2,d:3.2,at:'middle',solid:.55},
+   {id:'lights',festoon:D=>[[-D.iw,3.4,0],[-D.iw*.3,3.8,-D.id*.6],[D.iw*.3,3.8,-D.id*.6],[D.iw,3.4,0]]},
+   model('quad','quadrangle','The California Quadrangle','middle',[5.5,1.5]),
+   chron('chron','quadrangle','Panama-California Exposition, San Diego 1915–16','The California Quadrangle and El Prado. For 1916 it was renamed the Panama-California International Exposition.','middle',[-5.5,1.5]),
+   placard('quadP','California Quadrangle','north-east entrance','side'),placard('westgate','West Gate','1916','side'),
+   {id:'stall1',make:()=>MOD.stall(T,m,{sign:'CURIOS',color:'#1f4f8c'}),w:2.1,d:1.4,at:'side',solid:.9},
+   {id:'stall2',make:()=>MOD.stall(T,m,{sign:'POSTCARDS',color:'#a82a22'}),w:2.1,d:1.4,at:'side',solid:.9},
    {id:'gatedesk',make:()=>MOD.desk(T,m,{w:1.3,book:true,lamp:true}),w:1.4,d:1.5,at:'front',solid:.8},
    {id:'turnstile',make:()=>MOD.turnstile(T,m),w:1.2,d:1.2,at:'front',solid:1},
-   ...[0,1,2,3,4,5].map(i=>({id:'lantern'+i,make:()=>MOD.lantern(T,m),w:.3,d:.5,at:['left','right','back'][i%3],y:2.4,solid:0,hang:true}))],
-  latheatre:[...[0,1,2,3,4,5,6,7,8,9].map(i=>({id:'mirror'+i,make:()=>MOD.mirror(T,m),w:1.3,d:.25,at:i%2?'left':'right',solid:3})),
-   {id:'projector',make:()=>MOD.projector(T,m),w:.8,d:.9,at:'front',solid:1.3,face:'in'},
+   ...[0,1,2,3].map(i=>({id:'lantern'+i,make:()=>MOD.lantern(T,m),w:.3,d:.5,at:['left','right'][i%2],y:2.6,solid:0,hang:true}))],
+  latheatre:[
+   {id:'gallery',gallery:{side:'front',depth:3.2,top:3.4,stair:{width:1.3}}},
+   {id:'projector',make:()=>MOD.projector(T,m),w:.8,d:.9,at:'front',solid:0,upper:true,face:'in'},
+   placard('booth','Projection Booth','','front',{it:{upper:true},y:1.7,w:1.4}),
+   {id:'lagoon',water:true,w:5,d:3,at:'middle',near:[0,-4],solid:0},
+   ...[0,1,2,3,4,5,6,7].map(i=>({id:'mirror'+i,make:()=>MOD.mirror(T,m),w:1.3,d:.25,at:i%2?'left':'right',solid:3,h:3.2})),
+   model('rotunda','rotunda','The Palace of Fine Arts, 1915','middle',[3,1]),
+   chron('chron','rotunda','Panama-Pacific Exposition, San Francisco 1915','The Palace of Fine Arts beside its lagoon: rotunda and colonnades. Substantially reconstructed.','middle',[-3,1]),
+   placard('pfa','Palace of Fine Arts','rotunda, colonnades and lagoon','back'),
    {id:'weeper1',make:()=>MOD.figure(T,m,{dress:true,hat:'veil',pose:'weep'}),w:.7,d:.7,at:'back',solid:1.8},
    {id:'weeper2',make:()=>MOD.figure(T,m,{dress:true,hat:'veil',pose:'weep'}),w:.7,d:.7,at:'back',solid:1.8},
-   {id:'ropes',rope:6,w:5,d:.4,at:'middle',near:[0,-2],solid:0}],
-  stjames:[{id:'pews',grid:{make:'pew',cols:2,rows:4,dx:3.4,dz:1.15},w:6.2,d:4.5,at:'middle',near:[0,2.5],solid:0,pewWalls:true},
+   {id:'ropes',rope:6,w:5,d:.4,at:'middle',near:[0,-1.2],solid:0}],
+  stjames:[
+   {id:'pews',grid:{make:'pew',cols:2,rows:4,dx:3.4,dz:1.15},w:6.2,d:4.5,at:'middle',near:[0,2.5],solid:0,pewWalls:true},
+   model('bandstand','bandstand','The Marble Bandstand, 1910','middle',[4,-4]),
+   chron('chron','bandstand','Appalachian Exposition, Knoxville 1910','Chilhowee Park and its lake. The marble bandstand remains.','middle',[-4,-4]),
+   banner('banner','Appalachian Exposition','Knoxville, 1910','side'),placard('park','Chilhowee Park','the marble bandstand remains','side'),
    {id:'bible',make:()=>MOD.bibleStand(T,m),w:.7,d:.7,at:'back',solid:1.1},
    {id:'bell',make:()=>MOD.bellFrame(T,m,{n:1,r:.5}),w:1.6,d:1.2,at:'wall',solid:2.4},
    {id:'arch',make:()=>MOD.weddingArch(T,m),w:2.1,d:.5,at:'back',solid:0},
-   {id:'wardrobe',make:()=>MOD.cabinet(T,m,{w:1.1,h:2,d:.6,kind:'wardrobe',wood:m.redwood}),w:1.2,d:.65,at:'side',solid:2.1},
-   {id:'register',make:()=>MOD.desk(T,m,{w:1.1,lamp:false,wood:m.redwood}),w:1.2,d:1.5,at:'side',solid:.8}],
-  vibiana:[{id:'stalls',grid:{make:'choir',cols:4,rows:1,dx:1.9,dz:1},w:7.7,d:1,at:'left',solid:2.1,inset:.4},
-   {id:'stalls2',grid:{make:'choir',cols:4,rows:1,dx:1.9,dz:1},w:7.7,d:1,at:'right',solid:2.1,inset:.4},
-   {id:'hymn1',make:()=>MOD.hymnBoard(T,m),w:.9,d:.4,at:'back',solid:0},{id:'hymn2',make:()=>MOD.hymnBoard(T,m,{nums:['1853','1893','1901','8']}),w:.9,d:.4,at:'back',solid:0},
-   {id:'cornerstone',make:()=>MOD.cornerstone(T,m),w:1,d:.7,at:'middle',near:[0,-3],solid:.6},
-   {id:'engine',make:()=>MOD.engine(T,m),w:2.5,d:1.3,at:'middle',near:[0,4],solid:1.5},
-   ...[0,1,2,3,4,5].map(i=>({id:'candle'+i,make:()=>MOD.candleStand(T,m),w:.45,d:.45,at:i<2?'back':'middle',near:[i%2?2.2:-2.2,-5+i*1.6],solid:0}))],
-  methodist:[{id:'stair',stair:true,w:4.2,d:4.2,at:'back',solid:0,inset:.4,lane:true},
-   ...[0,1,2,3,4,5].map(i=>({id:'palm'+i,make:()=>MOD.palm(T,m,{tub:true}),w:.8,d:.8,at:i<3?'left':'right',solid:.6})),
-   ...[0,1,2,3].map(i=>({id:'bale'+i,make:()=>MOD.bale(T,m),w:.8,d:1.3,at:'side',solid:1})),
-   {id:'bells',make:()=>MOD.bellFrame(T,m,{n:3}),w:2.6,d:1.2,at:'onstair',solid:0}],
-  immanuel:[{id:'switchboard',make:()=>MOD.switchboard(T,m),w:3.3,d:.8,at:'back',solid:2.3},
+   {id:'wardrobe',make:()=>MOD.cabinet(T,m,{w:1.1,h:2,d:.6,kind:'wardrobe',wood:m.redwood}),w:1.2,d:.65,at:'side',solid:2.1}],
+  vibiana:[
+   {id:'gallery',gallery:{side:'back',depth:3.2,top:3.6,stair:{width:1.3}}},
+   {id:'hymn1',make:()=>MOD.hymnBoard(T,m),w:.9,d:.4,at:'back',solid:0,upper:true},{id:'hymn2',make:()=>MOD.hymnBoard(T,m,{nums:['1853','1893','1901','8']}),w:.9,d:.4,at:'back',solid:0,upper:true},
+   {id:'candleU1',make:()=>MOD.candleStand(T,m),w:.45,d:.45,at:'back',solid:0,upper:true},{id:'candleU2',make:()=>MOD.candleStand(T,m),w:.45,d:.45,at:'back',solid:0,upper:true},
+   banner('motto','Then is not always now','The Exposition Chronicle','back',{it:{upper:true},y:3.2}),
+   {id:'stalls',grid:{make:'choir',cols:3,rows:1,dx:1.9,dz:1},w:5.8,d:1,at:'left',solid:2.1,inset:.4},
+   {id:'stalls2',grid:{make:'choir',cols:3,rows:1,dx:1.9,dz:1},w:5.8,d:1,at:'right',solid:2.1,inset:.4},
+   model('memorial','memorial','Memorial Hall, Fairmount Park','middle',[3.5,2.5]),
+   chron('chron','memorial','Centennial International Exhibition, Philadelphia 1876','Memorial Hall: a dome, arched openings and a parapet. It still stands in West Fairmount Park.','middle',[-3.5,2.5]),
+   {id:'cornerstone',make:()=>MOD.cornerstone(T,m),w:1,d:.7,at:'middle',near:[0,5],solid:.6},
+   {id:'engine',make:()=>MOD.engine(T,m),w:2.5,d:1.3,at:'middle',near:[0,1],solid:1.5},
+   ...[0,1,2,3].map(i=>({id:'candle'+i,make:()=>MOD.candleStand(T,m),w:.45,d:.45,at:'middle',near:[i%2?2.2:-2.2,-1+i*1.6],solid:0}))],
+  methodist:[
+   {id:'gallery',gallery:{side:'U',depth:2.4,top:3.0,stair:{width:1.2}}},
+   trusses(5),
+   {id:'bells',make:()=>MOD.bellFrame(T,m,{n:3}),w:2.6,d:1.2,at:'back',solid:0,upper:true},
+   placard('galleries','North Aisle and Galleries','Main Building','side',{it:{upper:true},y:1.6}),
+   {id:'fountain',make:()=>X.icicleFountain(T,m),w:3,d:3,at:'middle',near:[0,1],solid:.5},
+   model('main','mainbuilding','The Main Building, 1884','middle',[-3.5,5.5]),
+   chron('chron','mainbuilding','World’s Industrial and Cotton Centennial, New Orleans 1884–85','The Main Building’s north aisle and galleries under an exposed roof; the icicle fountain. The grounds are now Audubon Park.','middle',[3.5,5.5]),
+   placard('oaks','Live Oak Avenue','','side'),placard('hort','Horticultural Hall','','side'),
+   ...[0,1,2,3].map(i=>({id:'palm'+i,make:()=>MOD.palm(T,m,{tub:true}),w:.8,d:.8,at:i<2?'left':'right',solid:.6})),
+   ...[0,1,2].map(i=>({id:'bale'+i,make:()=>MOD.bale(T,m),w:.8,d:1.3,at:'middle',near:[i-1,-4.5],solid:1}))],
+  immanuel:[
+   {id:'lights',festoon:D=>[[-D.iw,5,-D.id],[D.iw,5,-D.id*.4],[-D.iw,5,D.id*.2],[D.iw,5,D.id*.8]],sag:.6},
+   {id:'switchboard',make:()=>MOD.switchboard(T,m),w:3.3,d:.8,at:'back',solid:2.3},
    {id:'dynamo',make:()=>MOD.dynamo(T,m),w:2.3,d:1.3,at:'middle',solid:1.3},
    {id:'lens',make:()=>MOD.lens(T,m),w:1.2,d:1.2,at:'middle',near:[0,4],solid:2.8},
-   {id:'reel1',make:()=>MOD.reel(T,m),w:1,d:.6,at:'side',solid:.9},{id:'reel2',make:()=>MOD.reel(T,m),w:1,d:.6,at:'side',solid:.9},
-   {id:'chest',make:()=>MOD.toolChest(T,m),w:1,d:.5,at:'wall',solid:.65}],
-  baptist:[...[0,1,2].map(i=>({id:'burnt'+i,make:()=>MOD.stall(T,m,{sign:['THE STREETS OF CAIRO','CHUTE THE CHUTES','OLD PLANTATION'][i].slice(0,18),burnt:true}),w:2.1,d:1.4,at:i===1?'back':'side',solid:.9})),
-   {id:'easel',make:()=>MOD.easel(T,m,{picture:tex(T,512,384,(g,w,h)=>{g.fillStyle='#d8ccb0';g.fillRect(0,0,w,h);g.fillStyle='#5a4a38';g.fillRect(20,20,w-40,h-40);const sk=g.createLinearGradient(0,20,0,h*.5);sk.addColorStop(0,'#a89a80');sk.addColorStop(1,'#cfc3a6');g.fillStyle=sk;g.fillRect(24,24,w-48,h*.45);
-     g.fillStyle='#e6dcc4';for(let i=0;i<5;i++){g.fillRect(40+i*92,h*.3,70,h*.25);g.beginPath();g.arc(75+i*92,h*.3,30,PI,0);g.fill();}g.fillStyle='#7a6a54';g.fillRect(24,h*.62,w-48,h*.3);g.fillStyle='#3a3024';g.font='italic 18px Georgia';g.textAlign='center';g.fillText('The Grand Court, Omaha, 1898',w/2,h-28);})}),w:1,d:.9,at:'middle',near:[0,3],solid:0},
-   {id:'lagoon',ring:10,w:6,d:6,at:'middle',solid:0}],
-  christian:[{id:'pews',grid:{make:'pew',cols:2,rows:4,dx:3.4,dz:1.15,wood:m.oak},w:6.2,d:4.5,at:'middle',near:[0,2],solid:0,pewWalls:true},
+   model('nystate','nystate','The New York State Building','middle',[-4,-4]),
+   chron('chron','nystate','Pan-American Exposition, Buffalo 1901','The New York State Building, seen across the water. Now the Buffalo History Museum.','middle',[4,-4]),
+   banner('banner','Pan-American Exposition','Buffalo, 1901','side'),placard('nys','New York State Building','now the Buffalo History Museum','side'),
+   {id:'reel1',make:()=>MOD.reel(T,m),w:1,d:.6,at:'side',solid:.9},{id:'chest',make:()=>MOD.toolChest(T,m),w:1,d:.5,at:'wall',solid:.65}],
+  baptist:[
+   {id:'teahouse',make:()=>X.teahouse(T,m),w:2.7,d:2.6,at:'wall',solid:.5,h:3.2},
+   {id:'aquarium',make:()=>X.aquarium(T,m),w:3.8,d:.8,at:'side',solid:2,h:4.3},
+   {id:'lights',festoon:D=>[[-D.iw,4.2,-D.id],[D.iw,4.2,-D.id],[D.iw,4.2,D.id-1],[-D.iw,4.2,D.id-1],[-D.iw,4.2,-D.id]],sag:.5},
+   {id:'lagoon',ring:10,w:6,d:6,at:'middle',solid:0},
+   model('court','grandcourt','The Grand Court, Illuminated','middle',[-5,4]),
+   chron('chron','grandcourt','Trans-Mississippi Exposition, Omaha 1898','The Grand Court illuminated at night; fire on the Midway; the Japanese Tea Garden. The lagoon has vanished.','middle',[5,4]),
+   placard('fire','Fire on the Midway','','wall'),placard('tea','Japanese Tea Garden','','wall'),
+   ...[0,1].map(i=>({id:'burnt'+i,make:()=>MOD.stall(T,m,{sign:['MIDWAY BAZAAR','MIDWAY'][i],burnt:true}),w:2.1,d:1.4,at:'wall',solid:.9}))],
+  christian:[
+   {id:'pews',grid:{make:'pew',cols:2,rows:4,dx:3.4,dz:1.15,wood:m.oak},w:6.2,d:4.5,at:'middle',near:[0,2],solid:0,pewWalls:true},
+   model('parthenon','parthenon','The Parthenon, Centennial Park','middle',[4,-4.5]),
+   chron('chron','parthenon','Tennessee Centennial Exposition, Nashville 1897','The Parthenon in Centennial Park: the temporary fair building, rebuilt in permanent form.','middle',[-4,-4.5]),
+   placard('park','Centennial Park','','side'),banner('banner','Tennessee Centennial','Nashville, 1897','side'),
    {id:'bench',make:()=>MOD.glazierBench(T,m),w:2.1,d:1,at:'side',solid:.9},
    {id:'drum',make:()=>MOD.castDrum(T,m),w:.9,d:.9,at:'wall',solid:.7},{id:'frieze',make:()=>MOD.castFrieze(T,m),w:1.4,d:.4,at:'wall',solid:1},
-   {id:'head',make:()=>MOD.castHead(T,m),w:.45,d:.45,at:'wall',solid:1.4},{id:'drum2',make:()=>MOD.castDrum(T,m),w:.9,d:.9,at:'side',solid:.7},
-   {id:'moonpool',pool:true,w:2.4,d:2.4,at:'middle',near:[0,-3],solid:0}],
-  firstcong:[{id:'pipesL',pipes:{n:60},w:6,d:1.2,at:'back',solid:8,inset:.4},{id:'pipesR',pipes:{n:60},w:6,d:1.2,at:'back',solid:8,inset:.4},
-   {id:'console',make:()=>MOD.organConsole(T,m),w:2.8,d:1.6,at:'middle',near:[0,-3.5],solid:1.2},
-   {id:'stand',make:()=>MOD.musicStand(T,m,{score:tex(T,256,180,(g,w,h)=>{g.fillStyle='#ece2c8';g.fillRect(0,0,w,h);g.strokeStyle='#2a1e12';g.fillStyle='#2a1e12';g.font='bold 13px Georgia';g.textAlign='center';g.fillText('Cascade Hymn · for the opening of the Fair',w/2,18);
-     for(let s=0;s<4;s++){for(let l=0;l<5;l++){g.beginPath();g.moveTo(10,34+s*38+l*5);g.lineTo(w-10,34+s*38+l*5);g.stroke();}for(let n=0;n<14;n++){g.beginPath();g.ellipse(24+n*16,34+s*38+((n*s*3+n)%8)*2.5,3.5,2.6,-.4,0,7);g.fill();}}})}),w:.6,d:.6,at:'middle',near:[2.5,-1.5],solid:0},
-   {id:'cascade',cascade:true,w:3,d:4,at:'side',solid:0}],
+   {id:'head',make:()=>MOD.castHead(T,m),w:.45,d:.45,at:'wall',solid:1.4},
+   {id:'moonpool',pool:true,w:2.4,d:2.4,at:'middle',near:[0,-1.5],solid:0}],
+  firstcong:[
+   {id:'gallery',gallery:{side:'back',depth:3.8,top:3.6,stair:{width:1.3}}},
+   {id:'pipesL',pipes:{n:54},w:5.6,d:1.1,at:'back',solid:0,upper:true,inset:.1},{id:'pipesR',pipes:{n:54},w:5.6,d:1.1,at:'back',solid:0,upper:true,inset:.1},
+   {id:'console',make:()=>MOD.organConsole(T,m),w:2.8,d:1.6,at:'back',solid:0,upper:true,inset:1.4,lane:false},
+   {id:'stand',make:()=>MOD.musicStand(T,m,{score:tex(T,256,180,(g,w,h)=>{g.fillStyle='#ece2c8';g.fillRect(0,0,w,h);g.strokeStyle='#2a1e12';g.fillStyle='#2a1e12';g.font='bold 13px Georgia';g.textAlign='center';g.fillText('Cascade Hymn · Festival Hall, 1904',w/2,18);
+     for(let s=0;s<4;s++){for(let l=0;l<5;l++){g.beginPath();g.moveTo(10,34+s*38+l*5);g.lineTo(w-10,34+s*38+l*5);g.stroke();}for(let n=0;n<14;n++){g.beginPath();g.ellipse(24+n*16,34+s*38+((n*s*3+n)%8)*2.5,3.5,2.6,-.4,0,7);g.fill();}}})}),w:.6,d:.6,at:'middle',near:[2.5,1],solid:0},
+   {id:'cascade',cascade:true,w:3,d:4,at:'side',solid:0},
+   {id:'monument',make:()=>X.monument(T,m),w:1.5,d:1.5,at:'middle',near:[-3,3],solid:4.5,h:5},
+   {id:'tower',make:()=>X.lattice(T,m,{h:5.2}),w:.9,d:.9,at:'wall',solid:5.2,h:5.8},
+   model('festival','festival','Festival Hall and the Cascades','middle',[3,4]),
+   chron('chron','festival','Louisiana Purchase Exposition, St. Louis 1904','Festival Hall over its Cascades and the Grand Basin; the view from DeForest Tower. The Art Museum survives.','middle',[0,6]),
+   placard('fh','Festival Hall and Cascades','','side'),placard('basin','Grand Basin','','side')],
  };return R;};
+
+ // grain and plaster maps are laid in world space (box projection) on still parts before they merge, so the grain runs
+ // at one scale across a 16 m gallery and a 40 cm drawer alike; decals and canvas labels keep their own UVs.
+ function worldUV(T,root){root.updateMatrixWorld(true);const p=new T.Vector3(),n=new T.Vector3(),nm=new T.Matrix3();
+  root.traverse(o=>{if(!o.isMesh||o.isInstancedMesh)return;const s=o.material?.map?.userData?.world;if(!s||!o.geometry.attributes.normal)return;
+   const g=o.geometry.clone(),P=g.attributes.position,N=g.attributes.normal;let uv=g.attributes.uv;if(!uv){uv=new T.BufferAttribute(new Float32Array(P.count*2),2);g.setAttribute('uv',uv);}nm.getNormalMatrix(o.matrixWorld);
+   for(let i=0;i<P.count;i++){p.fromBufferAttribute(P,i).applyMatrix4(o.matrixWorld);n.fromBufferAttribute(N,i).applyMatrix3(nm);const ax=Math.abs(n.x),ay=Math.abs(n.y),az=Math.abs(n.z);
+    if(ax>=ay&&ax>=az)uv.setXY(i,p.z*s,p.y*s);else if(ay>=az)uv.setXY(i,p.x*s,p.z*s);else uv.setXY(i,p.x*s,p.y*s);}
+   uv.needsUpdate=true;o.geometry=g;});}
 
  (async function(){
   try{
    const S=await wait(()=>window.breakThyRuleShowroom?.garden?.()?.district&&window.breakThyRuleShowroom);
-   await wait(()=>window.edenLookModels&&window.THREE);
+   await wait(()=>window.edenLookModels?.gallery&&window.THREE);
    await wait(()=>window.edenLookLore?.state?.()?.ready||window.edenLookLore?.state?.()?.errors?.length||/[?&]lore=off\b/.test(location.search),700);
-   const T=window.THREE,district=S.garden().district,root=district.root,m=mats(T),LM=window.edenLookModels;
+   const T=window.THREE,district=S.garden().district,root=district.root,m=mats(T),LM=window.edenLookModels,X=LM,Y=new T.Vector3(0,1,0);
    const layout=district.layout||await fetch('/night-layout.json').then(r=>r.json());
    const walls=()=>district.walls;
    const spots=window.edenLookLore?.state?.()?.placed||{};
    const ground=(x,z)=>{const f=window.GardenCharacterMotion?.ground?.(x,z,1.2);return Number.isFinite(f)?f:0;};
-   const free=(x,z,mg)=>{for(const w of walls())if((w[4]??9)>.3&&Math.abs(x-w[0])<w[2]/2+mg&&Math.abs(z-w[1])<w[3]/2+mg)return false;return true;};
-   const ticks=[],rooms=[],lights=[0,1].map(()=>{const l=new T.PointLight(0xffc68a,0,14,1.6);l.name='Look room light';root.add(l);return l;});
+   // free of district walls taller than minTop (upstairs only the room's own walls and pillars count)
+   const free=(x,z,mg,minTop=.3)=>{for(const w of walls())if((w[4]??9)>minTop&&Math.abs(x-w[0])<w[2]/2+mg&&Math.abs(z-w[1])<w[3]/2+mg)return false;return true;};
+   const ticks=[],rooms=[];
+   // one warm light follows the player between rooms (it was two: every light costs every lit shader)
+   const light=new T.PointLight(0xffc68a,0,16,1.6);light.name='Look room light';root.add(light);
    const lamps=new Set([m.lamp]);
-   const R=ROOMS(T,m);st.step='build';
+   const R=ROOMS(T,m);st.step='build';st.galleries={};st.surfaces=0;
    for(const L of layout.landmarks){const items=R[L.id];if(!items)continue;
-    const hw=L.w/2,hd=L.d/2,rects=[],G=new T.Group();G.name='Look room: '+L.id;G.position.set(L.x,0,L.z);root.add(G);
+    const hw=L.w/2,hd=L.d/2,rects=[],hrects=[],urects=[],lows=[],ups=[],G=new T.Group();G.name='Look room: '+L.id;G.position.set(L.x,0,L.z);root.add(G);
     const still=new T.Group(),mov=new T.Group();G.add(still,mov);const placed=[];st.placed[L.id]=placed;
     const sp=Object.values(spots[L.id]||{}).filter(a=>Array.isArray(a)).map(a=>[a[0]-L.x,a[2]-L.z]);
-    // is a rectangle (local centre cx,cz, extents ex,ez) free to stand in?
-    const clear=(cx,cz,ex,ez,it)=>{if(Math.abs(cx)+ex/2>hw-.3||Math.abs(cz)+ez/2>hd-.3)return false;
-     for(const r of rects)if(Math.abs(cx-r[0])<(ex+r[2])/2+.3&&Math.abs(cz-r[1])<(ez+r[3])/2+.3)return false;
+    const wall=(x,z,ex,ez,top)=>{const e=[L.x+x,L.z+z,ex,ez,top];e.room=L.id;district.walls.push(e);st.walls++;};
+    const surface=(x0,x1,z0,z1,top,bottom)=>{district.surfaces.push({minX:L.x+x0,maxX:L.x+x1,minZ:L.z+z0,maxZ:L.z+z1,top,bottom,id:'room-'+L.id});st.surfaces++;};
+    const over=(a,b,mg=0)=>Math.abs(a[0]-b[0])<(a[2]+b[2])/2+mg&&Math.abs(a[1]-b[1])<(a[3]+b[3])/2+mg;
+    // the room's inner size: scan in from the outer edge until clear of the landmark's own walls
+    let iw=hw,id=hd;{const a=[],b=[];for(const f of [-.3,.3]){for(let u=hw;u>0;u-=.05)if(free(L.x+u,L.z+hd*f,0)&&free(L.x-u,L.z+hd*f,0)){a.push(u);break;}
+      const xs=hw*.5*(f<0?-1:1);for(let u=hd;u>0;u-=.05)if(free(L.x+xs,L.z+u,0)&&free(L.x+xs,L.z-u,0)){b.push(u);break;}}
+     if(a.length)iw=Math.max(hw-2,Math.min(...a)-.05);if(b.length)id=Math.max(hd-2,Math.min(...b)-.05);}
+    const D={iw,id,h:L.h,top:0};
+    // ---- second storey: a gallery on oak joists and turned columns, with a straight stair whose treads are walkable
+    const g0=items.find(i=>i.gallery);
+    if(g0){const gd=g0.gallery,top=gd.top,dp=gd.depth,sw=gd.stair?.width||1.3,U=gd.side==='U',sg=gd.side==='front'?1:-1,dir=-sg;D.top=top;
+     const N=Math.ceil(top/.283),rise=top/N,tread=.36,run=N*tread,edge=sg*(id-dp);
+     // the stair takes the first line clear of the lore lecterns and pillars (centre first for a grand stair, else a side wall)
+     const zF0=edge+dir*run,zMid=edge+dir*run/2,side0=U?-iw+dp+sw/2+.12:-iw+sw/2+.06;
+     const okX=x=>{for(const [lx,lz] of sp)if(Math.abs(lx-x)<sw/2+.9&&(lz-Math.min(edge,zF0+dir*1.4))*(lz-Math.max(edge,zF0+dir*1.4))<=0)return false;
+      for(let u=-sw/2;u<=sw/2;u+=.3)for(let v=0;v<=run+1.2;v+=.3)if(!free(L.x+x+u,L.z+edge+dir*v,.05))return false;return true;};
+     const sx=(gd.stair?.center?[0,2.4,-2.4,4.2,-4.2,side0,-side0]:[side0,-side0,side0+1,-side0-1]).find(okX)??side0,gap=[sx-sw/2-.06,sx+sw/2+.06];
+     const slab=(cx,cz,w,d,ry,open)=>{const o=X.gallery(T,m,{w,d,top,open});o.group.position.set(cx,0,cz);o.group.rotation.y=ry;still.add(o.group);
+      for(const [x,z] of o.cols){const v=new T.Vector3(x,0,z).applyAxisAngle(Y,ry);wall(cx+v.x,cz+v.z,.32,.32,top-.26);}
+      const turn=Math.abs(Math.sin(ry))>.5,r=[cx,cz,turn?d:w,turn?w:d];lows.push(r);ups.push(r);surface(cx-r[2]/2,cx+r[2]/2,cz-r[3]/2,cz+r[3]/2,top,top-.24);};
+     // rail segments along the open edge, in the slab's own x (a front gallery is turned round, so its x runs the other way)
+     const segs=(a,b,flip)=>{const g=flip?[-gap[1],-gap[0]]:gap,out=[];if(g[0]-a>.3)out.push(['front',a,g[0]]);if(b-g[1]>.3)out.push(['front',g[1],b]);return out;};
+     if(gd.side==='back')slab(0,-id+dp/2,2*iw,dp,0,segs(-iw,iw,false));
+     else if(gd.side==='front')slab(0,id-dp/2,2*iw,dp,PI,segs(-iw,iw,true));
+     else{slab(0,-id+dp/2,2*iw,dp,0,segs(-iw+dp,iw-dp,false));const len=2*id-dp,cz=dp/2;
+      slab(-iw+dp/2,cz,dp,len,0,['right']);slab(iw-dp/2,cz,dp,len,0,['left']);}
+     // the stair: masonry steps with oak treads and an iron handrail on its open side, rising toward the gallery edge
+     const k=kit(T,'gallery stair');
+     for(let i=1;i<=N;i++){const y=i*rise,z=edge+dir*(run-(i-.5)*tread);k.B(m.plaster,sx,y/2,z,sw,y,tread);k.B(m.oak,sx,y-.025,z+dir*.02,sw+.04,.05,tread+.04);surface(sx-sw/2,sx+sw/2,z-tread/2,z+tread/2,y,y-.12);}
+     const zFoot=edge+dir*run,zTop=edge,len=Math.hypot(run,top),ang=Math.atan2(top,run)*dir;
+     for(const s of (gd.stair?.center?[-1,1]:[sx<=0?1:-1])){const x=sx+s*(sw/2-.04),r=k.sub(x,top/2+.9,(zFoot+zTop)/2);r.rotation.x=ang;k.B(m.iron,0,0,0,.05,.05,len+.1,0,0,0,r);k.B(m.iron,0,-.45,0,.02,.02,len,0,0,0,r);
+      for(let i=1;i<=N;i+=2){const y=i*rise,z=edge+dir*(run-(i-.5)*tread);k.C(m.iron,x,y+.45,z,.012,.012,.9,4);}
+      k.C(m.darkwood,x,.55,zFoot-dir*.1,.07,.08,1.1,10);k.S(m.brass,x,1.14,zFoot-dir*.1,.07);}
+     still.add(k.g);
+     // under the high steps a low wall turns walkers on the floor away; on the treads it is below a step and does not block
+     const z3=edge+dir*(run-2*tread);wall(sx,(z3+zTop)/2,sw,Math.abs(z3-zTop),.7);
+     const sr=[sx,(zFoot+zTop)/2,sw+.3,run+.3];rects.push(sr,[sx,zFoot+dir*.6,sw,1.2]);hrects.push(sr);
+     urects.push([sx,edge-dir*.7,sw+.4,1.4]);// keep the stairhead clear upstairs
+     st.galleries[L.id]={top,depth:dp,side:gd.side,steps:N,stair:[+(L.x+sx).toFixed(2),+(L.z+zFoot).toFixed(2),+(L.z+zTop).toFixed(2)]};placed.push('gallery');}
+    // is a rectangle (local centre cx,cz, extents ex,ez) free? Floor items keep tall things out from under the gallery;
+    // upper items must sit wholly on a gallery; hung items only clash with other hung items.
+    const clear=(cx,cz,ex,ez,it)=>{const r=[cx,cz,ex,ez];if(Math.abs(cx)+ex/2>hw-.3||Math.abs(cz)+ez/2>hd-.3)return false;
+     const nxs=Math.max(1,Math.ceil(ex/.3)),nzs=Math.max(1,Math.ceil(ez/.3));
+     if(it.upper){if(!ups.some(u=>Math.abs(cx-u[0])+ex/2<=u[2]/2-.12&&Math.abs(cz-u[1])+ez/2<=u[3]/2-.12))return false;for(const q of urects)if(over(r,q,.25))return false;
+      for(let i=0;i<=nxs;i++)for(let j=0;j<=nzs;j++)if(!free(L.x+cx-ex/2+ex*i/nxs,L.z+cz-ez/2+ez*j/nzs,.06,D.top+.45))return false;return true;}
+     for(const q of (it.hang?hrects:rects))if(over(r,q,.3))return false;
+     const tall=it.hang?it.y+.2:(it.h??Math.max(it.solid||0,1.6));if(D.top&&tall>D.top-.35)for(const q of lows)if(over(r,q,.15))return false;
      for(const [sx,sz] of sp){const dx=Math.max(0,Math.abs(sx-cx)-ex/2),dz=Math.max(0,Math.abs(sz-cz)-ez/2);if(Math.hypot(dx,dz)<1.0)return false;}
      if(it.lane!==false){const nx=Math.max(0,Math.abs(cx)-ex/2),inLane=nx<1.7;if(inLane&&(cz+ez/2>hd-3.2||cz-ez/2<-hd+3.2))return false;}
-     const nxs=Math.max(1,Math.ceil(ex/.3)),nzs=Math.max(1,Math.ceil(ez/.3));
      for(let i=0;i<=nxs;i++)for(let j=0;j<=nzs;j++){const x=L.x+cx-ex/2+ex*i/nxs,z=L.z+cz-ez/2+ez*j/nzs;if(!free(x,z,.08)||ground(x,z)>.3)return false;}return true;};
     // candidate spots for a placement kind, best first: [x,z,ry]
-    function* cands(it){const step=.4,out=n=>{const a=[0];for(let k=1;k<=n;k++)a.push(k*step,-k*step);return a;};const i0=it.inset??.35;
-     const wallC=function*(side){for(let inset=i0;inset<3.2;inset+=.3){
+    function* cands(it){const step=.4,out=n=>{const a=[0];for(let k=1;k<=n;k++)a.push(k*step,-k*step);return a;};const i0=it.inset??.35,i1=it.upper?6.5:3.2;
+     const wallC=function*(side){for(let inset=i0;inset<i1;inset+=.3){
        if(side==='back')for(const u of out(Math.ceil(hw/step)))yield [u,-hd+inset+it.d/2,0];
        if(side==='front')for(const u of out(Math.ceil(hw/step)))yield [u,hd-inset-it.d/2,PI];
        if(side==='left')for(const u of out(Math.ceil(hd/step)))yield [-hw+inset+it.d/2,u,PI/2];
@@ -383,61 +533,58 @@
      const [nx,nz]=it.near||[0,0],pts=[];for(let x=-hw;x<=hw;x+=.4)for(let z=-hd;z<=hd;z+=.4)pts.push([x,z,Math.hypot(x-nx,z-nz)]);pts.sort((a,b)=>a[2]-b[2]);
      for(const [x,z] of pts)yield [x,z,it.face==='in'?PI:0];}
     function spot(it){for(const [x,z,ry] of cands(it)){const turn=Math.abs(Math.sin(ry))>.5,ex=turn?it.d:it.w,ez=turn?it.w:it.d;if(clear(x,z,ex,ez,it))return {x,z,ry,ex,ez};}return null;}
-    const wall=(x,z,ex,ez,top)=>{const e=[L.x+x,L.z+z,ex,ez,top];e.room=L.id;district.walls.push(e);st.walls++;};
-    for(const it of items){
-     if(it.at==='onstair'){const s=rooms.find(r=>r.id===L.id)?.stairTop;if(!s){st.skipped.push(L.id+':'+it.id);continue;}const o=it.make();const g=o.group||o;g.position.set(s.x,s.y,s.z);g.rotation.y=s.ry;(o.tick?mov:still).add(g);if(o.tick){live(g);ticks.push({L,f:o.tick});}placed.push(it.id);continue;}
-     const p=spot(it);if(!p){st.skipped.push(L.id+':'+it.id);continue;}rects.push([p.x,p.z,p.ex,p.ez]);placed.push(it.id);
-     const hold=new T.Group();hold.position.set(p.x,it.y||0,p.z);hold.rotation.y=p.ry;
+    for(const it of items){if(it.gallery)continue;
+     if(it.fixed){for(const f of it.fixed(D)){const o=f.make(),g=o.group||o;g.position.set(f.x,f.y,f.z);g.rotation.y=f.ry||0;if(o.tick){mov.add(g);live(g);ticks.push({L,f:o.tick});}else still.add(g);}placed.push(it.id);continue;}
+     if(it.festoon){const g=X.festoon(T,m,{pts:it.festoon(D),sag:it.sag??.4,per:it.per??10});mov.add(g);placed.push(it.id);continue;}
+     const p=spot(it);if(!p){st.skipped.push(L.id+':'+it.id);continue;}(it.upper?urects:it.hang?hrects:rects).push([p.x,p.z,p.ex,p.ez]);placed.push(it.id);
+     const y0=it.upper?D.top:0,hold=new T.Group();hold.position.set(p.x,y0+(it.y||0),p.z);hold.rotation.y=p.ry;
      if(it.make){const o=it.make(),g=o.group||o;hold.add(g);if(o.tick){mov.add(hold);live(hold);ticks.push({L,f:o.tick});}else still.add(hold);
       if(o.core)lamps.add(o.core.material);
-      if(it.hang){hold.position.y=it.y;// wall lanterns: push back against the wall
-       const back=new T.Vector3(0,0,-1).applyAxisAngle(new T.Vector3(0,1,0),p.ry);hold.position.addScaledVector(back,it.d/2-.05);}
-      if(it.solid)wall(p.x,p.z,p.ex*.9,p.ez*.9,it.solid);}
+      if(it.hang){// flat to the wall it hangs on
+       const back=new T.Vector3(0,0,-1).applyAxisAngle(Y,p.ry);hold.position.addScaledVector(back,it.d/2-.05);}
+      if(it.solid&&!it.upper)wall(p.x,p.z,p.ex*.9,p.ez*.9,it.solid);}
      else if(it.grid){const gd=it.grid,parts=gd.make==='seat'?LM.seat(T,{velvet:gd.mat||m.velvet}):gd.make==='pew'?MOD.pew(T,m,{wood:gd.wood}):MOD.choirStall(T,m);const xs=[];
       if(gd.make==='seat'){for(let c=0;c<gd.cols;c++){const half=gd.cols/2,o=c<half?-(gd.aisle/2+(half-1-c)*gd.dx+gd.dx/2):(gd.aisle/2+(c-half)*gd.dx+gd.dx/2);xs.push(o);}}
       else for(let c=0;c<gd.cols;c++)xs.push((c-(gd.cols-1)/2)*gd.dx);
       const n=xs.length*gd.rows,o3=new T.Object3D();
-      for(const {geo,mat} of parts){const im=new T.InstancedMesh(geo,mat,n);let k=0;for(let r=0;r<gd.rows;r++)for(const x of xs){o3.position.set(x,0,-it.d/2+.5+r*gd.dz);o3.rotation.y=gd.make==='choir'?PI:0;o3.updateMatrix();im.setMatrixAt(k++,o3.matrix);}im.castShadow=im.receiveShadow=true;hold.add(im);}
+      for(const {geo,mat} of parts){const im=new T.InstancedMesh(geo,mat,n);let k=0;for(let r=0;r<gd.rows;r++)for(const x of xs){o3.position.set(x,0,-it.d/2+.5+r*gd.dz);o3.rotation.y=gd.make==='choir'?PI:0;o3.updateMatrix();im.setMatrixAt(k++,o3.matrix);}im.receiveShadow=true;hold.add(im);}
       mov.add(hold);
-      if(it.pewWalls)for(let r=0;r<gd.rows;r++)for(const x of xs){const lp=new T.Vector3(x,0,-it.d/2+.5+r*gd.dz).applyAxisAngle(new T.Vector3(0,1,0),p.ry);wall(p.x+lp.x,p.z+lp.z,Math.abs(Math.cos(p.ry))>.5?2.7:.5,Math.abs(Math.cos(p.ry))>.5?.5:2.7,.85);}
+      if(it.pewWalls)for(let r=0;r<gd.rows;r++)for(const x of xs){const lp=new T.Vector3(x,0,-it.d/2+.5+r*gd.dz).applyAxisAngle(Y,p.ry);wall(p.x+lp.x,p.z+lp.z,Math.abs(Math.cos(p.ry))>.5?2.7:.5,Math.abs(Math.cos(p.ry))>.5?.5:2.7,.85);}
       if(gd.make==='choir')wall(p.x,p.z,p.ex*.95,p.ez*.95,2.1);}
-     else if(it.pipes){// a flat of organ pipes in three ranks, tallest in the middle, on a carved case
-      const n=it.pipes.n,geo=pipeGeo(T),im=new T.InstancedMesh(geo,m.tin,n),o3=new T.Object3D();let k=0;const ranks=[[.45,.09,7.2],[.15,.065,5.2],[-.15,.045,3.4]];const per=Math.floor(n/3);
+     else if(it.pipes){// a flat of organ pipes in three ranks, tallest in the middle, on a carved case; scaled to clear the ceiling
+      const n=it.pipes.n,geo=pipeGeo(T),im=new T.InstancedMesh(geo,m.tin,n),o3=new T.Object3D();let k=0;const fit=Math.min(1,(L.h-y0-1.1-.6)/7.2);const ranks=[[.45,.09,7.2*fit],[.15,.065,5.2*fit],[-.15,.045,3.4*fit]];const per=Math.floor(n/3);
       for(const [z,r,hmax] of ranks)for(let i=0;i<per;i++){const u=(i+.5)/per-.5,h=hmax*(.55+.45*Math.cos(u*PI)),x=u*(it.w-.4);o3.position.set(x,1.1,z);o3.scale.set(r,h,r);o3.updateMatrix();im.setMatrixAt(k++,o3.matrix);}
       im.count=k;hold.add(im);const cs=kit(T,'organ case');cs.B(m.darkwood,0,.55,0,it.w,1.1,it.d);cs.B(m.gold,0,1.1,it.d/2,it.w,.05,.04);for(let i=0;i<6;i++)cs.B(m.wood,-it.w/2+(i+.5)*it.w/6,.55,it.d/2+.01,it.w/6-.12,.8,.01);hold.add(cs.g);
-      mov.add(hold);wall(p.x,p.z,p.ex,p.ez,it.solid);}
+      mov.add(hold);if(it.solid&&!it.upper)wall(p.x,p.z,p.ex,p.ez,it.solid);}
      else if(it.rope){// velvet rope on brass posts across the hall
       const k=kit(T,'rope line'),n=it.rope;for(let i=0;i<n;i++){const x=-it.w/2+i*it.w/(n-1);k.g.add(MOD.stanchion(T,m).translateX(x));
        if(i){const x0=x-it.w/(n-1),c=new T.QuadraticBezierCurve3(new T.Vector3(x0,.92,0),new T.Vector3((x0+x)/2,.68,0),new T.Vector3(x,.92,0));k.at(new T.Mesh(new T.TubeGeometry(c,10,.022,6),m.velvet));}}hold.add(k.g);still.add(hold);}
      else if(it.ring){const n=it.ring;for(let i=0;i<n;i++){const a=i*PI*2/n,b=MOD.bollard(T,m);b.position.set(Math.cos(a)*it.w/2*.9,0,Math.sin(a)*it.d/2*.7);hold.add(b);}
       const pool=new T.Mesh(new T.CircleGeometry(1,40),m.water);pool.scale.set(it.w/2*.8,it.d/2*.6,1);pool.rotation.x=-PI/2;pool.position.y=.02;hold.add(pool);still.add(hold);}
+     else if(it.water){// a lagoon: a low tiled kerb round still water (the Palace of Fine Arts' lagoon, in little)
+      const k=kit(T,'lagoon'),w=it.w,d=it.d;for(const [x,z,a,b] of [[0,-d/2,w+.3,.3],[0,d/2,w+.3,.3],[-w/2,0,.3,d],[w/2,0,.3,d]]){k.B(m.kerb,x,.16,z,a,.32,b);k.B(m.marble,x,.335,z,a+.04,.03,b+.04);}
+      k.B(m.slate,0,.02,0,w-.3,.04,d-.3);k.P(m.water,0,.22,0,w-.3,d-.3,-PI/2);hold.add(k.g);still.add(hold);wall(p.x,p.z,p.ex,p.ez,.34);}
      else if(it.pool){const t=tex(T,256,256,(g,w)=>{const gr=g.createRadialGradient(w/2,w/2,10,w/2,w/2,w/2);gr.addColorStop(0,'rgba(230,236,255,.75)');gr.addColorStop(.6,'rgba(200,214,255,.3)');gr.addColorStop(1,'rgba(200,214,255,0)');g.fillStyle=gr;g.beginPath();g.arc(w/2,w/2,w/2,0,7);g.fill();g.globalCompositeOperation='destination-out';g.beginPath();g.arc(w/2+40,w/2-20,w*.4,0,7);g.fill();});
       const pm=new T.Mesh(new T.PlaneGeometry(it.w,it.d),new T.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,blending:T.AdditiveBlending,alphaTest:1e-4}));pm.rotation.x=-PI/2;pm.position.y=.03;hold.add(pm);mov.add(hold);}
-     else if(it.stair){// a spiral stair round a column up to a bell landing at 3 m; treads are walkable surfaces
-      const k=kit(T,'spiral stair'),N=12,top=3.0,rr=1.7;k.C(m.stone,0,top/2+.2,0,.25,.28,top+.4,14);wall(p.x,p.z,.55,.55,top+.5);
-      for(let i=0;i<N;i++){const a=i*PI*1.5/N-PI*.25,y=(i+1)*top/N,cx=Math.cos(a)*rr*.62,cz=Math.sin(a)*rr*.62;const tr=k.B(m.oak,cx,y-.05,cz,1.1,.1,.42,0,-a,0);
-       const wp=new T.Vector3(cx,0,cz).applyAxisAngle(new T.Vector3(0,1,0),p.ry);district.surfaces.push({minX:L.x+p.x+wp.x-.32,maxX:L.x+p.x+wp.x+.32,minZ:L.z+p.z+wp.z-.32,maxZ:L.z+p.z+wp.z+.32,top:y,bottom:y-.1,id:'room-'+L.id});
-       k.C(m.iron,Math.cos(a)*(rr+.0),y+.45,Math.sin(a)*(rr+.0),.012,.012,.9,4);}
-      const la=PI*1.25+.0;k.B(m.oak,0,top-.05,-.2,2.6,.1,1.6);const wp=new T.Vector3(0,0,-.2).applyAxisAngle(new T.Vector3(0,1,0),p.ry);
-      district.surfaces.push({minX:L.x+p.x+wp.x-1.3,maxX:L.x+p.x+wp.x+1.3,minZ:L.z+p.z+wp.z-.8,maxZ:L.z+p.z+wp.z+.8,top,bottom:top-.1,id:'room-'+L.id});
-      k.B(m.iron,0,top+.5,-.98,2.6,.04,.04);hold.add(k.g);still.add(hold);
-      const sp2=new T.Vector3(0,0,-.35).applyAxisAngle(new T.Vector3(0,1,0),p.ry);rooms.push({id:L.id,stairTop:{x:p.x+sp2.x,y:top,z:p.z+sp2.z,ry:p.ry}});}
-     else if(it.cascade){// water steps: four stone weirs falling into a basin, the water sheets scroll
+     else if(it.cascade){// water steps: four stone weirs falling into a basin, the water sheets ripple
       const k=kit(T,'cascade');const sheets=[];for(let i=0;i<4;i++){const y=.9-i*.22,z=-it.d/2+.5+i*.8;k.B(m.stone,0,y/2,z,it.w,y,.8);const sh=k.P(m.water,0,y+.01,z,it.w-.2,.78,-PI/2);sheets.push(sh);k.B(m.stone,0,y-.08,z+.42,it.w,.16,.05);}
-      k.B(m.stone,0,.15,it.d/2-.4,it.w+.2,.3,.8);const wt=k.P(m.water,0,.25,it.d/2-.4,it.w-.1,.7,-PI/2);hold.add(k.g);mov.add(hold);live(hold);
+      k.B(m.stone,0,.15,it.d/2-.4,it.w+.2,.3,.8);k.P(m.water,0,.25,it.d/2-.4,it.w-.1,.7,-PI/2);hold.add(k.g);mov.add(hold);live(hold);
       ticks.push({L,f:t=>{sheets.forEach((s,i)=>{s.position.y=.9-i*.22+.01+Math.sin(t*3+i)*.006;});}});wall(p.x,p.z,p.ex,p.ez,.9);}
     }
-    still.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;}});
+    // performance: the interiors cast no shadows (the district's shadow lamps redraw every caster in up to 25 passes a
+    // frame); they still receive them. Then world-space grain, then one merge per material.
+    worldUV(T,still);
+    still.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=true;}});mov.traverse(o=>{if(o.isMesh)o.castShadow=false;});
     window.mergeStatic?.(T,still);
-    rooms.push({id:L.id,L,G,cx:L.x,cz:L.z,y:Math.min(L.h*.6,3.6)});
+    rooms.push({id:L.id,L,G,cx:L.x,cz:L.z,r:Math.max(hw,hd)+10,y:D.top?D.top-.6:Math.min(L.h*.6,3.6)});
    }
-   // per frame: moving parts tick near the player; the two warm lights take the nearest rooms; hidden when far
-   const clock=new T.Clock(),byId=new Map();for(const r of rooms)if(r.G)byId.set(r.id,r);
+   // per frame: moving parts tick near the player; the warm light takes the nearest room; rooms draw only near
+   const clock=new T.Clock();
    (function tick(){requestAnimationFrame(tick);try{const t=clock.getElapsedTime(),p=S._player?.()?.targetPosition;if(!p)return;
-    const near=[];for(const r of byId.values()){const d=Math.hypot(p.x-r.cx,p.z-r.cz);r.G.visible=d<70;if(d<22)near.push([d,r]);}near.sort((a,b)=>a[0]-b[0]);
-    lights.forEach((l,i)=>{const n=near[i];if(n){l.position.set(n[1].cx,n[1].y,n[1].cz);l.intensity=10*(1-Math.max(0,n[0]-10)/12);}else l.intensity=0;});
+    let best=null,bd=1e9;for(const r of rooms){const d=Math.hypot(p.x-r.cx,p.z-r.cz);r.G.visible=d<r.r;if(d<bd){bd=d;best=r;}}
+    if(best&&bd<22){light.position.set(best.cx,best.y,best.cz);light.intensity=10*(1-Math.max(0,bd-10)/12);}else light.intensity=0;
     for(const k of ticks){if(Math.hypot(p.x-k.L.x,p.z-k.L.z)<30)k.f(t);}}catch(e){if(!st.tickError){st.tickError=String(e?.stack||e).slice(0,300);console.warn('look rooms tick',e);}}})();
-   st.rooms=rooms.filter(r=>r.G).length;st.ready=true;st.step='done';
+   st.rooms=rooms.length;st.ready=true;st.step='done';
   }catch(e){st.error=st.step+': '+String(e?.stack||e).slice(0,400);console.warn('look rooms',e);}
  })();
 })();
