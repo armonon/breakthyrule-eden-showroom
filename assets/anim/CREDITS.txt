@@ -1,4 +1,4 @@
-Breakthyrule animation library — 145 clips
+Breakthyrule animation library — 154 clips
 
 51 in-place clips retargeted from Quaternius Universal Animation Libraries 1 and 2 (Standard).
 License: CC0-1.0. Original notices: licenses/ual1-CC0.txt and licenses/ual2-CC0.txt.
@@ -35,10 +35,17 @@ created with funding from NSF EIA-0196217." BVH conversion by Bruce Hahne (cgspe
 (rancidmilk.itch.io/free-character-animations). CMU: the data may be copied, modified or redistributed without
 permission and included in commercial products, but not resold as data, even converted; these baked clips carry the
 same terms. Cut, retargeted and cleaned by tools/animation/bake-cmu.cjs.
+
+9 zombie locomotion clips from the 100STYLE dataset, style "Zombie" (Zombie_FW, FR, BW, BR, SW, SR, ID): zWalkF, zWalkB,
+zWalkL, zWalkR, zRunF, zRunB, zRunL, zRunR, zIdle. 100STYLE by Ian Mason, Sebastian Starke and Taku Komura, from
+"Real-Time Style Modelling of Human Locomotion via Feature-Wise Transformations and Local Motion Phases" (2022),
+ianxmason.github.io/100style, licensed CC BY 4.0 (creativecommons.org/licenses/by/4.0). Changes: one stride cycle cut
+from each take, retargeted to this rig, the heading taken out and the loop seam eased shut, by
+tools/animation/bake-100style.cjs.
 https://oudarya.itch.io/human-basics
 Baked by tools/animation/bake-packs.cjs from .anim-work/packs (git-ignored; the source files are not redistributed).
 
-Runtime clips.json SHA-256: a34d8acff686f1c0859e179e91c48b9246d03c8df53550034222c25aa4a501f3
+Runtime clips.json SHA-256: 26e32384e5b63b419cff33b0f0d024c9e3ff637669d3b830b27cae96f7080011
 
 The original portable source/build kit is retained separately (not a runtime download):
 animation-build-kit.tar.gz SHA-256 f3160519e8c4085e22b4a0670f82783c1430d0759db5edbab22b421ee1c04899.

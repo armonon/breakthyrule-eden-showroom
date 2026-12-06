@@ -31,6 +31,9 @@ SOURCES.ki={bone:{root:'B-hips',spine03:'B-spine',spine02:'B-chest',spine01:'B-c
 SOURCES.cmu={bone:{root:'hip',spine03:'abdomen',spine02:'chest',spine01:'chest',neck01:'neck',head:'head',
   ...Object.fromEntries([...'LR'].flatMap(s=>{const l=s.toLowerCase();return [[`clavicle.${s}`,`${l}Collar`],[`upperarm01.${s}`,`${l}Shldr`],[`lowerarm01.${s}`,`${l}ForeArm`],[`wrist.${s}`,`${l}Hand`],[`upperleg01.${s}`,`${l}Thigh`],[`lowerleg01.${s}`,`${l}Shin`],[`foot.${s}`,`${l}Foot`],[`toes.${s}`,`${l}Foot`]];}))},
  end:{...Object.fromEntries([...'LR'].flatMap(s=>{const l=s.toLowerCase();return [[`wrist.${s}`,`${l}Mid1`]];}))}};
+// 100STYLE motion capture (BVH: four chest bones; Chest drives the waist, Chest2 the mid spine, Chest4 the upper chest).
+SOURCES.sty={bone:{root:'Hips',spine03:'Chest',spine02:'Chest2',spine01:'Chest4',neck01:'Neck',head:'Head',
+  ...Object.fromEntries([['L','Left'],['R','Right']].flatMap(([s,n])=>[[`clavicle.${s}`,`${n}Collar`],[`upperarm01.${s}`,`${n}Shoulder`],[`lowerarm01.${s}`,`${n}Elbow`],[`wrist.${s}`,`${n}Wrist`],[`upperleg01.${s}`,`${n}Hip`],[`lowerleg01.${s}`,`${n}Knee`],[`foot.${s}`,`${n}Ankle`],[`toes.${s}`,`${n}Toe`]]))},end:{}};
 SOURCES.mixamoH=SOURCES.mixamo;
 // Keep independently baked Mixamo rigs in distinct source spaces. Existing clips keep their own correction.
 SOURCES.mixamoX=SOURCES.mixamo;

@@ -76,9 +76,9 @@
  // The database frame nearest to clip `id` at time t (its pose stands in for the pose playing now).
  function frameOf(d,id,t){const k0=d.first.get(id);if(k0==null)return -1;let best=k0,bd=1e9;for(let k=k0;k<d.count&&d.frames[k].id===id;k++){const f=d.frames[k];let dt=Math.abs(f.t-t);if(f.loop)dt=Math.min(dt,f.duration-dt);if(dt<bd){bd=dt;best=k;}}return best;}
  // query: {vx, vz (hip heights/s, character frame), ax, az (acceleration), dx, dz (the last way it travelled),
- // yawRate (rad/s, + = left)}; current: {id, t}
+ // yawRate (rad/s, + = left)}; current: {id, t}; paths: false leaves out the recorded starts, stops and turns
  const Q=new Float32Array(DIM);
- function search(d,query,current,{bonus=.15,keep=.75,exclude=null}={}){
+ function search(d,query,current,{bonus=.15,keep=.75,exclude=null,paths=true}={}){
   const cur=current?frameOf(d,current.id,current.t):-1,S=d.scale;
   if(cur>=0)for(let i=0;i<12;i++)Q[i]=d.data[cur*DIM+i];else for(let i=0;i<12;i++)Q[i]=0;
   Q[12]=query.vx*S[12];Q[13]=query.vz*S[13];
@@ -94,7 +94,7 @@
    Q[14+j*2]=px*S[14+j*2];Q[15+j*2]=pz*S[15+j*2];Q[20+j*2]=Math.sin(yaw)*S[20+j*2];Q[21+j*2]=Math.cos(yaw)*S[21+j*2];}
   let best=-1,bc=Infinity;const data=d.data;
   const curId=cur>=0?d.frames[cur].id:null,qs=Math.hypot(query.vx,query.vz);
-  for(let k=0;k<d.count;k++){if(d.frames[k].id===exclude)continue;const same=d.frames[k].id===curId,o=k*DIM;let c=0;
+  for(let k=0;k<d.count;k++){if(d.frames[k].id===exclude||!paths&&d.frames[k].path)continue;const same=d.frames[k].id===curId,o=k*DIM;let c=0;
    // Early out once a frame cannot win (not for the playing clip: its bonus comes off the finished sum).
    // A directional loop plays at whatever speed the body moves (its clock is the footfall clock), so its speed and
    // path are scaled to the query's within 0.6 to 1.5 times its own, at a small cost for straying from it.

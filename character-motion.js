@@ -522,21 +522,27 @@ const scale=group.scale.x||1;group.updateMatrixWorld(true);
        if(isLoop(mm.id))mm.t=((state.phase+A.phase0(mm.id))%1)*A.duration(mm.id);
        mm.next-=dt;mm.held=(mm.held||0)+dt;const ending=mm.id&&!isLoop(mm.id)&&!info(mm.id)?.loop&&mm.t>A.duration(mm.id)-.2;
        const startStop=mm.id&&(mm.id==='kIdle')!==(Math.hypot(vx,vz)<.3);
-       if(!mm.id||ending||mm.next<=0&&(mm.held>=.3||startStop)){mm.next=.1;const r=root.GardenMotionMatch.search(mmDb,{vx,vz,ax:mm.ax,az:mm.az,dx:mm.dx??vx,dz:mm.dz??vz,yawRate:state.yawRate},mm.id?{id:mm.id,t:mm.t}:null,ending&&info(mm.id)?.path?{exclude:mm.id}:undefined);/* a recorded start, stop or turn that has run out does not start itself over */
+       if(!mm.id||ending||mm.next<=0&&(mm.held>=.3||startStop)){mm.next=.1;const r=root.GardenMotionMatch.search(mmDb,{vx,vz,ax:mm.ax,az:mm.az,dx:mm.dx??vx,dz:mm.dz??vz,yawRate:state.yawRate},mm.id?{id:mm.id,t:mm.t}:null,{exclude:ending&&info(mm.id)?.path?mm.id:null,paths:!api.gait?.set});/* a body with its own set (a zombie) moves only on that set: the people's recorded starts and stops carry their posture *//* a recorded start, stop or turn that has run out does not start itself over */
         if(r&&(!r.stay||ending)){if(isLoop(r.id)){if(!isLoop(mm.id))state.phase=((r.t/r.duration-r.phase0)%1+1)%1;mm.t=((state.phase+r.phase0)%1)*r.duration;}else mm.t=r.t;if(mm.id!==r.id){mm.switches++;mm.held=0;}mm.id=r.id;mm.cost=r.cost;}}
        // A recorded clip pulls the footfall clock towards its own (in about a sixth of a second, so a switch never jumps the
        // feet), so the procedural feet plant when its feet do.
        if(info(mm.id)?.path){const ph=root.GardenMotionMatch.phaseAt(mmDb,mm.id,mm.t);if(ph!=null){let e=ph-state.phase;e-=Math.round(e);state.phase=((state.phase+e*Math.min(1,dt*6))%1+1)%1;}}
        const ww=(.85*state.locoK+.55*state.idleK)*(1-crouch)*(1-full);
-       // A body with its own gait (battle-enemies.js: gait {walk, jog, sprint, upper}) keeps its character: its clip plays in
-       // place of the straight-ahead loop of that pace (on the same footfall clock), and `upper` (a zombie's arms out) lies
-       // over the torso and arms of everything else it plays: strafes, backpedals, starts, stops, turns and idle.
-       const style=api.gait,pace={Walk:'walk',Run:'jog',Sprint:'sprint'},styled=id=>{const m=style&&/^k(Walk|Run|Sprint)F$/.exec(id||''),s=m&&style[pace[m[1]]];return s&&A.has(s)?s:id;};
-       const play=styled(mm.id),playT=play!==mm.id?((state.phase+A.phase0(play))%1)*A.duration(play):mm.t;
+       // A body with its own gait (battle-enemies.js: gait {walk, jog, sprint, upper, set}) keeps its character. With a
+       // `set` (the zombies' 'z': zWalk*, zRun*, zIdle, baked from 100STYLE by tools/animation/bake-100style.cjs) every
+       // directional loop and the idle the matcher picks plays as that set's own: forwards, backwards, sideways (diagonals
+       // as the nearer of forwards or backwards; a sprint as its run). Otherwise its clip plays in place of the
+       // straight-ahead loop of that pace. Loops stay on the footfall clock. `upper` (a zombie's arms) lies over the torso
+       // and arms of whatever still plays as the people's: recorded starts, stops and turns, turns on the spot.
+       const style=api.gait,pace={Walk:'walk',Run:'jog',Sprint:'sprint'},AXIS={F:'F',FL:'F',FR:'F',L:'L',R:'R',B:'B',BL:'B',BR:'B'};
+       const styled=id=>{if(!style||!id)return id;
+        if(style.set){const m=/^k(Walk|Run|Sprint|Idle)(F|FL|FR|L|R|B|BL|BR)?$/.exec(id);if(m){const z=style.set+(m[1]==='Idle'?'Idle':m[1]==='Walk'?'Walk':'Run')+(m[2]?AXIS[m[2]]:'');if(A.has(z))return z;}}
+        const m=/^k(Walk|Run|Sprint)F$/.exec(id),s=m&&style[pace[m[1]]];return s&&A.has(s)?s:id;};
+       const play=styled(mm.id),playT=play===mm.id?mm.t:isLoop(mm.id)?((state.phase+A.phase0(play))%1)*A.duration(play):(state.time||0)%A.duration(play);/* the idle on its own steady clock */
        if(mm.id&&ww>.005){const entry=locoEntries[locoCount++];entry.id=play;entry.weight=Math.round(ww*1000)/1000;loco.push(entry);// A recorded start, stop or turn gives the torso, arms and lean (and a little of the hips); its legs stepped on
         // another clock and a straighter path than ours, so the planted feet keep the legs.
         if(info(mm.id)?.path){nat.pathMask??=mask.slice();for(let i=0;i<mask.length;i++)nat.pathMask[i]=M.upper[i]||i===0?mask[i]:0;}
-        addAnim(play,playT,ww,isLoop(mm.id)?mask:info(mm.id)?.path?nat.pathMask:baseMask,info(mm.id)?.loop);
+        addAnim(play,playT,ww,isLoop(mm.id)?mask:info(mm.id)?.path?nat.pathMask:baseMask,play!==mm.id||info(mm.id)?.loop);
         if(style?.upper&&play===mm.id&&A.has(style.upper)){const u=style.upper,uw=ww*.9;const entry2=locoEntries[locoCount++];if(entry2){entry2.id=u;entry2.weight=Math.round(uw*1000)/1000;loco.push(entry2);}
          addAnim(u,((state.phase+A.phase0(u))%1)*A.duration(u),uw,busy?noArms('upper'):M.upper,true);}}
       }else if(dirSet){
