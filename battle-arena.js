@@ -555,8 +555,10 @@
    for(let x=0;x<w;x++)for(let z=0;z<h;z++){p.set(B[0]+x+.5,0,B[2]+z+.5);if(blocked(p))g.setWalkableAt(x,z,false);}
    // The courtyard's models: bots path round anything too tall to step over.
    for(const s of garden.district?.surfaces||[])if(s.prop&&s.wall&&s.bottom<1)for(let x=Math.floor(s.minX-B[0]-.2);x<=Math.floor(s.maxX-B[0]+.2);x++)for(let z=Math.floor(s.minZ-B[2]-.2);z<=Math.floor(s.maxZ-B[2]+.2);z++)if(x>=0&&z>=0&&x<w&&z<h){const px=B[0]+x+.5,pz=B[2]+z+.5;if(px>s.minX-.35&&px<s.maxX+.35&&pz>s.minZ-.35&&pz<s.maxZ+.35)g.setWalkableAt(x,z,false);}
-   grid=g;finder=new PF.AStarFinder({diagonalMovement:PF.DiagonalMovement.OnlyWhenNoObstacles});
+   grid=g;gridWalls=garden.district?.walls?.length??-1;finder=new PF.AStarFinder({diagonalMovement:PF.DiagonalMovement.OnlyWhenNoObstacles});
   }
+  // Walls added or taken away after the match began (props placed late, the altar shown or hidden): plan on the new layout.
+  let gridWalls=-1;
   function root_PF(){return window.NightPathfinding;}
   // One working copy of the grid, its A* bookkeeping cleared before each search (the same result as searching a fresh
   // clone, which rebuilt every node: ~24 MB of garbage per 6 s with seven bots).
@@ -567,6 +569,7 @@
    return work;
   }
   function findPath(from,to){
+   if(grid&&(garden.district?.walls?.length??-1)!==gridWalls)buildGrid();
    if(!grid)return [to.clone()];
    const c=v=>[clamp(Math.floor(v.x-B[0]),0,grid.width-1),clamp(Math.floor(v.z-B[2]),0,grid.height-1)];
    const [ax,az]=c(from),[bx,bz]=c(to);
@@ -1757,7 +1760,7 @@
     zone:zone&&{phase:zone.phase,state:zone.state,r:+zone.r.toFixed(1),x:+zone.center.x.toFixed(1),z:+zone.center.z.toFixed(1)},chests:chests.filter(c=>c.open).length+'/'+chests.length,loot:loot.length,arsenal:combat.arsenal.inspect()}),
    gather:why=>gather(why||'debug'),betray:why=>betray(why||'debug'),hallKey(){hall.keyTaken=true;},hallGreed(){betray('greed');},
    hall:()=>({state:hall.state,count:hall.bots.length,alive:hall.bots.filter(b=>b.alive).length,watching:hall.bots.filter(b=>b.alive&&b.watch).length,keyTaken:hall.keyTaken}),
-   _debug:{forge:()=>forge&&{x:forge.pos.x,z:forge.pos.z},refineGun:()=>refineGun(),forgeOffer:()=>forgeOffer(),reboot:()=>reboot(),rebootIn:()=>toReboot(),get bots(){return bots;},get muzzleLight(){return muzzleLight;},shoot(b,target=player,hold=0){if(!(b?.alive&&target))return;botShoot(b,target,W(b.weapon==='axe'?'pistol':b.weapon),posOf(b).distanceTo(posOf(target)));muzzleHold=hold;},/* hold: keep the flash lit that long, for stills */get reactions(){return reactions;},get player(){return player;},get loot(){return loot;},get chests(){return chests;},interact,damage,god(v=true){godMode=v;},place:(x,z,lx,lz,dp=0)=>{o.placePlayer(x,z,lx,lz);combat.syncLook(dp);},skip(t){countdown=0;clock+=t||0;},setZone(r){if(zone){zone.r=r;}},get pages(){return pages;},get watcher(){return attendant;},dropPages,deliver,placePage,setPower,night(){const total=CYCLE.day+CYCLE.dusk+CYCLE.night+CYCLE.dawn;worldOffset+=CYCLE.day+CYCLE.dusk+1-worldClock()%total;},blood(v){bloodHit=v;}}
+   _debug:{path:(a,b)=>findPath(new T.Vector3(a[0],0,a[1]),new T.Vector3(b[0],0,b[1])).map(v=>[+v.x.toFixed(1),+v.z.toFixed(1)]),forge:()=>forge&&{x:forge.pos.x,z:forge.pos.z},refineGun:()=>refineGun(),forgeOffer:()=>forgeOffer(),reboot:()=>reboot(),rebootIn:()=>toReboot(),get bots(){return bots;},get muzzleLight(){return muzzleLight;},shoot(b,target=player,hold=0){if(!(b?.alive&&target))return;botShoot(b,target,W(b.weapon==='axe'?'pistol':b.weapon),posOf(b).distanceTo(posOf(target)));muzzleHold=hold;},/* hold: keep the flash lit that long, for stills */get reactions(){return reactions;},get player(){return player;},get loot(){return loot;},get chests(){return chests;},interact,damage,god(v=true){godMode=v;},place:(x,z,lx,lz,dp=0)=>{o.placePlayer(x,z,lx,lz);combat.syncLook(dp);},skip(t){countdown=0;clock+=t||0;},setZone(r){if(zone){zone.r=r;}},get pages(){return pages;},get watcher(){return attendant;},dropPages,deliver,placePage,setPower,night(){const total=CYCLE.day+CYCLE.dusk+CYCLE.night+CYCLE.dawn;worldOffset+=CYCLE.day+CYCLE.dusk+1-worldClock()%total;},blood(v){bloodHit=v;}}
   };
  }
  root.createBattleArena=createArena;

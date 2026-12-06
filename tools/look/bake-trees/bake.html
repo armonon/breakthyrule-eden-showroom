@@ -1,0 +1,23 @@
+<!doctype html><meta charset=utf-8>
+<script type="importmap">{"imports":{"three":"./three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFExporter } from './GLTFExporter.js';
+import { Tree } from './ez-tree.es.js';
+const ready = tex => new Promise(ok => { const img = tex?.image; if (!tex || (img && (img.complete ?? true) && img.width)) return ok(); const t = setInterval(() => { if (tex.image?.width) { clearInterval(t); ok(); } }, 50); setTimeout(() => { clearInterval(t); ok(); }, 8000); });
+window.bake = async (preset, seed, name) => {
+  const t = new Tree(); t.loadPreset(preset); t.options.seed = seed; t.generate();
+  const out = new THREE.Group(); out.name = name; const maps = [];
+  for (const m of [t.branchesMesh, t.leavesMesh]) {
+    const p = m.material, s = new THREE.MeshStandardMaterial({ name: p.name, color: p.color.clone(), map: p.map || null, normalMap: p.normalMap || null, aoMap: p.aoMap || null, side: p.side, alphaTest: p.alphaTest, roughness: p.name === 'leaves' ? .75 : .95, metalness: 0 });
+    maps.push(p.map, p.normalMap, p.aoMap);
+    const mesh = new THREE.Mesh(m.geometry, s); mesh.name = name + "_" + p.name; out.add(mesh);
+  }
+  await Promise.all(maps.map(ready));
+  const box = new THREE.Box3().setFromObject(out);
+  const glb = await new GLTFExporter().parseAsync(out, { binary: true, maxTextureSize: 1024 });
+  const bytes = new Uint8Array(glb); let bin = ''; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  window.lastB64 = btoa(bin); return { len: window.lastB64.length, tris: [t.branchesMesh, t.leavesMesh].map(m => m.geometry.index.count / 3), height: +(box.max.y - box.min.y).toFixed(2), width: +(box.max.x - box.min.x).toFixed(2) };
+};
+window.bakeReady = true;
+</script>
