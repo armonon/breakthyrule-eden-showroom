@@ -180,6 +180,19 @@ test('motion matching off brings back the eight-way blend',async()=>{
  const r=await rig({ground:flat});r.motion.animTune.mm=false;plan(r,[[1.6,0,0,1.5]]);
  assert.equal(r.motion.inspect().match,null);assert.ok(r.motion.inspect().locomotion.some(l=>/^kWalkL$/.test(l.id)));
 });
+test('a body with its own gait is matched too: its clip in place of the forward loop, its arms over the rest',async()=>{
+ const ids=r=>[...r.motion.inspect().locomotion].map(l=>l.id);
+ // A zombie: the shamble for every forward pace and its arms out over a strafe.
+ let r=await rig({ground:flat});r.motion.gait={walk:'walkCarry',jog:'walkCarry',sprint:'walkCarry',upper:'walkCarry'};
+ plan(r,[[0,0,0,.3],[0,1.4,0,1.5]]);assert.equal(r.motion.inspect().match.id,'kWalkF');assert.deepEqual(ids(r),['walkCarry'],'forward plays the shamble');
+ r=await rig({ground:flat});r.motion.gait={walk:'walkCarry',jog:'walkCarry',sprint:'walkCarry',upper:'walkCarry'};
+ plan(r,[[0,0,0,.3],[1.6,0,0,1.5]]);assert.equal(r.motion.inspect().match.id,'kWalkL');assert.ok(ids(r).includes('kWalkL')&&ids(r).includes('walkCarry'),'strafe legs, shamble arms: '+ids(r));
+ // An agent: the formal walk, but a run is still a run.
+ r=await rig({ground:flat});r.motion.gait={walk:'walkFormal'};
+ plan(r,[[0,0,0,.3],[0,1.4,0,1.5]]);assert.deepEqual(ids(r),['walkFormal']);
+ plan(r,[[0,3.4,0,1.5]]);assert.deepEqual(ids(r),['kRunF']);
+ const f=walk(r,{speed:1.4,seconds:3}).slice(60),s=(slide(f,'L').speed+slide(f,'R').speed)/2;assert.ok(s<.1,`formal walk feet slide ${s.toFixed(3)} m/s`);
+});
 test('with natural motion off there is no warp',async()=>{
  const r=await rig({ground:flat,natural:false}),f=travel(r,{angle:Math.PI/2}).filter(s=>s.t>1);
  assert.ok(Math.abs(f.reduce((a,s)=>a+s.hips,0)/f.length)<.25);

@@ -9,8 +9,8 @@
 // with GardenAnim's rest-direction correction taking care of its A-pose arms. Bones the clips do not name (twists,
 // fingers, face) just follow their parents.
 //
-// It animates itself from how far its group moved since the last frame: idle when still, a long walk, a loping run when
-// hunting. While the group sinks (a stun), it hunches. The primitive stand-in stays as the fallback until the model
+// It animates itself from how its group moves and turns, by motion matching over the people's locomotion set (walks,
+// runs and sprints in every direction, turns on the spot, recorded starts, stops and turns). While the group sinks (a stun), it hunches. The primitive stand-in stays as the fallback until the model
 // arrives, and if it never does.
 (function(root){
  const URL='/assets/enemies/watcher.glb?v=1',HEIGHT=3.1;
@@ -50,26 +50,50 @@
    const body=new T.Group();body.name='Watcher body';{const k=height/top;body.scale.set(k*.86,k,k*.86);}// thinner than it is tall: Slender's buildbody.add(scene);group.add(body);
    for(const n of fallback)n.visible=false;
    const model={skeleton:mesh.skeleton,userData:{animBindHipY:hip?.y||1}},head=mesh.skeleton.getBoneByName('head'),neck=mesh.skeleton.getBoneByName('neck01'),spine=mesh.skeleton.getBoneByName('spine01');
-   const A=root.GardenAnim,last=new T.Vector3(),seen={t:0,speed:0,walk:0,run:0,idle:0,hunch:0,baseY:null};let first=true;
-   const natural=(id,fallbackSpeed)=>{const c=A.clip(id);return (c?.vel?Math.hypot(c.vel[0],c.vel[1]):fallbackSpeed)*(hip?.y||1)*body.scale.y;};
-   const tmp=new T.Quaternion(),ax=new T.Vector3(1,0,0),az=new T.Vector3(0,0,1);
+   const A=root.GardenAnim,last=new T.Vector3(),seen={t:0,speed:0,idle:0,hunch:0,baseY:null,yaw:null,yawRate:0,vx:0,vz:0,ax:0,az:0,dx:0,dz:0};let first=true;
+   const tmp=new T.Quaternion(),ax=new T.Vector3(1,0,0),az=new T.Vector3(0,0,1),wq=new T.Quaternion(),fwd=new T.Vector3(),d=new T.Vector3();
+   // Motion matching (motion-match.js, the same database and search the people use): every tenth of a second once a
+   // clip has played for 0.3 s, the locomotion frame that best fits the pose playing now and the path predicted from how
+   // the group moves and turns takes over, crossfaded over a quarter second. With no planted-foot solver here, every clip
+   // drives the whole body: a recorded start, stop or turn steps with its own legs. Loops play at the group's speed.
+   const MM=root.GardenMotionMatch,mm={id:null,t:0,next:0,held:0,prev:null,fade:1,switches:0},SPEED=.85/.95;
+   const isLoop=id=>/^k(Walk|Run|Sprint)/.test(id||''),clipSpeed=id=>{const c=A.clip(id);return c?.vel?Math.hypot(c.vel[0],c.vel[1])*SPEED:0;};
+   const turnRate=id=>{const c=A.clip(id);return Math.abs((c?.turn||1.571)/(c?.duration||1));};
+   const rateOf=(id,qs)=>isLoop(id)?T.MathUtils.clamp(qs/Math.max(.05,clipSpeed(id)),.6,1.5):/^kTurn/.test(id)?T.MathUtils.clamp(Math.abs(seen.yawRate)/turnRate(id),.8,1.9):1;
+   group.userData.watcherMotion=()=>({id:mm.id,t:+mm.t.toFixed(3),switches:mm.switches,speed:+seen.speed.toFixed(2)});
    function frame(now){
     if(!group.parent){group.userData.watcherBody=null;return;}
     root.requestAnimationFrame(frame);
     if(!group.visible||!A.ready())return;
     const t=now/1000,dt=Math.min(.1,Math.max(0,t-(seen.t||t)));seen.t=t;
-    group.getWorldPosition(tmpV);
-    if(first){first=false;last.copy(tmpV);return;}
-    const moved=Math.hypot(tmpV.x-last.x,tmpV.z-last.z),speed=dt>0&&moved<4?moved/dt:0;
+    group.getWorldPosition(tmpV);group.getWorldQuaternion(wq);fwd.set(0,0,1).applyQuaternion(wq);const yaw=Math.atan2(fwd.x,fwd.z);
+    if(first){first=false;last.copy(tmpV);seen.yaw=yaw;return;}
     // The group bobs and sinks by itself (battle-arena.js): a drop of more than 20 cm under its usual height is a stun.
-    seen.baseY=seen.baseY==null?tmpV.y:Math.max(tmpV.y,seen.baseY-dt*.6);const sunk=Math.max(0,seen.baseY-tmpV.y);last.copy(tmpV);
-    seen.speed+=(speed-seen.speed)*Math.min(1,dt*6);
-    const walkV=natural('kWalkF',.9),runV=natural('kRunF',1.9),s=seen.speed,run=T.MathUtils.smoothstep(s,walkV*1.2,runV*.9),move=T.MathUtils.smoothstep(s,.15,.6);
-    const rate=T.MathUtils.clamp(s/T.MathUtils.lerp(walkV,runV,run),.55,1.6);
-    seen.walk+=dt*rate;seen.run+=dt*rate;seen.idle+=dt;seen.hunch+=((sunk>.2?1:0)-seen.hunch)*Math.min(1,dt*5);
+    seen.baseY=seen.baseY==null?tmpV.y:Math.max(tmpV.y,seen.baseY-dt*.6);const sunk=Math.max(0,seen.baseY-tmpV.y);
+    // Velocity in its own frame (x = left, z = forward, in hip heights per second) and the turn rate, both eased a little.
+    d.set(tmpV.x-last.x,0,tmpV.z-last.z);last.copy(tmpV);if(dt<=0||d.length()>4)d.set(0,0,0);
+    const hipW=Math.max(.1,(hip?.y||1)*body.scale.y);d.applyQuaternion(wq.invert()).divideScalar(Math.max(dt,1e-3)*hipW);
+    const k=Math.min(1,dt*8),vx=seen.vx+(d.x-seen.vx)*k,vz=seen.vz+(d.z-seen.vz)*k;
+    if(dt>0){const ka=1-Math.exp(-4*dt);seen.ax+=((vx-seen.vx)/dt-seen.ax)*ka;seen.az+=((vz-seen.vz)/dt-seen.az)*ka;}seen.vx=vx;seen.vz=vz;
+    let dy=yaw-seen.yaw;dy-=Math.round(dy/(Math.PI*2))*Math.PI*2;seen.yaw=yaw;if(dt>0)seen.yawRate+=(T.MathUtils.clamp(dy/dt,-6,6)-seen.yawRate)*k;
+    const qs=Math.hypot(vx,vz);if(qs>.3){seen.dx=vx;seen.dz=vz;}seen.speed=qs*hipW;
+    seen.idle+=dt;seen.hunch+=((sunk>.2?1:0)-seen.hunch)*Math.min(1,dt*5);
     for(const r of rest){r.bone.quaternion.identity();r.bone.position.copy(r.rest);}
-    const has=id=>A.has(id),walk=has('kWalkF')?'kWalkF':'walk',runId=has('kRunF')?'kRunF':walk,idle=has('kIdle')?'kIdle':'idle';
-    A.apply(T,model,[{id:idle,t:seen.idle,loop:true,weight:1-move,blend:'w'},{id:walk,t:seen.walk,loop:true,weight:move*(1-run),blend:'w'},{id:runId,t:seen.run,loop:true,weight:move*run,blend:'w'}]);
+    const db=MM?.build(A);
+    if(!db){// No database (motion-match.js missing): the old idle / walk / run blend on one clock.
+     const move=T.MathUtils.smoothstep(seen.speed,.15,.6);A.apply(T,model,[{id:'kIdle',t:seen.idle,loop:true,weight:1-move,blend:'w'},{id:'kWalkF',t:seen.idle,loop:true,weight:move,blend:'w'}]);
+    }else{
+     if(mm.id){const c=A.clip(mm.id);mm.t+=dt*rateOf(mm.id,qs);if(c?.loop)mm.t%=c.duration;}
+     if(mm.prev){const c=A.clip(mm.prev.id);mm.prev.t+=dt*mm.prev.rate;if(c?.loop)mm.prev.t%=c.duration;}
+     mm.fade=Math.min(1,mm.fade+dt/.25);mm.next-=dt;mm.held+=dt;
+     const c=A.clip(mm.id),ending=mm.id&&!c?.loop&&mm.t>A.duration(mm.id)-.2,startStop=mm.id&&(mm.id==='kIdle')!==(qs<.3);
+     if(!mm.id||ending||mm.next<=0&&(mm.held>=.3||startStop)){mm.next=.1;
+      const r=MM.search(db,{vx,vz,ax:seen.ax,az:seen.az,dx:seen.dx||vx,dz:seen.dz||vz,yawRate:seen.yawRate},mm.id?{id:mm.id,t:mm.t}:null,ending&&c?.path?{exclude:mm.id}:undefined);
+      if(r&&(!r.stay||ending)&&r.id!==mm.id){if(mm.id)mm.prev={id:mm.id,t:mm.t,rate:rateOf(mm.id,qs)};mm.fade=mm.id?0:1;mm.id=r.id;mm.t=r.t;mm.held=0;mm.switches++;}}
+     const layers=[];if(mm.prev&&mm.fade<1)layers.push({id:mm.prev.id,t:mm.prev.t,loop:A.clip(mm.prev.id)?.loop,weight:1-mm.fade,blend:'w'});
+     if(mm.id)layers.push({id:mm.id,t:mm.t,loop:A.clip(mm.id)?.loop,weight:mm.prev&&mm.fade<1?mm.fade:1,blend:'w'});
+     if(mm.fade>=1)mm.prev=null;A.apply(T,model,layers);
+    }
     // A head held a little to one side and forward, and a hunch when stunned.
     if(head)head.quaternion.premultiply(tmp.setFromAxisAngle(az,.16+Math.sin(t*.37)*.05));
     if(neck)neck.quaternion.premultiply(tmp.setFromAxisAngle(ax,.12+seen.hunch*.35));

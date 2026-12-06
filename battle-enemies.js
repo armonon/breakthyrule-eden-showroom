@@ -26,7 +26,7 @@
   order:{label:'HOODED',names:['THE HOODED','INITIATE','ACOLYTE','KEEPER','VEILED ONE','ADEPT'],look:'order',characters:ANY,height:[170,190],weight:[60,85],
    hp:75,shield:0,skill:[.5,.6],reaction:[.3,.45],speed:.82,nightSpeed:1,melee:'axe',cash:150,points:15,team:'order',respawn:[10,14],sight:[20,34],pack:3},
   zombie:{label:'ZOMBIE',names:['ZOMBIE'],look:'zombie',characters:ANY,height:[160,188],weight:[50,95],
-   gait:{walk:'walkCarry',jog:'walkCarry',sprint:'walkCarry'},hp:160,shield:0,skill:[.5,.5],reaction:[.5,.8],unarmed:true,hit:16,
+   gait:{walk:'walkCarry',jog:'walkCarry',sprint:'walkCarry',upper:'walkCarry'},hp:160,shield:0,skill:[.5,.5],reaction:[.5,.8],unarmed:true,hit:16,
    headMul:3,bodyMul:.7,cash:40,points:3,team:'zombies',respawn:[4,7],sight:[16,16],noPower:true,horde:true}
  };
  function appearance(kind,base){

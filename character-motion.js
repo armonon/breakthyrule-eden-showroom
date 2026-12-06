@@ -315,8 +315,9 @@ const scale=group.scale.x||1;group.updateMatrixWorld(true);
     // spine turns the chest back. One forward walk, jog or sprint then covers every direction; past about 115 degrees the
     // hips face the other way and the stride plays backwards (a backpedal). Off for the canonical pose and ?natural=0.
     // With the 8-way set loaded (assets/anim: kWalk*, kRun*, kSprint*) the legs play a real strafe or backpedal, so the
-    // hips stay square to the look and nothing is warped. Bodies with their own gait (a zombie's shamble) keep the warp.
-    const A0=root.GardenAnim,dirSet=!canonical&&natural.feet&&api.animTune.loco&&api.animTune.dir!==false&&!api.gait?.walk&&!!A0?.ready?.()&&A0.has('kWalkL');
+    // hips stay square to the look and nothing is warped. Bodies with their own gait (a zombie's shamble, an agent's formal
+    // walk) use the same set: their own clip replaces the forward loop it stands for (see `styled` below).
+    const A0=root.GardenAnim,dirSet=!canonical&&natural.feet&&api.animTune.loco&&api.animTune.dir!==false&&!!A0?.ready?.()&&A0.has('kWalkL');
     nat.warp??={x:0,v:0};let travel=0,warpTarget=0;const warping=!canonical&&natural.feet&&!state.airborne&&!dirSet;
     if(warping&&speed>.25){travel=Math.atan2(heading.x,heading.z);
      if(nat.reverse){if(Math.abs(travel)<1.75)nat.reverse=false;}else if(Math.abs(travel)>2.05)nat.reverse=true;
@@ -527,10 +528,17 @@ const scale=group.scale.x||1;group.updateMatrixWorld(true);
        // feet), so the procedural feet plant when its feet do.
        if(info(mm.id)?.path){const ph=root.GardenMotionMatch.phaseAt(mmDb,mm.id,mm.t);if(ph!=null){let e=ph-state.phase;e-=Math.round(e);state.phase=((state.phase+e*Math.min(1,dt*6))%1+1)%1;}}
        const ww=(.85*state.locoK+.55*state.idleK)*(1-crouch)*(1-full);
-       if(mm.id&&ww>.005){const entry=locoEntries[locoCount++];entry.id=mm.id;entry.weight=Math.round(ww*1000)/1000;loco.push(entry);// A recorded start, stop or turn gives the torso, arms and lean (and a little of the hips); its legs stepped on
+       // A body with its own gait (battle-enemies.js: gait {walk, jog, sprint, upper}) keeps its character: its clip plays in
+       // place of the straight-ahead loop of that pace (on the same footfall clock), and `upper` (a zombie's arms out) lies
+       // over the torso and arms of everything else it plays: strafes, backpedals, starts, stops, turns and idle.
+       const style=api.gait,pace={Walk:'walk',Run:'jog',Sprint:'sprint'},styled=id=>{const m=style&&/^k(Walk|Run|Sprint)F$/.exec(id||''),s=m&&style[pace[m[1]]];return s&&A.has(s)?s:id;};
+       const play=styled(mm.id),playT=play!==mm.id?((state.phase+A.phase0(play))%1)*A.duration(play):mm.t;
+       if(mm.id&&ww>.005){const entry=locoEntries[locoCount++];entry.id=play;entry.weight=Math.round(ww*1000)/1000;loco.push(entry);// A recorded start, stop or turn gives the torso, arms and lean (and a little of the hips); its legs stepped on
         // another clock and a straighter path than ours, so the planted feet keep the legs.
         if(info(mm.id)?.path){nat.pathMask??=mask.slice();for(let i=0;i<mask.length;i++)nat.pathMask[i]=M.upper[i]||i===0?mask[i]:0;}
-        addAnim(mm.id,mm.t,ww,isLoop(mm.id)?mask:info(mm.id)?.path?nat.pathMask:baseMask,info(mm.id)?.loop);}
+        addAnim(play,playT,ww,isLoop(mm.id)?mask:info(mm.id)?.path?nat.pathMask:baseMask,info(mm.id)?.loop);
+        if(style?.upper&&play===mm.id&&A.has(style.upper)){const u=style.upper,uw=ww*.9;const entry2=locoEntries[locoCount++];if(entry2){entry2.id=u;entry2.weight=Math.round(uw*1000)/1000;loco.push(entry2);}
+         addAnim(u,((state.phase+A.phase0(u))%1)*A.duration(u),uw,busy?noArms('upper'):M.upper,true);}}
       }else if(dirSet){
        // Eight-way blend: the two clips either side of the travel direction (in the body's own frame), per gait, all on
        // the forward clip's footfall phase so neighbours cross-fade without crossing their feet. Sprints have no backward
