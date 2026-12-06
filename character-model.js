@@ -45,7 +45,7 @@ window.GardenCharacter = {
  fitAra(T,model,entry){
   const handle=model.handle,previous=[...new Set([...handle.parts,...model.root.children.filter(c=>c.isSkinnedMesh)])],tune=handle.motion?.tune,held=handle.motion?.held?.();
   model.markDisposed?.();this.disposeParts(previous);handle.skeleton?.dispose();handle.release?.();
-  model.root.scale.setScalar(1);
+  model.root.scale.setScalar(1);model.root.userData.baseScale=1;// built at its real height (player-body.js reads this)
   const built=BTRAra.instantiate(T,entry,model.root);
   handle.parts=built.parts;handle.skeleton=model.skeleton=built.skeleton;handle.release=built.release;handle.blink=BTRAra.blinker(built.meshes);window.BTRLook?.apply(T,built.meshes);handle.sway=window.BTRLook?.sway(T,{root:model.root,byName:built.byName,meshes:built.meshes,height:entry.height,rainbow:entry.rainbow&&handle.look});
   if(model.root.castShadow)for(const part of built.parts)if(part.isSkinnedMesh)part.castShadow=true;

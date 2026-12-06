@@ -31,7 +31,7 @@
    try{await GardenCharacter.load(look);}catch{}if(disposed||next!==signature)return;if(physicsActive){signature='';return;}
    const old=model;try{model=GardenCharacter.create(T,look);}catch{model=old;return;}
    if(old)GardenCharacter.dispose(old);
-   bodyAppearance={...look};model.root.name='Player body';model.root.userData.noHit=true;model.byName.neck01?.scale.setScalar(.001);model.motion.tune.guardLift=.05;model.motion.tune.wadeLift=.33;scene.add(model.root);requestDraw();
+   bodyAppearance={...look};model.root.name='Player body';model.root.userData.noHit=true;model.root.userData.baseScale=model.root.scale.x;model.byName.neck01?.scale.setScalar(.001);model.motion.tune.guardLift=.05;model.motion.tune.wadeLift=.33;scene.add(model.root);requestDraw();
   }
   // Walls are found by chest-height rays against the static meshes near the player (refreshed each second), so a
   // knee-high birdbath does not raise the hands but a wall, shelf or pillar does, with its true surface normal.
@@ -72,6 +72,13 @@
   const punchHold=root.EdenMelee?.charge({light:()=>api.punch(false),heavy:()=>api.punch(true)});
   document.addEventListener('keydown',onKey);document.addEventListener('keyup',onKeyUp);
   // Someone else's punch landed on us: the body flinches (no first-person knockdown yet).
+  // The size a body is drawn at under the first-person camera: its neck at the standard body's (1.46 m at the 175 cm
+  // eye height). From the skeleton's own bind pose, so a body built at its real height (character-ara.js, root scale 1)
+  // is fitted as well as one scaled to it.
+  const NECK=1.47;let neckFor=null,neckFit=1;
+  function firstPersonScale(){const sk=model.skeleton,nk=model.byName.neck01;if(!sk||!nk)return 1;
+   if(neckFor!==sk){neckFor=sk;const i=sk.bones.indexOf(nk),inv=sk.boneInverses?.[i];const y=inv?new T.Vector3().setFromMatrixPosition(inv.clone().invert()).y:0;neckFit=y>.5?clamp(NECK/y,.75,1.3):1;}
+   return neckFit;}
   const ride={base:null,f:0,l:0,out:new T.Vector3()};
   const onPunched=event=>{const d=event.detail?.direction;if(!physicsActive&&model&&d){const dir=camera.position.clone().set(d.x,0,d.z);if(event.detail.knockdown)model.motion.knockdown(dir,1.7);else model.motion.hit(dir,1.1);}requestDraw();};
   root.addEventListener?.('eden-punched',onPunched);
@@ -120,6 +127,11 @@
     const visualFov=effects?.cameraEffects===false?0:(hideArms?0:30*smooth(-.3,-1.2,pitch))/* a weapon keeps its own framing */+(effects?.speedFov===false?0:fovKick);
     const fov=baseFov+visualFov;if(Math.abs(fov-camera.fov)>.01){camera.fov=fov;camera.updateProjectionMatrix();}ownFov=camera.fov;}
     // An explicit player eye anchor keeps the feet independent of visual camera bob.
+    // The camera sits at the standard eye height (1.75 m) whatever height the character is, and the body is scaled to its
+    // height (character-model.js). A tall body under that camera puts its shoulders and neck at the lens; seen through
+    // the eyes it is drawn at the standard size, and grows back to its own as the view pulls out to third person.
+    // (Not while down: the knockdown keeps the size it fell at.)
+    {const base=model.root.userData.baseScale||1,fit=firstPersonScale(),want=fit+(base-fit)*thirdView;if(Math.abs(model.root.scale.x-want)>1e-4)model.root.scale.setScalar(want);}
     const anchor=position||camera.position;model.root.position.set(anchor.x-Math.sin(yaw)*back,anchor.y-1.75+(position?0:crouch),anchor.z-Math.cos(yaw)*back);
     model.motion.airborne(airborne);model.motion.crouch?.(crouch/.55);
     // Walls: both palms meet the surface ahead at chest height, harder and earlier when walking into it.

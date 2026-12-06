@@ -958,7 +958,7 @@ function applyThird(dt){
  // Too tight behind you (a wall at your back, a speaker, a doorway): ease towards first person rather than put the
  // camera inside your own head, and back out as soon as there is room.
  thirdCheck.close+=((T.MathUtils.smoothstep(thirdCheck.room,.95,1.6))-thirdCheck.close)*(1-Math.exp(-(thirdCheck.room<.95?14:5)*dt));
- if(thirdCheck.close<.999){offset.multiplyScalar(thirdCheck.close);if(!playerBail?.active)playerBody?.third?.(thirdCheck.close>.6?thirdK*thirdCheck.close:0);/* your head never fills the lens */requestDraw();}
+ if(thirdCheck.close<.999){/* below .6 the head is folded away (first person): a camera left a hand's width behind the eyes would sit inside your own neck and shoulders, so it goes all the way to the eyes */offset.multiplyScalar(thirdCheck.close*T.MathUtils.smoothstep(thirdCheck.close,.56,.62));if(!playerBail?.active)playerBody?.third?.(thirdCheck.close>.6?thirdK*thirdCheck.close:0);/* your head never fills the lens */requestDraw();}
  // ...and inside the walkable world (the sky wall at the door is too big for the wall check).
  for(const k of [1,.75,.5,.3,0]){const want=camera.position.clone().addScaledVector(offset,k),kept=garden.constrain(want.clone(),camera.position.clone());if(k===0||kept.distanceTo(want)<.05||Math.hypot(kept.x-camera.position.x,kept.z-camera.position.z)>.4){offset.x=kept.x-camera.position.x;offset.z=kept.z-camera.position.z;break;}}
  camera.position.add(offset);thirdOffset={offset,at:camera.position.clone()};
