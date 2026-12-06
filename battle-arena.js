@@ -387,8 +387,10 @@
   // Bot melee: before the blow lands the bot telegraphs it (an amber glow, a glint at its weapon, a ring you can
   // hear, and a wind-up slowed to fill the windup), so you can read it and dodge, block or parry.
   const glints=[];let glintMat=null;
+  // Where in each clip the blow lands (fraction of its length): the wind-up is timed so it lands as the hit does.
+  const CONTACT={zScratch:.32};
   function telegraph(b,m,clip){
-   b.model.motion?.play?.(clip,{mask:'upper',arms:true,fade:.06,speed:Math.max(.45,Math.min(1.3,(window.GardenAnim?.duration?.(clip)||.8)*.45/m.windup))});
+   b.model.motion?.play?.(clip,{mask:'upper',arms:true,fade:.06,speed:Math.max(.45,Math.min(1.3,(window.GardenAnim?.duration?.(clip)||.8)*(CONTACT[clip]??.45)/m.windup))});
    flashBot(b,'warn',m.windup);
    const d=b.root.position.distanceTo(posOf(player||b));if(d<28)window.EdenMelee?.sound('glint',Math.max(.15,1-d/28));
    if(!glintMat){const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'#fff');g.addColorStop(.25,'#ffd27a');g.addColorStop(1,'rgba(255,160,40,0)');x.fillStyle=g;x.fillRect(0,0,64,64);x.fillStyle='#fff';x.fillRect(30,2,4,60);x.fillRect(2,30,60,4);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;glintMat=new T.SpriteMaterial({map:t,transparent:true,depthWrite:false,blending:T.AdditiveBlending,fog:false,toneMapped:false});}
@@ -630,7 +632,7 @@
     p.y=hall.floorY;const dw=((b.heading-b.root.rotation.y+Math.PI*3)%TAU)-Math.PI;b.root.rotation.y+=dw*Math.min(1,dt*5);
     if(clock>(b.nodT||0)){b.nodT=clock+rand(6,12);if(Math.random()<.45)b.model.motion?.play?.('nod',{mask:'upper',fade:.2});}
     b.model.animate?.(clock,0);return;}
-   if(b.frozen||b.takedown){b.model.animate?.(clock,0);return;}
+   if(b.frozen||b.takedown||clock<(b.riseUntil||0)){b.model.animate?.(clock,0);return;}
    // Zone damage
    if(phase==='live'&&!b.hall&&outside(p)>0){b.zoneTick=(b.zoneTick||0)+dt;if(b.zoneTick>=1){b.zoneTick=0;damage(b,zoneDps(),null,{kind:'zone'});if(!b.alive)return;}}
    if(b.model.motion?.downAmount?.()>0){b.model.animate?.(clock,0);return;}
@@ -686,7 +688,7 @@
     b.heading=Math.atan2(to.x,to.z);b.model.motion?.aimAt?.(eyeOf(b.target).add(new T.Vector3(0,-.3,0)));
     const id=b.weapon,w=W(id);
     // Bot melee uses the shared moves: the swing is telegraphed for its windup, then lands if you are still in reach.
-    if(id==='axe'){move.copy(to);const claw=!!b.K?.unarmed;speed=claw?(dist<3?3.3:1.6):5;const m=claw?{...botMove('botBash'),damage:b.K.hit,reach:1.75}:botMove('botChop');if(dist<1.8&&b.fireT<=0){b.fireT=m.windup+m.recover+(claw?.35:0);telegraph(b,m,claw?pick(['hook','swingA']):Math.random()<.5?'swingA':'swingB');setTimeout(()=>botStrike(b,m,claw?'melee':'axe'),m.windup*1000);}}
+    if(id==='axe'){move.copy(to);const claw=!!b.K?.unarmed;speed=claw?(dist<3?3.3:1.6):5;const m=claw?{...botMove('botBash'),damage:b.K.hit,reach:1.75}:botMove('botChop');if(dist<1.8&&b.fireT<=0){b.fireT=m.windup+m.recover+(claw?.35:0);telegraph(b,m,claw?(window.GardenAnim?.has?.('zScratch')?'zScratch':pick(['hook','swingA'])):Math.random()<.5?'swingA':'swingB');setTimeout(()=>botStrike(b,m,claw?'melee':'axe'),m.windup*1000);}}
     else{
      let ideal=id==='pump'?6:id==='smg'?12:id==='pistol'?14:id==='sniper'?45:24;
      if(b.target===player&&player.shield<=0)ideal*=.55; // smells blood: closes in while your shield is down
@@ -1082,6 +1084,8 @@
    Object.assign(b,{mv:null,stagger:null,stunT:0,limpT:0,hurtSum:0,lastFold:-9,lastStep:-9,lastLeg:-9,lastArm:-9,hp:100,shield:SHIELD_BOT,shieldMax:SHIELD_BOT,armor:0,armorMax:0,garment:null,alive:true,respawnAt:0,lastHurt:-9,lastFlinch:-9,flinchT:0,dodgeT:0,bashT:0,deathT:0,target:null,goal:null,seen:null,healing:null,healT:0,fireT:0,reloadT:0,aimT:0,think:rand(0,.3),repath:0,strafeT:0,stride:0,heading:b.root.rotation.y,heals:{bandage:0,medkit:0},state:'roam'});
    b.hp=b.hpMax||100;b.shield=b.shieldMax=b.K?.shield??SHIELD_BOT;
    b.path.length=0;kitBot(b);formBot(b);rendererShadowDirty();
+   // The dead rise: a zombie comes back lying on the ground and gets up (UAL2 LayToIdle), standing still until it is up.
+   b.riseUntil=0;if(b.kind==='zombie'&&window.GardenAnim?.has?.('getUp')){const len=window.GardenAnim.duration('getUp')/.8;b.model.motion?.play?.('getUp',{fade:0,mask:'full',speed:.8});b.riseUntil=clock+len;}
   }
   function rendererShadowDirty(){const r=window.breakThyRuleShowroom?.renderer?.();if(r)r.shadowMap.needsUpdate=true;}
   function respawnPlayer(){

@@ -37,6 +37,8 @@ SOURCES.sty={bone:{root:'Hips',spine03:'Chest',spine02:'Chest2',spine01:'Chest4'
 SOURCES.mixamoH=SOURCES.mixamo;
 // Keep independently baked Mixamo rigs in distinct source spaces. Existing clips keep their own correction.
 SOURCES.mixamoX=SOURCES.mixamo;
+// Clips added later from the UAL2 file on its own (bake-ual2.cjs): their own source space, so the library's 'ual' rest stays.
+SOURCES.ual2=SOURCES.ual;
 // Our rig's chain: the child that marks each bone's direction.
 const CHILD={root:'spine03',spine03:'spine02',spine02:'spine01',spine01:'neck01',neck01:'head'};
 for(const s of 'LR')Object.assign(CHILD,{[`clavicle.${s}`]:`upperarm01.${s}`,[`upperarm01.${s}`]:`lowerarm01.${s}`,[`lowerarm01.${s}`]:`wrist.${s}`,[`upperleg01.${s}`]:`lowerleg01.${s}`,[`lowerleg01.${s}`]:`foot.${s}`,[`foot.${s}`]:`toes.${s}`});

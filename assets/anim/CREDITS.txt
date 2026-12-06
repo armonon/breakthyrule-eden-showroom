@@ -1,6 +1,7 @@
-Breakthyrule animation library — 154 clips
+Breakthyrule animation library — 155 clips
 
-51 in-place clips retargeted from Quaternius Universal Animation Libraries 1 and 2 (Standard).
+52 in-place clips retargeted from Quaternius Universal Animation Libraries 1 and 2 (Standard), zScratch (UAL2
+Zombie_Scratch) among them, added by tools/animation/bake-ual2.cjs.
 License: CC0-1.0. Original notices: licenses/ual1-CC0.txt and licenses/ual2-CC0.txt.
 Sources: https://quaternius.itch.io/universal-animation-library
          https://quaternius.itch.io/universal-animation-library-2
@@ -25,6 +26,8 @@ Rebuild instructions and root-motion handling: tools/animation/README.md.
 no redistribution of the source files): kWalk*/kRun* in eight directions, kSprint* in five, kTurnL/kTurnR,
 kJumpStart, kJumpLand, kFall, kIdle. https://kevdev.itch.io/basic-motions-free
 3 clips from Humane Basics (Mixamo motions, royalty-free in projects): hitPunched, hitKicked, deathB.
+https://oudarya.itch.io/human-basics
+Baked by tools/animation/bake-packs.cjs from .anim-work/packs (git-ignored; the source files are not redistributed).
 
 20 start, stop and turn clips from the CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu): cStopWalk,
 cStopWalk2, cStopJog, cStopJog2, cStopJog3, cStopRun, cStartWalk, cStartWalk2, cStartWalk3, cStartJog, cStartJog2,
@@ -42,10 +45,8 @@ zWalkL, zWalkR, zRunF, zRunB, zRunL, zRunR, zIdle. 100STYLE by Ian Mason, Sebast
 ianxmason.github.io/100style, licensed CC BY 4.0 (creativecommons.org/licenses/by/4.0). Changes: one stride cycle cut
 from each take, retargeted to this rig, the heading taken out and the loop seam eased shut, by
 tools/animation/bake-100style.cjs.
-https://oudarya.itch.io/human-basics
-Baked by tools/animation/bake-packs.cjs from .anim-work/packs (git-ignored; the source files are not redistributed).
 
-Runtime clips.json SHA-256: 26e32384e5b63b419cff33b0f0d024c9e3ff637669d3b830b27cae96f7080011
+Runtime clips.json SHA-256: acf7d46e325e5ad37773e95089275ce0b685fbde2950c60a9044782061e12a57
 
 The original portable source/build kit is retained separately (not a runtime download):
 animation-build-kit.tar.gz SHA-256 f3160519e8c4085e22b4a0670f82783c1430d0759db5edbab22b421ee1c04899.

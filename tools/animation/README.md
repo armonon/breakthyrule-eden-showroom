@@ -117,3 +117,10 @@ that length, inside a stretch of steady travel, whose first and last poses match
 travels in pulses, so it is judged on velocity averaged over most of a stride. The clips are `zWalk*`,
 `zRun*` and `zIdle`; `battle-enemies.js` gives the zombies `gait.set:'z'` and character-motion.js plays
 them in place of the directional loops motion matching picks.
+
+## More from UAL2 (`bake-ual2.cjs`)
+
+`node tools/animation/bake-ual2.cjs` adds single clips from Quaternius' UAL2 Standard GLB (CC0, in the git-ignored
+`.anim-work/packs/ual2`) without rebaking the library: today `zScratch` (Zombie_Scratch), the zombies' claw. They
+get their own source space, `ual2` (the same bone map as `ual`), so the rest directions of the older UAL clips stay
+as they are. The blow lands about a third of the way in (`CONTACT` in `battle-arena.js` times the wind-up to it).

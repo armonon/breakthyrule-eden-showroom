@@ -9,7 +9,7 @@
  *  order   a hooded secret society in black robes. They move as a pack behind a leader with ritual axes at a slow,
  *          deliberate pace (a little quicker at night, never faster than a rival), see further in the dark, and go
  *          down fast: no shield and three quarters of a rival's health.
- *  zombie  grey-green, bruised, bloody. Zombie motion capture (100STYLE: shamble, run, backpedal, sidestep) with the arms out, a burst when close; soak body shots, a headshot
+ *  zombie  grey-green, bruised, bloody. Zombie motion capture (100STYLE: shamble, run, backpedal, sidestep) with the arms out, a burst when close, a claw (UAL2 Zombie_Scratch), and they rise from the ground when they come back; soak body shots, a headshot
  *          does triple. They come as a horde, attack anyone living, and get back up quickly.
  *
  * EdenWallet: cash, kept in this browser (localStorage). Kills pay by kind (headshots half as much again); the black
