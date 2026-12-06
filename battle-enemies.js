@@ -9,7 +9,7 @@
  *  order   a hooded secret society in black robes. They move as a pack behind a leader with ritual axes at a slow,
  *          deliberate pace (a little quicker at night, never faster than a rival), see further in the dark, and go
  *          down fast: no shield and three quarters of a rival's health.
- *  zombie  grey-green, bruised, bloody. Slow shamble with the arms out, a burst when close; soak body shots, a headshot
+ *  zombie  grey-green, bruised, bloody. Zombie motion capture (100STYLE: shamble, run, backpedal, sidestep) with the arms out, a burst when close; soak body shots, a headshot
  *          does triple. They come as a horde, attack anyone living, and get back up quickly.
  *
  * EdenWallet: cash, kept in this browser (localStorage). Kills pay by kind (headshots half as much again); the black
@@ -26,7 +26,7 @@
   order:{label:'HOODED',names:['THE HOODED','INITIATE','ACOLYTE','KEEPER','VEILED ONE','ADEPT'],look:'order',characters:ANY,height:[170,190],weight:[60,85],
    hp:75,shield:0,skill:[.5,.6],reaction:[.3,.45],speed:.82,nightSpeed:1,melee:'axe',cash:150,points:15,team:'order',respawn:[10,14],sight:[20,34],pack:3},
   zombie:{label:'ZOMBIE',names:['ZOMBIE'],look:'zombie',characters:ANY,height:[160,188],weight:[50,95],
-   gait:{walk:'walkCarry',jog:'walkCarry',sprint:'walkCarry'},hp:160,shield:0,skill:[.5,.5],reaction:[.5,.8],unarmed:true,hit:16,
+   gait:{set:'z',walk:'zWalkF',jog:'zRunF',sprint:'zRunF',upper:'zWalkF'},hp:160,shield:0,skill:[.5,.5],reaction:[.5,.8],unarmed:true,hit:16,
    headMul:3,bodyMul:.7,cash:40,points:3,team:'zombies',respawn:[4,7],sight:[16,16],noPower:true,horde:true}
  };
  function appearance(kind,base){

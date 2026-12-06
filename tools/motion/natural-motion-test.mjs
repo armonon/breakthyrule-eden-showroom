@@ -180,6 +180,22 @@ test('motion matching off brings back the eight-way blend',async()=>{
  const r=await rig({ground:flat});r.motion.animTune.mm=false;plan(r,[[1.6,0,0,1.5]]);
  assert.equal(r.motion.inspect().match,null);assert.ok(r.motion.inspect().locomotion.some(l=>/^kWalkL$/.test(l.id)));
 });
+test('a body with its own gait is matched too: the zombie set for every direction, a single clip for the forward loop',async()=>{
+ const ids=r=>[...r.motion.inspect().locomotion].map(l=>l.id),Z={set:'z',walk:'zWalkF',jog:'zRunF',sprint:'zRunF',upper:'zWalkF'};
+ // A zombie: whatever the matcher picks plays as the zombie motion capture of that direction.
+ for(const [steps,match,want] of [[[0,1.2,0,3],/^kWalkF$/,'zWalkF'],[[1.4,0,0,1.5],/^kWalkL$/,'zWalkL'],[[-1.4,0,0,1.5],/^kWalkR$/,'zWalkR'],[[0,-1.2,0,1.5],/^kWalkB$/,'zWalkB'],
+  [[0,3.4,0,1.5],/^kRunF$/,'zRunF'],[[0,0,0,1.5],/^kIdle$/,'zIdle']]){
+  const r=await rig({ground:flat});r.motion.gait=Z;plan(r,[[0,0,0,.3],steps]);assert.match(r.motion.inspect().match.id,match,JSON.stringify(steps));assert.deepEqual(ids(r),[want],JSON.stringify(steps));}
+ // Its arms reach out in front (the clip's own, not the people's swing): wrists ahead of the shoulders.
+ {const r=await rig({ground:flat});r.motion.gait=Z;walk(r,{speed:1.2,seconds:2});const g=r.group,inv=g.matrixWorld.clone().invert(),p=n=>r.bone(n).getWorldPosition(new T.Vector3()).applyMatrix4(inv);
+  const reach=(p('wrist.L').z-p('upperarm01.L').z+p('wrist.R').z-p('upperarm01.R').z)/2;assert.ok(reach>.2,`zombie arms reach ${reach.toFixed(2)} m forward`);
+  const f=walk(r,{speed:1.2,seconds:3}).slice(60),s=(slide(f,'L').speed+slide(f,'R').speed)/2;assert.ok(s<.1,`zombie feet slide ${s.toFixed(3)} m/s`);}
+ // An agent: the formal walk, but a run is still a run.
+ const r=await rig({ground:flat});r.motion.gait={walk:'walkFormal'};
+ plan(r,[[0,0,0,.3],[0,1.4,0,1.5]]);assert.deepEqual(ids(r),['walkFormal']);
+ plan(r,[[0,3.4,0,1.5]]);assert.deepEqual(ids(r),['kRunF']);
+ const f=walk(r,{speed:1.4,seconds:3}).slice(60),s=(slide(f,'L').speed+slide(f,'R').speed)/2;assert.ok(s<.1,`formal walk feet slide ${s.toFixed(3)} m/s`);
+});
 test('with natural motion off there is no warp',async()=>{
  const r=await rig({ground:flat,natural:false}),f=travel(r,{angle:Math.PI/2}).filter(s=>s.t>1);
  assert.ok(Math.abs(f.reduce((a,s)=>a+s.hips,0)/f.length)<.25);

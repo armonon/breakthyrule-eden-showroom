@@ -105,3 +105,15 @@ heading] per frame), and capture jitter is smoothed. `motion-match.js` reads `pa
 trajectories and footfall phase; in game they drive the torso, arms and lean while the planted feet
 keep the legs. Restore the library from before the CMU bake before rebaking, or bake on top: the
 clips are replaced by id.
+
+## Zombie locomotion (`bake-100style.cjs`)
+
+`node tools/animation/bake-100style.cjs` (`--analyze` to print the chosen loops only) bakes the zombies'
+own walk and run (forwards, backwards, sidestepping left and right) and idle from the 100STYLE motion
+capture dataset (style "Zombie", CC BY 4.0; the BVH files in the git-ignored `.anim-work/packs/100style`,
+downloaded one by one from the dataset page). Each take is one long capture, so the stride period is
+measured from the feet (left ankle minus right ankle in the body's frame) and the loop is the window of
+that length, inside a stretch of steady travel, whose first and last poses match best. A sidestep
+travels in pulses, so it is judged on velocity averaged over most of a stride. The clips are `zWalk*`,
+`zRun*` and `zIdle`; `battle-enemies.js` gives the zombies `gait.set:'z'` and character-motion.js plays
+them in place of the directional loops motion matching picks.
