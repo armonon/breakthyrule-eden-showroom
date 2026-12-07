@@ -12,7 +12,7 @@
 (function(root){
  root.createWorlds=function({T,scene,renderer,camera,requestDraw}){
   // Scene roots that belong to Beyond Eden (managed by their own code too) and roots shared by both worlds.
-  const BEYOND=new Set(['Arena','Pyramid at the end of the road','Beyond Eden / the old civilization','The Attendant','Eden combat range','Parkour grips']);
+  const BEYOND=new Set(['Arena','Pyramid at the end of the road','Beyond Eden / the old civilization','The Attendant','Eden combat range','Parkour grips','Nu Apple life']);
   const SHARED=new Set(['Garden of Eden','Eden sky box','Player body','Combat effects','Prewarm stand-ins','Pyramid lighting']);
   const classify=c=>c.isLight||c.isCamera||c.isSprite||(c.type==='Object3D'&&!c.children.length)||SHARED.has(c.name)?'shared':BEYOND.has(c.name)?'beyond':'eden';
   // Phones (eden-quality.js profile) are short of memory exactly while a world loads, so there the loading screen shows
