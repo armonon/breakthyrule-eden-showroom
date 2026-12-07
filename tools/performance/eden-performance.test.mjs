@@ -58,3 +58,27 @@ test('portal passes reveal only their destination, then restore hidden interiors
 test('a failed portal render still restores render target, visibility and shadow state',()=>{
  const f=portal();f.fail();assert.throws(()=>f.world.render(),/lost context/);assert.equal(f.p.far.visible,false);assert.equal(f.target(),null);assert.equal(f.renderer.shadowMap.needsUpdate,true);
 });
+// Adaptive resolution on a vsync'd display: a frame's interval is its work rounded up to whole refreshes.
+function adaptive({hz=60,work,spikes=[],seconds=40}={}){
+ const scope={devicePixelRatio:2,matchMedia:()=>({matches:false})};scope.window=scope;vm.runInNewContext(source('eden-quality.js'),scope);
+ let ratio=0;const renderer={setPixelRatio:r=>{ratio=r;}},log=[];
+ const q=scope.createAdaptiveResolution(renderer,{max:1.5,min:.75,warmupFrames:30,onChange:r=>log.push(r)});
+ const vs=1000/hz;let t=0;q.frame(t,false);
+ while(t<seconds*1000){const w=spikes.some(s=>Math.abs(s-t)<vs)?300:work(ratio);t+=Math.max(1,Math.ceil(w/vs-1e-9))*vs;q.frame(t,true);}
+ return {ratio,log,state:q.inspect()};
+}
+test('adaptive resolution lowers the ratio until a 60 Hz display holds 60 frames a second',()=>{
+ // 12 ms of GPU work per unit of pixel ratio squared: 27 ms at 1.5 (two refreshes), 18.75 at 1.25 (still two), 12 at 1.
+ const r=adaptive({work:ratio=>12*ratio*ratio});
+ assert.equal(r.ratio,1,'stops at the first ratio that fits a refresh: '+JSON.stringify(r));
+ assert.equal(r.state.cpuBound,false,'a step that shows no gain under vsync is not taken for a busy CPU');
+});
+test('one long frame does not cost resolution',()=>{
+ const r=adaptive({work:()=>10,spikes:[12000,20000]});assert.equal(r.ratio,1.5);assert.deepEqual(r.log,[]);
+});
+test('a 120 Hz display is not chased past 60 frames a second',()=>{
+ const r=adaptive({hz:120,work:()=>13});assert.equal(r.ratio,1.5,JSON.stringify(r));
+});
+test('slowness that pixels cannot fix gives the sharpness back',()=>{
+ const r=adaptive({work:()=>24,seconds:60});assert.equal(r.state.cpuBound,true);assert.equal(r.ratio,1.5,JSON.stringify(r));
+});

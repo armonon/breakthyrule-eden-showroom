@@ -18,7 +18,7 @@ window.createAdaptiveResolution=function(renderer,{max=Math.min(devicePixelRatio
  // Every resolution change reallocates the canvas and every post-processing target: a visible hitch. To stop a
  // borderline machine bouncing between two ratios, each drop doubles the calm time needed before climbing again
  // (8 s, 30 s, 60 s ... 5 min), and after three drops in one session it stays where it settled.
- let drops=0,climbWait=8000,trial=null,cpuBound=false;
+ let drops=0,climbWait=8000,trial=null,cpuBound=false,missed=0,strikes=0,strikeFrom=null;
  renderer.setPixelRatio(ratio);
  function set(next,time){
   next=Math.max(min,Math.min(max,Math.round(next/step)*step));if(next===ratio)return;
@@ -32,14 +32,25 @@ window.createAdaptiveResolution=function(renderer,{max=Math.min(devicePixelRatio
    if(++frames<warmupFrames)return; // let initial loading settle before measuring sustained frame pressure
    // Shortest interval seen, snapped to the nearest standard refresh rate (jitter must not lower the baseline).
    shortest=Math.min(shortest,Math.max(interval,4));vsync=target||1000/RATES.reduce((best,hz)=>Math.abs(1000/hz-shortest)<Math.abs(1000/best-shortest)?hz:best);
-   average=average?average+(interval-average)*.08:interval;
-   const pressured=average>vsync*(target?1.15:1.6);slowFrames=pressured?slowFrames+1:0;if(pressured)smoothSince=0;
+   // The budget is 60 frames a second (or the display's own rate below that, or the host's target): on a 60 Hz screen a
+   // frame that takes 18 ms waits for the next refresh and shows for 33, so an average a fifth over budget is already
+   // judder, and was left alone while it stayed under 1.6x (27 ms). A 120 Hz screen is not chased past 60.
+   // One long frame (a load, a compile) is a hitch, not a slow GPU: it counts as only a little over budget, so a single
+   // spike no longer costs sharpness for the rest of the session.
+   // (A game slow from its first frame never shows the display's real rate, so no display is taken for slower than 48 Hz.)
+   const budget=target||Math.min(1000/48,Math.max(vsync,1000/62));
+   average=average?average+(Math.min(interval,budget*2.2)-average)*.08:interval;missed=missed+((interval>budget*1.25?1:0)-missed)*.05;
+   const pressured=average>budget*1.18;slowFrames=pressured?slowFrames+1:0;if(pressured)smoothSince=0;
    if(time-lastChange<2500)return;
    // A drop that did not make frames faster means the slowness is not pixels (a busy CPU, usually on phones):
    // put the sharpness back and stop trading it away; the host's cheaper-rendering steps (onFloor) take over.
-   if(trial&&time-trial.at>=2500){const helped=average<trial.before*.9;if(!helped){cpuBound=true;set(trial.ratio,time);}trial=null;return;}
-   if(pressured){if(slowFrames<pressureFrames)return;if(ratio>min&&!cpuBound){const before=average,from=ratio;set(ratio-step,time);trial={at:time,before,ratio:from};drops++;climbWait=Math.min(300000,climbWait<30000?30000:climbWait*2);}else{lastChange=time;average=vsync;slowFrames=0;onFloor();}}
-   else if(average<vsync*(target?1.05:1.25)){if(!smoothSince)smoothSince=time;else if(drops<3&&time-smoothSince>climbWait&&ratio<max)set(ratio+step,time);}
+   // On a vsync'd display one step down can show no gain at all (33 ms frames that needed two steps to reach 16.7), so it
+   // takes two unhelpful steps in a row (neither a faster average nor fewer missed refreshes) to decide it is the CPU.
+   if(trial&&time-trial.at>=2500){const helped=average<trial.before*.93||missed<trial.missed-.15;
+    if(helped)strikes=0;else if(++strikes>=2){cpuBound=true;set(strikeFrom??trial.ratio,time);strikes=0;}else strikeFrom=trial.ratio;
+    trial=null;return;}
+   if(pressured){if(slowFrames<pressureFrames)return;if(ratio>min&&!cpuBound){const before=average,from=ratio,was=missed;if(!strikes)strikeFrom=null;set(ratio-step,time);trial={at:time,before,ratio:from,missed:was};drops++;climbWait=Math.min(300000,climbWait<30000?30000:climbWait*2);}else{lastChange=time;average=vsync;slowFrames=0;onFloor();}}
+   else if(average<budget*1.03){if(!smoothSince)smoothSince=time;else if(drops<3&&time-smoothSince>climbWait&&ratio<max)set(ratio+step,time);}
    else smoothSince=0;
   },
   pause(){last=0;smoothSince=0;average=0;slowFrames=0;},

@@ -200,7 +200,7 @@ window.createCastle=function(T,parent,{x:originX=87,z:originZ=-93,seed=7}={}){
   const [sx,sy,sz]=p.size,[px,py,pz]=p.at,turned=Math.abs(Math.sin(p.yaw))>.5,hx=(turned?sz:sx)/2,hz=(turned?sx:sz)/2;
   if(p.solid||p.top)box('timber',px-hx,px+hx,py,py+(p.top??sy),pz-hz,pz+hz,{solid:true,wall:false,hidden:true});
  }
- const propsReady=Promise.all([...new Set(PROPS.map(p=>p.file))].map(file=>window.showroomAssets.model('/assets/castle/props/'+file+'.glb?v=1').then(g=>[file,g.scene]).catch(()=>[file,null]))).then(models=>{
+ const propsReady=Promise.all([...new Set(PROPS.map(p=>p.file))].map(file=>window.showroomAssets.model('/assets/castle/props/'+file+'.glb?v=1').then(g=>{/* 2048 px scans: shrunk to display size like the world props, so walking up to the castle does not upload them whole */window.shrinkModelTextures?.(g.scene,matchMedia('(pointer:coarse)').matches?{maxTextureSize:256,detailSize:128}:{maxTextureSize:1024,detailSize:512});return [file,g.scene];}).catch(()=>[file,null]))).then(models=>{
   const byFile=new Map(models);
   for(const p of PROPS){const src=byFile.get(p.file);if(!src)continue;const m=src.clone(true);m.position.set(p.at[0],p.at[1],p.at[2]);m.rotation.y=p.yaw;
    m.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;}});root.add(m);}

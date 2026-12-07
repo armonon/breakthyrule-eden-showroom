@@ -33,8 +33,8 @@ window.createEdenPost=function(T,renderer,scene,camera,{enabled=true}={}){
  // Something drawn in front of the lens but seen by the same sensor (the weapon in hand): it gets the frame's exposure, grade,
  // noise and compression instead of being pasted over them. Its own depth, clear alpha, tone-mapped like the scene.
  let overlayDraw=null,viewRT=null;
- const overlayTarget=()=>{if(!viewRT){viewRT=new T.WebGLRenderTarget(size.x||1,size.y||1,{type:T.HalfFloatType,samples:Math.min(4,sceneRT.samples)});viewRT.texture.colorSpace=T.SRGBColorSpace;viewRT.isXRRenderTarget=true;}
-  if(viewRT.width!==size.x||viewRT.height!==size.y)viewRT.setSize(size.x,size.y);if(viewRT.samples!==Math.min(4,sceneRT.samples)){viewRT.samples=Math.min(4,sceneRT.samples);viewRT.dispose();}return viewRT;};
+ const overlayTarget=()=>{if(!viewRT){viewRT=new T.WebGLRenderTarget(size.x||1,size.y||1,{type:T.HalfFloatType,samples:webgl2?4:0});viewRT.texture.colorSpace=T.SRGBColorSpace;viewRT.isXRRenderTarget=true;}
+  if(viewRT.width!==size.x||viewRT.height!==size.y)viewRT.setSize(size.x,size.y);return viewRT;};
  const overlayClear=new T.Color();
  // Tileable value-noise (4 octaves): drifting cloud shadows and, at a finer scale, where puddles lie.
  const NOISE=128,noiseData=new Uint8Array(NOISE*NOISE*4);{
@@ -65,7 +65,7 @@ window.createEdenPost=function(T,renderer,scene,camera,{enabled=true}={}){
  function pass(material,output){quad.material=material;renderer.setRenderTarget(output);renderer.render(quad,quadCamera);}
 
  // Alchemy-style AO from depth alone: view-space position from depth, normal from the flatter neighbour on each
- // axis (so silhouettes do not smear), 12 spiral samples in a world-space radius rotated by a 4x4 ordered pattern
+ // axis (so silhouettes do not smear), 8 spiral samples (the temporal filter turns the pattern each frame and adds them up) in a world-space radius rotated by a 4x4 ordered pattern
  // (which the 9-tap blur fully removes; random rotation left stipple), faded out with distance (fog).
  const aoMaterial=raw(`varying vec2 vUv;uniform sampler2D tDepth;uniform mat4 projInv;uniform vec2 texel;uniform float radius,projScale,intensity,frameTurn;
  vec3 viewPos(vec2 uv){float d=texture2D(tDepth,uv).x;vec4 p=projInv*vec4(vec3(uv,d)*2.-1.,1.);return p.xyz/p.w;}
@@ -76,9 +76,9 @@ window.createEdenPost=function(T,renderer,scene,camera,{enabled=true}={}){
   vec3 n=normalize(cross(abs(r.z)<abs(l.z)?r:l,abs(u.z)<abs(b.z)?u:b));if(dot(n,p)>0.)n=-n;
   float screenRadius=radius*projScale*.5/-p.z,occ=0.;
   vec2 cell=mod(floor(gl_FragCoord.xy),4.);float turn=(dot(cell,vec2(4.,1.))*7.+.5)/16.*6.2832+frameTurn,jitter=mod(cell.x+cell.y*2.,4.)/4.;
-  for(int i=0;i<12;i++){float t=(float(i)+jitter)/12.;float a=turn+t*18.85;vec2 s=vUv+vec2(cos(a),sin(a))*screenRadius*t;
+  for(int i=0;i<8;i++){float t=(float(i)+jitter)/8.;float a=turn+t*18.85;vec2 s=vUv+vec2(cos(a),sin(a))*screenRadius*t;
    vec3 v=viewPos(s)-p;float len=length(v);occ+=max(0.,dot(v/len,n)-.12)*clamp(1.-len/radius,0.,1.);}
-  float ao=clamp(1.-occ/12.*intensity,0.,1.);
+  float ao=clamp(1.-occ/8.*intensity,0.,1.);
   gl_FragColor=vec4(mix(ao,1.,smoothstep(22.,40.,-p.z)),-p.z,0.,1.);}`,
   {tDepth:{value:depth},projInv:{value:new T.Matrix4()},texel:{value:new T.Vector2()},radius:{value:settings.aoRadius},projScale:{value:1},intensity:{value:1},frameTurn:{value:0}});
  // Depth-aware separable blur so AO never bleeds across silhouettes.

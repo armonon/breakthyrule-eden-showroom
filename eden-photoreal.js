@@ -62,6 +62,8 @@ window.createEdenPhotoreal=function(T,{renderer,scene,camera,garden,lighting,pos
   if(frameCount++%tuning.reflectEvery&&reflection.width>1)return;
   planePoint.setFromMatrixPosition(garden.pond.water.matrixWorld);eye.setFromMatrixPosition(camera.matrixWorld);
   view.subVectors(planePoint,eye);if(view.dot(planeNormal)>0)return;
+  // From far off (the district, a match) the pond is a few pixels of ripple: keep the last picture instead of drawing the scene again.
+  if(reflection.width>1&&view.lengthSq()>45*45)return;
   view.reflect(planeNormal).negate().add(planePoint);
   rotation.extractRotation(camera.matrixWorld);look.set(0,0,-1).applyMatrix4(rotation).add(eye);
   goal.subVectors(planePoint,look).reflect(planeNormal).negate().add(planePoint);

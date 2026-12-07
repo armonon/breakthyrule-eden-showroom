@@ -155,7 +155,10 @@
    g.traverse(n=>n.userData.noHit=false);
    // Body and lid each one draw per material (the lid still opens).
    if(window.mergeStatic){window.mergeStatic(T,g,{filter:m=>{for(let p=m;p;p=p.parent)if(p===lidPivot)return false;return true;}});window.mergeStatic(T,lidPivot);}
-   const c={group:g,lidPivot,glow,open:false,openT:0,pos:new T.Vector3(x,y,z)};chests.push(c);window.edenMatrix?.form(T,g,{duration:1.4});return c;
+   // Distance detail (update): past 45 m only the wooden body, its iron bands and the wooden lid are drawn; the lock, the
+   // lid's bands and the glow on the ground go (21 chests were 126 draw calls a frame).
+   const detail=[];g.traverse(n=>{if(n.isMesh&&(n.material===M.brass||n.material===M.iron&&n.parent===lidPivot))detail.push(n);});
+   const c={group:g,lidPivot,glow,detail,far:false,open:false,openT:0,pos:new T.Vector3(x,y,z)};chests.push(c);window.edenMatrix?.form(T,g,{duration:1.4});return c;
   }
 
   // Guns out in the world (in bots' hands, on the ground): the first-person gun's steel, blued darker, with the studio
@@ -1254,7 +1257,7 @@
   }
   function restock(){
    for(const pad of pads){if(loot.includes(pad.l))continue;if(!pad.respawnAt)pad.respawnAt=clock+(pad.spec?.weapon==='rocket'?ROCKET_RESTOCK:PAD_RESTOCK);else if(clock>=pad.respawnAt){pad.l=dropItem(rollItem(pad.spec),pad.x,pad.z);pad.respawnAt=0;}}
-   for(const c of chests)if(c.open&&!c.supply&&c.restockAt&&clock>=c.restockAt){c.open=false;c.lidPivot.rotation.x=0;c.glow.visible=true;c.restockAt=0;}
+   for(const c of chests)if(c.open&&!c.supply&&c.restockAt&&clock>=c.restockAt){c.open=false;c.lidPivot.rotation.x=0;c.glow.visible=!c.far;c.restockAt=0;}
   }
 
   // A slide or dive into someone: they go down (and get back up) and their weapon flies out of their hands.
@@ -1715,7 +1718,7 @@
     if(U.lod!==lod){U.lod=lod;for(const ch of l.group.children){ch.visible=ch===U.beam?lod<3:ch===U.ring?lod===0:lod<2;}}
     if(U.beam&&lod<3)U.beam.lookAt(camera.position.x,gp.y+U.beam.position.y,camera.position.z);
    }
-   for(const c of chests){if(c.jolt>0){c.jolt=Math.max(0,c.jolt-dt*1.5);c.group.position.y=c.pos.y+Math.abs(Math.sin(c.jolt*18))*c.jolt*.5;c.group.rotation.z=Math.sin(c.jolt*23)*c.jolt*.25;if(!c.jolt){c.group.position.y=c.pos.y;c.group.rotation.z=0;}}if(c.open){const k=clamp((clock-c.openT)/.45,0,1);c.lidPivot.rotation.x=-k*1.9*(1-.08*Math.sin(k*9)*(1-k));}}
+   for(const c of chests){const far=c.pos.distanceToSquared(camera.position)>2025;if(far!==c.far){c.far=far;for(const n of c.detail)n.visible=!far;c.glow.visible=!far&&!c.open;}if(c.jolt>0){c.jolt=Math.max(0,c.jolt-dt*1.5);c.group.position.y=c.pos.y+Math.abs(Math.sin(c.jolt*18))*c.jolt*.5;c.group.rotation.z=Math.sin(c.jolt*23)*c.jolt*.25;if(!c.jolt){c.group.position.y=c.pos.y;c.group.rotation.z=0;}}if(c.open){const k=clamp((clock-c.openT)/.45,0,1);c.lidPivot.rotation.x=-k*1.9*(1-.08*Math.sin(k*9)*(1-k));}}
    if(Math.floor(clock*4)!==Math.floor((clock-dt)*4))hud.update();
    hud.blood(bloodHit,lowHealth());
    for(const c of [player,...bots])if(c)updateAura(c);
