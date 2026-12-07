@@ -20,13 +20,13 @@
 // Debug: window.nuAppleLife (.inspect(), .alarm(x,z,'blast'), .grid()).
 (function(root){
  // A tiny noise channel: combat.js / battle-arena.js report shots and blasts here; anyone may listen.
- if(!root.edenNoise){const listeners=[];const noise=function(p,kind){for(let i=0;i<listeners.length;i++){try{listeners[i](p,kind);}catch(e){}}};noise.listeners=listeners;noise.on=f=>{listeners.push(f);return()=>{const i=listeners.indexOf(f);if(i>=0)listeners.splice(i,1);};};root.edenNoise=noise;}
+ if(!root.edenNoise){const listeners=[];const noise=function(p,kind,meta){for(let i=0;i<listeners.length;i++){try{listeners[i](p,kind,meta);}catch(e){}}};noise.listeners=listeners;noise.on=f=>{listeners.push(f);return()=>{const i=listeners.indexOf(f);if(i>=0)listeners.splice(i,1);};};root.edenNoise=noise;}
 
  const rand=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0],clamp=(v,a,b)=>v<a?a:v>b?b:v;
  const angleTo=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
 
- function createNuAppleLife({T,scene,camera,district,layout,mobile=false,ground=()=>0,covers=()=>false,bots=()=>null,player=null,active=()=>true,renderer=null}){
-  const CFG=mobile?{peds:14,people:['midnight','marina'],cars:2,slot:256,draw:42,shops:10}:{peds:56,people:['boulevard','harbor','riviera','garden'],cars:6,slot:512,draw:78,shops:22};
+ function createNuAppleLife({T,scene,camera,district,layout,mobile=false,ground=()=>0,covers=()=>false,bots=()=>null,player=null,active=()=>true,renderer=null,armed=()=>false,onBystander=null}){
+  const CFG=mobile?{peds:16,people:['midnight','marina'],outfits:2,cars:2,slot:256,draw:42,shops:10}:{peds:60,people:['boulevard','harbor','riviera','garden'],outfits:2,cars:6,slot:512,draw:78,shops:22};
   const group=new T.Group();group.name='Nu Apple life';scene.add(group);group.visible=false;
   const noHit=o=>{o.userData.noHit=true;o.raycast=()=>{};o.castShadow=false;o.receiveShadow=false;o.frustumCulled=false;o.matrixAutoUpdate=false;o.updateMatrix();};
   const B=layout.bounds||[-78,98,-111,-22];
@@ -79,8 +79,23 @@
   const searches=[];// agents waiting for a path, one search per frame
 
   // ------------------------------------------------------------------ people (baked once into a vertex animation texture)
-  const CLIPS=[['walk',20,['walkM','walk'],['walkF','walk']],['run',14,['runM','jog'],['runM','jog']],['idle',24,['idleM','idle'],['idleF','idle']]];
+  const CLIPS=[['walk',20,['walkM','walk'],['walkF','walk']],['run',14,['runM','jog'],['runM','jog']],['idle',24,['idleM','idle'],['idleF','idle']],
+   ['talk',20,['idleTalk','talk'],['idleTalk','talk']],['look',20,['lookAround','idle'],['lookAround','idle']],['fold',14,['foldArms','idle'],['foldArms','idle']],
+   ['cower',14,['crouchIdle','idle'],['crouchIdle','idle']],['wave',18,['wave','idle'],['wave','idle']],['die',22,['death'],['death']]];
   const FEMININE=new Set(['riviera','marina','garden','sunset']);
+  // Dressed for Nu Apple at night: long coats, hats and hoods over the base people's summer clothes (a coat over torso and
+  // arms, a skirt hung from the hips that swings with the legs, a hat or hood on the head, the legs dyed as trousers).
+  const OUTFITS={
+   trench:{coat:['#6e5638','#5a4a32','#7a6646'],len:'long',hat:'fedora',hatC:['#231f1c','#3a3027'],legs:'#26262a'},
+   overcoat:{coat:['#2a2c31','#2c2f36','#232835'],len:'long',hat:'bowler',hatC:['#121214'],legs:'#1d1f24'},
+   greatcoat:{coat:['#3a3e2e','#43302a'],len:'long',hat:'top',hatC:['#101012'],legs:'#24251e'},
+   suit:{coat:['#3a3d44','#2d3240','#45392e'],len:'short',hat:'fedora',hatC:['#1b1b1e','#4a3d2d'],legs:'#30333a'},
+   jacket:{coat:['#26324c','#3e2c25','#2f3a30'],len:'short',hat:'cap',hatC:['#38362f','#2a2c30'],legs:'#2a2c32'},
+   cloak:{coat:['#2b2834','#33242a'],len:'long',hood:true,legs:'#17161b'},
+   dress:{coat:['#521f2e','#2e2644','#1f3c3c','#5c3c20'],len:'long',hat:'cloche',hatC:['#2a1a20','#1a1a24'],legs:'#211a1d'},
+   shawl:{coat:['#5a4a3a','#4a3a4a'],len:'long',hood:true,legs:'#262022'}
+  };
+  const WARDROBE={boulevard:['trench','overcoat'],harbor:['suit','greatcoat'],riviera:['dress','cloak'],garden:['shawl','dress'],midnight:['jacket','cloak'],marina:['dress','trench'],coast:['suit','jacket'],sunset:['dress','shawl']};
   const kinds=[];// per person: {id, mesh, aAnim, aLight, clips:{walk:{start,len,period}}, list:[]}
   const vatShader=(shader,u)=>{
    Object.assign(shader.uniforms,u);
@@ -95,48 +110,112 @@ vec3 nuVat(float f){int i=int(aAnim.x+f)*uN+int(aVid);return texelFetch(uVat,ive
   const loadImage=src=>new Promise((res,rej)=>{const i=new Image();i.decoding='async';i.onload=()=>res(i);i.onerror=rej;i.src=src;});
   async function bakePerson(id,count){
    const RB=root.GardenCharacterRocketbox,A=root.GardenAnim;await RB.load(id);await A.load();
-   const holder=new T.Group(),rig=RB.build(T,id,{character:id,height:175,weight:72},holder),body=holder.children.find(c=>c.isSkinnedMesh);
+   const holder=new T.Group(),rig=RB.build(T,id,{character:id,height:175,weight:72},holder),body=holder.children.find(c=>c.isSkinnedMesh);holder.updateMatrixWorld(true);
    const geo=body.geometry,pos=geo.attributes.position.array,nor=geo.attributes.normal.array,uv=geo.attributes.uv.array,si=geo.attributes.skinIndex.array,sw=geo.attributes.skinWeight.array,idx=geo.index.array,V=pos.length/3;
-   const kindsOf=[...new Set(geo.groups.map(g=>body.material[g.materialIndex]?.name?.replace('Rocketbox ','')))].filter(Boolean);
-   // One atlas per person: body | head | opacity side by side, so each person is one draw.
-   const S=CFG.slot,base=RB.thumb(id).replace(/thumb\.webp.*$/,''),ver=(RB.thumb(id).match(/\?v=[^&]*/)||['?v=2'])[0];const cv=document.createElement('canvas');cv.width=S*kindsOf.length;cv.height=S;const cx=cv.getContext('2d');
-   await Promise.all(kindsOf.map(async(k,i)=>{try{cx.drawImage(await loadImage(base+k+'.webp'+ver),i*S,0,S,S);}catch(e){console.warn('Nu Apple: '+id+' '+k+' texture unavailable');cx.fillStyle='#777';cx.fillRect(i*S,0,S,S);}}));
-   const atlas=new T.CanvasTexture(cv);atlas.colorSpace=T.SRGBColorSpace;atlas.anisotropy=2;
-   // Vertices are duplicated where two sections share one; each keeps its source index into the animation texture.
-   const owner=new Int16Array(V).fill(-1),extra=[],remap=new Map(),newIdx=new Uint32Array(idx.length);
-   for(const g of geo.groups){const slot=kindsOf.indexOf(body.material[g.materialIndex]?.name?.replace('Rocketbox ',''));
-    for(let k=g.start;k<g.start+g.count;k++){const v=idx[k];if(owner[v]<0||owner[v]===slot){owner[v]=slot;newIdx[k]=v;}else{const key=v*8+slot;let n=remap.get(key);if(n===undefined){n=V+extra.length;extra.push([v,slot]);remap.set(key,n);}newIdx[k]=n;}}}
-   const M=V+extra.length,P3=new Float32Array(M*3),N3=new Float32Array(M*3),U2=new Float32Array(M*2),VID=new Float32Array(M),SL=kindsOf.length;
-   const put=(n,v,slot)=>{for(let c=0;c<3;c++){P3[n*3+c]=pos[v*3+c];N3[n*3+c]=nor[v*3+c];}U2[n*2]=(Math.max(0,slot)+clamp(uv[v*2],0,1))/SL;U2[n*2+1]=uv[v*2+1];VID[n]=v;};
-   for(let v=0;v<V;v++)put(v,v,owner[v]);extra.forEach(([v,slot],k)=>put(V+k,v,slot));
-   const g2=new T.BufferGeometry();g2.setAttribute('position',new T.BufferAttribute(P3,3));g2.setAttribute('normal',new T.BufferAttribute(N3,3));g2.setAttribute('uv',new T.BufferAttribute(U2,2));g2.setAttribute('aVid',new T.BufferAttribute(VID,1));g2.setIndex(new T.BufferAttribute(newIdx,1));
-   // Bake: rest pose, one clip pose, skin every vertex on the CPU (four weights), a few frames per animation frame.
-   const bones=body.skeleton.bones,inv=body.skeleton.boneInverses,rest=bones.map(b=>[b.position.clone(),b.quaternion.clone(),b.scale.clone()]),model={skeleton:body.skeleton,userData:{}};
+   const matName=g=>body.material[g.materialIndex]?.name?.replace('Rocketbox ','');
+   const kindsOf=[...new Set(geo.groups.map(matName))].filter(Boolean),SL=kindsOf.length+1,CS=kindsOf.length;// the last atlas slot holds the costume's cloth
+   const BODY=kindsOf.indexOf('body'),HEAD=kindsOf.indexOf('head'),OPAC=kindsOf.indexOf('opacity');
+   const bones=body.skeleton.bones,bi=n=>bones.findIndex(b=>b.name===n),setOf=a=>new Set(a.map(bi).filter(i=>i>=0));
+   const B_ROOT=Math.max(0,bi('root')),B_HEAD=Math.max(0,bi('head')),B_LL=bi('upperleg01.L'),B_LR=bi('upperleg01.R');
+   const TORSO=setOf(['root','spine03','spine02','spine01','neck01','clavicle.L','clavicle.R','upperarm01.L','upperarm01.R','lowerarm01.L','lowerarm01.R']),LEGS=setOf(['upperleg01.L','upperleg01.R','lowerleg01.L','lowerleg01.R']),NECKHEAD=setOf(['head','neck01']);
+   const wIn=(v,set)=>{let s=0;for(let k=0;k<4;k++)if(set.has(si[v*4+k]))s+=sw[v*4+k];return s;};
+   const slotOfV=new Int8Array(V).fill(-1);for(const g of geo.groups){const s=kindsOf.indexOf(matName(g));for(let k=g.start;k<g.start+g.count;k++)if(slotOfV[idx[k]]<0)slotOfV[idx[k]]=s;}
+   // ---- costume pieces, in the rig's rest pose (front is +z), skinned like the body so they bake into the same texture
+   const XP=[],XN=[],XS=[],XW=[],XU=[],pieces={shell:[],long:[],short:[],hood:[],fedora:[],bowler:[],top:[],cap:[],cloche:[]};
+   const clothV=y=>clamp((y-.2)/1.45,.03,.97);
+   const addV=(x,y,z,nx,ny,nz,s4,w4,u,v)=>{XP.push(x,y,z);const l=Math.hypot(nx,ny,nz)||1;XN.push(nx/l,ny/l,nz/l);XS.push(...s4);XW.push(...w4);XU.push(u,v);return V+XP.length/3-1;};
+   const copyV=(v,off,u,vv)=>{const l=Math.hypot(nor[v*3],nor[v*3+1],nor[v*3+2])||1,nx=nor[v*3]/l,ny=nor[v*3+1]/l,nz=nor[v*3+2]/l;return addV(pos[v*3]+nx*off,pos[v*3+1]+ny*off,pos[v*3+2]+nz*off,nx,ny,nz,[si[v*4],si[v*4+1],si[v*4+2],si[v*4+3]],[sw[v*4],sw[v*4+1],sw[v*4+2],sw[v*4+3]],u,vv);};
+   const shellOf=(test,offOf,list,uOf)=>{const map=new Int32Array(V).fill(-1);for(let v=0;v<V;v++)if(test(v))map[v]=copyV(v,offOf(v),uOf(v),clothV(pos[v*3+1]));
+    for(let k=0;k<idx.length;k+=3){const a=map[idx[k]],b=map[idx[k+1]],c=map[idx[k+2]];if(a>=0&&b>=0&&c>=0)list.push(a,b,c);}};
+   // the coat over torso and arms, down to the wrists
+   shellOf(v=>slotOfV[v]===BODY&&pos[v*3+1]>.8&&wIn(v,TORSO)>.6,v=>.02,pieces.shell,v=>.03+.44*clamp(.5+pos[v*3]*.7,0,1));
+   // the head (hair included) for hats and the hood
+   let hx=0,hz0=1e9,hz1=-1e9,htop=0,hy0=1e9;for(let v=0;v<V;v++){if(slotOfV[v]!==HEAD&&slotOfV[v]!==OPAC)continue;const x=pos[v*3],y=pos[v*3+1],z=pos[v*3+2];if(y<1.45||Math.abs(x)>.2)continue;hx=Math.max(hx,Math.abs(x));hz0=Math.min(hz0,z);hz1=Math.max(hz1,z);htop=Math.max(htop,y);hy0=Math.min(hy0,y);}
+   if(!htop){htop=1.75;hx=.09;hz0=-.1;hz1=.12;}
+   const hr=Math.min(.13,Math.max(hx,(hz1-hz0)/2)+.008),hzc=(hz0+hz1)/2-.004,brow=htop-.075;
+   shellOf(v=>{const y=pos[v*3+1];if(!(slotOfV[v]===HEAD||slotOfV[v]===BODY&&y>1.36&&wIn(v,NECKHEAD)>.5))return false;const l=Math.hypot(nor[v*3],nor[v*3+1],nor[v*3+2])||1;return !(nor[v*3+2]/l>.28&&y<brow+.02);},v=>.042+(pos[v*3+1]>brow?.02:0)+(pos[v*3+1]>brow&&pos[v*3+2]<hzc?.025:0),pieces.hood,v=>.03+.44*clamp(.5+pos[v*3]*2,0,1));
+   // a skirt hung from the hips: long to below the knee, or short to the seat of a jacket; it leans with the legs as they swing
+   let rx0=0,z0=1e9,z1=-1e9;for(let v=0;v<V;v++){const y=pos[v*3+1],x=pos[v*3];if(slotOfV[v]!==BODY||Math.abs(y-1.0)>.05||Math.abs(x)>.32)continue;rx0=Math.max(rx0,Math.abs(x));z0=Math.min(z0,pos[v*3+2]);z1=Math.max(z1,pos[v*3+2]);}
+   if(!rx0){rx0=.17;z0=-.12;z1=.11;}
+   const zc=(z0+z1)/2,rz0=(z1-z0)/2+.035;rx0+=.035;
+   for(const [name,yb,R,rxb,rzb] of [['long',.33,7,.31,.29],['short',.74,2,rx0+.025,rz0+.02]]){const K=22,ring=[];
+    for(let j=0;j<=R;j++){const t=j/R,e=Math.pow(t,.85),y=1.06+(yb-1.06)*t,rx=rx0+(rxb-rx0)*e,rz=rz0+(rzb-rz0)*e,row=[];
+     for(let k=0;k<=K;k++){const a=k/K*6.2832,x=Math.sin(a)*rx,z=zc+Math.cos(a)*rz,s=name==='long'?t*.6*Math.min(1,Math.abs(x)/(.6*rx)):0,leg=x>0?B_LL:B_LR;
+      row.push(addV(x,y,z,Math.sin(a),.12,Math.cos(a),[B_ROOT,leg<0?B_ROOT:leg,0,0],[1-s,leg<0?0:s,0,0],.03+.44*k/K,clothV(y)));}ring.push(row);}
+    for(let j=0;j<R;j++)for(let k=0;k<K;k++){const a=ring[j][k],b=ring[j+1][k],c=ring[j][k+1],d=ring[j+1][k+1];pieces[name].push(a,b,c,c,b,d);}}
+   // hats: turned profiles [radius, height above the brow] on the head bone
+   const lathe=(list,prof,K=20)=>{const ring=prof.map(([r,y])=>{const row=[];for(let k=0;k<=K;k++){const a=k/K*6.2832,s=Math.sin(a),c=Math.cos(a);row.push(addV(s*r,brow+y,hzc+c*r,s,.3,c,[B_HEAD,0,0,0],[1,0,0,0],.53+.44*k/K,.5));}return row;});
+    for(let j=0;j<ring.length-1;j++)for(let k=0;k<K;k++){const a=ring[j][k],b=ring[j+1][k],c=ring[j][k+1],d=ring[j+1][k+1];list.push(a,c,b,c,d,b);}};
+   const r=hr;
+   lathe(pieces.fedora,[[r+.075,-.008],[r+.07,.004],[r+.01,0],[r*1.01,.005],[r*.99,.075],[r*.82,.11],[r*.5,.098],[0,.104]]);
+   lathe(pieces.bowler,[[r+.045,.0],[r+.04,.012],[r+.005,.004],[r*1.04,.03],[r*.98,.08],[r*.78,.118],[r*.4,.135],[0,.137]]);
+   lathe(pieces.top,[[r+.055,-.004],[r+.05,.008],[r*1.0,.004],[r*.98,.19],[r*1.02,.205],[r*.6,.21],[0,.21]]);
+   lathe(pieces.cloche,[[r*1.2,-.045],[r*1.14,-.03],[r*1.08,.02],[r*1.04,.07],[r*.85,.11],[r*.45,.13],[0,.132]]);
+   {lathe(pieces.cap,[[r*1.06,-.006],[r*1.06,.03],[r*1.0,.07],[r*.7,.092],[0,.095]]);
+    // the peak of the cap, at the front
+    const K=8,row0=[],row1=[];for(let k=0;k<=K;k++){const a=(k/K-.5)*2.2,s=Math.sin(a),c=Math.cos(a);row0.push(addV(s*r*1.04,brow-.004,hzc+c*r*1.04,0,1,0,[B_HEAD,0,0,0],[1,0,0,0],.6,.5));row1.push(addV(s*(r+.02),brow-.016,hzc+c*(r+.075),0,1,0,[B_HEAD,0,0,0],[1,0,0,0],.6,.5));}
+    for(let k=0;k<K;k++)pieces.cap.push(row0[k],row1[k],row0[k+1],row0[k+1],row1[k],row1[k+1]);}
+   const EX=XP.length/3,VB=V+EX;
+   // ---- the bake: rest pose, one clip pose, skin every vertex (body and costume) on the CPU, half floats
+   const allP=new Float32Array(VB*3),allS=new Uint16Array(VB*4),allW=new Float32Array(VB*4);allP.set(pos);allP.set(XP,V*3);allS.set(si);allS.set(XS,V*4);allW.set(sw);allW.set(XW,V*4);
+   const rest=bones.map(b=>[b.position.clone(),b.quaternion.clone(),b.scale.clone()]),inv=body.skeleton.boneInverses,model={skeleton:body.skeleton,userData:{}};
    const female=FEMININE.has(id),clips={};let frames=0;for(const [name,len,m,f] of CLIPS){const c=(female?f:m).find(n=>A.has(n));clips[name]={start:frames,len,id:c,period:c?(A.clip(c).n-1)/A.clip(c).fps:1};frames+=len;}
-   const W=2048,H=Math.ceil(frames*V/W),vat=new Float32Array(W*H*4),mats=new Float32Array(bones.length*16),tmp=new T.Matrix4();
-   let done=0,last=performance.now();
+   const W=2048,H=Math.ceil(frames*VB/W),vat=new Uint16Array(W*H*4),mats=new Float32Array(bones.length*16),tmp=new T.Matrix4(),half=T.DataUtils.toHalfFloat,ONE=half(1);
+   let last=performance.now();
    for(const name of Object.keys(clips)){const c=clips[name];
     for(let f=0;f<c.len;f++){
      bones.forEach((b,i)=>{b.position.copy(rest[i][0]);b.quaternion.copy(rest[i][1]);b.scale.copy(rest[i][2]);});
-     if(c.id)A.apply(T,model,[{id:c.id,t:f/c.len*c.period,weight:1,loop:true}]);
+     if(c.id)A.apply(T,model,[{id:c.id,t:name==='die'?f/(c.len-1)*c.period:f/c.len*c.period,weight:1,loop:name!=='die'}]);
      holder.updateMatrixWorld(true);
      for(let j=0;j<bones.length;j++){tmp.multiplyMatrices(bones[j].matrixWorld,inv[j]);mats.set(tmp.elements,j*16);}
-     const o0=(c.start+f)*V*4;
-     for(let v=0;v<V;v++){const x=pos[v*3],y=pos[v*3+1],z=pos[v*3+2];let ox=0,oy=0,oz=0;
-      for(let k=0;k<4;k++){const w=sw[v*4+k];if(w<=0)continue;const e=si[v*4+k]*16;ox+=w*(mats[e]*x+mats[e+4]*y+mats[e+8]*z+mats[e+12]);oy+=w*(mats[e+1]*x+mats[e+5]*y+mats[e+9]*z+mats[e+13]);oz+=w*(mats[e+2]*x+mats[e+6]*y+mats[e+10]*z+mats[e+14]);}
-      const o=o0+v*4;vat[o]=ox;vat[o+1]=oy;vat[o+2]=oz;vat[o+3]=1;}
-     done++;if(performance.now()-last>4){await nextFrame();last=performance.now();}
+     const o0=(c.start+f)*VB*4;
+     for(let v=0;v<VB;v++){const x=allP[v*3],y=allP[v*3+1],z=allP[v*3+2];let ox=0,oy=0,oz=0;
+      for(let k=0;k<4;k++){const w=allW[v*4+k];if(w<=0)continue;const e=allS[v*4+k]*16;ox+=w*(mats[e]*x+mats[e+4]*y+mats[e+8]*z+mats[e+12]);oy+=w*(mats[e+1]*x+mats[e+5]*y+mats[e+9]*z+mats[e+13]);oz+=w*(mats[e+2]*x+mats[e+6]*y+mats[e+10]*z+mats[e+14]);}
+      const o=o0+v*4;vat[o]=half(ox);vat[o+1]=half(oy);vat[o+2]=half(oz);vat[o+3]=ONE;}
+     if(performance.now()-last>4){await nextFrame();last=performance.now();}
     }}
+   const tex=new T.DataTexture(vat,W,H,T.RGBAFormat,T.HalfFloatType);tex.minFilter=tex.magFilter=T.NearestFilter;tex.generateMipmaps=false;tex.needsUpdate=true;
+   const u={uVat:{value:tex},uTime:{value:0},uN:{value:VB},uW:{value:W}};
+   // ---- the body's own vertices, split where two atlas sections share one; costume vertices appended after them
+   const owner=new Int16Array(V).fill(-1),extra=[],remap=new Map(),newIdx=new Uint32Array(idx.length),triSlot=new Int8Array(idx.length/3);
+   for(const g of geo.groups){const slot=kindsOf.indexOf(matName(g));
+    for(let k=g.start;k<g.start+g.count;k++){const v=idx[k];triSlot[(k/3)|0]=slot;if(owner[v]<0||owner[v]===slot){owner[v]=slot;newIdx[k]=v;}else{const key=v*8+slot;let n=remap.get(key);if(n===undefined){n=V+extra.length;extra.push([v,slot]);remap.set(key,n);}newIdx[k]=n;}}}
+   const M=V+extra.length,MT=M+EX,P3=new Float32Array(MT*3),N3=new Float32Array(MT*3),U2=new Float32Array(MT*2),VID=new Float32Array(MT);
+   const put=(n,v,slot)=>{for(let c=0;c<3;c++){P3[n*3+c]=pos[v*3+c];N3[n*3+c]=nor[v*3+c];}U2[n*2]=(Math.max(0,slot)+clamp(uv[v*2],0,1))/SL;U2[n*2+1]=uv[v*2+1];VID[n]=v;};
+   for(let v=0;v<V;v++)put(v,v,owner[v]);extra.forEach(([v,slot],k)=>put(V+k,v,slot));
+   for(let j=0;j<EX;j++){const n=M+j;for(let c=0;c<3;c++){P3[n*3+c]=XP[j*3+c];N3[n*3+c]=XN[j*3+c];}U2[n*2]=(CS+XU[j*2])/SL;U2[n*2+1]=XU[j*2+1];VID[n]=V+j;}
+   const toOut=i=>i<V?i:M+(i-V);
+   // trousers: the legs' triangles in the body texture (shoes and feet are other bones)
+   const legTris=[];for(let k=0;k<idx.length;k+=3){if(triSlot[k/3]!==BODY)continue;let ok=true;for(let q=0;q<3;q++){const v=idx[k+q];if(wIn(v,LEGS)<.6||pos[v*3+1]<.16){ok=false;break;}}if(ok)legTris.push(idx[k],idx[k+1],idx[k+2]);}
+   // ---- the person's textures, loaded once
+   const S=CFG.slot,base=RB.thumb(id).replace(/thumb\.webp.*$/,''),ver=(RB.thumb(id).match(/\?v=[^&]*/)||['?v=2'])[0];
+   const imgs=await Promise.all(kindsOf.map(k=>loadImage(base+k+'.webp'+ver).catch(()=>{console.warn('Nu Apple: '+id+' '+k+' texture unavailable');return null;})));
    geo.dispose();body.skeleton.dispose();
-   const tex=new T.DataTexture(vat,W,H,T.RGBAFormat,T.FloatType);tex.minFilter=tex.magFilter=T.NearestFilter;tex.generateMipmaps=false;tex.needsUpdate=true;
-   g2.boundingSphere=new T.Sphere(new T.Vector3(0,1,0),1.2);
-   const mat=new T.MeshBasicMaterial({map:atlas,alphaTest:.45,side:T.DoubleSide});
-   const u={uVat:{value:tex},uTime:{value:0},uN:{value:V},uW:{value:W}};
-   mat.onBeforeCompile=sh=>vatShader(sh,u);mat.customProgramCacheKey=()=>'nu-apple-crowd';
-   const aAnim=new T.InstancedBufferAttribute(new Float32Array(count*4),4),aLight=new T.InstancedBufferAttribute(new Float32Array(count*3).fill(.4),3);aAnim.setUsage(T.DynamicDrawUsage);aLight.setUsage(T.DynamicDrawUsage);
-   g2.setAttribute('aAnim',aAnim);g2.setAttribute('aLight',aLight);
-   const mesh=new T.InstancedMesh(g2,mat,count);mesh.name='Nu Apple people: '+id;mesh.count=0;noHit(mesh);mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);group.add(mesh);
-   return {id,female,mesh,aAnim,aLight,u,clips,frames,vertices:M,list:[]};
+   const outfits=(WARDROBE[id]||['overcoat','cloak']).slice(0,CFG.outfits),out=[];
+   const seed=[...id].reduce((a,c)=>a*31+c.charCodeAt(0)|0,7);
+   outfits.forEach((name,oi)=>{const O=OUTFITS[name],coat=O.coat[Math.abs(seed+oi*5)%O.coat.length],hatC=O.hatC?O.hatC[Math.abs(seed+oi*3)%O.hatC.length]:coat;
+    const cv=document.createElement('canvas');cv.width=S*SL;cv.height=S;const cx=cv.getContext('2d');
+    imgs.forEach((im,i)=>{if(im)cx.drawImage(im,i*S,0,S,S);else{cx.fillStyle='#777';cx.fillRect(i*S,0,S,S);}});
+    // trousers over bare legs or shorts: the cloth colour, with the old folds multiplied through
+    if(BODY>=0&&legTris.length){cx.save();cx.beginPath();const bx=BODY*S;for(let k=0;k<legTris.length;k+=3){for(let q=0;q<3;q++){const v=legTris[k+q],x=bx+clamp(uv[v*2],0,1)*S,y=(1-uv[v*2+1])*S;q?cx.lineTo(x,y):cx.moveTo(x,y);}cx.closePath();}
+     cx.clip();cx.fillStyle=O.legs;cx.fillRect(bx,0,S,S);if(imgs[BODY]){cx.globalAlpha=.42;cx.globalCompositeOperation='multiply';cx.drawImage(imgs[BODY],bx,0,S,S);}cx.restore();
+     cx.save();cx.strokeStyle=O.legs;cx.lineWidth=2;cx.globalAlpha=.8;cx.beginPath();for(let k=0;k<legTris.length;k+=3){for(let q=0;q<3;q++){const v=legTris[k+q],x=bx+clamp(uv[v*2],0,1)*S,y=(1-uv[v*2+1])*S;q?cx.lineTo(x,y):cx.moveTo(x,y);}cx.closePath();}cx.stroke();cx.restore();}
+    // the cloth: coat on the left of the last slot, hat on the right; lighter at the shoulders, a faint weave
+    const fabric=(x0,w,col)=>{const c=new T.Color(col),g=cx.createLinearGradient(0,0,0,S),hex=k=>'#'+c.clone().multiplyScalar(k).getHexString();g.addColorStop(0,hex(1.25));g.addColorStop(.55,hex(1));g.addColorStop(1,hex(.72));cx.fillStyle=g;cx.fillRect(x0,0,w,S);
+     for(let i=0;i<S*2;i++){cx.fillStyle=Math.random()<.5?'rgba(255,255,255,.035)':'rgba(0,0,0,.06)';cx.fillRect(x0+Math.random()*w,Math.random()*S,1+Math.random()*2,4+Math.random()*14);}};
+    fabric(CS*S,S/2,coat);fabric(CS*S+S/2,S/2,hatC);
+    const atlas=new T.CanvasTexture(cv);atlas.colorSpace=T.SRGBColorSpace;atlas.anisotropy=2;
+    // the triangles this outfit wears
+    const tri=[];for(let k=0;k<newIdx.length;k+=3){if(O.hood&&triSlot[k/3]===OPAC)continue;tri.push(newIdx[k],newIdx[k+1],newIdx[k+2]);}
+    const wear=['shell',O.len,O.hood?'hood':O.hat].filter(Boolean);for(const w of wear)for(const i of pieces[w])tri.push(toOut(i));
+    const g2=new T.BufferGeometry();g2.setAttribute('position',new T.BufferAttribute(P3,3));g2.setAttribute('normal',new T.BufferAttribute(N3,3));g2.setAttribute('uv',new T.BufferAttribute(U2,2));g2.setAttribute('aVid',new T.BufferAttribute(VID,1));g2.setIndex(new T.BufferAttribute(new Uint32Array(tri),1));
+    g2.boundingSphere=new T.Sphere(new T.Vector3(0,1,0),1.2);
+    const mat=new T.MeshBasicMaterial({map:atlas,alphaTest:.45,side:T.DoubleSide});mat.onBeforeCompile=sh=>vatShader(sh,u);mat.customProgramCacheKey=()=>'nu-apple-crowd';
+    const aAnim=new T.InstancedBufferAttribute(new Float32Array(count*4),4),aLight=new T.InstancedBufferAttribute(new Float32Array(count*3).fill(.4),3);aAnim.setUsage(T.DynamicDrawUsage);aLight.setUsage(T.DynamicDrawUsage);
+    g2.setAttribute('aAnim',aAnim);g2.setAttribute('aLight',aLight);
+    const mesh=new T.InstancedMesh(g2,mat,count);mesh.name='Nu Apple people: '+id+' in a '+name;mesh.count=0;noHit(mesh);mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);group.add(mesh);
+    out.push({id:id+':'+name,outfit:name,female,mesh,aAnim,aLight,u,clips,frames,vertices:MT,list:[]});});
+   return out;
   }
 
   // ------------------------------------------------------------------ shared textures
@@ -165,7 +244,8 @@ vec3 nuVat(float f){int i=int(aAnim.x+f)*uN+int(aVid);return texelFetch(uVat,ive
    const ax=300,ay=262;g.save();g.shadowColor='#ff3048';g.shadowBlur=60;g.fillStyle='#ff2b45';g.beginPath();g.moveTo(ax,ay-95);g.bezierCurveTo(ax+70,ay-150,ax+170,ay-70,ax+140,ay+30);g.bezierCurveTo(ax+120,ay+120,ax+50,ay+150,ax,ay+115);g.bezierCurveTo(ax-50,ay+150,ax-120,ay+120,ax-140,ay+30);g.bezierCurveTo(ax-170,ay-70,ax-70,ay-150,ax,ay-95);g.fill();
    g.fillStyle='#5dff8a';g.shadowColor='#5dff8a';g.beginPath();g.ellipse(ax+38,ay-140,44,18,-.6,0,6.283);g.fill();g.restore();
    g.save();g.font='900 250px "Arial Black", Impact, sans-serif';g.textBaseline='middle';g.textAlign='left';
-   g.shadowColor='#ffb347';g.shadowBlur=70;g.fillStyle='#ffe2a6';g.fillText('NU APPLE',500,270,1480);g.shadowBlur=20;g.fillStyle='#fff6e0';g.fillText('NU APPLE',500,270,1480);g.restore();
+   g.shadowColor='#ffb347';g.shadowBlur=70;g.fillStyle='#ffe2a6';g.fillText('NU APPLE',500,232,1480);g.shadowBlur=20;g.fillStyle='#fff6e0';g.fillText('NU APPLE',500,232,1480);g.restore();
+   g.save();g.font='600 64px Georgia, serif';g.textAlign='left';g.textBaseline='middle';g.shadowColor='#ff8a5c';g.shadowBlur=24;g.fillStyle='#ffc9a0';g.fillText('WHERE THE FAIR NEVER ENDED',510,412,1460);g.restore();
    const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t;
   }
   const signMat=new T.MeshBasicMaterial({map:signTexture(),toneMapped:false,color:new T.Color(1.6,1.45,1.3),side:T.DoubleSide});
@@ -200,7 +280,16 @@ vec3 nuVat(float f){int i=int(aAnim.x+f)*uN+int(aVid);return texelFetch(uVat,ive
   }
 
   // ------------------------------------------------------------------ shop fronts
-  const SHOPS=[['BODEGA','#ffcf7a','#3a1d0b'],['NOODLE BAR','#ff7b5c','#2a0d08'],['RECORDS','#7bd8ff','#0b1d2a'],['ARCADE','#e47bff','#1d0b2a'],['BARBER','#ff5e7a','#2a0b12'],['PIZZA','#ffd35c','#2a1a08'],['DINER 24H','#9dffb0','#0b2a14'],['TAILOR','#ffe9b8','#2a2010'],['BTR SUPPLY','#ffffff','#111111'],['PAWN','#ffe066','#1e1a08'],['BOOKS','#ffc58a','#2a1608'],['LAUNDRY','#a6e6ff','#0b202a'],['FLOWERS','#ff9ad1','#2a0b1d'],['PHARMACY','#7dff9a','#082a10'],['CAFE','#ffb877','#2a1608'],['TATTOO','#ff6b6b','#2a0808']];
+  // Nu Apple's trades: the band over the window, and the one word on the neon blade that juts from the wall over the door.
+  const SHOPS=[['APPLE PAWN','#ffcf7a','#3a1d0b','PAWN'],['NOODLE BAR','#ff7b5c','#2a0d08','NOODLE'],['RECORDS','#7bd8ff','#0b1d2a','RECORDS'],['PENNY ARCADE','#e47bff','#1d0b2a','ARCADE'],['BARBER','#ff5e7a','#2a0b12','BARBER'],['MADAME FORTUNE','#ffd35c','#2a1a08','FORTUNE'],['ALL-NITE DINER','#9dffb0','#0b2a14','DINER'],['TAILOR & SON','#ffe9b8','#2a2010','TAILOR'],['BTR SUPPLY','#ffffff','#111111','BTR'],['THE BIJOU','#ffe066','#1e1a08','BIJOU'],['OLD BOOKS','#ffc58a','#2a1608','BOOKS'],['LAST CALL','#a6e6ff','#0b202a','BAR'],['FLOWERS','#ff9ad1','#2a0b1d','FLOWERS'],['PHARMACY','#7dff9a','#082a10','DRUGS'],['CAFE 1893','#ffb877','#2a1608','CAFE'],['TATTOO','#ff6b6b','#2a0808','TATTOO']];
+  function bladeAtlas(){
+   const c=document.createElement('canvas');c.width=2048;c.height=384;const g=c.getContext('2d');
+   SHOPS.forEach(([,neon,bg,word],i)=>{const x0=i*128;g.fillStyle=bg;g.fillRect(x0,0,128,384);g.fillStyle='#0b0c0e';g.fillRect(x0+6,6,116,372);
+    g.save();g.strokeStyle=neon;g.lineWidth=5;g.shadowColor=neon;g.shadowBlur=14;g.strokeRect(x0+12,12,104,360);g.restore();
+    const L=[...word],fs=Math.min(64,330/L.length);g.save();g.font=`900 ${fs}px "Arial Black", Impact, sans-serif`;g.textAlign='center';g.textBaseline='middle';g.shadowColor=neon;g.shadowBlur=22;g.fillStyle=neon;
+    L.forEach((ch,k)=>g.fillText(ch,x0+64,192+(k-(L.length-1)/2)*fs*1.02));g.shadowBlur=0;g.fillStyle='rgba(255,255,255,.75)';L.forEach((ch,k)=>g.fillText(ch,x0+64,192+(k-(L.length-1)/2)*fs*1.02));g.restore();});
+   const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t;
+  }
   function shopAtlas(){
    const c=document.createElement('canvas');c.width=c.height=1024;const g=c.getContext('2d');
    SHOPS.forEach(([name,neon,bg],i)=>{const x0=(i%4)*256,y0=((i/4)|0)*256;
@@ -218,7 +307,7 @@ vec3 nuVat(float f){int i=int(aAnim.x+f)*uN+int(aVid);return texelFetch(uVat,ive
     for(let k=0;k<11;k++){g.fillStyle=k%2?neon:'#efe6d6';g.globalAlpha=.75;g.fillRect(x0+6+k*22.2,y0+60,22.2,10);}g.globalAlpha=1;});
    const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t;
   }
-  let shopMesh=null;const shops=[];
+  let shopMesh=null,bladeMesh=null;const shops=[];
   function placeShops(){
    const climbs=district.climbs||[],spots=[];
    for(const s of layout.landmarks){if(s.id==='gardens')continue;
@@ -237,18 +326,25 @@ vec3 nuVat(float f){int i=int(aAnim.x+f)*uN+int(aVid);return texelFetch(uVat,ive
    shops.forEach((sp,i)=>{const k=i%SHOPS.length;cell.setXY(i,k%4,3-((k/4)|0));sp.y=ground(sp.x,sp.z);q.setFromAxisAngle(up,sp.yaw);m.compose(new T.Vector3(sp.x,sp.y,sp.z),q,one);shopMesh.setMatrixAt(i,m);sp.matrix=m.clone();
     staticGlows.push([sp.x+sp.side*1.5,sp.z,2.6,3.6,0,new T.Color(SHOPS[k][1]).lerp(new T.Color(1,.7,.4),.6)]);sp.glow=staticGlows.length-1;});
    group.add(shopMesh);
+   // the blades: two back-to-back faces each, one draw for all of them
+   const bg=new T.PlaneGeometry(.62,1.8);bg.translate(0,3.75,0);const bc=new T.InstancedBufferAttribute(new Float32Array(shops.length*2),1);bg.setAttribute('aCell',bc);
+   const bm=new T.MeshBasicMaterial({map:bladeAtlas(),color:new T.Color(1.35,1.3,1.25),toneMapped:false});
+   bm.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float aCell;').replace('#include <uv_vertex>','#include <uv_vertex>\n vMapUv.x=(vMapUv.x+aCell)/16.;');};bm.customProgramCacheKey=()=>'nu-apple-blade';
+   bladeMesh=new T.InstancedMesh(bg,bm,shops.length*2);bladeMesh.name='Nu Apple shop blades';noHit(bladeMesh);
+   shops.forEach((sp,i)=>{const k=i%SHOPS.length;sp.blade=[];for(const f of [0,1]){bc.setX(i*2+f,k);q.setFromAxisAngle(up,f*Math.PI);m.compose(new T.Vector3(sp.x+sp.side*.5,sp.y,sp.z+1.45),q,one);bladeMesh.setMatrixAt(i*2+f,m);sp.blade.push(m.clone());}});
+   group.add(bladeMesh);
   }
   let hiddenSites=new Set(),siteCheck=0;
   function followRuins(t){
    if(t<siteCheck||!shopMesh||!district.breaker?.inspect)return;siteCheck=t+2;
    let sites=[];try{sites=district.breaker.inspect().sites||[];}catch{}
    const down=new Set(sites.filter(s=>(s.gone||0)>0).map(s=>s.id));if(down.size===hiddenSites.size&&[...down].every(id=>hiddenSites.has(id)))return;hiddenSites=down;
-   const zero=new T.Matrix4().makeScale(0,0,0);shops.forEach((sp,i)=>{const off=down.has(sp.s.id);shopMesh.setMatrixAt(i,off?zero:sp.matrix);staticGlows[sp.glow][6]=off;});shopMesh.instanceMatrix.needsUpdate=true;
+   const zero=new T.Matrix4().makeScale(0,0,0);shops.forEach((sp,i)=>{const off=down.has(sp.s.id);shopMesh.setMatrixAt(i,off?zero:sp.matrix);if(bladeMesh)for(const f of [0,1])bladeMesh.setMatrixAt(i*2+f,off?zero:sp.blade[f]);staticGlows[sp.glow][6]=off;});shopMesh.instanceMatrix.needsUpdate=true;if(bladeMesh)bladeMesh.instanceMatrix.needsUpdate=true;
   }
 
   // ------------------------------------------------------------------ cars
   let carMesh=null,carLen=4.8;const cars=[];
-  const PAINT=[0x8a1f1f,0x1f3d8a,0xd8d2c4,0x1d1f22,0x2f6b3a,0xc9a227,0x6b6f75,0x5a2a6b];
+  const PAINT=[0x1c1e21,0xc9a227,0x4a1a1d,0xcfc6b0,0x1f3328,0xc9a227,0x262c3d,0x4a4c50];// two taxis among them
   async function buildCars(){
    const gltf=await root.showroomAssets.model('/assets/cowninja/props/pickup.glb');const sc=gltf.scene;sc.updateMatrixWorld(true);
    const list=[];const lights={head:new T.Vector3(),headN:0};
@@ -263,15 +359,20 @@ vec3 nuVat(float f){int i=int(aAnim.x+f)*uN+int(aVid);return texelFetch(uVat,ive
    const alongX=size.x>size.z,head=lights.headN?lights.head.divideScalar(lights.headN):ctr.clone();
    geo.translate(-ctr.x,-bb.min.y,-ctr.z);
    if(alongX)geo.rotateY((head.x>ctr.x)?Math.PI/2:-Math.PI/2);else if(head.z<ctr.z)geo.rotateY(Math.PI);
-   const k=4.8/Math.max(size.x,size.z);geo.scale(k,k,k);geo.computeBoundingBox();carLen=geo.boundingBox.max.z-geo.boundingBox.min.z;geo.boundingSphere=new T.Sphere(new T.Vector3(0,1,0),3);
+   const k=4.8/Math.max(size.x,size.z);geo.scale(k,k,k);geo.computeBoundingBox();carLen=geo.boundingBox.max.z-geo.boundingBox.min.z;
+   // a taxi's roof sign over the cab (shown only on yellow cars, in the shader)
+   {const P=geo.attributes.position.array,top=geo.boundingBox.max.y;let zs=0,n=0;for(let i=0;i<P.length;i+=3)if(P[i+1]>top-.06){zs+=P[i+2];n++;}const zc=n?zs/n:0;
+    const b=new T.BoxGeometry(.6,.17,.24).toNonIndexed();b.translate(0,top+.085,zc);const nb=b.attributes.position.count,arr=v=>new T.BufferAttribute(new Float32Array(nb).fill(v),1);
+    b.setAttribute('color',new T.BufferAttribute(new Float32Array(nb*3).fill(1),3));b.setAttribute('aPaint',arr(0));b.setAttribute('aGlow',arr(3));b.deleteAttribute('normal');b.deleteAttribute('uv');
+    const names=Object.keys(geo.attributes);for(const a of Object.keys(b.attributes))if(!names.includes(a))b.deleteAttribute(a);geo=merge([geo,b]);geo.computeBoundingBox();}geo.boundingSphere=new T.Sphere(new T.Vector3(0,1,0),3);
    const aLight=new T.InstancedBufferAttribute(new Float32Array(CFG.cars*4).fill(.4),4);aLight.setUsage(T.DynamicDrawUsage);geo.setAttribute('aLight',aLight);
    const mat=new T.MeshBasicMaterial({vertexColors:true});
    mat.onBeforeCompile=sh=>{
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float aPaint;attribute float aGlow;attribute vec4 aLight;varying float vPaint;varying float vGlow;varying vec4 vLit;varying float vShadeC;')
-     .replace('#include <begin_vertex>','#include <begin_vertex>\n vPaint=aPaint;vGlow=aGlow;vLit=aLight;vShadeC=.6+.4*max(0.,dot(normalize(mat3(instanceMatrix)*normal),vec3(.3,.85,.4)));');
+     .replace('#include <begin_vertex>','#include <begin_vertex>\n #ifdef USE_INSTANCING_COLOR\n if(aGlow>2.5&&!(instanceColor.r>.35&&instanceColor.b<.1))transformed=vec3(0.);\n #endif\n vPaint=aPaint;vGlow=aGlow;vLit=aLight;vShadeC=.6+.4*max(0.,dot(normalize(mat3(instanceMatrix)*normal),vec3(.3,.85,.4)));');
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vPaint;varying float vGlow;varying vec4 vLit;varying float vShadeC;')
      .replace('#include <color_fragment>',`#include <color_fragment>
- if(vGlow>1.5)diffuseColor.rgb=vec3(1.,.06,.04)*(1.2+vLit.w*2.5);else if(vGlow>.5)diffuseColor.rgb=vec3(1.6,1.45,1.15);else diffuseColor.rgb*=vLit.rgb*vShadeC;`);
+ if(vGlow>2.5)diffuseColor.rgb=vec3(1.7,1.35,.5);else if(vGlow>1.5)diffuseColor.rgb=vec3(1.,.06,.04)*(1.2+vLit.w*2.5);else if(vGlow>.5)diffuseColor.rgb=vec3(1.6,1.45,1.15);else diffuseColor.rgb*=vLit.rgb*vShadeC;`);
    };mat.customProgramCacheKey=()=>'nu-apple-car';
    // vColor already carries instanceColor (paint) times the vertex colour; keep the paint on the body only.
    const colors=new Float32Array(geo.attributes.color.array.length);colors.set(geo.attributes.color.array);
@@ -287,11 +388,11 @@ vec3 nuVat(float f){int i=int(aAnim.x+f)*uN+int(aVid);return texelFetch(uVat,ive
 
   // ------------------------------------------------------------------ agents
   const peds=[];let built=false,t0=performance.now(),now=0;
-  function spawnPed(p){const sp=anySpot(1)||[layout.spawn[0],layout.spawn[1]-6];p.x=sp[0];p.z=sp[1];p.yaw=Math.random()*6.283;p.vx=p.vz=0;p.state='idle';p.wait=rand(0,4);p.path=null;p.pi=0;p.panic=0;p.anim=null;p.light=[.35,.35,.35];p.lightT=Math.random();p.y=ground(p.x,p.z);p.yAt=0;p.acc=0;p.scale=rand(.93,1.07);p.walk=rand(1.05,1.5);}
+  function spawnPed(p){const sp=anySpot(1)||[layout.spawn[0],layout.spawn[1]-6];p.x=sp[0];p.z=sp[1];p.yaw=Math.random()*6.283;p.vx=p.vz=0;p.state='idle';p.wait=rand(0,4);p.path=null;p.pi=0;p.panic=0;p.anim=null;p.light=[.35,.35,.35];p.lightT=Math.random();p.y=ground(p.x,p.z);p.yAt=0;p.acc=0;p.scale=rand(.93,1.07);p.walk=rand(1.05,1.5);p.noticeAt=rand(0,3);p.wary=0;p.idleAnim='idle';p.sink=0;p.partner=null;p.deadAt=0;}
   async function build(){
    if(!root.GardenCharacterRocketbox||!root.GardenAnim)throw Error('people unavailable');
-   const per=Math.ceil(CFG.peds/CFG.people.length);
-   for(const id of CFG.people){try{kinds.push(await bakePerson(id,per));}catch(e){console.warn('Nu Apple: person '+id+' unavailable',e);}}
+   const per=Math.ceil(CFG.peds/(CFG.people.length*CFG.outfits));
+   for(const id of CFG.people){try{kinds.push(...await bakePerson(id,per));}catch(e){console.warn('Nu Apple: person '+id+' unavailable',e);}}
    for(let i=0;i<CFG.peds&&kinds.length;i++){const k=kinds[i%kinds.length];if(k.list.length>=per)continue;const p={kind:k,voice:k.female?'f':'m'};spawnPed(p);k.list.push(p);peds.push(p);}
    try{await buildCars();for(let i=0;i<CFG.cars;i++){const c={i};if(spawnCar(c,false))cars.push(c);}}catch(e){console.warn('Nu Apple: cars unavailable',e);}
    if(renderer?.compileAsync){group.visible=true;try{await renderer.compileAsync(group,camera,scene);}catch{}}
@@ -300,20 +401,51 @@ vec3 nuVat(float f){int i=int(aAnim.x+f)*uN+int(aVid);return texelFetch(uVat,ive
   let building_=null;
 
   // ------------------------------------------------------------------ alarm: gunfire and blasts
-  let lastScream=0,screams=0,sirenAt=-1e9;const alarms=[];const sound=()=>root.btrSound;
-  function alarm(x,z,kind='shot'){
+  // Gunfire nearby sends people running or cowering; a blast sends them further, kills those right beside it, and the ones
+  // further off stop to stare at it. Every alarm leaves a danger zone that new walks avoid for half a minute; after that the
+  // crowd drifts back, and a few come to look at what happened.
+  let lastScream=0,sirenAt=-1e9,bystanders=0,heat=0,heatAt=0;const alarms=[],danger=[];const sound=()=>root.btrSound;
+  function panicOne(p,x,z,mode,dur){if(p.state==='dead')return;p.state=mode;p.path=null;p.partner=null;p.from=[x,z];p.panic=Math.max(p.panic||0,now+dur);p.speed=rand(3.8,4.8);p.fleeAt=0;if(mode==='gawk')p.gawkAnim=Math.random()<.35?'wave':'look';}
+  function alarm(x,z,kind='shot',meta=null){
    alarms.push({t:+now.toFixed(1),x:+x.toFixed(1),z:+z.toFixed(1),kind});if(alarms.length>12)alarms.shift();
-   // Gunfire carries less far than a blast; your own shots are the closest thing to them.
    const cam=camera.position,mine=Math.hypot(x-cam.x,z-cam.z)<2;
-   if(!built)return;const r=kind==='blast'?50:mine?30:20;let fresh=0,nearest=1e9;
-   for(const p of peds){const d=Math.hypot(p.x-x,p.z-z);if(d>r)continue;if(p.state!=='flee'){fresh++;p.fleeAt=0;const dc=Math.hypot(p.x-cam.x,p.z-cam.z);if(dc<nearest)nearest=dc;}
-    p.state='flee';p.path=null;p.from=[x,z];p.panic=Math.max(p.panic||0,now+rand(6,11)*(kind==='blast'?1.4:1));p.speed=rand(3.8,4.8);}
+   const r=kind==='blast'?40:kind==='aim'?6:mine?22:12;danger.push({x,z,t:now,r:kind==='blast'?34:r});if(danger.length>24)danger.shift();
+   if(!built)return;let fresh=0,nearest=1e9;
+   for(const p of peds){if(p.state==='dead')continue;const d=Math.hypot(p.x-x,p.z-z);
+    if(kind==='blast'&&d<4.6){killPed(p,(p.x-x)/(d||1),(p.z-z)/(d||1),meta?.player!==false&&!!meta?.player,true);continue;}
+    if(d>r){if(kind==='blast'&&d<r*1.9&&p.state!=='flee'&&p.state!=='cower'&&Math.random()<.5)panicOne(p,x,z,'gawk',rand(6,11));continue;}
+    const calm=p.state!=='flee'&&p.state!=='cower';
+    let mode='flee';if(kind!=='blast'&&Math.random()<.28&&d>3)mode='cower';else if(kind==='blast'&&d>r*.6&&Math.random()<.3)mode='gawk';
+    panicOne(p,x,z,mode,rand(6,11)*(kind==='blast'?1.4:1));
+    if(calm){fresh++;const dc=Math.hypot(p.x-cam.x,p.z-cam.z);if(dc<nearest)nearest=dc;}}
    for(const c of cars){const d=Math.hypot(c.x-x,c.z-z);if(d<r*1.3){c.panic=now+rand(6,10);if(c.path==null||Math.random()<.5){c.path=null;}}}
    // a few screams from the crowd (positioned by distance to you)
    if(fresh&&nearest<45){const n=Math.min(3,1+(fresh/4|0));for(let k=0;k<n;k++){if(now-lastScream<.35*k+1.1&&k===0)break;const g=.42*clamp(1-nearest/45,.15,1);sound()?.play?.(Math.random()<.5?'scream-f':'scream-m',{gain:g*(k?.6:1),delay:k*rand(.15,.5)});}lastScream=now;}
    if(kind==='blast'&&now-sirenAt>45){sirenAt=now;sound()?.play?.(Math.random()<.5?'siren':'vice-police-siren',{gain:.16,delay:rand(3,7)});}
   }
-  root.edenNoise.on((p,kind)=>{if(p&&group.visible)alarm(p.x,p.z,kind);});
+  const inDanger=(x,z,age=30)=>danger.some(d=>now-d.t<age&&Math.hypot(x-d.x,z-d.z)<d.r);
+  // A bystander killed: falls with the hit, lies a while, then is gone (and someone else walks in far from you). Your own
+  // shots and blasts cost you, more for each one close together.
+  function killPed(p,kx,kz,byPlayer,blast=false){
+   if(p.state==='dead')return;p.state='dead';p.deadAt=now;p.path=null;p.partner=null;p.vx=p.vz=0;p.kx=kx*(blast?4:1.4);p.kz=kz*(blast?4:1.4);p.sink=0;
+   const c=p.kind.clips.die;p.anim='die';p.rate=c.len/c.period;p.phase=-p.kind.u.uTime.value*p.rate;p.start=c.start;p.len=c.len;p.yaw=Math.atan2(-kx,-kz);
+   const cam=camera.position,dc=Math.hypot(p.x-cam.x,p.z-cam.z);if(dc<40)sound()?.play?.(p.voice==='f'?'scream-f':'scream-m',{gain:.36*clamp(1-dc/40,.2,1)});
+   for(const o of peds){if(o===p||o.state==='dead')continue;const d=Math.hypot(o.x-p.x,o.z-p.z);if(d<14)panicOne(o,p.x,p.z,Math.random()<.25&&d>3?'cower':'flee',rand(8,13));}
+   danger.push({x:p.x,z:p.z,t:now,r:16});
+   if(byPlayer){heat=heat*Math.exp(-(now-heatAt)/120)+1;heatAt=now;bystanders++;const fine=Math.min(600,150*Math.ceil(heat));root.EdenWallet?.add?.(-fine,'bystander');try{onBystander?.({fine,count:bystanders,heat:+heat.toFixed(2)});}catch{}}
+  }
+  function respawnFar(p){const cam=camera.position,sp=anySpot(1,{x:cam.x,z:cam.z,r:45})||anySpot(1);if(sp){p.x=sp[0];p.z=sp[1];}p.state='idle';p.wait=rand(1,4);p.anim=null;p.sink=0;p.panic=0;p.path=null;p.y=ground(p.x,p.z);p.lightT=0;}
+  // The player's shots (combat.js through the page's shotHook): a ray against each person's upright capsule.
+  function shotHook(o,d,maxDist,meta={}){
+   if(!built||!group.visible)return null;let best=null,bt=maxDist;const a=d.x*d.x+d.z*d.z;if(a<1e-8)return null;
+   for(const p of peds){if(p.state==='dead')continue;const ox=o.x-p.x,oz=o.z-p.z;if(Math.abs(ox)>bt+1&&Math.abs(oz)>bt+1)continue;
+    const b=ox*d.x+oz*d.z,c=ox*ox+oz*oz-.08,disc=b*b-a*c;if(disc<0)continue;const t=(-b-Math.sqrt(disc))/a;if(t<0||t>bt)continue;
+    const y=o.y+d.y*t;if(y<p.y-.05||y>p.y+1.8*p.scale)continue;bt=t;best={p,t,y};}
+   if(!best)return null;const {p,t,y}=best,head=y>p.y+1.5*p.scale,dl=Math.sqrt(a);
+   return {distance:t,head,zone:head?'head':'chest',bystander:true,point:new T.Vector3(o.x+d.x*t,y,o.z+d.z*t),
+    apply:(dmg,m={})=>{if(m.melee||meta.weapon==='melee'){panicOne(p,o.x,o.z,'flee',rand(6,9));return {killed:false};}killPed(p,d.x/dl,d.z/dl,true);return {killed:false,bystander:true};}};
+  }
+  root.edenNoise.on((p,kind,meta)=>{if(p&&group.visible)alarm(p.x,p.z,kind,meta);});
 
   // ------------------------------------------------------------------ per-frame
   const m4=new T.Matrix4(),qq=new T.Quaternion(),vp=new T.Vector3(),vs=new T.Vector3(),up=new T.Vector3(0,1,0),probe={color:new T.Color(),direction:new T.Vector3(),lamps:0,moon:0},pp=new T.Vector3();
@@ -322,45 +454,76 @@ vec3 nuVat(float f){int i=int(aAnim.x+f)*uN+int(aVid);return texelFetch(uVat,ive
    const ok=root.edenBaked?.sampleBeyond?.(pp,probe);let r=.36,g=.36,b=.4;if(ok){{const l=(probe.color.r+probe.color.g+probe.color.b)/3;r=(probe.color.r+l)*.5*k;g=(probe.color.g+l)*.5*k;b=(probe.color.b+l)*.5*k;}const m=Math.max(r,g,b);if(m>1.4){r*=1.4/m;g*=1.4/m;b*=1.4/m;}r=Math.max(r,.075);g=Math.max(g,.08);b=Math.max(b,.095);}
    o.light[0]=r;o.light[1]=g;o.light[2]=b;}
   function setAnim(p,name,rate){
-   const c=p.kind.clips[name],r=c.len/c.period*rate;if(p.anim===name&&Math.abs(r-p.rate)<p.rate*.12)return;
+   const c=p.kind.clips[name]||p.kind.clips[name='idle'],r=c.len/c.period*rate;if(p.anim===name&&Math.abs(r-p.rate)<p.rate*.12)return;
    const ut=p.kind.u.uTime.value;let phase;if(p.anim===name){const fr=((ut*p.rate+p.phase)%c.len+c.len)%c.len;phase=fr-ut*r;}else phase=Math.random()*c.len;
    p.anim=name;p.rate=r;p.phase=phase;p.start=c.start;p.len=c.len;
   }
+  let armedNow=false,fwdX=0,fwdZ=1;
   function stepPed(p,dt,cam){
-   // Thinking: a goal, a path, a pause at the end; fleeing: away from the noise, a fresh heading every 0.4 s.
-   if(p.state==='flee'){
-    if(now>p.panic){p.state='idle';p.wait=rand(1,3);}
-    else if(now>(p.fleeAt||0)){p.fleeAt=now+.4;let best=-1e9,bx=0,bz=0;const ax=p.x-p.from[0],az=p.z-p.from[1],al=Math.hypot(ax,az)||1;
-     for(let k=0;k<12;k++){const a=k/12*6.283,dx=Math.cos(a),dz=Math.sin(a),c1=clearAt(p.x+dx*2,p.z+dz*2),c2=clearAt(p.x+dx*5,p.z+dz*5);if(c1<.5)continue;const s=(dx*ax+dz*az)/al*2+Math.min(c2,3)*.5+Math.min(c1,2)*.3;if(s>best){best=s;bx=dx;bz=dz;}}
-     p.fx=bx;p.fz=bz;}
-   }
+   if(p.state==='dead'){
+    const c=p.kind.clips.die,age=now-p.deadAt;
+    if(p.anim==='die'&&age>c.period*.97){p.anim='dead';p.rate=0;p.phase=c.len-1.01;}
+    if(age<.5){const k=1-age/.5;let nx=p.x+p.kx*k*dt,nz=p.z+p.kz*k*dt;if(clearAt(nx,nz)>=.25){p.x=nx;p.z=nz;}}
+    if(age>28){p.sink+=dt*.22;if(p.sink>.7)respawnFar(p);}
+    return;}
+   // Panic and its moods run out; then a while wary (quicker, steering clear of trouble).
+   if((p.state==='flee'||p.state==='cower'||p.state==='gawk')&&now>p.panic){p.state='idle';p.wait=rand(1,3);p.wary=now+rand(15,25);p.idleAnim=Math.random()<.5?'look':'idle';}
+   if(p.state==='stare'&&now>p.stareUntil){p.state='idle';p.wait=rand(.3,1.4);p.idleAnim='idle';}
+   if(p.state==='talk'&&(now>p.talkUntil||p.partner&&p.partner.state!=='talk')){p.state='idle';p.wait=rand(.2,1.2);p.partner=null;p.idleAnim='idle';}
+   if(p.state==='flee'&&now>(p.fleeAt||0)){p.fleeAt=now+.4;let best=-1e9,bx=0,bz=0;const ax=p.x-p.from[0],az=p.z-p.from[1],al=Math.hypot(ax,az)||1;
+    for(let k=0;k<12;k++){const a=k/12*6.283,dx=Math.cos(a),dz=Math.sin(a),c1=clearAt(p.x+dx*2,p.z+dz*2),c2=clearAt(p.x+dx*5,p.z+dz*5);if(c1<.5)continue;const s=(dx*ax+dz*az)/al*2+Math.min(c2,3)*.5+Math.min(c1,2)*.3;if(s>best){best=s;bx=dx;bz=dz;}}
+    p.fx=bx;p.fz=bz;}
+   // Noticing you: calm people close by look you over now and then (more with a weapon out); a gun pointed at them is enough.
+   if((p.state==='walk'||p.state==='idle'||p.state==='talk')&&now>p.noticeAt){p.noticeAt=now+rand(1.2,2.4);const dx=p.x-cam.x,dz=p.z-cam.z,d=Math.hypot(dx,dz);
+    // aimed at: down the sights within 18 m, or a gun pointed square at them from close by
+    if(armedNow&&d>.5&&(armedNow>1?d<18&&(dx*fwdX+dz*fwdZ)/d>.99:d<7&&(dx*fwdX+dz*fwdZ)/d>.996)){panicOne(p,cam.x,cam.z,Math.random()<.45?'cower':'flee',rand(5,8));if(now-lastScream>2&&d<12){lastScream=now;sound()?.play?.(p.voice==='f'?'scream-f':'scream-m',{gain:.22});}}
+    else if(d<6.5&&p.state!=='talk'&&Math.random()<(armedNow?.5:.18)){p.state='stare';p.stareUntil=now+rand(1.8,3.6);p.stareAnim=armedNow?(Math.random()<.6?'look':'fold'):(Math.random()<.5?'idle':'fold');p.path=null;}}
    let tx=0,tz=0,want=0;
    if(p.state==='flee'){tx=p.fx||0;tz=p.fz||0;want=p.speed;}
    else if(p.state==='walk'&&p.path){const w=p.path[p.pi];let dx=w[0]-p.x,dz=w[1]-p.z,d=Math.hypot(dx,dz);
-    if(d<.7){p.pi++;if(p.pi>=p.path.length){p.state='idle';p.path=null;p.wait=Math.random()<.35?rand(4,12):rand(.5,2.5);}else{const w2=p.path[p.pi];dx=w2[0]-p.x;dz=w2[1]-p.z;d=Math.hypot(dx,dz);}}
-    if(p.path){tx=dx/(d||1);tz=dz/(d||1);want=p.walk;}}
+    if(d<.7){p.pi++;if(p.pi>=p.path.length){p.path=null;arrive(p);}else{const w2=p.path[p.pi];dx=w2[0]-p.x;dz=w2[1]-p.z;d=Math.hypot(dx,dz);}}
+    if(p.path){tx=dx/(d||1);tz=dz/(d||1);want=p.walk*(now<p.wary?1.25:1);}}
    else if(p.state==='idle'){p.wait-=dt;if(p.wait<=0&&!p.queued){p.queued=true;searches.push(p);}}
    // Keep a little space: other people, you, the bots, the cars.
-   let sx=0,sz=0;
-   for(const o of peds){if(o===p)continue;const dx=p.x-o.x;if(dx>1.1||dx<-1.1)continue;const dz=p.z-o.z;if(dz>1.1||dz<-1.1)continue;const d2=dx*dx+dz*dz;if(d2<1.21&&d2>1e-6){const d=Math.sqrt(d2),f=(1.1-d)/1.1;sx+=dx/d*f;sz+=dz/d*f;}}
+   let sx=0,sz=0;const still=p.state==='talk'||p.state==='cower'||p.state==='gawk'||p.state==='stare';
+   for(const o of peds){if(o===p||o.state==='dead')continue;const dx=p.x-o.x;if(dx>1.1||dx<-1.1)continue;const dz=p.z-o.z;if(dz>1.1||dz<-1.1)continue;const d2=dx*dx+dz*dz,rr=o===p.partner?.64:1.21;if(d2<rr&&d2>1e-6){const d=Math.sqrt(d2),f=(Math.sqrt(rr)-d)/Math.sqrt(rr);sx+=dx/d*f;sz+=dz/d*f;}}
    const push=(ox,oz,r,k)=>{const dx=p.x-ox,dz=p.z-oz,d2=dx*dx+dz*dz;if(d2<r*r&&d2>1e-6){const d=Math.sqrt(d2),f=(r-d)/r;sx+=dx/d*f*k;sz+=dz/d*f*k;if(p.state==='walk'&&d<r*.7)want*=.5;}};
    push(cam.x,cam.z,1.7,2.2);for(let i=0;i<botList.length;i+=2)push(botList[i],botList[i+1],1.4,1.6);
    for(const c of cars){const fx=Math.sin(c.yaw),fz=Math.cos(c.yaw);push(c.x+fx*1.2,c.z+fz*1.2,2.1,2.5);push(c.x-fx*1.2,c.z-fz*1.2,2.1,2.5);if(c.speed>1.5)push(c.x+fx*4.5,c.z+fz*4.5,2.4,1.8);}
+   if(still){sx*=.6;sz*=.6;}
    let vx=tx*want+sx*1.6,vz=tz*want+sz*1.6;const sp=Math.hypot(vx,vz),cap=Math.max(want,1)*1.3;if(sp>cap){vx*=cap/sp;vz*=cap/sp;}
    const k=1-Math.exp(-dt*(p.state==='flee'?6:4));p.vx+=(vx-p.vx)*k;p.vz+=(vz-p.vz)*k;
    let nx=p.x+p.vx*dt,nz=p.z+p.vz*dt;
    if(clearAt(nx,nz)<.3){if(clearAt(nx,p.z)>=.3)nz=p.z;else if(clearAt(p.x,nz)>=.3)nx=p.x;else{nx=p.x;nz=p.z;p.vx*=.3;p.vz*=.3;if(p.state==='walk'){p.state='idle';p.path=null;p.wait=rand(.2,1);}}}
    p.x=nx;p.z=nz;const v=Math.hypot(p.vx,p.vz);
-   if(v>.15)p.yaw+=angleTo(p.yaw,Math.atan2(p.vx,p.vz))*Math.min(1,dt*(p.state==='flee'?10:6));
+   // Facing: along the way when moving; at you, at the blast, or at the one they talk to when standing.
+   const face=p.state==='stare'?[cam.x,cam.z]:p.state==='gawk'?p.from:p.state==='talk'&&p.partner?[p.partner.x,p.partner.z]:null;
+   if(face&&v<.6)p.yaw+=angleTo(p.yaw,Math.atan2(face[0]-p.x,face[1]-p.z))*Math.min(1,dt*4);
+   else if(v>.15)p.yaw+=angleTo(p.yaw,Math.atan2(p.vx,p.vz))*Math.min(1,dt*(p.state==='flee'?10:6));
    if(now>p.yAt){p.yAt=now+.5;p.y=ground(p.x,p.z);}
-   if(p.state==='flee'&&v>1.2)setAnim(p,'run',v/4.4);else if(v>.35)setAnim(p,'walk',clamp(v/1.32,.6,1.5));else setAnim(p,'idle',1);
+   if(p.state==='flee'&&v>1.2)setAnim(p,'run',v/4.4);else if(v>.35)setAnim(p,'walk',clamp(v/1.32,.6,1.5));
+   else setAnim(p,p.state==='cower'?'cower':p.state==='gawk'?p.gawkAnim:p.state==='stare'?p.stareAnim:p.state==='talk'?'talk':p.idleAnim||'idle',1);
+  }
+  // At the end of a walk: a stranger close by and standing becomes someone to talk to; otherwise a pause, looking about.
+  function arrive(p){
+   p.state='idle';const long=Math.random()<.45;p.wait=long?rand(5,14):rand(.5,2.5);p.idleAnim='idle';
+   if(!long)return;
+   let mate=null,md=2.8;for(const o of peds){if(o===p||o.state!=='idle'||o.partner)continue;const d=Math.hypot(o.x-p.x,o.z-p.z);if(d<md){md=d;mate=o;}}
+   if(mate){const until=now+rand(7,16);for(const [a,b] of [[p,mate],[mate,p]]){a.state='talk';a.partner=b;a.talkUntil=until;a.path=null;}return;}
+   p.idleAnim=pick(['idle','idle','look','fold']);
   }
   function thinkOne(){
    // One path search per frame: walkers to a spot 12-48 m away along the streets; cars to one 25-90 m away.
    const p=searches.shift();if(!p)return;p.queued=false;
    if(p.car){const g=randomSpot(p.x,p.z,25,90,2,30);const path=g&&astar(p.x,p.z,g[0],g[1],1.5,true,9000);if(path&&path.length>3){p.path=smooth(path,1.5);p.pi=1;}else p.wait=rand(1,3);return;}
    if(p.state!=='idle')return;
-   const g=randomSpot(p.x,p.z,12,48,1.1);const path=g&&astar(p.x,p.z,g[0],g[1],.7,false);
+   let g=null;const roll=Math.random();
+   // a third go to stand with someone already standing; a few come back to look where trouble was a minute ago
+   if(roll<.3){const others=peds.filter(o=>o!==p&&o.state==='idle'&&!o.partner&&Math.hypot(o.x-p.x,o.z-p.z)<40);if(others.length){const o=pick(others);g=randomSpot(o.x,o.z,1,1.6,.9,6);}}
+   else if(roll<.42){const old=danger.filter(d=>now-d.t>30&&now-d.t<120&&Math.hypot(d.x-p.x,d.z-p.z)<60);if(old.length){const d=pick(old);g=randomSpot(d.x,d.z,6,12,1,8);}}
+   for(let k=0;k<5&&(!g||inDanger(g[0],g[1]));k++)g=randomSpot(p.x,p.z,12,48,1.1);
+   if(g&&inDanger(g[0],g[1])&&!inDanger(p.x,p.z)){p.wait=rand(1,3);return;}
+   const path=g&&astar(p.x,p.z,g[0],g[1],.7,false);
    if(path&&path.length>1){p.path=smooth(path,.7);p.pi=Math.min(1,p.path.length-1);p.state='walk';}else p.wait=rand(.5,2);
   }
   function stepCar(c,dt,cam){
@@ -389,7 +552,7 @@ vec3 nuVat(float f){int i=int(aAnim.x+f)*uN+int(aVid);return texelFetch(uVat,ive
    for(const k of kinds){k.u.uTime.value=ut;let n=0;const A=k.aAnim.array,L=k.aLight.array;
     for(const p of k.list){const dx=p.x-cam.x,dz=p.z-cam.z,d2=dx*dx+dz*dz;if(d2>R*R)continue;if(d2>36&&dx*fwdX+dz*fwdZ<-.35*Math.sqrt(d2))continue;
      lightAt(p,p.x,p.y+1.1,p.z,LIGHT_K);
-     qq.setFromAxisAngle(up,p.yaw);vs.set(p.scale,p.scale,p.scale);m4.compose(vp.set(p.x,p.y,p.z),qq,vs);k.mesh.setMatrixAt(n,m4);
+     qq.setFromAxisAngle(up,p.yaw);vs.set(p.scale,p.scale,p.scale);m4.compose(vp.set(p.x,p.y-(p.sink||0),p.z),qq,vs);k.mesh.setMatrixAt(n,m4);
      A[n*4]=p.start;A[n*4+1]=p.len;A[n*4+2]=p.rate;A[n*4+3]=p.phase;L[n*3]=p.light[0];L[n*3+1]=p.light[1];L[n*3+2]=p.light[2];
      if(blobN<blobMesh.instanceMatrix.count){vs.set(.62*p.scale,1,.45*p.scale);m4.compose(vp.set(p.x,p.y+.02,p.z),qq,vs);blobMesh.setMatrixAt(blobN++,m4);}
      n++;}
@@ -426,8 +589,9 @@ vec3 nuVat(float f){int i=int(aAnim.x+f)*uN+int(aVid);return texelFetch(uVat,ive
    if(!built){frameMs=performance.now()-t1;return;}
    const cam=camera.position;
    if(time>botAt){botAt=time+.2;botList.length=0;try{const bs=bots();if(bs)for(const b of bs)if(b.alive&&b.root)botList.push(b.root.position.x,b.root.position.z);}catch{}}
+   try{armedNow=+armed()||0;}catch{armedNow=0;}camera.getWorldDirection(dirV);{const l=Math.hypot(dirV.x,dirV.z)||1;fwdX=dirV.x/l;fwdZ=dirV.z/l;}
    thinkOne();
-   for(const p of peds){const d=Math.abs(p.x-cam.x)+Math.abs(p.z-cam.z);if(d>CFG.draw*1.3&&p.state!=='flee'){p.acc+=dt;if(p.acc<.25)continue;stepPed(p,p.acc,cam);p.acc=0;}else stepPed(p,dt,cam);}
+   for(const p of peds){const d=Math.abs(p.x-cam.x)+Math.abs(p.z-cam.z);if(d>CFG.draw*1.3&&p.state!=='flee'&&p.state!=='dead'){p.acc+=dt;if(p.acc<.25)continue;stepPed(p,p.acc,cam);p.acc=0;}else stepPed(p,dt,cam);}
    for(const c of cars)stepCar(c,dt,cam);
    blobN=0;draw(cam);
    // street sound: the crowd's murmur with how many are near
@@ -435,11 +599,12 @@ vec3 nuVat(float f){int i=int(aAnim.x+f)*uN+int(aVid);return texelFetch(uVat,ive
     crowdGain=clamp(near/9,0,1)*.16*(panicked?.6:1);sound()?.layer?.('amb-crowd',crowdGain);}
    frameMs=frameMs*.9+(performance.now()-t1)*.1;
   }
-  const api={group,update,alarm,active:()=>group.visible,
+  const api={group,update,alarm,shotHook,active:()=>group.visible,
    grid:()=>({ready:gridReady,nx:NX,nz:NZ,x0:X0,z0:Z0,clearAt,path:(ax,az,bx,bz,car=false)=>{const c=astar(ax,az,bx,bz,car?1.5:.7,car,car?9000:6000);return c&&smooth(c,car?1.5:.7);},hist:()=>{const h={};for(let i=0;i<N;i++){const k=Math.min(6,Math.floor(clear[i]));h[k]=(h[k]||0)+1;}return h;}}),
-   inspect:()=>({built,visible:group.visible,grid:gridReady,people:kinds.map(k=>({id:k.id,count:k.list.length,drawn:k.mesh.count,frames:k.frames,vertices:k.vertices})),peds:peds.length,fleeing:peds.filter(p=>p.state==='flee').length,walking:peds.filter(p=>p.state==='walk').length,
+   inspect:()=>({built,visible:group.visible,grid:gridReady,people:kinds.map(k=>({id:k.id,count:k.list.length,drawn:k.mesh.count,frames:k.frames,vertices:k.vertices})),peds:peds.length,fleeing:peds.filter(p=>p.state==='flee').length,walking:peds.filter(p=>p.state==='walk').length,states:peds.reduce((m,p)=>(m[p.state]=(m[p.state]||0)+1,m),{}),bystanders,heat:+heat.toFixed(2),danger:danger.filter(d=>now-d.t<30).length,
     cars:cars.map(c=>({x:+c.x.toFixed(1),z:+c.z.toFixed(1),speed:+c.speed.toFixed(1),path:!!c.path,panic:now<c.panic})),shops:shops.length,gate:{...gate},ms:+frameMs.toFixed(3),alarms:alarms.slice(-5),light:peds.slice(0,3).map(p=>p.light.map(v=>+v.toFixed(3)))}),
-   peds:()=>peds.map(p=>({x:+p.x.toFixed(1),z:+p.z.toFixed(1),state:p.state}))};
+   peds:()=>peds.map(p=>({x:+p.x.toFixed(1),z:+p.z.toFixed(1),y:+p.y.toFixed(2),state:p.state,outfit:p.kind.outfit,anim:p.anim})),
+   kill:i=>{const p=peds[i];if(p)killPed(p,0,1,false);},debugPed:i=>peds[i]};
   return api;
  }
  root.createNuAppleLife=createNuAppleLife;

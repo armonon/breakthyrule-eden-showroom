@@ -567,8 +567,10 @@ function nuAppleUpdate(t,dt){
  if(!nuApple){if(!garden.nightBuilt?.()||!window.createNuAppleLife||!window.nightLayout||/[?&]life=0\b/.test(location.search))return;
   nuApple=window.createNuAppleLife({T,scene,camera,district:garden.district,layout:window.nightLayout,mobile:mobileDevice,renderer,
    ground:(x,z)=>groundHeight(nuAppleGround.set(x,0,z)),covers:(x,z)=>!!(garden.worldProps?.covers?.(x,z,.3)||garden.castle?.covers?.(x,z,1)),
-   bots:()=>battle?.active?.()?battle._debug?.bots:null,active:()=>worlds?.world()==='beyond'&&!pockets?.inside(camera.position)});window.nuAppleLife=nuApple;}
- nuApple.update(t,dt);
+   bots:()=>battle?.active?.()?battle._debug?.bots:null,active:()=>worlds?.world()==='beyond'&&!pockets?.inside(camera.position),armed:()=>combat?.armed?.()?(combat.ads?.()>.5?2:1):0,
+   onBystander:({fine,heat})=>{const f=window.EdenWallet?.format?.(fine)||'$'+fine;battle?.announce?.(heat>=3?'NU APPLE REMEMBERS · −'+f:'A BYSTANDER · −'+f);}});window.nuAppleLife=nuApple;}
+ // A fault in the city layer must never stop the game's frame: it switches itself off instead.
+ try{nuApple.update(t,dt);}catch(e){console.warn('Nu Apple life stopped.',e);nuApple.group.visible=false;nuApple.update=()=>{};nuApple.shotHook=()=>null;}
 }
 // Where feet go (character-motion.js natural feet): the floor under any character, rooftops and crates included.
 const groundProbe=new T.Vector3();
@@ -1004,7 +1006,7 @@ combat=window.createCombat?.({T,scene,camera,renderer,stage,sky:garden.sky,fill,
  onAction(action,weapon,duration){const B=playerBody;if(!B)return;if(action==='holster'){B.stopAnim('pistolReload',.12);return;}const id=action==='shoot'?'pistolShoot':action==='reload'?'pistolReload':action==='swing'?'swingA':action==='throw'?'throw':action==='punch'?'push':null;if(id)B.anim(id,{fade:.12,mask:'upper',arms:true,weight:.8,speed:duration?(window.GardenAnim?.duration(id)||duration)/duration:1});},
  // Eden is a safe zone: weapons come out only beyond the hidden door (the open match and the firing range).
  canAct:()=>state.ready&&!modalOpen()&&!expedition?.active()&&!arena?.active()&&!pockets?.inside(camera.position)&&targetPosition.z<garden.road.door&&(battle?.canAct()??true),
- shotHook:(...a)=>horror?.shotHook?.(...a)||battle?.shotHook(...a),heldStrike:(...a)=>battle?.heldStrike?.(...a),lensDrop:()=>sway.lensDrop(),holding:()=>!!battle?.hold?.(),onExplosion:(...a)=>battle?.onExplosion(...a),
+ shotHook:(...a)=>{const h=horror?.shotHook?.(...a);if(h)return h;const b=battle?.shotHook(...a);return nuApple?.shotHook?.(a[0],a[1],b?b.distance:a[2],a[3]||{})||b;},heldStrike:(...a)=>battle?.heldStrike?.(...a),lensDrop:()=>sway.lensDrop(),holding:()=>!!battle?.hold?.(),onExplosion:(...a)=>battle?.onExplosion(...a),
  // The range is on the brick road beyond the door, where night falls: keep it in daylight while it is in use.
  onRange(on){if(on)garden.district;garden.nightRoad?.setOverride(on?0:null);},
  getLook(){const d=targetAim.clone().sub(targetPosition).normalize();return {yaw:Math.atan2(d.x,-d.z),pitch:Math.asin(T.MathUtils.clamp(d.y,-1,1))};},

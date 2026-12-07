@@ -1818,6 +1818,7 @@
    lowHealth:()=>active?Math.max(lowHealth(),bloodHit*.5):0,soul:()=>active&&!!player&&!player.alive&&!!player.soul,
    // Called by the page right after it has posed the player's body this frame (player-body.js afterPose).
    afterPlayerPose(dt){if(playerReactions&&active)try{playerReactions.update(dt);}catch(error){console.warn('Player hit reactions stopped.',error);try{playerReactions.clear();}catch{}playerReactions=null;}},playerReacting:()=>!!playerReactions?.reacting?.(o.playerModel?.()),
+   announce:t=>announce(t),
    active:()=>active,busy:()=>active||entering,suspended:()=>suspended,dead:()=>active&&!!player&&!player.alive,
    canMove:()=>!active||phase==='live'||phase==='ended',
    canAct:()=>!active||(phase==='live'&&!!player?.alive&&!player.takedown),
