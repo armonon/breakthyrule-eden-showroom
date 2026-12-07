@@ -5,7 +5,7 @@
 // and a boulevard in from the east edge that ends in a turning circle just east of the garden door. Cars come in from past the edge of the walkable map and leave the same
 // way (spawned and removed only out of sight), queue behind each other, take turns at the junction, stop for people and
 // for you, and honk when you stand in the road. A car park east of the Observatory holds parked cars.
-// People: blocky low-poly walkers (all of them drawn with one instanced mesh per body part) who find their way round the
+// People: every one is one of the game's own characters (a random roll of the character creator) who find their way round the
 // buildings on a 1 m grid (A*), cross the roads where they must, and gather at the plaza on the boulevard, where the
 // Corvette with the chaos-star rims is parked between two crowds: women with chaos-star signs on one side, the bald street
 // preacher and the PRAISE GOD crowd on the other, under a pink NOW OPEN sign.
@@ -341,7 +341,7 @@ window.createCityLife=function(T,parent,o={}){
  const pivotTop=(w,h,d)=>{const g=new T.BoxGeometry(w,h,d);g.translate(0,-h/2,0);return g;};
  const bodyMat=new T.MeshStandardMaterial({color:0xffffff,roughness:.82});
  const headMat=new T.MeshStandardMaterial({color:0xffffff,roughness:.75,map:faceTex});
- const MAXP=mobile?26:60;
+ const MAXP=mobile?14:48;// everyone on the street wears a real body, so the crowd is sized to what the frame can carry
  const PART={
   torso:[new T.BoxGeometry(.38,.5,.21),1],chest:[new T.BoxGeometry(.4,.15,.23),1],pelvis:[new T.BoxGeometry(.37,.2,.22),1],head:[headGeo,1,headMat],
   hair:[new T.BoxGeometry(.225,.07,.245),1],hairBack:[pivotTop(.22,.34,.07),1],
@@ -350,7 +350,8 @@ window.createCityLife=function(T,parent,o={}){
   stick:[new T.BoxGeometry(.035,1.15,.035),1],cup:[new T.CylinderGeometry(.04,.035,.11,8),1],
  };
  const meshes={};for(const [k,[g,n,mat]] of Object.entries(PART)){const m=new T.InstancedMesh(g,mat||bodyMat,MAXP*n);m.instanceMatrix.setUsage(T.DynamicDrawUsage);m.frustumCulled=false;m.count=MAXP*n;m.name='City people: '+k;
-  for(let i=0;i<MAXP*n;i++){m.setMatrixAt(i,new T.Matrix4().makeScale(0,0,0));m.setColorAt(i,new T.Color(1,1,1));}m.userData.noHit=true;m.raycast=()=>{};meshes[k]=m;root.add(m);}
+  for(let i=0;i<MAXP*n;i++){m.setMatrixAt(i,new T.Matrix4().makeScale(0,0,0));m.setColorAt(i,new T.Color(1,1,1));}m.userData.noHit=true;m.raycast=()=>{};meshes[k]=m;root.add(m);
+  if(k!=='stick'&&k!=='cup')m.visible=false;}// the old blocky figures are never drawn: only the props they carry (sticks, cups) are
  // Protest signs: one instanced board per design.
  const SIGNS=[
   {id:'praise',draw:(g,w,h)=>{g.fillStyle='#efe9dc';g.fillRect(0,0,w,h);g.font='bold 62px "Comic Sans MS","Chalkboard SE",sans-serif';g.textAlign='center';g.fillStyle='#c41f1f';g.fillText('PRAISE',w/2,86);g.fillStyle='#1f3fb8';g.fillText('GOD!',w/2,160);}},
@@ -434,7 +435,7 @@ window.createCityLife=function(T,parent,o={}){
 
  /* ------------------------------------------------------------ people: life */
  function freeSlot(){// the farthest walker out of sight gives up their place (officers and carjacked drivers must appear)
-  let best=null,bd=-1;for(const p of people){if(p.spot||p.role!=='walker'||p.mode==='arrest'||bodies.has(p))continue;const d=Math.hypot(p.x-viewer.x,p.z-viewer.z);if(d>bd&&!seen(p.x,1,p.z,1.2)){bd=d;best=p;}}
+  let best=null,bd=-1;for(const p of people){if(p.spot||p.role!=='walker'||p.mode==='arrest')continue;const d=Math.hypot(p.x-viewer.x,p.z-viewer.z);if(d>bd&&!seen(p.x,1,p.z,1.2)){bd=d;best=p;}}
   if(best)freePerson(best);return !!best;}
  function spawnPerson(kind,x,z,extra={}){
   if(!slots.length&&(kind==='cop'||extra.urgent))freeSlot();
@@ -481,20 +482,20 @@ window.createCityLife=function(T,parent,o={}){
  function fill(r){const p=spawnPerson(r.kind,r.x,r.z,{...r.opts,spot:{x:r.x,z:r.z,yaw:r.opts.yaw}});if(!p)return;Object.assign(p,r.flags);r.p=p;const i=protest.indexOf(r.old);if(i>=0)protest.splice(i,1);protest.push(p);r.old=p;}
  function stageProtest(){
   placeHero();
-  const dancers=[[-71.5,-31],[-70.2,-32.6],[-72.6,-33.2],[-69,-30.6],[-73.6,-31.2],[-70.8,-34.4]];
+  const dancers=[[-71.5,-31],[-70.2,-32.6],[-72.6,-33.2],[-69,-30.6],[-73.6,-31.2],[-70.8,-34.4]].slice(0,mobile?3:6);// phones carry fewer bodies
   dancers.forEach(([x,z],k)=>enlist('dancer',x,z,{yaw:Math.PI/2+rand(-.3,.3),sign:k<4?3+k:null},{dance:true}));
   enlist('preacher',-57.8,-31.2,{yaw:-Math.PI/2},{preach:true,cup:true});
-  const believers=[[-56.4,-29.6,0],[-55.6,-31.8,1],[-56.8,-33.4,2],[-54.6,-30.4,0],[-54.2,-32.8,1],[-53.4,-31.4,0],[-58.6,-33.6,1],[-52.8,-29.6,2]];
+  const believers=[[-56.4,-29.6,0],[-55.6,-31.8,1],[-56.8,-33.4,2],[-54.6,-30.4,0],[-54.2,-32.8,1],[-53.4,-31.4,0],[-58.6,-33.6,1],[-52.8,-29.6,2]].slice(0,mobile?4:8);
   believers.forEach(([x,z,s])=>{if(!blocked(x,z,.2))enlist('believer',x,z,{yaw:-Math.PI/2+rand(-.35,.35),sign:s});});
   // a few onlookers at the edges
-  for(const [x,z] of [[-64,-34.6],[-61.5,-35.2],[-66.5,-35.4],[-75.5,-29.4]]){if(!blocked(x,z,.2))enlist('walker',x,z,{yaw:Math.atan2(PLAZA.x+4-x,-30-z)},{watch:true});}
+  for(const [x,z] of [[-64,-34.6],[-61.5,-35.2],[-66.5,-35.4],[-75.5,-29.4]].slice(0,mobile?1:4)){if(!blocked(x,z,.2))enlist('walker',x,z,{yaw:Math.atan2(PLAZA.x+4-x,-30-z)},{watch:true});}
  }
  let heroCar=null;function placeHero(){heroCar=makeCar('vette',{hero:true});park(heroCar,PLAZA.x+4.2,-29.9,Math.PI/2);}
  function park(c,x,z,yaw){c.mode='parked';c.beam.visible=false;setLamps(c,false);c.x=x;c.z=z;c.yaw=yaw;c.v=0;c.y=groundAt(x,z);c.solid=[x,z,Math.abs(Math.sin(yaw))*c.t.L/2+Math.abs(Math.cos(yaw))*c.t.W/2,Math.abs(Math.cos(yaw))*c.t.L/2+Math.abs(Math.sin(yaw))*c.t.W/2];solids.push(c.solid);if(gridReady)markSolid(...c.solid,true);placeCar(c,0);}
  function stageParking(){for(let x=57;x<=75;x+=5.4){const z=-59;if(blocked(x,z,1.4)||Math.hypot(x-SIDE.x,z-SIDE.z)<SIDE.r+3.5)continue;if(Math.random()<.2)continue;const c=makeCar(pick(['sedan','sedan','muscle','van','taxi']));park(c,x,z+rand(-.2,.2),Math.PI*(Math.random()<.5?0:1)+rand(-.06,.06));}}
 
  /* ------------------------------------------------------------ traffic */
- const CAR_MAX=mobile?8:18,PED_MAX=mobile?18:42;
+ const CAR_MAX=mobile?8:18,PED_MAX=mobile?4:26;
  const viewer={x:0,z:0,y:0},frustum=new T.Frustum(),projM=new T.Matrix4(),sph=new T.Sphere();
  function seen(x,y,z,r=3){sph.center.set(x,y,z);sph.radius=r;return frustum.intersectsSphere(sph);}
  function spawnCar(fill=false){
@@ -930,11 +931,11 @@ window.createCityLife=function(T,parent,o={}){
  /* ------------------------------------------------------------ our own characters */
  // The people near you are the game's own characters (GardenCharacter, the same rig and creator the player and the match
  // use), each one a random roll of the character creator: one of the eight base people, every slider and colour, and a
- // body build (slim, average, athletic, heavy, tall, short). The nearest few dozen get a body; past that range the
- // blocky stand-ins carry on, so the street stays full without the frame rate paying for it. The simulation underneath
+ // body build (slim, average, athletic, heavy, tall, short). Everyone gets one: nobody on the street is a stand-in.
+ // Until a body is ready the person is simply not drawn; bodies far away or behind you animate less often. The simulation underneath
  // (paths, panic, hits) does not change: a body only shows what its person is doing, with the shared animation clips.
  const GC=()=>window.GardenCharacter,SCHEMA=()=>window.GardenCharacterSchema;
- const BODY_MAX=mobile?10:36,BODY_NEAR=mobile?26:56,BODY_FAR=BODY_NEAR+8,bodies=new Map();let bodyT=0;
+ const BODY_MAX=MAXP,BODY_NEAR=200,BODY_FAR=BODY_NEAR,bodies=new Map();let bodyT=0;
  const WOMEN=['riviera','marina','garden','sunset'],MEN=['boulevard','harbor','midnight','coast'];
  const BUILDS={// height (cm), weight (kg) and the creator's body sliders
   slim:{n:3,h:[166,186],w:[52,64],build:[.1,.3],shoulders:[.86,.98],waist:[.78,.9],hips:[.85,1]},
@@ -978,7 +979,7 @@ window.createCityLife=function(T,parent,o={}){
   const list=people.map(p=>{const d=Math.hypot(p.x-viewer.x,p.z-viewer.z);return [p,d,d*(seen(p.x,1,p.z,1)?1:2.2)+(p.alive?0:12)];}).sort((a,b)=>a[2]-b[2]);
   const want=new Set();for(const [p,d] of list){if(want.size>=BODY_MAX)break;if(d<(bodies.has(p)?BODY_FAR:BODY_NEAR))want.add(p);}
   for(const p of [...bodies.keys()])if(!want.has(p))dropBody(p);
-  let made=0;for(const p of want)if(!bodies.has(p)&&made<1){if(addBody(p))made++;}
+  let made=0;for(const p of want)if(!bodies.has(p)&&made<(mobile?1:2)){if(addBody(p))made++;}
  }
  function bodyClip(p){// what the body should be doing besides walking: {id, hold, mask}
   if(p.fly||p.mode==='down')return {id:'knockback',hold:true};
@@ -1005,7 +1006,7 @@ window.createCityLife=function(T,parent,o={}){
    if(id){const A=window.GardenAnim,dur=A?.duration?.(id)||1;const L=mo.play(id,{fade:.2,mask:want.mask||'full',arms:!!want.mask,hold:!!want.hold,loop:!want.hold,start:!p.alive&&p.lie?dur*.97:0});if(!L&&!A?.ready?.())return;}
    b.clip=id;}
   // the match's rule: nearer bodies animate every frame, far ones and those behind you less often
-  const behind=(p.x-viewer.x)*camFwd.x+(p.z-viewer.z)*camFwd.z<-2&&d>4,every=behind?4:d>26?3:d>10||p.mode==='protest'?2:1;// the crowd at the plaza only chants and waves: every other frame is plenty
+  const behind=(p.x-viewer.x)*camFwd.x+(p.z-viewer.z)*camFwd.z<-2&&d>4,every=behind?(d>30?6:4):d>45?5:d>26?3:d>10||p.mode==='protest'?2:1;// the crowd at the plaza only chants and waves: every other frame is plenty
   if(++b.tick%every===0)b.model.animate?.(now,id?0:clamp(p.v/4.2,0,1));
   // a sign in both hands, a pistol in the right
   hide(p);const i=p.slot,by=b.model.byName||{};
@@ -1163,7 +1164,7 @@ window.createCityLife=function(T,parent,o={}){
   separate();
   if(cam)cam.getWorldDirection(camFwd);assignBodies(dt);updateDrivers(dt);
   for(const p of [...people]){if(!p.alive&&p.dead>45&&!seen(p.x,.5,p.z,1.2)){freePerson(p);continue;}if(!p.spot&&p.alive&&Math.hypot(p.x-viewer.x,p.z-viewer.z)>110&&!seen(p.x,1,p.z,1)){freePerson(p);continue;}
-   const dd=Math.hypot(p.x-viewer.x,p.z-viewer.z),bd=bodies.get(p);if(bd){poseBody(bd,dd);continue;}if(dd>95){hide(p);continue;}posePerson(p);}
+   const dd=Math.hypot(p.x-viewer.x,p.z-viewer.z),bd=bodies.get(p);if(bd){poseBody(bd,dd);continue;}hide(p);}// no body yet: not drawn at all
   for(const k in meshes)meshes[k].instanceMatrix.needsUpdate=true;for(const S of SIGNS)S.mesh.instanceMatrix.needsUpdate=true;
   // the two crowds at the plaza answer each other
   crowdT-=dt;if(crowdT<=0){crowdT=rand(5,9);const d=Math.hypot(PLAZA.x-viewer.x,PLAZA.z-viewer.z);const calm=protest.filter(p=>p.alive&&p.mode==='protest').length;
@@ -1218,6 +1219,6 @@ window.createCityLife=function(T,parent,o={}){
   stars,
   covers:(x,z,m=0)=>onRoad(x,z,m+.6)||Math.hypot(x-PLAZA.x,z-PLAZA.z)<9||lampSpots.some(([lx,lz])=>Math.hypot(x-lx,z-lz)<1),
   get busy(){return root.visible&&(cars.length>0||people.length>0);},
-  inspect:()=>({grid:gridReady,cars:cars.length,moving:cars.filter(c=>c.lane&&!c.wreck).length,wrecks:cars.filter(c=>c.wreck).length,parked:cars.filter(c=>c.mode==='parked').length,people:people.length,alive:people.filter(p=>p.alive).length,fleeing:people.filter(p=>p.mode==='flee').length,protest:protest.filter(p=>p.alive&&p.mode==='protest').length,heat:+heat.toFixed(2),stars:stars(),driving:car?{type:car.type,v:+car.v.toFixed(1),x:+car.x.toFixed(1),z:+car.z.toFixed(1),hp:car.hp}:null,cruisers:cars.filter(c=>c.mode==='pursuit').map(c=>({x:+c.x.toFixed(1),z:+c.z.toFixed(1),v:+c.v.toFixed(1),deployed:c.deployed})),officers:people.filter(p=>p.mode==='arrest').length,junction:[...junction].map(c=>c.id),fx:fx.length,lanes:Object.keys(lanes).length}),
+  inspect:()=>({grid:gridReady,cars:cars.length,moving:cars.filter(c=>c.lane&&!c.wreck).length,wrecks:cars.filter(c=>c.wreck).length,parked:cars.filter(c=>c.mode==='parked').length,people:people.length,bodies:bodies.size,unbodied:people.filter(p=>!bodies.has(p)).length,alive:people.filter(p=>p.alive).length,fleeing:people.filter(p=>p.mode==='flee').length,protest:protest.filter(p=>p.alive&&p.mode==='protest').length,heat:+heat.toFixed(2),stars:stars(),driving:car?{type:car.type,v:+car.v.toFixed(1),x:+car.x.toFixed(1),z:+car.z.toFixed(1),hp:car.hp}:null,cruisers:cars.filter(c=>c.mode==='pursuit').map(c=>({x:+c.x.toFixed(1),z:+c.z.toFixed(1),v:+c.v.toFixed(1),deployed:c.deployed})),officers:people.filter(p=>p.mode==='arrest').length,junction:[...junction].map(c=>c.id),fx:fx.length,lanes:Object.keys(lanes).length}),
   debug:{obstacleGap,signals,blocked,setHeat:h=>{heat=h;},spawnCruiser,enterCar,get car(){return car;},cars,people,lanes,cells,explodeCar,damageCar,blast,cellOf,walkable,findPath,spawnCar,spawnWalker,PLAZA}};
 };
