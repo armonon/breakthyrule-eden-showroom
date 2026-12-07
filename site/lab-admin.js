@@ -180,7 +180,7 @@ async function loadArchive() {
 // ---------- commissions (Make your garment) ----------
 let commissions = null;
 async function loadCommissions() {
-  commissions ||= (await import('/site/lab-admin-commissions.mjs?v=1')).mountCommissions({ api, list: $('commissions'), detail: $('commission-detail') });
+  commissions ||= (await import('/site/lab-admin-commissions.mjs?v=3')).mountCommissions({ api, list: $('commissions'), detail: $('commission-detail') });
   commissions.load();
 }
 // ---------- waitlist, settings, staff ----------

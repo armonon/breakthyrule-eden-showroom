@@ -45,3 +45,19 @@ test('only signed-in staff list, open, quote and move commissions', async () => 
   assert.equal(quoted.body.status, 'quoted'); assert.equal(quoted.body.quote.cents, 18000);
   assert.equal((await call('POST', `/api/lab/admin/commissions/${id}`, { status: 'teleported' }, auth)).status, 400);
 });
+
+test('a Make design saves to a link anyone can open and only its owner can update', async () => {
+  const { call } = setup();
+  const saved = await call('POST', '/api/lab/designs', { project: JSON.stringify(project) });
+  assert.equal(saved.status, 201); assert.match(saved.body.id, /^D-[A-Z2-9]{12}$/); assert.match(saved.body.key, /^[a-f0-9]{64}$/);
+  const open = await call('GET', '/api/lab/designs/' + saved.body.id);
+  assert.equal(open.status, 200); assert.equal(JSON.parse(open.body.project).name, 'My tee'); assert.equal(open.body.keyHash, undefined);
+  const renamed = { ...project, name: 'My second tee' };
+  assert.equal((await call('PUT', '/api/lab/designs/' + saved.body.id, { key: '0'.repeat(64), project: renamed })).status, 404, 'a wrong key cannot overwrite it');
+  assert.equal((await call('PUT', '/api/lab/designs/' + saved.body.id, { key: saved.body.key, project: renamed })).status, 200);
+  assert.equal(JSON.parse((await call('GET', '/api/lab/designs/' + saved.body.id)).body.project).name, 'My second tee');
+  assert.equal((await call('GET', '/api/lab/designs/D-AAAAAAAAAAAA')).status, 404);
+  assert.equal((await call('GET', '/api/lab/designs/../../etc')).status, 404);
+  assert.equal((await call('POST', '/api/lab/designs', { project: { ...project, pieces: [] } })).status, 400);
+  assert.equal((await call('POST', '/api/lab/designs', { project }, { origin: 'https://evil.test' })).status, 403);
+});

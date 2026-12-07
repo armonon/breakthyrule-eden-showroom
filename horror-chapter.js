@@ -148,11 +148,13 @@
      <div class="gl-controls"><div class="gl-row gl-blanks"></div><div class="gl-row gl-colors"></div>
       <div class="gl-tabs"><button type="button" data-side="front" aria-pressed="true">FRONT ART</button><button type="button" data-side="back" aria-pressed="false">BACK ART</button></div>
       <div class="gl-art"></div></div></div>
-    <footer><a class="gl-real" href="/lab#build" target="_blank" rel="noopener">MAKE IT REAL IN THE GARMENT LAB →</a><button type="button" class="gl-make">${made?'WEAR IT AGAIN':'MAKE IT · FREE · ONE PER PERSON'}</button></footer>`;
+    <footer><span class="gl-links"><a class="gl-real" href="/lab#build" target="_blank" rel="noopener">MAKE IT REAL IN THE GARMENT LAB →</a><a class="gl-real gl-draft" href="/lab#make" target="_blank" rel="noopener">DRAFT YOUR OWN PATTERN →</a></span><button type="button" class="gl-make">${made?'WEAR IT AGAIN':'MAKE IT · FREE · ONE PER PERSON'}</button></footer>`;
    document.body.append(dialog);const q=s=>dialog.querySelector(s);
    const d=made?.design||{product:'garment',construction:'canvas',garment:'tee',fit:'blank',color:'black',artwork:'pick',picks:{front:[],back:[]},backSize:'full',quantity:1};let side='front';
    const preview=()=>{const c=q('canvas'),g=c.getContext('2d'),t=printTexture(d,()=>drawMockup(g,t.image,d));drawMockup(g,t.image,d);
-    q('.gl-real').href=(d.picks.front.length||d.picks.back.length)?'/lab?design='+b64(d)+'#build':'/lab#build';};
+    const picked=d.picks.front.length||d.picks.back.length;q('.gl-real').href=picked?'/lab?design='+b64(d)+'#build':'/lab#build';
+    // The same piece opened as a pattern in Make your garment (prints in place) to reshape, draft and send to the studio.
+    q('.gl-draft').href=picked?'/lab?design='+b64(d)+'&draft=1#make':'/lab#make';};
    const row=(sel,items,on)=>{q(sel).replaceChildren(...items.map(([v,label])=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.setAttribute('aria-pressed',String(on()===v));b.onclick=()=>{set(v);};const set=v2=>{if(sel==='.gl-blanks'){d.garment=v2;d.construction=BLANKS.find(x=>x[0]===v2)[2];d.fit=d.construction==='cut-sew'?'regular':'blank';}else d.color=v2;render();};return b;}));};
    const render=()=>{row('.gl-blanks',BLANKS,()=>d.garment);row('.gl-colors',[['white','WHITE'],['black','BLACK']],()=>d.color);
     q('.gl-art').replaceChildren(...art.map(a=>{const b=document.createElement('button');b.type='button';b.className='gl-thumb';b.title=a.name;b.setAttribute('aria-pressed',String(d.picks[side][0]===a.id));const im=document.createElement('img');im.src=a.thumb;im.alt='';im.loading='lazy';b.append(im);b.onclick=()=>{d.picks[side]=d.picks[side][0]===a.id?[]:[a.id];render();};return b;}));preview();};

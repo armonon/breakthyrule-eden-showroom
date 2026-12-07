@@ -501,7 +501,7 @@ function renderAll() { renderConstruction(); renderGarments(); renderSizes(); re
 // The "On your model" view (site/lab-onmodel.mjs) follows every change to the design.
 function announceDesign() { try { window.dispatchEvent(new CustomEvent('btr:lab-design', { detail: { ...config(), backSize: state.backSize } })); } catch {} }
 window.btrLabDesign = { config: () => ({ ...config(), backSize: state.backSize }), artUrl: (id, full) => isUploadId(id) ? uploadedArtworkUrl(uploadForId(id, state.uploads)) : full ? '/images/breakthyrule/graphics/full/' + id + '.webp' : artworkThumb(id) };
-document.querySelectorAll('[data-stage-view]').forEach(b => { b.onclick = () => import('./lab-onmodel.mjs?v=12').then(m => m.showOnModel(b.dataset.stageView === 'model')).catch(() => {}); });
+document.querySelectorAll('[data-stage-view]').forEach(b => { b.onclick = () => import('./lab-onmodel.mjs?v=13').then(m => m.showOnModel(b.dataset.stageView === 'model')).catch(() => {}); });
 const refresh = () => { renderArt(); renderStage(); renderReview(); };
 
 // ---------- events ----------
@@ -750,6 +750,7 @@ if ($('placement-dialog') && !$('placement-dialog').contains($('print-place'))) 
 // ---------- tabs ----------
 const TABS = ['build', 'make', 'packages', 'catalog'];
 function showTab(id, push = true) {
+  id = String(id).split('=')[0]; // #make=ID opens a saved design in Make
   if (productPage) id = productPage === 'mystery' ? 'packages' : 'build';
   if (id === 'relic' || id === 'trinity') id = 'packages';
   if (!TABS.includes(id)) id = 'build';
@@ -760,8 +761,22 @@ function showTab(id, push = true) {
   if (push) history.replaceState(history.state, '', location.pathname + location.search + (productPage || id === 'build' ? '' : '#' + id));
   if (id === 'build' && three.viewer) three.viewer.redraw();
   // Make your garment: Form Studio's pattern engine loads only when the tab is opened.
-  if (id === 'make') import('./lab-make.mjs?v=11').then(m => m.mountMake()).catch(() => {});
+  if (id === 'make') import('./lab-make.mjs?v=12').then(m => m.mountMake()).catch(() => {});
 }
+// Make's pattern engine (1.4 MB) starts downloading as soon as the visitor heads for the tab.
+const warmMake = () => { import('./lab-make.mjs?v=12').catch(() => {}); import('./lab-fitting.mjs?v=12').then(m => m.loadFabric()).catch(() => {}); };
+for (const ev of ['pointerenter', 'focus', 'touchstart']) { $('tab-make')?.addEventListener(ev, warmMake, { once: true, passive: true }); document.querySelector('[data-lab-mode=make]')?.addEventListener(ev, warmMake, { once: true, passive: true }); }
+// Design → Make: the garment, colour and placed artwork become a pattern to draft further.
+async function draftDesign() {
+  const [{ designAsProject }, make] = await Promise.all([import('./lab-onmodel.mjs?v=13'), import('./lab-make.mjs?v=12')]);
+  make.handOff(await designAsProject(config())); showTab('make');
+}
+if ($('stage-draft')) $('stage-draft').onclick = async () => {
+  const b = $('stage-draft'), label = b.textContent; b.disabled = true; b.textContent = 'Cutting the pattern…';
+  try { await draftDesign(); $('make').scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth' }); }
+  catch (err) { console.warn('Lab draft:', err); b.textContent = 'Could not open the pattern'; setTimeout(() => { b.textContent = label; }, 2500); }
+  b.disabled = false; if (b.textContent === 'Cutting the pattern…') b.textContent = label;
+};
 TABS.forEach(t => { $('tab-' + t).onclick = () => showTab(t); });
 document.querySelector('.lab-tabs').addEventListener('keydown', e => {
   const i = TABS.indexOf(document.activeElement?.id?.replace('tab-', '')); if (i < 0) return;
@@ -859,6 +874,8 @@ flow = createLabFlow({
     flow.restore(restored);
   } else if (params.get('c') && params.get('g')) flow.restore(['construction', 'garment']);
   showTab(location.hash.slice(1) || (packageState.editId || isPackage(params.get('package')) ? 'packages' : 'build'), false); renderWorn();
+  // From the in-game Garment Lab (or any link) with ?design=…&draft=1: that design opens as a pattern in Make.
+  if (params.get('draft') === '1' && params.get('design') && !designIssue) draftDesign().catch(err => console.warn('Lab draft:', err));
   // Open on the 3D blank once the stage is on screen (nothing heavy loads before that).
   if ('IntersectionObserver' in window && window.THREE) {
     const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { io.disconnect(); three.wanted = true; renderThree(); } }, { rootMargin: '200px' });

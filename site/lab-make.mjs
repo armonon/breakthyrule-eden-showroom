@@ -4,8 +4,8 @@
 // start from a block, reshape or draw pattern pieces, place artwork on a piece, see the cloth fall on a body
 // (your Eden character's proportions, a random body, or the garment alone), then send it to the studio for a quote.
 import { openCreator } from './lab-character.mjs?v=7';
-import { loadFabric, createFittingRoom, newRandomModel, fitTemplateLength, bodyVariant } from './lab-fitting.mjs?v=11';
-import { patternSvg } from './lab-admin-commissions.mjs?v=2';
+import { loadFabric, createFittingRoom, newRandomModel, fitTemplateLength, bodyVariant } from './lab-fitting.mjs?v=12';
+import { pieceMarks, seamReport, productionCheck, allowanceOf, patternSvg, patternDxf, patternPdf } from './lab-pattern-marks.mjs?v=1';
 const $ = id => document.getElementById(id);
 import { ARTWORK_POOL, artworkThumb, PICKER_TAGS } from '/labkit/artwork-pool.mjs';
 const h = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids.filter(k => k != null)); return n; };
@@ -19,6 +19,8 @@ let F = null, project = null, history = [], future = [], selected = null, tool =
 let userView = null, symmetric = true, pendingSew = null, fitMapOn = false;
 // Artwork tool: the graphic being placed (archive item or upload), the graphic selected on the pattern, drawer filters.
 let artPick = null, selGraphic = null, artFilter = 'All', artQuery = '', artShown = 48;
+// The selected point on the selected piece (its index), production marks on or off, the copied piece.
+let selPoint = null, marksOn = true, clipboard = null;
 const DRAFT_KEY = 'btr-make-draft-v1';
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const startDrape = () => room?.drape(project);
@@ -58,7 +60,7 @@ async function refit() {
 let drapeTimer = 0;
 let saveTimer = 0;
 function changed({ drape = true } = {}) {
-  drawPattern(); renderPiecePanel(); renderAudit();
+  drawPattern(); renderPiecePanel(); renderAudit(); renderCheck();
   // Drafts are kept on this device, so a design survives a refresh.
   clearTimeout(saveTimer); saveTimer = setTimeout(() => { try { localStorage.setItem(DRAFT_KEY, JSON.stringify({ at: Date.now(), project: F.serializeGarment(project) })); } catch { try { localStorage.setItem(DRAFT_KEY, JSON.stringify({ at: Date.now(), project: F.serializeGarment({ ...project, graphics: [] }) })); } catch {} } }, 600);
   if (drape) { clearTimeout(drapeTimer); drapeTimer = setTimeout(startDrape, 450); }
@@ -92,11 +94,22 @@ function drawPattern() {
   for (let x = Math.ceil(viewBox.x / 100) * 100; x < viewBox.x + viewBox.w; x += 100) grid.append(s('line', { x1: x, x2: x, y1: viewBox.y, y2: viewBox.y + viewBox.h }));
   for (let y = Math.ceil(viewBox.y / 100) * 100; y < viewBox.y + viewBox.h; y += 100) grid.append(s('line', { y1: y, y2: y, x1: viewBox.x, x2: viewBox.x + viewBox.w }));
   svg.append(grid);
+  const defs = s('defs'), mk = s('marker', { id: 'mk-arrow', viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 5, markerHeight: 5, orient: 'auto-start-reverse' });
+  mk.append(s('path', { d: 'M0 0L10 5L0 10z', class: 'mk-arrowhead' })); defs.append(mk); svg.append(defs);
   for (const p of project.pieces) {
     const g = s('g', { class: 'mk-piece' + (p.id === selected ? ' is-selected' : ''), transform: `translate(${p.position.x} ${-p.position.y})` });
     const pts = outline(p).map(q => `${q.x},${-q.y}`).join(' ');
+    // Production marks: the cutting line (seam allowance) outside the sewing line, notches, grainline, dart drill holes.
+    let marks = null;
+    if (marksOn) { try { marks = pieceMarks(F, project, p); } catch {} }
+    if (marks) g.append(s('polygon', { points: marks.cut.map(q => `${q.x},${-q.y}`).join(' '), class: 'mk-cut' }));
     const poly = s('polygon', { points: pts, 'data-piece': p.id }); poly.style.setProperty('--fill', project.fabric.color);
     g.append(poly);
+    if (marks) {
+      for (const [a, b] of marks.notches) g.append(s('line', { x1: a.x, y1: -a.y, x2: b.x, y2: -b.y, class: 'mk-notch' }));
+      g.append(s('line', { x1: marks.grain.a.x, y1: -marks.grain.a.y, x2: marks.grain.b.x, y2: -marks.grain.b.y, class: 'mk-grain', 'marker-start': 'url(#mk-arrow)', 'marker-end': 'url(#mk-arrow)' }));
+      for (const d of marks.darts) g.append(s('circle', { cx: d.drill.x, cy: -d.drill.y, r: 3 * unit, class: 'mk-drill' }));
+    }
     // Artwork is printed inside the piece: clipped to its outline, the way it will be cut.
     const mine = (project.graphics || []).filter(x => x.pieceId === p.id);
     if (mine.length) {
@@ -123,7 +136,7 @@ function drawPattern() {
       const si = seamIndex(p.id, i);
       if (si >= 0) { const e = s('path', { d, class: 'mk-seam' }); e.style.setProperty('--seam', seamColor(si)); g.append(e); }
       if (pendingSew && pendingSew.pieceId === p.id && pendingSew.edgeIndex === i) g.append(s('path', { d, class: 'mk-edge-pending' }));
-      if (tool === 'sew' || tool === 'curve') g.append(s('path', { d, class: 'mk-edge-hit', 'data-edge': i, 'data-piece': p.id }));
+      if (EDGE_TOOLS.has(tool)) g.append(s('path', { d, class: 'mk-edge-hit', 'data-edge': i, 'data-piece': p.id }));
       const mid = pts[Math.floor(pts.length / 2)] || pts[0], a = pts[0], b = pts[pts.length - 1];
       const tx = b.x - a.x, ty = b.y - a.y, tl = Math.hypot(tx, ty) || 1, off = 14 * unit;
       if (p.id === selected) {
@@ -138,7 +151,7 @@ function drawPattern() {
         g.append(s('line', { x1: a.x, y1: -a.y, x2: c.c1.x, y2: -c.c1.y, class: 'mk-handle-line' }), s('line', { x1: b.x, y1: -b.y, x2: c.c2.x, y2: -c.c2.y, class: 'mk-handle-line' }));
         for (const k of ['c1', 'c2']) g.append(s('rect', { x: c[k].x - 7 * unit, y: -c[k].y - 7 * unit, width: 14 * unit, height: 14 * unit, class: 'mk-handle', 'data-handle': k, 'data-curve': c.edgeIndex, 'data-piece': p.id }));
       }
-      p.points.forEach((q, i) => g.append(s('circle', { cx: q.x, cy: -q.y, r: (coarse ? 16 : 9) * unit, class: 'mk-point', 'data-point': i, 'data-piece': p.id })));
+      p.points.forEach((q, i) => g.append(s('circle', { cx: q.x, cy: -q.y, r: (coarse ? 16 : 9) * unit, class: 'mk-point' + (i === selPoint ? ' is-selected' : ''), 'data-point': i, 'data-piece': p.id })));
     }
     svg.append(g);
   }
@@ -153,19 +166,24 @@ function drawPattern() {
   svg.dataset.tool = tool;
   $('make-hint').textContent = (coarse ? TOUCH_HINTS : HINTS)[tool] || '';
 }
+const EDGE_TOOLS = new Set(['sew', 'curve', 'dart', 'notch']);
 const HINTS = {
   select: 'Drag a point to reshape (snaps to 5 mm; hold Alt for free) · double-click or press-and-hold an edge to add a point, a point to remove it · drag a curve handle to bend an edge · drag empty paper to pan, scroll or pinch to zoom.',
   draw: 'Click to place points. Click the first point to close the piece. Esc cancels.',
   curve: 'Click an edge to curve it, then drag its two handles. Click a curved edge again to straighten it.',
   sew: 'Click one edge, then the edge it sews to. Click a sewn edge to unpick that seam. Matching seams share a colour and number.',
-  art: 'Pick a graphic (or upload your own), then click any piece to print it there; click again to add more. Drag artwork to move it, its corner to resize, its top handle to turn it; Delete removes it, arrow keys nudge. You can also drop an image file straight onto a piece.'
+  art: 'Pick a graphic (or upload your own), then click any piece to print it there; click again to add more. Drag artwork to move it, its corner to resize, its top handle to turn it; Delete removes it, arrow keys nudge. You can also drop an image file straight onto a piece.',
+  dart: 'Click an edge where the dart should open: a 2 cm × 9 cm dart is cut in and its legs sewn together. Set its width and depth in the piece panel. Click a dart leg to take the dart out.',
+  notch: 'Click an edge to add a notch there (seams get matching notches on their own). Click your notch again to remove it.'
 };
 const TOUCH_HINTS = {
   select: 'Drag a point to reshape (snaps to 5 mm) · press and hold an edge to add a point, a point to remove it · drag a curve handle to bend an edge · drag empty paper to pan, pinch to zoom.',
   draw: 'Tap to place points. Tap the first point to close the piece.',
   curve: 'Tap an edge to curve it, then drag its two handles. Tap a curved edge again to straighten it.',
   sew: 'Tap one edge, then the edge it sews to. Tap a sewn edge to unpick that seam. Matching seams share a colour and number.',
-  art: 'Pick a graphic (or upload your own), then tap any piece to print it there. Drag artwork to move it, its corner to resize, its top handle to turn it.'
+  art: 'Pick a graphic (or upload your own), then tap any piece to print it there. Drag artwork to move it, its corner to resize, its top handle to turn it.',
+  dart: 'Tap an edge where the dart should open. Set its width and depth in the piece panel. Tap a dart leg to take it out.',
+  notch: 'Tap an edge to add a notch. Tap your notch again to remove it.'
 };
 const seamColor = i => `hsl(${(i * 47) % 360} 70% 38%)`;
 function seamIndex(pieceId, edge) { return project.seams.findIndex(sm => (sm.a.pieceId === pieceId && sm.a.edgeIndex === edge) || (sm.b.pieceId === pieceId && sm.b.edgeIndex === edge)); }
@@ -185,6 +203,8 @@ function onPointerDown(e) {
   if (pointers.size === 2) { const [a, b] = [...pointers.values()]; if (dragging && dragging.kind !== 'pan') history.pop(); dragging = { kind: 'pinch', dist: Math.hypot(a.x - b.x, a.y - b.y), view: { ...viewBox } }; clearTimeout(hold?.timer); hold = null; return; }
   if (tool === 'sew' && target.dataset.edge != null) { sewClick(target.dataset.piece, +target.dataset.edge); return; }
   if (tool === 'curve' && target.dataset.edge != null) { curveClick(target.dataset.piece, +target.dataset.edge); return; }
+  if (tool === 'dart' && target.dataset.edge != null) { const p = piece(target.dataset.piece); dartClick(p.id, +target.dataset.edge, toPattern(e, p)); return; }
+  if (tool === 'notch' && target.dataset.edge != null) { const p = piece(target.dataset.piece); notchClick(p.id, +target.dataset.edge, toPattern(e, p)); return; }
   if (target.dataset.gresize || target.dataset.grotate) {
     const gr = project.graphics.find(g => g.id === (target.dataset.gresize || target.dataset.grotate)), p = piece(target.dataset.piece), q = toPattern(e, p);
     remember(); dragging = { kind: target.dataset.gresize ? 'gresize' : 'grotate', id: gr.id, piece: p.id, d0: Math.hypot(q.x - gr.x, q.y - gr.y) || 1, w0: gr.width, ratio: gr.height / gr.width };
@@ -204,6 +224,7 @@ function onPointerDown(e) {
   }
   const pid = target.dataset.piece || target.closest('g.mk-piece')?.querySelector('polygon')?.dataset.piece;
   if (target.dataset.point != null) {
+    selPoint = +target.dataset.point; announcePoint();
     remember(); dragging = { kind: 'point', piece: target.dataset.piece, index: +target.dataset.point };
     const p = piece(target.dataset.piece), xs = p.points.map(q => q.x), axis = (Math.min(...xs) + Math.max(...xs)) / 2, me = p.points[dragging.index];
     // A point's mirror partner: the point nearest its reflection across the piece's centre line, within 3 mm.
@@ -214,7 +235,7 @@ function onPointerDown(e) {
     const gr = project.graphics.find(g => g.id === target.dataset.graphic), q = toPattern(e, p);
     remember(); dragging = { kind: 'graphic', id: gr.id, piece: p.id, dx: gr.x - q.x, dy: gr.y - q.y };
   } else if (pid) {
-    selected = pid; selGraphic = null; const p = piece(pid), q = toPattern(e);
+    if (selected !== pid) selPoint = null; selected = pid; selGraphic = null; const p = piece(pid), q = toPattern(e);
     remember(); dragging = { kind: 'piece', piece: pid, dx: p.position.x - q.x, dy: p.position.y - q.y, moved: false };
   } else {
     // Empty paper: pan the view (a click without moving deselects).
@@ -274,12 +295,12 @@ function onPointerUp(e) {
   if (e?.pointerId != null) pointers.delete(e.pointerId);
   if (!dragging) return;
   const d = dragging; dragging = null;
-  if (d.kind === 'pan') { if (!d.moved) { selected = null; drawPattern(); renderPiecePanel(); } return; }
+  if (d.kind === 'pan') { if (!d.moved) { selected = null; selPoint = null; drawPattern(); renderPiecePanel(); } return; }
   if (d.kind === 'pinch') return;
   if (d.kind === 'handle' || d.kind === 'point') {
-    if (!d.moved) { revert(); return; }
+    if (!d.moved) { revert(); renderPiecePanel(); return; }
     try { project = F.updatePatternPiece(project, piece(d.piece)); } catch (err) { status(err.message, true); revert(); return; }
-    changed();
+    changed(); if (d.kind === 'point') announcePoint();
   } else if (d.kind === 'graphic' || d.kind === 'gresize' || d.kind === 'grotate') { if (!d.moved) { revert(); return; } changed(); }
   else { history.pop(); $('make-undo').disabled = !history.length; changed({ drape: false }); }
 }
@@ -287,20 +308,14 @@ function onPointerUp(e) {
 function onDoubleClick(e) {
   if (tool !== 'select') return;
   const t = e.target;
-  if (t.dataset.point != null) {
-    const p = piece(t.dataset.piece); if (p.points.length <= 3) return status('A piece needs at least three points.', true);
-    remember(); const i = +t.dataset.point;
-    const next = { ...p, points: p.points.filter((_, k) => k !== i), edgeNames: p.edgeNames.filter((_, k) => k !== i), curves: undefined, notches: undefined, gradeRules: undefined };
-    applyPieceEdit(next, p); return;
-  }
+  if (t.dataset.point != null) { removePoint(t.dataset.piece, +t.dataset.point); return; }
   const pid = t.dataset.piece; if (!pid) return;
   const p = piece(pid), q = toPattern(e, p);
   let best = 0, dist = Infinity;
   p.points.forEach((a, i) => { const b = p.points[(i + 1) % p.points.length], vx = b.x - a.x, vy = b.y - a.y, l = vx * vx + vy * vy || 1, u = clamp(((q.x - a.x) * vx + (q.y - a.y) * vy) / l, 0, 1), dx = a.x + vx * u - q.x, dy = a.y + vy * u - q.y; const d = dx * dx + dy * dy; if (d < dist) { dist = d; best = i; } });
   remember();
-  const points = [...p.points]; points.splice(best + 1, 0, { x: Math.round(q.x), y: Math.round(q.y) });
-  const edgeNames = [...p.edgeNames]; edgeNames.splice(best + 1, 0, (p.edgeNames[best] || 'Edge') + ' b');
-  applyPieceEdit({ ...p, points, edgeNames, curves: undefined, notches: undefined, gradeRules: undefined }, p);
+  const r = withInserted(p, best, [{ x: Math.round(q.x), y: Math.round(q.y) }], [p.edgeNames[best] || 'Edge']);
+  applyPieceEdit(r.piece, p, r.map); selPoint = best + 1; renderPiecePanel();
 }
 function zoomTo(v, k, cx, cy) {
   const w = clamp(v.w * k, 120, 6000), h2 = w * v.h / v.w, kk = w / v.w;
@@ -368,76 +383,381 @@ function shape(kind, delta) {
     project = draft; changed();
   } catch (err) { history.pop(); status(err.message, true); }
 }
-async function exportSvg() {
-  const svg = await patternSvg(project), url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
-  const a = h('a', { href: url, download: (project.name || 'garment').replace(/[^\w-]+/g, '-') + '-pattern.svg' }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
-}
 function savedDraft() { try { const d = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'); return d?.project ? d : null; } catch { return null; } }
-/** Adding or removing points renumbers edges, so that piece's seams are re-made by Form's edge matcher. */
-function applyPieceEdit(next, before) {
+/**
+ * Adding or removing points renumbers that piece's edges: seams, curves, notches and per-edge allowances follow their
+ * edges (`map`: old edge index → new, or null where an edge was split or merged; a seam on such an edge is unpicked).
+ */
+function applyPieceEdit(next, before, map, extra = d => d) {
   try {
-    let draft = { ...project, pieces: project.pieces.map(x => x.id === before.id ? next : x), seams: project.seams.filter(sm => sm.a.pieceId !== before.id && sm.b.pieceId !== before.id) };
+    let dropped = 0;
+    const ref = r => { if (r.pieceId !== before.id) return r; const e = map(r.edgeIndex); return e == null ? null : { ...r, edgeIndex: e }; };
+    const seams = project.seams.flatMap(sm => { const a = ref(sm.a), b = ref(sm.b); if (!a || !b) { dropped++; return []; } return [{ ...sm, a, b }]; });
+    let draft = { ...project, pieces: project.pieces.map(x => x.id === before.id ? next : x), seams };
     draft = F.updatePatternPiece(draft, next);
-    try { draft = F.autoBindPatternEdges(draft); } catch {}
+    draft = extra(draft);
     project = draft; changed();
-  } catch (err) { history.pop(); status(err.message, true); }
+    if (dropped) status(`${dropped} seam${dropped > 1 ? 's were' : ' was'} on the edge you changed and ${dropped > 1 ? 'have' : 'has'} been unpicked: sew ${dropped > 1 ? 'them' : 'it'} again.`);
+    return true;
+  } catch (err) { history.pop(); syncHistory(); status(err.message, true); drawPattern(); return false; }
 }
+/** `pts` inserted after point `at` (splitting edge `at`); `names` for the new edges after it. */
+function withInserted(p, at, pts, names) {
+  const k = pts.length, n = p.points.length, map = e => e === at ? null : e > at ? e + k : e;
+  const points = [...p.points]; points.splice(at + 1, 0, ...pts);
+  const edgeNames = [...p.edgeNames]; edgeNames.splice(at + 1, 0, ...names);
+  let edgeAllowance; if (p.edgeAllowance) { edgeAllowance = Array.from({ length: n }, (_, i) => p.edgeAllowance[i] ?? null); edgeAllowance.splice(at + 1, 0, ...pts.map(() => edgeAllowance[at])); }
+  const curves = (p.curves || []).filter(c => c.edgeIndex !== at).map(c => ({ ...c, edgeIndex: map(c.edgeIndex) }));
+  const notches = (p.notches || []).filter(x => x.edgeIndex !== at).map(x => ({ ...x, edgeIndex: map(x.edgeIndex) }));
+  return { piece: { ...p, points, edgeNames, edgeAllowance, curves: curves.length ? curves : undefined, notches: notches.length ? notches : undefined, gradeRules: undefined }, map };
+}
+/** The piece without the points in `gone` (a Set of indices): an edge whose end point goes merges into the next. */
+function withoutPoints(p, gone) {
+  const n = p.points.length, kept = i => !gone.has(i), rank = []; let r = 0; for (let i = 0; i < n; i++) { rank[i] = r; if (kept(i)) r++; }
+  const map = e => kept(e) && kept((e + 1) % n) ? rank[e] : null;
+  const curves = (p.curves || []).filter(c => map(c.edgeIndex) != null).map(c => ({ ...c, edgeIndex: map(c.edgeIndex) }));
+  const notches = (p.notches || []).filter(x => map(x.edgeIndex) != null).map(x => ({ ...x, edgeIndex: map(x.edgeIndex) }));
+  return { piece: { ...p, points: p.points.filter((_, i) => kept(i)), edgeNames: p.edgeNames.filter((_, i) => kept(i)), edgeAllowance: p.edgeAllowance?.filter((_, i) => kept(i)), curves: curves.length ? curves : undefined, notches: notches.length ? notches : undefined, gradeRules: undefined }, map };
+}
+function removePoint(pieceId, i) {
+  const p = piece(pieceId); if (p.points.length <= 3) return status('A piece needs at least three points.', true);
+  remember(); const r = withoutPoints(p, new Set([i])); if (applyPieceEdit(r.piece, p, r.map)) { selPoint = null; renderPiecePanel(); status(`Point removed from ${p.name}.`); }
+}
+/** Names for a drawn outline's edges by where they lie: the top, the hem (25 mm allowance), the left and right sides. */
+function edgeNamesFor(pts) {
+  const ys = pts.map(q => q.y), xs = pts.map(q => q.x), y0 = Math.min(...ys), y1 = Math.max(...ys), cx = (Math.min(...xs) + Math.max(...xs)) / 2, tol = Math.max(8, (y1 - y0) * .06);
+  return pts.map((a, i) => {
+    const b = pts[(i + 1) % pts.length], dx = b.x - a.x, dy = b.y - a.y;
+    if (Math.abs(dy) <= Math.abs(dx) * .5) { if (Math.max(a.y, b.y) - y0 <= tol) return 'hem'; if (y1 - Math.min(a.y, b.y) <= tol) return 'top'; return 'Edge ' + (i + 1); }
+    if (Math.abs(dx) <= Math.abs(dy) * .6) return (a.x + b.x) / 2 < cx ? 'side-left' : 'side-right';
+    return 'Edge ' + (i + 1);
+  });
+}
+/** Openings: the top and hem edges of drawn pieces (no block placement) are left unsewn by Auto-sew. */
+const isOpening = (p, i) => !p.stockPlacement && /^(hem|top)$/.test(p.edgeNames[i] || '');
 function closeDrawing() {
   if (drawing.length < 3) return;
   remember();
   const cx = drawing.reduce((a, q) => a + q.x, 0) / drawing.length, cy = drawing.reduce((a, q) => a + q.y, 0) / drawing.length;
-  const n = project.pieces.length + 1, id = 'piece-' + crypto.randomUUID().slice(0, 8);
-  const p = { id, name: 'Piece ' + n, role: n === 1 ? 'front' : n === 2 ? 'back' : 'free', points: drawing.map(q => ({ x: Math.round(q.x - cx), y: Math.round(q.y - cy) })), edgeNames: drawing.map((_, i) => 'Edge ' + (i + 1)), grainAngle: 90, seamAllowance: 10, cutQuantity: 1, mirror: false, position: { x: Math.round(cx), y: Math.round(cy) }, rotation: 0 };
+  const n = project.pieces.length + 1, id = 'piece-' + crypto.randomUUID().slice(0, 8), names = edgeNamesFor(drawing);
+  const p = { id, name: n === 1 ? 'Front' : n === 2 ? 'Back' : 'Piece ' + n, role: n === 1 ? 'front' : n === 2 ? 'back' : 'free', points: drawing.map(q => ({ x: Math.round(q.x - cx), y: Math.round(q.y - cy) })), edgeNames: names, grainAngle: 0, seamAllowance: 10, cutQuantity: 1, mirror: false, position: { x: Math.round(cx), y: Math.round(cy) }, rotation: 0 };
   drawing = [];
-  try { let draft = { ...project, pieces: [...project.pieces, p] }; draft = F.updatePatternPiece(draft, p); try { draft = F.autoBindPatternEdges(draft); } catch {} project = draft; selected = id; tool = 'select'; changed(); }
+  try { let draft = { ...project, pieces: [...project.pieces, p] }; draft = F.updatePatternPiece(draft, p); const had = draft.seams.length; try { draft = F.autoBindPatternEdges(draft); const find = id => draft.pieces.find(x => x.id === id); draft = { ...draft, seams: [...draft.seams.slice(0, had), ...draft.seams.slice(had).filter(sm => !(isOpening(find(sm.a.pieceId), sm.a.edgeIndex) && isOpening(find(sm.b.pieceId), sm.b.edgeIndex)))] }; } catch {} project = draft; selected = id; selPoint = null; tool = 'select'; changed();
+    status(`${p.name} drawn (${p.points.length} points).${n === 1 ? ' Make its back with Mirror copy or draw another piece, then Auto-sew.' : project.seams.length ? ` ${project.seams.length} seams sewn by matching edges.` : ' Press Auto-sew, or use the Sew tool.'}`);
+    if (!coarse) setTimeout(() => $('make-piece').querySelector('input')?.select(), 0); }
   catch (err) { history.pop(); status(err.message, true); drawPattern(); }
+}
+
+
+// ---------------------------------------------------------------- precision, darts, notches, copies
+const cm = mm => (Math.round(mm) / 10).toFixed(1);
+const signOf = p => { const o = outline(p); return o.reduce((t, q, i) => { const r = o[(i + 1) % o.length]; return t + q.x * r.y - r.x * q.y; }, 0) >= 0 ? 1 : -1; };
+function announcePoint() {
+  const p = selected && piece(selected); if (!p || selPoint == null || !p.points[selPoint]) return;
+  const q = p.points[selPoint]; let len = 0; try { len = F.patternEdgeLength(p, selPoint); } catch {}
+  status(`${p.name}, point ${selPoint + 1} of ${p.points.length}: x ${cm(q.x)} cm, y ${cm(q.y)} cm; edge to the next point ${cm(len)} cm.`);
+}
+/** Moves point i+1 so edge i measures `target` mm (along its own direction; curves keep their handles relative to it). */
+function setEdgeLength(p, i, target) {
+  const n = p.points.length, j = (i + 1) % n, a = p.points[i];
+  let next = p;
+  for (let it = 0; it < 6; it++) {
+    const cur = F.patternEdgeLength(next, i); if (!(cur > 0) || Math.abs(cur - target) < .2) break;
+    const b = next.points[j], k = target / cur, nb = { x: Math.round((a.x + (b.x - a.x) * k) * 10) / 10, y: Math.round((a.y + (b.y - a.y) * k) * 10) / 10 }, dx = nb.x - b.x, dy = nb.y - b.y;
+    next = { ...F.movePatternPoint(next, j, nb) };
+    // Handles of the curves on either side of the moved point move with it, so the curve keeps its shape.
+    next.curves = next.curves?.map(c => c.edgeIndex === i ? { ...c, c2: { x: c.c2.x + dx, y: c.c2.y + dy } } : c.edgeIndex === j ? { ...c, c1: { x: c.c1.x + dx, y: c.c1.y + dy } } : c);
+  }
+  return next;
+}
+function editPiece(next, message) {
+  remember();
+  try { project = F.updatePatternPiece(project, next); changed(); if (message) status(message); return true; }
+  catch (err) { history.pop(); syncHistory(); status(err.message || 'That would make the outline cross itself.', true); renderPiecePanel(); return false; }
+}
+/** A point on edge i's cubic (or straight line) at parameter u, and the cubic split there (de Casteljau). */
+function edgeCurve(p, i) {
+  const n = p.points.length, A = p.points[i], B = p.points[(i + 1) % n], c = (p.curves || []).find(x => x.edgeIndex === i);
+  const P = c ? [A, c.c1, c.c2, B] : [A, { x: A.x + (B.x - A.x) / 3, y: A.y + (B.y - A.y) / 3 }, { x: A.x + (B.x - A.x) * 2 / 3, y: A.y + (B.y - A.y) * 2 / 3 }, B];
+  const at = u => { const v = 1 - u; return { x: v * v * v * P[0].x + 3 * v * v * u * P[1].x + 3 * v * u * u * P[2].x + u * u * u * P[3].x, y: v * v * v * P[0].y + 3 * v * v * u * P[1].y + 3 * v * u * u * P[2].y + u * u * u * P[3].y }; };
+  const lerp = (a, b, t) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
+  /** The part of the curve between parameters u0 and u1, as [start, c1, c2, end]. */
+  const part = (u0, u1) => {
+    const split = (Q, t) => { const a = lerp(Q[0], Q[1], t), b = lerp(Q[1], Q[2], t), cc = lerp(Q[2], Q[3], t), d = lerp(a, b, t), e = lerp(b, cc, t), f = lerp(d, e, t); return [[Q[0], a, d, f], [f, e, cc, Q[3]]]; };
+    const right = split(P, u0)[1], t = u0 < 1 ? (u1 - u0) / (1 - u0) : 0; return split(right, t)[0];
+  };
+  const N = 240, table = [0]; let prev = at(0);
+  for (let k = 1; k <= N; k++) { const q = at(k / N); table.push(table[k - 1] + Math.hypot(q.x - prev.x, q.y - prev.y)); prev = q; }
+  const uAt = len => { const L = clamp(len, 0, table[N]); let k = 1; while (k < N && table[k] < L) k++; const t = (L - table[k - 1]) / Math.max(1e-9, table[k] - table[k - 1]); return (k - 1 + t) / N; };
+  return { curved: !!c, at, part, length: table[N], uAt, lenAt: u => table[Math.round(clamp(u, 0, 1) * N)] };
+}
+/** The edge of the other piece that edge (pieceId, edge) is sewn to, and whether it runs the other way round. */
+function seamPartner(pieceId, edge) {
+  const si = project.seams.findIndex(sm => (sm.a.pieceId === pieceId && sm.a.edgeIndex === edge) || (sm.b.pieceId === pieceId && sm.b.edgeIndex === edge));
+  if (si < 0) return null;
+  const sm = project.seams[si], other = sm.a.pieceId === pieceId && sm.a.edgeIndex === edge ? sm.b : sm.a;
+  if (other.pieceId === pieceId) return null;
+  const p = piece(pieceId), q = piece(other.pieceId), a0 = p.points[edge], a1 = p.points[(edge + 1) % p.points.length], b0 = q.points[other.edgeIndex], b1 = q.points[(other.edgeIndex + 1) % q.points.length];
+  // Pattern pieces lie upright: a mostly vertical seam joins top to top; a mostly horizontal one joins the ends nearest
+  // each piece's centre line (the neck end of a shoulder, say) to each other.
+  let reversed;
+  if (Math.abs(a1.y - a0.y) >= Math.abs(a1.x - a0.x)) reversed = Math.sign(a1.y - a0.y) !== Math.sign(b1.y - b0.y);
+  else { const cx = r => { const xs = r.points.map(t => t.x); return (Math.min(...xs) + Math.max(...xs)) / 2; }, pc = cx(p), qc = cx(q); reversed = (Math.abs(a0.x - pc) < Math.abs(a1.x - pc)) !== (Math.abs(b0.x - qc) < Math.abs(b1.x - qc)); }
+  return { si, seam: sm, ref: other, reversed };
+}
+/** Dart tool: a 2 cm wide, 9 cm deep dart (shallower on small pieces) opened where the edge was clicked, its legs sewn.
+ *  Curved edges keep their curve on both sides of the dart; a dart in a sewn edge (a bust dart in a side seam) splits
+ *  the edge it was sewn to at the matching point and sews both parts again. */
+function dartClick(pieceId, edge, at) {
+  const p = piece(pieceId), n = p.points.length;
+  // A click on a dart leg takes that dart out.
+  const dart = project.seams.find(sm => sm.a.pieceId === p.id && sm.b.pieceId === p.id && [sm.a.edgeIndex, sm.b.edgeIndex].includes(edge));
+  if (dart) return removeDart(p, dart);
+  const E = edgeCurve(p, edge);
+  if (E.length < 50) return status('That edge is too short for a dart (it needs 5 cm).', true);
+  // The clicked place along the edge, kept 1 cm clear of both ends.
+  let best = 0, bestD = Infinity; for (let k = 0; k <= 200; k++) { const q = E.at(k / 200), d = Math.hypot(q.x - at.x, q.y - at.y); if (d < bestD) { bestD = d; best = k / 200; } }
+  const half = Math.min(10, E.length * .2), s0 = clamp(E.lenAt(best), half + 10, E.length - half - 10), u = E.uAt(s0), u0 = E.uAt(s0 - half), u1 = E.uAt(s0 + half);
+  const mid = E.at(u), q0 = E.at(u0), q1 = E.at(u1), tl = Math.hypot(q1.x - q0.x, q1.y - q0.y) || 1, tx = (q1.x - q0.x) / tl, ty = (q1.y - q0.y) / tl;
+  const sg = signOf(p), inward = { x: -ty * sg, y: tx * sg };
+  const ys = p.points.map(q => q.y), xs = p.points.map(q => q.x), depth = Math.min(90, Math.max(30, Math.min(Math.max(...ys) - Math.min(...ys), Math.max(...xs) - Math.min(...xs)) * .3));
+  const r = q => ({ x: Math.round(q.x), y: Math.round(q.y) }), L0 = r(q0), L1 = r(q1), apex = r({ x: mid.x + inward.x * depth, y: mid.y + inward.y * depth });
+  const partner = seamPartner(p.id, edge);
+  remember();
+  const ins = withInserted(p, edge, [L0, apex, L1], ['Dart leg', 'Dart leg', p.edgeNames[edge] || 'Edge']);
+  if (E.curved) {
+    const a = E.part(0, u0), b = E.part(u1, 1), rr = q => ({ x: Math.round(q.x * 10) / 10, y: Math.round(q.y * 10) / 10 });
+    ins.piece.curves = [...(ins.piece.curves || []), { edgeIndex: edge, c1: rr(a[1]), c2: rr(a[2]) }, { edgeIndex: edge + 3, c1: rr(b[1]), c2: rr(b[2]) }];
+  }
+  let partnerNote = '';
+  const extra = d => {
+    d = F.bindPatternEdges(d, { pieceId: p.id, edgeIndex: edge + 1 }, { pieceId: p.id, edgeIndex: edge + 2 });
+    if (!partner) return d;
+    // The partner edge, split where the dart's two sides meet it, and both parts sewn again.
+    const q = d.pieces.find(x => x.id === partner.ref.pieceId), e = partner.ref.edgeIndex, PE = edgeCurve(q, e);
+    const f = E.lenAt(u0) / (E.lenAt(u0) + (E.length - E.lenAt(u1))), su = PE.uAt((partner.reversed ? 1 - f : f) * PE.length), split = r(PE.at(su));
+    const qi = withInserted(q, e, [split], [q.edgeNames[e] || 'Edge']);
+    if (PE.curved) { const a = PE.part(0, su), b = PE.part(su, 1); qi.piece.curves = [...(qi.piece.curves || []), { edgeIndex: e, c1: a[1], c2: a[2] }, { edgeIndex: e + 1, c1: b[1], c2: b[2] }]; }
+    const qref = rf => rf.pieceId === q.id ? (qi.map(rf.edgeIndex) == null ? null : { ...rf, edgeIndex: qi.map(rf.edgeIndex) }) : rf;
+    d = { ...d, pieces: d.pieces.map(x => x.id === q.id ? qi.piece : x), seams: d.seams.flatMap(sm => { const a = qref(sm.a), b = qref(sm.b); return a && b ? [{ ...sm, a, b }] : []; }) };
+    d = F.updatePatternPiece(d, qi.piece);
+    const first = partner.reversed ? e + 1 : e, second = partner.reversed ? e : e + 1;
+    d = F.bindPatternEdges(d, { pieceId: p.id, edgeIndex: edge }, { pieceId: q.id, edgeIndex: first });
+    d = F.bindPatternEdges(d, { pieceId: p.id, edgeIndex: edge + 3 }, { pieceId: q.id, edgeIndex: second });
+    partnerNote = ` ${q.name}’s edge was split to match and both parts sewn again.`;
+    return d;
+  };
+  const ok = applyPieceEdit(ins.piece, p, ins.map, extra);
+  if (ok) { selPoint = edge + 2; tool = 'select'; drawPattern(); renderPiecePanel(); status(`Dart cut into ${p.name}: ${cm(half * 2)} cm wide, ${cm(depth)} cm deep. Its legs are sewn; set the size in the piece panel.${partnerNote}`); }
+}
+function dartsOf(p) {
+  const n = p.points.length;
+  return project.seams.map((sm, si) => ({ sm, si })).filter(({ sm }) => sm.a.pieceId === p.id && sm.b.pieceId === p.id).map(({ sm, si }) => {
+    const [i, j] = [sm.a.edgeIndex, sm.b.edgeIndex].sort((x, y) => x - y), apex = (i + 1) % n === j ? j : (j + 1) % n === i ? i : null;
+    return apex == null ? null : { si, apex, l0: (apex - 1 + n) % n, l1: (apex + 1) % n };
+  }).filter(Boolean);
+}
+function removeDart(p, sm) {
+  const d = dartsOf(p).find(x => project.seams[x.si] === sm); if (!d) return;
+  remember(); const r = withoutPoints(p, new Set([d.l0, d.apex, d.l1]));
+  if (applyPieceEdit(r.piece, p, r.map)) { selPoint = null; renderPiecePanel(); status(`Dart taken out of ${p.name}.`); }
+}
+/** Width (between the legs at the edge) and depth (edge to point) of a dart, in mm. */
+function setDart(p, d, width, depth) {
+  const L0 = p.points[d.l0], L1 = p.points[d.l1], apex = p.points[d.apex], mid = { x: (L0.x + L1.x) / 2, y: (L0.y + L1.y) / 2 };
+  let tx = L1.x - L0.x, ty = L1.y - L0.y; const tl = Math.hypot(tx, ty) || 1; tx /= tl; ty /= tl;
+  let ix = apex.x - mid.x, iy = apex.y - mid.y; const il = Math.hypot(ix, iy) || 1; ix /= il; iy /= il;
+  const pts = [...p.points], r = v => Math.round(v);
+  pts[d.l0] = { x: r(mid.x - tx * width / 2), y: r(mid.y - ty * width / 2) }; pts[d.l1] = { x: r(mid.x + tx * width / 2), y: r(mid.y + ty * width / 2) }; pts[d.apex] = { x: r(mid.x + ix * depth), y: r(mid.y + iy * depth) };
+  editPiece({ ...p, points: pts }, `Dart set to ${cm(width)} cm wide, ${cm(depth)} cm deep.`);
+}
+/** Notch tool: adds a notch where the edge was clicked, or removes one of yours within 1 cm. */
+function notchClick(pieceId, edge, at) {
+  const p = piece(pieceId); let pts; try { pts = F.samplePatternEdge(p, edge); } catch { return; }
+  let total = 0, best = 0, bestD = Infinity; const lens = [];
+  for (let k = 1; k < pts.length; k++) { const a = pts[k - 1], b = pts[k], l = Math.hypot(b.x - a.x, b.y - a.y), u = l ? clamp(((at.x - a.x) * (b.x - a.x) + (at.y - a.y) * (b.y - a.y)) / (l * l), 0, 1) : 0, d = Math.hypot(a.x + (b.x - a.x) * u - at.x, a.y + (b.y - a.y) * u - at.y); if (d < bestD) { bestD = d; best = total + l * u; } total += l; lens.push(l); }
+  const fraction = total ? best / total : .5, mine = (p.notches || []).find(x => x.edgeIndex === edge && Math.abs(x.fraction - fraction) * total < 10);
+  const notches = mine ? p.notches.filter(x => x !== mine) : [...(p.notches || []), { id: 'notch-' + crypto.randomUUID().slice(0, 8), edgeIndex: edge, fraction: Math.round(fraction * 1000) / 1000, depth: 6, label: '' }];
+  editPiece({ ...p, notches: notches.length ? notches : undefined }, mine ? 'Notch removed.' : `Notch added ${cm(best)} cm along the edge.`);
+}
+const newPieceId = () => 'piece-' + crypto.randomUUID().slice(0, 8);
+function widthOf(p) { const xs = outline(p).map(q => q.x); return Math.max(...xs) - Math.min(...xs); }
+/** A copy of piece `p` (and its artwork) beside it; mirrored for the other side of the body when `mirror` is set. */
+function copyPiece(p, { mirror = false, graphics = project.graphics || [], at = null } = {}) {
+  remember();
+  const id = newPieceId(), copy = { ...structuredClone(p), id, name: mirror ? `${p.name} (other side)` : `${p.name} copy`, position: at || { x: Math.round(p.position.x + widthOf(p) + 60), y: p.position.y } };
+  if (mirror && p.stockPlacement?.side) copy.stockPlacement = { ...p.stockPlacement, side: -p.stockPlacement.side };
+  try {
+    let draft = { ...project, pieces: [...project.pieces, copy], graphics: [...(project.graphics || []), ...graphics.filter(g => g.pieceId === p.id).map(g => ({ ...g, id: crypto.randomUUID(), pieceId: id }))].slice(0, 32) };
+    draft = F.updatePatternPiece(draft, copy);
+    if (mirror) draft = F.mirrorPatternPiece(draft, id, 'x');
+    project = draft; selected = id; selPoint = null; changed();
+    status(mirror ? `${copy.name} added as a mirror image. Sew it to ${p.name} with Auto-sew or the Sew tool.` : `${copy.name} added.`);
+  } catch (err) { history.pop(); syncHistory(); status(err.message, true); }
+}
+/** Trues up seam `si`: its second edge is made the same length as the first. */
+function trueUp(si) {
+  const sm = project.seams[si], pa = piece(sm.a.pieceId), pb = piece(sm.b.pieceId);
+  try { const target = F.patternEdgeLength(pa, sm.a.edgeIndex); editPiece(setEdgeLength(pb, sm.b.edgeIndex, target), `Seam ${si + 1} trued up: both edges ${cm(target)} cm.`); }
+  catch (err) { status(err.message, true); }
+}
+function renderCheck() {
+  const box = $('make-check'); if (!box || !project?.pieces) return;
+  let issues = []; try { issues = productionCheck(F, project); } catch {}
+  const errors = issues.filter(i => i.level === 'error').length, warns = issues.filter(i => i.level === 'warn').length;
+  box.replaceChildren(h('p', { className: 'field-label', textContent: 'Production check' }),
+    h('p', { className: 'mk-check-sum ' + (errors ? 'is-error' : warns ? 'is-warn' : 'is-ok'), textContent: errors ? `${errors} thing${errors > 1 ? 's' : ''} to fix before cutting` : warns ? `Ready to cut · ${warns} note${warns > 1 ? 's' : ''}` : 'Ready to cut: every piece is sewn, notched, grained and allowanced.' }),
+    h('ul', { className: 'mk-check-list' }, ...issues.slice(0, 8).map(i => { const li = h('li', { className: 'is-' + i.level }); const b = h('button', { type: 'button', className: 'mk-linkish', textContent: i.text }); b.onclick = () => { if (i.pieceId) { selected = i.pieceId; selPoint = null; drawPattern(); renderPiecePanel(); } }; li.append(b); return li; })));
+}
+function download(name, data, type) {
+  const url = URL.createObjectURL(new Blob([data], { type })), a = h('a', { href: url, download: name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+const fileBase = () => (project.name || 'garment').replace(/[^\w-]+/g, '-').replace(/^-|-$/g, '') || 'garment';
+function exportAs(kind) {
+  const size = $('make-size').value;
+  try {
+    if (kind === 'svg') download(fileBase() + '-pattern.svg', patternSvg(F, project, { size }), 'image/svg+xml');
+    else if (kind === 'dxf') download(fileBase() + '-pattern.dxf', patternDxf(F, project, { size }), 'application/dxf');
+    else if (kind === 'design') download(fileBase() + '.btrgarment.json', F.serializeGarment(project), 'application/json');
+    else download(fileBase() + `-pattern-${kind}.pdf`, patternPdf(F, project, { size, paper: kind }), 'application/pdf');
+    status({ svg: 'SVG pattern downloaded (1:1, millimetres).', dxf: 'DXF downloaded (AAMA layers, millimetres).', design: 'Design file downloaded: open it here on any device.', a4: 'A4 PDF downloaded: print at 100% and tape the pages by their letters.', letter: 'US Letter PDF downloaded: print at 100% and tape the pages by their letters.', a0: 'Plotter PDF downloaded.' }[kind]);
+  } catch (err) { console.warn('Lab export:', err); status('The pattern could not be exported: ' + (err.message || err), true); }
+}
+function openDesign(text, label = 'Design') {
+  try { const next = F.parseGarment(text); if (project?.pieces) remember(); project = next; selected = project.pieces[0]?.id || null; selPoint = null; userView = null; renderFabric(); changed(); status(`${label} opened: ${project.pieces.length} pieces, ${project.seams.length} seams.`); return true; }
+  catch (err) { status('That file is not a Garment Lab design: ' + (err.message || ''), true); return false; }
+}
+/** Saved online: a link that opens this design on any device (/lab#make=ID). */
+async function saveOnline() {
+  const btn = $('make-save-link'); btn.disabled = true; status('Saving your design…');
+  try {
+    let saved = {}; try { saved = JSON.parse(localStorage.getItem('btr-make-saved') || '{}'); } catch {}
+    const mine = saved.id && saved.key ? saved : null;
+    const res = await fetch(mine ? '/api/lab/designs/' + mine.id : '/api/lab/designs', { method: mine ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key: mine?.key, project: F.serializeGarment(project) }) });
+    const data = await res.json().catch(() => ({}));
+    if (res.status === 404 && mine) { localStorage.removeItem('btr-make-saved'); btn.disabled = false; return saveOnline(); }
+    if (!res.ok) throw new Error(data.error || 'The design could not be saved.');
+    localStorage.setItem('btr-make-saved', JSON.stringify({ id: data.id, key: mine?.key || data.key }));
+    const link = location.origin + '/lab#make=' + data.id;
+    try { await navigator.clipboard.writeText(link); } catch {}
+    $('make-link').replaceChildren(h('a', { href: link, textContent: link }), ' · copied');
+    status('Saved. The link opens this design on any device.');
+  } catch (err) { status(err.message || 'The design could not be saved.', true); }
+  btn.disabled = false;
+}
+async function loadOnline(id) {
+  try {
+    const res = await fetch('/api/lab/designs/' + encodeURIComponent(id)), data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'That design link has expired.');
+    openDesign(data.project, 'Shared design');
+  } catch (err) { status(err.message, true); }
 }
 
 // ---------------------------------------------------------------- selected piece: name, role, mirror, graphics
 function renderPiecePanel() {
   const p = selected && piece(selected), box = $('make-piece');
-  if (!p) { box.replaceChildren(h('p', { className: 'fine', textContent: project.pieces.length ? 'Select a piece on the pattern to edit it or put artwork on it.' : 'Draw your first piece, or start from a block above.' })); return; }
+  // Every piece as a button: the keyboard (and screen reader) way to choose one.
+  const list = project.pieces.length ? h('div', { className: 'mk-piece-list', role: 'group', ariaLabel: 'Pieces' }, ...project.pieces.map(x => { const b = h('button', { type: 'button', className: 'mk-chip', textContent: x.name, ariaPressed: String(x.id === selected) }); b.onclick = () => { selected = x.id; selPoint = null; selGraphic = null; drawPattern(); renderPiecePanel(); status(`${x.name} selected: ${x.points.length} points. Arrow keys move it; [ and ] step through its points.`); }; return b; })) : null;
+  if (!p) { box.replaceChildren(...[list, h('p', { className: 'fine', textContent: project.pieces.length ? 'Select a piece on the pattern (or above) to edit it or put artwork on it.' : 'Draw your first piece, or start from a block above.' })].filter(Boolean)); renderCheck(); return; }
+  if (selPoint != null && !p.points[selPoint]) selPoint = null;
   const seams = project.seams.filter(sm => sm.a.pieceId === p.id || sm.b.pieceId === p.id).length;
   const name = h('input', { value: p.name, maxLength: 60, ariaLabel: 'Piece name' });
   name.onchange = () => { remember(); p.name = name.value.trim() || p.name; changed({ drape: false }); };
   const role = h('select', { ariaLabel: 'Where this piece sits on the body' }, ...[['front', 'Front of the body'], ['back', 'Back of the body'], ['free', 'Free (sleeve, panel…)']].map(([v, t]) => h('option', { value: v, textContent: t, selected: p.role === v })));
   role.onchange = () => { remember(); p.role = role.value; changed(); };
-  const mirror = h('button', { type: 'button', className: 'ghost', textContent: 'Mirror' }); mirror.onclick = () => { remember(); try { project = F.mirrorPatternPiece(project, p.id, 'x'); changed(); } catch (err) { history.pop(); status(err.message, true); } };
-  const del = h('button', { type: 'button', className: 'ghost', textContent: 'Delete piece' }); del.onclick = () => { remember(); project = { ...project, pieces: project.pieces.filter(x => x.id !== p.id), seams: project.seams.filter(sm => sm.a.pieceId !== p.id && sm.b.pieceId !== p.id), graphics: (project.graphics || []).filter(g => g.pieceId !== p.id) }; selected = project.pieces[0]?.id || null; changed(); };
+  const btn = (label, title, fn) => { const b = h('button', { type: 'button', className: 'ghost', textContent: label, title }); b.onclick = fn; return b; };
+  const mirror = btn('Mirror copy', 'Add this piece flipped, for the other side of the body (Ctrl+M)', () => copyPiece(p, { mirror: true }));
+  const flip = btn('Flip', 'Flip this piece left to right in place', () => { remember(); try { project = F.mirrorPatternPiece(project, p.id, 'x'); changed(); } catch (err) { history.pop(); status(err.message, true); } });
+  const dup = btn('Duplicate', 'Copy this piece and its artwork (Ctrl+D)', () => copyPiece(p));
+  const del = btn('Delete piece', 'Delete this piece and its seams', () => { remember(); project = { ...project, pieces: project.pieces.filter(x => x.id !== p.id), seams: project.seams.filter(sm => sm.a.pieceId !== p.id && sm.b.pieceId !== p.id), graphics: (project.graphics || []).filter(g => g.pieceId !== p.id) }; selected = project.pieces[0]?.id || null; selPoint = null; changed(); status(`${p.name} deleted. Undo brings it back.`); });
+  // Measurements: the selected point and the edge that starts at it, typed in centimetres.
+  const num = (label, value, step, onSet, unitLabel = 'cm', extra = {}) => {
+    const input = h('input', { type: 'number', step, value, inputMode: 'decimal', ...extra }); input.setAttribute('aria-label', label);
+    input.onchange = () => { const v = parseFloat(input.value); if (Number.isFinite(v)) onSet(v); };
+    return h('label', { className: 'mk-num' }, h('span', { textContent: label }), input, h('small', { textContent: unitLabel }));
+  };
+  let inspector;
+  if (selPoint != null) {
+    const i = selPoint, q = p.points[i], n = p.points.length, j = (i + 1) % n, b = p.points[j];
+    let len = 0; try { len = F.patternEdgeLength(p, i); } catch {}
+    const ang = Math.round(Math.atan2(b.y - q.y, b.x - q.x) * 1800 / Math.PI) / 10;
+    const move = (x, y) => { try { editPiece(F.movePatternPoint(p, i, { x, y }), `Point ${i + 1} moved to ${cm(x)}, ${cm(y)} cm.`); } catch (err) { status(err.message, true); } };
+    inspector = h('div', { className: 'mk-inspector' },
+      h('span', { className: 'field-label', textContent: `Point ${i + 1} of ${n}` + (p.edgeNames[i] ? ` · edge “${p.edgeNames[i]}”` : '') }),
+      h('div', { className: 'mk-num-row' },
+        num('X', (q.x / 10).toFixed(1), .1, v => move(Math.round(v * 10), q.y)), num('Y', (q.y / 10).toFixed(1), .1, v => move(q.x, Math.round(v * 10))),
+        num('Edge length', (len / 10).toFixed(1), .1, v => { if (v <= 0) return; try { editPiece(setEdgeLength(p, i, v * 10), `Edge ${i + 1} is now ${v.toFixed(1)} cm.`); } catch (err) { status(err.message, true); } }),
+        num('Angle', ang, 1, v => { const a = v * Math.PI / 180; try { editPiece(F.movePatternPoint(p, j, { x: Math.round(q.x + Math.cos(a) * len), y: Math.round(q.y + Math.sin(a) * len) }), `Edge ${i + 1} turned to ${v}°.`); } catch (err) { status(err.message, true); } }, '°'),
+        num('Allowance', allowanceOf(p, i), 1, v => { const ea = Array.from({ length: n }, (_, k) => p.edgeAllowance?.[k] ?? null); ea[i] = clamp(Math.round(v), 0, 80); editPiece({ ...p, edgeAllowance: ea }, `Edge ${i + 1} seam allowance ${ea[i]} mm.`); }, 'mm', { min: 0, max: 80 })),
+      coarse ? h('div', { className: 'mk-nudge', role: 'group', ariaLabel: 'Nudge the point' }, ...[['←', -1, 0], ['↑', 0, 1], ['↓', 0, -1], ['→', 1, 0]].map(([t, dx, dy]) => btn(t, 'Move the point 1 mm', () => move(q.x + dx, q.y + dy)))) : null,
+      h('p', { className: 'fine', textContent: 'Arrow keys move the point 1 mm (Shift: 1 cm); [ and ] step to the previous or next point; Delete removes it.' }));
+  } else inspector = h('p', { className: 'fine mk-inspector-hint', textContent: 'Click a point (or press ]) to type its position, the length and angle of the edge after it, and that edge’s seam allowance.' });
+  // Cutting: seam allowance, grain, how many to cut.
+  const cutting = h('div', { className: 'mk-num-row mk-cutting' },
+    num('Seam allowance', p.seamAllowance ?? 10, 1, v => editPiece({ ...p, seamAllowance: clamp(Math.round(v), 0, 50) }, `Seam allowance ${clamp(Math.round(v), 0, 50)} mm (hems ${25} mm unless set per edge).`), 'mm', { min: 0, max: 50 }),
+    num('Grain', p.grainAngle || 0, 5, v => editPiece({ ...p, grainAngle: clamp(Math.round(v), -180, 180) }, `Grainline at ${Math.round(v)}° (0 runs straight up the piece; 45 is the bias).`), '°'),
+    num('Cut', p.cutQuantity || 1, 1, v => editPiece({ ...p, cutQuantity: clamp(Math.round(v), 1, 12) }), '×', { min: 1, max: 12 }));
+  const pair = h('label', { className: 'mk-check' }, h('input', { type: 'checkbox', checked: !!p.mirror }), ' Cut as a mirrored pair (for the cutter)');
+  pair.firstChild.onchange = e => editPiece({ ...p, mirror: e.target.checked });
+  // Darts on this piece.
+  const dl = dartsOf(p), darts = dl.length ? h('div', { className: 'mk-darts' }, h('span', { className: 'field-label', textContent: 'Darts' }), ...dl.map((d, k) => {
+    const L0 = p.points[d.l0], L1 = p.points[d.l1], A = p.points[d.apex], w = Math.hypot(L1.x - L0.x, L1.y - L0.y), dep = Math.hypot(A.x - (L0.x + L1.x) / 2, A.y - (L0.y + L1.y) / 2);
+    return h('div', { className: 'mk-num-row' }, h('span', { className: 'mk-seam-dot', textContent: String(k + 1) }), num('Width', (w / 10).toFixed(1), .1, v => setDart(p, d, clamp(v * 10, 4, 120), dep)), num('Depth', (dep / 10).toFixed(1), .5, v => setDart(p, d, w, clamp(v * 10, 15, 400))), btn('Take out', 'Remove this dart', () => removeDart(p, project.seams[d.si])));
+  })) : null;
   const file = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp', className: 'mk-file' }), upload = h('label', { className: 'ghost mk-add-art' }, file, 'Upload artwork');
   const archive = h('button', { type: 'button', className: 'solid mk-add-art', textContent: 'Add artwork from the archive' }); archive.onclick = () => { setTool('art'); $('make-art').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
   const add = h('div', { className: 'mk-piece-row' }, archive, upload);
   file.onchange = () => { const f = file.files[0]; file.value = ''; if (f) addGraphic(f, p); };
-  const list = h('div', { className: 'mk-graphics' });
-  for (const g of (project.graphics || []).filter(x => x.pieceId === p.id)) {
-    const size = h('input', { type: 'range', min: 20, max: 600, step: 5, value: Math.round(g.width), ariaLabel: 'Artwork width in millimetres' });
+  const glist = h('div', { className: 'mk-graphics' });
+  const mineG = (project.graphics || []).filter(x => x.pieceId === p.id);
+  for (const g of mineG) {
+    const size = h('input', { type: 'range', min: 20, max: 1200, step: 5, value: Math.round(g.width), ariaLabel: 'Artwork width in millimetres' });
     const turn = h('input', { type: 'range', min: -180, max: 180, step: 5, value: g.rotation, ariaLabel: 'Artwork rotation' });
+    const fade = h('input', { type: 'range', min: 10, max: 100, step: 5, value: Math.round((g.opacity ?? 1) * 100), ariaLabel: 'Artwork opacity' });
     const set = change => { project.graphics = project.graphics.map(x => x.id === g.id ? { ...x, ...change } : x); drawPattern(); };
-    size.oninput = () => { const w = +size.value; set({ width: w, height: w * g.height / g.width }); };
-    turn.oninput = () => set({ rotation: +turn.value });
-    size.onchange = turn.onchange = () => changed();
-    size.onpointerdown = turn.onpointerdown = () => remember();
-    const rm = h('button', { type: 'button', className: 'ghost', textContent: 'Remove', ariaLabel: 'Remove ' + g.name }); rm.onclick = () => removeGraphic(g.id);
-    list.append(h('div', { className: 'mk-graphic-row' }, h('img', { src: g.dataUrl, alt: '' }), h('span', { textContent: g.name }), h('label', {}, 'Size ', size), h('label', {}, 'Turn ', turn), rm));
+    size.oninput = () => { const w = +size.value; set({ width: w, height: Math.round(w * g.height / g.width) }); };
+    turn.oninput = () => set({ rotation: +turn.value }); fade.oninput = () => set({ opacity: +fade.value / 100 });
+    size.onchange = turn.onchange = fade.onchange = () => changed();
+    size.onpointerdown = turn.onpointerdown = fade.onpointerdown = () => remember();
+    const order = d => { remember(); const all = [...project.graphics], k = all.findIndex(x => x.id === g.id), to = clamp(k + d, 0, all.length - 1); all.splice(to, 0, all.splice(k, 1)[0]); project.graphics = all; changed(); status(d > 0 ? `${g.name} brought forward.` : `${g.name} sent back.`); };
+    const rm = btn('Remove', 'Remove ' + g.name, () => removeGraphic(g.id));
+    glist.append(h('div', { className: 'mk-graphic-row' }, h('img', { src: g.dataUrl, alt: '' }), h('span', { textContent: g.name }), h('label', {}, 'Size ', size), h('label', {}, 'Turn ', turn), h('label', {}, 'Ink ', fade),
+      h('span', { className: 'mk-graphic-tools' }, btn('Forward', 'Bring forward', () => order(1)), btn('Back', 'Send back', () => order(-1)), btn('Repeat', 'Fill the whole piece with this artwork as an all-over print', () => repeatGraphic(g, p)), rm)));
   }
-  // Seams on this piece: both lengths, the ease between them, and a way to unpick.
+  // Seams on this piece: both lengths, the ease between them, true up, unpick.
   const seamList = h('div', { className: 'mk-seams' });
-  project.seams.forEach((sm, si) => {
-    if (sm.a.pieceId !== p.id && sm.b.pieceId !== p.id) return;
-    const pa = piece(sm.a.pieceId), pb = piece(sm.b.pieceId); let la = 0, lb = 0; try { la = F.patternEdgeLength(pa, sm.a.edgeIndex); lb = F.patternEdgeLength(pb, sm.b.edgeIndex); } catch {}
-    const diff = Math.abs(la - lb), dot = h('span', { className: 'mk-seam-dot', textContent: String(si + 1) }); dot.style.setProperty('--seam', seamColor(si));
-    const rm = h('button', { type: 'button', className: 'ghost', textContent: 'Unpick', ariaLabel: 'Unpick seam ' + (si + 1) }); rm.onclick = () => { remember(); project = { ...project, seams: project.seams.filter((_, k) => k !== si) }; changed(); };
-    seamList.append(h('div', { className: 'mk-seam-row' + (diff > 15 ? ' is-off' : '') }, dot, h('span', { textContent: `${pa.name} ↔ ${pb.name}` }), h('span', { className: 'mk-seam-len', textContent: `${(la / 10).toFixed(1)} / ${(lb / 10).toFixed(1)} cm${diff > 5 ? ` · ease ${(diff / 10).toFixed(1)}` : ''}` }), rm));
-  });
-  const step = (label, kind, d) => { const b = h('button', { type: 'button', className: 'ghost', textContent: label }); b.onclick = () => shape(kind, d); return b; };
+  for (const r of seamReport(F, project)) {
+    if (r.seam.a.pieceId !== p.id && r.seam.b.pieceId !== p.id) continue;
+    const si = r.index, dot = h('span', { className: 'mk-seam-dot', textContent: String(si + 1) }); dot.style.setProperty('--seam', seamColor(si));
+    const rm = btn('Unpick', 'Unpick seam ' + (si + 1), () => { remember(); project = { ...project, seams: project.seams.filter((_, k) => k !== si) }; changed(); });
+    const fix = r.diff > 5 && !r.dart ? btn('Match', `Make ${r.b.name}’s edge ${cm(r.la)} cm, the same as ${r.a.name}’s`, () => trueUp(si)) : null;
+    seamList.append(h('div', { className: 'mk-seam-row' + (r.state === 'mismatch' && !r.dart ? ' is-off' : '') }, dot, h('span', { textContent: r.dart ? `Dart in ${r.a.name}` : `${r.a.name} ↔ ${r.b.name}` }), h('span', { className: 'mk-seam-len', textContent: `${cm(r.la)} / ${cm(r.lb)} cm${r.diff > 5 ? ` · ${r.state === 'ease' ? 'ease' : 'off by'} ${cm(r.diff)}` : ''}` }), fix, rm));
+  }
+  const step = (label, kind, d) => btn(label, '', () => shape(kind, d));
   const hasTorso = project.pieces.some(x => x.stockPlacement?.region === 'torso'), hasSleeve = project.pieces.some(x => x.stockPlacement?.region === 'sleeve');
   const shapes = hasTorso ? h('div', { className: 'mk-shape' }, h('span', { className: 'field-label', textContent: 'Shape the garment' }),
     h('div', { className: 'mk-shape-row' }, h('span', { textContent: 'Length' }), step('− 2 cm', 'length', -20), step('+ 2 cm', 'length', 20)),
     h('div', { className: 'mk-shape-row' }, h('span', { textContent: 'Width' }), step('− 1 cm', 'width', -10), step('+ 1 cm', 'width', 10)),
     hasSleeve ? h('div', { className: 'mk-shape-row' }, h('span', { textContent: 'Sleeves' }), step('− 2 cm', 'sleeve', -20), step('+ 2 cm', 'sleeve', 20)) : null) : null;
-  box.replaceChildren(h('div', { className: 'mk-piece-head' }, name, h('span', { className: 'fine', textContent: `${p.points.length} points · ${seams} seam${seams === 1 ? '' : 's'}` })),
-    h('div', { className: 'mk-piece-row' }, role, mirror, del), shapes, seams ? h('span', { className: 'field-label', textContent: 'Seams on this piece' }) : null, seamList, add, list,
-    h('p', { className: 'fine', textContent: 'Drag artwork on the pattern to move it; select it for corner (size) and top (turn) handles. It is printed inside the piece and stays on it as the cloth drapes and as you reshape.' }));
+  box.replaceChildren(...[list, h('div', { className: 'mk-piece-head' }, name, h('span', { className: 'fine', textContent: `${p.points.length} points · ${seams} seam${seams === 1 ? '' : 's'}` })),
+    h('div', { className: 'mk-piece-row' }, role, mirror, flip, dup, del), inspector,
+    h('span', { className: 'field-label', textContent: 'Cutting' }), cutting, pair, darts, shapes,
+    seams ? h('span', { className: 'field-label', textContent: 'Seams on this piece' }) : null, seamList, add, glist,
+    h('p', { className: 'fine', textContent: 'Drag artwork on the pattern to move it; select it for corner (size) and top (turn) handles. It is printed inside the piece and stays on it as the cloth drapes and as you reshape.' })].filter(Boolean));
+  renderCheck();
+}
+/** All-over print: the graphic tiled across the whole piece (the tile keeps the size it has now). */
+async function repeatGraphic(g, p) {
+  try {
+    const b = F.patternGraphicBounds(p), img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = g.dataUrl; });
+    const pxPerMm = Math.min(2, 1600 / Math.max(b.width, b.height)), c = h('canvas', { width: Math.round(b.width * pxPerMm), height: Math.round(b.height * pxPerMm) }), ctx = c.getContext('2d');
+    const tw = g.width * pxPerMm, th = g.height * pxPerMm, gap = tw * .15;
+    for (let y = 0, row = 0; y < c.height + th; y += th + gap, row++) for (let x = row % 2 ? -(tw + gap) / 2 : 0; x < c.width + tw; x += tw + gap) ctx.drawImage(img, x, y, tw, th);
+    let dataUrl = c.toDataURL('image/png'); if (dataUrl.length > 2_600_000) { const k = Math.sqrt(2_400_000 / dataUrl.length), d = h('canvas', { width: Math.round(c.width * k), height: Math.round(c.height * k) }); d.getContext('2d').drawImage(c, 0, 0, d.width, d.height); dataUrl = d.toDataURL('image/png'); }
+    remember();
+    project.graphics = project.graphics.map(x => x.id === g.id ? { ...x, name: (x.name + ' · repeat').slice(0, 60), dataUrl, x: Math.round(b.minX + b.width / 2), y: Math.round(b.minY + b.height / 2), width: Math.round(b.width), height: Math.round(b.height), rotation: 0 } : x);
+    changed(); status(`${g.name} now repeats over all of ${p.name}.`);
+  } catch (err) { status('That artwork could not be repeated.', true); }
 }
 let nudgeTimer = 0;
 /**
@@ -556,9 +876,16 @@ function renderAudit() {
   } catch { $('make-audit').textContent = `${project.pieces.length} pieces · ${project.seams.length} seams`; }
 }
 function autoSew() {
-  remember();
-  try { project = F.autoBindPatternEdges(project); status(`${project.seams.length} seams sewn.`); changed(); }
-  catch (err) { history.pop(); status(err.message || 'No matching edges were found.', true); }
+  if (project.pieces.length < 2) return status(project.pieces.length ? 'Auto-sew joins edges of two or more pieces. Add the other side with Mirror copy (or draw it), then press Auto-sew again.' : 'Draw two pieces, or start from a block, to sew them.', true);
+  remember(); const before = project.seams.length;
+  try {
+    project = F.autoBindPatternEdges(project);
+    const opening = sm => isOpening(piece(sm.a.pieceId), sm.a.edgeIndex) && isOpening(piece(sm.b.pieceId), sm.b.edgeIndex);
+    const left = project.seams.slice(before).filter(opening).length; project = { ...project, seams: [...project.seams.slice(0, before), ...project.seams.slice(before).filter(sm => !opening(sm))] };
+    const added = project.seams.length - before;
+    if (!added) { history.pop(); syncHistory(); status(before ? 'Every matching edge is already sewn. Join the rest by hand with the Sew tool (S).' : 'No edges matched closely enough to sew on their own. Use the Sew tool (S): click one edge, then the edge it joins.', true); return; }
+    status(`${added} seam${added > 1 ? 's' : ''} sewn by matching edge lengths and positions (${project.seams.length} in all)${left ? `; the top and hem were left open (sew them by hand if you want them closed)` : ''}. Check them in the piece panel.`); changed();
+  } catch (err) { history.pop(); syncHistory(); status(err.message || 'No matching edges were found. Use the Sew tool.', true); }
 }
 async function send(e) {
   e.preventDefault();
@@ -579,7 +906,10 @@ async function send(e) {
 function status(text, error = false) { const el = $('make-status'); el.textContent = text; el.classList.toggle('is-error', error); }
 
 // ---------------------------------------------------------------- mount
-let mounted = false;
+let mounted = false, pendingHandoff = null;
+function fromDesign(json) { if (openDesign(json, 'Your design')) { refit(); status('Your garment from Design is on the pattern, prints in place: reshape it, add darts or artwork, then send it to the studio.'); } }
+/** Design your garment hands its current choice over as a Form project (JSON). */
+export function handOff(json) { if (F && project?.pieces) fromDesign(json); else pendingHandoff = json; }
 export async function mountMake() {
   if (mounted) { room?.render(); return; } mounted = true;
   status('Loading the pattern studio…');
@@ -616,7 +946,13 @@ export async function mountMake() {
     if (item) { selected = pid; placeArt(item, p, at); }
   });
   $('make-undo').onclick = undo; $('make-redo').onclick = redo; $('make-autosew').onclick = autoSew; $('make-redrape').onclick = startDrape;
-  $('make-fit-view').onclick = fitView; $('make-export').onclick = () => exportSvg().catch(() => status('The pattern could not be exported.', true));
+  $('make-fit-view').onclick = fitView;
+  for (const b of document.querySelectorAll('[data-make-export]')) b.onclick = () => exportAs(b.dataset.makeExport);
+  $('make-open-file').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (f) openDesign(await f.text(), f.name.replace(/\.btrgarment\.json$|\.json$/i, '')); };
+  $('make-save-link').onclick = saveOnline;
+  $('make-marks').onclick = () => { marksOn = !marksOn; $('make-marks').setAttribute('aria-pressed', String(marksOn)); drawPattern(); };
+  $('make-keys-open').onclick = () => $('make-keys').showModal();
+  const guide = $('make-guide'); if (guide) { try { guide.hidden = localStorage.getItem('btr-make-guide') === 'done'; } catch {} guide.querySelector('[data-guide-close]').onclick = () => { guide.hidden = true; try { localStorage.setItem('btr-make-guide', 'done'); } catch {} }; }
   $('make-symmetric').onclick = () => { symmetric = !symmetric; $('make-symmetric').setAttribute('aria-pressed', String(symmetric)); };
   $('make-fitmap').onclick = () => { fitMapOn = !fitMapOn; $('make-fitmap').setAttribute('aria-pressed', String(fitMapOn)); $('make-fitmap-legend').hidden = !fitMapOn; const r = room?.setFitMap(fitMapOn); if (r) status(`Fit map: ${Math.round(r.tightShare * 100)}% of the cloth is stretched more than 2%. Red is tight, blue is eased.`); };
   $('make-front').onclick = () => room?.turnTo('front'); $('make-back').onclick = () => room?.turnTo('back');
@@ -627,14 +963,34 @@ export async function mountMake() {
     if (mod && k === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
     if (mod && k === 'y') { e.preventDefault(); redo(); return; }
     if (mod) return;
-    if (e.key === 'Escape') { drawing = []; pendingSew = null; drawPattern(); return; }
+    if (mod && k === 'd' && selected) { e.preventDefault(); copyPiece(piece(selected)); return; }
+    if (mod && k === 'm' && selected) { e.preventDefault(); copyPiece(piece(selected), { mirror: true }); return; }
+    if (mod && k === 'c' && selected && !getSelection()?.toString()) { clipboard = { piece: structuredClone(piece(selected)), graphics: structuredClone((project.graphics || []).filter(g => g.pieceId === selected)) }; status(`${piece(selected).name} copied. Ctrl+V pastes it.`); return; }
+    if (mod && k === 'v' && clipboard) { e.preventDefault(); const at = { x: clipboard.piece.position.x + 60, y: clipboard.piece.position.y - 60 }; copyPiece(clipboard.piece, { graphics: clipboard.graphics, at }); clipboard.piece.position = at; return; }
+    if (mod && k === 's') { e.preventDefault(); exportAs('design'); return; }
+    if (mod) return;
+    if (e.key === 'Escape') { drawing = []; pendingSew = null; if (selPoint != null) selPoint = null; else if (selGraphic) selGraphic = null; drawPattern(); renderPiecePanel(); return; }
+    if (e.key === '?') { $('make-keys')?.showModal?.(); return; }
+    const sp = selected && piece(selected);
+    if (sp && (e.key === '[' || e.key === ']')) { e.preventDefault(); const n = sp.points.length; selPoint = selPoint == null ? (e.key === ']' ? 0 : n - 1) : (selPoint + (e.key === ']' ? 1 : n - 1)) % n; tool = 'select'; drawPattern(); renderPiecePanel(); announcePoint(); return; }
+    if (sp && selPoint != null && (e.key === 'Delete' || e.key === 'Backspace')) { e.preventDefault(); removePoint(sp.id, selPoint); return; }
+    if (sp && !selGraphic && e.key.startsWith('Arrow')) {
+      e.preventDefault(); const step = selPoint != null ? (e.shiftKey ? 10 : 1) : (e.shiftKey ? 50 : 5), dx = { ArrowLeft: -step, ArrowRight: step }[e.key] || 0, dy = { ArrowUp: step, ArrowDown: -step }[e.key] || 0;
+      if (selPoint != null) {
+        const q = sp.points[selPoint]; let next; try { next = F.movePatternPoint(sp, selPoint, { x: q.x + dx, y: q.y + dy }); F.updatePatternPiece(project, next); } catch (err) { status(err.message || 'That would make the outline cross itself.', true); return; }
+        if (!e.repeat) remember(); project = { ...project, pieces: project.pieces.map(x => x.id === sp.id ? next : x) }; drawPattern();
+        clearTimeout(nudgeTimer); nudgeTimer = setTimeout(() => { changed(); announcePoint(); }, 400); return;
+      }
+      if (!e.repeat) remember(); sp.position = { x: sp.position.x + dx, y: sp.position.y + dy }; drawPattern(); clearTimeout(nudgeTimer); nudgeTimer = setTimeout(() => changed({ drape: false }), 400); return;
+    }
     if (selGraphic && (e.key === 'Delete' || e.key === 'Backspace')) { e.preventDefault(); removeGraphic(selGraphic); return; }
     if (selGraphic && e.key.startsWith('Arrow')) {
       e.preventDefault(); const step = e.shiftKey ? 20 : 5, dx = { ArrowLeft: -step, ArrowRight: step }[e.key] || 0, dy = { ArrowUp: step, ArrowDown: -step }[e.key] || 0;
       if (!e.repeat) remember(); project.graphics = project.graphics.map(g => g.id === selGraphic ? { ...g, x: g.x + dx, y: g.y + dy } : g); drawPattern(); clearTimeout(nudgeTimer); nudgeTimer = setTimeout(() => changed(), 400); return;
     }
-    const t = { v: 'select', p: 'draw', c: 'curve', s: 'sew', a: 'art' }[k]; if (t) { setTool(t); return; }
+    const t = { v: 'select', p: 'draw', c: 'curve', s: 'sew', a: 'art', d: 'dart', n: 'notch' }[k]; if (t) { setTool(t); status({ select: 'Select tool.', draw: 'Draw tool: click to place points.', curve: 'Curve tool.', sew: 'Sew tool.', art: 'Artwork tool.', dart: 'Dart tool.', notch: 'Notch tool.' }[t]); return; }
     if (k === 'f') fitView();
+    if (k === 'm') { marksOn = !marksOn; $('make-marks')?.setAttribute('aria-pressed', String(marksOn)); drawPattern(); }
   });
   $('make-send').onsubmit = send;
   project = { fabric: { color: '#7a1f2b' } };
@@ -646,6 +1002,11 @@ export async function mountMake() {
     b.onclick = () => { try { remember(); project = F.parseGarment(draft.project); selected = project.pieces[0]?.id || null; userView = null; b.remove(); renderFabric(); changed(); status('Your last design is back.'); } catch { status('That draft could not be opened.', true); b.remove(); } };
     $('make-bases').append(b);
   }
+  // A shared link (/lab#make=ID) or a design handed over from Design your garment opens in place of the default.
+  const linked = location.hash.match(/^#make=([A-Za-z0-9-]{6,40})$/)?.[1];
+  if (linked) await loadOnline(linked);
+  else if (pendingHandoff) { const json = pendingHandoff; pendingHandoff = null; fromDesign(json); }
   if (room) room.prepareBody().then(() => refit()).catch(() => {});
-  window.btrMake = { get project() { return project; }, get body() { return room?.body; }, room, F, shape, sewClick, curveClick, redo, undo };
+  window.btrMake = { get project() { return project; }, set project(v) { project = v; changed(); }, get body() { return room?.body; }, get selPoint() { return selPoint; }, room, F, shape, sewClick, curveClick, dartClick, notchClick, copyPiece, trueUp, setEdgeLength, exportAs, openDesign, autoSew, redo, undo,
+    files: () => ({ svg: patternSvg(F, project, { size: $('make-size').value }), dxf: patternDxf(F, project, { size: $('make-size').value }), pdf: patternPdf(F, project, { size: $('make-size').value }) }), check: () => productionCheck(F, project), select: (id, point = null) => { selected = id; selPoint = point; drawPattern(); renderPiecePanel(); } };
 }

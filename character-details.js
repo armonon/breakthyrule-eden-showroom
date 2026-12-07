@@ -28,7 +28,7 @@ window.GardenCharacterDetails={
  // Shared character material: Lambert plus a small self-lit floor, so painted colour survives back-light in the world
  // the way era characters kept a constant ambient term. One program variant serves every character material.
  material(T,color,extra={}){
-  const m=new T.MeshLambertMaterial({color,...extra});
+  const m=new T.MeshLambertMaterial({...(color==null?{}:{color}),...extra});
   m.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>','outgoingLight+=diffuseColor.rgb*.2;\n#include <opaque_fragment>');};
   m.customProgramCacheKey=()=>'ps2-ambient';return m;
  },

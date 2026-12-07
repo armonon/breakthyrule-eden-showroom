@@ -18,7 +18,7 @@
  <script defer src="/site/config.js?v=1"></script>
  <script defer src="/site/site.js?v=toolbar-no-account-1"></script>
  <script type="module" src="/site/cart-ui.js?v=accessory-packs-1"></script>
-  <script type="module" src="/site/lab.js?v=fitting-room-9"></script>
+  <script type="module" src="/site/lab.js?v=pattern-maker-10"></script>
  <script defer src="/site/ad-breaks.js?v=6"></script>
  <link rel="stylesheet" href="/site/shared-header.css?v=about-1">
  <link rel="stylesheet" href="/site/shared-header-layout.css?v=about-1">
@@ -28,8 +28,8 @@
 <link rel="stylesheet" href="/site/garment-graphics-editor.css?v=2">
 <link rel="stylesheet" href="/site/brand-logo.css?v=night-2">
 <link rel="stylesheet" href="/site/lab-product.css?v=1">
-<link rel="stylesheet" href="/site/lab-make.css?v=4">
-<link rel="stylesheet" href="/site/lab-fitting.css?v=1">
+<link rel="stylesheet" href="/site/lab-make.css?v=5">
+<link rel="stylesheet" href="/site/lab-fitting.css?v=2">
 <script type="module" src="/site/product-navigation.mjs?v=1"></script>
 </head>
 <body data-page="lab" class="lab-flow-build" data-base-mode="random" data-lab-step="garment">
@@ -66,7 +66,7 @@
      <p class="stage-note" id="stage-note" hidden></p>
      <div class="print-drag" id="print-drag" hidden aria-hidden="true"></div>
      <div class="print-sides" id="print-sides" aria-label="Your prints"></div>
-     <div class="stage-view" role="group" aria-label="Show"><button type="button" data-stage-view="garment" aria-pressed="true">Garment</button><button type="button" data-stage-view="model" aria-pressed="false">On your model</button></div>
+     <div class="stage-view" role="group" aria-label="Show"><button type="button" data-stage-view="garment" aria-pressed="true">Garment</button><button type="button" data-stage-view="model" aria-pressed="false">On your model</button><button type="button" class="stage-draft" id="stage-draft" title="Open this garment, colour and artwork as a pattern in Make your garment">Draft it as a pattern →</button></div>
      <div class="stage-model" id="stage-model" hidden>
       <div class="stage-model-bar">
        <select id="stage-model-select" aria-label="Model"><option value="yours">Your model</option><option value="random">Random model</option><option value="standard">Studio fit model</option></select>
@@ -163,6 +163,15 @@
     <h2>Draft it. Drape it. <span class="rubric">We sew it.</span></h2>
     <p class="lede">Start from a block or a blank page, reshape the pattern pieces, put your artwork on them, and watch the cloth fall on a body. Send it to the studio and we quote a price to cut and sew it by hand.</p>
    </div>
+   <div class="make-guide" id="make-guide" hidden>
+    <ol>
+     <li><strong>Start</strong> from a block, a blank page, or Design’s “Draft it as a pattern”.</li>
+     <li><strong>Shape</strong>: drag points, type exact lengths, curve edges, cut darts.</li>
+     <li><strong>Sew</strong>: Auto-sew or the Sew tool; the cloth drapes on your model as you go.</li>
+     <li><strong>Print and send</strong>: artwork on any piece, a production check, files a cutter can use, and a quote from the studio.</li>
+    </ol>
+    <button type="button" class="ghost" data-guide-close>Got it</button>
+   </div>
    <div class="make-bases" id="make-bases" role="group" aria-label="Start from"></div>
    <div class="make-work">
     <div class="make-stage">
@@ -188,6 +197,8 @@
        <button type="button" data-make-tool="curve" aria-pressed="false" title="Curve an edge (C)">Curve</button>
        <button type="button" data-make-tool="sew" aria-pressed="false" title="Sew two edges (S)">Sew</button>
        <button type="button" data-make-tool="art" aria-pressed="false" title="Print artwork on a piece (A)">Artwork</button>
+       <button type="button" data-make-tool="dart" aria-pressed="false" title="Cut a dart into an edge (D)">Dart</button>
+       <button type="button" data-make-tool="notch" aria-pressed="false" title="Add a notch to an edge (N)">Notch</button>
       </span>
       <span class="mk-group" role="group" aria-label="Edit">
        <button type="button" id="make-autosew" title="Sew every matching edge">Auto-sew</button>
@@ -195,13 +206,15 @@
        <button type="button" id="make-undo" disabled title="Undo (Ctrl+Z)">Undo</button>
        <button type="button" id="make-redo" disabled title="Redo (Ctrl+Shift+Z)">Redo</button>
        <button type="button" id="make-fit-view" title="Fit the pattern in view (F)">Fit view</button>
+       <button type="button" id="make-marks" aria-pressed="true" title="Show the cutting line, notches and grainlines (M)">Marks</button>
+       <button type="button" id="make-keys-open" title="Keyboard shortcuts (?)" aria-haspopup="dialog">Keys</button>
       </span>
       <label class="make-size">Size <select id="make-size"></select></label>
      </div>
      <div class="mk-art" id="make-art" hidden aria-label="Artwork"></div>
-     <svg id="make-svg" class="make-svg" role="img" aria-label="Pattern pieces on a 10 cm grid"></svg>
+     <svg id="make-svg" class="make-svg" tabindex="0" role="application" aria-roledescription="pattern table" aria-label="Pattern pieces on a 10 cm grid. Choose a piece with the piece buttons below or by clicking; arrow keys move it, [ and ] step through its points, arrow keys then move the point, Delete removes it. Press ? for every shortcut." aria-describedby="make-hint"></svg>
      <p class="fine make-help" id="make-hint"></p>
-     <p class="fine mk-legend-measure">Numbers on the selected piece are edge lengths in cm; coloured edges are seams (matching colour and number on both sides).</p>
+     <p class="fine mk-legend-measure">Numbers on the selected piece are edge lengths in cm; coloured edges are seams (matching colour and number on both sides). Dashed outside: the cutting line (seam allowance). Ticks: notches. Arrow: grainline.</p>
      <div class="make-piece" id="make-piece"></div>
     </div>
    </div>
@@ -217,9 +230,45 @@
      <p class="fine">We check the pattern, choose the cloth with you and email a quote. Nothing is charged until you accept.</p>
      <div class="make-send-row"><input name="name" autocomplete="name" placeholder="Your name" maxlength="80" required><input name="email" type="email" autocomplete="email" placeholder="Email" maxlength="200" required><input name="phone" autocomplete="tel" placeholder="Phone (optional)" maxlength="40"></div>
      <textarea name="note" rows="2" maxlength="1500" placeholder="Anything we should know — fit, fabric weight, where the art goes…"></textarea>
-     <div class="make-send-actions"><button type="submit" class="solid">Request a quote</button><button type="button" class="ghost" id="make-export">Download pattern (SVG, 1:1)</button></div>
+     <div class="make-send-actions"><button type="submit" class="solid">Request a quote</button></div>
      <p class="fine" id="make-send-status" role="status"></p>
     </form>
+    <div class="make-check" id="make-check" aria-live="polite"></div>
+    <div class="make-files">
+     <p class="field-label">Pattern files</p>
+     <p class="fine">Full size, with cutting and sewing lines, notches, grainlines and labels: for a pattern cutter, a factory or your own table.</p>
+     <div class="make-files-row" role="group" aria-label="Download the pattern">
+      <button type="button" class="ghost" data-make-export="a4" title="Tiled PDF on A4 pages, print at 100%">PDF · A4</button>
+      <button type="button" class="ghost" data-make-export="letter" title="Tiled PDF on US Letter pages, print at 100%">PDF · Letter</button>
+      <button type="button" class="ghost" data-make-export="a0" title="One plotter / copy-shop sheet">PDF · plotter</button>
+      <button type="button" class="ghost" data-make-export="dxf" title="AAMA DXF for pattern CAD (Gerber, Lectra, Optitex, CLO, Valentina)">DXF</button>
+      <button type="button" class="ghost" data-make-export="svg" title="1:1 SVG in millimetres">SVG</button>
+     </div>
+     <p class="field-label">Your design</p>
+     <div class="make-files-row">
+      <button type="button" class="ghost" id="make-save-link" title="Save online and copy a link that opens it on any device">Save &amp; copy link</button>
+      <button type="button" class="ghost" data-make-export="design" title="Download the design file (Ctrl+S)">Download design</button>
+      <label class="ghost mk-open-file">Open design file<input type="file" id="make-open-file" accept=".json,application/json" class="mk-file"></label>
+     </div>
+     <p class="fine" id="make-link"></p>
+    </div>
+    <dialog class="make-keys" id="make-keys" aria-labelledby="make-keys-title">
+     <h3 id="make-keys-title">Keyboard shortcuts</h3>
+     <dl>
+      <dt>V P C S A D N</dt><dd>Select, Draw, Curve, Sew, Artwork, Dart, Notch</dd>
+      <dt>[ and ]</dt><dd>Previous / next point of the selected piece</dd>
+      <dt>Arrow keys</dt><dd>Move the point 1 mm (Shift 1 cm), or the piece 5 mm (Shift 5 cm), or the artwork</dd>
+      <dt>Delete</dt><dd>Remove the selected point or artwork</dd>
+      <dt>Ctrl+Z / Ctrl+Shift+Z</dt><dd>Undo / redo</dd>
+      <dt>Ctrl+D / Ctrl+M</dt><dd>Duplicate / mirror copy the selected piece</dd>
+      <dt>Ctrl+C / Ctrl+V</dt><dd>Copy / paste a piece</dd>
+      <dt>Ctrl+S</dt><dd>Download the design file</dd>
+      <dt>F · M</dt><dd>Fit the view · marks on or off</dd>
+      <dt>Esc</dt><dd>Cancel drawing or sewing, clear the point</dd>
+      <dt>Alt while dragging</dt><dd>Free placement (no 5 mm snap)</dd>
+     </dl>
+     <form method="dialog"><button class="solid">Close</button></form>
+    </dialog>
    </div>
    <p class="fine make-credit">Pattern drafting, sewing and cloth simulation by Form Studio's Fabric Studio.</p>
   </section>

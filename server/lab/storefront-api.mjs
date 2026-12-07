@@ -5,7 +5,7 @@ import { priceCart, describeItem, unitsFor, expectedUnitsFor } from '../../labki
 import { ARTWORK_POOL } from '../../labkit/artwork-pool.mjs';
 import { createSquare, squareConfiguration, verifySquareSignature } from './square.mjs';
 import { createSquareOrders } from './square-orders.mjs';
-import { createCommissions, CommissionError } from './commissions.mjs';
+import { createCommissions, createDesigns, CommissionError } from './commissions.mjs';
 import { createRequire as __cr } from "node:module";
 import crypto3 from "node:crypto";
 import crypto2 from "node:crypto";
@@ -950,9 +950,10 @@ function createLab({ store, env = {}, stripe = null, square = null, artworkPool 
     if (!e || e.status !== "published") throw new LabError(404, "not_found", "No passport with that number.");
     return publicEntry(e);
   }
-  const commissions = createCommissions({ store, now });
+  const commissions = createCommissions({ store, now }), designs = createDesigns({ store, now });
   return {
     commissions,
+    designs,
     provider,
     mode,
     publicStatus,
@@ -2150,6 +2151,12 @@ function createHandler(getLab, env = process.env) {
         return json(201, await lab.commissions.submit(body()));
       }
       if (is("GET", "commissions", "*")) return json(200, await lab.commissions.customerView(seg[1], url.searchParams.get("key")));
+      // Saved Make designs (a link that opens the pattern on any device).
+      if (is("POST", "designs") || is("PUT", "designs", "*")) {
+        if (headers.origin && headers.origin !== url.origin || headers["sec-fetch-site"] === "cross-site") throw new LabError(403, "cross_origin", "Save your design from this shop.");
+        return seg.length === 1 ? json(201, await lab.designs.save(body())) : json(200, await lab.designs.update(seg[1], body()));
+      }
+      if (is("GET", "designs", "*")) return json(200, await lab.designs.get(seg[1]));
       if (is("GET", "archive")) return json(200, await lab.listArchive(null));
       if (is("GET", "archive", "*")) return json(200, await lab.getArchive(seg[1]));
       if (is("GET", "uploads", "*")) {

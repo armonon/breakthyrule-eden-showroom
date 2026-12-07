@@ -1,0 +1,124 @@
+// End-to-end check of the Garment Lab's Make your garment pattern editor.
+//   node tools/lab/make-check.cjs <base-url> [out-dir]
+// Runs Chromium against a running site (e.g. node server/eden-server.mjs --port 8791 --data /tmp/eden) and checks the
+// production marks, typed measurements, darts, notches, mirror copies, Auto-sew, keyboard editing, the production
+// check, the pattern files (SVG, DXF, PDF), saved links, opening a design file and Design → Make. Exit code 1 on failure.
+// The pattern files are written to out-dir (default /tmp/make-check) for inspection.
+const { chromium } = require('playwright');
+const fs = require('fs'), path = require('path');
+const base = (process.argv[2] || 'http://127.0.0.1:8791').replace(/\/$/, ''), out = process.argv[3] || '/tmp/make-check';
+fs.mkdirSync(out, { recursive: true });
+let failed = 0; const ok = (cond, label, extra = '') => { console.log(`${cond ? 'PASS' : 'FAIL'} ${label}${extra ? ' · ' + extra : ''}`); if (!cond) failed++; };
+
+(async () => {
+  const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+  const errors = []; page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+  const status = () => page.textContent('#make-status');
+  const drapeDone = async (ms = 240000) => { const t = Date.now(); while (Date.now() - t < ms) { await page.waitForTimeout(500); const ok = await page.evaluate(() => { const r = window.btrMake?.room; const d = r?.debug(); return !!d?.cloth && !d.solving && /Draped/.test(document.getElementById('make-status').textContent); }); if (ok) return true; } return false; };
+  await page.goto(base + '/lab#make');
+  await page.waitForFunction(() => window.btrMake?.project?.pieces?.length, null, { timeout: 120000 });
+  ok(await drapeDone(), 'the starting T-shirt drapes');
+
+  // Marks on the pattern.
+  const marks = await page.evaluate(() => ({ pieces: btrMake.project.pieces.length, cut: document.querySelectorAll('#make-svg .mk-cut').length, notches: document.querySelectorAll('#make-svg .mk-notch').length, grain: document.querySelectorAll('#make-svg .mk-grain').length }));
+  ok(marks.cut === marks.pieces && marks.grain === marks.pieces, 'every piece shows its cutting line and grainline', JSON.stringify(marks));
+  ok(marks.notches >= marks.pieces * 2, 'seams carry notches on both sides', marks.notches + ' notches');
+  const check = await page.evaluate(() => btrMake.check());
+  ok(!check.some(i => i.level === 'error'), 'the T-shirt block passes the production check', JSON.stringify(check.slice(0, 3)));
+  ok(/Ready to cut/.test(await page.textContent('#make-check')), 'the production check reads ready to cut');
+
+  // Typed measurements on the front piece.
+  const front = await page.evaluate(() => btrMake.project.pieces.find(p => p.role === 'front' && p.stockPlacement?.region === 'torso').id);
+  await page.evaluate(id => btrMake.select(id, 0), front);
+  const lenInput = page.locator('.mk-inspector input[aria-label="Edge length"]');
+  const before = parseFloat(await lenInput.inputValue());
+  await lenInput.fill(String((before + 1.5).toFixed(1))); await lenInput.press('Enter'); await lenInput.dispatchEvent('change'); await page.waitForTimeout(300);
+  const after = await page.evaluate(id => { const p = btrMake.project.pieces.find(x => x.id === id); return btrMake.F.patternEdgeLength(p, 0) / 10; }, front);
+  ok(Math.abs(after - (before + 1.5)) < .1, 'typing an edge length sets it', `${before} → ${after.toFixed(2)} cm`);
+  await page.evaluate(() => btrMake.undo());
+  // Seam allowance per edge.
+  const sa = page.locator('.mk-inspector input[aria-label="Allowance"]'); await sa.fill('15'); await sa.dispatchEvent('change'); await page.waitForTimeout(200);
+  ok(await page.evaluate(id => btrMake.project.pieces.find(x => x.id === id).edgeAllowance?.[0] === 15, front), 'an edge takes its own seam allowance');
+
+  // Keyboard: [ ] step through points, arrows move the point 1 mm.
+  await page.evaluate(id => btrMake.select(id, null), front); await page.focus('#make-svg');
+  await page.keyboard.press(']'); const sp = await page.evaluate(() => btrMake.selPoint);
+  const x0 = await page.evaluate(id => btrMake.project.pieces.find(x => x.id === id).points[0].x, front);
+  await page.keyboard.press('ArrowLeft'); await page.waitForTimeout(600);
+  const x1 = await page.evaluate(id => btrMake.project.pieces.find(x => x.id === id).points[0].x, front);
+  ok(sp === 0 && x1 === x0 - 1, 'keyboard selects a point and nudges it 1 mm', `point ${sp}, x ${x0} → ${x1}`);
+  ok(/point 1 of/i.test(await status()), 'the selection is announced in the live status');
+
+  // Dart into the front hem, sewn and draped.
+  const dart = await page.evaluate(id => {
+    // A bust dart in the side seam: the back's side edge is split to match and both parts are sewn again.
+    const P = btrMake.project, p = P.pieces.find(x => x.id === id), side = p.edgeNames.findIndex(n => /right-side-chest/.test(n)), a = p.points[side], b = p.points[(side + 1) % p.points.length];
+    const n0 = p.points.length, s0 = P.seams.length; btrMake.dartClick(id, side, { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+    const q = btrMake.project.pieces.find(x => x.id === id), dartSeam = btrMake.project.seams.find(s => s.a.pieceId === id && s.b.pieceId === id);
+    return { added: q.points.length - n0, seams: btrMake.project.seams.length - s0, dartSeam: !!dartSeam, status: document.getElementById('make-status').textContent };
+  }, front);
+  ok(dart.added === 3 && dart.seams === 2 && dart.dartSeam, 'the Dart tool cuts a side-seam dart, sews its legs and re-sews the split side seam', JSON.stringify(dart));
+  ok(await page.evaluate(() => document.querySelectorAll('#make-svg .mk-drill').length === 1), 'the dart shows its drill hole');
+  await page.click('#make-redrape'); ok(await drapeDone(), 'a garment with a dart drapes');
+  await page.evaluate(() => btrMake.room.turnTo('front')); await page.waitForTimeout(300); await page.locator('#make-3d').screenshot({ path: path.join(out, 'dart.png') });
+  await page.evaluate(() => btrMake.undo());
+
+  // Notch tool.
+  const notch = await page.evaluate(id => { const p = btrMake.project.pieces.find(x => x.id === id), a = p.points[1], b = p.points[2]; btrMake.notchClick(id, 1, { x: (a.x * 3 + b.x) / 4, y: (a.y * 3 + b.y) / 4 }); const n = btrMake.project.pieces.find(x => x.id === id).notches?.length || 0; btrMake.notchClick(id, 1, { x: (a.x * 3 + b.x) / 4, y: (a.y * 3 + b.y) / 4 }); return [n, btrMake.project.pieces.find(x => x.id === id).notches?.length || 0]; }, front);
+  ok(notch[0] === 1 && notch[1] === 0, 'the Notch tool adds and removes a notch', JSON.stringify(notch));
+
+  // Pattern files.
+  const files = await page.evaluate(() => { const f = btrMake.files(); return { svg: f.svg, dxf: f.dxf, pdf: Array.from(f.pdf) }; });
+  fs.writeFileSync(path.join(out, 'tshirt.svg'), files.svg); fs.writeFileSync(path.join(out, 'tshirt.dxf'), files.dxf); fs.writeFileSync(path.join(out, 'tshirt.pdf'), Buffer.from(files.pdf));
+  ok(/id="cutting-line"/.test(files.svg) && /id="notches"/.test(files.svg) && /test-square/.test(files.svg), 'SVG has cutting line, notches and the test square');
+  const blocks = (files.dxf.match(/\nBLOCK\n/g) || []).length;
+  ok(files.dxf.startsWith('0\nSECTION') && files.dxf.trim().endsWith('EOF') && blocks === marks.pieces, 'DXF has one AAMA block per piece', blocks + ' blocks');
+  const pdfText = Buffer.from(files.pdf).toString('latin1'), pages = Number(pdfText.match(/\/Type \/Pages \/Count (\d+)/)?.[1]);
+  ok(pdfText.startsWith('%PDF-1.4') && pages >= 2 && /startxref/.test(pdfText), 'tiled PDF has a cover and pattern pages', pages + ' pages');
+
+  // Blank page: draw a piece, mirror copy, Auto-sew, drape.
+  await page.click('#make-bases button[data-kind=custom]'); await page.waitForTimeout(600);
+  const box = await page.locator('#make-svg').boundingBox(), cx = box.x + box.width / 2 - 120, cy = box.y + box.height / 2;
+  for (const [dx, dy] of [[-80, -110], [80, -110], [80, 110], [-80, 110], [-80, -110]]) { await page.mouse.click(cx + dx, cy + dy); await page.waitForTimeout(80); }
+  await page.waitForTimeout(300);
+  const drawn = await page.evaluate(() => btrMake.project.pieces.map(p => p.name));
+  ok(drawn.length === 1 && drawn[0] === 'Front', 'a drawn first piece is named Front', JSON.stringify(drawn));
+  await page.click('#make-autosew'); ok(/two or more pieces|Mirror copy/.test(await status()), 'Auto-sew with one piece explains what to do');
+  await page.click('.mk-piece-row button:has-text("Mirror copy")'); await page.waitForTimeout(300);
+  await page.evaluate(() => { const P = btrMake.project; P.pieces[1].role = 'back'; });
+  await page.click('#make-autosew'); await page.waitForTimeout(300);
+  const sewn = await page.evaluate(() => ({ pieces: btrMake.project.pieces.length, seams: btrMake.project.seams.length }));
+  ok(sewn.pieces === 2 && sewn.seams === 2, 'Mirror copy adds the other side and Auto-sew joins the sides, leaving top and hem open', JSON.stringify(sewn));
+  await page.click('#make-redrape'); ok(await drapeDone(), 'the hand-drawn garment drapes');
+  await page.locator('#make-3d').screenshot({ path: path.join(out, 'drawn.png') }); await page.locator('.make-pattern').screenshot({ path: path.join(out, 'pattern.png') });
+
+  // Design file round trip and a saved link.
+  const json = await page.evaluate(() => btrMake.F.serializeGarment(btrMake.project));
+  await page.click('#make-bases button[data-kind=skirt]'); await page.waitForTimeout(800);
+  ok(await page.evaluate(j => btrMake.openDesign(j, 'Test'), json) && await page.evaluate(() => btrMake.project.pieces.length) === 2, 'a design file opens back');
+  const saved = await page.evaluate(async j => { const r = await fetch('/api/lab/designs', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ project: j }) }); return { status: r.status, body: await r.json() }; }, json);
+  ok(saved.status === 201, 'the design saves online', saved.body.id || saved.body.error);
+  if (saved.status === 201) {
+    const p2 = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    await p2.goto(base + '/lab#make=' + saved.body.id);
+    await p2.waitForFunction(() => window.btrMake?.project?.pieces?.length === 2, null, { timeout: 120000 }).catch(() => {});
+    ok(await p2.evaluate(() => btrMake.project.pieces.map(p => p.name).join(',')) === 'Front,Front (other side)', 'the saved link opens the same design on another page');
+    await p2.close();
+  }
+
+  // Design your garment → Make: garment, colour and a print carried over.
+  const handed = await page.evaluate(async () => {
+    const { ARTWORK_POOL } = await import('/labkit/artwork-pool.mjs'), id = ARTWORK_POOL.find(a => !a.explicit).id;
+    const { designAsProject } = await import('/site/lab-onmodel.mjs?v=13'), make = await import('/site/lab-make.mjs?v=12');
+    make.handOff(await designAsProject({ garment: 'tee', size: 'M', color: 'black', artwork: 'pick', picks: { front: [id], back: [] }, print: { x: 0, y: 0, scale: 1 } }));
+    const P = btrMake.project; return { kind: P.kind, color: P.fabric.color, graphics: (P.graphics || []).length };
+  });
+  ok(handed.kind === 'tshirt' && handed.color === '#141414' && handed.graphics === 1, 'Design hands its garment, colour and print to Make', JSON.stringify(handed));
+
+  const real = errors.filter(e => !/favicon|ERR_|Failed to load resource/.test(e));
+  ok(!real.length, 'no page errors', real.slice(0, 3).join(' | '));
+  await browser.close();
+  console.log(failed ? `${failed} check(s) failed` : 'All checks passed');
+  process.exit(failed ? 1 : 0);
+})().catch(err => { console.error(err); process.exit(1); });
