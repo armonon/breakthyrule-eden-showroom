@@ -218,13 +218,16 @@ window.createNightDistrict=function(T,scene,{stone,leafMat,layout,reduced,prepar
   const mine=original.walls.filter(W=>inside(W)&&!W.ruinOf),keep=walls.filter(W=>!inside(W)&&W.ruinOf!==s.id),C=breaker.C,pieces=[];
   for(const W of mine){const long=W[2]>=W[3],len=long?W[2]:W[3],n=Math.max(1,Math.round(len/C));
    for(let i=0;i<n;i++){const t=-len/2+(i+.5)*len/n,x=W[0]+(long?t:0),z=W[1]+(long?0:t),col=breaker.column(s.id,x,z);
-    const h=col?.gone?Math.min(W[4],col.top):W[4];if(h<.3)continue;pieces.push(long?[x,z,len/n,W[3],h]:[x,z,W[2],len/n,h]);}}
+    // A hole blown through the foot of a wall is a way in: the piece starts above it (W[5], its bottom), so you can crawl
+    // through a low hole and walk through a tall one.
+    const g=col?.gone?breaker.gap?.(s.id,x,z,long):null,h=col?.gone?Math.min(W[4],g?g.top:col.top):W[4];if(h<.3)continue;const bottom=g&&g.bottom>.3&&g.bottom<h-.3?g.bottom:0;
+    const P=long?[x,z,len/n,W[3],h]:[x,z,W[2],len/n,h];if(bottom)P.push(bottom);pieces.push(P);}}
   // Fallen sections are cover and footing: a wall to the height of each, and a surface on top to stand on.
   const lying=breaker.ruins?.(s.id)||[];
   for(const b of lying){const W=[(b.minX+b.maxX)/2,(b.minZ+b.maxZ)/2,Math.max(.4,b.maxX-b.minX),Math.max(.4,b.maxZ-b.minZ),b.top];W.ruinOf=s.id;pieces.push(W);}
   for(let i=surfaces.length-1;i>=0;i--)if(surfaces[i].ruinOf===s.id)surfaces.splice(i,1);
   for(const b of lying)surfaces.push({minX:b.minX,maxX:b.maxX,minZ:b.minZ,maxZ:b.maxZ,top:b.top,bottom:b.top-.4,roof:true,id:s.id,ruinOf:s.id});
-  walls.splice(0,walls.length,...keep,...pieces);
+  walls.splice(0,walls.length,...keep,...pieces);walls.revision=(walls.revision||0)+1;
   const F=ROOFS[s.id];
   if(F){if(!original.roofs.has(s.id))original.roofs.set(s.id,F.h.slice());const h0=original.roofs.get(s.id);
    for(let r=0;r<F.rows;r++)for(let c=0;c<F.cols;c++){const i=r*F.cols+c,col=breaker.column(s.id,F.minX+(c+.5)*F.cell,F.minZ+(r+.5)*F.cell);F.h[i]=col?.gone?Math.min(h0[i],col.top):h0[i];}}
@@ -275,7 +278,7 @@ window.createNightDistrict=function(T,scene,{stone,leafMat,layout,reduced,prepar
  return {root,watcher,walls,lamps,breaker,breakerHooks,routes:authority?.routes||[],setPages,setLOD(on){lodEnabled=!!on;},setLampShadows(n){if((n|0)!==activeShadows&&!disposed)setLampShadows(n);},get lampShadows(){return activeShadows;},prepare(ids){if(disposed)return;if(ids.length>=layout.landmarks.length&&!phone)retainPrepared=true;for(const id of ids)if(modelState[id]==='waiting')priorityModels.add(id);},dispose(){disposed=true;snapshot=null;pendingModels.length=0;priorityModels.clear();for(const entry of loadedModels.values())releaseModel(entry.scene);loadedModels.clear();window.edenBaked?.unregisterStatic(root);for(const light of lightPool)scene.remove(light);setLampShadows(0);},setState(value){if(disposed)return;if(value&&value.code!==snapshot?.code)watcher.position.set(value.watcher.x,value.watcher.y||0,value.watcher.z);snapshot=value;watcher.visible=!!value&&value.phase==='playing'&&value.huntStarted!==false;if(value)setPages(value.pages,value.collected);else pageRoot.visible=false;},
   // feet: the height of the player's feet, when known: walls lower than a step up from there do not block.
   // Same answer as testing every wall, through a 4 m grid of them (rebuilt when walls are added): called for every step.
-  blocks(p,feet=null){const g=wallGrid();const list=g.cells.get(Math.floor(p.x/4)+','+Math.floor(p.z/4));if(!list)return false;for(let i=0;i<list.length;i++){const W=list[i],h=W[4]??99;if(Math.abs(p.x-W[0])<W[2]/2+.3&&Math.abs(p.z-W[1])<W[3]/2+.3&&(feet==null||h>feet+.45))return true;}return false;},surfaces,climbs,
+  blocks(p,feet=null){const g=wallGrid();const list=g.cells.get(Math.floor(p.x/4)+','+Math.floor(p.z/4));if(!list)return false;for(let i=0;i<list.length;i++){const W=list[i],h=W[4]??99;if(Math.abs(p.x-W[0])<W[2]/2+.3&&Math.abs(p.z-W[1])<W[3]/2+.3&&(feet==null||h>feet+.45)&&!(W[5]>=(feet??0)+1.9))return true;}return false;},surfaces,climbs,
   clearGround(x,z){if(layout.arena&&Math.hypot(x-layout.arena.x,z-layout.arena.z)<layout.arena.r)return true;return layout.landmarks.some(s=>Math.abs(x-s.x)<s.w/2+3&&z-s.z>-s.d/2-4&&z-s.z<s.d/2+9)||layout.landmarks.some(s=>Math.abs(z-(s.z+s.d/2+3))<1.8&&x>Math.min(s.x,11.7)-1&&x<Math.max(s.x,11.7)+1);},
   update(time,viewer,night){if(disposed)return;if(breaker){breaker.update(Math.min(.1,Math.max(0,time-(breakerHooks.t??time))));breakerHooks.t=time;}root.visible=viewer.position.z<0;if(root.visible)streamModels(viewer);pageRoot.visible=!!snapshot;distances.fill(Infinity);nearest.fill(null);for(const p of lamps){const d=p.distanceToSquared(viewer.position);for(let i=0;i<3;i++)if(d<distances[i]){for(let j=2;j>i;j--){distances[j]=distances[j-1];nearest[j]=nearest[j-1];}distances[i]=d;nearest[i]=p;break;}}let shadowDirty=false;shadowPool.forEach((l,i)=>{if(i>=activeShadows){l.intensity=0;l.shadow.intensity=0;}});lightPool.forEach((pooled,i)=>{const own=i<activeShadows?shadowPool[i]:null,l=own||pooled;if(own)pooled.intensity=0;if(nearest[i])l.position.copy(nearest[i]);l.intensity=root.visible?night*(window.edenMatrix?(document.body?.classList.contains('expedition-entry')?16:22):10)*(1-(window.edenMatrix?.35:1)*(window.edenBaked?.nightStrength()||0)):0;
    if(own){const reach=Math.sqrt(distances[i]);l.shadow.intensity=1-T.MathUtils.smoothstep(reach,SHADOW_REACH-4,SHADOW_REACH);if(l.intensity>0&&l.shadow.intensity>0){l.shadow.needsUpdate=true;shadowDirty=true;}}});

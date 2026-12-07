@@ -40,7 +40,7 @@
   const boxesAt=(x,z,m)=>m>1?boxes:cells.get(Math.floor(x/4)*65536+Math.floor(z/4))||NONE;
   function refresh(){
    const w=walls()||[],s=surfaces()||[],gb=root.parkourGrips?.boxes||[],k=String(revision()??'legacy')+':'+w.length+':'+s.length+(gb.length?':g'+gb.length:'');if(k===sig)return;sig=k;
-   boxes=w.map(([x,z,bw,bd,h=99])=>({minX:x-bw/2,maxX:x+bw/2,minZ:z-bd/2,maxZ:z+bd/2,top:h,bottom:-1,wall:true}))
+   boxes=w.map(([x,z,bw,bd,h=99,b=-1])=>({minX:x-bw/2,maxX:x+bw/2,minZ:z-bd/2,maxZ:z+bd/2,top:h,bottom:b,wall:true})) // b: a hole under it (blown through, night-district.js)
     .concat(s.filter(b=>!b.field).map(b=>({...b})),gb.map(b=>({...b})));
    // Measured rooftops of the building models (assets/roof-heights.js): 1 m height maps.
    fields=s.filter(b=>b.field).map(b=>({...b.field,foot:b.foot||null}));
