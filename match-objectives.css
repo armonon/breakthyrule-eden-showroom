@@ -1,0 +1,50 @@
+/* Match objectives (match-objectives.js): the card top left, the banner when one starts, ends or fails, and a flash
+   round the screen. Shown only in the match (body.battle-on); the look follows the match HUD (battle-arena.css). */
+#match-objective{position:absolute;inset:0;pointer-events:none;z-index:7;display:none;color:#f4f1ea;font-family:'DM Sans',Arial,sans-serif;text-shadow:0 1px 3px rgba(0,0,0,.75)}
+body.battle-on #match-objective{display:block}
+body.market-open #match-objective .mo-card{opacity:.25}
+
+.mo-card{--mo:#7fe3ff;position:absolute;left:4.3%;top:24px;width:min(300px,60vw);padding:10px 14px 11px;border-left:2px solid var(--mo);border-radius:2px 6px 6px 2px;background:linear-gradient(90deg,rgba(8,10,9,.66),rgba(8,10,9,.18));box-shadow:0 6px 22px rgba(0,0,0,.3);backdrop-filter:blur(4px);transition:opacity .2s}
+.mo-card[hidden]{display:none}
+.mo-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.mo-kicker{font:700 10px/1 ui-monospace,Menlo,monospace;letter-spacing:.2em;color:var(--mo);text-shadow:0 0 8px color-mix(in srgb,var(--mo) 55%,transparent)}
+.mo-time{font:600 20px/1 'Barlow Condensed','Arial Narrow',sans-serif;letter-spacing:.04em;font-variant-numeric:tabular-nums}
+.mo-time.low{color:#ff6a5a;animation:mo-blink 1s steps(2) infinite}
+.mo-title{display:block;margin:5px 0 7px;font:600 21px/1.05 'Barlow Condensed','Arial Narrow',sans-serif;letter-spacing:.05em}
+.mo-bar{position:relative;height:6px;background:rgba(255,255,255,.1);transform:skewX(-14deg);border-radius:2px;overflow:hidden}
+.mo-bar i{position:absolute;top:0;bottom:0;width:0;transition:width .25s linear}
+.mo-you{left:0;background:var(--mo);box-shadow:0 0 10px var(--mo)}
+.mo-them{right:0;background:#ff5a4a;box-shadow:0 0 10px rgba(255,90,74,.8)}
+.mo-line{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:6px;font-size:10px;letter-spacing:.14em}
+.mo-card.contested .mo-status{color:#ff8a7a}
+.mo-dir{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.mo-dist{font-style:normal;font-variant-numeric:tabular-nums}
+.mo-arrow{display:inline-block;width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-bottom:11px solid var(--mo);filter:drop-shadow(0 0 4px var(--mo))}
+.mo-reward{margin-top:5px;font:600 10px/1.2 'Barlow Condensed','Arial Narrow',sans-serif;letter-spacing:.16em;color:#9ee6a0}
+
+.mo-banner{position:absolute;left:50%;top:22%;transform:translate(-50%,-10px) scale(.96);display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 30px 13px;border-top:2px solid var(--mo,#7fe3ff);border-bottom:2px solid var(--mo,#7fe3ff);background:linear-gradient(90deg,rgba(8,10,9,0),rgba(8,10,9,.72) 18%,rgba(8,10,9,.72) 82%,rgba(8,10,9,0));opacity:0;text-align:center;max-width:min(92vw,640px);transition:opacity .25s,transform .4s cubic-bezier(.2,.8,.2,1)}
+.mo-banner.show{opacity:1;transform:translate(-50%,0) scale(1)}
+.mo-banner small{font:700 11px/1 ui-monospace,Menlo,monospace;letter-spacing:.26em;color:var(--mo,#7fe3ff)}
+.mo-banner strong{font:600 clamp(26px,4.4vw,44px)/1 'Barlow Condensed','Arial Narrow',sans-serif;letter-spacing:.06em}
+.mo-banner span{font:600 12px/1.3 'Barlow Condensed','Arial Narrow',sans-serif;letter-spacing:.16em;color:#d8d3c4}
+.mo-banner[data-kind=win]{border-color:#ffd27a}
+.mo-banner[data-kind=win] small{color:#ffd27a}
+.mo-banner[data-kind=win] strong{color:#ffe7a8;text-shadow:0 0 22px rgba(255,200,90,.7),0 2px 4px #000}
+.mo-banner[data-kind=win] span{color:#9ee6a0}
+.mo-banner[data-kind=fail]{border-color:#ff5a4a}
+.mo-banner[data-kind=fail] small{color:#ff6a5a}
+
+.mo-flash{position:fixed;inset:0;pointer-events:none;opacity:0}
+.mo-flash.show{animation:mo-flash 1.4s ease-out}
+.mo-flash[data-kind=win]{box-shadow:inset 0 0 140px 30px rgba(255,205,90,.6)}
+.mo-flash[data-kind=fail]{box-shadow:inset 0 0 120px 22px rgba(255,50,30,.45)}
+.mo-flash[data-kind=new]{box-shadow:inset 0 0 90px 12px color-mix(in srgb,var(--mo,#7fe3ff) 32%,transparent)}
+@keyframes mo-flash{0%{opacity:0}12%{opacity:1}100%{opacity:0}}
+@keyframes mo-blink{50%{opacity:.45}}
+
+/* Phones (narrow, or a short landscape screen): a narrow card in the corner, left of the ammo counter and clear of the
+   touch buttons, and a smaller banner. */
+@media (max-width:700px),(max-height:500px){.mo-card{top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));width:min(146px,38vw);padding:6px 9px 7px}.mo-title{font-size:15px;margin:3px 0 5px}.mo-reward{display:none}.mo-kicker{font-size:8px;letter-spacing:.06em}.mo-time{font-size:15px}.mo-line{font-size:8px;letter-spacing:.06em;gap:6px}.mo-banner{top:16%;padding:8px 18px 7px}.mo-banner strong{font-size:clamp(20px,3.4vw,28px)}.mo-banner span{font-size:10px}}
+@media (prefers-reduced-motion:reduce){.mo-banner{transition:opacity .2s;transform:translate(-50%,0)}.mo-flash.show{animation:none}.mo-time.low{animation:none}}
+/* The match hides everything else in #world (battle-arena.css); the objective card stays. */
+body.battle-on #match-objective{visibility:visible!important}
