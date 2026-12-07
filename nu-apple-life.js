@@ -395,7 +395,7 @@ vec3 nuVat(float f){int i=int(aAnim.x+f)*uN+int(aVid);return texelFetch(uVat,ive
      n++;}
     k.mesh.count=n;k.mesh.instanceMatrix.needsUpdate=true;k.aAnim.needsUpdate=true;k.aLight.needsUpdate=true;}
    // static light pools
-   let g=0;for(const s of staticGlows){if(s[6])continue;const dx=s[0]-cam.x,dz=s[1]-cam.z;if(dx*dx+dz*dz>90*90)continue;qq.setFromAxisAngle(up,s[4]);vs.set(s[2],1,s[3]);m4.compose(vp.set(s[0],ground(s[0],s[1])+.04,s[1]),qq,vs);glowMesh.setMatrixAt(g,m4);glowMesh.setColorAt(g,glowCol.copy(s[5]).multiplyScalar(.45));g++;}
+   let g=0;for(const s of staticGlows){if(s[6])continue;const dx=s[0]-cam.x,dz=s[1]-cam.z;if(dx*dx+dz*dz>90*90)continue;qq.setFromAxisAngle(up,s[4]);vs.set(s[2],1,s[3]);s[7]??=ground(s[0],s[1])+.04;m4.compose(vp.set(s[0],s[7],s[1]),qq,vs);glowMesh.setMatrixAt(g,m4);glowMesh.setColorAt(g,glowCol.copy(s[5]).multiplyScalar(.45));g++;}
    if(carMesh){let n=0;const L=carMesh.carLight.array;
     for(const c of cars){const dx=c.x-cam.x,dz=c.z-cam.z,d2=dx*dx+dz*dz;if(d2>(R+20)*(R+20))continue;
      lightAt(c,c.x,c.y+1,c.z,LIGHT_K);qq.setFromAxisAngle(up,c.yaw);m4.compose(vp.set(c.x,c.y,c.z),qq,vs.set(1,1,1));carMesh.setMatrixAt(n,m4);
