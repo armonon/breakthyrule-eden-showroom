@@ -113,7 +113,8 @@
   function baseOf(st){if(st.base)return st.base;const g0=Math.max(0,Math.floor(-st.y0/C)),b=[];for(let k=0;k<st.N;k++){if(!st.solid[k])continue;const iy=Math.floor(k/st.NX)%st.NY;if(iy===g0||iy===g0+1)b.push(k);}return st.base=b;}
   function baseLost(st){const b=baseOf(st);let n=0;for(const k of b)if(st.gone[k])n++;return b.length?n/b.length:0;}
   // Everything still standing becomes one rigid piece pivoting on the far edge of its footprint, towards where the
-  // ground floor has gone (away from the blast when that tells nothing). `quiet`: only the cells go (a replay).
+  // ground floor has gone (away from the blast when that tells nothing). `quiet` (a replay for a late joiner): it is
+  // laid down where it would have landed, as a ruin, with no dust, sound or damage.
   function topple(st,from,quiet){
    st.toppled=true;const cells=[];for(let k=0;k<st.N;k++)if(st.solid[k]&&!st.gone[k])cells.push(k);
    if(!cells.length)return 0;
@@ -124,7 +125,6 @@
    if(dir.lengthSq()<.25){dir.copy(mid).sub(from).setY(0);if(dir.lengthSq()<1e-4)dir.set(1,0,0);}
    dir.normalize();
    for(const k of cells)st.gone[k]=quiet?1:2;
-   if(quiet)return cells.length;
    const parentInv=new T.Matrix4().copy(st.scene.parent.matrixWorld).invert(),ground=w.set(0,0,0).applyMatrix4(st.scene.matrixWorld).y;
    let reach=-Infinity,top=ground;for(const k of cells){centre(st,k,v);reach=Math.max(reach,v.clone().sub(mid).dot(dir)+C/2);top=Math.max(top,v.y+C/2);}
    const pivotW=mid.clone().addScaledVector(dir,reach).setY(ground),pivot=pivotW.clone().applyMatrix4(parentInv),dirP=dir.clone().transformDirection(parentInv).setY(0).normalize();
@@ -133,7 +133,10 @@
    const lo=new T.Vector3(Infinity,Infinity,Infinity),hi=lo.clone().negate();for(const k of cells){centre(st,k,v).applyMatrix4(parentInv);lo.min(w.copy(v).subScalar(C/2));hi.max(w.copy(v).addScalar(C/2));}
    const corners=[];for(const x of [lo.x,hi.x])for(const y of [lo.y,hi.y])for(const z of [lo.z,hi.z])corners.push(new T.Vector3(x,y,z).sub(pivot));
    const H=Math.max(3,top-ground),width=Math.max(hi.x-lo.x,hi.z-lo.z);
-   topples.push({st,group:built.group,axis:new T.Vector3(dirP.z,0,-dirP.x),dir:dirP,pivot,ground:pivot.y,corners,H,width,theta:.012,omega:.03,rain:0,cells:cells.length,size:width});
+   const t={st,group:built.group,axis:new T.Vector3(dirP.z,0,-dirP.x),dir:dirP,pivot,ground:pivot.y,corners,H,width,theta:.012,omega:.03,rain:0,cells:cells.length,size:width};
+   if(quiet){for(;t.theta<1.5;t.theta+=.01){qq.setFromAxisAngle(t.axis,t.theta);t.group.position.y=t.ground-Math.min(.9,t.theta*.7);let low=Infinity;for(const c of t.corners){cc.copy(c).applyQuaternion(qq);if(cc.dot(t.dir)>.5)low=Math.min(low,cc.y);}if(t.group.position.y+low<=t.ground+.05)break;}
+    t.group.quaternion.copy(qq);t.group.updateMatrixWorld(true);t.box=new T.Box3().setFromObject(t.group);ruins.push(t);while(ruins.length>MAX_RUINS){const old=ruins.shift();shatterGroup(old,false);if(old.st!==t.st)onChange?.(old.st);}return cells.length;}
+   topples.push(t);
    // It starts with the ground floor giving way: dust round the base.
    for(let j=0;j<(phone?3:8);j++){const a=j/(phone?3:8)*Math.PI*2,s=st.site;puff(s.x+Math.cos(a)*s.w*.5,1,s.z+Math.sin(a)*s.d*.5,4+Math.random()*2);}
    return cells.length;
