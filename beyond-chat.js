@@ -35,7 +35,7 @@
  function note(text,action=null){const el=$('night-chat-note');el.textContent=text||'';el.hidden=!text;el.onclick=action;el.classList.toggle('action',!!action);}
  function gate(){
   input.disabled=!canTalk();$('night-chat-send').disabled=!canTalk();
-  if(!api)note('The Beyond Eden chat needs the shared game server. This public preview has none.');
+  if(!api)note('The Nu Apple chat needs the shared game server. This public preview has none.');
   else if(!user)note('Sign in and create your character in Eden to talk. You can still read.',()=>location.assign('/showroom'));
   else if(!user.character)note('Create your character in Eden to talk. You can still read.',()=>location.assign('/showroom'));
   else note('');
