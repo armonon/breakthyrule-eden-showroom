@@ -326,9 +326,10 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
     if (!project.pieces.length || !project.seams.length) { onStatus(project.pieces.length ? 'Sew the pieces together to drape them: draw more pieces or press Auto-sew.' : 'Draw a piece to begin.'); render(); return; }
     // Tops and dresses first settle on Form's fitting body, built from these measurements. On a long-legged character
     // (inseam near half the height) that body's legs part high enough for a skirt to drop between them, and it stays
-    // trapped there when the body turns into the character: the fitting body gets an ordinary inseam instead (legwear,
-    // which fits the legs, keeps the real one; the pattern itself is not changed).
-    if (body.kind === 'real' && !wantsTop && project.avatar?.inseam && project.avatar?.height) {
+    // trapped there when the body turns into the character: the fitting body gets an ordinary inseam instead. Legwear
+    // too: high-parted legs caught trousers, shorts and skirts at the hips (side fins, a torn skirt). Only the settle
+    // body changes; the pattern is still cut to the real inseam.
+    if (body.kind === 'real' && project.avatar?.inseam && project.avatar?.height) {
       const { height, inseam } = project.avatar;
       if (inseam > height * INSEAM_LONG) project = { ...project, avatar: { ...project.avatar, inseam: Math.round(height * INSEAM_CAP) } };
     }

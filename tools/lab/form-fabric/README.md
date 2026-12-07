@@ -82,8 +82,9 @@ bare torso), and a block is cut to the measurements of that same build.
 Tops and dresses first settle on Form's fitting body built from the character's measurements; on a long-legged
 character (inseam near half the height) that body's legs parted high enough for a dress's skirt to drop between them,
 and it stayed trapped there when the body turned into the character (a dress torn open at the hips at every arm angle).
-For tops and dresses on a body whose inseam is over 47% of the height (`INSEAM_LONG`), the fitting body's inseam is
-45% (`INSEAM_CAP`); legwear keeps the real inseam and the pattern is never changed. Crewneck and long sleeve are the hoodie's body
+For every garment on a body whose inseam is over 47% of the height (`INSEAM_LONG`), the fitting body's inseam is
+45% (`INSEAM_CAP`), legwear included (high-parted legs caught trousers and shorts at the hips as side fins and
+tore a skirt on a tall slim body); only that settle body changes, the pattern is still cut to the real inseam. Crewneck and long sleeve are the hoodie's body
 and sleeves with the T-shirt's round neckline. Prints on the model are placed by their visible top edge (transparent
 margins trimmed): chest 3 in below the neckline, back 4 in below the back neck, never past 2 in above the hem.
 
@@ -112,6 +113,11 @@ full-figured woman / tall slim man / heavy woman. T-shirt 3 / 14 / 0 / 0, hoodie
 over the forehead (tall man), specks where the trousers show at a hoodie's hem edge (heavy woman) and a trouser crease
 at the waistband.
 
+Results on 2026-12-07, with the drape running to the pattern's own lengths and the capped settle inseam for legwear
+(same four bodies): T-shirt 0 / 0 / 0 / 0, hoodie 1 / 31 / 10 / 7, trousers 0 / 0 / 4 / 0, shorts, skirt and dress 0
+on all. The tall slim body's trousers lost their hip fins and its skirt no longer tears. What remains is hair at the
+hood's edge.
+
 ## The pattern editor (Make)
 
 `site/lab-make.mjs`, on Form's pattern functions:
@@ -132,17 +138,49 @@ at the waistband.
   make the outline cross itself is refused as you drag and never lands in the history.
 - **View:** scroll or pinch to zoom, drag empty paper to pan, `F` or Fit view to frame everything.
 - **Measurements:** the selected piece shows every edge length in cm; seams are coloured and numbered the same on both
-  edges. The piece panel lists its seams with both lengths, the ease (cm gathered in) and an Unpick button; mismatched
-  seams over 1.5 cm are flagged.
+  edges. Click a point (or Tab into the canvas and use `[` `]`) for the **point inspector**: X, Y, the length and angle
+  of the edge it starts, and that edge's own seam allowance, all typed to the millimetre (`setEdgeLength` keeps curve
+  handles in proportion). Arrow keys nudge a point 1 mm (Shift 10) and a piece 5 mm (Shift 50); touch has a nudge pad.
+- **Darts** `D`: click an edge to cut a 2 cm × 9 cm dart there (curved edges are split; a dart in a sewn edge re-sews
+  the partner around it). Its legs are sewn to each other (Form allows same-piece seams), so it drapes as a real dart;
+  width and depth are set or taken out in the piece panel.
+- **Notches** `N`: click an edge to add a notch, click it again to remove it. Seams get balance notches automatically
+  (one at the middle, two on seams over 40 cm; doubles on back pieces).
+- **Piece tools:** Mirror copy (the other half, with its print), Flip, Duplicate (Ctrl+D), copy and paste (Ctrl+C/V),
+  Delete; cutting settings (seam allowance, grain angle, cut count, mirrored pair). Drawn pieces are named Front and
+  Back, their edges top / hem / sides, and Auto-sew joins the sides and leaves top and hem open.
+- **Seams:** each row shows both lengths and the ease; **Match** trues up the shorter edge. Ease up to 10% of the seam
+  (min 1.5 cm) reads as gathers; more is flagged.
+- **Production marks** (`M` toggles): cutting line (per-edge allowance, mitred corners, 2.5 cm hems), sewing line,
+  notches, grainline, dart drill holes and labels, from `site/lab-pattern-marks.mjs`, shared with the studio.
+- **Ready to cut:** a live check lists unsewn pieces, seam mismatches, pieces wider than 150 cm fabric and unnamed pieces.
+- **Files:** tiled PDF for A4 or Letter (a cover with test squares, page map and cutting list; symmetric pieces printed
+  on the fold; tiles lettered A1… with trim boxes and match marks), a plotter PDF (A0 rolls), DXF (AAMA layers: 1 cut,
+  14 sew, 4 notches, 7 grain, 13 drill, 8 labels; one block per piece), 1:1 SVG with layers, and the design file
+  (`.btr-garment.json`, opens back with Open design file).
+- **Save & copy link:** the design is stored online (`POST/PUT /api/lab/designs`, `createDesigns` in
+  `server/lab/commissions.mjs`); `/lab#make=D-…` opens it on any device. The private key that allows updates stays in
+  localStorage `btr-make-saved`.
 - **Shape the garment** (blocks): body length ±2 cm, width ±1 cm, sleeves ±2 cm, applied to the matching pieces
   together, curves kept.
-- **3D:** click the cloth to select its piece. **Fit map** colours the draped cloth by stretch (red tight, blue eased),
-  measured from the solver's own positions against the lengths it holds the cloth to (Form's sewn launch shape).
+- **3D:** click the cloth to select its piece. The drape runs to the **pattern's own lengths**: the worker receives each
+  structural link's length in the pattern (`patternLengths`) and eases the cloth from Form's sewn launch shape to it
+  (`patternRest`, `restRamp` in `btr-cloth-worker.ts`). **Fit map** colours the cloth by stretch against the pattern
+  (red tight, blue eased). A progress bar shows the drape; results are cached (12, keyed by geometry, seams, fabric,
+  avatar and body), so colour, artwork, undo and redo are instant. The Make tab prefetches its modules on hover.
+- **Keys:** `?` opens the list; the first visit shows a three-step guide.
 - **Drafts** autosave in localStorage `btr-make-draft-v1`; "Restore your last design" brings one back.
-- **Download pattern (SVG, 1:1)**: every piece's sewing line in millimetres with name, cut count, seam allowance and a
-  100 mm check bar (`patternSvg`, shared with the studio's commission view).
 
-`window.btrMake` exposes `project`, `room`, `F`, `shape`, `sewClick`, `curveClick`, `undo`, `redo` for tests.
+**Wired into the Lab:** Design's stage has **Draft it as a pattern →** (`designAsProject` in `site/lab-onmodel.mjs`
+hands the garment, colour and print to Make); `/lab?design=…&draft=1#make` does the same from a link, which the in-game
+Garment Lab (`horror-chapter.js`) offers as **DRAFT YOUR OWN PATTERN →**. The studio's Commissions view downloads the
+same SVG, DXF and PDF files (`patternFile` in `site/lab-admin-commissions.mjs`).
+
+**Check:** `node tools/lab/make-check.cjs <base-url> [out-dir]` (Playwright; marks, typed lengths, darts, notches,
+files, drawing, Auto-sew, drape, design file, saved link, Design hand-off, page errors).
+
+`window.btrMake` exposes `project`, `room`, `F`, `shape`, `sewClick`, `curveClick`, `dartClick`, `notchClick`, `copyPiece`,
+`trueUp`, `setEdgeLength`, `autoSew`, `exportAs`, `openDesign`, `files()`, `check()`, `select(id, point)`, `undo`, `redo` for tests.
 
 ## Design: On your model
 
@@ -161,5 +199,5 @@ Cinzel, amber light, engraved floor ring; `site/lab-fitting.css`), the working p
 
 **Request a quote** posts the Form project (`serializeGarment`), a 3D preview and contact details to
 `POST /api/lab/commissions` (`server/lab/commissions.mjs`). Staff see them in `/lab-admin` → Commissions, download the
-pattern (1:1 SVG, millimetres) and the Form project, quote a price and move the request through its statuses. Nothing is
+pattern (1:1 SVG, DXF, tiled or plotter PDF) and the Form project, quote a price and move the request through its statuses. Nothing is
 charged when a request is sent.
