@@ -402,9 +402,10 @@ window.createEdenFlora=function(T,garden,{bark,openGround,mobile=false,heroModel
    let s=52711;const rnd=()=>((s=(s*1664525+1013904223)>>>0)/4294967296),range=(a,b)=>a+(b-a)*rnd();
    const at=(x,z,scale)=>{dummy.position.set(x,ground,z);dummy.rotation.set(0,range(0,6.28),0);dummy.scale.setScalar(scale);dummy.updateMatrix();return dummy.matrix.clone();};
    const hue=(h,sa,l)=>new T.Color().setHSL(h+range(-.02,.02),sa+range(-.06,.06),l+range(-.06,.06));
-   // Split into quarters of the courtyard so whatever is behind the viewer is culled.
-   const put=(geometry,material,list,tint,cast)=>{for(let q=0;q<4;q++){const mine=list.filter(p=>(p.x<cx?0:1)+(p.z<cz?0:2)===q);if(!mine.length)continue;const m=new T.InstancedMesh(geometry,material,mine.length);
-     mine.forEach((p,i)=>{m.setMatrixAt(i,p.m);if(tint)m.setColorAt(i,tint(p));});m.computeBoundingSphere();m.castShadow=cast;m.receiveShadow=true;m.userData.noHit=true;m.raycast=()=>{};root.add(m);}};
+   // One instanced mesh per kind. (They were split into quarters so the quarter behind the viewer was culled, but the
+   // vertices saved were trivial and the extra draws cost the CPU about 0.5 ms a frame in a match.)
+   const put=(geometry,material,list,tint,cast)=>{if(!list.length)return;const m=new T.InstancedMesh(geometry,material,list.length);
+     list.forEach((p,i)=>{m.setMatrixAt(i,p.m);if(tint)m.setColorAt(i,tint(p));});m.computeBoundingSphere();m.castShadow=cast;m.receiveShadow=true;m.userData.noHit=true;m.raycast=()=>{};root.add(m);};
    const jac=spots.filter(t=>t.k==='jacaranda'&&(!mobile||t.s<.95)).map(t=>({...t,m:at(t.x,t.z,t.s)})),cyp=spots.filter(t=>t.k==='cypress').map(t=>({...t,m:at(t.x,t.z,t.s)}));
    if(jacaranda.ready){put(jacaranda.wood,jacaranda.woodMaterial,jac,null,true);put(jacaranda.leaves,jacaranda.leafMaterial,jac,()=>hue(.27,.4,.48),true);put(jacaranda.bloomGeo,jacaranda.bloom.material,jac.filter(t=>t.b),null,false);}
    else{put(forestTemplates[0].wood,bark,jac,null,true);put(forestTemplates[0].foliage,leafMaterial,jac,()=>hue(.25,.4,.75),true);}

@@ -184,7 +184,13 @@ float lawnNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mi
     flora.courtyard(district.root,{...plan,free:open}).then(g=>{courtyard=g;if(!g)return;
      const spots=[],tint=new T.Color(),q=new T.Quaternion(),e=new T.Euler(),p=new T.Vector3(),s=new T.Vector3(),h=(a,b,c)=>{const t=Math.sin(a*127.1+b*311.7+c*74.7)*43758.5453;return t-Math.floor(t);},cell=mobile?1.1:.43,n=Math.ceil(plan.r/cell);
      for(let i=-n;i<=n;i++)for(let j=-n;j<=n;j++){const x=plan.x+(i+h(i,j,1))*cell,z=plan.z+(j+h(i,j,2))*cell,d=Math.hypot(x-plan.x,z-plan.z);if(d>plan.r-h(i,j,6)*5||h(i,j,5)<.22||!open(x,z,.1))continue;const k=.55+h(i,j,3)*.55;spots.push(new T.Matrix4().compose(p.set(x,-.1,z),q.setFromEuler(e.set(0,h(i,j,4)*6.283,0)),s.set(k*1.1,k*.46,k*1.1)));}
-     for(let k=0;k<4;k++){const mine=spots.filter(o=>(o.elements[12]<plan.x?0:1)+(o.elements[14]<plan.z?0:2)===k);if(!mine.length)continue;const mesh=new T.InstancedMesh(grass.mesh.geometry,grass.mesh.material,mine.length);mine.forEach((o,i)=>{mesh.setMatrixAt(i,o);mesh.setColorAt(i,tint.setHSL(.3+h(i,k,7)*.04,.4,.26+h(i,k,8)*.12));});mesh.computeBoundingSphere();mesh.receiveShadow=true;mesh.name='Courtyard grass';mesh.userData.noHit=true;mesh.raycast=()=>{};g.add(mesh);}
+     // Like Eden's own grass, it grows only near you: tufts shrink away between 13 and 21 m from the camera. Drawn all the
+     // way across, the far tufts seen low stack up into a thick band of cut-out cards, about 2 ms of a match frame.
+     const near=grass.mesh.material.clone(),base=grass.mesh.material.onBeforeCompile;near.onBeforeCompile=(shader,r)=>{base(shader,r);shader.vertexShader=shader.vertexShader.replace('#include <project_vertex>',`#ifdef USE_INSTANCING
+ {vec3 courtRoot=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz;transformed*=1.-smoothstep(13.,21.,distance(courtRoot,cameraPosition));}
+ #endif
+ #include <project_vertex>`);};near.customProgramCacheKey=()=>'eden-grass-court';
+     if(spots.length){const mesh=new T.InstancedMesh(grass.mesh.geometry,near,spots.length);spots.forEach((o,i)=>{mesh.setMatrixAt(i,o);mesh.setColorAt(i,tint.setHSL(.3+h(i,0,7)*.04,.4,.26+h(i,0,8)*.12));});mesh.computeBoundingSphere();mesh.receiveShadow=true;mesh.name='Courtyard grass';mesh.userData.noHit=true;mesh.raycast=()=>{};g.add(mesh);}
      onChange();}).catch(error=>console.warn('Courtyard plants unavailable',error));}},
   ()=>{nightRoad=window.createNightRoad(T,scene,{sections:roadSections,roadX,roadStart,nightStart:skybox.door.z,roadLength,clearingStart:-120,district,sky,bark,forest:flora.forest,stone,roadMaterial,vergeMaterial,clouds:garden.children.filter(node=>node.isSprite),reduced,mobile});roadFirst=-1;if(lastViewer)updateRoad(lastViewer.position);onChange();}
  ];

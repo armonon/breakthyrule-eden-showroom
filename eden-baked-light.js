@@ -54,6 +54,15 @@ window.createEdenBakedLight=function(T,{url='/assets/eden-bake/',beyondUrl='/ass
   if(i>=0&&end>0&&begin.split(shade).length===2){const call=begin.slice(i+'directLight.color *= '.length,end);
    T.ShaderChunk.lights_fragment_begin='float beyondShadeW=0.,beyondLitW=0.;\n'+begin.slice(0,i)+'{float beyondSh='+call+';float beyondW=dot(directLight.color,vec3(.333))*saturate(dot(geometryNormal,directLight.direction));beyondLitW+=beyondW;beyondShadeW+=beyondW*(1.-beyondSh);directLight.color*=beyondSh;}'+begin.slice(end+1);
    T.ShaderChunk.lights_physical_pars_fragment='#define BEYOND_LAMP_SHADE\n'+T.ShaderChunk.lights_physical_pars_fragment;}}
+ // Three.js shades every point and spot light at every pixel, even where it adds exactly nothing (past its range, outside
+ // its cone, or switched off in the stable pool). A match lights each pixel with a dozen of them, so the shadow lookup
+ // and the lighting math are skipped wherever the light's colour there is zero. The picture is unchanged; neighbouring
+ // pixels mostly agree, so the branch is cheap. ?lightskip=0 turns it off for comparison.
+ if(!/[?&]lightskip=0/.test(location.search))for(const info of ['getPointLightInfo( pointLight, geometryPosition, directLight );','getSpotLightInfo( spotLight, geometryPosition, directLight );']){
+  const begin=T.ShaderChunk.lights_fragment_begin,direct='RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );';
+  const i=begin.indexOf(info),j=i<0?-1:begin.indexOf(direct,i);
+  if(i>=0&&j>0&&begin.split(info).length===2)T.ShaderChunk.lights_fragment_begin=begin.slice(0,i+info.length)+'\n\t\tif ( directLight.visible ) {'+begin.slice(i+info.length,j+direct.length)+'\n\t\t}'+begin.slice(j+direct.length);
+ }
  T.ShaderChunk.lights_fragment_maps+=`
  #if defined(RE_IndirectDiffuse)&&defined(STANDARD)
  #ifdef USE_LIGHTMAP

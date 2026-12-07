@@ -66,7 +66,7 @@ window.createEdenPost=function(T,renderer,scene,camera,{enabled=true}={}){
 
  // Alchemy-style AO from depth alone: view-space position from depth, normal from the flatter neighbour on each
  // axis (so silhouettes do not smear), 8 spiral samples (the temporal filter turns the pattern each frame and adds them up) in a world-space radius rotated by a 4x4 ordered pattern
- // (which the 9-tap blur fully removes; random rotation left stipple), faded out with distance (fog).
+ // (which the 7-tap blur, with the temporal filter turning it, removes; random rotation left stipple), faded out with distance (fog).
  const aoMaterial=raw(`varying vec2 vUv;uniform sampler2D tDepth;uniform mat4 projInv;uniform vec2 texel;uniform float radius,projScale,intensity,frameTurn;
  vec3 viewPos(vec2 uv){float d=texture2D(tDepth,uv).x;vec4 p=projInv*vec4(vec3(uv,d)*2.-1.,1.);return p.xyz/p.w;}
  void main(){
@@ -81,10 +81,10 @@ window.createEdenPost=function(T,renderer,scene,camera,{enabled=true}={}){
   float ao=clamp(1.-occ/8.*intensity,0.,1.);
   gl_FragColor=vec4(mix(ao,1.,smoothstep(22.,40.,-p.z)),-p.z,0.,1.);}`,
   {tDepth:{value:depth},projInv:{value:new T.Matrix4()},texel:{value:new T.Vector2()},radius:{value:settings.aoRadius},projScale:{value:1},intensity:{value:1},frameTurn:{value:0}});
- // Depth-aware separable blur so AO never bleeds across silhouettes.
+ // Depth-aware separable blur so AO never bleeds across silhouettes (7 taps a side: 9 cost 0.7 ms more in a match at no visible gain).
  const blurMaterial=raw(`varying vec2 vUv;uniform sampler2D tAO;uniform vec2 dir;
  void main(){vec2 c=texture2D(tAO,vUv).xy;float sum=c.x,w=1.;
-  for(int i=-4;i<=4;i++){if(i==0)continue;vec2 s=texture2D(tAO,vUv+dir*float(i)).xy;float k=exp(-abs(s.y-c.y)/(.05*c.y+.02))*(1.-abs(float(i))/5.);sum+=s.x*k;w+=k;}
+  for(int i=-3;i<=3;i++){if(i==0)continue;vec2 s=texture2D(tAO,vUv+dir*float(i)).xy;float k=exp(-abs(s.y-c.y)/(.05*c.y+.02))*(1.-abs(float(i))/4.);sum+=s.x*k;w+=k;}
   gl_FragColor=vec4(sum/w,c.y,0.,1.);}`,{tAO:{value:null},dir:{value:new T.Vector2()}});
  // Bloom: soft-threshold bright pass, then a dual-filter (Kawase) down/up chain.
  const brightMaterial=raw(`varying vec2 vUv;uniform sampler2D tScene;uniform float threshold;
@@ -240,9 +240,11 @@ window.createEdenPost=function(T,renderer,scene,camera,{enabled=true}={}){
  vec3 catmull(vec2 uv){vec2 size=1./texel,p=uv*size-.5,i=floor(p),f=p-i;vec2 w0=f*(-.5+f*(1.-.5*f)),w1=1.+f*f*(-2.5+1.5*f),w2=f*(.5+f*(2.-1.5*f)),w3=f*f*(-.5+.5*f),w12=w1+w2,t0=(i-.5)*texel,t3=(i+2.5)*texel,t12=(i+.5+w2/w12)*texel;
   vec3 c=texture2D(tHist,vec2(t12.x,t0.y)).rgb*(w12.x*w0.y)+texture2D(tHist,vec2(t0.x,t12.y)).rgb*(w0.x*w12.y)+texture2D(tHist,t12).rgb*(w12.x*w12.y)+texture2D(tHist,vec2(t3.x,t12.y)).rgb*(w3.x*w12.y)+texture2D(tHist,vec2(t12.x,t3.y)).rgb*(w12.x*w3.y);
   return max(c/(w12.x*w0.y+w0.x*w12.y+w12.x*w12.y+w3.x*w12.y+w12.x*w3.y),vec3(0.));}
+ // The colour clamp and the nearest depth come from the pixel and its four neighbours (a plus): a full 3x3 read
+ // 8 more samples a pixel at full resolution, about 1 ms of a match frame.
  void main(){vec3 cur=texture2D(tCur,vUv).rgb,m=vec3(0.),q=vec3(0.);
-  float d=1.;vec2 dv=vec2(0.);for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 o=vec2(float(x),float(y))*texel;vec3 c=toY(texture2D(tCur,vUv+o).rgb);m+=c;q+=c*c;float z=texture2D(tDepth,vUv+o).x;if(z<d){d=z;dv=o;}}
-  m/=9.;vec3 sd=sqrt(max(q/9.-m*m,0.))*1.25;
+  float d=1.;vec2 dv=vec2(0.);for(int i=0;i<5;i++){vec2 o=(i==0?vec2(0.):i==1?vec2(1.,0.):i==2?vec2(-1.,0.):i==3?vec2(0.,1.):vec2(0.,-1.))*texel;vec3 c=toY(texture2D(tCur,vUv+o).rgb);m+=c;q+=c*c;float z=texture2D(tDepth,vUv+o).x;if(z<d){d=z;dv=o;}}
+  m/=5.;vec3 sd=sqrt(max(q/5.-m*m,0.))*1.25;
   vec4 p=reproject*vec4(vec3(vUv+dv,d)*2.-1.,1.);vec2 uv=p.xy/p.w*.5+.5-dv;
   if(uv.x<0.||uv.x>1.||uv.y<0.||uv.y>1.){gl_FragColor=vec4(cur,1.);return;}
   vec3 h=toY(catmull(uv));vec3 e=h-m;vec3 u=e/max(sd,vec3(1e-4));float k=max(max(abs(u.x),abs(u.y)),abs(u.z));if(k>1.)h=m+e/k;
