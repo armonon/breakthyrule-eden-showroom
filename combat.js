@@ -813,7 +813,7 @@
    if(s.action)return;
    if(models.rocket.pending){hud.toast('LOADING '+w.name+'…');return;}
    if(s.ammo<=0){sfx.dry();s.lastFire=lastTime;hud.toast(reserveOf(w)>0?'EMPTY · '+controlHint('reload','R'):'NO ROCKETS');return;}
-   s.ammo--;s.lastFire=lastTime;stats.shots++;o.onAction?.('shoot',w.id,.25);
+   s.ammo--;s.lastFire=lastTime;stats.shots++;o.onAction?.('shoot',w.id,.25);window.edenNoise?.(camera.position,'shot');
    const m=models.rocket;m.holder.updateMatrixWorld(true);
    const muzzle=viewToWorld(m.parts.muzzle.getWorldPosition(new T.Vector3())),eye=lensPosition(new T.Vector3()),fwd=aimForward();
    // Toward the point under the crosshair; when the muzzle is blocked or the target is too close to aim from it, straight
@@ -982,7 +982,7 @@
    heat.push({pos:p.clone().add(new T.Vector3(0,1.6,0)),t:0,life:2.2,size:7.5});
    const dist0=camera.position.distanceTo(p);
    if(dist0<14){hud.flash(clamp(1.15-dist0/12,.15,.95));sfx.deafen(clamp(1.2-dist0/12,.1,1));}
-   stats.blasts++;
+   stats.blasts++;window.edenNoise?.(p,'blast');
    o.onExplosion?.(p,c.radius||6.5,c.dmg||WEAPONS[3].dmg,{player:!c.remote,...(c.weapon?{weapon:c.weapon}:{}),...(c.dir?{dir:c.dir}:{})});
    for(const t of targets){const tp=t.root.getWorldPosition(new T.Vector3());const d=tp.distanceTo(p);if(d<6.5){const f=1-d/6.5;t.swing.kick(f*14*(Math.random()<.5?-1:1));t.twist.kick(f*8*(Math.random()-.5));if(d<3.2&&!t.down){t.down=1;t.downT=lastTime;t.fallDir=Math.atan2(tp.x-p.x,tp.z-p.z);}}}
    const dist=camera.position.distanceTo(p);look.shake=Math.max(look.shake,clamp(1.6-dist/20,.15,1.6));
@@ -1317,6 +1317,8 @@
    // Automatic fire keeps its own beat: each shot is booked one interval after the last, not at the frame that fired it,
    // so the rate is exact at any frame rate (a pause in the trigger starts the beat again).
    s.ammo--;s.lastFire=w.auto&&lastTime-s.lastFire<w.interval*1.5?s.lastFire+w.interval:lastTime;stats.shots++;
+   // Anyone listening for gunfire (nu-apple-life.js: the crowd runs from it).
+   window.edenNoise?.(camera.position,'shot');
    // The last quarter of a magazine rattles, higher for each round left; the last one rings.
    if(w.mag>=5&&s.ammo<=Math.ceil(w.mag*.25))after(.045,()=>sfx.click(s.ammo===0?3400:2100+s.ammo*90,s.ammo===0?.32:.16));o.onAction?.('shoot',w.id,.25);
    const origin=lensPosition(new T.Vector3()),forward=aimForward();
