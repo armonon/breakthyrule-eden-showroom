@@ -267,7 +267,7 @@ const hemi=new T.HemisphereLight(0xdceffc,0x5a6538,1.35);scene.add(hemi);
 const light=new T.DirectionalLight(0xffe4ad,3.2);light.position.set(-23,19,-48);light.castShadow=true;light.shadow.mapSize.set(2048,2048);Object.assign(light.shadow.camera,{left:-28,right:28,top:28,bottom:-28,near:1,far:110});light.shadow.normalBias=.035;light.shadow.bias=-.00015;light.shadow.radius=3;scene.add(light);
 const fill=new T.DirectionalLight(0xe4edff,.35);fill.position.set(10,9,18);scene.add(fill);
 const lighting=createEdenLighting(T,renderer,scene,{sun:light,hemi,camera,mobile:mobileDevice});window.edenLighting=lighting;window.edenScene=scene;window.edenCamera=camera;
-const post=createEdenPost(T,renderer,scene,camera,{enabled:!mobileDevice});window.edenPost=post;
+const post=createEdenPost(T,renderer,scene,camera,{enabled:!mobileDevice});window.edenPost=post;window.edenFollowStyle?.(post,()=>{try{requestDraw();}catch{}});
 // Slow frames lower the pixel ratio first; still slow at the floor, the post effects step down: the realism extras
 // (wet ground, motion blur, depth of field, cloud shadows, haze, eye adaptation, air particles), then ambient occlusion,
 // then light shafts and lens flare, then bloom.
