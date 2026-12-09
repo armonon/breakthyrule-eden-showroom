@@ -81,7 +81,17 @@ window.edenStyleList=[
  {id:'shatter',label:'SHATTER',group:'trippy',note:'The screen is broken glass; shards slowly drift and settle back.'},
  {id:'starfield',label:'HYPERSPACE',group:'trippy',note:'Stars streak past through the world as if you were jumping to light speed.'},
  {id:'bloomrot',label:'BLOOM ROT',group:'trippy',note:'Bright things bleed huge soft halos that slowly turn round the hue wheel.'},
- {id:'mandala',label:'MANDALA',group:'trippy',note:'The world folded into a turning twelve-fold mandala with a glowing centre.'}
+ {id:'mandala',label:'MANDALA',group:'trippy',note:'The world folded into a turning twelve-fold mandala with a glowing centre.'},
+ {id:'fisheye',label:'FISHEYE',group:'trippy',note:'A bulging lens whose strength swells and ebbs, colour fringing at its rim.'},
+ {id:'zebra',label:'ZEBRA',group:'trippy',note:'The world drawn in flowing black and white stripes that bend with its shapes.'},
+ {id:'smear',label:'SMEAR',group:'trippy',note:'Everything streaks sideways as you move, like wet paint dragged by the turn.'},
+ {id:'rainbowdepth',label:'SPECTRUM',group:'trippy',note:'Distance painted in a rainbow that keeps flowing out away from you.'},
+ {id:'puzzle',label:'SLIDE PUZZLE',group:'trippy',note:'The picture cut into tiles that slide round each other.'},
+ {id:'ghost',label:'DOPPELGANGER',group:'trippy',note:'Two ghostly copies of the world drift away from you and back.'},
+ {id:'neonwire',label:'NEON WIRE',group:'trippy',note:'Only outlines remain, glowing in colours that run along them, on black.'},
+ {id:'moire',label:'MOIRE',group:'trippy',note:'Fine turning line screens beat against each other over the world.'},
+ {id:'inside',label:'INSIDE OUT',group:'trippy',note:'Near and far trade places: the distance rushes up close, the near melts away.'},
+ {id:'sunburst',label:'SUNBURST',group:'trippy',note:'Rays of coloured light wheel out from the brightest part of the view.'}
 ];
 window.createEdenStyles=function(T){
  const index=id=>Math.max(0,window.edenStyleList.findIndex(s=>s.id===id));
@@ -515,11 +525,47 @@ window.createEdenStyles=function(T){
    vec2 q=(uv-.5)*vec2(aspect,1.);float r=length(q),a=atan(q.y,q.x)+time*.08;float w=6.2832/12.;a=abs(mod(a,w)-w*.5);
    vec2 s2=vec2(cos(a),sin(a))*(.15+r*1.3);c=tex(mirror(.5+s2*vec2(1./aspect,1.)+vec2(.0,.05*sin(time*.2))));c=hueRot(c,r*3.-time*.2);
    c+=vec3(1.,.8,.5)*exp(-r*r*120.)*(.6+.4*sin(time*1.3));c*=1.-.5*smoothstep(.45,.75,r);
+  }else if(s==77){
+   // FISHEYE: barrel distortion that breathes; red and blue sampled at slightly different strengths for a rim fringe; dark round edge.
+   vec2 q=(uv-.5)*vec2(aspect,1.);float r2=dot(q,q),k=.35+.25*sin(time*.6);vec2 b=q*max(1.-k*r2,.35)/(1.-k*.25);
+   c=vec3(tex(mirror(b*1.01/vec2(aspect,1.)+.5)).r,tex(mirror(b/vec2(aspect,1.)+.5)).g,tex(mirror(b*.99/vec2(aspect,1.)+.5)).b);c*=1.-.85*smoothstep(.75,1.05,sqrt(r2));
+  }else if(s==78){
+   // ZEBRA: stripes whose phase is the brightness plus distance, so they flow round shapes; black and white with a tint of the scene.
+   float d=lin(uv);float ph=l*14.+log2(d)*3.+time*.8+(gl_FragCoord.x+gl_FragCoord.y)/px*.02;float st=smoothstep(-.15,.15,sin(ph*3.1416));c=mix(vec3(.04),mix(vec3(.96),c,.25),st);
+  }else if(s==79){
+   // SMEAR: feedback; the last frame shifted sideways by how much it differs from this one, kept where they differ (motion leaves a horizontal streak).
+   vec3 p=texture2D(tPrev,uv+vec2(.004,0.)).rgb;float df=length(p-c);c=fresh>.5?c:mix(c,p,clamp(df*2.2,0.,.82));
+  }else if(s==80){
+   // SPECTRUM: log distance as a rainbow band flowing outwards, multiplied into the scene's brightness, sky left pale.
+   float d=lin(uv);vec3 rb=hsv(fract(log2(d)*.35-time*.12),.8,1.);c=rb*(.25+l*1.2);
+  }else if(s==81){
+   // SLIDE PUZZLE: a 6x4 grid; alternate rows slide one way and columns the other in turn, each move eased; thin dark seams.
+   vec2 g=vec2(6.,4.);float ph=time*.25,step0=floor(ph),e=smoothstep(.2,.8,fract(ph));vec2 p=uv*g;
+   if(mod(step0,2.)<.5){float row=floor(p.y);p.x+=(mod(row,2.)<.5?1.:-1.)*e;}else{float col=floor(p.x);p.y+=(mod(col,2.)<.5?1.:-1.)*e;}
+   vec2 f=fract(p);c=tex(fract(p/g));c*=smoothstep(0.,.02,min(min(f.x,1.-f.x),min(f.y,1.-f.y)));
+  }else if(s==82){
+   // DOPPELGANGER: two faint copies scaled about the centre, one larger and one smaller, drifting apart and back, one warm and one cool.
+   float k=.06*(.5-.5*cos(time*.5));vec3 a=tex(.5+(uv-.5)*(1.-k)),b=tex(.5+(uv-.5)*(1.+k));c=c*.55+a*vec3(.55,.3,.2)+b*vec3(.2,.3,.55);
+  }else if(s==83){
+   // NEON WIRE: edges only, coloured by position along a flowing hue, with a soft glow from a wider edge pass, on black.
+   float e=max(depthEdge(uv,1.2*px),lumEdge(uv,px)*.8),g=max(depthEdge(uv,4.*px),lumEdge(uv,3.*px)*.6);vec3 hc=hsv(fract((vUv.x+vUv.y)*.7-time*.15+lin(uv)*.02),.85,1.);c=hc*(e*1.3+g*.35);
+  }else if(s==84){
+   // MOIRE: two fine line screens at slowly turning angles multiplied over the scene; their beat draws large moving bands.
+   vec2 f=gl_FragCoord.xy/px;float a1=time*.03,a2=-time*.025+.05;float s1=.5+.5*sin(dot(f,vec2(cos(a1),sin(a1)))*1.2),s2=.5+.5*sin(dot(f,vec2(cos(a2),sin(a2)))*1.25);
+   c=c*(.55+.75*s1*s2)+hsv(fract(time*.05),.6,.25)*s1*s2;
+  }else if(s==85){
+   // INSIDE OUT: brightness weighted by inverted distance (far bright and large, near dark and blurred), with a slow pulse.
+   float d=lin(uv),f=smoothstep(2.,80.,d);vec3 bl=(tex(uv+vec2(4.,0.)*px*texel)+tex(uv-vec2(4.,0.)*px*texel)+tex(uv+vec2(0.,4.)*px*texel)+tex(uv-vec2(0.,4.)*px*texel))*.25;
+   float pulse=.5+.5*sin(time*.7);c=mix(bl*.6,c*1.35,.3+.7*f*(.6+.4*pulse));c=hueRot(c,(1.-f)*2.);
+  }else if(s==86){
+   // SUNBURST: rays from the screen's brightest region (a coarse 5x3 search), turning, coloured round the wheel, added over the scene.
+   vec2 bp=vec2(.5);float bb=-1.;for(int y=0;y<3;y++)for(int x=0;x<5;x++){vec2 sp=vec2((float(x)+.5)/5.,(float(y)+.5)/3.);float bl=luma(tex(sp));if(bl>bb){bb=bl;bp=sp;}}
+   vec2 q=(uv-bp)*vec2(aspect,1.);float a=atan(q.y,q.x),r=length(q);float ray=pow(.5+.5*sin(a*14.+time*.6),6.);c+=hsv(fract(a/6.2832+time*.05),.7,1.)*ray*exp(-r*1.6)*.55;
   }
   gl_FragColor=vec4(clamp(c,0.,1.),1.);}`});
  const quadCamera=new T.OrthographicCamera(-1,1,1,-1,0,1),quad=new T.Mesh(new T.PlaneGeometry(2,2),material);quad.frustumCulled=false;
  // TRAILS reads its own last frame: two targets taken in turn, then copied to the output.
- const FEEDBACK=new Set(['trails','drip','echo','vortex','slitscan','stopmotion'].map(index)),STOP=index('stopmotion'),fb=[],copy=new T.ShaderMaterial({depthTest:false,depthWrite:false,toneMapped:false,uniforms:{t:{value:null}},vertexShader:material.vertexShader,fragmentShader:'varying vec2 vUv;uniform sampler2D t;void main(){gl_FragColor=vec4(texture2D(t,vUv).rgb,1.);}'});
+ const FEEDBACK=new Set(['trails','drip','echo','vortex','slitscan','stopmotion','smear'].map(index)),STOP=index('stopmotion'),fb=[],copy=new T.ShaderMaterial({depthTest:false,depthWrite:false,toneMapped:false,uniforms:{t:{value:null}},vertexShader:material.vertexShader,fragmentShader:'varying vec2 vUv;uniform sampler2D t;void main(){gl_FragColor=vec4(texture2D(t,vUv).rgb,1.);}'});
  let fbIndex=0,fbValid=false,lastFeedback=-1,lastTick=-1;const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  return {
   index,
