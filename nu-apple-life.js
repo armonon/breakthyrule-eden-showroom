@@ -25,7 +25,9 @@
  const rand=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0],clamp=(v,a,b)=>v<a?a:v>b?b:v;
  const angleTo=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
 
- function createNuAppleLife({T,scene,camera,district,layout,mobile=false,ground=()=>0,covers=()=>false,bots=()=>null,player=null,active=()=>true,renderer=null,armed=()=>false,onBystander=null}){
+ function createNuAppleLife({T,scene,camera,district,layout,mobile=false,ground=()=>0,covers=()=>false,bots=()=>null,player=null,active=()=>true,renderer=null,armed=()=>false,onBystander=null,nearRadius=()=>0,carsOn=()=>true}){
+  // nearRadius: when a fuller city layer (city-life.js) draws the people near you, this crowd only fills the distance: nobody
+  // closer than this is drawn or can be shot. carsOn()=false leaves the pickups out (that layer brings its own traffic).
   const CFG=mobile?{peds:16,people:['midnight','marina'],outfits:2,cars:2,slot:256,draw:42,shops:10}:{peds:60,people:['boulevard','harbor','riviera','garden'],outfits:2,cars:6,slot:512,draw:78,shops:22};
   const group=new T.Group();group.name='Nu Apple life';scene.add(group);group.visible=false;
   const noHit=o=>{o.userData.noHit=true;o.raycast=()=>{};o.castShadow=false;o.receiveShadow=false;o.frustumCulled=false;o.matrixAutoUpdate=false;o.updateMatrix();};
@@ -394,7 +396,7 @@ vec3 nuVat(float f){int i=int(aAnim.x+f)*uN+int(aVid);return texelFetch(uVat,ive
    const per=Math.ceil(CFG.peds/(CFG.people.length*CFG.outfits));
    for(const id of CFG.people){try{kinds.push(...await bakePerson(id,per));}catch(e){console.warn('Nu Apple: person '+id+' unavailable',e);}}
    for(let i=0;i<CFG.peds&&kinds.length;i++){const k=kinds[i%kinds.length];if(k.list.length>=per)continue;const p={kind:k,voice:k.female?'f':'m'};spawnPed(p);k.list.push(p);peds.push(p);}
-   try{await buildCars();for(let i=0;i<CFG.cars;i++){const c={i};if(spawnCar(c,false))cars.push(c);}}catch(e){console.warn('Nu Apple: cars unavailable',e);}
+   if(carsOn())try{await buildCars();for(let i=0;i<CFG.cars;i++){const c={i};if(spawnCar(c,false))cars.push(c);}}catch(e){console.warn('Nu Apple: cars unavailable',e);}
    if(renderer?.compileAsync){group.visible=true;try{await renderer.compileAsync(group,camera,scene);}catch{}}
    built=true;
   }
@@ -438,7 +440,7 @@ vec3 nuVat(float f){int i=int(aAnim.x+f)*uN+int(aVid);return texelFetch(uVat,ive
   // The player's shots (combat.js through the page's shotHook): a ray against each person's upright capsule.
   function shotHook(o,d,maxDist,meta={}){
    if(!built||!group.visible)return null;let best=null,bt=maxDist;const a=d.x*d.x+d.z*d.z;if(a<1e-8)return null;
-   for(const p of peds){if(p.state==='dead')continue;const ox=o.x-p.x,oz=o.z-p.z;if(Math.abs(ox)>bt+1&&Math.abs(oz)>bt+1)continue;
+   const NR=+nearRadius()||0,cp=camera.position;for(const p of peds){if(p.state==='dead')continue;if(NR&&(p.x-cp.x)**2+(p.z-cp.z)**2<NR*NR)continue;const ox=o.x-p.x,oz=o.z-p.z;if(Math.abs(ox)>bt+1&&Math.abs(oz)>bt+1)continue;
     const b=ox*d.x+oz*d.z,c=ox*ox+oz*oz-.08,disc=b*b-a*c;if(disc<0)continue;const t=(-b-Math.sqrt(disc))/a;if(t<0||t>bt)continue;
     const y=o.y+d.y*t;if(y<p.y-.05||y>p.y+1.8*p.scale)continue;bt=t;best={p,t,y};}
    if(!best)return null;const {p,t,y}=best,head=y>p.y+1.5*p.scale,dl=Math.sqrt(a);
@@ -548,9 +550,9 @@ vec3 nuVat(float f){int i=int(aAnim.x+f)*uN+int(aVid);return texelFetch(uVat,ive
   }
   const glowCol=new T.Color();
   function draw(cam){
-   camera.getWorldDirection(dirV);const ut=(performance.now()/1000)%1000,R=CFG.draw,fwdX=dirV.x,fwdZ=dirV.z;
+   camera.getWorldDirection(dirV);const ut=(performance.now()/1000)%1000,R=CFG.draw,fwdX=dirV.x,fwdZ=dirV.z,NR=+nearRadius()||0,NR2=NR*NR;
    for(const k of kinds){k.u.uTime.value=ut;let n=0;const A=k.aAnim.array,L=k.aLight.array;
-    for(const p of k.list){const dx=p.x-cam.x,dz=p.z-cam.z,d2=dx*dx+dz*dz;if(d2>R*R)continue;if(d2>36&&dx*fwdX+dz*fwdZ<-.35*Math.sqrt(d2))continue;
+    for(const p of k.list){const dx=p.x-cam.x,dz=p.z-cam.z,d2=dx*dx+dz*dz;if(d2>R*R||d2<NR2)continue;if(d2>36&&dx*fwdX+dz*fwdZ<-.35*Math.sqrt(d2))continue;
      lightAt(p,p.x,p.y+1.1,p.z,LIGHT_K);
      qq.setFromAxisAngle(up,p.yaw);vs.set(p.scale,p.scale,p.scale);m4.compose(vp.set(p.x,p.y-(p.sink||0),p.z),qq,vs);k.mesh.setMatrixAt(n,m4);
      A[n*4]=p.start;A[n*4+1]=p.len;A[n*4+2]=p.rate;A[n*4+3]=p.phase;L[n*3]=p.light[0];L[n*3+1]=p.light[1];L[n*3+2]=p.light[2];

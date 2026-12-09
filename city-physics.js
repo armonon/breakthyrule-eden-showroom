@@ -24,6 +24,7 @@ window.createCityPhysics=function(T,o={}){
  const G_CAR=grp(CAR,GROUND|STATIC|CAR|PLAYER|DEBRIS),G_PLAYER=grp(PLAYER,GROUND|STATIC|BOUND|CAR|DEBRIS),G_DEBRIS=grp(DEBRIS,GROUND|STATIC|CAR|PLAYER|DEBRIS);
  const G_EDGE=grp(BOUND,CAR|PLAYER|DEBRIS);
  const G_WHEELS=grp(PLAYER,GROUND|STATIC);// what the tyres stand on
+ const G_FLYER=grp(DEBRIS,GROUND|STATIC);// a person in the air meets walls and the ground, not the car that threw them
  let R=null,world=null,ready=false,failed=false,acc=0,alpha=1,stepMs=0,wallSig='',wallCols=[],steps=0;
  const owners=new Map(),cars=new Set(),debris=new Set(),bounds=new Set();// bounds: the invisible drive limits
  const clamp=(v,a,b)=>v<a?a:v>b?b:v,rand=(a,b)=>a+Math.random()*(b-a);
@@ -221,6 +222,7 @@ window.createCityPhysics=function(T,o={}){
     if(t.y<groundAt(t.x,t.z)-3||t.x<AREA.x0||t.x>AREA.x1||t.z<AREA.z0||t.z>AREA.z1){dropDebris(d);d.obj.visible=false;continue;}
     const sp=Math.hypot(v.x,v.y,v.z);if(sp>16)d.body.setLinvel({x:v.x*16/sp,y:v.y*16/sp,z:v.z*16/sp},true);d.still=v.x*v.x+v.y*v.y+v.z*v.z<.06&&w.x*w.x+w.y*w.y+w.z*w.z<.2?(d.still||0)+dt:0;if(d.still>.8)d.body.sleep();}// a part rocking on an edge: let it rest
    va.lerpVectors(d.pp,d.cp,alpha);qa.slerpQuaternions(d.pq,d.cq,alpha);d.obj.position.copy(va);d.obj.quaternion.copy(qa);}
+  readFlyers(dt);
   stepMs=stepMs*.9+(performance.now()-t0)*.1;
  }
  function recover(c){const b=c.ph.body,t=b.translation();const y=groundAt(t.x,t.z)+.6;qa.setFromAxisAngle(UP,c.yaw);
@@ -242,6 +244,29 @@ window.createCityPhysics=function(T,o={}){
   for(const d of debris){const t=d.body.translation();kick(d.body,d.body.mass(),t.x,t.y,t.z,false);}
  }
 
+ /* ------------------------------------------------------------ people knocked flying */
+ // A person thrown by a car or a blast flies as a capsule: walls stop them and the ground rolls them, then city-life
+ // takes them back where they came to rest (down, or dead).
+ const flyers=new Set(),eu=new T.Euler();
+ function fling(p,f){
+  if(!ready)return null;const y=groundAt(p.x,p.z)+Math.max(0,p.y||0)+.9;qa.setFromEuler(eu.set(0,p.yaw||0,0));
+  const hv=Math.hypot(f.vx,f.vz)||1,tum=f.tumble||4;
+  const body=world.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(p.x,y,p.z).setRotation({x:qa.x,y:qa.y,z:qa.z,w:qa.w}).setLinvel(f.vx,f.vy,f.vz)
+   .setAngvel({x:f.vz/hv*tum,y:f.spin||0,z:-f.vx/hv*tum}).setLinearDamping(.05).setAngularDamping(.8).setCcdEnabled(true));
+  const col=world.createCollider(R.ColliderDesc.capsule(.55,.25).setMass(70).setFriction(.9).setRestitution(.15).setCollisionGroups(G_FLYER),body);
+  const h={p,body,col,age:0,done:false};flyers.add(h);return h;
+ }
+ function release(h){if(!h||!flyers.has(h))return;flyers.delete(h);world.removeRigidBody(h.body);}
+ function readFlyers(dt){
+  for(const h of flyers){if(h.done)continue;h.age+=dt;const b=h.body,t=b.translation(),r=b.rotation(),v=b.linvel(),p=h.p;
+   if(t.x<AREA.x0||t.x>AREA.x1||t.z<AREA.z0||t.z>AREA.z1||t.y<groundAt(t.x,t.z)-3){h.done=true;continue;}
+   const sp=Math.hypot(v.x,v.y,v.z);if(sp>30)b.setLinvel({x:v.x*30/sp,y:v.y*30/sp,z:v.z*30/sp},true);
+   qa.set(r.x,r.y,r.z,r.w);const fw=va.set(0,0,1).applyQuaternion(qa),up=vb.set(0,1,0).applyQuaternion(qa);
+   p.x=t.x;p.z=t.z;p.y=Math.max(0,t.y-groundAt(t.x,t.z)-.9);
+   const yaw=Math.atan2(fw.x,fw.z);p.yaw=yaw;p.pitch=Math.atan2(up.x*Math.sin(yaw)+up.z*Math.cos(yaw),up.y);
+   if((h.age>.5&&sp<.9)||h.age>5||b.isSleeping())h.done=true;}
+ }
+
  load();
  return {
   get ready(){return ready;},get failed(){return failed;},
@@ -251,7 +276,7 @@ window.createCityPhysics=function(T,o={}){
   resting:c=>!!(c.ph?.dyn&&c.ph.body.isSleeping()&&(c.ph.up??1)>.92),
   slow(c,k){if(!c.ph?.dyn)return;const b=c.ph.body,v=b.linvel();b.setLinvel({x:v.x*k,y:v.y,z:v.z*k},true);},
   place(c,x,z,yaw){if(!c.ph?.dyn)return false;qa.setFromAxisAngle(UP,yaw);const y=groundAt(x,z)+.05;c.ph.body.setTranslation({x,y,z},true);c.ph.body.setRotation({x:qa.x,y:qa.y,z:qa.z,w:qa.w},true);c.ph.body.setLinvel({x:0,y:0,z:0},true);c.ph.body.setAngvel({x:0,y:0,z:0},true);c.ph.cp.set(x,y,z);c.ph.pp.copy(c.ph.cp);c.ph.cq.copy(qa);c.ph.pq.copy(qa);return true;},// debug and tests
-  step,blast,debris:addDebris,dropDebris,
+  step,blast,debris:addDebris,dropDebris,fling,release,
   inspect:()=>({ready,failed,bodies:world?world.bodies.len():0,colliders:world?world.colliders.len():0,cars:cars.size,dynamic:[...cars].filter(c=>c.ph.dyn).length,awake:[...cars].filter(c=>c.ph.dyn&&!c.ph.body.isSleeping()).length,debris:debris.size,debrisAwake:[...debris].filter(d=>!d.body.isSleeping()).length,steps,ms:+stepMs.toFixed(2)}),
   get world(){return world;},get R(){return R;}
  };

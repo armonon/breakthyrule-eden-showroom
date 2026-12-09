@@ -569,6 +569,7 @@ function nuAppleUpdate(t,dt){
   nuApple=window.createNuAppleLife({T,scene,camera,district:garden.district,layout:window.nightLayout,mobile:mobileDevice,renderer,
    ground:(x,z)=>groundHeight(nuAppleGround.set(x,0,z)),covers:(x,z)=>!!(garden.worldProps?.covers?.(x,z,.3)||garden.castle?.covers?.(x,z,1)),
    bots:()=>battle?.active?.()?battle._debug?.bots:null,active:()=>worlds?.world()==='beyond'&&!pockets?.inside(camera.position),armed:()=>combat?.armed?.()?(combat.ads?.()>.5?2:1):0,
+   nearRadius:()=>garden.city?(mobileDevice?22:35):0,carsOn:()=>!garden.city,/* city-life.js draws the near people and the traffic */
    onBystander:({fine,heat})=>{const f=window.EdenWallet?.format?.(fine)||'$'+fine;battle?.announce?.(heat>=3?'NU APPLE REMEMBERS · −'+f:'A BYSTANDER · −'+f);}});window.nuAppleLife=nuApple;}
  // A fault in the city layer must never stop the game's frame: it switches itself off instead.
  try{nuApple.update(t,dt);}catch(e){console.warn('Nu Apple life stopped.',e);nuApple.group.visible=false;nuApple.update=()=>{};nuApple.shotHook=()=>null;}

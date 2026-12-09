@@ -451,7 +451,7 @@ window.createCityLife=function(T,parent,o={}){
   if(p.spot){p.mode='protest';p.wantGoal=false;}
   setColors(p);people.push(p);return p;
  }
- function freePerson(p){nav?.drop(p);dropBody(p);hide(p);slots.push(p.slot);if(p.sign>=0)SIGNS[p.sign].free.push(p.signSlot);const i=people.indexOf(p);if(i>=0)people.splice(i,1);}
+ function freePerson(p){if(p.flyH){phys?.release?.(p.flyH);p.flyH=null;}nav?.drop(p);dropBody(p);hide(p);slots.push(p.slot);if(p.sign>=0)SIGNS[p.sign].free.push(p.signSlot);const i=people.indexOf(p);if(i>=0)people.splice(i,1);}
  const ZERO=new T.Matrix4().makeScale(0,0,0);
  let partList=null;
  function hide(p){for(const [k,[,n]] of (partList??=Object.entries(PART)))for(let s=0;s<n;s++)meshes[k].setMatrixAt(p.slot*n+s,ZERO);if(p.sign>=0)SIGNS[p.sign].mesh.setMatrixAt(p.signSlot,ZERO);}
@@ -611,7 +611,11 @@ window.createCityLife=function(T,parent,o={}){
  }
  function stepPerson(p,dt){
   // flying from a car or a blast: arc, tumble, land
-  if(p.fly){const f=p.fly;f.vy-=dt*14;p.x+=f.vx*dt;p.z+=f.vz*dt;p.y+=f.vy*dt;p.yaw+=f.spin*dt;p.pitch+=f.tumble*dt;
+  if(p.fly){const f=p.fly;
+   // with Rapier the flight is a real body (city-physics.js); it hands back here once they come to rest
+   if(phys?.ready&&f.ph===undefined){if(p.flyH)phys.release(p.flyH);p.flyH=f.ph=phys.fling(p,f);}
+   if(f.ph){if(!f.ph.done)return;phys.release(f.ph);p.flyH=null;f.ph=false;p.y=0;f.vx=f.vz=0;f.vy=-.1;p.x=clamp(p.x,GX0+1,GX0+GW-1);p.z=clamp(p.z,GZ0+1,GZ0+GH-1.5);}// land inside the walking grid
+   f.vy-=dt*14;p.x+=f.vx*dt;p.z+=f.vz*dt;p.y+=f.vy*dt;p.yaw+=f.spin*dt;p.pitch+=f.tumble*dt;
    const ci=cellOf(p.x,p.z);if(ci>=0&&cells[ci]===0){p.x-=f.vx*dt*1.2;p.z-=f.vz*dt*1.2;f.vx*=-.3;f.vz*=-.3;}
    if(p.y<=0&&f.vy<0){p.y=0;if(Math.hypot(f.vx,f.vz)>2.5&&Math.abs(f.vy)>3){f.vy=-f.vy*.25;f.vx*=.5;f.vz*=.5;f.tumble*=.4;sfx('body-fall',new T.Vector3(p.x,0,p.z),.4);}
     else{p.fly=null;const flat=Math.round(p.pitch/Math.PI);p.pitch=0;p.lieSide=Math.abs(flat)%2?1:-1;
