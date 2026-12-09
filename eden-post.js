@@ -5,6 +5,8 @@
 // targets): it then holds exactly what the canvas used to show, including garden.js's sky and water shaders, which
 // write display-referred colour directly (clamped here, as the canvas used to clip it: the sky's sun disc is ~3x white).
 window.createEdenPost=function(T,renderer,scene,camera,{enabled=true}={}){
+ // Opt-in WebGPURenderer (docs/WEBGPU-PORT.md): its own chain on three's RenderPipeline, same API.
+ if(renderer.isEdenWebGPU&&window.createEdenPostWebGPU)return window.createEdenPostWebGPU(renderer,scene,camera,{enabled});
  let disposed=false;
  const settings={enabled,ao:.8,aoRadius:.7,aoIntensity:4.5,bloom:.26,bloomThreshold:.9,warmth:.025,saturation:1.06,vignette:.22,flare:.8,rays:.7,glare:.9,contrast:.12,split:.035,taa:true,taaFeedback:.88,sharpen:.6,grain:.028,lut:1,
   // realism (each costs nothing when 0): auto-exposure, distance haze, cloud shadows, wet ground at night, depth of field, motion blur

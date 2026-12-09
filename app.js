@@ -240,7 +240,10 @@ if(recoveringGL&&mobileDevice)renderProfile.max=Math.min(renderProfile.max,.75);
 // Layout reads belong to resize observers, not to every projected HUD label.
 const viewport={width:stage.clientWidth,height:stage.clientHeight};let shelfWidth=160;
 new ResizeObserver(entries=>{const entry=entries[0];if(entry.contentRect.width>0)shelfWidth=entry.contentRect.width;}).observe($('shelf-actions'));
-try{renderer=new T.WebGLRenderer({alpha:true,antialias:renderProfile.antialias,powerPreference:'high-performance'});}catch{fallback();return;}
+// Opt-in WebGPU path (renderer-select.js, docs/WEBGPU-PORT.md): only when the WebGPU three.js bundle was loaded.
+const webgpu=!!(window.THREE_WEBGPU_BUNDLE&&T.WebGPURenderer);
+if(webgpu){try{renderer=new T.WebGPURenderer({alpha:true,antialias:renderProfile.antialias,powerPreference:'high-performance',forceWebGL:window.edenRendererChoice==='webgpu-gl'});await renderer.init();window.edenAdaptWebGPURenderer?.(renderer);window.edenWebGPU={backend:renderer.backend?.isWebGPUBackend?'webgpu':'webgl2'};console.info('Eden renderer: WebGPURenderer, '+window.edenWebGPU.backend+' backend');}catch(error){console.error('WebGPU renderer failed',error);fallback();return;}}
+else try{renderer=new T.WebGLRenderer({alpha:true,antialias:renderProfile.antialias,powerPreference:'high-performance'});}catch{fallback();return;}
 // Shader error checks read each program's log, which waits for compilation to finish there and then (seconds of
 // freeze entering a world, and a hitch each time a new material appears). ?debug turns them back on.
 renderer.debug.checkShaderErrors=/[?&]debug\b/.test(location.search);

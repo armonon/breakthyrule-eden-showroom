@@ -113,8 +113,10 @@ window.createEdenPhotoreal=function(T,{renderer,scene,camera,garden,lighting,pos
   garden.stones.visible=!ready;scanned.visible=ready;garden.setDenseGrass(full);garden.flora.setPhotoTrees(full);renderer.shadowMap.needsUpdate=true;
   scene.fog.density=ready?.0075:original.fog;scene.fog.color.copy(original.fogColor);if(ready)scene.fog.color.set(0xb9cbd6);
   const water=garden.pond.water;
-  water.material=ready?waterMaterial:original.water;
-  water.onBeforeRender=ready?(r,s,cam)=>renderReflection(r,cam):T.Object3D.prototype.onBeforeRender;
+  // WebGPU path (docs/WEBGPU-PORT.md): no planar reflection yet (a render inside a render), the pond keeps its own water.
+  const reflect=ready&&!renderer.isEdenWebGPU;
+  water.material=reflect?waterMaterial:original.water;
+  water.onBeforeRender=reflect?(r,s,cam)=>renderReflection(r,cam):T.Object3D.prototype.onBeforeRender;
   garden.pond.lilies.visible=!ready;
   requestDraw();
  }

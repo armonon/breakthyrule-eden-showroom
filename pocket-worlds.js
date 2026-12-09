@@ -4,6 +4,7 @@
 // plane at the threshold), and crossing the threshold moves the player by that offset.
 // A place is laid out in its doorway's frame: origin at the centre of the threshold on the floor, +x pointing in.
 window.createPocketWorlds=function createPocketWorlds(T,scene,renderer,camera){
+ const webgpu=!!renderer.isEdenWebGPU; // opt-in WebGPURenderer (docs/WEBGPU-PORT.md)
  camera.layers.enable(2); // doorways are drawn by the player's camera only, never by the cameras behind them
 
  // Unlit white: each face gets a fixed shade, walls darken where they meet the floor, everything dissolves into white
@@ -97,9 +98,12 @@ window.createPocketWorlds=function createPocketWorlds(T,scene,renderer,camera){
   // The portal already contains display-referred colour. An 8-bit target is
   // sufficient; resolution follows the doorway's screen coverage.
   const target=new T.WebGLRenderTarget(1,1,{type:T.UnsignedByteType,samples:compact?0:2});
-  target.texture.colorSpace=T.SRGBColorSpace;target.isXRRenderTarget=true; // tone-mapped and encoded exactly like the canvas
+  // WebGPU path (docs/WEBGPU-PORT.md): the target holds linear colour and the doorway (TSL: the target at the
+  // fragment's screen position) is tone-mapped with the rest of the frame.
+  if(webgpu){target.texture.type=T.HalfFloatType;}else{target.texture.colorSpace=T.SRGBColorSpace;target.isXRRenderTarget=true;} // tone-mapped and encoded exactly like the canvas
   const material=new T.ShaderMaterial({toneMapped:false,fog:false,uniforms:{map:{value:target.texture},resolution:{value:size}},
    vertexShader:'void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:view});
+  if(webgpu)material.edenNodeMaterial=(W,L)=>{const m=new W.MeshBasicNodeMaterial({fog:false});m.colorNode=L.texture(target.texture,L.screenUV);return m;};
   const opening=new T.PlaneGeometry(width+.06,height+.06);
   function doorway(group,facing){
    const mesh=new T.Mesh(opening,material);mesh.position.set(0,height/2,0);mesh.rotation.y=facing*Math.PI/2;mesh.layers.set(2);
