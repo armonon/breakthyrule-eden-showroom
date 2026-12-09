@@ -17,7 +17,7 @@
   want = String(want).toLowerCase();
   if (want !== 'webgpu' && want !== 'webgpu-gl') { window.edenRendererChoice = 'webgl'; return; }
   window.edenRendererChoice = want;
-  const bundle = '/assets/three.webgpu.min.js?v=a6cc298596c24be7';
+  const bundle = '/assets/three.webgpu.min.js?v=687b948361572d17';
   // The parser runs a microtask checkpoint before it prepares each <script> it inserts, so this observer swaps the
   // three.js tag's src before the browser decides what to fetch and run (load order of the deferred scripts kept).
   const swap = node => { if (node.tagName === 'SCRIPT' && /\/assets\/three\.min\.js(\?|$)/.test(node.getAttribute('src') || '')) { node.setAttribute('src', bundle); return true; } return false; };

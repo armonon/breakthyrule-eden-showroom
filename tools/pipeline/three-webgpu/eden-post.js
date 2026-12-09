@@ -16,7 +16,7 @@ export function createEdenPostWebGPU(W, renderer, scene, camera, { enabled = tru
   const scenePass = pass(scene, camera, { samples: 4 });
   const color = scenePass.getTextureNode('output');
   // The WebGL chain thresholds display-referred colour at .9; here the input is linear HDR before AgX at exposure 1.5.
-  const bloomPass = bloom(color, settings.bloom * 2.2, .45, 1.1);
+  const bloomPass = bloom(color, settings.bloom, .45, 1.4);
   const u = { warmth: uniform(settings.warmth), saturation: uniform(settings.saturation), contrast: uniform(settings.contrast), vignette: uniform(settings.vignette), bloomOn: uniform(1) };
   let c = color.rgb.add(bloomPass.rgb.mul(u.bloomOn));
   const luma = dot(c, vec3(.2126, .7152, .0722));
@@ -30,7 +30,7 @@ export function createEdenPostWebGPU(W, renderer, scene, camera, { enabled = tru
   material.fragmentNode = vec4(c, color.a); material.depthTest = false; material.depthWrite = false;
   const quad = new W.QuadMesh(material);
   function apply() {
-    bloomPass.strength.value = settings.bloom * 2.2; u.bloomOn.value = settings.bloom > 0 ? 1 : 0;
+    bloomPass.strength.value = settings.bloom; u.bloomOn.value = settings.bloom > 0 ? 1 : 0;
     u.warmth.value = settings.warmth; u.saturation.value = settings.saturation; u.contrast.value = settings.contrast; u.vignette.value = settings.vignette;
   }
   apply();
@@ -52,7 +52,9 @@ export function createEdenPostWebGPU(W, renderer, scene, camera, { enabled = tru
     // Development aid: average ms per frame for n full renders, GPU-finished (async: WebGPU has no glFinish).
     async bench(n = 60) {
       const done = () => renderer.backend?.device ? renderer.backend.device.queue.onSubmittedWorkDone() : (renderer.backend?.gl?.finish(), Promise.resolve());
-      render(); await done(); const t0 = performance.now(); for (let i = 0; i < n; i++) render(); await done(); return +((performance.now() - t0) / n).toFixed(2);
+      // passes re-render once per frame id, which only the renderer's own rAF advances: step it per render here
+      const frame = () => { renderer._nodes?.nodeFrame?.update(); render(); };
+      frame(); await done(); const t0 = performance.now(); for (let i = 0; i < n; i++) frame(); await done(); return +((performance.now() - t0) / n).toFixed(2);
     },
     profile() { render(); return { calls: renderer.info.render.calls, ktris: Math.round(renderer.info.render.triangles / 1e3), rows: [] }; },
     debug() {}
