@@ -25,7 +25,7 @@ window.createCityPhysics=function(T,o={}){
  const G_EDGE=grp(BOUND,CAR|PLAYER|DEBRIS);
  const G_WHEELS=grp(PLAYER,GROUND|STATIC);// what the tyres stand on
  let R=null,world=null,ready=false,failed=false,acc=0,alpha=1,stepMs=0,wallSig='',wallCols=[],steps=0;
- const owners=new Map(),cars=new Set(),debris=new Set();
+ const owners=new Map(),cars=new Set(),debris=new Set(),bounds=new Set();// bounds: the invisible drive limits
  const clamp=(v,a,b)=>v<a?a:v>b?b:v,rand=(a,b)=>a+Math.random()*(b-a);
  const qa=new T.Quaternion(),qb=new T.Quaternion(),va=new T.Vector3(),vb=new T.Vector3(),vc=new T.Vector3(),UP=new T.Vector3(0,1,0);
 
@@ -54,7 +54,7 @@ window.createCityPhysics=function(T,o={}){
    for(let j=0;j<=nx;j++)for(let i=0;i<=nz;i++)h[i+j*(nz+1)]=groundAt(AREA.x0+j*step,AREA.z0+i*step);
    world.createCollider(R.ColliderDesc.heightfield(nz,nx,h,{x:nx*step,y:1,z:nz*step}).setTranslation(AREA.x0+nx*step/2,0,AREA.z0+nz*step/2).setCollisionGroups(G_GROUND).setFriction(1),ground);}
   const fixed=world.createRigidBody(R.RigidBodyDesc.fixed());
-  const box=(x,z,hw,hd,top,group=G_STATIC,bottom=null)=>{const y0=bottom??groundAt(x,z)-.5;return world.createCollider(R.ColliderDesc.cuboid(hw,(top-y0)/2,hd).setTranslation(x,(top+y0)/2,z).setCollisionGroups(group).setFriction(.25).setRestitution(.1),fixed);};
+  const box=(x,z,hw,hd,top,group=G_STATIC,bottom=null)=>{const y0=bottom??groundAt(x,z)-.5;const col=world.createCollider(R.ColliderDesc.cuboid(hw,(top-y0)/2,hd).setTranslation(x,(top+y0)/2,z).setCollisionGroups(group).setFriction(.25).setRestitution(.1),fixed);if(group!==G_STATIC)bounds.add(col.handle);return col;};
   const near=(x,z,m=0)=>x>AREA.x0-m&&x<AREA.x1+m&&z>AREA.z0-m&&z<AREA.z1+m;
   // props from the asset workshop (ground ones; boxes and round ones), lamp posts and signal poles
   for(const p of props()){if(!(p.p[1]<.1)||!near(p.p[0],p.p[2],2))continue;const top=groundAt(p.p[0],p.p[2])+Math.max(.8,p.s[1]);
@@ -229,9 +229,9 @@ window.createCityPhysics=function(T,o={}){
  // a sudden change of a dynamic car's speed along the ground is a crash: tell city-life who it hit and how hard
  function impacts(){
   for(const c of cars){const ph=c.ph;if(!ph.dyn||ph.body.isSleeping())continue;const lv=ph.body.linvel(),dv=Math.hypot(lv.x-ph.pre.x,lv.z-ph.pre.z);
-   if(dv<2.5)continue;let other=null;
-   for(const col of [ph.col,ph.low])if(!other)world.contactPairsWith(col,c2=>{if(other)return;const oc=owners.get(c2.handle);if(oc&&oc!==c)world.contactPair(col,c2,m=>{if(m.numContacts()>0)other=oc;});});
-   onImpact(c,other,dv);}
+   if(dv<2.5)continue;let other=null,edge=false;
+   for(const col of [ph.col,ph.low])if(!other)world.contactPairsWith(col,c2=>{if(other)return;const oc=owners.get(c2.handle);if(bounds.has(c2.handle))edge=true;else if(oc&&oc!==c)world.contactPair(col,c2,m=>{if(m.numContacts()>0)other=oc;});});
+   onImpact(c,other,dv,edge);}// edge: it met an invisible drive limit, not something you can see
  }
  // an explosion: everything dynamic within reach is thrown out and up, and spun
  function blast(x,z,radius,power=1){

@@ -833,9 +833,9 @@ window.createCityLife=function(T,parent,o={}){
  function physCar(c,dt){// a car Rapier carries that nobody drives: it parks where it comes to rest, and a shove unparks it
   if(!c.wreck){if(c.mode==='loose'&&phys.resting(c))park(c,c.x,c.z,c.yaw);else if(c.mode==='parked'&&c.solid&&Math.hypot(c.x-c.solid[0],c.z-c.solid[1])>.5)loosen(c);}
   placeCar(c,dt);}
- function physImpact(c,o,dv){// Rapier saw a car's speed change all at once: a crash, against o (a car) or a wall (null)
+ function physImpact(c,o,dv,edge){// Rapier saw a car's speed change all at once: a crash, against o (a car) or a wall (null)
   if(dv>3&&now-crashT>.35&&(c===car||o===car)){crashT=now;sfx('metal-clang',new T.Vector3(c.x,.8,c.z),Math.min(.8,.25+dv/40));}
-  if(dv>8)crash(c,(dv-8)*4);
+  if(dv>8&&!(edge&&!o))crash(c,(dv-8)*4);// the invisible edge of the map stops you without wrecking you
   if(!o)return;
   if(c===car){o.blame=true;if(o.cop&&!o.wreck&&dv>5)heat+=.4;}else if(o===car)c.blame=true;
   if(phys.owns(o))return;// a car physics carries reports its own share
