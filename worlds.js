@@ -123,7 +123,7 @@
     // while the opaque loading card covers the world. Live frames reuse the GPU resources.
     // The first-person weapons too, without blocking, before the priming draw below asks for them.
     {const view=root.breakThyRuleShowroom?.combat()?.primeViewAsync?.();if(view)await Promise.race([view,new Promise(r=>setTimeout(r,8000))]);}
-    renderer.shadowMap.needsUpdate=true;renderer.render(scene,camera);root.breakThyRuleShowroom?.combat()?.primeView?.();renderer.getContext().finish();primed=true;
+    renderer.shadowMap.needsUpdate=true;renderer.render(scene,camera);root.breakThyRuleShowroom?.combat()?.primeView?.();renderer.getContext().finish?.();primed=true;
    }catch(e){console.warn('World warm-up failed; live rendering will retry.',e);}finally{renderer.setRenderTarget(target);for(const [o,v,f,cast]of changed){o.visible=v;o.frustumCulled=f;o.castShadow=cast;}window.edenBaked?.refreshShadows();root.breakThyRuleShowroom?.battle()?.refreshShadows?.();renderer.shadowMap.needsUpdate=true;}
   }
 
