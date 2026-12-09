@@ -41,7 +41,17 @@ window.edenStyleList=[
  {id:'droste',label:'DROSTE',group:'trippy',note:'The picture inside itself, forever, spiralling inwards.'},
  {id:'fracture',label:'FRACTURE',group:'trippy',note:'A shattered mirror: every shard sees the world a little differently.'},
  {id:'fold',label:'FOLD',group:'trippy',note:'The ground folds up over your head and becomes the sky.'},
- {id:'acid',label:'ACID',group:'trippy',note:'Brightness and distance turned into rainbow bands that never stop flowing.'}
+ {id:'acid',label:'ACID',group:'trippy',note:'Brightness and distance turned into rainbow bands that never stop flowing.'},
+ {id:'warp',label:'WARP',group:'trippy',note:'Light speed: everything streaks out from the centre in shifting colour.'},
+ {id:'drip',label:'DRIP',group:'trippy',note:'The world melts and runs down the screen like wet paint.'},
+ {id:'opart',label:'OP ART',group:'trippy',note:'Black and white rings that ripple; the world shows through the interference.'},
+ {id:'multiverse',label:'MULTIVERSE',group:'trippy',note:'A wall of mirrored copies of the world, each a different colour.'},
+ {id:'tunnel',label:'TUNNEL',group:'trippy',note:'The picture wrapped round an endless tunnel you fall down.'},
+ {id:'plasma',label:'PLASMA',group:'trippy',note:'Lava-lamp light pours over everything.'},
+ {id:'echo',label:'ECHO',group:'trippy',note:'Move and the colours lag behind: red now, green and blue a moment late.'},
+ {id:'fractal',label:'FRACTAL',group:'trippy',note:'The world folded through a drifting Julia set, endlessly.'},
+ {id:'twirl',label:'TWIRL',group:'trippy',note:'The middle of the picture winds up into a spiral and unwinds again.'},
+ {id:'astral',label:'ASTRAL',group:'trippy',note:'The dark and the sky open onto a drifting nebula; the world glows at its edges.'}
 ];
 window.createEdenStyles=function(T){
  const index=id=>Math.max(0,window.edenStyleList.findIndex(s=>s.id===id));
@@ -291,12 +301,56 @@ window.createEdenStyles=function(T){
   }else if(s==36){
    // ACID: hue from brightness and distance, flowing, at full colour; thin black lines where the picture breaks.
    float d=lin(uv);float hh=fract(pow(l,.7)*2.2+log2(d)*.35-time*.12);c=hsv(hh,.9,.25+.8*pow(l,.6));c=mix(c,c*.1,depthEdge(uv,1.2*px)*.8);
+  }else if(s==37){
+   // WARP: samples pulled in along the line to the centre, each one a little further round the hue wheel, the stretch surging and easing.
+   vec2 q=uv-.5;float k=.12+.1*sin(time*.5);vec3 acc=vec3(0.);for(int i=0;i<12;i++){float t=float(i)/12.;acc+=hueRot(tex(.5+q*(1.-t*k)),t*1.2+time*.3);}c=acc/12.;
+   c=clamp(mix(vec3(luma(c)),c,1.5),0.,1.)*(1.+.3*length(q));
+  }else if(s==38){
+   // DRIP: last frame pulled down a few pixels (more in some columns than others) and kept over most of this one, so colour runs.
+   float col=floor(gl_FragCoord.x/(6.*px)),sp=(1.+4.*vnoise(vec2(col*.37,time*.4)))*px;vec3 p=texture2D(tPrev,uv+vec2(0.,sp*texel.y)).rgb;
+   c=clamp(mix(vec3(luma(c)),c,1.3),0.,1.);c=fresh>.5?c:mix(c,max(p,c*.7),.86);
+  }else if(s==39){
+   // OP ART: two sets of rings, one moving, their phase bent by brightness and distance; the interference draws the world in black and white.
+   vec2 q=(uv-.5)*vec2(aspect,1.),q2=q-vec2(.25*sin(time*.21),.15*cos(time*.17));float d=lin(uv);
+   float ph=length(q)*90.-time*1.5+pow(l,.7)*14.+log2(d)*2.,ph2=length(q2)*84.+time;float v=step(0.,sin(ph))+step(0.,sin(ph2));
+   c=mix(vec3(.04),vec3(.96),mod(v,2.));c=mix(c,c*.6+tex(uv)*.6,.35);
+  }else if(s==40){
+   // MULTIVERSE: the picture tiled (mirrored where tiles meet) at a slowly breathing scale, every tile turned to its own hue.
+   float z=2.2+.6*sin(time*.18);vec2 g=(uv-.5)*z+.5;vec2 cell=floor(g);c=hueRot(tex(mirror(g)),cell.x*1.3+cell.y*2.1+time*.2);
+   c*=.92+.08*step(.015,min(fract(g.x),fract(g.y)));
+  }else if(s==41){
+   // TUNNEL: polar coordinates: round the screen is across the picture, distance from the centre is along it; you fall forever.
+   vec2 q=(uv-.5)*vec2(aspect,1.);float r=length(q)+1e-4,a=atan(q.y,q.x);vec2 t=vec2(a/3.14159+time*.03,.35/r+time*.3);
+   c=tex(mirror(t));c=hueRot(c,t.y*.6);c*=smoothstep(.02,.3,r);
+  }else if(s==42){
+   // PLASMA: four drifting sine fields summed into a hue, poured over the scene like lava-lamp light.
+   vec2 p=uv*vec2(aspect,1.)*3.;float v=sin(p.x+time*.7)+sin(p.y*1.3+time*.5)+sin((p.x+p.y)*.8+time*.4)+sin(length(p-1.5)*2.-time*.6);
+   vec3 col=hsv(v*.12+time*.04,.75,1.);c=c*col*1.7+col*.07;
+  }else if(s==43){
+   // ECHO: red is this frame, green and blue lean on the frames before, so anything moving splits into colour.
+   vec3 p=texture2D(tPrev,.5+(uv-.5)*.996).rgb;c=fresh>.5?c:vec3(c.r,mix(c.g,p.g,.8),mix(c.b,p.b,.92));
+  }else if(s==44){
+   // FRACTAL: each pixel's point iterated through a Julia set whose constant drifts; the picture is read where it lands, shaded by how long it took to escape.
+   vec2 z=(uv-.5)*vec2(aspect,1.)*2.4,k=vec2(-.79+.06*sin(time*.11),.16+.06*cos(time*.09));float n=0.;
+   for(int i=0;i<28;i++){z=vec2(z.x*z.x-z.y*z.y,2.*z.x*z.y)+k;if(dot(z,z)>16.)break;n+=1.;}
+   c=tex(mirror(z*.22+.5));c=hueRot(c,n*.25+time*.15)*(.6+.6*n/28.);c=clamp(mix(vec3(luma(c)),c,1.4),0.,1.);
+  }else if(s==45){
+   // TWIRL: the centre of the picture turned further than its edge, winding one way then the other, a faint spiral of hue.
+   vec2 q=(uv-.5)*vec2(aspect,1.);float r=length(q),ang=(1.-smoothstep(0.,.75,r))*3.2*sin(time*.3);q=mat2(cos(ang),-sin(ang),sin(ang),cos(ang))*q;
+   c=tex(mirror(q/vec2(aspect,1.)+.5));c=mix(c,hueRot(c,ang*1.5+sin(atan(q.y,q.x)*5.+log(r+.01)*10.-time*2.)*.6),.55);
+  }else if(s==46){
+   // ASTRAL: where it is dark (or pale distant sky) the scene opens onto a slowly drifting nebula with twinkling stars; every edge of the world glows.
+   float d=lin(uv),sat=max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b));
+   float mask=max(1.-smoothstep(.03,.22,l),smoothstep(25.,60.,d)*(1.-smoothstep(.05,.2,sat))*smoothstep(.45,.8,l));
+   vec2 g=gl_FragCoord.xy/(260.*px)+vec2(time*.01,0.);float n=vnoise(g)*.5+vnoise(g*2.1+3.)*.25+vnoise(g*4.3+7.)*.15+vnoise(g*9.+1.)*.1;
+   vec3 neb=hsv(.6+n*.26+.04*sin(time*.05),.75,pow(n,2.6)*1.5);float st=step(.9965,hash(floor(gl_FragCoord.xy/(2.*px))));neb+=st*(.6+.4*sin(time*3.+hash(floor(gl_FragCoord.xy/(2.*px)))*30.));
+   c=mix(c*1.05,neb,mask)+mix(vec3(.2,.9,1.),vec3(1.,.3,.9),.5+.5*sin(time*.4))*depthEdge(uv,1.3*px)*.5;
   }
   gl_FragColor=vec4(clamp(c,0.,1.),1.);}`});
  const quadCamera=new T.OrthographicCamera(-1,1,1,-1,0,1),quad=new T.Mesh(new T.PlaneGeometry(2,2),material);quad.frustumCulled=false;
  // TRAILS reads its own last frame: two targets taken in turn, then copied to the output.
- const TRAILS=index('trails'),fb=[],copy=new T.ShaderMaterial({depthTest:false,depthWrite:false,toneMapped:false,uniforms:{t:{value:null}},vertexShader:material.vertexShader,fragmentShader:'varying vec2 vUv;uniform sampler2D t;void main(){gl_FragColor=vec4(texture2D(t,vUv).rgb,1.);}'});
- let fbIndex=0,fbValid=false;const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const FEEDBACK=new Set(['trails','drip','echo'].map(index)),fb=[],copy=new T.ShaderMaterial({depthTest:false,depthWrite:false,toneMapped:false,uniforms:{t:{value:null}},vertexShader:material.vertexShader,fragmentShader:'varying vec2 vUv;uniform sampler2D t;void main(){gl_FragColor=vec4(texture2D(t,vUv).rgb,1.);}'});
+ let fbIndex=0,fbValid=false,lastFeedback=-1;const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  return {
   index,
   // src: the finished picture; depth: the scene's depth texture; output: the target to draw into (null for the canvas).
@@ -304,7 +358,7 @@ window.createEdenStyles=function(T){
    const u=material.uniforms,w=src.image?.width||1,h=src.image?.height||1;
    u.tSrc.value=src;u.tDepth.value=depth;u.texel.value.set(1/w,1/h);u.style.value=style;u.time.value=time;u.near.value=camera.near;u.far.value=camera.far;u.px.value=Math.max(1,h/720);u.aspect.value=w/h;
    if(reduced)u.time.value=time*.15;
-   if(style===TRAILS){
+   if(FEEDBACK.has(style)){if(style!==lastFeedback){fbValid=false;lastFeedback=style;}
     for(let i=0;i<2;i++){if(!fb[i])fb[i]=new T.WebGLRenderTarget(w,h,{type:T.HalfFloatType,depthBuffer:false});if(fb[i].width!==w||fb[i].height!==h){fb[i].setSize(w,h);fbValid=false;}}
     u.tPrev.value=fb[fbIndex^1].texture;u.fresh.value=fbValid?0:1;renderer.setRenderTarget(fb[fbIndex]);renderer.render(quad,quadCamera);
     copy.uniforms.t.value=fb[fbIndex].texture;quad.material=copy;renderer.setRenderTarget(output);renderer.render(quad,quadCamera);quad.material=material;fbIndex^=1;fbValid=true;return;}
