@@ -21,7 +21,18 @@ window.edenStyleList=[
  {id:'watercolor',label:'WATERCOLOUR',note:'Washes of colour pooling at their edges on rough paper.'},
  {id:'glass',label:'STAINED GLASS',note:'The world through a church window: bright panes and lead.'},
  {id:'infrared',label:'INFRARED',note:'False-colour film: leaves turn crimson, skies go deep.'},
- {id:'ascii',label:'ASCII',note:'Drawn in text characters.'}
+ {id:'ascii',label:'ASCII',note:'Drawn in text characters.'},
+ {id:'riso',label:'RISO',note:'A two-ink risograph print, pink and blue, slightly off register.'},
+ {id:'gilded',label:'GILDED',note:'Beaten gold leaf on black.'},
+ {id:'manga',label:'MANGA',note:'Black ink and screentone on white paper.'},
+ {id:'mosaic',label:'MOSAIC',note:'Small square tiles set in grout.'},
+ {id:'crt',label:'CRT',note:'An old curved television: phosphor stripes and scan lines.'},
+ {id:'poster',label:'POSTER',note:'A screen-printed poster in four bold inks.'},
+ {id:'underwater',label:'UNDERWATER',note:'Sunk: blue-green water, drifting caustics, everything far fades into the deep.'},
+ {id:'negative',label:'NEGATIVE',note:'A colour film negative on its orange base.'},
+ {id:'glitch',label:'GLITCH',note:'A corrupt signal: blocks of picture slip and split.'},
+ {id:'stitch',label:'CROSS-STITCH',note:'Embroidered in thread on cloth.'},
+ {id:'contour',label:'CONTOUR',note:'A survey map: lines of equal distance from your eye.'}
 ];
 window.createEdenStyles=function(T){
  const index=id=>Math.max(0,window.edenStyleList.findIndex(s=>s.id===id));
@@ -168,6 +179,71 @@ window.createEdenStyles=function(T){
    int n=g<.12?0:g<.22?4096:g<.32?65600:g<.42?332772:g<.52?15255086:g<.62?23385164:g<.72?15252014:g<.82?13199452:11512810;
    vec2 q=mod(gl_FragCoord.xy/(cs*.5),2.)-1.;q.y=-q.y;
    vec3 hue=clamp(t/max(max(t.r,max(t.g,t.b)),.01),0.,1.);c=glyph(n,q*1.15)*hue*(.35+.9*g)+t*.1;
+  }else if(s==18){
+   // RISO: two inks, fluorescent pink and blue, each its own halftone screen and slightly off register, on cream paper.
+   vec3 cp=tex(uv+vec2(1.5,-1.)*texel*px);float lb=luma(c),lp=luma(cp);
+   float ab=smoothstep(.25,.95,(1.-pow(lb,.8))*(.6+.8*(c.b-c.r+.25))),ap=smoothstep(.3,.95,(1.-pow(lp,.8))*(.6+.8*(cp.r-cp.b+.25)));
+   vec2 p1=gl_FragCoord.xy/(5.*px),p2=vec2(p1.x*.966-p1.y*.259,p1.x*.259+p1.y*.966)*1.05;
+   float db=1.-smoothstep(sqrt(ab)*.5-.08,sqrt(ab)*.5+.08,length(fract(p1)-.5)),dp=1.-smoothstep(sqrt(ap)*.5-.08,sqrt(ap)*.5+.08,length(fract(p2)-.5));
+   c=vec3(.97,.94,.88)*mix(vec3(1.),vec3(.0,.42,.78),db*.95)*mix(vec3(1.),vec3(1.,.28,.56),dp*.92);c+=grainN*.05;
+  }else if(s==19){
+   // GILDED: brightness mapped onto gold, black lacquer in the shadows, leaf seams across the gold, edges catching the light.
+   float g=smoothstep(.02,.85,pow(l,.8));
+   c=g<.5?mix(vec3(.03,.02,.01),vec3(.55,.34,.08),g*2.):mix(vec3(.55,.34,.08),vec3(1.,.88,.5),g*2.-1.);
+   vec2 lf=gl_FragCoord.xy/(38.*px);vec2 f=fract(lf+vnoise(lf*3.)*.15);float seam=1.-smoothstep(0.,.03,min(min(f.x,1.-f.x),min(f.y,1.-f.y)));
+   c*=1.-seam*.25*g;c*=.92+.12*vnoise(gl_FragCoord.xy/(6.*px));c+=vec3(1.,.9,.6)*lumEdge(uv,px)*.35*g;
+  }else if(s==20){
+   // MANGA: white paper, solid black shadows, screentone dots for the midtones, black ink outlines.
+   float t=smoothstep(.0,.6,pow(l,.75));vec2 p=gl_FragCoord.xy/(3.6*px);p=vec2(p.x+p.y,p.y-p.x)*.7071;
+   float tone=t<.18?0.:t>.62?1.:step(.5*sqrt(1.-(t-.18)/.44)+.0,length(fract(p)-.5));
+   float e=max(depthEdge(uv,1.3*px),lumEdge(uv,px)*.6);c=vec3(mix(.04,.97,tone*(1.-e)));
+  }else if(s==21){
+   // MOSAIC: tiles in a running bond, each one colour from the scene, bevelled, with grey grout between.
+   float S=10.*px;vec2 g=gl_FragCoord.xy/S;g.x+=step(1.,mod(floor(g.y),2.))*.5;vec2 i=floor(g),f=fract(g);
+   vec2 ctr=(i+.5);ctr.x-=step(1.,mod(i.y,2.))*.5;vec3 t=tex(ctr*S*texel);t=clamp(mix(vec3(luma(t)),t,1.3),0.,1.)*(.9+.2*hash(i));
+   float gap=1.2*px/S,inside=step(gap,f.x)*step(f.x,1.-gap)*step(gap,f.y)*step(f.y,1.-gap);
+   t*=1.+.18*(f.y-.5)-.12*(f.x-.5);c=mix(vec3(.42,.4,.37)*(.9+.1*vnoise(gl_FragCoord.xy)),t,inside);
+  }else if(s==22){
+   // CRT: a bulging screen with rounded corners, red, green and blue phosphor stripes, scan lines, a little glow.
+   vec2 q=uv*2.-1.;q*=1.+vec2(q.y*q.y,q.x*q.x)*vec2(.06,.08);vec2 cu=q*.5+.5;
+   if(cu.x<0.||cu.x>1.||cu.y<0.||cu.y>1.){c=vec3(0.);}else{
+    c=tex(cu);vec3 gl=(tex(cu+vec2(3.,0.)*texel*px)+tex(cu-vec2(3.,0.)*texel*px))*.5;c=c*1.05+max(gl-.6,0.)*.5;
+    float col=mod(floor(gl_FragCoord.x/px),3.);vec3 mask=col<1.?vec3(1.,.45,.45):col<2.?vec3(.45,1.,.45):vec3(.45,.45,1.);
+    c*=mask*1.45;c*=.75+.25*sin(cu.y/texel.y/(1.5*px)*3.14159);
+    vec2 e=abs(q);float corner=smoothstep(1.,.92,max(e.x,e.y))*smoothstep(1.,.96,length(max(e-.85,0.))/.15);c*=corner*vig(cu,.4);}
+  }else if(s==23){
+   // POSTER: four inks chosen by tone (and warmth in the middle), bold navy outlines.
+   float t=smoothstep(.02,.8,pow(l,.85)),warm=step(0.,c.r-c.b);
+   vec3 navy=vec3(.07,.11,.2),red=vec3(.78,.16,.12),teal=vec3(.27,.5,.55),beige=vec3(.86,.74,.56),cream=vec3(.96,.92,.8);
+   c=t<.22?navy:t<.48?mix(teal,red,warm):t<.74?beige:cream;
+   c=mix(c,navy,max(depthEdge(uv,1.6*px),lumEdge(uv,1.3*px)*.5));c*=.96+.04*vnoise(gl_FragCoord.xy/(2.*px));
+  }else if(s==24){
+   // UNDERWATER: the picture swims, the red is drunk by the water, nearby surfaces carry moving caustics, distance sinks into blue-green.
+   uv+=vec2(sin(vUv.y*28.+time*1.6),cos(vUv.x*22.+time*1.3))*.0022;c=tex(uv);float d=lin(uv);
+   c*=vec3(.38,.82,.95);vec2 cp=gl_FragCoord.xy/(22.*px)+time*.15;float ca=pow(1.-abs(vnoise(cp)-vnoise(cp*1.6+3.1-time*.1)),10.);
+   c+=vec3(.5,.9,1.)*ca*(.06+.5*luma(c))*(1.-smoothstep(4.,25.,d));c=mix(c,vec3(.02,.2,.28),smoothstep(3.,45.,d)*.85);
+   c*=1.-.35*vUv.y*vUv.y+.15*(1.-vUv.y);
+  }else if(s==25){
+   // NEGATIVE: every tone reversed and seen through the film's orange base.
+   c=(1.-c)*vec3(.98,.62,.4)+vec3(.04,.02,0.);c+=grainN*.06;
+  }else if(s==26){
+   // GLITCH: mostly clean, but every few frames some bands of blocks slip sideways with their colours pulled apart.
+   float fr=floor(time*10.),burst=step(.55,hash(vec2(fr,7.)));vec2 blk=floor(gl_FragCoord.xy/(vec2(48.,14.)*px));
+   float hit=burst*step(.82,hash(blk+fr));float sh=(hash(vec2(blk.y,fr))-.5)*.08*hit;
+   vec2 o=vec2(.004+.01*hit,0.);c=vec3(tex(uv+vec2(sh,0.)+o).r,tex(uv+vec2(sh,0.)).g,tex(uv+vec2(sh,0.)-o).b);
+   c=mix(c,floor(c*4.)/4.,hit*.6);c*=.97+.03*sin(gl_FragCoord.y/px*1.3);
+  }else if(s==27){
+   // CROSS-STITCH: a cross of thread in each 7 px square, coloured from the scene (a limited set of threads), on woven cloth.
+   float S=9.*px;vec2 cell=floor(gl_FragCoord.xy/S),f=fract(gl_FragCoord.xy/S)-.5;vec3 t=tex((cell+.5)*S*texel);
+   t=floor(clamp(mix(vec3(luma(t)),t,1.25),0.,1.)*6.+.5)/6.;
+   float d1=abs(f.x-f.y),d2=abs(f.x+f.y),w=.21,a=1.-smoothstep(w-.05,w+.05,d1),b=1.-smoothstep(w-.05,w+.05,d2),edge=step(max(abs(f.x),abs(f.y)),.44);
+   vec3 cloth=vec3(.92,.89,.82)*(.94+.06*step(.5,fract(gl_FragCoord.x/(2.*px)))*step(.5,fract(gl_FragCoord.y/(2.*px))));
+   float th=max(a*(1.-b*.4),b)*edge;c=mix(cloth,t*(.92+.25*(b>a?f.x+f.y:f.x-f.y)),th);
+  }else if(s==28){
+   // CONTOUR: a survey of distance: a line every so far from the eye (spacing grows with distance), heavier every fifth, coloured near to far over a dark ghost of the scene.
+   float d=lin(uv),k=log2(d)*12.,w=fwidth(k);float ln=1.-smoothstep(.5*w,1.5*w,abs(fract(k+.5)-.5)),major=1.-smoothstep(.8*w,2.*w,abs(fract(k/5.+.5)-.5)*5.);
+   vec3 hue=mix(vec3(1.,.55,.2),vec3(.25,.6,1.),smoothstep(1.,7.,log2(d)));
+   c=vec3(.02,.03,.05)+c*.22+hue*max(ln*.7,major*1.2);
   }
   gl_FragColor=vec4(clamp(c,0.,1.),1.);}`});
  const quadCamera=new T.OrthographicCamera(-1,1,1,-1,0,1),quad=new T.Mesh(new T.PlaneGeometry(2,2),material);quad.frustumCulled=false;

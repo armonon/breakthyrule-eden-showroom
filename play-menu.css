@@ -66,6 +66,7 @@ body.look-locked.combat-armed #look-dot,body.look-locked.in-arena #look-dot,body
 /* Visual style: nine looks, so the buttons wrap onto rows instead of running off the card. */
 .ps-choice.ps-styles,:is(.play-graphics-options,.ps-choice).ps-styles{flex-wrap:wrap;width:auto;max-width:100%;border-radius:12px}
 .ps-style-note{margin-top:-4px}
+.ps-select{justify-self:start;min-width:180px;padding:7px 10px;font:inherit;font-size:11px;letter-spacing:.08em;border:1px solid var(--line);border-radius:3px;background:#fff;color:inherit;cursor:pointer}
 @media (max-width:560px){.ps-row{grid-template-columns:1fr auto}.ps-row input[type=range]{grid-column:1/-1}}
 
 /* Opened from the touch gear: just the settings and graphics, no game list. */
