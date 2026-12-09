@@ -12,7 +12,16 @@ window.edenStyleList=[
  {id:'pixel',label:'PIXEL',note:'Big pixels, a small palette and dithering.'},
  {id:'dream',label:'DREAM',note:'Soft pastel glow, lifted shadows.'},
  {id:'nightvision',label:'NIGHT VISION',note:'Green phosphor amplifier; the dark gives up its secrets.'},
- {id:'oil',label:'OIL PAINT',note:'Brush strokes on canvas.'}
+ {id:'oil',label:'OIL PAINT',note:'Brush strokes on canvas.'},
+ {id:'thermal',label:'THERMAL',note:'A heat camera: cold in violet, warm in orange and white.'},
+ {id:'pocket',label:'POCKET',note:'Four shades of green on a handheld screen.'},
+ {id:'vhs',label:'VHS',note:'A worn tape: colour bleeding sideways, wobbling lines, a tracking band rolling by.'},
+ {id:'sketch',label:'SKETCH',note:'Pencil on paper: outlines and cross-hatching.'},
+ {id:'blueprint',label:'BLUEPRINT',note:'White lines on drafting blue.'},
+ {id:'watercolor',label:'WATERCOLOUR',note:'Washes of colour pooling at their edges on rough paper.'},
+ {id:'glass',label:'STAINED GLASS',note:'The world through a church window: bright panes and lead.'},
+ {id:'infrared',label:'INFRARED',note:'False-colour film: leaves turn crimson, skies go deep.'},
+ {id:'ascii',label:'ASCII',note:'Drawn in text characters.'}
 ];
 window.createEdenStyles=function(T){
  const index=id=>Math.max(0,window.edenStyleList.findIndex(s=>s.id===id));
@@ -34,6 +43,9 @@ window.createEdenStyles=function(T){
   float gx=c+2.*f+i-a-2.*d-g,gy=a+2.*b+c-g-2.*h-i;return smoothstep(.35,.7,length(vec2(gx,gy)));}
  float bayer2(vec2 a){a=floor(a);return fract(dot(a,vec2(.5,a.y*.75)));}
  float bayer4(vec2 a){return bayer2(.5*a)*.25+bayer2(a);}
+ float vnoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+1.),f.x),f.y);}
+ // A 5x5 glyph packed into the bits of an int (row by row), drawn in a cell where p runs -1..1.
+ float glyph(int n,vec2 p){p=floor(p*vec2(-2.5,2.5)+2.5);if(p.x<0.||p.y<0.||p.x>4.||p.y>4.)return 0.;int a=int(p.x)+5*int(p.y);return float((n>>a)&1);}
  float vig(vec2 uv,float k){vec2 q=(uv-.5)*vec2(aspect,1.);return 1.-k*dot(q,q);}
  void main(){vec2 uv=vUv;vec3 c=tex(uv);int s=int(style+.5);float l=luma(c);
   float grainN=hash(gl_FragCoord.xy+fract(time*7.31)*91.)-.5;
@@ -97,6 +109,65 @@ window.createEdenStyles=function(T){
    c=clamp(mix(vec3(luma(best)),best,1.25),0.,1.);
    c*=.95+.06*(sin(gl_FragCoord.x*1.7/px)*sin(gl_FragCoord.y*1.7/px)*.5+.5)+(hash(floor(gl_FragCoord.xy/(2.*px)))-.5)*.04;
    c=mix(c,c*.55,depthEdge(uv,1.6*px)*.5);
+  }else if(s==9){
+   // THERMAL: brightness plus warmth (skin, fire, lamps read hot), softened, through an iron palette.
+   vec2 o=texel*2.*px;vec3 b=(c*2.+tex(uv+vec2(o.x,0.))+tex(uv-vec2(o.x,0.))+tex(uv+vec2(0.,o.y))+tex(uv-vec2(0.,o.y)))/6.;
+   float skin=smoothstep(.02,.15,b.r-b.g)*smoothstep(.0,.08,b.g-b.b);
+   float sat=max(b.r,max(b.g,b.b))-min(b.r,min(b.g,b.b));float h=clamp((pow(luma(b),.7)*.5+max(b.r-b.b,0.)*.7+skin*.35-smoothstep(.6,.9,luma(b))*(1.-smoothstep(.05,.25,sat))*.55)*mix(1.,.45,smoothstep(25.,120.,lin(uv)))*(1.-.7*smoothstep(-.02,.12,b.b-b.r)),0.,1.);
+   c=h<.25?mix(vec3(.02,0.,.08),vec3(.35,0.,.55),h*4.):h<.5?mix(vec3(.35,0.,.55),vec3(.9,.1,.15),(h-.25)*4.):h<.75?mix(vec3(.9,.1,.15),vec3(1.,.65,0.),(h-.5)*4.):mix(vec3(1.,.65,0.),vec3(1.,1.,.85),(h-.75)*4.);
+   c+=grainN*.03;
+  }else if(s==10){
+   // POCKET: a handheld screen of about 160 lines in four greens, ordered dithering, the pixel grid faintly visible.
+   float B=max(4.,floor(px*4.5));vec2 cell=floor(gl_FragCoord.xy/B);vec3 t=tex((cell+.5)*B*texel);
+   float g=clamp(pow(luma(t),.6)*1.1+(bayer4(cell)-.5)*.3,0.,.999);int k=int(g*4.);
+   c=k==0?vec3(.06,.22,.06):k==1?vec3(.19,.38,.19):k==2?vec3(.55,.67,.06):vec3(.61,.74,.06);
+   vec2 f=fract(gl_FragCoord.xy/B);c*=.88+.12*step(1./B,min(f.x,f.y));
+  }else if(s==11){
+   // VHS: each line wobbles, a tracking band rolls up the picture, colour smears to the right of what it belongs to, soft and noisy.
+   float line=floor(gl_FragCoord.y/(2.*px)),band=fract(time*.06),dy=vUv.y-band,inBand=exp(-dy*dy*900.);
+   uv.x+=(sin(line*.7+time*9.)*.0007+(hash(vec2(line,floor(time*30.)))-.5)*.0009+inBand*(hash(vec2(line,time))-.3)*.02);
+   vec3 y=tex(uv);float Y=luma(y);vec3 ch=vec3(0.);for(int i=0;i<5;i++)ch+=tex(uv-vec2(float(i)*2.5+3.,0.)*texel*px);ch/=5.;
+   c=vec3(Y)+(ch-luma(ch))*1.05;c=mix(vec3(luma(c)),c,.85)*vec3(1.02,.98,1.04);
+   c+=grainN*.08+inBand*(hash(gl_FragCoord.xy+time)-.5)*.5;c=c*.92+.04;c*=vig(uv,.5);
+  }else if(s==12){
+   // SKETCH: paper, pencil hatching that thickens and crosses as it gets darker, a light wash of colour, wobbly outlines.
+   float dk=1.-smoothstep(.04,.6,l);vec2 fc=gl_FragCoord.xy/px+vnoise(gl_FragCoord.xy/(9.*px))*3.;
+   float h1=step(fract((fc.x+fc.y)/7.),.08+dk*.25)*step(.35,dk),h2=step(fract((fc.x-fc.y)/7.),.08+dk*.2)*step(.6,dk),h3=step(fract(fc.y/4.),.3)*step(.85,dk);
+   float ink=max(max(h1,h2),h3)*(.55+.45*dk);vec2 wob=(vec2(vnoise(gl_FragCoord.xy/(14.*px)),vnoise(gl_FragCoord.yx/(14.*px)))-.5)*2.*px;
+   ink=max(ink,max(depthEdgeK(uv+wob*texel,1.3*px,1.3,400.),lumEdge(uv+wob*texel,px)*.45));
+   vec3 paper=vec3(.96,.94,.88)*(.97+.03*vnoise(gl_FragCoord.xy/(3.*px)));paper=mix(paper,paper*mix(vec3(1.),c/max(l,.05),.5),.18);
+   c=mix(paper,vec3(.22,.22,.26),ink*.85);
+  }else if(s==13){
+   // BLUEPRINT: drafting blue with a fine and a heavy grid, every edge drawn in white, a faint ghost of the light.
+   vec2 g=gl_FragCoord.xy/px;float fine=step(fract(g.x/24.),.04)+step(fract(g.y/24.),.04),major=step(fract(g.x/120.),.012)+step(fract(g.y/120.),.012);
+   float e=max(depthEdgeK(uv,1.2*px,1.6,400.),lumEdge(uv,px)*.35);
+   c=vec3(.06,.2,.42)+vec3(.05,.1,.15)*l*.8+vec3(.1,.16,.22)*min(1.,fine)*.35+vec3(.15,.22,.3)*min(1.,major)*.5;
+   c=mix(c,vec3(.86,.93,1.),e);c*=.96+.04*vnoise(gl_FragCoord.xy/(40.*px));
+  }else if(s==14){
+   // WATERCOLOUR: the picture sampled through a slow wobble, softened and lightened, pigment pooling darker at colour edges, paper grain.
+   vec2 w=(vec2(vnoise(gl_FragCoord.xy/(22.*px)),vnoise(gl_FragCoord.xy/(22.*px)+17.))-.5)*texel*5.*px;vec2 o=texel*2.*px;
+   vec3 b=(tex(uv+w)*2.+tex(uv+w+vec2(o.x,0.))+tex(uv+w-vec2(o.x,0.))+tex(uv+w+vec2(0.,o.y))+tex(uv+w-vec2(0.,o.y)))/6.;
+   b=clamp(mix(vec3(luma(b)),b,1.2),0.,1.);b=1.-(1.-b)*.78;
+   b*=1.-lumEdge(uv+w,2.*px)*.14;b*=1.-depthEdge(uv,1.5*px)*.25;
+   float paper=vnoise(gl_FragCoord.xy/(2.5*px))*.6+vnoise(gl_FragCoord.xy/(9.*px))*.4;c=b*(.92+.1*paper)*vec3(1.,.99,.96);
+  }else if(s==15){
+   // STAINED GLASS: panes (a jittered grid of cells fixed on the glass), each one colour from the scene, saturated and backlit, lead between them.
+   float S=26.*px;vec2 g=gl_FragCoord.xy/S,i=floor(g);float d1=9.,d2=9.;vec2 best=vec2(0.);
+   for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 n=i+vec2(float(x),float(y)),pt=n+.15+.7*vec2(hash(n),hash(n+31.));float d=length(g-pt);if(d<d1){d2=d1;d1=d;best=pt;}else if(d<d2)d2=d;}
+   vec3 t=tex(best*S*texel);t=clamp(mix(vec3(luma(t)),t,1.9),0.,1.);t=t*1.25+.06;
+   t*=mix(1.,clamp(luma(c)/max(luma(tex(best*S*texel)),.03),.4,1.6),.35);t*=.85+.3*hash(floor(best*7.));t*=.9+.1*vnoise(gl_FragCoord.xy/(4.*px));
+   c=mix(t,vec3(.03,.025,.02),1.-smoothstep(.04,.09,d2-d1));
+  }else if(s==16){
+   // INFRARED: colour film that sees the near infrared: green and red trade places, so leaves glow crimson and pink, skies sink to blue-black.
+   float leaf=smoothstep(.0,.12,c.g-max(c.r,c.b));
+   c=vec3(c.g*1.15+leaf*.25,c.r*.9,c.b*.85);c=mix(c,vec3(1.,.4,.55)*luma(c)*1.6,leaf*.35);
+   c=smoothstep(vec3(.02),vec3(.9),c);c*=vig(uv,.6);
+  }else if(s==17){
+   // ASCII: the picture in blocks of 8 pixels, each block one character chosen by its brightness, drawn in the block's own colour.
+   float cs=10.*px;vec2 cell=floor(gl_FragCoord.xy/cs);vec3 t=tex((cell+.5)*cs*texel);float g=pow(luma(t),.65);
+   int n=g<.12?0:g<.22?4096:g<.32?65600:g<.42?332772:g<.52?15255086:g<.62?23385164:g<.72?15252014:g<.82?13199452:11512810;
+   vec2 q=mod(gl_FragCoord.xy/(cs*.5),2.)-1.;q.y=-q.y;
+   vec3 hue=clamp(t/max(max(t.r,max(t.g,t.b)),.01),0.,1.);c=glyph(n,q*1.15)*hue*(.35+.9*g)+t*.1;
   }
   gl_FragColor=vec4(clamp(c,0.,1.),1.);}`});
  const quadCamera=new T.OrthographicCamera(-1,1,1,-1,0,1),quad=new T.Mesh(new T.PlaneGeometry(2,2),material);quad.frustumCulled=false;
