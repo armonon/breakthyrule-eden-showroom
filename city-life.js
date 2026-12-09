@@ -6,7 +6,7 @@
 // way (spawned and removed only out of sight), queue behind each other, take turns at the junction, stop for people and
 // for you, and honk when you stand in the road. A car park east of the Observatory holds parked cars.
 // People: every one is one of the game's own characters (a random roll of the character creator) who find their way round the
-// buildings on a 1 m grid (A*), cross the roads where they must, and gather at the plaza on the boulevard, where the
+// buildings on a Recast navmesh made from a 1 m grid and walk as one Detour crowd (city-nav.js; the grid's own A* if that cannot load), cross the roads where they must, and gather at the plaza on the boulevard, where the
 // Corvette with the chaos-star rims is parked between two crowds: women with chaos-star signs on one side, the bald street
 // preacher and the PRAISE GOD crowd on the other, under a pink NOW OPEN sign.
 // Chaos: gunfire makes people scream and run (some freeze and cower first) and drivers floor it; shot people fall; shot
@@ -409,8 +409,13 @@ window.createCityLife=function(T,parent,o={}){
   for(let i=0;i<cells.length;i++){if(cells[i]!==1)continue;const x=cx(i),z=cz(i);goals.walk.push(i);if(onRoad(x,z,2.2))goals.side.push(i);const r=Math.hypot(x-12,z+62);if(r>11&&r<27)goals.court.push(i);if(fronts.some(([fx,fz])=>Math.abs(fx-x)<3&&Math.abs(fz-z)<2))goals.door.push(i);}
   gridReady=true;return true;
  }
- function markSolid(x,z,hw,hd,on){for(let gz=Math.floor(z-hd-GZ0-.3);gz<=Math.floor(z+hd-GZ0+.3);gz++)for(let gx=Math.floor(x-hw-GX0-.3);gx<=Math.floor(x+hw-GX0+.3);gx++){if(gx<0||gz<0||gx>=GW||gz>=GH)continue;const i=gx+gz*GW;if(on){if(cells[i]===1)cells[i]=4;}else if(cells[i]===4)cells[i]=1;}}
+ function markSolid(x,z,hw,hd,on){nav?.solid(x,z,hw,hd,on);for(let gz=Math.floor(z-hd-GZ0-.3);gz<=Math.floor(z+hd-GZ0+.3);gz++)for(let gx=Math.floor(x-hw-GX0-.3);gx<=Math.floor(x+hw-GX0+.3);gx++){if(gx<0||gz<0||gx>=GW||gz>=GH)continue;const i=gx+gz*GW;if(on){if(cells[i]===1)cells[i]=4;}else if(cells[i]===4)cells[i]=1;}}
  const walkable=i=>i>=0&&cells[i]!==0&&cells[i]!==4;
+ // Recast/Detour (city-nav.js) takes over routes and steering once its navmesh is built from this grid; until then, or if it
+ // cannot load (or ?nav=grid), the A* below does it all. Parked cars reach it through markSolid, wrecks through wrecks().
+ const nav=window.createCityNav&&!/[?&]nav=grid\b/.test(globalThis.location?.search||'')?window.createCityNav({GX0,GZ0,GW,GH,cells,mobile,maxAgents:MAXP+4,
+  carNear:(x,z)=>cars.some(c=>!c.wreck&&c.mode!=='parked'&&c.v>2&&Math.hypot(c.x-x,c.z-z)<c.v*2.4+4),
+  wrecks:()=>cars.filter(c=>c.wreck&&!c.solid&&Math.abs(c.v)<.3&&!c.hopV).map(c=>({id:c.id,x:c.x,z:c.z,hw:c.t.W/2,hd:c.t.L/2,yaw:c.yaw}))}):null;
  const costOf=i=>cells[i]===2?7:1;
  // A* on the grid (octile, no corner cutting), then string-pulled so people walk straight where they can.
  const gScore=new Float32Array(GW*GH),from=new Int32Array(GW*GH),stamp=new Uint32Array(GW*GH),closed=new Uint32Array(GW*GH);let gen=1;
@@ -445,13 +450,13 @@ window.createCityLife=function(T,parent,o={}){
   if(p.spot){p.mode='protest';p.wantGoal=false;}
   setColors(p);people.push(p);return p;
  }
- function freePerson(p){dropBody(p);hide(p);slots.push(p.slot);if(p.sign>=0)SIGNS[p.sign].free.push(p.signSlot);const i=people.indexOf(p);if(i>=0)people.splice(i,1);}
+ function freePerson(p){nav?.drop(p);dropBody(p);hide(p);slots.push(p.slot);if(p.sign>=0)SIGNS[p.sign].free.push(p.signSlot);const i=people.indexOf(p);if(i>=0)people.splice(i,1);}
  const ZERO=new T.Matrix4().makeScale(0,0,0);
  let partList=null;
  function hide(p){for(const [k,[,n]] of (partList??=Object.entries(PART)))for(let s=0;s<n;s++)meshes[k].setMatrixAt(p.slot*n+s,ZERO);if(p.sign>=0)SIGNS[p.sign].mesh.setMatrixAt(p.signSlot,ZERO);}
  const pathQueue=[];
  function goBack(p){p.mode='return';p.calm=0;const g=cellOf(p.spot.x,p.spot.z);if(Math.hypot(p.spot.x-p.x,p.spot.z-p.z)<4||g<0||!walkable(g)){p.path=[{x:p.spot.x,z:p.spot.z}];p.pi=0;}else wantPath(p,g);}
- function wantPath(p,goal){if(p.pending){p.goal=goal;return;}p.pending=true;p.goal=goal;pathQueue.push(p);}
+ function wantPath(p,goal){if(nav?.ready&&nav.want(p,goal,p.mode==='return'?p.spot:null))return;if(p.pending){p.goal=goal;return;}p.pending=true;p.goal=goal;pathQueue.push(p);}
  function randomGoal(p){const r=Math.random(),list=r<.45?goals.side:r<.7?goals.court:r<.85&&goals.door.length?goals.door:goals.walk;
   for(let k=0;k<6;k++){const i=pick(list);if(i==null)break;const d=Math.hypot(cx(i)-p.x,cz(i)-p.z);if(d>8&&d<70)return i;}return pick(goals.walk);}
  function fleeGoal(p,ox,oz){let best=null,bs=-1e9;const away=Math.atan2(p.x-ox,p.z-oz);
@@ -598,7 +603,7 @@ window.createCityLife=function(T,parent,o={}){
  const ring=Array.from({length:40},()=>new T.Matrix4());let ringAt=0;const NM=()=>ring[ringAt++%40];
  function separate(){// keep people from walking through each other or you
   for(let i=0;i<people.length;i++){const a=people[i];if(!a.alive||a.fly)continue;
-   for(let j=i+1;j<people.length;j++){const b=people[j];if(!b.alive||b.fly)continue;const dx=b.x-a.x,dz=b.z-a.z,d2=dx*dx+dz*dz;if(d2<.36&&d2>1e-6){const d=Math.sqrt(d2),k=(.6-d)*.5/d;const am=a.mode==='protest'?0:1,bm=b.mode==='protest'?0:1;if(!am&&!bm)continue;a.x-=dx*k*am;a.z-=dz*k*am;b.x+=dx*k*bm;b.z+=dz*k*bm;}}
+   if(!nav?.ready)for(let j=i+1;j<people.length;j++){const b=people[j];if(!b.alive||b.fly)continue;const dx=b.x-a.x,dz=b.z-a.z,d2=dx*dx+dz*dz;if(d2<.36&&d2>1e-6){const d=Math.sqrt(d2),k=(.6-d)*.5/d;const am=a.mode==='protest'?0:1,bm=b.mode==='protest'?0:1;if(!am&&!bm)continue;a.x-=dx*k*am;a.z-=dz*k*am;b.x+=dx*k*bm;b.z+=dz*k*bm;}}
    if(car)continue;const dx=a.x-you.x,dz=a.z-you.z,d2=dx*dx+dz*dz;if(d2<.5&&d2>1e-6&&viewer.y<a.y+2.4){const d=Math.sqrt(d2),k=(.71-d)/d;if(a.mode!=='protest'||d<.45){a.x+=dx*k;a.z+=dz*k;}a.bumped=now;}}
  }
  function stepPerson(p,dt){
@@ -625,6 +630,7 @@ window.createCityLife=function(T,parent,o={}){
    if(p.mode==='flee'){p.mode='idle';p.t=p.spot?Math.max(p.calm,rand(3,6)):rand(3,6);}
    else if(p.mode==='return'){p.mode='protest';p.x=p.spot.x;p.z=p.spot.z;if(p.sign>=0)p.dropSign=false;}
    else{p.mode='idle';p.t=rand(1.5,6);}return;}
+  if(nav?.ready&&nav.drive(p,w,dt,speed,run))return;// the crowd steers (city-nav.js); below, the grid's straight-line step
   const dx=w.x-p.x,dz=w.z-p.z,d=Math.hypot(dx,dz);
   if(d<.45){p.pi++;return;}
   const want=Math.atan2(dx,dz);p.yaw+=angleTo(p.yaw,want)*Math.min(1,dt*(run?9:5));
@@ -1146,6 +1152,7 @@ window.createCityLife=function(T,parent,o={}){
   const cam=camera||cameraOf();if(cam){viewer.x=cam.position.x;viewer.z=cam.position.z;viewer.y=cam.position.y-1.75;cam.updateMatrixWorld();projM.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);frustum.setFromProjectionMatrix(projM);}
   if(car){you.x=car.x;you.z=car.z;}else{you.x=viewer.x;you.z=viewer.z;}
   carSolids.clear();for(const c of cars)if(c.solid)carSolids.add(c.solid);
+  if(gridReady)nav?.step();
   if(!gridReady){gridStep(mobile?6:12);if(gridReady&&!built){built=true;stageProtest();stageParking();for(let k=0;k<PED_MAX*.7;k++)spawnWalker(false);for(let k=0;k<CAR_MAX*3&&cars.filter(c=>c.lane&&!c.wreck).length<CAR_MAX;k++)spawnCar(true);}}
   // one or two paths a frame
   for(let k=0;k<2&&pathQueue.length;k++){const p=pathQueue.shift();p.pending=false;if(!people.includes(p)||!p.alive)continue;const a=cellOf(p.x,p.z);let start=a;if(!walkable(start)){for(let r=1;r<4&&!walkable(start);r++)for(const [ox,oz] of [[r,0],[-r,0],[0,r],[0,-r]]){const j=cellOf(p.x+ox,p.z+oz);if(walkable(j)){start=j;break;}}}
@@ -1161,6 +1168,7 @@ window.createCityLife=function(T,parent,o={}){
   // people
   for(const p of people){if(p.alive&&!p.fly)p.phase+=dt*p.v*(p.mode==='flee'?3.1:4.6);stepPerson(p,dt);
 }
+  nav?.update(dt,people,{x:you.x,z:you.z,on:!car&&viewer.y<2});
   separate();
   if(cam)cam.getWorldDirection(camFwd);assignBodies(dt);updateDrivers(dt);
   for(const p of [...people]){if(!p.alive&&p.dead>45&&!seen(p.x,.5,p.z,1.2)){freePerson(p);continue;}if(!p.spot&&p.alive&&Math.hypot(p.x-viewer.x,p.z-viewer.z)>110&&!seen(p.x,1,p.z,1)){freePerson(p);continue;}
@@ -1217,6 +1225,7 @@ window.createCityLife=function(T,parent,o={}){
   anchor:()=>car?seatAt.set(car.x,groundAt(car.x,car.z)+1.75,car.z):seatAt,
   driveLookBy(dx){driveLook=clamp(driveLook-dx,-2.8,2.8);lookIdle=0;},
   stars,
+  nav,navigation:()=>nav?.inspect()??{state:'grid'},
   covers:(x,z,m=0)=>onRoad(x,z,m+.6)||Math.hypot(x-PLAZA.x,z-PLAZA.z)<9||lampSpots.some(([lx,lz])=>Math.hypot(x-lx,z-lz)<1),
   get busy(){return root.visible&&(cars.length>0||people.length>0);},
   inspect:()=>({grid:gridReady,cars:cars.length,moving:cars.filter(c=>c.lane&&!c.wreck).length,wrecks:cars.filter(c=>c.wreck).length,parked:cars.filter(c=>c.mode==='parked').length,people:people.length,bodies:bodies.size,unbodied:people.filter(p=>!bodies.has(p)).length,alive:people.filter(p=>p.alive).length,fleeing:people.filter(p=>p.mode==='flee').length,protest:protest.filter(p=>p.alive&&p.mode==='protest').length,heat:+heat.toFixed(2),stars:stars(),driving:car?{type:car.type,v:+car.v.toFixed(1),x:+car.x.toFixed(1),z:+car.z.toFixed(1),hp:car.hp}:null,cruisers:cars.filter(c=>c.mode==='pursuit').map(c=>({x:+c.x.toFixed(1),z:+c.z.toFixed(1),v:+c.v.toFixed(1),deployed:c.deployed})),officers:people.filter(p=>p.mode==='arrest').length,junction:[...junction].map(c=>c.id),fx:fx.length,lanes:Object.keys(lanes).length}),
