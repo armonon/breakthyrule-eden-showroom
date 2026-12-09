@@ -38,6 +38,15 @@ const maxSize=Math.min(4096,(()=>{try{const gl=renderer.getContext();return gl.g
   vec3 photo=texture2D(skyMap,uv).rgb*skyGain;c=mix(ground*.9,photo,smoothstep(-.06,.02,h));}
  vec3 moonlit=mix(vec3(.030,.066,.050),vec3(.010,.022,.022),pow(max(h,0.),.45))*smoothstep(-.35,.1,h)+vec3(.20,.26,.25)*pow(max(dot(d,normalize(vec3(-.38,.62,-.64))),0.),24.);
  gl_FragColor=vec4(mix(c,moonlit,night)*strength,1.);}`})));
+ // TSL port of the environment sky above for the opt-in WebGPU renderer (docs/WEBGPU-PORT.md): same linear radiance.
+ if(window.THREE_TSL)envScene.children[0].material.edenNodeMaterial=(W,L)=>{const E=window.edenTSL(L),{vec2,vec3,float,mix,pow,max,dot,smoothstep,normalize,atan,asin,clamp,fract,positionLocal}=L;
+  const night=E.u(uniforms.night),strength=E.u(uniforms.strength),hasSky=E.u(uniforms.hasSky),skyTurn=E.u(uniforms.skyTurn),skyGain=E.u(uniforms.skyGain),sunDir=E.u(uniforms.sunDir);
+  const d=normalize(positionLocal),h=d.y,sky=mix(vec3(.73,.78,.62),vec3(.30,.43,.56),pow(max(h,0),.55)),ground=mix(vec3(.30,.34,.19),vec3(.06,.09,.035),float(1).sub(smoothstep(-.4,0,h)));
+  let c=mix(ground,sky,smoothstep(-.04,.04,h)).add(vec3(1,.74,.42).mul(pow(max(dot(d,sunDir),0),10).mul(.5)));
+  const uv=vec2(fract(atan(d.z,d.x).div(6.2831853).add(.5).add(skyTurn)),float(.5).sub(asin(clamp(h,-1,1)).div(3.1415927)));
+  c=hasSky.greaterThan(.5).select(mix(ground.mul(.9),E.tex(uniforms.skyMap,uv).rgb.mul(skyGain),smoothstep(-.06,.02,h)),c);
+  const moonlit=mix(vec3(.030,.066,.050),vec3(.010,.022,.022),pow(max(h,0),.45)).mul(smoothstep(-.35,.1,h)).add(vec3(.20,.26,.25).mul(pow(max(dot(d,normalize(vec3(-.38,.62,-.64))),0),24)));
+  const m=new W.MeshBasicNodeMaterial({side:T.BackSide,depthWrite:false,fog:false});m.colorNode=mix(c,moonlit,night).mul(strength);return m;};
  const pmrem=new T.PMREMGenerator(renderer);
  let envTarget=null,bakedNight=-1,skyUniform=null,bakes=0,skyStarted=false;
  // The environment map is baked at six night levels and cached: walking the road from day into night used to

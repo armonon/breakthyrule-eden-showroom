@@ -47,7 +47,7 @@ export function installMaterialCompat(W, TSL) {
     if (material.isShaderMaterial) {
       note('GLSL material drawn as nothing: ' + describe(material) + (material.edenPort ? ' (' + material.edenPort + ')' : ''));
       let node = blank.get(material);
-      if (!node) { node = new W.NodeMaterial(); node.colorWrite = false; node.depthWrite = false; node.transparent = true; blank.set(material, node); }
+      if (!node) { node = new W.NodeMaterial(); node.maskNode = TSL.bool(false); node.colorWrite = false; node.depthWrite = false; node.transparent = true; blank.set(material, node); } // every fragment discarded
       return node;
     }
     const node = from.call(this, material);
