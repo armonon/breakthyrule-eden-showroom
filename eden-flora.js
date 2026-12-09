@@ -18,6 +18,10 @@ window.createEdenFlora=function(T,garden,{bark,openGround,mobile=false,heroModel
  // Double-sided leaves keep their outward crown normals on back faces (three would flip them inward).
  function windMaterial(params,{sway=.05,flutter=.025,keepNormals=true,glow=.35,shadeCurve=0,tint='',through=0,bend=0}={}){
   const material=new T.MeshStandardMaterial({side:T.DoubleSide,alphaTest:.45,alphaToCoverage:!mobile,roughness:.85,...params});
+  // TSL port of the wind below for the opt-in WebGPU renderer (docs/WEBGPU-PORT.md): the same sway and flutter, with
+  // each plant's phase from its instance number instead of its root position. Normals, shade curve and backlight not yet.
+  if(window.THREE_TSL)material.edenNodePatch=(node,L)=>{const E=window.edenTSL(L),{sin,cos,max,attribute,positionLocal,instanceIndex,fract,vec3}=L,t=E.u(time),pos=attribute('position','vec3'),h=max(pos.y,0),seed=fract(sin(instanceIndex.toFloat().mul(12.9898)).mul(43758.5)).mul(40);
+   node.positionNode=positionLocal.add(vec3(sin(t.mul(.8).add(seed)).mul(sway*.18).mul(h).add(sin(t.mul(3.1).add(pos.x.mul(4)).add(pos.z.mul(3))).mul(flutter)),0,cos(t.mul(.65).add(seed.mul(.7))).mul(sway*.1).mul(h)));};
   material.onBeforeCompile=shader=>{
    shader.uniforms.edenTime=time;
    shader.vertexShader='uniform float edenTime;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>

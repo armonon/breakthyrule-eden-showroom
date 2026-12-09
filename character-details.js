@@ -30,6 +30,8 @@ window.GardenCharacterDetails={
  material(T,color,extra={}){
   const m=new T.MeshLambertMaterial({color,...extra});
   m.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>','outgoingLight+=diffuseColor.rgb*.2;\n#include <opaque_fragment>');};
+  // TSL port for the opt-in WebGPU renderer (docs/WEBGPU-PORT.md): the same self-lit floor as emission.
+  if(window.THREE_TSL)m.edenNodePatch=(node,L)=>{node.emissiveNode=L.diffuseColor.rgb.mul(.2);};
   m.customProgramCacheKey=()=>'ps2-ambient';return m;
  },
  // Downsample a painted canvas to an era-sized texture: bilinear, no mipmaps, no anisotropy.

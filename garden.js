@@ -151,6 +151,14 @@ float lawnNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mi
  vec3 normal=normalize(vec3(wave*.10,1.,cos(p.y*11.+time)*.055));vec3 eye=normalize(cameraPosition-vP);float fres=pow(1.-max(dot(eye,normal),0.),3.);
  vec3 color=mix(vec3(.10,.32,.27),vec3(.61,.79,.77),fres*.8+.25);float light=pow(max(dot(reflect(-normalize(vec3(-.48,.48,-.55)),normal),eye),0.),90.);color+=vec3(1.,.91,.64)*light*1.5;
  color+=vec3(.1,.16,.09)*pow(max(0.,sin(p.x*12.+sin(p.y*8.+time))),18.)*.35;gl_FragColor=vec4(color,1.);}`}));
+ // TSL port of the pond above for the opt-in WebGPU renderer (docs/WEBGPU-PORT.md).
+ if(window.THREE_TSL)water.material.edenNodeMaterial=(W,L)=>{const E=window.edenTSL(L),{vec3,sin,cos,pow,max,dot,normalize,reflect,mix,positionWorld:P,cameraPosition}=L,time=E.u(waterUniforms.time),p=P.xz;
+  const wave=sin(p.x.mul(9).add(p.y.mul(7)).add(time.mul(.7))).mul(.5).add(sin(p.x.mul(17).sub(p.y.mul(12)).sub(time.mul(.5))).mul(.25));
+  const n=normalize(vec3(wave.mul(.1),1,cos(p.y.mul(11).add(time)).mul(.055))),eye=normalize(cameraPosition.sub(P)),fres=pow(max(dot(eye,n),0).oneMinus(),3);
+  let color=mix(vec3(.10,.32,.27),vec3(.61,.79,.77),fres.mul(.8).add(.25));
+  color=color.add(vec3(1,.91,.64).mul(pow(max(dot(reflect(normalize(vec3(-.48,.48,-.55)).negate(),n),eye),0),90).mul(1.5)));
+  color=color.add(vec3(.1,.16,.09).mul(pow(max(0,sin(p.x.mul(12).add(sin(p.y.mul(8).add(time))))),18).mul(.35)));
+  const m=new W.MeshBasicNodeMaterial({fog:false});m.colorNode=E.fromDisplay(color);return m;};
  water.rotation.x=-Math.PI/2;water.position.set(5.7,-.005,3.5);water.scale.set(3.8,5.6,1);garden.add(water);
  const rockGeo=new T.DodecahedronGeometry(1,1);
  for(let i=0;i<68;i++){const a=i/68*Math.PI*2,rock=new T.Mesh(rockGeo,stone);rock.position.set(5.7+Math.cos(a)*3.9,between(-.02,.08),3.5+Math.sin(a)*5.7);rock.scale.set(between(.23,.48),between(.12,.27),between(.25,.45));rock.rotation.set(random(),random(),random());rock.castShadow=true;rock.receiveShadow=true;stones.add(rock);stoneSpots.rim.push(rock);}

@@ -49,7 +49,11 @@ export function createEdenPostWebGPU(W, renderer, scene, camera, { enabled = tru
     setLights() {}, setOverlay() {}, get overlays() { return false; },
     cut() {}, flash() {}, jolt() {}, bend: () => 0, overlayMask: () => null, exposureState: () => null, night: () => 0,
     inspect: () => ({ ...settings, webgpu: true, backend: renderer.backend?.isWebGPUBackend ? 'webgpu' : 'webgl2' }),
-    bench(n = 60) { const t0 = performance.now(); for (let i = 0; i < n; i++) render(); return +((performance.now() - t0) / n).toFixed(2); },
+    // Development aid: average ms per frame for n full renders, GPU-finished (async: WebGPU has no glFinish).
+    async bench(n = 60) {
+      const done = () => renderer.backend?.device ? renderer.backend.device.queue.onSubmittedWorkDone() : (renderer.backend?.gl?.finish(), Promise.resolve());
+      render(); await done(); const t0 = performance.now(); for (let i = 0; i < n; i++) render(); await done(); return +((performance.now() - t0) / n).toFixed(2);
+    },
     profile() { render(); return { calls: renderer.info.render.calls, ktris: Math.round(renderer.info.render.triangles / 1e3), rows: [] }; },
     debug() {}
   };
