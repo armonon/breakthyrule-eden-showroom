@@ -565,39 +565,63 @@ window.createEdenStyles=function(T){
   gl_FragColor=vec4(clamp(c,0.,1.),1.);}`});
  const quadCamera=new T.OrthographicCamera(-1,1,1,-1,0,1),quad=new T.Mesh(new T.PlaneGeometry(2,2),material);quad.frustumCulled=false;
  // TRAILS reads its own last frame: two targets taken in turn, then copied to the output.
- const FEEDBACK=new Set(['trails','drip','echo','vortex','slitscan','stopmotion','smear'].map(index)),STOP=index('stopmotion'),fb=[],copy=new T.ShaderMaterial({depthTest:false,depthWrite:false,toneMapped:false,uniforms:{t:{value:null}},vertexShader:material.vertexShader,fragmentShader:'varying vec2 vUv;uniform sampler2D t;void main(){gl_FragColor=vec4(texture2D(t,vUv).rgb,1.);}'});
- let fbIndex=0,fbValid=false,lastFeedback=-1,lastTick=-1;const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const FEEDBACK=new Set(['trails','drip','echo','vortex','slitscan','stopmotion','smear'].map(index)),STOP=index('stopmotion'),copy=new T.ShaderMaterial({depthTest:false,depthWrite:false,toneMapped:false,uniforms:{t:{value:null}},vertexShader:material.vertexShader,fragmentShader:'varying vec2 vUv;uniform sampler2D t;void main(){gl_FragColor=vec4(texture2D(t,vUv).rgb,1.);}'});
+ // Each feedback style in use keeps its own pair of frames (so two can be stacked); pairs not drawn this frame start fresh next time.
+ const fbs=new Map(),mid=[];let frame=0,lastTick=-1;const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const sized=(t,w,h,type)=>{if(!t)return new T.WebGLRenderTarget(w,h,{type,depthBuffer:false});if(t.width!==w||t.height!==h)t.setSize(w,h);return t;};
+ function drawOne(renderer,src,depth,output,camera,style,time,w,h){
+  const u=material.uniforms;
+  u.tSrc.value=src;u.tDepth.value=depth;u.texel.value.set(1/w,1/h);u.style.value=style;u.time.value=reduced?time*.15:time;u.near.value=camera.near;u.far.value=camera.far;u.px.value=Math.max(1,h/720);u.aspect.value=w/h;
+  if(!FEEDBACK.has(style)){renderer.setRenderTarget(output);renderer.render(quad,quadCamera);return;}
+  let f=fbs.get(style);if(!f){f={rt:[],i:0,valid:false,frame:0};fbs.set(style,f);}
+  for(let k=0;k<2;k++){const before=f.rt[k];f.rt[k]=sized(f.rt[k],w,h,T.HalfFloatType);if(!before||before.width!==w)f.valid=false;}
+  if(f.frame!==frame-1)f.valid=false;
+  u.tPrev.value=f.rt[f.i^1].texture;u.fresh.value=f.valid?0:1;
+  if(style===STOP){const tick=Math.floor(u.time.value*8);u.hold.value=tick===lastTick?1:0;lastTick=tick;}else u.hold.value=0;
+  renderer.setRenderTarget(f.rt[f.i]);renderer.render(quad,quadCamera);
+  copy.uniforms.t.value=f.rt[f.i].texture;quad.material=copy;renderer.setRenderTarget(output);renderer.render(quad,quadCamera);quad.material=material;
+  f.i^=1;f.valid=true;f.frame=frame;
+ }
  return {
   index,
   // src: the finished picture; depth: the scene's depth texture; output: the target to draw into (null for the canvas).
+  // style: one index, or an array of them drawn in order, each over the one before (a stack).
   draw(renderer,src,depth,output,camera,style,time){
-   const u=material.uniforms,w=src.image?.width||1,h=src.image?.height||1;
-   u.tSrc.value=src;u.tDepth.value=depth;u.texel.value.set(1/w,1/h);u.style.value=style;u.time.value=time;u.near.value=camera.near;u.far.value=camera.far;u.px.value=Math.max(1,h/720);u.aspect.value=w/h;
-   if(reduced)u.time.value=time*.15;
-   if(FEEDBACK.has(style)){if(style!==lastFeedback){fbValid=false;lastFeedback=style;}
-    for(let i=0;i<2;i++){if(!fb[i])fb[i]=new T.WebGLRenderTarget(w,h,{type:T.HalfFloatType,depthBuffer:false});if(fb[i].width!==w||fb[i].height!==h){fb[i].setSize(w,h);fbValid=false;}}
-    u.tPrev.value=fb[fbIndex^1].texture;u.fresh.value=fbValid?0:1;const tick=Math.floor(u.time.value*8);u.hold.value=style===STOP&&tick===lastTick?1:0;lastTick=tick;renderer.setRenderTarget(fb[fbIndex]);renderer.render(quad,quadCamera);
-    copy.uniforms.t.value=fb[fbIndex].texture;quad.material=copy;renderer.setRenderTarget(output);renderer.render(quad,quadCamera);quad.material=material;fbIndex^=1;fbValid=true;return;}
-   fbValid=false;
-   renderer.setRenderTarget(output);renderer.render(quad,quadCamera);
+   const layers=(Array.isArray(style)?style:[style]).filter(i=>i>0).slice(0,4),w=src.image?.width||1,h=src.image?.height||1;frame++;
+   if(!layers.length){copy.uniforms.t.value=src;quad.material=copy;renderer.setRenderTarget(output);renderer.render(quad,quadCamera);quad.material=material;return;}
+   let input=src;
+   layers.forEach((st,i)=>{
+    const last=i===layers.length-1;let out=output;
+    if(!last){mid[i&1]=sized(mid[i&1],w,h,T.HalfFloatType);out=mid[i&1];}
+    drawOne(renderer,input,depth,out,camera,st,time,w,h);input=out?.texture;
+   });
+   for(const [k,f] of fbs)if(f.frame!==frame)f.valid=false;
   },
-  dispose(){material.dispose();copy.dispose();fb.forEach(t=>t.dispose());quad.geometry.dispose();}
+  dispose(){material.dispose();copy.dispose();for(const f of fbs.values())f.rt.forEach(t=>t?.dispose());mid.forEach(t=>t?.dispose());quad.geometry.dispose();}
  };
 };
 // Keep a post pipeline on the chosen style: ?style=<id> for this visit (until the setting is changed), else the saved setting.
 window.edenFollowStyle=function(post,redraw=()=>{}){
- let url=new URLSearchParams(location.search).get('style');if(!window.edenStyleList.some(s=>s.id===url))url=null;
+ // A style value is one id or a stack of up to four joined with '+' ("ink+vhs"), drawn in that order.
+ const L=window.edenStyleList,known=id=>L.some(s=>s.id===id),parse=v=>[...new Set(String(v||'none').split('+').filter(id=>known(id)&&id!=='none'))].slice(0,4);
+ let url=new URLSearchParams(location.search).get('style');if(!parse(url).length&&url!=='none')url=null;
  let local='none';const current=()=>url||(window.edenSettings?window.edenSettings.get('style'):local)||'none';
- const apply=()=>{post.set({style:Math.max(0,window.edenStyleList.findIndex(s=>s.id===current()))});redraw();};
+ const apply=()=>{const ids=parse(current()).map(id=>L.findIndex(s=>s.id===id));post.set({style:ids.length>1?ids:(ids[0]||0)});redraw();};
  window.edenSettings?.on?.(k=>{if(!k||k==='style'){url=null;apply();}});apply();
  // One place to read and change the style, with or without the play menu's settings (the Free World has none). Listeners hear every change.
- const heard=new Set();window.edenStyle={get:current,set(id){if(!window.edenStyleList.some(s=>s.id===id))return;url=null;if(window.edenSettings)window.edenSettings.set('style',id);else{local=id;apply();}for(const f of heard)try{f(id);}catch{}},on(f){heard.add(f);return()=>heard.delete(f);}};
+ // get(): the top layer's id ('none' when off); stack(): every layer in order; set(id): just that style; setStack(ids): layers in order.
+ const heard=new Set(),save=v=>{url=null;if(window.edenSettings)window.edenSettings.set('style',v);else{local=v;apply();}for(const f of heard)try{f(v);}catch{}};
+ window.edenStyle={get:()=>parse(current()).at(-1)||'none',stack:()=>parse(current()),max:4,
+  set(id){if(known(id))save(id);},setStack(ids){const v=parse((ids||[]).join('+'));save(v.length?v.join('+'):'none');},
+  on(f){heard.add(f);return()=>heard.delete(f);}};
  // [ and ] flip through the styles in play (not while typing), with the name shown for a moment.
  if(window.edenStyleCycle)return;window.edenStyleCycle=true;let toast=null,hide=0;
  addEventListener('keydown',e=>{if(e.code!=='BracketLeft'&&e.code!=='BracketRight'||e.ctrlKey||e.metaKey||e.altKey||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName)||e.target?.isContentEditable||!window.edenStyle)return;
-  const L=window.edenStyleList,cur=Math.max(0,L.findIndex(s=>s.id===window.edenStyle.get())),next=L[(cur+(e.code==='BracketRight'?1:L.length-1))%L.length];
-  window.edenStyle.set(next.id);
+  // In a stack, [ and ] change only the top layer.
+  const L=window.edenStyleList,below=window.edenStyle.stack().slice(0,-1),cur=Math.max(0,L.findIndex(s=>s.id===window.edenStyle.get()));let k=cur,next;
+  do{k=(k+(e.code==='BracketRight'?1:L.length-1))%L.length;next=L[k];}while(below.length&&(next.id==='none'||below.includes(next.id)));
+  if(below.length)window.edenStyle.setStack([...below,next.id]);else window.edenStyle.set(next.id);
   if(!toast){toast=document.createElement('div');toast.setAttribute('role','status');toast.style.cssText='position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:9999;padding:10px 18px;border-radius:6px;background:rgba(10,10,12,.78);color:#f3ead2;font:700 13px/1.3 ui-monospace,Menlo,monospace;letter-spacing:.12em;text-align:center;pointer-events:none;transition:opacity .3s';document.body.append(toast);}
-  toast.innerHTML='';const t=document.createElement('div');t.textContent=next.label+(next.group?' · '+next.group.toUpperCase():'');const n=document.createElement('div');n.textContent=next.note+'  [ / ]';n.style.cssText='font:400 12px system-ui;letter-spacing:0;opacity:.75;margin-top:3px';toast.append(t,n);
+  toast.innerHTML='';const t=document.createElement('div');t.textContent=(below.length?below.map(id=>L.find(s=>s.id===id).label).join(' + ')+' + ':'')+next.label+(next.group?' · '+next.group.toUpperCase():'');const n=document.createElement('div');n.textContent=next.note+'  [ / ]';n.style.cssText='font:400 12px system-ui;letter-spacing:0;opacity:.75;margin-top:3px';toast.append(t,n);
   toast.style.opacity='1';clearTimeout(hide);hide=setTimeout(()=>toast.style.opacity='0',1800);});
 };

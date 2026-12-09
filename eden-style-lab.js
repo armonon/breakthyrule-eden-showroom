@@ -7,7 +7,7 @@
  const FAV='eden-style-favourites-v1',TOUR_MS=[2500,4000,7000];
  let favs=new Set();try{favs=new Set(JSON.parse(localStorage.getItem(FAV)||'[]'));}catch{}
  const saveFavs=()=>{try{localStorage.setItem(FAV,JSON.stringify([...favs]));}catch{}};
- let root=null,grid=null,search=null,count=null,nowName=null,nowNote=null,tourBtn=null,speedBtn=null,filter='all',tour=0,speed=1,lastFocus=null,unhear=null;
+ let stackMode=false,layersEl=null,root=null,grid=null,search=null,count=null,nowName=null,nowNote=null,tourBtn=null,speedBtn=null,filter='all',tour=0,speed=1,lastFocus=null,unhear=null;
 
  const css=`
 #style-lab{position:fixed;top:12px;right:12px;bottom:12px;width:min(400px,calc(100vw - 24px));z-index:9000;display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:10px;
@@ -33,11 +33,17 @@
 #style-lab .sl-star[aria-pressed="true"]{opacity:1;color:#ffcc4d;background:none}
 #style-lab .sl-tile[aria-current="true"]+.sl-star{color:#1a140c}
 #style-lab .sl-tile[aria-current="true"]+.sl-star[aria-pressed="true"]{color:#7a4a00}
+#style-lab .sl-stack{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+#style-lab .sl-layers{display:flex;gap:4px;flex-wrap:wrap;flex:1;min-width:0}
+#style-lab .sl-layers:empty::before{content:'one style at a time';opacity:.45;font-size:11px}
+#style-lab .sl-chip{padding:6px 8px;min-height:28px;background:rgba(232,196,122,.18);border-color:rgba(232,196,122,.5)}
+#style-lab .sl-tile[data-layer]::after{content:attr(data-layer);position:absolute;right:30px;top:6px;width:18px;height:18px;border-radius:9px;background:#e8c47a;color:#1a140c;font:700 11px/18px ui-monospace,Menlo,monospace;text-align:center}
+#style-lab .sl-tile{position:relative}
 #style-lab .sl-count{opacity:.6;font-size:11px}
 #style-lab .sl-keys{opacity:.55;font-size:11px}
 #style-lab .sl-empty{grid-column:1/-1;opacity:.6;padding:12px}
 @media (max-width:640px),(pointer:coarse) and (max-height:560px){
- #style-lab{top:auto;left:8px;right:8px;bottom:8px;width:auto;height:min(62vh,520px)}
+ #style-lab{top:auto;left:8px;right:8px;bottom:8px;width:auto;height:min(70vh,580px)}
  #style-lab .sl-keys{display:none}
 }`;
 
@@ -47,18 +53,21 @@
   root.innerHTML=`<header><h2 id="style-lab-title">STYLE LAB</h2><span class="sl-count" aria-live="polite"></span><button type="button" class="sl-close" aria-label="Close style lab">CLOSE</button></header>
   <div class="sl-now" aria-live="polite"><b></b><small></small></div>
   <div class="sl-row"><button type="button" data-act="prev" aria-label="Previous style">◀ PREV</button><button type="button" data-act="next" aria-label="Next style">NEXT ▶</button><button type="button" data-act="random">RANDOM</button><button type="button" data-act="none">ORIGINAL</button></div>
+  <div class="sl-stack"><button type="button" data-act="stackmode" aria-pressed="false" title="Tap styles to lay them over each other, up to four">+ STACK</button><span class="sl-layers" aria-label="Layers, bottom first"></span><button type="button" data-act="flip" title="Reverse the layer order" aria-label="Reverse layer order">⇅</button><button type="button" data-act="clear">CLEAR</button></div>
   <div class="sl-row"><button type="button" data-act="tour" aria-pressed="false">TOUR</button><button type="button" data-act="speed" aria-label="Tour speed">4 S</button><input type="search" placeholder="Search styles" aria-label="Search styles"></div>
   <div class="sl-row" role="group" aria-label="Show"><button type="button" data-filter="all" aria-pressed="true">ALL</button><button type="button" data-filter="classic" aria-pressed="false">LOOKS</button><button type="button" data-filter="trippy" aria-pressed="false">TRIPPY</button><button type="button" data-filter="fav" aria-pressed="false">★ FAVOURITES</button></div>
   <div class="sl-grid" role="list"></div>
-  <div class="sl-keys">Arrow keys switch · F stars · Esc or \\ closes · [ ] work in play too</div>`;
+  <div class="sl-keys">Arrow keys switch · F stars · + STACK layers styles · Esc or \\ closes · [ ] work in play too</div>`;
   document.body.append(root);
   grid=root.querySelector('.sl-grid');search=root.querySelector('input');count=root.querySelector('.sl-count');nowName=root.querySelector('.sl-now b');nowNote=root.querySelector('.sl-now small');
-  tourBtn=root.querySelector('[data-act="tour"]');speedBtn=root.querySelector('[data-act="speed"]');
+  layersEl=root.querySelector('.sl-layers');tourBtn=root.querySelector('[data-act="tour"]');speedBtn=root.querySelector('[data-act="speed"]');
   root.querySelector('.sl-close').onclick=close;
   root.addEventListener('click',e=>{
    const b=e.target.closest('button');if(!b)return;
    if(b.dataset.filter){filter=b.dataset.filter;for(const f of root.querySelectorAll('[data-filter]'))f.setAttribute('aria-pressed',String(f===b));render();return;}
-   const act=b.dataset.act;if(act==='prev')step(-1);else if(act==='next')step(1);else if(act==='random')random();else if(act==='none')pick('none');
+   if(b.dataset.layer){const st=stack();st.splice(+b.dataset.layer,1);window.edenStyle.setStack(st);render();return;}
+   const act=b.dataset.act;if(act==='stackmode'){setStackMode(!stackMode);return;}if(act==='clear'){setTour(false);window.edenStyle.set('none');render();return;}if(act==='flip'){window.edenStyle.setStack(stack().reverse());render();return;}
+   if(act==='prev')step(-1);else if(act==='next')step(1);else if(act==='random')random();else if(act==='none')pick('none');
    else if(act==='tour')setTour(!tour);else if(act==='speed'){speed=(speed+1)%TOUR_MS.length;speedBtn.textContent=TOUR_MS[speed]/1000+' S';if(tour)setTour(true);}
   });
   search.addEventListener('input',render);
@@ -82,7 +91,7 @@
    const w=document.createElement('div');w.className='sl-item';w.setAttribute('role','listitem');const t=document.createElement('button');t.type='button';t.className='sl-tile';t.dataset.id=s.id;t.setAttribute('aria-current',String(s.id===cur));t.title=s.note||'';t.setAttribute('aria-label',s.label+(s.note?': '+s.note:''));
    t.append(s.label);const g=document.createElement('i');g.textContent=s.id==='none'?'no style':s.group||'look';t.append(g);
    const star=document.createElement('button');star.type='button';star.className='sl-star';star.textContent='★';star.setAttribute('aria-pressed',String(favs.has(s.id)));star.setAttribute('aria-label',(favs.has(s.id)?'Unstar ':'Star ')+s.label);
-   star.onclick=e=>{e.stopPropagation();toggleFav(s.id);};t.onclick=()=>{setTour(false);pick(s.id);};w.append(t,star);grid.append(w);
+   star.onclick=e=>{e.stopPropagation();toggleFav(s.id);};t.onclick=()=>{setTour(false);if(stackMode)toggleLayer(s.id);else pick(s.id);};w.append(t,star);grid.append(w);
    if(s.id===focused)queueMicrotask(()=>t.focus());
   }
   if(!items.length){const e=document.createElement('div');e.className='sl-empty';e.textContent=filter==='fav'?'No favourites yet: tap ★ on a style to keep it here.':'No style matches.';grid.append(e);}
@@ -90,13 +99,19 @@
  }
  // A style change only moves the highlight and the caption; the tiles (and keyboard focus) stay put.
  function mark(){
-  if(!root)return;const cur=window.edenStyle?.get()||'none',all=list(),i=all.findIndex(s=>s.id===cur),s=all[i]||all[0],n=grid.querySelectorAll('.sl-tile').length;
-  for(const t of grid.querySelectorAll('.sl-tile'))t.setAttribute('aria-current',String(t.dataset.id===cur));
-  nowName.textContent=s?s.label:'';nowNote.textContent=s?.note||'';count.textContent=`${Math.max(0,i)} / ${all.length-1}`+(n<all.length?` · ${n} shown`:'');
+  if(!root)return;const cur=window.edenStyle?.get()||'none',st=stack(),all=list(),i=all.findIndex(s=>s.id===cur),s=all[i]||all[0],n=grid.querySelectorAll('.sl-tile').length,name=id=>all.find(x=>x.id===id)?.label||id;
+  for(const t of grid.querySelectorAll('.sl-tile')){t.setAttribute('aria-current',String(t.dataset.id===cur));const k=st.indexOf(t.dataset.id);if(st.length>1&&k>=0)t.dataset.layer=k+1;else delete t.dataset.layer;}
+  nowName.textContent=st.length>1?st.map(name).join(' + '):s?s.label:'';
+  nowNote.textContent=stackMode?(st.length>=window.edenStyle.max?'Four layers is the most. Tap a layer to take it off, or tap a style to swap the top one.':'Tap styles to lay them over each other, bottom first. Arrows, NEXT and TOUR change the top layer.'):(s?.note||'');
+  layersEl.textContent='';if(st.length>1||stackMode)st.forEach((id,k)=>{const c=document.createElement('button');c.type='button';c.className='sl-chip';c.dataset.layer=k;c.textContent=`${k+1} ${name(id)} ×`;c.setAttribute('aria-label',`Remove layer ${k+1}, ${name(id)}`);layersEl.append(c);});count.textContent=`${Math.max(0,i)} / ${all.length-1}`+(n<all.length?` · ${n} shown`:'');
  }
- function pick(id){window.edenStyle?.set(id);mark();grid.querySelector('[aria-current="true"]')?.scrollIntoView({block:'nearest'});}
- function step(d){const items=shown().length?shown():list(),cur=window.edenStyle?.get()||'none';let i=items.findIndex(s=>s.id===cur);i=(i<0?(d>0?-1:0):i)+d;pick(items[(i+items.length)%items.length].id);}
+ const stack=()=>window.edenStyle?.stack()||[];
+ // In stack mode switching changes only the top layer (and never doubles a lower one).
+ function pick(id){const below=stackMode?stack().slice(0,-1):[];if(below.length&&id!=='none'&&!below.includes(id))window.edenStyle.setStack([...below,id]);else if(!below.length)window.edenStyle?.set(id);mark();grid.querySelector('[aria-current="true"]')?.scrollIntoView({block:'nearest'});}
+ function step(d){const below=stackMode?stack().slice(0,-1):[],all=shown().length?shown():list(),items=below.length?all.filter(s=>s.id!=='none'&&!below.includes(s.id)):all,cur=window.edenStyle?.get()||'none';if(!items.length)return;let i=items.findIndex(s=>s.id===cur);i=(i<0?(d>0?-1:0):i)+d;pick(items[(i+items.length)%items.length].id);}
  function random(){const items=shown().filter(s=>s.id!=='none'&&s.id!==window.edenStyle?.get());if(items.length)pick(items[Math.floor(Math.random()*items.length)].id);}
+ function toggleLayer(id){const st=stack();if(id==='none')return window.edenStyle.set('none');const k=st.indexOf(id);if(k>=0)st.splice(k,1);else if(st.length<window.edenStyle.max)st.push(id);else st[st.length-1]=id;window.edenStyle.setStack(st);mark();}
+ function setStackMode(on){stackMode=on;root.querySelector('[data-act="stackmode"]').setAttribute('aria-pressed',String(on));mark();}
  function toggleFav(id){if(favs.has(id))favs.delete(id);else favs.add(id);saveFavs();render();}
  function setTour(on){clearInterval(tour);tour=0;if(on){tour=setInterval(()=>step(1),TOUR_MS[speed]);step(1);}tourBtn?.setAttribute('aria-pressed',String(!!on));}
  function open(){
@@ -104,7 +119,7 @@
   if(document.pointerLockElement)document.exitPointerLock();
   // Close any open dialog (the play menu, when opened from Settings) so the game shows behind the panel.
   for(const d of document.querySelectorAll('dialog[open]'))try{d.close();}catch{}
-  lastFocus=document.activeElement;root.hidden=false;unhear=window.edenStyle.on(mark);render();
+  lastFocus=document.activeElement;root.hidden=false;if(stack().length>1)setStackMode(true);unhear=window.edenStyle.on(mark);render();
   (grid.querySelector('[aria-current="true"]')||grid.querySelector('.sl-tile'))?.focus();grid.querySelector('[aria-current="true"]')?.scrollIntoView({block:'center'});
  }
  function close(){if(!root||root.hidden)return;setTour(false);root.hidden=true;unhear?.();unhear=null;try{lastFocus?.focus?.();}catch{}}
