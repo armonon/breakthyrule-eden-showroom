@@ -3,10 +3,10 @@
 <head>
  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
  <meta name="theme-color" content="#0b1618"><title>Break Thy Rule · Solo Hunt</title>
- <meta name="description" content="Enter the actual Beyond Eden night district. Explore the old civilization, ring the temple bell, recover the lost pages and return to Eden.">
+ <meta name="description" content="Enter the actual Nu Apple night district. Explore the old civilization, ring the temple bell, recover the lost pages and return to Eden.">
  <link rel="icon" href="/assets/favicon-32.png">
  <link rel="stylesheet" href="/expedition.css?v=9438daa7905fc184">
- <link rel="stylesheet" href="/play-menu.css?v=14e7929090758d42">
+ <link rel="stylesheet" href="/play-menu.css?v=05297b8f80060ba4">
  <link rel="stylesheet" href="/touch-controls.css?v=cd721cd960429dbe">
  <link rel="stylesheet" href="/expedition-entry.css?v=d115806262c090f9">
  <link rel="stylesheet" href="/beyond-chat.css?v=3dfe3777171cae86">
@@ -20,14 +20,15 @@
  <script defer src="/pyramid-gathering.js?v=05cab5df8a69f63a"></script>
  <script defer src="/road-pyramid.js?v=77d6d7b8b9b59f15"></script>
  <script defer src="/matrix-world.js?v=b0cb06486bb947cf"></script>
- <script defer src="/landmark-breaker.js?v=4d4bbffb340cae51"></script>
+ <script defer src="/landmark-breaker.js?v=ae6cb23ab065c403"></script>
  <script defer src="/watcher-body.js?v=67cf3e4aa08716db"></script>
- <script defer src="/night-district.js?v=a74ee2a9244155c7"></script>
+ <script defer src="/night-district.js?v=8b1e6fcb8f581cd4"></script>
  <script defer src="/night-road.js?v=c2ded7c160c71a3e"></script>
  <script defer src="/eden-flora.js?v=61e529bed15a4e7a"></script>
  <script defer src="/eden-baked-light.js?v=e44d5b8c81f8c1e0"></script>
  <script defer src="/eden-lighting.js?v=db67383834ffdf8b"></script>
- <script defer src="/eden-post.js?v=f98b06053036bc1a"></script>
+ <script defer src="/eden-styles.js?v=8055c46bf547d943"></script>
+ <script defer src="/eden-post.js?v=d95602283c54288b"></script>
  <script defer src="/eden-atmosphere.js?v=120a08d0ebcf48d0"></script>
  <script defer src="/eden-quality.js?v=51256e3c12a7b481"></script>
  <script defer src="/world-model-prep.js?v=88634418d0c41170"></script>
@@ -50,7 +51,7 @@
  <script defer src="/movement-state.js?v=9caee36084b07234"></script>
  <script defer src="/player-motion.js?v=23f2607a020c8fb7"></script>
  <script defer src="/parkour-grips.js?v=f608ffdcd0e50d17"></script>
- <script defer src="/parkour.js?v=972cf8785140679d"></script>
+ <script defer src="/parkour.js?v=0eea94a9bbfc8d83"></script>
  <script defer src="/player-movement.js?v=75ec34c4f782baba"></script>
  <script defer src="/camera-sway.js?v=ea39b8fcacebcdb2"></script>
  <script defer src="/foliage-push.js?v=ec4cb0ffa24d8bc0"></script>
@@ -60,15 +61,15 @@
  <script defer src="/eden-acoustics.js?v=ace597a5b45d6d71"></script>
  <script defer src="/footsteps.js?v=bd1931b293207c9e"></script>
 
- <script defer src="/play-menu.js?v=25829bafc4b33ec1"></script>
+ <script defer src="/play-menu.js?v=68a62d204650c967"></script>
  <script defer src="/game-bindings.js?v=73c1f05a5feb2e59"></script>
- <script defer src="/expedition-preferences.js?v=c9c5b360e995b8d0"></script>
+ <script defer src="/expedition-preferences.js?v=0f4866699263a4e1"></script>
  <script defer src="/touch-controls.js?v=b4af0bd9ac08042f"></script>
  <script defer src="/solo-expedition.js?v=fc8609fb45054b07"></script>
- <script defer src="/beyond-chat.js?v=e6e6ca8f8caf54e6"></script>
-<script defer src="/expedition.js?v=9a8ecfe6a05073b2"></script>
+ <script defer src="/beyond-chat.js?v=c283b3973de9e347"></script>
+<script defer src="/expedition.js?v=93d4717382c0565f"></script>
  <script defer src="/expedition-scene.js?v=41a5aac5aef63f46"></script>
- <script defer src="/expedition-entry.js?v=50bc0ad35f2d7fdc"></script>
+ <script defer src="/expedition-entry.js?v=3af28c3eb8d900b4"></script>
 <link rel="stylesheet" href="/game-input-guard.css?v=f0dcfbcee34fd748">
 <script defer src="/game-input-guard.js?v=ba60251158a1490d"></script>
 <link rel="stylesheet" href="/site/brand-logo.css?v=6bdcefa72a50268d">
@@ -77,8 +78,8 @@
 <script defer src="/perf-hud.js?v=63ccf1766c13d8e4"></script>
 </head>
 <body class="expedition-entry">
- <header class="entry-header"><a href="/showroom.html?v=ea1b93cf0836fd6f" id="return-eden">← Return to Eden</a><div><strong><a class="btr-logo-brand btr-logo-night" href="/?nocover=1" aria-label="Break Thy Rule — home"><img class="btr-brand-logo" src="/assets/brand/logo-night.svg?v=1" alt="BreakThyRule, anonymous archive" width="1400" height="381" decoding="async" fetchpriority="high"></a></strong><span>CHAPTER 01 / BEYOND EDEN</span></div><nav class="view-nav"><button id="night-launch" disabled>Expedition</button></nav></header>
- <main id="world" aria-label="Beyond Eden night expedition">
+ <header class="entry-header"><a href="/showroom.html?v=ea1b93cf0836fd6f" id="return-eden">← Return to Eden</a><div><strong><a class="btr-logo-brand btr-logo-night" href="/?nocover=1" aria-label="Break Thy Rule — home"><img class="btr-brand-logo" src="/assets/brand/logo-night.svg?v=1" alt="BreakThyRule, anonymous archive" width="1400" height="381" decoding="async" fetchpriority="high"></a></strong><span>CHAPTER 01 / NU APPLE</span></div><nav class="view-nav"><button id="night-launch" disabled>Expedition</button></nav></header>
+ <main id="world" aria-label="Nu Apple night expedition">
   <div id="scene" aria-label="The old civilization, Moon Temple and Processional Road"></div>
   <div id="entry-reticle" aria-hidden="true"></div>
   <section id="night-hud" hidden aria-label="Expedition status">
@@ -93,20 +94,20 @@
     <button id="night-reset" hidden title="Return to entrance during safe exploration">Reset position</button>
     <button id="night-journal-open" aria-label="Read recovered pages" title="Read recovered pages"><i data-lucide="book-open"></i></button>
     <button id="night-sound" aria-label="Night ambience" title="Night ambience" aria-pressed="false"><i data-lucide="audio-lines"></i></button>
-    <button id="night-chat-open" aria-label="Beyond Eden chat" title="Beyond Eden chat (T)"><i data-lucide="messages-square"></i></button>
+    <button id="night-chat-open" aria-label="Nu Apple chat" title="Nu Apple chat (T)"><i data-lucide="messages-square"></i></button>
     <button id="night-return" aria-label="Leave expedition and return to Eden" title="Leave expedition and return to Eden"><i data-lucide="log-out"></i></button>
    </div>
    <div id="night-outcome" hidden><h3 id="night-outcome-title"></h3><button id="night-spectate">Watch teammate</button><button id="night-retry">Try again</button></div>
   </section>
   <button id="night-action" hidden><i data-lucide="file-text"></i><span id="night-action-label">Take page</span></button>
-  <aside id="night-chat" class="rs-chat" hidden aria-label="Beyond Eden chat"><ol id="night-chat-log" role="log" aria-live="polite"></ol><form id="night-chat-form"><label id="night-chat-name" for="night-chat-input">You:</label><input id="night-chat-input" aria-label="Message everyone in Beyond Eden" maxlength="280" autocomplete="off" placeholder="Enter sends · Esc closes"><button id="night-chat-send" aria-label="Send message">Send</button></form><p id="night-chat-note" hidden></p><nav class="rs-chat-tabs" aria-label="Chat filter"><button type="button" data-filter="all" aria-pressed="true">All</button><button type="button" data-filter="game" aria-pressed="false">Game</button><button type="button" data-filter="public" aria-pressed="false">Public</button><span id="night-chat-online"></span><button type="button" id="night-chat-close" aria-label="Close Beyond Eden chat">×</button></nav></aside><ol id="beyond-feed" aria-hidden="true"></ol>
-  <section id="entry-loading" role="status" aria-live="polite"><span class="entry-spinner" aria-hidden="true"></span><h1>Beyond Eden</h1><p id="entry-loading-status">Preparing the old civilization…</p><button id="entry-retry" hidden>Retry loading</button><a href="/showroom.html?v=ea1b93cf0836fd6f">Return to Eden</a></section>
+  <aside id="night-chat" class="rs-chat" hidden aria-label="Nu Apple chat"><ol id="night-chat-log" role="log" aria-live="polite"></ol><form id="night-chat-form"><label id="night-chat-name" for="night-chat-input">You:</label><input id="night-chat-input" aria-label="Message everyone in Nu Apple" maxlength="280" autocomplete="off" placeholder="Enter sends · Esc closes"><button id="night-chat-send" aria-label="Send message">Send</button></form><p id="night-chat-note" hidden></p><nav class="rs-chat-tabs" aria-label="Chat filter"><button type="button" data-filter="all" aria-pressed="true">All</button><button type="button" data-filter="game" aria-pressed="false">Game</button><button type="button" data-filter="public" aria-pressed="false">Public</button><span id="night-chat-online"></span><button type="button" id="night-chat-close" aria-label="Close Nu Apple chat">×</button></nav></aside><ol id="beyond-feed" aria-hidden="true"></ol>
+  <section id="entry-loading" role="status" aria-live="polite"><span class="entry-spinner" aria-hidden="true"></span><h1>Nu Apple</h1><p id="entry-loading-status">Preparing the old civilization…</p><button id="entry-retry" hidden>Retry loading</button><a href="/showroom.html?v=ea1b93cf0836fd6f">Return to Eden</a></section>
  </main>
  <footer class="entry-footer"><span id="entry-hint">WASD move · Click to look · Space jump · Shift sprint · C crouch · ? controls</span><span id="entry-identity">Your Eden character and settings follow you.</span></footer>
  <dialog id="night-dialog" aria-labelledby="night-title">
-  <header class="night-heading"><div><small>CHAPTER 01 / THE OLD CIVILIZATION</small><h2 id="night-title">Beyond Eden</h2></div><button id="night-close" class="icon-button" aria-label="Close expedition menu">×</button></header>
+  <header class="night-heading"><div><small>CHAPTER 01 / THE OLD CIVILIZATION</small><h2 id="night-title">Nu Apple</h2></div><button id="night-close" class="icon-button" aria-label="Close expedition menu">×</button></header>
   <div id="night-service" role="status">Connecting…</div>
-  <div id="night-entry"><p class="night-account-note">Everyone in Beyond Eden shares one chat: press T. <a href="/showroom">Create your character in Eden</a> to talk.</p><div class="night-buttons"><button id="night-solo">Enter Beyond Eden</button></div></div>
+  <div id="night-entry"><p class="night-account-note">Everyone in Nu Apple shares one chat: press T. <a href="/showroom">Create your character in Eden</a> to talk.</p><div class="night-buttons"><button id="night-solo">Enter Nu Apple</button></div></div>
   <div id="night-room" hidden><div class="night-buttons"><button id="night-resume">Return to expedition</button><button id="night-abandon">Leave expedition</button></div></div>
   <p class="night-exploration-hint">Explore first. Ring the brass bell outside the Moon Temple to begin the hunt. E interacts. F toggles the flashlight. G fires a nonlethal flare, R reloads. B bails or gets up. Recover all eight pages and reach the pyramid.</p><p id="night-error" role="alert"></p>
  </dialog>

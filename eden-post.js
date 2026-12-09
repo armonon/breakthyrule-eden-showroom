@@ -21,7 +21,9 @@ window.createEdenPost=function(T,renderer,scene,camera,{enabled=true}={}){
   exposureUp:.7,exposureDown:.7,exposureAuto:0,exposureKey:.18,exposureMin:.55,exposureMax:1.6,exposureScene:0,turnBlur:0,sensor:0,block:0,flashClip:0,
   // Dirt on the lens that a lamp behind it lights up (dirt) and the rolling shutter's lean on fast turns (shutter): -1 follows
   // the body camera (dirt with its sensor noise, the lean with its turn blur, which reduced motion switches off), 0 is off.
-  dirt:-1,shutter:-1};
+  dirt:-1,shutter:-1,
+  // a visual style over the finished picture (eden-styles.js; 0 is the game as made): an index into window.edenStyleList
+  style:0};
  const webgl2=true,size=new T.Vector2(),last=new T.Vector2();
  const target=(type=T.HalfFloatType,extra={})=>new T.WebGLRenderTarget(1,1,{type,depthBuffer:false,...extra});
  const depth=new T.DepthTexture(1,1);depth.type=T.UnsignedIntType;
@@ -30,6 +32,8 @@ window.createEdenPost=function(T,renderer,scene,camera,{enabled=true}={}){
  // Eye adaptation state, ping-ponged 1x1: r = adapted scene luminance, g = exposure factor, b = focus distance (m).
  const lum=[0,1].map(()=>new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,depthBuffer:false,minFilter:T.NearestFilter,magFilter:T.NearestFilter}));let lumIndex=0,lumValid=false,lastTime=0;
  const wetRT=target(),lensRT=target();
+ const styles=window.createEdenStyles?.(T)||null;let styleRT=null;
+ const styleTarget=()=>{const w=size.x||1,h=size.y||1;if(!styleRT)styleRT=target(T.UnsignedByteType);if(styleRT.width!==w||styleRT.height!==h)styleRT.setSize(w,h);return styleRT;};
  // Something drawn in front of the lens but seen by the same sensor (the weapon in hand): it gets the frame's exposure, grade,
  // noise and compression instead of being pasted over them. Its own depth, clear alpha, tone-mapped like the scene.
  let overlayDraw=null,viewRT=null;
@@ -363,7 +367,10 @@ window.createEdenPost=function(T,renderer,scene,camera,{enabled=true}={}){
   airNear.sort((a,b)=>a.d-b.d);for(let i=0;i<6;i++){const a=airNear[i];if(!a||a.d>3600){pos[i].w=0;continue;}pos[i].set(a.p.x,a.p.y,a.p.z,a.w*(1-T.MathUtils.smoothstep(a.d,1600,3600)));col[i].copy(a.c);}}
  function render(){
   if(disposed)return;overlayShown=false;
-  if(!settings.enabled){renderer.info.autoReset=true;renderer.render(scene,camera);return;}
+  if(!settings.enabled){renderer.info.autoReset=true;
+   // Graphics on Low: no post-processing, but a chosen style still needs the picture and its depth in a target.
+   if(settings.style>0&&styles){resize();const out=renderer.getRenderTarget();renderer.setRenderTarget(sceneRT);renderer.render(scene,camera);styles.draw(renderer,sceneRT.texture,depth,out,camera,settings.style,performance.now()/1000);return;}
+   renderer.render(scene,camera);return;}
   resize();
   const previous=renderer.getRenderTarget();renderer.info.autoReset=false;renderer.info.reset(); // stats cover the whole processed frame
   const taa=settings.taa&&composite.uniforms.view.value===0,e=camera.projectionMatrix.elements,baseX=e[8],baseY=e[9];
@@ -438,7 +445,8 @@ window.createEdenPost=function(T,renderer,scene,camera,{enabled=true}={}){
   f.dirt.value=(settings.dirt>=0?settings.dirt:settings.sensor>0?1:0)*(lampCount||sunGate>0?1:0);f.sunGate.value=sunGate;
   if(joltFrames>0){joltFrames--;const k=joltK;f.tear.value.set(k,.2+Math.random()*.6,(Math.random()<.5?-1:1)*(.02+Math.random()*.05)*k,(.02+Math.random()*.1)*k);if(!joltFrames)joltK=0;}else f.tear.value.x=0;f.sensor.value=settings.sensor;f.dark.value=lumValid?-1:.5;f.tLum.value=composite.uniforms.tLum.value;f.block.value=settings.block;f.blockPx.value=Math.max(6,Math.round(size.y/110));f.smear.value=turnK;
   f.flash.value=flashNow*settings.flashClip;f.dip.value=flashDip*(1-flashNow)*.24*settings.flashClip;flashNow*=Math.exp(-dt*24);if(flashNow<.01)flashNow=0;flashDip*=Math.exp(-dt*5.5);if(flashDip<.01)flashDip=0;
-  f.tSrc.value=color;f.sharpen.value=settings.sharpen;f.grain.value=settings.grain;f.lutMix.value=settings.lut;f.lens.value=settings.lens;f.chroma.value=settings.chroma;f.seed.value=(taaIndex%64)*7.13;pass(finish,previous);
+  f.tSrc.value=color;f.sharpen.value=settings.sharpen;f.grain.value=settings.grain;f.lutMix.value=settings.lut;f.lens.value=settings.lens;f.chroma.value=settings.chroma;f.seed.value=(taaIndex%64)*7.13;
+  if(settings.style>0&&styles){const rt=styleTarget();pass(finish,rt);styles.draw(renderer,rt.texture,depth,previous,camera,settings.style,now/1000);}else pass(finish,previous);
   taaIndex++;
  }
  return {
@@ -446,6 +454,7 @@ window.createEdenPost=function(T,renderer,scene,camera,{enabled=true}={}){
   dispose(){
    if(disposed)return;disposed=true;
    for(const resource of [...(viewRT?[viewRT]:[]),mergeRT,merge,sceneRT,aoA,aoB,...down,...up,rayA,rayB,visible,...lum,wetRT,lensRT,noise,dirtTex,lumMaterial,wetMaterial,lensMaterial,taaCurrent,...taaHistory,lut,quad.geometry,aoMaterial,blurMaterial,brightMaterial,downMaterial,upMaterial,visibleMaterial,rayMaskMaterial,rayBlurMaterial,composite,resolve,finish])resource.dispose();
+   styles?.dispose();styleRT?.dispose();
    lights={sky:null,lamps:()=>null,torches:()=>null};lampList.length=0;
   },
   // Still scenes need a few more frames for the temporal filter to converge (reduced-motion idle stops the loop).

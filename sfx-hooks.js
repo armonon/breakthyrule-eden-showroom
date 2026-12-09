@@ -49,7 +49,18 @@
   const mine=bed={key,gain:c.createGain(),src:null};mine.gain.gain.value=0;mine.gain.connect(master);
   load(key).then(list=>{if(bed!==mine||!list.length)return;const src=c.createBufferSource();src.buffer=pick(list);src.loop=true;src.connect(mine.gain);src.start();mine.src=src;mine.gain.gain.setTargetAtTime(gain,c.currentTime,1.5);});
  }
- root.btrSound={play,ambience,inspect:()=>({off,audio:ctx?.state||null,bed:bed?.key||null,loaded:[...groups.keys()]})};
+ // Extra looping layers on top of the bed, each with its own level (nu-apple-life.js: the crowd's murmur). layer(key, 0)
+ // fades one out; it stops after a while at silence.
+ const layers=new Map();
+ function layer(key,gain=0){
+  const c=audio();if(!c||c.state!=='running')return;if(muted()||document.hidden)gain=0;
+  let L=layers.get(key);
+  if(!L){if(gain<=0)return;L={gain:c.createGain(),src:null,zero:0};L.gain.gain.value=0;L.gain.connect(master);layers.set(key,L);
+   load(key).then(list=>{if(layers.get(key)!==L||!list.length)return;const src=c.createBufferSource();src.buffer=pick(list);src.loop=true;src.connect(L.gain);src.start();L.src=src;});}
+  L.gain.gain.setTargetAtTime(gain,c.currentTime,.9);
+  if(gain>0)L.zero=0;else if(!L.zero)L.zero=c.currentTime;else if(c.currentTime-L.zero>6){try{L.src?.stop();}catch{}L.gain.disconnect();layers.delete(key);}
+ }
+ root.btrSound={play,ambience,layer,inspect:()=>({off,audio:ctx?.state||null,bed:bed?.key||null,layers:[...layers.keys()],loaded:[...groups.keys()]})};
  if(off)return;
 
  // ---- the hooks
@@ -58,6 +69,8 @@
   arena:[['wolf-howl',.14],['dog-bark',.1],['siren',.1],['wind-gust',.16],['crow',.1],['thunder',.16],['helicopter',.1],['car-pass',.1],['zombie-horde',.12],['cult-bell',.12],['cult-drum',.1],['ghost-whisper',.1],
    // the vintage 80s set: a city that is still awake somewhere
    ['vice-police-siren',.1],['vice-chopper',.1],['vice-muscle-car',.12],['vice-motorbike',.1],['vice-car-horn',.08],['vice-car-skid',.1],['vice-car-crash',.1],['vice-car-alarm',.08],['vice-car-door',.08],['vice-police-radio',.09],['vice-police-megaphone',.09],['vice-boombox',.08],['vice-radio-tune',.08],['vice-radio-jingle',.07],['vice-payphone',.08],['vice-neon-buzz',.08],['vice-crowd-disco',.07],['vice-speedboat',.07]],
+  // Nu Apple (the night district with its life layer, outside a match): a city awake at night
+  city:[['car-pass',.14],['siren',.08],['dog-bark',.08],['helicopter',.08],['vice-police-siren',.08],['vice-muscle-car',.12],['vice-motorbike',.1],['vice-car-horn',.1],['vice-car-door',.1],['vice-car-alarm',.06],['vice-boombox',.1],['vice-radio-tune',.08],['vice-payphone',.08],['vice-neon-buzz',.1],['vice-crowd-disco',.08]],
   world:[['ghost-whisper',.14],['cult-bell',.12],['demon-growl',.1],['wind-gust',.1],['vice-tv-static',.08],['vice-vhs',.09],['vice-synth-pad',.1],['vice-typewriter',.07],['vice-radio-static',.07]]
  };
  const MOVE={wallrun:['wall-run',.4],climb:['climb-grab',.4],scramble:['climb-grab',.4],hang:['climb-grab',.35],bar:['rope-swing',.3],rope:['rope-swing',.35],pipe:['ladder-step',.4],roll:['roll',.4],dive:['roll',.4],vault:['jump',.4],slide:['cloth-move',.3]};
@@ -68,10 +81,10 @@
   let arena=false,world='eden',hurt=0,move=null,voice='m';
   try{const b=S.battle?.();arena=!!b?.active?.();hurt=arena?b.lowHealth?.()||0:0;world=S.worlds?.()?.world?.()||'eden';move=S._player?.().movement?.state?.()||null;voice=root.btrPlayerVoice?.()||'m';}catch{}
   // The place.
-  const now=arena?'arena':world==='eden'?'eden':'world';
+  const now=arena?'arena':world==='eden'?'eden':world==='beyond'&&root.nuAppleLife?.active?.()?'city':'world';
   // Changing place: a tape clunk between worlds, a synth rise into the arena; the arena's bed is the night city or the 80s strip.
-  if(now!==place){if(place)play(now==='arena'?'vice-synth-rise':now==='world'?'vice-vhs':'vice-cassette',{gain:.28});if(now==='arena')strip=Math.random()<.5;place=now;nextFar=t+rand(12,25);}
-  ambience(now==='arena'?(strip?'vice-amb-strip':'amb-night-city'):now==='eden'?'amb-garden':'amb-cave',now==='eden'?.14:.2);
+  if(now!==place){if(place&&!(place==='city'&&now==='world'||place==='world'&&now==='city'))play(now==='arena'?'vice-synth-rise':now==='world'||now==='city'?'vice-vhs':'vice-cassette',{gain:.28});if(now==='arena')strip=Math.random()<.5;place=now;nextFar=t+rand(12,25);}
+  ambience(now==='arena'?(strip?'vice-amb-strip':'amb-night-city'):now==='eden'?'amb-garden':now==='city'?'amb-night-city':'amb-cave',now==='eden'?.14:.2);
   if(t>nextFar){nextFar=t+rand(22,50);const [key,gain]=pick(FAR[now]);play(key,{gain});}
   // The body in motion.
   if(move&&move!==state){
