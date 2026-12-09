@@ -71,7 +71,27 @@ window.edenStyleList=[
  {id:'stopmotion',label:'STOP MOTION',group:'trippy',note:'The world moves at eight frames a second, like a hand-animated film.'},
  {id:'papercut',label:'PAPERCUT',group:'trippy',note:'Layers of cut paper stacked by distance, each casting a shadow on the one behind.'},
  {id:'mirrorhall',label:'MIRROR HALL',group:'trippy',note:'Framed copies of the picture inside each other, forever, gliding inwards.'},
- {id:'xray',label:'X-RAY',group:'trippy',note:'See-through: the world as an X-ray plate, edges burning white.'}
+ {id:'xray',label:'X-RAY',group:'trippy',note:'See-through: the world as an X-ray plate, edges burning white.'},
+ {id:'hexgrid',label:'HEX GRID',group:'trippy',note:'A honeycomb of lenses, each bulging the world and tinting it, rippling in waves.'},
+ {id:'lava',label:'LAVA LAMP',group:'trippy',note:'Warm blobs rise and merge in front of everything, the world glowing through them.'},
+ {id:'matrix',label:'CODE RAIN',group:'trippy',note:'The world drawn in falling green glyphs, brightest where it is lit.'},
+ {id:'wormhole',label:'WORMHOLE',group:'trippy',note:'The centre of the screen opens into a ringed throat that pulls the world through.'},
+ {id:'chromatic',label:'CHROMA STORM',group:'trippy',note:'Colour tears apart in sweeping waves of red, green and blue.'},
+ {id:'topo',label:'TOPO MAP',group:'trippy',note:'Glowing contour lines of height crawl over the world like a living map.'},
+ {id:'shatter',label:'SHATTER',group:'trippy',note:'The screen is broken glass; shards slowly drift and settle back.'},
+ {id:'starfield',label:'HYPERSPACE',group:'trippy',note:'Stars streak past through the world as if you were jumping to light speed.'},
+ {id:'bloomrot',label:'BLOOM ROT',group:'trippy',note:'Bright things bleed huge soft halos that slowly turn round the hue wheel.'},
+ {id:'mandala',label:'MANDALA',group:'trippy',note:'The world folded into a turning twelve-fold mandala with a glowing centre.'},
+ {id:'fisheye',label:'FISHEYE',group:'trippy',note:'A bulging lens whose strength swells and ebbs, colour fringing at its rim.'},
+ {id:'zebra',label:'ZEBRA',group:'trippy',note:'The world drawn in flowing black and white stripes that bend with its shapes.'},
+ {id:'smear',label:'SMEAR',group:'trippy',note:'Everything streaks sideways as you move, like wet paint dragged by the turn.'},
+ {id:'rainbowdepth',label:'SPECTRUM',group:'trippy',note:'Distance painted in a rainbow that keeps flowing out away from you.'},
+ {id:'puzzle',label:'SLIDE PUZZLE',group:'trippy',note:'The picture cut into tiles that slide round each other.'},
+ {id:'ghost',label:'DOPPELGANGER',group:'trippy',note:'Two ghostly copies of the world drift away from you and back.'},
+ {id:'neonwire',label:'NEON WIRE',group:'trippy',note:'Only outlines remain, glowing in colours that run along them, on black.'},
+ {id:'moire',label:'MOIRE',group:'trippy',note:'Fine turning line screens beat against each other over the world.'},
+ {id:'inside',label:'INSIDE OUT',group:'trippy',note:'Near and far trade places: the distance rushes up close, the near melts away.'},
+ {id:'sunburst',label:'SUNBURST',group:'trippy',note:'Rays of coloured light wheel out from the brightest part of the view.'}
 ];
 window.createEdenStyles=function(T){
  const index=id=>Math.max(0,window.edenStyleList.findIndex(s=>s.id===id));
@@ -455,11 +475,97 @@ window.createEdenStyles=function(T){
   }else if(s==66){
    // X-RAY: brightness turned over into a pale blue plate, edges burning white, the darkest things glowing.
    float e=max(depthEdge(uv,1.2*px),lumEdge(uv,px)*.7);c=vec3(.02,.04,.07)+vec3(.55,.8,1.)*pow(1.-l,1.6)*.55+vec3(.9,.97,1.)*e*.9;
+  }else if(s==67){
+   // HEX GRID: hexagon cells (axial rounding), each a small lens bulging the picture about its centre; a wave of tint and bulge runs out from the middle.
+   vec2 f=(gl_FragCoord.xy/px)/46.;vec2 r=vec2(1.,1.732),h=r*.5;vec2 a=mod(f,r)-h,b=mod(f-h,r)-h;vec2 g=dot(a,a)<dot(b,b)?a:b;vec2 ctr=f-g;
+   float wv=sin(length(ctr-vec2(640.,360.)/46.)*.5-time*1.6);vec2 cuv=ctr*46.*px*texel;float k=.35+.25*wv;vec2 su=cuv+(uv-cuv)*(1.-k*(1.-dot(g,g)*3.));
+   c=hueRot(tex(su),wv*.5+hash(ctr)*.4);float hd=max(dot(abs(g),vec2(.5,.866)),abs(g.x));c*=1.-.65*smoothstep(.44,.5,hd);
+  }else if(s==68){
+   // LAVA LAMP: a metaball field of six blobs drifting up and wrapping; inside, warm translucent colour with the world glowing through; a bright rim.
+   vec2 q=vUv*vec2(aspect,1.);float fld=0.;for(int i=0;i<6;i++){float fi=float(i);vec2 bp=vec2(fract(fi*.37+.1*sin(time*.2+fi))*aspect,fract(time*(.03+fi*.006)+fi*.21)*1.4-.2);fld+=(.012+.006*sin(fi))/dot(q-bp,q-bp);}
+   float inside=smoothstep(.9,1.1,fld),rim=exp(-pow((fld-1.)*4.,2.));vec3 lamp=mix(vec3(1.,.25,.1),vec3(1.,.75,.2),clamp(fld-1.,0.,1.));
+   c=mix(c*.75,lamp*(.35+c*.9),inside*.8)+rim*vec3(1.,.6,.3)*.5;
+  }else if(s==69){
+   // CODE RAIN: 10 px cells; each column has a falling head and a fading tail; each cell shows a glyph that changes now and then, as bright as the scene and the tail allow.
+   float cw=10.*px;vec2 cell=floor(gl_FragCoord.xy/cw),lp=fract(gl_FragCoord.xy/cw)*2.3-1.15;float sp=.4+hash(vec2(cell.x,1.))*.9,head=fract(time*sp*.25+hash(vec2(cell.x,7.)));
+   float y=1.-cell.y*cw*texel.y;float tail=fract(head-y);tail=exp(-tail*7.);vec3 sc=tex((cell+.5)*cw*texel);int gi=int(hash(cell+floor(time*(2.+hash(cell)*4.)))*14.);
+   int G[14]=int[14](0x1F8C63F,0x23F8C62,0x1F0BA1F,0x0E4211C,0x1FC213F,0x1151151,0x0A9F2A0,0x1C4E471,0x0E8E8E8,0x1F1111F,0x0477C40,0x15556AA,0x1E94A5E,0x1188E31);
+   float gl=glyph(G[gi],lp);c=vec3(.2,1.,.45)*gl*(.25+sqrt(luma(sc))*1.1)*(.25+tail*1.5)+vec3(.8,1.,.85)*gl*step(.97,tail)+vec3(0.,.04,.02)+sc*.08;
+  }else if(s==70){
+   // WORMHOLE: inside a radius the picture is read in tunnel space (depth from 1/r), turning; bright rings run down the throat; outside, the world bends in towards it.
+   vec2 q=(uv-.5)*vec2(aspect,1.);float r=length(q)+1e-4,a=atan(q.y,q.x),R=.32;
+   if(r<R){float z=.15/r+time*.6,an=a/6.2832+time*.05+.1/r;c=tex(mirror(vec2(fract(an)*2.,fract(z*.3))));c=hueRot(c,z*.3)*smoothstep(0.,.08,r)+vec3(.6,.8,1.)*exp(-pow(fract(z)-.5,2.)*80.)*.4;}
+   else{vec2 b=uv-normalize(q)/vec2(aspect,1.)*.06*R/r;c=tex(mirror(b));}
+   c+=vec3(.5,.7,1.)*exp(-pow((r-R)*60.,2.))*.8;
+  }else if(s==71){
+   // CHROMA STORM: red, green and blue displaced by three different waves sweeping across the screen.
+   float t=time;vec2 k=vec2(1./aspect,1.)*.018;float w1=sin(vUv.y*9.+t*1.3+sin(vUv.x*4.+t)),w2=sin(vUv.x*7.-t*1.1+sin(vUv.y*5.-t*.7)),w3=sin((vUv.x+vUv.y)*6.+t*.9);
+   c=vec3(tex(uv+k*vec2(w1,w3)).r,tex(uv+k*vec2(w2,-w1)).g,tex(uv-k*vec2(w3,w2)).b);c=clamp(mix(vec3(luma(c)),c,1.4),0.,1.);
+  }else if(s==72){
+   // TOPO MAP: height in the world (from depth and the camera's view of the screen row) drawn as contours that crawl; scene dimmed beneath, lines in a hue by height.
+   float d=lin(uv);float hgt=(.5-uv.y)*d*.8+d*.05;float v=hgt*1.4-time*.3;float lw=fwidth(v);float line=1.-smoothstep(lw*.5,lw*1.5,abs(fract(v+.5)-.5));
+   float major=1.-smoothstep(lw,lw*2.2,abs(fract(v/5.+.5)-.5)*5.);float fade=1.-smoothstep(.12,.35,lw);c=c*.4+hsv(fract(hgt*.04+.55),.7,1.)*max(line*.7,major)*fade;
+  }else if(s==73){
+   // SHATTER: screen-fixed Voronoi shards; each slides and turns away from the centre and back on a slow cycle; cracks between shards catch the light.
+   vec2 f=gl_FragCoord.xy/px/90.;vec2 ip=floor(f);float d1=9.,d2=9.;vec2 id=ip,ctr=vec2(0.);for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 o=ip+vec2(x,y);vec2 pp=o+vec2(hash(o),hash(o+5.));float dd=length(f-pp);if(dd<d1){d2=d1;d1=dd;id=o;ctr=pp;}else if(dd<d2)d2=dd;}
+   float cyc=.5-.5*cos(time*.4+hash(id)*1.5);vec2 cuv=ctr*90.*px*texel;vec2 out2=normalize(cuv-.5+1e-4)*.03*cyc;float ang=(hash(id+2.)-.5)*.25*cyc;vec2 lq=(uv-cuv)*vec2(aspect,1.);lq=mat2(cos(ang),-sin(ang),sin(ang),cos(ang))*lq;
+   c=tex(mirror(cuv+lq/vec2(aspect,1.)-out2));c*=.9+.2*hash(id+9.)*cyc;c=mix(vec3(.85,.92,1.),c,mix(1.,smoothstep(.006,.022,d2-d1),.35+.6*cyc));
+  }else if(s==74){
+   // HYPERSPACE: polar star streaks that lengthen and speed up in pulses, laid over the world, which stretches outwards from the middle.
+   vec2 q=(uv-.5)*vec2(aspect,1.);float r=length(q)+1e-4,a=atan(q.y,q.x);float pulse=.5+.5*sin(time*.5);vec3 w=vec3(0.);
+   for(int i=0;i<6;i++){w+=tex(.5+(uv-.5)*(1.-float(i)*.012*pulse));}c=w/6.;
+   float seg=floor(a*60.);float sp=hash(vec2(seg,1.)),z=fract(sp*7.+time*(.3+sp*.5)*(1.+pulse));float st=exp(-pow((r-z*1.1)/(.02+z*.12*pulse),2.))*(1.-smoothstep(.04,.14,abs(fract(a*60.)-.5)));
+   c+=vec3(.75,.85,1.)*st*step(.6,sp)*1.5;
+  }else if(s==75){
+   // BLOOM ROT: a wide 16-tap ring of the bright parts added back as a soft halo, turned round the hue wheel slowly.
+   vec3 b=vec3(0.);for(int i=0;i<16;i++){float an=float(i)*2.4,rr=.02+.06*fract(float(i)*.618);vec3 t=tex(uv+vec2(cos(an)/aspect,sin(an))*rr);b+=t*smoothstep(.45,.95,luma(t));}
+   float bl=luma(b/16.);c=c*.8+hsv(fract(time*.04+bl*.6+vUv.x*.15),.8,1.)*min(bl*3.,.9);
+  }else if(s==76){
+   // MANDALA: twelve mirrored wedges turning, the scene read further out as you go in (so the centre is the horizon), a pulsing glowing core.
+   vec2 q=(uv-.5)*vec2(aspect,1.);float r=length(q),a=atan(q.y,q.x)+time*.08;float w=6.2832/12.;a=abs(mod(a,w)-w*.5);
+   vec2 s2=vec2(cos(a),sin(a))*(.15+r*1.3);c=tex(mirror(.5+s2*vec2(1./aspect,1.)+vec2(.0,.05*sin(time*.2))));c=hueRot(c,r*3.-time*.2);
+   c+=vec3(1.,.8,.5)*exp(-r*r*120.)*(.6+.4*sin(time*1.3));c*=1.-.5*smoothstep(.45,.75,r);
+  }else if(s==77){
+   // FISHEYE: barrel distortion that breathes; red and blue sampled at slightly different strengths for a rim fringe; dark round edge.
+   vec2 q=(uv-.5)*vec2(aspect,1.);float r2=dot(q,q),k=.35+.25*sin(time*.6);vec2 b=q*max(1.-k*r2,.35)/(1.-k*.25);
+   c=vec3(tex(mirror(b*1.01/vec2(aspect,1.)+.5)).r,tex(mirror(b/vec2(aspect,1.)+.5)).g,tex(mirror(b*.99/vec2(aspect,1.)+.5)).b);c*=1.-.85*smoothstep(.75,1.05,sqrt(r2));
+  }else if(s==78){
+   // ZEBRA: stripes whose phase is the brightness plus distance, so they flow round shapes; black and white with a tint of the scene.
+   float d=lin(uv);float ph=l*14.+log2(d)*3.+time*.8+(gl_FragCoord.x+gl_FragCoord.y)/px*.02;float st=smoothstep(-.15,.15,sin(ph*3.1416));c=mix(vec3(.04),mix(vec3(.96),c,.25),st);
+  }else if(s==79){
+   // SMEAR: feedback; the last frame shifted sideways by how much it differs from this one, kept where they differ (motion leaves a horizontal streak).
+   vec3 p=texture2D(tPrev,uv+vec2(.004,0.)).rgb;float df=length(p-c);c=fresh>.5?c:mix(c,p,clamp(df*2.2,0.,.82));
+  }else if(s==80){
+   // SPECTRUM: log distance as a rainbow band flowing outwards, multiplied into the scene's brightness, sky left pale.
+   float d=lin(uv);vec3 rb=hsv(fract(log2(d)*.35-time*.12),.8,1.);c=rb*(.25+l*1.2);
+  }else if(s==81){
+   // SLIDE PUZZLE: a 6x4 grid; alternate rows slide one way and columns the other in turn, each move eased; thin dark seams.
+   vec2 g=vec2(6.,4.);float ph=time*.25,step0=floor(ph),e=smoothstep(.2,.8,fract(ph));vec2 p=uv*g;
+   if(mod(step0,2.)<.5){float row=floor(p.y);p.x+=(mod(row,2.)<.5?1.:-1.)*e;}else{float col=floor(p.x);p.y+=(mod(col,2.)<.5?1.:-1.)*e;}
+   vec2 f=fract(p);c=tex(fract(p/g));c*=smoothstep(0.,.02,min(min(f.x,1.-f.x),min(f.y,1.-f.y)));
+  }else if(s==82){
+   // DOPPELGANGER: two faint copies scaled about the centre, one larger and one smaller, drifting apart and back, one warm and one cool.
+   float k=.06*(.5-.5*cos(time*.5));vec3 a=tex(.5+(uv-.5)*(1.-k)),b=tex(.5+(uv-.5)*(1.+k));c=c*.55+a*vec3(.55,.3,.2)+b*vec3(.2,.3,.55);
+  }else if(s==83){
+   // NEON WIRE: edges only, coloured by position along a flowing hue, with a soft glow from a wider edge pass, on black.
+   float e=max(depthEdge(uv,1.2*px),lumEdge(uv,px)*.8),g=max(depthEdge(uv,4.*px),lumEdge(uv,3.*px)*.6);vec3 hc=hsv(fract((vUv.x+vUv.y)*.7-time*.15+lin(uv)*.02),.85,1.);c=hc*(e*1.3+g*.35);
+  }else if(s==84){
+   // MOIRE: two fine line screens at slowly turning angles multiplied over the scene; their beat draws large moving bands.
+   vec2 f=gl_FragCoord.xy/px;float a1=time*.03,a2=-time*.025+.05;float s1=.5+.5*sin(dot(f,vec2(cos(a1),sin(a1)))*1.2),s2=.5+.5*sin(dot(f,vec2(cos(a2),sin(a2)))*1.25);
+   c=c*(.55+.75*s1*s2)+hsv(fract(time*.05),.6,.25)*s1*s2;
+  }else if(s==85){
+   // INSIDE OUT: brightness weighted by inverted distance (far bright and large, near dark and blurred), with a slow pulse.
+   float d=lin(uv),f=smoothstep(2.,80.,d);vec3 bl=(tex(uv+vec2(4.,0.)*px*texel)+tex(uv-vec2(4.,0.)*px*texel)+tex(uv+vec2(0.,4.)*px*texel)+tex(uv-vec2(0.,4.)*px*texel))*.25;
+   float pulse=.5+.5*sin(time*.7);c=mix(bl*.6,c*1.35,.3+.7*f*(.6+.4*pulse));c=hueRot(c,(1.-f)*2.);
+  }else if(s==86){
+   // SUNBURST: rays from the screen's brightest region (a coarse 5x3 search), turning, coloured round the wheel, added over the scene.
+   vec2 bp=vec2(.5);float bb=-1.;for(int y=0;y<3;y++)for(int x=0;x<5;x++){vec2 sp=vec2((float(x)+.5)/5.,(float(y)+.5)/3.);float bl=luma(tex(sp));if(bl>bb){bb=bl;bp=sp;}}
+   vec2 q=(uv-bp)*vec2(aspect,1.);float a=atan(q.y,q.x),r=length(q);float ray=pow(.5+.5*sin(a*14.+time*.6),6.);c+=hsv(fract(a/6.2832+time*.05),.7,1.)*ray*exp(-r*1.6)*.55;
   }
   gl_FragColor=vec4(clamp(c,0.,1.),1.);}`});
  const quadCamera=new T.OrthographicCamera(-1,1,1,-1,0,1),quad=new T.Mesh(new T.PlaneGeometry(2,2),material);quad.frustumCulled=false;
  // TRAILS reads its own last frame: two targets taken in turn, then copied to the output.
- const FEEDBACK=new Set(['trails','drip','echo','vortex','slitscan','stopmotion'].map(index)),STOP=index('stopmotion'),fb=[],copy=new T.ShaderMaterial({depthTest:false,depthWrite:false,toneMapped:false,uniforms:{t:{value:null}},vertexShader:material.vertexShader,fragmentShader:'varying vec2 vUv;uniform sampler2D t;void main(){gl_FragColor=vec4(texture2D(t,vUv).rgb,1.);}'});
+ const FEEDBACK=new Set(['trails','drip','echo','vortex','slitscan','stopmotion','smear'].map(index)),STOP=index('stopmotion'),fb=[],copy=new T.ShaderMaterial({depthTest:false,depthWrite:false,toneMapped:false,uniforms:{t:{value:null}},vertexShader:material.vertexShader,fragmentShader:'varying vec2 vUv;uniform sampler2D t;void main(){gl_FragColor=vec4(texture2D(t,vUv).rgb,1.);}'});
  let fbIndex=0,fbValid=false,lastFeedback=-1,lastTick=-1;const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  return {
   index,
