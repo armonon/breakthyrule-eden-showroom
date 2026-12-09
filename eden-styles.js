@@ -32,14 +32,23 @@ window.edenStyleList=[
  {id:'negative',label:'NEGATIVE',note:'A colour film negative on its orange base.'},
  {id:'glitch',label:'GLITCH',note:'A corrupt signal: blocks of picture slip and split.'},
  {id:'stitch',label:'CROSS-STITCH',note:'Embroidered in thread on cloth.'},
- {id:'contour',label:'CONTOUR',note:'A survey map: lines of equal distance from your eye.'}
+ {id:'contour',label:'CONTOUR',note:'A survey map: lines of equal distance from your eye.'},
+ // Trippy: they move on their own (slowed right down with reduced motion), none of them flashes.
+ {id:'kaleido',label:'KALEIDOSCOPE',group:'trippy',note:'The world folded into eight turning mirrors.'},
+ {id:'liquid',label:'LIQUID',group:'trippy',note:'Everything melts and flows, the colours drifting round the wheel.'},
+ {id:'trails',label:'TRAILS',group:'trippy',note:'Every bright thing leaves echoes behind it that spiral away and change colour.'},
+ {id:'pulse',label:'PULSE',group:'trippy',note:'Rainbow rings ripple out from you through the world; near things breathe.'},
+ {id:'droste',label:'DROSTE',group:'trippy',note:'The picture inside itself, forever, spiralling inwards.'},
+ {id:'fracture',label:'FRACTURE',group:'trippy',note:'A shattered mirror: every shard sees the world a little differently.'},
+ {id:'fold',label:'FOLD',group:'trippy',note:'The ground folds up over your head and becomes the sky.'},
+ {id:'acid',label:'ACID',group:'trippy',note:'Brightness and distance turned into rainbow bands that never stop flowing.'}
 ];
 window.createEdenStyles=function(T){
  const index=id=>Math.max(0,window.edenStyleList.findIndex(s=>s.id===id));
  const material=new T.ShaderMaterial({depthTest:false,depthWrite:false,toneMapped:false,
-  uniforms:{tSrc:{value:null},tDepth:{value:null},texel:{value:new T.Vector2(1,1)},style:{value:0},time:{value:0},near:{value:.1},far:{value:1000},px:{value:1},aspect:{value:1}},
+  uniforms:{tPrev:{value:null},fresh:{value:1},tSrc:{value:null},tDepth:{value:null},texel:{value:new T.Vector2(1,1)},style:{value:0},time:{value:0},near:{value:.1},far:{value:1000},px:{value:1},aspect:{value:1}},
   vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
-  fragmentShader:`varying vec2 vUv;uniform sampler2D tSrc,tDepth;uniform vec2 texel;uniform float style,time,near,far,px,aspect;
+  fragmentShader:`varying vec2 vUv;uniform sampler2D tSrc,tDepth,tPrev;uniform vec2 texel;uniform float fresh,style,time,near,far,px,aspect;
  float hash(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
  float luma(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
  vec3 tex(vec2 uv){return texture2D(tSrc,uv).rgb;}
@@ -57,6 +66,9 @@ window.createEdenStyles=function(T){
  float vnoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+1.),f.x),f.y);}
  // A 5x5 glyph packed into the bits of an int (row by row), drawn in a cell where p runs -1..1.
  float glyph(int n,vec2 p){p=floor(p*vec2(-2.5,2.5)+2.5);if(p.x<0.||p.y<0.||p.x>4.||p.y>4.)return 0.;int a=int(p.x)+5*int(p.y);return float((n>>a)&1);}
+ vec3 hsv(float h,float s,float v){vec3 p=abs(fract(h+vec3(0.,2./3.,1./3.))*6.-3.);return v*mix(vec3(1.),clamp(p-1.,0.,1.),s);}
+ vec3 hueRot(vec3 c,float a){vec3 k=vec3(.57735);float ca=cos(a);return c*ca+cross(k,c)*sin(a)+k*dot(k,c)*(1.-ca);}
+ vec2 mirror(vec2 v){return 1.-abs(1.-mod(v,2.));}
  float vig(vec2 uv,float k){vec2 q=(uv-.5)*vec2(aspect,1.);return 1.-k*dot(q,q);}
  void main(){vec2 uv=vUv;vec3 c=tex(uv);int s=int(style+.5);float l=luma(c);
   float grainN=hash(gl_FragCoord.xy+fract(time*7.31)*91.)-.5;
@@ -244,18 +256,62 @@ window.createEdenStyles=function(T){
    float d=lin(uv),k=log2(d)*12.,w=fwidth(k);float ln=1.-smoothstep(.5*w,1.5*w,abs(fract(k+.5)-.5)),major=1.-smoothstep(.8*w,2.*w,abs(fract(k/5.+.5)-.5)*5.);
    vec3 hue=mix(vec3(1.,.55,.2),vec3(.25,.6,1.),smoothstep(1.,7.,log2(d)));
    c=vec3(.02,.03,.05)+c*.22+hue*max(ln*.7,major*1.2);
+  }else if(s==29){
+   // KALEIDOSCOPE: eight mirrored wedges round the centre, turning slowly, gently breathing in and out, the rim shifting hue.
+   vec2 q=(uv-.5)*vec2(aspect,1.);float r=length(q)*(1.+.08*sin(time*.4)),a=atan(q.y,q.x)+time*.12,seg=.7854;a=mod(a,seg);a=abs(a-seg*.5);
+   vec2 m=mirror(vec2(cos(a),sin(a))*r/vec2(aspect,1.)*1.3+.5);c=tex(m);c=mix(c,hueRot(c,r*4.+time*.3),.6);c=clamp(mix(vec3(luma(c)),c,1.4),0.,1.);
+  }else if(s==30){
+   // LIQUID: the picture sampled through two layers of slow flowing noise, colour turning round the wheel with the flow.
+   vec2 f1=vec2(vnoise(uv*3.+time*.15),vnoise(uv*3.+5.3-time*.13));vec2 f2=vec2(vnoise(uv*6.+f1*2.+time*.1),vnoise(uv*6.+f1*2.+9.1));
+   c=tex(mirror(uv+(f2-.5)*.09));c=hueRot(c,time*.35+f2.x*4.);c=clamp(mix(vec3(luma(c)),c,1.6),0.,1.);
+  }else if(s==31){
+   // TRAILS: the last frame, drawn a touch smaller and turned, its colour moved on, kept wherever it is brighter than now.
+   vec2 q=(uv-.5)*vec2(aspect,1.);float ra=.006;q=mat2(cos(ra),-sin(ra),sin(ra),cos(ra))*q*1.012;vec3 p=texture2D(tPrev,q/vec2(aspect,1.)+.5).rgb;
+   p=hueRot(p,.09)*.94;c=clamp(mix(vec3(luma(c)),c,1.3),0.,1.);c=fresh>.5?c:max(c,p);
+  }else if(s==32){
+   // PULSE: rings of rainbow travelling outwards through depth from the eye, near things swelling and settling.
+   float d0=lin(uv);vec2 q=uv-.5;uv=.5+q*(1.-.025*sin(time*1.4)*(1.-smoothstep(1.,15.,d0)));c=tex(uv);float d=lin(uv);
+   float ph=log2(d)*1.6-time*.6;float ring=pow(.5+.5*sin(ph*6.2832),8.);
+   c=hueRot(c,ph*.8)*(.75+.25*sin(ph*3.14))+hsv(fract(ph*.25),.9,1.)*ring*.7*(1.-smoothstep(100.,600.,d));
+  }else if(s==33){
+   // DROSTE: in log-polar space the picture repeats every scale of three and climbs one step per turn, so it spirals inside itself; the spiral drifts inwards.
+   float K=log(3.);vec2 q=(uv-.5)*vec2(aspect,1.);float r=length(q)+1e-5,a=atan(q.y,q.x);
+   float lr=mod(log(r)+time*.18+a/6.2832*K,K)-K;vec2 q2=vec2(cos(a),sin(a))*exp(lr)*.95;c=tex(mirror(q2/vec2(aspect,1.)+.5));
+   c=mix(c,hueRot(c,floor((log(r)+time*.18+a/6.2832*K)/K)*.9),.35);
+  }else if(s==34){
+   // FRACTURE: big shards of a broken mirror, each showing the picture from a slightly different place, turned and tinted, with bright cracks.
+   float S=150.*px;vec2 g=gl_FragCoord.xy/S,i=floor(g);float d1=9.,d2=9.;vec2 best=vec2(0.);
+   for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 n=i+vec2(float(x),float(y)),pt=n+.5+.42*sin(vec2(hash(n),hash(n+17.))*6.28+time*.25);float d=length(g-pt);if(d<d1){d2=d1;d1=d;best=n;}else if(d<d2)d2=d;}
+   vec2 h=vec2(hash(best),hash(best+5.))-.5;float ra=h.x*.7+sin(time*.3+h.y*6.)*.08;vec2 q=(uv-.5)*vec2(aspect,1.);q=mat2(cos(ra),-sin(ra),sin(ra),cos(ra))*q*(1.+h.y*.6)+h*.18;
+   c=hueRot(tex(mirror(q/vec2(aspect,1.)+.5)),h.x*4.+time*.1);float crack=1.-smoothstep(.0,.05,d2-d1);c=mix(c,hsv(fract(d1+time*.1),.4,1.),crack*.85);
+  }else if(s==35){
+   // FOLD: the picture above a wavering fold line is the ground below it mirrored, curling overhead, cooler in colour.
+   float fold=.5+.035*sin(vUv.x*5.+time*.6);if(uv.y>fold){float t=uv.y-fold;uv=vec2(.5+(uv.x-.5)*(1.-t*.6),fold-t*1.15);c=hueRot(tex(mirror(uv)),.6+t*2.);c*=.9;}
+   c+=vec3(.6,.8,1.)*exp(-abs(vUv.y-fold)*260.)*.4;
+  }else if(s==36){
+   // ACID: hue from brightness and distance, flowing, at full colour; thin black lines where the picture breaks.
+   float d=lin(uv);float hh=fract(pow(l,.7)*2.2+log2(d)*.35-time*.12);c=hsv(hh,.9,.25+.8*pow(l,.6));c=mix(c,c*.1,depthEdge(uv,1.2*px)*.8);
   }
   gl_FragColor=vec4(clamp(c,0.,1.),1.);}`});
  const quadCamera=new T.OrthographicCamera(-1,1,1,-1,0,1),quad=new T.Mesh(new T.PlaneGeometry(2,2),material);quad.frustumCulled=false;
+ // TRAILS reads its own last frame: two targets taken in turn, then copied to the output.
+ const TRAILS=index('trails'),fb=[],copy=new T.ShaderMaterial({depthTest:false,depthWrite:false,toneMapped:false,uniforms:{t:{value:null}},vertexShader:material.vertexShader,fragmentShader:'varying vec2 vUv;uniform sampler2D t;void main(){gl_FragColor=vec4(texture2D(t,vUv).rgb,1.);}'});
+ let fbIndex=0,fbValid=false;const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  return {
   index,
   // src: the finished picture; depth: the scene's depth texture; output: the target to draw into (null for the canvas).
   draw(renderer,src,depth,output,camera,style,time){
    const u=material.uniforms,w=src.image?.width||1,h=src.image?.height||1;
    u.tSrc.value=src;u.tDepth.value=depth;u.texel.value.set(1/w,1/h);u.style.value=style;u.time.value=time;u.near.value=camera.near;u.far.value=camera.far;u.px.value=Math.max(1,h/720);u.aspect.value=w/h;
+   if(reduced)u.time.value=time*.15;
+   if(style===TRAILS){
+    for(let i=0;i<2;i++){if(!fb[i])fb[i]=new T.WebGLRenderTarget(w,h,{type:T.HalfFloatType,depthBuffer:false});if(fb[i].width!==w||fb[i].height!==h){fb[i].setSize(w,h);fbValid=false;}}
+    u.tPrev.value=fb[fbIndex^1].texture;u.fresh.value=fbValid?0:1;renderer.setRenderTarget(fb[fbIndex]);renderer.render(quad,quadCamera);
+    copy.uniforms.t.value=fb[fbIndex].texture;quad.material=copy;renderer.setRenderTarget(output);renderer.render(quad,quadCamera);quad.material=material;fbIndex^=1;fbValid=true;return;}
+   fbValid=false;
    renderer.setRenderTarget(output);renderer.render(quad,quadCamera);
   },
-  dispose(){material.dispose();quad.geometry.dispose();}
+  dispose(){material.dispose();copy.dispose();fb.forEach(t=>t.dispose());quad.geometry.dispose();}
  };
 };
 // Keep a post pipeline on the chosen style: ?style=<id> for this visit (until the setting is changed), else the saved setting.
