@@ -10,13 +10,27 @@
 //    Every skip is listed once in window.edenWebGPUSkipped (and console.info), so docs/WEBGPU-PORT.md can be checked.
 // 2. adaptRenderer gives a WebGPURenderer the few WebGLRenderer members the game reads (capabilities, properties,
 //    a synchronous readRenderTargetPixels that throws, as callers already catch).
-const skipped = new Set();
+const skipped = new Set(), noop = () => {};
 export function note(message) {
   if (skipped.has(message)) return;
   skipped.add(message); (window.edenWebGPUSkipped ??= []).push(message); console.info('[webgpu] ' + message);
 }
-const describe = m => `${m.type}${m.name ? ' "' + m.name + '"' : ''}`;
+// Where in the game a material was made (or patched): the first stack frame outside this bundle, as file:line.
+function origin() {
+  const lines = (new Error().stack || '').split('\n');
+  for (const line of lines) { const m = line.match(/\/([\w.-]+\.js)(?:\?[^:]*)?:(\d+):\d+\)?$/); if (m && !/three\.webgpu\.min\.js/.test(m[1])) return m[1] + ':' + m[2]; }
+  return '?';
+}
+const describe = m => `${m.type}${m.name ? ' "' + m.name + '"' : ''} from ${m.edenOrigin || '?'}`;
 export function installMaterialCompat(W, TSL) {
+  // Record where GLSL materials are made and where onBeforeCompile patches are attached (this bundle only).
+  for (const name of ['ShaderMaterial', 'RawShaderMaterial']) {
+    const Base = W[name];
+    W[name] = class extends Base { constructor(parameters) { super(parameters); this.edenOrigin = origin(); } };
+  }
+  Object.defineProperty(W.Material.prototype, 'onBeforeCompile', { configurable: true,
+    get() { return this._edenOnBeforeCompile || noop; },
+    set(fn) { this._edenOnBeforeCompile = fn; if (fn && fn !== noop) this.edenOrigin = origin(); } });
   const base = Object.getPrototypeOf(W.StandardNodeLibrary.prototype), from = base.fromMaterial;
   const ported = new WeakMap(), blank = new WeakMap();
   const copy = (src, dst) => { for (const k of ['side', 'transparent', 'opacity', 'blending', 'depthTest', 'depthWrite', 'alphaTest', 'polygonOffset', 'polygonOffsetFactor', 'polygonOffsetUnits', 'toneMapped', 'fog', 'name']) if (k in src && src[k] !== undefined) dst[k] = src[k]; };
@@ -39,7 +53,7 @@ export function installMaterialCompat(W, TSL) {
     const node = from.call(this, material);
     if (node && typeof material.edenNodePatch === 'function') {
       try { material.edenNodePatch(node, TSL, W); } catch (error) { console.warn('[webgpu] patch failed for ' + describe(material), error); }
-    } else if (node && material.onBeforeCompile && material.onBeforeCompile !== W.Material.prototype.onBeforeCompile) {
+    } else if (node && material._edenOnBeforeCompile && material._edenOnBeforeCompile !== noop) {
       note('onBeforeCompile not run: ' + describe(material) + (material.edenPort ? ' (' + material.edenPort + ')' : ''));
     }
     return node;
@@ -60,4 +74,17 @@ export function adaptRenderer(renderer, W) {
   if (!renderer.readRenderTargetPixels) renderer.readRenderTargetPixels = () => { throw new Error('WebGPU: use readRenderTargetPixelsAsync'); };
   renderer.isEdenWebGPU = true;
   return renderer;
+}
+// Small helpers for the game's TSL ports (window.edenTSL(TSL)):
+//   u(holder)       a uniform node that follows a GLSL-style uniform object ({value}) every render
+//   tex(holder, uv) a texture node that follows {value: texture|null} (a black pixel while null)
+//   fromDisplay(c)  colour the GLSL wrote straight to the screen (display-referred, no tone mapping) turned into the
+//                   linear light the WebGPU output pass expects (approximate inverse of sRGB + AgX at exposure 1.5)
+export function edenTSL(W, L) {
+  const black = new W.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); black.needsUpdate = true;
+  return {
+    u: holder => L.uniform(holder.value).onRenderUpdate(() => holder.value),
+    tex: (holder, uv) => L.texture(holder.value || black, uv).onRenderUpdate(() => holder.value || black),
+    fromDisplay: c => { const l = L.pow(L.max(c, 0), 2.2); return l.mul(l.mul(.6).add(1)).div(1.5); }
+  };
 }

@@ -56,6 +56,15 @@ float lawnNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mi
  void main(){vec3 d=normalize(vWorld);float h=max(d.y,0.);vec3 c=mix(vec3(.87,.91,.79),vec3(.24,.58,.79),pow(h,.55));
  vec3 sun=normalize(vec3(-.38,.32,-.8));float s=max(dot(d,sun),0.);c+=vec3(1.,.72,.34)*pow(s,45.)*.36;c+=vec3(1.,.92,.7)*smoothstep(.9993,.9998,s)*2.;if(photoSky.x>.5)c=edenPhotoSky(d);
  vec3 night=mix(vec3(.075,.11,.095),vec3(.009,.019,.023),pow(h,.45));float moon=max(dot(d,normalize(vec3(-.38,.62,-.64))),0.);night+=vec3(.72,.83,.71)*smoothstep(.99965,.9999,moon)*1.4;c=mix(c,night,roadNight);gl_FragColor=vec4(c,1.);}`}));
+ // The same sky in TSL for the opt-in WebGPU renderer (docs/WEBGPU-PORT.md); eden-skybox.js reuses it (glitch, time).
+ window.edenSkyTSL=(L,E,U,{photo=true,glitch=null,time=null}={})=>{const {vec3,float,max,pow,mix,dot,normalize,smoothstep,sin,sign}=L,roadNight=E.u(U.roadNight),photoSky=E.u(U.photoSky),photoSky_=photo&&window.edenPhotoSkyTSL?.(L,E,U);
+  return d=>{const h=max(d.y,0);let c=mix(vec3(.87,.91,.79),vec3(.24,.58,.79),pow(h,.55));
+   const sunAt=glitch?vec3(float(-.38).add(glitch.mul(.09).mul(sign(sin(time.mul(37))))),float(.32).add(glitch.mul(.05).mul(sign(sin(time.mul(23))))),-.8):vec3(-.38,.32,-.8),s=max(dot(d,normalize(sunAt)),0);
+   c=c.add(vec3(1,.72,.34).mul(pow(s,45).mul(.36))).add(vec3(1,.92,.7).mul(smoothstep(.9993,.9998,s).mul(2)));
+   if(photoSky_)c=photoSky.x.greaterThan(.5).select(photoSky_(d),c);
+   const moon=max(dot(d,normalize(vec3(-.38,.62,-.64))),0),night=mix(vec3(.075,.11,.095),vec3(.009,.019,.023),pow(h,.45)).add(vec3(.72,.83,.71).mul(smoothstep(.99965,.9999,moon).mul(1.4)));
+   return mix(c,night,roadNight);};};
+ if(window.THREE_TSL)sky.material.edenNodeMaterial=(W,L)=>{const E=window.edenTSL(L),m=new W.MeshBasicNodeMaterial({side:T.BackSide,depthWrite:false,fog:false});m.colorNode=E.fromDisplay(window.edenSkyTSL(L,E,sky.material.uniforms)(L.normalize(L.positionLocal)));return m;};
  garden.add(sky);scene.fog=new T.FogExp2(0xc7d9b8,.016);
 
  function canvasTexture(size,paint){const c=document.createElement('canvas');c.width=c.height=size;paint(c.getContext('2d'),size);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t;}

@@ -58,6 +58,28 @@ window.createEdenSkybox=function(T,scene,{sky,roadX,reduced=false,bounds={minX:-
  // Front faces only: the walls face into the garden, so from beyond Eden (the brick road, the battle) the box is
  // invisible instead of showing its back as grey scaffold panelling.
  const material=new T.ShaderMaterial({uniforms,vertexShader,fragmentShader,side:T.FrontSide});
+ // TSL port for the opt-in WebGPU renderer (docs/WEBGPU-PORT.md): the front faces above, line for line.
+ if(window.THREE_TSL)material.edenNodeMaterial=(W,L)=>{const E=window.edenTSL(L),{vec2,vec3,float,positionWorld:w,cameraPosition:cam,normalize,distance,atan,sin,abs,fract,max,min,mix,smoothstep,step,floor,exp,clamp}=L;
+  const time=E.u(uniforms.time),doorZ=E.u(uniforms.doorZ),doorGlow=E.u(uniforms.doorGlow),glitch=E.u(uniforms.glitch),flicker=E.u(uniforms.flicker),flash=E.u(uniforms.flash),flashAt=E.u(uniforms.flashAt),doorRect=E.u(uniforms.doorRect),roadNight=E.u(uniforms.roadNight),photoSky=E.u(uniforms.photoSky);
+  const skyColor=window.edenSkyTSL(L,E,uniforms,{photo:false,glitch,time}),photo=window.edenPhotoSkyTSL?.(L,E,uniforms),one=float(1);
+  const u=w.x.add(w.z),y=w.y,dist=distance(cam,w),dir=normalize(w.sub(cam));let col=skyColor(dir);
+  const az=atan(dir.x,dir.z),e=dir.y;
+  const wave=float(.5).add(sin(az.mul(3).add(1.3)).mul(.22)).add(sin(az.mul(7).add(.4)).mul(.14)).add(sin(az.mul(13).add(2.1)).mul(.09)).add(sin(az.mul(29).add(.7)).mul(.05)),hills=float(.035).add(wave.mul(.05));
+  const haze=mix(vec3(.55,.66,.62),vec3(.05,.08,.08),roadNight),forest=mix(vec3(.27,.38,.22),vec3(.03,.06,.05),roadNight),meadow=mix(vec3(.42,.52,.3),vec3(.05,.08,.05),roadNight);
+  col=e.lessThan(hills).select(mix(col,haze,float(.5).mul(one.sub(max(e,0).div(hills).mul(.35)))),col);
+  const crowns=float(.012).add(float(.016).mul(float(.5).add(sin(az.mul(5).add(2)).mul(sin(az.mul(11))).mul(.5)))).add(abs(sin(az.mul(47).add(sin(az.mul(17)).mul(2)))).mul(.01)).add(sin(az.mul(131)).mul(.004));
+  col=e.lessThan(crowns).select(mix(col,forest,float(.78).sub(max(e,0).div(crowns).mul(.3))),col);
+  col=e.lessThan(0).select(mix(col,meadow,one.sub(smoothstep(-.06,0,e))),col);
+  if(photo)col=photoSky.x.greaterThan(.5).select(mix(photo(dir),col,roadNight),col);
+  const near=max(one.sub(smoothstep(3.5,10.5,dist)),flicker.mul(.85)),g=abs(fract(vec2(u,y).div(3)).sub(.5)),seam=smoothstep(.484,.497,max(g.x,g.y));
+  col=mix(col,col.mul(.74),seam.mul(near));col=col.add(vec3(.55,.8,1).mul(seam.mul(near).mul(float(.16).add(sin(time.mul(2).add(y.mul(.7)).add(u.mul(.3))).mul(.1)))));
+  col=col.add(vec3(.6,.78,1).mul(near.mul(.05).mul(smoothstep(.96,1,sin(y.mul(11).sub(time.mul(2.6)))))));
+  const onDoor=one.sub(step(.25,abs(w.z.sub(doorZ)))),dd=min(abs(w.xy.sub(doorRect.xy)),abs(w.xy.sub(doorRect.zw)));
+  const inside=step(doorRect.x.sub(.02),w.x).mul(step(w.x,doorRect.z.add(.02))).mul(step(w.y,doorRect.w.add(.02))),frame=inside.mul(onDoor).mul(one.sub(smoothstep(.018,.05,min(dd.x,dd.y))));
+  col=mix(col,vec3(1,.93,.7),frame.mul(clamp(one.sub(smoothstep(2.5,8,dist)).mul(.6).add(doorGlow),0,.8)));
+  const row=floor(y.mul(1.6).add(time.mul(24))),tear=step(.93,fract(sin(row.mul(91.7)).mul(43758.5))).mul(glitch);
+  col=mix(col,col.zxy.mul(1.15),tear);col=col.add(vec3(.6,.85,1).mul(flash.mul(exp(distance(w,flashAt).mul(-.9)))));
+  const m=new W.MeshBasicNodeMaterial({side:T.FrontSide,fog:false});m.colorNode=E.fromDisplay(col);return m;};
  function wall(width,x,z,rotation,y=height/2,h=height){
   const mesh=new T.Mesh(new T.PlaneGeometry(width,h),material);mesh.position.set(x,y,z);mesh.rotation.y=rotation;mesh.name='Sky box wall';root.add(mesh);return mesh;
  }

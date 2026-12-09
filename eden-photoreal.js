@@ -9,6 +9,12 @@ window.edenPhotoSkyChunk=`uniform sampler2D photoMap;uniform vec4 photoSky;unifo
   // The photographed sun stands higher than the scene's, so the scene's sun gets its own glow.
   float s=max(dot(d,photoSun),0.);return c+vec3(1.,.93,.78)*(pow(s,420.)*.5+pow(s,28.)*.07)+vec3(1.,.97,.9)*smoothstep(.9994,.9998,s);}`;
 
+// The same photographed sky in TSL for the opt-in WebGPU renderer (docs/WEBGPU-PORT.md): d => colour.
+window.edenPhotoSkyTSL=(L,E,U)=>{const {vec2,vec3,float,asin,atan,clamp,fract,max,pow,dot,smoothstep}=L,ps=E.u(U.photoSky),sun=E.u(U.photoSun);
+ return d=>{const e=asin(clamp(d.y,-1,1)),uv=vec2(fract(atan(d.z,d.x).div(6.2831853).add(.5).add(ps.y)),clamp(e.sub(ps.z).div(float(1.5707963).sub(ps.z)),0,1));
+  const c=E.tex(U.photoMap,uv).rgb.mul(ps.w),s=max(dot(d,sun),0);
+  return c.add(vec3(1,.93,.78).mul(pow(s,420).mul(.5).add(pow(s,28).mul(.07)))).add(vec3(1,.97,.9).mul(smoothstep(.9994,.9998,s)));};};
+
 window.createEdenPhotoreal=function(T,{renderer,scene,camera,garden,lighting,post,requestDraw=()=>{}}){
  const skyUniforms=garden.sky.material.uniforms,sunDir=new T.Vector3(-.38,.32,-.8).normalize();
  const original={fog:scene.fog.density,fogColor:scene.fog.color.clone(),water:garden.pond.water.material};
