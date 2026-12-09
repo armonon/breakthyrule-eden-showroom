@@ -61,14 +61,24 @@ window.edenStyleList=[
  {id:'hologram',label:'HOLOGRAM',group:'trippy',note:'The world as a flickerless cyan projection with scan bands drifting up.'},
  {id:'solarize',label:'SOLARIZE',group:'trippy',note:'Midtones glow, highlights turn back on themselves, colours wander.'},
  {id:'breathe',label:'BREATHE',group:'trippy',note:'The walls and the ground slowly breathe in and out.'},
- {id:'blackhole',label:'BLACK HOLE',group:'trippy',note:'A small black hole drifts across your view, bending the world round it.'}
+ {id:'blackhole',label:'BLACK HOLE',group:'trippy',note:'A small black hole drifts across your view, bending the world round it.'},
+ {id:'cubist',label:'CUBIST',group:'trippy',note:'Broken into angular planes, each seen from a slightly different place.'},
+ {id:'disco',label:'DISCO',group:'trippy',note:'The lights go down and a mirror ball sweeps coloured spots over everything.'},
+ {id:'aurora',label:'AURORA',group:'trippy',note:'Curtains of green and violet light ripple across the sky and the dark.'},
+ {id:'slitscan',label:'SLIT SCAN',group:'trippy',note:'A scanning line redraws the world as it sweeps; move and it bends into strange shapes.'},
+ {id:'rorschach',label:'RORSCHACH',group:'trippy',note:'A mirrored inkblot of the world that slowly changes shape. What do you see?'},
+ {id:'hypnosis',label:'HYPNOSIS',group:'trippy',note:'A turning spiral: the world in one arm, its negative in the other.'},
+ {id:'stopmotion',label:'STOP MOTION',group:'trippy',note:'The world moves at eight frames a second, like a hand-animated film.'},
+ {id:'papercut',label:'PAPERCUT',group:'trippy',note:'Layers of cut paper stacked by distance, each casting a shadow on the one behind.'},
+ {id:'mirrorhall',label:'MIRROR HALL',group:'trippy',note:'Framed copies of the picture inside each other, forever, gliding inwards.'},
+ {id:'xray',label:'X-RAY',group:'trippy',note:'See-through: the world as an X-ray plate, edges burning white.'}
 ];
 window.createEdenStyles=function(T){
  const index=id=>Math.max(0,window.edenStyleList.findIndex(s=>s.id===id));
  const material=new T.ShaderMaterial({depthTest:false,depthWrite:false,toneMapped:false,
-  uniforms:{tPrev:{value:null},fresh:{value:1},tSrc:{value:null},tDepth:{value:null},texel:{value:new T.Vector2(1,1)},style:{value:0},time:{value:0},near:{value:.1},far:{value:1000},px:{value:1},aspect:{value:1}},
+  uniforms:{tPrev:{value:null},fresh:{value:1},hold:{value:0},tSrc:{value:null},tDepth:{value:null},texel:{value:new T.Vector2(1,1)},style:{value:0},time:{value:0},near:{value:.1},far:{value:1000},px:{value:1},aspect:{value:1}},
   vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
-  fragmentShader:`varying vec2 vUv;uniform sampler2D tSrc,tDepth,tPrev;uniform vec2 texel;uniform float fresh,style,time,near,far,px,aspect;
+  fragmentShader:`varying vec2 vUv;uniform sampler2D tSrc,tDepth,tPrev;uniform vec2 texel;uniform float fresh,hold,style,time,near,far,px,aspect;
  float hash(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
  float luma(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
  vec3 tex(vec2 uv){return texture2D(tSrc,uv).rgb;}
@@ -402,12 +412,55 @@ window.createEdenStyles=function(T){
    vec2 b=uv-normalize(q)/vec2(aspect,1.)*min(R*R*5./r,.4);c=tex(mirror(b));
    float ang=atan(q.y,q.x);float ring=exp(-pow((r-R*1.35)/(R*.25),2.))*(.6+.4*vnoise(vec2(ang*3.+time*1.5,r*30.)));
    c=c*smoothstep(R*.95,R*1.05,r)+mix(vec3(1.,.45,.1),vec3(1.,.2,.7),.5+.5*sin(ang+time))*ring*1.4;
+  }else if(s==57){
+   // CUBIST: two crossing grids of tilted lines cut the screen into angular planes; each plane reads the picture from its own offset, in flat tones with a dark seam.
+   vec2 f=gl_FragCoord.xy/px;vec2 a=mat2(.88,-.47,.47,.88)*f/80.,b=mat2(.64,.77,-.77,.64)*f/110.;vec2 ia=floor(a),ib=floor(b);vec2 id=ia+ib*31.7;
+   vec2 o=(vec2(hash(id),hash(id+7.))-.5)*.06;vec3 t=tex(mirror(uv+o));float tl=luma(t);t=t*(floor(tl*5.+.5)/5.+.05)/(tl+.05);
+   t*=.82+.36*hash(id+3.);float seam=min(min(fract(a.x),1.-fract(a.x)),min(fract(b.y),1.-fract(b.y)))*80.;c=mix(vec3(.08,.06,.05),clamp(mix(vec3(luma(t)),t,1.3),0.,1.),smoothstep(.8,1.8,seam));
+  }else if(s==58){
+   // DISCO: the room dimmed, round spots of colour from a mirror ball sliding across in a slow arc.
+   float ang=time*.15;vec2 p=mat2(cos(ang),-sin(ang),sin(ang),cos(ang))*(gl_FragCoord.xy/px-vec2(640.,360.))+vec2(time*25.,0.);vec2 cell=floor(p/58.);float on=step(.45,hash(cell));
+   float spot=on*smoothstep(.32,.18,length(fract(p/58.)-.5));vec3 col=hsv(hash(cell+4.),.55,1.);c=c*.45+spot*col*(.35+c*1.2);
+  }else if(s==59){
+   // AURORA: three layers of bright curtains with fine vertical rays, waving slowly, green below and violet at the top, laid over the dark and the sky.
+   float d=lin(uv),sat=max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b));float mask=max(1.-smoothstep(.05,.35,l),smoothstep(25.,60.,d)*(1.-smoothstep(.05,.2,sat))*smoothstep(.4,.8,l));
+   vec3 au=vec3(0.);for(int i=0;i<3;i++){float fi=float(i),x=vUv.x*aspect*(1.+fi*.4)+fi*3.1,y0=.62+fi*.08+.08*sin(x*1.6+time*.25+fi);
+    float band=exp(-pow((vUv.y-y0)*(5.-fi),2.))*smoothstep(y0-.25,y0,vUv.y);float rays=.4+.6*pow(vnoise(vec2(x*28.,time*.4+fi)),1.5);
+    au+=mix(vec3(.1,1.,.5),vec3(.7,.25,1.),smoothstep(y0-.05,y0+.15,vUv.y))*band*rays*(.6-fi*.12);}
+   c=c*(1.-.35*mask)+au*mask*1.3;
+  }else if(s==60){
+   // SLIT SCAN: only a narrow column at the sweeping line takes the new frame; the rest is kept from before, so movement stretches into shapes.
+   float sc=fract(time*.3),band=step(abs(vUv.x-sc),.012);vec3 p=texture2D(tPrev,uv).rgb;c=fresh>.5?c:mix(p,c,band);c+=vec3(.6,.9,1.)*exp(-abs(vUv.x-sc)*aspect*900.)*.5*(1.-fresh);
+  }else if(s==61){
+   // RORSCHACH: the left half mirrored onto the right, thresholded into ink with a soft, bleeding edge that drifts; a hint of colour in the ink.
+   vec2 m=vec2(.5-abs(uv.x-.5),uv.y);vec3 t=tex(m);float av=.02;for(int i=0;i<8;i++){float an=float(i)*.785;av+=luma(tex(m+vec2(cos(an)/aspect,sin(an))*.12))/8.;}
+   float v=luma(t)/(luma(t)+av)+(vnoise(gl_FragCoord.xy/(18.*px))-.5)*.08,th=.46+.05*sin(time*.35);
+   float ink=1.-smoothstep(th-.03,th+.03,v);c=mix(vec3(.95,.91,.83)*(.96+.04*vnoise(gl_FragCoord.xy/(3.*px))),mix(vec3(.08,.05,.12),t*.4,.25),ink);
+  }else if(s==62){
+   // HYPNOSIS: a two-armed logarithmic spiral turning inwards; one arm shows the world, the other its negative turned round the hue wheel.
+   vec2 q=(uv-.5)*vec2(aspect,1.);float r=length(q)+1e-4,a=atan(q.y,q.x),sp=sin(a*2.+log(r)*12.-time*2.2);
+   vec3 neg=hueRot(1.-c,1.+time*.1)*.95;c=mix(neg,c,smoothstep(-.08,.08,sp))*(1.-.5*exp(-abs(sp)*25.));
+  }else if(s==63){
+   // STOP MOTION: a new frame eight times a second (held in between), with a grain of paper and a little extra colour.
+   vec3 p=texture2D(tPrev,uv).rgb;if(fresh>.5||hold<.5){c=clamp(mix(vec3(luma(c)),c,1.25),0.,1.)*(.97+.06*vnoise(gl_FragCoord.xy/(2.*px)+time*13.));}else c=p;
+  }else if(s==64){
+   // PAPERCUT: distance cut into layers; a layer nearer than this one just up and to the left casts a shadow here; each layer flat-tinted, a pale cut edge, paper fibre.
+   float d=lin(uv),ly=floor(log2(d)*2.);float ls=floor(log2(lin(uv+vec2(-4.,5.)*px*texel))*2.),le=floor(log2(lin(uv+vec2(1.5,0.)*px*texel))*2.);
+   vec3 t=clamp(mix(vec3(luma(c)),c,1.3),0.,1.);t=floor(t*4.+.5)/4.;t=mix(t,hsv(fract(ly*.07+.05),.35,.95),.28);
+   t*=ls<ly?.55:1.;t=mix(t,vec3(1.,.98,.94),step(.5,abs(le-ly))*.7);c=t*(.95+.06*vnoise(gl_FragCoord.xy/(2.*px)));
+  }else if(s==65){
+   // MIRROR HALL: the picture inside nested frames, each 0.62 the size of the last, gliding in; gilt frames between them, each level its own hue.
+   float b=max(abs(uv.x-.5),abs(uv.y-.5))*2.+1e-4,z=pow(.62,fract(time*.12)),bb=b*z,n=floor(log(bb)/log(.62)),sc=z*pow(.62,-n);
+   vec2 u2=.5+(uv-.5)*sc;c=hueRot(tex(mirror(u2)),n*.7);float fb2=bb*pow(.62,-n);float fr=smoothstep(.9,.93,fb2);c=mix(c,vec3(.85,.65,.25)*(.7+.3*sin(fb2*120.)),fr);
+  }else if(s==66){
+   // X-RAY: brightness turned over into a pale blue plate, edges burning white, the darkest things glowing.
+   float e=max(depthEdge(uv,1.2*px),lumEdge(uv,px)*.7);c=vec3(.02,.04,.07)+vec3(.55,.8,1.)*pow(1.-l,1.6)*.55+vec3(.9,.97,1.)*e*.9;
   }
   gl_FragColor=vec4(clamp(c,0.,1.),1.);}`});
  const quadCamera=new T.OrthographicCamera(-1,1,1,-1,0,1),quad=new T.Mesh(new T.PlaneGeometry(2,2),material);quad.frustumCulled=false;
  // TRAILS reads its own last frame: two targets taken in turn, then copied to the output.
- const FEEDBACK=new Set(['trails','drip','echo','vortex'].map(index)),fb=[],copy=new T.ShaderMaterial({depthTest:false,depthWrite:false,toneMapped:false,uniforms:{t:{value:null}},vertexShader:material.vertexShader,fragmentShader:'varying vec2 vUv;uniform sampler2D t;void main(){gl_FragColor=vec4(texture2D(t,vUv).rgb,1.);}'});
- let fbIndex=0,fbValid=false,lastFeedback=-1;const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const FEEDBACK=new Set(['trails','drip','echo','vortex','slitscan','stopmotion'].map(index)),STOP=index('stopmotion'),fb=[],copy=new T.ShaderMaterial({depthTest:false,depthWrite:false,toneMapped:false,uniforms:{t:{value:null}},vertexShader:material.vertexShader,fragmentShader:'varying vec2 vUv;uniform sampler2D t;void main(){gl_FragColor=vec4(texture2D(t,vUv).rgb,1.);}'});
+ let fbIndex=0,fbValid=false,lastFeedback=-1,lastTick=-1;const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  return {
   index,
   // src: the finished picture; depth: the scene's depth texture; output: the target to draw into (null for the canvas).
@@ -417,7 +470,7 @@ window.createEdenStyles=function(T){
    if(reduced)u.time.value=time*.15;
    if(FEEDBACK.has(style)){if(style!==lastFeedback){fbValid=false;lastFeedback=style;}
     for(let i=0;i<2;i++){if(!fb[i])fb[i]=new T.WebGLRenderTarget(w,h,{type:T.HalfFloatType,depthBuffer:false});if(fb[i].width!==w||fb[i].height!==h){fb[i].setSize(w,h);fbValid=false;}}
-    u.tPrev.value=fb[fbIndex^1].texture;u.fresh.value=fbValid?0:1;renderer.setRenderTarget(fb[fbIndex]);renderer.render(quad,quadCamera);
+    u.tPrev.value=fb[fbIndex^1].texture;u.fresh.value=fbValid?0:1;const tick=Math.floor(u.time.value*8);u.hold.value=style===STOP&&tick===lastTick?1:0;lastTick=tick;renderer.setRenderTarget(fb[fbIndex]);renderer.render(quad,quadCamera);
     copy.uniforms.t.value=fb[fbIndex].texture;quad.material=copy;renderer.setRenderTarget(output);renderer.render(quad,quadCamera);quad.material=material;fbIndex^=1;fbValid=true;return;}
    fbValid=false;
    renderer.setRenderTarget(output);renderer.render(quad,quadCamera);
