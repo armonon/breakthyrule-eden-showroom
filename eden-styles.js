@@ -51,7 +51,17 @@ window.edenStyleList=[
  {id:'echo',label:'ECHO',group:'trippy',note:'Move and the colours lag behind: red now, green and blue a moment late.'},
  {id:'fractal',label:'FRACTAL',group:'trippy',note:'The world folded through a drifting Julia set, endlessly.'},
  {id:'twirl',label:'TWIRL',group:'trippy',note:'The middle of the picture winds up into a spiral and unwinds again.'},
- {id:'astral',label:'ASTRAL',group:'trippy',note:'The dark and the sky open onto a drifting nebula; the world glows at its edges.'}
+ {id:'astral',label:'ASTRAL',group:'trippy',note:'The dark and the sky open onto a drifting nebula; the world glows at its edges.'},
+ {id:'prism',label:'PRISM',group:'trippy',note:'Red, green and blue copies of the world orbit each other.'},
+ {id:'ripple',label:'RIPPLE',group:'trippy',note:'Drops fall on the picture as if it were a pond.'},
+ {id:'vortex',label:'VORTEX',group:'trippy',note:'Everything you look at is dragged into a turning whirlpool of its own past.'},
+ {id:'pixelsort',label:'PIXEL SORT',group:'trippy',note:'Bright things pour down the screen in sorted streaks.'},
+ {id:'oilslick',label:'OIL SLICK',group:'trippy',note:'Every surface shimmers with soap-bubble rainbows that follow its shape.'},
+ {id:'magiceye',label:'MAGIC EYE',group:'trippy',note:'A stereogram of the real scene: relax your eyes past the screen and the world rises out of the pattern.'},
+ {id:'hologram',label:'HOLOGRAM',group:'trippy',note:'The world as a flickerless cyan projection with scan bands drifting up.'},
+ {id:'solarize',label:'SOLARIZE',group:'trippy',note:'Midtones glow, highlights turn back on themselves, colours wander.'},
+ {id:'breathe',label:'BREATHE',group:'trippy',note:'The walls and the ground slowly breathe in and out.'},
+ {id:'blackhole',label:'BLACK HOLE',group:'trippy',note:'A small black hole drifts across your view, bending the world round it.'}
 ];
 window.createEdenStyles=function(T){
  const index=id=>Math.max(0,window.edenStyleList.findIndex(s=>s.id===id));
@@ -345,11 +355,58 @@ window.createEdenStyles=function(T){
    vec2 g=gl_FragCoord.xy/(260.*px)+vec2(time*.01,0.);float n=vnoise(g)*.5+vnoise(g*2.1+3.)*.25+vnoise(g*4.3+7.)*.15+vnoise(g*9.+1.)*.1;
    vec3 neb=hsv(.6+n*.26+.04*sin(time*.05),.75,pow(n,2.6)*1.5);float st=step(.9965,hash(floor(gl_FragCoord.xy/(2.*px))));neb+=st*(.6+.4*sin(time*3.+hash(floor(gl_FragCoord.xy/(2.*px)))*30.));
    c=mix(c*1.05,neb,mask)+mix(vec3(.2,.9,1.),vec3(1.,.3,.9),.5+.5*sin(time*.4))*depthEdge(uv,1.3*px)*.5;
+  }else if(s==47){
+   // PRISM: red, green and blue read from three points circling one another, red a touch larger and blue a touch smaller.
+   float a=time*.5,r0=.012*(1.+.5*sin(time*.7));vec2 k=vec2(1./aspect,1.)*r0;
+   c=vec3(tex(.5+(uv-.5)*1.012+k*vec2(cos(a),sin(a))).r,tex(uv+k*vec2(cos(a+2.094),sin(a+2.094))).g,tex(.5+(uv-.5)*.988+k*vec2(cos(a+4.189),sin(a+4.189))).b);
+   c=clamp(mix(vec3(luma(c)),c,1.3),0.,1.);
+  }else if(s==48){
+   // RIPPLE: a drop every four seconds at a wandering spot; the ring spreads and fades, bending the picture and catching the light.
+   vec2 q=(uv-.5)*vec2(aspect,1.);vec2 disp=vec2(0.);float shine=0.;
+   for(int i=0;i<2;i++){float tt=time*.25+float(i)*.5,cyc=floor(tt),t=fract(tt)*4.;vec2 m=(vec2(hash(vec2(cyc,float(i))),hash(vec2(cyc,float(i)+9.)))-.5)*vec2(aspect,1.)*.7;
+    vec2 v=q-m;float r=length(v)+1e-4,w=exp(-pow((r-t*.35)*7.,2.))*(1.-t/4.);float wave=sin((r-t*.35)*90.);disp+=v/r*wave*w*.012;shine+=max(wave,0.)*w;}
+   c=tex(uv+disp/vec2(aspect,1.))+shine*.12;
+  }else if(s==49){
+   // VORTEX: last frame turned and drawn a little bigger (pulled in), shifted round the hue wheel, mixed over most of this one.
+   vec2 q=(uv-.5)*vec2(aspect,1.);float ra=.03;q=mat2(cos(ra),-sin(ra),sin(ra),cos(ra))*q*.982;vec3 p=texture2D(tPrev,q/vec2(aspect,1.)+.5).rgb;
+   c=fresh>.5?c:mix(c,hueRot(p,.06),.72);
+  }else if(s==50){
+   // PIXEL SORT: each pixel looks up its column; the brightest pixel above the threshold within reach (reach differs per column) pours down over it.
+   float thr=.55+.12*sin(time*.3),col=floor(gl_FragCoord.x/(2.*px)),reach=8.+24.*hash(vec2(col,floor(time*.5)));vec3 best=c;float bl=luma(c);
+   for(int i=1;i<32;i++){if(float(i)>reach)break;vec3 t=tex(uv+vec2(0.,float(i)*2.*px*texel.y));float tl=luma(t)*(1.-float(i)/40.);if(luma(t)>thr&&tl>bl){best=t;bl=tl;}}
+   c=best;
+  }else if(s==51){
+   // OIL SLICK: how steeply a surface turns away (from the depth's screen slope) and its distance give a thin-film band of colour that drifts.
+   float d=lin(uv),sl=length(vec2(dFdx(d),dFdy(d)))/d;float t=sl*25.+log2(d)*.6+time*.08;vec3 film=hsv(fract(t),.75,1.);
+   c=c*.5+film*c*.9+film*.08*(1.-smoothstep(150.,500.,d));
+  }else if(s==52){
+   // MAGIC EYE: a random-dot stereogram: walking left one period at a time, each step shortened by how near the scene is there; the pattern is read in period space.
+   float P=floor(96.*px),x=gl_FragCoord.x;
+   for(int i=0;i<20;i++){if(x<P)break;float d=lin(vec2(x*texel.x,uv.y));x-=P-P*.28*(1.-smoothstep(1.5,45.,d));}
+   vec2 pc=vec2(mod(x,P),gl_FragCoord.y);vec3 dots=hsv(vnoise(pc/(7.*px))*.7+vnoise(pc/(29.*px)+3.)*.5,.75,.35+.65*vnoise(pc/(2.5*px)));
+   c=mix(dots,c,.18);
+  }else if(s==53){
+   // HOLOGRAM: brightness and edges in cyan on near-black, fine scan lines and a soft band drifting upwards.
+   float e=max(depthEdge(uv,1.2*px),lumEdge(uv,px)*.6);float band=exp(-pow((fract(vUv.y-time*.12)-.5)*9.,2.));
+   c=vec3(0.,.03,.06)+vec3(.15,.75,1.)*(pow(l,.8)*.7+e*.9)*(.8+.2*sin(gl_FragCoord.y/px*2.1))*(1.+band*.6);
+  }else if(s==54){
+   // SOLARIZE: each channel folded at the middle (highlights turn back towards dark), stretched, its hue wandering.
+   c=1.-abs(1.-2.*c);c=smoothstep(.05,.95,c);c=hueRot(c,time*.12+l*2.);
+  }else if(s==55){
+   // BREATHE: distance drives a slow wave that pushes the picture in and out from the centre, strongest close by.
+   float d=lin(uv);float w=sin(d*1.1-time*1.4)*(1.-smoothstep(4.,60.,d));uv+=(uv-.5)*w*.025+vec2(0.,sin(d*2.+time*1.1)*.003*(1.-smoothstep(4.,60.,d)));
+   c=tex(uv);c=mix(c,hueRot(c,w*.6),.5);
+  }else if(s==56){
+   // BLACK HOLE: a lens that drifts slowly: light passing near is bent inwards (more the closer it passes), inside the horizon is black, a hot ring turns round it.
+   vec2 m=.5+vec2(.2*sin(time*.11),.12*cos(time*.13));vec2 q=(uv-m)*vec2(aspect,1.);float r=length(q)+1e-4,R=.065;
+   vec2 b=uv-normalize(q)/vec2(aspect,1.)*min(R*R*5./r,.4);c=tex(mirror(b));
+   float ang=atan(q.y,q.x);float ring=exp(-pow((r-R*1.35)/(R*.25),2.))*(.6+.4*vnoise(vec2(ang*3.+time*1.5,r*30.)));
+   c=c*smoothstep(R*.95,R*1.05,r)+mix(vec3(1.,.45,.1),vec3(1.,.2,.7),.5+.5*sin(ang+time))*ring*1.4;
   }
   gl_FragColor=vec4(clamp(c,0.,1.),1.);}`});
  const quadCamera=new T.OrthographicCamera(-1,1,1,-1,0,1),quad=new T.Mesh(new T.PlaneGeometry(2,2),material);quad.frustumCulled=false;
  // TRAILS reads its own last frame: two targets taken in turn, then copied to the output.
- const FEEDBACK=new Set(['trails','drip','echo'].map(index)),fb=[],copy=new T.ShaderMaterial({depthTest:false,depthWrite:false,toneMapped:false,uniforms:{t:{value:null}},vertexShader:material.vertexShader,fragmentShader:'varying vec2 vUv;uniform sampler2D t;void main(){gl_FragColor=vec4(texture2D(t,vUv).rgb,1.);}'});
+ const FEEDBACK=new Set(['trails','drip','echo','vortex'].map(index)),fb=[],copy=new T.ShaderMaterial({depthTest:false,depthWrite:false,toneMapped:false,uniforms:{t:{value:null}},vertexShader:material.vertexShader,fragmentShader:'varying vec2 vUv;uniform sampler2D t;void main(){gl_FragColor=vec4(texture2D(t,vUv).rgb,1.);}'});
  let fbIndex=0,fbValid=false,lastFeedback=-1;const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  return {
   index,
@@ -373,4 +430,12 @@ window.edenFollowStyle=function(post,redraw=()=>{}){
  let url=new URLSearchParams(location.search).get('style');if(!window.edenStyleList.some(s=>s.id===url))url=null;
  const apply=()=>{const id=url||window.edenSettings?.get?.('style')||'none';post.set({style:Math.max(0,window.edenStyleList.findIndex(s=>s.id===id))});redraw();};
  window.edenSettings?.on?.(k=>{if(!k||k==='style'){url=null;apply();}});apply();
+ // [ and ] flip through the styles in play (not while typing), with the name shown for a moment.
+ if(window.edenStyleCycle)return;window.edenStyleCycle=true;let toast=null,hide=0;
+ addEventListener('keydown',e=>{if(e.code!=='BracketLeft'&&e.code!=='BracketRight'||e.ctrlKey||e.metaKey||e.altKey||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName)||e.target?.isContentEditable||!window.edenSettings)return;
+  const L=window.edenStyleList,cur=Math.max(0,L.findIndex(s=>s.id===(url||window.edenSettings.get('style')||'none'))),next=L[(cur+(e.code==='BracketRight'?1:L.length-1))%L.length];
+  window.edenSettings.set('style',next.id);
+  if(!toast){toast=document.createElement('div');toast.setAttribute('role','status');toast.style.cssText='position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:9999;padding:10px 18px;border-radius:6px;background:rgba(10,10,12,.78);color:#f3ead2;font:700 13px/1.3 ui-monospace,Menlo,monospace;letter-spacing:.12em;text-align:center;pointer-events:none;transition:opacity .3s';document.body.append(toast);}
+  toast.innerHTML='';const t=document.createElement('div');t.textContent=next.label+(next.group?' · '+next.group.toUpperCase():'');const n=document.createElement('div');n.textContent=next.note+'  [ / ]';n.style.cssText='font:400 12px system-ui;letter-spacing:0;opacity:.75;margin-top:3px';toast.append(t,n);
+  toast.style.opacity='1';clearTimeout(hide);hide=setTimeout(()=>toast.style.opacity='0',1800);});
 };
