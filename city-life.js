@@ -893,9 +893,11 @@ window.createCityLife=function(T,parent,o={}){
   return n;}
  function pursue(c,dt){
   const d=Math.hypot(you.x-c.x,you.z-c.z);
-  if(c.deployed&&car&&d>25)c.deployed=false;// you drove off: the cruiser comes after you again
+  if(c.deployed&&car&&d>25){c.deployed=false;c.bestD=null;c.stallT=0;}// you drove off: the cruiser comes after you again
+  // no road brings it closer (you are off among the buildings): once it stops gaining on you, the officers go on foot
+  if(d<(c.bestD??1e9)-1.5){c.bestD=d;c.stallT=0;}else c.stallT=(c.stallT||0)+dt;const stalled=!car&&d<70&&c.stallT>4;
   if(c.deployed){drive(c,{throttle:0,steer:0,brake:true},dt);return;}
-  if(!car&&d<15&&Math.abs(c.v)<6&&people.filter(p=>p.mode==='arrest'&&p.alive).length<Math.min(4,stars()*2)){// pull up: two officers get out
+  if(!car&&(d<15||stalled)&&Math.abs(c.v)<6&&people.filter(p=>p.mode==='arrest'&&p.alive).length<Math.min(4,stars()*2)){// pull up: two officers get out
    drive(c,{throttle:0,steer:0,brake:true},dt);
    if(Math.abs(c.v)<1.5){c.deployed=true;let out=0;const fx=Math.sin(c.yaw),fz=Math.cos(c.yaw);
     for(const s of [-1,1]){const x=c.x-fz*s*(c.t.W/2+.7),z=c.z+fx*s*(c.t.W/2+.7);if(blocked(x,z,.2))continue;const p=spawnPerson('cop',x,z,{yaw:Math.atan2(you.x-x,you.z-z)});if(p){p.mode='arrest';p.shootT=rand(.8,1.6);p.repath=0;p.calm=0;out++;}}
@@ -943,6 +945,7 @@ window.createCityLife=function(T,parent,o={}){
   const s=stars();if(s>lastStars){sfx('vice-stinger-wanted',null,.35);}lastStars=s;
   const cruisers=cars.filter(c=>c.mode==='pursuit'&&!c.wreck);
   for(const c of cruisers)if(Math.hypot(c.x-you.x,c.z-you.z)<40)lastSeen=now;
+  for(const p of people)if(p.mode==='arrest'&&p.alive&&Math.hypot(p.x-you.x,p.z-you.z)<40){lastSeen=now;break;}// an officer on foot with eyes on you
   const want=s===0?0:Math.min(mobile?2:3,s>=5?3:s>=3?2:1);
   for(const c of cruisers)if(c.deployed&&Math.hypot(c.x-you.x,c.z-you.z)>70&&!seen(c.x,1,c.z,3))removeCar(c);// left behind
   if(cruisers.filter(c=>!c.deployed).length<want&&cruisers.length<want+(s>=3?1:0)&&Math.random()<dt*.6)spawnCruiser();
@@ -1266,5 +1269,5 @@ window.createCityLife=function(T,parent,o={}){
   covers:(x,z,m=0)=>onRoad(x,z,m+.6)||Math.hypot(x-PLAZA.x,z-PLAZA.z)<9||lampSpots.some(([lx,lz])=>Math.hypot(x-lx,z-lz)<1),
   get busy(){return root.visible&&(cars.length>0||people.length>0);},
   inspect:()=>({grid:gridReady,cars:cars.length,moving:cars.filter(c=>c.lane&&!c.wreck).length,wrecks:cars.filter(c=>c.wreck).length,parked:cars.filter(c=>c.mode==='parked').length,people:people.length,bodies:bodies.size,unbodied:people.filter(p=>!bodies.has(p)).length,alive:people.filter(p=>p.alive).length,fleeing:people.filter(p=>p.mode==='flee').length,protest:protest.filter(p=>p.alive&&p.mode==='protest').length,heat:+heat.toFixed(2),stars:stars(),driving:car?{type:car.type,v:+car.v.toFixed(1),x:+car.x.toFixed(1),z:+car.z.toFixed(1),hp:car.hp}:null,cruisers:cars.filter(c=>c.mode==='pursuit').map(c=>({x:+c.x.toFixed(1),z:+c.z.toFixed(1),v:+c.v.toFixed(1),deployed:c.deployed})),officers:people.filter(p=>p.mode==='arrest').length,junction:[...junction].map(c=>c.id),fx:fx.length,lanes:Object.keys(lanes).length,physics:phys?phys.inspect():null}),
-  debug:{get phys(){return phys;},freeCar,moveCar(c,x,z,yaw){c.x=x;c.z=z;c.yaw=yaw;c.vx=c.vz=0;c.v=0;phys?.place?.(c,x,z,yaw);},obstacleGap,signals,blocked,setHeat:h=>{heat=h;},spawnCruiser,enterCar,get car(){return car;},cars,people,lanes,cells,explodeCar,damageCar,blast,cellOf,walkable,findPath,spawnCar,spawnWalker,PLAZA}};
+  debug:{get phys(){return phys;},get bills(){return bills.length;},get heli(){return heli?{on:!!heli.on,visible:!!heli.g?.visible}:null;},get engine(){return !!engine;},get banner(){return bannerEl&&bannerEl.style.opacity==='1'?bannerEl.textContent:'';},freeCar,moveCar(c,x,z,yaw){c.x=x;c.z=z;c.yaw=yaw;c.vx=c.vz=0;c.v=0;phys?.place?.(c,x,z,yaw);},obstacleGap,signals,blocked,setHeat:h=>{heat=h;},spawnCruiser,enterCar,get car(){return car;},cars,people,lanes,cells,explodeCar,damageCar,blast,cellOf,walkable,findPath,spawnCar,spawnWalker,PLAZA}};
 };
