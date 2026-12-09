@@ -212,8 +212,15 @@ window.createCityPhysics=function(T,o={}){
    if(c===you&&!c.wreck){if(ph.up<.35&&Math.hypot(lv.x,lv.z)<3)ph.flipT+=dt;else ph.flipT=0;
     if(ph.flipT>1.4){ph.flipT=0;recover(c);}}
    if(va.y<groundAt(va.x,va.z)-4)recover(c);// fell through something: put it back on the road
+   else if(B&&va.z>B.z1-.4){const b=ph.body,t=b.translation();b.setTranslation({x:t.x,y:t.y,z:B.z1-2.6},true);b.setLinvel({x:lv.x,y:lv.y,z:Math.min(0,lv.z)},true);ph.cp.z=ph.pp.z=B.z1-2.6;}// squeezed past the north edge (a kinematic car can do that): back this side of it
+   if(lv.x*lv.x+lv.y*lv.y+lv.z*lv.z>45*45)ph.body.setLinvel({x:lv.x*.5,y:lv.y*.5,z:lv.z*.5},true);
   }
-  for(const d of debris){va.lerpVectors(d.pp,d.cp,alpha);qa.slerpQuaternions(d.pq,d.cq,alpha);d.obj.position.copy(va);d.obj.quaternion.copy(qa);}
+  for(const d of [...debris]){if(!d.body.isSleeping()){const v=d.body.linvel(),w=d.body.angvel(),t=d.body.translation();
+    // a part pinched between a kinematic car and the ground can be shot out at any speed: cap it, and let one that
+    // escapes the streets go
+    if(t.y<groundAt(t.x,t.z)-3||t.x<AREA.x0||t.x>AREA.x1||t.z<AREA.z0||t.z>AREA.z1){dropDebris(d);d.obj.visible=false;continue;}
+    const sp=Math.hypot(v.x,v.y,v.z);if(sp>16)d.body.setLinvel({x:v.x*16/sp,y:v.y*16/sp,z:v.z*16/sp},true);d.still=v.x*v.x+v.y*v.y+v.z*v.z<.06&&w.x*w.x+w.y*w.y+w.z*w.z<.2?(d.still||0)+dt:0;if(d.still>.8)d.body.sleep();}// a part rocking on an edge: let it rest
+   va.lerpVectors(d.pp,d.cp,alpha);qa.slerpQuaternions(d.pq,d.cq,alpha);d.obj.position.copy(va);d.obj.quaternion.copy(qa);}
   stepMs=stepMs*.9+(performance.now()-t0)*.1;
  }
  function recover(c){const b=c.ph.body,t=b.translation();const y=groundAt(t.x,t.z)+.6;qa.setFromAxisAngle(UP,c.yaw);
@@ -245,7 +252,7 @@ window.createCityPhysics=function(T,o={}){
   slow(c,k){if(!c.ph?.dyn)return;const b=c.ph.body,v=b.linvel();b.setLinvel({x:v.x*k,y:v.y,z:v.z*k},true);},
   place(c,x,z,yaw){if(!c.ph?.dyn)return false;qa.setFromAxisAngle(UP,yaw);const y=groundAt(x,z)+.05;c.ph.body.setTranslation({x,y,z},true);c.ph.body.setRotation({x:qa.x,y:qa.y,z:qa.z,w:qa.w},true);c.ph.body.setLinvel({x:0,y:0,z:0},true);c.ph.body.setAngvel({x:0,y:0,z:0},true);c.ph.cp.set(x,y,z);c.ph.pp.copy(c.ph.cp);c.ph.cq.copy(qa);c.ph.pq.copy(qa);return true;},// debug and tests
   step,blast,debris:addDebris,dropDebris,
-  inspect:()=>({ready,failed,bodies:world?world.bodies.len():0,colliders:world?world.colliders.len():0,cars:cars.size,dynamic:[...cars].filter(c=>c.ph.dyn).length,awake:[...cars].filter(c=>c.ph.dyn&&!c.ph.body.isSleeping()).length,debris:debris.size,steps,ms:+stepMs.toFixed(2)}),
+  inspect:()=>({ready,failed,bodies:world?world.bodies.len():0,colliders:world?world.colliders.len():0,cars:cars.size,dynamic:[...cars].filter(c=>c.ph.dyn).length,awake:[...cars].filter(c=>c.ph.dyn&&!c.ph.body.isSleeping()).length,debris:debris.size,debrisAwake:[...debris].filter(d=>!d.body.isSleeping()).length,steps,ms:+stepMs.toFixed(2)}),
   get world(){return world;},get R(){return R;}
  };
 };

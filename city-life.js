@@ -1188,7 +1188,7 @@ window.createCityLife=function(T,parent,o={}){
   if(car){if(car.wreck){const spot=exitCar();host().hurt?.(45,new T.Vector3(spot.x,1,spot.z));host().eject?.(spot);}else{you.x=car.x;you.z=car.z;chaseCamera(dt);engineSound(true,car);}}else if(engine)engineSound(false);
   updateSignals(dt);updatePolice(dt);updateCash(dt);updateBust(dt);
   for(const c of [...cars]){if(c.wreck&&c.fireT<=0&&c.burning){c.burning=false;}
-   if((c.wreck&&!c.burning&&c.age>60)||(c.lane&&c.mode!=='parked'&&(c.wait>25||c.carWait>45))||(c.cop&&c.mode==='parked'&&c!==car)){if(!seen(c.x,1,c.z,3)&&Math.hypot(c.x-viewer.x,c.z-viewer.z)>30)removeCar(c);}}
+   if((c.wreck&&!c.burning&&c.age>60)||(c.lane&&c.mode!=='parked'&&(c.wait>25||c.carWait>45))||(c.cop&&c.mode==='parked'&&c!==car)||(c.freed&&c.mode==='loose'&&c.age>90)){if(!seen(c.x,1,c.z,3)&&Math.hypot(c.x-viewer.x,c.z-viewer.z)>30)removeCar(c);}}
   // the cop car's light bar
   // people
   for(const p of people){if(p.alive&&!p.fly)p.phase+=dt*p.v*(p.mode==='flee'?3.1:4.6);stepPerson(p,dt);
