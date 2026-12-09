@@ -457,7 +457,7 @@ window.createCityLife=function(T,parent,o={}){
  function hide(p){for(const [k,[,n]] of (partList??=Object.entries(PART)))for(let s=0;s<n;s++)meshes[k].setMatrixAt(p.slot*n+s,ZERO);if(p.sign>=0)SIGNS[p.sign].mesh.setMatrixAt(p.signSlot,ZERO);}
  const pathQueue=[];
  function goBack(p){p.mode='return';p.calm=0;const g=cellOf(p.spot.x,p.spot.z);if(Math.hypot(p.spot.x-p.x,p.spot.z-p.z)<4||g<0||!walkable(g)){p.path=[{x:p.spot.x,z:p.spot.z}];p.pi=0;}else wantPath(p,g);}
- function wantPath(p,goal){if(nav?.ready&&nav.want(p,goal,p.mode==='return'?p.spot:null))return;if(p.pending){p.goal=goal;return;}p.pending=true;p.goal=goal;pathQueue.push(p);}
+ function wantPath(p,goal){if(nav?.ready&&nav.want(p,goal,p.mode==='return'?p.spot:null)){if(p.pending){p.pending=false;const i=pathQueue.indexOf(p);if(i>=0)pathQueue.splice(i,1);}return;}if(p.pending){p.goal=goal;return;}p.pending=true;p.goal=goal;pathQueue.push(p);}
  function randomGoal(p){const r=Math.random(),list=r<.45?goals.side:r<.7?goals.court:r<.85&&goals.door.length?goals.door:goals.walk;
   for(let k=0;k<6;k++){const i=pick(list);if(i==null)break;const d=Math.hypot(cx(i)-p.x,cz(i)-p.z);if(d>8&&d<70)return i;}return pick(goals.walk);}
  function fleeGoal(p,ox,oz){let best=null,bs=-1e9;const away=Math.atan2(p.x-ox,p.z-oz);
@@ -760,7 +760,7 @@ window.createCityLife=function(T,parent,o={}){
  function crash(c,amount){if(now-(c.crashAt||-9)<.4)return;c.crashAt=now;sfx('vice-car-crash',new T.Vector3(c.x,.8,c.z),Math.min(1,.4+amount/60));damageCar(c,amount);if(c===car)host().shake?.(new T.Vector3(c.x,1,c.z),Math.min(1.4,amount/25));}
  function carContacts(c){// two cars touching: push apart, trade speed, dent both
   const ca=[-1,0,1].map(k=>({x:c.x+Math.sin(c.yaw)*k*c.t.L*.33,z:c.z+Math.cos(c.yaw)*k*c.t.L*.33}));
-  for(const o of cars){if(o===c||Math.abs(o.x-c.x)>7||Math.abs(o.z-c.z)>7)continue;const R=c.t.W/2+o.t.W/2+.05;
+  for(const o of cars){if(o===c||phys?.owns(o)||Math.abs(o.x-c.x)>7||Math.abs(o.z-c.z)>7)continue;/* Rapier handles contacts with the cars it carries */const R=c.t.W/2+o.t.W/2+.05;
    for(const p of ca)for(let k=-1;k<=1;k++){const qx=o.x+Math.sin(o.yaw)*k*o.t.L*.33,qz=o.z+Math.cos(o.yaw)*k*o.t.L*.33,dx=p.x-qx,dz=p.z-qz,d=Math.hypot(dx,dz);
     if(d>=R||d<1e-4)continue;const nx=dx/d,nz=dz/d,push=R-d;
     const moving=o.mode==='loose'||o.mode==='pursuit'||o===car;const share=moving?.5:1;
@@ -841,7 +841,8 @@ window.createCityLife=function(T,parent,o={}){
   if(c===car||!phys?.ready||phys.owns(c))return;if(c.lane||c.mode==='pursuit'){c.vx=Math.sin(c.yaw)*c.v;c.vz=Math.cos(c.yaw)*c.v;}
   junction.delete(c);c.lane=null;c.freed=true;if(c.mode!=='parked')c.mode='loose';phys.free(c,hitter);}
  function physCar(c,dt){// a car Rapier carries that nobody drives: it parks where it comes to rest, and a shove unparks it
-  if(!c.wreck){if(c.mode==='loose'&&phys.resting(c))park(c,c.x,c.z,c.yaw);else if(c.mode==='parked'&&c.solid&&Math.hypot(c.x-c.solid[0],c.z-c.solid[1])>.5)loosen(c);}
+  if(c.wreck){c.hopV=null;c.hop=0;if(c.solid)loosen(c);}// physics carries the wreck: no arcade hop, and it no longer blocks the spot it was parked in
+  else if(c.mode==='loose'&&phys.resting(c)){park(c,c.x,c.z,c.yaw);c.restAt=now;}else if(c.mode==='parked'&&c.solid&&Math.hypot(c.x-c.solid[0],c.z-c.solid[1])>.5)loosen(c);
   placeCar(c,dt);}
  function physImpact(c,o,dv,edge){// Rapier saw a car's speed change all at once: a crash, against o (a car) or a wall (null)
   if(dv>3&&now-crashT>.35&&(c===car||o===car)){crashT=now;sfx('metal-clang',new T.Vector3(c.x,.8,c.z),Math.min(.8,.25+dv/40));}
@@ -1199,7 +1200,7 @@ window.createCityLife=function(T,parent,o={}){
   if(car){if(car.wreck){const spot=exitCar();host().hurt?.(45,new T.Vector3(spot.x,1,spot.z));host().eject?.(spot);}else{you.x=car.x;you.z=car.z;chaseCamera(dt);engineSound(true,car);}}else if(engine)engineSound(false);
   updateSignals(dt);updatePolice(dt);updateCash(dt);updateBust(dt);
   for(const c of [...cars]){if(c.wreck&&c.fireT<=0&&c.burning){c.burning=false;}
-   if((c.wreck&&!c.burning&&c.age>60)||(c.lane&&c.mode!=='parked'&&(c.wait>25||c.carWait>45))||(c.cop&&c.mode==='parked'&&c!==car)||(c.freed&&c.mode==='loose'&&c.age>90)){if(!seen(c.x,1,c.z,3)&&Math.hypot(c.x-viewer.x,c.z-viewer.z)>30)removeCar(c);}}
+   if((c.wreck&&!c.burning&&c.age>60)||(c.lane&&c.mode!=='parked'&&(c.wait>25||c.carWait>45))||(c.cop&&c.mode==='parked'&&c!==car)||(c.freed&&c.mode==='loose'&&c.age>90)||(c.freed&&c.mode==='parked'&&c!==car&&now-(c.restAt??now)>40)){if(!seen(c.x,1,c.z,3)&&Math.hypot(c.x-viewer.x,c.z-viewer.z)>30)removeCar(c);}}
   // the cop car's light bar
   // people
   for(const p of people){if(p.alive&&!p.fly)p.phase+=dt*p.v*(p.mode==='flee'?3.1:4.6);stepPerson(p,dt);

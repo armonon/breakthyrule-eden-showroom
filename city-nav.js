@@ -138,7 +138,8 @@ window.createCityNav=function(o){
  const flagsFor=filter=>filter===0?UPDATE_FLAGS&~8:UPDATE_FLAGS;
  function filterFor(p){return p.role==='cop'?2:(p.mode==='flee'||p.mode==='arrest')?1:0;}
  function ensure(p){
-  let a=agents.get(p);if(a){if(a.agent.state())return a;if(frame-(a.retry||0)>20){a.retry=frame;at.x=p.x;at.z=p.z;a.agent.teleport(at);}return a.agent.state()?a:null;}// off the mesh: try again now and thenif(!crowd||agents.size>=maxAgents-2)return null;
+  let a=agents.get(p);if(a){if(a.agent.state())return a;if(frame-(a.retry||0)>20){a.retry=frame;at.x=p.x;at.z=p.z;a.agent.teleport(at);}return a.agent.state()?a:null;}// off the mesh: try again now and then
+  if(!crowd||agents.size>=maxAgents-2)return null;
   const agent=crowd.addAgent({x:p.x,y:0,z:p.z},{radius:.32,height:1.8,maxAcceleration:4,maxSpeed:1.4,collisionQueryRange:o.cqr??2.5,pathOptimizationRange:12,separationWeight:o.sep??.5,updateFlags:flagsFor(filterFor(p)),obstacleAvoidanceType:0,queryFilterType:filterFor(p)});
   if(agent.agentIndex<0){return null;}
   a={agent,raw:agent.raw,tgt:null,speed:1.4,acc:4,filter:filterFor(p),how:null,nx:p.x,nz:p.z,stall:0,driven:-1,tx:p.x,tz:p.z};agents.set(p,a);

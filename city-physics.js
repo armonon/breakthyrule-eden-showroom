@@ -69,11 +69,11 @@ window.createCityPhysics=function(T,o={}){
   syncWalls(true);
  }
  // the district's walls change when a landmark is blown apart (landmark-breaker.js): rebuild them when the list does
- let wallCheck=0;
+ let wallCheck=0,wallBody=null;
  function syncWalls(force=false){
   const ws=walls();const sig=ws.length+':'+(ws[0]?.join(',')||'')+':'+(ws[ws.length-1]?.join(',')||'');if(!force&&sig===wallSig)return;wallSig=sig;
   for(const c of wallCols)world.removeCollider(c,false);wallCols=[];
-  const fixed=world.createRigidBody(R.RigidBodyDesc.fixed());
+  const fixed=wallBody??=world.createRigidBody(R.RigidBodyDesc.fixed());// one body for all the walls, reused at every rebuild
   for(const w of ws){const [x,z,ww,dd]=w;if(!(x>AREA.x0-ww&&x<AREA.x1+ww&&z>AREA.z0-dd&&z<AREA.z1+dd))continue;const g=groundAt(x,z),top=g+Math.max(1.2,(w[4]??6)-g);
    wallCols.push(world.createCollider(R.ColliderDesc.cuboid(ww/2,(top-g+.5)/2,dd/2).setTranslation(x,(top+g-.5)/2,z).setCollisionGroups(G_STATIC).setFriction(.25).setRestitution(.1),fixed));}
  }

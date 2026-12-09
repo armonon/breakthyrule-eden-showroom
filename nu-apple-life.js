@@ -412,8 +412,8 @@ vec3 nuVat(float f){int i=int(aAnim.x+f)*uN+int(aVid);return texelFetch(uVat,ive
    alarms.push({t:+now.toFixed(1),x:+x.toFixed(1),z:+z.toFixed(1),kind});if(alarms.length>12)alarms.shift();
    const cam=camera.position,mine=Math.hypot(x-cam.x,z-cam.z)<2;
    const r=kind==='blast'?40:kind==='aim'?6:mine?22:12;danger.push({x,z,t:now,r:kind==='blast'?34:r});if(danger.length>24)danger.shift();
-   if(!built)return;let fresh=0,nearest=1e9;
-   for(const p of peds){if(p.state==='dead')continue;const d=Math.hypot(p.x-x,p.z-z);
+   if(!built)return;let fresh=0,nearest=1e9;const NR=+nearRadius()||0;
+   for(const p of peds){if(p.state==='dead')continue;if(NR&&(p.x-cam.x)**2+(p.z-cam.z)**2<NR*NR)continue;/* hidden near you: the fuller city layer has the people there */const d=Math.hypot(p.x-x,p.z-z);
     if(kind==='blast'&&d<4.6){killPed(p,(p.x-x)/(d||1),(p.z-z)/(d||1),meta?.player!==false&&!!meta?.player,true);continue;}
     if(d>r){if(kind==='blast'&&d<r*1.9&&p.state!=='flee'&&p.state!=='cower'&&Math.random()<.5)panicOne(p,x,z,'gawk',rand(6,11));continue;}
     const calm=p.state!=='flee'&&p.state!=='cower';
