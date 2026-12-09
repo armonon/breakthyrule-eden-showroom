@@ -72,3 +72,7 @@ body.look-locked.combat-armed #look-dot,body.look-locked.in-arena #look-dot,body
 /* Opened from the touch gear: just the settings and graphics, no game list. */
 #play-menu.settings-only :is(.play-items,footer,.play-settings>summary){display:none}
 #play-menu.settings-only .play-settings{margin-top:0}
+
+.ps-style-lab{display:block;margin:8px 0 4px;padding:10px 12px;min-height:40px;font:700 11px/1 ui-monospace,Menlo,monospace;letter-spacing:.12em;color:#1a140c;background:#e8c47a;border:0;border-radius:6px;cursor:pointer}
+.ps-style-lab:hover{filter:brightness(1.08)}
+.ps-style-lab:focus-visible{outline:2px solid #fff;outline-offset:2px}

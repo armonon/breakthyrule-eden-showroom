@@ -587,13 +587,16 @@ window.createEdenStyles=function(T){
 // Keep a post pipeline on the chosen style: ?style=<id> for this visit (until the setting is changed), else the saved setting.
 window.edenFollowStyle=function(post,redraw=()=>{}){
  let url=new URLSearchParams(location.search).get('style');if(!window.edenStyleList.some(s=>s.id===url))url=null;
- const apply=()=>{const id=url||window.edenSettings?.get?.('style')||'none';post.set({style:Math.max(0,window.edenStyleList.findIndex(s=>s.id===id))});redraw();};
+ let local='none';const current=()=>url||(window.edenSettings?window.edenSettings.get('style'):local)||'none';
+ const apply=()=>{post.set({style:Math.max(0,window.edenStyleList.findIndex(s=>s.id===current()))});redraw();};
  window.edenSettings?.on?.(k=>{if(!k||k==='style'){url=null;apply();}});apply();
+ // One place to read and change the style, with or without the play menu's settings (the Free World has none). Listeners hear every change.
+ const heard=new Set();window.edenStyle={get:current,set(id){if(!window.edenStyleList.some(s=>s.id===id))return;url=null;if(window.edenSettings)window.edenSettings.set('style',id);else{local=id;apply();}for(const f of heard)try{f(id);}catch{}},on(f){heard.add(f);return()=>heard.delete(f);}};
  // [ and ] flip through the styles in play (not while typing), with the name shown for a moment.
  if(window.edenStyleCycle)return;window.edenStyleCycle=true;let toast=null,hide=0;
- addEventListener('keydown',e=>{if(e.code!=='BracketLeft'&&e.code!=='BracketRight'||e.ctrlKey||e.metaKey||e.altKey||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName)||e.target?.isContentEditable||!window.edenSettings)return;
-  const L=window.edenStyleList,cur=Math.max(0,L.findIndex(s=>s.id===(url||window.edenSettings.get('style')||'none'))),next=L[(cur+(e.code==='BracketRight'?1:L.length-1))%L.length];
-  window.edenSettings.set('style',next.id);
+ addEventListener('keydown',e=>{if(e.code!=='BracketLeft'&&e.code!=='BracketRight'||e.ctrlKey||e.metaKey||e.altKey||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName)||e.target?.isContentEditable||!window.edenStyle)return;
+  const L=window.edenStyleList,cur=Math.max(0,L.findIndex(s=>s.id===window.edenStyle.get())),next=L[(cur+(e.code==='BracketRight'?1:L.length-1))%L.length];
+  window.edenStyle.set(next.id);
   if(!toast){toast=document.createElement('div');toast.setAttribute('role','status');toast.style.cssText='position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:9999;padding:10px 18px;border-radius:6px;background:rgba(10,10,12,.78);color:#f3ead2;font:700 13px/1.3 ui-monospace,Menlo,monospace;letter-spacing:.12em;text-align:center;pointer-events:none;transition:opacity .3s';document.body.append(toast);}
   toast.innerHTML='';const t=document.createElement('div');t.textContent=next.label+(next.group?' · '+next.group.toUpperCase():'');const n=document.createElement('div');n.textContent=next.note+'  [ / ]';n.style.cssText='font:400 12px system-ui;letter-spacing:0;opacity:.75;margin-top:3px';toast.append(t,n);
   toast.style.opacity='1';clearTimeout(hide);hide=setTimeout(()=>toast.style.opacity='0',1800);});
