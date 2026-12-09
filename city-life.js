@@ -25,7 +25,7 @@ window.createCityLife=function(T,parent,o={}){
  const root=new T.Group();root.name='City life (Nu Apple)';parent.add(root);
  const sfx=(key,pos,gain=.6)=>{try{return window.btrSfx?.(key,{pos,gain})||false;}catch{return false;}};
  const host=()=>window.cityLifeHost||{};
- let now=0,heat=0,lastScream=-9,phys=null;// phys: Rapier (city-physics.js) once it has loaded; null or false means the arcade code below does it all
+ let now=0,heat=0,lastScream=-9,phys=null,physTried=false;// phys: Rapier (city-physics.js); until it is ready (or with none) the arcade code below does it all
 
  function canvasTex(w,h,draw,srgb=true){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);if(srgb)t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t;}
  const logo=new Image();logo.src='/assets/city/chaos-star.png?v=1';const onLogo=[];logo.onload=()=>onLogo.forEach(f=>f());
@@ -825,8 +825,8 @@ window.createCityLife=function(T,parent,o={}){
  // Loaded once the city is up. Until it is ready (or if it never loads) everything above runs as it always did.
  // With it, your car, parked cars, cars left rolling and wrecks are Rapier bodies; lane traffic and cruisers stay on
  // city-life's own driving and are copied into the physics world each frame.
- function startPhysics(){phys=window.createCityPhysics?.(T,{groundAt,walls,props:()=>props?.props||window.worldPropsLayout?.props||[],statics:()=>solids.filter(s=>!cars.some(c=>c.solid===s)),
-  bounds:BOUND,door:DOOR_STRIP,mobile,player:()=>car,input:playerInput,onImpact:physImpact,onRecover:c=>sfx('metal-clang',new T.Vector3(c.x,.6,c.z),.3)})||false;}
+ function startPhysics(){physTried=true;phys=window.createCityPhysics?.(T,{groundAt,walls,props:()=>props?.props||window.worldPropsLayout?.props||[],statics:()=>solids.filter(s=>!cars.some(c=>c.solid===s)),
+  bounds:BOUND,door:DOOR_STRIP,mobile,player:()=>car,input:playerInput,onImpact:physImpact,onRecover:c=>sfx('metal-clang',new T.Vector3(c.x,.6,c.z),.3)})||null;}
  function freeCar(c,hitter=null){// off the lanes for good: physics carries it from here
   if(c===car||!phys?.ready||phys.owns(c))return;if(c.lane||c.mode==='pursuit'){c.vx=Math.sin(c.yaw)*c.v;c.vz=Math.cos(c.yaw)*c.v;}
   junction.delete(c);c.lane=null;c.freed=true;if(c.mode!=='parked')c.mode='loose';phys.free(c,hitter);}
@@ -1182,7 +1182,7 @@ window.createCityLife=function(T,parent,o={}){
    const path=findPath(start,p.goal);if(path&&path.length){p.path=path;p.pi=0;}else if(p.mode==='return'){p.path=[{x:p.spot.x,z:p.spot.z}];p.pi=0;}else{p.path=null;p.t=0;if(p.mode==='walk')p.mode='idle';}}
   // traffic
   spawnT-=dt;if(spawnT<=0){spawnT=rand(1.2,3);if(cars.filter(c=>c.lane&&!c.wreck).length<CAR_MAX)spawnCar();if(gridReady&&walkersAlive()<PED_MAX&&slots.length>(mobile?4:8))spawnWalker(true);}
-  if(built&&phys===null)startPhysics();
+  if(built&&!physTried)startPhysics();
   for(const c of [...cars])updateCar(c,dt);
   if(phys?.ready){phys.step(dt,cars);afterPhys();}
   if(car){if(car.wreck){const spot=exitCar();host().hurt?.(45,new T.Vector3(spot.x,1,spot.z));host().eject?.(spot);}else{you.x=car.x;you.z=car.z;chaseCamera(dt);engineSound(true,car);}}else if(engine)engineSound(false);
@@ -1252,5 +1252,5 @@ window.createCityLife=function(T,parent,o={}){
   covers:(x,z,m=0)=>onRoad(x,z,m+.6)||Math.hypot(x-PLAZA.x,z-PLAZA.z)<9||lampSpots.some(([lx,lz])=>Math.hypot(x-lx,z-lz)<1),
   get busy(){return root.visible&&(cars.length>0||people.length>0);},
   inspect:()=>({grid:gridReady,cars:cars.length,moving:cars.filter(c=>c.lane&&!c.wreck).length,wrecks:cars.filter(c=>c.wreck).length,parked:cars.filter(c=>c.mode==='parked').length,people:people.length,bodies:bodies.size,unbodied:people.filter(p=>!bodies.has(p)).length,alive:people.filter(p=>p.alive).length,fleeing:people.filter(p=>p.mode==='flee').length,protest:protest.filter(p=>p.alive&&p.mode==='protest').length,heat:+heat.toFixed(2),stars:stars(),driving:car?{type:car.type,v:+car.v.toFixed(1),x:+car.x.toFixed(1),z:+car.z.toFixed(1),hp:car.hp}:null,cruisers:cars.filter(c=>c.mode==='pursuit').map(c=>({x:+c.x.toFixed(1),z:+c.z.toFixed(1),v:+c.v.toFixed(1),deployed:c.deployed})),officers:people.filter(p=>p.mode==='arrest').length,junction:[...junction].map(c=>c.id),fx:fx.length,lanes:Object.keys(lanes).length,physics:phys?phys.inspect():null}),
-  debug:{get phys(){return phys;},freeCar,obstacleGap,signals,blocked,setHeat:h=>{heat=h;},spawnCruiser,enterCar,get car(){return car;},cars,people,lanes,cells,explodeCar,damageCar,blast,cellOf,walkable,findPath,spawnCar,spawnWalker,PLAZA}};
+  debug:{get phys(){return phys;},freeCar,moveCar(c,x,z,yaw){c.x=x;c.z=z;c.yaw=yaw;c.vx=c.vz=0;c.v=0;phys?.place?.(c,x,z,yaw);},obstacleGap,signals,blocked,setHeat:h=>{heat=h;},spawnCruiser,enterCar,get car(){return car;},cars,people,lanes,cells,explodeCar,damageCar,blast,cellOf,walkable,findPath,spawnCar,spawnWalker,PLAZA}};
 };

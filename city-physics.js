@@ -22,6 +22,7 @@ window.createCityPhysics=function(T,o={}){
  const grp=(m,f)=>((m&0xffff)<<16)|(f&0xffff);
  const G_GROUND=grp(GROUND,0xffff),G_STATIC=grp(STATIC,CAR|PLAYER|DEBRIS),G_BOUND=grp(BOUND,PLAYER);
  const G_CAR=grp(CAR,GROUND|STATIC|CAR|PLAYER|DEBRIS),G_PLAYER=grp(PLAYER,GROUND|STATIC|BOUND|CAR|DEBRIS),G_DEBRIS=grp(DEBRIS,GROUND|STATIC|CAR|PLAYER|DEBRIS);
+ const G_EDGE=grp(BOUND,CAR|PLAYER|DEBRIS);
  const G_WHEELS=grp(PLAYER,GROUND|STATIC);// what the tyres stand on
  let R=null,world=null,ready=false,failed=false,acc=0,alpha=1,stepMs=0,wallSig='',wallCols=[],steps=0;
  const owners=new Map(),cars=new Set(),debris=new Set();
@@ -62,7 +63,7 @@ window.createCityPhysics=function(T,o={}){
   // the drive bounds (the camera cannot follow past them) and the strip before the garden door: only your car meets them
   if(B){const t=8,y=groundAt((B.x0+B.x1)/2,(B.z0+B.z1)/2);
    box(B.x0-t,(B.z0+B.z1)/2,t,(B.z1-B.z0)/2+2*t,y+6,G_BOUND,y-3);box(B.x1+t,(B.z0+B.z1)/2,t,(B.z1-B.z0)/2+2*t,y+6,G_BOUND,y-3);
-   box((B.x0+B.x1)/2,B.z0-t,(B.x1-B.x0)/2+2*t,t,y+6,G_BOUND,y-3);box((B.x0+B.x1)/2,B.z1+t,(B.x1-B.x0)/2+2*t,t,y+6,G_BOUND,y-3);}
+   box((B.x0+B.x1)/2,B.z0-t,(B.x1-B.x0)/2+2*t,t,y+6,G_BOUND,y-3);box((B.x0+B.x1)/2,B.z1+t,(B.x1-B.x0)/2+2*t,t,y+6,G_EDGE,y-3);}// the north edge holds every car and part: past it is the garden door
   if(DOOR){const [x,z,w,d]=DOOR;box(x,z,w/2,d/2,groundAt(x,z)+6,G_BOUND);}
   syncWalls(true);
  }
@@ -229,7 +230,7 @@ window.createCityPhysics=function(T,o={}){
  function blast(x,z,radius,power=1){
   if(!ready)return;
   const kick=(b,m,bx,by,bz,isCar)=>{const dx=bx-x,dz=bz-z,d=Math.hypot(dx,dz);if(d>radius*1.25)return;const k=clamp(1-d/(radius*1.25),0,1)*power,ux=d>.2?dx/d:rand(-.3,.3),uz=d>.2?dz/d:rand(-.3,.3);
-   b.applyImpulse({x:ux*m*(isCar?7:9)*k,y:m*(isCar?6.5:7)*k+m*1.5,z:uz*m*(isCar?7:9)*k},true);b.applyTorqueImpulse({x:rand(-1,1)*m*(isCar?1.6:.4)*k,y:rand(-1,1)*m*(isCar?.8:.2)*k,z:rand(-1,1)*m*(isCar?1.6:.4)*k},true);};
+   b.applyImpulse({x:ux*m*(isCar?5:8)*k,y:m*(isCar?4.2:6)*k+m*1.2,z:uz*m*(isCar?5:8)*k},true);b.applyTorqueImpulse({x:rand(-1,1)*m*(isCar?1.2:.4)*k,y:rand(-1,1)*m*(isCar?.6:.2)*k,z:rand(-1,1)*m*(isCar?1.2:.4)*k},true);};
   for(const c of cars){const ph=c.ph;if(!ph.dyn)continue;const t=ph.body.translation();kick(ph.body,ph.m,t.x,t.y,t.z,true);}
   for(const d of debris){const t=d.body.translation();kick(d.body,d.body.mass(),t.x,t.y,t.z,false);}
  }
@@ -242,6 +243,7 @@ window.createCityPhysics=function(T,o={}){
   remove:c=>{if(ready)dropBody(c);},
   resting:c=>!!(c.ph?.dyn&&c.ph.body.isSleeping()&&(c.ph.up??1)>.92),
   slow(c,k){if(!c.ph?.dyn)return;const b=c.ph.body,v=b.linvel();b.setLinvel({x:v.x*k,y:v.y,z:v.z*k},true);},
+  place(c,x,z,yaw){if(!c.ph?.dyn)return false;qa.setFromAxisAngle(UP,yaw);const y=groundAt(x,z)+.05;c.ph.body.setTranslation({x,y,z},true);c.ph.body.setRotation({x:qa.x,y:qa.y,z:qa.z,w:qa.w},true);c.ph.body.setLinvel({x:0,y:0,z:0},true);c.ph.body.setAngvel({x:0,y:0,z:0},true);c.ph.cp.set(x,y,z);c.ph.pp.copy(c.ph.cp);c.ph.cq.copy(qa);c.ph.pq.copy(qa);return true;},// debug and tests
   step,blast,debris:addDebris,dropDebris,
   inspect:()=>({ready,failed,bodies:world?world.bodies.len():0,colliders:world?world.colliders.len():0,cars:cars.size,dynamic:[...cars].filter(c=>c.ph.dyn).length,awake:[...cars].filter(c=>c.ph.dyn&&!c.ph.body.isSleeping()).length,debris:debris.size,steps,ms:+stepMs.toFixed(2)}),
   get world(){return world;},get R(){return R;}
