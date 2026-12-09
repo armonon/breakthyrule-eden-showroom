@@ -6,8 +6,11 @@
     "node": ">=20.18"
   },
   "devDependencies": {
+    "@dimforge/rapier3d-compat": "^0.21.0",
     "@gltf-transform/cli": "4.5.1",
+    "@recast-navigation/three": "^0.44.0",
     "esbuild": "^0.25.12",
+    "recast-navigation": "^0.44.0",
     "three": "0.187.0"
   },
   "scripts": {

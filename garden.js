@@ -157,7 +157,7 @@ float lawnNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mi
  const snake=window.createTreeSnake(T,scene,{bark,reduced,model:heroModel,viper:viperModel,onChange});assetJobs.push(snake.ready);
  // The night section (pyramid court, district, night woodland) is built only when the viewer heads for the road
  // entrance or an expedition starts, one piece per frame so the build never lands as a single long stall.
- let pyramid=null,district=null,castle=null,altar=null,altarOn=false,courtyard=null,worldProps=null,propWarm=null,nightSteps=null,lastViewer=null,skyMoving=false,lastTime=0;
+ let city=null,pyramid=null,district=null,castle=null,altar=null,altarOn=false,courtyard=null,worldProps=null,propWarm=null,nightSteps=null,lastViewer=null,skyMoving=false,lastTime=0;
  // The garden is enclosed in a painted sky box (eden-skybox.js); a hidden door behind the "where is god ?" sign opens
  // onto the brick road. Its south and west walls stand beyond the black-box valley (black-box.js) so the valley stays inside.
  const skybox=window.createEdenSkybox(T,scene,{sky,roadX,reduced,bounds:{minX:-28,maxX:23,minZ:-21.5,maxZ:59}});
@@ -179,6 +179,10 @@ float lawnNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mi
    // The asset workshop's models (world-props.js): their collision joins the district's surfaces, trees keep off them.
    worldProps=window.createDistrictProps?.(T,district,{onChange,warmup:propWarmup})||null;
    if(worldProps){const clear=district.clearGround;district.clearGround=(x,z)=>worldProps.covers(x,z)||clear(x,z);}
+   // City life (city-life.js): traffic on the boulevard and the west avenue, people on foot, the protest at the plaza, and
+   // the chaos you can start. Scenery keeps off its roads and the plaza.
+   city=window.createCityLife?.(T,district.root,{district,props:worldProps,layout:window.nightLayout,mobile,reduced,groundAt:(x,z)=>terrainHeight(x,z)-terrain.position.y,enabled:()=>window.cityLifeHost?.enabled?.()??true})||null;
+   if(city){const clear=district.clearGround;district.clearGround=(x,z)=>city.covers(x,z)||clear(x,z);}
    // Eden's trees, shrubs, ferns, flowers and grass, brought into the courtyard between the models.
    if(plan){const open=(x,z,m=0)=>Math.hypot(x-plan.x,z-plan.z)>8.6&&Math.abs(x-roadX)>3+m&&Math.abs(z+63.5)>2.5+m&&!worldProps?.covers(x,z,m)&&!district.walls.some(w=>Math.abs(x-w[0])<w[2]/2+m&&Math.abs(z-w[1])<w[3]/2+m);
     flora.courtyard(district.root,{...plan,free:open}).then(g=>{courtyard=g;if(!g)return;
@@ -209,7 +213,7 @@ float lawnNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mi
   if((!body&&district?.blocks(position,feet))||pyramid?.blocks(position)||skybox.blocks(position,previous))position.copy(previous);
   if(position.z>26&&!window.edenValley.reaches(position.x,position.z)){if(previous.z>26)position.copy(previous);else position.z=26;}
  }
- return {snake,skybox,get castle(){return castle;},get worldProps(){return worldProps;},get altar(){return altar;},setAltar,gardenModels,get nightRoad(){return nightRoad;},get pyramid(){buildNight(true);return pyramid;},get district(){buildNight(true);return district;},nightBuilt,
+ return {snake,skybox,get city(){return city;},get castle(){return castle;},get worldProps(){return worldProps;},get altar(){return altar;},setAltar,gardenModels,get nightRoad(){return nightRoad;},get pyramid(){buildNight(true);return pyramid;},get district(){buildNight(true);return district;},nightBuilt,
   // prewarm.js: one Beyond Eden build step per call, in idle time, so its lights exist before its shaders compile.
   warmNight(){buildNight();return !!nightSteps&&!nightSteps.length;},
   ready:Promise.allSettled(assetJobs),constrain(position,previous,feet=null,body=null){
@@ -225,9 +229,9 @@ float lawnNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mi
   return position;
  },
  road:{x:roadX,start:roadStart,end:roadEnd,door:skybox.door.z,inspect:()=>({first:roadFirst,sections:roadSections.length,near:roadStart-roadFirst*roadLength,far:Math.max(roadEnd,roadStart-(roadFirst+roadSections.length)*roadLength)})},update(time,viewer,active=true){
-  if(viewer){lastViewer=viewer;if(gardenModels){if(viewer.position.z>-30)gardenModels.update(viewer);else gardenModels.clear();}if(worldProps&&viewer.position.z>-8)worldProps.clear();if(activeGrass.update(viewer.position))onChange();flora.setVisible(viewer.position.z>-45);flora.lod(viewer.position,viewer);if(!nightBuilt()&&(nightSteps||nightNear(viewer.position))){buildNight();onChange();}updateRoad(viewer.position);sky.position.copy(viewer.position);skyMoving=skybox.update(time,viewer,Math.min(.05,Math.max(0,time-lastTime)));lastTime=time;snake.update(time,viewer,active);if(nightBuilt()){const near=nightNear(viewer.position);nightRoad.setEnabled(near);district.root.visible=near;nightRoad.update(time,viewer,active);pyramid.update(viewer,time);if(near){district.update(time,viewer,nightRoad.amount);castle?.update(viewer);altar?.update(time);worldProps?.update(viewer);}}}
+  if(viewer){lastViewer=viewer;if(gardenModels){if(viewer.position.z>-30)gardenModels.update(viewer);else gardenModels.clear();}if(worldProps&&viewer.position.z>-8)worldProps.clear();if(activeGrass.update(viewer.position))onChange();flora.setVisible(viewer.position.z>-45);flora.lod(viewer.position,viewer);if(!nightBuilt()&&(nightSteps||nightNear(viewer.position))){buildNight();onChange();}updateRoad(viewer.position);sky.position.copy(viewer.position);skyMoving=skybox.update(time,viewer,Math.min(.05,Math.max(0,time-lastTime)));lastTime=time;snake.update(time,viewer,active);if(nightBuilt()){const near=nightNear(viewer.position);nightRoad.setEnabled(near);district.root.visible=near;nightRoad.update(time,viewer,active);pyramid.update(viewer,time);if(near){district.update(time,viewer,nightRoad.amount);castle?.update(viewer);altar?.update(time);worldProps?.update(viewer);city?.update(time,viewer);}}}
   if(reduced)return;wind.value=time;flora.update(time);waterUniforms.time.value=time;dust.rotation.y=Math.sin(time*.025)*.07;
- },get animating(){return skyMoving;},foliage:flora.leaves,flora,sky,get grassMesh(){return activeGrass.mesh;},pond:{water,lilies,time:waterUniforms.time,bed:groundLitter},stones,stoneSpots,
+ },get animating(){return skyMoving||!!city?.busy;},foliage:flora.leaves,flora,sky,get grassMesh(){return activeGrass.mesh;},pond:{water,lilies,time:waterUniforms.time,bed:groundLitter},stones,stoneSpots,
   // Photoreal: a denser, taller field of the same scanned blades, built the first time it is asked for.
   setDenseGrass(on){denseGrass??=on?window.createEdenGrass(T,garden,{openGround,height:terrainHeight,mobile,wind,cell:.36,radius:24,tall:1.35,verge:roadVerge,vergeMin:-21.2}):null;const next=on&&denseGrass?denseGrass:grass;if(next===activeGrass)return;activeGrass.mesh.visible=false;activeGrass=next;activeGrass.reset();onChange();}};
 };
