@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+ <meta name="theme-color" content="#14110c">
+ <meta name="description" content="Thy Valley: a small valley, four people at a fire, and you are their god. Send rain or lightning, be loved or feared, and see whether they build you a temple.">
+ <title>Thy Valley · Break Thy Rule</title>
+ <link rel="preload" href="/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+ <link rel="stylesheet" href="/valley.css?v=efd8663e7fac9010">
+ <script defer src="/assets/three.min.js?v=0c535de97fa620db"></script>
+ <script defer src="/asset-loader.js?v=91632a1e42b28c4b"></script>
+ <script defer src="/character-details.js?v=6d813db8edd10d3a"></script>
+ <script defer src="/character-anim.js?v=c287d1278817d864"></script>
+ <script defer src="/movement-state.js?v=9caee36084b07234"></script>
+ <script defer src="/character-motion.js?v=4d7b038821c66127"></script>
+ <script defer src="/character-rocketbox.js?v=9725e77b9822af59"></script>
+ <script defer src="/character-model.js?v=3384e2bb595aa45a"></script>
+ <script defer src="/assets/fp-arm.js"></script>
+ <script defer src="/npc-brain.js?v=b6bff0b003f098d2"></script>
+ <script defer src="/valley-land.js?v=fbe44f63470d3b47"></script>
+ <script defer src="/valley-sim.js?v=bbca8a3c6f3c1976"></script>
+ <script defer src="/valley-view.js?v=2ff110dcd50f5bcb"></script>
+ <script defer src="/valley-build.js?v=2e3bb8af1df94a7d"></script>
+ <script defer src="/valley-people.js?v=f99e304c672dd11b"></script>
+ <script defer src="/valley-fx.js?v=64e05831dfaf0c3a"></script>
+ <script defer src="/valley-lessons.js?v=371f4697dafaee02"></script>
+ <script defer src="/valley-ui.js?v=32d6ed58d32bd334"></script>
+ <script defer src="/valley.js?v=d685583351881404"></script>
+</head>
+<body class="waiting">
+ <canvas id="valley" aria-label="The valley, seen from above"></canvas>
+ <div id="marks" aria-hidden="true"></div>
+ <header id="top">
+  <section id="state"><b id="stage-name"></b><span id="when"></span><div id="stores" aria-label="What they have stored"></div></section>
+  <section id="faith" aria-label="Faith"><div id="faith-row"><span>Faith</span><b id="faith-n"></b></div><div id="faith-bar"><i id="faith-fill"><i id="faith-fear"></i></i></div><div id="faith-feel"><span id="feel-love"></span><span id="feel-fear"></span><span id="feel-quiet"></span></div></section>
+  <section id="tools"><div id="speeds" role="group" aria-label="Speed of time"></div><button id="menu-open" aria-label="Menu"></button></section>
+ </header>
+ <aside id="prayers" aria-label="Prayers"></aside>
+ <div id="notes" role="status" aria-live="polite"></div>
+ <aside id="lesson" hidden></aside>
+ <aside id="person" hidden></aside>
+ <footer id="foot"><p id="aim-note"></p><nav id="powers" aria-label="Powers"></nav></footer>
+ <div id="panel" hidden><div id="panel-box" role="dialog" aria-modal="true" aria-labelledby="panel-title"></div></div>
+ <div id="veil" data-state="loading"><div id="veil-box"><h1>Thy Valley</h1><p id="veil-note">Four people have stopped at a fire.</p><div id="veil-go"></div><a id="veil-back" href="/showroom-start.html">Back to Eden</a></div></div>
+ <noscript>This game needs JavaScript.</noscript>
+</body>
+</html>
