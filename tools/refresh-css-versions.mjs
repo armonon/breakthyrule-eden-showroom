@@ -3,7 +3,7 @@
 // versions (?v=about-1 and the like) on site pages are left alone; only the game pages use content hashes.
 import fs from 'node:fs';import crypto from 'node:crypto';
 const base=new URL('../',import.meta.url);
-const pages=process.argv.slice(2).length?process.argv.slice(2):['showroom.html','expedition.html'];
+const pages=process.argv.slice(2).length?process.argv.slice(2):['showroom.html','expedition.html','valley.html'];
 let changed=0;
 for(const page of pages){
  const url=new URL(page,base);if(!fs.existsSync(url))continue;const before=fs.readFileSync(url,'utf8');
