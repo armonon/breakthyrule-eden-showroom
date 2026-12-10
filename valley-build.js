@@ -104,6 +104,8 @@
   make('hut1a',round,18,'Round huts',2.75);make('hut1b',town.cabin,18,'Cabins',2.6);make('hut2',long,18,'Houses',3);make('hut3',town.great,18,'Great houses',3.4);
   for(const t of [1,2,3]){make('store'+t,()=>town.store(t),3,'Store '+t,2.2+t*.4);make('workshop'+t,()=>town.workshop(t),1,'Workshop '+t,2.8+t*.3);make('tower'+t,()=>town.tower(t),6,'Tower '+t,1.9);}
   make('orchard1',town.orchard,3,'Orchards',0);make('table1',town.table,1,'Long table',0);make('monument1',town.monument,4,'Standing stones',1.5);
+  for(const t of [1,2,3]){make('wall'+t,()=>town.wall(t),24,'Walls '+t,0);make('gate'+t,()=>town.gate(t),4,'Gates '+t,0);}for(const t of [1,2])make('trap'+t,()=>town.trap(t),6,'Traps '+t,0);
+  const BR=root.ValleyWalls.BRIDGE,by=L.height(BR.x,BR.z);for(const t of [1,2])make('bridge'+t,()=>town.bridge(t,BR.x0-BR.x,BR.x1-BR.x,x=>root.ValleyWalls.deck(BR.x+x)-by),1,'Bridge '+t,0);
   const PILES=mobile?120:240,piles={wood:town.log().mesh(PILES,'Logs'),stone:town.block().mesh(PILES,'Cut stone'),food:town.sack().mesh(PILES,'Sacks')};
   const shrineMesh=shrine().mesh(1,'Open Hand shrine'),templeMesh=temple().mesh(1,'Temple'),hutFrame=scaffold(2.75,2.6,7).mesh(10,'Scaffolds'),templeFrame=scaffold(9.3,9,16).mesh(1,'Temple scaffold');
   // ---------------------------------------------------------------- the hearth, always there
@@ -155,6 +157,8 @@
   // p of the work done, as whole pieces: none is ever left hanging in the air when hands stop
   const pieces=(mesh,p)=>{const n=mesh?.userData.parts||1;return Math.floor(Math.min(1,Math.max(0,p))*n+.001)/(n+1);};
   const SZ=new T.Vector3();const place=(mesh,i,b,state,size=1)=>{M.compose(POS.set(b.x,L.height(b.x,b.z)+(b.kind==='hut'?.05:0),b.z),QQ.setFromAxisAngle(UP,b.yaw),SZ.setScalar(size));mesh.setMatrixAt(i,M);mesh.userData.state.setXYZW(i,...state);};
+  // a piece of wall runs from post to post, whatever the ground does between them
+  const AX=new T.Vector3(),AZ=new T.Vector3(),span=(mesh,i,b,state)=>{const [x0,z0,x1,z1]=b.ends,y0=L.height(x0,z0),y1=L.height(x1,z1),sn=Math.sin(b.yaw),cs=Math.cos(b.yaw),f=(x1-x0)*cs-(z1-z0)*sn>0?1:-1;AX.set(x1-x0,y1-y0,z1-z0).multiplyScalar(f/7.5);AZ.set(sn,0,cs);M.makeBasis(AX,UP,AZ).setPosition((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);mesh.setMatrixAt(i,M);mesh.userData.state.setXYZW(i,...state);};
   const done=m=>{m.instanceMatrix.needsUpdate=true;m.userData.state.needsUpdate=true;};
   // a neat pile of n pieces; and one piece somewhere
   const heaps={wood:0,stone:0,food:0},HEAD=new T.Vector3();
@@ -165,7 +169,7 @@
   function update(sim,t,dt,night,distance=30,head=null){time.value=t;wheat.count=Math.floor((wheat.userData.all||0)*Math.max(.35,Math.min(1,1.5-distance/60)));const S=sim.state;let frames=0,tf=0,sh=0,te=0;flames.n=0;
    const flick=.9+.1*Math.sin(t*9)+.07*Math.sin(t*17.3),hy=L.height(L.HEARTH.x,L.HEARTH.z);put(L.HEARTH.x,hy+.1,L.HEARTH.z,(1.3+.5*night+(S.festival?1.1:0))*flick);hearthLight.intensity=(4+night*46+(S.festival?30:0))*flick;
    for(const k in meshes)meshes[k].userData.n=0;for(const k in heaps)heaps[k]=0;
-   const add=(key,b,state)=>{const m=meshes[key];if(m&&m.userData.n<m.instanceMatrix.count)place(m,m.userData.n++,b,state);return m;};
+   const add=(key,b,state)=>{const m=meshes[key];if(m&&m.userData.n<m.instanceMatrix.count)(b.ends?span:place)(m,m.userData.n++,b,state);return m;};
    for(const b of S.buildings){const rec=b.up||b,p=b.done&&!b.up?1:Math.min(1,rec.work/sim.costOf(b).work);let s=seen.get(b.id);if(s===undefined||s.tier!==(b.tier||1)||s.up!==!!b.up){const was=s;s={p:b.done&&!b.up?1:was&&!was.up&&b.up?0:was&&was.up&&!b.up?1:p,tier:b.tier||1,up:!!b.up};seen.set(b.id,s);}const now=b.kind==='shrine'?shrineMesh:b.kind==='temple'?templeMesh:meshes[kindKey(b,(b.tier||1)+(b.up?1:0))],goal=pieces(now,p);s.p+=(goal-s.p)*Math.min(1,dt*2.6);if(Math.abs(goal-s.p)<.06/(now?.userData.parts||1))s.p=goal;if(p>=1&&s.p===goal)s.p=1;
     const fire=S.fires.some(f=>f.kind==='hut'&&f.ref===b.id),hurt=Math.max(0,1-b.hp/100),char=Math.min(1,hurt*.8+(fire?.25:0)),lamp=b.done?night*((b.id*7)%5?1:.35):0,worn=b.done&&b.hp<99?Math.max(.45,.55+b.hp/100*.45):1,y=L.height(b.x,b.z);
     if(b.kind==='shrine'){sh=1;place(shrineMesh,0,b,[worn<1?pieces(shrineMesh,worn):s.p,1,hurt*.5,1]);if(b.done)put(b.x,y+1.38,b.z,(1.15+night*.35)*flick);else if(frames<10)place(hutFrame,frames++,b,[1,0,0,0],1.25);}
@@ -176,7 +180,7 @@
      const top=meshes[key(b.tier||1)]?.userData;if((!b.done||b.up)&&frames<10&&top?.foot)place(hutFrame,frames++,b,[1,0,0,0],top.foot/2.75);
      if(b.kind==='tower'&&b.done&&!b.up&&(b.tier||1)===3)put(b.x,y+7.7,b.z,(.7+night*.5)*flick);if(b.kind==='tower'&&b.done&&!b.up&&(b.tier||1)<3&&night>.2)put(b.x+.6*Math.cos(b.yaw)+.9*Math.sin(b.yaw),y+((b.tier||1)===1?5.1:6.4),b.z-.6*Math.sin(b.yaw)+.9*Math.cos(b.yaw),.42*flick);}
     // what has been carried here and not yet used
-    if(!b.done||b.up){const c=sim.costOf(b),r=(meshes[b.kind+'1']||meshes.hut2).userData.foot||2.4,far=b.kind==='temple'?11.4:b.kind==='shrine'?4:r+1.1;heap('wood',b.x+Math.sin(b.yaw+.75)*far,b.z+Math.cos(b.yaw+.75)*far,((rec.woodIn||0)-(c.wood||0)*p)/2,b.yaw);heap('stone',b.x+Math.sin(b.yaw-.75)*far,b.z+Math.cos(b.yaw-.75)*far,((rec.stoneIn||0)-(c.stone||0)*p)/2,b.yaw);}}
+    if(!b.done||b.up){const c=sim.costOf(b),r=(meshes[b.kind+'1']||meshes.hut2).userData.foot||2.4,far=b.kind==='temple'?11.4:b.kind==='shrine'?4:b.ends?-1.9:b.kind==='bridge'?7.6:r+1.1;heap('wood',b.x+Math.sin(b.yaw+.75)*far,b.z+Math.cos(b.yaw+.75)*far,((rec.woodIn||0)-(c.wood||0)*p)/2,b.yaw);heap('stone',b.x+Math.sin(b.yaw-.75)*far,b.z+Math.cos(b.yaw-.75)*far,((rec.stoneIn||0)-(c.stone||0)*p)/2,b.yaw);}}
    for(const f of S.farms)if(!f.done){heap('wood',f.x+4.6,f.z+3.2,((f.woodIn||0)*(1-Math.min(1,f.work/sim.costOf(f).work)))/1,0);}
    // the village's own piles, by the fire or at the stores' doors
    {const at=[[L.HEARTH.x+6.2,L.HEARTH.z+4.4,.4,0]];for(const b of S.buildings)if(b.kind==='store'&&b.done)at.push([b.x+Math.sin(b.yaw)*3.7,b.z+Math.cos(b.yaw)*3.7,b.yaw,b.id]);const share=at.length;at.forEach(([x,z,a])=>{const s=Math.sin(a),c=Math.cos(a);heap('wood',x-c*1.5,z+s*1.5,S.wood/2/share,a,18);heap('stone',x+c*.2,z-s*.2,S.stone/2/share,a,18);heap('food',x+c*1.7,z-s*1.7,S.food/4/share,a,14);});}

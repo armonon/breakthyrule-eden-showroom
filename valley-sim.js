@@ -32,14 +32,14 @@
  };
  const STAGES=['First Fire','Hamlet','Village','Temple Works','The Temple'];
  const COST=Object.fromEntries(Object.entries(KINDS).map(([k,q])=>[k,q.cost[0]]));
- const NAMES='Ona Teo Mira Sol Adan Neri Yara Ilo Cass Bram Suri Odo Lia Pell Ruta Enzo Hana Tam Vesna Koa Ines Juno Rafi Dara Milo Zia Oren Nell Iko Bea Sami Alma Rune Tova Kit Noor Dov Wren Lio Esme Arlo Maya Finn Orla Beno Ada Remy Lux'.split(' ');
+ const NAMES='Ona Teo Mira Sol Adan Neri Yara Ilo Cass Bram Suri Odo Lia Pell Ruta Enzo Hana Tam Vesna Koa Ines Juno Rafi Dara Milo Zia Oren Nell Iko Bea Sami Alma Rune Tova Kit Noor Dov Wren Lio Esme Arlo Maya Finn Orla Beno Ada Remy Lux Ansa Bodil Cato Dunya Eska Faro Gita Hilde Ivo Jora Kesi Lorcan Mabel Nuri Osk Petra Quill Runa Sela Tavi Ulla Vito Wim Xenia Ylva Zeno Amaro Birta Corin Delia Emre Fenna Gus Hedda Isko Janna Karel Lumi Matteo Nadia Olan Pia Rolf Signe'.split(' ');
  const PEOPLE=['harbor','garden','midnight','sunset','boulevard','marina','coast','riviera'];
  const SCHEDULE=[[0,'sleep'],[6,'eat'],[7,'work'],[12,'eat'],[13,'work'],[17,'pray'],[19,'social'],[22,'sleep']];
  const PRAYERS={rain:'Rain for the field',food:'We are hungry',heal:'Heal the sick',sign:'Show us you are there',light:'Drive off the grey mist'};
 
  function create({seed=7,saved=null}={}){
   let s=(seed>>>0)||7;const rnd=()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296;},pick=a=>a[Math.floor(rnd()*a.length)],between=(a,b)=>a+(b-a)*rnd();
-  const {open}=L.grid(),CELLS=L.N*L.N,blocked=new Uint8Array(CELLS),wear=new Uint8Array(CELLS),paved=new Uint8Array(CELLS);
+  const open=Uint8Array.from(L.grid().open),CELLS=L.N*L.N,near_=new Uint8Array(CELLS),holds=new Map(),blocked=new Uint8Array(CELLS),wear=new Uint8Array(CELLS),paved=new Uint8Array(CELLS);
   const events=[],emit=(type,data={})=>{events.push({type,...data});};
   const S={version:VERSION,seed,t:0,faith:34,cap:100,stage:0,food:34,wood:12,stone:0,nextId:1,followers:[],buildings:[],farms:[],trees:[],graves:[],mists:[],fires:[],pours:[],clouds:[],prayers:[],
    rival:{power:12,asleep:0,known:false},weather:{kind:'clear',wet:0},last:{day:0,arrive:0,festival:0},totals:{casts:0,love:0,fear:0,saved:0,lost:0,dead:0,arrived:0},temple:null,learned:{},over:null,won:false,festival:0,testament:[],cradle:[],chronicle:[],facts:[],raid:null};let folk=null,works=null;
@@ -53,13 +53,19 @@
   const byId=id=>S.followers.find(f=>f.id===id),building=id=>S.buildings.find(b=>b.id===id),one=kind=>S.buildings.find(b=>b.kind===kind&&b.done);
   const height=(x,z)=>L.height(x,z);
   const foot=b=>KINDS[b.kind]?.foot?KINDS[b.kind].foot+(b.kind==='hut'&&b.tier>2?.5:0):0;
-  function reblock(){blocked.fill(0);for(const b of S.buildings){const r=foot(b);if(!r)continue;for(let z=b.z-r;z<=b.z+r;z+=1)for(let x=b.x-r;x<=b.x+r;x+=1){if(dist(x,z,b.x,b.z)>r)continue;const c=L.index(x,z);if(c>=0)blocked[c]=1;}}}
+  // Ground you can walk to from the hearth. A finished bridge opens the far bank.
+  function survey(){const B=root.ValleyWalls.BRIDGE,base=L.grid().open;open.set(base);if(S.buildings.some(b=>b.kind==='bridge'&&b.done))for(let x=B.x0-2;x<=B.x1+2;x+=.5)for(const z of [-.9,.9]){const c=L.index(x,B.z+z);if(c>=0)open[c]=1;}
+   near_.fill(0);const q=[L.index(L.HEARTH.x,L.HEARTH.z)];near_[q[0]]=1;while(q.length){const c=q.pop();for(const d of [1,-1,L.N,-L.N]){const n=c+d;if(n>=0&&n<CELLS&&open[n]&&!near_[n]){near_[n]=1;q.push(n);}}}}
+  // holds: which piece of wall or gate stands on a cell, for whoever has to break it
+  function reblock(){blocked.fill(0);holds.clear();for(const b of S.buildings){if(b.ends){if(b.done)for(const c of works.walls.cells(b)){if(b.kind==='wall'||!holds.has(c))holds.set(c,b);if(b.kind==='wall')blocked[c]=1;}continue;}const r=foot(b);if(!r)continue;for(let z=b.z-r;z<=b.z+r;z+=1)for(let x=b.x-r;x<=b.x+r;x+=1){if(dist(x,z,b.x,b.z)>r)continue;const c=L.index(x,z);if(c>=0)blocked[c]=1;}}
+   // a gate keeps its own ground free, whatever stands beside it
+   for(const b of S.buildings)if(b.kind==='gate'&&b.done)for(const [k,u] of [[0,0],[0,.9],[0,-.9]]){const c=L.index(b.x+Math.cos(b.yaw)*u,b.z-Math.sin(b.yaw)*u);if(c>=0){blocked[c]=0;holds.set(c,b);}void k;}}
   const cost=c=>blocked[c]?Infinity:paved[c]?.55:wear[c]>90?.7:wear[c]>35?.85:1;
   // Feelings as one measure: how strongly someone holds to you.
   const devotion=f=>love(f)+fear(f)*.78-(f.doubt||0)*.12+(f.spouse?4:0)+Math.min(6,(f.kids?.length||0)*3);
 
   // ------------------------------------------------------------------ moving
-  function walk(f,x,z,run=false){const p=L.route(f.x,f.z,x,z,cost);if(!p)return false;f.path=p;f.run=run;return true;}
+  function walk(f,x,z,run=false){const p=L.route(f.x,f.z,x,z,cost,open);if(!p)return false;f.path=p;f.run=run;return true;}
   const spot=(x,z,r0,r1)=>{for(let k=0;k<12;k++){const a=rnd()*6.283,r=between(r0,r1),px=x+Math.cos(a)*r,pz=z+Math.sin(a)*r,c=L.index(px,pz);if(c>=0&&open[c]&&!blocked[c])return [px,pz];}return [x,z];};
   const arrived=f=>!f.path||!f.path.length;
   function move(f,dt){
@@ -120,7 +126,7 @@
    if(j.kind==='forage')p=spot(between(-26,6),between(34,52),0,6);else if(j.kind==='tend'||j.kind==='harvest'||q?.kind==='farm')p=[j.x+between(-2.6,2.6),j.z+between(-2,2)];else if(j.kind==='pick')p=spot(j.x,j.z,1,3.4);
    else if(j.kind==='chop'){const a=rnd()*6.28;p=[j.x+Math.cos(a)*1.3,j.z+Math.sin(a)*1.3];}else if(j.kind==='quarry')p=spot(j.x,j.z,.5,3.5);else if(j.kind==='heal')p=spot(j.x,j.z,.9,1.4);
    else if(j.kind==='haul'||j.kind==='deliver'&&!q)p=spot(j.x,j.z,.3,1.7);
-   else{const r=(q?foot(q):2)+(j.kind==='patrol'?2.2:1.1),a=j.kind==='deliver'||j.kind==='build'?Math.atan2(f.z-j.z,f.x-j.x)+between(-1,1):rnd()*6.28;p=[j.x+Math.cos(a)*r,j.z+Math.sin(a)*r];const c=L.index(...p);if(c<0||!open[c]||blocked[c])p=spot(j.x,j.z,r,r+2.5);}
+   else{const at=q&&works.walls.stand(q,rnd);if(at)return walk(f,...at,false);const r=(q?foot(q)||1.2:2)+(j.kind==='patrol'?2.2:1.1),a=j.kind==='deliver'||j.kind==='build'?Math.atan2(f.z-j.z,f.x-j.x)+between(-1,1):rnd()*6.28;p=[j.x+Math.cos(a)*r,j.z+Math.sin(a)*r];const c=L.index(...p);if(c<0||!open[c]||blocked[c])p=spot(j.x,j.z,r,r+2.5);}
    return walk(f,...p,j.kind==='douse');}
   const nearestTree=(x,z)=>{let best=null,bd=1e9;for(const t of S.trees){if(t.grow<.7||t.burn)continue;const d=dist(x,z,t.x,t.z)+dist(0,8,t.x,t.z)*.5;if(d<bd&&!S.followers.some(f=>f.task?.kind==='chop'&&S.trees[f.task.tree]===t)){bd=d;best=t;}}return best;};
   const workRate=(f,k)=>(love(f)>60?1.25:1)*(fear(f)>55?.75:1)*(f.sick>0?.3:1)*(S.temple==='mercy'?1.1:1)*(.72+folk.skill(f,k||'build')*.008)*folk.weigh(f,'work')*(1+.1*works.tierOf('workshop'))*(S.tools>now()?1.12:1)*(works.law('labour')?1.22:1)*(folk.adult(f)?1:.5);
@@ -221,14 +227,16 @@
   function place(kind,x,z,extra={}){
    const b={id:S.nextId++,kind,tier:1,x,z,yaw:Math.atan2(L.HEARTH.x-x,L.HEARTH.z-z),work:0,done:false,hp:100,woodIn:0,stoneIn:0,...extra};
    // trees on the spot are felled first, and their wood is not wasted
-   for(const t of [...S.trees])if(dist(t.x,t.z,x,z)<KINDS[kind].span+.8&&kind!=='orchard'){S.trees.splice(S.trees.indexOf(t),1);if(t.grow>.5){gain('wood',3);emit('fell',{x:t.x,z:t.z});}}
-   if(kind==='farm'){Object.assign(b,{yaw:0,wet:.62,grow:0,care:0,health:1,bless:0,blight:0});S.farms.push(b);}else{if(kind==='shrine'||kind==='temple')b.yaw=0;S.buildings.push(b);reblock();}
+   for(const t of [...S.trees])if((extra.ends?root.ValleyWalls.toSegment(t.x,t.z,extra.ends.slice(0,2),extra.ends.slice(2))<1.3:dist(t.x,t.z,x,z)<KINDS[kind].span+.8)&&kind!=='orchard'&&kind!=='bridge'){S.trees.splice(S.trees.indexOf(t),1);if(t.grow>.5){gain('wood',3);emit('fell',{x:t.x,z:t.z});}}
+   if(kind==='farm'){Object.assign(b,{yaw:0,wet:.62,grow:0,care:0,health:1,bless:0,blight:0});S.farms.push(b);}else{if(kind==='shrine'||kind==='temple'||kind==='bridge')b.yaw=0;S.buildings.push(b);reblock();}
    emit('site',{id:b.id});return b;
   }
   function remove(b){const list=b.kind==='farm'?S.farms:S.buildings,i=list.indexOf(b);if(i<0)return;list.splice(i,1);for(const f of S.followers){if(f.home===b.id){f.home=0;f.inside=0;}if(f.task?.id===b.id){f.task=null;f.path=null;f.pose='';}}reblock();}
   function finish(q){const r=rec(q),up=q.up,K=KINDS[q.kind],hands=Object.entries(r.hands||{}).sort((a,b)=>b[1]-a[1]).map(([id])=>byId(+id)).filter(Boolean);
    if(up){q.tier=up.tier;q.up=null;q.raised=up.card;}q.done=true;q.hp=100;q.builders=hands.slice(0,3).map(f=>f.name);const name=K.name[(q.tier||1)-1],card=up?.card||q.card;
-   reblock();emit('built',{id:q.id,kind:q.kind,x:q.x,z:q.z,tier:q.tier||1});
+   if(q.kind==='bridge')survey();reblock();emit('built',{id:q.id,kind:q.kind,x:q.x,z:q.z,tier:q.tier||1});
+   // a stretch of wall is one piece of news, when its last piece is up
+   if(q.run&&S.buildings.some(b=>b.run===q.run&&(!b.done||b.up)))return;
    for(const f of hands.slice(0,5)){folk.remember(f,`I helped raise the ${name.toLowerCase()}${card?.by&&card.by!==f.name?' that '+card.by+' wanted':''}.`,3);for(const o of hands.slice(0,5))if(o.id>f.id)folk.bond(f,o,4);}
    const by=card&&byId(card.byId);if(by){folk.remember(by,`My ${name.toLowerCase()} stands.`,6);by.brain().feel('love',3);}
    fact('built',card?.by||hands[0]?.name||'',q.builders[0]||'',q.kind+':'+(q.tier||1));
@@ -310,7 +318,9 @@
    emit('die',{id:f.id,x:f.x,z:f.z,body:f.body,tint:f.tint,yaw:f.yaw,name:f.name});note(`${f.name} is dead at ${lived}: ${how}.`,'cold');
    const yours=/struck|heaven|earth opened/.test(how);for(const o of new Set([...kin,...pals])){if(o===f)continue;const close=kin.includes(o);folk.remember(o,`${f.name} died. ${how==='old age'?'It was time, and still.':yours?'You did it.':'You could have stopped it.'}`,close?-10:-6,yours?'god':'grief');o.brain().feel('love',how==='old age'?0:yours?(close?-26:-12):close?-9:-4);o.doubt=clamp(o.doubt+(how==='old age'?3:close?16:7));delete o.bonds[f.id];}
    const calm=how==='old age';let k=0;for(const o of mine()){if(dist(o.x,o.z,f.x,f.z)>22)continue;o.brain().feel('love',calm?-1:-7);if(k++<3&&how!=='struck by lightning'&&!o.inside)o.brain().react('mourn',{for:14,power:2,x:f.x,z:f.z},ctx);}brains.delete(f.id);}
-  function raze(b,n){b.hp-=n;emit('shake',{id:b.id});if(b.hp<=0){if(b.kind==='temple'||b.kind==='shrine'){b.hp=12;return;}remove(b);const name=KINDS[b.kind].name[(b.tier||1)-1].toLowerCase(),by=b.card&&byId(b.card.byId);if(by)folk.remember(by,`They pulled down my ${name}.`,-6);fact('fell',b.card?.by||'','',b.kind);emit('razed',{id:b.id,x:b.x,z:b.z});note(`The ${name}${b.card?.by?' that '+b.card.by+' asked for':''} has fallen.`,'cold');}}
+  const tough=b=>KINDS[b.kind].tough?.[(b.tier||1)-1]||[1,1.35,1.9][(b.tier||1)-1];
+  function raze(b,n){b.hp-=n/tough(b);emit('shake',{id:b.id});if(b.hp<=0){if(b.kind==='temple'||b.kind==='shrine'||b.kind==='bridge'){b.hp=12;return;}if(b.seg>=0){// they put a broken wall back up without asking anybody
+    const c=KINDS[b.kind].cost[(b.tier||1)-1];Object.assign(b,{done:false,up:null,hp:100,work:c.work*.3,woodIn:Math.floor((c.wood||0)*.35),stoneIn:Math.floor((c.stone||0)*.35),hands:{}});reblock();emit('razed',{id:b.id,x:b.x,z:b.z,wall:true});return;}remove(b);const name=KINDS[b.kind].name[(b.tier||1)-1].toLowerCase(),by=b.card&&byId(b.card.byId);if(by)folk.remember(by,`They pulled down my ${name}.`,-6);fact('fell',b.card?.by||'','',b.kind);emit('razed',{id:b.id,x:b.x,z:b.z});note(`The ${name}${b.card?.by?' that '+b.card.by+' asked for':''} has fallen.`,'cold');}}
   const witnesses=(x,z,r)=>S.followers.filter(f=>!f.inside&&!f.held&&dist(f.x,f.z,x,z)<r);
   const touch=f=>{f.seen=now();};
   // Everyone who sees a wonder doubts less, and may remember it. Then one of them is asked what they make of it.
@@ -404,11 +414,11 @@
   function drop(vx=0,vz=0){const f=held;if(!f)return null;held=null;f.held=false;f.fall={vx,vz,vy:0,from:f.y-Math.max(0,height(f.x,f.z)),speed:Math.hypot(vx,vz)};f.pose='fall';emit('release',{id:f.id});return f.id;}
   function falling(f,dt){const q=f.fall;q.vy-=14*dt;f.x+=q.vx*dt;f.z+=q.vz*dt;f.y+=q.vy*dt;const r=Math.hypot(f.x,f.z);if(r>L.REACH+6){f.x*=.98;f.z*=.98;q.vx=q.vz=0;}
    const g=Math.max(L.WATER-.4,height(f.x,f.z));if(f.y>g)return;f.y=g;f.fall=null;f.pose='';const wet=height(f.x,f.z)<0,force=Math.max(0,-q.vy*.9+q.speed*.8-8.5),b=f.brain();b.hold(false);
-   if(wet){emit('splash',{x:f.x,z:f.z});b.feel('fear',14);b.feel('love',-6);const c=L.nearest(f.x,f.z);if(c>=0){const [x,z]=L.centre(c);f.x=x;f.z=z;}f.brain().react('cower',{for:5,power:3},ctx);return landed(f,'water');}
+   if(wet){emit('splash',{x:f.x,z:f.z});b.feel('fear',14);b.feel('love',-6);const c=L.nearest(f.x,f.z,null,open);if(c>=0){const [x,z]=L.centre(c);f.x=x;f.z=z;}f.brain().react('cower',{for:5,power:3},ctx);return landed(f,'water');}
    if(force>0){emit('thud',{x:f.x,z:f.z,force});b.feel('love',-12-force);b.feel('fear',12+force*2);for(const o of witnesses(f.x,f.z,22))if(o!==f){o.brain().feel('fear',9);o.brain().feel('love',-4);o.brain().react('gaze',{for:3,power:1,x:f.x,z:f.z},ctx);}
     folk.remember(f,'The god threw me away like a stone.',-9,'god');fact('thrown',f.name);hurt(f,force*9,'dropped from heaven');if(!S.followers.includes(f))return;b.react('lie',{for:4+force*.3,power:5},ctx);return landed(f,'hurt');}
    b.feel('love',3);landed(f,'gentle');}
-  function landed(f,how){const b=f.brain(),x=f.x,z=f.z,off=L.index(x,z);if(off>=0&&(!open[off]||blocked[off])){const c=L.nearest(x,z,cost);if(c>=0){[f.x,f.z]=L.centre(c);}}
+  function landed(f,how){const b=f.brain(),x=f.x,z=f.z,off=L.index(x,z);if(off>=0&&(!open[off]||blocked[off])){const c=L.nearest(x,z,cost,open);if(c>=0){[f.x,f.z]=L.centre(c);}}
    let where='';const sh=one('shrine'),tp=one('temple');
    if(f.god==='quiet'){if(dist(x,z,0,2)<30||sh&&dist(x,z,sh.x,sh.z)<14){win(f,30,10);where='home';}else if(how==='gentle')b.think(ctx);emit('landed',{id:f.id,how,where});return;}
    if(f.drift&&how!=='hurt'&&dist(x,z,0,2)<34){f.drift=false;b.feel('love',14);where='home';}
@@ -506,11 +516,11 @@
   const pack=a=>{let o='';for(let i=0;i<a.length;i++)o+=String.fromCharCode(a[i]);return btoa(o);},unpack=(str,a)=>{const o=atob(str);for(let i=0;i<a.length;i++)a[i]=o.charCodeAt(i)||0;};
   function valid(d){return d&&d.version===VERSION&&Array.isArray(d.followers)&&Array.isArray(d.buildings)&&Array.isArray(d.trees)&&Number.isFinite(d.t)&&Number.isFinite(d.faith);}
 
-  const W={S,rnd,between,pick,day,hour,now,emit,note,ctx,DAY,mine,love,fear,byId,building,building2,one,beds,cap,place,remove,person,freshName,die,ask,waiting,fact};
+  const W={S,rnd,between,pick,day,hour,now,emit,note,ctx,DAY,mine,love,fear,byId,building,building2,one,beds,cap,place,remove,person,freshName,die,ask,waiting,fact,open,blocked,holds,wear,foot,cost,reachable:c=>!!near_[c]};
   if(valid(saved)){const {s:rs,wear:w,paved:p,...rest}=saved;Object.assign(S,rest);s=rs>>>0||7;unpack(w,wear);unpack(p,paved);S.followers=S.followers.slice(0,80);folk=W.folk=Folk.create(W);works=Works.create(W);for(const f of S.followers)enlist(f);for(const f of S.followers)folk.settle(f);
    // a save from before villagers had lives and buildings had tiers: what was paid for stays paid for
-   for(const b of [...S.buildings,...S.farms]){b.tier??=1;if(!b.done&&b.kind!=='shrine'&&b.kind!=='temple'&&b.woodIn===undefined)b.woodIn=COST[b.kind]?.wood||0;}S.council=null;S.raid=null;reblock();}
-  else{folk=W.folk=Folk.create(W);works=Works.create(W);
+   for(const b of [...S.buildings,...S.farms]){b.tier??=1;if(!b.done&&b.kind!=='shrine'&&b.kind!=='temple'&&b.woodIn===undefined)b.woodIn=COST[b.kind]?.wood||0;}S.council=null;S.raid=null;survey();reblock();}
+  else{survey();folk=W.folk=Folk.create(W);works=Works.create(W);
    for(const [x,z,size,k] of L.trees())S.trees.push({x,z,s:size,k,grow:1,burn:0});
    const h=place('hut',-11,3);h.done=true;h.work=COST.hut.work;const q=place('farm',14,4);q.done=true;q.grow=.34;q.wet=.34;
    for(let i=0;i<4;i++){const [x,z]=spot(0,8,3,6);person(x,z,{love0:between(42,54)});}S.last.arrive=34;homes();
@@ -518,7 +528,7 @@
    note('Four people have stopped at a fire, and one of them has said your name.','big');
   }
   return {state:S,events,tick,cast,pour,can,knows,grab,carry,drop,save,hour,day,mine,quiet,love,fear,devotion,threshold,avg,wear,paved,beds,needs,byId,building,one,COST,
-   folk,works,doing,thoughts,praise,reply,refuse,cap,foot,rec,costOf,short,building2,wake(v){outside=!!v;if(!v)for(const id of [...asks.keys()])refuse(id);},get minds(){return outside;},get council(){return S.council;},held:()=>held,focus:(x,z)=>{focus.x=x;focus.z=z;},consecrate,wound,person,minds:()=>mind.stats(),route:(a,b,c,d)=>L.route(a,b,c,d,cost),_win:win,_leave:leave,_win:win};
+   folk,works,doing,thoughts,praise,reply,refuse,cap,foot,rec,costOf,short,building2,wake(v){outside=!!v;if(!v)for(const id of [...asks.keys()])refuse(id);},get minds(){return outside;},get council(){return S.council;},held:()=>held,focus:(x,z)=>{focus.x=x;focus.z=z;},consecrate,wound,person,minds:()=>mind.stats(),route:(a,b,c,d)=>L.route(a,b,c,d,cost,open),open,blocked,holds,_win:win,_leave:leave,_win:win};
  }
  root.ValleySim={create,POWERS,STAGES,COST,PEOPLE,PRAYERS,NAMES,DAY,VERSION};
 })(typeof window!=='undefined'?window:globalThis);

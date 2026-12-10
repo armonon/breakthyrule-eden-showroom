@@ -159,9 +159,9 @@
      dummy.position.set(x,h-.02,z);dummy.rotation.set(0,L.hash(i,63)*6,0);const s=.8+L.hash(i,64)*.9;dummy.scale.set(s*1.5,s,s*1.5);dummy.updateMatrix();m.setMatrixAt(k,dummy.matrix);spots.push(x,z);const f=L.hash(i,65);if(f>.985)colour.setRGB(.95,.88,.5);else colour.setRGB(.24+f*.2,.34+f*.12,.08+f*.05);m.setColorAt(k++,colour);}
    m.count=k;m.userData.all=k;m.receiveShadow=true;m.name='Valley grass';m.frustumCulled=false;scene.add(m);return m;})();
 
-  let wearAt=0,built='',whole=null;
-  function mow(sim){const all=[...sim.state.buildings,...sim.state.farms],key=all.map(b=>b.id).join();if(key===built)return;built=key;const A=tufts.instanceMatrix.array;whole??=A.slice();const K=window.ValleyWorks.KINDS;
-   for(let i=0;i<spots.length/2;i++){const x=spots[i*2],z=spots[i*2+1],gone=all.some(b=>b.kind==='farm'?Math.abs(b.x-x)<4.8&&Math.abs(b.z-z)<3.9:Math.hypot(b.x-x,b.z-z)<(K[b.kind].foot||1)*.95);for(let k=0;k<11;k++)A[i*16+k]=gone?0:whole[i*16+k];}tufts.instanceMatrix.needsUpdate=true;}
+  let wearAt=0,built='',whole=null;const near=(x,z,e)=>Math.abs(e[0]-x)>12||Math.abs(e[1]-z)>12?99:window.ValleyWalls.toSegment(x,z,e.slice(0,2),e.slice(2));
+  function mow(sim){const all=[...sim.state.buildings.filter(b=>b.kind!=='bridge'),...sim.state.farms],key=all.map(b=>b.id).join();if(key===built)return;built=key;const A=tufts.instanceMatrix.array;whole??=A.slice();const K=window.ValleyWorks.KINDS;
+   for(let i=0;i<spots.length/2;i++){const x=spots[i*2],z=spots[i*2+1],gone=all.some(b=>b.kind==='farm'?Math.abs(b.x-x)<4.8&&Math.abs(b.z-z)<3.9:b.ends?near(x,z,b.ends)<.65:Math.hypot(b.x-x,b.z-z)<(K[b.kind].foot||1)*.95);for(let k=0;k<11;k++)A[i*16+k]=gone?0:whole[i*16+k];}tufts.instanceMatrix.needsUpdate=true;}
   function update(sim,t,dt,focus,distance,{gloom=0,speed=1}={}){
    time.value=t;light.flash=Math.max(0,light.flash-dt*3.2);light.gloom+=(gloom-light.gloom)*Math.min(1,dt*.8);shine(sim.hour(),focus,distance,light.gloom);sky.position.copy(focus);
    for(let i=0;i<MARKS;i++){const m=marks[i];if(!m)continue;m.age+=dt;const a=m.age/m.life,v=U.uMarkT.value[i];if(a>=1){marks[i]=null;v.x=0;continue;}v.y=a;v.z=m.kind===4?m.strength*Math.sin(Math.min(1,a*4)*1.57)*(1-Math.max(0,a-.6)/.4):m.strength*Math.min(1,(1-a)*4);}

@@ -17,7 +17,7 @@
 
  const saved=query.has('new')?null:store.get(KEY);
  let sim=Sim.create({seed:(query.get('seed')|0)||Math.floor(Math.random()*1e6)+1,saved});
- view=window.createValleyView(T,{scene,renderer,camera,mobile});view.ratioScale=ratio;const build=window.createValleyBuildings(T,scene,{mobile}),people=window.createValleyPeople(T,scene,{mobile,height:L.height});
+ view=window.createValleyView(T,{scene,renderer,camera,mobile});view.ratioScale=ratio;const build=window.createValleyBuildings(T,scene,{mobile}),people=window.createValleyPeople(T,scene,{mobile,height:(x,z)=>window.ValleyWalls.onDeck(x,z)&&sim.open[L.index(x,z)]?window.ValleyWalls.deck(x):L.height(x,z)});
  const fx=window.createValleyFx(T,{scene,camera,view,mobile,height:L.height}),sound=window.createValleySound();sound.on(prefs.sound);
 
  // ------------------------------------------------------------------ the camera: a point on the ground, a distance and a turn

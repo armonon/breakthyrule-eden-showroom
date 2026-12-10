@@ -38,10 +38,11 @@
    open[c]=heights[c]>.2&&slope<.95&&Math.hypot(x,z)<REACH?1:0;}
   return {heights,open};
  }
+ // `ground` replaces the grid's own open cells (a village with a bridge has more of them).
  // A* over the grid; `cost(cell)` is 1 for grass, less on roads, Infinity when built over. Returns points, or null.
  const G=new Float32Array(N*N),FROM=new Int32Array(N*N),MARK=new Int32Array(N*N);let stamp=0;
- function route(x0,z0,x1,z1,cost){
-  const {open}=grid(),a=nearest(x0,z0,cost),b=nearest(x1,z1,cost);if(a<0||b<0)return null;if(a===b)return [[x1,z1]];
+ function route(x0,z0,x1,z1,cost,ground){
+  const open=ground||grid().open,a=nearest(x0,z0,cost,open),b=nearest(x1,z1,cost,open);if(a<0||b<0)return null;if(a===b)return [[x1,z1]];
   stamp++;const heap=[[0,a]],bx=b%N,bz=b/N|0;G[a]=0;FROM[a]=-1;MARK[a]=stamp;const closed=new Uint8Array(N*N);let found=false;
   const push=e=>{let i=heap.push(e)-1;while(i){const p=(i-1)>>1;if(heap[p][0]<=e[0])break;heap[i]=heap[p];i=p;}heap[i]=e;};
   const pop=()=>{const top=heap[0],e=heap.pop();if(heap.length){let i=0;for(;;){let k=i*2+1;if(k>=heap.length)break;if(k+1<heap.length&&heap[k+1][0]<heap[k][0])k++;if(heap[k][0]>=e[0])break;heap[i]=heap[k];i=k;}heap[i]=e;}return top;};
@@ -61,7 +62,7 @@
   const out=[];for(let i=1;i<cells.length-1;i++){const d0=cells[i]-cells[i-1],d1=cells[i+1]-cells[i];if(d0!==d1)out.push(centre(cells[i]));}
   out.push([x1,z1]);return out;
  }
- function nearest(x,z,cost){const {open}=grid();let best=-1,bd=1e9;const c0=index(x,z);if(c0>=0&&open[c0]&&(!cost||cost(c0)<Infinity))return c0;
+ function nearest(x,z,cost,ground){const open=ground||grid().open;let best=-1,bd=1e9;const c0=index(x,z);if(c0>=0&&open[c0]&&(!cost||cost(c0)<Infinity))return c0;
   for(let r=1;r<9&&best<0;r++)for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++){if(Math.max(Math.abs(i),Math.abs(j))!==r)continue;const c=index(x+i*CELL,z+j*CELL);if(c<0||!open[c]||cost&&cost(c)===Infinity)continue;const [px,pz]=centre(c),d=(px-x)**2+(pz-z)**2;if(d<bd){bd=d;best=c;}}
   return best;}
  // Where things may stand, fixed so that every village has room to grow: huts in two arcs, fields towards the river.
