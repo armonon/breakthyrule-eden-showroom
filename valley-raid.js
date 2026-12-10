@@ -33,7 +33,7 @@
    for(let k=0;k<14;k++){const a=angle+(k%2?1:-1)*Math.ceil(k/2)*.16;for(let d=66;d>38;d-=2){const x=L.HEARTH.x+Math.sin(a)*d,z=L.HEARTH.z+Math.cos(a)*d,c=cell(x,z);if(c>=0&&open[c]&&W.reachable(c)&&!blocked[c]&&Math.hypot(x,z)<72)return {x,z};}}return {x:L.PASS.x,z:L.PASS.z};}
   function begin({by='rival',army,angle,share=.35,recordStart=null}){
    const at=entry(angle),id=S.nextId++,hold={};for(const k of ['food','wood','stone'])hold[k]=Math.floor(S[k]);
-   S.raid={id,by,t:0,at:now(),from:at,angle,side:W.works.side(at.x,at.z),phase:'coming',seen:false,order:'stores',purse:PURSE,had:hold,cap:Math.max(by==='rival'?6:0,Math.floor((hold.food+hold.wood+hold.stone)*share)),taken:{food:0,wood:0,stone:0},broke:[],hurt:[],dead:[],fell:0,helped:0,heroes:{},size:army.length,raiders:[],shots:0};
+   S.raid={id,by,t:0,at:now(),from:at,angle,side:W.works.side(at.x,at.z),phase:'coming',seen:false,order:'stores',purse:PURSE,had:hold,cap:Math.max(by==='rival'?6:3,Math.floor((hold.food+hold.wood+hold.stone)*share)),taken:{food:0,wood:0,stone:0},broke:[],hurt:[],dead:[],fell:0,helped:0,heroes:{},size:army.length,raiders:[],shots:0,home:0};
    army.forEach((q,i)=>{const K=KINDS[q.kind]||KINDS.taker,a=i*2.4,d=1+Math.sqrt(i)*1.1;let x=at.x+Math.cos(a)*d,z=at.z+Math.sin(a)*d;if(!ground(x,z)){x=at.x;z=at.z;}
     const r={id:S.nextId++,raider:true,kind:q.kind,name:q.name||'',who:q.who||0,body:q.body??(i*3+1)%8,tint:q.tint??i%6,x,z,y:0,yaw:0,hp:Math.round(K.hp*(q.strong||1)),path:null,run:true,pace:K.pace,pose:'',load:null,god:by==='rival'?'quiet':'raid',strike:between(0,1),next:0,held:false,fall:null,inside:0,stun:0,down:0,size:1};r.max=r.hp;S.raid.raiders.push(r);
     if(q.who){const f=W.byId(q.who);if(f){f.away=true;f.inside=-1;f.path=null;f.brain().hold(true,W.ctx);}}});
@@ -77,7 +77,7 @@
   function wounded(f,n,r){if(f.held||f.away)return;const q=R();f.health-=n;emit('hit',{x:f.x,z:f.z});f.brain().feel('fear',2);if(f.health>10)return;
    if(f.brain().reacting()==='lie')return;if(f.up){f.up=0;}
    if(q.by==='rival'&&q.dead.length<(q.size>7?2:1)&&W.mine().length>9&&rnd()<.14){q.dead.push(f.name);W.die(f,'killed by raiders');return;}
-   f.health=10;q.hurt.push(f.name);f.brain().react('lie',{for:LIMIT,power:7},W.ctx);emit('downed',{id:f.id,x:f.x,z:f.z});folk.remember(f,'I went down in the raid and lay there listening.',-6);
+   f.health=10;if(!q.hurt.includes(f.name))q.hurt.push(f.name);f.brain().react('lie',{for:LIMIT,power:7},W.ctx);emit('downed',{id:f.id,x:f.x,z:f.z});folk.remember(f,'I went down in the raid and lay there listening.',-6);
    const near=W.mine().filter(o=>o!==f&&!o.held&&!o.away&&folk.adult(o)&&o.health>40&&!o.up&&o.brain().reacting()!=='lie').map(o=>[folk.tie(o,f)+(o.trade==='healer'?45:0)+(folk.has(o,'kind')?20:0)+(o.spouse===f.id?60:0)+folk.courage(o)*40-dist(o.x,o.z,f.x,f.z)*.7,o]).sort((a,b)=>b[0]-a[0])[0];
    if(near&&near[0]>8){if(near[1].inside)near[1].inside=0;near[1].brain().react('rescue',{for:40,power:6.4,who:f.id},W.ctx);}}
 
@@ -87,7 +87,8 @@
    if(r.load||q.phase==='going'||q.order==='home')return {kind:'out',x:q.from.x,z:q.from.z};
    if(r.kind==='breaker'||q.order==='walls'){const b=S.buildings.filter(b=>b.done&&b.hp>26&&b.kind!=='temple'&&b.kind!=='shrine'&&b.kind!=='trap'&&b.kind!=='bridge'&&(q.order==='walls'?b.ends:!b.ends)).map(b=>[dist(b.x,b.z,r.x,r.z)-(b.kind==='tower'?14:0)-(b.kind==='store'?6:0),b]).sort((a,c)=>a[0]-c[0])[0];if(b&&(q.by!=='rival'||q.broke.length<3))return {kind:'smash',id:b[1].id,x:b[1].x,z:b[1].z};}
    if(r.kind==='slinger'){const f=W.mine().filter(f=>!f.inside&&!f.away&&f.health>12).map(f=>[dist(f.x,f.z,r.x,r.z),f]).sort((a,b)=>a[0]-b[0])[0];if(f&&f[0]<26)return {kind:'harry',id:f[1].id,x:f[1].x,z:f[1].z};}
-   if(!loose())return {kind:'out',x:q.from.x,z:q.from.z};
+   if(!loose()){// enough is in somebody's hands: walk beside whoever carries the most
+    const m=raiders().filter(o=>o.load&&!o.gone&&!o.down).sort((a,b)=>dist(a.x,a.z,q.from.x,q.from.z)-dist(b.x,b.z,q.from.x,q.from.z))[0];return m&&dist(m.x,m.z,q.from.x,q.from.z)>16?{kind:'guard',x:m.x,z:m.z}:{kind:'out',x:q.from.x,z:q.from.z};}
    for(const b of S.buildings)if(b.kind==='store'&&b.done)spots.push([b.x+Math.sin(b.yaw)*3.6,b.z+Math.cos(b.yaw)*3.6]);spots.push([W.PILE.x,W.PILE.z]);for(const f of S.farms)if(f.done&&f.grow>=.9)spots.push([f.x,f.z,f.id]);
    const p=spots.map(s=>[dist(s[0],s[1],r.x,r.z)+((r.id*53+spots.indexOf(s)*31)%17),s]).sort((a,b)=>a[0]-b[0])[0][1];return {kind:'take',x:p[0],z:p[1],farm:p[2]||0};}
   function act(r,dt){const q=R(),K=KINDS[r.kind];
@@ -102,7 +103,7 @@
    // a wall in the way
    if(r.path?.length){const [px,pz]=r.path[0],d=dist(px,pz,r.x,r.z)||1;for(const s of [.7,1.5]){const k=Math.min(1,s/d),b=holds.get(cell(r.x+(px-r.x)*k,r.z+(pz-r.z)*k));if(b&&b!==r.through){if(!b.done){continue;}r.pose='work';face(r,b.x,b.z);smash(r,b,K);r.halt=true;return;}}r.halt=false;r.pose='';return;}
    const g=r.goal;if(!g)return;
-   if(g.kind==='out'){if(dist(r.x,r.z,g.x,g.z)<5||now()>r.next+12){r.gone=true;emit('escaped',{id:r.id,x:r.x,z:r.z,n:r.load?.n||0,k:r.load?.k||''});}return;}
+   if(g.kind==='out'){if(dist(r.x,r.z,g.x,g.z)<5||now()>r.next+12){r.gone=true;if(r.load)q.home+=r.load.n;else q.empty=(q.empty||0)+1;emit('escaped',{id:r.id,x:r.x,z:r.z,n:r.load?.n||0,k:r.load?.k||''});}return;}
    if(g.kind==='smash'){const b=W.building(g.id);if(!b||!b.done||b.hp<=26&&q.by!=='rival'){r.goal=null;return;}face(r,b.x,b.z);r.pose='work';smash(r,b,K);return;}
    if(g.kind==='take'){r.pose='work';r.busy=(r.busy||0)+dt;if(r.busy<1.6)return;r.busy=0;const farm=g.farm&&W.building2(g.farm),left=q.cap-(q.taken.food+q.taken.wood+q.taken.stone);
      if(farm){if(farm.grow<.9){r.goal=null;return;}farm.grow=Math.max(0,farm.grow-.5);const n=Math.min(6,left);if(n>0){q.taken.food+=n;r.load={k:'food',n};}}
@@ -154,11 +155,11 @@
    for(let i=flying.length-1;i>=0;i--){const s=flying[i];if(s.at>now())continue;flying.splice(i,1);if(!s.n)continue;if(s.back){const f=W.byId(s.r);if(f&&!f.inside)wounded(f,s.n);}else{const r=find(s.r);if(r)blow(W.byId(s.f),r,s.n);}}
    for(const r of raiders()){if(r.gone)continue;if(r.fall){tumble(r,dt);continue;}if(r.down){if(q.t-r.down>3.5){if(r.who)back(r);else{r.gone=true;emit('faded',{x:r.x,z:r.z});}}continue;}act(r,dt);if(!r.halt&&!r.stun){const wet=r.wet>now()?.7:1,run=r.load?.9:1,p=r.pace;r.pace=p*wet*run;W.move(r,dt);r.pace=p;}}
    const up=live(),lost=1-up.length/q.size;
-   if(q.phase!=='going'&&(q.fell>=Math.ceil(q.size*.62)||q.t>LIMIT-35||!loose()||q.by==='rival'&&hour()>5&&hour()<12)){q.phase='going';for(const r of up){r.goal=null;r.next=0;}emit('retreat',{});}void lost;
+   if(q.phase!=='going'&&(q.fell>=Math.ceil(q.size*.62)||q.t>LIMIT-35||q.home>=q.cap||q.by==='rival'&&hour()>5&&hour()<12)){q.phase='going';for(const r of up){r.goal=null;r.next=0;}emit('retreat',{});}void lost;
    rec.add(dt);if(!raiders().some(r=>!r.gone)||q.t>LIMIT)finish();return true;}
   function finish(){const q=R();for(const r of raiders())if(r.who){const f=W.byId(r.who);if(f){f.away=false;f.inside=0;f.brain().hold(false);f.brain().think(W.ctx);}}
    flying.length=0;const n=q.taken.food+q.taken.wood+q.taken.stone,lost=n>q.cap*.6||q.broke.filter(b=>!/wall|palis|gate/i.test(b)).length>0,heroes=Object.entries(q.heroes).sort((a,b)=>b[1]-a[1]).map(([id])=>W.byId(+id)?.name).filter(Boolean).slice(0,3);
-   const sum={id:q.id,by:q.by,d:day(),side:q.side,x:Math.round(cross.x),z:Math.round(cross.z),size:q.size,fell:q.fell,taken:{...q.taken},share:q.cap?Math.round(n/q.cap*100):0,broke:q.broke.slice(0,8),hurt:q.hurt.slice(0,12),dead:q.dead,won:q.won||[],heroes,saved:q.saved||0,lost,helped:q.helped>0,t:Math.round(q.t)};
+   const sum={id:q.id,by:q.by,d:day(),side:q.side,x:Math.round(cross.x),z:Math.round(cross.z),size:q.size,fell:q.fell,taken:{...q.taken},share:q.cap?Math.round(n/q.cap*100):0,broke:q.broke.slice(0,8),hurt:q.hurt.slice(0,12),dead:q.dead,won:q.won||[],heroes,saved:q.saved||0,lost,helped:q.helped>0,fallen:q.by==='player'?raiders().filter(r=>r.down).map(r=>r.name):[],t:Math.round(q.t)};
    emit('raidEnd',{sum});const recording=rec.data;rec.data=null;S.raid=null;for(const f of W.mine())if(['defend','hide','rescue','lie'].includes(f.brain().reacting()))f.brain().calm(W.ctx);W.raidOver(sum,recording);}
   // where they came through: the place raiders first came within reach of the houses; next time the village looks there
   const cross={get x(){const q=R();return L.HEARTH.x+(q.from.x-L.HEARTH.x)*.42;},get z(){const q=R();return L.HEARTH.z+(q.from.z-L.HEARTH.z)*.42;}};

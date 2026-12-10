@@ -12,7 +12,7 @@
 // rest after failures. EDEN_VALLEY_MIND=0 turns it off. EDEN_OLLAMA_URL and EDEN_VALLEY_MODEL change where and what.
 import crypto from 'node:crypto';
 
-const game=globalThis;for(const f of ['npc-brain','valley-land','valley-folk','valley-walls','valley-raid','valley-works','valley-sim'])await import(`../${f}.js`);
+const game=globalThis;for(const f of ['npc-brain','valley-land','valley-folk','valley-walls','valley-raid','valley-works','valley-sim','valley-siege'])await import(`../${f}.js`);
 const {TRADES,TRAITS,FACTS,WONDERS,tell}=game.ValleyFolk,{KINDS,LAWS,SIDES}=game.ValleyWorks,NAMES=new Set(game.ValleySim.NAMES);
 const WHERE=new Set(['by the river','near the fire','on the high ground',...SIDES.map(s=>'to the '+s)]),HOW=new Set(['old age','hunger','struck by lightning','dropped from heaven','the sickness','the earth opened','killed by raiders']);
 const EVENTS={lightning:'The god struck the ground with lightning right beside you.',miracle:'The god sent down a light that healed everyone standing in it, you too.',quake:'The god shook the earth and split the ground.',plague:'The god sent a sickness on the village.',rain:'The fields were dying of thirst and the god sent rain, on your field, when you asked.',raid:'Raiders attacked the village in the night and took food.',held:'You and the others beat the raiders back.'};

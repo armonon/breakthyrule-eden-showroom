@@ -94,7 +94,7 @@
  function reset(){resetting=true;store.drop(KEY);location.href=location.pathname;}
  const game={visit,leave,get guest(){return guest;},get own(){return own||sim;},get dragging(){return !!drag||!!pinch||input.keys.size>0;},get sim(){return sim;},get speed(){return speed;},get paused(){return paused;},prefs,input,choose,fly,setSpeed,setPaused,toggleSound,save,reset,keep:()=>store.set(PREFS,JSON.stringify(prefs)),pointAt(text,f){pointing=f;ui.toast(text,'big');},people,camera,cam,want,view,build,fx,sound,renderer,scene,mobile,groundAt,
   project(v){V2.copy(v).project(camera);return V2.z<1?{x:(V2.x+1)/2*innerWidth,y:(1-V2.y)/2*innerHeight}:null;},begin(){started=true;sound.wake();sound.play('begin');},shake(n){shakeLeft=Math.max(shakeLeft,n);}};
- window.Valley=game;game.minds=window.createValleyMinds(game);game.battle=window.createValleyBattle(T,game,{height:L.height,store});ui=window.createValleyUi(game);game.ui=ui;
+ window.Valley=game;game.minds=window.createValleyMinds(game);game.battle=window.createValleyBattle(T,game,{height:L.height,store});game.neighbours=window.createValleyNeighbours(game,{store});ui=window.createValleyUi(game);game.ui=ui;
 
  // ------------------------------------------------------------------ the loop
  let last=performance.now(),t=0,clock=0,slow=0,quick=0,mean=16.7;const frames=[];game.frames=frames;

@@ -308,6 +308,14 @@
      if(sum.helped){f.brain().feel('love',5);f.doubt=clamp(f.doubt-12);folk.remember(f,'When the raiders came, the god fought beside us.',8,'god');}else{f.doubt=clamp(f.doubt+(sum.lost?4:0));}}
     const h=sum.heroes.map(n=>m.find(f=>f.name===n)).filter(Boolean);for(const a of h)for(const b of h)if(a.id<b.id)folk.bond(a,b,10);react(m.filter(f=>!f.inside),sum.lost?'raid':'held');}
    emit('raidDone',{sum,recording});}
+  // While you were away another player's people came; the game server fought it out with a copy of this village. What it cost.
+  function suffer(r){const took=[];for(const k of ['food','wood','stone']){const n=Math.min(Math.max(0,Math.floor(r.taken?.[k]||0)),Math.floor(S[k]*.2+.5));if(n>0){S[k]-=n;took.push(n+' '+k);}}const x=+r.x||0,z=+r.z||0;S.attacks.push({d:day(),x,z,side:r.side,lost:!!r.lost});if(S.attacks.length>14)S.attacks.shift();
+   const hit=S.buildings.filter(b=>b.done&&b.ends).sort((a,b)=>dist(a.x,a.z,x,z)-dist(b.x,b.z,x,z)).slice(0,Math.min(4,r.broke?.length||0));for(const b of hit)b.hp=Math.min(b.hp,30);
+   fact('raid','','',r.side);fact(r.lost?'sacked':'held');note(`People from ${r.who} came from the ${r.side}. ${took.length?'They took '+took.join(', ')+'.':'They went home with nothing.'}`,r.lost?'fear':'big');
+   for(const f of mine()){const front=r.heroes?.includes(f.name);folk.remember(f,r.lost?`${r.who} robbed us, and the god was elsewhere.`:front?`I stood at the front when ${r.who} came.`:`${r.who} came, and we held.`,r.lost?-6:front?8:4);if(r.lost)f.doubt=clamp(f.doubt+4);if(front)folk.learn(f,'fight',3);if(r.hurt?.includes(f.name))f.health=Math.min(f.health,55);}return took;}
+  // Your own people come home from a raid. Some are proud of it and some are not.
+  function plunder(r,went){for(const k of ['food','wood','stone'])S[k]=Math.min(Math.max(S[k],cap(k)),S[k]+Math.max(0,Math.floor(r.taken?.[k]||0)));const got=(r.taken?.food||0)+(r.taken?.wood||0)+(r.taken?.stone||0);fact('raidout');note(got?`They come home from ${r.who} with ${got} on their shoulders.`:`They come home from ${r.who} with nothing.`,got?'big':'cold');
+   for(const f of mine()){const out=went.includes(f.name),soft=folk.has(f,'kind')||folk.has(f,'timid')||folk.has(f,'devout')&&!S.laws.includes('watch');if(out){folk.learn(f,'fight',2);folk.remember(f,got?`I went to ${r.who} and carried home what was theirs.`:`I went to ${r.who} and came home with bruises.`,soft?-5:got?6:-3);if(r.fallen?.includes(f.name))f.health=Math.min(f.health,45);}else if(soft&&got)folk.remember(f,`We are eating what ${r.who} grew.`,-4);if(soft&&got){f.brain().feel('love',-3);f.doubt=clamp(f.doubt+3);}else if(got&&(folk.has(f,'brave')||folk.has(f,'proud')))f.brain().feel('love',3);}}
   // one step of a raid on somebody else's village, and nothing else: no days, no councils, no weather. Always the same dt.
   function battle(dt){focus.x=L.HEARTH.x;focus.z=L.HEARTH.z;S.t+=dt;step++;mind.tick(dt,ctx);for(const f of S.followers)move(f,dt);if(S.raid)raid.tick(dt);}
   function rival(dt){
@@ -548,7 +556,7 @@
    note('Four people have stopped at a fire, and one of them has said your name.','big');
   }
   return {state:S,events,tick,cast,pour,can,knows,grab,carry,drop,save,hour,day,mine,quiet,love,fear,devotion,threshold,avg,wear,paved,beds,needs,byId,building,one,COST,
-   folk,works,doing,thoughts,praise,reply,refuse,cap,foot,rec,costOf,short,building2,wake(v){outside=!!v;if(!v)for(const id of [...asks.keys()])refuse(id);},battle,raid:()=>raid,raidNow,raider:id=>S.raid&&raid.find(id),get minds(){return outside;},get council(){return S.council;},held:()=>held,focus:(x,z)=>{focus.x=x;focus.z=z;},consecrate,wound,person,minds:()=>mind.stats(),route:(a,b,c,d)=>L.route(a,b,c,d,cost,open),open,blocked,holds,_win:win,_leave:leave,_win:win};
+   folk,works,doing,thoughts,praise,reply,refuse,cap,foot,rec,costOf,short,building2,wake(v){outside=!!v;if(!v)for(const id of [...asks.keys()])refuse(id);},battle,suffer,plunder,raid:()=>raid,raidNow,raider:id=>S.raid&&raid.find(id),get minds(){return outside;},get council(){return S.council;},held:()=>held,focus:(x,z)=>{focus.x=x;focus.z=z;},consecrate,wound,person,minds:()=>mind.stats(),route:(a,b,c,d)=>L.route(a,b,c,d,cost,open),open,blocked,holds,_win:win,_leave:leave,_win:win};
  }
  root.ValleySim={create,POWERS,STAGES,COST,PEOPLE,PRAYERS,NAMES,DAY,VERSION};
 })(typeof window!=='undefined'?window:globalThis);
