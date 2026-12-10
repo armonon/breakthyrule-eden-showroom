@@ -17,6 +17,14 @@
 
  const saved=query.has('new')?null:store.get(KEY);
  let sim=Sim.create({seed:(query.get('seed')|0)||Math.floor(Math.random()*1e6)+1,saved});
+ // The village lives on while the page is shut: one of its days for every hour away, a month at the most.
+ const AWAY=KEY+'-at',HOUR=3600000;let away=null;
+ if(saved&&!sim.state.over){const gone=(Date.now()-(+store.get(AWAY)||Date.now()))/HOUR,days=Math.min(30,query.has('away')?+query.get('away')||0:gone);
+  if(days>=.5){const S=sim.state,tally={},many=()=>({people:sim.mine().length,houses:S.buildings.filter(b=>b.done).length,fields:S.farms.filter(f=>f.done).length,dead:S.totals.dead,arrived:S.totals.arrived}),before=many(),from=sim.day(),began=performance.now();
+   sim.keep(true);const end=S.t+days*Sim.DAY;let slice=performance.now();
+   while(S.t<end&&!S.over&&performance.now()-began<25000){sim.tick(.1);for(const e of sim.events.splice(0))tally[e.type]=(tally[e.type]||0)+1;
+    if(performance.now()-slice>24){$('#veil-note').textContent=`Your people went on without you. It is day ${sim.day()}.`;await new Promise(r=>setTimeout(r,0));slice=performance.now();}}
+   sim.keep(false);sim.events.length=0;away={days:sim.day()-from,before,after:many(),tally,lines:S.chronicle.filter(c=>c.d>=from)};store.set(KEY,sim.save());store.set(AWAY,String(Date.now()));}}
  view=window.createValleyView(T,{scene,renderer,camera,mobile});view.ratioScale=ratio;const build=window.createValleyBuildings(T,scene,{mobile}),people=window.createValleyPeople(T,scene,{mobile,height:(x,z)=>window.ValleyWalls.onDeck(x,z)&&sim.open[L.index(x,z)]?window.ValleyWalls.deck(x):L.height(x,z)});
  const fx=window.createValleyFx(T,{scene,camera,view,mobile,height:L.height}),sound=window.createValleySound();sound.on(prefs.sound);
 
@@ -87,12 +95,12 @@
 
  // ------------------------------------------------------------------ time, sound, save
  function setSpeed(n){speed=n;paused=false;ui.clock(speed,paused);}function setPaused(p){paused=p;ui.clock(speed,paused);}function toggleSound(v=!prefs.sound){prefs.sound=v;sound.on(v);store.set(PREFS,JSON.stringify(prefs));ui.sound(v);}
- let saveAt=8,resetting=false;function save(){if(resetting||sim.state.over||!started&&!saved)return false;return store.set(KEY,(own||sim).save());}
+ let hiddenAt=0,saveAt=8,resetting=false;function save(){if(resetting||sim.state.over||!started&&!saved)return false;store.set(AWAY,String(Date.now()));return store.set(KEY,(own||sim).save());}
  function visit(g){if(input.carry)letGo();if(!own)own=sim;sim=g.sim;guest=g;input.hold=false;input.power='hand';ui.power('hand');document.body.classList.add('visiting');setSpeed(1);sim.events.length=0;}
  function leave(){if(!own)return;sim=own;own=guest=null;input.power='hand';ui.power('hand');document.body.classList.remove('visiting','replaying');sim.events.length=0;fly(home.x,home.z,home.dist);}
- addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{if(document.hidden)save();});
- function reset(){resetting=true;store.drop(KEY);location.href=location.pathname;}
- const game={visit,leave,get guest(){return guest;},get own(){return own||sim;},get dragging(){return !!drag||!!pinch||input.keys.size>0;},get sim(){return sim;},get speed(){return speed;},get paused(){return paused;},prefs,input,choose,fly,setSpeed,setPaused,toggleSound,save,reset,keep:()=>store.set(PREFS,JSON.stringify(prefs)),pointAt(text,f){pointing=f;ui.toast(text,'big');},people,camera,cam,want,view,build,fx,sound,renderer,scene,mobile,groundAt,
+ addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{if(document.hidden){save();hiddenAt=Date.now();}else if(hiddenAt&&(started||saved)&&!guest&&!sim.state.over&&Date.now()-hiddenAt>HOUR/2){resetting=true;location.replace(location.pathname);}});// a tab left open in the background counts as away too
+ function reset(){resetting=true;store.drop(KEY);store.drop(AWAY);location.href=location.pathname;}
+ const game={away,visit,leave,get guest(){return guest;},get own(){return own||sim;},get dragging(){return !!drag||!!pinch||input.keys.size>0;},get sim(){return sim;},get speed(){return speed;},get paused(){return paused;},prefs,input,choose,fly,setSpeed,setPaused,toggleSound,save,reset,keep:()=>store.set(PREFS,JSON.stringify(prefs)),pointAt(text,f){pointing=f;ui.toast(text,'big');},people,camera,cam,want,view,build,fx,sound,renderer,scene,mobile,groundAt,
   project(v){V2.copy(v).project(camera);return V2.z<1?{x:(V2.x+1)/2*innerWidth,y:(1-V2.y)/2*innerHeight}:null;},begin(){started=true;sound.wake();sound.play('begin');},shake(n){shakeLeft=Math.max(shakeLeft,n);}};
  window.Valley=game;game.minds=window.createValleyMinds(game);game.battle=window.createValleyBattle(T,game,{height:L.height,store});game.neighbours=window.createValleyNeighbours(game,{store});ui=window.createValleyUi(game);game.ui=ui;
 
