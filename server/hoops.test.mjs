@@ -148,3 +148,19 @@ test('a man sealed behind a box-out loses the ball to the one in front', () => {
     Object.assign(g.ball, {owner: null, mode: 'loose', x: 0, y: 4.2, z: -3, vx: 0, vy: 0, vz: 0, shot: null}); run(g, 80, () => { g.input(d.id, {guard: true}); g.input(a.id, {mz: 1}); }); if (g.ball.owner) { n++; if (g.ball.owner === d.id) front++; } }
   assert.ok(n > 20 && front / n > .8, `${front} of ${n}`);
 });
+test('online, your own running is shown at once and matches what the server then does', () => {
+  const {h, out, run: go} = host(); h.message('ann', {a: 'join', size: 2, style: 'shot'}); go(6); const room = h.room('ann'), g = room.game, card = out.get('ann').find(m => m.k === 'room'), me = g.byId(card.you); assert.equal(g.state.phase, 'live');
+  // Everyone else is out of the way; ten ticks (a sixth of a second) each way.
+  const D = 10, up = [], down = [], log = [], guess = [], real = []; let seq = 0, snap = null, seen = out.get('ann').length; const still = [];
+  const stick = t => t < 30 ? [0, 1] : t < 70 ? [1, 0] : t < 105 ? [-1, -.2] : t < 130 ? [0, 0] : [.6, .8];
+  for (const p of g.players) if (p !== me) p.act = {k: 'fall', t: 0, d: 99, dx: 0, dz: 0}; Object.assign(me, {x: -3, z: -11, vx: 0, vz: 0, act: null, hold: null}); g.state.clock = 99; g.ball.owner = null; g.ball.mode = 'dead';
+  for (let t = 0; t < 170; t++) {
+    const [x, z] = stick(t), last = log.at(-1); if (!last || last.x !== x || last.z !== z || t - last.at > 12) { log.push({q: ++seq, at: t, x, z, f: 1}); up.push({t: t + D, m: {a: 'in', x, z, f: 1, q: seq}}); }
+    while (up[0]?.t <= t) h.message('ann', up.shift().m); h.step(1 / 60 + 1e-7); g.state.clock = 99; real[t] = [me.x, me.z];
+    const list = out.get('ann'); for (; seen < list.length; seen++) if (list[seen].k === 's') down.push({t: t + D, m: list[seen]}); while (down[0]?.t <= t) snap = down.shift().m;
+    if (!snap?.y?.[0] || !(snap.y[2] & 1)) continue; const i = card.roster.findIndex(p => p.id === card.you), c = snap.p[i], y = snap.y; let j = log.findLastIndex(q => q.q <= y[0]); const T = log[j].at + y[1];
+    const b = S.ahead({x: c[0], z: c[2], yaw: c[3], vx: c[4], vz: c[5], plant: y[5], kick: y[6]}, [1, y[3], y[4], y[2] >> 1], t - T, k => { while (j < log.length - 1 && log[j + 1].at <= T + k) j++; return log[j]; }); guess[t] = [b.x, b.z]; still[t] = [c[0], c[2]];
+  }
+  let worst = 0, lag = 0, n = 0; for (let t = 30; t < 155; t++) if (guess[t] && real[t + D]) { n++; worst = Math.max(worst, Math.hypot(guess[t][0] - real[t + D][0], guess[t][1] - real[t + D][1])); lag = Math.max(lag, Math.hypot(still[t][0] - real[t + D][0], still[t][1] - real[t + D][1])); }
+  assert.ok(n > 80, `${n}`); assert.ok(lag > 1, `${lag}`); assert.ok(worst < .2, `${worst.toFixed(2)} m off at worst, ${lag.toFixed(2)} m without`);
+});

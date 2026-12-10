@@ -69,6 +69,14 @@
   const pull=al>0?lerp(17,6.5,clamp(s/top,0,1))*(b.kick>0?1.5:1):m<.05?15:cos>.3?9:18,hold=stance?21:lerp(22,12.5,smooth(1.5,5.6,s));
   al=clamp(al,-pull*grip*dt,pull*grip*dt);const l=hyp(sx,sz),k=l>1e-5?Math.min(1,hold*grip*dt/l):0;b.vx+=ux*al+sx*k;b.vz+=uz*al+sz*k;return false;
  }
+ // Your own player as of now: the server's last word, then every input it had not seen yet, step by step.
+ // from: {x,z,vx,vz,yaw,plant,kick}; gait as above; inputAt(i) gives {x,z,f} for the i-th step; others: bodies in the way.
+ function ahead(from,gait,n,inputAt,others=[],run=false){
+  const b={...from};for(let i=0;i<n;i++){const v=inputAt(i);let mx=v.x,mz=v.z,m=hyp(mx,mz);if(m>1){mx/=m;mz/=m;m=1;}const turbo=v.f&1&&m>.4;stride(b,STEP,mx,mz,m,turbo?gait[2]:gait[1],!!gait[3]&&!turbo);b.x+=b.vx*STEP;b.z+=b.vz*STEP;
+   for(const o of others){const dx=b.x-o[0],dz=b.z-o[1],d=hyp(dx,dz);if(d<TOUCH*2&&d>.01){const nx=dx/d,nz=dz/d,q=(TOUCH*2-d)*.6;b.x+=nx*q;b.z+=nz*q;const rv=b.vx*nx+b.vz*nz;if(rv<0){b.vx-=nx*rv*.6;b.vz-=nz*rv*.6;}}}
+   if(run){const sp=hyp(b.vx,b.vz),want=sp>3&&m>.3?Math.atan2(b.vx,b.vz):Math.atan2(HOOP.x-b.x,HOOP.z-b.z);b.yaw=wrap(b.yaw+clamp(wrap(want-b.yaw),-11*STEP,11*STEP));}}
+  b.x=clamp(b.x,-COURT.hw-1,COURT.hw+1);b.z=clamp(b.z,-COURT.len-1.6,.75);return b;
+ }
  // A flick of the stick, read against the hand the ball is in. f: towards the ring, b: towards the ball's side.
  const flick=(f,b)=>{const a=Math.atan2(b,f)*180/Math.PI,m=Math.abs(a);return m<28?'size':m>148?'step':a>0?a<68?'inout':a<115?'hesi':'step':a>-68?'legs':a>-115?'cross':'behind';};
  // Anything that ends with the ball leaving for the ring, and the ones whose release the shooter times.
@@ -543,6 +551,8 @@
     if(p.act&&SHOOT.has(a.k)&&a.up&&p.y<=0&&p.vy<=0&&a.t>.5){p.act=null;p.recover=Math.max(p.recover,.08);}
    }
    // Momentum: on the run your feet do it; inside a move the move does.
+   // What your own page needs to run these same steps ahead of the server: may it, how fast, and how your feet stand.
+   if(p.human){const q=own?1.3:1.38,w=turbo?top/q:top;p.gait=[free&&!down(p)&&p.y<=.02&&!(own&&p.hold)&&!p.set?1:0,w,p.post||p.stam<=.02?w:w*q,p.guard?1:0];}
    if(free){if(stride(p,dt,mx,mz,m,top,p.guard&&!turbo,p.y>.02?.1:1)){if((p.sq??0)<state.time){p.sq=state.time+.5;emit('squeak',{id:p.id});}}}
    else{p.plant=0;const gx=mx*top-p.vx,gz=mz*top-p.vz,g=hyp(gx,gz),k=g>1e-5?Math.min(1,acc*(p.y>.02?.12:1)*dt/g):0;p.vx+=gx*k;p.vz+=gz*k;}
    p.x+=p.vx*dt;p.z+=p.vz*dt;
@@ -626,5 +636,5 @@
    // Somebody joins a bot's place (or leaves it to a bot again).
    seat(id,def){const p=byId.get(id);if(!p)return null;Object.assign(p,{human:!!def.human,name:def.name||p.name,perk:{...def.perk},wide:!!def.wide,plain:!!def.plain});if(FORMS[def.form])p.form=def.form;if(def.rate)p.rate={...RATE,...def.rate};p.queue.length=0;Object.assign(p.in,{mx:0,mz:0,turbo:false,shoot:false,guard:false});p.bot.plan=null;return p;}};
  }
- root.HoopsSim={create,CAST,STYLES,STEP,COURT,HOOP,BOARD,BALL,CLOCK,ACT,RELEASE,FORMS,TYPES,rise,HANDLES,MOVES,flick,stride,SHOOT,TIMED,gradeOf,LEVELS,RATE,isTwo,rimDist,inside,cornerZ};
+ root.HoopsSim={create,CAST,STYLES,STEP,COURT,HOOP,BOARD,BALL,CLOCK,ACT,RELEASE,FORMS,TYPES,rise,HANDLES,MOVES,flick,stride,ahead,SHOOT,TIMED,gradeOf,LEVELS,RATE,isTwo,rimDist,inside,cornerZ};
 })(typeof globalThis==='object'?globalThis:window);

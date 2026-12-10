@@ -420,29 +420,37 @@ window.createHoopsGame=function createHoopsGame(host,C,court){
 
  // ------------------------------------------------------------------ online (see server/hoops.mjs)
  // The same session shape, filled from the server. Everybody is drawn a few ticks in the past, between two snapshots;
- // you are drawn as fresh as the last one allows, and your shot meter runs on your own clock from your own press, because
+ // you are drawn as of now, by running your own unanswered inputs on top of the last one (`S.ahead`), and your shot meter runs on your own clock from your own press, because
  // what the server judges is how long you held, which the trip there does not change.
  function remote(card){
   const players=card.roster.map(r=>({id:r.id,team:r.team,name:r.human?r.name:S.CAST[r.cast].name,human:r.human,form:r.form||'level',x:0,y:0,z:-11-r.team,yaw:0,vx:0,vz:0,hand:1,stam:1,guard:false,hands:0,call:0,act:null,bot:{assign:null},in:{turbo:false},stats:{pts:0,fg:0,fga:0,two:0,twoA:0,ast:0,reb:0,stl:0,blk:0,brk:0,tov:0,sweet:0,dunk:0}})),byId=new Map(players.map(p=>[p.id,p]));
   const ball={x:0,y:1,z:-9,vx:0,vy:0,vz:0,mode:'dead',owner:null,pass:null},state={phase:'walk',t:0,score:[0,0],offense:0,cleared:true,clock:S.CLOCK,target:card.target,size:card.size,handler:null,winner:null,time:0,tick:0},events=[],snaps=[];
-  let head=0,wait=5,sent='',sentAt=0,pressAt=0,lead=new T.Vector3();const DELAY=5;
+  let head=0,wait=5,sent='',sentAt=0,pressAt=0,seq=0,shown=null;const sentLog=[],err={x:0,z:0,yaw:0};let errAt=0;const DELAY=5;
   const mix=(a,b,k)=>a+(b-a)*k;
   function show(s,n,k){
    const [phase,t,s0,s1,off,clr,clk,handler,winner]=s.s;Object.assign(state,{phase,t,offense:off,cleared:!!clr,clock:clk,handler,winner,tick:s.n});state.score[0]=s0;state.score[1]=s1;
    players.forEach((p,i)=>{const a=s.p[i],b=n.p[i];if(!a)return;const jump=hyp(a[0]-b[0],a[2]-b[2])>1.5?1:k;p.x=mix(a[0],b[0],jump);p.y=mix(a[1],b[1],jump);p.z=mix(a[2],b[2],jump);p.yaw=wrap(a[3]+wrap(b[3]-a[3])*k);p.vx=a[4];p.vz=a[5];p.hand=a[6];p.stam=a[7];p.guard=!!(a[8]&1);p.hold=a[8]&4?'dead':a[8]&2?'triple':null;p.post=!!(a[8]&8);p.set=!!(a[8]&16);p.box=!!(a[8]&32);p.hands=a[9];p.call=a[10]?.5:0;p.bot.assign=a[11];
     const q=a[12],w=b[12];if(!q)p.act=null;else{const same=p.act&&p.act.k===q[0]&&p.act.t<=q[1]+.35;if(!same)p.act={k:q[0],d:q[2]};p.act.t=w&&w[0]===q[0]&&w[1]>=q[1]?mix(q[1],w[1],k):q[1];p.act.up=!!(q[3]&1);p.act.done=!!(q[3]&2);p.act.win=q[4];p.act.ideal=q[5];p.act.type=q[6]||null;}});
    const a=s.b,b=n.b,far=Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2])>2.2;const kk=far?0:k;ball.x=mix(a[0],b[0],kk);ball.y=mix(a[1],b[1],kk);ball.z=mix(a[2],b[2],kk);ball.mode=a[6];ball.owner=a[7];ball.pass=a[8]?{to:a[8]}:null;
-   // You, as of now: the newest snapshot carried on a little.
-   const m=byId.get(card.you),L=snaps.at(-1),i=players.indexOf(m);if(m&&L?.p[i]){const c=L.p[i],age=Math.min(.12,(performance.now()-L.at)/1000),still=c[12]&&(SHOOT.has(c[12][0])||c[12][0]==='fall'||c[12][0]==='stumble');const tx=c[0]+c[4]*age*(still?.5:1)-m.x,tz=c[2]+c[5]*age*(still?.5:1)-m.z;lead.x+=(tx-lead.x)*.25;lead.z+=(tz-lead.z)*.25;if(Math.hypot(lead.x,lead.z)>2)lead.set(0,0,0);m.x+=lead.x;m.z+=lead.z;if(ball.owner===m.id){ball.x+=lead.x;ball.z+=lead.z;}
+   // You, as of now: the newest snapshot, and on top of it whatever you have pressed since that it cannot know yet. When
+   // a newer one disagrees, the difference melts away over a few frames instead of showing as a jump.
+   const m=byId.get(card.you),L=snaps.at(-1),i=players.indexOf(m);if(m&&L?.p[i]){const now=performance.now(),N=near(L,i,now);
+    if(shown&&shown!==L){const O=near(shown,i,now);err.x+=O.x-N.x;err.z+=O.z-N.z;err.yaw=wrap(err.yaw+wrap(O.yaw-N.yaw));if(hyp(err.x,err.z)>1.6)err.x=err.z=err.yaw=0;}shown=L;
+    const e=Math.exp(-11*Math.min(.1,(now-errAt)/1000));errAt=now;err.x*=e;err.z*=e;err.yaw*=e;const x=N.x+err.x,z=N.z+err.z,yaw=wrap(N.yaw+err.yaw);
+    if(ball.owner===m.id){const c=Math.cos(yaw-m.yaw),q=Math.sin(yaw-m.yaw),dx=ball.x-m.x,dz=ball.z-m.z;ball.x=x+dx*c+dz*q;ball.z=z-dx*q+dz*c;}m.x=x;m.z=z;m.yaw=yaw;if(N.free){m.vx=N.vx;m.vz=N.vz;}
     if(m.act&&TIMED.has(m.act.k)&&!m.act.done&&pressAt)m.act.t=Math.max(m.act.t,(performance.now()-pressAt)/1000);}
   }
+  function near(L,i,now){
+   const c=L.p[i],y=L.y,from={x:c[0],z:c[2],yaw:c[3],vx:c[4],vz:c[5]};if(!y||!(y[2]&1)||state.phase!=='live'){const age=Math.min(.12,(now-L.at)/1000),k=c[12]&&(SHOOT.has(c[12][0])||c[12][0]==='fall'||c[12][0]==='stumble')?.5:1;from.x+=c[4]*age*k;from.z+=c[5]*age*k;return from;}
+   let j=sentLog.length-1;while(j>0&&sentLog[j].q>y[0])j--;const s0=sentLog[j],T=s0?s0.q===y[0]?s0.at+y[1]*STEP*1000:L.at:now,n=clamp(Math.round((now-T)/1000/STEP),0,24),mine=L.b[7]===card.you,foe=L.p.filter((q,k)=>k!==i&&!(q[12]&&q[12][0]==='fall')).map(q=>[q[0],q[2]]);
+   const out=S.ahead({...from,plant:y[5],kick:y[6]},[1,y[3],y[4],y[2]>>1&1],n,k=>{const t=T+k*STEP*1000;while(j<sentLog.length-1&&sentLog[j+1].at<=t)j++;return sentLog[j]||{x:0,z:0,f:0};},foe,mine);out.free=true;return out;}
   return {players,ball,state,events,byId:id=>byId.get(id),landing:()=>({x:ball.x,z:ball.z,t:0}),
    push(s){s.at=performance.now();if(snaps.length&&s.n<snaps.at(-1).n)return;snaps.push(s);if(snaps.length>40)snaps.shift();if(s.st)s.st.forEach((q,i)=>{if(players[i])players[i].pending=q;});if(head<s.n-40)head=s.n-DELAY;},
    step(){if(snaps.length<2)return;state.time+=STEP;const want=snaps.at(-1).n-DELAY,d=want-head;head+=d>25?d:d>3?1.25:d<-3?.5:1;head=Math.min(head,snaps.at(-1).n);
     let i=snaps.length-2;while(i>0&&snaps[i].n>head)i--;const s=snaps[i],n=snaps[i+1];for(const q of snaps)if(!q.told&&q.n<=head+1){q.told=true;if(q.st)q.st.forEach((z,j)=>{if(players[j])players[j].stats=z;});for(const e of q.e){if(e.e==='score')state.score=[...e.score];events.push(e);}}
     show(s,n,clamp((head-s.n)/Math.max(1,n.n-s.n),0,1));},
    input(id,v){const m=byId.get(id);if(m)m.in.turbo=!!v.turbo;const x=Math.round((v.mx||0)*50)/50,z=Math.round((v.mz||0)*50)/50,f=(v.turbo?1:0)|(v.shoot?2:0)|(v.guard?4:0),key=x+','+z+','+f,now=performance.now();if(v.shoot&&!this.held)pressAt=now;this.held=!!v.shoot;
-    const buttons=sent.split(',')[2]!==String(f);if(key!==sent&&(buttons||now-sentAt>33)||now-sentAt>2000){sent=key;sentAt=now;host.send({t:'hoops',a:'in',x,z,f});}},
+    const buttons=sent.split(',')[2]!==String(f);if(key!==sent&&(buttons||now-sentAt>33)||now-sentAt>(x||z?200:2000)){sent=key;sentAt=now;seq++;sentLog.push({q:seq,at:now,x,z,f});if(sentLog.length>60)sentLog.shift();host.send({t:'hoops',a:'in',x,z,f,q:seq});}},
    press(id,k){host.send({t:'hoops',a:'k',k});}};
  }
  let heard=null,onlineWait=0;
