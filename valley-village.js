@@ -13,7 +13,7 @@ window.createValleyVillage=function(game,{open,heading,button,toast,icon,closePa
  const person=$('#person');let shown=0,building=0,more=false,drawn='';
  const feel=f=>{const l=sim().love(f),r=sim().fear(f);return f.god==='quiet'?'Belongs to the Quiet One':r>45&&l>45?'Loves and dreads you':r>45?'Terrified of you':l>70?'Adores you':f.doubt>62?'Doubts you are there':l>45?'Loves you':l>25?'Is not sure about you':'Has almost forgotten you';};
  const bar=(k,v,c)=>{const r=el('div','bar '+c),i=el('i'),q=el('b');r.append(el('span','',k));q.style.width=clamp(v,0,100)+'%';i.append(q);r.append(i);return r;};
- function inspect(id){building=0;shown=id;more=!small();drawn='';sim().thoughts(id);person.hidden=false;draw();}
+ function inspect(id){if(game.guest||!sim().byId(id))return;building=0;shown=id;more=!small();drawn='';sim().thoughts(id);person.hidden=false;draw();}
  function close(){person.hidden=true;shown=building=0;}
  function ties(f){const fk=sim().folk,n=id=>sim().byId(id)?.name,out=[],add=(k,l)=>{l=l.filter(Boolean);if(l.length)out.push([k,l.slice(0,3).join(', ')]);};add('Married to',[n(f.spouse)]);add('Children',f.kids.map(n));add('Parents',f.parents.map(n));add('Friends',fk.friends(f).map(o=>o.name));add('Cannot stand',fk.grudges(f).map(o=>o.name));return out;}
  function drawPerson(){const f=sim().byId(shown);if(!f)return close();const fk=sim().folk,mind=sim().thoughts(shown),now=sim().doing(f),l=Math.round(sim().love(f)),r=Math.round(sim().fear(f)),age=Math.floor(fk.age(f)),t=TRADES[f.trade];
@@ -27,8 +27,8 @@ window.createValleyVillage=function(game,{open,heading,button,toast,icon,closePa
   sc.scrollTop=at;}
 
  // ---------------------------------------------------------------- one building
- function pickBuilding(x,z){let best=null,bd=1e9;for(const b of [...S().buildings,...S().farms]){const K=KINDS[b.kind],r=b.kind==='farm'?4.4:(K.foot||3)+.7,d=Math.hypot(b.x-x,b.z-z);if(d<r&&d<bd){bd=d;best=b;}}return best;}
- function inspectAt(x,z){const b=pickBuilding(x,z);if(!b)return false;shown=0;building=b.id;drawn='';person.hidden=false;draw();return true;}
+ function pickBuilding(x,z){let best=null,bd=1e9;for(const b of [...S().buildings,...S().farms]){const K=KINDS[b.kind],r=b.kind==='farm'?4.4:(K.foot||3)+.7,d=b.ends?window.ValleyWalls.toSegment(x,z,b.ends.slice(0,2),b.ends.slice(2))+1.6:Math.hypot(b.x-x,b.z-z);if(d<r&&d<bd){bd=d;best=b;}}return best;}
+ function inspectAt(x,z){if(game.guest)return false;const b=pickBuilding(x,z);if(!b)return false;shown=0;building=b.id;drawn='';person.hidden=false;draw();return true;}
  function drawBuilding(){const b=sim().building2(building);if(!b)return close();const K=KINDS[b.kind],t=b.tier||1,c=sim().costOf(b),r=sim().rec(b),open_=!b.done||b.up,p=Math.floor(Math.min(1,r.work/c.work)*100),key=[b.id,t,b.done,!!b.up,p,r.woodIn,r.stoneIn,b.hp>>1,b.ripe>.9,Math.round((b.grow||0)*10),Math.round((b.wet||0)*5)].join('|');if(key===drawn)return;drawn=key;person.replaceChildren();
   const h=el('header'),who=el('div');who.append(el('h3','',K.name[t-1]),el('p','',b.done?(b.up?'Becoming: '+K.name[t].toLowerCase():sim().works.where(b.x,b.z)):'Going up, '+sim().works.where(b.x,b.z)));const x=el('button','x2');x.type='button';x.innerHTML=icon('close');x.setAttribute('aria-label','Close');x.onclick=close;h.append(who,x);person.append(h);const sc=el('div','scroll');person.append(sc);
   const tell=(card,verb)=>{if(!card?.by)return;const q=el('p','now');q.append(el('b','',card.by),document.createTextNode(` ${verb}, because ${/^I\b/.test(card.why)?'“'+card.why+'”':card.why}.`));sc.append(q);if(card.of)sc.append(el('p','feel',`Day ${card.day}. ${card.votes} of ${card.of} at the council were for it.`));if(card.mind==='ai'){const m=el('p','feel','The last word came from the AI. ');m.append(ai());sc.append(m);}};
@@ -63,6 +63,6 @@ window.createValleyVillage=function(game,{open,heading,button,toast,icon,closePa
  function event(e){if(e.type==='say')say(e);else if(e.type==='decided'&&!e.none)toast(`${e.by} gets ${/^[aeiou]/i.test(e.name)?'an':'a'} ${e.name.toLowerCase()} ${e.where}: ${e.votes} of ${e.of} for it${e.mind==='ai'?'. Last word: AI':''}.`,'');else if(e.type==='die'&&e.id===shown)close();}
  let slow=0;
  function update(dt){for(const [id,b] of bubbles){b.left-=dt;const at=b.left>0&&game.people.headOf(id,V),p=at&&game.project(V.setY(V.y+.35));if(b.left<=0||!at){b.n.remove();bubbles.delete(id);continue;}const ok=p&&p.x>0&&p.x<innerWidth&&p.y>70;b.n.style.display=ok?'':'none';if(ok){const w=Math.min(150,innerWidth*.4);b.n.style.transform=`translate(${clamp(p.x,w*.72,innerWidth-w*.72).toFixed(1)}px,${p.y.toFixed(1)}px) translate(-50%,-100%)`;b.n.style.opacity=Math.min(1,b.left*2);}}
-  if((slow-=dt)>0)return;slow=.2;drawCouncil();draw();}
+  if(game.guest)return;if((slow-=dt)>0)return;slow=.2;drawCouncil();draw();}
  return {fold(){if(small()&&!council.classList.contains('folded')){council.classList.add('folded');last='';}},inspect,inspectAt,close,event,update,laws,book,people,isOpen:()=>!person.hidden,get shown(){return shown;}};
 };

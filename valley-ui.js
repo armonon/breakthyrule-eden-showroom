@@ -36,7 +36,7 @@ window.createValleyUi=function(game){
  const button=(text,fn,cls='')=>{const b=el('button','btn '+cls,text);b.type='button';b.onclick=fn;return b;};
  function heading(b,text){const h=el('h2','',text);h.id='panel-title';b.append(h);const x=el('button','x');x.type='button';x.setAttribute('aria-label','Close');x.innerHTML=icon('close');x.onclick=closePanels;b.append(x);}
  $('#menu-open').innerHTML=icon('menu');$('#menu-open').onclick=()=>{open(b=>{heading(b,'Thy Valley');const row=el('div','menu');const s=button(game.prefs.sound?'Sound: on':'Sound: off',()=>{game.toggleSound();s.textContent=game.prefs.sound?'Sound: on':'Sound: off';});
-  row.append(button('Back to the valley',closePanels,'main'),button('Commandments',()=>open(village.laws)),button('Your people',()=>open(village.people)),button('The book of days',()=>open(village.book)),button('Lessons',()=>open(lessonList)),button('How it works',()=>open(how)),s,mindsButton(),button('Start again',()=>open(sure)));const a=el('a','btn','Leave for Eden');a.href='/showroom-start.html';a.onclick=()=>{game.save();};row.append(a);b.append(row,el('p','fine','The valley is saved in this browser only.'));});};
+  row.append(button('Back to the valley',closePanels,'main'),button('Commandments',()=>open(village.laws)),button('Your people',()=>open(village.people)),button('Raids',()=>open(game.battle.list)),button('The book of days',()=>open(village.book)),button('Lessons',()=>open(lessonList)),button('How it works',()=>open(how)),s,mindsButton(),button('Start again',()=>open(sure)));const a=el('a','btn','Leave for Eden');a.href='/showroom-start.html';a.onclick=()=>{game.save();};row.append(a);b.append(row,el('p','fine','The valley is saved in this browser only.'));});};
  // whether villagers may ask the AI model on the game server, said plainly
  const MIND={on:'AI minds: on',off:'AI minds: off',none:'AI minds: not here'};
  function mindsButton(){const b=button(MIND[game.minds?.state||'none'],()=>{if(game.minds.state==='none')return open(minds);game.minds.set(game.minds.state!=='on');game.keep();b.textContent=MIND[game.minds.state];});return b;}
@@ -47,7 +47,7 @@ window.createValleyUi=function(game){
  function how(b){heading(b,'How it works');const t=el('div','how');const P=(h,p)=>{t.append(el('h3','',h),el('p','',p));};
   P('Faith','Every power spends it. People bring it by praying, at the fire and then at the shrine, mostly at dusk.');P('Love','Comes from rain, harvests, healing and answered prayers. It is slow and it lasts. Loved people work faster, hold feasts, and travellers come to join them.');P('Fear','Comes from lightning, earthquake and plague. It pays at once and they pray longer, but they stop working, strangers stay away, and fear that fades takes love with it.');
   P('The council','They decide what to build, by what is missing, who they are, what they remember, and what you command. Tap a person or a building to see why. You can forbid a plan, put a sign on the ground, or give two commandments.');P('Doubt','Grows when you are silent and shrinks when you act. Those who doubt you stop listening.');
-  P('AI minds',game.minds?.state==='on'?'Some choices and lines come from a small AI model on the game server. Those are marked AI. Everything else is the game’s own rules.':'Off here. Every choice and line comes from the game’s own rules.');P('The Quiet One','The black stone in the north-west hollow is the god of the ignored. Anyone with little love and little fear walks there at dusk. Lift them back, shine on them, or strike the stone.');P('The temple','Six people and two huts make a hamlet; then they raise a shrine; at twelve people they start the temple. It needs stone from the quarry in the north, and at the end, you.');
+  P('AI minds',game.minds?.state==='on'?'Some choices and lines come from a small AI model on the game server. Those are marked AI. Everything else is the game’s own rules.':'Off here. Every choice and line comes from the game’s own rules.');P('The Quiet One','The black stone in the north-west hollow is the god of the ignored. Anyone with little love and little fear walks there at dusk. Lift them back, shine on them, or strike the stone.');P('Raids','From about the fifth day the Quiet One sends raiders at night. They go for the stores and break what is in the way. The brave fight, the rest hide, and your powers work on raiders: pick one up, strike them, or burn them off with Sun. Afterwards you can watch it again.');P('The temple','Six people and two huts make a hamlet; then they raise a shrine; at twelve people they start the temple. It needs stone from the quarry in the north, and at the end, you.');
   P('Moving',touch?'One finger drags the land, or uses the power you chose. Two fingers always move, turn and zoom. Hold a person to lift them; tap them to read about them.':'Drag the land to move, right-drag to turn, wheel to zoom, or W A S D, Q and E. Press on a person to lift them. Keys 1 to 9 choose powers, Escape returns to the hand, Space pauses, F changes speed, H goes home.');b.append(t);}
 
  // ---------------------------------------------------------------- what just happened
@@ -61,7 +61,7 @@ window.createValleyUi=function(game){
 
  // ---------------------------------------------------------------- one follower
  let label=el('div','who');marks.append(label);
- const doing=f=>game.sim.doing(f).what;
+ const doing=f=>f.raider?({taker:'here for the stores',breaker:'here to break things',slinger:'throws stones'}[f.kind]):game.sim.doing(f).what;
 
  // ---------------------------------------------------------------- lessons
  const card=$('#lesson');let lesson=null,nextAt=2.5,leaving=0;const learned=()=>game.sim.state.learned,isDone=q=>!!learned()['lesson_'+q.id];
@@ -79,7 +79,7 @@ window.createValleyUi=function(game){
    const l=el('dl');for(const [k,v] of [['Days',game.sim.day()],['Your people',game.sim.mine().length],['Prayers answered',s.totals.saved],['Lost to the Quiet One',s.totals.lost],['Dead',s.totals.dead]])l.append(el('dt','',k),el('dd','',v));b.append(l,el('p','fine','The valley goes on. They will pave the roads next.'));const r=el('div','menu');r.append(button('Stay with them',closePanels,'main'),button('Begin a new valley',()=>open(sure)));b.append(r);}),5200);}
 
  // ---------------------------------------------------------------- events from the valley
- function event(e){village?.event(e);switch(e.type){
+ function event(e){if(game.guest){if(e.type==='say')village?.event(e);return;}village?.event(e);switch(e.type){
   case 'note':if(e.tone&&game.sim.state.t>1)toast(e.text,e.tone);break;
   case 'stage':{const p=e.powers.filter(k=>k!=='hand').map(k=>Sim.POWERS[k].name);if(p.length)toast(e.name+'. You can now use '+p.join(' and ')+'.','big');game.sound.event({type:'stage'});break;}
   case 'gain':float(e.x,e.z,e.text);break;case 'harvest':float(e.x,e.z,'+'+Math.round(e.n)+' food','good');break;
@@ -94,7 +94,8 @@ window.createValleyUi=function(game){
  function update(dt){village.update(dt);game.lastDt=dt;const sim=game.sim,S=sim.state;
   for(const f of [...floats]){f.t+=dt;if(f.t>2){f.n.remove();floats.splice(floats.indexOf(f),1);continue;}const p=game.project(V.set(f.x,f.y+f.t*1.1,f.z));f.n.style.display=p?'':'none';if(p){f.n.style.transform=`translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px) translate(-50%,-50%)`;f.n.style.opacity=f.t<.2?f.t*5:Math.min(1,(2-f.t)*1.4);}}
   for(const c of chips.values()){const f=sim.byId(c.p.who),at=f&&game.people.headOf(f.id,V),p=game.project(at?V.setY(V.y+.7):V.set(c.p.x,Math.max(0,window.ValleyLand.height(c.p.x,c.p.z))+3,c.p.z));const ok=p&&p.x>20&&p.x<innerWidth-20&&p.y>60&&p.y<innerHeight-110;c.m.style.display=ok?'':'none';if(ok)c.m.style.transform=`translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px) translate(-50%,-100%)`;}
-  const id=game.input.carry?0:game.input.hover,f=id&&sim.byId(id),at=f&&game.people.headOf(id,V),p=at&&game.project(V);label.style.display=p?'':'none';if(p){const t=f.name+' · '+doing(f);if(label.textContent!==t)label.textContent=t;label.dataset.god=f.god==='quiet'||f.drift?'quiet':'';label.style.transform=`translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px) translate(-50%,-130%)`;}
+  const id=game.input.carry?0:game.input.hover,f=id&&(sim.byId(id)||sim.raider?.(id)),at=f&&game.people.headOf(id,V),p=at&&game.project(V);label.style.display=p?'':'none';if(p){const t=(f.name||'A grey one')+' · '+doing(f);if(label.textContent!==t)label.textContent=t;label.dataset.god=f.god==='quiet'||f.drift?'quiet':'';label.style.transform=`translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px) translate(-50%,-130%)`;}
+  if(game.guest)return;
   if(leaving>0&&(leaving-=dt)<=0)card.hidden=true;
   if(lesson&&lesson.done(progress))finish(true);else if(!lesson&&leaving<=0&&!document.body.classList.contains('waiting')&&(nextAt-=dt)<0){nextAt=4;nextLesson();}
   if((slow-=dt)>0)return;slow=.15;
@@ -105,7 +106,7 @@ window.createValleyUi=function(game){
   for(const k of NAMES){const why=k==='hand'?null:sim.can(k),b=buttons[k];b.classList.toggle('locked',why==='locked');b.classList.toggle('poor',why==='faith'||k!=='hand'&&S.faith<Sim.POWERS[k].cost);b.title=why==='locked'?unlockAt(k):Sim.POWERS[k].name+': '+WHAT[k];}
   for(const p of S.prayers)if(!chips.has(p.id)){const f=sim.byId(p.who);chip(p,f?.name||'Someone',Sim.PRAYERS[p.kind]);}for(const [id,c] of chips){const live=S.prayers.find(p=>p.id===id);if(!live)unchip(id,'no');else c.bar.style.width=clamp((live.until-S.t)/(Sim.DAY*.5)*100,0,100)+'%';}
 }
- village=window.createValleyVillage(game,{open,heading,button,toast,icon,closePanels});
+ village=window.createValleyVillage(game,{open,heading,button,toast,icon,closePanels});game.battle.screen({open,heading,button,toast,icon,closePanels,float});
  $('#laws-open').innerHTML=icon('laws')+'<span>Commandments</span>';$('#laws-open').onclick=()=>open(village.laws);
  clock(1,false);power('hand');aimNote.classList.remove('show');if(game.sim.state.over)setTimeout(()=>ending('This valley has forgotten you.'),50);
  return {power,refuse,used,clock,event,update,ready,begin,inspect:village.inspect,inspectAt:village.inspectAt,village,toast,closePanels,fold,sound(){},holds:()=>holding&&!panel.hidden,lesson:()=>lesson?.id||null,finish,progress};

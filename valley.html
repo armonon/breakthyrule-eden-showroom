@@ -7,7 +7,7 @@
  <meta name="description" content="Thy Valley: a small valley, four people at a fire, and you are their god. Send rain or lightning, be loved or feared, and see whether they build you a temple.">
  <title>Thy Valley · Break Thy Rule</title>
  <link rel="preload" href="/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
- <link rel="stylesheet" href="/valley.css?v=1b8820ce87b998d6">
+ <link rel="stylesheet" href="/valley.css?v=508ac1d8f3dc18da">
  <script defer src="/deployment.js?v=6468bf0929e006b6"></script>
  <script defer src="/assets/three.min.js?v=0c535de97fa620db"></script>
  <script defer src="/asset-loader.js?v=91632a1e42b28c4b"></script>
@@ -20,20 +20,22 @@
  <script defer src="/assets/fp-arm.js"></script>
  <script defer src="/npc-brain.js?v=1eadb2a1e5b511fc"></script>
  <script defer src="/valley-land.js?v=80a1cbe0137da2b4"></script>
- <script defer src="/valley-folk.js?v=0f568c669102bb28"></script>
+ <script defer src="/valley-folk.js?v=d3bf3c866bdca61a"></script>
  <script defer src="/valley-walls.js?v=51b60b5ac159498c"></script>
- <script defer src="/valley-works.js?v=0bb494e2972da99b"></script>
- <script defer src="/valley-sim.js?v=35ccddf0f56de3b1"></script>
+ <script defer src="/valley-raid.js?v=531aa9b2df125e0e"></script>
+ <script defer src="/valley-works.js?v=9433f0f9ba0f1a4c"></script>
+ <script defer src="/valley-sim.js?v=ca001c3858cf0408"></script>
  <script defer src="/valley-view.js?v=5de7f9fd4d824cc0"></script>
  <script defer src="/valley-town.js?v=2e77183983104384"></script>
- <script defer src="/valley-build.js?v=170a5ea1764addbc"></script>
- <script defer src="/valley-people.js?v=316b73f56d31872c"></script>
+ <script defer src="/valley-build.js?v=300b2b53f8f95671"></script>
+ <script defer src="/valley-people.js?v=1bffc06f025dc8c4"></script>
  <script defer src="/valley-fx.js?v=7fed6c2df47c96c4"></script>
  <script defer src="/valley-lessons.js?v=371f4697dafaee02"></script>
  <script defer src="/valley-minds.js?v=2eaa68bec7bf22ef"></script>
- <script defer src="/valley-village.js?v=5abef4e987fc35cc"></script>
- <script defer src="/valley-ui.js?v=4d7cbc2513f95cd1"></script>
- <script defer src="/valley.js?v=93d89f867cad7c72"></script>
+ <script defer src="/valley-battle.js?v=6aa566461216b5ff"></script>
+ <script defer src="/valley-village.js?v=292de4be59cb01cc"></script>
+ <script defer src="/valley-ui.js?v=84f6294ab73d5410"></script>
+ <script defer src="/valley.js?v=fd31fd1bffe5b128"></script>
 </head>
 <body class="waiting">
  <canvas id="valley" aria-label="The valley, seen from above"></canvas>
@@ -47,6 +49,7 @@
  <div id="notes" role="status" aria-live="polite"></div>
  <aside id="lesson" hidden></aside>
  <aside id="person" hidden></aside>
+ <section id="raid" hidden></section>
  <footer id="foot"><p id="aim-note"></p><nav id="powers" aria-label="Powers"></nav></footer>
  <div id="panel" hidden><div id="panel-box" role="dialog" aria-modal="true" aria-labelledby="panel-title"></div></div>
  <div id="veil" data-state="loading"><div id="veil-box"><h1>Thy Valley</h1><p id="veil-note">Four people have stopped at a fire.</p><div id="veil-go"></div><a id="veil-back" href="/showroom-start.html">Back to Eden</a></div></div>

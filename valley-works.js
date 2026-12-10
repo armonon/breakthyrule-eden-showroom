@@ -137,6 +137,7 @@
   function vote(C){
    for(const o of C.options)o.votes=[];
    for(const id of C.sit){const f=W.byId(id);if(!f)continue;let best=null,bv=-9;for(const o of C.options){if(o.no)continue;const q=o.kind==='upgrade'?W.building2(o.target):null,r=rate(f,o.kind,q),by=W.byId(o.by),v=(r?.u||0)+(by&&by!==f?folk.tie(f,by)*.005:.35);if(v>bv){bv=v;best=o;}}if(best)best.votes.push(id);}}
+  function disband(C){S.council=null;S.last.council=now();for(const id of C.sit){const f=W.byId(id);if(f?.brain().reacting()==='council')f.brain().calm(W.ctx);}emit('decided',{id:C.id,none:true});}
   function decide(C){
    S.council=null;S.last.council=now();const live=C.options.filter(o=>!o.no&&W.byId(o.by)&&(o.kind!=='upgrade'||W.building2(o.target)?.done)&&(o.kind==='upgrade'||SOLO.has(o.kind)&&o.kind!=='trap'||fits(o.kind,o.x,o.z)));
    for(const id of C.sit){const f=W.byId(id);if(f?.brain().reacting()==='council')f.brain().calm(W.ctx);}
@@ -158,7 +159,7 @@
    if(S.wish&&S.wish.until>now()&&dist(o.x,o.z,S.wish.x,S.wish.z)<12){S.wish=null;emit('wished',{id:b.id});}
    const t=o.kind==='shrine'?`${by.name} asks for a shrine to you, and they begin.`:o.kind==='temple'?`${by.name} speaks of a temple on the hill, and nobody laughs.`:`${by.name} wins them over: ${a_(o.name)} ${o.where}, because ${o.why==='you commanded it'?'you commanded it':/^I\b/.test(o.why)?`“${o.why}”`:o.why}.`;note(t,o.kind==='temple'?'big':o.kind==='shrine'?'love':'');return b;}
   function tick(){
-   const C=S.council;
+   const C=S.council;if(S.raid){if(C)disband(C);return;}
    if(C){const t=now()-C.at;
     if(C.step===0&&t>6){C.step=1;vote(C);emit('heard',{id:C.id});const o=C.options[0],f=W.byId(o.by);if(f)folk.speak(f,folk.line('council',o.kind));}
     if(C.step===1&&t>10){C.step=2;const o=C.options[1],f=o&&W.byId(o.by);if(f)folk.speak(f,rnd()<.4?folk.line('oppose'):folk.line('council',o.kind));}
@@ -173,11 +174,13 @@
    const C=S.council;if(typeof id==='string'){const o=C?.options.find(q=>q.key===id);if(!o||o.no)return {ok:false,why:'gone'};if(S.faith<5)return {ok:false,why:'faith'};S.faith-=5;o.no=true;ban(o.kind,o.x,o.z,o.target);hurtPride(W.byId(o.by),o.name);emit('forbidden',{id});return {ok:true};}
    const b=W.building2(id);if(!b||b.done&&!b.up)return {ok:false,why:'gone'};if(S.faith<8)return {ok:false,why:'faith'};S.faith-=8;const by=W.byId((b.up||b).card?.byId),name=KINDS[b.kind].name[(b.up?.tier||b.tier||1)-1];
    const w=b.up||b;S.wood+=Math.floor((w.woodIn||0)*.7);S.stone+=Math.floor((w.stoneIn||0)*.7);if(b.run){for(const q of S.buildings.filter(q=>q.run===b.run)){if(q.up)q.up=null;else if(!q.done)W.remove(q);}ban(b.done?'upgrade':'wall',b.x,b.z,b.id);}else if(b.up){b.up=null;ban('upgrade',b.x,b.z,b.id);}else{ban(b.kind,b.x,b.z,0);W.remove(b);}hurtPride(by,name);note(`You forbade the ${name.toLowerCase()}. They have put down their tools.`,'fear');W.fact('forbid','','',b.kind);emit('forbidden',{id,x:b.x,z:b.z});return {ok:true};}
+  // seen from a lookout: further from a better one, and further still when you commanded them to watch
+  const lookout=(x,z)=>S.buildings.some(b=>b.kind==='tower'&&b.done&&dist(b.x,b.z,x,z)<28+6*(b.tier||1)+(law('watch')?9:0));
   function ban(kind,x,z,id){S.banned.push({kind,x,z,id,hard:true,until:now()+W.DAY*1.5});if(S.banned.length>8)S.banned.shift();}
   function hurtPride(f,name){if(!f)return;f.brain().feel('love',-6);f.brain().feel('fear',7);f.seen=now();folk.remember(f,`I asked for ${a_(name)}, and the god said no.`,-5,'god');}
   function suggest(x,z,kind=null){if(S.faith<4)return {ok:false,why:'faith'};const c=L.index(x,z);if(c<0||!open[c]||!W.reachable(c))return {ok:false,why:'ground'};S.faith-=4;S.wish={x,z,kind,until:now()+W.DAY*1.2};note(`A sign on the ground ${where(x,z)}. They are talking about what you mean by it.`,'love');emit('wish',{x,z});for(const f of W.mine())if(dist(f.x,f.z,x,z)<24){f.seen=now();}return {ok:true};}
   function command(k){if(!LAWS[k])return false;const i=S.laws.indexOf(k);if(i>=0){S.laws.splice(i,1);note(`You take back the commandment “${LAWS[k].name}”.`,'');}else{if(S.laws.length>=2)S.laws.shift();S.laws.push(k);const m=W.mine().filter(folk.adult),stub=m.find(f=>folk.has(f,'doubter')||folk.has(f,'proud'));note(`A new commandment: “${LAWS[k].name}”.${stub?` ${stub.name} is not impressed.`:''}`,'big');for(const f of m)f.seen=now();}W.fact('law');emit('law',{k});return true;}
-  return {walls,tick,answer,forbid,suggest,command,law,lack,site,fits,ground,propose,unfinished,count,tierOf,weight,begin,nameOf,limit,where,side};
+  return {walls,lookout,tick,answer,forbid,suggest,command,law,lack,site,fits,ground,propose,unfinished,count,tierOf,weight,begin,nameOf,limit,where,side};
  }
  root.ValleyWorks={SIDES,create,KINDS,LAWS,STYLES,side,where};
 })(typeof window!=='undefined'?window:globalThis);

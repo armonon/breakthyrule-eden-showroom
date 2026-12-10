@@ -185,7 +185,9 @@
    // the village's own piles, by the fire or at the stores' doors
    {const at=[[L.HEARTH.x+6.2,L.HEARTH.z+4.4,.4,0]];for(const b of S.buildings)if(b.kind==='store'&&b.done)at.push([b.x+Math.sin(b.yaw)*3.7,b.z+Math.cos(b.yaw)*3.7,b.yaw,b.id]);const share=at.length;at.forEach(([x,z,a])=>{const s=Math.sin(a),c=Math.cos(a);heap('wood',x-c*1.5,z+s*1.5,S.wood/2/share,a,18);heap('stone',x+c*.2,z-s*.2,S.stone/2/share,a,18);heap('food',x+c*1.7,z-s*1.7,S.food/4/share,a,14);});}
    // and on people's shoulders
-   if(distance<60)for(const f of S.followers){if(!f.load||f.inside||f.held||f.fall)continue;const h=head?.(f.id,HEAD);const k=sim.folk.size(f),x=h?h.x:f.x,z=h?h.z:f.z,gy=h?h.y-2.05:L.height(f.x,f.z),s=Math.sin(f.yaw),c=Math.cos(f.yaw),res=piles[f.load.k]?f.load.k:'wood';
+   // raiders carry fire in the left hand, so you see them in the dark before anybody hears them
+   const raiders=S.raid?S.raid.raiders.filter(r=>!r.gone):[];for(const r of raiders){if(r.held||r.fall||r.pose==='lie')continue;const h=head?.(r.id,HEAD);if(!h)continue;const s=Math.sin(r.yaw),c=Math.cos(r.yaw);put(h.x+c*.42+s*.2,h.y-.05,h.z-s*.42+c*.2,.34*flick);}
+   if(distance<60||raiders.length)for(const f of raiders.length?[...S.followers,...raiders]:S.followers){if(!f.load||f.inside||f.held||f.fall)continue;const h=head?.(f.id,HEAD);const k=f.raider?1:sim.folk.size(f),x=h?h.x:f.x,z=h?h.z:f.z,gy=h?h.y-2.05:L.height(f.x,f.z),s=Math.sin(f.yaw),c=Math.cos(f.yaw),res=piles[f.load.k]?f.load.k:'wood';
     if(res==='wood')for(let i=0;i<Math.min(3,Math.ceil(f.load.n/2));i++)lay('wood',x-c*(.24+(i%2)*.2),gy+(1.5+(i>1?.2:0))*k,z+s*(.24+(i%2)*.2),f.yaw+PI/2+.12);else if(res==='stone')lay('stone',x+s*.42,gy+1.02*k,z+c*.42,f.yaw);else lay('food',x-c*.22-s*.1,gy+1.5*k,z+s*.22-c*.1,f.yaw+1);}
    for(const k in meshes){meshes[k].count=meshes[k].userData.n;if(meshes[k].count)done(meshes[k]);}for(const k in piles){piles[k].count=heaps[k];if(heaps[k])piles[k].instanceMatrix.needsUpdate=true;}
    hutFrame.count=frames;done(hutFrame);shrineMesh.count=sh;done(shrineMesh);templeMesh.count=te;done(templeMesh);templeFrame.count=tf;done(templeFrame);

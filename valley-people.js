@@ -138,16 +138,17 @@
   const stools=new T.InstancedMesh(new T.CylinderGeometry(.19,.21,.24,10),new T.MeshLambertMaterial({color:'#7b5a3c'}),CAP);stools.count=0;stools.castShadow=true;stools.frustumCulled=false;group.add(stools);
   function update(sim,camera,t,dt){
    time.value=t;const cam=camera.position,live=kinds.filter(Boolean);for(const k of live)k.full.n=k.far.n=0;if(!live.length)return;shown.length=0;let seats=0;
-   for(const f of sim.state.followers){
+   const raid=sim.state.raid,all=raid?[...sim.state.followers,...raid.raiders.filter(r=>!r.gone)]:sim.state.followers;
+   for(const f of all){
     let v=seen.get(f.id);if(!v){v={x:f.x,y:0,z:f.z,yaw:f.yaw,pose:'',k:1,a:[0,1,0,0],b:[0,1,0,0],col:f.god==='quiet'?1:0,tilt:0,size:1};seen.set(f.id,v);}v.at=t;
     const kind=kinds[f.body%ids.length]||live[f.body%live.length];
     // follow the simulation smoothly (far people move in steps there)
-    const k=f.held||f.fall?1:Math.min(1,dt*9),jump=Math.hypot(f.x-v.x,f.z-v.z)>9;v.x+=(f.x-v.x)*(jump?1:k);v.z+=(f.z-v.z)*(jump?1:k);const gy=f.held||f.fall?f.y:Math.max(.02,height(v.x,v.z));v.y+=(gy-v.y)*(jump||f.held||f.fall?1:Math.min(1,dt*14));
-    let d=(f.yaw-v.yaw)%6.2832;if(d>3.1416)d-=6.2832;if(d<-3.1416)d+=6.2832;v.yaw+=d*Math.min(1,dt*8);v.col+=((f.god==='quiet'?1:f.drift?.45:0)-v.col)*Math.min(1,dt*1.2);v.f=f;v.size=sim.folk?sim.folk.size(f):1;
-    if(f.inside){v.hidden=true;continue;}v.hidden=false;
+    const k=f.held||f.fall?1:Math.min(1,dt*9),jump=Math.hypot(f.x-v.x,f.z-v.z)>9;v.x+=(f.x-v.x)*(jump?1:k);v.z+=(f.z-v.z)*(jump?1:k);const gy=f.held||f.fall?f.y:f.up?Math.max(0,height(f.x,f.z))+f.up:Math.max(.02,height(v.x,v.z));v.y+=(gy-v.y)*(jump||f.held||f.fall?1:Math.min(1,dt*14));
+    let d=(f.yaw-v.yaw)%6.2832;if(d>3.1416)d-=6.2832;if(d<-3.1416)d+=6.2832;v.yaw+=d*Math.min(1,dt*8);v.col+=((f.god==='quiet'?1:f.drift?.45:0)-v.col)*Math.min(1,dt*1.2);v.f=f;v.size=f.raider?1.04:sim.folk?sim.folk.size(f):1;
+    if(f.inside||f.away){v.hidden=true;continue;}v.hidden=false;
     const name=poseName(f,kind.female),p=kind.poses[name];if(name!==v.pose||v.kind!==kind){v.b=v.a;v.a=[p.start,p.len,name==='lie'?0:p.len/p.period*POSES[name][2]*(f.pace||1),f.id*7.3%p.len];v.k=v.pose?0:1;v.pose=name;v.kind=kind;v.since=t;}
     v.k=Math.min(1,v.k+dt*4.5);v.dist=Math.hypot(v.x-cam.x,v.y+1-cam.y,v.z-cam.z);v.who=f.id;shown.push(v);
-    C.copy(robes[f.tint%robes.length]).lerp(grey,v.col);D.copy(trims[f.tint%trims.length]).lerp(grey,v.col*.8);if(f.sick>0){C.lerp(colour('#7e8a55'),.35);}v.c=[C.r,C.g,C.b];v.d=[D.r,D.g,D.b];v.tilt+=((f.held?.35:f.fall?.9:0)-v.tilt)*Math.min(1,dt*6);
+    C.copy(robes[f.tint%robes.length]).lerp(grey,v.col);D.copy(trims[f.tint%trims.length]).lerp(grey,v.col*.8);if(f.god==='raid'){C.set('#6e2f24').offsetHSL(0,0,(f.tint%3-1)*.035);D.set('#2c2420');}if(f.sick>0){C.lerp(colour('#7e8a55'),.35);}v.c=[C.r,C.g,C.b];v.d=[D.r,D.g,D.b];v.tilt+=((f.held?.35:f.fall?.9:0)-v.tilt)*Math.min(1,dt*6);
     if(name==='sit'&&seats<CAP){M.makeTranslation(v.x-Math.sin(v.yaw)*.05,v.y+.11,v.z-Math.cos(v.yaw)*.05);stools.setMatrixAt(seats++,M);}
    }
    stools.count=seats;stools.instanceMatrix.needsUpdate=true;
