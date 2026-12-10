@@ -1,5 +1,5 @@
 'use strict';
-window.createGardenMultiplayer=function({T,scene,camera,getPose,enter,lookAt,requestDraw,stopMoving,inExpedition=()=>false}){
+window.createGardenMultiplayer=function({T,scene,camera,getPose,enter,lookAt,requestDraw,stopMoving,inExpedition=()=>false,hidden=null}){
  const $=id=>document.getElementById(id),avatars=new Map();
  const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
  const hosted=!!window.showroomDeployment?.socialApi,preview=window.showroomDeployment?.mode==='preview'&&!hosted;
@@ -179,7 +179,7 @@ window.createGardenMultiplayer=function({T,scene,camera,getPose,enter,lookAt,req
  if(preview){setUser(null);clearTimeout(timer);}else api('me').then(result=>setUser(result.user)).catch(()=>{setUser(null);setConnected(false,'Server unavailable');});icons();
  return {
   update(time,dt){const away=inExpedition();if(overlay.hidden!==away){overlay.hidden=away;if(away)closeChat();}let active=false;for(const a of avatars.values()){
-   a.root.visible=!inExpedition();const distance=a.root.position.distanceTo(a.target);active=active||(a.ghost&&!reducedMotion)||distance>.005||Date.now()/1000-a.wave<3;
+   a.root.visible=!inExpedition()&&!hidden?.(a.root.position);const distance=a.root.position.distanceTo(a.target);active=active||(a.ghost&&!reducedMotion)||distance>.005||Date.now()/1000-a.wave<3;
    const smooth=!!window.GardenCharacterMotion?.natural?.net&&a.motion&&!(a.ghost&&reducedMotion);
    let drawn=smooth&&!!a.smoothing?.draw(performance.now()/1000,smoothPose);
    // Standing still (no new samples to interpolate): ease to the last reported spot, and still show what the body does.

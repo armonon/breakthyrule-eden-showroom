@@ -21,6 +21,7 @@ import {createWorld} from './world.mjs';
 import {createExpeditionService} from './expedition.mjs';
 import {createOpenWorldService} from './open-world.mjs';
 import {createRuins} from './ruins.mjs';
+import {createHoops} from './hoops.mjs';
 import {createOpenWorldForts} from './open-world-fort.mjs';
 import {normalizeCharacter} from './character.mjs';
 import {createHandler as createLabHandler, labFromEnv} from './lab/api.mjs';
@@ -130,7 +131,7 @@ function setPose(connectionId, user, pose) {
   }
   return p;
 }
-function leave(connectionId) { brawl.leave(connectionId); if (presence.delete(connectionId)) touch(); }
+function leave(connectionId) { brawl.leave(connectionId); hoops.leave(connectionId); if (presence.delete(connectionId)) touch(); }
 setInterval(() => { const now = Date.now(); for (const [id, p] of presence) if (now - p.seen > PRESENCE_TTL && !liveSockets.has(id)) { presence.delete(id); touch(); } }, 2000);
 function people() {
   const seenUsers = new Set(), list = [];
@@ -307,6 +308,8 @@ function onLiveMessage(connectionId, client, text) {
     const p = presence.get(connectionId); if (p) brawl.punch(connectionId, p);
   } else if (message.t === 'ruin') {
     ruins.add(connectionId, message.blast);
+  } else if (message.t === 'hoops') {
+    hoops.message(connectionId, message);
   } else if (message.t === 'weather') {
     world.weather(userFromRequest(client.req).user, message);
   }
@@ -344,6 +347,12 @@ const ruins = createRuins({emit(payload, except) {
   const data = frame(Buffer.from(JSON.stringify(payload)));
   for (const [id, c] of liveSockets) if (id !== except) c.socket.write(data);
 }});
+
+// Online basketball at the Orchard Court (server/hoops.mjs): only the people in a game hear about it.
+const hoops = createHoops({
+  send(id, payload) { const c = liveSockets.get(id); if (c && c.socket.writableLength < 256e3) c.socket.write(frame(Buffer.from(JSON.stringify(payload)))); },
+  who(id) { const u = store.users[presence.get(id)?.userId]; return u ? {name: u.name, character: u.character || null} : {name: guestName(id)}; }
+});
 
 // Shared garden state (weather lever, Fools' Ladder) goes to every live client.
 const world = createWorld({store, save, allow, emit(payload) {

@@ -213,6 +213,9 @@ window.createEdenFlora=function(T,garden,{bark,openGround,mobile=false,heroModel
    cypresses.push({x,z,s:1.15+Math.sin(a*7)*.12});trunks.push([x,z]);
   }}
  const cypressTemplates=[0,1].map(()=>buildCypress());
+ // The basketball court's clearing (hoops.js). The trees keep their places in the lists, so every later random draw and
+ // the light baked against them stay as they were; the ones standing on the court are only drawn at no size.
+ const onCourt=(x,z,m)=>!!window.edenCourt?.covers(x,z,m)&&!window.edenValley.reaches(x,z);for(const t of [...cypresses,...jacarandaSpots])if(onCourt(t.x,t.z,3.2))t.s=1e-4;
  plant(cypressTemplates,cypresses.map(t=>{const m=matrix(t.x,t.z,t.s*.85);return {matrix:m.multiply(new T.Matrix4().makeScale(1,.9+hash(t.x,t.z,6)*.22,1))};}),cypressMaterial,tintFrom(.3,.25,.85));
  // The hero apple tree keeps its trunk where the snake's branch meets it (garden x .5, z -7).
  const hero=buildTree(species.hero);
@@ -345,14 +348,14 @@ window.createEdenFlora=function(T,garden,{bark,openGround,mobile=false,heroModel
  }
  // Ferns gather at tree bases.
  const fern=buildFern(),ferns=[];
- for(const [x,z] of trunks){if(Math.hypot(x,z)>48)continue;for(let k=0;k<4;k++){const a=between(0,6.28),r=between(.9,2.4),fx=x+Math.cos(a)*r,fz=z+Math.sin(a)*r;if(openGround(fx,fz))continue;ferns.push(matrix(fx,fz,between(.8,1.4),-.02));}}
+ for(const [x,z] of trunks){if(Math.hypot(x,z)>48)continue;for(let k=0;k<4;k++){const a=between(0,6.28),r=between(.9,2.4),fx=x+Math.cos(a)*r,fz=z+Math.sin(a)*r;if(openGround(fx,fz)&&!onCourt(fx,fz,1))continue;const s=between(.8,1.4);ferns.push(matrix(fx,fz,onCourt(x,z,3.2)||onCourt(fx,fz,1)?1e-4:s,-.02));}}
  instance(fern,fernMaterial,ferns,ferns.map(tintFrom(.27,.45,.75)),false);
 
  // ---- flowers: photographic clumps (generated locally with SDXL, cut out) on crossed cards, in beds and drifts.
  // assets/flora/flowers.json lists each type's texture and aspect; one instanced draw per type, 4 triangles a clump.
  const flowerSpots=[],flowerMeshes=[],flowerKinds=[];
  const pathEdge=z=>Math.sin((z-3)*.15)*1.5; // centreline of the main stepping-stone path (garden.js pathX)
- function flowerBed(cx,cz,radius,count,type){for(let k=0;k<count;k++){const a=between(0,6.28),r=Math.sqrt(random())*radius,x=cx+Math.cos(a)*r,z=cz+Math.sin(a)*r;if(!openGround(x,z))flowerSpots.push({x,z,type,s:between(.8,1.25)});}}
+ function flowerBed(cx,cz,radius,count,type){for(let k=0;k<count;k++){const a=between(0,6.28),r=Math.sqrt(random())*radius,x=cx+Math.cos(a)*r,z=cz+Math.sin(a)*r,court=onCourt(x,z,1);if(court||!openGround(x,z)){const s=between(.8,1.25);flowerSpots.push({x,z,type,s:court?1e-4:s});}}}
  // beds along both edges of the main path, alternating types in short runs
  for(let z=21,i=0;z>-4;z-=2.6,i++)for(const side of [-1,1])flowerBed(pathEdge(z)+side*2.05,z,.75,mobile?4:7,(i+(side>0?2:0))%5);
  // around the pond rim, the pavilion front and in loose drifts across the lawn
@@ -382,8 +385,8 @@ window.createEdenFlora=function(T,garden,{bark,openGround,mobile=false,heroModel
   const spots=[];
   for(let i=0;i<(mobile?60:120)&&spots.length<(mobile?30:60);i++){
    const a=between(0,6.28),r=between(8,24),x=Math.cos(a)*r,z=Math.sin(a)*r+4;
-   if(openGround(x,z)||blocked(x,z)||Math.abs(x-.9)<2.2&&z>-6&&z<22||keepOut.some(([px,pz,pr])=>Math.hypot(x-px,z-pz)<pr)||trunks.some(([tx,tz])=>Math.hypot(x-tx,z-tz)<2))continue;
-   spots.push(matrix(x,z,between(.8,1.3),-.05));
+   if((openGround(x,z)&&!onCourt(x,z,1))||blocked(x,z)||Math.abs(x-.9)<2.2&&z>-6&&z<22||keepOut.some(([px,pz,pr])=>Math.hypot(x-px,z-pz)<pr)||trunks.some(([tx,tz])=>Math.hypot(x-tx,z-tz)<2))continue;
+   {const s=between(.8,1.3);spots.push(matrix(x,z,onCourt(x,z,1)?1e-4:s,-.05));}
   }
   shrubTemplates.forEach((g,v)=>{const mine=spots.filter((s,i)=>i%3===v),mesh=instance(g,jacaranda.ready?jacaranda.leafMaterial:leafMaterial,mine,mine.map(tintFrom(.27,.4,.62)));if(mesh){shrubMeshes.push(mesh);leafMeshes.push(mesh);}});
   shrubCount=spots.length;return spots.length;
@@ -418,6 +421,10 @@ window.createEdenFlora=function(T,garden,{bark,openGround,mobile=false,heroModel
    flowerKinds.forEach(f=>put(f.geometry,f.material,many(Math.round(70*k),8.8,radius-4,.12,[.8,1.3],true),()=>new T.Color().setHSL(0,0,range(.85,1.05)),false));
    return root;
   },
+  // A run of shrubs along a line somewhere (the basketball court's hedge, hoops-court.js): spots [{x,y,z,s,a}].
+  async hedge(parent,spots){
+   await Promise.allSettled([jacarandaReady,shrubsReady]);shrubTemplates.slice(0,2).forEach((g,v)=>{const mine=spots.filter((s,i)=>i%2===v),m=new T.InstancedMesh(g,jacaranda.ready?jacaranda.leafMaterial:leafMaterial,mine.length);
+    mine.forEach((p,i)=>{dummy.position.set(p.x,p.y??-.09,p.z);dummy.rotation.set(0,p.a||0,0);dummy.scale.setScalar(p.s);dummy.updateMatrix();m.setMatrixAt(i,dummy.matrix);m.setColorAt(i,new T.Color().setHSL(.28+(p.a%1)*.03,.42,.4+(p.a%.7)*.2));});m.computeBoundingSphere();m.castShadow=false;m.receiveShadow=true;m.userData.noHit=true;m.raycast=()=>{};parent.add(m);});},
   update(t){time.value=t;},
   buildPhotoTrees,setPhotoTrees,photoLeaves:()=>photo.built?[photo.near[2].geometry,photo.mid[2].geometry,photo.hero.geometry]:[],
   photoStats:()=>photo.built?{near:photo.near[0].count,mid:photo.mid[0].count,shadow:photo.shadow[0].count,culled:photo.culled}:null,
