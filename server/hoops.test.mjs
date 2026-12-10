@@ -29,7 +29,7 @@ test('the arc separates ones from twos', () => {
 // One person with the ball, nobody near.
 function alone(seed, x, z) {
   const g = S.create({size: 2, seed, first: 0, players: [{id: 'me', team: 0, human: true}, {team: 0}, {team: 1}, {team: 1}]});
-  assert.ok(until(g, () => g.state.phase === 'live' && g.ball.owner === 'me')); const m = g.byId('me'); m.act = null; Object.assign(m, {x, z, vx: 0, vz: 0}); for (const p of g.players) if (p !== m) Object.assign(p, {x: -7, z: -12.5, vx: 0, vz: 0, act: {k: 'fall', t: 0, d: 9, dx: 0, dz: 0}}); return g;
+  assert.ok(until(g, () => g.state.phase === 'live' && g.ball.owner === 'me')); const m = g.byId('me'); m.act = null; Object.assign(m, {x, z, vx: 0, vz: 0, hold: null}); /* already dribbling */ for (const p of g.players) if (p !== m) Object.assign(p, {x: -7, z: -12.5, vx: 0, vz: 0, act: {k: 'fall', t: 0, d: 9, dx: 0, dz: 0}}); return g;
 }
 function shoot(g, hold) { g.events.length = 0; g.input('me', {shoot: true}); for (let i = 0; i < Math.round(hold * 60); i++) g.step(); g.input('me', {shoot: false}); const seen = []; for (let i = 0; i < 200; i++) { g.step(); seen.push(...g.events.splice(0)); } return seen; }
 const level = seed => { const g = alone(seed, 0, -9); g.byId('me').form = 'level'; return g; };
@@ -113,4 +113,38 @@ test('a string of the same move fools less, tires you and leaves the ball out', 
 test('a move asked for a touch early comes out as the last one ends', () => {
   const g = alone(6, 0, -7), m = g.byId('me'); g.events.length = 0; g.press('me', 'cross'); for (let i = 0; i < 10; i++) g.step(); g.press('me', 'behind'); g.step(); assert.equal(m.act.k, 'cross'); for (let i = 0; i < 14; i++) g.step();
   assert.equal(m.act?.k, 'behind'); assert.equal(m.combo, 2);
+});
+
+// ---- feet, bodies and screens
+const run = (g, n, f) => { const ev = []; for (let i = 0; i < n; i++) { f?.(i); g.step(); ev.push(...g.events.splice(0)); } return ev; };
+test('speed has to be built, turned and stopped: no instant reversals', () => {
+  const g = alone(7, 0, -11), m = g.byId('me'); g.input('me', {mz: 1, turbo: true}); run(g, 6); const early = m.vz; run(g, 40); const top = m.vz; assert.ok(early > 1 && early < 2.2, `${early}`); assert.ok(top > 5, `${top}`);
+  g.input('me', {mz: -1, turbo: true}); let t = 0, planted = false; while (m.vz > -1 && t++ < 90) { g.step(); planted ||= m.plant > 0; } assert.ok(planted); assert.ok(t > 15 && t < 34, `${t} ticks to turn round`);
+  const h = alone(7, -3, -10), q = h.byId('me'); Object.assign(q, {vz: 5.5}); h.input('me', {mx: 1, turbo: true}); run(h, 10); assert.ok(q.vz > 1 && q.vx > 1, 'a turn at a run is an arc');
+});
+test('triple threat, jab, jump stop: the dribble is used once', () => {
+  const g = alone(8, 0, -8), m = g.byId('me'); m.hold = 'triple'; m.holdT = 0; m.pivot = {x: .15, z: -8}; run(g, 20); assert.equal(m.hold, 'triple'); assert.ok(Math.hypot(m.x, m.z + 8) < .01);
+  g.press('me', 'cross'); g.step(); assert.equal(m.act.k, 'jab'); assert.ok(m.fake); run(g, 20); assert.ok(Math.hypot(m.x, m.z + 8) < .12, 'the foot comes back'); assert.equal(m.hold, 'triple');
+  g.input('me', {mz: 1, turbo: true}); run(g, 25); assert.equal(m.hold, null); const z = m.z; assert.ok(z > -7.4);
+  g.input('me', {mz: 1, turbo: true, guard: true}); const ev = run(g, 20); assert.ok(ev.some(e => e.e === 'picked')); assert.equal(m.hold, 'dead'); const at = {x: m.x, z: m.z};
+  g.input('me', {mx: 1}); g.press('me', 'cross'); run(g, 60); assert.ok(Math.hypot(m.x - at.x, m.z - at.z) < .4, 'only a pivot is left'); assert.equal(m.act, null); g.input('me', {shoot: true}); g.step(); assert.equal(m.act.k, 'jumper');
+});
+test('backing a smaller defender down gains ground, and the shot out of it is a hook or a fade', () => {
+  const g = alone(9, 0, -5.4), m = g.byId('me'), d = g.players.find(p => p.team === 1); d.act = null; d.human = true; Object.assign(d, {x: 0, z: -4.6}); m.rate.reb = .8; d.rate.reb = .2;
+  g.input('me', {mz: 1, guard: true}); run(g, 60, () => g.input(d.id, {guard: true})); assert.ok(m.post); assert.ok(m.z > -5.1, `${m.z}`); assert.ok(Math.abs(Math.cos(m.yaw) + 1) < .1, 'back to the ring');
+  g.input('me', {shoot: true}); g.step(); assert.equal(m.act.type, 'hook');
+});
+test('a set body stops a man who runs into it and hardly moves', () => {
+  const g = alone(10, 4, -9), m = g.byId('me'), q = g.players.find(p => p.team === 0 && p !== m), d = g.players.find(p => p.team === 1); for (const p of [q, d]) { p.act = null; p.human = true; } Object.assign(q, {x: 0, z: -7}); Object.assign(d, {x: 1.6, z: -7});
+  const ev = run(g, 45, () => { g.input(q.id, {guard: true}); g.input(d.id, {mx: -1}); g.input('me', {mx: -1, turbo: true}); }); assert.ok(q.set); assert.ok(Math.abs(q.x) < .25, `${q.x}`); assert.ok(d.x > q.x + .6); assert.ok(ev.some(e => e.e === 'screen' && e.id === q.id));
+});
+test('a called screen brings a mate to the defender, and they roll', () => {
+  let set = 0, roll = 0; for (let seed = 1; seed < 9; seed++) { const g = alone(seed, 0, -9.5), m = g.byId('me'), q = g.players.find(p => p.team === 0 && p !== m), d = g.players.find(p => p.team === 1); q.act = d.act = null; Object.assign(q, {x: 4, z: -7}); Object.assign(d, {x: 0, z: -8}); d.human = true; m.hold = null;
+    g.press('me', 'screen'); let was = false; run(g, 200, () => { if (q.set) { was = true; g.input('me', {mx: Math.sign(q.x - m.x) * .5, mz: 1, turbo: true}); } if (was && q.bot.cut) roll++; }); if (was) set++; }
+  assert.ok(set >= 7, `${set} set`); assert.ok(roll > 0);
+});
+test('a man sealed behind a box-out loses the ball to the one in front', () => {
+  let front = 0, n = 0; for (let seed = 1; seed < 30; seed++) { const g = alone(seed, 5, -10), m = g.byId('me'), a = g.players.find(p => p.team === 0 && p !== m), d = g.players.find(p => p.team === 1); for (const p of [a, d]) { p.act = null; p.human = true; } Object.assign(d, {x: 0, z: -3.2}); Object.assign(a, {x: 0, z: -4}); m.hold = null;
+    Object.assign(g.ball, {owner: null, mode: 'loose', x: 0, y: 4.2, z: -3, vx: 0, vy: 0, vz: 0, shot: null}); run(g, 80, () => { g.input(d.id, {guard: true}); g.input(a.id, {mz: 1}); }); if (g.ball.owner) { n++; if (g.ball.owner === d.id) front++; } }
+  assert.ok(n > 20 && front / n > .8, `${front} of ${n}`);
 });

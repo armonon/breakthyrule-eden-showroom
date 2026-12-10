@@ -75,7 +75,7 @@ window.createHoopsGame=function createHoopsGame(host,C,court){
   const sp=hyp(p.vx,p.vz),acf=(p.vx*F.x+p.vz*F.z),acs=(p.vx*L.x+p.vz*L.z);
   // Weight goes into the move: the body leans with its acceleration, deeper on a crossover.
   const lx=acf-(v.lf||0),ls=acs-(v.ls||0);v.lf=lerp(v.lf||0,acf,damp(7,dt));v.ls=lerp(v.ls||0,acs,damp(7,dt));let tl=clamp(lx*.045,-.16,.2),ts=clamp(-ls*.05,-.2,.2),cr=0;
-  if(own&&!a)cr=sp<1?.3:.16;if(p.guard)cr=.5;if(a){if(a.k==='cross'||a.k==='legs'||a.k==='behind'||a.k==='inout')cr=.48;else if(a.k==='size')cr=.8;else if(a.k==='hesi')cr=.5-.62*Math.sin(Math.PI*clamp(a.t/a.d,0,1));else if(a.k==='spin')cr=.3;else if(a.k==='step')cr=.34;else if(a.k==='pump')cr=.3*Math.sin(Math.PI*clamp(a.t/a.d,0,1));else if(a.k==='jumper'&&!a.up)cr=({snap:.36,tall:.72,hitch:.42}[p.form]||.55)*smooth(0,(a.ideal||.56)*.26,a.t);else if(SHOOT.has(a.k)&&!a.up)cr=.3;else if(a.k==='reach')cr=.45;}
+  const held_=own&&p.hold&&(!a||['jab','stop','catch','hop'].includes(a.k));if(own&&!a)cr=sp<1?.3:.16;if(held_)cr=p.hold==='dead'?.24:.42;if(own&&p.post)cr=.68;if(p.set)cr=.34;if(p.box)cr=.62;if(p.guard&&!p.box)cr=.5;if(a?.k==='stop')cr=.85;if(a?.k==='jab'){cr=.55;tl+=.16*Math.sin(Math.PI*clamp(a.t/a.d,0,1));}if(own&&p.post&&!a)tl-=.1;if(a){if(a.k==='cross'||a.k==='legs'||a.k==='behind'||a.k==='inout')cr=.48;else if(a.k==='size')cr=.8;else if(a.k==='hesi')cr=.5-.62*Math.sin(Math.PI*clamp(a.t/a.d,0,1));else if(a.k==='spin')cr=.3;else if(a.k==='step')cr=.34;else if(a.k==='pump')cr=.3*Math.sin(Math.PI*clamp(a.t/a.d,0,1));else if(a.k==='jumper'&&!a.up)cr=({snap:.36,tall:.72,hitch:.42}[p.form]||.55)*smooth(0,(a.ideal||.56)*.26,a.t);else if(SHOOT.has(a.k)&&!a.up)cr=.3;else if(a.k==='reach')cr=.45;}
   // The fake is in the shoulders: they go with the ball first, then come back the other way.
   if(a&&MOVES.has(a.k)&&a.k!=='step'&&a.k!=='spin'){const q=clamp(a.t/a.d,0,1),s=p.hand>0?-1:1,back=HANDLES[a.k].swap?1:-1;ts+=a.k==='size'?.42*Math.sin(q*Math.PI*2)*s:a.k==='hesi'?0:s*back*.2*Math.sin(Math.PI*smooth(0,.5,q))*(q<.5?1:-.6);if(a.k==='hesi')tl-=.1*Math.sin(Math.PI*q);if(a.k==='size')tl+=.16;}
   if(state.phase==='walk'||state.phase==='made')cr*=.4;
@@ -98,7 +98,19 @@ window.createHoopsGame=function createHoopsGame(host,C,court){
   const onBall=(w,from,fingers,weight,pole)=>{from.normalize();fingers.addScaledVector(from,-fingers.dot(from)).normalize();w.p.copy(BP).addScaledVector(from,BALL+.022).addScaledVector(fingers,-.085);set(w,weight,0,from.clone().negate(),fingers,pole);};
   const jumping=y>.05,air=a&&SHOOT.has(a.k);
   if(down){}
-  else if(own&&!a||own&&a?.k==='step'||own&&a?.k==='catch'&&false){
+  else if(held_){
+   // Both hands on it, elbows out: low at the hip while the dribble is alive, up at the chest once it is spent.
+   const q=p.hold==='dead'?.15:.45;onBall(wantR,dir(-.35,-.95,ms<0?q:-.1),dir(.8,0,.45),1,dir(-.35,-1,-.2));onBall(wantL,dir(-.35,.95,ms>0?q:-.1),dir(.8,0,.45),1,dir(-.35,1,-.2));wantL.hz=wantR.hz=50;
+  }else if(own&&p.post&&!a){
+   // Back to the ring: the ball bounces away from him, the other arm is a bar behind.
+   const hy=Math.max(BP.y,.62),keep=BP.y;BP.y=hy;onBall(main,dir(-.12,ms*.25,1),dir(1,-ms*.1,-.3),1,dir(-.5,ms*.8,-.4));BP.y=keep;main.hz=46;at(off,-ms*.46,-.02,1.02);set(off,.9,0,dir(-.9,-ms*.2,0),dir(.3,-ms*.3,-.7),dir(-1,-ms*.7,.25));
+  }else if(!own&&!a&&p.set&&live){
+   // A screen: feet wide, forearms crossed on the chest, and that is all.
+   at(wantR,.1,.25,1.2);set(wantR,1,0,dir(-1,0,0),dir(.1,.75,.6),dir(0,-1,-.5));at(wantL,-.1,.3,1.14);set(wantL,1,0,dir(-1,0,0),dir(.1,-.75,.6),dir(0,1,-.5));
+  }else if(!own&&!a&&p.box&&live){
+   // Sealing him off: arms wide and back, backside low.
+   for(const [w,s] of [[wantR,-1],[wantL,1]]){at(w,s*.62,-.02,1.22);set(w,.95,0,dir(.3,0,-1),dir(.1,s*.4,.9),dir(-.6,s*.5,-.4));}
+  }else if(own&&!a||own&&a?.k==='step'||own&&a?.k==='catch'&&false){
    // Dribble: the hand rides the top of the ball down, lets it go, and is there when it comes back.
    const hy=Math.max(BP.y,.7),far=clamp((hy-BP.y)/.3,0,1);M.copy(BP).setY(hy);const keep=BP.clone();BP.copy(M);onBall(main,dir(-.12,ms*.22,1),dir(1,-ms*.1,-.12-.3*far),1,dir(-.6,ms*.8,-.4));BP.copy(keep);main.hz=46;
    at(off,-ms*.36,.3,1.02);set(off,.72,0,dir(.7,-ms*.5,-.2),dir(.35,ms*.25,.8),dir(-.3,-ms*.9,-.5));
@@ -144,7 +156,7 @@ window.createHoopsGame=function createHoopsGame(host,C,court){
   if(!air||!a.done)v.relAt=undefined;
   solveArm(v.arms.L,wantL.w>0?wantL:null,null,dt);solveArm(v.arms.R,wantR.w>0?wantR:null,null,dt);
   // The ball sits in the palm that is really there: an arm shorter than the plan brings the ball to itself.
-  if(own&&(air&&!a.done||p.hold)){const g=v.arms[H].gap,g2=v.arms[H==='R'?'L':'R'].gap;if(g){tmp3.copy(g);if(a?.k==='jumper'&&g2)tmp3.lerp(g2,.3);if(tmp3.length()>.5)tmp3.setLength(.5);held3.lerp(tmp3,v.arms[H].w>.9?1:.5);}}
+  if(own&&(air&&!a.done||p.hold)){const g=v.arms[H].gap,g2=v.arms[H==='R'?'L':'R'].gap;if(g){tmp3.copy(g);if((a?.k==='jumper'||held_)&&g2)tmp3.lerp(g2,held_?.5:.3);if(tmp3.length()>.5)tmp3.setLength(.5);held3.lerp(tmp3,v.arms[H].w>.9?1:.5);}}
   // Drive the knee on the way up to a lay-up or a dunk.
   const kn=air&&a.k!=='jumper'&&a.up?(a.k==='hook'?.6:1)*smooth(.2,.4,a.t)*(1-smooth(.62,.85,a.t)):0;v.knee+=(kn-v.knee)*damp(16,dt);
   if(v.knee>.02){const o=H==='R'?'L':'R',th=m.byName['upperleg01.'+o]||m.byName['upperleg01.L'],sh=m.byName['lowerleg01.'+o];if(th&&sh){const rq=m.root.quaternion,ax=dir(0,-1,0);Q.setFromAxisAngle(ax,1.15*v.knee);th.getWorldQuaternion(Q2).premultiply(Q);th.parent.getWorldQuaternion(Q3).invert();th.quaternion.copy(Q3.multiply(Q2));th.updateWorldMatrix(false,true);Q.setFromAxisAngle(ax,-1.2*v.knee);sh.getWorldQuaternion(Q2).premultiply(Q);th.getWorldQuaternion(Q3).invert();sh.quaternion.copy(Q3.multiply(Q2));sh.updateWorldMatrix(false,true);}}
@@ -213,6 +225,9 @@ window.createHoopsGame=function createHoopsGame(host,C,court){
    case 'squeak':if(p)snd.squeak(p.x,p.z);break;
    case 'catch':if(p)snd.catch(p.x,p.z);break;
    case 'land':if(p&&Math.random()<.6)snd.squeak(p.x,p.z);break;
+   case 'screen':if(mine||e.on===meId){shake=Math.max(shake,.3);buzz(.6,.3,110);}if(mine)say('GOOD SCREEN','Now roll to the ring');else if(e.on===meId)say('SCREENED','Go round, or trade men');snd.squeak(p.x,p.z);break;
+   case 'screen-call':if(mine)say('SCREEN COMING','Wait for it, then run close past');break;
+   case 'picked':if(mine)say('DRIBBLE SPENT','Pivot, pass or shoot');break;
    case 'bump':if(mine){shake=Math.max(shake,.25);buzz(.5,.3,90);}break;
    case 'move':if(mine&&e.combo>1)combo(e.combo,e.k);if(mine)buzz(0,.25,30);break;
    case 'clear-first':if(mine)say('TAKE IT BACK','Past the arc before you shoot');break;
@@ -241,7 +256,7 @@ window.createHoopsGame=function createHoopsGame(host,C,court){
   <div class="hp-combo"></div><div class="hp-keys"></div>
   <button type="button" class="hp-pause" aria-label="Pause">II</button>
   <div class="hp-touch"><div class="hp-stick"><i></i></div>
-   <button type="button" class="tb shoot" data-t="shoot"><b>SHOOT</b></button><button type="button" class="tb pass" data-t="pass"><b>PASS</b></button><button type="button" class="tb cross" data-t="cross"><b>CROSS</b></button><button type="button" class="tb spin" data-t="spin"><b>SPIN</b></button><button type="button" class="tb step" data-t="step"><b>STEP BACK</b></button></div>
+   <button type="button" class="tb shoot" data-t="shoot"><b>SHOOT</b></button><button type="button" class="tb pass" data-t="pass"><b>PASS</b></button><button type="button" class="tb cross" data-t="cross"><b>CROSS</b></button><button type="button" class="tb spin" data-t="spin"><b>SPIN</b></button><button type="button" class="tb step screen" data-t="screen"><b>SCREEN</b></button></div>
   <div class="hp-sheet" role="dialog" aria-modal="true" aria-label="The Orchard Court"></div>`);ui.id='hoops';ui.hidden=true;document.body.append(ui);
  const dom={s:[...ui.querySelectorAll('.hp-t b')],clock:$('.hp-clock'),target:$('.hp-first'),board:$('.hp-board'),call:$('.hp-call'),say:$('.hp-say'),toasts:$('.hp-toasts'),meter:$('.hp-meter'),band:$('.hp-band'),fill:$('.hp-fill'),verdict:$('.hp-verdict'),combo:$('.hp-combo'),keys:$('.hp-keys'),sheet:$('.hp-sheet'),touch:$('.hp-touch'),stick:$('.hp-stick'),knob:$('.hp-stick i')};
  const pulse=(n,c='on')=>{n.classList.remove(c);void n.offsetWidth;n.classList.add(c);};
@@ -262,11 +277,12 @@ window.createHoopsGame=function createHoopsGame(host,C,court){
  const choice=(name,list,cur)=>`<div class="hp-choice" data-set="${name}" role="group">${list.map(([id,t,s])=>`<button type="button" data-v="${id}" aria-pressed="${String(id)===String(cur)}"><b>${t}</b>${s?`<span>${s}</span>`:''}</button>`).join('')}</div>`;
  const repBar=()=>{const r=rankOf(store.rep),n=nextRank(store.rep),k=n?(store.rep-r[0])/(n[0]-r[0]):1;return `<div class="hp-rep"><div><b>${r[1]}</b><span>${store.rep} rep${n?` · ${n[0]-store.rep} to ${n[1]}`:''}</span></div><i><em style="width:${(k*100).toFixed(1)}%"></em></i></div>`;};
  const badgeList=()=>`<ul class="hp-badges">${Object.entries(BADGES).map(([id,b])=>{const t=tierOf(id),n=store.badges[id]||0,next=b.at[t];return `<li class="tier${t}"><svg viewBox="-12 -13 24 25" aria-hidden="true"><path d="M0-6C-3-9-11-8-10.500 0-10 7-5 11-2 10Q0 9 2 10C5 11 10 7 10.500 0 11-8 3-9 0-6Z"/><path class="st" d="M0-6Q0-10 2.500-12"/></svg><div><b>${b.title}${t?` <em>${TIERS[t]}</em>`:''}</b><span>${b.text} · ${next?`${n} of ${next}`:n}</span></div></li>`;}).join('')}</ul>`;
+ const LOW='Run and tap it: jump stop. Slow, with a defender on you near the ring: back him down, then shoot (a hook; lean away for a fade) or spin. Holding the ball: pivot with the stick.';
  const row=(k,t)=>`<dt>${k}</dt><dd>${t}</dd>`,kb=(...k)=>k.map(q=>`<kbd>${q}</kbd>`).join(' ');
- const handleHelp='Towards the ring: size-up. Across your body: crossover, between the legs when it is more forward, behind the back when it is more backward. To the ball’s side: hesitation, or in and out when it is more forward. Away from the ring: step-back.';
- const keysTable=()=>`<dl class="hp-help">${(padSeen?[[kb('LS')+' '+kb('RT'),'Move, sprint.'],[kb('X'),'Hold to shoot, let go at the right moment. A quick tap is a fake. On defence: steal.'],[kb('RS'),'Flick to dribble. '+handleHelp+' Roll the stick: spin.'],[kb('A'),'Pass, or call for it. Without the ball and against you: sprint and cut him off.'],[kb('Y'),'Jump: block or rebound.'],[kb('LT'),'On defence: stay low in front, hands up.'],[kb('MENU'),'Pause.']]
-  :mobile?[['Left thumb','Move. Push to the edge to sprint.'],['SHOOT','Hold, let go at the right moment. A quick tap is a fake. Near the ring while moving: lay-up, floater or dunk.'],['DRIBBLE','Flick on the button. '+handleHelp+' Draw a curve: spin.'],['On defence','JUMP to block or rebound, STEAL to reach, hold GUARD to stay in front with a hand up.'],['Without the ball','CALL asks for the pass.']]
-  :[[kb('W A S D'),`Move. ${kb('Shift')} sprints.`],[kb('Space'),'Hold, let go at the right moment. A quick tap is a fake. Near the ring while moving: lay-up, floater, or dunk with a sprint.'],[kb('Q'),'Dribble move by the direction you hold. '+handleHelp],[kb('R','F','X','Z'),'Between the legs, spin, hesitation, step-back. Start the next as one ends to chain them.'],[kb('E'),'Pass towards where you are moving. Off the ball: call for it.'],['On defence',`${kb('Space')} jumps, ${kb('E')} reaches for the ball, hold ${kb('C')} to stay low in front with a hand up.`],['Mouse','Left button shoots, right button passes.'],['Gamepad','Plug one in and press a button: this page then lists its controls.']]).map(q=>row(...q)).join('')}</dl>`;
+ const handleHelp='Towards the ring: size-up. Across your body: crossover, between the legs when it is more forward, behind the back when it is more backward. To the ball’s side: hesitation, or in and out when it is more forward. Away from the ring: step-back. Before your first dribble a flick is a jab step.';
+ const keysTable=()=>`<dl class="hp-help">${(padSeen?[[kb('LS')+' '+kb('RT'),'Move, sprint.'],[kb('X'),'Hold to shoot, let go at the right moment. A quick tap is a fake. On defence: steal.'],[kb('RS'),'Flick to dribble. '+handleHelp+' Roll the stick: spin.'],[kb('A'),'Pass, or call for it. Without the ball and against you: sprint and cut him off.'],[kb('Y'),'Jump: block or rebound.'],[kb('LT'),'Low. Run and tap it: jump stop. Slow, with a defender on you near the ring: back him down, then shoot (a hook; lean away for a fade) or spin. Holding the ball: pivot with the stick. Without the ball: set a screen, or box out when a shot is up. On defence: stay in front, hands up.'],[kb('LB'),'Call a mate over for a screen.'],[kb('MENU'),'Pause.']]
+  :mobile?[['Left thumb','Move. Push to the edge to sprint.'],['SHOOT','Hold, let go at the right moment. A quick tap is a fake. Near the ring while moving: lay-up, floater or dunk.'],['DRIBBLE','Flick on the button. '+handleHelp+' Draw a curve: spin. Hold it still to go low: '+LOW],['SCREEN','With the ball: call a mate over. Without it: hold to set one, or to box out when a shot is up.'],['On defence','JUMP to block or rebound, STEAL to reach, hold GUARD to stay in front with a hand up.'],['Without the ball','CALL asks for the pass.']]
+  :[[kb('W A S D'),`Move. ${kb('Shift')} sprints.`],[kb('Space'),'Hold, let go at the right moment. A quick tap is a fake. Near the ring while moving: lay-up, floater, or dunk with a sprint.'],[kb('Q'),'Dribble move by the direction you hold. '+handleHelp],[kb('R','F','X','Z'),'Between the legs, spin, hesitation, step-back. Start the next as one ends to chain them.'],[kb('C'),'Low. '+LOW+' Without the ball: set a screen, or box out when a shot is up.'],[kb('G'),'Call a mate over for a screen.'],[kb('E'),'Pass towards where you are moving. Off the ball: call for it.'],['On defence',`${kb('Space')} jumps, ${kb('E')} reaches for the ball, hold ${kb('C')} to stay low in front with a hand up.`],['Mouse','Left button shoots, right button passes.'],['Gamepad','Plug one in and press a button: this page then lists its controls.']]).map(q=>row(...q)).join('')}</dl>`;
  function sheet(html,cls=''){dom.sheet.className='hp-sheet on '+cls;dom.sheet.innerHTML=`<div class="hp-card">${html}</div>`;ui.classList.add('menu');release();if(!mobile)queueMicrotask(()=>dom.sheet.querySelector('.hp-go')?.focus({preventScroll:true}));}
  function hideSheet(){dom.sheet.className='hp-sheet';dom.sheet.innerHTML='';ui.classList.remove('menu');document.activeElement?.blur?.();}
  const shotTab=()=>`<label>Release</label>${choice('form',Object.entries(FORMS).map(([i,f])=>[i,f.title,f.text]),store.form)}<label>Shot meter</label>${choice('meter',[['on','Shown','Let go when the fill reaches the band.'],['off','Hidden','Watch the body. The window is a little wider.']],store.meter)}<p class="hp-note">A hand in your face, tired legs and drifting feet all make the window smaller.</p>`;
@@ -306,22 +322,22 @@ window.createHoopsGame=function createHoopsGame(host,C,court){
  function onKey(e){if(!playing())return;const down=e.type==='keydown';if(/INPUT|TEXTAREA|SELECT/.test(e.target?.tagName||'')||document.querySelector('dialog[open]'))return;if(e.ctrlKey||e.metaKey||e.altKey)return;if(/^F\d+$/.test(e.code))return;
   const menu=ui.classList.contains('menu');if(menu){if(e.code==='Escape'&&down){e.preventDefault();e.stopImmediatePropagation();if(mode==='play'||mode==='online'){paused=false;hideSheet();}else quit();return;}if(['Tab','Enter','Space'].includes(e.code)){e.stopImmediatePropagation();return;}e.stopImmediatePropagation();return;}
   e.preventDefault();e.stopImmediatePropagation();snd.start();
-  if(down){if(e.repeat)return;keys.add(e.code);switch(e.code){case 'Escape':case 'KeyP':pauseSheet();return;case 'KeyE':press(role()==='def'?'steal':'pass');break;case 'KeyQ':handle(held.sx||0,held.sy||0);break;case 'KeyR':press('legs');break;case 'KeyF':press('spin');break;case 'KeyX':press('hesi');break;case 'KeyZ':press('step');break;}}else keys.delete(e.code);
+  if(down){if(e.repeat)return;keys.add(e.code);switch(e.code){case 'Escape':case 'KeyP':pauseSheet();return;case 'KeyE':press(role()==='def'?'steal':'pass');break;case 'KeyQ':handle(held.sx||0,held.sy||0);break;case 'KeyR':press('legs');break;case 'KeyF':press('spin');break;case 'KeyX':press('hesi');break;case 'KeyZ':press('step');break;case 'KeyG':press('screen');break;}}else keys.delete(e.code);
   axes();}
- function axes(){if(stickId!==null||padHeld.on&&!keys.size)return;let x=0,y=0;for(const k of keys){const m=MOVE[k];if(m){x+=m[0];y+=m[1];}}const l=hyp(x,y)||1;held.sx=x/l;held.sy=y/l;held.turbo=keys.has('ShiftLeft')||keys.has('ShiftRight');held.shoot=keys.has('Space')||keys.has('Mouse0');held.guard=keys.has('KeyC')&&role()==='def';}
+ function axes(){if(stickId!==null||padHeld.on&&!keys.size)return;let x=0,y=0;for(const k of keys){const m=MOVE[k];if(m){x+=m[0];y+=m[1];}}const l=hyp(x,y)||1;held.sx=x/l;held.sy=y/l;held.turbo=keys.has('ShiftLeft')||keys.has('ShiftRight');held.shoot=keys.has('Space')||keys.has('Mouse0');held.guard=keys.has('KeyC');}
  for(const t of ['keydown','keyup'])window.addEventListener(t,onKey,true);
  window.addEventListener('blur',()=>{if(playing())release();});
  ui.addEventListener('contextmenu',e=>e.preventDefault());
  ui.addEventListener('pointerdown',e=>{if(!active())return;snd.start();
   const b=e.target.closest?.('.tb');if(b){e.preventDefault();grab(b,e.pointerId);b.classList.add('on');b.pid=e.pointerId;const t=b.dataset.t,r=role();
-   if(t==='shoot')held.shoot=true;else if(t==='pass')press(r==='def'?'steal':'pass');else if(t==='cross'){if(r==='ball')flick={id:e.pointerId,x:e.clientX,y:e.clientY,path:[[e.clientX,e.clientY]]};else if(r==='def')held.guard=true;}else if(r==='ball')press(t);return;}
+   if(t==='shoot')held.shoot=true;else if(t==='pass')press(r==='def'?'steal':'pass');else if(t==='cross'){if(r==='ball')flick={id:e.pointerId,x:e.clientX,y:e.clientY,path:[[e.clientX,e.clientY]],low:setTimeout(()=>{if(flick&&hyp(flick.path.at(-1)[0]-flick.x,flick.path.at(-1)[1]-flick.y)<16){flick=null;held.guard=true;}},210)};else held.guard=true;}else if(r==='ball')press(t);return;}
   if(e.target.closest?.('button'))return;
   if(e.pointerType==='mouse'){if(e.button===0)keys.add('Mouse0');else if(e.button===2)press(role()==='def'?'steal':'pass');axes();e.preventDefault();return;}
   if(stickId===null&&e.clientX<innerWidth*.55){stickId=e.pointerId;stickAt=[e.clientX,e.clientY];dom.stick.style.left=e.clientX+'px';dom.stick.style.top=e.clientY+'px';dom.stick.classList.add('on');grab(ui,e.pointerId);held.sx=held.sy=0;e.preventDefault();}});
  // Flicks on the dribble button: a tap crosses over, a straight stroke picks the move, a curve spins.
  let flick=null;
  function flickMove(e){if(!flick||e.pointerId!==flick.id)return;flick.path.push([e.clientX,e.clientY]);}
- function flickEnd(e){if(!flick||e.pointerId!==flick.id)return;const P=flick.path,x=e.clientX-flick.x,y=e.clientY-flick.y;flick=null;let bend=0,len=0,was=null;for(let i=1;i<P.length;i++){const dx=P[i][0]-P[i-1][0],dy=P[i][1]-P[i-1][1],l=hyp(dx,dy);if(l<4){P[i]=P[i-1];continue;}len+=l;const a=Math.atan2(dy,dx);if(was!==null)bend+=wrap(a-was);was=a;}
+ function flickEnd(e){if(!flick||e.pointerId!==flick.id)return;const P=flick.path,x=e.clientX-flick.x,y=e.clientY-flick.y;clearTimeout(flick.low);flick=null;let bend=0,len=0,was=null;for(let i=1;i<P.length;i++){const dx=P[i][0]-P[i-1][0],dy=P[i][1]-P[i-1][1],l=hyp(dx,dy);if(l<4){P[i]=P[i-1];continue;}len+=l;const a=Math.atan2(dy,dx);if(was!==null)bend+=wrap(a-was);was=a;}
   if(len>60&&Math.abs(bend)>1.9)press('spin');else if(hyp(x,y)<18)handle(0,0);else handle(x/hyp(x,y),-y/hyp(x,y));}
  ui.addEventListener('pointermove',e=>{flickMove(e);if(e.pointerId!==stickId)return;const R=52;let x=(e.clientX-stickAt[0])/R,y=(e.clientY-stickAt[1])/R,l=hyp(x,y);if(l>1.5){stickAt[0]+=(x-x/l*1.5)*R;stickAt[1]+=(y-y/l*1.5)*R;dom.stick.style.left=stickAt[0]+'px';dom.stick.style.top=stickAt[1]+'px';x=x/l*1.5;y=y/l*1.5;l=1.5;}const k=l>1?1/l:1;held.sx=l<.16?0:x*k;held.sy=l<.16?0:-y*k;held.turbo=l>1.08;dom.stick.classList.toggle('run',held.turbo);dom.knob.style.transform=`translate(${x*k*R*.8}px,${y*k*R*.8}px)`;});
  const up=e=>{flickEnd(e);if(e.pointerId===stickId){stickId=null;held.sx=held.sy=0;held.turbo=false;dom.stick.classList.remove('on','run');dom.knob.style.transform='';}for(const b of ui.querySelectorAll('.tb.on'))if(b.pid===e.pointerId){b.classList.remove('on');if(b.dataset.t==='shoot')held.shoot=false;if(b.dataset.t==='cross')held.guard=false;}if(e.pointerType==='mouse'&&e.button===0&&keys.delete('Mouse0'))axes();};
@@ -329,8 +345,8 @@ window.createHoopsGame=function createHoopsGame(host,C,court){
  function grab(n,id){try{n.setPointerCapture(id);}catch{}}
  let shownRole='';
  function labels(){const r=role();if(r===shownRole)return;shownRole=r;const b=ui.querySelectorAll('.tb'),set=(i,t,on=true)=>{b[i].firstChild.textContent=t;b[i].classList.toggle('off',!on);};ui.dataset.role=r;
-  if(r==='ball'){set(0,'SHOOT');set(1,'PASS');set(2,'DRIBBLE');set(3,'SPIN');set(4,'STEP BACK');}else if(r==='off'){set(0,'JUMP');set(1,'CALL');set(2,'',false);set(3,'',false);set(4,'',false);}else{set(0,'JUMP');set(1,'STEAL');set(2,'GUARD');set(3,'',false);set(4,'',false);}
-  if(!mobile)dom.keys.innerHTML=(r==='ball'?[['Space','shoot'],['E','pass'],['Q','dribble + direction'],['F','spin'],['Z','step back'],['Shift','sprint']]:r==='off'?[['E','call for it'],['Space','jump'],['Shift','sprint']]:[['Space','block'],['E','steal'],['C','guard'],['Shift','sprint']]).map(([k,t])=>`<span><kbd>${k}</kbd>${t}</span>`).join('');}
+  if(r==='ball'){set(0,'SHOOT');set(1,'PASS');set(2,'DRIBBLE');set(3,'SPIN');set(4,'SCREEN');}else if(r==='off'){set(0,'JUMP');set(1,'CALL');set(2,'SCREEN');set(3,'',false);set(4,'',false);}else{set(0,'JUMP');set(1,'STEAL');set(2,'GUARD');set(3,'',false);set(4,'',false);}
+  if(!mobile)dom.keys.innerHTML=(r==='ball'?[['Space','shoot'],['E','pass'],['Q','dribble'],['G','screen'],['C','low'],['Shift','sprint']]:r==='off'?[['E','call for it'],['C','screen / box out'],['Space','jump'],['Shift','sprint']]:[['Space','block'],['E','steal'],['C','guard / box out'],['Shift','sprint']]).map(([k,t])=>`<span><kbd>${k}</kbd>${t}</span>`).join('');}
 
  // ------------------------------------------------------------------ gamepad
  // Left stick moves, right stick handles the ball, the triggers and face buttons do the rest. Polled once a frame, and
@@ -347,7 +363,7 @@ window.createHoopsGame=function createHoopsGame(host,C,court){
   if(hit(9)){pauseSheet();padWas=B;return;}
   const l=hyp(lx,ly),r=role();if(l>.16||padMove){padMove=l>.16;const k=l>1?1/l:1;held.sx=l>.16?lx*k:0;held.sy=l>.16?ly*k:0;}
   padHeld.turbo=B[7];padHeld.guard=B[6];padHeld.shoot=B[2]&&r!=='def'||B[3]&&r!=='ball';padHeld.on=padMove;
-  if(hit(0))press(r==='def'?'steal':'pass');if(hit(2)&&r==='def')press('steal');if(hit(1)&&r==='ball')press('spin');
+  if(hit(0))press(r==='def'?'steal':'pass');if(hit(2)&&r==='def')press('steal');if(hit(1)&&r==='ball')press('spin');if(hit(4)&&r==='ball')press('screen');
   // The right stick: a flick is read a few frames after it leaves the middle, so a roll can become a spin instead.
   const m=hyp(rx,ry),now=performance.now();if(m<.35)rs=null;else if(m>.6){const a=Math.atan2(ry,rx);if(!rs)rs={t:now,a,turn:0,done:false};else{rs.turn+=wrap(a-rs.a);rs.a=a;}
    if(!rs.done){if(Math.abs(rs.turn)>1.75){rs.done=true;if(r==='ball')press('spin');}else if(now-rs.t>(Math.abs(rs.turn)>.5?190:60)){rs.done=true;handle(rx/m,ry/m);}}}
@@ -413,7 +429,7 @@ window.createHoopsGame=function createHoopsGame(host,C,court){
   const mix=(a,b,k)=>a+(b-a)*k;
   function show(s,n,k){
    const [phase,t,s0,s1,off,clr,clk,handler,winner]=s.s;Object.assign(state,{phase,t,offense:off,cleared:!!clr,clock:clk,handler,winner,tick:s.n});state.score[0]=s0;state.score[1]=s1;
-   players.forEach((p,i)=>{const a=s.p[i],b=n.p[i];if(!a)return;const jump=hyp(a[0]-b[0],a[2]-b[2])>1.5?1:k;p.x=mix(a[0],b[0],jump);p.y=mix(a[1],b[1],jump);p.z=mix(a[2],b[2],jump);p.yaw=wrap(a[3]+wrap(b[3]-a[3])*k);p.vx=a[4];p.vz=a[5];p.hand=a[6];p.stam=a[7];p.guard=!!a[8];p.hands=a[9];p.call=a[10]?.5:0;p.bot.assign=a[11];
+   players.forEach((p,i)=>{const a=s.p[i],b=n.p[i];if(!a)return;const jump=hyp(a[0]-b[0],a[2]-b[2])>1.5?1:k;p.x=mix(a[0],b[0],jump);p.y=mix(a[1],b[1],jump);p.z=mix(a[2],b[2],jump);p.yaw=wrap(a[3]+wrap(b[3]-a[3])*k);p.vx=a[4];p.vz=a[5];p.hand=a[6];p.stam=a[7];p.guard=!!(a[8]&1);p.hold=a[8]&4?'dead':a[8]&2?'triple':null;p.post=!!(a[8]&8);p.set=!!(a[8]&16);p.box=!!(a[8]&32);p.hands=a[9];p.call=a[10]?.5:0;p.bot.assign=a[11];
     const q=a[12],w=b[12];if(!q)p.act=null;else{const same=p.act&&p.act.k===q[0]&&p.act.t<=q[1]+.35;if(!same)p.act={k:q[0],d:q[2]};p.act.t=w&&w[0]===q[0]&&w[1]>=q[1]?mix(q[1],w[1],k):q[1];p.act.up=!!(q[3]&1);p.act.done=!!(q[3]&2);p.act.win=q[4];p.act.ideal=q[5];p.act.type=q[6]||null;}});
    const a=s.b,b=n.b,far=Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2])>2.2;const kk=far?0:k;ball.x=mix(a[0],b[0],kk);ball.y=mix(a[1],b[1],kk);ball.z=mix(a[2],b[2],kk);ball.mode=a[6];ball.owner=a[7];ball.pass=a[8]?{to:a[8]}:null;
    // You, as of now: the newest snapshot carried on a little.
