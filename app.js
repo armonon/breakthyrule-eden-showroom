@@ -306,7 +306,7 @@ photoreal=window.edenPhotorealGarden=createEdenPhotoreal(T,{renderer,scene,camer
 // Lens flare and god rays from the sky's sun; glare from the night district's lanterns while it is on screen.
 post.setLights({sky:garden.sky,lamps:()=>garden.nightBuilt()&&garden.district.root.visible?garden.district.lamps:null,air:()=>garden.altar?.group.visible?garden.altar.air:null});
 // Dust by day, fireflies and lantern light cones at night (eden-atmosphere.js); off on Low.
-atmosphere=window.createEdenAtmosphere?.(T,scene,camera,{getNight:()=>post.night(),getLamps:()=>garden.nightBuilt()&&garden.district.root.visible?garden.district.lamps:null,isGarden:p=>p.z>-21&&!pockets?.inside(p),reduced})||null;
+atmosphere=window.createEdenAtmosphere?.(T,scene,camera,{getNight:()=>post.night(),getLamps:()=>garden.nightBuilt()&&garden.district.root.visible?garden.district.lamps:null,isGarden:p=>p.z>-21&&!pockets?.inside(p),calm:()=>!!hoops?.playing(),reduced})||null;
 atmosphere?.set({dust:GRAPHICS[graphics].air,fireflies:GRAPHICS[graphics].air,cones:GRAPHICS[graphics].air,life:GRAPHICS[graphics].air});
 // Koi in the garden pond (eden-koi.js): one instanced draw, shaded and swimming in the shader.
 const koi=window.createEdenKoi?.(T,garden.pond?.water,{mobile:mobileDevice})||null;

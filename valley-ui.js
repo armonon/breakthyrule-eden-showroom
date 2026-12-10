@@ -47,7 +47,7 @@ window.createValleyUi=function(game){
   P('Moving',touch?'One finger drags the land, or uses the power you chose. Two fingers always move, turn and zoom. Hold a person to lift them; tap them to read about them.':'Drag the land to move, right-drag to turn, wheel to zoom, or W A S D, Q and E. Press on a person to lift them. Keys 1 to 9 choose powers, Escape returns to the hand, Space pauses, F changes speed, H goes home.');b.append(t);}
 
  // ---------------------------------------------------------------- what just happened
- const notes=$('#notes');function toast(text,tone=''){if([...notes.children].some(n=>n.textContent===text))return;const n=el('p',tone,text);notes.append(n);while(notes.children.length>(innerWidth<700?2:4))notes.firstChild.remove();setTimeout(()=>{n.classList.add('gone');setTimeout(()=>n.remove(),600);},tone==='big'?8500:5200);}
+ const notes=$('#notes');function toast(text,tone=''){if([...notes.children].some(n=>n.textContent===text))return;const n=el('p',tone,text);notes.append(n);while(notes.children.length>(innerWidth<700?2:3))notes.firstChild.remove();setTimeout(()=>{n.classList.add('gone');setTimeout(()=>n.remove(),600);},tone==='big'?8500:5200);}
  const marks=$('#marks'),floats=[];function float(x,z,text,cls=''){if(floats.length>14)return;const n=el('span','float '+cls,text);marks.append(n);floats.push({n,x,y:Math.max(0,window.ValleyLand.height(x,z))+2.2,z,t:0});}
 
  // ---------------------------------------------------------------- prayers

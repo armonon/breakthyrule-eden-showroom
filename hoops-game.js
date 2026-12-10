@@ -214,7 +214,7 @@ window.createHoopsGame=function createHoopsGame(host,C,court){
 
  // ================================================================== screen
  const ui=el('div','',`
-  <div class="hp-board" aria-live="polite"><div class="hp-t t0"><span>${TEAMS[0].name}</span><b>0</b></div><div class="hp-mid"><i class="hp-clock">18</i><small>TO 11</small></div><div class="hp-t t1"><b>0</b><span>${TEAMS[1].name}</span></div></div>
+  <div class="hp-board" aria-live="polite"><div class="hp-t t0"><span>${TEAMS[0].name}</span><b>0</b></div><div class="hp-mid"><small>SHOT</small><i class="hp-clock">18</i></div><div class="hp-t t1"><b>0</b><span>${TEAMS[1].name}</span></div><em class="hp-first">FIRST TO 11</em></div>
   <div class="hp-call"></div><div class="hp-say"><b></b><span></span></div><div class="hp-toasts"></div>
   <div class="hp-meter"><div class="hp-tube"><i class="hp-band"></i><i class="hp-fill"></i><i class="hp-mark"></i></div></div><div class="hp-verdict"><b></b><span></span></div>
   <div class="hp-combo"></div><div class="hp-keys"></div>
@@ -222,7 +222,7 @@ window.createHoopsGame=function createHoopsGame(host,C,court){
   <div class="hp-touch"><div class="hp-stick"><i></i></div>
    <button type="button" class="tb shoot" data-t="shoot"><b>SHOOT</b></button><button type="button" class="tb pass" data-t="pass"><b>PASS</b></button><button type="button" class="tb cross" data-t="cross"><b>CROSS</b></button><button type="button" class="tb spin" data-t="spin"><b>SPIN</b></button><button type="button" class="tb step" data-t="step"><b>STEP BACK</b></button></div>
   <div class="hp-sheet" role="dialog" aria-modal="true" aria-label="The Orchard Court"></div>`);ui.id='hoops';ui.hidden=true;document.body.append(ui);
- const dom={s:[...ui.querySelectorAll('.hp-t b')],clock:$('.hp-clock'),target:$('.hp-mid small'),board:$('.hp-board'),call:$('.hp-call'),say:$('.hp-say'),toasts:$('.hp-toasts'),meter:$('.hp-meter'),band:$('.hp-band'),fill:$('.hp-fill'),verdict:$('.hp-verdict'),combo:$('.hp-combo'),keys:$('.hp-keys'),sheet:$('.hp-sheet'),touch:$('.hp-touch'),stick:$('.hp-stick'),knob:$('.hp-stick i')};
+ const dom={s:[...ui.querySelectorAll('.hp-t b')],clock:$('.hp-clock'),target:$('.hp-first'),board:$('.hp-board'),call:$('.hp-call'),say:$('.hp-say'),toasts:$('.hp-toasts'),meter:$('.hp-meter'),band:$('.hp-band'),fill:$('.hp-fill'),verdict:$('.hp-verdict'),combo:$('.hp-combo'),keys:$('.hp-keys'),sheet:$('.hp-sheet'),touch:$('.hp-touch'),stick:$('.hp-stick'),knob:$('.hp-stick i')};
  const pulse=(n,c='on')=>{n.classList.remove(c);void n.offsetWidth;n.classList.add(c);};
  function say(a,b){dom.say.children[0].textContent=a;dom.say.children[1].textContent=b||'';pulse(dom.say);}
  function callout(html,team,sub){dom.call.innerHTML=html+(sub?`<small>${sub}</small>`:'');dom.call.style.setProperty('--team',TEAMS[team].color);pulse(dom.call);}
@@ -231,7 +231,7 @@ window.createHoopsGame=function createHoopsGame(host,C,court){
  const TAG={sweet:['SWEET','sweet'],good:['GOOD','good'],early:['EARLY','bad'],late:['LATE','bad']};
  function verdict(e){const [t,c]=TAG[e.tag]||TAG.good;let word=t;if(e.tag==='good'&&Math.abs(e.err)>e.win)word=e.err<0?'SLIGHTLY EARLY':'SLIGHTLY LATE';dom.verdict.className='hp-verdict '+c;dom.verdict.children[0].textContent=word;dom.verdict.children[1].textContent=e.c>.7?'smothered':e.c>.35?'contested':e.c>.12?'lightly guarded':'wide open';pulse(dom.verdict);}
  let shownScore='',shownClock='';
- function board(flash){const s=sess.state,key=s.score.join()+s.target;if(key!==shownScore){shownScore=key;dom.s[0].textContent=s.score[0];dom.s[1].textContent=s.score[1];dom.target.textContent='TO '+s.target;if(flash)pulse(dom.board,'hit');}dom.board.dataset.ball=s.offense;const c=s.phase==='live'?String(Math.max(0,Math.ceil(s.clock))):'·';if(c!==shownClock){shownClock=c;dom.clock.textContent=c;dom.clock.classList.toggle('low',+c<=5&&c!=='·');}}
+ function board(flash){const s=sess.state,key=s.score.join()+s.target;if(key!==shownScore){shownScore=key;dom.s[0].textContent=s.score[0];dom.s[1].textContent=s.score[1];dom.target.textContent='FIRST TO '+s.target;if(flash)pulse(dom.board,'hit');}dom.board.dataset.ball=s.offense;const c=s.phase==='live'?String(Math.max(0,Math.ceil(s.clock))):'·';if(c!==shownClock){shownClock=c;dom.clock.textContent=c;dom.clock.classList.toggle('low',+c<=5&&c!=='·');}}
 
  // ------------------------------------------------------------------ the sheet: before, during and after
  const choice=(name,list,cur)=>`<div class="hp-choice" data-set="${name}" role="group">${list.map(([id,t,s])=>`<button type="button" data-v="${id}" aria-pressed="${String(id)===String(cur)}"><b>${t}</b>${s?`<span>${s}</span>`:''}</button>`).join('')}</div>`;
