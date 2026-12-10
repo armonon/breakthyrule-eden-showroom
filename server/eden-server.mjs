@@ -23,6 +23,7 @@ import {createOpenWorldService} from './open-world.mjs';
 import {createRuins} from './ruins.mjs';
 import {createHoops} from './hoops.mjs';
 import {createOpenWorldForts} from './open-world-fort.mjs';
+import {createValleyMind} from './valley-mind.mjs';
 import {normalizeCharacter} from './character.mjs';
 import {createHandler as createLabHandler, labFromEnv} from './lab/api.mjs';
 
@@ -434,6 +435,9 @@ function readRaw(req, limit = 5 * 1024 * 1024) {
   });
 }
 
+// Thy Valley: optional minds for the villagers, from the language model on this computer (server/valley-mind.mjs).
+const valleyMind = createValleyMind();
+
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://local');
   try {
@@ -457,6 +461,11 @@ const server = http.createServer(async (req, res) => {
       }
       const result=expedition.command(body,{user,ip:clientIp(req)});
       return send(res,200,JSON.stringify(result),{'Content-Type':'application/json'});
+    }
+    if(url.pathname.startsWith('/api/valley/')) {
+      if(!sameOrigin(req)) throw new HttpError(403,'Cross-site request refused.');
+      if(await valleyMind.handle(req,res,url,{readBody,send,ip:clientIp(req)})) return;
+      throw new HttpError(404,'Not found.');
     }
     if(url.pathname.startsWith('/api/open-world/')) {
       if(req.method!=='GET' && !sameOrigin(req)) throw new HttpError(403,'Cross-site request refused.');

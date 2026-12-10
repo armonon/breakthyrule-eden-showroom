@@ -5,12 +5,12 @@
 // createValleyView(THREE, {scene, renderer, mobile}) -> {update(sim, t, dt, focus, distance), ground, mark(...), cursor, ...}
 (function(root){
  const L=root.ValleyLand;
- root.createValleyView=function(T,{scene,renderer,mobile=false}){
+ root.createValleyView=function(T,{scene,renderer,camera=null,mobile=false}){
   const tex=(url,size=1)=>{const t=new T.TextureLoader().load(url);t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=T.SRGBColorSpace;t.anisotropy=mobile?2:8;return t;};
   const SPAN=150,time={value:0},clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),mix=(a,b,t)=>a+(b-a)*t;
 
   // ------------------------------------------------------------------ the ground
-  const SEG=mobile?190:280,geo=new T.PlaneGeometry(SPAN*2,SPAN*2,SEG,SEG).rotateX(-Math.PI/2),p=geo.attributes.position,nor=geo.attributes.normal;
+  const SEG=mobile?170:236,geo=new T.PlaneGeometry(SPAN*2,SPAN*2,SEG,SEG).rotateX(-Math.PI/2),p=geo.attributes.position,nor=geo.attributes.normal;
   // finer squares near the middle, wider ones in the hills
   const spread=u=>{const s=Math.sign(u),a=Math.abs(u);return s*(a*.62+a*a*a*.38)*SPAN;};
   for(let i=0;i<p.count;i++){const x=spread(p.getX(i)/SPAN),z=spread(p.getZ(i)/SPAN);p.setXYZ(i,x,L.height(x,z),z);const e=.6,dx=L.height(x+e,z)-L.height(x-e,z),dz=L.height(x,z+e)-L.height(x,z-e),n=new T.Vector3(-dx,2*e,-dz).normalize();nor.setXYZ(i,n.x,n.y,n.z);}
@@ -114,7 +114,7 @@
 
   // ------------------------------------------------------------------ trees, rocks, grass
   const wind=mat=>{mat.onBeforeCompile=sh=>{sh.uniforms.uT=time;sh.vertexShader='uniform float uT;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n{vec2 r=instanceMatrix[3].xz;float b=sin(uT*.9+r.x*.13+r.y*.17)*.5+sin(uT*2.3+r.x)*.15;transformed.x+=b*.022*max(position.y,0.);transformed.z+=b*.014*max(position.y,0.);transformed.xz+=sin(uT*3.1+position.yx*3.)*.018;}');sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_begin>','vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;');};return mat;};
-  const trees={parts:[],cap:200,kinds:0,dirty:true,list:[]},dummy=new T.Object3D(),colour=new T.Color();
+  const trees={parts:[],cap:200,kinds:0,dirty:true,list:[],at:new T.Vector3(1e9,0,0),near:new Map()},dummy=new T.Object3D(),colour=new T.Color();
   // Merge one tree into trunk and leaves; keep a share of the leaves and enlarge them, for a tree that is light to draw.
   function slim(mesh,share,grow,most=1e9){const g=mesh.geometry.index?mesh.geometry.toNonIndexed():mesh.geometry.clone(),P=g.attributes.position,V=new T.Vector3(),tri=P.count/3;let least=0;if(tri>most){const a=[],A=new T.Vector3(),B=new T.Vector3(),C=new T.Vector3();for(let t=0;t<tri;t++){A.fromBufferAttribute(P,t*3);B.fromBufferAttribute(P,t*3+1).sub(A);C.fromBufferAttribute(P,t*3+2).sub(A);a.push(B.cross(C).length());}least=[...a].sort((x,y)=>y-x)[most];slim.area=a;}const pos=[],nn=[],uv=[],src=mesh.matrixWorld,nm=new T.Matrix3().getNormalMatrix(src),N=g.attributes.normal,UVs=g.attributes.uv,quad=share<1?2:1;
    for(let t=0;t+quad<=tri;t+=quad){if(share<1&&L.hash(t,17)>share)continue;const c=new T.Vector3(),vs=[];for(let k=0;k<quad*3;k++){const v=new T.Vector3().fromBufferAttribute(P,t*3+k).applyMatrix4(src);vs.push(v);c.add(v);}c.multiplyScalar(1/vs.length);
@@ -125,42 +125,50 @@
   const ready=(async()=>{
    try{const gl=await loader.loadAsync('/assets/look-pilot/trees.glb');gl.scene.updateMatrixWorld(true);
     for(const name of mobile?['oak_a','ash_a']:['oak_a','oak_b','ash_a']){const node=gl.scene.getObjectByName(name);if(!node)continue;const box=new T.Box3().setFromObject(node),h=box.max.y-box.min.y,meshes=[];node.traverse(o=>{if(o.isMesh)meshes.push(o);});const kind={meshes:[]};
-     for(const m of meshes){const leaf=/leav/i.test(m.name)||m.material.alphaTest>0||m.material.transparent,g=slim(m,leaf?(mobile?.13:.32):1,leaf?(mobile?2.5:1.62):1,leaf?1e9:mobile?700:2400);g.translate(0,-box.min.y,0);g.scale(5.6/h,5.6/h,5.6/h);
-      if(leaf){const N=g.attributes.normal,P=g.attributes.position;for(let i=0;i<N.count;i++){const v=new T.Vector3(P.getX(i),(P.getY(i)-3.2)*1.1,P.getZ(i)).normalize();N.setXYZ(i,v.x,v.y*.7+.35,v.z);}}
-      const mat=leaf?new T.MeshLambertMaterial({map:m.material.map,alphaTest:.4,side:T.DoubleSide,color:'#c3cf96'}):new T.MeshLambertMaterial({map:m.material.map,color:'#b9a78e'});if(leaf)mat.emissive=new T.Color('#1b2410');wind(mat);
-      const inst=new T.InstancedMesh(g,mat,trees.cap);inst.count=0;inst.castShadow=true;inst.receiveShadow=!leaf;inst.frustumCulled=false;inst.name='Valley tree '+m.name;inst.userData.leaf=leaf;if(leaf)for(let i=0;i<trees.cap;i++)inst.setColorAt(i,colour.set('#fff'));scene.add(inst);kind.meshes.push(inst);}
+     // Each tree kind at three weights (close, middle, far); the far one also casts every shadow, unseen itself.
+     const LEVELS=mobile?[[.13,2.5,700],[.06,3.6,260],[.03,5,110]]:[[.32,1.62,2400],[.11,2.65,520],[.04,4.3,130]];
+     for(const m of meshes){const leaf=/leav/i.test(m.name)||m.material.alphaTest>0||m.material.transparent;
+      const mat=leaf?new T.MeshLambertMaterial({map:m.material.map,alphaTest:.4,side:T.DoubleSide,color:'#c3cf96'}):new T.MeshLambertMaterial({map:m.material.map,color:'#b9a78e'});if(leaf)mat.emissive=new T.Color('#1b2410');wind(mat);const unseen=mat.clone();unseen.colorWrite=unseen.depthWrite=false;
+      LEVELS.forEach(([share,grow,most],level)=>{const g=slim(m,leaf?share:1,leaf?grow:1,leaf?1e9:most);g.translate(0,-box.min.y,0);g.scale(5.6/h,5.6/h,5.6/h);
+       if(leaf){const N=g.attributes.normal,P=g.attributes.position;for(let i=0;i<N.count;i++){const v=new T.Vector3(P.getX(i),(P.getY(i)-3.2)*1.1,P.getZ(i)).normalize();N.setXYZ(i,v.x,v.y*.7+.35,v.z);}}
+       for(const caster of level===2?[false,true]:[false]){const inst=new T.InstancedMesh(g,caster?unseen:mat,trees.cap);inst.count=0;inst.castShadow=caster;inst.receiveShadow=!leaf&&!caster;inst.frustumCulled=false;inst.name='Valley tree '+m.name+(caster?' shadow':' '+level);inst.userData={leaf,level:caster?3:level};if(leaf&&!caster)for(let i=0;i<trees.cap;i++)inst.setColorAt(i,colour.set('#fff'));scene.add(inst);kind.meshes.push(inst);}});}
      trees.parts.push(kind);}
     trees.kinds=trees.parts.length;trees.dirty=true;}catch(e){console.warn('Trees did not load:',e.message);}
    {const spots=[];for(let i=0;i<900&&spots.length<(mobile?30:64);i++){const a=L.hash(i,31)*6.283,r=24+L.hash(i,32)*62,x=Math.cos(a)*r,z=Math.sin(a)*r,h=L.height(x,z);if(h<-.4||h>30||Math.hypot(x-4,z-12)<34||Math.hypot(x,z+29)<17||Math.hypot(x-L.QUIET.x,z-L.QUIET.z)<9)continue;if(!(h<.9||h>5||L.hash(i,33)<.2))continue;spots.push([x,z,.35+L.hash(i,34)**2*(h>5?1.7:.6),L.hash(i,35)*6.28]);}
     for(let i=0;i<9;i++){const a=i/9*3.4+3.0;spots.push([L.QUARRY.x+Math.cos(a)*(5.4+i%3),L.QUARRY.z+Math.sin(a)*(4.6+i%2),.8+L.hash(i,4)*.9,i*2.1]);}
     // boulders: a ball pushed in along a few flat planes, so the faces read as broken stone
-    const map=U.uCliff.value;for(let v=0;v<3;v++){const g=new T.IcosahedronGeometry(1,mobile?3:5),P=g.attributes.position,planes=Array.from({length:11},(_,i)=>new T.Vector3(L.hash(i,v+70)-.5,L.hash(i,v+80)-.4,L.hash(i,v+90)-.5).normalize()),q=new T.Vector3(),uv=g.attributes.uv;for(let i=0;i<P.count;i++){q.fromBufferAttribute(P,i);let r=1;planes.forEach((n,k)=>{const d=q.dot(n);if(d>.1)r=Math.min(r,(.58+.22*L.hash(k,v+60))/d);});r*=1+.07*(L.noise(q.x*4+v*9,q.y*4+q.z*3)-.5);q.multiplyScalar(r);P.setXYZ(i,q.x*1.15,q.y*.8,q.z);uv.setXY(i,(q.x+q.z*.6)*.4,(q.y+q.z*.35)*.45);}g.computeVertexNormals();
+    const map=U.uCliff.value;for(let v=0;v<3;v++){const g=new T.IcosahedronGeometry(1,mobile?2:3),P=g.attributes.position,planes=Array.from({length:11},(_,i)=>new T.Vector3(L.hash(i,v+70)-.5,L.hash(i,v+80)-.4,L.hash(i,v+90)-.5).normalize()),q=new T.Vector3(),uv=g.attributes.uv;for(let i=0;i<P.count;i++){q.fromBufferAttribute(P,i);let r=1;planes.forEach((n,k)=>{const d=q.dot(n);if(d>.1)r=Math.min(r,(.58+.22*L.hash(k,v+60))/d);});r*=1+.07*(L.noise(q.x*4+v*9,q.y*4+q.z*3)-.5);q.multiplyScalar(r);P.setXYZ(i,q.x*1.15,q.y*.8,q.z);uv.setXY(i,(q.x+q.z*.6)*.4,(q.y+q.z*.35)*.45);}g.computeVertexNormals();
      const mine=spots.filter((_,i)=>i%3===v),m=new T.InstancedMesh(g,new T.MeshStandardMaterial({map,color:'#cfc8ba',roughness:.95}),mine.length);mine.forEach(([x,z,size,turn],i)=>{dummy.position.set(x,L.height(x,z)+size*.12,z);dummy.rotation.set((turn%1-.5)*.5,turn,(turn*3%1-.5)*.4);dummy.scale.setScalar(size);dummy.updateMatrix();m.setMatrixAt(i,dummy.matrix);});m.castShadow=m.receiveShadow=true;m.name='Valley rocks';scene.add(m);}}
   })();
   const scaleOf=new Map();
   function plant(sim,dt){
    const list=sim.state.trees;let live=false;if(!trees.kinds)return;
    for(let i=0;i<list.length;i++){const t=list[i];let s=scaleOf.get(t);const want=t.burn>0?t.s:Math.max(.1,t.grow)*t.s;if(s===undefined){s={v:want,fall:0,tint:1};scaleOf.set(t,s);live=true;}if(Math.abs(s.v-want)>.004){s.v+=(want-s.v)*Math.min(1,dt*(want<s.v?2.4:1.8));live=true;}const tint=t.burn>0?.18:1;if(Math.abs(s.tint-tint)>.01){s.tint+=(tint-s.tint)*Math.min(1,dt*2);live=true;}}
-   if(!live&&trees.n===list.length&&!trees.dirty)return;trees.dirty=false;trees.n=list.length;const n=trees.parts.map(()=>0);
-   list.forEach((t,i)=>{const k=Math.floor(t.k*997)%trees.kinds,s=scaleOf.get(t),j=n[k]++;if(j>=trees.cap)return;dummy.position.set(t.x,L.height(t.x,t.z)-.12,t.z);dummy.rotation.set(0,t.k*40,0);dummy.scale.set(s.v,s.v*(.9+.25*((t.k*7)%1)),s.v);dummy.updateMatrix();const q=Math.hypot(t.x-L.QUIET.x,t.z-L.QUIET.z),dead=clamp((U.uQuiet.value.z+6-q)/8,0,1);
-    for(const m of trees.parts[k].meshes){m.setMatrixAt(j,dummy.matrix);if(m.userData.leaf){const v=(t.k*13)%1;colour.setRGB(.82+v*.4,.86+v*.16,.62+v*.2).multiplyScalar(s.tint);if(dead)colour.lerp(new T.Color(.42,.43,.46),dead*.8);m.setColorAt(j,colour);}}});
-   trees.parts.forEach((q,k)=>{for(const m of q.meshes){m.count=Math.min(trees.cap,n[k]);m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;}});
+   const eye=camera?.position,moved=eye&&trees.at.distanceToSquared(eye)>6;
+   if(!live&&!moved&&trees.n===list.length&&!trees.dirty)return;trees.dirty=false;trees.n=list.length;if(eye)trees.at.copy(eye);const n=trees.parts.map(()=>[0,0,0,0]),A=mobile?20:30,B=mobile?46:64;
+   list.forEach(t=>{const k=Math.floor(t.k*997)%trees.kinds,s=scaleOf.get(t),y=L.height(t.x,t.z)-.12;if(n[k][3]>=trees.cap)return;dummy.position.set(t.x,y,t.z);dummy.rotation.set(0,t.k*40,0);dummy.scale.set(s.v,s.v*(.9+.25*((t.k*7)%1)),s.v);dummy.updateMatrix();const q=Math.hypot(t.x-L.QUIET.x,t.z-L.QUIET.z),dead=clamp((U.uQuiet.value.z+6-q)/8,0,1);
+    const d=eye?Math.hypot(t.x-eye.x,y+3-eye.y,t.z-eye.z):0,was=s.level??1,level=d<A+(was===0?3:0)?0:d<B+(was<2?5:0)?1:2;s.level=level;const j=n[k][level]++,c=n[k][3]++;
+    for(const m of trees.parts[k].meshes){const l=m.userData.level;if(l===3){m.setMatrixAt(c,dummy.matrix);continue;}if(l!==level)continue;m.setMatrixAt(j,dummy.matrix);if(m.userData.leaf){const v=(t.k*13)%1;colour.setRGB(.82+v*.4,.86+v*.16,.62+v*.2).multiplyScalar(s.tint);if(dead)colour.lerp(new T.Color(.42,.43,.46),dead*.8);m.setColorAt(j,colour);}}});
+   trees.parts.forEach((q,k)=>{for(const m of q.meshes){m.count=n[k][m.userData.level];m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;}});
   }
   // Grass: small tufts over the meadows, and flowers where nobody walks.
+  const spots=[];
   const tufts=(()=>{const N=mobile?5000:24000,pos=[],col=[];for(let b=0;b<9;b++){const a=b*2.4,x=Math.cos(a)*(.04+.02*b),z=Math.sin(a)*(.04+.02*b),lx=Math.cos(a*1.9)*.13,lz=Math.sin(a*1.9)*.13,h=.17+.13*((b*37)%5)/5,w=.013,px=-Math.sin(a)*w,pz=Math.cos(a)*w;pos.push(x-px,0,z-pz,x+px,0,z+pz,x+lx,h,z+lz);col.push(.5,.52,.34,.5,.52,.34,1,1,.78);}
    const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));const nn=new Float32Array(pos.length);for(let i=1;i<nn.length;i+=3)nn[i]=1;g.setAttribute('normal',new T.BufferAttribute(nn,3));
-   const mat=wind(new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})),m=new T.InstancedMesh(g,mat,N);let k=0;for(let i=0;i<N*4&&k<N;i++){const a=L.hash(i,61)*6.283,r=Math.sqrt(L.hash(i,62))*58,x=Math.cos(a)*r+2,z=Math.sin(a)*r,h=L.height(x,z);if(h<.75||h>9||Math.hypot(x-L.HEARTH.x,z-L.HEARTH.z)<7||Math.hypot(x-L.TEMPLE.x,z-L.TEMPLE.z)<12.5||L.PLOTS.farm.some(f=>Math.abs(f[0]-x)<4.6&&Math.abs(f[1]-z)<3.8)||L.PLOTS.hut.some(f=>Math.hypot(f[0]-x,f[1]-z)<3)||Math.hypot(x-L.SHRINE.x,z-L.SHRINE.z)<4.5||Math.hypot(x-L.QUIET.x,z-L.QUIET.z)<16)continue;if(L.noise(x*.2,z*.2)<.35)continue;
-     dummy.position.set(x,h-.02,z);dummy.rotation.set(0,L.hash(i,63)*6,0);const s=.8+L.hash(i,64)*.9;dummy.scale.set(s*1.5,s,s*1.5);dummy.updateMatrix();m.setMatrixAt(k,dummy.matrix);const f=L.hash(i,65);if(f>.985)colour.setRGB(.95,.88,.5);else colour.setRGB(.24+f*.2,.34+f*.12,.08+f*.05);m.setColorAt(k++,colour);}
-   m.count=k;m.receiveShadow=true;m.name='Valley grass';m.frustumCulled=false;scene.add(m);return m;})();
+   const mat=wind(new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})),m=new T.InstancedMesh(g,mat,N);let k=0;for(let i=0;i<N*4&&k<N;i++){const a=L.hash(i,61)*6.283,r=Math.sqrt(L.hash(i,62))*58,x=Math.cos(a)*r+2,z=Math.sin(a)*r,h=L.height(x,z);if(h<.75||h>9||Math.hypot(x-L.HEARTH.x,z-L.HEARTH.z)<7||Math.hypot(x-L.TEMPLE.x,z-L.TEMPLE.z)<12.5||Math.hypot(x-L.SHRINE.x,z-L.SHRINE.z)<4.5||Math.hypot(x-L.QUIET.x,z-L.QUIET.z)<16)continue;if(L.noise(x*.2,z*.2)<.35)continue;
+     dummy.position.set(x,h-.02,z);dummy.rotation.set(0,L.hash(i,63)*6,0);const s=.8+L.hash(i,64)*.9;dummy.scale.set(s*1.5,s,s*1.5);dummy.updateMatrix();m.setMatrixAt(k,dummy.matrix);spots.push(x,z);const f=L.hash(i,65);if(f>.985)colour.setRGB(.95,.88,.5);else colour.setRGB(.24+f*.2,.34+f*.12,.08+f*.05);m.setColorAt(k++,colour);}
+   m.count=k;m.userData.all=k;m.receiveShadow=true;m.name='Valley grass';m.frustumCulled=false;scene.add(m);return m;})();
 
-  let wearAt=0;
+  let wearAt=0,built='',whole=null;
+  function mow(sim){const all=[...sim.state.buildings,...sim.state.farms],key=all.map(b=>b.id).join();if(key===built)return;built=key;const A=tufts.instanceMatrix.array;whole??=A.slice();const K=window.ValleyWorks.KINDS;
+   for(let i=0;i<spots.length/2;i++){const x=spots[i*2],z=spots[i*2+1],gone=all.some(b=>b.kind==='farm'?Math.abs(b.x-x)<4.8&&Math.abs(b.z-z)<3.9:Math.hypot(b.x-x,b.z-z)<(K[b.kind].foot||1)*.95);for(let k=0;k<11;k++)A[i*16+k]=gone?0:whole[i*16+k];}tufts.instanceMatrix.needsUpdate=true;}
   function update(sim,t,dt,focus,distance,{gloom=0,speed=1}={}){
    time.value=t;light.flash=Math.max(0,light.flash-dt*3.2);light.gloom+=(gloom-light.gloom)*Math.min(1,dt*.8);shine(sim.hour(),focus,distance,light.gloom);sky.position.copy(focus);
    for(let i=0;i<MARKS;i++){const m=marks[i];if(!m)continue;m.age+=dt;const a=m.age/m.life,v=U.uMarkT.value[i];if(a>=1){marks[i]=null;v.x=0;continue;}v.y=a;v.z=m.kind===4?m.strength*Math.sin(Math.min(1,a*4)*1.57)*(1-Math.max(0,a-.6)/.4):m.strength*Math.min(1,(1-a)*4);}
    if(t>wearAt){wearAt=t+.7;for(let i=0;i<sim.wear.length;i++){wearData[i*4]=sim.wear[i];wearData[i*4+1]=sim.paved[i]*255;}wearTex.needsUpdate=true;}
    const R=sim.state.rival,asleep=R.asleep>sim.state.t,q=U.uQuiet.value;q.z+=(10+R.power*.14+sim.quiet().length*.35-q.z)*Math.min(1,dt*.4);q.w+=((asleep?.25:1)-q.w)*Math.min(1,dt*.5);
    for(let i=0;i<4;i++){const m=sim.state.mists[i],v=U.uMist.value[i];if(m)v.set(m.x,m.z,m.r,Math.min(1,v.w+dt*.3));else v.w=Math.max(0,v.w-dt*.8);}
-   U.uWet.value+=((sim.state.weather.kind==='grey'?.5:0)-U.uWet.value)*Math.min(1,dt*.3);plant(sim,dt);tufts.visible=distance<(mobile?40:70);
+   U.uWet.value+=((sim.state.weather.kind==='grey'?.5:0)-U.uWet.value)*Math.min(1,dt*.3);plant(sim,dt);mow(sim);tufts.visible=distance<(mobile?40:70);tufts.count=Math.floor(tufts.userData.all*clamp(1.35-distance/(mobile?42:62),.25,1));
   }
   return {update,ready,ground,mark,cursor:U.uCursor.value,cursorColour:U.uCursorC.value,light,sun,hemi,time,height:(x,z)=>L.height(x,z),flash:n=>{light.flash=Math.max(light.flash,n);},quietRadius:()=>U.uQuiet.value.z};
  };

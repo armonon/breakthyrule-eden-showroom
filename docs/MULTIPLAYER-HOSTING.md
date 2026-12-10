@@ -33,6 +33,7 @@ doesn't carry them.
 | `PORT`, `EDEN_HOST` | image (`8080`, `0.0.0.0`) | Where the process listens inside the container. |
 | `EDEN_DATA_DIR` | image (`/data`) | The volume. |
 | `EDEN_ALLOWED_ORIGINS` | optional | Extra exact origins allowed to call the API (comma-separated). |
+| `EDEN_VALLEY_MIND`, `EDEN_OLLAMA_URL`, `EDEN_VALLEY_MODEL` | optional | Minds for the villagers of Thy Valley from an Ollama model (default `http://127.0.0.1:11434`, `qwen3.5:4b-q4_K_M`). Without one the game plays by its own rules. `EDEN_VALLEY_MIND=0` turns it off. |
 | `EDEN_ENABLE_LAB` | optional | Leave unset. The Garment Lab's orders live in the Netlify function; a second store here would split customer data. |
 
 Production mode (any `EDEN_PUBLIC_ORIGIN`) does the following:

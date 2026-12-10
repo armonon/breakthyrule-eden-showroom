@@ -1,0 +1,68 @@
+'use strict';
+// Thy Valley: the people on the screen (valley.html). Who somebody is and what they make of you, who wanted each building,
+// the council while it sits, your commandments, the chronicle, and what people say aloud. A line that came from the AI
+// model on the game server is always marked "AI"; everything without that mark is the game's own rules and writing.
+// createValleyVillage(game, {open, heading, button, toast, icon, closePanels}) -> calls valley-ui.js makes
+window.createValleyVillage=function(game,{open,heading,button,toast,icon,closePanels}){
+ const $=s=>document.querySelector(s),el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;};
+ const {KINDS,LAWS}=window.ValleyWorks,{TRADES,RANK}=window.ValleyFolk,V=new window.THREE.Vector3(),clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),cap=s=>s&&s[0].toUpperCase()+s.slice(1),sim=()=>game.sim,S=()=>game.sim.state;
+ const ai=()=>{const t=el('abbr','ai','AI');t.title='Written by the AI model on the game server';return t;};
+ const small=()=>innerWidth<=760;
+
+ // ---------------------------------------------------------------- one person
+ const person=$('#person');let shown=0,building=0,more=false,drawn='';
+ const feel=f=>{const l=sim().love(f),r=sim().fear(f);return f.god==='quiet'?'Belongs to the Quiet One':r>45&&l>45?'Loves and dreads you':r>45?'Terrified of you':l>70?'Adores you':f.doubt>62?'Doubts you are there':l>45?'Loves you':l>25?'Is not sure about you':'Has almost forgotten you';};
+ const bar=(k,v,c)=>{const r=el('div','bar '+c),i=el('i'),q=el('b');r.append(el('span','',k));q.style.width=clamp(v,0,100)+'%';i.append(q);r.append(i);return r;};
+ function inspect(id){building=0;shown=id;more=!small();drawn='';sim().thoughts(id);person.hidden=false;draw();}
+ function close(){person.hidden=true;shown=building=0;}
+ function ties(f){const fk=sim().folk,n=id=>sim().byId(id)?.name,out=[],add=(k,l)=>{l=l.filter(Boolean);if(l.length)out.push([k,l.slice(0,3).join(', ')]);};add('Married to',[n(f.spouse)]);add('Children',f.kids.map(n));add('Parents',f.parents.map(n));add('Friends',fk.friends(f).map(o=>o.name));add('Cannot stand',fk.grudges(f).map(o=>o.name));return out;}
+ function drawPerson(){const f=sim().byId(shown);if(!f)return close();const fk=sim().folk,mind=sim().thoughts(shown),now=sim().doing(f),l=Math.round(sim().love(f)),r=Math.round(sim().fear(f)),age=Math.floor(fk.age(f)),t=TRADES[f.trade];
+  const key=[f.id,more,now.what,now.why,l>>1,r>>1,f.doubt>>1,f.health>>2,mind.t,mind.ai,f.memories.length,f.memories.at(-1)?.t,f.god,f.spouse,age].join('|');if(key===drawn)return;drawn=key;const at=person.querySelector('.scroll')?.scrollTop||0;person.replaceChildren();
+  const h=el('header'),who=el('div');who.append(el('h3','',f.name),el('p','',`${age}, ${t?(RANK(fk.skill(f,t.skill))==='master'?'master ':'')+t.name:'child'}${f.traits.length?' · '+f.traits.join(', '):''}`));const x=el('button','x2');x.type='button';x.innerHTML=icon('close');x.setAttribute('aria-label','Close');x.onclick=close;h.append(who,x);person.append(h);
+  const sc=el('div','scroll');person.append(sc);const say=el('blockquote','mind','“'+mind.t+'”');if(mind.ai)say.append(ai());sc.append(say);const d=el('p','now');d.append(el('b','',cap(now.what)));if(now.why)d.append(document.createTextNode(', because '+(/^I\b/.test(now.why)?'“'+now.why+'”':now.why)));sc.append(d,el('p','feel',feel(f)));
+  sc.append(bar('Love',l,'love'),bar('Fear',r,'fear'),bar('Doubt',f.doubt,'doubt'));if(f.health<99)sc.append(bar('Health',f.health,''));
+  if(more){const T=ties(f);if(T.length){const g=el('dl','ties');for(const [k,v] of T)g.append(el('dt','',k),el('dd','',v));sc.append(g);}const mem=fk.dear(f).slice(0,5);if(mem.length){sc.append(el('h4','','Remembers'));const ul=el('ul','mem');for(const m of mem){const li=el('li',m.w<0?'bad':m.k==='god'?'god':'',m.t);li.append(el('small','',' day '+m.d));ul.append(li);}sc.append(ul);}}
+  else{const b=button('Family and memories',()=>{more=true;drawn='';draw();},'quiet small');sc.append(b);}
+  if(f.god==='you'){const row=el('div','row'),go=kind=>()=>{const q=sim().praise(f.id,kind);if(!q.ok)toast(q.why==='faith'?'Not enough faith.':'They are out of reach.','cold');else{game.sound.play(kind==='praise'?'lesson':'refuse');drawn='';draw();}};row.append(button('Praise',go('praise')),button('Warn',go('warn')),el('small','','3 faith each'));person.append(row);}
+  sc.scrollTop=at;}
+
+ // ---------------------------------------------------------------- one building
+ function pickBuilding(x,z){let best=null,bd=1e9;for(const b of [...S().buildings,...S().farms]){const K=KINDS[b.kind],r=b.kind==='farm'?4.4:(K.foot||3)+.7,d=Math.hypot(b.x-x,b.z-z);if(d<r&&d<bd){bd=d;best=b;}}return best;}
+ function inspectAt(x,z){const b=pickBuilding(x,z);if(!b)return false;shown=0;building=b.id;drawn='';person.hidden=false;draw();return true;}
+ function drawBuilding(){const b=sim().building2(building);if(!b)return close();const K=KINDS[b.kind],t=b.tier||1,c=sim().costOf(b),r=sim().rec(b),open_=!b.done||b.up,p=Math.floor(Math.min(1,r.work/c.work)*100),key=[b.id,t,b.done,!!b.up,p,r.woodIn,r.stoneIn,b.hp>>1,b.ripe>.9,Math.round((b.grow||0)*10),Math.round((b.wet||0)*5)].join('|');if(key===drawn)return;drawn=key;person.replaceChildren();
+  const h=el('header'),who=el('div');who.append(el('h3','',K.name[t-1]),el('p','',b.done?(b.up?'Becoming: '+K.name[t].toLowerCase():sim().works.where(b.x,b.z)):'Going up, '+sim().works.where(b.x,b.z)));const x=el('button','x2');x.type='button';x.innerHTML=icon('close');x.setAttribute('aria-label','Close');x.onclick=close;h.append(who,x);person.append(h);const sc=el('div','scroll');person.append(sc);
+  const tell=(card,verb)=>{if(!card?.by)return;const q=el('p','now');q.append(el('b','',card.by),document.createTextNode(` ${verb}, because ${/^I\b/.test(card.why)?'“'+card.why+'”':card.why}.`));sc.append(q);if(card.of)sc.append(el('p','feel',`Day ${card.day}. ${card.votes} of ${card.of} at the council were for it.`));if(card.mind==='ai'){const m=el('p','feel','The last word came from the AI. ');m.append(ai());sc.append(m);}};
+  tell(b.card,'asked for it');if(b.up)tell(b.up.card,'wants it bigger');if(!b.card?.by)sc.append(el('p','now','It was here before anybody kept count.'));
+  if(b.builders?.length)sc.append(el('p','feel','Built by '+b.builders.join(' and ')+'.'));
+  if(open_){sc.append(bar('Work',p,''));if(c.wood)sc.append(bar(`Wood ${Math.floor(r.woodIn||0)}/${c.wood}`,(r.woodIn||0)/c.wood*100,'love wide'));if(c.stone)sc.append(bar(`Stone ${Math.floor(r.stoneIn||0)}/${c.stone}`,(r.stoneIn||0)/c.stone*100,'wide'));}
+  else if(b.kind==='hut'){const n=sim().mine().filter(f=>f.home===b.id).map(f=>f.name);sc.append(el('p','feel',n.length?'Home to '+n.join(', ')+'.':'Nobody lives here yet.'));}else if(b.kind==='farm')sc.append(bar('Crop',b.grow*100,'love'),bar('Water',b.wet*100,''));else if(b.kind==='orchard')sc.append(bar('Fruit',(b.ripe||0)*100,'love'));
+  if(b.hp<99)sc.append(bar('Standing',b.hp,'fear'));
+  if(open_&&b.kind!=='temple'){const row=el('div','row');row.append(button('Forbid it',()=>{const q=sim().works.forbid(b.id);if(!q.ok)toast(q.why==='faith'?'Forbidding this costs 8 faith.':'Too late for that.','cold');else close();},'danger'),el('small','','8 faith. They keep most of the wood and stone.'));person.append(row);}}
+ function draw(){if(shown)drawPerson();else if(building)drawBuilding();}
+
+ // ---------------------------------------------------------------- the council
+ const council=$('#council');let sitting=0,last='';
+ function drawCouncil(){const C=S().council;if(!C){if(!council.hidden){council.hidden=true;last='';}return;}if(C.id!==sitting){sitting=C.id;council.classList.toggle('folded',small());}
+  const key=C.id+'|'+C.step+'|'+C.options.map(o=>(o.no?'x':'')+o.votes.length).join()+'|'+council.classList.contains('folded')+(S().faith>=5)+sim().minds;if(key===last)return;last=key;council.hidden=false;council.replaceChildren();
+  const head=sim().byId(C.head),top=el('button','top');top.type='button';top.append(el('b','','The council sits'),el('span','',council.classList.contains('folded')?C.options.map(o=>o.name).join(' or ')+'?':`${head?.name||'An elder'} has the last word${sim().minds&&C.step<3?', thinking':''}`));if(sim().minds)top.append(ai());top.onclick=()=>{council.classList.toggle('folded');last='';};council.append(top);if(council.classList.contains('folded'))return;
+  for(const o of C.options){const r=el('article',o.no?'no':''),by=sim().byId(o.by);r.append(el('h4','',`${o.name} ${o.where}`),el('p','',`${by?.name||'Somebody'}: ${/^I\b/.test(o.why)?'“'+o.why+'”':o.why}`));const row=el('div','row');row.append(button('Look',()=>{game.fly(o.x,o.z,28);game.view.mark(1,o.x,o.z,KINDS[o.kind]?.span+1.5||4,3,'#ffdf9a',1);},'small'));if(!o.no)row.append(button('Forbid · 5',()=>{const q=sim().works.forbid(o.key);if(!q.ok)toast('Not enough faith.','cold');last='';},'small danger'));if(C.step>0&&!o.no)row.append(el('small','',o.votes.length===1?'1 for it':o.votes.length+' for it'));if(o.no)row.append(el('small','','Forbidden'));r.append(row);council.append(r);}}
+
+ // ---------------------------------------------------------------- commandments, and a sign on the ground
+ function laws(b){heading(b,'Commandments');b.append(el('p','','At most two at a time. They change what people ask for and how they work. Those who love or fear you listen; those who doubt you mostly do not.'));const l=el('div','laws');b.append(l);
+  const paint=()=>{l.replaceChildren();for(const k in LAWS){const on=S().laws.includes(k),q=el('button','law'+(on?' on':''));q.type='button';q.setAttribute('aria-pressed',on);q.append(el('b','',LAWS[k].name),el('span','',LAWS[k].text));q.onclick=()=>{sim().works.command(k);game.sound.play(on?'refuse':'lesson');paint();};l.append(q);}};paint();
+  const row=el('div','menu');row.append(button('Put a sign on the ground · 4 faith',()=>{closePanels(true);game.pointAt('Tap the ground where they should build.',(x,z)=>{const q=sim().works.suggest(x,z);if(!q.ok)toast(q.why==='faith'?'Not enough faith.':'Nothing can stand there.','cold');return q.ok;});},'main'));b.append(row,el('p','fine','You never place a building. A sign makes one spot more likely; the council still decides what goes there, and whether to listen.'));}
+ // ---------------------------------------------------------------- the book: one entry a day, and everything that was noted
+ function book(b){heading(b,'The book of days');const tabs=el('div','tabs'),body=el('div');b.append(tabs,body);const T={Chronicle(){const l=[...S().chronicle].reverse();if(!l.length)body.append(el('p','fine','The first entry is written tonight.'));for(const c of l){const a=el('article','entry');a.append(el('h4','','Day '+c.d));const p=el('p','',c.t);if(c.ai)p.append(ai());a.append(p);body.append(a);}body.append(el('p','fine','One entry a day. Those marked AI were written by the model on the game server from the facts of that day; the others come from the game itself.'));},
+   'Every event'(){const l=el('ol','days');let d=0;for(const n of [...S().testament].reverse()){if(n.d!==d){d=n.d;l.append(el('li','day','Day '+d));}l.append(el('li',n.tone||'',n.text));}body.append(l);}};
+  const go=k=>{body.replaceChildren();for(const q of tabs.children)q.classList.toggle('on',q.textContent===k);T[k]();};for(const k in T)tabs.append(button(k,()=>go(k)));go('Chronicle');}
+ function people(b){heading(b,'Your people');const l=el('div','folk');for(const f of [...sim().mine()].sort((a,b)=>a.name<b.name?-1:1)){const q=el('button');q.type='button';const n=sim().doing(f),a=el('span');a.append(el('b','',f.name),document.createTextNode(` ${f.trade?TRADES[f.trade].name:'child'}, ${Math.floor(sim().folk.age(f))}`));q.append(a,el('small','',n.what),bar('',sim().love(f),'love'));q.onclick=()=>{closePanels(true);const at=f.inside&&sim().building(f.home)||f;game.fly(at.x,at.z,15);inspect(f.id);};l.append(q);}b.append(l);}
+
+ // ---------------------------------------------------------------- what people say aloud
+ const marks=$('#marks'),bubbles=new Map();
+ function say(e){const f=sim().byId(e.id);if(!f||f.inside)return;const at=game.people.headOf(e.id,V);if(!at||at.distanceTo(game.camera.position)>(small()?46:62))return;bubbles.get(e.id)?.n.remove();const n=el('div','bubble');n.append(el('b','',f.name),el('span','',e.text));if(e.ai)n.lastChild.append(ai());marks.append(n);bubbles.set(e.id,{n,left:(e.for||5.5)+1});const most=small()?2:4;while(bubbles.size>most){const [k,q]=bubbles.entries().next().value;q.n.remove();bubbles.delete(k);}}
+ function event(e){if(e.type==='say')say(e);else if(e.type==='decided'&&!e.none)toast(`${e.by} gets ${/^[aeiou]/i.test(e.name)?'an':'a'} ${e.name.toLowerCase()} ${e.where}: ${e.votes} of ${e.of} for it${e.mind==='ai'?'. Last word: AI':''}.`,'');else if(e.type==='die'&&e.id===shown)close();}
+ let slow=0;
+ function update(dt){for(const [id,b] of bubbles){b.left-=dt;const at=b.left>0&&game.people.headOf(id,V),p=at&&game.project(V.setY(V.y+.35));if(b.left<=0||!at){b.n.remove();bubbles.delete(id);continue;}const ok=p&&p.x>0&&p.x<innerWidth&&p.y>70;b.n.style.display=ok?'':'none';if(ok){const w=Math.min(150,innerWidth*.4);b.n.style.transform=`translate(${clamp(p.x,w*.72,innerWidth-w*.72).toFixed(1)}px,${p.y.toFixed(1)}px) translate(-50%,-100%)`;b.n.style.opacity=Math.min(1,b.left*2);}}
+  if((slow-=dt)>0)return;slow=.2;drawCouncil();draw();}
+ return {fold(){if(small()&&!council.classList.contains('folded')){council.classList.add('folded');last='';}},inspect,inspectAt,close,event,update,laws,book,people,isOpen:()=>!person.hidden,get shown(){return shown;}};
+};

@@ -82,6 +82,9 @@
    case 'quake':view.mark(3,e.x,e.z,e.r,46,'#fff',1);view.mark(1,e.x,e.z,e.r*1.7,1.5,'#c98a5a',.8);ring(mobile?36:100,e.x,e.z,e.r,(x,y,z)=>dust.add(x,y+.2,z,rnd(-1,1),rnd(1.4,4),rnd(-1,1),'#8a7257',{life:rnd(1.6,3.6),size:rnd(.8,1.7),drag:1.4,grow:2.2}));ring(mobile?16:40,e.x,e.z,e.r*.8,(x,y,z)=>dust.add(x,y+.2,z,rnd(-2.5,2.5),rnd(5,10),rnd(-2.5,2.5),'#54483c',{life:1.5,size:.3,g:-15}));break;
    case 'plague':view.mark(1,e.x,e.z,e.r*1.3,2.2,'#93a832',.7);swarms.push({x:e.x,z:e.z,r:e.r,left:11});break;
    case 'built':ring(e.kind==='temple'?60:22,e.x,e.z,e.kind==='temple'?10:3,(x,y,z)=>{spark.add(x,y+.3,z,0,rnd(1,3),0,'#ffe2a0',{life:rnd(1,2),size:.16});});view.mark(1,e.x,e.z,e.kind==='temple'?22:7,1.5,'#ffdf9a',.7);break;
+   case 'wish':view.mark(1,e.x,e.z,6,3,'#ffdf9a',1);ring(30,e.x,e.z,2,(x,y,z)=>spark.add(x,y+.2,z,0,rnd(1,3),0,'#ffe6a6',{life:2,size:.16}));break;
+   case 'praise':case 'warn':{const c=e.type==='praise'?'#ffe6a6':'#ff7a4a';ring(16,e.x,e.z,.6,(x,y,z)=>spark.add(x,y+.2,z,0,rnd(1,2.6),0,c,{life:1.5,size:.14}));break;}
+   case 'wed':ring(40,e.x,e.z,1.6,(x,y,z)=>spark.add(x,y+.4,z,rnd(-.4,.4),rnd(1.4,3.4),rnd(-.4,.4),Math.random()<.5?'#ffd0dc':'#fff0c0',{life:2.6,size:.15}));break;
    case 'razed':ring(40,e.x,e.z,3,(x,y,z)=>dust.add(x,y+rnd(.3,2),z,rnd(-2.6,2.6),rnd(.4,3),rnd(-2.6,2.6),'#8b7757',{life:rnd(1.6,3.4),size:rnd(.9,1.8),drag:1.6,grow:1.8}));break;
    case 'shake':{const b=sim.building(e.id);if(b)ring(14,b.x,b.z,2.6,(x,y,z)=>dust.add(x,y+rnd(1,3),z,rnd(-1,1),rnd(-.5,.7),rnd(-1,1),'#a08c6a',{life:1.6,size:.8,drag:1.4,grow:1.6}));break;}
    case 'fell':ring(12,e.x,e.z,1.4,(x,y,z)=>dust.add(x,y+.3,z,rnd(-1.2,1.2),rnd(.4,1.4),rnd(-1.2,1.2),'#8d7b52',{life:1.5,size:.7,drag:1.5,grow:1.6}));break;
