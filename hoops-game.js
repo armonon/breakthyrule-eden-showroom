@@ -78,15 +78,20 @@ window.createHoopsGame=function createHoopsGame(host,C,court){
   const held_=own&&p.hold&&(!a||['jab','stop','catch','hop'].includes(a.k));if(own&&!a)cr=sp<1?.3:.16;if(held_)cr=p.hold==='dead'?.24:.42;if(own&&p.post)cr=.68;if(p.set)cr=.34;if(p.box)cr=.62;if(p.guard&&!p.box)cr=.5;if(a?.k==='stop')cr=.85;if(a?.k==='jab'){cr=.55;tl+=.16*Math.sin(Math.PI*clamp(a.t/a.d,0,1));}if(own&&p.post&&!a)tl-=.1;if(a){if(a.k==='cross'||a.k==='legs'||a.k==='behind'||a.k==='inout')cr=.48;else if(a.k==='size')cr=.8;else if(a.k==='hesi')cr=.5-.62*Math.sin(Math.PI*clamp(a.t/a.d,0,1));else if(a.k==='spin')cr=.3;else if(a.k==='step')cr=.34;else if(a.k==='pump')cr=.3*Math.sin(Math.PI*clamp(a.t/a.d,0,1));else if(a.k==='jumper'&&!a.up)cr=({snap:.36,tall:.72,hitch:.42}[p.form]||.55)*smooth(0,(a.ideal||.56)*.26,a.t);else if(SHOOT.has(a.k)&&!a.up)cr=.3;else if(a.k==='reach')cr=.45;}
   // The fake is in the shoulders: they go with the ball first, then come back the other way.
   if(a&&MOVES.has(a.k)&&a.k!=='step'&&a.k!=='spin'){const q=clamp(a.t/a.d,0,1),s=p.hand>0?-1:1,back=HANDLES[a.k].swap?1:-1;ts+=a.k==='size'?.42*Math.sin(q*Math.PI*2)*s:a.k==='hesi'?0:s*back*.2*Math.sin(Math.PI*smooth(0,.5,q))*(q<.5?1:-.6);if(a.k==='hesi')tl-=.1*Math.sin(Math.PI*q);if(a.k==='size')tl+=.16;}
+  // Wrong-footed: the weight goes back over the heels and to one side, the knees catch it, the feet scramble under.
+  if(a?.k==='stumble'){const q=clamp(a.t/a.d,0,1),e=Math.sin(Math.PI*Math.pow(q,.6));cr=.75*e;tl=-.42*e;ts=.34*e*(p.hand>0?1:-1);}
   if(state.phase==='walk'||state.phase==='made')cr*=.4;
   v.crouch+=(cr-v.crouch)*damp(13,dt);v.lean+=(tl-v.lean)*damp(9,dt);v.side+=(ts-v.side)*damp(9,dt);
   mo.crouch?.(v.crouch);mo.airborne?.(y>.05&&a?.k!=='fall'&&a?.k!=='jumper'&&a?.k!=='hook');m.root.rotation.order='YXZ';m.root.rotation.set(v.lean+(a?.k==='jumper'&&a.up?a.type==='fade'?-.2*smooth(.2,.45,a.t):-.05:0)+(a?.k==='dunk'&&a.done?.12:0),yaw,v.side);
   // Clips for what the walk cycle cannot say.
-  const down=a?.k==='fall'||a?.k==='stumble';if(down&&v.clip!==a){v.clip=a;mo.play?.('knockback',{fade:.07,mask:'full',speed:a.k==='fall'?.95:1.5,hold:a.k==='fall',arms:true});}
+  const down=a?.k==='fall',reel=a?.k==='stumble'?Math.sin(Math.PI*Math.pow(clamp(a.t/a.d,0,1),.6)):0;if(down&&v.clip!==a){v.clip=a;mo.play?.('knockback',{fade:.07,mask:'full',speed:.95,hold:true,arms:true});}
   if(a?.k==='fall'&&a.t>1.02&&!v.rising){v.rising=true;mo.stop?.('knockback',.18);mo.play?.('getUp',{fade:.14,mask:'full',speed:1.45,arms:true});}if(a?.k!=='fall')v.rising=false;if(!down&&v.clip){if(v.clip.k==='fall'&&v.clip.t<1)mo.stop?.('knockback',.2);v.clip=null;}
   BP.set(ballAt.x,ballAt.y,ballAt.z);
   if(!down){const toHoop=own&&(a||sp<2)||a&&SHOOT.has(a.k);v.look.lerp(toHoop?hoopAt:own?M.copy(m.root.position).addScaledVector(F,4).setY(1.5):BP,damp(8,dt));mo.lookAt?.(v.look);}else mo.lookAt?.(null);
   mo.update(dt,{});
+  // On the floor, not in it: the clip was made for another body, so lift this one until its lowest joint rests on top.
+  if(down||v.lift>.002){let low=9;if(down){m.root.updateWorldMatrix(true,true);for(const b of v.flat??=['head','spine01','spine03','spine05','upperleg01.L','upperleg01.R','lowerleg01.L','lowerleg01.R'].map(n=>m.byName[n]).filter(Boolean)){b.getWorldPosition(E);low=Math.min(low,E.y);}}
+   const need=down?clamp(.07-low,0,.5):0;v.lift=need>(v.lift||0)?need:lerp(v.lift||0,need,damp(14,dt));m.root.position.y+=v.lift;m.root.updateWorldMatrix(false,true);}
   // Hands.
   if(!v.arms||v.sk!==m.skeleton){v.sk=m.skeleton;v.arms=m.skeleton?{L:armOf(m,'L'),R:armOf(m,'R')}:null;}
   if(!v.arms?.L||!v.arms?.R)return;
@@ -98,6 +103,7 @@ window.createHoopsGame=function createHoopsGame(host,C,court){
   const onBall=(w,from,fingers,weight,pole)=>{from.normalize();fingers.addScaledVector(from,-fingers.dot(from)).normalize();w.p.copy(BP).addScaledVector(from,BALL+.022).addScaledVector(fingers,-.085);set(w,weight,0,from.clone().negate(),fingers,pole);};
   const jumping=y>.05,air=a&&SHOOT.has(a.k);
   if(down){}
+  else if(reel>.02){for(const [w,s] of [[wantR,-1],[wantL,1]]){const c=Math.sin(a.t*15+(s>0?1.9:0));at(w,s*(.62+.06*c),.16+.2*c,1.3+.2*c*s);set(w,reel,0,dir(.3,0,-1),dir(.4,s*.7,.3),dir(-.5,s*.7,-.4));w.snap=20;}}
   else if(held_){
    // Both hands on it, elbows out: low at the hip while the dribble is alive, up at the chest once it is spent.
    const q=p.hold==='dead'?.15:.45;onBall(wantR,dir(-.35,-.95,ms<0?q:-.1),dir(.8,0,.45),1,dir(-.35,-1,-.2));onBall(wantL,dir(-.35,.95,ms>0?q:-.1),dir(.8,0,.45),1,dir(-.35,1,-.2));wantL.hz=wantR.hz=50;

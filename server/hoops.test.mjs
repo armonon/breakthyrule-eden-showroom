@@ -149,7 +149,7 @@ test('a man sealed behind a box-out loses the ball to the one in front', () => {
   assert.ok(n > 20 && front / n > .8, `${front} of ${n}`);
 });
 test('online, your own running is shown at once and matches what the server then does', () => {
-  const {h, out, run: go} = host(); h.message('ann', {a: 'join', size: 2, style: 'shot'}); go(6); const room = h.room('ann'), g = room.game, card = out.get('ann').find(m => m.k === 'room'), me = g.byId(card.you); assert.equal(g.state.phase, 'live');
+  const {h, out, run: go} = host(); h.message('ann', {a: 'join', size: 2, style: 'shot'}); const room = h.room('ann'), g = room.game; for (let i = 0; i < 900 && g.state.phase !== 'live'; i++) go(1 / 60); const card = out.get('ann').find(m => m.k === 'room'), me = g.byId(card.you); assert.equal(g.state.phase, 'live');
   // Everyone else is out of the way; ten ticks (a sixth of a second) each way.
   const D = 10, up = [], down = [], log = [], guess = [], real = []; let seq = 0, snap = null, seen = out.get('ann').length; const still = [];
   const stick = t => t < 30 ? [0, 1] : t < 70 ? [1, 0] : t < 105 ? [-1, -.2] : t < 130 ? [0, 0] : [.6, .8];
