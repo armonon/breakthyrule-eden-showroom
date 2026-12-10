@@ -85,3 +85,32 @@ test('what a page sends cannot break or cheat the game', () => {
 });
 test('an idle person gives up the place', () => { const {h, out, run} = host(); h.message('ann', {a: 'join'}); run(80); assert.equal(h.inspect().rooms.length, 0); assert.ok(out.get('ann').some(m => m.k === 'out' && m.why === 'idle')); });
 test('after a game the court deals the next one', () => { const {h, run} = host(); h.message('ann', {a: 'join'}); const room = h.room('ann'); room.game.state.score[0] = 10; let n = 0; while (room.games === 1 && n++ < 900) { h.message('ann', {a: 'in', x: n % 2 ? .3 : -.3}); run(1); } assert.equal(room.games, 2); });
+
+// ---- handling the ball
+// One man in front of the ball, with the velocity his weight is carrying.
+function duel(k, {vx = 0, vz = 0, gap = 1.1, seed = 4, guard = false} = {}) {
+  const g = alone(seed, 0, -7), m = g.byId('me'), d = g.players.find(p => p.team === 1); m.hand = 1; m.yaw = 0; d.human = true; d.act = null; g.events.length = 0;
+  g.press('me', k); const ev = [];
+  for (let i = 0; i < 30; i++) { if (i < 14 && !d.act) Object.assign(d, {x: m.x, z: m.z + gap, vx, vz, yaw: Math.PI}); g.input(d.id, {guard}); g.step(); ev.push(...g.events.splice(0)); }
+  return {g, m, d, ev, broke: ev.some(e => e.e === 'break')};
+}
+test('every dribble move starts, and only the crossing ones change hands', () => {
+  for (const k of S.MOVES) { const {m, ev} = duel(k); assert.ok(ev.some(e => e.e === 'move' && e.k === k), k); assert.equal(m.hand, S.HANDLES[k].swap ? -1 : 1, k); }
+});
+test('a flick is read against the ball hand', () => {
+  assert.equal(S.flick(1, 0), 'size'); assert.equal(S.flick(0, 1), 'hesi'); assert.equal(S.flick(0, -1), 'cross'); assert.equal(S.flick(-1, 0), 'step');
+  assert.equal(S.flick(.7, .7), 'inout'); assert.equal(S.flick(.7, -.7), 'legs'); assert.equal(S.flick(-.7, -.7), 'behind');
+});
+test('a defender stumbles because of where his weight is, and the same way every time', () => {
+  const dir = Math.sign(duel('cross').m.x), wrong = {vx: -dir * 4.2, gap: .8};
+  for (let seed = 1; seed < 12; seed++) { assert.ok(!duel('cross', {seed, gap: 1.3, guard: true}).broke, 'set feet hold'); assert.ok(!duel('cross', {seed, vx: dir * 4, gap: .8}).broke, 'going the right way holds'); assert.equal(duel('cross', {seed, ...wrong}).broke, duel('cross', {seed: 1, ...wrong}).broke); }
+  assert.ok(duel('cross', wrong).broke, 'running the wrong way does not hold');
+});
+test('a string of the same move fools less, tires you and leaves the ball out', () => {
+  const g = alone(5, 0, -7), m = g.byId('me'), start = m.stam, sell = []; for (let i = 0; i < 6; i++) { g.press('me', 'cross'); g.step(); if (m.fake) sell.push(m.fake.s); for (let j = 0; j < 24; j++) g.step(); }
+  assert.ok(m.heat > 3); assert.ok(m.stam < start - .25, String(m.stam)); assert.ok(sell.at(-1) < sell[0] * .5);
+});
+test('a move asked for a touch early comes out as the last one ends', () => {
+  const g = alone(6, 0, -7), m = g.byId('me'); g.events.length = 0; g.press('me', 'cross'); for (let i = 0; i < 10; i++) g.step(); g.press('me', 'behind'); g.step(); assert.equal(m.act.k, 'cross'); for (let i = 0; i < 14; i++) g.step();
+  assert.equal(m.act?.k, 'behind'); assert.equal(m.combo, 2);
+});

@@ -7,7 +7,7 @@
 import '../hoops-sim.js';
 const {create, CAST, STYLES, FORMS, STEP} = globalThis.HoopsSim;
 const formOf = v => typeof v === 'string' && Object.hasOwn(FORMS, v) ? v : 'level';
-const MAX_ROOMS = 8, SEND_EVERY = 2, IDLE_MS = 75e3, REST_MS = 14e3, KEYS = new Set(['pass', 'cross', 'legs', 'spin', 'step', 'steal', 'jump']);
+const MAX_ROOMS = 8, SEND_EVERY = 2, IDLE_MS = 75e3, REST_MS = 14e3, KEYS = new Set(['pass', 'steal', 'jump', ...globalThis.HoopsSim.MOVES]);
 const r2 = v => Math.round(v * 100) / 100, r3 = v => Math.round(v * 1000) / 1000;
 
 export function createHoops({send, who = () => null, now = () => Date.now(), timers = true} = {}) {

@@ -5,7 +5,7 @@
 //
 // While nobody plays, bots run a quiet pickup game for whoever walks past ("got next"), and stop when nobody is near.
 window.createHoopsGame=function createHoopsGame(host,C,court){
- const {T,scene,camera,mobile,reduced}=host,S=window.HoopsSim,{COURT,HOOP,BALL,STEP,SHOOT,TIMED,FORMS}=S;
+ const {T,scene,camera,mobile,reduced}=host,S=window.HoopsSim,{COURT,HOOP,BALL,STEP,SHOOT,TIMED,FORMS,HANDLES,MOVES}=S;
  const clamp=T.MathUtils.clamp,lerp=T.MathUtils.lerp,smooth=(a,b,v)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t);},hyp=Math.hypot,damp=(r,dt)=>1-Math.exp(-r*dt);
  const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),$=(s,r=ui)=>r.querySelector(s),el=(tag,cls,html)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(html!=null)n.innerHTML=html;return n;};
 
@@ -75,7 +75,9 @@ window.createHoopsGame=function createHoopsGame(host,C,court){
   const sp=hyp(p.vx,p.vz),acf=(p.vx*F.x+p.vz*F.z),acs=(p.vx*L.x+p.vz*L.z);
   // Weight goes into the move: the body leans with its acceleration, deeper on a crossover.
   const lx=acf-(v.lf||0),ls=acs-(v.ls||0);v.lf=lerp(v.lf||0,acf,damp(7,dt));v.ls=lerp(v.ls||0,acs,damp(7,dt));let tl=clamp(lx*.045,-.16,.2),ts=clamp(-ls*.05,-.2,.2),cr=0;
-  if(own&&!a)cr=sp<1?.3:.16;if(p.guard)cr=.5;if(a){if(a.k==='cross'||a.k==='legs')cr=.46;else if(a.k==='spin')cr=.3;else if(a.k==='step')cr=.34;else if(a.k==='pump')cr=.3*Math.sin(Math.PI*clamp(a.t/a.d,0,1));else if(a.k==='jumper'&&!a.up)cr=({snap:.36,tall:.72,hitch:.42}[p.form]||.55)*smooth(0,(a.ideal||.56)*.26,a.t);else if(SHOOT.has(a.k)&&!a.up)cr=.3;else if(a.k==='reach')cr=.45;}
+  if(own&&!a)cr=sp<1?.3:.16;if(p.guard)cr=.5;if(a){if(a.k==='cross'||a.k==='legs'||a.k==='behind'||a.k==='inout')cr=.48;else if(a.k==='size')cr=.8;else if(a.k==='hesi')cr=.5-.62*Math.sin(Math.PI*clamp(a.t/a.d,0,1));else if(a.k==='spin')cr=.3;else if(a.k==='step')cr=.34;else if(a.k==='pump')cr=.3*Math.sin(Math.PI*clamp(a.t/a.d,0,1));else if(a.k==='jumper'&&!a.up)cr=({snap:.36,tall:.72,hitch:.42}[p.form]||.55)*smooth(0,(a.ideal||.56)*.26,a.t);else if(SHOOT.has(a.k)&&!a.up)cr=.3;else if(a.k==='reach')cr=.45;}
+  // The fake is in the shoulders: they go with the ball first, then come back the other way.
+  if(a&&MOVES.has(a.k)&&a.k!=='step'&&a.k!=='spin'){const q=clamp(a.t/a.d,0,1),s=p.hand>0?-1:1,back=HANDLES[a.k].swap?1:-1;ts+=a.k==='size'?.42*Math.sin(q*Math.PI*2)*s:a.k==='hesi'?0:s*back*.2*Math.sin(Math.PI*smooth(0,.5,q))*(q<.5?1:-.6);if(a.k==='hesi')tl-=.1*Math.sin(Math.PI*q);if(a.k==='size')tl+=.16;}
   if(state.phase==='walk'||state.phase==='made')cr*=.4;
   v.crouch+=(cr-v.crouch)*damp(13,dt);v.lean+=(tl-v.lean)*damp(9,dt);v.side+=(ts-v.side)*damp(9,dt);
   mo.crouch?.(v.crouch);mo.airborne?.(y>.05&&a?.k!=='fall'&&a?.k!=='jumper'&&a?.k!=='hook');m.root.rotation.order='YXZ';m.root.rotation.set(v.lean+(a?.k==='jumper'&&a.up?a.type==='fade'?-.2*smooth(.2,.45,a.t):-.05:0)+(a?.k==='dunk'&&a.done?.12:0),yaw,v.side);
@@ -103,6 +105,12 @@ window.createHoopsGame=function createHoopsGame(host,C,court){
   }else if(own&&(a.k==='cross'||a.k==='legs')){
    // Out of one hand, under and into the other.
    const t=a.t/a.d,from=ws[H==='R'?'L':'R'],f=t<.45;const hy=Math.max(BP.y,.62);const keep=BP.y;BP.y=hy;const s=-ms;onBall(f?from:main,dir(-.05,(f?s:ms)*.75,.75),dir(.9,0,-.5),1,dir(-.5,(f?s:ms)*.8,-.4));BP.y=keep;const o=f?main:from,os=f?ms:s;at(o,os*.36,.38,f?.72:.86);set(o,.9,0,dir(.1,-os,.25),dir(.8,0,-.35),dir(-.4,os,-.4));main.hz=off.hz=40;
+  }else if(own&&a.k==='behind'){
+   // Whipped round the back: one hand sends it, the other is already waiting there.
+   const t=a.t/a.d,from=ws[H==='R'?'L':'R'],s=-ms,hy=Math.max(BP.y,.6),keep=BP.y;BP.y=hy;if(t<.5)onBall(from,dir(.1,s*.6,.75),dir(-.5,-s*.4,-.6),1,dir(-.7,s*.7,-.2));else onBall(main,dir(-.1,ms*.75,.6),dir(.6,0,-.6),1,dir(-.7,ms*.7,-.2));BP.y=keep;const o=t<.5?main:from,os=t<.5?ms:s;at(o,os*.44,t<.5?.05:.24,t<.5?.88:1);set(o,.85,0,dir(.1,-os*.6,.5),dir(.5,0,-.6),dir(-.6,os,-.3));main.hz=off.hz=40;
+  }else if(own&&(a.k==='hesi'||a.k==='inout'||a.k==='size')){
+   // Same hand: over the top and round it. The free arm sells the stop.
+   const hy=Math.max(BP.y,.6),keep=BP.y,in_=a.k==='inout'?Math.sin(Math.PI*clamp(a.t/a.d*1.25,0,1)):0;BP.y=hy;onBall(main,dir(-.12,ms*lerp(.2,.8,in_),1),dir(1,-ms*.15,-.3),1,dir(-.6,ms*.8,-.4));BP.y=keep;main.hz=46;at(off,-ms*.4,.34,a.k==='hesi'?1.28:1);set(off,.85,0,dir(.8,-ms*.3,-.2),dir(.4,ms*.2,.8),dir(-.3,-ms*.9,-.5));
   }else if(own&&a.k==='spin'){onBall(main,dir(-.1,ms*.9,.35),dir(.85,0,-.4),1,dir(-.5,ms*.8,-.3));at(off,-ms*.42,.1,1.1);set(off,.6,0,dir(.3,-ms,0),dir(.3,0,.8),dir(-.5,-ms,-.4));}
   else if(own&&(a.k==='jumper'||a.k==='pump')){
    const up=a.k==='jumper'?S.rise(p.form,a.ideal,a.t):Math.sin(Math.PI*clamp(a.t/a.d,0,1))*.6;
@@ -205,17 +213,17 @@ window.createHoopsGame=function createHoopsGame(host,C,court){
    case 'squeak':if(p)snd.squeak(p.x,p.z);break;
    case 'catch':if(p)snd.catch(p.x,p.z);break;
    case 'land':if(p&&Math.random()<.6)snd.squeak(p.x,p.z);break;
-   case 'bump':if(mine)shake=Math.max(shake,.25);break;
-   case 'move':if(mine&&e.combo>1)combo(e.combo);break;
+   case 'bump':if(mine){shake=Math.max(shake,.25);buzz(.5,.3,90);}break;
+   case 'move':if(mine&&e.combo>1)combo(e.combo,e.k);if(mine)buzz(0,.25,30);break;
    case 'clear-first':if(mine)say('TAKE IT BACK','Past the arc before you shoot');break;
-   case 'shot':if(mine){verdict(e);if(e.tag==='sweet'){trail=1.4;snd.sweet();bump('sweetSpot');}}else if(e.tag==='sweet')trail=1;break;
-   case 'break':snd.squeak(p.x,p.z);if(e.fall){window.btrSfx?.('body-fall',{gain:.4,pos:v?.model?.root.position});crowd('crowd-gasp',.6);cheer('big');}if(e.by===meId&&meId){bump('rugPull');say(e.fall?'ANKLES':'SHOOK',e.fall?`${name(e.id)} is on the floor`:'Clean look, take it');shake=.3;}else if(mine)say('BEATEN','Get back');break;
-   case 'steal':snd.slap(bx,bz);if(mine){bump('firstBite');say('STOLEN','');}else if(play&&e.from===meId)say('STRIPPED','Protect it: cross over or pass');break;
+   case 'shot':if(mine){verdict(e);buzz(e.tag==='sweet'?.2:.1,e.tag==='sweet'?.9:.2,e.tag==='sweet'?130:50);if(e.tag==='sweet'){trail=1.4;snd.sweet();bump('sweetSpot');}}else if(e.tag==='sweet')trail=1;break;
+   case 'break':snd.squeak(p.x,p.z);if(e.fall){window.btrSfx?.('body-fall',{gain:.4,pos:v?.model?.root.position});crowd('crowd-gasp',.6);cheer('big');}if(e.by===meId&&meId){bump('rugPull');say(e.fall?'ON THE FLOOR':'SHOOK',e.fall?`${name(e.id)} is on the floor`:'Clean look, take it');shake=.3;buzz(.7,.5,160);}else if(mine){say('BEATEN','Your weight was going the wrong way');buzz(.8,.2,220);}break;
+   case 'steal':snd.slap(bx,bz);if(mine){bump('firstBite');say('STOLEN','');buzz(.6,.6,120);}else if(play&&e.from===meId)buzz(.9,.3,160),say('STRIPPED','Protect it: cross over or pass');break;
    case 'stuffed':snd.rim(HOOP.x,HOOP.z,9);court.clang(9);shake=Math.max(shake,.5);crowd('crowd-gasp',.5);if(mine)say('REJECTED BY THE RIM','Too many hands there');break;
    case 'block':snd.slap(bx,bz);shake=Math.max(shake,.4);crowd('crowd-gasp',.5);cheer('big');if(mine){bump('shadeTree');say('GET THAT OUT','');}else if(play&&e.from===meId)say('BLOCKED','Fake first, or find space');break;
    case 'rebound':if(mine){bump('fruitPicker');if(e.off)say('SECOND CHANCE','');}break;
    case 'turn':if(play&&!e.cleared&&sess.byId(sess.state.handler)?.id===meId)say('TAKE IT BACK','Past the arc');break;
-   case 'dunk':snd.rim(HOOP.x,HOOP.z,8);court.clang(9);shake=.8;break;
+   case 'dunk':snd.rim(HOOP.x,HOOP.z,8);court.clang(9);shake=.8;if(mine)buzz(1,.8,240);break;
    case 'score':{const s=sess.byId(e.id);if(e.kind==='dunk'||e.pts===2&&e.swish)cheer('big');else cheer('small');crowd(e.kind==='dunk'?'crowd-roar':'crowd-cheer',.35+.15*e.pts);views.get(e.id)?.model?.motion.play?.(e.kind==='dunk'||e.pts===2?'cheer':'nod',{fade:.2,mask:'upper',speed:1.2});
     if(mine){if(e.pts===2)bump('longStem');if(e.kind==='dunk')bump('highBranch');if(e.score[s.team]>=sess.state.target)bump('lateHarvest');}if(e.assist===meId&&meId)bump('shepherd');
     if(play)callout(`${mine?'YOU':s.name.toUpperCase()} <b>+${e.pts}</b>`,s.team,e.assist?`from ${e.assist===meId?'you':name(e.assist)}`:e.kind==='dunk'?'slam':e.swish?'nothing but net':'');board(true);break;}
@@ -240,7 +248,7 @@ window.createHoopsGame=function createHoopsGame(host,C,court){
  function say(a,b){dom.say.children[0].textContent=a;dom.say.children[1].textContent=b||'';pulse(dom.say);}
  function callout(html,team,sub){dom.call.innerHTML=html+(sub?`<small>${sub}</small>`:'');dom.call.style.setProperty('--team',TEAMS[team].color);pulse(dom.call);}
  function toast(html,cls=''){const n=el('div','hp-toast '+cls,html);dom.toasts.append(n);setTimeout(()=>n.remove(),4200);}
- function combo(n){dom.combo.textContent='COMBO ×'+n;pulse(dom.combo);}
+ function combo(n,k){dom.combo.textContent=HANDLES[k].title.toUpperCase()+' ×'+n;pulse(dom.combo);}
  // What the release was: how far off the moment (the tick on the scale), then the one thing that hurt the most.
  const WORDS={sweet:'SWEET','bit-early':'SLIGHTLY EARLY','bit-late':'SLIGHTLY LATE',early:'EARLY',late:'LATE','very-early':'VERY EARLY','very-late':'VERY LATE'};
  const handWord=c=>c>.7?'smothered':c>.45?'contested':c>.2?'lightly contested':'wide open';
@@ -254,8 +262,11 @@ window.createHoopsGame=function createHoopsGame(host,C,court){
  const choice=(name,list,cur)=>`<div class="hp-choice" data-set="${name}" role="group">${list.map(([id,t,s])=>`<button type="button" data-v="${id}" aria-pressed="${String(id)===String(cur)}"><b>${t}</b>${s?`<span>${s}</span>`:''}</button>`).join('')}</div>`;
  const repBar=()=>{const r=rankOf(store.rep),n=nextRank(store.rep),k=n?(store.rep-r[0])/(n[0]-r[0]):1;return `<div class="hp-rep"><div><b>${r[1]}</b><span>${store.rep} rep${n?` · ${n[0]-store.rep} to ${n[1]}`:''}</span></div><i><em style="width:${(k*100).toFixed(1)}%"></em></i></div>`;};
  const badgeList=()=>`<ul class="hp-badges">${Object.entries(BADGES).map(([id,b])=>{const t=tierOf(id),n=store.badges[id]||0,next=b.at[t];return `<li class="tier${t}"><svg viewBox="-12 -13 24 25" aria-hidden="true"><path d="M0-6C-3-9-11-8-10.500 0-10 7-5 11-2 10Q0 9 2 10C5 11 10 7 10.500 0 11-8 3-9 0-6Z"/><path class="st" d="M0-6Q0-10 2.500-12"/></svg><div><b>${b.title}${t?` <em>${TIERS[t]}</em>`:''}</b><span>${b.text} · ${next?`${n} of ${next}`:n}</span></div></li>`;}).join('')}</ul>`;
- const keysTable=()=>mobile?`<dl class="hp-help"><dt>Left thumb</dt><dd>Move. Push to the edge to sprint.</dd><dt>SHOOT</dt><dd>Hold, let go when the fill reaches the band. A quick tap is a fake. Near the ring while moving: lay-up or dunk.</dd><dt>CROSS · SPIN · STEP BACK</dt><dd>Dribble moves. Start the next as one ends to chain them.</dd><dt>On defence</dt><dd>JUMP to block, STEAL to reach. Hold GUARD to stay in front.</dd><dt>Without the ball</dt><dd>CALL asks for the pass.</dd></dl>`
-  :`<dl class="hp-help"><dt><kbd>W A S D</kbd></dt><dd>Move. <kbd>Shift</kbd> sprints.</dd><dt><kbd>Space</kbd></dt><dd>Hold, let go when the fill reaches the band. A quick tap is a fake. Near the ring while moving: lay-up or dunk (sprint).</dd><dt><kbd>Q</kbd> <kbd>R</kbd> <kbd>F</kbd> <kbd>C</kbd></dt><dd>Crossover, between the legs, spin, step back. Start the next as one ends to chain them.</dd><dt><kbd>E</kbd></dt><dd>Pass towards where you are moving. Off the ball: call for it.</dd><dt>On defence</dt><dd><kbd>Space</kbd> jumps to block, <kbd>E</kbd> reaches for the steal, hold <kbd>C</kbd> to stay in front.</dd><dt>Mouse</dt><dd>Left button shoots, right button passes.</dd></dl>`;
+ const row=(k,t)=>`<dt>${k}</dt><dd>${t}</dd>`,kb=(...k)=>k.map(q=>`<kbd>${q}</kbd>`).join(' ');
+ const handleHelp='Towards the ring: size-up. Across your body: crossover, between the legs when it is more forward, behind the back when it is more backward. To the ball’s side: hesitation, or in and out when it is more forward. Away from the ring: step-back.';
+ const keysTable=()=>`<dl class="hp-help">${(padSeen?[[kb('LS')+' '+kb('RT'),'Move, sprint.'],[kb('X'),'Hold to shoot, let go at the right moment. A quick tap is a fake. On defence: steal.'],[kb('RS'),'Flick to dribble. '+handleHelp+' Roll the stick: spin.'],[kb('A'),'Pass, or call for it. Without the ball and against you: sprint and cut him off.'],[kb('Y'),'Jump: block or rebound.'],[kb('LT'),'On defence: stay low in front, hands up.'],[kb('MENU'),'Pause.']]
+  :mobile?[['Left thumb','Move. Push to the edge to sprint.'],['SHOOT','Hold, let go at the right moment. A quick tap is a fake. Near the ring while moving: lay-up, floater or dunk.'],['DRIBBLE','Flick on the button. '+handleHelp+' Draw a curve: spin.'],['On defence','JUMP to block or rebound, STEAL to reach, hold GUARD to stay in front with a hand up.'],['Without the ball','CALL asks for the pass.']]
+  :[[kb('W A S D'),`Move. ${kb('Shift')} sprints.`],[kb('Space'),'Hold, let go at the right moment. A quick tap is a fake. Near the ring while moving: lay-up, floater, or dunk with a sprint.'],[kb('Q'),'Dribble move by the direction you hold. '+handleHelp],[kb('R','F','X','Z'),'Between the legs, spin, hesitation, step-back. Start the next as one ends to chain them.'],[kb('E'),'Pass towards where you are moving. Off the ball: call for it.'],['On defence',`${kb('Space')} jumps, ${kb('E')} reaches for the ball, hold ${kb('C')} to stay low in front with a hand up.`],['Mouse','Left button shoots, right button passes.'],['Gamepad','Plug one in and press a button: this page then lists its controls.']]).map(q=>row(...q)).join('')}</dl>`;
  function sheet(html,cls=''){dom.sheet.className='hp-sheet on '+cls;dom.sheet.innerHTML=`<div class="hp-card">${html}</div>`;ui.classList.add('menu');release();if(!mobile)queueMicrotask(()=>dom.sheet.querySelector('.hp-go')?.focus({preventScroll:true}));}
  function hideSheet(){dom.sheet.className='hp-sheet';dom.sheet.innerHTML='';ui.classList.remove('menu');document.activeElement?.blur?.();}
  const shotTab=()=>`<label>Release</label>${choice('form',Object.entries(FORMS).map(([i,f])=>[i,f.title,f.text]),store.form)}<label>Shot meter</label>${choice('meter',[['on','Shown','Let go when the fill reaches the band.'],['off','Hidden','Watch the body. The window is a little wider.']],store.meter)}<p class="hp-note">A hand in your face, tired legs and drifting feet all make the window smaller.</p>`;
@@ -285,34 +296,63 @@ window.createHoopsGame=function createHoopsGame(host,C,court){
 
  // ================================================================== buttons
  const held={mx:0,mz:0,turbo:false,shoot:false,guard:false},keys=new Set();let stickId=null,stickAt=[0,0];
- function release(){keys.clear();Object.assign(held,{mx:0,mz:0,turbo:false,shoot:false,guard:false});stickId=null;dom.knob.style.transform='';dom.stick.classList.remove('on');ui.querySelectorAll('.tb.on').forEach(b=>b.classList.remove('on'));}
+ function release(){keys.clear();Object.assign(held,{mx:0,mz:0,sx:0,sy:0,turbo:false,shoot:false,guard:false});Object.assign(padHeld,{turbo:false,shoot:false,guard:false,on:false});flick=rs=null;stickId=null;dom.knob.style.transform='';dom.stick.classList.remove('on');ui.querySelectorAll('.tb.on').forEach(b=>b.classList.remove('on'));}
  const playing=()=>mode!=='idle',active=()=>(mode==='play'||mode==='online')&&!paused&&!ui.classList.contains('menu');
  const role=()=>{const p=me();if(!p)return 'off';return sess.ball.owner===meId?'ball':p.team===sess.state.offense&&sess.ball.mode!=='loose'?'off':'def';};
  const press=k=>{if(active()&&meId){sess.press(meId,k);}};
+ // A dribble by direction on the screen: up is towards the ring, and left or right is read against the hand the ball is in.
+ function handle(x,y){const m=me();if(!m||role()!=='ball')return;if(hyp(x,y)<.3)return press('cross');press(S.flick(y,x*(m.hand>0?1:-1)));}
  const MOVE={KeyW:[0,1],ArrowUp:[0,1],KeyS:[0,-1],ArrowDown:[0,-1],KeyA:[-1,0],ArrowLeft:[-1,0],KeyD:[1,0],ArrowRight:[1,0]};
  function onKey(e){if(!playing())return;const down=e.type==='keydown';if(/INPUT|TEXTAREA|SELECT/.test(e.target?.tagName||'')||document.querySelector('dialog[open]'))return;if(e.ctrlKey||e.metaKey||e.altKey)return;if(/^F\d+$/.test(e.code))return;
   const menu=ui.classList.contains('menu');if(menu){if(e.code==='Escape'&&down){e.preventDefault();e.stopImmediatePropagation();if(mode==='play'||mode==='online'){paused=false;hideSheet();}else quit();return;}if(['Tab','Enter','Space'].includes(e.code)){e.stopImmediatePropagation();return;}e.stopImmediatePropagation();return;}
   e.preventDefault();e.stopImmediatePropagation();snd.start();
-  if(down){if(e.repeat)return;keys.add(e.code);switch(e.code){case 'Escape':case 'KeyP':pauseSheet();return;case 'KeyE':press(role()==='def'?'steal':'pass');break;case 'KeyQ':press('cross');break;case 'KeyR':press('legs');break;case 'KeyF':press('spin');break;case 'KeyC':if(role()==='ball')press('step');break;}}else keys.delete(e.code);
+  if(down){if(e.repeat)return;keys.add(e.code);switch(e.code){case 'Escape':case 'KeyP':pauseSheet();return;case 'KeyE':press(role()==='def'?'steal':'pass');break;case 'KeyQ':handle(held.sx||0,held.sy||0);break;case 'KeyR':press('legs');break;case 'KeyF':press('spin');break;case 'KeyX':press('hesi');break;case 'KeyZ':press('step');break;}}else keys.delete(e.code);
   axes();}
- function axes(){if(stickId!==null)return;let x=0,y=0;for(const k of keys){const m=MOVE[k];if(m){x+=m[0];y+=m[1];}}const l=hyp(x,y)||1;held.sx=x/l;held.sy=y/l;held.turbo=keys.has('ShiftLeft')||keys.has('ShiftRight');held.shoot=keys.has('Space')||keys.has('Mouse0');held.guard=keys.has('KeyC')&&role()==='def';}
+ function axes(){if(stickId!==null||padHeld.on&&!keys.size)return;let x=0,y=0;for(const k of keys){const m=MOVE[k];if(m){x+=m[0];y+=m[1];}}const l=hyp(x,y)||1;held.sx=x/l;held.sy=y/l;held.turbo=keys.has('ShiftLeft')||keys.has('ShiftRight');held.shoot=keys.has('Space')||keys.has('Mouse0');held.guard=keys.has('KeyC')&&role()==='def';}
  for(const t of ['keydown','keyup'])window.addEventListener(t,onKey,true);
  window.addEventListener('blur',()=>{if(playing())release();});
  ui.addEventListener('contextmenu',e=>e.preventDefault());
  ui.addEventListener('pointerdown',e=>{if(!active())return;snd.start();
   const b=e.target.closest?.('.tb');if(b){e.preventDefault();grab(b,e.pointerId);b.classList.add('on');b.pid=e.pointerId;const t=b.dataset.t,r=role();
-   if(t==='shoot')held.shoot=true;else if(t==='pass')press(r==='def'?'steal':'pass');else if(t==='cross'){if(r==='ball')press('cross');else if(r==='def')held.guard=true;}else if(r==='ball')press(t);return;}
+   if(t==='shoot')held.shoot=true;else if(t==='pass')press(r==='def'?'steal':'pass');else if(t==='cross'){if(r==='ball')flick={id:e.pointerId,x:e.clientX,y:e.clientY,path:[[e.clientX,e.clientY]]};else if(r==='def')held.guard=true;}else if(r==='ball')press(t);return;}
   if(e.target.closest?.('button'))return;
   if(e.pointerType==='mouse'){if(e.button===0)keys.add('Mouse0');else if(e.button===2)press(role()==='def'?'steal':'pass');axes();e.preventDefault();return;}
   if(stickId===null&&e.clientX<innerWidth*.55){stickId=e.pointerId;stickAt=[e.clientX,e.clientY];dom.stick.style.left=e.clientX+'px';dom.stick.style.top=e.clientY+'px';dom.stick.classList.add('on');grab(ui,e.pointerId);held.sx=held.sy=0;e.preventDefault();}});
- ui.addEventListener('pointermove',e=>{if(e.pointerId!==stickId)return;const R=52;let x=(e.clientX-stickAt[0])/R,y=(e.clientY-stickAt[1])/R,l=hyp(x,y);if(l>1.5){stickAt[0]+=(x-x/l*1.5)*R;stickAt[1]+=(y-y/l*1.5)*R;dom.stick.style.left=stickAt[0]+'px';dom.stick.style.top=stickAt[1]+'px';x=x/l*1.5;y=y/l*1.5;l=1.5;}const k=l>1?1/l:1;held.sx=l<.16?0:x*k;held.sy=l<.16?0:-y*k;held.turbo=l>1.08;dom.stick.classList.toggle('run',held.turbo);dom.knob.style.transform=`translate(${x*k*R*.8}px,${y*k*R*.8}px)`;});
- const up=e=>{if(e.pointerId===stickId){stickId=null;held.sx=held.sy=0;held.turbo=false;dom.stick.classList.remove('on','run');dom.knob.style.transform='';}for(const b of ui.querySelectorAll('.tb.on'))if(b.pid===e.pointerId){b.classList.remove('on');if(b.dataset.t==='shoot')held.shoot=false;if(b.dataset.t==='cross')held.guard=false;}if(e.pointerType==='mouse'&&e.button===0&&keys.delete('Mouse0'))axes();};
+ // Flicks on the dribble button: a tap crosses over, a straight stroke picks the move, a curve spins.
+ let flick=null;
+ function flickMove(e){if(!flick||e.pointerId!==flick.id)return;flick.path.push([e.clientX,e.clientY]);}
+ function flickEnd(e){if(!flick||e.pointerId!==flick.id)return;const P=flick.path,x=e.clientX-flick.x,y=e.clientY-flick.y;flick=null;let bend=0,len=0,was=null;for(let i=1;i<P.length;i++){const dx=P[i][0]-P[i-1][0],dy=P[i][1]-P[i-1][1],l=hyp(dx,dy);if(l<4){P[i]=P[i-1];continue;}len+=l;const a=Math.atan2(dy,dx);if(was!==null)bend+=wrap(a-was);was=a;}
+  if(len>60&&Math.abs(bend)>1.9)press('spin');else if(hyp(x,y)<18)handle(0,0);else handle(x/hyp(x,y),-y/hyp(x,y));}
+ ui.addEventListener('pointermove',e=>{flickMove(e);if(e.pointerId!==stickId)return;const R=52;let x=(e.clientX-stickAt[0])/R,y=(e.clientY-stickAt[1])/R,l=hyp(x,y);if(l>1.5){stickAt[0]+=(x-x/l*1.5)*R;stickAt[1]+=(y-y/l*1.5)*R;dom.stick.style.left=stickAt[0]+'px';dom.stick.style.top=stickAt[1]+'px';x=x/l*1.5;y=y/l*1.5;l=1.5;}const k=l>1?1/l:1;held.sx=l<.16?0:x*k;held.sy=l<.16?0:-y*k;held.turbo=l>1.08;dom.stick.classList.toggle('run',held.turbo);dom.knob.style.transform=`translate(${x*k*R*.8}px,${y*k*R*.8}px)`;});
+ const up=e=>{flickEnd(e);if(e.pointerId===stickId){stickId=null;held.sx=held.sy=0;held.turbo=false;dom.stick.classList.remove('on','run');dom.knob.style.transform='';}for(const b of ui.querySelectorAll('.tb.on'))if(b.pid===e.pointerId){b.classList.remove('on');if(b.dataset.t==='shoot')held.shoot=false;if(b.dataset.t==='cross')held.guard=false;}if(e.pointerType==='mouse'&&e.button===0&&keys.delete('Mouse0'))axes();};
  for(const t of ['pointerup','pointercancel'])window.addEventListener(t,up,true);
  function grab(n,id){try{n.setPointerCapture(id);}catch{}}
  let shownRole='';
  function labels(){const r=role();if(r===shownRole)return;shownRole=r;const b=ui.querySelectorAll('.tb'),set=(i,t,on=true)=>{b[i].firstChild.textContent=t;b[i].classList.toggle('off',!on);};ui.dataset.role=r;
-  if(r==='ball'){set(0,'SHOOT');set(1,'PASS');set(2,'CROSS');set(3,'SPIN');set(4,'STEP BACK');}else if(r==='off'){set(0,'JUMP');set(1,'CALL');set(2,'',false);set(3,'',false);set(4,'',false);}else{set(0,'JUMP');set(1,'STEAL');set(2,'GUARD');set(3,'',false);set(4,'',false);}
-  if(!mobile)dom.keys.innerHTML=(r==='ball'?[['Space','shoot'],['E','pass'],['Q','cross'],['R','legs'],['F','spin'],['C','step back'],['Shift','sprint']]:r==='off'?[['E','call for it'],['Space','jump'],['Shift','sprint']]:[['Space','block'],['E','steal'],['C','guard'],['Shift','sprint']]).map(([k,t])=>`<span><kbd>${k}</kbd>${t}</span>`).join('');}
+  if(r==='ball'){set(0,'SHOOT');set(1,'PASS');set(2,'DRIBBLE');set(3,'SPIN');set(4,'STEP BACK');}else if(r==='off'){set(0,'JUMP');set(1,'CALL');set(2,'',false);set(3,'',false);set(4,'',false);}else{set(0,'JUMP');set(1,'STEAL');set(2,'GUARD');set(3,'',false);set(4,'',false);}
+  if(!mobile)dom.keys.innerHTML=(r==='ball'?[['Space','shoot'],['E','pass'],['Q','dribble + direction'],['F','spin'],['Z','step back'],['Shift','sprint']]:r==='off'?[['E','call for it'],['Space','jump'],['Shift','sprint']]:[['Space','block'],['E','steal'],['C','guard'],['Shift','sprint']]).map(([k,t])=>`<span><kbd>${k}</kbd>${t}</span>`).join('');}
+
+ // ------------------------------------------------------------------ gamepad
+ // Left stick moves, right stick handles the ball, the triggers and face buttons do the rest. Polled once a frame, and
+ // only while a game or its menu is open.
+ let padSeen=false,padWas=[],rs=null,padMove=false;
+ const buzz=(strong,weak,ms)=>{const g=padSeen&&pad();try{if(g)g.vibrationActuator?.playEffect?.('dual-rumble',{duration:ms,strongMagnitude:strong,weakMagnitude:weak})?.catch?.(()=>{});else if(mobile&&strong>.4)navigator.vibrate?.(Math.min(40,ms));}catch{}};
+ const pad=()=>{try{for(const g of navigator.getGamepads?.()||[])if(g&&g.connected&&g.axes.length>=2)return g;}catch{}return null;};
+ function padTick(){
+  const g=pad();if(!g)return;const B=g.buttons.map(b=>b.pressed||b.value>.45),hit=i=>B[i]&&!padWas[i],let_=i=>!B[i]&&padWas[i];const ax=i=>g.axes[i]||0,lx=ax(0),ly=-ax(1),rx=ax(2),ry=-ax(3);
+  if(!padSeen){if(!B.some(Boolean)&&hyp(lx,ly)<.5&&hyp(rx,ry)<.5)return;padSeen=true;shownRole='';snd.start();}
+  if(ui.classList.contains('menu')){const list=[...dom.sheet.querySelectorAll('button')],cur=list.indexOf(document.activeElement),go=n=>{const b=list[(cur+n+list.length)%list.length];b?.focus();b?.scrollIntoView?.({block:'nearest'});},ny=ly>.6?-1:ly<-.6?1:lx>.6?1:lx<-.6?-1:0;if(hit(12)||hit(14))go(-1);else if(hit(13)||hit(15))go(1);else if(ny&&!padMove)go(ny);padMove=!!ny;
+   if(hit(0)){(cur>=0?list[cur]:dom.sheet.querySelector('.hp-go'))?.click();}else if(hit(1)||hit(9)&&(mode==='play'||mode==='online')){if(mode==='play'||mode==='online'){paused=false;hideSheet();}else if(hit(1))quit();}padWas=B;rs=null;return;}
+  if(!active()){padWas=B;return;}
+  if(hit(9)){pauseSheet();padWas=B;return;}
+  const l=hyp(lx,ly),r=role();if(l>.16||padMove){padMove=l>.16;const k=l>1?1/l:1;held.sx=l>.16?lx*k:0;held.sy=l>.16?ly*k:0;}
+  padHeld.turbo=B[7];padHeld.guard=B[6];padHeld.shoot=B[2]&&r!=='def'||B[3]&&r!=='ball';padHeld.on=padMove;
+  if(hit(0))press(r==='def'?'steal':'pass');if(hit(2)&&r==='def')press('steal');if(hit(1)&&r==='ball')press('spin');
+  // The right stick: a flick is read a few frames after it leaves the middle, so a roll can become a spin instead.
+  const m=hyp(rx,ry),now=performance.now();if(m<.35)rs=null;else if(m>.6){const a=Math.atan2(ry,rx);if(!rs)rs={t:now,a,turn:0,done:false};else{rs.turn+=wrap(a-rs.a);rs.a=a;}
+   if(!rs.done){if(Math.abs(rs.turn)>1.75){rs.done=true;if(r==='ball')press('spin');}else if(now-rs.t>(Math.abs(rs.turn)>.5?190:60)){rs.done=true;handle(rx/m,ry/m);}}}
+  padWas=B;}
+ const padHeld={turbo:false,shoot:false,guard:false,on:false};
 
  // ================================================================== camera
  const cam={p:new T.Vector3(),look:new T.Vector3(),dx:0,dz:1,fov:55,cut:true},tmp=new T.Vector3(),tmp2=new T.Vector3();
@@ -416,8 +456,9 @@ window.createHoopsGame=function createHoopsGame(host,C,court){
   if(!sess)return;if(!playing()){if(d>30){if(awake)sleep();return;}if(!awake)wake();}
   frame++;dt=Math.min(dt,.05);clock+=dt;
   const on=playing();if(on&&document.body.classList.contains('eden-mobile-explore')!==undefined&&ui.hidden)ui.hidden=false;
+  if(on)padTick();
   if(!paused){
-   const m=me();if(m&&active()){const sx=held.sx||0,sy=held.sy||0;sess.input(meId,{mx:sx*-cam.dz+sy*cam.dx,mz:sx*cam.dx+sy*cam.dz,turbo:held.turbo,shoot:held.shoot,guard:held.guard});axes();}else if(m&&on)sess.input(meId,{mx:0,mz:0});
+   const m=me();if(m&&active()){const sx=held.sx||0,sy=held.sy||0;sess.input(meId,{mx:sx*-cam.dz+sy*cam.dx,mz:sx*cam.dx+sy*cam.dz,turbo:held.turbo||padHeld.turbo,shoot:held.shoot||padHeld.shoot,guard:held.guard||padHeld.guard});if(!mobile||keys.size)axes();}else if(m&&on)sess.input(meId,{mx:0,mz:0});
    acc+=dt;let n=0;while(acc>=STEP&&n++<4){snap();sess.step();acc-=STEP;}if(n>4)acc=0;
    if(online?.room&&frame%120===0&&!host.online?.())lostOnline('The connection dropped.');
    if(sess.events.length){const list=sess.events.splice(0);for(const e of list)happen(e);}
