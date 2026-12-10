@@ -138,16 +138,17 @@
   const stools=new T.InstancedMesh(new T.CylinderGeometry(.19,.21,.24,10),new T.MeshLambertMaterial({color:'#7b5a3c'}),CAP);stools.count=0;stools.castShadow=true;stools.frustumCulled=false;group.add(stools);
   function update(sim,camera,t,dt){
    time.value=t;const cam=camera.position,live=kinds.filter(Boolean);for(const k of live)k.full.n=k.far.n=0;if(!live.length)return;shown.length=0;let seats=0;
-   for(const f of sim.state.followers){
+   const raid=sim.state.raid,all=raid?[...sim.state.followers,...raid.raiders.filter(r=>!r.gone)]:sim.state.followers;
+   for(const f of all){
     let v=seen.get(f.id);if(!v){v={x:f.x,y:0,z:f.z,yaw:f.yaw,pose:'',k:1,a:[0,1,0,0],b:[0,1,0,0],col:f.god==='quiet'?1:0,tilt:0,size:1};seen.set(f.id,v);}v.at=t;
     const kind=kinds[f.body%ids.length]||live[f.body%live.length];
     // follow the simulation smoothly (far people move in steps there)
-    const k=f.held||f.fall?1:Math.min(1,dt*9),jump=Math.hypot(f.x-v.x,f.z-v.z)>9;v.x+=(f.x-v.x)*(jump?1:k);v.z+=(f.z-v.z)*(jump?1:k);const gy=f.held||f.fall?f.y:Math.max(.02,height(v.x,v.z));v.y+=(gy-v.y)*(jump||f.held||f.fall?1:Math.min(1,dt*14));
-    let d=(f.yaw-v.yaw)%6.2832;if(d>3.1416)d-=6.2832;if(d<-3.1416)d+=6.2832;v.yaw+=d*Math.min(1,dt*8);v.col+=((f.god==='quiet'?1:f.drift?.45:0)-v.col)*Math.min(1,dt*1.2);v.f=f;
-    if(f.inside){v.hidden=true;continue;}v.hidden=false;
+    const k=f.held||f.fall?1:Math.min(1,dt*9),jump=Math.hypot(f.x-v.x,f.z-v.z)>9;v.x+=(f.x-v.x)*(jump?1:k);v.z+=(f.z-v.z)*(jump?1:k);const gy=f.held||f.fall?f.y:f.up?Math.max(0,height(f.x,f.z))+f.up:Math.max(.02,height(v.x,v.z));v.y+=(gy-v.y)*(jump||f.held||f.fall?1:Math.min(1,dt*14));
+    let d=(f.yaw-v.yaw)%6.2832;if(d>3.1416)d-=6.2832;if(d<-3.1416)d+=6.2832;v.yaw+=d*Math.min(1,dt*8);v.col+=((f.god==='quiet'?1:f.drift?.45:0)-v.col)*Math.min(1,dt*1.2);v.f=f;v.size=f.raider?1.04:sim.folk?sim.folk.size(f):1;
+    if(f.inside||f.away){v.hidden=true;continue;}v.hidden=false;
     const name=poseName(f,kind.female),p=kind.poses[name];if(name!==v.pose||v.kind!==kind){v.b=v.a;v.a=[p.start,p.len,name==='lie'?0:p.len/p.period*POSES[name][2]*(f.pace||1),f.id*7.3%p.len];v.k=v.pose?0:1;v.pose=name;v.kind=kind;v.since=t;}
     v.k=Math.min(1,v.k+dt*4.5);v.dist=Math.hypot(v.x-cam.x,v.y+1-cam.y,v.z-cam.z);v.who=f.id;shown.push(v);
-    C.copy(robes[f.tint%robes.length]).lerp(grey,v.col);D.copy(trims[f.tint%trims.length]).lerp(grey,v.col*.8);if(f.sick>0){C.lerp(colour('#7e8a55'),.35);}v.c=[C.r,C.g,C.b];v.d=[D.r,D.g,D.b];v.tilt+=((f.held?.35:f.fall?.9:0)-v.tilt)*Math.min(1,dt*6);
+    C.copy(robes[f.tint%robes.length]).lerp(grey,v.col);D.copy(trims[f.tint%trims.length]).lerp(grey,v.col*.8);if(f.god==='raid'){C.set('#6e2f24').offsetHSL(0,0,(f.tint%3-1)*.035);D.set('#2c2420');}if(f.sick>0){C.lerp(colour('#7e8a55'),.35);}v.c=[C.r,C.g,C.b];v.d=[D.r,D.g,D.b];v.tilt+=((f.held?.35:f.fall?.9:0)-v.tilt)*Math.min(1,dt*6);
     if(name==='sit'&&seats<CAP){M.makeTranslation(v.x-Math.sin(v.yaw)*.05,v.y+.11,v.z-Math.cos(v.yaw)*.05);stools.setMatrixAt(seats++,M);}
    }
    stools.count=seats;stools.instanceMatrix.needsUpdate=true;
@@ -156,8 +157,8 @@
    const reach=mobile?15:21,close=shown.filter(v=>v.dist<reach*(nearIds.has(v.who)?1.15:1)).sort((a,b)=>a.dist*(nearIds.has(a.who)?.85:1)-b.dist*(nearIds.has(b.who)?.85:1)).slice(0,NEAR);nearIds=new Set(close.map(v=>v.who));
    for(const a of actors)if(a.who&&!nearIds.has(a.who)){a.who=0;a.host.visible=false;}
    let made=0;for(const v of close){let a=actors.find(q=>q.who===v.who);if(!a){if(made)continue;made++;a=actor(v.kind);if(!a)continue;a.who=v.who;a.pose=v.pose;a.mix=1;a.host.visible=true;}v.actor=a;act(a,v,t,dt);}
-   for(const v of shown){if(nearIds.has(v.who)&&actors.some(a=>a.who===v.who))continue;const L=v.dist<(mobile?30:52)?v.kind.full:v.kind.far,i=L.n++;if(i>=CAP)continue;
-    E.set(v.tilt,v.yaw,v.tilt*.5*Math.sin(t*3+v.who));M.compose(P3.set(v.x,v.y,v.z),Q.setFromEuler(E),S3.setScalar(1));L.mesh.setMatrixAt(i,M);const at=L.at;at.iA.array.set(v.a,i*4);at.iB.array.set(v.b,i*4);at.iK.array[i]=v.k;at.iC.array.set(v.c,i*3);at.iD.array.set(v.d,i*3);}
+   for(const v of shown){if(nearIds.has(v.who)&&actors.some(a=>a.who===v.who))continue;const L=v.dist<(mobile?20:34)?v.kind.full:v.kind.far,i=L.n++;if(i>=CAP)continue;
+    E.set(v.tilt,v.yaw,v.tilt*.5*Math.sin(t*3+v.who));M.compose(P3.set(v.x,v.y,v.z),Q.setFromEuler(E),S3.setScalar(v.size));L.mesh.setMatrixAt(i,M);const at=L.at;at.iA.array.set(v.a,i*4);at.iB.array.set(v.b,i*4);at.iK.array[i]=v.k;at.iC.array.set(v.c,i*3);at.iD.array.set(v.d,i*3);}
    for(const k of live)for(const L of [k.full,k.far]){L.mesh.count=L.n;if(L.n){L.mesh.instanceMatrix.needsUpdate=true;for(const q of Object.values(L.at))q.needsUpdate=true;}}
   }
   const hold=[];
@@ -165,7 +166,7 @@
    if(a.pose!==v.pose){a.from=a.rig.bones.map(b=>b.quaternion.clone());a.fromRoot.copy(a.rig.by.root.position);a.mix=0;a.pose=v.pose;}a.mix=Math.min(1,a.mix+dt*4);
    const p=v.kind.poses[v.pose],ct=(t*v.a[2]+v.a[3])/p.len*p.period;strike(a.rig,v.pose,ct);
    if(a.mix<1&&a.from){const k=a.mix*a.mix*(3-2*a.mix);a.rig.bones.forEach((b,i)=>{hold[i]??=new T.Quaternion();hold[i].copy(b.quaternion);b.quaternion.copy(a.from[i]).slerp(hold[i],k);});a.rig.by.root.position.lerpVectors(a.fromRoot,V.copy(a.rig.by.root.position),k);}
-   a.host.position.set(v.x,v.y,v.z);a.host.rotation.set(v.tilt,v.yaw,v.tilt*.5*Math.sin(t*3+v.who));const u=a.robe.material.userData.u;u.rC.value.setRGB(...v.c);u.rD.value.setRGB(...v.d);
+   a.host.position.set(v.x,v.y,v.z);a.host.scale.setScalar(v.size);a.host.rotation.set(v.tilt,v.yaw,v.tilt*.5*Math.sin(t*3+v.who));const u=a.robe.material.userData.u;u.rC.value.setRGB(...v.c);u.rD.value.setRGB(...v.d);
   }
   // The follower under a ray: the closest body axis within arm's reach of it, wider for a finger.
   const seg0=new T.Vector3(),seg1=new T.Vector3(),on=new T.Vector3();

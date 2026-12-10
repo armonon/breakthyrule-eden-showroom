@@ -23,6 +23,7 @@
 //
 //   brain.react(id, {for:4, power:1, ...data})  drop everything for an action of this id: flee, cower, cheer. A stronger
 //                                               `power` replaces a weaker reaction; it ends after `for` seconds.
+//   brain.calm()                                end a reaction early and think again.
 //   brain.feel('fear', +20)                     change a feeling; brain.feelings.fear reads it.
 //   brain.satisfy('hunger', 60)                 lower a need; brain.needs.hunger reads it.
 //   brain.hold(true)                            no thinking at all (picked up, unconscious); hold(false) starts afresh.
@@ -76,6 +77,7 @@
    return true;
   };
   brain.reacting=()=>reaction?brain.current:null;
+  brain.calm=(ctx={})=>{if(reaction){end(ctx,'done');reaction=null;brain.think(ctx);}};
   brain.hold=(on,ctx={})=>{if(on&&brain.current)end(ctx,'reaction');held=!!on;reaction=null;if(!on)tired.clear();};
   brain.held=()=>held;
   brain.feel=(k,d)=>brain.feelings[k]=clamp((brain.feelings[k]||0)+d);

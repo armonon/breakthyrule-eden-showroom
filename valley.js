@@ -17,7 +17,7 @@
 
  const saved=query.has('new')?null:store.get(KEY);
  let sim=Sim.create({seed:(query.get('seed')|0)||Math.floor(Math.random()*1e6)+1,saved});
- view=window.createValleyView(T,{scene,renderer,mobile});view.ratioScale=ratio;const build=window.createValleyBuildings(T,scene,{mobile}),people=window.createValleyPeople(T,scene,{mobile,height:L.height});
+ view=window.createValleyView(T,{scene,renderer,camera,mobile});view.ratioScale=ratio;const build=window.createValleyBuildings(T,scene,{mobile}),people=window.createValleyPeople(T,scene,{mobile,height:(x,z)=>window.ValleyWalls.onDeck(x,z)&&sim.open[L.index(x,z)]?window.ValleyWalls.deck(x):L.height(x,z)});
  const fx=window.createValleyFx(T,{scene,camera,view,mobile,height:L.height}),sound=window.createValleySound();sound.on(prefs.sound);
 
  // ------------------------------------------------------------------ the camera: a point on the ground, a distance and a turn
@@ -36,34 +36,39 @@
 
  // ------------------------------------------------------------------ the hand and the powers
  const input={power:'hand',x:innerWidth/2,y:innerHeight/2,over:false,point:new T.Vector3(),has:false,hold:false,hover:null,carry:null,vel:new T.Vector2(),touch:false,grabY:0,keys:new Set()};
+ // a raid being fought or watched in another village: {sim, tick(dt), can(id), cast(id,x,z), leave()}; your own waits
+ let guest=null,own=null;
  let ui=null,speed=1,paused=false,started=false,lastRefusal=0;
  const refuse=why=>{const n=performance.now();if(n-lastRefusal<900)return;lastRefusal=n;sound.play('refuse');ui.refuse(why);};
- function choose(id){const why=id==='hand'?null:sim.can(id);if(why==='locked'){refuse('locked');return false;}if(input.carry)letGo();input.power=id;input.hold=false;ui.power(id);sound.play('choose');return true;}
- function strike(){const id=input.power;if(!input.has)return;const r=sim.cast(id,input.point.x,input.point.z);if(!r.ok)return refuse(r.why);fx.gesture(id);ui.used(id);}
- function lift(id){if(!sim.grab(id))return false;input.carry=id;input.vel.set(0,0);sound.play('grab');return true;}
+ function choose(id){const why=id==='hand'?null:guest?guest.can(id):sim.can(id);if(why==='locked'){refuse('locked');return false;}if(input.carry)letGo();input.power=id;input.hold=false;ui.power(id);sound.play('choose');return true;}
+ function strike(){const id=input.power;if(!input.has)return;const r=guest?guest.cast(id,input.point.x,input.point.z):sim.cast(id,input.point.x,input.point.z);if(!r.ok)return refuse(r.why);fx.gesture(id);ui.used(id);}
+ function lift(id){if(guest||!sim.grab(id))return false;input.carry=id;input.vel.set(0,0);sound.play('grab');return true;}
  function letGo(){if(!input.carry)return;const still=performance.now()-input.moved>90,m=still?0:1;sim.drop(clamp(input.vel.x*m,-16,16),clamp(input.vel.y*m,-16,16));input.carry=null;}
 
+ let pointing=null;
  const touches=new Map();let drag=null,pinch=null;
  canvas.addEventListener('contextmenu',e=>e.preventDefault());
- canvas.addEventListener('pointerdown',e=>{if(!started||sim.state.over)return;sound.wake();canvas.setPointerCapture?.(e.pointerId);input.touch=e.pointerType==='touch';input.x=e.clientX;input.y=e.clientY;input.over=true;point();ui.closePanels();ui.fold();
+ canvas.addEventListener('pointerdown',e=>{if(!started||sim.state.over)return;sound.wake();canvas.setPointerCapture?.(e.pointerId);input.touch=e.pointerType==='touch';input.x=e.clientX;input.y=e.clientY;input.over=true;point();ui.closePanels();ui.fold();if(pointing&&e.button===0){const f=pointing;if(input.has&&f(input.point.x,input.point.z)!==false)pointing=null;drag=null;return;}
   if(input.touch){touches.set(e.pointerId,{x:e.clientX,y:e.clientY});if(touches.size===2){// a second finger always means the camera
     if(input.carry)letGo();input.hold=false;clearTimeout(drag?.timer);drag=null;const [a,b]=[...touches.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),a:Math.atan2(b.y-a.y,b.x-a.x),x:(a.x+b.x)/2,y:(a.y+b.y)/2};return;}if(touches.size>2)return;}
   const button=e.button;if(button===2||button===1||e.altKey){drag={mode:'turn',x:e.clientX,y:e.clientY};return;}
-  if(input.power==='hand'){const id=people.pick(ray.ray,input.touch?1.1:.6);if(id&&sim.byId(id)){if(input.touch){drag={mode:'maybe',id,x:e.clientX,y:e.clientY,at:performance.now(),timer:setTimeout(()=>{if(drag?.mode==='maybe'&&lift(drag.id))drag={mode:'carry'};},190)};}else if(lift(id))drag={mode:'carry'};return;}drag={mode:'pan',x:e.clientX,y:e.clientY,from:input.has?input.point.clone():null};return;}
+  if(input.power==='hand'){const id=people.pick(ray.ray,input.touch?1.1:.6);if(id&&(sim.byId(id)||sim.raider(id))){{drag={mode:'maybe',mouse:!input.touch,id,x:e.clientX,y:e.clientY,at:performance.now(),timer:setTimeout(()=>{if(drag?.mode==='maybe'&&lift(drag.id))drag={mode:'carry'};},190)};}return;}drag={mode:'pan',x:e.clientX,y:e.clientY,tap:true};return;}
   const p=Sim.POWERS[input.power];if(p.pour){drag={mode:'pour',timer:setTimeout(()=>{if(drag?.mode==='pour')input.hold=true;},input.touch?130:0)};}else if(input.touch)drag={mode:'aim'};else{strike();drag={mode:'none'};}});
  canvas.addEventListener('pointermove',e=>{const px=input.x,py=input.y;
   if(touches.has(e.pointerId)){touches.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pinch&&touches.size>=2){const [a,b]=[...touches.values()],d=Math.hypot(a.x-b.x,a.y-b.y),an=Math.atan2(b.y-a.y,b.x-a.x),x=(a.x+b.x)/2,y=(a.y+b.y)/2;want.dist*=clamp(pinch.d/Math.max(30,d),.8,1.25);let turn=an-pinch.a;if(turn>Math.PI)turn-=6.2832;if(turn<-Math.PI)turn+=6.2832;want.yaw+=turn;slide(x-pinch.x,(y-pinch.y));pinch={d,a:an,x,y};return;}}
   input.x=e.clientX;input.y=e.clientY;input.over=true;input.touch=e.pointerType==='touch';if(!drag)return;const dx=e.clientX-px,dy=e.clientY-py;
+  if(drag.tap&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>(input.touch?10:5))drag.tap=false;
+  if(drag.mode==='maybe'&&drag.mouse&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>5){clearTimeout(drag.timer);if(lift(drag.id))drag={mode:'carry'};return;}
   if(drag.mode==='maybe'&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>14){clearTimeout(drag.timer);drag={mode:'pan',x:e.clientX,y:e.clientY};}
   if(drag.mode==='pan')slide(dx,dy);if(drag.mode==='turn'){want.yaw-=dx*.0055;want.lift+=dy*.004;}});
  function slide(dx,dy){const k=2*Math.tan(camera.fov*Math.PI/360)*cam.dist/innerHeight,s=Math.sin(want.yaw),c=Math.cos(want.yaw),up=dy*k/Math.max(.45,Math.sin(pitchOf(cam))),ri=dx*k;want.x-=c*ri+s*up;want.z-=-s*ri+c*up;flying=0;}
  const up=e=>{touches.delete(e.pointerId);if(pinch){if(touches.size<2){pinch=null;drag={mode:'none'};}if(!touches.size)drag=null;return;}if(!drag)return;clearTimeout(drag.timer);
-  if(drag.mode==='carry')letGo();else if(drag.mode==='maybe'){if(e.type!=='pointercancel')ui.inspect(drag.id);}else if(drag.mode==='pour'){if(!input.hold&&e.type!=='pointercancel'){point();strike();}input.hold=false;}else if(drag.mode==='aim'&&e.type!=='pointercancel'){point();strike();}
+  if(drag.mode==='carry')letGo();else if(drag.mode==='maybe'){if(e.type!=='pointercancel')ui.inspect(drag.id);}else if(drag.mode==='pan'&&drag.tap&&e.type!=='pointercancel'){point();if(input.has)ui.inspectAt(input.point.x,input.point.z);}else if(drag.mode==='pour'){if(!input.hold&&e.type!=='pointercancel'){point();strike();}input.hold=false;}else if(drag.mode==='aim'&&e.type!=='pointercancel'){point();strike();}
   drag=null;if(input.touch)input.over=false;};
  canvas.addEventListener('pointerup',up);canvas.addEventListener('pointercancel',up);canvas.addEventListener('pointerleave',()=>{if(!drag)input.over=false;});
  canvas.addEventListener('wheel',e=>{e.preventDefault();if(!started)return;if(e.ctrlKey||Math.abs(e.deltaY)>=Math.abs(e.deltaX))want.dist*=Math.exp(clamp(e.deltaY*(e.deltaMode===1?18:1),-240,240)*(e.ctrlKey?.008:.0013));else want.yaw+=e.deltaX*.003;},{passive:false});
  const ORDER=Object.keys(Sim.POWERS);
- addEventListener('keydown',e=>{if(e.target.closest?.('input,textarea')||e.metaKey||e.ctrlKey)return;const k=e.key.toLowerCase();if(k==='escape'){if(!ui.closePanels?.(true)&&started)choose('hand');return;}if(!started)return;
+ addEventListener('keydown',e=>{if(e.target.closest?.('input,textarea')||e.metaKey||e.ctrlKey)return;const k=e.key.toLowerCase();if(k==='escape'){pointing=null;if(!ui.closePanels?.(true)&&started)choose('hand');return;}if(!started)return;
   if(/^[1-9]$/.test(k)){choose(ORDER[+k-1]);return;}if(k===' '&&!e.target.closest?.('button')){e.preventDefault();setPaused(!paused);return;}if(k==='f'){setSpeed(speed===1?2:speed===2?4:1);return;}if(k==='h'){fly(home.x,home.z,home.dist);return;}if(k==='m'){toggleSound();return;}
   if(/^(w|a|s|d|q|e|r|z|x|arrowup|arrowdown|arrowleft|arrowright|\+|-|=)$/.test(k)){input.keys.add(k);if(k.startsWith('arrow'))e.preventDefault();}});
  addEventListener('keyup',e=>input.keys.delete(e.key.toLowerCase()));addEventListener('blur',()=>{input.keys.clear();input.hold=false;if(input.carry)letGo();drag=null;touches.clear();pinch=null;});
@@ -82,22 +87,24 @@
 
  // ------------------------------------------------------------------ time, sound, save
  function setSpeed(n){speed=n;paused=false;ui.clock(speed,paused);}function setPaused(p){paused=p;ui.clock(speed,paused);}function toggleSound(v=!prefs.sound){prefs.sound=v;sound.on(v);store.set(PREFS,JSON.stringify(prefs));ui.sound(v);}
- let saveAt=8,resetting=false;function save(){if(resetting||sim.state.over||!started&&!saved)return false;return store.set(KEY,sim.save());}
+ let saveAt=8,resetting=false;function save(){if(resetting||sim.state.over||!started&&!saved)return false;return store.set(KEY,(own||sim).save());}
+ function visit(g){if(input.carry)letGo();if(!own)own=sim;sim=g.sim;guest=g;input.hold=false;input.power='hand';ui.power('hand');document.body.classList.add('visiting');setSpeed(1);sim.events.length=0;}
+ function leave(){if(!own)return;sim=own;own=guest=null;input.power='hand';ui.power('hand');document.body.classList.remove('visiting','replaying');sim.events.length=0;fly(home.x,home.z,home.dist);}
  addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{if(document.hidden)save();});
  function reset(){resetting=true;store.drop(KEY);location.href=location.pathname;}
- const game={get sim(){return sim;},get speed(){return speed;},get paused(){return paused;},prefs,input,choose,fly,setSpeed,setPaused,toggleSound,save,reset,people,camera,cam,want,view,build,fx,sound,renderer,scene,mobile,groundAt,
+ const game={visit,leave,get guest(){return guest;},get own(){return own||sim;},get dragging(){return !!drag||!!pinch||input.keys.size>0;},get sim(){return sim;},get speed(){return speed;},get paused(){return paused;},prefs,input,choose,fly,setSpeed,setPaused,toggleSound,save,reset,keep:()=>store.set(PREFS,JSON.stringify(prefs)),pointAt(text,f){pointing=f;ui.toast(text,'big');},people,camera,cam,want,view,build,fx,sound,renderer,scene,mobile,groundAt,
   project(v){V2.copy(v).project(camera);return V2.z<1?{x:(V2.x+1)/2*innerWidth,y:(1-V2.y)/2*innerHeight}:null;},begin(){started=true;sound.wake();sound.play('begin');},shake(n){shakeLeft=Math.max(shakeLeft,n);}};
- window.Valley=game;ui=window.createValleyUi(game);game.ui=ui;
+ window.Valley=game;game.minds=window.createValleyMinds(game);game.battle=window.createValleyBattle(T,game,{height:L.height,store});game.neighbours=window.createValleyNeighbours(game,{store});ui=window.createValleyUi(game);game.ui=ui;
 
  // ------------------------------------------------------------------ the loop
  let last=performance.now(),t=0,clock=0,slow=0,quick=0,mean=16.7;const frames=[];game.frames=frames;
  function frame(now){requestAnimationFrame(frame);const raw=Math.min(250,now-last);last=now;if(document.hidden)return;const dt=Math.min(.066,raw/1000);const began=performance.now();
   t+=dt;keys(dt);aim(dt);hand(dt);
-  if(started&&!paused&&!ui.holds?.()){let left=dt*speed;while(left>0){const s=Math.min(.05,left);sim.tick(s);left-=s;}}
+  if(started&&!paused&&!ui.holds?.()){let left=dt*speed;if(guest){guest.tick(left);left=0;}while(left>0){const s=Math.min(.05,left);sim.tick(s);left-=s;}}
   sim.focus(cam.x,cam.z);clock+=paused?0:dt;
-  for(const e of sim.events.splice(0)){if(e.type==='quake')game.shake(2.6);fx.event(e,sim);sound.event(e,cam);ui.event(e);}
+  for(const e of sim.events.splice(0)){if(e.type==='quake')game.shake(2.6);if(!guest)game.minds.event(e);fx.event(e,sim);game.battle.event(e);sound.event(e,cam);ui.event(e);}
   const h=sim.hour(),night=clamp(h<12?(7-h)/1.6:(h-18)/1.8,0,1),gloom=Math.max(sim.state.weather.kind==='grey'?.8:0,fx.gloom());
-  view.update(sim,clock,dt,focus,cam.dist,{gloom});build.update(sim,clock,dt,night);people.update(sim,camera,clock,dt);fx.update(sim,clock,dt,night,cam);sound.update(sim,cam,night,dt);ui.update(dt);
+  view.update(sim,clock,dt,focus,cam.dist,{gloom});build.update(sim,clock,dt,night,cam.dist,people.headOf);people.update(sim,camera,clock,dt);fx.update(sim,clock,dt,night,cam);game.battle.update(dt,night);sound.update(sim,cam,night,dt);ui.update(dt);
   renderer.render(scene,camera);
   const cost=performance.now()-began;frames.push([raw,cost]);if(frames.length>600)frames.shift();
   // Keep it smooth: fewer pixels when frames are long, more again when there is room.
