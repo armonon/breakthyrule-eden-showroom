@@ -5,7 +5,8 @@
 //   const hoops = createHoops({send(connectionId, payload), who(connectionId)});  // who → {name, character} or null
 //   hoops.message(connectionId, message);  hoops.leave(connectionId);
 import '../hoops-sim.js';
-const {create, CAST, STYLES, STEP} = globalThis.HoopsSim;
+const {create, CAST, STYLES, FORMS, STEP} = globalThis.HoopsSim;
+const formOf = v => typeof v === 'string' && Object.hasOwn(FORMS, v) ? v : 'level';
 const MAX_ROOMS = 8, SEND_EVERY = 2, IDLE_MS = 75e3, REST_MS = 14e3, KEYS = new Set(['pass', 'cross', 'legs', 'spin', 'step', 'steal', 'jump']);
 const r2 = v => Math.round(v * 100) / 100, r3 = v => Math.round(v * 1000) / 1000;
 
@@ -15,7 +16,7 @@ export function createHoops({send, who = () => null, now = () => Date.now(), tim
 
   function deal(size) { // a fresh cast of regulars, no two alike
     const cast = [...CAST].sort(() => Math.random() - .5).slice(0, size * 2);
-    return cast.map((c, i) => ({id: 's' + i, team: i < size ? 0 : 1, cast: CAST.indexOf(c), name: c.name, rate: c.rate, level: 'regular', human: false}));
+    return cast.map((c, i) => ({id: 's' + i, team: i < size ? 0 : 1, cast: CAST.indexOf(c), name: c.name, rate: c.rate, form: c.form, level: 'regular', human: false}));
   }
   function start(room) {
     room.game = create({size: room.size, seed: (Math.random() * 1e9) | 0, players: room.roster.map(p => ({...p, rate: p.human ? STYLES[p.style].rate : CAST[p.cast].rate}))});
@@ -23,7 +24,7 @@ export function createHoops({send, who = () => null, now = () => Date.now(), tim
     tell(room);
   }
   const card = room => ({t: 'hoops', k: 'room', room: room.id, size: room.size, game: room.games, target: room.game.state.target,
-    roster: room.roster.map(p => ({id: p.id, team: p.team, name: p.name, human: p.human, cast: p.cast, character: p.character || null}))});
+    roster: room.roster.map(p => ({id: p.id, team: p.team, name: p.name, human: p.human, cast: p.cast, form: p.form, character: p.character || null}))});
   const inRoom = room => [...seats].filter(([, s]) => s.room === room);
   function tell(room) { const c = card(room); for (const [cid, s] of inRoom(room)) send(cid, {...c, you: s.id}); }
 
@@ -39,17 +40,17 @@ export function createHoops({send, who = () => null, now = () => Date.now(), tim
     // The side with fewer real people gets the next one.
     const people = t => room.roster.filter(p => p.team === t && p.human).length, team = people(0) <= people(1) ? 0 : 1;
     const seat = room.roster.find(p => p.team === team && !p.human) || room.roster.find(p => !p.human);
-    Object.assign(seat, {human: true, wide: true /* the line wobbles: a slightly wider timing window */, style, name: String(me.name || 'Guest').slice(0, 24), character: me.character || null});
+    Object.assign(seat, {human: true, wide: true /* the line wobbles: a slightly wider timing window */, plain: m.plain === true, form: formOf(m.form), style, name: String(me.name || 'Guest').slice(0, 24), character: me.character || null});
     seats.set(cid, {room, id: seat.id, heard: now(), keys: 0, keysAt: 0});
-    if (fresh) start(room); else { room.game.seat(seat.id, {human: true, wide: true, name: seat.name, rate: STYLES[style].rate}); tell(room); }
+    if (fresh) start(room); else { room.game.seat(seat.id, {human: true, wide: true, plain: seat.plain, form: seat.form, name: seat.name, rate: STYLES[style].rate}); tell(room); }
     run();
   }
   function leave(cid, why = null) {
     const s = seats.get(cid); if (!s) return; seats.delete(cid); if (why) send(cid, {t: 'hoops', k: 'out', why});
     const seat = s.room.roster.find(p => p.id === s.id), c = CAST[seat.cast];
-    Object.assign(seat, {human: false, wide: false, name: c.name, character: null, style: null});
+    Object.assign(seat, {human: false, wide: false, plain: false, form: c.form, name: c.name, character: null, style: null});
     if (!inRoom(s.room).length) { rooms.delete(s.room); if (!rooms.size) stop(); return; }
-    s.room.game.seat(seat.id, {human: false, name: c.name, rate: c.rate}); tell(s.room);
+    s.room.game.seat(seat.id, {human: false, form: c.form, name: c.name, rate: c.rate}); tell(s.room);
   }
 
   function snapshot(room) {
@@ -58,7 +59,7 @@ export function createHoops({send, who = () => null, now = () => Date.now(), tim
       s: [s.phase, r2(s.t), s.score[0], s.score[1], s.offense, s.cleared ? 1 : 0, r2(s.clock), s.handler, s.winner],
       b: [r3(b.x), r3(b.y), r3(b.z), r2(b.vx), r2(b.vy), r2(b.vz), b.mode, b.owner, b.pass?.to || null],
       p: g.players.map(p => { const a = p.act; return [r3(p.x), r3(p.y), r3(p.z), r3(p.yaw), r2(p.vx), r2(p.vz), p.hand, r2(p.stam), p.guard ? 1 : 0, r2(p.hands), p.call > 0 ? 1 : 0, p.bot.assign,
-        a ? [a.k, r3(a.t), a.d, (a.up ? 1 : 0) | (a.done ? 2 : 0), a.win ? r3(a.win) : 0, a.ideal || 0] : 0]; }),
+        a ? [a.k, r3(a.t), a.d, (a.up ? 1 : 0) | (a.done ? 2 : 0), a.win ? r3(a.win) : 0, a.ideal ? r3(a.ideal) : 0, a.type || 0] : 0]; }),
       e: room.events};
     if (room.events.some(e => e.e === 'score' || e.e === 'over')) payload.st = g.players.map(p => p.stats);
     room.events = [];

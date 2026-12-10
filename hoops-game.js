@@ -5,7 +5,7 @@
 //
 // While nobody plays, bots run a quiet pickup game for whoever walks past ("got next"), and stop when nobody is near.
 window.createHoopsGame=function createHoopsGame(host,C,court){
- const {T,scene,camera,mobile,reduced}=host,S=window.HoopsSim,{COURT,HOOP,BALL,STEP}=S;
+ const {T,scene,camera,mobile,reduced}=host,S=window.HoopsSim,{COURT,HOOP,BALL,STEP,SHOOT,TIMED,FORMS}=S;
  const clamp=T.MathUtils.clamp,lerp=T.MathUtils.lerp,smooth=(a,b,v)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t);},hyp=Math.hypot,damp=(r,dt)=>1-Math.exp(-r*dt);
  const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),$=(s,r=ui)=>r.querySelector(s),el=(tag,cls,html)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(html!=null)n.innerHTML=html;return n;};
 
@@ -25,7 +25,7 @@ window.createHoopsGame=function createHoopsGame(host,C,court){
   deepRoots:{title:'Deep Roots',text:'Wins by five or more',at:[2,8,25],perk:{roots:.05}},
   lateHarvest:{title:'Late Harvest',text:'Game-winning shots',at:[1,6,20],perk:{wind:.12}}};
  const TIERS=['','SEED','BLOOM','GOLDEN'],RANKS=[[0,'Seed'],[300,'Sprout'],[900,'Branch'],[2000,'Bloom'],[4000,'Harvest'],[8000,'Legend of the Orchard']];
- const KEY='btr-hoops-v1',store=(()=>{const d={rep:0,games:0,wins:0,streak:0,best:0,badges:{},style:'conductor',size:2,level:'regular'};try{Object.assign(d,JSON.parse(localStorage.getItem(KEY)||'{}'));}catch{}if(!STYLES[d.style])d.style='conductor';if(![2,3].includes(d.size))d.size=2;if(!S.LEVELS[d.level])d.level='regular';d.badges=d.badges&&typeof d.badges==='object'?d.badges:{};return d;})();
+ const KEY='btr-hoops-v1',store=(()=>{const d={rep:0,games:0,wins:0,streak:0,best:0,badges:{},style:'conductor',size:2,level:'regular',form:'level',meter:'on'};try{Object.assign(d,JSON.parse(localStorage.getItem(KEY)||'{}'));}catch{}if(!STYLES[d.style])d.style='conductor';if(![2,3].includes(d.size))d.size=2;if(!S.LEVELS[d.level])d.level='regular';if(!FORMS[d.form])d.form='level';if(d.meter!=='off')d.meter='on';d.badges=d.badges&&typeof d.badges==='object'?d.badges:{};return d;})();
  const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(store));}catch{}};
  const tierOf=id=>BADGES[id].at.filter(n=>(store.badges[id]||0)>=n).length,rankOf=rep=>RANKS.filter(([n])=>rep>=n).at(-1),nextRank=rep=>RANKS.find(([n])=>rep<n);
  const perks=()=>{const p={};for(const id in BADGES){const t=tierOf(id);if(t)for(const [k,v] of Object.entries(BADGES[id].perk))p[k]=(p[k]||0)+v*t;}return p;};
@@ -53,6 +53,7 @@ window.createHoopsGame=function createHoopsGame(host,C,court){
   basis(arm.fing,arm.palm,Q).multiply(arm.inv);lo.getWorldQuaternion(Q3).invert();hand.quaternion.copy(Q3.multiply(Q));
   if(arm.w<.995){up.quaternion.slerpQuaternions(arm.q[0],up.quaternion.clone(),arm.w);lo.quaternion.slerpQuaternions(arm.q[1],lo.quaternion.clone(),arm.w);hand.quaternion.slerpQuaternions(arm.q[2],hand.quaternion.clone(),arm.w);}
   up.updateWorldMatrix(false,true);
+  if(want){hand.getWorldPosition(E);arm.gap=(arm.gap||new T.Vector3()).subVectors(E,want.p);}
  }
  const pool=new Map();// persona -> model, kept for the visit
  const lookOf=(c,team)=>({version:1,character:c.character,height:c.height,weight:c.height>190?92:c.height<180?62:78,look:TEAMS[team].look});
@@ -74,15 +75,15 @@ window.createHoopsGame=function createHoopsGame(host,C,court){
   const sp=hyp(p.vx,p.vz),acf=(p.vx*F.x+p.vz*F.z),acs=(p.vx*L.x+p.vz*L.z);
   // Weight goes into the move: the body leans with its acceleration, deeper on a crossover.
   const lx=acf-(v.lf||0),ls=acs-(v.ls||0);v.lf=lerp(v.lf||0,acf,damp(7,dt));v.ls=lerp(v.ls||0,acs,damp(7,dt));let tl=clamp(lx*.045,-.16,.2),ts=clamp(-ls*.05,-.2,.2),cr=0;
-  if(own&&!a)cr=sp<1?.3:.16;if(p.guard)cr=.5;if(a){if(a.k==='cross'||a.k==='legs')cr=.46;else if(a.k==='spin')cr=.3;else if(a.k==='step')cr=.34;else if(a.k==='pump')cr=.3*Math.sin(Math.PI*clamp(a.t/a.d,0,1));else if(a.k==='jumper'&&!a.up)cr=.55*smooth(0,.14,a.t);else if((a.k==='layup'||a.k==='dunk')&&!a.up)cr=.3;else if(a.k==='reach')cr=.45;}
+  if(own&&!a)cr=sp<1?.3:.16;if(p.guard)cr=.5;if(a){if(a.k==='cross'||a.k==='legs')cr=.46;else if(a.k==='spin')cr=.3;else if(a.k==='step')cr=.34;else if(a.k==='pump')cr=.3*Math.sin(Math.PI*clamp(a.t/a.d,0,1));else if(a.k==='jumper'&&!a.up)cr=({snap:.36,tall:.72,hitch:.42}[p.form]||.55)*smooth(0,(a.ideal||.56)*.26,a.t);else if(SHOOT.has(a.k)&&!a.up)cr=.3;else if(a.k==='reach')cr=.45;}
   if(state.phase==='walk'||state.phase==='made')cr*=.4;
   v.crouch+=(cr-v.crouch)*damp(13,dt);v.lean+=(tl-v.lean)*damp(9,dt);v.side+=(ts-v.side)*damp(9,dt);
-  mo.crouch?.(v.crouch);mo.airborne?.(y>.05&&a?.k!=='fall'&&a?.k!=='jumper');m.root.rotation.order='YXZ';m.root.rotation.set(v.lean+(a?.k==='jumper'&&a.up?-.05:0)+(a?.k==='dunk'&&a.done?.12:0),yaw,v.side);
+  mo.crouch?.(v.crouch);mo.airborne?.(y>.05&&a?.k!=='fall'&&a?.k!=='jumper'&&a?.k!=='hook');m.root.rotation.order='YXZ';m.root.rotation.set(v.lean+(a?.k==='jumper'&&a.up?a.type==='fade'?-.2*smooth(.2,.45,a.t):-.05:0)+(a?.k==='dunk'&&a.done?.12:0),yaw,v.side);
   // Clips for what the walk cycle cannot say.
   const down=a?.k==='fall'||a?.k==='stumble';if(down&&v.clip!==a){v.clip=a;mo.play?.('knockback',{fade:.07,mask:'full',speed:a.k==='fall'?.95:1.5,hold:a.k==='fall',arms:true});}
   if(a?.k==='fall'&&a.t>1.02&&!v.rising){v.rising=true;mo.stop?.('knockback',.18);mo.play?.('getUp',{fade:.14,mask:'full',speed:1.45,arms:true});}if(a?.k!=='fall')v.rising=false;if(!down&&v.clip){if(v.clip.k==='fall'&&v.clip.t<1)mo.stop?.('knockback',.2);v.clip=null;}
   BP.set(ballAt.x,ballAt.y,ballAt.z);
-  if(!down){const toHoop=own&&(a||sp<2)||a&&['jumper','layup','dunk'].includes(a.k);v.look.lerp(toHoop?hoopAt:own?M.copy(m.root.position).addScaledVector(F,4).setY(1.5):BP,damp(8,dt));mo.lookAt?.(v.look);}else mo.lookAt?.(null);
+  if(!down){const toHoop=own&&(a||sp<2)||a&&SHOOT.has(a.k);v.look.lerp(toHoop?hoopAt:own?M.copy(m.root.position).addScaledVector(F,4).setY(1.5):BP,damp(8,dt));mo.lookAt?.(v.look);}else mo.lookAt?.(null);
   mo.update(dt,{});
   // Hands.
   if(!v.arms||v.sk!==m.skeleton){v.sk=m.skeleton;v.arms=m.skeleton?{L:armOf(m,'L'),R:armOf(m,'R')}:null;}
@@ -93,7 +94,7 @@ window.createHoopsGame=function createHoopsGame(host,C,court){
   const dir=(f,s,u)=>new T.Vector3().addScaledVector(F,f).addScaledVector(L,s).addScaledVector(UP,u);
   // A hand on the ball's surface: from = which side of the ball it is on.
   const onBall=(w,from,fingers,weight,pole)=>{from.normalize();fingers.addScaledVector(from,-fingers.dot(from)).normalize();w.p.copy(BP).addScaledVector(from,BALL+.022).addScaledVector(fingers,-.085);set(w,weight,0,from.clone().negate(),fingers,pole);};
-  const jumping=y>.05,air=a&&['jumper','layup','dunk'].includes(a.k);
+  const jumping=y>.05,air=a&&SHOOT.has(a.k);
   if(down){}
   else if(own&&!a||own&&a?.k==='step'||own&&a?.k==='catch'&&false){
    // Dribble: the hand rides the top of the ball down, lets it go, and is there when it comes back.
@@ -104,11 +105,19 @@ window.createHoopsGame=function createHoopsGame(host,C,court){
    const t=a.t/a.d,from=ws[H==='R'?'L':'R'],f=t<.45;const hy=Math.max(BP.y,.62);const keep=BP.y;BP.y=hy;const s=-ms;onBall(f?from:main,dir(-.05,(f?s:ms)*.75,.75),dir(.9,0,-.5),1,dir(-.5,(f?s:ms)*.8,-.4));BP.y=keep;const o=f?main:from,os=f?ms:s;at(o,os*.36,.38,f?.72:.86);set(o,.9,0,dir(.1,-os,.25),dir(.8,0,-.35),dir(-.4,os,-.4));main.hz=off.hz=40;
   }else if(own&&a.k==='spin'){onBall(main,dir(-.1,ms*.9,.35),dir(.85,0,-.4),1,dir(-.5,ms*.8,-.3));at(off,-ms*.42,.1,1.1);set(off,.6,0,dir(.3,-ms,0),dir(.3,0,.8),dir(-.5,-ms,-.4));}
   else if(own&&(a.k==='jumper'||a.k==='pump')){
-   const up=a.k==='jumper'?smooth(.14,.5,a.t):Math.sin(Math.PI*clamp(a.t/a.d,0,1))*.6;
+   const up=a.k==='jumper'?S.rise(p.form,a.ideal,a.t):Math.sin(Math.PI*clamp(a.t/a.d,0,1))*.6;
    onBall(wantR,dir(-.75,-.25,lerp(-.25,-.55,up)),dir(lerp(.5,-.2,up),0,1),1,dir(lerp(-.2,.55,up),-.55,-.6));onBall(wantL,dir(.05,.95,-.1),dir(.25,0,.95),1,dir(0,.8,-.6));wantL.hz=wantR.hz=60;
   }else if(air&&a.done&&a.k==='jumper'){
    // Hold the follow-through.
    const t=a.t-(v.relAt??=a.t);at(wantR,-.14,.36,1.98-.1*smooth(.3,.7,t));set(wantR,1-smooth(.55,.85,t),0,dir(.15,0,-1),dir(1,0,-.75*smooth(0,.1,t)),dir(.4,-.6,-.6));at(wantL,.24,.28,1.72);set(wantL,.85*(1-smooth(.2,.5,t)),0,dir(0,-1,0),dir(.2,0,1),dir(0,.8,-.6));wantR.snap=24;
+  }else if(air&&a.k==='hook'){
+   // Over the far shoulder: one long arm up and round, the other keeps the man off.
+   if(own){onBall(main,dir(-.1,ms*.55,-.8),dir(.2,-ms*.1,1),1,dir(-.3,ms,-.3));main.hz=60;at(off,-ms*.46,.2,1.42);set(off,.85,0,dir(.2,-ms,0),dir(.5,0,.8),dir(-.2,-ms*.6,-.6));}
+   else{const g=1-smooth(.7,.95,a.t);at(main,-ms*.08,.16,2.12);set(main,g,0,dir(0,-ms,-.6),dir(.1,-ms,-.2),dir(-.2,ms,-.3));at(off,-ms*.44,.2,1.25);set(off,.6*g,0,dir(.2,-ms,0),dir(.5,0,.7),dir(-.2,-ms*.6,-.6));}
+  }else if(air&&a.k==='floater'){
+   // Pushed up off the fingertips on the run.
+   if(own){onBall(main,dir(-.5,ms*.2,-1),dir(.45,0,1),1,dir(.1,ms*.7,-.7));main.hz=60;const up=smooth(.04,.26,a.t);if(up<.6)onBall(off,dir(.1,-ms,0),dir(.5,0,.6),1-up*1.6,dir(0,-ms,-.5));else{at(off,-ms*.4,.3,1.2);set(off,.7,0,dir(.5,-ms*.5,0),dir(.4,0,.8),dir(-.2,-ms,-.4));}}
+   else{const g=1-smooth(.62,.9,a.t);at(main,ms*.1,.46,1.96);set(main,g,0,dir(.3,0,-1),dir(1,0,.1),dir(.2,ms*.7,-.6));at(off,-ms*.42,.22,1.1);set(off,.5*g,0,dir(.3,-ms,0),dir(.6,0,.3),dir(-.3,-ms,-.4));}
   }else if(air&&a.k==='layup'){
    if(own){const up=smooth(.16,.46,a.t);onBall(main,dir(-.35,ms*.35,-1),dir(.75,0,.35),1,dir(.2,ms*.8,-.6));main.hz=60;if(up<.5)onBall(off,dir(.2,-ms,.1),dir(.5,0,.6),1-up*2,dir(0,-ms,-.5));else{at(off,-ms*.4,.28,1.3);set(off,.8,0,dir(.5,-ms*.6,0),dir(.3,0,.9),dir(-.2,-ms,-.4));}}
    else{at(main,ms*.1,.42,2.0);set(main,1-smooth(.8,1.05,a.t),0,dir(.2,0,-1),dir(.9,0,.1),dir(.2,ms*.8,-.6));at(off,-ms*.42,.2,1.15);set(off,.5,0,dir(.3,-ms,0),dir(.6,0,.3),dir(-.3,-ms,-.4));}
@@ -126,8 +135,10 @@ window.createHoopsGame=function createHoopsGame(host,C,court){
   else if(p.call>.1&&!def){const s=(BP.x-x)*L.x+(BP.z-z)*L.z>0?'L':'R',ss=s==='L'?1:-1,w=ws[s];at(w,ss*.3,.12,1.94+.04*Math.sin(clock*14));set(w,.95,0,dir(1,0,0),dir(0,ss*.15,1),dir(-.2,ss,-.4));}
   if(!air||!a.done)v.relAt=undefined;
   solveArm(v.arms.L,wantL.w>0?wantL:null,null,dt);solveArm(v.arms.R,wantR.w>0?wantR:null,null,dt);
+  // The ball sits in the palm that is really there: an arm shorter than the plan brings the ball to itself.
+  if(own&&(air&&!a.done||p.hold)){const g=v.arms[H].gap,g2=v.arms[H==='R'?'L':'R'].gap;if(g){tmp3.copy(g);if(a?.k==='jumper'&&g2)tmp3.lerp(g2,.3);if(tmp3.length()>.5)tmp3.setLength(.5);held3.lerp(tmp3,v.arms[H].w>.9?1:.5);}}
   // Drive the knee on the way up to a lay-up or a dunk.
-  const kn=air&&a.k!=='jumper'&&a.up?smooth(.2,.4,a.t)*(1-smooth(.62,.85,a.t)):0;v.knee+=(kn-v.knee)*damp(16,dt);
+  const kn=air&&a.k!=='jumper'&&a.up?(a.k==='hook'?.6:1)*smooth(.2,.4,a.t)*(1-smooth(.62,.85,a.t)):0;v.knee+=(kn-v.knee)*damp(16,dt);
   if(v.knee>.02){const o=H==='R'?'L':'R',th=m.byName['upperleg01.'+o]||m.byName['upperleg01.L'],sh=m.byName['lowerleg01.'+o];if(th&&sh){const rq=m.root.quaternion,ax=dir(0,-1,0);Q.setFromAxisAngle(ax,1.15*v.knee);th.getWorldQuaternion(Q2).premultiply(Q);th.parent.getWorldQuaternion(Q3).invert();th.quaternion.copy(Q3.multiply(Q2));th.updateWorldMatrix(false,true);Q.setFromAxisAngle(ax,-1.2*v.knee);sh.getWorldQuaternion(Q2).premultiply(Q);th.getWorldQuaternion(Q3).invert();sh.quaternion.copy(Q3.multiply(Q2));sh.updateWorldMatrix(false,true);}}
  }
 
@@ -166,16 +177,17 @@ window.createHoopsGame=function createHoopsGame(host,C,court){
  // `sess` is what everything on screen reads: {players, ball, state, events, step, input, press}. Online it is the same
  // shape, filled from the server's snapshots (remote(), below).
  let sess=null,mode='idle',awake=false,clock=0,frame=0,acc=0,meId=null,paused=false,overAt=0,wonBy=0,online=null,bench=0;
+ const tmp3=new T.Vector3(),held3=new T.Vector3();/* how far the drawn ball is moved into the hand */
  const ballAt=new T.Vector3(0,1,0),ballV=new T.Vector3(),ballPrev=new T.Vector3(),me=()=>meId&&sess?.byId(meId);
  const pick=n=>{const r=[...CAST].map(c=>[Math.random(),c]).sort((a,b)=>a[0]-b[0]).map(q=>q[1]);return r.slice(0,n);};
  function seat(session,specs){clear();sess=session;acc=0;const jobs=[];for(const p of sess.players)jobs.push(arrive(p,specs.get(p.id)));snap();return Promise.all(jobs);}
  function snap(){for(const p of sess.players){const v=views.get(p.id);if(v){v.px=p.x;v.pz=p.z;v.py=p.y;v.pyaw=p.yaw;}}ballPrev.set(sess.ball.x,sess.ball.y,sess.ball.z);}
  const specBot=(c,team)=>({key:c.character+team,appearance:lookOf(c,team),name:c.name});
- function idleGame(){const size=2,cast=pick(size*2),specs=new Map(),players=cast.map((c,i)=>{const team=i<size?0:1,id='b'+i;specs.set(id,specBot(c,team));return {id,team,name:c.name,rate:c.rate,level:'regular'};});meId=null;mode='idle';return seat(S.create({size,seed:(Math.random()*1e9)|0,players,target:21}),specs);}
+ function idleGame(){const size=2,cast=pick(size*2),specs=new Map(),players=cast.map((c,i)=>{const team=i<size?0:1,id='b'+i;specs.set(id,specBot(c,team));return {id,team,name:c.name,rate:c.rate,form:c.form,level:'regular'};});meId=null;mode='idle';return seat(S.create({size,seed:(Math.random()*1e9)|0,players,target:21}),specs);}
  const myLook=()=>{const a=host.appearance?.();return a?structuredClone(a):{version:1,character:'harbor',height:183,weight:78,look:'courtSerpent'};};
  function soloGame(){const size=store.size,cast=pick(size*2-1),specs=new Map(),mine=myLook(),key='me:'+JSON.stringify(mine).length+':'+(mine.character||mine.version);
-  const players=[{id:'me',team:0,human:true,name:'You',rate:STYLES[store.style].rate,perk:perks(),wide:mobile}];specs.set('me',{key,appearance:mine.version===2?mine:{...mine,look:mine.look||'courtSerpent'},name:'You'});
-  cast.forEach((c,i)=>{const team=i<size-1?0:1,id='b'+i;specs.set(id,specBot(c,team));players.push({id,team,name:c.name,rate:c.rate,level:team?store.level:'regular'});});
+  const players=[{id:'me',team:0,human:true,name:'You',rate:STYLES[store.style].rate,perk:perks(),wide:mobile,form:store.form,plain:store.meter==='off'}];specs.set('me',{key,appearance:mine.version===2?mine:{...mine,look:mine.look||'courtSerpent'},name:'You'});
+  cast.forEach((c,i)=>{const team=i<size-1?0:1,id='b'+i;specs.set(id,specBot(c,team));players.push({id,team,name:c.name,rate:c.rate,form:c.form,level:team?store.level:'regular'});});
   meId='me';mode='play';return seat(S.create({size,seed:(Math.random()*1e9)|0,players,level:store.level}),specs);}
 
  // ------------------------------------------------------------------ what happened, said and heard
@@ -199,6 +211,7 @@ window.createHoopsGame=function createHoopsGame(host,C,court){
    case 'shot':if(mine){verdict(e);if(e.tag==='sweet'){trail=1.4;snd.sweet();bump('sweetSpot');}}else if(e.tag==='sweet')trail=1;break;
    case 'break':snd.squeak(p.x,p.z);if(e.fall){window.btrSfx?.('body-fall',{gain:.4,pos:v?.model?.root.position});crowd('crowd-gasp',.6);cheer('big');}if(e.by===meId&&meId){bump('rugPull');say(e.fall?'ANKLES':'SHOOK',e.fall?`${name(e.id)} is on the floor`:'Clean look, take it');shake=.3;}else if(mine)say('BEATEN','Get back');break;
    case 'steal':snd.slap(bx,bz);if(mine){bump('firstBite');say('STOLEN','');}else if(play&&e.from===meId)say('STRIPPED','Protect it: cross over or pass');break;
+   case 'stuffed':snd.rim(HOOP.x,HOOP.z,9);court.clang(9);shake=Math.max(shake,.5);crowd('crowd-gasp',.5);if(mine)say('REJECTED BY THE RIM','Too many hands there');break;
    case 'block':snd.slap(bx,bz);shake=Math.max(shake,.4);crowd('crowd-gasp',.5);cheer('big');if(mine){bump('shadeTree');say('GET THAT OUT','');}else if(play&&e.from===meId)say('BLOCKED','Fake first, or find space');break;
    case 'rebound':if(mine){bump('fruitPicker');if(e.off)say('SECOND CHANCE','');}break;
    case 'turn':if(play&&!e.cleared&&sess.byId(sess.state.handler)?.id===meId)say('TAKE IT BACK','Past the arc');break;
@@ -216,7 +229,7 @@ window.createHoopsGame=function createHoopsGame(host,C,court){
  const ui=el('div','',`
   <div class="hp-board" aria-live="polite"><div class="hp-t t0"><span>${TEAMS[0].name}</span><b>0</b></div><div class="hp-mid"><small>SHOT</small><i class="hp-clock">18</i></div><div class="hp-t t1"><b>0</b><span>${TEAMS[1].name}</span></div><em class="hp-first">FIRST TO 11</em></div>
   <div class="hp-call"></div><div class="hp-say"><b></b><span></span></div><div class="hp-toasts"></div>
-  <div class="hp-meter"><div class="hp-tube"><i class="hp-band"></i><i class="hp-fill"></i><i class="hp-mark"></i></div></div><div class="hp-verdict"><b></b><span></span></div>
+  <div class="hp-meter"><div class="hp-tube"><i class="hp-band"></i><i class="hp-fill"></i><i class="hp-mark"></i></div></div><div class="hp-verdict"><b></b><div class="hp-scale"><i></i><em></em></div><span></span></div>
   <div class="hp-combo"></div><div class="hp-keys"></div>
   <button type="button" class="hp-pause" aria-label="Pause">II</button>
   <div class="hp-touch"><div class="hp-stick"><i></i></div>
@@ -228,8 +241,12 @@ window.createHoopsGame=function createHoopsGame(host,C,court){
  function callout(html,team,sub){dom.call.innerHTML=html+(sub?`<small>${sub}</small>`:'');dom.call.style.setProperty('--team',TEAMS[team].color);pulse(dom.call);}
  function toast(html,cls=''){const n=el('div','hp-toast '+cls,html);dom.toasts.append(n);setTimeout(()=>n.remove(),4200);}
  function combo(n){dom.combo.textContent='COMBO ×'+n;pulse(dom.combo);}
- const TAG={sweet:['SWEET','sweet'],good:['GOOD','good'],early:['EARLY','bad'],late:['LATE','bad']};
- function verdict(e){const [t,c]=TAG[e.tag]||TAG.good;let word=t;if(e.tag==='good'&&Math.abs(e.err)>e.win)word=e.err<0?'SLIGHTLY EARLY':'SLIGHTLY LATE';dom.verdict.className='hp-verdict '+c;dom.verdict.children[0].textContent=word;dom.verdict.children[1].textContent=e.c>.7?'smothered':e.c>.35?'contested':e.c>.12?'lightly guarded':'wide open';pulse(dom.verdict);}
+ // What the release was: how far off the moment (the tick on the scale), then the one thing that hurt the most.
+ const WORDS={sweet:'SWEET','bit-early':'SLIGHTLY EARLY','bit-late':'SLIGHTLY LATE',early:'EARLY',late:'LATE','very-early':'VERY EARLY','very-late':'VERY LATE'};
+ const handWord=c=>c>.7?'smothered':c>.45?'contested':c>.2?'lightly contested':'wide open';
+ function verdict(e){const d=dom.verdict,w=Math.min(.5,e.win/.2);d.className='hp-verdict '+(e.tag==='sweet'?'sweet':e.tag.startsWith('bit')?'good':'bad');d.children[0].textContent=WORDS[e.tag]||'';
+  d.children[1].firstChild.style.cssText=`left:${50-w*50}%;width:${w*100}%`;d.children[1].lastChild.style.left=clamp(50+e.err/.2*50,2,98)+'%';
+  d.children[2].textContent=handWord(e.c)+(e.bal<.72?', off balance':e.tired?', tired legs':'');pulse(d);}
  let shownScore='',shownClock='';
  function board(flash){const s=sess.state,key=s.score.join()+s.target;if(key!==shownScore){shownScore=key;dom.s[0].textContent=s.score[0];dom.s[1].textContent=s.score[1];dom.target.textContent='FIRST TO '+s.target;if(flash)pulse(dom.board,'hit');}dom.board.dataset.ball=s.offense;const c=s.phase==='live'?String(Math.max(0,Math.ceil(s.clock))):'·';if(c!==shownClock){shownClock=c;dom.clock.textContent=c;dom.clock.classList.toggle('low',+c<=5&&c!=='·');}}
 
@@ -241,11 +258,12 @@ window.createHoopsGame=function createHoopsGame(host,C,court){
   :`<dl class="hp-help"><dt><kbd>W A S D</kbd></dt><dd>Move. <kbd>Shift</kbd> sprints.</dd><dt><kbd>Space</kbd></dt><dd>Hold, let go when the fill reaches the band. A quick tap is a fake. Near the ring while moving: lay-up or dunk (sprint).</dd><dt><kbd>Q</kbd> <kbd>R</kbd> <kbd>F</kbd> <kbd>C</kbd></dt><dd>Crossover, between the legs, spin, step back. Start the next as one ends to chain them.</dd><dt><kbd>E</kbd></dt><dd>Pass towards where you are moving. Off the ball: call for it.</dd><dt>On defence</dt><dd><kbd>Space</kbd> jumps to block, <kbd>E</kbd> reaches for the steal, hold <kbd>C</kbd> to stay in front.</dd><dt>Mouse</dt><dd>Left button shoots, right button passes.</dd></dl>`;
  function sheet(html,cls=''){dom.sheet.className='hp-sheet on '+cls;dom.sheet.innerHTML=`<div class="hp-card">${html}</div>`;ui.classList.add('menu');release();if(!mobile)queueMicrotask(()=>dom.sheet.querySelector('.hp-go')?.focus({preventScroll:true}));}
  function hideSheet(){dom.sheet.className='hp-sheet';dom.sheet.innerHTML='';ui.classList.remove('menu');document.activeElement?.blur?.();}
+ const shotTab=()=>`<label>Release</label>${choice('form',Object.entries(FORMS).map(([i,f])=>[i,f.title,f.text]),store.form)}<label>Shot meter</label>${choice('meter',[['on','Shown','Let go when the fill reaches the band.'],['off','Hidden','Watch the body. The window is a little wider.']],store.meter)}<p class="hp-note">A hand in your face, tired legs and drifting feet all make the window smaller.</p>`;
  function lobby(tab='play'){mode='lobby';paused=false;
   sheet(`<header><div><small>PICKUP BASKETBALL</small><h2>The Orchard Court</h2></div><button type="button" class="hp-x" data-do="leave" aria-label="Leave the court">✕</button></header>
-   <nav>${[['play','Play'],['badges','Badges'],['help','Controls']].map(([i,t])=>`<button type="button" data-tab="${i}" aria-pressed="${tab===i}">${t}</button>`).join('')}</nav>
+   <nav>${[['play','Play'],['shot','Your shot'],['badges','Badges'],['help','Controls']].map(([i,t])=>`<button type="button" data-tab="${i}" aria-pressed="${tab===i}">${t}</button>`).join('')}</nav>
    ${tab==='play'?`${repBar()}<label>Players</label>${choice('size',[[2,'2 v 2'],[3,'3 v 3']],store.size)}<label>Your game</label>${choice('style',Object.entries(STYLES).map(([i,s])=>[i,s.title,s.text]),store.style)}<label>Opponents</label>${choice('level',[['rookie','Rookie'],['regular','Regular'],['legend','Legend']],store.level)}
-   <footer><button type="button" class="hp-go" data-do="start">Check ball</button><button type="button" class="hp-alt" data-do="online">Play online</button></footer><p class="hp-note">${store.games?`${store.wins} won of ${store.games}${store.streak>1?` · ${store.streak} in a row`:''}`:'Ones inside the arc, twos behind it. First to eleven.'}</p>`:tab==='badges'?repBar()+badgeList():keysTable()}`,'lobby');}
+   <footer><button type="button" class="hp-go" data-do="start">Check ball</button><button type="button" class="hp-alt" data-do="online">Play online</button></footer><p class="hp-note">${store.games?`${store.wins} won of ${store.games}${store.streak>1?` · ${store.streak} in a row`:''}`:'Ones inside the arc, twos behind it. First to eleven.'}</p>`:tab==='shot'?shotTab():tab==='badges'?repBar()+badgeList():keysTable()}`,'lobby');}
  function pauseSheet(){if(mode==='lobby'||mode==='over')return;paused=!online;sheet(`<header><div><small>${online?'THE GAME GOES ON':'PAUSED'}</small><h2>${sess.state.score.join(' – ')}</h2></div></header>${keysTable()}<footer><button type="button" class="hp-go" data-do="resume">Back to the game</button><button type="button" class="hp-alt" data-do="leave">Leave the court</button></footer>`,'pause');}
  let last=null;
  function finish(e){if(mode!=='play'&&mode!=='online')return;const m=me(),won=m?.team===e.team;overAt=clock;wonBy=e.team;mode='over';release();snd.whistle();window.btrSfx?.(won?'victory':'defeat',{gain:.5});crowd(won?'crowd-roar':'crowd-cheer',.5);cheer('big');
@@ -320,11 +338,12 @@ window.createHoopsGame=function createHoopsGame(host,C,court){
  const ms=new T.Vector3();
 
  // ------------------------------------------------------------------ the shot meter
- let meterOn=false,meterStart=0;const SPAN=.86;
- function meter(){const m=me(),a=m?.act,on=!!a&&(a.k==='jumper'||a.k==='layup')&&!a.done&&sess.ball.owner===meId&&active();
-  if(on!==meterOn){meterOn=on;dom.meter.classList.toggle('on',on);if(on){const w=a.win||.04,c=a.ideal||S.RELEASE[a.k];dom.band.style.bottom=(c-w)/SPAN*100+'%';dom.band.style.height=Math.max(3,w*2/SPAN*100)+'%';}}
-  const v=views.get(meId);if(!v?.model)return;if(on||dom.verdict.classList.contains('on')){tmp.copy(v.model.root.position);tmp.y+=1.35;const r=tmp2.set(1,0,0).applyQuaternion(camera.quaternion);tmp.addScaledVector(r,.62).project(camera);const x=clamp((tmp.x*.5+.5)*innerWidth,40,innerWidth-90),y=clamp((-tmp.y*.5+.5)*innerHeight,120,innerHeight-150);if(on)dom.meter.style.transform=`translate(${x|0}px,${y|0}px)`;dom.verdict.style.setProperty('--x',(x|0)+'px');dom.verdict.style.setProperty('--y',(y|0)+'px');}
-  if(on)dom.fill.style.transform=`scaleY(${clamp(a.t/SPAN,0,1).toFixed(3)})`;}
+ // The band is the window as it is right now: it tightens as a hand comes up, so a late contest can be seen and felt.
+ let meterOn=false;
+ function meter(){const m=me(),a=m?.act,live=!!a&&TIMED.has(a.k)&&!a.done&&sess.ball.owner===meId&&active(),on=live&&store.meter==='on';
+  if(on!==meterOn){meterOn=on;dom.meter.classList.toggle('on',on);}
+  const v=views.get(meId);if(!v?.model)return;if(on||dom.verdict.classList.contains('on')){tmp.copy(v.model.root.position);tmp.y+=1.35;const r=tmp2.set(1,0,0).applyQuaternion(camera.quaternion);tmp.addScaledVector(r,.62).project(camera);const x=clamp((tmp.x*.5+.5)*innerWidth,40,innerWidth-150),y=clamp((-tmp.y*.5+.5)*innerHeight,120,innerHeight-150);if(on)dom.meter.style.transform=`translate(${x|0}px,${y|0}px)`;dom.verdict.style.setProperty('--x',(x|0)+'px');dom.verdict.style.setProperty('--y',(y|0)+'px');}
+  if(on){const c=a.ideal||S.RELEASE[a.k],w=a.win||.04,span=c+.26;dom.band.style.bottom=((c-w)/span*100).toFixed(1)+'%';dom.band.style.height=Math.max(2.5,w*2/span*100).toFixed(1)+'%';dom.fill.style.transform=`scaleY(${clamp(a.t/span,0,1).toFixed(3)})`;}}
 
  // ------------------------------------------------------------------ a gold trail behind a sweet shot
  const TR=22,trailGeo=new T.BufferGeometry(),trailPos=new Float32Array(TR*2*3),trailCol=new Float32Array(TR*2*4);trailGeo.setAttribute('position',new T.BufferAttribute(trailPos,3));trailGeo.setAttribute('color',new T.BufferAttribute(trailCol,4));{const ix=[];for(let i=0;i<TR-1;i++)ix.push(i*2,i*2+1,i*2+2,i*2+1,i*2+3,i*2+2);trailGeo.setIndex(ix);}
@@ -348,18 +367,18 @@ window.createHoopsGame=function createHoopsGame(host,C,court){
  // you are drawn as fresh as the last one allows, and your shot meter runs on your own clock from your own press, because
  // what the server judges is how long you held, which the trip there does not change.
  function remote(card){
-  const players=card.roster.map(r=>({id:r.id,team:r.team,name:r.human?r.name:S.CAST[r.cast].name,human:r.human,x:0,y:0,z:-11-r.team,yaw:0,vx:0,vz:0,hand:1,stam:1,guard:false,hands:0,call:0,act:null,bot:{assign:null},in:{turbo:false},stats:{pts:0,fg:0,fga:0,two:0,twoA:0,ast:0,reb:0,stl:0,blk:0,brk:0,tov:0,sweet:0,dunk:0}})),byId=new Map(players.map(p=>[p.id,p]));
+  const players=card.roster.map(r=>({id:r.id,team:r.team,name:r.human?r.name:S.CAST[r.cast].name,human:r.human,form:r.form||'level',x:0,y:0,z:-11-r.team,yaw:0,vx:0,vz:0,hand:1,stam:1,guard:false,hands:0,call:0,act:null,bot:{assign:null},in:{turbo:false},stats:{pts:0,fg:0,fga:0,two:0,twoA:0,ast:0,reb:0,stl:0,blk:0,brk:0,tov:0,sweet:0,dunk:0}})),byId=new Map(players.map(p=>[p.id,p]));
   const ball={x:0,y:1,z:-9,vx:0,vy:0,vz:0,mode:'dead',owner:null,pass:null},state={phase:'walk',t:0,score:[0,0],offense:0,cleared:true,clock:S.CLOCK,target:card.target,size:card.size,handler:null,winner:null,time:0,tick:0},events=[],snaps=[];
   let head=0,wait=5,sent='',sentAt=0,pressAt=0,lead=new T.Vector3();const DELAY=5;
   const mix=(a,b,k)=>a+(b-a)*k;
   function show(s,n,k){
    const [phase,t,s0,s1,off,clr,clk,handler,winner]=s.s;Object.assign(state,{phase,t,offense:off,cleared:!!clr,clock:clk,handler,winner,tick:s.n});state.score[0]=s0;state.score[1]=s1;
    players.forEach((p,i)=>{const a=s.p[i],b=n.p[i];if(!a)return;const jump=hyp(a[0]-b[0],a[2]-b[2])>1.5?1:k;p.x=mix(a[0],b[0],jump);p.y=mix(a[1],b[1],jump);p.z=mix(a[2],b[2],jump);p.yaw=wrap(a[3]+wrap(b[3]-a[3])*k);p.vx=a[4];p.vz=a[5];p.hand=a[6];p.stam=a[7];p.guard=!!a[8];p.hands=a[9];p.call=a[10]?.5:0;p.bot.assign=a[11];
-    const q=a[12],w=b[12];if(!q)p.act=null;else{const same=p.act&&p.act.k===q[0]&&p.act.t<=q[1]+.35;if(!same)p.act={k:q[0],d:q[2]};p.act.t=w&&w[0]===q[0]&&w[1]>=q[1]?mix(q[1],w[1],k):q[1];p.act.up=!!(q[3]&1);p.act.done=!!(q[3]&2);p.act.win=q[4];p.act.ideal=q[5];}});
+    const q=a[12],w=b[12];if(!q)p.act=null;else{const same=p.act&&p.act.k===q[0]&&p.act.t<=q[1]+.35;if(!same)p.act={k:q[0],d:q[2]};p.act.t=w&&w[0]===q[0]&&w[1]>=q[1]?mix(q[1],w[1],k):q[1];p.act.up=!!(q[3]&1);p.act.done=!!(q[3]&2);p.act.win=q[4];p.act.ideal=q[5];p.act.type=q[6]||null;}});
    const a=s.b,b=n.b,far=Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2])>2.2;const kk=far?0:k;ball.x=mix(a[0],b[0],kk);ball.y=mix(a[1],b[1],kk);ball.z=mix(a[2],b[2],kk);ball.mode=a[6];ball.owner=a[7];ball.pass=a[8]?{to:a[8]}:null;
    // You, as of now: the newest snapshot carried on a little.
-   const m=byId.get(card.you),L=snaps.at(-1),i=players.indexOf(m);if(m&&L?.p[i]){const c=L.p[i],age=Math.min(.12,(performance.now()-L.at)/1000),still=c[12]&&['layup','dunk','fall','stumble','jumper'].includes(c[12][0]);const tx=c[0]+c[4]*age*(still?.5:1)-m.x,tz=c[2]+c[5]*age*(still?.5:1)-m.z;lead.x+=(tx-lead.x)*.25;lead.z+=(tz-lead.z)*.25;if(Math.hypot(lead.x,lead.z)>2)lead.set(0,0,0);m.x+=lead.x;m.z+=lead.z;if(ball.owner===m.id){ball.x+=lead.x;ball.z+=lead.z;}
-    if(m.act&&(m.act.k==='jumper'||m.act.k==='layup')&&!m.act.done&&pressAt)m.act.t=Math.max(m.act.t,(performance.now()-pressAt)/1000);}
+   const m=byId.get(card.you),L=snaps.at(-1),i=players.indexOf(m);if(m&&L?.p[i]){const c=L.p[i],age=Math.min(.12,(performance.now()-L.at)/1000),still=c[12]&&(SHOOT.has(c[12][0])||c[12][0]==='fall'||c[12][0]==='stumble');const tx=c[0]+c[4]*age*(still?.5:1)-m.x,tz=c[2]+c[5]*age*(still?.5:1)-m.z;lead.x+=(tx-lead.x)*.25;lead.z+=(tz-lead.z)*.25;if(Math.hypot(lead.x,lead.z)>2)lead.set(0,0,0);m.x+=lead.x;m.z+=lead.z;if(ball.owner===m.id){ball.x+=lead.x;ball.z+=lead.z;}
+    if(m.act&&TIMED.has(m.act.k)&&!m.act.done&&pressAt)m.act.t=Math.max(m.act.t,(performance.now()-pressAt)/1000);}
   }
   return {players,ball,state,events,byId:id=>byId.get(id),landing:()=>({x:ball.x,z:ball.z,t:0}),
    push(s){s.at=performance.now();if(snaps.length&&s.n<snaps.at(-1).n)return;snaps.push(s);if(snaps.length>40)snaps.shift();if(s.st)s.st.forEach((q,i)=>{if(players[i])players[i].pending=q;});if(head<s.n-40)head=s.n-DELAY;},
@@ -375,7 +394,7 @@ window.createHoopsGame=function createHoopsGame(host,C,court){
  function goOnline(){
   if(!host.online?.()){toast('The live server is not answering. Solo games still work.');return;}
   if(online&&mode==='over'){host.send({t:'hoops',a:'again'});hideSheet();toast('Waiting for the others. The next game starts in a few seconds.');return;}
-  heard??=host.onLive?.(receive);online={room:null};unlocked=[];last=null;if(!host.send({t:'hoops',a:'join',size:store.size,style:store.style})){online=null;toast('The live server is not answering. Solo games still work.');return;}
+  heard??=host.onLive?.(receive);online={room:null};unlocked=[];last=null;if(!host.send({t:'hoops',a:'join',size:store.size,style:store.style,form:store.form,plain:store.meter==='off'})){online=null;toast('The live server is not answering. Solo games still work.');return;}
   hideSheet();dom.sheet.className='hp-sheet wait';clearTimeout(onlineWait);onlineWait=setTimeout(()=>{if(online&&!online.room)lostOnline('The online court did not answer.');},6000);
  }
  function receive(m){
@@ -386,7 +405,7 @@ window.createHoopsGame=function createHoopsGame(host,C,court){
    clearTimeout(onlineWait);const fresh=online.room!==m.room||online.game!==m.game;online.room=m.room;online.game=m.game;online.card=m;const specs=new Map();
    for(const r of m.roster){const c=S.CAST[r.cast],mine=r.id===m.you,look=TEAMS[r.team].look,a=mine?myLook():r.human&&r.character?r.character:null;specs.set(r.id,a?{key:'p:'+r.id+':'+r.team+':'+JSON.stringify(a).length+(a.character||''),appearance:a.version===2?a:{...a,look:a.look||look}}:specBot(c,r.team));}
    if(fresh){hideSheet();last=null;unlocked=[];shownScore=shownClock=shownRole='';dom.sheet.className='hp-sheet';paused=false;meId=m.you;mode='online';const s=remote(m);cam.cut=true;seat(s,specs);board();toast(m.roster.filter(r=>r.human).length>1?`On court with ${m.roster.filter(r=>r.human&&r.id!==m.you).map(r=>String(r.name).replace(/[<>&]/g,'')).join(', ')}`:'You have the court. Others can join at any time.');}
-   else for(const r of m.roster){const p=sess.byId(r.id);if(!p)continue;const was=p.human;p.human=r.human;p.name=r.human?r.name:S.CAST[r.cast].name;if(was!==r.human){toast(`${String(p.name).replace(/[<>&]/g,'')} ${r.human?'joined':'takes the empty place'}`);const v=views.get(r.id);if(v?.model)v.model.root.visible=false;arrive(p,specs.get(r.id));}}
+   else for(const r of m.roster){const p=sess.byId(r.id);if(!p)continue;const was=p.human;p.human=r.human;p.form=r.form||'level';p.name=r.human?r.name:S.CAST[r.cast].name;if(was!==r.human){toast(`${String(p.name).replace(/[<>&]/g,'')} ${r.human?'joined':'takes the empty place'}`);const v=views.get(r.id);if(v?.model)v.model.root.visible=false;arrive(p,specs.get(r.id));}}
    return;}
   if(m.k==='s'&&m.g===online.game&&sess?.push)sess.push(m);
  }
@@ -405,7 +424,8 @@ window.createHoopsGame=function createHoopsGame(host,C,court){
    if(mode==='idle'&&sess.state.phase==='over'&&sess.state.t>7)idleGame();
   }
   const k=paused?1:clamp(acc/STEP,0,1),b=sess.ball;ballAt.set(C.x+lerp(ballPrev.x,b.x,k),lerp(ballPrev.y,b.y,k),C.z+lerp(ballPrev.z,b.z,k));ballV.copy(ballAt);
-  const step=paused?0:dt;for(const p of sess.players){const v=views.get(p.id);if(v)pose(v,p,step,k);}
+  const step=paused?0:dt,before=held3.clone();for(const p of sess.players){const v=views.get(p.id);if(v)pose(v,p,step,k);}
+  if(held3.equals(before))held3.multiplyScalar(Math.exp(-14*step));ballAt.add(held3);ballV.copy(ballAt);
   court.ball({x:ballAt.x-C.x,y:ballAt.y,z:ballAt.z-C.z,mode:b.mode,owner:b.owner},step);if(!paused)watch(step);
   // Floor marks: you, whoever calls for it, and the man you guard.
   const m=me(),mv=meId&&views.get(meId);ring.me.visible=energy.visible=!!(mv?.model&&on&&mode!=='over');if(ring.me.visible){const r=mv.model.root.position;ms.set(r.x-C.x,0,r.z-C.z);ring.me.position.set(r.x,.02,r.z);energy.position.copy(ring.me.position);const s=clamp(m.stam,.02,1);energy.geometry.setDrawRange(0,Math.max(6,Math.round(40*s)*6));energy.material.color.setHex(s<.25?0xff6a4d:0xfff4d8);}

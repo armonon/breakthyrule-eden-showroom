@@ -32,13 +32,40 @@ function alone(seed, x, z) {
   assert.ok(until(g, () => g.state.phase === 'live' && g.ball.owner === 'me')); const m = g.byId('me'); m.act = null; Object.assign(m, {x, z, vx: 0, vz: 0}); for (const p of g.players) if (p !== m) Object.assign(p, {x: -7, z: -12.5, vx: 0, vz: 0, act: {k: 'fall', t: 0, d: 9, dx: 0, dz: 0}}); return g;
 }
 function shoot(g, hold) { g.events.length = 0; g.input('me', {shoot: true}); for (let i = 0; i < Math.round(hold * 60); i++) g.step(); g.input('me', {shoot: false}); const seen = []; for (let i = 0; i < 200; i++) { g.step(); seen.push(...g.events.splice(0)); } return seen; }
+const level = seed => { const g = alone(seed, 0, -9); g.byId('me').form = 'level'; return g; };
 test('a release inside the window always drops; a bad one rarely does', () => {
   let sweet = 0, late = 0;
   for (let i = 0; i < 30; i++) {
-    const good = shoot(alone(i + 1, 0, -9), S.RELEASE.jumper); if (good.some(e => e.e === 'score' && e.pts === 2)) sweet++; assert.equal(good.find(e => e.e === 'shot').tag, 'sweet');
-    if (shoot(alone(i + 1, 0, -9), .78).some(e => e.e === 'score')) late++;
+    const good = shoot(level(i + 1), S.RELEASE.jumper); if (good.some(e => e.e === 'score' && e.pts === 2)) sweet++; assert.equal(good.find(e => e.e === 'shot').tag, 'sweet');
+    if (shoot(level(i + 1), .78).some(e => e.e === 'score')) late++;
   }
   assert.equal(sweet, 30); assert.ok(late <= 8, `${late} of 30 late shots fell`);
+});
+test('every release style has its own right moment, and the grade says how far off you were', () => {
+  for (const form of Object.keys(S.FORMS)) { const g = alone(9, 0, -7), m = g.byId('me'); m.form = form; const shot = shoot(g, S.FORMS[form].ideal).find(e => e.e === 'shot'); assert.equal(shot.tag, 'sweet', form); }
+  assert.deepEqual([-.3, -.1, -.06, 0, .06, .1, .3].map(e => S.gradeOf(e, .03)), ['very-early', 'early', 'bit-early', 'sweet', 'bit-late', 'late', 'very-late']);
+});
+// The same shot with a man standing `gap` in front of it, hands up, jumping at `jump` seconds.
+function guarded(seed, gap, hold = .56, jump = null) {
+  const g = alone(seed, 0, -5.5), d = g.players.find(p => p.team === 1); g.byId('me').form = 'level'; d.human = true; Object.assign(d, {x: 0, z: -5.5 + gap, yaw: Math.PI, act: null}); g.events.length = 0;
+  g.input('me', {shoot: true}); let shot = null, made = false;
+  for (let i = 0; i < 200; i++) { g.input(d.id, {guard: true}); if (jump !== null && i === Math.round(jump * 60)) g.press(d.id, 'jump'); if (i === Math.round(hold * 60)) g.input('me', {shoot: false}); g.step(); for (const e of g.events.splice(0)) { if (e.e === 'shot') shot = e; if (e.e === 'score') made = true; } }
+  return {shot, made};
+}
+test('a hand in the face shrinks the window and makes even a perfect release hard', () => {
+  const far = guarded(1, 2.6).shot, near = guarded(1, .8).shot; assert.ok(far.c < .05 && near.c > .4, `${far.c} ${near.c}`); assert.ok(near.win < far.win * .8);
+  let open = 0, close = 0, n = 0; for (let i = 0; i < 60; i++) { if (guarded(i + 1, 2.6).made) open++; const r = guarded(i + 1, .72, .56, .2); if (r.shot) { n++; if (r.made) close++; } }
+  assert.equal(open, 60); assert.ok(close / 60 < .55, `${close} of 60 fell over a jumping hand`);
+});
+test('tired legs, drifting feet and distance cost; hiding the meter gives a little back', () => {
+  const win = (f, z = -5.5) => { const g = alone(2, 0, z), m = g.byId('me'); m.form = 'level'; f(m); g.input('me', {shoot: true}); g.step(); return m.act.win; }, base = win(() => {});
+  assert.ok(win(m => { m.stam = .05; }) < base * .85); assert.ok(win(m => { m.vx = 4; }) < base * .9); assert.ok(win(() => {}, -10.5) < base * .8); assert.ok(win(m => { m.plain = true; }) > base * 1.05);
+});
+test('how you come into it decides the shot', () => {
+  const kind = (f, input = {}, z = -5) => { const g = alone(3, 0, z), m = g.byId('me'), d = g.players.find(p => p.team === 1); f(m, d); g.input('me', {...input, shoot: true}); g.step(); return m.act?.type; };
+  assert.equal(kind(() => {}), 'set'); assert.equal(kind(m => { m.vx = 3; }), 'pull'); assert.equal(kind(() => {}, {mz: -1}), 'fade'); assert.equal(kind(m => { m.recent = 'step'; m.sinceMove = .1; }), 'step');
+  assert.equal(kind(m => { m.vz = 3.5; }, {mz: 1}, -3.6), 'layup'); assert.equal(kind((m, d) => { m.vz = 3.5; Object.assign(d, {x: 0, z: -3, act: null}); }, {mz: 1}), 'floater');
+  assert.equal(kind(m => { m.vz = 4.5; m.rate.fin = .8; }, {mz: 1, turbo: true}, -3.6), 'dunk');
 });
 test('a quick tap is a fake: the ball stays in hand', () => { const g = alone(3, 0, -6), seen = shoot(g, .08); assert.ok(seen.some(e => e.e === 'pump')); assert.ok(!seen.some(e => e.e === 'shot')); assert.equal(g.ball.owner, 'me'); });
 test('stepping over the line gives the ball away', () => { const g = alone(4, 6.6, -6); g.input('me', {mx: 1, turbo: true}); const seen = []; for (let i = 0; i < 90; i++) { g.step(); seen.push(...g.events.splice(0)); } assert.ok(seen.some(e => e.e === 'whistle' && e.why === 'out' && e.team === 1)); });
