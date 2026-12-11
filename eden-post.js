@@ -21,7 +21,9 @@ window.createEdenPost=function(T,renderer,scene,camera,{enabled=true}={}){
   exposureUp:.7,exposureDown:.7,exposureAuto:0,exposureKey:.18,exposureMin:.55,exposureMax:1.6,exposureScene:0,turnBlur:0,sensor:0,block:0,flashClip:0,
   // Dirt on the lens that a lamp behind it lights up (dirt) and the rolling shutter's lean on fast turns (shutter): -1 follows
   // the body camera (dirt with its sensor noise, the lean with its turn blur, which reduced motion switches off), 0 is off.
-  dirt:-1,shutter:-1};
+  dirt:-1,shutter:-1,
+  // a visual style over the finished picture (eden-styles.js; 0 is the game as made): an index into window.edenStyleList
+  style:0};
  const webgl2=true,size=new T.Vector2(),last=new T.Vector2();
  const target=(type=T.HalfFloatType,extra={})=>new T.WebGLRenderTarget(1,1,{type,depthBuffer:false,...extra});
  const depth=new T.DepthTexture(1,1);depth.type=T.UnsignedIntType;
@@ -30,11 +32,15 @@ window.createEdenPost=function(T,renderer,scene,camera,{enabled=true}={}){
  // Eye adaptation state, ping-ponged 1x1: r = adapted scene luminance, g = exposure factor, b = focus distance (m).
  const lum=[0,1].map(()=>new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,depthBuffer:false,minFilter:T.NearestFilter,magFilter:T.NearestFilter}));let lumIndex=0,lumValid=false,lastTime=0;
  const wetRT=target(),lensRT=target();
+ const styles=window.createEdenStyles?.(T)||null;let styleRT=null;
+ // A style is on when its index is above 0, or a stack (an array of indices) is not empty.
+ const styled=()=>!!styles&&(Array.isArray(settings.style)?settings.style.length>0:settings.style>0);
+ const styleTarget=()=>{const w=size.x||1,h=size.y||1;if(!styleRT)styleRT=target(T.UnsignedByteType);if(styleRT.width!==w||styleRT.height!==h)styleRT.setSize(w,h);return styleRT;};
  // Something drawn in front of the lens but seen by the same sensor (the weapon in hand): it gets the frame's exposure, grade,
  // noise and compression instead of being pasted over them. Its own depth, clear alpha, tone-mapped like the scene.
  let overlayDraw=null,viewRT=null;
- const overlayTarget=()=>{if(!viewRT){viewRT=new T.WebGLRenderTarget(size.x||1,size.y||1,{type:T.HalfFloatType,samples:Math.min(4,sceneRT.samples)});viewRT.texture.colorSpace=T.SRGBColorSpace;viewRT.isXRRenderTarget=true;}
-  if(viewRT.width!==size.x||viewRT.height!==size.y)viewRT.setSize(size.x,size.y);if(viewRT.samples!==Math.min(4,sceneRT.samples)){viewRT.samples=Math.min(4,sceneRT.samples);viewRT.dispose();}return viewRT;};
+ const overlayTarget=()=>{if(!viewRT){viewRT=new T.WebGLRenderTarget(size.x||1,size.y||1,{type:T.HalfFloatType,samples:webgl2?4:0});viewRT.texture.colorSpace=T.SRGBColorSpace;viewRT.isXRRenderTarget=true;}
+  if(viewRT.width!==size.x||viewRT.height!==size.y)viewRT.setSize(size.x,size.y);return viewRT;};
  const overlayClear=new T.Color();
  // Tileable value-noise (4 octaves): drifting cloud shadows and, at a finer scale, where puddles lie.
  const NOISE=128,noiseData=new Uint8Array(NOISE*NOISE*4);{
@@ -65,8 +71,8 @@ window.createEdenPost=function(T,renderer,scene,camera,{enabled=true}={}){
  function pass(material,output){quad.material=material;renderer.setRenderTarget(output);renderer.render(quad,quadCamera);}
 
  // Alchemy-style AO from depth alone: view-space position from depth, normal from the flatter neighbour on each
- // axis (so silhouettes do not smear), 12 spiral samples in a world-space radius rotated by a 4x4 ordered pattern
- // (which the 9-tap blur fully removes; random rotation left stipple), faded out with distance (fog).
+ // axis (so silhouettes do not smear), 8 spiral samples (the temporal filter turns the pattern each frame and adds them up) in a world-space radius rotated by a 4x4 ordered pattern
+ // (which the 7-tap blur, with the temporal filter turning it, removes; random rotation left stipple), faded out with distance (fog).
  const aoMaterial=raw(`varying vec2 vUv;uniform sampler2D tDepth;uniform mat4 projInv;uniform vec2 texel;uniform float radius,projScale,intensity,frameTurn;
  vec3 viewPos(vec2 uv){float d=texture2D(tDepth,uv).x;vec4 p=projInv*vec4(vec3(uv,d)*2.-1.,1.);return p.xyz/p.w;}
  void main(){
@@ -76,15 +82,15 @@ window.createEdenPost=function(T,renderer,scene,camera,{enabled=true}={}){
   vec3 n=normalize(cross(abs(r.z)<abs(l.z)?r:l,abs(u.z)<abs(b.z)?u:b));if(dot(n,p)>0.)n=-n;
   float screenRadius=radius*projScale*.5/-p.z,occ=0.;
   vec2 cell=mod(floor(gl_FragCoord.xy),4.);float turn=(dot(cell,vec2(4.,1.))*7.+.5)/16.*6.2832+frameTurn,jitter=mod(cell.x+cell.y*2.,4.)/4.;
-  for(int i=0;i<12;i++){float t=(float(i)+jitter)/12.;float a=turn+t*18.85;vec2 s=vUv+vec2(cos(a),sin(a))*screenRadius*t;
+  for(int i=0;i<8;i++){float t=(float(i)+jitter)/8.;float a=turn+t*18.85;vec2 s=vUv+vec2(cos(a),sin(a))*screenRadius*t;
    vec3 v=viewPos(s)-p;float len=length(v);occ+=max(0.,dot(v/len,n)-.12)*clamp(1.-len/radius,0.,1.);}
-  float ao=clamp(1.-occ/12.*intensity,0.,1.);
+  float ao=clamp(1.-occ/8.*intensity,0.,1.);
   gl_FragColor=vec4(mix(ao,1.,smoothstep(22.,40.,-p.z)),-p.z,0.,1.);}`,
   {tDepth:{value:depth},projInv:{value:new T.Matrix4()},texel:{value:new T.Vector2()},radius:{value:settings.aoRadius},projScale:{value:1},intensity:{value:1},frameTurn:{value:0}});
- // Depth-aware separable blur so AO never bleeds across silhouettes.
+ // Depth-aware separable blur so AO never bleeds across silhouettes (7 taps a side: 9 cost 0.7 ms more in a match at no visible gain).
  const blurMaterial=raw(`varying vec2 vUv;uniform sampler2D tAO;uniform vec2 dir;
  void main(){vec2 c=texture2D(tAO,vUv).xy;float sum=c.x,w=1.;
-  for(int i=-4;i<=4;i++){if(i==0)continue;vec2 s=texture2D(tAO,vUv+dir*float(i)).xy;float k=exp(-abs(s.y-c.y)/(.05*c.y+.02))*(1.-abs(float(i))/5.);sum+=s.x*k;w+=k;}
+  for(int i=-3;i<=3;i++){if(i==0)continue;vec2 s=texture2D(tAO,vUv+dir*float(i)).xy;float k=exp(-abs(s.y-c.y)/(.05*c.y+.02))*(1.-abs(float(i))/4.);sum+=s.x*k;w+=k;}
   gl_FragColor=vec4(sum/w,c.y,0.,1.);}`,{tAO:{value:null},dir:{value:new T.Vector2()}});
  // Bloom: soft-threshold bright pass, then a dual-filter (Kawase) down/up chain.
  const brightMaterial=raw(`varying vec2 vUv;uniform sampler2D tScene;uniform float threshold;
@@ -240,9 +246,11 @@ window.createEdenPost=function(T,renderer,scene,camera,{enabled=true}={}){
  vec3 catmull(vec2 uv){vec2 size=1./texel,p=uv*size-.5,i=floor(p),f=p-i;vec2 w0=f*(-.5+f*(1.-.5*f)),w1=1.+f*f*(-2.5+1.5*f),w2=f*(.5+f*(2.-1.5*f)),w3=f*f*(-.5+.5*f),w12=w1+w2,t0=(i-.5)*texel,t3=(i+2.5)*texel,t12=(i+.5+w2/w12)*texel;
   vec3 c=texture2D(tHist,vec2(t12.x,t0.y)).rgb*(w12.x*w0.y)+texture2D(tHist,vec2(t0.x,t12.y)).rgb*(w0.x*w12.y)+texture2D(tHist,t12).rgb*(w12.x*w12.y)+texture2D(tHist,vec2(t3.x,t12.y)).rgb*(w3.x*w12.y)+texture2D(tHist,vec2(t12.x,t3.y)).rgb*(w12.x*w3.y);
   return max(c/(w12.x*w0.y+w0.x*w12.y+w12.x*w12.y+w3.x*w12.y+w12.x*w3.y),vec3(0.));}
+ // The colour clamp and the nearest depth come from the pixel and its four neighbours (a plus): a full 3x3 read
+ // 8 more samples a pixel at full resolution, about 1 ms of a match frame.
  void main(){vec3 cur=texture2D(tCur,vUv).rgb,m=vec3(0.),q=vec3(0.);
-  float d=1.;vec2 dv=vec2(0.);for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 o=vec2(float(x),float(y))*texel;vec3 c=toY(texture2D(tCur,vUv+o).rgb);m+=c;q+=c*c;float z=texture2D(tDepth,vUv+o).x;if(z<d){d=z;dv=o;}}
-  m/=9.;vec3 sd=sqrt(max(q/9.-m*m,0.))*1.25;
+  float d=1.;vec2 dv=vec2(0.);for(int i=0;i<5;i++){vec2 o=(i==0?vec2(0.):i==1?vec2(1.,0.):i==2?vec2(-1.,0.):i==3?vec2(0.,1.):vec2(0.,-1.))*texel;vec3 c=toY(texture2D(tCur,vUv+o).rgb);m+=c;q+=c*c;float z=texture2D(tDepth,vUv+o).x;if(z<d){d=z;dv=o;}}
+  m/=5.;vec3 sd=sqrt(max(q/5.-m*m,0.))*1.25;
   vec4 p=reproject*vec4(vec3(vUv+dv,d)*2.-1.,1.);vec2 uv=p.xy/p.w*.5+.5-dv;
   if(uv.x<0.||uv.x>1.||uv.y<0.||uv.y>1.){gl_FragColor=vec4(cur,1.);return;}
   vec3 h=toY(catmull(uv));vec3 e=h-m;vec3 u=e/max(sd,vec3(1e-4));float k=max(max(abs(u.x),abs(u.y)),abs(u.z));if(k>1.)h=m+e/k;
@@ -361,7 +369,10 @@ window.createEdenPost=function(T,renderer,scene,camera,{enabled=true}={}){
   airNear.sort((a,b)=>a.d-b.d);for(let i=0;i<6;i++){const a=airNear[i];if(!a||a.d>3600){pos[i].w=0;continue;}pos[i].set(a.p.x,a.p.y,a.p.z,a.w*(1-T.MathUtils.smoothstep(a.d,1600,3600)));col[i].copy(a.c);}}
  function render(){
   if(disposed)return;overlayShown=false;
-  if(!settings.enabled){renderer.info.autoReset=true;renderer.render(scene,camera);return;}
+  if(!settings.enabled){renderer.info.autoReset=true;
+   // Graphics on Low: no post-processing, but a chosen style still needs the picture and its depth in a target.
+   if(styled()){resize();const out=renderer.getRenderTarget();renderer.setRenderTarget(sceneRT);renderer.render(scene,camera);styles.draw(renderer,sceneRT.texture,depth,out,camera,settings.style,performance.now()/1000);return;}
+   renderer.render(scene,camera);return;}
   resize();
   const previous=renderer.getRenderTarget();renderer.info.autoReset=false;renderer.info.reset(); // stats cover the whole processed frame
   const taa=settings.taa&&composite.uniforms.view.value===0,e=camera.projectionMatrix.elements,baseX=e[8],baseY=e[9];
@@ -436,7 +447,8 @@ window.createEdenPost=function(T,renderer,scene,camera,{enabled=true}={}){
   f.dirt.value=(settings.dirt>=0?settings.dirt:settings.sensor>0?1:0)*(lampCount||sunGate>0?1:0);f.sunGate.value=sunGate;
   if(joltFrames>0){joltFrames--;const k=joltK;f.tear.value.set(k,.2+Math.random()*.6,(Math.random()<.5?-1:1)*(.02+Math.random()*.05)*k,(.02+Math.random()*.1)*k);if(!joltFrames)joltK=0;}else f.tear.value.x=0;f.sensor.value=settings.sensor;f.dark.value=lumValid?-1:.5;f.tLum.value=composite.uniforms.tLum.value;f.block.value=settings.block;f.blockPx.value=Math.max(6,Math.round(size.y/110));f.smear.value=turnK;
   f.flash.value=flashNow*settings.flashClip;f.dip.value=flashDip*(1-flashNow)*.24*settings.flashClip;flashNow*=Math.exp(-dt*24);if(flashNow<.01)flashNow=0;flashDip*=Math.exp(-dt*5.5);if(flashDip<.01)flashDip=0;
-  f.tSrc.value=color;f.sharpen.value=settings.sharpen;f.grain.value=settings.grain;f.lutMix.value=settings.lut;f.lens.value=settings.lens;f.chroma.value=settings.chroma;f.seed.value=(taaIndex%64)*7.13;pass(finish,previous);
+  f.tSrc.value=color;f.sharpen.value=settings.sharpen;f.grain.value=settings.grain;f.lutMix.value=settings.lut;f.lens.value=settings.lens;f.chroma.value=settings.chroma;f.seed.value=(taaIndex%64)*7.13;
+  if(styled()){const rt=styleTarget();pass(finish,rt);styles.draw(renderer,rt.texture,depth,previous,camera,settings.style,now/1000);}else pass(finish,previous);
   taaIndex++;
  }
  return {
@@ -444,6 +456,7 @@ window.createEdenPost=function(T,renderer,scene,camera,{enabled=true}={}){
   dispose(){
    if(disposed)return;disposed=true;
    for(const resource of [...(viewRT?[viewRT]:[]),mergeRT,merge,sceneRT,aoA,aoB,...down,...up,rayA,rayB,visible,...lum,wetRT,lensRT,noise,dirtTex,lumMaterial,wetMaterial,lensMaterial,taaCurrent,...taaHistory,lut,quad.geometry,aoMaterial,blurMaterial,brightMaterial,downMaterial,upMaterial,visibleMaterial,rayMaskMaterial,rayBlurMaterial,composite,resolve,finish])resource.dispose();
+   styles?.dispose();styleRT?.dispose();
    lights={sky:null,lamps:()=>null,torches:()=>null};lampList.length=0;
   },
   // Still scenes need a few more frames for the temporal filter to converge (reduced-motion idle stops the loop).

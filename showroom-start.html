@@ -5,7 +5,7 @@
  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
  <meta name="theme-color" content="#0b0b0b">
  <title>BREAKTHYRULE — Enter the Garden of Eden</title>
- <meta name="description" content="Enter the Garden of Eden alone or with everyone else who's there, step into the Free World, or play COWNinja.">
+ <meta name="description" content="Enter the Garden of Eden alone or with everyone else who's there, step into the Free World, play COWNinja, or rule Thy Valley.">
  <link rel="icon" type="image/png" href="/assets/favicon-32.png">
  <!-- Netlify serves this at /showroom (netlify.toml) so players choose before the game's heavy assets load.
       Solo is the static showroom here; Multiplayer goes through /play to the game host (docs/MULTIPLAYER-HOSTING.md). -->
@@ -19,8 +19,8 @@
   .apple{width:132px;height:auto;aspect-ratio:1;object-fit:cover;object-position:center;border-radius:50%;margin-bottom:8px}
   .kicker{font-size:12px;letter-spacing:.24em;text-transform:uppercase;color:var(--muted);margin:0}
   h1{font-family:Ballet,serif;font-weight:400;font-size:clamp(44px,9vw,76px);line-height:1.15;margin:22px 0 30px}
-  .choices{display:grid;grid-template-columns:repeat(4,minmax(0,230px));gap:16px;width:100%;justify-content:center}
-  @media (max-width:1040px){.choices{grid-template-columns:repeat(2,minmax(0,260px))}}
+  .choices{display:grid;grid-template-columns:repeat(5,minmax(0,230px));gap:16px;width:100%;justify-content:center}
+  @media (max-width:1180px){.choices{grid-template-columns:repeat(3,minmax(0,260px))}}
   .choice{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:22px 22px 20px;background:var(--card);border:1px solid var(--line);border-radius:14px;color:inherit;text-decoration:none;text-align:left;transition:border-color .15s,transform .15s}
   .choice:hover,.choice:focus-visible{border-color:var(--red);transform:translateY(-2px);outline:none}
   .choice strong{font-size:20px;font-weight:700;letter-spacing:.01em}
@@ -45,7 +45,7 @@
    </a>
    <a class="choice" id="multi" href="/play">
     <strong>Multiplayer</strong>
-    <span>Share the garden with other players: chat, fight, and run Beyond Eden together.</span>
+    <span>Share the garden with other players: chat, fight, and run Nu Apple together.</span>
     <em class="status" id="status" data-state="checking">Checking server…</em>
    </a>
    <a class="choice" id="free" href="/open-world.html">
@@ -56,6 +56,10 @@
    <a class="choice" id="cowninja" href="/cowninja.html">
     <strong>COWNinja</strong>
     <span>Sneak into a slaughterhouse at night, free the cows, ride one and lead the whole herd out to safety.</span>
+   </a>
+   <a class="choice" id="valley" href="/valley.html">
+    <strong>Thy Valley</strong>
+    <span>Four people at a fire have said your name. Be their god: send rain or lightning, be loved or feared, and earn a temple.</span>
    </a>
   </div>
   <p class="note" id="note" hidden>We couldn't reach the multiplayer server, so it may be offline. Solo always works.</p>

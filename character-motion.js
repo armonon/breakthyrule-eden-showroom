@@ -577,7 +577,7 @@ const scale=group.scale.x||1;group.updateMatrixWorld(true);
      // Cosmetic torso/clip layers must not detach solved world contacts. Reuse
      // this frame's targets; do not advance gait, springs or action time twice.
      group.updateMatrixWorld(true);
-     const freeLegs=state.layers.some(L=>L.mask==='full'&&L.w>.01&&freeLegClips.has(L.id));
+     const freeLegs=state.layers.some(L=>L.mask==='full'&&L.w>.01&&(L.legs||freeLegClips.has(L.id)));
      for(const [i,s] of sides.entries()){
       if(!state.airborne&&!freeLegs){
        // Keep planted feet fixed, but retain the clip's knee lift on the swing.

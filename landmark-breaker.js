@@ -11,6 +11,9 @@
 //    buffer of its own (nothing is copied but indices). It lands, shatters into stone fragments and dust, crushes
 //    whoever is under it, and leaves rubble;
 //  - the standing building simply leaves out the cells that have gone (its index buffer is rebuilt from the sorted one).
+//  - when more than half of a building's ground floor has gone (or it takes its last strike), what still stands goes as
+//    one piece: it tips over its last standing edge towards the missing side, faster and faster, lands along the street
+//    in dust and rubble, crushing what it falls on, and lies there as a ruin you can climb and take cover behind;
 // reset() puts every building back (the arena's Matrix reboot). Phones get fewer moving chunks and fragments.
 //
 //   const breaker = createLandmarkBreaker({T, phone, onChange, hurt, sound});
@@ -18,11 +21,11 @@
 (function(root){
  // A building takes STRIKES rocket-sized hits (ROCKET: a rocket's blast power) before it comes down whole; gunfire never
  // reaches it here (bullets only chip and mark the stone, in combat.js). Single hits still blow holes.
- const C=1.5,HP=100,SPAN=7,STRIKES=10,ROCKET=252;
+ const C=1.5,HP=100,SPAN=7,STRIKES=10,ROCKET=252,TOPPLE_BASE=.5;
  // Debris never stops a shot (and shattered pieces must never be tested: their shared buffers are gone).
  const noHit=()=>{};
  root.createLandmarkBreaker=function({T,phone=false,onChange=null,hurt=null,sound=null,draw=null}={}){
-  const sites=new Map(),log=[],LOG_MAX=600,chunks=[],ruins=[],MAX_RUINS=phone?6:18,MAX_CHUNKS=phone?8:26,MAX_FRAGS=phone?70:240,MAX_DUST=phone?6:16;
+  const sites=new Map(),log=[],LOG_MAX=600,chunks=[],ruins=[],topples=[],MAX_RUINS=phone?6:18,MAX_CHUNKS=phone?8:26,MAX_FRAGS=phone?70:240,MAX_DUST=phone?6:16;
   const v=new T.Vector3(),w=new T.Vector3(),q=new T.Quaternion(),m4=new T.Matrix4(),tint=new T.Color();
   // ------------------------------------------------------------------ indexing a landmark
   function index(st){
@@ -86,19 +89,77 @@
   function host(st){if(!holder){holder=new T.Group();holder.name='Landmark debris';}if(holder.parent!==st.scene.parent)st.scene.parent?.add(holder);if(frags.parent!==holder)holder.add(frags);return holder;}
   function chunk(st,cells,vel,spin,delay=0){
    if(!cells.length)return;
-   const set=new Set(cells),group=new T.Group(),inside=new T.Group(),parentInv=new T.Matrix4().copy(st.scene.parent.matrixWorld).invert();
+   const set=new Set(cells),parentInv=new T.Matrix4().copy(st.scene.parent.matrixWorld).invert();
    const c=new T.Vector3();let minY=Infinity,maxY=-Infinity;for(const k of cells){centre(st,k,v);c.add(v);minY=Math.min(minY,v.y-C/2);maxY=Math.max(maxY,v.y+C/2);}c.divideScalar(cells.length).applyMatrix4(parentInv);
-   let tris=0;
-   for(const e of st.meshes){let n=0;for(let j=0;j<e.cells.length;j++)if(set.has(e.cells[j]))n+=e.counts[j];if(!n)continue;
-    const idx=new e.full.constructor(n);let o=0;for(let j=0;j<e.cells.length;j++)if(set.has(e.cells[j])){idx.set(e.full.subarray(e.starts[j],e.starts[j]+e.counts[j]),o);o+=e.counts[j];}
-    const g=new T.BufferGeometry();for(const [name,a] of Object.entries(e.mesh.geometry.attributes))g.setAttribute(name,a);g.setIndex(new T.BufferAttribute(idx,1));
-    const piece=new T.Mesh(g,e.mesh.material);piece.raycast=noHit;piece.userData.noHit=true;piece.matrixAutoUpdate=false;piece.matrix.multiplyMatrices(parentInv,e.mesh.matrixWorld);piece.castShadow=e.mesh.castShadow;inside.add(piece);const b=backOf(g,piece);inside.add(b);tris+=n/3;}
-   if(!inside.children.length)return;
-   group.position.copy(c);inside.position.copy(c).negate();group.add(inside);host(st).add(group);
+   const built=pieceOf(st,set,c,parentInv);if(!built)return;const {group,tris}=built;
    // Where it lands: the ground, or the top of what still stands under it.
    let land=0;for(const k of cells){const ix=k%st.NX,iz=Math.floor(k/(st.NX*st.NY));for(let iy=st.NY-1;iy>=0;iy--){const kk=ix+st.NX*(iy+st.NY*iz);if(st.solid[kk]&&!st.gone[kk]&&!set.has(kk)){centre(st,kk,v);if(v.y+C/2<minY+.01)land=Math.max(land,v.y+C/2);break;}}}
    chunks.push({st,group,vel:vel.clone(),spin:spin.clone(),delay,bottom:c.y-(minY-st.scene.parent.matrixWorld.elements[13]),land,cells:cells.length,tris,size:Math.max(C,(maxY-minY))});
    while(chunks.filter(k=>k.delay<=0).length>MAX_CHUNKS)shatter(chunks.findIndex(k=>k.delay<=0));
+  }
+  // The cells' own triangles as a group whose origin is `origin` (parent space): meshes sharing the landmark's buffers.
+  function pieceOf(st,set,origin,parentInv){
+   const group=new T.Group(),inside=new T.Group();let tris=0;
+   for(const e of st.meshes){let n=0;for(let j=0;j<e.cells.length;j++)if(set.has(e.cells[j]))n+=e.counts[j];if(!n)continue;
+    const idx=new e.full.constructor(n);let o=0;for(let j=0;j<e.cells.length;j++)if(set.has(e.cells[j])){idx.set(e.full.subarray(e.starts[j],e.starts[j]+e.counts[j]),o);o+=e.counts[j];}
+    const g=new T.BufferGeometry();for(const [name,a] of Object.entries(e.mesh.geometry.attributes))g.setAttribute(name,a);g.setIndex(new T.BufferAttribute(idx,1));
+    const piece=new T.Mesh(g,e.mesh.material);piece.raycast=noHit;piece.userData.noHit=true;piece.matrixAutoUpdate=false;piece.matrix.multiplyMatrices(parentInv,e.mesh.matrixWorld);piece.castShadow=e.mesh.castShadow;inside.add(piece);const b=backOf(g,piece);inside.add(b);tris+=n/3;}
+   if(!inside.children.length)return null;
+   group.position.copy(origin);inside.position.copy(origin).negate();group.add(inside);host(st).add(group);
+   return {group,tris};
+  }
+  // ------------------------------------------------------------------ toppling: the whole building tips over
+  // The ground floor: the first two rows of cells from the ground up (scene space y 0..3 m).
+  function baseOf(st){if(st.base)return st.base;const g0=Math.max(0,Math.floor(-st.y0/C)),b=[];for(let k=0;k<st.N;k++){if(!st.solid[k])continue;const iy=Math.floor(k/st.NX)%st.NY;if(iy===g0||iy===g0+1)b.push(k);}return st.base=b;}
+  function baseLost(st){const b=baseOf(st);let n=0;for(const k of b)if(st.gone[k])n++;return b.length?n/b.length:0;}
+  // Everything still standing becomes one rigid piece pivoting on the far edge of its footprint, towards where the
+  // ground floor has gone (away from the blast when that tells nothing). `quiet` (a replay for a late joiner): it is
+  // laid down where it would have landed, as a ruin, with no dust, sound or damage.
+  function topple(st,from,quiet){
+   st.toppled=true;const cells=[];for(let k=0;k<st.N;k++)if(st.solid[k]&&!st.gone[k])cells.push(k);
+   if(!cells.length)return 0;
+   const base=baseOf(st),mid=new T.Vector3(),miss=new T.Vector3();let nb=0,nm=0;
+   for(const k of base){centre(st,k,v);mid.add(v);nb++;if(st.gone[k]){miss.add(v);nm++;}}
+   if(nb)mid.divideScalar(nb);else{for(const k of cells)mid.add(centre(st,k,v));mid.divideScalar(cells.length);}
+   const dir=nm?miss.divideScalar(nm).sub(mid).setY(0):new T.Vector3();
+   if(dir.lengthSq()<.25){dir.copy(mid).sub(from).setY(0);if(dir.lengthSq()<1e-4)dir.set(1,0,0);}
+   dir.normalize();
+   for(const k of cells)st.gone[k]=quiet?1:2;
+   const parentInv=new T.Matrix4().copy(st.scene.parent.matrixWorld).invert(),ground=w.set(0,0,0).applyMatrix4(st.scene.matrixWorld).y;
+   let reach=-Infinity,top=ground;for(const k of cells){centre(st,k,v);reach=Math.max(reach,v.clone().sub(mid).dot(dir)+C/2);top=Math.max(top,v.y+C/2);}
+   const pivotW=mid.clone().addScaledVector(dir,reach).setY(ground),pivot=pivotW.clone().applyMatrix4(parentInv),dirP=dir.clone().transformDirection(parentInv).setY(0).normalize();
+   const built=pieceOf(st,new Set(cells),pivot,parentInv);if(!built)return cells.length;
+   // The corners of what falls, relative to the pivot, to tell when it reaches the ground.
+   const lo=new T.Vector3(Infinity,Infinity,Infinity),hi=lo.clone().negate();for(const k of cells){centre(st,k,v).applyMatrix4(parentInv);lo.min(w.copy(v).subScalar(C/2));hi.max(w.copy(v).addScalar(C/2));}
+   const corners=[];for(const x of [lo.x,hi.x])for(const y of [lo.y,hi.y])for(const z of [lo.z,hi.z])corners.push(new T.Vector3(x,y,z).sub(pivot));
+   const H=Math.max(3,top-ground),width=Math.max(hi.x-lo.x,hi.z-lo.z);
+   const t={st,group:built.group,axis:new T.Vector3(dirP.z,0,-dirP.x),dir:dirP,pivot,ground:pivot.y,corners,H,width,theta:.012,omega:.03,rain:0,cells:cells.length,size:width};
+   if(quiet){for(;t.theta<1.5;t.theta+=.01){qq.setFromAxisAngle(t.axis,t.theta);t.group.position.y=t.ground-Math.min(.9,t.theta*.7);let low=Infinity;for(const c of t.corners){cc.copy(c).applyQuaternion(qq);if(cc.dot(t.dir)>.5)low=Math.min(low,cc.y);}if(t.group.position.y+low<=t.ground+.05)break;}
+    t.group.quaternion.copy(qq);t.group.updateMatrixWorld(true);t.box=new T.Box3().setFromObject(t.group);ruins.push(t);while(ruins.length>MAX_RUINS){const old=ruins.shift();shatterGroup(old,false);if(old.st!==t.st)onChange?.(old.st);}return cells.length;}
+   topples.push(t);
+   // It starts with the ground floor giving way: dust round the base.
+   for(let j=0;j<(phone?3:8);j++){const a=j/(phone?3:8)*Math.PI*2,s=st.site;puff(s.x+Math.cos(a)*s.w*.5,1,s.z+Math.sin(a)*s.d*.5,4+Math.random()*2);}
+   return cells.length;
+  }
+  const qq=new T.Quaternion(),cc=new T.Vector3();
+  function stepTopple(t,i,dt){
+   // A tall block on its edge: slow to start, then quicker and quicker (a rod falling about its foot).
+   t.omega+=1.5*9.8/t.H*Math.sin(t.theta+.04)*dt;t.theta+=t.omega*dt;
+   qq.setFromAxisAngle(t.axis,t.theta);t.group.quaternion.copy(qq);
+   // The crushed ground floor lets it sink as it goes.
+   t.group.position.y=t.ground-Math.min(.9,t.theta*.7);
+   let low=Infinity;for(const c of t.corners){cc.copy(c).applyQuaternion(qq);if(cc.dot(t.dir)>.5)low=Math.min(low,cc.y);}
+   // Stone and dust pour off it as it falls.
+   t.rain-=dt;if(t.rain<=0&&t.theta>.08){t.rain=phone?.35:.15;const s=Math.random()*t.H;cc.set(0,s,0).applyQuaternion(qq).add(t.group.position);spray({group:{position:cc.clone()},size:2,land:t.ground,bottom:0,vel:t.dir.clone().multiplyScalar(t.omega*s),st:t.st,cells:2},phone?2:5);}
+   if(t.theta<1.5&&t.group.position.y+low>t.ground+.05)return;
+   // Down: a line of dust, rubble and crushing along where it lay down; it stays there as a ruin.
+   topples.splice(i,1);const p=t.pivot;
+   for(let s=0;s<=t.H;s+=phone?4:2.5){const x=p.x+t.dir.x*s,z=p.z+t.dir.z*s;puff(x,t.ground+.6,z,Math.min(7,3+t.width*.25));
+    spray({group:{position:new T.Vector3(x,t.ground+.5,z)},size:Math.min(6,t.width),land:t.ground,bottom:0,vel:t.dir.clone().multiplyScalar(3),st:t.st,cells:6},phone?3:9);
+    hurt?.(x,t.ground,z,Math.max(2.5,t.width*.55),260);}
+   sound?.('crash',[p.x+t.dir.x*t.H*.6,t.ground,p.z+t.dir.z*t.H*.6],{size:Math.max(12,t.cells),whole:true});
+   t.group.updateMatrixWorld(true);t.box=new T.Box3().setFromObject(t.group);
+   ruins.push(t);while(ruins.length>MAX_RUINS){const old=ruins.shift();shatterGroup(old);if(old.st!==t.st)onChange?.(old.st);}onChange?.(t.st);draw?.();
   }
   function shatter(i){
    const k=chunks[i];if(!k)return;chunks.splice(i,1);
@@ -163,10 +224,10 @@
      const out=c.clone().sub(p);out.y=Math.max(out.y,0)+.6;out.normalize().multiplyScalar(5+Math.random()*4+power/40);
      chunk(st,g,out,new T.Vector3((Math.random()-.5)*6,(Math.random()-.5)*6,(Math.random()-.5)*6));if(chunks.length)chunks[chunks.length-1].blown=true;}
    }
-   const fell=settle(st,p,down,quiet);redraw(st);onChange?.(st);if(!quiet)draw?.();
-   if(fell&&!quiet){sound?.('topple',[s.x,0,s.z],{size:fell,whole:down,name:s.name});
-    // A whole building coming down raises a ring of dust round its base.
-    if(down)for(let j=0;j<(phone?4:10);j++){const a=j/(phone?4:10)*Math.PI*2;puff(s.x+Math.cos(a)*s.w*.55,1.2,s.z+Math.sin(a)*s.d*.55,5+Math.random()*2);}}
+   // Half the ground floor gone, or the last strike: the rest tips over as one. Otherwise loose parts fall away.
+   const tip=!st.toppled&&(down||baseLost(st)>TOPPLE_BASE);
+   const fell=tip?topple(st,p,quiet):settle(st,p,false,quiet);redraw(st);onChange?.(st);if(!quiet)draw?.();
+   if(fell&&!quiet)sound?.('topple',[s.x,0,s.z],{size:fell,whole:tip,name:s.name});
    return lostHere.length;
   }
   // ------------------------------------------------------------------ public
@@ -175,7 +236,7 @@
    // A landmark's model has arrived (again). Its cells are worked out in idle time; damage it took before is kept.
    attach(site,scene){
     const old=sites.get(site.id),st={id:site.id,site,scene,ready:false};sites.set(site.id,st);
-    const go=()=>{if(sites.get(site.id)!==st)return;if(!index(st))return;st.strikes=old?.strikes||0;
+    const go=()=>{if(sites.get(site.id)!==st)return;if(!index(st))return;st.strikes=old?.strikes||0;st.toppled=!!old?.toppled;
      if(!old?.ready&&log.length){for(const b of log)blastSite(st,w.set(b.x,b.y,b.z),b.radius,b.power,b.strike,true);return;}
      if(old?.ready&&old.gone){st.gone.set(old.gone.subarray(0,st.N));st.hp.set(old.hp.subarray(0,st.N));for(let k=0;k<st.N;k++)if(st.gone[k]===2)st.gone[k]=1;redraw(st);onChange?.(st);}};
     (root.requestIdleCallback||setTimeout)(go,{timeout:3000});
@@ -199,7 +260,8 @@
     let lost=0;for(const st of sites.values())lost+=blastSite(st,p,radius,power,strike,quiet);return lost;
    },
    update(dt){
-    if(!chunks.length&&!fragsMoving&&!dust.some(d=>d.t<d.life))return;
+    if(!chunks.length&&!topples.length&&!fragsMoving&&!dust.some(d=>d.t<d.life))return;
+    for(let i=topples.length-1;i>=0;i--)stepTopple(topples[i],i,dt);
     // The page draws on demand: while anything moves, ask for the next frame.
     draw?.();
     for(let i=chunks.length-1;i>=0;i--){const k=chunks[i];if(k.delay>0){k.delay-=dt;continue;}
@@ -222,7 +284,8 @@
    // Everything back as it was (the Matrix reboot): cells, buildings, and no chunks, rubble or dust left.
    reset(){
     const changed=[];log.length=0;
-    for(const st of sites.values()){st.strikes=0;if(!st.ready)continue;if(st.gone.some(x=>x)){st.gone.fill(0);changed.push(st);}st.hp.fill(HP);redraw(st);}
+    while(topples.length)shatterGroup(topples.pop(),false);
+    for(const st of sites.values()){st.strikes=0;st.toppled=false;if(!st.ready)continue;if(st.gone.some(x=>x)){st.gone.fill(0);changed.push(st);}st.hp.fill(HP);redraw(st);}
     while(chunks.length)shatterGroup(chunks.pop(),false);while(ruins.length)shatterGroup(ruins.pop(),false);
     frags.count=0;fragNext=0;fragsMoving=0;for(const d of dust){d.t=d.life=0;d.sprite.material.opacity=0;}
     for(const st of changed)onChange?.(st);draw?.();
@@ -237,13 +300,21 @@
     for(let iz=cz-1;iz<=cz+1;iz++)for(let ix=cx-1;ix<=cx+1;ix++){if(ix<0||iz<0||ix>=st.NX||iz>=st.NZ)continue;
      for(let iy=st.NY-1;iy>=0;iy--){const k=ix+st.NX*(iy+st.NY*iz);if(!st.solid[k])continue;had=true;if(st.gone[k])gone=true;else top=Math.max(top,st.y0+(iy+1)*C);}}
     return had?{top,gone}:null;},
+   // The wall at (x, z), along x (`long`) or along z, one cell either side across its thickness: the top of what stands
+   // and the bottom of it (above a hole blown through at the foot of the wall: 0 when it stands on the ground).
+   gap(id,x,z,long){const st=sites.get(id);if(!st?.ready)return null;v.set(x,0,z).applyMatrix4(st.inv);const cx=Math.floor((v.x-st.x0)/C),cz=Math.floor((v.z-st.z0)/C);
+    let had=false,top=0,bottom=null,hole=false;
+    for(let iy=0;iy<st.NY;iy++){let has=false,stand=false;for(let d=-1;d<=1;d++){const ix=long?cx:cx+d,iz=long?cz+d:cz;if(ix<0||iz<0||ix>=st.NX||iz>=st.NZ)continue;const k=ix+st.NX*(iy+st.NY*iz);if(!st.solid[k])continue;has=true;if(!st.gone[k])stand=true;}
+     if(!has)continue;had=true;if(stand){top=st.y0+(iy+1)*C;if(bottom===null)bottom=hole?Math.max(0,st.y0+iy*C):0;}else if(bottom===null)hole=true;}
+    return had?{top,bottom:bottom??0}:null;},
+   baseLost:id=>{const st=sites.get(id);return st?.ready?baseLost(st):0;},
    lostFraction(id){const st=sites.get(id);if(!st?.ready)return 0;let s=0,g=0;for(let k=0;k<st.N;k++)if(st.solid[k]){s++;if(st.gone[k])g++;}return s?g/s:0;},
    site:id=>sites.get(id)||null,
    blasts:()=>log.length,
    // Fallen sections lying near a landmark, as world boxes (for cover and footing): [{minX,maxX,minZ,maxZ,top}].
    ruins:id=>ruins.filter(k=>k.st.id===id&&k.box).map(k=>{const b=k.box,sx=(b.max.x-b.min.x)*.12,sz=(b.max.z-b.min.z)*.12;return {minX:b.min.x+sx,maxX:b.max.x-sx,minZ:b.min.z+sz,maxZ:b.max.z-sz,top:Math.max(.3,b.max.y*.85)};}),
    meshes:id=>{const st=sites.get(id);return st?.ready?st.meshes.map(e=>({name:e.mesh.name,shown:e.shown/3,full:e.full.length/3,visible:e.mesh.visible,inScene:!!e.mesh.parent?.parent,drawIndex:e.mesh.geometry.index?.count/3})):null;},
-   inspect:()=>({sites:[...sites.values()].map(st=>({id:st.id,ready:!!st.ready,strikes:+(st.strikes||0).toFixed(2),cells:st.ready?st.solid.reduce((a,b)=>a+b,0):0,gone:st.ready?st.gone.reduce((a,b)=>a+(b?1:0),0):0})),chunks:chunks.length,ruins:ruins.length,falling:chunks.filter(k=>k.delay<=0).length,fragments:frags.count,fragsMoving,dust:dust.filter(d=>d.t<d.life).length,limits:{chunks:MAX_CHUNKS,fragments:MAX_FRAGS}}),
+   inspect:()=>({sites:[...sites.values()].map(st=>({id:st.id,ready:!!st.ready,strikes:+(st.strikes||0).toFixed(2),toppled:!!st.toppled,base:st.ready?+baseLost(st).toFixed(2):0,cells:st.ready?st.solid.reduce((a,b)=>a+b,0):0,gone:st.ready?st.gone.reduce((a,b)=>a+(b?1:0),0):0})),chunks:chunks.length,topples:topples.length,ruins:ruins.length,falling:chunks.filter(k=>k.delay<=0).length,fragments:frags.count,fragsMoving,dust:dust.filter(d=>d.t<d.life).length,limits:{chunks:MAX_CHUNKS,fragments:MAX_FRAGS}}),
   };
   return api;
  };

@@ -41,7 +41,7 @@ if(DISTRICT){
 let fogIn=scene.fog.density;const FOG_OUT=1.5/(RADIUS*C);        // out in the open the air clears to the draw distance
 let lighting=null,post=null,atmosphere=null,quality=null;
 if(!PLAIN&&G.createEdenLighting&&G.createEdenPost){
- lighting=G.createEdenLighting(T,renderer,scene,{sun,hemi,camera,mobile:phone,getNight:()=>1});post=G.createEdenPost(T,renderer,scene,camera,{enabled:true});
+ lighting=G.createEdenLighting(T,renderer,scene,{sun,hemi,camera,mobile:phone,getNight:()=>1});post=G.createEdenPost(T,renderer,scene,camera,{enabled:true});G.edenFollowStyle?.(post);
  post.setLights({sky:garden?.sky,lamps:()=>garden?.district.lamps||[]});
  atmosphere=G.createEdenAtmosphere?.(T,scene,camera,{getNight:()=>post.night(),getLamps:()=>garden?.district.lamps||[],isGarden:()=>false,reduced})||null;
  const q=phone?{samples:0,shadow:1024,motionBlur:0,air:0}:{samples:2,shadow:2048,motionBlur:.3,air:1};

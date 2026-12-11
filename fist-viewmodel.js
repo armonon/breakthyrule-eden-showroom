@@ -139,7 +139,7 @@
   // flat on a wall in a scramble. The real contact points come in world space; each is brought into the rig, kept
   // inside the frame (the eyes would look at their own hands) and inside the arm's reach.
   const DEG=Math.PI/180,tmp=new T.Vector3(),REACH_MAX=.6;
-  const HOLD={ledge:[-.55,.28,0,.42],hang:[-.4,.28,0,.62],bar:[1.15,.2,0,.98],rope:[0,.1,-1.45,.98],pipe:[0,.1,-1.45,.98],wall:[1.35,.15,0,.22]};
+  const HOLD={ledge:[-.55,.28,0,.42],hang:[-.4,.28,0,.62],bar:[1.15,.2,0,.98],rope:[0,.1,-1.45,.98],pipe:[0,.1,-1.45,.98],wall:[1.35,.15,0,.22],climb:[1.05,.12,.12,.5]};
   let worldWas=null,leaving=0;
   // A point well off to the side or behind (looking away from the ledge) is out of sight: that hand stays below the
   // frame. Otherwise it keeps its direction from the eye, is held at least an arm's bend away from the lens, and is
@@ -158,11 +158,13 @@
    const out={};const u=w.u??0;
    if(w.points&&w.points.length>=2){
     const l=w.points.map(v=>rig.worldToLocal(tmp.copy(v)).clone());const [r,lf]=l[0].x>=l[1].x?[l[0],l[1]]:[l[1],l[0]];
-    const hold=HOLD[w.kind==='vault'||w.kind==='climb'?'ledge':w.kind]||HOLD.ledge;
+    const hold=HOLD[w.kind==='vault'||w.kind==='climb'?'ledge':w.kind==='wallclimb'?'climb':w.kind]||HOLD.ledge;
     for(const [side,p] of [[1,r],[-1,lf]]){
      // A vault: the hands come up into view and slap down on the top, then the body passes over them and they sweep
      // back out under the frame. A climb's push-up drives them down the same way.
      if(w.kind==='vault'){if(u<.16)p.y+=.16*(1-u/.16);if(u>.48){const k=Math.min(1,(u-.48)/.25);p.y-=.45*k;p.z+=.3*k;}}
+     // Free climbing: the hands sit lower in view than the holds really are, so you see each one reach, take hold and pull.
+     if(w.kind==='wallclimb')p.y-=.3;
      if(w.kind==='climb'&&u>.55){const k=Math.min(1,(u-.55)/.3);p.y-=.3*k;}
      const [x,y,z]=inFrame(p,side);out[side]=[side*x,y,z,hold[0],hold[1],hold[2],hold[3]];
     }

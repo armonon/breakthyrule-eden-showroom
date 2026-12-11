@@ -1,5 +1,5 @@
 'use strict';
-window.createGardenMultiplayer=function({T,scene,camera,getPose,enter,lookAt,requestDraw,stopMoving,inExpedition=()=>false}){
+window.createGardenMultiplayer=function({T,scene,camera,getPose,enter,lookAt,requestDraw,stopMoving,inExpedition=()=>false,hidden=null}){
  const $=id=>document.getElementById(id),avatars=new Map();
  const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
  const hosted=!!window.showroomDeployment?.socialApi,preview=window.showroomDeployment?.mode==='preview'&&!hosted;
@@ -179,7 +179,7 @@ window.createGardenMultiplayer=function({T,scene,camera,getPose,enter,lookAt,req
  if(preview){setUser(null);clearTimeout(timer);}else api('me').then(result=>setUser(result.user)).catch(()=>{setUser(null);setConnected(false,'Server unavailable');});icons();
  return {
   update(time,dt){const away=inExpedition();if(overlay.hidden!==away){overlay.hidden=away;if(away)closeChat();}let active=false;for(const a of avatars.values()){
-   a.root.visible=!inExpedition();const distance=a.root.position.distanceTo(a.target);active=active||(a.ghost&&!reducedMotion)||distance>.005||Date.now()/1000-a.wave<3;
+   a.root.visible=!inExpedition()&&!hidden?.(a.root.position);const distance=a.root.position.distanceTo(a.target);active=active||(a.ghost&&!reducedMotion)||distance>.005||Date.now()/1000-a.wave<3;
    const smooth=!!window.GardenCharacterMotion?.natural?.net&&a.motion&&!(a.ghost&&reducedMotion);
    let drawn=smooth&&!!a.smoothing?.draw(performance.now()/1000,smoothPose);
    // Standing still (no new samples to interpolate): ease to the last reported spot, and still show what the body does.
@@ -190,7 +190,7 @@ window.createGardenMultiplayer=function({T,scene,camera,getPose,enter,lookAt,req
     // looking up or down. The move's clock runs here from the moment it changed.
     const B=a.body,M=window.GardenCharacterMotion;a.air=(a.air||0)+((B?.air||0)-(a.air||0))*(1-Math.exp(-16*dt));
     if((B?.move||'')!==(a.moveKind||'')){a.moveKind=B?.move||'';a.moveT=0;}else a.moveT=(a.moveT||0)+dt;
-    const loops=['hang','wallrun','bar','pipe','rope','scramble','dive'].includes(a.moveKind),tr=a.moveKind&&a.moveKind!=='dive'&&(loops||a.moveT<(B.moveFor||.8)+.1)?{kind:a.moveKind,time:a.moveT,duration:loops?0:B.moveFor||.8,side:B.side||0}:null;
+    const loops=['hang','wallrun','bar','pipe','rope','scramble','wallclimb','dive'].includes(a.moveKind),tr=a.moveKind&&a.moveKind!=='dive'&&(loops||a.moveT<(B.moveFor||.8)+.1)?{kind:a.moveKind,time:a.moveT,duration:loops?0:B.moveFor||.8,side:B.side||0}:null;
     const gy=(a.root.position.y||0)-(a.airShown||0),g=M.ground?.(smoothPose.x,smoothPose.z,gy+.6);a.airShown=tr&&!['roll','slide','dash','vault'].includes(tr.kind)?a.air:Math.max(0,a.air);a.root.position.set(smoothPose.x,(Number.isFinite(g)?g+.02:.02)+a.airShown,smoothPose.z);
     a.motion.airborne?.(a.air>.15&&!tr);a.motion.crouch?.(B?.crouch?1:0);
     if(B&&Math.abs(B.look)>.05){const h=1.6*(a.root.scale.y||1),y=a.root.rotation.y,c=Math.cos(B.look);a.motion.lookAt?.((a.lookPoint??=new T.Vector3()).set(a.root.position.x+Math.sin(y)*c*6,a.root.position.y+h+Math.sin(B.look)*6,a.root.position.z+Math.cos(y)*c*6));}else a.motion.lookAt?.(null);

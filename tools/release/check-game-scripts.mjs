@@ -5,7 +5,7 @@ import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 
 const root=fileURLToPath(new URL('../../',import.meta.url)),scripts=new Map();
-for(const page of ['showroom.html','expedition.html']){
+for(const page of ['showroom.html','expedition.html','valley.html']){
   const html=fs.readFileSync(new URL(page,new URL('../../',import.meta.url)),'utf8');
   for(const [,attrs] of html.matchAll(/<script\b([^>]*)>/gi)){
     const src=attrs.match(/\bsrc\s*=\s*['"](\/[^'"?]+\.m?js)(?:\?[^'"]*)?['"]/i);

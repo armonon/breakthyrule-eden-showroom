@@ -16,9 +16,10 @@
  const leave=path=>()=>{location.href=path+location.search;};
  const GROUPS=[
   ['Play',[
-   ['play-launch','All games','Beyond Eden, the Jester, the range, the hunt'],
+   ['play-launch','All games','Nu Apple, the Jester, the range, the hunt'],
    ['@free','Free World','Build forts and knock things down in an endless land',leave('/open-world.html')],
-   ['@cow','COWNinja','Free the cows and lead the herd out',leave('/cowninja.html')]
+   ['@cow','COWNinja','Free the cows and lead the herd out',leave('/cowninja.html')],
+   ['@valley','Thy Valley','Be the god of a small valley',leave('/valley.html')]
   ]],
   ['Go somewhere',[
    ['spawn','The garden','Back to the apple tree'],

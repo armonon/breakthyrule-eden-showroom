@@ -63,8 +63,16 @@ body.look-locked.combat-armed #look-dot,body.look-locked.in-arena #look-dot,body
 .ps-choice button[aria-pressed="true"]{background:#294a38;color:#fff}
 .ps-reset{justify-self:start;border:1px solid var(--line);background:#fff;padding:7px 14px;font-size:10px;letter-spacing:.12em;cursor:pointer}
 .play-settings-grid small{font-size:11px;color:var(--secondary)}
+/* Visual style: nine looks, so the buttons wrap onto rows instead of running off the card. */
+.ps-choice.ps-styles,:is(.play-graphics-options,.ps-choice).ps-styles{flex-wrap:wrap;width:auto;max-width:100%;border-radius:12px}
+.ps-style-note{margin-top:-4px}
+.ps-select{justify-self:start;min-width:180px;padding:7px 10px;font:inherit;font-size:11px;letter-spacing:.08em;border:1px solid var(--line);border-radius:3px;background:#fff;color:inherit;cursor:pointer}
 @media (max-width:560px){.ps-row{grid-template-columns:1fr auto}.ps-row input[type=range]{grid-column:1/-1}}
 
 /* Opened from the touch gear: just the settings and graphics, no game list. */
 #play-menu.settings-only :is(.play-items,footer,.play-settings>summary){display:none}
 #play-menu.settings-only .play-settings{margin-top:0}
+
+.ps-style-lab{display:block;margin:8px 0 4px;padding:10px 12px;min-height:40px;font:700 11px/1 ui-monospace,Menlo,monospace;letter-spacing:.12em;color:#1a140c;background:#e8c47a;border:0;border-radius:6px;cursor:pointer}
+.ps-style-lab:hover{filter:brightness(1.08)}
+.ps-style-lab:focus-visible{outline:2px solid #fff;outline-offset:2px}

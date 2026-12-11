@@ -21,7 +21,10 @@ import {createWorld} from './world.mjs';
 import {createExpeditionService} from './expedition.mjs';
 import {createOpenWorldService} from './open-world.mjs';
 import {createRuins} from './ruins.mjs';
+import {createHoops} from './hoops.mjs';
 import {createOpenWorldForts} from './open-world-fort.mjs';
+import {createValleyMind} from './valley-mind.mjs';
+import {createValleyRaids} from './valley-raids.mjs';
 import {normalizeCharacter} from './character.mjs';
 import {createHandler as createLabHandler, labFromEnv} from './lab/api.mjs';
 
@@ -111,7 +114,7 @@ function touch() { version++; }
 function guestName(connectionId) { return 'Ghost ' + connectionId.slice(0, 4).toUpperCase(); }
 // What the body is doing besides standing somewhere: height off the ground, crouched, the parkour move it is in and
 // where it looks. Relayed as-is to other visitors (looks only); everything is bounded and from a fixed list.
-const MOVES = new Set(['vault', 'dive', 'roll', 'slide', 'dash', 'hang', 'climb', 'ladderExit', 'warp', 'scramble', 'wallrun', 'bar', 'pipe', 'rope', 'hangdrop']);
+const MOVES = new Set(['vault', 'dive', 'roll', 'slide', 'dash', 'hang', 'climb', 'ladderExit', 'warp', 'scramble', 'wallclimb', 'wallrun', 'bar', 'pipe', 'rope', 'hangdrop']);
 function bodyState(pose) {
   const n = (v, lo, hi, d = 2) => Number.isFinite(v) ? +Math.max(lo, Math.min(hi, v)).toFixed(d) : 0;
   return {air: n(pose.air, 0, 200), crouch: pose.crouch ? 1 : 0, move: MOVES.has(pose.move) ? pose.move : '', moveFor: n(pose.moveFor, 0, 5), side: pose.side > 0 ? 1 : pose.side < 0 ? -1 : 0, look: n(pose.look, -1.5, 1.5)};
@@ -130,7 +133,7 @@ function setPose(connectionId, user, pose) {
   }
   return p;
 }
-function leave(connectionId) { brawl.leave(connectionId); if (presence.delete(connectionId)) touch(); }
+function leave(connectionId) { brawl.leave(connectionId); hoops.leave(connectionId); if (presence.delete(connectionId)) touch(); }
 setInterval(() => { const now = Date.now(); for (const [id, p] of presence) if (now - p.seen > PRESENCE_TTL && !liveSockets.has(id)) { presence.delete(id); touch(); } }, 2000);
 function people() {
   const seenUsers = new Set(), list = [];
@@ -307,6 +310,8 @@ function onLiveMessage(connectionId, client, text) {
     const p = presence.get(connectionId); if (p) brawl.punch(connectionId, p);
   } else if (message.t === 'ruin') {
     ruins.add(connectionId, message.blast);
+  } else if (message.t === 'hoops') {
+    hoops.message(connectionId, message);
   } else if (message.t === 'weather') {
     world.weather(userFromRequest(client.req).user, message);
   }
@@ -344,6 +349,12 @@ const ruins = createRuins({emit(payload, except) {
   const data = frame(Buffer.from(JSON.stringify(payload)));
   for (const [id, c] of liveSockets) if (id !== except) c.socket.write(data);
 }});
+
+// Online basketball at the Orchard Court (server/hoops.mjs): only the people in a game hear about it.
+const hoops = createHoops({
+  send(id, payload) { const c = liveSockets.get(id); if (c && c.socket.writableLength < 256e3) c.socket.write(frame(Buffer.from(JSON.stringify(payload)))); },
+  who(id) { const u = store.users[presence.get(id)?.userId]; return u ? {name: u.name, character: u.character || null} : {name: guestName(id)}; }
+});
 
 // Shared garden state (weather lever, Fools' Ladder) goes to every live client.
 const world = createWorld({store, save, allow, emit(payload) {
@@ -425,6 +436,11 @@ function readRaw(req, limit = 5 * 1024 * 1024) {
   });
 }
 
+// Thy Valley: optional minds for the villagers, from the language model on this computer (server/valley-mind.mjs).
+const valleyMind = createValleyMind();
+// and raids between players' saved villages, each one played again here to check it (server/valley-raids.mjs).
+const valleyRaids = createValleyRaids({dir:path.join(DATA,'valley')});
+
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://local');
   try {
@@ -448,6 +464,12 @@ const server = http.createServer(async (req, res) => {
       }
       const result=expedition.command(body,{user,ip:clientIp(req)});
       return send(res,200,JSON.stringify(result),{'Content-Type':'application/json'});
+    }
+    if(url.pathname.startsWith('/api/valley/')) {
+      if(!sameOrigin(req)) throw new HttpError(403,'Cross-site request refused.');
+      if(await valleyMind.handle(req,res,url,{readBody,send,ip:clientIp(req)})) return;
+      if(await valleyRaids.handle(req,res,url,{readBody,send,ip:clientIp(req)})) return;
+      throw new HttpError(404,'Not found.');
     }
     if(url.pathname.startsWith('/api/open-world/')) {
       if(req.method!=='GET' && !sameOrigin(req)) throw new HttpError(403,'Cross-site request refused.');
@@ -512,6 +534,7 @@ server.on('upgrade', (req, socket) => {
 server.listen(PORT, HOST, () => console.log(`Eden server: http://${HOST}:${server.address().port}/  (live multiplayer on, data in ${DATA}${PRODUCTION ? `, public at ${PUBLIC_ORIGIN}${TRUST_PROXY ? ', behind a proxy' : ''}` : ''})`));
 let stopping=false;
 function shutdown(){if(stopping)return;stopping=true;
+  valleyRaids.close();
   try{openForts.close();}catch(error){console.error('Open world forts did not close cleanly:',error.message);}
   try{expedition.close();if(saveTimer){clearTimeout(saveTimer);const temporary=STORE_FILE+'.tmp';fs.writeFileSync(temporary,JSON.stringify(store,null,1));fs.renameSync(temporary,STORE_FILE);}}
   catch(error){console.error('Shutdown persistence failed:',error.message);process.exitCode=1;}

@@ -60,6 +60,14 @@
  float lkH(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
  float lkN(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(lkH(i),lkH(i+vec3(1,0,0)),f.x),mix(lkH(i+vec3(0,1,0)),lkH(i+vec3(1,1,0)),f.x),f.y),mix(mix(lkH(i+vec3(0,0,1)),lkH(i+vec3(1,0,1)),f.x),mix(lkH(i+vec3(0,1,1)),lkH(i+vec3(1,1,1)),f.x),f.y),f.z);}
  float lkSkin(vec3 c){vec3 s=sqrt(max(c,0.));float rb=s.r-s.b,hue=(s.g-s.b)/max(rb,1e-3);return smoothstep(.05,.12,rb)*step(s.b,s.g+.01)*step(s.g,s.r)*smoothstep(.08,.2,hue)*(1.-smoothstep(.55,.68,hue));}\n`;
+ function pinny(main,trim,legs){return `{vec3 c=diffuseColor.rgb;float s=lkSkin(c),l=dot(c,vec3(.3,.59,.11)),y=vLkP.y,ax=abs(vLkP.x),fold=.72+.5*smoothstep(.0,.35,l);
+    float bare=s*max(step(y,.82),max(smoothstep(.2,.23,ax),smoothstep(1.4,1.44,y)));
+    float top=smoothstep(.9,.915,y)*(1.-smoothstep(.215,.225,ax))*(1.-smoothstep(1.43,1.445,y+ax*.18));
+    float band=smoothstep(.012,.008,abs(y-.945))+smoothstep(.02,.016,abs(ax-.155))*step(y,1.3);
+    vec3 shirt=mix(${main},${trim},clamp(band,0.,1.))*fold;
+    float leg=step(y,.9)*step(.12,y)*(1.-s)*step(ax,.34);
+    vec3 o=mix(c,${legs}*(.6+.9*l),leg*.85);o=mix(o,shirt,top);
+    diffuseColor.rgb=mix(o,c,bare);lkSpec=mix(.45,1.,bare);}`;}
  const LOOKS={
   agent:{
    body:`{vec3 c=diffuseColor.rgb;float s=lkSkin(c),l=dot(c,vec3(.3,.59,.11)),y=vLkP.y,ax=abs(vLkP.x);
@@ -87,7 +95,10 @@
     vec3 o=mix(c*.8,rot,s);
     float mouth=step(.05,vLkP.z)*smoothstep(1.6,1.54,vLkP.y)*smoothstep(1.45,1.52,vLkP.y)*smoothstep(.45,.6,lkN(vLkP*30.));
     diffuseColor.rgb=mix(o,vec3(.14,.01,.006),mouth*.85);}`,
-   opacity:'diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.33))),.7)*.6;'}
+   opacity:'diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.33))),.7)*.6;'},
+  // The Orchard Court's two sides (hoops-game.js): a pinny over whatever they came in, its folds kept from the cloth under it.
+  courtSerpent:{body:pinny('vec3(.018,.17,.1)','vec3(.82,.62,.2)','vec3(.012,.035,.03)')},
+  courtSeraph:{body:pinny('vec3(.8,.72,.55)','vec3(.5,.06,.035)','vec3(.2,.035,.03)')}
  };
  function withLook(sh,look,kind){
   const code=LOOKS[look]?.[kind];if(!code)return;

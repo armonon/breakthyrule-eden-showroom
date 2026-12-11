@@ -40,6 +40,16 @@
   loading??=request().then(j=>{data=j;return j;}).catch(e=>{console.warn('Animation clips unavailable; keeping procedural movement.',e);loading=null;});
   return loading;
  }
+ // A second library for one part of the game (the basketball court's own motion set), on the same bones. mirror: every
+ // clip also gets a twin, id+'~', with left and right swapped. Adding the same clips twice does nothing.
+ function add(j,{mirror=false}={}){
+  if(!data)return false;validate(j);if(j.bones.join()!==data.bones.join())throw Error('Extra animation library uses other bones.');
+  const B=j.bones,swap=n=>n.replace(/\.([LR])$/,(_,s)=>s==='L'?'.R':'.L'),to=B.map(n=>B.indexOf(swap(n)));
+  for(const [id,src] of Object.entries(j.sources)){const key='+'+id;data.sources[key]??=src;if(mirror)data.sources[key+'~']??={dirs:Object.fromEntries(Object.entries(src.dirs).map(([n,v])=>[swap(n),[-v[0],v[1],v[2]]]))};}
+  for(const [id,c] of Object.entries(j.clips)){if(data.clips[id])continue;data.clips[id]={...c,src:'+'+c.src};if(!mirror)continue;const a=clip(id),q=new Int16Array(a.q.length);
+   for(let f=0;f<a.n;f++)for(let i=0;i<B.length;i++){const s=(f*B.length+i)*4,d=(f*B.length+to[i])*4;q[d]=a.q[s];q[d+1]=-a.q[s+1];q[d+2]=-a.q[s+2];q[d+3]=a.q[s+3];}
+   const twin={...a,src:'+'+c.src+'~',q,contact:a.contact?.replace(/[12]/g,m=>m==='1'?'2':'1'),travel:a.travel&&[-a.travel[0],a.travel[1]],turn:-(a.turn||0)};data.clips[id+'~']=twin;decoded.set(id+'~',twin);}
+  return true;}
  function clip(id){if(!data?.clips[id])return null;let c=decoded.get(id);if(!c){const s=data.clips[id];c={...s,q:b64(s.q,Int16Array),hip:b64(s.hip,Int16Array),...(s.rootXZ?{rootXZ:b64(s.rootXZ,Int16Array)}:{})};decoded.set(id,c);}return c;}
  // Paired actions opt into root translation explicitly; normal movement remains controller-owned.
  // Offsets are in bind-hip-height units, x = character left and z = forward. The caller scales and rotates
@@ -68,15 +78,15 @@
   // jump or restored pose; current bone positions are not the bind pose then.
   const worldRest=new Map();const wr=b=>{if(!b)return new T.Vector3();if(worldRest.has(b))return worldRest.get(b);const i=model.skeleton.bones.indexOf(b),inverse=model.skeleton.boneInverses[i];const v=inverse?new T.Vector3().setFromMatrixPosition(inverse.clone().invert()):(b.parent?.isBone?wr(b.parent):new T.Vector3()).clone().add(b.position);worldRest.set(b,v);return v;};
   const ours=B.map((n,i)=>{const b=bones[i],c=CH[n]&&bone(CH[n]);if(!b||!c)return null;const d=wr(c).clone().sub(wr(b));return d.lengthSq()>1e-10?d.normalize():null;});
-  const corr={};
-  for(const [src,{dirs}] of Object.entries(data.sources))corr[src]=B.map((n,i)=>{const s=dirs[n],o=ours[i];if(!s||!o)return new T.Quaternion();return new T.Quaternion().setFromUnitVectors(o,new T.Vector3(...s));});
-  const pelvis=bone('root'),r={bones,parent,corr,hipY:model.userData?.animBindHipY??(pelvis?pelvis.position.y:1),pelvis,q:B.map(()=>new T.Quaternion()),l:B.map(()=>new T.Quaternion()),mixed:B.map(()=>new T.Quaternion()),mass:new Float64Array(B.length)};
+  const corr={},fix=src=>corr[src]??=B.map((n,i)=>{const s=data.sources[src].dirs[n],o=ours[i];if(!s||!o)return new T.Quaternion();return new T.Quaternion().setFromUnitVectors(o,new T.Vector3(...s));});
+  for(const src of Object.keys(data.sources))fix(src);
+  const pelvis=bone('root'),r={bones,parent,corr,fix,hipY:model.userData?.animBindHipY??(pelvis?pelvis.position.y:1),pelvis,q:B.map(()=>new T.Quaternion()),l:B.map(()=>new T.Quaternion()),mixed:B.map(()=>new T.Quaternion()),mass:new Float64Array(B.length)};
   model.userData||(model.userData={});model.userData.animRig=r;return r;
  }
  // Pose one clip at time t (seconds): world rotations into r.q, returns the hip offset in metres.
  const tmpA=[0,0,0,0];
  function poseWorld(T,r,c,t,loop=c.loop){
-  const n=c.n,f=loop?((t*c.fps)%(n-1)+(n-1))%(n-1):Math.min(n-1,Math.max(0,t*c.fps)),f0=Math.floor(f),f1=Math.min(n-1,f0+1),k=f-f0,B=r.bones.length,corr=r.corr[c.src];
+  const n=c.n,f=loop?((t*c.fps)%(n-1)+(n-1))%(n-1):Math.min(n-1,Math.max(0,t*c.fps)),f0=Math.floor(f),f1=Math.min(n-1,f0+1),k=f-f0,B=r.bones.length,corr=r.corr[c.src]||r.fix(c.src);
   for(let i=0;i<B;i++){const a=(f0*B+i)*4,b=(f1*B+i)*4,q=r.q[i];
    q.set(c.q[a]/32767,c.q[a+1]/32767,c.q[a+2]/32767,c.q[a+3]/32767);
    if(k>1e-3){const q2=r.l[i].set(c.q[b]/32767,c.q[b+1]/32767,c.q[b+2]/32767,c.q[b+3]/32767);q.slerp(q2,k);}
@@ -108,5 +118,5 @@
    if(m[0]&&r.pelvis)r.pelvis.position.y+=hip*L.weight*m[0];
   }
  }
- root.GardenAnim={load,ready:()=>!!data,clip,rootOffset,masks:()=>data?masks():null,apply,duration:id=>data?.clips[id]?.duration||0,phase0:id=>data?.clips[id]?.phase0||0,has:id=>!!data&&Object.hasOwn(data.clips,id),bones:()=>data?.bones||null,ids:()=>data?Object.keys(data.clips):[],source:id=>data?.sources[id]||null};
+ root.GardenAnim={load,add,ready:()=>!!data,clip,rootOffset,masks:()=>data?masks():null,apply,duration:id=>data?.clips[id]?.duration||0,phase0:id=>data?.clips[id]?.phase0||0,has:id=>!!data&&Object.hasOwn(data.clips,id),bones:()=>data?.bones||null,ids:()=>data?Object.keys(data.clips):[],source:id=>data?.sources[id]||null};
 })(window);

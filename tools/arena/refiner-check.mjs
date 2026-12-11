@@ -1,5 +1,5 @@
 // node tools/arena/refiner-check.mjs [showroomUrl] [outDir] [--phone]
-// The open match's extras: thirteen grenades leave the Moon Temple standing and the fourteenth brings it down; and
+// The open match's extras: thirteen grenades leave the Moon Temple standing (unless its base gives way first) and the fourteenth brings it down; and
 // The Refiner's Fire refines the gun in hand three times for cash (walk up, press F / USE), the last tier giving laser
 // shots or explosive rounds. Explosive rounds chip a landmark but never count towards bringing it down.
 import fs from 'node:fs';
@@ -12,7 +12,7 @@ const tag = phone ? 'phone' : 'desktop', r = { tag };
 const p = await openPage(phone ? { width: 844, height: 390, deviceScaleFactor: 3, mobile: true } : { width: 1440, height: 810 });
 const wait = async (expr, ms = 600000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await p.evaluate(expr).catch(() => false)) return; await sleep(250); } throw Error('timed out: ' + expr); };
 const J = async js => JSON.parse(await p.evaluate(`JSON.stringify((()=>{${js}})())`));
-const temple = () => J(`const s=S.garden().district.breaker.inspect().sites.find(s=>s.id==='temple');return {gone:s.gone,strikes:s.strikes,lost:+S.garden().district.breaker.lostFraction('temple').toFixed(3)}`);
+const temple = () => J(`const s=S.garden().district.breaker.inspect().sites.find(s=>s.id==='temple');return {gone:s.gone,strikes:s.strikes,toppled:!!s.toppled,base:s.base,lost:+S.garden().district.breaker.lostFraction('temple').toFixed(3)}`);
 try {
   await p.goto(url); await p.ready().catch(() => {});
   for (let i = 0; i < 40 && !(await p.evaluate(`!!window.breakThyRuleShowroom?.battle?.()?.active?.()`).catch(() => false)); i++) { await p.evaluate(`window.S=breakThyRuleShowroom;document.getElementById('battle-launch').click();true`).catch(() => {}); await sleep(3000); }
@@ -54,7 +54,8 @@ try {
   const spots = [[-12, 1.5, -34.8], [-17, 2, -34.8], [-7, 2, -34.8], [-20.2, 2, -39], [-3.8, 2, -39], [-20.2, 2, -45], [-3.8, 2, -45], [-20.2, 2, -50], [-3.8, 2, -50], [-12, 2, -51.2], [-16, 4, -51.2], [-8, 4, -51.2], [-12, 5, -34.8], [-14, 3, -34.8]];
   for (let i = 0; i < 13; i++) { await nade(...spots[i]); await sleep(200); }
   await sleep(2500); r.after13 = await temple();
-  assert.ok(r.after13.lost < .6, 'thirteen grenades leave it standing: ' + r.after13.lost);
+  // These ring the base, so the base rule (over half the base gone: it topples) may bring it down first.
+  assert.ok(r.after13.lost < .6 || r.after13.toppled && r.after13.base > .5, 'thirteen grenades leave it standing unless the base gave way: ' + JSON.stringify(r.after13));
   await p.shot(`${out}/${tag}-13-grenades.jpg`);
   await nade(...spots[13]); await sleep(4000); r.after14 = await temple();
   assert.ok(r.after14.lost > .9, 'the fourteenth brings it down: ' + r.after14.lost);

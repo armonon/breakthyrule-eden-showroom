@@ -4,7 +4,7 @@
 // butterflies over the garden by day and moths circling the nearest lanterns at night. Everything is animated on the GPU from one time
 // uniform (no per-frame buffer uploads); the particle fields wrap around the camera so a fixed handful always fills the view.
 // isGarden(position): true where butterflies and birds belong (outdoors in Eden, not in a pocket world).
-window.createEdenAtmosphere=function(T,scene,camera,{getNight=()=>0,getLamps=()=>null,isGarden=()=>true,reduced=false}={}){
+window.createEdenAtmosphere=function(T,scene,camera,{getNight=()=>0,getLamps=()=>null,isGarden=()=>true,calm=()=>false,reduced=false}={}){
  const settings={dust:1,fireflies:1,cones:1,life:1};
  const time={value:0},night={value:0},center={value:new T.Vector3()};
  const root=new T.Group();root.name='Atmosphere (dust, fireflies, light cones)';scene.add(root);
@@ -120,7 +120,7 @@ window.createEdenAtmosphere=function(T,scene,camera,{getNight=()=>0,getLamps=()=
    if(cones)cones.visible=!!lamps;
    // living things
    const day=night.value<.3,outside=settings.life>0&&isGarden(center.value);
-   flies.visible=outside&&day;
+   flies.visible=outside&&day&&!calm();// calm(): nothing fluttering past the lens, as in a game of basketball
    if(settings.life>0&&outside&&day&&seconds>nextFlock&&time.value-flock.start.value>20){
     const a=Math.random()*Math.PI*2,dir=flock.dir.value.set(Math.cos(a),0,Math.sin(a)),side=new T.Vector3(-dir.z,0,dir.x);
     flock.origin.value.copy(center.value).addScaledVector(dir,-75).addScaledVector(side,(Math.random()-.5)*50).setY(center.value.y+22+Math.random()*18);

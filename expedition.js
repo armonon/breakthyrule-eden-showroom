@@ -23,7 +23,7 @@ window.createExpedition=function({T,scene,camera,garden,getPose,place,stopMoving
  function renderLobby(){
   // Parties were removed (owner's call, 2026-12-04): Beyond Eden has one way in, and T opens the Beyond Eden chat.
   $('night-solo').disabled=checking||(!available&&!window.createSoloExpedition)||busy||!!token;
-  $('night-service').textContent=checking?'Connecting...':'BEYOND EDEN / T OPENS THE BEYOND EDEN CHAT';
+  $('night-service').textContent=checking?'Connecting...':'NU APPLE / T OPENS THE NU APPLE CHAT';
   $('night-room').hidden=!token;$('night-entry').hidden=!!token;
   $('night-resume').hidden=!state||state.phase==='lobby';
  }
@@ -118,7 +118,7 @@ window.createExpedition=function({T,scene,camera,garden,getPose,place,stopMoving
  if($('night-reset'))$('night-reset').onclick=()=>roomAction('reset-exploration');
  if($('night-reload'))$('night-reload').onclick=()=>roomAction('reload');$('night-action').onclick=collect;if($('night-flare'))$('night-flare').onclick=fireFlare;$('night-flash').onclick=()=>{flashOn=!flashOn;$('night-flash').setAttribute('aria-pressed',String(flashOn));};$('night-sound').onclick=sound;
  $('night-journal-open').onclick=()=>{stopMoving();renderJournal();$('night-journal').showModal();};$('night-journal-close').onclick=()=>$('night-journal').close();
- function refreshControlHints(){for(const [id,action,label] of [['night-flash','flashlight','Flashlight'],['night-flare','flare','Fire flare'],['night-reload','reload','Reload'],['night-journal-open','journal','Page journal'],['night-chat-open','chat','Beyond Eden chat'],['night-action','interact','Interact']]){const el=$(id),hint=window.edenControls?.hint(action);if(el&&hint)el.title=label+' ('+hint+')';}
+ function refreshControlHints(){for(const [id,action,label] of [['night-flash','flashlight','Flashlight'],['night-flare','flare','Fire flare'],['night-reload','reload','Reload'],['night-journal-open','journal','Page journal'],['night-chat-open','chat','Nu Apple chat'],['night-action','interact','Interact']]){const el=$(id),hint=window.edenControls?.hint(action);if(el&&hint)el.title=label+' ('+hint+')';}
   const hint=document.querySelector('.night-exploration-hint'),controls=window.edenControls;
   // Phones read the on-screen button names, not keyboard keys.
   if(hint&&matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches){hint.textContent='Explore first, then ring the brass bell outside the Moon Temple. Drag anywhere on the screen to look; the stick walks, and pushing past its rim sprints. USE interacts, FLARE fires a nonlethal flare and RELOAD reloads. The light and bail buttons sit in the top bar. Recover all eight pages and reach the pyramid.';return;}

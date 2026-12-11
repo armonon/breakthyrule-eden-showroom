@@ -12,6 +12,11 @@
 //   grab       in the air, moving into a ledge within reach: holding W climbs straight up, else you hang.
 //   hang       A / D shimmy along the ledge, W or Space climbs up, S or C drops; Space + A / D leaps to a ledge to that
 //              side, Space + S kicks off backwards (to a ledge behind you, if there is one).
+//   climb      a wall too tall to reach the top of: keep holding W at the top of a scramble and you take hold of it and
+//              climb, hand over hand, as far as the wall goes. W / S up and down, A / D along it and round its corners,
+//              Shift climbs faster, Space leaps to the next hold (up, or to the A / D side), Space + S (or looking away
+//              from the wall) kicks off it, C lets go. S from a hang climbs down the wall under the ledge.
+//   faith      off a height with a leaf cart below and ahead (parkour-grips.js `hay`): the fall is carried into it, unhurt.
 //   drop       walk off an edge holding C and you catch it and hang.
 //   leap       jump towards a ledge or roof across a gap and the jump is guided onto it (jump prediction).
 //   roll       press C just before landing from a height to roll out of it at speed; land hard without it and you
@@ -28,7 +33,7 @@
   const codec=()=>root.createMovementStateCodec({T,boxes:()=>{refresh();return boxes;},fields:()=>{refresh();return fields;}});
   // Momentum from player-movement.js (0..1) and the wall-jump chain since the last landing.
   let mom=0,chain=0,bonus=0,dropAt=null;const CHAIN_MAX=6;
-  let boxes=[],fields=[],sig='',state=null,cool={wallrun:0,grab:0,walljump:0,grip:0,auto:0},crouchAt=-9,clock=0,lean=0,fov=0,lift=0,stats={wallruns:0,scrambles:0,grabs:0,climbs:0,hangs:0,leaps:0,drops:0,rolls:0,hard:0,walljumps:0,grips:0,auto:0};
+  let boxes=[],fields=[],sig='',state=null,cool={wallrun:0,grab:0,walljump:0,grip:0,auto:0,climb:0},crouchAt=-9,clock=0,lean=0,fov=0,lift=0,stats={wallruns:0,scrambles:0,grabs:0,climbs:0,hangs:0,leaps:0,drops:0,rolls:0,hard:0,walljumps:0,grips:0,auto:0,wallclimbs:0,faiths:0},faith=null;
 
   const profile=()=>P.bodyDimensions?.()||root.playerBodyProfile?.(root.GardenPlayerCharacter)||{height:1.75,radius:.26,crouch:1.19};
   const clearance=root.createBodyClearance?.({boxes:()=>{refresh();return boxes;},fields:()=>{refresh();return fields;}});
@@ -40,7 +45,7 @@
   const boxesAt=(x,z,m)=>m>1?boxes:cells.get(Math.floor(x/4)*65536+Math.floor(z/4))||NONE;
   function refresh(){
    const w=walls()||[],s=surfaces()||[],gb=root.parkourGrips?.boxes||[],k=String(revision()??'legacy')+':'+w.length+':'+s.length+(gb.length?':g'+gb.length:'');if(k===sig)return;sig=k;
-   boxes=w.map(([x,z,bw,bd,h=99])=>({minX:x-bw/2,maxX:x+bw/2,minZ:z-bd/2,maxZ:z+bd/2,top:h,bottom:-1,wall:true}))
+   boxes=w.map(([x,z,bw,bd,h=99,b=-1])=>({minX:x-bw/2,maxX:x+bw/2,minZ:z-bd/2,maxZ:z+bd/2,top:h,bottom:b,wall:true})) // b: a hole under it (blown through, night-district.js)
     .concat(s.filter(b=>!b.field).map(b=>({...b})),gb.map(b=>({...b})));
    // Measured rooftops of the building models (assets/roof-heights.js): 1 m height maps.
    fields=s.filter(b=>b.field).map(b=>({...b.field,foot:b.foot||null}));
@@ -125,8 +130,9 @@
   // Jump pressed. Returns true if parkour took it.
   function onJump({late=false}={}){
    const f=feetOf(),w=wish(),{f:fwd}=view(),air=P.motion.inspect().airborne&&!late;
-   if(state&&['bar','pipe','rope'].includes(state.kind)){if(state.t>.12)gripJump();return true;}
+   if(state&&['bar','pipe','rope','zip'].includes(state.kind)){if(state.t>.12)gripJump();return true;}
    if(state?.kind==='hang'){hangJump(w);return true;}
+   if(state?.kind==='wallclimb'){wallClimbJump();return true;}
    if(state?.kind==='wallrun'){if(chain>=CHAIN_MAX)return true;const s=state;const v=s.tangent.clone().multiplyScalar(s.speed*.9).addScaledVector(s.normal,4.8+1.2*mom);state=null;release(v,(6.3+1.6*mom)*Math.pow(.94,chain));chain++;bonus+=.06;stats.walljumps++;cool.wallrun=clock+.2;cool.walljump=clock+.15;P.sway.bump(.5,s.side);P.footsteps?.step(P.surface(),7);return true;}
    if(state)return true;if(air)return wallKick(f,w,fwd);
    {const hit=findGrip(true);if(hit){startGrip(hit);return true;}}
@@ -163,6 +169,7 @@
   function findGrip(onlyPipes=false){const list=root.parkourGrips?.grips;if(!list)return null;const h=new T.Vector3(P.pos.x,P.pos.y+.4,P.pos.z),f=feetOf();let best=null,bd=1e9;
    for(const g of list){
     if(g.type==='bar'&&!onlyPipes){const a=V(g.a),ab=V(g.b).sub(a),t=clamp(h.clone().sub(a).dot(ab)/ab.lengthSq(),.06,.94),pt=a.clone().addScaledVector(ab,t),d=pt.distanceTo(h);if(d<GRIP_REACH&&h.y>pt.y-.35&&d<bd){bd=d;best={g,t};}}
+    else if(g.type==='zip'){const a=V(g.a),ab=V(g.b).sub(a),t=clamp(h.clone().sub(a).dot(ab)/ab.lengthSq(),.02,.9),pt=a.clone().addScaledVector(ab,t),d=pt.distanceTo(h);if(d<GRIP_REACH+.2&&h.y>pt.y-.45&&d<bd){bd=d;best={g,t};}}
     else if(g.type==='pipe'){const d=Math.hypot(P.pos.x-g.x,P.pos.z-g.z);if(d<.75&&f<g.y1-1.05&&d<bd){bd=d;best={g,y:clamp(f,g.y0-.2,g.y1-1.05)};}}
     else if(g.type==='rope'&&!onlyPipes){const d=Math.hypot(P.pos.x-g.x,P.pos.z-g.z);if(d<.7&&h.y>g.top-g.len+.2&&h.y<g.top-.4&&d<bd){bd=d;best={g,s:clamp(g.top-h.y,.5,g.len-.1)};}}
    }
@@ -170,21 +177,38 @@
   function startGrip(hit){
    const g=hit.g,v=P.vel.clone().setY(0),groundEntry=!P.motion.inspect().airborne;dropAt=null;P.motion.reset();stats.grips++;P.sway.bump(.35,0);P.footsteps?.land('stone',.3);
    if(g.type==='bar'){const ab=V(g.b).sub(V(g.a)).setY(0).normalize(),n=new T.Vector3(ab.z,0,-ab.x);if(v.dot(n)<0)n.negate();state={kind:'bar',id:g.id,t:0,u:hit.t,n,ang:0,av:clamp(v.dot(n)/1.5,0,3.2)*(1+.25*mom),cReady:false};}
+   else if(g.type==='zip'){const dir=V(g.b).sub(V(g.a)).normalize();state={kind:'zip',style:'bar',id:g.id,t:0,u:hit.t,sp:clamp(v.dot(dir)+2,2.5,9),cReady:false};P.footsteps?.whoosh?.(.4);}
    else if(g.type==='pipe'){state={kind:'pipe',id:g.id,t:0,y:hit.y,n:new T.Vector3(g.n[0],0,g.n[1]),step:0,cReady:false,groundEntry};P.vel.set(0,0,0);}
    else{const L=hit.s+.9;state={kind:'rope',id:g.id,t:0,s:hit.s,qx:0,qz:0,wx:clamp(v.x/L,-2.5,2.5),wz:clamp(v.z/L,-2.5,2.5),cReady:false};}
    P.vel.set(0,0,0);P.requestDraw();
   }
   function gripJump(){
    const s=state,g=gripOf(s.id),{f,r}=view(),w=wish(),k=1+.25*mom;let vel,vy;
-   if(s.kind==='bar'){const L=1.5,tv=s.av*L;vel=s.n.clone().multiplyScalar(Math.cos(s.ang)*tv).addScaledVector(f,1.6);vy=Math.sin(s.ang)*tv+3.6;}
+   if(s.kind==='zip'){const d=V(g.b).sub(V(g.a)).normalize();vel=d.clone().setY(0).normalize().multiplyScalar(s.sp*.85).addScaledVector(f,1.2);vy=4.2+d.y*s.sp*.3;}
+   else if(s.kind==='bar'){const L=1.5,tv=s.av*L;vel=s.n.clone().multiplyScalar(Math.cos(s.ang)*tv).addScaledVector(f,1.6);vy=Math.sin(s.ang)*tv+3.6;}
    else if(s.kind==='pipe'){vel=s.n.clone().multiplyScalar(4.2+1.2*mom).addScaledVector(r,w.x*2);vy=5.4+1.2*mom;}
    else{const L=s.s+.9;vel=new T.Vector3(s.wx*L,0,s.wz*L).addScaledVector(f,1.8);vy=4.6+Math.max(0,new T.Vector3(s.wx,0,s.wz).dot(f))*1.2;}
    vel.multiplyScalar(k);vy=Math.min(vy*k,7.5+1.5*mom);if(vel.length()>8+2*mom)vel.setLength(8+2*mom);state=null;release(vel,vy);chain=Math.min(CHAIN_MAX,chain+1);bonus+=.04;cool.grip=clock+.22;cool.grab=clock+.15;P.sway.bump(.45,0);P.footsteps?.step(P.surface(),6);P.requestDraw();
   }
-  function letGo(){const s=state;state=null;release(s.kind==='pipe'?s.n.clone().multiplyScalar(.8):new T.Vector3(),0);cool.grip=clock+.5;}
+  function letGo(){const s=state;state=null;const g=s.kind==='zip'?gripOf(s.id):null;release(s.kind==='pipe'?s.n.clone().multiplyScalar(.8):g?V(g.b).sub(V(g.a)).setY(0).normalize().multiplyScalar(s.sp*.8):new T.Vector3(),0);cool.grip=clock+.5;}
   function updateGrip(dt){
    const s=state,g=gripOf(s.id);if(!g){release(null,0);return;}const w=wish(),{f,r}=view();
    if(!P.crouchHeld())s.cReady=true;if(P.crouchHeld()&&s.cReady&&s.t>.2){letGo();return;}
+   // Zip line: hang from the cable and slide down it, gathering speed with the fall and losing a little to drag; at the
+   // low end you drop off running. Space jumps off, C lets go.
+   if(s.kind==='zip'){
+    const a=V(g.a),ab=V(g.b).sub(a),len=ab.length(),dir=ab.clone().divideScalar(len||1);
+    s.sp=clamp(s.sp+(9.8*Math.max(.1,-dir.y)*1.6-.03*s.sp*s.sp)*dt,2,14);s.u+=s.sp*dt/(len||1);
+    s.whir=(s.whir||0)+dt*s.sp;if(s.whir>6){s.whir=0;P.footsteps?.step('stone',2);}
+    if(s.u>=.97){const v=dir.clone().setY(0).normalize().multiplyScalar(Math.min(s.sp*.75,7));state=null;release(v,1.5);cool.grip=clock+.6;P.footsteps?.land(P.surface(),.4);P.sway.bump(.35,0);return;}
+    const pt=a.clone().addScaledVector(ab,s.u);
+    // Near either end the legs are tucked up over the roof (no sweep there: the cable's own posts stand on it).
+    // Over a roof (near either end) the legs lift clear of it; something higher than that in the way knocks you off.
+    const fl=supportAt(pt.x,pt.z,pt.y-.3,profile().radius+.05);let feet=pt.y-BAR_EYE-.1-EYE;const tuck=feet<fl+.12;if(tuck)feet=fl+.12;
+    if(tuck&&feet<=pt.y-EYE+.25)place(pt.x,feet,pt.z);
+    else if(!safePlace(pt.x,feet,pt.z)){const v=dir.clone().setY(0).normalize().multiplyScalar(s.sp*.5);state=null;release(v,0);cool.grip=clock+.6;}
+    return;
+   }
    if(s.kind==='bar'){
     const a=V(g.a),b=V(g.b),ab=b.clone().sub(a);
     if(w.x){const dir=Math.sign(ab.clone().normalize().dot(r)*w.x);s.u=clamp(s.u+dir*1.3*dt/ab.length(),.06,.94);}
@@ -220,6 +244,102 @@
    const q=Math.min(1.3,Math.hypot(s.qx,s.qz)),hx=g.x+s.s*Math.sin(s.qx),hz=g.z+s.s*Math.sin(s.qz),hy=g.top-s.s*Math.cos(q);
    if(!safePlace(hx,hy-.42-EYE,hz))return;
    if(w.z<0&&s.s>=g.len-.11&&feetOf()-floorAt(P.pos.x,P.pos.z,feetOf()+STEP)<.6)letGo();
+  }
+  /* ---------------------------------------------------------------- free climbing (a wall taller than you can reach) */
+  const CLIMB_TOP=60,stand0=()=>Math.max(.38,profile().radius+.07);
+  // Is there building at this point? The layout's boxes anywhere; the measured models only above their
+  // eaves: lower down, the space under an overhanging roof is open air the height map cannot tell from a wall.
+  function massAt(x,y,z){for(const b of boxesAt(x,z,0))if(inside(b,x,z)&&b.bottom<=y&&b.top>y&&b.top<CLIMB_TOP)return true;
+   for(const F of fields)if(y>(F.eave??3.2)){const h=fieldH(F,x,z);if(h!=null&&h>y&&h<CLIMB_TOP)return true;}return false;}
+  // Distance from p to the wall's face, straight into it (against its normal n) at height y; null if there is none.
+  function faceGap(x,y,z,n,far=1.3){if(massAt(x,y,z))return 0;for(let d=.1;d<=far+1e-6;d+=.1)if(massAt(x-n.x*d,y,z-n.z*d)){let a=d-.1,b=d;for(let i=0;i<5;i++){const m=(a+b)/2;if(massAt(x-n.x*m,y,z-n.z*m))b=m;else a=m;}return b;}return null;}
+  function startWallClimb(n){
+   refresh();const f=feetOf(),y=f+1.15,g=faceGap(P.pos.x,y,P.pos.z,n);if(g===null)return false;
+   // Room for both hands: not a post or a pipe.
+   for(const k of [-.2,.2])if(faceGap(P.pos.x+n.z*k,y,P.pos.z-n.x*k,n)===null)return false;
+   dropAt=null;faith=null;state={kind:'wallclimb',t:0,normal:n.clone(),hop:0,hx:0,hy:0,step:0,up:0,side:0,moved:0,cReady:!P.crouchHeld(),turn:null};
+   P.motion.reset();P.vel.set(0,0,0);stats.wallclimbs++;P.sway.bump(.25,0);P.footsteps?.land('stone',.3);P.requestDraw();return true;
+  }
+  function wallJumpOff(s){const {f,r}=view(),w=wish(),out=f.dot(s.normal)>.1?f.clone():s.normal.clone();
+   const v=out.multiplyScalar(4.8+1.4*mom).addScaledVector(s.normal,1).addScaledVector(r,w.x*1.2);state=null;release(v,5.2+1.2*mom);chain=Math.min(CHAIN_MAX,chain+1);bonus+=.04;cool.climb=clock+.45;cool.grab=clock+.2;cool.walljump=clock+.18;P.sway.bump(.5,0);P.footsteps?.step(P.surface(),7);P.requestDraw();}
+  // Space on the wall: a leap to the next hold up (or along), or off the wall when you pull back or look away from it.
+  function wallClimbJump(){const s=state,w=wish();if(s.turn)return;
+   if(w.z<0||view().f.dot(s.normal)>.35){wallJumpOff(s);return;}
+   if(s.hop>0)return;const tan=new T.Vector3(s.normal.z,0,-s.normal.x),sd=w.x?Math.sign(w.x)*(tan.dot(view().r)>0?1:-1):0;
+   s.hop=.42;s.hx=sd*5.2;s.hy=sd?(w.z>0?3.4:1.2):5.4+1.2*mom;P.sway.bump(.35,w.x);P.footsteps?.step('stone',6);P.requestDraw();}
+  // The way over the top from here, when no plain ledge is in reach: an eave to reach out past, a sloping or stepped roof.
+  // Straight up (from the wall, or from a little further out), then in over the edge to the first spot you can stand on.
+  function topOut(f,n){
+   const gap=faceGap(P.pos.x,f+.6,P.pos.z,n)??stand0(),r=profile().radius;
+   for(const out of [0,.5,.9,1.3,1.7]){
+    const x0=P.pos.x+n.x*out,z0=P.pos.z+n.z*out;if(out&&bodySweep({x:P.pos.x,y:f,z:P.pos.z},{x:x0,y:f,z:z0})<1)return null;
+    for(const from of out?[.45,-.5]:[.45])for(let d=from;d<=(from>0?2.4:.4);d+=.15){/* inside the edge, else on the canopy overhead */const x=P.pos.x-n.x*(gap+d),z=P.pos.z-n.z*(gap+d),top=supportAt(x,z,f+REACH+.75,r);if(top<f+.25)continue;
+     if(!bodyFits({x,y:top,z})||bodySweep({x:x0,y:f,z:z0},{x:x0,y:top+.02,z:z0})<1||bodySweep({x:x0,y:top+.02,z:z0},{x,y:top+.02,z})<1)continue;
+     const at=fields.find(F=>Math.abs((fieldH(F,x,z)??-9)-top)<.01),box=at?{field:at,top}:boxes.find(b=>inside(b,x,z,r+.01)&&Math.abs(b.top-top)<.01)||(fields[0]&&{field:fields[0],top});if(!box)continue;
+     const o=Math.max(.3,r+.04);return {box,point:new T.Vector3(x0-n.x*o,top,z0-n.z*o),normal:n.clone(),top,stand:new T.Vector3(x,top,z),t:out};}}
+   return null;}
+  function startTopOut(f,n){if(clock<(state.look||0))return false;state.look=clock+.2;const L=topOut(f,n);if(!L)return false;startClimb(L,false);if(L.t){state.out=true;state.dur=1;}return true;}
+  function updateWallClimb(dt){
+   const s=state,n=s.normal,w=wish(),f=feetOf(),tan=new T.Vector3(n.z,0,-n.x),off=stand0();s.moved=0;s.up=0;s.side=0;
+   if(!P.crouchHeld())s.cReady=true;else if(s.cReady&&s.t>.15){cool.climb=clock+.6;cool.grab=clock+.5;dropAt=clock;release(n.clone().multiplyScalar(.9),0);return;}
+   if(s.turn){// round a corner: out along the old face, then in to the new one
+    const c=s.turn;c.t+=dt;const k=Math.min(1,c.t/.42),a=k<.5?c.from:c.via,b=k<.5?c.via:c.to,u=k<.5?k*2:k*2-1,x=a.x+(b.x-a.x)*u,z=a.z+(b.z-a.z)*u;
+    if(!safePlace(x,f,z))return;s.side=c.side;s.moved=1.6;if(k>=1){s.normal=c.n.clone();s.turn=null;}return;}
+   const quick=P.keys.has('shift');let vy=0,vx=0;
+   if(s.hop>0){s.hop=Math.max(0,s.hop-dt);const k=s.hop/.42;vy=s.hy*k;vx=s.hx*k;}
+   else{
+    // Hand over hand: each reach pulls, then eases while the next hand goes up.
+    const pull=1+.38*Math.sin(s.step*Math.PI*2);
+    vy=w.z>0?(quick?2.7:1.75)*(1+.25*mom)*pull:w.z<0?-(quick?3.2:2.1)*pull:0;
+    if(w.x)vx=Math.sign(w.x)*(tan.dot(view().r)>0?1:-1)*(quick?2.2:1.5)*(vy?.75:1)*pull;
+   }
+   const hopping=s.hop>0;
+   if(vx){const sd=Math.sign(vx),nx=P.pos.x+tan.x*vx*dt,nz=P.pos.z+tan.z*vx*dt,y=f+1.15;
+    const ahead=faceGap(P.pos.x+tan.x*sd*.02,y,P.pos.z+tan.z*sd*.02,tan.clone().multiplyScalar(-sd),off+.02);
+    if(ahead!==null){// an inside corner: the wall ahead is the next one to climb
+     const m=tan.clone().multiplyScalar(-sd);s.normal=m;s.hop=0;s.side=sd;return;}
+    if(faceGap(nx+tan.x*sd*.16,y,nz+tan.z*sd*.16,n)===null){// an outside corner
+     const m=tan.clone().multiplyScalar(sd),via=P.pos.clone().addScaledVector(m,off+.2),to=via.clone().addScaledVector(n,-(off+.34));
+     const g=faceGap(to.x,y,to.z,m);
+     if(g!==null&&g<1.1){to.addScaledVector(m,off-g);if(bodySweep({x:P.pos.x,y:f,z:P.pos.z},{x:via.x,y:f,z:via.z})>=1&&bodySweep({x:via.x,y:f,z:via.z},{x:to.x,y:f,z:to.z})>=1){s.turn={t:0,from:P.pos.clone(),via,to,n:m,side:sd};s.hop=0;return;}}
+     vx=0;s.hop=0;}
+    else if(bodySweep({x:P.pos.x,y:f,z:P.pos.z},{x:nx,y:f,z:nz})<1){vx=0;}
+    else{place(nx,f,nz);s.side=sd;s.moved=Math.abs(vx);}}
+   if(vy){const ny=f+vy*dt,p=P.pos;
+    if(vy>0){
+     // The top within reach: over it, the run carrying on.
+     const L=ledgeAhead(p,f,n.clone().negate(),.25,1.75,1.4);if(L&&L.normal.dot(n)>.7&&faceGap(p.x,L.top+.35,p.z,n,.95)===null){const o=Math.max(.3,profile().radius+.04),x=L.point.x+L.normal.x*o,z=L.point.z+L.normal.z*o;
+      if(bodySweep({x:p.x,y:f,z:p.z},{x,y:f,z})>=1&&bodySweep({x,y:f,z},{x,y:L.top,z})>=1){startClimb(L,L.top-f<=MANTLE);return;}
+      if(startTopOut(f,n))return;}
+     if(bodySweep({x:p.x,y:f,z:p.z},{x:p.x,y:ny,z:p.z})<1){s.hop=0;if(startTopOut(f,n))return;vy=0;}
+     else if(faceGap(p.x,ny+1.15,p.z,n)===null){s.hop=0;if(startTopOut(f,n))return;vy=0;}
+    }else{const floor=supportAt(p.x,p.z,f+.1);
+     if(ny<=floor+.02){place(p.x,floor,p.z);stand();cool.climb=clock+.4;return;}
+     if(bodySweep({x:p.x,y:f,z:p.z},{x:p.x,y:ny,z:p.z})<1||faceGap(p.x,ny+1.15,p.z,n)===null)vy=0;}
+    if(vy){place(p.x,ny,p.z);s.up=Math.sign(vy);s.moved=Math.max(s.moved,Math.abs(vy));}}
+   // Keep to the face where it steps in and out (bays, buttresses, the measured models).
+   {const g=faceGap(P.pos.x,feetOf()+1.15,P.pos.z,n);if(g===null){release(null,0);cool.climb=clock+.3;return;}
+    const d=clamp(g-off,-3*dt,3*dt);if(Math.abs(d)>1e-3){const x=P.pos.x-n.x*d,z=P.pos.z-n.z*d,y=feetOf();if(bodySweep({x:P.pos.x,y,z:P.pos.z},{x,y,z})>=1)place(x,y,z);}}
+   if(s.moved&&!hopping){const was=s.step;s.step+=dt*(quick?1.9:1.35);if(Math.floor(s.step*2)!==Math.floor(was*2)){P.footsteps?.step('stone',quick?4:3);P.sway.bump(.05,Math.floor(s.step*2)%2?1:-1);}if(s.step>=1)s.step-=1;}
+   P.vel.set(0,0,0);
+  }
+  // Where each hand holds the wall: it stays planted while the body passes it, then goes on to the next hold.
+  function climbHands(s){const n=s.normal,tan=new T.Vector3(n.z,0,-n.x),f=feetOf(),g=faceGap(P.pos.x,f+1.5,P.pos.z,n)??stand0(),L=.62,M=.3,along=P.pos.x*tan.x+P.pos.z*tan.z;
+   const hold=(v,len,ph)=>{const u=v/len+ph,k=Math.floor(u),r=u-k;return (k+smooth(clamp((r-.62)/.38,0,1))-ph)*len-v;};
+   return [1,-1].map((sd,i)=>{const dy=hold(f,L,i*.5),da=hold(along,M,i*.5);return new T.Vector3(P.pos.x-n.x*(g-.07)+tan.x*(sd*.2+da+M*.25),f+EYE+.36+dy,P.pos.z-n.z*(g-.07)+tan.z*(sd*.2+da+M*.25));});}
+  /* ---------------------------------------------------------------- leap of faith */
+  // Falling from a height with a leaf cart ahead and below: the fall is carried into it. Only ever into a cart the jump
+  // could have reached, in the direction you are already going.
+  const pileAt=(x,z,m=0)=>{for(const h of root.parkourGrips?.hay||[])if(Math.abs(x-h.x)<h.w/2+m&&Math.abs(z-h.z)<h.d/2+m)return h;return null;};
+  function stepFaith(mv){
+   const f=feetOf();if(mv.velocity>.5)return;
+   if(!faith){const v=P.vel,sp=Math.hypot(v.x,v.z),dir=sp>.8?flat(v):view().f;let best=null,bd=1e9;
+    for(const h of root.parkourGrips?.hay||[]){const dx=h.x-P.pos.x,dz=h.z-P.pos.z,d=Math.hypot(dx,dz),drop=f-h.top;if(drop<3||d>13||d>1&&(dx*dir.x+dz*dir.z)/d<.5)continue;
+     const t=(mv.velocity+Math.sqrt(mv.velocity*mv.velocity+2*21.75*drop))/21.75;if(d/t>Math.max(8.5,sp+2))continue;
+     const to={x:h.x,y:f,z:h.z};if(bodySweep({x:P.pos.x,y:f,z:P.pos.z},to)<1)continue;if(d<bd){bd=d;best=h;}}
+    if(!best)return;faith={x:best.x,z:best.z,top:best.top,t:0};stats.faiths++;P.sway.bump(.3,0);}
+   const drop=Math.max(.05,f-faith.top),t=Math.max(.06,(mv.velocity+Math.sqrt(mv.velocity*mv.velocity+2*21.75*drop))/21.75),dx=faith.x-P.pos.x,dz=faith.z-P.pos.z,d=Math.hypot(dx,dz),want=Math.min(d/t,11);
+   if(d>1e-3)P.vel.set(dx/d*want,0,dz/d*want);
   }
   function ropePose(){const s=state;if(s?.kind!=='rope')return null;return {id:s.id,dx:Math.sin(s.qx),dz:Math.sin(s.qz)};}
 
@@ -262,6 +382,7 @@
   function air(dt){
    if(state)return;if(clock>cool.grip){const hit=findGrip();if(hit){startGrip(hit);return;}}
    const f=feetOf(),w=wish(),v=P.vel,speed=Math.hypot(v.x,v.z),mv=P.motion.inspect();
+   if(faith)faith.t+=dt;stepFaith(mv);if(faith)return;
    const dir=speed>.8?flat(v):view().f;
    // Grab: moving into a ledge that the hands can reach.
    if(clock>cool.grab&&(w.z>0||speed>2)){const reach=REACH+(mv.velocity<0?.25:0),lookDir=view().f;let ledge=ledgeAhead(P.pos,f,dir,.25,reach,.75);if(!ledge&&w.z>0&&lookDir.dot(dir)<.98)ledge=ledgeAhead(P.pos,f,lookDir,.25,reach,.75);
@@ -270,6 +391,8 @@
    if(clock>cool.wallrun&&w.z>0&&speed>4.2){const {r}=view();for(const side of [1,-1]){const wall=wallBeside(P.pos,f,r,side);if(!wall)continue;
     const tan=new T.Vector3(wall.normal.z,0,-wall.normal.x);if(tan.dot(v)<0)tan.negate();if(tan.dot(flat(v))<.6)continue;
     state={kind:'wallrun',t:0,normal:wall.normal,tangent:tan,speed:Math.max(speed,6.2),vy:Math.max(1.6,mv.velocity*.5+1.6),side,box:wall.box,step:0};P.motion.reset();stats.wallruns++;P.sway.bump(.3,side);P.footsteps?.step(P.surface(),7);return;}}
+   // Free climbing: sprint held into the face of a wall, out of a jump or a fall, and you take hold of it.
+   if(clock>cool.climb&&w.z>0&&P.keys.has('shift')&&mv.velocity<3){const wall=wallAhead(P.pos,f,view().f);if(wall&&wall.top>f+REACH&&wall.normal.dot(view().f)<-.7)startWallClimb(wall.normal);}
   }
   // Walk off an edge with C held: catch it and hang.
   function dropToHang(from,to,feet){
@@ -305,7 +428,8 @@
   }
   // Landing from a fall of `height` metres.
   function land(height,speed){
-   chain=0;dropAt=null;if(height<2.2+1.2*mom)return null;
+   chain=0;dropAt=null;const pile=pileAt(P.pos.x,P.pos.z,.35);if(faith||pile){const soft=!!pile&&height>1.6;faith=null;if(soft){P.vel.multiplyScalar(.15);P.sway.bump(.9,0);P.footsteps?.land('grass',1);return {kind:'soft'};}}
+   if(height<2.2+1.2*mom)return null;
    if(clock-crouchAt<.38){stats.rolls++;P.sway.bump(.6,stats.rolls%2?-1:1);P.footsteps?.land(P.surface(),.6);return {kind:'roll'};}
    // Up to about four metres the legs take it (a jolt through the view, no stop); only a real drop stuns and slows you.
    if(height<4.2+1.2*mom)return null;
@@ -325,6 +449,7 @@
    // Free running: hold sprint and forward, and the ground moves (vault, climb, gap leap, wall-run) fire on their own.
    if(!state&&P.keys.has('shift')&&clock>cool.auto&&!P.motion.inspect().airborne&&autoRun())return true;
    if(!state)return false;const s=state;s.t+=dt;
+   if(s.kind==='wallclimb'){updateWallClimb(dt);P.requestDraw();return true;}
    if(s.kind==='wallrun'){
     // The first moments along the wall are nearly flat; then the run sinks.
     s.vy-=5.5*(1-.4*mom)*(s.t<.4?.45:1)*dt;const f=feetOf()+s.vy*dt,nx=P.pos.x+s.tangent.x*s.speed*dt,nz=P.pos.z+s.tangent.z*s.speed*dt;
@@ -341,17 +466,20 @@
     s.vy-=7*(1-.3*mom)*dt;const f=feetOf()+s.vy*dt;if(!safePlace(P.pos.x,f,P.pos.z))return true;
     const ledge=ledgeAhead(P.pos,f,s.normal.clone().negate(),.25,REACH,.8);
     if(ledge){startClimb(ledge,ledge.top-f<=MANTLE);return true;}
+    // Out of run: with W still held you take hold and climb on.
+    if((s.vy<1.6||s.t>.7+.45*mom)&&wish().z>0&&startWallClimb(s.normal))return true;
     if(s.vy<.6||s.t>.7+.45*mom){release(s.normal.clone().multiplyScalar(2.2),s.vy);cool.grab=clock+.25;}
     P.requestDraw();return true;
    }
    if(s.kind==='climb'){
     const k=Math.min(1,s.t/s.dur),L=s.ledge,a=s.from,e=smooth(k);
     // Up the face first (hands on the edge), then over onto the top.
-    const upK=smooth(Math.min(1,k/.6)),overK=smooth(clamp((k-.62)/.38,0,1));
+    // Past an overhang (s.out) it is out first, then up.
+    const upK=s.out?smooth(clamp((k-.24)/.38,0,1)):smooth(Math.min(1,k/.6)),outK=s.out?smooth(Math.min(1,k/.22)):Math.min(1,upK*1.3),overK=smooth(clamp((k-.62)/.38,0,1));
     // Keep the torso outside the face until its feet clear the lip. Wide
     // characters need more than the default 30 cm offset.
     const faceOffset=Math.max(.3,profile().radius+.04),wallX=L.point.x+L.normal.x*faceOffset,wallZ=L.point.z+L.normal.z*faceOffset;
-    const x=a.x+(wallX-a.x)*Math.min(1,upK*1.3)+(L.stand.x-wallX)*overK,z=a.z+(wallZ-a.z)*Math.min(1,upK*1.3)+(L.stand.z-wallZ)*overK;
+    const x=a.x+(wallX-a.x)*outK+(L.stand.x-wallX)*overK,z=a.z+(wallZ-a.z)*outK+(L.stand.z-wallZ)*overK;
     const feet=a.y+(L.top-a.y)*upK;if(!bodyFits(L.stand)||!safePlace(x,feet,z))return true;
     if(k>=1){place(L.stand.x,L.top,L.stand.z);stand();P.vel.copy(L.normal).multiplyScalar(-Math.max(2,s.entry*(s.quick?.95:.7)));/* the run goes on over the top */P.footsteps?.step(P.surface(),3);}
     P.requestDraw();return true;
@@ -360,6 +488,8 @@
     const L=s.ledge,w=wish();
     // Let go: S, or a fresh press of C (holding C from walking off the edge does not drop you).
     if(!P.crouchHeld())s.cReady=true;
+    // S climbs down the wall under the ledge, where there is one; otherwise it lets go.
+    if(w.z<0&&s.t>.25&&feetOf()-supportAt(P.pos.x,P.pos.z,feetOf()+.1)>.5&&startWallClimb(L.normal))return true;
     if(w.z<0&&s.t>.25||P.crouchHeld()&&s.cReady&&s.t>.25){cool.grab=clock+.5;dropAt=clock;release(L.normal.clone().multiplyScalar(.6),0);return true;}
     // Climb on a fresh press of W (so holding W while dropping onto a ledge does not climb straight back up).
     const held=P.keys.has('w')||P.keys.has('arrowup');if(!held)s.wReady=true;
@@ -369,7 +499,7 @@
      if((L.box.field?Math.abs((fieldH(L.box.field,q.x,q.z)??-9)-L.top)<.4:inside(L.box,q.x,q.z))||boxes.some(b=>Math.abs(b.top-L.top)<.15&&inside(b,q.x,q.z))){if(!safePlace(np.x+L.normal.x*.38,hangFeet(L.top),np.z+L.normal.z*.38))return true;L.point.copy(np);L.stand.addScaledVector(L.tangent,s2*1.5*dt);s.shimmy=(s.shimmy||0)+dt;if(s.shimmy>.4){s.shimmy=0;P.footsteps?.step('stone',2);}}}
     P.requestDraw();return true;
    }
-   if(['bar','pipe','rope'].includes(s.kind)){updateGrip(dt);P.requestDraw();return true;}
+   if(['bar','pipe','rope','zip'].includes(s.kind)){updateGrip(dt);P.requestDraw();return true;}
    if(s.kind==='warp'){
     // Even pace across (a leap keeps its speed; easing in and out stopped you dead in the air), the height eased.
     const k=Math.min(1,s.t/s.dur),e=smooth(k),p=s.from.clone().lerp(s.to,k);p.y=s.from.y+(s.to.y-s.from.y)*e+Math.sin(k*Math.PI)*s.arc;if(!safePlace(p.x,p.y,p.z))return true;
@@ -381,17 +511,21 @@
   // The hands on the ledge (third-person body), or null.
   function hands(){const s=state;if(!s)return null;
    if(s.kind==='bar'){const g=gripOf(s.id);if(!g)return null;const a=V(g.a),ab=V(g.b).sub(a),pt=a.clone().addScaledVector(ab,s.u),d=ab.normalize().multiplyScalar(.19);return [pt.clone().add(d),pt.clone().sub(d)];}
+   if(s.kind==='zip'){const g=gripOf(s.id);if(!g)return null;const a=V(g.a),ab=V(g.b).sub(a),pt=a.clone().addScaledVector(ab,s.u),d=ab.normalize().multiplyScalar(.12);return [pt.clone().add(d),pt.clone().sub(d)];}
    if(s.kind==='pipe'){const g=gripOf(s.id);if(!g)return null;return [new T.Vector3(g.x,s.y+EYE+.35,g.z),new T.Vector3(g.x,s.y+EYE-.05,g.z)];}
    if(s.kind==='rope'){const g=gripOf(s.id);if(!g)return null;const q=Math.min(1.3,Math.hypot(s.qx,s.qz)),k=x=>new T.Vector3(g.x+x*Math.sin(s.qx),g.top-x*Math.cos(q),g.z+x*Math.sin(s.qz));return [k(s.s-.05),k(s.s+.22)];}
+   if(s.kind==='wallclimb')return climbHands(s);
    const L=s.ledge;if(s.kind==='hang'||s.kind==='climb'&&s.t/s.dur<.85){const tan=L.tangent||new T.Vector3(L.normal.z,0,-L.normal.x);return [L.point.clone().addScaledVector(tan,.19),L.point.clone().addScaledVector(tan,-.19)];}return null;}
 
-  function captureState(){refresh();return codec().encode({version:1,sig,state,cool,crouchAt,clock,lean,fov,lift,stats,lastUpdateTick,mom,chain,bonus,dropAt});}
+  function captureState(){refresh();return codec().encode({version:1,sig,state,cool,crouchAt,clock,lean,fov,lift,stats,lastUpdateTick,mom,chain,bonus,dropAt,faith});}
   function validateState(value){refresh();const s=codec().decode(value);
-   if(s.version!==1||s.sig!==sig||!['crouchAt','clock','lean','fov','lift'].every(k=>Number.isFinite(s[k]))||!s.cool||!Number.isFinite(s.cool.wallrun)||!Number.isFinite(s.cool.grab)||s.state&&!['hang','climb','warp','scramble','wallrun','bar','pipe','rope'].includes(s.state.kind))throw Error('Incompatible parkour snapshot.');
+   if(s.version!==1||s.sig!==sig||!['crouchAt','clock','lean','fov','lift'].every(k=>Number.isFinite(s[k]))||!s.cool||!Number.isFinite(s.cool.wallrun)||!Number.isFinite(s.cool.grab)||s.state&&!['hang','climb','warp','scramble','wallrun','bar','pipe','rope','wallclimb','zip'].includes(s.state.kind))throw Error('Incompatible parkour snapshot.');
    if(s.lastUpdateTick!==null&&(!Number.isSafeInteger(s.lastUpdateTick)||s.lastUpdateTick<0)||s.clock<0||!s.stats||['wallruns','scrambles','grabs','climbs','hangs','leaps','drops','rolls','hard'].some(k=>!Number.isSafeInteger(s.stats[k])||s.stats[k]<0))throw Error('Invalid parkour counters.');
    if(s.mom!==undefined&&(!Number.isFinite(s.mom)||s.mom<0||s.mom>1)||s.chain!==undefined&&(!Number.isSafeInteger(s.chain)||s.chain<0||s.chain>CHAIN_MAX)||s.bonus!==undefined&&(!Number.isFinite(s.bonus)||s.bonus<0||s.bonus>1)||s.cool.walljump!==undefined&&(!Number.isFinite(s.cool.walljump)||s.cool.walljump<0)||s.stats.walljumps!==undefined&&(!Number.isSafeInteger(s.stats.walljumps)||s.stats.walljumps<0))throw Error('Invalid parkour momentum snapshot.');
    if(s.cool.grip!==undefined&&(!Number.isFinite(s.cool.grip)||s.cool.grip<0)||s.stats.grips!==undefined&&(!Number.isSafeInteger(s.stats.grips)||s.stats.grips<0))throw Error('Invalid grip counters.');
    if(s.cool.auto!==undefined&&(!Number.isFinite(s.cool.auto)||s.cool.auto<0)||s.stats.auto!==undefined&&(!Number.isSafeInteger(s.stats.auto)||s.stats.auto<0))throw Error('Invalid free-run counters.');
+   if(s.cool.climb!==undefined&&(!Number.isFinite(s.cool.climb)||s.cool.climb<0)||['wallclimbs','faiths'].some(k=>s.stats[k]!==undefined&&(!Number.isSafeInteger(s.stats[k])||s.stats[k]<0)))throw Error('Invalid climbing counters.');
+   if(s.faith!=null&&!['x','z','top','t'].every(k=>Number.isFinite(s.faith[k])))throw Error('Invalid leap of faith.');
    if(s.dropAt!=null&&(!Number.isFinite(s.dropAt)||s.dropAt<0||s.dropAt>s.clock))throw Error('Invalid ledge release clock.');
    const v=s.state,vec=p=>p?.isVector3&&[p.x,p.y,p.z].every(Number.isFinite),nums=(o,ks)=>ks.every(k=>Number.isFinite(o[k]));
    const ledge=L=>L&&L.box&&vec(L.point)&&vec(L.normal)&&vec(L.stand)&&Number.isFinite(L.top)&&(!L.tangent||vec(L.tangent));
@@ -402,7 +536,9 @@
     if(v.kind==='climb'&&v.style!=null&&v.style!=='ladderExit'||v.kind==='pipe'&&v.groundEntry!==undefined&&typeof v.groundEntry!=='boolean')throw Error('Invalid ladder presentation.');
     if(v.kind==='warp'&&(!vec(v.from)||!vec(v.to)||!nums(v,['dur','arc','entry'])||v.dur<=0||!['hang','land'].includes(v.then)||v.then==='hang'&&!ledge(v.ledge)))throw Error('Invalid leap snapshot.');
     if(v.kind==='warp'&&v.action!==undefined&&!['leap','hopLeft','hopRight','hopUp'].includes(v.action))throw Error('Invalid ledge hop presentation.');
+    if(v.kind==='wallclimb'&&(!vec(v.normal)||!nums(v,['hop','hx','hy','step','up','side','moved'])||v.hop<0||v.hop>.42||typeof v.cReady!=='boolean'||v.turn!==null&&(!v.turn||!vec(v.turn.from)||!vec(v.turn.via)||!vec(v.turn.to)||!vec(v.turn.n)||!nums(v.turn,['t','side']))))throw Error('Invalid wall climb snapshot.');
     if(v.kind==='scramble'&&(!vec(v.normal)||!nums(v,['vy'])))throw Error('Invalid scramble snapshot.');
+    if(v.kind==='zip'){const g=gripOf(v.id);if(!Number.isSafeInteger(v.id)||!g||g.type!=='zip'||typeof v.cReady!=='boolean'||!nums(v,['u','sp'])||v.u<0||v.u>1||v.sp<0||v.sp>14||v.whir!==undefined&&!Number.isFinite(v.whir))throw Error('Invalid zip snapshot.');}
     if(['bar','pipe','rope'].includes(v.kind)){
      const g=gripOf(v.id);
      if(v.travelSpeed!==undefined&&(!Number.isFinite(v.travelSpeed)||v.travelSpeed<0))throw Error('Invalid grip presentation speed.');
@@ -413,19 +549,24 @@
    return s;
   }
   function restoreState(value){const s=validateState(value);
-   ({state,cool,crouchAt,clock,lean,fov,lift,stats,lastUpdateTick}=s);cool.walljump??=0;cool.grip??=0;cool.auto??=0;stats.walljumps??=0;stats.grips??=0;stats.auto??=0;
+   ({state,cool,crouchAt,clock,lean,fov,lift,stats,lastUpdateTick}=s);cool.walljump??=0;cool.grip??=0;cool.auto??=0;cool.climb??=0;stats.wallclimbs??=0;stats.faiths??=0;faith=s.faith??null;stats.walljumps??=0;stats.grips??=0;stats.auto??=0;
    mom=s.mom??0;chain=s.chain??0;bonus=s.bonus??0;dropAt=s.dropAt??null;
   }
   function presentation(){
+   if(!state&&faith)return {kind:'warp',action:'leap',time:faith.t,duration:1.1,faith:true};
+   if(state?.kind==='wallclimb'){const s=state,hop=s.hop>0?.42-s.hop:-1,sd=Math.sign(s.side);// the body faces the wall: the tangent is its own right
+    if(hop>=0&&(s.hy||s.hx))return {kind:'warp',action:Math.abs(s.hx)>.1?(s.hx>0?'hopRight':'hopLeft'):'hopUp',time:hop,duration:.42,face:[s.normal.x,s.normal.z]};
+    return {kind:'wallclimb',time:s.t,duration:0,side:0,vertical:s.side&&!s.up?0:s.up,lateral:s.up?0:sd,moving:s.moved>0,speed:clamp(s.moved/.95,.4,4),face:[s.normal.x,s.normal.z]};}
    if(!state)return dropAt!==null&&P.motion.inspect().airborne?{kind:'hangdrop',time:clock-dropAt,duration:.4}:null;
    const s=state,enter=s.kind==='pipe'&&s.groundEntry&&s.t<.7;
+   if(s.kind==='zip'){const g=gripOf(s.id),d=g?V(g.b).sub(V(g.a)).setY(0).normalize():new T.Vector3(0,0,1);return {kind:'bar',time:s.t,duration:0,side:0,zip:true,speed:s.sp,face:[-d.x,-d.z]};}
    return {kind:s.style||s.kind,time:s.t||0,duration:enter?.7:s.dur||0,side:s.side||0,normal:s.kind==='wallrun'&&s.normal?[s.normal.x,s.normal.z]:null,
-    wall:s.kind==='wallrun'?wallGap(s):null,shimmy:s.kind==='hang'?wish().x:0,vertical:['pipe','rope'].includes(s.kind)?wish().z:undefined,travelSpeed:['pipe','rope'].includes(s.kind)?s.travelSpeed:undefined,
+    wall:s.kind==='wallrun'?wallGap(s):null,face:s.ledge&&s.kind!=='warp'?[s.ledge.normal.x,s.ledge.normal.z]:s.kind==='scramble'||s.kind==='pipe'?[s.normal?.x??s.n.x,s.normal?.z??s.n.z]:undefined,shimmy:s.kind==='hang'?wish().x:0,vertical:['pipe','rope'].includes(s.kind)?wish().z:undefined,travelSpeed:['pipe','rope'].includes(s.kind)?s.travelSpeed:undefined,
     phase:s.kind==='pipe'?(enter?'enter':'loop'):undefined,action:s.kind==='warp'?s.action||'leap':undefined,landing:s.then||null};
   }
   return {ropePose,setMomentum(v){mom=clamp(+v||0,0,1);},takeMomentumBonus(){const b=bonus;bonus=0;return b;},chain:()=>chain,captureState,restoreState,validateState,updated:tick=>tick!==null&&lastUpdateTick===tick,wallBeside,wallAhead,floorAt,supportAt,solid,ledgeAhead,bodyFits,bodySweep,raycast,update,onJump,air,land,dropToHang,hands,
-   crouchPressed(){crouchAt=clock;},active:()=>!!state,busy:()=>['climb','warp','scramble'].includes(state?.kind),kind:()=>state?.kind||null,lean:()=>lean,fov:()=>fov,lift:()=>lift,handsFull:()=>['hang','climb','scramble','bar','pipe','rope'].includes(state?.kind),
+   crouchPressed(){crouchAt=clock;},active:()=>!!state,busy:()=>['climb','warp','scramble'].includes(state?.kind),kind:()=>state?.kind||null,lean:()=>lean,fov:()=>fov,lift:()=>lift,handsFull:()=>['hang','climb','wallclimb','scramble','bar','pipe','rope','zip'].includes(state?.kind),
    presentation,
-   reset(){state=null;dropAt=null;},inspect:()=>({state:state?.kind||null,boxes:boxes.length,fields:fields.length,stats:{...stats}})};
+   reset(){state=null;dropAt=null;faith=null;},soft:(x,z)=>!!pileAt(x,z,.35),climbHop:()=>state?.kind==='wallclimb'&&state.hop>0,faith:()=>faith,inspect:()=>({state:state?.kind||null,boxes:boxes.length,fields:fields.length,stats:{...stats}})};
  };
 })(window);

@@ -155,7 +155,10 @@
    g.traverse(n=>n.userData.noHit=false);
    // Body and lid each one draw per material (the lid still opens).
    if(window.mergeStatic){window.mergeStatic(T,g,{filter:m=>{for(let p=m;p;p=p.parent)if(p===lidPivot)return false;return true;}});window.mergeStatic(T,lidPivot);}
-   const c={group:g,lidPivot,glow,open:false,openT:0,pos:new T.Vector3(x,y,z)};chests.push(c);window.edenMatrix?.form(T,g,{duration:1.4});return c;
+   // Distance detail (update): past 45 m only the wooden body, its iron bands and the wooden lid are drawn; the lock, the
+   // lid's bands and the glow on the ground go (21 chests were 126 draw calls a frame).
+   const detail=[];g.traverse(n=>{if(n.isMesh&&(n.material===M.brass||n.material===M.iron&&n.parent===lidPivot))detail.push(n);});
+   const c={group:g,lidPivot,glow,detail,far:false,open:false,openT:0,pos:new T.Vector3(x,y,z)};chests.push(c);window.edenMatrix?.form(T,g,{duration:1.4});return c;
   }
 
   // Guns out in the world (in bots' hands, on the ground): the first-person gun's steel, blued darker, with the studio
@@ -603,7 +606,7 @@
   function openChest(c,by){
    if(c.open||c.dropping)return;snd('chest-open',c.pos,.8);snd('lock-click',c.pos,.6);if(by===player)o.onPlayerAction?.('chestOpen');c.open=true;c.openT=clock;
    const n=1+(Math.random()<.55?1:0);let any=false;
-   if(c.supply){for(const spec of [weighted(SUPPLY_TABLE),'medkit','armor',{ammo:'rifle'}]){const it=rollItem(spec);if(!it)continue;const a=rand(0,TAU);const l=dropItem(it,c.pos.x+Math.cos(a)*.2,c.pos.z+Math.sin(a)*.2,new T.Vector3(Math.cos(a)*rand(1.4,2.4),3.6,Math.sin(a)*rand(1.4,2.4)));l.y=c.pos.y+.5;l.group.position.y=l.y;}c.glow.visible=false;c.restockAt=Infinity;if(event?.kind==='supply'&&event.chest===c)endEvent(`${nameOf(by)} TOOK THE SUPPLY DROP`);return;}
+   if(c.supply){for(const spec of [weighted(SUPPLY_TABLE),'medkit','armor',{ammo:'rifle'}]){const it=rollItem(spec);if(!it)continue;const a=rand(0,TAU);const l=dropItem(it,c.pos.x+Math.cos(a)*.2,c.pos.z+Math.sin(a)*.2,new T.Vector3(Math.cos(a)*rand(1.4,2.4),3.6,Math.sin(a)*rand(1.4,2.4)));l.y=c.pos.y+.5;l.group.position.y=l.y;}c.glow.visible=false;c.restockAt=Infinity;if(c.objective)objectives?.opened(c,by);if(event?.kind==='supply'&&event.chest===c)endEvent(`${nameOf(by)} TOOK THE SUPPLY DROP`);return;}
    c.restockAt=clock+CHEST_RESTOCK;
    for(let i=0;i<n;i++){const it=rollItem(weighted(CENTER_TABLE));if(!it)continue;any=true;const a=c.group.rotation.y+rand(-.8,.8)+Math.PI/2;
     const l=dropItem(it,c.pos.x+Math.cos(a)*.15,c.pos.z+Math.sin(a)*.15,new T.Vector3(Math.cos(a)*rand(1.2,2),3.2,Math.sin(a)*rand(1.2,2)));l.y=c.pos.y+.5;l.group.position.y=l.y;}
@@ -616,6 +619,15 @@
   const lodTo=new T.Vector3(),lodFwd=new T.Vector3();
   function animateNow(b){if(reactions?.reacting(b.model))return true;lodTo.copy(b.root.position).sub(camera.position);const d=lodTo.length();camera.getWorldDirection(lodFwd);
    const every=lodTo.dot(lodFwd)<-2&&d>4?4:d>40?3:d>20?2:1;b.animTick=(b.animTick||0)+1;return b.animTick%every===0;}
+  // The way up to a player on a roof: straight towards them to the first wall at body height; the foot of the wall a
+  // step back from it, the roof's top just inside it (within reach of where they stand).
+  let climbStarts=0;
+  function climbPlan(P,p,q){const dx=q.x-p.x,dz=q.z-p.z,d=Math.hypot(dx,dz);if(d<.4)return null;const ux=dx/d,uz=dz/d;
+   for(let k=.5;k<Math.min(d+1.5,40);k+=.4){const x=p.x+ux*k,z=p.z+uz*k;if(!P.solid(x,z,p.y+.4,p.y+1.6,.3))continue;
+    for(const s of [.5,.9,1.4]){const ix=x+ux*s,iz=z+uz*s,top=P.floorAt(ix,iz,q.y+1);if(top>p.y+2.5&&Math.abs(top-q.y)<2.2&&!P.solid(ix,iz,top+.3,top+1.7,.3)&&!P.solid(x-ux*.6,z-uz*.6,p.y+.3,top-.3,.25))return {phase:'run',t:0,fx:x-ux*.6,fz:z-uz*.6,ix,iz,top,ux,uz};}
+    return null;}
+   return null;}
+  function roofStep(next,p){const P=o.parkour?.();if(!P)return false;const y=P.floorAt(next.x,next.z,p.y+.6);return Number.isFinite(y)&&Math.abs(y-p.y)<.65&&!P.solid(next.x,next.z,y+.3,y+1.6,.28);}
   function updateBot(b,dt){
    // After a fall the body gets up where it lies, with the get-up clip (character-motion.js); the bot goes with it.
    if(b.model.motion&&!b.model.motion.onGetUp)b.model.motion.onGetUp=off=>{const q=b.root.position,n=q.clone().add(off);if(!blocked(n)){q.x=n.x;q.z=n.z;q.y=feetY(q.x,q.z,q.y);}};
@@ -635,7 +647,7 @@
    if(b.frozen||b.takedown||clock<(b.riseUntil||0)){b.model.animate?.(clock,0);return;}
    // Zone damage
    if(phase==='live'&&!b.hall&&outside(p)>0){b.zoneTick=(b.zoneTick||0)+dt;if(b.zoneTick>=1){b.zoneTick=0;damage(b,zoneDps(),null,{kind:'zone'});if(!b.alive)return;}}
-   if(b.model.motion?.downAmount?.()>0){b.model.animate?.(clock,0);return;}
+   if(b.model.motion?.downAmount?.()>0){if(b.climb){b.climb=null;b.climbCd=clock+3;}b.model.animate?.(clock,0);return;}
    // A stagger slides the bot along the blow, fast at first then settling; while stunned it can't act.
    if(b.stagger){const st=b.stagger,k=Math.max(0,1-st.t/st.duration),step=st.distance/st.duration*2*k*dt,next=p.clone().addScaledVector(st.dir,step);
     if(!blocked(next)){p.x=next.x;p.z=next.z;p.y=feetY(p.x,p.z,p.y);}st.t+=dt;if(st.t>=st.duration)b.stagger=null;}
@@ -662,14 +674,17 @@
     if(event&&b.state!=='fight'){
      if(event.kind==='supply'&&!event.chest.open&&!event.chest.dropping&&event.chest.pos.distanceTo(p)<80){if(b.goal!==event.chest.pos){b.goal=event.chest.pos;b.path=findPath(p,event.chest.pos);}b.state='loot';}
     }
+    // Match objectives (match-objectives.js) send a few rivals to the objective: hold its ring, race for its crate,
+    // guard its building. Those skip the page and loot plans below; fighting still comes first.
+    const led=!!objectives&&b.state!=='fight'&&objectives.steer(b,p);
     // Pages: carriers head for the temple once it opens; the rest hunt whoever was pinged.
-    if(b.state!=='fight'){const mine=pagesOf(b);
+    if(b.state!=='fight'&&!led){const mine=pagesOf(b);
      if(mine&&nightLevel()>.5){const t=temple();if(!b.goal||b.goal.distanceTo(t)>1){b.goal=t;b.path=findPath(p,t);}b.state='roam';}
      else if(huntStrongest(b,p)){}
      else if(pinged&&pinged!==b&&pinged.alive&&clock<pingUntil&&(b.id.charCodeAt(b.id.length-1)+round)%3<2){const tp=posOf(pinged);if(tp.distanceTo(p)<90&&(!b.goal||b.goal.distanceTo(tp)>6)){b.goal=tp.clone();b.path=findPath(p,b.goal);b.state='roam';}}}
     // Loot decisions
     if(b.state==='rush'){const c=chests.filter(c=>!c.open).sort((x,y)=>x.pos.distanceTo(p)-y.pos.distanceTo(p))[0];if(c){if(b.goal!==c.pos){b.goal=c.pos;b.path=[c.pos.clone()];}}else b.state='loot';}
-    if(b.state==='loot'||b.state==='roam'){
+    if((b.state==='loot'||b.state==='roam')&&!led){
      const want=loot.map(l=>({l,s:botWants(b,l)/(1+l.pos.distanceTo(p)*.08)})).filter(x=>x.s>.05&&x.l.pos.distanceTo(p)<70).sort((x,y)=>y.s-x.s)[0];
      if(want){if(b.goal!==want.l.pos){b.goal=want.l.pos;b.path=findPath(p,want.l.pos);}b.state='loot';}
      else if(!b.goal||p.distanceTo(b.goal)<2.5){const lp=pages.find(pg=>pg.loot&&(b.id.charCodeAt(3)+pg.i)%4===0);if(lp){b.goal=lp.loot.pos;b.path=findPath(p,b.goal);b.state='roam';}else{const lm=pick(layout.landmarks);b.goal=new T.Vector3(lm.x+rand(-3,3),0,lm.z+lm.d/2+3+rand(-2,2));if(phase==='live'&&outside(b.goal)>-3)b.goal=zone.center.clone();b.path=findPath(p,b.goal);b.state='roam';}}
@@ -718,6 +733,24 @@
     const wp=b.path[0];const to=wp.clone().sub(p);to.y=0;if(to.length()<.8){b.path.shift();}else{move.copy(to.normalize());b.heading=Math.atan2(move.x,move.z);}
     speed=b.state==='rush'||b.state==='zone'?5:3.6;
    }else if(b.goal&&b.state!=='fight'){b.path=findPath(p,b.goal);}
+   // Chases over the rooftops: with you up on a roof, the bot hunting you runs to the wall below you, climbs it hand
+   // over hand, pulls itself over the edge and keeps after you across that roof; if you leave the roof it goes back to
+   // its edge and jumps down. (No climbing in the pyramid hall or for the dead.)
+   {const P=o.parkour?.();if(P&&!b.hall){const q=b.target===player&&player?.alive?posOf(player):null;
+    if(!b.climb&&q&&b.state==='fight'&&q.y-p.y>3&&clock>(b.climbCd||0)&&Math.hypot(q.x-p.x,q.z-p.z)<35){b.climbCd=clock+1.5;b.climb=climbPlan(P,p,q);if(b.climb)climbStarts++;}
+    const c=b.climb;
+    if(c){c.t+=dt;
+     if(c.phase==='run'){if(!q||q.y-p.y<2||c.t>9){b.climb=null;b.climbCd=clock+4;}else{const dx=c.fx-p.x,dz=c.fz-p.z,d=Math.hypot(dx,dz);if(d<.5){c.phase='up';c.t=0;b.heading=Math.atan2(c.ux,c.uz);b.mv?.set(0,0,0);p.x=c.fx;p.z=c.fz;}else{move.set(dx/d,0,dz/d);speed=5.4;b.heading=Math.atan2(dx,dz);b.path=[];}}}
+     if(c.phase==='leave'){const dx=c.ix-p.x,dz=c.iz-p.z,d=Math.hypot(dx,dz);if(d<.5||c.t>8){c.phase='down';c.t=0;c.ix=p.x;c.iz=p.z;}else{move.set(dx/d,0,dz/d);speed=4.6;b.heading=Math.atan2(dx,dz);}}
+     if(c.phase==='up'||c.phase==='over'||c.phase==='down'||c.phase==='fall'){b.fireT=Math.max(b.fireT,.3);b.aimT=Math.max(b.aimT,.2);b.model.motion?.aimAt?.(null);
+      if(c.phase==='up'){p.y=Math.min(c.top-1.2,p.y+2.7*dt);b.model.motion?.traversal?.({kind:'wallclimb',time:c.t,duration:0,vertical:1,lateral:0,moving:true,speed:2.4});if(p.y>=c.top-1.2-1e-3){c.phase='over';c.t=0;c.from=p.clone();}}
+      else if(c.phase==='over'){const k=Math.min(1,c.t/.55),e=k*k*(3-2*k);p.x=c.from.x+(c.ix-c.from.x)*e;p.z=c.from.z+(c.iz-c.from.z)*e;p.y=c.from.y+(c.top-c.from.y)*Math.min(1,k*1.6);b.model.motion?.traversal?.({kind:'climb',time:c.t,duration:.55});if(k>=1){c.phase='roof';c.t=0;p.y=c.top;b.model.motion?.traversal?.(null);}}
+      else if(c.phase==='down'){const k=Math.min(1,c.t/.3);if(k<=dt/.3+1e-6){c.ox=c.fx-c.ux*.5;c.oz=c.fz-c.uz*.5;c.sx=p.x;c.sz=p.z;b.heading=Math.atan2(-c.ux,-c.uz);}p.x=c.sx+(c.ox-c.sx)*k;p.z=c.sz+(c.oz-c.sz)*k;if(k>=1){c.phase='fall';c.t=0;c.vy=2.2;b.model.motion?.play?.('jumpLoop',{fade:.1});}}
+      else{c.vy-=21.75*dt;p.y+=c.vy*dt;const g=feetY(p.x,p.z,Math.min(p.y,5));if(p.y<=g){p.y=g;b.climb=null;b.climbCd=clock+3;b.model.motion?.play?.('jumpLand',{fade:.06,speed:1.3});}}
+      const dh=((b.heading-b.root.rotation.y+Math.PI*3)%TAU)-Math.PI;b.root.rotation.y+=dh*Math.min(1,dt*10);b.model.animate?.(clock,0);return;}
+     if(c.phase==='roof'){if(!q||Math.abs(q.y-c.top)>2.2){c.lost=(c.lost||0)+dt;if(c.lost>1.4){c.phase='leave';c.t=0;}}else c.lost=0;}
+    }}}
+   const roofing=b.climb&&(b.climb.phase==='roof'||b.climb.phase==='leave');
    // Steering + collisions (with separation so bots don't stack)
    for(const o2 of bots){if(o2===b||!o2.alive)continue;const dx=p.x-o2.root.position.x,dz=p.z-o2.root.position.z,d=Math.hypot(dx,dz);if(d<1.1&&d>1e-4){move.x+=dx/d*(1.1-d)*2.2;move.z+=dz/d*(1.1-d)*2.2;}}
    // Walking into a bot shoulders it aside; running into it staggers it.
@@ -730,10 +763,10 @@
    b.mv??=new T.Vector3();const want=move.lengthSq()>0?move.normalize().multiplyScalar(speed):move.set(0,0,0);
    {const reverse=b.mv.lengthSq()>.25&&want.lengthSq()>.25&&b.mv.dot(want)<0,rate=!want.lengthSq()?9:reverse?10:7;b.mv.lerp(want,1-Math.exp(-rate*dt));if(b.mv.lengthSq()<.0025)b.mv.set(0,0,0);}
    if(b.mv.lengthSq()>0){const next=p.clone().addScaledVector(b.mv,dt);
-    if(b.hall?!hallBlocked(next):!blocked(next)&&next.x>B[0]+1&&next.x<B[1]-1&&next.z>B[2]+1&&next.z<B[3]-1){p.x=next.x;p.z=next.z;}
+    if(roofing?roofStep(next,p):b.hall?!hallBlocked(next):!blocked(next)&&next.x>B[0]+1&&next.x<B[1]-1&&next.z>B[2]+1&&next.z<B[3]-1){p.x=next.x;p.z=next.z;}
     else{b.mv.multiplyScalar(.3);if(b.goal&&b.repath<=0){b.repath=1.5;b.path=findPath(p,b.goal);}}}
    const pace=b.mv.length();b.stride=Math.min(1,pace/Math.max(.5,speed||3.6));
-   if(b.hall)p.y=hall.floorY;else{const y=feetY(p.x,p.z,p.y);p.y=y<p.y?Math.max(y,p.y-dt*9):y;} // steps up at once, falls off an edge rather than teleporting down
+   if(b.hall)p.y=hall.floorY;else if(roofing){const y=o.parkour?.()?.floorAt(p.x,p.z,p.y+.6);if(Number.isFinite(y)&&Math.abs(y-p.y)<.7)p.y=y;}else{const y=feetY(p.x,p.z,p.y);p.y=y<p.y?Math.max(y,p.y-dt*9):y;} // steps up at once, falls off an edge rather than teleporting down
    // The body turns at a person's rate (at most about 9 rad/s), not in a snap.
    {const dh=((b.heading-b.root.rotation.y+Math.PI*3)%TAU)-Math.PI;b.root.rotation.y+=Math.sign(dh)*Math.min(Math.abs(dh)*Math.min(1,dt*8),9*dt);}
    if(animateNow(b))b.model.animate?.(clock,Math.min(1,pace/4.2));
@@ -754,6 +787,7 @@
   function updateMuzzle(dt){if(!muzzleLight||muzzleT<=0)return;if(muzzleHold>0){muzzleHold-=dt;return;}muzzleT=Math.max(0,muzzleT-dt);const k=muzzleT/MUZZLE_LIFE;muzzleLight.intensity=muzzlePeak*k*k;}
   function botShoot(b,target,w,dist){
    const held=b.model.motion?.held?.()?.mesh,from=(held?.parent?held:b.hand).getWorldPosition(new T.Vector3()).add(new T.Vector3(0,.05,0));
+   window.edenNoise?.(from,'shot');
    const aim=eyeOf(target);aim.y-=rand(.1,.55);
    const moving=target===player?(player.speed||0):target.stride*3.6;
    let p=b.skill*clamp(1.15-dist/((w.range||80)*.8),.12,1)*(1-clamp(moving/7,0,.45));
@@ -926,7 +960,7 @@
      text('.ar-zone',(open?`MOON TEMPLE OPEN · CLOSES IN ${mm(Math.max(0,-un))}`:`TEMPLE OPENS IN ${mm(un)}`)+(event?.kind==='supply'?` · ${event.label}`:'')+(window.edenStory?.has('pages')&&!window.edenStory.has('office')?' · THE OFFICE IS OPEN: THE PYRAMID':''));
      html('.ar-pages',Array.from({length:PAGE_COUNT},(_,k)=>`<i class="pg ${k<inT?'delivered':k<inT+mine?'carried mine':'home'}"></i>`).join('')+`<span>${mine?`<b>${mine}</b> CARRIED · `:''}${inT}/${PAGE_COUNT} IN THE TEMPLE · ${pages.filter(pg=>pg.state!=='delivered'&&!(pg.state==='carried')).length} ON THE MAP${pinged&&clock<pingUntil?` · <em>${pinged===player?'YOU ARE':nameOf(pinged)+' IS'} PINGED</em>`:''}</span>`);
      {const pw=player?.power||0,lv=Math.min(POWER_MAX,pw),top=strongest();html('.ar-power',(pw?`<b>POWER ${pw}</b><span>+${Math.round(lv*POWER_DMG*100)}% DAMAGE · +${lv*POWER_SHIELD} SHIELD${pw>=POWER_GLOW?' · <em>YOU GLOW RED</em>':''}</span>`:'')+(top&&top!==player?`<small>STRONGEST: ${nameOf(top)} · POWER ${top.power}</small>`:''));}
-     const board=q('.ar-board');if(!board.hidden)board.innerHTML='<h3>BEYOND EDEN · OPEN MATCH</h3><table><tr><th></th><th>SCORE</th><th>KILLS</th><th>PAGES</th><th>POWER</th><th>DEATHS</th></tr>'+everyone.map((c,i)=>`<tr class="${c===player?'me':''}"><td>${i+1}. ${nameOf(c)}${pinged===c&&clock<pingUntil?' ◉':''}</td><td>${c.score||0}</td><td>${c.kills||0}</td><td>${c.delivered||0}${pagesOf(c)?' +'+pagesOf(c):''}</td><td${(c.power||0)>=POWER_GLOW?' class="glow"':''}>${c.power||0}</td><td>${c.deaths||0}</td></tr>`).join('')+'</table>';
+     const board=q('.ar-board');if(!board.hidden)board.innerHTML='<h3>NU APPLE · OPEN MATCH</h3><table><tr><th></th><th>SCORE</th><th>KILLS</th><th>PAGES</th><th>POWER</th><th>DEATHS</th></tr>'+everyone.map((c,i)=>`<tr class="${c===player?'me':''}"><td>${i+1}. ${nameOf(c)}${pinged===c&&clock<pingUntil?' ◉':''}</td><td>${c.score||0}</td><td>${c.kills||0}</td><td>${c.delivered||0}${pagesOf(c)?' +'+pagesOf(c):''}</td><td${(c.power||0)>=POWER_GLOW?' class="glow"':''}>${c.power||0}</td><td>${c.deaths||0}</td></tr>`).join('')+'</table>';
      if(player){const sh=Math.max(0,player.shield||0);q('.ar-shield i').style.width=(player.shieldMax?sh/player.shieldMax*100:0)+'%';text('.ar-shield span',sh>0?'SHIELD '+Math.ceil(sh):'SHIELD DOWN');q('.ar-shield').classList.toggle('down',sh<=0);
       const hp=Math.max(0,player.hp),ar=Math.max(0,player.armor);q('.ar-hp i').style.width=hp+'%';text('.ar-hp span',Math.ceil(hp)+' HP');
       q('.ar-armor i').style.width=(player.armorMax?ar/player.armorMax*100:0)+'%';text('.ar-armor span',player.garment?`${Math.ceil(ar)} · ${player.garment.name.toUpperCase()}`:'NO ARMOR');
@@ -1078,7 +1112,7 @@
   function kitPlayer(){combat.arsenal.set({owned:['axe','pistol'],reserve:{pistol:24,frag:NADES},loaded:{pistol:12}});combat.equip('pistol');}
   // The clock only runs while you are short, so one comes back NADE_BACK seconds after a throw, never the instant after.
   function updateNades(dt){if(!player?.alive)return;if((combat.arsenal.grenades?.()??NADES)>=NADES){nadeT=0;return;}nadeT+=dt;if(nadeT<NADE_BACK)return;nadeT=0;combat.arsenal.addGrenades?.(1,NADES);}
-  function respawnBot(b){
+  function respawnBot(b){b.climb=null;
    b.hall=false;b.watch=false;b.frozen=false;b.root.visible=true;
    const spot=spawnFor(b);b.takedown=null;b.model.motion?.stop?.('stealthVictim',0);b.model.motion?.revive?.();b.root.position.set(spot.x,groundY(spot.x,spot.z),spot.z);b.root.rotation.set(0,rand(0,TAU),0);
    Object.assign(b,{mv:null,stagger:null,stunT:0,limpT:0,hurtSum:0,lastFold:-9,lastStep:-9,lastLeg:-9,lastArm:-9,hp:100,shield:SHIELD_BOT,shieldMax:SHIELD_BOT,armor:0,armorMax:0,garment:null,alive:true,respawnAt:0,lastHurt:-9,lastFlinch:-9,flinchT:0,dodgeT:0,bashT:0,deathT:0,target:null,goal:null,seen:null,healing:null,healT:0,fireT:0,reloadT:0,aimT:0,think:rand(0,.3),repath:0,strafeT:0,stride:0,heading:b.root.rotation.y,heals:{bandage:0,medkit:0},state:'roam'});
@@ -1114,6 +1148,8 @@
   }
   function endEvent(msg){if(!event)return;if(event.ring)event.ring.parent?.remove(event.ring);event=null;nextEventAt=clock+EVENT_GAP;if(msg)announce(msg);hud?.update();}
   function updateEvent(dt){
+   // The match objectives (match-objectives.js) carry their own supply drop; the old event waits while they run.
+   if(objectives&&!event)return;
    if(!event){if(clock>=nextEventAt)startEvent();return;}
    if(clock>event.until){endEvent(event.kind==='hill'?'THE HILL IS CLOSED':event.kind==='bounty'?'THE BOUNTY RAN OUT':'');return;}
    if(event.kind==='supply'){const c=event.chest;if(c.dropping){c.group.position.y=Math.max(c.pos.y,c.group.position.y-dt*11);c.group.rotation.y+=dt*.6;if(c.group.position.y<=c.pos.y){c.dropping=false;announce('THE SUPPLY DROP HAS LANDED');o.onImpact?.(c.pos,.8);}}}
@@ -1254,7 +1290,7 @@
   }
   function restock(){
    for(const pad of pads){if(loot.includes(pad.l))continue;if(!pad.respawnAt)pad.respawnAt=clock+(pad.spec?.weapon==='rocket'?ROCKET_RESTOCK:PAD_RESTOCK);else if(clock>=pad.respawnAt){pad.l=dropItem(rollItem(pad.spec),pad.x,pad.z);pad.respawnAt=0;}}
-   for(const c of chests)if(c.open&&!c.supply&&c.restockAt&&clock>=c.restockAt){c.open=false;c.lidPivot.rotation.x=0;c.glow.visible=true;c.restockAt=0;}
+   for(const c of chests)if(c.open&&!c.supply&&c.restockAt&&clock>=c.restockAt){c.open=false;c.lidPivot.rotation.x=0;c.glow.visible=!c.far;c.restockAt=0;}
   }
 
   // A slide or dive into someone: they go down (and get back up) and their weapon flies out of their hands.
@@ -1270,25 +1306,91 @@
   // An altar at the edge of the Commons where cash refines the gun in hand (combat.js refine): three tiers, the last
   // with a gift, laser shots or explosive rounds. "He is like a refiner's fire" (Malachi 3:2).
   const FORGE_COST=[500,1200,2500];let forge=null;
+  // The altar is a stone plinth with an iron bowl of coals and a living fire: crossed sheets of a procedural flame (a
+  // turbulent noise field shaped into licking tongues, white-hot at the root through gold and orange to red tips),
+  // embers rising in the draught, and a warm glow on the paving. No real light: the light count is part of every
+  // shader in the scene, and adding one would recompile them all. The fire grows with every gun given to it this
+  // match: the gun goes into it as a stream of sparks, the blaze roars up, then settles bigger than before.
+  const FLAME_VERT='varying vec2 vUv;varying float vCore;attribute float core;void main(){vUv=uv;vCore=core;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
+  const FLAME_FRAG=`uniform float time,surge,heatGain;varying vec2 vUv;varying float vCore;
+   float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+   float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+1.),f.x),f.y);}
+   float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return v;}
+   void main(){float x=(vUv.x-.5)*2.,y=vUv.y,t=time*(1.+surge*.6);
+    vec2 q=vec2(x*1.3+vCore*3.1,y*1.7-t*1.5);
+    vec2 w=vec2(fbm(q+vec2(0.,t*.35)),fbm(q*1.3+vec2(5.2,1.3)));
+    float n=fbm(q*1.9+w*1.7-vec2(0.,t*.8));
+    float sway=(w.x-.5)*.7*y*y+sin(t*1.9+y*4.+vCore*2.)*.05*y;
+    float width=mix(mix(.85,.5,vCore),.02,pow(y,.85));
+    float d=abs(x+sway)/width;
+    float shape=1.-smoothstep(.3,1.,d);
+    float tongues=smoothstep(.3,.7,n+.62-y*(1.05-surge*.2));
+    float body=shape*tongues*smoothstep(0.,.07,y);
+    float heat=clamp(body*(1.05-y*.85)*(1.1-d*.55)+vCore*.18*body,0.,1.);
+    vec3 c=mix(vec3(.5,.05,0.),vec3(1.,.34,.03),smoothstep(.05,.35,heat));c=mix(c,vec3(1.,.68,.18),smoothstep(.35,.65,heat));c=mix(c,vec3(1.,.93,.72),smoothstep(.72,1.,heat));
+    gl_FragColor=vec4(c*smoothstep(.02,.22,heat)*(.3+.7*heat)*heatGain*(1.-vCore*.35),1.);}`;
+  const FORGE_EMBERS=90;
   function buildForge(){
-   if(forge){forge.g.removeFromParent();forge=null;}
+   if(forge){forge.g.removeFromParent();forge.g.traverse(n=>{n.geometry?.dispose?.();});forge=null;}
    const spots=[[30,-62],[-6,-62],[12,-84],[12,-41],[34,-55]];let at=null;
    for(const [x,z] of spots){const q=new T.Vector3(x,0,z);if(!blocked(q)&&!blocked(q.clone().add(new T.Vector3(1.2,0,0)))&&!blocked(q.clone().add(new T.Vector3(-1.2,0,0)))){at=q;break;}}
    if(!at)at=new T.Vector3(spots[0][0],0,spots[0][1]);
    const g=new T.Group();g.name="The Refiner's Fire";g.position.set(at.x,groundY(at.x,at.z),at.z);
-   const stone=new T.MeshStandardMaterial({color:0x5a554e,roughness:.92}),dark=new T.MeshStandardMaterial({color:0x26231f,roughness:1}),brass=new T.MeshStandardMaterial({color:0xb08a3e,roughness:.4,metalness:.8});
-   const fire=new T.MeshBasicMaterial({color:0x0f9a3c,transparent:true,opacity:.7,blending:T.AdditiveBlending,depthWrite:false}),glow=new T.MeshBasicMaterial({color:0x1aff6a,transparent:true,opacity:.35,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide});
+   const stone=new T.MeshStandardMaterial({color:0x48433d,roughness:.95}),dark=new T.MeshStandardMaterial({color:0x221f1c,roughness:1}),iron=new T.MeshStandardMaterial({color:0x3a332c,roughness:.6,metalness:.55,emissive:0x3a1000,emissiveIntensity:.2});
    const add=(geo,m,x,y,z)=>{const o2=new T.Mesh(geo,m);o2.position.set(x,y,z);g.add(o2);return o2;};
-   add(new T.BoxGeometry(2.2,.3,1.6),dark,0,.15,0);add(new T.BoxGeometry(1.7,.9,1.2),stone,0,.75,0);add(new T.BoxGeometry(1.9,.14,1.4),brass,0,1.27,0);
-   add(new T.CylinderGeometry(.55,.4,.3,16,1,true),dark,0,1.48,0);
-   const flames=[0,1,2].map(i=>{const f=add(new T.ConeGeometry(.3-i*.07,.9+i*.25,10,1,true),fire,(i-1)*.12,1.85+i*.12,(i%2-.5)*.1);f.userData.base=f.scale.clone();return f;});
-   const ring=add(new T.RingGeometry(1.15,1.45,48),glow,0,.04,0);ring.rotation.x=-Math.PI/2;
-   const c=document.createElement('canvas');c.width=512;c.height=96;const x=c.getContext('2d');x.fillStyle='rgba(8,12,9,.85)';x.fillRect(0,0,512,96);x.fillStyle='#7dffaa';x.font='600 44px Georgia,serif';x.textAlign='center';x.textBaseline='middle';x.fillText("THE REFINER'S FIRE",256,50);
-   const sign=new T.Mesh(new T.PlaneGeometry(2.1,.4),new T.MeshBasicMaterial({map:new T.CanvasTexture(c),transparent:true}));sign.position.set(0,3.05,0);g.add(sign);
+   // Plinth: a stepped stone base, then a tapering column.
+   add(new T.CylinderGeometry(1.25,1.4,.28,10),dark,0,.14,0);add(new T.CylinderGeometry(.62,.85,.95,10),stone,0,.75,0);
+   // The bowl: an iron dish turned on a lathe, lip rolled outward.
+   const prof=[[0,0],[.35,.02],[.62,.12],[.8,.3],[.9,.44],[.96,.47],[.9,.5]].map(([x,y])=>new T.Vector2(x,y));
+   const bowl=add(new T.LatheGeometry(prof,28),iron,0,1.2,0);bowl.material.side=T.DoubleSide;
+   // Coals: a bed of embers that breathe with the fire.
+   const cc=document.createElement('canvas');cc.width=cc.height=128;const cx=cc.getContext('2d');cx.fillStyle='#120804';cx.fillRect(0,0,128,128);
+   for(let i=0;i<260;i++){const x=Math.random()*128,y=Math.random()*128,r=2+Math.random()*7,hot=Math.random();const gr=cx.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,hot>.6?'#ffd27a':hot>.25?'#ff6a10':'#7a1a02');gr.addColorStop(1,'rgba(20,6,2,0)');cx.fillStyle=gr;cx.fillRect(x-r,y-r,r*2,r*2);}
+   const coalMap=new T.CanvasTexture(cc);coalMap.colorSpace=T.SRGBColorSpace;
+   const coals=add(new T.CircleGeometry(.84,28),new T.MeshBasicMaterial({map:coalMap,color:0xffffff}),0,1.6,0);coals.rotation.x=-Math.PI/2;
+   // The fire: three crossed sheets of flame and three narrower, hotter ones inside, one draw.
+   const sheets=[];for(const core of [0,1])for(let k=0;k<3;k++){const w=core?.8:1.5,h=core?1.5:2.3,pl=new T.PlaneGeometry(w,h).translate(0,h/2,0).rotateY(k*Math.PI/3+(core?.5:0));pl.setAttribute('core',new T.Float32BufferAttribute(new Array(4).fill(core),1));sheets.push(pl);}
+   const flameGeo=mergeGeos(sheets),flameMat=new T.ShaderMaterial({vertexShader:FLAME_VERT,fragmentShader:FLAME_FRAG,uniforms:{time:{value:0},surge:{value:0},heatGain:{value:1.05}},transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,toneMapped:false});
+   const flame=new T.Mesh(flameGeo,flameMat);flame.position.y=1.55;flame.renderOrder=3;g.add(flame);
+   // Embers in the draught.
+   const ec=document.createElement('canvas');ec.width=ec.height=32;const ex=ec.getContext('2d'),eg=ex.createRadialGradient(16,16,0,16,16,16);eg.addColorStop(0,'rgba(255,240,200,1)');eg.addColorStop(.35,'rgba(255,150,40,.8)');eg.addColorStop(1,'rgba(255,60,0,0)');ex.fillStyle=eg;ex.fillRect(0,0,32,32);
+   const ePos=new Float32Array(FORGE_EMBERS*3),eCol=new Float32Array(FORGE_EMBERS*3),eGeo=new T.BufferGeometry();eGeo.setAttribute('position',new T.BufferAttribute(ePos,3).setUsage(T.DynamicDrawUsage));eGeo.setAttribute('color',new T.BufferAttribute(eCol,3).setUsage(T.DynamicDrawUsage));
+   const embers=new T.Points(eGeo,new T.PointsMaterial({map:new T.CanvasTexture(ec),size:.09,vertexColors:true,transparent:true,depthWrite:false,blending:T.AdditiveBlending,sizeAttenuation:true}));embers.frustumCulled=false;embers.renderOrder=4;g.add(embers);
+   const sparks=Array.from({length:FORGE_EMBERS},()=>({p:new T.Vector3(),v:new T.Vector3(),life:0,age:1,stream:false}));
+   // Warm light on the paving round it, breathing with the flame.
+   const gc=document.createElement('canvas');gc.width=gc.height=128;const gx=gc.getContext('2d'),gg=gx.createRadialGradient(64,64,0,64,64,64);gg.addColorStop(0,'rgba(255,170,70,.55)');gg.addColorStop(.4,'rgba(255,110,30,.22)');gg.addColorStop(1,'rgba(255,80,10,0)');gx.fillStyle=gg;gx.fillRect(0,0,128,128);
+   const glow=add(new T.PlaneGeometry(7,7),new T.MeshBasicMaterial({map:new T.CanvasTexture(gc),transparent:true,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false}),0,.03,0);glow.rotation.x=-Math.PI/2;
+   const c=document.createElement('canvas');c.width=512;c.height=96;const x=c.getContext('2d');x.fillStyle='rgba(14,8,4,.82)';x.fillRect(0,0,512,96);x.strokeStyle='rgba(255,170,70,.6)';x.lineWidth=3;x.strokeRect(6,6,500,84);x.fillStyle='#ffc070';x.font='600 44px Georgia,serif';x.textAlign='center';x.textBaseline='middle';x.fillText("THE REFINER'S FIRE",256,50);
+   const sign=new T.Mesh(new T.PlaneGeometry(2.1,.4),new T.MeshBasicMaterial({map:new T.CanvasTexture(c),transparent:true}));sign.position.set(0,4.4,0);g.add(sign);
    g.traverse(n=>{n.userData.noHit=true;});root.add(g);
-   forge={g,pos:at,flames,ring,sign};
+   forge={g,pos:at,flame,flameMat,coals,embers,ePos,eCol,sparks,glow,sign,iron,level:1,target:1,surge:0,next:0};
   }
-  function updateForge(dt){if(!forge)return;const t=clock;forge.flames.forEach((f,i)=>{const k=1+Math.sin(t*(9+i*3)+i)*.12+Math.sin(t*23+i*2)*.06;f.scale.set(f.userData.base.x*(1+(k-1)*.5),f.userData.base.y*k,f.userData.base.z*(1+(k-1)*.5));});forge.ring.rotation.z+=dt*.4;forge.sign.quaternion.copy(camera.quaternion);}
+  function mergeGeos(list){const out=new T.BufferGeometry(),names=['position','normal','uv','core'];let n=0,ni=0;for(const g of list){n+=g.attributes.position.count;ni+=g.index.count;}
+   for(const a of names){const size=list[0].attributes[a].itemSize,arr=new Float32Array(n*size);let o=0;for(const g of list){arr.set(g.attributes[a].array,o);o+=g.attributes[a].array.length;}out.setAttribute(a,new T.BufferAttribute(arr,size));}
+   const idx=new Uint16Array(ni);let o=0,base=0;for(const g of list){for(let i=0;i<g.index.count;i++)idx[o++]=g.index.getX(i)+base;base+=g.attributes.position.count;g.dispose();}out.setIndex(new T.BufferAttribute(idx,1));out.computeBoundingSphere();return out;}
+  function emitSpark(s,stream,from){const f=forge;s.stream=!!stream;s.age=0;
+   if(stream){s.p.copy(from).add(new T.Vector3((Math.random()-.5)*.3,(Math.random()-.5)*.2,(Math.random()-.5)*.3));s.life=.55+Math.random()*.35;s.v.set(0,0,0);}
+   else{const a=Math.random()*6.283,r=Math.random()*.45*f.level;s.p.set(Math.cos(a)*r,1.6+Math.random()*.4,Math.sin(a)*r);s.v.set((Math.random()-.5)*.5,1.2+Math.random()*1.8*f.level,(Math.random()-.5)*.5);s.life=1.2+Math.random()*1.6;}}
+  function updateForge(dt){if(!forge)return;const f=forge,t=clock;
+   f.surge=Math.max(0,f.surge-dt*.55);f.level+=(f.target-f.level)*Math.min(1,dt*1.2);
+   // Flicker: a few unrelated wobbles, so it never pulses in step.
+   const flick=1+Math.sin(t*7.3)*.04+Math.sin(t*13.1+1.3)*.03+Math.sin(t*23.7+2.1)*.02,tall=f.level*(1+f.surge*.55)*flick,wide=(1+(f.level-1)*.35)*(1+f.surge*.15)*(.95+.05*flick);
+   f.flame.scale.set(wide,tall,wide);f.flameMat.uniforms.time.value=t;f.flameMat.uniforms.surge.value=f.surge;f.flameMat.uniforms.heatGain.value=1.05+f.surge*.45;
+   f.coals.material.color.setScalar(.75+.25*flick+f.surge*.4);f.iron.emissiveIntensity=.12+.08*flick*f.level+f.surge*.35;
+   f.glow.material.opacity=.75+.25*flick;f.glow.scale.setScalar(.8+.25*f.level+f.surge*.4);f.sign.quaternion.copy(camera.quaternion);f.sign.position.y=1.6+2.4*f.level*.9+.6;
+   // Embers: a steady trickle from the coals, more as it grows; a stream from the giver's hands while a gun goes in.
+   f.next-=dt;const rate=.035/Math.max(.6,f.level*(1+f.surge*2));const local=new T.Vector3();
+   for(const s of f.sparks){if(s.age>=s.life&&f.next<=0){emitSpark(s,false);f.next+=rate;}}
+   if(f.streamUntil>t){local.copy(camera.position).add(new T.Vector3(.18,-.28,-.9).applyQuaternion(camera.quaternion));f.g.worldToLocal(local);
+    let n=6;for(const s of f.sparks){if(n<=0)break;if(s.age>=s.life||!s.stream&&s.age>s.life*.6){emitSpark(s,true,local);n--;}}}
+   const hearth=new T.Vector3(0,1.75,0);
+   for(let i=0;i<f.sparks.length;i++){const s=f.sparks[i];s.age+=dt;const k=Math.min(1,s.age/s.life);
+    if(s.stream){const u=Math.min(1,s.age/s.life);s.p.lerp(hearth,Math.min(1,dt*(2.5+u*6)));s.p.y+=Math.sin(u*Math.PI)*dt*1.2;}
+    else{s.v.x+=Math.sin(t*3+i)*dt*.6;s.v.z+=Math.cos(t*2.6+i*1.7)*dt*.6;s.v.y-=dt*.25;s.p.addScaledVector(s.v,dt);}
+    const live=s.age<s.life?(1-k)*(s.stream?1.6:1):0,hot=s.stream?1:1-k*.6;
+    f.ePos[i*3]=s.p.x;f.ePos[i*3+1]=s.p.y;f.ePos[i*3+2]=s.p.z;f.eCol[i*3]=live;f.eCol[i*3+1]=live*(.35+.45*hot);f.eCol[i*3+2]=live*.12*hot;}
+   f.embers.geometry.attributes.position.needsUpdate=true;f.embers.geometry.attributes.color.needsUpdate=true;
+  }
   function forgeOffer(){
    const w=combat.inspect().weapon;if(!w||['fists','axe','c4'].includes(w))return {text:"THE REFINER'S FIRE · HOLD A GUN",ok:false};
    const r=combat.arsenal.refined?.(w);if(!r)return {text:"THE REFINER'S FIRE",ok:false};
@@ -1300,7 +1402,9 @@
    const o2=forgeOffer();if(!o2.ok){announce(o2.text);return;}
    const W2=window.EdenWallet;if(!W2?.spend(o2.cost,'refine')){announce('NOT ENOUGH CASH · '+(W2?.format?.(o2.cost)||'$'+o2.cost));chime([220,180],.05,.06);return;}
    const r=combat.arsenal.refine(o2.w);if(!r)return;hud.showCash?.();
-   chime([523,659,784,1046],.07,.06);o.onImpact?.(forge.pos.clone().add(new T.Vector3(0,1.6,0)),.4);
+   // The gun goes into the fire as a stream of sparks; the blaze roars up, then settles bigger than before.
+   forge.streamUntil=clock+.7;forge.surge=1;forge.target=Math.min(2,forge.target+.25);
+   chime([131,165,196],.09,.05);setTimeout(()=>chime([523,659,784,1046],.07,.06),550);window.btrSound?.whoosh?.(.8);
    announce(r.gift?'REFINED · '+(r.gift==='laser'?'LASER SHOTS':'EXPLOSIVE ROUNDS'):'REFINED · TIER '+r.tier+' · +'+Math.round(r.tier*35)+'% DAMAGE');
   }
 
@@ -1603,6 +1707,12 @@
    return `${h.b.name} PINNED · ${w?hint('bash','B'):hint('fire','CLICK')} / ${hint('loot','F')} PUNCH`;
   }
 
+  /* ---------------------------------------------------------------- match objectives (match-objectives.js) */
+  let objectives=null;
+  function objectivesContext(){
+   return {T,root,camera,layout,CENTER,B,combat,hudHost:o.hudHost,posOf,groundY,blocked,findPath,rollItem,dropItem,makeChest,snd,announce,nameOf,materials,breaker,
+    hud:()=>hud,onImpact:(p,k)=>o.onImpact?.(p,k),get clock(){return clock;},get phase(){return phase;},get player(){return player;},get bots(){return bots;},get chests(){return chests;}};
+  }
   /* ---------------------------------------------------------------- lifecycle */
   async function build(){
    if(built)return;built=true;loadReactions();
@@ -1611,6 +1721,7 @@
    if(!window.GardenCharacterSchema){try{const r=await fetch('/character-schema.json?v=4');if(r.ok)window.GardenCharacterSchema=await r.json();}catch{}}
    buildGrid();
    hud=buildHud();
+   objectives=window.createMatchObjectives?.(objectivesContext())||null;
    document.addEventListener('keydown',e=>{if(!active||e.repeat||(window.edenControls?.blockedModifiers(e)??(e.ctrlKey||e.metaKey||e.altKey||e.isComposing))||e.target?.isContentEditable||/^(INPUT|TEXTAREA|SELECT|BUTTON|A)$/.test(e.target?.tagName)||(window.edenControls?.modalOpen?.()??!!document.querySelector('dialog[open]')))return;const k=window.edenControls?.key(e)??e.key.toLowerCase();if(k==='f'){e.preventDefault();if(!heldStrike('f')&&!interact())combat.raiseFists?.();}if(['fire','aim','b'].includes(k)&&player?.hold&&!combat.armed?.()){e.preventDefault();heldStrike(k,null);}if(k==='h'){e.preventDefault();useHeal();}if(k==='market'){e.preventDefault();marketToggle();}if(k==='tab'){e.preventDefault();const b=hud.el.querySelector('.ar-board');b.hidden=false;hud.update();}});
    document.addEventListener('keydown',e=>{if(e.key==='Escape')marketToggle(false);});
    // Phones: the touch controls lie over the HUD, so a tap on BUY is caught here, before they take it.
@@ -1622,6 +1733,7 @@
    const hideScores=()=>{if(hud)hud.el.querySelector('.ar-board').hidden=true;};window.addEventListener('blur',hideScores);document.addEventListener('visibilitychange',()=>{if(document.hidden)hideScores();});window.edenControls?.onChange(hideScores);
   }
   function clearMatch(){
+   objectives?.clear();
    for(const c of [player,...bots])c?.aura?.parent?.remove(c.aura);
    for(const b of bots)b.root.parent?.remove(b.root);bots=[];
    for(const c of chests)c.group.parent?.remove(c.group);chests=[];
@@ -1634,9 +1746,9 @@
   async function start({walkIn=false}={}){
    entering=true;
    try{
-    await build();hud.el.classList.add('on');hud.hideEnd();hud.el.classList.add('loading');hud.announce('ENTERING BEYOND EDEN…');
+    await build();hud.el.classList.add('on');hud.hideEnd();hud.el.classList.add('loading');hud.announce('ENTERING NU APPLE…');
     await combat.ready();hud.el.classList.remove('loading');
-    clearMatch();pads=[];event=null;eventIndex=0;active=true;suspended=false;phase='live';countdown=0;clock=0;ended=null;matchStart=0;nextEventAt=EVENT_FIRST;
+    clearMatch();objectives?.reset();pads=[];event=null;eventIndex=0;active=true;suspended=false;phase='live';countdown=0;clock=0;ended=null;matchStart=0;nextEventAt=EVENT_FIRST;
     o.setNight(NIGHT_MAX);combat.setHudMode('arena');document.body.classList.add('battle-on');
     // Centre cache: one chest before the altar, six around it; they restock a minute after being opened.
     makeChest(CENTER.x,CENTER.z+5.6,0);for(let i=0;i<6;i++){const a=i/6*TAU+.3;makeChest(CENTER.x+Math.cos(a)*6.4,CENTER.z+Math.sin(a)*6.4,-a+Math.PI/2);}
@@ -1664,7 +1776,7 @@
       if(kind==='order'){if(!leader)leader=b;b.leader=leader;b.slot=new T.Vector3(k%2?1.4:-1.4,0,-1.6*Math.ceil(k/2));}
       kitBot(b);b.state='roam';b.score=0;b.deaths=0;await new Promise(r=>setTimeout(r,16));}}
     window.btrSfx?.warm?.(['zombie-moan','zombie-attack','zombie-death','zombie-scream','order-chant','order-attack','order-death','agent-radio','agent-pain','pain-m','pain-f','death-m','death-f','scream-m','scream-f','punch-hit','punch-face','whoosh-punch','whoosh-axe','block-hit','tackle','body-fall','axe-hit','kick-hit','bone-crack','explosion','bullet-flyby','ricochet','bullet-hit-flesh','blood-splat','shell-drop','reload-mag','pump-rack','weapon-draw','weapon-switch','loot-pickup','page-pickup','cash','stinger-kill','grunt-attack-m','grunt-attack-f',...Object.values(VICE).map(v=>v[0])]);
-    scatterPages();kitPlayer();hud.showCash();if(window.edenStory?.has('pages'))o.onPagesComplete?.(false);hud.update();hud.feed();hud.announce('BEYOND EDEN · FIND THE 8 LOST PAGES');
+    scatterPages();kitPlayer();hud.showCash();if(window.edenStory?.has('pages'))o.onPagesComplete?.(false);hud.update();hud.feed();hud.announce('NU APPLE · FIND THE 8 LOST PAGES');
    }finally{entering=false;}
   }
   function suspend(){
@@ -1675,7 +1787,7 @@
    active=true;suspended=false;hud.el.classList.add('on');document.body.classList.add('battle-on');combat.setHudMode('arena');o.setNight(NIGHT_MAX);
    combat.arsenal.set(savedArsenal&&savedArsenal.owned?.length?savedArsenal:{owned:['axe','pistol'],reserve:{pistol:24},loaded:{pistol:12}});
    if(player&&!player.alive)player.respawnAt=Math.min(player.respawnAt??clock,clock+1);
-   hud.update();announce('BACK BEYOND EDEN');
+   hud.update();announce('BACK IN NU APPLE');
   }
   async function enter(){if(active||entering)return;if(suspended&&player){resume();return;}await start({walkIn:true});}
   function finish(won){if(phase==='ended')return;snd(won?'victory':'defeat',null,.5,{delay:.5});snd(won?'crowd-cheer':'crowd-boo',null,.3,{delay:.8});phase='ended';ended={won,at:clock};setTimeout(()=>hud.end(won),won?600:1400);}
@@ -1686,7 +1798,7 @@
    if(!active)return;
    clock+=dt;
    if(phase==='countdown'){const was=Math.ceil(countdown);countdown-=dt;if(Math.ceil(countdown)!==was&&countdown>0)snd('countdown-beep',null,.35);hud.count(Math.ceil(countdown));if(countdown<=0){phase='live';matchStart=clock;hud.count(0);snd('countdown-go',null,.35);snd('air-horn',null,.3,{delay:.15});hud.announce('GO · THE CACHE IS OPEN');}}
-   updateZone(dt);updateNight(dt);updatePages(dt);updateHall(dt);updateEvent(dt);updateDoors(dt);updateRuins();updateNades(dt);updateForge(dt);bloodHit=Math.max(0,bloodHit-dt*.9);
+   updateZone(dt);updateNight(dt);updatePages(dt);updateHall(dt);updateEvent(dt);objectives?.update(dt);updateDoors(dt);updateRuins();updateNades(dt);updateForge(dt);bloodHit=Math.max(0,bloodHit-dt*.9);
    if(Math.floor(clock)!==Math.floor(clock-dt))restock();
    // Once a second: something near you makes its noise (a zombie moans, the hooded chant, an agent's earpiece
    // crackles, the Watcher breathes), and night falls with a swell.
@@ -1715,7 +1827,7 @@
     if(U.lod!==lod){U.lod=lod;for(const ch of l.group.children){ch.visible=ch===U.beam?lod<3:ch===U.ring?lod===0:lod<2;}}
     if(U.beam&&lod<3)U.beam.lookAt(camera.position.x,gp.y+U.beam.position.y,camera.position.z);
    }
-   for(const c of chests){if(c.jolt>0){c.jolt=Math.max(0,c.jolt-dt*1.5);c.group.position.y=c.pos.y+Math.abs(Math.sin(c.jolt*18))*c.jolt*.5;c.group.rotation.z=Math.sin(c.jolt*23)*c.jolt*.25;if(!c.jolt){c.group.position.y=c.pos.y;c.group.rotation.z=0;}}if(c.open){const k=clamp((clock-c.openT)/.45,0,1);c.lidPivot.rotation.x=-k*1.9*(1-.08*Math.sin(k*9)*(1-k));}}
+   for(const c of chests){const far=c.pos.distanceToSquared(camera.position)>2025;if(far!==c.far){c.far=far;for(const n of c.detail)n.visible=!far;c.glow.visible=!far&&!c.open;}if(c.jolt>0){c.jolt=Math.max(0,c.jolt-dt*1.5);c.group.position.y=c.pos.y+Math.abs(Math.sin(c.jolt*18))*c.jolt*.5;c.group.rotation.z=Math.sin(c.jolt*23)*c.jolt*.25;if(!c.jolt){c.group.position.y=c.pos.y;c.group.rotation.z=0;}}if(c.open){const k=clamp((clock-c.openT)/.45,0,1);c.lidPivot.rotation.x=-k*1.9*(1-.08*Math.sin(k*9)*(1-k));}}
    if(Math.floor(clock*4)!==Math.floor((clock-dt)*4))hud.update();
    hud.blood(bloodHit,lowHealth());
    for(const c of [player,...bots])if(c)updateAura(c);
@@ -1733,6 +1845,7 @@
    lowHealth:()=>active?Math.max(lowHealth(),bloodHit*.5):0,soul:()=>active&&!!player&&!player.alive&&!!player.soul,
    // Called by the page right after it has posed the player's body this frame (player-body.js afterPose).
    afterPlayerPose(dt){if(playerReactions&&active)try{playerReactions.update(dt);}catch(error){console.warn('Player hit reactions stopped.',error);try{playerReactions.clear();}catch{}playerReactions=null;}},playerReacting:()=>!!playerReactions?.reacting?.(o.playerModel?.()),
+   announce:t=>announce(t),
    active:()=>active,busy:()=>active||entering,suspended:()=>suspended,dead:()=>active&&!!player&&!player.alive,
    canMove:()=>!active||phase==='live'||phase==='ended',
    canAct:()=>!active||(phase==='live'&&!!player?.alive&&!player.takedown),
@@ -1764,7 +1877,7 @@
     zone:zone&&{phase:zone.phase,state:zone.state,r:+zone.r.toFixed(1),x:+zone.center.x.toFixed(1),z:+zone.center.z.toFixed(1)},chests:chests.filter(c=>c.open).length+'/'+chests.length,loot:loot.length,arsenal:combat.arsenal.inspect()}),
    gather:why=>gather(why||'debug'),betray:why=>betray(why||'debug'),hallKey(){hall.keyTaken=true;},hallGreed(){betray('greed');},
    hall:()=>({state:hall.state,count:hall.bots.length,alive:hall.bots.filter(b=>b.alive).length,watching:hall.bots.filter(b=>b.alive&&b.watch).length,keyTaken:hall.keyTaken}),
-   _debug:{path:(a,b)=>findPath(new T.Vector3(a[0],0,a[1]),new T.Vector3(b[0],0,b[1])).map(v=>[+v.x.toFixed(1),+v.z.toFixed(1)]),forge:()=>forge&&{x:forge.pos.x,z:forge.pos.z},refineGun:()=>refineGun(),forgeOffer:()=>forgeOffer(),reboot:()=>reboot(),rebootIn:()=>toReboot(),get bots(){return bots;},get muzzleLight(){return muzzleLight;},shoot(b,target=player,hold=0){if(!(b?.alive&&target))return;botShoot(b,target,W(b.weapon==='axe'?'pistol':b.weapon),posOf(b).distanceTo(posOf(target)));muzzleHold=hold;},/* hold: keep the flash lit that long, for stills */get reactions(){return reactions;},get player(){return player;},get loot(){return loot;},get chests(){return chests;},interact,damage,god(v=true){godMode=v;},place:(x,z,lx,lz,dp=0)=>{o.placePlayer(x,z,lx,lz);combat.syncLook(dp);},skip(t){countdown=0;clock+=t||0;},setZone(r){if(zone){zone.r=r;}},get pages(){return pages;},get watcher(){return attendant;},dropPages,deliver,placePage,setPower,night(){const total=CYCLE.day+CYCLE.dusk+CYCLE.night+CYCLE.dawn;worldOffset+=CYCLE.day+CYCLE.dusk+1-worldClock()%total;},blood(v){bloodHit=v;}}
+   _debug:{hunt:(i=0)=>{const b=bots.filter(b=>b.alive&&!b.hall)[i];if(!b)return null;b.state='fight';b.target=player;b.think=9;return {x:b.root.position.x,z:b.root.position.z,kind:b.kind};},botAt:(i,x,z)=>{const b=bots.filter(b=>b.alive&&!b.hall)[i];if(!b)return null;b.root.position.set(x,feetY(x,z,0),z);b.climb=null;b.path=[];return true;},climbs:()=>({started:climbStarts,now:bots.filter(b=>b.alive&&b.climb).map(b=>({phase:b.climb.phase,x:+b.root.position.x.toFixed(2),y:+b.root.position.y.toFixed(2),z:+b.root.position.z.toFixed(2),top:b.climb.top}))}),path:(a,b)=>findPath(new T.Vector3(a[0],0,a[1]),new T.Vector3(b[0],0,b[1])).map(v=>[+v.x.toFixed(1),+v.z.toFixed(1)]),forge:()=>forge&&{x:forge.pos.x,z:forge.pos.z},refineGun:()=>refineGun(),forgeOffer:()=>forgeOffer(),reboot:()=>reboot(),rebootIn:()=>toReboot(),get bots(){return bots;},get muzzleLight(){return muzzleLight;},shoot(b,target=player,hold=0){if(!(b?.alive&&target))return;botShoot(b,target,W(b.weapon==='axe'?'pistol':b.weapon),posOf(b).distanceTo(posOf(target)));muzzleHold=hold;},/* hold: keep the flash lit that long, for stills */get reactions(){return reactions;},get player(){return player;},get loot(){return loot;},get chests(){return chests;},interact,damage,god(v=true){godMode=v;},place:(x,z,lx,lz,dp=0)=>{o.placePlayer(x,z,lx,lz);combat.syncLook(dp);},skip(t){countdown=0;clock+=t||0;},setZone(r){if(zone){zone.r=r;}},get pages(){return pages;},get watcher(){return attendant;},dropPages,deliver,placePage,setPower,night(){const total=CYCLE.day+CYCLE.dusk+CYCLE.night+CYCLE.dawn;worldOffset+=CYCLE.day+CYCLE.dusk+1-worldClock()%total;},blood(v){bloodHit=v;}}
   };
  }
  root.createBattleArena=createArena;

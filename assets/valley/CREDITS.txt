@@ -1,0 +1,13 @@
+Ground and wall textures for Thy Valley (valley.html). All CC0, resized to 1024 px WebP.
+  turf.webp       Poly Haven "Rocky Terrain 02"        polyhaven.com/a/rocky_terrain_02
+  dry.webp        Poly Haven "Forrest Ground 01"       polyhaven.com/a/forrest_ground_01
+  cliff.webp      Poly Haven "Rock Boulder Dry"        polyhaven.com/a/rock_boulder_dry
+  pebble.webp     Poly Haven "Ganges River Pebbles"    polyhaven.com/a/ganges_river_pebbles
+  road.webp       Poly Haven "Mossy Cobblestone"       polyhaven.com/a/mossy_cobblestone
+  stone.webp      Poly Haven "Medieval Blocks 03"      polyhaven.com/a/medieval_blocks_03
+  stonewall.webp  Poly Haven "Rustic Stone Wall 02"    polyhaven.com/a/rustic_stone_wall_02
+  dirt.webp       ambientCG "Ground109"                ambientcg.com/a/Ground109
+Also used, already in the repo: assets/look-pilot (trees.glb by EZ-Tree, MIT; rock_moss_set_01, marble, travertine;
+see its CREDITS.txt), assets/eden-textures (bark), assets/fp-arm.js (CC0 MakeHuman arm, the divine hand),
+assets/characters (Microsoft Rocketbox, MIT), assets/anim (see its CREDITS.txt).
+Thatch, cloth, light, water, weather, the Quiet One and every sound are made in code for this mode.
