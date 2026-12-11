@@ -3,7 +3,7 @@
 // Form Studio garment and drapes it in the shared fitting room (site/lab-fitting.mjs) on your Eden character, a random
 // model, or the studio fit model. Graphics are placed at their real print sizes: up to 10 in across the chest, and the
 // back print at 16 × 20 in (full) or 12 × 13 in (medium). It is a preview; the studio places every print by hand.
-import { openCreator } from './lab-character.mjs?v=7';
+import { openCreator } from './lab-character.mjs?v=8';
 import { loadFabric, createFittingRoom, newRandomModel, fitTemplateLength, bodyVariant } from './lab-fitting.mjs?v=12';
 
 const KIND = { tee: 'tshirt', hoodie: 'hoodie', crewneck: 'hoodie', longsleeve: 'hoodie', sweatpants: 'trousers', shorts: 'shorts' };

@@ -17,14 +17,19 @@ let loading = null;
 function script(src) {
   return new Promise((resolve, reject) => {
     if (document.querySelector(`script[data-lab-character="${src}"]`)) return resolve();
-    const s = document.createElement('script'); s.src = src; s.dataset.labCharacter = src;
+    // async=false: scripts added together download in parallel but still run in the order they were added.
+    const s = document.createElement('script'); s.src = src; s.async = false; s.dataset.labCharacter = src;
     s.onload = resolve; s.onerror = () => reject(new Error('Character files could not load.')); document.head.append(s);
   });
 }
 /** The character system, once per page. Scripts must run in order (each registers globals the next uses). */
 export function loadCharacterSystem() {
   return loading ||= (async () => {
-    if (!window.GardenCharacter) for (const src of SCRIPTS) await script(src);
+    // The Lab only stands its characters in the idle pose: a library of that one clip, not the game's whole set.
+    if (!window.GardenAnim) window.GardenAnimURL ||= '/assets/anim/lab-clips.json?v=1';
+    if (!window.GardenCharacter) await Promise.all(SCRIPTS.map(script));
+    // Wait for it: posed before it arrives, a character stood in the procedural stance instead and measured differently.
+    await window.GardenAnim?.load?.();
     const schema = await window.BTRAra.loadSchema();
     return { schema, R: window.BTRCharacterRecipe };
   })().catch(e => { loading = null; throw e; });

@@ -8,6 +8,8 @@
 // and the character's own (a T-pose arm against an A-pose arm), then turns world rotations into the rig's local
 // rotations. character-motion.js blends the result over its procedural pose with body masks, so hands on ledges,
 // guns on target, planted feet and ragdolls stay procedural.
+// A page that needs only a pose can point root.GardenAnimURL at a smaller library before this loads (the Lab:
+// assets/anim/lab-clips.json, tools/lab/bake-lab-clips.mjs).
 (function(root){
  let data=null,loading=null;const decoded=new Map();
  const b64=(s,Type)=>{const bin=atob(s),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new Type(u.buffer);};
@@ -26,7 +28,7 @@
   for(let attempt=0;attempt<2;attempt++){
    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
    try{
-    const response=await fetch('/assets/anim/clips.json?v=20261206-scratch',{signal:controller.signal});
+    const response=await fetch(root.GardenAnimURL||'/assets/anim/clips.json?v=20261206-scratch',{signal:controller.signal});
     if(!response.ok){const error=Error('Animation library HTTP '+response.status);error.retry=response.status>=500||response.status===429;throw error;}
     return validate(await response.json());
    }catch(error){
