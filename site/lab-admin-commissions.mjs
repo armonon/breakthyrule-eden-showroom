@@ -9,7 +9,7 @@ let engine = null;
 const loadEngine = () => engine ||= import('/site/form/form-fabric.mjs?v=2').catch(() => null);
 
 /** The production pattern sheet (site/lab-pattern-marks.mjs): the same file the customer downloads from Make. */
-const marks = () => import('./lab-pattern-marks.mjs?v=1');
+const marks = () => import('./lab-pattern-marks.mjs?v=2');
 export async function patternSvg(project) { const F = await loadEngine(), M = await marks(); return M.patternSvg(F, project, { size: project.size || '' }); }
 async function patternFile(project, kind) { const F = await loadEngine(), M = await marks(); return kind === 'dxf' ? M.patternDxf(F, project, { size: project.size || '' }) : M.patternPdf(F, project, { size: project.size || '', paper: kind }); }
 function download(name, text, type) {
@@ -55,6 +55,9 @@ export function mountCommissions({ api, list, detail }) {
       files.append(svgBtn, fileBtn('DXF (AAMA)', 'dxf', '.dxf', 'application/dxf'), fileBtn('PDF · A4 tiled', 'a4', '-a4.pdf', 'application/pdf'), fileBtn('PDF · plotter', 'a0', '-plotter.pdf', 'application/pdf'), jsonBtn);
     }
     const fabric = project?.fabric;
+    // Fabric to buy: the pieces nested on 150 cm and 112 cm cloth, grain down the length.
+    const need = h('dd', { textContent: project ? 'Working it out…' : '—' });
+    if (project) Promise.all([loadEngine(), marks()]).then(([F, M]) => { need.textContent = [1500, 1120].map(w => M.fabricNeeded(F, project, w)).filter(Boolean).join(' · ') || '—'; }).catch(() => { need.textContent = '—'; });
     detail.replaceChildren(
       h('div', { className: 'commission-head' }, h('h3', { textContent: `${c.id} · ${c.garment.name || c.garment.kind}` }), h('button', { type: 'button', className: 'link', textContent: 'Close', onclick: () => { detail.hidden = true; } })),
       h('div', { className: 'commission-body' },
@@ -62,9 +65,9 @@ export function mountCommissions({ api, list, detail }) {
         svgBox,
         h('dl', { className: 'commission-spec' },
           ...[['Customer', `${c.customer.name} · ${c.customer.email}${c.customer.phone ? ' · ' + c.customer.phone : ''}`], ['Size', c.size || '—'], ['Shown on', ({ yours: 'Their own Eden model', random: 'A random model', standard: 'Studio fit model', solo: 'Garment only' })[c.model] || c.model || '—'],
-            ['Fabric', fabric ? `${fabric.name} · ${fabric.color}` : (c.fabric || '—')], ['Pattern', `${c.garment.pieces} pieces · ${c.garment.seams} seams · ${c.garment.graphics} graphics`],
+            ['Fabric', fabric ? `${fabric.name} · ${fabric.color}` : (c.fabric || '—')], ['Pattern', `${c.garment.pieces} pieces · ${c.garment.seams} seams · ${c.garment.graphics} graphics`], ['Fabric needed', need],
             ['Customer note', c.note || '—'], ['Received', new Date(c.createdAt).toLocaleString()], ['Quote', c.quote ? `${money(c.quote.cents)}${c.quote.note ? ' — ' + c.quote.note : ''}` : 'Not quoted yet']]
-            .flatMap(([k, v]) => [h('dt', { textContent: k }), h('dd', { textContent: v })]),
+            .flatMap(([k, v]) => [h('dt', { textContent: k }), typeof v === 'string' ? h('dd', { textContent: v }) : v]),
           ...(c.notes || []).flatMap(n => [h('dt', { textContent: 'Note · ' + new Date(n.at).toLocaleDateString() }), h('dd', { textContent: `${n.text}${n.by ? ' — ' + n.by : ''}` })]))),
       files, form);
     detail.scrollIntoView({ block: 'start', behavior: 'smooth' });

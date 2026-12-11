@@ -2,7 +2,7 @@
 // One place computes everything a cutter needs from a Form garment project, so the editor, the customer's download and
 // the studio's commission view show exactly the same thing:
 //   sewing line (the drafted outline), cutting line (seam allowance per edge: hems 25 mm, the rest the piece's own),
-//   notches (matched across every seam, double on back pieces), grainline, dart drill holes and the piece label.
+//   notches (matched across every seam, double on back pieces), grainline, dart drill holes, pleat fold and placement lines and the piece label.
 // Files: SVG (1:1 millimetres, layered), DXF (AAMA / ASTM D6673 layer numbers, one block per piece, R12) and PDF
 // (tiled at 100% on A4 or US Letter with page letters, match marks and a test square, or one plotter sheet).
 // Pattern coordinates are millimetres with y up; a piece is drawn at `position` (rotation is not used by the Lab).
@@ -68,6 +68,36 @@ export function notches(F, project, p) {
     for (const f of len > 400 ? [.25, .75] : [.5]) at(ref.edgeIndex, f);
   }
   for (const n of p.notches || []) at(n.edgeIndex, n.fraction);
+  // Both lines of every pleat are notched where they meet the edge.
+  for (const pl of pleats(F, project, p)) { at(pl.edges[0], 0); at(pl.edges[1], 1); }
+  return out;
+}
+/** The two edges of a seam on one piece that meet at a point, as indices: [first, apex, last], or null. */
+function sameSeamApex(sm, n) {
+  const [i, j] = [sm.a.edgeIndex, sm.b.edgeIndex].sort((x, y) => x - y);
+  const apexIndex = (i + 1) % n === j ? j : (j + 1) % n === i ? i : null;
+  return apexIndex == null ? null : [(apexIndex - 1 + n) % n, apexIndex, (apexIndex + 1) % n];
+}
+/** A pleat is a dart with no depth: its point lies on the line between its legs, so sewing the legs folds the cloth over. */
+function isPleatShape(l0, apex, l1) {
+  const dx = l1.x - l0.x, dy = l1.y - l0.y, len = Math.hypot(dx, dy) || 1;
+  return Math.abs((apex.x - l0.x) * dy - (apex.y - l0.y) * dx) / len < 1.5;
+}
+export function pleatSeam(project, p, sm) {
+  if (sm.a.pieceId !== p.id || sm.b.pieceId !== p.id) return false;
+  const k = sameSeamApex(sm, p.points.length); return !!k && isPleatShape(p.points[k[0]], p.points[k[1]], p.points[k[2]]);
+}
+/**
+ * Pleats on a piece: `place` is the line the fold is brought to, `fold` the line that is folded, each drawn into the piece
+ * from the edge; `intake` is how much the pleat takes in (twice its depth).
+ */
+export function pleats(F, project, p, reach = 100) {
+  const n = p.points.length, out = [], sign = area(p.points) >= 0 ? 1 : -1;
+  for (const sm of project.seams || []) {
+    if (!pleatSeam(project, p, sm)) continue;
+    const [i0, m, i1] = sameSeamApex(sm, n), A = p.points[i0], B = p.points[i1], t = unit(sub(B, A)), inward = { x: -t.y * sign, y: t.x * sign };
+    out.push({ place: [A, add(A, mul(inward, reach))], fold: [B, add(B, mul(inward, reach))], intake: Math.hypot(B.x - A.x, B.y - A.y), edges: [i0, m], points: [i0, m, i1] });
+  }
   return out;
 }
 /** A dart is a seam joining two neighbouring edges of one piece; its apex is the point they share. */
@@ -75,7 +105,7 @@ export const isDartSeam = sm => sm.a.pieceId === sm.b.pieceId && sm.kind !== 'jo
 export function darts(F, project, p) {
   const n = p.points.length, out = [];
   for (const sm of project.seams || []) {
-    if (sm.a.pieceId !== p.id || sm.b.pieceId !== p.id) continue;
+    if (sm.a.pieceId !== p.id || sm.b.pieceId !== p.id || pleatSeam(project, p, sm)) continue;
     const [i, j] = [sm.a.edgeIndex, sm.b.edgeIndex].sort((x, y) => x - y);
     const apexIndex = (i + 1) % n === j ? j : (j + 1) % n === i ? i : null; if (apexIndex == null) continue;
     const apex = p.points[apexIndex], l0 = p.points[(apexIndex - 1 + n) % n], l1 = p.points[(apexIndex + 1) % n];
@@ -96,11 +126,11 @@ export function grainline(F, p) {
   return { a: add(c, mul(d, -half)), b: add(c, mul(d, half)), centre: c, dir: d };
 }
 export function labelLines(project, p, size) {
-  return [p.name, `Cut ${p.cutQuantity || 1}${p.mirror ? ' + 1 mirrored' : ''}${p.cutOnFold ? ' on the fold' : ''}`, [size && `Size ${size}`, project.fabric?.name].filter(Boolean).join(' · '), `Allowance ${p.seamAllowance ?? 10} mm · hems ${HEM_ALLOWANCE} mm`];
+  return [p.name, `Cut ${p.cutQuantity || 1}${p.mirror ? ' + 1 mirrored' : ''}${p.cutOnFold ? ' on the fold' : ''}`, [size && `Size ${size}`, project.fabric?.name].filter(Boolean).join(' · '), `Allowance ${p.seamAllowance ?? 10} mm · hems ${HEM_ALLOWANCE} mm`, p.role === 'facing' ? 'Facing: cut again in fusible interfacing' : null].filter(Boolean);
 }
 /** Everything for one piece, in its own coordinates. */
 export function pieceMarks(F, project, p, size) {
-  return { sew: sewLine(F, p), cut: cutLine(F, p), notches: notches(F, project, p), darts: darts(F, project, p), grain: grainline(F, p), label: labelLines(project, p, size) };
+  return { sew: sewLine(F, p), cut: cutLine(F, p), notches: notches(F, project, p), darts: darts(F, project, p), pleats: pleats(F, project, p), grain: grainline(F, p), label: labelLines(project, p, size) };
 }
 
 /** Seams whose two edges differ: ease (eased in on purpose, like a sleeve cap) up to 1.5 cm or 10% of the seam, a
@@ -127,11 +157,69 @@ export function productionCheck(F, project) {
   return issues;
 }
 
+// ---------------------------------------------------------------- marker (fabric needed)
+/**
+ * How much fabric the pattern takes: every piece to cut (cut quantity, twice for a mirrored pair) laid out on cloth
+ * `width` mm wide with its grainline along the length, turned 0° or 180°, nested by profile on a `cell` mm grid (a piece's
+ * bottom edge settles onto the tops of the pieces already down, so curved edges nest). An estimate in the way a cutting
+ * room's first marker is: real markers with free placement and hand tweaking use a few percent less.
+ * Returns { width, length (mm), used (share of the laid cloth that is pieces), count, placed: [{ name, x, y, turned }] }.
+ */
+export function marker(F, project, { width = 1500, cell = 5, gap = 4 } = {}) {
+  const cols = Math.floor(width / cell), sky = new Float64Array(cols), placed = []; let area = 0;
+  const shapes = [];
+  for (const p of project.pieces) {
+    const a = (p.grainAngle || 0) * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
+    // Turn the piece so its grain (sin g, cos g) runs straight along the fabric's length (+y).
+    const pts = cutLine(F, p).map(q => ({ x: q.x * c - q.y * s, y: q.x * s + q.y * c }));
+    const copies = (p.cutQuantity || 1) * (p.mirror ? 2 : 1);
+    for (let k = 0; k < copies; k++) shapes.push({ name: p.name, pts: k % 2 && p.mirror ? pts.map(q => ({ x: -q.x, y: q.y })) : pts });
+    area += Math.abs(polyArea(pts)) * copies;
+  }
+  // Each shape as column profiles: lowest and highest cloth in every column (cell wide).
+  const profile = pts => {
+    const xs = pts.map(q => q.x), x0 = Math.min(...xs), n = Math.max(1, Math.ceil((Math.max(...xs) - x0) / cell)), lo = new Float64Array(n).fill(Infinity), hi = new Float64Array(n).fill(-Infinity);
+    for (let i = 0; i < pts.length; i++) {
+      const A = pts[i], B = pts[(i + 1) % pts.length];
+      // Sample each edge finely enough to touch every column it crosses.
+      const steps = Math.max(1, Math.ceil(Math.hypot(B.x - A.x, B.y - A.y) / (cell / 2)));
+      for (let k = 0; k <= steps; k++) { const t = k / steps, x = A.x + (B.x - A.x) * t, y = A.y + (B.y - A.y) * t, j = Math.min(n - 1, Math.max(0, Math.floor((x - x0) / cell))); if (y < lo[j]) lo[j] = y; if (y > hi[j]) hi[j] = y; }
+    }
+    for (let j = 0; j < n; j++) if (!Number.isFinite(lo[j])) { lo[j] = lo[j - 1] ?? 0; hi[j] = hi[j - 1] ?? 0; }
+    return { n, lo, hi, x0 };
+  };
+  const big = shapes.map(sh => ({ ...sh, size: Math.abs(polyArea(sh.pts)) })).sort((a, b) => b.size - a.size);
+  for (const sh of big) {
+    let best = null;
+    for (const turned of [false, true]) {
+      const P = profile(turned ? sh.pts.map(q => ({ x: -q.x, y: -q.y })) : sh.pts); if (P.n > cols) continue;
+      for (let x = 0; x + P.n <= cols; x++) {
+        let y = -Infinity; for (let j = 0; j < P.n; j++) y = Math.max(y, sky[x + j] + gap - P.lo[j]);
+        let top = 0; for (let j = 0; j < P.n; j++) top = Math.max(top, y + P.hi[j]);
+        if (!best || top < best.top - 1e-6) best = { x, y, top, P, turned };
+      }
+    }
+    if (!best) return { width, length: Infinity, used: 0, count: shapes.length, placed, tooWide: sh.name };
+    for (let j = 0; j < best.P.n; j++) sky[best.x + j] = Math.max(sky[best.x + j], best.y + best.P.hi[j]);
+    placed.push({ name: sh.name, x: best.x * cell - best.P.x0, y: best.y, turned: best.turned });
+  }
+  const length = Math.max(0, ...sky);
+  return { width, length, used: length ? area / (width * length) : 0, count: shapes.length, placed };
+}
+/** The marker in words: "1.35 m of 150 cm wide cloth (the pieces use 72% of it, 8 pieces)", rounded up to 5 cm. */
+export function fabricNeeded(F, project, width = 1500) {
+  const m = marker(F, project, { width });
+  if (m.tooWide) return `${m.tooWide} is wider than ${width / 10} cm cloth: turn its grain or choose wider cloth.`;
+  if (!m.count) return '';
+  return `${(Math.ceil(m.length / 50) * .05).toFixed(2)} m of ${width / 10} cm wide cloth (the ${m.count} pieces use ${Math.round(m.used * 100)}% of it)`;
+}
+const polyArea = pts => pts.reduce((s, p, i) => { const q = pts[(i + 1) % pts.length]; return s + p.x * q.y - q.x * p.y; }, 0) / 2;
+
 // ---------------------------------------------------------------- sheet layout
 function placed(F, project, size) {
   return project.pieces.map(p => {
     const m = pieceMarks(F, project, p, size), o = p.position || { x: 0, y: 0 }, mv = q => ({ x: q.x + o.x, y: q.y + o.y });
-    return { p, sew: m.sew.map(mv), cut: m.cut.map(mv), notches: m.notches.map(s => s.map(mv)), darts: m.darts.map(d => ({ ...d, apex: mv(d.apex), legs: d.legs.map(mv), drill: mv(d.drill) })), grain: { a: mv(m.grain.a), b: mv(m.grain.b), centre: mv(m.grain.centre), dir: m.grain.dir }, label: m.label, offset: o };
+    return { p, sew: m.sew.map(mv), cut: m.cut.map(mv), notches: m.notches.map(s => s.map(mv)), darts: m.darts.map(d => ({ ...d, apex: mv(d.apex), legs: d.legs.map(mv), drill: mv(d.drill) })), pleats: m.pleats.map(q => ({ ...q, place: q.place.map(mv), fold: q.fold.map(mv) })), grain: { a: mv(m.grain.a), b: mv(m.grain.b), centre: mv(m.grain.centre), dir: m.grain.dir }, label: m.label, offset: o };
   });
 }
 function bounds(list) {
@@ -162,7 +250,7 @@ function onFold(it) {
   const top = Math.max(...(cys.length ? cys : ys)), bottom = Math.min(...(cys.length ? cys : ys)), xs = it.sew.map(q => q.x), right = Math.max(...xs);
   const gx = axis + (right - axis) * .45, g = it.grain, half = Math.hypot(g.b.x - g.a.x, g.b.y - g.a.y) / 2;
   return { ...it, fold: { x: axis, top, bottom }, sew: clipRight(it.sew, axis), cut, notches: it.notches.filter(([a]) => a.x > axis + .5),
-    darts: it.darts.filter(d => d.drill.x > axis), grain: { ...g, a: { x: gx, y: g.centre.y - half }, b: { x: gx, y: g.centre.y + half }, centre: { x: gx, y: g.centre.y }, dir: { x: 0, y: 1 } },
+    darts: it.darts.filter(d => d.drill.x > axis), pleats: it.pleats.filter(q => q.place[0].x > axis && q.fold[0].x > axis), grain: { ...g, a: { x: gx, y: g.centre.y - half }, b: { x: gx, y: g.centre.y + half }, centre: { x: gx, y: g.centre.y }, dir: { x: 0, y: 1 } },
     label: [it.label[0], `Cut ${it.p.cutQuantity || 1} on the fold`, ...it.label.slice(2)] };
 }
 /** Pieces packed in shelves for printing (cutting lines 15 mm apart), no wider than `maxWidth`. */
@@ -172,7 +260,7 @@ function packed(list, maxWidth) {
   for (const { it, b } of items) {
     if (x > 0 && x + b.w > maxWidth) { x = 0; y -= shelf + gap; shelf = 0; }
     const dx = x - b.x0, dy = y - b.y1, mv = q => ({ x: q.x + dx, y: q.y + dy });
-    out.push({ ...it, sew: it.sew.map(mv), cut: it.cut.map(mv), notches: it.notches.map(s => s.map(mv)), darts: it.darts.map(d => ({ ...d, apex: mv(d.apex), legs: d.legs.map(mv), drill: mv(d.drill) })), grain: { ...it.grain, a: mv(it.grain.a), b: mv(it.grain.b), centre: mv(it.grain.centre) }, offset: { x: it.offset.x + dx, y: it.offset.y + dy } });
+    out.push({ ...it, sew: it.sew.map(mv), cut: it.cut.map(mv), notches: it.notches.map(s => s.map(mv)), darts: it.darts.map(d => ({ ...d, apex: mv(d.apex), legs: d.legs.map(mv), drill: mv(d.drill) })), pleats: it.pleats.map(q => ({ ...q, place: q.place.map(mv), fold: q.fold.map(mv) })), grain: { ...it.grain, a: mv(it.grain.a), b: mv(it.grain.b), centre: mv(it.grain.centre) }, offset: { x: it.offset.x + dx, y: it.offset.y + dy } });
     x += b.w + gap; shelf = Math.max(shelf, b.h);
   }
   return out;
@@ -185,12 +273,17 @@ export function patternSvg(F, project, { size = project.size || '', art = true }
   const list = placed(F, project, size), b = bounds(list), pad = 30, top = 70;
   const W = Math.ceil(b.w + pad * 2), H = Math.ceil(b.h + pad * 2 + top), X = q => r1(q.x - b.x0 + pad), Y = q => r1(b.y1 - q.y + pad + top);
   const path = (pts, close = true) => pts.map((q, i) => (i ? 'L' : 'M') + X(q) + ' ' + Y(q)).join(' ') + (close ? ' Z' : '');
-  const L = { cut: [], sew: [], notch: [], grain: [], drill: [], label: [], art: [] };
+  const L = { cut: [], sew: [], notch: [], grain: [], drill: [], pleat: [], label: [], art: [] };
   for (const it of list) {
     L.cut.push(`<path d="${path(it.cut)}" data-piece="${esc(it.p.name)}"/>`);
     L.sew.push(`<path d="${path(it.sew)}"/>`);
     for (const [a, c] of it.notches) L.notch.push(`<line x1="${X(a)}" y1="${Y(a)}" x2="${X(c)}" y2="${Y(c)}"/>`);
     for (const d of it.darts) L.drill.push(`<circle cx="${X(d.drill)}" cy="${Y(d.drill)}" r="1.5"/>`);
+    // Pleats: the fold line dashed, the line it is brought to solid, an arrow from one to the other.
+    for (const q of it.pleats) {
+      const [f0, f1] = q.fold, [p0, p1] = q.place, fm = { x: f0.x + (f1.x - f0.x) * .25, y: f0.y + (f1.y - f0.y) * .25 }, pm = { x: p0.x + (p1.x - p0.x) * .25, y: p0.y + (p1.y - p0.y) * .25 };
+      L.pleat.push(`<line x1="${X(f0)}" y1="${Y(f0)}" x2="${X(f1)}" y2="${Y(f1)}" stroke-dasharray="4 2"/><line x1="${X(p0)}" y1="${Y(p0)}" x2="${X(p1)}" y2="${Y(p1)}"/><line x1="${X(fm)}" y1="${Y(fm)}" x2="${X(pm)}" y2="${Y(pm)}" marker-end="url(#arrow)"/>`);
+    }
     L.grain.push(`<line x1="${X(it.grain.a)}" y1="${Y(it.grain.a)}" x2="${X(it.grain.b)}" y2="${Y(it.grain.b)}" marker-start="url(#arrow)" marker-end="url(#arrow)"/>`);
     const c = it.grain.centre; it.label.forEach((t, k) => L.label.push(`<text x="${X(c) + 6}" y="${Y(c) - 10 + k * 7}" font-size="${k ? 5 : 7}"${k ? '' : ' font-weight="bold"'}>${esc(t)}</text>`));
     if (art) for (const g of (project.graphics || []).filter(g => g.pieceId === it.p.id)) {
@@ -201,7 +294,7 @@ export function patternSvg(F, project, { size = project.size || '', art = true }
   const clips = list.map(it => `<clipPath id="clip-${esc(it.p.id)}"><path d="${path(it.sew)}"/></clipPath>`).join('');
   const sq = `<g id="test-square" font-family="Arial" font-size="4"><rect x="${pad}" y="10" width="100" height="40" fill="none" stroke="#000" stroke-width=".4"/><path d="M${pad + 50} 10V50" stroke="#000" stroke-width=".3"/><text x="${pad + 2}" y="56">10 cm × 4 cm: measure this to check the print scale</text>
 <rect x="${pad + 115}" y="10" width="101.6" height="25.4" fill="none" stroke="#000" stroke-width=".4"/><text x="${pad + 117}" y="40">4 in × 1 in</text>
-<text x="${pad + 230}" y="18" font-size="6" font-weight="bold">${esc(project.name || 'Garment')} · Break Thy Rule · ${esc(size)}</text><text x="${pad + 230}" y="26">Solid: cutting line · dashed: sewing line · ticks: notches · arrow: grainline · dot: dart drill hole</text><text x="${pad + 230}" y="32">${project.pieces.length} pieces · ${(project.seams || []).length} seams · ${esc(project.fabric?.name || '')}</text></g>`;
+<text x="${pad + 230}" y="18" font-size="6" font-weight="bold">${esc(project.name || 'Garment')} · Break Thy Rule · ${esc(size)}</text><text x="${pad + 230}" y="26">Solid: cutting line · dashed: sewing line · ticks: notches · arrow: grainline · dot: dart drill hole · dashed to solid with an arrow: pleat, fold on the dashed line and bring it to the solid one</text><text x="${pad + 230}" y="32">${project.pieces.length} pieces · ${(project.seams || []).length} seams · ${esc(project.fabric?.name || '')}</text></g>`;
   return `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="${W}mm" height="${H}mm" viewBox="0 0 ${W} ${H}">
 <title>${esc(project.name || 'Garment')} — Break Thy Rule pattern, 1:1 in millimetres</title>
@@ -213,6 +306,7 @@ ${sq}
 <g id="notches" stroke="#000" stroke-width=".5">${L.notch.join('')}</g>
 <g id="grainlines" stroke="#000" stroke-width=".4">${L.grain.join('')}</g>
 <g id="drill-holes" fill="#000">${L.drill.join('')}</g>
+<g id="pleats" fill="none" stroke="#000" stroke-width=".35">${L.pleat.join('')}</g>
 <g id="labels" font-family="Arial">${L.label.join('')}</g>
 </svg>
 `;
@@ -223,16 +317,16 @@ const dxfTxt = t => String(t).replace(/[^\x20-\x7e]/g, ' ').slice(0, 200);
 const pair = (c, v) => `${c}\n${v}\n`;
 /**
  * DXF R12 in millimetres, laid out as on the drafting table. Each piece is a block holding AAMA layers:
- * 1 cutting line, 14 sewing line, 4 notches, 7 grainline, 13 drill holes, plus the AAMA piece text (name, size, quantity,
- * material). Opens in Gerber, Lectra, Optitex, CLO, Valentina, Inkscape, LibreCAD and Illustrator.
+ * 1 cutting line, 14 sewing line, 4 notches, 7 grainline, 13 drill holes, 8 internal lines (pleat fold and placement lines),
+ * and the AAMA piece text (name, size, quantity, material) on 15, the annotation layer. Opens in Gerber, Lectra, Optitex, CLO, Valentina, Inkscape, LibreCAD and Illustrator.
  */
 export function patternDxf(F, project, { size = project.size || '' } = {}) {
   const list = placed(F, project, size);
   const poly = (pts, layer) => pair(0, 'POLYLINE') + pair(8, layer) + pair(66, 1) + pair(70, 1) + pts.map(q => pair(0, 'VERTEX') + pair(8, layer) + pair(10, q.x.toFixed(3)) + pair(20, q.y.toFixed(3))).join('') + pair(0, 'SEQEND') + pair(8, layer);
   const line = (a, b, layer) => pair(0, 'LINE') + pair(8, layer) + pair(10, a.x.toFixed(3)) + pair(20, a.y.toFixed(3)) + pair(11, b.x.toFixed(3)) + pair(21, b.y.toFixed(3));
-  const text = (q, h, t, layer = '1') => pair(0, 'TEXT') + pair(8, layer) + pair(10, q.x.toFixed(3)) + pair(20, q.y.toFixed(3)) + pair(40, h) + pair(1, dxfTxt(t));
+  const text = (q, h, t, layer = '15') => pair(0, 'TEXT') + pair(8, layer) + pair(10, q.x.toFixed(3)) + pair(20, q.y.toFixed(3)) + pair(40, h) + pair(1, dxfTxt(t));
   const point = (q, layer) => pair(0, 'POINT') + pair(8, layer) + pair(10, q.x.toFixed(3)) + pair(20, q.y.toFixed(3));
-  const layers = [['1', 7, 'Cutting line'], ['14', 5, 'Sewing line'], ['4', 1, 'Notches'], ['7', 3, 'Grain line'], ['13', 6, 'Drill holes'], ['8', 2, 'Labels']];
+  const layers = [['1', 7, 'Cutting line'], ['14', 5, 'Sewing line'], ['4', 1, 'Notches'], ['7', 3, 'Grain line'], ['13', 6, 'Drill holes'], ['8', 4, 'Internal lines'], ['15', 2, 'Annotation']];
   let blocks = '', inserts = '';
   list.forEach((it, k) => {
     const name = `P${k + 1}_` + dxfTxt(it.p.name).replace(/[^A-Za-z0-9_-]+/g, '_').slice(0, 24), o = it.offset, loc = q => ({ x: q.x - o.x, y: q.y - o.y });
@@ -240,6 +334,7 @@ export function patternDxf(F, project, { size = project.size || '' } = {}) {
     for (const [a, c] of it.notches) e += line(loc(a), loc(c), '4');
     e += line(loc(it.grain.a), loc(it.grain.b), '7');
     for (const d of it.darts) e += point(loc(d.drill), '13');
+    for (const q of it.pleats) e += line(loc(q.fold[0]), loc(q.fold[1]), '8') + line(loc(q.place[0]), loc(q.place[1]), '8');
     const c = loc(it.grain.centre);
     [`Piece Name: ${it.p.name}`, `Size: ${size || 'base'}`, `Quantity: ${it.p.cutQuantity || 1}${it.p.mirror ? ' + 1 mirrored' : ''}`, `Material: ${project.fabric?.name || 'Self'}`, `Category: ${project.kind || 'garment'}`].forEach((t, i) => { e += text({ x: c.x + 5, y: c.y - 6 - i * 7 }, 5, t); });
     blocks += pair(0, 'BLOCK') + pair(8, '0') + pair(2, name) + pair(70, 0) + pair(10, 0) + pair(20, 0) + pair(3, name) + e + pair(0, 'ENDBLK') + pair(8, '0');
@@ -252,7 +347,7 @@ export function patternDxf(F, project, { size = project.size || '' } = {}) {
     + pair(0, 'LAYER') + pair(2, '0') + pair(70, 0) + pair(62, 7) + pair(6, 'CONTINUOUS')
     + layers.map(([n, c]) => pair(0, 'LAYER') + pair(2, n) + pair(70, 0) + pair(62, c) + pair(6, 'CONTINUOUS')).join('') + pair(0, 'ENDTAB') + pair(0, 'ENDSEC')
     + pair(0, 'SECTION') + pair(2, 'BLOCKS') + blocks + pair(0, 'ENDSEC')
-    + pair(0, 'SECTION') + pair(2, 'ENTITIES') + inserts + text({ x: b.x0, y: b.y1 + 20 }, 8, `${project.name || 'Garment'} - Break Thy Rule - millimetres - AAMA layers 1 cut, 14 sew, 4 notch, 7 grain, 13 drill`, '8') + pair(0, 'ENDSEC') + pair(0, 'EOF');
+    + pair(0, 'SECTION') + pair(2, 'ENTITIES') + inserts + text({ x: b.x0, y: b.y1 + 20 }, 8, `${project.name || 'Garment'} - Break Thy Rule - millimetres - AAMA layers 1 cut, 14 sew, 4 notch, 7 grain, 8 internal, 13 drill, 15 text`, '15') + pair(0, 'ENDSEC') + pair(0, 'EOF');
 }
 
 // ---------------------------------------------------------------- PDF
@@ -305,6 +400,7 @@ export function patternPdf(F, project, { size = project.size || '', paper = 'a4'
       c += `0.45 w ${X(g.a.x)} ${Y(g.a.y)} m ${X(g.b.x)} ${Y(g.b.y)} l S `;
       for (const [tip, s] of [[g.b, -1], [g.a, 1]]) c += `${X(tip.x)} ${Y(tip.y)} m ${X(tip.x + (g.dir.x * s * ah) + perp.x * 2)} ${Y(tip.y + g.dir.y * s * ah + perp.y * 2)} l ${X(tip.x + g.dir.x * s * ah - perp.x * 2)} ${Y(tip.y + g.dir.y * s * ah - perp.y * 2)} l h f `;
       for (const d of it.darts) c += `${X(d.drill.x - 1.5)} ${Y(d.drill.y - 1.5)} ${f(3)} ${f(3)} re f `;
+      for (const q of it.pleats) c += `0.4 w [3 1.5] 0 d ${X(q.fold[0].x)} ${Y(q.fold[0].y)} m ${X(q.fold[1].x)} ${Y(q.fold[1].y)} l S [] 0 d ${X(q.place[0].x)} ${Y(q.place[0].y)} m ${X(q.place[1].x)} ${Y(q.place[1].y)} l S 0.6 w `;
       if (it.fold) {
         // The fold: a heavy line with a bracketed arrow pointing at it and PLACE ON FOLD.
         const fx = it.fold.x, t = it.fold.top - 15, bo = it.fold.bottom + 15, ax = fx + 12;
