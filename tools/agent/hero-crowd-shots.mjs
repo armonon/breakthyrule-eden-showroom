@@ -9,7 +9,7 @@ try {
   for (let i = 0; i < 120 && !(await p.evaluate(`!!window.btrHeroCrowd?.state().onStage.length`).catch(() => false)); i++) await sleep(500);
   const fps = await p.evaluate(`new Promise(r=>{let n=0;const t=performance.now();(function f(){n++;if(performance.now()-t<3000)requestAnimationFrame(f);else r(Math.round(n/3));})();})`);
   const states = [];
-  for (let i = 0; i < 10; i++) { await sleep(2500); await p.shot(`${out}/crowd-${String(i).padStart(2, '0')}.jpg`); states.push(await p.evaluate(`JSON.stringify(window.btrHeroCrowd.debug())`)); }
+  for (let i = 0; i < 10; i++) { await sleep(2500); await p.shot(`${out}/crowd-${String(i).padStart(2, '0')}.jpg`); states.push(await p.evaluate(`JSON.stringify(window.btrHeroCrowd.state())`)); }
   const errors = await p.evaluate(`(window.__errors||[]).length`).catch(() => 0);
   console.log(JSON.stringify({ fps, states, errors }, null, 1));
 } finally { await p.close(); }

@@ -4,8 +4,11 @@
 // creator's Randomize, fitted store garments from character-wardrobe.js, bodies generated in a worker) and the game's
 // clips (character-anim.js). Hover a character for what they wear; click to open that product.
 // Off with ?crowd=0, for reduced motion, Save-Data, no WebGL; it sleeps while the hero is off screen or the tab hidden.
+// Everyone has a name and a role from the game's world (site/hero-crowd-lore.mjs); when two meet they hold a short
+// conversation in speech bubbles, strollers say a line to the viewer, runners shout as they pass.
 // Debug: window.btrHeroCrowd.state()
 import { loadCharacterSystem, randomCharacter } from '/site/lab-character.mjs';
+import { NAMES, ROLES, TALKS, ASIDES, SHOUTS, fill } from '/site/hero-crowd-lore.mjs?v=1';
 
 const HERO = document.getElementById('wearer-hero');
 const params = new URLSearchParams(location.search);
@@ -37,6 +40,7 @@ async function start() {
   const layer = document.createElement('div'); layer.className = 'hero-crowd'; layer.setAttribute('aria-hidden', 'true');
   const tag = document.createElement('div'); tag.className = 'hero-crowd-tag'; layer.append(tag);
   HERO.querySelector('.wearer-shade')?.after(layer) ?? HERO.append(layer);
+  const talkLayer = document.createElement('div'); talkLayer.className = 'hero-crowd-talk'; talkLayer.setAttribute('aria-live', 'off'); HERO.append(talkLayer);
   const renderer = new T.WebGLRenderer({ alpha: true, antialias: !phone, powerPreference: 'low-power' });
   renderer.setClearColor(0x000000, 0); renderer.outputColorSpace = T.SRGBColorSpace;
   renderer.toneMapping = T.AgXToneMapping; renderer.toneMappingExposure = 1.55;
@@ -49,13 +53,13 @@ async function start() {
   const blobGeo = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), blobMat = new T.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false, opacity: .55 });
   const hitGeo = new T.CylinderGeometry(.32, .32, 1, 8).translate(0, .5, 0), hitMat = new T.MeshBasicMaterial({ visible: false });
 
-  // Frame: a 1.7 m person stands about 46% (phone 36%) of the hero tall, feet a little above the bottom rule.
+  // Frame: a 1.7 m person stands about 60% (phone 46%) of the hero tall, feet a little above the bottom rule.
   let halfW = 6;
   function resize() {
     const w = HERO.clientWidth, h = HERO.clientHeight; if (!w || !h) return;
     renderer.setPixelRatio(Math.min(devicePixelRatio || 1, phone ? 1.25 : 1.6)); renderer.setSize(w, h, false);
     camera.aspect = w / h;
-    const narrow = w < 720, frac = narrow ? .36 : .46, floorFromBottom = (narrow ? 58 : 64) / h;
+    const narrow = w < 720, frac = narrow ? .46 : .6, floorFromBottom = (narrow ? 30 : 64) / h;
     const viewH = 1.7 / frac, D = viewH / 2 / Math.tan(T.MathUtils.degToRad(camera.fov / 2)), cy = viewH / 2 - floorFromBottom * viewH;
     camera.position.set(0, cy + .45, D); camera.lookAt(0, cy, 0); camera.updateProjectionMatrix();
     halfW = viewH * camera.aspect / 2;
@@ -83,13 +87,15 @@ async function start() {
       root.traverse(o => { for (const m of [].concat(o.material || [])) if (m.transparent && !m.premultipliedAlpha) { m.premultipliedAlpha = true; m.needsUpdate = true; } });
       const blob = new T.Mesh(blobGeo, blobMat); blob.scale.set(.9, 1, .6); scene.add(blob); blob.visible = false;
       const hit = new T.Mesh(hitGeo, hitMat); hit.scale.y = model.height || 1.7; root.add(hit);
-      const actor = { id: ++made, model, root, blob, hit, entry: e, color, x: 0, z: 0, yaw: 0, want: 0, speed: 0, steps: [], step: null, t: 0, born: performance.now() };
+      const taken = new Set(pool.map(p => p.name)), who = pick(ROLES);
+      const bubble = document.createElement('div'); bubble.className = 'hero-crowd-bubble'; talkLayer.append(bubble);
+      const actor = { id: ++made, name: pick(NAMES.filter(n => !taken.has(n))) || pick(NAMES), role: who.role, bio: who.bio, bubble, saying: 0, model, root, blob, hit, entry: e, color, x: 0, z: 0, yaw: 0, want: 0, speed: 0, steps: [], step: null, t: 0, born: performance.now() };
       hit.userData.actor = actor; pool.push(actor);
     } catch (err) { console.warn('Hero crowd:', err.message); }
     finally { building = false; }
   }
   function retire(a) {
-    pool.splice(pool.indexOf(a), 1); a.blob.removeFromParent();
+    pool.splice(pool.indexOf(a), 1); a.blob.removeFromParent(); a.bubble.remove();
     window.GardenCharacterMotion?.bodies?.delete?.(a.model); window.GardenCharacter.dispose?.(a.model);
   }
   const idle = () => pool.filter(a => !onStage.has(a));
@@ -101,26 +107,36 @@ async function start() {
   function enter(a, side, z) { a.step = null; a.t = 0; a.x = edge(side); a.z = z; a.yaw = a.want = side < 0 ? Math.PI / 2 : -Math.PI / 2; a.speed = 0; a.root.position.set(a.x, 0, a.z); a.root.rotation.y = a.yaw; a.root.visible = a.blob.visible = true; onStage.add(a); }
   function stroll(a) {
     const side = Math.random() < .5 ? -1 : 1, z = lane(), pace = rnd(1.15, 1.6); enter(a, side, z);
-    const s = []; if (Math.random() < .7) { const [id, dur] = pick(EMOTES); s.push({ go: rnd(-.55, .55) * halfW, pace }, { face: 'camera' }, { clip: id, dur: id.startsWith('dance') ? rnd(4, 7) : dur, loop: id.startsWith('dance') || id === 'foldArms' }); }
+    const s = []; if (Math.random() < .7) { const [id, dur] = pick(EMOTES); s.push({ go: rnd(-.55, .55) * halfW, pace }, { face: 'camera' }, { clip: id, dur: id.startsWith('dance') ? rnd(4, 7) : Math.max(dur, 3.2), loop: id.startsWith('dance') || id === 'foldArms', say: Math.random() < .75 ? fill(pick(ASIDES), a) : null }); }
     s.push({ go: edge(-side), pace }); a.steps = s;
   }
   function dash(a) {
     const side = Math.random() < .5 ? -1 : 1, z = lane(); enter(a, side, z);
-    const pace = rnd(3.2, 5.6); a.steps = Math.random() < .35 ? [{ go: rnd(-.3, .3) * halfW, pace }, { clip: 'cheer', dur: 2.4 }, { go: edge(-side), pace }] : [{ go: edge(-side), pace }];
+    const pace = rnd(3.2, 5.6), shout = Math.random() < .6 ? pick(SHOUTS) : null; a.steps = Math.random() < .35 ? [{ go: rnd(-.3, .3) * halfW, pace, say: shout }, { clip: 'cheer', dur: 2.4 }, { go: edge(-side), pace }] : [{ go: edge(-side), pace, say: shout, sayFor: 2.6 }];
   }
+  // A meeting: walk in from both sides, stop face to face, talk in turns (the speaker talks with their hands, the
+  // listener nods now and then), then a closing gesture and on their way.
+  const sayTime = t => Math.min(5.5, Math.max(2.3, 1.5 + t.length * .055));
   function meet(a, b) {
-    const z = lane(), at = rnd(-.4, .4) * halfW, sync = { need: 2, n: 0 };
+    const z = lane(), at = rnd(-.35, .35) * halfW, sync = { need: 2, n: 0 };
     enter(a, -1, z); enter(b, 1, z + .05);
-    const pace = rnd(1.2, 1.5), talk = Math.random() < .5 ? ['talk', 'nod'] : ['idleTalk', 'talk'];
-    const end = pick([['cheer', 'cheer'], ['clap', 'cheer'], ['dance', 'danceCool'], ['nod', 'wave']]);
-    a.steps = [{ go: at - .42, pace }, { meet: sync }, { face: b }, { clip: talk[0], dur: 3.2 }, { clip: end[0], dur: end[0].startsWith('dance') ? 5 : 2.6, loop: end[0].startsWith('dance') }, { go: edge(1), pace }];
-    b.steps = [{ go: at + .42, pace }, { meet: sync }, { face: a }, { clip: talk[1], dur: 3.2 }, { clip: end[1], dur: end[1].startsWith('dance') ? 5 : 2.6, loop: end[1].startsWith('dance') }, { go: edge(-1), pace }];
+    const pace = rnd(1.2, 1.5), lines = pick(TALKS);
+    const end = pick([['cheer', 'cheer'], ['clap', 'cheer'], ['dance', 'danceCool'], ['nod', 'wave'], ['clap', 'clap']]);
+    const sa = [{ go: at - .5, pace }, { meet: sync }, { face: b }], sb = [{ go: at + .5, pace }, { meet: sync }, { face: a }];
+    lines.forEach((raw, i) => {
+      const them = i % 2 ? sb : sa, line = fill(raw, a, b), dur = sayTime(line), listen = i % 2 ? sa : sb;
+      them.push({ clip: pick(['talk', 'idleTalk', 'talk']), dur, loop: true, say: line });
+      listen.push(Math.random() < .4 ? { clip: 'nod', dur } : { wait: dur });
+    });
+    sa.push({ clip: end[0], dur: end[0].startsWith('dance') ? 4.5 : 2.6, loop: end[0].startsWith('dance') }, { go: edge(1), pace });
+    sb.push({ clip: end[1], dur: end[1].startsWith('dance') ? 4.5 : 2.6, loop: end[1].startsWith('dance') }, { go: edge(-1), pace });
+    a.steps = sa; b.steps = sb;
   }
   function chase(a, b) {
     const side = Math.random() < .5 ? -1 : 1, z = lane(); enter(a, side, z); enter(b, side, z + .3); b.x -= side * 1.6; b.root.position.x = b.x;
     const stop = rnd(-.25, .25) * halfW, sync = { need: 2, n: 0 };
-    a.steps = [{ go: stop, pace: 4.4 }, { meet: sync }, { face: 'camera' }, { clip: 'cheer', dur: 2.6 }, { go: edge(-side), pace: 1.4 }];
-    b.steps = [{ go: stop - side * .9, pace: 5.2 }, { meet: sync }, { face: a }, { clip: 'clap', dur: 2.6 }, { go: edge(-side), pace: 1.5 }];
+    a.steps = [{ go: stop, pace: 4.4, say: pick(['Can’t catch me!', 'Race you to the tram!', 'Last one to Eden buys the hoodie!']), sayFor: 2.4 }, { meet: sync }, { face: 'camera' }, { clip: 'cheer', dur: 2.6, say: 'Undefeated.' }, { go: edge(-side), pace: 1.4 }];
+    b.steps = [{ go: stop - side * .9, pace: 5.2 }, { meet: sync }, { face: a }, { clip: 'clap', dur: 2.6, say: pick(['Rematch at the Orchard Court.', 'You cheated. You wore the light one.', 'Okay, okay. Respect.']) }, { go: edge(-side), pace: 1.5 }];
   }
   function cue() {
     const free = idle().sort(() => Math.random() - .5); if (!free.length || onStage.size >= MAX_ON) return;
@@ -130,6 +146,17 @@ async function start() {
     else if (r < .75) stroll(free[0]); else dash(free[0]);
   }
 
+  function speak(a, text, dur) { a.bubble.textContent = text; a.bubble.classList.add('on'); a.saying = clock + dur; }
+  function hush(a) { a.saying = 0; a.bubble.classList.remove('on'); }
+  function placeBubbles() {
+    const w = HERO.clientWidth, h = HERO.clientHeight;
+    for (const a of pool) {
+      if (!a.saying) continue;
+      if (clock > a.saying || !onStage.has(a)) { hush(a); continue; }
+      head.set(a.x, (a.model.height || 1.7) + .16, a.z).project(camera);
+      a.bubble.style.transform = `translate(${Math.max(90, Math.min(w - 90, (head.x + 1) / 2 * w))}px,${Math.max(80, (1 - head.y) / 2 * h)}px) translate(-50%,-100%)`;
+    }
+  }
   function face(a, target) { a.want = target === 'camera' ? 0 : typeof target === 'number' ? target : Math.atan2(target.x - a.x, target.z - a.z); }
   function tick(a, dt) {
     const m = a.model.handle?.motion;
@@ -137,6 +164,7 @@ async function start() {
       if (s.face !== undefined) face(a, s.face);
       if (s.clip && window.GardenAnim?.has?.(s.clip)) { s.layer = m?.play(s.clip, { fade: .3, loop: !!s.loop, mask: 'full', weight: 1 }); }
       if (s.meet) s.meet.n++;
+      if (s.say) speak(a, s.say, s.sayFor || s.dur || 3);
     }
     const s = a.step; a.t += dt; let done = false;
     if (s.go !== undefined) {
@@ -147,8 +175,9 @@ async function start() {
     } else { a.speed = damp(a.speed, 0, 6, dt); }
     if (s.face !== undefined) done = a.t > .7;
     if (s.clip) done = a.t > s.dur;
+    if (s.wait !== undefined) done = a.t > s.wait;
     if (s.meet) done = s.meet.n >= s.meet.need || a.t > 12;
-    if (s.leave) { a.root.visible = a.blob.visible = false; onStage.delete(a); if (m) m.stop(null, .1); return; }
+    if (s.leave) { hush(a); a.root.visible = a.blob.visible = false; onStage.delete(a); if (m) m.stop(null, .1); return; }
     if (done) { if (s.clip) m?.stop(s.clip, .35); a.step = null; }
     a.yaw += wrap(a.want - a.yaw) * (1 - Math.exp(-7 * dt));
     a.root.position.set(a.x, 0, a.z); a.root.rotation.y = a.yaw;
@@ -163,7 +192,8 @@ async function start() {
     ray.setFromCamera(ndc, camera); const hits = ray.intersectObjects([...onStage].map(a => a.hit), false);
     return hits[0]?.object.userData.actor || null;
   }
-  const label = a => `${a.entry.name} · ${a.color[0].toUpperCase() + a.color.slice(1)} <span aria-hidden="true">↗</span>`;
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const label = a => `<b>${esc(a.name)}</b> · ${esc(a.role)}<i>${esc(a.bio)}</i><span class="wears">Wearing ${esc(a.entry.name)}, ${a.color} <span aria-hidden="true">↗</span></span>`;
   HERO.addEventListener('pointermove', e => { const a = hitTest(e); if (a !== hover) { hover = a; HERO.classList.toggle('hero-crowd-hover', !!a); tag.innerHTML = a ? label(a) : ''; tag.classList.toggle('on', !!a); } });
   HERO.addEventListener('pointerleave', () => { hover = null; HERO.classList.remove('hero-crowd-hover'); tag.classList.remove('on'); });
   HERO.addEventListener('click', e => { const a = hitTest(e); if (!a) return; e.preventDefault(); location.href = `${a.entry.href}&color=${encodeURIComponent(a.color)}`; });
@@ -188,12 +218,12 @@ async function start() {
     }
     if (clock > nextCue) { cue(); nextCue = clock + rnd(1.2, 3.4); }
     for (const a of [...onStage]) { tick(a, dt); a.model.animate(clock); }
-    placeTag();
+    placeTag(); placeBubbles();
     renderer.render(scene, camera);
     raf = requestAnimationFrame(frame);
   }
   wake();
-  window.btrHeroCrowd = { debug: () => pool.map(a => ({ id: a.id, on: onStage.has(a), vis: a.root.visible, x: +a.x.toFixed(2), step: a.step && JSON.stringify(a.step, (k, v) => k === 'layer' ? undefined : v && v.root ? 'actor' + v.id : v), left: a.steps.length })), state: () => ({ pool: pool.length, onStage: [...onStage].map(a => ({ id: a.id, wears: a.entry.id, color: a.color, x: +a.x.toFixed(2), step: a.step && Object.keys(a.step)[0] })), building, phone }) };
+  window.btrHeroCrowd = { meet: () => { const f = idle(); if (f.length >= 2) { meet(f[0], f[1]); return true; } return false; }, debug: () => pool.map(a => ({ id: a.id, on: onStage.has(a), vis: a.root.visible, x: +a.x.toFixed(2), step: a.step && JSON.stringify(a.step, (k, v) => k === 'layer' ? undefined : v && v.root ? 'actor' + v.id : v), left: a.steps.length })), state: () => ({ pool: pool.length, onStage: [...onStage].map(a => ({ id: a.id, name: a.name, role: a.role, says: a.saying ? a.bubble.textContent : null, wears: a.entry.id, color: a.color, x: +a.x.toFixed(2), step: a.step && Object.keys(a.step)[0] })), building, phone }) };
 }
 
 if (allowed()) {
