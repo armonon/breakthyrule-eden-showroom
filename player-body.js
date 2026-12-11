@@ -12,7 +12,7 @@
   let headClearance=Infinity,headVisible=false;
   let physicsActive=false,disposed=false,thirdView=0,lastView=null,lastPitch=null;
   let bodyAppearance=null;
-  let handsOn=false,handRise=0,heldMesh=null,heldId=null,baseFov=null,ownFov=null,model=null,signature='',defaults=null,loading=null,checked=-1e9,clock=0,frame=0,yaw=null,turning=false,guardUntil=0,grabUntil=0,grabPoint=null,hover=null,wall=null;
+  let travelYaw=null,handsOn=false,handRise=0,heldMesh=null,heldId=null,baseFov=null,ownFov=null,model=null,signature='',defaults=null,loading=null,checked=-1e9,clock=0,frame=0,yaw=null,turning=false,guardUntil=0,grabUntil=0,grabPoint=null,hover=null,wall=null;
   const eye=new T.Vector3(),headQ=new T.Quaternion(),turnAround=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),Math.PI);
   const forward=new T.Vector3(),left=new T.Vector3(),up=new T.Vector3(0,1,0),probe=new T.Vector3(),ray=new T.Raycaster(),center=new T.Vector2();
   // The character comes from the signed-in account, else the creator's latest draft, else the schema defaults.
@@ -85,7 +85,7 @@
   const api={
    // crouch: metres the eye is lowered; fovKick: degrees added while sprinting.
    // pose: {dive 0..1 (lying forward in the air), slide 0..1 (leaning back into a slide)}.
-   update(dt,{aim,velocity=null,airborne=false,crouch=0,fovKick=0,pose=null,hands=null,position=null,eyeOffset=0,sprint=0,effects=null,manageFov=true,hideArms=false,afterPose=null}={}){
+   update(dt,{aiming=false,aim,velocity=null,airborne=false,crouch=0,fovKick=0,pose=null,hands=null,position=null,eyeOffset=0,sprint=0,effects=null,manageFov=true,hideArms=false,afterPose=null}={}){
     if(disposed)return;
     clock+=dt;frame++;
     if(!physicsActive&&clock-checked>1.5){checked=clock;refresh();}
@@ -118,7 +118,12 @@
     // On a wall or a ledge the body faces it, wherever you look (seen from outside; through your own eyes it goes with the view).
     const faced=thirdView>.3&&pose?.traversal?.face;
     if(faced){yaw+=wrap(Math.atan2(-faced[0],-faced[1])-yaw)*(1-Math.exp(-14*dt));turning=false;}
-    else ({yaw,turning}=root.GardenCharacterMotion.turnBody(yaw,turning,view,speed,dt));
+    // Seen from outside with nothing to aim, the body goes where it runs (and stays facing that way when it stops), as
+    // in a freerunning game: S turns you round instead of backpedalling. Aiming a weapon, or through your own eyes, it
+    // keeps to the view.
+    else{const free=thirdView>.5&&!aiming;
+     if(free&&speed>1.2)travelYaw=Math.atan2(velocity.x,velocity.z);else if(!free)travelYaw=null;
+     ({yaw,turning}=root.GardenCharacterMotion.turnBody(yaw,turning,free&&travelYaw!==null?travelYaw:view,Math.max(speed,free&&travelYaw!==null?.31:0),dt));}
     model.root.rotation.y=yaw;
     // The eyes sit ahead of the neck: looking down, the chest and toes should be below the view, not behind it.
     const back=(1-thirdView)*(.06+.22*smooth(-.25,-1.1,pitch));

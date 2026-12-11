@@ -9,7 +9,7 @@
  let crouchHeld=false,crouchAmount=0,slide=null,airTime=0,wasAirborne=false,dive=null,proneT=0,diveCount=0,tackleCount=0,airPeak=0,blastFlight=false;
  // Forgiveness: a jump still counts just after walking off an edge, and a press made too early is kept for a moment.
  const COYOTE=.14,JUMP_BUFFER=.18;
- let coyote=0,jumpBuffer=0;
+ let coyote=0,jumpBuffer=0,plant=0,skid=false,skidDust=0;
  // Momentum (0..1): hold a sprint and it builds (about 4 s to full); it raises sprint speed (up to +45%), the first
  // jump's power, and through parkour.js the length of wall-runs, the height of wall-climbs and the kick of wall jumps.
  // Jumps go higher the longer Space is held (up to HOLD_MAX seconds of extra lift). Both live in the snapshot so the
@@ -90,10 +90,18 @@ function moveStep(dt,tick=null){
    if(Math.abs(d)>limit&&Math.abs(d)<2.2){const a=now+Math.sign(d)*limit,len=wish.length();wish.set(Math.sin(a)*len,0,Math.cos(a)*len);}}
   // On the ground a press answers at once and a reversal bites hardest (a plant and push, not a long arc); letting go
   // brakes with friction as well as easing, so a stop ends cleanly instead of creeping the last few centimetres.
+  // Out of a full sprint the body carries its weight: letting go skids to a stop over about a body length, and a
+  // reversal plants the feet and brakes before it pushes back the other way. At a walk or a jog it stays quick.
+  const heavy=air?0:T.MathUtils.smoothstep(run,4.6,5.8);
+  if(air||wish.lengthSq())skid=false;else if(run>4.6&&!skid){skid=true;footsteps?.slide?.(surfaceAt(targetPosition),.45);sway.bump(.25,0);}
+  if((skid||plant>0)&&run>1.5){skidDust+=dt;if(skidDust>.06){skidDust=0;const feet=targetPosition.clone();feet.y-=1.72;puff(feet,2,.35);}}
   let rate=air?(blastFlight?.55:wish.lengthSq()?1.8:.2):11;
-  if(!air&&wish.lengthSq()){const along=run>.5?(walkVelocity.x*wish.x+walkVelocity.z*wish.z)/(run*wish.length()):1;rate=along<-.2?17:run<1.5?13:10;}
-  walkVelocity.lerp(wish,1-Math.exp(-rate*dt));
-  if(!air&&!wish.lengthSq()){const v=Math.hypot(walkVelocity.x,walkVelocity.z),cut=Math.min(v,3.2*dt);if(v>0)walkVelocity.multiplyScalar((v-cut)/v);}}
+  if(!air&&wish.lengthSq()){const along=run>.5?(walkVelocity.x*wish.x+walkVelocity.z*wish.z)/(run*wish.length()):1;rate=along<-.2?T.MathUtils.lerp(17,6.5,heavy):run<1.5?13:10;
+   if(along<-.2&&heavy>0&&plant<=0){plant=.2*heavy;footsteps?.land?.(surfaceAt(targetPosition),.35);}}
+  if(!air&&plant>0){plant=Math.max(0,plant-dt);/* the plant: brake hard along the old line first, then go */const v=Math.hypot(walkVelocity.x,walkVelocity.z),cut=Math.min(v,15*dt);if(v>0)walkVelocity.multiplyScalar((v-cut)/v);}
+  else if(skid){/* the skid out of a sprint: an even brake, about half a second and a body length and a half */const v=Math.hypot(walkVelocity.x,walkVelocity.z),cut=Math.min(v,(v>1.2?11:16)*dt);if(v>0)walkVelocity.multiplyScalar((v-cut)/v);if(v-cut<.05)skid=false;}
+  else walkVelocity.lerp(wish,1-Math.exp(-rate*dt));
+  if(!air&&!wish.lengthSq()&&!skid){const v=Math.hypot(walkVelocity.x,walkVelocity.z),cut=Math.min(v,3.2*dt);if(v>0)walkVelocity.multiplyScalar((v-cut)/v);}}
  if(walkVelocity.lengthSq()<1e-4){walkVelocity.set(0,0,0);return;}
  if(x||z)prepareWalking();
  // Try the full step, then each axis alone, so walls, props and the pond edge slide the player along.
@@ -165,7 +173,7 @@ function landDive(){
 }
 // Vault: jump into something low (a chest, a low wall, a bench) and you hop over it to the far side.
 let vault=null,vaultCount=0,wallPops=0,rolls=0;
-function cancelTraversal(){vault=null;slide=null;dive=null;proneT=0;jumpBuffer=0;coyote=0;rollTime=null;}
+function cancelTraversal(){plant=0;skid=false;vault=null;slide=null;dive=null;proneT=0;jumpBuffer=0;coyote=0;rollTime=null;}
 function vaultPoint(v,k){
  // Carry on over the planted take-off foot (v.lead metres, at about its pace) while rising, so it does not slide back;
  // finish rising outside the near face, cross above the obstacle, then settle. Older snapshots have no lead: 0.
@@ -291,7 +299,7 @@ function updateJump(dt){
  if(dive)dive.t+=dt;proneT=Math.max(0,proneT-dt);
  tryTackle();
  }
- function captureState(){return root.createMovementStateCodec({T}).encode({version:1,crouchHeld,crouchAmount,slide,airTime,wasAirborne,dive,proneT,diveCount,tackleCount,airPeak,coyote,jumpBuffer,vault,vaultCount,wallPops,rolls,lastTap,lastBump,bumpCount,momentum,jumpHold,rollTime,simMs});}
+ function captureState(){return root.createMovementStateCodec({T}).encode({version:1,crouchHeld,crouchAmount,slide,airTime,wasAirborne,dive,proneT,diveCount,tackleCount,airPeak,coyote,jumpBuffer,vault,vaultCount,wallPops,rolls,lastTap,lastBump,bumpCount,momentum,jumpHold,rollTime,simMs,plant,skid});}
  function validateState(value){const s=root.createMovementStateCodec({T}).decode(value);
   if(s.version!==1||typeof s.crouchHeld!=='boolean'||typeof s.wasAirborne!=='boolean'||!['crouchAmount','airTime','proneT','diveCount','tackleCount','airPeak','coyote','jumpBuffer','vaultCount','wallPops','rolls','lastBump','bumpCount'].every(k=>Number.isFinite(s[k]))||s.crouchAmount<0||s.crouchAmount>1||!s.lastTap||!Number.isFinite(s.lastTap.a)||!Number.isFinite(s.lastTap.d))throw Error('Incompatible locomotion snapshot.');
   const nonnegative=['airTime','proneT','diveCount','tackleCount','coyote','jumpBuffer','vaultCount','wallPops','rolls','lastBump','bumpCount'];
@@ -305,7 +313,7 @@ function updateJump(dt){
   if(s.rollTime!=null&&(!Number.isFinite(s.rollTime)||s.rollTime<0||s.rollTime>=ROLL_TIME))throw Error('Invalid landing roll clock.');
   return s;
  }
- function restoreState(value){const s=validateState(value);momentum=s.momentum??0;jumpHold=s.jumpHold??-1;rollTime=s.rollTime??null;
+ function restoreState(value){const s=validateState(value);momentum=s.momentum??0;jumpHold=s.jumpHold??-1;rollTime=s.rollTime??null;plant=Number.isFinite(s.plant)?Math.max(0,Math.min(.3,s.plant)):0;skid=s.skid===true;
   ({crouchHeld,crouchAmount,slide,airTime,wasAirborne,dive,proneT,diveCount,tackleCount,airPeak,coyote,jumpBuffer,vault,vaultCount,wallPops,rolls,lastBump,bumpCount}=s);Object.assign(lastTap,s.lastTap);
   // Older snapshots kept browser milliseconds: start the clock past them so no cool-down sticks.
   simMs=Math.max(s.simMs??0,lastBump,lastTap.a,lastTap.d);
@@ -316,7 +324,7 @@ function updateJump(dt){
  const api={launch,blastFlying:()=>blastFlight,captureState,restoreState,validateState,move,jump,updateJump,tryVault,cancelTraversal,bodyHeight,tryStep,startSlide,tapDodge,updateCrouch,updateAir,
   needsStep:()=>!!(keys.size||walkVelocity.lengthSq()||slide||vault||h.parkour()?.active()||momentum>0||rollTime!==null),
   momentum:()=>h.momentumEnabled?.()===false?0:momentum,
-  traversal:()=>h.parkour()?.presentation?.()||(vault?{kind:'vault',time:vault.t,duration:vault.dur,lift:vaultLift(vault),plant:vaultPlant(vault)}:dive?{kind:'dive',time:dive.t}:rollTime!==null?{kind:'roll',time:rollTime,duration:ROLL_TIME}:slide?{kind:slide.kind,time:slide.t,duration:slide.dur}:null),
+  skidding:()=>skid||plant>0,traversal:()=>h.parkour()?.presentation?.()||(vault?{kind:'vault',time:vault.t,duration:vault.dur,lift:vaultLift(vault),plant:vaultPlant(vault)}:dive?{kind:'dive',time:dive.t}:rollTime!==null?{kind:'roll',time:rollTime,duration:ROLL_TIME}:slide?{kind:slide.kind,time:slide.t,duration:slide.dur}:null),
   get slide(){return slide;},set slide(v){slide=v;},get dive(){return dive;},set dive(v){dive=v;},get vault(){return vault;},set vault(v){if(v===null)cancelTraversal();},
   // Exactly one answer to "what is the player doing".
   state:()=>h.parkour()?.kind()||(vault?'vault':dive?'dive':slide?slide.kind:motion.inspect().airborne?'air':proneT>0?'prone':crouchAmount>.1?'crouch':'ground'),

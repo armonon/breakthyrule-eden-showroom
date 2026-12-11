@@ -39,10 +39,23 @@
   ],
   beams:[[69.4,7.7,-69.8,69.4,7.7,-77.2],[62.6,4.15,-79.7,68.8,4.15,-79.7],[62.6,4.15,-77.3,68.8,4.15,-77.3]]
  };
- const sets=[east,west,yard];
+ // Over the rooftops of Nu Apple (found by measuring the roofs: tools/movement/roof-routes.js): narrow timber walkways
+ // across the gaps between roofs, and zip lines from a high roof down to a lower one ([high end], [low end], the cable
+ // 2.3 m over the high roof and 1.9 m over the low one, so you can reach up and grab it).
+ const walks=[[-73.5,10.5,-73.5,-73.5,11.45,-60.5],[-24.5,11.45,-65.5,-39.5,12,-65.5],[-14.5,8.8,-92.5,-14.5,11.45,-65.5],[-60.5,9.6,-73.5,-53.5,7,-44.5]];
+ const zips=[[-51.5,14.3,-76.5,-23.5,8.9,-104.5],[-68.5,15.1,-73.5,-45.5,8.9,-44.5],[-13.5,13.75,-65.5,-37.5,8.9,-38.5],[63.5,15.8,-65.5,44.5,10.9,-37.5],[86.5,32.3,-49.5,69.5,27.9,-32.5]];
+ const roofs={grips:zips.map(z=>({type:'zip',a:z.slice(0,3),b:z.slice(3)})),boxes:[],beams:[]};
+ const sets=[east,west,yard,roofs];
  const grips=sets.flatMap(s=>s.grips).map((g,i)=>Object.freeze({...g,id:i}));
  const boxes=sets.flatMap(s=>s.boxes).map(([x,z,w,d,top])=>Object.freeze({minX:x-w/2,maxX:x+w/2,minZ:z-d/2,maxZ:z+d/2,top,bottom:-1,wall:true,grip:true}));
  const beams=sets.flatMap(s=>s.beams);
+ // A walkway is a row of small boards (boxes with a bottom, so the street stays open beneath), each a little higher
+ // or lower than the last, run 0.6 m onto each roof.
+ const walkLine=w=>{const [ax,ay,az,bx,by,bz]=w,L=Math.hypot(bx-ax,bz-az),ux=(bx-ax)/L,uz=(bz-az)/L;return {a:[ax-ux*.6,ay,az-uz*.6],b:[bx+ux*.6,by,bz+uz*.6],L:L+1.2,ux,uz};};
+ for(const w of walks){const l=walkLine(w),n=Math.ceil(l.L/.35);for(let i=0;i<=n;i++){const t=i/n,x=l.a[0]+(l.b[0]-l.a[0])*t,z=l.a[2]+(l.b[2]-l.a[2])*t,y=l.a[1]+(l.b[1]-l.a[1])*t;
+  boxes.push(Object.freeze({minX:x-.27,maxX:x+.27,minZ:z-.27,maxZ:z+.27,top:y,bottom:y-.3,wall:false,grip:true,walk:true}));}}
+ // The zip lines' iron posts, standing on the roofs.
+ for(const z of zips)for(const [x,y,zz,lift] of [[z[0],z[1],z[2],2.3],[z[3],z[4],z[5],1.9]]){boxes.push(Object.freeze({minX:x-.09,maxX:x+.09,minZ:zz-.09,maxZ:zz+.09,top:y+.35,bottom:y-lift,wall:true,grip:true}));}
  // [x, z, turned a quarter]
  const hay=[[-23.5,-42.5,1],[44.5,-30.5,0],[50.5,-71.5,1],[-23.5,-88.5,0],[-37.5,-30.5,0],[-35.5,-56.5,1],[-52.5,-84.5,0],[-54.5,-53.5,1],[-68.5,-67.5,0],[63.5,-56.5,0],[56.5,-61.5,0],[54.5,-86.5,0],[81.5,-45.5,1]]
   .map(([x,z,turn])=>Object.freeze({x,z,w:turn?1.8:2.8,d:turn?2.8:1.8,top:.8,turn:!!turn}));
@@ -99,7 +112,7 @@
   const add=(geo,mat,x,y,z,sx,sy,sz,parent=group)=>{const m=new T.Mesh(geo,mat);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=m.receiveShadow=true;parent.add(m);return m;};
   const rod=(a,b,r,mat,geo=round)=>{const A=new T.Vector3(a[0],a[1],a[2]),B=new T.Vector3(b[0],b[1],b[2]),m=add(geo,mat,0,0,0,r,A.distanceTo(B),r);m.position.copy(A).add(B).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),B.sub(A).normalize());return m;};
   const lantern=(x,y,z)=>{add(cube,brass,x,y+.02,z,.2,.04,.2);add(cube,glow,x,y+.16,z,.12,.22,.12);add(cube,brass,x,y+.3,z,.22,.04,.22);add(ball,brass,x,y+.37,z,.04,.04,.04);};
-  for(const b of boxes){if(b.hay)continue;// drawn as a cart below
+  for(const b of boxes){if(b.hay||b.walk||b.bottom>-1)continue;// carts, walkways and zip posts are drawn on their own
    const w=b.maxX-b.minX,d=b.maxZ-b.minZ,x=(b.minX+b.maxX)/2,z=(b.minZ+b.maxZ)/2,h=b.top;
    if(w<.3&&d<.3){// a fluted marble column: base, shaft, capital; tall gantry columns carry a lantern, bar posts a finial
     const r=Math.max(w,d)/2+.015;add(cube,marble,x,.08,z,r*3.4,.16,r*3.4);add(fluted,marble,x,(h-.12)/2+.08,z,r,h-.28,r);add(cube,marble,x,h-.07,z,r*3.2,.14,r*3.2);
@@ -113,6 +126,14 @@
   // carved marble lintels between columns, with a charcoal groove underneath
   for(const [x1,y1,z1,x2,y2,z2] of beams){const alongX=Math.abs(x2-x1)>Math.abs(z2-z1),len=Math.hypot(x2-x1,z2-z1)+.3,x=(x1+x2)/2,z=(z1+z2)/2,y=(y1+y2)/2;
    add(cube,marble,x,y+.04,z,alongX?len:.22,.18,alongX?.22:len);add(cube,charcoal,x,y-.06,z,alongX?len-.2:.1,.03,alongX?.1:len-.2);}
+ // Timber walkways: a plank on joists, with iron brackets where it rests on the roofs.
+  const timber=new T.MeshStandardMaterial({color:0x6b4b2e,roughness:.88});mats.push(timber);
+  for(const w of walks){const l=walkLine(w),A=new T.Vector3(...l.a),B=new T.Vector3(...l.b),m=add(cube,timber,0,0,0,.42,.07,A.distanceTo(B));m.position.copy(A).add(B).multiplyScalar(.5);m.position.y-=.035;m.lookAt(B.x,B.y-.035,B.z);
+   for(const s of [-1,1]){const r=add(cube,timber,0,0,0,.06,.12,A.distanceTo(B));r.position.copy(m.position);r.quaternion.copy(m.quaternion);r.translateX(s*.19);r.translateY(-.08);}
+   for(const P of [A,B])add(cube,charcoal,P.x,P.y-.12,P.z,.5,.1,.5);}
+  // Zip lines: a steel cable between two iron posts, a pulley wheel at the top end.
+  for(const g of grips)if(g.type==='zip'){rod(g.a,g.b,.028,brass);for(const [e,lift] of [[g.a,2.3],[g.b,1.9]]){rod([e[0],e[1]-lift,e[2]],[e[0],e[1]+.35,e[2]],.06,charcoal);add(ball,brass,e[0],e[1]+.38,e[2],.07,.07,.07);}
+   const wheel=add(ring,brass,g.a[0],g.a[1],g.a[2],.12,.12,.12);wheel.lookAt(g.b[0],g.a[1],g.b[2]);wheel.rotateY(Math.PI/2);}
   const ropes=[];
   for(const g of grips){
    if(g.type==='bar'){rod(g.a,g.b,.034,brass);for(const e of [g.a,g.b])add(ball,brass,e[0],e[1],e[2],.055,.055,.055);}
@@ -135,5 +156,5 @@
   return {group,update(){const pose=getPose?.();for(const {g,m} of ropes){if(pose&&pose.id===g.id){tmp.set(pose.dx,-1,pose.dz).normalize();m.quaternion.setFromUnitVectors(down,tmp);}else if(m.quaternion.w<1)m.quaternion.identity();}},
    dispose(){scene.remove(group);geos.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());grain.dispose();}};
  }
- root.parkourGrips=Object.freeze({version:1,grips,boxes,hay,onCart,mount});
+ root.parkourGrips=Object.freeze({version:1,grips,boxes,hay,onCart,walks,mount});
 })(typeof window==='object'?window:globalThis);

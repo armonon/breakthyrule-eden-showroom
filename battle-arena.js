@@ -619,6 +619,15 @@
   const lodTo=new T.Vector3(),lodFwd=new T.Vector3();
   function animateNow(b){if(reactions?.reacting(b.model))return true;lodTo.copy(b.root.position).sub(camera.position);const d=lodTo.length();camera.getWorldDirection(lodFwd);
    const every=lodTo.dot(lodFwd)<-2&&d>4?4:d>40?3:d>20?2:1;b.animTick=(b.animTick||0)+1;return b.animTick%every===0;}
+  // The way up to a player on a roof: straight towards them to the first wall at body height; the foot of the wall a
+  // step back from it, the roof's top just inside it (within reach of where they stand).
+  let climbStarts=0;
+  function climbPlan(P,p,q){const dx=q.x-p.x,dz=q.z-p.z,d=Math.hypot(dx,dz);if(d<.4)return null;const ux=dx/d,uz=dz/d;
+   for(let k=.5;k<Math.min(d+1.5,40);k+=.4){const x=p.x+ux*k,z=p.z+uz*k;if(!P.solid(x,z,p.y+.4,p.y+1.6,.3))continue;
+    for(const s of [.5,.9,1.4]){const ix=x+ux*s,iz=z+uz*s,top=P.floorAt(ix,iz,q.y+1);if(top>p.y+2.5&&Math.abs(top-q.y)<2.2&&!P.solid(ix,iz,top+.3,top+1.7,.3)&&!P.solid(x-ux*.6,z-uz*.6,p.y+.3,top-.3,.25))return {phase:'run',t:0,fx:x-ux*.6,fz:z-uz*.6,ix,iz,top,ux,uz};}
+    return null;}
+   return null;}
+  function roofStep(next,p){const P=o.parkour?.();if(!P)return false;const y=P.floorAt(next.x,next.z,p.y+.6);return Number.isFinite(y)&&Math.abs(y-p.y)<.65&&!P.solid(next.x,next.z,y+.3,y+1.6,.28);}
   function updateBot(b,dt){
    // After a fall the body gets up where it lies, with the get-up clip (character-motion.js); the bot goes with it.
    if(b.model.motion&&!b.model.motion.onGetUp)b.model.motion.onGetUp=off=>{const q=b.root.position,n=q.clone().add(off);if(!blocked(n)){q.x=n.x;q.z=n.z;q.y=feetY(q.x,q.z,q.y);}};
@@ -638,7 +647,7 @@
    if(b.frozen||b.takedown||clock<(b.riseUntil||0)){b.model.animate?.(clock,0);return;}
    // Zone damage
    if(phase==='live'&&!b.hall&&outside(p)>0){b.zoneTick=(b.zoneTick||0)+dt;if(b.zoneTick>=1){b.zoneTick=0;damage(b,zoneDps(),null,{kind:'zone'});if(!b.alive)return;}}
-   if(b.model.motion?.downAmount?.()>0){b.model.animate?.(clock,0);return;}
+   if(b.model.motion?.downAmount?.()>0){if(b.climb){b.climb=null;b.climbCd=clock+3;}b.model.animate?.(clock,0);return;}
    // A stagger slides the bot along the blow, fast at first then settling; while stunned it can't act.
    if(b.stagger){const st=b.stagger,k=Math.max(0,1-st.t/st.duration),step=st.distance/st.duration*2*k*dt,next=p.clone().addScaledVector(st.dir,step);
     if(!blocked(next)){p.x=next.x;p.z=next.z;p.y=feetY(p.x,p.z,p.y);}st.t+=dt;if(st.t>=st.duration)b.stagger=null;}
@@ -724,6 +733,24 @@
     const wp=b.path[0];const to=wp.clone().sub(p);to.y=0;if(to.length()<.8){b.path.shift();}else{move.copy(to.normalize());b.heading=Math.atan2(move.x,move.z);}
     speed=b.state==='rush'||b.state==='zone'?5:3.6;
    }else if(b.goal&&b.state!=='fight'){b.path=findPath(p,b.goal);}
+   // Chases over the rooftops: with you up on a roof, the bot hunting you runs to the wall below you, climbs it hand
+   // over hand, pulls itself over the edge and keeps after you across that roof; if you leave the roof it goes back to
+   // its edge and jumps down. (No climbing in the pyramid hall or for the dead.)
+   {const P=o.parkour?.();if(P&&!b.hall){const q=b.target===player&&player?.alive?posOf(player):null;
+    if(!b.climb&&q&&b.state==='fight'&&q.y-p.y>3&&clock>(b.climbCd||0)&&Math.hypot(q.x-p.x,q.z-p.z)<35){b.climbCd=clock+1.5;b.climb=climbPlan(P,p,q);if(b.climb)climbStarts++;}
+    const c=b.climb;
+    if(c){c.t+=dt;
+     if(c.phase==='run'){if(!q||q.y-p.y<2||c.t>9){b.climb=null;b.climbCd=clock+4;}else{const dx=c.fx-p.x,dz=c.fz-p.z,d=Math.hypot(dx,dz);if(d<.5){c.phase='up';c.t=0;b.heading=Math.atan2(c.ux,c.uz);b.mv?.set(0,0,0);p.x=c.fx;p.z=c.fz;}else{move.set(dx/d,0,dz/d);speed=5.4;b.heading=Math.atan2(dx,dz);b.path=[];}}}
+     if(c.phase==='leave'){const dx=c.ix-p.x,dz=c.iz-p.z,d=Math.hypot(dx,dz);if(d<.5||c.t>8){c.phase='down';c.t=0;c.ix=p.x;c.iz=p.z;}else{move.set(dx/d,0,dz/d);speed=4.6;b.heading=Math.atan2(dx,dz);}}
+     if(c.phase==='up'||c.phase==='over'||c.phase==='down'||c.phase==='fall'){b.fireT=Math.max(b.fireT,.3);b.aimT=Math.max(b.aimT,.2);b.model.motion?.aimAt?.(null);
+      if(c.phase==='up'){p.y=Math.min(c.top-1.2,p.y+2.7*dt);b.model.motion?.traversal?.({kind:'wallclimb',time:c.t,duration:0,vertical:1,lateral:0,moving:true,speed:2.4});if(p.y>=c.top-1.2-1e-3){c.phase='over';c.t=0;c.from=p.clone();}}
+      else if(c.phase==='over'){const k=Math.min(1,c.t/.55),e=k*k*(3-2*k);p.x=c.from.x+(c.ix-c.from.x)*e;p.z=c.from.z+(c.iz-c.from.z)*e;p.y=c.from.y+(c.top-c.from.y)*Math.min(1,k*1.6);b.model.motion?.traversal?.({kind:'climb',time:c.t,duration:.55});if(k>=1){c.phase='roof';c.t=0;p.y=c.top;b.model.motion?.traversal?.(null);}}
+      else if(c.phase==='down'){const k=Math.min(1,c.t/.3);if(k<=dt/.3+1e-6){c.ox=c.fx-c.ux*.5;c.oz=c.fz-c.uz*.5;c.sx=p.x;c.sz=p.z;b.heading=Math.atan2(-c.ux,-c.uz);}p.x=c.sx+(c.ox-c.sx)*k;p.z=c.sz+(c.oz-c.sz)*k;if(k>=1){c.phase='fall';c.t=0;c.vy=2.2;b.model.motion?.play?.('jumpLoop',{fade:.1});}}
+      else{c.vy-=21.75*dt;p.y+=c.vy*dt;const g=feetY(p.x,p.z,Math.min(p.y,5));if(p.y<=g){p.y=g;b.climb=null;b.climbCd=clock+3;b.model.motion?.play?.('jumpLand',{fade:.06,speed:1.3});}}
+      const dh=((b.heading-b.root.rotation.y+Math.PI*3)%TAU)-Math.PI;b.root.rotation.y+=dh*Math.min(1,dt*10);b.model.animate?.(clock,0);return;}
+     if(c.phase==='roof'){if(!q||Math.abs(q.y-c.top)>2.2){c.lost=(c.lost||0)+dt;if(c.lost>1.4){c.phase='leave';c.t=0;}}else c.lost=0;}
+    }}}
+   const roofing=b.climb&&(b.climb.phase==='roof'||b.climb.phase==='leave');
    // Steering + collisions (with separation so bots don't stack)
    for(const o2 of bots){if(o2===b||!o2.alive)continue;const dx=p.x-o2.root.position.x,dz=p.z-o2.root.position.z,d=Math.hypot(dx,dz);if(d<1.1&&d>1e-4){move.x+=dx/d*(1.1-d)*2.2;move.z+=dz/d*(1.1-d)*2.2;}}
    // Walking into a bot shoulders it aside; running into it staggers it.
@@ -736,10 +763,10 @@
    b.mv??=new T.Vector3();const want=move.lengthSq()>0?move.normalize().multiplyScalar(speed):move.set(0,0,0);
    {const reverse=b.mv.lengthSq()>.25&&want.lengthSq()>.25&&b.mv.dot(want)<0,rate=!want.lengthSq()?9:reverse?10:7;b.mv.lerp(want,1-Math.exp(-rate*dt));if(b.mv.lengthSq()<.0025)b.mv.set(0,0,0);}
    if(b.mv.lengthSq()>0){const next=p.clone().addScaledVector(b.mv,dt);
-    if(b.hall?!hallBlocked(next):!blocked(next)&&next.x>B[0]+1&&next.x<B[1]-1&&next.z>B[2]+1&&next.z<B[3]-1){p.x=next.x;p.z=next.z;}
+    if(roofing?roofStep(next,p):b.hall?!hallBlocked(next):!blocked(next)&&next.x>B[0]+1&&next.x<B[1]-1&&next.z>B[2]+1&&next.z<B[3]-1){p.x=next.x;p.z=next.z;}
     else{b.mv.multiplyScalar(.3);if(b.goal&&b.repath<=0){b.repath=1.5;b.path=findPath(p,b.goal);}}}
    const pace=b.mv.length();b.stride=Math.min(1,pace/Math.max(.5,speed||3.6));
-   if(b.hall)p.y=hall.floorY;else{const y=feetY(p.x,p.z,p.y);p.y=y<p.y?Math.max(y,p.y-dt*9):y;} // steps up at once, falls off an edge rather than teleporting down
+   if(b.hall)p.y=hall.floorY;else if(roofing){const y=o.parkour?.()?.floorAt(p.x,p.z,p.y+.6);if(Number.isFinite(y)&&Math.abs(y-p.y)<.7)p.y=y;}else{const y=feetY(p.x,p.z,p.y);p.y=y<p.y?Math.max(y,p.y-dt*9):y;} // steps up at once, falls off an edge rather than teleporting down
    // The body turns at a person's rate (at most about 9 rad/s), not in a snap.
    {const dh=((b.heading-b.root.rotation.y+Math.PI*3)%TAU)-Math.PI;b.root.rotation.y+=Math.sign(dh)*Math.min(Math.abs(dh)*Math.min(1,dt*8),9*dt);}
    if(animateNow(b))b.model.animate?.(clock,Math.min(1,pace/4.2));
@@ -1085,7 +1112,7 @@
   function kitPlayer(){combat.arsenal.set({owned:['axe','pistol'],reserve:{pistol:24,frag:NADES},loaded:{pistol:12}});combat.equip('pistol');}
   // The clock only runs while you are short, so one comes back NADE_BACK seconds after a throw, never the instant after.
   function updateNades(dt){if(!player?.alive)return;if((combat.arsenal.grenades?.()??NADES)>=NADES){nadeT=0;return;}nadeT+=dt;if(nadeT<NADE_BACK)return;nadeT=0;combat.arsenal.addGrenades?.(1,NADES);}
-  function respawnBot(b){
+  function respawnBot(b){b.climb=null;
    b.hall=false;b.watch=false;b.frozen=false;b.root.visible=true;
    const spot=spawnFor(b);b.takedown=null;b.model.motion?.stop?.('stealthVictim',0);b.model.motion?.revive?.();b.root.position.set(spot.x,groundY(spot.x,spot.z),spot.z);b.root.rotation.set(0,rand(0,TAU),0);
    Object.assign(b,{mv:null,stagger:null,stunT:0,limpT:0,hurtSum:0,lastFold:-9,lastStep:-9,lastLeg:-9,lastArm:-9,hp:100,shield:SHIELD_BOT,shieldMax:SHIELD_BOT,armor:0,armorMax:0,garment:null,alive:true,respawnAt:0,lastHurt:-9,lastFlinch:-9,flinchT:0,dodgeT:0,bashT:0,deathT:0,target:null,goal:null,seen:null,healing:null,healT:0,fireT:0,reloadT:0,aimT:0,think:rand(0,.3),repath:0,strafeT:0,stride:0,heading:b.root.rotation.y,heals:{bandage:0,medkit:0},state:'roam'});
@@ -1850,7 +1877,7 @@
     zone:zone&&{phase:zone.phase,state:zone.state,r:+zone.r.toFixed(1),x:+zone.center.x.toFixed(1),z:+zone.center.z.toFixed(1)},chests:chests.filter(c=>c.open).length+'/'+chests.length,loot:loot.length,arsenal:combat.arsenal.inspect()}),
    gather:why=>gather(why||'debug'),betray:why=>betray(why||'debug'),hallKey(){hall.keyTaken=true;},hallGreed(){betray('greed');},
    hall:()=>({state:hall.state,count:hall.bots.length,alive:hall.bots.filter(b=>b.alive).length,watching:hall.bots.filter(b=>b.alive&&b.watch).length,keyTaken:hall.keyTaken}),
-   _debug:{path:(a,b)=>findPath(new T.Vector3(a[0],0,a[1]),new T.Vector3(b[0],0,b[1])).map(v=>[+v.x.toFixed(1),+v.z.toFixed(1)]),forge:()=>forge&&{x:forge.pos.x,z:forge.pos.z},refineGun:()=>refineGun(),forgeOffer:()=>forgeOffer(),reboot:()=>reboot(),rebootIn:()=>toReboot(),get bots(){return bots;},get muzzleLight(){return muzzleLight;},shoot(b,target=player,hold=0){if(!(b?.alive&&target))return;botShoot(b,target,W(b.weapon==='axe'?'pistol':b.weapon),posOf(b).distanceTo(posOf(target)));muzzleHold=hold;},/* hold: keep the flash lit that long, for stills */get reactions(){return reactions;},get player(){return player;},get loot(){return loot;},get chests(){return chests;},interact,damage,god(v=true){godMode=v;},place:(x,z,lx,lz,dp=0)=>{o.placePlayer(x,z,lx,lz);combat.syncLook(dp);},skip(t){countdown=0;clock+=t||0;},setZone(r){if(zone){zone.r=r;}},get pages(){return pages;},get watcher(){return attendant;},dropPages,deliver,placePage,setPower,night(){const total=CYCLE.day+CYCLE.dusk+CYCLE.night+CYCLE.dawn;worldOffset+=CYCLE.day+CYCLE.dusk+1-worldClock()%total;},blood(v){bloodHit=v;}}
+   _debug:{hunt:(i=0)=>{const b=bots.filter(b=>b.alive&&!b.hall)[i];if(!b)return null;b.state='fight';b.target=player;b.think=9;return {x:b.root.position.x,z:b.root.position.z,kind:b.kind};},botAt:(i,x,z)=>{const b=bots.filter(b=>b.alive&&!b.hall)[i];if(!b)return null;b.root.position.set(x,feetY(x,z,0),z);b.climb=null;b.path=[];return true;},climbs:()=>({started:climbStarts,now:bots.filter(b=>b.alive&&b.climb).map(b=>({phase:b.climb.phase,x:+b.root.position.x.toFixed(2),y:+b.root.position.y.toFixed(2),z:+b.root.position.z.toFixed(2),top:b.climb.top}))}),path:(a,b)=>findPath(new T.Vector3(a[0],0,a[1]),new T.Vector3(b[0],0,b[1])).map(v=>[+v.x.toFixed(1),+v.z.toFixed(1)]),forge:()=>forge&&{x:forge.pos.x,z:forge.pos.z},refineGun:()=>refineGun(),forgeOffer:()=>forgeOffer(),reboot:()=>reboot(),rebootIn:()=>toReboot(),get bots(){return bots;},get muzzleLight(){return muzzleLight;},shoot(b,target=player,hold=0){if(!(b?.alive&&target))return;botShoot(b,target,W(b.weapon==='axe'?'pistol':b.weapon),posOf(b).distanceTo(posOf(target)));muzzleHold=hold;},/* hold: keep the flash lit that long, for stills */get reactions(){return reactions;},get player(){return player;},get loot(){return loot;},get chests(){return chests;},interact,damage,god(v=true){godMode=v;},place:(x,z,lx,lz,dp=0)=>{o.placePlayer(x,z,lx,lz);combat.syncLook(dp);},skip(t){countdown=0;clock+=t||0;},setZone(r){if(zone){zone.r=r;}},get pages(){return pages;},get watcher(){return attendant;},dropPages,deliver,placePage,setPower,night(){const total=CYCLE.day+CYCLE.dusk+CYCLE.night+CYCLE.dawn;worldOffset+=CYCLE.day+CYCLE.dusk+1-worldClock()%total;},blood(v){bloodHit=v;}}
   };
  }
  root.createBattleArena=createArena;

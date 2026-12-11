@@ -130,7 +130,7 @@
   // Jump pressed. Returns true if parkour took it.
   function onJump({late=false}={}){
    const f=feetOf(),w=wish(),{f:fwd}=view(),air=P.motion.inspect().airborne&&!late;
-   if(state&&['bar','pipe','rope'].includes(state.kind)){if(state.t>.12)gripJump();return true;}
+   if(state&&['bar','pipe','rope','zip'].includes(state.kind)){if(state.t>.12)gripJump();return true;}
    if(state?.kind==='hang'){hangJump(w);return true;}
    if(state?.kind==='wallclimb'){wallClimbJump();return true;}
    if(state?.kind==='wallrun'){if(chain>=CHAIN_MAX)return true;const s=state;const v=s.tangent.clone().multiplyScalar(s.speed*.9).addScaledVector(s.normal,4.8+1.2*mom);state=null;release(v,(6.3+1.6*mom)*Math.pow(.94,chain));chain++;bonus+=.06;stats.walljumps++;cool.wallrun=clock+.2;cool.walljump=clock+.15;P.sway.bump(.5,s.side);P.footsteps?.step(P.surface(),7);return true;}
@@ -169,6 +169,7 @@
   function findGrip(onlyPipes=false){const list=root.parkourGrips?.grips;if(!list)return null;const h=new T.Vector3(P.pos.x,P.pos.y+.4,P.pos.z),f=feetOf();let best=null,bd=1e9;
    for(const g of list){
     if(g.type==='bar'&&!onlyPipes){const a=V(g.a),ab=V(g.b).sub(a),t=clamp(h.clone().sub(a).dot(ab)/ab.lengthSq(),.06,.94),pt=a.clone().addScaledVector(ab,t),d=pt.distanceTo(h);if(d<GRIP_REACH&&h.y>pt.y-.35&&d<bd){bd=d;best={g,t};}}
+    else if(g.type==='zip'){const a=V(g.a),ab=V(g.b).sub(a),t=clamp(h.clone().sub(a).dot(ab)/ab.lengthSq(),.02,.9),pt=a.clone().addScaledVector(ab,t),d=pt.distanceTo(h);if(d<GRIP_REACH+.2&&h.y>pt.y-.45&&d<bd){bd=d;best={g,t};}}
     else if(g.type==='pipe'){const d=Math.hypot(P.pos.x-g.x,P.pos.z-g.z);if(d<.75&&f<g.y1-1.05&&d<bd){bd=d;best={g,y:clamp(f,g.y0-.2,g.y1-1.05)};}}
     else if(g.type==='rope'&&!onlyPipes){const d=Math.hypot(P.pos.x-g.x,P.pos.z-g.z);if(d<.7&&h.y>g.top-g.len+.2&&h.y<g.top-.4&&d<bd){bd=d;best={g,s:clamp(g.top-h.y,.5,g.len-.1)};}}
    }
@@ -176,21 +177,38 @@
   function startGrip(hit){
    const g=hit.g,v=P.vel.clone().setY(0),groundEntry=!P.motion.inspect().airborne;dropAt=null;P.motion.reset();stats.grips++;P.sway.bump(.35,0);P.footsteps?.land('stone',.3);
    if(g.type==='bar'){const ab=V(g.b).sub(V(g.a)).setY(0).normalize(),n=new T.Vector3(ab.z,0,-ab.x);if(v.dot(n)<0)n.negate();state={kind:'bar',id:g.id,t:0,u:hit.t,n,ang:0,av:clamp(v.dot(n)/1.5,0,3.2)*(1+.25*mom),cReady:false};}
+   else if(g.type==='zip'){const dir=V(g.b).sub(V(g.a)).normalize();state={kind:'zip',style:'bar',id:g.id,t:0,u:hit.t,sp:clamp(v.dot(dir)+2,2.5,9),cReady:false};P.footsteps?.whoosh?.(.4);}
    else if(g.type==='pipe'){state={kind:'pipe',id:g.id,t:0,y:hit.y,n:new T.Vector3(g.n[0],0,g.n[1]),step:0,cReady:false,groundEntry};P.vel.set(0,0,0);}
    else{const L=hit.s+.9;state={kind:'rope',id:g.id,t:0,s:hit.s,qx:0,qz:0,wx:clamp(v.x/L,-2.5,2.5),wz:clamp(v.z/L,-2.5,2.5),cReady:false};}
    P.vel.set(0,0,0);P.requestDraw();
   }
   function gripJump(){
    const s=state,g=gripOf(s.id),{f,r}=view(),w=wish(),k=1+.25*mom;let vel,vy;
-   if(s.kind==='bar'){const L=1.5,tv=s.av*L;vel=s.n.clone().multiplyScalar(Math.cos(s.ang)*tv).addScaledVector(f,1.6);vy=Math.sin(s.ang)*tv+3.6;}
+   if(s.kind==='zip'){const d=V(g.b).sub(V(g.a)).normalize();vel=d.clone().setY(0).normalize().multiplyScalar(s.sp*.85).addScaledVector(f,1.2);vy=4.2+d.y*s.sp*.3;}
+   else if(s.kind==='bar'){const L=1.5,tv=s.av*L;vel=s.n.clone().multiplyScalar(Math.cos(s.ang)*tv).addScaledVector(f,1.6);vy=Math.sin(s.ang)*tv+3.6;}
    else if(s.kind==='pipe'){vel=s.n.clone().multiplyScalar(4.2+1.2*mom).addScaledVector(r,w.x*2);vy=5.4+1.2*mom;}
    else{const L=s.s+.9;vel=new T.Vector3(s.wx*L,0,s.wz*L).addScaledVector(f,1.8);vy=4.6+Math.max(0,new T.Vector3(s.wx,0,s.wz).dot(f))*1.2;}
    vel.multiplyScalar(k);vy=Math.min(vy*k,7.5+1.5*mom);if(vel.length()>8+2*mom)vel.setLength(8+2*mom);state=null;release(vel,vy);chain=Math.min(CHAIN_MAX,chain+1);bonus+=.04;cool.grip=clock+.22;cool.grab=clock+.15;P.sway.bump(.45,0);P.footsteps?.step(P.surface(),6);P.requestDraw();
   }
-  function letGo(){const s=state;state=null;release(s.kind==='pipe'?s.n.clone().multiplyScalar(.8):new T.Vector3(),0);cool.grip=clock+.5;}
+  function letGo(){const s=state;state=null;const g=s.kind==='zip'?gripOf(s.id):null;release(s.kind==='pipe'?s.n.clone().multiplyScalar(.8):g?V(g.b).sub(V(g.a)).setY(0).normalize().multiplyScalar(s.sp*.8):new T.Vector3(),0);cool.grip=clock+.5;}
   function updateGrip(dt){
    const s=state,g=gripOf(s.id);if(!g){release(null,0);return;}const w=wish(),{f,r}=view();
    if(!P.crouchHeld())s.cReady=true;if(P.crouchHeld()&&s.cReady&&s.t>.2){letGo();return;}
+   // Zip line: hang from the cable and slide down it, gathering speed with the fall and losing a little to drag; at the
+   // low end you drop off running. Space jumps off, C lets go.
+   if(s.kind==='zip'){
+    const a=V(g.a),ab=V(g.b).sub(a),len=ab.length(),dir=ab.clone().divideScalar(len||1);
+    s.sp=clamp(s.sp+(9.8*Math.max(.1,-dir.y)*1.6-.03*s.sp*s.sp)*dt,2,14);s.u+=s.sp*dt/(len||1);
+    s.whir=(s.whir||0)+dt*s.sp;if(s.whir>6){s.whir=0;P.footsteps?.step('stone',2);}
+    if(s.u>=.97){const v=dir.clone().setY(0).normalize().multiplyScalar(Math.min(s.sp*.75,7));state=null;release(v,1.5);cool.grip=clock+.6;P.footsteps?.land(P.surface(),.4);P.sway.bump(.35,0);return;}
+    const pt=a.clone().addScaledVector(ab,s.u);
+    // Near either end the legs are tucked up over the roof (no sweep there: the cable's own posts stand on it).
+    // Over a roof (near either end) the legs lift clear of it; something higher than that in the way knocks you off.
+    const fl=supportAt(pt.x,pt.z,pt.y-.3,profile().radius+.05);let feet=pt.y-BAR_EYE-.1-EYE;const tuck=feet<fl+.12;if(tuck)feet=fl+.12;
+    if(tuck&&feet<=pt.y-EYE+.25)place(pt.x,feet,pt.z);
+    else if(!safePlace(pt.x,feet,pt.z)){const v=dir.clone().setY(0).normalize().multiplyScalar(s.sp*.5);state=null;release(v,0);cool.grip=clock+.6;}
+    return;
+   }
    if(s.kind==='bar'){
     const a=V(g.a),b=V(g.b),ab=b.clone().sub(a);
     if(w.x){const dir=Math.sign(ab.clone().normalize().dot(r)*w.x);s.u=clamp(s.u+dir*1.3*dt/ab.length(),.06,.94);}
@@ -481,7 +499,7 @@
      if((L.box.field?Math.abs((fieldH(L.box.field,q.x,q.z)??-9)-L.top)<.4:inside(L.box,q.x,q.z))||boxes.some(b=>Math.abs(b.top-L.top)<.15&&inside(b,q.x,q.z))){if(!safePlace(np.x+L.normal.x*.38,hangFeet(L.top),np.z+L.normal.z*.38))return true;L.point.copy(np);L.stand.addScaledVector(L.tangent,s2*1.5*dt);s.shimmy=(s.shimmy||0)+dt;if(s.shimmy>.4){s.shimmy=0;P.footsteps?.step('stone',2);}}}
     P.requestDraw();return true;
    }
-   if(['bar','pipe','rope'].includes(s.kind)){updateGrip(dt);P.requestDraw();return true;}
+   if(['bar','pipe','rope','zip'].includes(s.kind)){updateGrip(dt);P.requestDraw();return true;}
    if(s.kind==='warp'){
     // Even pace across (a leap keeps its speed; easing in and out stopped you dead in the air), the height eased.
     const k=Math.min(1,s.t/s.dur),e=smooth(k),p=s.from.clone().lerp(s.to,k);p.y=s.from.y+(s.to.y-s.from.y)*e+Math.sin(k*Math.PI)*s.arc;if(!safePlace(p.x,p.y,p.z))return true;
@@ -493,6 +511,7 @@
   // The hands on the ledge (third-person body), or null.
   function hands(){const s=state;if(!s)return null;
    if(s.kind==='bar'){const g=gripOf(s.id);if(!g)return null;const a=V(g.a),ab=V(g.b).sub(a),pt=a.clone().addScaledVector(ab,s.u),d=ab.normalize().multiplyScalar(.19);return [pt.clone().add(d),pt.clone().sub(d)];}
+   if(s.kind==='zip'){const g=gripOf(s.id);if(!g)return null;const a=V(g.a),ab=V(g.b).sub(a),pt=a.clone().addScaledVector(ab,s.u),d=ab.normalize().multiplyScalar(.12);return [pt.clone().add(d),pt.clone().sub(d)];}
    if(s.kind==='pipe'){const g=gripOf(s.id);if(!g)return null;return [new T.Vector3(g.x,s.y+EYE+.35,g.z),new T.Vector3(g.x,s.y+EYE-.05,g.z)];}
    if(s.kind==='rope'){const g=gripOf(s.id);if(!g)return null;const q=Math.min(1.3,Math.hypot(s.qx,s.qz)),k=x=>new T.Vector3(g.x+x*Math.sin(s.qx),g.top-x*Math.cos(q),g.z+x*Math.sin(s.qz));return [k(s.s-.05),k(s.s+.22)];}
    if(s.kind==='wallclimb')return climbHands(s);
@@ -500,7 +519,7 @@
 
   function captureState(){refresh();return codec().encode({version:1,sig,state,cool,crouchAt,clock,lean,fov,lift,stats,lastUpdateTick,mom,chain,bonus,dropAt,faith});}
   function validateState(value){refresh();const s=codec().decode(value);
-   if(s.version!==1||s.sig!==sig||!['crouchAt','clock','lean','fov','lift'].every(k=>Number.isFinite(s[k]))||!s.cool||!Number.isFinite(s.cool.wallrun)||!Number.isFinite(s.cool.grab)||s.state&&!['hang','climb','warp','scramble','wallrun','bar','pipe','rope','wallclimb'].includes(s.state.kind))throw Error('Incompatible parkour snapshot.');
+   if(s.version!==1||s.sig!==sig||!['crouchAt','clock','lean','fov','lift'].every(k=>Number.isFinite(s[k]))||!s.cool||!Number.isFinite(s.cool.wallrun)||!Number.isFinite(s.cool.grab)||s.state&&!['hang','climb','warp','scramble','wallrun','bar','pipe','rope','wallclimb','zip'].includes(s.state.kind))throw Error('Incompatible parkour snapshot.');
    if(s.lastUpdateTick!==null&&(!Number.isSafeInteger(s.lastUpdateTick)||s.lastUpdateTick<0)||s.clock<0||!s.stats||['wallruns','scrambles','grabs','climbs','hangs','leaps','drops','rolls','hard'].some(k=>!Number.isSafeInteger(s.stats[k])||s.stats[k]<0))throw Error('Invalid parkour counters.');
    if(s.mom!==undefined&&(!Number.isFinite(s.mom)||s.mom<0||s.mom>1)||s.chain!==undefined&&(!Number.isSafeInteger(s.chain)||s.chain<0||s.chain>CHAIN_MAX)||s.bonus!==undefined&&(!Number.isFinite(s.bonus)||s.bonus<0||s.bonus>1)||s.cool.walljump!==undefined&&(!Number.isFinite(s.cool.walljump)||s.cool.walljump<0)||s.stats.walljumps!==undefined&&(!Number.isSafeInteger(s.stats.walljumps)||s.stats.walljumps<0))throw Error('Invalid parkour momentum snapshot.');
    if(s.cool.grip!==undefined&&(!Number.isFinite(s.cool.grip)||s.cool.grip<0)||s.stats.grips!==undefined&&(!Number.isSafeInteger(s.stats.grips)||s.stats.grips<0))throw Error('Invalid grip counters.');
@@ -519,6 +538,7 @@
     if(v.kind==='warp'&&v.action!==undefined&&!['leap','hopLeft','hopRight','hopUp'].includes(v.action))throw Error('Invalid ledge hop presentation.');
     if(v.kind==='wallclimb'&&(!vec(v.normal)||!nums(v,['hop','hx','hy','step','up','side','moved'])||v.hop<0||v.hop>.42||typeof v.cReady!=='boolean'||v.turn!==null&&(!v.turn||!vec(v.turn.from)||!vec(v.turn.via)||!vec(v.turn.to)||!vec(v.turn.n)||!nums(v.turn,['t','side']))))throw Error('Invalid wall climb snapshot.');
     if(v.kind==='scramble'&&(!vec(v.normal)||!nums(v,['vy'])))throw Error('Invalid scramble snapshot.');
+    if(v.kind==='zip'){const g=gripOf(v.id);if(!Number.isSafeInteger(v.id)||!g||g.type!=='zip'||typeof v.cReady!=='boolean'||!nums(v,['u','sp'])||v.u<0||v.u>1||v.sp<0||v.sp>14||v.whir!==undefined&&!Number.isFinite(v.whir))throw Error('Invalid zip snapshot.');}
     if(['bar','pipe','rope'].includes(v.kind)){
      const g=gripOf(v.id);
      if(v.travelSpeed!==undefined&&(!Number.isFinite(v.travelSpeed)||v.travelSpeed<0))throw Error('Invalid grip presentation speed.');
@@ -539,12 +559,13 @@
     return {kind:'wallclimb',time:s.t,duration:0,side:0,vertical:s.side&&!s.up?0:s.up,lateral:s.up?0:sd,moving:s.moved>0,speed:clamp(s.moved/.95,.4,4),face:[s.normal.x,s.normal.z]};}
    if(!state)return dropAt!==null&&P.motion.inspect().airborne?{kind:'hangdrop',time:clock-dropAt,duration:.4}:null;
    const s=state,enter=s.kind==='pipe'&&s.groundEntry&&s.t<.7;
+   if(s.kind==='zip'){const g=gripOf(s.id),d=g?V(g.b).sub(V(g.a)).setY(0).normalize():new T.Vector3(0,0,1);return {kind:'bar',time:s.t,duration:0,side:0,zip:true,speed:s.sp,face:[-d.x,-d.z]};}
    return {kind:s.style||s.kind,time:s.t||0,duration:enter?.7:s.dur||0,side:s.side||0,normal:s.kind==='wallrun'&&s.normal?[s.normal.x,s.normal.z]:null,
     wall:s.kind==='wallrun'?wallGap(s):null,face:s.ledge&&s.kind!=='warp'?[s.ledge.normal.x,s.ledge.normal.z]:s.kind==='scramble'||s.kind==='pipe'?[s.normal?.x??s.n.x,s.normal?.z??s.n.z]:undefined,shimmy:s.kind==='hang'?wish().x:0,vertical:['pipe','rope'].includes(s.kind)?wish().z:undefined,travelSpeed:['pipe','rope'].includes(s.kind)?s.travelSpeed:undefined,
     phase:s.kind==='pipe'?(enter?'enter':'loop'):undefined,action:s.kind==='warp'?s.action||'leap':undefined,landing:s.then||null};
   }
   return {ropePose,setMomentum(v){mom=clamp(+v||0,0,1);},takeMomentumBonus(){const b=bonus;bonus=0;return b;},chain:()=>chain,captureState,restoreState,validateState,updated:tick=>tick!==null&&lastUpdateTick===tick,wallBeside,wallAhead,floorAt,supportAt,solid,ledgeAhead,bodyFits,bodySweep,raycast,update,onJump,air,land,dropToHang,hands,
-   crouchPressed(){crouchAt=clock;},active:()=>!!state,busy:()=>['climb','warp','scramble'].includes(state?.kind),kind:()=>state?.kind||null,lean:()=>lean,fov:()=>fov,lift:()=>lift,handsFull:()=>['hang','climb','wallclimb','scramble','bar','pipe','rope'].includes(state?.kind),
+   crouchPressed(){crouchAt=clock;},active:()=>!!state,busy:()=>['climb','warp','scramble'].includes(state?.kind),kind:()=>state?.kind||null,lean:()=>lean,fov:()=>fov,lift:()=>lift,handsFull:()=>['hang','climb','wallclimb','scramble','bar','pipe','rope','zip'].includes(state?.kind),
    presentation,
    reset(){state=null;dropAt=null;faith=null;},soft:(x,z)=>!!pileAt(x,z,.35),climbHop:()=>state?.kind==='wallclimb'&&state.hop>0,faith:()=>faith,inspect:()=>({state:state?.kind||null,boxes:boxes.length,fields:fields.length,stats:{...stats}})};
  };
