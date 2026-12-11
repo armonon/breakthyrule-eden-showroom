@@ -14,8 +14,8 @@ for (const size of [2, 3]) for (const [A, B] of [['regular', 'regular'], ['legen
     while (g.state.phase !== 'over' && n < 60 * 900) {
       g.step(); n++;
       for (const e of g.events) {
-        const k = e.e + (e.e === 'whistle' ? '-' + e.why : ''); ev[k] = (ev[k] || 0) + 1;
-        if (e.e === 'shot') shot = e; if (e.e === 'block') shot = null;
+        const k = e.e + (e.e === 'whistle' ? '-' + e.why : e.e === 'pass' || e.e === 'dunk' && e.oop ? '-' + (e.k || 'oop') : ''); ev[k] = (ev[k] || 0) + 1;
+        if (e.e === 'score' && e.assist) ev['assisted'] = (ev['assisted'] || 0) + 1; if (e.e === 'shot') shot = e; if (e.e === 'block') shot = null;
         if (shot && (e.e === 'score' || e.e === 'miss')) { const m = e.e === 'score', z = shot.pts === 2 ? '2pt ' : ''; count(kind, z + shot.type, m); count(hand, z + (shot.kind === 'layup' ? 'layup ' : '') + (shot.c < .25 ? 'open' : shot.c < .55 ? 'some' : 'hard'), m); count(time, shot.tag.replace(/.*-/, shot.tag.startsWith('bit') ? 'bit ' : shot.tag.startsWith('very') ? 'very ' : ''), m); shot = null; }
       }
       g.events.length = 0; for (const p of g.players) if (!Number.isFinite(p.x + p.z + p.y + p.yaw + g.ball.x + g.ball.y + g.ball.z)) throw Error('NaN at ' + n + ' seed ' + i);

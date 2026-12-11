@@ -164,3 +164,41 @@ test('online, your own running is shown at once and matches what the server then
   let worst = 0, lag = 0, n = 0; for (let t = 30; t < 155; t++) if (guess[t] && real[t + D]) { n++; worst = Math.max(worst, Math.hypot(guess[t][0] - real[t + D][0], guess[t][1] - real[t + D][1])); lag = Math.max(lag, Math.hypot(still[t][0] - real[t + D][0], still[t][1] - real[t + D][1])); }
   assert.ok(n > 80, `${n}`); assert.ok(lag > 1, `${lag}`); assert.ok(worst < .2, `${worst.toFixed(2)} m off at worst, ${lag.toFixed(2)} m without`);
 });
+
+// ---- passing and finishing off a pass
+function pair(seed, q0, m0 = {x: -2, z: -8}) { const g = alone(seed, m0.x, m0.z), m = g.byId('me'), q = g.players.find(p => p.team === 0 && p !== m); q.act = null; q.rate.fin = .75; Object.assign(q, q0); g.state.clock = 18; m.hold = null; g.events.length = 0; return {g, m, q, go(n, each = () => {}) { const ev = []; for (let i = 0; i < n; i++) { each(i); g.step(); ev.push(...g.events.splice(0)); } return ev; }}; }
+test('sent to the ring, a mate steps away, cuts, and a lob is caught in the air and put down: an assist', () => {
+  let down = 0, offered = 0; for (let seed = 1; seed <= 12; seed++) { const {g, m, q, go} = pair(seed, {x: 3.4, z: -6.5}); g.press('me', 'cut'); let sent = false; const ev = go(260, () => { if (!sent && g.lobFor('me') === q.id) { sent = true; offered++; g.press('me', 'pass'); } });
+    assert.ok(ev.some(e => e.e === 'cut' && e.id === q.id)); const s = ev.find(e => e.e === 'score'); if (s?.kind === 'oop') { down++; assert.equal(s.assist, 'me'); assert.equal(m.stats.ast, 1); assert.equal(q.stats.dunk, 1); assert.ok(S.DUNKS.includes(s.style)); } }
+  assert.ok(offered >= 10, `${offered} offered`); assert.ok(down >= 9, `${down} of 12 put down`);
+});
+test('no lob to somebody far out, walking away, or with a man between him and the ring', () => {
+  const far = pair(3, {x: 3, z: -9}); assert.equal(far.g.lobFor('me'), null);
+  const away = pair(3, {x: 1, z: -5, vz: -3}); assert.equal(away.g.lobFor('me'), null);
+  const open = pair(3, {x: 1.5, z: -5, vz: 4}); assert.equal(open.g.lobFor('me'), open.q.id);
+  const d = open.g.players.find(p => p.team === 1); d.act = null; Object.assign(d, {x: .8, z: -3.2}); assert.equal(open.g.lobFor('me'), null);
+});
+test('holding the shot button while a pass is on its way goes straight up off the catch, with more room for the timing', () => {
+  const {g, m, q, go} = pair(5, {x: 5, z: -7}, {x: 0, z: -9}); g.press('me', 'pass'); go(2); assert.equal(g.ball.mode, 'pass'); until(g, () => g.ball.owner === q.id, 2); q.human = true; g.press(q.id, 'pass'); go(2); assert.equal(g.ball.pass?.to, 'me'); g.input('me', {shoot: true});
+  let left = false; const ev = go(60, () => { if (g.ball.mode === 'pass' && m.y > 0) left = true; }); assert.ok(!left, 'no jump before the ball is there'); const e = ev.find(e => e.e === 'gather'); assert.equal(e?.id, 'me'); assert.equal(e.type, 'catch'); assert.ok(S.TYPES.catch.win > S.TYPES.set.win);
+});
+test('a pass with a hand in the way is bounced: once on the floor, then to the hands', () => {
+  const {g, q, go} = pair(6, {x: 0, z: -4.2}, {x: 0, z: -9}); q.human = true; const d = g.players.find(p => p.team === 1); Object.assign(d, {act: null, human: true, x: .72, z: -6.6}); g.press('me', 'pass'); let low = 9; const ev = go(60, () => { if (g.ball.mode === 'pass') low = Math.min(low, g.ball.y); });
+  assert.equal(ev.find(e => e.e === 'pass').k, 'bounce'); assert.ok(low < .2); assert.ok(ev.some(e => e.e === 'catch' && e.id === q.id) || ev.some(e => e.e === 'steal'));
+});
+test('caught on the run, the feet do not stop', () => {
+  const {g, m, q, go} = pair(8, {x: 5, z: -9}, {x: -4, z: -9}); g.press('me', 'pass'); until(g, () => g.ball.owner === q.id, 2); q.human = true; Object.assign(m, {vx: 0, vz: 4}); g.input('me', {mz: 1}); go(12); g.press(q.id, 'pass'); let slow = 9; go(50, () => { slow = Math.min(slow, Math.hypot(m.vx, m.vz)); if (g.ball.owner === 'me') assert.notEqual(m.hold, 'triple'); }); assert.ok(slow > 3, `${slow}`);
+});
+test('three baskets in a row off the pass and the side is in bloom, until the others answer', () => {
+  const g = alone(2, 0, -6); g.state.flow[0] = 3; const wide = g.windowOf('me'); g.state.flow[0] = 0; assert.ok(wide > g.windowOf('me') * 1.1);
+  let bloom = 0; for (let seed = 1; seed < 9; seed++) play(bots(3, seed * 31), 900, (g, ev) => { for (const e of ev) if (e.e === 'bloom') { bloom++; assert.equal(g.state.flow[e.team], S.FLOW); } }); assert.ok(bloom > 0);
+});
+test('the snapshot carries how it is thrown and finished, and who is there for a lob', () => {
+  const {h, out, run} = host(); h.message('ann', {a: 'join'}); const g = h.room('ann').game; for (let i = 0; i < 900 && g.state.phase !== 'live'; i++) run(1 / 60); const me = g.byId(out.get('ann').find(m => m.k === 'room').you), q = g.players.find(p => p.team === me.team && p !== me);
+  for (const p of g.players) if (p.team !== me.team) p.act = {k: 'fall', t: 0, d: 99, dx: 0, dz: 0}; Object.assign(me, {x: -2, z: -8, act: null, hold: null}); g.state.cleared = true; g.ball.owner = me.id; g.ball.mode = 'drib'; q.rate.fin = .8; Object.assign(q, {x: 1.5, z: -5, vx: 0, vz: 4, act: null}); run(1 / 30); const s = out.get('ann').at(-1); assert.equal(s.y[7], q.id); assert.equal(s.s.length, 11);
+  h.message('ann', {a: 'k', k: 'pass'}); run(1 / 20); assert.equal(out.get('ann').at(-1).b[9], 'lob'); run(.7); assert.ok(out.get('ann').some(m => m.k === 's' && m.p.some(p => p[12] && p[12][0] === 'oop' && S.DUNKS.includes(p[12][7]))));
+});
+test('a person has a kinder perfect window than a bot: wide open against rookies, less against legends, never a needle', () => {
+  const win = (level, human, gap = 9) => { const g = alone(2, 0, -5.5), m = g.byId('me'), d = g.players.find(p => p.team === 1); m.form = 'level'; m.level = S.LEVELS[level]; m.human = human; if (gap < 9) { d.act = null; d.human = true; Object.assign(d, {x: 0, z: -5.5 + gap, guard: true, hands: 1}); } return g.windowOf('me'); };
+  assert.ok(win('rookie', true) > win('regular', true) && win('regular', true) > win('legend', true) && win('legend', true) > win('legend', false) * 1.4); assert.ok(win('regular', true) > .07, `${win('regular', true)}`); assert.ok(win('legend', true, .6) >= .03);
+});

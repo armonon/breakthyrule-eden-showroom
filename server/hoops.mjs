@@ -7,7 +7,7 @@
 import '../hoops-sim.js';
 const {create, CAST, STYLES, FORMS, STEP} = globalThis.HoopsSim;
 const formOf = v => typeof v === 'string' && Object.hasOwn(FORMS, v) ? v : 'level';
-const MAX_ROOMS = 8, SEND_EVERY = 2, IDLE_MS = 75e3, REST_MS = 14e3, KEYS = new Set(['pass', 'steal', 'jump', 'screen', ...globalThis.HoopsSim.MOVES]);
+const MAX_ROOMS = 8, SEND_EVERY = 2, IDLE_MS = 75e3, REST_MS = 14e3, KEYS = new Set(['pass', 'steal', 'jump', 'screen', 'cut', ...globalThis.HoopsSim.MOVES]);
 const r2 = v => Math.round(v * 100) / 100, r3 = v => Math.round(v * 1000) / 1000;
 
 export function createHoops({send, who = () => null, now = () => Date.now(), timers = true} = {}) {
@@ -56,15 +56,15 @@ export function createHoops({send, who = () => null, now = () => Date.now(), tim
   function snapshot(room) {
     const g = room.game, b = g.ball, s = g.state;
     const payload = {t: 'hoops', k: 's', g: room.games, n: s.tick,
-      s: [s.phase, r2(s.t), s.score[0], s.score[1], s.offense, s.cleared ? 1 : 0, r2(s.clock), s.handler, s.winner],
-      b: [r3(b.x), r3(b.y), r3(b.z), r2(b.vx), r2(b.vy), r2(b.vz), b.mode, b.owner, b.pass?.to || null],
+      s: [s.phase, r2(s.t), s.score[0], s.score[1], s.offense, s.cleared ? 1 : 0, r2(s.clock), s.handler, s.winner, s.flow[0], s.flow[1]],
+      b: [r3(b.x), r3(b.y), r3(b.z), r2(b.vx), r2(b.vy), r2(b.vz), b.mode, b.owner, b.pass?.to || null, b.pass?.kind || 0],
       p: g.players.map(p => { const a = p.act; return [r3(p.x), r3(p.y), r3(p.z), r3(p.yaw), r2(p.vx), r2(p.vz), p.hand, r2(p.stam), (p.guard ? 1 : 0) | (p.hold ? p.hold === 'dead' ? 4 : 2 : 0) | (p.post ? 8 : 0) | (p.set ? 16 : 0) | (p.box ? 32 : 0), r2(p.hands), p.call > 0 ? 1 : 0, p.bot.assign,
-        a ? [a.k, r3(a.t), a.d, (a.up ? 1 : 0) | (a.done ? 2 : 0), a.win ? r3(a.win) : 0, a.ideal ? r3(a.ideal) : 0, a.type || 0] : 0]; }),
+        a ? [a.k, r3(a.t), a.d, (a.up ? 1 : 0) | (a.done ? 2 : 0), a.win ? r3(a.win) : 0, a.ideal ? r3(a.ideal) : 0, a.type || 0, a.style || 0] : 0]; }),
       e: room.events};
     if (room.events.some(e => e.e === 'score' || e.e === 'over')) payload.st = g.players.map(p => p.stats);
     room.events = [];
     // To each person, how far their own inputs have got, so their page can run ahead of us by exactly the rest.
-    for (const [cid, s] of inRoom(room)) { const p = g.byId(s.id), q = p.gait || [0, 4, 4, 0]; send(cid, {...payload, y: [s.q, room.ticks - s.at, q[0] | q[3] << 1, r2(q[1]), r2(q[2]), r3(Math.max(0, p.plant)), r3(p.kick || 0)]}); }
+    for (const [cid, s] of inRoom(room)) { const p = g.byId(s.id), q = p.gait || [0, 4, 4, 0]; send(cid, {...payload, y: [s.q, room.ticks - s.at, q[0] | q[3] << 1, r2(q[1]), r2(q[2]), r3(Math.max(0, p.plant)), r3(p.kick || 0), g.lobFor(s.id) || 0]}); }
   }
   function advance(room, dt) {
     room.acc = Math.min(.25, room.acc + dt);
