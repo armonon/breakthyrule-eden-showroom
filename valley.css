@@ -78,3 +78,5 @@ noscript{position:fixed;inset:40% 0 auto;text-align:center;z-index:9}
 @media (max-width:760px){#raid.scout>div:first-child,#raid.siege>div:first-child{flex:1 0 100%}#raid.scout .turn{flex:1 0 100%;justify-content:space-between}#raid.scout>.btn{flex:1}.orders{width:100%}.orders .btn{flex:1;padding:0 6px!important}.gifts{width:100%;justify-content:space-between}.gift{width:56px}}
 
 .did{margin:10px 0 14px;padding-left:20px;display:grid;gap:4px}.daybook{max-height:34dvh;overflow:auto;margin-top:6px}
+.calling{color:var(--gold)!important}.lore{padding:9px 0 9px 12px;border-left:2px solid rgba(240,200,115,.45);margin:8px 0}.lore.try{border-color:rgba(150,190,140,.6)}.lore p{margin:0 0 3px;line-height:1.42;text-wrap:pretty}.lore small{display:block;color:var(--soft);font-size:12px;margin-top:2px}.lore .cite{font-size:12px}.ai.book{background:rgba(240,200,115,.85);color:#2a2010}
+@media(max-width:760px){.tabs{flex-wrap:wrap}.tabs .btn{padding:0 11px;font-size:13px}}

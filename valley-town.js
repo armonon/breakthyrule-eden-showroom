@@ -60,6 +60,23 @@
    m.box(w+.5,.14,w+.5,'wood',PALE,{at:[0,h,0]});rails(m,w+.35,h+.85);posts(m,w+.2,w+.2,2.1,.07,h);if(t===2){for(const s of [-1,1]){m.box(w+.4,.75,.07,'wood','#b58d62',{at:[0,h+.4,s*(w/2+.18)]});m.box(.07,.75,w+.4,'wood','#b58d62',{at:[s*(w/2+.18),h+.4,0]});}}
    m.add(new T.ConeGeometry(w*.98,1.25,4,3),'thatch',STRAW,{at:[0,h+2.6,0],turn:[0,PI/4,0],wobble:.1});ladder(m,0,b/2+.1,h,.1);m.cyl(.09,.13,.3,7,'stone','#6a5a50',{at:[w*.3,h+1,w*.45]});m.add(new T.IcosahedronGeometry(.15,0),'stone','#7a3a1a',{at:[w*.3,h+1.22,w*.45],glow:1});m.box(.04,.4,.04,'wood',DARK,{at:[-w*.35,h+1.4,w/2]});return m;};
 
+  // a place for books: first a dry room open to the front, its shelves in sight; then a stone hall with a lantern on the roof
+  S.library=t=>{const m=new Model(),INK=['#7a3a2a','#3f5a4a','#8a6a2a','#4a4a6a','#6a2f3f','#5a5140'];
+   const shelf=(x,z,w,rows,y0,turn=0)=>{const c=Math.cos(turn),s=Math.sin(turn),o=(a,b,e)=>[x+a*c+e*s,y0+b,z-a*s+e*c];for(const k of [-1,1])m.box(.08,rows*.52+.1,.36,'wood',DARK,{at:o(k*w/2,rows*.26,0),turn:[0,turn,0]});for(let r=0;r<=rows;r++)m.box(w,.06,.36,'wood',OAK,{at:o(0,r*.52,0),turn:[0,turn,0]});
+    for(let r=0;r<rows;r++){let a=-w/2+.1,k=r*5;while(a<w/2-.16){const b=.13+.05*(k*7%3),h=.3+.05*(k*5%3);if(k%9!==6)m.box(b,h,.24,'plaster',INK[k%INK.length],{at:o(a+b/2,r*.52+.03+h/2,.02),turn:[0,turn,k%11===4?.14:0]});a+=b+.02;k++;}}};
+   const lectern=(x,z)=>{m.cyl(.06,.09,.95,6,'wood',DARK,{at:[x,.67,z]});m.box(.34,.08,.34,'wood',DARK,{at:[x,.24,z]});m.box(.72,.05,.5,'wood',OAK,{at:[x,1.18,z],turn:[.42,0,0]});for(const s of [-1,1])m.box(.28,.03,.36,'plaster','#f4ead0',{at:[x+s*.145,1.24,z],turn:[.42,0,s*.09]});};
+   // the sign by the door: an open book on a board
+   const sign=(x,z)=>{m.cyl(.06,.08,2.5,6,'wood',DARK,{at:[x,1.2,z]});m.box(.95,.07,.07,'wood',DARK,{at:[x-.36,2.36,z]});for(const k of [-.7,-.14])m.box(.02,.2,.02,'wood','#2a1c12',{at:[x+k,2.24,z]});m.box(.84,.6,.06,'wood',OAK,{at:[x-.42,1.86,z]});for(const f of [-1,1])for(const k of [-1,1])m.box(.29,.36,.03,'plaster','#f6eed8',{at:[x-.42+k*.15,1.86,z+f*.045],turn:[0,0,k*.1]});};
+   const w=t===1?4.6:5.6,d=t===1?3.2:4.2,h=t===1?2.35:2.9;m.box(w+.5,.9,d+.5,'wall',ROCK,{at:[0,-.25,0]});m.box(w+.2,.06,d+.2,'wood',PALE,{at:[0,.21,0]});
+   if(t===1){m.box(w,h,.14,'plaster',LIME,{at:[0,.22+h/2,-d/2]});for(const s of [-1,1])m.box(.14,h,d*.62,'plaster',LIME,{at:[s*w/2,.22+h/2,-d*.19]});posts(m,w,d,h,.11,.2);for(const z of [-1,1])m.box(w+.3,.15,.15,'wood',OAK,{at:[0,.2+h,z*d/2]});
+    shelf(-.95,-d/2+.28,2.3,3,.28);shelf(1.42,-d/2+.28,1.5,3,.28);sign(2.75,d/2+.5);gables(m,w,d,h+.2,1.75,'wood','#b58d62');roof(m,w,d,h+.2,1.75,{colour:'#d8bb7c',over:.35});lectern(.5,.75);m.box(1.5,.1,.36,'wood',PALE,{at:[-1.2,.62,.85]});for(const s of [-1,1])m.box(.1,.4,.3,'wood',OAK,{at:[-1.2+s*.6,.4,.85]});m.box(.3,.09,.22,'plaster',INK[0],{at:[-1.5,.72,.85],turn:[0,.4,0]});
+    m.box(.05,.5,.05,'wood',DARK,{at:[1.75,h-.1,d/2-.1]});m.add(new T.IcosahedronGeometry(.13,1),'plaster','#f0a050',{at:[1.75,h-.42,d/2-.1],glow:1});return m;}
+   m.box(w,h,.3,'wall',ROCK,{at:[0,.2+h/2,-d/2+.15]});for(const s of [-1,1]){m.box(.3,h,d-.3,'wall',ROCK,{at:[s*(w/2-.15),.2+h/2,0]});m.box(w*.3,h,.3,'wall',ROCK,{at:[s*w*.35,.2+h/2,d/2-.15]});window_(m,[s*(w/2+.02),1.75,.5],s*PI/2);window_(m,[s*(w/2+.02),1.75,-.9],s*PI/2);window_(m,[s*w*.35,1.75,d/2+.03],0);}
+   m.box(w*.42,.5,.34,'wall','#c9c0b0',{at:[0,.2+h-.25,d/2-.15]});for(const s of [-1,1])m.lathe([[.26,.1],[.2,.3],[.17,h-.62],[.25,h-.42]],12,'marble','#efe6d4',{at:[s*1.12,0,d/2+.36]});for(let i=0;i<2;i++)m.box(2.8-i*.5,.14,.5,'wall','#c9c0b0',{at:[0,.03+i*.12,d/2+.95-i*.28]});
+   shelf(0,-d/2+.55,2.6,4,.28);lectern(0,.4);m.box(w*.3,h*.8,.04,'plaster','#f0a050',{at:[0,.2+h*.4,-d/2+.34],glow:.35});
+   gables(m,w,d,h+.2,2.5,'wall',ROCK);roof(m,w,d,h+.2,2.5,{colour:'#cdb072'});m.box(1.2,.9,1.2,'wood','#b58d62',{at:[0,h+3,0]});for(const s of [-1,1]){m.box(.7,.45,.05,'plaster','#4a3018',{at:[0,h+3.1,s*.61],glow:1});m.box(.05,.45,.7,'plaster','#4a3018',{at:[s*.61,h+3.1,0],glow:1});}m.add(new T.ConeGeometry(1.15,.85,4),'thatch',STRAW,{at:[0,h+3.85,0],turn:[0,PI/4,0]});
+   sign(2.5,d/2+1.2);return m;};
+
   // Six young trees. The fruit comes last, so it hangs there only when the crop is ripe.
   S.orchard=()=>{const m=new Model(),at=[[-2.6,-1.9],[0,-2.1],[2.6,-1.7],[-2.4,1.5],[.2,1.9],[2.5,1.6]];m.box(.12,.7,.12,'wood',OAK,{at:[-4,.3,3]});m.box(.12,.7,.12,'wood',OAK,{at:[4,.3,3]});
    at.forEach(([x,z],i)=>m.limb([[x,-.1,z,.16],[x+.08,.8,z+.05,.12],[x-.05+.1*(i%3),1.6,z,.08]],6,'wood','#8a7358'));at.forEach(([x,z],i)=>{const g=new T.IcosahedronGeometry(1.02+.12*(i%3),3),P=g.attributes.position;for(let k=0;k<P.count;k++){const a=P.getX(k),b=P.getY(k),c=P.getZ(k),q=1+.26*Math.sin(a*7+i)*Math.sin(b*8)*Math.sin(c*7+i*2)+.1*Math.sin(a*19+c*13+b*17);P.setXYZ(k,a*q,b*q,c*q);}g.computeVertexNormals();m.add(g,'plaster',['#5f7d2e','#547428','#6d8534'][i%3],{at:[x,2.25,z],scale:[1,.86,1]});});
@@ -95,6 +112,11 @@
   // what lies in the stock piles and on people's shoulders
   S.log=()=>new Model().cyl(.11,.13,1.7,7,'wood',PALE,{turn:[0,0,PI/2]});
   S.block=()=>new Model().box(.46,.32,.36,'marble','#b9b0a2',{wobble:.05});
+  // an open book, and the trestle where somebody tries out what a book says
+  S.openBook=()=>{const m=new Model();for(const s of [-1,1]){m.box(.27,.02,.36,'wood','#6a3524',{at:[s*.135,0,0],turn:[0,0,s*.16]});m.box(.25,.035,.33,'plaster','#f6eed8',{at:[s*.13,.03,0],turn:[0,0,s*.16]});for(let i=0;i<5;i++)m.box(.17,.006,.014,'wood','#54483a',{at:[s*.13,.053,-.11+i*.052],turn:[0,0,s*.16]});}return m;};
+  S.bench=()=>{const m=new Model();for(const x of [-.75,.75])for(const z of [-1,1])m.box(.07,.86,.07,'wood',OAK,{at:[x,.42,z*.2],turn:[z*-.2,0,0]});m.box(1.9,.07,.62,'wood',PALE,{at:[0,.86,0]});
+   const wheel=new T.TorusGeometry(.36,.035,6,22);m.add(wheel,'wood',OAK,{at:[.28,1.36,0]});for(let i=0;i<4;i++)m.box(.68,.03,.04,'wood',OAK,{at:[.28,1.36,0],turn:[0,0,i*PI/4]});for(const z of [-1,1])m.box(.06,.56,.05,'wood',DARK,{at:[.28,1.14,z*.1]});for(let i=0;i<6;i++){const a=i/6*6.283;m.add(new T.SphereGeometry(.05,7,5),'stone','#8a8a94',{at:[.28+Math.cos(a)*.36,1.36+Math.sin(a)*.36,.06]});}
+   m.box(.05,.7,.05,'wood',DARK,{at:[-.5,1.24,0]});m.box(.62,.035,.035,'wood',OAK,{at:[-.5,1.56,0],turn:[0,0,.12]});for(const s of [-1,1]){m.box(.012,.26,.012,'wood','#54483a',{at:[-.5+s*.29,1.43+s*.035,0]});m.lathe([[.03,0],[.1,.05],[.11,.08],[.08,.06]],9,'plaster','#b9744a',{at:[-.5+s*.29,1.24+s*.035,0]});}m.cyl(.02,.02,.3,6,'wood',PALE,{at:[-.05,.92,.2],turn:[PI/2,0,.6]});return m;};
   S.sack=()=>new Model().add(new T.SphereGeometry(.26,9,7),'plaster','#cdb183',{scale:[1,.95,.82],wobble:.07}).cyl(.05,.09,.12,6,'plaster','#a98a5a',{at:[0,.26,0]});
   return S;
  };

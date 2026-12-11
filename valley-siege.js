@@ -11,7 +11,7 @@
 (function(root){
  const R=root.ValleyRaid,L=root.ValleyLand,STEP=.1,SHARE=.2,HOUR=16.6,SIDES=['north','north-east','east','south-east','south','south-west','west','north-west'],ANGLE={south:0,'south-east':.785,east:1.571,'north-east':2.356,north:3.1416,'north-west':3.927,west:4.712,'south-west':5.498};
  const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),r1=n=>Math.round(n*10)/10,r3=n=>Math.round(n*1000)/1000;
- const MOST={hut:34,store:5,workshop:3,tower:9,wall:40,gate:8,trap:12,bridge:1,shrine:1,temple:1,table:2,monument:3,orchard:6};
+ const MOST={hut:34,store:5,workshop:3,tower:9,wall:40,gate:8,trap:12,bridge:1,library:1,shrine:1,temple:1,table:2,monument:3,orchard:6};
 
  function pack(sim){const S=sim.state,w=sim.works.walls;void w;return {v:1,day:sim.day(),stage:S.stage,temple:S.temple||'',stores:[S.food,S.wood,S.stone].map(n=>Math.floor(Math.max(0,n))),laws:[...S.laws],
   ring:S.ring?{pts:S.ring.pts.map(p=>[r1(p[0]),r1(p[1])]),gates:[...S.ring.gates],none:[...S.ring.none]}:null,

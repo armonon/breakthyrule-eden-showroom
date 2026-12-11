@@ -42,7 +42,7 @@
   const open=Uint8Array.from(L.grid().open),CELLS=L.N*L.N,near_=new Uint8Array(CELLS),holds=new Map(),blocked=new Uint8Array(CELLS),wear=new Uint8Array(CELLS),paved=new Uint8Array(CELLS);
   const events=[],emit=(type,data={})=>{const e={type,...data};events.push(e);raid?.rec.event(e);};
   const S={version:VERSION,seed,t:0,faith:34,cap:100,stage:0,food:34,wood:12,stone:0,nextId:1,followers:[],buildings:[],farms:[],trees:[],graves:[],mists:[],fires:[],pours:[],clouds:[],prayers:[],
-   rival:{power:12,asleep:0,known:false},weather:{kind:'clear',wet:0},last:{day:0,arrive:0,festival:0},totals:{casts:0,love:0,fear:0,saved:0,lost:0,dead:0,arrived:0},temple:null,learned:{},over:null,won:false,festival:0,testament:[],cradle:[],chronicle:[],facts:[],raid:null};let folk=null,works=null,raid=null;
+   rival:{power:12,asleep:0,known:false},weather:{kind:'clear',wet:0},last:{day:0,arrive:0,festival:0},totals:{casts:0,love:0,fear:0,saved:0,lost:0,dead:0,arrived:0},temple:null,learned:{},over:null,won:false,festival:0,testament:[],cradle:[],chronicle:[],facts:[],raid:null};let folk=null,works=null,raid=null,learning=null;
   const brains=new Map(),mind=Brain.group({near:34,far:75,budget:8});
   let focus={x:0,z:8},held=null,step=0;
   const now=()=>S.t,hour=()=>(S.t/DAY*24+6.5)%24,day=()=>Math.floor((S.t/DAY*24+6.5)/24)+1;
@@ -131,7 +131,7 @@
    else{const at=q&&works.walls.stand(q,rnd);if(at)return walk(f,...at,false);const r=(q?foot(q)||1.2:2)+(j.kind==='patrol'?2.2:1.1),a=j.kind==='deliver'||j.kind==='build'?Math.atan2(f.z-j.z,f.x-j.x)+between(-1,1):rnd()*6.28;p=[j.x+Math.cos(a)*r,j.z+Math.sin(a)*r];const c=L.index(...p);if(c<0||!open[c]||blocked[c])p=spot(j.x,j.z,r,r+2.5);}
    return walk(f,...p,j.kind==='douse');}
   const nearestTree=(x,z)=>{let best=null,bd=1e9;for(const t of S.trees){if(t.grow<.7||t.burn)continue;const d=dist(x,z,t.x,t.z)+dist(0,8,t.x,t.z)*.5;if(d<bd&&!S.followers.some(f=>f.task?.kind==='chop'&&S.trees[f.task.tree]===t)){bd=d;best=t;}}return best;};
-  const workRate=(f,k)=>(love(f)>60?1.25:1)*(fear(f)>55?.75:1)*(f.sick>0?.3:1)*(S.temple==='mercy'?1.1:1)*(.72+folk.skill(f,k||'build')*.008)*folk.weigh(f,'work')*(1+.1*works.tierOf('workshop'))*(S.tools>now()?1.12:1)*(works.law('labour')?1.22:1)*(folk.adult(f)?1:.5);
+  const workRate=(f,k)=>(love(f)>60?1.25:1)*(fear(f)>55?.75:1)*(f.sick>0?.3:1)*(S.temple==='mercy'?1.1:1)*(.72+folk.skill(f,k||'build')*.008)*folk.weigh(f,'work')*(1+.1*works.tierOf('workshop'))*(S.tools>now()?1.12:1)*(works.law('labour')?1.22:1)*(folk.adult(f)?1:.5)*(1+(learning?learning.art(k||'build'):0));
   const ACTIONS=[
    {id:'sleep',block:'sleep',need:'energy',keep:1.6,can:b=>you(b)&&b.needs.energy>12,
     start(b){const f=b.f,h=building(f.home);stow(f);const ok=h?.done?walkTo(f,h,h.yaw,3.4):walk(f,...hearthSpot(3,6));b.data.home=h?.done?h.id:0;return ok;},
@@ -188,7 +188,7 @@
     step(b,c,dt){const f=b.f;if(!arrived(f))return;if(S.festival>0){f.pose='dance';face(f,L.HEARTH.x,L.HEARTH.z);}else{const o=mine().filter(q=>q!==f&&arrived(q)&&dist(q.x,q.z,f.x,f.z)<3.5)[0];if(o)face(f,o.x,o.z);else face(f,L.HEARTH.x,L.HEARTH.z);f.pose=o?'talk':'idle';
       // talk spreads feelings a little, and sickness
       if(o&&rnd()<dt*.05){const d=(o.brain().feelings.love-b.feelings.love)*.12;b.feel('love',d);}
-      if(o&&rnd()<dt*.16){if(rnd()<.35&&folk.teach(f,o)){}else if(folk.talk(f,o)==='friendly')chatter(f,o);}}
+      if(o&&rnd()<dt*.16){if(rnd()<.35&&folk.teach(f,o)){}else if(folk.talk(f,o)==='friendly'){if(learning.list.length&&rnd()<.5)learning.pass(f,o);chatter(f,o);}}}
      b.data.t=(b.data.t||0)+dt;if(b.data.t>12)return 'done';},stop(b){b.f.pose='';}},
    {id:'stroll',base:.05,can:you,start(b){return walk(b.f,...spot(L.HEARTH.x,L.HEARTH.z,4,16));},step(b,c,dt){if(!arrived(b.f))return;b.f.pose='look';b.data.t=(b.data.t||0)+dt;if(b.data.t>5)return 'done';},stop(b){b.f.pose='';}},
    {id:'rest',need:'energy',can:b=>you(b)&&b.f.sick>0,score:()=>2.2,start(b){const h=building(b.f.home);return h?.done?walk(b.f,h.x+Math.sin(h.yaw)*4,h.z+Math.cos(h.yaw)*4):walk(b.f,...hearthSpot());},step(b){if(!arrived(b.f))return;b.f.pose='ill';if(b.f.sick<=0)return 'done';},stop(b){b.f.pose='';}},
@@ -347,8 +347,8 @@
   function hurt(f,n,how){f.health-=n;if(f.health<=0)die(f,how);}
   function drop1(f){const i=S.followers.indexOf(f);if(i<0)return false;if(held===f)held=null;stow(f);S.followers.splice(i,1);mind.remove(brains.get(f.id));const o=f.spouse&&byId(f.spouse);if(o)o.spouse=0;return true;}
   function die(f,how){const kin=[f.spouse,...(f.kids||[]),...(f.parents||[])].map(byId).filter(Boolean),pals=folk.friends(f),lived=Math.floor(folk.age(f));if(!drop1(f))return;S.totals.dead++;fact('died',f.name,'',how+':'+lived);
-   S.graves.push({x:f.x,z:f.z,name:f.name,body:f.body,tint:f.tint,t:now(),how,age:lived,trade:f.trade,life:{age:lived,trade:f.trade,parents:f.parents},mind:{traits:f.traits,skills:f.skills,memories:f.memories,bonds:f.bonds,kids:f.kids,taste:f.taste}});if(S.graves.length>24)S.graves.shift();
-   emit('die',{id:f.id,x:f.x,z:f.z,body:f.body,tint:f.tint,yaw:f.yaw,name:f.name});note(`${f.name} is dead at ${lived}: ${how}.`,'cold');
+   S.graves.push({x:f.x,z:f.z,name:f.name,body:f.body,tint:f.tint,t:now(),how,age:lived,trade:f.trade,life:{age:lived,trade:f.trade,parents:f.parents},mind:{traits:f.traits,skills:f.skills,memories:f.memories,bonds:f.bonds,kids:f.kids,taste:f.taste,knows:f.knows,calling:f.calling,pages:f.pages}});if(S.graves.length>24)S.graves.shift();
+   emit('die',{id:f.id,x:f.x,z:f.z,body:f.body,tint:f.tint,yaw:f.yaw,name:f.name});note(`${f.name} is dead at ${lived}: ${how}.`,'cold');learning.died(f);
    const yours=/struck|heaven|earth opened/.test(how);for(const o of new Set([...kin,...pals])){if(o===f)continue;const close=kin.includes(o);folk.remember(o,`${f.name} died. ${how==='old age'?'It was time, and still.':yours?'You did it.':'You could have stopped it.'}`,close?-10:-6,yours?'god':'grief');o.brain().feel('love',how==='old age'?0:yours?(close?-26:-12):close?-9:-4);o.doubt=clamp(o.doubt+(how==='old age'?3:close?16:7));delete o.bonds[f.id];}
    const calm=how==='old age';let k=0;for(const o of mine()){if(dist(o.x,o.z,f.x,f.z)>22)continue;o.brain().feel('love',calm?-1:-7);if(k++<3&&how!=='struck by lightning'&&!o.inside)o.brain().react('mourn',{for:14,power:2,x:f.x,z:f.z},ctx);}brains.delete(f.id);}
   const tough=b=>KINDS[b.kind].tough?.[(b.tier||1)-1]||[1,1.35,1.9][(b.tier||1)-1];
@@ -485,7 +485,8 @@
    if(q.kind==='council')ok=works.answer(q.ref,{choice:a?.choice,say},true);else if(say&&q.take)ok=q.take({...a,say})!==false;if(!ok)q.plain?.();return ok;}
   function refuse(id){const q=asks.get(id);if(q){asks.delete(id);q.plain?.();}}
   // two people talking: a line now and then, from what is on their minds
-  function chatter(f,o){if(now()-(S.last.chat||-99)<16||dist(f.x,f.z,focus.x,focus.z)>24)return;S.last.chat=now();const key=folk.tie(f,o)>50&&rnd()<.4?'friend':folk.tie(f,o)<-30?'grudge':folk.mood(f);
+  function chatter(f,o){if(now()-(S.last.chat||-99)<16||dist(f.x,f.z,focus.x,focus.z)>24)return;S.last.chat=now();const lesson=learning.list.length&&rnd()<.4?learning.line(f):null;if(lesson){folk.speak(f,lesson.l.t,{book:{n:lesson.n,key:lesson.key},for:8});return;}// never reworded by the AI model: it was tried, and it turned meanings round
+   const key=folk.tie(f,o)>50&&rnd()<.4?'friend':folk.tie(f,o)<-30?'grudge':folk.mood(f);
    ask('aloud',{who:f.id,to:o.name,topic:key,recall:f.memories.length?'':''},12,a=>{if(!byId(f.id))return false;folk.speak(f,a.say,{ai:true});return true;},()=>{if(byId(f.id))folk.speak(f,folk.line(key));});}
   // what somebody thinks of you, when you bend down to look at them
   function thoughts(id){const f=byId(id);if(!f)return null;if(!f.mindOf||f.mindOf.until<now()){f.mindOf={t:folk.view(f),ai:false,until:now()+DAY*.35};const m=folk.dear(f).find(q=>q.k==='god');ask('view',{who:id,recall:WONDER.find(k=>m&&Folk.WONDERS[k].test(m.t))||''},16,a=>{if(byId(id))f.mindOf={t:a.say,ai:true,until:now()+DAY*.6};return true;});}return f.mindOf;}
@@ -503,7 +504,7 @@
   function doing(f){const a=f.brain().current,j=f.task,q=j?.id?building2(j.id):null,w=q&&rec(q),name=q?KINDS[q.kind].name[(q.up?.tier||q.tier||1)-1].toLowerCase():'',of=w?.card?.by||q?.card?.by,its=of?of===f.name?'their own '+name:`${of}’s ${name}`:'the '+name,why=(q?.up?.card||q?.card)?.why;const R=(what,why='')=>({what,why});
    if(f.held)return R('in your hand');if(f.fall)return R('falling');if(f.sick>0)return R('ill');if(f.god==='quiet')return R('standing with the Quiet One');if(f.leaving)return R('walking out over the pass','too many quarrels, too little faith');if(f.drift)return R('walking to the hollow','they feel forgotten');
    if(a==='work'&&j)switch(j.kind){case 'haul':return R(`fetching ${j.res} for ${its}`,why);case 'deliver':return R(f.load?`carrying ${f.load.k==='food'?'food':f.load.k}${q?' to '+its:' to the store'}`:'putting down a load',why);case 'build':return R(`building ${its}`,why);case 'mend':return R('mending '+its);case 'tend':return R('tending a field',S.food<mine().length*2?'food is short':'');case 'harvest':return R('bringing in the harvest');case 'pick':return R('picking fruit');case 'forage':return R('looking for food','the stores are low');case 'chop':return R('cutting wood',needs().wood>0?'a building is waiting for it':'');case 'quarry':return R('cutting stone',needs().stone>0?'a building is waiting for it':'');case 'patrol':return R('keeping watch',S.attacks.length?'they remember the raid':'');case 'heal':return R('nursing '+(byId(j.who)?.name||'someone'));case 'forge':return R('making tools');case 'douse':return R('fighting the fire');}
-   return R({sleep:f.inside?'asleep':'going to bed',rest:'resting',eat:'eating',pray:'praying',chat:S.festival>0?'at the feast':'with the others',stroll:'out walking',preach:'preaching',play:'playing',council:'at the council',argue:'quarrelling',cheer:'giving thanks',cower:'cowering',flee:'running',gaze:'looking up',mourn:'mourning',lie:'lying hurt',defend:f.up?'shooting from the tower':'fighting the raiders',hide:'hiding from the raiders',rescue:'going back for a friend'}[a]||'idle');}
+   return R({sleep:f.inside?'asleep':'going to bed',rest:'resting',eat:'eating',pray:'praying',chat:S.festival>0?'at the feast':'with the others',stroll:'out walking',preach:'preaching',read:f.book?`reading “${learning.reading(f)?.title||'a book'}”`:'fetching a book',tell:'telling a whole book by the fire',listen:'listening to a book',trial:'trying out something from a book',play:'playing',council:'at the council',argue:'quarrelling',cheer:'giving thanks',cower:'cowering',flee:'running',gaze:'looking up',mourn:'mourning',lie:'lying hurt',defend:f.up?'shooting from the tower':'fighting the raiders',hide:'hiding from the raiders',rescue:'going back for a friend'}[a]||'idle');}
 
   // ------------------------------------------------------------------ the world goes on
   function farming(dt){const w=S.weather;for(const q of S.buildings)if(q.kind==='orchard'&&q.done)q.ripe=Math.min(1,(q.ripe||0)+dt/DAY*1.6);for(const q of S.farms){if(!q.done)continue;const sunny=hour()>6&&hour()<19;
@@ -543,19 +544,20 @@
    pouring(dt);mind.tick(dt,ctx);for(const f of S.followers)move(f,dt);
    for(const f of S.followers){if(f.eager>now()&&!f.brain().reacting()&&f.brain().current!=='work'&&f.duty){f.eager=0;f.brain().react('work',{for:24,power:1},ctx);}if(f.pious>now()&&!f.brain().reacting()&&f.brain().current!=='pray'){f.pious=0;f.brain().react('pray',{for:22,power:1},ctx);}if(f.newcomer&&dist(f.x,f.z,0,8)<14)f.newcomer=false;}
    farming(dt);fires(dt);bodies(dt);rival(dt);festivals(dt);daily();
-   if(step%10===0){works.tick();homes();stages();welcome();judge();if(S.stage>=4&&step%40===0)pave();}
+   if(step%10===0){works.tick();learning.tick();homes();stages();welcome();judge();if(S.stage>=4&&step%40===0)pave();}
    if(step%20===0)petitions();if(keeping&&step%10===0)tending();
   }
   // A view needs to know about changes in bulk after loading.
-  function save(){const raided=S.raid?Object.fromEntries(['food','wood','stone'].map(k=>[k,S[k]+S.raid.raiders.reduce((n,r)=>n+(r.load?.k===k?r.load.n:0),0)])):{};return JSON.stringify({...S,...raided,council:null,raid:null,s,wear:pack(wear),paved:pack(paved),followers:S.followers.map(f=>({...f,path:null,task:null,mindOf:null,held:false,fall:null,pose:'',inside:0,away:false,up:0,mind:f.brain().toJSON(),y:0})),pours:[]});}
+  function save(){const raided=S.raid?Object.fromEntries(['food','wood','stone'].map(k=>[k,S[k]+S.raid.raiders.reduce((n,r)=>n+(r.load?.k===k?r.load.n:0),0)])):{};return JSON.stringify({...S,...raided,council:null,raid:null,s,wear:pack(wear),paved:pack(paved),followers:S.followers.map(f=>({...f,path:null,task:null,mindOf:null,held:false,fall:null,pose:'',book:0,inside:0,away:false,up:0,mind:f.brain().toJSON(),y:0})),pours:[]});}
   const pack=a=>{let o='';for(let i=0;i<a.length;i++)o+=String.fromCharCode(a[i]);return btoa(o);},unpack=(str,a)=>{const o=atob(str);for(let i=0;i<a.length;i++)a[i]=o.charCodeAt(i)||0;};
   function valid(d){return d&&d.version===VERSION&&Array.isArray(d.followers)&&Array.isArray(d.buildings)&&Array.isArray(d.trees)&&Number.isFinite(d.t)&&Number.isFinite(d.faith);}
 
   const W={S,rnd,between,pick,day,hour,now,emit,note,ctx,DAY,mine,love,fear,byId,building,building2,one,beds,cap,place,remove,person,freshName,die,ask,waiting,fact,open,blocked,holds,wear,foot,cost,KINDS,PILE,walk,walkTo,move,spot,raze,tough,win,raidOver,reachable:c=>!!near_[c]};
-  if(valid(saved)){const {s:rs,wear:w,paved:p,...rest}=saved;Object.assign(S,rest);s=rs>>>0||7;unpack(w,wear);unpack(p,paved);S.followers=S.followers.slice(0,80);folk=W.folk=Folk.create(W);works=W.works=Works.create(W);raid=root.ValleyRaid.create(W);for(const a of raid.ACTIONS)BOOK.set(a.id,a);for(const f of S.followers)enlist(f);for(const f of S.followers)folk.settle(f);
+  const learn=()=>{learning=W.learning=root.ValleyLearning.create(W);for(const a of learning.ACTIONS)BOOK.set(a.id,a);};
+  if(valid(saved)){const {s:rs,wear:w,paved:p,...rest}=saved;Object.assign(S,rest);s=rs>>>0||7;unpack(w,wear);unpack(p,paved);S.followers=S.followers.slice(0,80);folk=W.folk=Folk.create(W);learn();works=W.works=Works.create(W);raid=root.ValleyRaid.create(W);for(const a of raid.ACTIONS)BOOK.set(a.id,a);for(const f of S.followers)enlist(f);for(const f of S.followers)folk.settle(f);
    // a save from before villagers had lives and buildings had tiers: what was paid for stays paid for
    for(const b of [...S.buildings,...S.farms]){b.tier??=1;if(!b.done&&b.kind!=='shrine'&&b.kind!=='temple'&&b.woodIn===undefined)b.woodIn=COST[b.kind]?.wood||0;}S.council=null;S.raid=null;survey();reblock();}
-  else{survey();folk=W.folk=Folk.create(W);works=W.works=Works.create(W);raid=root.ValleyRaid.create(W);for(const a of raid.ACTIONS)BOOK.set(a.id,a);
+  else{survey();folk=W.folk=Folk.create(W);learn();works=W.works=Works.create(W);raid=root.ValleyRaid.create(W);for(const a of raid.ACTIONS)BOOK.set(a.id,a);
    for(const [x,z,size,k] of L.trees())S.trees.push({x,z,s:size,k,grow:1,burn:0});
    const h=place('hut',-11,3);h.done=true;h.work=COST.hut.work;const q=place('farm',14,4);q.done=true;q.grow=.34;q.wet=.34;
    for(let i=0;i<4;i++){const [x,z]=spot(0,8,3,6);person(x,z,{love0:between(42,54)});}S.last.arrive=34;homes();
@@ -563,7 +565,7 @@
    note('Four people have stopped at a fire, and one of them has said your name.','big');
   }
   return {state:S,events,tick,keep,cast,pour,can,knows,grab,carry,drop,save,hour,day,mine,quiet,love,fear,devotion,threshold,avg,wear,paved,beds,needs,byId,building,one,COST,
-   folk,works,doing,thoughts,praise,reply,refuse,cap,foot,rec,costOf,short,building2,wake(v){outside=!!v;if(!v)for(const id of [...asks.keys()])refuse(id);},battle,suffer,plunder,raid:()=>raid,raidNow,raider:id=>S.raid&&raid.find(id),get minds(){return outside;},get council(){return S.council;},held:()=>held,focus:(x,z)=>{focus.x=x;focus.z=z;},consecrate,wound,person,minds:()=>mind.stats(),route:(a,b,c,d)=>L.route(a,b,c,d,cost,open),open,blocked,holds,_win:win,_leave:leave,_win:win};
+   folk,works,learning,books:l=>learning.shelf(l),doing,thoughts,praise,reply,refuse,cap,foot,rec,costOf,short,building2,wake(v){outside=!!v;if(!v)for(const id of [...asks.keys()])refuse(id);},battle,suffer,plunder,raid:()=>raid,raidNow,raider:id=>S.raid&&raid.find(id),get minds(){return outside;},get council(){return S.council;},held:()=>held,focus:(x,z)=>{focus.x=x;focus.z=z;},consecrate,wound,person,minds:()=>mind.stats(),route:(a,b,c,d)=>L.route(a,b,c,d,cost,open),open,blocked,holds,_win:win,_leave:leave,_win:win};
  }
  root.ValleySim={create,POWERS,STAGES,COST,PEOPLE,PRAYERS,NAMES,DAY,VERSION};
 })(typeof window!=='undefined'?window:globalThis);

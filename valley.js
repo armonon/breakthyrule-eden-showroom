@@ -16,11 +16,13 @@
  addEventListener('resize',resize);resize();
 
  const saved=query.has('new')?null:store.get(KEY);
- let sim=Sim.create({seed:(query.get('seed')|0)||Math.floor(Math.random()*1e6)+1,saved});
+ // the books on the shelf; without them the valley simply has none to read
+ let shelf=[];if(!query.has('nobooks'))try{const r=await fetch('/assets/valley/books/index.json',{cache:'no-cache',signal:AbortSignal.timeout(6000)});if(r.ok)shelf=(await r.json()).books||[];}catch{}
+ let sim=Sim.create({seed:(query.get('seed')|0)||Math.floor(Math.random()*1e6)+1,saved});sim.books(shelf);
  // The village lives on while the page is shut: one of its days for every hour away, a month at the most.
  const AWAY=KEY+'-at',HOUR=3600000;let away=null;
  if(saved&&!sim.state.over){const gone=(Date.now()-(+store.get(AWAY)||Date.now()))/HOUR,days=Math.min(30,query.has('away')?+query.get('away')||0:gone);
-  if(days>=.5){const S=sim.state,tally={},many=()=>({people:sim.mine().length,houses:S.buildings.filter(b=>b.done).length,fields:S.farms.filter(f=>f.done).length,dead:S.totals.dead,arrived:S.totals.arrived}),before=many(),from=sim.day(),began=performance.now();
+  if(days>=.5){const S=sim.state,tally={},many=()=>({people:sim.mine().length,houses:S.buildings.filter(b=>b.done).length,fields:S.farms.filter(f=>f.done).length,read:sim.state.books.filter(q=>q.done).length,pages:sim.state.books.reduce((s,q)=>s+q.at,0),lore:Object.values(sim.state.lore).reduce((s,l)=>s+Object.keys(l).length,0),dead:S.totals.dead,arrived:S.totals.arrived}),before=many(),from=sim.day(),began=performance.now();
    sim.keep(true);const end=S.t+days*Sim.DAY;let slice=performance.now();
    while(S.t<end&&!S.over&&performance.now()-began<25000){sim.tick(.1);for(const e of sim.events.splice(0))tally[e.type]=(tally[e.type]||0)+1;
     if(performance.now()-slice>24){$('#veil-note').textContent=`Your people went on without you. It is day ${sim.day()}.`;await new Promise(r=>setTimeout(r,0));slice=performance.now();}}
