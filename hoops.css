@@ -41,13 +41,15 @@ body.hoops-playing :is(#btr-site-header,.btr-world-tools,.world-topline,.world-c
 .hp-toast em,.hp-badges em{font:700 11px/1 var(--e-mono);font-style:normal;color:var(--gold)}
 @keyframes hp-in{from{opacity:0;transform:translateX(20px)}}
 
-.hp-meter{position:absolute;left:0;top:0;margin:-74px 0 0 0;opacity:0;transition:opacity .18s .1s;pointer-events:none;will-change:transform}
+.hp-meter{position:absolute;left:0;top:0;margin:-96px 0 0 0;width:92px;height:190px;opacity:0;transition:opacity .22s .12s;pointer-events:none;will-change:transform;filter:drop-shadow(0 2px 6px rgb(0 0 0 / .45))}.hp-meter svg{display:block;width:100%;height:100%;overflow:visible}.hp-meter path,.hp-meter circle{vector-effect:none}
+.mt-back,.mt-track,.mt-band,.mt-fill{fill:none;stroke-linecap:round}.mt-back{stroke:rgb(255 255 255 / .9);stroke-width:17}.mt-track{stroke:#14201c;stroke-width:13}.mt-band{stroke:#39c873;stroke-width:13;stroke-linecap:butt}.mt-fill{stroke:url(#hp-sap);stroke-width:8}
+.mt-petals path{fill:#ffc9d8;stroke:#8a2f4d;stroke-width:1.200}.mt-heart{fill:#ffd77a;stroke:#7a4a12;stroke-width:1.200}.mt-ring{fill:none;stroke:#b8ffd0;stroke-width:2.500;opacity:0}.mt-petals{transition:none}
+.mt-tip circle{fill:#e8742c;stroke:#3a1708;stroke-width:1.500}.mt-tip path{fill:none;stroke:#3a1708;stroke-width:1.200}
+.hp-meter.now .mt-fill{stroke:#b8ffd0}.hp-meter.now .mt-back{stroke:#b8ffd0}.hp-meter.now .mt-petals path{fill:#fff}.hp-meter.now{filter:drop-shadow(0 0 10px rgb(95 224 143 / .9))}
+.hp-meter.bloomed{animation:mt-bloom .75s both}.hp-meter.bloomed .mt-petals path{fill:#8ff0a8;stroke:#14603a}.hp-meter.bloomed .mt-flower .mt-ring{animation:mt-ring .6s ease-out both;transform-box:fill-box;transform-origin:center}.hp-meter.spent .mt-fill{stroke:#ffa48c}.hp-meter.spent{transition:opacity .25s .45s}
+@keyframes mt-bloom{0%,60%{opacity:1;filter:drop-shadow(0 0 16px rgb(95 224 143 / 1))}100%{opacity:0;filter:drop-shadow(0 0 2px rgb(95 224 143 / 0))}}@keyframes mt-ring{0%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(5)}}@media (prefers-reduced-motion:reduce){.hp-meter.bloomed .mt-flower .mt-ring{animation:none}}
 .hp-meter.on{opacity:1;transition:none}
-.hp-tube{position:relative;width:15px;height:148px;border-radius:8px;background:rgb(12 20 18 / .78);border:2px solid rgb(255 255 255 / .85);overflow:hidden}
-.hp-fill{position:absolute;inset:0;transform-origin:bottom;transform:scaleY(0);background:rgb(255 255 255 / .92);mix-blend-mode:normal}
-.hp-band{position:absolute;left:0;right:0;background:#5fe08f;z-index:2;opacity:.85}
-.hp-mark{display:none}
-.hp-verdict{position:absolute;left:var(--x,50%);top:var(--y,50%);margin:-40px 0 0 26px;opacity:0;pointer-events:none;text-shadow:0 1px 8px rgb(0 0 0 / .7);white-space:nowrap}
+.hp-verdict{position:absolute;left:var(--x,50%);top:var(--y,50%);margin:-40px 0 0 96px;opacity:0;pointer-events:none;text-shadow:0 1px 8px rgb(0 0 0 / .7);white-space:nowrap}
 .hp-verdict b{display:block;font:700 16px/1.1 var(--e-mono)}.hp-verdict span{font:13px/1.3 var(--e-sans)}
 .hp-scale{position:relative;width:112px;height:5px;margin:6px 0 5px;border-radius:3px;background:rgb(12 20 18 / .72);box-shadow:0 0 0 1px rgb(255 255 255 / .35)}.hp-scale i{position:absolute;top:0;bottom:0;border-radius:3px;background:#5fe08f}.hp-scale em{position:absolute;top:-4px;width:3px;height:13px;margin-left:-1px;border-radius:2px;background:#fff;box-shadow:0 0 3px #000}
 .hp-verdict.sweet b{color:#7ff0a8;font-size:20px}.hp-verdict.good b{color:#fff}.hp-verdict.bad b{color:#ffa48c}
@@ -111,7 +113,6 @@ body.hoops-playing :is(#btr-site-header,.btr-world-tools,.world-topline,.world-c
 .hp-keys .lob,.hp-keys .lob kbd{color:#ffc247}
 @media(max-width:700px){.hp-flow i{width:5px;height:5px}.hp-flow{gap:2px}}
 #hoops:not([data-role="ball"]) .tb small{display:none}
-.hp-meter.now .hp-fill{background:#5fe08f}.hp-meter.now .hp-tube{border-color:#b8ffd0;box-shadow:0 0 18px 4px rgb(95 224 143 / .75)}
 .hp-rat{position:absolute;right:34px;bottom:34px;width:84px;height:84px;border:2px solid rgb(255 255 255 / .5);border-radius:50%;background:rgb(18 28 25 / .45);display:none;pointer-events:none}
 #hoops[data-role="ball"]:not(.touching):not(.menu):not(.pad) .hp-rat{display:block}
 .hp-rat i{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px;border-radius:50%;background:rgb(255 255 255 / .88)}

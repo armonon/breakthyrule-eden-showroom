@@ -47,7 +47,7 @@ window.createHoops=function createHoops(host){
  const idle=()=>new Promise(r=>window.requestIdleCallback?requestIdleCallback(r,{timeout:900}):setTimeout(r,60));
  let shellJob=null,gameJob=null;
  function shell(){return shellJob??=(async()=>{await load('hoops-sim.js');await load('hoops-court.js');await idle();court=await window.createHoopsCourt(host,C);court.show(shown);host.requestDraw();return court;})().catch(e=>{shellJob=null;failed=performance.now();throw e;});}
- function play(){return gameJob??=(async()=>{await Promise.all([shell(),load('hoops-game.js')]);game=window.createHoopsGame(host,C,court);await game.ready;host.requestDraw();return game;})().catch(e=>{gameJob=null;failed=performance.now();throw e;});}
+ function play(){return gameJob??=(async()=>{await Promise.all([shell(),load('hoops-body.js'),load('hoops-game.js')]);game=window.createHoopsGame(host,C,court);await game.ready;host.requestDraw();return game;})().catch(e=>{gameJob=null;failed=performance.now();throw e;});}
  function sayPrompt(on){if(on===!!prompt?.classList.contains('on'))return;if(on&&!prompt){prompt=document.createElement('button');prompt.type='button';prompt.id='hoops-prompt';prompt.innerHTML=host.mobile?'<b>PLAY BALL</b><span>The Orchard Court</span>':'<kbd>E</kbd><b>PLAY BALL</b><span>The Orchard Court</span>';prompt.addEventListener('click',()=>open());document.body.append(prompt);}prompt?.classList.toggle('on',on);}
  window.addEventListener('keydown',e=>{if(e.code==='KeyE'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&prompt?.classList.contains('on')&&!game?.playing()&&!/INPUT|TEXTAREA|SELECT/.test(e.target?.tagName||'')){e.preventDefault();e.stopImmediatePropagation();open();}},true);
  async function open(options={}){
