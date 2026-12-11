@@ -2,12 +2,13 @@
 // the Moon Temple and its Attendant, the seven crescents, the Stone behind the skull, the Black Box, the Orchard Court)
 // and Nu Apple (the neon city past Eden: the White Order in plain white, police cars whose eyes glow on some nights,
 // the Watcher, the last tram), plus Thy Valley, whose villagers read real books.
-// In lines: {a} and {b} are the two speakers' names, {aw} and {bw} what they wear ("Core Hoodie"); A speaks first.
+// Only who they are lives here (the hover card). Nothing they say does: every spoken line comes from the Knowledge Tree
+// board (site/hero-crowd-knowledge.mjs).
 
 export const NAMES = ['Sol', 'Jude', 'Noor', 'Kai', 'Rumi', 'Cass', 'Lior', 'Ama', 'Zion', 'Ari', 'Rio', 'Sage', 'Remy',
   'Nico', 'Bo', 'Indy', 'Wren', 'Shai', 'Teo', 'Quinn', 'Ezra', 'Marlo', 'Juno', 'Kofi', 'Ines', 'Yael', 'Omar', 'Vida'];
 
-// A role and the line they answer with when someone asks who they are.
+// Passers-by: a role and a line about them for the hover card.
 export const ROLES = [
   { role: 'Gardener of Eden', bio: 'Keeps the fruit trees. Has never once eaten from the wrong one. Allegedly.' },
   { role: 'Night courier, Nu Apple', bio: 'Delivers anything across the neon blocks before the police cars wake up.' },
@@ -27,42 +28,18 @@ export const ROLES = [
   { role: 'Sound system, Eden plaza', bio: 'Runs the DJ booth. Every set ends with the same bell.' },
 ];
 
-// Two people meet: they alternate lines, A first.
-export const TALKS = [
-  ['Is that the {bw}?', 'Fresh out of the Black Box. Smell the ink.', 'I need one before Nu Apple sells out.', 'Nu Apple never sells out. It just gets darker.'],
-  ['You hear the Attendant counted nine today?', 'There were only eight of us.', '…', 'Walk faster.'],
-  ['Where you headed?', 'Nu Apple. Last tram.', 'In the {bw}? Bold.', 'The White Order only wears white. They’ll never spot me.'],
-  ['Found another crescent behind the fountain.', 'That makes seven!', 'That makes six. You keep counting the moon.', 'The moon counts.'],
-  ['{b}! Saw you on the Orchard Court.', 'Crossed him so hard he left Eden.', 'He’s in Thy Valley now. Reading.', 'Good. He needed a book.'],
-  ['Police cars had their eyes on last night.', 'Glowing?', 'Glowing.', 'Then we’re dancing in Eden tonight.'],
-  ['Is the Stone really behind the skull?', 'Every skull says it isn’t.', 'That’s what a skull would say.', 'Exactly.'],
-  ['Nice {bw}.', 'Nice {aw}.', 'We match the end of the world.', 'Best dressed apocalypse.'],
-  ['Did you finish the Watcher run?', 'Eight pages. Then the lights went.', 'And then?', 'Then I bought this {bw}.'],
-  ['Who are you again?', '{b}. {brole}.', 'I’m {a}. {arole}.', 'Then we’re practically family.'],
-  ['The villagers in the Valley are reading again.', 'What this time?', 'A book on building walls.', 'Uh oh. Raid season.'],
-  ['Heard the preacher’s right again.', 'About what?', 'The end being near.', 'Near what though?'],
-  ['Where’d you get the key to the Black Box?', 'Found it in Eden. Under a pear.', 'Pears don’t grow in Eden.', 'Then whose key is it?'],
-  ['Pray for me, I’m going to Nu Apple.', 'In the {aw}? You’ll be fine.', 'It’s not me I’m worried about.', 'Then pray for Nu Apple.'],
-  ['You look like you’ve seen the Watcher.', 'I’ve seen worse. I’ve seen the size chart.', 'It runs true to size.', 'That’s what scared me.'],
-  ['Choir practice tonight?', 'St. Neon’s, half a roof.', 'Half a roof?', 'Full faith.'],
-  ['Saw someone in all white by the tram.', 'White Order?', 'Or just someone who likes white.', 'In Nu Apple? Nobody just likes white.'],
-  ['Can I tell you a secret?', 'Is it about the pigeons?', 'How did you know?', 'The pigeons told me.'],
-];
-
-// Said to the camera when someone stops and turns to the viewer.
-export const ASIDES = [
-  'Wear it like you mean it.', 'You lost? Eden’s that way.', 'The Attendant says hi. He counted you.',
-  'Nu Apple tonight. Don’t wait up.', 'Seven crescents. Go.', 'Break thy rule. Gently.', 'This {aw}? Black Box fresh.',
-  'Blessed and dressed.', 'Don’t look at the Watcher. Look at the fit.', 'Last tram leaves at midnight.',
-  'Found a key. Not telling where.', 'Sunday service. Bring a friend.', 'You can click me, you know.',
-];
-
-// Shouted while running past.
-export const SHOUTS = ['Last tram!', 'Watcher’s behind me!', 'Police eyes are on!', 'Black Box is open!', 'Choir’s starting!',
-  'They dropped new crewnecks!', 'Raid in the Valley!', 'Pickup game, Orchard Court!'];
-
-export function fill(line, a, b) {
-  const w = x => x ? x.entry.name.replace(/\s*\(.*?\)\s*/g, '') : '';
-  return line.replace(/\{a\}/g, a?.name || '').replace(/\{b\}/g, b?.name || '').replace(/\{aw\}/g, w(a)).replace(/\{bw\}/g, w(b))
-    .replace(/\{arole\}/g, a?.role || '').replace(/\{brole\}/g, b?.role || '');
-}
+// Villagers of Thy Valley (the game's build-and-raid village, whose villagers read real books): they carry, build and read.
+export const VALLEY = {
+  reader: [{ role: 'Thy Valley reader', bio: 'Carries a crate everywhere so there is always somewhere to sit and read.' },
+    { role: 'Valley librarian', bio: 'Reads one book a night and tells the village in the morning.' }],
+  builder: [{ role: 'Thy Valley builder', bio: 'Builds crates, walls and the odd tower. Mostly crates.' },
+    { role: 'Valley carpenter', bio: 'Three nails per board. Never two, never four.' }],
+  carrier: [{ role: 'Thy Valley carrier', bio: 'Moves the village one crate at a time.' },
+    { role: 'Valley quartermaster', bio: 'Knows what is in every crate. Will not say.' }],
+};
+// The Beyond Eden arena: fighters with pistols, and the zombies they hold back.
+export const ARENA = [{ role: 'Arena fighter, Beyond Eden', bio: 'Twelve rounds in the WITNESS and a hoodie that has seen things.' },
+  { role: 'Arena regular', bio: 'Clears the zombie yard every night, then goes shopping.' },
+  { role: 'Horde breaker', bio: 'Has never lost a round to the risen. Has lost two hoodies.' }];
+export const ZOMBIE = [{ role: 'Risen, Beyond Eden arena', bio: 'Rose from the arena floor. Still wearing the merch.' },
+  { role: 'Zombie, horde of the yard', bio: 'Slow, hungry and somehow on trend.' }];
