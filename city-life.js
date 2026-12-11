@@ -402,7 +402,7 @@ window.createCityLife=function(T,parent,o={}){
   for(let r=0;r<rows&&gridRow<GH;r++,gridRow++){for(let gx=0;gx<GW;gx++){const i=gx+gridRow*GW,x=cx(i),z=cz(i);let v=1;
     for(const [lx,lz,hw,hd] of fp)if(Math.abs(x-lx)<hw&&Math.abs(z-lz)<hd){v=0;break;}
     if(v)for(const w of ws)if(Math.abs(x-w[0])<w[2]/2+.3&&Math.abs(z-w[1])<w[3]/2+.3){v=0;break;}
-    if(v&&props?.covers?.(x,z,.25))v=0;
+    if(v&&(props?.covers?.(x,z,.25)||window.parkourGrips?.onCart?.(x,z,.35)))v=0;
     if(v&&onRoad(x,z))v=onCrossing(x,z)?3:2;
     cells[i]=v;}}
   if(gridRow<GH)return false;

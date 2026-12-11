@@ -9,6 +9,8 @@
 //   pipe  {x, z, y0, y1, n:[nx,nz]}    vertical, standing off a face whose outward normal is n: climb W/S, jump off
 //   rope  {x, z, top, len}             hanging from (x, top, z): climb W/S, swing (W/S pump toward where you look)
 // Boxes are [x, z, w, d, top] like night-district walls (bottom at the street).
+// `hay`: carts heaped with leaves and petals under the high roofs: a fall steered into one is a soft landing (parkour.js,
+// the leap of faith). Each has open air above it and a roof 10 to 30 m up within a leap; off the roads and the doors.
 (function(root){
  // Monkey bars across the road's east verge, a high swing bar beside them.
  const east={
@@ -41,6 +43,38 @@
  const grips=sets.flatMap(s=>s.grips).map((g,i)=>Object.freeze({...g,id:i}));
  const boxes=sets.flatMap(s=>s.boxes).map(([x,z,w,d,top])=>Object.freeze({minX:x-w/2,maxX:x+w/2,minZ:z-d/2,maxZ:z+d/2,top,bottom:-1,wall:true,grip:true}));
  const beams=sets.flatMap(s=>s.beams);
+ // [x, z, turned a quarter]
+ const hay=[[-23.5,-42.5,1],[44.5,-30.5,0],[50.5,-71.5,1],[-23.5,-88.5,0],[-37.5,-30.5,0],[-35.5,-56.5,1],[-52.5,-84.5,0],[-54.5,-53.5,1],[-68.5,-67.5,0],[63.5,-56.5,0],[56.5,-61.5,0],[54.5,-86.5,0],[81.5,-45.5,1]]
+  .map(([x,z,turn])=>Object.freeze({x,z,w:turn?1.8:2.8,d:turn?2.8:1.8,top:.8,turn:!!turn}));
+ for(const h of hay)boxes.push(Object.freeze({minX:h.x-h.w/2,maxX:h.x+h.w/2,minZ:h.z-h.d/2,maxZ:h.z+h.d/2,top:h.top,bottom:-1,hay:true}));
+ const onCart=(x,z,m=0)=>hay.some(h=>Math.abs(x-h.x)<h.w/2+m&&Math.abs(z-h.z)<h.d/2+m);
+ // The carts: weathered planks on four spoked wheels, a lumpy heap, and loose leaves and petals over it (one draw call).
+ function buildCarts(T){
+  const g=new T.Group();g.name='Leaf carts';let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
+  const tex=(w,h,draw)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'));const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;return t;};
+  const plank=tex(256,256,c=>{for(let i=0;i<5;i++){c.fillStyle=['#6b4a2c','#74522f','#5f4127','#7a5835','#694829'][i];c.fillRect(0,i*51.2,256,50);for(let k=0;k<26;k++){c.strokeStyle=`rgba(${rnd()<.5?'30,18,8':'150,112,70'},${.1+rnd()*.2})`;c.beginPath();const y=i*51.2+rnd()*50;c.moveTo(0,y);c.bezierCurveTo(80,y+rnd()*6-3,170,y+rnd()*6-3,256,y);c.stroke();}c.fillStyle='#1c1109';c.fillRect(0,i*51.2+49,256,3);}});
+  const litter=tex(256,256,c=>{c.fillStyle='#39431f';c.fillRect(0,0,256,256);for(let i=0;i<1500;i++){c.fillStyle=['#5d6d2c','#7d8437','#9a8a3a','#46572a','#8d5f2c','#a8343c','#2d381b'][i%7];c.save();c.translate(rnd()*256,rnd()*256);c.rotate(rnd()*6.3);c.beginPath();c.ellipse(0,0,4+rnd()*6,1.8+rnd()*2.4,0,0,6.3);c.fill();c.restore();}});
+  const wood=new T.MeshStandardMaterial({map:plank,roughness:.9}),iron=new T.MeshStandardMaterial({color:0x2a2622,roughness:.6,metalness:.6}),heap=new T.MeshStandardMaterial({map:litter,roughness:1}),leafM=new T.MeshStandardMaterial({color:0xffffff,roughness:.85,side:T.DoubleSide});
+  for(const m of [wood,iron,heap,leafM]){m.userData.mxKind='form';m.userData.mxWash=false;}// matrix-world.js: no scanned stone over them
+  const cube=new T.BoxGeometry(1,1,1),rim=new T.TorusGeometry(.4,.035,6,24),hub=new T.CylinderGeometry(.07,.07,.14,10),leaf=new T.CircleGeometry(.075,5);leaf.scale(1.5,.7,1);
+  {const p=leaf.attributes.position;for(let i=0;i<p.count;i++)p.setZ(i,-Math.abs(p.getY(i))*.5);leaf.computeVertexNormals();}
+  const moundH=(u,v)=>{const e=Math.max(0,1-Math.pow(Math.abs(u),3.2))*Math.max(0,1-Math.pow(Math.abs(v),3.2));return .62+e*(.5+.12*Math.sin(u*5+v*3)+.09*Math.sin(v*7-u*4));};
+  const N=230,leaves=new T.InstancedMesh(leaf,leafM,N*hay.length),M=new T.Matrix4(),Q=new T.Quaternion(),E=new T.Euler(),V=new T.Vector3(),SC=new T.Vector3(),col=new T.Color();leaves.name='Cart leaves';let n=0;
+  for(const h of hay){
+   const c=new T.Group();c.position.set(h.x,0,h.z);if(h.turn)c.rotation.y=Math.PI/2;g.add(c);
+   const part=(mat,x,y,z,sx,sy,sz)=>{const m=new T.Mesh(cube,mat);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=m.receiveShadow=true;c.add(m);return m;};
+   part(wood,0,.42,0,2.7,.08,1.5);for(const s of [-1,1]){part(wood,0,.66,s*.75,2.8,.42,.06);part(wood,s*1.37,.62,0,.06,.36,1.5);for(const k of [-1.3,0,1.3])part(wood,k,.66,s*.8,.08,.56,.06);part(wood,-1.95,.5,s*.5,1.2,.07,.07);}
+   for(const wx of [-.85,.85]){part(iron,wx,.4,0,.06,.06,1.8);for(const s of [-1,1]){const r=new T.Mesh(rim,wood);r.position.set(wx,.4,s*.88);r.castShadow=true;c.add(r);const b=new T.Mesh(hub,iron);b.position.copy(r.position);b.rotation.x=Math.PI/2;c.add(b);for(let k=0;k<4;k++){const sp=part(wood,wx,.4,s*.88,.76,.045,.035);sp.rotation.z=k*Math.PI/4;}}}
+   const geo=new T.PlaneGeometry(2.66,1.44,18,10);geo.rotateX(-Math.PI/2);{const p=geo.attributes.position,uv=geo.attributes.uv;for(let i=0;i<p.count;i++){p.setY(i,moundH(p.getX(i)/1.33,p.getZ(i)/.72));uv.setXY(i,uv.getX(i)*2.4,uv.getY(i)*1.3);}geo.computeVertexNormals();}
+   const m=new T.Mesh(geo,heap);m.castShadow=m.receiveShadow=true;c.add(m);c.updateMatrixWorld(true);
+   for(let i=0;i<N;i++){let u=rnd()*2-1,v=rnd()*2-1,y;const spill=i>N-34;if(spill){const a=rnd()*6.3,r=1+rnd()*.8;u=Math.cos(a)*r*1.25;v=Math.sin(a)*r*1.9;y=.02;}else y=moundH(u,v)+.02;
+    V.set(u*1.33,y,v*.72).applyMatrix4(c.matrixWorld);E.set(-Math.PI/2+(rnd()-.5)*(spill?.3:1.3),(rnd()-.5)*(spill?.3:1.1),rnd()*6.3);Q.setFromEuler(E);const s=.75+rnd()*.8;SC.set(s,s,s);leaves.setMatrixAt(n,M.compose(V,Q,SC));
+    const k=rnd();col.set(k<.36?0x6d7d30:k<.6?0x93923c:k<.76?0xb08a35:k<.9?0xb5323f:0xe0b9ae);leaves.setColorAt(n++,col);}
+  }
+  leaves.frustumCulled=false;leaves.receiveShadow=true;leaves.raycast=()=>{};g.add(leaves);
+  root.mergeStaticMeshes?.(T,g,{skip:o=>o===leaves});
+  g.traverse(o=>{if(o.isMesh){o.updateMatrix();o.matrixAutoUpdate=false;}});return g;
+ }
 
  // Client visuals, in the old civilization's own materials (night-district.js): grained sage plaster bodies on cream
  // marble plinths and cornices with a charcoal band, fluted marble columns with capitals, carved lintels, brass bars
@@ -65,7 +99,7 @@
   const add=(geo,mat,x,y,z,sx,sy,sz,parent=group)=>{const m=new T.Mesh(geo,mat);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=m.receiveShadow=true;parent.add(m);return m;};
   const rod=(a,b,r,mat,geo=round)=>{const A=new T.Vector3(a[0],a[1],a[2]),B=new T.Vector3(b[0],b[1],b[2]),m=add(geo,mat,0,0,0,r,A.distanceTo(B),r);m.position.copy(A).add(B).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),B.sub(A).normalize());return m;};
   const lantern=(x,y,z)=>{add(cube,brass,x,y+.02,z,.2,.04,.2);add(cube,glow,x,y+.16,z,.12,.22,.12);add(cube,brass,x,y+.3,z,.22,.04,.22);add(ball,brass,x,y+.37,z,.04,.04,.04);};
-  for(const b of boxes){
+  for(const b of boxes){if(b.hay)continue;// drawn as a cart below
    const w=b.maxX-b.minX,d=b.maxZ-b.minZ,x=(b.minX+b.maxX)/2,z=(b.minZ+b.maxZ)/2,h=b.top;
    if(w<.3&&d<.3){// a fluted marble column: base, shaft, capital; tall gantry columns carry a lantern, bar posts a finial
     const r=Math.max(w,d)/2+.015;add(cube,marble,x,.08,z,r*3.4,.16,r*3.4);add(fluted,marble,x,(h-.12)/2+.08,z,r,h-.28,r);add(cube,marble,x,h-.07,z,r*3.2,.14,r*3.2);
@@ -95,9 +129,11 @@
   scene.add(group);
   // Beyond Eden (not the expedition page): the blocks take the scanned walls and their dirt instead of bare white.
   if(!document.body?.classList.contains('expedition-entry'))window.edenMatrix?.surface(T,group,{kind:'stone'});
+  // The carts keep their own wood and leaves.
+  group.add(buildCarts(T));
   const tmp=new T.Vector3(),down=new T.Vector3(0,-1,0);
   return {group,update(){const pose=getPose?.();for(const {g,m} of ropes){if(pose&&pose.id===g.id){tmp.set(pose.dx,-1,pose.dz).normalize();m.quaternion.setFromUnitVectors(down,tmp);}else if(m.quaternion.w<1)m.quaternion.identity();}},
    dispose(){scene.remove(group);geos.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());grain.dispose();}};
  }
- root.parkourGrips=Object.freeze({version:1,grips,boxes,mount});
+ root.parkourGrips=Object.freeze({version:1,grips,boxes,hay,onCart,mount});
 })(typeof window==='object'?window:globalThis);

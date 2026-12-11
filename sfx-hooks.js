@@ -73,7 +73,7 @@
   city:[['car-pass',.14],['siren',.08],['dog-bark',.08],['helicopter',.08],['vice-police-siren',.08],['vice-muscle-car',.12],['vice-motorbike',.1],['vice-car-horn',.1],['vice-car-door',.1],['vice-car-alarm',.06],['vice-boombox',.1],['vice-radio-tune',.08],['vice-payphone',.08],['vice-neon-buzz',.1],['vice-crowd-disco',.08]],
   world:[['ghost-whisper',.14],['cult-bell',.12],['demon-growl',.1],['wind-gust',.1],['vice-tv-static',.08],['vice-vhs',.09],['vice-synth-pad',.1],['vice-typewriter',.07],['vice-radio-static',.07]]
  };
- const MOVE={wallrun:['wall-run',.4],climb:['climb-grab',.4],scramble:['climb-grab',.4],hang:['climb-grab',.35],bar:['rope-swing',.3],rope:['rope-swing',.35],pipe:['ladder-step',.4],roll:['roll',.4],dive:['roll',.4],vault:['jump',.4],slide:['cloth-move',.3]};
+ const MOVE={wallrun:['wall-run',.4],climb:['climb-grab',.4],scramble:['climb-grab',.4],wallclimb:['climb-grab',.4],hang:['climb-grab',.35],bar:['rope-swing',.3],rope:['rope-swing',.35],pipe:['ladder-step',.4],roll:['roll',.4],dive:['roll',.4],vault:['jump',.4],slide:['cloth-move',.3]};
  let place=null,strip=false,nextFar=0,state='ground',airAt=0,screamed=false,beatAt=0,breathAt=0;
  function tick(){
   const S=root.breakThyRuleShowroom;if(!S||document.getElementById('loading')?.hidden!==true)return;
@@ -89,7 +89,7 @@
   // The body in motion.
   if(move&&move!==state){
    const m=MOVE[move];
-   if(m){play(m[0],{gain:m[1],cool:.5});if(['climb','scramble','vault','wallrun'].includes(move)&&Math.random()<.5)play('grunt-effort-'+voice,{gain:.3,cool:1.5});}
+   if(m){play(m[0],{gain:m[1],cool:.5});if(['climb','scramble','wallclimb','vault','wallrun'].includes(move)&&Math.random()<.5)play('grunt-effort-'+voice,{gain:.3,cool:1.5});}
    else if(move==='air'&&(state==='ground'||state==='crouch')){airAt=t;screamed=false;play('jump',{gain:.3,cool:.3});if(Math.random()<.25)play('grunt-effort-'+voice,{gain:.25,cool:2});}
    state=move;
   }

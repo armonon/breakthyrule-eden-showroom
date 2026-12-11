@@ -21,7 +21,7 @@
   const flareRules={capacity:3,magazine:2,reserve:1,reload:1.5,range:tuned('range',14,4,20),duration:tuned('duration',2,.5,6),cooldown:tuned('cooldown',1,.25,5),aimDegrees:22,assistDegrees:35,verticalDegrees:25};
   let room=null,lastTick=0,simTime=0,accumulator=0,route=[],repath=0;const budgets=new Map(),contacts=new Map(),airborne=new Map(),groundAwait=new Set();
   let simulationTick=0;
-  const inputs=controlled?root.createExpeditionInputs({T,world,layout,worldRevision,getRoom:()=>room,createActor,applyPose(id,pose){const p=room.players.find(p=>p.id===id);Object.assign(p,pose);p.checkpoint={x:p.x,y:p.y,z:p.z};p.poseRejected=false;if(['bail','hang','mantle','climb','ragdoll','vault','scramble'].includes(p.movement))p.reloadUntil=0;escape(p);},applyAction:(id,data)=>command(data,id,true)}):null;
+  const inputs=controlled?root.createExpeditionInputs({T,world,layout,worldRevision,getRoom:()=>room,createActor,applyPose(id,pose){const p=room.players.find(p=>p.id===id);Object.assign(p,pose);p.checkpoint={x:p.x,y:p.y,z:p.z};p.poseRejected=false;if(['bail','hang','mantle','climb','ragdoll','vault','scramble','wallclimb'].includes(p.movement))p.reloadUntil=0;escape(p);},applyAction:(id,data)=>command(data,id,true)}):null;
   function escape(p){if(p.status==='alive'&&room.collected.length===room.pages.length&&p.y<1.2&&Math.abs(p.x-layout.exit[0])<1.35&&p.z<layout.exit[1]+1.1){p.status='escaped';p.reloadUntil=0;room.message=p.name+' reached the ceremony.';finish();}}
   const distance=(a,b)=>Math.hypot(a.x-b.x,(a.y||0)-(b.y||0),a.z-b.z);
   // Use the accepted body stance and the same dimensions as collision. A fixed
@@ -44,7 +44,7 @@
   }
   const living=()=>room.players.filter(p=>p.status==='alive');
   const alive=()=>living().filter(p=>p.connected);
-  const movementModes=new Set(['ground','walk','air','crouch','slide','dash','dive','prone','vault','hang','climb','warp','scramble','wallrun','bail','ragdoll','mantle']);
+  const movementModes=new Set(['ground','walk','air','crouch','slide','dash','dive','prone','vault','hang','climb','warp','scramble','wallclimb','wallrun','bail','ragdoll','mantle']);
   function player(id,name,character,revision=null){return {id,characterRevision:revision,name:String(name||'Wanderer').slice(0,24),character:character||null,x:layout.spawn[0],y:0,z:layout.spawn[1],yaw:Math.PI,pitch:0,status:'alive',connected:true,ready:false,dread:0,seq:-1,flares:3,magazine:2,reserve:1,reloadUntil:0,flareReadyAt:0,flareFiredAt:null,movement:'walk',checkpoint:null};}
   // Gameplay deliberately pauses across long scheduling gaps instead of fast-
   // forwarding a capture. Expose that same simulation clock to HUDs and actions.
@@ -132,11 +132,11 @@
      // bunched or delayed by a slow connection are not refused as teleports while a sustained speed limit still holds.
      const budget=budgets.get(id)||{distance:.8,at:now-.1};const dt=Math.min(.6,Math.max(0,now-budget.at));budget.distance=Math.min(6,budget.distance+dt*12);budget.at=now;
      const d=Math.hypot(pose.x-p.x,pose.z-p.z),floor=world.supportAt(pose.x,pose.z,pose.y+.1,root.playerBodyProfile(p.character).radius),grounded=pose.y<=floor+.12;
-     const ledge=['hang','mantle','climb','scramble','wallrun'].includes(pose.movement)&&world.boxes.some(b=>pose.x>=b.minX-1.2&&pose.x<=b.maxX+1.2&&pose.z>=b.minZ-1.2&&pose.z<=b.maxZ+1.2&&b.top>=pose.y-.5&&b.top<pose.y+3.2);
+     const ledge=['hang','mantle','climb','scramble','wallclimb','wallrun'].includes(pose.movement)&&world.boxes.some(b=>pose.x>=b.minX-1.2&&pose.x<=b.maxX+1.2&&pose.z>=b.minZ-1.2&&pose.z<=b.maxZ+1.2&&b.top>=pose.y-.5&&(pose.movement==='wallclimb'||b.top<pose.y+3.2))||pose.movement==='wallclimb'&&[[1.3,0],[-1.3,0],[0,1.3],[0,-1.3]].some(([x,z])=>world.supportAt(pose.x+x,pose.z+z,Infinity,.1)>=pose.y-.5);
      const air=airborne.get(id)||{at:now,base:p.y,peak:p.y};const age=Math.max(0,now-air.at);
      const verticalOK=grounded||(!groundAwait.has(id)&&(ledge||(age<1.8&&pose.y<=air.base+Math.min(3.6,Math.max(0,12*age-9*age*age))+.7&&!(age>.9&&pose.y>p.y+.02))));
      if(d<=budget.distance&&verticalOK&&world.validPose(p,pose,Math.max(dt,.05),p.character)){p.x=pose.x;p.y=pose.y;p.z=pose.z;budget.distance-=d;p.checkpoint={x:p.x,y:p.y,z:p.z};p.poseRejected=false;
-      p.yaw=((pose.yaw%(Math.PI*2))+Math.PI*2)%(Math.PI*2);p.pitch=pose.pitch;p.movement=pose.movement;if(['bail','hang','mantle','climb','ragdoll','vault','scramble'].includes(p.movement))p.reloadUntil=0;
+      p.yaw=((pose.yaw%(Math.PI*2))+Math.PI*2)%(Math.PI*2);p.pitch=pose.pitch;p.movement=pose.movement;if(['bail','hang','mantle','climb','ragdoll','vault','scramble','wallclimb'].includes(p.movement))p.reloadUntil=0;
       if(grounded||ledge){airborne.delete(id);if(grounded)groundAwait.delete(id);}else{air.peak=Math.max(air.peak,p.y);airborne.set(id,air);}
      }else p.poseRejected=true;
      budgets.set(id,budget);
@@ -146,9 +146,9 @@
     if(id!==room.host)throw Error('Only the leader can ring the bell.');if(room.huntStarted||room.countdownUntil)throw Error('The bell has already sounded.');if(!living().every(q=>q.connected&&q.ready))throw Error('Everyone must be connected and ready.');if(distance(p,bell)>2.5||!world.sight(p,bell))throw Error('Move closer to the Moon Temple bell.');room.countdownUntil=simTime+3;room.message='The bell will sound in three seconds.';
    }else if(data.action==='interrupt'){p.reloadUntil=0;
    }else if(data.action==='reload'){
-    if(p.reloadUntil)throw Error('Already reloading.');if(p.magazine>=2||p.reserve<=0)throw Error('No reload needed.');if(['bail','hang','mantle','climb','ragdoll','vault','scramble'].includes(p.movement))throw Error('Hands are busy.');p.reloadUntil=simTime+flareRules.reload;
+    if(p.reloadUntil)throw Error('Already reloading.');if(p.magazine>=2||p.reserve<=0)throw Error('No reload needed.');if(['bail','hang','mantle','climb','ragdoll','vault','scramble','wallclimb'].includes(p.movement))throw Error('Hands are busy.');p.reloadUntil=simTime+flareRules.reload;
    }else if(data.action==='flare'){
-    if(!room.huntStarted)throw Error('Flares are reserved for the hunt.');if(p.reloadUntil)throw Error('Reloading.');if(['bail','hang','mantle','climb','ragdoll','vault','scramble'].includes(p.movement))throw Error('Hands are busy.');if(p.magazine<=0)throw Error(p.reserve?'Reload the flare launcher.':'No flares remaining.');if(now<p.flareReadyAt)throw Error('The flare launcher is cooling down.');p.magazine--;p.flares=p.magazine+p.reserve;p.flareReadyAt=now+flareRules.cooldown;p.flareFiredAt=now;
+    if(!room.huntStarted)throw Error('Flares are reserved for the hunt.');if(p.reloadUntil)throw Error('Reloading.');if(['bail','hang','mantle','climb','ragdoll','vault','scramble','wallclimb'].includes(p.movement))throw Error('Hands are busy.');if(p.magazine<=0)throw Error(p.reserve?'Reload the flare launcher.':'No flares remaining.');if(now<p.flareReadyAt)throw Error('The flare launcher is cooling down.');p.magazine--;p.flares=p.magazine+p.reserve;p.flareReadyAt=now+flareRules.cooldown;p.flareFiredAt=now;
     const w=room.watcher,dx=w.x-p.x,dz=w.z-p.z,d=distance(w,p),horizontal=Math.hypot(dx,dz),alignment=(Math.sin(p.yaw)*dx+Math.cos(p.yaw)*dz)/Math.max(.001,horizontal);
     const direct=alignment>=Math.cos(flareRules.aimDegrees*Math.PI/180),assisted=data.aimAssist===true&&alignment>=Math.cos(flareRules.assistDegrees*Math.PI/180);
     const height=['crouch','slide','prone'].includes(p.movement)?.45:1.05;

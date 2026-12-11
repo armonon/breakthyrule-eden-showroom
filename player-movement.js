@@ -278,6 +278,8 @@ function updateJump(dt){
  if(blastFlight&&!airborne&&wasAirborne){blastFlight=false;airPeak=targetPosition.y-1.75;proneT=Math.max(proneT,.85);momentum=0;h.playerBody?.anim?.('jumpLand',{fade:.06,speed:1.3});h.kick(7);sway.bump(1.6,bumpCount%2?-1:1);footsteps?.land(surfaceAt(targetPosition),1);{const feet=targetPosition.clone();feet.y-=1.72;puff(feet,10,.9);}wasAirborne=false;return;}
  if(airborne){airTime+=dt;airPeak=Math.max(airPeak,targetPosition.y-1.75);}else if(wasAirborne){
   const fell=airPeak-(targetPosition.y-1.75),res=Pk?.land(fell);airPeak=targetPosition.y-1.75;
+  // Into a leaf cart: whatever the height, a soft landing (a dip, leaves up) and back on your feet.
+  if(res?.kind==='soft'){dive=null;proneT=.3;h.kick(5);sway.bump(.8,0);const feet=targetPosition.clone();feet.y-=1.2;puff(feet,16,1.3);airTime=0;wasAirborne=false;requestDraw();return;}
   if(res?.kind==='roll'){proneT=0;rollTime=0;h.kick(4);momentum=Math.min(1,momentum+.05);/* a clean roll keeps the run going */{const feet=targetPosition.clone();feet.y-=1.72;puff(feet,8,.8);}}else if(res?.kind==='hard'){proneT=res.stun;momentum=0;h.playerBody?.anim?.('jumpLand',{fade:.06,speed:1.6});sway.bump(1.1,walkVelocity.x>=0?1:-1);{const feet=targetPosition.clone();feet.y-=1.72;puff(feet,9,.9);}}
   // A long drop that was neither rolled nor hard still lands with weight: a jolt through the view.
   else if(fell>2.2)sway.bump(Math.min(.8,fell*.18),0);footsteps?.land(surfaceAt(targetPosition),Math.min(1,airTime/.7));if(airTime>.45){const feet=targetPosition.clone();feet.y-=1.72;puff(feet,5,.7);}airTime=0;

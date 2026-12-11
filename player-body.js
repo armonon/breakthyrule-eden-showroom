@@ -115,7 +115,10 @@
     // The body turns with the view only once the head is twisted far enough, or while walking, like a real neck.
     const view=Math.atan2(forward.x,forward.z),speed=velocity?Math.hypot(velocity.x,velocity.z):0;if(yaw===null)yaw=view;
     model.motion.presentation?.({firstPerson:1-thirdView,sprint,lookYawRate:lastView===null||dt<=0?0:clamp(wrap(view-lastView)/dt,-6,6),lookPitchRate:lastPitch===null||dt<=0?0:clamp((pitch-lastPitch)/dt,-6,6),effects});lastView=view;lastPitch=pitch;
-    ({yaw,turning}=root.GardenCharacterMotion.turnBody(yaw,turning,view,speed,dt));
+    // On a wall or a ledge the body faces it, wherever you look (seen from outside; through your own eyes it goes with the view).
+    const faced=thirdView>.3&&pose?.traversal?.face;
+    if(faced){yaw+=wrap(Math.atan2(-faced[0],-faced[1])-yaw)*(1-Math.exp(-14*dt));turning=false;}
+    else ({yaw,turning}=root.GardenCharacterMotion.turnBody(yaw,turning,view,speed,dt));
     model.root.rotation.y=yaw;
     // The eyes sit ahead of the neck: looking down, the chest and toes should be below the view, not behind it.
     const back=(1-thirdView)*(.06+.22*smooth(-.25,-1.1,pitch));

@@ -114,7 +114,7 @@ function touch() { version++; }
 function guestName(connectionId) { return 'Ghost ' + connectionId.slice(0, 4).toUpperCase(); }
 // What the body is doing besides standing somewhere: height off the ground, crouched, the parkour move it is in and
 // where it looks. Relayed as-is to other visitors (looks only); everything is bounded and from a fixed list.
-const MOVES = new Set(['vault', 'dive', 'roll', 'slide', 'dash', 'hang', 'climb', 'ladderExit', 'warp', 'scramble', 'wallrun', 'bar', 'pipe', 'rope', 'hangdrop']);
+const MOVES = new Set(['vault', 'dive', 'roll', 'slide', 'dash', 'hang', 'climb', 'ladderExit', 'warp', 'scramble', 'wallclimb', 'wallrun', 'bar', 'pipe', 'rope', 'hangdrop']);
 function bodyState(pose) {
   const n = (v, lo, hi, d = 2) => Number.isFinite(v) ? +Math.max(lo, Math.min(hi, v)).toFixed(d) : 0;
   return {air: n(pose.air, 0, 200), crouch: pose.crouch ? 1 : 0, move: MOVES.has(pose.move) ? pose.move : '', moveFor: n(pose.moveFor, 0, 5), side: pose.side > 0 ? 1 : pose.side < 0 ? -1 : 0, look: n(pose.look, -1.5, 1.5)};
