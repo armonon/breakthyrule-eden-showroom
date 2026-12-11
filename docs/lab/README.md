@@ -10,7 +10,7 @@ checklist at the bottom is complete.
 The Lab now has two ways in: **Design your garment** (the builder below: a blank, your colour, our graphics) and
 **Make your garment** (`/lab#make`): start from a Form Studio block (T-shirt, hoodie, shorts, trousers, skirt, dress)
 or a blank page, reshape, draw, curve and sew pattern pieces, print archive graphics or your own art on any piece as you draft (snapping, symmetry, undo/redo, edge lengths, seam
-list with ease, darts, notches, typed measurements, production marks, a ready-to-cut check, tiled PDF / plotter PDF / DXF / SVG files, saved links, length/width/sleeve controls, fit map, autosaved drafts), put your own artwork on any piece, and watch Form's cloth solver drape
+list with ease, darts, pleats, facings, notches, typed measurements, production marks, a ready-to-cut check with the fabric to buy, tiled PDF / plotter PDF / DXF / SVG files, saved links, length/width/sleeve controls, fit map, full keyboard drafting, autosaved drafts), put your own artwork on any piece, and watch Form's cloth solver drape
 it on your Eden character's proportions, a random body, a studio fit model, or alone. **Request a quote** sends the
 pattern to the studio as a commission (no payment); staff quote it from `/lab-admin` → Commissions. Design's
 **Draft it as a pattern →** and the in-game Garment Lab's link open the current design in Make. Details:

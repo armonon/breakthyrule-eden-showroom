@@ -41,6 +41,10 @@ The Make tab and Design's **On your model** view share one fitting room (`site/l
 - **Edit character / Create your character** opens the showroom's creator (the Eden dressing chamber) over the Lab
   (`openCreator`); it saves on the device like "Wear into Eden" without an account, and the Lab rebuilds its model.
 - Switching bodies grades the pattern to the new measurements (Form's `gradeGarment`). **Garment only** hides the body.
+- **Load:** the Lab only poses its character, so it sets `window.GardenAnimURL` to `assets/anim/lab-clips.json` (the
+  idle clip alone, 21 KB, baked by `node tools/lab/bake-lab-clips.mjs`) instead of the game's 1.3 MB clip library, and
+  loads the character scripts in parallel in order (`async = false`). The pose waits for the clips, so the same character
+  measures the same on every load.
 
 ## Fitting a real character (the engine)
 
@@ -96,9 +100,13 @@ margins trimmed): chest 3 in below the neckline, back 4 in below the back neck, 
   first and exact distances only near the surface (Form's own field was ~30 mm per cell, too coarse for a forehead).
 - **Fitting outfit:** slim trousers and low sneakers (tall boots' fleece poked through trouser legs); shoes are solid
   for the cloth but never hidden.
-- **Covered surfaces:** skin and its detail overlay sink 2.5 cm under the settled garment; the fitting trousers and
-  starter top are hidden where covered under legwear and dresses (left whole under tops); covered hair and brows are hidden. The face
-  (hairline to chin, front of the head) is never touched.
+- **Covered surfaces:** skin and its detail overlay sink 2.5 cm under the settled garment (`labHide` 1); the fitting
+  trousers and starter top are cut away where covered under legwear and dresses (left whole under tops), cut half way
+  between covered and uncovered points so their large triangles never leave a hole below a hem or above a waistband;
+  covered hair and brows are hidden. On the head, covered skin whose sunk place would still be outside the cloth, and
+  covered ears (their normals run along the ear, so sinking slides them sideways), are cut out instead (`labHide` 2).
+  The face (hairline to chin, front of the head) is never hidden: where a hood's rim lies inside the face, the cloth
+  there is pushed out past it.
 - **Drawing:** seams are welded (one position and normal per stitch) so the render lift never opens a crack.
 
 `site/lab-fitcheck.mjs` measures poke-through: it renders 8 angles around plus one from above in flat colours, once as is
@@ -112,6 +120,11 @@ full-figured woman / tall slim man / heavy woman. T-shirt 3 / 14 / 0 / 0, hoodie
 3 / 0, shorts 0 on all, skirt 0 / 0 / 3 / 0, dress 25 / 1 / 8 / 0. The larger counts are a fold at the hood's front edge
 over the forehead (tall man), specks where the trousers show at a hoodie's hem edge (heavy woman) and a trouser crease
 at the waistband.
+
+Results on 2026-12-11, with ears and covered head skin cut out and the face's cloth pushed out (same four bodies):
+every garment 0 on the tall man, the full-figured woman and the heavy woman; the tall slim man hoodie 1, trousers 4,
+the rest 0. The worn pieces' half-way cut came after that run and was checked on the full-figured woman (skirt,
+T-shirt, hoodie, shorts, trousers: 0).
 
 Results on 2026-12-07, with the drape running to the pattern's own lengths and the capped settle inseam for legwear
 (same four bodies): T-shirt 0 / 0 / 0 / 0, hoodie 1 / 31 / 10 / 7, trousers 0 / 0 / 4 / 0, shorts, skirt and dress 0
@@ -144,6 +157,17 @@ hood's edge.
 - **Darts** `D`: click an edge to cut a 2 cm × 9 cm dart there (curved edges are split; a dart in a sewn edge re-sews
   the partner around it). Its legs are sewn to each other (Form allows same-piece seams), so it drapes as a real dart;
   width and depth are set or taken out in the piece panel.
+- **Pleats** `L`: click an edge where a pleat should fold. The piece is slashed from there straight across (along the
+  edge's inward normal, to whichever edge that line meets) and spread 5 cm; the two fold lines are joined at the edge
+  as a dart with no depth (its point sits on the line between its legs), so the drape folds the cloth there and lets it
+  fall free below. A pleat in a sewn edge re-sews the partner around it, as darts do. The piece panel sets each
+  pleat's depth (the spread is twice that) or takes it out (the spread closes). Files mark it with a dashed fold line,
+  a solid placement line and an arrow (SVG layer `pleats`, DXF layer 8, PDF) and notch both lines.
+- **Facings:** the piece panel lists the piece's openings (runs of unsewn edges with the same first word: neck-0…7,
+  hem, waist) and adds a facing 2–15 cm wide (5 by default): its outer edges are the opening's own edges, curves and
+  all, its inner edge an offset of them, and its ends follow the neighbouring edges (a neck facing ends along the
+  shoulders). It is sewn to the opening, has role `facing`, is labelled to be cut again in interfacing, is left out
+  of the drape (`clothOnly` in `lab-fitting.mjs`: one layer of cloth) and is never joined by Auto-sew.
 - **Notches** `N`: click an edge to add a notch, click it again to remove it. Seams get balance notches automatically
   (one at the middle, two on seams over 40 cm; doubles on back pieces).
 - **Piece tools:** Mirror copy (the other half, with its print), Flip, Duplicate (Ctrl+D), copy and paste (Ctrl+C/V),
@@ -152,11 +176,17 @@ hood's edge.
 - **Seams:** each row shows both lengths and the ease; **Match** trues up the shorter edge. Ease up to 10% of the seam
   (min 1.5 cm) reads as gathers; more is flagged.
 - **Production marks** (`M` toggles): cutting line (per-edge allowance, mitred corners, 2.5 cm hems), sewing line,
-  notches, grainline, dart drill holes and labels, from `site/lab-pattern-marks.mjs`, shared with the studio.
-- **Ready to cut:** a live check lists unsewn pieces, seam mismatches, pieces wider than 150 cm fabric and unnamed pieces.
+  notches, grainline, dart drill holes, pleat lines and labels, from `site/lab-pattern-marks.mjs`, shared with the studio.
+- **Ready to cut:** a live check lists unsewn pieces, seam mismatches, pieces wider than 150 cm fabric and unnamed pieces,
+  and says how much **fabric** to buy for a chosen width (112, 140, 150 or 160 cm): `marker()` lays every piece to cut
+  (cut count, twice for a mirrored pair) grain down the cloth, turned 0° or 180°, nesting each piece's lower outline
+  onto the tops of those already down on a 5 mm grid, and reports the length (rounded up to 5 cm) and the share of
+  cloth the pieces use. It is an estimate, as a cutting room's first marker is. The studio's Commissions view shows it
+  for 150 and 112 cm.
 - **Files:** tiled PDF for A4 or Letter (a cover with test squares, page map and cutting list; symmetric pieces printed
-  on the fold; tiles lettered A1… with trim boxes and match marks), a plotter PDF (A0 rolls), DXF (AAMA layers: 1 cut,
-  14 sew, 4 notches, 7 grain, 13 drill, 8 labels; one block per piece), 1:1 SVG with layers, and the design file
+  on the fold; tiles lettered A1… with trim boxes and match marks), a plotter PDF (A0 rolls), DXF R12 in millimetres
+  (AAMA / ASTM D6673 layers: 1 cut, 14 sew, 4 notches, 7 grain, 8 internal lines (pleats), 13 drill holes, 15 piece
+  text; one block per piece; ezdxf's `recover` and `audit` find no errors), 1:1 SVG with layers, and the design file
   (`.btr-garment.json`, opens back with Open design file).
 - **Save & copy link:** the design is stored online (`POST/PUT /api/lab/designs`, `createDesigns` in
   `server/lab/commissions.mjs`); `/lab#make=D-…` opens it on any device. The private key that allows updates stays in
@@ -168,6 +198,15 @@ hood's edge.
   (`patternRest`, `restRamp` in `btr-cloth-worker.ts`). **Fit map** colours the cloth by stretch against the pattern
   (red tight, blue eased). A progress bar shows the drape; results are cached (12, keyed by geometry, seams, fabric,
   avatar and body), so colour, artwork, undo and redo are instant. The Make tab prefetches its modules on hover.
+- **Keyboard:** every tool works without a mouse. `{` `}` step between pieces, `[` `]` between the selected piece's
+  points; Enter uses the current edge tool (Sew, Curve, Dart, Pleat, Notch) on the edge that starts at the selected
+  point (Sew: once on each edge). **Piece by size** adds a piece from typed widths at top and hem and a length.
+  Ctrl+D, Ctrl+M, Ctrl+C/V, Ctrl+S, Ctrl+Z work in the canvas. Every tool button carries `aria-keyshortcuts`.
+- **Screen readers:** the 3D view is a described application (`#make-3d-desc`): after each drape it says the garment,
+  fabric and model and how each piece fits ("Front: tight at the top (24% of it past half the cloth's stretch)").
+  The fit map and this description judge stretch against the fabric (Form's `stretchWarp` / `stretchWeft` across the
+  piece's grain): red past half the cloth's stretch, snug past a quarter, blue where it is gathered in
+  (`fitReport()` on the room). Seam colours keep white numbers at 4.5:1 or better; axe finds no violations in Make.
 - **Keys:** `?` opens the list; the first visit shows a three-step guide.
 - **Drafts** autosave in localStorage `btr-make-draft-v1`; "Restore your last design" brings one back.
 
@@ -177,9 +216,12 @@ Garment Lab (`horror-chapter.js`) offers as **DRAFT YOUR OWN PATTERN →**. The 
 same SVG, DXF and PDF files (`patternFile` in `site/lab-admin-commissions.mjs`).
 
 **Check:** `node tools/lab/make-check.cjs <base-url> [out-dir]` (Playwright; marks, typed lengths, darts, notches,
-files, drawing, Auto-sew, drape, design file, saved link, Design hand-off, page errors).
+files, drawing, keyboard drafting, Auto-sew, drape and its description, pleats, facings, fabric estimate, design file,
+saved link, Design hand-off, page errors). `node --test tools/lab/pattern-marks.test.mjs` tests the marks and files
+module on its own (cutting line, darts, pleats, notches, AAMA layers, SVG and PDF, marker, seam report).
 
-`window.btrMake` exposes `project`, `room`, `F`, `shape`, `sewClick`, `curveClick`, `dartClick`, `notchClick`, `copyPiece`,
+`window.btrMake` exposes `project`, `room`, `F`, `shape`, `sewClick`, `curveClick`, `dartClick`, `pleatClick`, `setPleat`, `removePleat`,
+`addFacing`, `openingsOf`, `addPieceBySize`, `notchClick`, `copyPiece`,
 `trueUp`, `setEdgeLength`, `autoSew`, `exportAs`, `openDesign`, `files()`, `check()`, `select(id, point)`, `undo`, `redo` for tests.
 
 ## Design: On your model
