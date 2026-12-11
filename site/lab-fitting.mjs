@@ -200,7 +200,7 @@ export function patternLengths(topo, owner) {
   topo.constraints.forEach((c, i) => { if (c.kind !== 'structural' || owner[c.a] !== owner[c.b]) return; const l = Math.hypot(M[c.a * 2] - M[c.b * 2], M[c.a * 2 + 1] - M[c.b * 2 + 1]) / 1000; if (l > 1e-5) out[i] = l; });
   return out;
 }
-export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {}, size = () => 'M', frameLift = 0, onPick = null } = {}) {
+export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {}, size = () => 'M', frameLift = 0, onPick = null, onDraped = () => {} } = {}) {
   const room = { model: savedCharacter() ? 'yours' : 'random', view: 'model', character: savedCharacter(), body: null, project: null };
   const renderer = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); renderer.setClearColor(0x000000, 0);
   window.showroomEnableKTX2?.(renderer); renderer.outputColorSpace = T.SRGBColorSpace; renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
@@ -232,21 +232,50 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
   }
   // Fit map: how much each part of the settled cloth is stretched (red) or eased/compressed (blue) against its pattern.
   let fitMap = false;
-  function strainColors() {
-    const c = st.cloth; if (!c || !st.launch) return;
-    // Strain is measured from the solver's own positions (the drawn cloth is lifted off the body, which would read as
-    // stretch) against the flat pattern itself: how much the cut cloth has to stretch or gather to sit this way.
-    const pos = st.simPositions || c.geometry.attributes.position.array, idx = c.geometry.index.array, M = st.material, n = pos.length / 3;
+  // Strain is measured from the solver's own positions (the drawn cloth is lifted off the body, which would read as
+  // stretch) against the flat pattern itself: how much the cut cloth has to stretch or gather to sit this way.
+  // Only the warp and weft links count: diagonals change length whenever cloth shears on the bias, which it does freely,
+  // so they would read a relaxed garment as tight. Stretch is judged against what the fabric gives in that direction
+  // (a jersey takes 18% lengthwise and 42% across, a denim 1–2%): per particle, the share of that allowance in use
+  // (0.5 = half of it); cloth gathered in (shorter than the pattern) reads as the negative strain itself.
+  function strainField() {
+    const c = st.cloth; if (!c || !st.launch || !st.links) return null;
+    const pos = st.simPositions || c.geometry.attributes.position.array, L = st.links, n = pos.length / 3;
     const sum = new Float32Array(n), cnt = new Float32Array(n);
-    for (let t = 0; t < idx.length; t += 3) for (const [a, b] of [[idx[t], idx[t + 1]], [idx[t + 1], idx[t + 2]], [idx[t + 2], idx[t]]]) {
-      const rest = Math.hypot(M[a * 2] - M[b * 2], M[a * 2 + 1] - M[b * 2 + 1]) / 1000; if (rest < 1e-5) continue;
-      const len = Math.hypot(pos[a * 3] - pos[b * 3], pos[a * 3 + 1] - pos[b * 3 + 1], pos[a * 3 + 2] - pos[b * 3 + 2]), strain = len / rest - 1;
-      sum[a] += strain; sum[b] += strain; cnt[a]++; cnt[b]++;
+    for (let k = 0; k < L.length; k += 4) {
+      const a = L[k], b = L[k + 1], strain = Math.hypot(pos[a * 3] - pos[b * 3], pos[a * 3 + 1] - pos[b * 3 + 1], pos[a * 3 + 2] - pos[b * 3 + 2]) / L[k + 2] - 1;
+      const v = strain > 0 ? strain / L[k + 3] : strain;
+      sum[a] += v; sum[b] += v; cnt[a]++; cnt[b]++;
     }
-    const col = new Float32Array(n * 3), cold = new T.Color(0x3b6fd6), mid = new T.Color(0xf2efe6), hot = new T.Color(0xd2232a), tmp = new T.Color();
+    for (let i = 0; i < n; i++) sum[i] = cnt[i] ? sum[i] / cnt[i] : 0;
+    return sum;
+  }
+  const TIGHT = .5, SNUG = .25, EASED = -.02;
+  /**
+   * The fit in words, per pattern piece: the share of its cloth using over half the fabric's stretch (tight), over a
+   * quarter (snug), or gathered in by over 2% (eased), and the third of the piece (top, middle, bottom of the flat
+   * pattern) where most of the strain is.
+   */
+  function fitReport() {
+    const v = strainField(); if (!v || !st.ranges) return null;
+    const M = st.material;
+    return st.ranges.map(r => {
+      let lo = Infinity, hi = -Infinity;
+      for (let i = r.offset; i < r.offset + r.count; i++) { lo = Math.min(lo, M[i * 2 + 1]); hi = Math.max(hi, M[i * 2 + 1]); }
+      let tight = 0, snug = 0, eased = 0; const band = [0, 0, 0];
+      for (let i = r.offset; i < r.offset + r.count; i++) {
+        if (v[i] > SNUG) { snug++; if (v[i] > TIGHT) tight++; band[Math.min(2, Math.floor((hi - M[i * 2 + 1]) / Math.max(1e-6, hi - lo) * 3))]++; } else if (v[i] < EASED) eased++;
+      }
+      const n = Math.max(1, r.count);
+      return { pieceId: r.pieceId, tight: tight / n, snug: snug / n, eased: eased / n, where: snug ? ['top', 'middle', 'bottom'][band.indexOf(Math.max(...band))] : null };
+    });
+  }
+  function strainColors() {
+    const c = st.cloth, v = strainField(); if (!v) return;
+    const n = v.length, col = new Float32Array(n * 3), cold = new T.Color(0x3b6fd6), mid = new T.Color(0xf2efe6), hot = new T.Color(0xd2232a), tmp = new T.Color();
     let tight = 0;
     for (let i = 0; i < n; i++) {
-      const v = cnt[i] ? sum[i] / cnt[i] : 0, k = Math.max(-1, Math.min(1, v / .04)); if (v > .02) tight++;
+      const k = v[i] > 0 ? Math.min(1, v[i] / (TIGHT * 1.4)) : Math.max(-1, v[i] / .04); if (v[i] > TIGHT) tight++;
       tmp.copy(mid).lerp(k > 0 ? hot : cold, Math.abs(k)); col.set([tmp.r, tmp.g, tmp.b], i * 3);
     }
     c.geometry.setAttribute('color', new T.BufferAttribute(col, 3));
@@ -289,11 +318,12 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
     try {
       if (room.model === 'standard') next = await cached('form:' + size(), () => formBody(size()));
       else {
-        onStatus(room.model === 'yours' ? 'Bringing in your Eden character…' : 'Building a random model…');
         const sys = await loadCharacterSystem();
         const c = room.model === 'yours' && room.character ? room.character : (randomChar ||= randomCharacter(sys.schema, sys.R));
-        const label = room.model === 'yours' ? (c.name || 'Your model') : 'Random model';
-        next = await cached(JSON.stringify(c) + (top ? ':top' : '') + (wide ? ':wide' : ''), () => realBody(c, label, top, wide));
+        const label = room.model === 'yours' ? (c.name || 'Your model') : 'Random model', key = JSON.stringify(c) + (top ? ':top' : '') + (wide ? ':wide' : '');
+        // Only say so when a body is really being built (a block change on the same body is instant).
+        if (!cache.has(key)) onStatus(room.model === 'yours' ? 'Bringing in your Eden character…' : 'Building a random model…');
+        next = await cached(key, () => realBody(c, label, top, wide));
       }
     } catch (err) {
       console.warn('Lab model:', err);
@@ -354,7 +384,20 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
       const index = []; byPiece.forEach((list, k) => { geo.addGroup(index.length, list.length, k); index.push(...list); });
       geo.setIndex(index); geo.computeVertexNormals();
       st.cloth = new T.Mesh(geo, mats); turn.add(st.cloth); frameGarment(); render();
-      st.groupPieces = topo.pieceParticleRanges.map(r => r.pieceId); st.material = topo.materialCoordinates; st.launch = topo.positions.slice(); savedMaterials = null;
+      st.groupPieces = topo.pieceParticleRanges.map(r => r.pieceId); st.ranges = topo.pieceParticleRanges.map(r => ({ ...r }));
+      // The warp and weft links inside each piece with their length on the flat pattern: what the fit map measures.
+      const patternRest = patternLengths(topo, owner), links = [];
+      // Each link's stretch allowance comes from the fabric (Form's stretchWarp / stretchWeft, %), by its direction
+      // against the piece's grain (0° = vertical, grain vector (sin a, cos a)).
+      const fab = project.fabric || {}, warp = (fab.stretchWarp ?? 2) / 100, weft = (fab.stretchWeft ?? 3) / 100, M0 = topo.materialCoordinates;
+      const grainOf = new Map(project.pieces.map(p => [p.id, (p.grainAngle || 0) * Math.PI / 180])), pieceOf = topo.pieceParticleRanges.map(r => r.pieceId);
+      topo.constraints.forEach((c, i) => {
+        if (!(patternRest[i] > 0)) return;
+        const g = grainOf.get(pieceOf[owner[c.a]]) || 0, dx = M0[c.b * 2] - M0[c.a * 2], dy = M0[c.b * 2 + 1] - M0[c.a * 2 + 1], d = Math.hypot(dx, dy) || 1;
+        const cos2 = ((dx * Math.sin(g) + dy * Math.cos(g)) / d) ** 2;
+        links.push(c.a, c.b, patternRest[i], Math.max(.01, warp * cos2 + weft * (1 - cos2)));
+      });
+      st.links = links; st.material = topo.materialCoordinates; st.launch = topo.positions.slice(); savedMaterials = null;
       // Real characters drape in three stages (tools/lab/form-fabric/btr-cloth-worker.ts): Form's dressing on its fitting
       // body built to the character's measurements, then that body morphs into the character (pins released), then rest.
       const staged = body.kind === 'real', settle = 110, morph = 140, total = staged ? settle + morph + 150 : maxFrames;
@@ -386,7 +429,7 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
         progress(null);
         if (fitMap) setTimeout(applyFitMap, 0);
         if (staged) { st.cloth.visible = true; try { maskUnderCloth(body, st.cloth, owner, wantsTop ? new T.Box3().setFromObject(st.cloth).max.z - .02 : project.kind === 'dress' ? Infinity : null); } catch (err) { console.warn('Lab skin mask:', err); } }
-        frameGarment(); onStatus('Draped. Drag to turn it.'); render();
+        frameGarment(); onStatus('Draped. Drag to turn it.'); render(); onDraped();
       };
       // The same cut on the same body drapes the same way: a settled drape is kept, so undo, redo, artwork and colour
       // changes (which do not move the cloth) show at once instead of solving again.
@@ -419,7 +462,6 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
         }
       };
       const { positions, triangles, constraints, capsules, solverProfile } = topo;
-      const patternRest = patternLengths(topo, owner);
       const copy = f => f ? { ...f, min: [...f.min], max: [...f.max], dimensions: [...f.dimensions], values: f.values.slice() } : null;
       worker.postMessage({ type: 'init', runId: String(run), positions, triangles, inverseMass: new Float32Array(topo.inverseMass), layers: new Uint16Array(topo.layers), constraints,
         config: { iterations: staged ? 12 : 8, selfCollision: false, adaptiveSubsteps: true, maxSubsteps: 4, collisionThickness: solverProfile.collisionThickness, selfCollisionRadius: solverProfile.selfCollisionRadius, dressingGuide: solverProfile.dressingGuide },
@@ -437,9 +479,11 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
     /** For fit checks (site/lab-fitcheck.mjs): the live renderer, scene, camera and cloth. */
     debug: () => ({ renderer, scene, camera, turn, cloth: st.cloth, body: room.body, solving: !!st.solver, st }),
     prepareBody, drape, render,
-    /** Fit map on or off; returns { tightShare } (share of cloth stretched over 3%) when on. */
+    /** Fit map on or off; returns { tightShare } (share of the cloth using over half the fabric's stretch) when on. */
     setFitMap(on) { fitMap = !!on; return applyFitMap(); },
     refreshFitMap() { return fitMap ? applyFitMap() : null; },
+    /** Per piece: { pieceId, tight, snug, eased, where } (shares of its cloth), from the settled drape; null before one. */
+    fitReport,
     pick,
     setView(v) { room.view = v; if (room.body) room.body.visual.visible = v === 'model'; render(); },
     setModel(kind) { room.model = kind; },

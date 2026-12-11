@@ -185,3 +185,10 @@
 .make-keys dt{font-weight:700;font-family:ui-monospace,monospace}
 .make-keys dd{margin:0}
 .stage-draft{margin-left:auto}
+/* Piece by size */
+.mk-newpiece{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end;margin:8px 0;padding:10px 12px;border:2px dashed var(--mk-line);background:rgba(0,0,0,.25)}
+.mk-newpiece[hidden]{display:none}
+.mk-newpiece label{display:grid;gap:4px;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.mk-newpiece label span{display:flex;align-items:center;gap:4px;text-transform:none}
+.mk-newpiece input{width:7.5em;padding:6px 8px;background:var(--mk-bone);color:var(--mk-ink);border:2px solid var(--mk-line)}
+.mk-newpiece input[name=name]{width:10em}

@@ -78,7 +78,8 @@ let failed = 0; const ok = (cond, label, extra = '') => { console.log(`${cond ? 
   ok(pdfText.startsWith('%PDF-1.4') && pages >= 2 && /startxref/.test(pdfText), 'tiled PDF has a cover and pattern pages', pages + ' pages');
 
   // Blank page: draw a piece, mirror copy, Auto-sew, drape.
-  await page.click('#make-bases button[data-kind=custom]'); await page.waitForTimeout(600);
+  await page.click('#make-bases button[data-kind=custom]'); await page.waitForFunction(() => btrMake.project.kind === 'custom', null, { timeout: 120000 }); await page.waitForTimeout(200);
+  await page.locator('#make-svg').scrollIntoViewIfNeeded(); await page.evaluate(() => document.getElementById('make-svg').scrollIntoView({ block: 'center' })); await page.waitForTimeout(200);
   const box = await page.locator('#make-svg').boundingBox(), cx = box.x + box.width / 2 - 120, cy = box.y + box.height / 2;
   for (const [dx, dy] of [[-80, -110], [80, -110], [80, 110], [-80, 110], [-80, -110]]) { await page.mouse.click(cx + dx, cy + dy); await page.waitForTimeout(80); }
   await page.waitForTimeout(300);
@@ -93,9 +94,30 @@ let failed = 0; const ok = (cond, label, extra = '') => { console.log(`${cond ? 
   await page.click('#make-redrape'); ok(await drapeDone(), 'the hand-drawn garment drapes');
   await page.locator('#make-3d').screenshot({ path: path.join(out, 'drawn.png') }); await page.locator('.make-pattern').screenshot({ path: path.join(out, 'pattern.png') });
 
+  // Keyboard only: a piece typed by size, mirror copy (Ctrl+M), an edge sewn with Enter, the drape described in words.
+  await page.click('#make-bases button[data-kind=custom]'); await page.waitForFunction(() => btrMake.project.kind === 'custom' && !btrMake.project.pieces.length, null, { timeout: 120000 });
+  await page.focus('#make-bysize'); await page.keyboard.press('Enter');
+  const form = { w: '48', b: '56', h: '72' };
+  for (const [name, v] of Object.entries(form)) await page.fill(`#make-newpiece input[name=${name}]`, v);
+  await page.focus('#make-newpiece input[name=h]'); await page.keyboard.press('Enter'); await page.waitForTimeout(300);
+  const typed = await page.evaluate(() => { const p = btrMake.project.pieces[0], xs = p?.points.map(q => q.x) || [], ys = p?.points.map(q => q.y) || []; return p && { name: p.name, w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys), edges: p.edgeNames.join('/') }; });
+  ok(typed?.name === 'Front' && typed.w === 560 && typed.h === 720 && /top/.test(typed.edges) && /hem/.test(typed.edges), 'Piece by size makes a piece to the typed size', JSON.stringify(typed));
+  await page.focus('#make-svg'); await page.keyboard.press('Control+M'); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => btrMake.project.pieces.length) === 2, 'Ctrl+M makes a mirror copy');
+  await page.keyboard.press('s');
+  const stepTo = async edge => { for (let i = 0; i < 8; i++) { await page.keyboard.press(']'); if (await page.evaluate(e => { const id = document.querySelector('.mk-chip[aria-pressed=true]')?.textContent, p = btrMake.project.pieces.find(x => x.name === id); return p.edgeNames[btrMake.selPoint] === e; }, edge)) return true; } return false; };
+  await page.keyboard.press('{'); await stepTo('side-left'); await page.keyboard.press('Enter');
+  await page.keyboard.press('}'); await stepTo('side-right'); await page.keyboard.press('Enter'); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => btrMake.project.seams.length) === 1 && /Sewn/.test(await status()), 'Enter sews two edges picked from the keyboard', await status());
+  await page.click('#make-autosew'); await page.waitForTimeout(300);
+  ok(await drapeDone(), 'the typed garment drapes');
+  await page.waitForFunction(() => /^.* draped on .*Fit: /.test(document.getElementById('make-3d-desc').textContent), null, { timeout: 60000 }).catch(() => {});
+  const desc = await page.textContent('#make-3d-desc');
+  ok(/draped on .*Fit: .*(Front|other side)/.test(desc), 'the drape is described in words for screen readers', desc);
+
   // Design file round trip and a saved link.
   const json = await page.evaluate(() => btrMake.F.serializeGarment(btrMake.project));
-  await page.click('#make-bases button[data-kind=skirt]'); await page.waitForTimeout(800);
+  await page.click('#make-bases button[data-kind=skirt]'); await page.waitForFunction(() => btrMake.project.kind === 'skirt', null, { timeout: 120000 }); await page.waitForTimeout(200);
   ok(await page.evaluate(j => btrMake.openDesign(j, 'Test'), json) && await page.evaluate(() => btrMake.project.pieces.length) === 2, 'a design file opens back');
   const saved = await page.evaluate(async j => { const r = await fetch('/api/lab/designs', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ project: j }) }); return { status: r.status, body: await r.json() }; }, json);
   ok(saved.status === 201, 'the design saves online', saved.body.id || saved.body.error);

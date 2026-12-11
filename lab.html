@@ -28,7 +28,7 @@
 <link rel="stylesheet" href="/site/garment-graphics-editor.css?v=2">
 <link rel="stylesheet" href="/site/brand-logo.css?v=night-2">
 <link rel="stylesheet" href="/site/lab-product.css?v=1">
-<link rel="stylesheet" href="/site/lab-make.css?v=5">
+<link rel="stylesheet" href="/site/lab-make.css?v=6">
 <link rel="stylesheet" href="/site/lab-fitting.css?v=2">
 <script type="module" src="/site/product-navigation.mjs?v=1"></script>
 </head>
@@ -184,7 +184,8 @@
       </div>
      </div>
      <p class="make-model-label" id="make-model-label"></p>
-     <div class="make-3d" id="make-3d" tabindex="0" aria-label="The draped garment. Drag or use the arrow keys to turn it."></div>
+     <div class="make-3d" id="make-3d" tabindex="0" role="application" aria-roledescription="3D fitting view" aria-label="The draped garment. Drag or use the left and right arrow keys to turn it." aria-describedby="make-3d-desc"></div>
+     <p class="visually-hidden" id="make-3d-desc">Nothing draped yet.</p>
      <div class="make-stage-tools"><button type="button" class="ghost" id="make-fitmap" aria-pressed="false" title="Show where the cloth is tight or eased">Fit map</button><button type="button" class="ghost" id="make-front">Front</button><button type="button" class="ghost" id="make-back">Back</button><button type="button" class="ghost" id="make-redrape">Drape again</button></div>
      <div class="mk-fitmap-legend" id="make-fitmap-legend" hidden><span>Eased</span><i></i><span>Tight</span></div>
      <p class="make-status" id="make-status" role="status"></p>
@@ -192,25 +193,33 @@
     <div class="make-pattern">
      <div class="make-tools" role="toolbar" aria-label="Pattern tools">
       <span class="mk-group" role="group" aria-label="Tool">
-       <button type="button" data-make-tool="select" aria-pressed="true" title="Select and reshape (V)">Select</button>
-       <button type="button" data-make-tool="draw" aria-pressed="false" title="Draw a new piece (P)">Draw</button>
-       <button type="button" data-make-tool="curve" aria-pressed="false" title="Curve an edge (C)">Curve</button>
-       <button type="button" data-make-tool="sew" aria-pressed="false" title="Sew two edges (S)">Sew</button>
-       <button type="button" data-make-tool="art" aria-pressed="false" title="Print artwork on a piece (A)">Artwork</button>
-       <button type="button" data-make-tool="dart" aria-pressed="false" title="Cut a dart into an edge (D)">Dart</button>
-       <button type="button" data-make-tool="notch" aria-pressed="false" title="Add a notch to an edge (N)">Notch</button>
+       <button type="button" data-make-tool="select" aria-keyshortcuts="V" aria-pressed="true" title="Select and reshape (V)">Select</button>
+       <button type="button" data-make-tool="draw" aria-keyshortcuts="P" aria-pressed="false" title="Draw a new piece (P)">Draw</button>
+       <button type="button" data-make-tool="curve" aria-keyshortcuts="C" aria-pressed="false" title="Curve an edge (C)">Curve</button>
+       <button type="button" data-make-tool="sew" aria-keyshortcuts="S" aria-pressed="false" title="Sew two edges (S)">Sew</button>
+       <button type="button" data-make-tool="art" aria-keyshortcuts="A" aria-pressed="false" title="Print artwork on a piece (A)">Artwork</button>
+       <button type="button" data-make-tool="dart" aria-keyshortcuts="D" aria-pressed="false" title="Cut a dart into an edge (D)">Dart</button>
+       <button type="button" data-make-tool="notch" aria-keyshortcuts="N" aria-pressed="false" title="Add a notch to an edge (N)">Notch</button>
       </span>
       <span class="mk-group" role="group" aria-label="Edit">
+       <button type="button" id="make-bysize" aria-expanded="false" aria-controls="make-newpiece" title="Add a piece by typing its size">Piece by size</button>
        <button type="button" id="make-autosew" title="Sew every matching edge">Auto-sew</button>
        <button type="button" id="make-symmetric" aria-pressed="true" title="Reshape symmetric pieces on both sides">Symmetric</button>
-       <button type="button" id="make-undo" disabled title="Undo (Ctrl+Z)">Undo</button>
-       <button type="button" id="make-redo" disabled title="Redo (Ctrl+Shift+Z)">Redo</button>
-       <button type="button" id="make-fit-view" title="Fit the pattern in view (F)">Fit view</button>
-       <button type="button" id="make-marks" aria-pressed="true" title="Show the cutting line, notches and grainlines (M)">Marks</button>
-       <button type="button" id="make-keys-open" title="Keyboard shortcuts (?)" aria-haspopup="dialog">Keys</button>
+       <button type="button" id="make-undo" disabled aria-keyshortcuts="Control+Z Meta+Z" title="Undo (Ctrl+Z)">Undo</button>
+       <button type="button" id="make-redo" disabled aria-keyshortcuts="Control+Shift+Z Control+Y Meta+Shift+Z" title="Redo (Ctrl+Shift+Z)">Redo</button>
+       <button type="button" id="make-fit-view" aria-keyshortcuts="F" title="Fit the pattern in view (F)">Fit view</button>
+       <button type="button" id="make-marks" aria-keyshortcuts="M" aria-pressed="true" title="Show the cutting line, notches and grainlines (M)">Marks</button>
+       <button type="button" id="make-keys-open" aria-keyshortcuts="Shift+?" title="Keyboard shortcuts (?)" aria-haspopup="dialog">Keys</button>
       </span>
       <label class="make-size">Size <select id="make-size"></select></label>
      </div>
+     <form class="mk-newpiece" id="make-newpiece" hidden aria-label="Add a piece by size">
+      <label>Name <input name="name" type="text" maxlength="40" placeholder="Front" autocomplete="off"></label>
+      <label>Width at the top <span><input name="w" type="number" inputmode="decimal" min="3" max="150" step="0.5" value="50" required> cm</span></label>
+      <label>Width at the hem <span><input name="b" type="number" inputmode="decimal" min="3" max="150" step="0.5" value="50" required> cm</span></label>
+      <label>Length <span><input name="h" type="number" inputmode="decimal" min="3" max="200" step="0.5" value="70" required> cm</span></label>
+      <button type="submit" class="solid">Add piece</button><button type="button" class="ghost" id="make-newpiece-cancel">Cancel</button>
+     </form>
      <div class="mk-art" id="make-art" hidden aria-label="Artwork"></div>
      <svg id="make-svg" class="make-svg" tabindex="0" role="application" aria-roledescription="pattern table" aria-label="Pattern pieces on a 10 cm grid. Choose a piece with the piece buttons below or by clicking; arrow keys move it, [ and ] step through its points, arrow keys then move the point, Delete removes it. Press ? for every shortcut." aria-describedby="make-hint"></svg>
      <p class="fine make-help" id="make-hint"></p>
@@ -257,6 +266,8 @@
      <dl>
       <dt>V P C S A D N</dt><dd>Select, Draw, Curve, Sew, Artwork, Dart, Notch</dd>
       <dt>[ and ]</dt><dd>Previous / next point of the selected piece</dd>
+      <dt>{ and }</dt><dd>Previous / next piece</dd>
+      <dt>Enter</dt><dd>With Sew, Curve, Dart or Notch: use the tool on the edge that starts at the selected point (Sew: once on each edge)</dd>
       <dt>Arrow keys</dt><dd>Move the point 1 mm (Shift 1 cm), or the piece 5 mm (Shift 5 cm), or the artwork</dd>
       <dt>Delete</dt><dd>Remove the selected point or artwork</dd>
       <dt>Ctrl+Z / Ctrl+Shift+Z</dt><dd>Undo / redo</dd>

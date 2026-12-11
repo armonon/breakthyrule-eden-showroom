@@ -185,7 +185,28 @@ const TOUCH_HINTS = {
   dart: 'Tap an edge where the dart should open. Set its width and depth in the piece panel. Tap a dart leg to take it out.',
   notch: 'Tap an edge to add a notch. Tap your notch again to remove it.'
 };
-const seamColor = i => `hsl(${(i * 47) % 360} 70% 38%)`;
+// Seam colours: hues 47° apart, each dark enough for white numbers on it (contrast 4.5:1 or more).
+const seamColor = i => {
+  const hue = (i * 47) % 360, lum = ([r, g, b]) => [r, g, b].map(c => c <= .03928 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4).reduce((s, c, k) => s + c * [.2126, .7152, .0722][k], 0);
+  const rgb = l => { const a = .7 * Math.min(l, 1 - l), f = n => { const k = (n + hue / 30) % 12; return l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)); }; return [f(0), f(8), f(4)]; };
+  let l = .38; while (l > .14 && 1.05 / (lum(rgb(l)) + .05) < 4.6) l -= .02;
+  return `hsl(${hue} 70% ${Math.round(l * 100)}%)`;
+};
+/** The settled drape in words, per piece (for the 3D view's description and the fit map's announcement). */
+function fitWords() {
+  const rep = room?.fitReport?.(); if (!rep?.length) return '';
+  const groups = new Map();
+  for (const r of rep) {
+    const name = piece(r.pieceId)?.name || 'A piece', pct = Math.round(r.tight * 100);
+    const word = r.tight >= .15 ? `tight at the ${r.where} (${pct}% of it past half the cloth's stretch)` : r.snug >= .15 ? `snug at the ${r.where}` : r.eased >= .35 ? 'loose, with cloth gathered in' : 'an easy fit';
+    groups.set(word, [...(groups.get(word) || []), name]);
+  }
+  return 'Fit: ' + [...groups].map(([w, names]) => `${names.join(', ')}: ${w}`).join('. ') + '.';
+}
+function describeFit() {
+  const d = $('make-3d-desc'); if (!d) return;
+  d.textContent = [`${project?.name || 'Your garment'} in ${project?.fabric?.name || 'cloth'}, draped on ${$('make-model-label')?.textContent || 'a model'}.`, fitWords()].filter(Boolean).join(' ');
+}
 function seamIndex(pieceId, edge) { return project.seams.findIndex(sm => (sm.a.pieceId === pieceId && sm.a.edgeIndex === edge) || (sm.b.pieceId === pieceId && sm.b.edgeIndex === edge)); }
 function onPointerDown(e) {
   clearTimeout(hold?.timer); hold = null;
@@ -448,6 +469,17 @@ function closeDrawing() {
   catch (err) { history.pop(); status(err.message, true); drawPattern(); }
 }
 
+
+/** A piece typed by size: widths at the top and hem and a length (mm), placed to the right of the others. */
+function addPieceBySize(w, b, len, name) {
+  if (![w, b, len].every(v => v >= 30 && v <= 2000)) return status('Give widths and a length between 3 cm and 2 m.', true);
+  const right = project.pieces.reduce((m, p) => Math.max(m, p.position.x + Math.max(...p.points.map(q => q.x))), -Infinity);
+  const cx = Number.isFinite(right) ? right + Math.max(w, b) / 2 + 80 : 0, cy = 0;
+  drawing = [{ x: cx - w / 2, y: cy + len / 2 }, { x: cx - b / 2, y: cy - len / 2 }, { x: cx + b / 2, y: cy - len / 2 }, { x: cx + w / 2, y: cy + len / 2 }];
+  closeDrawing();
+  if (name && selected) { const p = piece(selected); if (p) { p.name = name; changed({ drape: false }); renderPiecePanel(); } }
+  fitView();
+}
 
 // ---------------------------------------------------------------- precision, darts, notches, copies
 const cm = mm => (Math.round(mm) / 10).toFixed(1);
@@ -918,7 +950,8 @@ export async function mountMake() {
   $('make-size').replaceChildren(...SIZES.map(z => h('option', { value: z, textContent: z, selected: z === 'M' })));
   for (const [k, label] of BASES) { const b = h('button', { type: 'button', textContent: label }); b.dataset.kind = k; b.onclick = () => newProject(k); $('make-bases').append(b); }
   try { room = createFittingRoom($('make-3d'), { onStatus: status, onLabel: t => { $('make-model-label').textContent = t; }, size: () => $('make-size').value,
-    onPick: id => { selected = id; tool = 'select'; drawPattern(); renderPiecePanel(); status(`${piece(id)?.name || 'Piece'} selected on the pattern.`); } }); }
+    onPick: id => { selected = id; tool = 'select'; drawPattern(); renderPiecePanel(); status(`${piece(id)?.name || 'Piece'} selected on the pattern.`); },
+    onDraped: describeFit }); }
   catch { status('3D is unavailable on this device; the pattern still works.', true); }
   const yours = $('make-model').querySelector('[value=yours]');
   if (!room?.character) { yours.disabled = true; yours.textContent = 'Your model (create one)'; $('make-model').value = 'random'; $('make-edit-character').textContent = 'Create your character'; }
@@ -945,6 +978,9 @@ export async function mountMake() {
     const item = id ? ARTWORK_POOL.find(a => a.id === id) : file && /^image\//.test(file.type) ? { file, name: file.name } : null;
     if (item) { selected = pid; placeArt(item, p, at); }
   });
+  const newPiece = $('make-newpiece'), openNew = on => { newPiece.hidden = !on; $('make-bysize').setAttribute('aria-expanded', String(on)); if (on) newPiece.elements.w.focus(); };
+  $('make-bysize').onclick = () => openNew(newPiece.hidden); $('make-newpiece-cancel').onclick = () => { openNew(false); $('make-bysize').focus(); };
+  newPiece.onsubmit = e => { e.preventDefault(); const f = newPiece.elements; addPieceBySize(+f.w.value * 10, +f.b.value * 10, +f.h.value * 10, f.name.value.trim()); openNew(false); };
   $('make-undo').onclick = undo; $('make-redo').onclick = redo; $('make-autosew').onclick = autoSew; $('make-redrape').onclick = startDrape;
   $('make-fit-view').onclick = fitView;
   for (const b of document.querySelectorAll('[data-make-export]')) b.onclick = () => exportAs(b.dataset.makeExport);
@@ -954,7 +990,7 @@ export async function mountMake() {
   $('make-keys-open').onclick = () => $('make-keys').showModal();
   const guide = $('make-guide'); if (guide) { try { guide.hidden = localStorage.getItem('btr-make-guide') === 'done'; } catch {} guide.querySelector('[data-guide-close]').onclick = () => { guide.hidden = true; try { localStorage.setItem('btr-make-guide', 'done'); } catch {} }; }
   $('make-symmetric').onclick = () => { symmetric = !symmetric; $('make-symmetric').setAttribute('aria-pressed', String(symmetric)); };
-  $('make-fitmap').onclick = () => { fitMapOn = !fitMapOn; $('make-fitmap').setAttribute('aria-pressed', String(fitMapOn)); $('make-fitmap-legend').hidden = !fitMapOn; const r = room?.setFitMap(fitMapOn); if (r) status(`Fit map: ${Math.round(r.tightShare * 100)}% of the cloth is stretched more than 2%. Red is tight, blue is eased.`); };
+  $('make-fitmap').onclick = () => { fitMapOn = !fitMapOn; $('make-fitmap').setAttribute('aria-pressed', String(fitMapOn)); $('make-fitmap-legend').hidden = !fitMapOn; const r = room?.setFitMap(fitMapOn); if (r) status(`Fit map: red is tight (using over half the cloth's stretch, ${Math.round(r.tightShare * 100)}% of it), blue is eased. ${fitWords() || ''}`.trim()); };
   $('make-front').onclick = () => room?.turnTo('front'); $('make-back').onclick = () => room?.turnTo('back');
   const svg = $('make-svg'); svg.addEventListener('wheel', onWheel, { passive: false }); svg.addEventListener('pointerdown', onPointerDown); svg.addEventListener('pointermove', onPointerMove); svg.addEventListener('pointerup', onPointerUp); svg.addEventListener('pointercancel', onPointerUp); svg.addEventListener('dblclick', onDoubleClick);
   addEventListener('keydown', e => {
@@ -962,7 +998,6 @@ export async function mountMake() {
     const mod = e.metaKey || e.ctrlKey, k = e.key.toLowerCase();
     if (mod && k === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
     if (mod && k === 'y') { e.preventDefault(); redo(); return; }
-    if (mod) return;
     if (mod && k === 'd' && selected) { e.preventDefault(); copyPiece(piece(selected)); return; }
     if (mod && k === 'm' && selected) { e.preventDefault(); copyPiece(piece(selected), { mirror: true }); return; }
     if (mod && k === 'c' && selected && !getSelection()?.toString()) { clipboard = { piece: structuredClone(piece(selected)), graphics: structuredClone((project.graphics || []).filter(g => g.pieceId === selected)) }; status(`${piece(selected).name} copied. Ctrl+V pastes it.`); return; }
@@ -972,7 +1007,18 @@ export async function mountMake() {
     if (e.key === 'Escape') { drawing = []; pendingSew = null; if (selPoint != null) selPoint = null; else if (selGraphic) selGraphic = null; drawPattern(); renderPiecePanel(); return; }
     if (e.key === '?') { $('make-keys')?.showModal?.(); return; }
     const sp = selected && piece(selected);
-    if (sp && (e.key === '[' || e.key === ']')) { e.preventDefault(); const n = sp.points.length; selPoint = selPoint == null ? (e.key === ']' ? 0 : n - 1) : (selPoint + (e.key === ']' ? 1 : n - 1)) % n; tool = 'select'; drawPattern(); renderPiecePanel(); announcePoint(); return; }
+    if (sp && (e.key === '[' || e.key === ']')) { e.preventDefault(); const n = sp.points.length; selPoint = selPoint == null ? (e.key === ']' ? 0 : n - 1) : (selPoint + (e.key === ']' ? 1 : n - 1)) % n; if (!EDGE_TOOLS.has(tool)) tool = 'select'; drawPattern(); renderPiecePanel(); announcePoint(); return; }
+    if ((e.key === '{' || e.key === '}') && project.pieces.length) {
+      e.preventDefault(); const L = project.pieces, at = L.findIndex(x => x.id === selected), next = L[at < 0 ? 0 : (at + (e.key === '}' ? 1 : L.length - 1)) % L.length];
+      selected = next.id; selPoint = null; selGraphic = null; drawPattern(); renderPiecePanel(); status(`${next.name} selected (${L.indexOf(next) + 1} of ${L.length}): ${next.points.length} points. [ and ] step through its points.`); return;
+    }
+    // Enter uses the edge tool on the edge that starts at the selected point, so every edge tool works from the keyboard.
+    if (e.key === 'Enter' && e.target.id === 'make-svg' && sp && selPoint != null && EDGE_TOOLS.has(tool)) {
+      e.preventDefault(); const at = edgeCurve(sp, selPoint).at(.5), edge = selPoint;
+      ({ sew: () => sewClick(sp.id, edge), curve: () => curveClick(sp.id, edge), dart: () => dartClick(sp.id, edge, at), notch: () => notchClick(sp.id, edge, at) })[tool]();
+      if (tool === 'sew' && pendingSew) status(`Edge “${sp.edgeNames[edge] || edge + 1}” of ${sp.name} picked. Select the edge it sews to ({ } for another piece, [ ] for its points) and press Enter.`);
+      return;
+    }
     if (sp && selPoint != null && (e.key === 'Delete' || e.key === 'Backspace')) { e.preventDefault(); removePoint(sp.id, selPoint); return; }
     if (sp && !selGraphic && e.key.startsWith('Arrow')) {
       e.preventDefault(); const step = selPoint != null ? (e.shiftKey ? 10 : 1) : (e.shiftKey ? 50 : 5), dx = { ArrowLeft: -step, ArrowRight: step }[e.key] || 0, dy = { ArrowUp: step, ArrowDown: -step }[e.key] || 0;
@@ -1007,6 +1053,6 @@ export async function mountMake() {
   if (linked) await loadOnline(linked);
   else if (pendingHandoff) { const json = pendingHandoff; pendingHandoff = null; fromDesign(json); }
   if (room) room.prepareBody().then(() => refit()).catch(() => {});
-  window.btrMake = { get project() { return project; }, set project(v) { project = v; changed(); }, get body() { return room?.body; }, get selPoint() { return selPoint; }, room, F, shape, sewClick, curveClick, dartClick, notchClick, copyPiece, trueUp, setEdgeLength, exportAs, openDesign, autoSew, redo, undo,
+  window.btrMake = { addPieceBySize, get project() { return project; }, set project(v) { project = v; changed(); }, get body() { return room?.body; }, get selPoint() { return selPoint; }, room, F, shape, sewClick, curveClick, dartClick, notchClick, copyPiece, trueUp, setEdgeLength, exportAs, openDesign, autoSew, redo, undo,
     files: () => ({ svg: patternSvg(F, project, { size: $('make-size').value }), dxf: patternDxf(F, project, { size: $('make-size').value }), pdf: patternPdf(F, project, { size: $('make-size').value }) }), check: () => productionCheck(F, project), select: (id, point = null) => { selected = id; selPoint = point; drawPattern(); renderPiecePanel(); } };
 }
