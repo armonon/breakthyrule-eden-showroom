@@ -99,8 +99,9 @@ window.createEdenPhotoreal=function(T,{renderer,scene,camera,garden,lighting,pos
   const material=new T.MeshStandardMaterial({map,normalMap,roughness:.95});material.color.setRGB(1.12,1.14,1.14);
   const placed=types.map(()=>[]),dummy=new T.Object3D();let seed=5081;const random=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
   // Path stones: scanned rock pressed flat and sunk, like field stone set into the ground. Rim: the rocks as they are, half buried.
-  garden.stoneSpots.path.forEach((slab,i)=>{dummy.position.set(slab.position.x,-.03,slab.position.z);dummy.rotation.set(0,random()*6.28,0);dummy.scale.set(slab.scale.x*.82,.075,slab.scale.z*.82);dummy.updateMatrix();placed[i%types.length].push(dummy.matrix.clone());});
+  const flat=(slab,i)=>{dummy.position.set(slab.position.x,-.03,slab.position.z);dummy.rotation.set(0,random()*6.28,0);dummy.scale.set(slab.scale.x*.82,.075,slab.scale.z*.82);dummy.updateMatrix();placed[i%types.length].push(dummy.matrix.clone());};garden.stoneSpots.path.forEach(flat);
   garden.stoneSpots.rim.forEach((rock,i)=>{const size=(rock.scale.x+rock.scale.z)*.5*.66;dummy.position.set(rock.position.x,-.08+rock.scale.y*.25,rock.position.z);dummy.rotation.set(random()*.5,random()*6.28,random()*.5);dummy.scale.set(size,size*(.55+random()*.3),size);dummy.updateMatrix();placed[(i*5+1)%types.length].push(dummy.matrix.clone());});
+  garden.stoneSpots.court?.forEach(flat);// last, so the rim's rocks keep the turns they were baked with
   types.forEach((geometry,i)=>{const mesh=new T.InstancedMesh(geometry,material,placed[i].length);placed[i].forEach((m,k)=>mesh.setMatrixAt(k,m));mesh.computeBoundingSphere();mesh.castShadow=mesh.receiveShadow=true;scanned.add(mesh);});
  }
 

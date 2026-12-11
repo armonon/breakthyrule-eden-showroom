@@ -77,7 +77,9 @@ float lawnNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mi
  // the open match's ground and keeps its own look).
  // Kept clear: the "where is god ?" sign and the Gilded Sentinel's plinth beside the door.
  const roadVerge=(x,z)=>z>-21.2&&Math.abs(x-roadX)>2.3&&Math.abs(x-roadX)<4.5&&!(x>7.1&&x<9.7&&z>-16.1&&z<-15.1)&&Math.hypot(x-(roadX+2.8),z+19.8)>1.05;
- const grass=window.createEdenGrass(T,garden,{openGround,height:terrainHeight,mobile,wind,verge:roadVerge,vergeMin:-21.2});
+ // No grass on the stones that lead to the court. Kept out of openGround, which the seeded planting is drawn against.
+ const bareGround=(x,z)=>openGround(x,z)||!!window.edenCourt?.onPath(x,z);
+ const grass=window.createEdenGrass(T,garden,{openGround:bareGround,height:terrainHeight,mobile,wind,verge:roadVerge,vergeMin:-21.2});
  let activeGrass=grass,denseGrass=null;
 
  // Stepping stones and pond rim sit in their own group: the Photoreal setting swaps them for scanned rock (positions kept here).
@@ -88,6 +90,9 @@ float lawnNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mi
  }}
  // A second path connects the garden to the product pavilion.
  for(let i=0;i<13;i++){const slab=new T.Mesh(pathStone,stone);slab.position.set(-i*.7,-.015,7-i*.22);slab.scale.set(.48,1,.44);slab.rotation.y=i*.8;slab.receiveShadow=true;stones.add(slab);stoneSpots.path.push(slab);}
+
+ // And a third runs on from the first to the basketball court (hoops.js).
+ window.createCourtWay?.(T,garden,{stone,shape:pathStone,stones,spots:stoneSpots});
 
  // Recycled road sections lead from the sign to the distant pyramid court.
  const entrance=new T.CatmullRomCurve3([new T.Vector3(6.8,.025,-7.4),new T.Vector3(9.6,.025,-8.1),new T.Vector3(roadX,.025,roadStart)]);
@@ -233,5 +238,5 @@ float lawnNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mi
   if(reduced)return;wind.value=time;flora.update(time);waterUniforms.time.value=time;dust.rotation.y=Math.sin(time*.025)*.07;
  },get animating(){return skyMoving||!!city?.busy;},foliage:flora.leaves,flora,sky,get grassMesh(){return activeGrass.mesh;},pond:{water,lilies,time:waterUniforms.time,bed:groundLitter},stones,stoneSpots,
   // Photoreal: a denser, taller field of the same scanned blades, built the first time it is asked for.
-  setDenseGrass(on){denseGrass??=on?window.createEdenGrass(T,garden,{openGround,height:terrainHeight,mobile,wind,cell:.36,radius:24,tall:1.35,verge:roadVerge,vergeMin:-21.2}):null;const next=on&&denseGrass?denseGrass:grass;if(next===activeGrass)return;activeGrass.mesh.visible=false;activeGrass=next;activeGrass.reset();onChange();}};
+  setDenseGrass(on){denseGrass??=on?window.createEdenGrass(T,garden,{openGround:bareGround,height:terrainHeight,mobile,wind,cell:.36,radius:24,tall:1.35,verge:roadVerge,vergeMin:-21.2}):null;const next=on&&denseGrass?denseGrass:grass;if(next===activeGrass)return;activeGrass.mesh.visible=false;activeGrass=next;activeGrass.reset();onChange();}};
 };

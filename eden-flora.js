@@ -215,7 +215,7 @@ window.createEdenFlora=function(T,garden,{bark,openGround,mobile=false,heroModel
  const cypressTemplates=[0,1].map(()=>buildCypress());
  // The basketball court's clearing (hoops.js). The trees keep their places in the lists, so every later random draw and
  // the light baked against them stay as they were; the ones standing on the court are only drawn at no size.
- const onCourt=(x,z,m)=>!!window.edenCourt?.covers(x,z,m)&&!window.edenValley.reaches(x,z);for(const t of [...cypresses,...jacarandaSpots])if(onCourt(t.x,t.z,3.2))t.s=1e-4;
+ const onCourt=(x,z,m)=>(!!window.edenCourt?.covers(x,z,m)||!!window.edenCourt?.onPath(x,z)&&!openGround(x,z))&&!window.edenValley.reaches(x,z);for(const t of [...cypresses,...jacarandaSpots])if(onCourt(t.x,t.z,3.2))t.s=1e-4;
  plant(cypressTemplates,cypresses.map(t=>{const m=matrix(t.x,t.z,t.s*.85);return {matrix:m.multiply(new T.Matrix4().makeScale(1,.9+hash(t.x,t.z,6)*.22,1))};}),cypressMaterial,tintFrom(.3,.25,.85));
  // The hero apple tree keeps its trunk where the snake's branch meets it (garden x .5, z -7).
  const hero=buildTree(species.hero);
