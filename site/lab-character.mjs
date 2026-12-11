@@ -148,7 +148,7 @@ export function fitCharacter(T, model, { legwear = false } = {}) {
   for (const m of meshes) if (/^skin details$/i.test(m.material?.name || '')) { const g = bake(m); g.applyMatrix4(toForm); g.applyMatrix4(place); pairs.push({ live: m, baked: new T.Mesh(g) }); }
   // Everything worn (fitting trousers, the starter top) is part of the surface; head details and shoes are not.
   const HEAD = /mouth|eye|teeth|tongue|hair|buzz|beard|brow|lash|earring|gold|pearl|boot|shoe|sneaker|sole|fleece|seams|^skin details$/i;
-  for (const m of meshes) if (m !== skinMesh && !HEAD.test(m.material?.name || '')) { const g = bake(m); g.applyMatrix4(toForm); g.applyMatrix4(place); const baked = new T.Mesh(g, new T.MeshBasicMaterial()); bottoms.add(new T.Mesh(capped(g), baked.material)); pairs.push({ live: m, baked, lower: LOWER_BODY_MATERIALS.test(m.material?.name || ''), discard: true }); if (!LOWER_BODY_MATERIALS.test(m.material?.name || '')) m.userData.labWorn = true; }
+  for (const m of meshes) if (m !== skinMesh && !HEAD.test(m.material?.name || '')) { const g = bake(m); g.applyMatrix4(toForm); g.applyMatrix4(place); const baked = new T.Mesh(g, new T.MeshBasicMaterial()); bottoms.add(new T.Mesh(capped(g), baked.material)); pairs.push({ live: m, baked, lower: LOWER_BODY_MATERIALS.test(m.material?.name || ''), worn: true, discard: true }); if (!LOWER_BODY_MATERIALS.test(m.material?.name || '')) m.userData.labWorn = true; }
   // Hair and face details are not collision surface (spiky hair would hold a hood off the head), but whatever of them a
   // garment covers (a hood over hair, a collar over a beard) is hidden outright.
   // Shoes are solid for the cloth (a trouser hem lies over a boot) but are never sunk or hidden.

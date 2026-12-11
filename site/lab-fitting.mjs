@@ -7,7 +7,7 @@
 //    collides with.
 //  - Studio fit model: Form's own anatomical fitting body at a standard size.
 // Built bodies are cached per character and shared by every room on the page.
-import { loadCharacterSystem, savedCharacter, randomCharacter, buildCharacter, fitCharacter, showLowerBody, measureBody, shoulderTop, shiftFit, crotchZ } from './lab-character.mjs?v=8';
+import { loadCharacterSystem, savedCharacter, randomCharacter, buildCharacter, fitCharacter, showLowerBody, measureBody, shoulderTop, shiftFit, crotchZ } from './lab-character.mjs?v=9';
 
 const LOWER_GARMENTS = new Set(['shorts', 'trousers', 'skirt', 'dress']);
 /**
@@ -81,7 +81,7 @@ function cached(key, make) {
 function skinMask(body) {
   if (body.mask) return body.mask;
   const masks = [];
-  for (const { live, baked, discard, lower } of body.pairs || []) {
+  for (const { live, baked, discard, lower, worn } of body.pairs || []) {
     live.geometry = live.geometry.clone();
     const hide = new Float32Array(live.geometry.attributes.position.count); live.geometry.setAttribute('labHide', new T.BufferAttribute(hide, 1));
     live.material = live.material.clone();
@@ -90,12 +90,19 @@ function skinMask(body) {
       // edges instead of leaving cut-out holes.
       if (discard) {
         sh.vertexShader = 'attribute float labHide;\nvarying float vLabHide;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvLabHide = labHide;');
-        sh.fragmentShader = 'varying float vLabHide;\n' + sh.fragmentShader.replace('void main() {', 'void main() {\nif (vLabHide > .01) discard;');
-      } else sh.vertexShader = 'attribute float labHide;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed -= normalize(objectNormal) * labHide * .025;');
+        // Hair goes wherever any of its triangle is covered; worn pieces (fitting trousers, the starter top) are cut half way
+        // between covered and uncovered points, so their big triangles never leave a hole past a hem or a waistband.
+        sh.fragmentShader = 'varying float vLabHide;\n' + sh.fragmentShader.replace('void main() {', `void main() {\nif (vLabHide > ${worn ? '.5' : '.01'}) discard;`);
+      } else {
+        // labHide 2: covered skin that would still show after sinking (an ear under a hood: its normal runs along the
+        // ear) is cut out instead; the fabric covers the gap.
+        sh.vertexShader = 'attribute float labHide;\nvarying float vLabHide;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvLabHide = labHide;\ntransformed -= normalize(objectNormal) * min(labHide, 1.0) * .025;');
+        sh.fragmentShader = 'varying float vLabHide;\n' + sh.fragmentShader.replace('void main() {', 'void main() {\nif (vLabHide > 1.02) discard;');
+      }
     };
-    live.material.customProgramCacheKey = () => discard ? 'lab-hair-hide' : 'lab-skin-sink';
+    live.material.customProgramCacheKey = () => discard ? (worn ? 'lab-worn-cut' : 'lab-hair-hide') : 'lab-skin-sink2';
     if (!baked.geometry.attributes.normal) baked.geometry.computeVertexNormals();
-    masks.push({ mesh: live, discard, lower, hide, verts: [...new Set(live.geometry.index ? live.geometry.index.array : [])], pos: baked.geometry.attributes.position.array, nrm: baked.geometry.attributes.normal.array });
+    masks.push({ mesh: live, discard, lower, worn, hide, verts: [...new Set(live.geometry.index ? live.geometry.index.array : [])], pos: baked.geometry.attributes.position.array, nrm: baked.geometry.attributes.normal.array });
   }
   return body.mask = masks.length ? masks : null;
 }
@@ -116,11 +123,15 @@ function maskUnderCloth(body, cloth, owner, legwearTop = null) {
   const all = grid(Array.from({ length: cp.length / 3 }, (_, i) => i)), openGrid = grid(open);
   const ray = new T.Raycaster(), o = new T.Vector3(), d = new T.Vector3(), probe = new T.Mesh(cloth.geometry, new T.MeshBasicMaterial({ side: T.DoubleSide }));
   probe.matrixWorld.copy(cloth.matrixWorld);
-  // The face is never touched: skin, brows and lashes in front of the ears (hairline to chin: 6–26 cm below the crown, front half of the head)
-  // stay exactly as built. A hood or collar keeps its clearance from the face through the solver instead.
-  const top = body.box.max.z, sp = body.skin.geometry.attributes.position.array; let hy = 0, hn = 0;
-  for (let i = 0; i < sp.length; i += 3) if (sp[i + 2] > top - .2) { hy += sp[i + 1]; hn++; }
-  const headY = hn ? hy / hn : 0, isFace = (x, y, z) => z > top - .26 && z < top - .06 && y < headY + .01;
+  // The face is not masked like the rest: skin, brows and lashes in front of the ears (hairline to chin: 6–26 cm below
+  // the crown, front half of the head) would show a hole for any stray hit. Only a face point the fabric actually lies
+  // outside of (between it and the head's centre: a hood's rim across the brow) is tucked in.
+  const top = body.box.max.z, sp = body.skin.geometry.attributes.position.array; let hx = 0, hy = 0, hn = 0;
+  for (let i = 0; i < sp.length; i += 3) if (sp[i + 2] > top - .2) { hx += sp[i]; hy += sp[i + 1]; hn++; }
+  const headX = hn ? hx / hn : 0, headY = hn ? hy / hn : 0, isFace = (x, y, z) => z > top - .26 && z < top - .06 && y < headY + .01;
+  const headC = new T.Vector3(headX, headY, top - .12);
+  const faceOut = [];
+  const pokedThrough = (x, y, z) => { o.set(x, y, z); d.copy(o).sub(headC); const dist = d.length(); if (dist < 1e-4) return false; ray.set(headC, d.normalize()); ray.far = dist; return ray.intersectObject(probe, false).length > 0; };
   for (const m of masks) {
   const nrm = m.nrm;
   m.hide.fill(0);
@@ -128,7 +139,7 @@ function maskUnderCloth(body, cloth, owner, legwearTop = null) {
   // and dresses (legwearTop: the height above which they go entirely, Infinity for a dress).
   if (m.lower && legwearTop == null) { m.mesh.geometry.attributes.labHide.needsUpdate = true; continue; }
   for (const v of m.verts) {
-    if (isFace(m.pos[v * 3], m.pos[v * 3 + 1], m.pos[v * 3 + 2])) continue;
+    if (isFace(m.pos[v * 3], m.pos[v * 3 + 1], m.pos[v * 3 + 2])) { if (!m.discard && box.containsPoint(o.set(m.pos[v * 3], m.pos[v * 3 + 1], m.pos[v * 3 + 2])) && pokedThrough(m.pos[v * 3], m.pos[v * 3 + 1], m.pos[v * 3 + 2])) faceOut.push(v * 3, m.pos); continue; }
     const x = m.pos[v * 3], y = m.pos[v * 3 + 1], z = m.pos[v * 3 + 2]; o.set(x, y, z); if (!box.containsPoint(o)) continue;
     // Skin close to the fabric and away from its openings is inside the garment (this catches small seam gaps).
     if (near(all, x, y, z, .03) < .03 && near(openGrid, x, y, z, .045) > .045) { m.hide[v] = 1; continue; }
@@ -141,8 +152,32 @@ function maskUnderCloth(body, cloth, owner, legwearTop = null) {
   // Legwear: the fitting trousers above the garment's waistband sit under the top; hide them so no band peeks out.
   if (m.lower && legwearTop != null) for (const v of m.verts) if (m.pos[v * 3 + 2] > legwearTop) m.hide[v] = 1;
   // Grow the sunk region by one ring of neighbours, so the edge of a covered patch never peeks out.
-  const idx = m.mesh.geometry.index?.array; if (idx) { const grown = m.hide.slice(); for (let t = 0; t < idx.length; t += 3) { const a = idx[t], b = idx[t + 1], c = idx[t + 2]; if (m.hide[a] || m.hide[b] || m.hide[c]) for (const v of [a, b, c]) if (!isFace(m.pos[v * 3], m.pos[v * 3 + 1], m.pos[v * 3 + 2])) grown[v] = 1; } m.hide.set(grown); }
+  const idx = m.mesh.geometry.index?.array; if (idx && !m.worn) { const grown = m.hide.slice(); for (let t = 0; t < idx.length; t += 3) { const a = idx[t], b = idx[t + 1], c = idx[t + 2]; if (m.hide[a] || m.hide[b] || m.hide[c]) for (const v of [a, b, c]) if (!isFace(m.pos[v * 3], m.pos[v * 3 + 1], m.pos[v * 3 + 2])) grown[v] = 1; } m.hide.set(grown); }
+  // On the head, covered skin whose sunk place is still outside the fabric is cut out (labHide 2), and so are covered
+  // ears (beside the face, brow to jaw height): their normals run along the ear, so sinking slides them sideways.
+  const ear = (x, z) => z > top - .2 && z < top - .06 && Math.abs(x - headX) > .06;
+  if (!m.discard) for (const v of m.verts) {
+    if (m.hide[v] !== 1 || m.pos[v * 3 + 2] < top - .3) continue;
+    if (ear(m.pos[v * 3], m.pos[v * 3 + 2])) { m.hide[v] = 2; continue; }
+    const nl = Math.hypot(m.nrm[v * 3], m.nrm[v * 3 + 1], m.nrm[v * 3 + 2]) || 1;
+    if (pokedThrough(m.pos[v * 3] - m.nrm[v * 3] / nl * .025, m.pos[v * 3 + 1] - m.nrm[v * 3 + 1] / nl * .025, m.pos[v * 3 + 2] - m.nrm[v * 3 + 2] / nl * .025)) m.hide[v] = 2;
+  }
   m.mesh.geometry.attributes.labHide.needsUpdate = true;
+  }
+  // Face points the cloth has slipped inside of (a hood's rim across the brow): the face stays as built and the cloth
+  // near them is moved out from the head's centre to 4 mm outside the skin.
+  if (faceOut.length) {
+    // The triangle the ray from the head's centre crosses has its three corners moved out (twice: a move can bring a
+    // neighbouring triangle in front of another point).
+    const pos = cloth.geometry.attributes.position, pull = (i, r) => { const dx = cp[i * 3] - headC.x, dy = cp[i * 3 + 1] - headC.y, dz = cp[i * 3 + 2] - headC.z, cr = Math.hypot(dx, dy, dz); if (cr >= r || cr < 1e-6) return; const k = r / cr; cp[i * 3] = headC.x + dx * k; cp[i * 3 + 1] = headC.y + dy * k; cp[i * 3 + 2] = headC.z + dz * k; };
+    for (let pass = 0; pass < 2; pass++) {
+      for (let k = 0; k < faceOut.length; k += 2) {
+        const P = faceOut[k + 1], i3 = faceOut[k]; o.set(P[i3], P[i3 + 1], P[i3 + 2]); d.copy(o).sub(headC); const dist = d.length(); ray.set(headC, d.normalize()); ray.far = dist;
+        for (const h of ray.intersectObject(probe, false)) for (const i of [h.face.a, h.face.b, h.face.c]) pull(i, dist + .004);
+      }
+      pos.needsUpdate = true; cloth.geometry.computeBoundingSphere();
+    }
+    cloth.geometry.computeVertexNormals();
   }
 }
 function unmask(body) { for (const m of body?.mask || []) { m.hide.fill(0); m.mesh.geometry.attributes.labHide.needsUpdate = true; } }
@@ -186,6 +221,11 @@ export function fitTemplateLength(project, body) {
  * A fitting room on `el` (an empty element sized by CSS). `onStatus(text, isError)` and `onLabel(text)` report progress.
  * room.model: 'yours' | 'random' | 'standard'; room.view: 'model' | 'solo'.
  */
+/** Facings are cut and sewn inside the garment: they go to the cutter but not on the drape (the cloth is one layer). */
+export function clothOnly(project) {
+  const gone = new Set(project.pieces.filter(p => p.role === 'facing').map(p => p.id)); if (!gone.size) return project;
+  return { ...project, pieces: project.pieces.filter(p => !gone.has(p.id)), seams: project.seams.filter(sm => !gone.has(sm.a.pieceId) && !gone.has(sm.b.pieceId)), graphics: (project.graphics || []).filter(g => !gone.has(g.pieceId)) };
+}
 const drapeCache = new Map();
 /** What a drape depends on: the cut, the seams, the cloth's physical properties and the body (not names, colour or art). */
 function drapeKey(project, body) {
@@ -312,7 +352,10 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
     });
   }
   /** Resolves the body for the current model choice; falls back to the fit model if a character cannot build. */
-  async function prepareBody({ top = false, wide = top } = {}) {
+  // The newest request's promise: an older request that finishes late hands back the newest body instead of its own.
+  let latestBody = null;
+  function prepareBody(opts) { const job = buildBody(opts); latestBody = job; return job; }
+  async function buildBody({ top = false, wide = top } = {}) {
     const job = ++bodyJob;
     let next;
     try {
@@ -330,13 +373,14 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
       onStatus('That model could not be built on this device, so the studio fit model is standing in.', true);
       next = await cached('form:' + size(), () => formBody(size()));
     }
-    if (job !== bodyJob) return room.body;
+    if (job !== bodyJob) return latestBody;
     if (room.body && room.body !== next) turn.remove(room.body.visual);
     room.body = next; onLabel(next.label);
     return next;
   }
   /** Sews `project` and drapes it on the current body. Resolves when the solve is running. */
   async function drape(project, { maxFrames = 240 } = {}) {
+    project = clothOnly(project);
     room.project = project;
     const run = ++st.run;
     st.solver?.terminate(); st.solver = null; progress(null);
