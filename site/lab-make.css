@@ -143,6 +143,8 @@
 .mk-grain{stroke:#1b291b;stroke-width:calc(var(--u,1) * 1.4px);pointer-events:none;opacity:.8}
 .mk-arrowhead{fill:#1b291b}
 .mk-drill{fill:#0b100b;pointer-events:none}
+.mk-pleat{stroke:#0b100b;stroke-width:calc(var(--u,1) * 1.2px);pointer-events:none}
+.mk-pleat.is-fold{stroke-dasharray:calc(var(--u,1) * 6px) calc(var(--u,1) * 3px)}
 .mk-point.is-selected{fill:#fff;stroke:#c9473b;stroke-width:calc(var(--u,1) * 4px)}
 .make-svg:focus-visible{outline:3px solid var(--mk-acid);outline-offset:2px}
 
@@ -192,3 +194,5 @@
 .mk-newpiece label span{display:flex;align-items:center;gap:4px;text-transform:none}
 .mk-newpiece input{width:7.5em;padding:6px 8px;background:var(--mk-bone);color:var(--mk-ink);border:2px solid var(--mk-line)}
 .mk-newpiece input[name=name]{width:10em}
+.mk-facing select{max-width:100%;min-width:0;flex:1 1 12em}.mk-facing input{width:4.5em}
+.mk-fabric-need{margin:.6em 0 0;font-size:12px}.mk-fabric-need label{white-space:nowrap}

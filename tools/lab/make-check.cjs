@@ -129,10 +129,25 @@ let failed = 0; const ok = (cond, label, extra = '') => { console.log(`${cond ? 
     await p2.close();
   }
 
+  // Construction: a pleat folded into the skirt's waist from the keyboard, taken out again, a facing, the fabric estimate.
+  await page.click('#make-bases button[data-kind=skirt]'); await page.waitForFunction(() => btrMake.project.kind === 'skirt', null, { timeout: 120000 }); await page.waitForTimeout(200);
+  const pts0 = await page.evaluate(() => { const p = btrMake.project.pieces[0]; btrMake.select(p.id, p.edgeNames.findIndex(n => /waist/.test(n))); return p.points.length; });
+  await page.focus('#make-svg'); await page.keyboard.press('l'); await page.keyboard.press('Enter'); await page.waitForTimeout(300);
+  const pleated = await page.evaluate(() => { const P = btrMake.project, p = P.pieces[0], m = btrMake.files(); return { pts: p.points.length, pleatSeams: P.seams.filter(s => s.a.pieceId === p.id && s.b.pieceId === p.id).length, svg: /<g id="pleats"[^>]*><line/.test(m.svg), dxf: /LINE\n8\n8\n/.test(m.dxf), check: btrMake.check().filter(i => i.level === 'error').length }; });
+  ok(pleated.pts === pts0 + 5 && pleated.pleatSeams === 1 && pleated.svg && pleated.dxf && !pleated.check, 'L + Enter folds a pleat (spread, sewn at the edge, lines in the SVG and on DXF layer 8)', JSON.stringify(pleated));
+  await page.locator('.mk-darts:has-text("Pleats") button:has-text("Take out")').first().click(); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => btrMake.project.pieces[0].points.length) === pts0 + 2, 'a pleat comes out again (its spread closed)');
+  const hemRun = await page.$$eval('.mk-facing option', o => o.findIndex(x => /^hem/.test(x.textContent)));
+  if (hemRun >= 0) await page.selectOption('.mk-facing select', String(hemRun));
+  await page.click('.mk-facing button'); await page.waitForTimeout(300);
+  const faced = await page.evaluate(() => { const P = btrMake.project, f = P.pieces.at(-1); return { role: f.role, name: f.name, sewn: P.seams.filter(s => s.a.pieceId === f.id || s.b.pieceId === f.id).length, need: document.querySelector('.mk-fabric-need')?.textContent || '' }; });
+  ok(faced.role === 'facing' && faced.sewn >= 1 && /facing/.test(faced.name), 'a facing is cut to an opening and sewn to it', JSON.stringify(faced));
+  ok(/about \d\.\d\d m of 150 cm wide cloth/.test(faced.need), 'the production check says how much cloth to buy', faced.need);
+
   // Design your garment → Make: garment, colour and a print carried over.
   const handed = await page.evaluate(async () => {
     const { ARTWORK_POOL } = await import('/labkit/artwork-pool.mjs'), id = ARTWORK_POOL.find(a => !a.explicit).id;
-    const { designAsProject } = await import('/site/lab-onmodel.mjs?v=13'), make = await import('/site/lab-make.mjs?v=12');
+    const { designAsProject } = await import('/site/lab-onmodel.mjs?v=14'), make = await import('/site/lab-make.mjs?v=13');
     make.handOff(await designAsProject({ garment: 'tee', size: 'M', color: 'black', artwork: 'pick', picks: { front: [id], back: [] }, print: { x: 0, y: 0, scale: 1 } }));
     const P = btrMake.project; return { kind: P.kind, color: P.fabric.color, graphics: (P.graphics || []).length };
   });

@@ -18,7 +18,7 @@
  <script defer src="/site/config.js?v=1"></script>
  <script defer src="/site/site.js?v=toolbar-no-account-1"></script>
  <script type="module" src="/site/cart-ui.js?v=accessory-packs-1"></script>
-  <script type="module" src="/site/lab.js?v=pattern-maker-10"></script>
+  <script type="module" src="/site/lab.js?v=pattern-maker-11"></script>
  <script defer src="/site/ad-breaks.js?v=6"></script>
  <link rel="stylesheet" href="/site/shared-header.css?v=about-1">
  <link rel="stylesheet" href="/site/shared-header-layout.css?v=about-1">
@@ -28,7 +28,7 @@
 <link rel="stylesheet" href="/site/garment-graphics-editor.css?v=2">
 <link rel="stylesheet" href="/site/brand-logo.css?v=night-2">
 <link rel="stylesheet" href="/site/lab-product.css?v=1">
-<link rel="stylesheet" href="/site/lab-make.css?v=6">
+<link rel="stylesheet" href="/site/lab-make.css?v=7">
 <link rel="stylesheet" href="/site/lab-fitting.css?v=2">
 <script type="module" src="/site/product-navigation.mjs?v=1"></script>
 </head>
@@ -199,6 +199,7 @@
        <button type="button" data-make-tool="sew" aria-keyshortcuts="S" aria-pressed="false" title="Sew two edges (S)">Sew</button>
        <button type="button" data-make-tool="art" aria-keyshortcuts="A" aria-pressed="false" title="Print artwork on a piece (A)">Artwork</button>
        <button type="button" data-make-tool="dart" aria-keyshortcuts="D" aria-pressed="false" title="Cut a dart into an edge (D)">Dart</button>
+       <button type="button" data-make-tool="pleat" aria-keyshortcuts="L" aria-pressed="false" title="Fold a pleat into an edge (L)">Pleat</button>
        <button type="button" data-make-tool="notch" aria-keyshortcuts="N" aria-pressed="false" title="Add a notch to an edge (N)">Notch</button>
       </span>
       <span class="mk-group" role="group" aria-label="Edit">
@@ -264,10 +265,10 @@
     <dialog class="make-keys" id="make-keys" aria-labelledby="make-keys-title">
      <h3 id="make-keys-title">Keyboard shortcuts</h3>
      <dl>
-      <dt>V P C S A D N</dt><dd>Select, Draw, Curve, Sew, Artwork, Dart, Notch</dd>
+      <dt>V P C S A D L N</dt><dd>Select, Draw, Curve, Sew, Artwork, Dart, Pleat, Notch</dd>
       <dt>[ and ]</dt><dd>Previous / next point of the selected piece</dd>
       <dt>{ and }</dt><dd>Previous / next piece</dd>
-      <dt>Enter</dt><dd>With Sew, Curve, Dart or Notch: use the tool on the edge that starts at the selected point (Sew: once on each edge)</dd>
+      <dt>Enter</dt><dd>With Sew, Curve, Dart, Pleat or Notch: use the tool on the edge that starts at the selected point (Sew: once on each edge)</dd>
       <dt>Arrow keys</dt><dd>Move the point 1 mm (Shift 1 cm), or the piece 5 mm (Shift 5 cm), or the artwork</dd>
       <dt>Delete</dt><dd>Remove the selected point or artwork</dd>
       <dt>Ctrl+Z / Ctrl+Shift+Z</dt><dd>Undo / redo</dd>

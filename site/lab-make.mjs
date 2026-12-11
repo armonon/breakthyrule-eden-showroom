@@ -3,9 +3,9 @@
 // from armonon/form-studio by tools/lab/form-fabric/). This file is the lab's own interface around it:
 // start from a block, reshape or draw pattern pieces, place artwork on a piece, see the cloth fall on a body
 // (your Eden character's proportions, a random body, or the garment alone), then send it to the studio for a quote.
-import { openCreator } from './lab-character.mjs?v=8';
-import { loadFabric, createFittingRoom, newRandomModel, fitTemplateLength, bodyVariant } from './lab-fitting.mjs?v=12';
-import { pieceMarks, seamReport, productionCheck, allowanceOf, patternSvg, patternDxf, patternPdf } from './lab-pattern-marks.mjs?v=1';
+import { openCreator } from './lab-character.mjs?v=9';
+import { loadFabric, createFittingRoom, newRandomModel, fitTemplateLength, bodyVariant } from './lab-fitting.mjs?v=13';
+import { pieceMarks, seamReport, productionCheck, allowanceOf, patternSvg, patternDxf, patternPdf, pleatSeam, pleats as pleatsOn, fabricNeeded } from './lab-pattern-marks.mjs?v=2';
 const $ = id => document.getElementById(id);
 import { ARTWORK_POOL, artworkThumb, PICKER_TAGS } from '/labkit/artwork-pool.mjs';
 const h = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids.filter(k => k != null)); return n; };
@@ -109,6 +109,7 @@ function drawPattern() {
       for (const [a, b] of marks.notches) g.append(s('line', { x1: a.x, y1: -a.y, x2: b.x, y2: -b.y, class: 'mk-notch' }));
       g.append(s('line', { x1: marks.grain.a.x, y1: -marks.grain.a.y, x2: marks.grain.b.x, y2: -marks.grain.b.y, class: 'mk-grain', 'marker-start': 'url(#mk-arrow)', 'marker-end': 'url(#mk-arrow)' }));
       for (const d of marks.darts) g.append(s('circle', { cx: d.drill.x, cy: -d.drill.y, r: 3 * unit, class: 'mk-drill' }));
+      for (const q of marks.pleats) for (const [k, [a, b]] of [q.fold, q.place].entries()) g.append(s('line', { x1: a.x, y1: -a.y, x2: b.x, y2: -b.y, class: k ? 'mk-pleat' : 'mk-pleat is-fold' }));
     }
     // Artwork is printed inside the piece: clipped to its outline, the way it will be cut.
     const mine = (project.graphics || []).filter(x => x.pieceId === p.id);
@@ -166,7 +167,7 @@ function drawPattern() {
   svg.dataset.tool = tool;
   $('make-hint').textContent = (coarse ? TOUCH_HINTS : HINTS)[tool] || '';
 }
-const EDGE_TOOLS = new Set(['sew', 'curve', 'dart', 'notch']);
+const EDGE_TOOLS = new Set(['sew', 'curve', 'dart', 'pleat', 'notch']);
 const HINTS = {
   select: 'Drag a point to reshape (snaps to 5 mm; hold Alt for free) · double-click or press-and-hold an edge to add a point, a point to remove it · drag a curve handle to bend an edge · drag empty paper to pan, scroll or pinch to zoom.',
   draw: 'Click to place points. Click the first point to close the piece. Esc cancels.',
@@ -174,6 +175,7 @@ const HINTS = {
   sew: 'Click one edge, then the edge it sews to. Click a sewn edge to unpick that seam. Matching seams share a colour and number.',
   art: 'Pick a graphic (or upload your own), then click any piece to print it there; click again to add more. Drag artwork to move it, its corner to resize, its top handle to turn it; Delete removes it, arrow keys nudge. You can also drop an image file straight onto a piece.',
   dart: 'Click an edge where the dart should open: a 2 cm × 9 cm dart is cut in and its legs sewn together. Set its width and depth in the piece panel. Click a dart leg to take the dart out.',
+  pleat: 'Click an edge where a pleat should fold: the piece is slashed there and spread 5 cm, and the two fold lines are sewn together at the edge (a 2.5 cm pleat). Set its depth in the piece panel. Click a pleat to take it out.',
   notch: 'Click an edge to add a notch there (seams get matching notches on their own). Click your notch again to remove it.'
 };
 const TOUCH_HINTS = {
@@ -183,6 +185,7 @@ const TOUCH_HINTS = {
   sew: 'Tap one edge, then the edge it sews to. Tap a sewn edge to unpick that seam. Matching seams share a colour and number.',
   art: 'Pick a graphic (or upload your own), then tap any piece to print it there. Drag artwork to move it, its corner to resize, its top handle to turn it.',
   dart: 'Tap an edge where the dart should open. Set its width and depth in the piece panel. Tap a dart leg to take it out.',
+  pleat: 'Tap an edge where a pleat should fold: the piece is spread there and the fold sewn at the edge. Tap a pleat to take it out.',
   notch: 'Tap an edge to add a notch. Tap your notch again to remove it.'
 };
 // Seam colours: hues 47° apart, each dark enough for white numbers on it (contrast 4.5:1 or more).
@@ -225,6 +228,7 @@ function onPointerDown(e) {
   if (tool === 'sew' && target.dataset.edge != null) { sewClick(target.dataset.piece, +target.dataset.edge); return; }
   if (tool === 'curve' && target.dataset.edge != null) { curveClick(target.dataset.piece, +target.dataset.edge); return; }
   if (tool === 'dart' && target.dataset.edge != null) { const p = piece(target.dataset.piece); dartClick(p.id, +target.dataset.edge, toPattern(e, p)); return; }
+  if (tool === 'pleat' && target.dataset.edge != null) { const p = piece(target.dataset.piece); pleatClick(p.id, +target.dataset.edge, toPattern(e, p)); return; }
   if (tool === 'notch' && target.dataset.edge != null) { const p = piece(target.dataset.piece); notchClick(p.id, +target.dataset.edge, toPattern(e, p)); return; }
   if (target.dataset.gresize || target.dataset.grotate) {
     const gr = project.graphics.find(g => g.id === (target.dataset.gresize || target.dataset.grotate)), p = piece(target.dataset.piece), q = toPattern(e, p);
@@ -544,6 +548,7 @@ function dartClick(pieceId, edge, at) {
   const p = piece(pieceId), n = p.points.length;
   // A click on a dart leg takes that dart out.
   const dart = project.seams.find(sm => sm.a.pieceId === p.id && sm.b.pieceId === p.id && [sm.a.edgeIndex, sm.b.edgeIndex].includes(edge));
+  if (dart && pleatSeam(project, p, dart)) return status('That edge is a pleat: use the Pleat tool or the piece panel to take it out.', true);
   if (dart) return removeDart(p, dart);
   const E = edgeCurve(p, edge);
   if (E.length < 50) return status('That edge is too short for a dart (it needs 5 cm).', true);
@@ -565,26 +570,35 @@ function dartClick(pieceId, edge, at) {
   const extra = d => {
     d = F.bindPatternEdges(d, { pieceId: p.id, edgeIndex: edge + 1 }, { pieceId: p.id, edgeIndex: edge + 2 });
     if (!partner) return d;
-    // The partner edge, split where the dart's two sides meet it, and both parts sewn again.
+    const f = E.lenAt(u0) / (E.lenAt(u0) + (E.length - E.lenAt(u1)));
+    ({ d, note: partnerNote } = resewSplit(d, p.id, edge, edge + 3, partner, f));
+    return d;
+  };
+  const ok = applyPieceEdit(ins.piece, p, ins.map, extra);
+  if (ok) { selPoint = edge + 2; tool = 'select'; drawPattern(); renderPiecePanel(); status(`Dart cut into ${p.name}: ${cm(half * 2)} cm wide, ${cm(depth)} cm deep. Its legs are sewn; set the size in the piece panel.${partnerNote}`); }
+}
+/**
+ * After an edge of piece `pid` was split into a first part `e0` and a last part `e1` (a dart or pleat cut into it), the
+ * edge it was sewn to (`partner`, from seamPartner before the edit) is split at fraction `f` of its sewn length and both
+ * parts are sewn again.
+ */
+function resewSplit(d, pid, e0, e1, partner, f) {
+    const r = q => ({ x: Math.round(q.x), y: Math.round(q.y) });
     const q = d.pieces.find(x => x.id === partner.ref.pieceId), e = partner.ref.edgeIndex, PE = edgeCurve(q, e);
-    const f = E.lenAt(u0) / (E.lenAt(u0) + (E.length - E.lenAt(u1))), su = PE.uAt((partner.reversed ? 1 - f : f) * PE.length), split = r(PE.at(su));
+    const su = PE.uAt((partner.reversed ? 1 - f : f) * PE.length), split = r(PE.at(su));
     const qi = withInserted(q, e, [split], [q.edgeNames[e] || 'Edge']);
     if (PE.curved) { const a = PE.part(0, su), b = PE.part(su, 1); qi.piece.curves = [...(qi.piece.curves || []), { edgeIndex: e, c1: a[1], c2: a[2] }, { edgeIndex: e + 1, c1: b[1], c2: b[2] }]; }
     const qref = rf => rf.pieceId === q.id ? (qi.map(rf.edgeIndex) == null ? null : { ...rf, edgeIndex: qi.map(rf.edgeIndex) }) : rf;
     d = { ...d, pieces: d.pieces.map(x => x.id === q.id ? qi.piece : x), seams: d.seams.flatMap(sm => { const a = qref(sm.a), b = qref(sm.b); return a && b ? [{ ...sm, a, b }] : []; }) };
     d = F.updatePatternPiece(d, qi.piece);
     const first = partner.reversed ? e + 1 : e, second = partner.reversed ? e : e + 1;
-    d = F.bindPatternEdges(d, { pieceId: p.id, edgeIndex: edge }, { pieceId: q.id, edgeIndex: first });
-    d = F.bindPatternEdges(d, { pieceId: p.id, edgeIndex: edge + 3 }, { pieceId: q.id, edgeIndex: second });
-    partnerNote = ` ${q.name}’s edge was split to match and both parts sewn again.`;
-    return d;
-  };
-  const ok = applyPieceEdit(ins.piece, p, ins.map, extra);
-  if (ok) { selPoint = edge + 2; tool = 'select'; drawPattern(); renderPiecePanel(); status(`Dart cut into ${p.name}: ${cm(half * 2)} cm wide, ${cm(depth)} cm deep. Its legs are sewn; set the size in the piece panel.${partnerNote}`); }
+    d = F.bindPatternEdges(d, { pieceId: pid, edgeIndex: e0 }, { pieceId: q.id, edgeIndex: first });
+    d = F.bindPatternEdges(d, { pieceId: pid, edgeIndex: e1 }, { pieceId: q.id, edgeIndex: second });
+    return { d, note: ` ${q.name}’s edge was split to match and both parts sewn again.` };
 }
 function dartsOf(p) {
   const n = p.points.length;
-  return project.seams.map((sm, si) => ({ sm, si })).filter(({ sm }) => sm.a.pieceId === p.id && sm.b.pieceId === p.id).map(({ sm, si }) => {
+  return project.seams.map((sm, si) => ({ sm, si })).filter(({ sm }) => sm.a.pieceId === p.id && sm.b.pieceId === p.id && !pleatSeam(project, p, sm)).map(({ sm, si }) => {
     const [i, j] = [sm.a.edgeIndex, sm.b.edgeIndex].sort((x, y) => x - y), apex = (i + 1) % n === j ? j : (j + 1) % n === i ? i : null;
     return apex == null ? null : { si, apex, l0: (apex - 1 + n) % n, l1: (apex + 1) % n };
   }).filter(Boolean);
@@ -602,6 +616,173 @@ function setDart(p, d, width, depth) {
   const pts = [...p.points], r = v => Math.round(v);
   pts[d.l0] = { x: r(mid.x - tx * width / 2), y: r(mid.y - ty * width / 2) }; pts[d.l1] = { x: r(mid.x + tx * width / 2), y: r(mid.y + ty * width / 2) }; pts[d.apex] = { x: r(mid.x + ix * depth), y: r(mid.y + iy * depth) };
   editPiece({ ...p, points: pts }, `Dart set to ${cm(width)} cm wide, ${cm(depth)} cm deep.`);
+}
+// ---------------------------------------------------------------- pleats (slash and spread)
+/** The first point hit going from `from` along `dir` across the piece, skipping edge `skip`: { edge, u, point, dist }. */
+function castAcross(p, from, dir, skip) {
+  let best = null; const n = p.points.length, K = 48;
+  for (let i = 0; i < n; i++) {
+    if (i === skip) continue;
+    const E = edgeCurve(p, i); let prev = E.at(0);
+    for (let k = 1; k <= K; k++) {
+      const q = E.at(k / K), ex = q.x - prev.x, ey = q.y - prev.y, den = dir.x * ey - dir.y * ex;
+      if (Math.abs(den) > 1e-9) {
+        const wx = prev.x - from.x, wy = prev.y - from.y, lam = (wx * ey - wy * ex) / den, mu = (wx * dir.y - wy * dir.x) / den;
+        if (lam > 1 && mu >= 0 && mu <= 1 && (!best || lam < best.dist)) best = { edge: i, u: (k - 1 + mu) / K, point: { x: from.x + dir.x * lam, y: from.y + dir.y * lam }, dist: lam };
+      }
+      prev = q;
+    }
+  }
+  return best;
+}
+/** The point where a pleat's spread meets the far edge again (B′ of the pair B′, B), found by its shift. */
+function pleatEnd(p, pl) {
+  const n = p.points.length, [i0, , i1] = pl.points, A = p.points[i0], A2 = p.points[i1], sx = A2.x - A.x, sy = A2.y - A.y;
+  for (let k = 1, j = (i1 + 1) % n; k < n; k++, j = (j + 1) % n) { const a = p.points[j], b = p.points[(j + 1) % n]; if (Math.hypot(a.x - sx - b.x, a.y - sy - b.y) < 1.5) return j; }
+  return null;
+}
+/** Pleat tool: slashes the piece from the clicked place straight across, spreads it by twice the depth and sews the fold. */
+function pleatClick(pieceId, edge, at, depth = 25) {
+  const p = piece(pieceId), n = p.points.length;
+  const hit = pleatsOn(F, project, p).find(q => q.edges.includes(edge)); if (hit) return removePleat(p, hit);
+  const onDart = e => project.seams.some(sm => sm.a.pieceId === p.id && sm.b.pieceId === p.id && [sm.a.edgeIndex, sm.b.edgeIndex].includes(e));
+  if (onDart(edge)) return status('That edge is part of a dart: put the pleat on another edge.', true);
+  const E = edgeCurve(p, edge); if (E.length < 40) return status('That edge is too short for a pleat (it needs 4 cm).', true);
+  let best = 0, bestD = Infinity; for (let k = 0; k <= 200; k++) { const q = E.at(k / 200), d = Math.hypot(q.x - at.x, q.y - at.y); if (d < bestD) { bestD = d; best = k / 200; } }
+  const s0 = clamp(E.lenAt(best), 15, E.length - 15), u = E.uAt(s0), A = E.at(u), qa = E.at(E.uAt(s0 - 2)), qb = E.at(E.uAt(s0 + 2));
+  const tl = Math.hypot(qb.x - qa.x, qb.y - qa.y) || 1, t = { x: (qb.x - qa.x) / tl, y: (qb.y - qa.y) / tl }, sg = signOf(p), inward = { x: -t.y * sg, y: t.x * sg };
+  const cut = castAcross(p, A, inward, edge);
+  if (!cut) return status('A pleat needs a straight line across the piece from that edge.', true);
+  if (onDart(cut.edge)) return status('The pleat line would run into a dart: try another place.', true);
+  const f = cut.edge, s = depth * 2, sh = { x: t.x * s, y: t.y * s }, r = q => ({ x: Math.round(q.x * 10) / 10, y: Math.round(q.y * 10) / 10 }), mv = q => ({ x: q.x + sh.x, y: q.y + sh.y });
+  const chain = new Set(); for (let i = (edge + 1) % n; ; i = (i + 1) % n) { chain.add(i); if (i === f) break; }
+  const B = cut.point, points = [], names = [], allow = [], idx = [], al = i => p.edgeAllowance?.[i] ?? null;
+  for (let i = 0; i < n; i++) {
+    idx[i] = points.length; points.push(r(chain.has(i) ? mv(p.points[i]) : p.points[i])); names.push(p.edgeNames[i] || 'Edge'); allow.push(al(i));
+    if (i === edge) { points.push(r(A), r({ x: A.x + sh.x / 2, y: A.y + sh.y / 2 }), r(mv(A))); names.push('Pleat', 'Pleat', p.edgeNames[i] || 'Edge'); allow.push(al(i), al(i), al(i)); }
+    if (i === f) { points.push(r(mv(B)), r(B)); names.push(p.edgeNames[i] || 'Edge', p.edgeNames[i] || 'Edge'); allow.push(al(i), al(i)); }
+  }
+  const map = i => i === edge || i === f ? null : idx[i];
+  const curves = [];
+  for (const c of p.curves || []) {
+    const i = c.edgeIndex;
+    if (i === edge) { const a = E.part(0, u), b = E.part(u, 1); curves.push({ edgeIndex: idx[i], c1: r(a[1]), c2: r(a[2]) }, { edgeIndex: idx[i] + 3, c1: r(mv(b[1])), c2: r(mv(b[2])) }); }
+    else if (i === f) { const F2 = edgeCurve(p, f), a = F2.part(0, cut.u), b = F2.part(cut.u, 1); curves.push({ edgeIndex: idx[i], c1: r(mv(a[1])), c2: r(mv(a[2])) }, { edgeIndex: idx[i] + 2, c1: r(b[1]), c2: r(b[2]) }); }
+    else curves.push(chain.has(i) ? { ...c, edgeIndex: idx[i], c1: r(mv(c.c1)), c2: r(mv(c.c2)) } : { ...c, edgeIndex: idx[i] });
+  }
+  const notches = (p.notches || []).filter(x => map(x.edgeIndex) != null).map(x => ({ ...x, edgeIndex: map(x.edgeIndex) }));
+  const next = { ...p, points, edgeNames: names, edgeAllowance: p.edgeAllowance ? allow : undefined, curves: curves.length ? curves : undefined, notches: notches.length ? notches : undefined, gradeRules: undefined };
+  const partner = seamPartner(p.id, edge), farSewn = project.seams.some(sm => [sm.a, sm.b].some(x => x.pieceId === p.id && x.edgeIndex === f));
+  remember();
+  let partnerNote = '';
+  const extra = d => {
+    d = F.bindPatternEdges(d, { pieceId: p.id, edgeIndex: idx[edge] + 1 }, { pieceId: p.id, edgeIndex: idx[edge] + 2 });
+    if (partner) ({ d, note: partnerNote } = resewSplit(d, p.id, idx[edge], idx[edge] + 3, partner, E.lenAt(u) / E.length));
+    return d;
+  };
+  if (applyPieceEdit(next, p, map, extra)) {
+    selPoint = idx[edge] + 1; drawPattern(); renderPiecePanel();
+    status(`Pleat folded into ${p.name}: ${cm(depth)} cm deep, the piece spread ${cm(s)} cm from “${p.edgeNames[edge] || 'the edge'}” to “${p.edgeNames[f] || 'the far edge'}”, and the fold sewn at the edge.${partnerNote}${farSewn ? ` The seam on “${p.edgeNames[f] || 'the far edge'}” was unpicked: sew it again.` : ''}`);
+  }
+}
+/** The pleat's points: A, its fold point M, A′; the spread side's points after A′ up to B′ move with it. */
+function setPleat(p, pl, depth) {
+  const n = p.points.length, [i0, m, i1] = pl.points, j = pleatEnd(p, pl); if (j == null) return;
+  const A = p.points[i0], A2 = p.points[i1], len = Math.hypot(A2.x - A.x, A2.y - A.y) || 1, t = { x: (A2.x - A.x) / len, y: (A2.y - A.y) / len };
+  const d = (depth * 2 - len), dv = { x: t.x * d, y: t.y * d }, mv = q => ({ x: Math.round((q.x + dv.x) * 10) / 10, y: Math.round((q.y + dv.y) * 10) / 10 });
+  const moving = new Set(); for (let i = i1; ; i = (i + 1) % n) { moving.add(i); if (i === j) break; }
+  const points = p.points.map((q, i) => moving.has(i) ? mv(q) : q); points[m] = { x: Math.round((A.x + points[i1].x) * 5) / 10, y: Math.round((A.y + points[i1].y) * 5) / 10 };
+  const curves = (p.curves || []).map(c => moving.has(c.edgeIndex) && moving.has((c.edgeIndex + 1) % n) ? { ...c, c1: mv(c.c1), c2: mv(c.c2) } : c);
+  editPiece({ ...p, points, curves: p.curves ? curves : undefined }, `Pleat set to ${cm(depth)} cm deep (the piece spread ${cm(depth * 2)} cm).`);
+}
+/** Takes a pleat out: the spread side moves back and the points the pleat added go. */
+function removePleat(p, pl) {
+  const n = p.points.length, [i0, m, i1] = pl.points, j = pleatEnd(p, pl);
+  if (j == null) return status('That pleat no longer runs across the piece: undo (Ctrl+Z) to take it out.', true);
+  const A = p.points[i0], A2 = p.points[i1], sh = { x: A.x - A2.x, y: A.y - A2.y }, back = q => ({ x: Math.round((q.x + sh.x) * 10) / 10, y: Math.round((q.y + sh.y) * 10) / 10 });
+  const moving = new Set(); for (let i = i1; ; i = (i + 1) % n) { moving.add(i); if (i === j) break; }
+  const gone = new Set([m, i1, j]), points = [], names = [], allow = [], curves = [], notches = [], newIdx = [];
+  // Each kept point starts a new edge; it takes the data of the old edge that runs on from it (after A, the edge after A′).
+  for (let i = 0; i < n; i++) {
+    if (gone.has(i)) continue;
+    const src = i === i0 ? i1 : i;
+    newIdx[i] = points.length; points.push(moving.has(i) ? back(p.points[i]) : p.points[i]);
+    names.push(p.edgeNames[src] || 'Edge'); allow.push(p.edgeAllowance?.[src] ?? null);
+    const c = (p.curves || []).find(x => x.edgeIndex === src);
+    if (c) { const shifted = moving.has(src); curves.push({ ...c, edgeIndex: newIdx[i], c1: shifted ? back(c.c1) : c.c1, c2: shifted ? back(c.c2) : c.c2 }); }
+    for (const x of (p.notches || []).filter(x => x.edgeIndex === src)) notches.push({ ...x, edgeIndex: newIdx[i] });
+  }
+  // Old edges map to the new edge starting at the same kept point; the pleat legs and the spread edge go.
+  const map = e => e === i0 || e === m || e === j ? null : e === i1 ? newIdx[i0] : gone.has(e) ? null : newIdx[e];
+  const next = { ...p, points, edgeNames: names, edgeAllowance: p.edgeAllowance ? allow : undefined, curves: curves.length ? curves : undefined, notches: notches.length ? notches : undefined, gradeRules: undefined };
+  remember();
+  if (applyPieceEdit(next, p, map)) { selPoint = null; renderPiecePanel(); status(`Pleat taken out of ${p.name}.`); }
+}
+// ---------------------------------------------------------------- facings
+const isSewn = (pid, e) => project.seams.some(sm => [sm.a, sm.b].some(x => x.pieceId === pid && x.edgeIndex === e));
+const firstWord = name => String(name || '').toLowerCase().split(/[\s-]+/)[0];
+/** The run of unsewn edges around `edge` that share its first word (neck-left, neck-right…): the opening a facing finishes. */
+function openingRun(p, edge) {
+  const n = p.points.length, w = firstWord(p.edgeNames[edge]), same = e => !isSewn(p.id, e) && firstWord(p.edgeNames[e]) === w;
+  if (!same(edge)) return [edge];
+  let a = edge, b = edge;
+  for (let k = 0; k < n - 1 && same((a - 1 + n) % n) && (a - 1 + n) % n !== b; k++) a = (a - 1 + n) % n;
+  for (let k = 0; k < n - 1 && same((b + 1) % n) && (b + 1) % n !== a; k++) b = (b + 1) % n;
+  const run = []; for (let e = a; ; e = (e + 1) % n) { run.push(e); if (e === b) break; }
+  return run;
+}
+/** The openings of a piece a facing can finish: one entry per run of unsewn edges. */
+function openingsOf(p) {
+  const seen = new Set(), out = [];
+  for (let e = 0; e < p.points.length; e++) { if (seen.has(e) || isSewn(p.id, e)) continue; const run = openingRun(p, e); run.forEach(x => seen.add(x)); out.push(run); }
+  return out;
+}
+/**
+ * A facing for the opening along edges `run` of piece `p`: a band `width` wide cut to the opening's own shape (its outer
+ * edges are the opening's edges, curves and all), ending along the neighbouring edges, sewn to the opening, and left out
+ * of the drape (role 'facing').
+ */
+function addFacing(p, run, width = 50) {
+  const n = p.points.length, sg = signOf(p), r = q => ({ x: Math.round(q.x * 10) / 10, y: Math.round(q.y * 10) / 10 });
+  const curveOf = e => (p.curves || []).find(c => c.edgeIndex === e);
+  const tangent = (e, end) => { const E = edgeCurve(p, e), u0 = end ? .98 : 0, u1 = end ? 1 : .02, a = E.at(u0), b = E.at(u1), l = Math.hypot(b.x - a.x, b.y - a.y) || 1; return { x: (b.x - a.x) / l, y: (b.y - a.y) / l }; };
+  const inward = t => ({ x: -t.y * sg, y: t.x * sg });
+  const outer = run.map(e => p.points[e]).concat([p.points[(run.at(-1) + 1) % n]]);
+  // Inner corners: each joint moved `width` in along the mean of its two edges' inward normals (mitred).
+  const inner = outer.map((q, k) => {
+    const ns = []; if (k > 0) ns.push(inward(tangent(run[k - 1], true))); if (k < run.length) ns.push(inward(tangent(run[k], false)));
+    const m = { x: ns.reduce((s, v) => s + v.x, 0) / ns.length, y: ns.reduce((s, v) => s + v.y, 0) / ns.length }, ml = Math.hypot(m.x, m.y) || 1, cos = Math.max(.5, ml);
+    return { x: q.x + m.x / ml * width / cos, y: q.y + m.y / ml * width / cos };
+  });
+  // The two ends follow the edges either side of the opening (a neck facing ends along the shoulder seams).
+  const along = (e, fromEnd) => { const E = edgeCurve(p, e); if (E.length < width * 1.2) return null; return E.at(E.uAt(fromEnd ? E.length - width : width)); };
+  const before = (run[0] - 1 + n) % n, after = (run.at(-1) + 1) % n;
+  if (!run.includes(before)) { const q = along(before, true); if (q) inner[0] = q; }
+  if (!run.includes(after)) { const q = along(after, false); if (q) inner[inner.length - 1] = q; }
+  // Outline: outer edges forward, the end, inner edges back, the other end.
+  const pts = [...outer, ...inner.slice().reverse()], k = run.length;
+  const names = [...run.map(e => p.edgeNames[e] || 'Edge'), p.edgeNames[after] || 'End', ...run.map(() => 'Facing edge'), p.edgeNames[before] || 'End'];
+  const curves = [];
+  run.forEach((e, i) => {
+    const c = curveOf(e); if (!c) return;
+    curves.push({ edgeIndex: i, c1: r(c.c1), c2: r(c.c2) });
+    // The inner edge runs the other way: its handles are the outer ones moved in, swapped.
+    const d0 = { x: inner[i].x - outer[i].x, y: inner[i].y - outer[i].y }, d1 = { x: inner[i + 1].x - outer[i + 1].x, y: inner[i + 1].y - outer[i + 1].y };
+    curves.push({ edgeIndex: 2 * k - i, c1: r({ x: c.c2.x + d1.x, y: c.c2.y + d1.y }), c2: r({ x: c.c1.x + d0.x, y: c.c1.y + d0.y }) });
+  });
+  const xs = pts.map(q => q.x), ys = pts.map(q => q.y), cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2, mv = q => r({ x: q.x - cx, y: q.y - cy });
+  const right = project.pieces.reduce((m, x) => Math.max(m, x.position.x + Math.max(...x.points.map(q => q.x))), -Infinity), w = Math.max(...xs) - Math.min(...xs);
+  const label = firstWord(p.edgeNames[run[0]]) || 'opening', id = newPieceId();
+  const facing = { id, name: `${p.name} ${label} facing`, role: 'facing', points: pts.map(mv), edgeNames: names, curves: curves.length ? curves.map(c => ({ ...c, c1: mv(c.c1), c2: mv(c.c2) })) : undefined,
+    grainAngle: p.grainAngle || 0, seamAllowance: p.seamAllowance ?? 10, cutQuantity: p.cutQuantity || 1, mirror: !!p.mirror, position: { x: Math.round(right + w / 2 + 80), y: Math.round(p.position.y + cy) }, rotation: 0 };
+  remember();
+  try {
+    let d = { ...project, pieces: [...project.pieces, facing] };
+    d = F.updatePatternPiece(d, facing);
+    run.forEach((e, i) => { d = F.bindPatternEdges(d, { pieceId: p.id, edgeIndex: e }, { pieceId: id, edgeIndex: i }); });
+    project = d; selected = id; selPoint = null; changed({ drape: false }); renderPiecePanel(); fitView();
+    status(`${facing.name} added: ${cm(width)} cm wide, cut to the opening’s shape and sewn to it. Facings are cut with interfacing and turned inside, so they are in the files but not on the drape.`);
+  } catch (err) { history.pop(); syncHistory(); status(err.message || 'That facing would cross itself: try a narrower one.', true); }
 }
 /** Notch tool: adds a notch where the edge was clicked, or removes one of yours within 1 cm. */
 function notchClick(pieceId, edge, at) {
@@ -633,13 +814,23 @@ function trueUp(si) {
   try { const target = F.patternEdgeLength(pa, sm.a.edgeIndex); editPiece(setEdgeLength(pb, sm.b.edgeIndex, target), `Seam ${si + 1} trued up: both edges ${cm(target)} cm.`); }
   catch (err) { status(err.message, true); }
 }
+let clothWidth = 1500;
+/** Fabric to buy: the pieces nested on cloth of the chosen width, grain down its length (see marker()). */
+function fabricLine() {
+  let words = ''; try { words = fabricNeeded(F, project, clothWidth); } catch {}
+  if (!words) return null;
+  const pick = h('select', { ariaLabel: 'Cloth width' }, ...[[1120, '112 cm'], [1400, '140 cm'], [1500, '150 cm'], [1600, '160 cm']].map(([v, t]) => h('option', { value: v, textContent: t, selected: v === clothWidth })));
+  pick.onchange = () => { clothWidth = +pick.value; renderCheck(); $('make-check').querySelector('select')?.focus(); };
+  return h('p', { className: 'mk-fabric-need' }, h('strong', { textContent: 'Fabric: ' }), `about ${words}. `, h('label', {}, 'Cloth width ', pick));
+}
 function renderCheck() {
   const box = $('make-check'); if (!box || !project?.pieces) return;
   let issues = []; try { issues = productionCheck(F, project); } catch {}
   const errors = issues.filter(i => i.level === 'error').length, warns = issues.filter(i => i.level === 'warn').length;
   box.replaceChildren(h('p', { className: 'field-label', textContent: 'Production check' }),
     h('p', { className: 'mk-check-sum ' + (errors ? 'is-error' : warns ? 'is-warn' : 'is-ok'), textContent: errors ? `${errors} thing${errors > 1 ? 's' : ''} to fix before cutting` : warns ? `Ready to cut · ${warns} note${warns > 1 ? 's' : ''}` : 'Ready to cut: every piece is sewn, notched, grained and allowanced.' }),
-    h('ul', { className: 'mk-check-list' }, ...issues.slice(0, 8).map(i => { const li = h('li', { className: 'is-' + i.level }); const b = h('button', { type: 'button', className: 'mk-linkish', textContent: i.text }); b.onclick = () => { if (i.pieceId) { selected = i.pieceId; selPoint = null; drawPattern(); renderPiecePanel(); } }; li.append(b); return li; })));
+    h('ul', { className: 'mk-check-list' }, ...issues.slice(0, 8).map(i => { const li = h('li', { className: 'is-' + i.level }); const b = h('button', { type: 'button', className: 'mk-linkish', textContent: i.text }); b.onclick = () => { if (i.pieceId) { selected = i.pieceId; selPoint = null; drawPattern(); renderPiecePanel(); } }; li.append(b); return li; })),
+    fabricLine());
 }
 function download(name, data, type) {
   const url = URL.createObjectURL(new Blob([data], { type })), a = h('a', { href: url, download: name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
@@ -695,7 +886,7 @@ function renderPiecePanel() {
   const seams = project.seams.filter(sm => sm.a.pieceId === p.id || sm.b.pieceId === p.id).length;
   const name = h('input', { value: p.name, maxLength: 60, ariaLabel: 'Piece name' });
   name.onchange = () => { remember(); p.name = name.value.trim() || p.name; changed({ drape: false }); };
-  const role = h('select', { ariaLabel: 'Where this piece sits on the body' }, ...[['front', 'Front of the body'], ['back', 'Back of the body'], ['free', 'Free (sleeve, panel…)']].map(([v, t]) => h('option', { value: v, textContent: t, selected: p.role === v })));
+  const role = h('select', { ariaLabel: 'Where this piece sits on the body' }, ...[['front', 'Front of the body'], ['back', 'Back of the body'], ['free', 'Free (sleeve, panel…)'], ['facing', 'Facing (cut and sewn inside, not draped)']].map(([v, t]) => h('option', { value: v, textContent: t, selected: p.role === v })));
   role.onchange = () => { remember(); p.role = role.value; changed(); };
   const btn = (label, title, fn) => { const b = h('button', { type: 'button', className: 'ghost', textContent: label, title }); b.onclick = fn; return b; };
   const mirror = btn('Mirror copy', 'Add this piece flipped, for the other side of the body (Ctrl+M)', () => copyPiece(p, { mirror: true }));
@@ -736,6 +927,9 @@ function renderPiecePanel() {
     const L0 = p.points[d.l0], L1 = p.points[d.l1], A = p.points[d.apex], w = Math.hypot(L1.x - L0.x, L1.y - L0.y), dep = Math.hypot(A.x - (L0.x + L1.x) / 2, A.y - (L0.y + L1.y) / 2);
     return h('div', { className: 'mk-num-row' }, h('span', { className: 'mk-seam-dot', textContent: String(k + 1) }), num('Width', (w / 10).toFixed(1), .1, v => setDart(p, d, clamp(v * 10, 4, 120), dep)), num('Depth', (dep / 10).toFixed(1), .5, v => setDart(p, d, w, clamp(v * 10, 15, 400))), btn('Take out', 'Remove this dart', () => removeDart(p, project.seams[d.si])));
   })) : null;
+  // Pleats on this piece: depth (the piece is spread twice that), take out.
+  const pls = pleatsOn(F, project, p), pleatRows = pls.length ? h('div', { className: 'mk-darts' }, h('span', { className: 'field-label', textContent: 'Pleats' }), ...pls.map((pl, k) =>
+    h('div', { className: 'mk-num-row' }, h('span', { className: 'mk-seam-dot', textContent: String(k + 1) }), num('Depth', (pl.intake / 20).toFixed(1), .5, v => setPleat(p, pl, clamp(v * 10, 5, 150))), btn('Take out', 'Remove this pleat', () => removePleat(p, pl))))) : null;
   const file = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp', className: 'mk-file' }), upload = h('label', { className: 'ghost mk-add-art' }, file, 'Upload artwork');
   const archive = h('button', { type: 'button', className: 'solid mk-add-art', textContent: 'Add artwork from the archive' }); archive.onclick = () => { setTool('art'); $('make-art').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
   const add = h('div', { className: 'mk-piece-row' }, archive, upload);
@@ -771,9 +965,18 @@ function renderPiecePanel() {
     h('div', { className: 'mk-shape-row' }, h('span', { textContent: 'Length' }), step('− 2 cm', 'length', -20), step('+ 2 cm', 'length', 20)),
     h('div', { className: 'mk-shape-row' }, h('span', { textContent: 'Width' }), step('− 1 cm', 'width', -10), step('+ 1 cm', 'width', 10)),
     hasSleeve ? h('div', { className: 'mk-shape-row' }, h('span', { textContent: 'Sleeves' }), step('− 2 cm', 'sleeve', -20), step('+ 2 cm', 'sleeve', 20)) : null) : null;
+  // A facing for one of the piece's openings (neck, armhole, hem, waist…).
+  const opens = p.role === 'facing' ? [] : openingsOf(p).filter(run => run.reduce((t, e) => t + edgeCurve(p, e).length, 0) >= 40);
+  let facingRow = null;
+  if (opens.length) {
+    const pick = h('select', { ariaLabel: 'Opening to face' }, ...opens.map((run, k) => h('option', { value: k, textContent: `${run.map(e => p.edgeNames[e] || 'edge ' + (e + 1)).join(' + ')} (${cm(run.reduce((t, e) => t + edgeCurve(p, e).length, 0))} cm)` })));
+    const width = h('input', { type: 'number', min: 2, max: 15, step: .5, value: 5, ariaLabel: 'Facing width in centimetres' });
+    facingRow = h('div', { className: 'mk-facing' }, h('span', { className: 'field-label', textContent: 'Facing' }), h('div', { className: 'mk-piece-row' }, pick, h('label', {}, width, ' cm'),
+      btn('Add facing', 'Add a facing cut to the shape of this opening', () => addFacing(p, opens[+pick.value], clamp(+width.value || 5, 2, 15) * 10))));
+  }
   box.replaceChildren(...[list, h('div', { className: 'mk-piece-head' }, name, h('span', { className: 'fine', textContent: `${p.points.length} points · ${seams} seam${seams === 1 ? '' : 's'}` })),
     h('div', { className: 'mk-piece-row' }, role, mirror, flip, dup, del), inspector,
-    h('span', { className: 'field-label', textContent: 'Cutting' }), cutting, pair, darts, shapes,
+    h('span', { className: 'field-label', textContent: 'Cutting' }), cutting, pair, darts, pleatRows, facingRow, shapes,
     seams ? h('span', { className: 'field-label', textContent: 'Seams on this piece' }) : null, seamList, add, glist,
     h('p', { className: 'fine', textContent: 'Drag artwork on the pattern to move it; select it for corner (size) and top (turn) handles. It is printed inside the piece and stays on it as the cloth drapes and as you reshape.' })].filter(Boolean));
   renderCheck();
@@ -912,8 +1115,10 @@ function autoSew() {
   remember(); const before = project.seams.length;
   try {
     project = F.autoBindPatternEdges(project);
-    const opening = sm => isOpening(piece(sm.a.pieceId), sm.a.edgeIndex) && isOpening(piece(sm.b.pieceId), sm.b.edgeIndex);
-    const left = project.seams.slice(before).filter(opening).length; project = { ...project, seams: [...project.seams.slice(0, before), ...project.seams.slice(before).filter(sm => !opening(sm))] };
+    // Facings are sewn to their opening when they are made; auto-sew never joins anything else to them.
+    const facingSeam = sm => [sm.a, sm.b].some(x => piece(x.pieceId)?.role === 'facing');
+    const opening = sm => facingSeam(sm) || (isOpening(piece(sm.a.pieceId), sm.a.edgeIndex) && isOpening(piece(sm.b.pieceId), sm.b.edgeIndex));
+    const left = project.seams.slice(before).filter(sm => opening(sm) && !facingSeam(sm)).length; project = { ...project, seams: [...project.seams.slice(0, before), ...project.seams.slice(before).filter(sm => !opening(sm))] };
     const added = project.seams.length - before;
     if (!added) { history.pop(); syncHistory(); status(before ? 'Every matching edge is already sewn. Join the rest by hand with the Sew tool (S).' : 'No edges matched closely enough to sew on their own. Use the Sew tool (S): click one edge, then the edge it joins.', true); return; }
     status(`${added} seam${added > 1 ? 's' : ''} sewn by matching edge lengths and positions (${project.seams.length} in all)${left ? `; the top and hem were left open (sew them by hand if you want them closed)` : ''}. Check them in the piece panel.`); changed();
@@ -1015,7 +1220,7 @@ export async function mountMake() {
     // Enter uses the edge tool on the edge that starts at the selected point, so every edge tool works from the keyboard.
     if (e.key === 'Enter' && e.target.id === 'make-svg' && sp && selPoint != null && EDGE_TOOLS.has(tool)) {
       e.preventDefault(); const at = edgeCurve(sp, selPoint).at(.5), edge = selPoint;
-      ({ sew: () => sewClick(sp.id, edge), curve: () => curveClick(sp.id, edge), dart: () => dartClick(sp.id, edge, at), notch: () => notchClick(sp.id, edge, at) })[tool]();
+      ({ sew: () => sewClick(sp.id, edge), curve: () => curveClick(sp.id, edge), dart: () => dartClick(sp.id, edge, at), pleat: () => pleatClick(sp.id, edge, at), notch: () => notchClick(sp.id, edge, at) })[tool]();
       if (tool === 'sew' && pendingSew) status(`Edge “${sp.edgeNames[edge] || edge + 1}” of ${sp.name} picked. Select the edge it sews to ({ } for another piece, [ ] for its points) and press Enter.`);
       return;
     }
@@ -1034,7 +1239,7 @@ export async function mountMake() {
       e.preventDefault(); const step = e.shiftKey ? 20 : 5, dx = { ArrowLeft: -step, ArrowRight: step }[e.key] || 0, dy = { ArrowUp: step, ArrowDown: -step }[e.key] || 0;
       if (!e.repeat) remember(); project.graphics = project.graphics.map(g => g.id === selGraphic ? { ...g, x: g.x + dx, y: g.y + dy } : g); drawPattern(); clearTimeout(nudgeTimer); nudgeTimer = setTimeout(() => changed(), 400); return;
     }
-    const t = { v: 'select', p: 'draw', c: 'curve', s: 'sew', a: 'art', d: 'dart', n: 'notch' }[k]; if (t) { setTool(t); status({ select: 'Select tool.', draw: 'Draw tool: click to place points.', curve: 'Curve tool.', sew: 'Sew tool.', art: 'Artwork tool.', dart: 'Dart tool.', notch: 'Notch tool.' }[t]); return; }
+    const t = { v: 'select', p: 'draw', c: 'curve', s: 'sew', a: 'art', d: 'dart', l: 'pleat', n: 'notch' }[k]; if (t) { setTool(t); status({ select: 'Select tool.', draw: 'Draw tool: click to place points.', curve: 'Curve tool.', sew: 'Sew tool.', art: 'Artwork tool.', dart: 'Dart tool.', pleat: 'Pleat tool.', notch: 'Notch tool.' }[t]); return; }
     if (k === 'f') fitView();
     if (k === 'm') { marksOn = !marksOn; $('make-marks')?.setAttribute('aria-pressed', String(marksOn)); drawPattern(); }
   });
@@ -1053,6 +1258,6 @@ export async function mountMake() {
   if (linked) await loadOnline(linked);
   else if (pendingHandoff) { const json = pendingHandoff; pendingHandoff = null; fromDesign(json); }
   if (room) room.prepareBody().then(() => refit()).catch(() => {});
-  window.btrMake = { addPieceBySize, get project() { return project; }, set project(v) { project = v; changed(); }, get body() { return room?.body; }, get selPoint() { return selPoint; }, room, F, shape, sewClick, curveClick, dartClick, notchClick, copyPiece, trueUp, setEdgeLength, exportAs, openDesign, autoSew, redo, undo,
+  window.btrMake = { addPieceBySize, get project() { return project; }, set project(v) { project = v; changed(); }, get body() { return room?.body; }, get selPoint() { return selPoint; }, room, F, shape, sewClick, curveClick, dartClick, pleatClick, setPleat, removePleat, addFacing, openingsOf, notchClick, copyPiece, trueUp, setEdgeLength, exportAs, openDesign, autoSew, redo, undo,
     files: () => ({ svg: patternSvg(F, project, { size: $('make-size').value }), dxf: patternDxf(F, project, { size: $('make-size').value }), pdf: patternPdf(F, project, { size: $('make-size').value }) }), check: () => productionCheck(F, project), select: (id, point = null) => { selected = id; selPoint = point; drawPattern(); renderPiecePanel(); } };
 }
