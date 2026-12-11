@@ -53,18 +53,31 @@ async function start() {
   const blobGeo = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), blobMat = new T.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false, opacity: .55 });
   const hitGeo = new T.CylinderGeometry(.32, .32, 1, 8).translate(0, .5, 0), hitMat = new T.MeshBasicMaterial({ visible: false });
 
-  // Frame: a 1.7 m person stands about 60% (phone 46%) of the hero tall, feet a little above the bottom rule.
+  // Frame. The plain hero: a 1.7 m person stands about 60% (phone 46%) of the hero tall, feet a little above the bottom
+  // rule. The live site's cursive hero (html[data-btr-script=ballet], added at publish time by a Netlify snippet) is
+  // taller than the screen with the wordmark across the foot of the first screen: there people stand just behind the
+  // top of the wordmark, inside the first screen, sized to what is visible.
   let halfW = 6;
   function resize() {
     const w = HERO.clientWidth, h = HERO.clientHeight; if (!w || !h) return;
     renderer.setPixelRatio(Math.min(devicePixelRatio || 1, phone ? 1.25 : 1.6)); renderer.setSize(w, h, false);
     camera.aspect = w / h;
-    const narrow = w < 720, frac = narrow ? .46 : .6, floorFromBottom = (narrow ? 30 : 64) / h;
-    const viewH = 1.7 / frac, D = viewH / 2 / Math.tan(T.MathUtils.degToRad(camera.fov / 2)), cy = viewH / 2 - floorFromBottom * viewH;
+    const narrow = w < 720, title = document.getElementById('wearer-title');
+    let floorPx = h - (narrow ? 30 : 64), charPx = (narrow ? .46 : .6) * h;
+    if (document.documentElement.dataset.btrScript === 'ballet' && title) {
+      const heroTop = HERO.getBoundingClientRect().top + scrollY, t = title.getBoundingClientRect(), titleTop = t.top + scrollY - heroTop;
+      floorPx = Math.max(h * .45, Math.min(titleTop + t.height * .35, innerHeight - heroTop - 18, h - 20));
+      charPx = (narrow ? .52 : .6) * floorPx;
+    }
+    const viewH = 1.7 * h / charPx, floorFromBottom = (h - floorPx) / h;
+    const D = viewH / 2 / Math.tan(T.MathUtils.degToRad(camera.fov / 2)), cy = viewH / 2 - floorFromBottom * viewH;
     camera.position.set(0, cy + .45, D); camera.lookAt(0, cy, 0); camera.updateProjectionMatrix();
     halfW = viewH * camera.aspect / 2;
   }
   resize(); new ResizeObserver(resize).observe(HERO);
+  // The cursive wordmark arrives after us (a deferred snippet): re-frame when it switches on or the title resizes.
+  new MutationObserver(resize).observe(document.documentElement, { attributes: true, attributeFilter: ['data-btr-script'] });
+  const titleEl = document.getElementById('wearer-title'); if (titleEl) new ResizeObserver(resize).observe(titleEl);
 
   // Cast: a pool of dressed people, built one at a time in the worker, refreshed now and then for new faces.
   const pool = [], onStage = new Set();
