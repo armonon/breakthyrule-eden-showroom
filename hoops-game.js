@@ -42,8 +42,10 @@ window.createHoopsGame=function createHoopsGame(host,C,court){
   return {up,lo,hand,inv:basis(finger,palm,new T.Quaternion()).invert(),w:0,at:new T.Vector3(),seen:false,q:[new T.Quaternion(),new T.Quaternion(),new T.Quaternion()],s};}
  function solveArm(arm,want,rootQ,dt){
   // want: {p: wrist, palm, fingers, pole, w, hz} in the world
-  const target=want?want.w:0;arm.w+=(target-arm.w)*damp(want?.snap||14,dt);if(arm.w<.004){arm.w=0;arm.seen=false;return;}
-  if(want){if(!arm.seen){arm.at.copy(want.p);arm.seen=true;}arm.fol=want.p;arm.palm=(arm.palm||new T.Vector3()).copy(want.palm);arm.fing=(arm.fing||new T.Vector3()).copy(want.fingers);arm.pole=(arm.pole||new T.Vector3()).copy(want.pole);arm.at.lerp(want.p,damp(want.hz||30,dt));}
+  const target=want?want.w:0;arm.w+=(target-arm.w)*damp(want?.snap||(target<arm.w?8:14),dt);/* letting go eases out */if(arm.w<.004){arm.w=0;arm.seen=false;return;}
+  if(want){if(!arm.seen){arm.at.copy(want.p);arm.seen=true;}arm.fol=want.p;arm.palm=(arm.palm||new T.Vector3()).copy(want.palm);arm.fing=(arm.fing||new T.Vector3()).copy(want.fingers);arm.pole=(arm.pole||new T.Vector3()).copy(want.pole);
+   // A hand whose mark jumps (a new job for it) travels there over a fifth of a second instead of arriving in one frame.
+   if(arm.last&&arm.last.distanceToSquared(want.p)>.06)arm.bridge=.2;(arm.last||=new T.Vector3()).copy(want.p);arm.bridge=Math.max(0,(arm.bridge||0)-dt);arm.at.lerp(want.p,damp(arm.bridge>0?Math.min(want.hz||30,15):want.hz||30,dt));}
   if(!arm.palm)return;const {up,lo,hand}=arm;arm.q[0].copy(up.quaternion);arm.q[1].copy(lo.quaternion);arm.q[2].copy(hand.quaternion);
   up.quaternion.identity();lo.quaternion.identity();up.updateWorldMatrix(true,true);
   up.getWorldPosition(A);lo.getWorldPosition(B);hand.getWorldPosition(E);const l1=A.distanceTo(B),l2=B.distanceTo(E);D.subVectors(arm.at,A);const d=clamp(D.length(),Math.abs(l1-l2)+.02,(l1+l2)*.995);D.normalize();
@@ -112,6 +114,7 @@ window.createHoopsGame=function createHoopsGame(host,C,court){
   const spin=clamp(wrap(p.yaw-v.pyaw)/STEP,-9,9);if(y<.05&&!slam)tw-=clamp(spin*.045,-.3,.3);
   {const q=magnetLean(v,p,x,z,y);tl+=q.f;ts+=q.s;}// the ball magnet: the body goes after the ball it jumped for
   ({cr,tl,ts}=weightPose(v,p,dt,cr,tl,ts));
+  {const f=body.flavor(v,p,dt,{own,party:v.party&&clock<v.party.end?v.party:null,clock});cr=Math.max(cr,f.cr);tl+=f.tl;tw+=f.tw;bd+=f.bd;}// catches, breath, tiredness, the body in a celebration (hoops-body.js)
   const cw=body.before(v,p,dt,{own,def,live}),give=1-.65*cw;tw*=give;bd*=1-.5*cw;ts*=1-.35*cw;const W=v.sway||={};
   v.crouch=clamp(body.spring(W,'cr',cr,3.4,.72,dt),0,1);v.lean=body.spring(W,'lean',tl,2.5,.58,dt);v.side=body.spring(W,'side',ts,2.5,.55,dt);v.tw=body.spring(W,'tw',tw,3.6,.6,dt);v.bd=body.spring(W,'bd',bd,4,.62,dt);mo.crouch?.(v.crouch);mo.airborne?.(y>.05&&a?.k!=='fall');m.root.rotation.order='YXZ';m.root.rotation.set(v.lean+(a?.k==='jumper'&&a.up?a.type==='fade'?-.2*smooth(.2,.45,a.t):-.05:0)+(slam&&a.done?.12:0),yaw,v.side);
   // Clips for what the walk cycle cannot say.

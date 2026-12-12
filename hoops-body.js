@@ -21,7 +21,7 @@ window.createHoopsBody=function createHoopsBody({T,S,C}){
  const CLIP={cross:['hFeint',0,1,-1],double:['hFeint2',0,1,1],killer:['hDance2',.1,.9,1],inout:['hFeint2',0,.8,1],hesi:['hHesi',0,.8,0],size:['hLegs',0,1,0],dance:['hLegs2',0,1,-1],legs:['hLegs2',.1,.9,-1],tween:['hLegs',0,1,0],
   behind:['hBehind',0,1,1],wrap:['hDance',0,1,1],lure:['hHesi',.1,1,0],spin:['hSpin',0,1,1],half:['hZig',0,1,-1],step:['hStop',.35,1,1],snatch:['hStop',.2,1,1],slide:['hCross',.1,.8,1],pump:['hPump',0,.8,0],jab:['hDrive',0,.5,0],stop:['hStop',.5,1,1]};
  const through=(t,marks)=>{let i=1;while(i<marks.length-1&&t>marks[i][0])i++;const [a,x]=marks[i-1],[b,y]=marks[i];return x+(y-x)*clamp((t-a)/Math.max(1e-3,b-a),0,1);};
- function choose(v,p,own,def,live){
+ function choose(v,p,own,def,live,dt){
   const a=p.act,sp=hyp(p.vx,p.vz),f={x:Math.sin(p.yaw),z:Math.cos(p.yaw)},ahead=p.vx*f.x+p.vz*f.z,side=p.vx*f.z-p.vz*f.x,out=[];
   const once=(id,t,w=1)=>out.push([id,t,w]),cycle=(id,rate,w)=>out.push([id,null,w,rate]);
   if(a&&CLIP[a.k]&&(a.k!=='jab'||a.t<a.d*.5)){const [id,x,y,way]=CLIP[a.k],lat=a.k==='spin'||a.k==='half'?p.hand:-p.hand;if(v.moveA!==a.k||a.t<(v.moveT||0)){v.moveFlip=way?way!==lat:p.hand<0;}v.moveA=a.k;v.moveT=a.t;const k=clamp(a.t/a.d,0,1);once(id+(v.moveFlip?'~':''),lerp(x,y,k)*A().duration(id),a.k==='stop'?.8:.92);return out;}
@@ -30,15 +30,24 @@ window.createHoopsBody=function createHoopsBody({T,S,C}){
    once(id,through(a.t,m),.9);return out;}
   if(a&&!['catch','hop','pass','reach'].includes(a.k)||p.y>.04)return out;
   if(own&&!p.hold&&!p.post&&!a&&weightClip(p,once))return out;
-  if(own&&!p.hold&&!p.post&&!a){// on the dribble
-   const flip=p.hand<0?'~':'',still=1-smooth(.25,.9,sp),walk=smooth(.25,.9,ahead)*(1-smooth(2.2,3.1,sp)),back=smooth(.3,.9,-ahead)*(1-smooth(1.6,2.4,sp));
-   cycle('hStand'+flip,.8,still*.9);cycle('hWalk'+flip,clamp(ahead/1.5,.6,1.7),walk*.8);cycle('hBack'+flip,clamp(-ahead/1.25,.6,1.6),back*.8);
-  }else if(def&&live&&(p.guard||p.lock>.3)){// in front of him: a low stance that slides and never crosses its feet
-   const lat=Math.abs(side),slide=smooth(.5,1.1,lat)*(1-smooth(3.8,4.6,sp))*smooth(.35,.75,lat/(sp+.01)),still=1-smooth(.3,.9,sp);
-   cycle('hStance',.8,still*.9);cycle('hSlide'+((v.slideL=lat>.4?side>0:v.slideL)?'~':''),clamp(lat/2.75,.6,1.5),slide*.92);
+  if(own&&!p.hold&&!p.post&&!a){// on the dribble: walking it up, backing it out, side-stepping, or standing on it
+   const flip=p.hand<0?'~':'',lat=Math.abs(side),still=1-smooth(.25,.9,sp),across=smooth(.35,.9,lat)*(1-smooth(2.2,3,sp))*smooth(.45,.8,lat/(sp+.01)),walk=smooth(.25,.9,ahead)*(1-smooth(2.2,3.1,sp))*(1-across),back=smooth(.3,.9,-ahead)*(1-smooth(1.6,2.4,sp))*(1-across);
+   cycle('hStand'+flip,.8,still*.9);cycle('hWalk'+flip,pace(v,'hWalk',ahead),walk*.8);cycle('hBack'+flip,pace(v,'hBack',-ahead),back*.8);cycle('hSideD'+(side<0?'~':''),pace(v,'hSideD',lat),across*.8);
+  }else if(def&&live&&(p.guard||p.lock>.3)){// in front of him: a low stance that slides and never crosses its feet; two defenders, two styles
+   const two=alt(v)?'2':'',lat=Math.abs(side),slide=smooth(.5,1.1,lat)*(1-smooth(3.8,4.6,sp))*smooth(.35,.75,lat/(sp+.01)),still=1-smooth(.3,.9,sp),back=smooth(.45,1,-ahead)*(1-smooth(3.2,4.2,sp))*(1-slide);
+   cycle('hStance'+two,.8,still*.9);cycle('hSlide'+two+((v.slideL=lat>.4?side>0:v.slideL)?'~':''),pace(v,'hSlide'+two,lat),slide*.92);cycle('hBack'+(two?'~':''),pace(v,'hBack',-ahead),back*.85);// giving ground: a back-pedal
+  }else if(!a&&sp<.5&&!p.guard&&!p.set&&!p.box&&!p.post){// off the ball and standing: each person idles in his own way, and not forever the same way
+   const id=idleOf(v,dt);if(id)cycle(id,1,(1-smooth(.15,.5,sp))*.8);
   }
   return out;
  }
+ // A loop played at the speed its feet would really go: the capture's travel per cycle against the speed asked for.
+ function pace(v,id,speed){const c=A().clip(id);if(!c?.travel)return 1;const hip=.52*(v.model.height||1.8),per=hyp(c.travel[0],c.travel[1])*hip/Math.max(.1,c.duration);return clamp(speed/Math.max(.2,per),.55,1.8);}
+ const alt=v=>v.alt??=[...String(v.id)].reduce((s,c)=>s*31+c.charCodeAt(0)|0,7)&1;
+ // Standing about: the garden's own idles, one at a time, changed every eight to fourteen seconds.
+ const IDLES=['idleM','lookAround','idle','idleF'];
+ function idleOf(v,dt){const list=v.idles??=IDLES.filter(id=>A().has?.(id));if(!list.length)return null;v.idleT=(v.idleT??(alt(v)?4:9))-dt;
+  if(v.idleT<=0||!v.idleId){v.idleN=(v.idleN??alt(v)*2)+1;v.idleId=list[(v.idleN*3+alt(v))%list.length];v.idleT=8+(v.idleN*5%7);}return v.idleId;}
  // Weight with the ball (hoops-sim.js FEEL): a skid and a plant are the captured stop, a hard cut the zigzag's first
  // plant, a first step the drive's first stride. Each runs on the sim's own timer, mirrored like the moves.
  function weightClip(p,once){
@@ -51,12 +60,27 @@ window.createHoopsBody=function createHoopsBody({T,S,C}){
  // Before the body is animated: the layers this frame wants, eased in and out. Returns how much of the body they own.
  function before(v,p,dt,{own,def,live}){
   if(!ready)return 0;const mo=v.model.motion,lay=v.lay||=new Map();if(v.layM!==mo){lay.clear();v.layM=mo;}
-  const want=p.act?.k==='fall'||p.act?.k==='stumble'?[]:choose(v,p,own,def,live);for(const l of lay.values())l.to=0;
+  const want=p.act?.k==='fall'||p.act?.k==='stumble'?[]:choose(v,p,own,def,live,dt);for(const l of lay.values())l.to=0;
   for(const [id,t,w,rate] of want){if(w<.02&&!lay.has(id))continue;let l=lay.get(id);if(!l){l={w:0,t:rate?Math.random()*A().duration(id):0,L:null};lay.set(id,l);}l.to=w;l.once=t!==null;if(rate)l.t+=dt*rate;else l.t=t;}
   let sum=0,top=null;
-  for(const [id,l] of lay){l.w+=(l.to-l.w)*damp(l.to?l.once?30:11:13,dt);if(!l.to&&l.w<.02){mo.stop?.(id,.01);lay.delete(id);continue;}
+  for(const [id,l] of lay){l.w+=(l.to-l.w)*damp(l.to?l.once?18:9:10,dt);/* in quickly enough to keep up with the move, out slowly enough not to pop */if(!l.to&&l.w<.02){mo.stop?.(id,.01);lay.delete(id);continue;}
    if(!l.L||l.L.out||!mo.playing(id))l.L=mo.play(id,{fade:.001,mask:'full',arms:true,hold:true,loop:!l.once});if(!l.L)continue;l.L.legs=true;l.L.weight=l.w;l.L.syncTime=l.t;sum=1-(1-sum)*(1-l.w);if(!top||l.w>top.w)top={id,w:l.w,t:l.t,loop:!l.once};}
   v.top=top;return v.cw=sum;
+ }
+
+ // ------------------------------------------------------------------ weight the clips do not carry
+ // Small offsets added to the trunk springs in hoops-game.js pose(): crouch (cr), lean (tl), twist (tw), bend (bd), all
+ // radians or crouch shares. A catch gives at the knees and the chest takes the ball back; breathing is always there and
+ // heavier when tired, and a tired body hangs forward; after a basket the scorer's side bounces and the other side sags.
+ function flavor(v,p,dt,{own,party,clock}){
+  const a=p.act,out={cr:0,tl:0,tw:0,bd:0},sp=hyp(p.vx,p.vz),ground=p.y<.04,tired=smooth(.78,.4,p.stam??1),t=clock||0,ph=alt(v)*1.7;
+  if(a?.k==='catch'||a?.k==='hop'&&own){const q=clamp(a.t/Math.max(.1,a.d||.3),0,1),g=Math.sin(Math.PI*Math.min(1,q*1.4));out.cr=.32*g;out.tl=-.07*g;out.bd=.1*g;}
+  v.caught=own?(v.caught||0)+dt:0;if(own&&v.caught<.3&&!a){const g=Math.sin(Math.PI*v.caught/.3);out.cr=Math.max(out.cr,.22*g);out.bd+=.06*g;}// the ball arrives with weight
+  if(ground&&!a){const rate=lerp(1.5,3.1,tired),deep=lerp(.018,.06,tired);out.bd+=deep*Math.sin(t*rate*Math.PI*2/2+ph);if(sp<2.6)out.bd+=tired*(sp<.4?.34:.16);if(sp<.4)out.cr=Math.max(out.cr,tired*.32);}
+  if(party&&ground&&sp<2.2){const q=t-party.from,g=smooth(0,.2,q)*(1-smooth(party.end-party.from-.3,party.end-party.from,q));
+   if(['flex','roof','wings','pound'].includes(party.k)){out.cr=Math.max(out.cr,g*.2*Math.abs(Math.sin(q*6.2)));out.tl-=.07*g;out.bd-=.06*g;}
+   else if(party.k==='hips'){out.bd+=.2*g;out.cr=Math.max(out.cr,.12*g);}}
+  return out;
  }
 
  // ------------------------------------------------------------------ feet that stay where they are put
@@ -66,14 +90,20 @@ window.createHoopsBody=function createHoopsBody({T,S,C}){
   const c=clamp((l1*l1+d*d-l2*l2)/(2*l1*d),-1,1);P.subVectors(K,H);P.addScaledVector(D,-P.dot(D));if(P.lengthSq()<1e-5)return;P.normalize();const knee=H.clone().addScaledVector(D,l1*c).addScaledVector(P,l1*Math.sqrt(1-c*c)),end=H.clone().addScaledVector(D,d);
   aim(th,K.clone().sub(H),knee.clone().sub(H));sh.getWorldPosition(K);ft.getWorldPosition(F);aim(sh,F.clone().sub(K),end.sub(K));ft.parent.getWorldQuaternion(q2).invert();ft.quaternion.copy(q2.multiply(qf));ft.updateWorldMatrix(false,true);}
  function feet(v,p,dt){
-  const b=v.model.byName,lock=v.lock||={L:{on:false,x:0,z:0,ox:0,oz:0},R:{on:false,x:0,z:0,ox:0,oz:0}},top=v.top,c=top&&(v.cw||0)>.55&&p.y<.03?A().clip(top.id):null;if(!b['foot.L']||!b['foot.R'])return;
+  const b=v.model.byName,lock=v.lock||={L:{on:false,x:0,z:0,ox:0,oz:0},R:{on:false,x:0,z:0,ox:0,oz:0}},top=v.top,cw=v.cw||0,c=top&&cw>.55&&p.y<.03?A().clip(top.id):null;if(!b['foot.L']||!b['foot.R'])return;
+  // Which feet are down. A court clip that owns the body says so itself (or, an idle with no marks, both while standing).
+  // Under it, any court layer at all switches the garden's own planting off (character-motion.js freeLegs), so its gait
+  // clock still says which foot is in stance and the pins here hold that foot; before, nobody held them in between.
   let bits=0;if(c?.contact){const n=c.n-1,f=Math.round(top.loop?((top.t*c.fps)%n+n)%n:Math.min(n,top.t*c.fps));bits=+c.contact[f]||0;}
+  else if(c)bits=hyp(p.vx,p.vz)<.35?3:0;
+  else if(cw>.01&&p.y<.03){const g=v.model.motion.feet?.();if(g)bits=(g[0]?.pinned?1:0)|(g[1]?.pinned?2:0);}
+  const id=top?.id||'gait',loop=top?top.loop:true;
   const floor=v.model.root.position.y+(v.ankle??=b['foot.L']&&v.model.skeleton?(()=>{const i=v.model.skeleton.bones.indexOf(b['foot.L']);return -v.model.skeleton.boneInverses[i].elements[13]*v.model.root.scale.y;})():.08);
   v.model.root.updateWorldMatrix(true,true);
   for(const [s,bit] of [['L',1],['R',2]]){const l=lock[s];b['foot.'+s].getWorldPosition(F);const x=F.x,z=F.z,y=F.y,held=!!(bits&bit)&&!((l.free=(l.free||0)-dt)>0);
-   if(held&&l.id!==top.id&&l.on)l.id=top.id;
+   if(held&&l.id!==id&&l.on)l.id=id;
    if(held&&!l.on){l.on=true;l.x=x+l.ox;l.z=z+l.oz;}else if(!held)l.on=false;
-   if(l.on){l.ox=l.x-x;l.oz=l.z-z;const d=hyp(l.ox,l.oz);if(d>.28){if(d>.6)l.ox=l.oz=0;l.on=false;l.free=.16;/* left behind: it takes a quick step and plants again */}else if(top.loop){const k=1-Math.exp(-2.2*dt);l.x-=l.ox*k;l.z-=l.oz*k;}}else{const k=Math.exp(-13*dt);l.ox*=k;l.oz*=k;}
+   if(l.on){l.ox=l.x-x;l.oz=l.z-z;const d=hyp(l.ox,l.oz);if(d>.28){if(d>.6)l.ox=l.oz=0;l.on=false;l.free=.16;/* left behind: it takes a quick step and plants again */}else if(loop){const k=1-Math.exp(-2.2*dt);l.x-=l.ox*k;l.z-=l.oz*k;}}else{const k=Math.exp(-13*dt);l.ox*=k;l.oz*=k;}
    const up=c?Math.max(0,floor-.015-y):0;if(hyp(l.ox,l.oz)>.004||up>.004)leg(b,s,new T.Vector3(x+l.ox,y+up,z+l.oz));}
  }
 
@@ -112,5 +142,5 @@ window.createHoopsBody=function createHoopsBody({T,S,C}){
  }
  const down=v=>{const s=live.get(v.model);return !!s&&s.kind==='fall'&&!s.blend;},reeling=v=>live.has(v.model);
  function clear(){for(const s of live.values())if(!s.blend)s.rig.end();live.clear();acc=0;for(const [m,e] of [...rigs])if(!m.root.visible){e.rig.dispose();rigs.delete(m);}}
- return {load,physics,before,feet,spring,fall,stumble,bump,update,down,reeling,clear,inspect:()=>({ready,physics:!!world,live:[...live.values()].map(s=>({k:s.kind,t:+s.t.toFixed(2),blend:!!s.blend})),rigs:rigs.size})};
+ return {load,physics,before,flavor,feet,spring,fall,stumble,bump,update,down,reeling,clear,inspect:()=>({ready,physics:!!world,live:[...live.values()].map(s=>({k:s.kind,t:+s.t.toFixed(2),blend:!!s.blend})),rigs:rigs.size})};
 };
