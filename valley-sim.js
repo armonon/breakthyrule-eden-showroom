@@ -42,7 +42,7 @@
   const open=Uint8Array.from(L.grid().open),CELLS=L.N*L.N,near_=new Uint8Array(CELLS),holds=new Map(),blocked=new Uint8Array(CELLS),wear=new Uint8Array(CELLS),paved=new Uint8Array(CELLS);
   const events=[],emit=(type,data={})=>{const e={type,...data};events.push(e);raid?.rec.event(e);};
   const S={version:VERSION,seed,t:0,faith:34,cap:100,stage:0,food:34,wood:12,stone:0,nextId:1,followers:[],buildings:[],farms:[],trees:[],graves:[],mists:[],fires:[],pours:[],clouds:[],prayers:[],
-   rival:{power:12,asleep:0,known:false},weather:{kind:'clear',wet:0},last:{day:0,arrive:0,festival:0},totals:{casts:0,love:0,fear:0,saved:0,lost:0,dead:0,arrived:0},temple:null,learned:{},over:null,won:false,festival:0,testament:[],cradle:[],chronicle:[],facts:[],raid:null};let folk=null,works=null,raid=null,learning=null;
+   rival:{power:12,asleep:0,known:false},weather:{kind:'clear',wet:0},last:{day:0,arrive:0,festival:0},totals:{casts:0,love:0,fear:0,saved:0,lost:0,dead:0,arrived:0},temple:null,learned:{},over:null,won:false,festival:0,testament:[],cradle:[],chronicle:[],facts:[],raid:null};let folk=null,works=null,raid=null,learning=null,society=null;
   const brains=new Map(),mind=Brain.group({near:34,far:75,budget:8});
   let focus={x:0,z:8},held=null,step=0;
   const now=()=>S.t,hour=()=>(S.t/DAY*24+6.5)%24,day=()=>Math.floor((S.t/DAY*24+6.5)/24)+1;
@@ -95,7 +95,7 @@
   // Where things are kept: the nearest finished store, or the open pile by the fire.
   const PILE={x:L.HEARTH.x+6.2,z:L.HEARTH.z+4.4};
   function stock(x,z){let best=PILE,bd=dist(x,z,PILE.x,PILE.z);for(const b of S.buildings)if(b.kind==='store'&&b.done){const d=dist(x,z,b.x,b.z);if(d<bd+4){bd=d;best={x:b.x+Math.sin(b.yaw)*3.6,z:b.z+Math.cos(b.yaw)*3.6};}}return best;}
-  const cap=k=>{let n=k==='food'?70:46;for(const b of S.buildings)if(b.kind==='store'&&b.done)n+=[60,130,240][(b.tier||1)-1];return n;};
+  const cap=k=>{let n=k==='food'?70:46;for(const b of S.buildings)if(b.kind==='store'&&b.done)n+=[60,130,240][(b.tier||1)-1];return Math.round(n*(society?.boost('store')||1));};
   const gain=(k,n)=>{S[k]=Math.max(S[k],Math.min(cap(k),S[k]+n));};
   const stow=f=>{if(f.load){gain(f.load.k,f.load.n);f.load=null;}};
   const LOAD={wood:5,stone:6};
@@ -152,19 +152,19 @@
      if(j.kind==='deliver'){if(b.data.t<.8)return;const q=j.id&&building2(j.id),l=f.load;if(!l)return 'done';if(q&&(!q.done||q.up)){const n=Math.min(l.n,short(q,l.k)),r=rec(q);if(n>0){r[l.k+'In']=(r[l.k+'In']||0)+n;l.n-=n;emit('laid',{id:q.id,res:l.k});}}
       if(l.n>0){if(l.k!=='food'||j.id)gain(l.k,l.n);else{gain('food',l.n);emit('gain',{x:f.x,z:f.z,text:'+'+l.n+' food'});}}f.load=null;return 'done';}
      if(j.kind==='tend'){const q=building2(j.id);if(!q)return 'fail';q.care=Math.min(1,q.care+w*.03);if(q.wet<.5)q.wet+=w*.03;if(b.data.t>14)return 'done';return;}
-     if(j.kind==='harvest'){const q=building2(j.id);if(!q||q.grow<1)return 'done';if(b.data.t>7){const n=Math.round((q.bless>now()?26:15)*q.health*((q.tier||1)>1?1.3:1));q.grow=0;q.care=0;q.health=Math.min(1,q.health+.3);emit('harvest',{x:q.x,z:q.z,n});f.load={k:'food',n,to:0};f.pose='';return 'done';}return;}
+     if(j.kind==='harvest'){const q=building2(j.id);if(!q||q.grow<1)return 'done';if(b.data.t>7){const n=Math.round((q.bless>now()?26:15)*q.health*((q.tier||1)>1?1.3:1)*(society?.boost('farm')||1));q.grow=0;q.care=0;q.health=Math.min(1,q.health+.3);emit('harvest',{x:q.x,z:q.z,n});f.load={k:'food',n,to:0};f.pose='';return 'done';}return;}
      if(j.kind==='pick'){const q=building2(j.id);if(!q||(q.ripe||0)<1)return 'done';if(b.data.t>6){q.ripe=0;f.load={k:'food',n:6,to:0};return 'done';}return;}
      if(j.kind==='forage'){if(b.data.t>13){f.load={k:'food',n:4,to:0};return 'done';}return;}
      if(j.kind==='patrol'){f.pose='look';if(b.data.t>9)return 'done';return;}
      if(j.kind==='heal'){const o=byId(j.who);face(f,o.x,o.z);o.health=Math.min(100,o.health+dt*2.4);if(o.sick>0)o.sick-=dt*(2+folk.skill(f,'heal')*.06);if(o.sick<=0&&o.health>80||b.data.t>26){folk.bond(f,o,12);folk.remember(o,`${f.name} nursed me back.`,6);folk.remember(f,`I pulled ${o.name} through.`,5);return 'done';}return;}
      if(j.kind==='forge'){if(b.data.t>16){S.tools=Math.max(S.tools||0,now())+DAY*.35;emit('gain',{x:f.x,z:f.z,text:'new tools'});return 'done';}return;}
      face(f,j.x,j.z);
-     if(j.kind==='chop'){const t=S.trees[j.tree];if(!t||t.x!==j.x||t.grow<.7)return 'fail';if(b.data.t>9){t.grow=.12;emit('fell',{x:t.x,z:t.z,tree:j.tree});f.load={k:'wood',n:5,to:wants('wood')};return 'done';}return;}
-     if(j.kind==='quarry'){if(b.data.t>10){f.load={k:'stone',n:6,to:wants('stone')};return 'done';}return;}
+     if(j.kind==='chop'){const t=S.trees[j.tree];if(!t||t.x!==j.x||t.grow<.7)return 'fail';if(b.data.t>9){t.grow=.12;emit('fell',{x:t.x,z:t.z,tree:j.tree});f.load={k:'wood',n:Math.round(5*(society?.boost('haul')||1)),to:wants('wood')};return 'done';}return;}
+     if(j.kind==='quarry'){if(b.data.t>10){f.load={k:'stone',n:Math.round(6*(society?.boost('haul')||1)),to:wants('stone')};return 'done';}return;}
      if(j.kind==='douse'){const q=S.fires.find(o=>o.id===j.id);if(!q)return 'done';q.left-=w*1.6;return;}
      const q=building2(j.id);if(!q)return 'fail';
      if(j.kind==='mend'){q.hp=Math.min(100,q.hp+w*3);if(q.hp>=100){return 'done';}return;}
-     if(j.kind==='build'){if(q.done&&!q.up)return 'done';if(!ready(q))return 'done';const r=rec(q);r.work+=w;r.hands??={};r.hands[f.id]=(r.hands[f.id]||0)+w;if(r.work>=costOf(q).work)finish(q);if(b.data.t>18)return 'done';return;}
+     if(j.kind==='build'){if(q.done&&!q.up)return 'done';if(!ready(q))return 'done';const r=rec(q);r.work+=w*(society?.boost('build')||1);r.hands??={};r.hands[f.id]=(r.hands[f.id]||0)+w;if(r.work>=costOf(q).work)finish(q);if(b.data.t>18)return 'done';return;}
      return 'fail';},
     stop(b,c,why){b.f.task=null;b.f.pose='';if(b.f.duty&&b.f.duty.until<now())b.f.duty=null;}},
    // a seat at the council fire; a lesson in the open; a quarrel; children at play; the road out
@@ -544,7 +544,7 @@
    pouring(dt);mind.tick(dt,ctx);for(const f of S.followers)move(f,dt);
    for(const f of S.followers){if(f.eager>now()&&!f.brain().reacting()&&f.brain().current!=='work'&&f.duty){f.eager=0;f.brain().react('work',{for:24,power:1},ctx);}if(f.pious>now()&&!f.brain().reacting()&&f.brain().current!=='pray'){f.pious=0;f.brain().react('pray',{for:22,power:1},ctx);}if(f.newcomer&&dist(f.x,f.z,0,8)<14)f.newcomer=false;}
    farming(dt);fires(dt);bodies(dt);rival(dt);festivals(dt);daily();
-   if(step%10===0){works.tick();learning.tick();homes();stages();welcome();judge();if(S.stage>=4&&step%40===0)pave();}
+   if(step%10===0){works.tick();learning.tick();society.tick();homes();stages();welcome();judge();if(S.stage>=4&&step%40===0)pave();}
    if(step%20===0)petitions();if(keeping&&step%10===0)tending();
   }
   // A view needs to know about changes in bulk after loading.
@@ -553,7 +553,7 @@
   function valid(d){return d&&d.version===VERSION&&Array.isArray(d.followers)&&Array.isArray(d.buildings)&&Array.isArray(d.trees)&&Number.isFinite(d.t)&&Number.isFinite(d.faith);}
 
   const W={S,rnd,between,pick,day,hour,now,emit,note,ctx,DAY,mine,love,fear,byId,building,building2,one,beds,cap,place,remove,person,freshName,die,ask,waiting,fact,open,blocked,holds,wear,foot,cost,KINDS,PILE,walk,walkTo,move,spot,raze,tough,win,raidOver,reachable:c=>!!near_[c]};
-  const learn=()=>{learning=W.learning=root.ValleyLearning.create(W);for(const a of learning.ACTIONS)BOOK.set(a.id,a);};
+  const learn=()=>{learning=W.learning=root.ValleyLearning.create(W);for(const a of learning.ACTIONS)BOOK.set(a.id,a);W.devotion=devotion;society=W.society=root.ValleySociety.create(W);for(const a of society.ACTIONS)BOOK.set(a.id,a);};
   if(valid(saved)){const {s:rs,wear:w,paved:p,...rest}=saved;Object.assign(S,rest);s=rs>>>0||7;unpack(w,wear);unpack(p,paved);S.followers=S.followers.slice(0,80);folk=W.folk=Folk.create(W);learn();works=W.works=Works.create(W);raid=root.ValleyRaid.create(W);for(const a of raid.ACTIONS)BOOK.set(a.id,a);for(const f of S.followers)enlist(f);for(const f of S.followers)folk.settle(f);
    // a save from before villagers had lives and buildings had tiers: what was paid for stays paid for
    for(const b of [...S.buildings,...S.farms]){b.tier??=1;if(!b.done&&b.kind!=='shrine'&&b.kind!=='temple'&&b.woodIn===undefined)b.woodIn=COST[b.kind]?.wood||0;}S.council=null;S.raid=null;survey();reblock();}
@@ -564,7 +564,7 @@
    {const four=mine();for(const a of four)for(const b of four)if(a.id<b.id)folk.bond(a,b,between(4,34));for(const f of four)folk.remember(f,'We stopped here because the river was clean, and because we were tired.',4);}
    note('Four people have stopped at a fire, and one of them has said your name.','big');
   }
-  return {state:S,events,tick,keep,cast,pour,can,knows,grab,carry,drop,save,hour,day,mine,quiet,love,fear,devotion,threshold,avg,wear,paved,beds,needs,byId,building,one,COST,
+  return {get society(){return society;},state:S,events,tick,keep,cast,pour,can,knows,grab,carry,drop,save,hour,day,mine,quiet,love,fear,devotion,threshold,avg,wear,paved,beds,needs,byId,building,one,COST,
    folk,works,learning,books:l=>learning.shelf(l),doing,thoughts,praise,reply,refuse,cap,foot,rec,costOf,short,building2,wake(v){outside=!!v;if(!v)for(const id of [...asks.keys()])refuse(id);},battle,suffer,plunder,raid:()=>raid,raidNow,raider:id=>S.raid&&raid.find(id),get minds(){return outside;},get council(){return S.council;},held:()=>held,focus:(x,z)=>{focus.x=x;focus.z=z;},consecrate,wound,person,minds:()=>mind.stats(),route:(a,b,c,d)=>L.route(a,b,c,d,cost,open),open,blocked,holds,_win:win,_leave:leave,_win:win};
  }
  root.ValleySim={create,POWERS,STAGES,COST,PEOPLE,PRAYERS,NAMES,DAY,VERSION};

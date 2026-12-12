@@ -89,6 +89,7 @@
    case 'shake':{const b=sim.building(e.id);if(b)ring(14,b.x,b.z,2.6,(x,y,z)=>dust.add(x,y+rnd(1,3),z,rnd(-1,1),rnd(-.5,.7),rnd(-1,1),'#a08c6a',{life:1.6,size:.8,drag:1.4,grow:1.6}));break;}
    case 'fell':ring(12,e.x,e.z,1.4,(x,y,z)=>dust.add(x,y+.3,z,rnd(-1.2,1.2),rnd(.4,1.4),rnd(-1.2,1.2),'#8d7b52',{life:1.5,size:.7,drag:1.5,grow:1.6}));break;
    case 'prayed':{const f=sim.byId(e.id);if(f){const y=Math.max(0,height(f.x,f.z)),c=f.god==='quiet'?'#8da2c4':'#ffd98a';for(let i=0;i<7;i++)spark.add(f.x+rnd(-.2,.2),y+1.4+i*.08,f.z+rnd(-.2,.2),rnd(-.12,.12),rnd(1.6,2.8),rnd(-.12,.12),c,{life:rnd(1.6,2.8),size:rnd(.09,.2)});}break;}
+   case 'magic':{const c=e.real===2?['#ffe7a4','#fff4cf']:e.real?['#8fd8ff','#c8f0ff']:['#d79cff','#ffb8f0'];view.mark(1,e.x,e.z,2.2,1.2,c[0],.6);ring(mobile?20:46,e.x,e.z,1.4,(x,y,z)=>spark.add(x,y+1.4,z,rnd(-.6,.6),rnd(1.4,3.4),rnd(-.6,.6),Math.random()<.5?c[0]:c[1],{life:1.6,size:.13}));break;}
    case 'harvest':ring(26,e.x,e.z,3.6,(x,y,z)=>spark.add(x,y+.5,z,rnd(-.4,.4),rnd(.8,1.8),rnd(-.4,.4),'#f0c060',{life:1.5,size:.14}));break;
    case 'splash':for(let i=0;i<30;i++){const a=rnd(0,6.283),v=rnd(.6,2.6);spark.add(e.x,.1,e.z,Math.cos(a)*v,rnd(2,6),Math.sin(a)*v,'#9fc6cf',{life:1,size:.14,g:-12});}view.mark(1,e.x,e.z,4,1,'#bfe4ea',.5);break;
    case 'thud':ring(16,e.x,e.z,1,(x,y,z)=>dust.add(x,y+.1,z,rnd(-2,2),rnd(.3,1.6),rnd(-2,2),'#9a8562',{life:1.3,size:.7,drag:2,grow:1.6}));break;

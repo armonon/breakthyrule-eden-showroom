@@ -22,7 +22,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import {Worker} from 'node:worker_threads';
 import {openFortStorage} from './fort-storage.mjs';
-for(const f of ['npc-brain','valley-land','valley-folk','valley-walls','valley-raid','valley-learning','valley-works','valley-sim','valley-siege'])await import(`../${f}.js`);
+for(const f of ['npc-brain','valley-land','valley-folk','valley-walls','valley-raid','valley-learning','valley-society','valley-works','valley-sim','valley-siege'])await import(`../${f}.js`);
 const {ValleySiege:Siege}=globalThis,HOUR=3600e3;
 const FIRST=['Amber','Ash','Barley','Birch','Clay','Copper','Crow','Dew','Elder','Ember','Fern','Flint','Hazel','Heron','Honey','Lark','Linden','Moss','Otter','Reed','Rowan','Salt','Slate','Thistle','Willow','Wren'],LAST=['brook','field','ford','gate','hollow','mere','rest','ridge','stead','well'];
 const GROWN=[[41,6],[19,8],[67,11],[28,15],[53,21]];

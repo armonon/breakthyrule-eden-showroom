@@ -25,7 +25,7 @@
   table:{name:['Long table'],foot:2.2,span:3.2,max:1,cost:[{wood:9,work:34}]},
   monument:{name:['Standing stone'],foot:1.2,span:2.4,max:4,cost:[{stone:10,work:44}]},
   shrine:{name:['Shrine'],foot:3.2,span:4.4,max:1,cost:[{wood:6,stone:8,work:80}]},
-  temple:{name:['Temple'],foot:10.6,span:12,max:1,cost:[{wood:24,stone:36,work:310}]},...root.ValleyWalls.KINDS};
+  temple:{name:['Temple'],foot:10.6,span:12,max:1,cost:[{wood:24,stone:36,work:310}]},...root.ValleyWalls.KINDS,...(root.ValleySociety?.KINDS||{})};
  const LAWS={
   grain:{name:'Fill the granary',text:'Fields and stores before all else.',wants:{farm:.75,store:.6,orchard:.35}},
   homes:{name:'A roof for everyone',text:'Nobody sleeps by the fire.',wants:{hut:.9,upgrade:.2}},
@@ -66,9 +66,10 @@
     // walls cost the village a week of evenings; they want them once somebody has come over in the night
     case 'wall':{if(n<7||S.ring&&!walls.missing()||all().some(b=>b.seg>=0&&!b.done))return 0;const came=S.attacks.filter(a=>day()-a.d<7),part=S.ring?1-walls.missing()/walls.POSTS:0;return clamp((S.rival.known?.2:.04)+came.length*.3+came.filter(a=>a.lost).length*.25+(part>0?.22:0),0,1.35);}
     case 'trap':{const came=S.attacks.length;return came&&n>=7?clamp(.2+came*.12-c*.16,0,.8):0;}
+    case 'cloister':case 'mill':case 'shack':return W.society?.need(kind)||0;
     case 'bridge':return n>=13&&tierOf('workshop')?clamp(.2+(n-13)*.03,0,.7):0;
    }return 0;}
-  const LACK={farm:()=>S.food<W.mine().length*2?'the pots are nearly empty':'there are more mouths than fields',hut:()=>{const k=W.mine().length-W.beds();return k>0?`${k} of us sleep${k===1?'s':''} by the fire`:'more will come over the pass';},store:()=>'what we gather lies in the open',workshop:()=>'we build with bare hands',tower:()=>{const a=[...S.attacks].reverse()[0];return a?`they came from the ${a.side}`:'nobody watches the dark';},shrine:()=>'we have nowhere to pray but the fire pit',temple:()=>'we are enough, and owe you a house',monument:()=>'a stone outlasts us',orchard:()=>'children should have fruit',table:()=>'we never eat together',library:()=>'the books lie out in the rain',wall:()=>{const a=S.attacks.at(-1);return a?`they came from the ${a.side}, and nothing stood in the way`:'the dark has no door';},trap:()=>'the ground can fight too',bridge:()=>'there is good land on the other side',upgrade:()=>'the old one will not last'};
+  const LACK={cloister:()=>'the monks need somewhere quiet',mill:()=>'the river can grind for us now',shack:()=>'we had nowhere else',farm:()=>S.food<W.mine().length*2?'the pots are nearly empty':'there are more mouths than fields',hut:()=>{const k=W.mine().length-W.beds();return k>0?`${k} of us sleep${k===1?'s':''} by the fire`:'more will come over the pass';},store:()=>'what we gather lies in the open',workshop:()=>'we build with bare hands',tower:()=>{const a=[...S.attacks].reverse()[0];return a?`they came from the ${a.side}`:'nobody watches the dark';},shrine:()=>'we have nowhere to pray but the fire pit',temple:()=>'we are enough, and owe you a house',monument:()=>'a stone outlasts us',orchard:()=>'children should have fruit',table:()=>'we never eat together',library:()=>'the books lie out in the rain',wall:()=>{const a=S.attacks.at(-1);return a?`they came from the ${a.side}, and nothing stood in the way`:'the dark has no door';},trap:()=>'the ground can fight too',bridge:()=>'there is good land on the other side',upgrade:()=>'the old one will not last'};
 
   // ------------------------------------------------------------------ ground
   function fits(kind,x,z,ignore){const K=KINDS[kind],r=K.span;if(Math.hypot(x,z)>60)return false;
@@ -92,6 +93,7 @@
    else if(kind==='farm')v+=clamp(1-Math.abs(river-11)/22)*.8+near(44)*.8+(S.farms.some(q=>dist(q.x,q.z,x,z)<10)?.25:0)-clamp((h-3)/3)*.6;
    else if(kind==='store')v+=near(26)*.8+clamp(1-Math.min(40,...S.farms.map(q=>dist(q.x,q.z,x,z)))/26)*.6;
    else if(kind==='library')v+=near(32)*1.2+near(75)*1.6;
+   else if(W.society?.KINDS[kind])v+=W.society.score(kind,{x,z,d,river,near});
    else if(kind==='workshop')v+=near(30)*.8+clamp(1-dist(x,z,L.QUARRY.x,L.QUARRY.z)/70)*.5;
    else if(kind==='tower'){v+=clamp(1-Math.abs(d-25)/16)*.7+clamp((h-2)/6)*.5;const t=S.buildings.filter(b=>b.kind==='tower').map(b=>dist(b.x,b.z,x,z));if(t.length)v+=clamp(Math.min(...t)/34)*.8-.4;const q=S.attacks.slice(-5);if(q.length)v+=q.reduce((s,a)=>s+clamp(1-dist(x,z,a.x,a.z)/30),0)/q.length*1.2;else v+=clamp(1-dist(x,z,L.QUIET.x,L.QUIET.z)/70)*.5;}
    else if(kind==='shrine')v+=clamp(1-Math.abs(d-13)/9)*.9+clamp((h-1.8)/3)*.5+clamp((H.z-z)/24)*.35;
@@ -102,7 +104,7 @@
    const w=S.wish;if(w&&w.until>now()&&(!w.kind||w.kind===kind)){const q=dist(x,z,w.x,w.z);if(q<12)v+=(1-q/12)*2.2*(f?folk.weigh(f,'obey'):1);}
    for(const b of S.banned)if(b.until>now()&&dist(x,z,b.x,b.z)<9)v-=4;
    return v;}
-  function site(kind,f,tries=70){if(kind==='temple')return {x:L.TEMPLE.x,z:L.TEMPLE.z,v:1};if(kind==='wall')return walls.site();if(kind==='bridge')return {x:root.ValleyWalls.BRIDGE.x,z:root.ValleyWalls.BRIDGE.z,v:1};const R=reach();let best=null;const w=S.wish&&S.wish.until>now()?S.wish:null;
+  function site(kind,f,tries=70){if(kind==='temple')return {x:L.TEMPLE.x,z:L.TEMPLE.z,v:1};if(kind==='wall')return walls.site();if(kind==='bridge')return {x:root.ValleyWalls.BRIDGE.x,z:root.ValleyWalls.BRIDGE.z,v:1};if(kind==='mill'&&W.society){const q=W.society.bank(fits);if(q)return q;}const R=reach();let best=null;const w=S.wish&&S.wish.until>now()?S.wish:null;
    for(let i=0;i<tries;i++){let x,z;if(w&&i%3===0){const a=rnd()*6.283,r=rnd()*8;x=w.x+Math.cos(a)*r;z=w.z+Math.sin(a)*r;}else{const a=rnd()*6.283,r=7+Math.sqrt(rnd())*R;x=L.HEARTH.x+Math.cos(a)*r;z=L.HEARTH.z+Math.sin(a)*r;}if(!fits(kind,x,z))continue;const v=ground(kind,x,z,f)+rnd()*.12;if(!best||v>best.v)best={x:Math.round(x*4)/4,z:Math.round(z*4)/4,v};}
    return best&&fits(kind,best.x,best.z)?best:null;}
 
@@ -112,7 +114,7 @@
    // once there are beds and bread for most, they ask for what they dream of
   const settled=count('hut',true)>2&&count('farm',true)>1,own=(folk.wants(f,kind)+(W.learning?.wants(f,kind)||0))*(settled?1.05:.55)*lean,trade=({farmer:{farm:.25,store:.12,orchard:.1},woodcutter:{tower:.08,hut:.06},mason:{monument:.25,shrine:.1,temple:.15,upgrade:.2},builder:{hut:.12,upgrade:.22,workshop:.1},smith:{workshop:.35,upgrade:.1},guard:{tower:.4,wall:.35,trap:.3},healer:{hut:.15,orchard:.2,library:.1},priest:{library:.2,shrine:.35,temple:.3,monument:.25}})[f.trade]?.[kind]||0;
    const faith=clamp((W.love(f)*.8+W.fear(f)-f.doubt*.35)/70,.1,1.25)*folk.weigh(f,'obey'),bidden=asks(kind)*.7*faith+(S.wish?.until>now()&&S.wish.kind===kind?.5*faith:0);
-   const u=need+own+trade+bidden,why=bidden>need*.75&&bidden>own?'you commanded it':own>.2&&own>need*.8?({monument:'it should be seen from the pass',table:'a village needs a table',library:'I want to read where it is dry',wall:'I do not sleep well',tower:'I want eyes on the hills',shrine:'you should have a house here',temple:'you should have a house here',workshop:'I want to see how it could be done',store:'I trust what I can count',orchard:'it would be good to plant something',trap:'let them watch their feet',bridge:'I want to know what is over there',hut:'nobody should be cold',farm:'honest work feeds people'})[kind]||LACK[kind]():trade>.2&&trade>need*.7?`I am a ${root.ValleyFolk.TRADES[f.trade].name}, I know what is missing`:LACK[kind]();
+   const u=need+own+trade+bidden,why=bidden>need*.75&&bidden>own?'you commanded it':own>.2&&own>need*.8?({monument:'it should be seen from the pass',table:'a village needs a table',library:'I want to read where it is dry',cloister:'I want somewhere quiet to sit',mill:'I want to see the river do the work',shack:'we need a roof',wall:'I do not sleep well',tower:'I want eyes on the hills',shrine:'you should have a house here',temple:'you should have a house here',workshop:'I want to see how it could be done',store:'I trust what I can count',orchard:'it would be good to plant something',trap:'let them watch their feet',bridge:'I want to know what is over there',hut:'nobody should be cold',farm:'honest work feeds people'})[kind]||LACK[kind]():trade>.2&&trade>need*.7?`I am a ${root.ValleyFolk.TRADES[f.trade].name}, I know what is missing`:LACK[kind]();
    return {u,why,need};}
   const PLAIN=Object.keys(KINDS).filter(k=>k!=='gate');
   function propose(f,taken=[]){
@@ -142,7 +144,7 @@
    for(const id of C.sit){const f=W.byId(id);if(!f)continue;let best=null,bv=-9;for(const o of C.options){if(o.no)continue;const q=o.kind==='upgrade'?W.building2(o.target):null,r=rate(f,o.kind,q),by=W.byId(o.by),v=(r?.u||0)+(by&&by!==f?folk.tie(f,by)*.005:.35);if(v>bv){bv=v;best=o;}}if(best)best.votes.push(id);}}
   function disband(C){S.council=null;S.last.council=now();for(const id of C.sit){const f=W.byId(id);if(f?.brain().reacting()==='council')f.brain().calm(W.ctx);}emit('decided',{id:C.id,none:true});}
   function decide(C){
-   S.council=null;S.last.council=now();const live=C.options.filter(o=>!o.no&&W.byId(o.by)&&(o.kind!=='upgrade'||W.building2(o.target)?.done)&&(o.kind==='upgrade'||SOLO.has(o.kind)&&o.kind!=='trap'||fits(o.kind,o.x,o.z)));
+   S.council=null;S.last.council=now();const live=C.options.filter(o=>!o.no&&W.byId(o.by)&&(o.kind!=='upgrade'||W.building2(o.target)?.done)&&(o.kind==='upgrade'||SOLO.has(o.kind)&&o.kind!=='trap'||(o.kind==='mill'&&W.society?W.society.bankOk(o.x,o.z):fits(o.kind,o.x,o.z))));
    for(const id of C.sit){const f=W.byId(id);if(f?.brain().reacting()==='council')f.brain().calm(W.ctx);}
    if(!live.length){emit('decided',{id:C.id,none:true});return;}
    vote(C);live.sort((a,b)=>b.votes.length-a.votes.length||b.u-a.u);let win=live[0],mind='rule';

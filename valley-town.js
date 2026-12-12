@@ -118,6 +118,27 @@
    const wheel=new T.TorusGeometry(.36,.035,6,22);m.add(wheel,'wood',OAK,{at:[.28,1.36,0]});for(let i=0;i<4;i++)m.box(.68,.03,.04,'wood',OAK,{at:[.28,1.36,0],turn:[0,0,i*PI/4]});for(const z of [-1,1])m.box(.06,.56,.05,'wood',DARK,{at:[.28,1.14,z*.1]});for(let i=0;i<6;i++){const a=i/6*6.283;m.add(new T.SphereGeometry(.05,7,5),'stone','#8a8a94',{at:[.28+Math.cos(a)*.36,1.36+Math.sin(a)*.36,.06]});}
    m.box(.05,.7,.05,'wood',DARK,{at:[-.5,1.24,0]});m.box(.62,.035,.035,'wood',OAK,{at:[-.5,1.56,0],turn:[0,0,.12]});for(const s of [-1,1]){m.box(.012,.26,.012,'wood','#54483a',{at:[-.5+s*.29,1.43+s*.035,0]});m.lathe([[.03,0],[.1,.05],[.11,.08],[.08,.06]],9,'plaster','#b9744a',{at:[-.5+s*.29,1.24+s*.035,0]});}m.cyl(.02,.02,.3,6,'wood',PALE,{at:[-.05,.92,.2],turn:[PI/2,0,.6]});return m;};
   S.sack=()=>new Model().add(new T.SphereGeometry(.26,9,7),'plaster','#cdb183',{scale:[1,.95,.82],wobble:.07}).cyl(.05,.09,.12,6,'plaster','#a98a5a',{at:[0,.26,0]});
+  // ---- the society's buildings (valley-society.js)
+  // a shack: scrap boards, a lean-to roof of odd planks, a sack for a door
+  S.shack=()=>{const m=new Model(),w=2.2,d=1.8;for(let i=0;i<6;i++){const x=-w/2+(i+.5)*w/6,h=1.25+(i*7%3)*.08;m.box(w/6-.02,h,.08,'wood',i%2?'#8a6a4a':'#9c7a52',{at:[x,h/2,-d/2],turn:[0,0,(i%3-1)*.03]});}
+   for(const s of [-1,1])for(let i=0;i<4;i++){const z=-d/2+(i+.5)*d/4,h=1.15-i*.07;m.box(.08,h,d/4-.02,'wood',i%2?'#7d5f40':'#977450',{at:[s*w/2,h/2,z]});}
+   m.box(.6,.9,.08,'wood','#8a6a4a',{at:[-.55,.45,d/2]});m.box(.5,.75,.08,'wood','#9c7a52',{at:[.62,.38,d/2]});m.box(.62,1.05,.04,'plaster','#b59b72',{at:[.05,.55,d/2+.02]});
+   for(let i=0;i<5;i++)m.box(w+.4,.07,.48,'wood',i%2?'#7a5c3e':'#8e6c49',{at:[0,1.32-i*.02+(i-2)*.0,-d/2+.2+i*.42],turn:[-.18,0,(i%3-1)*.04]});
+   m.cyl(.05,.05,.7,5,'wood',DARK,{at:[w/2+.2,.35,d/2+.2]});m.add(new T.SphereGeometry(.22,7,5),'plaster','#a8916a',{at:[-w/2-.25,.16,.3],scale:[1,.7,.9]});return m;};
+  // a cloister: a low stone house round a little square of grass, a walk under a roof on posts, a bell
+  S.cloister=()=>{const m=new Model(),w=7,d=3.4,h=2.3;m.box(w+.5,.6,d+.5,'wall',ROCK,{at:[0,-.05,0]});m.box(w,h,d,'wall',LIME,{at:[0,.25+h/2,0]});frame(m,w,d,.25,h);
+   gables(m,w,d,.25+h,1.9,'plaster',LIME);roof(m,w,d,.25+h,1.9,{colour:'#c9a96a'});door(m,d/2+.06,1,1.8,.25);for(const x of [-2.3,2.3])window_(m,[x,1.6,d/2+.06],0);
+   // a small square of garden in front, inside a low stone wall, with a bench and a well
+   const gz=d/2+2.4;for(const [x,z,a,l] of [[-3.3,gz,PI/2,4.2],[3.3,gz,PI/2,4.2],[-2.2,gz+2.1,0,2.2],[2.2,gz+2.1,0,2.2]])m.box(l,.55,.4,'stone','#cfc6b6',{at:[x,.27,z],turn:[0,a,0]});
+   m.box(6.2,.04,4,'plaster','#7f9a52',{at:[0,.06,gz]});m.lathe([[.55,0],[.6,.55],[.5,.6],[0,.6]],12,'stone','#bdb4a4',{at:[1.6,0,gz+.4]});m.box(1.8,.12,.45,'wood',OAK,{at:[-1.6,.48,gz]});for(const x of [-2.3,-.9])m.box(.12,.42,.4,'wood',DARK,{at:[x,.21,gz]});
+   // the bell, on a frame at the east end
+   const bx=w/2+.9;for(const s2 of [-1,1])m.cyl(.1,.12,3.4,6,'wood',DARK,{at:[bx,1.7,s2*.6]});m.box(.24,.24,1.6,'wood',DARK,{at:[bx,3.35,0]});m.lathe([[0,0],[.32,0],[.27,.14],[.16,.46],[0,.5]],10,'stone','#b68a3a',{at:[bx,2.75,0]});return m;};
+  // a water mill: a stone house on the bank and a wheel of paddles turned by the river
+  S.mill=()=>{const m=new Model(),w=3.6,d=3.4,h=2.4;m.box(w+.3,.8,d+.3,'wall',ROCK,{at:[0,0,0]});m.box(w,h,d,'wall','#cdbfa6',{at:[0,.4+h/2,0]});frame(m,w,d,.4,h);gables(m,w,d,.4+h,1.7,'wood','#a97f55');roof(m,w,d,.4+h,1.7,{colour:'#cfae6e'});door(m,d/2+.06,1,1.75,.4);
+   // the wheel at the back, away from the door: the side that faces the river
+   const R=1.7,Z=-d/2-.75;m.cyl(.12,.12,1.3,8,'wood',DARK,{at:[0,1.6,Z+.3],turn:[PI/2,0,0]});for(const s2 of [-.3,.3])m.add(new T.TorusGeometry(R,.07,5,20),'wood',OAK,{at:[0,1.6,Z+s2]});
+   for(let i=0;i<12;i++){const a=i/12*PI*2;m.box(.36,.06,.66,'wood',PALE,{at:[Math.cos(a)*R,1.6+Math.sin(a)*R,Z],turn:[0,0,a]});if(i<6)m.box(R*2,.06,.06,'wood',OAK,{at:[0,1.6,Z],turn:[0,0,a]});}
+   sacks(m,-w/2-.7,1.2,3);return m;};
   return S;
  };
 })(window);

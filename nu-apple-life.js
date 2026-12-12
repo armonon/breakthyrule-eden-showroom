@@ -283,18 +283,22 @@ vec3 nuVat(float f){int i=int(aAnim.x+f)*uN+int(aVid);return texelFetch(uVat,ive
 
   // ------------------------------------------------------------------ shop fronts
   // Nu Apple's trades: the band over the window, and the one word on the neon blade that juts from the wall over the door.
-  const SHOPS=[['APPLE PAWN','#ffcf7a','#3a1d0b','PAWN'],['NOODLE BAR','#ff7b5c','#2a0d08','NOODLE'],['RECORDS','#7bd8ff','#0b1d2a','RECORDS'],['PENNY ARCADE','#e47bff','#1d0b2a','ARCADE'],['BARBER','#ff5e7a','#2a0b12','BARBER'],['MADAME FORTUNE','#ffd35c','#2a1a08','FORTUNE'],['ALL-NITE DINER','#9dffb0','#0b2a14','DINER'],['TAILOR & SON','#ffe9b8','#2a2010','TAILOR'],['BTR SUPPLY','#ffffff','#111111','BTR'],['THE BIJOU','#ffe066','#1e1a08','BIJOU'],['OLD BOOKS','#ffc58a','#2a1608','BOOKS'],['LAST CALL','#a6e6ff','#0b202a','BAR'],['FLOWERS','#ff9ad1','#2a0b1d','FLOWERS'],['PHARMACY','#7dff9a','#082a10','DRUGS'],['CAFE 1893','#ffb877','#2a1608','CAFE'],['TATTOO','#ff6b6b','#2a0808','TATTOO']];
+  const SHOPS=[['APPLE PAWN','#ffcf7a','#3a1d0b','PAWN'],['NOODLE BAR','#ff7b5c','#2a0d08','NOODLE'],['RECORDS','#7bd8ff','#0b1d2a','RECORDS'],['PENNY ARCADE','#e47bff','#1d0b2a','ARCADE'],['BARBER','#ff5e7a','#2a0b12','BARBER'],['MADAME FORTUNE','#ffd35c','#2a1a08','FORTUNE'],['ALL-NITE DINER','#9dffb0','#0b2a14','DINER'],['TAILOR & SON','#ffe9b8','#2a2010','TAILOR'],['BTR SUPPLY','#ffffff','#111111','BTR'],['THE BIJOU','#ffe066','#1e1a08','BIJOU'],['OLD BOOKS','#ffc58a','#2a1608','BOOKS'],['LAST CALL','#a6e6ff','#0b202a','BAR'],['FLOWERS','#ff9ad1','#2a0b1d','FLOWERS'],['PHARMACY','#7dff9a','#082a10','DRUGS'],['CAFE 1893','#ffb877','#2a1608','CAFE'],['TATTOO','#ff6b6b','#2a0808','TATTOO'],
+   // the trades that open as the city finds new things (nu-apple-society.js BIZ 16-23), then the boarded front of a shop that closed
+   ['NEON WORKS','#ff3df0','#2a0826','NEON'],['TRAM STOP CAFE','#ffd08a','#2a1a08','TRAM'],['RADIO REPAIR','#8affe0','#08261f','RADIO'],['JUKE JOINT','#ff9f3d','#2a1404','JUKE'],['MOTOR CO','#c8d8ff','#0e1426','MOTORS'],['SHARP SUITS','#f5f5f5','#18181c','SUITS'],['TV SALON','#7fa8ff','#0b1230','TV'],['PHOTO BOOTH','#fff27a','#26220a','PHOTO'],
+   ['CLOSED','#6b6258','#1a1714','SHUT']];
+  const SHUT=SHOPS.length-1,SC=5,BC=13;// shop atlas 5x5 cells, blade atlas 13x2 cells
   function bladeAtlas(){
-   const c=document.createElement('canvas');c.width=2048;c.height=384;const g=c.getContext('2d');
-   SHOPS.forEach(([,neon,bg,word],i)=>{const x0=i*128;g.fillStyle=bg;g.fillRect(x0,0,128,384);g.fillStyle='#0b0c0e';g.fillRect(x0+6,6,116,372);
+   const c=document.createElement('canvas');c.width=BC*128;c.height=768;const g=c.getContext('2d');
+   SHOPS.forEach(([,neon,bg,word],j)=>{const x0=(j%BC)*128;g.save();g.translate(0,((j/BC)|0)*384);g.fillStyle=bg;g.fillRect(x0,0,128,384);g.fillStyle='#0b0c0e';g.fillRect(x0+6,6,116,372);
     g.save();g.strokeStyle=neon;g.lineWidth=5;g.shadowColor=neon;g.shadowBlur=14;g.strokeRect(x0+12,12,104,360);g.restore();
     const L=[...word],fs=Math.min(64,330/L.length);g.save();g.font=`900 ${fs}px "Arial Black", Impact, sans-serif`;g.textAlign='center';g.textBaseline='middle';g.shadowColor=neon;g.shadowBlur=22;g.fillStyle=neon;
-    L.forEach((ch,k)=>g.fillText(ch,x0+64,192+(k-(L.length-1)/2)*fs*1.02));g.shadowBlur=0;g.fillStyle='rgba(255,255,255,.75)';L.forEach((ch,k)=>g.fillText(ch,x0+64,192+(k-(L.length-1)/2)*fs*1.02));g.restore();});
+    L.forEach((ch,k)=>g.fillText(ch,x0+64,192+(k-(L.length-1)/2)*fs*1.02));g.shadowBlur=0;g.fillStyle='rgba(255,255,255,.75)';L.forEach((ch,k)=>g.fillText(ch,x0+64,192+(k-(L.length-1)/2)*fs*1.02));g.restore();g.restore();});
    const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t;
   }
   function shopAtlas(){
-   const c=document.createElement('canvas');c.width=c.height=1024;const g=c.getContext('2d');
-   SHOPS.forEach(([name,neon,bg],i)=>{const x0=(i%4)*256,y0=((i/4)|0)*256;
+   const c=document.createElement('canvas');c.width=c.height=SC*256;const g=c.getContext('2d');
+   SHOPS.forEach(([name,neon,bg],i)=>{const x0=(i%SC)*256,y0=((i/SC)|0)*256,shut=i===SHUT;
     g.fillStyle='#16181b';g.fillRect(x0,y0,256,256);
     // sign band
     g.fillStyle=bg;g.fillRect(x0+6,y0+8,244,52);g.save();g.font='bold 34px "Arial Narrow", Arial, sans-serif';g.textAlign='center';g.textBaseline='middle';g.shadowColor=neon;g.shadowBlur=18;g.fillStyle=neon;g.fillText(name,x0+128,y0+35,228);g.restore();
@@ -306,10 +310,12 @@ vec3 nuVat(float f){int i=int(aAnim.x+f)*uN+int(aVid);return texelFetch(uVat,ive
     g.fillStyle='#2b2620';g.fillRect(x0+186,y0+72,62,176);g.fillStyle='#ffdca0';g.fillRect(x0+192,y0+80,50,92);
     g.strokeStyle='#0d0e10';g.lineWidth=5;g.strokeRect(x0+10,y0+72,170,176);g.beginPath();g.moveTo(x0+95,y0+72);g.lineTo(x0+95,y0+248);g.stroke();
     // awning stripes
-    for(let k=0;k<11;k++){g.fillStyle=k%2?neon:'#efe6d6';g.globalAlpha=.75;g.fillRect(x0+6+k*22.2,y0+60,22.2,10);}g.globalAlpha=1;});
+    for(let k=0;k<11;k++){g.fillStyle=k%2?neon:'#efe6d6';g.globalAlpha=.75;g.fillRect(x0+6+k*22.2,y0+60,22.2,10);}g.globalAlpha=1;
+    // a closed shop: dark glass, boards across it
+    if(shut){g.fillStyle='rgba(8,8,10,.86)';g.fillRect(x0+10,y0+72,238,176);g.fillStyle='#5a4632';for(let k=0;k<4;k++){g.save();g.translate(x0+128,y0+110+k*36);g.rotate((k%2?-1:1)*.08);g.fillRect(-115,-8,230,16);g.restore();}}});
    const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t;
   }
-  let shopMesh=null,bladeMesh=null;const shops=[];
+  let shopMesh=null,bladeMesh=null,bladeMat=null;const shops=[];
   function placeShops(){
    const climbs=district.climbs||[],spots=[];
    for(const s of layout.landmarks){if(s.id==='gardens')continue;
@@ -319,29 +325,57 @@ vec3 nuVat(float f){int i=int(aAnim.x+f)*uN+int(aVid);return texelFetch(uVat,ive
    spots.sort(()=>Math.random()-.5);const per=new Map();
    for(const sp of spots){const k=sp.s.id+sp.side;if((per.get(k)||0)>=2||shops.length>=CFG.shops)continue;if(shops.some(o=>o.s===sp.s&&o.side===sp.side&&Math.abs(o.z-sp.z)<4))continue;per.set(k,(per.get(k)||0)+1);shops.push(sp);}
    if(!shops.length)return;
+   // spare bays, kept empty, for when the shared city keeps more shops than this screen found room for
+   while(shops.length<CFG.shops)shops.push({none:true,s:{id:''},x:0,z:0,yaw:0,side:1});
+   const zero=new T.Matrix4().makeScale(0,0,0);
    const geo=new T.PlaneGeometry(3.4,3.4);geo.translate(0,1.7,0);
    const cell=new T.InstancedBufferAttribute(new Float32Array(shops.length*2),2);geo.setAttribute('aCell',cell);
    const mat=new T.MeshBasicMaterial({map:shopAtlas(),color:new T.Color(1.15,1.1,1.05)});
-   mat.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec2 aCell;').replace('#include <uv_vertex>','#include <uv_vertex>\n vMapUv=(vMapUv+aCell)*.25;');};mat.customProgramCacheKey=()=>'nu-apple-shop';
+   mat.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec2 aCell;').replace('#include <uv_vertex>','#include <uv_vertex>\n vMapUv=(vMapUv+aCell)/'+SC.toFixed(1)+';');};mat.customProgramCacheKey=()=>'nu-apple-shop';
    shopMesh=new T.InstancedMesh(geo,mat,shops.length);shopMesh.name='Nu Apple shop fronts';noHit(shopMesh);
    const m=new T.Matrix4(),q=new T.Quaternion(),one=new T.Vector3(1,1,1),up=new T.Vector3(0,1,0);
-   shops.forEach((sp,i)=>{const k=i%SHOPS.length;cell.setXY(i,k%4,3-((k/4)|0));sp.y=ground(sp.x,sp.z);q.setFromAxisAngle(up,sp.yaw);m.compose(new T.Vector3(sp.x,sp.y,sp.z),q,one);shopMesh.setMatrixAt(i,m);sp.matrix=m.clone();
-    staticGlows.push([sp.x+sp.side*1.5,sp.z,2.6,3.6,0,new T.Color(SHOPS[k][1]).lerp(new T.Color(1,.7,.4),.6)]);sp.glow=staticGlows.length-1;});
+   shops.forEach((sp,i)=>{const k=i%16;cell.setXY(i,k%SC,SC-1-((k/SC)|0));sp.y=ground(sp.x,sp.z);q.setFromAxisAngle(up,sp.yaw);m.compose(new T.Vector3(sp.x,sp.y,sp.z),q,one);shopMesh.setMatrixAt(i,m);sp.matrix=sp.none?zero.clone():m.clone();if(sp.none)shopMesh.setMatrixAt(i,zero);
+    staticGlows.push([sp.x+sp.side*1.5,sp.z,2.6,3.6,0,new T.Color(SHOPS[k][1]).lerp(new T.Color(1,.7,.4),.6),!!sp.none]);sp.glow=staticGlows.length-1;});
    group.add(shopMesh);
    // the blades: two back-to-back faces each, one draw for all of them
-   const bg=new T.PlaneGeometry(.62,1.8);bg.translate(0,3.75,0);const bc=new T.InstancedBufferAttribute(new Float32Array(shops.length*2),1);bg.setAttribute('aCell',bc);
-   const bm=new T.MeshBasicMaterial({map:bladeAtlas(),color:new T.Color(1.35,1.3,1.25),toneMapped:false});
-   bm.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float aCell;').replace('#include <uv_vertex>','#include <uv_vertex>\n vMapUv.x=(vMapUv.x+aCell)/16.;');};bm.customProgramCacheKey=()=>'nu-apple-blade';
+   const bg=new T.PlaneGeometry(.62,1.8);bg.translate(0,3.75,0);const bc=new T.InstancedBufferAttribute(new Float32Array(shops.length*4),2);bg.setAttribute('aCell',bc);
+   const bm=bladeMat=new T.MeshBasicMaterial({map:bladeAtlas(),color:new T.Color(1.35,1.3,1.25),toneMapped:false});
+   bm.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec2 aCell;').replace('#include <uv_vertex>','#include <uv_vertex>\n vMapUv=vec2((vMapUv.x+aCell.x)/'+BC.toFixed(1)+',(vMapUv.y+aCell.y)*.5);');};bm.customProgramCacheKey=()=>'nu-apple-blade';
    bladeMesh=new T.InstancedMesh(bg,bm,shops.length*2);bladeMesh.name='Nu Apple shop blades';noHit(bladeMesh);
-   shops.forEach((sp,i)=>{const k=i%SHOPS.length;sp.blade=[];for(const f of [0,1]){bc.setX(i*2+f,k);q.setFromAxisAngle(up,f*Math.PI);m.compose(new T.Vector3(sp.x+sp.side*.5,sp.y,sp.z+1.45),q,one);bladeMesh.setMatrixAt(i*2+f,m);sp.blade.push(m.clone());}});
+   shops.forEach((sp,i)=>{const k=i%16;sp.blade=[];for(const f of [0,1]){bc.setXY(i*2+f,k%BC,1-((k/BC)|0));q.setFromAxisAngle(up,f*Math.PI);m.compose(new T.Vector3(sp.x+sp.side*.5,sp.y,sp.z+1.45),q,one);const b=sp.none?zero:m;bladeMesh.setMatrixAt(i*2+f,b);sp.blade.push(b.clone());}});
    group.add(bladeMesh);
   }
   let hiddenSites=new Set(),siteCheck=0;
+  // The shared city (nu-apple-residents.js): its shops take the bays, by name, open or boarded up, and the neon follows the age.
+  let citySig='',cityCheck=0;
+  function followCity(t){
+   if(t<cityCheck||!shopMesh)return;cityCheck=t+2;
+   const f=window.nuAppleResidents?.ready?.()&&window.nuAppleResidents.city?.();if(!f?.shops?.length)return;
+   const neon=f.finds?.includes('neon'),sig=f.era+'|'+neon+'|'+f.shops.map(s=>[s.x,s.z,s.biz,s.open?1:0,s.fitting?1:0].join()).join(';');if(sig===citySig)return;citySig=sig;
+   // the open ones first, so a phone's fewer bays show the living street
+   const list=f.shops.map((s,i)=>({...s,i})).sort((a,b)=>(b.open-a.open)||(a.i-b.i)).slice(0,shops.length);
+   const m=new T.Matrix4(),q=new T.Quaternion(),one=new T.Vector3(1,1,1),up=new T.Vector3(0,1,0),zero=new T.Matrix4().makeScale(0,0,0);
+   const cell=shopMesh.geometry.attributes.aCell,bc=bladeMesh.geometry.attributes.aCell;
+   shops.forEach((sp,i)=>{const s=list[i];
+    if(!s){sp.matrix=zero.clone();sp.blade=[zero.clone(),zero.clone()];staticGlows[sp.glow][6]=true;sp.none=true;return;}
+    sp.none=false;sp.s=layout.landmarks.find(l=>l.id===s.lm)||sp.s;sp.x=s.x;sp.z=s.z;sp.yaw=s.yaw;sp.side=s.side;sp.y=ground(s.x,s.z);sp.biz=s.biz;sp.open=s.open;
+    const k=sp.k=s.open||s.fitting?Math.min(s.biz,SHUT-1):SHUT;cell.setXY(i,k%SC,SC-1-((k/SC)|0));
+    q.setFromAxisAngle(up,s.yaw);m.compose(new T.Vector3(s.x,sp.y,s.z),q,one);sp.matrix=m.clone();
+    // gaslight: only every other shop has a blade yet; once neon is found every open shop has one
+    const blade=s.open&&(neon||i%2===0);sp.blade=[];
+    for(const fc of [0,1]){bc.setXY(i*2+fc,k%BC,1-((k/BC)|0));q.setFromAxisAngle(up,fc*Math.PI);m.compose(new T.Vector3(s.x+s.side*.5,sp.y,s.z+1.45),q,one);sp.blade.push(blade?m.clone():zero.clone());}
+    const g=staticGlows[sp.glow];g[0]=s.x+s.side*1.5;g[1]=s.z;g[7]=undefined;g[6]=false;
+    g[5]=s.open?new T.Color(SHOPS[k][1]).lerp(new T.Color(1,.7,.4),.6-Math.min(4,f.era)*.08).multiplyScalar(.85+Math.min(4,f.era)*.1):new T.Color(.12,.1,.08);});
+   cell.needsUpdate=true;bc.needsUpdate=true;
+   if(bladeMat)bladeMat.color.setRGB(1.35,1.3,1.25).multiplyScalar(.8+Math.min(4,f.era)*.12);
+   shops.forEach((sp,i)=>{const off=sp.none||hiddenSites.has(sp.s.id);shopMesh.setMatrixAt(i,off?zero:sp.matrix);for(const fc of [0,1])bladeMesh.setMatrixAt(i*2+fc,off?zero:sp.blade[fc]);if(off)staticGlows[sp.glow][6]=true;});
+   shopMesh.instanceMatrix.needsUpdate=true;bladeMesh.instanceMatrix.needsUpdate=true;
+  }
   function followRuins(t){
    if(t<siteCheck||!shopMesh||!district.breaker?.inspect)return;siteCheck=t+2;
    let sites=[];try{sites=district.breaker.inspect().sites||[];}catch{}
    const down=new Set(sites.filter(s=>(s.gone||0)>0).map(s=>s.id));if(down.size===hiddenSites.size&&[...down].every(id=>hiddenSites.has(id)))return;hiddenSites=down;
-   const zero=new T.Matrix4().makeScale(0,0,0);shops.forEach((sp,i)=>{const off=down.has(sp.s.id);shopMesh.setMatrixAt(i,off?zero:sp.matrix);if(bladeMesh)for(const f of [0,1])bladeMesh.setMatrixAt(i*2+f,off?zero:sp.blade[f]);staticGlows[sp.glow][6]=off;});shopMesh.instanceMatrix.needsUpdate=true;if(bladeMesh)bladeMesh.instanceMatrix.needsUpdate=true;
+   const zero=new T.Matrix4().makeScale(0,0,0);shops.forEach((sp,i)=>{const off=down.has(sp.s.id)||sp.none;shopMesh.setMatrixAt(i,off?zero:sp.matrix);if(bladeMesh)for(const f of [0,1])bladeMesh.setMatrixAt(i*2+f,off?zero:sp.blade[f]);staticGlows[sp.glow][6]=off;});shopMesh.instanceMatrix.needsUpdate=true;if(bladeMesh)bladeMesh.instanceMatrix.needsUpdate=true;
   }
 
   // ------------------------------------------------------------------ cars
@@ -413,7 +447,7 @@ vec3 nuVat(float f){int i=int(aAnim.x+f)*uN+int(aVid);return texelFetch(uVat,ive
    const cam=camera.position,mine=Math.hypot(x-cam.x,z-cam.z)<2;
    const r=kind==='blast'?40:kind==='aim'?6:mine?22:12;danger.push({x,z,t:now,r:kind==='blast'?34:r});if(danger.length>24)danger.shift();
    if(!built)return;let fresh=0,nearest=1e9;const NR=+nearRadius()||0;
-   for(const p of peds){if(p.state==='dead')continue;if(NR&&(p.x-cam.x)**2+(p.z-cam.z)**2<NR*NR)continue;/* hidden near you: the fuller city layer has the people there */const d=Math.hypot(p.x-x,p.z-z);
+   for(const p of peds){if(p.state==='dead'||p.off)continue;if(NR&&(p.x-cam.x)**2+(p.z-cam.z)**2<NR*NR)continue;/* hidden near you: the fuller city layer has the people there */const d=Math.hypot(p.x-x,p.z-z);
     if(kind==='blast'&&d<4.6){killPed(p,(p.x-x)/(d||1),(p.z-z)/(d||1),meta?.player!==false&&!!meta?.player,true);continue;}
     if(d>r){if(kind==='blast'&&d<r*1.9&&p.state!=='flee'&&p.state!=='cower'&&Math.random()<.5)panicOne(p,x,z,'gawk',rand(6,11));continue;}
     const calm=p.state!=='flee'&&p.state!=='cower';
@@ -434,8 +468,27 @@ vec3 nuVat(float f){int i=int(aAnim.x+f)*uN+int(aVid);return texelFetch(uVat,ive
    const cam=camera.position,dc=Math.hypot(p.x-cam.x,p.z-cam.z);if(dc<40)sound()?.play?.(p.voice==='f'?'scream-f':'scream-m',{gain:.36*clamp(1-dc/40,.2,1)});
    for(const o of peds){if(o===p||o.state==='dead')continue;const d=Math.hypot(o.x-p.x,o.z-p.z);if(d<14)panicOne(o,p.x,p.z,Math.random()<.25&&d>3?'cower':'flee',rand(8,13));}
    danger.push({x:p.x,z:p.z,t:now,r:16});
+   if(byPlayer&&p.res!=null){try{root.nuAppleResidents?.report?.('kill',{x:p.x,z:p.z,victim:p.res});}catch{}}
    if(byPlayer){heat=heat*Math.exp(-(now-heatAt)/120)+1;heatAt=now;bystanders++;const fine=Math.min(600,150*Math.ceil(heat));root.EdenWallet?.add?.(-fine,'bystander');try{onBystander?.({fine,count:bystanders,heat:+heat.toFixed(2)});}catch{}}
   }
+  // The city's residents (nu-apple-residents.js): with a game server every far person here is one of its named people,
+  // drawn where the server has them; the nearest of them belong to city-life.js (nearRadius). Without one: random walkers.
+  let resAt=0,resOn=false;
+  function assignResidents(cam){const R=root.nuAppleResidents;const on=!!(R&&R.ready&&R.ready());
+   if(!on){if(resOn){resOn=false;for(const p of peds){if(p.res!=null){p.res=null;p.off=false;respawnFar(p);}}}return;}resOn=true;
+   const NR=+nearRadius()||0,pre=R.city()?.preacher,list=R.all().filter(s=>!(s.id===pre&&s.act==='preach')).map(s=>[s,Math.hypot(s.x-cam.x,s.z-cam.z)]).filter(([,d])=>d>NR-4&&d<CFG.draw+8).sort((a,b)=>a[1]-b[1]).slice(0,peds.length);
+   const want=new Map(list.map(([s])=>[s.id,s])),taken=new Set();
+   for(const p of peds){if(p.res!=null&&want.has(p.res)&&p.state!=='dead'){taken.add(p.res);continue;}if(p.state==='dead')continue;p.res=null;p.off=true;}
+   for(const [id,s] of want){if(taken.has(id))continue;const who=R.person(id);const female=who?.sex==='f';
+    const p=peds.find(q=>q.res==null&&q.state!=='dead'&&q.kind.female===female)||peds.find(q=>q.res==null&&q.state!=='dead');if(!p)break;
+    p.res=id;p.off=false;p.x=s.x;p.z=s.z;p.yaw=s.yaw;p.state='idle';p.path=null;p.panic=0;p.y=ground(p.x,p.z);p.yAt=now+.5;}}
+  function puppet(p,dt){const s=root.nuAppleResidents?.at?.(p.res);if(!s){p.off=true;return true;}
+   if(p.state==='flee'||p.state==='cower'||p.state==='gawk'||p.state==='dead')return false;// frightened here: the old steps run, then they rejoin
+   const dx=s.x-p.x,dz=s.z-p.z,d=Math.hypot(dx,dz);if(d>6){p.x=s.x;p.z=s.z;}else{const k=1-Math.exp(-dt*6);p.x+=dx*k;p.z+=dz*k;}
+   const v=s.moving?(s.run?4.2:1.3):0;p.yaw+=angleTo(p.yaw,s.yaw)*Math.min(1,dt*6);p.state=v?'walk':'idle';
+   if(now>p.yAt){p.yAt=now+.5;p.y=ground(p.x,p.z);}
+   if(s.run)setAnim(p,'run',1);else if(v)setAnim(p,'walk',1);else setAnim(p,{talk:'talk',fold:'fold',cower:'cower',call:'wave',clap:'look',cheer:'wave'}[s.pose]||'idle',1);
+   return true;}
   function respawnFar(p){const cam=camera.position,sp=anySpot(1,{x:cam.x,z:cam.z,r:45})||anySpot(1);if(sp){p.x=sp[0];p.z=sp[1];}p.state='idle';p.wait=rand(1,4);p.anim=null;p.sink=0;p.panic=0;p.path=null;p.y=ground(p.x,p.z);p.lightT=0;}
   // The player's shots (combat.js through the page's shotHook): a ray against each person's upright capsule.
   function shotHook(o,d,maxDist,meta={}){
@@ -552,7 +605,7 @@ vec3 nuVat(float f){int i=int(aAnim.x+f)*uN+int(aVid);return texelFetch(uVat,ive
   function draw(cam){
    camera.getWorldDirection(dirV);const ut=(performance.now()/1000)%1000,R=CFG.draw,fwdX=dirV.x,fwdZ=dirV.z,NR=+nearRadius()||0,NR2=NR*NR;
    for(const k of kinds){k.u.uTime.value=ut;let n=0;const A=k.aAnim.array,L=k.aLight.array;
-    for(const p of k.list){const dx=p.x-cam.x,dz=p.z-cam.z,d2=dx*dx+dz*dz;if(d2>R*R||d2<NR2)continue;if(d2>36&&dx*fwdX+dz*fwdZ<-.35*Math.sqrt(d2))continue;
+    for(const p of k.list){if(p.off)continue;const dx=p.x-cam.x,dz=p.z-cam.z,d2=dx*dx+dz*dz;if(d2>R*R||d2<NR2)continue;if(d2>36&&dx*fwdX+dz*fwdZ<-.35*Math.sqrt(d2))continue;
      lightAt(p,p.x,p.y+1.1,p.z,LIGHT_K);
      qq.setFromAxisAngle(up,p.yaw);vs.set(p.scale,p.scale,p.scale);m4.compose(vp.set(p.x,p.y-(p.sink||0),p.z),qq,vs);k.mesh.setMatrixAt(n,m4);
      A[n*4]=p.start;A[n*4+1]=p.len;A[n*4+2]=p.rate;A[n*4+3]=p.phase;L[n*3]=p.light[0];L[n*3+1]=p.light[1];L[n*3+2]=p.light[2];
@@ -587,13 +640,14 @@ vec3 nuVat(float f){int i=int(aAnim.x+f)*uN+int(aVid);return texelFetch(uVat,ive
    if(!gridReady){frameMs=performance.now()-t1;return;}
    if(!signsPlaced){signsPlaced=true;placeSigns();placeShops();gridWalls=district.walls.length;}
    if(!building_){building_=build().catch(e=>console.warn('Nu Apple life unavailable',e));}
-   followRuins(time);
+   followRuins(time);followCity(time);
    if(!built){frameMs=performance.now()-t1;return;}
    const cam=camera.position;
    if(time>botAt){botAt=time+.2;botList.length=0;try{const bs=bots();if(bs)for(const b of bs)if(b.alive&&b.root)botList.push(b.root.position.x,b.root.position.z);}catch{}}
    try{armedNow=+armed()||0;}catch{armedNow=0;}camera.getWorldDirection(dirV);{const l=Math.hypot(dirV.x,dirV.z)||1;fwdX=dirV.x/l;fwdZ=dirV.z/l;}
    thinkOne();
-   for(const p of peds){const d=Math.abs(p.x-cam.x)+Math.abs(p.z-cam.z);if(d>CFG.draw*1.3&&p.state!=='flee'&&p.state!=='dead'){p.acc+=dt;if(p.acc<.25)continue;stepPed(p,p.acc,cam);p.acc=0;}else stepPed(p,dt,cam);}
+   if(time>resAt){resAt=time+.5;assignResidents(cam);}
+   for(const p of peds){if(resOn&&(p.off||(p.res!=null&&puppet(p,dt))))continue;const d=Math.abs(p.x-cam.x)+Math.abs(p.z-cam.z);if(d>CFG.draw*1.3&&p.state!=='flee'&&p.state!=='dead'){p.acc+=dt;if(p.acc<.25)continue;stepPed(p,p.acc,cam);p.acc=0;}else stepPed(p,dt,cam);}
    for(const c of cars)stepCar(c,dt,cam);
    blobN=0;draw(cam);
    // street sound: the crowd's murmur with how many are near
@@ -603,7 +657,7 @@ vec3 nuVat(float f){int i=int(aAnim.x+f)*uN+int(aVid);return texelFetch(uVat,ive
   }
   const api={group,update,alarm,shotHook,active:()=>group.visible,
    grid:()=>({ready:gridReady,nx:NX,nz:NZ,x0:X0,z0:Z0,clearAt,path:(ax,az,bx,bz,car=false)=>{const c=astar(ax,az,bx,bz,car?1.5:.7,car,car?9000:6000);return c&&smooth(c,car?1.5:.7);},hist:()=>{const h={};for(let i=0;i<N;i++){const k=Math.min(6,Math.floor(clear[i]));h[k]=(h[k]||0)+1;}return h;}}),
-   inspect:()=>({built,visible:group.visible,grid:gridReady,people:kinds.map(k=>({id:k.id,count:k.list.length,drawn:k.mesh.count,frames:k.frames,vertices:k.vertices})),peds:peds.length,fleeing:peds.filter(p=>p.state==='flee').length,walking:peds.filter(p=>p.state==='walk').length,states:peds.reduce((m,p)=>(m[p.state]=(m[p.state]||0)+1,m),{}),bystanders,heat:+heat.toFixed(2),danger:danger.filter(d=>now-d.t<30).length,
+   inspect:()=>({built,visible:group.visible,shopFronts:shops.map(sp=>sp.none?null:{x:+sp.x.toFixed(1),z:+sp.z.toFixed(1),name:SHOPS[sp.k??(shops.indexOf(sp)%16)]?.[0],open:sp.open??true}).filter(Boolean),fromCity:!!citySig,grid:gridReady,people:kinds.map(k=>({id:k.id,count:k.list.length,drawn:k.mesh.count,frames:k.frames,vertices:k.vertices})),peds:peds.length,fleeing:peds.filter(p=>p.state==='flee').length,walking:peds.filter(p=>p.state==='walk').length,states:peds.reduce((m,p)=>(m[p.state]=(m[p.state]||0)+1,m),{}),bystanders,heat:+heat.toFixed(2),danger:danger.filter(d=>now-d.t<30).length,
     cars:cars.map(c=>({x:+c.x.toFixed(1),z:+c.z.toFixed(1),speed:+c.speed.toFixed(1),path:!!c.path,panic:now<c.panic})),shops:shops.length,gate:{...gate},ms:+frameMs.toFixed(3),alarms:alarms.slice(-5),light:peds.slice(0,3).map(p=>p.light.map(v=>+v.toFixed(3)))}),
    peds:()=>peds.map(p=>({x:+p.x.toFixed(1),z:+p.z.toFixed(1),y:+p.y.toFixed(2),state:p.state,outfit:p.kind.outfit,anim:p.anim})),
    kill:i=>{const p=peds[i];if(p)killPed(p,0,1,false);},debugPed:i=>peds[i]};

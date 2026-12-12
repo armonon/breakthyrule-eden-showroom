@@ -1,7 +1,7 @@
 // Plays one raid of Thy Valley again, or grows a village nobody owns, away from the thread that serves everybody else.
 // One job per worker, then it ends (server/valley-raids.mjs).
 import {parentPort,workerData} from 'node:worker_threads';
-for(const f of ['npc-brain','valley-land','valley-folk','valley-walls','valley-raid','valley-learning','valley-works','valley-sim','valley-siege'])await import(`../${f}.js`);
+for(const f of ['npc-brain','valley-land','valley-folk','valley-walls','valley-raid','valley-learning','valley-society','valley-works','valley-sim','valley-siege'])await import(`../${f}.js`);
 const {ValleySim:Sim,ValleySiege:Siege}=globalThis;
 if(workerData.plan){const s=Siege.run(workerData.plan,workerData.log,Sim);parentPort.postMessage({result:s.result,recording:s.recording,steps:s.n});}
 else{// a village that grew by itself for some days, with a god who only rained and healed

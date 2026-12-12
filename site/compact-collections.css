@@ -82,3 +82,37 @@ html body[data-page="home"] :is(.collection-compact-slot,.collection-compact-tog
   html body[data-page="home"] .collection-compact-overview-grid { inset:5px 5px 24px; gap:2px; }
   html body[data-page="home"] .collection-compact-panel { padding-top:20px; }
 }
+
+/* Garments: heading, pause and expand on one line, then the moving strip of garment pictures across the width,
+   sized and moving like the witness photos under it (bitmap-witnesses.css/js). */
+html body[data-page="home"] [data-compact-collection="products"] .collection-compact-row { grid-template-columns:minmax(0,1fr) auto 48px; gap:14px 16px; }
+html body[data-page="home"] [data-compact-collection="products"] .garment-slideshow { grid-column:1/-1; display:block; }
+html body[data-page="home"] #garment-strip { display:flex; }
+html body[data-page="home"] #garment-strip .polaroid { height:auto!important; min-height:0!important; align-self:flex-start; }
+html body[data-page="home"] #garment-strip .polaroid img { box-sizing:border-box; height:auto!important; aspect-ratio:1; object-fit:contain; background:#10120f; border:1px solid #e5e3ce24; padding:6%; }
+html body[data-page="home"] [data-collection-expanded="true"] #garment-motion { display:none!important; }
+
+/* Chains and belts in one row: the two sections side by side, each a heading over its two tiles. */
+html body[data-page="home"] .metal-pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 32px; align-items:start; }
+html body[data-page="home"] .metal-pair > .section { width:auto; margin:0; min-width:0; }
+html body[data-page="home"] .metal-pair .collection-compact-row { grid-template-columns:minmax(0,1fr) 48px; gap:16px 12px; }
+html body[data-page="home"] .metal-pair .collection-compact-row .section-head { grid-column:1; grid-row:1; }
+html body[data-page="home"] .metal-pair .collection-compact-toggle { grid-column:2; grid-row:1; }
+html body[data-page="home"] .metal-pair .collection-compact-preview { grid-column:1/-1; grid-row:2; }
+/* One opened: they stack again, so its full list has the whole width. */
+html body[data-page="home"] .metal-pair:has([data-collection-expanded="true"]) { display:block; }
+@media(max-width:700px) {
+  html body[data-page="home"] .metal-pair { display:flex; gap:14px; overflow-x:auto; scroll-snap-type:x mandatory; overscroll-behavior-x:contain; scrollbar-width:thin; padding-bottom:6px; }
+  html body[data-page="home"] .metal-pair > .section { flex:0 0 84%; scroll-snap-align:start; }
+  html body[data-page="home"] .metal-pair:has([data-collection-expanded="true"]) > .section { flex-basis:100%; }
+}
+
+/* Shelf headings (Chains, Belts, Garments…) in the BreakThyRule wordmark cursive ("BTR Ballet", loaded by the
+   ballet-type snippet), falling back to the italic serif of "See every photo". */
+html body[data-page="home"] .collection-compact-row .section-head h2 { font-family:'BTR Ballet','Cormorant Garamond',Georgia,cursive!important; font-style:normal!important; font-weight:400!important; letter-spacing:0!important; text-transform:none!important; font-size:clamp(42px,5.2vw,70px)!important; line-height:1.35!important; padding:.08em 0 .14em .14em!important; overflow:visible!important; }
+@media (max-width:700px){
+  html body[data-page="home"] .collection-compact-row .section-head h2 { font-size:42px!important; }
+  /* Chains and belts on a phone: one tile each, no "All 20" overview. */
+  html body[data-page="home"] .metal-pair .collection-compact-row:not([data-collection-expanded="true"]) .collection-compact-preview { grid-template-columns:minmax(0,1fr)!important; }
+  html body[data-page="home"] .metal-pair .collection-compact-row:not([data-collection-expanded="true"]) .collection-compact-overview { display:none!important; }
+}

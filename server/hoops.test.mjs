@@ -228,3 +228,54 @@ test('a person has a kinder perfect window than a bot: wide open against rookies
   const win = (level, human, gap = 9) => { const g = alone(2, 0, -5.5), m = g.byId('me'), d = g.players.find(p => p.team === 1); m.form = 'level'; m.level = S.LEVELS[level]; m.human = human; if (gap < 9) { d.act = null; d.human = true; Object.assign(d, {x: 0, z: -5.5 + gap, guard: true, hands: 1}); } return g.windowOf('me'); };
   assert.ok(win('rookie', true) > win('regular', true) && win('regular', true) > win('legend', true) && win('legend', true) > win('legend', false) * 1.4); assert.ok(win('regular', true) > .07, `${win('regular', true)}`); assert.ok(win('legend', true, .6) >= .03);
 });
+
+// ------------------------------------------------------------------ weight, contact and real blocks
+test('a block is a hand on the ball: touched, it cannot go in, and nobody else is ever credited with one', () => {
+  let blocks = 0, touchedIn = 0;
+  for (let i = 0; i < 40; i++) {
+    const g = alone(i + 1, 0, -5.5), d = g.players.find(p => p.team === 1); g.byId('me').form = 'level'; d.human = true; Object.assign(d, {x: 0, z: -4.75, yaw: Math.PI, act: null}); g.events.length = 0; g.input('me', {shoot: true});
+    let touched = false;
+    for (let k = 0; k < 200; k++) {
+      g.input(d.id, {guard: true}); if (k === 12) g.press(d.id, 'jump'); if (k === 34) g.input('me', {shoot: false});
+      const before = g.ball.mode; g.step();
+      for (const e of g.events.splice(0)) { if (e.e === 'block') { blocks++; touched = true; assert.equal(e.id, d.id); assert.ok(d.paw, 'a block comes from a hand that is up'); } if (e.e === 'score' && touched) touchedIn++; }
+      if (touched) assert.ok(g.ball.shot === null || g.ball.shot.blocked, before);
+    }
+  }
+  assert.ok(blocks >= 5, `${blocks} blocks from 40 jumps straight in the shooter's face`); assert.equal(touchedIn, 0);
+});
+test('nobody blocks a shot from the floor out of reach, and a hand nowhere near the ball touches nothing', () => {
+  for (let i = 0; i < 20; i++) { const r = guarded(i + 1, 2.2); assert.ok(r.shot); }
+  let blocks = 0; for (let i = 0; i < 20; i++) { const g = alone(i + 1, 0, -5.5), d = g.players.find(p => p.team === 1); d.human = true; Object.assign(d, {x: 0, z: -4.75, yaw: Math.PI, act: null}); g.input('me', {shoot: true}); blocks += run(g, 160, k => { g.input(d.id, {guard: true}); if (k === 34) g.input('me', {shoot: false}); }).filter(e => e.e === 'block').length; }
+  assert.ok(blocks <= 2, `${blocks} shots blocked by a man who never left the floor`);
+});
+test('a ball meets a body and comes off it: nothing goes through a person', () => {
+  const g = alone(5, 4, -8), d = g.players.find(p => p.team === 1); d.act = null; Object.assign(d, {x: 0, z: -6, vx: 0, vz: 0}); d.human = true;
+  Object.assign(g.ball, {owner: null, mode: 'loose', x: 0, y: 1, z: -8, vx: 0, vy: 1.5, vz: 6});
+  let thud = false, past = false; for (let i = 0; i < 40; i++) { g.input(d.id, {}); g.step(); if (g.ball.owner) break; if (g.events.splice(0).some(e => e.e === 'thud')) thud = true; if (g.ball.z > d.z + .3 && Math.abs(g.ball.y - 1) < .6) past = true; }
+  assert.ok(g.ball.owner === d.id || thud, 'he either caught it or it came off him'); assert.ok(!past, 'it never came out the other side of him');
+});
+test('bodies never stand inside each other, and a braced defender is not run over', () => {
+  play(bots(3, 41), 240, g => { const ps = g.players.filter(p => p.act?.k !== 'fall' && p.y < .3); for (let i = 0; i < ps.length; i++) for (let j = i + 1; j < ps.length; j++) { const a = ps[i], b = ps[j]; if (a.team !== b.team) assert.ok(Math.hypot(a.x - b.x, a.z - b.z) > .5, 'two bodies in one place'); } });
+  const g = alone(6, 0, -8), d = g.players.find(p => p.team === 1); d.human = true; Object.assign(d, {x: 0, z: -5.8, act: null, vx: 0, vz: 0}); const z0 = d.z;
+  run(g, 90, () => { g.input('me', {mz: 1, turbo: true}); g.input(d.id, {guard: true}); }); const m = g.byId('me');
+  assert.ok(d.z - z0 < .5, `pushed back ${(d.z - z0).toFixed(2)} m`); assert.ok(Math.hypot(m.vx, m.vz) < 1.5, 'the driver is stopped by him');
+});
+test('landing from a jump costs the first steps', () => {
+  const g = alone(7, 0, -8), m = g.byId('me'); g.ball.owner = null; g.ball.mode = 'dead'; m.act = null; g.input('me', {shoot: true}); g.step(); g.input('me', {shoot: false});
+  assert.ok(until(g, () => m.y === 0 && (m.land || 0) > 0, 3), 'came down heavy'); const sp = []; run(g, 20, () => { g.input('me', {mx: 1}); sp.push(Math.hypot(m.vx, m.vz)); });
+  const fresh = alone(7, 0, -8), f = fresh.byId('me'); fresh.ball.owner = null; fresh.ball.mode = 'dead'; const sp2 = []; run(fresh, 20, () => { fresh.input('me', {mx: 1}); sp2.push(Math.hypot(f.vx, f.vz)); });
+  assert.ok(sp[12] < sp2[12] * .9, `${sp[12].toFixed(2)} after landing, ${sp2[12].toFixed(2)} from a standstill`);
+});
+test('Shift on defence: you are on your man by yourself, on or off the ball, with a hand up when he shoots', () => {
+  const g = alone(8, 0, -6), m = g.byId('me'), d = g.players.find(p => p.team === 1); d.human = true; Object.assign(d, {x: .5, z: -5, act: null});
+  // Swap sides: the man in front has it, you defend him with only Shift held.
+  m.team = 1; d.team = 0; g.state.offense = 0; g.ball.owner = d.id; g.ball.mode = 'drib'; d.hold = null; m.hold = null;
+  run(g, 40, () => { g.input('me', {turbo: true}); g.input(d.id, {mx: 1}); }); assert.ok(m.lock > .9); assert.ok(Math.hypot(m.x - d.x, m.z - d.z) < 1.3, 'stayed on him');
+  let up = false; g.input(d.id, {shoot: true}); run(g, 30, () => { g.input('me', {turbo: true}); if (m.paw && m.paw[1] > m.y + 1.9) up = true; }); assert.ok(up, 'the hand went up');
+  // Off the ball: Shift sits you on your man, on the ball side of him.
+  const h = alone(9, 0, -6), m2 = h.byId('me'), o = h.players.find(p => p.team === 0 && p !== m2), q = h.players.find(p => p.team === 1); for (const p of h.players) { p.act = null; }
+  m2.team = 1; q.team = 0; h.state.offense = 0; Object.assign(q, {x: 0, z: -6}); Object.assign(o, {x: 4, z: -4}); Object.assign(m2, {x: 2, z: -7}); h.ball.owner = q.id; q.hold = null; m2.bot.assign = o.id;
+  run(h, 60, () => { h.input('me', {turbo: true}); }); assert.ok(m2.lock > .9 && Math.hypot(m2.x - o.x, m2.z - o.z) < 1.2, 'on his man');
+  assert.ok(Math.hypot(m2.x - q.x, m2.z - q.z) < Math.hypot(o.x - q.x, o.z - q.z), 'between him and the ball');
+});

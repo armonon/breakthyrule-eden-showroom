@@ -52,6 +52,12 @@ async function mount(){
   const inkTop=(size-ascent-descent)/2+ascent-metrics.actualBoundingBoxAscent*ratio;
   hero.style.setProperty('--btr-ink-height',inkHeight.toFixed(2)+'px');
   hero.style.setProperty('--btr-ink-offset',inkTop.toFixed(2)+'px');
+  // Lift the wordmark into the film (people-hero.css): its earlier lift plus 2 inches (192px) on a computer screen,
+  // plus 16% of the film on a phone, never closer than 60px to the menu. The hero crowd stands on it.
+  const film=scene.clientHeight||0,base=Math.min(100,Math.max(48,hero.clientWidth*.07));
+  const lift=Math.max(0,Math.min(base+(hero.clientWidth<700?film*.16:192),film-60));
+  hero.style.setProperty('--btr-wordmark-lift',lift.toFixed(0)+'px');
+  hero.style.setProperty('--btr-ink-band',Math.max(0,inkHeight*.98+24-lift).toFixed(0)+'px');
 
  }
  const masks=new Map(),grainOrder=Array.from({length:64},(_,i)=>i);let seed=7231;
@@ -66,7 +72,7 @@ async function mount(){
   const rect=hero.getBoundingClientRect(),header=parseFloat(hero.style.getPropertyValue('--btr-hero-header'))||0;
   scrollDissolve=clamp((header-rect.top)/Math.max(1,scene.clientHeight*.82));hero.dataset.scrollDissolve=scrollDissolve.toFixed(3);
   const inkHeight=parseFloat(hero.style.getPropertyValue('--btr-ink-height'))||title.clientHeight;
-  const inkTop=rect.top+scene.clientHeight-inkHeight*.02;
+  const inkTop=rect.top+scene.clientHeight-inkHeight*.02-(parseFloat(hero.style.getPropertyValue('--btr-wordmark-lift'))||0);
   const inkDissolve=clamp((header-inkTop)/Math.max(1,inkHeight*1.5));
   hero.style.setProperty('--btr-scroll-ink',String(1-inkDissolve*.45));hero.style.setProperty('--btr-scroll-photo',String(1-scrollDissolve));
   canvas.style.opacity=media.matches?String(1-scrollDissolve):'1';
