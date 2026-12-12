@@ -11,7 +11,9 @@
   const me=(()=>{let id=sessionStorage.getItem('valley-watcher');if(!id){id=Math.random().toString(36).slice(2,12);sessionStorage.setItem('valley-watcher',id);}return id;})();
   let on=null,n=0,lastK=0,timer=0,fails=0,bar=null,info=null,live=false;
   // is there a shared valley here at all? (not on the static site)
-  const there=fetch(api+'?peek=1',{cache:'no-store',signal:AbortSignal.timeout(5000)}).then(r=>r.ok?r.json():null).catch(()=>null);
+  // generous: on a slow phone the page is still busy building the valley when the answer comes; one more try after a failure
+  const peek=()=>fetch(api+'?peek=1',{cache:'no-store',signal:AbortSignal.timeout(15000)}).then(r=>r.ok?r.json():null).catch(()=>null);
+  const there=peek().then(v=>v||new Promise(r=>setTimeout(r,4000)).then(peek));
   there.then(v=>{if(!v)return;live=true;offer(v);});
   function offer(v){// a button on the first screen, next to "Become their god"
    const go=$('#veil-go');if(!go)return;const add=()=>{if(go.querySelector('.world-go')||!go.children.length)return false;const b=document.createElement('button');b.type='button';b.className='btn quiet world-go';b.textContent='Watch the shared valley';

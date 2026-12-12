@@ -116,12 +116,12 @@
     step(b,c,dt){const f=b.f;if(!arrived(f))return;f.pose='kneel';b.data.t+=dt;if(!b.data.said&&b.data.t>6&&rnd()<.25){b.data.said=1;folk.speak(f,pick(MONK),{for:6});}if(b.data.t>30)return 'done';},stop(b){b.f.pose='';}},
    {id:'copy',block:['work'],keep:1.5,can:b=>free(b)&&b.f.life==='monk'&&found('letters')&&(b.current==='copy'||cool(b.f,'copy',.5)),score:b=>b.block==='work'?.9:-Infinity,start(b){mark(b.f,'copy');b.data.t=0;const c=one('cloister')||one('library')||one('shrine')||{x:H.x,z:H.z};return W.walk(b.f,...W.spot(c.x,c.z,2.5,4.5));},
     step(b,c,dt){const f=b.f;if(!arrived(f))return;f.pose='sit';f.book=1;if((b.data.t+=dt)>24){Q.know+=1.2;return 'done';}},stop(b){b.f.pose='';b.f.book=0;}},
-   // the magician's show, at the fire after dark
-   {id:'show',block:['social'],keep:2,can:b=>free(b)&&b.f.life==='mage'&&(b.current==='show'||cool(b.f,'show',.8))&&(b.current==='show'||hour()>19.5),score:b=>b.block==='social'?1.5:-Infinity,start(b){mark(b.f,'show');b.data.t=0;b.data.n=0;return W.walk(b.f,...W.spot(H.x,H.z,2.4,3.6));},
+   // the magician's show, at the fire after dark: three tricks, short enough that the crowd still goes to bed by eleven
+   {id:'show',block:['social'],keep:2,can:b=>free(b)&&b.f.life==='mage'&&(b.current==='show'||cool(b.f,'show',.8))&&(b.current==='show'||hour()>19&&hour()<21.5),score:b=>b.block==='social'?1.5:-Infinity,start(b){mark(b.f,'show');b.data.t=0;b.data.n=0;return W.walk(b.f,...W.spot(H.x,H.z,2.4,3.6));},
     step(b,c,dt){const f=b.f;if(!arrived(f))return;face(f,H.x,H.z);f.pose='talk';b.data.t+=dt;
-     if(b.data.t>3+b.data.n*7&&b.data.n<3){b.data.n++;const [trick,real]=pick(TRICKS);const seen=crowd(f,16,9,'cheer',{x:f.x,z:f.z,dance:false});emit('magic',{id:f.id,x:f.x,z:f.z,real});folk.speak(f,`Watch: ${f.name} ${trick}!`,{for:5});
+     if(b.data.t>3+b.data.n*5&&b.data.n<3){b.data.n++;const [trick,real]=pick(TRICKS);const seen=crowd(f,16,9,'cheer',{x:f.x,z:f.z,dance:false,for:5});emit('magic',{id:f.id,x:f.x,z:f.z,real});folk.speak(f,`Watch: ${f.name} ${trick}!`,{for:5});
       for(const o of seen){folk.bond(o,f,1.2);if(real&&has(o,'curious'))folk.learn(o,'craft',.6);if(!real&&has(o,'doubter')&&rnd()<.3)folk.speak(o,'There is a trick to it. I saw the sleeve move.',{for:5});}if(real)Q.know+=.4;}
-     if(b.data.t>26)return 'done';},stop(b){b.f.pose='';}},
+     if(b.data.t>18)return 'done';},stop(b){b.f.pose='';}},
    // the demigod speaks to whoever comes, heals the sick near them and walks the fields
    {id:'preach_god',block:['pray'],keep:2,can:b=>free(b)&&b.f.life==='demigod'&&(b.current==='preach_god'||cool(b.f,'preach',.9)),score:b=>b.block==='pray'?1.6:-Infinity,start(b){mark(b.f,'preach');b.data.t=0;return W.walk(b.f,...W.spot(H.x,H.z,2.4,3.6));},
     step(b,c,dt){const f=b.f;if(!arrived(f))return;f.pose='talk';f.up=Math.min(.6,(f.up||0)+dt*.2);b.data.t+=dt;

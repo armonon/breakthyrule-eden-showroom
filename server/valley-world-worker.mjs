@@ -15,7 +15,7 @@ function found(s,old){sim=Sim.create({seed:s,saved:old});sim.books(books);sim.ke
 found(saved?.seed||seed,saved&&saved.version===Sim.VERSION?saved:null);
 // what a watcher needs each frame: where everybody is and what they are doing, the stores, the weather, the works
 function frame(){const S=sim.state,see=frames++%4===0;
- return {rev,t:r2(S.t),day:sim.day(),faith:Math.round(S.faith),food:Math.round(S.food),wood:Math.round(S.wood),stone:Math.round(S.stone),stage:S.stage,festival:S.festival,weather:S.weather,era:S.society?.era??0,
+ return {rev,t:r2(S.t),day:sim.day(),faith:Math.round(S.faith),food:Math.round(S.food),wood:Math.round(S.wood),stone:Math.round(S.stone),stage:S.stage,festival:S.festival,weather:S.weather,era:sim.society?.era?.()??0,
   p:S.followers.map(f=>[f.id,r2(f.x),r2(f.z),r2(f.y||0),r2(f.yaw||0),f.pose||'',(f.run?1:0)|(f.inside?2:0)|(f.away?4:0)|(f.path&&f.path.length?8:0)|(f.held?16:0)|(f.drift?32:0)|(f.sick>0?64:0),f.carry||0,f.book||0,r2(f.up||0),f.pace||1,f.path?.length?[r1(f.path.at(-1)[0]),r1(f.path.at(-1)[1])]:0,see?sim.doing(f):0,f.calling2||'']),
   b:S.buildings.map(b=>({...b})),f:S.farms,fires:S.fires,pours:S.pours,clouds:S.clouds,mists:S.mists,graves:S.graves.length,events:events.slice(-60)};}
 let at=Date.now(),carry=0,beat=0;
