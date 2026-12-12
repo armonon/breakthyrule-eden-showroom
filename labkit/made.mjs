@@ -1,0 +1,113 @@
+// Garments made from scratch in the Lab's "Make your garment" studio: the customer's own pattern (pieces, seams,
+// fabric, placed graphics), saved as a design (/api/lab/designs) and bought through the same cart and checkout as
+// everything else. Pure, shared by browser and server: the browser shows the price, the server reads the saved
+// pattern again at checkout (resolveMadeItems in the storefront) and never trusts the facts a browser sends.
+import { OFFERINGS, COLORS } from './catalog.mjs';
+
+// Each Make block is made and priced as the house Cut & Sew garment closest to it (same capacity slot).
+export const MADE_GARMENTS = {
+  tshirt: { name: 'T-shirt', priced: 'tee', silhouette: 'tee' },
+  hoodie: { name: 'Hoodie', priced: 'hoodie', silhouette: 'hoodie' },
+  shorts: { name: 'Shorts', priced: 'shorts', silhouette: 'shorts' },
+  trousers: { name: 'Trousers', priced: 'sweatpants', silhouette: 'pants' },
+  skirt: { name: 'Skirt', priced: 'shorts', silhouette: 'shorts' },
+  dress: { name: 'Dress', priced: 'hoodie', silhouette: 'longsleeve' },
+  custom: { name: 'Your own pattern', priced: null, silhouette: 'tee' }
+};
+export const MADE_SIZES = ['XS', 'S', 'M', 'L', 'XL'];
+export const MADE_DESIGN_ID = /^D-[A-Z2-9]{12}$/;
+export const MADE_THUMB_MAX = 60_000;
+// Cut & Sew is always 100% cotton: patterns in silk, wool or leather go to the studio for a quote instead.
+export const isCotton = fabric => /^cotton\b/i.test(String(fabric || '').trim());
+// Black and white cloth cost nothing extra; any other colour is the catalog's custom colour.
+export function colourCharge(hex) {
+  const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex || ''); if (!m) return 0;
+  const c = m.slice(1).map(x => parseInt(x, 16));
+  return Math.max(...c) <= 0x30 || Math.min(...c) >= 0xe0 ? 0 : COLORS.custom.addCents;
+}
+
+// A pattern drawn on a blank page is priced by the cloth it takes (each piece's area times the copies cut,
+// mirrored pairs counted twice): up to 0.8 m² as a tee, up to 1.4 m² as a crewneck, more as a heavyweight hoodie.
+export function pricedAs(kind, areaM2) {
+  const g = MADE_GARMENTS[kind];
+  if (!g) return null;
+  if (g.priced) return g.priced;
+  return areaM2 <= 0.8 ? 'tee' : areaM2 <= 1.4 ? 'crewneck' : 'hoodie';
+}
+
+const area = pts => { let s = 0; for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; s += a.x * b.y - b.x * a.y; } return Math.abs(s) / 2; };
+
+/** What the studio needs to know about a Form project, worked out the same way on both sides. */
+export function madeFacts(project) {
+  const pieces = Array.isArray(project?.pieces) ? project.pieces : [];
+  let mm2 = 0;
+  for (const p of pieces) {
+    if (!Array.isArray(p?.points) || p.role === 'facing') continue;
+    const a = area(p.points.filter(q => q && Number.isFinite(q.x) && Number.isFinite(q.y)));
+    mm2 += a * (Number.isInteger(p.cutQuantity) && p.cutQuantity > 0 && p.cutQuantity < 20 ? p.cutQuantity : 1) * (p.mirror ? 2 : 1);
+  }
+  const clean = (s, n) => typeof s === 'string' ? s.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n) : '';
+  const color = typeof project?.fabric?.color === 'string' && /^#[0-9a-f]{6}$/i.test(project.fabric.color) ? project.fabric.color.toLowerCase() : '#f2efe6';
+  return {
+    kind: Object.hasOwn(MADE_GARMENTS, project?.kind) ? project.kind : 'custom',
+    name: clean(project?.name, 80),
+    pieces: pieces.length,
+    seams: Array.isArray(project?.seams) ? project.seams.filter(s => s?.enabled !== false).length : 0,
+    graphics: Array.isArray(project?.graphics) ? project.graphics.length : 0,
+    areaM2: Math.round(mm2 / 1e4) / 100,
+    fabric: clean(project?.fabric?.name, 60) || 'Cotton',
+    color
+  };
+}
+
+const int = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
+/** Untrusted cart line → canonical item. */
+export function normalizeMade(raw) {
+  const errors = [];
+  if (typeof raw.design !== 'string' || !MADE_DESIGN_ID.test(raw.design)) errors.push('Save your pattern before adding it to the cart.');
+  if (!Object.hasOwn(MADE_GARMENTS, raw.kind)) errors.push('Unknown garment type.');
+  if (!MADE_SIZES.includes(raw.size)) errors.push('Choose a size.');
+  if (!int(raw.pieces, 1, 40)) errors.push('A garment needs 1–40 pattern pieces.');
+  if (!int(raw.seams, 1, 400)) errors.push('Sew the pieces together first.');
+  if (!int(raw.graphics ?? 0, 0, 32)) errors.push('Up to 32 graphics.');
+  const areaM2 = Number(raw.areaM2);
+  if (!(areaM2 > 0 && areaM2 < 20)) errors.push('The pattern pieces have no area.');
+  if (!isCotton(raw.fabric)) errors.push('Cut & Sew is made in cotton: choose Cotton jersey or Cotton poplin, or send the pattern to the studio for a quote.');
+  const quantity = raw.quantity == null ? 1 : raw.quantity;
+  if (quantity !== 1) errors.push('Each made garment is one of one — add another for a second piece.');
+  if (errors.length) return { ok: false, errors };
+  const clean = (s, n) => typeof s === 'string' ? s.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n) : '';
+  const thumb = typeof raw.thumb === 'string' && raw.thumb.length <= MADE_THUMB_MAX && /^data:image\/(jpeg|webp|png);base64,[A-Za-z0-9+/=]+$/.test(raw.thumb) ? raw.thumb : '';
+  const priced = pricedAs(raw.kind, areaM2);
+  return { ok: true, item: {
+    product: 'made', design: raw.design, kind: raw.kind, priced, name: clean(raw.name, 80), size: raw.size,
+    pieces: raw.pieces, seams: raw.seams, graphics: raw.graphics ?? 0, areaM2: Math.round(areaM2 * 100) / 100,
+    fabric: clean(raw.fabric, 60), color: typeof raw.color === 'string' && /^#[0-9a-f]{6}$/i.test(raw.color) ? raw.color.toLowerCase() : '#f2efe6',
+    quantity: 1, ...(thumb ? { thumb } : {})
+  } };
+}
+export function priceMade(item) {
+  const o = OFFERINGS['cut-sew'][item.priced];
+  if (!o) throw new Error('Invalid made garment');
+  const lines = [{ kind: 'garment', label: `Made to your pattern — priced as a Cut & Sew ${o.name.toLowerCase()}`, cents: o.priceCents }];
+  const dye = colourCharge(item.color);
+  if (dye) lines.push({ kind: 'color', label: `Custom colour ${item.color}`, cents: dye });
+  if (item.graphics) lines.push({ kind: 'artwork', label: `${item.graphics} graphic${item.graphics > 1 ? 's' : ''} printed where you placed ${item.graphics > 1 ? 'them' : 'it'}`, cents: 0 });
+  const unitCents = lines.reduce((s, l) => s + l.cents, 0);
+  return { unitCents, lines, totalCents: unitCents * item.quantity };
+}
+export function describeMade(item) {
+  const g = MADE_GARMENTS[item.kind];
+  return {
+    title: `${g.name} — made to your pattern`,
+    spec: [
+      `Garment: ${g.name} · Cut & Sew, 100% cotton`,
+      `Size: ${item.size}`,
+      `Fabric: ${item.fabric} · ${colourCharge(item.color) ? 'custom colour ' : ''}${item.color}`,
+      `Pattern: ${item.name ? '“' + item.name.replace(/\s+(XS|S|M|L|XL|XXL)$/, '') + '”, ' : ''}${item.pieces} piece${item.pieces > 1 ? 's' : ''}, ${item.seams} seam${item.seams > 1 ? 's' : ''}, ${item.areaM2.toFixed(2)} m² of cloth`,
+      item.graphics ? `Graphics: ${item.graphics} placed on the pattern` : 'Graphics: none',
+      `Pattern file: /lab#make=${item.design}`
+    ],
+    silhouette: g.silhouette
+  };
+}

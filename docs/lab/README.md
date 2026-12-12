@@ -11,8 +11,15 @@ The Lab now has two ways in: **Design your garment** (the builder below: a blank
 **Make your garment** (`/lab#make`): start from a Form Studio block (T-shirt, hoodie, shorts, trousers, skirt, dress)
 or a blank page, reshape, draw, curve and sew pattern pieces, print archive graphics or your own art on any piece as you draft (snapping, symmetry, undo/redo, edge lengths, seam
 list with ease, darts, pleats, facings, notches, typed measurements, production marks, a ready-to-cut check with the fabric to buy, tiled PDF / plotter PDF / DXF / SVG files, saved links, length/width/sleeve controls, fit map, full keyboard drafting, autosaved drafts), put your own artwork on any piece, and watch Form's cloth solver drape
-it on your Eden character's proportions, a random body, a studio fit model, or alone. **Request a quote** sends the
-pattern to the studio as a commission (no payment); staff quote it from `/lab-admin` → Commissions. Design's
+it on your Eden character's proportions, a random body, a studio fit model, or alone. **Buy it → Add to cart** puts the
+made garment in the store's own cart (product `made`, `labkit/made.mjs`): the pattern is saved as a design and the cart
+holds its id; it is priced as the closest Cut & Sew garment (T-shirt $85, shorts and skirt $150, hoodie, trousers and
+dress $180; a blank-page pattern by its cloth: up to 0.8 m² $85, 1.4 m² $150, more $180), cotton only, black or white
+free and any other colour +$40, one of one, on the matching Cut & Sew capacity slot. Checkout re-reads the saved design,
+prices it from the pattern, not the browser, and keeps a frozen copy on the order; the studio opens it from the order
+(**Open the pattern in Make**) for the cutting files. The Products page's Garment Lab portal opens Make. **Request a
+quote** still sends the pattern to the studio as a commission (silk, wool, leather or anything special; no payment);
+staff quote it from `/lab-admin` → Commissions. Design's
 **Draft it as a pattern →** and the in-game Garment Lab's link open the current design in Make. Details:
 `tools/lab/form-fabric/README.md`.
 

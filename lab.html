@@ -17,8 +17,8 @@
  <script defer src="/site/garment-stage.js?v=graphics-editor-2"></script>
  <script defer src="/site/config.js?v=1"></script>
  <script defer src="/site/site.js?v=toolbar-no-account-1"></script>
- <script type="module" src="/site/cart-ui.js?v=accessory-packs-1"></script>
-  <script type="module" src="/site/lab.js?v=pattern-maker-12"></script>
+ <script type="module" src="/site/cart-ui.js?v=made-garment-1"></script>
+  <script type="module" src="/site/lab.js?v=pattern-maker-14"></script>
  <script defer src="/site/ad-breaks.js?v=6"></script>
  <link rel="stylesheet" href="/site/shared-header.css?v=about-1">
  <link rel="stylesheet" href="/site/shared-header-layout.css?v=about-1">
@@ -28,7 +28,7 @@
 <link rel="stylesheet" href="/site/garment-graphics-editor.css?v=2">
 <link rel="stylesheet" href="/site/brand-logo.css?v=night-2">
 <link rel="stylesheet" href="/site/lab-product.css?v=1">
-<link rel="stylesheet" href="/site/lab-make.css?v=7">
+<link rel="stylesheet" href="/site/lab-make.css?v=8">
 <link rel="stylesheet" href="/site/lab-fitting.css?v=2">
 <script type="module" src="/site/product-navigation.mjs?v=1"></script>
 </head>
@@ -161,14 +161,14 @@
    <div class="make-intro">
     <p class="kicker">Make your garment</p>
     <h2>Draft it. Drape it. <span class="rubric">We sew it.</span></h2>
-    <p class="lede">Start from a block or a blank page, reshape the pattern pieces, put your artwork on them, and watch the cloth fall on a body. Send it to the studio and we quote a price to cut and sew it by hand.</p>
+    <p class="lede">Start from a block or a blank page, reshape the pattern pieces, put your artwork on them, and watch the cloth fall on a body. Add it to your cart and we cut, sew and print it by hand.</p>
    </div>
    <div class="make-guide" id="make-guide" hidden>
     <ol>
      <li><strong>Start</strong> from a block, a blank page, or Design’s “Draft it as a pattern”.</li>
      <li><strong>Shape</strong>: drag points, type exact lengths, curve edges, cut darts.</li>
      <li><strong>Sew</strong>: Auto-sew or the Sew tool; the cloth drapes on your model as you go.</li>
-     <li><strong>Print and send</strong>: artwork on any piece, a production check, files a cutter can use, and a quote from the studio.</li>
+     <li><strong>Print and buy</strong>: artwork on any piece, a production check, files a cutter can use, then Add to cart (or ask the studio for a quote).</li>
     </ol>
     <button type="button" class="ghost" data-guide-close>Got it</button>
    </div>
@@ -235,9 +235,18 @@
      <div class="make-swatches" id="make-swatches"></div>
      <p class="make-audit" id="make-audit"></p>
     </div>
+    <section class="make-buy" id="make-buy" aria-labelledby="make-buy-title">
+     <p class="field-label" id="make-buy-title">Buy it</p>
+     <p class="make-buy-price"><strong id="make-buy-price">—</strong> <span id="make-buy-sub"></span></p>
+     <ul class="make-buy-lines" id="make-buy-lines"></ul>
+     <p class="fine make-buy-why" id="make-buy-why"></p>
+     <div class="make-send-actions"><button type="button" class="solid" id="make-add-cart" disabled>Add to cart</button></div>
+     <p class="fine" id="make-buy-status" role="status"></p>
+     <p class="fine">Cut, sewn and printed by hand in Los Angeles from your pattern, with your graphics where you placed them. One of one.</p>
+    </section>
     <form class="make-send" id="make-send" novalidate>
-     <p class="field-label">Send it to the studio</p>
-     <p class="fine">We check the pattern, choose the cloth with you and email a quote. Nothing is charged until you accept.</p>
+     <p class="field-label">Or ask the studio for a quote</p>
+     <p class="fine">For silk, wool or leather, or anything you want to talk through: we check the pattern, choose the cloth with you and email a quote. Nothing is charged until you accept.</p>
      <div class="make-send-row"><input name="name" autocomplete="name" placeholder="Your name" maxlength="80" required><input name="email" type="email" autocomplete="email" placeholder="Email" maxlength="200" required><input name="phone" autocomplete="tel" placeholder="Phone (optional)" maxlength="40"></div>
      <textarea name="note" rows="2" maxlength="1500" placeholder="Anything we should know — fit, fabric weight, where the art goes…"></textarea>
      <div class="make-send-actions"><button type="submit" class="solid">Request a quote</button></div>

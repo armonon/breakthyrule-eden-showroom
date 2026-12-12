@@ -761,14 +761,14 @@ function showTab(id, push = true) {
   if (push) history.replaceState(history.state, '', location.pathname + location.search + (productPage || id === 'build' ? '' : '#' + id));
   if (id === 'build' && three.viewer) three.viewer.redraw();
   // Make your garment: Form Studio's pattern engine loads only when the tab is opened.
-  if (id === 'make') import('./lab-make.mjs?v=14').then(m => m.mountMake()).catch(() => {});
+  if (id === 'make') import('./lab-make.mjs?v=16').then(m => m.mountMake()).catch(() => {});
 }
 // Make's pattern engine (1.4 MB) starts downloading as soon as the visitor heads for the tab.
-const warmMake = () => { import('./lab-make.mjs?v=14').catch(() => {}); import('./lab-fitting.mjs?v=14').then(m => m.loadFabric()).catch(() => {}); };
+const warmMake = () => { import('./lab-make.mjs?v=16').catch(() => {}); import('./lab-fitting.mjs?v=14').then(m => m.loadFabric()).catch(() => {}); };
 for (const ev of ['pointerenter', 'focus', 'touchstart']) { $('tab-make')?.addEventListener(ev, warmMake, { once: true, passive: true }); document.querySelector('[data-lab-mode=make]')?.addEventListener(ev, warmMake, { once: true, passive: true }); }
 // Design → Make: the garment, colour and placed artwork become a pattern to draft further.
 async function draftDesign() {
-  const [{ designAsProject }, make] = await Promise.all([import('./lab-onmodel.mjs?v=15'), import('./lab-make.mjs?v=14')]);
+  const [{ designAsProject }, make] = await Promise.all([import('./lab-onmodel.mjs?v=15'), import('./lab-make.mjs?v=16')]);
   make.handOff(await designAsProject(config())); showTab('make');
 }
 if ($('stage-draft')) $('stage-draft').onclick = async () => {
