@@ -69,6 +69,17 @@ window.createHoopsGame=function createHoopsGame(host,C,court){
 
  // One person, one frame: where they stand, what the body does, where the hands go.
  const F=new T.Vector3(),L=new T.Vector3(),UP=new T.Vector3(0,1,0),BP=new T.Vector3(),wantL={p:new T.Vector3(),palm:new T.Vector3(),fingers:new T.Vector3(),pole:new T.Vector3(),w:0},wantR={p:new T.Vector3(),palm:new T.Vector3(),fingers:new T.Vector3(),pole:new T.Vector3(),w:0},hoopAt=new T.Vector3(C.x+HOOP.x,HOOP.y,C.z+HOOP.z);
+ // Weight you can see (hoops-sim.js FEEL): the push-off of a first step, a skid to a stop, a foot planted to go back or
+ // to cut. Each is short, so the view holds it a moment longer than the sim does, enough for the springs to show it.
+ function weightPose(v,p,dt,cr,tl,ts){
+  const w=v.wt||={go:0,skid:0,plant:0,side:0},F0=S.FEEL;
+  if(p.go>0&&p.y<.05)w.go=Math.max(w.go,.26);if(p.skid>0)w.skid=Math.max(w.skid,.2);if(p.plant>0){w.plant=Math.max(w.plant,.18);w.cut=p.pk===2;const f={x:Math.sin(p.yaw),z:Math.cos(p.yaw)};w.side=Math.sign((p.gx||0)*f.z-(p.gz||0)*f.x)||w.side;}
+  for(const k of ['go','skid','plant'])w[k]=Math.max(0,w[k]-dt);
+  if(w.go>0){const q=1-w.go/.26,e=Math.sin(Math.PI*clamp(q*1.4,0,1));tl+=.26*e;cr=Math.max(cr,.22+.3*e);}
+  if(w.skid>0||p.skid>0){const q=p.skid>0?clamp((p.skT||0)/((p.skT||0)+p.skid),0,1):1,e=p.skid>0?1:w.skid/.2;tl=Math.min(tl,-.3*e*(.6+.4*Math.sin(Math.PI*q)));cr=Math.max(cr,.62*e);}
+  if(w.plant>0){const e=Math.min(1,w.plant/.1);cr=Math.max(cr,.58*e);if(w.cut)ts-=.3*e*w.side;else tl=Math.min(tl,-.24*e);}
+  return {cr,tl,ts};
+ }
  function pose(v,p,dt,k){
   const m=v.model;if(!m)return;const x=C.x+lerp(v.px,p.x,k),z=C.z+lerp(v.pz,p.z,k),y=lerp(v.py,p.y,k),yaw=v.pyaw+wrap(p.yaw-v.pyaw)*k,mo=m.motion,a=p.act,own=sess.ball.owner===p.id,state=sess.state,def=p.team!==state.offense,live=state.phase==='live';v.sim=p;
   m.root.position.set(x,y,z);F.set(Math.sin(yaw),0,Math.cos(yaw));L.set(F.z,0,-F.x);
@@ -91,6 +102,7 @@ window.createHoopsGame=function createHoopsGame(host,C,court){
    else if(slam)bd=.3*(1-smooth(iron+.15,iron+.4,a.t));else if(a.k==='layup')tw=-hs*.3*smooth(.1,.45,a.t)*(1-smooth(.8,1.05,a.t));else if(a.k==='jumper')bd=a.type==='fade'?-.12:a.up?.04:.1*smooth(0,.2,a.t);}
   // The shoulders follow the hips round, they do not arrive with them; and everything swings a little past its mark.
   const spin=clamp(wrap(p.yaw-v.pyaw)/STEP,-9,9);if(y<.05&&!slam)tw-=clamp(spin*.045,-.3,.3);
+  ({cr,tl,ts}=weightPose(v,p,dt,cr,tl,ts));
   const cw=body.before(v,p,dt,{own,def,live}),give=1-.65*cw;tw*=give;bd*=1-.5*cw;ts*=1-.35*cw;const W=v.sway||={};
   v.crouch=clamp(body.spring(W,'cr',cr,3.4,.72,dt),0,1);v.lean=body.spring(W,'lean',tl,2.5,.58,dt);v.side=body.spring(W,'side',ts,2.5,.55,dt);v.tw=body.spring(W,'tw',tw,3.6,.6,dt);v.bd=body.spring(W,'bd',bd,4,.62,dt);mo.crouch?.(v.crouch);mo.airborne?.(y>.05&&a?.k!=='fall');m.root.rotation.order='YXZ';m.root.rotation.set(v.lean+(a?.k==='jumper'&&a.up?a.type==='fade'?-.2*smooth(.2,.45,a.t):-.05:0)+(slam&&a.done?.12:0),yaw,v.side);
   // Clips for what the walk cycle cannot say.
@@ -561,6 +573,8 @@ window.createHoopsGame=function createHoopsGame(host,C,court){
    const [phase,t,s0,s1,off,clr,clk,handler,winner]=s.s;Object.assign(state,{phase,t,offense:off,cleared:!!clr,clock:clk,handler,winner,tick:s.n});state.score[0]=s0;state.score[1]=s1;
    players.forEach((p,i)=>{const a=s.p[i],b=n.p[i];if(!a)return;const jump=hyp(a[0]-b[0],a[2]-b[2])>1.5?1:k;p.x=mix(a[0],b[0],jump);p.y=mix(a[1],b[1],jump);p.z=mix(a[2],b[2],jump);p.yaw=wrap(a[3]+wrap(b[3]-a[3])*k);p.vx=a[4];p.vz=a[5];p.hand=a[6];p.stam=a[7];p.guard=!!(a[8]&1);p.hold=a[8]&4?'dead':a[8]&2?'triple':null;p.post=!!(a[8]&8);p.set=!!(a[8]&16);p.box=!!(a[8]&32);p.hands=a[9];p.call=a[10]?.5:0;p.bot.assign=a[11];
     const q=a[12],w=b[12];if(!q)p.act=null;else{const same=p.act&&p.act.k===q[0]&&p.act.t<=q[1]+.35;if(!same)p.act={k:q[0],d:q[2]};p.act.t=w&&w[0]===q[0]&&w[1]>=q[1]?mix(q[1],w[1],k):q[1];p.act.up=!!(q[3]&1);p.act.done=!!(q[3]&2);p.act.win=q[4];p.act.ideal=q[5];p.act.type=q[6]||null;p.act.style=q[7]||null;p.act.hard=!!(q[3]&4);const m=q[8];if(m){if(SHOOT.has(q[0])){p.act.slam=m[0];p.act.turn=m[1];p.act.t0=m[2]||null;p.act.tricks=m[3];}else{p.act.dx=m[0];p.act.dz=m[1];}}}p.lock=a[8]&64?1:0;const pa=a[13],pb=b[13];p.paw=pa?pb?[mix(pa[0],pb[0],k),mix(pa[1],pb[1],k),mix(pa[2],pb[2],k)]:pa:null;});
+   // Their feet: planted, skidding, a first step (hoops-sim.js `feet`), for the weight the view shows.
+   if(s.f)players.forEach((p,i)=>Object.assign(p,S.unfeet(s.f[i])));
    const a=s.b,b=n.b,far=Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2])>2.2;const kk=far?0:k;ball.x=mix(a[0],b[0],kk);ball.y=mix(a[1],b[1],kk);ball.z=mix(a[2],b[2],kk);ball.mode=a[6];ball.owner=a[7];ball.pass=a[8]?{to:a[8],kind:a[9]||'chest',lob:a[9]==='lob'}:null;state.flow[0]=s.s[9]||0;state.flow[1]=s.s[10]||0;
    // You, as of now: the newest snapshot, and on top of it whatever you have pressed since that it cannot know yet. When
    // a newer one disagrees, the difference melts away over a few frames instead of showing as a jump.
@@ -573,7 +587,7 @@ window.createHoopsGame=function createHoopsGame(host,C,court){
   function near(L,i,now){
    const c=L.p[i],y=L.y,from={x:c[0],z:c[2],yaw:c[3],vx:c[4],vz:c[5]};if(!y||!(y[2]&1)||state.phase!=='live'){const age=Math.min(.12,(now-L.at)/1000),k=c[12]&&(SHOOT.has(c[12][0])||c[12][0]==='fall'||c[12][0]==='stumble')?.5:1;from.x+=c[4]*age*k;from.z+=c[5]*age*k;return from;}
    let j=sentLog.length-1;while(j>0&&sentLog[j].q>y[0])j--;const s0=sentLog[j],T=s0?s0.q===y[0]?s0.at+y[1]*STEP*1000:L.at:now,n=clamp(Math.round((now-T)/1000/STEP),0,24),mine=L.b[7]===card.you,foe=L.p.filter((q,k)=>k!==i&&!(q[12]&&q[12][0]==='fall')).map(q=>[q[0],q[2]]);
-   const out=S.ahead({...from,plant:y[5],kick:y[6]},[1,y[3],y[4],y[2]>>1&1],n,k=>{const t=T+k*STEP*1000;while(j<sentLog.length-1&&sentLog[j+1].at<=t)j++;return sentLog[j]||{x:0,z:0,f:0};},foe,mine);out.free=true;return out;}
+   const ft=S.unfeet(L.f?.[i]),out=S.ahead({...from,plant:y[5],kick:y[6],...ft},[1,y[3],y[4],y[2]>>1&1,ft.grip||1],n,k=>{const t=T+k*STEP*1000;while(j<sentLog.length-1&&sentLog[j+1].at<=t)j++;return sentLog[j]||{x:0,z:0,f:0};},foe,mine);out.free=true;return out;}
   return {players,ball,state,events,byId:id=>byId.get(id),landing:()=>({x:ball.x,z:ball.z,t:0}),lobFor:()=>snaps.at(-1)?.y?.[7]||null,
    push(s){s.at=performance.now();if(snaps.length&&s.n<snaps.at(-1).n)return;snaps.push(s);if(snaps.length>40)snaps.shift();if(s.st)s.st.forEach((q,i)=>{if(players[i])players[i].pending=q;});if(head<s.n-40)head=s.n-DELAY;},
    step(){if(snaps.length<2)return;state.time+=STEP;const want=snaps.at(-1).n-DELAY,d=want-head;head+=d>25?d:d>3?1.25:d<-3?.5:1;head=Math.min(head,snaps.at(-1).n);

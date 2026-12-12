@@ -29,6 +29,7 @@ window.createHoopsBody=function createHoopsBody({T,S,C}){
   if(a?.k==='jumper'&&a.type!=='hook'){const lift=a.lift??(a.ideal||.56)*.7,up=2*(a.vy||3)/9.81,id=p.form==='hitch'||a.type==='catch'?'hShot2':'hShot',m=id==='hShot'?[[0,.2],[lift*.6,.45],[lift,.72],[lift+up*.5,.95],[lift+up,1.2],[lift+up+.3,1.4]]:[[0,.1],[lift*.55,.45],[lift,.72],[lift+up*.5,.9],[lift+up,1.1],[lift+up+.3,1.45]];
    once(id,through(a.t,m),.9);return out;}
   if(a&&!['catch','hop','pass','reach'].includes(a.k)||p.y>.04)return out;
+  if(own&&!p.hold&&!p.post&&!a&&weightClip(p,once))return out;
   if(own&&!p.hold&&!p.post&&!a){// on the dribble
    const flip=p.hand<0?'~':'',still=1-smooth(.25,.9,sp),walk=smooth(.25,.9,ahead)*(1-smooth(2.2,3.1,sp)),back=smooth(.3,.9,-ahead)*(1-smooth(1.6,2.4,sp));
    cycle('hStand'+flip,.8,still*.9);cycle('hWalk'+flip,clamp(ahead/1.5,.6,1.7),walk*.8);cycle('hBack'+flip,clamp(-ahead/1.25,.6,1.6),back*.8);
@@ -37,6 +38,15 @@ window.createHoopsBody=function createHoopsBody({T,S,C}){
    cycle('hStance',.8,still*.9);cycle('hSlide'+((v.slideL=lat>.4?side>0:v.slideL)?'~':''),clamp(lat/2.75,.6,1.5),slide*.92);
   }
   return out;
+ }
+ // Weight with the ball (hoops-sim.js FEEL): a skid and a plant are the captured stop, a hard cut the zigzag's first
+ // plant, a first step the drive's first stride. Each runs on the sim's own timer, mirrored like the moves.
+ function weightClip(p,once){
+  const d=id=>A().duration(id),m=(id,way)=>id+((way?way!==-p.hand:p.hand<0)?'~':'');
+  if(p.skid>0){const q=clamp((p.skT||0)/((p.skT||0)+p.skid),0,1);once(m('hStop',1),lerp(.3,.85,q)*d('hStop'),.88);return true;}
+  if(p.plant>0){const q=1-clamp(p.plant/.26,0,1);if(p.pk===2)once(m('hZig',-1),lerp(0,.4,q)*d('hZig'),.85);else once(m('hStop',1),lerp(.35,.7,q)*d('hStop'),.85);return true;}
+  if(p.go>0){const q=1-clamp(p.go/S.FEEL.first.t,0,1);once(m('hDrive',0),lerp(0,.3,q)*d('hDrive'),.8);return true;}
+  return false;
  }
  // Before the body is animated: the layers this frame wants, eased in and out. Returns how much of the body they own.
  function before(v,p,dt,{own,def,live}){

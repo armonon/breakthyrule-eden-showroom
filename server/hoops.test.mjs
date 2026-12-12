@@ -144,10 +144,46 @@ test('a stuffed ball that drops through the hoop is loose, not stuck in the net'
 // ---- feet, bodies and screens
 const run = (g, n, f) => { const ev = []; for (let i = 0; i < n; i++) { f?.(i); g.step(); ev.push(...g.events.splice(0)); } return ev; };
 test('speed has to be built, turned and stopped: no instant reversals', () => {
-  const g = alone(7, 0, -11), m = g.byId('me'); g.input('me', {mz: 1, turbo: true}); run(g, 6); const early = m.vz; run(g, 40); const top = m.vz; assert.ok(early > 1 && early < 2.2, `${early}`); assert.ok(top > 5, `${top}`);
+  const g = alone(7, 0, -11), m = g.byId('me'); g.input('me', {mz: 1, turbo: true}); run(g, 6); const early = m.vz; run(g, 40); const top = m.vz; assert.ok(early > .7 && early < 2.2, `${early}`); assert.ok(top > 5, `${top}`);
   g.input('me', {mz: -1, turbo: true}); let t = 0, planted = false; while (m.vz > -1 && t++ < 90) { g.step(); planted ||= m.plant > 0; } assert.ok(planted); assert.ok(t > 15 && t < 34, `${t} ticks to turn round`);
-  const h = alone(7, -3, -10), q = h.byId('me'); Object.assign(q, {vz: 5.5}); h.input('me', {mx: 1, turbo: true}); run(h, 10); assert.ok(q.vz > 1 && q.vx > 1, 'a turn at a run is an arc');
+  const h = alone(7, -3, -10), q = h.byId('me'); Object.assign(q, {vz: 4.5}); h.input('me', {mx: 1, mz: 1, turbo: true}); run(h, 10); assert.ok(q.vz > 1 && q.vx > 1, 'a turn at a run is an arc'); assert.ok(!(q.plant > 0));
 });
+// ---- weight: what the feet are committed to (hoops-sim.js FEEL)
+const sprinting = (seed = 7, v = 6) => { const g = alone(seed, -3, -11), m = g.byId('me'); Object.assign(m, {vz: v, yaw: 0}); g.input('me', {mz: 1, turbo: true}); run(g, 3); return {g, m}; };
+test('weight: from standing the first step is visible at once, and the body is moving inside 150 ms', () => {
+  const g = alone(7, 0, -9), m = g.byId('me'); g.input('me', {mx: 1}); g.step(); assert.ok(m.go > 0, 'a first step starts on the first tick'); const lean = m.vx; assert.ok(lean > .1, `${lean}`);
+  let t = 1; while (m.x < .03 && t < 60) { g.step(); t++; } assert.ok(t * STEP < .15, `${(t * STEP * 1000).toFixed(0)} ms to move 3 cm`);
+  const n = run(g, 30); assert.ok(m.vx > 3, `${m.vx} after half a second`); assert.ok(!(m.go > 0));
+  // Changing your mind in the first step costs it: it goes where it was pushed.
+  const h = alone(7, 0, -9), q = h.byId('me'); h.input('me', {mx: 1}); h.step(); h.input('me', {mx: -1}); run(h, 4); assert.ok(q.vx > 0 && q.x > 0, 'the first step is committed');
+});
+test('weight: letting go at a sprint is a skid you cannot steer out of, a key let go for a frame is not', () => {
+  let {g, m} = sprinting(); const z0 = m.z; g.input('me', {}); const ev = run(g, 2); assert.ok(m.skid > 0); assert.ok(ev.some(e => e.e === 'squeak'));
+  g.input('me', {mx: 1, turbo: true}); run(g, 4); assert.ok(Math.abs(m.vx) < .05, 'the stick is ignored in the skid'); g.input('me', {}); let t = 6; while (m.skid > 0 && t < 60) { g.step(); t++; }
+  assert.ok(t * STEP > .16 && t * STEP < .34, `${t} ticks of skid`); assert.ok(m.z - z0 > .5 && m.z - z0 < 1.4, `slid ${(m.z - z0).toFixed(2)} m`); run(g, 3); assert.ok(Math.hypot(m.vx, m.vz) < .3);
+  ({g, m} = sprinting()); g.input('me', {}); run(g, 2); g.input('me', {mz: 1, turbo: true}); run(g, 10); assert.ok(!(m.skid > 0) && m.vz > 5, `a gap of two ticks keeps the run: ${m.vz}`);
+  // In the last moments of the skid a push sets you off again, with a kick.
+  ({g, m} = sprinting()); g.input('me', {}); run(g, 2); const left = m.skid; run(g, Math.max(0, Math.floor((left - S.FEEL.skid.open) / STEP) + 1)); g.input('me', {mx: 1}); g.step(); assert.ok(!(m.skid > 0) && m.kick > 0);
+});
+test('weight: a hard cut at a sprint plants a foot you can see, then leaves on the new line with part of the speed', () => {
+  const {g, m} = sprinting(); g.input('me', {mx: 1, turbo: true}); g.step(); assert.ok(m.plant > 0 && m.pk === 2); const until_ = m.plant;
+  run(g, Math.floor(until_ / STEP) - 1); assert.ok(m.vx < .2, 'no turning while the foot is down'); run(g, 3); assert.ok(!(m.plant > 0)); assert.ok(m.vx > 2 && Math.abs(m.vz) < .5, `${m.vx} ${m.vz}`);
+  // Back the way you came at a run: a plant too, and it stops on it.
+  const h = alone(7, 0, -9), q = h.byId('me'); Object.assign(q, {vz: 4}); h.input('me', {mz: -1}); h.step(); assert.ok(q.plant > 0 && q.pk === 1);
+});
+test('weight: at a sprint the same stick turns a wider arc than at a run', () => {
+  const arc = (v, turbo) => { const g = alone(7, -5, -12), m = g.byId('me'); Object.assign(m, {vz: v}); g.input('me', {mx: Math.SQRT1_2, mz: Math.SQRT1_2, turbo}); run(g, 12); return Math.atan2(m.vx, m.vz); };
+  const run_ = arc(4, false), sprint = arc(6.2, true); assert.ok(sprint < run_ - .1, `${sprint.toFixed(2)} rad turned at a sprint, ${run_.toFixed(2)} at a run`);
+});
+test('weight: a dribble move has the feet until its cancel window, where the stick and the next move come in', () => {
+  const path = stick => { const g = alone(7, 0, -9), m = g.byId('me'); m.hand = 1; m.yaw = 0; g.press('me', 'cross'); g.step(); g.input('me', stick); const out = []; for (let i = 0; i < 40; i++) { g.step(); out.push([m.x, m.z, m.act?.k || null, m.act ? S.open(m.act) : true]); } return out; };
+  const a = path({mz: 1}), b = path({mx: -1}); let i = 0; while (!a[i][3]) { assert.ok(Math.hypot(a[i][0] - b[i][0], a[i][1] - b[i][1]) < 1e-9, `the stick moved him at tick ${i}`); i++; }
+  assert.ok(i > 8, `${i} ticks committed`); assert.ok(Math.hypot(a.at(-1)[0] - b.at(-1)[0], a.at(-1)[1] - b.at(-1)[1]) > .3, 'after the window the stick steers');
+  // A second press early in the move is kept and comes out in the window, not before.
+  const g = alone(7, 0, -9), m = g.byId('me'); m.hand = 1; g.press('me', 'cross'); g.step(); const first = m.act; run(g, 3); g.press('me', 'behind'); let t = 0; while (m.act === first && t < 60) { g.step(); t++; }
+  assert.ok(m.act && m.act !== first && HANDLES_.has(m.act.k), `${m.act?.k}`); assert.ok(first.t >= S.cancelAt(first) - 1e-9, `came in at ${first.t.toFixed(2)} of ${first.d}`);
+});
+const HANDLES_ = new Set(Object.keys(S.HANDLES));
 test('triple threat, jab, jump stop: the dribble is used once', () => {
   const g = alone(8, 0, -8), m = g.byId('me'); m.hold = 'triple'; m.holdT = 0; m.pivot = {x: .15, z: -8}; run(g, 20); assert.equal(m.hold, 'triple'); assert.ok(Math.hypot(m.x, m.z + 8) < .01);
   g.press('me', 'cross'); g.step(); assert.equal(m.act.k, 'jab'); assert.ok(m.fake); run(g, 20); assert.ok(Math.hypot(m.x, m.z + 8) < .12, 'the foot comes back'); assert.equal(m.hold, 'triple');
@@ -185,7 +221,7 @@ test('online, your own running is shown at once and matches what the server then
     while (up[0]?.t <= t) h.message('ann', up.shift().m); h.step(1 / 60 + 1e-7); g.state.clock = 99; real[t] = [me.x, me.z];
     const list = out.get('ann'); for (; seen < list.length; seen++) if (list[seen].k === 's') down.push({t: t + D, m: list[seen]}); while (down[0]?.t <= t) snap = down.shift().m;
     if (!snap?.y?.[0] || !(snap.y[2] & 1)) continue; const i = card.roster.findIndex(p => p.id === card.you), c = snap.p[i], y = snap.y; let j = log.findLastIndex(q => q.q <= y[0]); const T = log[j].at + y[1];
-    const b = S.ahead({x: c[0], z: c[2], yaw: c[3], vx: c[4], vz: c[5], plant: y[5], kick: y[6]}, [1, y[3], y[4], y[2] >> 1], t - T, k => { while (j < log.length - 1 && log[j + 1].at <= T + k) j++; return log[j]; }); guess[t] = [b.x, b.z]; still[t] = [c[0], c[2]];
+    const ft = S.unfeet(snap.f[i]), b = S.ahead({x: c[0], z: c[2], yaw: c[3], vx: c[4], vz: c[5], plant: y[5], kick: y[6], ...ft}, [1, y[3], y[4], y[2] >> 1, ft.grip], t - T, k => { while (j < log.length - 1 && log[j + 1].at <= T + k) j++; return log[j]; }); guess[t] = [b.x, b.z]; still[t] = [c[0], c[2]];
   }
   let worst = 0, lag = 0, n = 0; for (let t = 30; t < 155; t++) if (guess[t] && real[t + D]) { n++; worst = Math.max(worst, Math.hypot(guess[t][0] - real[t + D][0], guess[t][1] - real[t + D][1])); lag = Math.max(lag, Math.hypot(still[t][0] - real[t + D][0], still[t][1] - real[t + D][1])); }
   assert.ok(n > 80, `${n}`); assert.ok(lag > 1, `${lag}`); assert.ok(worst < .2, `${worst.toFixed(2)} m off at worst, ${lag.toFixed(2)} m without`);
