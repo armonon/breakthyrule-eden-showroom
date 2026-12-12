@@ -833,13 +833,7 @@
    // A little life on the spot: drift along the arc away from the man.
    if(hyp(p.in.mx,p.in.mz)<.01){const man=near(p);if(man&&man._d<1.6){const a=Math.sin(state.time*1.7+p.z)*.5;p.in.mx=a*.5;p.in.mz=-Math.abs(a)*.3;}}
   }
-  function chase(p,dt){
-   p.in.guard=false;const L=landing(),T=players.filter(q=>q.team===p.team&&!down(q)).sort((a,b)=>hyp(a.x-L.x,a.z-L.z)-hyp(b.x-L.x,b.z-L.z)),rank=T.indexOf(p),off=p.team===state.offense;
-   if(rank===0||ball.mode==='loose'&&rank===1||!off&&rank===1&&ball.mode==='shot'){const d=steer(p,L.x,L.z,{turbo:true,stop:.12,full:ball.mode==='loose'});
-    const bd=hyp(ball.x-p.x,ball.z-p.z);if(bd<1&&ball.y>2&&ball.y<2.95+.3*p.rate.reb&&ball.vy<.4&&ball.mode==='loose'&&p.y<.01&&rnd()<.35*p.level.skill)jump(p);return;}
-   // Box out: get between a man and the ring; attackers drift back to safety.
-   const m=byId.get(p.bot.assign);if(!off&&m){const r=toRim(m),d=steer(p,m.x+r.x*.75,m.z+r.z*.75,{stop:.15});if(d<.5)p.in.guard=true;}else steer(p,p.x*.9,-8.6,{stop:.5});
-  }
+  function chase(p,dt){glass(p,dt);}
   function seen(q,delay){const h=q.hist,i=Math.max(0,h.length-1-Math.round(delay/STEP/2));return h[i]||q;}
   // What a defender believes: where the man was a moment ago, plus whatever he is being shown. Better ones bite less.
   function sold(p,m,tight=false){const k=m.fake;if(!k||k.t<=0)return {x:0,z:0};const g=tight?k.s*(1.25-.5*p.rate.def):k.s*(.35+1.1*p.level.bite)*(1.15-.5*p.rate.def);return {x:k.x*g,z:k.z*g};}
@@ -1003,7 +997,7 @@
    if((state.tick&1)===0){p.hist.push({x:p.x,z:p.z,vx:p.vx,vz:p.vz});if(p.hist.length>24)p.hist.shift();}
   }
   // Bodies have weight: a set man barely moves, a big one gives less, and whoever is moving brings the hit with them.
-  const mass=p=>1+.7*(p.rate.reb-.5)+(p.set?4:0)+(p.box?.9:0)+(p.post?1.5:0)+(p.guard&&hyp(p.vx,p.vz)<1.4?1.4:0)+(p.lock>.4?.5:0)-(p.y>.05?.3:0);
+  const mass=p=>1+.7*(p.rate.reb-.5)+(p.set?4:0)+(p.box?.9:0)+(p.post?1.5:0)+(p.guard&&hyp(p.vx,p.vz)<1.4?1.4:0)+(p.lock>.4?.5:0)-(p.y>.05?.3:0)+(p.seal||0);
   function bump(){const h=holder();
    for(let i=0;i<players.length;i++)for(let j=i+1;j<players.length;j++){const a=players[i],b=players[j];if(a.act?.k==='fall'||b.act?.k==='fall'||Math.abs(a.y-b.y)>.9)continue;const dx=b.x-a.x,dz=b.z-a.z,d=hyp(dx,dz)||.001,foe=a.team!==b.team,min=TOUCH*2*(foe?1:.8);
     if(d<min){const nx=dx/d,nz=dz/d,o=min-d,ma=mass(a),mb=mass(b),ka=mb/(ma+mb),kb=ma/(ma+mb),own=ball.owner===a.id?a:ball.owner===b.id?b:null;a.x-=nx*o*ka;a.z-=nz*o*ka;b.x+=nx*o*kb;b.z+=nz*o*kb;
@@ -1017,6 +1011,111 @@
      if(foe){const pa=a.vx*nx+a.vz*nz,pb=-(b.vx*nx+b.vz*nz);if(pa>.3)a.load=Math.max(a.load||0,mb/(ma+mb));if(pb>.3)b.load=Math.max(b.load||0,ma/(ma+mb));}}}
   }
   const turnover=(team,why)=>{state.phase='dead';state.t=0;state.next=1-team;state.deadWhy=why;const h=holder();if(h)h.stats.tov++;if(ball.owner){const p=h;loose(p.vx*.4,1,p.vz*.4,p.id);}emit('whistle',{why,team:1-team});};
+
+  // ------------------------------------------------------------------ rebounds: a fight for the ball
+  // Who gets a loose ball or a miss. Hands go up: two hands as high as the man reaches, and in the air a fingertip more
+  // for one. When both sides get there together the higher, better-placed hand takes it; too close to call and it is
+  // knocked loose between them. One hand only: an attacker by the ring tips it back up, anybody else may hold on to it
+  // or bat it on to a mate. A man sealed behind a box-out reaches over a back and comes up short.
+  const BOARDS={// per level, how a bot goes to the glass
+   rookie:{crash:.8,box:.3,time:.4,tipIn:.3,secure:.55},regular:{crash:.5,box:.75,time:.7,tipIn:.5,secure:.72},legend:{crash:.4,box:.95,time:.92,tipIn:.7,secure:.86}};
+  const boardsOf=p=>p.level===LEVELS.legend?BOARDS.legend:p.level===LEVELS.rookie?BOARDS.rookie:BOARDS.regular;
+  const REACH={two:2.2,tip:.24,grab:.68,air:.8,tie:.22,fights:2,fight:1.15,inside:.02};
+  const reachOf=p=>{const two=p.y+REACH.two+.12*p.rate.reb+(p.perk.boards||0);return {two,one:two+(p.y>.05?REACH.tip:.06)};};
+  // Somebody set and low between me and the ball: my hands come from behind his back.
+  function sealedOf(p,d){let s=0;for(const f of foes(p))if(f.y<.3&&!down(f)&&hyp(f.x-p.x,f.z-p.z)<1.05&&hyp(ball.x-f.x,ball.z-f.z)<d-.12)s=Math.max(s,f.box?(f.seal?.42:.3):.1);return s;}
+  function boards(){
+   const f=ball.fight&&ball.fight.at===state.tick-1?ball.fight:{n:0};f.at=state.tick;ball.fight=f;
+   const C=[];
+   for(const p of players){
+    if(down(p)||p.recover>.2||(p.grab||0)>state.time||p.act&&(SHOOT.has(p.act.k)||p.act.k==='pass'||p.act.k==='reach')&&p.y>.05)continue;
+    if(hyp(ball.vx,ball.vy,ball.vz)>10.5)continue;
+    const r=reachOf(p),air=p.y>.05;if(ball.y>r.one)continue;
+    const d=hyp(ball.x-p.x,ball.z-p.z),near=REACH.grab+(p.reachX||airReach(p)),touch=d<=(air?REACH.air+(p.reachX||airReach(p)):near);if(d>REACH.fight+(p.reachX||airReach(p)))continue;
+    const two=ball.y<=r.two&&d<near;
+    // Still on the way up and the ball coming down to him: wait for both hands.
+    if(!two&&p.vy>.6&&ball.vy<.4)continue;
+    const sealed=sealedOf(p,d),v=.7*clamp(r.one-ball.y,0,.45)-d+.12*p.rate.reb+(p.perk.boards||0)*.4+(p.box?.06:0)+(air?.05:0)+(ball.shot&&ball.shot.team!==p.team?REACH.inside+.2*boardsOf(p).box:0)-sealed+range(0,.06);
+    C.push({p,v,two:two&&touch,air,d,touch});
+   }
+   if(!C.some(c=>c.touch))return;
+   // Somebody has a hand on it; whoever is close enough to reach in fights him for it.
+   C.sort((a,b)=>b.v-a.v);const w=C[0],o=C.find(c=>c.p.team!==w.p.team&&c.v>w.v-REACH.tie);
+   if(!w.touch&&!o){const t=C.find(c=>c.touch);if(t.p.team===w.p.team){/* a mate reaching over: the nearer hand has it */}else{scrum(w,t,f);return;}}
+   // Both get a hand on it: it squirts out between them.
+   if(o&&f.n<REACH.fights){scrum(w,o,f);return;}
+   const p=w.p,lv=boardsOf(p),sh=ball.shot,att=sh&&sh.team===p.team;
+   const byRing=att&&w.air&&rimDist(ball.x,ball.z)<1.4&&ball.y>HOOP.y-.5;
+   // Up by the ring on the attack: put it straight back (a person keeps the shot button down; a bot when it knows how).
+   if(byRing&&(p.human?p.in.shoot:rnd()<lv.tipIn*(w.two?.4:1))){tipIn(p);return;}
+   if(w.two){emit('grab',{id:p.id,hands:2,scrum:f.n});give(p,sh?'reb':ball.stolen?'steal':'loose');ball.stolen=null;return;}
+   // One hand, up in the air: hold on to it, or bat it on.
+   const crowd=foes(p).some(q=>!down(q)&&hyp(q.x-p.x,q.z-p.z)<1.3);
+   if((p.human?!p.in.shoot:true)&&rnd()<lv.secure*(.8+.4*(p.rate.reb-.5))*(crowd?.7:1)){emit('grab',{id:p.id,hands:1,scrum:f.n});give(p,sh?'reb':ball.stolen?'steal':'loose');ball.stolen=null;return;}
+   tipOut(p);
+  }
+  function scrum(a,b,f){
+   f.n++;const mx=(a.p.x+b.p.x)/2,mz=(a.p.z+b.p.z)/2;let dx=ball.x-mx,dz=ball.z-mz;const l=hyp(dx,dz);if(l<.05){const t=range(0,Math.PI*2);dx=Math.cos(t);dz=Math.sin(t);}else{dx/=l;dz/=l;}
+   // Sideways off the pair, a little more towards the weaker hand's side.
+   const side=rnd()<.5?1:-1,s=range(1.4,3);loose((dx*.6-dz*side*.8)*s,range(1,2.4),(dz*.6+dx*side*.8)*s,a.p.id);
+   for(const c of [a,b]){c.p.grab=state.time+.2;c.p.jar=Math.max(c.p.jar,.12);}
+   emit('scrum',{id:a.p.id,with:b.p.id,n:f.n});
+  }
+  function tipIn(p){
+   let c=0;for(const q of foes(p))if(q.y>.1&&!down(q)){const d=hyp(q.x-p.x,q.z-p.z);if(d<1.1)c=Math.max(c,1-d/1.1);}
+   const q=clamp(.42+.4*(p.rate.fin-.5)+.25*(p.level.skill-1)+(p.perk.boards||0)-.35*c-.25*clamp(rimDist(ball.x,ball.z)-.45,0,1),.08,.78),make=rnd()<q;
+   let rad=0,sid=0;if(make){rad=range(-.06,.06);sid=range(-.06,.06);}else{const m=range(.2,.32),t=range(0,Math.PI*2);rad=m*Math.cos(t);sid=m*Math.sin(t);}
+   const tx=HOOP.x+sid,tz=HOOP.z+rad,apex=Math.max(ball.y,HOOP.y)+range(.18,.32),vy=Math.sqrt(2*G*(apex-ball.y)),t=vy/G+Math.sqrt(2*(apex-HOOP.y)/G);
+   ball.mode='shot';ball.owner=null;ball.pass=null;ball.last=p.id;ball.vx=(tx-ball.x)/t;ball.vz=(tz-ball.z)/t;ball.vy=vy;
+   ball.shot={by:p.id,team:p.team,pts:1,t:.3,flight:t+.3,kind:'tip',type:'tip',tag:'tip',make,assist:null,rim:false,c:+c.toFixed(2)};
+   p.stats.fga++;p.grab=state.time+.25;emit('tipin',{id:p.id,c:+c.toFixed(2)});
+  }
+  // Can't hold it: bat it on to the nearest mate, or just away from the crowd.
+  function tipOut(p){
+   let m=null,md=6;for(const q of mates(p)){if(down(q))continue;const d=hyp(q.x-p.x,q.z-p.z);if(d<md){md=d;m=q;}}
+   let tx,tz;if(m){const d=Math.min(md,4.5),k=d/(md||1);tx=ball.x+(m.x-ball.x)*k;tz=ball.z+(m.z-ball.z)*k;}else{const r=toRim(p);tx=p.x-r.x*3;tz=p.z-r.z*3;}
+   const t=.5,vx=(tx-ball.x)/t,vz=(tz-ball.z)/t,vy=(1.3-ball.y)/t+G*t/2;
+   loose(vx,vy,vz,p.id);p.grab=state.time+.3;emit('tip',{id:p.id,board:1,to:m?.id||null});
+  }
+  // A box-out that holds: the man behind is body to body and cannot get through, only round.
+  function seals(){
+   for(const p of players)p.seal=0;
+   if(state.phase!=='live'||!(ball.mode==='loose'||ball.mode==='shot'))return;
+   for(const p of players){if(!p.box||p.y>.05||down(p))continue;const bx=ball.x-p.x,bz=ball.z-p.z,bl=hyp(bx,bz)||1;
+    for(const f of foes(p)){const dx=f.x-p.x,dz=f.z-p.z,d=hyp(dx,dz);if(d>TOUCH*2+.14||f.y>.3||down(f))continue;
+     if((dx*bx+dz*bz)/bl>-.25*d)continue;// he is beside or ahead of me, not behind
+     p.seal=1.8;const nx=-dx/d,nz=-dz/d,push=f.vx*nx+f.vz*nz;if(push>0){f.vx-=nx*push*.7;f.vz-=nz*push*.7;f.load=Math.max(f.load||0,.6);}
+     const told=f.sealed===p.id&&f.sealedOf===(ball.shot||ball);f.sealed=p.id;f.sealedAt=state.time;if(!told){f.sealedOf=ball.shot||ball;emit('boxout',{id:p.id,on:f.id});}}}
+  }
+  // Bots on a miss. Once per ball each picks a job by level and size: crash the glass, box out his man, or get back.
+  // Rookies watch the ball and all go; legends seal first, then go up on time, and leave a guard back.
+  function glass(p,dt){
+   p.in.guard=false;const b=p.bot,lv=boardsOf(p),off=p.team===state.offense,L=landing(),key=ball.shot||ball;
+   if(b.glass?.of!==key){const T=players.filter(q=>q.team===p.team&&!down(q)).sort((x,y)=>hyp(x.x-L.x,x.z-L.z)-hyp(y.x-L.x,y.z-L.z)),rank=T.indexOf(p);let job;
+    if(!ball.shot)job=rank<2?'go':'back';
+    else if(off)job=rank===0||rank<T.length-1&&rnd()<lv.crash*(.7+.9*(p.rate.reb-.5))?'go':'back';
+    else job=rnd()<lv.box?'box':'go';
+    b.glass={of:key,job,wait:range(0,.45)*(1-lv.time),side:rnd()<.5?1:-1,swim:rnd()<.85*lv.time};}
+   const g=b.glass;if(g.wait>0){g.wait-=dt;p.in.mx=p.in.mz=0;return;}
+   const bd=hyp(ball.x-p.x,ball.z-p.z),fall=ball.vy<.5&&ball.y<3.9;
+   // The box: between my man and where it is coming down, held until the ball is in reach, then go and get it.
+   if(g.job==='box'){const m=byId.get(b.assign);if(m&&!down(m)&&hyp(m.x-p.x,m.z-p.z)<3.2&&!(fall&&bd<1.3)&&ball.y>2.2){const dx=L.x-m.x,dz=L.z-m.z,l=hyp(dx,dz)||1,d=steer(p,m.x+dx/l*.7,m.z+dz/l*.7,{stop:.12,turbo:hyp(m.x-p.x,m.z-p.z)>1.6});if(d<.55)p.in.guard=true;return;}g.job='go';}
+   if(g.job==='back'){steer(p,p.x*.9,-8.6,{stop:.5});return;}
+   // Go: to the ball. Held off by a box-out, the ones who know how step round him; the rest lean on his back.
+   let tx=L.x,tz=L.z;const sealer=p.sealed&&(p.sealedAt||0)>state.time-.4?byId.get(p.sealed):null;
+   if(sealer&&sealer.box&&g.swim){const dx=L.x-p.x,dz=L.z-p.z,l=hyp(dx,dz)||1;tx=sealer.x-dz/l*.9*g.side+dx/l*.3;tz=sealer.z+dx/l*.9*g.side+dz/l*.3;}
+   steer(p,tx,tz,{turbo:true,stop:.12,full:ball.mode==='loose'});
+   if(ball.mode==='loose'||ball.shot?.rim)goUp(p,lv,bd);
+   // Under the ring on a miss off the iron: go up early for a putback.
+   if(p.team===state.offense&&ball.shot?.rim&&p.y<.01&&rimDist(p.x,p.z)<1.7&&bd<1.4&&ball.y>2.85&&ball.y<3.9&&rnd()<lv.tipIn*.12)jump(p);
+  }
+  // Jump so the hands are at the top as the ball gets there; better ones get it nearer right.
+  function goUp(p,lv,bd){
+   if(p.y>.01||bd>1.25||ball.vy>1.5)return;
+   const v0=3.55+.35*p.rate.reb,top=v0/G,peak=v0*v0/(2*G),t=top+gauss()*.12*(1-lv.time),y=ball.y+ball.vy*t-G*t*t/2,hand=REACH.two+.12*p.rate.reb+(p.perk.boards||0);
+   if(y<hand+.05){if(ball.y<hand+.25&&rnd()<.2)jump(p);return;}// it will come down to me: no need
+   if(y<hand+peak+REACH.tip&&rnd()<.25+.6*lv.time)jump(p);
+  }
 
   // ------------------------------------------------------------------ one tick
   function step(){
@@ -1039,7 +1138,7 @@
     if(state.clock<=0&&(holder()||ball.mode==='pass')&&!SHOOT.has(holder()?.act?.k)){turnover(state.offense,'clock');}
    }
    if(ball.mode==='pass'&&ball.pass?.lob)meetLob();
-   for(const p of players)body(p,dt);bump();paws(dt);
+   for(const p of players)body(p,dt);seals();bump();paws(dt);
    // The ball.
    const h=holder();
    if(h){const sp=hyp(h.vx,h.vz),was=ball.phase;if(h.hold&&!h.act)ball.phase=0;else if(!h.act||h.act.k==='step'){ball.phase+=dt*(1.65+.16*sp+(h.combo>1?.6:0));if((was%1)<.5&&(ball.phase%1)>=.5)emit('dribble',{id:h.id,v:2.6+sp*.2});if(ball.phase>=1)ball.phase-=1;}
@@ -1056,8 +1155,7 @@
     if(state.phase==='live')for(const p of players)if(ball.mode==='pass'||ball.mode==='shot')handsOn(p);
     if(state.phase==='live'&&ball.mode==='shot'&&ball.shot&&(ball.shot.rim||ball.y<2.4||ball.shot.t>ball.shot.flight+.15)&&!(ball.y>HOOP.y&&ball.shot.make&&hyp(ball.x,ball.z-HOOP.z)<.3)){if(ball.shot.t>ball.shot.flight*.8&&(ball.y<2.7||ball.vy>0&&ball.shot.t>ball.shot.flight)){ball.mode='loose';emit('miss',{by:ball.shot.by});const s=byId.get(ball.shot.by);if(s)s.hot=0;}}
     if(state.phase==='live'&&(ball.mode==='loose'||ball.mode==='shot'&&ball.shot?.rim&&ball.y<2.9)){
-     let best=null,bd=.68;for(const p of players){if(down(p)||p.recover>.2||p.act&&(SHOOT.has(p.act.k)||p.act.k==='pass'||p.act.k==='reach')&&p.y>.05)continue;const d=hyp(ball.x-p.x,ball.z-p.z),top=p.y+2.2+.12*p.rate.reb+(p.perk.boards||0)+airReach(p);if(ball.y>top||hyp(ball.vx,ball.vy,ball.vz)>10.5)continue;let s=d-.1*p.rate.reb-(p.perk.boards||0)*.4-(p.box?.06:0)-airReach(p);for(const f of foes(p))if(f.y<.3&&hyp(f.x-p.x,f.z-p.z)<1.05&&hyp(ball.x-f.x,ball.z-f.z)<d-.12)s+=f.box?.34:.12;if(s<bd){bd=s;best=p;}}
-     if(best)give(best,ball.shot?'reb':ball.stolen?'steal':'loose');if(best)ball.stolen=null;}
+     boards();}
     if(state.phase==='live'&&!ball.owner&&ball.mode!=='net'&&!(ball.mode==='shot'&&!ball.shot?.rim)&&(!inside(ball.x,ball.z,-BALL)&&ball.y<BALL+.06||!inside(ball.x,ball.z,-1.45))){const by=byId.get(ball.last);turnover(by?by.team:state.offense,'out');}
    }
   }
