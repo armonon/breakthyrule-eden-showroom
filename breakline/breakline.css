@@ -38,29 +38,41 @@ body.in-menu #hud { display: none; }
 .medal.out { opacity: 0; transform: translateX(-20px); }
 @keyframes med { from { transform: scale(1.8); opacity: 0; } to { transform: none; opacity: 1; } }
 
-/* Reticles: one shape per weapon; --b spreads them with bloom. */
-#reticle { position: absolute; left: 50%; top: 50%; width: 0; height: 0; --b: 1; color: var(--cream); filter: drop-shadow(0 0 2px #000); }
-#reticle i { position: absolute; background: currentColor; }
-#reticle b { position: absolute; width: 4px; height: 4px; left: -2px; top: -2px; border-radius: 50%; background: currentColor; }
-#reticle.red { color: #ff4a3a; }
+/* Crosshair: the main game's (combat.css "HUD refresh"): four outlined ticks and a dot that open with the real spread
+   (--gap is the cone in pixels), a faint ring round them, a red dot down the sights, red ticks on an enemy. The shotgun
+   shows its cone as a ring; the long rifle unscoped is just the dot. */
+#reticle { position: absolute; left: 50%; top: 50%; width: 0; height: 0; --gap: 6px; }
+#reticle i, #reticle b { position: absolute; background: #fff; border-radius: 1px; box-shadow: 0 0 0 1px rgba(0, 0, 0, .55), 0 0 6px rgba(0, 0, 0, .35); transition: top .08s ease-out, left .08s ease-out, background .1s, opacity .15s; }
+#reticle .t, #reticle .b { width: 2px; height: 10px; left: -1px; }
+#reticle .l, #reticle .r { width: 10px; height: 2px; top: -1px; }
+#reticle .t { top: calc(-10px - var(--gap)); } #reticle .b { top: var(--gap); }
+#reticle .l { left: calc(-10px - var(--gap)); } #reticle .r { left: var(--gap); }
+#reticle b { width: 4px; height: 4px; left: -2px; top: -2px; border-radius: 50%; box-shadow: 0 0 0 1px rgba(0, 0, 0, .6), 0 0 8px rgba(255, 255, 255, .35); }
+#reticle::before { content: ''; position: absolute; left: calc(-14px - var(--gap)); top: calc(-14px - var(--gap)); width: calc(28px + var(--gap) * 2); height: calc(28px + var(--gap) * 2); border-radius: 50%; border: 1px solid rgba(255, 255, 255, .14); transition: all .08s ease-out; }
+#reticle.ads::before { opacity: 0; }
+#reticle.ads b { width: 3px; height: 3px; left: -1.5px; top: -1.5px; background: #ff5a4a; box-shadow: 0 0 0 1px rgba(0, 0, 0, .6), 0 0 6px #ff5a4a; }
+#reticle.on i { background: #ff4a3a; box-shadow: 0 0 0 1px rgba(0, 0, 0, .6), 0 0 6px #ff4a3a; }
+#reticle.on b { background: #ff4a3a; }
+#reticle.ring i { opacity: 0; }
+#reticle.ring::before { left: calc(-1px - var(--gap)); top: calc(-1px - var(--gap)); width: calc(var(--gap) * 2); height: calc(var(--gap) * 2); border: 2px solid rgba(255, 255, 255, .85); box-shadow: 0 0 0 1px rgba(0, 0, 0, .45); }
+#reticle.ring.on::before { border-color: #ff4a3a; }
+#reticle.dot i, #reticle.dot::before { opacity: 0; }
 #reticle.hide { display: none; }
-#reticle.r-dot i { width: 2px; height: 7px; left: -1px; }
-#reticle.r-dot i:nth-child(1) { top: calc(-8px * var(--b) - 7px); } #reticle.r-dot i:nth-child(2) { top: calc(8px * var(--b)); }
-#reticle.r-dot i:nth-child(3), #reticle.r-dot i:nth-child(4) { width: 7px; height: 2px; top: -1px; }
-#reticle.r-dot i:nth-child(3) { left: calc(-8px * var(--b) - 7px); } #reticle.r-dot i:nth-child(4) { left: calc(8px * var(--b)); }
-#reticle.r-ring i { display: none; } #reticle.r-ring b { width: calc(34px * var(--b)); height: calc(34px * var(--b)); left: calc(-17px * var(--b)); top: calc(-17px * var(--b)); background: none; border: 2px solid currentColor; }
-#reticle.r-ring::after { content: ''; position: absolute; width: 3px; height: 3px; left: -1.5px; top: -1.5px; background: currentColor; border-radius: 50%; }
-#reticle.r-cross i { width: 2px; height: 10px; left: -1px; } #reticle.r-cross i:nth-child(1) { top: calc(-4px * var(--b) - 12px); } #reticle.r-cross i:nth-child(2) { top: calc(4px * var(--b) + 2px); }
-#reticle.r-cross i:nth-child(3), #reticle.r-cross i:nth-child(4) { width: 10px; height: 2px; top: -1px; } #reticle.r-cross i:nth-child(3) { left: calc(-4px * var(--b) - 12px); } #reticle.r-cross i:nth-child(4) { left: calc(4px * var(--b) + 2px); }
-#reticle.r-cross b { display: none; }
-#reticle.r-wide i { display: none; } #reticle.r-wide b { width: 90px; height: 54px; left: -45px; top: -27px; background: none; border: 2px solid currentColor; border-top-color: transparent; border-bottom-color: transparent; border-radius: 50%; }
-#reticle.r-sniper i { width: 2px; height: 14px; left: -1px; } #reticle.r-sniper i:nth-child(1) { top: -22px; } #reticle.r-sniper i:nth-child(2) { top: 8px; } #reticle.r-sniper i:nth-child(3), #reticle.r-sniper i:nth-child(4) { width: 14px; height: 2px; top: -1px; } #reticle.r-sniper i:nth-child(3) { left: -22px; } #reticle.r-sniper i:nth-child(4) { left: 8px; }
 
-#hitmark { position: absolute; left: 50%; top: 50%; opacity: 0; transition: opacity .1s; }
-#hitmark.on { opacity: 1; }
-#hitmark i { position: absolute; width: 10px; height: 2px; background: #fff; box-shadow: 0 0 3px #000; }
-#hitmark i:nth-child(1) { transform: translate(6px, 6px) rotate(45deg); } #hitmark i:nth-child(2) { transform: translate(-16px, 6px) rotate(-45deg); }
-#hitmark i:nth-child(3) { transform: translate(6px, -8px) rotate(-45deg); } #hitmark i:nth-child(4) { transform: translate(-16px, -8px) rotate(45deg); }
+/* Hit markers: white for a hit, orange for the head, a thick red X that grows for a kill. */
+#hitmark { position: absolute; left: 50%; top: 50%; }
+#hitmark span { position: absolute; left: 0; top: 0; opacity: 0; }
+#hitmark i { position: absolute; width: 13px; height: 2.5px; border-radius: 2px; background: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, .5); }
+#hitmark i:nth-child(1) { transform: translate(5px, 7px) rotate(45deg); } #hitmark i:nth-child(2) { transform: translate(-18px, 7px) rotate(-45deg); }
+#hitmark i:nth-child(3) { transform: translate(5px, -9px) rotate(-45deg); } #hitmark i:nth-child(4) { transform: translate(-18px, -9px) rotate(45deg); }
+#hitmark.head i { background: #ff9a2e; box-shadow: 0 0 8px #ff7a1a, 0 0 0 1px rgba(0, 0, 0, .55); width: 15px; height: 3px; }
+#hitmark.kill i { background: #ff2d24; box-shadow: 0 0 10px #ff2d24, 0 0 0 1px rgba(0, 0, 0, .6); width: 18px; height: 3.5px; }
+#hitmark.show span { animation: bl-pop .19s cubic-bezier(.2, .9, .3, 1); }
+#hitmark.head.show span { animation-duration: .26s; }
+#hitmark.kill.show span { animation: bl-kill .46s cubic-bezier(.2, .9, .3, 1); }
+@keyframes bl-pop { 0% { opacity: 1; transform: scale(1.55); } 35% { opacity: 1; transform: scale(.92); } 100% { opacity: 0; transform: scale(1.05); } }
+@keyframes bl-kill { 0% { opacity: 1; transform: scale(1.8) rotate(-8deg); } 25% { opacity: 1; transform: scale(1) rotate(0); } 70% { opacity: 1; transform: scale(1.12); } 100% { opacity: 0; transform: scale(1.4); } }
+@media (prefers-reduced-motion: reduce) { #hitmark.show span, #hitmark.kill.show span { animation-duration: .01s; } }
 #reload { position: absolute; left: 50%; top: 50%; width: 40px; height: 40px; margin: -20px; border-radius: 50%; border: 2px solid transparent; border-top-color: var(--cream); animation: spin .6s linear infinite; opacity: 0; transition: opacity .15s; }
 @keyframes spin { to { transform: rotate(360deg); } }
 #dirs { position: absolute; left: 50%; top: 50%; }

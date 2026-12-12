@@ -246,7 +246,7 @@ function fire(f, w) {
   const [mx, my, mz] = eyeOf(f);
   if (!me) muzzle(...f.fig.muzzle().toArray());
   snd(W.sound, mx, my, mz, me ? .8 : 1);
-  if (me) { P.kick += W.recoil; P.look.pitch = Math.min(1.3, P.look.pitch + W.recoil * .35); if (landed) hitMarker(); }
+  if (me) { P.kick += W.recoil; P.look.pitch = Math.min(1.3, P.look.pitch + W.recoil * .35); }
   if (W.pump && w.mag) setTimeout(() => snd(W.pump, f.x, f.y + 1, f.z, .7), 380);
 }
 
@@ -287,7 +287,7 @@ function damage(o, amount, by, { head = false, precision = false, weapon = '', d
     if (r.popped) { tone(880, .12, 'square', .06); setTimeout(() => tone(660, .14, 'square', .06), 140); }
     else snd(hadShield ? 'electric-zap' : 'bullet-hit-flesh', undefined, 0, 0, .35);
   }
-  if (by === game.me && head && !r.killed && precision) tone(1500, .05, 'triangle', .05);
+  if (by === game.me && o !== by) { const kind = r.killed ? 'kill' : head && precision ? 'head' : 'hit'; if (kind !== 'hit' || !hitMarker.at || performance.now() - hitMarker.at > 40) hitMarker(kind); }
   if (r.killed) died(o, by, { head: r.head && precision, weapon, dir, kind });
 }
 
@@ -334,7 +334,7 @@ function melee(f) {
   snd('punch-hit', best.x, best.y + 1.3, best.z, 1);
   damage(best, rules.melee, f, { kill, kind: back ? 'back' : 'melee', weapon: 'melee' });
   if (best.alive) { const k = 1.4 / (bd || 1); best.push = [(best.x - f.x) * k, (best.z - f.z) * k]; }
-  if (f === game.me) { P.shake = .3; hitMarker(true); }
+  if (f === game.me) P.shake = .3;
 }
 
 // Grenades: bounce off the blocks, then go off. Damage falls with distance and needs line of sight.
@@ -422,7 +422,7 @@ function playerTick() {
   // Shoulder charge.
   if (P.charge) {
     P.charge.t -= DT; displace(P.charge.dx * DT, P.charge.dz * DT);
-    for (const o of game.fighters) if (o.alive && o.team !== me.team && Math.hypot(o.x - c.position.x, o.z - c.position.z) < 1.2) { snd('tackle', o.x, o.y + 1, o.z, 1); damage(o, rules.charge, me, { kind: 'charge', weapon: 'charge' }); if (o.alive) o.push = [P.charge.dx * .5, P.charge.dz * .5]; P.charge = null; P.shake = .45; hitMarker(true); break; }
+    for (const o of game.fighters) if (o.alive && o.team !== me.team && Math.hypot(o.x - c.position.x, o.z - c.position.z) < 1.2) { snd('tackle', o.x, o.y + 1, o.z, 1); damage(o, rules.charge, me, { kind: 'charge', weapon: 'charge' }); if (o.alive) o.push = [P.charge.dx * .5, P.charge.dz * .5]; P.charge = null; P.shake = .45; break; }
     if (P.charge && P.charge.t <= 0) P.charge = null;
   }
   let held = 0; const k = P.keys;
@@ -616,8 +616,13 @@ function feed(by, o, how, head) {
   d.innerHTML = (by && by !== o ? `<b style="color:${TEAM[by.team].css}">${by.name}</b> ` : '') + `<em>${icon}${head ? ' ◉' : ''}</em> <b style="color:${TEAM[o.team].css}">${o.name}</b>`;
   hud.feed.prepend(d); while (hud.feed.children.length > 5) hud.feed.lastChild.remove(); setTimeout(() => d.remove(), 6000);
 }
-let hitT = 0;
-function hitMarker(big) { hitT = big ? .3 : .16; snd('bullet-hit-flesh', undefined, 0, 0, .12); tone(1800, .03, 'square', .025); }
+// Hit markers as in the main game: restart the pop each time; the sound tells head and kill apart too.
+function hitMarker(kind = 'hit') {
+  hitMarker.at = performance.now(); const el = hud.hit; el.className = kind; void el.offsetWidth; el.className = kind + ' show';
+  if (kind === 'kill') { tone(620, .09, 'triangle', .07, .7); tone(1240, .12, 'sine', .05); }
+  else if (kind === 'head') { tone(1500, .05, 'triangle', .06); snd('bullet-hit-flesh', undefined, 0, 0, .15); }
+  else { snd('bullet-hit-flesh', undefined, 0, 0, .12); tone(1800, .03, 'square', .025); }
+}
 function boardHTML() {
   return [0, 1].map(t => `<div class="team t${t}"><h3 style="color:${TEAM[t].css}">${TEAM[t].name} <span>${game.score[t]}</span></h3>${game.fighters.filter(f => f.team === t).sort((a, b) => b.kills - a.kills).map(f => `<div class="row${f === game.me ? ' me' : ''}${f.alive ? '' : ' dead'}"><span>${f.name}</span><span>${f.kills}</span><span>${f.deaths}</span><span>${Math.round(f.damage)}</span><span>${f.caps}</span></div>`).join('')}</div>`).join('') + '<p class="keys">KILLS · DEATHS · DAMAGE · FLAGS</p>';
 }
@@ -641,8 +646,11 @@ function drawHud(dt) {
     hud.wname.textContent = f.flag ? 'FLAG' : W.name; hud.wammo.textContent = f.flag ? '—' : w.mag; hud.wres.textContent = f.flag ? '' : w.reserve;
     hud.wammo.classList.toggle('low', !f.flag && w.mag <= W.mag * .25);
     const o = f.weapons[1 - f.slot]; hud.w2.textContent = o ? `${WEAPONS[o.kind].name}  ${o.mag}/${o.reserve}` : '';
-    hud.ret.className = 'r-' + (f.flag ? 'dot' : W.reticle) + (aimOnEnemy() ? ' red' : '') + (P.aim && W.zoom >= 4 ? ' hide' : '');
-    const bloom = 1 + (w.bloom / Math.max(.001, W.bloom * 6)) * .8 + (P.aim ? -.2 : 0); hud.ret.style.setProperty('--b', bloom.toFixed(2));
+    // The gap is the weapon's real cone on screen right now (hip or sights, plus bloom), as the main game draws it.
+    const cone = (P.aim ? W.adsSpread : W.spread) + w.bloom, px = Math.tan(cone) / Math.tan(camera.fov * Math.PI / 360) * innerHeight / 2;
+    const shape = f.flag || (W.reticle === 'sniper' && !P.aim) ? 'dot' : W.pellets ? 'ring' : '';
+    hud.ret.className = [shape, P.aim && !f.flag ? 'ads' : '', aimOnEnemy() ? 'on' : '', P.aim && W.zoom >= 4 && !f.flag ? 'hide' : ''].filter(Boolean).join(' ');
+    hud.ret.style.setProperty('--gap', Math.max(shape === 'ring' ? 10 : 3, Math.min(90, px + (P.aim ? 1 : 3))).toFixed(1) + 'px');
     hud.reload.style.opacity = w.reloading > 0 ? 1 : 0;
     hud.scope.classList.toggle('on', P.aim && W.zoom >= 4 && !f.flag && f.alive);
   }
@@ -655,7 +663,6 @@ function drawHud(dt) {
   hud.sc0.innerHTML = pips(0, game.score[0]); hud.sc1.innerHTML = pips(1, game.score[1]);
   hud.alive0.innerHTML = game.fighters.filter(x => x.team === 0).map(x => `<i class="${x.alive ? 'on' : ''}${x === f ? ' me' : ''}${x.flag ? ' flag' : ''}"></i>`).join('');
   hud.alive1.innerHTML = game.fighters.filter(x => x.team === 1).map(x => `<i class="${x.alive ? 'on' : ''}${x.flag ? ' flag' : ''}"></i>`).join('');
-  hitT -= dt; hud.hit.className = hitT > 0 ? 'on' : '';
   // Flag and pad waypoints.
   const F = game.flag;
   hud.flagMark.style.display = F.live && game.phase === 'live' && F.carrier !== f ? 'block' : 'none';
