@@ -131,5 +131,13 @@ export function createDesigns({ store, now = () => Date.now() }) {
     if (!v) throw new CommissionError(404, 'not_found', 'That design link has expired or was mistyped.');
     return { id: v.id, name: v.name, kind: v.kind, updatedAt: v.updatedAt, project: v.project };
   }
-  return { save, update, get };
+  /** A read-only copy for an order: the customer can keep editing their design without changing what they paid for. */
+  async function freeze(id) {
+    const v = ID.test(String(id)) ? (await store.get('designs/' + id))?.value : null;
+    if (!v) throw new CommissionError(404, 'not_found', 'That design link has expired or was mistyped.');
+    const copy = randomId(), at = new Date(now()).toISOString();
+    await store.set('designs/' + copy, { id: copy, keyHash: '', frozenFrom: id, createdAt: at, updatedAt: at, kind: v.kind, name: v.name, project: v.project }, { ifNew: true });
+    return copy;
+  }
+  return { save, update, get, freeze };
 }

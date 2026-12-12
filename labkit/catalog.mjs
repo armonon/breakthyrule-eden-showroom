@@ -193,7 +193,8 @@ export const skuFor = item =>
   item.product === 'mystery-pack' ? `mystery-pack:${item.package}:${item.size}` :
   item.product === 'trinity' ? `trinity:${item.variant}:${item.size}` :
   item.product === 'relic-box' ? `relic-box:${item.size}` : null;
-export const slotFor = item => item.product === 'garment' ? `${item.construction}:${item.garment}` : item.product === 'studio-product' ? `studio:${item.productId}` : null;
+// A garment made to the customer's own pattern uses the Cut & Sew capacity of the garment it is priced as.
+export const slotFor = item => item.product === 'made' ? `cut-sew:${item.priced}` : item.product === 'garment' ? `${item.construction}:${item.garment}` : item.product === 'studio-product' ? `studio:${item.productId}` : null;
 
 export function allSkus() {
   const out = [];

@@ -50,9 +50,9 @@
 .mk-empty{font:700 calc(var(--u,1) * 16px) var(--mk-font);text-anchor:middle;fill:#4b5340}
 .make-help{margin:0}
 /* Bone boxes, like the Design flow's option cards. */
-.make-piece,.make-fabric-box,.make-send{position:relative;border:2px solid var(--mk-line);background:var(--mk-bone);color:var(--mk-ink);padding:16px 14px 14px;display:flex;flex-direction:column;gap:10px;box-shadow:4px 4px 0 #000}
-.make-piece p,.make-fabric-box p,.make-send p{margin:0}
-.make-panel :is(.make-piece,.make-fabric-box,.make-send) .fine{color:#3c4334}
+.make-piece,.make-fabric-box,.make-send,.make-buy{position:relative;border:2px solid var(--mk-line);background:var(--mk-bone);color:var(--mk-ink);padding:16px 14px 14px;display:flex;flex-direction:column;gap:10px;box-shadow:4px 4px 0 #000}
+.make-piece p,.make-fabric-box p,.make-send p,.make-buy p{margin:0}
+.make-panel :is(.make-piece,.make-fabric-box,.make-send,.make-buy) .fine{color:#3c4334}
 .make-panel .field-label{font:700 13px var(--mk-font);letter-spacing:0;text-transform:none;color:var(--mk-ink)}
 .mk-piece-head{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .mk-piece-head input{flex:1;min-width:140px}
@@ -196,3 +196,13 @@
 .mk-newpiece input[name=name]{width:10em}
 .mk-facing select{max-width:100%;min-width:0;flex:1 1 12em}.mk-facing input{width:4.5em}
 .mk-fabric-need{margin:.6em 0 0;font-size:12px}.mk-fabric-need label{white-space:nowrap}
+
+/* Buy it: the made garment goes into the store's cart */
+.make-buy{border-color:#7a1f2b;box-shadow:4px 4px 0 #7a1f2b}
+.make-buy-price{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.make-buy-price strong{font-size:1.9rem;line-height:1;font-family:Georgia,serif}
+.make-buy-lines{list-style:none;margin:0;padding:0;font-size:.86rem;display:grid;gap:2px}
+.make-buy-lines li{display:flex;justify-content:space-between;gap:12px;border-bottom:1px dotted #b9ad94;padding:2px 0}
+.make-buy-why:empty{display:none}
+.make-buy-why{color:#7a1f2b!important}
+#make-add-cart{min-height:44px}
