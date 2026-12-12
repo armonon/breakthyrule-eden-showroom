@@ -28,7 +28,7 @@
 .make-model-wrap{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .make-model-label{margin:0;padding:0 12px;min-height:20px;font:400 12px var(--mk-font);color:var(--mk-acid);position:relative;z-index:2}
 .make-panel[data-view=solo] .make-model-label{visibility:hidden}
-.make-3d{height:min(66svh,620px);min-height:380px;cursor:grab;touch-action:none;outline-offset:-3px}
+.make-3d{position:relative;height:min(66svh,620px);min-height:380px;cursor:grab;touch-action:none;outline-offset:-3px}
 .make-3d:active{cursor:grabbing}
 .make-3d canvas{display:block;width:100%;height:100%}
 .make-stage-tools{display:flex;gap:6px;padding:0 10px 10px}
@@ -136,3 +136,63 @@
 .mk-graphic-box{fill:none;stroke:var(--mk-acid);stroke-width:calc(var(--u,1) * 2px);stroke-dasharray:calc(var(--u,1) * 6px);pointer-events:none}
 .mk-graphic-size{fill:#fff;stroke:#0b100b;stroke-width:calc(var(--u,1) * 2px);cursor:nwse-resize}
 .mk-graphic-turn{fill:var(--mk-acid);stroke:#0b100b;stroke-width:calc(var(--u,1) * 2px);cursor:grab}
+
+/* Production marks on the pattern: cutting line (seam allowance), notches, grainline, dart drill holes */
+.mk-cut{fill:none;stroke:#1b291b;stroke-width:calc(var(--u,1) * 1.2px);stroke-dasharray:calc(var(--u,1) * 6px) calc(var(--u,1) * 4px);pointer-events:none;opacity:.75}
+.mk-notch{stroke:#0b100b;stroke-width:calc(var(--u,1) * 2px);pointer-events:none}
+.mk-grain{stroke:#1b291b;stroke-width:calc(var(--u,1) * 1.4px);pointer-events:none;opacity:.8}
+.mk-arrowhead{fill:#1b291b}
+.mk-drill{fill:#0b100b;pointer-events:none}
+.mk-pleat{stroke:#0b100b;stroke-width:calc(var(--u,1) * 1.2px);pointer-events:none}
+.mk-pleat.is-fold{stroke-dasharray:calc(var(--u,1) * 6px) calc(var(--u,1) * 3px)}
+.mk-point.is-selected{fill:#fff;stroke:#c9473b;stroke-width:calc(var(--u,1) * 4px)}
+.make-svg:focus-visible{outline:3px solid var(--mk-acid);outline-offset:2px}
+
+/* Piece panel: piece list, point inspector, cutting settings, darts, artwork layers */
+.mk-piece-list{display:flex;flex-wrap:wrap;gap:6px}
+.make-panel .mk-chip{min-height:30px;padding:4px 10px;font-size:12px;border:1px solid var(--mk-line);background:transparent;color:inherit}
+.make-panel .mk-chip[aria-pressed=true]{background:var(--mk-green);color:var(--mk-acid);border-color:var(--mk-green)}
+.mk-inspector{display:grid;gap:6px;border:1px dashed var(--mk-line);padding:8px}
+.mk-num-row{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end}
+.mk-num{display:grid;grid-template-columns:auto auto;gap:2px 4px;font-size:11px;align-items:center}
+.mk-num>span{grid-column:1/-1;font-weight:700;letter-spacing:.04em;text-transform:uppercase;font-size:10px}
+.mk-num input{width:76px;min-height:30px;padding:3px 6px;font-variant-numeric:tabular-nums}
+.mk-num small{opacity:.7}
+.mk-check{display:flex;gap:6px;align-items:center;font-size:12px}
+.mk-nudge{display:flex;gap:6px}
+.make-panel .mk-nudge .ghost{min-width:44px;min-height:44px}
+.mk-darts{display:grid;gap:6px}
+.mk-graphic-tools{display:flex;flex-wrap:wrap;gap:4px;grid-column:1/-1}
+.make-panel .mk-graphic-tools .ghost{min-height:28px;padding:3px 8px;font-size:11px}
+.mk-seam-row{grid-template-columns:auto minmax(0,1fr) auto auto auto}
+
+/* Getting started, production check, pattern files, shortcuts */
+.make-guide{display:flex;flex-wrap:wrap;gap:12px;align-items:center;border:2px solid var(--mk-line);background:var(--mk-bone);color:var(--mk-ink);padding:10px 14px;margin:0 0 14px;box-shadow:4px 4px 0 #000}
+.make-guide[hidden]{display:none}
+.make-guide ol{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:6px 18px;margin:0;padding-left:20px;flex:1 1 600px;font-size:13px}
+.make-check,.make-files{position:relative;border:2px solid var(--mk-line);background:var(--mk-bone);color:var(--mk-ink);padding:16px 14px 14px;display:flex;flex-direction:column;gap:8px;box-shadow:4px 4px 0 #000}
+.make-check p,.make-files p{margin:0}
+.make-panel :is(.make-check,.make-files) .fine{color:#3c4334}
+.mk-check-sum{font-weight:700}
+.mk-check-sum.is-ok{color:#2f5d2c}.mk-check-sum.is-warn{color:#8a5a12}.mk-check-sum.is-error{color:#a3322a}
+.mk-check-list{margin:0;padding-left:18px;display:grid;gap:3px;font-size:12px}
+.mk-check-list li.is-error{color:#a3322a}.mk-check-list li.is-warn{color:#8a5a12}.mk-check-list li.is-info{color:#3c4334}
+.make-panel .mk-linkish{all:unset;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.make-panel .mk-linkish:focus-visible{outline:2px solid var(--mk-green)}
+.make-files-row{display:flex;flex-wrap:wrap;gap:6px}
+.mk-open-file{position:relative;cursor:pointer;display:inline-flex;align-items:center}
+.make-keys{max-width:560px;border:2px solid var(--mk-line);background:var(--mk-bone);color:var(--mk-ink);padding:18px 20px;box-shadow:6px 6px 0 #000}
+.make-keys::backdrop{background:rgba(0,0,0,.6)}
+.make-keys dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:13px;margin:10px 0 14px}
+.make-keys dt{font-weight:700;font-family:ui-monospace,monospace}
+.make-keys dd{margin:0}
+.stage-draft{margin-left:auto}
+/* Piece by size */
+.mk-newpiece{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end;margin:8px 0;padding:10px 12px;border:2px dashed var(--mk-line);background:rgba(0,0,0,.25)}
+.mk-newpiece[hidden]{display:none}
+.mk-newpiece label{display:grid;gap:4px;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.mk-newpiece label span{display:flex;align-items:center;gap:4px;text-transform:none}
+.mk-newpiece input{width:7.5em;padding:6px 8px;background:var(--mk-bone);color:var(--mk-ink);border:2px solid var(--mk-line)}
+.mk-newpiece input[name=name]{width:10em}
+.mk-facing select{max-width:100%;min-width:0;flex:1 1 12em}.mk-facing input{width:4.5em}
+.mk-fabric-need{margin:.6em 0 0;font-size:12px}.mk-fabric-need label{white-space:nowrap}

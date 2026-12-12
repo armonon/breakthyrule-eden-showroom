@@ -27,7 +27,7 @@
 (function(root){
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),smooth=t=>t*t*(3-2*t);
  const EYE=1.75,STEP=.45,REACH=2.25,MANTLE=1.35,HANG_EYE=.3;
- root.createParkour=function({T,walls,surfaces,ground,player,revision=()=>null}){
+ root.createParkour=function({T,walls,surfaces,ground,player,revision=()=>null,assist=()=>true}){// assist: jump assist on (a player setting; the server keeps the default)
   const P=player,up=new T.Vector3(0,1,0);
   let lastUpdateTick=null;
   const codec=()=>root.createMovementStateCodec({T,boxes:()=>{refresh();return boxes;},fields:()=>{refresh();return fields;}});
@@ -150,7 +150,7 @@
       if(top<=f+1){const q2=q.clone().addScaledVector(d0,.3);if(Math.abs(floorAt(q2.x,q2.z,f+REACH)-top)<.1)q.copy(q2);return bodyFits({x:q.x,y:top,z:q.z})?{d,q,top}:null;}
       const ledge=ledgeAhead(P.pos,f,d0,1,REACH+.4,d+.5);return ledge?{d,ledge}:null;}return null;};
     // Straight on first, then a little either side: a jump aimed roughly at a roof lands on it.
-    for(const a of [0,.17,-.17,.34,-.34]){const d0=a?dir.clone().applyAxisAngle(up,a):dir,r=along(d0);if(!r)continue;
+    for(const a of assist()?[0,.17,-.17,.34,-.34]:[0]){const d0=a?dir.clone().applyAxisAngle(up,a):dir,r=along(d0);if(!r)continue;
      const dur=clamp(r.d/Math.max(speed,4.5),.32,.9);if(a)stats.assists++;
      if(r.ledge){const L=r.ledge;startWarp(new T.Vector3(L.point.x+L.normal.x*.38,hangFeet(L.top),L.point.z+L.normal.z*.38),{dur,arc:.7,then:'hang',ledge:L});return true;}
      startWarp(new T.Vector3(r.q.x,r.top,r.q.z),{dur,arc:Math.max(.9,r.top-f+.9),then:'land'});return true;}}}
@@ -420,7 +420,7 @@
   // plank you were plainly going for, is bent onto it (only a little, and never past what the jump could reach). Pulling
   // back or holding C (going down) leaves the jump alone. Nothing is kept between frames: it is worked out afresh.
   function airAssist(dt,mv){
-   const v=P.vel,sp=Math.hypot(v.x,v.z),w=wish();if(sp<2.2||w.z<0||P.crouchHeld())return;
+   const v=P.vel,sp=Math.hypot(v.x,v.z),w=wish();if(sp<2.2||w.z<0||P.crouchHeld()||!assist())return;
    const f=feetOf(),G=P.motion.gravityAt||(u=>u>1.3?15:u>-1.3?9:21.75),ys=[];
    let x=P.pos.x,z=P.pos.z,y=f,vy=mv.velocity,land=null;
    for(let i=1;i<=42;i++){const h=1/30,g=G(vy);y+=vy*h-g*h*h/2;vy-=g*h;x+=v.x*h;z+=v.z*h;ys.push({t:i*h,y,vy});if(!land&&vy<0){const fl=floorAt(x,z,y+.05);if(y<=fl)land={x,z,top:fl};}}

@@ -348,7 +348,7 @@ async function start() {
   // Speech bubbles: the board's words, with the book and page underneath.
   function speak(a, line, dur) {
     a.bubble.innerHTML = ''; const p = document.createElement('span'); p.textContent = line.text; const c = document.createElement('cite'); c.textContent = line.source;
-    a.bubble.append(p, c); a.bubble.classList.add('on'); a.saying = clock + dur;
+    a.bubble.append(p, c); delete a.bubble.dataset.side; a.bubble.classList.add('on'); a.saying = clock + dur;
   }
   function hush(a) { a.saying = 0; a.bubble.classList.remove('on'); }
   function placeBubbles() {
@@ -357,7 +357,12 @@ async function start() {
       if (!a.saying) continue;
       if (clock > a.saying || !onStage.has(a)) { hush(a); continue; }
       head.set(a.x, a.y + a.height + .16, a.z).project(camera);
-      a.bubble.style.transform = `translate(${Math.max(120, Math.min(w - 120, (head.x + 1) / 2 * w))}px,${Math.max(110, (1 - head.y) / 2 * h)}px) translate(-50%,-100%)`;
+      // iMessage style: someone on the left half gets a grey bubble with its tail at the bottom left, someone on the
+      // right a blue one with its tail at the bottom right; the side is fixed for the whole line. The tail sits over the head.
+      const px = (head.x + 1) / 2 * w, py = Math.max(110, (1 - head.y) / 2 * h), bw = a.bubble.offsetWidth;
+      if (!a.bubble.dataset.side) a.bubble.dataset.side = px > w / 2 ? 'me' : 'them';
+      const x = a.bubble.dataset.side === 'me' ? Math.max(8, Math.min(w - bw - 8, px - bw + 22)) : Math.max(8, Math.min(w - bw - 8, px - 22));
+      a.bubble.style.transform = `translate(${x}px,${py}px) translate(0,-100%)`;
     }
   }
   function face(a, target) { a.want = target === 'camera' ? 0 : typeof target === 'number' ? target : Math.atan2(target.x - a.x, target.z - a.z); }

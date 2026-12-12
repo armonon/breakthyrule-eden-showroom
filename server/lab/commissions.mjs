@@ -98,3 +98,38 @@ export function createCommissions({ store, now = () => Date.now() }) {
   }
   return { submit, list, get, customerView, update };
 }
+
+/**
+ * Saved Make designs: a customer saves a pattern and gets a link (/lab#make=ID) that opens it on any device. The link
+ * id is unguessable and read-only; the private key returned on the first save lets that customer update it.
+ */
+export function createDesigns({ store, now = () => Date.now() }) {
+  const ID = /^D-[A-Z2-9]{12}$/;
+  const randomId = () => 'D-' + Array.from(crypto.randomBytes(12), b => ID_ALPHABET[b % ID_ALPHABET.length]).join('');
+  const read = body => {
+    const text = typeof body?.project === 'string' ? body.project : JSON.stringify(body?.project ?? null);
+    if (text.length > MAX_PROJECT_CHARS) throw new CommissionError(413, 'too_large', 'This design is too large to save. Remove a graphic or use smaller images.');
+    let project; try { project = JSON.parse(text); } catch { throw bad('The design could not be read.'); }
+    validateCommissionProject(project);
+    return { text, project };
+  };
+  async function save(body) {
+    const { text, project } = read(body), id = randomId(), key = crypto.randomBytes(32).toString('hex'), at = new Date(now()).toISOString();
+    await store.set('designs/' + id, { id, keyHash: crypto.createHash('sha256').update(key).digest('hex'), createdAt: at, updatedAt: at, kind: project.kind, name: clean(project.name, 120), project: text }, { ifNew: true });
+    return { ok: true, id, key };
+  }
+  async function update(id, body) {
+    if (!ID.test(String(id))) throw new CommissionError(404, 'not_found', 'Design not found.');
+    const cur = (await store.get('designs/' + id))?.value, key = body?.key;
+    if (!cur || typeof key !== 'string' || !/^[a-f0-9]{64}$/.test(key) || crypto.createHash('sha256').update(key).digest('hex') !== cur.keyHash) throw new CommissionError(404, 'not_found', 'Design not found.');
+    const { text, project } = read(body);
+    await store.set('designs/' + id, { ...cur, updatedAt: new Date(now()).toISOString(), kind: project.kind, name: clean(project.name, 120), project: text });
+    return { ok: true, id };
+  }
+  async function get(id) {
+    const v = ID.test(String(id)) ? (await store.get('designs/' + id))?.value : null;
+    if (!v) throw new CommissionError(404, 'not_found', 'That design link has expired or was mistyped.');
+    return { id: v.id, name: v.name, kind: v.kind, updatedAt: v.updatedAt, project: v.project };
+  }
+  return { save, update, get };
+}

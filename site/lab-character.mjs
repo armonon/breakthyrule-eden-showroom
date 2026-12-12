@@ -17,14 +17,22 @@ let loading = null;
 function script(src) {
   return new Promise((resolve, reject) => {
     if (document.querySelector(`script[data-lab-character="${src}"]`)) return resolve();
-    const s = document.createElement('script'); s.src = src; s.dataset.labCharacter = src;
+    // async=false: scripts added together download in parallel but still run in the order they were added.
+    const s = document.createElement('script'); s.src = src; s.async = false; s.dataset.labCharacter = src;
     s.onload = resolve; s.onerror = () => reject(new Error('Character files could not load.')); document.head.append(s);
   });
 }
-/** The character system, once per page. Scripts must run in order (each registers globals the next uses). */
-export function loadCharacterSystem() {
+/**
+ * The character system, once per page. Scripts must run in order (each registers globals the next uses).
+ * `poseOnly`: the Lab's fitting room only stands its characters in the idle pose, so it loads a library of that one clip
+ * (21 KB) instead of the game's whole set; pages that animate characters (the home page's crowd) leave it off.
+ */
+export function loadCharacterSystem({ poseOnly = false } = {}) {
   return loading ||= (async () => {
-    if (!window.GardenCharacter) for (const src of SCRIPTS) await script(src);
+    if (poseOnly && !window.GardenAnim) window.GardenAnimURL ||= '/assets/anim/lab-clips.json?v=1';
+    if (!window.GardenCharacter) await Promise.all(SCRIPTS.map(script));
+    // Wait for it: posed before it arrives, a character stood in the procedural stance instead and measured differently.
+    await window.GardenAnim?.load?.();
     const schema = await window.BTRAra.loadSchema();
     return { schema, R: window.BTRCharacterRecipe };
   })().catch(e => { loading = null; throw e; });
@@ -143,7 +151,7 @@ export function fitCharacter(T, model, { legwear = false } = {}) {
   for (const m of meshes) if (/^skin details$/i.test(m.material?.name || '')) { const g = bake(m); g.applyMatrix4(toForm); g.applyMatrix4(place); pairs.push({ live: m, baked: new T.Mesh(g) }); }
   // Everything worn (fitting trousers, the starter top) is part of the surface; head details and shoes are not.
   const HEAD = /mouth|eye|teeth|tongue|hair|buzz|beard|brow|lash|earring|gold|pearl|boot|shoe|sneaker|sole|fleece|seams|^skin details$/i;
-  for (const m of meshes) if (m !== skinMesh && !HEAD.test(m.material?.name || '')) { const g = bake(m); g.applyMatrix4(toForm); g.applyMatrix4(place); const baked = new T.Mesh(g, new T.MeshBasicMaterial()); bottoms.add(new T.Mesh(capped(g), baked.material)); pairs.push({ live: m, baked, lower: LOWER_BODY_MATERIALS.test(m.material?.name || ''), discard: true }); if (!LOWER_BODY_MATERIALS.test(m.material?.name || '')) m.userData.labWorn = true; }
+  for (const m of meshes) if (m !== skinMesh && !HEAD.test(m.material?.name || '')) { const g = bake(m); g.applyMatrix4(toForm); g.applyMatrix4(place); const baked = new T.Mesh(g, new T.MeshBasicMaterial()); bottoms.add(new T.Mesh(capped(g), baked.material)); pairs.push({ live: m, baked, lower: LOWER_BODY_MATERIALS.test(m.material?.name || ''), worn: true, discard: true }); if (!LOWER_BODY_MATERIALS.test(m.material?.name || '')) m.userData.labWorn = true; }
   // Hair and face details are not collision surface (spiky hair would hold a hood off the head), but whatever of them a
   // garment covers (a hood over hair, a collar over a beard) is hidden outright.
   // Shoes are solid for the cloth (a trouser hem lies over a boot) but are never sunk or hidden.

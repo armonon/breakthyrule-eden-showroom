@@ -1,15 +1,15 @@
 // Garment Lab fit check: drapes garments on a saved Eden character and measures poke-through with site/lab-fitcheck.mjs.
-// Run the local server (node server/eden-server.mjs --port 8791), then: BODY="sex=0,weight=.85" node tools/lab/fit-check.cjs <tag> tshirt hoodie trousers shorts skirt dress
+// Run the local server (node server/eden-server.mjs --port 8791), then (BASE=http://host:port to use another server): BODY="sex=0,weight=.85" node tools/lab/fit-check.cjs <tag> tshirt hoodie trousers shorts skirt dress
 // Prints flagged pixels per view (8 around + top); saves overlays to $OUT (default /tmp)/q-<tag>-<garment>-<view>.png. Needs Playwright.
 // BODY="k=v,..." node fitq.cjs <tag> kinds... — drape, wait for rest, run clipCheck, save 9-view sheets.
 const {chromium}=require('playwright');const fs=require('fs');
 const tag=process.argv[2],kinds=process.argv.slice(3);
 (async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});const p=await b.newPage({viewport:{width:1440,height:1000}});
 const errs=[];p.on('pageerror',e=>errs.push('PAGEERR '+e.message));p.on('console',m=>{if(m.type()==='error')errs.push('ERR '+m.text().slice(0,200))});
-await p.goto('http://127.0.0.1:8791/lab');await p.waitForTimeout(800);
+await p.goto((process.env.BASE||'http://127.0.0.1:8791')+'/lab');await p.waitForTimeout(800);
 await p.evaluate(async(BODY)=>{const s=await (await fetch('/character-schema-v2.json?v=5')).json();const a={};for(const [k,v] of Object.entries(s.numbers))a[k]=v.default;for(const [k,v] of Object.entries(s.choices))a[k]=v.default;for(const [k,v] of Object.entries(s.colors))a[k]=v.default;a.sex=1;a.weight=.55;for(const kv of BODY.split(',').filter(Boolean)){const [k,v]=kv.split('=');a[k]=+v;}
  localStorage.setItem('eden-character-worn-v2-guest',JSON.stringify({at:Date.now(),appearance:{version:2,name:'Fit',appearance:a,outfit:{}}}));},process.env.BODY||'');
-await p.goto('http://127.0.0.1:8791/lab#make');
+await p.goto((process.env.BASE||'http://127.0.0.1:8791')+'/lab#make');
 const rest=async()=>{await p.waitForTimeout(3000);for(let i=0;i<240;i++){await p.waitForTimeout(1000);const ok=await p.evaluate(()=>{const r=window.btrMake?.room;if(!r)return false;const d=r.debug();return !!d.cloth&&!d.solving&&/Draped/.test(document.getElementById('make-status').textContent);});if(ok)break;}await p.waitForTimeout(800);};
 await rest();
 for(const k of kinds){
