@@ -71,18 +71,56 @@
  const CHAIN={cross:{cross:'double',step:'snatch'},inout:{cross:'killer',behind:'wrap'},hesi:{cross:'killer',hesi:'lure'},legs:{legs:'tween',behind:'wrap',step:'snatch'},behind:{behind:'wrap',step:'snatch'},size:{size:'dance',cross:'killer'},spin:{spin:'half'},step:{cross:'slide'}};
  const BACK=new Set(['step','snatch','slide']);
  const MOVES=new Set(Object.keys(HANDLES));
- // Feet. Getting going is quick, the last of the speed comes slowly, a turn at a run is an arc, and going back the way
- // you came means planting a foot first. Pure: the page runs the same steps ahead of the server for your own player.
- // b: {vx,vz,plant,kick}. Returns true on the tick a foot is planted.
+ // Feet. Getting going takes a first step, the last of the speed comes slowly, a turn at a run is an arc (wider at a
+ // sprint), and anything sharp at speed costs a foot in the floor first. Pure: the page runs the same steps ahead of the
+ // server for your own player. b: {vx,vz,plant,kick} plus the weight below. Returns true on the tick a foot goes down.
  function stride(b,dt,mx,mz,m,top,stance=false,grip=1){
   const s=hyp(b.vx,b.vz),ux=s>.01?b.vx/s:0,uz=s>.01?b.vz/s:0,cos=m>.05?(mx*ux+mz*uz)/m:0;b.kick=Math.max(0,(b.kick||0)-dt);
-  if(b.plant>0){b.plant-=dt;const k=Math.max(0,1-19*grip*dt/Math.max(s,.01));b.vx*=k;b.vz*=k;if(b.plant<=0)b.kick=.24;return false;}
-  if(s>(stance?3.1:2.5)&&m>.35&&cos<(stance?-.7:-.4)){b.plant=(stance?.04:.065)+.024*s;return true;}
+  const w=weight(b,dt,s,ux,uz,mx,mz,m,cos,top,stance,grip);if(w!==null)return w;
+  if(s<.35){const dx=mx*top-b.vx,dz=mz*top-b.vz,d=hyp(dx,dz),k=d>1e-5?Math.min(1,12*(b.kick>0?1.5:1)*grip*dt/d):0;b.vx+=dx*k;b.vz+=dz*k;return false;}
   const dx=mx*top-b.vx,dz=mz*top-b.vz;let al=dx*ux+dz*uz,sx=dx-ux*al,sz=dz-uz*al;
-  if(s<.35){const d=hyp(dx,dz),k=d>1e-5?Math.min(1,12*(b.kick>0?1.5:1)*grip*dt/d):0;b.vx+=dx*k;b.vz+=dz*k;return false;}
-  const pull=al>0?lerp(12,4.6,clamp(s/top,0,1))*(b.kick>0?1.6:1):m<.05?9:cos>.3?6.5:13,hold=stance?19:lerp(18,9,smooth(1.5,5.6,s));
+  const pull=al>0?lerp(12,4.6,clamp(s/top,0,1))*(b.kick>0?1.6:1):m<.05?9:cos>.3?6.5:13,hold=stance?19:lerp(lerp(18,9,smooth(1.5,5.6,s)),FEEL.arc.hold,smooth(FEEL.arc.from,FEEL.arc.to,s));
   al=clamp(al,-pull*grip*dt,pull*grip*dt);const l=hyp(sx,sz),k=l>1e-5?Math.min(1,hold*grip*dt/l):0;b.vx+=ux*al+sx*k;b.vz+=uz*al+sz*k;return false;
  }
+ // ------------------------------------------------------------------ weight: what the feet are committed to
+ // Once a body starts something sharp it sees it through; the stick is read again only at the end. Every number here.
+ //  first  from standing, a push-off step `t` s long (`stance` on defence) at `acc` m/s² along the line you pushed;
+ //         then the run takes over with the kick. The lean shows on the first frame.
+ //  skid   let go of the stick at a sprint (over `from` m/s) and the body slides to a stop: `base`+`per`·(speed-from)
+ //         seconds, never more than `max`, stick ignored. Pushing on the way you were going within `forgive` s cancels
+ //         it (a key let go for a frame is not a stop); in the last `open` s a push sets you off again.
+ //  plant  back the way you came (`back`: cos below, over `from` m/s) or a hard cut at a sprint (`cut`: cos below, over
+ //         `cutFrom` m/s): a foot goes down for `base`+`per`·speed s, the stick ignored. A reversal stops on it and
+ //         pushes off; a cut bleeds speed at `bleed` m/s² and leaves along the new line with what is left.
+ //  arc    sideways grip at a sprint (m/s², reached at `to` m/s): turns at full tilt are wide.
+ //  cancel the last stretch of a dribble move, a jab or a stop, in seconds (at most 30% of it): the cancel window, where
+ //         the stick, a shot, a jump stop or the next move come in. Before it the move has the feet (`coast`: m/s² of
+ //         drift the move still loses).
+ const FEEL={first:{t:.12,stance:.05,acc:8.5},skid:{from:5,base:.17,per:.06,max:.3,forgive:.05,open:.06},
+  plant:{from:2.5,back:-.4,cutFrom:5,cut:.1,base:.075,per:.03,bleed:11},arc:{from:4.6,to:6.4,hold:6.5},cancel:.1,coast:3};
+ const cancelAt=a=>a.d-Math.min(FEEL.cancel,a.d*.3),open=a=>!a||a.t>=cancelAt(a);
+ // The committed part of stride: null when the feet are free to do as the stick says.
+ function weight(b,dt,s,ux,uz,mx,mz,m,cos,top,stance,grip){
+  const P=FEEL.plant,K=FEEL.skid;
+  if(b.plant>0){b.plant-=dt;const cut=b.pk===2,k=Math.max(0,1-(cut?P.bleed:19)*grip*dt/Math.max(s,.01));b.vx*=k;b.vz*=k;
+   if(b.plant<=0){b.kick=.24;if(cut){const v=hyp(b.vx,b.vz),go=m>.3?[mx/m,mz/m]:[b.gx||0,b.gz||0];b.vx=go[0]*v;b.vz=go[1]*v;}b.pk=0;}return false;}
+  if(b.skid>0){b.skid-=dt;b.skT=(b.skT||0)+dt;
+   if(m>.3&&(b.skT<=K.forgive&&cos>.5||b.skid<=K.open)){b.skid=0;b.kick=Math.max(b.kick,b.skT>K.forgive?.2:0);}
+   else{const k=b.skid>0?b.skid/(b.skid+dt):0;b.vx*=k;b.vz*=k;if(b.skid<=0)b.skid=0;return false;}}
+  if(!stance&&grip>.5&&m<.05&&s>K.from){b.skid=Math.min(K.max,K.base+K.per*(s-K.from));b.skT=0;b.go=0;return true;}
+  const back=s>P.from&&m>.35&&cos<(stance?-.7:P.back),cut=!back&&!stance&&s>P.cutFrom&&m>.35&&cos<P.cut;
+  if(back||cut){b.plant=stance?.04+.024*s:P.base+P.per*s;b.pk=cut?2:1;b.gx=mx/m;b.gz=mz/m;b.go=0;return true;}
+  if(b.go>0||s<.35&&m>.3&&!(b.kick>0)&&grip>.5){
+   if(!(b.go>0)){b.go=stance?FEEL.first.stance:FEEL.first.t;b.gx=mx/m;b.gz=mz/m;}
+   b.go-=dt;if(m<.05){b.go=0;return null;}
+   const tx=b.gx*top*Math.min(1,m)-b.vx,tz=b.gz*top*Math.min(1,m)-b.vz,d=hyp(tx,tz),k=d>1e-5?Math.min(1,FEEL.first.acc*grip*dt/d):0;b.vx+=tx*k;b.vz+=tz*k;
+   if(b.go<=0){b.go=0;if(!stance)b.kick=Math.max(b.kick,.24);}return false;}
+  return null;
+ }
+ // The feet's state as numbers, for the wire (the server sends everyone's; your own page predicts from it), and back.
+ const r3=v=>Math.round((v||0)*1000)/1000;
+ const feet=p=>[r3(p.plant>0?p.plant:0),r3(p.kick),r3(p.skid),r3(p.skT),r3(p.go),r3(p.gx),r3(p.gz),p.pk|0,r3(p.grip||1)];
+ const unfeet=f=>f?{plant:f[0],kick:f[1],skid:f[2],skT:f[3],go:f[4],gx:f[5],gz:f[6],pk:f[7],grip:f[8]}:{};
  // Your own player as of now: the server's last word, then every input it had not seen yet, step by step.
  // from: {x,z,vx,vz,yaw,plant,kick}; gait as above; inputAt(i) gives {x,z,f} for the i-th step; others: bodies in the way.
  function ahead(from,gait,n,inputAt,others=[],run=false){
@@ -366,7 +404,7 @@
   }
   function move(p,k){
    if(p.hold&&(!p.act||p.act.k==='catch'||p.act.k==='jab'&&p.act.t>.2))return p.hold==='triple'&&jab(p,k);
-   const a0=p.act;if(a0&&!(MOVES.has(a0.k)&&a0.t>a0.d*.66)&&a0.k!=='catch')return false;if(p.y>.05||p.recover>0)return false;
+   const a0=p.act;if(a0&&!(MOVES.has(a0.k)&&open(a0))&&a0.k!=='catch')return false;if(p.y>.05||p.recover>0)return false;
    // Rhythm: a move that starts as the last one finishes builds the chain. Doing the same thing again fools nobody, and
    // a string of them tires you and leaves the ball out there.
    const rhythm=p.sinceMove<.34,chained=rhythm&&p.recent!=='step',again=p.asked===k&&p.sinceMove<2.2?(p.again||0)+1:0,up=rhythm&&again<3&&CHAIN[p.recent]?.[k];p.asked=k;p.again=again;if(up)k=up;const w=HANDLES[k],f=facing(p),left={x:f.z,z:-f.x},m=hyp(p.in.mx,p.in.mz);
@@ -849,16 +887,16 @@
    const own=ball.owner===p.id,held=p.in.shoot,pressed=held&&!p.was.shoot,let_=!held&&p.was.shoot;p.was.shoot=held;const low=p.in.guard&&!p.was.guard;p.was.guard=p.in.guard;
    if(state.phase!=='live'){p.queue.length=0;return;}
    if(own){
-    if(low&&!pressed&&!p.hold&&(!busy(p)||MOVES.has(p.act.k)&&p.act.t>p.act.d*.5)&&p.y<.02&&hyp(p.vx,p.vz)>2.7)jumpStop(p);
+    if(low&&!pressed&&!p.hold&&(!busy(p)||MOVES.has(p.act.k)&&open(p.act))&&p.y<.02&&hyp(p.vx,p.vz)>2.7)jumpStop(p);
     if(pressed)p.ready=state.time+.3;
-    if(held&&p.ready>=state.time&&(!busy(p)||p.act.k==='jab'||p.act.k==='stop'&&p.act.t>.1||MOVES.has(p.act.k)&&p.act.t>p.act.d*.6)&&p.y<.02){p.ready=-1;startShot(p);}
+    if(held&&p.ready>=state.time&&(!busy(p)||p.act.k==='jab'||p.act.k==='stop'&&p.act.t>.1||MOVES.has(p.act.k)&&open(p.act))&&p.y<.02){p.ready=-1;startShot(p);}
     const a=p.act;if(let_&&a&&SHOOT.has(a.k)&&!a.done){if(a.k==='jumper'&&a.t<.15){act(p,'pump');if(!p.hold){p.hold='dead';emit('picked',{id:p.id});}plantFoot(p);emit('pump',{id:p.id});}else a.letGo=true;}
    }else if(ball.mode==='pass'&&ball.pass?.to===p.id&&!ball.pass.check){if(pressed)p.ready=state.time+1.4;/* asked for before it arrives: up it goes off the catch */}
    else if(pressed&&!down(p))jump(p);
    if(!held&&!own)p.ready=-1;
    if(p.want){if(!own||state.time>p.want.until||move(p,p.want.k))p.want=null;}
    for(const k of p.queue.splice(0)){if(down(p))continue;
-    if(own){if(k==='pass'){const a=p.act;if(!a||a.k==='catch'||MOVES.has(a.k)||['pump','jab','stop'].includes(a.k)||SHOOT.has(a.k)&&a.k!=='dunk'&&a.k!=='oop'&&!a.done)throwPass(p,pickTarget(p));}else if(p.act&&(p.act.k==='dunk'||p.act.k==='oop'))trick(p,k);else if(k==='jump'){const r=toRim(p);if(r.d<5.4&&(!busy(p)||MOVES.has(p.act.k))&&p.hold!=='dead')startShot(p,true);}else if(k==='screen')askScreen(p);else if(k==='cut')askCut(p);else if(MOVES.has(k)&&!move(p,k)&&p.act&&(MOVES.has(p.act.k)||p.act.k==='pass'))p.want={k,until:state.time+.22};}
+    if(own){if(k==='pass'){const a=p.act;if(!a||a.k==='catch'||MOVES.has(a.k)||['pump','jab','stop'].includes(a.k)||SHOOT.has(a.k)&&a.k!=='dunk'&&a.k!=='oop'&&!a.done)throwPass(p,pickTarget(p));}else if(p.act&&(p.act.k==='dunk'||p.act.k==='oop'))trick(p,k);else if(k==='jump'){const r=toRim(p);if(r.d<5.4&&(!busy(p)||MOVES.has(p.act.k))&&p.hold!=='dead')startShot(p,true);}else if(k==='screen')askScreen(p);else if(k==='cut')askCut(p);else if(MOVES.has(k)&&!move(p,k)&&p.act&&(MOVES.has(p.act.k)||p.act.k==='pass'))p.want={k,until:state.time+Math.max(.22,cancelAt(p.act)-p.act.t+.08)};}
     else if(p.team===state.offense&&ball.mode!=='loose'){if(k==='pass'||k==='steal'){p.call=1.6;emit('call',{id:p.id});}}
     else if(k==='steal'||k==='pass')reach(p);else if(k==='jump')jump(p);}
   }
@@ -902,7 +940,7 @@
     else     if(a.k==='fall'||a.k==='stumble'){const k=a.k==='fall'?3.5:2.2;mx=mz=0;acc=k*2;if(a.k==='stumble'&&a.t<.4){p.vx+=-a.dx*3.5*dt;p.vz+=-a.dz*3.5*dt;}top=1;}
     else if(MOVES.has(a.k)){const k=a.t/a.d;if(k>=.45&&!a.shook){a.shook=true;shake(p,a);}
      // Out of the move: push off the way the ball went, at a run, and the first step is yours.
-     acc=k>.55&&turbo?15:7;top*=1.1;if(k>.6&&turbo&&!a.out&&mx*a.bx+mz*a.bz>.2&&!BACK.has(a.k)){a.out=true;p.burst=.38;}}
+     acc=k>.55&&turbo?15:7;top*=1.1;if(!open(a)){mx=mz=m=0;acc=FEEL.coast;}if(k>.6&&turbo&&!a.out&&mx*a.bx+mz*a.bz>.2&&!BACK.has(a.k)){a.out=true;p.burst=.38;}}
     else if(a.k==='reach'){if(a.t>=.1&&!a.hit){a.hit=true;swipe(p);}}
     else if(a.k==='pump'){acc=14;top*=.35;}
     else if(a.k==='pass'||a.k==='catch'){acc=a.k==='catch'?14:9;top*=.9;}/* the feet do not stop for a pass */
@@ -935,7 +973,7 @@
    // What your own page needs to run these same steps ahead of the server: may it, how fast, and how your feet stand.
    if(p.human){const q=own?1.3:1.38,w=turbo?top/q:top;p.gait=[free&&!down(p)&&p.y<=.02&&!(p.lock>.05)&&!(p.land>0)&&!(p.jar>0)&&!(load>.05)&&!(own&&p.hold)&&!p.set&&!p.pulled&&!(ball.pass?.lob&&ball.pass.to===p.id)?1:0,w,p.post||p.stam<=.02?w:w*q,p.guard?1:0,p.grip];}
    if(free){if(stride(p,dt,mx,mz,m,top,p.guard&&!turbo,p.y>.02?.1:p.grip*(p.land>0?1-.55*clamp(p.land/.3,0,1):1))){if((p.sq??0)<state.time){p.sq=state.time+.5;emit('squeak',{id:p.id});}}}
-   else{p.plant=0;const gx=mx*top-p.vx,gz=mz*top-p.vz,g=hyp(gx,gz),k=g>1e-5?Math.min(1,acc*(p.y>.02?.12:1)*dt/g):0;p.vx+=gx*k;p.vz+=gz*k;}
+   else{p.plant=p.skid=p.go=0;const gx=mx*top-p.vx,gz=mz*top-p.vz,g=hyp(gx,gz),k=g>1e-5?Math.min(1,acc*(p.y>.02?.12:1)*dt/g):0;p.vx+=gx*k;p.vz+=gz*k;}
    drift(p,dt);// the ball magnet, in the air
    p.x+=p.vx*dt;p.z+=p.vz*dt;
    if(p.hang>0){p.hang-=dt;p.vy=Math.max(p.vy,0);}
@@ -1030,5 +1068,5 @@
    // Somebody joins a bot's place (or leaves it to a bot again).
    seat(id,def){const p=byId.get(id);if(!p)return null;Object.assign(p,{human:!!def.human,name:def.name||p.name,perk:{...def.perk},wide:!!def.wide,plain:!!def.plain});if(FORMS[def.form])p.form=def.form;if(def.rate)p.rate={...RATE,...def.rate};p.grip=gripOf(p);p.queue.length=0;Object.assign(p.in,{mx:0,mz:0,turbo:false,shoot:false,guard:false});p.bot.plan=null;return p;}};
  }
- root.HoopsSim={create,CHAIN,TRICK,JAM,BACK,CAST,STYLES,STEP,COURT,HOOP,BOARD,BALL,CLOCK,ACT,RELEASE,FORMS,TYPES,rise,HANDLES,MOVES,flick,stride,ahead,SHOOT,TIMED,DUNKS,LAYS,OOP,ASSIST,FLOW,gradeOf,LEVELS,RATE,isTwo,rimDist,inside,cornerZ,MAGNET};
+ root.HoopsSim={create,CHAIN,TRICK,JAM,BACK,CAST,STYLES,STEP,COURT,HOOP,BOARD,BALL,CLOCK,ACT,RELEASE,FORMS,TYPES,rise,HANDLES,MOVES,flick,stride,ahead,SHOOT,TIMED,DUNKS,LAYS,OOP,ASSIST,FLOW,gradeOf,LEVELS,RATE,isTwo,rimDist,inside,cornerZ,MAGNET,FEEL,feet,unfeet,open,cancelAt};
 })(typeof globalThis==='object'?globalThis:window);
