@@ -229,22 +229,22 @@ body.btr-cover-open{overflow:hidden}
 .ct-model-stage .btr-apple-still{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;filter:drop-shadow(0 12px 12px rgba(0,0,0,.30))}
 .btr-apple-waiting .ct-model-status{opacity:0}
 
-/* PLAY: a round arcade push-button on a dark panel at the end of the splash ad.
+/* PLAY: a square arcade push-button on a dark panel at the end of the splash ad.
    The splash-ads snippet recolours the label per ad, hence !important. */
 #btr-cover .btr-ad-enter .btr-ad-enter-label{
   top:50%!important;right:clamp(10px,1.4vw,18px)!important;bottom:auto!important;left:auto!important;
   width:clamp(46px,5.2vw,66px)!important;height:clamp(46px,5.2vw,66px)!important;padding:0!important;
-  transform:translateY(-52%)!important;border-radius:50%!important;display:grid!important;place-items:center!important;
+  transform:translateY(-52%)!important;border-radius:16%!important;display:grid!important;place-items:center!important;
   font:400 clamp(17px,1.9vw,23px)/1 'Barlow Condensed','Arial Narrow',sans-serif!important;letter-spacing:.06em!important;
   color:#fff!important;text-shadow:0 2px 0 #7c0016,0 0 10px rgba(255,210,220,.55)!important;
-  background:radial-gradient(circle at 50% 28%,#ffd2da 0 6%,#ff5d74 16%,#f0193b 42%,#b0001d 78%,#82001a 100%)!important;
+  background:radial-gradient(120% 90% at 50% 22%,#ff8a9b 0,#ff3b57 24%,#e3112f 55%,#a5001b 86%,#7c0017 100%)!important;
   box-shadow:inset 0 -5px 8px rgba(60,0,10,.55),inset 0 3px 3px rgba(255,255,255,.45),
     0 6px 0 #6a0014,0 0 0 5px #121212,0 6px 0 5px #121212,0 0 0 8px #c9c9c9,0 6px 0 8px #7d7d7d,0 12px 18px 8px rgba(0,0,0,.6),
     0 0 26px 10px rgba(255,40,80,.35)!important;
   transition:transform .08s ease-out,box-shadow .08s ease-out!important;
   animation:btr-arcade-glow 1.6s ease-in-out infinite!important;
 }
-#btr-cover .btr-ad-enter .btr-ad-enter-label::after{content:"";position:absolute;inset:14% 24% 58% 24%;border-radius:50%;background:linear-gradient(rgba(255,255,255,.75),rgba(255,255,255,0));pointer-events:none}
+#btr-cover .btr-ad-enter .btr-ad-enter-label::after{content:"";position:absolute;inset:9% 12% 60% 12%;border-radius:10px 10px 40% 40%/10px 10px 60% 60%;background:linear-gradient(rgba(255,255,255,.75),rgba(255,255,255,0));pointer-events:none}
 #btr-cover .btr-ad-enter:hover .btr-ad-enter-label,#btr-cover .btr-ad-enter:focus-visible .btr-ad-enter-label{transform:translateY(-54%) scale(1.04)!important}
 #btr-cover .btr-ad-enter:active .btr-ad-enter-label{
   transform:translateY(-52%) translateY(5px)!important;
