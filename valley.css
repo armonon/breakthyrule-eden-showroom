@@ -80,3 +80,13 @@ noscript{position:fixed;inset:40% 0 auto;text-align:center;z-index:9}
 .did{margin:10px 0 14px;padding-left:20px;display:grid;gap:4px}.daybook{max-height:34dvh;overflow:auto;margin-top:6px}
 .calling{color:var(--gold)!important}.lore{padding:9px 0 9px 12px;border-left:2px solid rgba(240,200,115,.45);margin:8px 0}.lore.try{border-color:rgba(150,190,140,.6)}.lore p{margin:0 0 3px;line-height:1.42;text-wrap:pretty}.lore small{display:block;color:var(--soft);font-size:12px;margin-top:2px}.lore .cite{font-size:12px}.ai.book{background:rgba(240,200,115,.85);color:#2a2010}
 @media(max-width:760px){.tabs{flex-wrap:wrap}.tabs .btn{padding:0 11px;font-size:13px}}
+
+/* the shared valley (valley-world.js) */
+.world-note{display:block;margin:-.2rem 0 .2rem;font-size:.82rem;opacity:.72;text-align:center}
+#world-bar{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:30;display:flex;gap:14px;align-items:center;max-width:calc(100vw - 24px);padding:10px 12px 10px 16px;border-radius:16px;background:rgba(24,19,14,.86);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#f3e9d6;box-shadow:0 8px 30px rgba(0,0,0,.35)}
+#world-bar[hidden]{display:none}
+#world-bar div{display:flex;flex-direction:column;gap:2px;min-width:0}
+#world-bar b{font-size:.98rem}
+#world-bar span{font-size:.84rem;opacity:.8}
+#world-bar .btn{flex:none}
+body.world #raid,body.world #laws-open,body.world #speeds{display:none!important}
