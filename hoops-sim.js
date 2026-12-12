@@ -123,6 +123,15 @@
  // How far a bot's release wanders from the right moment, in seconds: a poor shooter's and a good one's.
  const BOT={off:.13,on:.04};
 
+ // The ball magnet (see `magnetOf` in create): how strongly, for a person and for a bot.
+ const MAGNET={
+  lunge:{human:1.9,bot:1.05},  // the most a jump carries you towards the ball, over its whole flight (m)
+  see:{human:3.4,bot:2.6},     // how far off the ball can be and still draw a jump (m)
+  drift:{human:4.6,bot:2.2},   // steering in the air towards it (m/s², at most)
+  reach:{human:.4,bot:.16},    // more catch and grab, up in the air (m)
+  block:{human:.45,bot:.25},   // a block jump's lunge towards the release (m): a little more range, never a late jump saved
+  pull:{human:.55,bot:.22},    // how far a run on the floor is bent into a loose ball or a catch (0..1)
+  near:2.3};                   // and from how close (m)
  function create({size=2,seed=1,target=11,level='regular',players:list=[],first=null}={}){
   let s=seed>>>0||1;const rnd=()=>{s=(s+0x6D2B79F5)>>>0;let t=s;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296;};
   const range=(a,b)=>a+(b-a)*rnd(),gauss=()=>(rnd()+rnd()+rnd()+rnd()-2)*1.0;
@@ -448,11 +457,73 @@
     if(rnd()<(p.human?.75:.45)){give(p,'steal');}else{const a=Math.atan2(p.x-h.x,p.z-h.z)+range(-.9,.9);loose(Math.sin(a)*3.2,1.6,Math.cos(a)*3.2,p.id);ball.stolen=p.id;}}
    else p.slow=Math.max(p.slow,.36);
   }
-  function jump(p){if(p.y>.01||busy(p)||p.recover>.3)return false;p.vy=3.55+.35*p.rate.reb;p.act={k:'hop',t:0,d:.2};p.tried=false;p.stam=Math.max(0,p.stam-.05);emit('jump',{id:p.id});return true;}
+  function jump(p){if(p.y>.01||busy(p)||p.recover>.3)return false;p.vy=3.55+.35*p.rate.reb;p.act={k:'hop',t:0,d:.2};p.tried=false;p.stam=Math.max(0,p.stam-.05);emit('jump',{id:p.id});lunge(p);return true;}
   // A hand at a pass going by: a defender who reads it can take it. Shots are stopped only by touching them (paws).
   function handsOn(p){
    if(down(p))return;const h=holder(),up=p.y>.1,top=p.y+(up?2.45:p.hands>.5||p.guard?2.2:1.95);
-   if(ball.mode==='pass'&&ball.pass&&byId.get(ball.pass.by).team!==p.team&&!ball.pass.tried[p.id]){const d=hyp(ball.x-p.x,ball.z-p.z);if(d<.62&&ball.y<top&&ball.pass.t>.05){ball.pass.tried[p.id]=true;if(rnd()<(ball.pass.kind==='bounce'?-.08:0)+.3+.45*p.rate.def+(p.perk.hands||0)-(byId.get(ball.pass.by).perk.vision||0)){const by=ball.pass.by;byId.get(by).stats.tov++;p.stats.stl++;emit('steal',{id:p.id,from:by,pass:true});if(rnd()<.6)give(p,'steal');else loose(ball.vx*.25+range(-1.5,1.5),2,ball.vz*.25+range(-1.5,1.5),p.id);}}}
+   if(ball.mode==='pass'&&ball.pass&&byId.get(ball.pass.by).team!==p.team&&!ball.pass.tried[p.id]){const d=hyp(ball.x-p.x,ball.z-p.z);if(d<.62+airReach(p)*.5&&ball.y<top&&ball.pass.t>.05){ball.pass.tried[p.id]=true;if(rnd()<(ball.pass.kind==='bounce'?-.08:0)+.3+.45*p.rate.def+(p.perk.hands||0)-(byId.get(ball.pass.by).perk.vision||0)){const by=ball.pass.by;byId.get(by).stats.tov++;p.stats.stl++;emit('steal',{id:p.id,from:by,pass:true});if(rnd()<.6)give(p,'steal');else loose(ball.vx*.25+range(-1.5,1.5),2,ball.vz*.25+range(-1.5,1.5),p.id);}}}
+  }
+
+  // ------------------------------------------------------------------ the ball magnet
+  // Bodies are drawn to the ball. A jump near a loose ball, a rebound, a pass or a shot goes towards where the ball will
+  // be when it can be reached (the lunge); up there the body steers a little more towards it (drift) and the hands reach
+  // further (reach); a jump at a shooter drifts at his release, stopping an arm short of him, so a block is still a hand
+  // that gets there (paws); on the floor a loose ball or a pass in its last steps bends your run into it (pull).
+  // People get more of it than bots: it is there so that your own jump feels like it was meant for the ball.
+  const mag=(p,k)=>MAGNET[k][p.human?'human':'bot'];
+  // Where the ball goes from here, if nothing gets in its way: the floor bounces it, nothing else does. Once a tick.
+  let pathTick=-1;const pathPts=[];
+  function ballPath(){
+   if(pathTick===state.tick)return pathPts;pathTick=state.tick;pathPts.length=0;let x=ball.x,y=ball.y,z=ball.z,vx=ball.vx,vy=ball.vy,vz=ball.vz;const h=1/30;
+   for(let i=1;i<=36;i++){vy-=G*h;x+=vx*h;y+=vy*h;z+=vz*h;if(y<BALL&&vy<0){y=BALL;vy=-vy*.74;vx*=.86;vz*=.86;}pathPts.push({t:i*h,x,y,z,vy});}
+   return pathPts;
+  }
+  const airReach=p=>p.y>.05?mag(p,'reach'):0;
+  // What a jump by `p` (going up at vy0, or already up) would go for: {x,z,t,kind,air,max} or nothing.
+  function magnetOf(p,vy0){
+   if(state.phase!=='live'||down(p)||ball.owner===p.id)return null;
+   const h=holder(),y0=p.y,vy=vy0??(p.y>.02?p.vy:3.55+.35*p.rate.reb),air=Math.max(.2,(vy+Math.sqrt(Math.max(0,vy*vy+2*G*y0)))/G);
+   if(h){if(h.team===p.team||!SHOOT.has(h.act?.k)||h.act.done)return null;
+    // At the shooter: where the ball leaves his hand, an arm's length short of his body.
+    const a=h.act,d=hyp(h.x-p.x,h.z-p.z);if(d>2.6)return null;const t=clamp((a.ideal||RELEASE[a.k]||.5)-a.t,.12,air*.6),r=toRim(h),rx=h.x+h.vx*t+r.x*.25,rz=h.z+h.vz*t+r.z*.25,ux=rx-p.x,uz=rz-p.z,l=hyp(ux,uz)||1,stop=Math.min(l,.62);
+    return {x:rx-ux/l*stop,z:rz-uz/l*stop,t,kind:'block',air,max:mag(p,'block')};}
+   let kind=null;
+   if(ball.mode==='loose'||ball.mode==='shot'&&ball.shot?.rim)kind='board';
+   else if(ball.mode==='shot'&&ball.shot&&!ball.shot.blocked&&!ball.shot.rim&&ball.shot.team!==p.team)kind='shot';
+   else if(ball.mode==='pass'&&ball.pass&&!ball.pass.check&&!ball.pass.lob&&(ball.pass.to===p.id||byId.get(ball.pass.by)?.team!==p.team))kind='pass';
+   if(!kind)return null;const far=mag(p,'see');if(hyp(ball.x-p.x,ball.z-p.z)>far+4)return null;
+   const top=2.2+.12*p.rate.reb+(p.perk.boards||0)+mag(p,'reach');let best=null,bm=.45;
+   for(const q of ballPath()){if(q.t>air)break;if(kind==='shot'&&q.vy<=0)break;/* a shot only on its way up: coming down it is the ring's */
+    if(hyp(q.x-p.x,q.z-p.z)>far)continue;const jy=y0+vy*q.t-.5*G*q.t*q.t,miss=Math.max(0,q.y-(jy+top))+Math.max(0,jy+.7-q.y);
+    if(miss===0){best=q;break;}if(miss<bm){bm=miss;best=q;}}
+   return best&&{x:best.x,z:best.z,t:best.t,kind,air,max:mag(p,'lunge')};
+  }
+  // Off the floor: the jump goes where the ball will be. You keep what you brought; the lunge and the drift after it add
+  // up to `max` metres between them (`p.magLeft`, spent as they go).
+  function lunge(p){
+   const g=magnetOf(p,p.vy);p.mag=null;p.magLeft=mag(p,'lunge')*.5;if(!g)return;p.magLeft=g.max;const dx=g.x-p.x,dz=g.z-p.z,d=hyp(dx,dz);if(d<.12)return;
+   const ux=dx/d,uz=dz/d,wx=-uz,wz=ux,va=p.vx*ux+p.vz*uz,cap=g.max/g.air,want=Math.max(0,d-(g.kind==='block'?0:.28))/Math.max(g.t,.2);
+   const along=clamp(want,va-cap*.6,va+cap),side=(p.vx*wx+p.vz*wz)*(1-(p.human?.75:.45));let vx=ux*along+wx*side,vz=uz*along+wz*side;const v=hyp(vx,vz);if(v>7.5){vx*=7.5/v;vz*=7.5/v;}
+   const moved=hyp(vx-p.vx,vz-p.vz)*g.air;if(moved>p.magLeft){const q=p.magLeft/moved;vx=p.vx+(vx-p.vx)*q;vz=p.vz+(vz-p.vz)*q;}p.magLeft=Math.max(0,p.magLeft-moved);p.vx=vx;p.vz=vz;p.mag={x:g.x,z:g.z,kind:g.kind};if(moved>.25)emit('lunge',{id:p.id,kind:g.kind,x:+g.x.toFixed(2),z:+g.z.toFixed(2)});
+  }
+  // In the air: a little steering towards it (a block jump less, so the hand still has to get there).
+  function drift(p,dt){
+   if(p.y<=.02||down(p)||ball.owner===p.id||SHOOT.has(p.act?.k)||!(p.magLeft>0))return;const g=magnetOf(p);if(!g)return;const dx=g.x-p.x,dz=g.z-p.z,d=hyp(dx,dz);if(d<.15)return;
+   const rem=Math.max(.15,g.t),gx=dx/rem-p.vx,gz=dz/rem-p.vz,l=hyp(gx,gz),k=l>1e-5?Math.min(1,mag(p,'drift')*(g.kind==='block'?g.max/mag(p,'lunge'):1)*dt/l):0,air=(p.vy+Math.sqrt(Math.max(0,p.vy*p.vy+2*G*p.y)))/G;
+   p.magLeft-=k*l*air;p.vx+=gx*k;p.vz+=gz*k;
+  }
+  // On the floor: a loose ball or a pass close by bends your run into it. Returns the stick it leaves you, or nothing.
+  function pull(p,mx,mz,m){
+   p.pulled=false;if(p.y<=.02&&p.vy<=0)p.magLeft=0;/* down again: the jump's magnet is spent */if(state.phase!=='live'||p.y>.02||ball.owner===p.id||down(p)||p.set||p.box||p.lock>.3||busy(p)&&p.act.k!=='reach')return null;
+   let tx,tz;const ps=ball.mode==='pass'&&ball.pass;
+   if(ps&&ps.to===p.id&&!ps.lob&&!ps.check&&ps.t>ps.d*.35){tx=ball.x+ball.vx*.12;tz=ball.z+ball.vz*.12;}
+   else if((ball.mode==='loose'||ball.mode==='shot'&&ball.shot?.rim)&&ball.y<3.3){tx=ball.x+ball.vx*.15;tz=ball.z+ball.vz*.15;}
+   else return null;
+   const dx=tx-p.x,dz=tz-p.z,d=hyp(dx,dz);if(d>MAGNET.near||d<.18)return null;const ux=dx/d,uz=dz/d;
+   // You have to be going for it (or standing): running away from the ball is never undone.
+   if(m>.15&&(mx*ux+mz*uz)/m<.3)return null;const k=mag(p,'pull')*smooth(MAGNET.near,MAGNET.near*.5,d);if(k<.02)return null;
+   const sx=m>.15?mx/m:ux,sz=m>.15?mz/m:uz,bx=lerp(sx,ux,k),bz=lerp(sz,uz,k),bl=hyp(bx,bz)||1,nm=Math.max(m,p.human?.5*k/mag(p,'pull'):0);
+   if(nm<.05)return null;p.pulled=true;return {x:bx/bl*nm,z:bz/bl*nm,m:nm};
   }
 
   // ------------------------------------------------------------------ hands and bodies in the ball's way
@@ -819,6 +890,7 @@
      if(tg===h){const k=sold(p,h,true),gap=h.act&&SHOOT.has(h.act.k)?HUG.gap:r.d<2?.68:.74;tx=h.x+r.x*gap+h.vx*.2+k.x-p.x;tz=h.z+r.z*gap+h.vz*.2+k.z-p.z;}
      else{const bx=ball.x-tg.x,bz=ball.z-tg.z,l=hyp(bx,bz)||1,q=Math.min(.78,l*.5);tx=tg.x+bx/l*q+r.x*.22+tg.vx*.22-p.x;tz=tg.z+bz/l*q+r.z*.22+tg.vz*.22-p.z;}
      const l=hyp(tx,tz),go=clamp(l/.42,0,1);mx=tx*go/(l||1);mz=tz*go/(l||1);m=hyp(mx,mz);}}
+   {const q=pull(p,mx,mz,m);if(q){mx=q.x;mz=q.z;m=q.m;}}// the ball magnet, on the floor
    const tight=p.lock>.4,turbo=p.in.turbo&&!tight&&!p.post&&m>.4&&p.stam>.02;if(turbo){top*=own?1.3:1.38;p.stam=Math.max(0,p.stam-dt*(own?.155:.125)*(1-(p.perk.wind||0)));}else p.stam=Math.min(1,p.stam+dt*(m<.2?.3:.17)*(p.act&&MOVES.has(p.act.k)?0:1/(1+.6*p.heat)));
    if(own)top*=p.burst>0?1.08:.95;if(p.burst>0)p.kick=Math.max(p.kick,.05);if(tight){top*=1.24;p.stam=Math.max(0,p.stam-dt*.24);}else if(p.guard&&!turbo)top*=.95;if(p.post)top=2.1;if(p.box)top*=.75;if(p.slow>0)top*=.45;if(a?.k==='reach')top*=.5;
    // Weight: coming down from a jump, knocked by a body, or leaning on one that will not move.
@@ -861,9 +933,10 @@
    }
    // Momentum: on the run your feet do it; inside a move the move does.
    // What your own page needs to run these same steps ahead of the server: may it, how fast, and how your feet stand.
-   if(p.human){const q=own?1.3:1.38,w=turbo?top/q:top;p.gait=[free&&!down(p)&&p.y<=.02&&!(p.lock>.05)&&!(p.land>0)&&!(p.jar>0)&&!(load>.05)&&!(own&&p.hold)&&!p.set&&!(ball.pass?.lob&&ball.pass.to===p.id)?1:0,w,p.post||p.stam<=.02?w:w*q,p.guard?1:0,p.grip];}
+   if(p.human){const q=own?1.3:1.38,w=turbo?top/q:top;p.gait=[free&&!down(p)&&p.y<=.02&&!(p.lock>.05)&&!(p.land>0)&&!(p.jar>0)&&!(load>.05)&&!(own&&p.hold)&&!p.set&&!p.pulled&&!(ball.pass?.lob&&ball.pass.to===p.id)?1:0,w,p.post||p.stam<=.02?w:w*q,p.guard?1:0,p.grip];}
    if(free){if(stride(p,dt,mx,mz,m,top,p.guard&&!turbo,p.y>.02?.1:p.grip*(p.land>0?1-.55*clamp(p.land/.3,0,1):1))){if((p.sq??0)<state.time){p.sq=state.time+.5;emit('squeak',{id:p.id});}}}
    else{p.plant=0;const gx=mx*top-p.vx,gz=mz*top-p.vz,g=hyp(gx,gz),k=g>1e-5?Math.min(1,acc*(p.y>.02?.12:1)*dt/g):0;p.vx+=gx*k;p.vz+=gz*k;}
+   drift(p,dt);// the ball magnet, in the air
    p.x+=p.vx*dt;p.z+=p.vz*dt;
    if(p.hang>0){p.hang-=dt;p.vy=Math.max(p.vy,0);}
    if(p.y>0||p.vy>0){if(!(p.hang>0))p.vy-=(a?.g&&!a.done?a.g:G)*dt;p.y+=p.vy*dt;if(p.y<=0){const hit=-p.vy;p.y=0;p.vy=0;if(!own&&a?.k!=='fall')p.recover=Math.max(p.recover,.14);/* the legs take it: the run is mostly spent, and the first steps after are heavy */if(hit>1.5){p.land=Math.max(p.land||0,clamp(.05+.06*hit,0,.42));const k=clamp(1-.06*hit,.62,.95);p.vx*=k;p.vz*=k;}emit('land',{id:p.id,v:+hit.toFixed(1)});}}
@@ -940,12 +1013,12 @@
     else if(ball.mode==='pass'&&ball.pass){const q=byId.get(ball.pass.to),d=hyp(ball.x-q.x,ball.z-q.z);
      // The throw leads its man: it keeps bending towards his hands for as long as it is in the air.
      const left=Math.max(.06,ball.pass.d-ball.pass.t);if(!down(q)&&!ball.pass.late){const k=.16;ball.vx+=((q.x+q.vx*left*.8-ball.x)/left-ball.vx)*k;ball.vz+=((q.z+q.vz*left*.8-ball.z)/left-ball.vz)*k;}
-     if(d<.66&&ball.y<2.5&&ball.pass.t>ball.pass.d*.5&&!ball.pass.up&&!down(q)){const check=ball.pass.check;give(q);if(check){state.phase='live';state.t=0;state.clock=CLOCK;lastPasser=null;ball.last=q.id;emit('live',{id:q.id});}}
+     if(d<.66+airReach(q)&&ball.y<2.5+airReach(q)&&ball.pass.t>ball.pass.d*.5&&!ball.pass.up&&!down(q)){const check=ball.pass.check;give(q);if(check){state.phase='live';state.t=0;state.clock=CLOCK;lastPasser=null;ball.last=q.id;emit('live',{id:q.id});}}
      else if(ball.pass.t>ball.pass.d+.35){const check=ball.pass.check;if(check){const q2=byId.get(state.handler);give(q2);state.phase='live';state.clock=CLOCK;lastPasser=null;emit('live',{id:q2.id});}else{ball.mode='loose';ball.pass=null;}}}
     if(state.phase==='live')for(const p of players)if(ball.mode==='pass'||ball.mode==='shot')handsOn(p);
     if(state.phase==='live'&&ball.mode==='shot'&&ball.shot&&(ball.shot.rim||ball.y<2.4||ball.shot.t>ball.shot.flight+.15)&&!(ball.y>HOOP.y&&ball.shot.make&&hyp(ball.x,ball.z-HOOP.z)<.3)){if(ball.shot.t>ball.shot.flight*.8&&(ball.y<2.7||ball.vy>0&&ball.shot.t>ball.shot.flight)){ball.mode='loose';emit('miss',{by:ball.shot.by});const s=byId.get(ball.shot.by);if(s)s.hot=0;}}
     if(state.phase==='live'&&(ball.mode==='loose'||ball.mode==='shot'&&ball.shot?.rim&&ball.y<2.9)){
-     let best=null,bd=.68;for(const p of players){if(down(p)||p.recover>.2||p.act&&(SHOOT.has(p.act.k)||p.act.k==='pass'||p.act.k==='reach')&&p.y>.05)continue;const d=hyp(ball.x-p.x,ball.z-p.z),top=p.y+2.2+.12*p.rate.reb+(p.perk.boards||0);if(ball.y>top||hyp(ball.vx,ball.vy,ball.vz)>10.5)continue;let s=d-.1*p.rate.reb-(p.perk.boards||0)*.4-(p.box?.06:0);for(const f of foes(p))if(f.y<.3&&hyp(f.x-p.x,f.z-p.z)<1.05&&hyp(ball.x-f.x,ball.z-f.z)<d-.12)s+=f.box?.34:.12;if(s<bd){bd=s;best=p;}}
+     let best=null,bd=.68;for(const p of players){if(down(p)||p.recover>.2||p.act&&(SHOOT.has(p.act.k)||p.act.k==='pass'||p.act.k==='reach')&&p.y>.05)continue;const d=hyp(ball.x-p.x,ball.z-p.z),top=p.y+2.2+.12*p.rate.reb+(p.perk.boards||0)+airReach(p);if(ball.y>top||hyp(ball.vx,ball.vy,ball.vz)>10.5)continue;let s=d-.1*p.rate.reb-(p.perk.boards||0)*.4-(p.box?.06:0)-airReach(p);for(const f of foes(p))if(f.y<.3&&hyp(f.x-p.x,f.z-p.z)<1.05&&hyp(ball.x-f.x,ball.z-f.z)<d-.12)s+=f.box?.34:.12;if(s<bd){bd=s;best=p;}}
      if(best)give(best,ball.shot?'reb':ball.stolen?'steal':'loose');if(best)ball.stolen=null;}
     if(state.phase==='live'&&!ball.owner&&ball.mode!=='net'&&!(ball.mode==='shot'&&!ball.shot?.rim)&&(!inside(ball.x,ball.z,-BALL)&&ball.y<BALL+.06||!inside(ball.x,ball.z,-1.45))){const by=byId.get(ball.last);turnover(by?by.team:state.offense,'out');}
    }
@@ -957,5 +1030,5 @@
    // Somebody joins a bot's place (or leaves it to a bot again).
    seat(id,def){const p=byId.get(id);if(!p)return null;Object.assign(p,{human:!!def.human,name:def.name||p.name,perk:{...def.perk},wide:!!def.wide,plain:!!def.plain});if(FORMS[def.form])p.form=def.form;if(def.rate)p.rate={...RATE,...def.rate};p.grip=gripOf(p);p.queue.length=0;Object.assign(p.in,{mx:0,mz:0,turbo:false,shoot:false,guard:false});p.bot.plan=null;return p;}};
  }
- root.HoopsSim={create,CHAIN,TRICK,JAM,BACK,CAST,STYLES,STEP,COURT,HOOP,BOARD,BALL,CLOCK,ACT,RELEASE,FORMS,TYPES,rise,HANDLES,MOVES,flick,stride,ahead,SHOOT,TIMED,DUNKS,LAYS,OOP,ASSIST,FLOW,gradeOf,LEVELS,RATE,isTwo,rimDist,inside,cornerZ};
+ root.HoopsSim={create,CHAIN,TRICK,JAM,BACK,CAST,STYLES,STEP,COURT,HOOP,BOARD,BALL,CLOCK,ACT,RELEASE,FORMS,TYPES,rise,HANDLES,MOVES,flick,stride,ahead,SHOOT,TIMED,DUNKS,LAYS,OOP,ASSIST,FLOW,gradeOf,LEVELS,RATE,isTwo,rimDist,inside,cornerZ,MAGNET};
 })(typeof globalThis==='object'?globalThis:window);

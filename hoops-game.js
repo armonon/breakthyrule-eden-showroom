@@ -61,12 +61,20 @@ window.createHoopsGame=function createHoopsGame(host,C,court){
   m.root.visible=false;m.root.userData.noHit=true;m.root.traverse(n=>{n.raycast=()=>{};});scene.add(m.root);pool.set(key,m);return m;}
 
  const views=new Map(),body=window.createHoopsBody({T,S,C});let people=[],fans=[];
- const ring=(()=>{const g=new T.RingGeometry(.45,.495,40,1).rotateX(-Math.PI/2),make=(color,o)=>{const m=new T.Mesh(g,new T.MeshBasicMaterial({color,transparent:true,opacity:o,depthWrite:false,toneMapped:false}));m.visible=false;m.renderOrder=2;m.raycast=()=>{};scene.add(m);return m;};return {me:make(0xffd77a,.95),call:make(0x8ff0c0,.8),foe:make(0xff6a4d,.55)};})();
+ const ring=(()=>{const g=new T.RingGeometry(.45,.495,40,1).rotateX(-Math.PI/2),make=(color,o)=>{const m=new T.Mesh(g,new T.MeshBasicMaterial({color,transparent:true,opacity:o,depthWrite:false,toneMapped:false}));m.visible=false;m.renderOrder=2;m.raycast=()=>{};scene.add(m);return m;};return {me:make(0xffd77a,.95),call:make(0x8ff0c0,.8),foe:make(0xff6a4d,.55),mag:make(0xffc247,.7)};})();
  const energy=(()=>{const m=new T.Mesh(new T.RingGeometry(.53,.57,40,1,0,Math.PI*2).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:0xfff4d8,transparent:true,opacity:.8,depthWrite:false,toneMapped:false}));m.visible=false;m.renderOrder=2;m.raycast=()=>{};scene.add(m);return m;})();
  function arrive(p,spec){const v={id:p.id,spec,model:null,arms:null,px:p.x,pz:p.z,py:p.y,pyaw:p.yaw,crouch:0,lean:0,side:0,clip:null,fall:0,look:new T.Vector3()};views.set(p.id,v);
   return person(spec.key,spec.appearance).then(m=>{if(views.get(p.id)!==v)return;v.model=m;m.root.visible=true;m.root.position.set(C.x+p.x,p.y,C.z+p.z);m.root.rotation.set(0,p.yaw,0);m.motion.stop?.(null,0);m.motion.airborne?.(false);});}
  function clear(){for(const v of views.values())if(v.model)v.model.root.visible=false;body.clear();views.clear();for(const r of Object.values(ring))r.visible=false;energy.visible=false;}
 
+ // The ball magnet (hoops-sim.js `magnetOf`, `lunge`): a jump that went for the ball leans into it, and hands in the air
+ // reach further for it, as far as the sim lets them catch (MAGNET.reach, a person's).
+ const MAGNET_REACH=.7+(S.MAGNET?.reach?.human??0)*1.1;let magMark=null;
+ function magnetLean(v,p,x,z,y){
+  const g=v.lunge,age=g?clock-g.at:9;if(!g||age>.95||y<.05||(p.act&&SHOOT.has(p.act.k)))return {f:0,s:0};
+  const dx=C.x+g.x-x,dz=C.z+g.z-z,d=hyp(dx,dz);if(d<.1)return {f:0,s:0};const e=Math.sin(Math.PI*clamp(age/.95,0,1))*clamp(d/1.2,.35,1);
+  return {f:.24*e*(dx*F.x+dz*F.z)/d,s:-.2*e*(dx*L.x+dz*L.z)/d};
+ }
  // One person, one frame: where they stand, what the body does, where the hands go.
  const F=new T.Vector3(),L=new T.Vector3(),UP=new T.Vector3(0,1,0),BP=new T.Vector3(),wantL={p:new T.Vector3(),palm:new T.Vector3(),fingers:new T.Vector3(),pole:new T.Vector3(),w:0},wantR={p:new T.Vector3(),palm:new T.Vector3(),fingers:new T.Vector3(),pole:new T.Vector3(),w:0},hoopAt=new T.Vector3(C.x+HOOP.x,HOOP.y,C.z+HOOP.z);
  function pose(v,p,dt,k){
@@ -91,6 +99,7 @@ window.createHoopsGame=function createHoopsGame(host,C,court){
    else if(slam)bd=.3*(1-smooth(iron+.15,iron+.4,a.t));else if(a.k==='layup')tw=-hs*.3*smooth(.1,.45,a.t)*(1-smooth(.8,1.05,a.t));else if(a.k==='jumper')bd=a.type==='fade'?-.12:a.up?.04:.1*smooth(0,.2,a.t);}
   // The shoulders follow the hips round, they do not arrive with them; and everything swings a little past its mark.
   const spin=clamp(wrap(p.yaw-v.pyaw)/STEP,-9,9);if(y<.05&&!slam)tw-=clamp(spin*.045,-.3,.3);
+  {const q=magnetLean(v,p,x,z,y);tl+=q.f;ts+=q.s;}// the ball magnet: the body goes after the ball it jumped for
   const cw=body.before(v,p,dt,{own,def,live}),give=1-.65*cw;tw*=give;bd*=1-.5*cw;ts*=1-.35*cw;const W=v.sway||={};
   v.crouch=clamp(body.spring(W,'cr',cr,3.4,.72,dt),0,1);v.lean=body.spring(W,'lean',tl,2.5,.58,dt);v.side=body.spring(W,'side',ts,2.5,.55,dt);v.tw=body.spring(W,'tw',tw,3.6,.6,dt);v.bd=body.spring(W,'bd',bd,4,.62,dt);mo.crouch?.(v.crouch);mo.airborne?.(y>.05&&a?.k!=='fall');m.root.rotation.order='YXZ';m.root.rotation.set(v.lean+(a?.k==='jumper'&&a.up?a.type==='fade'?-.2*smooth(.2,.45,a.t):-.05:0)+(slam&&a.done?.12:0),yaw,v.side);
   // Clips for what the walk cycle cannot say.
@@ -191,7 +200,7 @@ window.createHoopsGame=function createHoopsGame(host,C,court){
    w.p.set(px,py,pz);set(w,1,0,dir(.85,0,.3),dir(.15,0,1),dir(-.3,s*.8,-.5));w.snap=44;w.hz=60;
    if(py-y>1.95){at(o,-s*.26,.18,1.75);set(o,.85,0,dir(1,0,-.1),dir(.2,0,1),dir(0,-s,-.4));}else{at(o,-s*.5,.28,1.05);set(o,.8,0,dir(.9,s*.2,-.1),dir(.25,-s*.6,.6),dir(-.5,-s*.8,-.5));}}
   else if(jumping&&live){// up for a block or a board: one hand at the ball, the other follows
-   for(const [w,s] of [[wantR,-1],[wantL,1]]){at(w,s*.16,.3,1.98);const d=w.p.distanceTo(BP);if(d<.7)w.p.lerp(BP,.6);set(w,(s<0)===(H==='R')?1:.75,0,dir(1,0,-.15),dir(.25,0,1),dir(.1,s*.8,-.5));}}
+   for(const [w,s] of [[wantR,-1],[wantL,1]]){at(w,s*.16,.3,1.98);const d=w.p.distanceTo(BP);if(d<MAGNET_REACH)w.p.lerp(BP,lerp(.75,.35,clamp(d/MAGNET_REACH,0,1)));set(w,(s<0)===(H==='R')?1:.75,0,dir(1,0,-.15),dir(.25,0,1),dir(.1,s*.8,-.5));}}
   else if(sess.ball.pass?.lob&&def&&live&&p.hands>.9){for(const [w,s] of [[wantR,-1],[wantL,1]]){at(w,s*.24,.24,1.9);set(w,.9,0,dir(1,0,-.1),dir(.2,0,1),dir(0,s,-.4));}}
   else if(def&&live&&(p.guard||p.hands>.3)){const bs=(BP.x-x)*L.x+(BP.z-z)*L.z,hi=p.hands>.6&&BP.distanceTo(m.root.position)<2.6&&BP.y>1.05;for(const [w,s] of [[wantR,-1],[wantL,1]]){const raise=hi&&(bs>0)===(s>0);at(w,s*(raise?.34:.52),raise?.4:.3,raise?1.72:1.02+.04*Math.sin(clock*5+s));set(w,.86*Math.max(p.hands,p.guard?.8:0),0,dir(.9,-s*.2,-.1),dir(.25,s*(raise?.1:.65),raise?1:.6),dir(-.5,s*.8,-.5));}}
   else if(v.party&&clock<v.party.end)party(v,p,{at,set,dir,wantL,wantR,main,off,ms,x,z});
@@ -262,6 +271,7 @@ window.createHoopsGame=function createHoopsGame(host,C,court){
    net(x,z,swish){if(!ready())return;const b=bus(x,z,swish?1:.7);hiss(b,2600,.7,.24,.75,'bandpass',900,.02);hiss(b,5200,.6,.14,.3,'highpass',3000,.01,.03);},
    squeak(x,z){if(!ready())return;const b=bus(x,z,.16),f=1500+Math.random()*900;tone(b,f,f*1.3,.07,.5,'sawtooth');tone(b,f*1.3,f*.9,.05,.3,'sawtooth',.06);},
    slap(x,z){if(!ready())return;const b=bus(x,z,.8);hiss(b,1700,.8,.05,1);tone(b,240,110,.07,.5);},
+   lunge(x,z){if(!ready())return;const b=bus(x,z,.3);hiss(b,500,.9,.2,.7,'bandpass',1600,.03);},
    catch(x,z){if(!ready())return;const b=bus(x,z,.32);hiss(b,700,.7,.045,.8);tone(b,190,120,.05,.4);},
    sweet(){if(!ready())return;const g=ac.createGain();g.gain.value=.11*(window.edenSettings?.get?.('sfxVolume')??1);g.connect(out);tone(g,1318,1318,.5,.5);tone(g,1976,1976,.6,.35,'sine',.05);},
    whistle(){if(!ready())return;const g=ac.createGain();g.gain.value=.07;g.connect(out);for(const w of [0,.2]){tone(g,2350,2300,.15,.5,'square',w);hiss(g,2400,6,.15,.6,'bandpass',2400,.01,w);}}};})();
@@ -305,6 +315,7 @@ window.createHoopsGame=function createHoopsGame(host,C,court){
    case 'squeak':if(p)snd.squeak(p.x,p.z);break;
    case 'catch':if(p)snd.catch(p.x,p.z);break;
    case 'land':if(p&&Math.random()<.6)snd.squeak(p.x,p.z);break;
+   case 'lunge':if(v)v.lunge={x:e.x,z:e.z,at:clock};if(p)snd.lunge(p.x,p.z);if(mine){magMark={x:e.x,z:e.z,at:clock};buzz(.15,.35,60);}break;
    case 'screen':{const q=sess.byId(e.on),w=views.get(e.on);if(q&&w?.model&&p)body.bump(w,q,new T.Vector3(q.x-p.x,0,q.z-p.z).normalize(),1.3);}if(mine||e.on===meId){shake=Math.max(shake,.3);buzz(.6,.3,110);}if(mine)say('GOOD SCREEN','Now roll to the ring');else if(e.on===meId)say('SCREENED','Go round, or trade men');snd.squeak(p.x,p.z);break;
    case 'screen-call':if(mine)say('SCREEN COMING','Wait for it, then run close past');break;
    case 'picked':if(mine)say('DRIBBLE SPENT','Pivot, pass or shoot');break;
@@ -630,6 +641,7 @@ window.createHoopsGame=function createHoopsGame(host,C,court){
   const m=me(),mv=meId&&views.get(meId);ring.me.visible=energy.visible=!!(mv?.model&&on&&mode!=='over');if(ring.me.visible){const r=mv.model.root.position;ms.set(r.x-C.x,0,r.z-C.z);ring.me.position.set(r.x,.02,r.z);energy.position.copy(ring.me.position);const s=clamp(m.stam,.02,1);energy.geometry.setDrawRange(0,Math.max(6,Math.round(40*s)*6));energy.material.color.setHex(s<.25?0xff6a4d:0xfff4d8);}
   const call=on&&mode!=='over'?sess.byId(lobTo||sess.ball.pass?.lob&&sess.ball.pass.to)||sess.players.find(p=>p.call>.1&&p.id!==meId&&p.team===m?.team):null,cv=call&&views.get(call.id);ring.call.visible=!!cv?.model;if(cv?.model){const hot=!!(lobTo||sess.ball.pass?.lob);ring.call.position.set(cv.model.root.position.x,.02,cv.model.root.position.z);ring.call.material.color.setHex(hot?0xffc247:0x8ff0c0);ring.call.scale.setScalar(hot?1.25+.12*Math.sin(clock*12):1);}
   const foe=on&&m&&active()&&m.team!==sess.state.offense?sess.players.find(p=>p.id===m.bot?.assign):null,fv=foe&&views.get(foe.id);ring.foe.visible=!!fv?.model;if(fv?.model)ring.foe.position.set(fv.model.root.position.x,.02,fv.model.root.position.z);
+  {const age=magMark?clock-magMark.at:9;ring.mag.visible=on&&age<.7&&!!m&&m.y>.02;if(ring.mag.visible){ring.mag.position.set(C.x+magMark.x,.025,C.z+magMark.z);ring.mag.material.opacity=.7*(1-age/.7);ring.mag.scale.setScalar(.55+.5*age);}}// where your jump is going for the ball
   if(on){if(!mobile&&!padSeen){const z=Math.exp(-9*dt),kl=hyp(rat.kx,rat.ky),c=kl>1?1/kl:1;rat.kx*=z;rat.ky*=z;dom.ratKnob.style.transform=`translate(${(rat.kx*c*26).toFixed(1)}px,${(rat.ky*c*26).toFixed(1)}px)`;}view(dt);board();labels();meter();ui.classList.toggle('touching',mobile);}
   drawTrail(step||.0001);
   if(!(mobile&&frame%2)){const list=[];for(const v of views.values())if(v.model?.root.visible)list.push(v.model.root.children.filter(c=>c.isSkinnedMesh));list.push([court.sphere]);court.shadows(list);}
