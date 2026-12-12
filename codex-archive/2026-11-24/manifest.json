@@ -1,0 +1,11 @@
+{
+  "source": "/Users/lillypad/Documents/Codex/2026-11-24/w/outputs",
+  "included": [
+    "BTR-release-input-check.md",
+    "BTR-qualification-notes.md",
+    "BTR-qualification.patch",
+    "BTR-qualification-evidence.json"
+  ],
+  "skipped": [],
+  "flagged": []
+}

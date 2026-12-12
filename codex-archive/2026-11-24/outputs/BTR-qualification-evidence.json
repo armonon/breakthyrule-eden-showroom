@@ -1,0 +1,77 @@
+{
+  "capturedAt": "2026-11-24T22:53:48.585454+00:00",
+  "baseline": "e65dc970d4c575d5e9b28475f4ee4119ecedb7ca",
+  "branch": "codex/operator-btr-qualification",
+  "commands": [
+    {
+      "command": [
+        "/opt/homebrew/Cellar/node@22/22.22.2_2/bin/node",
+        "--test",
+        "tools/expedition/combat-bindings-test.mjs",
+        "tools/expedition/game-bindings-test.mjs",
+        "tools/expedition/upstream-interaction-bindings-test.mjs",
+        "tools/expedition/showroom-click-bindings-test.mjs"
+      ],
+      "exitCode": 0,
+      "summary": [
+        "1..27",
+        "# tests 27",
+        "# suites 0",
+        "# pass 27",
+        "# fail 0",
+        "# cancelled 0",
+        "# skipped 0",
+        "# todo 0",
+        "# duration_ms 90.544666"
+      ],
+      "log": "binding-checks.log"
+    },
+    {
+      "command": [
+        "/opt/homebrew/Cellar/node@22/22.22.2_2/bin/node",
+        "tools/vendor/copy-three.mjs"
+      ],
+      "exitCode": 0,
+      "log": "vendor-build.log"
+    },
+    {
+      "command": [
+        "/opt/homebrew/Cellar/node@22/22.22.2_2/bin/node",
+        "tools/pipeline/check-runtime.mjs"
+      ],
+      "exitCode": 0,
+      "log": "runtime-assets.log"
+    }
+  ],
+  "vendor": {
+    "package": "three",
+    "version": "0.187.0",
+    "networkUsed": false,
+    "source": "/Users/lillypad/Documents/Codex/2026-11-24/w/work/brand-audit-evidence/dependencies/node_modules/three",
+    "beforeFiles": 20,
+    "generatedFilesVerified": 518,
+    "generatedBytesVerified": 16281439,
+    "manifest": "assets/vendor/three-r187/VENDOR-MANIFEST.json",
+    "manifestReproducibility": "Asset bytes exactly equal pinned installed package; copiedAt is observational timestamp.",
+    "tracked": false,
+    "deploymentGate": "Generated files are ignored; current Netlify build does not invoke vendoring. Local readiness does not resolve production availability."
+  },
+  "fixCommit": "8da4f9bea966f740d0dc080e6632af8de21c4fe5",
+  "patchSha256": "dc84df9c6fb3d2167f932d3645728c2948fd52e9cd5294cff02f9ab554ca756a",
+  "changedTrackedFiles": [
+    "tools/expedition/combat-bindings-test.mjs"
+  ],
+  "finalTrackedStatus": "",
+  "originalRepository": {
+    "path": "/Users/lillypad/Documents/New project/New project/btr-eden",
+    "head": "3fe4f04de35df1da3ee4ae45ed1fad23f382f5e9",
+    "status": ""
+  },
+  "limits": [
+    "No product source or assertions changed.",
+    "No ship.sh, push, remote request, production publication, package download, installation hook or paid action ran.",
+    "27 targeted tests pass. Earlier 423-test breadth is not a newly rerun 423-test suite; only the prior failure and relevant adjacent binding suites were rerun.",
+    "Vendor artifacts exist only in the isolated audit checkout and are ignored. Existing 20 files were backed up before regeneration; .gitkeep preserved.",
+    "Runtime asset metadata/readability passes do not prove browser/WebGPU/phone behavior or production delivery."
+  ]
+}
