@@ -307,7 +307,7 @@ const coverNav=el('nav',{className:'btr-cover-nav'},[
  }
 
  // The splash's big button (drawn by the splash-ads snippet as ENTER EDEN) reads PLAY.
- const playLabel=()=>{for(const b of cover.querySelectorAll('.btr-ad-enter')){const l=b.querySelector('.btr-ad-enter-label');if(l&&l.textContent!=='PLAY ↗')l.textContent='PLAY ↗';if(b.getAttribute('aria-label')!=='Play: enter the 3D world')b.setAttribute('aria-label','Play: enter the 3D world');}};
+ const playLabel=()=>{for(const b of cover.querySelectorAll('.btr-ad-enter')){const l=b.querySelector('.btr-ad-enter-label');if(l&&l.textContent!=='PLAY')l.textContent='PLAY';if(b.getAttribute('aria-label')!=='Play: enter the 3D world')b.setAttribute('aria-label','Play: enter the 3D world');}};
  new MutationObserver(playLabel).observe(cover,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['aria-label']});
  window.breakthyruleGallery={open:openGallery,openAbout,openCover,closeCover,decoratePosterLinks,openLightbox};
  document.body.append(cover,gallery,lightbox);
