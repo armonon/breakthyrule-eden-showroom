@@ -33,8 +33,24 @@
   {id:'clock',name:'The water clock',know:340,text:'A pot with a small hole empties in the same time every day; mark the side and you have the hours.',does:'the day has hours that everybody shares'},
   {id:'compass',name:'The compass',know:430,text:'A needle rubbed on a lodestone and floated on a leaf always turns to the north.',does:'nobody gets lost in the hills'},
   {id:'pile',name:'The pile',know:540,text:'Coins of two metals stacked with cloth soaked in brine between them give a steady spark that does not run out at once.',does:'a spark that lasts'},
-  {id:'steam',name:'The steam ball',know:680,text:'A closed kettle with two bent spouts spins on its own when the water boils.',does:'the first thing that moves by itself'}];
- const ERAS=[{at:0,name:'Camp'},{at:2,name:'Village'},{at:4,name:'Town'},{at:6,name:'Learned town'},{at:8,name:'City of lamps'},{at:11,name:'City of engines'}];
+  {id:'steam',name:'The steam ball',know:680,text:'A closed kettle with two bent spouts spins on its own when the water boils.',does:'the first thing that moves by itself'},
+  {id:'engine',name:'The beam engine',know:840,text:'Steam let into a cylinder pushes a piston, and the piston rocks a beam that lifts water out of the quarry.',does:'building goes faster again'},
+  {id:'rails',name:'Rails',know:1010,text:'A cart on two wooden rails rolls with a quarter of the pull it needs on the mud.',does:'loads come in quicker'},
+  {id:'icehouse',name:'The ice house',know:1190,text:'Ice cut from the pond in winter and packed in straw in a deep pit is still there at harvest.',does:'the stores keep more'},
+  {id:'telescope',name:'The far-glass',know:1380,text:'Two lenses at the ends of a tube show mountains on the moon and riders on the far ridge.',does:'the lookouts see further still'},
+  {id:'paper',name:'Paper',know:1580,text:'Old rags beaten to pulp in water and dried on a screen make pages far cheaper than bark.',does:'learning comes faster'},
+  {id:'small',name:'Small life',know:1790,text:'A drop of pond water under a strong lens is full of tiny swimming things, and boiling kills them.',does:'the healers boil the water and sickness spreads less'},
+  {id:'balloon',name:'The sky lantern',know:2010,text:'A bag of thin cloth over a fire fills with hot air and rises, and it can lift a child, then a grown one.',does:'a lookout can rise above the trees'},
+  {id:'picture',name:'The picture box',know:2250,text:'Light through a pinhole onto a silvered plate leaves the picture behind, if the plate is held over warm mercury.',does:'faces and pages are kept as they were'},
+  {id:'wire',name:'The talking wire',know:2510,text:'A current sent down a long wire moves a needle at the far end, and the needle can spell.',does:'news and learning travel at once'},
+  {id:'glow',name:'The glowing thread',know:2790,text:'A thread of burnt cotton in a glass with the air pumped out glows when the current runs through it.',does:'the workshops run after dark'},
+  {id:'dynamo',name:'The dynamo',know:3090,text:'A coil turned between the ends of a magnet makes a current, and the river can turn the coil.',does:'the mill grinds more'},
+  {id:'voice',name:'Voices in the air',know:3410,text:'A spark sends a wave through the air that a coil far away catches and turns back into a voice.',does:'everybody learns what anybody learns'},
+  {id:'glider',name:'The glider',know:3760,text:'A frame of cane and cloth, shaped like a gull’s wing, carries a person down from the hill.',does:'the lookouts fly'}];
+ // after the last discovery the valley keeps getting better at what it knows; each step is small and a run of them is a new age
+ const REFINE={store:['keeps grain drier','Sealed jars, waxed lids, a cooler cellar: the stores hold more.'],haul:['carries more in a load','Better wheels, better harness, better roads: the loads grow.'],build:['builds faster','Better tools and better plans: the walls go up quicker.'],farm:['grows more','Seed kept from the best plants and fields rested in turn: the harvest grows.'],see:['sees further','Clearer glass and higher towers: the lookouts see further.'],learn:['learns faster','Better schools and cheaper books: everybody learns faster.'],health:['falls sick less','Cleaner water and better healers: sickness spreads less.']};
+ const LATER=['Age of Fine Work','Age of Long Bridges','Age of Many Books','Age of Clear Water','Age of Bright Rooms','Age of Quiet Engines','Age of Open Doors','Age of High Towers','Age of Small Wonders','Age of Gardens','Age of the Far Sky','Age of Plenty'];
+ const ERAS=[{at:0,name:'Camp'},{at:2,name:'Village'},{at:4,name:'Town'},{at:6,name:'Learned town'},{at:8,name:'City of lamps'},{at:11,name:'City of engines'},{at:15,name:'City of rails'},{at:21,name:'City of wires'},{at:26,name:'City of flight'}];
  // the new buildings, in the same shape as the catalogue in valley-works.js
  const KINDS={
   cloister:{name:['Cloister'],foot:3.2,span:4.2,max:1,cost:[{wood:14,stone:14,work:90}]},
@@ -49,11 +65,18 @@
  function create(W){
   const {S,rnd,between,pick,day,hour,now,note,emit,folk,fact,DAY}=W;
   const H=L.HEARTH,arrived=f=>!f.path||!f.path.length,face=(f,x,z)=>{f.yaw=Math.atan2(x-f.x,z-f.z);};
-  S.society??={know:0,finds:[],working:null,quarter:null,last:0,taken:0};const Q=S.society;
+  S.society??={know:0,finds:[],working:null,quarter:null,last:0,taken:0};const Q=S.society;Q.refine??={};Q.refines??=0;Q.keep??={};Q.lost??=0;
   const has=(f,t)=>f.traits?.includes(t),mine=()=>W.mine(),grown=()=>mine().filter(f=>folk.adult(f)),found=id=>Q.finds.includes(id),one=k=>W.one(k);
   const life=f=>f.life&&LIVES[f.life]?f.life:'',all=k=>mine().filter(f=>f.life===k);
   const era=()=>{let e=0;for(let i=0;i<ERAS.length;i++)if(Q.finds.length>=ERAS[i].at)e=i;return e;};
-  function boost(k){switch(k){case 'store':return found('pots')?1.2:1;case 'haul':return found('wheel')?1.35:1;case 'build':return found('bronze')?1.25:1;case 'farm':return found('mill')&&one('mill')?1.2:1;case 'see':return found('lenses')?1.4:1;}return 1;}
+  // past the last named age, every five refinements is an age of its own; the list goes round again with a count
+  const later=()=>Q.finds.length>=FINDS.length&&Q.refines>=5?Math.floor(Q.refines/5)-1:-1;
+  const ordinal=n=>['','','second','third','fourth','fifth','sixth','seventh','eighth','ninth','tenth'][n]||n+'th';
+  function eraName(){const l=later();if(l<0)return ERAS[era()].name;const r=Math.floor(l/LATER.length)+1,name=LATER[l%LATER.length];return r>1?`${name}, the ${ordinal(r)}`:name;}
+  function base(k){switch(k){case 'store':return (found('pots')?1.2:1)*(found('icehouse')?1.15:1);case 'haul':return (found('wheel')?1.35:1)*(found('rails')?1.2:1);case 'build':return (found('bronze')?1.25:1)*(found('engine')?1.15:1)*(found('glow')?1.1:1);case 'farm':return found('mill')&&one('mill')?1.2*(found('dynamo')?1.1:1):1;case 'see':return (found('lenses')?1.4:1)*(found('telescope')?1.2:1)*(found('balloon')?1.15:1)*(found('glider')?1.1:1);
+   case 'learn':return (found('paper')?1.15:1)*(found('picture')?1.1:1)*(found('wire')?1.15:1)*(found('voice')?1.2:1);case 'health':return found('small')?1.5:1;}return 1;}
+  // each refinement adds 3%, up to twenty of them in one thing
+  function boost(k){return base(k)*(1+.03*Math.min(20,Q.refine[k]||0));}
   // what the council thinks of the new buildings (valley-works.js asks)
   function need(kind){const n=mine().length,c=S.buildings.filter(b=>b.kind===kind).length;
    if(kind==='cloister')return all('monk').length>=2&&one('shrine')&&!c?.9:0;
@@ -63,10 +86,10 @@
   function score(kind,{x,z,d,river,near}){if(kind==='cloister'){const s=one('shrine');return (s?clamp(1-dist(x,z,s.x,s.z)/30):0)*1.1+clamp(1-Math.abs(d-26)/20)*.6-near(18)*.6;}if(kind==='mill')return 8-Math.min(river,40)*.6+near(50)*.2;if(kind==='shack'){const q=Q.quarter;return q?clamp(1-dist(x,z,q[0],q[1])/12)*2:0;}return 0;}
   // the mill stands on the near bank, close enough for its wheel to dip
   let fitsNow=null;const bankOk=(x,z)=>ok(x,z);
-  function ok(x,z){const r=KINDS.mill.span;if(fitsNow?.('mill',x,z))return true;if(Math.hypot(x,z)>60||dist(x,z,L.TEMPLE.x,L.TEMPLE.z)<16||dist(x,z,L.QUIET.x,L.QUIET.z)<24||S.buildings.some(b=>dist(b.x,b.z,x,z)<(b.ends?3.5:6.5))||S.farms.some(b=>dist(b.x,b.z,x,z)<7)||S.ring&&W.works?.walls?.upTo&&W.works.walls.upTo(x,z)<r+2.5||dist(x,z,root.ValleyWalls.BRIDGE.x0,root.ValleyWalls.BRIDGE.z)<r+4||dist(x,z,root.ValleyWalls.BRIDGE.x1,root.ValleyWalls.BRIDGE.z)<r+4)return false;
+  function ok(x,z){const r=KINDS.mill.span;if(fitsNow?.('mill',x,z))return true;if(Math.hypot(x,z)>60||dist(x,z,L.TEMPLE.x,L.TEMPLE.z)<16||dist(x,z,L.QUIET.x,L.QUIET.z)<24||S.buildings.some(b=>dist(b.x,b.z,x,z)<(b.ends?3.5:5.6))||S.farms.some(b=>dist(b.x,b.z,x,z)<5.6)||S.ring&&W.works?.walls?.upTo&&W.works.walls.upTo(x,z)<r+2.5||dist(x,z,root.ValleyWalls.BRIDGE.x0,root.ValleyWalls.BRIDGE.z)<r+4||dist(x,z,root.ValleyWalls.BRIDGE.x1,root.ValleyWalls.BRIDGE.z)<r+4)return false;
     let lo=99,hi=-99;for(let a=0;a<8;a++){const px=x+Math.cos(a*.785)*r*.8,pz=z+Math.sin(a*.785)*r*.8,c=L.index(px,pz),h=L.height(px,pz);if(c<0||!W.open[c]||W.blocked[c]||!W.reachable(c))return false;lo=Math.min(lo,h);hi=Math.max(hi,h);}return hi-lo<1.6&&lo>.1;}
   function bank(fits){let best=null;fitsNow=fits;
-   for(let z=-44;z<=40;z+=2)for(const off of [6,7,8.5,10,12,14]){const x=L.riverX(z)-off;if(!ok(x,z))continue;const v=-Math.abs(z-H.z)*.04-off*.25;if(!best||v>best.v)best={x:Math.round(x*4)/4,z,v};}return best;}
+   for(let z=-44;z<=40;z+=2)for(const off of [6,7,8.5,10,12]){const x=L.riverX(z)-off;if(!ok(x,z))continue;const v=-Math.abs(z-H.z)*.04-off*.25;if(!best||v>best.v)best={x:Math.round(x*4)/4,z,v};}return best;}
   const why=kind=>({cloister:'the monks need somewhere quiet',mill:'the river can grind for us now'})[kind]||'';
 
   // ---------------------------------------------------------------- who takes up which life, once a day each
@@ -90,10 +113,33 @@
   function think(){const know=W.learning?Object.values(S.lore||{}).reduce((s,l)=>s+Object.keys(l).length,0):0;
    // what was read counts once; copying and sitting count every day
    const gain=Math.max(0,know-(Q.read||0))*.3+all('monk').length*(found('letters')?1:.5)+all('mage').length*.3+grown().filter(f=>has(f,'curious')).length*.12+(one('library')?.8:0)+(one('workshop')?.5:0)+.3;
-   Q.read=know;Q.know=Math.round((Q.know+gain)*10)/10;
-   const next=FINDS.find(q=>!found(q.id));if(!next||Q.know<next.know||!one('workshop')||day()-(Q.foundAt||-99)<4)return;
+   Q.read=know;Q.know=Math.round((Q.know+gain*boost('learn'))*10)/10;
+   keepers();
+   const next=FINDS.find(q=>!found(q.id))||refineNext();if(!next||Q.know<next.know||!one('workshop')||day()-(Q.foundAt||-99)<4)return;
    if(!Q.working||!W.byId(Q.working.who)){const who=grown().filter(f=>!['thief','vagrant','charlatan'].includes(life(f))).sort((a,b)=>(folk.skill(b,'craft')+(has(b,'curious')?25:0)+(b.calling==='The Engineer'?30:0))-(folk.skill(a,'craft')+(has(a,'curious')?25:0)+(a.calling==='The Engineer'?30:0)))[0];if(!who)return;Q.working={who:who.id,id:next.id,t:0};note(`${who.name} is working on something at the workshop. They will not say what yet.`);}}
-  function discover(f){const q=FINDS.find(x=>x.id===Q.working.id);Q.working=null;if(!q||found(q.id))return;const before=era();Q.finds.push(q.id);Q.foundAt=day();f.renown=(f.renown||0)+8;
+  // the next refinement: the thing least improved yet, needing more each time
+  function refineNext(){const k=Object.keys(REFINE).filter(k=>(Q.refine[k]||0)<20).sort((a,b)=>(Q.refine[a]||0)-(Q.refine[b]||0)||a.localeCompare(b))[0];if(!k)return null;
+   return {id:'refine:'+k,k,know:FINDS[FINDS.length-1].know+(Q.refines+1)*320+Q.refines*Q.refines*12};}
+  function refined(f,k){const before=eraName();Q.refine[k]=(Q.refine[k]||0)+1;Q.refines++;Q.foundAt=day();f.renown=(f.renown||0)+4;const [what,text]=REFINE[k];
+   folk.speak(f,text,{for:7});note(`${f.name} has found a better way. Thy Valley ${what}.`,'big');folk.remember(f,'I found a better way to do something we already knew.',7);emit('found',{id:f.id,find:'refine',x:f.x,z:f.z});
+   if(eraName()!==before){note(`A new age begins in Thy Valley: the ${eraName()}.`,'big');emit('era',{era:era()});}}
+  // a discovery lives in the people who know it. It spreads by teaching; once the valley can write and keeps a library it is safe.
+  // When the last one who knew it dies unwritten, it is gone, and has to be found again.
+  const written=()=>found('letters')&&!!one('library');
+  function keepers(){const alive=new Set(grown().map(f=>f.id));
+   for(const id of Q.finds){let k=(Q.keep[id]||(Q.keep[id]=grown().map(f=>f.id))).filter(x=>alive.has(x));
+    for(const x of k.slice())if(rnd()<.35){const o=pick(grown());if(o&&!k.includes(o.id))k.push(o.id);}
+    Q.keep[id]=k.slice(0,40);}
+   if(written()){if(Q.refines&&!one('library'))lose();return;}
+   const gone=Q.finds.filter(id=>!Q.keep[id].length);if(!gone.length)return;
+   const before=era();for(const id of gone){const q=FINDS.find(x=>x.id===id);Q.finds=Q.finds.filter(x=>x!==id);delete Q.keep[id];Q.lost++;
+    note(`The last one who knew ${q?q.name.toLowerCase():'it'} is dead, and nobody wrote it down. Thy Valley has forgotten it.`,'big');emit('forgot',{find:id});}
+   Q.know=Math.min(Q.know,Q.finds.length?FINDS[FINDS.findIndex(q=>q.id===Q.finds[Q.finds.length-1])].know:0);
+   if(era()<before)note(`Thy Valley has fallen back to a ${ERAS[era()].name.toLowerCase()}.`,'big');}
+  // with no library the refinements wear away, one every so often
+  function lose(){if(rnd()>.12)return;const k=Object.keys(Q.refine).filter(k=>Q.refine[k]>0).sort((a,b)=>Q.refine[b]-Q.refine[a])[0];if(!k)return;Q.refine[k]--;Q.refines--;note('Without a library, Thy Valley is letting one of its crafts slip away.');}
+  function discover(f){if(Q.working.id.startsWith('refine:')){const k=Q.working.id.slice(7);Q.working=null;if(REFINE[k])refined(f,k);return;}
+   const q=FINDS.find(x=>x.id===Q.working.id);Q.working=null;if(!q||found(q.id))return;const before=era();Q.finds.push(q.id);Q.finds.sort((a,b)=>FINDS.findIndex(x=>x.id===a)-FINDS.findIndex(x=>x.id===b));Q.keep[q.id]=[f.id];Q.foundAt=day();f.renown=(f.renown||0)+8;
    folk.speak(f,q.text,{for:9});note(`${f.name} has found ${q.name.toLowerCase()}: ${q.does}.`,'big');fact('found',f.name,'',q.id);folk.remember(f,`I found ${q.name.toLowerCase()}.`,9);emit('found',{id:f.id,find:q.id,x:f.x,z:f.z});
    if(era()>before){note(`Thy Valley is a ${ERAS[era()].name.toLowerCase()} now.`,'big');fact('era','','',era());emit('era',{era:era()});}}
 
@@ -151,7 +197,7 @@
     step(b,c,dt){const f=b.f;if(!arrived(f))return;const w=one('workshop');if(w)face(f,w.x,w.z);f.pose='look';b.data.t+=dt;if(!Q.working)return 'done';Q.working.t+=dt;folk.learn(f,'craft',dt*.05);if(Q.working.t>70){discover(f);return 'done';}if(b.data.t>28)return 'done';},stop(b){b.f.pose='';}}];
 
   const line=f=>{const k=life(f);return k?LIVES[k].name:'';};
-  return {ACTIONS,tick,boost,need,score,why,bank,bankOk,life:line,era,eraName:()=>ERAS[era()].name,KINDS,LIVES,FINDS,ERAS,state:Q,count:k=>all(k).length,working:()=>Q.working};
+  return {ACTIONS,tick,boost,need,score,why,bank,bankOk,life:line,era,eraName,KINDS,LIVES,FINDS,ERAS,state:Q,count:k=>all(k).length,working:()=>Q.working};
  }
  root.ValleySociety={create,LIVES,FINDS,ERAS,KINDS};
 })(typeof window!=='undefined'?window:globalThis);
