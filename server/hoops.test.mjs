@@ -7,10 +7,10 @@ const bots = (size, seed, levels = ['regular', 'regular']) => S.create({size, se
 function play(g, seconds = 900, each = () => {}) { for (let i = 0; i < seconds * 60 && g.state.phase !== 'over'; i++) { g.step(); each(g, g.events.splice(0)); } return g; }
 const until = (g, f, seconds = 20) => { for (let i = 0; i < seconds * 60; i++) { if (f(g)) return true; g.step(); } return false; };
 
-test('a game between bots ends at eleven, every point comes from a made shot', () => {
+test('a game between bots ends at eleven, every point comes from a made shot (and the one for a foul on it)', () => {
   for (const size of [2, 3]) for (let seed = 1; seed <= 6; seed++) {
-    const sum = [0, 0]; const g = play(bots(size, seed * 13), 900, (g, ev) => { for (const e of ev) if (e.e === 'score') sum[e.team] += e.pts; for (const p of g.players) assert.ok(Number.isFinite(p.x + p.y + p.z + p.yaw)); });
-    assert.equal(g.state.phase, 'over'); assert.deepEqual(sum, g.state.score); assert.ok(Math.max(...g.state.score) >= 11 && Math.max(...g.state.score) <= 12); assert.equal(g.state.winner, g.state.score[0] > g.state.score[1] ? 0 : 1);
+    const sum = [0, 0]; const g = play(bots(size, seed * 13), 900, (g, ev) => { for (const e of ev) if (e.e === 'score') sum[e.team] += e.pts + (e.plus || 0); for (const p of g.players) assert.ok(Number.isFinite(p.x + p.y + p.z + p.yaw)); });
+    assert.equal(g.state.phase, 'over'); assert.deepEqual(sum, g.state.score); assert.ok(Math.max(...g.state.score) >= 11 && Math.max(...g.state.score) <= 13 /* a two with the foul: three */); assert.equal(g.state.winner, g.state.score[0] > g.state.score[1] ? 0 : 1);
     for (const t of [0, 1]) assert.equal(g.players.filter(p => p.team === t).reduce((a, p) => a + p.stats.pts, 0), g.state.score[t]);
   }
 });
@@ -294,8 +294,9 @@ test('a ball meets a body and comes off it: nothing goes through a person', () =
 test('bodies never stand inside each other, and a braced defender is not run over', () => {
   play(bots(3, 41), 240, g => { const ps = g.players.filter(p => p.act?.k !== 'fall' && p.y < .3); for (let i = 0; i < ps.length; i++) for (let j = i + 1; j < ps.length; j++) { const a = ps[i], b = ps[j]; if (a.team !== b.team) assert.ok(Math.hypot(a.x - b.x, a.z - b.z) > .5, 'two bodies in one place'); } });
   const g = alone(6, 0, -8), d = g.players.find(p => p.team === 1); d.human = true; Object.assign(d, {x: 0, z: -5.8, act: null, vx: 0, vz: 0}); const z0 = d.z;
-  run(g, 90, () => { g.input('me', {mz: 1, turbo: true}); g.input(d.id, {guard: true}); }); const m = g.byId('me');
-  assert.ok(d.z - z0 < .5, `pushed back ${(d.z - z0).toFixed(2)} m`); assert.ok(Math.hypot(m.vx, m.vz) < 1.5, 'the driver is stopped by him');
+  const m = g.byId('me'); let slow = 9, met = false; run(g, 90, () => { g.input('me', {mz: 1, turbo: true}); g.input(d.id, {guard: true}); if (Math.hypot(m.x - d.x, m.z - d.z) < .9) met = true; if (met) slow = Math.min(slow, Math.hypot(m.vx, m.vz)); });
+  // He bounces off (and may be called for the charge): stopped, and never through him.
+  assert.ok(d.z - z0 < .5, `pushed back ${(d.z - z0).toFixed(2)} m`); assert.ok(slow < 1.5, 'the driver is stopped by him'); assert.ok(m.z < d.z, 'not through him');
 });
 test('landing from a jump costs the first steps', () => {
   const g = alone(7, 0, -8), m = g.byId('me'); g.ball.owner = null; g.ball.mode = 'dead'; m.act = null; g.input('me', {shoot: true}); g.step(); g.input('me', {shoot: false});
@@ -459,4 +460,80 @@ test('rebounds: bots fight for the glass like basketball, legends box out more t
     return {off: off / all, box}; };
   const even = rate(['regular', 'regular'], 8); assert.ok(even.off > .15 && even.off < .38, `offensive rebounds ${(even.off * 100).toFixed(0)}%`);
   const mixed = rate(['legend', 'rookie'], 8); assert.ok(mixed.box[0] > mixed.box[1], `legend box-outs ${mixed.box[0]}, rookie ${mixed.box[1]}`);
+});
+
+// ------------------------------------------------------------------ hits, staggers, fumbles and fouls (hoops-sim.js contact)
+const facer = (g, z, more = {}) => { const d = g.players.find(p => p.team === 1); d.human = true; Object.assign(d, {x: 0, z, yaw: Math.PI, act: null, ...more}); g.events.length = 0; return d; };
+const seen = (g, n, each) => { const ev = []; for (let k = 0; k < n; k++) { each?.(k); g.step(); ev.push(...g.events.splice(0)); } return ev; };
+test('a hard hit staggers the lighter body for a real moment, and a dribbler can lose the handle without losing the ball', () => {
+  let staggers = 0, fumbles = 0, kept = 0;
+  for (let i = 1; i <= 30; i++) {
+    const g = alone(i, 0, -8), m = g.byId('me'), d = facer(g, -5.2); m.rate.reb = .2; m.rate.hnd = .3; d.rate.reb = .9;
+    let reeled = null, pushed = 9, off = false;
+    const ev = seen(g, 90, k => {
+      g.input('me', {mz: 1, turbo: true}); g.input(d.id, {mz: -1, turbo: true});
+      if (m.act?.k === 'stumble' && m.act.hit) { reeled ??= m.act.d; if (m.act.t > .15) pushed = Math.min(pushed, m.vz); }
+      if (g.ball.mode === 'loose' && !off) { off = true; assert.equal(g.state.offense, 0, 'a fumble is not a turnover by itself'); }
+    });
+    const st = ev.filter(e => e.e === 'stagger'); staggers += st.length;
+    for (const e of st) assert.equal(e.id, 'me', 'the lighter one is knocked back, not the heavier');
+    if (st.length) { assert.ok(reeled >= .4, `a stagger lasts ${reeled} s`); assert.ok(pushed < .5, 'holding the stick forward does not run you through it'); }
+    if (ev.some(e => e.e === 'fumble')) { fumbles++; if (g.ball.owner === 'me' || ev.filter(e => e.e === 'catch').at(-1)?.id === 'me') kept++; }
+    assert.ok(!ev.some(e => e.e === 'foul'), 'two men running into each other is nobody\'s foul');
+  }
+  assert.ok(staggers >= 20, `${staggers} staggers from 30 head-on hits`); assert.ok(fumbles >= 4 && fumbles <= 24, `${fumbles} fumbles from 30`);
+});
+test('a soft bump is only a bump: nobody staggers, nobody fumbles', () => {
+  for (let i = 1; i <= 10; i++) { const g = alone(i, 0, -8), d = facer(g, -7.1); const ev = seen(g, 60, () => { g.input('me', {mz: .5}); g.input(d.id, {guard: true}); }); assert.ok(!ev.some(e => e.e === 'stagger' || e.e === 'fumble' || e.e === 'foul')); }
+});
+// A shot with a defender running into it: d starts 3 m out, already at full speed.
+const closeout = (seed, hold) => { const g = alone(seed, 0, -9); g.byId('me').form = 'level'; const d = facer(g, -5.9, {vz: -4.6}); g.input('me', {shoot: true}); return {g, d, ev: seen(g, 330, k => { if (k === Math.round(hold * 60)) g.input('me', {shoot: false}); g.input(d.id, {mz: -1}); })}; };
+test('a body into a shooter is a foul: made, it counts one more and the shooter keeps the ball', () => {
+  let calls = 0;
+  for (let i = 1; i <= 40; i++) {
+    const {g, d, ev} = closeout(i, S.RELEASE.jumper), f = ev.find(e => e.e === 'foul');
+    if (!f) { assert.ok(ev.some(e => e.e === 'ball-to' && e.team === 1), 'no call: a make goes the other way'); continue; }
+    calls++; assert.equal(f.kind, 'shot'); assert.equal(f.id, d.id); assert.equal(f.on, 'me'); assert.equal(f.wait, 1, 'play on while the shot is up');
+    const s = ev.find(e => e.e === 'score'); assert.ok(s, 'a perfect release still drops'); assert.equal(s.pts, 2); assert.equal(s.plus, 1);
+    assert.ok(ev.some(e => e.e === 'and-one' && e.id === 'me')); assert.equal(g.state.score[0], 3); assert.equal(g.byId('me').stats.pts, 3);
+    assert.ok(ev.some(e => e.e === 'ball-to' && e.team === 0), 'and the ball stays'); assert.equal(d.stats.pf, 1); assert.equal(g.state.fouls[1], 1);
+  }
+  assert.ok(calls >= 4 && calls <= 20, `${calls} calls from 40 closeouts at full speed: called, but not every time`);
+});
+test('fouled on a miss, the shooter\'s side keeps the ball; a block after the body is a foul, not a block', () => {
+  let missed = 0, blockFouls = 0;
+  for (let i = 1; i <= 40; i++) {
+    const {g, ev} = closeout(i, .95), f = ev.find(e => e.e === 'foul'); if (!f) continue;
+    if (ev.some(e => e.e === 'foul-ball')) { missed++; assert.ok(!ev.some(e => e.e === 'and-one')); assert.equal(g.state.score[0], 0); }
+    if (f.kind === 'block') { blockFouls++; const b = ev.find(e => e.e === 'block'); assert.equal(b.foul, 1); assert.equal(g.players.find(p => p.team === 1).stats.blk, 0, 'no block on the sheet'); }
+    assert.ok(ev.some(e => e.e === 'ball-to' && e.team === 0), `${f.kind}: the shooter's side keeps it`);
+  }
+  assert.ok(missed >= 2, `${missed} fouled misses`); assert.ok(blockFouls >= 2, `${blockFouls} blocks after a body`);
+});
+test('a clean block, hand first, is never a foul', () => {
+  for (let i = 1; i <= 20; i++) { const g = alone(i, 0, -5.5), d = facer(g, -4.75); g.byId('me').form = 'level'; g.input('me', {shoot: true}); const ev = seen(g, 200, k => { g.input(d.id, {guard: true}); if (k === 12) g.press(d.id, 'jump'); if (k === 34) g.input('me', {shoot: false}); }); assert.ok(!ev.some(e => e.e === 'foul' && e.kind === 'block')); }
+});
+test('a hand that meets the ball still in his hands from below is a foul on the shot', () => {
+  let hands = 0;
+  for (let i = 1; i <= 300; i++) { const g = alone(i, 0, -5.5), d = facer(g, -4.75); g.byId('me').form = 'level'; g.input('me', {shoot: true}); const ev = seen(g, 200, k => { g.input(d.id, {guard: true}); if (k === 12) g.press(d.id, 'jump'); if (k === 34) g.input('me', {shoot: false}); });
+    const f = ev.find(e => e.e === 'foul' && e.hand); if (!f) continue; hands++; assert.equal(f.kind, 'shot'); assert.ok(ev.some(e => e.e === 'ball-to' && e.team === 0) || ev.some(e => e.e === 'and-one'), 'his side keeps it'); }
+assert.ok(hands >= 1 && hands <= 40, `${hands} hand fouls from 300 jumps at a shot`); /* rare: the hand has to be timed (jumpTiming) to get near the ball at all */
+});
+test('a reach from behind hits the arm far more often than one from in front, and the ball side keeps it', () => {
+  const reach = z => { let fouls = 0, reaches = 0; for (let i = 1; i <= 30; i++) { const g = alone(i, 0, -9), d = facer(g, z, {x: .1, yaw: 0}); const ev = seen(g, 120, k => { if (g.state.phase === 'live' && k % 30 === 5) g.press(d.id, 'steal'); });
+    reaches += ev.filter(e => e.e === 'reach').length; const f = ev.find(e => e.e === 'foul'); if (f) { fouls++; assert.equal(f.kind, 'reach'); assert.equal(f.keep, 0); assert.equal(g.state.next, 0); } } return [fouls, reaches]; };
+  const [behind, nb] = reach(-9.62), [front, nf] = reach(-8.3);
+  assert.ok(behind / nb > .25, `from behind ${behind} of ${nb}`); assert.ok(front / nf < .12, `from in front ${front} of ${nf}`); assert.ok(front >= 1, 'even in front, a reach can hit the arm');
+});
+test('running over a man with his feet set is a charge, but nobody takes one under the ring', () => {
+  let charges = 0;
+  for (let i = 1; i <= 20; i++) { const g = alone(i, 0, -8), d = facer(g, -5.8); const ev = seen(g, 70, () => { g.input('me', {mz: 1, turbo: true}); g.input(d.id, {guard: true}); }), f = ev.find(e => e.e === 'foul');
+    if (!f) continue; charges++; assert.equal(f.kind, 'charge'); assert.equal(f.id, 'me'); assert.equal(f.keep, 1); assert.equal(g.state.next, 1); assert.equal(g.byId('me').stats.tov, 1); assert.equal(d.act?.k, 'fall', 'he goes down with it'); }
+  assert.ok(charges >= 4 && charges <= 17, `${charges} charges from 20`);
+  for (let i = 1; i <= 20; i++) { const g = alone(i, 0, -5), d = facer(g, -2.3); const ev = seen(g, 70, () => { g.input('me', {mz: 1, turbo: true}); g.input(d.id, {guard: true}); }); assert.ok(!ev.some(e => e.e === 'foul' && e.kind === 'charge'), 'no charge under the ring'); }
+});
+test('pickup games see a few calls, not dozens, and the same seed calls the same fouls', () => {
+  let fouls = 0; for (let s = 1; s <= 6; s++) { const g = play(bots(2, s * 31)); fouls += g.state.fouls[0] + g.state.fouls[1]; }
+  assert.ok(fouls / 6 >= .5 && fouls / 6 <= 8, `${(fouls / 6).toFixed(1)} fouls a game`);
+  const a = play(bots(2, 99)), b = play(bots(2, 99)); assert.deepEqual(a.state.fouls, b.state.fouls);
 });
