@@ -27,7 +27,7 @@
    timer=0;if(stopped)return;
    if(!active()){timer=setTimeout(poll,2000);return;}
    if(busy)return;busy=true;
-   try{const r=await fetch(`${base}/api/nu-apple/world?full=${n}&me=${me}`,{cache:'no-store'});
+   try{const r=await fetch(`${base}/api/nu-apple/world?full=${n}&me=${me}`,{cache:'no-store',signal:AbortSignal.timeout?.(8000)});// a stuck request must not stop the city for good
     if(!r.ok||!/json/.test(r.headers.get('content-type')||''))throw Error('no city here ('+r.status+')');
     const j=await r.json();fails=0;ok=true;
     if(j.full){full=j.full;n=j.n;people=new Map(full.people.map(p=>[p.id,p]));}

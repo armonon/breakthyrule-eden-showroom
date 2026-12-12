@@ -144,8 +144,14 @@ window.createCityLife=function(T,parent,o={}){
   vette:{L:4.5,W:1.86,r:.35,wb:1.38,tw:.3,body:[[-2.25,.28],[2.2,.28],[2.32,.42],[2.28,.58],[.55,.78],[-1.6,.82],[-2.25,.8],[-2.3,.48]],cabin:[[.7,.76],[-.12,1.12],[-1,1.14],[-1.72,.83]],roof:[[-.13,1.1],[-.98,1.12],[-.99,1.17],[-.14,1.15]]},
   muscle:{L:4.8,W:1.9,r:.36,wb:1.5,tw:.28,body:[[-2.4,.3],[2.35,.3],[2.43,.46],[2.4,.76],[.9,.84],[-1.9,.88],[-2.4,.84],[-2.45,.5]],cabin:[[.9,.83],[.1,1.28],[-1,1.3],[-1.85,.88]],roof:[[.08,1.26],[-.98,1.28],[-1,1.34],[.06,1.32]]},
   van:{L:5,W:2,r:.36,wb:1.6,body:[[-2.5,.3],[2.45,.3],[2.52,.5],[2.48,1.02],[1.62,1.22],[1.02,2.04],[-2.45,2.1],[-2.52,1.9]],cabin:[[1.66,1.25],[1.08,2.02],[.98,2.02],[1.52,1.25]]},
+  // Nu Apple's ages (nu-apple-society.js): the low two-tone coupe once it is invented, and the electric tram
+  coupe:{L:4.7,W:1.88,r:.35,wb:1.45,tw:.3,body:[[-2.35,.27],[2.3,.27],[2.42,.4],[2.36,.62],[.8,.74],[-1.75,.78],[-2.35,.74],[-2.4,.45]],cabin:[[.78,.72],[.05,1.08],[-1.05,1.1],[-1.7,.78]],roof:[[.03,1.06],[-1.03,1.08],[-1.05,1.13],[.01,1.11]]},
+  tram:{L:9.2,W:2.3,r:.4,wb:3.1,body:[[-4.6,.35],[4.6,.35],[4.65,.55],[4.65,1.3],[-4.65,1.3],[-4.65,.55]],cabin:[[4.6,1.3],[4.5,2.35],[-4.5,2.35],[-4.6,1.3]],roof:[[4.55,2.3],[4.4,2.72],[-4.4,2.72],[-4.55,2.3]]},
  };
  TYPES.taxi=TYPES.sedan;TYPES.cop=TYPES.sedan;
+ // what the shared city has found so far (empty without the game server)
+ let ageT=-9,ageNow={era:0,finds:new Set()};
+ function cityAge(){if(now-ageT<2&&now>=ageT)return ageNow;ageT=now;const f=window.nuAppleResidents?.ready?.()&&window.nuAppleResidents.city?.();ageNow={era:f?.era||0,finds:new Set(f?.finds||[])};return ageNow;}
  const geoCache={};
  function carGeometry(type){
   if(geoCache[type])return geoCache[type];const t=TYPES[type],W=t.W;
@@ -160,6 +166,8 @@ window.createCityLife=function(T,parent,o={}){
   if(type==='taxi')lights.push({g:cube,m:M4(0,1.52,-.35,.7,.18,.26),c:new T.Color(1,.8,.15)});
   if(type==='cop'){lights.push({g:cube,m:M4(-.3,1.5,-.35,.5,.12,.22),c:new T.Color(1,.08,.05)},{g:cube,m:M4(.3,1.5,-.35,.5,.12,.22),c:new T.Color(.1,.25,1)});for(const s of [-1,1])chrome.push({g:cube,m:M4(s*(W/2-.02),.6,.15,.04,.34,1.9)});}
   if(type==='vette')chrome.push({g:cube,m:M4(0,.4,half+.1,W*.6,.05,.05)});
+  if(type==='coupe')for(const s of [-1,1])chrome.push({g:cube,m:M4(s*(W/2-.01),.5,0,.04,.07,t.L-.8)});
+  if(type==='tram'){trim.push({g:cube,m:M4(0,2.95,-1.2,.1,.5,.1)},{g:cube,m:M4(0,3.2,-2.6,.05,.05,2.9)});lights.push({g:cube,m:M4(0,2.2,half+.02,1.2,.22,.05),c:new T.Color(1,.85,.5)});}
   const beams=[];{const cone=new T.PlaneGeometry(1.6,9);cone.rotateX(Math.PI/2);for(const s of [-1,1])beams.push({g:cone,m:new T.Matrix4().makeTranslation(s*.5,.12,half+4.6)});}
   return geoCache[type]={paint,glass,trim:mergeGeos(trim),lights:mergeGeos(lights),chrome:chrome.length?mergeGeos(chrome):null,beam:mergeGeos(beams)};
  }
@@ -186,13 +194,14 @@ window.createCityLife=function(T,parent,o={}){
  function makeCar(type,{color,hero=false}={}){
   const t=TYPES[type],geo=carGeometry(type),g=new T.Group();g.name='City car ('+type+')';
   const paint=new T.MeshStandardMaterial({color:color??pick(PALETTE),metalness:.55,roughness:.3});
+  if(type==='tram')paint.color.set(0x9c2b22);if(type==='coupe')paint.color.set(pick([0xf3e7d3,0x7fd1c7,0xe85d75,0xf2b134,0x5a7bd6]));
   if(type==='taxi')paint.color.set(0xf2c31b);if(type==='cop')paint.color.set(0x111216);if(hero){paint.color.set(0x050506);paint.roughness=.18;paint.metalness=.7;}
   const body=new T.Mesh(geo.paint,paint),glass=new T.Mesh(geo.glass,glassMat),trim=new T.Mesh(geo.trim,trimMat),lights=new T.Mesh(geo.lights,lightMat);
   const parts=[body,glass,trim,lights];if(geo.chrome)parts.push(new T.Mesh(geo.chrome,type==='cop'?(copChrome??=new T.MeshStandardMaterial({color:0xe8e8e8,roughness:.4})):chromeMat));
   const axles=[t.wb,-t.wb].map(z=>{const m=new T.Mesh(axleGeometry(t),hero?logoWheelMat:plainWheelMat);m.position.set(0,t.r,z);return m;});
   const beam=new T.Mesh(geo.beam,beamMat);beam.userData.noHit=true;beam.raycast=()=>{};beam.renderOrder=2;
   for(const m of [...parts,...axles]){m.castShadow=false;m.receiveShadow=true;g.add(m);}g.add(beam);
-  const car={id:++carIds,type,t,g,body,glass,paint,axles,beam,lamps:lights,lane:null,s:0,v:0,vmax:rand(9,12.5),mode:'drive',hp:type==='van'?140:100,x:0,z:0,y:0,yaw:0,pitch:0,off:0,offGoal:0,
+  const car={id:++carIds,type,t,g,body,glass,paint,axles,beam,lamps:lights,lane:null,s:0,v:0,vmax:rand(9,12.5),mode:'drive',hp:type==='tram'?220:type==='van'?140:100,x:0,z:0,y:0,yaw:0,pitch:0,off:0,offGoal:0,
    spin:0,wait:0,honk:-9,smokeT:0,fireT:0,burning:false,wreck:false,alarm:false,hero,next:null,inJunction:false,passed:false,age:0,cop:type==='cop'};
   if(kitReady)dressKit(car);
   g.traverse(m=>{if(m.isMesh)m.userData.cityCar=car;});
@@ -206,7 +215,7 @@ window.createCityLife=function(T,parent,o={}){
  // Real models replace the extruded stand-ins once they load (cars already on the road are re-dressed in place). The kit is
  // toy-proportioned, so it is stretched long and low (wheels counter-scaled to stay round). One shared texture: the paint is
  // the kit's second row of colour cells, so a small shader patch repaints that row per car and darkens the lot as it is shot.
- const KIT_FILES={sedan:['sedan','sedan','suv','hatchback-sports'],muscle:['hatchback-sports','sedan-sports'],vette:['sedan-sports'],van:['van','delivery','van','van','ambulance'],taxi:['taxi'],cop:['police']};
+ const KIT_FILES={sedan:['sedan','sedan','suv','hatchback-sports'],muscle:['hatchback-sports','sedan-sports'],vette:['sedan-sports'],coupe:['sedan-sports','hatchback-sports'],van:['van','delivery','van','van','ambulance'],taxi:['taxi'],cop:['police']};
  const KIT_TINT={sedan:1,suv:1,'hatchback-sports':1,'sedan-sports':1,van:1,delivery:1};
  const KX=1.25,KY=1.38,KZ=1.55;
  const kit={},kitInfo={};let kitReady=false;
@@ -241,6 +250,7 @@ window.createCityLife=function(T,parent,o={}){
   const W=bb.max.x-bb.min.x,H=bb.max.y-bb.min.y,zf=all.max.z,zb=all.min.z;
   return kitInfo[name]={L:zf-zb,W,H,zc:(zf+zb)/2,yb:bb.min.y,wb:fz*KZ,r:.3*KZ,van:/van|delivery|ambulance/.test(name)};}
  function dressKit(c){
+  if(c.type==='tram')return;// no kit tram: it keeps its own box body
   const name=c.kitName||(c.kitName=c.hero?'sedan-sports':pick(KIT_FILES[c.type]||KIT_FILES.sedan));if(!kit[name])return;
   const info=kitMeasure(name),old=c.t;
   for(const m of [...c.g.children])if(m!==c.beam&&m.name!=='Nu Apple driver')c.g.remove(m);
@@ -512,8 +522,11 @@ window.createCityLife=function(T,parent,o={}){
  function spawnCar(fill=false){
   const roam=fill||Math.random()<.3,L=pick(roam?roamLanes:spawnLanes),s0=roam?rand(4,L.len-8):0;sample(L,s0,tmp);if(cars.some(c=>Math.hypot(c.x-tmp.x,c.z-tmp.z)<14))return;
   const d=Math.hypot(tmp.x-viewer.x,tmp.z-viewer.z);if(d<35||(d<90&&seen(tmp.x,1,tmp.z,4)))return;
-  const type=pick(['sedan','sedan','sedan','taxi','muscle','van','sedan','muscle']);
-  const c=makeCar(type);c.lane=L;c.s=s0;c.v=rand(6,10);if(c.cop){c.vmax=17;c.mode='panic';c.panicT=999;c.siren=0;heat=Math.max(0,heat-3);}
+  const A=cityAge(),bag=['sedan','sedan','sedan','taxi','muscle','van','sedan','muscle'];if(A.finds.has('coupe'))bag.push('coupe','coupe','vette');
+  const tram=A.finds.has('tram')&&cars.filter(c=>c.type==='tram'&&!c.wreck).length<(mobile?1:2)&&Math.random()<.35;
+  if(tram&&cars.some(c=>Math.hypot(c.x-tmp.x,c.z-tmp.z)<22))return;
+  const type=tram?'tram':pick(bag);
+  const c=makeCar(type);if(tram)c.vmax=rand(7,8.5);c.lane=L;c.s=s0;c.v=rand(6,10);if(c.cop){c.vmax=17;c.mode='panic';c.panicT=999;c.siren=0;heat=Math.max(0,heat-3);}
   placeCar(c,0);
  }
  function chooseNext(c){const L=c.lane;if(!L.next.length)return null;return pick(L.next);}
@@ -1044,6 +1057,11 @@ window.createCityLife=function(T,parent,o={}){
   if(role==='dancer'){a.outfit='sleeveless';a.hairStyle=pick(['long','ponytail','curls']);a.age=rand(0,.3);}
   if(role==='preacher'){a.hairStyle='none';a.facialHair='none';a.outfit='longsleeve';a.shirtColor=darkest('shirtColor');a.age=rand(.35,.6);a.weight=rand(84,100);}
   if(role==='believer'){a.outfit=pick(['tee','longsleeve','resort']);a.shirtColor=lightest('shirtColor')??a.shirtColor;}
+  // residents dress for the city's age: plain and dark in the gaslight years, sharp once tailoring is found, loud in the bright nights
+  if(p.res!=null&&role!=='cop'&&role!=='preacher'){const A=cityAge();
+   if(A.era===0&&Math.random()<.6){a.outfit='longsleeve';a.shirtColor=darkest('shirtColor')??a.shirtColor;}
+   if(A.finds.has('tailoring')&&Math.random()<.55){a.outfit='longsleeve';a.shirtColor=Math.random()<.5?darkest('shirtColor')??a.shirtColor:lightest('shirtColor')??a.shirtColor;a.pantsColor=darkest('pantsColor')??a.pantsColor;if(!female&&Math.random()<.45)a.hairStyle='slick';if(Math.random()<.3)a.eyewear=pick(['aviators','wayfarers']);}
+   if(A.era>=4&&Math.random()<.35)a.outfit='resort';}
   if(role==='cop'){a.outfit='longsleeve';a.shirtColor=darkest('shirtColor');a.pantsColor=darkest('pantsColor');a.hairStyle=female?'bun':'crop';a.facialHair='none';a.eyewear=Math.random()<.3?'aviators':'none';}
   p.look.scale=a.height/175;// the hit capsule follows the body
   return a;

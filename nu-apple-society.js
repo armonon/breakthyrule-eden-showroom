@@ -125,7 +125,7 @@
   const spotOf=(x,z,road=false)=>{const i=grid.snap(x,z,road);return i<0?{x,z}:{x:grid.cx(i),z:grid.cz(i)};};
   for(const s of LM){s.front=spotOf(s.x,s.z+s.d/2+1.2);s.back=spotOf(s.x,s.z-s.d/2-1.2);s.homes=s.use==='order'?0:Math.max(4,Math.round(s.w*s.d/34));
    s.corners=[[1,1],[-1,1],[1,-1],[-1,-1]].map(([a,b])=>spotOf(s.x+a*(s.w/2+2),s.z+b*(s.d/2+2)));}
-  const lm=id=>LM.find(s=>s.id===id)||LM[0];
+  const lm=id=>LM.find(s=>s.id===id)||LM[0];const bn=b=>String(b.name).replace(/^The /,'');// "on the Hotel block", not "on the The Hotel block"
   const useOf=u=>LM.find(s=>s.use===u)||LM[0];
   const blockOf=(x,z)=>{let best=LM[0],bd=1e9;for(const s of LM){const d=dist(x,z,s.x,s.z);if(d<bd){bd=d;best=s;}}return best;};
   // the shop fronts, in the same bays nu-apple-life.js uses, chosen the same way for everybody
@@ -150,7 +150,8 @@
    const room=LM.filter(s=>s.homes+S.era*1.5>(counts.get(s.id)||0));return room.length?pick(room).id:null;}
   function makeResident({job=null,life=null,home,age}={}){
    const sex=rnd()<.5?'f':'m',traits=[];while(traits.length<2){const t=pick(TRAITS);if(!traits.includes(t)&&!APART.some(([a,b])=>(t===a&&traits.includes(b))||(t===b&&traits.includes(a))))traits.push(t);}
-   const r={id:S.next++,first:pick(FIRST[sex]),last:pick(LAST),sex,age:age??Math.round(between(19,74)),traits,job:job||'none',life,home:home===undefined?homeFor():home,work:null,
+   let first=pick(FIRST[sex]),last=pick(LAST);for(let k=0;k<12&&S.residents.some(o=>o.first===first&&o.last===last);k++){first=pick(FIRST[sex]);last=pick(LAST);}// nobody shares a whole name
+   const r={id:S.next++,first,last,sex,age:age??Math.round(between(19,74)),traits,job:job||'none',life,home:home===undefined?homeFor():home,work:null,
     shift:pick(['day','day','late','late','night']),look:Math.floor(rnd()*1e9),money:Math.round(between(20,140)),health:100,faith:has({traits},'devout')?40:10,fame:0,
     friends:{},mem:[],op:{},x:0,z:0,yaw:0,pose:P.stand,act:A.idle,inside:true,run:false,path:null,pi:0,goal:null,gang:null,vows:0,jail:0,hosp:0,brain:null,born:day()};
    return r;}
@@ -255,7 +256,7 @@
     step:(b,ctx,dt)=>{const r=R(b);if(!arrive(r,dt))return;r.pose=P.pray;r.yaw=0;b.satisfy('spirit',dt*ctx.hoursPerSecond*40);b.satisfy('social',dt*ctx.hoursPerSecond*8);}},
    {id:'alms',block:'work',score:b=>R(b).life==='monk'?1.3:-Infinity,
     start:b=>{const r=R(b);r.act=A.alms;return goTo(r,nearStreet(r,60));},
-    step:(b,ctx,dt)=>{const r=R(b);if(!arrive(r,dt))return;r.pose=P.beg;r.almsT=(r.almsT||0)+dt;if(r.almsT>30){r.almsT=0;const giver=S.residents.find(o=>!o.inside&&o!==r&&dist(o.x,o.z,r.x,r.z)<8&&o.money>20&&(has(o,'generous')||has(o,'devout')));if(giver){giver.money-=2;feedPoor(2);remember(giver,`gave alms to Brother/Sister ${r.first}`,2);}goTo(r,nearStreet(r,30));}}},
+    step:(b,ctx,dt)=>{const r=R(b);if(!arrive(r,dt))return;r.pose=P.beg;r.almsT=(r.almsT||0)+dt;if(r.almsT>30){r.almsT=0;const giver=S.residents.find(o=>!o.inside&&o!==r&&dist(o.x,o.z,r.x,r.z)<8&&o.money>20&&(has(o,'generous')||has(o,'devout')));if(giver){giver.money-=2;feedPoor(2);remember(giver,`gave alms to ${r.sex==='f'?'Sister':'Brother'} ${r.first}`,2);}goTo(r,nearStreet(r,30));}}},
    {id:'perform',block:['work','free'],score:(b,ctx)=>{const r=R(b),h=ctx.hour;return r.life==='magician'&&(h>=17||h<1)?1.4:-Infinity;},
     start:b=>{const r=R(b);r.act=A.perform;return goTo(r,pitches[(r.id+2)%pitches.length]);},
     step:(b,ctx,dt)=>{const r=R(b);if(!arrive(r,dt))return;r.pose=P.trick;const s=show(r,'trick',r.x,r.z,ctx);if(!s.trick||(r.trickT=(r.trickT||0)+dt)>40){r.trickT=0;s.fake=has(r,'proud')||(r.fame>40&&rnd()<.4)?rnd()<.6:rnd()<.15;s.trick=pick(s.fake?TRICKS.fake:TRICKS.real);}},
@@ -395,11 +396,11 @@
    for(const s of S.shops){if(!s.open)continue;s.paid=0;const keeper=byId.get(s.owner);
     if(s.till<0||(!keeper||keeper.jail>HOUR*8)){close(s);continue;}
     if(keeper){keeper.money+=s.till*.5;s.till*=.4;}}
-   for(const s of S.shops)if(s.fitting&&d>=s.fitting){s.fitting=0;s.open=true;s.since=d;const k=byId.get(s.owner);note(`${BIZ[s.biz].name} opened on the ${lm(s.lm).name} block${k?', kept by '+nameOf(k):''}.`,'business');S.stats.opened++;}
+   for(const s of S.shops)if(s.fitting&&d>=s.fitting){s.fitting=0;s.open=true;s.since=d;const k=byId.get(s.owner);note(`${BIZ[s.biz].name} opened on the ${bn(lm(s.lm))} block${k?', kept by '+nameOf(k):''}.`,'business');S.stats.opened++;}
    const free=S.shops.filter(s=>!s.open&&!s.fitting);
    if(free.length&&S.shops.filter(s=>s.open).length<6+S.era*3+5){const b=S.residents.filter(r=>r.money>150&&!r.life&&r.age<70&&r.job!=='cop'&&(has(r,'diligent')||has(r,'proud')||has(r,'curious'))).sort((a,b)=>b.money-a.money)[0];
     if(b){const s=pick(free);const kinds=BIZ.map((z,i)=>i).filter(i=>!BIZ[i].find||S.finds.includes(BIZ[i].find)).filter(i=>!S.shops.some(x=>(x.open||x.fitting)&&x.biz===i));const newer=kinds.filter(i=>BIZ[i].find);
-     s.biz=newer.length&&rnd()<.6?pick(newer):kinds.length?pick(kinds):s.biz;s.owner=b.id;s.fitting=d+1;s.till=20;b.money-=120;b.job='shopkeeper';b.work=S.shops.indexOf(s);remember(b,`put my savings into ${BIZ[s.biz].name}`,6);note(`Builders are fitting out a new ${BIZ[s.biz].name} on the ${lm(s.lm).name} block.`,'business');}}
+     s.biz=newer.length&&rnd()<.6?pick(newer):kinds.length?pick(kinds):s.biz;s.owner=b.id;s.fitting=d+1;s.till=20;b.money-=120;b.job='shopkeeper';b.work=S.shops.indexOf(s);remember(b,`put my savings into ${BIZ[s.biz].name}`,6);note(`Builders are fitting out a new ${BIZ[s.biz].name} on the ${bn(lm(s.lm))} block.`,'business');}}
    // discoveries make ages
    for(const f of FINDS)if(!S.finds.includes(f.id)&&S.know>=f.know){S.finds.push(f.id);const inv=S.residents.filter(r=>r.job==='inventor').sort((a,b)=>b.fame-a.fame)[0];if(inv){inv.fame=clamp(inv.fame+15);remember(inv,`worked out ${f.name.toLowerCase()}`,8);}
     note(`${f.name}! ${inv?nameOf(inv)+' worked it out. ':''}${f.text}`,'discovery');const era=ERAS.reduce((e,x,i)=>S.finds.length>=x.at?i:e,0);if(era>S.era){S.era=era;note(`Nu Apple enters the age of ${ERAS[era].name}.`,'age');}}
@@ -409,7 +410,7 @@
    // the order keeps its vows: what a monk is given goes to the poor
    for(const m of monks())if(m.money>5){feedPoor(m.money-5);m.money=5;}
   }
-  function close(s){s.open=false;const k=byId.get(s.owner);note(`${BIZ[s.biz].name} on the ${lm(s.lm).name} block has closed.`,'business');S.stats.closed++;if(k){remember(k,`had to close ${BIZ[s.biz].name}`,-7);k.job='none';k.work=null;}s.owner=null;s.till=0;}
+  function close(s){s.open=false;const k=byId.get(s.owner);note(`${BIZ[s.biz].name} on the ${bn(lm(s.lm))} block has closed.`,'business');S.stats.closed++;if(k){remember(k,`had to close ${BIZ[s.biz].name}`,-7);k.job='none';k.work=null;}s.owner=null;s.till=0;}
   function fall(g,why){g.life=g.was&&g.was!=='demigod'?g.was:null;S.demigod=null;g.fame=clamp(g.fame-25);remember(g,'stopped being taken for a demigod',-6);note(`${nameOf(g)} ${why}; nobody calls ${g.sex==='f'?'her':'him'} a demigod now.`,'life');}
   const PLANS={police:'more police on the streets',shelter:'a roof for everyone who sleeps out',lights:'brighter streets and new shops'};
   function callElection(){const c=S.residents.filter(r=>r.age>=30&&!r.jail&&!['monk','homeless','pickpocket','carthief'].includes(r.life)&&!r.gang).map(r=>[r,Object.values(r.friends).filter(v=>v>20).length*3+r.fame+Math.min(30,r.money/10)]).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([r])=>r);
@@ -439,17 +440,17 @@
    const R_=kind==='gunfire'||kind==='blast'?40:28,w=WEIGHT[kind],blk=blockOf(x,z),seen=[];
    for(const r of S.residents){if(r.inside||r.jail||r.hosp)continue;const d=dist(r.x,r.z,x,z);if(d>R_)continue;seen.push(r);
     const k=(1-d/R_*.5)*(has(r,'kind')&&w>0?1.3:1)*(has(r,'stern')&&w<0?1.3:1);r.op[pid]=clamp((r.op[pid]||0)+w*k,-100,100);
-    remember(r,`${SAW[kind](who)} on the ${blk.name} block`,Math.sign(w)*Math.min(9,Math.abs(w)/6),'p:'+pid);
+    remember(r,`${SAW[kind](who)} on the ${bn(blk)} block`,Math.sign(w)*Math.min(9,Math.abs(w)/6),'p:'+pid);
     if(w<0&&d<20&&r.job!=='cop'&&kind!=='kindness')r.brain.react('flee',{for:12,power:1,x,z});
     // cops near enough come running; others call it in
     if(w<0&&r.job==='cop'&&d<30){S.alerts.push({x,z,t:S.t,pid});S.wanted[pid]=Math.min(5,(S.wanted[pid]||0)+.6);}
     else if(w<0&&rnd()<(has(r,'timid')?.2:.4)+(has(r,'brave')||has(r,'stern')?.2:0)){S.wanted[pid]=Math.min(5,(S.wanted[pid]||0)+.35);S.alerts.push({x,z,t:S.t,pid});}}
    const v=victim!=null&&byId.get(+victim);
    if(v){if(kind==='kindness'){v.money+=5;v.brain.satisfy('hunger',10);v.op[pid]=clamp((v.op[pid]||0)+45,-100,100);remember(v,`${who} gave me five dollars`,6,'p:'+pid);}
-    else if(kind==='hurt'||kind==='kill'||kind==='runover'){v.op[pid]=-100;hurt(v,`was ${kind==='runover'?'run down':kind==='kill'?'shot and left for dead':'hurt'} by ${who} on the ${blk.name} block`,'p:'+pid);
+    else if(kind==='hurt'||kind==='kill'||kind==='runover'){v.op[pid]=-100;hurt(v,`was ${kind==='runover'?'run down':kind==='kill'?'shot and left for dead':'hurt'} by ${who} on the ${bn(blk)} block`,'p:'+pid);
      for(const [fid,b] of Object.entries(v.friends))if(b>30){const f=byId.get(+fid);if(f){f.op[pid]=clamp((f.op[pid]||0)-30,-100,100);remember(f,`${who} put my friend ${v.first} in the clinic`,-7,'p:'+pid);}}}
     else if(kind==='carjack'){v.op[pid]=-90;remember(v,`${who} dragged me out of my own car`,-9,'p:'+pid);}}
-   if(Math.abs(w)>=30&&seen.length)note(`${cap(who)} ${({carjack:'stole a car from its driver',hurt:'attacked someone',kill:'shot someone',runover:'ran someone down',blast:'set off an explosion',kindness:'helped someone out'})[kind]} on the ${blk.name} block; ${seen.length} saw it.`,w>0?'kindness':'crime');
+   if(Math.abs(w)>=30&&seen.length)note(`${cap(who)} ${({carjack:'stole a car from its driver',hurt:'attacked someone',kill:'shot someone',runover:'ran someone down',blast:'set off an explosion',kindness:'helped someone out'})[kind]} on the ${bn(blk)} block; ${seen.length} saw it.`,w>0?'kindness':'crime');
    const ids=Object.keys(S.players);if(ids.length>600){ids.sort((a,b)=>(S.players[a].lastT||0)-(S.players[b].lastT||0));for(const id of ids.slice(0,100)){delete S.players[id];delete S.wanted[id];for(const r of S.residents)delete r.op[id];}}
    return {ok:true,witnesses:seen.length,wanted:+(S.wanted[pid]||0).toFixed(2)};}
   function view(pid){pid=String(pid||'');const P_=S.players[pid];if(!P_)return null;

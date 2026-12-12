@@ -1,7 +1,7 @@
 // Nu Apple's residents in a real browser, against a running eden-server (which lives the city):
 //   node tools/city/browser-check.mjs http://127.0.0.1:8889 <folder for pictures> [--mobile]
 // The named people stand in for the random crowd near and far, one tap shows who someone is, the same people stand in the
-// same places for every player (as the server sends them), and the frame stays light.
+// same places for every player (as the server sends them), the shop fronts and traffic follow the city's age, and the frame stays light.
 import assert from 'node:assert/strict';import fs from 'node:fs';
 import {openPage,sleep} from '../agent/headless-chrome.mjs';
 const [base,out]=process.argv.slice(2),mobile=process.argv.includes('--mobile'),tag=mobile?'phone-':'desktop-',S='breakThyRuleShowroom';fs.mkdirSync(out,{recursive:true});
@@ -47,6 +47,17 @@ try{
  // another player sees the same person in the same place: what the server sends anyone, against what this page draws
  {const j=await (await fetch(base+'/api/nu-apple/world?full=-1&me=secondplayer1')).json();const q=j.frame.p.find(r=>r[0]===who.id);const A=await ev(`nuAppleResidents.at(${who.id})`);
   const d=q&&A?Math.hypot(q[1]-A.x,q[2]-A.z):null;console.log('the same person for another player, apart by',d?.toFixed(2),'m (this page draws ~0.75 s behind)');assert.ok(d!=null&&d<3,'same place for both players');}
+ // stage 3: the shop fronts are the city's shops (names, open or boarded), and the age shows in the street
+ {await wait('nuAppleLife.inspect().fromCity','the shop fronts follow the city',120);
+  const st=await ev(`(()=>{const f=nuAppleResidents.city(),L=nuAppleLife.inspect().shopFronts;let same=0;for(const d of L){const s=f.shops.find(s=>Math.abs(s.x-d.x)<.2&&Math.abs(s.z-d.z)<.2);if(s&&(s.open||s.fitting?s.name===d.name:d.name==='CLOSED'))same++;}
+   return {era:f.eraName,finds:f.finds,drawn:L.length,same,open:L.filter(d=>d.name!=='CLOSED').map(d=>d.name),cityOpen:f.shops.filter(s=>s.open).length}})()`);
+  console.log('shops:',JSON.stringify(st));assert.ok(st.drawn>0&&st.same===st.drawn,'every shop front drawn is the city shop in that bay');
+  const shop=await ev(`(()=>{const f=nuAppleResidents.city(),L=f.shops.filter(s=>s.open);return L.find(s=>s.biz>=16)||L[0]})()`);
+  if(shop){const yaw=Math.PI;await ev(`nuAppleResidents.hide()`);await ev(`${S}.teleport(${shop.x+shop.side*3.2},${shop.z+9},${yaw})`);/* the camera here keeps looking north (-z) whatever yaw it is given: stand south of the shop */await sleep(1500);await p.shot(out+'/'+tag+'4-shop.jpg');console.log('looked at',shop.name,'from',JSON.stringify(await ev('nuAppleResidents.camera()')),'shop at',shop.x,shop.z);}
+  const ty=()=>ev(`${S}.garden().city.debug.cars.map(c=>c.type)`);let types=await ty();
+  if(st.finds.includes('tram')){for(let i=0;i<90&&!types.includes('tram');i++){await sleep(1000);types=await ty();}console.log('traffic:',types.join(','));assert.ok(types.includes('tram'),'trams run once the tram is found');
+   const tr=await ev(`(()=>{const c=${S}.garden().city.debug.cars.find(c=>c.type==='tram');return c&&{x:c.x,z:c.z,yaw:c.yaw}})()`);if(tr){await ev(`${S}.teleport(${tr.x+2.5},${tr.z+16},Math.PI)`);await sleep(900);if(await ev(`${S}.worlds().world()==='beyond'`))await p.shot(out+'/'+tag+'5-tram.jpg');else{console.log('(the tram picture spot was outside the district)');nudge=()=>ev(`${S}.worlds().world()==='beyond'||${S}.teleport(11.7,-29)`).catch(()=>{});await ev(`${S}.teleport(11.7,-29)`);await wait(`${S}.worlds().world()==='beyond'&&!${S}.worlds().loading()`,'back in the district');nudge=null;}}}
+  else console.log('traffic:',types.join(','),'(no tram yet in this age)');}
  // frame time with the city on
  await ev(`${S}.garden().city&&0`);await sleep(1000);
  const f=await ev(`new Promise(r=>{const t=[];let l=performance.now();(function k(){const n=performance.now();t.push(n-l);l=n;if(t.length<120)requestAnimationFrame(k);else{t.sort((a,b)=>a-b);r({median:+t[60].toFixed(1),p95:+t[114].toFixed(1)});}})();})`);console.log('frame ms',JSON.stringify(f));
