@@ -65,10 +65,14 @@ function moveStep(dt,tick=null){
  if(h.parkour()?.active()){if(h.parkourOn())h.parkour().update(dt,tick);else h.parkour().reset();return;}
  if(updateVault(dt))return;
  if((h.expedition&&!h.expedition.canMove())||(h.battle&&!h.battle.canMove())||(h.fists&&!h.fists.canMove())||h.playerBody?.downed()){walkVelocity.set(0,0,0);return;}
- const z=Number(keys.has('w')||keys.has('arrowup'))-Number(keys.has('s')||keys.has('arrowdown')),x=Number(keys.has('d')||keys.has('arrowright'))-Number(keys.has('a')||keys.has('arrowleft'));
+ let z=Number(keys.has('w')||keys.has('arrowup'))-Number(keys.has('s')||keys.has('arrowdown')),x=Number(keys.has('d')||keys.has('arrowright'))-Number(keys.has('a')||keys.has('arrowleft')),pace=1;
+ // An analog stick (browser only, gamepad-input.js; the server never passes one): its exact direction, and how far it
+ // is pushed sets the pace, from a slow walk at a light touch up to the full jog or run.
+ {const an=h.analog?.();if(an&&Number.isFinite(an.x)&&Number.isFinite(an.z)){const m=Math.min(1,Math.hypot(an.x,an.z));if(m>.18){z=an.z/m;x=an.x/m;pace=m>.86?1:.32+.68*(m-.18)/.68;}}}
  const forward=targetAim.clone().sub(targetPosition);forward.y=0;forward.normalize();const right=new T.Vector3().crossVectors(forward,new T.Vector3(0,1,0));
  const crouched=crouchAmount>.5&&!slide;
- const wish=forward.multiplyScalar(z).add(right.multiplyScalar(x));if(wish.lengthSq())wish.normalize().multiplyScalar((crouched?motion.speed(false)*.45:motion.speed(keys.has('shift'))*(keys.has('shift')?1+MOM.speed*momentum:1))*(1-.13*(h.combat?.weight?.()||0))*(1-.38*(h.combat?.ads?.()||0))*(proneT>0?.35:1));
+ const wish=forward.multiplyScalar(z).add(right.multiplyScalar(x));if(wish.lengthSq())wish.normalize().multiplyScalar((crouched?motion.speed(false)*.45:motion.speed(keys.has('shift'))*(keys.has('shift')?1+MOM.speed*momentum:1))*(1-.13*(h.combat?.weight?.()||0))*(1-.38*(h.combat?.ads?.()||0))*(proneT>0?.35:1)*pace);
+ {const b=!motion.inspect().airborne&&wish.lengthSq()?h.pk()?.beamPull?.(targetPosition.x,targetPosition.z,targetPosition.y-1.75,wish.x,wish.z):null;if(b){wish.x=b.x;wish.z=b.z;}}// keep to the middle of a walkway
  if(slide){
   // A slide keeps its own heading (steerable a little) and bleeds speed from a sprint burst down to a crawl.
   slide.t+=dt;const k=slide.t/slide.dur;
@@ -142,7 +146,7 @@ function tryStep(step){
   // Ascend a walkable step before crossing it, with clearance above both ends.
   const start=feetPoint(),raised={...start,y:Math.max(feet,floor)},end={x:next.x,y:raised.y,z:next.z};
   if(!fits(end)||sweep(start,raised)<1||sweep(raised,end)<1)return null;
-  if(!m.airborne&&floor<feet-.4){if(crouchHeld&&!slide&&P.dropToHang(targetPosition,next,feet))return null;motion.set(feet-floor,0);airPeak=feet;coyote=COYOTE;}
+  if(!m.airborne&&floor<feet-.4){if(crouchHeld&&(!slide||slide.kind==='slide'&&!slide.belly)&&P.dropToHang(targetPosition,next,feet)){slide=null;return null;}/* parkour down: a slide off an edge catches it too */motion.set(feet-floor,0);airPeak=feet;coyote=COYOTE;}
   else if(m.airborne)motion.set(Math.max(0,feet-floor),m.velocity);
   next.y=1.75+floor+motion.inspect().height;return next;
  }
@@ -288,7 +292,7 @@ function updateJump(dt){
   const fell=airPeak-(targetPosition.y-1.75),res=Pk?.land(fell);airPeak=targetPosition.y-1.75;
   // Into a leaf cart: whatever the height, a soft landing (a dip, leaves up) and back on your feet.
   if(res?.kind==='soft'){dive=null;proneT=.3;h.kick(5);sway.bump(.8,0);const feet=targetPosition.clone();feet.y-=1.2;puff(feet,16,1.3);airTime=0;wasAirborne=false;requestDraw();return;}
-  if(res?.kind==='roll'){proneT=0;rollTime=0;h.kick(4);momentum=Math.min(1,momentum+.05);/* a clean roll keeps the run going */{const feet=targetPosition.clone();feet.y-=1.72;puff(feet,8,.8);}}else if(res?.kind==='hard'){proneT=res.stun;momentum=0;h.playerBody?.anim?.('jumpLand',{fade:.06,speed:1.6});sway.bump(1.1,walkVelocity.x>=0?1:-1);{const feet=targetPosition.clone();feet.y-=1.72;puff(feet,9,.9);}}
+  if(res?.kind==='roll'){proneT=0;rollTime=0;h.kick(4);momentum=Math.min(1,momentum+.05);/* a clean roll keeps the run going */{const feet=targetPosition.clone();feet.y-=1.72;puff(feet,8,.8);}}else if(res?.kind==='stumble'){momentum*=.5;h.playerBody?.anim?.('jumpLand',{fade:.06,speed:1.2});{const feet=targetPosition.clone();feet.y-=1.72;puff(feet,6,.7);}}else if(res?.kind==='hard'){proneT=res.stun;momentum=0;h.playerBody?.anim?.('jumpLand',{fade:.06,speed:1.6});sway.bump(1.1,walkVelocity.x>=0?1:-1);{const feet=targetPosition.clone();feet.y-=1.72;puff(feet,9,.9);}}
   // A long drop that was neither rolled nor hard still lands with weight: a jolt through the view.
   else if(fell>2.2)sway.bump(Math.min(.8,fell*.18),0);footsteps?.land(surfaceAt(targetPosition),Math.min(1,airTime/.7));if(airTime>.45){const feet=targetPosition.clone();feet.y-=1.72;puff(feet,5,.7);}airTime=0;
   if(dive)landDive();

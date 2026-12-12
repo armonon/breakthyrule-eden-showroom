@@ -32,6 +32,29 @@ const list = {
   'Out of a sprint you skid to a stop over about a body length': `const s=spot();at({...s,ax:s.x+(s.x-s.ax),az:s.z+(s.z-s.az)});for(let i=0;i<60;i++)S.sim(1,1/60,['w','shift']);const v=()=>Math.hypot(S._player().walkVelocity.x,S._player().walkVelocity.z),top=v(),p0=S.sim(0,1/60,[]).pos;let n=0;while(v()>.05&&n<120){S.sim(1,1/60,[]);n++;}const p1=S.sim(0,1/60,[]).pos,d=Math.hypot(p1[0]-p0[0],p1[2]-p0[2]);return {ok:top>5.5&&d>.9&&d<2.4&&n/60>.3&&n/60<.9,top:+top.toFixed(2),distance:+d.toFixed(2),seconds:+(n/60).toFixed(2)};`,
   'A zip line: reach up from the roof, ride it down, drop off at the far end': `const P=S.parkour(),g=parkourGrips.grips.find(g=>g.type==='zip'&&g.a[0]>60&&g.a[1]<20);settle();const ux=g.b[0]-g.a[0],uz=g.b[2]-g.a[2],L=Math.hypot(ux,uz);S.dropAt(g.a[0]+ux/L*.3-uz/L*.45,g.a[2]+uz/L*.3+ux/L*.45,0,g.b[0],g.b[2]);S.sim(20,1/60,[]);S.sim(2,1/60,[],true);const grabbed=P.inspect().state;let r,top=0;for(let i=0;i<900&&P.inspect().state==='zip';i++){r=S.sim(1,1/60,[]);}for(let i=0;i<120;i++)r=S.sim(1,1/60,[]);const miss=Math.hypot(r.pos[0]-g.b[0],r.pos[2]-g.b[2]);return {ok:grabbed==='zip'&&miss<4&&Math.abs(r.feet-(g.b[1]-1.9))<1,grabbed,miss:+miss.toFixed(2),feet:r.feet};`,
   'A timber walkway carries you from roof to roof': `const P=S.parkour(),w=parkourGrips.walks[1],[ax,ay,az,bx,by,bz]=w,L=Math.hypot(bx-ax,bz-az),ux=(bx-ax)/L,uz=(bz-az)/L;settle();S.dropAt(ax-ux*1.2,az-uz*1.2,0,bx,bz);S.sim(20,1/60,[]);let r,low=99;for(let i=0;i<600;i++){r=S.sim(1,1/60,['w']);low=Math.min(low,r.feet);if(Math.hypot(r.pos[0]-bx,r.pos[2]-bz)<.7)break;}return {ok:Math.hypot(r.pos[0]-bx,r.pos[2]-bz)<.8&&low>Math.min(ay,by)-.3,end:r.pos,low};`,
+  // Jump assist, parkour down, narrow footing, a controller's analog pace.
+  'A running jump aimed a little off a narrow roof across a gap is brought onto it': `const P=S.parkour(),D=S.garden().district;settle();
+    // Two roofs high over the street: a wide one to run on and, 3.5 m across, a narrow one 2 m wide. The run is aimed so
+    // that a straight jump would pass beside the narrow roof.
+    const T=24,A={minX:5,maxX:15,minZ:-47,maxZ:-37,top:T,bottom:T-.5},B={minX:18.5,maxX:28.5,minZ:-41,maxZ:-39,top:T,bottom:T-.5};D.surfaces.push(A,B);
+    try{const a=.25,sx=7,sz=-44.5;S.dropAt(sx,sz,0,sx+Math.cos(a)*10,sz+Math.sin(a)*10);S.sim(10,1/60,[]);const before=P.inspect().stats.assists||0;
+     let r,up=false,first=null;for(let i=0;i<240&&first===null;i++){r=S.sim(1,1/60,['w','shift']);const busy=m().airborne||!!P.inspect().state;if(busy)up=true;else if(up)first=r.feet;}
+     return {ok:first!==null&&Math.abs(first-T)<.1&&r.pos[0]>18.4,first,end:r.pos,assists:(P.inspect().stats.assists||0)-before};}
+    finally{D.surfaces.splice(D.surfaces.indexOf(A),2);S.sim(1,1/60,[]);}`,
+  'Parkour down: C over the edge catches it, S climbs down, and you drop the last bit': `const P=S.parkour();settle();const was=P.inspect().stats,hard=was.hard,desc=was.descents||0;let e=null;for(const [x,z,w,d,h=99] of S.garden().district.walls){if(h<6||h>16||Math.max(w,d)<6)continue;for(const [nx,nz] of [[1,0],[-1,0],[0,1],[0,-1]]){const hw=nx?w/2:d/2;
+      const ix=x+nx*(hw-2.5),iz=z+nz*(hw-2.5),ox=x+nx*(hw+1),oz=z+nz*(hw+1);if(Math.abs(P.floorAt(ix,iz,h+.3)-h)>.05||Math.abs(P.floorAt(x+nx*(hw-.3),z+nz*(hw-.3),h+.3)-h)>.05||P.floorAt(ox,oz,h+.3)>.6||P.floorAt(x+nx*(hw+.3),z+nz*(hw+.3),h+.3)>.6||ox<-74||ox>94||oz<-108||oz>-25)continue;
+      let clear=true;for(let k=.5;k<=3;k+=.5)if(P.solid(x+nx*(hw+k),z+nz*(hw+k),.1,1.8,.3))clear=false;if(clear){e={ix,iz,nx,nz,h};break;}}if(e)break;}
+    if(!e)return {ok:false,note:'no edge found'};S.dropAt(e.ix,e.iz,0,e.ix+e.nx*10,e.iz+e.nz*10);S.sim(10,1/60,[]);
+    pressC(true);let hung=false;for(let i=0;i<300&&!hung;i++){S.sim(1,1/60,['w']);hung=P.inspect().state==='hang';}pressC(false);S.sim(20,1/60,[]);
+    let r;for(let i=0;i<600;i++){r=S.sim(1,1/60,['s','shift']);if(!P.inspect().state&&!m().airborne&&r.feet<1)break;}S.sim(30,1/60,[]);r=S.sim(0,1/60,[]);
+    const st=P.inspect().stats;return {ok:hung&&r.feet<1&&st.descents>desc&&st.hard===hard,edge:e,hung,feet:r.feet,descents:st.descents,hard:st.hard-hard};`,
+  'Walking a plank aimed a little off its line still keeps you on it': `const w=parkourGrips.walks[1],[ax,ay,az,bx,by,bz]=w,L=Math.hypot(bx-ax,bz-az),ux=(bx-ax)/L,uz=(bz-az)/L,a=.3,vx=ux*Math.cos(a)-uz*Math.sin(a),vz=uz*Math.cos(a)+ux*Math.sin(a);settle();
+    S.dropAt(ax-ux*1.2,az-uz*1.2,0,ax-ux*1.2+vx*20,az-uz*1.2+vz*20);S.sim(20,1/60,[]);let r,low=99;for(let i=0;i<500;i++){r=S.sim(1,1/60,['w']);low=Math.min(low,r.feet);if(Math.hypot(r.pos[0]-bx,r.pos[2]-bz)<.8)break;}
+    return {ok:Math.hypot(r.pos[0]-bx,r.pos[2]-bz)<.9&&low>Math.min(ay,by)-.3,end:r.pos,low};`,
+  'On a plank the footing reads as narrow; on a roof it does not': `const P=S.parkour(),w=parkourGrips.walks[1];const mx=(w[0]+w[3])/2,mz=(w[2]+w[5])/2,my=P.floorAt(mx,mz,(w[1]+w[4])/2+.5);return {ok:P.narrow(mx,mz,my)&&P.board(mx,mz,my)&&!P.narrow(-21.6,-65.5,11.45),plank:my};`,
+  'A controller stick pushed a little walks slowly, pushed all the way runs': `const s=spot();const dx=Math.sign(s.x-s.ax),dz=Math.sign(s.z-s.az);const v=()=>Math.hypot(S._player().walkVelocity.x,S._player().walkVelocity.z);
+    settle();S.teleport(s.x+dx*14,s.z+dz*14,Math.atan2(-dx,dz));window.edenPad={analog:()=>({x:0,z:.35})};for(let i=0;i<40;i++)S.sim(1,1/60,['w']);const slow=v();
+    window.edenPad={analog:()=>({x:0,z:1})};for(let i=0;i<40;i++)S.sim(1,1/60,['w']);const full=v();window.edenPad=null;return {ok:slow>.6&&slow<2.2&&full>3,slow:+slow.toFixed(2),full:+full.toFixed(2)};`,
 };
 export async function checks(evaluate) {
   let failed = 0;

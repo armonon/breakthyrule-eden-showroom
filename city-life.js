@@ -604,10 +604,17 @@ window.createCityLife=function(T,parent,o={}){
  function local(m,x,y,z,rx=0,ry=0,rz=0,s=1){e.set(rx,ry,rz,'YXZ');q.setFromEuler(e);v3.set(x,y,z);sc.set(s,s,s);return m.compose(v3,q,sc);}
  function put(k,idx,m){meshes[k].setMatrixAt(idx,m);}
  const ring=Array.from({length:40},()=>new T.Matrix4());let ringAt=0;const NM=()=>ring[ringAt++%40];
+ // Shouldering through a crowd: brush past someone at a jog and they stagger aside with a grunt and you lose a little
+ // pace; hit them at a full sprint and they go down (and get up and leave), and it costs you more of your run.
+ function shoulder(a,nx,nz){const sp=host().speed?.()||0;if(sp<2.2||a.fly||a.mode==='arrest'||a.mode==='down'||now-(a.shoved||-9)<1.2)return;a.shoved=now;
+  const hard=sp>5.2;sfx(a.look?.female?'grunt-effort-f':'grunt-effort-m',new T.Vector3(a.x,1.5,a.z),.4);sfx('cloth-move',new T.Vector3(a.x,1.2,a.z),.5);
+  if(hard){a.pitch=a.pitch||0;a.fly={vx:nx*3.4,vz:nz*3.4,vy:2.2,spin:rand(-2,2),tumble:rand(4,6)*(Math.random()<.5?-1:1),getUp:true};a.fear=Math.min(1,(a.fear||0)+.5);}
+  else if(!a.dodge)a.dodge={x:nx,z:nz,t:.4,calm:true};
+  host().shoulder?.(hard,nx,nz);}
  function separate(){// keep people from walking through each other or you
   for(let i=0;i<people.length;i++){const a=people[i];if(!a.alive||a.fly)continue;
    if(!nav?.ready)for(let j=i+1;j<people.length;j++){const b=people[j];if(!b.alive||b.fly)continue;const dx=b.x-a.x,dz=b.z-a.z,d2=dx*dx+dz*dz;if(d2<.36&&d2>1e-6){const d=Math.sqrt(d2),k=(.6-d)*.5/d;const am=a.mode==='protest'?0:1,bm=b.mode==='protest'?0:1;if(!am&&!bm)continue;a.x-=dx*k*am;a.z-=dz*k*am;b.x+=dx*k*bm;b.z+=dz*k*bm;}}
-   if(car)continue;const dx=a.x-you.x,dz=a.z-you.z,d2=dx*dx+dz*dz;if(d2<.5&&d2>1e-6&&viewer.y<a.y+2.4){const d=Math.sqrt(d2),k=(.71-d)/d;if(a.mode!=='protest'||d<.45){a.x+=dx*k;a.z+=dz*k;}a.bumped=now;}}
+   if(car)continue;const dx=a.x-you.x,dz=a.z-you.z,d2=dx*dx+dz*dz;if(d2<.5&&d2>1e-6&&viewer.y<a.y+2.4){const d=Math.sqrt(d2),k=(.71-d)/d;if(a.mode!=='protest'||d<.45){a.x+=dx*k;a.z+=dz*k;}a.bumped=now;shoulder(a,dx/d,dz/d);}}
  }
  function stepPerson(p,dt){
   // flying from a car or a blast: arc, tumble, land
@@ -1188,7 +1195,7 @@ window.createCityLife=function(T,parent,o={}){
   if(car&&host().dead?.())exitCar();// down in the match: the car rolls on without you
   const dt=last==null?0:Math.min(.05,Math.max(0,time-last));last=time;now=time;
   const cam=camera||cameraOf();if(cam){viewer.x=cam.position.x;viewer.z=cam.position.z;viewer.y=cam.position.y-1.75;cam.updateMatrixWorld();projM.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);frustum.setFromProjectionMatrix(projM);}
-  if(car){you.x=car.x;you.z=car.z;}else{you.x=viewer.x;you.z=viewer.z;}
+  if(car){you.x=car.x;you.z=car.z;}else{const pl=host().player?.();you.x=pl?pl.x:viewer.x;you.z=pl?pl.z:viewer.z;}
   carSolids.clear();for(const c of cars)if(c.solid)carSolids.add(c.solid);
   if(gridReady)nav?.step();
   if(!gridReady){gridStep(mobile?6:12);if(gridReady&&!built){built=true;stageProtest();stageParking();for(let k=0;k<PED_MAX*.7;k++)spawnWalker(false);for(let k=0;k<CAR_MAX*3&&cars.filter(c=>c.lane&&!c.wreck).length<CAR_MAX;k++)spawnCar(true);}}
@@ -1257,6 +1264,7 @@ window.createCityLife=function(T,parent,o={}){
  }
 
  return {root,update,shotHook,onImpact,onExplosion,panic,
+  _people:()=>people,// for checks (tools/movement)
   driving:()=>!!car&&root.visible,
   toggleDrive(at){if(!root.visible||!enabled())return null;if(car)return exitCar();const c=nearestCar(at.x,at.z);if(!c)return null;enterCar(c);return {enter:true};},
   canEnter:at=>!car&&root.visible&&!!nearestCar(at.x,at.z),
