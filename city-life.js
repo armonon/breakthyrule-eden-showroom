@@ -721,9 +721,9 @@ window.createCityLife=function(T,parent,o={}){
  const RES_NEAR=mobile?22:35,resOf=new Map();
  const RES_CLIP={talk:'idleTalk',work:'interact',sit:'sitIdle',sleep:'sitIdle',pray:'crouchIdle',cheer:'cheer',preach:'talk',trick:'interact',beg:'sitIdle',sweep:'interact',call:'wave',fold:'foldArms',dance:'dance',cower:'crouchIdle',clap:'clap'};
  function syncResidents(R){
-  const full=R.city(),skip=new Set(full?.preacher!=null?[full.preacher]:[]);
-  // the plaza's preacher is the city's preacher: same name, same card
-  for(const p of protest)if(p.preach&&full?.preacher!=null){p.res=full.preacher;p.bound=true;}
+  // the plaza's preacher is the city's preacher while he preaches (same name, same card); off duty he walks about like anyone
+  const full=R.city(),preaching=full?.preacher!=null&&R.at(full.preacher)?.act==='preach',skip=new Set(preaching?[full.preacher]:[]);
+  for(const p of protest)if(p.preach){if(preaching){p.res=full.preacher;p.bound=true;}else if(p.bound){p.res=null;p.bound=false;}}
   const want=R.nearest(viewer.x,viewer.z,RES_NEAR,PED_MAX,skip),wanted=new Set(want);resOf.clear();
   for(const p of [...people]){if(p.bound||p.spot)continue;
    if(p.res==null){if(p.role==='walker'&&p.alive&&!p.fly&&p.mode!=='arrest'&&(!seen(p.x,1,p.z,1.2)||Math.hypot(p.x-viewer.x,p.z-viewer.z)>30))freePerson(p);continue;}// the random walkers make way
@@ -742,7 +742,9 @@ window.createCityLife=function(T,parent,o={}){
   const run=s.run||d>4,speed=run?clamp(2.8+d*.3,2.8,5):clamp(1.3+(d-.8)*.6,.7,2.8);// a slow frame slows this screen's clock: whoever falls behind hurries
   if(!p.path||!p.path[p.pi]||Math.hypot(p.path[p.pi].x-s.x,p.path[p.pi].z-s.z)>1.5){p.path=[{x:s.x,z:s.z}];p.pi=0;}
   const w=p.path[p.pi];
-  if(nav?.ready&&nav.drive(p,w,dt,speed,run)){if(!p.path||!p.path[p.pi]){p.path=null;p.mode='res';}return true;}
+  // this screen's clock stops at 0.05 s a frame, so on a slow frame the server's people would draw away: whoever is behind walks on real time
+  const rt=performance.now(),rdt=Math.min(.25,Math.max(dt,(rt-(p.resAt||rt))/1000));p.resAt=rt;if(d>2.5&&rdt>dt*1.3)dt=rdt;
+  if(d<=2.5&&nav?.ready&&nav.drive(p,w,dt,speed,run)){if(!p.path||!p.path[p.pi]){p.path=null;p.mode='res';}return true;}
   const wd=Math.hypot(w.x-p.x,w.z-p.z);if(wd<.3){p.path=null;return true;}
   p.yaw+=angleTo(p.yaw,Math.atan2(w.x-p.x,w.z-p.z))*Math.min(1,dt*6);p.v+=(speed-p.v)*Math.min(1,dt*4);
   const nx=p.x+(w.x-p.x)/wd*p.v*dt,nz=p.z+(w.z-p.z)/wd*p.v*dt,ni=cellOf(nx,nz);if(ni<0||walkable(ni)){p.x=nx;p.z=nz;}else p.v=0;

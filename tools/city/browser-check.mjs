@@ -39,6 +39,11 @@ try{
  const card=await ev(`(()=>{const c=document.getElementById('nu-card');return c&&!c.hidden?c.innerText:null})()`);console.log('card:',JSON.stringify(card));
  const shown=await ev('nuAppleResidents.inspect()');assert.ok(shown.pinned&&card&&card.includes(await ev(`nuAppleResidents.person(${shown.card}).name`)),'a tap pins the card of the person tapped');if(shown.card!==who.id)console.log('  (the tap picked a neighbour of the one aimed at: their heads overlap on screen)');
  await p.shot(out+'/'+tag+'2-card.jpg');
+ // ways of life: someone out of doors with one (a monk, a magician, a gang member...), their card says so
+ {const life=await ev(`(()=>{const L=[...nuAppleResidents.people().values()].filter(p=>(p.life&&p.life!=='follower'||p.gang)&&nuAppleResidents.at(p.id));const p=L.find(p=>p.life==='magician')||L.find(p=>p.life==='monk')||L[0];if(!p)return null;const s=nuAppleResidents.at(p.id);return {id:p.id,x:s.x,z:s.z,life:p.lifeName||'one of '+p.gang}})()`);
+  if(life){await ev(`${S}.teleport(${life.x},${life.z-4},0)`);await sleep(2500);await ev(`nuAppleResidents.show(${life.id})`);await sleep(600);const t=await ev(`document.getElementById('nu-card').innerText`);console.log('a life:',JSON.stringify(t.slice(0,240)));
+   assert.ok(t.toLowerCase().includes(life.life.split(' ')[0].toLowerCase().replace('one','')||'')||/gang|Lanterns|Half Moons|monk|magician|thief|hustler|homeless|preacher|demigod|mayor/i.test(t),'the card shows their way of life');await p.shot(out+'/'+tag+'3-life.jpg');}
+  else console.log('a life: nobody with one out of doors just now');}
  // another player sees the same person in the same place: what the server sends anyone, against what this page draws
  {const j=await (await fetch(base+'/api/nu-apple/world?full=-1&me=secondplayer1')).json();const q=j.frame.p.find(r=>r[0]===who.id);const A=await ev(`nuAppleResidents.at(${who.id})`);
   const d=q&&A?Math.hypot(q[1]-A.x,q[2]-A.z):null;console.log('the same person for another player, apart by',d?.toFixed(2),'m (this page draws ~0.75 s behind)');assert.ok(d!=null&&d<3,'same place for both players');}

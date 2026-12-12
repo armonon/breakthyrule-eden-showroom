@@ -442,7 +442,7 @@ vec3 nuVat(float f){int i=int(aAnim.x+f)*uN+int(aVid);return texelFetch(uVat,ive
   let resAt=0,resOn=false;
   function assignResidents(cam){const R=root.nuAppleResidents;const on=!!(R&&R.ready&&R.ready());
    if(!on){if(resOn){resOn=false;for(const p of peds){if(p.res!=null){p.res=null;p.off=false;respawnFar(p);}}}return;}resOn=true;
-   const NR=+nearRadius()||0,list=R.all().map(s=>[s,Math.hypot(s.x-cam.x,s.z-cam.z)]).filter(([,d])=>d>NR-4&&d<CFG.draw+8).sort((a,b)=>a[1]-b[1]).slice(0,peds.length);
+   const NR=+nearRadius()||0,pre=R.city()?.preacher,list=R.all().filter(s=>!(s.id===pre&&s.act==='preach')).map(s=>[s,Math.hypot(s.x-cam.x,s.z-cam.z)]).filter(([,d])=>d>NR-4&&d<CFG.draw+8).sort((a,b)=>a[1]-b[1]).slice(0,peds.length);
    const want=new Map(list.map(([s])=>[s.id,s])),taken=new Set();
    for(const p of peds){if(p.res!=null&&want.has(p.res)&&p.state!=='dead'){taken.add(p.res);continue;}if(p.state==='dead')continue;p.res=null;p.off=true;}
    for(const [id,s] of want){if(taken.has(id))continue;const who=R.person(id);const female=who?.sex==='f';
