@@ -356,7 +356,11 @@ async function start() {
     for (const a of pool) {
       if (!a.saying) continue;
       if (clock > a.saying || !onStage.has(a)) { hush(a); continue; }
-      head.set(a.x, a.y + a.height + .16, a.z).project(camera);
+      // Over the real head, from the head bone, so someone sitting (or knocked down) gets the bubble over where the
+      // head is now, not where it would be standing. Never higher than the standing head.
+      const hb = a.model.byName?.head;
+      const top = hb ? Math.min(a.y + a.height + .16, hb.getWorldPosition(headBone).y + .22) : a.y + a.height + .16;
+      head.set(a.x, top, a.z).project(camera);
       // iMessage style: someone on the left half gets a grey bubble with its tail at the bottom left, someone on the
       // right a blue one with its tail at the bottom right; the side is fixed for the whole line. The tail sits over the head.
       const px = (head.x + 1) / 2 * w, py = Math.max(110, (1 - head.y) / 2 * h), bw = a.bubble.offsetWidth;
@@ -528,7 +532,7 @@ async function start() {
   }
 
   // Hover and click: who they are, what they wear, and the way to it.
-  const ray = new T.Raycaster(), ndc = new T.Vector2(), head = new T.Vector3(); let hover = null;
+  const ray = new T.Raycaster(), ndc = new T.Vector2(), head = new T.Vector3(); const headBone = new T.Vector3(); let hover = null;
   function hitTest(e) {
     if (e.target.closest?.('a,button,input,select')) return null;
     const r = renderer.domElement.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
@@ -598,7 +602,7 @@ async function start() {
     runner: leap => { const a = idle()[0]; if (!a) return false; enter(a, 1, 0); a.leaper = !!leap; a.steps = [go(edge(-1, 0), 0, 5.2)]; return true; },
     debug: () => [...onStage].map(a => ({ name: a.name, x: +a.x.toFixed(2), z: +a.z.toFixed(2), t: +a.t.toFixed(1), step: JSON.stringify(a.step, (k, v) => ['layer', 'meet', 'fight', 'hunt', 'from', 'dest'].includes(k) ? undefined : v), next: a.steps.slice(0, 3).map(t => Object.keys(t).join('+')), planted: a.planted, down: a.down })),
     state: () => ({ pool: pool.length, zombies: pool.filter(a => a.zombie).length, knowledge: K.size, bumps, leaps, shots, kills, claws,
-      onStage: [...onStage].map(a => ({ id: a.id, name: a.name, role: a.role, says: a.saying ? a.bubble.textContent : null, x: +a.x.toFixed(2), y: +a.y.toFixed(2), z: +a.z.toFixed(2), step: a.step && Object.keys(a.step)[0], hp: a.hp, dead: a.dead })), building, phone, hasBones: !!pool[0]?.model.byName?.['wrist.R'] }),
+      onStage: [...onStage].map(a => ({ id: a.id, name: a.name, role: a.role, says: a.saying ? a.bubble.textContent : null, x: +a.x.toFixed(2), y: +a.y.toFixed(2), z: +a.z.toFixed(2), step: a.step && Object.keys(a.step)[0], hp: a.hp, dead: a.dead })), building, phone, hasBones: !!pool[0]?.model.byName?.['wrist.R'], hasHead: !!pool[0]?.model.byName?.head }),
   };
 }
 
