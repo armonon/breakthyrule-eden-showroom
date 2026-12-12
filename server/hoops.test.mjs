@@ -275,7 +275,58 @@ test('Shift on defence: you are on your man by yourself, on or off the ball, wit
   let up = false; g.input(d.id, {shoot: true}); run(g, 30, () => { g.input('me', {turbo: true}); if (m.paw && m.paw[1] > m.y + 1.9) up = true; }); assert.ok(up, 'the hand went up');
   // Off the ball: Shift sits you on your man, on the ball side of him.
   const h = alone(9, 0, -6), m2 = h.byId('me'), o = h.players.find(p => p.team === 0 && p !== m2), q = h.players.find(p => p.team === 1); for (const p of h.players) { p.act = null; }
-  m2.team = 1; q.team = 0; h.state.offense = 0; Object.assign(q, {x: 0, z: -6}); Object.assign(o, {x: 4, z: -4}); Object.assign(m2, {x: 2, z: -7}); h.ball.owner = q.id; q.hold = null; m2.bot.assign = o.id;
+  m2.team = 1; q.team = 0; h.state.offense = 0; Object.assign(q, {x: -4, z: -8}); Object.assign(o, {x: 4, z: -4}); Object.assign(m2, {x: 2, z: -7}); h.ball.owner = q.id; q.hold = null; m2.bot.assign = o.id; o.human = q.human = true; /* both stand still: as bots, the man would cut back door behind you and the ball would attack you */
   run(h, 60, () => { h.input('me', {turbo: true}); }); assert.ok(m2.lock > .9 && Math.hypot(m2.x - o.x, m2.z - o.z) < 1.2, 'on his man');
   assert.ok(Math.hypot(m2.x - q.x, m2.z - q.z) < Math.hypot(o.x - q.x, o.z - q.z), 'between him and the ball');
+});
+// ------------------------------------------------------------------ bots that play together, and a hug that is not a free block
+// A person shooting a perfect jumper from a few places, a person hugging him with Shift who jumps `j` ticks into the shot.
+function hugJumps(j, n = 30) {
+  let shots = 0, blocks = 0; const spots = [[0, -5.5], [2.5, -6], [-3, -4.5], [0, -8.4], [5, -6.5]];
+  for (let s = 0; s < n; s++) {
+    const [x, z] = spots[s % spots.length], g = alone(s + 1, x, z), m = g.byId('me'), d = g.players.find(p => p.team === 1), r = Math.hypot(x, z - HOOP.z);
+    d.human = true; Object.assign(d, {x: x - x / r * .8, z: z + (HOOP.z - z) / r * .8, act: null, yaw: Math.PI});
+    run(g, 40, () => g.input(d.id, {turbo: true})); g.input('me', {shoot: true}); let k = 0, shot = false;
+    for (const e of run(g, 200, () => { const a = m.act; if (a?.k === 'jumper') { shot = true; if (a.t >= a.ideal) g.input('me', {shoot: false}); } if (shot) k++; g.input(d.id, {turbo: true}); if (k === j) g.press(d.id, 'jump'); })) if (e.e === 'block') blocks++;
+    if (shot) shots++;
+  }
+  return blocks / shots;
+}
+test('Shift and a jump: a well-timed contest blocks some shots, never most, and a late jump fewer', () => {
+  const good = hugJumps(6), late = hugJumps(24);
+  assert.ok(good > .15 && good < .6, `well-timed: ${good.toFixed(2)} blocked`); assert.ok(late < good, `late ${late.toFixed(2)} vs well-timed ${good.toFixed(2)}`);
+});
+test('a man sat in the passing lane gets beaten back door, and the man with the ball is told', () => {
+  let cut = 0, told = 0;
+  for (let s = 1; s <= 8; s++) {
+    const g = alone(s, -2, -8), o = g.players.find(p => p.team === 0 && p.id !== 'me'), d = g.players.find(p => p.team === 1); for (const p of [o, d]) p.act = null;
+    d.human = true; Object.assign(o, {x: 4, z: -6}); Object.assign(d, {x: 3, z: -6.6}); d.bot.assign = o.id; const z0 = HOOP.z - o.z;
+    const ev = run(g, 150, () => g.input(d.id, {turbo: true})); if (o.bot.cut || Math.hypot(o.x, o.z - HOOP.z) < z0 - 2) cut++; if (ev.some(e => e.e === 'cut' && e.id === o.id && e.by === 'me')) told++;
+  }
+  assert.ok(cut >= 5, `${cut} of 8 went back door`); assert.ok(told >= 5, `${told} of 8 times the man with the ball heard about it`);
+});
+test('when a team-mate drives, a bot in his road gets out of it', () => {
+  let moved = 0;
+  for (let s = 1; s <= 8; s++) {
+    const g = alone(s, 0, -7.6), o = g.players.find(p => p.team === 0 && p.id !== 'me'); o.act = null; Object.assign(o, {x: .3, z: -3.6, vx: 0, vz: 0});
+    run(g, 60, () => g.input('me', {mz: 1, turbo: true})); if (Math.abs(o.x) > 1.2 || o.z < -5) moved++;
+  }
+  assert.ok(moved >= 6, `${moved} of 8 cleared the lane`);
+});
+test('a hot shooter gets no room off the ball', () => {
+  const gap = hot => { let sum = 0; for (let s = 1; s <= 10; s++) {
+    const g = alone(s, -4, -8), o = g.players.find(p => p.team === 0 && p.id !== 'me'), d = g.players.find(p => p.team === 1); for (const p of [o, d]) p.act = null;
+    o.human = true; Object.assign(o, {x: 4.5, z: -5, hot: hot ? 2 : 0}); Object.assign(d, {x: 3, z: -3}); d.bot.assign = o.id; run(g, 70); sum += Math.hypot(d.x - o.x, d.z - o.z); } return sum / 10; };
+  const cold = gap(false), hot = gap(true); assert.ok(hot < cold - .2, `hot ${hot.toFixed(2)} m, cold ${cold.toFixed(2)} m`);
+});
+test('a big backing down close to the ring draws a second man', () => {
+  let doubled = 0;
+  for (let s = 1; s <= 10; s++) {
+    const g = S.create({size: 3, seed: s, first: 0, players: [{id: 'me', team: 0, human: true}, {team: 0}, {team: 0}, {team: 1}, {team: 1}, {team: 1}]});
+    assert.ok(until(g, () => g.state.phase === 'live' && g.ball.owner === 'me')); const m = g.byId('me'), D = g.players.filter(p => p.team === 1), O = g.players.filter(p => p.team === 0 && p !== m);
+    for (const p of g.players) p.act = null; Object.assign(m, {x: 1.6, z: -3.6, vx: 0, vz: 0, hold: null}); Object.assign(D[0], {x: 1.2, z: -3, vx: 0, vz: 0}); Object.assign(O[0], {x: -5, z: -7}); Object.assign(O[1], {x: 5.5, z: -6}); Object.assign(D[1], {x: -4, z: -6}); Object.assign(D[2], {x: 4.6, z: -5.4});
+    D[0].bot.assign = m.id; D[1].bot.assign = O[0].id; D[2].bot.assign = O[1].id; let two = false;
+    run(g, 90, () => { g.input('me', {guard: true}); if (D.filter(d => Math.hypot(d.x - m.x, d.z - m.z) < 1.5).length > 1) two = true; }); if (two) doubled++;
+  }
+  assert.ok(doubled >= 3 && doubled <= 9, `${doubled} of 10 post-ups were doubled`);
 });
