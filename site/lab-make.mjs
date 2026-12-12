@@ -1097,7 +1097,7 @@ function addGraphic(file, p) { return placeArt({ file, name: file.name.replace(/
 function renderFabric() {
   const row = $('make-swatches'); row.replaceChildren();
   for (const c of SWATCHES) { const b = h('button', { type: 'button', className: 'mk-swatch', title: c, ariaLabel: 'Fabric colour ' + c }); b.style.background = c; b.onclick = () => setColor(c); row.append(b); }
-  const pick = h('input', { type: 'color', value: project?.fabric.color || '#7a1f2b', ariaLabel: 'Pick any fabric colour' }); pick.onchange = () => setColor(pick.value); row.append(pick);
+  const pick = h('input', { type: 'color', value: project?.fabric.color || '#1b1a18', ariaLabel: 'Pick any fabric colour' }); pick.onchange = () => setColor(pick.value); row.append(pick);
   const fabrics = $('make-fabric'); fabrics.replaceChildren(...F.FABRIC_PRESETS.map(f => h('option', { value: f.id, textContent: f.name })));
   fabrics.onchange = () => { remember(); const f = F.FABRIC_PRESETS.find(x => x.id === fabrics.value); project.fabric = { ...structuredClone(f), color: project.fabric.color }; changed(); };
 }
@@ -1311,7 +1311,7 @@ export async function mountMake() {
   $('make-size').addEventListener('change', renderBuy);
   { const id = new URLSearchParams(location.search).get('edit'); if (id && cart.get(id)?.config?.product === 'made') editLine = id; }
   labStatus().then(st => { slots = st?.slots || null; renderBuy(); }).catch(() => {});
-  project = { fabric: { color: '#7a1f2b' } };
+  project = { fabric: { color: '#1b1a18' } };
   // The pattern appears at once on a standard body; when the character is built, the pattern is refitted to it.
   const draft = savedDraft();
   await newProject('tshirt', { standard: true }); renderFabric(); renderAudit();
