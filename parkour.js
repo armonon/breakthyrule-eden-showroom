@@ -32,8 +32,8 @@
   let lastUpdateTick=null;
   const codec=()=>root.createMovementStateCodec({T,boxes:()=>{refresh();return boxes;},fields:()=>{refresh();return fields;}});
   // Momentum from player-movement.js (0..1) and the wall-jump chain since the last landing.
-  let mom=0,chain=0,bonus=0,dropAt=null;const CHAIN_MAX=6;
-  let boxes=[],fields=[],sig='',state=null,cool={wallrun:0,grab:0,walljump:0,grip:0,auto:0,climb:0},crouchAt=-9,clock=0,lean=0,fov=0,lift=0,stats={wallruns:0,scrambles:0,grabs:0,climbs:0,hangs:0,leaps:0,drops:0,rolls:0,hard:0,walljumps:0,grips:0,auto:0,wallclimbs:0,faiths:0},faith=null;
+  let mom=0,chain=0,bonus=0,dropAt=null,airAssists=0,airAssistAt=-9;/* (air assists: a debug count only, not in the snapshot) */const CHAIN_MAX=6;
+  let boxes=[],fields=[],sig='',state=null,cool={wallrun:0,grab:0,walljump:0,grip:0,auto:0,climb:0},crouchAt=-9,clock=0,lean=0,fov=0,lift=0,stats={wallruns:0,scrambles:0,grabs:0,climbs:0,hangs:0,leaps:0,drops:0,rolls:0,hard:0,walljumps:0,grips:0,auto:0,wallclimbs:0,faiths:0,assists:0,descents:0},faith=null;
 
   const profile=()=>P.bodyDimensions?.()||root.playerBodyProfile?.(root.GardenPlayerCharacter)||{height:1.75,radius:.26,crouch:1.19};
   const clearance=root.createBodyClearance?.({boxes:()=>{refresh();return boxes;},fields:()=>{refresh();return fields;}});
@@ -144,12 +144,16 @@
    // Jump prediction: across a gap to a roof or a ledge, guide the jump onto it.
    const speed=Math.hypot(P.vel.x,P.vel.z);
    if(speed>2.5&&w.z>0){const mid=P.pos.clone().addScaledVector(dir,1.3);if(floorAt(mid.x,mid.z,f+STEP)<f-.6){
-    for(let d=2;d<=6.5;d+=.5){const q=P.pos.clone().addScaledVector(dir,d);let best=null;refresh();
-     for(const b of boxes)if(inside(b,q.x,q.z,-.15)&&b.top>=f-4&&b.top<=f+REACH&&(!best||b.top>best.top))best=b;
-     if(!best||!bodyFits({x:q.x,y:best.top,z:q.z}))continue;
-     if(best.top<=f+1){startWarp(new T.Vector3(q.x,best.top,q.z),{dur:clamp(d/Math.max(speed,4.5),.32,.9),arc:Math.max(.9,best.top-f+.9),then:'land'});return true;}
-     const ledge=ledgeAhead(P.pos,f,dir,1,REACH+.4,d+.5);if(ledge){startWarp(new T.Vector3(ledge.point.x+ledge.normal.x*.38,hangFeet(ledge.top),ledge.point.z+ledge.normal.z*.38),{dur:clamp(d/Math.max(speed,4.5),.32,.9),arc:.7,then:'hang',ledge});return true;}
-     break;}}}
+    // The first thing to land on along a line: a roof, a ledge top or a plank across the gap (not the street below).
+    const along=d0=>{for(let d=2;d<=6.5;d+=.5){const q=P.pos.clone().addScaledVector(d0,d),top=floorAt(q.x,q.z,f+REACH);
+      if(top<f-4||top-ground(q.x,q.z)<.8)continue;
+      if(top<=f+1){const q2=q.clone().addScaledVector(d0,.3);if(Math.abs(floorAt(q2.x,q2.z,f+REACH)-top)<.1)q.copy(q2);return bodyFits({x:q.x,y:top,z:q.z})?{d,q,top}:null;}
+      const ledge=ledgeAhead(P.pos,f,d0,1,REACH+.4,d+.5);return ledge?{d,ledge}:null;}return null;};
+    // Straight on first, then a little either side: a jump aimed roughly at a roof lands on it.
+    for(const a of [0,.17,-.17,.34,-.34]){const d0=a?dir.clone().applyAxisAngle(up,a):dir,r=along(d0);if(!r)continue;
+     const dur=clamp(r.d/Math.max(speed,4.5),.32,.9);if(a)stats.assists++;
+     if(r.ledge){const L=r.ledge;startWarp(new T.Vector3(L.point.x+L.normal.x*.38,hangFeet(L.top),L.point.z+L.normal.z*.38),{dur,arc:.7,then:'hang',ledge:L});return true;}
+     startWarp(new T.Vector3(r.q.x,r.top,r.q.z),{dur,arc:Math.max(.9,r.top-f+.9),then:'land'});return true;}}}
    return false;
   }
   /* ---------------------------------------------------------------- free running (one button, AC-style) */
@@ -158,7 +162,7 @@
    const f=feetOf(),dir=w.dir.lengthSq()>.01?w.dir.clone().normalize():view().f,go=k=>{cool.auto=clock+k;stats.auto++;return true;};
    // Something to get over in front, or a drop to leap across: the same moves as pressing jump.
    const wall=wallAhead(P.pos,f,dir),mid=P.pos.clone().addScaledVector(dir,.9);
-   if((wall&&wall.top>f+STEP+.05||floorAt(mid.x,mid.z,f+STEP)<f-.6)&&onJump())return go(.4);
+   if((wall&&wall.top>f+STEP+.05||!P.crouchHeld()&&floorAt(mid.x,mid.z,f+STEP)<f-.6)&&onJump())return go(.4);
    // A tall wall alongside at a run: hop onto it, and air() takes it into a wall-run.
    if(speed>4.2&&clock>cool.wallrun){const {r}=view();for(const side of [1,-1]){const wb=wallBeside(P.pos,f,r,side);if(!wb)continue;
     const tan=new T.Vector3(wb.normal.z,0,-wb.normal.x);if(Math.abs(tan.dot(flat(P.vel)))>.6){P.motion.set(.02,4.2);return go(.6);}}}
@@ -290,7 +294,7 @@
    else{
     // Hand over hand: each reach pulls, then eases while the next hand goes up.
     const pull=1+.38*Math.sin(s.step*Math.PI*2);
-    vy=w.z>0?(quick?2.7:1.75)*(1+.25*mom)*pull:w.z<0?-(quick?3.2:2.1)*pull:0;
+    vy=w.z>0?(quick?2.7:1.75)*(1+.25*mom)*pull:w.z<0?-(quick?4.2:2.1)*pull:0;
     if(w.x)vx=Math.sign(w.x)*(tan.dot(view().r)>0?1:-1)*(quick?2.2:1.5)*(vy?.75:1)*pull;
    }
    const hopping=s.hop>0;
@@ -315,6 +319,8 @@
      else if(faceGap(p.x,ny+1.15,p.z,n)===null){s.hop=0;if(startTopOut(f,n))return;vy=0;}
     }else{const floor=supportAt(p.x,p.z,f+.1);
      if(ny<=floor+.02){place(p.x,floor,p.z);stand();cool.climb=clock+.4;return;}
+     // Parkour down: near the bottom you push off and drop the last of it, landing ready to run.
+     if(f-floor<1.9&&f-floor>.7&&s.t>.3){stats.descents++;cool.climb=clock+.6;cool.grab=clock+.5;dropAt=clock;release(n.clone().multiplyScalar(1.6),0);P.sway.bump(.2,0);return;}
      if(bodySweep({x:p.x,y:f,z:p.z},{x:p.x,y:ny,z:p.z})<1||faceGap(p.x,ny+1.15,p.z,n)===null)vy=0;}
     if(vy){place(p.x,ny,p.z);s.up=Math.sign(vy);s.moved=Math.max(s.moved,Math.abs(vy));}}
    // Keep to the face where it steps in and out (bays, buttresses, the measured models).
@@ -331,6 +337,21 @@
   // Falling from a height with a leaf cart ahead and below: the fall is carried into it. Only ever into a cart the jump
   // could have reached, in the direction you are already going.
   const pileAt=(x,z,m=0)=>{for(const h of root.parkourGrips?.hay||[])if(Math.abs(x-h.x)<h.w/2+m&&Math.abs(z-h.z)<h.d/2+m)return h;return null;};
+  // Narrow footing (a plank, a beam, a wall top): ground falls away on both sides within half a metre.
+  function narrow(x,z,feet){const top=floorAt(x,z,feet+.1);if(Math.abs(top-feet)>.12||top-ground(x,z)<1.2)return false;
+   for(const b of boxesAt(x,z,0))if(b.walk&&inside(b,x,z,.05)&&Math.abs(b.top-feet)<.12)return true;
+   const low=(dx,dz)=>floorAt(x+dx,z+dz,feet+.1)<feet-1.2;return low(.5,0)&&low(-.5,0)||low(0,.5)&&low(0,-.5);}
+  // Walking a timber walkway (parkour-grips.js walks): moving roughly along it, your steps keep to its middle, as a
+  // freerunner's do on a beam. Returns the wished velocity bent along the plank, or null where there is no plank.
+  function beamPull(x,z,feet,vx,vz){const sp=Math.hypot(vx,vz);if(sp<.3)return null;let best=null;
+   for(const w of root.parkourGrips?.walks||[]){const dx=w[3]-w[0],dz=w[5]-w[2],L=Math.hypot(dx,dz),ux=dx/L,uz=dz/L,t=(x-w[0])*ux+(z-w[2])*uz;if(t<-.3||t>L+.3)continue;
+    const off=(x-w[0])*-uz+(z-w[2])*ux;if(Math.abs(off)>.45)continue;const y=w[1]+(w[4]-w[1])*clamp(t/L,0,1);if(Math.abs(y-feet)>.6)continue;if(!best||Math.abs(off)<Math.abs(best.off))best={ux,uz,off};}
+   if(!best)return null;const along=(vx*best.ux+vz*best.uz)/sp;if(Math.abs(along)<.6)return null;// stepping off on purpose
+   const s=Math.sign(along),side=clamp(-best.off*3,-.6,.6)*sp;return {x:best.ux*s*sp+-best.uz*side,z:best.uz*s*sp+best.ux*side};}
+  // A wall alongside a run, close enough to put a hand on: its side, outward normal and distance.
+  function skim(){if(state)return null;const v=P.vel,sp=Math.hypot(v.x,v.z);if(sp<4)return null;const f=feetOf(),ux=v.x/sp,uz=v.z/sp;
+   for(const side of [1,-1]){const rx=-uz*side,rz=ux*side;for(let d=.42;d<=.8;d+=.12){const x=P.pos.x+rx*d+ux*.25,z=P.pos.z+rz*d+uz*.25;if(solid(x,z,f+1,f+1.5,.05))return {side,normal:[-rx,-rz],wall:d};}}
+   return null;}
   function stepFaith(mv){
    const f=feetOf();if(mv.velocity>.5)return;
    if(!faith){const v=P.vel,sp=Math.hypot(v.x,v.z),dir=sp>.8?flat(v):view().f;let best=null,bd=1e9;
@@ -393,6 +414,24 @@
     state={kind:'wallrun',t:0,normal:wall.normal,tangent:tan,speed:Math.max(speed,6.2),vy:Math.max(1.6,mv.velocity*.5+1.6),side,box:wall.box,step:0};P.motion.reset();stats.wallruns++;P.sway.bump(.3,side);P.footsteps?.step(P.surface(),7);return;}}
    // Free climbing: sprint held into the face of a wall, out of a jump or a fall, and you take hold of it.
    if(clock>cool.climb&&w.z>0&&P.keys.has('shift')&&mv.velocity<3){const wall=wallAhead(P.pos,f,view().f);if(wall&&wall.top>f+REACH&&wall.normal.dot(view().f)<-.7)startWallClimb(wall.normal);}
+   if(!state)airAssist(dt,mv);
+  }
+  // Jump assist in the air: an arc that would come down in a gap, just short of or beside a roof, a ledge top or a
+  // plank you were plainly going for, is bent onto it (only a little, and never past what the jump could reach). Pulling
+  // back or holding C (going down) leaves the jump alone. Nothing is kept between frames: it is worked out afresh.
+  function airAssist(dt,mv){
+   const v=P.vel,sp=Math.hypot(v.x,v.z),w=wish();if(sp<2.2||w.z<0||P.crouchHeld())return;
+   const f=feetOf(),G=P.motion.gravityAt||(u=>u>1.3?15:u>-1.3?9:21.75),ys=[];
+   let x=P.pos.x,z=P.pos.z,y=f,vy=mv.velocity,land=null;
+   for(let i=1;i<=42;i++){const h=1/30,g=G(vy);y+=vy*h-g*h*h/2;vy-=g*h;x+=v.x*h;z+=v.z*h;ys.push({t:i*h,y,vy});if(!land&&vy<0){const fl=floorAt(x,z,y+.05);if(y<=fl)land={x,z,top:fl};}}
+   if(!land||land.top>f-1.2)return;// comes down about where it took off: nothing to mend
+   const ux=v.x/sp,uz=v.z/sp;let best=null,bd=1e9;
+   for(let a=-.8;a<=1.61;a+=.4)for(let b=-1.2;b<=1.21;b+=.4){const cx=land.x+ux*a-uz*b,cz=land.z+uz*a+ux*b,top=floorAt(cx,cz,f+.3);
+    if(!(top>land.top+1.2)||top<f-3.5||top-ground(cx,cz)<.8)continue;
+    const s=ys.find(s=>s.vy<0&&s.y<=top+.15);if(!s)continue;const D=Math.hypot(cx-P.pos.x,cz-P.pos.z),want=D/s.t;
+    if(want>sp+2.2||want<sp*.5||!bodyFits({x:cx,y:top,z:cz}))continue;const cost=a*a+b*b*1.5;if(cost<bd){bd=cost;best={x:cx,z:cz,want};}}
+   if(!best)return;if(clock-airAssistAt>.2)airAssists++;airAssistAt=clock;
+   const D=Math.hypot(best.x-P.pos.x,best.z-P.pos.z)||1,k=1-Math.exp(-7*dt);P.vel.x+=(best.x-P.pos.x)/D*best.want*k-P.vel.x*k;P.vel.z+=(best.z-P.pos.z)/D*best.want*k-P.vel.z*k;
   }
   // Walk off an edge with C held: catch it and hang.
   function dropToHang(from,to,feet){
@@ -432,7 +471,8 @@
    if(height<2.2+1.2*mom)return null;
    if(clock-crouchAt<.38){stats.rolls++;P.sway.bump(.6,stats.rolls%2?-1:1);P.footsteps?.land(P.surface(),.6);return {kind:'roll'};}
    // Up to about four metres the legs take it (a jolt through the view, no stop); only a real drop stuns and slows you.
-   if(height<4.2+1.2*mom)return null;
+   // Coming down from a good height while moving across the way you face (sideways, backwards) is awkward: a stumble.
+   if(height<4.2+1.2*mom){const v=Math.hypot(P.vel.x,P.vel.z),f=view().f;if(height>2.6&&v>2.5&&(P.vel.x*f.x+P.vel.z*f.z)/v<.35){P.vel.multiplyScalar(.7);P.sway.bump(.55,(P.vel.x*f.z-P.vel.z*f.x)>0?1:-1);P.footsteps?.land(P.surface(),.8);return {kind:'stumble'};}return null;}
    stats.hard++;stats.lastFall=+height.toFixed(2);P.sway.bump(Math.min(1.6,.6+height*.15),0);P.footsteps?.land(P.surface(),1);P.vel.multiplyScalar(height<6?.6:.3);
    if(height>5.5)P.onFall?.(Math.round((height-5.5)*10));return {kind:'hard',stun:Math.min(.6,.15+(height-4.2)*.08)};
   }
@@ -524,7 +564,7 @@
    if(s.mom!==undefined&&(!Number.isFinite(s.mom)||s.mom<0||s.mom>1)||s.chain!==undefined&&(!Number.isSafeInteger(s.chain)||s.chain<0||s.chain>CHAIN_MAX)||s.bonus!==undefined&&(!Number.isFinite(s.bonus)||s.bonus<0||s.bonus>1)||s.cool.walljump!==undefined&&(!Number.isFinite(s.cool.walljump)||s.cool.walljump<0)||s.stats.walljumps!==undefined&&(!Number.isSafeInteger(s.stats.walljumps)||s.stats.walljumps<0))throw Error('Invalid parkour momentum snapshot.');
    if(s.cool.grip!==undefined&&(!Number.isFinite(s.cool.grip)||s.cool.grip<0)||s.stats.grips!==undefined&&(!Number.isSafeInteger(s.stats.grips)||s.stats.grips<0))throw Error('Invalid grip counters.');
    if(s.cool.auto!==undefined&&(!Number.isFinite(s.cool.auto)||s.cool.auto<0)||s.stats.auto!==undefined&&(!Number.isSafeInteger(s.stats.auto)||s.stats.auto<0))throw Error('Invalid free-run counters.');
-   if(s.cool.climb!==undefined&&(!Number.isFinite(s.cool.climb)||s.cool.climb<0)||['wallclimbs','faiths'].some(k=>s.stats[k]!==undefined&&(!Number.isSafeInteger(s.stats[k])||s.stats[k]<0)))throw Error('Invalid climbing counters.');
+   if(s.cool.climb!==undefined&&(!Number.isFinite(s.cool.climb)||s.cool.climb<0)||['wallclimbs','faiths','assists','descents'].some(k=>s.stats[k]!==undefined&&(!Number.isSafeInteger(s.stats[k])||s.stats[k]<0)))throw Error('Invalid climbing counters.');
    if(s.faith!=null&&!['x','z','top','t'].every(k=>Number.isFinite(s.faith[k])))throw Error('Invalid leap of faith.');
    if(s.dropAt!=null&&(!Number.isFinite(s.dropAt)||s.dropAt<0||s.dropAt>s.clock))throw Error('Invalid ledge release clock.');
    const v=s.state,vec=p=>p?.isVector3&&[p.x,p.y,p.z].every(Number.isFinite),nums=(o,ks)=>ks.every(k=>Number.isFinite(o[k]));
@@ -549,7 +589,7 @@
    return s;
   }
   function restoreState(value){const s=validateState(value);
-   ({state,cool,crouchAt,clock,lean,fov,lift,stats,lastUpdateTick}=s);cool.walljump??=0;cool.grip??=0;cool.auto??=0;cool.climb??=0;stats.wallclimbs??=0;stats.faiths??=0;faith=s.faith??null;stats.walljumps??=0;stats.grips??=0;stats.auto??=0;
+   ({state,cool,crouchAt,clock,lean,fov,lift,stats,lastUpdateTick}=s);cool.walljump??=0;cool.grip??=0;cool.auto??=0;cool.climb??=0;stats.wallclimbs??=0;stats.faiths??=0;stats.assists??=0;stats.descents??=0;faith=s.faith??null;stats.walljumps??=0;stats.grips??=0;stats.auto??=0;
    mom=s.mom??0;chain=s.chain??0;bonus=s.bonus??0;dropAt=s.dropAt??null;
   }
   function presentation(){
@@ -566,7 +606,7 @@
   }
   return {ropePose,setMomentum(v){mom=clamp(+v||0,0,1);},takeMomentumBonus(){const b=bonus;bonus=0;return b;},chain:()=>chain,captureState,restoreState,validateState,updated:tick=>tick!==null&&lastUpdateTick===tick,wallBeside,wallAhead,floorAt,supportAt,solid,ledgeAhead,bodyFits,bodySweep,raycast,update,onJump,air,land,dropToHang,hands,
    crouchPressed(){crouchAt=clock;},active:()=>!!state,busy:()=>['climb','warp','scramble'].includes(state?.kind),kind:()=>state?.kind||null,lean:()=>lean,fov:()=>fov,lift:()=>lift,handsFull:()=>['hang','climb','wallclimb','scramble','bar','pipe','rope','zip'].includes(state?.kind),
-   presentation,
-   reset(){state=null;dropAt=null;faith=null;},soft:(x,z)=>!!pileAt(x,z,.35),climbHop:()=>state?.kind==='wallclimb'&&state.hop>0,faith:()=>faith,inspect:()=>({state:state?.kind||null,boxes:boxes.length,fields:fields.length,stats:{...stats}})};
+   presentation,narrow,skim,beamPull,board:(x,z,feet)=>{refresh();return boxesAt(x,z,0).some(b=>b.walk&&inside(b,x,z,.05)&&Math.abs(b.top-feet)<.15);},
+   reset(){state=null;dropAt=null;faith=null;},soft:(x,z)=>!!pileAt(x,z,.35),climbHop:()=>state?.kind==='wallclimb'&&state.hop>0,faith:()=>faith,inspect:()=>({state:state?.kind||null,boxes:boxes.length,fields:fields.length,stats:{...stats},airAssists})};
  };
 })(window);

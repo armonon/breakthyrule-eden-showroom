@@ -708,6 +708,17 @@ const scale=group.scale.x||1;group.updateMatrixWorld(true);
    pts[0].set(x-dz*.17,y+.02,z+dx*.17);pts[1].set(x+dz*.17,y+.02,z-dx*.17);
    const swap=shoulder?shoulder.getWorldPosition(probe).distanceToSquared(pts[0])>probe.distanceToSquared(pts[1]):false;
    model.motion.touch('L',pts[swap?1:0],upward,w,'press');model.motion.touch('R',pts[swap?0:1],upward,w,'press');handsOn=true;}
+  else if(natural.hands&&!tr&&(pose?.balance||pose?.skim)){
+   const fw=new T.Vector3(Math.sin(model.root.rotation.y),0,Math.cos(model.root.rotation.y)),body=model.root.position.clone(),sc=model.root.scale.y;if(model.root.parent)model.root.parent.localToWorld(body);
+   const shL=model.byName['upperarm01.L'],shR=model.byName['upperarm01.R'],nearer=pt=>shL&&shR?(shL.getWorldPosition(probe).distanceToSquared(pt)<=shR.getWorldPosition(new T.Vector3()).distanceToSquared(pt)?'L':'R'):'R';
+   if(pose.balance){// a plank or a beam: arms out to the sides at shoulder height, see-sawing a little as you go
+    const B=pose.balance,sd=new T.Vector3(fw.z,0,-fw.x),sw=Math.sin(B.t*2.1)*.09,a=body.clone().addScaledVector(sd,.8*sc).addScaledVector(fw,.06),c=body.clone().addScaledVector(sd,-.8*sc).addScaledVector(fw,.06);a.y+=(1.3+sw)*sc;c.y+=(1.3-sw)*sc;
+    const sa=nearer(a),sc2=sa==='L'?'R':'L';// with a gun in the right hand only the left arm goes out
+    if(!B.armed||sa==='L')model.motion.touch(sa,a,null,B.k,'grab');if(!B.armed||sc2==='L')model.motion.touch(sc2,c,null,B.k,'grab');}
+   else{// running close past a wall: the near hand brushes its face
+    const k=pose.skim,n=new T.Vector3(k.normal[0],0,k.normal[1]),at=body.clone().addScaledVector(n,-(k.wall-.035)).addScaledVector(fw,.25);at.y+=1.2*sc;
+    const sa=nearer(at);if(!(k.armed&&sa==='R'))model.motion.touch(sa,at,n,.8,'press');model.motion.touch(sa==='L'?'R':'L',null,null,0);}// the gun hand stays on the gun
+   handsOn=true;}
   else if(handsOn){model.motion.touch('L',null,null,0);model.motion.touch('R',null,null,0);handsOn=false;}
   model.motion.traversal?.(pose?.traversal);
   // The vault clip rises over the obstacle by itself (its hip track); drop the model by the controller's lift so the

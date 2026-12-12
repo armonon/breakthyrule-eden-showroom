@@ -1,10 +1,15 @@
-/* Move the original linked photos. No clones: the gallery updates images by index. */
+/* Move the original linked photos. No clones: the gallery updates images by index.
+   The same motion drives the garments strip (site/compact-collections.mjs lists it in window.btrStrips). */
 (async () => {
   'use strict';
-  const strip = document.getElementById('witness-strip');
-  const button = document.getElementById('witness-motion');
-  if (!strip || !button || strip.dataset.bitmapMotion) return;
   const { enableGalleryScroll } = await import('./horizontal-gallery.mjs?v=1');
+  const witnesses = document.getElementById('witness-strip');
+  drive(witnesses, document.getElementById('witness-motion'), 'People wearing Break Thy Rule', 'photo');
+  const more = () => { for (const s of window.btrStrips || []) drive(s.strip, s.button, s.label, s.noun); };
+  more(); document.addEventListener('btr:strip-ready', more);
+
+  function drive(strip, button, label, noun) {
+  if (!strip || !button || strip.dataset.bitmapMotion) return;
   strip.dataset.bitmapMotion = 'ready';
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const speed = 18;
@@ -41,7 +46,7 @@
     position = Math.min(limit, strip.scrollLeft);
     button.hidden = reduced.matches || limit <= 1;
     button.textContent = playing ? 'Ⅱ' : '▶';
-    button.setAttribute('aria-label', playing ? 'Pause photo movement' : 'Play photo movement');
+    button.setAttribute('aria-label', (playing ? 'Pause ' : 'Play ') + noun + ' movement');
     if (canMove()) frame = requestAnimationFrame(tick);
   }
   function hold() {
@@ -59,7 +64,7 @@
   const release = () => { if (pressed) { pressed = false; hold(); } };
   window.addEventListener('pointerup', release, { passive: true });
   window.addEventListener('pointercancel', release, { passive: true });
-  enableGalleryScroll(strip, { label: 'People wearing Break Thy Rule', onInteract: hold });
+  enableGalleryScroll(strip, { label, onInteract: hold });
   strip.addEventListener('focusin', () => { focused = true; sync(); });
   strip.addEventListener('focusout', () => queueMicrotask(() => {
     focused = strip.contains(document.activeElement); sync();
@@ -75,4 +80,5 @@
   });
   window.addEventListener('pageshow', sync);
   sync();
+  }
 })();
