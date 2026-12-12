@@ -17,6 +17,11 @@
 //    the book and page under each bubble (site/hero-crowd-knowledge.mjs). Two who meet tell one passage in turns, or
 //    one says an old book's claim and the other what is known now; readers read their book; runners shout a title.
 // Off with ?crowd=0, for reduced motion, Save-Data, no WebGL; it sleeps while the hero is off screen or the tab hidden.
+// Coming out soon: it starts as the page is read (not after every image), the first ones come in where they are seen
+// at once (drop in, climb up, run in from just off the edge), and while the splash (the codex cover) is up it only
+// builds, so people are ready the moment it closes. Each body takes seconds to generate, so the last few cast members
+// are remembered (localStorage btr-crowd-cast): their bodies are already stored by the character system, and a
+// returning visitor's first people are ready almost at once.
 // Phones: fewer people (3 on stage, 1 zombie). Debug: window.btrHeroCrowd.state(), .meet(), .chase(), .battle(),
 // .play('reader'|'builder'|'carrier'|'drop'|'climb'|'approach'|'dash'|'stroll'), .hold(true) to stop new arrivals.
 import { loadCharacterSystem, randomCharacter } from '/site/lab-character.mjs';
@@ -37,7 +42,7 @@ const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 function allowed() {
-  if (!HERO || params.get('crowd') === '0') return false;
+  if (!HERO || params.get('crowd') === '0' || params.has('then')) return false;
   if (matchMedia('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData) return false;
   try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; }
 }
@@ -105,8 +110,10 @@ async function start() {
     let floorPx = h - (narrow ? 30 : 64), charPx = (narrow ? .46 : .6) * h;
     if (document.documentElement.dataset.btrScript === 'ballet' && title) {
       const heroTop = HERO.getBoundingClientRect().top + scrollY, t = title.getBoundingClientRect(), titleTop = t.top + scrollY - heroTop;
-      floorPx = Math.max(h * .45, Math.min(titleTop + t.height * .35, innerHeight - heroTop - 18, h - 20));
-      charPx = (narrow ? .52 : .6) * floorPx;
+      // The wordmark now sits high, raised into the film (site/hero-bottom.mjs): people keep standing on its top edge, as tall as
+      // fits above it (at most 90% of that space, at least about a third of the screen).
+      floorPx = Math.max(h * .18, Math.min(titleTop + t.height * .35, innerHeight - heroTop - 18, h - 20));
+      charPx = Math.min(.9 * floorPx, Math.max((narrow ? .52 : .6) * floorPx, .32 * innerHeight));
     }
     viewH = 1.7 * h / charPx; const floorFromBottom = (h - floorPx) / h;
     D = viewH / 2 / Math.tan(T.MathUtils.degToRad(camera.fov / 2)); const cy = viewH / 2 - floorFromBottom * viewH;
@@ -124,13 +131,22 @@ async function start() {
   // Cast: a pool of dressed people (and a zombie or two), built one at a time in the worker, refreshed now and then.
   const pool = [], onStage = new Set();
   let building = false, made = 0;
+  const CAST_KEY = 'btr-crowd-cast', CAST_KEEP = phone ? 3 : 5;
+  const castRead = () => { try { const v = JSON.parse(localStorage.getItem(CAST_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; } };
+  const remembered = castRead().filter(x => x && x.c && garments.some(g => g.id === x.id));
+  function castKeep(c, e, color) { try { const v = castRead().filter(x => x.id !== e.id || JSON.stringify(x.c) !== JSON.stringify(c)); v.unshift({ c, id: e.id, color }); localStorage.setItem(CAST_KEY, JSON.stringify(v.slice(0, CAST_KEEP))); } catch {} }
   async function build(zombie = false) {
     if (building) return; building = true;
     try {
-      const kind = pick(KINDS), list = garments.filter(g => g.garment === kind), e = pick(list.length ? list : garments), colors = Object.keys(e.assets).filter(c => e.assets[c]), color = pick(colors);
-      const c = randomCharacter(schema, R);
-      c.appearance.baseBottom = pick(BOTTOMS); c.appearance.baseBottomColor = pick(BOTTOM_COLORS[c.appearance.baseBottom]); c.appearance.baseShoes = pick(SHOES);
-      c.outfit = { items: [{ slot: e.slot, config: W.defaultConfig(e, { color }) }] };
+      const again = !zombie && remembered.shift();
+      let e, color, c;
+      if (again) { e = garments.find(g => g.id === again.id); color = again.color; c = again.c; }
+      else {
+        const kind = pick(KINDS), list = garments.filter(g => g.garment === kind), colors = (e = pick(list.length ? list : garments), Object.keys(e.assets).filter(k => e.assets[k]));
+        color = pick(colors); c = randomCharacter(schema, R);
+        c.appearance.baseBottom = pick(BOTTOMS); c.appearance.baseBottomColor = pick(BOTTOM_COLORS[c.appearance.baseBottom]); c.appearance.baseShoes = pick(SHOES);
+        c.outfit = { items: [{ slot: e.slot, config: W.defaultConfig(e, { color }) }] };
+      }
       const model = await new Promise((res, rej) => {
         const m = window.GardenCharacter.create(T, c); m.root.visible = false;
         if (m.characterId === 'ara3d') return res(m);
@@ -147,6 +163,7 @@ async function start() {
       const actor = { id: ++made, zombie, name: zombie ? 'Zombie' : pick(NAMES.filter(n => !taken.has(n))) || pick(NAMES), role: who.role, bio: who.bio, baseRole: who, bubble, saying: 0, model, root, blob, hit, entry: e, color, height, mass,
         x: 0, y: 0, z: 0, vx: 0, vz: 0, kx: 0, kz: 0, yaw: 0, want: 0, speed: 0, steps: [], step: null, t: 0, props: {}, born: performance.now() };
       hit.userData.actor = actor; pool.push(actor);
+      if (!zombie) castKeep(c, e, color);
     } catch (err) { console.warn('Hero crowd:', err.message); }
     finally { building = false; }
   }
@@ -191,7 +208,7 @@ async function start() {
   //  any step may carry say (a line from the board) and sayFor.
   const lanes = () => pick([-2.2, -1.2, -.5, 0, .3]);
   function enter(a, side, z, y = 0) {
-    a.step = null; a.t = 0; a.steps = []; a.x = edge(side, z); a.z = z; a.y = y; a.kx = a.kz = 0; a.vx = a.vz = 0; a.planted = a.down = a.dead = a.leaper = false;
+    a.step = null; a.t = 0; a.steps = []; a.x = quick ? side * (reach(z) + .3) : edge(side, z); a.z = z; a.y = y; a.kx = a.kz = 0; a.vx = a.vz = 0; a.planted = a.down = a.dead = a.leaper = false;
     a.yaw = a.want = side < 0 ? Math.PI / 2 : -Math.PI / 2; a.speed = 0; a.role = a.baseRole.role; a.bio = a.baseRole.bio; a.root.visible = true; onStage.add(a); place(a);
   }
   const go = (x, z, pace, extra) => ({ to: [x, z], pace, ...extra });
@@ -309,8 +326,15 @@ async function start() {
     });
   }
 
+  // The first few after the page opens (or the splash closes) come in where they're seen at once.
+  let quick = false, quickLeft = 3;
   function cue() {
     const free = idle().sort(() => Math.random() - .5), zfree = idle(true); if (!free.length || onStage.size >= MAX_ON) return;
+    if (quickLeft > 0) {
+      quickLeft--; quick = true;
+      try { pick([drop, climb, dash, stroll, drop, climb])(free[0]); } finally { quick = false; }
+      return;
+    }
     const room = MAX_ON - onStage.size, r = Math.random(), busyBattle = [...onStage].some(a => a.zombie);
     if (!busyBattle && zfree.length && room >= 2 && r < .2) return battle(free[0], zfree.slice(0, Math.min(zfree.length, room - 1, phone ? 1 : 2)));
     if (free.length >= 2 && room >= 2 && r < .4) return meet(free[0], free[1]);
@@ -517,7 +541,12 @@ async function start() {
   }
 
   // Loop: only while the hero is on screen and the tab visible.
-  let visible = true, last = 0, clock = 0, nextCue = .5, nextBuild = 0, raf = 0, bumps = 0, leaps = 0, shots = 0, kills = 0, claws = 0;
+  let visible = true, last = 0, clock = 0, nextCue = 0, nextBuild = 0, raf = 0, bumps = 0, leaps = 0, shots = 0, kills = 0, claws = 0;
+  // While the splash covers the page, only build; when it closes, the ones ready come straight in.
+  const coverUp = () => document.body.classList.contains('btr-cover-open');
+  let wasCovered = coverUp();
+  new MutationObserver(() => { const up = coverUp(); if (wasCovered && !up) { quickLeft = Math.max(quickLeft, 2); nextCue = clock; } wasCovered = up; wake(); })
+    .observe(document.body, { attributes: true, attributeFilter: ['class'] });
   new IntersectionObserver(([en]) => { visible = en.isIntersecting; wake(); }).observe(HERO);
   document.addEventListener('visibilitychange', wake);
   function wake() { if (visible && !document.hidden && !raf) { last = performance.now(); raf = requestAnimationFrame(frame); } }
@@ -531,7 +560,8 @@ async function start() {
       else { const old = idle().sort((p, q) => p.born - q.born)[0]; if (old && now - old.born > 45000) { retire(old); build(false); } }
       nextBuild = clock + (pool.length < POOL ? .5 : 8);
     }
-    if (clock > nextCue) { cue(); nextCue = clock + (onStage.size ? rnd(1.2, 3.2) : .5); }
+    if (coverUp()) { raf = requestAnimationFrame(frame); return; }
+    if (clock > nextCue) { cue(); nextCue = clock + (quickLeft > 0 && idle().length ? .7 : onStage.size ? rnd(1.2, 3.2) : .25); }
     for (const a of [...onStage]) {
       const px = a.x, pz = a.z;
       // One actor's bad step must never stop the whole crowd: it just leaves.
@@ -567,6 +597,7 @@ async function start() {
 }
 
 if (allowed()) {
-  const go = () => (window.requestIdleCallback || setTimeout)(() => start().catch(e => console.warn('Hero crowd:', e.message)), { timeout: 2500 });
-  if (document.readyState === 'complete') go(); else addEventListener('load', go, { once: true });
+  // As soon as the page is read, not after every photo: the body builder is what takes time.
+  const go = () => (window.requestIdleCallback || setTimeout)(() => start().catch(e => console.warn('Hero crowd:', e.message)), { timeout: 700 });
+  if (document.readyState !== 'loading') go(); else addEventListener('DOMContentLoaded', go, { once: true });
 }

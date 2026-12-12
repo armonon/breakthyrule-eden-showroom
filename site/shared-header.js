@@ -1,6 +1,21 @@
 /* One About-style navigation bar. Keep page controls and existing cart listeners intact. */
 (() => {
   'use strict';
+  // Opening the site lands on the splash (see site/landing.js). A page here opened fresh (not from another of our
+  // pages, not Back/Forward) goes to the home splash with ?then=<this page>; the splash offers to continue to it, so
+  // shared links still work. Games, tools, order and checkout pages are left alone, and so is ?nosplash.
+  try {
+    const page = location.pathname.replace(/\/$/, '').split('/').pop().replace(/\.html$/, '') || 'index';
+    const exempt = /^(index|showroom|showroom-start|beyond-eden|open-world|valley|expedition|cowninja|combat-.*|ragdoll-lab|world-lab|fort-lab|studio|broadcast|shirt-study|lab-admin|lab-order|lab-testpay|lab-setup|passport|404)$/.test(page)
+      || location.pathname === '/' || document.body?.dataset.page === 'home' || /(^|&)(nosplash|order|token|session_id|checkout|cover|nocover)(=|&|$)/.test(location.search.slice(1))
+      || document.documentElement.classList.contains('eden-embed');
+    const nav = performance.getEntriesByType?.('navigation')?.[0]?.type;
+    let fromSite = false; try { fromSite = !!document.referrer && new URL(document.referrer).origin === location.origin; } catch {}
+    if (!exempt && nav !== 'back_forward' && !fromSite && window.top === window && !/bot|crawl|spider|slurp|lighthouse|preview/i.test(navigator.userAgent || '')) {
+      location.replace('/?then=' + encodeURIComponent(location.pathname + location.search + location.hash));
+      return;
+    }
+  } catch {}
   function mount() {
     if (document.getElementById('btr-site-header')) return;
     const page = location.pathname.replace(/\/$/, '').split('/').pop().replace(/\.html$/, '') || 'index';

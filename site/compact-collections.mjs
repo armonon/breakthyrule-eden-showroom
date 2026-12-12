@@ -33,40 +33,6 @@ function completeBeltGrid(section, grid) {
   if (status) status.textContent = grid.children.length + ' belt designs';
 }
 
-function startPhotoCycle(state) {
-  let timer = 0, generation = 0, visible = false, photoIndex = 0;
-  const photos = [...state.grid.querySelectorAll('.product-card:not([data-accessory-replacement])')].map(card => ({
-    src: card.querySelector('img')?.getAttribute('src'),
-    alt: card.querySelector('img')?.alt,
-    name: card.querySelector('h3')?.textContent || 'Garment'
-  })).filter(photo => photo.src);
-  async function paint() {
-    const current = ++generation;
-      const slot = state.slots[0], photo = photos[photoIndex % photos.length];
-      if (!photo) return;
-      const image = new Image(); image.decoding = 'async'; image.src = photo.src;
-      try { await image.decode(); } catch { return; }
-      if (current !== generation) return;
-      const target = slot.querySelector('[data-compact-fallback]');
-      target.src = photo.src; target.alt = photo.alt || photo.name;
-      slot.querySelector('[data-compact-name]').textContent = photo.name;
-      slot.setAttribute('aria-label', 'Expand garments — ' + photo.name);
-      if (!reduced.matches && visible) target.animate([{opacity: .3}, {opacity: 1}], {duration: 380, easing: 'ease-out'});
-  }
-  function schedule() {
-    clearTimeout(timer);
-    if (!visible || state.expanded || !activePage() || reduced.matches || photos.length < 3) return;
-    timer = setTimeout(() => { photoIndex++; paint(); schedule(); }, 5000);
-  }
-  const observer = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; schedule(); }, {threshold: .05});
-  observer.observe(state.preview);
-  document.addEventListener('visibilitychange', schedule);
-  document.addEventListener('btr:page-visibility', schedule);
-  reduced.addEventListener('change', schedule);
-  state.photoMotion = schedule;
-  paint();
-}
-
 function overviewItems(definition, grid) {
   if (definition.id === 'belts') return (window.BTR_BELTS || []).map(item => ({id:item.id,name:item.name,src:'/btr-belts/'+item.poster}));
   return [...grid.children].map(card => {
@@ -106,6 +72,29 @@ function mountOverview(slot, definition, grid) {
   observer.observe(slot);
 }
 
+// Garments: a moving strip of every garment picture, each linked to its piece, like the witness photos below it
+// (site/bitmap-witnesses.js drives both: same speed, pause on hover, drag, the same pause button).
+function garmentStrip(definition, grid) {
+  const strip = element('div', {className: 'witness-strip garment-strip', id: 'garment-strip'});
+  strip.setAttribute('role', 'region'); strip.setAttribute('aria-label', 'Garments from the collection');
+  for (const item of overviewItems(definition, grid)) {
+    const image = element('img', {src: item.src, alt: item.name, width: 420, height: 420, loading: 'lazy', decoding: 'async'});
+    strip.append(element('a', {className: 'polaroid', href: '/product?item=' + encodeURIComponent(item.id), title: item.name}, image));
+  }
+  const button = element('button', {className: 'witness-motion garment-motion', id: 'garment-motion', type: 'button', hidden: true, textContent: 'Ⅱ'});
+  button.setAttribute('aria-label', 'Pause garment movement'); button.setAttribute('aria-controls', strip.id);
+  return {strip, button};
+}
+
+// Chains and belts share one row: their two sections side by side (on a phone, a row that scrolls sideways).
+function pairMetal() {
+  const chains = sections.get('necklaces')?.section, belts = sections.get('belts')?.section;
+  if (!chains || !belts || chains.parentElement.classList.contains('metal-pair')) return;
+  const pair = element('div', {className: 'metal-pair wrap'});
+  pair.setAttribute('role', 'group'); pair.setAttribute('aria-label', 'Chains and belts');
+  chains.before(pair); pair.append(chains, belts);
+}
+
 function mount(definition) {
   const section = document.getElementById(definition.id);
   const grid = section?.querySelector(definition.grid);
@@ -114,8 +103,9 @@ function mount(definition) {
   const title = heading.querySelector('h2');
   if (title) title.textContent = definition.title;
   const panel = element('div', {className: 'collection-compact-panel', id: definition.id + '-expanded', hidden: true});
-  const preview = element('div', {className: 'collection-compact-preview'});
-  const slots = Array.from({length: 2}, (_, index) => {
+  const garments = definition.id === 'products' ? garmentStrip(definition, grid) : null;
+  const preview = garments ? element('div', {className: 'collection-compact-preview garment-slideshow'}, garments.strip) : element('div', {className: 'collection-compact-preview'});
+  const slots = garments ? [] : Array.from({length: 2}, (_, index) => {
     const source = [...grid.querySelectorAll('img')][index];
     const player = [...grid.querySelectorAll('transparent-spin')][index];
     const slot = element('button', {className: 'collection-compact-slot', type: 'button', ariaLabel: 'Expand ' + definition.title.toLowerCase()});
@@ -135,7 +125,7 @@ function mount(definition) {
   });
   const toggle = element('button', {className: 'collection-compact-toggle', type: 'button', textContent: '+'});
   toggle.setAttribute('aria-controls', panel.id);
-  const row = element('div', {className: 'collection-compact-row'}, heading, preview, toggle);
+  const row = garments ? element('div', {className: 'collection-compact-row'}, heading, garments.button, toggle, preview) : element('div', {className: 'collection-compact-row'}, heading, preview, toggle);
   for (const child of [...section.children]) if (child !== heading) panel.append(child);
   section.append(row, panel);
   section.dataset.compactCollection = definition.id;
@@ -175,8 +165,9 @@ function mount(definition) {
   heading.addEventListener('click', event => { if (!event.target.closest('a,button')) setExpanded(!state.expanded); });
   collapse.addEventListener('click', () => setExpanded(false, true, true));
   setExpanded(history.state?.btrCompactCollections?.[definition.id] === true, false);
-  if (definition.id === 'products') startPhotoCycle(state);
-  mountOverview(slots[1], definition, grid);
+  if (slots[1]) mountOverview(slots[1], definition, grid);
+  if (garments) { window.btrStrips = [...(window.btrStrips || []), {strip: garments.strip, button: garments.button, label: 'Garments from the collection', noun: 'garment'}]; document.dispatchEvent(new CustomEvent('btr:strip-ready')); }
+  pairMetal();
   document.dispatchEvent(new CustomEvent('btr:collection-ready', {detail: {section: definition.id, element: section, slots}}));
 }
 

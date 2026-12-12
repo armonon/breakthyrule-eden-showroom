@@ -2,7 +2,8 @@
 (() => {
   'use strict';
   const params = new URLSearchParams(location.search);
-  if (window.btrArrival || params.has('cover') || params.has('about')) return;
+  // Opening the site lands on the splash (site/landing.js), which covers the page while it loads: no film then.
+  if (window.btrArrival || window.btrLanding?.splash || params.has('cover') || params.has('about')) return;
   // A Back/Forward reload is a return to the collection, not a fresh arrival.
   // Keep the settled handle so the Codex does not replace it when storage is unavailable.
   if (window.performance?.getEntriesByType?.('navigation')?.[0]?.type === 'back_forward') {
