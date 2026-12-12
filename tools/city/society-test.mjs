@@ -83,4 +83,9 @@ ok('the city remembers what a player does, block by block',()=>{const c=make({se
 ok('saving and coming back',()=>{const json=city.save();const back=City.create({walk,layout,saved:JSON.parse(json)});assert.equal(back.state.residents.length,city.state.residents.length);assert.equal(back.state.mayor?.id,city.state.mayor?.id);
  run(back,H*3);assert.ok(back.state.residents.filter(r=>!r.inside).length>10);
  const f=JSON.stringify(city.frame()),full=JSON.stringify(city.full());console.log('  a frame is',f.length,'bytes; who everybody is',full.length,'bytes; a save',json.length,'bytes');assert.ok(f.length<9000);});
+ok('endless: after the last discovery new ages keep coming, each needing more; hard times and booms come round',()=>{const c=make(),S=c.state;S.finds=City.FINDS.map(f=>f.id);S.era=City.ERAS.length-1;S.know=City.FINDS.at(-1).know+460;
+ const seen=new Set();run(c,D*1.05,.5);assert.equal(S.later,1,'one later age');const n1=c.full().eraName;assert.ok(!City.ERAS.some(e=>e.name===n1),n1);
+ S.know=1e6;run(c,D*3,.5);assert.ok(S.later>=3);assert.notEqual(c.full().eraName,n1);
+ for(let i=0;i<40;i++){S.times.until=0;run(c,D,1);seen.add(S.times.kind);}assert.ok(seen.has('bust')&&seen.has('boom'),[...seen].join());
+ const b=City.create({seed:7,walk,layout,saved:JSON.parse(c.save())});assert.equal(b.full().eraName,c.full().eraName);assert.equal(b.state.later,S.later);});
 console.log('all society checks passed');

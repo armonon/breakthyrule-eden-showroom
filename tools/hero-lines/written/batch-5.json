@@ -1,0 +1,740 @@
+{
+ "hamilton-incubation|headache-out-wrestling-in": {
+  "kind": "dream",
+  "lines": [
+   "Agestratos could not sleep for headaches, so in his dream the god cures him and then teaches him wrestling too!",
+   "Soon after that dream, Agestratos wins at the Nemean games."
+  ],
+  "talk": [
+   "Did you know a dream once cured a headache and then teaches wrestling?",
+   "Agestratos could not sleep for headaches. In his dream the god cures him, then teaches him wrestling.",
+   "And soon after he wins at the Nemean games. Best sleep ever!"
+  ],
+  "shout": "The god cures a headache and teaches wrestling too!"
+ },
+ "hamilton-incubation|the-porridge-thief": {
+  "kind": "custom",
+  "lines": [
+   "In Aristophanes' play, a slave watches the priest bag the cakes and figs, and decides to go for the porridge!",
+   "In Aristophanes' play, the god whistles, and two enormous snakes slide under a purple cloth to lick a patient's eyelids."
+  ],
+  "talk": [
+   "What does a slave do in Aristophanes' play when he watches the priest sweep cakes and figs into a bag?",
+   "He decides this must be the proper thing to do, and goes for an old woman's pot of porridge!",
+   "Then he watches the god through the holes in his cloak. What a slave!"
+  ],
+  "shout": "A slave in Aristophanes' play goes for the porridge!"
+ },
+ "hamilton-incubation|the-god-who-tells-him-to-calm-down": {
+  "kind": "custom",
+  "lines": [
+   "Apellas is told: don't be so irritable! Bread and cheese, go barefoot, use the swing, put honey in your milk.",
+   "The god's regime for Apellas even says: tip the bath attendant!"
+  ],
+  "talk": [
+   "Did you know a god once told Apellas to calm down?",
+   "He was told not to be so irritable, then to run, go barefoot, use the swing and rub with sand.",
+   "And tip the bath attendant! Then it rains for the two days he must keep his head covered."
+  ],
+  "shout": "Apellas, don't be so irritable!"
+ },
+ "hamilton-incubation|mud-and-three-laps": {
+  "kind": "custom",
+  "lines": [
+   "On a frosty night, Aristides is told to plaster himself with mud and run three times round the temple!",
+   "Aristides runs three laps in mud, then washes in the well."
+  ],
+  "talk": [
+   "What was Aristides told to do on a frosty night?",
+   "Plaster himself with mud, run three times round the temple, then wash in the well.",
+   "A friend who copies him seizes up with cold. Don't copy him!"
+  ],
+  "shout": "Mud on, three laps round the temple!"
+ },
+ "hamilton-incubation|counting-on-fingers": {
+  "kind": "dream",
+  "lines": [
+   "The god counts on his fingers to tell Aristides how long he will be ill: ten years and three years.",
+   "Counting ten years and three years on his fingers, the god somehow shows seventeen!"
+  ],
+  "talk": [
+   "Did you know a god once counted on his fingers for Aristides?",
+   "Ten years from one god and three from another, yet the fingers somehow show seventeen.",
+   "Seventeen! Even a god can get counting wrong."
+  ],
+  "shout": "A god who can't count on his fingers!"
+ },
+ "hamilton-incubation|lion-tooth-toothpaste-and-a-speech-for-toothache": {
+  "kind": "dream",
+  "lines": [
+   "One dream prescribes a burnt lion's tooth, ground up as tooth-powder with pepper!",
+   "In another dream, toothache pain goes away by standing up and delivering a speech!"
+  ],
+  "talk": [
+   "What did one dream prescribe as tooth-powder?",
+   "A burnt lion's tooth, ground up with pepper.",
+   "Lion-tooth toothpaste! Or just stand up and deliver a speech for toothache."
+  ],
+  "shout": "Burnt lion's tooth and pepper for tooth-powder!"
+ },
+ "hamilton-incubation|the-white-maidens": {
+  "kind": "dream",
+  "lines": [
+   "Aristides wants to dodge a public office, and the oracle says the white maidens will see to it.",
+   "The white maidens turn out to be letters from the Emperors!"
+  ],
+  "talk": [
+   "Who are the white maidens the oracle told Aristides about?",
+   "They will see to it that he can dodge a public office. They turn out to be letters from the Emperors!",
+   "White maidens, white letters. Clever oracle!"
+  ],
+  "shout": "The white maidens are letters from the Emperors!"
+ },
+ "hamilton-incubation|only-two-geese-in-town": {
+  "kind": "dream",
+  "lines": [
+   "A goddess asks Aristides for two geese, and there are exactly two in the place!",
+   "The owner of the only two geese says the goddess told him to keep them for Aristides."
+  ],
+  "talk": [
+   "Did you know a goddess once asked Aristides for two geese?",
+   "There are exactly two in the place, and the owner says she told him to keep them for Aristides.",
+   "Only two geese in town, and both kept for him. Wow!"
+  ],
+  "shout": "Keep those two geese for Aristides!"
+ },
+ "hamilton-incubation|the-island-shaped-like-a-ship": {
+  "kind": "building",
+  "lines": [
+   "The god travels to Rome as a snake and picks his own site, slipping ashore on the Tiber Island.",
+   "The Tiber Island was later carved in stone to look like a ship, with an obelisk for a mast!"
+  ],
+  "talk": [
+   "Did you know an island in Rome looks like a ship?",
+   "The Tiber Island was carved in stone to look like a ship, with an obelisk for a mast.",
+   "And the god picked his own site, slipping ashore as a snake!"
+  ],
+  "shout": "An island carved in stone to look like a ship!"
+ },
+ "hamilton-incubation|five-fingers": {
+  "kind": "custom",
+  "lines": [
+   "A blind man is told to walk from right to left and lay five fingers on the altar, then on his eyes."
+  ],
+  "talk": [
+   "What was the blind man told to do?",
+   "Walk from right to left, lay five fingers on the altar, and then on his eyes.",
+   "Five fingers, right to left, then on the eyes!"
+  ],
+  "shout": "Five fingers on the altar, then on the blind man's eyes!"
+ },
+ "hamilton-incubation|sleep-on-the-ram-s-skin-beans-forbidden": {
+  "kind": "custom",
+  "lines": [
+   "At Amphiaraos's oracle you sleep on the fleece of the ram you offered, with your name posted on a board.",
+   "Beans are off the menu at Amphiaraos's oracle, because beans were thought to stop dreams!"
+  ],
+  "talk": [
+   "Why were beans off the menu at Amphiaraos's oracle?",
+   "Beans were thought to stop dreams, and you came there to dream on a ram's fleece.",
+   "Beans off the menu, dreams on!"
+  ],
+  "shout": "No beans before you sleep!"
+ },
+ "hamilton-incubation|feet-first-into-the-earth": {
+  "kind": "custom",
+  "lines": [
+   "At Trophonios's cave you drink from the springs of Forgetfulness and Memory, then hold honey-cakes for the snakes.",
+   "You come back out of Trophonios's cave feet first, and must write what you saw on a tablet!"
+  ],
+  "talk": [
+   "Did you know at Trophonios's cave two thirteen-year-old boys wash you in the river?",
+   "Then you drink from the springs of Forgetfulness and Memory, put on linen and local shoes, and lie on your back.",
+   "And you come back out feet first, unable to laugh! Then write what you saw on a tablet."
+  ],
+  "shout": "Come out of Trophonios's cave feet first!"
+ },
+ "hamilton-incubation|invitation-only": {
+  "kind": "ghost",
+  "lines": [
+   "Nobody may enter this shrine of Isis unless she has invited them in a dream!",
+   "A nosy man went into the shrine of Isis anyway, and saw it full of ghosts."
+  ],
+  "talk": [
+   "How do you get into the shrine of Isis?",
+   "Only if Isis has invited you in a dream. A nosy man who went in anyway saw it full of ghosts.",
+   "Invitation only! Wait for the dream, folks."
+  ],
+  "shout": "Only Isis can invite you in, in a dream!"
+ },
+ "hamilton-incubation|the-honest-complaint": {
+  "kind": "custom",
+  "lines": [
+   "A man at Memphis dedicates a lamp-stand and says on it: he followed the temple dreams and still did not get well."
+  ],
+  "talk": [
+   "Did you know a man at Memphis put a complaint on a lamp-stand?",
+   "He says on it that he followed the temple dreams and still did not get well.",
+   "An honest complaint, dedicated right there in the temple!"
+  ],
+  "shout": "I followed the dreams and still did not get well!"
+ },
+ "hamilton-incubation|the-pebble": {
+  "kind": "dream",
+  "lines": [
+   "St Thekla hands a patient a pebble in his dream, and he wakes with empty hands.",
+   "Then his son walks in with exactly that pebble, picked up on the road!"
+  ],
+  "talk": [
+   "Why did St Thekla hand a patient a pebble in his dream?",
+   "He pleased her by answering with a line of Homer. He wakes with empty hands, then his son walks in with that pebble.",
+   "Picked up on the road! And she keeps swans, geese and pigeons in her courtyard too."
+  ],
+  "shout": "St Thekla's dream pebble turns up on the road!"
+ },
+ "hamilton-incubation|the-fig-in-the-bed": {
+  "kind": "dream",
+  "lines": [
+   "A sleeper is handed a dried fig in a dream, wakes with nothing, then finds a fig in the bedclothes!"
+  ],
+  "talk": [
+   "Did you know someone found a dream fig in his bed?",
+   "He was handed a dried fig in a dream, wakes with nothing in his hand, then finds a fig in the bedclothes.",
+   "Look in your bedclothes, folks!"
+  ],
+  "shout": "There's a fig in the bed!"
+ },
+ "hamilton-incubation|three-silly-orders": {
+  "kind": "custom",
+  "lines": [
+   "A man is told to eat whatever he finds at the fountain, and it is a cucumber!",
+   "A doubting doctor must carry a donkey's pack-saddle round the church at midday, and when he hesitates, a bell is added."
+  ],
+  "talk": [
+   "What was the doubting doctor told to do?",
+   "Carry a donkey's pack-saddle round the church at midday, announcing \"I am stupid and mad\".",
+   "And when he hesitates, a bell is added! Don't hesitate."
+  ],
+  "shout": "Eat the cucumber at the fountain!"
+ },
+ "hamilton-incubation|odd-medicines": {
+  "kind": "custom",
+  "lines": [
+   "Odd medicines: Bithynian cheese with wax for the eyes, and salted quail as an ointment for a limp!",
+   "Biscuit for swelling and roasted figs in wine were medicines too."
+  ],
+  "talk": [
+   "What was salted quail good for?",
+   "As an ointment for a limp! And Bithynian cheese with wax for the eyes.",
+   "Cheese for the eyes. Odd medicines indeed!"
+  ],
+  "shout": "Salted quail for a limp!"
+ },
+ "hamilton-incubation|why-him-and-not-us-": {
+  "kind": "custom",
+  "lines": [
+   "Three women waited a year at the shrine, and a newcomer is cured on his first night!"
+  ],
+  "talk": [
+   "Why did three women complain at the shrine?",
+   "They had waited a year, and a newcomer was cured on his first night.",
+   "Why him and not us? Good question!"
+  ],
+  "shout": "Three women waited a year, and a newcomer is cured first!"
+ },
+ "hamilton-incubation|chains-that-clatter": {
+  "kind": "dream",
+  "lines": [
+   "A paralysed woman dreams a tall, yellow-haired man carries her to the tomb, and chains seem to fall from her limbs.",
+   "The noise of falling chains wakes the paralysed woman up, cured!"
+  ],
+  "talk": [
+   "Did you know a clatter of chains once wakes a woman, cured?",
+   "She dreams a tall, yellow-haired man carries her, and chains seem to fall from her limbs.",
+   "The noise wakes her, cured. What a noise!"
+  ],
+  "shout": "The chains fall from her limbs, and she is cured!"
+ },
+ "hamilton-incubation|birds-candles-and-berries": {
+  "kind": "dream",
+  "lines": [
+   "St Fides is a girl of about ten in golden armour who heals blinded men.",
+   "One of the blinded men dreams two lovely birds set candles in his eyes, and another sees bright gems like laurel berries fitted in."
+  ],
+  "talk": [
+   "Who was St Fides?",
+   "A girl of about ten in golden armour, who heals blinded men in their dreams.",
+   "Birds with candles and gems like laurel berries. So lovely!"
+  ],
+  "shout": "St Fides in golden armour heals blinded men!"
+ },
+ "hamilton-incubation|lamps-that-move-by-themselves": {
+  "kind": "ghost",
+  "lines": [
+   "A sceptic sees the church lamps swinging and accuses the monks of working them!"
+  ],
+  "talk": [
+   "What did the sceptic see in the church?",
+   "The church lamps swinging, all by themselves.",
+   "So he accuses the monks of working them. Sceptics!"
+  ],
+  "shout": "Church lamps that move by themselves!"
+ },
+ "hamilton-incubation|the-stone-that-is-tested": {
+  "kind": "occult",
+  "lines": [
+   "At Amalfi a stone in a locked box is checked a few times a year to see whether its powers are in working order!",
+   "Now and then the stone at Amalfi gives a drop of oil."
+  ],
+  "talk": [
+   "Did you know a stone at Amalfi gets tested a few times a year?",
+   "It's kept in a locked box and checked to see whether its powers are in working order.",
+   "And now and then it gives a drop of oil! Tested and working."
+  ],
+  "shout": "Check the stone's powers!"
+ },
+ "hamilton-incubation|echo-answers": {
+  "kind": "custom",
+  "lines": [
+   "In a grotto at Marsala people drink from a well, shout, and take the echo as the oracle's reply!"
+  ],
+  "talk": [
+   "How do people get an oracle's reply at Marsala?",
+   "In a grotto they drink from a well, shout, and take the echo as the reply.",
+   "So the echo answers. Echo answers. Echo answers!"
+  ],
+  "shout": "The echo is the oracle's reply!"
+ },
+ "hamilton-incubation|a-silent-errand": {
+  "kind": "custom",
+  "lines": [
+   "In Sardinia on St John's Eve, you go thirty metres on your knees and then jump in the stream!",
+   "After you jump in the stream on St John's Eve, you go home without a word."
+  ],
+  "talk": [
+   "What do people say on St John's Eve in Sardinia?",
+   "\"St. John, I have come for the favour you know of.\" Then you jump in the stream.",
+   "And go home without a word! A silent errand."
+  ],
+  "shout": "Jump in the stream and not a word!"
+ },
+ "hamilton-incubation|the-dug-up-picture": {
+  "kind": "dream",
+  "lines": [
+   "At Tenos, dreams told an islander and then a nun to dig for a picture, found charred and cut in two.",
+   "Today only two small black heads show through the silver and jewels of the Tenos picture."
+  ],
+  "talk": [
+   "What happened at Tenos in 1821-23?",
+   "With dreams telling an islander and then a nun to dig for a picture. It was found charred and cut in two.",
+   "Now booths sell silver eyes, hearts, legs and arms!"
+  ],
+  "shout": "Dig for the picture!"
+ },
+ "hamilton-incubation|the-staircase-of-people": {
+  "kind": "custom",
+  "lines": [
+   "On the feast morning the sick lie on every step, and the Archbishop places a foot on each as he carries the picture down."
+  ],
+  "talk": [
+   "Did you know on the feast morning the sick lie on every step?",
+   "The Archbishop places a foot on each as he carries the picture down.",
+   "A staircase of people! Every step!"
+  ],
+  "shout": "A foot on each step!"
+ },
+ "hamilton-incubation|rag-trees-thread-pillars-coin-faces": {
+  "kind": "custom",
+  "lines": [
+   "Cured people hang a scrap of clothing on a bush, and fever is tied to a pillar with black, red and white waxed threads!",
+   "Coins are pressed to a saint's forehead, and whether they stick is the answer."
+  ],
+  "talk": [
+   "How do coins give an answer?",
+   "They are pressed to a saint's forehead or to a picture, and whether they stick is the answer.",
+   "Stick or no stick! And fever gets tied to a pillar with waxed threads."
+  ],
+  "shout": "Hang a scrap on the bush!"
+ },
+ "hamilton-incubation|the-saint-who-is-out": {
+  "kind": "custom",
+  "lines": [
+   "At Corfu, if nobody is cured, the priest says the saint is away at sea helping sailors, and shows the seaweed he brought back!",
+   "At Zante the saint gets new shoes every December, and the old pair is cut up as charms."
+  ],
+  "talk": [
+   "What if nobody is cured at Corfu?",
+   "The priest explains the saint is away at sea helping sailors, and later shows the seaweed he brought back.",
+   "And at Zante the saint gets new shoes every December!"
+  ],
+  "shout": "The saint is out at sea!"
+ },
+ "hamilton-incubation|the-bed-in-the-rock": {
+  "kind": "place",
+  "lines": [
+   "In a cliff chapel in Cyprus, pilgrims climb into a bed cut in the stone and turn round three times!"
+  ],
+  "talk": [
+   "What do pilgrims do in the cliff chapel in Cyprus?",
+   "They climb into a coffin-shaped bed cut in the stone and turn round three times.",
+   "A bed in the rock! Three turns, then out."
+  ],
+  "shout": "A bed cut in the stone of a cliff!"
+ },
+ "lang-book-of-dreams-and-ghosts|the-poodle-everyone-dreamed-about": {
+  "kind": "dream",
+  "lines": [
+   "A mother, her son and three daughters all dream on one night that Fanti the poodle went mad!",
+   "One sister's dream has Fanti the poodle turn into a cat."
+  ],
+  "talk": [
+   "Did you know a mother, her son and three daughters once dreamed about one poodle?",
+   "On one night they all dream Fanti went mad, even two daughters away from home.",
+   "Fanti stayed sane and gentle all his life. Good poodle!"
+  ],
+  "shout": "Fanti the poodle stayed sane and gentle all his life!"
+ },
+ "lang-book-of-dreams-and-ghosts|posting-a-dream-by-cat": {
+  "kind": "dream",
+  "lines": [
+   "The old Egyptians sent someone a dream by writing it out and getting a cat to swallow it!"
+  ],
+  "talk": [
+   "How did the old Egyptians post someone a dream?",
+   "By writing it out and getting a cat to swallow it, a footnote says.",
+   "Posting a dream by cat! Good cat!"
+  ],
+  "shout": "Get the cat to swallow the dream!"
+ },
+ "lang-book-of-dreams-and-ghosts|the-pig-in-the-palace": {
+  "kind": "dream",
+  "lines": [
+   "A bishop's wife dreams there is a pig in the dining-room, walks in after prayers, and there is the pig!"
+  ],
+  "talk": [
+   "Did you know a bishop's wife dreamed of a pig in the dining-room?",
+   "She tells the governess and children before prayers, then walks in, and there is the pig!",
+   "It got out of its sty after she woke. A pig in the palace!"
+  ],
+  "shout": "There's a pig in the dining-room!"
+ },
+ "lang-book-of-dreams-and-ghosts|bees-in-the-dream-wasps-in-the-garden": {
+  "kind": "dream",
+  "lines": [
+   "A woman dreams the mignonette bed is black with bees, and next day it is wasps!",
+   "In the dream and in the garden, the gardener warns her off with the same thing."
+  ],
+  "talk": [
+   "What did a woman dream about the mignonette bed?",
+   "That it was black with bees and the gardener warned her off. Next day it was wasps, and he said the same thing.",
+   "Bees in the dream, wasps in the garden. The gardener says the same thing in both!"
+  ],
+  "shout": "Keep off the mignonette bed!"
+ },
+ "lang-book-of-dreams-and-ghosts|the-ducks-eggs": {
+  "kind": "dream",
+  "lines": [
+   "A girl in Lang's family cannot find her ducks' eggs, so at bedtime she says she may dream of them!",
+   "She wakes knowing the eggs lie between grey rock, broom and mallow, in the pony's field."
+  ],
+  "talk": [
+   "How did a girl in Lang's family find her ducks' eggs?",
+   "She dreamed of them, and wakes knowing they lie between grey rock, broom and mallow.",
+   "She works out that's the pony's field. Clever girl!"
+  ],
+  "shout": "Look in the pony's field!"
+ },
+ "lang-book-of-dreams-and-ghosts|the-cheque-wrapped-round-a-railing": {
+  "kind": "dream",
+  "lines": [
+   "A barrister loses a cheque, dreams it is curled round a railing down his street, and finds it there!"
+  ],
+  "talk": [
+   "Did you know a barrister found a cheque he loses, in a dream?",
+   "He dreams it is curled round an area railing down his street, gets up in the night, and finds it there.",
+   "Up in the night for a cheque! And there it was."
+  ],
+  "shout": "Look on the railing!"
+ },
+ "lang-book-of-dreams-and-ghosts|the-knock-that-cut-off-the-answer": {
+  "kind": "dream",
+  "lines": [
+   "A lady dreams an old uncle brings a steel box of papers about lost money, and just as he names the bank, the maid knocks!",
+   "Lang says the whole dream grew from the maid's first knock, a couple of seconds earlier."
+  ],
+  "talk": [
+   "Why did a lady never find out which bank had the lost money?",
+   "Just as the uncle in her dream names the bank, the maid knocks with the hot water.",
+   "And Lang says the whole dream grew from that knock, a couple of seconds earlier!"
+  ],
+  "shout": "The maid knocks just as the uncle names the bank!"
+ },
+ "lang-book-of-dreams-and-ghosts|the-gold-coin-nobody-could-change": {
+  "kind": "dream",
+  "lines": [
+   "A father in a dream names a retired lawyer who holds the missing papers.",
+   "To jog the lawyer's memory: they could not get change for a Portuguese gold piece and had to spend the difference at a tavern!"
+  ],
+  "talk": [
+   "What detail did a father in a dream give to jog a retired lawyer's memory?",
+   "They could not get change for a Portuguese gold piece, and had to spend the difference at a tavern.",
+   "That would jog the old man's memory!"
+  ],
+  "shout": "Who has change for a gold piece?"
+ },
+ "lang-book-of-dreams-and-ghosts|the-wrong-curma": {
+  "skip": "the fact turns on a man's death; not a light line for a kids' crowd"
+ },
+ "lang-book-of-dreams-and-ghosts|the-assyrian-priest-who-gave-page-numbers": {
+  "kind": "dream",
+  "lines": [
+   "A worn-out professor dreams a tall thin priest explains that two fragments in his own book are one cylinder!",
+   "The priest says the cylinder was cut up in a hurry to make ear-rings for a god's statue."
+  ],
+  "talk": [
+   "Did you know a priest in a dream once gave a professor page numbers?",
+   "He said two fragments printed on two pages of the professor's own book are one cylinder.",
+   "He leaps out of bed shouting that it is so! And the ancient priest spoke his own language."
+  ],
+  "shout": "Two fragments, one cylinder!"
+ },
+ "lang-book-of-dreams-and-ghosts|protect-my-mortar-board": {
+  "kind": "dream",
+  "lines": [
+   "A professor woke knowing a translated royal name should read as a prayer to guard a boundary, not a mortar-board!"
+  ],
+  "talk": [
+   "What did the professor know when he woke one morning?",
+   "That a translated royal name should read as a prayer to guard a boundary.",
+   "Not a mortar-board! Protect my mortar-board, says nobody."
+  ],
+  "shout": "It's a boundary, not a mortar-board!"
+ },
+ "lang-book-of-dreams-and-ghosts|the-knot-in-the-shutter": {
+  "kind": "mind",
+  "lines": [
+   "A mocking unbeliever, in a room he has never visited, says there should be an odd knot in the shutter, and finds it!"
+  ],
+  "talk": [
+   "Did you know a mocking unbeliever once knew a knot in a shutter?",
+   "He waits in a room he has never visited, feels he knows it, and tells himself there should be an odd knot in the wood.",
+   "He opens the shutter and finds the knot. Not mocking now!"
+  ],
+  "shout": "Open the shutter, find the knot!"
+ },
+ "lang-book-of-dreams-and-ghosts|one-rattle-or-two": {
+  "kind": "dream",
+  "lines": [
+   "A clergyman dreams of a rattlesnake with two black rattles, and next day nearly treads on one!"
+  ],
+  "talk": [
+   "How many rattles did the dream rattlesnake have?",
+   "Two black rattles, the clergyman dreamed. His brother writes that the real one had one.",
+   "One rattle or two? Either way, nearly treads on it!"
+  ],
+  "shout": "Don't tread on the rattlesnake!"
+ },
+ "lang-book-of-dreams-and-ghosts|the-cravat-with-coral-sprigs": {
+  "kind": "dream",
+  "lines": [
+   "A mother dreams of a young doctor in a bright blue cravat dotted with coral sprigs. Days later, in walks that cravat!",
+   "After a snowstorm, a husband ran to seven doctors' doors, and remembers none of it because it was not business."
+  ],
+  "talk": [
+   "Did you know a mother dreamed of a doctor's cravat before she ever saw it?",
+   "A bright blue cravat dotted with coral sprigs, on a young doctor. Days later, in walks that cravat!",
+   "And the husband remembers none of it. Not business!"
+  ],
+  "shout": "The cravat from the dream walks in!"
+ },
+ "lang-book-of-dreams-and-ghosts|money-sewn-in-the-old-grey-shirt": {
+  "kind": "ghost",
+  "lines": [
+   "A farmer's daughter sees the farmer after news of his death, and he says he sewed banknotes into his shirt, in a pocket made from her old red dress.",
+   "The coroner finds the thrown-out bundle, and the red pocket too!"
+  ],
+  "talk": [
+   "Where did the farmer put his banknotes?",
+   "Sewn into his old grey shirt, in a pocket made from his daughter's old red dress.",
+   "And the coroner finds the bundle and the red pocket. Just as she saw!"
+  ],
+  "shout": "Look in the red pocket!"
+ },
+ "lang-book-of-dreams-and-ghosts|a-character-the-size-of-a-large-doll": {
+  "kind": "mind",
+  "lines": [
+   "A novelist saw the hero of her own book glide through the door, the size of a large doll!"
+  ],
+  "talk": [
+   "Did you know a novelist once saw the hero of her own book?",
+   "He glides through the door and comes straight up to her, doll-sized.",
+   "The size of a large doll! Your own hero, come straight up to you."
+  ],
+  "shout": "Your hero is at the door!"
+ },
+ "lang-book-of-dreams-and-ghosts|the-handshake-that-missed": {
+  "kind": "ghost",
+  "lines": [
+   "A diplomat goes to shake hands with a clergyman in a college cloister, and the clergyman is not there!"
+  ],
+  "talk": [
+   "What happened to the diplomat in the college cloister?",
+   "He goes to shake hands with a clergyman, and the clergyman is not there.",
+   "Nothing came of it. A handshake that missed!"
+  ],
+  "shout": "Shake hands with nobody!"
+ },
+ "lang-book-of-dreams-and-ghosts|things-people-stare-into": {
+  "kind": "occult",
+  "lines": [
+   "People stare into glass balls, cups, mirrors, a blob of ink, a bowl of water, even an ink-pot!",
+   "A footnote is on hearing voices in a sea shell."
+  ],
+  "talk": [
+   "What things do people stare into?",
+   "Glass balls, cups, mirrors, a blob of ink, a pond, a polished screen, even an ink-pot.",
+   "And a footnote on hearing voices in a sea shell!"
+  ],
+  "shout": "Stare into the ink-pot!"
+ },
+ "lang-book-of-dreams-and-ghosts|the-cow-with-the-bell": {
+  "kind": "occult",
+  "lines": [
+   "A young secretary looks into a glass ball, sees a brown and white cow wearing a bell, walks out and finds her!"
+  ],
+  "talk": [
+   "What did a young secretary see in a glass ball?",
+   "A field he knows, with a brown and white cow he does not, wearing a bell.",
+   "Then he walks out and finds her! The cow with the bell."
+  ],
+  "shout": "Find the cow with the bell!"
+ },
+ "lang-book-of-dreams-and-ghosts|tea-under-the-lamp": {
+  "kind": "occult",
+  "lines": [
+   "A golfer who laughed at the glass ball tells a young lady exactly what she was wearing at half past five on Sunday!",
+   "The young lady supposes the blinds were up, but the golfer had been in another place altogether."
+  ],
+  "talk": [
+   "Did you know a golfer laughed at a glass ball, then came back looking shaken?",
+   "He tells a young lady exactly what she was wearing and doing at half past five on Sunday.",
+   "She supposes the blinds were up. He was in another place altogether!"
+  ],
+  "shout": "The golfer who laughed at the glass ball!"
+ },
+ "lang-book-of-dreams-and-ghosts|two-old-ladies-one-hat-one-bonnet": {
+  "kind": "ghost",
+  "lines": [
+   "A rider lost in the forest sees an old green carriage with wicker-pattern sides pass a gap in the bushes.",
+   "The rider follows the green carriage to ask the way, and finds a dead end and no wheel marks!"
+  ],
+  "talk": [
+   "What did a rider lost in the forest follow?",
+   "An old green carriage with wicker-pattern sides, to ask the way.",
+   "A dead end and no wheel marks! Where did the carriage go?"
+  ],
+  "shout": "Follow the green carriage!"
+ },
+ "lang-book-of-dreams-and-ghosts|the-hand-that-saved-fifteen-pounds": {
+  "kind": "ghost",
+  "lines": [
+   "A woman about to throw old letters on the kitchen fire feels a hand press hers back!",
+   "She looks down, and she is holding the banknotes instead of the letters."
+  ],
+  "talk": [
+   "Did you know a hand once saved some banknotes from the kitchen fire?",
+   "A woman about to throw old letters on the fire feels a hand press hers back.",
+   "She looks down and is holding the banknotes instead. Saved!"
+  ],
+  "shout": "A hand saves the banknotes from the kitchen fire!"
+ },
+ "lang-book-of-dreams-and-ghosts|the-cab-that-arrived-before-it-came": {
+  "kind": "ghost",
+  "lines": [
+   "Lang and friends, waiting on a veranda, all hear a cab draw up at the front, and there is none!"
+  ],
+  "talk": [
+   "What did Lang and friends hear on the veranda?",
+   "A cab draw up at the front. They all hear it.",
+   "And there is none! The cab that arrived before it came."
+  ],
+  "shout": "Cab at the front! Or not."
+ },
+ "lang-book-of-dreams-and-ghosts|catherine-the-great-shoots-her-double": {
+  "kind": "ghost",
+  "lines": [
+   "Catherine the Great finds herself already sitting on the throne!",
+   "Catherine the Great orders the guard to fire, a mirror breaks, and she sits down calmly."
+  ],
+  "talk": [
+   "Did you know Catherine the Great once found herself already sitting on her throne?",
+   "The Empress orders the guard to fire, and a mirror breaks.",
+   "Then she sits down calmly. How calm!"
+  ],
+  "shout": "Catherine the Great is already on the throne!"
+ },
+ "lang-book-of-dreams-and-ghosts|the-ghost-with-the-enviable-hat": {
+  "kind": "ghost",
+  "lines": [
+   "Two officers, in a place where hats could not be bought, see a figure walk through their room.",
+   "One officer says the figure has a devilish good hat, and he wishes he had it!"
+  ],
+  "talk": [
+   "What did one officer say about the figure that walked through the room?",
+   "\"The fellow has a devilish good hat; I wish I had it.\"",
+   "Well, hats could not be bought there!"
+  ],
+  "shout": "A figure with a devilish good hat!"
+ },
+ "lang-book-of-dreams-and-ghosts|the-lord-who-fell-out-of-the-bath": {
+  "kind": "ghost",
+  "lines": [
+   "Brougham, soaking in a hot bath at a Swedish inn, sees a school friend sitting on the chair holding his clothes!",
+   "Brougham comes to on the floor. The lord who fell out of the bath!"
+  ],
+  "talk": [
+   "What did Brougham see from his hot bath at a Swedish inn?",
+   "His school friend, sitting on the chair holding his clothes.",
+   "He comes to on the floor! Out of the bath he fell."
+  ],
+  "shout": "Who's on the chair with my clothes?"
+ },
+ "lang-book-of-dreams-and-ghosts|animals-and-ghosts": {
+  "kind": "ghost",
+  "lines": [
+   "A dog got so used to a ghost it followed the ghost about!",
+   "A terrier ran up wagging to greet someone invisible, then hid under the sofa."
+  ],
+  "talk": [
+   "Did you know a terrier once greeted someone invisible?",
+   "It ran up wagging, then hid under the sofa. And cows were said to share milkmaids' visions.",
+   "Wagging, then hiding. Clever terrier!"
+  ],
+  "shout": "Under the sofa, terrier!"
+ },
+ "lang-book-of-dreams-and-ghosts|the-housemaid-test": {
+  "kind": "ghost",
+  "lines": [
+   "What glides in at night, ignores you, fiddles with an object and leaves? Lang says: the House-maid walking in her Sleep!"
+  ],
+  "talk": [
+   "What is most like a ghost?",
+   "Something that glides in at night, ignores you, fiddles with an object and leaves.",
+   "Lang's answer: \"It is the House-maid walking in her Sleep\"!"
+  ],
+  "shout": "It's the House-maid walking in her Sleep!"
+ },
+ "lang-book-of-dreams-and-ghosts|the-demon-who-hated-wigs": {
+  "kind": "ghost",
+  "lines": [
+   "In a Devon farmhouse, a servant's wig is torn to bits even when locked in a box inside a box under a stool!",
+   "His shoelace crawls across the room like an eel, and two sides of bacon climb down the chimney."
+  ],
+  "talk": [
+   "Did you know a barrel of salt once walked from room to room in a Devon farmhouse?",
+   "And a servant's shoelace crawls like an eel, and two sides of bacon climb down the chimney.",
+   "He's found whistling in a bog with his wig in a treetop. Wig in a treetop!"
+  ],
+  "shout": "Lock up the wig!"
+ }
+}

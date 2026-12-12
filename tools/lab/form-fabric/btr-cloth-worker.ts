@@ -19,10 +19,15 @@ type Init = {
   /** Legwear: keep the waistband pinned and move it onto the character's waist during the morph (a real waistband
    *  holds by its closure, not by friction). Tops release their collar pins instead. */
   keepPins?: boolean;
+  /** The flat pattern's own length for each constraint (metres; NaN keeps the launch length). Form launches the cloth
+   *  in a sewn shape whose triangle edges run 0.4–3.6× their pattern length; over `restRamp` the solver's rest lengths
+   *  move to the pattern's, so the cloth settles to the size it was cut, and a pattern cut too small pulls tight. */
+  patternRest?: Float32Array; restRamp?: { start: number; length: number };
 };
 
 let state: ClothSolverState | null = null, init: Init | null = null, config: Partial<ClothSolverConfig> = {};
 let fit: MeshSdfCollider | null = null, body: MeshSdfCollider | null = null, fitOnBodyGrid: Float32Array | null = null, blended: MeshSdfCollider | null = null;
+let launchRest: Float32Array | null = null;
 let pinned: number[] = [], rimExtra: Float32Array | null = null, freeMass = 1, frame = 0, running = false, timer: number | null = null;
 
 /** Form's fitting-body field resampled onto the character's grid, so the two can be blended value by value. */
@@ -88,6 +93,10 @@ function step() {
       cfg = { ...config, dressingGuide: (config.dressingGuide ?? 0) * (1 - s), collisionThickness: (config.collisionThickness ?? .008) + ((init.bodyThickness ?? config.collisionThickness ?? .008) - (config.collisionThickness ?? .008)) * s };
     }
   }
+  if (init.patternRest && launchRest && init.restRamp) {
+    const { start, length } = init.restRamp, t = Math.min(1, Math.max(0, (frame - start) / Math.max(1, length))), s = t * t * (3 - 2 * t);
+    if (frame >= start && frame <= start + length + 1) { const pr = init.patternRest, cs = state.constraints; for (let i = 0; i < cs.length; i++) { const target = pr[i]; if (target === target) cs[i].rest = launchRest[i] + (target - launchRest[i]) * s; } }
+  }
   const stats = stepClothSolver(state, cfg, capsules, collider);
   if (init.keepPins && frame >= settle && blended) snapPinned(blended, (cfg.collisionThickness ?? .008) + .004);
   // Rest stage: a hard guarantee on top of the solver's soft contact. Every cloth point inside the body (or closer than
@@ -105,6 +114,7 @@ self.onmessage = (event: MessageEvent<Init | { type: "start" | "pause" }>) => {
     running = false; if (timer != null) self.clearTimeout(timer);
     init = m; config = { ...m.config }; frame = 0;
     state = createClothSolverState(m.positions, m.triangles, m.inverseMass, m.layers, m.constraints);
+    launchRest = m.patternRest && m.patternRest.length === state.constraints.length ? Float32Array.from(state.constraints, c => c.rest) : null;
     fit = m.fitCollider; body = m.bodyCollider ?? null;
     pinned = []; let sum = 0, n = 0;
     for (let i = 0; i < m.inverseMass.length; i++) { if (m.inverseMass[i] <= 0) pinned.push(i); else { sum += m.inverseMass[i]; n++; } }

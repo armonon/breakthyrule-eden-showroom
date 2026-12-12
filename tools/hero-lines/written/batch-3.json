@@ -1,0 +1,756 @@
+{
+ "vitruvius-ten-books-on-architecture|scenery-that-spins": {
+  "kind": "building",
+  "lines": [
+   "An old stage had tall three-sided machines at each side of the stage, each face painted differently.",
+   "When a god arrives with a clap of thunder, turn the three-sided stage machines and the scenery changes!"
+  ],
+  "talk": [
+   "How did an old stage change its scenery?",
+   "Tall three-sided machines were at each side, each face painted differently, and they were turned when the play changed.",
+   "And turned again when a god arrives with a clap of thunder. Wow!"
+  ],
+  "shout": "Turn the scenery, here comes a god!"
+ },
+ "vitruvius-ten-books-on-architecture|a-roof-of-enemy-masts": {
+  "kind": "building",
+  "lines": [
+   "The music hall at Athens had a roof made of yards and masts from ships captured from the Persians."
+  ],
+  "talk": [
+   "What do you think the music hall at Athens was roofed with?",
+   "The yards and masts of ships captured from the Persians!",
+   "Imagine a music hall roofed with captured ships!"
+  ],
+  "shout": "A roof of masts over the music hall!"
+ },
+ "vitruvius-ten-books-on-architecture|the-floor-a-ball-rolls-back-on": {
+  "kind": "building",
+  "lines": [
+   "Under a hot bathroom the ground is tiled on a slope, so a ball thrown in rolls back to the furnace by itself.",
+   "Rows of little brick pillars stand under a hot bathroom, holding up the floor."
+  ],
+  "talk": [
+   "Did you know a floor could give your ball back?",
+   "Under a hot bathroom the ground sloped, so a ball thrown in rolled back to the furnace by itself.",
+   "And rows of little brick pillars were holding up the floor above it. Clever!"
+  ],
+  "shout": "A floor where the ball rolls back by itself!"
+ },
+ "vitruvius-ten-books-on-architecture|shipwrecked-and-cheerful": {
+  "kind": "mind",
+  "lines": [
+   "Aristippus was washed up on Rhodes, saw geometry drawn in the sand, and said: let us be of good cheer!",
+   "Give children the kind of wealth that can swim out of a shipwreck with them, said Aristippus."
+  ],
+  "talk": [
+   "What did Aristippus do when he was washed up on Rhodes?",
+   "He saw geometry diagrams in the sand and called out: let us be of good cheer, for I see the traces of man.",
+   "Shipwrecked and cheerful, just from a few diagrams in the sand!"
+  ],
+  "shout": "Washed up on Rhodes and still of good cheer!"
+ },
+ "vitruvius-ten-books-on-architecture|the-man-who-had-read-the-whole-library": {
+  "kind": "mind",
+  "lines": [
+   "At a poetry contest in Alexandria, Aristophanes voted for the poet nobody liked, and proved the others were thieves.",
+   "Aristophanes called for scrolls from particular shelves from memory, and they put him in charge of the library."
+  ],
+  "talk": [
+   "Did you know the seventh judge at a poetry contest in Alexandria proved the other six wrong?",
+   "Six judges voted for the crowd's favourite. Aristophanes said the others were thieves and proved it with scrolls from memory.",
+   "So they put him in charge of the library. He had read the whole library!"
+  ],
+  "shout": "Aristophanes knew the library from memory!"
+ },
+ "vitruvius-ten-books-on-architecture|the-town-with-the-wrong-statues": {
+  "kind": "place",
+  "lines": [
+   "In Alabanda the gymnasium statues were all making speeches, and the marketplace statues were throwing the discus!",
+   "A mathematician mocked the people of Alabanda: their statues were all doing the wrong things."
+  ],
+  "talk": [
+   "What was wrong with the statues in Alabanda?",
+   "In the gymnasium they were making speeches, and in the marketplace they were running and playing ball.",
+   "Ha! A mathematician mocked them for it, and no wonder."
+  ],
+  "shout": "Statues doing the wrong things!"
+ },
+ "vitruvius-ten-books-on-architecture|paintings-of-impossible-things": {
+  "kind": "craft",
+  "lines": [
+   "Old paintings had reeds instead of columns and flower stalks with tiny people sitting on them.",
+   "Vitruvius was furious: reeds for columns and people on flower stalks do not exist and cannot exist and never have existed!"
+  ],
+  "talk": [
+   "What made Vitruvius furious about paintings?",
+   "Lampstands holding up little temples, and flower stalks with tiny people or animal heads growing out.",
+   "He said such things do not exist and never have existed. I'd still like to see them!"
+  ],
+  "shout": "Tiny people sitting on flower stalks!"
+ },
+ "vitruvius-ten-books-on-architecture|tears-of-quicksilver": {
+  "kind": "nature",
+  "lines": [
+   "Miners strike red ore and drops of liquid metal run out of the stone.",
+   "A hundred-pound stone floats on a bowl of quicksilver, but a tiny scrap of gold sinks to the bottom!"
+  ],
+  "talk": [
+   "Did you know a stone can float on liquid metal?",
+   "A hundred-pound stone floats on a bowl of quicksilver, but a tiny scrap of gold sinks straight down.",
+   "The tiny gold sinks and the big stone floats. Strange!"
+  ],
+  "shout": "The stone floats, the gold sinks!"
+ },
+ "vitruvius-ten-books-on-architecture|the-red-wall-that-went-blotchy": {
+  "kind": "craft",
+  "lines": [
+   "Faberius painted his whole courtyard in costly vermilion, and in thirty days sunlight turned it ugly and mottled.",
+   "Faberius had to pay for his red courtyard to be done all over again."
+  ],
+  "talk": [
+   "What happened to the courtyard Faberius painted in costly vermilion?",
+   "In thirty days sunlight turned it ugly and mottled.",
+   "And he had to pay for it to be done again. Costly!"
+  ],
+  "shout": "Keep the vermilion out of the sunlight!"
+ },
+ "vitruvius-ten-books-on-architecture|finding-water-with-your-chin": {
+  "kind": "nature",
+  "lines": [
+   "Before sunrise, lie flat with your chin on the ground; dig where you see mist curling up, and you may find water.",
+   "To check for water, leave an oiled bowl upside down in a covered pit overnight and see if it is wet in the morning."
+  ],
+  "talk": [
+   "How do you find water with your chin?",
+   "Before sunrise, lie flat with your chin on the ground, look across the land, and dig where mist is curling up.",
+   "Then check with an oiled bowl or a fleece in a pit overnight. Chin first, then dig!"
+  ],
+  "shout": "Chin on the ground, look for mist!"
+ },
+ "vitruvius-ten-books-on-architecture|strange-waters": {
+  "kind": "nature",
+  "lines": [
+   "The old Greek books tell of a lake that turns the underwater half of a reed to stone overnight.",
+   "He also tells of a river that oils swimmers, and rivers that make white sheep bear raven-black lambs."
+  ],
+  "talk": [
+   "Did you know about the strange waters in old Greek books?",
+   "A river that oils swimmers, hot springs that harden so farmers grow field walls, and a spring at Susa that makes teeth drop out.",
+   "With a verse warning carved beside it! Keep away from that spring."
+  ],
+  "shout": "Keep your teeth away from the spring at Susa!"
+ },
+ "vitruvius-ten-books-on-architecture|the-water-of-the-styx": {
+  "kind": "nature",
+  "lines": [
+   "The Water of the Styx in Arcadia is a freezing trickle that bursts cups of silver, bronze or iron.",
+   "Only a mule's hoof can hold the Water of the Styx!"
+  ],
+  "talk": [
+   "What could hold the Water of the Styx?",
+   "Not cups of silver, bronze or iron, it bursts those. Only a mule's hoof.",
+   "A mule's hoof! Better than silver."
+  ],
+  "shout": "Only a mule's hoof can hold the Water of the Styx!"
+ },
+ "vitruvius-ten-books-on-architecture|rain-indoors": {
+  "kind": "sky",
+  "lines": [
+   "In a hot bathroom the warm air carries water up to the ceiling, and then it sprinkles down on the bathers' heads.",
+   "A hot bathroom with water sprinkling from the ceiling is how clouds make rain!"
+  ],
+  "talk": [
+   "Can it rain indoors?",
+   "In a hot bathroom, warm air carries water up to the curved ceiling until it is too heavy and sprinkles down.",
+   "Rain on the bathers' heads. That is how clouds make rain, he says!"
+  ],
+  "shout": "It's raining in the bathroom!"
+ },
+ "vitruvius-ten-books-on-architecture|the-lamp-down-the-well": {
+  "kind": "building",
+  "lines": [
+   "Before a digger goes down a well, lower a lit lamp first.",
+   "If a lit lamp let down a well goes out, the air is deadly, and air shafts must be dug on each side like nostrils."
+  ],
+  "talk": [
+   "Why lower a lit lamp down a well?",
+   "If it goes out, the air is deadly, so air shafts must be dug on each side.",
+   "Like nostrils! So the well gets air."
+  ],
+  "shout": "Lower a lit lamp down the well first!"
+ },
+ "vitruvius-ten-books-on-architecture|archimedes-in-the-bath": {
+  "kind": "invention",
+  "lines": [
+   "Archimedes notices the water spilling as he gets into a tub, leaps out and runs home shouting that he has found it!",
+   "Archimedes proved the goldsmith cheated by measuring how much water the crown pushed out."
+  ],
+  "talk": [
+   "Did you know a bath proved a goldsmith cheated the king?",
+   "Archimedes saw the water spill as he got in, then measured how much water the crown pushed out compared with pure gold.",
+   "Silver in the king's crown! Found it, and the goldsmith too."
+  ],
+  "shout": "Archimedes found it in the bath!"
+ },
+ "vitruvius-ten-books-on-architecture|seven-ants-on-a-potter-s-wheel": {
+  "kind": "sky",
+  "lines": [
+   "Picture seven ants on a potter's wheel, each in its own circular groove, all walking against the turn.",
+   "With seven ants walking against the turn of a wheel, the inside ant gets round first. That is a picture of the planets!"
+  ],
+  "talk": [
+   "Can you picture the planets as ants?",
+   "Put seven ants in seven circular grooves on a potter's wheel, all walking against the turn. The inside ant gets round first.",
+   "Planets as ants on a potter's wheel! Imagine that."
+  ],
+  "shout": "Seven ants on a potter's wheel, like the planets!"
+ },
+ "vitruvius-ten-books-on-architecture|the-barber-s-son": {
+  "kind": "invention",
+  "lines": [
+   "Ctesibius rigs a mirror in his father's barber shop to slide on a hidden cord with a lead weight.",
+   "From the noise of a falling lead weight squeezing out air, Ctesibius went on to invent the water organ, pumps and water clocks!"
+  ],
+  "talk": [
+   "What did the barber's son invent?",
+   "Ctesibius heard a falling weight squeeze air out of a pipe, and went on to invent the water organ, pumps and water clocks.",
+   "All from a mirror in a barber shop. Listen to the noise!"
+  ],
+  "shout": "From a barber shop mirror to the water organ!"
+ },
+ "vitruvius-ten-books-on-architecture|the-clock-with-a-pointing-figure": {
+  "kind": "invention",
+  "lines": [
+   "In an old water clock, a little figure comes up and points at the hour on a column all day.",
+   "In old water clocks, other wheels make figures move, drop pebbles or eggs, and sound trumpets!"
+  ],
+  "talk": [
+   "Did you know a clock could drop eggs?",
+   "Water drips through a hole bored in gold or a gem, a float rises, and toothed wheels make figures move and eggs drop.",
+   "And a little figure points at the hour. Trumpets too!"
+  ],
+  "shout": "The little figure points at the hour!"
+ },
+ "vitruvius-ten-books-on-architecture|rolling-a-temple-to-town": {
+  "kind": "invention",
+  "lines": [
+   "The columns for the temple at Ephesus were too heavy for carts, so Chersiphron rolled them like a garden roller.",
+   "Chersiphron's son put the square beams inside twelve-foot wheels."
+  ],
+  "talk": [
+   "What did Chersiphron do with columns too heavy for carts?",
+   "He fixed pivots in their ends and had oxen pull each one along like a garden roller.",
+   "A whole temple, rolled to town by oxen!"
+  ],
+  "shout": "Roll the temple columns like a garden roller!"
+ },
+ "vitruvius-ten-books-on-architecture|the-man-who-would-not-copy": {
+  "kind": "invention",
+  "lines": [
+   "Paconius was too proud to use the old method, so he built a cage of wheels and bars with a rope wound round it.",
+   "The cage of Paconius kept veering off the road until he was bankrupt."
+  ],
+  "talk": [
+   "What happened to the man who would not copy the old method?",
+   "Paconius built a cage of wheels and bars that kept veering off the road and had to be dragged back, again and again.",
+   "Until he was bankrupt! Sometimes the old method is best."
+  ],
+  "shout": "Paconius built a cage of wheels that kept veering off the road!"
+ },
+ "vitruvius-ten-books-on-architecture|the-rams-that-found-the-marble": {
+  "kind": "nature",
+  "lines": [
+   "A shepherd, Pixodorus, watches two rams charge; one misses and chips a rock of pure white marble!",
+   "Pixodorus leaves his flock and runs to Ephesus, and the city renames him Evangelus."
+  ],
+  "talk": [
+   "Did you know two rams found the marble for Ephesus?",
+   "One ram misses and chips a rock, and the chip is pure white marble. Pixodorus runs to Ephesus with it.",
+   "The city still sacrifices to him every month. Good rams!"
+  ],
+  "shout": "The rams found marble!"
+ },
+ "vitruvius-ten-books-on-architecture|singing-blackbirds": {
+  "kind": "invention",
+  "lines": [
+   "Ctesibius made blackbirds that sing by water, and figures that drink and move!",
+   "Vitruvius moves on from the singing blackbirds, because they are for fun rather than use."
+  ],
+  "talk": [
+   "Did you know Ctesibius made blackbirds sing with water?",
+   "Yes, and figures that drink and move. Vitruvius says they are for fun rather than use.",
+   "For fun? That's the best kind of invention!"
+  ],
+  "shout": "Sing, little blackbirds!"
+ },
+ "vitruvius-ten-books-on-architecture|dolphins-on-the-organ": {
+  "kind": "invention",
+  "lines": [
+   "The water organ has a bronze box shaped like an altar, and bronze dolphins on hinges holding chains.",
+   "On the water organ, keys move oiled sliders to let wind into the pipes."
+  ],
+  "talk": [
+   "What's inside a water organ?",
+   "A bronze box shaped like an altar, pumps wrapped in fleece, and bronze dolphins holding chains with cymbal-shaped stoppers.",
+   "Bronze dolphins on an organ! Imagine that."
+  ],
+  "shout": "Bronze dolphins on the water organ!"
+ },
+ "vitruvius-ten-books-on-architecture|the-pebble-mile-counter": {
+  "kind": "invention",
+  "lines": [
+   "A carriage wheel turns a gear with four hundred teeth, and once every mile a pebble drops into a bronze bowl.",
+   "At the end of the day, count the pebbles in the bronze bowl and you know your miles!"
+  ],
+  "talk": [
+   "How did a carriage count its miles?",
+   "A gear with four hundred teeth drops a pebble with a clink into a bronze bowl once every mile.",
+   "Clink, a mile! A ship can carry one too, with paddle wheels."
+  ],
+  "shout": "A pebble drops every mile!"
+ },
+ "vitruvius-ten-books-on-architecture|catapults-tuned-like-harps": {
+  "kind": "invention",
+  "lines": [
+   "The twisted ropes on a catapult were plucked by hand and tightened until each side gave the same note.",
+   "Catapults were tuned like harps, with ropes of sinew or of hair."
+  ],
+  "talk": [
+   "Did you know catapults were tuned like harps?",
+   "The twisted ropes on each side are plucked by hand and tightened until they give the same note.",
+   "Same note on each side! A catapult tuned like a harp."
+  ],
+  "shout": "Tune that catapult!"
+ },
+ "vitruvius-ten-books-on-architecture|beaten-by-mud": {
+  "kind": "invention",
+  "lines": [
+   "A siege tower 135 feet high rolled toward Rhodes, and it is beaten by mud.",
+   "Diognetus had the townspeople pour waste water out through pipes; the tower sinks into the bog and cannot move."
+  ],
+  "talk": [
+   "What did Diognetus do about a siege tower 135 feet high?",
+   "Diognetus had everyone pour waste water and filth out through pipes in the night, and the tower sinks into the bog.",
+   "It cannot move forward or back! He later sets it up in town as a trophy."
+  ],
+  "shout": "The tower sinks in the bog!"
+ },
+ "vitruvius-ten-books-on-architecture|bronze-pots-as-alarm-bells": {
+  "kind": "invention",
+  "lines": [
+   "At Apollonia, Trypho hangs bronze vessels in tunnels under the wall to find the enemy digging.",
+   "The bronze vessels nearest the digging would ring from the blows of the picks!"
+  ],
+  "talk": [
+   "How did Trypho find the enemy digging under Apollonia?",
+   "He hangs bronze vessels in tunnels under the wall, and the ones nearest the digging ring from the picks.",
+   "Bronze pots as alarm bells! Listen for the ring."
+  ],
+  "shout": "The bronze rings, they're digging!"
+ },
+ "arnold-forster-studies-in-dreams|the-staircase-where-flying-was-discovered": {
+  "kind": "dream",
+  "lines": [
+   "As a small child, one dreamer feared a dim staircase, until in a dream she found it was as easy to fly down as to walk.",
+   "Her fear stopped the moment her feet left the floor."
+  ],
+  "talk": [
+   "Did you know a dim staircase was where she found she could fly in dreams?",
+   "As a small child in London she dreamed she could fly down it, and the fear stopped the moment her feet left the floor.",
+   "For a long time she could only fly down that one flight!"
+  ],
+  "shout": "Fly down the staircase!"
+ },
+ "arnold-forster-studies-in-dreams|how-she-flies": {
+  "kind": "dream",
+  "lines": [
+   "To fly in a dream: a small push with the feet, then it simply happens by willing it.",
+   "A gentle paddling of the hands adds speed and steers you through doorways and windows."
+  ],
+  "talk": [
+   "How do you fly in a dream?",
+   "A small spring with the feet, then willing it. Paddling the hands adds speed and height.",
+   "And gliding has her a few inches above the ground. Paddle!"
+  ],
+  "shout": "Paddle your hands and fly!"
+ },
+ "arnold-forster-studies-in-dreams|learning-from-birds": {
+  "kind": "dream",
+  "lines": [
+   "Stuck at five or six feet for years, one dreamer studied larks, a hovering kestrel, rooks and swallows.",
+   "After studying birds, the dreamer could clear trees and buildings at night."
+  ],
+  "talk": [
+   "How did she clear trees and buildings in her dreams?",
+   "She studied larks over the Downs, a hovering kestrel, rooks and swallows by day.",
+   "Later she wished for a sea flight, setting off over the Atlantic like a gull!"
+  ],
+  "shout": "A sea flight over the Atlantic like a gull!"
+ },
+ "arnold-forster-studies-in-dreams|the-aeroplane-she-abandons": {
+  "kind": "dream",
+  "lines": [
+   "In newer dreams a dreamer pilots a small plane through loops, but she does not understand engines even asleep.",
+   "If anything goes wrong with her dream plane, the dreamer just leaves it and flies her usual way!"
+  ],
+  "talk": [
+   "What does she do when her dream plane goes wrong?",
+   "She does not understand engines even asleep, so she just leaves the plane and flies her usual way.",
+   "No engines needed! Loops, then off she flies!"
+  ],
+  "shout": "Leave the plane and fly!"
+ },
+ "arnold-forster-studies-in-dreams|lord-kelvin-and-the-suspended-law": {
+  "kind": "dream",
+  "lines": [
+   "In a dream, a dreamer circled the ceiling for famous scientists, and Kelvin ruled that gravity was not affecting her for the moment.",
+   "Ever after, dream bystanders accepted Kelvin's explanation."
+  ],
+  "talk": [
+   "What did Lord Kelvin say when she circles the ceiling?",
+   "He graciously ruled that gravity was evidently not affecting her for the moment, and everyone was satisfied.",
+   "She uses it on herself when she starts to sink. Well done, Kelvin!"
+  ],
+  "shout": "Gravity is not affecting me for the moment!"
+ },
+ "arnold-forster-studies-in-dreams|the-relaunch-trick": {
+  "kind": "dream",
+  "lines": [
+   "When a dreamer's flight power fades, she runs upstairs and takes off again from a height."
+  ],
+  "talk": [
+   "What do you do when your dream flight power fades?",
+   "Walk up a hill or run upstairs, then take off again from a height.",
+   "The relaunch trick! Up the hill and off."
+  ],
+  "shout": "Run upstairs and take off again!"
+ },
+ "arnold-forster-studies-in-dreams|the-dispatch-flight-november-1914": {
+  "kind": "dream",
+  "lines": [
+   "In a dream, a dreamer flies a dispatch to Belgium with a framed picture of the second Earl Grey as her passport.",
+   "Her dream map had no railways, because Belgian towns are all so old they would be on it."
+  ],
+  "talk": [
+   "What was her passport on her dream flight to Belgium?",
+   "An engraving of the second Earl Grey that came off in her hand. She ties it to her waist by its cord.",
+   "Then Churchill coaching Boy Scouts in flying. Like frogs trying to fly!"
+  ],
+  "shout": "A dream flight to Belgium!"
+ },
+ "arnold-forster-studies-in-dreams|the-flying-dress": {
+  "kind": "dream",
+  "lines": [
+   "Gliding along Oxford Street in a dream, a dreamer worried people would notice her feet were not moving.",
+   "From the next dream on, the gliding dreamer found herself in a dress of straight folds reaching below her feet. Nobody ever noticed her flying!"
+  ],
+  "talk": [
+   "Why did she dream up a long dress?",
+   "Gliding along a crowded Oxford Street, she worried people would notice her feet were not moving.",
+   "In fact nobody ever notices her flying at all!"
+  ],
+  "shout": "Nobody notices the flying!"
+ },
+ "arnold-forster-studies-in-dreams|the-ceiling-level-view": {
+  "kind": "dream",
+  "lines": [
+   "Flying through museum galleries along the ceiling, a dreamer noticed how much wall there is above the doors.",
+   "Her invented dream museums seem built for flying in."
+  ],
+  "talk": [
+   "What do you notice flying along a museum ceiling?",
+   "How much wall there is between the ceiling and the tops of the doors. She has to dip through each doorway.",
+   "Like a bird trapped indoors! Dip for each doorway."
+  ],
+  "shout": "Flying along the museum ceiling like a bird!"
+ },
+ "arnold-forster-studies-in-dreams|the-man-in-the-bowler-hat": {
+  "kind": "dream",
+  "lines": [
+   "In a dream, a dreamer was hunted by a white-faced man in a bowler hat, and stayed asleep to keep the evidence.",
+   "She thoroughly enjoyed being heroic, because she knew she was safe."
+  ],
+  "talk": [
+   "Why didn't she end the dream about the man in the bowler hat?",
+   "Ending it would lose the evidence of the plot, so she prayed for the nerve to stay asleep.",
+   "And then she enjoyed being heroic. Safe and heroic at once!"
+  ],
+  "shout": "Stay asleep and be heroic!"
+ },
+ "arnold-forster-studies-in-dreams|words-that-erase-the-picture": {
+  "kind": "dream",
+  "lines": [
+   "Someone dreamed of skating on a dark frozen river under tall trees, then said the scene to herself in words.",
+   "Saying a dream scene in words, the dreamer at once saw the words written up in front of her, covering the picture for good."
+  ],
+  "talk": [
+   "Did you know words can erase a dream?",
+   "She said her skating dream to herself in words, and saw the words written up in front of her, covering the picture for good.",
+   "Black on white! The river was gone."
+  ],
+  "shout": "Don't say it, just see it!"
+ },
+ "arnold-forster-studies-in-dreams|the-new-girl-from-wootton-bassett": {
+  "kind": "dream",
+  "lines": [
+   "In a dream, a dreamer was a shy child at a London school, then turned into her adult self in a rose silk dress.",
+   "She was the child again in a short brown frock, skipping round bramble bushes, glad not to be in the long dress."
+  ],
+  "talk": [
+   "What turned the dream child into her adult self?",
+   "Having an opinion! She whispered that the new panelling in an old law library was poor.",
+   "Then the master called and she was skipping round bramble bushes again."
+  ],
+  "shout": "Skipping round the bramble bushes!"
+ },
+ "arnold-forster-studies-in-dreams|two-unknown-books-by-a-favourite-author": {
+  "kind": "dream",
+  "lines": [
+   "In a dream, a dreamer found two dark-blue, gold-lettered volumes of a brand-new work by George Borrow.",
+   "She begins drafting her announcement to the world, and the volumes fade in her hands."
+  ],
+  "talk": [
+   "Did you know she once found an undiscovered sequel to Candide?",
+   "In a dream, on a guest bedroom shelf, along with two new volumes by George Borrow.",
+   "Then they faded in her hands. Oh no!"
+  ],
+  "shout": "A new George Borrow book!"
+ },
+ "arnold-forster-studies-in-dreams|listening-for-which-cheer-it-is": {
+  "kind": "dream",
+  "lines": [
+   "Watching Waterloo in a dream, a dreamer was told by a guide to listen whether the cheering was British or Prussian.",
+   "The British cheer is long, and the Prussian cheer is short and sharp."
+  ],
+  "talk": [
+   "How do you tell British cheering from Prussian?",
+   "A guide in her dream said the British kind is long and the Prussian kind is short and sharp.",
+   "Seconds later she was at a peace parade in a foreign city square!"
+  ],
+  "shout": "The British cheer is long, the Prussian cheer is short!"
+ },
+ "arnold-forster-studies-in-dreams|the-castle-nobody-will-name": {
+  "kind": "dream",
+  "lines": [
+   "In a dream, a dreamer takes a days-long train ride north beside an Italian woman with her cooking pots tied in handkerchiefs.",
+   "Every time a dreamer asked a dream castle's name, it was mumbled. She never got there."
+  ],
+  "talk": [
+   "Did you know about the castle nobody will name?",
+   "Her dream hosts described a castle of priceless pictures, but every time she asked the name it was mumbled.",
+   "She called for an atlas and still never got there!"
+  ],
+  "shout": "Somebody name that castle!"
+ },
+ "arnold-forster-studies-in-dreams|the-red-haired-borrower": {
+  "kind": "dream",
+  "lines": [
+   "A red-haired youth asked a dreamer to explain his debts, and she, hopeless at figures, gave it a try.",
+   "She said a hundred per cent seems fair once, but not every year!"
+  ],
+  "talk": [
+   "What did she tell the red-haired youth about his debts?",
+   "That a hundred per cent seems fair once, but not every year.",
+   "He was astonished! So am I."
+  ],
+  "shout": "A hundred per cent, but not every year!"
+ },
+ "arnold-forster-studies-in-dreams|the-under-powered-dragon": {
+  "kind": "dream",
+  "lines": [
+   "Above the motor-buses in Oxford Street, a dragon with very short red wings was towing a flying car in jerks.",
+   "She remarked that the dragon was not up to the job and an aeroplane would do better."
+  ],
+  "talk": [
+   "What did she see above the motor-buses in Oxford Street?",
+   "A dragon with very short red wings, towing a flying car in jerks.",
+   "She said an aeroplane would do better, and he turned down Regent Street!"
+  ],
+  "shout": "A dragon with very short red wings!"
+ },
+ "arnold-forster-studies-in-dreams|thought-becomes-train-becomes-cattle": {
+  "kind": "dream",
+  "lines": [
+   "In a dream a path looked like a line on a map, so a railway appeared.",
+   "She listened for a train, so one came, and its carriages peeled away into a herd of wild cattle!"
+  ],
+  "talk": [
+   "How does a dream turn a train into cattle?",
+   "The rear carriages peel away like animals cut from a herd, so wild cattle thunder up the valley.",
+   "With a few calves trailing! That's dreams for you."
+  ],
+  "shout": "A dream train peels away into wild cattle!"
+ },
+ "arnold-forster-studies-in-dreams|leaving-herself-by-the-fire": {
+  "kind": "dream",
+  "lines": [
+   "In a dream, a dreamer slips out of herself to join young dancers on a moonlit lawn.",
+   "Glancing back, she sees herself still sitting with a book on her knee."
+  ],
+  "talk": [
+   "Did you know she can slip out of herself in a dream?",
+   "She slips out to dance on a moonlit lawn, glancing back to see herself still sitting with a book.",
+   "The old ones would think her silk shoes too thin for wet grass!"
+  ],
+  "shout": "Go and dance on the lawn!"
+ },
+ "arnold-forster-studies-in-dreams|the-house-of-attics": {
+  "kind": "dream",
+  "lines": [
+   "Imagine a dream house with stairs and passages running from attic to attic on many levels!",
+   "A cupboard in the dream house of attics smelled of damson cheese and jellies in tiny leaf-shaped moulds."
+  ],
+  "talk": [
+   "What was in the dream house of attics?",
+   "Wallpaper printed like grey granite blocks, jasmine tapping at a far window, and worn steps down to a warm kitchen.",
+   "And a cupboard smelling of damson cheese. Jellies in tiny leaf-shaped moulds too!"
+  ],
+  "shout": "Up to the next attic!"
+ },
+ "arnold-forster-studies-in-dreams|the-brown-cloud": {
+  "kind": "dream",
+  "lines": [
+   "In a childhood dream in Kensington Gardens, a purplish-brown cloud sailed up and drums rolled far away.",
+   "In the brown cloud dream, nothing in particular happened; the colour and the sound were the whole dream."
+  ],
+  "talk": [
+   "What happened in the dream of the brown cloud?",
+   "A watch ticked slowly, a purplish-brown cloud sailed up to cover the top of the sky, and drums rolled far away.",
+   "And nothing in particular happened! Just a colour and a sound."
+  ],
+  "shout": "Here comes the brown cloud!"
+ },
+ "arnold-forster-studies-in-dreams|the-green-sweet": {
+  "kind": "dream",
+  "lines": [
+   "Someone has looked in real sweet shops for years for a green candy tasted in one dream!",
+   "No waking confectioner makes the wonderful green sweet from that dream."
+  ],
+  "talk": [
+   "Did you know she has looked for years for a sweet from a dream?",
+   "A candy of a wonderful green, with a taste no waking confectioner makes.",
+   "Still looking in real sweet shops! Keep looking!"
+  ],
+  "shout": "Find the green sweet!"
+ },
+ "arnold-forster-studies-in-dreams|the-experiments-in-bed": {
+  "kind": "dream",
+  "lines": [
+   "Someone tried lavender, rose leaves, camphor and spice on a pillow, and none of it changed the dreams.",
+   "She even held a morsel of spice in her mouth all night. Her dreams did not change!"
+  ],
+  "talk": [
+   "Can lavender on your pillow change your dreams?",
+   "She tried lavender, rose leaves, camphor and spice, and a pillow wedged against her feet. None of it changed her dreams.",
+   "All that spice for nothing!"
+  ],
+  "shout": "Lavender won't change your dreams!"
+ },
+ "arnold-forster-studies-in-dreams|the-sentence-that-does-not-belong": {
+  "kind": "dream",
+  "lines": [
+   "Dozing over a book, a dreamer read a sentence that was not printed there, slanting across the real lines.",
+   "One dream sentence that was not printed on the page: haunted by the pirate ship."
+  ],
+  "talk": [
+   "Did you know a dozing reader can see sentences that aren't printed?",
+   "They slant across the real lines like threads in weaving. One said: haunted by the pirate ship.",
+   "Another was tiny grey fledglings on a grey bough!"
+  ],
+  "shout": "A sentence that was not printed there!"
+ },
+ "arnold-forster-studies-in-dreams|the-guide": {
+  "kind": "dream",
+  "lines": [
+   "In very many of one dreamer's dreams, a figure called the Guide stands a little behind her, joking and sometimes laughing at her.",
+   "She once feared for the Guide's safety, then saw how funny it is to fear for someone who cannot be hurt."
+  ],
+  "talk": [
+   "Who stands a little behind her in her dreams?",
+   "The Guide, who knows more than she does, jokes, and sometimes laughs at her. She never turns to look.",
+   "When she finally did turn, no one was there!"
+  ],
+  "shout": "Don't turn, it's the Guide!"
+ },
+ "arnold-forster-studies-in-dreams|arguing-with-herself-about-wet-curtains": {
+  "kind": "dream",
+  "lines": [
+   "In a dream, one self insisted the ruined brocade was real because it was dripping in her hands.",
+   "The other dream self could not answer, so it proposed they settle it by waking up!"
+  ],
+  "talk": [
+   "Did you know she once argued with herself in a dream?",
+   "One self said the brocade was real because it was there in the previous dream. The other self proposed waking up.",
+   "Settle it by waking up! Smart self."
+  ],
+  "shout": "Settle it by waking up!"
+ },
+ "arnold-forster-studies-in-dreams|testing-a-dream-by-trying-to-hit-someone": {
+  "kind": "dream",
+  "lines": [
+   "Furious in a dream, a dreamer reasoned that if it was a dream her arm would have no strength.",
+   "Her arm had none. So it was a dream, and she wakes!"
+  ],
+  "talk": [
+   "How did she know it was a dream?",
+   "She reasoned that in a dream her arm would have no strength. It had none.",
+   "So it was a dream, and she wakes. Clever!"
+  ],
+  "shout": "No strength? It's a dream!"
+ },
+ "arnold-forster-studies-in-dreams|father-and-mother": {
+  "kind": "dream",
+  "lines": [
+   "Imagine dreaming all your life of riding on top of the school stage-coach into a beautiful unknown valley!",
+   "Her mother reported a gentian dream, and a friend kept pencil and paper by the bed for sums."
+  ],
+  "talk": [
+   "What did her father dream all his life?",
+   "Riding on top of the school stage-coach down into a beautiful unknown valley with blue distance.",
+   "And a friend kept pencil and paper by the bed for sums. Dream sums!"
+  ],
+  "shout": "Ride the school stage-coach!"
+ },
+ "ellis-world-of-dreams|the-house-of-sleep": {
+  "kind": "dream",
+  "lines": [
+   "We wander an old dim house with rotten stairs and strange smells.",
+   "We see the house of sleep for one second, as the sunlight flashes in when we leave."
+  ],
+  "talk": [
+   "What is the house of sleep like?",
+   "An old dim house with rotten stairs and strange smells that we wander.",
+   "And we only see it for one second, when the sunlight flashes in as we leave!"
+  ],
+  "shout": "Rotten stairs and strange smells, this is the house of sleep!"
+ },
+ "ellis-world-of-dreams|sleeping-mind-tidies-up-for-the-boss": {
+  "kind": "mind",
+  "lines": [
+   "Ellis imagines the sleeping mind hearing waking mind approach and hurrying to shove everything into order.",
+   "Any order will do, as long as it is done before waking mind walks in!"
+  ],
+  "talk": [
+   "What does the sleeping mind do when the waking mind approaches?",
+   "Ellis imagines it hurrying to shove everything into some order, any order.",
+   "Tidying up before the boss walks in!"
+  ],
+  "shout": "Tidy up, waking mind is coming!"
+ },
+ "ellis-world-of-dreams|answer-first-question-after": {
+  "kind": "mind",
+  "lines": [
+   "A real remark overheard in sleep gets a question invented for it and placed in front."
+  ],
+  "talk": [
+   "Did you know dreams make up questions after the answer?",
+   "A real remark overheard in sleep gets a question invented for it and placed in front.",
+   "Answer first, question after! Sleep is funny."
+  ],
+  "shout": "Answer first, question after!"
+ },
+ "ellis-world-of-dreams|the-three-cornered-nurse": {
+  "skip": "woman under chloroform asked whether she had been drunk; not kid-safe"
+ }
+}

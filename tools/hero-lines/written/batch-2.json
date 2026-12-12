@@ -1,0 +1,769 @@
+{
+ "waite-real-history-of-the-rosicrucians|the-spirit-helper": {
+  "kind": "ghost",
+  "lines": [
+   "Heydon tells of a gentleman who believed an invisible guardian tugged his coat and made his gloves fly to him!",
+   "That guardian tapped his right ear when he was going wrong, and his left ear when he was right."
+  ],
+  "talk": [
+   "Did you know a gentleman believed an invisible guardian tapped his ears?",
+   "The right ear when he was going wrong, the left when he was right. It even made his gloves fly to him across the table.",
+   "And a drop of water falls on his hat from a clear sky and never dries. Some guardian!"
+  ],
+  "shout": "An invisible guardian tapped his ear!"
+ },
+ "waite-real-history-of-the-rosicrucians|the-wheel-less-chariot": {
+  "kind": "occult",
+  "lines": [
+   "In Heydon's made-up voyage, a Father of the Temple rides a chariot of cedar, crystal and emerald, without wheels!",
+   "That chariot is carried by horses at each end, with fifty young men in white satin."
+  ],
+  "talk": [
+   "How do you ride a chariot without wheels?",
+   "In Heydon's made-up voyage, it's carried by horses at each end. It's cedar, crystal and emerald.",
+   "With fifty young men in white satin, and the Father blesses the crowd in silence. What a ride!"
+  ],
+  "shout": "A chariot of cedar and crystal without wheels!"
+ },
+ "waite-real-history-of-the-rosicrucians|the-house-of-inventions": {
+  "kind": "invention",
+  "lines": [
+   "In a house of inventions, a Temple has towers half a mile high just for weather-watching!",
+   "That same Temple has houses that make artificial snow and thunder, and boats that go under water."
+  ],
+  "talk": [
+   "Want to hear about the House of inventions?",
+   "It has glasses to see far things near, sound-houses where voices travel down pipes, and boats that go under water.",
+   "And a gallery with a statue of every inventor. I want my statue in there!"
+  ],
+  "shout": "Make artificial snow and thunder!"
+ },
+ "waite-real-history-of-the-rosicrucians|the-paris-inn-tricks": {
+  "kind": "occult",
+  "lines": [
+   "In the 1623 panic, an innkeeper said a stranger ate his best dinner and vanished in a cloud when the bill came!",
+   "A rumour from 1623: a stranger paid in gold coins that turned to slate overnight."
+  ],
+  "talk": [
+   "Did you know a stranger once vanished in a cloud when the dinner bill came?",
+   "So an innkeeper said, among the rumours of the 1623 panic. And he ate the best dinner first!",
+   "And another stranger paid in gold coins that turned to slate overnight. Slate for dinner!"
+  ],
+  "shout": "A stranger who vanished in a cloud when the bill came!"
+ },
+ "waite-real-history-of-the-rosicrucians|the-clockwork-tomb": {
+  "kind": "invention",
+  "lines": [
+   "In a legend Waite retells, a digger finds a lit vault with a brass knight at a table!",
+   "At the digger's first step into the vault, the brass knight sits up. It turns out to be clockwork on springs under the floor."
+  ],
+  "talk": [
+   "What would you do if a brass knight sits up at your first step into a vault?",
+   "In Waite's legend, at the second step it raises its club, at the third it smashes the lamp.",
+   "It was clockwork on springs under the floor! A knight on springs."
+  ],
+  "shout": "A clockwork brass knight sits up!"
+ },
+ "waite-real-history-of-the-rosicrucians|signor-gualdi": {
+  "kind": "occult",
+  "lines": [
+   "Signor Gualdi, a stranger in Venice, owns a portrait of himself by Titian, who died 130 years before!",
+   "Asked about his Titian portrait, Signor Gualdi says there's no crime in looking like a Titian, and leaves town the next day."
+  ],
+  "talk": [
+   "How can a stranger own a portrait of himself by Titian, who died 130 years before?",
+   "Ask the stranger in Venice! He says there's no crime in looking like a Titian.",
+   "Then he leaves town the next day. Nice try, Signor Gualdi."
+  ],
+  "shout": "No crime in looking like a Titian!"
+ },
+ "waite-real-history-of-the-rosicrucians|the-sedan-gold-trick": {
+  "kind": "occult",
+  "lines": [
+   "In a tale told by Voltaire, a Rosicrucian shows a prince red powder that turns litharge into gold!",
+   "The secret of the Rosicrucian's red powder: he had bought up all the litharge in town and resold it laced with gold."
+  ],
+  "talk": [
+   "Can one grain of red powder turn litharge into gold?",
+   "Only if, like Voltaire's Rosicrucian, you secretly bought up all the litharge in town and resold it laced with gold.",
+   "He leaves with twice the money he asked for, and when the doctored supply runs out, so does the gold!"
+  ],
+  "shout": "Red powder that turns litharge into gold? Ha!"
+ },
+ "waite-real-history-of-the-rosicrucians|the-invisible-mountain": {
+  "kind": "occult",
+  "lines": [
+   "An invisible mountain at the centre of the world is small and great, soft and hard, visible only to the worthy!",
+   "To find the invisible mountain you go on the longest, darkest night, and you must not ask anyone the way."
+  ],
+  "talk": [
+   "Ever heard of a mountain that's visible only to the worthy?",
+   "It's at the centre of the world. You go on the longest, darkest night and must not ask the way.",
+   "Then you face wind, lions, dragons, an earthquake and fire, and calm comes with the morning star!"
+  ],
+  "shout": "An invisible mountain at the centre of the world!"
+ },
+ "brewster-letters-on-natural-magic|the-candle-in-the-hair": {
+  "kind": "mind",
+  "lines": [
+   "While writing, Brewster sees a tilted candle flame hovering above his own head!",
+   "The candle flame above Brewster's head? His wife finally finds a mirror-flat chip of red sealing wax between two eyelashes."
+  ],
+  "talk": [
+   "Did you know Brewster once saw a candle flame hovering above his own head?",
+   "He feared his eye was crystallising! His wife found a chip of red sealing wax between two eyelashes.",
+   "A flame in the hair, made by a tiny chip of wax. Brilliant!"
+  ],
+  "shout": "There's sealing wax in your eyelashes!"
+ },
+ "brewster-letters-on-natural-magic|the-wonder-turner": {
+  "kind": "invention",
+  "lines": [
+   "Put Harlequin on one side of a card disc and Columbine on the other. Spun, they stand together!",
+   "Another wonder-turner has a body on one side and its head on the other. Spun, the body gets its head!"
+  ],
+  "talk": [
+   "Want to make Harlequin and Columbine stand together?",
+   "A card disc on two strings, with Harlequin on one side and Columbine on the other.",
+   "Spun, they stand together. True love, on two strings!"
+  ],
+  "shout": "Spun together, Harlequin and Columbine!"
+ },
+ "brewster-letters-on-natural-magic|the-man-who-read-half-a-sign": {
+  "kind": "mind",
+  "lines": [
+   "After hard exercise, Dr. Wollaston could see only half of anything!",
+   "Dr. Wollaston once read the last three letters of a seven-letter name over a door."
+  ],
+  "talk": [
+   "What if you could see only half of anything?",
+   "It happened to Dr. Wollaston after hard exercise. He read three letters of a seven-letter name over a door.",
+   "Only the last three! Half a name is better than none."
+  ],
+  "shout": "Dr. Wollaston could see only half of anything!"
+ },
+ "brewster-letters-on-natural-magic|the-red-breeches": {
+  "kind": "mind",
+  "lines": [
+   "A naval officer bought red breeches to match his blue coat!",
+   "A tailor once patched a blue elbow with crimson, and thought it would match."
+  ],
+  "talk": [
+   "Would you wear red breeches to match a blue coat?",
+   "A naval officer did it! And a father scolded his son-in-law for wearing black when the suit was wine-red.",
+   "Black or wine-red? Ask the tailor who patched blue with crimson."
+  ],
+  "shout": "Red breeches, blue coat!"
+ },
+ "brewster-letters-on-natural-magic|the-cat-that-was-not-there": {
+  "kind": "mind",
+  "lines": [
+   "Mrs. A. warns her husband he is hitting the cat with the poker, and he sees nothing at all!",
+   "Mrs. A. once saw her own lap-dog walking round the room while it sits in her lap."
+  ],
+  "talk": [
+   "Did you know Mrs. A. saw a cat that was not there?",
+   "Mrs. A. did. The dog on the hearth did not stir, and both house cats were found in the housekeeper's room.",
+   "Later she sees her lap-dog walking round the room while it sits in her lap. Too many dogs!"
+  ],
+  "shout": "Both house cats are in the housekeeper's room!"
+ },
+ "brewster-letters-on-natural-magic|sitting-on-a-ghost": {
+  "kind": "ghost",
+  "lines": [
+   "Mrs. A. crosses the room and sits down in the chair where a phantom friend is sitting, and it vanishes!",
+   "Afraid her guests will think her mad for staring, Mrs. A. sits right on the phantom."
+  ],
+  "talk": [
+   "What would you do if a phantom friend is sitting in a chair?",
+   "Mrs. A. crosses the room and sits down right in that chair.",
+   "And the phantom vanishes! Best way to get a chair."
+  ],
+  "shout": "Sit down on the phantom!"
+ },
+ "brewster-letters-on-natural-magic|the-looking-glass-that-shows-someone-else": {
+  "kind": "invention",
+  "lines": [
+   "Look in this framed glass and see another person, or an animal, where your face should be!",
+   "With angled mirrors behind plain glass, a sliding mirror can join half your face to half of theirs."
+  ],
+  "talk": [
+   "Did you know a looking-glass can show someone else where your face should be?",
+   "Two framed panes of plain glass in a wall, with angled mirrors behind. You look in and see another person.",
+   "Or an animal! Half your face, half theirs, with a sliding mirror."
+  ],
+  "shout": "Half your face, half theirs!"
+ },
+ "brewster-letters-on-natural-magic|fruit-that-bites": {
+  "kind": "invention",
+  "lines": [
+   "A basket of fruit hangs in mid-air, but don't reach for it!",
+   "When the visitor reaches for the fruit, a hidden helper swaps it for a dagger whose image jabs at him."
+  ],
+  "talk": [
+   "Want some fruit from a basket that hangs in mid-air?",
+   "Look out! A hidden helper swaps it for a dagger, and the image jabs at the visitor.",
+   "Fruit that bites! No fruit for me, not with that dagger about."
+  ],
+  "shout": "Don't reach for the fruit!"
+ },
+ "brewster-letters-on-natural-magic|devils-in-the-colosseum": {
+  "kind": "occult",
+  "lines": [
+   "Cellini, a priest, two friends and a twelve-year-old boy stand in a chalk circle burning perfumes till the morning bell!",
+   "On the walk home, the twelve-year-old boy saw two demons hopping along the rooftops."
+  ],
+  "talk": [
+   "Ever heard of Cellini in the Colosseum?",
+   "He stands in a chalk circle with a priest, two friends and a boy, burning perfumes till the morning bell.",
+   "The boy saw giants, a burning amphitheatre, and two demons hopping along the rooftops. Some walk home!"
+  ],
+  "shout": "Keep in the chalk circle!"
+ },
+ "brewster-letters-on-natural-magic|the-ghost-show-of-1802": {
+  "kind": "ghost",
+  "lines": [
+   "At the ghost show of 1802, thunder rolls and figures shrink to a dot of light and grow back as someone else!",
+   "At the ghost show of 1802, a famous man's head turns into a skull, and phantoms rush at the seats."
+  ],
+  "talk": [
+   "What was the secret of the ghost show of 1802?",
+   "A lantern on wheels behind a see-through screen. That's how phantoms rush at the seats and sink through the floor.",
+   "A lantern on wheels! The phantoms had wheels all along."
+  ],
+  "shout": "The phantoms are rushing the seats!"
+ },
+ "brewster-letters-on-natural-magic|the-funfair-mirror": {
+  "kind": "invention",
+  "lines": [
+   "Lean forward before a wavy mirror and your head swells while your legs shrink!",
+   "Stretch out your arms at a wavy mirror and they grow like an orang-utan's."
+  ],
+  "talk": [
+   "Did you know some people got cross at a funfair mirror?",
+   "Leaning forward swells your head and shrinks your legs, and stretched-out arms grow like an orang-utan's.",
+   "Some were so cross at the likeness they refused a second look!"
+  ],
+  "shout": "Arms like an orang-utan!"
+ },
+ "brewster-letters-on-natural-magic|the-yellow-party": {
+  "kind": "invention",
+  "lines": [
+   "At the yellow party, the white lamps go out, salt-yellow lamps come on, and every dress turns one colour!",
+   "Under salt-yellow lamps every face looks dead, and each guest laughs at the rest."
+  ],
+  "talk": [
+   "What do your brightest clothes look like under salt-yellow lamps?",
+   "Every dress, flower and painting turns one colour, and every face looks dead.",
+   "And each guest laughs at the rest. Best party trick ever!"
+  ],
+  "shout": "Salt-yellow lamps turn every dress one colour!"
+ },
+ "brewster-letters-on-natural-magic|the-coin-that-remembers": {
+  "kind": "code",
+  "lines": [
+   "A silver coin rubbed blank is laid on red-hot iron in a dark room, and its lost lettering glows back!",
+   "Here's a secret: messages stamped on metal, ground smooth, and revealed by heat."
+  ],
+  "talk": [
+   "Can a silver coin remember lettering that was rubbed blank?",
+   "It's laid on red-hot iron in a dark room, and the lost lettering glows back!",
+   "So he suggests secret messages on metal, ground smooth and revealed by heat. Clever!"
+  ],
+  "shout": "Heat reveals the lettering!"
+ },
+ "brewster-letters-on-natural-magic|the-giant-who-copied-a-hat-grab": {
+  "kind": "sky",
+  "lines": [
+   "On the Brocken at sunrise, a traveller clutches his hat and a mountain-sized figure does the same!",
+   "The traveller fetches the innkeeper, and now there are two giants on the Brocken, then three."
+  ],
+  "talk": [
+   "Did you know a giant on the Brocken copied a traveller clutching his hat?",
+   "It was his thirtieth climb, at sunrise. He clutched his hat in the wind, and a mountain-sized figure did the same.",
+   "Then he fetched the innkeeper and there were two giants, then three!"
+  ],
+  "shout": "A giant on the Brocken copied his hat grab!"
+ },
+ "brewster-letters-on-natural-magic|horsemen-on-the-cliff": {
+  "kind": "sky",
+  "lines": [
+   "In 1743, a servant and his master see a man and dog chase horses along a slope too steep to stand on!",
+   "The year after the man and dog were seen, twenty-six neighbours watch troops ride on a slope too steep to stand on."
+  ],
+  "talk": [
+   "What did a servant and his master see in 1743?",
+   "A man and dog chasing horses on a slope too steep to stand on. Next day they found not one hoof-print.",
+   "And they were laughed at, until twenty-six neighbours saw troops ride there the next year!"
+  ],
+  "shout": "Troops riding on a slope too steep to stand on!"
+ },
+ "brewster-letters-on-natural-magic|france-comes-to-hastings": {
+  "kind": "sky",
+  "lines": [
+   "A crowd runs to the beach because the French coast, fifty miles off, is suddenly in plain view!",
+   "The French coast is below the horizon, but sailors point out harbours by name."
+  ],
+  "talk": [
+   "Did you know France once came to Hastings?",
+   "The French coast, fifty miles off and below the horizon, was suddenly in plain view.",
+   "A crowd runs to the beach, and sailors point out harbours by name. France, in plain view!"
+  ],
+  "shout": "Run to the beach, France is here!"
+ },
+ "brewster-letters-on-natural-magic|father-s-ship-in-the-sky": {
+  "kind": "sky",
+  "lines": [
+   "A whaling captain sees an upside-down ship in the air and names it as his father's!",
+   "The ship in the air is about seventeen miles beyond the horizon."
+  ],
+  "talk": [
+   "Ever seen an upside-down ship in the air?",
+   "A whaling captain did, studies it by telescope and names it as his father's ship.",
+   "And in South America, cows and fishing boats floating in the air too. Cows in the air!"
+  ],
+  "shout": "Father's ship in the air!"
+ },
+ "brewster-letters-on-natural-magic|how-to-make-a-storm": {
+  "kind": "craft",
+  "lines": [
+   "Want thunder? A thin iron sheet, shaken by one corner!",
+   "Rain is a well-regulated shower of peas, and lightning is powder thrown through a flame."
+  ],
+  "talk": [
+   "How do you make a storm?",
+   "Thunder is a thin iron sheet shaken by one corner, lightning is powder thrown through a flame.",
+   "And rain is a well-regulated shower of peas! A pea storm!"
+  ],
+  "shout": "Rain made of peas!"
+ },
+ "brewster-letters-on-natural-magic|thirty-years-smashed": {
+  "kind": "invention",
+  "lines": [
+   "Albertus Magnus is said to have built a pottery head that moved and spoke!",
+   "Thomas Aquinas was so frightened he broke the pottery head."
+  ],
+  "talk": [
+   "Did you know Thomas Aquinas broke a pottery head that spoke?",
+   "Albertus Magnus is said to have built it, and it moved and spoke. Aquinas was so frightened he broke it.",
+   "The maker cried, There goes the labour of thirty years! Oh no."
+  ],
+  "shout": "A pottery head that moved and spoke!"
+ },
+ "brewster-letters-on-natural-magic|the-invisible-girl": {
+  "kind": "invention",
+  "lines": [
+   "Ask a question into a copper ball with four trumpets, and a tiny voice answers from all four!",
+   "The Invisible Girl even sings and comments on your clothes."
+  ],
+  "talk": [
+   "Ever asked the Invisible Girl a question?",
+   "Ask into one trumpet of a copper ball, and a tiny voice answers from all four trumpets.",
+   "The secret: a woman next door watches through a peephole, her voice carried by a pipe hidden in the rail!"
+  ],
+  "shout": "The invisible girl likes your clothes!"
+ },
+ "brewster-letters-on-natural-magic|the-haunted-wardrobe": {
+  "kind": "ghost",
+  "lines": [
+   "A sensible man is followed from bedroom to bedroom by one drum-like note every night!",
+   "The haunted wardrobe's secret: a tight wardrobe door creeping open half an inch."
+  ],
+  "talk": [
+   "What followed a sensible man from bedroom to bedroom every night?",
+   "One drum-like note. Months later it proved to be a tight wardrobe door creeping open half an inch.",
+   "So the haunted wardrobe was just a wardrobe door. What a note!"
+  ],
+  "shout": "It's only the wardrobe door!"
+ },
+ "brewster-letters-on-natural-magic|the-draught-that-was-a-man": {
+  "kind": "mind",
+  "lines": [
+   "A mimic whistles like wind through a crack, and customers in a coffee-house button their coats!",
+   "Brewster says if a donkey moved its mouth in time, we would believe the donkey was talking."
+  ],
+  "talk": [
+   "Did you know a mimic made a coffee-house button their coats with a whistle?",
+   "He whistled like wind through a crack. Some customers checked the windows, others put on their hats.",
+   "And Brewster says if a donkey moved its mouth in time, we would believe the donkey was talking!"
+  ],
+  "shout": "Button your coats, it's the mimic!"
+ },
+ "brewster-letters-on-natural-magic|seeing-a-note": {
+  "kind": "nature",
+  "lines": [
+   "When a violin bow is drawn down a glass plate, the sand on it jumps into crosses, stars and rings!",
+   "Sand on paper stretched over a tumbler rearranges itself when a flute is played nearby."
+  ],
+  "talk": [
+   "Can you see a note?",
+   "When a violin bow is drawn down the edge of a glass plate, sand on it jumps into crosses, stars and rings.",
+   "And sand rearranges itself when a flute is played nearby. A note you can see!"
+  ],
+  "shout": "Make the sand jump!"
+ },
+ "brewster-letters-on-natural-magic|the-three-inch-bird": {
+  "kind": "invention",
+  "lines": [
+   "A box lid springs open, and a bird the size of a hummingbird flutters and sings four different songs!",
+   "A Swiss maker's clockwork dog barks without stopping if you take fruit from its basket."
+  ],
+  "talk": [
+   "How does a tiny bird sing four different songs?",
+   "From one tiny tube with a sliding piston. The spring lasts four minutes, then it dives back in.",
+   "And take fruit from the Swiss maker's clockwork dog, and it barks without stopping!"
+  ],
+  "shout": "Don't take fruit from the dog!"
+ },
+ "brewster-letters-on-natural-magic|the-harpsichord-with-a-child-inside": {
+  "kind": "invention",
+  "lines": [
+   "A marvellous self-playing harpsichord figure amazed the French court!",
+   "The King insisted on opening the harpsichord and found a pretty little musician five years of age."
+  ],
+  "talk": [
+   "What was inside the self-playing harpsichord?",
+   "The King insisted on opening it and found a pretty little musician five years of age!",
+   "Self-playing? More like five-year-old-playing."
+  ],
+  "shout": "Open the harpsichord!"
+ },
+ "brewster-letters-on-natural-magic|the-flute-player-s-insides": {
+  "kind": "invention",
+  "lines": [
+   "A life-size flute-player figure is fed by nine bellows at three strengths!",
+   "The flute-player has moving lips, a tongue and seven fingers on chains."
+  ],
+  "talk": [
+   "What's inside a life-size flute-player figure?",
+   "Nine bellows, moving lips, a tongue and seven fingers on chains.",
+   "All driven by a pegged drum like a barrel organ. What a flute-player!"
+  ],
+  "shout": "Nine bellows and seven fingers!"
+ },
+ "brewster-letters-on-natural-magic|the-box-that-said-papa": {
+  "kind": "invention",
+  "lines": [
+   "Kempelen's speaking machine had a rubber mouth and two tin tubes for a nose!",
+   "Kempelen only ever showed his speaking machine to friends, under a cloth."
+  ],
+  "talk": [
+   "Did you know Kempelen made a speaking machine?",
+   "It had a rubber mouth and two tin tubes for a nose. Its first word came out wheezy and wrong.",
+   "Later it managed long words in several languages. Good machine!"
+  ],
+  "shout": "A machine that says papa!"
+ },
+ "brewster-letters-on-natural-magic|champagne-will-not-ring": {
+  "kind": "nature",
+  "lines": [
+   "A tall glass of fizzing wine gives a dull puff when tapped, not a ring!",
+   "Once the bubbles stop, a glass of fizzing wine rings again. Stir it with bread and it goes dull again."
+  ],
+  "talk": [
+   "Why won't a glass of fizzing wine ring?",
+   "The bubbles! It gives a dull puff when tapped, and rings again once the bubbles stop.",
+   "Works with any fizzy drink. Stir in bread and it goes dull again!"
+  ],
+  "shout": "Champagne will not ring!"
+ },
+ "brewster-letters-on-natural-magic|the-silent-drummer": {
+  "kind": "nature",
+  "lines": [
+   "Across a river, a drummer's arms are seen beating, and not one sound arrives!",
+   "Fresh snow can keep a drummer silent across a river."
+  ],
+  "talk": [
+   "How can a drummer's arms be seen beating with not one sound arriving?",
+   "Across a river, after fresh snow, his arms were seen beating and nothing came.",
+   "Fresh snow makes a silent drummer!"
+  ],
+  "shout": "Keep beating, silent drummer!"
+ },
+ "brewster-letters-on-natural-magic|the-mountain-that-hums": {
+  "kind": "place",
+  "lines": [
+   "A sand slope in Arabia is said to hide an underground monastery!",
+   "Slide down the sand slope in Arabia, and it roars under you like a humming-top."
+  ],
+  "talk": [
+   "Ever heard of a mountain that hums?",
+   "A traveller in Arabia climbed a sand slope and slid down on purpose. The sand roared under him.",
+   "Like a humming-top! A mountain that hums."
+  ],
+  "shout": "Slide down and make it roar!"
+ },
+ "brewster-letters-on-natural-magic|two-horses-versus-one-sitting-man": {
+  "kind": "mind",
+  "lines": [
+   "A performer of ordinary strength sits braced on a sloping board, and two horses cannot drag him off!",
+   "A truly strong man who tried it the wrong way wrecked his knee."
+  ],
+  "talk": [
+   "Can two horses drag off one sitting man?",
+   "Not if he's braced on a sloping board with a belt round his hips, even with ordinary strength.",
+   "A truly strong man tried it the wrong way and wrecked his knee. Do it the right way!"
+  ],
+  "shout": "Brace on the board!"
+ },
+ "brewster-letters-on-natural-magic|the-clock-with-twelve-knights": {
+  "kind": "invention",
+  "lines": [
+   "A water-clock sent to Charlemagne dropped little metal balls on a bell to strike the hour!",
+   "At twelve on Charlemagne's water-clock, twelve tiny horsemen rode out of twelve small windows and went round the dial."
+  ],
+  "talk": [
+   "What happened at twelve on Charlemagne's water-clock?",
+   "Twelve tiny horsemen rode out, went round the dial and shut the windows.",
+   "And little metal balls dropped on a bell to strike the hour. What a clock!"
+  ],
+  "shout": "Here come the twelve horsemen!"
+ },
+ "brewster-letters-on-natural-magic|the-table-top-coach": {
+  "kind": "invention",
+  "lines": [
+   "A table-top coach was made for a child king: the horses trot along the table edge and turn the corner!",
+   "The coach stops in front of the King, a page opens the door, and a lady curtsies and hands over a letter."
+  ],
+  "talk": [
+   "Want a coach that trots along the table to you?",
+   "Made for a child king: the coachman cracks his whip, the horses trot and the coach stops in front of the King.",
+   "Then the footman runs to jump back on. Best letter ever!"
+  ],
+  "shout": "A coach that trots along the table edge!"
+ },
+ "brewster-letters-on-natural-magic|the-duck": {
+  "kind": "invention",
+  "lines": [
+   "Vaucanson made a copper duck with every bone copied!",
+   "Vaucanson's copper duck ate, drank, quacked, and muddied its water with its beak."
+  ],
+  "talk": [
+   "Did you know a copper duck ate and drank?",
+   "Vaucanson's duck had every bone copied. It ate, drank, quacked and muddied its water with its beak.",
+   "And Brewster believes it digested! Quack."
+  ],
+  "shout": "Quack, copper duck!"
+ },
+ "brewster-letters-on-natural-magic|the-man-in-the-chess-machine": {
+  "kind": "invention",
+  "lines": [
+   "A turbaned figure at a cabinet beats almost everyone at chess, with a man inside!",
+   "The winding key on the chess machine turns nothing. It is really the signal to begin."
+  ],
+  "talk": [
+   "How did the turbaned figure beat almost everyone at chess?",
+   "A man inside shifts between three positions while the showman opens each door in a fixed order.",
+   "And the pipe in the figure's hand is there to excuse the odd angle of the arm. Clever showman!"
+  ],
+  "shout": "There's a man in the cabinet!"
+ },
+ "brewster-letters-on-natural-magic|the-clockwork-magician": {
+  "kind": "invention",
+  "lines": [
+   "Drop a brass question-token in a drawer, and the clockwork wizard bows, waves his wand and checks his book!",
+   "With an empty drawer, the clockwork wizard shakes his head and sits down."
+  ],
+  "talk": [
+   "What does a clockwork wizard do with a question?",
+   "He stands, bows, waves his wand, checks his book, raps the wall, and two little doors open on the answer.",
+   "The same maker's steel spider curved toward the middle of the table so it would not fall off!"
+  ],
+  "shout": "Drop in a question-token!"
+ },
+ "brewster-letters-on-natural-magic|the-engine-that-counts": {
+  "kind": "invention",
+  "lines": [
+   "Brewster watched Babbage's trial engine turn out a table of numbers!",
+   "Once the numbers reached five figures, Babbage's engine was faster than a friend could copy them."
+  ],
+  "talk": [
+   "Did you know an engine could count faster than a friend could copy?",
+   "Brewster watched Babbage's trial engine turn out a table of numbers.",
+   "Once the numbers reached five figures, the friend couldn't keep up. Go, engine!"
+  ],
+  "shout": "Babbage's engine is faster than a friend can copy!"
+ },
+ "brewster-letters-on-natural-magic|the-child-in-the-fire-basket": {
+  "kind": "invention",
+  "lines": [
+   "Firemen in asbestos and wire-gauze armour walk between two walls of flame!",
+   "One fireman walks between the flames with an eight-year-old in a gauze-covered basket on his back."
+  ],
+  "talk": [
+   "Can you walk between two walls of flame?",
+   "Firemen did it, in asbestos and wire-gauze armour. The walls were thirty feet long.",
+   "One had an eight-year-old in a gauze-covered basket on his back. What a basket!"
+  ],
+  "shout": "Wire-gauze armour on!"
+ },
+ "brewster-letters-on-natural-magic|steak-cooked-by-air": {
+  "kind": "nature",
+  "lines": [
+   "Gentlemen stand in a room hot enough to cook a steak and roast eggs hard in twenty minutes!",
+   "In a room hot enough to cook a steak, the gentlemen's own breath feels cold."
+  ],
+  "talk": [
+   "Could you stand in a room hot enough to cook a steak?",
+   "Gentlemen did! Hot enough to roast eggs hard in twenty minutes.",
+   "Their own breath feels cold, but their watch-chains are too hot to touch!"
+  ],
+  "shout": "A room hot enough to cook a steak!"
+ },
+ "brewster-letters-on-natural-magic|fire-from-a-paper-straw": {
+  "kind": "nature",
+  "lines": [
+   "Near the Caspian, a paper tube pushed two inches into the ground gives a flame that boils the coffee!",
+   "A village by Lake Erie is lit by gas piped from springs."
+  ],
+  "talk": [
+   "Can a paper tube make fire?",
+   "Near the Caspian, a paper tube pushed two inches into the ground gives a flame that boils the coffee.",
+   "And the flame does not burn the paper! Coffee from the ground."
+  ],
+  "shout": "A flame from a paper tube in the ground!"
+ },
+ "brewster-letters-on-natural-magic|the-exploding-jewel": {
+  "kind": "nature",
+  "lines": [
+   "Brewster finds tiny sealed drops of liquid inside gems!",
+   "Warm a gem with sealed drops inside, and they burst."
+  ],
+  "talk": [
+   "Did you know there are tiny sealed drops of liquid inside some gems?",
+   "Brewster found them. Warmed, they burst, and one cut his forehead.",
+   "A man warmed a crystal in his mouth and it went off there. Keep jewels out of your mouth!"
+  ],
+  "shout": "Don't warm the crystal in your mouth!"
+ },
+ "brewster-letters-on-natural-magic|the-dinner-suit-that-turned-red": {
+  "kind": "craft",
+  "lines": [
+   "A court chemist tells a duke his clothes will change colour during dinner, and they do!",
+   "The duke's dinner suit changed colour right there during dinner."
+  ],
+  "talk": [
+   "Can your clothes change colour during dinner?",
+   "A court chemist told a duke they would.",
+   "And they did! Dinner and a show."
+  ],
+  "shout": "Your clothes will change colour!"
+ },
+ "brewster-letters-on-natural-magic|-editor-pepper-s-ghost": {
+  "kind": "ghost",
+  "lines": [
+   "Pepper's Ghost is a big sheet of glass on stage and a brightly lit actor hidden out of view!",
+   "In Pepper's Ghost, the audience sees only the reflection, and a live actor can walk straight through it."
+  ],
+  "talk": [
+   "How does Pepper's Ghost work?",
+   "A big sheet of glass on stage and a brightly lit actor hidden out of view. The audience sees his reflection.",
+   "And a live actor can walk straight through it! Ghost by glass."
+  ],
+  "shout": "Walk straight through the ghost!"
+ },
+ "brewster-letters-on-natural-magic|-editor-the-flame-that-listens": {
+  "kind": "nature",
+  "lines": [
+   "A tall gas flame ducks and shivers at hissing sounds!",
+   "At certain piano notes, a tall gas flame shivers too."
+  ],
+  "talk": [
+   "Did you know a flame can listen?",
+   "A tall gas flame ducks and shivers at hissing sounds and at certain piano notes.",
+   "A flame that listens! Hiss and see."
+  ],
+  "shout": "Hiss at the flame!"
+ },
+ "brewster-letters-on-natural-magic|-editor-what-is-gold-made-of-": {
+  "kind": "mind",
+  "lines": [
+   "A child keeps asking what gold is made of, and the philosopher keeps answering that gold is gold!",
+   "The philosopher feels a headache coming, waits until the child is distracted, and creeps away."
+  ],
+  "talk": [
+   "What is gold made of?",
+   "The philosopher keeps answering that gold is gold, and the child keeps asking.",
+   "Then he feels a headache coming and creeps away. Go, child!"
+  ],
+  "shout": "Gold is gold!"
+ },
+ "vitruvius-ten-books-on-architecture|the-architect-in-a-lion-skin": {
+  "kind": "building",
+  "lines": [
+   "Dinocrates oils himself, puts on a lion skin and a wreath of poplar leaves, and walks up to Alexander!",
+   "Dinocrates' plan: carve Mount Athos into a giant holding a city in one hand and a bowl in the other."
+  ],
+  "talk": [
+   "How do you get an audience with Alexander?",
+   "Dinocrates put on a lion skin, a poplar wreath and a club, and walked up to the king's judgment seat.",
+   "Alexander liked the giant Mount Athos plan, but asked where the city's grain would come from!"
+  ],
+  "shout": "Carve the mountain into a giant!"
+ },
+ "vitruvius-ten-books-on-architecture|vitruvius-on-himself": {
+  "kind": "mind",
+  "lines": [
+   "Vitruvius says nature has not given him stature, and age has marred his face!",
+   "Vitruvius says he has no good looks to rely on."
+  ],
+  "talk": [
+   "What did Vitruvius say about his own looks?",
+   "He said: nature has not given me stature, age has marred my face.",
+   "Who would need stature when you have ten books on architecture?"
+  ],
+  "shout": "No looks, just books!"
+ },
+ "vitruvius-ten-books-on-architecture|the-tower-that-would-not-burn": {
+  "kind": "building",
+  "lines": [
+   "Caesar's soldiers pile brushwood and torches round a wooden tower at Larignum, and it stands unharmed!",
+   "The tower at Larignum is larch wood, named after the place."
+  ],
+  "talk": [
+   "Did you know a wooden tower would not burn?",
+   "Caesar's soldiers piled brushwood and torches round it at Larignum. The flames roared up and died down.",
+   "The tower was standing unharmed! It was larch, named after the place."
+  ],
+  "shout": "Larch will not burn!"
+ },
+ "vitruvius-ten-books-on-architecture|the-basket-on-the-grave": {
+  "kind": "building",
+  "lines": [
+   "An acanthus plant grows up round a basket on a tomb and curls under the tile on top!",
+   "The sculptor Callimachus copies the acanthus shape for a column top."
+  ],
+  "talk": [
+   "Where did the acanthus column top come from?",
+   "A nurse in Corinth put a girl's favourite things in a basket on her tomb, with a tile on top.",
+   "An acanthus grows round it and curls under the tile, and Callimachus copies the shape!"
+  ],
+  "shout": "Copy the acanthus!"
+ },
+ "vitruvius-ten-books-on-architecture|lions-being-sick": {
+  "kind": "building",
+  "lines": [
+   "Stone lion heads along a temple gutter shoot rainwater out of their mouths!",
+   "Only the lion heads above the columns are bored through, so people walking through are not drenched."
+  ],
+  "talk": [
+   "Why are some stone lion heads left solid on a temple gutter?",
+   "The ones above the columns are bored through so rainwater shoots out of their mouths.",
+   "The ones in between are solid, so people walking through are not drenched. Good lions!"
+  ],
+  "shout": "Don't get drenched by the lion heads!"
+ },
+ "vitruvius-ten-books-on-architecture|jars-that-sing-along": {
+  "kind": "building",
+  "lines": [
+   "Bronze vessels, tuned to ring different notes, stand upside down in little chambers among the theatre seats!",
+   "A small theatre has thirteen chambers in one row, each for a bronze vessel."
+  ],
+  "talk": [
+   "Did you know theatre seats once had jars that sing along?",
+   "Bronze vessels, each tuned to ring a different note, stand upside down in little chambers.",
+   "And poor towns use big clay jars instead!"
+  ],
+  "shout": "Tune the bronze vessels!"
+ }
+}

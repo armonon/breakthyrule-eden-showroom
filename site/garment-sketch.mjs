@@ -4,6 +4,7 @@ import { artworkThumb } from '/labkit/artwork-pool.mjs';
 import { sidesFor } from '/labkit/pricing.mjs';
 import { OFFERINGS, COLORS, MYSTERY_PACKAGES } from '/labkit/catalog.mjs';
 import { isUploadId, uploadForId, uploadedArtworkUrl } from '/labkit/custom-artwork.mjs';
+import { MADE_GARMENTS } from '/labkit/made.mjs';
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 function swatch(item) {
@@ -15,6 +16,11 @@ export function itemSketch(item) {
   if (item.product === 'mystery-pack') {
     const name = esc(MYSTERY_PACKAGES[item.package]?.name || 'Mystery package');
     return `<div class="thumb-mark package-mark" role="img" aria-label="${name}"><span aria-hidden="true"><svg width="64" height="64" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 18 32 7l24 11v29L32 59 8 47ZM8 18l24 12 24-12M32 30v29M20 12l24 12v10"/><path d="m15 34 9 4m-9 2 9 4"/></svg></span><b>${name}</b></div>`;
+  }
+  if (item.product === 'made') {
+    const name = esc(MADE_GARMENTS[item.kind]?.name || 'Your garment');
+    return /^data:image\/(jpeg|webp|png);base64,/.test(item.thumb || '') ? `<div class="thumb-garment" role="img" aria-label="${name}, made to your pattern" style="background:#1b160f"><img src="${esc(item.thumb)}" alt="" style="width:100%;height:100%;object-fit:contain"></div>`
+      : `<div class="thumb-garment" role="img" aria-label="${name}, made to your pattern" style="background:${esc(/^#[0-9a-f]{6}$/i.test(item.color || '') ? item.color : '#9c8f7a')}"><span>${name}</span></div>`;
   }
   if (item.product === 'relic-box') return '<div class="thumb-mark" role="img" aria-label="The Relic Box"><span>?</span><b>Relic Box</b></div>';
   if (item.product === 'trinity') return '<div class="thumb-mark" role="img" aria-label="The Trinity"><span>III</span><b>Trinity</b></div>';

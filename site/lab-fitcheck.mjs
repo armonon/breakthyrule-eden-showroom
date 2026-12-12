@@ -14,11 +14,15 @@ export async function clipCheck(room, { views = 8, top = true, margin = .04, siz
     m.onBeforeCompile = sh => {
       sh.uniforms.labPush = push;
       let v = sh.vertexShader;
-      const hides = old.customProgramCacheKey?.() === 'lab-hair-hide';
+      const key = old.customProgramCacheKey?.(), hides = key === 'lab-hair-hide' || key === 'lab-worn-cut';
       if (geo.attributes.labHide && hides) {
         v = 'attribute float labHide;\nvarying float vLabHide;\n' + v.replace('#include <begin_vertex>', '#include <begin_vertex>\nvLabHide = labHide;');
-        sh.fragmentShader = 'varying float vLabHide;\n' + sh.fragmentShader.replace('void main() {', 'void main() {\nif (vLabHide > .01) discard;');
-      } else if (geo.attributes.labHide) v = 'attribute float labHide;\n' + v.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed -= normalize(objectNormal) * labHide * .025;');
+        sh.fragmentShader = 'varying float vLabHide;\n' + sh.fragmentShader.replace('void main() {', `void main() {\nif (vLabHide > ${key === 'lab-worn-cut' ? '.5' : '.01'}) discard;`);
+      } else if (geo.attributes.labHide) {
+        // As the fitting room draws it: covered skin sinks 2.5 cm; labHide 2 (an ear under a hood) is cut out.
+        v = 'attribute float labHide;\nvarying float vLabHide;\n' + v.replace('#include <begin_vertex>', '#include <begin_vertex>\nvLabHide = labHide;\ntransformed -= normalize(objectNormal) * min(labHide, 1.0) * .025;');
+        sh.fragmentShader = 'varying float vLabHide;\n' + sh.fragmentShader.replace('void main() {', 'void main() {\nif (vLabHide > 1.02) discard;');
+      }
       // beginnormal is not in MeshBasicMaterial by default when unlit; make sure objectNormal exists.
       if (!/beginnormal_vertex/.test(v)) v = v.replace('#include <begin_vertex>', '#include <beginnormal_vertex>\n#include <begin_vertex>');
       v = 'uniform float labPush;\n' + v.replace('#include <project_vertex>', '#include <project_vertex>\n{ vec4 pushed = projectionMatrix * vec4(mvPosition.xy, mvPosition.z - labPush, 1.0); gl_Position.z = pushed.z / pushed.w * gl_Position.w; }');

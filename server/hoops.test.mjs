@@ -7,10 +7,10 @@ const bots = (size, seed, levels = ['regular', 'regular']) => S.create({size, se
 function play(g, seconds = 900, each = () => {}) { for (let i = 0; i < seconds * 60 && g.state.phase !== 'over'; i++) { g.step(); each(g, g.events.splice(0)); } return g; }
 const until = (g, f, seconds = 20) => { for (let i = 0; i < seconds * 60; i++) { if (f(g)) return true; g.step(); } return false; };
 
-test('a game between bots ends at eleven, every point comes from a made shot', () => {
+test('a game between bots ends at eleven, every point comes from a made shot (and the one for a foul on it)', () => {
   for (const size of [2, 3]) for (let seed = 1; seed <= 6; seed++) {
-    const sum = [0, 0]; const g = play(bots(size, seed * 13), 900, (g, ev) => { for (const e of ev) if (e.e === 'score') sum[e.team] += e.pts; for (const p of g.players) assert.ok(Number.isFinite(p.x + p.y + p.z + p.yaw)); });
-    assert.equal(g.state.phase, 'over'); assert.deepEqual(sum, g.state.score); assert.ok(Math.max(...g.state.score) >= 11 && Math.max(...g.state.score) <= 12); assert.equal(g.state.winner, g.state.score[0] > g.state.score[1] ? 0 : 1);
+    const sum = [0, 0]; const g = play(bots(size, seed * 13), 900, (g, ev) => { for (const e of ev) if (e.e === 'score') sum[e.team] += e.pts + (e.plus || 0); for (const p of g.players) assert.ok(Number.isFinite(p.x + p.y + p.z + p.yaw)); });
+    assert.equal(g.state.phase, 'over'); assert.deepEqual(sum, g.state.score); assert.ok(Math.max(...g.state.score) >= 11 && Math.max(...g.state.score) <= 13 /* a two with the foul: three */); assert.equal(g.state.winner, g.state.score[0] > g.state.score[1] ? 0 : 1);
     for (const t of [0, 1]) assert.equal(g.players.filter(p => p.team === t).reduce((a, p) => a + p.stats.pts, 0), g.state.score[t]);
   }
 });
@@ -144,10 +144,46 @@ test('a stuffed ball that drops through the hoop is loose, not stuck in the net'
 // ---- feet, bodies and screens
 const run = (g, n, f) => { const ev = []; for (let i = 0; i < n; i++) { f?.(i); g.step(); ev.push(...g.events.splice(0)); } return ev; };
 test('speed has to be built, turned and stopped: no instant reversals', () => {
-  const g = alone(7, 0, -11), m = g.byId('me'); g.input('me', {mz: 1, turbo: true}); run(g, 6); const early = m.vz; run(g, 40); const top = m.vz; assert.ok(early > 1 && early < 2.2, `${early}`); assert.ok(top > 5, `${top}`);
+  const g = alone(7, 0, -11), m = g.byId('me'); g.input('me', {mz: 1, turbo: true}); run(g, 6); const early = m.vz; run(g, 40); const top = m.vz; assert.ok(early > .7 && early < 2.2, `${early}`); assert.ok(top > 5, `${top}`);
   g.input('me', {mz: -1, turbo: true}); let t = 0, planted = false; while (m.vz > -1 && t++ < 90) { g.step(); planted ||= m.plant > 0; } assert.ok(planted); assert.ok(t > 15 && t < 34, `${t} ticks to turn round`);
-  const h = alone(7, -3, -10), q = h.byId('me'); Object.assign(q, {vz: 5.5}); h.input('me', {mx: 1, turbo: true}); run(h, 10); assert.ok(q.vz > 1 && q.vx > 1, 'a turn at a run is an arc');
+  const h = alone(7, -3, -10), q = h.byId('me'); Object.assign(q, {vz: 4.5}); h.input('me', {mx: 1, mz: 1, turbo: true}); run(h, 10); assert.ok(q.vz > 1 && q.vx > 1, 'a turn at a run is an arc'); assert.ok(!(q.plant > 0));
 });
+// ---- weight: what the feet are committed to (hoops-sim.js FEEL)
+const sprinting = (seed = 7, v = 6) => { const g = alone(seed, -3, -11), m = g.byId('me'); Object.assign(m, {vz: v, yaw: 0}); g.input('me', {mz: 1, turbo: true}); run(g, 3); return {g, m}; };
+test('weight: from standing the first step is visible at once, and the body is moving inside 150 ms', () => {
+  const g = alone(7, 0, -9), m = g.byId('me'); g.input('me', {mx: 1}); g.step(); assert.ok(m.go > 0, 'a first step starts on the first tick'); const lean = m.vx; assert.ok(lean > .1, `${lean}`);
+  let t = 1; while (m.x < .03 && t < 60) { g.step(); t++; } assert.ok(t * STEP < .15, `${(t * STEP * 1000).toFixed(0)} ms to move 3 cm`);
+  const n = run(g, 30); assert.ok(m.vx > 3, `${m.vx} after half a second`); assert.ok(!(m.go > 0));
+  // Changing your mind in the first step costs it: it goes where it was pushed.
+  const h = alone(7, 0, -9), q = h.byId('me'); h.input('me', {mx: 1}); h.step(); h.input('me', {mx: -1}); run(h, 4); assert.ok(q.vx > 0 && q.x > 0, 'the first step is committed');
+});
+test('weight: letting go at a sprint is a skid you cannot steer out of, a key let go for a frame is not', () => {
+  let {g, m} = sprinting(); const z0 = m.z; g.input('me', {}); const ev = run(g, 2); assert.ok(m.skid > 0); assert.ok(ev.some(e => e.e === 'squeak'));
+  g.input('me', {mx: 1, turbo: true}); run(g, 4); assert.ok(Math.abs(m.vx) < .05, 'the stick is ignored in the skid'); g.input('me', {}); let t = 6; while (m.skid > 0 && t < 60) { g.step(); t++; }
+  assert.ok(t * STEP > .16 && t * STEP < .34, `${t} ticks of skid`); assert.ok(m.z - z0 > .5 && m.z - z0 < 1.4, `slid ${(m.z - z0).toFixed(2)} m`); run(g, 3); assert.ok(Math.hypot(m.vx, m.vz) < .3);
+  ({g, m} = sprinting()); g.input('me', {}); run(g, 2); g.input('me', {mz: 1, turbo: true}); run(g, 10); assert.ok(!(m.skid > 0) && m.vz > 5, `a gap of two ticks keeps the run: ${m.vz}`);
+  // In the last moments of the skid a push sets you off again, with a kick.
+  ({g, m} = sprinting()); g.input('me', {}); run(g, 2); const left = m.skid; run(g, Math.max(0, Math.floor((left - S.FEEL.skid.open) / STEP) + 1)); g.input('me', {mx: 1}); g.step(); assert.ok(!(m.skid > 0) && m.kick > 0);
+});
+test('weight: a hard cut at a sprint plants a foot you can see, then leaves on the new line with part of the speed', () => {
+  const {g, m} = sprinting(); g.input('me', {mx: 1, turbo: true}); g.step(); assert.ok(m.plant > 0 && m.pk === 2); const until_ = m.plant;
+  run(g, Math.floor(until_ / STEP) - 1); assert.ok(m.vx < .2, 'no turning while the foot is down'); run(g, 3); assert.ok(!(m.plant > 0)); assert.ok(m.vx > 2 && Math.abs(m.vz) < .5, `${m.vx} ${m.vz}`);
+  // Back the way you came at a run: a plant too, and it stops on it.
+  const h = alone(7, 0, -9), q = h.byId('me'); Object.assign(q, {vz: 4}); h.input('me', {mz: -1}); h.step(); assert.ok(q.plant > 0 && q.pk === 1);
+});
+test('weight: at a sprint the same stick turns a wider arc than at a run', () => {
+  const arc = (v, turbo) => { const g = alone(7, -5, -12), m = g.byId('me'); Object.assign(m, {vz: v}); g.input('me', {mx: Math.SQRT1_2, mz: Math.SQRT1_2, turbo}); run(g, 12); return Math.atan2(m.vx, m.vz); };
+  const run_ = arc(4, false), sprint = arc(6.2, true); assert.ok(sprint < run_ - .1, `${sprint.toFixed(2)} rad turned at a sprint, ${run_.toFixed(2)} at a run`);
+});
+test('weight: a dribble move has the feet until its cancel window, where the stick and the next move come in', () => {
+  const path = stick => { const g = alone(7, 0, -9), m = g.byId('me'); m.hand = 1; m.yaw = 0; g.press('me', 'cross'); g.step(); g.input('me', stick); const out = []; for (let i = 0; i < 40; i++) { g.step(); out.push([m.x, m.z, m.act?.k || null, m.act ? S.open(m.act) : true]); } return out; };
+  const a = path({mz: 1}), b = path({mx: -1}); let i = 0; while (!a[i][3]) { assert.ok(Math.hypot(a[i][0] - b[i][0], a[i][1] - b[i][1]) < 1e-9, `the stick moved him at tick ${i}`); i++; }
+  assert.ok(i > 8, `${i} ticks committed`); assert.ok(Math.hypot(a.at(-1)[0] - b.at(-1)[0], a.at(-1)[1] - b.at(-1)[1]) > .3, 'after the window the stick steers');
+  // A second press early in the move is kept and comes out in the window, not before.
+  const g = alone(7, 0, -9), m = g.byId('me'); m.hand = 1; g.press('me', 'cross'); g.step(); const first = m.act; run(g, 3); g.press('me', 'behind'); let t = 0; while (m.act === first && t < 60) { g.step(); t++; }
+  assert.ok(m.act && m.act !== first && HANDLES_.has(m.act.k), `${m.act?.k}`); assert.ok(first.t >= S.cancelAt(first) - 1e-9, `came in at ${first.t.toFixed(2)} of ${first.d}`);
+});
+const HANDLES_ = new Set(Object.keys(S.HANDLES));
 test('triple threat, jab, jump stop: the dribble is used once', () => {
   const g = alone(8, 0, -8), m = g.byId('me'); m.hold = 'triple'; m.holdT = 0; m.pivot = {x: .15, z: -8}; run(g, 20); assert.equal(m.hold, 'triple'); assert.ok(Math.hypot(m.x, m.z + 8) < .01);
   g.press('me', 'cross'); g.step(); assert.equal(m.act.k, 'jab'); assert.ok(m.fake); run(g, 20); assert.ok(Math.hypot(m.x, m.z + 8) < .12, 'the foot comes back'); assert.equal(m.hold, 'triple');
@@ -185,7 +221,7 @@ test('online, your own running is shown at once and matches what the server then
     while (up[0]?.t <= t) h.message('ann', up.shift().m); h.step(1 / 60 + 1e-7); g.state.clock = 99; real[t] = [me.x, me.z];
     const list = out.get('ann'); for (; seen < list.length; seen++) if (list[seen].k === 's') down.push({t: t + D, m: list[seen]}); while (down[0]?.t <= t) snap = down.shift().m;
     if (!snap?.y?.[0] || !(snap.y[2] & 1)) continue; const i = card.roster.findIndex(p => p.id === card.you), c = snap.p[i], y = snap.y; let j = log.findLastIndex(q => q.q <= y[0]); const T = log[j].at + y[1];
-    const b = S.ahead({x: c[0], z: c[2], yaw: c[3], vx: c[4], vz: c[5], plant: y[5], kick: y[6]}, [1, y[3], y[4], y[2] >> 1], t - T, k => { while (j < log.length - 1 && log[j + 1].at <= T + k) j++; return log[j]; }); guess[t] = [b.x, b.z]; still[t] = [c[0], c[2]];
+    const ft = S.unfeet(snap.f[i]), b = S.ahead({x: c[0], z: c[2], yaw: c[3], vx: c[4], vz: c[5], plant: y[5], kick: y[6], ...ft}, [1, y[3], y[4], y[2] >> 1, ft.grip], t - T, k => { while (j < log.length - 1 && log[j + 1].at <= T + k) j++; return log[j]; }); guess[t] = [b.x, b.z]; still[t] = [c[0], c[2]];
   }
   let worst = 0, lag = 0, n = 0; for (let t = 30; t < 155; t++) if (guess[t] && real[t + D]) { n++; worst = Math.max(worst, Math.hypot(guess[t][0] - real[t + D][0], guess[t][1] - real[t + D][1])); lag = Math.max(lag, Math.hypot(still[t][0] - real[t + D][0], still[t][1] - real[t + D][1])); }
   assert.ok(n > 80, `${n}`); assert.ok(lag > 1, `${lag}`); assert.ok(worst < .2, `${worst.toFixed(2)} m off at worst, ${lag.toFixed(2)} m without`);
@@ -258,8 +294,9 @@ test('a ball meets a body and comes off it: nothing goes through a person', () =
 test('bodies never stand inside each other, and a braced defender is not run over', () => {
   play(bots(3, 41), 240, g => { const ps = g.players.filter(p => p.act?.k !== 'fall' && p.y < .3); for (let i = 0; i < ps.length; i++) for (let j = i + 1; j < ps.length; j++) { const a = ps[i], b = ps[j]; if (a.team !== b.team) assert.ok(Math.hypot(a.x - b.x, a.z - b.z) > .5, 'two bodies in one place'); } });
   const g = alone(6, 0, -8), d = g.players.find(p => p.team === 1); d.human = true; Object.assign(d, {x: 0, z: -5.8, act: null, vx: 0, vz: 0}); const z0 = d.z;
-  run(g, 90, () => { g.input('me', {mz: 1, turbo: true}); g.input(d.id, {guard: true}); }); const m = g.byId('me');
-  assert.ok(d.z - z0 < .5, `pushed back ${(d.z - z0).toFixed(2)} m`); assert.ok(Math.hypot(m.vx, m.vz) < 1.5, 'the driver is stopped by him');
+  const m = g.byId('me'); let slow = 9, met = false; run(g, 90, () => { g.input('me', {mz: 1, turbo: true}); g.input(d.id, {guard: true}); if (Math.hypot(m.x - d.x, m.z - d.z) < .9) met = true; if (met) slow = Math.min(slow, Math.hypot(m.vx, m.vz)); });
+  // He bounces off (and may be called for the charge): stopped, and never through him.
+  assert.ok(d.z - z0 < .5, `pushed back ${(d.z - z0).toFixed(2)} m`); assert.ok(slow < 1.5, 'the driver is stopped by him'); assert.ok(m.z < d.z, 'not through him');
 });
 test('landing from a jump costs the first steps', () => {
   const g = alone(7, 0, -8), m = g.byId('me'); g.ball.owner = null; g.ball.mode = 'dead'; m.act = null; g.input('me', {shoot: true}); g.step(); g.input('me', {shoot: false});
@@ -275,7 +312,228 @@ test('Shift on defence: you are on your man by yourself, on or off the ball, wit
   let up = false; g.input(d.id, {shoot: true}); run(g, 30, () => { g.input('me', {turbo: true}); if (m.paw && m.paw[1] > m.y + 1.9) up = true; }); assert.ok(up, 'the hand went up');
   // Off the ball: Shift sits you on your man, on the ball side of him.
   const h = alone(9, 0, -6), m2 = h.byId('me'), o = h.players.find(p => p.team === 0 && p !== m2), q = h.players.find(p => p.team === 1); for (const p of h.players) { p.act = null; }
-  m2.team = 1; q.team = 0; h.state.offense = 0; Object.assign(q, {x: 0, z: -6}); Object.assign(o, {x: 4, z: -4}); Object.assign(m2, {x: 2, z: -7}); h.ball.owner = q.id; q.hold = null; m2.bot.assign = o.id;
+  m2.team = 1; q.team = 0; h.state.offense = 0; Object.assign(q, {x: -4, z: -8}); Object.assign(o, {x: 4, z: -4}); Object.assign(m2, {x: 2, z: -7}); h.ball.owner = q.id; q.hold = null; m2.bot.assign = o.id; o.human = q.human = true; /* both stand still: as bots, the man would cut back door behind you and the ball would attack you */
   run(h, 60, () => { h.input('me', {turbo: true}); }); assert.ok(m2.lock > .9 && Math.hypot(m2.x - o.x, m2.z - o.z) < 1.2, 'on his man');
   assert.ok(Math.hypot(m2.x - q.x, m2.z - q.z) < Math.hypot(o.x - q.x, o.z - q.z), 'between him and the ball');
+});
+// ------------------------------------------------------------------ bots that play together, and a hug that is not a free block
+// A person shooting a perfect jumper from a few places, a person hugging him with Shift who jumps `j` ticks into the shot.
+function hugJumps(j, n = 30) {
+  let shots = 0, blocks = 0; const spots = [[0, -5.5], [2.5, -6], [-3, -4.5], [0, -8.4], [5, -6.5]];
+  for (let s = 0; s < n; s++) {
+    const [x, z] = spots[s % spots.length], g = alone(s + 1, x, z), m = g.byId('me'), d = g.players.find(p => p.team === 1), r = Math.hypot(x, z - HOOP.z);
+    d.human = true; Object.assign(d, {x: x - x / r * .8, z: z + (HOOP.z - z) / r * .8, act: null, yaw: Math.PI});
+    run(g, 40, () => g.input(d.id, {turbo: true})); g.input('me', {shoot: true}); let k = 0, shot = false;
+    for (const e of run(g, 200, () => { const a = m.act; if (a?.k === 'jumper') { shot = true; if (a.t >= a.ideal) g.input('me', {shoot: false}); } if (shot) k++; g.input(d.id, {turbo: true}); if (k === j) g.press(d.id, 'jump'); })) if (e.e === 'block') blocks++;
+    if (shot) shots++;
+  }
+  return blocks / shots;
+}
+test('Shift and a jump: a well-timed contest blocks some shots, never most, and a late jump fewer', () => {
+  const good = hugJumps(6), late = hugJumps(24);
+  assert.ok(good > .15 && good < .6, `well-timed: ${good.toFixed(2)} blocked`); assert.ok(late < good, `late ${late.toFixed(2)} vs well-timed ${good.toFixed(2)}`);
+});
+test('a man sat in the passing lane gets beaten back door, and the man with the ball is told', () => {
+  let cut = 0, told = 0;
+  for (let s = 1; s <= 8; s++) {
+    const g = alone(s, -2, -8), o = g.players.find(p => p.team === 0 && p.id !== 'me'), d = g.players.find(p => p.team === 1); for (const p of [o, d]) p.act = null;
+    d.human = true; Object.assign(o, {x: 4, z: -6}); Object.assign(d, {x: 3, z: -6.6}); d.bot.assign = o.id; const z0 = HOOP.z - o.z;
+    const ev = run(g, 150, () => g.input(d.id, {turbo: true})); if (o.bot.cut || Math.hypot(o.x, o.z - HOOP.z) < z0 - 2) cut++; if (ev.some(e => e.e === 'cut' && e.id === o.id && e.by === 'me')) told++;
+  }
+  assert.ok(cut >= 5, `${cut} of 8 went back door`); assert.ok(told >= 5, `${told} of 8 times the man with the ball heard about it`);
+});
+test('when a team-mate drives, a bot in his road gets out of it', () => {
+  let moved = 0;
+  for (let s = 1; s <= 8; s++) {
+    const g = alone(s, 0, -7.6), o = g.players.find(p => p.team === 0 && p.id !== 'me'); o.act = null; Object.assign(o, {x: .3, z: -3.6, vx: 0, vz: 0});
+    run(g, 60, () => g.input('me', {mz: 1, turbo: true})); if (Math.abs(o.x) > 1.2 || o.z < -5) moved++;
+  }
+  assert.ok(moved >= 6, `${moved} of 8 cleared the lane`);
+});
+test('a hot shooter gets no room off the ball', () => {
+  const gap = hot => { let sum = 0; for (let s = 1; s <= 10; s++) {
+    const g = alone(s, -4, -8), o = g.players.find(p => p.team === 0 && p.id !== 'me'), d = g.players.find(p => p.team === 1); for (const p of [o, d]) p.act = null;
+    o.human = true; Object.assign(o, {x: 4.5, z: -5, hot: hot ? 2 : 0}); Object.assign(d, {x: 3, z: -3}); d.bot.assign = o.id; run(g, 70); sum += Math.hypot(d.x - o.x, d.z - o.z); } return sum / 10; };
+  const cold = gap(false), hot = gap(true); assert.ok(hot < cold - .2, `hot ${hot.toFixed(2)} m, cold ${cold.toFixed(2)} m`);
+});
+test('a big backing down close to the ring draws a second man', () => {
+  let doubled = 0;
+  for (let s = 1; s <= 10; s++) {
+    const g = S.create({size: 3, seed: s, first: 0, players: [{id: 'me', team: 0, human: true}, {team: 0}, {team: 0}, {team: 1}, {team: 1}, {team: 1}]});
+    assert.ok(until(g, () => g.state.phase === 'live' && g.ball.owner === 'me')); const m = g.byId('me'), D = g.players.filter(p => p.team === 1), O = g.players.filter(p => p.team === 0 && p !== m);
+    for (const p of g.players) p.act = null; Object.assign(m, {x: 1.6, z: -3.6, vx: 0, vz: 0, hold: null}); Object.assign(D[0], {x: 1.2, z: -3, vx: 0, vz: 0}); Object.assign(O[0], {x: -5, z: -7}); Object.assign(O[1], {x: 5.5, z: -6}); Object.assign(D[1], {x: -4, z: -6}); Object.assign(D[2], {x: 4.6, z: -5.4});
+    D[0].bot.assign = m.id; D[1].bot.assign = O[0].id; D[2].bot.assign = O[1].id; let two = false;
+    run(g, 90, () => { g.input('me', {guard: true}); if (D.filter(d => Math.hypot(d.x - m.x, d.z - m.z) < 1.5).length > 1) two = true; }); if (two) doubled++;
+  }
+  assert.ok(doubled >= 3 && doubled <= 9, `${doubled} of 10 post-ups were doubled`);
+});
+
+// ------------------------------------------------------------------ the ball magnet
+// A loose ball dropping beside `me` (who is off the ball), and the others laid down out of the way.
+function dropBeside(seed, dx, y = 3.3) {
+  const g = alone(seed, 0, -8), m = g.byId('me'); g.ball.owner = null; Object.assign(g.ball, {mode: 'loose', x: dx, y, z: -8, vx: 0, vy: 0, vz: 0, shot: null, pass: null}); m.hold = null; m.act = null; return {g, m};
+}
+test('magnet: a jump at a loose ball goes for it, up to about two metres, and the hands meet it', () => {
+  let got = 0;
+  for (let i = 0; i < 10; i++) {
+    const {g, m} = dropBeside(i + 1, 1.5); g.input('me', {shoot: true}); const ev = run(g, 2, () => {}); g.input('me', {shoot: false});
+    assert.ok(ev.some(e => e.e === 'lunge' && e.id === 'me'), 'the jump lunged'); run(g, 50, () => {}); if (g.ball.owner === 'me') got++;
+  }
+  assert.ok(got >= 9, `${got} of 10 caught 1.5 m away`);
+  // Far off, the lunge still goes, but never more than about two metres.
+  const {g, m} = dropBeside(3, 3.3, 3.6); g.input('me', {shoot: true}); g.step(); g.input('me', {shoot: false}); let most = 0; run(g, 60, () => { if (m.y > 0) most = Math.max(most, m.x); }); assert.ok(most > 1 && most < 2.3, `went ${most.toFixed(2)} m`);
+  // Nothing to go for: a jump stays where it is.
+  const q = dropBeside(4, 1.5); q.g.ball.mode = 'dead'; q.g.input('me', {shoot: true}); q.g.step(); q.g.input('me', {shoot: false}); run(q.g, 50, () => {}); assert.ok(Math.abs(q.m.x) < .05, 'stayed put');
+});
+test('magnet: people get more of it than bots, and air drift steers towards the ball', () => {
+  const M = S.MAGNET; for (const k of ['lunge', 'see', 'drift', 'reach', 'block', 'pull']) assert.ok(M[k].human > M[k].bot, k);
+  // Up in the air with no lunge left, the body still steers towards a ball that comes down beside it.
+  const {g, m} = dropBeside(5, .9, 3.6); Object.assign(m, {y: .3, vy: 2.5, magLeft: .8}); /* up from a jump that found nothing at take-off */ run(g, 20, () => {}); assert.ok(m.x > .15, `drifted ${m.x.toFixed(2)} m`);
+});
+test('magnet: on the floor a loose ball bends your run into it, but never pulls you off a run away from it', () => {
+  const time = pull => { const was = S.MAGNET.pull.human; S.MAGNET.pull.human = pull; const {g, m} = dropBeside(6, 1.6, .2); Object.assign(g.ball, {x: 1.6, z: -6.7}); let n = 0; for (; n < 120 && g.ball.owner !== 'me'; n++) { g.input('me', {mx: .5, mz: .2}); g.step(); } S.MAGNET.pull.human = was; return n; };
+  const on = time(S.MAGNET.pull.human), off = time(0); assert.ok(on < off, `${on} ticks with the pull, ${off} without`);
+  const {g, m} = dropBeside(7, 1.6, .2); run(g, 30, () => g.input('me', {mx: -1})); assert.ok(m.x < -.5, 'ran away freely');
+});
+test('magnet: a block jump drifts at the release but stops short of the shooter; it gives range, never a late jump', () => {
+  const tryAt = (gap, at, seed) => { const g = alone(seed, 0, -5.5), d = g.players.find(p => p.team === 1), m = g.byId('me'); m.form = 'level'; d.human = true; Object.assign(d, {x: 0, z: -5.5 + gap, yaw: Math.PI, act: null}); g.events.length = 0; g.input('me', {shoot: true});
+    const r = {lunge: false, block: false, body: false, closest: 9};
+    for (let k = 0; k < 160; k++) { g.input(d.id, {guard: true}); if (k === at) g.press(d.id, 'jump'); if (k === 34) g.input('me', {shoot: false}); g.step(); if (d.y > .05) r.closest = Math.min(r.closest, Math.hypot(d.x - m.x, d.z - m.z));
+      for (const e of g.events.splice(0)) { if (e.e === 'lunge' && e.kind === 'block') r.lunge = true; if (e.e === 'block') { r.block = true; if (e.body) r.body = true; } } }
+    return r; };
+  let lunged = 0, reached = 0, late = 0, far = 0, closest = 9, body = 0;
+  for (let i = 0; i < 20; i++) { const a = tryAt(1.05, 12, i + 1); if (a.lunge) lunged++; if (a.block) reached++; closest = Math.min(closest, a.closest); if (a.body) body++; if (tryAt(.75, 30, i + 1).block) late++; if (tryAt(1.7, 12, i + 1).block) far++; }
+  assert.ok(lunged >= 15, `${lunged} of 20 block jumps went at the release`); assert.ok(reached >= 4, `${reached} of 20 reached from 1.05 m`); /* range, not a sure thing: the hand still needs a well-timed jump (jumpTiming) */
+  assert.equal(late, 0, 'a late jump is never saved'); assert.equal(far, 0, 'nobody blocks from 1.7 m'); assert.ok(closest > .45, `got within ${closest.toFixed(2)} m of the shooter`); assert.equal(body, 0, 'no body blocks from a lunge');
+});
+test('magnet: bot games still have a few blocks, not a wall of them', () => {
+  let blk = 0; const n = 6; for (let i = 0; i < n; i++) { const g = play(bots(2, 900 + i * 11)); for (const p of g.players) blk += p.stats.blk; }
+  assert.ok(blk / n >= 1 && blk / n <= 5.5, `${(blk / n).toFixed(1)} blocks a game`);
+});
+
+// ---- rebounds: a fight for the ball (hoops-sim.js "rebounds")
+// Everybody a person standing still, the game live, a miss coming off the ring. `at` places them: [x, z, y, vy].
+function glassScene(seed, at) {
+  const g = alone(seed, 0, -9), ids = ['me', ...g.players.filter(p => p.id !== 'me').map(p => p.id)];
+  ids.forEach((id, i) => { const p = g.byId(id), [x, z, y = 0, vy = 0] = at[i] || [-6 + i, -12]; p.human = true; Object.assign(p, {x, z, y, vy, vx: 0, vz: 0, act: y > 0 ? {k: 'hop', t: .3, d: .2} : null, recover: 0, hold: null}); });
+  Object.assign(g.ball, {owner: null, mode: 'loose', shot: {by: 'me', team: 0, blocked: false, rim: true}, pass: null}); g.state.offense = 0; g.events.length = 0; return {g, ids};
+}
+const hold = (g, ids, f = {}) => { for (const id of ids) g.input(id, f[id] || {}); };
+test('rebounds: up together, the higher hand takes it with both hands', () => {
+  for (let seed = 1; seed <= 8; seed++) {
+    const {g, ids} = glassScene(seed, [[0, -3, .55, 0], [-5, -12], [.35, -3]]); Object.assign(g.ball, {x: .15, y: 2.7, z: -3, vx: 0, vy: 0, vz: 0});
+    const ev = []; for (let i = 0; i < 20 && !g.ball.owner; i++) { hold(g, ids); g.step(); ev.push(...g.events.splice(0)); }
+    assert.equal(g.ball.owner, 'me', 'the man in the air has it'); assert.ok(ev.some(e => e.e === 'grab' && e.id === 'me' && e.hands === 2)); assert.ok(ev.some(e => e.e === 'rebound' && e.off));
+  }
+});
+test('rebounds: two hands on it at once and it squirts loose, then somebody wins it', () => {
+  let scrums = 0, won = 0;
+  for (let seed = 1; seed <= 12; seed++) {
+    const {g, ids} = glassScene(seed, [[-.3, -3], [-5, -12], [.3, -3]]); Object.assign(g.ball, {x: 0, y: 2.5, z: -3, vx: 0, vy: -.5, vz: 0});
+    const ev = []; for (let i = 0; i < 240 && !g.ball.owner; i++) { const chase = {}; for (const id of [ids[0], ids[2]]) { const p = g.byId(id), dx = g.ball.x - p.x, dz = g.ball.z - p.z, l = Math.hypot(dx, dz) || 1; chase[id] = {mx: dx / l, mz: dz / l}; } hold(g, ids, chase); g.step(); ev.push(...g.events.splice(0)); if (g.state.phase !== 'live') break; }
+    if (ev.some(e => e.e === 'scrum')) scrums++; if (g.ball.owner) won++;
+    assert.ok(ev.filter(e => e.e === 'scrum').length <= 2, 'never more than two scrums for one ball');
+  }
+  assert.ok(scrums >= 8, `${scrums} of 12 even fights were scrums`); assert.ok(won >= 6, `${won} of 12 ended in somebody's hands`);
+});
+test('rebounds: a sealed box-out holds his man off, and only round him does he get there', () => {
+  const push = box => { const {g, ids} = glassScene(3, [[-6, -12], [-5, -12], [0, -2.6], [0, -3.3]]); const d = g.byId(ids[2]), a = g.byId(ids[3]); a.team = 0; d.team = 1;
+    for (let i = 0; i < 70; i++) { Object.assign(g.ball, {x: 0, y: 5, z: -1.6, vx: 0, vy: 0, vz: 0}); g.input(a.id, {mz: 1, turbo: true}); g.input(d.id, {guard: box}); for (const id of ids.slice(0, 2)) g.input(id, {}); g.step(); }
+    return {gain: a.z + 3.3, ahead: a.z > d.z, sealed: g.events.some(e => e.e === 'boxout')}; };
+  const boxed = push(true), loose = push(false);
+  assert.ok(!boxed.ahead, 'he never got in front'); assert.ok(boxed.sealed, 'the seal was felt'); assert.ok(boxed.gain < .45, `moved ${boxed.gain.toFixed(2)} m against the box`);
+  assert.ok(boxed.gain < loose.gain, `boxed ${boxed.gain.toFixed(2)} m, not boxed ${loose.gain.toFixed(2)} m`);
+});
+test('rebounds: one hand at the ring and the shot button held puts it back up; a tip-in counts one', () => {
+  let tips = 0, made = 0;
+  for (let seed = 1; seed <= 16; seed++) {
+    const {g, ids} = glassScene(seed, [[.1, -1.9, .62, 0], [-5, -12], [3, -6]]); Object.assign(g.ball, {x: .05, y: 3.05, z: -2.05, vx: 0, vy: -.2, vz: 0});
+    const ev = []; for (let i = 0; i < 160; i++) { hold(g, ids, {me: {shoot: true}}); g.step(); ev.push(...g.events.splice(0)); if (g.state.phase !== 'live') break; }
+    const t = ev.find(e => e.e === 'tipin'); if (t) tips++; const s = ev.find(e => e.e === 'score'); if (t && s) { made++; assert.equal(s.pts, 1); assert.equal(s.kind, 'tip'); }
+    assert.ok(!ev.some(e => e.e === 'grab' && e.id === 'me' && e.hands === 1), 'holding the button, he does not catch it one-handed');
+  }
+  assert.ok(tips >= 12, `${tips} of 16 were tipped`); assert.ok(made >= 3 && made < tips, `${made} of ${tips} tips dropped`);
+});
+test('rebounds: bots fight for the glass like basketball, legends box out more than rookies', () => {
+  const rate = (levels, n) => { let off = 0, all = 0, box = [0, 0];
+    for (let i = 0; i < n; i++) play(bots(3, 900 + i * 11, levels), 900, (g, ev) => { for (const e of ev) { if (e.e === 'rebound') { all++; if (e.off) off++; } if (e.e === 'boxout') box[g.byId(e.id).team]++; } });
+    return {off: off / all, box}; };
+  const even = rate(['regular', 'regular'], 8); assert.ok(even.off > .15 && even.off < .38, `offensive rebounds ${(even.off * 100).toFixed(0)}%`);
+  const mixed = rate(['legend', 'rookie'], 8); assert.ok(mixed.box[0] > mixed.box[1], `legend box-outs ${mixed.box[0]}, rookie ${mixed.box[1]}`);
+});
+
+// ------------------------------------------------------------------ hits, staggers, fumbles and fouls (hoops-sim.js contact)
+const facer = (g, z, more = {}) => { const d = g.players.find(p => p.team === 1); d.human = true; Object.assign(d, {x: 0, z, yaw: Math.PI, act: null, ...more}); g.events.length = 0; return d; };
+const seen = (g, n, each) => { const ev = []; for (let k = 0; k < n; k++) { each?.(k); g.step(); ev.push(...g.events.splice(0)); } return ev; };
+test('a hard hit staggers the lighter body for a real moment, and a dribbler can lose the handle without losing the ball', () => {
+  let staggers = 0, fumbles = 0, kept = 0;
+  for (let i = 1; i <= 30; i++) {
+    const g = alone(i, 0, -8), m = g.byId('me'), d = facer(g, -5.2); m.rate.reb = .2; m.rate.hnd = .3; d.rate.reb = .9;
+    let reeled = null, pushed = 9, off = false;
+    const ev = seen(g, 90, k => {
+      g.input('me', {mz: 1, turbo: true}); g.input(d.id, {mz: -1, turbo: true});
+      if (m.act?.k === 'stumble' && m.act.hit) { reeled ??= m.act.d; if (m.act.t > .15) pushed = Math.min(pushed, m.vz); }
+      if (g.ball.mode === 'loose' && !off) { off = true; assert.equal(g.state.offense, 0, 'a fumble is not a turnover by itself'); }
+    });
+    const st = ev.filter(e => e.e === 'stagger'); staggers += st.length;
+    for (const e of st) assert.equal(e.id, 'me', 'the lighter one is knocked back, not the heavier');
+    if (st.length) { assert.ok(reeled >= .4, `a stagger lasts ${reeled} s`); assert.ok(pushed < .5, 'holding the stick forward does not run you through it'); }
+    if (ev.some(e => e.e === 'fumble')) { fumbles++; if (g.ball.owner === 'me' || ev.filter(e => e.e === 'catch').at(-1)?.id === 'me') kept++; }
+    assert.ok(!ev.some(e => e.e === 'foul'), 'two men running into each other is nobody\'s foul');
+  }
+  assert.ok(staggers >= 20, `${staggers} staggers from 30 head-on hits`); assert.ok(fumbles >= 4 && fumbles <= 24, `${fumbles} fumbles from 30`);
+});
+test('a soft bump is only a bump: nobody staggers, nobody fumbles', () => {
+  for (let i = 1; i <= 10; i++) { const g = alone(i, 0, -8), d = facer(g, -7.1); const ev = seen(g, 60, () => { g.input('me', {mz: .5}); g.input(d.id, {guard: true}); }); assert.ok(!ev.some(e => e.e === 'stagger' || e.e === 'fumble' || e.e === 'foul')); }
+});
+// A shot with a defender running into it: d starts 3 m out, already at full speed.
+const closeout = (seed, hold) => { const g = alone(seed, 0, -9); g.byId('me').form = 'level'; const d = facer(g, -5.9, {vz: -4.6}); g.input('me', {shoot: true}); return {g, d, ev: seen(g, 330, k => { if (k === Math.round(hold * 60)) g.input('me', {shoot: false}); g.input(d.id, {mz: -1}); })}; };
+test('a body into a shooter is a foul: made, it counts one more and the shooter keeps the ball', () => {
+  let calls = 0;
+  for (let i = 1; i <= 40; i++) {
+    const {g, d, ev} = closeout(i, S.RELEASE.jumper), f = ev.find(e => e.e === 'foul');
+    if (!f) { assert.ok(ev.some(e => e.e === 'ball-to' && e.team === 1), 'no call: a make goes the other way'); continue; }
+    calls++; assert.equal(f.kind, 'shot'); assert.equal(f.id, d.id); assert.equal(f.on, 'me'); assert.equal(f.wait, 1, 'play on while the shot is up');
+    const s = ev.find(e => e.e === 'score'); assert.ok(s, 'a perfect release still drops'); assert.equal(s.pts, 2); assert.equal(s.plus, 1);
+    assert.ok(ev.some(e => e.e === 'and-one' && e.id === 'me')); assert.equal(g.state.score[0], 3); assert.equal(g.byId('me').stats.pts, 3);
+    assert.ok(ev.some(e => e.e === 'ball-to' && e.team === 0), 'and the ball stays'); assert.equal(d.stats.pf, 1); assert.equal(g.state.fouls[1], 1);
+  }
+  assert.ok(calls >= 4 && calls <= 20, `${calls} calls from 40 closeouts at full speed: called, but not every time`);
+});
+test('fouled on a miss, the shooter\'s side keeps the ball; a block after the body is a foul, not a block', () => {
+  let missed = 0, blockFouls = 0;
+  for (let i = 1; i <= 40; i++) {
+    const {g, ev} = closeout(i, .95), f = ev.find(e => e.e === 'foul'); if (!f) continue;
+    if (ev.some(e => e.e === 'foul-ball')) { missed++; assert.ok(!ev.some(e => e.e === 'and-one')); assert.equal(g.state.score[0], 0); }
+    if (f.kind === 'block') { blockFouls++; const b = ev.find(e => e.e === 'block'); assert.equal(b.foul, 1); assert.equal(g.players.find(p => p.team === 1).stats.blk, 0, 'no block on the sheet'); }
+    assert.ok(ev.some(e => e.e === 'ball-to' && e.team === 0), `${f.kind}: the shooter's side keeps it`);
+  }
+  assert.ok(missed >= 2, `${missed} fouled misses`); assert.ok(blockFouls >= 2, `${blockFouls} blocks after a body`);
+});
+test('a clean block, hand first, is never a foul', () => {
+  for (let i = 1; i <= 20; i++) { const g = alone(i, 0, -5.5), d = facer(g, -4.75); g.byId('me').form = 'level'; g.input('me', {shoot: true}); const ev = seen(g, 200, k => { g.input(d.id, {guard: true}); if (k === 12) g.press(d.id, 'jump'); if (k === 34) g.input('me', {shoot: false}); }); assert.ok(!ev.some(e => e.e === 'foul' && e.kind === 'block')); }
+});
+test('a hand that meets the ball still in his hands from below is a foul on the shot', () => {
+  let hands = 0;
+  for (let i = 1; i <= 300; i++) { const g = alone(i, 0, -5.5), d = facer(g, -4.75); g.byId('me').form = 'level'; g.input('me', {shoot: true}); const ev = seen(g, 200, k => { g.input(d.id, {guard: true}); if (k === 12) g.press(d.id, 'jump'); if (k === 34) g.input('me', {shoot: false}); });
+    const f = ev.find(e => e.e === 'foul' && e.hand); if (!f) continue; hands++; assert.equal(f.kind, 'shot'); assert.ok(ev.some(e => e.e === 'ball-to' && e.team === 0) || ev.some(e => e.e === 'and-one'), 'his side keeps it'); }
+assert.ok(hands >= 1 && hands <= 40, `${hands} hand fouls from 300 jumps at a shot`); /* rare: the hand has to be timed (jumpTiming) to get near the ball at all */
+});
+test('a reach from behind hits the arm far more often than one from in front, and the ball side keeps it', () => {
+  const reach = z => { let fouls = 0, reaches = 0; for (let i = 1; i <= 30; i++) { const g = alone(i, 0, -9), d = facer(g, z, {x: .1, yaw: 0}); const ev = seen(g, 120, k => { if (g.state.phase === 'live' && k % 30 === 5) g.press(d.id, 'steal'); });
+    reaches += ev.filter(e => e.e === 'reach').length; const f = ev.find(e => e.e === 'foul'); if (f) { fouls++; assert.equal(f.kind, 'reach'); assert.equal(f.keep, 0); assert.equal(g.state.next, 0); } } return [fouls, reaches]; };
+  const [behind, nb] = reach(-9.62), [front, nf] = reach(-8.3);
+  assert.ok(behind / nb > .25, `from behind ${behind} of ${nb}`); assert.ok(front / nf < .12, `from in front ${front} of ${nf}`); assert.ok(front >= 1, 'even in front, a reach can hit the arm');
+});
+test('running over a man with his feet set is a charge, but nobody takes one under the ring', () => {
+  let charges = 0;
+  for (let i = 1; i <= 20; i++) { const g = alone(i, 0, -8), d = facer(g, -5.8); const ev = seen(g, 70, () => { g.input('me', {mz: 1, turbo: true}); g.input(d.id, {guard: true}); }), f = ev.find(e => e.e === 'foul');
+    if (!f) continue; charges++; assert.equal(f.kind, 'charge'); assert.equal(f.id, 'me'); assert.equal(f.keep, 1); assert.equal(g.state.next, 1); assert.equal(g.byId('me').stats.tov, 1); assert.equal(d.act?.k, 'fall', 'he goes down with it'); }
+  assert.ok(charges >= 4 && charges <= 17, `${charges} charges from 20`);
+  for (let i = 1; i <= 20; i++) { const g = alone(i, 0, -5), d = facer(g, -2.3); const ev = seen(g, 70, () => { g.input('me', {mz: 1, turbo: true}); g.input(d.id, {guard: true}); }); assert.ok(!ev.some(e => e.e === 'foul' && e.kind === 'charge'), 'no charge under the ring'); }
+});
+test('pickup games see a few calls, not dozens, and the same seed calls the same fouls', () => {
+  let fouls = 0; for (let s = 1; s <= 6; s++) { const g = play(bots(2, s * 31)); fouls += g.state.fouls[0] + g.state.fouls[1]; }
+  assert.ok(fouls / 6 >= .5 && fouls / 6 <= 8, `${(fouls / 6).toFixed(1)} fouls a game`);
+  const a = play(bots(2, 99)), b = play(bots(2, 99)); assert.deepEqual(a.state.fouls, b.state.fouls);
 });

@@ -286,10 +286,12 @@ vec3 nuVat(float f){int i=int(aAnim.x+f)*uN+int(aVid);return texelFetch(uVat,ive
   const SHOPS=[['APPLE PAWN','#ffcf7a','#3a1d0b','PAWN'],['NOODLE BAR','#ff7b5c','#2a0d08','NOODLE'],['RECORDS','#7bd8ff','#0b1d2a','RECORDS'],['PENNY ARCADE','#e47bff','#1d0b2a','ARCADE'],['BARBER','#ff5e7a','#2a0b12','BARBER'],['MADAME FORTUNE','#ffd35c','#2a1a08','FORTUNE'],['ALL-NITE DINER','#9dffb0','#0b2a14','DINER'],['TAILOR & SON','#ffe9b8','#2a2010','TAILOR'],['BTR SUPPLY','#ffffff','#111111','BTR'],['THE BIJOU','#ffe066','#1e1a08','BIJOU'],['OLD BOOKS','#ffc58a','#2a1608','BOOKS'],['LAST CALL','#a6e6ff','#0b202a','BAR'],['FLOWERS','#ff9ad1','#2a0b1d','FLOWERS'],['PHARMACY','#7dff9a','#082a10','DRUGS'],['CAFE 1893','#ffb877','#2a1608','CAFE'],['TATTOO','#ff6b6b','#2a0808','TATTOO'],
    // the trades that open as the city finds new things (nu-apple-society.js BIZ 16-23), then the boarded front of a shop that closed
    ['NEON WORKS','#ff3df0','#2a0826','NEON'],['TRAM STOP CAFE','#ffd08a','#2a1a08','TRAM'],['RADIO REPAIR','#8affe0','#08261f','RADIO'],['JUKE JOINT','#ff9f3d','#2a1404','JUKE'],['MOTOR CO','#c8d8ff','#0e1426','MOTORS'],['SHARP SUITS','#f5f5f5','#18181c','SUITS'],['TV SALON','#7fa8ff','#0b1230','TV'],['PHOTO BOOTH','#fff27a','#26220a','PHOTO'],
+   // and the later ones (BIZ 24-32)
+   ['ESPRESSO','#ffb36b','#2a1606','ESPRESSO'],['LAUNDROMAT','#9fe8ff','#081f2a','WASH'],['TRANSISTORS','#b6ff6b','#14260a','RADIOS'],['HI-FI','#ff6bd0','#2a0a22','HI-FI'],['COMPUTING','#6bffb6','#0a2618','COMPUTE'],['VIDEO GAMES','#ff4d6b','#2a0a10','GAMES'],['SYNTH CLUB','#c46bff','#1a0a2a','SYNTH'],['PHONES','#6bc4ff','#0a1a2a','PHONES'],['NET CAFE','#ffe66b','#2a240a','NET'],
    ['CLOSED','#6b6258','#1a1714','SHUT']];
-  const SHUT=SHOPS.length-1,SC=5,BC=13;// shop atlas 5x5 cells, blade atlas 13x2 cells
+  const SHUT=SHOPS.length-1,SC=6,BC=13,BR=3;// shop atlas 6x6 cells, blade atlas 13x3 cells
   function bladeAtlas(){
-   const c=document.createElement('canvas');c.width=BC*128;c.height=768;const g=c.getContext('2d');
+   const c=document.createElement('canvas');c.width=BC*128;c.height=BR*384;const g=c.getContext('2d');
    SHOPS.forEach(([,neon,bg,word],j)=>{const x0=(j%BC)*128;g.save();g.translate(0,((j/BC)|0)*384);g.fillStyle=bg;g.fillRect(x0,0,128,384);g.fillStyle='#0b0c0e';g.fillRect(x0+6,6,116,372);
     g.save();g.strokeStyle=neon;g.lineWidth=5;g.shadowColor=neon;g.shadowBlur=14;g.strokeRect(x0+12,12,104,360);g.restore();
     const L=[...word],fs=Math.min(64,330/L.length);g.save();g.font=`900 ${fs}px "Arial Black", Impact, sans-serif`;g.textAlign='center';g.textBaseline='middle';g.shadowColor=neon;g.shadowBlur=22;g.fillStyle=neon;
@@ -340,9 +342,9 @@ vec3 nuVat(float f){int i=int(aAnim.x+f)*uN+int(aVid);return texelFetch(uVat,ive
    // the blades: two back-to-back faces each, one draw for all of them
    const bg=new T.PlaneGeometry(.62,1.8);bg.translate(0,3.75,0);const bc=new T.InstancedBufferAttribute(new Float32Array(shops.length*4),2);bg.setAttribute('aCell',bc);
    const bm=bladeMat=new T.MeshBasicMaterial({map:bladeAtlas(),color:new T.Color(1.35,1.3,1.25),toneMapped:false});
-   bm.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec2 aCell;').replace('#include <uv_vertex>','#include <uv_vertex>\n vMapUv=vec2((vMapUv.x+aCell.x)/'+BC.toFixed(1)+',(vMapUv.y+aCell.y)*.5);');};bm.customProgramCacheKey=()=>'nu-apple-blade';
+   bm.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec2 aCell;').replace('#include <uv_vertex>','#include <uv_vertex>\n vMapUv=vec2((vMapUv.x+aCell.x)/'+BC.toFixed(1)+',(vMapUv.y+aCell.y)/'+BR.toFixed(1)+');');};bm.customProgramCacheKey=()=>'nu-apple-blade';
    bladeMesh=new T.InstancedMesh(bg,bm,shops.length*2);bladeMesh.name='Nu Apple shop blades';noHit(bladeMesh);
-   shops.forEach((sp,i)=>{const k=i%16;sp.blade=[];for(const f of [0,1]){bc.setXY(i*2+f,k%BC,1-((k/BC)|0));q.setFromAxisAngle(up,f*Math.PI);m.compose(new T.Vector3(sp.x+sp.side*.5,sp.y,sp.z+1.45),q,one);const b=sp.none?zero:m;bladeMesh.setMatrixAt(i*2+f,b);sp.blade.push(b.clone());}});
+   shops.forEach((sp,i)=>{const k=i%16;sp.blade=[];for(const f of [0,1]){bc.setXY(i*2+f,k%BC,BR-1-((k/BC)|0));q.setFromAxisAngle(up,f*Math.PI);m.compose(new T.Vector3(sp.x+sp.side*.5,sp.y,sp.z+1.45),q,one);const b=sp.none?zero:m;bladeMesh.setMatrixAt(i*2+f,b);sp.blade.push(b.clone());}});
    group.add(bladeMesh);
   }
   let hiddenSites=new Set(),siteCheck=0;
@@ -363,7 +365,7 @@ vec3 nuVat(float f){int i=int(aAnim.x+f)*uN+int(aVid);return texelFetch(uVat,ive
     q.setFromAxisAngle(up,s.yaw);m.compose(new T.Vector3(s.x,sp.y,s.z),q,one);sp.matrix=m.clone();
     // gaslight: only every other shop has a blade yet; once neon is found every open shop has one
     const blade=s.open&&(neon||i%2===0);sp.blade=[];
-    for(const fc of [0,1]){bc.setXY(i*2+fc,k%BC,1-((k/BC)|0));q.setFromAxisAngle(up,fc*Math.PI);m.compose(new T.Vector3(s.x+s.side*.5,sp.y,s.z+1.45),q,one);sp.blade.push(blade?m.clone():zero.clone());}
+    for(const fc of [0,1]){bc.setXY(i*2+fc,k%BC,BR-1-((k/BC)|0));q.setFromAxisAngle(up,fc*Math.PI);m.compose(new T.Vector3(s.x+s.side*.5,sp.y,s.z+1.45),q,one);sp.blade.push(blade?m.clone():zero.clone());}
     const g=staticGlows[sp.glow];g[0]=s.x+s.side*1.5;g[1]=s.z;g[7]=undefined;g[6]=false;
     g[5]=s.open?new T.Color(SHOPS[k][1]).lerp(new T.Color(1,.7,.4),.6-Math.min(4,f.era)*.08).multiplyScalar(.85+Math.min(4,f.era)*.1):new T.Color(.12,.1,.08);});
    cell.needsUpdate=true;bc.needsUpdate=true;

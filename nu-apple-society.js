@@ -45,7 +45,9 @@
   {name:'BTR SUPPLY',kind:'shop'},{name:'THE BIJOU',kind:'fun'},{name:'OLD BOOKS',kind:'shop'},{name:'LAST CALL',kind:'bar'},
   {name:'FLOWERS',kind:'shop'},{name:'PHARMACY',kind:'cure'},{name:'CAFE 1893',kind:'food'},{name:'TATTOO',kind:'shop'},
   {name:'NEON WORKS',kind:'shop',find:'neon'},{name:'TRAM STOP CAFE',kind:'food',find:'tram'},{name:'RADIO REPAIR',kind:'shop',find:'radio'},{name:'JUKE JOINT',kind:'bar',find:'jukebox'},
-  {name:'MOTOR CO',kind:'shop',find:'coupe'},{name:'SHARP SUITS',kind:'tailor',find:'tailoring'},{name:'TV SALON',kind:'fun',find:'television'},{name:'PHOTO BOOTH',kind:'fun',find:'flashbulb'}];
+  {name:'MOTOR CO',kind:'shop',find:'coupe'},{name:'SHARP SUITS',kind:'tailor',find:'tailoring'},{name:'TV SALON',kind:'fun',find:'television'},{name:'PHOTO BOOTH',kind:'fun',find:'flashbulb'},
+  {name:'ESPRESSO',kind:'food',find:'espresso'},{name:'LAUNDROMAT',kind:'shop',find:'laundromat'},{name:'TRANSISTORS',kind:'shop',find:'transistor'},{name:'HI-FI',kind:'shop',find:'hifi'},
+  {name:'COMPUTING',kind:'shop',find:'computer'},{name:'VIDEO GAMES',kind:'fun',find:'videogame'},{name:'SYNTH CLUB',kind:'bar',find:'synth'},{name:'PHONES',kind:'shop',find:'phone'},{name:'NET CAFE',kind:'food',find:'net'}];
  // discoveries: what the city's inventors, students and shops work out, each with something you can see
  const FINDS=[
   {id:'neon',name:'Neon tubes',know:40,text:'A glass tube of thin gas glows red when a current runs through it, and can be bent into any word.',does:'every open shop hangs a neon blade, and the signs burn brighter'},
@@ -55,8 +57,19 @@
   {id:'coupe',name:'The two-tone coupe',know:320,text:'A low car with a big engine and paint in two colours: built to be seen on a night street.',does:'new kinds of car in the traffic'},
   {id:'jukebox',name:'The jukebox',know:420,text:'A cabinet that plays the record you pay for, picked from a hundred.',does:'juke joints open'},
   {id:'tailoring',name:'Sharp tailoring',know:530,text:'Cloth cut to the person instead of the size, with sharp shoulders and a narrow waist.',does:'people dress up: jackets, hats and glasses'},
-  {id:'television',name:'Television',know:660,text:'A picture sent the way radio sends a voice, drawn line by line on a glass screen.',does:'TV salons; the city stays up later'}];
- const ERAS=[{at:0,name:'Gaslight'},{at:1,name:'Neon'},{at:3,name:'Tram lines'},{at:5,name:'Chrome'},{at:7,name:'Bright nights'}];
+  {id:'television',name:'Television',know:660,text:'A picture sent the way radio sends a voice, drawn line by line on a glass screen.',does:'TV salons; the city stays up later'},
+  {id:'espresso',name:'The espresso machine',know:810,text:'Steam forced through ground coffee at high pressure makes a small, strong cup in half a minute.',does:'espresso bars open'},
+  {id:'laundromat',name:'The coin washer',know:980,text:'A washing machine that runs for a coin, so nobody needs to own one.',does:'laundromats open'},
+  {id:'transistor',name:'The transistor',know:1170,text:'A crystal sandwich does the work of a hot glass valve, cold, and small enough to carry.',does:'pocket radios; transistor shops'},
+  {id:'hifi',name:'High fidelity',know:1380,text:'Two speakers and a finer needle put the band in the room, one side each.',does:'hi-fi shops'},
+  {id:'computer',name:'The computer',know:1610,text:'Thousands of switches that set each other can add a column of figures faster than a room of clerks.',does:'a computing bureau opens'},
+  {id:'videogame',name:'The video game',know:1860,text:'A dot bounced between two bats on a television screen, and a coin to play again.',does:'video game parlours'},
+  {id:'synth',name:'The synthesizer',know:2130,text:'A box of circuits makes sounds no instrument makes, from a keyboard.',does:'synth clubs'},
+  {id:'phone',name:'The pocket phone',know:2420,text:'A telephone with no wire, talking by radio to a mast on the roof.',does:'phone shops'},
+  {id:'net',name:'The net',know:2730,text:'Computers wired to each other across the world, sending pages instead of voices.',does:'net cafes'}];
+ // after the last discovery the city keeps going: each new age needs more, and brings more shops and a quicker city
+ const LATER=['Age of Glass Towers','Age of Night Markets','Age of Quiet Streets','Age of Small Screens','Age of Big Ideas','Age of Old Neon','Age of Gardens on Roofs','Age of Bright Mornings','Age of Many Voices','Age of the Long Boom'];
+ const ERAS=[{at:0,name:'Gaslight'},{at:1,name:'Neon'},{at:3,name:'Tram lines'},{at:5,name:'Chrome'},{at:7,name:'Bright nights'},{at:10,name:'Transistor'},{at:13,name:'Arcade light'},{at:16,name:'Wired'}];
  // jobs: where the work is and how it is done
  const JOBS={
   shopkeeper:{name:'shopkeeper',at:'shop',pose:'work',wage:9,n:14},cook:{name:'cook',at:'food',pose:'work',wage:8,n:6},bartender:{name:'bartender',at:'bar',pose:'work',wage:8,n:3},
@@ -116,6 +129,7 @@
   const LM=(layout.landmarks||[]).map(s=>({...s,use:USE[s.id]||'homes'}));
   const S=saved?restore(saved):{version:VERSION,seed,rng:(seed*2654435761>>>0)||7,t:0,next:1,residents:[],shops:[],news:[],players:{},wanted:{},alerts:[],
    know:0,finds:[],era:0,mayor:null,election:null,demigod:null,gangs:{},preacher:null,day:0,target:people,shows:[],base:people,stats:{born:0,arrived:0,left:0,died:0,jailed:0,taken:0,opened:0,closed:0,stolen:0,exposed:0}};
+  S.later??=0;S.times??={kind:'steady',until:0};
   const rnd=()=>{S.rng=(Math.imul(S.rng,1664525)+1013904223)>>>0;return S.rng/4294967296;};
   const pick=a=>a[Math.floor(rnd()*a.length)],between=(a,b)=>a+rnd()*(b-a);
   const byId=new Map(),events=[];
@@ -147,7 +161,7 @@
   function bond(a,b,d){if(!a||!b||a===b)return;for(const [x,y] of [[a,b],[b,a]]){const v=clamp((x.friends[y.id]||0)+d,-100,100);if(Math.abs(v)<1)delete x.friends[y.id];else x.friends[y.id]=v;
    const ids=Object.keys(x.friends);if(ids.length>12){ids.sort((p,q)=>Math.abs(x.friends[p])-Math.abs(x.friends[q]));delete x.friends[ids[0]];}}}
   function homeFor(r){const counts=new Map();for(const o of S.residents)if(o.home)counts.set(o.home,(counts.get(o.home)||0)+1);
-   const room=LM.filter(s=>s.homes+S.era*1.5>(counts.get(s.id)||0));return room.length?pick(room).id:null;}
+   const room=LM.filter(s=>s.homes+Math.min(S.era,5)*1.5>(counts.get(s.id)||0));return room.length?pick(room).id:null;}
   function makeResident({job=null,life=null,home,age}={}){
    const sex=rnd()<.5?'f':'m',traits=[];while(traits.length<2){const t=pick(TRAITS);if(!traits.includes(t)&&!APART.some(([a,b])=>(t===a&&traits.includes(b))||(t===b&&traits.includes(a))))traits.push(t);}
    let first=pick(FIRST[sex]),last=pick(LAST);for(let k=0;k<12&&S.residents.some(o=>o.first===first&&o.last===last);k++){first=pick(FIRST[sex]);last=pick(LAST);}// nobody shares a whole name
@@ -371,7 +385,7 @@
     // rent
     if(r.home&&r.life!=='monk')r.money-=6;}
    // newcomers keep the city at its size; it grows denser with each age
-   S.target=(S.base||118)+S.era*10;
+   S.target=(S.base||118)+Math.min(S.era,5)*10;
    while(S.residents.length<S.target){const job=wantedJob();const r=addResident({job,age:Math.round(between(18,40))});S.stats.arrived++;note(`${nameOf(r)} came to Nu Apple${JOBS[job]?.at?' to work as a '+JOBS[job].name:''}.`,'people');if(rnd()<.6)break;}
    // ways of life taken up and given up
    for(const r of S.residents){
@@ -398,13 +412,21 @@
     if(keeper){keeper.money+=s.till*.5;s.till*=.4;}}
    for(const s of S.shops)if(s.fitting&&d>=s.fitting){s.fitting=0;s.open=true;s.since=d;const k=byId.get(s.owner);note(`${BIZ[s.biz].name} opened on the ${bn(lm(s.lm))} block${k?', kept by '+nameOf(k):''}.`,'business');S.stats.opened++;}
    const free=S.shops.filter(s=>!s.open&&!s.fitting);
-   if(free.length&&S.shops.filter(s=>s.open).length<6+S.era*3+5){const b=S.residents.filter(r=>r.money>150&&!r.life&&r.age<70&&r.job!=='cop'&&(has(r,'diligent')||has(r,'proud')||has(r,'curious'))).sort((a,b)=>b.money-a.money)[0];
+   if(free.length&&S.times.kind!=='bust'&&S.shops.filter(s=>s.open).length<6+Math.min(S.era,5)*3+5+Math.min(S.later,8)){const b=S.residents.filter(r=>r.money>(S.times.kind==='boom'?100:150)&&!r.life&&r.age<70&&r.job!=='cop'&&(has(r,'diligent')||has(r,'proud')||has(r,'curious'))).sort((a,b)=>b.money-a.money)[0];
     if(b){const s=pick(free);const kinds=BIZ.map((z,i)=>i).filter(i=>!BIZ[i].find||S.finds.includes(BIZ[i].find)).filter(i=>!S.shops.some(x=>(x.open||x.fitting)&&x.biz===i));const newer=kinds.filter(i=>BIZ[i].find);
      s.biz=newer.length&&rnd()<.6?pick(newer):kinds.length?pick(kinds):s.biz;s.owner=b.id;s.fitting=d+1;s.till=20;b.money-=120;b.job='shopkeeper';b.work=S.shops.indexOf(s);remember(b,`put my savings into ${BIZ[s.biz].name}`,6);note(`Builders are fitting out a new ${BIZ[s.biz].name} on the ${bn(lm(s.lm))} block.`,'business');}}
+   // good times and hard times come round: in hard times money is short, weak shops close and nobody opens; in a boom it is the other way
+   {const T=S.times;if(d>=T.until){if(T.kind==='steady'){const r=rnd();if(r<.07){T.kind='bust';T.until=d+3+Math.floor(rnd()*4);note('Hard times in Nu Apple: money is short and the shops are struggling.','business');}
+     else if(r<.15){T.kind='boom';T.until=d+3+Math.floor(rnd()*3);note('Boom times in Nu Apple: money is moving and everybody wants to open something.','business');}}
+    else{note(T.kind==='bust'?'The hard times are easing in Nu Apple.':'The boom is over in Nu Apple; things are settling.','business');T.kind='steady';T.until=d+2;}}
+    if(T.kind==='bust'){for(const r of S.residents)r.money=Math.max(0,r.money*.93);for(const s of S.shops)if(s.open&&s.till<40&&rnd()<.12)close(s);}
+    if(T.kind==='boom')for(const r of S.residents)if(r.job&&r.job!=='none')r.money+=6;}
    // discoveries make ages
    for(const f of FINDS)if(!S.finds.includes(f.id)&&S.know>=f.know){S.finds.push(f.id);const inv=S.residents.filter(r=>r.job==='inventor').sort((a,b)=>b.fame-a.fame)[0];if(inv){inv.fame=clamp(inv.fame+15);remember(inv,`worked out ${f.name.toLowerCase()}`,8);}
     note(`${f.name}! ${inv?nameOf(inv)+' worked it out. ':''}${f.text}`,'discovery');const era=ERAS.reduce((e,x,i)=>S.finds.length>=x.at?i:e,0);if(era>S.era){S.era=era;note(`Nu Apple enters the age of ${ERAS[era].name}.`,'age');}}
-   S.know+=S.shops.filter(s=>s.open).length*.3;
+   // past the last discovery, each new age needs more than the one before
+   if(S.finds.length>=FINDS.length&&S.know>=FINDS[FINDS.length-1].know+(S.later+1)*450+S.later*S.later*20){S.later++;note(`Nu Apple enters the ${laterName()}.`,'age');}
+   S.know+=S.shops.filter(s=>s.open).length*.3*(1+.05*Math.min(S.later,10))*(S.times.kind==='bust'?.6:S.times.kind==='boom'?1.3:1);
    // the mayor: an election every third day
    if(!S.election&&(d%3===0||!S.mayor))callElection();else if(S.election&&d>=S.election.closes)countVotes();
    // the order keeps its vows: what a monk is given goes to the poor
@@ -515,7 +537,10 @@
   function frame(){const p=[];for(const r of S.residents){if(r.inside||r.jail||r.hosp||r.away)continue;p.push([r.id,r2(r.x),r2(r.z),r2(r.yaw),r.pose,r.act]);}
    return {t:r2(S.t),hour:+hour().toFixed(2),day:day(),era:S.era,p,shows:S.shows.map(s=>[s.by,s.kind,r2(s.x),r2(s.z),s.trick||'',s.fake?1:0])};}
   // every so often: who everybody is
-  function full(){return {version:VERSION,era:S.era,eraName:ERAS[S.era].name,finds:S.finds.slice(),know:Math.round(S.know),day:day(),
+  const ordinal=n=>['','','second','third','fourth','fifth','sixth','seventh','eighth','ninth','tenth'][n]||n+'th';
+  function laterName(){const l=S.later-1,r=Math.floor(l/LATER.length)+1,n=LATER[l%LATER.length];return r>1?`${n}, the ${ordinal(r)}`:n;}
+  const eraName=()=>S.later>0?laterName():ERAS[S.era].name;
+  function full(){return {version:VERSION,era:S.era,eraName:eraName(),later:S.later,times:S.times.kind,finds:S.finds.slice(),know:Math.round(S.know),day:day(),
    mayor:S.mayor?{...S.mayor,plan:PLANS[S.mayor.plan]}:null,election:S.election?{candidates:S.election.candidates,closes:S.election.closes,voted:S.election.voted.length}:null,demigod:S.demigod,preacher:S.preacher,
    gangs:Object.values(S.gangs).map(g=>({id:g.id,name:g.name,block:g.block,colour:g.colour,members:S.residents.filter(r=>r.gang===g.id).length})),
    shops:S.shops.map(s=>({x:s.x,z:s.z,yaw:s.yaw,side:s.side,lm:s.lm,biz:s.biz,name:BIZ[s.biz].name,open:s.open,fitting:!!s.fitting,owner:s.owner})),

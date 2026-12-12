@@ -61,6 +61,8 @@ export function createHoops({send, who = () => null, now = () => Date.now(), tim
       p: g.players.map(p => { const a = p.act; return [r3(p.x), r3(p.y), r3(p.z), r3(p.yaw), r2(p.vx), r2(p.vz), p.hand, r2(p.stam), (p.guard ? 1 : 0) | (p.hold ? p.hold === 'dead' ? 4 : 2 : 0) | (p.post ? 8 : 0) | (p.set ? 16 : 0) | (p.box ? 32 : 0) | (p.lock > .4 ? 64 : 0), r2(p.hands), p.call > 0 ? 1 : 0, p.bot.assign,
         a ? [a.k, r3(a.t), a.d, (a.up ? 1 : 0) | (a.done ? 2 : 0) | (a.hard ? 4 : 0), a.win ? r3(a.win) : 0, a.ideal ? r3(a.ideal) : 0, a.type || 0, a.style || 0, ...(a.k === 'dunk' || a.k === 'oop' ? [[r2(a.slam), r2(a.turn || 0), r2(a.t0 || 0), a.tricks || 0]] : a.dx !== undefined ? [[r2(a.dx), r2(a.dz)]] : [])] : 0, p.paw ? p.paw.map(r2) : 0]; }),
       e: room.events};
+    // Everyone's feet (plant, skid, first step: hoops-sim.js `feet`): the view shows the weight, your page predicts from it.
+    payload.f = g.players.map(globalThis.HoopsSim.feet);
     if (room.events.some(e => e.e === 'score' || e.e === 'over')) payload.st = g.players.map(p => p.stats);
     room.events = [];
     // To each person, how far their own inputs have got, so their page can run ahead of us by exactly the rest.

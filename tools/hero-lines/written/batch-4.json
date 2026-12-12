@@ -1,0 +1,730 @@
+{
+ "ellis-world-of-dreams|the-hat-that-isn-t-there": {
+  "kind": "dream",
+  "lines": [
+   "In a dream, a dreamer late for a train walks to his hat on its peg, and the hat is gone!",
+   "He wanders among rows of hats of every shape, and none of them is his."
+  ],
+  "talk": [
+   "Ever lost your hat in a dream?",
+   "A dreamer late for a train wanders among rows of hats of every shape. None is his.",
+   "Same with his penny stamp, lost among torn, ancient and pretend stamps!"
+  ],
+  "shout": "Late for a train, and no hat on the peg!"
+ },
+ "ellis-world-of-dreams|two-seven-year-olds-one-picture-show": {
+  "kind": "mind",
+  "lines": [
+   "Ellis and a cousin bury their heads in pillows and watch the same pictures, each calling out the changes.",
+   "826 children were asked what they see with eyes shut. Stars came first!"
+  ],
+  "talk": [
+   "What do you see with your eyes shut?",
+   "826 children were asked. Stars came first, then colours, faces, animals, flowers and fruit.",
+   "Stars first! Fruit came last. Fruit, always last!"
+  ],
+  "shout": "Shut your eyes and call out the stars!"
+ },
+ "ellis-world-of-dreams|mountains-that-roll-at-you": {
+  "kind": "dream",
+  "lines": [
+   "A six-year-old saw hills rolling to crush him every night, and always climbed over!",
+   "A child says the phantoms go when told, but sometimes they come uninvited."
+  ],
+  "talk": [
+   "Did you know a six-year-old saw hills rolling at him every night?",
+   "Every night! They rolled to crush him, and every night he climbed over.",
+   "Over the hills, every night! What a six-year-old."
+  ],
+  "shout": "Climb over the rolling hills!"
+ },
+ "ellis-world-of-dreams|the-figure-that-spoke": {
+  "kind": "dream",
+  "lines": [
+   "Drifting off, a dreamer watches a procession of images, and suddenly one of them speaks!",
+   "It startles him awake: he has caught a dream being born."
+  ],
+  "talk": [
+   "Ever caught a dream being born?",
+   "Drifting off, a dreamer watches a procession of images. Then one of them suddenly speaks!",
+   "It startles him awake. Imagine a picture that speaks!"
+  ],
+  "shout": "One of the dream images suddenly speaks!"
+ },
+ "ellis-world-of-dreams|animal-fruit": {
+  "kind": "dream",
+  "lines": [
+   "A woman dreams of a damson with a snail inside, and is delighted at how handy it will be for cooking!",
+   "Her friend walking with her is disgusted. The friend is holding the dreamer's real opinion."
+  ],
+  "talk": [
+   "Would you cook a damson with a snail inside?",
+   "A woman in a dream is delighted at how handy it will be for cooking!",
+   "Her friend is disgusted. Good friend."
+  ],
+  "shout": "There's a snail in my damson!"
+ },
+ "ellis-world-of-dreams|flower-headed-children": {
+  "kind": "dream",
+  "lines": [
+   "In a dream, children have heads like chrysanthemum flowers, with eyes looking out between the petals!"
+  ],
+  "talk": [
+   "Did you know someone dreamed of flower-headed children?",
+   "Their heads were chrysanthemum-like flowers, with eyes looking out between the petals.",
+   "Eyes looking out between the petals. Wow!"
+  ],
+  "shout": "Children with heads like chrysanthemum flowers!"
+ },
+ "ellis-world-of-dreams|planting-hens": {
+  "skip": "planting fowls' heads reads as severed heads; not kid-safe"
+ },
+ "ellis-world-of-dreams|the-hotel-you-can-look-over": {
+  "kind": "dream",
+  "lines": [
+   "A dreamer sees a hotel with a low flat roof, and he can see into every window.",
+   "He merely thinks it a poor design. It was his wife's new chicken incubator!"
+  ],
+  "talk": [
+   "What hotel has a low flat roof and every window on show?",
+   "In a dream, he thinks it a poor design. It was his wife's new chicken incubator!",
+   "A hotel for chickens! Poor design for people, though."
+  ],
+  "shout": "That hotel is a chicken incubator!"
+ },
+ "ellis-world-of-dreams|the-cauldron-tooth": {
+  "kind": "dream",
+  "lines": [
+   "Ellis dreamed a dentist pulls the biggest tooth ever seen: twenty-five inches across, with seaweed!",
+   "That biggest tooth came from a walk on the Cornish shore at low tide."
+  ],
+  "talk": [
+   "How big was the biggest tooth ever seen?",
+   "In a dream, Ellis takes out his pocket tape: twenty-five inches across, rocky inside, with seaweed!",
+   "And a friend dreamed mice were playing in a hole in her tooth!"
+  ],
+  "shout": "A tooth twenty-five inches across!"
+ },
+ "ellis-world-of-dreams|the-gong-that-flashes": {
+  "kind": "dream",
+  "lines": [
+   "In a dream, a table gong gives light instead of sound!",
+   "In the dream, they treat the light-giving gong as a faulty little battery."
+  ],
+  "talk": [
+   "What does a table gong do in a dream?",
+   "It gives light instead of sound, so they treat it as a faulty little battery.",
+   "Gong, light! What a faulty little battery."
+  ],
+  "shout": "The gong gives light!"
+ },
+ "ellis-world-of-dreams|selvdrolla-and-the-jaleisa": {
+  "kind": "dream",
+  "lines": [
+   "A dream miracle medicine called selvdrolla is really the salad oil!",
+   "An expert names a huge tawny bird a jaleisa. A passing woman says it is just a kind of starling."
+  ],
+  "talk": [
+   "Ever heard of a jaleisa?",
+   "A dream bird, big as an ostrich, tawny, with an orange bill. An expert names it.",
+   "Then a passing woman says it is just a kind of starling. Ha!"
+  ],
+  "shout": "The huge tawny jaleisa is just a starling!"
+ },
+ "ellis-world-of-dreams|tiles-and-crime": {
+  "kind": "dream",
+  "lines": [
+   "In a dream, a wife explains that crime fell in England when slates replaced roof tiles!",
+   "Roof tiles and crime, all in a dream."
+  ],
+  "talk": [
+   "Why did crime go down in England, in his dream?",
+   "His wife explains: it fell when slates replaced roof tiles!",
+   "Slates against crime. Only in a dream."
+  ],
+  "shout": "Slates replaced roof tiles, and crime fell!"
+ },
+ "ellis-world-of-dreams|the-side-splitting-bedroom": {
+  "kind": "dream",
+  "lines": [
+   "In a dream there is a house with its front wall gone, and a mystery voice makes a pun on storey and story.",
+   "The dreamer who heard a pun on storey and story wakes laughing!"
+  ],
+  "talk": [
+   "Ever heard of a dreamer waking up laughing at a pun?",
+   "A house has its front wall gone, and a mystery voice makes a pun on storey and story.",
+   "And a poet friend dreams a nonsense recipe in rhyme with folded eggs!"
+  ],
+  "shout": "A dream pun on storey and story!"
+ },
+ "ellis-world-of-dreams|coincidence-": {
+  "kind": "dream",
+  "lines": [
+   "In a dream, a dreamer reads a novel about sailing up the Thames while sailing up the Thames!",
+   "He watches something happen, then his writing task is to describe exactly that."
+  ],
+  "talk": [
+   "What's the dreamer's big coincidence?",
+   "Reading a novel about sailing up the Thames while sailing up the Thames!",
+   "Amazed by his own dream. Coincidence!"
+  ],
+  "shout": "Reading about the Thames while sailing up the Thames!"
+ },
+ "ellis-world-of-dreams|the-headless-horseman-of-russia": {
+  "kind": "dream",
+  "lines": [
+   "In a dream, a man fakes having no head so he can gallop across the sands and be taken for a prophet!",
+   "That whole dream was built from one evening's newspaper."
+  ],
+  "talk": [
+   "Ever heard of the headless horseman of Russia?",
+   "In a dream, a man fakes having no head to gallop across the sands as a prophet. He is arrested!",
+   "All built from one evening's newspaper!"
+  ],
+  "shout": "A man with no head, taken for a prophet!"
+ },
+ "ellis-world-of-dreams|crab-basket-ferry": {
+  "skip": "passage is only a cross-reference with no facts to use"
+ },
+ "ellis-world-of-dreams|the-man-on-the-balcony": {
+  "kind": "dream",
+  "lines": [
+   "A father sees a stranger flirting with his daughter on his own balcony, and raises a field-glass.",
+   "Then the father cries, \"Good Heavens, it's myself!\""
+  ],
+  "talk": [
+   "What does the father see through his field-glass?",
+   "A stranger flirting with his daughter on his own balcony!",
+   "And the stranger is the father. Good Heavens!"
+  ],
+  "shout": "Good Heavens, the stranger on the balcony is myself!"
+ },
+ "ellis-world-of-dreams|the-governor-who-speaks-english": {
+  "kind": "dream",
+  "lines": [
+   "In a Spanish square, the governor addresses his officials in English!",
+   "Ellis studies his face and decides he does it so the crowd will not understand."
+  ],
+  "talk": [
+   "Why would a governor in a Spanish square speak English?",
+   "Ellis studies his face in the dream and decides it is so the crowd will not understand.",
+   "Clever governor!"
+  ],
+  "shout": "The governor speaks English!"
+ },
+ "ellis-world-of-dreams|dog-equals-ship": {
+  "kind": "dream",
+  "lines": [
+   "A woman dreams of a heavily rocking ship. Her big dog is on the bed, scratching!",
+   "Another dreamer has water in her dream, really dripping from a burst pipe near the dog's basket."
+  ],
+  "talk": [
+   "Why does a woman dream of a heavily rocking ship?",
+   "Her big dog is on the bed, scratching!",
+   "Dog equals ship. All rocking, all scratching!"
+  ],
+  "shout": "The dog is rocking the ship!"
+ },
+ "ellis-world-of-dreams|snow-on-the-top-floor": {
+  "kind": "dream",
+  "lines": [
+   "Someone dreams of climbing many stairs in a hotel to a room where the sheets look like snow.",
+   "In the dream, the maid praises his courage for coming up so high into the cold. He was uncovered!"
+  ],
+  "talk": [
+   "Why did the hotel sheets look like snow in his dream?",
+   "He climbs so high into the cold that a maid praises his courage. Really he was uncovered!",
+   "Get those sheets back on the bed!"
+  ],
+  "shout": "Hotel sheets that look like snow!"
+ },
+ "ellis-world-of-dreams|the-lobster-mosquito": {
+  "kind": "dream",
+  "lines": [
+   "One mosquito in Spain turns into a dream insect: scarlet, lobster-sized and cockroach-flat, with two long horns!"
+  ],
+  "talk": [
+   "How big can one mosquito get in a dream?",
+   "Lobster-sized! Scarlet, cockroach-flat, with two long horns.",
+   "All from one mosquito in Spain."
+  ],
+  "shout": "A lobster-sized mosquito!"
+ },
+ "ellis-world-of-dreams|canary-oratorio-wind-opera": {
+  "kind": "dream",
+  "lines": [
+   "In a dream, a canary becomes Haydn!",
+   "In a dream, wind on a stormy night becomes an opera never heard before, and the dreamer can still hum a scrap of it."
+  ],
+  "talk": [
+   "What does wind on a stormy night become in a dream?",
+   "An opera he has never heard! He can still hum a scrap of it.",
+   "And a canary becomes Haydn. What an oratorio!"
+  ],
+  "shout": "The canary becomes Haydn!"
+ },
+ "ellis-world-of-dreams|the-engine-classroom": {
+  "kind": "dream",
+  "lines": [
+   "Someone dreams of being back at school, with the room full of working toy engines!",
+   "He wakes announcing aloud that life is all machinery."
+  ],
+  "talk": [
+   "What has him announcing that life is all machinery?",
+   "A dream of a school room full of working toy engines.",
+   "And faint factory noise through the window!"
+  ],
+  "shout": "Life is all machinery!"
+ },
+ "ellis-world-of-dreams|burglars-on-the-stairs": {
+  "kind": "dream",
+  "lines": [
+   "In a dream, the tramp of burglars on the stairs is really the dreamer's own heartbeat.",
+   "Hammering nails into a floor? In a dream, that is a headache."
+  ],
+  "talk": [
+   "Did you know dream burglars can be your heartbeat?",
+   "The tramp of burglars on the stairs is the dreamer's own heartbeat.",
+   "And hammering nails into a floor is a headache!"
+  ],
+  "shout": "That's just your heartbeat!"
+ },
+ "ellis-world-of-dreams|two-candles": {
+  "kind": "dream",
+  "lines": [
+   "A novelist puts out her one candle, sleeps, and wakes to find two burning side by side!",
+   "Two candles, as if she had been writing all along."
+  ],
+  "talk": [
+   "How many candles does the novelist put out?",
+   "Her one candle. Then she wakes and finds two burning side by side!",
+   "As if she had been writing. One candle, two candles!"
+  ],
+  "shout": "Two candles burning!"
+ },
+ "ellis-world-of-dreams|the-spinning-husband-the-dust-that-returns": {
+  "kind": "dream",
+  "lines": [
+   "In a dream, an unathletic man kneels on his wife's little work-table and whirls round on one knee!",
+   "In a dream, a coat being brushed keeps growing new patches of dust."
+  ],
+  "talk": [
+   "How does an unathletic man get attention in a dream?",
+   "He kneels on his wife's little work-table and whirls round on one knee!",
+   "And a capital H that cannot be copied turns the page to sand."
+  ],
+  "shout": "A man whirls round on one knee on a work-table!"
+ },
+ "ellis-world-of-dreams|the-miller-becomes-an-angel": {
+  "kind": "dream",
+  "lines": [
+   "By day, a miller hands a dog-rose up into a wagon.",
+   "At night, in the dream, the miller becomes an angel who hands a moss-rose down!"
+  ],
+  "talk": [
+   "What does a miller hand up into a wagon?",
+   "A dog-rose, by day. At night in a dream, an angel hands a moss-rose down.",
+   "Up by day, down by night. A rose either way!"
+  ],
+  "shout": "The miller becomes an angel!"
+ },
+ "ellis-world-of-dreams|moth-notice": {
+  "skip": "passage is only a cross-reference with no facts to use"
+ },
+ "ellis-world-of-dreams|the-grand-letter": {
+  "kind": "dream",
+  "lines": [
+   "A dreamer makes a five-shilling payment for the right to open a solemn legal-looking letter.",
+   "The solemn legal-looking letter reads: \"Always use Sunlight Soap.\""
+  ],
+  "talk": [
+   "What is in the grand legal-looking letter?",
+   "After a long argument and a five-shilling payment, it reads \"Always use Sunlight Soap.\"",
+   "Five shillings for soap!"
+  ],
+  "shout": "Five shillings to open a letter about soap!"
+ },
+ "ellis-world-of-dreams|the-golden-barrel": {
+  "kind": "dream",
+  "lines": [
+   "A dream barrel has a magic key that only its owner can turn.",
+   "The dreamer opens the golden barrel and shares it out, then feels she has stolen."
+  ],
+  "talk": [
+   "Who can turn the magic key of the golden barrel?",
+   "Only its owner. Yet the dreamer opens it and shares it out!",
+   "Then she feels she has stolen. Even in a dream!"
+  ],
+  "shout": "Only the owner turns the key!"
+ },
+ "ellis-world-of-dreams|flying-rules": {
+  "kind": "dream",
+  "lines": [
+   "In dreams, people fly low, in long skimming bounds just over the heads of walkers!",
+   "Ellis, mid-flight in a dream, resolved to write a paper so the public would know."
+  ],
+  "talk": [
+   "How do people fly in dreams?",
+   "Low, in long skimming bounds just over the heads of walkers.",
+   "A painter even leapt out of bed to try again!"
+  ],
+  "shout": "Fly low over the heads of walkers!"
+ },
+ "ellis-world-of-dreams|planets-with-weak-gravity": {
+  "kind": "dream",
+  "lines": [
+   "A writer explained flying dreams as a memory of lost lighter planets!",
+   "Ellis notes the writer never says when we lived on those lighter planets."
+  ],
+  "talk": [
+   "Why do people have flying dreams?",
+   "A writer explained it as a memory of lost lighter planets!",
+   "Ellis asks: so when did we live there?"
+  ],
+  "shout": "Back to the lighter planets!"
+ },
+ "ellis-world-of-dreams|slow-down-please": {
+  "kind": "dream",
+  "lines": [
+   "In a dream, a young woman swings a sleeper up and down in the air too jerkily, and he asks her to do it more evenly.",
+   "That is the sleeper telling his own heart to steady!"
+  ],
+  "talk": [
+   "Who swings him up and down in the air?",
+   "A young woman, too jerkily. Really it is his own heart.",
+   "So he asks his heart to steady. More evenly, please!"
+  ],
+  "shout": "A dream swing is the sleeper's own heart!"
+ },
+ "ellis-world-of-dreams|tenor-on-a-ladder": {
+  "kind": "dream",
+  "lines": [
+   "A man dozes at the opera and dreams the tenor climbs ladders to reach each higher note!",
+   "Handel sounds to Ellis like a giant painting a vast wall."
+  ],
+  "talk": [
+   "How does a tenor reach a higher note in a dream?",
+   "He climbs ladders! A man dozes at the opera and dreams it.",
+   "Higher note, higher ladder!"
+  ],
+  "shout": "Climb to the higher note!"
+ },
+ "ellis-world-of-dreams|mayor-soldier-comedian": {
+  "kind": "dream",
+  "lines": [
+   "On successive nights a dreamer is a mayor, a soldier in battle, then about to become a stage comedian.",
+   "In dreams, only becoming a stage comedian makes the dreamer nervous!"
+  ],
+  "talk": [
+   "Mayor, soldier or comedian: which dream makes him nervous?",
+   "Not the battle! Only being about to become a stage comedian.",
+   "Battle, okay. Comedy? Nervous!"
+  ],
+  "shout": "Next up: the stage comedian!"
+ },
+ "ellis-world-of-dreams|avaunt-": {
+  "kind": "dream",
+  "lines": [
+   "Something unseen drags at a dreamer's bedclothes, and he addresses it in storybook style: Avaunt!",
+   "It was his own restless movement."
+  ],
+  "talk": [
+   "What drags at his bedclothes?",
+   "Something unseen! He addresses it in storybook style.",
+   "It was his own restless movement. Avaunt, restless movement!"
+  ],
+  "shout": "Avaunt, unseen thing at my bedclothes!"
+ },
+ "ellis-world-of-dreams|visitor-at-his-old-school": {
+  "kind": "dream",
+  "lines": [
+   "In a dream, too old to take his seat at school, a dreamer pretends to be a visitor!",
+   "He says politely how nice it is to see the place."
+  ],
+  "talk": [
+   "What do you do in a dream when you're too old for your old school?",
+   "Pretend to be a visitor, and say politely how nice it is to see the place!",
+   "Very polite. Very clever."
+  ],
+  "shout": "Too old for my seat, so I'm a visitor!"
+ },
+ "ellis-world-of-dreams|the-doctor-who-tested-his-friends": {
+  "kind": "dream",
+  "lines": [
+   "In Binet's dream, a doctor explains he only announced his death to see who would come to the funeral!"
+  ],
+  "talk": [
+   "Did you know about Binet's dream doctor?",
+   "The doctor only announced his death to see who would come to the funeral!",
+   "Now that's how to find good friends."
+  ],
+  "shout": "Who came to the funeral?"
+ },
+ "ellis-world-of-dreams|bau-delaire": {
+  "kind": "dream",
+  "lines": [
+   "In a dream, a dreamer asks someone about the poet Bau. She has never heard of him!",
+   "Then a paper shows the full name."
+  ],
+  "talk": [
+   "Ever heard of the poet Bau?",
+   "Nobody has in the dream. Then a paper shows the full name.",
+   "Bau, then delaire! Half a name is no name."
+  ],
+  "shout": "Nobody has heard of the poet Bau!"
+ },
+ "ellis-world-of-dreams|the-lost-word": {
+  "kind": "mind",
+  "lines": [
+   "The word patchouli will not come all day, arrives on the edge of sleep, and is gone again by morning!"
+  ],
+  "talk": [
+   "Ever had a word just not come all day?",
+   "Patchouli will not come all day. It arrives on the edge of sleep.",
+   "And by morning it is gone again!"
+  ],
+  "shout": "The word patchouli comes back on the edge of sleep!"
+ },
+ "ellis-world-of-dreams|sir-peter-bryan-s-wobbly-chairs": {
+  "kind": "dream",
+  "lines": [
+   "A dream ticket was to Daraus, Varaus or Zaraus.",
+   "It was a real station he had passed 250 days earlier!"
+  ],
+  "talk": [
+   "Daraus, Varaus or Zaraus?",
+   "A ticket in a dream, to a real station he had passed 250 days earlier!",
+   "250 days, and the station still turns up."
+  ],
+  "shout": "A dream ticket to Zaraus!"
+ },
+ "ellis-world-of-dreams|french-in-her-sleep": {
+  "kind": "mind",
+  "lines": [
+   "A servant who denies knowing any French repeats polite French phrases while asleep!"
+  ],
+  "talk": [
+   "Can you know French in your sleep?",
+   "A servant who denies knowing any French repeats polite French phrases while asleep!",
+   "Polite, too. Very polite."
+  ],
+  "shout": "Polite French while asleep!"
+ },
+ "ellis-world-of-dreams|the-horse-knows-the-way": {
+  "kind": "mind",
+  "lines": [
+   "In sleep the reins drop, yet sometimes the horse finds the road home better than the rider!"
+  ],
+  "talk": [
+   "What goes on when the reins drop in sleep?",
+   "Sometimes the horse finds the road home better than the rider!",
+   "Good horse. Let it find the way."
+  ],
+  "shout": "The horse knows the road home!"
+ },
+ "ellis-world-of-dreams|book-of-glory": {
+  "kind": "dream",
+  "lines": [
+   "An author dreams an unknown title heading the list of his own books, and only scolds himself for forgetting it!",
+   "A man who never smoked dreams of his fourth or fifth cigar."
+  ],
+  "talk": [
+   "Did you know an author dreamed of a title he did not know?",
+   "An unknown title heads the list of his own books, and he just scolds himself for forgetting it.",
+   "And a man who never smoked dreams of his fifth cigar!"
+  ],
+  "shout": "An author forgets a title of his own books!"
+ },
+ "ellis-world-of-dreams|curtain-on-fire": {
+  "kind": "dream",
+  "lines": [
+   "Waking before a dull red fire, a dreamer lunges to save a burning curtain that is not there!"
+  ],
+  "talk": [
+   "What does he lunge to save?",
+   "A burning curtain! He was waking before a dull red fire.",
+   "And the curtain is not there at all."
+  ],
+  "shout": "Save the burning curtain that is not there!"
+ },
+ "ellis-world-of-dreams|the-walnut-man": {
+  "kind": "dream",
+  "lines": [
+   "In a dream, a man shrinks to walnut size, is dropped in the water, and paddles off!",
+   "Asked when he will be home, the walnut-sized man checks a tiny watch and calls \"About seven!\""
+  ],
+  "talk": [
+   "When will the walnut man be home?",
+   "He checks a tiny watch as he paddles off and calls \"About seven!\"",
+   "A walnut-size man with a tiny watch. Home about seven!"
+  ],
+  "shout": "A walnut-sized man paddles off!"
+ },
+ "ellis-world-of-dreams|talking-cat-and-parrot": {
+  "kind": "dream",
+  "lines": [
+   "In a dream, a cat talks to a dreamer fairly sensibly, and he is not surprised!",
+   "But a parrot that talks to the point does surprise the dreamer."
+  ],
+  "talk": [
+   "Which surprises the dreamer more, a talking cat or a parrot?",
+   "The cat talks fairly sensibly and he is not surprised. The parrot talks to the point!",
+   "A parrot to the point. Now that is surprising."
+  ],
+  "shout": "The parrot talks to the point!"
+ },
+ "ellis-world-of-dreams|the-dustman-s-sparkles": {
+  "kind": "mind",
+  "lines": [
+   "An old dustman covers his eyes after prayers and sees floating sparkles.",
+   "He asks whether that is a bit of heaven!"
+  ],
+  "talk": [
+   "What does the old dustman see when he covers his eyes?",
+   "Floating sparkles, after prayers!",
+   "He asks if it is a bit of heaven. Lovely question."
+  ],
+  "shout": "A bit of heaven sparkles!"
+ },
+ "ellis-world-of-dreams|the-devil-s-violin": {
+  "kind": "dream",
+  "lines": [
+   "Tartini dreams he hands his fiddle to the Devil and hears wonderful music!",
+   "He can never quite write that music down."
+  ],
+  "talk": [
+   "Did you know Tartini dreamed about the Devil's violin?",
+   "He hands his fiddle to the Devil and hears wonderful music.",
+   "And he can never quite write it down!"
+  ],
+  "shout": "Tartini hands his fiddle to the Devil!"
+ },
+ "ellis-world-of-dreams|the-cheese-mite": {
+  "kind": "dream",
+  "lines": [
+   "There is a garden of dreams whose small paths might lead to the middle of everything."
+  ],
+  "talk": [
+   "Where might the small paths in the garden of dreams lead?",
+   "To the middle of everything!",
+   "Small paths, big middle."
+  ],
+  "shout": "A garden of dreams to the middle of everything!"
+ },
+ "hamilton-incubation|the-baby-who-washed-himself": {
+  "kind": "occult",
+  "lines": [
+   "Kleo sleeps in the sacred hall, then has a son who at once washes at the fountain!",
+   "Kleo's baby son walks about with her right away."
+  ],
+  "talk": [
+   "Ever heard of the baby who washed himself?",
+   "Kleo has a son outside the sacred ground, and at once he washes at the fountain.",
+   "Then he walks about with her. What a son!"
+  ],
+  "shout": "Off to the fountain, baby!"
+ },
+ "hamilton-incubation|the-silver-pig": {
+  "kind": "occult",
+  "lines": [
+   "Ambrosia, blind in one eye, laughs at the cure tablets.",
+   "The god cures Ambrosia, but orders a silver pig for the temple as a reminder of her foolishness!"
+  ],
+  "talk": [
+   "Why is there a silver pig in the temple?",
+   "Ambrosia laughs at the cure tablets. The god cures her but orders the pig as a reminder.",
+   "A silver pig for foolishness!"
+  ],
+  "shout": "A silver pig for laughing at the cure tablets!"
+ },
+ "hamilton-incubation|ten-dice": {
+  "kind": "occult",
+  "lines": [
+   "A sick boy is asked by the god what he will pay. He offers ten dice!",
+   "The god laughs at the ten dice and cures the sick boy."
+  ],
+  "talk": [
+   "What would you pay a god to cure you?",
+   "A sick boy offers ten dice!",
+   "And the god laughs and cures him. Ten dice, and a laugh!"
+  ],
+  "shout": "Ten dice for the god!"
+ },
+ "hamilton-incubation|the-headband-that-carries-spots": {
+  "kind": "occult",
+  "lines": [
+   "The god ties a band over the marks on Pandaros's forehead, and in the morning the marks are on the band!",
+   "Echedoros pocketed the thank-money and lied about it, and wakes with both sets of marks."
+  ],
+  "talk": [
+   "Did you know a band could carry the marks off your forehead?",
+   "Pandaros gets a band from the god. In the morning, the marks are on the band.",
+   "And Echedoros, who lied, wakes with both sets of marks!"
+  ],
+  "shout": "The marks are on the band!"
+ },
+ "hamilton-incubation|the-mended-cup": {
+  "kind": "occult",
+  "lines": [
+   "A porter falls and smashes his master's goblet. A passer-by jeers that not even the god could fix it.",
+   "At the temple, the porter opens his bag and the cup is whole!"
+  ],
+  "talk": [
+   "Could a god fix a smashed goblet?",
+   "A passer-by jeers no. But at the temple the porter opens his bag and the cup is whole!",
+   "No more jeers, passer-by."
+  ],
+  "shout": "The smashed goblet is whole!"
+ },
+ "hamilton-incubation|the-peeper": {
+  "kind": "occult",
+  "lines": [
+   "Aischines climbs a tree to look into the sleeping-hall, and falls on the fence!",
+   "Then Aischines has to come in as a patient himself."
+  ],
+  "talk": [
+   "What did Aischines, the peeper, do?",
+   "He climbs a tree to look into the sleeping-hall, falls on the fence and hurts his eyes.",
+   "So he has to come in as a patient. No more peeping!"
+  ],
+  "shout": "No peeping from the tree!"
+ },
+ "hamilton-incubation|chase-your-crutch": {
+  "kind": "occult",
+  "lines": [
+   "A boy snatches a lame man's crutch and runs. The man gets up and runs after him, and is cured!"
+  ],
+  "talk": [
+   "How does a lame man get cured?",
+   "A boy snatches his crutch and runs, and the man runs after him!",
+   "Cured by a chase. Run after it!"
+  ],
+  "shout": "Chase that crutch!"
+ },
+ "hamilton-incubation|animal-helpers": {
+  "kind": "occult",
+  "lines": [
+   "Temple dogs lick a blind boy's eyes!",
+   "A temple goose bites a gouty man's feet and cures him."
+  ],
+  "talk": [
+   "Which temple animal cures a gouty man?",
+   "A goose! It bites his feet.",
+   "A snake licks a sore toe, too. Good temple animals!"
+  ],
+  "shout": "The goose bites, the gouty man is cured!"
+ },
+ "hamilton-incubation|bald-on-top-bearded-below": {
+  "kind": "occult",
+  "lines": [
+   "Heraieus has no hair on his head and plenty on his cheeks, and is laughed at.",
+   "The god rubs something on Heraieus's head, and hair grows!"
+  ],
+  "talk": [
+   "Ever heard of Heraieus?",
+   "No hair on his head, plenty on his cheeks. The god rubs something on and hair grows.",
+   "Bald on top no more!"
+  ],
+  "shout": "Hair grows on Heraieus's head!"
+ }
+}

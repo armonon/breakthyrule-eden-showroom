@@ -1,0 +1,739 @@
+{
+ "hulme-cryptography|the-speaking-tube": {
+  "kind": "code",
+  "lines": [
+   "An old authority said: speak your message into a tube, seal it, and post it!",
+   "Open the wrong end of a sealed message tube, and your words come out backwards."
+  ],
+  "talk": [
+   "Did you know people once posted a message inside a tube?",
+   "You speak into it, seal it, and post it. Open the wrong end and the words come out backwards.",
+   "Backwards! Like a train in a plugged tunnel, Hulme says."
+  ],
+  "shout": "Open the right end of the tube!"
+ },
+ "hulme-cryptography|munchausen-s-frozen-tunes": {
+  "kind": "custom",
+  "lines": [
+   "Munchausen's notes got stuck in a bugle in the frost, then poured out by themselves in a warm room!"
+  ],
+  "talk": [
+   "Ever heard of frozen tunes?",
+   "Munchausen's notes got stuck in a bugle in the frost, then poured out by themselves in a warm room.",
+   "So the tunes poured out by themselves once the room was warm. Wow!"
+  ],
+  "shout": "Get that frozen bugle into a warm room!"
+ },
+ "hulme-cryptography|the-scythian-gift": {
+  "kind": "code",
+  "lines": [
+   "The Scythian gift: a bird, a mouse, a frog and an arrow, sent as a warning!",
+   "The Scythian gift meant: fly like the bird, hide like the mouse, swim like the frog, or be shot by the arrow."
+  ],
+  "talk": [
+   "What does a bird, a mouse, a frog and an arrow mean?",
+   "A Scythian warning: fly, hide or swim away, or be shot.",
+   "Some gift! I'd rather get a frog with no arrow."
+  ],
+  "shout": "A bird, a mouse, a frog and an arrow, sent as a warning!"
+ },
+ "hulme-cryptography|roman-body-alphabet": {
+  "kind": "code",
+  "lines": [
+   "In the Roman body alphabet, touch your forehead for F and your beard for B!"
+  ],
+  "talk": [
+   "Want to try the Roman body alphabet?",
+   "Touch your forehead for F. Touch your beard for B.",
+   "So no beard means no B? Ha!"
+  ],
+  "shout": "Forehead for F, beard for B!"
+ },
+ "hulme-cryptography|the-shaved-head-message": {
+  "kind": "code",
+  "lines": [
+   "Write a message on a shaved head, wait for the hair to grow back, then send the messenger!",
+   "To get a message off a shaved head, the receiver shaves the messenger again!"
+  ],
+  "talk": [
+   "Did you know a message could wait under hair?",
+   "Write on a shaved head, wait for the hair to grow back, send the messenger. The receiver shaves him again.",
+   "Hulme jokes the message can't have been urgent. True!"
+  ],
+  "shout": "A secret message under the hair!"
+ },
+ "hulme-cryptography|the-monk-accused-of-magic-for-his-code": {
+  "kind": "occult",
+  "lines": [
+   "Trithemius decorated his cipher book with odd symbols he named day spirits and night spirits!",
+   "People thought Trithemius was doing magic. It was just his cipher book."
+  ],
+  "talk": [
+   "Why did people think the monk Trithemius was doing magic?",
+   "He decorated his cipher book with odd symbols he named day spirits and night spirits.",
+   "Day spirits and night spirits! Best decorated cipher book ever."
+  ],
+  "shout": "It's a cipher, not magic!"
+ },
+ "hulme-cryptography|the-soot-for-the-prisoner-joke": {
+  "kind": "code",
+  "lines": [
+   "Gum writing on a wine glass shows up only with soot!",
+   "Hulme pictures a prisoner politely asking his jailer for a pinch of soot and a match."
+  ],
+  "talk": [
+   "How does gum writing on a wine glass show up?",
+   "Only with soot. Hulme pictures a prisoner politely asking his jailer for a pinch of soot and a match.",
+   "Politely! What a polite prisoner."
+  ],
+  "shout": "Soot shows the gum writing on the glass!"
+ },
+ "hulme-cryptography|eggs-past-the-inquisition": {
+  "kind": "code",
+  "lines": [
+   "Porta says eggs aren't searched, so prisoners might get messages in them!",
+   "Hulme enjoys picturing a prisoner calmly lunching on a new-laid egg, secret message and all."
+  ],
+  "talk": [
+   "Did you know an egg could get a message past the Inquisition?",
+   "Porta says eggs aren't searched, so prisoners might get messages in them.",
+   "And Hulme pictures the prisoner calmly lunching on a new-laid egg. Ha!"
+  ],
+  "shout": "Nobody searches the eggs!"
+ },
+ "hulme-cryptography|expect-me-soon": {
+  "kind": "code",
+  "lines": [
+   "A paper strip wound round a pencil, written across the edges, makes a secret!",
+   "Hulme shows the half-letters on a paper strip wound round a pencil are readable anyway. Ha!"
+  ],
+  "talk": [
+   "Ever seen a paper strip wound round a pencil and written across the edges?",
+   "Hulme shows the half-letters are readable anyway. The better version is written across the strip.",
+   "Then you get a roller the same size, or you can't read this!"
+  ],
+  "shout": "A secret wound round a pencil!"
+ },
+ "hulme-cryptography|message-in-a-dead-hare-a-loaf-a-shoe-sole-a-quiver-pigeons-and-arrows": {
+  "kind": "code",
+  "lines": [
+   "A message in a loaf, a shoe sole or a quiver? And pigeons and arrows too!"
+  ],
+  "talk": [
+   "Where would you put a secret message?",
+   "In a dead hare, a loaf, a shoe sole or a quiver. Or with pigeons and arrows.",
+   "A message in a loaf? Look inside the loaf!"
+  ],
+  "shout": "There's a message in the shoe sole!"
+ },
+ "hulme-cryptography|the-lost-key-psalter": {
+  "kind": "code",
+  "lines": [
+   "A psalm book in old Roman shorthand was labelled as Armenian, and a Pope's experts failed to read it!"
+  ],
+  "talk": [
+   "Did you know a Pope's experts failed to read a psalm book?",
+   "It was in old Roman shorthand, but labelled as Armenian.",
+   "Wrong label, lost key, and the experts failed!"
+  ],
+  "shout": "That's not Armenian, it's Roman shorthand!"
+ },
+ "hulme-cryptography|the-man-whose-family-lost-his-fortune": {
+  "kind": "code",
+  "lines": [
+   "A man's family lost his fortune because he kept his accounts in a shorthand only he knew!"
+  ],
+  "talk": [
+   "How was a man's whole fortune lost to his family?",
+   "He kept his accounts in a shorthand only he knew.",
+   "Too secret for his own family!"
+  ],
+  "shout": "Tell your family the shorthand!"
+ },
+ "hulme-cryptography|mason-marks-with-at-least-one-angle": {
+  "kind": "building",
+  "lines": [
+   "Mystics say mason-marks must contain an angle. Hulme checks, and yes, every one has an angle!"
+  ],
+  "talk": [
+   "What do mystics say about mason-marks?",
+   "Every mason-mark must contain at least one angle.",
+   "And Hulme checks, and yes, every one has an angle!"
+  ],
+  "shout": "Every mark has an angle!"
+ },
+ "hulme-cryptography|the-king-s-captured-cabinet": {
+  "kind": "code",
+  "lines": [
+   "After Naseby the winners find Charles's secret letters and decode them!",
+   "The Queen has a headache, so someone else writes her cipher."
+  ],
+  "talk": [
+   "What did the winners find after Naseby?",
+   "Charles's secret letters, and they decode them.",
+   "And the Queen has a headache, so someone else writes her cipher!"
+  ],
+  "shout": "Decode the King's letters!"
+ },
+ "hulme-cryptography|the-sinking-code-book": {
+  "kind": "code",
+  "lines": [
+   "Warships kept signal codes in a holed lead box to throw overboard!",
+   "The USS Chesapeake's weighted code was captured by HMS Shannon and sits in a London museum."
+  ],
+  "talk": [
+   "Why keep a code in a holed lead box?",
+   "So warships could throw it overboard. Yet HMS Shannon captured the USS Chesapeake's weighted code.",
+   "And now it sits in a London museum. Not so sinking!"
+  ],
+  "shout": "Throw the code overboard!"
+ },
+ "hulme-cryptography|the-churchwall-puzzle": {
+  "kind": "code",
+  "lines": [
+   "Letters with no vowels hung over the Ten Commandments for two hundred years!",
+   "Someone at last added the E's to letters with no vowels: persevere ye perfect men, ever keep these precepts ten."
+  ],
+  "talk": [
+   "Did you know a churchwall puzzle hung for two hundred years?",
+   "Letters with no vowels, until someone added the E's: persevere ye perfect men, ever keep these precepts ten.",
+   "Two hundred years, and all it needed was E's!"
+  ],
+  "shout": "Two hundred years of letters with no vowels!"
+ },
+ "hulme-cryptography|mind-your-own-business": {
+  "kind": "code",
+  "lines": [
+   "Hulme made a pretend number-note for Verney, and Verney's reply was grumpy and coded!"
+  ],
+  "talk": [
+   "What did Verney do with Hulme's pretend number-note?",
+   "Verney's reply was grumpy, and coded.",
+   "Mind your own business, in code! Ha."
+  ],
+  "shout": "A grumpy reply in code!"
+ },
+ "hulme-cryptography|steam-from-a-prison-cooking-pot": {
+  "kind": "invention",
+  "lines": [
+   "The Marquis of Worcester in the Tower sees steam blow the lid off his pot and gets the idea for a steam engine!"
+  ],
+  "talk": [
+   "Where did the Marquis of Worcester get his steam engine idea?",
+   "In the Tower, when he sees steam blow the lid off his cooking pot.",
+   "A prison cooking pot! Great ideas come from anything!"
+  ],
+  "shout": "Steam blows the pot lid off!"
+ },
+ "hulme-cryptography|the-tongue-alphabet": {
+  "kind": "code",
+  "lines": [
+   "The Marquis proposed a tongue alphabet: pegs dipped in alum, salt and aloes, read by licking!",
+   "Hulme imagines reading the tongue alphabet: half an hour tasting castor oil, turpentine and cod-liver oil. Not nice!"
+  ],
+  "talk": [
+   "Did you know the Marquis proposed an alphabet read by licking?",
+   "Pegs dipped in alum, salt, aloes and so on. You read them with your tongue.",
+   "Hulme imagines half an hour of castor oil and cod-liver oil. No way!"
+  ],
+  "shout": "Don't lick the turpentine peg!"
+ },
+ "hulme-cryptography|smell-code-pegs": {
+  "kind": "code",
+  "lines": [
+   "Smell-code pegs of sandalwood, cedar and rosewood are readable in the dark!",
+   "A ribbon-weaver could be weaving secret messages into a fashionable ribbon."
+  ],
+  "talk": [
+   "What's readable in the dark?",
+   "Smell-code pegs of sandalwood, cedar and rosewood. Or church bells jangling an alphabet.",
+   "And secret messages in a fashionable ribbon. Very fashionable!"
+  ],
+  "shout": "Smell the sandalwood peg!"
+ },
+ "hulme-cryptography|bead-bracelet-code": {
+  "kind": "craft",
+  "lines": [
+   "In the bead bracelet code, pairs of coloured beads spell letters!",
+   "In the bead bracelet code, turquoise beads are word breaks, or decoys."
+  ],
+  "talk": [
+   "Can a bracelet spell a secret?",
+   "Yes! Pairs of coloured beads spell letters, with turquoise beads as word breaks or decoys.",
+   "So a bead bracelet is really a code. Love it!"
+  ],
+  "shout": "Turquoise beads are decoys!"
+ },
+ "hulme-cryptography|the-stretchy-string": {
+  "kind": "code",
+  "lines": [
+   "Pull the string a bit tighter and FIRST arrives as GJSTU, so the secret string is stretchy!"
+  ],
+  "talk": [
+   "What if you pull the stretchy string a bit tighter?",
+   "FIRST arrives as GJSTU.",
+   "GJSTU! Say that fast!"
+  ],
+  "shout": "Pull the string tighter and FIRST arrives as GJSTU!"
+ },
+ "hulme-cryptography|fifty-six-letters-to-say-nine": {
+  "kind": "code",
+  "lines": [
+   "Trithemius made a padded sentence of gibberish words that means only Abel drinks!"
+  ],
+  "talk": [
+   "Guess what Trithemius's padded sentence of gibberish means?",
+   "Only Abel drinks. Fifty-six letters to say nine.",
+   "All that gibberish for Abel drinks! Ha."
+  ],
+  "shout": "All that gibberish just means Abel drinks!"
+ },
+ "hulme-cryptography|the-no-e-trap": {
+  "kind": "code",
+  "lines": [
+   "A boastful decoder is sent a message without a single E, and never replies!"
+  ],
+  "talk": [
+   "How do you trap a boastful decoder?",
+   "He is sent a message without a single E.",
+   "And he never replies. Trap!"
+  ],
+  "shout": "Not a single E!"
+ },
+ "hulme-cryptography|horse-or-hallelujah": {
+  "kind": "code",
+  "lines": [
+   "Hulme's mock rule: every word starting with H is either horse or hallelujah!"
+  ],
+  "talk": [
+   "What's Hulme's mock rule for words starting with H?",
+   "Every one is either horse or hallelujah, or one of hundreds of others.",
+   "Horse or hallelujah? Hulme! Ha."
+  ],
+  "shout": "Horse or hallelujah!"
+ },
+ "hulme-cryptography|i-know-you": {
+  "kind": "code",
+  "lines": [
+   "A secret newspaper romance stops for good when a third person replies in the same cipher!"
+  ],
+  "talk": [
+   "Did you know a secret romance was in a newspaper cipher?",
+   "It stops for good when a third person replies in the same cipher.",
+   "The reply said: I know you! Ha."
+  ],
+  "shout": "A third person replies in the secret cipher!"
+ },
+ "hulme-cryptography|the-cipher-that-died-with-its-inventor": {
+  "kind": "code",
+  "lines": [
+   "A man in 1761 claims a perfect cipher, offers it to the King, and is never heard of again!",
+   "Hulme imagines a Universal Cryptogram Company, Limited, selling shares in a perfect cipher nobody ever saw."
+  ],
+  "talk": [
+   "What happened to the man in 1761 with a perfect cipher?",
+   "He offers it to the King, refuses foreign buyers, threatens to tell the whole world, and is never heard of again.",
+   "Hulme imagines the Universal Cryptogram Company, Limited, selling shares. Ha!"
+  ],
+  "shout": "Buy shares in the perfect cipher!"
+ },
+ "hulme-cryptography|hurgoes-and-climabs": {
+  "kind": "code",
+  "lines": [
+   "Parliament's debates were printed as the Senate of Lilliput, with lords given scrambled names!"
+  ],
+  "talk": [
+   "What are Hurgoes and Climabs?",
+   "Scrambled names for lords, when Parliament's debates were printed as the Senate of Lilliput.",
+   "The Senate of Lilliput! Scrambled lords!"
+  ],
+  "shout": "Make way for the Senate of Lilliput!"
+ },
+ "hulme-cryptography|the-potato-man": {
+  "kind": "code",
+  "lines": [
+   "A whole advert spelled backwards offered a bag of potatoes to anyone who can read it!",
+   "The price in the backwards potato advert? The same as everyone else pays. Hulme vouches the potatoes are excellent."
+  ],
+  "talk": [
+   "Ever heard of the potato man's backwards advert?",
+   "Read it and you get a bag of potatoes, at the same price as everyone else pays.",
+   "Ha! But Hulme vouches the potatoes are excellent."
+  ],
+  "shout": "Read it backwards for potatoes!"
+ },
+ "hulme-cryptography|tramp-chalk-marks": {
+  "kind": "code",
+  "lines": [
+   "Tramp chalk marks on gateposts told the next caller whether a household gives or calls the police!"
+  ],
+  "talk": [
+   "What did tramp chalk marks on gateposts say?",
+   "Whether a household gives, or calls the police.",
+   "Secret signs for the next caller. Clever!"
+  ],
+  "shout": "Look at the gatepost signs!"
+ },
+ "hulme-cryptography|revolving-grille": {
+  "kind": "code",
+  "lines": [
+   "A card with ten holes, turned four times, hides a whole secret!"
+  ],
+  "talk": [
+   "How does a revolving grille work?",
+   "A card with ten holes is turned four times.",
+   "And it hides: Urgent need, only hold out another week at most!"
+  ],
+  "shout": "A card with ten holes hides a secret!"
+ },
+ "hulme-cryptography|the-dictionary-code": {
+  "kind": "code",
+  "lines": [
+   "With the dictionary code, get away soon as you can becomes a string of random-sounding words!"
+  ],
+  "talk": [
+   "What does the dictionary code do?",
+   "It turns get away soon as you can into a string of random-sounding dictionary words.",
+   "Random-sounding words with a secret inside. Ha!"
+  ],
+  "shout": "A secret made of random-sounding dictionary words!"
+ },
+ "hulme-cryptography|the-spanish-church-square": {
+  "kind": "building",
+  "lines": [
+   "A Spanish church square has an inscription you can read more than two hundred ways from the central S!"
+  ],
+  "talk": [
+   "Did you know a Spanish church square can be read more than two hundred ways?",
+   "Its inscription starts from the central S and goes many ways.",
+   "Two hundred ways! Better start reading now."
+  ],
+  "shout": "Start from the central S!"
+ },
+ "waite-real-history-of-the-rosicrucians|the-nail-and-the-hidden-door": {
+  "kind": "occult",
+  "lines": [
+   "A builder pulls a great nail from a brass plaque, a stone falls out, and there is a hidden door!",
+   "The hidden door says Post CXX Annos Patebo: After 120 years I shall open."
+  ],
+  "talk": [
+   "What did the builder find behind the brass plaque in the Fama?",
+   "A stone falls out of the plaster and reveals a door inscribed: After 120 years I shall open.",
+   "120 years! What a long wait at the door."
+  ],
+  "shout": "A hidden door that opens after 120 years!"
+ },
+ "waite-real-history-of-the-rosicrucians|the-seven-sided-vault": {
+  "kind": "occult",
+  "lines": [
+   "The seven-sided vault is lit by an artificial sun in the ceiling!",
+   "It holds mirrors, little bells, ever-burning lamps and wonderful man-made songs."
+  ],
+  "talk": [
+   "What's inside the seven-sided vault?",
+   "Mirrors, little bells, ever-burning lamps and wonderful man-made songs, under an artificial sun.",
+   "Stored so the order could be rebuilt if it died out. Wow!"
+  ],
+  "shout": "Keep the lamps ever-burning!"
+ },
+ "waite-real-history-of-the-rosicrucians|the-window-in-the-chest": {
+  "kind": "mind",
+  "lines": [
+   "Thales proposes cutting a little window in every person's chest so hearts can be seen!",
+   "Told of the window in the chest, the philosophers beg eight days to clean their souls first."
+  ],
+  "talk": [
+   "What did Thales propose in the satire?",
+   "A little window in every person's chest so hearts can be seen.",
+   "The philosophers beg eight days to clean their souls, and the apothecaries sell out of laxatives!"
+  ],
+  "shout": "A window in every person's chest!"
+ },
+ "waite-real-history-of-the-rosicrucians|the-age-shaved": {
+  "kind": "mind",
+  "lines": [
+   "The sages send for the Age itself, carried in a chair by the four Seasons!",
+   "Under his clothes, the Age has a crust of mere appearances four inches thick, and ten razors can't shave it off."
+  ],
+  "talk": [
+   "Did you know the sages tried to shave the Age?",
+   "His rosy face is paint, and under his clothes is a crust of mere appearances four inches thick.",
+   "Ten razors can't shave it off, so they send him home. Ha!"
+  ],
+  "shout": "Ten razors can't shave the Age!"
+ },
+ "waite-real-history-of-the-rosicrucians|fixing-the-price-of-cabbages": {
+  "kind": "custom",
+  "lines": [
+   "After all their grand plans, the sages publish a decree on the price of cabbages!"
+  ],
+  "talk": [
+   "What did the sages do after all their grand plans?",
+   "They publish a decree on the price of sprats, cabbages and pumpkins.",
+   "And the crowd cheers! Grand plans, tiny cabbages."
+  ],
+  "shout": "Fix the price of cabbages!"
+ },
+ "waite-real-history-of-the-rosicrucians|the-trumpet-lady": {
+  "kind": "dream",
+  "lines": [
+   "A winged lady in sky-blue with golden stars blows a golden trumpet on the eve of Easter!",
+   "Her wings are full of eyes, and she hands him a wedding invitation."
+  ],
+  "talk": [
+   "Who's the trumpet lady?",
+   "A winged lady in sky-blue with golden stars, who blows a golden trumpet and hands him a wedding invitation.",
+   "So loud he is half-deaf for a quarter of an hour. Some invitation!"
+  ],
+  "shout": "Blow the golden trumpet!"
+ },
+ "waite-real-history-of-the-rosicrucians|the-dove-the-raven-and-the-wrong-road": {
+  "kind": "dream",
+  "lines": [
+   "Someone feeds bread to a white dove, chases off a raven, and has wandered onto the wrong road!"
+  ],
+  "talk": [
+   "How did he get on the wrong road?",
+   "A raven attacks the white dove he feeds. He chases the raven off and wandered onto one of the four roads.",
+   "And the wind won't let him turn back. Whoa!"
+  ],
+  "shout": "Chase off that raven!"
+ },
+ "waite-real-history-of-the-rosicrucians|gates-that-slam": {
+  "kind": "dream",
+  "lines": [
+   "At the second gate the lights go out, and the gate shuts so fast that part of a coat is left outside!"
+  ],
+  "talk": [
+   "What happened at the second gate?",
+   "He hurries as the lights go out, and the gate shuts so fast.",
+   "Part of his coat is left outside! Hurry!"
+  ],
+  "shout": "Hurry, the gate shuts fast!"
+ },
+ "waite-real-history-of-the-rosicrucians|invisible-barbers-and-invisible-waiters": {
+  "kind": "dream",
+  "lines": [
+   "Invisible barbers cut hair with unseen hands, and the pages laugh at the fright!",
+   "A boaster who claims he can see the invisible servants gets slapped across his lying mouth by one."
+  ],
+  "talk": [
+   "Ever had your hair cut by an invisible barber?",
+   "He did! Unseen hands cut his hair, and the pages laugh at his fright.",
+   "And a boaster gets slapped by an invisible waiter. Ha!"
+  ],
+  "shout": "Look out for invisible waiters!"
+ },
+ "waite-real-history-of-the-rosicrucians|weighing-the-guests": {
+  "kind": "custom",
+  "lines": [
+   "Golden scales test kings and emperors, and the humble hermit outweighs every weight!",
+   "Three men hang on the other side of the scales and can't lift the humble hermit."
+  ],
+  "talk": [
+   "Who did best at the weighing of the guests?",
+   "The humble hermit. One emperor fails with a thick book hidden in his gown.",
+   "The book slips out, and a page shouts THAT IS HE!"
+  ],
+  "shout": "The humble hermit outweighs the kings!"
+ },
+ "waite-real-history-of-the-rosicrucians|the-globe-you-can-sit-inside": {
+  "kind": "sky",
+  "lines": [
+   "A 30-foot globe half sunk in the floor, with gold rings marking each guest's homeland!",
+   "Four can sit inside the 30-foot globe on a little board, watching stars like jewels even by day."
+  ],
+  "talk": [
+   "Did you know there was a globe you can sit inside?",
+   "30-foot, half sunk in the floor. Four can sit inside watching stars like jewels even by day.",
+   "He nearly misses supper! I would too."
+  ],
+  "shout": "Climb in the globe!"
+ },
+ "waite-real-history-of-the-rosicrucians|the-serpent-in-the-skull": {
+  "kind": "occult",
+  "lines": [
+   "On the royal altar, a white serpent crawls out of one eye-hole of a skull and back in at the other!"
+  ],
+  "talk": [
+   "What's on the royal altar?",
+   "A skull with a white serpent that crawls out of one eye-hole and back in at the other.",
+   "In one, out the other. Spooky!"
+  ],
+  "shout": "Look out, white serpent!"
+ },
+ "waite-real-history-of-the-rosicrucians|the-ring-trick": {
+  "kind": "custom",
+  "lines": [
+   "The guests count off by sevens to choose partners, but the virgins rig it!"
+  ],
+  "talk": [
+   "What was the ring trick?",
+   "The guests count off by sevens to choose partners, but the virgins rig it so they pair only with each other.",
+   "So no man is chosen. Clever counting!"
+  ],
+  "shout": "Count off by sevens!"
+ },
+ "waite-real-history-of-the-rosicrucians|fools-build-the-world-and-knock-it-down": {
+  "kind": "custom",
+  "lines": [
+   "In the play, a band of fools with clubs build a great globe of the world, then knock it to pieces!",
+   "A giant artificial elephant carries a tower of musicians."
+  ],
+  "talk": [
+   "What goes on in the play's interludes?",
+   "A band of fools build a great globe of the world, then knock it to pieces with clubs.",
+   "And a giant artificial elephant carries a tower of musicians. Best show ever!"
+  ],
+  "shout": "Fools, don't knock the world down!"
+ },
+ "waite-real-history-of-the-rosicrucians|the-bird-in-the-tower": {
+  "kind": "occult",
+  "lines": [
+   "In a seven-storey tower, a golden globe is cut open with a diamond to reveal a white egg!",
+   "The bird that hatches from the white egg is black and wild, then grows white feathers, then rainbow ones."
+  ],
+  "talk": [
+   "What hatches from the white egg in the tower?",
+   "A bird, black and wild, and it bites! Fed again, it grows white feathers, then rainbow ones.",
+   "And it turns tame. Rainbow feathers for a tame bird!"
+  ],
+  "shout": "A bird hatches from a golden globe!"
+ },
+ "waite-real-history-of-the-rosicrucians|the-so-called-lazy-four": {
+  "kind": "mind",
+  "lines": [
+   "The Virgin called the hermit and three others lazy, but they were taken up to the attic for the real work!"
+  ],
+  "talk": [
+   "Were the so-called lazy four really lazy?",
+   "No! They were taken up to the attic where the real work is done.",
+   "While the proud ones puffed at fires below, thinking they were favoured. Ha!"
+  ],
+  "shout": "The real work is in the attic!"
+ },
+ "waite-real-history-of-the-rosicrucians|tiny-people-grown-with-drops": {
+  "kind": "occult",
+  "lines": [
+   "Two near-transparent figures four inches long were fed drop by drop until they reached full size!"
+  ],
+  "talk": [
+   "Did you know two tiny figures were grown with drops?",
+   "Four inches long and near-transparent, fed drop by drop until they reach full size.",
+   "Then fire comes down through a hole in the roof to give them life. Whoa!"
+  ],
+  "shout": "Drop by drop to full size!"
+ },
+ "waite-real-history-of-the-rosicrucians|the-porter-s-punishment": {
+  "kind": "dream",
+  "lines": [
+   "The first gatekeeper turns out to be an astrologer punished for peeping at a sleeping goddess!"
+  ],
+  "talk": [
+   "Why was the porter at the gate?",
+   "He is an astrologer punished for peeping at a sleeping goddess.",
+   "Then the hermit owns up to the same offence and must take his place. Oh no!"
+  ],
+  "shout": "No peeping at the goddess!"
+ },
+ "waite-real-history-of-the-rosicrucians|cow-into-calf": {
+  "kind": "mind",
+  "lines": [
+   "A mocking critic argues that making gold from base metal is as easy as turning a cow into a calf!"
+  ],
+  "talk": [
+   "How easy is making gold from base metal?",
+   "As easy as turning a cow into a calf, says a mocking critic.",
+   "He says there is little gold for the same reason there are few cows. Ha!"
+  ],
+  "shout": "Turn that cow into a calf!"
+ },
+ "waite-real-history-of-the-rosicrucians|nothing-to-tell": {
+  "kind": "occult",
+  "lines": [
+   "Swindlers posing as Rosicrucians at The Hague threatened a man if he told their secrets!",
+   "He kept their secrets, he said, because they had none."
+  ],
+  "talk": [
+   "What happened to the man swindled at The Hague?",
+   "Swindlers posing as Rosicrucians took his fortune and threatened him if he told their secrets.",
+   "He kept them, because they had none! Ha."
+  ],
+  "shout": "Nothing to tell!"
+ },
+ "waite-real-history-of-the-rosicrucians|the-secret-greeting": {
+  "kind": "custom",
+  "lines": [
+   "Under the 1710 laws, one brother greets another as brother, and the answer is: of the rose and gold!",
+   "Rosicrucian brothers show their seals, because a name can be faked but a seal cannot."
+  ],
+  "talk": [
+   "What was the secret greeting under the 1710 laws?",
+   "Brother! Of the rose and gold. Of the cross! Then both show their seals.",
+   "Because a name can be faked, but a seal cannot. Smart!"
+  ],
+  "shout": "Of the rose and gold!"
+ },
+ "waite-real-history-of-the-rosicrucians|the-green-cross-at-sunrise": {
+  "kind": "custom",
+  "lines": [
+   "The 1710 laws tell a brother to hang a green cross at the sunrise end of town on Whitsunday!"
+  ],
+  "talk": [
+   "How did a brother find the others under the 1710 laws?",
+   "Hang a green cross at the sunrise end of town on Whitsunday.",
+   "Then wait till sunset for them to find him. That's a long wait!"
+  ],
+  "shout": "Hang the green cross at sunrise!"
+ },
+ "waite-real-history-of-the-rosicrucians|seven-tufts-of-hair": {
+  "kind": "custom",
+  "lines": [
+   "At initiation, the teacher snips seven tufts of hair and seals each in a paper with the new brother's name!"
+  ],
+  "talk": [
+   "What did the 1710 laws say about initiation?",
+   "The teacher snips seven tufts of hair and seals each in a paper with the new brother's name.",
+   "Then for three days the brothers eat at his house without a word. Not a word!"
+  ],
+  "shout": "Seven tufts of hair!"
+ },
+ "waite-real-history-of-the-rosicrucians|fludd-s-machines": {
+  "kind": "invention",
+  "lines": [
+   "Fludd says he built a wooden bull that mooed and a lyre that played itself!",
+   "Fludd's dragon flapped, hissed and breathed fire at the wooden bull."
+  ],
+  "talk": [
+   "What machines did Fludd say he built?",
+   "A wooden bull that mooed, a dragon that flapped, hissed and breathed fire at it, and a lyre that played itself.",
+   "A fire-breathing dragon against a mooing bull! Wow!"
+  ],
+  "shout": "The wooden bull mooed!"
+ },
+ "waite-real-history-of-the-rosicrucians|snow-is-god-s-wool": {
+  "kind": "sky",
+  "lines": [
+   "Fludd holds that snow comes from God's storehouse in the form of wool!",
+   "Thunder, says Fludd, is a noise in God's tent of cloud."
+  ],
+  "talk": [
+   "Where does snow come from, says Fludd?",
+   "God's storehouse, in the form of wool.",
+   "And thunder is a noise in God's tent of cloud. Wow!"
+  ],
+  "shout": "Snow is God's wool!"
+ },
+ "waite-real-history-of-the-rosicrucians|the-two-mouthed-oven": {
+  "kind": "building",
+  "lines": [
+   "In Heydon's Rosicrucian castle, loaves go in one mouth of the oven and come out baked at the other!"
+  ],
+  "talk": [
+   "Did you know about the two-mouthed oven?",
+   "Four young men make dough and pass loaves two by two into one mouth.",
+   "And they come out baked at the other, into painted baskets. Lovely!"
+  ],
+  "shout": "Loaves in, loaves out!"
+ }
+}
