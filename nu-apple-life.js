@@ -413,7 +413,7 @@ vec3 nuVat(float f){int i=int(aAnim.x+f)*uN+int(aVid);return texelFetch(uVat,ive
    const cam=camera.position,mine=Math.hypot(x-cam.x,z-cam.z)<2;
    const r=kind==='blast'?40:kind==='aim'?6:mine?22:12;danger.push({x,z,t:now,r:kind==='blast'?34:r});if(danger.length>24)danger.shift();
    if(!built)return;let fresh=0,nearest=1e9;const NR=+nearRadius()||0;
-   for(const p of peds){if(p.state==='dead')continue;if(NR&&(p.x-cam.x)**2+(p.z-cam.z)**2<NR*NR)continue;/* hidden near you: the fuller city layer has the people there */const d=Math.hypot(p.x-x,p.z-z);
+   for(const p of peds){if(p.state==='dead'||p.off)continue;if(NR&&(p.x-cam.x)**2+(p.z-cam.z)**2<NR*NR)continue;/* hidden near you: the fuller city layer has the people there */const d=Math.hypot(p.x-x,p.z-z);
     if(kind==='blast'&&d<4.6){killPed(p,(p.x-x)/(d||1),(p.z-z)/(d||1),meta?.player!==false&&!!meta?.player,true);continue;}
     if(d>r){if(kind==='blast'&&d<r*1.9&&p.state!=='flee'&&p.state!=='cower'&&Math.random()<.5)panicOne(p,x,z,'gawk',rand(6,11));continue;}
     const calm=p.state!=='flee'&&p.state!=='cower';
@@ -434,8 +434,27 @@ vec3 nuVat(float f){int i=int(aAnim.x+f)*uN+int(aVid);return texelFetch(uVat,ive
    const cam=camera.position,dc=Math.hypot(p.x-cam.x,p.z-cam.z);if(dc<40)sound()?.play?.(p.voice==='f'?'scream-f':'scream-m',{gain:.36*clamp(1-dc/40,.2,1)});
    for(const o of peds){if(o===p||o.state==='dead')continue;const d=Math.hypot(o.x-p.x,o.z-p.z);if(d<14)panicOne(o,p.x,p.z,Math.random()<.25&&d>3?'cower':'flee',rand(8,13));}
    danger.push({x:p.x,z:p.z,t:now,r:16});
+   if(byPlayer&&p.res!=null){try{root.nuAppleResidents?.report?.('kill',{x:p.x,z:p.z,victim:p.res});}catch{}}
    if(byPlayer){heat=heat*Math.exp(-(now-heatAt)/120)+1;heatAt=now;bystanders++;const fine=Math.min(600,150*Math.ceil(heat));root.EdenWallet?.add?.(-fine,'bystander');try{onBystander?.({fine,count:bystanders,heat:+heat.toFixed(2)});}catch{}}
   }
+  // The city's residents (nu-apple-residents.js): with a game server every far person here is one of its named people,
+  // drawn where the server has them; the nearest of them belong to city-life.js (nearRadius). Without one: random walkers.
+  let resAt=0,resOn=false;
+  function assignResidents(cam){const R=root.nuAppleResidents;const on=!!(R&&R.ready&&R.ready());
+   if(!on){if(resOn){resOn=false;for(const p of peds){if(p.res!=null){p.res=null;p.off=false;respawnFar(p);}}}return;}resOn=true;
+   const NR=+nearRadius()||0,list=R.all().map(s=>[s,Math.hypot(s.x-cam.x,s.z-cam.z)]).filter(([,d])=>d>NR-4&&d<CFG.draw+8).sort((a,b)=>a[1]-b[1]).slice(0,peds.length);
+   const want=new Map(list.map(([s])=>[s.id,s])),taken=new Set();
+   for(const p of peds){if(p.res!=null&&want.has(p.res)&&p.state!=='dead'){taken.add(p.res);continue;}if(p.state==='dead')continue;p.res=null;p.off=true;}
+   for(const [id,s] of want){if(taken.has(id))continue;const who=R.person(id);const female=who?.sex==='f';
+    const p=peds.find(q=>q.res==null&&q.state!=='dead'&&q.kind.female===female)||peds.find(q=>q.res==null&&q.state!=='dead');if(!p)break;
+    p.res=id;p.off=false;p.x=s.x;p.z=s.z;p.yaw=s.yaw;p.state='idle';p.path=null;p.panic=0;p.y=ground(p.x,p.z);p.yAt=now+.5;}}
+  function puppet(p,dt){const s=root.nuAppleResidents?.at?.(p.res);if(!s){p.off=true;return true;}
+   if(p.state==='flee'||p.state==='cower'||p.state==='gawk'||p.state==='dead')return false;// frightened here: the old steps run, then they rejoin
+   const dx=s.x-p.x,dz=s.z-p.z,d=Math.hypot(dx,dz);if(d>6){p.x=s.x;p.z=s.z;}else{const k=1-Math.exp(-dt*6);p.x+=dx*k;p.z+=dz*k;}
+   const v=s.moving?(s.run?4.2:1.3):0;p.yaw+=angleTo(p.yaw,s.yaw)*Math.min(1,dt*6);p.state=v?'walk':'idle';
+   if(now>p.yAt){p.yAt=now+.5;p.y=ground(p.x,p.z);}
+   if(s.run)setAnim(p,'run',1);else if(v)setAnim(p,'walk',1);else setAnim(p,{talk:'talk',fold:'fold',cower:'cower',call:'wave',clap:'look',cheer:'wave'}[s.pose]||'idle',1);
+   return true;}
   function respawnFar(p){const cam=camera.position,sp=anySpot(1,{x:cam.x,z:cam.z,r:45})||anySpot(1);if(sp){p.x=sp[0];p.z=sp[1];}p.state='idle';p.wait=rand(1,4);p.anim=null;p.sink=0;p.panic=0;p.path=null;p.y=ground(p.x,p.z);p.lightT=0;}
   // The player's shots (combat.js through the page's shotHook): a ray against each person's upright capsule.
   function shotHook(o,d,maxDist,meta={}){
@@ -552,7 +571,7 @@ vec3 nuVat(float f){int i=int(aAnim.x+f)*uN+int(aVid);return texelFetch(uVat,ive
   function draw(cam){
    camera.getWorldDirection(dirV);const ut=(performance.now()/1000)%1000,R=CFG.draw,fwdX=dirV.x,fwdZ=dirV.z,NR=+nearRadius()||0,NR2=NR*NR;
    for(const k of kinds){k.u.uTime.value=ut;let n=0;const A=k.aAnim.array,L=k.aLight.array;
-    for(const p of k.list){const dx=p.x-cam.x,dz=p.z-cam.z,d2=dx*dx+dz*dz;if(d2>R*R||d2<NR2)continue;if(d2>36&&dx*fwdX+dz*fwdZ<-.35*Math.sqrt(d2))continue;
+    for(const p of k.list){if(p.off)continue;const dx=p.x-cam.x,dz=p.z-cam.z,d2=dx*dx+dz*dz;if(d2>R*R||d2<NR2)continue;if(d2>36&&dx*fwdX+dz*fwdZ<-.35*Math.sqrt(d2))continue;
      lightAt(p,p.x,p.y+1.1,p.z,LIGHT_K);
      qq.setFromAxisAngle(up,p.yaw);vs.set(p.scale,p.scale,p.scale);m4.compose(vp.set(p.x,p.y-(p.sink||0),p.z),qq,vs);k.mesh.setMatrixAt(n,m4);
      A[n*4]=p.start;A[n*4+1]=p.len;A[n*4+2]=p.rate;A[n*4+3]=p.phase;L[n*3]=p.light[0];L[n*3+1]=p.light[1];L[n*3+2]=p.light[2];
@@ -593,7 +612,8 @@ vec3 nuVat(float f){int i=int(aAnim.x+f)*uN+int(aVid);return texelFetch(uVat,ive
    if(time>botAt){botAt=time+.2;botList.length=0;try{const bs=bots();if(bs)for(const b of bs)if(b.alive&&b.root)botList.push(b.root.position.x,b.root.position.z);}catch{}}
    try{armedNow=+armed()||0;}catch{armedNow=0;}camera.getWorldDirection(dirV);{const l=Math.hypot(dirV.x,dirV.z)||1;fwdX=dirV.x/l;fwdZ=dirV.z/l;}
    thinkOne();
-   for(const p of peds){const d=Math.abs(p.x-cam.x)+Math.abs(p.z-cam.z);if(d>CFG.draw*1.3&&p.state!=='flee'&&p.state!=='dead'){p.acc+=dt;if(p.acc<.25)continue;stepPed(p,p.acc,cam);p.acc=0;}else stepPed(p,dt,cam);}
+   if(time>resAt){resAt=time+.5;assignResidents(cam);}
+   for(const p of peds){if(resOn&&(p.off||(p.res!=null&&puppet(p,dt))))continue;const d=Math.abs(p.x-cam.x)+Math.abs(p.z-cam.z);if(d>CFG.draw*1.3&&p.state!=='flee'&&p.state!=='dead'){p.acc+=dt;if(p.acc<.25)continue;stepPed(p,p.acc,cam);p.acc=0;}else stepPed(p,dt,cam);}
    for(const c of cars)stepCar(c,dt,cam);
    blobN=0;draw(cam);
    // street sound: the crowd's murmur with how many are near

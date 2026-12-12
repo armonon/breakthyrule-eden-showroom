@@ -72,7 +72,7 @@
 #nu-card .x{position:absolute;top:6px;right:8px;width:28px;height:28px;border:0;background:none;color:#cfc6b8;font-size:18px;cursor:pointer}
 #nu-card .give{margin-top:8px;min-height:36px;padding:6px 12px;border-radius:10px;border:1px solid rgba(255,190,120,.5);background:rgba(255,170,80,.14);color:#ffd9a0;font:600 13px system-ui,sans-serif;cursor:pointer}
 #nu-toast{position:fixed;left:50%;top:calc(64px + env(safe-area-inset-top));transform:translateX(-50%);z-index:40;max-width:min(520px,calc(100vw - 24px));padding:8px 14px;border-radius:999px;background:rgba(12,10,18,.8);color:#f4efe6;font:13px/1.35 system-ui,sans-serif;text-align:center;pointer-events:none;opacity:0;transition:opacity .4s}
-@media (max-width:600px){#nu-card{bottom:calc(150px + env(safe-area-inset-bottom));font-size:12px}#nu-card .nm{font-size:15px}}`;document.head.appendChild(css);
+@media (max-width:600px){#nu-card{bottom:calc(205px + env(safe-area-inset-bottom));font-size:12px}#nu-card .nm{font-size:15px}}`;document.head.appendChild(css);
    card=el('div');card.id='nu-card';card.hidden=true;card.setAttribute('role','dialog');card.setAttribute('aria-live','polite');document.body.appendChild(card);
    card.addEventListener('pointerdown',e=>e.stopPropagation());card.addEventListener('click',e=>e.stopPropagation());
    return card;}
@@ -127,8 +127,10 @@
    const w=you?.wanted||0;if(w>=1&&lastWanted<1)toast('Somebody called the cops on you.');lastWanted=w;
    if(full?.news?.length){const last=full.news[full.news.length-1];const key=last.d*100+last.h+last.text.length;if(newsSeen&&key!==newsSeen&&!['people'].includes(last.kind)&&(!toastEl||toastEl.style.opacity!=='1'))toast(last.text,4200);newsSeen=key;}
   }
-  const api={ready,available:()=>ok!==false,me:()=>me,nearest,at,all,person:id=>people.get(id)||null,people:()=>people,report,you:()=>you,city:()=>full,frames:()=>frames,show,hide,toast,update,
-   stop(){stopped=true;clearTimeout(timer);hide();},inspect:()=>({ok,ready:ready(),n,people:people.size,frames:frames.length,out:frames.at(-1)?.map.size||0,era:full?.eraName,day:full?.day,mayor:full?.mayor?people.get(full.mayor.id)?.name:null,you,card:cardId})};
+  // where someone's head is on screen (for checks): {x,y} in page pixels, or null when behind you
+  function screenOf(id){const s=at(id);if(!s||!camera||!v3)return null;const r=(stage||document.body).getBoundingClientRect();v3.set(s.x,1.35,s.z).project(camera);if(v3.z>1||v3.z<-1)return null;return {x:r.left+(v3.x+1)/2*r.width,y:r.top+(1-v3.y)/2*r.height};}
+  const api={screenOf,camera:()=>camera&&{x:camera.position.x,y:camera.position.y,z:camera.position.z},ready,available:()=>ok!==false,me:()=>me,nearest,at,all,person:id=>people.get(id)||null,people:()=>people,report,you:()=>you,city:()=>full,frames:()=>frames,show,hide,toast,update,
+   stop(){stopped=true;clearTimeout(timer);hide();},inspect:()=>({ok,ready:ready(),n,people:people.size,frames:frames.length,out:frames.at(-1)?.map.size||0,era:full?.eraName,day:full?.day,mayor:full?.mayor?people.get(full.mayor.id)?.name:null,you,card:cardId,pinned})};
   return api;
  }
  root.createNuAppleResidents=createNuAppleResidents;

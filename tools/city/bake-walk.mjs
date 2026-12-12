@@ -13,6 +13,8 @@ try{
  await p.goto(base+'/showroom.html');await p.ready();
  // a key press starts the game's loop (it draws only while something happens)
  await p.send('Input.dispatchKeyEvent',{type:'keyDown',key:'w',code:'KeyW'});await p.send('Input.dispatchKeyEvent',{type:'keyUp',key:'w',code:'KeyW'});
+ await p.evaluate(`${S}.teleport(11.7,-29)`);
+ for(let i=0;i<240;i++){if(await p.evaluate(`${S}.worlds().world()==='beyond'&&!${S}.worlds().loading()&&${S}.garden().nightBuilt()`).catch(()=>false))break;await sleep(500);}
  await p.evaluate(`${S}.teleport(11.7,-40)`);
  let got=null;
  for(let i=0;i<240&&!got;i++){await sleep(500);got=await p.evaluate(`(()=>{const c=${S}.garden()?.city;if(!c||!c.inspect().grid)return null;const d=c.debug;return {cells:[...d.cells]}})()`).catch(()=>null);}

@@ -565,6 +565,9 @@ function groundHeight(p){return amphitheater.groundHeight(p)+window.edenValley.h
 // a browser-only ambient layer made the first time the district stands. ?life=0 leaves it out.
 let nuApple=null;const nuAppleGround=new T.Vector3();
 function nuAppleUpdate(t,dt){
+ // the city's named residents, lived on the game server (nu-apple-residents.js); none on a page without one
+ if(!window.nuAppleResidents&&window.createNuAppleResidents&&garden.nightBuilt?.())window.nuAppleResidents=window.createNuAppleResidents({T,camera,mobile:mobileDevice,stage,active:()=>worlds?.world()==='beyond'&&!pockets?.inside(camera.position)&&!expedition?.active?.(),name:()=>{const m=multiplayer?.inspect?.();return m?.name||m?.character?.name||'';}})||false;
+ if(window.nuAppleResidents)try{window.nuAppleResidents.update(dt||.016,garden.city?.driving?.()?null:camera.position);}catch(e){console.warn('Nu Apple residents',e);}
  if(!nuApple){if(!garden.nightBuilt?.()||!window.createNuAppleLife||!window.nightLayout||/[?&]life=0\b/.test(location.search))return;
   nuApple=window.createNuAppleLife({T,scene,camera,district:garden.district,layout:window.nightLayout,mobile:mobileDevice,renderer,
    ground:(x,z)=>groundHeight(nuAppleGround.set(x,0,z)),covers:(x,z)=>!!(garden.worldProps?.covers?.(x,z,.3)||garden.castle?.covers?.(x,z,1)),

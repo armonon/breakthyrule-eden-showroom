@@ -387,9 +387,9 @@
     if(!r.gang&&!r.life&&r.age<30&&r.job!=='cop'&&(has(r,'brave')||has(r,'jealous'))&&r.money<60&&rnd()<.08){const g=GANGS[rnd()<.5?0:1].id;r.gang=g;remember(r,`joined ${S.gangs[g].name}`,3);}}
    for(const r of S.residents){if(!has(r,'devout'))r.faith=clamp(r.faith-2);if(r.life==='follower'&&r.faith<45){r.life=null;remember(r,'stopped going to the sermons',-1);}}
    // the preacher: if the pulpit is empty, the most faithful follower takes it
-   if(!byId.get(S.preacher)||byId.get(S.preacher).life!=='preacher'){const f=S.residents.filter(r=>r.life==='follower').sort((a,b)=>b.faith-a.faith)[0];if(f){f.life='preacher';f.job='preacher';S.preacher=f.id;for(const o of S.residents)if(o.life==='follower')o.leader=f.id;note(`${nameOf(f)} has taken up the street preacher's pulpit.`,'life');}}
+   if(!byId.get(S.preacher)||byId.get(S.preacher).life!=='preacher'){const f=S.residents.filter(r=>r.life==='follower').sort((a,b)=>b.faith-a.faith)[0]||S.residents.filter(r=>!r.life&&!r.gang&&r.job!=='cop'&&r.age>=25&&has(r,'devout')).sort((a,b)=>b.faith-a.faith)[0];if(f){f.life='preacher';f.job='preacher';S.preacher=f.id;for(const o of S.residents)if(o.life==='follower')o.leader=f.id;note(`${nameOf(f)} has taken up the street preacher's pulpit.`,'life');}}
    // one demigod at a time: the most renowned person is taken for something more
-   if(!S.demigod){const c=S.residents.filter(r=>r.fame>=55&&!r.jail&&r.life!=='monk').sort((a,b)=>b.fame-a.fame)[0];if(c&&rnd()<.5){const was=c.life;c.life='demigod';c.was=was;S.demigod=c.id;note(`People have started saying ${nameOf(c)} is more than a person.`,'life');remember(c,'was taken for a demigod',6);}}
+   if(!S.demigod){const c=S.residents.filter(r=>r.fame>=55&&!r.jail&&r.life!=='monk'&&r.life!=='preacher'&&r.life!=='mayor').sort((a,b)=>b.fame-a.fame)[0];if(c&&rnd()<.5){const was=c.life;c.life='demigod';c.was=was;S.demigod=c.id;note(`People have started saying ${nameOf(c)} is more than a person.`,'life');remember(c,'was taken for a demigod',6);}}
    else{const g=byId.get(S.demigod);if(!g)S.demigod=null;else if(g.fame<30)fall(g,'was forgotten');else g.fame=clamp(g.fame-1.5);}
    // shops: a quiet one closes, a free bay opens with whoever has saved enough
    for(const s of S.shops){if(!s.open)continue;s.paid=0;const keeper=byId.get(s.owner);

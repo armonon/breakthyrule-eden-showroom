@@ -739,7 +739,7 @@ window.createCityLife=function(T,parent,o={}){
   const dx=s.x-p.x,dz=s.z-p.z,d=Math.hypot(dx,dz);
   if(d>14&&!seen(p.x,1,p.z,1.5)){p.x=s.x;p.z=s.z;p.path=null;return true;}// far behind and out of sight: catch up
   if(d<.35&&!p.path){p.v=Math.max(0,p.v-dt*5);p.yaw+=angleTo(p.yaw,s.yaw)*Math.min(1,dt*3);return true;}
-  const run=s.run||d>6,speed=run?4.2:clamp(1.3+(d-1)*.35,.7,2.4);
+  const run=s.run||d>4,speed=run?clamp(2.8+d*.3,2.8,5):clamp(1.3+(d-.8)*.6,.7,2.8);// a slow frame slows this screen's clock: whoever falls behind hurries
   if(!p.path||!p.path[p.pi]||Math.hypot(p.path[p.pi].x-s.x,p.path[p.pi].z-s.z)>1.5){p.path=[{x:s.x,z:s.z}];p.pi=0;}
   const w=p.path[p.pi];
   if(nav?.ready&&nav.drive(p,w,dt,speed,run)){if(!p.path||!p.path[p.pi]){p.path=null;p.mode='res';}return true;}
