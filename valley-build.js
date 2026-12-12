@@ -103,7 +103,7 @@
   const town=root.valleyTown(T,{Model,door,window_}),meshes={},make=(key,build,n,name,foot)=>{const m=build().mesh(n,name);m.userData.foot=foot;m.userData.n=0;meshes[key]=m;};
   make('hut1a',round,18,'Round huts',2.75);make('hut1b',town.cabin,18,'Cabins',2.6);make('hut2',long,18,'Houses',3);make('hut3',town.great,18,'Great houses',3.4);
   for(const t of [1,2,3]){make('store'+t,()=>town.store(t),3,'Store '+t,2.2+t*.4);make('workshop'+t,()=>town.workshop(t),1,'Workshop '+t,2.8+t*.3);make('tower'+t,()=>town.tower(t),6,'Tower '+t,1.9);}
-  make('orchard1',town.orchard,3,'Orchards',0);make('table1',town.table,1,'Long table',0);make('monument1',town.monument,4,'Standing stones',1.5);for(const t of [1,2])make('library'+t,()=>town.library(t),1,'Library '+t,2.7+t*.3);
+  make('orchard1',town.orchard,3,'Orchards',0);make('table1',town.table,1,'Long table',0);make('monument1',town.monument,4,'Standing stones',1.5);for(const t of [1,2])make('library'+t,()=>town.library(t),1,'Library '+t,2.7+t*.3);make('cloister1',town.cloister,1,'Cloister',3.4);make('shack1',town.shack,10,'Shacks',1.4);make('mill1',town.mill,1,'Water mill',2.4);
   for(const t of [1,2,3]){make('wall'+t,()=>town.wall(t),24,'Walls '+t,0);make('gate'+t,()=>town.gate(t),4,'Gates '+t,0);}for(const t of [1,2])make('trap'+t,()=>town.trap(t),6,'Traps '+t,0);
   const BR=root.ValleyWalls.BRIDGE,by=L.height(BR.x,BR.z);for(const t of [1,2])make('bridge'+t,()=>town.bridge(t,BR.x0-BR.x,BR.x1-BR.x,x=>root.ValleyWalls.deck(BR.x+x)-by),1,'Bridge '+t,0);
   const PILES=mobile?120:240,piles={wood:town.log().mesh(PILES,'Logs'),stone:town.block().mesh(PILES,'Cut stone'),food:town.sack().mesh(PILES,'Sacks'),book:town.openBook().mesh(24,'Books'),bench:town.bench().mesh(1,'Work bench')};

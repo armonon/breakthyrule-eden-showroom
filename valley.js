@@ -91,7 +91,7 @@
   if(input.carry){const f=sim.held();if(!f)input.carry=null;else if(input.has){const y=Math.max(0,L.height(input.point.x,input.point.z))+1.6;input.grabY+=(y-input.grabY)*Math.min(1,dt*8);if(input.grabY<.1)input.grabY=y;sim.carry(input.point.x,input.grabY,input.point.z);}}else input.grabY=0;
   input.hover=input.power==='hand'&&!input.carry&&!busy&&input.over?people.pick(ray.ray,input.touch?1.1:.6):null;
   if(input.hold&&p.pour&&input.has&&!paused){const r=sim.pour(input.power,input.point.x,input.point.z,dt*speed);if(!r.ok){input.hold=false;refuse(r.why);}else ui.used(input.power);}
-  const show=input.has&&(input.over||input.touch&&drag)&&started&&!sim.state.over,reach=p.r||(input.hover?.9:.6);view.cursor.set(input.point.x,input.point.z,view.cursor.z+(reach-view.cursor.z)*Math.min(1,dt*14),show&&(p.r||input.hover)?1:show?.25:0);view.cursorColour.set(fx.COLOUR[input.power]||'#ffe9b0');canvas.style.cursor=show&&!input.touch?'none':'default';
+  const show=input.has&&(input.over||input.touch&&drag)&&started&&!sim.state.over&&!guest?.world,reach=p.r||(input.hover?.9:.6);view.cursor.set(input.point.x,input.point.z,view.cursor.z+(reach-view.cursor.z)*Math.min(1,dt*14),show&&(p.r||input.hover)?1:show?.25:0);view.cursorColour.set(fx.COLOUR[input.power]||'#ffe9b0');canvas.style.cursor=show&&!input.touch?'none':'default';
   fx.hand(dt,{show:show&&!busy||!!input.carry,point:input.point,power:input.power,hover:input.hover,carry:input.carry?sim.held():null,hold:input.hold,dist:cam.dist,yaw:cam.yaw});
  }
 
@@ -104,7 +104,7 @@
  function reset(){resetting=true;store.drop(KEY);store.drop(AWAY);location.href=location.pathname;}
  const game={away,visit,leave,get guest(){return guest;},get own(){return own||sim;},get dragging(){return !!drag||!!pinch||input.keys.size>0;},get sim(){return sim;},get speed(){return speed;},get paused(){return paused;},prefs,input,choose,fly,setSpeed,setPaused,toggleSound,save,reset,keep:()=>store.set(PREFS,JSON.stringify(prefs)),pointAt(text,f){pointing=f;ui.toast(text,'big');},people,camera,cam,want,view,build,fx,sound,renderer,scene,mobile,groundAt,
   project(v){V2.copy(v).project(camera);return V2.z<1?{x:(V2.x+1)/2*innerWidth,y:(1-V2.y)/2*innerHeight}:null;},begin(){started=true;sound.wake();sound.play('begin');},shake(n){shakeLeft=Math.max(shakeLeft,n);}};
- window.Valley=game;game.minds=window.createValleyMinds(game);game.battle=window.createValleyBattle(T,game,{height:L.height,store});game.neighbours=window.createValleyNeighbours(game,{store});ui=window.createValleyUi(game);game.ui=ui;
+ window.Valley=game;game.minds=window.createValleyMinds(game);game.battle=window.createValleyBattle(T,game,{height:L.height,store});game.neighbours=window.createValleyNeighbours(game,{store});game.world=window.createValleyWorld?.(game,{store,shelf});ui=window.createValleyUi(game);game.ui=ui;
 
  // ------------------------------------------------------------------ the loop
  let last=performance.now(),t=0,clock=0,slow=0,quick=0,mean=16.7;const frames=[];game.frames=frames;

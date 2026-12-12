@@ -106,7 +106,7 @@ window.createValleyUi=function(game){
   if(lesson&&lesson.done(progress))finish(true);else if(!lesson&&leaving<=0&&!document.body.classList.contains('waiting')&&(nextAt-=dt)<0){nextAt=4;nextLesson();}
   if((slow-=dt)>0)return;slow=.15;
   const love=sim.avg('love'),fear=sim.avg('fear'),h=sim.hour(),q=sim.quiet().length,mine=sim.mine().length;
-  set($('#stage-name'),Sim.STAGES[S.stage]);set($('#when'),`Day ${sim.day()}, ${h<5?'night':h<8?'dawn':h<11.5?'morning':h<13.5?'noon':h<17?'afternoon':h<20?'dusk':'night'}${innerWidth<=760?'':S.weather.kind==='dry'?', dry':S.weather.kind==='grey'?', grey':''}`);
+  set($('#stage-name'),sim.society?.era()?sim.society.eraName():Sim.STAGES[S.stage]);set($('#when'),`Day ${sim.day()}, ${h<5?'night':h<8?'dawn':h<11.5?'morning':h<13.5?'noon':h<17?'afternoon':h<20?'dusk':'night'}${innerWidth<=760?'':S.weather.kind==='dry'?', dry':S.weather.kind==='grey'?', grey':''}`);
   set(cell.people,mine);set(cell.wheat,Math.floor(S.food));set(cell.wood,Math.floor(S.wood));set(cell.stone,Math.floor(S.stone));
   set($('#faith-n'),Math.floor(S.faith)+' / '+S.cap);$('#faith-fill').style.width=clamp(S.faith/S.cap*100,0,100)+'%';$('#faith-fear').style.width=clamp(fear/(love+fear+1)*100,0,100)+'%';set($('#feel-love'),'Love '+Math.round(love));set($('#feel-fear'),'Fear '+Math.round(fear));set($('#feel-quiet'),q?'Quiet One '+q:'');
   for(const k of NAMES){const why=k==='hand'?null:sim.can(k),b=buttons[k];b.classList.toggle('locked',why==='locked');b.classList.toggle('poor',why==='faith'||k!=='hand'&&S.faith<Sim.POWERS[k].cost);b.title=why==='locked'?unlockAt(k):Sim.POWERS[k].name+': '+WHAT[k];}
