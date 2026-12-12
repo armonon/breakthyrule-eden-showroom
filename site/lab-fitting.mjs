@@ -7,7 +7,7 @@
 //    collides with.
 //  - Studio fit model: Form's own anatomical fitting body at a standard size.
 // Built bodies are cached per character and shared by every room on the page.
-import { loadCharacterSystem, savedCharacter, randomCharacter, buildCharacter, fitCharacter, showLowerBody, measureBody, shoulderTop, shiftFit, crotchZ } from './lab-character.mjs?v=9';
+import { loadCharacterSystem, savedCharacter, randomCharacter, buildCharacter, fitCharacter, showLowerBody, measureBody, shoulderTop, shiftFit, crotchZ } from './lab-character.mjs?v=10';
 
 const LOWER_GARMENTS = new Set(['shorts', 'trousers', 'skirt', 'dress']);
 /**
@@ -46,7 +46,7 @@ async function formBody(size) {
     collider: await F.builtInAvatarCollider(profile, measurements), label: 'Studio fit model · ' + preset.size };
 }
 async function realBody(c, label, top = false, wide = top) {
-  await loadCharacterSystem();
+  await loadCharacterSystem({ poseOnly: true });
   const model = await buildCharacter(c, { top }), fit = fitCharacter(T, model, { legwear: wide });
   const base = bodyFromCharacter(c, Math.round(fit.height * 1000));
   let measurements = base.measurements;
@@ -361,7 +361,7 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
     try {
       if (room.model === 'standard') next = await cached('form:' + size(), () => formBody(size()));
       else {
-        const sys = await loadCharacterSystem();
+        const sys = await loadCharacterSystem({ poseOnly: true });
         const c = room.model === 'yours' && room.character ? room.character : (randomChar ||= randomCharacter(sys.schema, sys.R));
         const label = room.model === 'yours' ? (c.name || 'Your model') : 'Random model', key = JSON.stringify(c) + (top ? ':top' : '') + (wide ? ':wide' : '');
         // Only say so when a body is really being built (a block change on the same body is instant).

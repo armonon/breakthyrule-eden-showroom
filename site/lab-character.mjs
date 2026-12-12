@@ -22,11 +22,14 @@ function script(src) {
     s.onload = resolve; s.onerror = () => reject(new Error('Character files could not load.')); document.head.append(s);
   });
 }
-/** The character system, once per page. Scripts must run in order (each registers globals the next uses). */
-export function loadCharacterSystem() {
+/**
+ * The character system, once per page. Scripts must run in order (each registers globals the next uses).
+ * `poseOnly`: the Lab's fitting room only stands its characters in the idle pose, so it loads a library of that one clip
+ * (21 KB) instead of the game's whole set; pages that animate characters (the home page's crowd) leave it off.
+ */
+export function loadCharacterSystem({ poseOnly = false } = {}) {
   return loading ||= (async () => {
-    // The Lab only stands its characters in the idle pose: a library of that one clip, not the game's whole set.
-    if (!window.GardenAnim) window.GardenAnimURL ||= '/assets/anim/lab-clips.json?v=1';
+    if (poseOnly && !window.GardenAnim) window.GardenAnimURL ||= '/assets/anim/lab-clips.json?v=1';
     if (!window.GardenCharacter) await Promise.all(SCRIPTS.map(script));
     // Wait for it: posed before it arrives, a character stood in the procedural stance instead and measured differently.
     await window.GardenAnim?.load?.();
