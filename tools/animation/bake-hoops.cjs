@@ -19,7 +19,11 @@ const CLIPS=[
  ['hSpin','102_15',4,31],['hCross','102_31',3,27],['hFeint','102_18',6,32],['hFeint2','102_19',3,29],['hDrive','102_30',8,32],
  ['hLegs','06_13',356,386],['hLegs2','06_13',440,470],['hBehind','06_13',616,646],['hLow','06_13',692,722],['hHesi','06_13',552,584],['hDance','06_13',388,418],['hDance2','06_13',840,880],
  ['hStop','102_24',36,60],['hPivot','102_29',18,48],['hShot','06_15',60,102],['hShot2','06_14',48,94],['hPump','102_20',48,92],['hZig','102_26',34,60],
- ['hStand','06_12',140,235,[24,60]],['hStance','102_24',48,81,[14,30]],['hSlide','102_27',4,40,[12,30]]];
+ ['hStand','06_12',140,235,[24,60]],['hStance','102_24',48,81,[14,30]],['hSlide','102_27',4,40,[12,30]],
+ // Second pass (animation): walking the ball up, backing it out, side dribble, and a second defender's stance and slide,
+ // so two people guarding never move as one.
+ ['hWalk','06_02',60,158,[26,50]],['hBack','06_06',10,98,[24,50]],['hSideD','06_08',20,83,[20,46]],
+ ['hStance2','102_25',48,81,[14,30]],['hSlide2','102_28',4,40,[12,30]]];
 (async()=>{
  const T=await imp(path.join(THREE,'build/three.module.js')),{FBXLoader}=await imp(path.join(THREE,'examples/jsm/loaders/FBXLoader.js')),{createBaker}=await imp(path.join(__dirname,'bake-core.mjs'));
  const load=async f=>{const b=fs.readFileSync(f);return new FBXLoader().parse(b.buffer.slice(b.byteOffset,b.byteOffset+b.length),path.dirname(f)+'/');},file=t=>path.join(DIR,t+'.fbx');
