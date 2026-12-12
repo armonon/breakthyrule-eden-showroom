@@ -8,6 +8,10 @@ import { loadFabric, createFittingRoom, newRandomModel, fitTemplateLength, bodyV
 import { pieceMarks, seamReport, productionCheck, allowanceOf, patternSvg, patternDxf, patternPdf, pleatSeam, pleats as pleatsOn, fabricNeeded } from './lab-pattern-marks.mjs?v=2';
 const $ = id => document.getElementById(id);
 import { ARTWORK_POOL, artworkThumb, PICKER_TAGS } from '/labkit/artwork-pool.mjs';
+import { normalizeItem, priceItem } from '/labkit/pricing.mjs';
+import { madeFacts, MADE_GARMENTS } from '/labkit/made.mjs';
+import { OFFERINGS } from '/labkit/catalog.mjs';
+import { cart, labStatus, money } from '/site/cart-store.mjs?v=site-audit-1';
 const h = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids.filter(k => k != null)); return n; };
 const SVG = 'http://www.w3.org/2000/svg';
 const s = (tag, attrs = {}) => { const n = document.createElementNS(SVG, tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); return n; };
@@ -60,7 +64,7 @@ async function refit() {
 let drapeTimer = 0;
 let saveTimer = 0;
 function changed({ drape = true } = {}) {
-  drawPattern(); renderPiecePanel(); renderAudit(); renderCheck();
+  drawPattern(); renderPiecePanel(); renderAudit(); renderCheck(); renderBuy();
   // Drafts are kept on this device, so a design survives a refresh.
   clearTimeout(saveTimer); saveTimer = setTimeout(() => { try { localStorage.setItem(DRAFT_KEY, JSON.stringify({ at: Date.now(), project: F.serializeGarment(project) })); } catch { try { localStorage.setItem(DRAFT_KEY, JSON.stringify({ at: Date.now(), project: F.serializeGarment({ ...project, graphics: [] }) })); } catch {} } }, 600);
   if (drape) { clearTimeout(drapeTimer); drapeTimer = setTimeout(startDrape, 450); }
@@ -1140,6 +1144,65 @@ async function send(e) {
     form.replaceChildren(h('p', { className: 'mk-sent' }, h('strong', { textContent: 'Sent to the studio · ' + data.id }), ' We will look over your pattern and email you a quote. Nothing is charged until you accept it.'));
   } catch (err) { msg.textContent = err.message; button.disabled = false; }
 }
+// ---------------------------------------------------------------- buy it: the store's own cart and checkout
+// The pattern is saved as a design (a new link each time) and the cart holds that link; the server reads the design
+// again at checkout, prices it as the Cut & Sew garment it is closest to, and keeps a frozen copy with the order.
+let editLine = null, slots = null;
+const PLACEHOLDER = 'D-AAAAAAAAAAAA';
+function buyItem() {
+  const facts = madeFacts(project);
+  return { facts, n: normalizeItem({ product: 'made', design: PLACEHOLDER, ...facts, size: $('make-size').value }) };
+}
+function renderBuy() {
+  const btn = $('make-add-cart'); if (!btn || !project?.pieces) return;
+  const { facts, n } = buyItem(), why = $('make-buy-why'), garment = MADE_GARMENTS[facts.kind];
+  why.replaceChildren();
+  if (!n.ok) {
+    const reason = n.errors[0];
+    $('make-buy-price').textContent = '—'; $('make-buy-sub').textContent = garment.name; $('make-buy-lines').replaceChildren();
+    why.append(reason + ' ');
+    if (/cotton/i.test(reason)) {
+      const sw = h('button', { type: 'button', className: 'mk-linkish', textContent: 'Switch to Cotton jersey' });
+      sw.onclick = () => { const f = F.FABRIC_PRESETS.find(x => /^cotton jersey/i.test(x.name)) || F.FABRIC_PRESETS.find(x => /^cotton/i.test(x.name)); if (!f) return; remember(); project.fabric = { ...structuredClone(f), color: project.fabric.color }; changed(); };
+      why.append(sw);
+    }
+    btn.disabled = true; return;
+  }
+  const p = priceItem(n.item), slot = slots?.['cut-sew:' + n.item.priced];
+  $('make-buy-price').textContent = money(p.unitCents);
+  $('make-buy-sub').textContent = `${garment.name}, size ${n.item.size} · ${facts.fabric} · ${facts.pieces} pieces`;
+  $('make-buy-lines').replaceChildren(...p.lines.map(l => h('li', {}, h('span', { textContent: l.label }), h('span', { textContent: l.cents ? money(l.cents) : 'included' }))));
+  const closed = slot && slot.unlimited !== true && slot.available === 0;
+  if (closed) why.textContent = `The studio's Cut & Sew ${OFFERINGS['cut-sew'][n.item.priced].name.toLowerCase()} slots are full right now: ask for a quote below and we will fit it in.`;
+  else if (slot?.leadTimeDays) why.textContent = `Made in about ${slot.leadTimeDays} days.`;
+  btn.disabled = !!closed;
+  btn.textContent = (editLine ? 'Update in cart' : 'Add to cart') + ' · ' + money(p.unitCents);
+}
+function thumbOf() {
+  try {
+    if (!room?.debug?.().cloth) return Promise.resolve(''); // nothing draped yet: the cart shows the cloth colour instead
+    const src = room.snapshot(); if (!src) return Promise.resolve('');
+    return new Promise(res => { const img = new Image(); img.onload = () => { const c = document.createElement('canvas'); c.width = 240; c.height = 300; c.getContext('2d').drawImage(img, 0, 0, 240, 300); let q = .72, out = c.toDataURL('image/jpeg', q); while (out.length > 58000 && q > .3) out = c.toDataURL('image/jpeg', q -= .12); res(out.length <= 58000 ? out : ''); }; img.onerror = () => res(''); img.src = src; });
+  } catch { return Promise.resolve(''); }
+}
+async function addToCart() {
+  const btn = $('make-add-cart'), msg = $('make-buy-status');
+  const { facts, n } = buyItem(); if (!n.ok) { msg.textContent = n.errors[0]; return; }
+  btn.disabled = true; msg.textContent = 'Saving your pattern…';
+  try {
+    const [res, thumb] = await Promise.all([fetch('/api/lab/designs', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ project: F.serializeGarment(project) }) }), thumbOf()]);
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Your pattern could not be saved. Please try again.');
+    const config = { product: 'made', design: data.id, ...facts, size: n.item.size, quantity: 1, ...(thumb ? { thumb } : {}) };
+    const r = editLine && cart.get(editLine) ? cart.replace(editLine, config) : cart.add(config);
+    if (!r.ok) throw new Error(r.errors?.[0] || 'It could not be added to your cart.');
+    msg.textContent = editLine ? 'Your cart is updated with this version of the pattern.' : 'Added to your cart. Keep drafting: a later version can be added as another piece.';
+    if (editLine) { editLine = null; window.history.replaceState(null, '', location.pathname + '#make=' + data.id); }
+    document.dispatchEvent(new CustomEvent('lab:open-cart', { detail: { added: r.id } }));
+  } catch (err) { msg.textContent = err.message; }
+  renderBuy();
+}
+
 function status(text, error = false) { const el = $('make-status'); el.textContent = text; el.classList.toggle('is-error', error); }
 
 // ---------------------------------------------------------------- mount
@@ -1244,6 +1307,10 @@ export async function mountMake() {
     if (k === 'm') { marksOn = !marksOn; $('make-marks')?.setAttribute('aria-pressed', String(marksOn)); drawPattern(); }
   });
   $('make-send').onsubmit = send;
+  $('make-add-cart').onclick = addToCart;
+  $('make-size').addEventListener('change', renderBuy);
+  { const id = new URLSearchParams(location.search).get('edit'); if (id && cart.get(id)?.config?.product === 'made') editLine = id; }
+  labStatus().then(st => { slots = st?.slots || null; renderBuy(); }).catch(() => {});
   project = { fabric: { color: '#7a1f2b' } };
   // The pattern appears at once on a standard body; when the character is built, the pattern is refitted to it.
   const draft = savedDraft();

@@ -6,6 +6,7 @@ import { ARTWORK_POOL } from '../../labkit/artwork-pool.mjs';
 import { createSquare, squareConfiguration, verifySquareSignature } from './square.mjs';
 import { createSquareOrders } from './square-orders.mjs';
 import { createCommissions, createDesigns, CommissionError } from './commissions.mjs';
+import { madeFacts } from '../../labkit/made.mjs';
 import { createRequire as __cr } from "node:module";
 import crypto3 from "node:crypto";
 import crypto2 from "node:crypto";
@@ -364,14 +365,27 @@ function createLab({ store, env = {}, stripe = null, square = null, artworkPool 
       return cap;
     });
   }
+  // Garments made to the customer's own pattern: everything priced comes from the saved design, not the browser.
+  async function resolveMade(items) {
+    if (!Array.isArray(items)) return items;
+    return Promise.all(items.map(async (raw) => {
+      if (raw?.product !== "made") return raw;
+      let d;
+      try { d = await designs.get(raw.design); } catch { throw new LabError(400, "invalid_cart", "A pattern in your cart is no longer saved. Open it in the Lab and add it to the cart again."); }
+      let project;
+      try { project = JSON.parse(d.project); } catch { throw new LabError(400, "invalid_cart", "A pattern in your cart could not be read."); }
+      return { ...raw, ...madeFacts(project) };
+    }));
+  }
   async function checkout({ items, note = "", idempotencyKey, origin, shippingRegion }) {
     if (provider === "square") await squareOrders.sweepExpired();
     const st = await publicStatus();
     if (!st.checkout.available) throw new LabError(503, "checkout_unavailable", st.checkout.reasons.join(" "));
     if (typeof idempotencyKey !== "string" || !/^[A-Za-z0-9_-]{16,80}$/.test(idempotencyKey)) throw new LabError(400, "bad_request", "Missing checkout key.");
-    const priced = priceCart(items, { artworkPool });
+    const priced = priceCart(await resolveMade(items), { artworkPool });
     if (!priced.ok) throw new LabError(400, "invalid_cart", priced.errors.join(" "), { errors: priced.errors });
     await customerArtwork.validateItems(priced.items);
+    for (const it of priced.items) if (it.product === "made") it.design = await designs.freeze(it.design);
     if (mode === "live") {
       const set = await settings();
       if (!set.launch.sizeChartsVerified) throw new LabError(409, "not_launched", "Size charts are not published yet.");
@@ -588,7 +602,7 @@ function createLab({ store, env = {}, stripe = null, square = null, artworkPool 
       id: o.id,
       createdAt: o.createdAt,
       mode: o.mode,
-      items: o.items.map((i) => ({ title: i.describe.title, spec: i.describe.spec, quantity: i.quantity, unitCents: i.unitCents, totalCents: i.totalCents, lines: i.lines, product: i.product, construction: i.construction, garment: i.garment, picks: i.picks || null, color: i.color, customColor: i.customColor || "", artwork: i.artwork, art: i.art || null, print: i.print || null, sourceDesign: i.sourceDesign || null, graphicLayout: i.graphicLayout || null, productDesign: i.productDesign || null, productId: i.productId || null, options: i.options || null, notes: i.notes || "", ...i.product === "mystery-pack" ? { package: i.package, units: i.units, ...i.expectedUnits ? { expectedUnits: i.expectedUnits } : {} } : {}, ...i.uploads?.length ? { uploads: i.uploads } : {} })),
+      items: o.items.map((i) => ({ title: i.describe.title, spec: i.describe.spec, quantity: i.quantity, unitCents: i.unitCents, totalCents: i.totalCents, lines: i.lines, product: i.product, construction: i.construction, garment: i.garment, picks: i.picks || null, color: i.color, customColor: i.customColor || "", artwork: i.artwork, art: i.art || null, print: i.print || null, sourceDesign: i.sourceDesign || null, graphicLayout: i.graphicLayout || null, productDesign: i.productDesign || null, productId: i.productId || null, options: i.options || null, notes: i.notes || "", ...i.product === "mystery-pack" ? { package: i.package, units: i.units, ...i.expectedUnits ? { expectedUnits: i.expectedUnits } : {} } : {}, ...i.uploads?.length ? { uploads: i.uploads } : {}, ...i.product === "made" ? { design: i.design, kind: i.kind, size: i.size, thumb: i.thumb || "" } : {} })),
       subtotalCents: o.subtotalCents,
       currency: o.currency,
       payment: { status: o.payment.status, amountTotal: o.payment.amountTotal ?? null, amountTax: o.payment.amountTax ?? null, amountShipping: o.payment.amountShipping ?? null },

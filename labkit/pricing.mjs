@@ -11,6 +11,7 @@ import {
 import { ARTWORK_POOL } from './artwork-pool.mjs';
 import { isUploadId, normalizeUploadRefs, uploadForId } from './custom-artwork.mjs';
 import { garmentSizes } from './sizing.mjs';
+import { normalizeMade, priceMade, describeMade } from './made.mjs';
 const GRAPHIC_NAME = Object.fromEntries(ARTWORK_POOL.map(a => [a.id, a.display || a.name]));
 export const graphicName = (id, uploads) => GRAPHIC_NAME[id] || (uploadForId(id, uploads)?.name ? 'Your upload: ' + uploadForId(id, uploads).name : id);
 import { drawArt, drawChaos, isSeed } from './random.mjs';
@@ -32,6 +33,7 @@ export function normalizeItem(raw, { artworkPool = [] } = {}) {
   const product = raw.product;
 
   if (product === 'studio-product') return normalizeStudioProduct(raw, artworkPool);
+  if (product === 'made') return normalizeMade(raw);
 
   if (product === 'garment') {
     const construction = raw.construction;
@@ -133,6 +135,7 @@ export function normalizeItem(raw, { artworkPool = [] } = {}) {
 // Price a canonical item. Returns the per-unit breakdown and the line total.
 export function priceItem(item) {
   if (item.product === 'studio-product') return priceStudioProduct(item);
+  if (item.product === 'made') return priceMade(item);
   const lines = [];
   if (item.product === 'garment') {
     const o = offeringFor(item);
@@ -171,6 +174,7 @@ export function priceCart(rawItems, opts) {
 // Human-readable title and spec lines for carts, orders and the production dashboard.
 export function describeItem(item) {
   if (item.product === 'studio-product') return describeStudioProduct(item);
+  if (item.product === 'made') return describeMade(item);
   if (item.product === 'garment') {
     const o = offeringFor(item);
     const spec = [

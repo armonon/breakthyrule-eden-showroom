@@ -92,8 +92,10 @@ async function openOrder(id) {
         const ta = h('textarea', { rows: 3, placeholder: 'One item per line', value: (o.relic?.[i] || []).join('\n') });
         relic = h('div', { className: 'relic-assign' }, h('label', {}, 'Package contents (assigned items)', ta), h('button', { className: 'ghost', type: 'button', textContent: 'Save contents', onclick: () => act('relic', { index: i, contents: ta.value.split('\n') }, 'Package contents saved.') }));
       }
+      // Made to the customer's pattern: open the order's frozen copy in Make for the cutting files (PDF, DXF, SVG).
+      const made = it.product === 'made' && /^D-[A-Z2-9]{12}$/.test(it.design || '') ? h('p', { className: 'made-open' }, h('a', { className: 'solid', href: '/lab#make=' + it.design, target: '_blank', rel: 'noopener', textContent: 'Open the pattern in Make ↗' }), ' Files for the cutter are under Pattern files there.') : null;
       const fulfilmentCount = it.expectedUnits ? `Expected total: ${it.expectedUnits.min}–${it.expectedUnits.max} pieces` : it.units > 1 ? `Fulfil ${it.units} pieces` : '';
-      return h('div', { className: 'detail-item' }, art, h('div', {}, h('strong', { textContent: `${it.describe.title}${it.quantity > 1 ? ' × ' + it.quantity : ''} — ${money(it.totalCents)}` }), h('ul', { className: 'cart-spec' }, ...it.describe.spec.map(s => h('li', { textContent: s })), fulfilmentCount ? h('li', { textContent: fulfilmentCount }) : null), refs, relic));
+      return h('div', { className: 'detail-item' }, art, h('div', {}, h('strong', { textContent: `${it.describe.title}${it.quantity > 1 ? ' × ' + it.quantity : ''} — ${money(it.totalCents)}` }), h('ul', { className: 'cart-spec' }, ...it.describe.spec.map(s => h('li', { textContent: s })), fulfilmentCount ? h('li', { textContent: fulfilmentCount }) : null), refs, relic, made));
     })),
     o.customerNote ? h('section', {}, h('h3', { textContent: 'Customer note' }), h('p', { textContent: o.customerNote })) : null,
     h('section', {}, h('h3', { textContent: 'Customer & payment' }),
