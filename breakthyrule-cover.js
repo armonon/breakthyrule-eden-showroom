@@ -20,7 +20,7 @@
   shop:()=>{if(sitePage==='home'){closeCover();setTimeout(()=>document.getElementById('products')?.scrollIntoView({behavior:'smooth'}),reduceMotion?60:700);}else location.href='/#products';},
   gallery:go('/gallery'),archive:go('/archive'),eden:go('/showroom')
  }:{
-  enterLabel:'ENTER EDEN',
+  enterLabel:'PLAY',
   enter:()=>closeCover(),
   shop:clickThrough('view-product'),gallery:()=>openGallery('favs'),archive:clickThrough('open-library'),eden:()=>closeCover()
  };
@@ -162,6 +162,17 @@
 
  // The title: BREAK THY RULE as windows into Eden (site/cover-title.js); the old photo-filled wordmark is the fallback.
  const title=window.createCoverTitle?.({actions,reduceMotion,photos:favs.map(f=>f.full)})||null;
+ // The apple shows at once: a still of the same 3D apple (assets/brand/apple-still-*.webp, rendered from it with the
+ // same framing, 11 KB on a phone) sits in its stage until the 3D one (a 6.5 MB model) has drawn, then goes.
+ (()=>{
+  const stage=title?.el?.querySelector?.('.ct-model-stage');if(!stage||stage.querySelector('canvas'))return;
+  const still=el('img',{className:'btr-apple-still',src:'/assets/brand/apple-still-360.webp',alt:'',decoding:'async',width:720,height:720});
+  still.srcset='/assets/brand/apple-still-360.webp 360w, /assets/brand/apple-still-720.webp 720w';still.sizes='(max-width:700px) 50vw, 400px';
+  still.fetchPriority='high';still.setAttribute('aria-hidden','true');stage.prepend(still);
+  const status=title.el.querySelector('.ct-model-status'),model=stage.closest('.ct-model');model?.classList.add('btr-apple-waiting');
+  const done=()=>{if(stage.querySelector('canvas')&&status?.hidden!==false){still.remove();model?.classList.remove('btr-apple-waiting');watch.disconnect();}};
+  const watch=new MutationObserver(done);watch.observe(stage,{childList:true});if(status)watch.observe(status,{attributes:true,attributeFilter:['hidden']});
+ })();
  const wordmark=title?title.el:el('h1',{className:'btr-wordmark'},[el('span',{textContent:'BREAK'}),el('span',{textContent:'THY'}),el('span',{textContent:'RULE'})]);
  if(!title)wordmark.setAttribute('aria-label','Break Thy Rule');
  const favPool=shuffle(favs);let favCursor=0;
@@ -238,6 +249,14 @@ const coverNav=el('nav',{className:'btr-cover-nav'},[
   if(!wall.childElementCount)layoutWall();
   startLife();enter.focus({preventScroll:true});
  }
+ // A shared or bookmarked deep page came through the splash: one button (and Esc) carries on to it.
+ let continueTo=null;
+ function offerContinue(path){
+  continueTo=path;
+  const b=el('a',{className:'btr-btn btr-continue',href:path},['Continue to the page you opened ',el('span',{textContent:'→',ariaHidden:'true'})]);
+  const nav=plate.querySelector('.btr-cover-nav');if(nav)nav.before(b);else plate.append(b);
+  b.focus({preventScroll:true});
+ }
  function closeCover(){
   if(cover.hidden||cover.classList.contains('leaving'))return;
   cover.classList.add('leaving');document.body.classList.remove('btr-cover-open');
@@ -246,7 +265,7 @@ const coverNav=el('nav',{className:'btr-cover-nav'},[
  }
  // ENTER breaks all three words and drops you into Eden.
  enter.onclick=title?title.enter:actions.enter;
- cover.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('dialog[open]')){e.preventDefault();closeCover();}});
+ cover.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('dialog[open]')){e.preventDefault();if(continueTo)location.href=continueTo;else closeCover();}});
  let resizeTimer;addEventListener('resize',()=>{if(cover.hidden)return;clearTimeout(resizeTimer);resizeTimer=setTimeout(layoutWall,250);});
 
  /* ---------- Header entries ---------- */
@@ -287,15 +306,22 @@ const coverNav=el('nav',{className:'btr-cover-nav'},[
   add('adverts','ADVERTS',adverts.length);add('graphics','GRAPHICS',graphics.length);add('favs','WITNESSES',favs.length);
  }
 
+ // The splash's big button (drawn by the splash-ads snippet as ENTER EDEN) reads PLAY.
+ const playLabel=()=>{for(const b of cover.querySelectorAll('.btr-ad-enter')){const l=b.querySelector('.btr-ad-enter-label');if(l&&l.textContent!=='PLAY ↗')l.textContent='PLAY ↗';if(b.getAttribute('aria-label')!=='Play: enter the 3D world')b.setAttribute('aria-label','Play: enter the 3D world');}};
+ new MutationObserver(playLabel).observe(cover,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['aria-label']});
  window.breakthyruleGallery={open:openGallery,openAbout,openCover,closeCover,decoratePosterLinks,openLightbox};
  document.body.append(cover,gallery,lightbox);
  const params=new URLSearchParams(location.search);
  if(siteMode){
   decorateSiteHeader();
-  // The arrival film owns the homepage greeting; explicit links and CODEX still open this cover.
+  // Opening the site always lands here (site/landing.js decides: a visit that did not come from our own pages).
+  // A deep page opened that way comes here with ?then=, and this cover offers to continue to it.
+  // Without landing.js, the old rule: once a session, when no arrival film plays. Explicit links and CODEX still open it.
   let seen=false;try{seen=sessionStorage.getItem('btr-cover-seen')==='1';sessionStorage.setItem('btr-cover-seen','1');}catch{}
+  const landing=window.btrLanding;
   if(params.has('about')){cover.hidden=true;openAbout();}
-  else if(params.has('cover')||(sitePage==='home'&&!window.btrArrival&&!seen&&!params.has('nocover')))openCover();else cover.hidden=true;
+  else if(params.has('cover')||(sitePage==='home'&&!params.has('nocover')&&(landing?landing.splash:!window.btrArrival&&!seen)))openCover();else cover.hidden=true;
+  if(landing?.then&&sitePage==='home'&&!cover.hidden)offerContinue(landing.then);
  }else{
   decorateHeader();
   if(params.has('nocover'))cover.hidden=true;else openCover();

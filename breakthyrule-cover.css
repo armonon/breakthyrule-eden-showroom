@@ -223,3 +223,8 @@ body.btr-cover-open{overflow:hidden}
 @media(prefers-reduced-motion:reduce){.ct-word,.ct-stamp{transition:none;animation:none!important}.ct-word.on .ct-stamp{opacity:1;transform:rotate(-7deg)}}
 @media(max-width:600px){.ct-stamp{font-size:10px;letter-spacing:.14em;padding:3px 5px 2px;right:2%}.ct-middle .ct-stamp{left:58%}.ct-word.on .ct-stamp{animation-name:ct-thump-sm}}
 @keyframes ct-thump-sm{0%{opacity:0;transform:rotate(-12deg) scale(1.6)}60%{opacity:1;transform:rotate(-6deg) scale(.82)}100%{opacity:1;transform:rotate(-7deg) scale(.88)}}
+/* Continue to a shared or bookmarked page that came through the splash (site/landing.js). */
+.btr-continue{display:flex;justify-content:center;margin-top:14px;background:var(--btr-yellow,#e1ff66);text-decoration:none;text-transform:none;letter-spacing:.04em;font-size:14px}
+/* The apple's still, shown until the 3D apple draws (breakthyrule-cover.js). Same place, size and shadow. */
+.ct-model-stage .btr-apple-still{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;filter:drop-shadow(0 12px 12px rgba(0,0,0,.30))}
+.btr-apple-waiting .ct-model-status{opacity:0}

@@ -68,10 +68,13 @@
  .wearer-topline>span{max-width:140px}
 }
 @media(prefers-reduced-motion:reduce){.wearer-photo,.wearer-actions a{transition:none!important}.wearer-photo.is-entering{transform:none}.wearer-actions a:hover{transform:none}}
-/* Lift the edge wordmark slightly while keeping its dissolve and full width. */
+/* Lift the edge wordmark into the film while keeping its dissolve and full width. This is the fallback lift; once
+   site/hero-bottom.mjs has measured the type it sets --btr-wordmark-lift itself (5 inches, 480px, higher than this on
+   a computer screen; 40% of the film more on a phone; never closer than 60px to the menu) and --btr-ink-band, the
+   black band left under the film for the wordmark's lower part. The hero crowd stands on the wordmark's top. */
 html[data-btr-theme] body[data-page="home"] main #wearer-hero[data-masthead-edge][data-particle-hero]{
  --btr-wordmark-lift:clamp(48px,7vw,100px);
- height:calc(var(--btr-photo-height) + var(--btr-ink-height)*.98 + 24px - var(--btr-wordmark-lift))!important;
+ height:calc(var(--btr-photo-height) + var(--btr-ink-band, var(--btr-ink-height)*.98 + 24px - var(--btr-wordmark-lift)))!important;
 }
 html[data-btr-script="ballet"] body[data-page="home"] main #wearer-hero[data-masthead-edge][data-particle-hero] .wearer-content{
  top:calc(var(--btr-photo-height) - var(--btr-ink-height)*.02 - var(--btr-ink-offset) - var(--btr-wordmark-lift))!important;
