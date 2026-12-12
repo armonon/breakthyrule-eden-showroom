@@ -279,3 +279,54 @@ test('Shift on defence: you are on your man by yourself, on or off the ball, wit
   run(h, 60, () => { h.input('me', {turbo: true}); }); assert.ok(m2.lock > .9 && Math.hypot(m2.x - o.x, m2.z - o.z) < 1.2, 'on his man');
   assert.ok(Math.hypot(m2.x - q.x, m2.z - q.z) < Math.hypot(o.x - q.x, o.z - q.z), 'between him and the ball');
 });
+
+// ---- rebounds: a fight for the ball (hoops-sim.js "rebounds")
+// Everybody a person standing still, the game live, a miss coming off the ring. `at` places them: [x, z, y, vy].
+function glassScene(seed, at) {
+  const g = alone(seed, 0, -9), ids = ['me', ...g.players.filter(p => p.id !== 'me').map(p => p.id)];
+  ids.forEach((id, i) => { const p = g.byId(id), [x, z, y = 0, vy = 0] = at[i] || [-6 + i, -12]; p.human = true; Object.assign(p, {x, z, y, vy, vx: 0, vz: 0, act: y > 0 ? {k: 'hop', t: .3, d: .2} : null, recover: 0, hold: null}); });
+  Object.assign(g.ball, {owner: null, mode: 'loose', shot: {by: 'me', team: 0, blocked: false, rim: true}, pass: null}); g.state.offense = 0; g.events.length = 0; return {g, ids};
+}
+const hold = (g, ids, f = {}) => { for (const id of ids) g.input(id, f[id] || {}); };
+test('rebounds: up together, the higher hand takes it with both hands', () => {
+  for (let seed = 1; seed <= 8; seed++) {
+    const {g, ids} = glassScene(seed, [[0, -3, .55, 0], [-5, -12], [.35, -3]]); Object.assign(g.ball, {x: .15, y: 2.7, z: -3, vx: 0, vy: 0, vz: 0});
+    const ev = []; for (let i = 0; i < 20 && !g.ball.owner; i++) { hold(g, ids); g.step(); ev.push(...g.events.splice(0)); }
+    assert.equal(g.ball.owner, 'me', 'the man in the air has it'); assert.ok(ev.some(e => e.e === 'grab' && e.id === 'me' && e.hands === 2)); assert.ok(ev.some(e => e.e === 'rebound' && e.off));
+  }
+});
+test('rebounds: two hands on it at once and it squirts loose, then somebody wins it', () => {
+  let scrums = 0, won = 0;
+  for (let seed = 1; seed <= 12; seed++) {
+    const {g, ids} = glassScene(seed, [[-.3, -3], [-5, -12], [.3, -3]]); Object.assign(g.ball, {x: 0, y: 2.5, z: -3, vx: 0, vy: -.5, vz: 0});
+    const ev = []; for (let i = 0; i < 240 && !g.ball.owner; i++) { const chase = {}; for (const id of [ids[0], ids[2]]) { const p = g.byId(id), dx = g.ball.x - p.x, dz = g.ball.z - p.z, l = Math.hypot(dx, dz) || 1; chase[id] = {mx: dx / l, mz: dz / l}; } hold(g, ids, chase); g.step(); ev.push(...g.events.splice(0)); if (g.state.phase !== 'live') break; }
+    if (ev.some(e => e.e === 'scrum')) scrums++; if (g.ball.owner) won++;
+    assert.ok(ev.filter(e => e.e === 'scrum').length <= 2, 'never more than two scrums for one ball');
+  }
+  assert.ok(scrums >= 8, `${scrums} of 12 even fights were scrums`); assert.ok(won >= 6, `${won} of 12 ended in somebody's hands`);
+});
+test('rebounds: a sealed box-out holds his man off, and only round him does he get there', () => {
+  const push = box => { const {g, ids} = glassScene(3, [[-6, -12], [-5, -12], [0, -2.6], [0, -3.3]]); const d = g.byId(ids[2]), a = g.byId(ids[3]); a.team = 0; d.team = 1;
+    for (let i = 0; i < 70; i++) { Object.assign(g.ball, {x: 0, y: 5, z: -1.6, vx: 0, vy: 0, vz: 0}); g.input(a.id, {mz: 1, turbo: true}); g.input(d.id, {guard: box}); for (const id of ids.slice(0, 2)) g.input(id, {}); g.step(); }
+    return {gain: a.z + 3.3, ahead: a.z > d.z, sealed: g.events.some(e => e.e === 'boxout')}; };
+  const boxed = push(true), loose = push(false);
+  assert.ok(!boxed.ahead, 'he never got in front'); assert.ok(boxed.sealed, 'the seal was felt'); assert.ok(boxed.gain < .45, `moved ${boxed.gain.toFixed(2)} m against the box`);
+  assert.ok(boxed.gain < loose.gain, `boxed ${boxed.gain.toFixed(2)} m, not boxed ${loose.gain.toFixed(2)} m`);
+});
+test('rebounds: one hand at the ring and the shot button held puts it back up; a tip-in counts one', () => {
+  let tips = 0, made = 0;
+  for (let seed = 1; seed <= 16; seed++) {
+    const {g, ids} = glassScene(seed, [[.1, -1.9, .62, 0], [-5, -12], [3, -6]]); Object.assign(g.ball, {x: .05, y: 3.05, z: -2.05, vx: 0, vy: -.2, vz: 0});
+    const ev = []; for (let i = 0; i < 160; i++) { hold(g, ids, {me: {shoot: true}}); g.step(); ev.push(...g.events.splice(0)); if (g.state.phase !== 'live') break; }
+    const t = ev.find(e => e.e === 'tipin'); if (t) tips++; const s = ev.find(e => e.e === 'score'); if (t && s) { made++; assert.equal(s.pts, 1); assert.equal(s.kind, 'tip'); }
+    assert.ok(!ev.some(e => e.e === 'grab' && e.id === 'me' && e.hands === 1), 'holding the button, he does not catch it one-handed');
+  }
+  assert.ok(tips >= 12, `${tips} of 16 were tipped`); assert.ok(made >= 3 && made < tips, `${made} of ${tips} tips dropped`);
+});
+test('rebounds: bots fight for the glass like basketball, legends box out more than rookies', () => {
+  const rate = (levels, n) => { let off = 0, all = 0, box = [0, 0];
+    for (let i = 0; i < n; i++) play(bots(3, 900 + i * 11, levels), 900, (g, ev) => { for (const e of ev) { if (e.e === 'rebound') { all++; if (e.off) off++; } if (e.e === 'boxout') box[g.byId(e.id).team]++; } });
+    return {off: off / all, box}; };
+  const even = rate(['regular', 'regular'], 8); assert.ok(even.off > .15 && even.off < .38, `offensive rebounds ${(even.off * 100).toFixed(0)}%`);
+  const mixed = rate(['legend', 'rookie'], 8); assert.ok(mixed.box[0] > mixed.box[1], `legend box-outs ${mixed.box[0]}, rookie ${mixed.box[1]}`);
+});

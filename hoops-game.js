@@ -114,6 +114,7 @@ window.createHoopsGame=function createHoopsGame(host,C,court){
   const onBall=(w,from,fingers,weight,pole)=>{from.normalize();fingers.addScaledVector(from,-fingers.dot(from)).normalize();w.p.copy(BP).addScaledVector(from,BALL+.022).addScaledVector(fingers,-.085);set(w,weight,0,from.clone().negate(),fingers,pole);};
   const jumping=y>.05,air=a&&SHOOT.has(a.k);
   if(down){}
+  else if(v.reb&&clock<v.reb.end&&(!a||a.k==='hop'||a.k==='catch'))boardHands(v,p,{at,set,dir,onBall,wantL,wantR,own});
   else if(reel>.02){for(const [w,s] of [[wantR,-1],[wantL,1]]){const c=Math.sin(a.t*15+(s>0?1.9:0));at(w,s*(.62+.06*c),.16+.2*c,1.3+.2*c*s);set(w,reel,0,dir(.3,0,-1),dir(.4,s*.7,.3),dir(-.5,s*.7,-.4));w.snap=20;}}
   else if(held_){
    // Both hands on it, elbows out: low at the hip while the dribble is alive, up at the chest once it is spent.
@@ -224,6 +225,24 @@ window.createHoopsGame=function createHoopsGame(host,C,court){
  // After a basket: what the arms have to say about it. `to` is the one it is said to.
  const SHOW=['flex','wings','pound','roof'];
  function celebrate(id,k,d=1.7,to=null,wait=0){const v=views.get(id);if(v)v.party={k,from:clock+wait,end:clock+wait+d,to};}
+ // Rebounds. A two-hand board is snatched high and pulled down to the chin, elbows out; one hand flicks it on; in a
+ // scrum both arms are up and wrestling for it. Set by happen() from the sim's grab, tip, tipin and scrum.
+ function boardHands(v,p,{at,set,dir,onBall,wantL,wantR,own}){const r=v.reb,t=clock-r.t0,d=r.end-r.t0,two=[[wantR,-1],[wantL,1]];
+  if((r.k==='two'||r.k==='one')&&own){const q=smooth(0,d*.8,t),lift=Math.max(0,r.y-BP.y)*(1-q);BP.y+=lift;ballAt.y+=lift;
+   if(r.k==='one'&&t<d*.35){const w=r.side>0?wantL:wantR,o=r.side>0?wantR:wantL,s=r.side;onBall(w,dir(-.1,0,1),dir(.6,-s*.2,.1),1,dir(-.3,s,-.3));w.hz=60;at(o,-s*.3,.3,1.85);set(o,.9,0,dir(1,0,0),dir(.2,s*.2,1),dir(0,-s,-.4));return;}
+   for(const [w,s] of two){onBall(w,dir(-.25,-s*.95,.15),dir(.25,0,1),1,dir(-.3,-s,-.25+.4*q));w.hz=60;w.snap=30;}return;}
+  if(r.k==='tip'){const s=r.side,w=s>0?wantL:wantR,o=s>0?wantR:wantL,f=smooth(0,.12,t);at(w,s*.12,.3+.18*f,2.05+.12*f);set(w,1,0,dir(1,0,-.3+.6*f),dir(.3,0,1),dir(0,s,-.4));w.snap=40;w.hz=70;at(o,-s*.34,.2,1.55);set(o,.8,0,dir(.8,-s*.3,0),dir(.2,-s*.5,.8),dir(-.3,-s,-.5));return;}
+  if(r.k==='scrum'){for(const [w,s] of two){const j=Math.sin(t*21+s*1.7),k=Math.sin(t*15+s);at(w,s*(.18+.07*j),.36+.06*k,1.92+.14*k*(1-t/d));set(w,1,0,dir(1,0,0),dir(.2,s*.25,1),dir(0,s,-.4));w.snap=28;w.hz=55;}return;}
+ }
+ // The sound of the glass being fought for, built from the court's own hits: a pop of two hands, a slap of one, a scrum.
+ function boardSound(k,x,z){
+  if(k==='two'){snd.catch(x,z);snd.slap(x,z);setTimeout(()=>snd.squeak(x,z),90);}
+  else if(k==='one'){snd.slap(x,z);setTimeout(()=>snd.catch(x,z),120);}
+  else if(k==='tip')snd.slap(x,z);
+  else if(k==='scrum'){snd.slap(x,z);setTimeout(()=>snd.slap(x+.2,z),70);setTimeout(()=>snd.squeak(x,z),40);setTimeout(()=>snd.squeak(x-.3,z),160);snd.bounce(x,z,1.4);}
+  else if(k==='box'){snd.bounce(x,z,1.1);snd.squeak(x,z);}
+ }
+ const rebAt=(id,k,d,side)=>{const v=views.get(id),p=sess.byId(id);if(!v||!p)return;v.reb={k,t0:clock,end:clock+d,y:sess.ball.y,side:side??((sess.ball.x-p.x)*Math.cos(p.yaw)-(sess.ball.z-p.z)*Math.sin(p.yaw)>0?1:-1)};};
  function party(v,p,{at,set,dir,wantL,wantR,main,off,ms,x,z}){
   const q=v.party,t=clock-q.from;if(t<0)return;const g=smooth(0,.14,t)*(1-smooth(q.end-q.from-.25,q.end-q.from,t)),two=[[wantR,-1],[wantL,1]];
   if(q.k==='point'||q.k==='five'){const o=views.get(q.to)?.model?.root.position;if(!o)return;const dx=o.x-x,dz=o.z-z,d=hyp(dx,dz)||1,T1=new T.Vector3(dx/d,0,dz/d),side=T1.dot(L)>0?1:-1,w=side>0?wantL:wantR;
@@ -311,7 +330,7 @@ window.createHoopsGame=function createHoopsGame(host,C,court){
    case 'bump':{let d=null,bd=1.3;for(const q of sess.players)if(q.team!==p.team){const l=hyp(q.x-p.x,q.z-p.z);if(l<bd){bd=l;d=q;}}const w=d&&views.get(d.id);if(w?.model&&e.v>2.8&&d.y<.05&&!d.act)body.bump(w,d,new T.Vector3(d.x-p.x,0,d.z-p.z).normalize(),Math.min(1.5,e.v*.26));}if(mine){shake=Math.max(shake,.25);buzz(.5,.3,90);}break;
    case 'hit':{const q=sess.byId(e.by),w=views.get(e.id);if(p&&q&&w?.model&&p.y<.05&&!p.act&&e.v>2)body.bump(w,p,new T.Vector3(p.x-q.x,0,p.z-q.z).normalize(),Math.min(1.4,e.v*.3));if(mine||e.by===meId){buzz(mine?.55:.3,mine?.25:.1,mine?110:60);if(mine)shake=Math.max(shake,Math.min(.3,e.v*.06));}if(e.v>2.6)snd.squeak(p?.x??0,p?.z??0);break;}
    case 'thud':snd.bounce(bx,bz,Math.min(4,e.v));break;
-   case 'tip':snd.slap(bx,bz);if(mine)say('TIPPED','');else if(e.from===meId)say('TIPPED AWAY','Pass round the hands, not through them');break;
+   case 'tip':if(e.board){rebAt(e.id,'tip',.4);boardSound('tip',bx,bz);if(mine)small(e.to?'TAPPED TO A MATE':'TAPPED OUT');break;}snd.slap(bx,bz);if(mine)say('TIPPED','');else if(e.from===meId)say('TIPPED AWAY','Pass round the hands, not through them');break;
    case 'move':if(mine&&e.combo>1)combo(e.combo,e.k);if(mine)buzz(0,.25,30);break;
    case 'clear-first':if(mine)say('TAKE IT BACK','Past the arc before you shoot');break;
    case 'shot':if(mine){verdict(e);buzz(e.tag==='sweet'?.2:.1,e.tag==='sweet'?.9:.2,e.tag==='sweet'?130:50);if(e.tag==='sweet'){trail=1.4;snd.sweet();bump('sweetSpot');}}else if(e.tag==='sweet')trail=1;break;
@@ -319,6 +338,11 @@ window.createHoopsGame=function createHoopsGame(host,C,court){
    case 'steal':snd.slap(bx,bz);if(mine){bump('firstBite');say('STOLEN','');buzz(.6,.6,120);}else if(play&&e.from===meId)buzz(.9,.3,160),say('STRIPPED','Protect it: cross over or pass');break;
    case 'stuffed':snd.rim(HOOP.x,HOOP.z,9);court.clang(9);shake=Math.max(shake,.5);crowd('crowd-gasp',.5);if(mine)say('REJECTED BY THE RIM','Too many hands there');break;
    case 'block':snd.slap(bx,bz);shake=Math.max(shake,.4);crowd('crowd-gasp',.5);cheer('big');if(mine){bump('shadeTree');say('GET THAT OUT','');}else if(play&&e.from===meId)say('BLOCKED','Fake first, or find space');break;
+   case 'grab':{const k=e.hands===2?'two':'one';rebAt(e.id,k,e.hands===2?.5:.55);boardSound(k,bx,bz);if(e.scrum)crowd('crowd-gasp',.35);if(mine){buzz(.35,.5,90);small(e.hands===2?(e.scrum?'WON THE SCRUM':'TWO HANDS'):'ONE-HANDED');}break;}
+   case 'scrum':{for(const id of [e.id,e.with])rebAt(id,'scrum',.45);boardSound('scrum',bx,bz);shake=Math.max(shake,e.id===meId||e.with===meId?.3:.1);const q=sess.byId(e.with),wa=views.get(e.id),wb=views.get(e.with);if(p&&q){if(wa?.model&&p.y<.05)body.bump(wa,p,new T.Vector3(p.x-q.x,0,p.z-q.z).normalize(),.6);if(wb?.model&&q.y<.05)body.bump(wb,q,new T.Vector3(q.x-p.x,0,q.z-p.z).normalize(),.6);}
+    if(play)small('LOOSE BALL');if(mine||e.with===meId)buzz(.5,.4,120);break;}
+   case 'tipin':rebAt(e.id,'tip',.4);boardSound('tip',bx,bz);if(mine){small('TIP IT IN');buzz(.2,.4,60);}break;
+   case 'boxout':{const q=sess.byId(e.on),w=views.get(e.on);if(e.id===meId||e.on===meId)boardSound('box',p?.x??bx,p?.z??bz);if(q&&p&&w?.model&&q.y<.05)body.bump(w,q,new T.Vector3(q.x-p.x,0,q.z-p.z).normalize(),.5);if(mine)small('SEALED');else if(e.on===meId&&play)say('BOXED OUT','Go round him, or get there first');break;}
    case 'rebound':if(mine){bump('fruitPicker');if(e.off)say('SECOND CHANCE','');}break;
    case 'turn':if(play&&!e.cleared&&sess.byId(sess.state.handler)?.id===meId)say('TAKE IT BACK','Past the arc');break;
    case 'pass':if(mine&&PASSES[e.k]&&play)small(PASSES[e.k]);if(e.k==='lob'){snd.squeak(p.x,p.z);if(play)crowd('crowd-gasp',.3);if(play&&e.to===meId)say('GO GET IT','');}break;
