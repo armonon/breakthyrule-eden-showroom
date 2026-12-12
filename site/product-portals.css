@@ -80,3 +80,11 @@ body[data-page="home"] #product-portals #portal-motion-toggle{font-size:0!import
 @media(max-width:600px){
  #product-portals .portal-visual{height:clamp(72px,20vw,100px);margin-top:0}
 }
+/* Product pages: the Garment Lab card alone, with a few words and a button beside it. */
+.product-portal-single .portal-grid{grid-template-columns:minmax(0,300px) minmax(0,1fr);align-items:center;gap:28px;max-width:860px}
+.product-portal-single .portal-pitch h2{margin:0 0 10px;font:clamp(30px,3.4vw,46px)/1 var(--blackletter,Georgia,serif);font-weight:400}
+.product-portal-single .portal-pitch .kicker{margin:0 0 6px;font-size:11px}
+.product-portal-single .portal-pitch p{max-width:46ch;color:var(--ink,#302418);opacity:.82}
+.product-portal-single .portal-pitch h2{color:var(--ink,#302418)}
+.product-portal-single .portal-pitch .solid{display:inline-block;margin-top:8px}
+@media(max-width:640px){.product-portal-single{padding-inline:18px}.product-portal-single .portal-grid{grid-template-columns:1fr;gap:6px}.product-portal-single .portal-card{max-width:300px;margin:0 auto}}
