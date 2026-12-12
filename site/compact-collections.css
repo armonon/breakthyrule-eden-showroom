@@ -106,3 +106,12 @@ html body[data-page="home"] .metal-pair:has([data-collection-expanded="true"]) {
   html body[data-page="home"] .metal-pair > .section { flex:0 0 84%; scroll-snap-align:start; }
   html body[data-page="home"] .metal-pair:has([data-collection-expanded="true"]) > .section { flex-basis:100%; }
 }
+
+/* Shelf headings (Chains, Belts, Garments…) in the same italic serif as "See every photo", not blackletter. */
+html body[data-page="home"] .collection-compact-row .section-head h2 { font-family:'Cormorant Garamond',Georgia,serif!important; font-style:italic!important; font-weight:400!important; letter-spacing:0!important; text-transform:none!important; font-size:clamp(32px,4.4vw,58px)!important; line-height:1!important; }
+@media (max-width:700px){
+  html body[data-page="home"] .collection-compact-row .section-head h2 { font-size:32px!important; }
+  /* Chains and belts on a phone: one tile each, no "All 20" overview. */
+  html body[data-page="home"] .metal-pair .collection-compact-row:not([data-collection-expanded="true"]) .collection-compact-preview { grid-template-columns:minmax(0,1fr)!important; }
+  html body[data-page="home"] .metal-pair .collection-compact-row:not([data-collection-expanded="true"]) .collection-compact-overview { display:none!important; }
+}
