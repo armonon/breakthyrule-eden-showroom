@@ -47,7 +47,7 @@ function generated({ sequence = 1, random = Math.random, garment = ['tee', 'tee'
   const piece = draw(garment, seed, legacy), priceCents = priceItem(piece.item).totalCents;
   return {
     id: 'lab-random-' + sequence + '-' + piece.raw.seed, origin: 'generated', category: 'generated', renderKind: 'generated',
-    name: 'Random ' + OFFERINGS.canvas[garment].name, description: 'A fresh draw from the Garment Lab. Artwork and color keep changing as this piece turns.',
+    name: 'Random ' + OFFERINGS.canvas[garment].name, description: 'Random artwork and color from the Garment Lab.',
     priceCents, priceText: money(priceCents), currency: 'USD', href: standalone ? labLink(piece) : randomProductLink(piece), ctaText: standalone ? 'Choose size + customize' : 'View random piece',
     model: BLANKS[garment], rainbow: true, garment, piece,
     colorway: { kind: 'random', name: 'Rainbow / constantly changing' },
@@ -106,11 +106,11 @@ function labels(item, manual) {
   $('discovery-description').textContent = item.description;
   $('discovery-price').textContent = item.priceText;
   $('discovery-price-note').textContent = item.priceRangeCents ? 'USD · Random to Cut & Sew' : Number.isFinite(item.priceCents) ? 'USD' : 'Explore available options';
-  $('discovery-variation').textContent = item.rainbow ? '↻ Color-shifting fabric + graphics' : item.mystery ? item.mystery.countLabel + ' / a surprise inside' : item.colorway?.name || 'Original artwork';
+  $('discovery-variation').textContent = item.rainbow ? '' : item.mystery ? item.mystery.countLabel : item.colorway?.name || '';
   $('discovery-link').href = item.href;
   $('discovery-link').replaceChildren(document.createTextNode(item.ctaText || 'View piece'), Object.assign(document.createElement('span'), { textContent: '↗' }));
   $('discovery-link').lastElementChild.setAttribute('aria-hidden', 'true');
-  $('discovery-footnote').textContent = item.mystery?.offerOnly ? 'Illustrative preview. Mystery contents and colors are selected by the house.' : item.origin === 'generated' ? 'Featured artwork + house-selected color. Rainbow animation represents the possibilities.' : item.priceRangeCents ? 'Choose your base, size and artwork on the product page.' : item.priceCents == null ? 'Design preview. Visit the piece for customization and availability.' : 'Original design. Open the piece for details and available sizes.';
+  $('discovery-footnote').textContent = item.mystery?.offerOnly ? 'Preview image. Contents and colors are chosen by us.' : item.origin === 'generated' ? 'Preview only. Your piece comes in one color, chosen by us.' : item.priceRangeCents ? 'Choose your base, size and artwork on the product page.' : item.priceCents == null ? 'Design preview. Visit the piece for customization and availability.' : 'Original design. Open the piece for details and available sizes.';
   mount.setAttribute('aria-label', item.name + ', ' + item.priceText + '. Rotating 3D preview. Drag or use the arrow keys to turn.');
   $('discovery-fallback').hidden = true;
   if (manual) $('discovery-status').textContent = item.name + ', ' + item.priceText;
