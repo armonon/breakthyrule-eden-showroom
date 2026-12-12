@@ -52,10 +52,10 @@ async function mount(){
   const inkTop=(size-ascent-descent)/2+ascent-metrics.actualBoundingBoxAscent*ratio;
   hero.style.setProperty('--btr-ink-height',inkHeight.toFixed(2)+'px');
   hero.style.setProperty('--btr-ink-offset',inkTop.toFixed(2)+'px');
-  // Lift the wordmark into the film (people-hero.css): its earlier lift plus 2 inches (192px; it was 5, then lowered 3) on a computer screen,
-  // plus 16% of the film on a phone, never closer than 60px to the menu. The hero crowd stands on it.
+  // Lift the wordmark into the film (people-hero.css): its earlier lift plus 1 inch (96px) on a computer screen,
+  // plus 8% of the film on a phone, never closer than 60px to the menu. The hero crowd stands on it.
   const film=scene.clientHeight||0,base=Math.min(100,Math.max(48,hero.clientWidth*.07));
-  const lift=Math.max(0,Math.min(base+(hero.clientWidth<700?film*.16:192),film-60));
+  const lift=Math.max(0,Math.min(base+(hero.clientWidth<700?film*.08:96),film-60));
   hero.style.setProperty('--btr-wordmark-lift',lift.toFixed(0)+'px');
   hero.style.setProperty('--btr-ink-band',Math.max(0,inkHeight*.98+24-lift).toFixed(0)+'px');
 
