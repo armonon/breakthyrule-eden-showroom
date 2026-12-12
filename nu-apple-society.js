@@ -91,7 +91,7 @@
    return -1;}
   function los(a,b){let ax=a%w,az=a/w|0;const bx=b%w,bz=b/w|0,dx=Math.abs(bx-ax),dz=Math.abs(bz-az),sx=ax<bx?1:-1,sz=az<bz?1:-1;let e=dx-dz;
    const road=cells[a]===2&&cells[b]===2;
-   for(;;){const i=ax+az*w;if(!open(i)||(!road&&cells[i]===2))return false;if(ax===bx&&az===bz)return true;const e2=2*e;if(e2>-dz){e-=dz;ax+=sx;}if(e2<dx){e+=dx;az+=sz;}}}
+   for(;;){const i=ax+az*w;if(!open(i)||(!road&&cells[i]===2))return false;if(ax===bx&&az===bz)return true;const e2=2*e,mx=e2>-dz,mz=e2<dx;if(mx&&mz&&(!open(ax+sx+az*w)||!open(ax+(az+sz)*w)))return false;/* no cutting a blocked corner */if(mx){e-=dz;ax+=sx;}if(mz){e+=dx;az+=sz;}}}
   function path(a,b,limit=14000){
    if(a<0||b<0)return null;if(a===b)return [[cx(b),cz(b)]];
    gen++;heap.length=0;hf.length=0;const bx=b%w,bz=b/w|0;
@@ -241,7 +241,7 @@
    {id:'sermon',block:free,score:b=>{const r=R(b),s=shows().find(s=>s.kind==='sermon');return r.life==='follower'&&s?1.3:-Infinity;},
     start:b=>{const r=R(b);r.act=A.sermon;const k=r.id%9;return goTo(r,spotOf(PULPIT.x+6.5+(k%3)*1.2,PULPIT.z-1.6+Math.floor(k/3)*1.4));},
     step:(b,ctx,dt)=>{const r=R(b);if(!arrive(r,dt))return;r.pose=P.cheer;face(r,PULPIT.x,PULPIT.z);b.satisfy('spirit',dt*ctx.hoursPerSecond*30);if(!shows().some(s=>s.kind==='sermon'))return 'done';}},
-   {id:'watch',block:free,score:b=>{const r=R(b);const s=shows().find(s=>s.kind!=='sermon'&&dist(s.x,s.z,r.x,r.z)<20&&s.by!==r.id&&(s.crowd||0)<8);return s&&!r.inside?-.6+(has(r,'curious')?.5:0)+(has(r,'merry')?.3:0)+(s.kind==='bless'&&r.faith>40?.8:0):-Infinity;},
+   {id:'watch',block:free,score:b=>{const r=R(b);const s=shows().find(s=>s.kind!=='sermon'&&dist(s.x,s.z,r.x,r.z)<20&&s.by!==r.id&&(s.crowd||0)<8);return s&&!r.inside?-.3+(has(r,'curious')?.5:0)+(has(r,'merry')?.3:0)+(s.kind==='bless'&&r.faith>40?.8:0):-Infinity;},
     start:b=>{const r=R(b);const s=shows().find(s=>s.kind!=='sermon'&&dist(s.x,s.z,r.x,r.z)<20&&(s.crowd||0)<8);if(!s)return false;s.crowd=(s.crowd||0)+1;r.show=s;r.act=A.watch;const a=rnd()*6.283;return goTo(r,spotOf(s.x+Math.cos(a)*2.6,s.z+Math.sin(a)*2.6));},
     step:(b,ctx,dt)=>{const r=R(b),s=r.show;if(!arrive(r,dt))return;face(r,s.x,s.z);r.pose=s.kind==='bless'?P.pray:P.clap;b.satisfy('social',dt*ctx.hoursPerSecond*20);if(!S.shows.includes(s))return 'done';
      if(s.kind==='trick'&&r.judged!==s.trick){r.watchT=(r.watchT||0)+dt;if(r.watchT>12){r.watchT=0;r.judged=s.trick;judgeTrick(r,byId.get(s.by),s);}}

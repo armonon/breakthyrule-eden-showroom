@@ -75,7 +75,7 @@ ok('the city remembers what a player does, block by block',()=>{const c=make({se
  // they tell their friends
  const friend=S.residents.find(r=>!(r.op.p1)&&r!==w);c.debug.talk(w,friend);c.debug.talk(w,friend);assert.ok(friend.op.p1<0,'news travels');
  // a victim of kindness remembers it too, and the block warms
- const poor=S.residents.find(r=>r.life==='homeless');poor.inside=false;const k=c.report({pid:'p2',name:'Wren',kind:'kindness',x:poor.x,z:poor.z,victim:poor.id});assert.ok(k.ok);assert.ok(poor.op.p2>30);assert.ok(poor.mem.some(m=>/five dollars/.test(m.text)));
+ const poor=S.residents.find(r=>r.life==='homeless')||S.residents.find(r=>r.money<30&&r!==w)||S.residents[1];/* all of them may have been taken in by now */poor.inside=false;const k=c.report({pid:'p2',name:'Wren',kind:'kindness',x:poor.x,z:poor.z,victim:poor.id});assert.ok(k.ok);assert.ok(poor.op.p2>30);assert.ok(poor.mem.some(m=>/five dollars/.test(m.text)));
  const hurtOne=S.residents.find(r=>!r.inside&&r.job!=='cop');c.report({pid:'p1',name:'Rook',kind:'hurt',x:hurtOne.x,z:hurtOne.z,victim:hurtOne.id});assert.ok(hurtOne.hosp>0,'to the clinic');
  run(c,H*20);assert.ok(!hurtOne.hosp,'back from the clinic');assert.ok(hurtOne.op.p1<=-60,'and does not forget');
  assert.equal(c.report({pid:'p3',kind:'nonsense',x:0,z:-40}).ok,false);});

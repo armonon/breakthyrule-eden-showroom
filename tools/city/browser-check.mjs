@@ -1,7 +1,8 @@
 // Nu Apple's residents in a real browser, against a running eden-server (which lives the city):
 //   node tools/city/browser-check.mjs http://127.0.0.1:8889 <folder for pictures> [--mobile]
 // The named people stand in for the random crowd near and far, one tap shows who someone is, the same people stand in the
-// same places for every player (as the server sends them), the shop fronts and traffic follow the city's age, and the frame stays light.
+// same places for every player (as the server sends them), the shop fronts and traffic follow the city's age, what you do in the
+// street is seen and remembered against you block by block, and the frame stays light.
 import assert from 'node:assert/strict';import fs from 'node:fs';
 import {openPage,sleep} from '../agent/headless-chrome.mjs';
 const [base,out]=process.argv.slice(2),mobile=process.argv.includes('--mobile'),tag=mobile?'phone-':'desktop-',S='breakThyRuleShowroom';fs.mkdirSync(out,{recursive:true});
@@ -58,6 +59,17 @@ try{
   if(st.finds.includes('tram')){for(let i=0;i<90&&!types.includes('tram');i++){await sleep(1000);types=await ty();}console.log('traffic:',types.join(','));assert.ok(types.includes('tram'),'trams run once the tram is found');
    const tr=await ev(`(()=>{const c=${S}.garden().city.debug.cars.find(c=>c.type==='tram');return c&&{x:c.x,z:c.z,yaw:c.yaw}})()`);if(tr){await ev(`${S}.teleport(${tr.x+2.5},${tr.z+16},Math.PI)`);await sleep(900);if(await ev(`${S}.worlds().world()==='beyond'`))await p.shot(out+'/'+tag+'5-tram.jpg');else{console.log('(the tram picture spot was outside the district)');nudge=()=>ev(`${S}.worlds().world()==='beyond'||${S}.teleport(11.7,-29)`).catch(()=>{});await ev(`${S}.teleport(11.7,-29)`);await wait(`${S}.worlds().world()==='beyond'&&!${S}.worlds().loading()`,'back in the district');nudge=null;}}}
   else console.log('traffic:',types.join(','),'(no tram yet in this age)');}
+ // stage 4: what you do is seen, told and remembered against you, block by block
+ {await ev(`${S}.teleport(-60,-38,Math.PI)`);await sleep(2500);const pos=await ev('nuAppleResidents.camera()');const near=await ev(`nuAppleResidents.nearest(${pos.x},${pos.z},40,3)`);
+  console.log('witnesses near:',JSON.stringify(near?.map?.(r=>r.id??r)));
+  const kind=await ev(`nuAppleResidents.report('kindness',{x:${pos.x},z:${pos.z},victim:${JSON.stringify((near||[])[0]?.id??(near||[])[0]??null)}})`);console.log('kindness:',JSON.stringify(kind));
+  let jack=null;for(let k=0;k<4&&!(jack?.wanted>=1);k++){jack=await ev(`nuAppleResidents.report('carjack',{x:${pos.x},z:${pos.z}})`);console.log('carjack:',JSON.stringify(jack));}/* who calls the cops is up to the witnesses: again until somebody does */assert.ok(jack&&jack.ok!==false,'the server heard the carjacking');
+  await wait('(nuAppleResidents.you()?.wanted||0)>=1','the cops are called on you',60).catch(async e=>{console.log('debug:',JSON.stringify(await ev('nuAppleResidents.inspect()')));throw e;});
+  const toast=await ev(`document.getElementById('nu-toast')?.innerText||''`);const you=await ev('nuAppleResidents.you()');
+  console.log('toast:',JSON.stringify(toast),'| wanted',you.wanted,'| blocks',JSON.stringify(you.blocks),'| people with a view',Object.keys(you.people||{}).length);
+  assert.ok(Object.keys(you.people||{}).length>0,'witnesses remember you');assert.ok(Object.values(you.blocks||{}).some(v=>v<0),'a block thinks worse of you');
+  const wit=Object.entries(you.people).sort((a,b)=>a[1]-b[1])[0][0];await ev(`nuAppleResidents.show(${wit})`);await sleep(600);const t=await ev(`document.getElementById('nu-card').innerText`);console.log('a witness:',JSON.stringify(t.slice(0,300)));
+  assert.ok(/of you|trust you|hates you|likes you/.test(t),'the card says what they think of you');await p.shot(out+'/'+tag+'6-witness.jpg');}
  // frame time with the city on
  await ev(`${S}.garden().city&&0`);await sleep(1000);
  const f=await ev(`new Promise(r=>{const t=[];let l=performance.now();(function k(){const n=performance.now();t.push(n-l);l=n;if(t.length<120)requestAnimationFrame(k);else{t.sort((a,b)=>a-b);r({median:+t[60].toFixed(1),p95:+t[114].toFixed(1)});}})();})`);console.log('frame ms',JSON.stringify(f));
