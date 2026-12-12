@@ -26,6 +26,7 @@ import {createOpenWorldForts} from './open-world-fort.mjs';
 import {createValleyMind} from './valley-mind.mjs';
 import {createValleyRaids} from './valley-raids.mjs';
 import {createValleyWorld} from './valley-world.mjs';
+import {createNuAppleWorld} from './nu-apple-world.mjs';
 import {normalizeCharacter} from './character.mjs';
 import {createHandler as createLabHandler, labFromEnv} from './lab/api.mjs';
 
@@ -443,6 +444,8 @@ const valleyMind = createValleyMind();
 const valleyRaids = createValleyRaids({dir:path.join(DATA,'valley')});
 // and the one shared valley everybody can watch, lived here (server/valley-world.mjs).
 const valleyWorld = createValleyWorld({dir:path.join(DATA,'valley')});
+// Nu Apple's residents: one city lived here for everybody in the open match (server/nu-apple-world.mjs).
+const nuAppleWorld = createNuAppleWorld({dir:path.join(DATA,'nu-apple')});
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://local');
@@ -473,6 +476,11 @@ const server = http.createServer(async (req, res) => {
       if(await valleyMind.handle(req,res,url,{readBody,send,ip:clientIp(req)})) return;
       if(await valleyRaids.handle(req,res,url,{readBody,send,ip:clientIp(req)})) return;
       if(await valleyWorld.handle(req,res,url,{send,ip:clientIp(req)})) return;
+      throw new HttpError(404,'Not found.');
+    }
+    if(url.pathname.startsWith('/api/nu-apple/')) {
+      if(req.method!=='GET' && !sameOrigin(req)) throw new HttpError(403,'Cross-site request refused.');
+      if(await nuAppleWorld.handle(req,res,url,{readBody,send,ip:clientIp(req)})) return;
       throw new HttpError(404,'Not found.');
     }
     if(url.pathname.startsWith('/api/open-world/')) {
@@ -540,6 +548,7 @@ let stopping=false;
 function shutdown(){if(stopping)return;stopping=true;
   valleyRaids.close();
   valleyWorld.close();
+  nuAppleWorld.close();
   try{openForts.close();}catch(error){console.error('Open world forts did not close cleanly:',error.message);}
   try{expedition.close();if(saveTimer){clearTimeout(saveTimer);const temporary=STORE_FILE+'.tmp';fs.writeFileSync(temporary,JSON.stringify(store,null,1));fs.renameSync(temporary,STORE_FILE);}}
   catch(error){console.error('Shutdown persistence failed:',error.message);process.exitCode=1;}
