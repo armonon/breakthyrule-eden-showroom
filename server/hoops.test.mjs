@@ -279,3 +279,46 @@ test('Shift on defence: you are on your man by yourself, on or off the ball, wit
   run(h, 60, () => { h.input('me', {turbo: true}); }); assert.ok(m2.lock > .9 && Math.hypot(m2.x - o.x, m2.z - o.z) < 1.2, 'on his man');
   assert.ok(Math.hypot(m2.x - q.x, m2.z - q.z) < Math.hypot(o.x - q.x, o.z - q.z), 'between him and the ball');
 });
+
+// ------------------------------------------------------------------ the ball magnet
+// A loose ball dropping beside `me` (who is off the ball), and the others laid down out of the way.
+function dropBeside(seed, dx, y = 3.3) {
+  const g = alone(seed, 0, -8), m = g.byId('me'); g.ball.owner = null; Object.assign(g.ball, {mode: 'loose', x: dx, y, z: -8, vx: 0, vy: 0, vz: 0, shot: null, pass: null}); m.hold = null; m.act = null; return {g, m};
+}
+test('magnet: a jump at a loose ball goes for it, up to about two metres, and the hands meet it', () => {
+  let got = 0;
+  for (let i = 0; i < 10; i++) {
+    const {g, m} = dropBeside(i + 1, 1.5); g.input('me', {shoot: true}); const ev = run(g, 2, () => {}); g.input('me', {shoot: false});
+    assert.ok(ev.some(e => e.e === 'lunge' && e.id === 'me'), 'the jump lunged'); run(g, 50, () => {}); if (g.ball.owner === 'me') got++;
+  }
+  assert.ok(got >= 9, `${got} of 10 caught 1.5 m away`);
+  // Far off, the lunge still goes, but never more than about two metres.
+  const {g, m} = dropBeside(3, 3.3, 3.6); g.input('me', {shoot: true}); g.step(); g.input('me', {shoot: false}); let most = 0; run(g, 60, () => { if (m.y > 0) most = Math.max(most, m.x); }); assert.ok(most > 1 && most < 2.3, `went ${most.toFixed(2)} m`);
+  // Nothing to go for: a jump stays where it is.
+  const q = dropBeside(4, 1.5); q.g.ball.mode = 'dead'; q.g.input('me', {shoot: true}); q.g.step(); q.g.input('me', {shoot: false}); run(q.g, 50, () => {}); assert.ok(Math.abs(q.m.x) < .05, 'stayed put');
+});
+test('magnet: people get more of it than bots, and air drift steers towards the ball', () => {
+  const M = S.MAGNET; for (const k of ['lunge', 'see', 'drift', 'reach', 'block', 'pull']) assert.ok(M[k].human > M[k].bot, k);
+  // Up in the air with no lunge left, the body still steers towards a ball that comes down beside it.
+  const {g, m} = dropBeside(5, .9, 3.6); Object.assign(m, {y: .3, vy: 2.5, magLeft: .8}); /* up from a jump that found nothing at take-off */ run(g, 20, () => {}); assert.ok(m.x > .15, `drifted ${m.x.toFixed(2)} m`);
+});
+test('magnet: on the floor a loose ball bends your run into it, but never pulls you off a run away from it', () => {
+  const time = pull => { const was = S.MAGNET.pull.human; S.MAGNET.pull.human = pull; const {g, m} = dropBeside(6, 1.6, .2); Object.assign(g.ball, {x: 1.6, z: -6.7}); let n = 0; for (; n < 120 && g.ball.owner !== 'me'; n++) { g.input('me', {mx: .5, mz: .2}); g.step(); } S.MAGNET.pull.human = was; return n; };
+  const on = time(S.MAGNET.pull.human), off = time(0); assert.ok(on < off, `${on} ticks with the pull, ${off} without`);
+  const {g, m} = dropBeside(7, 1.6, .2); run(g, 30, () => g.input('me', {mx: -1})); assert.ok(m.x < -.5, 'ran away freely');
+});
+test('magnet: a block jump drifts at the release but stops short of the shooter; it gives range, never a late jump', () => {
+  const tryAt = (gap, at, seed) => { const g = alone(seed, 0, -5.5), d = g.players.find(p => p.team === 1), m = g.byId('me'); m.form = 'level'; d.human = true; Object.assign(d, {x: 0, z: -5.5 + gap, yaw: Math.PI, act: null}); g.events.length = 0; g.input('me', {shoot: true});
+    const r = {lunge: false, block: false, body: false, closest: 9};
+    for (let k = 0; k < 160; k++) { g.input(d.id, {guard: true}); if (k === at) g.press(d.id, 'jump'); if (k === 34) g.input('me', {shoot: false}); g.step(); if (d.y > .05) r.closest = Math.min(r.closest, Math.hypot(d.x - m.x, d.z - m.z));
+      for (const e of g.events.splice(0)) { if (e.e === 'lunge' && e.kind === 'block') r.lunge = true; if (e.e === 'block') { r.block = true; if (e.body) r.body = true; } } }
+    return r; };
+  let lunged = 0, reached = 0, late = 0, far = 0, closest = 9, body = 0;
+  for (let i = 0; i < 20; i++) { const a = tryAt(1.05, 12, i + 1); if (a.lunge) lunged++; if (a.block) reached++; closest = Math.min(closest, a.closest); if (a.body) body++; if (tryAt(.75, 30, i + 1).block) late++; if (tryAt(1.7, 12, i + 1).block) far++; }
+  assert.ok(lunged >= 15, `${lunged} of 20 block jumps went at the release`); assert.ok(reached >= 10, `${reached} of 20 reached from 1.05 m`);
+  assert.equal(late, 0, 'a late jump is never saved'); assert.equal(far, 0, 'nobody blocks from 1.7 m'); assert.ok(closest > .45, `got within ${closest.toFixed(2)} m of the shooter`); assert.equal(body, 0, 'no body blocks from a lunge');
+});
+test('magnet: bot games still have a few blocks, not a wall of them', () => {
+  let blk = 0; const n = 6; for (let i = 0; i < n; i++) { const g = play(bots(2, 900 + i * 11)); for (const p of g.players) blk += p.stats.blk; }
+  assert.ok(blk / n >= 1 && blk / n <= 5.5, `${(blk / n).toFixed(1)} blocks a game`);
+});
