@@ -13,9 +13,10 @@
 //  - Villagers of Thy Valley carry crates, build them with a hammer, and sit on one to read a book aloud.
 //  - The Beyond Eden arena: a fighter with a pistol holds off zombies that rise from the ground and shamble in; three
 //    hits drop one, a zombie that reaches the fighter claws and shoves them.
-//  - Talk: everything anyone says comes from the Knowledge Tree board, its checked records in their own wording, with
-//    the book and page under each bubble (site/hero-crowd-knowledge.mjs). Two who meet tell one passage in turns, or
-//    one says an old book's claim and the other what is known now; readers read their book; runners shout a title.
+//  - Talk: everything anyone says comes from the Knowledge Tree board's sparks, as spoken lines checked word by word
+//    against them, with the book and page under each bubble (site/hero-crowd-knowledge.mjs, tools/hero-lines/). Two who
+//    meet have a real exchange (a question, the answer, a reaction), or one says an old book's claim and the other what
+//    is known now; readers read their book; runners shout. A bubble stays up at least as long as it takes to read.
 // Off with ?crowd=0, for reduced motion, Save-Data, no WebGL; it sleeps while the hero is off screen or the tab hidden.
 // Coming out soon: it starts as the page is read (not after every image), the first ones come in where they are seen
 // at once (drop in, climb up, run in from just off the edge), and while the splash (the codex cover) is up it only
@@ -26,7 +27,7 @@
 // .play('reader'|'builder'|'carrier'|'drop'|'climb'|'approach'|'dash'|'stroll'), .hold(true) to stop new arrivals.
 import { loadCharacterSystem, randomCharacter } from '/site/lab-character.mjs';
 import { NAMES, ROLES, VALLEY, ARENA, ZOMBIE } from '/site/hero-crowd-lore.mjs?v=2';
-import { loadKnowledge, conversation, aside, reading, shout } from '/site/hero-crowd-knowledge.mjs?v=1';
+import { loadKnowledge, conversation, aside, reading, shout } from '/site/hero-crowd-knowledge.mjs?v=2';
 
 const HERO = document.getElementById('wearer-hero');
 const params = new URLSearchParams(location.search);
@@ -247,9 +248,9 @@ async function start() {
     enter(a, 1, z, -a.height * .95); a.x = x; a.yaw = a.want = Math.PI;
     a.steps = [{ climb: true }, { face: 'camera' }, ...emoteSteps(), go(edge(side, z - .2), z - .2, 1.4)];
   }
-  // Two meet: walk in from both sides, stop face to face, tell one passage from the board in turns (the speaker talks
+  // Two meet: walk in from both sides, stop face to face, talk one spark through in turns (the speaker talks
   // with their hands, the listener nods now and then), then a closing gesture and on their way.
-  const sayTime = l => clamp(1.5 + l.text.length * .052, 2.6, 7.5);
+  const sayTime = l => clamp(1.5 + l.text.length * .052, 2.6, 10);
   function meet(a, b) {
     const lines = conversation(K); if (!lines) return stroll(a);
     const z = pick([-1.2, -.5, 0]), mid = rnd(-.35, .35) * reach(z), sync = { need: 2, n: 0 };
@@ -347,7 +348,7 @@ async function start() {
   // Speech bubbles: the board's words, with the book and page underneath.
   function speak(a, line, dur) {
     a.bubble.innerHTML = ''; const p = document.createElement('span'); p.textContent = line.text; const c = document.createElement('cite'); c.textContent = line.source;
-    a.bubble.append(p, c); a.bubble.classList.add('on'); a.saying = clock + dur;
+    a.bubble.append(p, c); delete a.bubble.dataset.side; a.bubble.classList.add('on'); a.saying = clock + dur;
   }
   function hush(a) { a.saying = 0; a.bubble.classList.remove('on'); }
   function placeBubbles() {
@@ -356,7 +357,12 @@ async function start() {
       if (!a.saying) continue;
       if (clock > a.saying || !onStage.has(a)) { hush(a); continue; }
       head.set(a.x, a.y + a.height + .16, a.z).project(camera);
-      a.bubble.style.transform = `translate(${Math.max(120, Math.min(w - 120, (head.x + 1) / 2 * w))}px,${Math.max(110, (1 - head.y) / 2 * h)}px) translate(-50%,-100%)`;
+      // iMessage style: someone on the left half gets a grey bubble with its tail at the bottom left, someone on the
+      // right a blue one with its tail at the bottom right; the side is fixed for the whole line. The tail sits over the head.
+      const px = (head.x + 1) / 2 * w, py = Math.max(110, (1 - head.y) / 2 * h), bw = a.bubble.offsetWidth;
+      if (!a.bubble.dataset.side) a.bubble.dataset.side = px > w / 2 ? 'me' : 'them';
+      const x = a.bubble.dataset.side === 'me' ? Math.max(8, Math.min(w - bw - 8, px - bw + 22)) : Math.max(8, Math.min(w - bw - 8, px - 22));
+      a.bubble.style.transform = `translate(${x}px,${py}px) translate(0,-100%)`;
     }
   }
   function face(a, target) { a.want = target === 'camera' ? 0 : typeof target === 'number' ? target : Math.atan2(target.x - a.x, target.z - a.z); }
@@ -428,7 +434,7 @@ async function start() {
       s.started = true;
       if (s.up) { m?.stop('death', .2); m?.stop('knockback', .2); }
       if (s.meet && !s.counted) { s.meet.n++; s.counted = true; }
-      if (s.say) { speak(a, s.say, s.sayFor || s.dur || 3); s.say = null; }
+      if (s.say) { speak(a, s.say, Math.max(s.sayFor || s.dur || 3, sayTime(s.say))); s.say = null; }
       if (s.down) a.down = true;
       if (s.hop) { s.from = [a.x, a.z]; s.dest = s.still ? [a.x, a.z] : s.land || [a.x + Math.sin(a.yaw) * 1.6, a.z + Math.cos(a.yaw) * 1.6]; m?.airborne?.(true); if (has(s.clip)) m?.play(s.clip, { fade: .08, loop: true, mask: 'full' }); }
       if (s.fall) { a.vy = 0; m?.airborne?.(true); if (has('kFall')) m?.play('kFall', { fade: .1, loop: true, mask: 'full' }); }

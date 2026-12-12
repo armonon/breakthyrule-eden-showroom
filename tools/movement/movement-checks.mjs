@@ -36,11 +36,14 @@ const list = {
   'A running jump aimed a little off a narrow roof across a gap is brought onto it': `const P=S.parkour(),D=S.garden().district;settle();
     // Two roofs high over the street: a wide one to run on and, 3.5 m across, a narrow one 2 m wide. The run is aimed so
     // that a straight jump would pass beside the narrow roof.
-    const T=24,A={minX:5,maxX:15,minZ:-47,maxZ:-37,top:T,bottom:T-.5},B={minX:18.5,maxX:28.5,minZ:-41,maxZ:-39,top:T,bottom:T-.5};D.surfaces.push(A,B);
+    const T=24,A={minX:5,maxX:15,minZ:-47,maxZ:-37,top:T,bottom:T-.5},B={minX:18.5,maxX:28.5,minZ:-40.4,maxZ:-38.4,top:T,bottom:T-.5};D.surfaces.push(A,B);
     try{const a=.25,sx=7,sz=-44.5;S.dropAt(sx,sz,0,sx+Math.cos(a)*10,sz+Math.sin(a)*10);S.sim(10,1/60,[]);const before=P.inspect().stats.assists||0;
      let r,up=false,first=null;for(let i=0;i<240&&first===null;i++){r=S.sim(1,1/60,['w','shift']);const busy=m().airborne||!!P.inspect().state;if(busy)up=true;else if(up)first=r.feet;}
      return {ok:first!==null&&Math.abs(first-T)<.1&&r.pos[0]>18.4,first,end:r.pos,assists:(P.inspect().stats.assists||0)-before};}
     finally{D.surfaces.splice(D.surfaces.indexOf(A),2);S.sim(1,1/60,[]);}`,
+  'With jump assist off in the settings, the same jump is left alone': `const P=S.parkour(),D=S.garden().district;settle();const T=24,A={minX:5,maxX:15,minZ:-47,maxZ:-37,top:T,bottom:T-.5},B={minX:18.5,maxX:28.5,minZ:-40.4,maxZ:-38.4,top:T,bottom:T-.5};D.surfaces.push(A,B);const was=window.edenSettings.get('jumpAssist');window.edenSettings.set('jumpAssist',false);
+    try{const a=.25,sx=7,sz=-44.5;S.dropAt(sx,sz,0,sx+Math.cos(a)*10,sz+Math.sin(a)*10);S.sim(10,1/60,[]);let r,up=false,first=null;for(let i=0;i<240&&first===null;i++){r=S.sim(1,1/60,['w','shift']);const busy=m().airborne||!!P.inspect().state;if(busy)up=true;else if(up)first=r.feet;}
+     return {ok:first!==null&&first<T-1,first};}finally{window.edenSettings.set('jumpAssist',was);D.surfaces.splice(D.surfaces.indexOf(A),2);S.sim(1,1/60,[]);}`,
   'Parkour down: C over the edge catches it, S climbs down, and you drop the last bit': `const P=S.parkour();settle();const was=P.inspect().stats,hard=was.hard,desc=was.descents||0;let e=null;for(const [x,z,w,d,h=99] of S.garden().district.walls){if(h<6||h>16||Math.max(w,d)<6)continue;for(const [nx,nz] of [[1,0],[-1,0],[0,1],[0,-1]]){const hw=nx?w/2:d/2;
       const ix=x+nx*(hw-2.5),iz=z+nz*(hw-2.5),ox=x+nx*(hw+1),oz=z+nz*(hw+1);if(Math.abs(P.floorAt(ix,iz,h+.3)-h)>.05||Math.abs(P.floorAt(x+nx*(hw-.3),z+nz*(hw-.3),h+.3)-h)>.05||P.floorAt(ox,oz,h+.3)>.6||P.floorAt(x+nx*(hw+.3),z+nz*(hw+.3),h+.3)>.6||ox<-74||ox>94||oz<-108||oz>-25)continue;
       let clear=true;for(let k=.5;k<=3;k+=.5)if(P.solid(x+nx*(hw+k),z+nz*(hw+k),.1,1.8,.3))clear=false;if(clear){e={ix,iz,nx,nz,h};break;}}if(e)break;}

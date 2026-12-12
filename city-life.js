@@ -25,6 +25,11 @@ window.createCityLife=function(T,parent,o={}){
  const root=new T.Group();root.name='City life (Nu Apple)';parent.add(root);
  const sfx=(key,pos,gain=.6)=>{try{return window.btrSfx?.(key,{pos,gain})||false;}catch{return false;}};
  const host=()=>window.cityLifeHost||{};
+ // The city's residents (nu-apple-residents.js): with a game server, the people on foot are named people the server
+ // lives for everybody; each walker here is one of them, drawn where the server says they are. Without one, random walkers.
+ const residents=()=>{const R=window.nuAppleResidents;return R&&R.ready()?R:null;};
+ const resReport=(kind,x,z,victim=null)=>{try{window.nuAppleResidents?.report?.(kind,{x,z,victim});}catch{}};
+ const seeded=(seed,fn)=>{if(seed==null)return fn();const was=Math.random;let s=seed>>>0||1;Math.random=()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296;};try{return fn();}finally{Math.random=was;}};// one resident, one look, on every screen
  let now=0,heat=0,lastScream=-9,phys=null,physTried=false;// phys: Rapier (city-physics.js); until it is ready (or with none) the arcade code below does it all
 
  function canvasTex(w,h,draw,srgb=true){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);if(srgb)t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t;}
@@ -139,8 +144,14 @@ window.createCityLife=function(T,parent,o={}){
   vette:{L:4.5,W:1.86,r:.35,wb:1.38,tw:.3,body:[[-2.25,.28],[2.2,.28],[2.32,.42],[2.28,.58],[.55,.78],[-1.6,.82],[-2.25,.8],[-2.3,.48]],cabin:[[.7,.76],[-.12,1.12],[-1,1.14],[-1.72,.83]],roof:[[-.13,1.1],[-.98,1.12],[-.99,1.17],[-.14,1.15]]},
   muscle:{L:4.8,W:1.9,r:.36,wb:1.5,tw:.28,body:[[-2.4,.3],[2.35,.3],[2.43,.46],[2.4,.76],[.9,.84],[-1.9,.88],[-2.4,.84],[-2.45,.5]],cabin:[[.9,.83],[.1,1.28],[-1,1.3],[-1.85,.88]],roof:[[.08,1.26],[-.98,1.28],[-1,1.34],[.06,1.32]]},
   van:{L:5,W:2,r:.36,wb:1.6,body:[[-2.5,.3],[2.45,.3],[2.52,.5],[2.48,1.02],[1.62,1.22],[1.02,2.04],[-2.45,2.1],[-2.52,1.9]],cabin:[[1.66,1.25],[1.08,2.02],[.98,2.02],[1.52,1.25]]},
+  // Nu Apple's ages (nu-apple-society.js): the low two-tone coupe once it is invented, and the electric tram
+  coupe:{L:4.7,W:1.88,r:.35,wb:1.45,tw:.3,body:[[-2.35,.27],[2.3,.27],[2.42,.4],[2.36,.62],[.8,.74],[-1.75,.78],[-2.35,.74],[-2.4,.45]],cabin:[[.78,.72],[.05,1.08],[-1.05,1.1],[-1.7,.78]],roof:[[.03,1.06],[-1.03,1.08],[-1.05,1.13],[.01,1.11]]},
+  tram:{L:9.2,W:2.3,r:.4,wb:3.1,body:[[-4.6,.35],[4.6,.35],[4.65,.55],[4.65,1.3],[-4.65,1.3],[-4.65,.55]],cabin:[[4.6,1.3],[4.5,2.35],[-4.5,2.35],[-4.6,1.3]],roof:[[4.55,2.3],[4.4,2.72],[-4.4,2.72],[-4.55,2.3]]},
  };
  TYPES.taxi=TYPES.sedan;TYPES.cop=TYPES.sedan;
+ // what the shared city has found so far (empty without the game server)
+ let ageT=-9,ageNow={era:0,finds:new Set()};
+ function cityAge(){if(now-ageT<2&&now>=ageT)return ageNow;ageT=now;const f=window.nuAppleResidents?.ready?.()&&window.nuAppleResidents.city?.();ageNow={era:f?.era||0,finds:new Set(f?.finds||[])};return ageNow;}
  const geoCache={};
  function carGeometry(type){
   if(geoCache[type])return geoCache[type];const t=TYPES[type],W=t.W;
@@ -155,6 +166,8 @@ window.createCityLife=function(T,parent,o={}){
   if(type==='taxi')lights.push({g:cube,m:M4(0,1.52,-.35,.7,.18,.26),c:new T.Color(1,.8,.15)});
   if(type==='cop'){lights.push({g:cube,m:M4(-.3,1.5,-.35,.5,.12,.22),c:new T.Color(1,.08,.05)},{g:cube,m:M4(.3,1.5,-.35,.5,.12,.22),c:new T.Color(.1,.25,1)});for(const s of [-1,1])chrome.push({g:cube,m:M4(s*(W/2-.02),.6,.15,.04,.34,1.9)});}
   if(type==='vette')chrome.push({g:cube,m:M4(0,.4,half+.1,W*.6,.05,.05)});
+  if(type==='coupe')for(const s of [-1,1])chrome.push({g:cube,m:M4(s*(W/2-.01),.5,0,.04,.07,t.L-.8)});
+  if(type==='tram'){trim.push({g:cube,m:M4(0,2.95,-1.2,.1,.5,.1)},{g:cube,m:M4(0,3.2,-2.6,.05,.05,2.9)});lights.push({g:cube,m:M4(0,2.2,half+.02,1.2,.22,.05),c:new T.Color(1,.85,.5)});}
   const beams=[];{const cone=new T.PlaneGeometry(1.6,9);cone.rotateX(Math.PI/2);for(const s of [-1,1])beams.push({g:cone,m:new T.Matrix4().makeTranslation(s*.5,.12,half+4.6)});}
   return geoCache[type]={paint,glass,trim:mergeGeos(trim),lights:mergeGeos(lights),chrome:chrome.length?mergeGeos(chrome):null,beam:mergeGeos(beams)};
  }
@@ -181,13 +194,14 @@ window.createCityLife=function(T,parent,o={}){
  function makeCar(type,{color,hero=false}={}){
   const t=TYPES[type],geo=carGeometry(type),g=new T.Group();g.name='City car ('+type+')';
   const paint=new T.MeshStandardMaterial({color:color??pick(PALETTE),metalness:.55,roughness:.3});
+  if(type==='tram')paint.color.set(0x9c2b22);if(type==='coupe')paint.color.set(pick([0xf3e7d3,0x7fd1c7,0xe85d75,0xf2b134,0x5a7bd6]));
   if(type==='taxi')paint.color.set(0xf2c31b);if(type==='cop')paint.color.set(0x111216);if(hero){paint.color.set(0x050506);paint.roughness=.18;paint.metalness=.7;}
   const body=new T.Mesh(geo.paint,paint),glass=new T.Mesh(geo.glass,glassMat),trim=new T.Mesh(geo.trim,trimMat),lights=new T.Mesh(geo.lights,lightMat);
   const parts=[body,glass,trim,lights];if(geo.chrome)parts.push(new T.Mesh(geo.chrome,type==='cop'?(copChrome??=new T.MeshStandardMaterial({color:0xe8e8e8,roughness:.4})):chromeMat));
   const axles=[t.wb,-t.wb].map(z=>{const m=new T.Mesh(axleGeometry(t),hero?logoWheelMat:plainWheelMat);m.position.set(0,t.r,z);return m;});
   const beam=new T.Mesh(geo.beam,beamMat);beam.userData.noHit=true;beam.raycast=()=>{};beam.renderOrder=2;
   for(const m of [...parts,...axles]){m.castShadow=false;m.receiveShadow=true;g.add(m);}g.add(beam);
-  const car={id:++carIds,type,t,g,body,glass,paint,axles,beam,lamps:lights,lane:null,s:0,v:0,vmax:rand(9,12.5),mode:'drive',hp:type==='van'?140:100,x:0,z:0,y:0,yaw:0,pitch:0,off:0,offGoal:0,
+  const car={id:++carIds,type,t,g,body,glass,paint,axles,beam,lamps:lights,lane:null,s:0,v:0,vmax:rand(9,12.5),mode:'drive',hp:type==='tram'?220:type==='van'?140:100,x:0,z:0,y:0,yaw:0,pitch:0,off:0,offGoal:0,
    spin:0,wait:0,honk:-9,smokeT:0,fireT:0,burning:false,wreck:false,alarm:false,hero,next:null,inJunction:false,passed:false,age:0,cop:type==='cop'};
   if(kitReady)dressKit(car);
   g.traverse(m=>{if(m.isMesh)m.userData.cityCar=car;});
@@ -201,7 +215,7 @@ window.createCityLife=function(T,parent,o={}){
  // Real models replace the extruded stand-ins once they load (cars already on the road are re-dressed in place). The kit is
  // toy-proportioned, so it is stretched long and low (wheels counter-scaled to stay round). One shared texture: the paint is
  // the kit's second row of colour cells, so a small shader patch repaints that row per car and darkens the lot as it is shot.
- const KIT_FILES={sedan:['sedan','sedan','suv','hatchback-sports'],muscle:['hatchback-sports','sedan-sports'],vette:['sedan-sports'],van:['van','delivery','van','van','ambulance'],taxi:['taxi'],cop:['police']};
+ const KIT_FILES={sedan:['sedan','sedan','suv','hatchback-sports'],muscle:['hatchback-sports','sedan-sports'],vette:['sedan-sports'],coupe:['sedan-sports','hatchback-sports'],van:['van','delivery','van','van','ambulance'],taxi:['taxi'],cop:['police']};
  const KIT_TINT={sedan:1,suv:1,'hatchback-sports':1,'sedan-sports':1,van:1,delivery:1};
  const KX=1.25,KY=1.38,KZ=1.55;
  const kit={},kitInfo={};let kitReady=false;
@@ -236,6 +250,7 @@ window.createCityLife=function(T,parent,o={}){
   const W=bb.max.x-bb.min.x,H=bb.max.y-bb.min.y,zf=all.max.z,zb=all.min.z;
   return kitInfo[name]={L:zf-zb,W,H,zc:(zf+zb)/2,yb:bb.min.y,wb:fz*KZ,r:.3*KZ,van:/van|delivery|ambulance/.test(name)};}
  function dressKit(c){
+  if(c.type==='tram')return;// no kit tram: it keeps its own box body
   const name=c.kitName||(c.kitName=c.hero?'sedan-sports':pick(KIT_FILES[c.type]||KIT_FILES.sedan));if(!kit[name])return;
   const info=kitMeasure(name),old=c.t;
   for(const m of [...c.g.children])if(m!==c.beam&&m.name!=='Nu Apple driver')c.g.remove(m);
@@ -445,7 +460,7 @@ window.createCityLife=function(T,parent,o={}){
   if(best)freePerson(best);return !!best;}
  function spawnPerson(kind,x,z,extra={}){
   if(!slots.length&&(kind==='cop'||extra.urgent))freeSlot();
-  if(!slots.length)return null;const look=outfit(kind);const p={id:'citizen-'+(++pedIds),kind:'civilian',role:kind,slot:slots.pop(),look,x,z,y:0,yaw:extra.yaw??rand(0,TAU),v:0,mode:'idle',t:rand(0,3),
+  if(!slots.length)return null;const look=seeded(extra.seed,()=>outfit(extra.look||kind));if(extra.female!=null)look.female=extra.female;const p={id:'citizen-'+(++pedIds),kind:'civilian',role:kind,res:extra.res??null,seed:extra.seed??null,lookRole:extra.look||null,slot:slots.pop(),look,x,z,y:0,yaw:extra.yaw??rand(0,TAU),v:0,mode:'idle',t:rand(0,3),
    path:null,pi:0,phase:rand(0,TAU),hp:kind==='cop'?160:70,alive:true,deaths:0,sign:-1,spot:extra.spot||null,calm:0,fly:null,pitch:0,roll:0,lie:0,dead:0,fear:0,flee:null,anim:0,sway:rand(0,TAU),pending:false,wantGoal:true};
   if(extra.sign!=null){const S=SIGNS[extra.sign];S.free??=[];const slot=S.free.length?S.free.pop():S.used<24?S.used++:-1;if(slot>=0){p.sign=extra.sign;p.signSlot=slot;}}
   if(p.spot){p.mode='protest';p.wantGoal=false;}
@@ -507,8 +522,11 @@ window.createCityLife=function(T,parent,o={}){
  function spawnCar(fill=false){
   const roam=fill||Math.random()<.3,L=pick(roam?roamLanes:spawnLanes),s0=roam?rand(4,L.len-8):0;sample(L,s0,tmp);if(cars.some(c=>Math.hypot(c.x-tmp.x,c.z-tmp.z)<14))return;
   const d=Math.hypot(tmp.x-viewer.x,tmp.z-viewer.z);if(d<35||(d<90&&seen(tmp.x,1,tmp.z,4)))return;
-  const type=pick(['sedan','sedan','sedan','taxi','muscle','van','sedan','muscle']);
-  const c=makeCar(type);c.lane=L;c.s=s0;c.v=rand(6,10);if(c.cop){c.vmax=17;c.mode='panic';c.panicT=999;c.siren=0;heat=Math.max(0,heat-3);}
+  const A=cityAge(),bag=['sedan','sedan','sedan','taxi','muscle','van','sedan','muscle'];if(A.finds.has('coupe'))bag.push('coupe','coupe','vette');
+  const tram=A.finds.has('tram')&&cars.filter(c=>c.type==='tram'&&!c.wreck).length<(mobile?1:2)&&Math.random()<.35;
+  if(tram&&cars.some(c=>Math.hypot(c.x-tmp.x,c.z-tmp.z)<22))return;
+  const type=tram?'tram':pick(bag);
+  const c=makeCar(type);if(tram)c.vmax=rand(7,8.5);c.lane=L;c.s=s0;c.v=rand(6,10);if(c.cop){c.vmax=17;c.mode='panic';c.panicT=999;c.siren=0;heat=Math.max(0,heat-3);}
   placeCar(c,0);
  }
  function chooseNext(c){const L=c.lane;if(!L.next.length)return null;return pick(L.next);}
@@ -607,7 +625,7 @@ window.createCityLife=function(T,parent,o={}){
  // Shouldering through a crowd: brush past someone at a jog and they stagger aside with a grunt and you lose a little
  // pace; hit them at a full sprint and they go down (and get up and leave), and it costs you more of your run.
  function shoulder(a,nx,nz){const sp=host().speed?.()||0;if(sp<2.2||a.fly||a.mode==='arrest'||a.mode==='down'||now-(a.shoved||-9)<1.2)return;a.shoved=now;
-  const hard=sp>5.2;sfx(a.look?.female?'grunt-effort-f':'grunt-effort-m',new T.Vector3(a.x,1.5,a.z),.4);sfx('cloth-move',new T.Vector3(a.x,1.2,a.z),.5);
+  const hard=sp>5.2&&host().knockDown?.()!==false;sfx(a.look?.female?'grunt-effort-f':'grunt-effort-m',new T.Vector3(a.x,1.5,a.z),.4);sfx('cloth-move',new T.Vector3(a.x,1.2,a.z),.5);
   if(hard){a.pitch=a.pitch||0;a.fly={vx:nx*3.4,vz:nz*3.4,vy:2.2,spin:rand(-2,2),tumble:rand(4,6)*(Math.random()<.5?-1:1),getUp:true};a.fear=Math.min(1,(a.fear||0)+.5);}
   else if(!a.dodge)a.dodge={x:nx,z:nz,t:.4,calm:true};
   host().shoulder?.(hard,nx,nz);}
@@ -635,6 +653,7 @@ window.createCityLife=function(T,parent,o={}){
    if(D.t<=0){p.dodge=null;if(p.mode!=='arrest'&&!D.calm){p.flee={x:you.x,z:you.z};p.mode='flee';p.calm=15;const g=fleeGoal(p,you.x,you.z);if(g!=null)wantPath(p,g);}}return;}
   if(p.mode==='arrest'&&arrest(p,dt))return;
   if(p.mode==='cower'){p.t-=dt;if(p.flee)p.yaw+=angleTo(p.yaw,Math.atan2(p.flee.x-p.x,p.flee.z-p.z))*Math.min(1,dt*4);if(p.t<=0){p.mode='flee';const g=fleeGoal(p,p.flee?.x??p.x,p.flee?.z??p.z);if(g!=null)wantPath(p,g);}p.v=0;return;}
+  if(p.res!=null&&!p.bound&&(p.mode==='idle'||p.mode==='walk'||p.mode==='res')&&resStep(p,dt))return;
   if(p.mode==='protest'){p.v=0;const s=p.spot,d=Math.hypot(s.x-p.x,s.z-p.z);if(d>.6){goBack(p);}else p.yaw+=angleTo(p.yaw,s.yaw)*Math.min(1,dt*3);return;}
   if(p.mode==='idle'){p.v=Math.max(0,p.v-dt*4);p.t-=dt;if(p.spot&&p.calm<=0&&p.t<=0){goBack(p);return;}if(p.t<=0&&gridReady){p.mode='walk';const g=randomGoal(p);if(g!=null)wantPath(p,g);else p.t=2;}return;}
   // walking, running away, or going back to the protest
@@ -718,6 +737,38 @@ window.createCityLife=function(T,parent,o={}){
    if(far&&(d<30||(d<70&&seen(x,1,z,1.2))))continue;const p=spawnPerson('walker',x,z);if(p){p.mode='idle';p.t=rand(0,2);}return;}
  }
  const walkersAlive=()=>people.filter(p=>p.alive&&!p.spot).length;
+ // residents: the nearest of the server's people out of doors get a walker each; the rest are nu-apple-life.js's far crowd
+ const RES_NEAR=mobile?22:35,resOf=new Map();
+ const RES_CLIP={talk:'idleTalk',work:'interact',sit:'sitIdle',sleep:'sitIdle',pray:'crouchIdle',cheer:'cheer',preach:'talk',trick:'interact',beg:'sitIdle',sweep:'interact',call:'wave',fold:'foldArms',dance:'dance',cower:'crouchIdle',clap:'clap'};
+ function syncResidents(R){
+  // the plaza's preacher is the city's preacher while he preaches (same name, same card); off duty he walks about like anyone
+  const full=R.city(),preaching=full?.preacher!=null&&R.at(full.preacher)?.act==='preach',skip=new Set(preaching?[full.preacher]:[]);
+  for(const p of protest)if(p.preach){if(preaching){p.res=full.preacher;p.bound=true;}else if(p.bound){p.res=null;p.bound=false;}}
+  const want=R.nearest(viewer.x,viewer.z,RES_NEAR,PED_MAX,skip),wanted=new Set(want);resOf.clear();
+  for(const p of [...people]){if(p.bound||p.spot)continue;
+   if(p.res==null){if(p.role==='walker'&&p.alive&&!p.fly&&p.mode!=='arrest'&&(!seen(p.x,1,p.z,1.2)||Math.hypot(p.x-viewer.x,p.z-viewer.z)>30))freePerson(p);continue;}// the random walkers make way
+   if(!p.alive||p.fly)continue;
+   if(!wanted.has(p.res)&&(p.mode==='res'||p.mode==='idle')){const s=R.at(p.res);if(!s||Math.hypot(p.x-viewer.x,p.z-viewer.z)>RES_NEAR+6||!seen(p.x,1,p.z,1.2)){freePerson(p);continue;}}
+   resOf.set(p.res,p);}
+  for(const id of want){if(resOf.has(id)||slots.length<=(mobile?2:4))continue;const s=R.at(id),who=R.person(id);if(!s||!who)continue;
+   const p=spawnPerson('walker',s.x,s.z,{res:id,seed:who.look,female:who.sex==='f',look:who.job==='cop'?'cop':null,yaw:s.yaw});if(p){p.mode='res';resOf.set(id,p);}}
+ }
+ // a resident's step: follow where the server has them, steering round what only this screen has (parked cars, wrecks, you)
+ function resStep(p,dt){const R=residents(),s=R&&R.at(p.res);if(!s)return false;
+  p.mode='res';p.rpose=s.pose;p.ract=s.act;
+  const dx=s.x-p.x,dz=s.z-p.z,d=Math.hypot(dx,dz);
+  if(d>14&&!seen(p.x,1,p.z,1.5)){p.x=s.x;p.z=s.z;p.path=null;return true;}// far behind and out of sight: catch up
+  if(d<.35&&!p.path){p.v=Math.max(0,p.v-dt*5);p.yaw+=angleTo(p.yaw,s.yaw)*Math.min(1,dt*3);return true;}
+  const run=s.run||d>4,speed=run?clamp(2.8+d*.3,2.8,5):clamp(1.3+(d-.8)*.6,.7,2.8);// a slow frame slows this screen's clock: whoever falls behind hurries
+  if(!p.path||!p.path[p.pi]||Math.hypot(p.path[p.pi].x-s.x,p.path[p.pi].z-s.z)>1.5){p.path=[{x:s.x,z:s.z}];p.pi=0;}
+  const w=p.path[p.pi];
+  // this screen's clock stops at 0.05 s a frame, so on a slow frame the server's people would draw away: whoever is behind walks on real time
+  const rt=performance.now(),rdt=Math.min(.25,Math.max(dt,(rt-(p.resAt||rt))/1000));p.resAt=rt;if(d>2.5&&rdt>dt*1.3)dt=rdt;
+  if(d<=2.5&&nav?.ready&&nav.drive(p,w,dt,speed,run)){if(!p.path||!p.path[p.pi]){p.path=null;p.mode='res';}return true;}
+  const wd=Math.hypot(w.x-p.x,w.z-p.z);if(wd<.3){p.path=null;return true;}
+  p.yaw+=angleTo(p.yaw,Math.atan2(w.x-p.x,w.z-p.z))*Math.min(1,dt*6);p.v+=(speed-p.v)*Math.min(1,dt*4);
+  const nx=p.x+(w.x-p.x)/wd*p.v*dt,nz=p.z+(w.z-p.z)/wd*p.v*dt,ni=cellOf(nx,nz);if(ni<0||walkable(ni)){p.x=nx;p.z=nz;}else p.v=0;
+  return true;}
 
  /* ------------------------------------------------------------ you at the wheel */
  // E next to a car gets you in (a driver in traffic is pulled out and runs), E again gets you out. W/S throttle and
@@ -801,14 +852,14 @@ window.createCityLife=function(T,parent,o={}){
   for(const p of people){if(p.fly||(!p.alive&&p.dead>1)||(c.cop&&p.role==='cop'))continue;const dx=p.x-c.x,dz=p.z-c.z,a=dx*fx+dz*fz,l=dx*fz-dz*fx;if(Math.abs(a)<c.t.L/2+.25&&Math.abs(l)<c.t.W/2+.25){
    const dir=new T.Vector3(fx*sg+l*.15,0,fz*sg).normalize();sfx('punch-face',new T.Vector3(p.x,1,p.z),.7);sfx('body-fall',new T.Vector3(p.x,0,p.z),.5);
    const was=p.alive;if(sp>5.5||!p.alive)kill(p,{dir,force:sp*.9,up:2+sp*.25,shot:false,blame:c===car||!c.lane&&!c.cop});else{p.fly={vx:dir.x*sp*.8,vy:2.2,vz:dir.z*sp*.8,spin:rand(-3,3),tumble:rand(3,6),getUp:true};p.hp-=25;panic(p.x,p.z,18);}
-   if(c===car&&was){heat+=p.role==='cop'?1.5:.3;if(sp>8)host().shake?.(new T.Vector3(c.x,1,c.z),.5);}
+   if(c===car&&was){heat+=p.role==='cop'?1.5:.3;if(p.res!=null&&!p.bound)resReport(sp>5.5?'runover':'hurt',p.x,p.z,p.res);if(sp>8)host().shake?.(new T.Vector3(c.x,1,c.z),.5);}
    if(c.vx!=null&&c.lane==null){c.vx*=.88;c.vz*=.88;}else c.v*=.85;}}
  }
  function nearestCar(x,z,r=3.4){let best=null,bd=r;for(const c of cars){if(c.wreck||c.burning||c===car)continue;const d=Math.hypot(c.x-x,c.z-z)-c.t.W/2;if(d<bd){bd=d;best=c;}}return best;}
  function enterCar(c){
   if(c.lane){// carjack: the driver gets out and runs
    const side=Math.cos(c.yaw),sx=c.x-side*(c.t.W/2+.7),sz=c.z+Math.sin(c.yaw)*(c.t.W/2+.7);const p=spawnPerson('walker',sx,sz,{urgent:true});if(p){p.flee={x:c.x,z:c.z};p.mode='flee';p.calm=20;const g=fleeGoal(p,c.x,c.z);if(g!=null)wantPath(p,g);sfx(p.look.female?'scream-f':'scream-m',new T.Vector3(sx,1.6,sz),.6);}
-   junction.delete(c);c.vx=Math.sin(c.yaw)*c.v;c.vz=Math.cos(c.yaw)*c.v;c.lane=null;heat+=1;panic(c.x,c.z,16,{scream:false});}
+   junction.delete(c);c.vx=Math.sin(c.yaw)*c.v;c.vz=Math.cos(c.yaw)*c.v;c.lane=null;heat+=1;panic(c.x,c.z,16,{scream:false});resReport('carjack',c.x,c.z);}
   else{const k=solids.indexOf(c.solid);if(k>=0){solids.splice(k,1);if(gridReady)markSolid(...c.solid,false);}c.solid=null;c.vx=c.vx||0;c.vz=c.vz||0;if(c.cop)heat+=1.5;}
   c.mode='you';c.alarm=true;c.beam.visible=true;setLamps(c,true);car=c;camYaw=c.yaw;driveLook=0;{const cp=cameraOf()?.position;camAt=cp&&cp.z<-22.6&&Math.hypot(cp.x-c.x,cp.z-c.z)<14?{x:cp.x,y:cp.y,z:cp.z}:null;}enterT=0;chaseCamera(0);
   engineSound(true,c);sfx('vice-car-door',new T.Vector3(c.x,1,c.z),.6);setTimeout(()=>sfx(c.type==='muscle'||c.hero?'vice-muscle-car':'car-pass',new T.Vector3(c.x,1,c.z),.5),350);
@@ -1000,7 +1051,7 @@ window.createCityLife=function(T,parent,o={}){
  const darkest=k=>{const sw=SCHEMA()?.colors?.[k]?.swatches;return sw?.length?[...sw].sort((a,b)=>lum(a)-lum(b))[0]:undefined;};
  const lightest=k=>{const sw=SCHEMA()?.colors?.[k]?.swatches;return sw?.length?[...sw].sort((a,b)=>lum(b)-lum(a))[0]:undefined;};
  function citizenLook(p){
-  const s=SCHEMA(),a={},female=p.look.female,role=p.role;
+  const s=SCHEMA(),a={},female=p.look.female,role=p.lookRole||p.role;
   if(s){for(const [k,v] of Object.entries(s.numbers||{}))a[k]=rand(v.min,v.max);for(const [k,v] of Object.entries(s.colors||{}))a[k]=pick(v.swatches||[v.default]);for(const [k,v] of Object.entries(s.choices||{}))a[k]=pick(Object.keys(v.options));
    // faces stay inside the middle of each slider: the ends are for people making a caricature on purpose
    for(const k of ['faceWidth','faceHeight','jawWidth','chinLength','cheekWidth','eyeSpacing','eyeSize','noseWidth','noseLength','mouthWidth','browHeight','lipFullness','browWeight'])if(s.numbers?.[k]){const v=s.numbers[k];a[k]=lerp(v.min,v.max,rand(.3,.7));}}
@@ -1013,12 +1064,17 @@ window.createCityLife=function(T,parent,o={}){
   if(role==='dancer'){a.outfit='sleeveless';a.hairStyle=pick(['long','ponytail','curls']);a.age=rand(0,.3);}
   if(role==='preacher'){a.hairStyle='none';a.facialHair='none';a.outfit='longsleeve';a.shirtColor=darkest('shirtColor');a.age=rand(.35,.6);a.weight=rand(84,100);}
   if(role==='believer'){a.outfit=pick(['tee','longsleeve','resort']);a.shirtColor=lightest('shirtColor')??a.shirtColor;}
+  // residents dress for the city's age: plain and dark in the gaslight years, sharp once tailoring is found, loud in the bright nights
+  if(p.res!=null&&role!=='cop'&&role!=='preacher'){const A=cityAge();
+   if(A.era===0&&Math.random()<.6){a.outfit='longsleeve';a.shirtColor=darkest('shirtColor')??a.shirtColor;}
+   if(A.finds.has('tailoring')&&Math.random()<.55){a.outfit='longsleeve';a.shirtColor=Math.random()<.5?darkest('shirtColor')??a.shirtColor:lightest('shirtColor')??a.shirtColor;a.pantsColor=darkest('pantsColor')??a.pantsColor;if(!female&&Math.random()<.45)a.hairStyle='slick';if(Math.random()<.3)a.eyewear=pick(['aviators','wayfarers']);}
+   if(A.era>=4&&Math.random()<.35)a.outfit='resort';}
   if(role==='cop'){a.outfit='longsleeve';a.shirtColor=darkest('shirtColor');a.pantsColor=darkest('pantsColor');a.hairStyle=female?'bun':'crop';a.facialHair='none';a.eyewear=Math.random()<.3?'aviators':'none';}
   p.look.scale=a.height/175;// the hit capsule follows the body
   return a;
  }
  function addBody(p){
-  let model=null;try{model=GC().create(T,p.cLook??=citizenLook(p));}catch{return null;}
+  let model=null;try{model=GC().create(T,p.cLook??=seeded(p.seed,()=>citizenLook(p)));}catch{return null;}
   const g=new T.Group();g.name='Nu Apple citizen';g.add(model.root);root.add(g);
   model.root.traverse(n=>{n.userData.noHit=true;n.castShadow=false;if(n.isMesh)n.raycast=()=>{};});
   const b={p,g,model,clip:null,tick:Math.random()*4|0};bodies.set(p,b);hide(p);return b;
@@ -1044,6 +1100,7 @@ window.createCityLife=function(T,parent,o={}){
    if(p.sign>=0&&!p.dropSign)return {id:'cheer'};
    if(p.watch)return {id:p.watchClip??=pick(['foldArms','lookAround','clap'])};
    return {id:'idleTalk'};}
+  if(p.mode==='res'&&p.v<.15&&RES_CLIP[p.rpose])return {id:RES_CLIP[p.rpose]};
   return null;
  }
  const wL=new T.Vector3(),wR=new T.Vector3(),mid=new T.Vector3();
@@ -1189,7 +1246,7 @@ window.createCityLife=function(T,parent,o={}){
  }
 
  /* ------------------------------------------------------------ frame */
- let built=false,last=null,spawnT=0,crowdT=6,lastGun=-9;
+ let built=false,last=null,spawnT=0,crowdT=6,lastGun=-9,resT=0,gunToldAt=-99;
  function update(time,camera){
   if(!enabled()){if(car)exitCar();root.visible=false;last=time;hudOff();return;}root.visible=true;
   if(car&&host().dead?.())exitCar();// down in the match: the car rolls on without you
@@ -1198,12 +1255,13 @@ window.createCityLife=function(T,parent,o={}){
   if(car){you.x=car.x;you.z=car.z;}else{const pl=host().player?.();you.x=pl?pl.x:viewer.x;you.z=pl?pl.z:viewer.z;}
   carSolids.clear();for(const c of cars)if(c.solid)carSolids.add(c.solid);
   if(gridReady)nav?.step();
-  if(!gridReady){gridStep(mobile?6:12);if(gridReady&&!built){built=true;stageProtest();stageParking();for(let k=0;k<PED_MAX*.7;k++)spawnWalker(false);for(let k=0;k<CAR_MAX*3&&cars.filter(c=>c.lane&&!c.wreck).length<CAR_MAX;k++)spawnCar(true);}}
+  resT-=dt;if(resT<=0&&gridReady){resT=.4;const R=residents();if(R){syncResidents(R);const Y=R.you();if(Y&&Y.wanted>=1&&stars()<Math.min(5,Math.round(Y.wanted)))heat=Math.max(heat,.95+(Math.min(5,Math.round(Y.wanted))-1)*1.6);}}
+  if(!gridReady){gridStep(mobile?6:12);if(gridReady&&!built){built=true;stageProtest();stageParking();if(!residents())for(let k=0;k<PED_MAX*.7;k++)spawnWalker(false);for(let k=0;k<CAR_MAX*3&&cars.filter(c=>c.lane&&!c.wreck).length<CAR_MAX;k++)spawnCar(true);}}
   // one or two paths a frame
   for(let k=0;k<2&&pathQueue.length;k++){const p=pathQueue.shift();p.pending=false;if(!people.includes(p)||!p.alive)continue;const a=cellOf(p.x,p.z);let start=a;if(!walkable(start)){for(let r=1;r<4&&!walkable(start);r++)for(const [ox,oz] of [[r,0],[-r,0],[0,r],[0,-r]]){const j=cellOf(p.x+ox,p.z+oz);if(walkable(j)){start=j;break;}}}
    const path=findPath(start,p.goal);if(path&&path.length){p.path=path;p.pi=0;}else if(p.mode==='return'){p.path=[{x:p.spot.x,z:p.spot.z}];p.pi=0;}else{p.path=null;p.t=0;if(p.mode==='walk')p.mode='idle';}}
   // traffic
-  spawnT-=dt;if(spawnT<=0){spawnT=rand(1.2,3);if(cars.filter(c=>c.lane&&!c.wreck).length<CAR_MAX)spawnCar();if(gridReady&&walkersAlive()<PED_MAX&&slots.length>(mobile?4:8))spawnWalker(true);}
+  spawnT-=dt;if(spawnT<=0){spawnT=rand(1.2,3);if(cars.filter(c=>c.lane&&!c.wreck).length<CAR_MAX)spawnCar();if(gridReady&&!residents()&&walkersAlive()<PED_MAX&&slots.length>(mobile?4:8))spawnWalker(true);}
   if(built&&!physTried)startPhysics();
   for(const c of [...cars])updateCar(c,dt);
   if(phys?.ready){phys.step(dt,cars);afterPhys();}
@@ -1238,7 +1296,7 @@ window.createCityLife=function(T,parent,o={}){
   return null;}
  function shotHook(origin,dir,maxDist,meta={}){
   if(!root.visible||!enabled())return null;
-  if(meta.player&&meta.weapon&&!melee.has(meta.weapon)&&now-lastGun>.12){lastGun=now;panic(origin.x,origin.z,38,{scream:true});}
+  if(meta.player&&meta.weapon&&!melee.has(meta.weapon)&&now-lastGun>.12){lastGun=now;panic(origin.x,origin.z,38,{scream:true});if(now-gunToldAt>8){gunToldAt=now;resReport('gunfire',origin.x,origin.z);}}
   let best=null;const a=new T.Vector3(),b=new T.Vector3();
   for(const p of people){if(p.fly)continue;const dx=p.x-origin.x,dz=p.z-origin.z;if(dx*dx+dz*dz>(maxDist+2)**2)continue;const s=p.look.scale;
    let t,head=false;
@@ -1249,6 +1307,7 @@ window.createCityLife=function(T,parent,o={}){
   return {c:p,distance:best.distance,head:best.head,point,zone:best.head?'head':'chest',apply(dmg,m={}){
    if(!p.alive){if(!melee.has(m.weapon||meta.weapon))p.pitch+=0;return {killed:false};}
    p.hp-=dmg*(best.head?1.6:1);const flat=dir.clone().setY(0).normalize();
+   if(meta.player&&p.res!=null&&!p.bound&&(p.hp<=0||!p.told)){p.told=true;resReport(p.hp<=0?'kill':'hurt',p.x,p.z,p.res);}
    if(p.hp<=0){const isMelee=m.melee||melee.has(meta.weapon);kill(p,{dir:flat,force:isMelee?(m.knockdown?5:3):0,up:isMelee?2.5:0});return {killed:true};}
    if(p.role==='cop'){heat+=.5;if(p.mode!=='arrest'){p.mode='arrest';p.shootT=rand(.4,.9);p.repath=0;}if(m.melee||melee.has(meta.weapon))p.fly={vx:flat.x*3,vy:2,vz:flat.z*3,spin:rand(-2,2),tumble:rand(3,5),getUp:true};return {killed:false};}
    if(m.melee||melee.has(meta.weapon)){if(m.knockdown||dmg>30){p.fly={vx:flat.x*4,vy:2.4,vz:flat.z*4,spin:rand(-2,2),tumble:rand(3,5),getUp:true};}p.flee={x:origin.x,z:origin.z};p.mode='flee';p.calm=20;const g=fleeGoal(p,origin.x,origin.z);if(g!=null)wantPath(p,g);}
@@ -1276,6 +1335,7 @@ window.createCityLife=function(T,parent,o={}){
   nav,navigation:()=>nav?.inspect()??{state:'grid'},
   covers:(x,z,m=0)=>onRoad(x,z,m+.6)||Math.hypot(x-PLAZA.x,z-PLAZA.z)<9||lampSpots.some(([lx,lz])=>Math.hypot(x-lx,z-lz)<1),
   get busy(){return root.visible&&(cars.length>0||people.length>0);},
+  residents:()=>people.filter(p=>p.res!=null).map(p=>({res:p.res,x:+p.x.toFixed(1),z:+p.z.toFixed(1),mode:p.mode,pose:p.rpose,act:p.ract,bound:!!p.bound,body:bodies.has(p)})),
   inspect:()=>({grid:gridReady,cars:cars.length,moving:cars.filter(c=>c.lane&&!c.wreck).length,wrecks:cars.filter(c=>c.wreck).length,parked:cars.filter(c=>c.mode==='parked').length,people:people.length,bodies:bodies.size,unbodied:people.filter(p=>!bodies.has(p)).length,alive:people.filter(p=>p.alive).length,fleeing:people.filter(p=>p.mode==='flee').length,protest:protest.filter(p=>p.alive&&p.mode==='protest').length,heat:+heat.toFixed(2),stars:stars(),driving:car?{type:car.type,v:+car.v.toFixed(1),x:+car.x.toFixed(1),z:+car.z.toFixed(1),hp:car.hp}:null,cruisers:cars.filter(c=>c.mode==='pursuit').map(c=>({x:+c.x.toFixed(1),z:+c.z.toFixed(1),v:+c.v.toFixed(1),deployed:c.deployed})),officers:people.filter(p=>p.mode==='arrest').length,junction:[...junction].map(c=>c.id),fx:fx.length,lanes:Object.keys(lanes).length,physics:phys?phys.inspect():null}),
   debug:{get phys(){return phys;},get bills(){return bills.length;},get heli(){return heli?{on:!!heli.on,visible:!!heli.g?.visible}:null;},get engine(){return !!engine;},get banner(){return bannerEl&&bannerEl.style.opacity==='1'?bannerEl.textContent:'';},freeCar,moveCar(c,x,z,yaw){c.x=x;c.z=z;c.yaw=yaw;c.vx=c.vz=0;c.v=0;phys?.place?.(c,x,z,yaw);},obstacleGap,signals,blocked,setHeat:h=>{heat=h;},spawnCruiser,enterCar,get car(){return car;},cars,people,lanes,cells,explodeCar,damageCar,blast,cellOf,walkable,findPath,spawnCar,spawnWalker,PLAZA}};
 };

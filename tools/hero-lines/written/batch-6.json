@@ -1,0 +1,707 @@
+{
+ "lang-book-of-dreams-and-ghosts|the-bird-that-turned-into-a-lady": {
+  "kind": "ghost",
+  "lines": [
+   "One lord's warning was told seven ways, and in six of them a bird turns into a lady in white!",
+   "In one lord's warning, a fluttering becomes a woman in white, and six of the seven tellings say so."
+  ],
+  "talk": [
+   "Did you know one lord's warning has seven tellings?",
+   "Yes, and in six of them a bird or a fluttering becomes a woman in white.",
+   "A bird that turns into a lady! Six out of seven can't all be wrong."
+  ],
+  "shout": "Look, that bird is turning into a lady!"
+ },
+ "lang-book-of-dreams-and-ghosts|old-peter-comes-upstairs": {
+  "kind": "ghost",
+  "lines": [
+   "Men by a fire heard an old dog's steps and jingling collar on the stairs. Old Peter was coming upstairs!",
+   "When old Peter's steps came up the stairs, the fox-terrier chased nothing across the carpet, and something settled on the hearth-rug with a sigh."
+  ],
+  "talk": [
+   "Ever heard of Old Peter coming upstairs?",
+   "Men by a fire heard his shambling steps and jingling collar, right through the shut door.",
+   "And then a sigh on the hearth-rug. Good old Peter, still coming upstairs."
+  ],
+  "shout": "Old Peter the dog is dead, and his collar jingles on the stairs!"
+ },
+ "lang-book-of-dreams-and-ghosts|a-battle-in-the-sky": {
+  "kind": "sky",
+  "lines": [
+   "Two sisters on a bridge looked up and saw regiments and flags in the sky!",
+   "Two sisters who saw regiments in the sky write down the names of friends, weeks before the news crosses the ocean."
+  ],
+  "talk": [
+   "What did two sisters see from a bridge?",
+   "A battle in the sky: regiments, flags and friends. They write down the names.",
+   "Weeks before the news crossed the ocean! The sky told them first!"
+  ],
+  "shout": "Look up, there's a battle in the sky!"
+ },
+ "lang-book-of-dreams-and-ghosts|the-pink-candle": {
+  "kind": "ghost",
+  "lines": [
+   "A lady followed a figure in a white shawl and swaps her dying candle for a pink one!",
+   "She said it felt like a dream, but in the morning the pink candle was in her candlestick."
+  ],
+  "talk": [
+   "Did you know a dream once gave a lady a pink candle?",
+   "A lady followed a white shawl into a locked drawing-room and took a pink candle from a cabinet.",
+   "And the pink candle was still in her candlestick in the morning. Some dream!"
+  ],
+  "shout": "Someone swaps a dying candle for a pink one!"
+ },
+ "lang-book-of-dreams-and-ghosts|counting-footsteps": {
+  "kind": "ghost",
+  "lines": [
+   "A girl sits on a haunted staircase with her arms stretched out, counting invisible steps going past!",
+   "On the haunted staircase, the seventeenth and eighteenth stairs always creak, so a girl could count the steps down to them."
+  ],
+  "talk": [
+   "How do you count steps you can't see?",
+   "A girl sits on a haunted staircase, arms stretched out, and counts them going past her.",
+   "Down to the seventeenth and eighteenth stairs, which always creak. Clever girl!"
+  ],
+  "shout": "Count the steps on the haunted staircase!"
+ },
+ "lang-book-of-dreams-and-ghosts|the-grocer-s-early-cough": {
+  "kind": "ghost",
+  "lines": [
+   "A grocer's knock and odd cough were heard at a friend's door each day, before he had even left his own house!",
+   "The grocer's cough always got there early, before the grocer had left his own house."
+  ],
+  "talk": [
+   "Did you know a grocer's cough could get somewhere before the grocer?",
+   "His knock and odd cough were heard at a friend's door each day, just before he had left his own house.",
+   "So the cough came early! And it knocked, too."
+  ],
+  "shout": "The grocer's cough is here early again!"
+ },
+ "lang-book-of-dreams-and-ghosts|the-dream-that-tried-the-front-door": {
+  "kind": "dream",
+  "lines": [
+   "A young schoolmaster dreamed he walked home, found the front door locked, and went round the back.",
+   "His mother was awake, heard the front door tried and the back door open, and saw him do it!"
+  ],
+  "talk": [
+   "Can a dream try a front door?",
+   "A young schoolmaster dreamed he walked home, found it locked, went round the back and said goodbye to his mother.",
+   "And his mother, awake, heard it all and saw him! The dream really came home."
+  ],
+  "shout": "A schoolmaster's dream tried the real front door!"
+ },
+ "lang-book-of-dreams-and-ghosts|strings-across-the-stairs": {
+  "kind": "ghost",
+  "lines": [
+   "A medical student of nineteen glued threads across the staircase and watched the lady in black!",
+   "The weeping lady in black walked through the threads without stirring one."
+  ],
+  "talk": [
+   "Did you know a student glued threads across a staircase to see a lady in black?",
+   "A medical student of nineteen, in spectacles, glued threads across the staircase at several heights.",
+   "The lady in black walked through them without stirring one! Not one thread."
+  ],
+  "shout": "Glue threads across the staircase!"
+ },
+ "lang-book-of-dreams-and-ghosts|the-ghost-evicted-by-a-smoking-room": {
+  "kind": "ghost",
+  "lines": [
+   "A castle's Radiant Boy stopped appearing when his bedroom was turned into the smoking-room!",
+   "Want a Radiant Boy to go? Turn his bedroom into a smoking-room, says this book."
+  ],
+  "talk": [
+   "Did you know a ghost was evicted by a smoking-room?",
+   "A castle's Radiant Boy stopped appearing when his bedroom was turned into the smoking-room.",
+   "Nobody likes a smoking-room for a bedroom!"
+  ],
+  "shout": "A smoking-room stopped the Radiant Boy appearing!"
+ },
+ "lang-book-of-dreams-and-ghosts|dancing-in-the-loft": {
+  "kind": "ghost",
+  "lines": [
+   "A cook danced to amuse a baby, and a brisk shuffle started up in the empty loft overhead!",
+   "The knocks in the loft kept time to opera tunes, but not to hymns."
+  ],
+  "talk": [
+   "What happened whenever the cook danced?",
+   "A brisk shuffle started overhead in an empty loft, and the knocks kept time to opera tunes.",
+   "But not to hymns! And a heavy sofa bucked with a grandmother of about seventy on it."
+  ],
+  "shout": "Dance again, cook, the loft is dancing too!"
+ },
+ "lang-book-of-dreams-and-ghosts|old-jeffrey": {
+  "kind": "ghost",
+  "lines": [
+   "Old Jeffrey knocked back the father's own special knock in a rectory full of lively sisters!",
+   "A man was hired to blow a horn at the supposed rats, and it only made Old Jeffrey louder."
+  ],
+  "talk": [
+   "Who was Old Jeffrey?",
+   "A noise in a rectory: groans, knocks, a plate that danced on the dinner table.",
+   "And noisiest at the prayers for the king! And a horn for the rats that only made it louder."
+  ],
+  "shout": "Blowing a horn only made Old Jeffrey louder!"
+ },
+ "lang-book-of-dreams-and-ghosts|boots-that-will-not-stay-on": {
+  "kind": "ghost",
+  "lines": [
+   "A nursemaid sits on the schoolmistress's lap, and her boots keep flying off!",
+   "Where the nursemaid's boots keep flying off, a pan of eggs jumped off the fire, and later she is caught throwing a brick."
+  ],
+  "talk": [
+   "Why did the nursemaid's boots keep flying off?",
+   "She sits on the schoolmistress's lap and off they go, flying. A pan of eggs jumped off the fire too.",
+   "Then she was caught throwing a brick. Funny, that!"
+  ],
+  "shout": "A nursemaid whose boots keep flying off!"
+ },
+ "lang-book-of-dreams-and-ghosts|pigs-up-the-wall": {
+  "kind": "ghost",
+  "lines": [
+   "In a Chinese house, when the troubling spirits leave the women, the pigs tried to climb a wall!",
+   "The spirits leave, the hens go wild, and the pigs try to climb a wall."
+  ],
+  "talk": [
+   "What did the pigs do when troubling spirits leave a Chinese house?",
+   "They leave the women, the hens go wild and the pigs try to climb a wall.",
+   "Pigs climbing a wall! I'd go wild too."
+  ],
+  "shout": "The pigs are climbing the wall!"
+ },
+ "lang-book-of-dreams-and-ghosts|the-armchair-that-charged": {
+  "kind": "ghost",
+  "lines": [
+   "A showman tried to tour a haunted girl, and the audience throws things at him!",
+   "Back at the cottage an umbrella and an armchair went for the showman, and the cat was lifted five feet."
+  ],
+  "talk": [
+   "Did you know an armchair once charged at a showman?",
+   "Back at the cottage an umbrella and an armchair went for him, and a bolster flew at the doctor and back again.",
+   "Lang notes the things the audience throws were the only objects that flew. Oh, showman!"
+  ],
+  "shout": "The armchair is going for the showman!"
+ },
+ "lang-book-of-dreams-and-ghosts|the-harrow-that-followed": {
+  "kind": "occult",
+  "lines": [
+   "A Highlander packed up to move from a goblin, and saw his harrow coming down the road after them!",
+   "The Highlander decided they may as well go home. Later the goblin called from the roof to ask if he was asleep."
+  ],
+  "talk": [
+   "Why did a Highlander pack up and move?",
+   "A goblin kept dirtying the butter. But the harrow he left behind came down the road after them.",
+   "So they went home! And the goblin asked from the roof if he was asleep."
+  ],
+  "shout": "The harrow is coming down the road!"
+ },
+ "lang-book-of-dreams-and-ghosts|go-home-says-the-man-on-the-deer": {
+  "kind": "occult",
+  "lines": [
+   "A hunter saw a man riding a deer up a rock, and the man told him to go home!",
+   "Eleven feet of snow fall that night where the hunter meant to sleep."
+  ],
+  "talk": [
+   "Would you go home if a man on a deer told you to?",
+   "The hunter did, and eleven feet of snow fall that night where he meant to sleep.",
+   "Eleven feet! Always listen to the man on the deer."
+  ],
+  "shout": "Go home, says the man on the deer!"
+ },
+ "lang-book-of-dreams-and-ghosts|the-rude-devil-of-iceland": {
+  "kind": "occult",
+  "lines": [
+   "An invisible voice like iron insulted a sheriff and a minister for two days, then asked for their tea!",
+   "The rude devil of Iceland reported the weather and said devils never get any peace."
+  ],
+  "talk": [
+   "Have you heard of the rude devil of Iceland?",
+   "A voice like iron that insulted a sheriff and a minister for two days and asked for some of their food and tea.",
+   "And on request it gave three test shouts. Rude, but it reports the weather!"
+  ],
+  "shout": "A rude invisible voice that asks for tea!"
+ },
+ "lang-book-of-dreams-and-ghosts|glam-sight": {
+  "kind": "occult",
+  "lines": [
+   "When people see things quite different from what is there, the saga says Glam has lent them his eyes!",
+   "Glam-sight is when people see things quite different from what is there."
+  ],
+  "talk": [
+   "What is glam-sight?",
+   "The saga says that when people see things quite different from what is there, Glam has lent them his eyes.",
+   "So if things look quite different, Glam has lent you his eyes!"
+  ],
+  "shout": "Glam has lent you his eyes, so you see things that are not there!"
+ },
+ "lang-book-of-dreams-and-ghosts|the-seal-in-the-fireplace": {
+  "skip": "centres on a dead woman's bed and hammering a creature down like a stake; frightening for kids"
+ },
+ "lang-book-of-dreams-and-ghosts|ghosts-in-the-dock": {
+  "kind": "ghost",
+  "lines": [
+   "Ghosts took the best seats by the fire every night, so the living made a small fire elsewhere!",
+   "A court was held at the door, and each ghost heard its sentence, made a short parting remark and leaves."
+  ],
+  "talk": [
+   "How do you get ghosts out of the best seats by the fire?",
+   "A court is held at the door. Each ghost hears its sentence, stands, makes a short parting remark and leaves.",
+   "Ghosts in the dock! Each ghost made a short parting remark, too."
+  ],
+  "shout": "A court for the ghosts at the door!"
+ },
+ "lang-book-of-dreams-and-ghosts|cake-for-old-nancy": {
+  "kind": "occult",
+  "lines": [
+   "A farmer's wife heard a knock on the table and said it was only a lonely old fairy!",
+   "She leaves a bit of cake out for Old Nancy, which is sometimes taken and sometimes not."
+  ],
+  "talk": [
+   "Who knocks on the table at the farm?",
+   "Old Nancy, a lonely old fairy, says the farmer's wife. She leaves out a bit of cake for her.",
+   "Sometimes taken and sometimes not. Even a lonely old fairy says no to cake sometimes!"
+  ],
+  "shout": "Leave a bit of cake for Old Nancy!"
+ },
+ "lang-book-of-dreams-and-ghosts|whistling-for-land": {
+  "kind": "custom",
+  "lines": [
+   "A man got a piece of island land by whistling up and down it at dusk!",
+   "The islanders thought spirits whistle, so the whistling man got the land."
+  ],
+  "talk": [
+   "How do you get land by whistling?",
+   "A man whistled up and down a piece of island land at dusk, because the islanders thought spirits whistle.",
+   "And it worked! Whistle while you work, indeed."
+  ],
+  "shout": "Whistle for land at dusk!"
+ },
+ "lang-book-of-dreams-and-ghosts|a-hut-full-of-black-dogs": {
+  "kind": "ghost",
+  "lines": [
+   "A man wakes in bright moonlight to find four or five big black dogs romping round his hut!",
+   "Being fond of dogs, the man simply put them out and shut the door. Then the blanket started to slide."
+  ],
+  "talk": [
+   "What would you do with a hut full of black dogs?",
+   "One man, being fond of dogs, simply put them out and shut the door.",
+   "Then the blanket started to slide! Not so simple after all."
+  ],
+  "shout": "Put the dogs out and shut the door!"
+ },
+ "ribot-psychology-of-attention|the-outfit-taken-in-at-a-glance": {
+  "kind": "mind",
+  "lines": [
+   "Attention can be strong by being quick: one woman sees everything a rival is wearing in the blink of an eye!",
+   "The slow kind of attention reads a word piece by piece in flashes of electric spark."
+  ],
+  "talk": [
+   "Can attention be quick?",
+   "Yes! One woman sees everything a rival is wearing in the blink of an eye.",
+   "The whole outfit taken in at a glance. That's strong attention!"
+  ],
+  "shout": "A rival's whole outfit taken in at a glance!"
+ },
+ "ribot-psychology-of-attention|sunset-night-pebbles": {
+  "kind": "mind",
+  "lines": [
+   "The painter stops for the sunset, where the farmer only sees bedtime coming!",
+   "The geologist treasures the stones everyone else kicks aside."
+  ],
+  "talk": [
+   "Do we all see the same sunset?",
+   "No! The painter stops for it, and the farmer only sees bedtime coming.",
+   "And the geologist treasures the pebbles. Everyone sees their own thing!"
+  ],
+  "shout": "Stop for the sunset!"
+ },
+ "ribot-psychology-of-attention|the-book-that-made-a-heart-pound": {
+  "kind": "mind",
+  "lines": [
+   "Malebranche picked up a book by Descartes, and his heart beat so hard he had to put it down!",
+   "Fourier was a restless boy who could settle to nothing, until he met mathematics at about thirteen."
+  ],
+  "talk": [
+   "Can a book make your heart pound?",
+   "Malebranche picked up a book by Descartes and had to put it down again and again to get his breath.",
+   "What a book! Descartes must have liked that."
+  ],
+  "shout": "A book that made Malebranche's heart pound!"
+ },
+ "ribot-psychology-of-attention|the-glass-that-refills-itself": {
+  "kind": "mind",
+  "lines": [
+   "Ribot imagined a spiteful fairy refilling a drunkard's glass each time he empties it, so he would never stop!",
+   "Attention is a want that keeps restarting, like a glass that refills itself."
+  ],
+  "talk": [
+   "Why is attention like a glass that refills itself?",
+   "Ribot says attention is a want that keeps restarting, like a spiteful fairy refilling the glass each time.",
+   "So it never stops! That fairy is very spiteful."
+  ],
+  "shout": "The glass refills itself!"
+ },
+ "ribot-psychology-of-attention|the-vanishing-hand": {
+  "kind": "mind",
+  "lines": [
+   "Lay your hand flat and still on a table, and after a while you stop feeling the table!",
+   "Stare at one spot without moving your eye, and the view clouds over."
+  ],
+  "talk": [
+   "Did you know you can stop feeling a table?",
+   "Lay your hand flat and still on it, and after a while you stop feeling it.",
+   "Nothing is sensed without a little movement. Keep your hand moving!"
+  ],
+  "shout": "Keep moving or the table vanishes!"
+ },
+ "ribot-psychology-of-attention|twenty-people-and-their-little-fingers": {
+  "kind": "mind",
+  "lines": [
+   "Ask twenty people to think hard about their little finger for five or ten minutes!",
+   "Most of the twenty people feel their little finger grow heavy and creepy-crawly."
+  ],
+  "talk": [
+   "What do you feel if you think hard about your little finger?",
+   "Of twenty people, a few feel nothing, some feel a pulse or an ache.",
+   "And most feel it grow heavy and creepy-crawly! Don't try it now."
+  ],
+  "shout": "Think hard about your little finger!"
+ },
+ "ribot-psychology-of-attention|a-muscle-for-every-mood": {
+  "kind": "mind",
+  "lines": [
+   "Duchenne touched single face muscles with electricity and photographed the result!",
+   "Duchenne named a muscle of attention in the forehead, and one for laughing, grief and scorn."
+  ],
+  "talk": [
+   "Is there a muscle for laughing?",
+   "Duchenne said so. He touched single face muscles with electricity, photographed them and named them.",
+   "One for attention, one for thinking hard, one for scorn. What a face!"
+  ],
+  "shout": "Use your laughing muscle!"
+ },
+ "ribot-psychology-of-attention|thinking-faces": {
+  "kind": "mind",
+  "lines": [
+   "Looking hard lifts the eyebrows and pops the eyes, and children push their lips out!",
+   "Thinking hard does the opposite: brows down, eyes half shut, mouth closed."
+  ],
+  "talk": [
+   "Why do children push their lips out when looking hard?",
+   "One writer traced it to babies, who first explore the world with their mouths.",
+   "So the pout is a baby thing! Brows up for looking, brows down for thinking."
+  ],
+  "shout": "Brows down, thinking face!"
+ },
+ "ribot-psychology-of-attention|counting-fidgets": {
+  "kind": "mind",
+  "lines": [
+   "Galton watched fifty people at a long boring talk and counted about forty-five wriggles a minute!",
+   "Whenever Galton's long boring talk got interesting, the wriggles halved and got smaller."
+  ],
+  "talk": [
+   "How do you tell a talk is boring?",
+   "Galton counted wriggles: fifty people made about forty-five a minute.",
+   "And when it got interesting, the wriggles halved! Galton must have wriggled too."
+  ],
+  "shout": "Less wriggles, the talk got interesting!"
+ },
+ "ribot-psychology-of-attention|the-bored-opera-goer": {
+  "kind": "mind",
+  "lines": [
+   "A man who cannot follow the music sits glazed, until the scenery suddenly changes!",
+   "When the scenery changes, the bored opera-goer's eyes and whole body snap to it."
+  ],
+  "talk": [
+   "What snaps a bored opera-goer out of it?",
+   "Not the music! He sits glazed until the scenery suddenly changes.",
+   "Then his eyes and whole body snap to it. Change the scenery more often!"
+  ],
+  "shout": "The bored opera-goer snaps to the scenery!"
+ },
+ "ribot-psychology-of-attention|the-visitor-from-far-away": {
+  "kind": "mind",
+  "lines": [
+   "Surprise is when someone you believed was at home hundreds of miles off walks into your room!",
+   "A surprise thought barges in like a giant among the others."
+  ],
+  "talk": [
+   "What is surprise, really?",
+   "Someone you believed to be at home hundreds of miles off walks into your room.",
+   "And the new thought barges in like a giant! Make room for the giant!"
+  ],
+  "shout": "Surprise, I'm not hundreds of miles off!"
+ },
+ "ribot-psychology-of-attention|the-dog-who-knows-the-game-is-coming": {
+  "kind": "nature",
+  "lines": [
+   "A dog goes alert the moment it sees the preparations for a certain game with its owner!",
+   "The dog knows the game is coming the moment it sees the preparations."
+  ],
+  "talk": [
+   "Can a dog know a game is coming?",
+   "Yes! A dog whose owner plays a certain game with it goes alert the moment it sees the preparations.",
+   "Alert from just the preparations. That's attention!"
+  ],
+  "shout": "The game is coming, look alert!"
+ },
+ "ribot-psychology-of-attention|what-do-the-pictures-mean-": {
+  "kind": "mind",
+  "lines": [
+   "A child would not learn letters, but loved the pictures and asked what they mean!",
+   "The father said the book will tell you when you can read, and the child got so keen it had to be slowed down."
+  ],
+  "talk": [
+   "What do the pictures mean?",
+   "The father said: the book will tell you when you can read.",
+   "And the child got so keen it had to be slowed down! Clever father."
+  ],
+  "shout": "The book will tell you when you can read!"
+ },
+ "ribot-psychology-of-attention|a-page-of-german-for-mamma": {
+  "kind": "mind",
+  "lines": [
+   "A seven-year-old was found in father's study doing a page of German as a nice surprise for mother!",
+   "At six, the child who did a page of German for mother had sat over an hour at the piano for the same reason."
+  ],
+  "talk": [
+   "Why would a seven-year-old do a page of German?",
+   "It's not much fun, the child explained, but it will be a nice surprise for mother.",
+   "A whole page of German for Mamma! That's love."
+  ],
+  "shout": "A page of German for Mamma!"
+ },
+ "ribot-psychology-of-attention|the-monkey-and-the-fly": {
+  "kind": "nature",
+  "lines": [
+   "A man who trained monkeys for the stage made attention his test before choosing!",
+   "A monkey that looked away at a fly on the wall would never act."
+  ],
+  "talk": [
+   "How do you choose a monkey for the stage?",
+   "Explain things to it. If it looks away at a fly on the wall, it will never act.",
+   "And punishing it only makes it sulk. Oh, sulking monkey!"
+  ],
+  "shout": "Look away from the fly, monkey!"
+ },
+ "ribot-psychology-of-attention|a-spaniel-or-a-bulldog": {
+  "kind": "mind",
+  "lines": [
+   "Try to think of dog in general, and within a moment it has turned into some particular dog!",
+   "Words are like paper money: handy, and risky for the same reason."
+  ],
+  "talk": [
+   "Can you think of dog in general?",
+   "Try it. Within a moment it has turned into some particular dog.",
+   "My dog is a spaniel! Or is it a bulldog?"
+  ],
+  "shout": "Think of a dog, and it turns into a spaniel or a bulldog!"
+ },
+ "ribot-psychology-of-attention|virtue-is-a-lady-bravery-a-man-in-armour": {
+  "kind": "mind",
+  "lines": [
+   "One scientist could not think an abstract word without a picture: virtue came as a woman's figure!",
+   "For one scientist, bravery came as an armed man."
+  ],
+  "talk": [
+   "What do you picture when you think of bravery?",
+   "One scientist saw an armed man, and for virtue a woman's figure.",
+   "Others think words by silently mouthing them, or seeing them written. What do you do?"
+  ],
+  "shout": "Bravery is a man in armour!"
+ },
+ "ribot-psychology-of-attention|the-pistol-finger": {
+  "kind": "mind",
+  "lines": [
+   "Hold your arm out with your finger crooked as if on a trigger, and you feel yourself straining!",
+   "Do the pistol finger while breathing steadily, and the strain is gone."
+  ],
+  "talk": [
+   "Where does the effort of holding still come from?",
+   "Crook your finger as if on a trigger. You strain without moving, until you breathe steadily.",
+   "The effort was in the held breath! Breathe, everyone."
+  ],
+  "shout": "Breathe steadily, and the strain is gone!"
+ },
+ "ribot-psychology-of-attention|the-boy-who-learned-three-letters-in-a-year": {
+  "kind": "mind",
+  "lines": [
+   "A seven-year-old managed only the first three letters of the alphabet in a whole year!",
+   "After an operation on his blocked nose, the boy learned all the rest in a week."
+  ],
+  "talk": [
+   "Why did a boy learn only three letters in a year?",
+   "He had a blocked nose. After an operation he learned all the rest in a week.",
+   "A whole alphabet in a week! The nose knows."
+  ],
+  "shout": "The rest of the alphabet in a week!"
+ },
+ "ribot-psychology-of-attention|the-watch-that-ticks-on-and-off": {
+  "kind": "mind",
+  "lines": [
+   "At night a watch some way off is heard, then not heard, then heard again, though it never stops!",
+   "The watch never stops. The coming and going is in the listener."
+  ],
+  "talk": [
+   "Did you know a watch can tick on and off?",
+   "At night it's heard, then not heard, then heard again, though it never stops.",
+   "So it's the listener who comes and goes, not the watch!"
+  ],
+  "shout": "The watch never stops!"
+ },
+ "ribot-psychology-of-attention|the-paving-stone-counter": {
+  "kind": "mind",
+  "lines": [
+   "A woman could not see a street without counting its paving stones, then every street in town!",
+   "A sack of grain set the woman counting all the grains in the country."
+  ],
+  "talk": [
+   "Ever count paving stones?",
+   "A woman counted the paving stones of every street in town, every town in Italy, every river.",
+   "And a sack of grain set her counting all the grains in the country!"
+  ],
+  "shout": "Don't count the paving stones!"
+ },
+ "ribot-psychology-of-attention|timetables-for-the-whole-world": {
+  "kind": "invention",
+  "lines": [
+   "A clever young man worked out the departure and arrival of every train on earth!",
+   "He kindly gave railways to countries that had none, on enormous sheets of paper."
+  ],
+  "talk": [
+   "Who made timetables for the whole world?",
+   "A clever young man who worked out every train on earth, with all the connections.",
+   "And railways for countries that had none! Very kind of him."
+  ],
+  "shout": "Every train on earth, with all the connections!"
+ },
+ "ribot-psychology-of-attention|haunted-by-bank-notes": {
+  "kind": "mind",
+  "lines": [
+   "A student wondered so long about paper money that notes of every size and colour floated before his eyes!",
+   "As the student got better, the big notes went first and the smallest ones lingered."
+  ],
+  "talk": [
+   "Can you be haunted by bank-notes?",
+   "A student wondered so long about paper money that notes floated before his eyes. He knew they were not real.",
+   "And the smallest notes lingered. Of all the notes!"
+  ],
+  "shout": "The bank-notes are floating!"
+ },
+ "ribot-psychology-of-attention|the-castle-made-of-one-diamond": {
+  "kind": "mind",
+  "lines": [
+   "St Theresa pictured the soul as a castle cut from a single diamond!",
+   "The diamond castle is entered through seven rooms of ever quieter prayer."
+  ],
+  "talk": [
+   "Did you know St Theresa pictured the soul as a castle?",
+   "A castle cut from a single diamond, entered through seven rooms of ever quieter prayer.",
+   "Ribot retells it as the mind narrowing step by step. A diamond castle, though!"
+  ],
+  "shout": "A castle cut from one diamond!"
+ },
+ "ribot-psychology-of-attention|back-to-being-a-little-donkey": {
+  "kind": "mind",
+  "lines": [
+   "After the highest moment, the mystic drops back to earth and is once more a small donkey grazing!",
+   "Plotinus is said to have reached the height four times in his life, and his pupil once, at sixty-six."
+  ],
+  "talk": [
+   "Where does a mystic go after the highest moment?",
+   "The mystic drops back to earth and is once more a small donkey grazing through an ordinary life.",
+   "A little donkey! Plotinus did it four times, his pupil once."
+  ],
+  "shout": "The mystic is a little donkey again!"
+ },
+ "ribot-psychology-of-attention|coleridge-dreams-a-poem-not-a-sum": {
+  "kind": "dream",
+  "lines": [
+   "A poet dreams a poem and never an algebra answer!",
+   "People only invent in dreams what they are already good at awake."
+  ],
+  "talk": [
+   "Can you invent something in a dream?",
+   "Only what you're already good at awake. The violinist finishes his sonata, never a money scheme.",
+   "So Coleridge dreams a poem, not a sum. No algebra in my dreams, then!"
+  ],
+  "shout": "Dream a poem, not a sum!"
+ },
+ "ribot-psychology-of-attention|the-dream-sum-that-comes-out-wrong": {
+  "kind": "dream",
+  "lines": [
+   "Sometimes in a dream we do arithmetic, and are embarrassed when the answer is wrong!",
+   "A dream can be so silly that we try, inside it, to sort out the contradictions."
+  ],
+  "talk": [
+   "Have you ever done arithmetic in a dream?",
+   "Sometimes we do, get the answer wrong, are embarrassed, and hunt for the mistake.",
+   "Embarrassed in a dream! Even in a dream, the sum comes out wrong."
+  ],
+  "shout": "A dream sum that comes out wrong!"
+ },
+ "ribot-psychology-of-attention|the-chandelier-brain": {
+  "kind": "mind",
+  "lines": [
+   "One doctor pictured the brain's surface as a chandelier of gas lamps!",
+   "In the chandelier brain, all lamps lit is being awake, and all turned down low is sleep."
+  ],
+  "talk": [
+   "Is the brain like a chandelier?",
+   "One doctor said so: gas lamps all lit for awake, all turned down low for sleep.",
+   "And one blazing lamp for the hypnotic trance! Ribot doubts it, though."
+  ],
+  "shout": "Turn the lamps down low, it's sleep!"
+ },
+ "ribot-psychology-of-attention|hypnotised-chickens-and-crabs": {
+  "kind": "nature",
+  "lines": [
+   "Scientists had put chickens and crabs into a trance!",
+   "Ribot used hypnotised chickens and crabs to argue the trance cannot simply be strong attention."
+  ],
+  "talk": [
+   "Can you hypnotise a crab?",
+   "Scientists had put chickens and crabs into a trance.",
+   "So Ribot says the trance cannot simply be strong attention. A crab in a trance!"
+  ],
+  "shout": "Hypnotised chickens and crabs!"
+ },
+ "ribot-psychology-of-attention|the-hands-of-the-clock": {
+  "kind": "mind",
+  "lines": [
+   "Ribot says pleasure and pain are the hands of the clock, not its works!",
+   "Behind pleasure and pain, the real machinery is deeper inside, says Ribot."
+  ],
+  "talk": [
+   "What are pleasure and pain, says Ribot?",
+   "They are the hands of the clock, not its works.",
+   "So the real machinery is deeper inside. Not the hands, the works!"
+  ],
+  "shout": "Hands of the clock, not its works!"
+ },
+ "ribot-psychology-of-attention|the-hunter-at-four-volumes": {
+  "kind": "mind",
+  "lines": [
+   "The same wanting at four strengths: tearing its catch, crouched to spring, prowling, and a picture of dinner!",
+   "At its faintest, a beast's wanting is lying in its den with a picture of dinner drifting through its head."
+  ],
+  "talk": [
+   "Can wanting come in four strengths?",
+   "The beast tearing its catch, crouched ready to spring, prowling and sniffing, then lying in its den.",
+   "With a faint picture of dinner drifting through its head. Same as me before dinner!"
+  ],
+  "shout": "Crouched ready to spring!"
+ },
+ "ribot-psychology-of-attention|a-weight-on-one-finger": {
+  "kind": "mind",
+  "lines": [
+   "Deep attention is like holding on one finger a load you had been carrying comfortably on your shoulders!",
+   "That's deep attention: a weight on one finger."
+  ],
+  "talk": [
+   "What does deep attention feel like?",
+   "Like being made to hold on one finger a load you had been carrying comfortably on your shoulders.",
+   "On one finger! No wonder deep attention is hard!"
+  ],
+  "shout": "Deep attention is a weight on one finger!"
+ }
+}

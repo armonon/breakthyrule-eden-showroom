@@ -728,7 +728,7 @@ const scale=group.scale.x||1;group.updateMatrixWorld(true);
   model.root.rotation.z+=(bank-model.root.rotation.z)*(1-Math.exp(-12*dt));
   // A landing roll already carries its full-body tuck. Prone clearance remains in the controller, not in an extra visual dive.
   const authoredRoll=pose?.traversal?.kind==='roll';
-  model.root.rotation.order='YXZ';const pitchTo=pose&&!authoredRoll?(pose.dive||0)*1.25-(pose.slide||0)*.32:0;model.root.rotation.x+=(pitchTo-model.root.rotation.x)*(1-Math.exp(-10*dt));if(pose?.dive&&!authoredRoll)model.root.position.y+=.35*pose.dive;
+  model.root.rotation.order='YXZ';const pitchTo=pose&&!authoredRoll?(pose.dive||0)*1.25-(pose.slide||0)*.32+(pose.windup||0)*.2:0;if(pose?.windup)model.root.position.y-=.13*pose.windup*model.root.scale.y;// the gather before a leapmodel.root.rotation.x+=(pitchTo-model.root.rotation.x)*(1-Math.exp(-10*dt));if(pose?.dive&&!authoredRoll)model.root.position.y+=.35*pose.dive;
   return {handRise,handsOn};
  }
  root.GardenCharacterMotion={create,applyHit,turnBody,traverseBody,natural,ground:null,attention:null,bodies:new Set(),solid:null,serverDecides:false};

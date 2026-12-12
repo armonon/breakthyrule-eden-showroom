@@ -35,6 +35,7 @@ doesn't carry them.
 | `EDEN_ALLOWED_ORIGINS` | optional | Extra exact origins allowed to call the API (comma-separated). |
 | `EDEN_VALLEY_MIND`, `EDEN_OLLAMA_URL`, `EDEN_VALLEY_MODEL` | optional | Minds for the villagers of Thy Valley from an Ollama model (default `http://127.0.0.1:11434`, `qwen3.5:4b-q4_K_M`). Without one the game plays by its own rules. `EDEN_VALLEY_MIND=0` turns it off. |
 | `EDEN_VALLEY_RAIDS` | optional | Raids between players' villages of Thy Valley. Copies of villages, reports and recordings are kept in `valley/` under the data folder. `EDEN_VALLEY_RAIDS=0` turns it off. |
+| `EDEN_VALLEY_WORLD`, `EDEN_VALLEY_WORLD_SEED` | optional | The one shared valley of Thy Valley that everybody watches together ("Watch the shared valley" on `valley.html`). It lives in a worker thread of this server: in real time while anyone watches, a day an hour otherwise. Saved every minute and on shutdown to `valley/world.json` under the data folder; with no save it starts a fresh valley from a random seed (or `EDEN_VALLEY_WORLD_SEED`). `GET /api/valley/world?full=N&me=ID` (`?peek=1` for a quick look). `EDEN_VALLEY_WORLD=0` turns it off and the button is not shown. |
 | `EDEN_ENABLE_LAB` | optional | Leave unset. The Garment Lab's orders live in the Netlify function; a second store here would split customer data. |
 
 Production mode (any `EDEN_PUBLIC_ORIGIN`) does the following:
