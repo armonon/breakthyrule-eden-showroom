@@ -3,7 +3,7 @@
   'use strict';
   // Opening the site lands on the splash (see site/landing.js). A page here opened fresh (not from another of our
   // pages, not Back/Forward) goes to the home splash with ?then=<this page>; the splash offers to continue to it, so
-  // shared links still work. Games, tools, order and checkout pages are left alone, and so is ?nosplash.
+  // shared links still work. Bots and automated test browsers (headless, webdriver) are not sent. Games, tools, order and checkout pages are left alone, and so is ?nosplash.
   try {
     const page = location.pathname.replace(/\/$/, '').split('/').pop().replace(/\.html$/, '') || 'index';
     const exempt = /^(index|showroom|showroom-start|beyond-eden|open-world|valley|expedition|cowninja|combat-.*|ragdoll-lab|world-lab|fort-lab|studio|broadcast|shirt-study|lab-admin|lab-order|lab-testpay|lab-setup|passport|404)$/.test(page)
@@ -11,7 +11,7 @@
       || document.documentElement.classList.contains('eden-embed');
     const nav = performance.getEntriesByType?.('navigation')?.[0]?.type;
     let fromSite = false; try { fromSite = !!document.referrer && new URL(document.referrer).origin === location.origin; } catch {}
-    if (!exempt && nav !== 'back_forward' && !fromSite && window.top === window && !/bot|crawl|spider|slurp|lighthouse|preview/i.test(navigator.userAgent || '')) {
+    if (!exempt && nav !== 'back_forward' && !fromSite && window.top === window && !navigator.webdriver && !/bot|crawl|spider|slurp|lighthouse|preview|headless/i.test(navigator.userAgent || '')) {
       location.replace('/?then=' + encodeURIComponent(location.pathname + location.search + location.hash));
       return;
     }
