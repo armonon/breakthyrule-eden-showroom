@@ -625,7 +625,7 @@ window.createCityLife=function(T,parent,o={}){
  // Shouldering through a crowd: brush past someone at a jog and they stagger aside with a grunt and you lose a little
  // pace; hit them at a full sprint and they go down (and get up and leave), and it costs you more of your run.
  function shoulder(a,nx,nz){const sp=host().speed?.()||0;if(sp<2.2||a.fly||a.mode==='arrest'||a.mode==='down'||now-(a.shoved||-9)<1.2)return;a.shoved=now;
-  const hard=sp>5.2;sfx(a.look?.female?'grunt-effort-f':'grunt-effort-m',new T.Vector3(a.x,1.5,a.z),.4);sfx('cloth-move',new T.Vector3(a.x,1.2,a.z),.5);
+  const hard=sp>5.2&&host().knockDown?.()!==false;sfx(a.look?.female?'grunt-effort-f':'grunt-effort-m',new T.Vector3(a.x,1.5,a.z),.4);sfx('cloth-move',new T.Vector3(a.x,1.2,a.z),.5);
   if(hard){a.pitch=a.pitch||0;a.fly={vx:nx*3.4,vz:nz*3.4,vy:2.2,spin:rand(-2,2),tumble:rand(4,6)*(Math.random()<.5?-1:1),getUp:true};a.fear=Math.min(1,(a.fear||0)+.5);}
   else if(!a.dodge)a.dodge={x:nx,z:nz,t:.4,calm:true};
   host().shoulder?.(hard,nx,nz);}

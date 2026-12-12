@@ -8,7 +8,7 @@
 //                                      onOpen, onClose})
 // Settings shared by app.js and combat.js (read live, saved on this device).
 window.edenSettings=(()=>{
- const DEFAULTS={touchSens:1,sens:1,adsSens:1,fov:70,invertY:false,shoulder:'right',aim:'hold',aimAssist:'high',bodycamAim:true,style:'none'};let v={...DEFAULTS};
+ const DEFAULTS={touchSens:1,sens:1,adsSens:1,fov:70,invertY:false,jumpAssist:true,crowdKnock:true,shoulder:'right',aim:'hold',aimAssist:'high',bodycamAim:true,style:'none'};let v={...DEFAULTS};
  try{Object.assign(v,JSON.parse(localStorage.getItem('eden-settings')||'{}'));}catch{}
  const subs=new Set();
  return {DEFAULTS,get:k=>v[k],all:()=>({...v}),set(k,val){v[k]=val;try{localStorage.setItem('eden-settings',JSON.stringify(v));}catch{}subs.forEach(f=>f(k,val));},reset(){v={...DEFAULTS};try{localStorage.removeItem('eden-settings');}catch{}subs.forEach(f=>f());},on(f){subs.add(f);}};
@@ -60,6 +60,8 @@ window.createPlayMenu=function({nav,after,stage,items,graphics=null,context=()=>
   choice('shoulder','THIRD-PERSON SHOULDER',[['right','RIGHT'],['left','LEFT']]);
   choice('aimAssist','AIM ASSIST',[['off','OFF'],['low','LOW'],['medium','MEDIUM'],['high','HIGH']]);
   choice('bodycamAim','NU APPLE: FREE AIM',[[true,'ON'],[false,'OFF']]);
+  choice('jumpAssist','JUMP ASSIST',[[true,'ON'],[false,'OFF']]);
+  choice('crowdKnock','SPRINTING KNOCKS PEOPLE DOWN',[[true,'ON'],[false,'OFF']]);
   // Visual styles (eden-styles.js): a whole-picture look over the game.
   if(window.edenStyleList){const sel=document.createElement('select');sel.className='ps-select';const groups={};for(const st of window.edenStyleList){const k=st.group||'classic';if(!groups[k]){groups[k]=document.createElement('optgroup');groups[k].label=k==='trippy'?'TRIPPY':'LOOKS';sel.append(groups[k]);}const o=document.createElement('option');o.value=st.id;o.textContent=st.label;groups[k].append(o);}const stack=String(S.get('style')||'none').split('+'),top=stack.at(-1);sel.value=window.edenStyleList.some(s=>s.id===top)?top:'none';sel.onchange=()=>{S.set('style',sel.value);renderSettings();};row('VISUAL STYLE',sel);const pick=window.edenStyleList.find(s=>s.id===top);if(pick){const n=document.createElement('small');n.className='ps-style-note';n.textContent=(stack.length>1?'Stacked: '+stack.map(id=>window.edenStyleList.find(s=>s.id===id)?.label).filter(Boolean).join(' + ')+'. Choosing here replaces the stack. ':pick.note+' ')+'Press [ or ] while playing to flip through styles.';box.append(n);}if(window.edenStyleLab){const lab=document.createElement('button');lab.type='button';lab.className='ps-style-lab';lab.textContent=coarse?'OPEN STYLE LAB':'OPEN STYLE LAB (\\)';lab.onclick=()=>window.edenStyleLab.open();box.append(lab);}}
   if(window.beyondAudio){const g=document.createElement('div');g.className='ps-choice';for(const [val,txt] of [[true,'ON'],[false,'OFF']]){const b=document.createElement('button');b.type='button';b.textContent=txt;b.setAttribute('aria-pressed',String(!!window.beyondAudio.mic===val));b.onclick=e=>{e.preventDefault();window.beyondAudio.setMic(val);renderSettings();};g.append(b);}row('NU APPLE: BODY-CAM SOUND',g);}
