@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BREAKLINE · Break Thy Rule</title>
+<meta name="description" content="Round-based team elimination in the Proving Hall: one life a round, shields that don't come back, a neutral flag. First to five.">
+<link rel="icon" type="image/png" href="/assets/favicon-32.png">
+<link rel="stylesheet" href="/breakline/breakline.css?v=38f18e5b819f548e">
+<script defer src="/assets/three.min.js?v=0c535de97fa620db"></script>
+<script defer src="/movement-state.js?v=9caee36084b07234"></script>
+<script defer src="/expedition-world.js?v=14b7108956373c35"></script>
+<script defer src="/player-motion.js?v=23f2607a020c8fb7"></script>
+<script defer src="/parkour.js?v=9d1823a7a45dab1b"></script>
+<script defer src="/player-movement.js?v=0718d8c693634a56"></script>
+<script defer src="/expedition-controller.js?v=2a03f88d1e7e0656"></script>
+<script defer src="/combat-audio.js?v=1bb47da32a6f91c2"></script>
+<script defer src="/footsteps.js?v=bd1931b293207c9e"></script>
+<script type="module" src="/breakline/main.js?v=c52d557c0b75"></script>
+</head>
+<body class="in-menu">
+<canvas id="view"></canvas>
+
+<div id="hud">
+ <div id="topbar">
+  <div class="side t0"><div class="pips" id="score0"></div><div class="alive" id="alive0"></div></div>
+  <div class="mid"><div id="round">ROUND 1</div><div id="timer">2:30</div></div>
+  <div class="side t1"><div class="pips" id="score1"></div><div class="alive" id="alive1"></div></div>
+ </div>
+ <div id="announces"></div>
+ <div id="feed"></div>
+ <div id="medals"></div>
+ <div id="reticle"><i class="t"></i><i class="b"></i><i class="l"></i><i class="r"></i><b></b></div>
+ <div id="hitmark"><span><i></i><i></i><i></i><i></i></span></div>
+ <div id="reload"></div>
+ <div id="dirs"></div>
+ <div id="prompt"></div>
+ <div id="toast"></div>
+ <div id="banner"></div>
+ <div id="spectate"></div>
+ <div id="flagmark" class="mark"><b>⚑</b><span></span></div>
+ <div id="padmark" class="mark pad"><b>◎</b><span></span></div>
+ <div id="vitals">
+  <div class="bar shield"><div id="shield-fill"></div></div>
+  <div class="bar health"><div id="health-fill"></div></div>
+ </div>
+ <div id="weapon">
+  <div id="w-second"></div>
+  <div class="row"><span id="w-name">WARDEN</span><span id="w-ammo">8</span><span id="w-res">32</span></div>
+  <div class="row small"><span id="frags">◆◆◇</span><span id="thrust" title="Thrust (Q)">THRUST</span></div>
+ </div>
+ <div id="scope"></div>
+ <div id="flash"></div>
+ <div id="board"></div>
+</div>
+
+<section id="menu" class="screen">
+ <div class="card">
+  <p class="kicker">Break Thy Rule · arena</p>
+  <h1>BREAKLINE</h1>
+  <p class="lede">Four against four in the Proving Hall. <b>One life a round. Shields don't come back.</b> Wipe the other team, or carry the neutral flag onto their pad once it goes live. First to five rounds.</p>
+  <div class="opts">
+   <label>Bots <select data-set="difficulty"><option value="easy">Easy</option><option value="normal">Normal</option><option value="hard">Hard</option></select></label>
+   <label>Teams <select data-set="size"><option value="2">2 v 2</option><option value="3">3 v 3</option><option value="4">4 v 4</option></select></label>
+   <label class="check"><input type="checkbox" data-set="flag"> Neutral flag</label>
+   <label class="check"><input type="checkbox" data-set="recharge"> Shields recharge</label>
+   <label>Look speed <input type="range" min=".3" max="3" step=".05" data-set="sens"></label>
+   <label>Field of view <input type="range" min="65" max="105" step="1" data-set="fov"></label>
+  </div>
+  <button id="play" class="go">PLAY</button>
+  <p id="menu-note" class="note"></p>
+  <details class="keys"><summary>Controls</summary>
+   <dl>
+    <dt>WASD · mouse</dt><dd>Move, look</dd>
+    <dt>Left / right click</dt><dd>Fire, aim down the sights (in the air, aiming hovers for a moment)</dd>
+    <dt>Shift</dt><dd>Sprint (can't shoot while sprinting)</dd>
+    <dt>Space</dt><dd>Jump; at a ledge, clamber up</dd>
+    <dt>C / Ctrl</dt><dd>Crouch; slide at a sprint; high in the air, ground pound</dd>
+    <dt>Q</dt><dd>Thrust in the direction you're moving</dd>
+    <dt>F / V</dt><dd>Melee (from behind, a kill); at a sprint, shoulder charge</dd>
+    <dt>G</dt><dd>Frag grenade</dd>
+    <dt>R · E</dt><dd>Reload · pick up a weapon, take or drop the flag</dd>
+    <dt>1 2 · wheel</dt><dd>Switch weapon</dd>
+    <dt>Tab</dt><dd>Scores</dd>
+    <dt>Controller</dt><dd>Sticks, RT fire, LT aim, A jump, B crouch, X reload/use, Y switch, LB thrust, RB grenade, R3 melee, L3 sprint</dd>
+   </dl>
+  </details>
+  <p class="back"><a href="/showroom-start.html">← All modes</a></p>
+ </div>
+</section>
+
+<section id="pause" class="screen" hidden>
+ <div class="card small">
+  <h2>PAUSED</h2>
+  <div class="opts">
+   <label>Look speed <input type="range" min=".3" max="3" step=".05" data-set="sens"></label>
+   <label>Field of view <input type="range" min="65" max="105" step="1" data-set="fov"></label>
+   <label>Volume <input type="range" min="0" max="1" step=".05" data-set="volume"></label>
+  </div>
+  <button id="resume" class="go">RESUME</button>
+  <button id="quit">QUIT MATCH</button>
+ </div>
+</section>
+
+<section id="over" class="screen" hidden>
+ <div class="card">
+  <h1 id="over-title">VICTORY</h1>
+  <p id="over-score" class="score">5 – 3</p>
+  <div id="over-board" class="boardwrap"></div>
+  <button id="again" class="go">PLAY AGAIN</button>
+  <button id="tomenu">MENU</button>
+ </div>
+</section>
+</body>
+</html>

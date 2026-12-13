@@ -131,24 +131,24 @@ export const MYSTERY_PREFERENCES_MAX = 280;
 export const MYSTERY_PACKAGES = {
   'one-tee': {
     id: 'one-tee', name: 'One Tee', priceCents: 3000, units: 1, countLabel: '1 tee',
-    blurb: 'One tee, selected by the house. A simple way to leave the choice to us.'
+    blurb: '1 tee, chosen by us.'
   },
   outerwear: {
     id: 'outerwear', name: 'Outerwear', priceCents: 4000, units: 1, countLabel: '1 piece',
-    blurb: 'One outerwear piece, selected by the house. The exact style is part of the surprise.'
+    blurb: '1 outerwear piece, chosen by us.'
   },
   'light-pack': {
     id: 'light-pack', name: 'Light Pack', priceCents: 8000, units: 3, countLabel: '3 pieces',
-    blurb: 'Three pieces, brought together as a lighter mix. The selection changes with each pack.'
+    blurb: '3 pieces, chosen by us.'
   },
   'heavy-pack': {
     id: 'heavy-pack', name: 'Heavy Pack', priceCents: 12000, units: 4, countLabel: '4 pieces',
-    blurb: 'Four pieces, brought together as a heavier mix. The selection changes with each pack.'
+    blurb: '4 pieces, chosen by us.'
   },
   'super-package': {
     id: 'super-package', name: 'Super Package', priceCents: 25000, units: null,
     expectedUnits: { min: 4, max: 6 }, countLabel: 'Expect 4–6 pieces',
-    blurb: 'Expect 4–6 new and vintage pieces. Your package may also include a cut-and-sew piece.'
+    blurb: '4–6 new and vintage pieces, chosen by us. May include a cut-and-sew piece.'
   }
 };
 

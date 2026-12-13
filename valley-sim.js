@@ -518,7 +518,7 @@
    for(const t of S.trees){if(t.burn>0){t.burn-=dt;if(t.burn<=0){t.burn=0;t.grow=.08;t.black=now();}}else if(t.grow<1)t.grow=Math.min(1,t.grow+dt/DAY*.22);}}
   function bodies(dt){const infected=S.followers.filter(f=>f.sick>0);
    for(const f of [...S.followers]){const b=f.brain();if(f.sick>0){f.sick-=dt;hurt(f,dt*.22*(f.god==='you'?1:1.3),'the sickness');if(!S.followers.includes(f))continue;}
-    else if(infected.length&&!f.inside&&infected.some(o=>dist(o.x,o.z,f.x,f.z)<2)&&rnd()<dt*.012)f.sick=DAY*.55;
+    else if(infected.length&&!f.inside&&infected.some(o=>dist(o.x,o.z,f.x,f.z)<2)&&rnd()<dt*.012/(society?.boost('health')||1))f.sick=DAY*.55;
     else if(b.needs.hunger>96&&f.god==='you')hurt(f,dt*.32,'hunger');else f.health=Math.min(100,f.health+dt*.25);
     // a grudge: part of every fear that fades turns into lost love
     if(f.god==='you'){const now2=b.feelings.fear;if(f.fearWas>now2&&now2>2&&S.temple!=='dread')b.feel('love',-(f.fearWas-now2)*.3);f.fearWas=now2;b.feel('love',-dt/DAY*(b.feelings.love*.16+(now()-f.seen>DAY*1.5?4.5:0)));
