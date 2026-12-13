@@ -578,3 +578,33 @@ test('in the paint a defender holding his ground pushes a slow driver back and g
     for (let k = 0; k < 60; k++) { g.input('me', {mz: 1}); g.input(d.id, {guard: true}); g.step(); if (d.hands > .5) hands++; } if (m.z < z0 + .5) back++; assert.ok(hands > 30, `hands up ${hands} of 60 ticks`); }
   assert.ok(back >= 8, `${back} of 10 drives held off`);
 });
+test('a green is only blocked by a defender who jumped and really touched it: never from the floor, hands up or hugging', () => {
+  // `inp` held every tick by the defender standing `gap` in front; `jump` at that tick if given; release on the meter's moment.
+  const at = (seed, gap, inp, jump) => { const g = alone(seed, 0, -5.5), d = g.players.find(p => p.team === 1); g.byId('me').form = 'level'; d.human = true; Object.assign(d, {x: 0, z: -5.5 + gap, yaw: Math.PI, act: null}); g.events.length = 0; g.input('me', {shoot: true});
+    const r = {green: false, made: false, block: false, air: true};
+    for (let i = 0; i < 200; i++) { g.input(d.id, inp); if (i === jump) g.press(d.id, 'jump'); if (i === Math.round(S.FORMS.level.ideal * 60)) g.input('me', {shoot: false}); g.step();
+      for (const e of g.events.splice(0)) { if (e.e === 'shot' && e.tag === 'sweet') r.green = true; if (e.e === 'score') r.made = true; if (e.e === 'block') { r.block = true; if (!(d.y > .02)) r.air = false; } } }
+    return r; };
+  let floorGreens = 0, jumpBlocks = 0;
+  for (let i = 1; i <= 30; i++) for (const [gap, inp] of [[.72, {guard: true}], [.9, {turbo: true}]]) {
+    const r = at(i, gap, inp, null); assert.ok(!r.block, 'nobody on the floor blocks'); if (r.green) { floorGreens++; assert.ok(r.made, 'a green over a defender on the floor goes in'); }
+    const j = at(i, gap, inp, 12); if (j.block) { jumpBlocks++; assert.ok(j.air, 'only a defender in the air blocks'); } else if (j.green) assert.ok(j.made, 'a green nobody touched goes in');
+  }
+  assert.ok(floorGreens >= 50, `${floorGreens} of 60 greens from the floor`); assert.ok(jumpBlocks >= 5 && jumpBlocks <= 45, `${jumpBlocks} of 60 jumps blocked`);
+});
+test('a green dunk goes down through a hugger who stays on the floor; only a jump that meets the ball stops it', () => {
+  let floor = 0, up = 0, upBlocked = 0;
+  for (let i = 1; i <= 12; i++) {
+    const a = jam(i, 0, () => ({turbo: true})); if (a.shot?.tag === 'sweet') { floor++; assert.ok(a.made, 'a green dunk over a defender on the floor goes in'); } assert.ok(!a.ev.some(e => e.e === 'block'));
+  }
+  for (let i = 1; i <= 12; i++) { const g = jamJump(i); if (g.blocked) { upBlocked++; assert.ok(g.air, 'the dunk blocker was in the air'); } if (g.green && !g.blocked) { up++; assert.ok(g.made); } }
+  assert.ok(floor >= 8, `${floor} of 12 green dunks over a hugger on the floor`);
+});
+function jamJump(seed) {
+  const g = alone(seed, 0, -6.2), m = g.byId('me'); m.vz = 5; m.rate.fin = .7; const d = g.players.find(p => p.team === 1); d.human = true; Object.assign(d, {x: 0, z: -2.1, yaw: Math.PI, act: null, vx: 0, vz: 0});
+  g.events.length = 0; g.input('me', {mz: 1, turbo: true, shoot: true}); let let_ = false, jumped = false; const r = {blocked: false, air: true, green: false, made: false};
+  for (let i = 0; i < 240; i++) { g.input(d.id, {turbo: true}); if (!jumped && m.act?.k === 'dunk' && m.act.t >= m.act.ideal - .3) { jumped = true; g.press(d.id, 'jump'); } if (!let_ && m.act?.k === 'dunk' && m.act.t >= m.act.ideal) { let_ = true; g.input('me', {mz: 1, turbo: true, shoot: false}); } g.step();
+    for (const e of g.events.splice(0)) { if (e.e === 'block') { r.blocked = true; if (!(d.y > .02)) r.air = false; } if (e.e === 'shot' && e.tag === 'sweet') r.green = true; if (e.e === 'score') r.made = true; }
+    if (r.made || r.blocked || g.state.phase !== 'live') break; }
+  return r;
+}

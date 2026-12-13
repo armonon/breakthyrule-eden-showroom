@@ -616,12 +616,14 @@
    {const sp=hyp(ball.vx,ball.vy,ball.vz),cap=7.5;if(sp>cap){ball.vx*=cap/sp;ball.vy*=cap/sp;ball.vz*=cap/sp;}}
    const hard=hyp(v[0],v[1],v[2])>3.2;loose(ball.vx,ball.vy,ball.vz,p.id);ball.shot={by:s.id,team:s.team,blocked:true};if(!fb)p.stats.blk++;p.tried=true;emit('block',{id:p.id,from:s.id,hard,hand:inHand?1:0,foul:fb?1:0});if(fb)foul('block',fb,s);
   }
+  // A green can be blocked, but only by somebody who jumped: a hand or body off the floor that really meets the ball.
+  const air=p=>p.y>.05;
   function touches(inHand){
    if(state.phase!=='live')return false;
    for(const p of players){const w=p.paw;if(!w)continue;if(hyp(ball.x-w[0],ball.y-w[1],ball.z-w[2])>BALL+PAW)continue;
     // In his hands it is his until it is up past his head, and a hand coming at it from below or the side only meets his fingers.
-    if(inHand){const h=holder(),r=h&&toRim(h);if(h&&h.team!==p.team&&SHOOT.has(h.act?.k)&&!h.act.done&&ball.y>h.y+1.75&&w[1]>p.y+SHOULDER+.2&&w[1]>ball.y-.02&&(p.x-h.x)*r.x+(p.z-h.z)*r.z>-.15){swat(p,true);return true;}else if(h&&h.team!==p.team&&SHOOT.has(h.act?.k)&&!h.act.done&&handFoul(p,h))return true;}
-    else if(ball.mode==='shot'&&ball.shot&&!ball.shot.blocked&&ball.shot.tag!=='sweet'&&ball.shot.team!==p.team&&!ball.shot.rim){swat(p,false);return true;}
+    if(inHand){const h=holder(),r=h&&toRim(h);if(h&&h.team!==p.team&&SHOOT.has(h.act?.k)&&!h.act.done&&air(p)&&ball.y>h.y+1.75&&w[1]>p.y+SHOULDER+.2&&w[1]>ball.y-.02&&(p.x-h.x)*r.x+(p.z-h.z)*r.z>-.15){swat(p,true);return true;}else if(h&&h.team!==p.team&&SHOOT.has(h.act?.k)&&!h.act.done&&handFoul(p,h))return true;}
+    else if(ball.mode==='shot'&&ball.shot&&!ball.shot.blocked&&(ball.shot.tag!=='sweet'||air(p))&&ball.shot.team!==p.team&&!ball.shot.rim){swat(p,false);return true;}
     else if(ball.mode==='pass'&&ball.pass&&byId.get(ball.pass.by).team!==p.team&&!ball.pass.tried[p.id]){ball.pass.tried[p.id]=true;const v=p.pawV||[0,0,0],nx=ball.x-w[0],nz=ball.z-w[2],l=hyp(nx,nz)||1;emit('tip',{id:p.id,from:ball.pass.by});loose(ball.vx*.3+nx/l*1.5+v[0]*.4,Math.max(1,ball.vy*.3+1),ball.vz*.3+nz/l*1.5+v[2]*.4,p.id);return true;}}
    return false;
   }
@@ -630,7 +632,7 @@
    for(const p of players){
     if(p.act?.k==='fall'||ball.owner===p.id)continue;
     const sh=ball.mode==='shot'&&ball.shot,ps=ball.mode==='pass'&&ball.pass;
-    if(sh&&sh.by===p.id&&sh.t<.45)continue;if(sh&&sh.tag==='sweet'&&!sh.blocked)continue;/* a green goes through */if(ps&&(ps.by===p.id&&ps.t<.25||ps.to===p.id||byId.get(ps.by).team===p.team))continue;
+    if(sh&&sh.by===p.id&&sh.t<.45)continue;if(sh&&sh.tag==='sweet'&&!sh.blocked&&!air(p))continue;/* a green goes through anybody on the floor */if(ps&&(ps.by===p.id&&ps.t<.25||ps.to===p.id||byId.get(ps.by).team===p.team))continue;
     const y=clamp(ball.y,p.y+TRUNK[0],p.y+TRUNK[1]),dx=ball.x-p.x,dy=ball.y-y,dz=ball.z-p.z,d=hyp(dx,dy,dz),R=TRUNK[2]+BALL;if(d>=R||d<1e-6)continue;
     const nx=dx/d,ny=dy/d,nz=dz/d;ball.x=p.x+nx*R;ball.y=y+ny*R;ball.z=p.z+nz*R;const rv=(ball.vx-p.vx)*nx+(ball.vy-(p.vy||0))*ny+(ball.vz-p.vz)*nz;if(rv>=0)continue;
     ball.vx-=1.4*rv*nx;ball.vy-=1.4*rv*ny;ball.vz-=1.4*rv*nz;ball.vx=lerp(ball.vx,p.vx,.25);ball.vz=lerp(ball.vz,p.vz,.25);
