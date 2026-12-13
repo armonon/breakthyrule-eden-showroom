@@ -170,6 +170,8 @@ export function buildArena(scene, L) {
   floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; root.add(floor);
   const tex = blockTexture(), edge = new THREE.LineBasicMaterial({ color: 0xfff1d6, transparent: true, opacity: .55 });
   const wallMat = new THREE.MeshStandardMaterial({ color: 0x4a4e58, roughness: .8, metalness: .1 });
+  // Static blocks are merged: one draw for all cover, one for the walls, one for the edges, one per strip colour.
+  const coverGeos = [], wallGeos = [], edgeGeos = [], stripGeos = {};
   for (const b of L.boxes) {
     const w = b.maxX - b.minX, d = b.maxZ - b.minZ, h = b.maxY - b.minY;
     if (b.kind === 'barrier') {
@@ -180,13 +182,18 @@ export function buildArena(scene, L) {
     // UVs in metres so the concrete texture keeps its scale on every block.
     const uv = g.attributes.uv, pos = g.attributes.position, nrm = g.attributes.normal;
     for (let i = 0; i < uv.count; i++) { const nx = Math.abs(nrm.getX(i)), ny = Math.abs(nrm.getY(i)); const px = pos.getX(i), py = pos.getY(i), pz = pos.getZ(i); uv.setXY(i, ny > .5 ? px / 2 : nx > .5 ? pz / 2 : px / 2, ny > .5 ? pz / 2 : py / 2); }
-    const mat = b.kind === 'wall' ? wallMat : new THREE.MeshStandardMaterial({ map: tex, roughness: .7, metalness: .05, color: 0xffffff });
-    const m = new THREE.Mesh(g, mat); m.position.set((b.minX + b.maxX) / 2, h / 2, (b.minZ + b.maxZ) / 2); m.castShadow = b.kind !== 'wall'; m.receiveShadow = true; root.add(m);
-    if (b.kind === 'cover') { const e = new THREE.LineSegments(new THREE.EdgesGeometry(g), edge); e.position.copy(m.position); root.add(e);
+    const cx0 = (b.minX + b.maxX) / 2, cz0 = (b.minZ + b.maxZ) / 2;
+    (b.kind === 'wall' ? wallGeos : coverGeos).push(g.clone().translate(cx0, h / 2, cz0));
+    if (b.kind === 'cover') { edgeGeos.push(new THREE.EdgesGeometry(g).translate(cx0, h / 2, cz0));
       // A glowing strip round the top, tinted by which half of the hall it is in.
       const cx = (b.minX + b.maxX) / 2, tint = Math.abs(cx) < 1 ? 0xfff1d6 : cx < 0 ? TEAM[0].color : TEAM[1].color;
-      const strip = new THREE.Mesh(new THREE.BoxGeometry(w + .02, .05, d + .02), new THREE.MeshBasicMaterial({ color: tint })); strip.position.set(cx, h - .06, (b.minZ + b.maxZ) / 2); root.add(strip); }
+      (stripGeos[tint] ??= []).push(new THREE.BoxGeometry(w + .02, .05, d + .02).translate(cx, h - .06, (b.minZ + b.maxZ) / 2)); }
   }
+  const merge = window.ShowroomBufferGeometryUtils.mergeGeometries;
+  const cover = new THREE.Mesh(merge(coverGeos), new THREE.MeshStandardMaterial({ map: tex, roughness: .7, metalness: .05, color: 0xffffff })); cover.castShadow = cover.receiveShadow = true; root.add(cover);
+  const walls = new THREE.Mesh(merge(wallGeos), wallMat); walls.receiveShadow = true; root.add(walls);
+  root.add(new THREE.LineSegments(merge(edgeGeos), edge));
+  for (const [tint, geos] of Object.entries(stripGeos)) root.add(new THREE.Mesh(merge(geos), new THREE.MeshBasicMaterial({ color: +tint })));
   // Team light washes on the end walls, launch pads and capture pads.
   const glow = (color, w, h, x, y, z, ry) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: .5, depthWrite: false, blending: THREE.AdditiveBlending })); m.position.set(x, y, z); m.rotation.y = ry; root.add(m); return m; };
   const pads = [];

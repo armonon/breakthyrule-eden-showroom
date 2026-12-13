@@ -5,10 +5,10 @@
 // The player moves with the game's own movement (player-movement.js + parkour.js through expedition-controller.js:
 // sprint, slide, vault and clamber), with this mode's kit on top: thrust, ground pound, a hover while aiming in the
 // air and a sprinting shoulder charge. Bots press the same buttons through the same weapon code.
-import { layout, movementWorld, buildArena, navGrid, rayBoxes, setBarrier, floorAt, TEAM, PAD_X, BOUNDS } from './arena.js';
-import { WEAPONS, LOADOUT, PRESET, applyDamage, damageAt, makeFighter, arm, MEDALS } from './rules.js';
-import { createFigure, gunMesh } from './fighters.js';
-import { createBrain } from './bots.js';
+import { layout, movementWorld, buildArena, navGrid, rayBoxes, setBarrier, floorAt, TEAM, PAD_X, BOUNDS } from './arena.js?v=500cfdc8f1a1';
+import { WEAPONS, LOADOUT, PRESET, applyDamage, damageAt, makeFighter, arm, MEDALS } from './rules.js?v=500cfdc8f1a1';
+import { createFigure, gunMesh } from './fighters.js?v=500cfdc8f1a1';
+import { createBrain } from './bots.js?v=500cfdc8f1a1';
 
 const THREE = window.THREE;
 const $ = id => document.getElementById(id);
@@ -21,7 +21,7 @@ const saveSettings = () => localStorage.setItem(SETTINGS_KEY, JSON.stringify(set
 // ---------------------------------------------------------------- scene
 const renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.35; renderer.autoClear = false;
+renderer.info.autoReset = false; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.35; renderer.autoClear = false;
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0x07080b); scene.fog = new THREE.Fog(0x0b0c10, 55, 120);
 const camera = new THREE.PerspectiveCamera(settings.fov, 1, .05, 300);
 scene.add(new THREE.HemisphereLight(0xe8edff, 0x4a4030, 1.9));
@@ -45,12 +45,14 @@ let viewGun = null, viewKind = '';
 const handR = new THREE.Mesh(new THREE.BoxGeometry(.042, .05, .1), handMat), handL = new THREE.Mesh(new THREE.BoxGeometry(.042, .042, .11), handMat);
 const cuff = new THREE.Mesh(new THREE.BoxGeometry(.05, .05, .035), plateMat); handR.add(cuff); cuff.position.z = .06;
 viewRig.add(handR, handL);
+const viewGuns = new Map();
 function setViewGun(kind) {
   if (kind === viewKind) return; viewKind = kind;
-  if (viewGun) viewRig.remove(viewGun); viewGun = null;
+  if (viewGun) viewGun.visible = false; viewGun = null;
+  if (viewGuns.has(kind)) { viewGun = viewGuns.get(kind); viewGun.visible = true; return; }
   if (kind === 'flag') { viewGun = new THREE.Group(); const p = new THREE.Mesh(new THREE.CylinderGeometry(.018, .018, 1.6, 8), new THREE.MeshStandardMaterial({ color: 0xd8d4cb })); p.rotation.x = .9; p.position.set(0, .2, -.3); viewGun.add(p); }
   else if (kind) { viewGun = new THREE.Group(); const g = gunMesh(THREE, kind, .55); g.rotation.y = Math.PI; g.position.z = .04; viewGun.add(g); viewGun.userData.length = g.userData.length * .55; }
-  if (viewGun) viewRig.add(viewGun);
+  if (viewGun) { viewRig.add(viewGun); viewGuns.set(kind, viewGun); }
 }
 
 // ---------------------------------------------------------------- the player's movement
@@ -92,35 +94,56 @@ function onEffect(e) {
 }
 
 // ---------------------------------------------------------------- effects
-const fx = [];
+// Everything here is made once and reused: no geometry, material or shader is created during play, so nothing
+// stalls the frame the first time a gun fires or a grenade goes off. Pooled pieces wait far under the floor.
+const PARK = -500;
 const tracerGeo = new THREE.CylinderGeometry(.012, .012, 1, 5); tracerGeo.rotateX(Math.PI / 2); tracerGeo.translate(0, 0, .5);
+const tracers = Array.from({ length: 40 }, () => { const m = new THREE.Mesh(tracerGeo, new THREE.MeshBasicMaterial({ color: 0xfff1c8, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })); m.position.y = PARK; m.frustumCulled = false; scene.add(m); return { m, life: 0 }; });
+let tracerAt = 0;
 function tracer(x0, y0, z0, x1, y1, z1, color = 0xfff1c8) {
-  const m = new THREE.Mesh(tracerGeo, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: .9, blending: THREE.AdditiveBlending, depthWrite: false }));
-  m.position.set(x0, y0, z0); m.lookAt(x1, y1, z1); m.scale.set(1, 1, Math.hypot(x1 - x0, y1 - y0, z1 - z0)); scene.add(m);
-  fx.push({ m, life: .07, max: .07, kind: 'fade' });
+  const t = tracers[tracerAt++ % tracers.length], m = t.m;
+  m.material.color.setHex(color); m.position.set(x0, y0, z0); m.lookAt(x1, y1, z1); m.scale.set(1, 1, Math.hypot(x1 - x0, y1 - y0, z1 - z0)); t.life = .07;
 }
-const sparkGeo = new THREE.BufferGeometry();
+// One particle system for every spark, puff and shield burst: a ring buffer of points with their own colour.
+const NP = 1500, pPos = new Float32Array(NP * 3).fill(PARK), pCol = new Float32Array(NP * 3), pVel = new Float32Array(NP * 3), pLife = new Float32Array(NP), pMax = new Float32Array(NP), pBase = new Float32Array(NP * 3);
+const pGeo = new THREE.BufferGeometry(); pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3)); pGeo.setAttribute('color', new THREE.BufferAttribute(pCol, 3));
+const points = new THREE.Points(pGeo, new THREE.PointsMaterial({ size: .09, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+points.frustumCulled = false; scene.add(points);
+let pAt = 0, pLiveCount = 0; const tmpC = new THREE.Color();
 function burst(x, y, z, color = 0xffd9a0, n = 10, speed = 4, size = .06, life = .35) {
-  const pos = new Float32Array(n * 3), vel = [];
-  for (let i = 0; i < n; i++) { pos.set([x, y, z], i * 3); const a = Math.random() * 6.28, b = Math.random() * 2 - 1, r = Math.sqrt(1 - b * b); vel.push([Math.cos(a) * r * speed * (.4 + Math.random()), b * speed * (.4 + Math.random()) + 1, Math.sin(a) * r * speed * (.4 + Math.random())]); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  const m = new THREE.Points(g, new THREE.PointsMaterial({ color, size, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); scene.add(m);
-  fx.push({ m, life, max: life, kind: 'spark', vel });
+  tmpC.setHex(color); const gain = Math.min(1.6, size / .06);
+  for (let i = 0; i < n; i++) {
+    const k = pAt++ % NP, a = Math.random() * 6.28, b = Math.random() * 2 - 1, r = Math.sqrt(1 - b * b), sp = speed * (.4 + Math.random());
+    pPos[k * 3] = x; pPos[k * 3 + 1] = y; pPos[k * 3 + 2] = z;
+    pVel[k * 3] = Math.cos(a) * r * sp; pVel[k * 3 + 1] = b * sp + 1; pVel[k * 3 + 2] = Math.sin(a) * r * sp;
+    pBase[k * 3] = tmpC.r * gain; pBase[k * 3 + 1] = tmpC.g * gain; pBase[k * 3 + 2] = tmpC.b * gain; pLife[k] = pMax[k] = life * (.7 + Math.random() * .3);
+  }
+  pLiveCount = NP;
 }
+const blasts = Array.from({ length: 4 }, () => { const m = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), new THREE.MeshBasicMaterial({ color: 0xffb060, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })); m.position.y = PARK; scene.add(m); return { m, life: 0, r: 1 }; });
+let blastAt = 0;
 function blast(x, y, z, r) {
-  const m = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), new THREE.MeshBasicMaterial({ color: 0xffb060, transparent: true, opacity: .8, blending: THREE.AdditiveBlending, depthWrite: false }));
-  m.position.set(x, y, z); scene.add(m); fx.push({ m, life: .45, max: .45, kind: 'blast', r });
-  burst(x, y, z, 0xffc070, 40, 9, .12, .7); burst(x, y + .3, z, 0x777777, 24, 3, .25, 1.1);
+  const b = blasts[blastAt++ % blasts.length]; b.m.position.set(x, y, z); b.life = .45; b.r = r;
+  burst(x, y, z, 0xffc070, 40, 9, .12, .7); burst(x, y + .3, z, 0x555555, 24, 3, .1, 1.1);
 }
 const flashMat = new THREE.SpriteMaterial({ color: 0xffd9a0, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
-function muzzle(x, y, z) { const s = new THREE.Sprite(flashMat); s.position.set(x, y, z); s.scale.setScalar(.35); scene.add(s); fx.push({ m: s, life: .05, max: .05, kind: 'gone' }); }
+const flashes = Array.from({ length: 10 }, () => { const s = new THREE.Sprite(flashMat); s.scale.setScalar(.35); s.position.y = PARK; scene.add(s); return { m: s, life: 0 }; });
+let flashAt = 0;
+function muzzle(x, y, z) { const f = flashes[flashAt++ % flashes.length]; f.m.position.set(x, y, z); f.life = .05; }
 function stepFx(dt) {
-  for (let i = fx.length - 1; i >= 0; i--) {
-    const e = fx[i]; e.life -= dt; const k = Math.max(0, e.life / e.max);
-    if (e.kind === 'fade') e.m.material.opacity = k * .9;
-    if (e.kind === 'spark') { const p = e.m.geometry.attributes.position; for (let j = 0; j < e.vel.length; j++) { e.vel[j][1] -= 9 * dt; p.setXYZ(j, p.getX(j) + e.vel[j][0] * dt, Math.max(.02, p.getY(j) + e.vel[j][1] * dt), p.getZ(j) + e.vel[j][2] * dt); } p.needsUpdate = true; e.m.material.opacity = k; }
-    if (e.kind === 'blast') { e.m.scale.setScalar(e.r * (1 - k * k) + .3); e.m.material.opacity = k * .8; }
-    if (e.life <= 0) { scene.remove(e.m); if (e.kind !== 'gone') { e.m.geometry !== tracerGeo && e.m.geometry?.dispose(); e.m.material?.dispose?.(); } fx.splice(i, 1); }
+  for (const t of tracers) if (t.life > 0) { t.life -= dt; t.m.material.opacity = Math.max(0, t.life / .07) * .9; if (t.life <= 0) t.m.position.y = PARK; }
+  for (const b of blasts) if (b.life > 0) { b.life -= dt; const k = Math.max(0, b.life / .45); b.m.scale.setScalar(b.r * (1 - k * k) + .3); b.m.material.opacity = k * .8; if (b.life <= 0) b.m.position.y = PARK; }
+  for (const f of flashes) if (f.life > 0) { f.life -= dt; if (f.life <= 0) f.m.position.y = PARK; }
+  if (pLiveCount) {
+    let live = 0;
+    for (let k = 0; k < NP; k++) {
+      if (pLife[k] <= 0) continue; pLife[k] -= dt; const i = k * 3;
+      if (pLife[k] <= 0) { pPos[i + 1] = PARK; pCol[i] = pCol[i + 1] = pCol[i + 2] = 0; continue; }
+      live++; pVel[i + 1] -= 9 * dt; pPos[i] += pVel[i] * dt; pPos[i + 1] = Math.max(.02, pPos[i + 1] + pVel[i + 1] * dt); pPos[i + 2] += pVel[i + 2] * dt;
+      const f = pLife[k] / pMax[k]; pCol[i] = pBase[i] * f; pCol[i + 1] = pBase[i + 1] * f; pCol[i + 2] = pBase[i + 2] * f;
+    }
+    pGeo.attributes.position.needsUpdate = true; pGeo.attributes.color.needsUpdate = true; pLiveCount = live ? NP : 0;
+    if (!live) { pGeo.attributes.position.needsUpdate = true; }
   }
 }
 
@@ -152,6 +175,26 @@ function newMatch() {
   }
   game.me = game.fighters[0];
   startRound();
+  prewarm();
+}
+// Compile every shader the match can use before it starts: all guns in hand and on the floor, the flag, grenades,
+// tracers, sparks, blasts and shield shells, in both the world and the first-person view. Nothing compiles mid-fight.
+let warmed = false;
+function prewarm() {
+  const undo = [];
+  const show = o => { if (!o.visible) { o.visible = true; undo.push(o); } };
+  for (const f of game.fighters) { for (const k of Object.keys(WEAPONS)) f.fig.setGun(k); f.fig.setGun('flag'); f.fig.setGun(f.weapons[0].kind); f.fig.root.traverse(show); }
+  if (game.flag.mesh) show(game.flag.mesh);
+  for (const k of [...Object.keys(WEAPONS), 'flag']) setViewGun(k);
+  viewRig.traverse(show);
+  try { renderer.compile(scene, camera); renderer.compile(viewScene, viewCam); } catch { }
+  // One real draw too, so shadow programs and buffer uploads happen now rather than on the first frame of play.
+  // Drawn once with culling off, so every mesh and shadow caster has its buffers on the GPU, not just what the camera sees.
+  const culled = []; scene.traverse(o => { if (o.frustumCulled) { o.frustumCulled = false; culled.push(o); } });
+  try { renderer.shadowMap.needsUpdate = true; renderer.render(scene, camera); renderer.render(viewScene, viewCam); } catch { }
+  for (const o of culled) o.frustumCulled = true; warmed = true;
+  for (const o of undo) o.visible = false;
+  setViewGun(game.me.weapons[0].kind);
 }
 
 function startRound() {
@@ -173,11 +216,13 @@ function startRound() {
   hud.feed.innerHTML = '';
 }
 
+const fragGeo = new THREE.SphereGeometry(.1, 12, 10), fragMat = new THREE.MeshStandardMaterial({ color: 0x3a4030, roughness: .5, emissive: 0xff8a2a, emissiveIntensity: .15 });
+const padGeo = new THREE.RingGeometry(.35, .45, 24), padMats = [0xfff1d6, 0xffd27a].map(color => new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, transparent: true, opacity: .7 }));
 function makePickup(kind, x, y, z, ammo) {
   const g = new THREE.Group();
-  if (kind === 'frag') { for (let i = 0; i < 2; i++) { const s = new THREE.Mesh(new THREE.SphereGeometry(.1, 12, 10), new THREE.MeshStandardMaterial({ color: 0x3a4030, roughness: .5, emissive: 0xff8a2a, emissiveIntensity: .15 })); s.position.x = i * .24 - .12; g.add(s); } }
+  if (kind === 'frag') { for (let i = 0; i < 2; i++) { const s = new THREE.Mesh(fragGeo, fragMat); s.position.x = i * .24 - .12; g.add(s); } }
   else { const m = gunMesh(THREE, kind, 1.2); m.rotation.y = Math.PI / 2; g.add(m); }
-  const pad = new THREE.Mesh(new THREE.RingGeometry(.35, .45, 24), new THREE.MeshBasicMaterial({ color: WEAPONS[kind]?.power ? 0xffd27a : 0xfff1d6, side: THREE.DoubleSide, transparent: true, opacity: .7 }));
+  const pad = new THREE.Mesh(padGeo, padMats[WEAPONS[kind]?.power ? 1 : 0]);
   pad.rotation.x = -Math.PI / 2; pad.position.y = -.38; g.add(pad);
   g.position.set(x, y + .45, z); scene.add(g);
   return { kind, x, y, z, ready: true, mesh: g, ammo, dropped: !!ammo };
@@ -338,15 +383,16 @@ function melee(f) {
 }
 
 // Grenades: bounce off the blocks, then go off. Damage falls with distance and needs line of sight.
-const nades = [];
+const nades = [], nadeGeo = new THREE.SphereGeometry(.09, 12, 10);
+const nadePool = Array.from({ length: 10 }, () => { const m = new THREE.Mesh(nadeGeo, new THREE.MeshStandardMaterial({ color: 0x3a4030, emissive: 0xff8a2a, emissiveIntensity: .6 })); m.position.y = PARK; scene.add(m); return m; });
 function throwFrag(f, target = null) {
   if (f.frags <= 0 || !f.alive) return; f.frags--;
   const [ox, oy, oz] = eyeOf(f); let [dx, dy, dz] = dirOf(f);
   let speed = rules.frag.speed;
   if (target) { const tx = target[0] - ox, tz = target[2] - oz, d = Math.hypot(tx, tz); dx = tx / d; dz = tz / d; dy = .35; speed = Math.min(rules.frag.speed, Math.sqrt(d * 15 / Math.sin(2 * .5)) * .95); }
   const l = Math.hypot(dx, dy + .12, dz);
-  const m = new THREE.Mesh(new THREE.SphereGeometry(.09, 12, 10), new THREE.MeshStandardMaterial({ color: 0x3a4030, emissive: TEAM[f.team].color, emissiveIntensity: .6 }));
-  m.position.set(ox + dx * .5, oy - .1, oz + dz * .5); scene.add(m);
+  const m = nadePool.find(n => !nades.some(x => x.m === n)) || nadePool[0]; m.material.emissive.setHex(TEAM[f.team].color);
+  m.position.set(ox + dx * .5, oy - .1, oz + dz * .5);
   nades.push({ f, m, vx: dx / l * speed + f.vx * .3, vy: (dy + .12) / l * speed, vz: dz / l * speed + f.vz * .3, t: rules.frag.fuse, bounced: 0 });
   snd('grenade-pin', ox, oy, oz, .6); f.swing = .6;
 }
@@ -367,7 +413,7 @@ function stepNades(dt) {
     }
     if (p.y < .14 && n.vy <= .5) { p.y = Math.max(p.y, .09); if (n.vy < 0) n.vy = 0; const k = Math.exp(-dt * 5); n.vx *= k; n.vz *= k; }
     n.m.material.emissiveIntensity = (n.t * 6 % 1) < .5 ? 1.5 : .3;
-    if (n.t <= 0) { scene.remove(n.m); nades.splice(i, 1); explode(p.x, p.y + .1, p.z, n.f, rules.frag.dmg, rules.frag.radius, 'frag'); }
+    if (n.t <= 0) { const ax = p.x, ay = p.y, az = p.z; p.y = PARK; nades.splice(i, 1); explode(ax, ay + .1, az, n.f, rules.frag.dmg, rules.frag.radius, 'frag'); }
   }
 }
 function explode(x, y, z, by, max, radius, kind) {
@@ -501,7 +547,14 @@ function stepLaunch(f, dt) {
   if (k >= 1) { f.launch = null; f.y = 0; if (f === game.me) controller.reset({ x: f.x, z: f.z, y: 0, yaw: P.look.yaw, nextTick: controller.tick }); }
 }
 
-function tick() { tickInner(); stepFx(DT); }
+// Where everything was before this tick, so frames between ticks can be drawn in between (no 60 Hz stepping on a
+// faster screen, no doubled or skipped steps when a frame lands just before or after a tick).
+function tick() {
+  if (game.phase === 'over' || game.phase === 'menu') return;   // a finished match never ticks on
+  for (const f of game.fighters) { f.px = f.x; f.py = f.y; f.pz = f.z; f.pyaw = f.yaw; }
+  if (controller) { const c = controller.position; P.prevEye = P.prevEye || [0, 0, 0]; P.prevEye[0] = c.x; P.prevEye[1] = c.y; P.prevEye[2] = c.z; }
+  tickInner(); stepFx(DT);
+}
 function tickInner() {
   game.timeIn = (game.timeIn || 0) + DT;
   for (const f of game.fighters) { f.clock += DT; f.meleeCool -= DT; f.swing = Math.max(0, f.swing - DT * 3); }
@@ -633,47 +686,58 @@ function place(el, x, y, z, label) {
   const behind = proj.z > 1; let sx = (proj.x * .5 + .5) * innerWidth, sy = (-proj.y * .5 + .5) * innerHeight;
   if (behind) { sx = innerWidth - sx; sy = innerHeight - 40; }
   sx = Math.max(30, Math.min(innerWidth - 30, sx)); sy = Math.max(40, Math.min(innerHeight - 40, sy));
-  el.style.transform = `translate(${sx}px,${sy}px)`; if (label !== undefined) el.querySelector('span').textContent = label;
+  put(el, 'transform', `translate(${sx | 0}px,${sy | 0}px)`); if (label !== undefined) put(el.querySelector('span'), 'text', label);
 }
+// HUD writes only touch the page when a value actually changes (style and layout work every frame is what makes a
+// browser game hitch, not the drawing).
+function put(el, key, value) {
+  const k = '_' + key; if (el[k] === value) return; el[k] = value;
+  if (key === 'text') el.textContent = value; else if (key === 'html') el.innerHTML = value; else if (key === 'class') el.className = value;
+  else if (key[0] === '-') el.style.setProperty(key, value); else el.style[key] = value;
+}
+let hurtWas = false;
 function drawHud(dt) {
   const f = game.me, w = f.weapons[f.slot];
   const sh = f.shield / rules.shield, hp = f.health / rules.health;
-  hud.shield.style.transform = `scaleX(${sh})`; hud.health.style.transform = `scaleX(${hp})`;
-  document.body.classList.toggle('shield-out', f.alive && f.shield <= 0);
-  hud.health.parentElement.classList.toggle('low', hp < .5);
+  put(hud.shield, 'transform', `scaleX(${sh.toFixed(3)})`); put(hud.health, 'transform', `scaleX(${hp.toFixed(3)})`);
+  const out = f.alive && f.shield <= 0; if (document.body.classList.contains('shield-out') !== out) document.body.classList.toggle('shield-out', out);
+  put(hud.health.parentElement, 'class', hp < .5 ? 'bar health low' : 'bar health');
   if (w) {
     const W = WEAPONS[w.kind];
-    hud.wname.textContent = f.flag ? 'FLAG' : W.name; hud.wammo.textContent = f.flag ? '—' : w.mag; hud.wres.textContent = f.flag ? '' : w.reserve;
-    hud.wammo.classList.toggle('low', !f.flag && w.mag <= W.mag * .25);
-    const o = f.weapons[1 - f.slot]; hud.w2.textContent = o ? `${WEAPONS[o.kind].name}  ${o.mag}/${o.reserve}` : '';
+    put(hud.wname, 'text', f.flag ? 'FLAG' : W.name); put(hud.wammo, 'text', f.flag ? '—' : String(w.mag)); put(hud.wres, 'text', f.flag ? '' : String(w.reserve));
+    put(hud.wammo, 'class', !f.flag && w.mag <= W.mag * .25 ? 'low' : '');
+    const o = f.weapons[1 - f.slot]; put(hud.w2, 'text', o ? `${WEAPONS[o.kind].name}  ${o.mag}/${o.reserve}` : '');
     // The gap is the weapon's real cone on screen right now (hip or sights, plus bloom), as the main game draws it.
     const cone = (P.aim ? W.adsSpread : W.spread) + w.bloom, px = Math.tan(cone) / Math.tan(camera.fov * Math.PI / 360) * innerHeight / 2;
     const shape = f.flag || (W.reticle === 'sniper' && !P.aim) ? 'dot' : W.pellets ? 'ring' : '';
-    hud.ret.className = [shape, P.aim && !f.flag ? 'ads' : '', aimOnEnemy() ? 'on' : '', P.aim && W.zoom >= 4 && !f.flag ? 'hide' : ''].filter(Boolean).join(' ');
-    hud.ret.style.setProperty('--gap', Math.max(shape === 'ring' ? 10 : 3, Math.min(90, px + (P.aim ? 1 : 3))).toFixed(1) + 'px');
-    hud.reload.style.opacity = w.reloading > 0 ? 1 : 0;
-    hud.scope.classList.toggle('on', P.aim && W.zoom >= 4 && !f.flag && f.alive);
+    put(hud.ret, 'class', [shape, P.aim && !f.flag ? 'ads' : '', aimOnEnemy() ? 'on' : '', P.aim && W.zoom >= 4 && !f.flag ? 'hide' : ''].filter(Boolean).join(' '));
+    put(hud.ret, '--gap', Math.max(shape === 'ring' ? 10 : 3, Math.min(90, px + (P.aim ? 1 : 3))).toFixed(0) + 'px');
+    put(hud.reload, 'opacity', w.reloading > 0 ? '1' : '0');
+    put(hud.scope, 'class', P.aim && W.zoom >= 4 && !f.flag && f.alive ? 'on' : '');
   }
-  hud.frags.textContent = '◆'.repeat(f.frags) + '◇'.repeat(Math.max(0, rules.frag.max - f.frags));
-  hud.thrust.style.setProperty('--k', Math.max(0, Math.min(1, 1 - P.thrust.cool / 2.4)).toFixed(2));
-  hud.timer.textContent = game.phase === 'intro' ? Math.max(1, Math.ceil(game.phaseT)) : fmt(game.timer);
-  hud.timer.classList.toggle('urgent', game.phase === 'live' && game.timer < 20);
-  hud.round.textContent = `ROUND ${game.round}`;
-  const pips = (t, n) => Array.from({ length: rules.toWin }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('');
-  hud.sc0.innerHTML = pips(0, game.score[0]); hud.sc1.innerHTML = pips(1, game.score[1]);
-  hud.alive0.innerHTML = game.fighters.filter(x => x.team === 0).map(x => `<i class="${x.alive ? 'on' : ''}${x === f ? ' me' : ''}${x.flag ? ' flag' : ''}"></i>`).join('');
-  hud.alive1.innerHTML = game.fighters.filter(x => x.team === 1).map(x => `<i class="${x.alive ? 'on' : ''}${x.flag ? ' flag' : ''}"></i>`).join('');
+  put(hud.frags, 'text', '◆'.repeat(f.frags) + '◇'.repeat(Math.max(0, rules.frag.max - f.frags)));
+  put(hud.thrust, '--k', Math.max(0, Math.min(1, 1 - P.thrust.cool / 2.4)).toFixed(2));
+  put(hud.timer, 'text', game.phase === 'intro' ? String(Math.max(1, Math.ceil(game.phaseT))) : fmt(game.timer));
+  put(hud.timer, 'class', game.phase === 'live' && game.timer < 20 ? 'urgent' : '');
+  put(hud.round, 'text', `ROUND ${game.round}`);
+  const pips = n => Array.from({ length: rules.toWin }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('');
+  put(hud.sc0, 'html', pips(game.score[0])); put(hud.sc1, 'html', pips(game.score[1]));
+  let a0 = '', a1 = '';
+  for (const x of game.fighters) { const c = `<i class="${x.alive ? 'on' : ''}${x === f ? ' me' : ''}${x.flag ? ' flag' : ''}"></i>`; if (x.team === 0) a0 += c; else a1 += c; }
+  put(hud.alive0, 'html', a0); put(hud.alive1, 'html', a1);
   // Flag and pad waypoints.
-  const F = game.flag;
-  hud.flagMark.style.display = F.live && game.phase === 'live' && F.carrier !== f ? 'block' : 'none';
-  if (F.live) { const d = Math.hypot(F.x - f.x, F.z - f.z); place(hud.flagMark, F.x, F.y + 2.6, F.z, F.carrier ? (F.carrier.team === f.team ? 'ESCORT' : 'KILL') + ` ${d | 0}m` : `${d | 0}m`); hud.flagMark.className = 'mark' + (F.carrier ? ' t' + F.carrier.team : ''); }
-  hud.padMark.style.display = f.flag ? 'block' : 'none';
+  const F = game.flag, showFlag = F.live && game.phase === 'live' && F.carrier !== f;
+  put(hud.flagMark, 'display', showFlag ? 'block' : 'none');
+  if (showFlag) { const d = Math.hypot(F.x - f.x, F.z - f.z); place(hud.flagMark, F.x, F.y + 2.6, F.z, F.carrier ? (F.carrier.team === f.team ? 'ESCORT' : 'KILL') + ` ${d | 0}m` : `${d | 0}m`); put(hud.flagMark, 'class', 'mark' + (F.carrier ? ' t' + F.carrier.team : '')); }
+  put(hud.padMark, 'display', f.flag ? 'block' : 'none');
   if (f.flag) place(hud.padMark, TEAM[1 - f.team].side * PAD_X, 1, 0, `CAPTURE ${Math.hypot(TEAM[1 - f.team].side * PAD_X - f.x, f.z) | 0}m`);
   // Damage direction arcs.
-  hud.dirs.innerHTML = P.hurtDirs.map(h => `<i style="transform:rotate(${(-(h.a) * 180 / Math.PI).toFixed(0)}deg);opacity:${h.t.toFixed(2)}"></i>`).join('');
-  P.hurtDirs = P.hurtDirs.filter(h => (h.t -= dt * .9) > 0);
-  const hurt = Math.max(0, 1 - (performance.now() - P.lastHurt) / 450); hud.flash.style.opacity = (hurt * (f.shield > 0 ? .25 : .45)).toFixed(2);
-  hud.flash.className = f.shield > 0 ? 'shield' : 'hurt';
+  if (P.hurtDirs.length || hurtWas) {
+    hud.dirs.innerHTML = P.hurtDirs.map(h => `<i style="transform:rotate(${(-(h.a) * 180 / Math.PI).toFixed(0)}deg);opacity:${h.t.toFixed(2)}"></i>`).join('');
+    P.hurtDirs = P.hurtDirs.filter(h => (h.t -= dt * .9) > 0); hurtWas = P.hurtDirs.length > 0 || !!hud.dirs.firstChild;
+  }
+  const hurt = Math.max(0, 1 - (performance.now() - P.lastHurt) / 450); put(hud.flash, 'opacity', (hurt * (f.shield > 0 ? .25 : .45)).toFixed(2));
+  put(hud.flash, 'class', f.shield > 0 ? 'shield' : 'hurt');
   // What E would do here.
   let prompt = '';
   if (f.alive && game.phase === 'live') {
@@ -681,8 +745,9 @@ function drawHud(dt) {
     else if (F.live && !F.carrier && Math.hypot(F.x - f.x, F.z - f.z) < 1.6) prompt = '<kbd>E</kbd> TAKE THE FLAG';
     else { const near = game.pickups.find(p => p.ready && p.kind !== 'frag' && Math.hypot(p.x - f.x, p.z - f.z) < 1.6 && Math.abs(p.y - f.y) < 1.4); if (near) prompt = `<kbd>E</kbd> ${f.weapons.some(w2 => w2.kind === near.kind) ? 'AMMO · ' : 'SWAP FOR '}${WEAPONS[near.kind].name}`; }
   }
-  hud.prompt.innerHTML = prompt; hud.prompt.style.opacity = prompt ? 1 : 0;
-  hud.board.style.display = P.keys.has('tab') && game.phase !== 'menu' ? 'flex' : 'none'; if (hud.board.style.display === 'flex') hud.board.innerHTML = boardHTML();
+  put(hud.prompt, 'html', prompt); put(hud.prompt, 'opacity', prompt ? '1' : '0');
+  const board = P.keys.has('tab') && game.phase !== 'menu';
+  put(hud.board, 'display', board ? 'flex' : 'none'); if (board) put(hud.board, 'html', boardHTML());
 }
 function aimOnEnemy() {
   const f = game.me; if (!f.alive) return false; const w = f.weapons[f.slot]; if (!w) return false;
@@ -691,15 +756,45 @@ function aimOnEnemy() {
 
 // ---------------------------------------------------------------- camera and drawing
 let last = performance.now(), acc = 0, paused = true;
+// Frame timing for breakline.perf(): work done in each frame (ms) and the gap between frames.
+const perfLog = { work: [], gap: [], last: 0, spikes: [] };
 function frame(now) {
   requestAnimationFrame(frame);
+  const w0 = performance.now(); if (perfLog.last) { perfLog.gap.push(now - perfLog.last); if (perfLog.gap.length > 600) perfLog.gap.shift(); } perfLog.last = now;
+  frameBody(now);
+  perfLog.work.push(performance.now() - w0); if (perfLog.work.length > 600) perfLog.work.shift();
+}
+// Adaptive resolution: holds the display's frame rate. The display's interval is learnt from the quickest steady
+// frames; when frames run 12% over it for 1.5 s the picture drops a step (never below 1 pixel per CSS pixel, or 0.8
+// on a plain screen), and it climbs back after 6 s of headroom. Changes are at least 3 s apart.
+const Q = { base: Math.min(devicePixelRatio, 1.75), ratio: Math.min(devicePixelRatio, 1.75), refresh: 16.7, gaps: [], good: 0, bad: 0, at: 0 };
+Q.floor = Math.min(Q.base, Math.max(.8, devicePixelRatio >= 2 ? 1 : .8));
+function adapt(now, gap) {
+  if (paused || document.hidden || gap > 120 || game.phase === 'menu') { Q.gaps.length = 0; return; }
+  Q.gaps.push(gap); if (Q.gaps.length < 90) return;
+  const sorted = [...Q.gaps].sort((a, b) => a - b); Q.gaps.length = 0;
+  Q.refresh = Math.min(Q.refresh * 1.02, Math.max(6, sorted[Math.floor(sorted.length * .2)]));   // drifts up only slowly
+  const avg = sorted.reduce((a, b) => a + b, 0) / sorted.length;
+  if (now - Q.at < 3000) return;
+  if (avg > Q.refresh * 1.12 && Q.ratio > Q.floor) { if (++Q.bad >= 2) { Q.ratio = Math.max(Q.floor, Q.ratio * .85); Q.good = Q.bad = 0; Q.at = now; resize(); perfLog.spikes.push({ resize: Q.ratio }); } }
+  else if (avg < Q.refresh * 1.03 && Q.ratio < Q.base) { Q.bad = 0; if (++Q.good >= 4) { Q.ratio = Math.min(Q.base, Q.ratio * 1.1); Q.good = 0; Q.at = now; resize(); } }
+  else Q.good = Q.bad = 0;
+}
+function frameBody(now) {
+  renderer.info.reset();
+  if (perfLog.gap.length) adapt(now, perfLog.gap[perfLog.gap.length - 1]);
   const dt = Math.min(.1, (now - last) / 1000); last = now;
   pollPad(dt);
+  const t0 = performance.now();
   if (!paused && game.phase !== 'menu' && game.phase !== 'over') { acc += dt; let n = 0; while (acc >= DT && n++ < 6) { tick(); acc -= DT; } if (n >= 6) acc = 0; }
+  const t1 = performance.now();
   if (paused || game.phase === 'menu' || game.phase === 'over') stepFx(dt);
   // Bodies.
+  const alpha = paused ? 1 : Math.min(1, acc / DT);
   for (const f of game.fighters) {
-    f.fig.root.position.set(f.x, f.y, f.z); f.fig.root.rotation.y = f.yaw;
+    const jump = f.px === undefined || Math.abs(f.x - f.px) + Math.abs(f.z - f.pz) > 2.5, k = jump ? 1 : alpha;
+    let dy = f.yaw - (f.pyaw ?? f.yaw); dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+    f.fig.root.position.set(f.px + (f.x - f.px) * k || f.x, f.py + (f.y - f.py) * k || f.y, f.pz + (f.z - f.pz) * k || f.z); f.fig.root.rotation.y = f.yaw - dy * (1 - k);
     const sp = Math.hypot(f.vx, f.vz), side = -(f.vx * Math.cos(f.yaw) - f.vz * Math.sin(f.yaw)) / 6;
     f.fig.setGun(f.flag ? 'flag' : f.weapons[f.slot]?.kind);
     if (f.alive) f.fig.update(dt, { speed: f.launch ? 0 : sp, crouch: f.crouch, pitch: f.pitch, swing: f.swing, air: f.launch || f.y > .3 && f.bot ? 1 : 0, strafe: side });
@@ -710,14 +805,15 @@ function frame(now) {
   const F = game.flag; if (F.mesh) { F.mesh.visible = F.live && !F.carrier; F.mesh.position.set(F.x, F.y, F.z); const cl = F.mesh.userData.cloth; cl.rotation.y = Math.sin(now / 300) * .3; }
   for (const p of game.pickups) if (p.ready) { p.mesh.rotation.y += dt * 1.2; p.mesh.position.y = p.y + .45 + Math.sin(now / 500 + p.x) * .05; }
   for (const [i, pd] of arena.pads.entries()) pd.disc.material.opacity = .1 + (game.flag.carrier && game.flag.carrier.team !== i ? .2 + Math.sin(now / 150) * .1 : 0);
-  placeCamera(dt, now);
-  renderer.clear(); renderer.render(scene, camera);
+  placeCamera(dt, now, alpha);
+  const t2 = performance.now(); renderer.clear(); renderer.render(scene, camera);
   if (showViewModel()) { renderer.clearDepth(); renderer.render(viewScene, viewCam); }
-  if (game.phase !== 'menu') drawHud(dt);
+  const t3 = performance.now(); if (game.phase !== 'menu') drawHud(dt);
+  const t4 = performance.now(); if (t4 - t0 > 12) { perfLog.spikes.push({ at: game.timeIn | 0, phase: game.phase, sim: +(t1 - t0).toFixed(1), pose: +(t2 - t1).toFixed(1), draw: +(t3 - t2).toFixed(1), hud: +(t4 - t3).toFixed(1), programs: renderer.info.programs?.length }); if (perfLog.spikes.length > 20) perfLog.spikes.shift(); }
 }
 function showViewModel() { const f = game.me; return f.alive && !f.launch && game.phase !== 'menu' && !(P.aim && WEAPONS[f.weapons[f.slot]?.kind]?.zoom >= 4 && !f.flag); }
 
-function placeCamera(dt, now) {
+function placeCamera(dt, now, alpha = 1) {
   const f = game.me;
   P.kick *= Math.exp(-dt * 12); P.shake *= Math.exp(-dt * 5);
   const sh = P.shake * .06, jx = (Math.random() - .5) * sh, jy = (Math.random() - .5) * sh;
@@ -726,7 +822,7 @@ function placeCamera(dt, now) {
   if (f.alive) {
     let ex, ey, ez;
     if (f.launch) { ex = f.x; ey = f.y + 1.62; ez = f.z; }
-    else { ex = controller.position.x; ey = controller.position.y; ez = controller.position.z; }
+    else { const c = controller.position, e = P.prevEye, far = !e || Math.abs(c.x - e[0]) + Math.abs(c.z - e[2]) > 2.5, k = far ? 1 : alpha; ex = far ? c.x : e[0] + (c.x - e[0]) * k; ey = far ? c.y : e[1] + (c.y - e[1]) * k; ez = far ? c.z : e[2] + (c.z - e[2]) * k; }
     camera.position.set(ex, ey, ez);
     const y = P.look.yaw, p = P.look.pitch + P.kick + jy;
     camera.lookAt(ex + Math.sin(y + jx) * Math.cos(p), ey + Math.sin(p), ez + Math.cos(y + jx) * Math.cos(p));
@@ -750,14 +846,14 @@ function placeCamera(dt, now) {
     const back = 3.6, tx = subject.x - Math.sin(subject.yaw) * back, tz = subject.z - Math.cos(subject.yaw) * back;
     const [cx, cz] = pushOut(tx, tz, 1.2, .2);
     camera.position.lerp(tmpV.set(cx, subject.y + 2.3, cz), Math.min(1, dt * 6)); camera.lookAt(subject.x, subject.y + 1.4, subject.z);
-    hud.spec.textContent = game.phase === 'live' ? `WATCHING ${subject.name}${subject === P.killer ? ' · YOUR KILLER' : ''}${mates.length > 1 ? ' · CLICK FOR NEXT' : ''}` : ''; hud.spec.style.opacity = game.phase === 'live' ? 1 : 0;
+    put(hud.spec, 'text', game.phase === 'live' ? `WATCHING ${subject.name}${subject === P.killer ? ' · YOUR KILLER' : ''}${mates.length > 1 ? ' · CLICK FOR NEXT' : ''}` : ''); put(hud.spec, 'opacity', game.phase === 'live' ? '1' : '0');
     fov = settings.fov;
   }
-  if (f.alive) hud.spec.style.opacity = 0;
+  if (f.alive) put(hud.spec, 'opacity', '0');
   if (Math.abs(camera.fov - fov) > .01) { camera.fov = fov; camera.updateProjectionMatrix(); }
 }
 
-function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = viewCam.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); viewCam.updateProjectionMatrix(); }
+function resize() { renderer.setPixelRatio(Q.ratio); renderer.setSize(innerWidth, innerHeight, false); camera.aspect = viewCam.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); viewCam.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
 
 // ---------------------------------------------------------------- input
@@ -836,7 +932,7 @@ $('quit').onclick = () => { game.phase = 'menu'; paused = true; show('menu'); cl
 $('again').onclick = () => { newMatch(); show(null); paused = false; last = performance.now(); lock(); };
 $('tomenu').onclick = () => { game.phase = 'menu'; show('menu'); clearAll(); };
 canvas.addEventListener('click', () => { if (!paused && document.pointerLockElement !== canvas) lock(); });
-function clearAll() { for (const f of game.fighters) scene.remove(f.fig.root); game.fighters = []; for (const p of game.pickups) scene.remove(p.mesh); game.pickups = []; resetFlag(false); for (const n of nades) scene.remove(n.m); nades.length = 0; }
+function clearAll() { for (const f of game.fighters) scene.remove(f.fig.root); game.fighters = []; for (const p of game.pickups) scene.remove(p.mesh); game.pickups = []; resetFlag(false); for (const n of nades) n.m.position.y = PARK; nades.length = 0; }
 if (!controller) { $('play').disabled = true; $('menu-note').textContent = 'The movement code did not load; reload the page.'; }
 if (matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches) $('menu-note').textContent = 'BREAKLINE needs a keyboard and mouse or a controller.';
 game.me = makeFighter({ id: 0, name: 'YOU', team: 0, bot: false, rules }); arm(game.me, LOADOUT); game.me.fig = createFigure(THREE, 0);
@@ -851,5 +947,7 @@ Object.assign(game, {
   tick, controller: () => controller, P, view: () => ({ viewRig, viewCam, viewGun, handL, handR }), nades: () => nades.map(n => [+n.m.position.x.toFixed(2), +n.m.position.y.toFixed(2), +n.m.position.z.toFixed(2), +n.t.toFixed(2)]), kill: i => { const f = game.fighters[i]; if (f?.alive) damage(f, 0, null, { kill: true }); },
   look: (yaw, pitch = 0) => { P.look.yaw = yaw; P.look.pitch = pitch; },
   pause: on => on ? pause(true) : (paused = false, show(null)),
+  perf: (reset = false) => { if (reset) { perfLog.work.length = 0; perfLog.gap.length = 0; perfLog.spikes.length = 0; return; } const q = (a, p) => { const b = [...a].sort((x, y) => x - y); return +(b[Math.min(b.length - 1, Math.floor(b.length * p))] || 0).toFixed(2); };
+    return { frames: perfLog.work.length, workAvg: +(perfLog.work.reduce((a, b) => a + b, 0) / Math.max(1, perfLog.work.length)).toFixed(2), work95: q(perfLog.work, .95), workMax: q(perfLog.work, 1), gap50: q(perfLog.gap, .5), gap99: q(perfLog.gap, .99), gapMax: q(perfLog.gap, 1), over20: perfLog.gap.filter(g => g > 20).length, calls: renderer.info.render.calls, tris: renderer.info.render.triangles, programs: renderer.info.programs?.length, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, pixelRatio: renderer.getPixelRatio(), spikes: perfLog.spikes }; },
   sim: (secs, input = {}) => { Object.assign(P, input); for (let i = 0; i < secs * 60; i++) tick(); return game.state(); },
 });

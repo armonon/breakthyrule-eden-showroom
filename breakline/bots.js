@@ -12,13 +12,14 @@ export const DIFFICULTY = {
   hard: { react: [.22, .4], err: .055, settle: .45, head: .7, turn: 11, strafe: 1, hold: 7 },
 };
 
-const angleTo = (a, b) => { let d = b - a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; };
+const angleTo = (a, b) => { const d = b - a; if (!Number.isFinite(d)) return 0; return Math.atan2(Math.sin(d), Math.cos(d)); };   // never loops, even on a bad angle
 const rnd = (a, b) => a + Math.random() * (b - a);
 
 export function createBrain(f, game) {
   const D = () => DIFFICULTY[game.settings.difficulty] || DIFFICULTY.normal;
   const B = { target: null, seenAt: -99, react: 0, ex: 0, ey: 0, path: [], pathAt: -99, goal: null, strafeDir: 1, strafeUntil: 0, memory: new Map(), role: 0, nadeAt: 0, jumpAt: 0, coverUntil: 0, cover: null, thinkAt: 0, wantX: 0, wantZ: 0, sprint: false };
-  B.role = f.id % 3;   // lane: 0 top, 1 middle, 2 bottom
+  B.role = f.id % 3;
+  B.thinkAt = (f.id % 8) * .0125;   // spread the bots' decisions over different ticks   // lane: 0 top, 1 middle, 2 bottom
 
   function eye(o) { return [o.x, o.y + (o.crouch > .5 ? 1.15 : 1.6), o.z]; }
   function visible(o) {
@@ -60,7 +61,7 @@ export function createBrain(f, game) {
     f.yaw += Math.max(-t, Math.min(t, angleTo(f.yaw, B.yawGoal))); f.pitch += Math.max(-t, Math.min(t, B.pitchGoal - f.pitch));
   }
   // Decisions ten times a second (sight lines and paths are the costly part).
-  function step(dt) { aimStep(dt); if (f.clock >= B.thinkAt) { B.thinkAt = f.clock + .1; think(.1); } }
+  function step(dt) { aimStep(dt); if (f.clock >= B.thinkAt) { B.thinkAt = Math.max(B.thinkAt + .1, f.clock + .05); think(.1); } }
   function think(dt) {
     const d = D(), enemies = game.fighters.filter(o => o.team !== f.team && o.alive), mates = game.fighters.filter(o => o.team === f.team && o.alive && o !== f);
     f.wantFire = false; f.wantMelee = false; f.wantReload = false; f.wantFrag = null; f.wantJump = false; f.wantCrouch = false;
