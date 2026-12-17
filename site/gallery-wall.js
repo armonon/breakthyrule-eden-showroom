@@ -268,6 +268,11 @@ if(!document.querySelector("script[data-breakthyrule-instagram-gallery]")){
       photograph.loading = serial < 2 ? 'eager' : 'lazy';
       photograph.decoding = 'async';
       if (serial < 2) photograph.fetchPriority = 'high';
+      // 480 px copies for tiles; the full photo only where a tile is drawn wider than that (the viewer always gets it).
+      if (item.thumb) {
+        photograph.sizes = serial < 2 ? '(max-width: 760px) 100vw, 50vw' : '(max-width: 760px) 50vw, 25vw';
+        photograph.srcset = item.thumb + ' 480w, ' + item.src + ' ' + (Number(item.width) || 1350) + 'w';
+      }
       photograph.src = item.src;
       photograph.addEventListener('load', () => button.classList.add('is-loaded'), {once: true});
       photograph.addEventListener('error', () => button.classList.add('is-unavailable'), {once: true});
@@ -1627,7 +1632,7 @@ if(!document.querySelector("script[data-breakthyrule-instagram-gallery]")){
 
  // Gallery-only removal requested on 2026-11-14.
  if(/^\/gallery(?:\.html)?\/?$/.test(location.pathname)){const removedGalleryImages=new Set(["original-product-104-img_6806","C13lGoeukcd-01","original-product-094-img_6621"]);gallery.items=gallery.items.filter(item=>!removedGalleryImages.has(item.id));}
- for(const item of gallery.items){if(!item.thumb&&/^\/images\//.test(item.src))item.thumb='/images/thumb/'+item.src.split('/').pop();item.src=new URL(item.src,assetOrigin).href;if(item.thumb)item.thumb=new URL(item.thumb,assetOrigin).href;}
+ for(const item of gallery.items){if(!item.thumb&&/^\/images\//.test(item.src))item.thumb='/images/thumb/'+item.src.split('/').pop();if(!item.thumb&&/^\/products\/web\//.test(item.src))item.thumb=item.src.replace('/products/web/','/products/thumb/');item.src=new URL(item.src,assetOrigin).href;if(item.thumb)item.thumb=new URL(item.thumb,assetOrigin).href;}
  const itemsBySrc=new Map(gallery.items.map(item=>[item.src,item]));
  const nativeFetch=window.fetch.bind(window);
  window.fetch=function(input,options){
@@ -1688,7 +1693,7 @@ if(!document.querySelector("script[data-breakthyrule-instagram-gallery]")){
   if(witnessStrip){
    const updateWitnesses=()=>{
     Array.from(witnessStrip.querySelectorAll('img')).forEach((img,index)=>{
-     const item=gallery.items[index%gallery.items.length];if(img.src!==item.src)img.src=item.src;img.alt=item.alt;
+     const item=gallery.items[index%gallery.items.length],want=item.thumb||item.src;if(img.src!==want)img.src=want;img.alt=item.alt;
     });
    };
    new MutationObserver(updateWitnesses).observe(witnessStrip,{childList:true,subtree:true});updateWitnesses();
