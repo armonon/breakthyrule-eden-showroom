@@ -25,11 +25,14 @@ function showMessage(viewer, title, message) {
   const status = element('p', 'pendant-product-status', title);
   status.setAttribute('role', 'status');
   viewer.replaceChildren(status);
+  viewer.style.removeProperty('min-height');
 }
 
 export async function renderPendantProduct(slug) {
   const viewer = byId('viewer');
   if (!viewer) return false;
+  // Hold the viewer's height while the necklace loads, so the details below don't jump up and back down.
+  viewer.style.setProperty('min-height', Math.round(viewer.getBoundingClientRect().height) + 'px', 'important');
   document.body.classList.add('pendant-product');
   viewer.classList.remove('viewer', 'card-media');
   viewer.classList.add('pendant-product-viewer');
@@ -110,5 +113,6 @@ export async function renderPendantProduct(slug) {
   }
   viewer.replaceChildren(stage, views);
   render('full');
+  viewer.style.removeProperty('min-height');
   return true;
 }
