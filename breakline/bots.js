@@ -388,7 +388,7 @@ export function createBrain(f, game) {
         const cur = bd.runner !== null ? game.fighters[bd.runner] : null, md = flat(flag, f);
         if (!cur?.alive || md < flat(flag, cur) - 6) bd.runner = f.id;
         // With three or more in hand the round is better won by finishing them off than by leaving the fight for the flag.
-        const clearlyUp = alive.length + 1 >= enemies.length + 3 && md > 5;
+        const clearlyUp = alive.length + 1 >= enemies.length + 2 && md > 3;
         runner = bd.runner === f.id && (behind || !ahead && !clearlyUp) && (live >= 40);
       }
       const power = B.fetch?.ready && game.pickups.includes(B.fetch) && !f.weapons.some(x => x.kind === B.fetch.kind || WEAPONS[x.kind].power) ? B.fetch : game.pickups.find(p => p.ready && (WEAPONS[p.kind]?.power || p.kind === 'lancer') && (!WEAPONS[p.kind].pellets || B.role === 'roamer') && Math.hypot(p.x - f.x, p.z - f.z) < (B.role === 'roamer' && live > 18 ? 20 : 11) && !f.weapons.some(x => x.kind === p.kind || WEAPONS[x.kind].power || x.kind === 'lancer' && p.kind === 'lancer') && (p.x * own > -3 || live > 25));
@@ -406,7 +406,9 @@ export function createBrain(f, game) {
           B.spot = chooseSpot(d, bd, live, ahead); B.spotUntil = f.clock + rnd(4, 8);
         }
         B.state = 'hold'; gx = B.spot[0]; gz = B.spot[1]; gy = B.spot[2]; B.sprint = live > 45 && Math.hypot(gx - f.x, gz - f.z) > 9; if (!B.sprint) speed = 3; fresh = 6;
-        if (Math.hypot(gx - f.x, gz - f.z) < .6 && Math.abs(gy - f.y) < .5) { gx = null; stay(); if (live < 2 * d.hold && f.y < .1) f.wantCrouch = !!hunt && f.clock - hunt.at > 1; }
+        // Just lost sight of someone: watch that corner a moment before walking off to the next spot.
+        if (B.lost && f.clock - B.lostAt < 1.5 && live < 38) { gx = null; stay(); }
+        else if (Math.hypot(gx - f.x, gz - f.z) < .6 && Math.abs(gy - f.y) < .5) { gx = null; stay(); if (live < 2 * d.hold && f.y < .1) f.wantCrouch = !!hunt && f.clock - hunt.at > 1; }
         else if (live > 30 && !ahead && f.clock > B.spotUntil - 2) B.spot = null;
       }
     }
