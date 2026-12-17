@@ -83,9 +83,28 @@ await page.goto(`http://127.0.0.1:${server.address().port}/breakline.html`);
 for (let i = 0; i < 100; i++) { await sleep(300); if (await page.evaluate('!!(window.breakline && window.breakline.start)').catch(() => false)) break; }
 await page.evaluate(SETUP);
 if (tune) await page.evaluate(`(async () => { const { DIFFICULTY } = await import('/breakline/bots.js${version}'); for (const [k, v] of Object.entries(${tune})) Object.assign(DIFFICULTY[k], v); })()`);
+// A match that never comes back is a loop somewhere in the page: say where (the debugger can stop a running loop) and stop.
+await page.send('Debugger.enable');
+let pausedAt = null; page.on('Debugger.paused', p => pausedAt?.(p));
+async function watched(work, what) {
+  let timer; const late = new Promise(r => timer = setTimeout(r, 180000, 'late'));
+  const first = await Promise.race([work, late]); clearTimeout(timer);
+  if (first !== 'late') return first;
+  console.log(`FAIL hung in ${what}`);
+  const stack = new Promise(r => pausedAt = r); page.send('Debugger.pause');
+  const p = await Promise.race([stack, sleep(20000)]);
+  for (const f of p?.callFrames.slice(0, 8) || []) {
+    console.log(`  at ${f.functionName || '(anon)'} ${f.url.split('/').pop().split('?')[0]}:${f.location.lineNumber + 1}:${f.location.columnNumber}`);
+    for (const c of f.scopeChain.filter(c => c.type === 'local' || c.type === 'block').slice(0, 3)) {
+      const r = await page.send('Runtime.getProperties', { objectId: c.object.objectId, ownProperties: true });
+      console.log('     ' + r.result.map(v => `${v.name}=${v.value?.value ?? v.value?.description ?? v.value?.type}`).join(' ').slice(0, 400));
+    }
+  }
+  process.exit(1);
+}
 async function run(matches, difficulty) {
   await page.evaluate(`__sim.reset(); breakline.teamDifficulty = ${JSON.stringify(difficulty)}; 1`);
-  for (let i = 0; i < matches; i++) await page.evaluate('__sim.match(); 1');
+  for (let i = 0; i < matches; i++) await watched(page.evaluate('__sim.match(); 1'), `match ${i + 1} with ${JSON.stringify(difficulty)}`);
   return page.evaluate('(({ A, base, wrap, tick, match, layout, reset, ...r }) => r)(__sim)');
 }
 function summary(name, r) {
@@ -111,7 +130,7 @@ try {
     // Nu Apple is the map players see, so it is held tighter.
     if (map === 'nuapple') {
       ok('nuapple: sides within 45–55%', s.share >= .45 && s.share <= .55, (s.share * 100).toFixed(1) + '%'); ok('nuapple: stuck under 0.25%', s.stuck < .0025, (s.stuck * 100).toFixed(2) + '%'); ok('nuapple: median round 40–55 s', s.median >= 40 && s.median <= 55, s.median.toFixed(0) + ' s');
-      ok('nuapple: flag wins 35–45%', s.flag >= .35 && s.flag <= .45, (s.flag * 100).toFixed(1) + '%'); ok('nuapple: BREACH under 22% of kills', s.breach < .22, (s.breach * 100).toFixed(1) + '%');
+      ok('nuapple: flag wins 35–45%', s.flag >= .35 && s.flag <= .45, (s.flag * 100).toFixed(1) + '%'); ok('nuapple: BREACH 12–20% of kills', s.breach >= .12 && s.breach <= .2, (s.breach * 100).toFixed(1) + '%');
     }
     ok(`${map}: decisions under 1 ms a tick`, s.cost < 1, s.cost.toFixed(3) + ' ms');
   }

@@ -12,7 +12,7 @@ export const DIFFICULTY = {
   easy: { react: [.95, 1.4], err: .153, settle: 2.1, lag: .22, head: .05, turn: 4, strafe: .55, wobble: .05, hold: 24, skill: 0 },
   normal: { react: [.7, 1.05], err: .14, settle: 1.83, lag: .16, head: .2, turn: 5.5, strafe: .75, wobble: .036, hold: 24, skill: 1 },
   hard: { react: [.55, .85], err: .123, settle: 1.55, lag: .125, head: .35, turn: 7, strafe: .85, wobble: .03, hold: 24, skill: 2 },
-  expert: { react: [.46, .72], err: .11, settle: 1.38, lag: .11, head: .44, turn: 8.5, strafe: .9, wobble: .026, hold: 24, skill: 3 },
+  expert: { react: [.46, .72], err: .106, settle: 1.33, lag: .11, head: .44, turn: 8.5, strafe: .9, wobble: .026, hold: 24, skill: 3 },
 };
 const CELL = .5, TURNS = [.6, -.6, 1.2, -1.2, 1.7, -1.7];     // the walking grid's cell; ways round
 const FOV_HALF = 1.48;                 // 170 degrees of view
@@ -387,11 +387,11 @@ export function createBrain(f, game) {
       if (flag.live) {
         const cur = bd.runner !== null ? game.fighters[bd.runner] : null, md = flat(flag, f);
         if (!cur?.alive || md < flat(flag, cur) - 6) bd.runner = f.id;
-        // With three or more in hand the round is better won by finishing them off than by leaving the fight for the flag.
+        // With two or more in hand the round is better won by finishing them off than by leaving the fight for the flag.
         const clearlyUp = alive.length + 1 >= enemies.length + 2 && md > 3;
-        runner = bd.runner === f.id && (behind || !ahead && !clearlyUp) && (live >= 43);
+        runner = bd.runner === f.id && (behind || !ahead && !clearlyUp) && (live >= 37);
       }
-      const power = B.fetch?.ready && game.pickups.includes(B.fetch) && !f.weapons.some(x => x.kind === B.fetch.kind || WEAPONS[x.kind].power) ? B.fetch : game.pickups.find(p => p.ready && (WEAPONS[p.kind]?.power || p.kind === 'lancer') && (!WEAPONS[p.kind].pellets || B.role === 'roamer') && Math.hypot(p.x - f.x, p.z - f.z) < (B.role === 'roamer' && live > 18 ? 20 : 11) && !f.weapons.some(x => x.kind === p.kind || WEAPONS[x.kind].power || x.kind === 'lancer' && p.kind === 'lancer') && (p.x * own > -3 || live > 25));
+      const power = B.fetch?.ready && game.pickups.includes(B.fetch) && !f.weapons.some(x => x.kind === B.fetch.kind || WEAPONS[x.kind].power) ? B.fetch : game.pickups.find(p => p.ready && (WEAPONS[p.kind]?.power || p.kind === 'lancer') && (!WEAPONS[p.kind].pellets || B.role === 'roamer' || B.role === 'left' && game.round % 3 === 0) && Math.hypot(p.x - f.x, p.z - f.z) < (B.role === 'roamer' && live > 18 ? 20 : 11) && !f.weapons.some(x => x.kind === p.kind || WEAPONS[x.kind].power || x.kind === 'lancer' && p.kind === 'lancer') && (p.x * own > -3 || live > 25));
       const trade = bd.trade && f.clock - bd.trade.at < 4 && Math.hypot(bd.trade.x - f.x, bd.trade.z - f.z) < 15 ? bd.seen.get(bd.trade.id) : null;
       f.wantFlag = runner;   // only the one sent for it picks it up; the rest walk past
       if (runner) { B.state = 'flag'; gx = flag.x; gz = flag.z; gy = flag.y; B.sprint = true; }
