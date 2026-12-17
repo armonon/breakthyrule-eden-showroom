@@ -91,6 +91,13 @@
   function draw(time){frame=0;if(!active()){last=0;return;}const dt=Math.min((time-(last||time))/1000,.05);last=time;if(auto)yaw+=dt*spin;
    if(model)model.rotation.set(pitch,yaw,0);const d=Math.max(4.4,2.2/Math.tan(15*Math.PI/180)/camera.aspect/2.4)/zoom;
    camera.position.set(0,.1,d);camera.lookAt(0,0,0);onFrame?.(yaw);renderer.render(scene,camera);for(const listener of graphicsListeners)listener();if(auto&&model)request();else last=0;}
+  // Upload a new piece's textures one per frame and compile its shaders off the main thread where the browser can,
+  // so its first frame doesn't stall the page (it was one 0.4-1.6 s task on a product page).
+  const warmed=new WeakSet();
+  async function warm(root){if(warmed.has(root))return;warmed.add(root);const textures=new Set();
+   root.traverse(o=>{for(const m of(Array.isArray(o.material)?o.material:[o.material]))if(m)for(const v of Object.values(m))if(v&&v.isTexture)textures.add(v);});
+   for(const t of textures){if(dead)return;try{renderer.initTexture(t);}catch{}await new Promise(r=>requestAnimationFrame(()=>r()));}
+   if(renderer.compileAsync){try{await renderer.compileAsync(root,camera,scene);}catch{}}}
   const handlers=[];function listen(type,handler,options){element.addEventListener(type,handler,options);handlers.push([type,handler,options]);}
   listen('pointerdown',e=>{if(e.button!==0||e.target.closest('button,a'))return;auto=false;drag={x:e.clientX,y:e.clientY,yaw,pitch};element.setPointerCapture(e.pointerId);});
   listen('pointermove',e=>{if(!drag)return;yaw=drag.yaw+(e.clientX-drag.x)*.009;pitch=Math.max(-.4,Math.min(.4,drag.pitch+(e.clientY-drag.y)*.006));request();});
@@ -103,7 +110,7 @@
   const motionChange=()=>{if(motion.matches)auto=false;visibility();};
   document.addEventListener('visibilitychange',visibility);document.addEventListener('btr:page-visibility',visibility);motion.addEventListener('change',motionChange);
   return {
-   async load(url){const id=++loadId;pending=url;try{const root=await fetchRoot(url);if(dead||id!==loadId)return false;if(model)scene.remove(model);model=root;scene.add(model);pending=null;trim();resize();request();return true;}finally{if(id===loadId){pending=null;trim();}}},
+   async load(url){const id=++loadId;pending=url;try{const root=await fetchRoot(url);if(dead||id!==loadId)return false;await warm(root);if(dead||id!==loadId)return false;if(model)scene.remove(model);model=root;scene.add(model);pending=null;trim();resize();request();return true;}finally{if(id===loadId){pending=null;trim();}}},
    preload(url){return fetchRoot(url);},yaw:()=>yaw,
    setVisible(value){enabled=!!value;visibility();},
    setAuto(v){auto=!!v;last=0;request();return auto;},isAuto:()=>auto,
