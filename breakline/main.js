@@ -5,12 +5,22 @@
 // The player moves with the game's own movement (player-movement.js + parkour.js through expedition-controller.js:
 // sprint, slide, vault and clamber), with this mode's kit on top: thrust, ground pound, a hover while aiming in the
 // air and a sprinting shoulder charge. Bots press the same buttons through the same weapon code.
-import { layout, movementWorld, buildArena, navGrid, rayBoxes, setBarrier, floorAt, TEAM, PAD_X, BOUNDS } from './arena.js?v=500cfdc8f1a1';
-import { WEAPONS, LOADOUT, PRESET, applyDamage, damageAt, makeFighter, arm, MEDALS } from './rules.js?v=500cfdc8f1a1';
-import { createFigure, gunMesh } from './fighters.js?v=500cfdc8f1a1';
-import { createBrain } from './bots.js?v=500cfdc8f1a1';
+import { layout, movementWorld, buildArena, navGrid, rayBoxes, setBarrier, floorAt, TEAM, PAD_X, BOUNDS } from './arena.js?v=67161fc3532c';
+import { WEAPONS, LOADOUT, PRESET, applyDamage, damageAt, makeFighter, arm, MEDALS } from './rules.js?v=67161fc3532c';
+import { createFigure, gunMesh } from './fighters.js?v=67161fc3532c';
+import { createBrain } from './bots.js?v=67161fc3532c';
+
+import { createHooks } from './hooks.js?v=67161fc3532c';
+import { install as installBodies } from './bodies.js?v=67161fc3532c';
+import { install as installViewGuns } from './viewguns.js?v=67161fc3532c';
+import { install as installMaps } from './maps.js?v=67161fc3532c';
+import { install as installThermal } from './thermal.js?v=67161fc3532c';
+import { install as installFeel } from './feel.js?v=67161fc3532c';
 
 const THREE = window.THREE;
+// The parts' shared context: filled in before anything is played (see docs/breakline/README.md).
+const hooks = createHooks();
+const ctx = window.breaklineCtx = { THREE, hooks, createFigure, gunMesh, sightBlocked: null, drawWorld: null };
 const $ = id => document.getElementById(id);
 const DT = 1 / 60;
 const NAMES = ['ASH', 'VEGA', 'ORRIN', 'KESTREL', 'MARLO', 'JUNO', 'REYES', 'SABLE', 'NOVAK', 'IDRIS', 'PIKE', 'WREN'];
@@ -149,7 +159,8 @@ function stepFx(dt) {
 
 // ---------------------------------------------------------------- game state
 const botWobble = { easy: .045, normal: .028, hard: .015 };
-const game = { holds, settings, fighters: [], pickups: [], flag: { live: false, x: 0, y: 0, z: 0, carrier: null, droppedAt: 0, mesh: null }, nav, los, round: 0, score: [0, 0], phase: 'menu', timer: 0, phaseT: 0, firstBlood: false, roundWins: [], killsBy: new Map() };
+const sight = (ax, ay, az, bx, by, bz) => los(ax, ay, az, bx, by, bz) && !ctx.sightBlocked?.(ax, ay, az, bx, by, bz);
+const game = { holds, settings, sight, fighters: [], pickups: [], flag: { live: false, x: 0, y: 0, z: 0, carrier: null, droppedAt: 0, mesh: null }, nav, los, round: 0, score: [0, 0], phase: 'menu', timer: 0, phaseT: 0, firstBlood: false, roundWins: [], killsBy: new Map() };
 window.breakline = game;
 game.liveFor = () => game.phase === 'live' ? (game.timeIn || 0) - (game.liveAt || 0) : 0;
 let rules = { ...PRESET, recharge: settings.recharge };
@@ -169,11 +180,12 @@ function newMatch() {
   for (const team of [0, 1]) for (let i = 0; i < n; i++) {
     const me = team === 0 && i === 0;
     const f = makeFighter({ id: game.fighters.length, name: me ? 'YOU' : names[k++], team, bot: !me, rules });
-    f.fig = createFigure(THREE, team); scene.add(f.fig.root); f.meleeCool = 0; f.slotIdx = i;
+    f.fig = ctx.createFigure(THREE, team, f); scene.add(f.fig.root); f.meleeCool = 0; f.slotIdx = i;
     if (f.bot) f.brain = createBrain(f, game);
     game.fighters.push(f);
   }
   game.me = game.fighters[0];
+  hooks.emit('match');
   startRound();
   prewarm();
 }
@@ -186,6 +198,7 @@ function prewarm() {
   for (const f of game.fighters) { for (const k of Object.keys(WEAPONS)) f.fig.setGun(k); f.fig.setGun('flag'); f.fig.setGun(f.weapons[0].kind); f.fig.root.traverse(show); }
   if (game.flag.mesh) show(game.flag.mesh);
   for (const k of [...Object.keys(WEAPONS), 'flag']) setViewGun(k);
+  hooks.emit('prewarm', show);
   viewRig.traverse(show);
   try { renderer.compile(scene, camera); renderer.compile(viewScene, viewCam); } catch { }
   // One real draw too, so shadow programs and buffer uploads happen now rather than on the first frame of play.
@@ -214,6 +227,7 @@ function startRound() {
   controller?.reset({ x: me.x, z: me.z, y: 0, yaw: me.yaw, nextTick: controller.tick });
   banner(`ROUND ${game.round}`, rules.recharge ? 'ONE LIFE · SHIELDS RECHARGE' : 'ONE LIFE · NO SHIELD RECHARGE', 2.6);
   hud.feed.innerHTML = '';
+  hooks.emit('round', game.round);
 }
 
 const fragGeo = new THREE.SphereGeometry(.1, 12, 10), fragMat = new THREE.MeshStandardMaterial({ color: 0x3a4030, roughness: .5, emissive: 0xff8a2a, emissiveIntensity: .15 });
@@ -221,7 +235,7 @@ const padGeo = new THREE.RingGeometry(.35, .45, 24), padMats = [0xfff1d6, 0xffd2
 function makePickup(kind, x, y, z, ammo) {
   const g = new THREE.Group();
   if (kind === 'frag') { for (let i = 0; i < 2; i++) { const s = new THREE.Mesh(fragGeo, fragMat); s.position.x = i * .24 - .12; g.add(s); } }
-  else { const m = gunMesh(THREE, kind, 1.2); m.rotation.y = Math.PI / 2; g.add(m); }
+  else { const m = ctx.gunMesh(THREE, kind, 1.2); m.rotation.y = Math.PI / 2; g.add(m); }
   const pad = new THREE.Mesh(padGeo, padMats[WEAPONS[kind]?.power ? 1 : 0]);
   pad.rotation.x = -Math.PI / 2; pad.position.y = -.38; g.add(pad);
   g.position.set(x, y + .45, z); scene.add(g);
@@ -291,6 +305,7 @@ function fire(f, w) {
   const [mx, my, mz] = eyeOf(f);
   if (!me) muzzle(...f.fig.muzzle().toArray());
   snd(W.sound, mx, my, mz, me ? .8 : 1);
+  hooks.emit('fire', f, w, W, landed);
   if (me) { P.kick += W.recoil; P.look.pitch = Math.min(1.3, P.look.pitch + W.recoil * .35); }
   if (W.pump && w.mag) setTimeout(() => snd(W.pump, f.x, f.y + 1, f.z, .7), 380);
 }
@@ -324,7 +339,8 @@ function damage(o, amount, by, { head = false, precision = false, weapon = '', d
   const r = applyDamage(o, amount, { head, precision, kill });
   o.hurtThisRound = true; o.lastHurtBy = by;
   if (by) by.damage += amount;
-  o.fig.hit(hadShield && !r.popped);
+  o.fig.hit(hadShield && !r.popped, { dir, head, amount, killed: r.killed });
+  hooks.emit('hit', o, by, { amount, head, precision, weapon, dir, killed: r.killed, popped: r.popped, kind });
   if (r.popped) { burst(o.x, o.y + 1.2, o.z, TEAM[o.team].color, 26, 4, .07, .5); if (o === game.me || by === game.me) crackle(.2); }
   if (o === game.me) {
     P.lastHurt = performance.now(); P.shake = Math.max(P.shake, .25);
@@ -339,7 +355,8 @@ function damage(o, amount, by, { head = false, precision = false, weapon = '', d
 function died(o, by, { head, weapon, dir, kind }) {
   o.alive = false; o.deaths++; o.killedBy = by;
   const fallBack = by ? ((o.x - by.x) * Math.sin(o.yaw) + (o.z - by.z) * Math.cos(o.yaw) < 0 ? 1 : -1) : 1;
-  o.fig.kill(fallBack); o.fig.root.visible = true;
+  hooks.emit('died', o, by, { head, weapon, dir, kind });
+  o.fig.kill(fallBack, { by, dir, head, weapon, kind }); o.fig.root.visible = true;
   snd(Math.random() < .5 ? 'death-m' : 'body-fall', o.x, o.y + 1, o.z, .8);
   // Drop the flag and the weapon in hand.
   if (o.flag) { o.flag = false; const F = game.flag; F.carrier = null; F.x = o.x; F.z = o.z; F.y = floorAt(L.boxes, o.x, o.z, o.y + .2); F.droppedAt = game.timeIn; if (by) medal(by, 'carrier'); announce('FLAG DROPPED'); }
@@ -418,6 +435,7 @@ function stepNades(dt) {
 }
 function explode(x, y, z, by, max, radius, kind) {
   blast(x, y, z, radius * .7); snd('explosion', x, y, z, 1.2);
+  hooks.emit('explode', x, y, z, { by, radius, kind });
   const me = game.me, md = Math.hypot(me.x - x, me.z - z); P.shake = Math.max(P.shake, Math.max(0, 1 - md / 18) * .9);
   for (const o of game.fighters) {
     if (!o.alive) continue; const d = Math.hypot(o.x - x, o.y + 1 - y, o.z - z); if (d > radius) continue;
@@ -508,7 +526,10 @@ function botTick(f) {
   if (f.wantFrag) throwFrag(f, f.wantFrag);
   tickWeapon(f, DT, { held: f.wantFire, pressed: f.wantFire, reload: f.wantReload, sprinting: false });
   // Weapons and grenades on the floor.
-  for (const p of game.pickups) if (p.ready && Math.hypot(p.x - f.x, p.z - f.z) < 1.1 && Math.abs(p.y - f.y) < 1) take(f, p);
+  // Swapping drops the old gun at its feet, so a bot takes one thing at a time and keeps a new gun for a while
+  // (between two dropped guns it used to trade them back and forth for ever inside one tick).
+  const near = game.pickups.find(p => p.ready && Math.hypot(p.x - f.x, p.z - f.z) < 1.1 && Math.abs(p.y - f.y) < 1 && (!p.dropped || f.clock > (f.swapAt || 0)));
+  if (near) { const held = f.weapons[f.slot].kind; take(f, near); if (f.weapons[f.slot].kind !== held) f.swapAt = f.clock + 6; }
   // The flag.
   const F = game.flag; if (F.live && !F.carrier && Math.hypot(F.x - f.x, F.z - f.z) < 1.2 && Math.abs(F.y - f.y) < 1.2) grabFlag(f);
 }
@@ -553,7 +574,7 @@ function tick() {
   if (game.phase === 'over' || game.phase === 'menu') return;   // a finished match never ticks on
   for (const f of game.fighters) { f.px = f.x; f.py = f.y; f.pz = f.z; f.pyaw = f.yaw; }
   if (controller) { const c = controller.position; P.prevEye = P.prevEye || [0, 0, 0]; P.prevEye[0] = c.x; P.prevEye[1] = c.y; P.prevEye[2] = c.z; }
-  tickInner(); stepFx(DT);
+  tickInner(); stepFx(DT); hooks.emit('tick', DT);
 }
 function tickInner() {
   game.timeIn = (game.timeIn || 0) + DT;
@@ -566,7 +587,7 @@ function tickInner() {
       game.phase = 'live'; game.liveAt = game.timeIn; snd('countdown-go', undefined, 0, 0, .8); tone(990, .3, 'sine', .1);
       for (const b of L.barriers) setBarrier(b, false);
       for (const f of game.fighters) { const pad = L.spawns[f.team][f.slotIdx], to = L.landings[f.team][f.slotIdx]; if (f === game.me) { f.x = controller.position.x; f.z = controller.position.z; } if (Math.abs(f.x - pad.x) < 1.2 && Math.abs(f.z - pad.z) < 1.2 || f.bot) { if (f.bot) { f.x = pad.x; f.z = pad.z; } launch(f, to); } }
-      announce('GO');
+      announce('GO'); hooks.emit('go');
     }
     return;
   }
@@ -627,6 +648,7 @@ function endRound(winner, why) {
   game.phase = 'end'; game.phaseT = rules.endTime;
   if (winner >= 0) game.score[winner]++;
   game.roundWins.push(winner);
+  hooks.emit('roundEnd', winner, why);
   const mine = winner === game.me.team;
   if (mine) {
     const myLeft = game.fighters.filter(f => f.team === winner && f.alive);
@@ -640,6 +662,7 @@ function endRound(winner, why) {
 function matchOver() {
   game.phase = 'over'; document.exitPointerLock?.();
   const won = game.score[game.me.team] > game.score[1 - game.me.team];
+  hooks.emit('matchEnd', won);
   snd(won ? 'victory' : 'defeat', undefined, 0, 0, .9);
   $('over-title').textContent = won ? 'VICTORY' : 'DEFEAT';
   $('over-title').className = won ? 'win' : 'lose';
@@ -806,7 +829,8 @@ function frameBody(now) {
   for (const p of game.pickups) if (p.ready) { p.mesh.rotation.y += dt * 1.2; p.mesh.position.y = p.y + .45 + Math.sin(now / 500 + p.x) * .05; }
   for (const [i, pd] of arena.pads.entries()) pd.disc.material.opacity = .1 + (game.flag.carrier && game.flag.carrier.team !== i ? .2 + Math.sin(now / 150) * .1 : 0);
   placeCamera(dt, now, alpha);
-  const t2 = performance.now(); renderer.clear(); renderer.render(scene, camera);
+  hooks.emit('frame', dt, now, alpha);
+  const t2 = performance.now(); renderer.clear(); if (ctx.drawWorld) ctx.drawWorld(); else renderer.render(scene, camera);
   if (showViewModel()) { renderer.clearDepth(); renderer.render(viewScene, viewCam); }
   const t3 = performance.now(); if (game.phase !== 'menu') drawHud(dt);
   const t4 = performance.now(); if (t4 - t0 > 12) { perfLog.spikes.push({ at: game.timeIn | 0, phase: game.phase, sim: +(t1 - t0).toFixed(1), pose: +(t2 - t1).toFixed(1), draw: +(t3 - t2).toFixed(1), hud: +(t4 - t3).toFixed(1), programs: renderer.info.programs?.length }); if (perfLog.spikes.length > 20) perfLog.spikes.shift(); }
@@ -935,7 +959,10 @@ canvas.addEventListener('click', () => { if (!paused && document.pointerLockElem
 function clearAll() { for (const f of game.fighters) scene.remove(f.fig.root); game.fighters = []; for (const p of game.pickups) scene.remove(p.mesh); game.pickups = []; resetFlag(false); for (const n of nades) n.m.position.y = PARK; nades.length = 0; }
 if (!controller) { $('play').disabled = true; $('menu-note').textContent = 'The movement code did not load; reload the page.'; }
 if (matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches) $('menu-note').textContent = 'BREAKLINE needs a keyboard and mouse or a controller.';
-game.me = makeFighter({ id: 0, name: 'YOU', team: 0, bot: false, rules }); arm(game.me, LOADOUT); game.me.fig = createFigure(THREE, 0);
+Object.assign(ctx, { renderer, scene, camera, viewScene, viewCam, viewRig, sun, settings, saveSettings, game, P, L, arena, nav, los, sight, hud, $, put, rules: () => rules, controller: () => controller,
+  snd, tone, announce, banner, medal, toast, burst, tracer, blast, eyeOf, dirOf, hitFighter, trace, damage, explode, throwFrag, setViewGun, floorAt, WEAPONS, TEAM, showViewModel });
+for (const install of [installMaps, installBodies, installViewGuns, installThermal, installFeel]) try { install(ctx); } catch (e) { console.error('[breakline] part failed to start', e); }
+game.me = makeFighter({ id: 0, name: 'YOU', team: 0, bot: false, rules }); arm(game.me, LOADOUT); game.me.fig = ctx.createFigure(THREE, 0, game.me);
 show('menu');
 requestAnimationFrame(frame);
 

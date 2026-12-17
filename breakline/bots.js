@@ -3,8 +3,8 @@
 // range its weapon likes, settles its aim over time (difficulty sets how fast), finishes with the head when shields
 // are down, melees up close, throws grenades at someone who ducked behind cover and falls back to cover when it is
 // losing. Bots use the same weapons, damage and rules as the player: they only press buttons.
-import { WEAPONS } from './rules.js';
-import { PAD_X, TEAM } from './arena.js';
+import { WEAPONS } from './rules.js?v=67161fc3532c';
+import { PAD_X, TEAM } from './arena.js?v=67161fc3532c';
 
 export const DIFFICULTY = {
   easy: { react: [.6, 1], err: .13, settle: 1.3, head: .12, turn: 4.5, strafe: .6, hold: 18 },
@@ -27,7 +27,7 @@ export function createBrain(f, game) {
     const d = Math.hypot(bx - ax, bz - az); if (d > 75) return false;
     const facing = Math.abs(angleTo(f.yaw, Math.atan2(bx - ax, bz - az)));
     if (facing > 1.95 && d > 4 && !(f.clock - f.lastHurt < 1.2)) return false;     // behind it, unless it was just shot
-    return game.los(ax, ay, az, bx, by, bz) || game.los(ax, ay, az, bx, o.y + 1.65, bz);
+    return game.sight(ax, ay, az, bx, by, bz) || game.sight(ax, ay, az, bx, o.y + 1.65, bz);
   }
   function setGoal(x, z, force = false) {
     if (!force && B.goal && Math.hypot(B.goal[0] - x, B.goal[1] - z) < 1 && f.clock - B.pathAt < 1.5) return;
