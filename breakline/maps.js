@@ -87,7 +87,7 @@ export function nuAppleLayout() {
     { kind: 'halflight', x: 0, z: 0, y: 0 },
     { kind: 'breach', x: -9.5, z: -13.6, y: 0 }, { kind: 'breach', x: 9.5, z: 13.6, y: 0 },
     { kind: 'lancer', x: -8, z: 11, y: 3 }, { kind: 'lancer', x: 8, z: -11, y: 3 },
-    { kind: 'frag', x: -12.5, z: 15, y: 0 }, { kind: 'frag', x: 12.5, z: -15, y: 0 },
+    { kind: 'frag', x: -9, z: 1, y: 0 }, { kind: 'frag', x: 9, z: -1, y: 0 },
   ];
   return { id: 'nuapple', boxes, barriers, spawns, landings, pickups };
 }
