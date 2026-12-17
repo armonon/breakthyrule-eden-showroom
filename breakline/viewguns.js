@@ -88,6 +88,10 @@ export function install(ctx) {
   };
   const paint = (rough, metal, envK) => { const m = new T.MeshStandardMaterial({ vertexColors: true, roughness: rough, metalness: metal, envMap: env, envMapIntensity: envK }); m.onBeforeCompile = paintPatch; m.customProgramCacheKey = () => 'bl-paint'; return m; };
   const heldPaint = paint(.42, .45, .9), worldPaint = paint(.5, .3, .75);
+  // On the floor the same paint with a warm rim and a little lift, so a dark gun stands out on a dark floor across the hall.
+  const floorPaint = paint(.45, .3, 1);
+  floorPaint.onBeforeCompile = sh => { paintPatch(sh); sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\ntotalEmissiveRadiance+=vec3(.95,.82,.6)*(.07+.5*pow(1.-abs(dot(normal,geometryViewDir)),2.));'); };
+  floorPaint.customProgramCacheKey = () => 'bl-floor';
 
   // A scan re-finished: only its light and shade are kept (and its normal map); dark parts go to blued metal with bright
   // worn edges, pale furniture to bone. The same program for all.
@@ -266,7 +270,7 @@ export function install(ctx) {
     return t;
   }
   function fill(group, kind, team) {
-    group.clear(); group.add(template(kind, team).clone());
+    group.clear(); const mesh = template(kind, team).clone(); if (group.userData.floor) mesh.material = floorPaint; group.add(mesh);
     group.userData.length = -VIEW[kind].muzzle[2] * WORLD_SCALE; group.userData.ready = true;
   }
   // The gun any part asks for: same grip point and +z muzzle as before; the box gun until its model has arrived.
@@ -280,7 +284,9 @@ export function install(ctx) {
   // Floor and pads: the same gun, bigger, centred on its turning point and tipped so it reads from across the hall.
   ctx.pickupGun = (THREE, kind) => {
     const holder = new T.Group(), m = ctx.gunMesh(THREE, kind, 1);
-    const k = kind === 'warden' ? 2.4 : kind === 'halflight' ? 1.15 : 1.45;
+    const k = kind === 'warden' ? 2.6 : kind === 'halflight' ? 1.25 : 1.6;
+    // fill() may run later, when the model arrives, so the floor look is put on whatever mesh is there at draw time.
+    m.userData.floor = true; for (const c of m.children) if (c.material === worldPaint) c.material = floorPaint;
     m.scale.setScalar(k); m.position.set(0, .03 * k, VIEW[kind].muzzle[2] * WORLD_SCALE * k * .28);
     holder.add(m); holder.rotation.order = 'YXZ'; holder.rotation.z = -.16; return holder;
   };
@@ -616,7 +622,7 @@ export function install(ctx) {
   // ------------------------------------------------------------ fetch, then warm every shader and texture
   const loader = new window.ShowroomGLTFLoader(), base = new URL('../models/combat/', import.meta.url).href;
   function warm() {
-    const temp = new T.Group(); for (const k of KINDS) if (scans.has(k)) temp.add(template(k, 0).clone(), template(k, 1).clone(), template(k).clone());
+    const temp = new T.Group(); for (const k of KINDS) if (scans.has(k)) { const floor = template(k).clone(); floor.material = floorPaint; temp.add(template(k, 0).clone(), template(k, 1).clone(), template(k).clone(), floor); }
     ctx.scene.add(temp);
     try {
       ctx.renderer.compile(ctx.scene, ctx.camera); ctx.renderer.compile(ctx.viewScene, ctx.viewCam);
