@@ -5,17 +5,17 @@
 // The player moves with the game's own movement (player-movement.js + parkour.js through expedition-controller.js:
 // sprint, slide, vault and clamber), with this mode's kit on top: thrust, ground pound, a hover while aiming in the
 // air and a sprinting shoulder charge. Bots press the same buttons through the same weapon code.
-import { movementWorld, navGrid, rayBoxes, setBarrier, floorAt, TEAM, PAD_X, BOUNDS } from './arena.js?v=3840cdb9a6dc';
-import { WEAPONS, LOADOUT, PRESET, applyDamage, damageAt, makeFighter, arm, MEDALS } from './rules.js?v=3840cdb9a6dc';
-import { createFigure, gunMesh } from './fighters.js?v=3840cdb9a6dc';
-import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=3840cdb9a6dc';
+import { movementWorld, navGrid, rayBoxes, setBarrier, floorAt, TEAM, PAD_X, BOUNDS } from './arena.js?v=07d8d5a5ab46';
+import { WEAPONS, LOADOUT, PRESET, applyDamage, damageAt, makeFighter, arm, MEDALS } from './rules.js?v=07d8d5a5ab46';
+import { createFigure, gunMesh } from './fighters.js?v=07d8d5a5ab46';
+import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=07d8d5a5ab46';
 
-import { createHooks } from './hooks.js?v=3840cdb9a6dc';
-import { install as installBodies } from './bodies.js?v=3840cdb9a6dc';
-import { install as installViewGuns } from './viewguns.js?v=3840cdb9a6dc';
-import { install as installMaps, mapId, mapLayout, buildMap, loadMap } from './maps.js?v=3840cdb9a6dc';
-import { install as installThermal } from './thermal.js?v=3840cdb9a6dc';
-import { install as installFeel } from './feel.js?v=3840cdb9a6dc';
+import { createHooks } from './hooks.js?v=07d8d5a5ab46';
+import { install as installBodies } from './bodies.js?v=07d8d5a5ab46';
+import { install as installViewGuns } from './viewguns.js?v=07d8d5a5ab46';
+import { install as installMaps, mapId, mapLayout, buildMap, loadMap } from './maps.js?v=07d8d5a5ab46';
+import { install as installThermal } from './thermal.js?v=07d8d5a5ab46';
+import { install as installFeel } from './feel.js?v=07d8d5a5ab46';
 
 const THREE = window.THREE;
 // The parts' shared context: filled in before anything is played (see docs/breakline/README.md).

@@ -3,7 +3,7 @@
 // the flag, bunting and bulb strings, rooftop launch decks, and the Moon Temple and the Observatory beyond the walls
 // (each drawn once into a flat card). Plain and quiet at body height so fighters stand out; the decoration is above 3 m.
 // Everything is merged by material and frozen. No lights are added.
-import { BOUNDS, BAY_X, PAD_X, TEAM, disposeTree } from './arena.js?v=3840cdb9a6dc';
+import { BOUNDS, BAY_X, PAD_X, TEAM, disposeTree } from './arena.js?v=07d8d5a5ab46';
 
 const SCENERY = { temple: '/assets/night/built/moon-temple.glb', observatory: '/assets/night/built/shrine-observatory.glb' };
 const COBBLE = '/assets/look-pilot/ground/PavingStones150_Color.jpg';
