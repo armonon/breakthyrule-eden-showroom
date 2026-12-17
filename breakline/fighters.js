@@ -94,7 +94,7 @@ export function createFigure(THREE, team) {
   function setGun(kind) {
     if (kind === gunKind) return; gunKind = kind;
     if (gun) gun.visible = false; gun = null;
-    if (kind && kind !== 'flag') { if (!guns.has(kind)) { const g = gunMesh(THREE, kind, 1); g.traverse(o => o.castShadow = true); hold.add(g); guns.set(kind, g); } gun = guns.get(kind); gun.visible = true; }
+    if (kind && kind !== 'flag') { if (!guns.has(kind)) { const g = (window.breaklineCtx?.gunMesh || gunMesh)(THREE, kind, 1, team); g.traverse(o => o.castShadow = true); hold.add(g); guns.set(kind, g); } gun = guns.get(kind); gun.visible = true; }
     flag.visible = kind === 'flag';
   }
   function hit(shieldUp) { st.shell = shieldUp ? 1 : 0; }
