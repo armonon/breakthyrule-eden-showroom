@@ -147,7 +147,7 @@ export function buildNuApple(scene, L) {
     else if (t === 'crate') { body('wood', b, 1); for (const y of [b.maxY, .12]) trim(b, y, 'dark', .1); }
     else if (t === 'planter') { body('wall', b); trim(b, b.maxY - .08, 'brass', .06); cube('green', b.minX + .08, b.maxX - .08, b.maxY - .05, b.maxY + .012, b.minZ + .08, b.maxZ - .08); }
     else if (t === 'booth' || t === 'kiosk' || t === 'tower' || t === 'stall') { body('plaster', b); trim(b); trim(b, b.maxY - .55); cube('dark', b.minX - .02, b.maxX + .02, 0, .35, b.minZ - .02, b.maxZ + .02);
-      const u = (n % 8) / 8; for (const s of [-1, 1]) panel('blades', .34, Math.min(1.7, b.maxY - .9), s < 0 ? b.minX - .012 : b.maxX + .012, b.maxY - .65 - Math.min(1.7, b.maxY - .9) / 2, cz, s * Math.PI / 2, u, u + .125); }
+      const u = (n % 8) / 8; if (b.maxY > 2) for (const s of [-1, 1]) panel('blades', .34, Math.min(1.7, b.maxY - .9), s < 0 ? b.minX - .012 : b.maxX + .012, b.maxY - .65 - Math.min(1.7, b.maxY - .9) / 2, cz, s * Math.PI / 2, u, u + .125); }
     else if (t === 'rail') { body('wall', b); trim(b, b.maxY, 'brass', .12); }
     else if (t === 'roofdeck') { body('wall', b, 2.5); trim(b); const side = cx < 0 ? 0 : 1, front = side ? b.minX : b.maxX;
       cube(side ? 'tide' : 'ember', front - .04, front + .04, b.maxY - .2, b.maxY - .1, b.minZ, b.maxZ);

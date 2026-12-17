@@ -25,13 +25,13 @@ function westHalf() {
   add(-19.4, -18.2, -4.4, 4.4, 4.0, 'post', 'bill');                   // the poster wall that screens the bay mouth
   add(-17.8, -16.6, -8.4, -4.4, 1.1, 'cover', 'planter');
   add(-17.8, -16.6, 4.4, 8.4, 1.1, 'cover', 'planter');
-  add(-12.4, -10.4, -.6, 2.8, 3.0, 'cover', 'booth');
-  add(-6.8, -5.4, 2.6, 5.8, 3.0, 'cover', 'wagon');
+  add(-12.4, -10.4, -.6, 2.8, 1.1, 'cover', 'booth');              // low: the landing lanes look over it
+  add(-6.8, -5.4, 2.6, 5.8, 1.1, 'cover', 'wagon');
   add(-9.4, -6.4, -4.8, -3.6, 1.1, 'cover', 'cart');
   add(-6.0, -3.6, -9.8, -7.4, 3.5, 'cover', 'tower');                  // ticket tower and the block up to it
   add(-8.0, -6.0, -9.8, -7.8, 1.6, 'cover', 'crate');
   add(-3.6, -2.4, -3.4, -2.2, 2.6, 'cover', 'plinth');
-  add(-13.6, -12.4, -8.2, -7.0, 2.6, 'cover', 'kiosk');
+  add(-13.6, -12.4, -8.2, -7.0, 1.1, 'cover', 'kiosk');
   add(-3.4, -2.2, 6.6, 8.2, 1.1, 'cover', 'bench');
   // The raised walkway, south side, about 3 m up, with stairs at the bay end and crates at the flag end.
   add(-14, -2, 9.4, 12.6, 3.0, 'deck', 'walkway', 2.7);
@@ -43,16 +43,19 @@ function westHalf() {
   add(-5.8, -4.4, 12.6, 14.2, 2.1, 'cover', 'crate');
   add(-2.35, -2, 9.4, 12.6, 5.0, 'post', 'endsign', 3.0);              // a sign across the flag end of the walkway
   // The back lane behind the walkway.
-  add(-10.2, -8.8, 14.8, 17, 2.6, 'cover', 'shed');
+  add(-10.2, -8.8, 14.8, 17, 4.0, 'post', 'shed');                 // too tall to stand on: it closes the back lane's long line
   add(-15.6, -14.4, 14.6, 17, 1.1, 'cover', 'crate');
   // The centre (each piece's turned twin is the one on the far side).
   add(-1.5, 1.5, 3.9, 4.7, 1.1, 'cover', 'rail');
   add(-.45, .45, 6.7, 7.6, 5.2, 'post', 'gatepost');
-  // Tall poster walls that break the long diagonals out of the bays (see audit).
-  add(-12, -11.2, 5, 11, 4.0, 'post', 'screen');
-  add(-10.8, -10, -9, -6, 4.0, 'post', 'screen');
-  add(-14.4, -13.6, -6, -3, 4.0, 'post', 'screen');
-  add(-1.2, -.4, -16, -13, 4.0, 'post', 'screen');
+  // Tall poster walls between the four landing lanes (z = -8, -3, 3, 8) and ahead of them: they break the long lines
+  // out of the bays and between the two teams' landing spots (see audit).
+  add(-13, -12.2, -7, -4, 4.0, 'post', 'screen');
+  add(-13, -12.2, 5, 7, 4.0, 'post', 'screen');
+  add(-12.2, -10.2, -10, -9.2, 4.0, 'post', 'screen');
+  add(-9.8, -9, 4.1, 6.9, 4.0, 'post', 'screen');
+  add(-5.8, -5, -1, 1, 4.0, 'post', 'screen');
+  add(-1, -.2, 11, 15, 4.0, 'post', 'screen');
   // The launch deck: the roof of a low pavilion that fills the bay.
   add(-BOUNDS.maxX, -BAY_X, -4.6, 4.6, DECK_Y, 'cover', 'roofdeck');
   return H;
@@ -81,8 +84,10 @@ export function nuAppleLayout() {
   }
   const barriers = [-1, 1].map(s => ({ ...box(s * BAY_X - .15, s * BAY_X + .15, -4.6, 4.6, H, 'barrier', 'barrier', 0), up: true, side: s }));
   boxes.push(...barriers);
-  const spawns = [-1, 1].map(s => [-2.7, -0.9, 0.9, 2.7].map(z => ({ x: s * 25.2, y: DECK_Y, z, yaw: s < 0 ? Math.PI / 2 : -Math.PI / 2 })));
-  const landings = [-1, 1].map(s => [-7.5, -2.5, 2.5, 7.5].map(z => ({ x: s * 15.2, z })));
+  const spawns = [-1, 1].map(s => [-2.7, -0.9, 0.9, 2.7].map(z => ({ x: s * 25.2, y: DECK_Y, z: -s * z, yaw: s < 0 ? Math.PI / 2 : -Math.PI / 2 })));
+  // Where the pads throw them: facing the flag with the lane ahead open. Both sets of four are turned about the centre,
+  // as the map is, so no one crosses a team mate's flight or sees an enemy spot from their own.
+  const landings = [-1, 1].map(s => [-8, -3, 3, 8].map(z => ({ x: s * 16.2, z: -s * z })));
   const pickups = [
     { kind: 'halflight', x: 0, z: 0, y: 0 },
     { kind: 'breach', x: -9.5, z: -13.6, y: 0 }, { kind: 'breach', x: 9.5, z: 13.6, y: 0 },
