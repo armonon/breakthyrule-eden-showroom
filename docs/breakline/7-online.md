@@ -12,3 +12,13 @@ Look at: `server/hoops.mjs` + `hoops-sim.js` + the online client in `hoops-game.
 5. Tests `server/breakline.test.mjs`: determinism, whole match, cheating inputs (speed, fire rate, ammo, aim NaN, floods), join/leave/rejoin, 8 people, bots filling, bandwidth per player under 25 kB/s. Plus `tools/breakline/online-check.mjs` with two browsers playing a round at 80 ms simulated delay.
 
 Done when: the tests pass, two browsers finish a round together, solo is unchanged in the full-match check, and server load for one full room is under 10% of a core.
+
+## Added after parts 1–6 were merged
+
+- Before changing anything, run `check.mjs` twice, `feel-check.mjs` and `bots-sim.mjs --only=nuapple --matches=20` and keep the numbers: solo must match them at the end.
+- Simulation now also lives in `thermal.js` (smoke clouds, sight through smoke, scoped fighters, glints), `story.js` (side swap, overtime) and `feel.js` (recoil, spread, click buffer).
+- The side swap changes `TEAM[t].side` and reverses the layout's lists. That is module state and would leak between rooms on a server: side must belong to the match.
+- The player moves with `createExpeditionController`, bots with `moveBot`; `game.botSeat` (set by `breakline.autoplay(on)`) puts a bot in the player's seat.
+- Cap lag compensation at 200 ms. The static site has no server: say so clearly in the menu, and never let solo depend on one.
+- `thermal.js` and `bots.js` may still be getting polish on other branches: keep edits there small and in place.
+- Test determinism on both maps (`nuapple`, `hall`), and run `node --test tools/breakline/map.test.mjs` as well.
