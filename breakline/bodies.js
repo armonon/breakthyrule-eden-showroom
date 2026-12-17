@@ -226,7 +226,8 @@ export function install(ctx) {
       // How each hand lies in the bind pose (rig bones rest unrotated, so this is read straight from the joints).
       const at = n => { const e = person.skeleton.boneInverses[person.skeleton.bones.indexOf(b[n])].elements; return new T.Vector3(-e[12], -e[13], -e[14]); };
       const bind = s => b['index1.' + s] && b['pinky1.' + s] && b['middle1.' + s] ? basisOf(at('middle1.' + s).sub(at('wrist.' + s)), at('index1.' + s).sub(at('pinky1.' + s)), new T.Quaternion()).invert() : null;
-      joints = { bindL: bind('L'), bindR: bind('R'), head: b.head, waist: b.spine03, upL: b['upperarm01.L'], loL: b['lowerarm01.L'], wrL: b['wrist.L'], upR: b['upperarm01.R'], loR: b['lowerarm01.R'], wrR: b['wrist.R'], chest: b.spine01, neck: b.neck01, spine: b.spine02 };
+      joints = { bindL: bind('L'), bindR: bind('R'), head: b.head, waist: b.spine03, upL: b['upperarm01.L'], loL: b['lowerarm01.L'], wrL: b['wrist.L'], upR: b['upperarm01.R'], loR: b['lowerarm01.R'], wrR: b['wrist.R'], chest: b.spine01, neck: b.neck01, spine: b.spine02,
+        thighL: b['upperleg01.L'], shinL: b['lowerleg01.L'], footL: b['foot.L'], thighR: b['upperleg01.R'], shinR: b['lowerleg01.R'], footR: b['foot.R'] };
       reachL = (joints.upL.getWorldPosition(tmp.a).distanceTo(joints.loL.getWorldPosition(tmp.b)) + tmp.b.distanceTo(joints.wrL.getWorldPosition(tmp.c)));
       flag = new T.Group(); flag.visible = false; const pole = new T.Mesh(poleGeo, poleMat); pole.position.y = 1.35; pole.castShadow = true; const cloth = new T.Mesh(clothGeo, clothMat); cloth.position.set(-.34, 2.16, 0); flag.add(pole, cloth); flag.position.set(-.3, 0, .24); person.root.add(flag);
       box.root.visible = false;
@@ -280,7 +281,7 @@ export function install(ctx) {
     function revive() {
       if (ragLive) { rag.end(); ragLive = false; const i = live.indexOf(api); if (i >= 0) live.splice(i, 1); }
       if (st.dead && motion) motion.stop(null, 0);
-      st.dead = false; st.shell = 0; shell.visible = false; st.kick = 0; st.strike = 0; st.throwing = 0; st.swing = 0; box.revive();
+      st.dead = false; st.fresh = true; st.shell = 0;   // posed on the very next frame, however far away shell.visible = false; st.kick = 0; st.strike = 0; st.throwing = 0; st.swing = 0; box.revive();
       if (person) showGun();
     }
 
@@ -309,15 +310,14 @@ export function install(ctx) {
       const sw = o.swing || 0; if (sw > st.swing + .2) { if (sw > .8) st.strike = 1; else st.throwing = 1; } st.swing = sw;
       st.wait += dt;
       const yaw = root.rotation.y, every = interval();
-      if (every > 1 && (frameNo + seat) % every) { person.root.rotation.y = st.poseYaw; root.rotation.y = yaw - st.poseYaw; return; }
-      const step = Math.min(st.wait, .05); st.wait = 0;
+      if (!st.fresh && every > 1 && (frameNo + seat) % every) { person.root.rotation.y = st.poseYaw; root.rotation.y = yaw - st.poseYaw; return; }
+      const step = Math.min(st.wait, .05); st.wait = 0; st.fresh = false;
       root.rotation.y = 0; person.root.rotation.y = yaw; st.poseYaw = yaw; root.updateMatrixWorld(true);
 
       const air = !!o.air, speed = o.speed || 0, crouch = o.crouch || 0, pitch = Math.max(-.9, Math.min(.9, o.pitch || 0));
       st.crouch += (crouch - st.crouch) * Math.min(1, step * 12);
+      // A slide is a held crouch that glides: the recorded slide clip lies below the crouched body the game hits.
       const slide = !air && crouch > .6 && speed > 5.2;
-      if (slide) { st.sliding += step; motion.traversal({ kind: 'slide', time: st.sliding }); }
-      else if (st.sliding) { st.sliding = 0; motion.traversal(null); }
       motion.airborne(air);
       motion.crouch(air ? .55 : crouch);
       const eye = f.y + 1.6 - st.crouch * .4, sinY = Math.sin(yaw), cosY = Math.cos(yaw), cp = Math.cos(pitch);
@@ -325,7 +325,7 @@ export function install(ctx) {
       motion.aimAt(tmp.aim);
       if (st.gun === 'flag') motion.touch('R', person.root.localToWorld(tmp.f.set(-.3, 1.18, .24)), null, 1, 'grab');
       // A bot's vx,vz are what it did last tick; a launch is a throw, not a run.
-      motion.update(step, { velocity: tmp.vel.set(air ? 0 : f.vx || 0, 0, air ? 0 : f.vz || 0) });
+      motion.update(step, { velocity: tmp.vel.set(air || slide ? 0 : f.vx || 0, 0, air || slide ? 0 : f.vz || 0) });
       // Stay over the spot the game hits (an upright head over the feet): a crouched or running torso leans forward, so
       // the spine straightens until the helmet is back above it. Only bones move, so planted feet stay planted.
       if (!air) {
@@ -334,6 +334,17 @@ export function install(ctx) {
         const lean = Math.max(-.2, Math.min(.9, Math.atan2(ahead + .03, .55)));
         tmp.b.set(cosY, 0, -sinY);                        // the character's left: pitching about it leans forward
         worldTurn(joints.waist, tmp.b, -lean); worldTurn(joints.neck, tmp.b, lean * .7);
+      }
+
+      if (slide) {                                        // lead leg out along the floor, the other folded under
+        const lx = cosY, lz = -sinY;
+        const leg = (thigh, shin, foot, ahead, side) => {
+          tmp.d.set(root.position.x + sinY * ahead + lx * side, root.position.y + .11, root.position.z + cosY * ahead + lz * side);
+          tmp.end.set(sinY * .3 + lx * side, 1, cosY * .3 + lz * side);
+          reach(thigh, shin, foot, tmp.d, tmp.c.copy(tmp.end));
+        };
+        leg(joints.thighR, joints.shinR, joints.footR, .68, -.1);
+        leg(joints.thighL, joints.shinL, joints.footL, .06, .22);
       }
 
       const wrap = held();
