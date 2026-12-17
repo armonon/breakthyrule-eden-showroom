@@ -212,7 +212,7 @@ export function createBrain(f, game) {
     const near = alive.filter(m => flat(m, f) < 14).length + 1, foes = enemies.filter(e => flat(e, o) < 9).length;
     const mineHp = f.shield + f.health, theirHp = o.shield + o.health;
     const trade = bd.trade && bd.trade.id === o.id && f.clock - bd.trade.at < 4;
-    const press = behind || trade || o.shield <= 0 && f.shield > 0 || near > foes && mineHp >= theirHp || W.pellets;
+    const press = behind || trade || o.shield <= 0 && f.shield > 0 && dist < 16 || near > foes + 1 && mineHp >= theirHp && game.liveFor() > 20 || W.pellets && dist < 9;
     // Shields gone and the worse off: get out of sight.
     if (!press && f.shield <= 0 && theirHp > mineHp + 10 && f.clock > B.retreatUntil + 3 && dist > 3) { B.cover = findCover(o, 8); if (B.cover) B.retreatUntil = f.clock + rnd(2, 3.5); }
     // Dodge when hit: a burst of thrust or a slide across.
@@ -238,13 +238,13 @@ export function createBrain(f, game) {
       return [vx, vz];
     }
     // Peek and go back.
-    if (dist > 6 && !press && d.skill > 0 || dist > 9 && W.precision) {
+    if (dist > 5 && !press) {
       if (f.clock >= B.peekUntil) {
         if (B.peek === 'out') {
           // Low cover right here hides a crouch; otherwise step behind something.
           const low = !game.los(o.x, o.y + 1.6, o.z, f.x, f.y + 1.3, f.z);
           B.cover = low ? [f.x, f.z, f.y] : findCover(o, 3.5); B.peekFrom = [f.x, f.z, f.y];
-          B.peek = B.cover ? 'in' : 'out'; B.peekUntil = f.clock + (B.cover ? rnd(.4, 1) : rnd(.6, 1.2)); B.baiting = false;
+          B.peek = B.cover ? 'in' : 'out'; B.peekUntil = f.clock + (B.cover ? rnd(.6, 1.6) + Math.max(0, 2 - d.skill) * .2 : rnd(.6, 1.2)); B.baiting = false;
         } else {
           B.baiting = B.peek === 'in' && d.skill > 1 && Math.random() < .22;
           B.peek = 'out'; B.peekUntil = f.clock + (B.baiting ? .3 : rnd(.9, 1.9));
@@ -332,7 +332,7 @@ export function createBrain(f, game) {
       if (runner) { B.state = 'flag'; gx = flag.x; gz = flag.z; gy = flag.y; B.sprint = true; }
       else if (trade && game.fighters[trade.id].alive) { B.state = 'trade'; gx = trade.x; gz = trade.z; gy = trade.y; B.sprint = true; fresh = 1; }
       else if (power) { B.state = 'power'; gx = power.x; gz = power.z; gy = power.y; }
-      else if (hunt && !ahead && (behind || B.role === 'roamer' || bd.plan === 'press' || flat(hunt, f) < 16 && B.role !== 'anchor' || live > 45)) {
+      else if (hunt && !ahead && (behind || B.role === 'roamer' && live > 16 || bd.plan === 'press' && live > 10 || flat(hunt, f) < 11 && B.role !== 'anchor' || live > 40)) {
         // Come at it from this bot's own lane.
         B.state = 'hunt'; const dist = flat(hunt, f), side = B.role === 'left' ? -1 : B.role === 'right' ? 1 : 0;
         gx = hunt.x; gz = hunt.z + (dist > 12 ? side * 6 : 0); gy = dist > 12 && side ? 0 : hunt.y; B.sprint = dist > 14;
@@ -368,12 +368,12 @@ export function createBrain(f, game) {
   function chooseSpot(d, bd, live, ahead) {
     const own = TEAM[f.team].side, side = B.role === 'left' ? -1 : B.role === 'right' ? 1 : 0;
     const laneZ = bd.plan === 'left' && side ? (side < 0 ? -.7 : -.35) * BOUNDS.maxZ : bd.plan === 'right' && side ? (side > 0 ? .7 : .35) * BOUNDS.maxZ : side * .65 * BOUNDS.maxZ;
-    const stage = ahead ? 0 : live < d.hold || bd.plan === 'hold' && live < 40 ? 0 : live < 35 ? 1 : 2;
+    const stage = ahead ? 0 : live < d.hold || bd.plan === 'hold' && live < 40 ? 0 : live < 42 ? 1 : 2;
     if (B.role === 'anchor') {
       const high = game.nav.perches.filter(p => p[0] * own > 1 && p[0] * own < 18);
       if (high.length && Math.random() < .5) return high[(Math.random() * high.length) | 0];
     }
-    const depth = B.role === 'anchor' ? [13, 10, 6] : [11, 4, -6];
+    const depth = B.role === 'anchor' ? [15, 13, 7] : [13, 8, -4];
     const wx = own * depth[stage] + rnd(-2, 2), wz = (B.role === 'anchor' || B.role === 'roamer' ? rnd(-6, 6) : laneZ) + rnd(-1.5, 1.5);
     // The covered spot nearest to where this role wants to be.
     let best = null, bs = 1e9;
