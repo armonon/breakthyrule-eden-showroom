@@ -764,7 +764,7 @@ function drawHud(dt) {
   }
   put(hud.prompt, 'html', prompt); put(hud.prompt, 'opacity', prompt ? '1' : '0');
   const board = P.keys.has('tab') && game.phase !== 'menu';
-  put(hud.board, 'display', board ? 'flex' : 'none'); if (board) put(hud.board, 'html', boardHTML());
+  put(hud.board, 'display', board ? 'flex' : 'none'); document.body.classList.toggle('board-open', board); if (board) put(hud.board, 'html', boardHTML());
 }
 function aimOnEnemy() {
   const f = game.me; if (!f.alive) return false; const w = f.weapons[f.slot]; if (!w) return false;

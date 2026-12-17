@@ -252,3 +252,6 @@ body.replaying #replay .who { z-index: 1; }
 #board { width: max-content; max-width: 96vw; background: rgba(7, 8, 11, .94); }
 body.touch #board { top: 8px; padding: 10px 14px; gap: 18px; }
 body.touch .team { min-width: 210px; }
+body.board-open #banner, body.board-open #announces { visibility: hidden; }
+#over .card { text-align: center; }
+#over .team, #over-story ol { text-align: left; }

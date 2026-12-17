@@ -1,6 +1,6 @@
-// BREAKLINE rules: weapons, damage and the round.
-// kick: what each shot adds to the aim as [up, left] in radians, in order; after the last, the final `loop` repeat. Original names and numbers, in the spirit of round-based arena
+// BREAKLINE rules: weapons, damage and the round. Original names and numbers, in the spirit of round-based arena
 // elimination: one life a round, shields that do not come back, precision weapons that finish on the head.
+// kick: what each shot adds to the aim as [up, left] in radians, in order; after the last, the final `loop` repeat.
 
 export const WEAPONS = {
   warden: { name: 'WARDEN', role: 'SIDEARM', mag: 8, reserve: 32, rate: .24, auto: false, dmg: 14, precision: true, zoom: 1.8, spread: .0035, adsSpread: .0015, bloom: .006, range: 70, falloff: 40, reload: 1.35, sound: 'pistol-shot', recoil: .018, reticle: 'dot', botRange: 16, loop: 2, kick: [[.0055, 0], [.0062, .0016], [.0066, -.0019], [.0069, .001]] },
