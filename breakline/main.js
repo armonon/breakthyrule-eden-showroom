@@ -5,7 +5,7 @@
 // The player moves with the game's own movement (player-movement.js + parkour.js through expedition-controller.js:
 // sprint, slide, vault and clamber), with this mode's kit on top: thrust, ground pound, a hover while aiming in the
 // air and a sprinting shoulder charge. Bots press the same buttons through the same weapon code.
-import { layout, movementWorld, buildArena, navGrid, rayBoxes, setBarrier, floorAt, TEAM, PAD_X, BOUNDS } from './arena.js?v=67161fc3532c';
+import { movementWorld, navGrid, rayBoxes, setBarrier, floorAt, TEAM, PAD_X, BOUNDS } from './arena.js?v=67161fc3532c';
 import { WEAPONS, LOADOUT, PRESET, applyDamage, damageAt, makeFighter, arm, MEDALS } from './rules.js?v=67161fc3532c';
 import { createFigure, gunMesh } from './fighters.js?v=67161fc3532c';
 import { createBrain } from './bots.js?v=67161fc3532c';
@@ -13,7 +13,7 @@ import { createBrain } from './bots.js?v=67161fc3532c';
 import { createHooks } from './hooks.js?v=67161fc3532c';
 import { install as installBodies } from './bodies.js?v=67161fc3532c';
 import { install as installViewGuns } from './viewguns.js?v=67161fc3532c';
-import { install as installMaps } from './maps.js?v=67161fc3532c';
+import { install as installMaps, mapId, mapLayout, buildMap, loadMap } from './maps.js?v=67161fc3532c';
 import { install as installThermal } from './thermal.js?v=67161fc3532c';
 import { install as installFeel } from './feel.js?v=67161fc3532c';
 
@@ -25,7 +25,7 @@ const $ = id => document.getElementById(id);
 const DT = 1 / 60;
 const NAMES = ['ASH', 'VEGA', 'ORRIN', 'KESTREL', 'MARLO', 'JUNO', 'REYES', 'SABLE', 'NOVAK', 'IDRIS', 'PIKE', 'WREN'];
 const SETTINGS_KEY = 'breakline-settings-v1';
-const settings = Object.assign({ difficulty: 'normal', size: 4, recharge: false, flag: true, sens: 1, fov: 78, volume: .8 }, JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}'));
+const settings = Object.assign({ map: 'nuapple', difficulty: 'normal', size: 4, recharge: false, flag: true, sens: 1, fov: 78, volume: .8 }, JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}'));
 const saveSettings = () => localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
 
 // ---------------------------------------------------------------- scene
@@ -38,13 +38,16 @@ scene.add(new THREE.HemisphereLight(0xe8edff, 0x4a4030, 1.9));
 const sun = new THREE.DirectionalLight(0xfff0dc, 2.8); sun.position.set(-14, 26, 9); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
 Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 20, bottom: -20, near: 1, far: 70 }); sun.shadow.bias = -.0004; scene.add(sun);
 const fill = new THREE.DirectionalLight(0x9fc8ff, .8); fill.position.set(12, 10, -8); scene.add(fill);
-const L = layout(); const arena = buildArena(scene, L);
-const nav = navGrid(L.boxes);
+// The map is chosen in the menu (or ?map= for one visit) and can be swapped between matches without a reload (setMap).
+let visitMap = new URLSearchParams(location.search).get('map');
+let L = mapLayout(visitMap || settings.map), arena = buildMap(scene, L);
+let nav = navGrid(L.boxes);
 // Places to hold behind cover, per team: the side of each block that faces that team's own bay.
-const holds = [0, 1].map(t => { const s = TEAM[t].side, out = [];
-  for (const b of L.boxes) { if (b.kind !== 'cover' || b.maxY < 1) continue; const cx = (b.minX + b.maxX) / 2, cz = (b.minZ + b.maxZ) / 2; if (cx * s < 1 || cx * s > 19) continue;
+function findHolds() { return [0, 1].map(t => { const s = TEAM[t].side, out = [];
+  for (const b of L.boxes) { if (b.kind !== 'cover' || b.maxY < 1 || b.minY > 0) continue; const cx = (b.minX + b.maxX) / 2, cz = (b.minZ + b.maxZ) / 2; if (cx * s < 1 || cx * s > 19) continue;
     const x = s > 0 ? b.maxX + .75 : b.minX - .75; if (nav.free(x, cz)) out.push([x, cz]); }
-  return out.sort((a, b) => a[1] - b[1]); });
+  return out.sort((a, b) => a[1] - b[1]); }); }
+let holds = findHolds();
 
 // The first-person weapon is drawn in its own little scene over the world.
 const viewScene = new THREE.Scene(), viewCam = new THREE.PerspectiveCamera(60, 1, .01, 10);
@@ -68,13 +71,16 @@ function setViewGun(kind) {
 // ---------------------------------------------------------------- the player's movement
 window.parkourGrips = { grips: [], boxes: [] };
 window.createExpeditionConstraints = ({ layout: lay }) => next => { const [a, b, c, d] = lay.bounds; next.x = Math.max(a, Math.min(b, next.x)); next.z = Math.max(c, Math.min(d, next.z)); return next; };
-const MW = movementWorld(L.boxes);
 let controller = null;
-try {
-  controller = window.createExpeditionController({ T: THREE, world: MW, layout: { spawn: [-25, 0], bounds: [BOUNDS.minX + .4, BOUNDS.maxX - .4, BOUNDS.minZ + .4, BOUNDS.maxZ - .4] }, character: { height: 180, shoulders: 1 }, worldRevision: 'breakline-hall-1', momentumEnabled: true, effect: onEffect });
-  // Arena pace: quicker than a stroll through the garden.
-  controller.motion.speed = sprint => sprint ? 7.1 : 4.6;
-} catch (e) { console.error('[breakline] movement unavailable', e); }
+function makeController() {
+  try {
+    const next = window.createExpeditionController({ T: THREE, world: movementWorld(L.boxes), layout: { spawn: [-25, 0], bounds: [BOUNDS.minX + .4, BOUNDS.maxX - .4, BOUNDS.minZ + .4, BOUNDS.maxZ - .4] }, character: { height: 180, shoulders: 1 }, worldRevision: 'breakline-' + L.id + '-1', momentumEnabled: true, effect: onEffect });
+    // Arena pace: quicker than a stroll through the garden.
+    next.motion.speed = sprint => sprint ? 7.1 : 4.6;
+    return next;
+  } catch (e) { console.error('[breakline] movement unavailable', e); return null; }
+}
+controller = makeController();
 
 // ---------------------------------------------------------------- audio
 let actx = null, master = null, bank = null, steps = null, noiseBuf = null;
@@ -171,7 +177,26 @@ function los(ax, ay, az, bx, by, bz) {
   return rayBoxes(L.boxes, ax, ay, az, dx / d, dy / d, dz / d, d).t >= d - .05;
 }
 
+// Swaps the arena between matches: the old one's GPU memory is freed, and everything made from the layout is remade.
+function setMap(id, chosen = false) {
+  if (chosen) visitMap = null;
+  id = mapId(id);
+  if (id !== L.id) {
+    clearAll(); arena.dispose();
+    L = mapLayout(id); arena = buildMap(scene, L); nav = navGrid(L.boxes); holds = findHolds(); controller = makeController();
+    Object.assign(game, { nav, holds }); Object.assign(ctx, { L, arena, nav }); warmed = false;
+  }
+  waitForMap(id);
+}
+// PLAY waits until the map has what it loads.
+function waitForMap(id) {
+  const play = $('play'); if (!controller) return;
+  play.disabled = true;
+  loadMap(id).catch(e => console.warn('[breakline] map scenery did not load', e)).then(() => { if (L.id !== id) return; arena.ready?.(renderer); play.disabled = false; game.mapReady = true; });
+}
+
 function newMatch() {
+  setMap(visitMap || settings.map);
   for (const f of game.fighters) scene.remove(f.fig.root);
   game.fighters = []; game.score = [0, 0]; game.round = 0; game.roundWins = [];
   rules = { ...PRESET, recharge: settings.recharge };
@@ -219,12 +244,12 @@ function startRound() {
   resetFlag(false);
   for (const f of game.fighters) {
     const sp = L.spawns[f.team][f.slotIdx];
-    Object.assign(f, { alive: true, shield: rules.shield, health: rules.health, x: sp.x, y: 0, z: sp.z, yaw: sp.yaw, pitch: 0, vx: 0, vz: 0, vy: 0, flag: false, frags: rules.frag.count, roundKills: 0, multi: 0, multiAt: -9, launch: null, crouch: 0, meleeCool: 0, swing: 0, lastHurt: -99, hurtThisRound: false, firedAt: -9, killedBy: null });
+    Object.assign(f, { alive: true, shield: rules.shield, health: rules.health, x: sp.x, y: sp.y || 0, z: sp.z, yaw: sp.yaw, pitch: 0, vx: 0, vz: 0, vy: 0, flag: false, frags: rules.frag.count, roundKills: 0, multi: 0, multiAt: -9, launch: null, crouch: 0, meleeCool: 0, swing: 0, lastHurt: -99, hurtThisRound: false, firedAt: -9, killedBy: null });
     arm(f, LOADOUT); f.fig.revive(); f.fig.root.visible = true;
     if (f.brain) { f.brain.B.memory.clear(); f.brain.B.path = []; f.brain.B.goal = null; f.brain.B.target = null; }
   }
   const me = game.me; P.look.yaw = me.yaw; P.look.pitch = 0; P.dead = false; P.spectate = 0; P.pound = null; P.charge = null; P.thrust.cool = 0; P.thrust.t = 0;
-  controller?.reset({ x: me.x, z: me.z, y: 0, yaw: me.yaw, nextTick: controller.tick });
+  P.prevEye = null; controller?.reset({ x: me.x, z: me.z, y: me.y, yaw: me.yaw, nextTick: controller.tick });
   banner(`ROUND ${game.round}`, rules.recharge ? 'ONE LIFE · SHIELDS RECHARGE' : 'ONE LIFE · NO SHIELD RECHARGE', 2.6);
   hud.feed.innerHTML = '';
   hooks.emit('round', game.round);
@@ -422,7 +447,7 @@ function stepNades(dt) {
       if (hit.t < d + .09) {
         // Reflect on the face we hit (the floor, or the box face nearest the contact).
         let nx = 0, ny = 0, nz = 0; const cx = p.x + sx / d * hit.t, cy = p.y + sy / d * hit.t, cz = p.z + sz / d * hit.t;
-        if (hit.box === 'floor') ny = 1; else { const b = hit.box, ds = [[Math.abs(cx - b.minX), -1, 0, 0], [Math.abs(cx - b.maxX), 1, 0, 0], [Math.abs(cy - b.maxY), 0, 1, 0], [Math.abs(cz - b.minZ), 0, 0, -1], [Math.abs(cz - b.maxZ), 0, 0, 1]].sort((a, b) => a[0] - b[0])[0]; [, nx, ny, nz] = ds; }
+        if (hit.box === 'floor') ny = 1; else { const b = hit.box, ds = [[Math.abs(cx - b.minX), -1, 0, 0], [Math.abs(cx - b.maxX), 1, 0, 0], [Math.abs(cy - b.maxY), 0, 1, 0], [Math.abs(cy - b.minY), 0, -1, 0], [Math.abs(cz - b.minZ), 0, 0, -1], [Math.abs(cz - b.maxZ), 0, 0, 1]].sort((a, b) => a[0] - b[0])[0]; [, nx, ny, nz] = ds; }
         const dot = n.vx * nx + n.vy * ny + n.vz * nz; n.vx -= 2 * dot * nx; n.vy -= 2 * dot * ny; n.vz -= 2 * dot * nz;
         n.vx *= .55; n.vy *= .45; n.vz *= .55; if (Math.abs(n.vy) < .8 && ny) n.vy = 0;
         if (n.bounced++ < 4 && Math.abs(dot) > 2) snd('grenade-bounce', p.x, p.y, p.z, .5);
@@ -557,13 +582,13 @@ function dropFlag(f) { const F = game.flag; if (F.carrier !== f) return; f.flag 
 
 // ---------------------------------------------------------------- the round
 function launch(f, to) {
-  const from = { x: f.x, z: f.z };
+  const from = { x: f.x, y: f.y, z: f.z };
   f.launch = { t: 0, dur: 1.15, from, to };
   snd('rocket-launch', f.x, 1, f.z, .5);
 }
 function stepLaunch(f, dt) {
   const L2 = f.launch; L2.t += dt; const k = Math.min(1, L2.t / L2.dur);
-  f.x = L2.from.x + (L2.to.x - L2.from.x) * k; f.z = L2.from.z + (L2.to.z - L2.from.z) * k; f.y = Math.sin(k * Math.PI) * 4.2;
+  f.x = L2.from.x + (L2.to.x - L2.from.x) * k; f.z = L2.from.z + (L2.to.z - L2.from.z) * k; f.y = L2.from.y * (1 - k) + Math.sin(k * Math.PI) * 4.2;
   f.vx = (L2.to.x - L2.from.x) / L2.dur; f.vz = (L2.to.z - L2.from.z) / L2.dur;
   if (k >= 1) { f.launch = null; f.y = 0; if (f === game.me) controller.reset({ x: f.x, z: f.z, y: 0, yaw: P.look.yaw, nextTick: controller.tick }); }
 }
@@ -820,7 +845,7 @@ function frameBody(now) {
     f.fig.root.position.set(f.px + (f.x - f.px) * k || f.x, f.py + (f.y - f.py) * k || f.y, f.pz + (f.z - f.pz) * k || f.z); f.fig.root.rotation.y = f.yaw - dy * (1 - k);
     const sp = Math.hypot(f.vx, f.vz), side = -(f.vx * Math.cos(f.yaw) - f.vz * Math.sin(f.yaw)) / 6;
     f.fig.setGun(f.flag ? 'flag' : f.weapons[f.slot]?.kind);
-    if (f.alive) f.fig.update(dt, { speed: f.launch ? 0 : sp, crouch: f.crouch, pitch: f.pitch, swing: f.swing, air: f.launch || f.y > .3 && f.bot ? 1 : 0, strafe: side });
+    if (f.alive) f.fig.update(dt, { speed: f.launch ? 0 : sp, crouch: f.crouch, pitch: f.pitch, swing: f.swing, air: f.launch || f.bot && f.y - floorAt(L.boxes, f.x, f.z, f.y + .3) > .3 ? 1 : 0, strafe: side });
     else f.fig.update(dt);
     f.fig.root.visible = f !== game.me || !f.alive || !!f.launch;
   }
@@ -959,15 +984,17 @@ canvas.addEventListener('click', () => { if (!paused && document.pointerLockElem
 function clearAll() { for (const f of game.fighters) scene.remove(f.fig.root); game.fighters = []; for (const p of game.pickups) scene.remove(p.mesh); game.pickups = []; resetFlag(false); for (const n of nades) n.m.position.y = PARK; nades.length = 0; }
 if (!controller) { $('play').disabled = true; $('menu-note').textContent = 'The movement code did not load; reload the page.'; }
 if (matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches) $('menu-note').textContent = 'BREAKLINE needs a keyboard and mouse or a controller.';
-Object.assign(ctx, { renderer, scene, camera, viewScene, viewCam, viewRig, sun, settings, saveSettings, game, P, L, arena, nav, los, sight, hud, $, put, rules: () => rules, controller: () => controller,
+Object.assign(ctx, { setMap, renderer, scene, camera, viewScene, viewCam, viewRig, sun, settings, saveSettings, game, P, L, arena, nav, los, sight, hud, $, put, rules: () => rules, controller: () => controller,
   snd, tone, announce, banner, medal, toast, burst, tracer, blast, eyeOf, dirOf, hitFighter, trace, damage, explode, throwFrag, setViewGun, floorAt, WEAPONS, TEAM, showViewModel });
 for (const install of [installMaps, installBodies, installViewGuns, installThermal, installFeel]) try { install(ctx); } catch (e) { console.error('[breakline] part failed to start', e); }
+waitForMap(L.id);
 game.me = makeFighter({ id: 0, name: 'YOU', team: 0, bot: false, rules }); arm(game.me, LOADOUT); game.me.fig = ctx.createFigure(THREE, 0, game.me);
 show('menu');
 requestAnimationFrame(frame);
 
 // Debug handle.
 Object.assign(game, {
+  setMap, layout: () => L,
   state: () => ({ phase: game.phase, round: game.round, score: [...game.score], timer: +game.timer.toFixed(1), flag: { live: game.flag.live, carrier: game.flag.carrier?.name || null, x: +game.flag.x.toFixed(1), z: +game.flag.z.toFixed(1) }, fighters: game.fighters.map(f => ({ name: f.name, team: f.team, alive: f.alive, shield: +f.shield.toFixed(1), health: +f.health.toFixed(1), x: +f.x.toFixed(1), z: +f.z.toFixed(1), weapon: f.weapons[f.slot]?.kind, kills: f.kills })) }),
   start: (opts = {}) => { Object.assign(settings, opts); startAudio(); newMatch(); show(null); paused = false; last = performance.now(); },
   skip: s => { game.phaseT = Math.min(game.phaseT, s ?? 0); },
