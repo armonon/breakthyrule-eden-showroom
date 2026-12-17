@@ -155,7 +155,7 @@
 
  const rail=(side,list)=>{
   const track=el('div',{className:'btr-rail-track'});
-  for(let i=0;i<2;i++)for(let k=0;k<4;k++)for(const a of list)track.append(img(a.full,'',{loading:'eager'}));
+  for(let i=0;i<2;i++)for(let k=0;k<4;k++)for(const a of list)track.append(img(a.full,'',a.ratio>0?{loading:'eager',width:100,height:Math.round(100*a.ratio)}:{loading:'eager'}));
   const r=el('div',{className:'btr-rail '+side},track);r.setAttribute('aria-hidden','true');return r;
  };
  const leftRail=rail('left',adverts.length?adverts:[]),rightRail=rail('right',adverts.length?adverts.slice().reverse():[]);
