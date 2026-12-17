@@ -62,7 +62,7 @@ const VIEW = {
   lancer: { muzzle: [0, .093, -.64], sight: .188, sightZ: -.06, eject: [.03, .085, -.11], hip: [.13, -.18, -.3], aim: .24, shell: 1, kick: [.026, .05] },
   breach: { muzzle: [0, .1, -.665], sight: .142, sightZ: -.05, eject: [.022, .1, .0], hip: [.135, -.18, -.31], aim: .2, shell: 2, kick: [.11, .2] },
   halflight: { muzzle: [0, .125, -.94], sight: .19, sightZ: 0, eject: [.026, .12, .02], hip: [.15, -.225, -.43], aim: .2, shell: 1, kick: [.12, .17] },
-  flag: { muzzle: [0, 0, 0], sight: 0, sightZ: 0, eject: [0, 0, 0], hip: [.2, -.22, -.46], aim: 0, shell: 0, kick: [0, 0] },
+  flag: { muzzle: [0, 0, 0], sight: 0, sightZ: 0, eject: [0, 0, 0], hip: [.2, -.25, -.62], aim: 0, shell: 0, kick: [0, 0] },
 };
 
 export function install(ctx) {
@@ -314,11 +314,11 @@ export function install(ctx) {
   for (const k of KINDS) placeholder(makeGun(k));
   { // The neutral flag: a short staff with a lit cap and cloth, held upright in both hands.
     const g = makeGun('flag'); g.built = true;
-    const parts = [solid('cyl', [.017, .017, 1.15, 10], [0, .12, 0], 'pale', [PI / 2, 0, 0]), solid('cyl', [.023, .023, .1, 10], [0, -.035, 0], 'dark', [PI / 2, 0, 0]),
-      solid('cyl', [.023, .023, .1, 10], [0, .15, 0], 'dark', [PI / 2, 0, 0]), solid('ball', [.03], [0, .71, 0], 'glow'), solid('box', [.04, .012, .04], [0, .4, 0], 'mid'), solid('box', [.04, .012, .04], [0, .66, 0], 'mid')];
+    const parts = [solid('cyl', [.015, .015, 1.0, 10], [0, .07, 0], 'pale', [PI / 2, 0, 0]), solid('cyl', [.023, .023, .1, 10], [0, -.035, 0], 'dark', [PI / 2, 0, 0]),
+      solid('cyl', [.023, .023, .1, 10], [0, .15, 0], 'dark', [PI / 2, 0, 0]), solid('ball', [.028], [0, .58, 0], 'glow'), solid('box', [.036, .012, .036], [0, .28, 0], 'mid'), solid('box', [.036, .012, .036], [0, .53, 0], 'mid')];
     g.body.add(new T.Mesh(U.mergeGeometries(parts), heldPaint));
-    const cloth = new T.Mesh(new T.PlaneGeometry(.34, .24, 10, 4), new T.MeshStandardMaterial({ color: 0xfff1d6, emissive: 0xfff1d6, emissiveIntensity: .35, side: T.DoubleSide, roughness: .8 }));
-    cloth.position.set(-.185, .53, 0); g.body.add(cloth); g.cloth = cloth; g.clothBase = Float32Array.from(cloth.geometry.attributes.position.array);
+    const cloth = new T.Mesh(new T.PlaneGeometry(.26, .2, 10, 4), new T.MeshStandardMaterial({ color: 0xfff1d6, emissive: 0xfff1d6, emissiveIntensity: .35, side: T.DoubleSide, roughness: .8 }));
+    cloth.position.set(-.145, .41, 0); g.body.add(cloth); g.cloth = cloth; g.clothBase = Float32Array.from(cloth.geometry.attributes.position.array);
   }
 
   // ---------------- arms: the Rocketbox arms (MIT) in black gloves and charcoal sleeves, solved by two-bone IK
@@ -470,7 +470,7 @@ export function install(ctx) {
     setGun(kind);
     const gun = guns.get(A.kind);
     for (const c of cases) if (c.life > 0) { c.life -= dt; c.v.y -= 3.6 * dt; c.m.position.addScaledVector(c.v, dt); c.m.rotation.x += c.spin.x * dt; c.m.rotation.y += c.spin.y * dt; c.m.rotation.z += c.spin.z * dt; if (c.life <= 0) c.m.visible = false; }
-    for (const q of puffs) if (q.life > 0) { q.life -= dt; q.s.position.y += .09 * dt; q.s.scale.setScalar(.03 + (1 - q.life / .9) * .12); q.s.material.opacity = Math.max(0, q.life / .9) * .32; if (q.life <= 0) q.s.visible = false; }
+    for (const q of puffs) if (q.life > 0) { q.life -= dt; q.s.position.y += .09 * dt; q.s.scale.setScalar(.05 + (1 - q.life / .9) * .2); q.s.material.opacity = Math.max(0, q.life / .9) * .8; if (q.life <= 0) q.s.visible = false; }
     if (!gun || !f.alive) return;
     const W = ctx.WEAPONS[A.kind], v = VIEW[A.kind], hold = HOLD[A.kind];
     A.t += dt; A.sinceFire += dt; A.pumpT += dt; A.throwT += dt;
@@ -580,7 +580,7 @@ export function install(ctx) {
     gun.mov.position.set(0, 0, slide);
     if (A.kind === 'halflight') { const a = boltLift * .9, y = .134; gun.mov.rotation.z = a; gun.mov.position.set(y * Math.sin(a), y * (1 - Math.cos(a)), slide); }
     gun.mag.position.set(W?.perShell ? 0 : magX, W?.perShell ? 0 : magY, 0); gun.mag.visible = magShow;
-    if (gun.cloth) { const a = gun.cloth.geometry.attributes.position, b = gun.clothBase; for (let i = 0; i < a.count; i++) { const x = b[i * 3], k = .17 - x; a.array[i * 3 + 2] = Math.sin(now / 130 + x * 22) * k * (.09 + sp * .012); } a.needsUpdate = true; gun.cloth.geometry.computeVertexNormals(); }
+    if (gun.cloth) { const a = gun.cloth.geometry.attributes.position, b = gun.clothBase; for (let i = 0; i < a.count; i++) { const x = b[i * 3], k = .13 - x; a.array[i * 3 + 2] = Math.sin(now / 130 + x * 22) * k * (.09 + sp * .012); } a.needsUpdate = true; gun.cloth.geometry.computeVertexNormals(); }
 
     // Hands.
     put(R, hold.right, gun.root);
@@ -595,7 +595,7 @@ export function install(ctx) {
     if (A.throwT < .55) {
       const t = A.throwT, k = pulse(t, 0, .1, .42, .55), arc = ramp(t, .14, .3);
       // Wound back by the ear, then over and forward.
-      thrown.set(-.2 + .12 * arc, -.06 + .03 * Math.sin(arc * PI), -.24 - .3 * arc);
+      thrown.set(-.22 + .13 * arc, -.09 + .05 * Math.sin(arc * PI), -.36 - .24 * arc);
       Lh.p.lerp(thrown, k); tf.fromArray(THROW.fingers); tt.fromArray(THROW.thumb); Lh.f.lerp(tf, k); Lh.t.lerp(tt, k); if (k > .5) { Lh.curl = THROW.curl; Lh.thumbCurl = THROW.thumbCurl; }
       if (t < .24) { nade.visible = true; nade.position.copy(Lh.p).add(off.set(.02, .035, -.035)); }
     }
