@@ -36,6 +36,9 @@ const SETUP = `(async () => {
     S.inTick = 0; const t = performance.now(); g.tick(); const took = performance.now() - t; if (took > S.worst) { S.worst = took; S.slowWith = S.inTick; } if (took > 8) S.slow++;
     if (g.phase !== 'live') { watch.clear(); return; }
     S.liveTicks++;
+    // Messages on screen expire on timers, which never fire while a match runs flat out: clear them, or the page piles up
+    // thousands and the player's hit marker (which forces a layout) makes ticks no real match would have.
+    if (S.liveTicks % 60 === 0) for (const id of ['announces', 'medals', 'feed']) document.getElementById(id).textContent = '';
     for (const f of g.fighters) {
       if (!f.alive || f.launch || !f.brain) { watch.delete(f); continue; }
       const B = f.brain.B; let w = watch.get(f);
