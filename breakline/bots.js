@@ -151,7 +151,7 @@ export function createBrain(f, game) {
     f.wantFire = false; f.wantMelee = false; f.wantReload = false; f.wantFrag = null; f.wantJump = false; f.wantCrouch = false; f.wantDash = null; f.wantSlide = false; f.wantCharge = null;
     let seen = perceive(bd, enemies);
     if (seen !== B.target) {
-      if (seen) { const again = B.lost === seen && f.clock - B.lostAt < 1.5; B.react = rnd(...d.react) * (again ? .45 : 1); B.track = again ? d.settle : 0; B.errAt = 0; B.aimHead = Math.random() < d.head; B.peek = null; }
+      if (seen) { const again = B.lost === seen && f.clock - B.lostAt < 1.5; B.react = rnd(...d.react) * (again ? .45 : 1); B.track = again ? d.settle : 0; B.errAt = 0; B.aimHead = Math.random() < d.head; if (!again) B.peek = null; }
       if (B.target && !seen) { B.lost = B.target; B.lostAt = f.clock; B.suppressUntil = Math.random() < .5 ? f.clock + rnd(.4, 1.1) : 0; }
       B.target = seen;
     }
@@ -163,7 +163,9 @@ export function createBrain(f, game) {
     const behind = late && (mine < theirs || mine === theirs && hp(mates) + f.shield + f.health < hp(enemies));
     const ahead = late && !behind;
     let vx = 0, vz = 0;
+    const ducking = !seen && B.peek && !f.flag && B.lost?.alive && f.clock - B.lostAt < 3.5 && !behind;
     if (seen && !f.flag) [vx, vz] = fight(dt, d, bd, seen, enemies, alive, behind);
+    else if (ducking) [vx, vz] = behindCover(d, bd, alive);
     else [vx, vz] = travel(dt, d, bd, enemies, alive, behind, ahead);
 
     // Stuck: trying to go somewhere and not getting there.
@@ -270,6 +272,27 @@ export function createBrain(f, game) {
     return [vx, vz];
   }
 
+  // A frag over the cover they went behind, never near a mate or itself.
+  function tossFrag(d, lost, alive) {
+    const dist = flat(lost, f);
+    if (f.frags > 0 && f.clock > B.nadeAt && f.clock - B.lostAt > .5 && dist > 6 && dist < 17 && !alive.some(m => flat(m, lost) < 6) && game.los(f.x, eyeY() + 1.6, f.z, lost.x, lost.y + 2.2, lost.z)) {
+      B.nadeAt = f.clock + rnd(5, 9); if (Math.random() < .35 + d.skill * .2) f.wantFrag = [lost.x, lost.y, lost.z];
+    }
+  }
+  // Ducked out of sight mid fight: stay down for the moment chosen, then step back out to where it was peeking from.
+  function behindCover(d, bd, alive) {
+    const m = bd.seen.get(B.lost.id) || B.lost, w = f.weapons[f.slot], W = WEAPONS[w.kind];
+    B.yawGoal = Math.atan2(m.x - f.x, m.z - f.z); B.pitchGoal = clamp(Math.atan2(m.y + 1.2 - eyeY(), Math.max(2, flat(m, f))), -.8, .8); B.turn = d.turn;
+    if (w.mag < W.mag * .6 && w.reserve) f.wantReload = true;
+    tossFrag(d, m, alive);
+    if (f.clock >= B.peekUntil) { if (B.peek === 'in') { B.peek = 'out'; B.peekUntil = f.clock + rnd(.9, 1.6); } else B.peek = null; }
+    const spot = B.peek === 'in' ? B.cover : B.peek === 'out' ? B.peekFrom : null;
+    if (!spot) return [0, 0];
+    B.state = B.peek === 'in' ? 'peek-in' : 'peek-out'; if (B.peek === 'in') f.wantCrouch = true;
+    const x = spot[0] - f.x, z = spot[1] - f.z, l = Math.hypot(x, z);
+    return l > .15 ? [x / l * 3.8, z / l * 3.8] : [0, 0];
+  }
+
   // The newest thing the team knows about an enemy, nearest first among the fresh ones.
   function contact(bd, age) {
     let best = null, bs = 1e9;
@@ -288,10 +311,7 @@ export function createBrain(f, game) {
     const lost = B.lost?.alive && f.clock - B.lostAt < 2.5 ? bd.seen.get(B.lost.id) : null;
     if (lost && !f.flag) {
       const dist = flat(lost, f);
-      // A frag over the cover, never near a mate or itself.
-      if (f.frags > 0 && f.clock > B.nadeAt && f.clock - B.lostAt > .5 && dist > 6 && dist < 17 && !alive.some(m => flat(m, lost) < 6) && game.los(f.x, eyeY() + 1.6, f.z, lost.x, lost.y + 2.2, lost.z)) {
-        B.nadeAt = f.clock + rnd(5, 9); if (Math.random() < .35 + d.skill * .2) f.wantFrag = [lost.x, lost.y, lost.z];
-      }
+      tossFrag(d, lost, alive);
       // Keep a few rounds on the corner for a moment.
       if (f.clock < B.suppressUntil && WEAPONS[w.kind].auto && w.mag > WEAPONS[w.kind].mag * .35 && !alive.some(m => flat(m, lost) < 3) && game.los(f.x, eyeY(), f.z, lost.x, lost.y + 1.5, lost.z)) {
         const yaw = Math.atan2(lost.x - f.x, lost.z - f.z); B.yawGoal = yaw; B.pitchGoal = Math.atan2(lost.y + 1.3 - eyeY(), dist); if (Math.abs(angleTo(f.yaw, yaw)) < .1) f.wantFire = true;
