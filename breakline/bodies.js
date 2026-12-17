@@ -265,16 +265,21 @@ export function install(ctx) {
       for (const o of guns.values()) o.visible = false;
       if (flag) flag.visible = false;
       const force = BLOW[info?.kind] || BLOW[info?.weapon] || 1.6;
-      if (rag) {
-        if (live.length >= MAX_RAGDOLLS) live[0].freeze();
+      // At most four ragdolls at once. A body that has had time to fall is put to sleep to make room; if all four are
+      // still falling (one blast, many down) this one plays the recorded death instead, so nobody freezes upright.
+      if (rag && live.length >= MAX_RAGDOLLS && (ctx.game.timeIn || 0) - live[0].st.deadAt > 1) live[0].freeze();
+      st.canned = 0;
+      if (rag && live.length < MAX_RAGDOLLS) {
         const lift = force > 3 ? force * .28 : 0;
         rag.start({ velocity: { x: (f.vx || 0) * .8, y: f.launch ? 1 : 0, z: (f.vz || 0) * .8 }, impulse: y => tmp.e.set(dx * force * Math.min(1.4, .35 + y * .6), lift + (info?.head && y > 1.4 ? .8 : 0), dz * force * Math.min(1.4, .35 + y * .6)) });
         ragLive = true; st.deadAt = ctx.game.timeIn || 0; live.push(api);
-      } else motion.knockdown(tmp.d.set(dx, 0, dz), 1 + force * .25, { stay: true });
+      } else {
+        motion.hold(null); st.canned = A.duration('death') + .2; motion.play('death', { fade: .08, mask: 'full', arms: true, hold: true, speed: 1.15 });
+      }
     }
     function revive() {
       if (ragLive) { rag.end(); ragLive = false; const i = live.indexOf(api); if (i >= 0) live.splice(i, 1); }
-      if (st.dead && motion && !rag) motion.revive();
+      if (st.dead && motion) motion.stop(null, 0);
       st.dead = false; st.shell = 0; shell.visible = false; st.kick = 0; st.strike = 0; st.throwing = 0; st.swing = 0; box.revive();
       if (person) showGun();
     }
@@ -293,7 +298,7 @@ export function install(ctx) {
       if (!person) { box.update(dt, opts); return; }
       if (st.dead) {
         root.position.copy(st.deadPos); root.rotation.y = 0;
-        if (!rag && opts === undefined) motion.update(Math.min(dt, .05));
+        if (st.canned > 0) { st.canned -= dt; motion.airborne(false); motion.crouch(0); motion.update(Math.min(dt, .05), { velocity: tmp.vel.set(0, 0, 0) }); }
         return;
       }
       const f = st.fighter, o = opts || {};
