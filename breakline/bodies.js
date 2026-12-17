@@ -188,14 +188,14 @@ export function install(ctx) {
     const root = new T.Group(), box = boxFigure(T, team); root.add(box.root);
     const shell = new T.Mesh(shellGeo, new T.MeshBasicMaterial({ color: TEAM[team].color, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending }));
     shell.position.y = .95; shell.visible = false; root.add(shell);
-    const st = { fighter: null, gun: undefined, shell: 0, dead: false, deadAt: 0, poseYaw: 0, wait: 0, swing: 0, strike: 0, throwing: 0, reload: 0, reloadFor: 0, fired: -9, kick: 0, pitch: 0, air: 0, sliding: 0, crouch: 0, deadPos: new T.Vector3(), deadYaw: 0 };
+    const st = { fighter: null, gun: undefined, shell: 0, dead: false, deadAt: 0, poseYaw: 0, wait: 0, swing: 0, strike: 0, throwing: 0, reload: 0, reloadFor: 0, fired: -9, kick: 0, pitch: 0, last: new T.Vector3(), double: false, air: 0, sliding: 0, crouch: 0, deadPos: new T.Vector3(), deadYaw: 0 };
     const guns = new Map(); let person = null, motion = null, rag = null, ragLive = false, joints = null, flag = null, reachL = .55;
     const held = () => st.gun && st.gun !== 'flag' ? gunWrap(st.gun) : null;
 
     function gunWrap(kind) {
       let w = guns.get(kind);
       if (!w) {
-        w = new T.Group(); const g = ctx.gunMesh(T, kind, 1); g.rotation.y = Math.PI; g.position.set(0, .09, -.075); g.traverse(o => { o.castShadow = true; o.raycast = () => {}; });
+        w = new T.Group(); w.userData.heat = .22; const g = ctx.gunMesh(T, kind, 1, team); g.rotation.y = Math.PI; g.position.set(0, .09, -.075); g.traverse(o => { o.castShadow = true; o.raycast = () => {}; });
         w.add(g); w.userData.length = g.userData.length || LENGTH[kind] || .5; w.visible = false; guns.set(kind, w);
       }
       return w;
@@ -229,7 +229,7 @@ export function install(ctx) {
       joints = { bindL: bind('L'), bindR: bind('R'), head: b.head, waist: b.spine03, upL: b['upperarm01.L'], loL: b['lowerarm01.L'], wrL: b['wrist.L'], upR: b['upperarm01.R'], loR: b['lowerarm01.R'], wrR: b['wrist.R'], chest: b.spine01, neck: b.neck01, spine: b.spine02,
         thighL: b['upperleg01.L'], shinL: b['lowerleg01.L'], footL: b['foot.L'], thighR: b['upperleg01.R'], shinR: b['lowerleg01.R'], footR: b['foot.R'] };
       reachL = (joints.upL.getWorldPosition(tmp.a).distanceTo(joints.loL.getWorldPosition(tmp.b)) + tmp.b.distanceTo(joints.wrL.getWorldPosition(tmp.c)));
-      flag = new T.Group(); flag.visible = false; const pole = new T.Mesh(poleGeo, poleMat); pole.position.y = 1.35; pole.castShadow = true; const cloth = new T.Mesh(clothGeo, clothMat); cloth.position.set(-.34, 2.16, 0); flag.add(pole, cloth); flag.position.set(-.3, 0, .24); person.root.add(flag);
+      person.root.userData.heat = 1; flag = new T.Group(); flag.visible = false; flag.userData.heat = .22; const pole = new T.Mesh(poleGeo, poleMat); pole.position.y = 1.35; pole.castShadow = true; const cloth = new T.Mesh(clothGeo, clothMat); cloth.position.set(-.34, 2.16, 0); flag.add(pole, cloth); flag.position.set(-.3, 0, .24); person.root.add(flag);
       box.root.visible = false;
       if (jolt) makeRagdoll();
       showGun(); motion.update(1 / 60, { velocity: tmp.vel.set(0, 0, 0) });
@@ -260,8 +260,9 @@ export function install(ctx) {
       if (dx === undefined) { dx = -Math.sin(f.yaw) * dir; dz = -Math.cos(f.yaw) * dir; }
       const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
       // Pose where they stand right now (the player's own body is never posed while alive), then hand it to physics.
-      root.position.set(f.x, f.y, f.z); root.rotation.y = 0; person.root.rotation.y = f.yaw; st.poseYaw = f.yaw; root.updateMatrixWorld(true);
-      motion.update(1 / 120, { velocity: tmp.vel.set(f.vx || 0, 0, f.vz || 0) });
+      const yaw = st.double ? root.rotation.y : f.yaw;
+      if (!st.double) root.position.set(f.x, f.y, f.z); root.rotation.y = 0; person.root.rotation.y = yaw; st.poseYaw = yaw; root.updateMatrixWorld(true);
+      motion.update(1 / 120, { velocity: tmp.vel.set(st.double ? 0 : f.vx || 0, 0, st.double ? 0 : f.vz || 0) });
       st.deadPos.copy(root.position);
       for (const o of guns.values()) o.visible = false;
       if (flag) flag.visible = false;
@@ -272,7 +273,7 @@ export function install(ctx) {
       st.canned = 0;
       if (rag && live.length < MAX_RAGDOLLS) {
         const lift = force > 3 ? force * .28 : 0;
-        rag.start({ velocity: { x: (f.vx || 0) * .8, y: f.launch ? 1 : 0, z: (f.vz || 0) * .8 }, impulse: y => tmp.e.set(dx * force * Math.min(1.4, .35 + y * .6), lift + (info?.head && y > 1.4 ? .8 : 0), dz * force * Math.min(1.4, .35 + y * .6)) });
+        rag.start({ velocity: st.double ? { x: 0, y: 0, z: 0 } : { x: (f.vx || 0) * .8, y: f.launch ? 1 : 0, z: (f.vz || 0) * .8 }, impulse: y => tmp.e.set(dx * force * Math.min(1.4, .35 + y * .6), lift + (info?.head && y > 1.4 ? .8 : 0), dz * force * Math.min(1.4, .35 + y * .6)) });
         ragLive = true; st.deadAt = ctx.game.timeIn || 0; live.push(api);
       } else {
         motion.hold(null); st.canned = A.duration('death') + .2; motion.play('death', { fade: .08, mask: 'full', arms: true, hold: true, speed: 1.15 });
@@ -281,7 +282,7 @@ export function install(ctx) {
     function revive() {
       if (ragLive) { rag.end(); ragLive = false; const i = live.indexOf(api); if (i >= 0) live.splice(i, 1); }
       if (st.dead && motion) motion.stop(null, 0);
-      st.dead = false; st.fresh = true; st.shell = 0;   // posed on the very next frame, however far away shell.visible = false; st.kick = 0; st.strike = 0; st.throwing = 0; st.swing = 0; box.revive();
+      st.dead = false; st.fresh = true; st.shell = 0; shell.visible = false; st.kick = 0; st.strike = 0; st.throwing = 0; st.swing = 0; box.revive();   // fresh: posed on the next frame, however far
       if (person) showGun();
     }
 
@@ -304,7 +305,7 @@ export function install(ctx) {
       }
       const f = st.fighter, o = opts || {};
       // The player's own body is only drawn when thrown from the bay (or dead, above): nothing to pose otherwise.
-      if (f === ctx.game.me && !f.launch) return;
+      if (f === ctx.game.me && !f.launch && !st.double) return;
       // Events are caught every frame even when the pose is not.
       if (f.firedAt !== st.fired) { if (f.firedAt > st.fired) st.kick = 1; st.fired = f.firedAt; }
       const sw = o.swing || 0; if (sw > st.swing + .2) { if (sw > .8) st.strike = 1; else st.throwing = 1; } st.swing = sw;
@@ -314,18 +315,23 @@ export function install(ctx) {
       const step = Math.min(st.wait, .05); st.wait = 0; st.fresh = false;
       root.rotation.y = 0; person.root.rotation.y = yaw; st.poseYaw = yaw; root.updateMatrixWorld(true);
 
+      let vx = f.vx || 0, vz = f.vz || 0;
+      if (st.double) {
+        const moved = st.last.distanceTo(root.position);
+        vx = moved < 3 ? (root.position.x - st.last.x) / step : 0; vz = moved < 3 ? (root.position.z - st.last.z) / step : 0; st.last.copy(root.position);
+      }
       const air = !!o.air, speed = o.speed || 0, crouch = o.crouch || 0, pitch = Math.max(-.9, Math.min(.9, o.pitch || 0));
       st.crouch += (crouch - st.crouch) * Math.min(1, step * 12);
       // A slide is a held crouch that glides: the recorded slide clip lies below the crouched body the game hits.
       const slide = !air && crouch > .6 && speed > 5.2;
       motion.airborne(air);
       motion.crouch(air ? .55 : crouch);
-      const eye = f.y + 1.6 - st.crouch * .4, sinY = Math.sin(yaw), cosY = Math.cos(yaw), cp = Math.cos(pitch);
+      const eye = root.position.y + 1.6 - st.crouch * .4, sinY = Math.sin(yaw), cosY = Math.cos(yaw), cp = Math.cos(pitch);
       tmp.aim.set(root.position.x + sinY * cp * 25, eye + Math.sin(pitch) * 25, root.position.z + cosY * cp * 25);
       motion.aimAt(tmp.aim);
       if (st.gun === 'flag') motion.touch('R', person.root.localToWorld(tmp.f.set(-.3, 1.18, .24)), null, 1, 'grab');
       // A bot's vx,vz are what it did last tick; a launch is a throw, not a run.
-      motion.update(step, { velocity: tmp.vel.set(air || slide ? 0 : f.vx || 0, 0, air || slide ? 0 : f.vz || 0) });
+      motion.update(step, { velocity: tmp.vel.set(air || slide ? 0 : vx, 0, air || slide ? 0 : vz) });
       // Stay over the spot the game hits (an upright head over the feet): a crouched or running torso leans forward, so
       // the spine straightens until the helmet is back above it. Only bones move, so planted feet stay planted.
       if (!air) {
@@ -417,8 +423,11 @@ export function install(ctx) {
 
   ctx.createFigure = (_, team, fighter) => {
     const size = Math.max(1, Math.min(4, ctx.settings.size | 0)), i = Math.max(0, (fighter.id - (team ? size : 0)) % 4), seat = team * 4 + i;
-    let body = bodies.get(seat);
-    if (!body) { body = createBody(team, seat); bodies.set(seat, body); if (ready) body.load(PEOPLE[team][i]); }
+    // Asked twice for one fighter (a replay's double): a second body, which follows where it is put, not the fighter.
+    let n = 0, key = seat; while (bodies.get(key)?.st.fighter === fighter) key = seat + 100 * ++n;
+    let body = bodies.get(key);
+    if (!body) { body = createBody(team, seat); bodies.set(key, body); if (ready) body.load(PEOPLE[team][i]); }
+    body.st.double = n > 0;
     body.bind(fighter); body.st.gun = undefined;
     return body;
   };
