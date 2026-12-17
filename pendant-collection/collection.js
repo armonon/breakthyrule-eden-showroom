@@ -127,7 +127,7 @@ function createDialog(items) {
   const previous = el('button', {type: 'button', textContent: '← Previous'});
   const next = el('button', {type: 'button', textContent: 'Next →'});
   const download = el('a', {className: 'pendant-download', textContent: 'Download 360° video ↓'});
-  download.setAttribute('download', '');
+  download.setAttribute('download', ''); download.href = '#'; // the open piece's video is set when the dialog opens
   const actions = el('div', {className: 'pendant-dialog-actions'}, download);
   const counter = el('span', {className: 'pendant-dialog-count'});
   const nav = el('div', {className: 'pendant-dialog-nav'}, previous, counter, next);

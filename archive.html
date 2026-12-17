@@ -9,6 +9,7 @@
   try{document.documentElement.dataset.forumTheme=localStorage.getItem("btr-forum-theme")==="night"?"night":"day";}catch{}
   (()=>{let theme='day';try{if(localStorage.getItem('btr-archive-theme')==='night')theme='night';}catch{}document.documentElement.dataset.archiveTheme=theme;document.documentElement.style.colorScheme=theme==='night'?'dark':'light';document.querySelector('meta[name="theme-color"]').content=theme==='night'?'#141912':'#ffffff';})();
  </script>
+ <link rel="canonical" href="https://breakthyrule.com/archive">
  <title>Break Thy Rule — Library</title>
  <meta name="description" content="Find new books in the Library, browse the Break Thy Rule Archive, and join the conversation in CreatingCo’s Circle.">
  <link rel="icon" type="image/png" href="/assets/favicon-32.png">
