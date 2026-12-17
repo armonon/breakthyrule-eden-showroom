@@ -185,14 +185,14 @@ export function install(ctx) {
         float g = sqrt(clamp(dot(world, vec3(.2126, .7152, .0722)), 0., 1.)) * (1. - .6 * smoothstep(8., 60., z));
         float edge = clamp((abs(depthAt(vUv + vec2(px.x, 0.)) - z) + abs(depthAt(vUv + vec2(0., px.y)) - z)) / z * 8. - .1, 0., 1.);
         g += edge * .14 * (1. - smoothstep(20., 70., z));
-        vec3 c = mix(mix(vec3(.012, .016, .07), vec3(.24, .08, .42), g), vec3(.02 + g * .26), uWhite);
+        vec3 c = mix(mix(vec3(.012, .016, .07), vec3(.3, .11, .5), g), vec3(.02 + g * .26), uWhite);
         float h = texture2D(tHeat, vUv).r;
         if (h > .02) {
           // The middle of a body is hotter than its rim: how much of the neighbourhood is warm too.
-          vec2 o = max(3., uLens * .012) / uRes; float n = 0.;
+          vec2 o = max(4., uLens * .024) / uRes; float n = 0.;
           n += texture2D(tHeat, vUv + vec2(o.x, 0.)).r + texture2D(tHeat, vUv - vec2(o.x, 0.)).r + texture2D(tHeat, vUv + vec2(0., o.y)).r + texture2D(tHeat, vUv - vec2(0., o.y)).r;
           n += texture2D(tHeat, vUv + o * .7).r + texture2D(tHeat, vUv - o * .7).r + texture2D(tHeat, vUv + vec2(o.x, -o.y) * .7).r + texture2D(tHeat, vUv - vec2(o.x, -o.y) * .7).r;
-          float t = h * mix(.66, 1., smoothstep(.45, .98, n / (8. * h)));
+          float t = h * mix(.66, 1., smoothstep(.5, 1., n / (8. * h)));
           c = mix(c, mix(iron(t), vec3(.3 + .72 * t), uWhite), smoothstep(.02, .14, h));
         }
         c += (hash(gl_FragCoord.xy + floor(uTime * 24.) * 7.13) - .5) * .07;
@@ -288,7 +288,7 @@ export function install(ctx) {
       if (!ctx.los(c.x, c.y, c.z, x, y, z) || (!lens && smoked(c.x, c.y, c.z, x, y, z))) continue;
       const s = glints[n++]; s.visible = true; s.position.set(x, y, z);
       // The same size on screen however far, so it reads across the hall.
-      s.scale.setScalar(d * Math.tan(camera.fov * Math.PI / 360) * .11 * (still.matches ? 1 : .85 + .15 * Math.sin(now / 90 + i)));
+      s.scale.setScalar(d * Math.tan(camera.fov * Math.PI / 360) * .19 * (still.matches ? 1 : .85 + .15 * Math.sin(now / 90 + i)));
     }
     while (n < glints.length) { glints[n].visible = false; glints[n++].position.y = PARK; }
   }
@@ -352,7 +352,7 @@ export function install(ctx) {
       }`,
     fragmentShader: `uniform sampler2D uMap; uniform float uThermal; varying vec2 vUv; varying vec2 vLook; varying float vY;
       void main() {
-        float a = min(1., texture2D(uMap, vUv).a * 1.5) * vLook.x * smoothstep(-.05, .6, vY);
+        float a = min(1., texture2D(uMap, vUv).a * 1.5) * vLook.x * smoothstep(-.1, 1.15, vY);
         vec3 c = vec3(.33, .34, .35) * vLook.y;
         if (uThermal > .5) { a *= .13; c = vec3(.5); }
         gl_FragColor = vec4(c, a);
