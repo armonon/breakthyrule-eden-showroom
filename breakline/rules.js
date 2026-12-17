@@ -4,9 +4,9 @@
 export const WEAPONS = {
   warden: { name: 'WARDEN', role: 'SIDEARM', mag: 8, reserve: 32, rate: .24, auto: false, dmg: 14, precision: true, zoom: 1.8, spread: .0035, adsSpread: .0015, bloom: .006, range: 70, falloff: 40, reload: 1.35, sound: 'pistol-shot', recoil: .018, reticle: 'dot', botRange: 16 },
   stinger: { name: 'STINGER', role: 'AUTO CARBINE', mag: 40, reserve: 120, rate: .07, auto: true, dmg: 4.6, precision: false, zoom: 1.35, spread: .026, adsSpread: .016, bloom: .002, range: 35, falloff: 12, reload: 1.75, sound: 'smg-shot', recoil: .006, reticle: 'ring', botRange: 8 },
-  lancer: { name: 'LANCER', role: 'BURST RIFLE', mag: 36, reserve: 72, rate: .44, auto: true, burst: 3, burstGap: .065, dmg: 7.2, precision: true, zoom: 2.2, spread: .003, adsSpread: .0016, bloom: .002, range: 80, falloff: 50, reload: 2.0, sound: 'rifle-shot', recoil: .01, reticle: 'cross', botRange: 20 },
+  lancer: { name: 'LANCER', role: 'BURST RIFLE', mag: 36, reserve: 72, rate: .44, auto: true, burst: 3, burstGap: .065, dmg: 7.2, precision: true, thermal: true, zoom: 2.2, spread: .003, adsSpread: .0016, bloom: .002, range: 80, falloff: 50, reload: 2.0, sound: 'rifle-shot', recoil: .01, reticle: 'cross', botRange: 20 },
   breach: { name: 'BREACH', role: 'SHOTGUN', mag: 6, reserve: 6, rate: .95, auto: false, pellets: 12, dmg: 11, precision: false, zoom: 1.15, spread: .085, adsSpread: .075, bloom: 0, range: 14, falloff: 5, reload: .55, perShell: true, sound: 'pump-shot', pump: 'pump-rack', recoil: .07, reticle: 'wide', botRange: 4, power: true },
-  halflight: { name: 'HALFLIGHT', role: 'LONG RIFLE', mag: 4, reserve: 8, rate: 1.0, auto: false, dmg: 80, precision: true, zoom: 5, spread: .06, adsSpread: 0, bloom: 0, range: 200, falloff: 200, reload: 2.6, sound: 'sniper-shot', recoil: .08, reticle: 'sniper', botRange: 28, power: true },
+  halflight: { name: 'HALFLIGHT', role: 'LONG RIFLE', mag: 4, reserve: 8, rate: 1.0, auto: false, dmg: 80, precision: true, thermal: true, zoom: 5, spread: .06, adsSpread: 0, bloom: 0, range: 200, falloff: 200, reload: 2.6, sound: 'sniper-shot', recoil: .08, reticle: 'sniper', botRange: 28, power: true },
 };
 export const LOADOUT = ['warden', 'stinger'];
 
@@ -17,6 +17,7 @@ export const PRESET = {
   melee: 70, meleeRange: 2.1, meleeRate: .9, backKill: true,
   charge: 95, pound: 120, poundRadius: 4,
   frag: { count: 2, max: 3, dmg: 105, radius: 5, fuse: 2.2, speed: 11 },
+  smoke: { count: 1, max: 1, fuse: 1.3, speed: 11, radius: 4.5, grow: .6, life: 12 },
   roundTime: 150, toWin: 5, flagAt: 25, flagReturn: 15, introTime: 4, endTime: 4.5,
 };
 

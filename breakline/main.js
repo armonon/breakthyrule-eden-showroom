@@ -25,7 +25,7 @@ const $ = id => document.getElementById(id);
 const DT = 1 / 60;
 const NAMES = ['ASH', 'VEGA', 'ORRIN', 'KESTREL', 'MARLO', 'JUNO', 'REYES', 'SABLE', 'NOVAK', 'IDRIS', 'PIKE', 'WREN'];
 const SETTINGS_KEY = 'breakline-settings-v1';
-const settings = Object.assign({ difficulty: 'normal', size: 4, recharge: false, flag: true, sens: 1, fov: 78, volume: .8 }, JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}'));
+const settings = Object.assign({ difficulty: 'normal', size: 4, recharge: false, flag: true, sens: 1, fov: 78, volume: .8, thermal: true, thermalColor: 'iron' }, JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}'));
 const saveSettings = () => localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
 
 // ---------------------------------------------------------------- scene
@@ -216,6 +216,7 @@ function startRound() {
   // Pickups back on their pads; anything dropped last round is cleared.
   for (const p of game.pickups) scene.remove(p.mesh);
   game.pickups = L.pickups.map(p => makePickup(p.kind, p.x, p.y, p.z, null));
+  for (const p of L.pickups) if (p.kind === 'frag') game.pickups.push(makePickup('smoke', p.x - Math.sign(p.x) * .7, p.y, p.z, null));   // a smoke beside each frag pickup
   resetFlag(false);
   for (const f of game.fighters) {
     const sp = L.spawns[f.team][f.slotIdx];
@@ -232,9 +233,11 @@ function startRound() {
 
 const fragGeo = new THREE.SphereGeometry(.1, 12, 10), fragMat = new THREE.MeshStandardMaterial({ color: 0x3a4030, roughness: .5, emissive: 0xff8a2a, emissiveIntensity: .15 });
 const padGeo = new THREE.RingGeometry(.35, .45, 24), padMats = [0xfff1d6, 0xffd27a].map(color => new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, transparent: true, opacity: .7 }));
+const canGeo = new THREE.CylinderGeometry(.09, .09, .28, 12), canMat = new THREE.MeshStandardMaterial({ color: 0xc9ced4, roughness: .4, metalness: .5, emissive: 0xdfe4ea, emissiveIntensity: .2 });
 function makePickup(kind, x, y, z, ammo) {
   const g = new THREE.Group();
   if (kind === 'frag') { for (let i = 0; i < 2; i++) { const s = new THREE.Mesh(fragGeo, fragMat); s.position.x = i * .24 - .12; g.add(s); } }
+  else if (kind === 'smoke') g.add(new THREE.Mesh(canGeo, canMat));
   else { const m = ctx.gunMesh(THREE, kind, 1.2); m.rotation.y = Math.PI / 2; g.add(m); }
   const pad = new THREE.Mesh(padGeo, padMats[WEAPONS[kind]?.power ? 1 : 0]);
   pad.rotation.x = -Math.PI / 2; pad.position.y = -.38; g.add(pad);
@@ -402,15 +405,16 @@ function melee(f) {
 // Grenades: bounce off the blocks, then go off. Damage falls with distance and needs line of sight.
 const nades = [], nadeGeo = new THREE.SphereGeometry(.09, 12, 10);
 const nadePool = Array.from({ length: 10 }, () => { const m = new THREE.Mesh(nadeGeo, new THREE.MeshStandardMaterial({ color: 0x3a4030, emissive: 0xff8a2a, emissiveIntensity: .6 })); m.position.y = PARK; scene.add(m); return m; });
-function throwFrag(f, target = null) {
-  if (f.frags <= 0 || !f.alive) return; f.frags--;
+function throwFrag(f, target = null, kind = 'frag') {
+  const smoke = kind === 'smoke', G = smoke ? rules.smoke : rules.frag;
+  if (!((smoke ? f.smokes : f.frags) > 0) || !f.alive) return; if (smoke) f.smokes--; else f.frags--;
   const [ox, oy, oz] = eyeOf(f); let [dx, dy, dz] = dirOf(f);
-  let speed = rules.frag.speed;
-  if (target) { const tx = target[0] - ox, tz = target[2] - oz, d = Math.hypot(tx, tz); dx = tx / d; dz = tz / d; dy = .35; speed = Math.min(rules.frag.speed, Math.sqrt(d * 15 / Math.sin(2 * .5)) * .95); }
+  let speed = G.speed;
+  if (target) { const tx = target[0] - ox, tz = target[2] - oz, d = Math.hypot(tx, tz); dx = tx / d; dz = tz / d; dy = .35; speed = Math.min(G.speed, Math.sqrt(d * 15 / Math.sin(2 * .5)) * .95); }
   const l = Math.hypot(dx, dy + .12, dz);
-  const m = nadePool.find(n => !nades.some(x => x.m === n)) || nadePool[0]; m.material.emissive.setHex(TEAM[f.team].color);
+  const m = nadePool.find(n => !nades.some(x => x.m === n)) || nadePool[0]; m.material.emissive.setHex(smoke ? 0xdfe4ea : TEAM[f.team].color);
   m.position.set(ox + dx * .5, oy - .1, oz + dz * .5);
-  nades.push({ f, m, vx: dx / l * speed + f.vx * .3, vy: (dy + .12) / l * speed, vz: dz / l * speed + f.vz * .3, t: rules.frag.fuse, bounced: 0 });
+  nades.push({ f, m, vx: dx / l * speed + f.vx * .3, vy: (dy + .12) / l * speed, vz: dz / l * speed + f.vz * .3, t: G.fuse, bounced: 0, smoke });
   snd('grenade-pin', ox, oy, oz, .6); f.swing = .6;
 }
 function stepNades(dt) {
@@ -430,7 +434,7 @@ function stepNades(dt) {
     }
     if (p.y < .14 && n.vy <= .5) { p.y = Math.max(p.y, .09); if (n.vy < 0) n.vy = 0; const k = Math.exp(-dt * 5); n.vx *= k; n.vz *= k; }
     n.m.material.emissiveIntensity = (n.t * 6 % 1) < .5 ? 1.5 : .3;
-    if (n.t <= 0) { const ax = p.x, ay = p.y, az = p.z; p.y = PARK; nades.splice(i, 1); explode(ax, ay + .1, az, n.f, rules.frag.dmg, rules.frag.radius, 'frag'); }
+    if (n.t <= 0) { const ax = p.x, ay = p.y, az = p.z; p.y = PARK; nades.splice(i, 1); if (n.smoke) hooks.emit('smoke', ax, ay + .1, az, n.f); else explode(ax, ay + .1, az, n.f, rules.frag.dmg, rules.frag.radius, 'frag'); }
   }
 }
 function explode(x, y, z, by, max, radius, kind) {
@@ -524,6 +528,7 @@ function botTick(f) {
   if (f.wantSlot !== undefined && f.wantSlot !== f.slot) { f.slot = f.wantSlot; f.weapons[f.slot].burstLeft = 0; } f.wantSlot = undefined;
   if (f.wantMelee) melee(f);
   if (f.wantFrag) throwFrag(f, f.wantFrag);
+  if (f.wantSmoke) { throwFrag(f, f.wantSmoke, 'smoke'); f.wantSmoke = null; }
   tickWeapon(f, DT, { held: f.wantFire, pressed: f.wantFire, reload: f.wantReload, sprinting: false });
   // Weapons and grenades on the floor.
   // Swapping drops the old gun at its feet, so a bot takes one thing at a time and keeps a new gun for a while
@@ -536,6 +541,7 @@ function botTick(f) {
 
 function take(f, p) {
   if (p.kind === 'frag') { if (f.frags >= rules.frag.max) return; f.frags = Math.min(rules.frag.max, f.frags + 2); }
+  else if (p.kind === 'smoke') { if (!(f.smokes < rules.smoke.max)) return; f.smokes++; }
   else {
     const W = WEAPONS[p.kind], have = f.weapons.find(w => w.kind === p.kind);
     if (have) { if (have.reserve >= W.reserve) return; have.reserve = Math.min(W.reserve * 1.5, have.reserve + (p.ammo ? p.ammo.mag + p.ammo.reserve : W.mag + W.reserve)); }
@@ -550,7 +556,7 @@ function take(f, p) {
     }
   }
   p.ready = false; scene.remove(p.mesh); snd('loot-pickup', p.x, p.y + .5, p.z, .6);
-  if (f === game.me) toast(p.kind === 'frag' ? 'GRENADES' : WEAPONS[p.kind].name);
+  if (f === game.me) toast(p.kind === 'frag' ? 'GRENADES' : p.kind === 'smoke' ? 'SMOKE' : WEAPONS[p.kind].name);
 }
 function grabFlag(f) { const F = game.flag; F.carrier = f; f.flag = true; f.weapons.forEach(w => w.burstLeft = 0); announce(`${TEAM[f.team].name} HAS THE FLAG`); snd('power-up', f.x, f.y + 1, f.z, .8); }
 function dropFlag(f) { const F = game.flag; if (F.carrier !== f) return; f.flag = false; F.carrier = null; F.x = f.x + Math.sin(f.yaw) * .8; F.z = f.z + Math.cos(f.yaw) * .8; F.y = floorAt(L.boxes, F.x, F.z, f.y + .2); F.droppedAt = game.timeIn; }
@@ -601,18 +607,19 @@ function tickInner() {
       if (f === game.me) {
         playerTick();
         if (P.interactHeld === 1) {
-          const near = game.pickups.filter(p => p.ready && Math.hypot(p.x - f.x, p.z - f.z) < 1.6 && Math.abs(p.y - f.y) < 1.4).sort((a, b) => Math.hypot(a.x - f.x, a.z - f.z) - Math.hypot(b.x - f.x, b.z - f.z))[0];
+          const near = game.pickups.filter(p => p.ready && p.kind !== 'smoke' && Math.hypot(p.x - f.x, p.z - f.z) < 1.6 && Math.abs(p.y - f.y) < 1.4).sort((a, b) => Math.hypot(a.x - f.x, a.z - f.z) - Math.hypot(b.x - f.x, b.z - f.z))[0];
           const F = game.flag;
           if (F.live && !F.carrier && Math.hypot(F.x - f.x, F.z - f.z) < 1.6) grabFlag(f); else if (f.flag) dropFlag(f); else if (near) take(f, near);
         }
         if (P.interactHeld) P.interactHeld++;
-        for (const p of game.pickups) if (p.ready && p.kind === 'frag' && Math.hypot(p.x - f.x, p.z - f.z) < 1 && Math.abs(p.y - f.y) < 1) take(f, p);
+        for (const p of game.pickups) if (p.ready && (p.kind === 'frag' || p.kind === 'smoke') && Math.hypot(p.x - f.x, p.z - f.z) < 1 && Math.abs(p.y - f.y) < 1) take(f, p);
         const reloadPressed = P.reloadPressed; P.reloadPressed = false;
         const pressed = P.firePressed; P.firePressed = false;
         if ((pressed || P.fireHeld) && me().sprinting) P.sprintBlock = .35;
         P.sprintBlock -= DT;
         if (P.meleePressed) { P.meleePressed = false; if (f.sprinting && !P.charge && !f.flag) { const [dx, dz] = [Math.sin(P.look.yaw), Math.cos(P.look.yaw)]; P.charge = { t: .28, dx: dx * 11, dz: dz * 11 }; f.meleeCool = 1.1; f.swing = 1; snd('whoosh-axe', f.x, f.y + 1, f.z, .8); } else melee(f); }
         if (P.fragPressed) { P.fragPressed = false; if (!f.flag) throwFrag(f); }
+        if (P.smokePressed) { P.smokePressed = false; if (!f.flag) throwFrag(f, null, 'smoke'); }
         if (P.thrustPressed) { P.thrustPressed = false; if (P.thrust.cool <= 0 && !f.flag) { const [dx, dz] = wishDir(); P.thrust = { cool: 2.4, t: .2, dx: dx * 17, dz: dz * 17 }; snd('whoosh-punch', f.x, f.y + 1, f.z, .6, .7); tone(140, .25, 'sawtooth', .04, .5); P.kick -= .01; } }
         tickWeapon(f, DT, { held: P.fireHeld, pressed, reload: reloadPressed, sprinting: f.sprinting && !P.fireHeld });
       } else botTick(f);
@@ -766,7 +773,7 @@ function drawHud(dt) {
   if (f.alive && game.phase === 'live') {
     if (f.flag) prompt = '<kbd>E</kbd> DROP FLAG';
     else if (F.live && !F.carrier && Math.hypot(F.x - f.x, F.z - f.z) < 1.6) prompt = '<kbd>E</kbd> TAKE THE FLAG';
-    else { const near = game.pickups.find(p => p.ready && p.kind !== 'frag' && Math.hypot(p.x - f.x, p.z - f.z) < 1.6 && Math.abs(p.y - f.y) < 1.4); if (near) prompt = `<kbd>E</kbd> ${f.weapons.some(w2 => w2.kind === near.kind) ? 'AMMO · ' : 'SWAP FOR '}${WEAPONS[near.kind].name}`; }
+    else { const near = game.pickups.find(p => p.ready && WEAPONS[p.kind] && Math.hypot(p.x - f.x, p.z - f.z) < 1.6 && Math.abs(p.y - f.y) < 1.4); if (near) prompt = `<kbd>E</kbd> ${f.weapons.some(w2 => w2.kind === near.kind) ? 'AMMO · ' : 'SWAP FOR '}${WEAPONS[near.kind].name}`; }
   }
   put(hud.prompt, 'html', prompt); put(hud.prompt, 'opacity', prompt ? '1' : '0');
   const board = P.keys.has('tab') && game.phase !== 'menu';
@@ -774,7 +781,8 @@ function drawHud(dt) {
 }
 function aimOnEnemy() {
   const f = game.me; if (!f.alive) return false; const w = f.weapons[f.slot]; if (!w) return false;
-  const [dx, dy, dz] = dirOf(f); const tr = trace(f, dx, dy, dz, WEAPONS[w.kind].range, .02); return !!tr.best;
+  const [dx, dy, dz] = dirOf(f); const tr = trace(f, dx, dy, dz, WEAPONS[w.kind].range, .02), o = tr.best?.o;
+  return !!o && (ctx.lensOpen || !ctx.sightBlocked?.(tr.ox, tr.oy, tr.oz, o.x, o.y + 1.1, o.z));   // the sights don't find people in smoke
 }
 
 // ---------------------------------------------------------------- camera and drawing
@@ -835,7 +843,7 @@ function frameBody(now) {
   const t3 = performance.now(); if (game.phase !== 'menu') drawHud(dt);
   const t4 = performance.now(); if (t4 - t0 > 12) { perfLog.spikes.push({ at: game.timeIn | 0, phase: game.phase, sim: +(t1 - t0).toFixed(1), pose: +(t2 - t1).toFixed(1), draw: +(t3 - t2).toFixed(1), hud: +(t4 - t3).toFixed(1), programs: renderer.info.programs?.length }); if (perfLog.spikes.length > 20) perfLog.spikes.shift(); }
 }
-function showViewModel() { const f = game.me; return f.alive && !f.launch && game.phase !== 'menu' && !(P.aim && WEAPONS[f.weapons[f.slot]?.kind]?.zoom >= 4 && !f.flag); }
+function showViewModel() { const f = game.me; return f.alive && !f.launch && game.phase !== 'menu' && !ctx.lensOpen && !(P.aim && WEAPONS[f.weapons[f.slot]?.kind]?.zoom >= 4 && !f.flag); }
 
 function placeCamera(dt, now, alpha = 1) {
   const f = game.me;
@@ -889,7 +897,7 @@ addEventListener('keydown', e => {
   if (k === 'control') { if (!P.keys.has('c')) P.edges |= 2; P.keys.add('c'); return; }
   if (e.repeat) return;
   if (k === ' ') P.edges |= 1; if (k === 'c') P.edges |= 2;
-  if (k === 'q') P.thrustPressed = true; if (k === 'f' || k === 'v') P.meleePressed = true; if (k === 'g') P.fragPressed = true; if (k === 'r') P.reloadPressed = true;
+  if (k === 'q') P.thrustPressed = true; if (k === 'f' || k === 'v') P.meleePressed = true; if (k === 'g') P.fragPressed = true; if (k === 'r') P.reloadPressed = true; if (k === 'x') P.smokePressed = true;
   if (k === 'e') P.interactHeld = 1;
   if ((k === '1' || k === '2' || k === 'y') && !game.me.flag) swap(k === '1' ? 0 : k === '2' ? 1 : 1 - game.me.slot);
   if (k === 'shift' && P.keys.has('shift')) return;
@@ -928,7 +936,7 @@ function pollPad(dt) {
   if (down(1)) { P.edges |= 2; P.keys.add('c'); } if (!b(1) && was(1)) P.keys.delete('c');
   if (down(2)) { P.reloadPressed = true; P.interactHeld = 1; } if (!b(2) && was(2)) P.interactHeld = 0;
   if (down(3) && !game.me.flag) swap(1 - game.me.slot);
-  if (down(4)) P.thrustPressed = true; if (down(5)) P.fragPressed = true; if (down(11)) P.meleePressed = true;
+  if (down(4)) P.thrustPressed = true; if (down(5)) P.fragPressed = true; if (down(11)) P.meleePressed = true; if (down(12)) P.smokePressed = true;
   if (down(10)) P.keys.add('shift'); if (ly > -.5 && P.keys.has('shift') && !b(10)) P.keys.delete('shift');
   const rt = (pad.buttons[7]?.value || 0) > .4, lt = (pad.buttons[6]?.value || 0) > .4;
   if (rt && !P.padFire) { P.fireHeld = true; P.firePressed = true; } if (!rt && P.padFire) P.fireHeld = false; P.padFire = rt; P.aim = lt || (P.aim && !P.padAimed); P.padAimed = lt;
@@ -960,7 +968,7 @@ function clearAll() { for (const f of game.fighters) scene.remove(f.fig.root); g
 if (!controller) { $('play').disabled = true; $('menu-note').textContent = 'The movement code did not load; reload the page.'; }
 if (matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches) $('menu-note').textContent = 'BREAKLINE needs a keyboard and mouse or a controller.';
 Object.assign(ctx, { renderer, scene, camera, viewScene, viewCam, viewRig, sun, settings, saveSettings, game, P, L, arena, nav, los, sight, hud, $, put, rules: () => rules, controller: () => controller,
-  snd, tone, announce, banner, medal, toast, burst, tracer, blast, eyeOf, dirOf, hitFighter, trace, damage, explode, throwFrag, setViewGun, floorAt, WEAPONS, TEAM, showViewModel });
+  snd, tone, announce, banner, medal, toast, burst, tracer, blast, eyeOf, dirOf, hitFighter, trace, damage, explode, throwFrag, nades, crackle, setViewGun, floorAt, WEAPONS, TEAM, showViewModel });
 for (const install of [installMaps, installBodies, installViewGuns, installThermal, installFeel]) try { install(ctx); } catch (e) { console.error('[breakline] part failed to start', e); }
 game.me = makeFighter({ id: 0, name: 'YOU', team: 0, bot: false, rules }); arm(game.me, LOADOUT); game.me.fig = ctx.createFigure(THREE, 0, game.me);
 show('menu');
