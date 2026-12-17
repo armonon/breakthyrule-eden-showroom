@@ -15,8 +15,11 @@ await ready;
 const params=new URLSearchParams(location.search),requestedId=params.get('item'),id=requestedId==='accessory-apple-gloves-black'?'accessory-gloves-white':requestedId,design=Object.hasOwn(PRODUCT_DESIGNS,id)&&PRODUCT_DESIGNS[id].available!==false?PRODUCT_DESIGNS[id]:null,product=Object.hasOwn(STUDIO_PRODUCTS,id)&&STUDIO_PRODUCTS[id].available!==false?STUDIO_PRODUCTS[id]:null;
 document.body.classList.add('silkroad-product');
 const info=document.querySelector('.product-info');
-const trail=h('nav',{className:'studio-trail',ariaLabel:'Breadcrumb'},h('a',{href:'/?nocover=1',textContent:'Marketplace'}),h('span',{textContent:'/'}),h('span',{textContent:!design&&!product?'Collection':design?'Garments':product?.family==='necklace'?'Necklaces':product?.family==='belt'?'Belts':'Accessories'}));
-document.querySelector('.product-page').before(trail);
+// product.html carries the breadcrumb already (so the page doesn't jump when this runs); fill in its last step.
+const trailKind=!design&&!product?'Collection':design?'Garments':product?.family==='necklace'?'Necklaces':product?.family==='belt'?'Belts':'Accessories';
+const trail=document.querySelector('.studio-trail')||h('nav',{className:'studio-trail',ariaLabel:'Breadcrumb'},h('a',{href:'/?nocover=1',textContent:'Marketplace'}),h('span',{textContent:'/'}),h('span'));
+trail.lastElementChild.textContent=trailKind;
+if(!trail.isConnected)document.querySelector('.product-page').before(trail);
 const seal=h('p',{className:'studio-origin',textContent:'BREAK THY RULE / LOS ANGELES'});info.prepend(seal);
 mountProductGallery($('product-gallery'));
 if($('product-process')){$('product-process').hidden=!design;$('product-process').closest('.studio-postcard-stack').hidden=!design;}
