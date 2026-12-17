@@ -22,7 +22,7 @@ window.createPlayMenu=function({nav,after,stage,items,graphics=null,context=()=>
   <div class="play-items"></div>
   <details class="play-settings"><summary>SETTINGS</summary><div class="play-settings-grid"></div></details>
   <div class="play-graphics" hidden><span>GRAPHICS</span><div class="play-graphics-options" role="group" aria-label="Graphics quality"></div><small>Lower it if things feel slow.</small></div>
-  <footer><button type="button" class="play-controls">CONTROLS <kbd>?</kbd></button><span>Press <kbd>Esc</kbd> to leave any game.</span></footer>`;
+  <footer><button type="button" class="play-controls">CONTROLS <kbd>?</kbd></button><span><kbd>P</kbd> opens the menu while you play. <kbd>Esc</kbd> leaves any game.</span></footer>`;
  document.body.append(menu);
  const list=menu.querySelector('.play-items');
  // Titles are written in capitals; the menu sets them in the book face as title case.
@@ -105,7 +105,7 @@ window.createPlayMenu=function({nav,after,stage,items,graphics=null,context=()=>
  menu.querySelector('.play-controls').onclick=openControls;
  // "?" from anywhere except text fields; the help chip on the stage does the same for touch and mouse.
  document.addEventListener('keydown',event=>{
-  if(event.defaultPrevented||event.repeat||(window.edenControls?.blockedModifiers(event)??(event.isComposing||event.ctrlKey||event.metaKey||event.altKey))||event.target.isContentEditable||['INPUT','TEXTAREA','SELECT','BUTTON','A'].includes(event.target.tagName))return;const key=window.edenControls?window.edenControls.key(event):event.key;if(key==='menu'&&!document.querySelector('dialog[open]')){event.preventDefault();if(document.pointerLockElement)document.exitPointerLock();open();return;}if(key!=='?')return;
+  if(event.defaultPrevented||event.repeat||(window.edenControls?.blockedModifiers(event)??(event.isComposing||event.ctrlKey||event.metaKey||event.altKey))||event.target.isContentEditable||['INPUT','TEXTAREA','SELECT','BUTTON','A'].includes(event.target.tagName))return;const key=window.edenControls?window.edenControls.key(event):event.key;if(key==='menu'&&!document.querySelector('dialog[open]')){event.preventDefault();if(document.pointerLockElement)document.exitPointerLock();if(!window.edenMenus?.open?.())open();return;}if(key!=='?')return;
   if(document.querySelector('dialog[open]:not(#controls-card):not(#play-menu)'))return;
   event.preventDefault();if(card.open)card.close();else{if(document.pointerLockElement)document.exitPointerLock();openControls();}
  });

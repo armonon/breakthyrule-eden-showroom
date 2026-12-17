@@ -51,3 +51,8 @@ body.combat-armed.eden-menus .btr-world-tools *{pointer-events:none!important}
 @media (prefers-reduced-motion:reduce){#eden-menu[open]{animation:none}}
 /* Narrow laptops and tablets in landscape: chat and character keep their icons; the words stay for screen readers. */
 @media (max-width:1000px){body.eden-menus .eden-bar :is(#character-launch-label,#social-launch-label){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}body.eden-menus .eden-bar>:is(a,button){padding:0 11px!important}}
+/* "Menu P" while the game holds the mouse (eden-menu.js). */
+#eden-menu-hint{position:fixed;top:128px;right:24px;z-index:2147483000;display:flex;align-items:center;gap:8px;padding:7px 10px 7px 12px;border:1px solid #e9d9a855;border-radius:3px;background:#0b0b0bb3;color:#f1e4bd;font:600 11px/1 'Courier New',monospace;letter-spacing:.16em;text-transform:uppercase;pointer-events:none;backdrop-filter:blur(3px)}
+#eden-menu-hint[hidden]{display:none}
+#eden-menu-hint kbd{background:#1c1a14!important;box-shadow:none!important;display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 5px;border:1px solid #f1e4bd99;border-bottom-width:2px;border-radius:3px;font:700 12px/1 'Courier New',monospace;letter-spacing:0;color:#fff}
+@media (hover:none),(max-width:700px){#eden-menu-hint{display:none}}
