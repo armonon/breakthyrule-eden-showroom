@@ -17,7 +17,7 @@ export function installReplay(ctx) {
     for (let f = 0; f < game.fighters.length && f < F; f++) {
       const o = game.fighters[f], p = (i * F + f) * K, w = o.weapons[o.slot];
       data[p] = o.x; data[p + 1] = o.y; data[p + 2] = o.z; data[p + 3] = o.yaw; data[p + 4] = o.pitch; data[p + 5] = o.crouch;
-      data[p + 6] = o.alive ? 1 : 0; data[p + 7] = o.flag ? 5 : w ? KINDS.indexOf(w.kind) : -1; data[p + 8] = o.swing; data[p + 9] = o.launch || (o.bot && o.y - ctx.floorAt(ctx.L.boxes, o.x, o.z, o.y + .3) > .3) ? 1 : 0;
+      data[p + 6] = o.alive ? 1 : 0; data[p + 7] = o.flag ? 5 : w ? KINDS.indexOf(w.kind) : -1; data[p + 8] = o.swing; data[p + 9] = o.launch || o.air ? 1 : 0;
     }
   }
   hooks.on('tick', () => { if (tickN++ % 3 === 0) record(); });

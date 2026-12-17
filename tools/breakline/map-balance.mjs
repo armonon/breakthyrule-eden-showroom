@@ -1,6 +1,5 @@
 // Plays bot matches on a map and reports balance:  node tools/breakline/map-balance.mjs [matches=10] [--map=nuapple]
-// The LANCER pads are left out of the used-pickup test: by main.js's take(), a bot never takes a lancer (in either
-// map). All eight are bots (the player's seat is handed to one). Fails when a side wins under 40% of rounds or a ground
+// All eight are bots (the player's seat is played by one). Fails when a side wins under 40% of rounds or a ground
 // pickup is never used. Round lengths are reported (the plan asks for most in 40–110 s).
 import http from 'node:http';
 import fs from 'node:fs';
@@ -20,9 +19,7 @@ const rounds = [], used = {}; let minutes = 0;
 for (let m = 0; m < matches; m++) {
   const r = await page.evaluate(`(async () => {
     const G = breakline, url = document.querySelector('script[type=module]').src.match(/\\?v=.*/)?.[0] || '';
-    const { createBrain } = await import('/breakline/bots.js' + url);
-    G.start({ size: 4, difficulty: 'normal' });
-    const f = G.fighters[0]; f.bot = true; f.brain = createBrain(f, G); G.me = { ...f, id: -1, alive: false, fig: f.fig };
+    G.autoplay(true); G.start({ size: 4, difficulty: 'normal' });
     const rounds = [], used = {}; let n = 0, was = G.phase, live = 0, score = [...G.score];
     while (G.phase !== 'over' && n++ < 108000) {
       G.tick();
@@ -42,5 +39,5 @@ const table = all.map(k => { const [kind, at, y] = k.split(' '); return { kind, 
 console.log(JSON.stringify({ map, matches, rounds: rounds.length, wins, westShare: +share.toFixed(3), secs: { p10: q(.1), median: q(.5), p90: q(.9), in40to110: +inBand.toFixed(2) } }));
 for (const p of table) console.log(`  ${p.kind.padEnd(9)} ${p.at.padEnd(10)} y${p.y}  used in ${p.matches}/${matches}`);
 const errors = page.problems.filter(p => /^(EXC|error)/.test(p)); if (errors.length) console.log(errors.slice(0, 4));
-const ok = share >= .4 && share <= .6 && table.every(p => p.matches || p.kind === 'lancer') && !errors.length;
+const ok = share >= .4 && share <= .6 && table.every(p => p.matches) && !errors.length;
 console.log(ok ? 'balance ok' : 'balance FAIL'); await page.close(); server.close(); process.exit(ok ? 0 : 1);

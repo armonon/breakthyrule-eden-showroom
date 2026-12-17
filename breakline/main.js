@@ -5,17 +5,17 @@
 // The player moves with the game's own movement (player-movement.js + parkour.js through expedition-controller.js:
 // sprint, slide, vault and clamber), with this mode's kit on top: thrust, ground pound, a hover while aiming in the
 // air and a sprinting shoulder charge. Bots press the same buttons through the same weapon code.
-import { movementWorld, navGrid, rayBoxes, setBarrier, floorAt, TEAM, PAD_X, BOUNDS } from './arena.js?v=67161fc3532c';
-import { WEAPONS, LOADOUT, PRESET, applyDamage, damageAt, makeFighter, arm, MEDALS } from './rules.js?v=67161fc3532c';
-import { createFigure, gunMesh } from './fighters.js?v=67161fc3532c';
-import { createBrain } from './bots.js?v=67161fc3532c';
+import { movementWorld, navGrid, rayBoxes, setBarrier, floorAt, TEAM, PAD_X, BOUNDS } from './arena.js?v=86c0ff20cdc4';
+import { WEAPONS, LOADOUT, PRESET, applyDamage, damageAt, makeFighter, arm, MEDALS } from './rules.js?v=86c0ff20cdc4';
+import { createFigure, gunMesh } from './fighters.js?v=86c0ff20cdc4';
+import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=86c0ff20cdc4';
 
-import { createHooks } from './hooks.js?v=67161fc3532c';
-import { install as installBodies } from './bodies.js?v=67161fc3532c';
-import { install as installViewGuns } from './viewguns.js?v=67161fc3532c';
-import { install as installMaps, mapId, mapLayout, buildMap, loadMap } from './maps.js?v=67161fc3532c';
-import { install as installThermal } from './thermal.js?v=67161fc3532c';
-import { install as installFeel } from './feel.js?v=67161fc3532c';
+import { createHooks } from './hooks.js?v=86c0ff20cdc4';
+import { install as installBodies } from './bodies.js?v=86c0ff20cdc4';
+import { install as installViewGuns } from './viewguns.js?v=86c0ff20cdc4';
+import { install as installMaps, mapId, mapLayout, buildMap, loadMap } from './maps.js?v=86c0ff20cdc4';
+import { install as installThermal } from './thermal.js?v=86c0ff20cdc4';
+import { install as installFeel } from './feel.js?v=86c0ff20cdc4';
 
 const THREE = window.THREE;
 // The parts' shared context: filled in before anything is played (see docs/breakline/README.md).
@@ -152,7 +152,6 @@ function stepFx(dt) {
 }
 
 // ---------------------------------------------------------------- game state
-const botWobble = { easy: .045, normal: .028, hard: .015 };
 const sight = (ax, ay, az, bx, by, bz) => los(ax, ay, az, bx, by, bz) && !ctx.sightBlocked?.(ax, ay, az, bx, by, bz);
 const game = { holds, settings, sight, fighters: [], pickups: [], flag: { live: false, x: 0, y: 0, z: 0, carrier: null, droppedAt: 0, mesh: null }, nav, los, round: 0, score: [0, 0], phase: 'menu', timer: 0, phaseT: 0, firstBlood: false, roundWins: [], killsBy: new Map() };
 window.breakline = game;
@@ -193,7 +192,7 @@ function newMatch() {
   const names = [...NAMES].sort(() => Math.random() - .5);
   for (const team of [0, 1]) for (let i = 0; i < n; i++) {
     const me = team === 0 && i === 0;
-    const f = makeFighter({ id: game.fighters.length, name: me ? 'YOU' : names[k++], team, bot: !me, rules });
+    const f = makeFighter({ id: game.fighters.length, name: me ? 'YOU' : names[k++], team, bot: !me || !!game.autoplay, rules });
     f.fig = ctx.createFigure(THREE, team, f); scene.add(f.fig.root); f.meleeCool = 0; f.slotIdx = i;
     if (f.bot) f.brain = createBrain(f, game);
     game.fighters.push(f);
@@ -272,7 +271,7 @@ function resetFlag(live) {
 }
 
 // ---------------------------------------------------------------- weapons, shared by everyone
-function eyeOf(f) { return f === game.me && controller && f.alive ? [controller.position.x, controller.position.y, controller.position.z] : [f.x, f.y + (f.crouch > .5 ? 1.15 : 1.62), f.z]; }
+function eyeOf(f) { return f === game.me && controller && f.alive && !game.autoplay ? [controller.position.x, controller.position.y, controller.position.z] : [f.x, f.y + (f.crouch > .5 ? 1.15 : 1.62), f.z]; }
 function dirOf(f) { const cp = Math.cos(f.pitch); return [Math.sin(f.yaw) * cp, Math.sin(f.pitch), Math.cos(f.yaw) * cp]; }
 function raySphere(ox, oy, oz, dx, dy, dz, cx, cy, cz, r) { const px = ox - cx, py = oy - cy, pz = oz - cz, b = px * dx + py * dy + pz * dz, c = px * px + py * py + pz * pz - r * r, h = b * b - c; if (h < 0) return Infinity; const t = -b - Math.sqrt(h); return t > 0 ? t : Infinity; }
 function rayCyl(ox, oy, oz, dx, dy, dz, cx, cz, r, y0, y1) {
@@ -304,7 +303,7 @@ function trace(f, dx, dy, dz, maxD, assist = 0) {
 function fire(f, w) {
   const W = WEAPONS[w.kind], me = f === game.me;
   w.mag--; f.firedAt = f.clock;
-  const spread = me ? ctx.feel.cone(f, w) : (W.adsSpread + W.spread) / 2 + botWobble[settings.difficulty] + w.bloom;
+  const spread = me && !f.bot ? ctx.feel.cone(f, w) : (W.adsSpread + W.spread) / 2 + (DIFFICULTY[game.teamDifficulty?.[f.team] || settings.difficulty] || DIFFICULTY.normal).wobble + w.bloom;
   w.bloom = Math.min(W.bloom * 6, w.bloom + W.bloom);
   const [bx, by, bz] = dirOf(f), n = W.pellets || 1;
   const rx = Math.cos(f.yaw), rz = -Math.sin(f.yaw);   // right vector
@@ -525,20 +524,11 @@ function explodePound(x, y, z) {
 }
 
 // ---------------------------------------------------------------- bots in the world
+const botWorld = { pushOut, damage, snd, get rules() { return rules; } };
 function botTick(f) {
   f.brain.think(DT);
-  const B = f.brain.B; let vx = B.wantX, vz = B.wantZ;
-  if (f.push) { vx += f.push[0] * 3; vz += f.push[1] * 3; f.push[0] *= .85; f.push[1] *= .85; if (Math.hypot(...f.push) < .1) f.push = null; }
-  // Ease toward the wanted velocity: a little weight on the turn.
-  f.vx += (vx - f.vx) * Math.min(1, DT * 9); f.vz += (vz - f.vz) * Math.min(1, DT * 9);
-  let nx = f.x + f.vx * DT, nz = f.z + f.vz * DT;
-  if (!nav.free(nx, nz)) { if (nav.free(nx, f.z)) nz = f.z; else if (nav.free(f.x, nz)) nx = f.x; else { nx = f.x; nz = f.z; f.vx *= .3; f.vz *= .3; } }
-  const sol = pushOut(nx, nz, f.y); f.x = sol[0]; f.z = sol[1];
-  // A bot's own small jump and crouch.
-  if (f.wantJump && !f.vy && f.y <= .01) f.vy = 5.2;
-  if (f.vy || f.y > 0) { f.vy -= 15 * DT; f.y = Math.max(0, f.y + f.vy * DT); if (f.y === 0) f.vy = 0; }
-  f.crouch = f.wantCrouch ? 1 : Math.max(0, f.crouch - DT * 2);
-  if (f.wantSlot !== undefined && f.wantSlot !== f.slot) { f.slot = f.wantSlot; f.weapons[f.slot].burstLeft = 0; } f.wantSlot = undefined;
+  moveBot(f, DT, game, botWorld);
+  if (f.busy) { f.wantFire = false; f.wantMelee = false; f.wantFrag = null; }   // climbing: hands full
   if (f.wantMelee) melee(f);
   if (f.wantFrag) throwFrag(f, f.wantFrag);
   if (f.wantSmoke) { throwFrag(f, f.wantSmoke, 'smoke'); f.wantSmoke = null; }
@@ -549,7 +539,7 @@ function botTick(f) {
   const near = game.pickups.find(p => p.ready && Math.hypot(p.x - f.x, p.z - f.z) < 1.1 && Math.abs(p.y - f.y) < 1 && (!p.dropped || f.clock > (f.swapAt || 0)));
   if (near) { const held = f.weapons[f.slot].kind; take(f, near); if (f.weapons[f.slot].kind !== held) f.swapAt = f.clock + 6; }
   // The flag.
-  const F = game.flag; if (F.live && !F.carrier && Math.hypot(F.x - f.x, F.z - f.z) < 1.2 && Math.abs(F.y - f.y) < 1.2) grabFlag(f);
+  const F = game.flag; if (f.wantFlag && F.live && !F.carrier && Math.hypot(F.x - f.x, F.z - f.z) < 1.2 && Math.abs(F.y - f.y) < 1.2) grabFlag(f);
 }
 
 function take(f, p) {
@@ -559,7 +549,7 @@ function take(f, p) {
     const W = WEAPONS[p.kind], have = f.weapons.find(w => w.kind === p.kind);
     if (have) { if (have.reserve >= W.reserve) return; have.reserve = Math.min(W.reserve * 1.5, have.reserve + (p.ammo ? p.ammo.mag + p.ammo.reserve : W.mag + W.reserve)); }
     else {
-      if (f.bot && !W.power && !p.dropped) return;
+      if (f.bot && !W.power && p.kind !== 'lancer' && !p.dropped) return;
       const slot = f.bot ? (f.weapons.findIndex(w => !WEAPONS[w.kind].power && w.kind !== 'warden') >= 0 ? f.weapons.findIndex(w => !WEAPONS[w.kind].power && w.kind !== 'warden') : f.slot) : f.slot;
       if (f.bot && WEAPONS[f.weapons[slot].kind].power) return;
       const old = f.weapons[slot];
@@ -584,7 +574,7 @@ function stepLaunch(f, dt) {
   const L2 = f.launch; L2.t += dt; const k = Math.min(1, L2.t / L2.dur);
   f.x = L2.from.x + (L2.to.x - L2.from.x) * k; f.z = L2.from.z + (L2.to.z - L2.from.z) * k; f.y = L2.from.y * (1 - k) + Math.sin(k * Math.PI) * 4.2;
   f.vx = (L2.to.x - L2.from.x) / L2.dur; f.vz = (L2.to.z - L2.from.z) / L2.dur;
-  if (k >= 1) { f.launch = null; f.y = 0; if (f === game.me) controller.reset({ x: f.x, z: f.z, y: 0, yaw: P.look.yaw, nextTick: controller.tick }); }
+  if (k >= 1) { f.launch = null; f.y = 0; if (f === game.me && !game.autoplay) controller.reset({ x: f.x, z: f.z, y: 0, yaw: P.look.yaw, nextTick: controller.tick }); }
 }
 
 // Where everything was before this tick, so frames between ticks can be drawn in between (no 60 Hz stepping on a
@@ -601,11 +591,11 @@ function tickInner() {
   if (game.phase === 'intro') {
     const before = Math.ceil(game.phaseT); game.phaseT -= DT; const now = Math.ceil(game.phaseT);
     if (now !== before && now > 0 && now <= 3) { snd('countdown-beep', undefined, 0, 0, .7); tone(660, .12, 'sine', .08); }
-    if (game.me.alive && controller) playerTick();
+    if (game.me.alive && controller && !game.autoplay) playerTick();
     if (game.phaseT <= 0) {
       game.phase = 'live'; game.liveAt = game.timeIn; snd('countdown-go', undefined, 0, 0, .8); tone(990, .3, 'sine', .1);
       for (const b of L.barriers) setBarrier(b, false);
-      for (const f of game.fighters) { const pad = L.spawns[f.team][f.slotIdx], to = L.landings[f.team][f.slotIdx]; if (f === game.me) { f.x = controller.position.x; f.z = controller.position.z; } if (Math.abs(f.x - pad.x) < 1.2 && Math.abs(f.z - pad.z) < 1.2 || f.bot) { if (f.bot) { f.x = pad.x; f.z = pad.z; } launch(f, to); } }
+      for (const f of game.fighters) { const pad = L.spawns[f.team][f.slotIdx], to = L.landings[f.team][f.slotIdx]; if (f === game.me && !game.autoplay) { f.x = controller.position.x; f.z = controller.position.z; } if (Math.abs(f.x - pad.x) < 1.2 && Math.abs(f.z - pad.z) < 1.2 || f.bot) { if (f.bot) { f.x = pad.x; f.z = pad.z; } launch(f, to); } }
       announce('GO'); hooks.emit('go');
     }
     return;
@@ -617,7 +607,7 @@ function tickInner() {
     for (const f of game.fighters) {
       if (!f.alive) continue;
       if (f.launch) { stepLaunch(f, DT); continue; }
-      if (f === game.me) {
+      if (f === game.me && !game.autoplay) {
         playerTick();
         if (P.interactHeld === 1) {
           const near = game.pickups.filter(p => p.ready && p.kind !== 'smoke' && Math.hypot(p.x - f.x, p.z - f.z) < 1.6 && Math.abs(p.y - f.y) < 1.4).sort((a, b) => Math.hypot(a.x - f.x, a.z - f.z) - Math.hypot(b.x - f.x, b.z - f.z))[0];
@@ -659,7 +649,7 @@ function tickInner() {
   if (game.phase === 'end') {
     game.phaseT -= DT;
     for (const f of game.fighters) if (f.alive && f.bot) { f.brain.B.wantX *= .9; f.brain.B.wantZ *= .9; }
-    if (game.me.alive && controller) playerTick();
+    if (game.me.alive && controller && !game.autoplay) playerTick();
     if (game.phaseT <= 0) { if (game.score[0] >= rules.toWin || game.score[1] >= rules.toWin) matchOver(); else startRound(); }
   }
 }
@@ -836,7 +826,7 @@ function frameBody(now) {
     f.fig.root.position.set(f.px + (f.x - f.px) * k || f.x, f.py + (f.y - f.py) * k || f.y, f.pz + (f.z - f.pz) * k || f.z); f.fig.root.rotation.y = f.yaw - dy * (1 - k);
     const sp = Math.hypot(f.vx, f.vz), side = -(f.vx * Math.cos(f.yaw) - f.vz * Math.sin(f.yaw)) / 6;
     f.fig.setGun(f.flag ? 'flag' : f.weapons[f.slot]?.kind);
-    if (f.alive) f.fig.update(dt, { speed: f.launch ? 0 : sp, crouch: f.crouch, pitch: f.pitch, swing: f.swing, air: f.launch || f.bot && f.y - floorAt(L.boxes, f.x, f.z, f.y + .3) > .3 ? 1 : 0, strafe: side });
+    if (f.alive) f.fig.update(dt, { speed: f.launch ? 0 : sp, crouch: f.crouch, pitch: f.pitch, swing: f.swing, air: f.launch || f.air ? 1 : 0, strafe: side });
     else f.fig.update(dt);
     f.fig.root.visible = f !== game.me || !f.alive || !!f.launch;
   }
@@ -961,6 +951,7 @@ Object.assign(game, {
   state: () => ({ phase: game.phase, round: game.round, score: [...game.score], timer: +game.timer.toFixed(1), flag: { live: game.flag.live, carrier: game.flag.carrier?.name || null, x: +game.flag.x.toFixed(1), z: +game.flag.z.toFixed(1) }, fighters: game.fighters.map(f => ({ name: f.name, team: f.team, alive: f.alive, shield: +f.shield.toFixed(1), health: +f.health.toFixed(1), x: +f.x.toFixed(1), z: +f.z.toFixed(1), weapon: f.weapons[f.slot]?.kind, kills: f.kills })) }),
   start: (opts = {}) => { Object.assign(settings, opts); startAudio(); newMatch(); show(null); paused = false; last = performance.now(); },
   skip: s => { game.phaseT = Math.min(game.phaseT, s ?? 0); },
+  autoplay: on => { game.autoplay = !!on; const f = game.me; if (on && !f.brain) f.brain = createBrain(f, game); f.bot = !!on; },   // the player's seat played by a bot (tools)
   tick, controller: () => controller, P, view: () => ({ viewRig, viewCam, ...ctx.viewState?.() }), nades: () => nades.map(n => [+n.m.position.x.toFixed(2), +n.m.position.y.toFixed(2), +n.m.position.z.toFixed(2), +n.t.toFixed(2)]), kill: i => { const f = game.fighters[i]; if (f?.alive) damage(f, 0, null, { kill: true }); },
   look: (yaw, pitch = 0) => { P.look.yaw = yaw; P.look.pitch = pitch; },
   pause: on => on ? pause(true) : (paused = false, show(null)),

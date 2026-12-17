@@ -105,50 +105,126 @@ export function floorAt(boxes, x, z, below = 99) {
   return top;
 }
 
-// Walking grid for the bots: 0.5 m cells, blocked where a body would touch cover.
+// Walking grid for the bots: 0.5 m cells with up to three floors each (the ground, the tops of blocks up to 3.6 m, and
+// walkways, which leave the ground beneath them free when their underside is over 1.9 m). Neighbouring floors within a
+// step are walked; the rest is joined by links that take a player's time: jump and climb up, vault over, drop down.
+// path() returns points [x, z, y]; a point reached by a link carries .link = { type, dur, from: [x, z, y] }.
 export function navGrid(boxes, R = .5) {
-  const S = .5, nx = Math.round((BOUNDS.maxX - BOUNDS.minX) / S), nz = Math.round((BOUNDS.maxZ - BOUNDS.minZ) / S);
-  const blocked = new Uint8Array(nx * nz);
+  const S = .5, nx = Math.round((BOUNDS.maxX - BOUNDS.minX) / S), nz = Math.round((BOUNDS.maxZ - BOUNDS.minZ) / S), C = nx * nz;
+  const STEP = .35, TOP = 3.6, HEAD = 1.9, MAXL = 3;
+  const solid = boxes.filter(b => b.kind !== 'barrier' && b.maxY >= .4);
   const cx = i => BOUNDS.minX + (i + .5) * S, cz = j => BOUNDS.minZ + (j + .5) * S;
+  const within = (b, x, z, r) => x > b.minX - r && x < b.maxX + r && z > b.minZ - r && z < b.maxZ + r;
+  // Is anything in the way of a body between heights lo and hi?
+  const hits = (x, z, lo, hi, r) => { for (const b of solid) if (b.maxY > lo && b.minY < hi && within(b, x, z, r)) return true; return false; };
+  // Floors.
+  const first = new Int32Array(C), count = new Uint8Array(C), ys = [], cellOf = [];
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
-    const x = cx(i), z = cz(j);
-    for (const b of boxes) { if (b.kind === 'barrier' || b.maxY < .4 || b.minY > 1.9) continue; if (x > b.minX - R && x < b.maxX + R && z > b.minZ - R && z < b.maxZ + R) { blocked[j * nx + i] = 1; break; } }
+    const x = cx(i), z = cz(j), c = j * nx + i, tops = [0];
+    for (const b of solid) if (b.maxY <= TOP && within(b, x, z, .05) && !tops.some(t => Math.abs(t - b.maxY) < .1)) tops.push(b.maxY);
+    tops.sort((a, b) => a - b); first[c] = ys.length;
+    for (const t of tops) if (count[c] < MAXL && !hits(x, z, t + STEP, t + HEAD, t < .1 ? R : .34)) { ys.push(t); cellOf.push(c); count[c]++; }
   }
-  const cell = (x, z) => [Math.max(0, Math.min(nx - 1, Math.floor((x - BOUNDS.minX) / S))), Math.max(0, Math.min(nz - 1, Math.floor((z - BOUNDS.minZ) / S)))];
-  const free = (i, j) => i >= 0 && j >= 0 && i < nx && j < nz && !blocked[j * nx + i];
-  function nearestFree(i, j) { if (free(i, j)) return [i, j]; for (let r = 1; r < 12; r++) for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) if (free(i + di, j + dj)) return [i + di, j + dj]; return [i, j]; }
-  // Straight walk between two points without touching a blocked cell.
-  function clear(x0, z0, x1, z1) { const d = Math.hypot(x1 - x0, z1 - z0), n = Math.ceil(d / .25); for (let k = 1; k <= n; k++) { const [i, j] = cell(x0 + (x1 - x0) * k / n, z0 + (z1 - z0) * k / n); if (!free(i, j)) return false; } return true; }
-  // A* with 8 neighbours and an octile heuristic; the path is straightened by line-of-walk.
-  function path(x0, z0, x1, z1) {
-    const [si, sj] = nearestFree(...cell(x0, z0)), [ti, tj] = nearestFree(...cell(x1, z1));
-    const N = nx * nz, g = new Float32Array(N).fill(Infinity), from = new Int32Array(N).fill(-1), closed = new Uint8Array(N);
-    const start = sj * nx + si, goal = tj * nx + ti; g[start] = 0;
-    // Binary heap of [f, k].
-    const heap = [[0, start]];
-    const push = e => { heap.push(e); let i = heap.length - 1; while (i) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
-    const pop = () => { const top = heap[0], end = heap.pop(); if (heap.length) { heap[0] = end; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } } return top; };
-    const h = k => { const i = k % nx, j = (k / nx) | 0, a = Math.abs(i - ti), b = Math.abs(j - tj); return Math.max(a, b) + .414 * Math.min(a, b); };
-    let found = false, guard = 0;
-    while (heap.length && guard++ < 20000) {
-      const [, cur] = pop();
-      if (closed[cur]) continue; closed[cur] = 1; if (cur === goal) { found = true; break; }
-      const ci = cur % nx, cj = (cur / nx) | 0;
-      for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
-        if (!di && !dj) continue; const i = ci + di, j = cj + dj; if (!free(i, j)) continue;
-        if (di && dj && (!free(ci + di, cj) || !free(ci, cj + dj))) continue;
-        const k = j * nx + i, ng = g[cur] + (di && dj ? 1.414 : 1);
-        if (ng < g[k]) { g[k] = ng; from[k] = cur; push([ng + h(k), k]); }
+  const N = ys.length;
+  const nodeIn = (i, j, y, tol) => { if (i < 0 || j < 0 || i >= nx || j >= nz) return -1; const c = j * nx + i; let best = -1, bd = tol; for (let n = first[c], e = n + count[c]; n < e; n++) { const d = Math.abs(ys[n] - y); if (d <= bd) { bd = d; best = n; } } return best; };
+  // Edges. type 0 walk, 1 jump, 2 climb, 3 drop, 4 vault. Costs are in cells of walking.
+  const TYPES = ['walk', 'jump', 'climb', 'drop', 'vault'], adj = Array.from({ length: N }, () => []), PER = 8.8;
+  const link = (a, b, type, dur, len) => adj[a].push([b, dur * PER + len, type, dur]);
+  for (let n = 0; n < N; n++) {
+    const i = cellOf[n] % nx, j = (cellOf[n] / nx) | 0, h = ys[n], x = cx(i), z = cz(j);
+    for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+      if (!di && !dj) continue; const m = nodeIn(i + di, j + dj, h, STEP); if (m < 0) continue;
+      if (di && dj && (nodeIn(i + di, j, h, STEP) < 0 || nodeIn(i, j + dj, h, STEP) < 0)) continue;
+      adj[n].push([m, di && dj ? 1.414 : 1, 0, 0]);
+    }
+    for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      let vaultOpen = true; const done = [];
+      for (let k = 1; k <= 5; k++) {
+        const ti = i + di * k, tj = j + dj * k; if (ti < 0 || tj < 0 || ti >= nx || tj >= nz) break;
+        if (k > 1 && nodeIn(ti - di, tj - dj, h, STEP) >= 0) break;          // a nearer take-off exists
+        const c = tj * nx + ti, X = cx(ti), Z = cz(tj);
+        // Up (and the drop back down the same way).
+        if (k <= 4) for (let m = first[c], e = m + count[c]; m < e; m++) {
+          const t = ys[m], dy = t - h; if (dy <= STEP || dy > TOP || done.some(v => Math.abs(v - t) < .1)) continue;
+          if (hits(x, z, h + STEP, t + 1.7, .3)) continue;                      // under an overhang
+          let ok = true; for (let q = 1; q <= k * 2 && ok; q++) { const u = q / (k * 2); ok = !hits(x + (X - x) * u, z + (Z - z) * u, t + STEP, t + 1.7, .2); }
+          if (!ok) continue; done.push(t);
+          link(n, m, dy <= 1.25 ? 1 : 2, dy <= 1.25 ? .55 : dy <= 2.25 ? .9 : 1.25, k);
+          link(m, n, 3, .25 + Math.sqrt(2 * dy / 15), k);
+        }
+        // Over something low to the same height.
+        if (k >= 2 && vaultOpen) {
+          const m = nodeIn(ti, tj, h, STEP);
+          if (m >= 0) {
+            let low = false, ok = true;
+            for (let q = 1; q < k * 2 && ok; q++) { const u = q / (k * 2), px = x + (X - x) * u, pz = z + (Z - z) * u; if (hits(px, pz, h + 1.25, h + 1.8, .1)) ok = false; else if (hits(px, pz, h + STEP, h + 1.25, .05)) low = true; }
+            if (ok && low) link(n, m, 4, .55, k);
+            vaultOpen = false;
+          }
+        }
       }
     }
-    if (!found) return [[x1, z1]];
-    const pts = []; for (let k = goal; k !== -1; k = from[k]) pts.push([cx(k % nx), cz((k / nx) | 0)]);
-    pts.reverse(); pts[pts.length - 1] = [x1, z1];
-    const out = []; let ax = x0, az = z0, k = 0;
-    while (k < pts.length) { let far = k; for (let m = pts.length - 1; m > k; m--) if (clear(ax, az, pts[m][0], pts[m][1])) { far = m; break; } out.push(pts[far]); [ax, az] = pts[far]; k = far + 1; }
+  }
+  const eStart = new Int32Array(N + 1); for (let n = 0; n < N; n++) eStart[n + 1] = eStart[n] + adj[n].length;
+  const E = eStart[N], eTo = new Int32Array(E), eCost = new Float32Array(E), eType = new Uint8Array(E), eDur = new Float32Array(E);
+  for (let n = 0, k = 0; n < N; n++) for (const [to, cost, type, dur] of adj[n]) { eTo[k] = to; eCost[k] = cost; eType[k] = type; eDur[k] = dur; k++; }
+  // Only the floors connected to the hall's main floor are places to go.
+  const main = new Uint8Array(N);
+  { const seen = new Uint8Array(N); let best = [];
+    for (let s = 0; s < N && best.length < N / 2; s++) { if (seen[s] || ys[s] > .1) continue; const q = [s]; seen[s] = 1; for (let h = 0; h < q.length; h++) for (let e = eStart[q[h]]; e < eStart[q[h] + 1]; e++) { const m = eTo[e]; if (!seen[m]) { seen[m] = 1; q.push(m); } } if (q.length > best.length) best = q; }
+    for (const n of best) main[n] = 1; }
+  const cell = (x, z) => [Math.max(0, Math.min(nx - 1, Math.floor((x - BOUNDS.minX) / S))), Math.max(0, Math.min(nz - 1, Math.floor((z - BOUNDS.minZ) / S)))];
+  const free = (x, z, y = 0) => { const i = Math.floor((x - BOUNDS.minX) / S), j = Math.floor((z - BOUNDS.minZ) / S); return nodeIn(i, j, y, STEP + .05) >= 0; };
+  // The floor under a body whose feet are at y (edges get a little grace, as a body does).
+  function support(x, z, y) { let top = 0; for (const b of solid) if (b.maxY > top && b.maxY <= y + STEP + .05 && within(b, x, z, .22)) top = b.maxY; return top; }
+  // The usable node nearest to a point, on the floor nearest to height y.
+  function nearest(x, z, y) {
+    const [i, j] = cell(x, z); let best = -1, bs = 1e9;
+    for (let r = 0; r < 16 && r < bs; r++) for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) {
+      if (Math.max(Math.abs(di), Math.abs(dj)) !== r) continue; const a = i + di, b = j + dj; if (a < 0 || b < 0 || a >= nx || b >= nz) continue;
+      const c = b * nx + a; for (let n = first[c], e = n + count[c]; n < e; n++) { if (!main[n]) continue; const s = Math.hypot(di, dj) + Math.abs(ys[n] - y) * 5; if (s < bs) { bs = s; best = n; } }
+    }
+    return best;
+  }
+  // Straight walk between two points on one floor without leaving it.
+  function clear(x0, z0, x1, z1, y = 0) { const d = Math.hypot(x1 - x0, z1 - z0), n = Math.ceil(d / .25); for (let k = 1; k <= n; k++) { const i = Math.floor((x0 + (x1 - x0) * k / n - BOUNDS.minX) / S), j = Math.floor((z0 + (z1 - z0) * k / n - BOUNDS.minZ) / S), m = nodeIn(i, j, y, STEP); if (m < 0) return false; y = ys[m]; } return true; }
+  // A*, on buffers made once.
+  const g = new Float32Array(N), from = new Int32Array(N), via = new Int32Array(N), seen = new Int32Array(N), shut = new Int32Array(N);
+  const hf = new Float32Array(E + 2), hn = new Int32Array(E + 2); let size = 0, stamp = 0;
+  const push = (f, n) => { let i = size++; while (i) { const p = (i - 1) >> 1; if (hf[p] <= f) break; hf[i] = hf[p]; hn[i] = hn[p]; i = p; } hf[i] = f; hn[i] = n; };
+  const pop = () => { const top = hn[0], f = hf[--size], n = hn[size]; let i = 0; for (;;) { let m = 2 * i + 1; if (m >= size) break; if (m + 1 < size && hf[m + 1] < hf[m]) m++; if (hf[m] >= f) break; hf[i] = hf[m]; hn[i] = hn[m]; i = m; } hf[i] = f; hn[i] = n; return top; };
+  function path(x0, z0, x1, z1, y0 = 0, y1 = 0) {
+    const start = nearest(x0, z0, y0), goal = nearest(x1, z1, y1); if (start < 0 || goal < 0) return [];
+    const ti = cellOf[goal] % nx, tj = (cellOf[goal] / nx) | 0;
+    const h = n => { const a = Math.abs(cellOf[n] % nx - ti), b = Math.abs(((cellOf[n] / nx) | 0) - tj); return (a > b ? a + .414 * b : b + .414 * a); };
+    stamp++; size = 0; g[start] = 0; seen[start] = stamp; from[start] = -1; push(h(start), start);
+    let found = false, guard = 0;
+    while (size && guard++ < 30000) {
+      const cur = pop(); if (shut[cur] === stamp) continue; shut[cur] = stamp; if (cur === goal) { found = true; break; }
+      for (let e = eStart[cur]; e < eStart[cur + 1]; e++) {
+        const m = eTo[e], ng = g[cur] + eCost[e];
+        if (seen[m] !== stamp || ng < g[m]) { seen[m] = stamp; g[m] = ng; from[m] = cur; via[m] = e; push(ng + h(m), m); }
+      }
+    }
+    if (!found) return [];
+    const nodes = []; for (let n = goal; n !== -1; n = from[n]) nodes.push(n); nodes.reverse();
+    const at = n => [cx(cellOf[n] % nx), cz((cellOf[n] / nx) | 0), ys[n]];
+    const out = []; let a = at(start), k = 1;
+    // Walk runs are pulled straight; links keep their take-off and landing.
+    while (k < nodes.length) {
+      const e = via[nodes[k]];
+      if (eType[e]) { const p = at(nodes[k]); p.link = { type: TYPES[eType[e]], dur: eDur[e], from: at(nodes[k - 1]) }; out.push(p); a = p; k++; continue; }
+      let far = k; while (far + 1 < nodes.length && !eType[via[nodes[far + 1]]]) { const p = at(nodes[far + 1]); if (!clear(a[0], a[1], p[0], p[1], a[2])) break; far++; }
+      a = at(nodes[far]); out.push(a); k = far + 1;
+    }
+    const last = out[out.length - 1];
+    if (last && Math.hypot(last[0] - x1, last[1] - z1) < 1 && free(x1, z1, last[2])) { last[0] = x1; last[1] = z1; }
+    else if (!last && free(x1, z1, a[2])) out.push([x1, z1, a[2]]);
     return out;
   }
-  return { path, clear, free: (x, z) => free(...cell(x, z)), cell, nx, nz };
+  // High places worth holding, for whoever wants a view.
+  const perches = []; for (let n = 0; n < N; n++) { const c = cellOf[n]; if (main[n] && ys[n] >= 2 && c % nx % 3 === 1 && ((c / nx) | 0) % 2 === 0) perches.push([cx(c % nx), cz((c / nx) | 0), ys[n]]); }
+  return { path, clear, free, cell, support, perches, nx, nz, nodes: N };
 }
 
 // ---- The look: dark stone floor with brass seams, pale concrete blocks with lit edges, team light at each end.
