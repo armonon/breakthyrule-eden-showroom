@@ -164,6 +164,16 @@ export function install(ctx) {
     tmp.from.subVectors(from, origin).normalize(); tmp.to.subVectors(to, origin).normalize(); tmp.q1.setFromUnitVectors(tmp.from, tmp.to);
     bone.getWorldQuaternion(tmp.q2).premultiply(tmp.q1); bone.parent.getWorldQuaternion(tmp.q1).invert(); bone.quaternion.copy(tmp.q1.multiply(tmp.q2)); bone.updateMatrixWorld(true);
   }
+  function worldTurn(bone, axis, angle) {
+    bone.updateWorldMatrix(true, false); bone.getWorldQuaternion(tmp.q2).premultiply(tmp.q1.setFromAxisAngle(axis, angle));
+    bone.parent.getWorldQuaternion(tmp.q1).invert(); bone.quaternion.copy(tmp.q1.multiply(tmp.q2)); bone.updateMatrixWorld(true);
+  }
+  // Turn a hand so the fingers run along `fingers` and the thumb side faces `across`, whatever the arm is doing.
+  const mA = new T.Matrix4(), bx = new T.Vector3(), by = new T.Vector3(), bz = new T.Vector3();
+  function basisOf(f, a, out) { bx.copy(f).normalize(); bz.crossVectors(bx, a).normalize(); by.crossVectors(bz, bx); return out.setFromRotationMatrix(mA.makeBasis(bx, by, bz)); }
+  function setHand(bone, bind, fingers, across) {
+    basisOf(fingers, across, tmp.q2).multiply(bind); bone.parent.getWorldQuaternion(tmp.q1).invert(); bone.quaternion.copy(tmp.q1.multiply(tmp.q2)); bone.updateMatrixWorld(true);
+  }
   // Two-bone reach: the elbow goes out towards `pole`, the wrist onto `target`.
   function reach(upper, lower, wrist, target, pole) {
     const a = upper.getWorldPosition(tmp.a), b = lower.getWorldPosition(tmp.b), c = wrist.getWorldPosition(tmp.c);
@@ -180,7 +190,7 @@ export function install(ctx) {
     shell.position.y = .95; shell.visible = false; root.add(shell);
     const st = { fighter: null, gun: undefined, shell: 0, dead: false, deadAt: 0, poseYaw: 0, wait: 0, swing: 0, strike: 0, throwing: 0, reload: 0, reloadFor: 0, fired: -9, kick: 0, pitch: 0, air: 0, sliding: 0, crouch: 0, deadPos: new T.Vector3(), deadYaw: 0 };
     const guns = new Map(); let person = null, motion = null, rag = null, ragLive = false, joints = null, flag = null, reachL = .55;
-    const held = () => st.gun && st.gun !== 'flag' ? guns.get(st.gun) : null;
+    const held = () => st.gun && st.gun !== 'flag' ? gunWrap(st.gun) : null;
 
     function gunWrap(kind) {
       let w = guns.get(kind);
@@ -213,7 +223,10 @@ export function install(ctx) {
       root.add(person.root); person.root.updateMatrixWorld(true);
       buildArmour(person, team);
       const b = person.byName;
-      joints = { upL: b['upperarm01.L'], loL: b['lowerarm01.L'], wrL: b['wrist.L'], wrR: b['wrist.R'], chest: b.spine01, neck: b.neck01, spine: b.spine02 };
+      // How each hand lies in the bind pose (rig bones rest unrotated, so this is read straight from the joints).
+      const at = n => { const e = person.skeleton.boneInverses[person.skeleton.bones.indexOf(b[n])].elements; return new T.Vector3(-e[12], -e[13], -e[14]); };
+      const bind = s => b['index1.' + s] && b['pinky1.' + s] && b['middle1.' + s] ? basisOf(at('middle1.' + s).sub(at('wrist.' + s)), at('index1.' + s).sub(at('pinky1.' + s)), new T.Quaternion()).invert() : null;
+      joints = { bindL: bind('L'), bindR: bind('R'), head: b.head, waist: b.spine03, upL: b['upperarm01.L'], loL: b['lowerarm01.L'], wrL: b['wrist.L'], upR: b['upperarm01.R'], loR: b['lowerarm01.R'], wrR: b['wrist.R'], chest: b.spine01, neck: b.neck01, spine: b.spine02 };
       reachL = (joints.upL.getWorldPosition(tmp.a).distanceTo(joints.loL.getWorldPosition(tmp.b)) + tmp.b.distanceTo(joints.wrL.getWorldPosition(tmp.c)));
       flag = new T.Group(); flag.visible = false; const pole = new T.Mesh(poleGeo, poleMat); pole.position.y = 1.35; pole.castShadow = true; const cloth = new T.Mesh(clothGeo, clothMat); cloth.position.set(-.34, 2.16, 0); flag.add(pole, cloth); flag.position.set(-.3, 0, .24); person.root.add(flag);
       box.root.visible = false;
@@ -308,9 +321,15 @@ export function install(ctx) {
       if (st.gun === 'flag') motion.touch('R', person.root.localToWorld(tmp.f.set(-.3, 1.18, .24)), null, 1, 'grab');
       // A bot's vx,vz are what it did last tick; a launch is a throw, not a run.
       motion.update(step, { velocity: tmp.vel.set(air ? 0 : f.vx || 0, 0, air ? 0 : f.vz || 0) });
-      // Stay over the spot the game hits: a crouched torso leans forward, so the body sits back a little.
-      const back = air ? 0 : st.crouch * .13;
-      person.root.position.set(-sinY * back, 0, -cosY * back);
+      // Stay over the spot the game hits (an upright head over the feet): a crouched or running torso leans forward, so
+      // the spine straightens until the helmet is back above it. Only bones move, so planted feet stay planted.
+      if (!air) {
+        root.updateMatrixWorld(true); joints.head.getWorldPosition(tmp.a);
+        const ahead = (tmp.a.x - root.position.x) * sinY + (tmp.a.z - root.position.z) * cosY;
+        const lean = Math.max(-.2, Math.min(.9, Math.atan2(ahead + .03, .55)));
+        tmp.b.set(cosY, 0, -sinY);                        // the character's left: pitching about it leans forward
+        worldTurn(joints.waist, tmp.b, -lean); worldTurn(joints.neck, tmp.b, lean * .7);
+      }
 
       const wrap = held();
       st.kick *= Math.exp(-step * 14);
@@ -326,21 +345,32 @@ export function install(ctx) {
       tmp.qy.setFromAxisAngle(UP, turn);
       joints.spine.quaternion.premultiply(tmp.qy); joints.neck.quaternion.premultiply(tmp.q1.copy(tmp.qy).invert());
       root.updateMatrixWorld(true);
-      // The gun: its grip in the right hand, pointing where they look.
-      joints.wrR.getWorldPosition(tmp.d);
+      // The gun: held off the right shoulder where it is now (so it comes down with a crouch), pointing where they look.
+      // Offsets: in from the shoulder, down, forward; lowered and tucked at a sprint.
+      const lx = cosY, lz = -sinY;                        // the character's left
+      const low = Math.min(1, Math.max(0, (speed - 5.8) / 1.2)), inward = pistol ? .14 : .08;
+      const down_ = (pistol ? -.1 : -.17) - low * .14, ahead = (pistol ? .4 : .24) - low * .05;
+      const fwdY = down_ * Math.cos(pitch) + ahead * Math.sin(pitch), fwdZ = ahead * Math.cos(pitch) - down_ * Math.sin(pitch);
+      joints.upR.getWorldPosition(tmp.d);
+      tmp.d.x += lx * inward + sinY * fwdZ; tmp.d.y += fwdY; tmp.d.z += lz * inward + cosY * fwdZ;
       wrap.position.copy(root.worldToLocal(tmp.e.copy(tmp.d)));
+      tmp.end.set(-lx * .7 - sinY * .2, -1, -lz * .7 - cosY * .2);
+      reach(joints.upR, joints.loR, joints.wrR, tmp.d, tmp.c.copy(tmp.end));
+      joints.wrR.getWorldPosition(tmp.d); wrap.position.copy(root.worldToLocal(tmp.e.copy(tmp.d)));   // where the hand really got to
       wrap.lookAt(tmp.aim); wrap.rotateY(Math.PI);
       if (st.reload > .01) { wrap.rotateX(-.55 * st.reload); wrap.rotateZ(.5 * st.reload); }
       if (strike > 0) { wrap.rotateY(strike * 1.2); wrap.translateZ(-.16 * strike); }
       wrap.translateZ(st.kick * .05); wrap.rotateX(st.kick * .07);
       wrap.visible = true; wrap.updateMatrixWorld(true);
+      // The right hand round the grip: fingers along the barrel, thumb side up.
+      wrap.getWorldQuaternion(tmp.qy);
+      if (joints.bindR) setHand(joints.wrR, joints.bindR, tmp.from.set(0, -.12, -1).applyQuaternion(tmp.qy), tmp.to.set(0, 1, 0).applyQuaternion(tmp.qy));
       // The left hand: on the fore end (as far out as the arm reaches), at the magazine to reload, up and over to throw.
       const shoulder = joints.upL.getWorldPosition(tmp.a);
       let out = pistol ? .06 : Math.min(.36, wrap.userData.length * .5);
       const down = pistol ? -.035 : -.01;
       for (let i = 0; i < 5; i++) { tmp.f.set(-.045, down, -out); wrap.localToWorld(tmp.f); if (pistol || tmp.f.distanceTo(shoulder) < reachL * .97) break; out = out * .78; }
       if (st.reload > .01) { wrap.localToWorld(tmp.e.set(-.03, -.13, -.12)); tmp.f.lerp(tmp.e, st.reload); }
-      const lx = cosY, lz = -sinY;                        // the character's left
       if (throwing > 0) {
         const k = 1 - throwing, high = Math.sin(Math.min(1, k * 1.6) * Math.PI);
         tmp.e.set(shoulder.x + sinY * (k * .7 - .25) + lx * .1, shoulder.y + high * .42 - .05, shoulder.z + cosY * (k * .7 - .25) + lz * .1);
@@ -348,6 +378,8 @@ export function install(ctx) {
       }
       tmp.end.set(lx * .7 - sinY * .2, -1, lz * .7 - cosY * .2);
       reach(joints.upL, joints.loL, joints.wrL, tmp.f, tmp.c.copy(tmp.end));
+      // The left hand cradles from below (at the grip for a pistol), index towards the muzzle.
+      if (joints.bindL && throwing < .1) { wrap.getWorldQuaternion(tmp.qy); setHand(joints.wrL, joints.bindL, tmp.from.set(1, .25, -.55).applyQuaternion(tmp.qy), tmp.to.set(0, .35, -1).applyQuaternion(tmp.qy)); }
     }
 
     const muzzleAt = new T.Vector3();
