@@ -58,8 +58,8 @@ const THROW = G([0, 0, 0], [0, .5, -.87], [.9, .1, .3], [45, 55, 65, 75], [25, 3
 // Muzzle, sight line, ejection port and how each gun is held in view. sight: the height the sights line up on.
 const VIEW = {
   warden: { muzzle: [0, .068, -.19], sight: .1, sightZ: -.06, eject: [.016, .074, -.03], hip: [.115, -.145, -.35], aim: .36, shell: 0, kick: [.045, .11] },
-  stinger: { muzzle: [0, .133, -.545], sight: .19, sightZ: -.05, eject: [.028, .135, -.04], hip: [.14, -.205, -.33], aim: .24, shell: 0, kick: [.016, .025] },
-  lancer: { muzzle: [0, .093, -.64], sight: .188, sightZ: -.06, eject: [.03, .085, -.11], hip: [.13, -.18, -.3], aim: .24, shell: 1, kick: [.026, .05] },
+  stinger: { muzzle: [0, .133, -.545], sight: .19, sightZ: -.05, eject: [.028, .135, -.04], hip: [.11, -.205, -.39], aim: .24, shell: 0, kick: [.016, .025] },
+  lancer: { muzzle: [0, .093, -.64], sight: .188, sightZ: -.06, eject: [.03, .085, -.11], hip: [.1, -.182, -.36], aim: .24, shell: 1, kick: [.026, .05] },
   breach: { muzzle: [0, .1, -.665], sight: .142, sightZ: -.05, eject: [.022, .1, .0], hip: [.135, -.18, -.31], aim: .2, shell: 2, kick: [.11, .2] },
   halflight: { muzzle: [0, .125, -.94], sight: .19, sightZ: 0, eject: [.026, .12, .02], hip: [.15, -.225, -.43], aim: .2, shell: 1, kick: [.12, .17] },
   flag: { muzzle: [0, 0, 0], sight: 0, sightZ: 0, eject: [0, 0, 0], hip: [.2, -.25, -.62], aim: 0, shell: 0, kick: [0, 0] },
@@ -177,9 +177,9 @@ export function install(ctx) {
       b(body, 'cyl', [.016, .02, .05, 12], [0, y, .065], 'dark'); b(body, 'cyl', [.02, .02, .008, 12], [0, y, .093], 'mid'); b(body, 'cyl', [.015, .015, .002, 12], [0, y, .098], 'black');
       b(body, 'box', [.016, .016, .024], [0, y + .019, -.05], 'mid'); b(body, 'box', [.016, .016, .02], [.02, y, -.05], 'mid');
       for (const z of [-.12, .02]) b(body, 'box', [.018, .044, .018], [0, .156, z], 'mid');
-      b(body, 'box', [.032, .016, .08], [0, .1, .17], 'mid', [-.1, 0, 0]); b(body, 'box', [.034, .004, .08], [0, .109, .17], 'pale', [-.1, 0, 0]);
+      b(body, 'box', [.022, .008, .055], [0, .094, .15], 'dark', [-.1, 0, 0]);
       strip(.0158, y, -.06, .09, .0035); tab(.027, .07, .12, .05);
-      b(mag, 'box', [.028, .07, .07], [0, .012, -.075], 'mid'); b(mag, 'box', [.034, .012, .078], [0, -.028, -.075], 'pale');
+      b(mag, 'box', [.028, .07, .07], [0, .012, -.075], 'mid'); b(mag, 'box', [.032, .01, .074], [0, -.027, -.075], 'dark');
       b(mov, 'cyl', [.006, .006, .036, 8], [.018, .134, .03], 'mid', [0, PI / 2, -.4]); b(mov, 'ball', [.0095], [.036, .126, .03], 'pale');
     }
     return { body, mov, mag };
@@ -323,23 +323,36 @@ export function install(ctx) {
 
   // ---------------- arms: the Rocketbox arms (MIT) in black gloves and charcoal sleeves, solved by two-bone IK
   let arms = null;
-  const cuffs = [];
-  function dress(material) {
+  function dress(material, team) {
     material.roughness = .85; material.metalness = 0; material.normalScale?.setScalar(.7); material.envMap = env; material.envMapIntensity = .35;
+    const band = { value: new T.Color(teamHex(team)) }, seam = { value: new T.Color(TONE.pale) };
     material.onBeforeCompile = sh => {
-      sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+      sh.uniforms.blBand = band; sh.uniforms.blSeam = seam;
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float cuffAt;varying float vCuff;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvCuff=cuffAt;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vCuff;uniform vec3 blBand,blSeam;').replace('#include <map_fragment>', `#include <map_fragment>
         {float l=dot(diffuseColor.rgb,vec3(.2126,.7152,.0722));l*=1.-.55*smoothstep(.12,.3,diffuseColor.r-diffuseColor.b);float glove=smoothstep(.69,.71,vMapUv.y);
          vec3 cloth=mix(vec3(.020,.023,.030),vec3(.075,.082,.098),clamp(l*2.6,0.,1.)),leather=mix(vec3(.009,.009,.011),vec3(.060,.058,.056),clamp(l*3.2,0.,1.));
-         diffuseColor.rgb=mix(cloth,leather,glove);}`);
+         diffuseColor.rgb=mix(cloth,leather,glove);
+         if(vCuff>-.07&&vCuff<-.03)diffuseColor.rgb=(vCuff>-.037?blSeam:blBand)*(.55+.45*clamp(l*3.+.4,0.,1.));}`);
     };
     material.customProgramCacheKey = () => 'bl-arms'; material.needsUpdate = true;
   }
   const mA = new T.Matrix4(), qT = new T.Quaternion(), qP = new T.Quaternion(), bx = V(), by = V(), bz = V(), zAxis = V(0, 0, 1), qCurl = new T.Quaternion();
   function basisQ(x, y, out) { bx.copy(x).normalize(); bz.crossVectors(bx, y).normalize(); by.crossVectors(bz, bx); mA.makeBasis(bx, by, bz); return out.setFromRotationMatrix(mA); }
   function setWorldQ(bone, q) { bone.parent.getWorldQuaternion(qP).invert(); bone.quaternion.copy(qP.multiply(q)); bone.updateMatrixWorld(true); }
+  // How far along its forearm each vertex sits from the wrist (metres, negative toward the elbow), in the bind pose.
+  function markCuffs(mesh, sides) {
+    const n = mesh.geometry.attributes.position.count, out = new Float32Array(n).fill(9), p = V(), rel = V();
+    const arm = ['R', 'L'].map(s => { const w = sides[s].wrist.getWorldPosition(V()), e = sides[s].lower.getWorldPosition(V()), len = w.distanceTo(e); return { w, len, dir: w.clone().sub(e).normalize() }; });
+    for (let i = 0; i < n; i++) {
+      mesh.getVertexPosition(i, p).applyMatrix4(mesh.matrixWorld);
+      for (const a of arm) { rel.subVectors(p, a.w); const along = rel.dot(a.dir); if (along > -a.len && along < .04 && rel.addScaledVector(a.dir, -along).length() < .09) out[i] = along; }
+    }
+    mesh.geometry.setAttribute('cuffAt', new T.BufferAttribute(out, 1));
+  }
   function setupArms(gltf) {
     const group = new T.Group(), scene = gltf.scene; let skinned = null;
-    scene.traverse(o => { o.frustumCulled = false; if (o.isSkinnedMesh) skinned = o; if (o.isMesh) for (const m of [].concat(o.material)) dress(m); });
+    scene.traverse(o => { o.frustumCulled = false; if (o.isSkinnedMesh) skinned = o; if (o.isMesh) for (const m of [].concat(o.material)) dress(m, 0); });
     scene.rotation.y = PI; scene.position.set(0, -.25, .11); group.add(scene); group.updateMatrixWorld(true);
     const bone = n => skinned.skeleton.bones.find(b => b.name === T.PropertyBinding.sanitizeNodeName(n));
     const sides = {};
@@ -358,13 +371,11 @@ export function install(ctx) {
         lowerInv: basisQ(lDir, bend, new T.Quaternion()).invert().multiply(lower.getWorldQuaternion(new T.Quaternion())),
         wristInv: basisQ(fDir, tDir, new T.Quaternion()).invert().multiply(wq), elbow: V(), hand: V() };
     }
-    // The owner's colour: a cuff above each glove with a pale seam.
-    const band = U.mergeGeometries([tint(new T.CylinderGeometry(.037, .041, .042, 14, 1, true).toNonIndexed(), 'team', 0), tint(new T.CylinderGeometry(.0385, .0385, .006, 14, 1, true).translate(0, .024, 0).toNonIndexed(), 'pale')].map(g => { g.deleteAttribute('uv'); return g; }));
-    for (let i = 0; i < 2; i++) { const c = new T.Mesh(band, heldPaint); group.add(c); cuffs.push(c); }
+    markCuffs(skinned, sides);
     rig.add(group); arms = { group, sides };
   }
-  const shoulder = V(), u = V(), pp = V(), elbow = V(), reach = V(), ud = V(), ld = V(), n = V(), ft = V(), tt = V(), up = V(0, 1, 0);
-  function solve(side, hand, cuff) {
+  const shoulder = V(), u = V(), pp = V(), elbow = V(), reach = V(), ud = V(), ld = V(), n = V(), ft = V(), tt = V();
+  function solve(side, hand) {
     side.upper.position.copy(side.rest); side.upper.updateMatrixWorld(true); side.upper.getWorldPosition(shoulder);
     ft.copy(hand.f).normalize(); tt.copy(hand.t); tt.addScaledVector(ft, -tt.dot(ft)).normalize();
     const a = side.a, b = side.b; u.subVectors(hand.p, shoulder); let d = u.length(); u.normalize();
@@ -385,7 +396,6 @@ export function install(ctx) {
       for (let j = 0; j < chain.length; j++) chain[j].quaternion.copy(chain[j].userData.rest).multiply(qCurl.setFromAxisAngle(zAxis, (Array.isArray(c) ? c[j] : c) * PI / 180));
     }
     for (let j = 0; j < side.thumb.length; j++) side.thumb[j].quaternion.copy(side.thumb[j].userData.rest).multiply(qCurl.setFromAxisAngle(zAxis, (hand.thumbCurl[j] || 0) * PI / 180));
-    cuff.position.copy(reach).addScaledVector(ld, -.052); cuff.quaternion.setFromUnitVectors(up, ld);
   }
   // Hand targets in view space. put() takes a grip from weapon space; mix() leans the hand part of the way to another.
   const R = { p: V(), f: V(), t: V(), curl: HOLD.warden.right.curl, thumbCurl: HOLD.warden.right.thumbCurl }, Lh = { p: V(), f: V(), t: V(), curl: HOLD.warden.left.curl, thumbCurl: HOLD.warden.left.thumbCurl };
@@ -601,7 +611,7 @@ export function install(ctx) {
     }
     if (arms) {
       arms.group.updateMatrixWorld(true);
-      solve(arms.sides.R, R, cuffs[0]); solve(arms.sides.L, Lh, cuffs[1]);
+      solve(arms.sides.R, R); solve(arms.sides.L, Lh);
     }
     if (shell) { shellInHand.visible = true; shellInHand.position.copy(Lh.p).add(off.set(.052, .045, -.065)); shellInHand.quaternion.copy(gun.root.quaternion); }
 
