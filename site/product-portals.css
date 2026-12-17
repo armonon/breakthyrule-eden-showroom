@@ -88,3 +88,14 @@ body[data-page="home"] #product-portals #portal-motion-toggle{font-size:0!import
 .product-portal-single .portal-pitch h2{color:var(--ink,#302418)}
 .product-portal-single .portal-pitch .solid{display:inline-block;margin-top:8px}
 @media(max-width:640px){.product-portal-single{padding-inline:18px}.product-portal-single .portal-grid{grid-template-columns:1fr;gap:6px}.product-portal-single .portal-card{max-width:300px;margin:0 auto}}
+
+/* Refresh: a still of each 3D icon (site/portals/*.webp, captured from this same renderer) shows at once and the
+   live icon fades in over it; a short line under each name says what is inside. */
+#product-portals .portal-still{left:0;top:0;width:100%;height:100%;object-fit:cover;filter:drop-shadow(0 10px 12px #0007)}
+#product-portals .portal-visual canvas{filter:drop-shadow(0 10px 12px #0007)}
+#product-portals .portal-label{align-items:center;text-align:center;padding-inline:10px;min-height:0;padding-block:6px 18px}
+#product-portals .portal-sub{display:block;margin-top:6px;color:#cdbb8f;font:italic 14px/1.35 Georgia,serif;letter-spacing:.01em;opacity:.85;transition:opacity .2s,color .2s}
+#product-portals .portal-card:is(:hover,:focus-visible) .portal-sub{opacity:1;color:#f5dc9d}
+#product-portals .portal-visual::before{inset:4% 10%;opacity:.4;transition:opacity .3s}
+#product-portals .portal-card:is(:hover,:focus-visible) .portal-visual::before{opacity:.62}
+@media(max-width:600px){#product-portals .portal-sub{display:none}}

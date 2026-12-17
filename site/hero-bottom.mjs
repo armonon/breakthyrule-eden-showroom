@@ -67,13 +67,16 @@ async function mount(){
   let cells='';for(let i=0;i<64;i++)if(grainOrder[i]>=level*2)cells+=`<rect x="${(i%8)*2}" y="${Math.floor(i/8)*2}" width="2" height="2"/>`;
   const mask=`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="white">${cells}</svg>`)}")`;masks.set(level,mask);return mask;
  }
+ // The dissolve belongs to a hero at the top of the page, read on the way down. Lower down (the Products page
+ // ends with it) it stays whole.
  function updateScroll(){
   if(document.body.classList.contains('btr-cover-open'))return;
   const rect=hero.getBoundingClientRect(),header=parseFloat(hero.style.getPropertyValue('--btr-hero-header'))||0;
-  scrollDissolve=clamp((header-rect.top)/Math.max(1,scene.clientHeight*.82));hero.dataset.scrollDissolve=scrollDissolve.toFixed(3);
+  const lead=rect.top+scrollY<innerHeight;
+  scrollDissolve=lead?clamp((header-rect.top)/Math.max(1,scene.clientHeight*.82)):0;hero.dataset.scrollDissolve=scrollDissolve.toFixed(3);
   const inkHeight=parseFloat(hero.style.getPropertyValue('--btr-ink-height'))||title.clientHeight;
   const inkTop=rect.top+scene.clientHeight-inkHeight*.02-(parseFloat(hero.style.getPropertyValue('--btr-wordmark-lift'))||0);
-  const inkDissolve=clamp((header-inkTop)/Math.max(1,inkHeight*1.5));
+  const inkDissolve=lead?clamp((header-inkTop)/Math.max(1,inkHeight*1.5)):0;
   hero.style.setProperty('--btr-scroll-ink',String(1-inkDissolve*.45));hero.style.setProperty('--btr-scroll-photo',String(1-scrollDissolve));
   canvas.style.opacity=media.matches?String(1-scrollDissolve):'1';
   const level=media.matches?0:Math.round(inkDissolve*32);

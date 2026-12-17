@@ -320,7 +320,7 @@ const coverNav=el('nav',{className:'btr-cover-nav'},[
   let seen=false;try{seen=sessionStorage.getItem('btr-cover-seen')==='1';sessionStorage.setItem('btr-cover-seen','1');}catch{}
   const landing=window.btrLanding;
   if(params.has('about')){cover.hidden=true;openAbout();}
-  else if(params.has('cover')||(sitePage==='home'&&!params.has('nocover')&&(landing?landing.splash:!window.btrArrival&&!seen)))openCover();else cover.hidden=true;
+  else if(params.has('cover')||(sitePage==='home'&&!params.has('nocover')&&(landing?landing.splash&&!window.btrSplash:!window.btrArrival&&!seen)))openCover();else cover.hidden=true;
   if(landing?.then&&sitePage==='home'&&!cover.hidden)offerContinue(landing.then);
  }else{
   decorateHeader();

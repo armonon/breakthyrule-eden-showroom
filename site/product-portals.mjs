@@ -238,7 +238,7 @@ export function setupProductPortals(section = document.getElementById('product-p
       if (card.canvas.width !== width || card.canvas.height !== height) { card.canvas.width = width; card.canvas.height = height; }
       if (renderWidth !== width || renderHeight !== height) { renderer.setSize(width, height, false); renderWidth = width; renderHeight = height; }
       camera.aspect = width / height;
-      camera.position.z = Math.max(4.5, 3.4 / camera.aspect); camera.updateProjectionMatrix();
+      camera.position.z = Math.max(3.9, 3.3 / camera.aspect); camera.updateProjectionMatrix();
       scene.add(card.model); renderer.render(scene, camera); scene.remove(card.model);
       card.ctx.clearRect(0, 0, width, height); card.ctx.drawImage(renderer.domElement, 0, 0);
       card.stage.classList.add('is-ready'); card.dirty = false;
