@@ -12,7 +12,7 @@
 // smoke lies on a line; ctx.sightBlocked is that, except for a viewer whose thermal scope is up. A bot that catches a
 // lens glint gets brain.B.glintAt / glintFrom.
 
-const GLOWS = 32, CLOUDS = 3, PUFFS = 30, GLINT_RANGE = 60, GLINT_COS = Math.cos(12 * Math.PI / 180);
+const GLOWS = 32, CLOUDS = 3, PUFFS = 30, SOLIDS = 10, GLINT_RANGE = 60, GLINT_COS = Math.cos(12 * Math.PI / 180);
 const PARK = -500;
 
 export function install(ctx) {
@@ -45,25 +45,38 @@ export function install(ctx) {
   const states = new Map();   // fighter -> { mats: [], diedAt }
   const meshCache = new WeakMap();
   function stateOf(f) { let s = states.get(f); if (!s) { s = { mats: [], diedAt: 0 }; states.set(f, s); } return s; }
-  function heatMaterial(gain, map) {
+  // A mesh may carry aHeat (one number a vertex, 0 to 1) to make some of its parts warmer than others.
+  function heatMaterial(gain, map, parts) {
     const m = new THREE.ShaderMaterial({
       uniforms: { ...shared, uHeat: { value: gain }, uMap: { value: map } },
-      defines: map ? { CUTOUT: '' } : {},
+      defines: { ...(map ? { CUTOUT: '' } : {}), ...(parts ? { PARTS: '' } : {}) },
+      side: THREE.DoubleSide,
       vertexShader: `
         #include <common>
         #include <morphtarget_pars_vertex>
         #include <skinning_pars_vertex>
-        varying float vZ; varying vec2 vCut;
+        #ifdef PARTS
+        attribute float aHeat;
+        #endif
+        varying float vZ, vPart; varying vec2 vCut; varying vec3 vN, vEye;
         void main() {
+          #include <beginnormal_vertex>
+          #include <morphnormal_vertex>
           #include <skinbase_vertex>
+          #include <skinnormal_vertex>
+          #include <defaultnormal_vertex>
           #include <begin_vertex>
           #include <morphtarget_vertex>
           #include <skinning_vertex>
           #include <project_vertex>
-          vZ = -mvPosition.z; vCut = uv;
+          vZ = -mvPosition.z; vCut = uv; vN = transformedNormal; vEye = -mvPosition.xyz;
+          vPart = 1.;
+          #ifdef PARTS
+          vPart = aHeat;
+          #endif
         }`,
       fragmentShader: `${OCCLUDE}
-        uniform float uHeat; varying vec2 vCut;
+        uniform float uHeat; varying float vPart; varying vec2 vCut; varying vec3 vN, vEye;
         #ifdef CUTOUT
         uniform sampler2D uMap;
         #endif
@@ -72,18 +85,20 @@ export function install(ctx) {
           if (texture2D(uMap, vCut).a < .4) discard;     // hair and lash cards keep their shape
           #endif
           if (behindWorld()) discard;
-          gl_FragColor = vec4(uHeat, 0., 0., 1.);
+          // Surfaces turned away read cooler, which gives a body its shape. Green carries the distance.
+          float facing = abs(dot(normalize(vN), normalize(vEye)));
+          gl_FragColor = vec4(uHeat * vPart * mix(.6, 1., facing), min(1., vZ / 48.), 0., 1.);
         }`,
     });
-    m.gain = gain; m.map = map; return m;
+    m.gain = gain; m.map = map; m.parts = parts; return m;
   }
   function heatFor(st, mesh, src, gain) {
     const cached = meshCache.get(mesh);
     if (cached && cached.st === st && cached.src === src && cached.gain === gain) return cached.out;
     const one = src => {
-      const map = (src.alphaTest > 0 || src.transparent) && src.map ? src.map : null, skin = !!mesh.isSkinnedMesh;
-      let m = st.mats.find(m => m.gain === gain && m.map === map && m.skin === skin);
-      if (!m) { m = heatMaterial(gain, map); m.skin = skin; m.side = src.side; st.mats.push(m); }
+      const map = (src.alphaTest > 0 || src.transparent) && src.map ? src.map : null, skin = !!mesh.isSkinnedMesh, parts = !!mesh.geometry.attributes.aHeat;
+      let m = st.mats.find(m => m.gain === gain && m.map === map && m.skin === skin && m.parts === parts);
+      if (!m) { m = heatMaterial(gain, map, parts); m.skin = skin; st.mats.push(m); }
       return m;
     };
     const out = Array.isArray(src) ? src.map(one) : one(src);
@@ -111,7 +126,7 @@ export function install(ctx) {
       const st = stateOf(f);
       dress(root, st, 1);
       // A body cools from white to warm over six seconds.
-      const level = f.alive ? 1 : 1 - .55 * Math.min(1, (now - st.diedAt) / 6);
+      const level = f.alive ? 1 : 1 - .45 * Math.min(1, (now - st.diedAt) / 6);
       for (let k = 0; k < st.mats.length; k++) st.mats[k].uniforms.uHeat.value = st.mats[k].gain * level;
       renderer.render(root, camera);
       for (let k = 0; k < swapped.length; k++) swapped[k].material = originals[k];
@@ -136,7 +151,7 @@ export function install(ctx) {
     vertexShader: `attribute vec3 iPos; attribute float iSize, iHeat; varying vec2 vUv; varying float vHeat, vZ;
       void main() { vec4 mv = viewMatrix * vec4(iPos, 1.); mv.xy += position.xy * iSize; vUv = position.xy; vHeat = iHeat; vZ = -mv.z - .15; gl_Position = projectionMatrix * mv; }`,
     fragmentShader: `${OCCLUDE} varying vec2 vUv; varying float vHeat;
-      void main() { float d = dot(vUv, vUv); if (d > 1. || behindWorld()) discard; gl_FragColor = vec4(vHeat * (1. - d * d), 0., 0., 1.); }`,
+      void main() { float d = dot(vUv, vUv); if (d > 1. || behindWorld()) discard; gl_FragColor = vec4(vHeat * (1. - d * d), 0., 0., 0.); }`,
   }));
   glowMesh.frustumCulled = false; glowScene.add(glowMesh);
   const flares = Array.from({ length: 16 }, () => ({ x: 0, y: 0, z: 0, size: 0, heat: 0, life: 0, max: 1 }));
@@ -194,8 +209,19 @@ export function install(ctx) {
           vec2 o = max(4., uLens * .024) / uRes; float n = 0.;
           n += texture2D(tHeat, vUv + vec2(o.x, 0.)).r + texture2D(tHeat, vUv - vec2(o.x, 0.)).r + texture2D(tHeat, vUv + vec2(0., o.y)).r + texture2D(tHeat, vUv - vec2(0., o.y)).r;
           n += texture2D(tHeat, vUv + o * .7).r + texture2D(tHeat, vUv - o * .7).r + texture2D(tHeat, vUv + vec2(o.x, -o.y) * .7).r + texture2D(tHeat, vUv - vec2(o.x, -o.y) * .7).r;
-          float t = h * mix(.66, 1., smoothstep(.5, 1., n / (8. * h)));
-          c = mix(c, mix(iron(t), vec3(.3 + .72 * t), uWhite), smoothstep(.02, .14, h));
+          float t = h * mix(.86, 1., smoothstep(.5, 1., n / (8. * h)));
+          vec3 body = mix(iron(t), vec3(.06 + .94 * t * t * (1.6 - .6 * t)), uWhite);
+          // A dark line round whatever stands in front, so two bodies (or an arm over a chest) stay apart.
+          vec4 me = texture2D(tHeat, vUv);
+          if (me.a > .5) {
+            float far = me.g / me.a - .3 / 48., front = 0.; vec2 s = max(2., uLens * .007) / uRes;
+            vec4 q = texture2D(tHeat, vUv + vec2(s.x, 0.)); if (q.a > .9 && q.g < far) front += 1.;
+            q = texture2D(tHeat, vUv - vec2(s.x, 0.)); if (q.a > .9 && q.g < far) front += 1.;
+            q = texture2D(tHeat, vUv + vec2(0., s.y)); if (q.a > .9 && q.g < far) front += 1.;
+            q = texture2D(tHeat, vUv - vec2(0., s.y)); if (q.a > .9 && q.g < far) front += 1.;
+            body *= 1. - .75 * min(1., front * .7);
+          }
+          c = mix(c, body, smoothstep(.02, .14, h));
         }
         c += (hash(gl_FragCoord.xy + floor(uTime * 24.) * 7.13) - .5) * .07;
         c *= 1. - .55 * smoothstep(uLens * .78, uLens, r);
@@ -213,15 +239,24 @@ export function install(ctx) {
     rt.scissorTest = side > 0;
     if (side > 0) rt.scissor.set((rt.width - side * scale) >> 1, (rt.height - side * scale) >> 1, Math.ceil(side * scale), Math.ceil(side * scale));
   }
+  // Shield shells are light, and the brightened world picture would turn them into a halo round every body.
+  const shells = [];
+  function hideShells(o) {
+    if (!o.visible) return;
+    if (o.isMesh && !Array.isArray(o.material) && o.material.blending === THREE.AdditiveBlending) { o.visible = false; shells.push(o); return; }
+    const c = o.children; for (let i = 0; i < c.length; i++) hideShells(c[i]);
+  }
   function drawThermal(everyone = false) {
     ensureSize();
     const side = !everyone && comp.uniforms.uAround.value === 0 ? Math.min(worldRT.width, Math.ceil(comp.uniforms.uLens.value * 2) + 48) : 0;
     cropTo(worldRT, side, 1); cropTo(heatRT, side, heatRT.width / worldRT.width);
     smokeMat.uniforms.uThermal.value = 1;
+    if (!everyone) for (let i = 0; i < game.fighters.length; i++) hideShells(game.fighters[i].fig.root);
     renderer.setRenderTarget(worldRT); renderer.clear(); renderer.render(scene, camera);
+    for (let i = 0; i < shells.length; i++) shells[i].visible = true; shells.length = 0;
     smokeMat.uniforms.uThermal.value = 0;
     renderer.getClearColor(clearWas); const alpha = renderer.getClearAlpha();
-    renderer.setRenderTarget(heatRT); renderer.setClearColor(0x000000, 1); renderer.clear(); renderer.setClearColor(clearWas, alpha);
+    renderer.setRenderTarget(heatRT); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.setClearColor(clearWas, alpha);
     drawFighters(everyone);
     fillGlows(); if (glowN) renderer.render(glowScene, camera);
     renderer.setRenderTarget(null); renderer.render(compScene, compCam);
@@ -348,21 +383,50 @@ export function install(ctx) {
     }
     return new THREE.CanvasTexture(c);
   })();
-  const smoke = instanced(CLOUDS * PUFFS, [['iPos', 3], ['iSize', 1], ['iLook', 3]]);   // look: alpha, shade, spin
+  const smoke = instanced(CLOUDS * PUFFS, [['iPos', 3], ['iSize', 1], ['iLook', 4]]);   // look: alpha, shade, spin, first solid
+  // The solid boxes round each cloud. A puff fades out as it nears one (or the ground), so no hard edge shows where its
+  // flat card would cut into a floor, wall or roof. No depth texture needed, so the ordinary view and the replay get it.
+  const lows = Array.from({ length: CLOUDS * SOLIDS }, () => new THREE.Vector3(0, -999, 0)), highs = lows.map(v => v.clone()), near = [];
+  function solidsFor(c, i) {
+    const reach = c.r * 1.4, boxes = ctx.L.boxes; near.length = 0;
+    c.ceiling = Infinity;
+    for (let k = 0; k < boxes.length; k++) {
+      const b = boxes[k]; if (b.kind === 'barrier') continue;
+      const dx = Math.max(b.minX - c.x, 0, c.x - b.maxX), dz = Math.max(b.minZ - c.z, 0, c.z - b.maxZ), d = Math.hypot(dx, dz), low = b.minY || 0;
+      if (d > reach || low > c.y + reach) continue;
+      const over = d === 0 && low > c.y + .5;
+      if (over) c.ceiling = Math.min(c.ceiling, low);
+      near.push({ b, d: over ? -1 : d, over });
+    }
+    near.sort((a, b) => a.d - b.d);
+    for (let k = 0; k < SOLIDS; k++) {
+      const s = near[k], at = i * SOLIDS + k;
+      if (!s) { lows[at].set(0, -999, 0); highs[at].set(0, -999, 0); continue; }
+      // A roof over the cloud holds it down: nothing is drawn above it either.
+      lows[at].set(s.b.minX, s.b.minY || 0, s.b.minZ); highs[at].set(s.b.maxX, s.over ? 99 : s.b.maxY, s.b.maxZ);
+    }
+  }
   const smokeMat = new THREE.ShaderMaterial({
-    uniforms: { uMap: { value: puffTex }, uThermal: { value: 0 } }, transparent: true, depthWrite: false,
-    vertexShader: `attribute vec3 iPos, iLook; attribute float iSize; varying vec2 vUv; varying vec2 vLook; varying float vY;
+    uniforms: { uMap: { value: puffTex }, uThermal: { value: 0 }, uLow: { value: lows }, uHigh: { value: highs } }, transparent: true, depthWrite: false,
+    defines: { SOLIDS, TOTAL: CLOUDS * SOLIDS },
+    vertexShader: `attribute vec3 iPos; attribute vec4 iLook; attribute float iSize; varying vec2 vUv; varying vec2 vLook; varying vec3 vAt; flat varying int vFirst;
       void main() {
         vec4 mv = viewMatrix * vec4(iPos, 1.);
         // Puffs right at the eye shrink to nothing: standing inside costs no more than standing outside.
         float s = iSize * smoothstep(.6, 2.4, -mv.z);
         float c = cos(iLook.z), n = sin(iLook.z); vec2 p = mat2(c, n, -n, c) * position.xy;
-        mv.xy += p * s; vUv = position.xy * .5 + .5; vLook = iLook.xy; vY = iPos.y + position.y * s;
+        mv.xy += p * s; vUv = position.xy * .5 + .5; vLook = iLook.xy; vFirst = int(iLook.w + .5);
+        // Where this corner is in the world (the view matrix only turns and moves).
+        vAt = iPos + vec3(p.x * s, p.y * s, 0.) * mat3(viewMatrix);
         gl_Position = projectionMatrix * mv;
       }`,
-    fragmentShader: `uniform sampler2D uMap; uniform float uThermal; varying vec2 vUv; varying vec2 vLook; varying float vY;
+    fragmentShader: `uniform sampler2D uMap; uniform float uThermal; uniform vec3 uLow[TOTAL], uHigh[TOTAL]; varying vec2 vUv; varying vec2 vLook; varying vec3 vAt; flat varying int vFirst;
       void main() {
-        float a = min(1., texture2D(uMap, vUv).a * 1.5) * vLook.x * smoothstep(-.1, 1.15, vY);
+        float a = min(1., texture2D(uMap, vUv).a * 1.5) * vLook.x * smoothstep(0., 1., vAt.y);
+        if (a < .004) discard;
+        float gap = 9.;
+        for (int k = 0; k < SOLIDS; k++) { vec3 d = max(uLow[vFirst + k] - vAt, vAt - uHigh[vFirst + k]); gap = min(gap, length(max(d, 0.)) + min(max(d.x, max(d.y, d.z)), 0.)); }
+        a *= smoothstep(0., .75, gap);
         vec3 c = vec3(.33, .34, .35) * vLook.y;
         if (uThermal > .5) { a *= .13; c = vec3(.5); }
         gl_FragColor = vec4(c, a);
@@ -378,6 +442,7 @@ export function install(ctx) {
     const S = ctx.rules().smoke;
     let c = clouds.find(c => !c.on) || clouds.reduce((a, b) => b.age > a.age ? b : a);
     Object.assign(c, { on: true, x, y: Math.max(0, y - .1), z, age: 0, life: S.life, r: S.radius, grow: S.grow });
+    solidsFor(c, clouds.indexOf(c));
     const me = game.me, d = Math.hypot(me.x - x, me.z - z);
     ctx.crackle(.3 / (1 + d * .12), 2600, 1.8); ctx.snd('whoosh-punch', x, y + .5, z, .9, .45);
   }
@@ -408,8 +473,8 @@ export function install(ctx) {
       const g = spread(c), r = c.r * g, fade = thinning(c), turn = i * 2.1 + c.age * .06, co = Math.cos(turn), si = Math.sin(turn);
       for (let k = 0; k < PUFFS; k++) {
         const p = puffs[k], o = n++ * smoke.stride;
-        a[o] = c.x + (p[0] * co - p[2] * si) * r; a[o + 1] = c.y + 1.15 + p[1] * r * .72 + (1 - fade) * .6; a[o + 2] = c.z + (p[0] * si + p[2] * co) * r;
-        a[o + 3] = p[3] * c.r * (.35 + .65 * g) * (1.25 - .25 * fade); a[o + 4] = .92 * fade * Math.min(1, c.age * 8); a[o + 5] = p[4]; a[o + 6] = p[5] + c.age * (k & 1 ? .12 : -.1);
+        a[o] = c.x + (p[0] * co - p[2] * si) * r; a[o + 1] = Math.min(c.ceiling - .6, c.y + 1.15 + p[1] * r * .72 + (1 - fade) * .6); a[o + 2] = c.z + (p[0] * si + p[2] * co) * r;
+        a[o + 3] = p[3] * c.r * (.35 + .65 * g) * (1.25 - .25 * fade); a[o + 4] = .92 * fade * Math.min(1, c.age * 8); a[o + 5] = p[4]; a[o + 6] = p[5] + c.age * (k & 1 ? .12 : -.1); a[o + 7] = i * SOLIDS;
       }
     }
     if (n || smoke.g.instanceCount) { smoke.g.instanceCount = n; smoke.buf.needsUpdate = true; }
@@ -462,9 +527,10 @@ export function install(ctx) {
     const weights = new Float32Array(n * 4); for (let i = 0; i < n; i++) weights[i * 4] = 1;
     geo.setAttribute('skinWeight', new THREE.BufferAttribute(weights, 4));
     const dummy = new THREE.Group(), st = { mats: [] };
-    for (const src of [new THREE.MeshStandardMaterial(), new THREE.MeshStandardMaterial({ map: puffTex, alphaTest: .5 })]) {
-      const skin = new THREE.SkinnedMesh(geo, src); skin.add(bone); skin.bind(new THREE.Skeleton([bone])); skin.frustumCulled = false; dummy.add(skin);
-      const flat = new THREE.Mesh(geo, src); flat.frustumCulled = false; dummy.add(flat);
+    const marked = geo.clone(); marked.setAttribute('aHeat', new THREE.BufferAttribute(new Float32Array(n).fill(1), 1));
+    for (const src of [new THREE.MeshStandardMaterial(), new THREE.MeshStandardMaterial({ map: puffTex, alphaTest: .5 })]) for (const g of [geo, marked]) {
+      const skin = new THREE.SkinnedMesh(g, src); skin.add(bone); skin.bind(new THREE.Skeleton([bone])); skin.frustumCulled = false; dummy.add(skin);
+      const flat = new THREE.Mesh(g, src); flat.frustumCulled = false; dummy.add(flat);
     }
     const culled = []; scene.traverse(o => { if (o.frustumCulled) { o.frustumCulled = false; culled.push(o); } });
     smoke.g.instanceCount = CLOUDS * PUFFS; for (const s of glints) s.visible = true; flare(0, PARK, 0, .1, 1, .1); flares[(flareAt - 1) % flares.length].life = .1;
