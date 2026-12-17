@@ -58,13 +58,17 @@ export function layout() {
   return { boxes, barriers, spawns, landings, pickups };
 }
 
+// Kinds that can be stood on: cover, the steps of a stair and a raised deck. 'post' and 'roof' cannot.
+export const walkable = b => b.kind === 'cover' || b.kind === 'step' || b.kind === 'deck';
+
 // The shared movement wants walls as [cx, cz, w, d, top] and walkable tops as surfaces.
 export function movementWorld(boxes) {
   const walls = [], surfaces = [];
   for (const b of boxes) {
-    const w = [(b.minX + b.maxX) / 2, (b.minZ + b.maxZ) / 2, b.maxX - b.minX, b.maxZ - b.minZ, b.kind === 'cover' ? b.maxY : 60];
+    const w = [(b.minX + b.maxX) / 2, (b.minZ + b.maxZ) / 2, b.maxX - b.minX, b.maxZ - b.minZ, walkable(b) || b.kind === 'post' ? b.maxY : 60];
+    if (b.minY > 0) w.push(b.minY);   // a bottom: you pass underneath
     walls.push(w); b.wall = w;
-    if (b.kind === 'cover') { const s = { minX: b.minX, maxX: b.maxX, minZ: b.minZ, maxZ: b.maxZ, top: b.maxY, bottom: 0 }; surfaces.push(s); b.surface = s; }
+    if (walkable(b)) { const s = { minX: b.minX, maxX: b.maxX, minZ: b.minZ, maxZ: b.maxZ, top: b.maxY, bottom: b.minY }; surfaces.push(s); b.surface = s; }
   }
   return { walls, surfaces };
 }
@@ -97,7 +101,7 @@ export function rayBoxes(boxes, ox, oy, oz, dx, dy, dz, max = 200) {
 
 export function floorAt(boxes, x, z, below = 99) {
   let top = 0;
-  for (const b of boxes) if (b.kind === 'cover' && x > b.minX && x < b.maxX && z > b.minZ && z < b.maxZ && b.maxY <= below + .05) top = Math.max(top, b.maxY);
+  for (const b of boxes) if (walkable(b) && x > b.minX && x < b.maxX && z > b.minZ && z < b.maxZ && b.maxY <= below + .05) top = Math.max(top, b.maxY);
   return top;
 }
 
@@ -108,7 +112,7 @@ export function navGrid(boxes, R = .5) {
   const cx = i => BOUNDS.minX + (i + .5) * S, cz = j => BOUNDS.minZ + (j + .5) * S;
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
     const x = cx(i), z = cz(j);
-    for (const b of boxes) { if (b.kind === 'barrier' || b.maxY < .4) continue; if (x > b.minX - R && x < b.maxX + R && z > b.minZ - R && z < b.maxZ + R) { blocked[j * nx + i] = 1; break; } }
+    for (const b of boxes) { if (b.kind === 'barrier' || b.maxY < .4 || b.minY > 1.9) continue; if (x > b.minX - R && x < b.maxX + R && z > b.minZ - R && z < b.maxZ + R) { blocked[j * nx + i] = 1; break; } }
   }
   const cell = (x, z) => [Math.max(0, Math.min(nx - 1, Math.floor((x - BOUNDS.minX) / S))), Math.max(0, Math.min(nz - 1, Math.floor((z - BOUNDS.minZ) / S)))];
   const free = (i, j) => i >= 0 && j >= 0 && i < nx && j < nz && !blocked[j * nx + i];
@@ -182,12 +186,12 @@ export function buildArena(scene, L) {
     // UVs in metres so the concrete texture keeps its scale on every block.
     const uv = g.attributes.uv, pos = g.attributes.position, nrm = g.attributes.normal;
     for (let i = 0; i < uv.count; i++) { const nx = Math.abs(nrm.getX(i)), ny = Math.abs(nrm.getY(i)); const px = pos.getX(i), py = pos.getY(i), pz = pos.getZ(i); uv.setXY(i, ny > .5 ? px / 2 : nx > .5 ? pz / 2 : px / 2, ny > .5 ? pz / 2 : py / 2); }
-    const cx0 = (b.minX + b.maxX) / 2, cz0 = (b.minZ + b.maxZ) / 2;
-    (b.kind === 'wall' ? wallGeos : coverGeos).push(g.clone().translate(cx0, h / 2, cz0));
-    if (b.kind === 'cover') { edgeGeos.push(new THREE.EdgesGeometry(g).translate(cx0, h / 2, cz0));
+    const cx0 = (b.minX + b.maxX) / 2, cz0 = (b.minZ + b.maxZ) / 2, cy0 = (b.minY + b.maxY) / 2;
+    (b.kind === 'wall' ? wallGeos : coverGeos).push(g.clone().translate(cx0, cy0, cz0));
+    if (walkable(b)) { edgeGeos.push(new THREE.EdgesGeometry(g).translate(cx0, cy0, cz0));
       // A glowing strip round the top, tinted by which half of the hall it is in.
       const cx = (b.minX + b.maxX) / 2, tint = Math.abs(cx) < 1 ? 0xfff1d6 : cx < 0 ? TEAM[0].color : TEAM[1].color;
-      (stripGeos[tint] ??= []).push(new THREE.BoxGeometry(w + .02, .05, d + .02).translate(cx, h - .06, (b.minZ + b.maxZ) / 2)); }
+      (stripGeos[tint] ??= []).push(new THREE.BoxGeometry(w + .02, .05, d + .02).translate(cx, b.maxY - .06, (b.minZ + b.maxZ) / 2)); }
   }
   const merge = window.ShowroomBufferGeometryUtils.mergeGeometries;
   const cover = new THREE.Mesh(merge(coverGeos), new THREE.MeshStandardMaterial({ map: tex, roughness: .7, metalness: .05, color: 0xffffff })); cover.castShadow = cover.receiveShadow = true; root.add(cover);
@@ -213,5 +217,12 @@ export function buildArena(scene, L) {
   // Ceiling of lights: long strips high up, drawn as unlit planes (no extra light sources).
   for (let x = -24; x <= 24; x += 8) { const s = new THREE.Mesh(new THREE.PlaneGeometry(.4, 30), new THREE.MeshBasicMaterial({ color: 0xfff4e0 })); s.rotation.x = Math.PI / 2; s.position.set(x, 12, 0); root.add(s); }
   const ceil = new THREE.Mesh(new THREE.PlaneGeometry(60, 40), new THREE.MeshStandardMaterial({ color: 0x0c0d10, roughness: 1 })); ceil.rotation.x = Math.PI / 2; ceil.position.y = 12.1; root.add(ceil);
-  return { root, pads };
+  return { root, pads, dispose: () => disposeTree(scene, root) };
+}
+
+// Frees everything a map put on the GPU: its geometry, materials and textures.
+export function disposeTree(scene, root) {
+  const done = new Set(), drop = o => { if (o && !done.has(o)) { done.add(o); o.dispose?.(); } };
+  root.traverse(o => { drop(o.geometry); for (const m of [].concat(o.material || [])) { for (const v of Object.values(m)) if (v?.isTexture) drop(v); drop(m); } if (o.isInstancedMesh) o.dispose(); });
+  scene.remove(root);
 }
