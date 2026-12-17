@@ -29,7 +29,18 @@ export function buildNuApple(scene, L) {
   const texture = (c, repeat = true) => { const t = new THREE.CanvasTexture(c); if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
   let seed = 7; const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const speckle = (g, w, h, base, n, spread) => { g.fillStyle = base; g.fillRect(0, 0, w, h); for (let i = 0; i < n; i++) { g.fillStyle = rand() < .5 ? `rgba(0,0,0,${rand() * spread})` : `rgba(255,240,215,${rand() * spread})`; g.fillRect(rand() * w, rand() * h, 1 + rand() * 5, 1 + rand() * 5); } };
-  const plaster = texture(canvas(256, 256, (g, w, h) => { speckle(g, w, h, '#c9bb9c', 1400, .09); }));
+  // Plaster: three layers of smooth, tiling value noise (soft stains, trowel marks, fine grain), so it holds up close to.
+  const noise = (cells) => { const v = Array.from({ length: cells * cells }, () => rand() * 2 - 1), ease = t => t * t * (3 - 2 * t);
+    return (u, w) => { const x = u * cells, y = w * cells, i = x | 0, j = y | 0, a = ease(x - i), b = ease(y - j), at = (p, q) => v[(q % cells) * cells + p % cells];
+      return (at(i, j) * (1 - a) + at(i + 1, j) * a) * (1 - b) + (at(i, j + 1) * (1 - a) + at(i + 1, j + 1) * a) * b; }; };
+  const plaster = texture(canvas(512, 512, (g, w, h) => {
+    const img = g.createImageData(w, h), stain = noise(7), trowel = noise(31), grain = noise(173);
+    for (let y = 0, k = 0; y < h; y++) for (let x = 0; x < w; x++, k += 4) {
+      const u = x / w, v = y / h, d = stain(u, v) * 7 + trowel(u, v) * 5 + grain(u, v) * 7;
+      img.data[k] = 201 + d; img.data[k + 1] = 187 + d; img.data[k + 2] = 156 + d * .9; img.data[k + 3] = 255;
+    }
+    g.putImageData(img, 0, 0);
+  }));
   const wood = texture(canvas(256, 256, (g, w, h) => { speckle(g, w, h, '#6e4a30', 900, .1); g.fillStyle = 'rgba(0,0,0,.35)'; for (let x = 0; x < w; x += 42) g.fillRect(x, 0, 3, h); g.fillStyle = 'rgba(255,220,170,.08)'; for (let x = 3; x < w; x += 42) g.fillRect(x, 0, 3, h); }));
   const stones = canvas(512, 512, (g, w, h) => { g.fillStyle = '#17181c'; g.fillRect(0, 0, w, h); for (let y = 0; y < 16; y++) for (let x = -1; x < 16; x++) { const v = 40 + rand() * 26; g.fillStyle = `rgb(${v},${v + 1},${v + 5})`; g.fillRect(x * 32 + (y % 2) * 16 + 2, y * 32 + 2, 28, 28); } });
   const cobble = new THREE.Texture(got.cobble || stones); cobble.wrapS = cobble.wrapT = THREE.RepeatWrapping; cobble.colorSpace = THREE.SRGBColorSpace; cobble.anisotropy = 8; cobble.repeat.set(22, 14); cobble.needsUpdate = true;
@@ -75,7 +86,7 @@ export function buildNuApple(scene, L) {
   const mats = {
     plaster: std({ map: plaster, roughness: .9 }), wall: std({ map: plaster, color: 0x8a7f74, roughness: .95 }), wood: std({ map: wood, roughness: .75 }), dark: std({ color: 0x25252b, roughness: .8 }),
     brass: std({ color: 0xc89a4e, roughness: .35, metalness: .65, emissive: 0x2a1c08 }), green: std({ color: 0x24382a, roughness: 1 }),
-    shops: flat({ map: shopAtlas, color: 0xd8d0c4 }), blades: flat({ map: bladeAtlas, side: THREE.DoubleSide }), posters: flat({ map: posters, color: 0xbdb4a4 }), gate: flat({ map: gateSign }),
+    shops: flat({ map: shopAtlas, color: 0xd8d0c4 }), blades: flat({ map: bladeAtlas }), posters: flat({ map: posters, color: 0xbdb4a4 }), gate: flat({ map: gateSign }),
     bulbs: flat({ color: 0xffe0a0, toneMapped: false }), bunting: flat({ vertexColors: true, side: THREE.DoubleSide }), wire: flat({ color: 0x0d0c10 }),
     pools: flat({ map: soft, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }),
     ember: flat({ color: TEAM[0].color }), tide: flat({ color: TEAM[1].color }),
@@ -155,7 +166,8 @@ export function buildNuApple(scene, L) {
     // The long sides.
     const z = s * B.maxZ; cube('wall', -BAY_X, BAY_X, 0, 7, s < 0 ? z - 1 : z, s < 0 ? z : z + 1, 3);
     fronts(-BAY_X, BAY_X, (x, w, u0, u1, v0, v1, k) => { panel('shops', w - .15, 4.5, x, 2.25, z - s * .012, s < 0 ? 0 : Math.PI, u0, u1, v0, v1);
-      if (shop % 2) panel('blades', .45, 2.4, x + w / 2, 5, z - s * .3, Math.PI / 2, k / 8, (k + 1) / 8); });
+      // A blade juts from the wall: one face each way, so its word reads from both.
+      if (shop % 2) for (const f of [-1, 1]) panel('blades', .45, 2.4, x + w / 2 + f * .004, 5, z - s * .3, f * Math.PI / 2, k / 8, (k + 1) / 8); });
     cube('brass', -BAY_X, BAY_X, 6.9, 7.05, s < 0 ? z - .05 : z - .12, s < 0 ? z + .12 : z + .05);
     // The corner buildings either side of each launch deck.
     for (const q of [-1, 1]) {
