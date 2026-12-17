@@ -28,6 +28,9 @@
 <canvas id="view"></canvas>
 
 <div id="hud">
+ <div id="smoke-veil"></div>
+ <div id="friend-ticks"><i></i><i></i><i></i></div>
+ <div id="thermal"><i class="h l"></i><i class="h r"></i><i class="v t"></i><i class="v b"></i><b></b><s></s><s></s><s></s><s></s><span id="thermal-range"></span><em>THERMAL</em></div>
  <div id="topbar">
   <div class="side t0"><div class="pips" id="score0"></div><div class="alive" id="alive0"></div></div>
   <div class="mid"><div id="round">ROUND 1</div><div id="timer">2:30</div></div>
@@ -53,7 +56,7 @@
  <div id="weapon">
   <div id="w-second"></div>
   <div class="row"><span id="w-name">WARDEN</span><span id="w-ammo">8</span><span id="w-res">32</span></div>
-  <div class="row small"><span id="frags">◆◆◇</span><span id="thrust" title="Thrust (Q)">THRUST</span></div>
+  <div class="row small"><span id="frags">◆◆◇</span><span id="smokes" title="Smoke (X)">●</span><span id="thrust" title="Thrust (Q)">THRUST</span></div>
  </div>
  <div id="scope"></div>
  <div id="flash"></div>
@@ -71,6 +74,8 @@
    <label>Teams <select data-set="size"><option value="2">2 v 2</option><option value="3">3 v 3</option><option value="4">4 v 4</option></select></label>
    <label class="check"><input type="checkbox" data-set="flag"> Neutral flag</label>
    <label class="check"><input type="checkbox" data-set="recharge"> Shields recharge</label>
+   <label class="check"><input type="checkbox" data-set="thermal"> Thermal scope</label>
+   <label>Heat colours <select data-set="thermalColor"><option value="iron">Iron</option><option value="white">White hot</option></select></label>
    <label>Look speed <input type="range" min=".3" max="3" step=".05" data-set="sens"></label>
    <label>Field of view <input type="range" min="65" max="105" step="1" data-set="fov"></label>
   </div>
@@ -86,10 +91,11 @@
     <dt>Q</dt><dd>Thrust in the direction you're moving</dd>
     <dt>F / V</dt><dd>Melee (from behind, a kill); at a sprint, shoulder charge</dd>
     <dt>G</dt><dd>Frag grenade</dd>
+    <dt>X</dt><dd>Smoke grenade (one a life). The long rifle and burst rifle scopes see heat through it</dd>
     <dt>R · E</dt><dd>Reload · pick up a weapon, take or drop the flag</dd>
     <dt>1 2 · wheel</dt><dd>Switch weapon</dd>
     <dt>Tab</dt><dd>Scores</dd>
-    <dt>Controller</dt><dd>Sticks, RT fire, LT aim, A jump, B crouch, X reload/use, Y switch, LB thrust, RB grenade, R3 melee, L3 sprint</dd>
+    <dt>Controller</dt><dd>Sticks, RT fire, LT aim, A jump, B crouch, X reload/use, Y switch, LB thrust, RB grenade, D-pad up smoke, R3 melee, L3 sprint</dd>
    </dl>
   </details>
   <p class="back"><a href="/showroom-start.html">← All modes</a></p>

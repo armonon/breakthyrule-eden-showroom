@@ -168,3 +168,24 @@ dt { font: 700 12px var(--mono); color: var(--cream); } dd { margin: 0; opacity:
 /* Guns (part 2): a dark corner behind the ammo readout, so it reads over a pale sleeve or gun. */
 #weapon { isolation: isolate; text-shadow: 0 1px 3px #000; }
 #weapon::before { content: ''; position: absolute; z-index: -1; inset: -22px -34px -26px -46px; background: radial-gradient(closest-side, rgba(5, 6, 9, .86), rgba(5, 6, 9, .72) 62%, rgba(5, 6, 9, 0)); }
+
+/* Thermal scope and smoke. The picture and the round window are drawn in thermal.js; these are the marks over it. */
+#smokes { color: #dfe4ea; letter-spacing: .2em; }
+#smoke-veil { position: absolute; inset: 0; opacity: 0; background: radial-gradient(ellipse at 50% 55%, #8b8e90, #6d7073 70%, #55585b); }
+#thermal { position: absolute; left: 50%; top: 50%; width: 0; height: 0; --r: 34vmin; --ink: rgba(225, 245, 255, .85); display: none; }
+#thermal.narrow { --r: 23vmin; }
+body.thermal-lens #thermal { display: block; }
+body.thermal-lens #scope, body.thermal-lens #reticle { display: none; }
+#thermal i { position: absolute; background: var(--ink); box-shadow: 0 0 2px #000; }
+#thermal .h { top: -.5px; height: 1px; width: calc(var(--r) * .8); } #thermal .h.l { right: calc(var(--r) * .09); } #thermal .h.r { left: calc(var(--r) * .09); }
+#thermal .v { left: -.5px; width: 1px; height: calc(var(--r) * .8); } #thermal .v.t { bottom: calc(var(--r) * .09); } #thermal .v.b { top: calc(var(--r) * .09); }
+#thermal b { position: absolute; left: -1.5px; top: -1.5px; width: 3px; height: 3px; border-radius: 50%; background: #7dffb0; box-shadow: 0 0 4px #000; }
+/* Range ticks below the centre. */
+#thermal s { position: absolute; height: 1px; background: var(--ink); box-shadow: 0 0 2px #000; --w: calc(var(--r) * .1); width: var(--w); left: calc(var(--w) / -2); }
+#thermal s:nth-of-type(1) { top: calc(var(--r) * .2); } #thermal s:nth-of-type(2) { top: calc(var(--r) * .34); --w: calc(var(--r) * .075); }
+#thermal s:nth-of-type(3) { top: calc(var(--r) * .48); --w: calc(var(--r) * .055); } #thermal s:nth-of-type(4) { top: calc(var(--r) * .62); --w: calc(var(--r) * .04); }
+#thermal span, #thermal em { position: absolute; white-space: nowrap; font: 700 11px var(--mono); font-style: normal; color: var(--ink); text-shadow: 0 0 3px #000, 0 0 3px #000; }
+#thermal span { left: calc(var(--r) * .14); top: calc(var(--r) * .12); font-size: 13px; }
+#thermal em { left: 0; transform: translateX(-50%); top: calc(var(--r) * -.82); letter-spacing: .35em; opacity: .55; }
+#friend-ticks i { position: absolute; left: 0; top: 0; width: 0; height: 0; display: none; }
+#friend-ticks i::after { content: ''; position: absolute; left: -6px; top: -12px; border: 6px solid transparent; border-top: 8px solid #7dffb0; filter: drop-shadow(0 0 2px #000); }
