@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { openPage, sleep } from '../agent/headless-chrome.mjs';
 const args = process.argv.slice(2), root = process.env.BREAKLINE_ROOT || fileURLToPath(new URL('../../', import.meta.url));
 const matches = +(args.find(a => !a.startsWith('--')) || 10), map = (args.find(a => a.startsWith('--map=')) || '--map=nuapple').slice(6);
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.glb': 'model/gltf-binary' };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.wasm': 'application/wasm', '.glb': 'model/gltf-binary' };
 const server = http.createServer((q, r) => { const p = path.join(root, decodeURIComponent(q.url.split('?')[0]));
   if (!fs.existsSync(p) || fs.statSync(p).isDirectory()) return r.writeHead(404).end(); r.writeHead(200, { 'content-type': TYPES[path.extname(p)] || 'application/octet-stream' }); fs.createReadStream(p).pipe(r); });
 await new Promise(r => server.listen(0, '127.0.0.1', r));

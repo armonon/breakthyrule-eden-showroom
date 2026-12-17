@@ -1,6 +1,7 @@
 // Plays BREAKLINE in headless Chrome and reports. Serves this checkout itself, so no server is needed:
 //   node tools/breakline/check.mjs <output folder> [--query='map=nuapple'] [--secs=12] [--phone] [--eval='js'] [--size=4]
-// 1. loads the page and starts a match, 2. runs a whole match as fast as it can (nobody at the controls), 3. plays
+// 1. loads the page and starts a match, 2. runs a whole match as fast as it can (nobody at the controls), then checks
+// that the keys move the player and fire, 3. plays
 // real frames and measures them, 4. takes pictures, 5. fails on any page error, missing file or a match that never ends.
 // --eval runs extra code in the page before the last picture (eval.jpg) and prints what it returns.
 import http from 'node:http';
@@ -34,7 +35,14 @@ try {
   await page.evaluate(`breakline.start({ size: ${+opt('size', 4)} })`); step('bay picture'); await sleep(2500); await page.shot(path.join(out, 'bay.jpg')); step('whole match');
   report.match = await page.evaluate(`(() => { const t0 = performance.now(); let worst = 0, n = 0; while (breakline.phase !== 'over' && n < 60 * 60 * 30) { const t = performance.now(); breakline.tick(); worst = Math.max(worst, performance.now() - t); n++; } return { over: breakline.phase === 'over', score: [...breakline.score], rounds: breakline.round, minutes: +(n / 3600).toFixed(1), took: Math.round(performance.now() - t0), worstTick: +worst.toFixed(2) }; })()`);
   ok('a whole match plays to the end', report.match.over, JSON.stringify(report.match));
-  step('second match'); await page.evaluate(`breakline.start({}); breakline.skip(0)`); step('real frames'); await sleep(2500); await page.evaluate('breakline.perf(true); window.breaklineBodies?.stats(true)');
+  step('the player plays');
+  const mine = await page.evaluate(`(() => { const g = breakline, P = breaklineCtx.P; g.start({ size: 1 }); g.skip(0); g.tick();
+    for (const f of g.fighters) if (f.bot) { f.brain.think = () => {}; f.brain.B.wantX = f.brain.B.wantZ = 0; }
+    for (let i = 0; i < 90; i++) g.tick(); const me = g.me, x = me.x, z = me.z, mag = me.weapons[me.slot].mag;
+    P.keys.add('w'); for (let i = 0; i < 40; i++) g.tick(); P.keys.delete('w'); const moved = Math.hypot(me.x - x, me.z - z);
+    P.firePressed = P.fireHeld = true; for (let i = 0; i < 20; i++) g.tick(); P.fireHeld = false; return { bot: me.bot, moved: +moved.toFixed(2), shots: mag - me.weapons[me.slot].mag }; })()`);
+  ok('the keys move the player and fire the gun', !mine.bot && mine.moved > .8 && mine.shots > 0, JSON.stringify(mine));
+  step('second match'); await page.evaluate(`breakline.start({ size: ${+opt('size', 4)} }); breakline.skip(0)`); step('real frames'); await sleep(2500); await page.evaluate('breakline.perf(true); window.breaklineBodies?.stats(true)');
   await page.shot(path.join(out, 'play.jpg')); await sleep(secs * 500); await page.shot(path.join(out, 'play2.jpg')); await sleep(secs * 500);
   report.perf = await page.evaluate('breakline.perf()'); ok('frame work stays under 8 ms for 95% of frames', report.perf.work95 < 8, JSON.stringify(report.perf).slice(0, 400));
   report.bodies = await page.evaluate('window.breaklineBodies ? window.breaklineBodies.stats() : null');
