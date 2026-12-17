@@ -171,16 +171,18 @@ export function install(ctx) {
         c = mix(c, vec3(1., .92, .3), smoothstep(.72, .88, t)); return mix(c, vec3(1., 1., .94), smoothstep(.88, 1., t));
       }
       void main() {
-        vec3 world = texture2D(tWorld, vUv).rgb;
         float r = length(gl_FragCoord.xy - uRes * .5);
         if (r > uLens) {
           // Outside the lens: black on the long rifle; the burst rifle keeps a dimmed view round its smaller window.
+          if (uAround == 0.) { gl_FragColor = vec4(0., 0., 0., 1.); return; }
+          vec3 world = texture2D(tWorld, vUv).rgb;
           float l = dot(world, vec3(.2126, .7152, .0722));
           gl_FragColor = vec4(mix(vec3(l), world, .6) * .38 * uAround * smoothstep(uLens, uLens + 5., r), 1.);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
           return;
         }
+        vec3 world = texture2D(tWorld, vUv).rgb;
         float z = depthAt(vUv); vec2 px = 1.5 / uRes;
         float g = sqrt(clamp(dot(world, vec3(.2126, .7152, .0722)), 0., 1.)) * (1. - .6 * smoothstep(8., 60., z));
         float edge = clamp((abs(depthAt(vUv + vec2(px.x, 0.)) - z) + abs(depthAt(vUv + vec2(0., px.y)) - z)) / z * 8. - .1, 0., 1.);
@@ -205,8 +207,16 @@ export function install(ctx) {
   const compScene = new THREE.Scene(), compCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   const compMesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), comp); compMesh.frustumCulled = false; compScene.add(compMesh);
 
+  // The long rifle shows nothing outside its lens, so only the square the lens sits in is drawn: less work than the
+  // plain view it replaces. The burst rifle needs the whole picture.
+  function cropTo(rt, side, scale) {
+    rt.scissorTest = side > 0;
+    if (side > 0) rt.scissor.set((rt.width - side * scale) >> 1, (rt.height - side * scale) >> 1, Math.ceil(side * scale), Math.ceil(side * scale));
+  }
   function drawThermal(everyone = false) {
     ensureSize();
+    const side = !everyone && comp.uniforms.uAround.value === 0 ? Math.min(worldRT.width, Math.ceil(comp.uniforms.uLens.value * 2) + 48) : 0;
+    cropTo(worldRT, side, 1); cropTo(heatRT, side, heatRT.width / worldRT.width);
     smokeMat.uniforms.uThermal.value = 1;
     renderer.setRenderTarget(worldRT); renderer.clear(); renderer.render(scene, camera);
     smokeMat.uniforms.uThermal.value = 0;
