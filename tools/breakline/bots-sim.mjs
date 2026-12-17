@@ -1,0 +1,142 @@
+// Plays many bot-only BREAKLINE matches without drawing, in headless Chrome, and reports how the bots do: win share per
+// side, round length, kills per weapon, flag rounds, share of time stuck, longest tick, decision cost, and that the
+// harder setting beats the easier. Exits 1 if a target is missed.
+//   node tools/breakline/bots-sim.mjs [--matches=40] [--only=hall|walk|order] [--shots=<folder>]
+// "walk" is a test layout: the Proving Hall with a 3 m walkway and its steps down one side of each half.
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { openPage, sleep } from '../agent/headless-chrome.mjs';
+const root = fileURLToPath(new URL('../../', import.meta.url)), args = process.argv.slice(2);
+const opt = (k, d) => { const a = args.find(x => x.startsWith(`--${k}=`)); return a ? a.slice(k.length + 3) : d; };
+const MATCHES = +opt('matches', 40), only = opt('only', ''), shots = opt('shots', '');
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.wasm': 'application/wasm' };
+const server = http.createServer((q, r) => { const p = path.normalize(path.join(root, decodeURIComponent(q.url.split('?')[0])));
+  if (!p.startsWith(root) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { r.writeHead(404).end(); return; }
+  r.writeHead(200, { 'content-type': TYPES[path.extname(p)] || 'application/octet-stream', 'cache-control': 'no-store' }); fs.createReadStream(p).pipe(r); });
+await new Promise(r => server.listen(0, '127.0.0.1', r));
+const version = fs.readFileSync(path.join(root, 'breakline/main.js'), 'utf8').match(/arena\.js(\?v=\w+)?/)[1] || '';
+
+// ---- in the page
+const SETUP = `(async () => {
+  window.AudioContext = window.webkitAudioContext = undefined;
+  const g = breakline, c = breaklineCtx, DT = 1 / 60;
+  const S = window.__sim = {};
+  S.reset = () => Object.assign(S, { rounds: [0, 0], draws: 0, lengths: [], weapons: {}, flagRounds: 0, moveTicks: 0, stuckTicks: 0, aliveTicks: 0, worst: 0, think: 0, liveTicks: 0, links: {}, states: {}, matches: 0, unfinished: 0, spots: [] });
+  S.reset();
+  c.hooks.on('died', (o, by, i) => { const k = i.weapon || i.kind || 'none'; S.weapons[k] = (S.weapons[k] || 0) + 1; });
+  c.hooks.on('roundEnd', (w, why) => { if (w < 0) S.draws++; else S.rounds[w]++; S.lengths.push(g.liveFor() || (g.timeIn - g.liveAt)); if (/FLAG/.test(why)) S.flagRounds++; S.lengths[S.lengths.length - 1] = g.timeIn - g.liveAt; });
+  const watch = new Map();
+  S.wrap = () => { for (const f of g.fighters) if (f.brain && !f.brain.timed) { f.brain.timed = true; const think = f.brain.think; f.brain.think = dt => { const t = performance.now(); think(dt); S.think += performance.now() - t; }; } };
+  S.tick = () => {
+    const t = performance.now(); g.tick(); S.worst = Math.max(S.worst, performance.now() - t);
+    if (g.phase !== 'live') { watch.clear(); return; }
+    S.liveTicks++;
+    for (const f of g.fighters) {
+      if (!f.alive || f.launch || !f.brain) { watch.delete(f); continue; }
+      const B = f.brain.B; let w = watch.get(f);
+      if (!w) watch.set(f, w = { x: f.x, z: f.z, run: 0, ox: f.x, oz: f.z, n: 0, want: 0, link: null });
+      S.aliveTicks++;
+      if (f.link && w.link !== f.link) { w.link = f.link; S.links[f.link.type] = (S.links[f.link.type] || 0) + 1; }
+      if (S.aliveTicks % 30 === 0) S.states[B.state] = (S.states[B.state] || 0) + 1;
+      const wants = Math.hypot(B.wantX, B.wantZ) > 1.5 && !f.link && !f.dash;
+      if (wants) S.moveTicks++;
+      // Stuck: pushing to go and barely moving for half a second or more.
+      if (wants && Math.hypot(f.x - w.x, f.z - w.z) < .3 * DT) { w.run++; if (w.run === 30) S.stuckTicks += 30; else if (w.run > 30) S.stuckTicks++; if (w.run === 45 && S.spots.length < 12) S.spots.push([+f.x.toFixed(1), +f.y.toFixed(1), +f.z.toFixed(1), B.state]); } else w.run = 0;
+      // ...or jittering on the spot for three seconds on the way somewhere.
+      if (wants) w.want++; w.n++;
+      if (w.n === 180) { if (w.want > 160 && w.run < 30 && !/strafe|press|peek/.test(B.state) && Math.hypot(f.x - w.ox, f.z - w.oz) < .6) { S.stuckTicks += 180; if (S.spots.length < 12) S.spots.push([+f.x.toFixed(1), +f.y.toFixed(1), +f.z.toFixed(1), B.state, 'jitter']); } w.n = w.want = 0; w.ox = f.x; w.oz = f.z; }
+      w.x = f.x; w.z = f.z;
+    }
+  };
+  S.match = () => { g.start({ size: 4, volume: 0 }); S.wrap(); let n = 0; while (g.phase !== 'over' && n++ < 108000) S.tick(); S.matches++; if (g.phase !== 'over') S.unfinished++; };
+  S.layout = async walk => {
+    const A = await import('/breakline/arena.js${version}'), L = c.L;
+    if (!S.base) S.base = L.boxes.slice();
+    L.boxes.length = 0; L.boxes.push(...S.base);
+    if (walk) {
+      const half = [[-16, -2, 11.5, 15, 2.7, 3], [-19, -17.5, 11.5, 14, 0, 1], [-17.5, -16, 11.5, 14, 0, 2], [-2, -.5, 11.5, 14, 0, 2], [-.5, 1, 11.5, 14, 0, 1], [-10, -8.6, 10.2, 11.5, 0, 1.6]];
+      const all = []; for (const [x0, x1, z0, z1, y0, y1] of half) { all.push([x0, x1, z0, z1, y0, y1], [-x1, -x0, -z1, -z0, y0, y1]); }
+      for (let i = L.boxes.length - 1; i >= 0; i--) { const b = L.boxes[i]; if (b.kind === 'cover' && all.some(([x0, x1, z0, z1]) => b.maxX > x0 - .6 && b.minX < x1 + .6 && b.maxZ > z0 - .6 && b.minZ < z1 + .6)) L.boxes.splice(i, 1); }
+      for (const [minX, maxX, minZ, maxZ, minY, maxY] of all) L.boxes.push({ minX, maxX, minZ, maxZ, minY, maxY, kind: 'cover' });
+    }
+    g.nav = c.nav = A.navGrid(L.boxes);
+    g.holds = [0, 1].map(t => { const s = A.TEAM[t].side, out = []; for (const b of L.boxes) { if (b.kind !== 'cover' || b.maxY < 1 || b.minY > 1.9) continue; const cx = (b.minX + b.maxX) / 2, cz = (b.minZ + b.maxZ) / 2; if (cx * s < 1 || cx * s > 19) continue; const x = s > 0 ? b.maxX + .75 : b.minX - .75; if (g.nav.free(x, cz)) out.push([x, cz]); } return out.sort((a, b) => a[1] - b[1]); });
+    S.A = A;
+    return { nodes: g.nav.nodes, high: g.nav.perches.length };
+  };
+  breakline.autoplay(true);
+  return true;
+})()`;
+
+const page = await openPage({ width: 1280, height: 800 });
+let failed = 0; const ok = (name, pass, note = '') => { console.log(`${pass ? 'ok  ' : 'FAIL'} ${name}${note ? ' · ' + note : ''}`); if (!pass) failed++; };
+await page.goto(`http://127.0.0.1:${server.address().port}/breakline.html`);
+for (let i = 0; i < 100; i++) { await sleep(300); if (await page.evaluate('!!(window.breakline && window.breakline.start)').catch(() => false)) break; }
+await page.evaluate(SETUP);
+async function run(matches, difficulty) {
+  await page.evaluate(`__sim.reset(); breakline.teamDifficulty = ${JSON.stringify(difficulty)}; 1`);
+  for (let i = 0; i < matches; i++) await page.evaluate('__sim.match(); 1');
+  return page.evaluate('(({ A, base, wrap, tick, match, layout, reset, ...r }) => r)(__sim)');
+}
+function summary(name, r) {
+  const n = r.rounds[0] + r.rounds[1], len = [...r.lengths].sort((a, b) => a - b), share = r.rounds[0] / Math.max(1, n), stuck = r.stuckTicks / Math.max(1, r.aliveTicks), cost = r.think / Math.max(1, r.liveTicks);
+  console.log(`\n== ${name}: ${r.matches} matches, ${n} rounds (${r.draws} draws)`);
+  console.log(`   side share EMBER ${(share * 100).toFixed(1)}% · round length median ${len[len.length >> 1]?.toFixed(0)} s (10th ${len[len.length * .1 | 0]?.toFixed(0)}, 90th ${len[len.length * .9 | 0]?.toFixed(0)}) · flag rounds ${r.flagRounds}`);
+  console.log(`   kills ${Object.entries(r.weapons).sort((a, b) => b[1] - a[1]).map(([k, v]) => k + ' ' + v).join(', ')}`);
+  console.log(`   links ${JSON.stringify(r.links)}\n   states ${JSON.stringify(r.states)}`);
+  console.log(`   stuck ${(stuck * 100).toFixed(2)}% · longest tick ${r.worst.toFixed(1)} ms · decisions ${cost.toFixed(3)} ms a tick`);
+  if (r.spots.length) console.log('   stuck at', JSON.stringify(r.spots.slice(0, 6)));
+  return { share, stuck, cost, unfinished: r.unfinished };
+}
+try {
+  for (const map of ['hall', 'walk']) {
+    if (only && only !== map) continue;
+    const info = await page.evaluate(`__sim.layout(${map === 'walk'})`);
+    const s = summary(`${map} (nav ${info.nodes} floors, ${info.high} perches)`, await run(MATCHES, null));
+    ok(`${map}: every match ends`, !s.unfinished); ok(`${map}: sides within 42–58%`, s.share >= .42 && s.share <= .58, (s.share * 100).toFixed(1) + '%');
+    ok(`${map}: stuck under 0.5%`, s.stuck < .005, (s.stuck * 100).toFixed(2) + '%'); ok(`${map}: decisions under 1 ms a tick`, s.cost < 1, s.cost.toFixed(3) + ' ms');
+  }
+  if (!only || only === 'order') {
+    await page.evaluate('__sim.layout(false)');
+    console.log('');
+    for (const [hi, lo] of [['normal', 'easy'], ['hard', 'normal'], ['expert', 'hard']]) {
+      let won = 0, all = 0;
+      for (const side of [0, 1]) { const r = await run(Math.ceil(MATCHES / 4), side ? [lo, hi] : [hi, lo]); won += r.rounds[side]; all += r.rounds[0] + r.rounds[1]; }
+      ok(`${hi} beats ${lo}`, won / all > .55, `${(won / all * 100).toFixed(1)}% of ${all} rounds`);
+    }
+  }
+  if (shots) {
+    fs.mkdirSync(shots, { recursive: true });
+    await page.evaluate(`(async () => { await __sim.layout(true); const c = breaklineCtx, S = __sim; breakline.teamDifficulty = null;
+      for (const o of [...c.scene.children]) if (o.name === 'Proving Hall') c.scene.remove(o);
+      S.A.buildArena(c.scene, c.L);
+      const cam = new c.THREE.PerspectiveCamera(55, 1.6, .1, 300); c.drawWorld = () => c.renderer.render(c.scene, cam);
+      S.look = (x, y, z, tx, ty, tz) => { cam.position.set(x, y, z); cam.lookAt(tx, ty, tz); };
+      document.head.insertAdjacentHTML('beforeend', '<style>#hud,#pause,#menu,#over{display:none!important}</style>');
+      breakline.start({ size: 4 }); breakline.pause(true);
+    })()`);
+    // Run the match on until the thing is happening, then look at it from the side.
+    const scenes = {
+      climb: `f => f.link && f.link.type !== 'drop' && f.link.type !== 'vault' && f.link.t > f.link.dur * .35 && f.link.y1 > 1.4`,
+      escort: `f => /escort/.test(f.brain.B.state) && breakline.flag.carrier && Math.hypot(f.x - breakline.flag.carrier.x, f.z - breakline.flag.carrier.z) < 6`,
+      peek: `f => f.brain.B.state === 'peek-in' && f.crouch > .5 && f.brain.B.target && Math.hypot(f.x - f.brain.B.cover[0], f.z - f.brain.B.cover[1]) < .3`,
+    };
+    for (const [name, test] of Object.entries(scenes)) {
+      const note = await page.evaluate(`(() => { const test = ${test}, g = breakline;
+        for (let n = 0; n < 200000; n++) {
+          if (g.phase === 'over') g.start({ size: 4 }), g.pause(true);
+          __sim.tick(); const f = g.fighters.find(o => o.alive && o.brain && test(o));
+          if (f) { const o = '${name}' === 'escort' ? g.flag.carrier : '${name}' === 'peek' ? f.brain.B.target : f;
+            const mx = (f.x + o.x) / 2, mz = (f.z + o.z) / 2, out = mz > 0 ? -1 : 1;
+            __sim.look(mx - 4, 7, mz + out * 9, mx, 1.2, mz);
+            return { bot: f.name, team: f.team, state: f.brain.B.state, at: [+f.x.toFixed(1), +f.y.toFixed(1), +f.z.toFixed(1)], other: o === f ? undefined : [o.name, +o.x.toFixed(1), +o.z.toFixed(1)], link: f.link ? { type: f.link.type, up: +(f.link.y1 - f.link.y0).toFixed(1), secs: f.link.dur } : undefined, ticks: n }; }
+        }
+        return null; })()`);
+      await sleep(700); await page.shot(path.join(shots, name + '.jpg')); ok('seen: ' + name, !!note, JSON.stringify(note));
+    }
+  }
+  const errors = page.problems.filter(p => /^(EXC|error)/.test(p)); ok('no page errors', !errors.length, errors.slice(0, 3).join(' | '));
+} catch (e) { ok('no crash', false, e.message); }
+await page.close(); server.close(); console.log(failed ? `${failed} failed` : 'all passed'); process.exit(failed ? 1 : 0);

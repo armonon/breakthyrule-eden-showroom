@@ -47,7 +47,7 @@ const sawEnemy = (board, o, x, y, z, clock, err, seen) => {
 };
 
 export function createBrain(f, game) {
-  const D = () => DIFFICULTY[game.settings.difficulty] || DIFFICULTY.normal;
+  const D = () => DIFFICULTY[game.teamDifficulty?.[f.team] || game.settings.difficulty] || DIFFICULTY.normal;   // teamDifficulty: the simulation's
   const B = { memory: new Map(), path: [], goal: null, target: null, thinkAt: (f.id % 8) * .0125, wantX: 0, wantZ: 0, sprint: false, role: 'roamer', state: 'idle' };
   const board = () => boardOf(game, f.team);
   let round = -1;

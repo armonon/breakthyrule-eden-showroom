@@ -255,7 +255,7 @@ function resetFlag(live) {
 }
 
 // ---------------------------------------------------------------- weapons, shared by everyone
-function eyeOf(f) { return f === game.me && controller && f.alive ? [controller.position.x, controller.position.y, controller.position.z] : [f.x, f.y + (f.crouch > .5 ? 1.15 : 1.62), f.z]; }
+function eyeOf(f) { return f === game.me && controller && f.alive && !game.autoplay ? [controller.position.x, controller.position.y, controller.position.z] : [f.x, f.y + (f.crouch > .5 ? 1.15 : 1.62), f.z]; }
 function dirOf(f) { const cp = Math.cos(f.pitch); return [Math.sin(f.yaw) * cp, Math.sin(f.pitch), Math.cos(f.yaw) * cp]; }
 function raySphere(ox, oy, oz, dx, dy, dz, cx, cy, cz, r) { const px = ox - cx, py = oy - cy, pz = oz - cz, b = px * dx + py * dy + pz * dz, c = px * px + py * py + pz * pz - r * r, h = b * b - c; if (h < 0) return Infinity; const t = -b - Math.sqrt(h); return t > 0 ? t : Infinity; }
 function rayCyl(ox, oy, oz, dx, dy, dz, cx, cz, r, y0, y1) {
@@ -287,7 +287,7 @@ function trace(f, dx, dy, dz, maxD, assist = 0) {
 function fire(f, w) {
   const W = WEAPONS[w.kind], me = f === game.me;
   w.mag--; f.firedAt = f.clock;
-  const spread = (me && P.aim ? W.adsSpread : (f.bot ? (W.adsSpread + W.spread) / 2 + botWobble[settings.difficulty] : W.spread)) + w.bloom;
+  const spread = (me && P.aim ? W.adsSpread : (f.bot ? (W.adsSpread + W.spread) / 2 + botWobble[game.teamDifficulty?.[f.team] || settings.difficulty] : W.spread)) + w.bloom;
   w.bloom = Math.min(W.bloom * 6, w.bloom + W.bloom);
   const [bx, by, bz] = dirOf(f), n = W.pellets || 1;
   const rx = Math.cos(f.yaw), rz = -Math.sin(f.yaw);   // right vector
