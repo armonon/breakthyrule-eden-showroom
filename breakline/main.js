@@ -53,20 +53,8 @@ let holds = findHolds();
 const viewScene = new THREE.Scene(), viewCam = new THREE.PerspectiveCamera(60, 1, .01, 10);
 viewScene.add(new THREE.HemisphereLight(0xffffff, 0x333333, 1.4)); const vl = new THREE.DirectionalLight(0xffffff, 1); vl.position.set(1, 2, 1); viewScene.add(vl);
 const viewRig = new THREE.Group(); viewScene.add(viewRig);
-const handMat = new THREE.MeshStandardMaterial({ color: 0x2b2e33, roughness: .7 }), plateMat = new THREE.MeshStandardMaterial({ color: TEAM[0].color, roughness: .4, metalness: .3 });
-let viewGun = null, viewKind = '';
-const handR = new THREE.Mesh(new THREE.BoxGeometry(.042, .05, .1), handMat), handL = new THREE.Mesh(new THREE.BoxGeometry(.042, .042, .11), handMat);
-const cuff = new THREE.Mesh(new THREE.BoxGeometry(.05, .05, .035), plateMat); handR.add(cuff); cuff.position.z = .06;
-viewRig.add(handR, handL);
-const viewGuns = new Map();
-function setViewGun(kind) {
-  if (kind === viewKind) return; viewKind = kind;
-  if (viewGun) viewGun.visible = false; viewGun = null;
-  if (viewGuns.has(kind)) { viewGun = viewGuns.get(kind); viewGun.visible = true; return; }
-  if (kind === 'flag') { viewGun = new THREE.Group(); const p = new THREE.Mesh(new THREE.CylinderGeometry(.018, .018, 1.6, 8), new THREE.MeshStandardMaterial({ color: 0xd8d4cb })); p.rotation.x = .9; p.position.set(0, .2, -.3); viewGun.add(p); }
-  else if (kind) { viewGun = new THREE.Group(); const g = gunMesh(THREE, kind, .55); g.rotation.y = Math.PI; g.position.z = .04; viewGun.add(g); viewGun.userData.length = g.userData.length * .55; }
-  if (viewGun) { viewRig.add(viewGun); viewGuns.set(kind, viewGun); }
-}
+// The gun and arms in it are drawn by viewguns.js.
+function setViewGun(kind) { ctx.viewGun?.(kind); }
 
 // ---------------------------------------------------------------- the player's movement
 window.parkourGrips = { grips: [], boxes: [] };
@@ -260,7 +248,7 @@ const padGeo = new THREE.RingGeometry(.35, .45, 24), padMats = [0xfff1d6, 0xffd2
 function makePickup(kind, x, y, z, ammo) {
   const g = new THREE.Group();
   if (kind === 'frag') { for (let i = 0; i < 2; i++) { const s = new THREE.Mesh(fragGeo, fragMat); s.position.x = i * .24 - .12; g.add(s); } }
-  else { const m = ctx.gunMesh(THREE, kind, 1.2); m.rotation.y = Math.PI / 2; g.add(m); }
+  else { const m = ctx.pickupGun?.(THREE, kind) || ctx.gunMesh(THREE, kind, 1.2); m.rotation.y = Math.PI / 2; g.add(m); }
   const pad = new THREE.Mesh(padGeo, padMats[WEAPONS[kind]?.power ? 1 : 0]);
   pad.rotation.x = -Math.PI / 2; pad.position.y = -.38; g.add(pad);
   g.position.set(x, y + .45, z); scene.add(g);
@@ -323,7 +311,7 @@ function fire(f, w) {
     const tr = trace(f, dx, dy, dz, W.range, me && !W.pellets ? .012 : 0);
     const end = tr.best ? tr.best.t : Math.min(tr.wall.t, W.range);
     const ex = tr.ox + dx * end, ey = tr.oy + dy * end, ez = tr.oz + dz * end;
-    if (i < 4) { const m = me ? [tr.ox + bx * .6 + rx * .14, tr.oy - .12, tr.oz + bz * .6 + rz * .14] : f.fig.muzzle().toArray(); tracer(m[0], m[1], m[2], ex, ey, ez, TEAM[f.team].color === 0xff8a2a ? 0xffd2a0 : 0xbdf3ff); }
+    if (i < 4) { const m = me ? [tr.ox + bx * .6 - rx * .14, tr.oy - .12, tr.oz + bz * .6 - rz * .14] : f.fig.muzzle().toArray(); tracer(m[0], m[1], m[2], ex, ey, ez, TEAM[f.team].color === 0xff8a2a ? 0xffd2a0 : 0xbdf3ff); }
     if (tr.best) { damage(tr.best.o, damageAt(W, end), f, { head: tr.best.head, precision: W.precision, weapon: w.kind, dir: [dx, dz] }); landed = true; }
     else if (end < W.range) { burst(ex, ey, ez, 0xffe0b0, 5, 2.5, .05, .25); if (i === 0 && Math.random() < .25) snd('ricochet', ex, ey, ez, .35); }
   }
@@ -354,7 +342,7 @@ function tickWeapon(f, dt, { held, pressed, reload, sprinting }) {
     w.cool = W.rate;
     if (W.burst) { w.burstLeft = W.burst; w.burstCool = 0; fire(f, w); w.burstLeft--; w.burstCool = W.burstGap; }
     else fire(f, w);
-  } else if (pressed && w.mag === 0 && w.reserve === 0) { if (f === game.me) tone(180, .06, 'square', .05); }
+  } else if (pressed && w.mag === 0 && w.reserve === 0) { if (f === game.me) { if (ctx.dryClick) ctx.dryClick(w.kind); else tone(180, .06, 'square', .05); } }
 }
 
 function damage(o, amount, by, { head = false, precision = false, weapon = '', dir = null, kill = false, kind = '' } = {}) {
@@ -879,14 +867,8 @@ function placeCamera(dt, now, alpha = 1) {
     const sprint = f.sprinting ? 1 : 0;
     P.zoom += ((P.aim && W && !f.flag ? W.zoom : 1) - P.zoom) * Math.min(1, dt * 16);
     fov = 2 * Math.atan(Math.tan(settings.fov * Math.PI / 360) / P.zoom) * 180 / Math.PI + sprint * 6;
-    // The gun in hand: bob with the stride, kick with each shot, dip to reload, swing to melee.
+    // The stride, for the gun in hand (viewguns.js).
     const sp = Math.hypot(f.vx, f.vz); P.bob += dt * sp * 1.9;
-    const w = f.weapons[f.slot], reloading = w?.reloading > 0 ? 1 : 0;
-    setViewGun(f.flag ? 'flag' : w?.kind);
-    const ads = P.aim && !f.flag ? 1 : 0, bobA = Math.min(1, sp / 6) * (ads ? .25 : 1);
-    viewRig.position.set(.2 * (1 - ads) + Math.cos(P.bob) * .012 * bobA, -.19 + ads * .085 + Math.abs(Math.sin(P.bob)) * .012 * bobA - reloading * .1 - sprint * .04, -.5 + P.kick * 1.4 + Math.sin(f.swing * Math.PI) * -.2);
-    viewRig.rotation.set(-reloading * .6 + P.kick * 3 + sprint * -.25, sprint * .5 + Math.sin(f.swing * Math.PI) * .7, sprint * .3);
-    handR.position.set(0, -.07, -.01); handL.position.set(-.012, -.055, -(viewGun?.userData.length || .3) * .55);
   } else {
     // Out: watch the killer for a moment, then a team mate.
     const mates = game.fighters.filter(o => o.team === f.team && o.alive);
@@ -998,7 +980,7 @@ Object.assign(game, {
   state: () => ({ phase: game.phase, round: game.round, score: [...game.score], timer: +game.timer.toFixed(1), flag: { live: game.flag.live, carrier: game.flag.carrier?.name || null, x: +game.flag.x.toFixed(1), z: +game.flag.z.toFixed(1) }, fighters: game.fighters.map(f => ({ name: f.name, team: f.team, alive: f.alive, shield: +f.shield.toFixed(1), health: +f.health.toFixed(1), x: +f.x.toFixed(1), z: +f.z.toFixed(1), weapon: f.weapons[f.slot]?.kind, kills: f.kills })) }),
   start: (opts = {}) => { Object.assign(settings, opts); startAudio(); newMatch(); show(null); paused = false; last = performance.now(); },
   skip: s => { game.phaseT = Math.min(game.phaseT, s ?? 0); },
-  tick, controller: () => controller, P, view: () => ({ viewRig, viewCam, viewGun, handL, handR }), nades: () => nades.map(n => [+n.m.position.x.toFixed(2), +n.m.position.y.toFixed(2), +n.m.position.z.toFixed(2), +n.t.toFixed(2)]), kill: i => { const f = game.fighters[i]; if (f?.alive) damage(f, 0, null, { kill: true }); },
+  tick, controller: () => controller, P, view: () => ({ viewRig, viewCam, ...ctx.viewState?.() }), nades: () => nades.map(n => [+n.m.position.x.toFixed(2), +n.m.position.y.toFixed(2), +n.m.position.z.toFixed(2), +n.t.toFixed(2)]), kill: i => { const f = game.fighters[i]; if (f?.alive) damage(f, 0, null, { kill: true }); },
   look: (yaw, pitch = 0) => { P.look.yaw = yaw; P.look.pitch = pitch; },
   pause: on => on ? pause(true) : (paused = false, show(null)),
   perf: (reset = false) => { if (reset) { perfLog.work.length = 0; perfLog.gap.length = 0; perfLog.spikes.length = 0; return; } const q = (a, p) => { const b = [...a].sort((x, y) => x - y); return +(b[Math.min(b.length - 1, Math.floor(b.length * p))] || 0).toFixed(2); };

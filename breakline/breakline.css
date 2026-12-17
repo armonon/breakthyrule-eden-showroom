@@ -164,3 +164,7 @@ dt { font: 700 12px var(--mono); color: var(--cream); } dd { margin: 0; opacity:
 .score { text-align: center; font: 800 34px var(--mono); margin: 0 0 14px; }
 .boardwrap { display: flex; gap: 20px; flex-wrap: wrap; justify-content: center; margin-bottom: 18px; }
 @media (max-width: 600px) { .opts { grid-template-columns: 1fr; } #medals { left: 12px; } .medal { font-size: 14px; } }
+
+/* Guns (part 2): a dark corner behind the ammo readout, so it reads over a pale sleeve or gun. */
+#weapon { isolation: isolate; text-shadow: 0 1px 3px #000; }
+#weapon::before { content: ''; position: absolute; z-index: -1; inset: -22px -34px -26px -46px; background: radial-gradient(closest-side, rgba(5, 6, 9, .86), rgba(5, 6, 9, .72) 62%, rgba(5, 6, 9, 0)); }
