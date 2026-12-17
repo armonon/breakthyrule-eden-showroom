@@ -33,6 +33,7 @@ rename what you didn't write: every extra line is a merge conflict for somebody.
 
 | name | arguments | when |
 |---|---|---|
+| `beforeRound` / `overtime` / `shot` | round number / – / fighter, end x, y, z | before fighters are placed / time ran out with the flag carried / each tracer drawn |
 | `match` / `round` / `go` | – / round number / – | fighters made / everyone placed / barriers down |
 | `tick` | dt (1/60) | after each simulation step |
 | `frame` | dt, now, alpha | once a drawn frame, camera placed, before drawing |

@@ -211,7 +211,7 @@ function prewarm() {
 }
 
 function startRound() {
-  game.round++; game.phase = 'intro'; game.phaseT = rules.introTime; game.timer = rules.roundTime; game.firstBlood = false;
+  game.round++; game.overtime = false; hooks.emit('beforeRound', game.round); game.phase = 'intro'; game.phaseT = rules.introTime; game.timer = rules.roundTime; game.firstBlood = false;
   for (const b of L.barriers) setBarrier(b, true);
   // Pickups back on their pads; anything dropped last round is cleared.
   for (const p of game.pickups) scene.remove(p.mesh);
@@ -287,7 +287,7 @@ function trace(f, dx, dy, dz, maxD, assist = 0) {
 function fire(f, w) {
   const W = WEAPONS[w.kind], me = f === game.me;
   w.mag--; f.firedAt = f.clock;
-  const spread = (me && P.aim ? W.adsSpread : (f.bot ? (W.adsSpread + W.spread) / 2 + botWobble[settings.difficulty] : W.spread)) + w.bloom;
+  const spread = me ? ctx.feel.cone(f, w) : (W.adsSpread + W.spread) / 2 + botWobble[settings.difficulty] + w.bloom;
   w.bloom = Math.min(W.bloom * 6, w.bloom + W.bloom);
   const [bx, by, bz] = dirOf(f), n = W.pellets || 1;
   const rx = Math.cos(f.yaw), rz = -Math.sin(f.yaw);   // right vector
@@ -295,18 +295,18 @@ function fire(f, w) {
   for (let i = 0; i < n; i++) {
     const a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * spread;
     let dx = bx + rx * Math.cos(a) * r, dy = by + Math.sin(a) * r, dz = bz + rz * Math.cos(a) * r; const l = Math.hypot(dx, dy, dz); dx /= l; dy /= l; dz /= l;
-    const tr = trace(f, dx, dy, dz, W.range, me && !W.pellets ? .012 : 0);
+    const tr = trace(f, dx, dy, dz, W.range, me && !W.pellets && ctx.feel.magnet() ? .012 : 0);
     const end = tr.best ? tr.best.t : Math.min(tr.wall.t, W.range);
     const ex = tr.ox + dx * end, ey = tr.oy + dy * end, ez = tr.oz + dz * end;
-    if (i < 4) { const m = me ? [tr.ox + bx * .6 + rx * .14, tr.oy - .12, tr.oz + bz * .6 + rz * .14] : f.fig.muzzle().toArray(); tracer(m[0], m[1], m[2], ex, ey, ez, TEAM[f.team].color === 0xff8a2a ? 0xffd2a0 : 0xbdf3ff); }
+    if (i < 4 && !ctx.feel.replaying()) { hooks.emit('shot', f, ex, ey, ez); const m = me ? [tr.ox + bx * .6 + rx * .14, tr.oy - .12, tr.oz + bz * .6 + rz * .14] : f.fig.muzzle().toArray(); tracer(m[0], m[1], m[2], ex, ey, ez, TEAM[f.team].color === 0xff8a2a ? 0xffd2a0 : 0xbdf3ff); }
     if (tr.best) { damage(tr.best.o, damageAt(W, end), f, { head: tr.best.head, precision: W.precision, weapon: w.kind, dir: [dx, dz] }); landed = true; }
     else if (end < W.range) { burst(ex, ey, ez, 0xffe0b0, 5, 2.5, .05, .25); if (i === 0 && Math.random() < .25) snd('ricochet', ex, ey, ez, .35); }
   }
   const [mx, my, mz] = eyeOf(f);
-  if (!me) muzzle(...f.fig.muzzle().toArray());
+  if (!me && !ctx.feel.replaying()) muzzle(...f.fig.muzzle().toArray());
   snd(W.sound, mx, my, mz, me ? .8 : 1);
   hooks.emit('fire', f, w, W, landed);
-  if (me) { P.kick += W.recoil; P.look.pitch = Math.min(1.3, P.look.pitch + W.recoil * .35); }
+  if (me) P.kick += W.recoil;   // the gun jumps; feel.js moves the aim
   if (W.pump && w.mag) setTimeout(() => snd(W.pump, f.x, f.y + 1, f.z, .7), 380);
 }
 
@@ -335,20 +335,19 @@ function tickWeapon(f, dt, { held, pressed, reload, sprinting }) {
 function damage(o, amount, by, { head = false, precision = false, weapon = '', dir = null, kill = false, kind = '' } = {}) {
   if (!o.alive || amount <= 0 && !kill) return;
   if (by && by.team === o.team && by !== o) return;   // no friendly fire
-  const hadShield = o.shield > 0;
+  const hadShield = o.shield > 0, hp0 = o.shield + o.health;
   const r = applyDamage(o, amount, { head, precision, kill });
   o.hurtThisRound = true; o.lastHurtBy = by;
-  if (by) by.damage += amount;
+  if (by && by !== o) by.damage += Math.max(0, hp0 - o.shield - o.health);
   o.fig.hit(hadShield && !r.popped, { dir, head, amount, killed: r.killed });
   hooks.emit('hit', o, by, { amount, head, precision, weapon, dir, killed: r.killed, popped: r.popped, kind });
   if (r.popped) { burst(o.x, o.y + 1.2, o.z, TEAM[o.team].color, 26, 4, .07, .5); if (o === game.me || by === game.me) crackle(.2); }
   if (o === game.me) {
     P.lastHurt = performance.now(); P.shake = Math.max(P.shake, .25);
-    if (by && by !== o) { const a = Math.atan2(by.x - o.x, by.z - o.z) - P.look.yaw; P.hurtDirs.push({ a, t: 1 }); }
+    if (by && by !== o) { P.hurtDirs.push({ a: Math.atan2(by.x - o.x, by.z - o.z), t: 1, shield: hadShield }); }
     if (r.popped) { tone(880, .12, 'square', .06); setTimeout(() => tone(660, .14, 'square', .06), 140); }
     else snd(hadShield ? 'electric-zap' : 'bullet-hit-flesh', undefined, 0, 0, .35);
   }
-  if (by === game.me && o !== by) { const kind = r.killed ? 'kill' : head && precision ? 'head' : 'hit'; if (kind !== 'hit' || !hitMarker.at || performance.now() - hitMarker.at > 40) hitMarker(kind); }
   if (r.killed) died(o, by, { head: r.head && precision, weapon, dir, kind });
 }
 
@@ -608,7 +607,7 @@ function tickInner() {
         if (P.interactHeld) P.interactHeld++;
         for (const p of game.pickups) if (p.ready && p.kind === 'frag' && Math.hypot(p.x - f.x, p.z - f.z) < 1 && Math.abs(p.y - f.y) < 1) take(f, p);
         const reloadPressed = P.reloadPressed; P.reloadPressed = false;
-        const pressed = P.firePressed; P.firePressed = false;
+        const pressed = ctx.feel.takeClick(f);
         if ((pressed || P.fireHeld) && me().sprinting) P.sprintBlock = .35;
         P.sprintBlock -= DT;
         if (P.meleePressed) { P.meleePressed = false; if (f.sprinting && !P.charge && !f.flag) { const [dx, dz] = [Math.sin(P.look.yaw), Math.cos(P.look.yaw)]; P.charge = { t: .28, dx: dx * 11, dz: dz * 11 }; f.meleeCool = 1.1; f.swing = 1; snd('whoosh-axe', f.x, f.y + 1, f.z, .8); } else melee(f); }
@@ -628,7 +627,8 @@ function tickInner() {
     }
     const left = [0, 1].map(t => game.fighters.filter(f => f.team === t && f.alive).length);
     if (!left[0] || !left[1]) { const w = left[0] ? 0 : left[1] ? 1 : -1; endRound(w, w < 0 ? 'NOBODY LEFT STANDING' : `${TEAM[1 - w].name} ELIMINATED`); return; }
-    if (game.timer <= 0) {
+    if (game.timer <= 0 && game.flag.carrier) { if (!game.overtime) { game.overtime = true; hooks.emit('overtime'); } }
+    else if (game.timer <= 0) {
       const hp = t => game.fighters.filter(f => f.team === t && f.alive).reduce((s, f) => s + f.shield + f.health, 0);
       const w = left[0] !== left[1] ? (left[0] > left[1] ? 0 : 1) : hp(0) !== hp(1) ? (hp(0) > hp(1) ? 0 : 1) : -1;
       endRound(w, w < 0 ? 'TIME · A DRAW' : `TIME · ${TEAM[w].name} HAD ${left[w] !== left[1 - w] ? 'MORE STANDING' : 'MORE LEFT IN THEM'}`); return;
@@ -692,13 +692,6 @@ function feed(by, o, how, head) {
   d.innerHTML = (by && by !== o ? `<b style="color:${TEAM[by.team].css}">${by.name}</b> ` : '') + `<em>${icon}${head ? ' ◉' : ''}</em> <b style="color:${TEAM[o.team].css}">${o.name}</b>`;
   hud.feed.prepend(d); while (hud.feed.children.length > 5) hud.feed.lastChild.remove(); setTimeout(() => d.remove(), 6000);
 }
-// Hit markers as in the main game: restart the pop each time; the sound tells head and kill apart too.
-function hitMarker(kind = 'hit') {
-  hitMarker.at = performance.now(); const el = hud.hit; el.className = kind; void el.offsetWidth; el.className = kind + ' show';
-  if (kind === 'kill') { tone(620, .09, 'triangle', .07, .7); tone(1240, .12, 'sine', .05); }
-  else if (kind === 'head') { tone(1500, .05, 'triangle', .06); snd('bullet-hit-flesh', undefined, 0, 0, .15); }
-  else { snd('bullet-hit-flesh', undefined, 0, 0, .12); tone(1800, .03, 'square', .025); }
-}
 function boardHTML() {
   return [0, 1].map(t => `<div class="team t${t}"><h3 style="color:${TEAM[t].css}">${TEAM[t].name} <span>${game.score[t]}</span></h3>${game.fighters.filter(f => f.team === t).sort((a, b) => b.kills - a.kills).map(f => `<div class="row${f === game.me ? ' me' : ''}${f.alive ? '' : ' dead'}"><span>${f.name}</span><span>${f.kills}</span><span>${f.deaths}</span><span>${Math.round(f.damage)}</span><span>${f.caps}</span></div>`).join('')}</div>`).join('') + '<p class="keys">KILLS · DEATHS · DAMAGE · FLAGS</p>';
 }
@@ -731,7 +724,7 @@ function drawHud(dt) {
     put(hud.wammo, 'class', !f.flag && w.mag <= W.mag * .25 ? 'low' : '');
     const o = f.weapons[1 - f.slot]; put(hud.w2, 'text', o ? `${WEAPONS[o.kind].name}  ${o.mag}/${o.reserve}` : '');
     // The gap is the weapon's real cone on screen right now (hip or sights, plus bloom), as the main game draws it.
-    const cone = (P.aim ? W.adsSpread : W.spread) + w.bloom, px = Math.tan(cone) / Math.tan(camera.fov * Math.PI / 360) * innerHeight / 2;
+    const cone = ctx.feel.cone(f, w), px = Math.tan(cone) / Math.tan(camera.fov * Math.PI / 360) * innerHeight / 2;
     const shape = f.flag || (W.reticle === 'sniper' && !P.aim) ? 'dot' : W.pellets ? 'ring' : '';
     put(hud.ret, 'class', [shape, P.aim && !f.flag ? 'ads' : '', aimOnEnemy() ? 'on' : '', P.aim && W.zoom >= 4 && !f.flag ? 'hide' : ''].filter(Boolean).join(' '));
     put(hud.ret, '--gap', Math.max(shape === 'ring' ? 10 : 3, Math.min(90, px + (P.aim ? 1 : 3))).toFixed(0) + 'px');
@@ -740,8 +733,8 @@ function drawHud(dt) {
   }
   put(hud.frags, 'text', '◆'.repeat(f.frags) + '◇'.repeat(Math.max(0, rules.frag.max - f.frags)));
   put(hud.thrust, '--k', Math.max(0, Math.min(1, 1 - P.thrust.cool / 2.4)).toFixed(2));
-  put(hud.timer, 'text', game.phase === 'intro' ? String(Math.max(1, Math.ceil(game.phaseT))) : fmt(game.timer));
-  put(hud.timer, 'class', game.phase === 'live' && game.timer < 20 ? 'urgent' : '');
+  put(hud.timer, 'text', game.phase === 'intro' ? String(Math.max(1, Math.ceil(game.phaseT))) : game.overtime ? 'OT' : fmt(game.timer));
+  put(hud.timer, 'class', game.phase === 'live' && (game.timer < 20 || game.overtime) ? 'urgent' : '');
   put(hud.round, 'text', `ROUND ${game.round}`);
   const pips = n => Array.from({ length: rules.toWin }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('');
   put(hud.sc0, 'html', pips(game.score[0])); put(hud.sc1, 'html', pips(game.score[1]));
@@ -756,7 +749,7 @@ function drawHud(dt) {
   if (f.flag) place(hud.padMark, TEAM[1 - f.team].side * PAD_X, 1, 0, `CAPTURE ${Math.hypot(TEAM[1 - f.team].side * PAD_X - f.x, f.z) | 0}m`);
   // Damage direction arcs.
   if (P.hurtDirs.length || hurtWas) {
-    hud.dirs.innerHTML = P.hurtDirs.map(h => `<i style="transform:rotate(${(-(h.a) * 180 / Math.PI).toFixed(0)}deg);opacity:${h.t.toFixed(2)}"></i>`).join('');
+    hud.dirs.innerHTML = P.hurtDirs.map(h => `<i class="${h.shield ? 'shield' : ''}" style="transform:rotate(${(-(h.a - P.look.yaw) * 180 / Math.PI).toFixed(0)}deg);opacity:${h.t.toFixed(2)}"></i>`).join('');
     P.hurtDirs = P.hurtDirs.filter(h => (h.t -= dt * .9) > 0); hurtWas = P.hurtDirs.length > 0 || !!hud.dirs.firstChild;
   }
   const hurt = Math.max(0, 1 - (performance.now() - P.lastHurt) / 450); put(hud.flash, 'opacity', (hurt * (f.shield > 0 ? .25 : .45)).toFixed(2));
@@ -764,9 +757,10 @@ function drawHud(dt) {
   // What E would do here.
   let prompt = '';
   if (f.alive && game.phase === 'live') {
-    if (f.flag) prompt = '<kbd>E</kbd> DROP FLAG';
-    else if (F.live && !F.carrier && Math.hypot(F.x - f.x, F.z - f.z) < 1.6) prompt = '<kbd>E</kbd> TAKE THE FLAG';
-    else { const near = game.pickups.find(p => p.ready && p.kind !== 'frag' && Math.hypot(p.x - f.x, p.z - f.z) < 1.6 && Math.abs(p.y - f.y) < 1.4); if (near) prompt = `<kbd>E</kbd> ${f.weapons.some(w2 => w2.kind === near.kind) ? 'AMMO · ' : 'SWAP FOR '}${WEAPONS[near.kind].name}`; }
+    const use = `<kbd>${ctx.feel.keyLabel('use')}</kbd>`;
+    if (f.flag) prompt = `${use} DROP FLAG`;
+    else if (F.live && !F.carrier && Math.hypot(F.x - f.x, F.z - f.z) < 1.6) prompt = `${use} TAKE THE FLAG`;
+    else { const near = game.pickups.find(p => p.ready && p.kind !== 'frag' && Math.hypot(p.x - f.x, p.z - f.z) < 1.6 && Math.abs(p.y - f.y) < 1.4); if (near) prompt = `${use} ${f.weapons.some(w2 => w2.kind === near.kind) ? 'AMMO · ' : 'SWAP FOR '}${WEAPONS[near.kind].name}`; }
   }
   put(hud.prompt, 'html', prompt); put(hud.prompt, 'opacity', prompt ? '1' : '0');
   const board = P.keys.has('tab') && game.phase !== 'menu';
@@ -807,7 +801,7 @@ function frameBody(now) {
   renderer.info.reset();
   if (perfLog.gap.length) adapt(now, perfLog.gap[perfLog.gap.length - 1]);
   const dt = Math.min(.1, (now - last) / 1000); last = now;
-  pollPad(dt);
+  ctx.feel.pad?.(dt);
   const t0 = performance.now();
   if (!paused && game.phase !== 'menu' && game.phase !== 'over') { acc += dt; let n = 0; while (acc >= DT && n++ < 6) { tick(); acc -= DT; } if (n >= 6) acc = 0; }
   const t1 = performance.now();
@@ -848,7 +842,7 @@ function placeCamera(dt, now, alpha = 1) {
     if (f.launch) { ex = f.x; ey = f.y + 1.62; ez = f.z; }
     else { const c = controller.position, e = P.prevEye, far = !e || Math.abs(c.x - e[0]) + Math.abs(c.z - e[2]) > 2.5, k = far ? 1 : alpha; ex = far ? c.x : e[0] + (c.x - e[0]) * k; ey = far ? c.y : e[1] + (c.y - e[1]) * k; ez = far ? c.z : e[2] + (c.z - e[2]) * k; }
     camera.position.set(ex, ey, ez);
-    const y = P.look.yaw, p = P.look.pitch + P.kick + jy;
+    const y = P.look.yaw, p = P.look.pitch + jy;
     camera.lookAt(ex + Math.sin(y + jx) * Math.cos(p), ey + Math.sin(p), ez + Math.cos(y + jx) * Math.cos(p));
     const W = WEAPONS[f.weapons[f.slot]?.kind];
     const sprint = f.sprinting ? 1 : 0;
@@ -885,7 +879,9 @@ const canvas = $('view');
 const keyName = e => e.key === ' ' ? ' ' : e.key.length === 1 ? e.key.toLowerCase() : e.key.toLowerCase();
 addEventListener('keydown', e => {
   if (game.phase === 'menu' || game.phase === 'over') return;
-  const k = keyName(e); if (k === 'tab' || k === ' ') e.preventDefault();
+  const raw = keyName(e); if (raw === 'tab' || raw === ' ') e.preventDefault();
+  const k = ctx.feel.mapKey(raw); if (!k) return;
+  ctx.feel.input = 'mouse';
   if (k === 'control') { if (!P.keys.has('c')) P.edges |= 2; P.keys.add('c'); return; }
   if (e.repeat) return;
   if (k === ' ') P.edges |= 1; if (k === 'c') P.edges |= 2;
@@ -895,47 +891,23 @@ addEventListener('keydown', e => {
   if (k === 'shift' && P.keys.has('shift')) return;
   P.keys.add(k);
 });
-addEventListener('keyup', e => { const k = keyName(e); if (k === 'control') { P.keys.delete('c'); return; } P.keys.delete(k); if (k === 'e') P.interactHeld = 0; });
+addEventListener('keyup', e => { const k = ctx.feel.mapKey(keyName(e)); if (!k) return; if (k === 'control') { P.keys.delete('c'); return; } P.keys.delete(k); if (k === 'e') P.interactHeld = 0; });
 function swap(i) { const f = game.me; if (!f.weapons[i] || i === f.slot) return; f.weapons[f.slot].reloading = 0; f.weapons[f.slot].burstLeft = 0; f.slot = i; f.weapons[i].cool = Math.max(f.weapons[i].cool, .35); snd('weapon-switch', undefined, 0, 0, .5); }
 addEventListener('wheel', e => { if (!paused && game.me?.alive && !game.me.flag) swap(1 - game.me.slot); }, { passive: true });
 canvas.addEventListener('mousedown', e => {
   if (paused) return;
   if (!game.me.alive && e.button === 0) { P.spectate++; return; }
-  if (e.button === 0) { P.fireHeld = true; P.firePressed = true; } if (e.button === 2) P.aim = true; if (e.button === 1 || e.button === 3) P.meleePressed = true; if (e.button === 4) P.fragPressed = true;
+  if (e.button === 0) { P.fireHeld = true; P.firePressed = true; } if (e.button === 2) ctx.feel.aim(true); ctx.feel.input = 'mouse'; if (e.button === 1 || e.button === 3) P.meleePressed = true; if (e.button === 4) P.fragPressed = true;
 });
-addEventListener('mouseup', e => { if (e.button === 0) P.fireHeld = false; if (e.button === 2) P.aim = false; });
+addEventListener('mouseup', e => { if (e.button === 0) P.fireHeld = false; if (e.button === 2) ctx.feel.aim(false); });
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('mousemove', e => {
   if (paused || document.pointerLockElement !== canvas) return;
-  const zoomK = 1 / Math.max(1, P.zoom * .8), s = .0022 * settings.sens * zoomK;
-  P.look.yaw -= e.movementX * s; P.look.pitch = Math.max(-1.3, Math.min(1.3, P.look.pitch - e.movementY * s));
+  const zoomK = 1 / Math.max(1, P.zoom * .8), s = .0022 * settings.sens * zoomK * ctx.feel.lookScale(); ctx.feel.input = 'mouse';
+  P.look.yaw -= e.movementX * s; P.look.pitch = Math.max(-1.3, Math.min(1.3, P.look.pitch - e.movementY * s * ctx.feel.pitchSign()));
 });
 document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement !== canvas && game.phase !== 'menu' && game.phase !== 'over') pause(true); });
-function lock() { canvas.requestPointerLock?.()?.catch?.(() => { }); }
-
-// A controller: left stick moves, right stick looks, triggers aim and fire.
-let padPrev = [];
-function pollPad(dt) {
-  const pad = navigator.getGamepads?.()[0] || [...(navigator.getGamepads?.() || [])].find(Boolean); if (!pad || paused) return;
-  const b = i => !!pad.buttons[i]?.pressed, was = i => !!padPrev[i], down = i => b(i) && !was(i);
-  const dz = v => Math.abs(v) < .18 ? 0 : (v - Math.sign(v) * .18) / .82;
-  const lx = dz(pad.axes[0]), ly = dz(pad.axes[1]), rx = dz(pad.axes[2]), ry = dz(pad.axes[3]);
-  for (const [k, on] of [['w', ly < -.3], ['s', ly > .3], ['a', lx < -.3], ['d', lx > .3]]) { if (on) P.keys.add(k); else if (P.padKeys?.has(k)) P.keys.delete(k); }
-  P.padKeys = new Set(['w', 's', 'a', 'd'].filter(k => P.keys.has(k)));
-  const zoomK = 1 / Math.max(1, P.zoom * .8);
-  P.look.yaw -= Math.sign(rx) * rx * rx * 3.4 * dt * settings.sens * zoomK; P.look.pitch = Math.max(-1.3, Math.min(1.3, P.look.pitch - Math.sign(ry) * ry * ry * 2.4 * dt * settings.sens * zoomK));
-  if (down(0)) { P.edges |= 1; P.keys.add(' '); } if (!b(0) && was(0)) P.keys.delete(' ');
-  if (down(1)) { P.edges |= 2; P.keys.add('c'); } if (!b(1) && was(1)) P.keys.delete('c');
-  if (down(2)) { P.reloadPressed = true; P.interactHeld = 1; } if (!b(2) && was(2)) P.interactHeld = 0;
-  if (down(3) && !game.me.flag) swap(1 - game.me.slot);
-  if (down(4)) P.thrustPressed = true; if (down(5)) P.fragPressed = true; if (down(11)) P.meleePressed = true;
-  if (down(10)) P.keys.add('shift'); if (ly > -.5 && P.keys.has('shift') && !b(10)) P.keys.delete('shift');
-  const rt = (pad.buttons[7]?.value || 0) > .4, lt = (pad.buttons[6]?.value || 0) > .4;
-  if (rt && !P.padFire) { P.fireHeld = true; P.firePressed = true; } if (!rt && P.padFire) P.fireHeld = false; P.padFire = rt; P.aim = lt || (P.aim && !P.padAimed); P.padAimed = lt;
-  if (down(9)) pause(true); if (down(8)) P.keys.add('tab'); if (!b(8) && was(8)) P.keys.delete('tab');
-  if (!game.me.alive && down(0)) P.spectate++;
-  padPrev = pad.buttons.map(x => x.pressed);
-}
+function lock() { if (ctx.feel.touch) return; canvas.requestPointerLock?.()?.catch?.(() => { }); }
 
 // ---------------------------------------------------------------- menus
 function show(id) { for (const s of ['menu', 'pause', 'over']) $(s).hidden = s !== id; document.body.classList.toggle('in-menu', !!id); }
@@ -960,7 +932,7 @@ function clearAll() { for (const f of game.fighters) scene.remove(f.fig.root); g
 if (!controller) { $('play').disabled = true; $('menu-note').textContent = 'The movement code did not load; reload the page.'; }
 if (matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches) $('menu-note').textContent = 'BREAKLINE needs a keyboard and mouse or a controller.';
 Object.assign(ctx, { renderer, scene, camera, viewScene, viewCam, viewRig, sun, settings, saveSettings, game, P, L, arena, nav, los, sight, hud, $, put, rules: () => rules, controller: () => controller,
-  snd, tone, announce, banner, medal, toast, burst, tracer, blast, eyeOf, dirOf, hitFighter, trace, damage, explode, throwFrag, setViewGun, floorAt, WEAPONS, TEAM, showViewModel });
+  snd, tone, announce, banner, swap, pause, paused: () => paused, audio: () => ({ actx, master }), medal, toast, burst, tracer, blast, eyeOf, dirOf, hitFighter, trace, damage, explode, throwFrag, setViewGun, floorAt, WEAPONS, TEAM, showViewModel });
 for (const install of [installMaps, installBodies, installViewGuns, installThermal, installFeel]) try { install(ctx); } catch (e) { console.error('[breakline] part failed to start', e); }
 game.me = makeFighter({ id: 0, name: 'YOU', team: 0, bot: false, rules }); arm(game.me, LOADOUT); game.me.fig = ctx.createFigure(THREE, 0, game.me);
 show('menu');

@@ -1,0 +1,99 @@
+// BREAKLINE on a phone: a floating stick on the left, a look area on the right, round buttons under the right thumb,
+// optional auto-fire. Shown on touch-only devices (or with ?touch=1).
+export const TOUCH_LAYOUT = [
+  ['Left thumb', 'Move; push past the ring to sprint'], ['Right side', 'Drag to look; FIRE can be dragged too'],
+  ['AIM', 'Tap to aim, tap again to stop'], ['JUMP · CROUCH', 'Clamber; slide; in the air, slam'],
+  ['NADE · HIT · BOOST', 'Grenade, melee, thrust'], ['USE · SWAP · LOAD', 'Flag and pickups, weapon, reload'],
+];
+const BUTTONS = [['fire', 'FIRE'], ['aim', 'AIM'], ['jump', 'JUMP'], ['crouch', 'CROUCH'], ['nade', 'NADE'], ['melee', 'HIT'], ['swap', 'SWAP'], ['use', 'USE'], ['reload', 'LOAD'], ['thrust', 'BOOST'], ['scores', 'SCORES'], ['pause', 'II']];
+
+export function installTouch(ctx) {
+  const { game, P, hooks, settings, $, WEAPONS } = ctx;
+  const feel = ctx.feel;
+  const coarse = matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches;
+  if (!coarse && !/[?&]touch=1/.test(location.search)) return;
+  feel.touch = true; feel.input = 'touch';
+  document.body.classList.add('touch');
+  $('menu-note').textContent = $('play').disabled ? $('menu-note').textContent : 'Turn your phone sideways.';
+
+  const el = document.createElement('div'); el.id = 'bl-touch';
+  el.innerHTML = `<div class="tz move"></div><div class="tz look"></div><div class="tstick"><i></i></div>` + BUTTONS.map(([id, label]) => `<button type="button" class="tb ${id}" aria-label="${label}">${label}</button>`).join('');
+  document.body.append(el);
+  const ring = el.querySelector('.tstick'), nub = ring.firstChild;
+  const live = () => !ctx.paused() && game.phase !== 'menu' && game.phase !== 'over';
+  const releases = new Set();
+
+  // Every finger owns one control until it lifts.
+  function pointer(node, { down, move, up }) {
+    let id = null, x = 0, y = 0;
+    const end = () => { if (id === null) return; id = null; releases.delete(end); node.classList.remove('on'); up?.(); };
+    node.addEventListener('pointerdown', e => {
+      if (id !== null || !live()) return; e.preventDefault(); feel.input = 'touch';
+      id = e.pointerId; x = e.clientX; y = e.clientY; releases.add(end); node.classList.add('on');
+      try { node.setPointerCapture(id); } catch { }
+      down?.(e);
+    });
+    node.addEventListener('pointermove', e => { if (e.pointerId !== id) return; e.preventDefault(); move?.(e.clientX - x, e.clientY - y, e); x = e.clientX; y = e.clientY; });
+    for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) node.addEventListener(t, e => { if (e.pointerId === id) end(); });
+  }
+  const look = (dx, dy) => {
+    const k = .0048 * settings.sens * feel.lookScale() * feel.slow() / Math.max(1, P.zoom * .8);
+    P.look.yaw -= dx * k; P.look.pitch = Math.max(-1.3, Math.min(1.3, P.look.pitch - dy * k * feel.pitchSign()));
+  };
+
+  // Stick.
+  const held = new Set(); let ox = 0, oy = 0, pushing = 0;
+  const keys = (x, y, sprint) => {
+    const want = [x < -.35 && 'a', x > .35 && 'd', y < -.35 && 'w', y > .35 && 's', sprint && y < -.5 && 'shift'].filter(Boolean);
+    for (const k of held) if (!want.includes(k)) { P.keys.delete(k); held.delete(k); }
+    for (const k of want) { P.keys.add(k); held.add(k); }
+  };
+  pointer(el.querySelector('.tz.move'), {
+    down: e => { ox = e.clientX; oy = e.clientY; ring.style.left = ox + 'px'; ring.style.top = oy + 'px'; ring.classList.add('show'); },
+    move: (dx, dy, e) => {
+      const r = 48; let x = (e.clientX - ox) / r, y = (e.clientY - oy) / r; const m = Math.hypot(x, y); pushing = Math.min(1, m);
+      const sprint = m > 1.35; ring.classList.toggle('run', sprint); if (m > 1) { x /= m; y /= m; }
+      nub.style.transform = `translate(${x * r}px,${y * r}px)`; keys(x, y, sprint);
+    },
+    up: () => { pushing = 0; keys(0, 0, false); nub.style.transform = ''; ring.classList.remove('show', 'run'); },
+  });
+  let lookAt = 0;
+  pointer(el.querySelector('.tz.look'), { down: () => { if (!game.me.alive) P.spectate++; lookAt = performance.now(); }, move: (dx, dy) => { look(dx, dy); lookAt = performance.now(); } });
+
+  // Buttons.
+  let manual = false, auto = false;
+  const btn = (id, handlers) => pointer(el.querySelector('.tb.' + id), handlers);
+  btn('fire', { down: () => { manual = true; P.fireHeld = true; P.firePressed = true; }, move: look, up: () => { manual = false; P.fireHeld = false; } });
+  btn('aim', { down: () => { P.aim = !P.aim; }, move: look });
+  btn('jump', { down: () => { P.edges |= 1; P.keys.add(' '); }, move: look, up: () => P.keys.delete(' ') });
+  btn('crouch', { down: () => { P.edges |= 2; P.keys.add('c'); }, up: () => P.keys.delete('c') });
+  btn('nade', { down: () => { P.fragPressed = true; } });
+  btn('melee', { down: () => { P.meleePressed = true; }, move: look });
+  btn('swap', { down: () => { if (!game.me.flag) ctx.swap(1 - game.me.slot); } });
+  btn('use', { down: () => { P.interactHeld = 1; }, up: () => { P.interactHeld = 0; } });
+  btn('reload', { down: () => { P.reloadPressed = true; } });
+  btn('thrust', { down: () => { P.thrustPressed = true; } });
+  btn('scores', { down: () => P.keys.add('tab'), up: () => P.keys.delete('tab') });
+  btn('pause', { down: () => { for (const r of [...releases]) r(); ctx.pause(true); } });
+
+  // Assist and auto-fire, once a tick.
+  hooks.on('tick', dt => {
+    if (feel.input !== 'touch') return;
+    feel.pull(dt, pushing > .2 || P.fireHeld || performance.now() - lookAt < 150);
+    if (manual) return;
+    const me = game.me, w = me.weapons[me.slot];
+    let on = false;
+    if (settings.autoFire && me.alive && w && !me.flag && game.phase === 'live' && !me.launch) {
+      const W = WEAPONS[w.kind], [dx, dy, dz] = ctx.dirOf(me), reach = W.pellets ? 8 : w.kind === 'halflight' && !P.aim ? 0 : W.falloff * 1.6;
+      const hit = ctx.trace(me, dx, dy, dz, reach, .02).best;
+      on = !!hit && hit.t <= reach && ctx.sight(...ctx.eyeOf(me), hit.o.x, hit.o.y + 1.1, hit.o.z);
+    }
+    if (on) { P.fireHeld = true; P.firePressed = true; } else if (auto) P.fireHeld = false;
+    auto = on;
+  });
+  let shown = null;
+  hooks.on('frame', () => {
+    const on = live(); if (on !== shown) { shown = on; el.hidden = !on; if (!on) for (const r of [...releases]) r(); }
+    el.querySelector('.tb.aim').classList.toggle('lit', P.aim);
+  });
+}
