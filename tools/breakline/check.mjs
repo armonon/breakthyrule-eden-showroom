@@ -27,13 +27,18 @@ try {
   await page.goto(url); let up = false;
   for (let i = 0; i < 120 && !up; i++) { await sleep(500); up = await page.evaluate('!!(window.breakline && window.breakline.start)').catch(() => false); }
   ok('the page loads', up); if (!up) throw Error('never loaded');
+  // The armoured people load behind the menu: everything below is measured with them, not the box stand-ins.
+  const people = await page.evaluate('window.breaklineBodies ? window.breaklineBodies.loading.then(() => window.breaklineBodies.ready()) : null');
+  if (people !== null) ok('the people load', people, `${((Date.now() - began) / 1000).toFixed(1)} s`);
   step('menu picture'); await page.shot(path.join(out, 'menu.jpg')); step('starting a match');
   await page.evaluate(`breakline.start({ size: ${+opt('size', 4)} })`); step('bay picture'); await sleep(2500); await page.shot(path.join(out, 'bay.jpg')); step('whole match');
   report.match = await page.evaluate(`(() => { const t0 = performance.now(); let worst = 0, n = 0; while (breakline.phase !== 'over' && n < 60 * 60 * 30) { const t = performance.now(); breakline.tick(); worst = Math.max(worst, performance.now() - t); n++; } return { over: breakline.phase === 'over', score: [...breakline.score], rounds: breakline.round, minutes: +(n / 3600).toFixed(1), took: Math.round(performance.now() - t0), worstTick: +worst.toFixed(2) }; })()`);
   ok('a whole match plays to the end', report.match.over, JSON.stringify(report.match));
-  step('second match'); await page.evaluate(`breakline.start({}); breakline.skip(0)`); step('real frames'); await sleep(2500); await page.evaluate('breakline.perf(true)');
+  step('second match'); await page.evaluate(`breakline.start({}); breakline.skip(0)`); step('real frames'); await sleep(2500); await page.evaluate('breakline.perf(true); window.breaklineBodies?.stats(true)');
   await page.shot(path.join(out, 'play.jpg')); await sleep(secs * 500); await page.shot(path.join(out, 'play2.jpg')); await sleep(secs * 500);
   report.perf = await page.evaluate('breakline.perf()'); ok('frame work stays under 8 ms for 95% of frames', report.perf.work95 < 8, JSON.stringify(report.perf).slice(0, 400));
+  report.bodies = await page.evaluate('window.breaklineBodies ? window.breaklineBodies.stats() : null');
+  if (report.bodies) ok('posing the fighters stays under 3 ms a frame', report.bodies.poseAvg < 3, JSON.stringify(report.bodies));
   const extra = opt('eval', ''); if (extra) { report.eval = await page.evaluate(`(async () => { ${extra.includes('return') ? extra : 'return ' + extra} })()`); console.log('eval', JSON.stringify(report.eval)); await sleep(600); await page.shot(path.join(out, 'eval.jpg')); }
 } catch (e) { ok('no crash', false, e.message); }
 const errors = page.problems.filter(p => /^(EXC|error)/.test(p)); report.warnings = page.problems.filter(p => p.startsWith('warning')).slice(0, 10);
