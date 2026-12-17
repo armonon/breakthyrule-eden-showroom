@@ -98,7 +98,8 @@ function summary(name, r) {
   if (r.spots.length) console.log('   stuck at', JSON.stringify(r.spots.slice(0, 6)));
   const median = len[len.length >> 1] || 0, live = len.filter(t => t > 25).length / Math.max(1, len.length), flag = r.flagRounds / Math.max(1, n);
   console.log(`   flag live in ${(live * 100).toFixed(0)}% of rounds · flag wins ${(flag * 100).toFixed(1)}%`);
-  return { share, stuck, cost, median, live, flag, unfinished: r.unfinished };
+  const breach = (r.weapons.breach || 0) / Math.max(1, Object.values(r.weapons).reduce((a, b) => a + b, 0));
+  return { share, stuck, cost, median, live, flag, breach, unfinished: r.unfinished };
 }
 try {
   for (const map of ['nuapple', 'hall', 'walk']) {
@@ -107,6 +108,11 @@ try {
     const s = summary(`${map} (nav ${info.nodes} floors, ${info.high} perches)`, await run(MATCHES, null));
     ok(`${map}: every match ends`, !s.unfinished); ok(`${map}: sides within 42–58%`, s.share >= .42 && s.share <= .58, (s.share * 100).toFixed(1) + '%');
     ok(`${map}: stuck under 0.5%`, s.stuck < .005, (s.stuck * 100).toFixed(2) + '%'); ok(`${map}: median round 35–60 s`, s.median >= 35 && s.median <= 60, s.median.toFixed(0) + ' s'); ok(`${map}: flag live in most rounds`, s.live > .5, (s.live * 100).toFixed(0) + '%'); ok(`${map}: flag wins 15% or more`, s.flag >= .15, (s.flag * 100).toFixed(1) + '%');
+    // Nu Apple is the map players see, so it is held tighter.
+    if (map === 'nuapple') {
+      ok('nuapple: sides within 45–55%', s.share >= .45 && s.share <= .55, (s.share * 100).toFixed(1) + '%'); ok('nuapple: stuck under 0.25%', s.stuck < .0025, (s.stuck * 100).toFixed(2) + '%'); ok('nuapple: median round 40–55 s', s.median >= 40 && s.median <= 55, s.median.toFixed(0) + ' s');
+      ok('nuapple: flag wins 35–45%', s.flag >= .35 && s.flag <= .45, (s.flag * 100).toFixed(1) + '%'); ok('nuapple: BREACH under 22% of kills', s.breach < .22, (s.breach * 100).toFixed(1) + '%');
+    }
     ok(`${map}: decisions under 1 ms a tick`, s.cost < 1, s.cost.toFixed(3) + ' ms');
   }
   if (!only.length || only.includes('order')) {
