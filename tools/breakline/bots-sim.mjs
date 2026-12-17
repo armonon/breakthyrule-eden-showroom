@@ -1,7 +1,9 @@
 // Plays many bot-only BREAKLINE matches without drawing, in headless Chrome, and reports how the bots do: win share per
 // side, round length, kills per weapon, flag rounds, share of time stuck, longest tick, decision cost, and that the
 // harder setting beats the easier. Exits 1 if a target is missed.
-//   node tools/breakline/bots-sim.mjs [--matches=40] [--only=hall|walk|order] [--shots=<folder>]
+//   node tools/breakline/bots-sim.mjs [--matches=40] [--only=hall,walk,order] [--shots=<folder>] [--tune='{"normal":{"err":.1}}']
+// Targets: median round 35–60 s with the flag live in most rounds and winning 15% or more; each difficulty takes 65–80%
+// of rounds from the one below; sides within 42–58%; stuck under 0.5%.
 // "walk" is a test layout: the Proving Hall with a 3 m walkway and its steps down one side of each half.
 import http from 'node:http';
 import fs from 'node:fs';
@@ -10,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { openPage, sleep } from '../agent/headless-chrome.mjs';
 const root = fileURLToPath(new URL('../../', import.meta.url)), args = process.argv.slice(2);
 const opt = (k, d) => { const a = args.find(x => x.startsWith(`--${k}=`)); return a ? a.slice(k.length + 3) : d; };
-const MATCHES = +opt('matches', 40), only = opt('only', ''), shots = opt('shots', '');
+const MATCHES = +opt('matches', 40), only = opt('only', '').split(',').filter(Boolean), tune = opt('tune', ''), shots = opt('shots', '');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.wasm': 'application/wasm' };
 const server = http.createServer((q, r) => { const p = path.normalize(path.join(root, decodeURIComponent(q.url.split('?')[0])));
   if (!p.startsWith(root) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { r.writeHead(404).end(); return; }
@@ -75,6 +77,7 @@ let failed = 0; const ok = (name, pass, note = '') => { console.log(`${pass ? 'o
 await page.goto(`http://127.0.0.1:${server.address().port}/breakline.html`);
 for (let i = 0; i < 100; i++) { await sleep(300); if (await page.evaluate('!!(window.breakline && window.breakline.start)').catch(() => false)) break; }
 await page.evaluate(SETUP);
+if (tune) await page.evaluate(`(async () => { const { DIFFICULTY } = await import('/breakline/bots.js${version}'); for (const [k, v] of Object.entries(${tune})) Object.assign(DIFFICULTY[k], v); })()`);
 async function run(matches, difficulty) {
   await page.evaluate(`__sim.reset(); breakline.teamDifficulty = ${JSON.stringify(difficulty)}; 1`);
   for (let i = 0; i < matches; i++) await page.evaluate('__sim.match(); 1');
@@ -88,23 +91,26 @@ function summary(name, r) {
   console.log(`   links ${JSON.stringify(r.links)}\n   states ${JSON.stringify(r.states)}`);
   console.log(`   stuck ${(stuck * 100).toFixed(2)}% · longest tick ${r.worst.toFixed(1)} ms (${r.slowWith.toFixed(1)} of it deciding; ${r.slow} over 8 ms; longest single decision ${r.worstThink.toFixed(1)} ms) · decisions ${cost.toFixed(3)} ms a tick`);
   if (r.spots.length) console.log('   stuck at', JSON.stringify(r.spots.slice(0, 6)));
-  return { share, stuck, cost, unfinished: r.unfinished };
+  const median = len[len.length >> 1] || 0, live = len.filter(t => t > 25).length / Math.max(1, len.length), flag = r.flagRounds / Math.max(1, n);
+  console.log(`   flag live in ${(live * 100).toFixed(0)}% of rounds · flag wins ${(flag * 100).toFixed(1)}%`);
+  return { share, stuck, cost, median, live, flag, unfinished: r.unfinished };
 }
 try {
   for (const map of ['hall', 'walk']) {
-    if (only && only !== map) continue;
+    if (only.length && !only.includes(map)) continue;
     const info = await page.evaluate(`__sim.layout(${map === 'walk'})`);
     const s = summary(`${map} (nav ${info.nodes} floors, ${info.high} perches)`, await run(MATCHES, null));
     ok(`${map}: every match ends`, !s.unfinished); ok(`${map}: sides within 42–58%`, s.share >= .42 && s.share <= .58, (s.share * 100).toFixed(1) + '%');
-    ok(`${map}: stuck under 0.5%`, s.stuck < .005, (s.stuck * 100).toFixed(2) + '%'); ok(`${map}: decisions under 1 ms a tick`, s.cost < 1, s.cost.toFixed(3) + ' ms');
+    ok(`${map}: stuck under 0.5%`, s.stuck < .005, (s.stuck * 100).toFixed(2) + '%'); ok(`${map}: median round 35–60 s`, s.median >= 35 && s.median <= 60, s.median.toFixed(0) + ' s'); ok(`${map}: flag live in most rounds`, s.live > .5, (s.live * 100).toFixed(0) + '%'); ok(`${map}: flag wins 15% or more`, s.flag >= .15, (s.flag * 100).toFixed(1) + '%');
+    ok(`${map}: decisions under 1 ms a tick`, s.cost < 1, s.cost.toFixed(3) + ' ms');
   }
-  if (!only || only === 'order') {
+  if (!only.length || only.includes('order')) {
     await page.evaluate('__sim.layout(false)');
     console.log('');
     for (const [hi, lo] of [['normal', 'easy'], ['hard', 'normal'], ['expert', 'hard']]) {
       let won = 0, all = 0;
-      for (const side of [0, 1]) { const r = await run(Math.ceil(MATCHES / 4), side ? [lo, hi] : [hi, lo]); won += r.rounds[side]; all += r.rounds[0] + r.rounds[1]; }
-      ok(`${hi} beats ${lo}`, won / all > .55, `${(won / all * 100).toFixed(1)}% of ${all} rounds`);
+      for (const side of [0, 1]) { const r = await run(Math.ceil(MATCHES / 2), side ? [lo, hi] : [hi, lo]); won += r.rounds[side]; all += r.rounds[0] + r.rounds[1]; }
+      ok(`${hi} beats ${lo} in 65–80%`, won / all >= .65 && won / all <= .8, `${(won / all * 100).toFixed(1)}% of ${all} rounds`);
     }
   }
   if (shots) {

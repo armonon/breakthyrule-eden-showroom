@@ -9,10 +9,10 @@ import { WEAPONS } from './rules.js?v=67161fc3532c';
 import { BOUNDS, PAD_X, TEAM } from './arena.js?v=67161fc3532c';
 
 export const DIFFICULTY = {
-  easy: { react: [.65, 1.05], err: .12, settle: 1.4, lag: .2, head: .08, turn: 4, strafe: .55, hold: 14, skill: 0 },
-  normal: { react: [.42, .68], err: .075, settle: .9, lag: .13, head: .3, turn: 6.5, strafe: .8, hold: 11, skill: 1 },
-  hard: { react: [.24, .4], err: .042, settle: .5, lag: .07, head: .65, turn: 10, strafe: 1, hold: 8, skill: 2 },
-  expert: { react: [.17, .28], err: .028, settle: .35, lag: .04, head: .85, turn: 14, strafe: 1, hold: 7, skill: 3 },
+  easy: { react: [.95, 1.4], err: .153, settle: 2.1, lag: .22, head: .05, turn: 4, strafe: .55, wobble: .05, hold: 29, skill: 0 },
+  normal: { react: [.7, 1.05], err: .126, settle: 1.66, lag: .16, head: .2, turn: 5.5, strafe: .75, wobble: .036, hold: 29, skill: 1 },
+  hard: { react: [.55, .85], err: .109, settle: 1.38, lag: .13, head: .35, turn: 7, strafe: .85, wobble: .03, hold: 29, skill: 2 },
+  expert: { react: [.46, .72], err: .097, settle: 1.22, lag: .11, head: .44, turn: 8.5, strafe: .9, wobble: .026, hold: 29, skill: 3 },
 };
 const FOV_HALF = 1.48;                 // 170 degrees of view
 const angleTo = (a, b) => { const d = b - a; if (!Number.isFinite(d)) return 0; return Math.atan2(Math.sin(d), Math.cos(d)); };   // never loops, even on a bad angle
@@ -214,9 +214,10 @@ export function createBrain(f, game) {
     const near = alive.filter(m => flat(m, f) < 14).length + 1, foes = enemies.filter(e => flat(e, o) < 9).length;
     const mineHp = f.shield + f.health, theirHp = o.shield + o.health;
     const trade = bd.trade && bd.trade.id === o.id && f.clock - bd.trade.at < 4;
-    const press = behind || trade || o.shield <= 0 && f.shield > 0 && dist < 16 || near > foes + 1 && mineHp >= theirHp && game.liveFor() > 20 || W.pellets && dist < 9;
+    const opened = game.liveFor() > 30;
+    const press = behind || trade && opened || o.shield <= 0 && f.shield > 0 && dist < (opened ? 16 : 7) || near > foes + 1 && mineHp >= theirHp && game.liveFor() > 65 || W.pellets && dist < 9;
     // Shields gone and the worse off: get out of sight.
-    if (!press && f.shield <= 0 && theirHp > mineHp + 10 && f.clock > B.retreatUntil + 3 && dist > 3) { B.cover = findCover(o, 8); if (B.cover) B.retreatUntil = f.clock + rnd(2, 3.5); }
+    if (!press && mineHp < 55 && theirHp > mineHp - 15 && f.clock > B.retreatUntil + 3 && dist > 3) { B.cover = findCover(o, 8); if (B.cover) B.retreatUntil = f.clock + rnd(2.5, 5); }
     // Dodge when hit: a burst of thrust or a slide across.
     if (d.skill > 0 && f.clock - f.lastHurt < .25 && f.clock > B.dashAt) {
       B.dashAt = f.clock + 3.4 - d.skill * .4;
@@ -246,10 +247,10 @@ export function createBrain(f, game) {
           // Low cover right here hides a crouch; otherwise step behind something.
           const low = !game.los(o.x, o.y + 1.6, o.z, f.x, f.y + 1.3, f.z);
           B.cover = low ? [f.x, f.z, f.y] : findCover(o, 3.5); B.peekFrom = [f.x, f.z, f.y];
-          B.peek = B.cover ? 'in' : 'out'; B.peekUntil = f.clock + (B.cover ? rnd(.6, 1.6) + Math.max(0, 2 - d.skill) * .2 : rnd(.6, 1.2)); B.baiting = false;
+          B.peek = B.cover ? 'in' : 'out'; B.peekUntil = f.clock + (B.cover ? rnd(1.2, 2.6) : rnd(.6, 1.2)); B.baiting = false;
         } else {
           B.baiting = B.peek === 'in' && d.skill > 1 && Math.random() < .22;
-          B.peek = 'out'; B.peekUntil = f.clock + (B.baiting ? .3 : rnd(.9, 1.9));
+          B.peek = 'out'; B.peekUntil = f.clock + (B.baiting ? .3 : rnd(.7, 1.4));
         }
       }
     } else { B.peek = null; B.baiting = false; }
@@ -275,7 +276,7 @@ export function createBrain(f, game) {
   // A frag over the cover they went behind, never near a mate or itself.
   function tossFrag(d, lost, alive) {
     const dist = flat(lost, f);
-    if (f.frags > 0 && f.clock > B.nadeAt && f.clock - B.lostAt > .5 && dist > 6 && dist < 17 && !alive.some(m => flat(m, lost) < 6) && game.los(f.x, eyeY() + 1.6, f.z, lost.x, lost.y + 2.2, lost.z)) {
+    if (f.frags > 0 && game.liveFor() > 30 && f.clock > B.nadeAt && f.clock - B.lostAt > .5 && dist > 6 && dist < 17 && !alive.some(m => flat(m, lost) < 6) && game.los(f.x, eyeY() + 1.6, f.z, lost.x, lost.y + 2.2, lost.z)) {
       B.nadeAt = f.clock + rnd(5, 9); if (Math.random() < .35 + d.skill * .2) f.wantFrag = [lost.x, lost.y, lost.z];
     }
   }
@@ -285,7 +286,7 @@ export function createBrain(f, game) {
     B.yawGoal = Math.atan2(m.x - f.x, m.z - f.z); B.pitchGoal = clamp(Math.atan2(m.y + 1.2 - eyeY(), Math.max(2, flat(m, f))), -.8, .8); B.turn = d.turn;
     if (w.mag < W.mag * .6 && w.reserve) f.wantReload = true;
     tossFrag(d, m, alive);
-    if (f.clock >= B.peekUntil) { if (B.peek === 'in') { B.peek = 'out'; B.peekUntil = f.clock + rnd(.9, 1.6); } else B.peek = null; }
+    if (f.clock >= B.peekUntil) { if (B.peek === 'in') { B.peek = 'out'; B.peekUntil = f.clock + rnd(.7, 1.3); } else B.peek = null; }
     const spot = B.peek === 'in' ? B.cover : B.peek === 'out' ? B.peekFrom : null;
     if (!spot) return [0, 0];
     B.state = B.peek === 'in' ? 'peek-in' : 'peek-out'; if (B.peek === 'in') f.wantCrouch = true;
@@ -345,14 +346,14 @@ export function createBrain(f, game) {
       if (flag.live) {
         const cur = bd.runner !== null ? game.fighters[bd.runner] : null, md = flat(flag, f);
         if (!cur?.alive || md < flat(flag, cur) - 6) bd.runner = f.id;
-        runner = bd.runner === f.id && (behind || !ahead) && (live > d.hold + 14 || md < 9 || behind);
+        runner = bd.runner === f.id && (behind || !ahead) && (live >= 38);
       }
-      const power = game.pickups.find(p => p.ready && WEAPONS[p.kind]?.power && Math.hypot(p.x - f.x, p.z - f.z) < (B.role === 'roamer' ? 20 : 10) && !f.weapons.some(x => x.kind === p.kind) && !WEAPONS[f.weapons[0].kind].power);
+      const power = game.pickups.find(p => p.ready && (WEAPONS[p.kind]?.power || p.kind === 'lancer') && Math.hypot(p.x - f.x, p.z - f.z) < (B.role === 'roamer' && live > 18 ? 20 : 11) && !f.weapons.some(x => x.kind === p.kind || WEAPONS[x.kind].power || x.kind === 'lancer' && p.kind === 'lancer') && (p.x * own > -3 || live > 25));
       const trade = bd.trade && f.clock - bd.trade.at < 4 && Math.hypot(bd.trade.x - f.x, bd.trade.z - f.z) < 15 ? bd.seen.get(bd.trade.id) : null;
       if (runner) { B.state = 'flag'; gx = flag.x; gz = flag.z; gy = flag.y; B.sprint = true; }
       else if (trade && game.fighters[trade.id].alive) { B.state = 'trade'; gx = trade.x; gz = trade.z; gy = trade.y; B.sprint = true; fresh = 1; }
       else if (power) { B.state = 'power'; gx = power.x; gz = power.z; gy = power.y; }
-      else if (hunt && !ahead && (behind || B.role === 'roamer' && live > 16 || bd.plan === 'press' && live > 10 || flat(hunt, f) < 11 && B.role !== 'anchor' || live > 40)) {
+      else if (hunt && !ahead && (behind || B.role === 'roamer' && live > 45 || bd.plan === 'press' && live > 50 || flat(hunt, f) < 7 && B.role !== 'anchor' || live > 60)) {
         // Come at it from this bot's own lane.
         B.state = 'hunt'; const dist = flat(hunt, f), side = B.role === 'left' ? -1 : B.role === 'right' ? 1 : 0;
         gx = hunt.x; gz = hunt.z + (dist > 12 ? side * 6 : 0); gy = dist > 12 && side ? 0 : hunt.y; B.sprint = dist > 14;
@@ -360,7 +361,7 @@ export function createBrain(f, game) {
         if (!B.spot || f.clock > B.spotUntil) {
           B.spot = chooseSpot(d, bd, live, ahead); B.spotUntil = f.clock + rnd(4, 8);
         }
-        B.state = 'hold'; gx = B.spot[0]; gz = B.spot[1]; gy = B.spot[2]; B.sprint = Math.hypot(gx - f.x, gz - f.z) > 9; fresh = 6;
+        B.state = 'hold'; gx = B.spot[0]; gz = B.spot[1]; gy = B.spot[2]; B.sprint = live > 45 && Math.hypot(gx - f.x, gz - f.z) > 9; if (!B.sprint) speed = 3; fresh = 6;
         if (Math.hypot(gx - f.x, gz - f.z) < .6 && Math.abs(gy - f.y) < .5) { gx = null; stay(); if (live < 2 * d.hold && f.y < .1) f.wantCrouch = !!hunt && f.clock - hunt.at > 1; }
         else if (live > 30 && !ahead && f.clock > B.spotUntil - 2) B.spot = null;
       }
@@ -388,12 +389,12 @@ export function createBrain(f, game) {
   function chooseSpot(d, bd, live, ahead) {
     const own = TEAM[f.team].side, side = B.role === 'left' ? -1 : B.role === 'right' ? 1 : 0;
     const laneZ = bd.plan === 'left' && side ? (side < 0 ? -.7 : -.35) * BOUNDS.maxZ : bd.plan === 'right' && side ? (side > 0 ? .7 : .35) * BOUNDS.maxZ : side * .65 * BOUNDS.maxZ;
-    const stage = ahead ? 0 : live < d.hold || bd.plan === 'hold' && live < 40 ? 0 : live < 42 ? 1 : 2;
+    const stage = ahead ? 0 : live < d.hold || bd.plan === 'hold' && live < 40 ? 0 : live < 56 ? 1 : 2;
     if (B.role === 'anchor') {
       const high = game.nav.perches.filter(p => p[0] * own > 1 && p[0] * own < 18);
       if (high.length && Math.random() < .5) return high[(Math.random() * high.length) | 0];
     }
-    const depth = B.role === 'anchor' ? [15, 13, 7] : [13, 8, -4];
+    const depth = B.role === 'anchor' ? [16, 13, game.flag.live ? 15 : 8] : [15, 9, -3];   // with the flag out, the anchor guards the pad it would be run to
     const wx = own * depth[stage] + rnd(-2, 2), wz = (B.role === 'anchor' || B.role === 'roamer' ? rnd(-6, 6) : laneZ) + rnd(-1.5, 1.5);
     // The covered spot nearest to where this role wants to be.
     let best = null, bs = 1e9;

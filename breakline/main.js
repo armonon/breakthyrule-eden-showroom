@@ -8,7 +8,7 @@
 import { layout, movementWorld, buildArena, navGrid, rayBoxes, setBarrier, floorAt, TEAM, PAD_X, BOUNDS } from './arena.js?v=67161fc3532c';
 import { WEAPONS, LOADOUT, PRESET, applyDamage, damageAt, makeFighter, arm, MEDALS } from './rules.js?v=67161fc3532c';
 import { createFigure, gunMesh } from './fighters.js?v=67161fc3532c';
-import { createBrain, moveBot } from './bots.js?v=67161fc3532c';
+import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=67161fc3532c';
 
 import { createHooks } from './hooks.js?v=67161fc3532c';
 import { install as installBodies } from './bodies.js?v=67161fc3532c';
@@ -158,7 +158,6 @@ function stepFx(dt) {
 }
 
 // ---------------------------------------------------------------- game state
-const botWobble = { easy: .045, normal: .028, hard: .015, expert: .01 };
 const sight = (ax, ay, az, bx, by, bz) => los(ax, ay, az, bx, by, bz) && !ctx.sightBlocked?.(ax, ay, az, bx, by, bz);
 const game = { holds, settings, sight, fighters: [], pickups: [], flag: { live: false, x: 0, y: 0, z: 0, carrier: null, droppedAt: 0, mesh: null }, nav, los, round: 0, score: [0, 0], phase: 'menu', timer: 0, phaseT: 0, firstBlood: false, roundWins: [], killsBy: new Map() };
 window.breakline = game;
@@ -287,7 +286,7 @@ function trace(f, dx, dy, dz, maxD, assist = 0) {
 function fire(f, w) {
   const W = WEAPONS[w.kind], me = f === game.me;
   w.mag--; f.firedAt = f.clock;
-  const spread = (me && P.aim ? W.adsSpread : (f.bot ? (W.adsSpread + W.spread) / 2 + botWobble[game.teamDifficulty?.[f.team] || settings.difficulty] : W.spread)) + w.bloom;
+  const spread = (me && P.aim ? W.adsSpread : (f.bot ? (W.adsSpread + W.spread) / 2 + (DIFFICULTY[game.teamDifficulty?.[f.team] || settings.difficulty] || DIFFICULTY.normal).wobble : W.spread)) + w.bloom;
   w.bloom = Math.min(W.bloom * 6, w.bloom + W.bloom);
   const [bx, by, bz] = dirOf(f), n = W.pellets || 1;
   const rx = Math.cos(f.yaw), rz = -Math.sin(f.yaw);   // right vector
@@ -531,7 +530,7 @@ function take(f, p) {
     const W = WEAPONS[p.kind], have = f.weapons.find(w => w.kind === p.kind);
     if (have) { if (have.reserve >= W.reserve) return; have.reserve = Math.min(W.reserve * 1.5, have.reserve + (p.ammo ? p.ammo.mag + p.ammo.reserve : W.mag + W.reserve)); }
     else {
-      if (f.bot && !W.power && !p.dropped) return;
+      if (f.bot && !W.power && p.kind !== 'lancer' && !p.dropped) return;
       const slot = f.bot ? (f.weapons.findIndex(w => !WEAPONS[w.kind].power && w.kind !== 'warden') >= 0 ? f.weapons.findIndex(w => !WEAPONS[w.kind].power && w.kind !== 'warden') : f.slot) : f.slot;
       if (f.bot && WEAPONS[f.weapons[slot].kind].power) return;
       const old = f.weapons[slot];
