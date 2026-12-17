@@ -44,7 +44,7 @@ const HOLD = {
   },
   halflight: {
     right: G([.022, .06, .135], [0, -.6, -.8], [0, .8, -.6], [[10, 30, 30], 65, 70, 75], [10, 20, 20]),
-    left: G([-.048, .04, -.27], [.94, .09, -.33], [-.25, .3, -.92], [50, 55, 60, 65], [5, 10, 10]),
+    left: G([-.048, .04, -.15], [.94, .09, -.33], [-.25, .3, -.92], [50, 55, 60, 65], [5, 10, 10]),
     mag: G([-.045, -.085, -.04], [.75, .5, -.43], [.2, .4, .9], [45, 55, 60, 65], [20, 25, 20]),
     rack: G([.075, .12, .075], [-.45, -.25, -.86], [-.55, .83, .05], [55, 70, 75, 80], [20, 30, 30]),
   },
@@ -522,7 +522,7 @@ export function install(ctx) {
     if (rk > .001 && W && !W.perShell) {
       const tilt = pulse(p, 0, .14, .84, 1) * rk;
       rot.z += (A.kind === 'warden' ? -.25 : .42) * tilt; rot.x += (A.kind === 'warden' ? .28 : .12) * tilt; rot.y += .14 * tilt;
-      pos.y += (A.kind === 'warden' ? .07 : .095) * tilt; pos.x -= .06 * tilt; pos.z -= (A.kind === 'warden' ? .06 : .09) * tilt;
+      pos.y += (A.kind === 'warden' ? .07 : .095) * tilt; pos.x -= .06 * tilt; pos.z -= (A.kind === 'warden' ? .06 : A.kind === 'halflight' ? .02 : .09) * tilt;
       const out = ramp(p, .18, .34), back = ramp(p, .48, .66), drop = out * (1 - back);
       magY = -(A.kind === 'warden' ? .12 : .15) * drop * rk; magX = -.03 * drop; magShow = !(p > .39 && p < .43);
       lMag = pulse(p, .04, .17, .68, .76) * rk;
