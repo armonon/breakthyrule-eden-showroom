@@ -39,6 +39,23 @@ export function install(ctx) {
   const poleGeo = new T.CylinderGeometry(.022, .022, 2.1, 8), clothGeo = new T.PlaneGeometry(.66, .42);
   const shellGeo = new T.CapsuleGeometry(.42, 1.05, 6, 14);
 
+  // ---------------------------------------------------------------- warmth of the suit under the armour
+  // Hands and neck run hottest, then the joints; marked once on the person's own mesh, from its bind pose.
+  function markHeat(person) {
+    const geo = person.root.children.find(o => o.isSkinnedMesh).geometry; if (geo.attributes.aHeat) return;
+    const bones = person.skeleton.bones, pos = geo.attributes.position, si = geo.attributes.skinIndex, sw = geo.attributes.skinWeight, heat = new Float32Array(pos.count), v = new T.Vector3();
+    const joints = ['upperarm01', 'lowerarm01', 'upperleg01', 'lowerleg01'].flatMap(n => ['.L', '.R'].map(s => {
+      const e = person.skeleton.boneInverses[bones.findIndex(b => b.name === n + s)]?.elements; return e && new T.Vector3(-e[12], -e[13], -e[14]); })).filter(Boolean);
+    for (let i = 0; i < pos.count; i++) {
+      let best = 0, bw = -1; for (let k = 0; k < 4; k++) { const w = sw.getComponent(i, k); if (w > bw) { bw = w; best = si.getComponent(i, k); } }
+      const name = bones[best].name;
+      if (/^(wrist|finger|thumb|index|middle|ring|pinky|metacarpal|neck)/.test(name)) { heat[i] = 1; continue; }
+      v.fromBufferAttribute(pos, i); let near = 9; for (const j of joints) near = Math.min(near, v.distanceTo(j));
+      heat[i] = .72 + .22 * Math.max(0, Math.min(1, (.16 - near) / .09));
+    }
+    geo.setAttribute('aHeat', new T.BufferAttribute(heat, 1));
+  }
+
   // ---------------------------------------------------------------- armour
   // Built in the character's bind space, fitted to that person's own mesh, and skinned one bone per piece, so a whole
   // suit is two draws (plates and lit strips).
@@ -49,11 +66,13 @@ export function install(ctx) {
     const J = name => { const e = person.skeleton.boneInverses[index.get(name)].elements; return new T.Vector3(-e[12], -e[13], -e[14]); };
     const plates = [], lights = [], col = new T.Color(), v = new T.Vector3();
     const TEAMC = new T.Color(TEAM[team].color).multiplyScalar(.82), DARK = new T.Color(0x1c1f25), PALE = new T.Color(0xb9b5ab);
-    function put(list, bone, g, color) {
+    // aHeat: how warm each piece reads through a thermal scope (thermal.js): plates cooler than the suit under them.
+    function put(list, bone, g, color, heat = color === DARK ? .66 : color === PALE ? .64 : color === null ? .7 : .57) {
       const n = g.attributes.position.count, idx = new Uint16Array(n * 4), w = new Float32Array(n * 4), c = new Float32Array(n * 3), b = index.get(bone);
       col.copy(color || TEAMC);
       for (let i = 0; i < n; i++) { idx[i * 4] = b; w[i * 4] = 1; c[i * 3] = col.r; c[i * 3 + 1] = col.g; c[i * 3 + 2] = col.b; }
       g.setAttribute('skinIndex', new T.Uint16BufferAttribute(idx, 4)); g.setAttribute('skinWeight', new T.BufferAttribute(w, 4)); g.setAttribute('color', new T.BufferAttribute(c, 3));
+      g.setAttribute('aHeat', new T.BufferAttribute(new Float32Array(n).fill(heat), 1));
       g.deleteAttribute('uv'); list.push(g);
     }
     // How far the body reaches front and back at a height (near the middle).
@@ -97,7 +116,7 @@ export function install(ctx) {
       }
       g.computeVertexNormals(); put(list, bone, g, color);
     }
-    const box = (list, bone, w, h, d, x, y, z, color, rx = 0, ry = 0, rz = 0) => { const g = new T.BoxGeometry(w, h, d); if (rx) g.rotateX(rx); if (rz) g.rotateZ(rz); if (ry) g.rotateY(ry); g.translate(x, y, z); put(list, bone, g, color); };
+    const box = (list, bone, w, h, d, x, y, z, color, rx = 0, ry = 0, rz = 0, heat) => { const g = new T.BoxGeometry(w, h, d); if (rx) g.rotateX(rx); if (rz) g.rotateZ(rz); if (ry) g.rotateY(ry); g.translate(x, y, z); put(list, bone, g, color, heat); };
 
     const shoulderY = J('upperarm01.L').y, waistY = J('spine03').y, hipY = J('upperleg01.L').y, neck = J('neck01'), head = J('head');
     const Z = new T.Vector3(0, 0, 1), OUT = [new T.Vector3(1, .25, .15).normalize(), new T.Vector3(-1, .25, .15).normalize()];
@@ -112,7 +131,7 @@ export function install(ctx) {
     box(lights, 'spine01', .045, .2, .012, 0, shoulderY - .09, zBack - .07, null);                    // its strip, seen from behind
     for (const s of [-1, 1]) box(lights, 'spine01', .13, .032, .014, s * .058, shoulderY - .085 + .012, chest.zc + chest.rz + .045, null, 0, s * .28, s * .42);   // chest chevron
     // Gorget: covers the neck up to the helmet.
-    const collar = new T.CylinderGeometry(.068, .1, Math.max(.06, head.y - neck.y + .05), 14, 1, true); collar.translate(0, (neck.y + head.y) / 2 + .005, (neck.z + head.z) / 2); put(plates, 'neck01', collar, DARK);
+    const collar = new T.CylinderGeometry(.068, .1, Math.max(.06, head.y - neck.y + .05), 14, 1, true); collar.translate(0, (neck.y + head.y) / 2 + .005, (neck.z + head.z) / 2); put(plates, 'neck01', collar, DARK, .96);
     // Limbs.
     for (const [i, s] of ['L', 'R'].entries()) {
       const side = i ? -1 : 1, sh = J('upperarm01.' + s), el = J('lowerarm01.' + s), wr = J('wrist.' + s), hp = J('upperleg01.' + s), kn = J('lowerleg01.' + s), ft = J('foot.' + s);
@@ -131,9 +150,9 @@ export function install(ctx) {
     const c = new T.Vector3(head.x, head.y + .083, head.z + .022), RX = .122, RY = .14, RZ = .142;
     const shell = new T.SphereGeometry(1, 22, 16); shell.scale(RX, RY, RZ); shell.translate(c.x, c.y, c.z); put(plates, 'head', shell, PALE);
     const cap = new T.SphereGeometry(1.045, 22, 8, 0, Math.PI * 2, 0, Math.PI * .34); cap.scale(RX, RY, RZ); cap.translate(c.x, c.y, c.z); put(plates, 'head', cap, TEAMC);
-    const jaw = new T.CylinderGeometry(1.06, .82, .075, 18, 1, true, -1.75, 3.5); jaw.scale(RX, 1, RZ); jaw.translate(c.x, c.y - .075, c.z + .004); put(plates, 'head', jaw, DARK);
+    const jaw = new T.CylinderGeometry(1.06, .82, .075, 18, 1, true, -1.75, 3.5); jaw.scale(RX, 1, RZ); jaw.translate(c.x, c.y - .075, c.z + .004); put(plates, 'head', jaw, DARK, .82);
     const frame = new T.CylinderGeometry(1.028, 1.028, .062, 22, 1, true, -1.25, 2.5); frame.scale(RX, 1, RZ); frame.translate(c.x, c.y + .004, c.z); put(plates, 'head', frame, DARK);
-    const visor = new T.CylinderGeometry(1.05, 1.05, .026, 22, 1, true, -1.05, 2.1); visor.scale(RX, 1, RZ); visor.translate(c.x, c.y + .006, c.z); put(lights, 'head', visor, null);
+    const visor = new T.CylinderGeometry(1.05, 1.05, .026, 22, 1, true, -1.05, 2.1); visor.scale(RX, 1, RZ); visor.translate(c.x, c.y + .006, c.z); put(lights, 'head', visor, null, 1);
     if (team === 0) {
       // EMBER: one tall blade running front to back.
       const fin = new T.Shape(); fin.moveTo(-.13, .1); fin.lineTo(-.09, .2); fin.lineTo(.05, .215); fin.lineTo(.115, .12); fin.lineTo(.02, .12);
@@ -221,7 +240,7 @@ export function install(ctx) {
       skin.material = skin.material.map(m => / body$/.test(m.name) ? suit(m) : hidden); skin.onBeforeRender = () => {}; skin.castShadow = true;
       for (const o of person.root.children) if (o.name === 'Blob shadow') o.visible = false;
       root.add(person.root); person.root.updateMatrixWorld(true);
-      buildArmour(person, team);
+      markHeat(person); buildArmour(person, team);
       const b = person.byName;
       // How each hand lies in the bind pose (rig bones rest unrotated, so this is read straight from the joints).
       const at = n => { const e = person.skeleton.boneInverses[person.skeleton.bones.indexOf(b[n])].elements; return new T.Vector3(-e[12], -e[13], -e[14]); };
