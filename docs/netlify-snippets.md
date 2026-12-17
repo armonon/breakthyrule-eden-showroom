@@ -1,0 +1,28 @@
+# Netlify snippet injection: what moved into git
+
+Netlify adds about 25 tags to every page at publish time (Site configuration → Build & deploy →
+Post processing → Snippet injection). They are not in git, and several loaded files from other Netlify
+deploys (`apple-cover-assets--…`, `6af7f5f571b8f70fe0b07b0c--…`, `6af8781d8dcc6095494f6252--…`,
+`instagram-gallery-assets--…`). Those deploys can disappear, and every one is another connection before
+the page can paint. Copies of all of them are now in git:
+
+| Was on another deploy | Now in git |
+|---|---|
+| `6af8781d…/site/enhancements/snippet-1-0594d7966bf51b5e.js` (gallery wall, render-blocking, 168 KB) | `site/gallery-wall.js`, loaded `defer` by `index.html` and `gallery.html`; its photos come from this site |
+| `instagram-gallery-assets--…/images/…` (110 photos) | `images/…` at the same paths, 480 px copies in `images/thumb/`; `site/data/gallery.json` holds the same list |
+| `apple-cover-assets--…/{ballet-type,video-hero,site-feel-performance,lab-flow,btr-dynamic-wide-ad}.css`, `ballet-type.js`, `site-feel-performance.js`, `hero-film-poster.jpg`, `fonts/*.woff2` | `site/netlify-snippets/` (same names) |
+| `6af7f5f5…/splash-ads.js`, `splash-motion.css` | `site/netlify-snippets/` |
+
+`site/gallery-wall.js` does nothing while the old snippet tag is still injected, so the two never run together.
+
+## The change to make in the Netlify UI (after this is on main)
+
+1. Delete the snippet whose tag is
+   `<script data-breakthyrule-instagram-gallery="20261113-gallery-toolbar" src="https://6af8781d…/snippet-1-0594d7966bf51b5e.js">`.
+   The page loads `site/gallery-wall.js` itself from then on.
+2. In the remaining snippets, find and replace:
+   - `https://apple-cover-assets--breakthyrule-eden-showroom.netlify.app/` → `/site/netlify-snippets/`
+   - `https://6af7f5f571b8f70fe0b07b0c--breakthyrule-eden-showroom.netlify.app/` → `/site/netlify-snippets/`
+   - `https://instagram-gallery-assets--breakthyrule-eden-showroom.netlify.app` → (nothing, so the paths start with `/images/`)
+   - remove `crossorigin` from the two font `preload` tags only if fonts stop loading (same-origin fonts work with it too).
+3. Save; Netlify applies snippets on the next deploy of `main`.

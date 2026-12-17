@@ -1,0 +1,7 @@
+/* Keep ENTER EDEN legible while its color flashes and it kicks every four seconds. */
+#btr-cover .btr-ad-entry .btr-ad-enter-label{z-index:3;color:#151712!important;transform-origin:center;will-change:transform;animation:btr-eden-flash 1.4s steps(1,end) infinite,btr-eden-kick 4s cubic-bezier(.22,.7,.3,1) infinite;animation-play-state:paused;backface-visibility:hidden}
+#btr-cover .btr-ad-entry[data-ad-motion="running"] .btr-ad-enter-label{animation-play-state:running}
+#btr-cover .btr-ad-entry .btr-ad-enter img{object-fit:fill!important}
+@keyframes btr-eden-flash{0%,100%{background:#e1ff66;box-shadow:inset 0 0 0 2px #e1ff66,0 0 16px #c9ff6950}50%{background:#ffa6df;box-shadow:inset 0 0 0 2px #ffa6df,0 0 16px #ff9bdd50}}
+@keyframes btr-eden-kick{0%,24%,100%{transform:translateY(0) rotate(0) scale(1)}5%{transform:translateY(-4px) rotate(-4deg) scale(1.06)}10%{transform:translateY(1px) rotate(4deg) scale(.97)}16%{transform:translateY(-2px) rotate(-2deg) scale(1.035)}21%{transform:translateY(0) rotate(1deg) scale(1)}}
+@media(prefers-reduced-motion:reduce){#btr-cover .btr-ad-entry .btr-ad-enter-label{animation:none!important;transform:none!important;will-change:auto;background:#e1ff66;box-shadow:none}}
