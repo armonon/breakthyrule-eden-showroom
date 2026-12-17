@@ -23,14 +23,14 @@ const SETUP = `(async () => {
   window.AudioContext = window.webkitAudioContext = undefined;
   const g = breakline, c = breaklineCtx, DT = 1 / 60;
   const S = window.__sim = {};
-  S.reset = () => Object.assign(S, { rounds: [0, 0], draws: 0, lengths: [], weapons: {}, flagRounds: 0, moveTicks: 0, stuckTicks: 0, aliveTicks: 0, worst: 0, think: 0, liveTicks: 0, links: {}, states: {}, matches: 0, unfinished: 0, spots: [] });
+  S.reset = () => Object.assign(S, { rounds: [0, 0], draws: 0, lengths: [], weapons: {}, flagRounds: 0, moveTicks: 0, stuckTicks: 0, aliveTicks: 0, worst: 0, slow: 0, worstThink: 0, slowWith: 0, think: 0, liveTicks: 0, links: {}, states: {}, matches: 0, unfinished: 0, spots: [] });
   S.reset();
   c.hooks.on('died', (o, by, i) => { const k = i.weapon || i.kind || 'none'; S.weapons[k] = (S.weapons[k] || 0) + 1; });
   c.hooks.on('roundEnd', (w, why) => { if (w < 0) S.draws++; else S.rounds[w]++; S.lengths.push(g.liveFor() || (g.timeIn - g.liveAt)); if (/FLAG/.test(why)) S.flagRounds++; S.lengths[S.lengths.length - 1] = g.timeIn - g.liveAt; });
   const watch = new Map();
-  S.wrap = () => { for (const f of g.fighters) if (f.brain && !f.brain.timed) { f.brain.timed = true; const think = f.brain.think; f.brain.think = dt => { const t = performance.now(); think(dt); S.think += performance.now() - t; }; } };
+  S.wrap = () => { for (const f of g.fighters) if (f.brain && !f.brain.timed) { f.brain.timed = true; const think = f.brain.think; f.brain.think = dt => { const t = performance.now(); think(dt); const took = performance.now() - t; S.think += took; S.worstThink = Math.max(S.worstThink, took); S.inTick += took; }; } };
   S.tick = () => {
-    const t = performance.now(); g.tick(); S.worst = Math.max(S.worst, performance.now() - t);
+    S.inTick = 0; const t = performance.now(); g.tick(); const took = performance.now() - t; if (took > S.worst) { S.worst = took; S.slowWith = S.inTick; } if (took > 8) S.slow++;
     if (g.phase !== 'live') { watch.clear(); return; }
     S.liveTicks++;
     for (const f of g.fighters) {
@@ -86,7 +86,7 @@ function summary(name, r) {
   console.log(`   side share EMBER ${(share * 100).toFixed(1)}% · round length median ${len[len.length >> 1]?.toFixed(0)} s (10th ${len[len.length * .1 | 0]?.toFixed(0)}, 90th ${len[len.length * .9 | 0]?.toFixed(0)}) · flag rounds ${r.flagRounds}`);
   console.log(`   kills ${Object.entries(r.weapons).sort((a, b) => b[1] - a[1]).map(([k, v]) => k + ' ' + v).join(', ')}`);
   console.log(`   links ${JSON.stringify(r.links)}\n   states ${JSON.stringify(r.states)}`);
-  console.log(`   stuck ${(stuck * 100).toFixed(2)}% · longest tick ${r.worst.toFixed(1)} ms · decisions ${cost.toFixed(3)} ms a tick`);
+  console.log(`   stuck ${(stuck * 100).toFixed(2)}% · longest tick ${r.worst.toFixed(1)} ms (${r.slowWith.toFixed(1)} of it deciding; ${r.slow} over 8 ms; longest single decision ${r.worstThink.toFixed(1)} ms) · decisions ${cost.toFixed(3)} ms a tick`);
   if (r.spots.length) console.log('   stuck at', JSON.stringify(r.spots.slice(0, 6)));
   return { share, stuck, cost, unfinished: r.unfinished };
 }
@@ -111,7 +111,8 @@ try {
     fs.mkdirSync(shots, { recursive: true });
     await page.evaluate(`(async () => { await __sim.layout(true); const c = breaklineCtx, S = __sim; breakline.teamDifficulty = null;
       for (const o of [...c.scene.children]) if (o.name === 'Proving Hall') c.scene.remove(o);
-      S.A.buildArena(c.scene, c.L);
+      S.A.buildArena(c.scene, { ...c.L, boxes: c.L.boxes.filter(b => !b.minY) }); c.viewRig.visible = false;
+      for (const b of c.L.boxes) if (b.minY > 0) { const m = new c.THREE.Mesh(new c.THREE.BoxGeometry(b.maxX - b.minX, b.maxY - b.minY, b.maxZ - b.minZ), new c.THREE.MeshStandardMaterial({ color: 0xb9b6ae })); m.position.set((b.minX + b.maxX) / 2, (b.minY + b.maxY) / 2, (b.minZ + b.maxZ) / 2); c.scene.add(m); }
       const cam = new c.THREE.PerspectiveCamera(55, 1.6, .1, 300); c.drawWorld = () => c.renderer.render(c.scene, cam);
       S.look = (x, y, z, tx, ty, tz) => { cam.position.set(x, y, z); cam.lookAt(tx, ty, tz); };
       document.head.insertAdjacentHTML('beforeend', '<style>#hud,#pause,#menu,#over{display:none!important}</style>');
@@ -119,18 +120,19 @@ try {
     })()`);
     // Run the match on until the thing is happening, then look at it from the side.
     const scenes = {
-      climb: `f => f.link && f.link.type !== 'drop' && f.link.type !== 'vault' && f.link.t > f.link.dur * .35 && f.link.y1 > 1.4`,
+      climb: `f => f.link && f.link.type !== 'drop' && f.link.type !== 'vault' && f.link.t > f.link.dur * .35 && f.link.y1 > 2.5`,
       escort: `f => /escort/.test(f.brain.B.state) && breakline.flag.carrier && Math.hypot(f.x - breakline.flag.carrier.x, f.z - breakline.flag.carrier.z) < 6`,
-      peek: `f => f.brain.B.state === 'peek-in' && f.crouch > .5 && f.brain.B.target && Math.hypot(f.x - f.brain.B.cover[0], f.z - f.brain.B.cover[1]) < .3`,
+      peek: `f => f.brain.B.state === 'peek-in' && f.crouch > .5 && f.brain.B.target && f.brain.B.cover && Math.hypot(f.x - f.brain.B.cover[0], f.z - f.brain.B.cover[1]) < .3`,
     };
     for (const [name, test] of Object.entries(scenes)) {
       const note = await page.evaluate(`(() => { const test = ${test}, g = breakline;
         for (let n = 0; n < 200000; n++) {
           if (g.phase === 'over') g.start({ size: 4 }), g.pause(true);
-          __sim.tick(); const f = g.fighters.find(o => o.alive && o.brain && test(o));
+          __sim.tick(); const f = g.fighters.find(o => o.alive && o.brain && o !== g.me && test(o));   // the player's own figure is never drawn
           if (f) { const o = '${name}' === 'escort' ? g.flag.carrier : '${name}' === 'peek' ? f.brain.B.target : f;
             const mx = (f.x + o.x) / 2, mz = (f.z + o.z) / 2, out = mz > 0 ? -1 : 1;
             __sim.look(mx - 4, 7, mz + out * 9, mx, 1.2, mz);
+            if ('${name}' === 'peek') { const d = Math.hypot(o.x - f.x, o.z - f.z), ux = (o.x - f.x) / d, uz = (o.z - f.z) / d; __sim.look(f.x - ux * 2 - uz * 1.5, 8.5, f.z - uz * 2 + ux * 1.5, f.x + ux, .5, f.z + uz); }
             return { bot: f.name, team: f.team, state: f.brain.B.state, at: [+f.x.toFixed(1), +f.y.toFixed(1), +f.z.toFixed(1)], other: o === f ? undefined : [o.name, +o.x.toFixed(1), +o.z.toFixed(1)], link: f.link ? { type: f.link.type, up: +(f.link.y1 - f.link.y0).toFixed(1), secs: f.link.dur } : undefined, ticks: n }; }
         }
         return null; })()`);
