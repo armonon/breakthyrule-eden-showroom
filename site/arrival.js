@@ -6,10 +6,14 @@
   if (window.btrArrival || window.btrLanding?.splash || params.has('cover') || params.has('about')) return;
   // A Back/Forward reload is a return to the collection, not a fresh arrival.
   // Keep the settled handle so the Codex does not replace it when storage is unavailable.
-  if (window.performance?.getEntriesByType?.('navigation')?.[0]?.type === 'back_forward') {
+  // Back/Forward, or a move from another page of this site (its files are already cached), is a return to
+  // the collection, not a fresh arrival: show the page at once.
+  let fromSite = false;
+  try { fromSite = !!document.referrer && new URL(document.referrer).origin === location.origin && !params.has('arrival'); } catch {}
+  if (fromSite || window.performance?.getEntriesByType?.('navigation')?.[0]?.type === 'back_forward') {
     const noop = () => {};
     window.btrArrival = { active: false, hold: () => noop, mount: noop, pending: [], failures: [] };
-    document.documentElement.dataset.arrivalState = 'history';
+    document.documentElement.dataset.arrivalState = fromSite ? 'site' : 'history';
     return;
   }
   const pending = new Set(), failures = [], locked = new Map();
@@ -83,7 +87,7 @@
       overlay.querySelector('.arrival-status').textContent = 'Still preparing. You can enter while loading continues.';
       overlay.querySelector('.arrival-continue').hidden = false;
     }, 18000);
-    import('/site/arrival-film.mjs?v=1').then(({ createArrivalFilm }) => {
+    import('/site/arrival-film.mjs?v=poster-first-1').then(({ createArrivalFilm }) => {
       if (active) film = createArrivalFilm(overlay.querySelector('.arrival-film'), overlay.querySelector('.arrival-pause'));
     }).catch(() => {
       // Film is decoration: a failed renderer must never strand the visitor.

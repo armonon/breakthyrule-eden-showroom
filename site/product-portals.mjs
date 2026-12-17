@@ -188,7 +188,8 @@ export function setupProductPortals(section = document.getElementById('product-p
   }
   function ensureRenderer() {
     if (renderer || failed || destroyed) return Boolean(renderer);
-    if (!T || !window.ShowroomGLTFLoader) { failed = true; playing = false; updateControl(); return false; }
+    // No real GPU (site/gpu.js): the still pictures stay; spinning four scenes on the CPU would stall the page.
+    if (!T || !window.ShowroomGLTFLoader || window.btrSoftwareGL?.()) { failed = true; playing = false; updateControl(); return false; }
     try {
       renderer = new T.WebGLRenderer({ canvas: document.createElement('canvas'), alpha: true, antialias: true, powerPreference: 'low-power' });
       renderer.setPixelRatio(1); renderer.setClearColor(0x000000, 0);

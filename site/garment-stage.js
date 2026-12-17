@@ -27,7 +27,8 @@
 
  // Cards: [{canvas, url, fallback}] → spins whichever are on screen.
  window.createGarmentCarousel=function(cards){
-  if(!T||!window.ShowroomGLTFLoader||!cards.length)return null;
+  // WebGL on the CPU (site/gpu.js): the cards keep their photographs.
+  if(!T||!window.ShowroomGLTFLoader||!cards.length||window.btrSoftwareGL?.())return null;
   let renderer=null;const W=400,H=500;
   function ensureRenderer(){if(renderer)return true;try{renderer=makeRenderer(document.createElement('canvas'));renderer.setPixelRatio(1);renderer.setSize(W,H,false);return true;}catch{return false;}}
   const scene=new T.Scene();lights(scene);
@@ -72,7 +73,8 @@
   let renderer;try{renderer=makeRenderer(canvas);}catch{canvas.remove();return null;}
   renderer.setPixelRatio(Math.min(devicePixelRatio,matchMedia('(pointer:coarse)').matches?1.25:1.75));
   const scene=new T.Scene();lights(scene);const camera=new T.PerspectiveCamera(30,1,.05,40);
-  let model=null,yaw=.5,pitch=0,auto=!motion.matches,drag=null,frame=0,last=0,zoom=1,onScreen=true,enabled=true,dead=false,loadId=0,pending=null;
+  // WebGL on the CPU (site/gpu.js): the piece turns only when dragged, never on its own.
+  let model=null,yaw=.5,pitch=0,auto=!motion.matches&&!window.btrSoftwareGL?.(),drag=null,frame=0,last=0,zoom=1,onScreen=true,enabled=true,dead=false,loadId=0,pending=null;
   const graphicsListeners=new Set();
   const roots=new Map(),disposed=new WeakSet(),limit=Math.max(1,cacheLimit);
   function dispose(root){if(!root||disposed.has(root))return;disposed.add(root);const geometries=new Set(),materials=new Set(),textures=new Set();root.traverse(o=>{if(o.geometry)geometries.add(o.geometry);for(const m of(Array.isArray(o.material)?o.material:[o.material]))if(m){materials.add(m);for(const t of Object.values(m))if(t?.isTexture)textures.add(t);}});textures.forEach(t=>t.dispose());materials.forEach(m=>m.dispose());geometries.forEach(g=>g.dispose());}

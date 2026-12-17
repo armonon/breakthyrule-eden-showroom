@@ -39,7 +39,7 @@ function overviewItems(definition, grid) {
     const link = card.matches('a') ? card : card.querySelector('h3 a');
     const id = link && new URL(link.href).searchParams.get('item');
     const player = card.querySelector('transparent-spin');
-    const src = player ? player.getAttribute('poster')?.replace('-detail-poster.png','-full-poster.png') : card.querySelector('img')?.getAttribute('src');
+    const src = player ? player.getAttribute('poster')?.replace('-detail-poster.webp','-full-poster.webp') : card.querySelector('img')?.getAttribute('src');
     return {id,name:card.querySelector('h3')?.textContent || definition.title,src};
   }).filter(item => item.id && item.src);
 }

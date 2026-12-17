@@ -23,6 +23,7 @@ function mount() {
   let renderer,scene,camera,frame=0,last=0,started=false,ready=false,failed=false,angle=0,pass=0,blend=1;
   let graphic=GRAPHICS[0], nextLook=null, pendingNext=false, alive=true, held=false, pageSleeping=false;
   const hovered=new Set(),focused=new Set();
+  const settled=new Promise(resolve=>{const idle=()=>window.requestIdleCallback?requestIdleCallback(()=>resolve(),{timeout:1500}):setTimeout(resolve,300);if(document.readyState==='complete')idle();else addEventListener('load',idle,{once:true});});
   const active=()=>alive && !pageSleeping && (window.showroomPageActive?.() ?? !document.hidden) && visible.size>0;
   let bag=GRAPHICS.slice(1);
   function nextGraphic(){
@@ -67,6 +68,11 @@ function mount() {
   }
   async function start(){
     if(started||!active())return; started=true;
+    // Wait for the page to finish loading: while it lays out, everything above is briefly short and these
+    // cards count as on screen, which used to fetch three garment models before the first paint was done.
+    await settled;
+    if(!active()){started=false;return;}
+    if(window.btrSoftwareGL?.()){failed=true;hosts.forEach(host=>host.dataset.previewState='fallback');return;}
     try{
       renderer=new T.WebGLRenderer({canvas:document.createElement('canvas'),antialias:true,alpha:true});
       window.showroomEnableKTX2?.(renderer);

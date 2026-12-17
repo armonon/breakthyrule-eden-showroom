@@ -29,7 +29,8 @@ async function mount(){
  const sample=document.createElement('canvas'),sampleContext=sample.getContext('2d',{willReadFrequently:true});
  const fallbackContext=still.getContext('2d');
  const media=matchMedia('(prefers-reduced-motion: reduce)');
- let wanted=!media.matches,visible=false,pageHidden=false,playPending=false,hasVideoFrame=false,failed=false,videoAssigned=false;
+ // WebGL on the CPU: the film's first frame as a still bitmap, as for reduced motion (site/gpu.js).
+ let wanted=!media.matches&&!window.btrSoftwareGL?.(),visible=false,pageHidden=false,playPending=false,hasVideoFrame=false,failed=false,videoAssigned=false;
  let width=0,height=0,frameId=0,uiFrame=0,resizeTimer=0,lastSample=-1000,lastVideoTime=-1;
  let scrollDissolve=0,maskLevel=-1,source=null;
  let pointer={x:-10000,y:-10000,hover:0},ripple={x:-10000,y:-10000,birth:-10000};

@@ -3,7 +3,7 @@ window.BTR_HAT_STYLES = [
     "id": "trucker",
     "name": "Mesh trucker",
     "model": "/accessory-collection/models/mesh-trucker-v2.glb",
-    "poster": "/accessory-collection/posters/mesh-trucker-v2.png",
+    "poster": "/accessory-collection/posters/mesh-trucker-v2.webp",
     "ink": {
       "width": 0.13,
       "height": 0.1015625,
@@ -16,7 +16,7 @@ window.BTR_HAT_STYLES = [
     "id": "baseball",
     "name": "Baseball cap",
     "model": "/accessory-collection/models/baseball-cap-v1.glb",
-    "poster": "/accessory-collection/posters/baseball-cap-v1.png",
+    "poster": "/accessory-collection/posters/baseball-cap-v1.webp",
     "ink": {
       "width": 0.16,
       "height": 0.125,
@@ -33,7 +33,7 @@ window.BTR_ACCESSORIES = [
     "family": "headband",
     "color": "#121315",
     "model": "/accessory-collection/models/headband-black.glb?v=quality-3",
-    "poster": "/accessory-collection/posters/headband-black.png?v=quality-3",
+    "poster": "/accessory-collection/posters/headband-black.webp?v=quality-3",
     "dimensionsMm": [
       178.4,
       212.7,
@@ -62,7 +62,7 @@ window.BTR_ACCESSORIES = [
     "family": "headband",
     "color": "#f4f1e8",
     "model": "/accessory-collection/models/headband-white.glb?v=quality-3",
-    "poster": "/accessory-collection/posters/headband-white.png?v=quality-3",
+    "poster": "/accessory-collection/posters/headband-white.webp?v=quality-3",
     "dimensionsMm": [
       178.4,
       212.7,
@@ -93,7 +93,7 @@ window.BTR_ACCESSORIES = [
     "pair": true,
     "artwork": "Original Apple Gloves artwork",
     "model": "/accessory-collection/models/gloves-white.glb?v=quality-3",
-    "poster": "/accessory-collection/posters/gloves-white.png?v=quality-3",
+    "poster": "/accessory-collection/posters/gloves-white.webp?v=quality-3",
     "dimensionsMm": [
       333.4,
       32.7,
@@ -117,7 +117,7 @@ window.BTR_ACCESSORIES = [
     "family": "skully",
     "color": "#131417",
     "model": "/accessory-collection/models/skully-black.glb?v=quality-3",
-    "poster": "/accessory-collection/posters/skully-black.png?v=quality-3",
+    "poster": "/accessory-collection/posters/skully-black.webp?v=quality-3",
     "dimensionsMm": [
       183.5,
       206.7,
@@ -146,7 +146,7 @@ window.BTR_ACCESSORIES = [
     "family": "skully",
     "color": "#f4f1e9",
     "model": "/accessory-collection/models/skully-white.glb?v=quality-3",
-    "poster": "/accessory-collection/posters/skully-white.png?v=quality-3",
+    "poster": "/accessory-collection/posters/skully-white.webp?v=quality-3",
     "dimensionsMm": [
       183.5,
       206.7,
@@ -178,7 +178,7 @@ window.BTR_ACCESSORIES = [
     "meshColor": "#f1f0e9",
     "meshIsGeometry": false,
     "model": "/accessory-collection/models/mesh-trucker-v2.glb",
-    "poster": "/accessory-collection/posters/mesh-trucker-v2.png",
+    "poster": "/accessory-collection/posters/mesh-trucker-v2.webp",
     "dimensionsMm": [
       200,
       300,
@@ -208,7 +208,7 @@ window.BTR_ACCESSORIES = [
     "meshColor": "#f5f2ee",
     "meshIsGeometry": false,
     "model": "/accessory-collection/models/mesh-trucker-v2.glb",
-    "poster": "/accessory-collection/posters/mesh-trucker-v2.png",
+    "poster": "/accessory-collection/posters/mesh-trucker-v2.webp",
     "dimensionsMm": [
       200,
       300,
@@ -238,7 +238,7 @@ window.BTR_ACCESSORIES = [
     "meshColor": "#141814",
     "meshIsGeometry": false,
     "model": "/accessory-collection/models/mesh-trucker-v2.glb",
-    "poster": "/accessory-collection/posters/mesh-trucker-v2.png",
+    "poster": "/accessory-collection/posters/mesh-trucker-v2.webp",
     "dimensionsMm": [
       200,
       300,
@@ -268,7 +268,7 @@ window.BTR_ACCESSORIES = [
     "meshColor": "#f2e6cb",
     "meshIsGeometry": false,
     "model": "/accessory-collection/models/mesh-trucker-v2.glb",
-    "poster": "/accessory-collection/posters/mesh-trucker-v2.png",
+    "poster": "/accessory-collection/posters/mesh-trucker-v2.webp",
     "dimensionsMm": [
       200,
       300,
@@ -298,7 +298,7 @@ window.BTR_ACCESSORIES = [
     "meshColor": "#ede5d7",
     "meshIsGeometry": false,
     "model": "/accessory-collection/models/mesh-trucker-v2.glb",
-    "poster": "/accessory-collection/posters/mesh-trucker-v2.png",
+    "poster": "/accessory-collection/posters/mesh-trucker-v2.webp",
     "dimensionsMm": [
       200,
       300,

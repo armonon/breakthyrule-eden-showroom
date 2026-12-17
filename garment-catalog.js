@@ -115,7 +115,7 @@ window.showroomCollection=[
     "tagline": "The centaur in front. BreakThyRule in back.",
     "description": "One ribbed skully with red centaur embroidery on the front and cursive BreakThyRule lettering on the back. Choose black or white, with thin or heavy fabric.",
     "images": [
-      "/accessory-collection/posters/skully-black.png?v=quality-3"
+      "/accessory-collection/posters/skully-black.webp?v=quality-3"
     ],
     "photoViews": [
       "3D PREVIEW"
@@ -145,7 +145,7 @@ window.showroomCollection=[
       "family": "skully",
       "color": "#131417",
       "model": "/accessory-collection/models/skully-black.glb?v=quality-3",
-      "poster": "/accessory-collection/posters/skully-black.png?v=quality-3",
+      "poster": "/accessory-collection/posters/skully-black.webp?v=quality-3",
       "dimensionsMm": [
         183.5,
         206.7,

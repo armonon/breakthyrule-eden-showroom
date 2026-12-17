@@ -13,7 +13,7 @@ const url = (item, view, suffix) => `${item.media}${item.slug}-${view}-${suffix}
 const spin = (item, view, autoplay = true) => {
   const node = document.createElement('transparent-spin');
   node.setAttribute('src', url(item, view, 'packed.mp4'));
-  node.setAttribute('poster', url(item, view, 'poster.png'));
+  node.setAttribute('poster', url(item, view, 'poster.webp'));
   node.setAttribute('width', view === 'full' ? '640' : '1220');
   node.setAttribute('height', '900');
   node.setAttribute('label', item.name + (view === 'full' ? ' necklace with chain' : ' pendant detail'));
@@ -92,7 +92,7 @@ function mount(items) {
     const art = card.querySelector('.equipment-art');
     card.classList.add('pendant-category');
     art.replaceChildren(el('a', {href: '#necklaces', ariaLabel: `Explore all ${items.length} necklaces`},
-      el('img', {src: url(item, view, 'poster.png'), alt: item.name + ' necklace', loading: 'lazy', decoding: 'async'})));
+      el('img', {src: url(item, view, 'poster.webp'), alt: item.name + ' necklace', loading: 'lazy', decoding: 'async'})));
     const caption = card.querySelector('p');
     caption.replaceChildren(el('a', {href: '#necklaces', textContent: `Explore ${items.length} designs in motion ↗`}));
   }

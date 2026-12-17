@@ -181,7 +181,7 @@ async function catalogFor(key) {
   necklaceCatalog ||= fetch('/pendant-collection/catalog.json?v=prices-2').then(response => {
     if (!response.ok) throw new Error('Necklace catalog unavailable'); return response.json();
   });
-  return (await necklaceCatalog).map(item => ({...item, id: 'pendant-' + item.slug, name: item.name + ' Necklace', model: '/pendant-collection/models/' + item.slug + '-discovery.glb', poster: item.media + item.slug + '-full-poster.png'}));
+  return (await necklaceCatalog).map(item => ({...item, id: 'pendant-' + item.slug, name: item.name + ' Necklace', model: '/pendant-collection/models/' + item.slug + '-discovery.glb', poster: item.media + item.slug + '-full-poster.webp'}));
 }
 
 async function mount(element) {
