@@ -14,7 +14,8 @@ export function installTouch(ctx) {
   if (!coarse && !/[?&]touch=1/.test(location.search)) return;
   feel.touch = true; feel.input = 'touch';
   document.body.classList.add('touch');
-  $('menu-note').textContent = $('play').disabled ? $('menu-note').textContent : 'Turn your phone sideways.';
+  // Only ask for a turn while the phone is upright.
+  if (!$('play').disabled) { const note = () => { $('menu-note').textContent = innerHeight > innerWidth ? 'Turn your phone sideways.' : ''; }; addEventListener('resize', note); note(); }
 
   const el = document.createElement('div'); el.id = 'bl-touch';
   el.innerHTML = `<div class="tz move"></div><div class="tz look"></div><div class="tstick"><i></i></div>` + BUTTONS.map(([id, label]) => `<button type="button" class="tb ${id}" aria-label="${label}">${label}</button>`).join('');

@@ -8,7 +8,7 @@ export const LINES = {
   roundLost: ['hype.death', [0, 1, 2, 4]],
   matchWon: ['hype.finisher', [1, 2]],
   matchLost: ['hype.death', [2, 5, 7]],
-  matchPoint: null,
+  matchPoint: null,   // no fitting takes yet: docs/breakline/lines-to-record.md
   lastStanding: null,
   flagTaken: null,
 };

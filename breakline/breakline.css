@@ -247,3 +247,8 @@ body.touch #toast { bottom: 96px; }
   #over-story { gap: 12px; margin-bottom: 8px; } .score { font-size: 22px; margin-bottom: 6px; }
   .boardwrap { margin-bottom: 8px; }
 }
+body.replaying #hud { z-index: 3; }
+body.replaying #replay .who { z-index: 1; }
+#board { width: max-content; max-width: 96vw; background: rgba(7, 8, 11, .94); }
+body.touch #board { top: 8px; padding: 10px 14px; gap: 18px; }
+body.touch .team { min-width: 210px; }
