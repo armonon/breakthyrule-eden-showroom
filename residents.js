@@ -1,6 +1,6 @@
 'use strict';
 window.gardenResidentDefinitions = [
- {id:'violet-trickster',name:'Violet Trickster',region:'Pavilion path',assetVersion:4,offset:0,speed:.43,pause:11,moves:true,animationManifest:null,points:[[-4.6,7.2],[-4.7,5.2],[-3.4,4.8],[-2.5,6.4]]}
+ {id:'violet-trickster',name:'Violet Trickster',region:'Pavilion path',assetVersion:5,offset:0,speed:.43,pause:11,moves:true,animationManifest:null,points:[[-4.6,7.2],[-4.7,5.2],[-3.4,4.8],[-2.5,6.4]]}
 ];
 
 window.createGardenResidents = function(T,scene,{reduced=false,onChange=()=>{},renderer,sky}={}) {
