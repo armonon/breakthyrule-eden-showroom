@@ -1,0 +1,15 @@
+@font-face{font-family:'BTR Ballet';src:url('fonts/ballet-latin.woff2') format('woff2');font-style:normal;font-weight:400;font-display:swap}
+
+/* Dramatic swashes are reserved for the product-page hero title. */
+html[data-btr-theme][data-btr-script="ballet"] body[data-page="home"] main #wearer-hero #wearer-title{
+ font-family:'BTR Ballet',Georgia,cursive!important;font-weight:400!important;font-size:clamp(58px,11vw,162px)!important;
+ line-height:1.35!important;letter-spacing:0!important;text-transform:none!important;
+ font-variation-settings:'opsz' 72;font-synthesis:none;white-space:nowrap;
+ margin:0;padding:0 2vw;text-shadow:0 2px 2px #000,0 0 10px #000b!important;
+}
+html[data-btr-script="ballet"] #wearer-hero[data-particle-hero] .wearer-content{bottom:140px}
+html[data-btr-script="ballet"] #wearer-hero[data-particle-hero] .wearer-kicker{margin-bottom:20px}
+@media(max-width:700px){
+ html[data-btr-theme][data-btr-script="ballet"] body[data-page="home"] main #wearer-hero #wearer-title{font-size:clamp(36px,11vw,74px)!important;padding-inline:0}
+ html[data-btr-script="ballet"] #wearer-hero[data-particle-hero] .wearer-content{bottom:176px}
+}

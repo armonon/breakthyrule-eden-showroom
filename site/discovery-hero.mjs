@@ -1,5 +1,5 @@
 import { createSmoke } from './discovery-smoke.mjs?v=tab-loop-5';
-import { buildDiscoveryCatalog, createDiscoveryScheduler, curatedDiscoveryPicks } from './discovery-catalog.mjs?v=curated-rotation-3';
+import { buildDiscoveryCatalog, createDiscoveryScheduler, curatedDiscoveryPicks } from './discovery-catalog.mjs?v=webp-1';
 import { createDiscoveryStage } from './discovery-stage.mjs?v=rotation-3';
 import { OFFERINGS, MYSTERY_PACKAGES } from '/labkit/catalog.mjs';
 import { normalizeItem, priceItem, sidesFor } from '/labkit/pricing.mjs';
@@ -247,9 +247,28 @@ function onFrame({ dt, auto, progress }) {
   finishTurn();
   if (!turnPending && !switchTimer && current.rainbow && elapsed - lastArt >= 3.8) { lastArt = elapsed; void changeArt(); }
 }
+// The first piece waits for the page to finish loading and a quiet moment, so the poster, the words and the
+// photos come first and the 3D renderer never competes with them. Save-Data keeps the poster only.
+const settled = new Promise(resolve => {
+  const idle = () => (window.requestIdleCallback ? requestIdleCallback(() => resolve(), { timeout: 1500 }) : setTimeout(resolve, 300));
+  if (document.readyState === 'complete') idle(); else addEventListener('load', idle, { once: true });
+});
+const saveData = !!navigator.connection?.saveData;
+let stillOnly = false;
+function keepPoster() {
+  // Save-Data or WebGL drawn on the CPU: the poster stays, the words point to the collection below.
+  if (stillOnly) return; stillOnly = true;
+  $('discovery-fallback').hidden = false; $('discovery-loading').hidden = true;
+  section.querySelector('.discovery-details').setAttribute('aria-busy', 'false');
+  section.dataset.discoveryStill = 'true';
+}
 async function start() {
-  if (started || disposed) return; started = true;
+  if (started || disposed) return;
+  if (saveData || window.btrSoftwareGL?.()) { keepPoster(); return; }
+  started = true;
   try {
+    await settled;
+    if (disposed) return;
     catalog ||= standalone ? [] : await buildDiscoveryCatalog();
     if (disposed) return;
     if (!nearby || !pageActive() || mysteryOpen) { started = false; return; }

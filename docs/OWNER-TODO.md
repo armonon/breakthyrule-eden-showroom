@@ -1,0 +1,48 @@
+# What only the owner can do
+
+Things the agents cannot do from here, in order of payoff. Tick them off or delete them when done.
+
+## 1. Netlify snippets (home page loads ~1.5 s sooner on phones)
+
+Netlify → your site → **Site configuration → Build & deploy → Post processing → Snippet injection**.
+
+1. **Delete** the snippet whose tag starts
+   `<script data-breakthyrule-instagram-gallery="20261113-gallery-toolbar" src="https://6af8781d…`.
+   The site now loads the same gallery from git (`site/gallery-wall.js`).
+2. In the **other** snippets, find and replace:
+   - `https://apple-cover-assets--breakthyrule-eden-showroom.netlify.app/` → `https://breakthyrule.com/site/netlify-snippets/`
+   - `https://6af7f5f571b8f70fe0b07b0c--breakthyrule-eden-showroom.netlify.app/` → `https://breakthyrule.com/site/netlify-snippets/`
+   - `https://instagram-gallery-assets--breakthyrule-eden-showroom.netlify.app` → (delete it, so the paths start with `/images/`)
+3. Save. Netlify applies it on the next publish of `main` (or press **Trigger deploy → Deploy site**).
+4. Check: open breakthyrule.com, the gallery and a product page; the splash, cursive hero and gallery should
+   look the same as before.
+
+Why: those addresses are old one-off deploys. If Netlify ever removes them, parts of the site disappear;
+the copies in git can't. Details: `docs/netlify-snippets.md`.
+
+## 2. Let cloud sessions use your Mac (needed to measure the game on a real graphics chip)
+
+On the MacBook Air, in the **Claude desktop app → Settings → Claude Code → Remote Control**:
+
+- update the app if it offers an update;
+- allow cloud sessions to run commands on this computer;
+- share a folder that is not hidden and not in `~/Library` (for example a `breakthyrule` folder in your home
+  folder or Documents).
+
+Then tell the agent "the Mac is ready". Without this, game speed is only measured on a server without a
+graphics chip, which makes everything look slower than it is.
+
+## 3. Decide: the squashed ad banners
+
+The ad boxes between sections (`a.ad-break`) show their pictures squashed about 30% shorter on purpose
+(`object-fit: fill`). Lighthouse marks this as an error ("image displayed with incorrect aspect ratio"),
+which is the only thing keeping "Best practices" at 96 instead of 100 on the product and gallery pages.
+
+- Keep the squash (it's a look) → nothing to do.
+- Or tell the agent "unsquash the ad banners" → they'll be cropped instead (same height, no distortion).
+
+## 4. Optional: Google Search Console
+
+The site now has `robots.txt`, a sitemap and one address per page (breakthyrule.com). To get it into Google
+faster: https://search.google.com/search-console → add `breakthyrule.com` (Domain) → verify with the DNS
+record it gives you at your domain registrar → **Sitemaps** → submit `https://breakthyrule.com/sitemap.xml`.

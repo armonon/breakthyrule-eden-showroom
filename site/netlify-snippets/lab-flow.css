@@ -1,0 +1,46 @@
+/* The live Garment Lab and moving archive share one uninterrupted paper scene. */
+html.btr-playful-site body[data-page="home"] main #photo-story.hero-gallery{position:relative;z-index:2;margin-top:0;padding:clamp(40px,5vw,76px) 5vw 28px;gap:4vw;min-height:0;background:#f2ebdd;overflow:visible;align-items:center;scroll-margin-top:96px;border:0;box-shadow:none}
+html.btr-playful-site body[data-page="home"] main #photo-story>.hero-collage,
+html.btr-playful-site body[data-page="home"] main #photo-story::before,
+html.btr-playful-site body[data-page="home"] main #photo-story::after{display:none}
+html.btr-playful-site body[data-page="home"] main #photo-story>.hero-copy{position:relative;z-index:3;background:none;border:0;box-shadow:none;transform:none;padding:24px 0;gap:24px}
+html.btr-playful-site body[data-page="home"] main #photo-story>.hero-copy::before,
+html.btr-playful-site body[data-page="home"] main #photo-story>.hero-copy::after{display:none}
+#photo-story.hero-gallery .garment-preview-kicker{letter-spacing:.15em;font:500 10px/1.5 'DM Sans',sans-serif;color:#7b463b}
+#photo-story.hero-gallery .garment-preview-title{font-size:clamp(72px,8vw,118px);line-height:.92}
+#photo-story.hero-gallery>.hero-showcase{background:none;border:0;box-shadow:none;align-self:start}
+#photo-story.hero-gallery .hero-unified-scene{background:none}
+#photo-story.hero-gallery .hero-stage{height:560px;background:none;overflow:visible}
+#photo-story.hero-gallery .hero-stage::before,
+#photo-story.hero-gallery .hero-stage::after{display:none}
+#photo-story.hero-gallery .halo{opacity:.3;filter:none;background:radial-gradient(ellipse,#d4bd8266,transparent 70%)}
+#photo-story.hero-gallery .hero-gallery-tools{background:transparent;border:0;padding:5px 0 0}
+#photo-story.hero-gallery .hero-gallery-toolbar{border-bottom:1px solid #b9a98d80;padding-bottom:10px}
+#photo-story.hero-gallery .photo-thumbs{margin-top:8px}
+#photo-story.hero-gallery .hero-top{color:#695e4c}
+#photo-story.hero-gallery .hero-actions{gap:12px;flex-wrap:wrap}
+
+/* Let the postcards continue below the live preview without a section seam. */
+html.btr-playful-site body[data-page="home"] main #gallery-reel{--reel-paper:#f2ebdd;background:#f2ebdd;background-image:none;border-top:0;box-shadow:none;padding-top:18px;margin-top:0}
+#photo-story+#gallery-reel .reel-head,
+#photo-story+#gallery-reel .reel-foot{padding-left:5vw;padding-right:5vw}
+
+@media(max-width:900px){
+ html.btr-playful-site body[data-page="home"] main #photo-story.hero-gallery{padding:38px 5vw 24px;grid-template-columns:1fr;gap:8px}
+ html.btr-playful-site body[data-page="home"] main #photo-story>.hero-copy{max-width:680px;justify-self:center;align-items:center;text-align:center;padding:12px 0 20px;gap:20px}
+ #photo-story.hero-gallery .garment-preview-title{font-size:clamp(66px,11vw,94px)}
+ #photo-story.hero-gallery .hero-actions{flex-direction:row;justify-content:center}
+ #photo-story.hero-gallery .hero-stage{height:540px}
+ #photo-story.hero-gallery>.hero-showcase{max-width:660px}
+}
+@media(max-width:700px){
+ html.btr-playful-site body[data-page="home"] main #photo-story.hero-gallery{padding:32px 22px 20px}
+ #photo-story.hero-gallery .garment-preview-title{font-size:clamp(62px,15vw,92px)}
+ #photo-story.hero-gallery .hero-stage{height:480px}
+ #photo-story.hero-gallery .hero-actions{display:flex;flex-wrap:wrap;width:100%}
+ #photo-story.hero-gallery .hero-actions a{padding:11px 12px;font-size:10px;min-height:45px;flex:1}
+ #photo-story.hero-gallery .hero-gallery-tools{padding-inline:0}
+ html.btr-playful-site body[data-page="home"] main #gallery-reel{padding-top:14px}
+ #photo-story+#gallery-reel .reel-head,
+ #photo-story+#gallery-reel .reel-foot{padding-left:22px;padding-right:22px}
+}

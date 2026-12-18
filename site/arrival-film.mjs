@@ -1,6 +1,7 @@
 import { createVideoDotRenderer } from './video-dot-renderer.mjs?v=site-audit-1';
 
 const base = 'https://apple-cover-assets--breakthyrule-eden-showroom.netlify.app/';
+const FILM_AFTER = 2500;
 const bayer = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 
 export function createArrivalFilm(mount, pauseButton) {
@@ -16,8 +17,9 @@ export function createArrivalFilm(mount, pauseButton) {
   canvas.setAttribute('aria-hidden', 'true'); still.setAttribute('aria-hidden', 'true');
   mount.append(poster, video, still, canvas);
   poster.src = base + 'hero-film-poster.jpg';
-  let renderer, disposed = false, failed = false, frame = 0, wanted = !reduced.matches;
-  let playPending = false, source = poster, lastTime = -1, lastDraw = 0;
+  let renderer, disposed = false, failed = false, frame = 0, wanted = !reduced.matches && !window.btrSoftwareGL?.();
+  let playPending = false, source = poster, lastTime = -1, lastDraw = 0, filmTimer = 0;
+  const opened = performance.now();
   const callbacks = typeof video.requestVideoFrameCallback === 'function';
   try { renderer = createVideoDotRenderer(canvas); } catch { canvas.hidden = true; }
   function cancel() {
@@ -72,7 +74,13 @@ export function createArrivalFilm(mount, pauseButton) {
   function sync() {
     pauseButton.textContent = wanted ? 'Pause film' : 'Play film';
     if (disposed || document.hidden || !wanted || failed) { video.pause(); cancel(); if (reduced.matches) { source = poster; draw(); } return; }
-    if (!video.src) video.src = base + 'hero-film.mp4';
+    if (!video.src) {
+      // Most arrivals are over in a second or two: hold the bitmapped poster and only stream the film when
+      // loading runs long, so a quick visit never pays for 2.8 MB of video.
+      const wait = FILM_AFTER - (performance.now() - opened);
+      if (wait > 0) { clearTimeout(filmTimer); filmTimer = setTimeout(sync, wait); if (source !== poster) source = poster; draw(); return; }
+      video.src = base + 'hero-film.mp4';
+    }
     if (!video.paused) { schedule(); return; }
     if (playPending) return;
     playPending = true; let aborted = false;
@@ -96,7 +104,7 @@ export function createArrivalFilm(mount, pauseButton) {
   const observer = new ResizeObserver(resize); observer.observe(mount);
   resize(); sync();
   return { destroy() {
-    if (disposed) return; disposed = true; cancel(); observer.disconnect();
+    if (disposed) return; disposed = true; cancel(); clearTimeout(filmTimer); observer.disconnect();
     video.pause(); video.removeAttribute('src'); video.load(); renderer?.destroy();
     reduced.removeEventListener('change', preference); document.removeEventListener('visibilitychange', sync);
     pauseButton.removeEventListener('click', toggle); poster.removeEventListener('load', loaded);

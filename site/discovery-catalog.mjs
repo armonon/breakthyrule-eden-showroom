@@ -116,7 +116,7 @@ export async function buildDiscoveryCatalog({
     items.push(base({ ...item, id }, 'necklace', 'pendant', {
       name: item.name + ' Necklace', description: 'Sculptural pendant and chain · both included.',
       priceCents, priceText: money(priceCents), href: '/product?item=' + encodeURIComponent(id),
-      poster: media + item.slug + '-full-poster.png', model: '/pendant-collection/models/' + item.slug + '-discovery.glb',
+      poster: media + item.slug + '-full-poster.webp', model: '/pendant-collection/models/' + item.slug + '-discovery.glb',
       presentation: 'pendant', cameraElevationDegrees: 4,
       media: { src: media + item.slug + '-full-packed.mp4', width: 640, height: 900, packedAlpha: true, durationSeconds: 10 },
       priceIncludes: item.priceIncludes

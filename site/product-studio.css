@@ -181,3 +181,7 @@ html body.silkroad-product .studio-process-stamp { display:grid;place-items:cent
 html body.silkroad-product .studio-process-stamp img { width:100%;height:100%;object-fit:contain;image-rendering:pixelated;filter:grayscale(1) url(#product-bitmap-print) invert(1);mix-blend-mode:screen; }
 html body.silkroad-product .studio-postcard-stack[hidden] { display:none!important; }
 @media(max-width:560px){html body.silkroad-product .studio-gallery.studio-photo-gallery{width:calc(100% - 32px);margin-bottom:14px}html body.silkroad-product .studio-photo-gallery .studio-gallery-window{--gallery-gap:12px}html body.silkroad-product .studio-process-head{gap:14px}html body.silkroad-product .studio-process-stamp{flex-basis:44px;width:44px;height:52px;padding:5px}}
+/* The product is filled in by script; hold about its final height (the shortest product is 739 px side by side,
+   1229 px stacked) so the gallery, portals and footer below don't jump up into view and back down. */
+html body.silkroad-product .product-page{min-height:720px}
+@media(max-width:900px){html body.silkroad-product .product-page{min-height:1200px}}

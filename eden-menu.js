@@ -52,7 +52,7 @@
   bar=actions;bar.classList.add('eden-bar');
   document.body.classList.add('eden-menus');
   menuButton=document.createElement('button');menuButton.type='button';menuButton.id='eden-menu-open';
-  menuButton.className='eden-bar-menu';menuButton.setAttribute('aria-haspopup','dialog');menuButton.setAttribute('aria-expanded','false');
+  menuButton.className='eden-bar-menu';menuButton.title='Menu (P)';menuButton.setAttribute('aria-haspopup','dialog');menuButton.setAttribute('aria-expanded','false');
   menuButton.innerHTML=svg(ICON.menu)+'<span>MENU</span>';
   bar.append(menuButton);
   sheet=document.createElement('dialog');sheet.id='eden-menu';sheet.setAttribute('aria-labelledby','eden-menu-title');
@@ -114,5 +114,10 @@
   setTimeout(()=>mo.disconnect(),120000);
  };
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
- window.edenMenus={open:()=>{if(build())open();},close:()=>sheet?.close(),inspect:()=>({bar:!!bar,items:bar?[...bar.children].map(c=>c.id||c.textContent.trim()):[],open:!!sheet?.open})};
+ // While the mouse is held by the game, the bar can't be clicked: a small card says P opens the menu (play-menu.js
+ // sends P here), so nobody has to find Esc first.
+ const hint=document.createElement('div');hint.id='eden-menu-hint';hint.setAttribute('aria-hidden','true');hint.innerHTML='Menu <kbd>P</kbd>';hint.hidden=true;
+ const sync=()=>{hint.hidden=!document.pointerLockElement||!!document.querySelector('dialog[open]');};
+ document.addEventListener('pointerlockchange',sync);setInterval(()=>{if(!document.hidden)sync();},500);document.addEventListener('DOMContentLoaded',()=>document.body.append(hint),{once:true});if(document.body)document.body.append(hint);
+ window.edenMenus={open:()=>{if(!build())return false;open();sync();return true;},close:()=>sheet?.close(),inspect:()=>({bar:!!bar,items:bar?[...bar.children].map(c=>c.id||c.textContent.trim()):[],open:!!sheet?.open})};
 })();

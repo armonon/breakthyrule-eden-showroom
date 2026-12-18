@@ -188,7 +188,8 @@ export function setupProductPortals(section = document.getElementById('product-p
   }
   function ensureRenderer() {
     if (renderer || failed || destroyed) return Boolean(renderer);
-    if (!T || !window.ShowroomGLTFLoader) { failed = true; playing = false; updateControl(); return false; }
+    // No real GPU (site/gpu.js): the still pictures stay; spinning four scenes on the CPU would stall the page.
+    if (!T || !window.ShowroomGLTFLoader || window.btrSoftwareGL?.()) { failed = true; playing = false; updateControl(); return false; }
     try {
       renderer = new T.WebGLRenderer({ canvas: document.createElement('canvas'), alpha: true, antialias: true, powerPreference: 'low-power' });
       renderer.setPixelRatio(1); renderer.setClearColor(0x000000, 0);
@@ -238,7 +239,7 @@ export function setupProductPortals(section = document.getElementById('product-p
       if (card.canvas.width !== width || card.canvas.height !== height) { card.canvas.width = width; card.canvas.height = height; }
       if (renderWidth !== width || renderHeight !== height) { renderer.setSize(width, height, false); renderWidth = width; renderHeight = height; }
       camera.aspect = width / height;
-      camera.position.z = Math.max(4.5, 3.4 / camera.aspect); camera.updateProjectionMatrix();
+      camera.position.z = Math.max(3.9, 3.3 / camera.aspect); camera.updateProjectionMatrix();
       scene.add(card.model); renderer.render(scene, camera); scene.remove(card.model);
       card.ctx.clearRect(0, 0, width, height); card.ctx.drawImage(renderer.domElement, 0, 0);
       card.stage.classList.add('is-ready'); card.dirty = false;

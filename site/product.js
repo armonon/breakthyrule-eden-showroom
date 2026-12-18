@@ -11,7 +11,7 @@
   $('showcase')?.closest('section')?.remove();
   const buy=$('buy');buy.textContent='Back to necklaces';buy.href='/?nocover=1#necklaces';buy.removeAttribute('target');buy.removeAttribute('rel');
   buy.parentElement.querySelector('a[href="/showroom"]')?.remove();
-  import('/pendant-collection/product.js?v=product-studio-7').then(module=>module.renderPendantProduct(slug.slice(8))).catch(()=>{
+  import('/pendant-collection/product.js?v=hold-1').then(module=>module.renderPendantProduct(slug.slice(8))).catch(()=>{
    document.title='BREAKTHYRULE — Necklace unavailable';
    $('name').textContent='Necklace unavailable';
    $('description').textContent='This necklace could not load. Please try again or return to the collection.';

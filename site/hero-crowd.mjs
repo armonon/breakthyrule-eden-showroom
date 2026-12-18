@@ -45,6 +45,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 function allowed() {
   if (!HERO || params.get('crowd') === '0' || params.has('then')) return false;
   if (matchMedia('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData) return false;
+  if (window.btrSoftwareGL?.()) return false;
   try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; }
 }
 
@@ -608,6 +609,13 @@ async function start() {
 
 if (allowed()) {
   // As soon as the page is read, not after every photo: the body builder is what takes time.
-  const go = () => (window.requestIdleCallback || setTimeout)(() => start().catch(e => console.warn('Hero crowd:', e.message)), { timeout: 700 });
+  const run = () => (window.requestIdleCallback || setTimeout)(() => start().catch(e => console.warn('Hero crowd:', e.message)), { timeout: 700 });
+  // The hero ends the Products page now: build the crowd (several MB of bodies and clips) only once the hero is
+  // about a screen away, so the first load never pays for it.
+  const go = () => {
+    if (!HERO || !('IntersectionObserver' in window)) { run(); return; }
+    const io = new IntersectionObserver(entries => { if (entries.some(e => e.isIntersecting)) { io.disconnect(); run(); } }, { rootMargin: '150% 0px' });
+    io.observe(HERO);
+  };
   if (document.readyState !== 'loading') go(); else addEventListener('DOMContentLoaded', go, { once: true });
 }

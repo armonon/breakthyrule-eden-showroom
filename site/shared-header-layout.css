@@ -140,3 +140,16 @@ body[data-shared-page="studio"] .sd-session-shell .sd-app-frame {
     font-size:10px;
   }
 }
+
+/* Hold the shared header's place until site/shared-header.js builds it (77 px up to 760 px wide, 62 px wider),
+   so the page doesn't jump when it arrives. site/site.js puts in a plain header first; it stays invisible at
+   the final height until shared-header.js takes it over. Opt-in per page with <body data-header-reserve>.
+   Browsers without :has() skip the padding rule and simply shift as before. */
+html:not(.eden-embed) body[data-header-reserve]:not([data-shared-page]):not(:has(> header.site-top)) { padding-top: 62px; }
+html:not(.eden-embed) body[data-header-reserve]:not([data-shared-page]) > header.site-top {
+  box-sizing: border-box; height: 62px; min-height: 0; max-height: 62px; margin: 0; padding: 0; border: 0; overflow: hidden; visibility: hidden;
+}
+@media (max-width:760px) {
+  html:not(.eden-embed) body[data-header-reserve]:not([data-shared-page]):not(:has(> header.site-top)) { padding-top: 77px; }
+  html:not(.eden-embed) body[data-header-reserve]:not([data-shared-page]) > header.site-top { height: 77px; max-height: 77px; }
+}

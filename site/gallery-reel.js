@@ -84,7 +84,8 @@
     a.style.setProperty('--r', ((index % 2 ? 1 : -1) * (1.5 + index % 4)).toFixed(1) + 'deg');
     a.setAttribute('aria-label', (photo.alt || 'Break Thy Rule photograph') + ' — open the gallery');
     const img = document.createElement('img');
-    img.src = photo.thumb || photo.src; img.alt = ''; img.loading = index < 4 ? 'eager' : 'lazy'; img.decoding = 'async'; img.draggable = false;
+    // Product photographs have 480 px copies in /products/thumb/ for this ~200 px strip.
+    img.src = photo.thumb || (photo.src || '').replace(/^\/products\/web\//, '/products/thumb/'); img.alt = ''; img.loading = index < 4 ? 'eager' : 'lazy'; img.decoding = 'async'; img.draggable = false;
     img.addEventListener('error', () => { if (photo.src && img.getAttribute('src') !== photo.src) img.src = photo.src; }, {once:true});
     a.append(img); group.append(a);
    }
@@ -106,7 +107,10 @@
    for (const state of scrollers) {
     if (state.limit <= 1 || now < state.edgeUntil) continue;
     state.position = Math.max(0, Math.min(state.limit, state.position + state.direction * state.speed * elapsed / 1000));
-    state.lane.scrollLeft = state.position;
+    // Whole pixels only, written when they change: a fractional scrollLeft every frame made each lane
+    // scroll, fire its listeners and repaint its tilted photos sixty times a second for a 20 px/s drift.
+    const px = Math.round(state.position);
+    if (px !== state.shown) { state.shown = px; state.lane.scrollLeft = px; }
     if ((state.direction > 0 && state.position >= state.limit) || (state.direction < 0 && state.position <= 0)) {
      state.direction *= -1; state.edgeUntil = now + 800;
     }
@@ -121,7 +125,7 @@
      state.initialized = true;
      if (state.direction < 0) state.lane.scrollLeft = state.limit;
     }
-    state.position = state.lane.scrollLeft;
+    state.position = state.shown = state.lane.scrollLeft;
    }
    const running = requested && scrollers.some(state => state.limit > 1) && onscreen && !document.hidden && !hovering && !focusing && performance.now() >= manualUntil;
    host.dataset.reelRunning = String(running);

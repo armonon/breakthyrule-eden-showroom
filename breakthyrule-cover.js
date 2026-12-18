@@ -155,7 +155,7 @@
 
  const rail=(side,list)=>{
   const track=el('div',{className:'btr-rail-track'});
-  for(let i=0;i<2;i++)for(let k=0;k<4;k++)for(const a of list)track.append(img(a.full,'',{loading:'eager'}));
+  for(let i=0;i<2;i++)for(let k=0;k<4;k++)for(const a of list)track.append(img(a.full,'',a.ratio>0?{loading:'eager',width:100,height:Math.round(100*a.ratio)}:{loading:'eager'}));
   const r=el('div',{className:'btr-rail '+side},track);r.setAttribute('aria-hidden','true');return r;
  };
  const leftRail=rail('left',adverts.length?adverts:[]),rightRail=rail('right',adverts.length?adverts.slice().reverse():[]);
@@ -320,7 +320,7 @@ const coverNav=el('nav',{className:'btr-cover-nav'},[
   let seen=false;try{seen=sessionStorage.getItem('btr-cover-seen')==='1';sessionStorage.setItem('btr-cover-seen','1');}catch{}
   const landing=window.btrLanding;
   if(params.has('about')){cover.hidden=true;openAbout();}
-  else if(params.has('cover')||(sitePage==='home'&&!params.has('nocover')&&(landing?landing.splash:!window.btrArrival&&!seen)))openCover();else cover.hidden=true;
+  else if(params.has('cover')||(sitePage==='home'&&!params.has('nocover')&&(landing?landing.splash&&!window.btrSplash:!window.btrArrival&&!seen)))openCover();else cover.hidden=true;
   if(landing?.then&&sitePage==='home'&&!cover.hidden)offerContinue(landing.then);
  }else{
   decorateHeader();

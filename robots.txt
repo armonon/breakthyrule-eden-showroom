@@ -1,10 +1,27 @@
 User-agent: *
-# COWNinja is public: its page and everything it loads may be crawled.
-Allow: /cowninja.html
-Allow: /cowninja/
-Allow: /assets/
-Allow: /*.js$
-Allow: /*.css$
-Disallow: /
+# The store, its product pages, the gallery, archive, lab and the game pages may be crawled.
+Allow: /
+# Private, account, checkout and admin pages.
+Disallow: /api/
+Disallow: /account
+Disallow: /passport.html
+Disallow: /studio.html
+Disallow: /lab-admin.html
+Disallow: /lab-order.html
+Disallow: /lab-setup.html
+Disallow: /lab-testpay.html
+# Test benches and working folders, not pages for visitors.
+Disallow: /combat-lab.html
+Disallow: /combat-sandbox.html
+Disallow: /ragdoll-lab.html
+Disallow: /shirt-study.html
+Disallow: /world-lab.html
+Disallow: /fort-lab.html
+Disallow: /discovery-product.html
+Disallow: /docs/
+Disallow: /tools/
+Disallow: /server/
+Disallow: /netlify/
+Disallow: /model-references/
 
-Sitemap: https://breakthyrule-eden-showroom.netlify.app/sitemap.xml
+Sitemap: https://breakthyrule.com/sitemap.xml
