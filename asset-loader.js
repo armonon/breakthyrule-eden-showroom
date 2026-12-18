@@ -1,4 +1,55 @@
 'use strict';
+// Images for the 3D worlds are decoded off the main thread. three's TextureLoader hands WebGL an <img>, which Chrome
+// decodes on the main thread inside texImage2D the first time it is drawn (one 2048 px WebP is 30-80 ms there; a
+// streamed model with a few of them is a visible hitch). Here it fetches the file and decodes it with
+// createImageBitmap on a worker thread instead, the same rule GLTFLoader already follows for model textures.
+// WebGL ignores flipY and premultiplyAlpha for an ImageBitmap, so both are baked into the bitmap when it is made
+// (read then, after the caller's own synchronous setup), and the texture then reports flipY=false, as a glTF texture
+// does: the pixels are already the right way up. A caller that changes flipY after the load gets a re-flipped bitmap.
+// Where createImageBitmap is missing or unreliable (Safari before 17, old Firefox), or a file will not decode, the
+// stock <img> path runs. `?bitmaps=0` switches it off for comparison.
+(()=>{
+ const T=window.THREE;if(!T?.TextureLoader||T.TextureLoader.prototype.btrBitmaps)return;
+ const ua=navigator.userAgent,safari=/^((?!chrome|android).)*safari/i.test(ua),safariVersion=+(ua.match(/Version\/(\d+)/)||[])[1]||0,firefox=/Firefox\/(\d+)/.exec(ua);
+ if(typeof createImageBitmap!=='function'||typeof fetch!=='function'||safari&&safariVersion<17||firefox&&+firefox[1]<98||/[?&]bitmaps=0\b/.test(location.search))return;
+ const stock=T.TextureLoader.prototype.load,baked=new WeakMap(),stats={bitmaps:0,fallbacks:0,reflips:0};
+ const bitmapOf=(source,flip,premultiply)=>createImageBitmap(source,{imageOrientation:flip?'flipY':'from-image',premultiplyAlpha:premultiply?'premultiply':'none',colorSpaceConversion:'none'});
+ // The texture's flipY as WebGL sees it: false while it holds a bitmap made here (already oriented), else what was set.
+ function own(texture,bitmap,flip,premultiply){
+  let wanted=flip;baked.set(texture,{bitmap,flip,premultiply});
+  Object.defineProperty(texture,'flipY',{configurable:true,enumerable:true,
+   get(){const b=baked.get(this);return b&&this.image===b.bitmap?false:wanted;},
+   set(value){value=!!value;const b=baked.get(this);
+    if(!b||this.image!==b.bitmap||value===b.flip){wanted=value;return;}
+    // Asked for the other orientation after the bitmap was made: flip the pixels once more, off the main thread.
+    wanted=value;stats.reflips++;const from=b.bitmap;
+    createImageBitmap(from,{imageOrientation:'flipY',premultiplyAlpha:'none',colorSpaceConversion:'none'}).then(next=>{
+     if(this.image!==from)return;baked.set(this,{bitmap:next,flip:value,premultiply:b.premultiply});this.image=next;this.needsUpdate=true;
+    }).catch(()=>{});
+   }});
+ }
+ // Decodes a fetched file into the texture (not yet marked for upload).
+ function into(texture,blob){const flip=texture.flipY!==false,premultiply=!!texture.premultiplyAlpha;
+  return bitmapOf(blob,flip,premultiply).then(bitmap=>{stats.bitmaps++;texture.image=bitmap;own(texture,bitmap,flip,premultiply);return texture;});}
+ T.TextureLoader.prototype.btrBitmaps=stats;
+ T.TextureLoader.prototype.load=function(url,onLoad,onProgress,onError){
+  const texture=new T.Texture(),manager=this.manager;let src=(this.path||'')+url;src=manager.resolveURL(src);
+  const fallback=()=>{stats.fallbacks++;const loader=new T.ImageLoader(manager);loader.setCrossOrigin(this.crossOrigin);loader.setPath(this.path);
+   loader.load(url,image=>{texture.image=image;texture.needsUpdate=true;onLoad?.(texture);},onProgress,onError);};
+  if(/^data:image\/svg|\.svg(\?|#|$)/i.test(src)){fallback();return texture;} // SVG is not decoded by createImageBitmap everywhere
+  manager.itemStart(src);
+  fetch(src,{credentials:this.crossOrigin==='use-credentials'||this.withCredentials?'include':'same-origin',headers:new Headers(this.requestHeader||{}),priority:this.priority||'auto'})
+   .then(r=>{if(!r.ok){const e=Error('HTTP '+r.status+' '+src);e.http=true;throw e;}return r.blob();})
+   // flipY and premultiplyAlpha are read now, after the caller's synchronous setup (texture.flipY=false and so on).
+   .then(blob=>into(texture,blob))
+   .then(()=>{texture.needsUpdate=true;manager.itemEnd(src);onLoad?.(texture);},
+    error=>{manager.itemEnd(src);if(error?.http){manager.itemError(src);onError?.(error);}else fallback();});
+  return texture;
+ };
+ // Exposed for checks and for code that makes its own bitmaps the same way.
+ window.edenImageBitmaps={stats:()=>({...stats}),into,stock};
+})();
+
 window.finishArchivePrints=function(gltf){
  const seen=new Set();gltf.scene.traverse(object=>{
   if(!object.isMesh)return;
@@ -87,8 +138,11 @@ window.showroomAssets={
     let response=await fetch(attempts?url:light,{signal:AbortSignal.timeout(12000)});
     if(!response.ok&&!attempts&&light!==url)response=await fetch(url,{signal:AbortSignal.timeout(12000)});
     if(!response.ok)throw Error('Texture unavailable');
-    const blob=await response.blob(),objectURL=URL.createObjectURL(blob),img=new Image();
+    const blob=await response.blob();
     // dispose() frees the 32 px placeholder on the GPU: WebGL2 texture storage cannot change size in place.
+    // Decoded off the main thread where the browser can (see the top of this file).
+    if(window.edenImageBitmaps){await window.edenImageBitmaps.into(texture,blob);texture.dispose();texture.needsUpdate=true;onChange();return;}
+    const objectURL=URL.createObjectURL(blob),img=new Image();
     try{img.src=objectURL;await img.decode();texture.image=img;texture.dispose();texture.needsUpdate=true;onChange();}
     finally{URL.revokeObjectURL(objectURL);}
    }catch{if(++attempts<2)setTimeout(load,4000);}
