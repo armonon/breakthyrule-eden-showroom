@@ -71,7 +71,7 @@
  <script type="text/x-lazy" data-look src="/eden-look-shrine.js?v=b424e341e713a6ab"></script>
  <script type="text/x-lazy" data-look src="/eden-look-lore.js?v=829234d9579093bc"></script>
  <script type="text/x-lazy" data-look src="/eden-look-exhibits.js?v=e556f20ea92a2dfb"></script>
- <script type="text/x-lazy" data-look src="/eden-look-rooms.js?v=9f0a59c1c2af10bd"></script>
+ <script type="text/x-lazy" data-look src="/eden-look-rooms.js?v=84b6a52370c3e180"></script>
  <!-- The look (scanned props, the Moorish temple, furnished landmarks, lore) is on for everyone; ?look=off turns it off
       (?look=pilot still means on). Its ~245 KB are fetched only once the night district is built, never at Eden's boot. -->
  <script>if(!/[?&]look=off\b/.test(location.search))addEventListener('DOMContentLoaded',()=>{const go=()=>{for(const t of document.querySelectorAll('script[type="text/x-lazy"][data-look]')){const s=document.createElement('script');s.src=t.getAttribute('src');s.async=false;document.head.appendChild(s);}},w=setInterval(()=>{let b=false;try{b=!!window.breakThyRuleShowroom?.garden?.()?.nightBuilt?.();}catch{}if(b){clearInterval(w);go();}},1000);});</script>

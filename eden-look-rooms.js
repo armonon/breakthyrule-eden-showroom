@@ -11,7 +11,10 @@
 // Debug: edenLookRooms.state() (placed and skipped items per landmark).
 (function(){
  'use strict';
- if(/[?&]look=off\b/.test(location.search)||/[?&]rooms=off\b/.test(location.search))return;
+ // Phones get the lighter look: no furnished rooms (thirteen rooms of furniture to build, draw and keep in memory);
+ // &rooms=on brings them back on a phone.
+ const phone=!!window.edenRenderProfile?.().mobile&&!/[?&]rooms=on\b/.test(location.search);
+ if(/[?&]look=off\b/.test(location.search)||/[?&]rooms=off\b/.test(location.search)||phone){window.edenLookRooms={state:()=>({ready:false,skipped:phone?'phone':'off',wrecked:[]})};return;}
  const st={ready:false,step:'wait',placed:{},skipped:[],walls:0,error:null};
  window.edenLookRooms={state:()=>st};
  const wait=(f,ms=500)=>new Promise(ok=>{(function w(){let v=null;try{v=f();}catch{}if(v)ok(v);else setTimeout(w,ms);})();});
