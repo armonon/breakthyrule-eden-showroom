@@ -548,3 +548,8 @@ html body.lab-flow-build.lab-all-options #build .step { scroll-margin-bottom:150
  html body.lab-flow-build.lab-all-options #build .flow-price.is-updated { animation:price-square-tick .26s ease-out; }
  @keyframes price-square-tick { 0% { box-shadow:inset 0 0 0 5px #fff9ba,0 0 0 2px #d4e568; } 100% { box-shadow:inset 3px 3px 0 #f1f4a5,inset -3px -3px 0 #93a544; } }
 }
+/* Size: the model's measured size, and the supplier's guide on a line of its own. */
+html body.lab-flow-build #build .size-suggest { margin:8px 0 4px; padding:6px 8px; display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; border-left:3px solid #8fa04a; background:rgba(143,160,74,.12); color:#23301c!important; font-size:12px!important; }
+html body.lab-flow-build #build .size-suggest[hidden] { display:none; }
+html body.lab-flow-build #build .size-suggest-pick { min-height:28px; padding:3px 10px; border:2px solid #0b100b; background:#d4e568; color:#0b100b; font:600 12px var(--flow-font); cursor:pointer; box-shadow:2px 2px 0 #000; }
+html body.lab-flow-build #build #size-note a { display:inline-block; margin:6px 0 3px; }

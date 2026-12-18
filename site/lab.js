@@ -125,10 +125,24 @@ function renderSizes() {
   if (state.size && !sizes.includes(state.size)) state.size = null;
   $('opt-size').replaceChildren(...sizes.map(s => sizeButton('size', s, state.size === s)));
   $('opt-size').setAttribute('aria-describedby', 'size-note');
+  if (modelSize) renderSizeSuggestion();
   const fits = FITS[state.construction];
   $('opt-fit').hidden = fits.length < 2;
   $('opt-fit').replaceChildren(...fits.map(f => choice('fit', f.id, f.name, { sub: f.note, checked: state.fit === f.id })));
   $('size-note').replaceChildren(...(guide.href ? [h('a', { href: guide.href, target: '_blank', rel: 'noopener', textContent: guide.label + ' ↗', ariaLabel: guide.label + ' (opens in a new tab)', style: 'text-decoration:underline;text-underline-offset:3px' }), h('br')] : []), h('span', { textContent: guide.note }));
+}
+// Measured from the visitor's own character in "On your model" (site/lab-onmodel.mjs): the size it would order.
+let modelSize = null;
+window.addEventListener('btr:lab-model-size', e => { modelSize = e.detail; renderSizeSuggestion(); });
+function renderSizeSuggestion() {
+  let box = $('size-suggest');
+  if (!box) { box = h('p', { className: 'fine size-suggest', id: 'size-suggest' }); $('size-note').before(box); }
+  const sizes = garmentSizes({ ...state, product: 'garment', labMode: state.baseMode });
+  const size = modelSize && (sizes.includes(modelSize.size) ? modelSize.size : modelSize.size === 'XS' && sizes.includes('S') ? 'S' : null);
+  box.hidden = !size;
+  if (!size) return;
+  const pick = state.size === size ? [] : [' ', h('button', { type: 'button', className: 'size-suggest-pick', textContent: 'Choose ' + size, onclick: () => form.querySelector(`input[name=size][value="${size}"]`)?.click() })];
+  box.replaceChildren(h('span', { textContent: `Your model measures as ${size} (${modelSize.by} ${modelSize.cm} cm).` }), ...pick);
 }
 function renderColors() {
   $('opt-color').replaceChildren(...Object.values(COLORS).map(c => choice('color', c.id, c.name, {
@@ -495,7 +509,7 @@ function renderAll() { renderConstruction(); renderGarments(); renderSizes(); re
 // The "On your model" view (site/lab-onmodel.mjs) follows every change to the design.
 function announceDesign() { try { window.dispatchEvent(new CustomEvent('btr:lab-design', { detail: { ...config(), backSize: state.backSize } })); } catch {} }
 window.btrLabDesign = { config: () => ({ ...config(), backSize: state.backSize }), artUrl: (id, full) => isUploadId(id) ? uploadedArtworkUrl(uploadForId(id, state.uploads)) : full ? '/images/breakthyrule/graphics/full/' + id + '.webp' : artworkThumb(id) };
-document.querySelectorAll('[data-stage-view]').forEach(b => { b.onclick = () => import('./lab-onmodel.mjs?v=32').then(m => m.showOnModel(b.dataset.stageView === 'model')).catch(() => {}); });
+document.querySelectorAll('[data-stage-view]').forEach(b => { b.onclick = () => import('./lab-onmodel.mjs?v=34').then(m => m.showOnModel(b.dataset.stageView === 'model')).catch(() => {}); });
 const refresh = () => { renderArt(); renderStage(); renderReview(); };
 
 // ---------- events ----------
@@ -526,7 +540,7 @@ function selectOption(e) {
     if (oldQuantity !== state.quantity) flow?.message('Cut & Sew is one piece per design. Quantity is now 1.');
     return;
   }
-  if (t.name === 'size') { state.size = t.value; delete $('lab-error').dataset.sticky; $('step-size').classList.remove('needs'); $('lab-error').textContent = ''; }
+  if (t.name === 'size') { state.size = t.value; if (modelSize) renderSizeSuggestion(); delete $('lab-error').dataset.sticky; $('step-size').classList.remove('needs'); $('lab-error').textContent = ''; }
   if (t.name === 'fit') { state.fit = t.value; leaveChaos(); }
   if (t.name === 'color') { state.color = t.value; leaveChaos(); if (t.value === 'custom' && !state.customColor) state.customColor = $('color-picker').value; renderColors(); if (t.value === 'custom') $('color-picker').focus({ preventScroll: true }); }
   if (t.name === 'artwork') { state.artwork = t.value; designIssue = ''; three.printError = ''; if (t.value === 'random-experimental' && !state.seed) state.seed = newSeed(); if (t.value !== 'random-experimental') leaveChaos(); renderArt(); if (t.value === 'pick') graphicsEditor?.sync(); }
@@ -746,7 +760,7 @@ if ($('placement-dialog') && !$('placement-dialog').contains($('print-place'))) 
 // own; Form Studio's pattern engine, site/lab-make.mjs). #make (and #make=ID, a saved pattern) opens it in Pattern.
 const TABS = ['build', 'packages', 'catalog'];
 let studioMode = 'design', patternStarted = false;
-const makeModule = () => import('./lab-make.mjs?v=33');
+const makeModule = () => import('./lab-make.mjs?v=35');
 function setStudioMode(mode, { push = true } = {}) {
   mode = mode === 'pattern' ? 'pattern' : 'design';
   const changed = mode !== studioMode; studioMode = mode;
@@ -758,7 +772,7 @@ function setStudioMode(mode, { push = true } = {}) {
     // saved pattern link opens that instead).
     const linked = /^#make=/.test(location.hash);
     const first = !patternStarted; patternStarted = true;
-    makeModule().then(async m => { if (first && !linked && !params.get('draft')) { try { const { designAsProject } = await import('./lab-onmodel.mjs?v=32'); m.handOff(await designAsProject(config()), { quiet: true }); } catch (err) { console.warn('Lab handoff:', err); } } m.mountMake(); }).catch(() => {});
+    makeModule().then(async m => { if (first && !linked && !params.get('draft')) { try { const { designAsProject } = await import('./lab-onmodel.mjs?v=34'); m.handOff(await designAsProject(config()), { quiet: true }); } catch (err) { console.warn('Lab handoff:', err); } } m.mountMake(); }).catch(() => {});
     window.btrOnModel?.room?.stop?.();
   } else if (changed && three.viewer) three.viewer.redraw();
   if (push && (document.body.dataset.labTab || 'build') === 'build') history.replaceState(history.state, '', location.pathname + location.search + (mode === 'pattern' ? (/^#make=/.test(location.hash) ? location.hash : '#make') : ''));
@@ -778,7 +792,7 @@ function showTab(id, push = true) {
   if (id === 'build' && studioMode === 'design' && three.viewer) three.viewer.redraw();
 }
 // The pattern engine (1.4 MB) starts downloading as soon as the visitor heads for Pattern.
-const warmMake = () => { makeModule().catch(() => {}); import('./lab-fitting.mjs?v=31').then(m => m.loadFabric()).catch(() => {}); };
+const warmMake = () => { makeModule().catch(() => {}); import('./lab-fitting.mjs?v=33').then(m => m.loadFabric()).catch(() => {}); };
 for (const ev of ['pointerenter', 'focus', 'touchstart']) $('mode-pattern')?.addEventListener(ev, warmMake, { once: true, passive: true });
 for (const b of document.querySelectorAll('[data-studio-mode]')) b.onclick = () => setStudioMode(b.dataset.studioMode);
 document.querySelector('.studio-modes')?.addEventListener('keydown', e => {
@@ -787,7 +801,7 @@ document.querySelector('.studio-modes')?.addEventListener('keydown', e => {
 });
 // Design → Pattern: the garment, colour and placed artwork become a pattern to draft further.
 async function draftDesign() {
-  const [{ designAsProject }, make] = await Promise.all([import('./lab-onmodel.mjs?v=32'), makeModule()]);
+  const [{ designAsProject }, make] = await Promise.all([import('./lab-onmodel.mjs?v=34'), makeModule()]);
   patternStarted = true; make.handOff(await designAsProject(config())); showTab('make');
 }
 if ($('stage-draft')) $('stage-draft').onclick = async () => {
