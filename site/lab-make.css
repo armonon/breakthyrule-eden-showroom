@@ -164,6 +164,9 @@
 .mk-check-list li.is-error{color:#a3322a}.mk-check-list li.is-warn{color:#8a5a12}.mk-check-list li.is-info{color:#3c4334}
 .make-panel .mk-linkish{all:unset;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
 .make-panel .mk-linkish:focus-visible{outline:2px solid var(--mk-green)}
+/* The flow's button rules are !important: a text link inside a sentence stays a text link. */
+html body #build .make-panel button.mk-linkish{display:inline!important;min-height:0!important;padding:0!important;margin:0!important;border:0!important;background:none!important;
+ box-shadow:none!important;color:inherit!important;font:inherit!important;letter-spacing:inherit!important;text-transform:none!important;text-decoration:underline!important;width:auto!important}
 .make-files-row{display:flex;flex-wrap:wrap;gap:6px}
 .mk-open-file{position:relative;cursor:pointer;display:inline-flex;align-items:center}
 .make-keys{max-width:560px;border:2px solid var(--mk-line);background:var(--mk-bone);color:var(--mk-ink);padding:18px 20px;box-shadow:6px 6px 0 #000}
