@@ -108,21 +108,21 @@ window.createHoopsCourt=async function createHoopsCourt(host,C){
   vertexShader:'uniform mat4 uM;varying vec2 vS;void main(){vec4 w=modelMatrix*vec4(position,1.);vec4 s=uM*w;vS=s.xy*.5+.5;gl_Position=projectionMatrix*viewMatrix*w;}',
   fragmentShader:'uniform sampler2D tS;uniform float uPx,uK;varying vec2 vS;void main(){float a=0.;for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)a+=texture2D(tS,vS+vec2(float(i),float(j))*uPx).r;a/=9.;if(a<.004)discard;gl_FragColor=vec4(.02,.03,.06,a*uK);}'});
  const veil=add(new T.PlaneGeometry(W,D).rotateX(-Math.PI/2),shade,(x0+x1)/2,.008,(z0+z1)/2,{receive:false});veil.renderOrder=1;veil.visible=false;
- const shadowScene=new T.Scene();let sun=null;const sdir=new T.Vector3();
+ const shadowScene=new T.Scene();let sun=null;const sdir=new T.Vector3(),stmp=new T.Vector3(),scol=new T.Color(),moved=[],noop=()=>{};
  function findSun(){let best=null;scene.traverse(n=>{if(n.isDirectionalLight&&n.castShadow&&(!best||n.intensity>best.intensity))best=n;});return best;}
  function shadows(models){
   if(!models.length){veil.visible=false;return;}sun??=findSun();if(!sun){veil.visible=false;return;}
-  sdir.copy(sun.getWorldPosition(sdir)).sub(sun.target.getWorldPosition(new T.Vector3())).normalize();if(sdir.y<.2){sdir.y=.2;sdir.normalize();}
+  sdir.copy(sun.getWorldPosition(sdir)).sub(sun.target.getWorldPosition(stmp)).normalize();if(sdir.y<.2){sdir.y=.2;sdir.normalize();}
   sunCam.position.set(C.x,0,C.z-6.4).addScaledVector(sdir,34);sunCam.lookAt(C.x,0,C.z-6.4);sunCam.updateMatrixWorld(true);shade.uniforms.uM.value.multiplyMatrices(sunCam.projectionMatrix,sunCam.matrixWorldInverse);
-  const r=host.renderer,old=r.getRenderTarget(),auto=r.autoClear,sm=r.shadowMap.autoUpdate,need=r.shadowMap.needsUpdate,col=new T.Color(),al=r.getClearAlpha();r.getClearColor(col);const moved=[];
+  const r=host.renderer,old=r.getRenderTarget(),auto=r.autoClear,sm=r.shadowMap.autoUpdate,need=r.shadowMap.needsUpdate,col=scol,al=r.getClearAlpha();r.getClearColor(col);moved.length=0;
   // Drawn directly, skinned mesh by skinned mesh, with one flat material.
   r.shadowMap.autoUpdate=false;r.shadowMap.needsUpdate=false;r.setRenderTarget(target);r.setClearColor(0,1);r.clear(true,false,false);r.autoClear=false;
   for(const m of models)for(const mesh of m){if(!mesh.visible||!mesh.parent)continue;moved.push([mesh,mesh.parent,mesh.material,mesh.onBeforeRender]);}
   const info=r.info.autoReset;
-  for(const e of moved){const [mesh]=e;const kids=mesh.children;mesh.children=[];mesh.onBeforeRender=()=>{};mesh.material=flat;const auto2=shadowScene.matrixWorldAutoUpdate;shadowScene.matrixWorldAutoUpdate=false;mesh.matrixWorldAutoUpdate=false;shadowScene.children.push(mesh);e.push(kids,auto2);}
-  r.render(shadowScene,sunCam);
+  for(const e of moved){const [mesh]=e;const kids=mesh.children;mesh.children=[];mesh.onBeforeRender=noop;mesh.material=flat;const auto2=shadowScene.matrixWorldAutoUpdate;shadowScene.matrixWorldAutoUpdate=false;mesh.matrixWorldAutoUpdate=false;shadowScene.children.push(mesh);e.push(kids,auto2);}
+  try{r.render(shadowScene,sunCam);}finally{
   for(const [mesh,,mat,obr,kids] of moved){mesh.children=kids;mesh.material=mat;mesh.onBeforeRender=obr;mesh.matrixWorldAutoUpdate=true;}shadowScene.children.length=0;
-  r.setRenderTarget(old);r.setClearColor(col,al);r.autoClear=auto;r.shadowMap.autoUpdate=sm;r.shadowMap.needsUpdate=need;veil.visible=true;
+  r.setRenderTarget(old);r.setClearColor(col,al);r.autoClear=auto;r.shadowMap.autoUpdate=sm;r.shadowMap.needsUpdate=need;veil.visible=true;}
  }
 
  // A hedge outside the fence, two deep, so the court has an edge of its own.
