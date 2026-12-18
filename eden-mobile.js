@@ -13,6 +13,8 @@ root.createEdenMobile=function({host,ready,active,blocked,look,move,jump,jumpUp=
  const sheet=document.createElement('dialog');sheet.id='eden-mobile-menu';sheet.setAttribute('aria-labelledby','eden-mobile-title');
  sheet.innerHTML='<header><div><small>YOUR GARDEN</small><h2 id="eden-mobile-title">Explore Eden</h2></div><button type="button" class="em-close" aria-label="Close Eden menu">×</button></header><div class="em-menu-body"><section><h3>Go somewhere</h3><div class="em-destinations"></div></section><section><h3>Make yourself at home</h3><div class="em-shortcuts"></div></section><section class="em-museum" hidden><h3>Inside the museum</h3><div class="em-museum-actions"></div></section><section class="em-how"><h3>Move naturally</h3><p>Drag the left stick inside its circle to walk. Drag outside the circle to sprint; bring it back inside to walk. Drag the world to look around and tap a piece to open it.</p><p>Jump clears low obstacles. Hold Crouch to duck; use it while running to slide. View switches your camera.</p></section><a class="em-home" href="/">Back to the website ↗</a></div>';
  document.body.append(sheet);controls.hidden=true;pad.hidden=true;q('.em-reticle').hidden=true;
+ // How far and which way the stick is pushed, for player-movement.js analog(): a light push walks slowly, the rim jogs.
+ let vec=null;
  let mobile=false,enabled=false,playing=false,disposed=false,stickId=null,lookId=null,lookPoint=null,fight=false,origin=null,held=new Set(),hintTimer=0,feedbackTimer=0,hintDismissed=false;
  const releases=new Map(),pendingTaps=new Map();
  const capture=(node,id)=>{try{node.setPointerCapture(id);}catch{}};
@@ -23,7 +25,7 @@ root.createEdenMobile=function({host,ready,active,blocked,look,move,jump,jumpUp=
  function setMovement(x,y,sprint=false){const next=new Set();if(y<-.23)next.add('w');if(y>.23)next.add('s');if(x<-.23)next.add('a');if(x>.23)next.add('d');if(sprint&&next.size)next.add('shift');
   for(const k of held)if(!next.has(k))move(k,false);for(const k of next)move(k,true);const was=held.has('shift');held=next;if(was!==next.has('shift')){stick.classList.toggle('running',next.has('shift'));stick.querySelector('.em-stick-label').textContent=next.has('shift')?'SPRINTING':'MOVE';}
  }
- function releaseStick(){const id=stickId;stickId=null;origin=null;nub.style.transform='';setMovement(0,0);stick.classList.remove('engaged');releaseCapture(stick,id);}
+ function releaseStick(){const id=stickId;stickId=null;origin=null;vec=null;nub.style.transform='';setMovement(0,0);stick.classList.remove('engaged');releaseCapture(stick,id);}
  function releaseLook(){const id=lookId;lookId=null;lookPoint=null;releaseCapture(pad,id);}
  function releaseFight(){for(const button of document.querySelectorAll('#fight-pad button'))button.onpointercancel?.();document.body.classList.remove('eden-mobile-fight');}
  function reset(){releaseFight();releaseStick();releaseLook();for(const release of [...releases.values()])release();releases.clear();for(const tap of [...pendingTaps.values()])tap.cancel();crouch(false);stop();}
@@ -33,7 +35,7 @@ root.createEdenMobile=function({host,ready,active,blocked,look,move,jump,jumpUp=
  // Sprint starts once the finger leaves the circle and holds until it comes clearly back inside (hysteresis), so a
  // thumb resting on the edge does not flicker between walk and sprint.
  function stickOrigin(){const rect=stick.getBoundingClientRect();return {x:rect.left+rect.width/2,y:rect.top+rect.height/2,r:rect.width*.36,sprintRadius:rect.width/2,walkRadius:rect.width*.42};}
- function updateStick(e){if(e.pointerId!==stickId||!origin)return;if(!canInput()||(e.pointerType==='mouse'&&!(e.buttons&1))){releaseStick();return;}e.preventDefault();let x=e.clientX-origin.x,y=e.clientY-origin.y;const r=Math.hypot(x,y),sprint=r>(held.has('shift')?origin.walkRadius:origin.sprintRadius);if(r>origin.r){x*=origin.r/r;y*=origin.r/r;}nub.style.transform=`translate(${x}px,${y}px)`;setMovement(x/origin.r,y/origin.r,sprint);}
+ function updateStick(e){if(e.pointerId!==stickId||!origin)return;if(!canInput()||(e.pointerType==='mouse'&&!(e.buttons&1))){releaseStick();return;}e.preventDefault();let x=e.clientX-origin.x,y=e.clientY-origin.y;const r=Math.hypot(x,y),sprint=r>(held.has('shift')?origin.walkRadius:origin.sprintRadius);if(r>origin.r){x*=origin.r/r;y*=origin.r/r;}nub.style.transform=`translate(${x}px,${y}px)`;setMovement(x/origin.r,y/origin.r,sprint);vec={x:x/origin.r,z:-y/origin.r};}
  listen(stick,'pointermove',updateStick);for(const event of ['pointerup','pointercancel','lostpointercapture'])listen(stick,event,e=>{if(e.pointerId===stickId)releaseStick();});
  listen(pad,'pointerdown',e=>{if(lookId!==null||e.button!==0||!begin())return;e.preventDefault();lookId=e.pointerId;lookPoint={x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,time:performance.now(),dragged:false};capture(pad,e.pointerId);});
  listen(pad,'pointermove',e=>{if(e.pointerId!==lookId||!lookPoint)return;if(!canInput()||(e.pointerType==='mouse'&&!(e.buttons&1))){releaseLook();return;}e.preventDefault();const p=lookPoint,dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;if(Math.hypot(p.x-p.startX,p.y-p.startY)>7)p.dragged=true;if(p.dragged)look(dx,dy);});
@@ -87,6 +89,7 @@ root.createEdenMobile=function({host,ready,active,blocked,look,move,jump,jumpUp=
  const observer=new MutationObserver(()=>{if((blocked()||sheet.open)&&playing){playing=false;reset();controls.hidden=true;pad.hidden=true;q('.em-reticle').hidden=true;ui.classList.add('is-blocked');}});
  observer.observe(document.body,{subtree:true,attributes:true,attributeFilter:['open']});const socialPanel=document.getElementById('social-panel');if(socialPanel)observer.observe(socialPanel,{attributes:true,attributeFilter:['hidden']});
  const timer=setInterval(sync,180);sync();
- return {reset,inspect:()=>({mobile,enabled,playing,keys:[...held],stick:stickId!==null,look:lookId!==null,run:held.has('shift'),fight}),dispose(){if(disposed)return;disposed=true;clearInterval(timer);clearTimeout(hintTimer);clearTimeout(feedbackTimer);observer.disconnect();abort.abort();reset();sheet.remove();ui.remove();document.body.classList.remove('eden-mobile','eden-mobile-explore','eden-mobile-fight');}};
+ const analog=()=>stickId!==null&&vec&&canInput()?vec:null;root.edenGardenStick={analog};
+ return {reset,analog,inspect:()=>({mobile,enabled,playing,keys:[...held],stick:stickId!==null,look:lookId!==null,run:held.has('shift'),fight}),dispose(){if(disposed)return;disposed=true;if(root.edenGardenStick?.analog===analog)root.edenGardenStick=null;clearInterval(timer);clearTimeout(hintTimer);clearTimeout(feedbackTimer);observer.disconnect();abort.abort();reset();sheet.remove();ui.remove();document.body.classList.remove('eden-mobile','eden-mobile-explore','eden-mobile-fight');}};
 };
 })(window);

@@ -108,3 +108,15 @@ test('mobile controls retain translucent glass styles',()=>{
  const css=fs.readFileSync(new URL('eden-mobile.css',repo),'utf8')+fs.readFileSync(new URL('touch-controls.css',repo),'utf8');
  assert.ok(css.includes('backdrop-filter'),'restored controls use translucent glass');
 });
+for(const file of ['eden-mobile.js','touch-controls.js']){
+ test(file+': the stick is analog, a light push walks slowly and the rim moves at full pace',()=>{
+  const f=setup(file),s=f.stick,near=(a,b)=>Math.abs(a-b)<1e-6;
+  assert.equal(f.api.analog(),null,'nothing before a touch');
+  s.fire('pointerdown');s.fire('pointermove',{clientY:40});
+  let a=f.api.analog();assert.ok(a&&near(a.x,0)&&near(a.z,10/36),'a light push forward: '+JSON.stringify(a));
+  s.fire('pointermove',{clientX:50+36,clientY:50});a=f.api.analog();assert.ok(near(a.x,1)&&near(a.z,0),'the rim to the right is a full push');
+  s.fire('pointermove',{clientX:150,clientY:50});a=f.api.analog();assert.ok(near(Math.hypot(a.x,a.z),1),'beyond the rim stays a full push');
+  s.fire('pointerup');assert.equal(f.api.analog(),null,'lifting the thumb lets go');
+  f.api.dispose();
+ });
+}
