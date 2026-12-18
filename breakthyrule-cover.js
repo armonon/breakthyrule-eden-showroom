@@ -5,6 +5,9 @@
  const assets=window.breakthyruleAssets||{graphics:[],favs:[],adverts:[]};
  const graphics=assets.graphics||[],favs=assets.favs||[],adverts=assets.adverts||[];
  const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ // Without a real GPU (site/gpu.js) the 3D apple starts paused (PLAY starts it) and the wall does not auto-scroll:
+ // both repaint every frame and cost seconds of main-thread time a minute there.
+ const softGL=!!window.btrSoftwareGL?.();
  const rand=(a,b)=>a+Math.random()*(b-a);
  const LOGO='/assets/brand/logo.webp?v=1';
  const logo=(cls='')=>el('img',{className:'btr-logo '+cls,src:LOGO,alt:'BreakThyRule, anonymous archive',width:1400,height:381,decoding:'async'});
@@ -161,7 +164,7 @@
  const leftRail=rail('left',adverts.length?adverts:[]),rightRail=rail('right',adverts.length?adverts.slice().reverse():[]);
 
  // The title: BREAK THY RULE as windows into Eden (site/cover-title.js); the old photo-filled wordmark is the fallback.
- const title=window.createCoverTitle?.({actions,reduceMotion,photos:favs.map(f=>f.full)})||null;
+ const title=window.createCoverTitle?.({actions,reduceMotion:reduceMotion||softGL,photos:favs.map(f=>f.full)})||null;
  // The apple shows at once: a still of the same 3D apple (assets/brand/apple-still-*.webp, rendered from it with the
  // same framing, 11 KB on a phone) sits in its stage until the 3D one (a 6.5 MB model) has drawn, then goes.
  (()=>{
@@ -242,7 +245,7 @@ const coverNav=el('nav',{className:'btr-cover-nav'},[
    const picture=p.querySelector('img');picture.style.opacity=0;
    setTimeout(()=>{picture.src=f.thumb;picture.onload=()=>{picture.style.opacity=1;};},800);
   },3300);
-  requestAnimationFrame(drift);
+  if(!softGL)requestAnimationFrame(drift);
  }
  function openCover(){
   cover.hidden=false;cover.classList.remove('leaving');document.body.classList.add('btr-cover-open');

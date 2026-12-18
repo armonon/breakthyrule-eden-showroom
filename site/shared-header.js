@@ -105,8 +105,9 @@
       const cartLink = create('a', 'cart-button');
       const count = create('span', 'cart-count', '0');
       cartLink.href = '/lab?cart=1';
-      cartLink.setAttribute('aria-label', 'Open your cart');
-      cartLink.append(create('span', '', 'Cart'), count);
+      const spoken = create('span', '', ' items in your cart');
+      spoken.style.cssText = 'position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap';
+      cartLink.append(create('span', '', 'Cart'), count, spoken);
       eden.before(cartLink);
       // Standalone worlds use the same cart, without importing a second drawer into their apps.
       import('/site/cart-store.mjs?v=site-audit-1').then(({ cart }) => {

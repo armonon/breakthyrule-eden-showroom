@@ -584,7 +584,7 @@
   const dialog=make('dialog','btr-look-dialog');dialog.id='btr-look-closer';dialog.setAttribute('aria-labelledby','btr-look-title');
   const header=make('header','btr-look-header'),heading=make('div'),eyebrow=make('p','btr-look-eyebrow','THE DETAILS'),title=make('h2');title.id='btr-look-title';heading.append(eyebrow,title);
   const close=make('button','btr-look-close','×');close.type='button';close.setAttribute('aria-label','Close garment details');header.append(heading,close);
-  const body=make('div','btr-look-body'),visual=make('div','btr-look-visual'),photoWrap=make('div','btr-look-photo'),image=make('img');image.decoding='async';photoWrap.append(image);
+  const body=make('div','btr-look-body'),visual=make('div','btr-look-visual'),photoWrap=make('div','btr-look-photo'),image=make('img');image.decoding='async';image.alt='';photoWrap.append(image);
   const markers=make('div','btr-look-markers');
   const details=[['Upper detail',50,30],['Centre detail',50,52],['Lower detail',50,75]];
   const markerButtons=details.map(([label,x,y],i)=>{const b=make('button','btr-look-point',String(i+1));b.type='button';b.style.left=x+'%';b.style.top=y+'%';b.setAttribute('aria-label','Zoom '+label.toLowerCase());b.setAttribute('aria-pressed','false');markers.append(b);return b;});

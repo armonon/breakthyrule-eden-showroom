@@ -58,7 +58,7 @@ export async function renderPendantProduct(slug) {
 
   let item;
   try {
-    const response = await fetch('/pendant-collection/catalog.json?v=prices-2');
+    const response = await fetch('/pendant-collection/catalog.json?v=names-1');
     if (!response.ok) throw new Error('Catalog unavailable');
     const items = await response.json();
     if (!Array.isArray(items)) throw new Error('Invalid catalog');

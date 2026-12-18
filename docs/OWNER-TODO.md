@@ -46,3 +46,24 @@ which is the only thing keeping "Best practices" at 96 instead of 100 on the pro
 The site now has `robots.txt`, a sitemap and one address per page (breakthyrule.com). To get it into Google
 faster: https://search.google.com/search-console → add `breakthyrule.com` (Domain) → verify with the DNS
 record it gives you at your domain registrar → **Sitemaps** → submit `https://breakthyrule.com/sitemap.xml`.
+
+## 5. Decide: what a shared link to a collection shows (from the site review)
+
+Opening `/belts.html`, `/core.html` or `/accessories.html` from outside the site shows the full-screen apple
+cover first, not the products. Tell the agent which you want:
+
+- keep the cover on every first visit (as now);
+- show the cover only on the home page;
+- keep it, with a clear "Continue to Belts" (or Core, Accessories) button.
+
+## 6. Decide: Knowledge Tree 18+ by default
+
+The Knowledge Tree opens with "Frank adult analysis is on" for a first-time visitor. Turning it off by default
+is the safer choice for a store. The switch is `data-adult-default` in the Knowledge Tree's build, outside this repo.
+
+## 7. Game host
+
+The multiplayer host on the Mac is offline, so every visitor plays the game alone. Start it again to bring
+multiplayer back (`docs/MULTIPLAYER-HOSTING.md`).
+
+The whole review, with scores per page: `docs/SITE-REVIEW.md`.
