@@ -163,6 +163,15 @@ function maskUnderCloth(body, cloth, owner, legwearTop = null) {
   if (m.lower && legwearTop != null) for (const v of m.verts) if (m.pos[v * 3 + 2] > legwearTop) m.hide[v] = 1;
   // Grow the sunk region by one ring of neighbours, so the edge of a covered patch never peeks out.
   const idx = m.mesh.geometry.index?.array; if (idx && !m.worn) { const grown = m.hide.slice(); for (let t = 0; t < idx.length; t += 3) { const a = idx[t], b = idx[t + 1], c = idx[t + 2]; if (m.hide[a] || m.hide[b] || m.hide[c]) for (const v of [a, b, c]) if (!isFace(m.pos[v * 3], m.pos[v * 3 + 1], m.pos[v * 3 + 2])) grown[v] = 1; } m.hide.set(grown); }
+  // Hair is drawn as many small strands: one partly covered would leave its uncovered end floating on the cloth, so a
+  // strand with any covered point goes whole. Large pieces (a scalp cap joined to its strands) are left as they are.
+  if (m.discard && idx) {
+    const n = m.hide.length, root = new Int32Array(n).map((_, i) => i), find = i => { while (root[i] !== i) i = root[i] = root[root[i]]; return i; };
+    for (let t = 0; t < idx.length; t += 3) { const a = find(idx[t]), b = find(idx[t + 1]), c = find(idx[t + 2]); if (a !== b) root[a] = b; const r = find(b); if (r !== c) root[c] = r; }
+    const size = new Int32Array(n), hit = new Uint8Array(n);
+    for (let i = 0; i < n; i++) { const r = find(i); size[r]++; if (m.hide[i]) hit[r] = 1; }
+    for (let i = 0; i < n; i++) { const r = find(i); if (hit[r] && size[r] < n * .04 && !m.hide[i]) m.hide[i] = 1; }
+  }
   // On the head, covered skin whose sunk place is still outside the fabric is cut out (labHide 2), and so are covered
   // ears (beside the face, brow to jaw height): their normals run along the ear, so sinking slides them sideways.
   const ear = (x, z) => z > top - .2 && z < top - .06 && Math.abs(x - headX) > .06;
@@ -321,7 +330,7 @@ function hoodDown(pos, topo, project, owner) {
   for (const i of hood) {
     if (seam.has(i)) continue;
     let d = Infinity; for (const q of seamPts) d = Math.min(d, Math.hypot(pos[i * 3] - q[0], pos[i * 3 + 1] - q[1], pos[i * 3 + 2] - q[2]));
-    const t = Math.min(1, Math.max(0, (d - .01) / .05)), a = angle * t * t * (3 - 2 * t);
+    const t = Math.min(1, Math.max(0, (d - .005) / .025)), a = angle * t * t * (3 - 2 * t);
     // In the plane of up (w) and back (u) about the hinge: up turns towards back, then down.
     const u = (pos[i * 3 + 1] - hy) * back, w = pos[i * 3 + 2] - hz, ca = Math.cos(a), sa = Math.sin(a);
     const u2 = u * ca + w * sa, w2 = w * ca - u * sa;
