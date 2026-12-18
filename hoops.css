@@ -145,3 +145,4 @@ body.hoops-playing :is(#btr-site-header,.btr-world-tools,.world-topline,.world-c
 .hp-sheet.practice .hp-choice{grid-auto-flow:row;grid-template-columns:1fr 1fr 1fr}
 @media(max-width:620px){.hp-drill{left:calc(66px + env(safe-area-inset-left));right:calc(10px + env(safe-area-inset-right));width:auto;padding:9px 11px 8px;font-size:12px}.hp-drill>b{font-size:17px}.hp-drill p{margin-bottom:5px}.hp-dk{padding:5px 7px;font-size:12px}.hp-sheet.practice .hp-choice{grid-template-columns:1fr}}
 @media(max-height:480px){.hp-drill{width:min(300px,40vw);padding:8px 10px}.hp-drill p{display:none}.hp-drill>b{font-size:16px}.hp-rel{margin-top:5px}}
+.hp-sheet.lobby footer .hp-go{flex-basis:100%}.hp-sheet.lobby footer .hp-alt{flex:1 1 0}
