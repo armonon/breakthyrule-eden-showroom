@@ -70,9 +70,8 @@ the first-pass figure is in brackets.
 
 1. **Game host.** The Mac that hosts multiplayer is offline, so every visitor plays alone (`docs/OWNER-TODO.md`).
 2. **Knowledge Tree 18+ default** (owner decision; set outside this repo, `data-adult-default`).
-3. **The cover on Core, Accessories and Belts.** It opens on a first visit by design (the brand's front door) and
-   now has Continue. Showing it only on the home page would make those three pages about as fast as a product
-   page. Decision for the owner.
+3. **The cover on Core, Accessories and Belts.** Decided: the cover now opens by itself only on the home page;
+   these three open straight to their products (the logo and `?cover` still open it).
 4. **Netlify UI tidy-up.** Optional now: making the snippet change at the source lets the snippet-hosts edge
    function be deleted (`docs/OWNER-TODO.md` step 1).
 5. **A real-phone measurement.** Every Lighthouse figure here draws 3D on the CPU; a phone with a graphics card
