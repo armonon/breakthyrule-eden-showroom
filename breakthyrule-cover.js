@@ -254,9 +254,11 @@ const coverNav=el('nav',{className:'btr-cover-nav'},[
  }
  // A shared or bookmarked deep page came through the splash: one button (and Esc) carries on to it.
  let continueTo=null;
- function offerContinue(path){
-  continueTo=path;
+ function offerContinue(path,here){
+  continueTo=here?null:path;
   const b=el('a',{className:'btr-btn btr-continue',href:path},['Continue to the page you opened ',el('span',{textContent:'→',ariaHidden:'true'})]);
+  // Opened on the page itself (core, accessories, belts share the home page's cover): just lift the cover.
+  if(here)b.addEventListener('click',event=>{event.preventDefault();closeCover();});
   const nav=plate.querySelector('.btr-cover-nav');if(nav)nav.before(b);else plate.append(b);
   b.focus({preventScroll:true});
  }
@@ -324,7 +326,10 @@ const coverNav=el('nav',{className:'btr-cover-nav'},[
   const landing=window.btrLanding;
   if(params.has('about')){cover.hidden=true;openAbout();}
   else if(params.has('cover')||(sitePage==='home'&&!params.has('nocover')&&(landing?landing.splash&&!window.btrSplash:!window.btrArrival&&!seen)))openCover();else cover.hidden=true;
-  if(landing?.then&&sitePage==='home'&&!cover.hidden)offerContinue(landing.then);
+  if(sitePage==='home'&&!cover.hidden){
+   if(landing?.then)offerContinue(landing.then);
+   else if(!/^\/(index\.html)?$/.test(location.pathname))offerContinue(location.pathname+location.search+location.hash,true);
+  }
  }else{
   decorateHeader();
   if(params.has('nocover'))cover.hidden=true;else openCover();

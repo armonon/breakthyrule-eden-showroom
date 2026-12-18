@@ -2,23 +2,42 @@
 <html lang="en">
 <head>
  <meta charset="UTF-8">
- <meta name="viewport" content="width=device-width, initial-scale=1.0">
+ <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
  <meta name="robots" content="noindex">
  <title>Not here — Break Thy Rule</title>
  <link rel="icon" type="image/png" href="/assets/favicon-32.png">
+ <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+ <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&amp;family=DM+Sans:wght@400;500;600;700&amp;display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&amp;family=DM+Sans:wght@400;500;600;700&amp;display=swap"></noscript>
+ <link rel="stylesheet" href="/site/editorial-cleanup.css?v=1">
+ <link rel="stylesheet" href="/site/site.css?v=fonts-async-1">
+ <link rel="stylesheet" href="/site/commerce.css?v=5">
+ <link rel="stylesheet" href="/site/shared-header.css?v=creatingco-1">
+ <link rel="stylesheet" href="/site/shared-header-layout.css?v=reserve-1">
+ <link rel="stylesheet" href="/site/brand-logo.css?v=night-2">
+ <script defer src="/site/config.js?v=creatingco-1"></script>
+ <script defer src="/site/site.js?v=toolbar-no-account-1"></script>
+ <script defer src="/site/shared-header.js?v=small-apple-1"></script>
+ <script type="module" src="/site/cart-ui.js?v=spoken-1"></script>
  <style>
-  html,body{margin:0;min-height:100%;background:#0b0b0b;color:#f4f1ec;font-family:Georgia,serif}
-  main{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center}
-  h1{font-weight:400;font-size:clamp(32px,7vw,56px);margin:0}
-  p{color:#a9a49c;margin:0;font-family:system-ui,sans-serif}
-  a{color:#f4f1ec}
+  .lost{min-height:70vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:48px 20px;text-align:center}
+  .lost h1{font-weight:400;font-size:clamp(34px,7vw,60px);margin:0}
+  .lost p{margin:0;max-width:34em;font-size:17px;line-height:1.5}
+  .lost nav{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:8px}
+  .lost nav a{min-height:44px;display:inline-flex;align-items:center}
  </style>
 </head>
-<body>
- <main>
+<body data-page="not-found">
+ <main class="lost">
+  <p class="kicker">Break Thy Rule / 404</p>
   <h1>Nothing here.</h1>
-  <p>This page doesn't exist, or it was never meant to be found.</p>
-  <p><a href="/">Back to Break Thy Rule</a> · <a href="/showroom">Enter the Garden of Eden</a></p>
+  <p>This page doesn't exist, or it was never meant to be found. The address may have changed: everything we make is still a click away.</p>
+  <nav aria-label="Where to go instead">
+   <a class="solid" href="/?nocover=1#products">Shop the collection</a>
+   <a class="ghost" href="/gallery">Gallery</a>
+   <a class="ghost" href="/archive">Archive</a>
+   <a class="ghost" href="/lab">Garment Lab</a>
+   <a class="ghost" href="/showroom">Enter the Garden of Eden</a>
+  </nav>
  </main>
 </body>
 </html>
