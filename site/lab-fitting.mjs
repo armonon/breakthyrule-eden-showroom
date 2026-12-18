@@ -611,11 +611,19 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
           weld(arr, 3);
         }
       };
-      const weld = (arr, k, normalise = false) => {
+      const weld = (arr, k) => {
         for (const g of stitches) {
           let x = 0, y = 0, z = 0; for (const i of g) { x += arr[i * k]; y += arr[i * k + 1]; z += arr[i * k + 2]; }
-          if (normalise) { const l = Math.hypot(x, y, z) || 1; x /= l; y /= l; z /= l; } else { x /= g.length; y /= g.length; z /= g.length; }
+          x /= g.length; y /= g.length; z /= g.length;
           for (const i of g) { arr[i * k] = x; arr[i * k + 1] = y; arr[i * k + 2] = z; }
+        }
+      };
+      const sign = i => owner[i] >= 0 ? outward[owner[i]] : 1;
+      const weldNormals = nrm => {
+        for (const g of stitches) {
+          let x = 0, y = 0, z = 0; for (const i of g) { const k = sign(i); x += nrm[i * 3] * k; y += nrm[i * 3 + 1] * k; z += nrm[i * 3 + 2] * k; }
+          const l = Math.hypot(x, y, z) || 1; x /= l; y /= l; z /= l;
+          for (const i of g) { const k = sign(i); nrm[i * 3] = x * k; nrm[i * 3 + 1] = y * k; nrm[i * 3 + 2] = z * k; }
         }
       };
       // Every drape runs on the Lab's worker: rest lengths move from Form's launch shape to the flat pattern's.
@@ -646,8 +654,12 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
       let paints = 0;
       const paint = positions => {
         const out = geo.attributes.position.array; st.simPositions = positions; out.set(positions); weld(out, 3); smoothSeams(out); geo.computeVertexNormals();
-        const nrm = geo.attributes.normal.array, lift = body.kind === 'real' ? .005 : .004; weld(nrm, 3, true);
+        const nrm = geo.attributes.normal.array, lift = body.kind === 'real' ? .005 : .004;
         if (paints++ % 12 === 0) orient(out, nrm);
+        // Pieces either side of a seam can be wound opposite ways (a mirrored sleeve, the back): their raw normals point
+        // opposite ways, and a plain average cancels into a wrong normal that lights the seam as a pale or dark streak.
+        // Each side's normal is turned to the outside before the average and given back in its own winding.
+        weldNormals(nrm);
         for (let i = 0; i < count; i++) { const l = lift * (owner[i] >= 0 ? outward[owner[i]] : 1); out[i * 3] += nrm[i * 3] * l; out[i * 3 + 1] += nrm[i * 3 + 1] * l; out[i * 3 + 2] += nrm[i * 3 + 2] * l; }
         geo.attributes.position.needsUpdate = true;
       };
