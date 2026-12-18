@@ -13,9 +13,9 @@
 //   melee(f, victim|null, kind)   reload(f, w)   nade(f, kind)   bounce(x, y, z)   pickupAdd(p)   pickupGone(p)   pickups()
 //   shot(f, x, y, z, wall)     now carries whether the line ended on a wall
 // A fighter's input is `f.in` (see INPUT): the page fills it for the one at the keyboard, the server for each person.
-import { rayBoxes, floorAt, setBarrier, BOUNDS, PAD_X, TEAM } from './arena.js?v=932c0496b8d8';
-import { WEAPONS, LOADOUT, PRESET, applyDamage, damageAt, makeFighter, arm } from './rules.js?v=932c0496b8d8';
-import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=932c0496b8d8';
+import { rayBoxes, floorAt, setBarrier, BOUNDS, PAD_X, TEAM } from './arena.js?v=c7160e091a0b';
+import { WEAPONS, LOADOUT, PRESET, applyDamage, damageAt, makeFighter, arm } from './rules.js?v=c7160e091a0b';
+import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=c7160e091a0b';
 
 export const DT = 1 / 60;
 export const NAMES = ['ASH', 'VEGA', 'ORRIN', 'KESTREL', 'MARLO', 'JUNO', 'REYES', 'SABLE', 'NOVAK', 'IDRIS', 'PIKE', 'WREN'];
