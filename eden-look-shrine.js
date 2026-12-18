@@ -87,7 +87,7 @@
   const CX=L.x,CZ=L.z;
   const G=new T.Group();G.name='Look shrine';G.position.set(CX,0,CZ);root.add(G);
   const still=new T.Group();still.name='Look shrine (static)';G.add(still);
-  const live=new T.Group();live.name='Look shrine (live)';G.add(live);let inner=null;
+  const live=new T.Group();live.name='Look shrine (live)';G.add(live);let inner=null,yardGroup=null;
   const night=()=>{try{return window.edenBaked?.nightStrength?.()??1;}catch{return 1;}};
 
   // ---- hide the old temple (its model, stand-in and the first pilot's window pools); re-checked as streaming toggles them
@@ -533,16 +533,21 @@
      if(Object.prototype.hasOwnProperty.call(first,'raycast'))m.raycast=first.raycast;
      for(const o of list){for(const c of [...o.children])live.attach(c);o.removeFromParent();}live.add(m);joined+=list.length;}
     st.joined=joined;}
+   // The Chamber of Reflection, the obelisk and the rest of the garden behind stand apart from the hall: they go in
+   // their own still group, so the breaker's hall is the building alone (its ground floor is what tips it over).
+   {const yard=new T.Group();yard.name='Look shrine (yard)';G.add(yard);const bb=new T.Box3(),c=new T.Vector3();G.updateMatrixWorld(true);
+    for(const o of [...still.children]){bb.setFromObject(o);if(bb.isEmpty())continue;bb.getCenter(c);c.x-=CX;c.z-=CZ;if(Math.abs(c.z)>10.5||Math.abs(c.x)>11)yard.attach(o);}
+    st.yard=yard.children.length;yardGroup=yard;}
    // world-space UVs (box projection) so scans tile at a real size on every part, then one draw per material
    {const scale=new Map([[mat.stucco,.42],[mat.stuccoIn,.42],[mat.red,.42],[mat.cream,.5],[mat.floor,.45],[mat.tile,1.6],[mat.wood,.8]]);
     still.updateMatrixWorld(true);const inv=new T.Matrix4().copy(still.matrixWorld).invert(),m4=new T.Matrix4(),n3=new T.Matrix3(),v=new T.Vector3(),n=new T.Vector3();
-    still.traverse(o=>{if(!o.isMesh||!scale.has(o.material))return;const k=scale.get(o.material);o.geometry=o.geometry.clone();const g=o.geometry,pos=g.attributes.position,nor=g.attributes.normal,uv=g.attributes.uv;if(!uv||!nor)return;
+    const uvs=o=>{if(!o.isMesh||!scale.has(o.material))return;const k=scale.get(o.material);o.geometry=o.geometry.clone();const g=o.geometry,pos=g.attributes.position,nor=g.attributes.normal,uv=g.attributes.uv;if(!uv||!nor)return;
      m4.multiplyMatrices(inv,o.matrixWorld);n3.getNormalMatrix(m4);
      for(let i=0;i<pos.count;i++){v.fromBufferAttribute(pos,i).applyMatrix4(m4);n.fromBufferAttribute(nor,i).applyMatrix3(n3);const ax=Math.abs(n.x),ay=Math.abs(n.y),az=Math.abs(n.z);
-      if(ay>=ax&&ay>=az)uv.setXY(i,v.x*k,v.z*k);else if(ax>=az)uv.setXY(i,v.z*k,v.y*k);else uv.setXY(i,v.x*k,v.y*k);}uv.needsUpdate=true;});}
+      if(ay>=ax&&ay>=az)uv.setXY(i,v.x*k,v.z*k);else if(ax>=az)uv.setXY(i,v.z*k,v.y*k);else uv.setXY(i,v.x*k,v.y*k);}uv.needsUpdate=true;};still.traverse(uvs);yardGroup?.traverse(uvs);}
    // one draw per material for the still parts; leave the live ones alone
    LM?.lamps?.patch(T,G);
-   const merged=window.mergeStatic?.(T,still);st.meshes=0;G.traverse(o=>{if(o.isMesh)st.meshes++;});st.merged=merged;
+   if(yardGroup)window.mergeStatic?.(T,yardGroup);const merged=window.mergeStatic?.(T,still);st.meshes=0;G.traverse(o=>{if(o.isMesh)st.meshes++;});st.merged=merged;
    // Destruction: the hall is the temple now. The breaker takes its still parts in place of the hidden model (blasts
    // so far are replayed on it), so it is the hall that breaks, falls and topples. still moves up to the district's root
    // (same place in the world) because the breaker keeps its rubble beside the building, in the building's parent.
@@ -550,7 +555,7 @@
    // go when the hall is wrecked (toppled, or nearly half gone) and come back with the reboot.
    st.step='breakable';
    try{const B=district.breaker;if(B?.adopt){root.attach(still);B.adopt('temple',still);
-    const loose=G.children.filter(c=>c!==live);still.traverse(o=>{if(o.isMesh&&(o.isInstancedMesh||o.isSkinnedMesh||!o.geometry?.index))loose.push(o);});st.loose=loose.length;
+    const loose=G.children.filter(c=>c!==live&&c!==yardGroup);still.traverse(o=>{if(o.isMesh&&(o.isInstancedMesh||o.isSkinnedMesh||!o.geometry?.index))loose.push(o);});st.loose=loose.length;
     let wrecked=false,kept=null;
     const follow=id=>{if(id!=='temple')return;const s=B.inspect().sites.find(x=>x.id==='temple'),lost=B.lostFraction('temple'),now=!!s&&(s.toppled||lost>.45);st.lost=+lost.toFixed(2);if(now===wrecked)return;wrecked=now;st.wrecked=now;
      for(const o of [live,...loose])o.visible=!now;
