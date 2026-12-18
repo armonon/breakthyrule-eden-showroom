@@ -5,6 +5,7 @@
 // Everything is merged by material and frozen. No lights are added.
 import { BOUNDS, BAY_X, PAD_X, TEAM, disposeTree } from './arena.js?v=65ed5e18eebe';
 import { loadLife, buildLife } from './map-life.js?v=65ed5e18eebe';
+import { makeStreet } from './map-street.js?v=65ed5e18eebe';
 
 // The district's landmarks (assets/night/built), each drawn once into a card and stood round the street where
 // night-district.js has them: key, file, x, z, card size. Four of the fourteen were left out to keep the download down.
@@ -141,6 +142,8 @@ export function buildNuApple(scene, L) {
     }
   }
 
+  const street = makeStreet({ THREE, add, mats, cube, merge, root, ctx: window.breaklineCtx, hooks: window.breaklineCtx.hooks });
+
   // ---------------------------------------------------------------- every solid thing
   let n = 0;
   for (const b of L.boxes) {
@@ -177,6 +180,7 @@ export function buildNuApple(scene, L) {
       cube(side ? 'tide' : 'ember', front - .04, front + .04, b.maxY - .2, b.maxY - .1, b.minZ, b.maxZ);
       panel('gate', 7, 1.1, front + (side ? -.02 : .02), .95, 0, side ? -Math.PI / 2 : Math.PI / 2); }
     else { body('plaster', b); trim(b); }
+    street.dressBox(b);
   }
 
   // ---------------------------------------------------------------- the walls: buildings and their shop fronts
@@ -189,7 +193,7 @@ export function buildNuApple(scene, L) {
   for (const s of [-1, 1]) {
     // The long sides.
     const z = s * B.maxZ; cube('wall', -BAY_X, BAY_X, 0, 7, s < 0 ? z - 1 : z, s < 0 ? z : z + 1, 3);
-    fronts(-BAY_X, BAY_X, (x, w, u0, u1, v0, v1, k) => { panel('shops', w - .15, 4.5, x, 2.25, z - s * .012, s < 0 ? 0 : Math.PI, u0, u1, v0, v1);
+    fronts(-BAY_X, BAY_X, (x, w, u0, u1, v0, v1, k) => { panel('shops', w - .15, 4.5, x, 2.25, z - s * .012, s < 0 ? 0 : Math.PI, u0, u1, v0, v1); street.shopfront(x, z, 0, -s, w, k);
       // A blade juts from the wall: one face each way, so its word reads from both.
       if (shop % 2) for (const f of [-1, 1]) panel('blades', .45, 2.4, x + w / 2 + f * .004, 5, z - s * .3, f * Math.PI / 2, k / 8, (k + 1) / 8); });
     cube('brass', -BAY_X, BAY_X, 6.9, 7.05, s < 0 ? z - .05 : z - .12, s < 0 ? z + .12 : z + .05);
@@ -197,7 +201,7 @@ export function buildNuApple(scene, L) {
     for (const q of [-1, 1]) {
       const x0 = s < 0 ? B.minX : BAY_X, x1 = s < 0 ? -BAY_X : B.maxX;
       cube('wall', x0, x1, 0, 7, q < 0 ? B.minZ : 4.6, q < 0 ? -4.6 : B.maxZ, 3);
-      fronts(q < 0 ? B.minZ : 4.6, q < 0 ? -4.6 : B.maxZ, (zz, w, u0, u1, v0, v1) => panel('shops', w - .15, 4.5, s * (BAY_X - .012), 2.25, zz, s < 0 ? Math.PI / 2 : -Math.PI / 2, u0, u1, v0, v1));
+      fronts(q < 0 ? B.minZ : 4.6, q < 0 ? -4.6 : B.maxZ, (zz, w, u0, u1, v0, v1, k) => { panel('shops', w - .15, 4.5, s * (BAY_X - .012), 2.25, zz, s < 0 ? Math.PI / 2 : -Math.PI / 2, u0, u1, v0, v1); street.shopfront(s * BAY_X, zz, -s, 0, w, k); });
     }
     // Behind the deck: only a low parapet, so the team looks out from a roof over the night.
     const x = s * B.maxX, deck = L.spawns[s < 0 ? 0 : 1][0].y;
@@ -328,7 +332,7 @@ export function buildNuApple(scene, L) {
     dispose() {
       scene.background = was.background; scene.fog = was.fog;
       for (const [l, color, ground, intensity] of was.lights) { l.color.setHex(color); if (ground !== undefined) l.groundColor.setHex(ground); l.intensity = intensity; }
-      life.dispose(); disposeTree(scene, root); for (const card of cards) card.rt.dispose();
+      street.dispose(); life.dispose(); disposeTree(scene, root); for (const card of cards) card.rt.dispose();
       for (const m of Object.values(mats)) { m.map?.dispose(); m.dispose(); }
     },
   };
