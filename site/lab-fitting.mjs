@@ -700,7 +700,8 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
       const dkey = drapeKey(project, body), hit = drapeCache.get(dkey);
       if (hit && hit.length === count * 3 && !window.labStopAt) { drapeCache.delete(dkey); drapeCache.set(dkey, hit); st.cloth.visible = true; paint(hit.slice()); finish(); onStatus('Draped. Drag to turn it.'); render(); return; }
       const worker = new Worker(new URL('./form/btr-cloth-worker.mjs?v=3', import.meta.url), { type: 'module' }); st.solver = worker;
-      let frames = 0;
+      let frames = 0, still = 0, lastPos = null;
+      const calm = staged ? settle + morph + 20 : warm ? 50 : 125;
       if (staged) { st.cloth.visible = false; onStatus('Fitting the garment to your model…'); }
       progress(0);
       worker.onmessage = e => {
@@ -721,7 +722,12 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
         render();
         if (staged && frames === settle + 1) onStatus('Settling onto your model…');
         if (frames === (staged ? settle + morph : 40)) onStatus('Draped. Drag to turn it.');
-        if (frames > total || (!staged && reduced && frames > 130)) {
+        // Settled cloth ends the drape early: once the rest lengths have reached the pattern's (the ramp is over), ten
+        // frames in a row where no particle moves more than 0.2 mm.
+        const p = e.data.positions;
+        if (frames > calm && lastPos && lastPos.length === p.length) { let most = 0; for (let i = 0; i < p.length; i++) { const d = Math.abs(p[i] - lastPos[i]); if (d > most) most = d; } still = most < .0002 ? still + 1 : 0; }
+        lastPos = lastPos && lastPos.length === p.length ? (lastPos.set(p), lastPos) : p.slice();
+        if (frames > total || still >= 10 || (!staged && reduced && frames > 130)) {
           worker.terminate(); if (st.solver === worker) st.solver = null;
           remember(dkey, st.simPositions); finish();
         }
