@@ -58,8 +58,13 @@ test('a reported move is checked against the same ground and buildings',()=>{
  assert.ok(service.validPose(7,{x:11.7,y:0,z:-24},{x:11.7,y:0,z:-24.1},1/60),'the district start');
 });
 
+test('a shared server refuses to wipe a world',async()=>{
+ const service=createOpenWorldService({runtime,allowReset:false});let status=0;
+ await service.handle({method:'DELETE'},{writeHead(s){status=s;},end(){}},new URL('http://local/api/open-world/7'),async()=>'');
+ assert.equal(status,403);
+});
 test('the HTTP routes read, merge, fingerprint and reset a world',async()=>{
- const service=createOpenWorldService({runtime}),g=browser(7),[tx,tz]=town(g),id=g.chunk(tx,tz).buildings[0].id;
+ const service=createOpenWorldService({runtime,allowReset:true}),g=browser(7),[tx,tz]=town(g),id=g.chunk(tx,tz).buildings[0].id;
  const readBody=req=>new Promise(resolve=>{let s='';req.on('data',c=>s+=c);req.on('end',()=>resolve(s));});
  const server=http.createServer(async(req,res)=>{if(!await service.handle(req,res,new URL(req.url,'http://local'),readBody)){res.writeHead(404);res.end();}});
  await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port+'/api/open-world/7';
