@@ -16,7 +16,8 @@ async function join(name) {
   for (let i = 0; i < 40 && !(await p.evaluate(`!!window.breakThyRuleShowroom?.battle?.()?.active?.()`).catch(() => false)); i++) { await p.evaluate(`window.S=breakThyRuleShowroom;document.getElementById('battle-launch').click();true`).catch(() => {}); await sleep(3000); }
   await wait(p, `S.battle().active()&&!S.worlds().loading()`);
   await p.evaluate(`S.battle()._debug.god();S.battle()._debug.place(-17,-27,-12,-41);true`);
-  await wait(p, `!!S.garden().district.breaker?.site('temple')?.ready&&!!window.edenRuins?.inspect().connected`, 240000);
+  // With the look on, its Moorish hall stands in for the temple's model (breaker.adopt): every player waits for it.
+  await wait(p, `!!S.garden().district.breaker?.site('temple')?.ready&&!!window.edenRuins?.inspect().connected&&(/[?&](look|shrine)=off\\b/.test(location.search)||(s=>!!s&&(s.breakable||s.errors.length>0))(window.edenLookShrine?.state?.()))`, 240000);
   return p;
 }
 const temple = p => J(p, `const s=S.garden().district.breaker.inspect().sites.find(s=>s.id==='temple');return {gone:s.gone,strikes:s.strikes}`);
