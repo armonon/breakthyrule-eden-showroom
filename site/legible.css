@@ -1,0 +1,8 @@
+/* Floor for small type on the store's working pages (product options, the Lab, the Archive).
+   The review found prices, labels and buttons at 9-11 px; nothing a buyer reads or presses goes below 12 px.
+   Loaded last on product.html, lab.html and archive.html. The page styles set these sizes with !important, so the
+   floor does too, with three :not(#…) to outrank their id selectors. */
+html body:not(#_a):not(#_b):not(#_c) :is(.studio-eyebrow,.studio-origin,.studio-breakdown,.product-info legend,.product-info small,.product-info summary,.viewer-tools button,.ge-viewer-button),
+html body:not(#_a):not(#_b):not(#_c) :is(.choice-price,.choice-title,#flow-total-label,#flow-price-detail,.flow-price-extras,.price-option-note,#construction-note,#color-mode-note,#flow-step-label,.flow-notes-label,#share-design,#add-to-cart,#stage-draft),
+html body:not(#_a):not(#_b):not(#_c) :is(.topic-group-count,.market-meta,#archive-total,.market-theme-state,.reading-tab span,#library-search-help,#topic-matches,.sidebar-guide,#library-total,#browse-archive,#full-librarian,.library-search-options label,.market-topics button span,.topic-group-links button span),
+html body:not(#_a):not(#_b):not(#_c) :is(.lab-mode a,#flow-surprise span,.stage-view button,#flow-selected-art .fine){font-size:12px!important}
