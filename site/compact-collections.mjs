@@ -78,7 +78,8 @@ function garmentStrip(definition, grid) {
   const strip = element('div', {className: 'witness-strip garment-strip', id: 'garment-strip'});
   strip.setAttribute('role', 'region'); strip.setAttribute('aria-label', 'Garments from the collection');
   for (const item of overviewItems(definition, grid)) {
-    const image = element('img', {src: item.src, alt: item.name, width: 420, height: 420, loading: 'lazy', decoding: 'async'});
+    // Product photographs have 480 px copies in /products/thumb/ (the polaroids are about 200 px wide).
+    const image = element('img', {src: item.src.replace(/^\/products\/web\//, '/products/thumb/'), alt: item.name, width: 420, height: 420, loading: 'lazy', decoding: 'async'});
     strip.append(element('a', {className: 'polaroid', href: '/product?item=' + encodeURIComponent(item.id), title: item.name}, image));
   }
   const button = element('button', {className: 'witness-motion garment-motion', id: 'garment-motion', type: 'button', hidden: true, textContent: 'Ⅱ'});
@@ -112,7 +113,7 @@ function mount(definition) {
     slot.dataset.compactSlot = String(index);
     slot.dataset.compactRole = index === 0 ? 'featured' : 'overview';
     slot.setAttribute('aria-controls', panel.id); slot.setAttribute('aria-expanded', 'false');
-    const fallback = element('img', {src: source?.getAttribute('src') || player?.getAttribute('poster') || '', alt: source?.alt || player?.getAttribute('label') || definition.title, loading: 'lazy', decoding: 'async', width: 480, height: 480});
+    const fallback = element('img', {src: source?.getAttribute('src') || player?.getAttribute('poster') || '', alt: '', loading: 'lazy', decoding: 'async', width: 480, height: 480}); // the slot's label and the name beside it say what it is
     fallback.dataset.compactFallback = '';
     const name = element('span', {className: 'collection-compact-name', textContent: [...grid.querySelectorAll('h3')][index]?.textContent || definition.title}); name.dataset.compactName = '';
     if (index === 0) slot.append(fallback);

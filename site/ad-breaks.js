@@ -11,12 +11,13 @@
 .ad-break .ad-box{position:relative;display:block;width:100%;line-height:0;background:#000;padding:5px 0 0;box-shadow:0 1px 0 rgba(0,0,0,.5),0 -1px 0 rgba(0,0,0,.5);overflow:hidden}
 .ad-break .ad-frame{position:relative;display:block;width:100%;aspect-ratio:var(--ar,6);overflow:hidden}
 .ad-break img{position:absolute;left:0;top:-7.5%;width:100%;height:115%;object-fit:fill;display:block;transition:transform .5s cubic-bezier(.2,.7,.2,1),filter .3s}
-.ad-break .ad-url{display:block;background:#000;color:#fff;font:700 clamp(11px,1.15vw,15px)/1 var(--sans,system-ui);letter-spacing:.04em;text-align:center;padding:6px 0 5px}
+.ad-break .ad-url{display:block;background:#000;color:#fff;font:700 clamp(12px,1.15vw,15px)/1 var(--sans,system-ui);letter-spacing:.04em;text-align:center;padding:6px 0 5px}
 .ad-break .ad-cta{font:600 12px/1 var(--sans,system-ui);letter-spacing:.2em;text-transform:uppercase;opacity:.75;transition:opacity .2s,letter-spacing .25s}
 .ad-break:hover img,.ad-break:focus-visible img{transform:scale(1.02);filter:saturate(1.15) brightness(1.05)}
 .ad-break:hover .ad-cta,.ad-break:focus-visible .ad-cta{opacity:1;letter-spacing:.28em}
 .ad-break:focus-visible{outline:none}.ad-break:focus-visible .ad-box{outline:3px solid var(--rubric,#a3322a);outline-offset:-3px}
 @media(max-width:600px){.ad-break{margin-top:44px}.ad-break .ad-box{padding-top:6px}.ad-break .ad-url{padding:7px 0 6px}}
+html body .ad-break .ad-url{color:#f4f1ec!important}
 .ad-break .ad-box{animation:ad-strobe var(--t,1.25s) steps(1,end) infinite;animation-delay:var(--d,0s)}
 .ad-break:hover .ad-box,.ad-break:focus-visible .ad-box{animation-play-state:paused}
 /* Strobe: short, hard flashes. Speeds vary per ad (1 s, 0.8 s or 0.7 s a cycle — two flashes each, so at most 2.9 a

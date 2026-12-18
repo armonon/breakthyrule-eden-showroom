@@ -7,8 +7,8 @@ import { MAX_QUANTITY, MYSTERY_PACKAGES } from '/labkit/catalog.mjs';
 
 const h = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); for (const k of kids.flat()) if (k != null) n.append(k); return n; };
 
-const button = h('button', { type: 'button', className: 'cart-button', title: 'Your cart' }, h('span', { textContent: 'Cart' }), h('span', { className: 'cart-count', textContent: '0' }));
-button.setAttribute('aria-label', 'Open your cart');
+// Its spoken name is its visible text plus hidden words ("Cart 0 items in your cart"), so voice control can say "Cart".
+const button = h('button', { type: 'button', className: 'cart-button', title: 'Your cart' }, h('span', { textContent: 'Cart' }), h('span', { className: 'cart-count', textContent: '0' }), h('span', { textContent: ' items in your cart', style: 'position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap' }));
 const top = document.querySelector('.site-top');
 // The shared header may mount before this module and provide a temporary cart link.
 top?.querySelector('a.cart-button')?.remove();

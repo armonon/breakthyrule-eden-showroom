@@ -6,7 +6,7 @@
 <title>BREAKLINE · Break Thy Rule</title>
 <meta name="description" content="Round-based team elimination on a Nu Apple fairground street: one life a round, shields that don't come back, a neutral flag. First to five.">
 <link rel="icon" type="image/png" href="/assets/favicon-32.png">
-<link rel="stylesheet" href="/breakline/breakline.css?v=90a89e7b1baa0641">
+<link rel="stylesheet" href="/breakline/breakline.css?v=e2e9456d41c18b2d">
 <script defer src="/assets/three.min.js?v=0c535de97fa620db"></script>
 <script defer src="/movement-state.js?v=9caee36084b07234"></script>
 <script defer src="/expedition-world.js?v=14b7108956373c35"></script>
@@ -22,7 +22,7 @@
 <script defer src="/character-motion.js?v=99a32bba749c3dd5"></script>
 <script defer src="/character-rocketbox.js?v=9725e77b9822af59"></script>
 <script defer src="/character-model.js?v=3384e2bb595aa45a"></script>
-<script type="module" src="/breakline/main.js?v=07d8d5a5ab46"></script>
+<script type="module" src="/breakline/main.js?v=65ed5e18eebe"></script>
 </head>
 <body class="in-menu">
 <canvas id="view"></canvas>
@@ -61,6 +61,7 @@
  <div id="scope"></div>
  <div id="flash"></div>
  <div id="board"></div>
+ <div id="netstat" hidden></div>
 </div>
 
 <section id="menu" class="screen">
@@ -80,6 +81,12 @@
    <label>Field of view <input type="range" min="65" max="105" step="1" data-set="fov"></label>
   </div>
   <button id="play" class="go">PLAY</button>
+  <div class="online">
+   <button id="online" type="button">ONLINE · QUICK JOIN</button>
+   <input id="room-code" maxlength="4" placeholder="CODE" autocomplete="off" spellcheck="false" aria-label="Room code">
+   <button id="room-join" type="button">JOIN ROOM</button>
+  </div>
+  <p id="online-note" class="note" role="status"></p>
   <p id="menu-note" class="note"></p>
   <details class="keys"><summary>Controls</summary>
    <dl>

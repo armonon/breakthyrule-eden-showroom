@@ -5,6 +5,9 @@
  const assets=window.breakthyruleAssets||{graphics:[],favs:[],adverts:[]};
  const graphics=assets.graphics||[],favs=assets.favs||[],adverts=assets.adverts||[];
  const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ // Without a real GPU (site/gpu.js) the 3D apple starts paused (PLAY starts it) and the wall does not auto-scroll:
+ // both repaint every frame and cost seconds of main-thread time a minute there.
+ const softGL=!!window.btrSoftwareGL?.();
  const rand=(a,b)=>a+Math.random()*(b-a);
  const LOGO='/assets/brand/logo.webp?v=1';
  const logo=(cls='')=>el('img',{className:'btr-logo '+cls,src:LOGO,alt:'BreakThyRule, anonymous archive',width:1400,height:381,decoding:'async'});
@@ -112,7 +115,11 @@
  const wall=el('div',{className:'btr-wall'});scroller.append(wall);
  const wallOrder=shuffle(graphics);
  function stickerFor(item,x,y,size,stamped=false){
-  const s=el('button',{type:'button',className:'btr-sticker'+(stamped?' stamped':'')},img(item.thumb,item.name));
+  // Wall stickers get their picture as they scroll near (watchWall): loading="lazy" does not hold back images inside
+  // the cover's own scroller, so all ~400 loaded at once (about 10 MB). A sticker slapped down by a click loads now.
+  const picture=stamped?img(item.thumb,item.name):el('img',{alt:item.name,loading:'lazy',decoding:'async',draggable:false});
+  if(!stamped)picture.dataset.src=item.thumb;
+  const s=el('button',{type:'button',className:'btr-sticker'+(stamped?' stamped':'')},picture);
   s.setAttribute('aria-label',item.name);s.title=item.name;
   s.style.cssText=`left:${x}px;top:${y}px;width:${size}px;--r:${rand(-16,16).toFixed(1)}deg;--fx:${rand(-900,900).toFixed(0)}px;--fy:${rand(-900,900).toFixed(0)}px`;
   s.dataset.index=graphics.indexOf(item);return s;
@@ -126,6 +133,15 @@
    const col=i%cols,row=Math.floor(i/cols);
    return stickerFor(item,(col+.5)*cw+rand(-cw*.28,cw*.28)+(row%2?cw*.25:0),(row+.6)*ch+rand(-ch*.25,ch*.25),Math.round(cell*rand(.78,1.3)));
   }));
+  watchWall();
+ }
+ let wallWatch=null;
+ function watchWall(){
+  wallWatch?.disconnect();
+  const show=picture=>{picture.src=picture.dataset.src;delete picture.dataset.src;};
+  if(!('IntersectionObserver' in window)){wall.querySelectorAll('img[data-src]').forEach(show);return;}
+  wallWatch=new IntersectionObserver(entries=>{for(const entry of entries)if(entry.isIntersecting){show(entry.target);wallWatch.unobserve(entry.target);}},{root:scroller,rootMargin:'700px 0px'});
+  wall.querySelectorAll('img[data-src]').forEach(picture=>wallWatch.observe(picture));
  }
  // Drag stickers to rearrange them; a click without a drag opens the graphic.
  let drag=null;
@@ -155,13 +171,16 @@
 
  const rail=(side,list)=>{
   const track=el('div',{className:'btr-rail-track'});
-  for(let i=0;i<2;i++)for(let k=0;k<4;k++)for(const a of list)track.append(img(a.full,'',a.ratio>0?{loading:'eager',width:100,height:Math.round(100*a.ratio)}:{loading:'eager'}));
+  // 240 px copies (the rail is at most 118 px wide); the full adverts were 250-340 KB each. The pictures load when
+  // the cover opens (openCover), not on every page that only builds it.
+  const railSrc=a=>/\/adverts\/full\//.test(a.full||'')?a.full.replace('/adverts/full/','/adverts/rail/'):a.full;
+  for(let i=0;i<2;i++)for(let k=0;k<4;k++)for(const a of list){const picture=el('img',{alt:'',decoding:'async',draggable:false,loading:'eager',...(a.ratio>0?{width:100,height:Math.round(100*a.ratio)}:{})});picture.dataset.src=railSrc(a);track.append(picture);}
   const r=el('div',{className:'btr-rail '+side},track);r.setAttribute('aria-hidden','true');return r;
  };
  const leftRail=rail('left',adverts.length?adverts:[]),rightRail=rail('right',adverts.length?adverts.slice().reverse():[]);
 
  // The title: BREAK THY RULE as windows into Eden (site/cover-title.js); the old photo-filled wordmark is the fallback.
- const title=window.createCoverTitle?.({actions,reduceMotion,photos:favs.map(f=>f.full)})||null;
+ const title=window.createCoverTitle?.({actions,reduceMotion:reduceMotion||softGL,photos:favs.map(f=>f.full)})||null;
  // The apple shows at once: a still of the same 3D apple (assets/brand/apple-still-*.webp, rendered from it with the
  // same framing, 11 KB on a phone) sits in its stage until the 3D one (a 6.5 MB model) has drawn, then goes.
  (()=>{
@@ -242,18 +261,21 @@ const coverNav=el('nav',{className:'btr-cover-nav'},[
    const picture=p.querySelector('img');picture.style.opacity=0;
    setTimeout(()=>{picture.src=f.thumb;picture.onload=()=>{picture.style.opacity=1;};},800);
   },3300);
-  requestAnimationFrame(drift);
+  if(!softGL)requestAnimationFrame(drift);
  }
  function openCover(){
   cover.hidden=false;cover.classList.remove('leaving');document.body.classList.add('btr-cover-open');
   if(!wall.childElementCount)layoutWall();
+  for(const picture of cover.querySelectorAll('.btr-rail img[data-src]')){picture.src=picture.dataset.src;delete picture.dataset.src;}
   startLife();enter.focus({preventScroll:true});
  }
  // A shared or bookmarked deep page came through the splash: one button (and Esc) carries on to it.
  let continueTo=null;
- function offerContinue(path){
-  continueTo=path;
+ function offerContinue(path,here){
+  continueTo=here?null:path;
   const b=el('a',{className:'btr-btn btr-continue',href:path},['Continue to the page you opened ',el('span',{textContent:'→',ariaHidden:'true'})]);
+  // Opened on the page itself (core, accessories, belts share the home page's cover): just lift the cover.
+  if(here)b.addEventListener('click',event=>{event.preventDefault();closeCover();});
   const nav=plate.querySelector('.btr-cover-nav');if(nav)nav.before(b);else plate.append(b);
   b.focus({preventScroll:true});
  }
@@ -321,7 +343,10 @@ const coverNav=el('nav',{className:'btr-cover-nav'},[
   const landing=window.btrLanding;
   if(params.has('about')){cover.hidden=true;openAbout();}
   else if(params.has('cover')||(sitePage==='home'&&!params.has('nocover')&&(landing?landing.splash&&!window.btrSplash:!window.btrArrival&&!seen)))openCover();else cover.hidden=true;
-  if(landing?.then&&sitePage==='home'&&!cover.hidden)offerContinue(landing.then);
+  if(sitePage==='home'&&!cover.hidden){
+   if(landing?.then)offerContinue(landing.then);
+   else if(!/^\/(index\.html)?$/.test(location.pathname))offerContinue(location.pathname+location.search+location.hash,true);
+  }
  }else{
   decorateHeader();
   if(params.has('nocover'))cover.hidden=true;else openCover();

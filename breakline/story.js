@@ -4,12 +4,13 @@ export function installStory(ctx) {
   const { game, hooks, $, TEAM } = ctx;
 
   // ---------------------------------------------------------------- sides
-  // Teams keep their names and colours; the ends change hands. Every rule reads TEAM[t].side, and the spawn and
-  // holding lists are indexed by team, so turning those round (and the point-symmetric hall with them) is the swap.
+  // Teams keep their names and colours; the ends change hands. Every rule reads game.side[t] and the sim picks the
+  // spawns, so turning the point-symmetric hall round is all the picture needs.
   let swapped = null;
   function turn(rec) {
+    // The sides, spawns and holds are the match's own (sim.js `game.side`, `spawnTeam`); this turns the picture, and keeps
+    // TEAM[].side as a page-only mirror of game.side for tools that read it (nothing in the simulation does).
     [TEAM[0].side, TEAM[1].side] = [TEAM[1].side, TEAM[0].side];
-    rec.L.spawns.reverse(); rec.L.landings.reverse(); rec.holds.reverse();
     const a = rec.arena;
     if (a.swap) a.swap();                                                     // a map that repaints itself
     else if (a.root) { a.root.rotation.y += Math.PI; a.root.updateMatrix(); a.root.updateMatrixWorld(true); }

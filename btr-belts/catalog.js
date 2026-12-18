@@ -452,7 +452,7 @@ window.BTR_BELTS = [
   {
     "id": "belt-sara-la-kali",
     "designSlug": "sara-la-kali",
-    "name": "Sara la kali Belt",
+    "name": "Sara la Kali Belt",
     "model": "models/sara-la-kali.glb",
     "poster": "posters/sara-la-kali.webp",
     "viewer": "Garment Lab / createGarmentViewer",
@@ -482,7 +482,7 @@ window.BTR_BELTS = [
   {
     "id": "belt-gunho",
     "designSlug": "gunho",
-    "name": "gunho Belt",
+    "name": "Gunho Belt",
     "model": "models/gunho.glb",
     "poster": "posters/gunho.webp",
     "viewer": "Garment Lab / createGarmentViewer",
@@ -512,7 +512,7 @@ window.BTR_BELTS = [
   {
     "id": "belt-orange",
     "designSlug": "orange",
-    "name": "orange Belt",
+    "name": "Orange Belt",
     "model": "models/orange.glb",
     "poster": "posters/orange.webp",
     "viewer": "Garment Lab / createGarmentViewer",
@@ -542,7 +542,7 @@ window.BTR_BELTS = [
   {
     "id": "belt-prem",
     "designSlug": "prem",
-    "name": "prem Belt",
+    "name": "Prem Belt",
     "model": "models/prem.glb",
     "poster": "posters/prem.webp",
     "viewer": "Garment Lab / createGarmentViewer",
@@ -572,7 +572,7 @@ window.BTR_BELTS = [
   {
     "id": "belt-shoota",
     "designSlug": "shoota",
-    "name": "shoota Belt",
+    "name": "Shoota Belt",
     "model": "models/shoota.glb",
     "poster": "posters/shoota.webp",
     "viewer": "Garment Lab / createGarmentViewer",
@@ -602,7 +602,7 @@ window.BTR_BELTS = [
   {
     "id": "belt-stickman",
     "designSlug": "stickman",
-    "name": "stickman Belt",
+    "name": "Stickman Belt",
     "model": "models/stickman.glb",
     "poster": "posters/stickman.webp",
     "viewer": "Garment Lab / createGarmentViewer",
