@@ -6,7 +6,7 @@
 // kills and flinches at blasts, with the city's ambience under it and the crowd's roar over it. Nothing here is solid:
 // the layout's boxes decide what can be walked on or shot. No lights are added; the crowd and the lamps carry heat for
 // the thermal scope through ctx.heatDraws (thermal.js).
-import { BOUNDS, BAY_X } from './arena.js?v=07d8d5a5ab46';
+import { BOUNDS, BAY_X } from './arena.js?v=481cf0cb3f2f';
 
 const P = '/assets/cowninja/props/', LP = '/assets/look-pilot/';
 const MODELS = { lamp: P + 'street_lamp_01.glb', crate: P + 'wooden_crate_01.glb', barrel: P + 'barrel_01.glb', shrub: P + 'shrub_03.glb', car: P + 'pickup.glb', statue: LP + 'gothic_statue.glb', trees: '/assets/breakline/trees.glb' };
