@@ -5,7 +5,7 @@ window.createExpedition=function({T,scene,camera,garden,getPose,place,stopMoving
  let sharedWorldCache=null,suspended=false,roomVersion=null;
  // Online, the live socket (server/eden-server.mjs /api/expedition/live) carries snapshots down and poses up. The
  // ndjson stream and one POST per pose stay as the fallback while the socket is down; it is retried with a backoff.
- const liveUrl=window.showroomDeployment?.expeditionRealtime;let socket=null,socketLive=false,socketRetry=0,socketTimer=0;
+ const liveUrl=window.showroomDeployment?.expeditionRealtime,counts={corrections:0,rejected:0};let socket=null,socketLive=false,socketRetry=0,socketTimer=0;
  let generation=0,requestAbort=new AbortController();const eventAbort=new AbortController();
  const STORAGE_KEY="eden-expedition-session-v2";
  function remember(value){try{if(value)sessionStorage.setItem(STORAGE_KEY,JSON.stringify({token:value,generation:roomVersion||undefined}));else sessionStorage.removeItem(STORAGE_KEY);}catch{}}
@@ -62,7 +62,13 @@ window.createExpedition=function({T,scene,camera,garden,getPose,place,stopMoving
   else if(previousSelf?.reloadUntil&&!self.reloadUntil)onAction('reload-end');
   if(old?.phase==='lobby'&&state.phase==='playing'){dialog.close();place(self.x,self.z,self.x,self.z-5,self.y||0);}
   const present=new Set();
-  for(const p of state.players){if(p.id===state.selfId||p.status!=='alive')continue;present.add(p.id);let a=avatars.get(p.id);if(!a){a=GardenCharacter.create(T,p.character,!p.character);scene.add(a.root);a.root.position.set(p.x,p.y||0,p.z);avatars.set(p.id,a);}a.target=new T.Vector3(p.x,p.y||0,p.z);a.yaw=p.yaw;}
+  for(const p of state.players){if(p.id===state.selfId||p.status!=='alive')continue;present.add(p.id);let a=avatars.get(p.id);if(!a){a=GardenCharacter.create(T,p.character,!p.character);scene.add(a.root);a.root.position.set(p.x,p.y||0,p.z);avatars.set(p.id,a);}a.target=new T.Vector3(p.x,p.y||0,p.z);a.yaw=p.yaw;
+   // Drawn a little in the past between snapshots on the server's clock (visitor-smoothing.js), so a late or bunched
+   // snapshot neither stalls nor snaps the other players.
+   a.smooth??=window.createVisitorSmoothing?.();
+   // Samples at least 50 ms apart on the server's clock: an HTTP reply a millisecond after a broadcast would make the
+   // smoothing's look-ahead read a huge speed.
+   if(a.smooth&&!(value.serverTime-a.sampledAt<.05)){a.sampledAt=value.serverTime;a.smooth.add(performance.now()/1000,p.x,p.z,p.yaw,(value.serverTime||0)*1000);}}
   for(const [id,a] of avatars)if(!present.has(id)){GardenCharacter.dispose(a);avatars.delete(id);}
   const ended=state.phase==='won'||state.phase==='lost',out=self.status!=='alive';
   $('night-outcome').hidden=!(ended||out);
@@ -74,7 +80,7 @@ window.createExpedition=function({T,scene,camera,garden,getPose,place,stopMoving
   // for that sequence (a reset, an escape). Comparing with where we are now instead pulled every fast runner back by
   // however far they had moved during the round trip.
   const pose=getPose(),sent=sentPoses.get(self.seq),apart=sent?Math.hypot(sent.x-self.x,sent.z-self.z)>1.2||Math.abs(sent.y-(self.y||0))>1.2:pose&&(Math.hypot(pose.x-self.x,pose.z-self.z)>2.4||Math.abs((pose.y||0)-(self.y||0))>1.4);
-  if(live()&&pose&&self.seq>=seq-7&&(self.poseRejected||apart)){if(correct)correct(self);else place(self.x,self.z,self.x+Math.sin(self.yaw)*5,self.z+Math.cos(self.yaw)*5,self.y||0);}
+  if(live()&&pose&&self.seq>=seq-7&&(self.poseRejected||apart)){counts.corrections++;if(self.poseRejected)counts.rejected++;if(correct)correct(self);else place(self.x,self.z,self.x+Math.sin(self.yaw)*5,self.z+Math.cos(self.yaw)*5,self.y||0);}
   if(dialog.open)renderLobby();
   if(JSON.stringify(old?.collected)!==JSON.stringify(state.collected))renderJournal();
   requestDraw();
@@ -87,11 +93,12 @@ window.createExpedition=function({T,scene,camera,garden,getPose,place,stopMoving
  }
  // One way in: online (the server's open room, shared with whoever else is exploring) when the expedition service
  // answers, alone in the browser when it doesn't or won't take us (no account or saved character, full, an error).
+ // On the game host (deployment mode 'local') it asks even if the probe timed out, as a busy host can be slow to answer.
  async function join(){
   if(busy||token)return;const ticket=++generation;requestAbort.abort();requestAbort=new AbortController();busy=true;state=null;roomVersion=null;renderLobby();errors('');
   try{
    let data=null,alone='';
-   if(available&&!/[?&]solo\b/.test(location.search)){try{data=await api({action:'open'});}catch(error){if(ticket!==generation)return;alone=error.message;}}
+   if((available||window.showroomDeployment?.mode==='local')&&!/[?&]solo\b/.test(location.search)){try{data=await api({action:'open'});available=true;}catch(error){if(ticket!==generation)return;alone=error.message;}}
    if(!data){if(!window.createSoloExpedition)throw Error(alone||'The expedition service is unavailable.');browserSolo=window.createSoloExpedition({layout,roofs:window.edenRoofs});data=await api({action:'solo',name:window.GardenPlayerName||undefined,character:getCharacter()||undefined});if(ticket!==generation)return;if(alone)window.beyondChat?.game('Playing alone for now: '+alone);}
    if(ticket!==generation)return;
    token=data.token;roomVersion=data.generation||null;seq=0;flashOn=true;if(!browserSolo)remember(token);$('night-flash').setAttribute('aria-pressed','true');receive(data);
@@ -168,7 +175,10 @@ window.createExpedition=function({T,scene,camera,garden,getPose,place,stopMoving
   constrain(next,previous){if(!token&&next.z< -24){next.copy(previous);if(!autoPrompt){autoPrompt=true;open();}return next;}if(token){if(!live()||!connected())return next.copy(previous);next.x=T.MathUtils.clamp(next.x,layout.bounds[0],layout.bounds[1]);next.z=T.MathUtils.clamp(next.z,layout.bounds[2],layout.bounds[3]);}return next;},
   update(time,dt){if(!token||!state){if(camera.position.z> -18)autoPrompt=false;return;}const self=player();$('night-connection').textContent=connected()?(state.solo?'SOLO':'ONLINE'):'Reconnecting...';
    if(self&&self.status!=='alive'&&self.status!=='escaped'){const p=state.players.find(p=>p.id===spectated&&p.status==='alive');if(p)place(p.x,p.z,p.x+Math.sin(p.yaw)*5,p.z+Math.cos(p.yaw)*5,p.y||0);}
-   for(const a of avatars.values()){const distance=a.root.position.distanceTo(a.target);a.root.position.lerp(a.target,1-Math.exp(-10*dt));a.root.rotation.y+=Math.atan2(Math.sin(a.yaw-a.root.rotation.y),Math.cos(a.yaw-a.root.rotation.y))*(1-Math.exp(-10*dt));a.animate(time,distance>.025?Math.sin(time*8)*.3:0,0);}
+   for(const a of avatars.values()){const before=a.root.position.clone(),seen=a.smooth?.draw(performance.now()/1000,a.drawn??={x:0,z:0,yaw:0});
+    if(seen){a.root.position.set(a.drawn.x,a.root.position.y+(a.target.y-a.root.position.y)*(1-Math.exp(-10*dt)),a.drawn.z);a.root.rotation.y+=Math.atan2(Math.sin(a.drawn.yaw-a.root.rotation.y),Math.cos(a.drawn.yaw-a.root.rotation.y))*(1-Math.exp(-14*dt));}
+    else{a.root.position.lerp(a.target,1-Math.exp(-10*dt));a.root.rotation.y+=Math.atan2(Math.sin(a.yaw-a.root.rotation.y),Math.cos(a.yaw-a.root.rotation.y))*(1-Math.exp(-10*dt));}
+    const moving=Math.hypot(a.root.position.x-before.x,a.root.position.z-before.z)>.4*Math.max(dt,1e-3)||a.root.position.distanceTo(a.target)>.025;a.animate(time,moving?Math.sin(time*8)*.3:0,0);}
    const w=state.watcher,distance=Math.hypot(camera.position.x-w.x,camera.position.z-w.z),threat=live()&&!exploring()?Math.max(self?.dread||0,1-distance/14):0;
    document.body.style.setProperty('--night-threat',String(Math.max(0,threat)*.65));
    $('night-danger').textContent=threat>.7?'HE IS CLOSE':threat>.25?'YOU ARE NOT ALONE':'';
@@ -198,6 +208,6 @@ window.createExpedition=function({T,scene,camera,garden,getPose,place,stopMoving
    const landmark=layout.landmarks.find(s=>Math.abs(camera.position.x-s.x)<s.w/2+3&&Math.abs(camera.position.z-s.z)<s.d/2+3);
    $('night-location').textContent=landmark?.name||'The Processional Road';
   },
-  inspect:()=>({available,mode:browserSolo?'browser-solo':available?'server':'solo-ready',transport:browserSolo?'browser':socketLive?'socket':token?'http':null,active:active(),connected:connected(),state,avatars:avatars.size,nearest:nearest?.id})
+  inspect:()=>({available,mode:browserSolo?'browser-solo':available?'server':'solo-ready',transport:browserSolo?'browser':socketLive?'socket':token?'http':null,counts:{...counts},active:active(),connected:connected(),state,avatars:avatars.size,others:[...avatars].map(([id,a])=>({id,x:a.root.position.x,y:a.root.position.y,z:a.root.position.z})),nearest:nearest?.id})
  };
 };
