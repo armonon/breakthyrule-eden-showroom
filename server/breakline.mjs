@@ -35,6 +35,20 @@ export function loadRuntime() {
 
 const san = s => String(s ?? '').toUpperCase().replace(/[^A-Z0-9 ._-]/g, '').trim().slice(0, 12);
 const r2 = v => Math.round(v * 100) / 100;
+// A visitor's look: only the creator's appearance settings (numbers and short words), as a flat object. Bounded like
+// bodyState() below: at most 80 keys, plain keys, numbers clamped, words short; anything else makes the whole record null
+// and that person is drawn as the default look. No name, account or outfit ever rides in it.
+export function cleanLook(v) {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
+  const out = {}; let n = 0;
+  for (const [k, x] of Object.entries(v)) {
+    if (++n > 80 || !/^[A-Za-z][A-Za-z0-9]{0,23}$/.test(k)) return null;
+    if (typeof x === 'number') { if (!Number.isFinite(x)) return null; out[k] = Math.round(Math.max(-10, Math.min(10, x)) * 1000) / 1000; }
+    else if (typeof x === 'string' && /^[#A-Za-z0-9_-]{0,24}$/.test(x)) out[k] = x;
+    else return null;
+  }
+  return n ? out : null;
+}
 
 export function createBreakline({ send, who = () => null, now = () => Date.now(), timers = true, rt = null } = {}) {
   const rooms = new Map(), seats = new Map();   // seats: connectionId -> person
@@ -56,7 +70,7 @@ export function createBreakline({ send, who = () => null, now = () => Date.now()
     return room;
   }
   const humans = room => [...seats.values()].filter(s => s.room === room);
-  const roster = room => room.game.fighters.map(f => [f.id, f.team, f.slotIdx, f.name, f.bot ? 1 : 0]);
+  const roster = room => room.game.fighters.map(f => [f.id, f.team, f.slotIdx, f.name, f.bot ? 1 : 0, humans(room).find(s => s.idx === f.id)?.look || 0]);
   function welcome(room, s) {
     const g = room.game;
     send(s.cid, { t: 'bl', k: 'welcome', room: room.id, you: s.idx, map: room.map, size: SIZE, match: room.matches, roster: roster(room), swapped: g.swapped ? 1 : 0,
@@ -86,7 +100,7 @@ export function createBreakline({ send, who = () => null, now = () => Date.now()
     const seat = room.game.fighters.find(f => f.team === team && f.bot) || room.game.fighters.find(f => f.bot);
     if (!seat) { send(cid, { t: 'bl', k: 'full', why: 'That room is full.' }); return; }
     const name = san(who(cid)?.name) || 'GUEST ' + seat.id;
-    const s = { cid, room, idx: seat.id, name, botName: seat.name, queue: [], expect: undefined, ack: 0, reps: new Map(), heard: t, tokens: LIMITS.burst, tokensAt: t, strikes: 0, rows: [], needCs: true, vt: 0, checkSeq: -1 };
+    const s = { cid, room, idx: seat.id, name, look: cleanLook(m.look), botName: seat.name, queue: [], expect: undefined, ack: 0, reps: new Map(), heard: t, tokens: LIMITS.burst, tokensAt: t, strikes: 0, rows: [], needCs: true, vt: 0, checkSeq: -1 };
     seats.set(cid, s);
     room.sim.seat(seat, { name });
     room.empty = 0;

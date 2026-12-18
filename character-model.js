@@ -33,7 +33,7 @@ window.GardenCharacter = {
  },
  // ara3d characters: a stand-in (their v1 envelope) until the generated body is ready, then the same in-place swap.
  createAra(T,a){
-  const def={appearance:a.appearance,outfit:a.outfit},cached=BTRAra.cached(def),holder=cached?this.createHolder(T,{height:175}):this.createClassic(T,BTRCharacterRecipe.envelope(a),false);
+  const def={appearance:a.appearance,outfit:a.outfit,detail:a.detail},cached=BTRAra.cached(def),holder=cached?this.createHolder(T,{height:175}):this.createClassic(T,BTRCharacterRecipe.envelope(a),false);
   const handle={motion:holder.motion,skeleton:holder.skeleton,parts:[...holder.root.children],owner:holder,disposed:false,look:BTRCharacterRecipe.skinLook(a.appearance)};
   holder.handle=handle;holder.motion=new Proxy({},{get:(_,key)=>handle.motion[key],set:(_,key,value)=>{handle.motion[key]=value;return true;}});
   holder.animate=(t,...rest)=>{const r=handle.motion.animate(t,...rest);handle.blink?.(t);handle.sway?.(t);return r;};

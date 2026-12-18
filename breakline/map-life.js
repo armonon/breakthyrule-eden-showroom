@@ -6,7 +6,7 @@
 // kills and flinches at blasts, with the city's ambience under it and the crowd's roar over it. Nothing here is solid:
 // the layout's boxes decide what can be walked on or shot. No lights are added; the crowd and the lamps carry heat for
 // the thermal scope through ctx.heatDraws (thermal.js).
-import { BOUNDS, BAY_X } from './arena.js?v=c7160e091a0b';
+import { BOUNDS, BAY_X } from './arena.js?v=045c762fea83';
 
 const P = '/assets/cowninja/props/', LP = '/assets/look-pilot/';
 const MODELS = { lamp: P + 'street_lamp_01.glb', crate: P + 'wooden_crate_01.glb', barrel: P + 'barrel_01.glb', shrub: P + 'shrub_03.glb', car: P + 'pickup.glb', statue: LP + 'gothic_statue.glb', trees: '/assets/breakline/trees.glb',
@@ -292,13 +292,75 @@ export function buildLife(scene, L, root) {
   };
   for (const [name, fn] of Object.entries(react)) offs.push(hooks.on(name, fn));
 
+  // ---------------------------------------------------------------- the crowd as real people
+  // The stand-in figures above are replaced by the baked people of Nu Apple (nu-apple-life.js, the same Rocketbox people
+  // in coats and hats, each walk/idle/cheer baked once into a vertex animation texture, one instanced draw per person).
+  // They idle and look about, cheer with an arm up at kills and rounds, and crouch at blasts: the same cheer and flinch
+  // numbers drive them. The simple figures stay (invisible) as the thermal scope's silhouettes, which share their matrices.
+  const live = { kinds: [], want: '', t: 0 };
+  function coarsen(mesh, cell = .024) {
+    const g = mesh.geometry, P = g.attributes.position, n = P.count, uv = g.attributes.uv, seen = new Map(), map = new Int32Array(n), keep = [];
+    for (let i = 0; i < n; i++) {
+      const key = Math.floor(P.getX(i) / cell) + ',' + Math.floor(P.getY(i) / cell) + ',' + Math.floor(P.getZ(i) / cell) + ',' + (uv ? Math.round(uv.getX(i) * 12) + ',' + Math.round(uv.getY(i) * 6) : '');
+      let j = seen.get(key); if (j === undefined) { j = keep.length; seen.set(key, j); keep.push(i); } map[i] = j;
+    }
+    const old = g.index.array, idx = []; for (let t = 0; t < old.length; t += 3) { const a = map[old[t]], b = map[old[t + 1]], c = map[old[t + 2]]; if (a !== b && b !== c && a !== c) idx.push(a, b, c); }
+    const out = new THREE.BufferGeometry();
+    for (const [name, a] of Object.entries(g.attributes)) {
+      if (a.isInstancedBufferAttribute) { out.setAttribute(name, a); continue; }
+      const size = a.itemSize, arr = new a.array.constructor(keep.length * size);
+      keep.forEach((s, d) => { for (let c = 0; c < size; c++) arr[d * size + c] = a.array[s * size + c]; });
+      out.setAttribute(name, new THREE.BufferAttribute(arr, size, a.normalized));
+    }
+    out.setIndex(idx.length > 65535 ? new THREE.Uint32BufferAttribute(idx, 1) : new THREE.Uint16BufferAttribute(idx, 1));
+    if (g.boundingSphere) out.boundingSphere = g.boundingSphere.clone(); mesh.geometry = out; g.dispose();
+  }
+  async function bakeCrowd() {
+    if (window.btrSoftwareGL?.() || /[?&]crowd=simple(&|$)/.test(location.search)) return;
+    if (!window.createNuAppleLife) await new Promise((res, rej) => { const el = document.createElement('script'); el.src = '/nu-apple-life.js'; el.onload = res; el.onerror = rej; document.head.append(el); });
+    const phone = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+    const hold = new THREE.Group(), nl = window.createNuAppleLife({ T: THREE, scene: hold, camera: ctx.camera, district: { root: { visible: true } }, layout: {}, bakeOnly: true, mobile: phone });
+    const ids = phone ? ['boulevard', 'riviera'] : ['boulevard', 'riviera', 'harbor', 'garden'], per = Math.ceil(crowdSpots.length / ids.length) + 1, made = [];
+    for (const id of ids) { if (gone) return; made.push(...await nl.bake(id, per, { clips: ['idle', 'look', 'wave', 'cower'], outfits: 1, slot: phone ? 256 : 512 })); }
+    if (gone) { for (const k of made) { k.mesh.geometry.dispose(); k.mesh.material.map?.dispose(); k.u.uVat.value.dispose(); } return; }
+    hold.removeFromParent(); const Mx = new THREE.Matrix4();
+    // Far away and small: the same people with their vertices merged to a fifth of the triangles (each kept vertex still reads
+    // its own row of the animation texture, so the bake is shared).
+    for (const k of made) coarsen(k.mesh);
+    for (const k of made) { k.people = []; k.mesh.removeFromParent(); k.mesh.count = 0; root.add(k.mesh); k.mesh.renderOrder = 0; keep(k.mesh.geometry); keep(k.mesh.material); keep(k.u.uVat.value); if (k.mesh.material.map) keep(k.mesh.material.map); }
+    crowdSpots.forEach(([x, y, z, yaw], i) => {
+      const k = made[i % made.length], n = k.people.length, sc = .96 + rand() * .1;
+      Mx.compose(v3.set(x, y, z), q.setFromEuler(e.set(0, yaw + (rand() - .5) * .5, 0)), v3b.setScalar(sc)); k.mesh.setMatrixAt(n, Mx);
+      k.people.push({ phase: rand() * 40, rate: .85 + rand() * .3, look: rand() < .5 }); k.mesh.count = n + 1;
+      k.aLight.array.set([.62, .57, .5], n * 3);
+    });
+    for (const k of made) { k.mesh.instanceMatrix.needsUpdate = true; k.aLight.needsUpdate = true; }
+    live.kinds = made; live.want = ''; crowd.visible = false;
+  }
+  function setCrowd(want) {
+    live.want = want;
+    for (const k of live.kinds) {
+      const c = k.clips[want] || k.clips.idle, A = k.aAnim.array;
+      k.people.forEach((p, n) => { const name = want === 'idle' && p.look ? 'look' : want, cc = k.clips[name] || c, r = cc.len / cc.period * p.rate * (want === 'wave' ? 1.15 : 1); A[n * 4] = cc.start; A[n * 4 + 1] = cc.len; A[n * 4 + 2] = r; A[n * 4 + 3] = p.phase; });
+      k.aAnim.needsUpdate = true;
+    }
+  }
+  function stepCrowd(dt) {
+    if (!live.kinds.length) return; live.t = (live.t + dt) % 1000;
+    for (const k of live.kinds) k.u.uTime.value = live.t;
+    const want = flinch.v > .25 ? 'cower' : cheer.v > .15 ? 'wave' : 'idle';
+    if (want !== live.want) setCrowd(want);
+  }
+  let gone = false;
+  bakeCrowd().catch(err => console.warn('[breakline] the roof crowd stays simple:', err));
+
   // ---------------------------------------------------------------- every frame
   let time = 0, farAt = 12;
   offs.push(hooks.on('frame', dt => {
     if (!root.visible) return; dt = Math.min(dt || .016, .1); time += dt; wind.value = time; crowdU.uTime.value = time;
     if (cheer.hold > 0) cheer.hold -= dt; else cheer.v = Math.max(0, cheer.v - dt * .5);
     flinch.v = Math.max(0, flinch.v - dt * 1.8); excite = Math.max(0, excite - dt * .12);
-    crowdU.uCheer.value = cheer.v; crowdU.uFlinch.value = flinch.v;
+    crowdU.uCheer.value = cheer.v; crowdU.uFlinch.value = flinch.v; stepCrowd(dt);
     for (const t of trams) { t.x += t.dir * 9 * dt; if (Math.abs(t.x) > 75) t.x = -Math.sign(t.dir) * 75; t.body.position.set(t.x, t.y, t.z); }
     let moved = false; for (const c of cars) if (c.v) { c.z += c.v * dt; if (Math.abs(c.z) > 48) c.z = -Math.sign(c.v) * 48; moved = true; } if (moved) setCars();
     if (!heat) setupHeat();
@@ -313,7 +375,7 @@ export function buildLife(scene, L, root) {
   return {
     root, wind, dress, unfreeze, ready() { if (used) return; used = true; try { useModels(); } catch (err) { console.warn('[breakline] map models', err); } },
     dispose() {
-      for (const off of offs) off(); const i = ctx.heatDraws?.indexOf(heat?.draw); if (i >= 0) ctx.heatDraws.splice(i, 1);
+      gone = true; for (const off of offs) off(); const i = ctx.heatDraws?.indexOf(heat?.draw); if (i >= 0) ctx.heatDraws.splice(i, 1);
       try { snd.bed?.gain.setTargetAtTime(0, snd.c.currentTime, .1); snd.crowd?.gain.setTargetAtTime(0, snd.c.currentTime, .1); setTimeout(() => snd.c?.close(), 400); } catch { }
       heat?.scn.traverse(o => { o.geometry?.dispose?.(); o.material?.dispose?.(); }); for (const o of owned) o.dispose?.();
     },
