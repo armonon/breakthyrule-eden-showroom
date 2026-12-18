@@ -68,3 +68,5 @@ html body.lab-flow-build #build .stage-model-bar{max-width:none;padding-top:52px
 @media(max-width:560px){html body #build #stage-frame>.ge-viewer-button{position:absolute!important;top:46px!important;left:8px!important;right:auto!important;z-index:9}}
 /* The sticker drawer belongs to the garment view: hidden while the stage shows the model. */
 html body #build #stage-frame:has(#stage-model:not([hidden]))>.ge-viewer-button{display:none!important}
+/* While graphics are edited the sticker chip stays top left: top right is the Garment / On your model / Edit the pattern bar. */
+@media(min-width:561px){html body.lab-graphics-editing #build #stage-frame>.ge-viewer-button{top:12px;left:12px;right:auto}}
