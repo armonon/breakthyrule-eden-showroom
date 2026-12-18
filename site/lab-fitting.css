@@ -53,9 +53,12 @@ html body.lab-flow-build #build .stage-view button[aria-pressed=true]{background
  .stage-model-note{display:none}.stage-model-foot{padding:2px 10px}.stage-model-status{font-size:13px;min-height:18px}
  .stage-model-bar{max-width:none;padding-top:48px}.make-stage::after,.stage-model::after{display:none}}
 /* Drape progress, along the bottom of the 3D stage */
-.fit-progress{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(0,0,0,.35);pointer-events:none;z-index:2}
+.fit-progress{position:absolute;left:0;right:0;bottom:0;height:4px;overflow:hidden;background:rgba(0,0,0,.35);pointer-events:none;z-index:2}
 .fit-progress[hidden]{display:none}
 .fit-progress i{display:block;height:100%;width:0;background:#e2c27a;transition:width .2s linear}
+.fit-progress.is-busy i{width:28%;transition:none;animation:fit-busy 1.3s ease-in-out infinite}
+@keyframes fit-busy{from{transform:translateX(-100%)}to{transform:translateX(360%)}}
+@media(prefers-reduced-motion:reduce){.fit-progress.is-busy i{animation:none;width:100%;opacity:.45}}
 /* Phones: the stage's three view buttons stay on one short row in the corner instead of covering the garment. */
 @media(max-width:560px){
  html body:not(#_a):not(#_b):not(#_c):not(#_d) #build .stage-view{top:0;right:0;left:0;padding:6px 6px 14px;justify-content:flex-end;flex-wrap:nowrap;background:linear-gradient(rgba(11,16,11,.9),rgba(11,16,11,0))}

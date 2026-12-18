@@ -499,7 +499,8 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
   // A thin bar along the bottom of the stage shows how far the drape has got.
   const bar = document.createElement('div'); bar.className = 'fit-progress'; bar.setAttribute('role', 'progressbar'); bar.setAttribute('aria-label', 'Draping'); bar.setAttribute('aria-valuemin', '0'); bar.setAttribute('aria-valuemax', '100'); bar.hidden = true;
   bar.append(document.createElement('i')); el.append(bar);
-  const progress = v => { if (v == null) { bar.hidden = true; return; } bar.hidden = false; const pc = Math.round(Math.max(0, Math.min(1, v)) * 100); bar.firstChild.style.width = pc + '%'; bar.setAttribute('aria-valuenow', String(pc)); };
+  // 'busy': the model is being built or the pattern cut (no fraction to show yet), a band moving along the bar.
+  const progress = v => { bar.classList.toggle('is-busy', v === 'busy'); if (v == null) { bar.hidden = true; return; } bar.hidden = false; if (v === 'busy') { bar.removeAttribute('aria-valuenow'); return; } const pc = Math.round(Math.max(0, Math.min(1, v)) * 100); bar.firstChild.style.width = pc + '%'; bar.setAttribute('aria-valuenow', String(pc)); };
   const st = { yaw: .45, pitch: .06, zoom: 1, frame: 0, solver: null, cloth: null, run: 0, focus: null, focusSize: 0, bodyBox: null };
   let bodyJob = 0, drag = null;
   el.addEventListener('pointerdown', e => { if (e.button) return; drag = { x: e.clientX, y: e.clientY, yaw: st.yaw, pitch: st.pitch }; el.setPointerCapture(e.pointerId); });
@@ -622,7 +623,8 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
         const c = room.model === 'yours' && room.character ? room.character : (randomChar ||= randomCharacter(sys.schema, sys.R));
         const label = room.model === 'yours' ? (c.name || 'Your model') : 'Random model', key = JSON.stringify(c) + (top ? ':top' : '') + (wide ? ':wide' : '');
         // Only say so when a body is really being built (a block change on the same body is instant).
-        if (!cache.has(key)) onStatus(room.model === 'yours' ? 'Bringing in your Eden character…' : 'Building a random model…');
+        // Every caller drapes next, and the drape takes the bar over.
+        if (!cache.has(key)) { onStatus(room.model === 'yours' ? 'Bringing in your Eden character…' : 'Building a random model…'); progress('busy'); }
         next = await cached(key, () => realBody(c, label, top, wide));
       }
     } catch (err) {
@@ -664,7 +666,7 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
     project = clothOnly(project);
     room.project = project;
     const run = ++st.run;
-    st.solver?.terminate(); st.solver = null; progress(null);
+    st.solver?.terminate(); st.solver = null; progress('busy');
     // The last drape stays on the model, dimmed, until the new one is ready to show: the model is never left bare
     // while a change drapes.
     const dispose = c => { if (!c) return; turn.remove(c); c.geometry.dispose(); for (const m of [].concat(c.material)) { m.map?.dispose(); m.normalMap?.dispose(); m.dispose(); } };
@@ -686,7 +688,7 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
     // The fitting-room trousers stay on under legwear too: the skin beneath them has been removed by the generator.
     if (body.kind === 'real') showLowerBody(body.model, true);
     const field = body.kind === 'real' && legs ? body.legsCollider : body.collider;
-    if (!project.pieces.length || !project.seams.length) { dropPrev(); onStatus(project.pieces.length ? 'Sew the pieces together to drape them: draw more pieces or press Auto-sew.' : 'Draw a piece to begin.'); render(); return; }
+    if (!project.pieces.length || !project.seams.length) { dropPrev(); progress(null); onStatus(project.pieces.length ? 'Sew the pieces together to drape them: draw more pieces or press Auto-sew.' : 'Draw a piece to begin.'); render(); return; }
     // Tops and dresses first settle on Form's fitting body, built from these measurements. On a long-legged character
     // (inseam near half the height) that body's legs part high enough for a skirt to drop between them, and it stays
     // trapped there when the body turns into the character: the fitting body gets an ordinary inseam instead. Legwear
@@ -877,7 +879,7 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
         colliders: capsules, meshCollider: copy(field), fitCollider: copy(fitField), bodyCollider: staged ? copy(field) : null, stages: { settle, morph }, keepPins: wantsTop, patternRest, restRamp: staged ? { start: settle, length: morph } : warm ? { start: 0, length: 40 } : { start: 30, length: 90 }, bodyThickness: Math.max(solverProfile.collisionThickness * 1.4, .009) });
       worker.postMessage({ type: 'start' });
       if (!staged) onStatus(warm ? 'Settling the change…' : 'Draping the cloth…');
-    } catch (err) { dropPrev(); onStatus('This pattern cannot be sewn yet: ' + (err.message || 'check the pieces and seams.'), true); render(); }
+    } catch (err) { dropPrev(); progress(null); onStatus('This pattern cannot be sewn yet: ' + (err.message || 'check the pieces and seams.'), true); render(); }
   }
   function frameGarment() {
     if (!st.cloth) return;
