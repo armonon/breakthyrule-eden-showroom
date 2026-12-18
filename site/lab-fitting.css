@@ -64,6 +64,33 @@ html body.lab-flow-build #build .stage-view button[aria-pressed=true]{background
 /* Design's stage carries three view buttons across the top (Garment, On your model, Edit the pattern): the model's
    own controls sit in a row under them instead of running beneath them. */
 html body.lab-flow-build #build .stage-model-bar{max-width:none;padding-top:52px}
+/* Phones: the model's five controls take two rows under the view buttons and the model gets the rest; who it is and
+   how the drape is going lie over the floor of the 3D view. */
+@media(max-width:560px){
+ html body.lab-flow-build #build .stage-model{padding-top:46px;gap:6px 6px;grid-template-columns:minmax(0,1fr) auto auto;
+  grid-template-rows:auto auto minmax(0,1fr);grid-template-areas:"sel sel rr" "edit front back" "view view view"}
+ html body.lab-flow-build #build :is(.stage-model-bar,.stage-model-foot){display:contents}
+ html body.lab-flow-build #build #stage-model-select{grid-area:sel;margin-left:10px;min-width:0;width:auto}
+ html body.lab-flow-build #build #stage-model-reroll{grid-area:rr;margin-right:10px}
+ html body.lab-flow-build #build #stage-model-edit{grid-area:edit;margin-left:10px;letter-spacing:.03em!important;padding-inline:6px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ html body.lab-flow-build #build #stage-model-front{grid-area:front}
+ html body.lab-flow-build #build #stage-model-back{grid-area:back;margin-right:10px}
+ html body.lab-flow-build #build .stage-model-3d{grid-area:view}
+ html body.lab-flow-build #build :is(.stage-model-label,.stage-model-status){grid-area:view;align-self:end;justify-self:center;text-align:center;pointer-events:none;
+  position:relative;z-index:2;padding:0 12px;text-shadow:0 1px 3px #000}
+ html body.lab-flow-build #build .stage-model-label{margin-bottom:28px}
+ html body.lab-flow-build #build .stage-model-status{margin-bottom:8px}
+}
+/* The narrowest phones: the character button takes its own row, Front and Back sit in the 3D view's top corners and the
+   view buttons shrink so all three fit. */
+@media(max-width:360px){
+ html body.lab-flow-build #build .stage-model{grid-template-areas:"sel sel rr" "edit edit edit" "view view view"}
+ html body.lab-flow-build #build #stage-model-edit{margin-right:10px}
+ html body.lab-flow-build #build :is(#stage-model-front,#stage-model-back){grid-area:view;align-self:start;position:relative;z-index:2;margin-top:6px}
+ html body.lab-flow-build #build #stage-model-front{justify-self:start;margin-left:10px}
+ html body.lab-flow-build #build #stage-model-back{justify-self:end;margin-right:10px}
+ html body:not(#_a):not(#_b):not(#_c):not(#_d) #build .stage-view button{font-size:9px!important;padding:4px 5px!important;letter-spacing:0!important}
+}
 /* Phones: the sticker drawer's Graphics button drops below the view buttons' band. */
 @media(max-width:560px){html body #build #stage-frame>.ge-viewer-button{position:absolute!important;top:46px!important;left:8px!important;right:auto!important;z-index:9}}
 /* The sticker drawer belongs to the garment view: hidden while the stage shows the model. */
