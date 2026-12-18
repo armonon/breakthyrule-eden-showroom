@@ -18,7 +18,7 @@ import { installMovement, makeMover } from '../breakline/sim-move.js';
 import { encodeEvent, SHIPPED, fighterRow, globals, grenadeRows, cloudRows, ownRow, checkInput, applyInput, TICK_BACK_MAX } from '../breakline/net-wire.js';
 
 const base = new URL('../', import.meta.url);
-export const LIMITS = { rooms: 6, perRoom: 8, people: 48, message: 2048, rate: 80, burst: 120, queue: 10, idleMs: 25e3, restMs: 12e3, graceMs: 5e3, sendEvery: 3 };
+export const LIMITS = { rooms: 6, perRoom: 8, people: 48, message: 2048, rate: 80, burst: 120, queue: 10, catchUp: 3, idleMs: 25e3, restMs: 12e3, graceMs: 5e3, sendEvery: 3 };
 const CODE = /^[A-Z0-9]{4}$/, SIZE = 4;
 const MOVE_FILES = ['assets/three.min.js', 'movement-state.js', 'expedition-world.js', 'player-motion.js', 'parkour.js', 'player-movement.js', 'expedition-controller.js'];
 
@@ -131,6 +131,9 @@ export function createBreakline({ send, who = () => null, now = () => Date.now()
   function advanceTick(room) {
     const g = room.game;
     for (const s of humans(room)) {
+      // A page that bursts (a slow frame, then six ticks at once) must not build up delay: past a few queued inputs the oldest are
+      // folded into the next, keeping their button presses (a jump, a throw) but not their steps.
+      while (s.queue.length > LIMITS.catchUp) { const d = s.queue.shift(), n = s.queue[0]; n.a = [n.a[0], n.a[1] | (d.a[1] & 0x31FC) | (d.a[1] & 0xC00 && !(n.a[1] & 0xC00) ? d.a[1] & 0xC00 : 0), n.a[2], n.a[3]]; }
       const f = g.fighters[s.idx], item = s.queue.shift();
       if (!f || f.bot) continue;
       if (item) { applyInput(f.in, item.a); s.ack = item.seq; s.pending = item.seq; } else s.pending = -1;
@@ -142,7 +145,11 @@ export function createBreakline({ send, who = () => null, now = () => Date.now()
       const f = g.fighters[s.idx]; if (!f || f.bot) continue;
       if (s.pending >= 0) {
         const r = s.reps.get(s.pending); s.reps.delete(s.pending);
-        if (r && f.alive && !f.launch && g.phase !== 'over' && Math.hypot(f.x - r[0] / 100, f.y - r[1] / 100, f.z - r[2] / 100) > .06) s.needCs = true;
+        if (r && f.alive && !f.launch && g.phase !== 'over') {
+          // Small drift is only fixed once a second (the state is the big part of a snapshot); a real miss is fixed at once.
+          const e = Math.hypot(f.x - r[0] / 100, f.y - r[1] / 100, f.z - r[2] / 100), t = now();
+          if (e > .25 || (e > .06 && t - (s.csAt || 0) > 1000)) s.needCs = true;
+        }
       }
       if (f.ctlReset) { s.needCs = true; f.ctlReset = false; }
     }
@@ -164,7 +171,7 @@ export function createBreakline({ send, who = () => null, now = () => Date.now()
     for (const s of humans(room)) {
       const f = g.fighters[s.idx]; if (!f || f.bot || !f.ctl) continue;
       const parts = rows.map((r, i) => s.rows[i] === r ? '0' : (s.rows[i] = r));
-      const you = { a: s.ack, o: ownRow(f) }; if (s.needCs) { you.c = f.ctl.captureState(); s.needCs = false; }
+      const you = { a: s.ack, o: ownRow(f) }; if (s.needCs) { you.c = f.ctl.captureState(); s.needCs = false; s.csAt = now(); }
       send(s.cid, `{${head},"f":[${parts.join(',')}],"y":${JSON.stringify(you)}}`);
     }
   }

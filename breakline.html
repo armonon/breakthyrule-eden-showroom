@@ -61,6 +61,7 @@
  <div id="scope"></div>
  <div id="flash"></div>
  <div id="board"></div>
+ <div id="netstat" hidden></div>
 </div>
 
 <section id="menu" class="screen">
@@ -80,6 +81,12 @@
    <label>Field of view <input type="range" min="65" max="105" step="1" data-set="fov"></label>
   </div>
   <button id="play" class="go">PLAY</button>
+  <div class="online">
+   <button id="online" type="button">ONLINE · QUICK JOIN</button>
+   <input id="room-code" maxlength="4" placeholder="CODE" autocomplete="off" spellcheck="false" aria-label="Room code">
+   <button id="room-join" type="button">JOIN ROOM</button>
+  </div>
+  <p id="online-note" class="note" role="status"></p>
   <p id="menu-note" class="note"></p>
   <details class="keys"><summary>Controls</summary>
    <dl>

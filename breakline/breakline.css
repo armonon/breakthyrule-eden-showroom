@@ -282,3 +282,13 @@ body.touch .team { min-width: 210px; }
 body.board-open #banner, body.board-open #announces { visibility: hidden; }
 #over .card { text-align: center; }
 #over .team, #over-story ol { text-align: left; }
+
+/* Online (part 7) */
+.online { display: flex; gap: .5rem; margin-top: .6rem; align-items: stretch; flex-wrap: wrap; }
+.online button { flex: 1 1 auto; padding: .7rem 1rem; font: inherit; letter-spacing: .08em; color: inherit; background: transparent; border: 1px solid currentColor; cursor: pointer; }
+.online button:disabled { opacity: .45; cursor: default; }
+.online input { width: 5.5rem; text-align: center; text-transform: uppercase; letter-spacing: .25em; font: inherit; color: inherit; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.35); }
+#online-note:empty { display: none; }
+#online-note.bad { color: #ff9a7a; }
+#netstat { position: fixed; right: .6rem; bottom: .5rem; font: 11px/1.2 ui-monospace, monospace; opacity: .7; pointer-events: none; z-index: 5; }
+#netstat[hidden] { display: none; }

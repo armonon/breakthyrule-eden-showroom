@@ -1,0 +1,76 @@
+// Two real browsers play one BREAKLINE round together on a local Break Thy Rule server, with a simulated delay on each
+// side of the connection. Starts the server itself on a free port and a throw-away data folder (never any other server).
+//   node tools/breakline/online-check.mjs <output folder> [--delay=80] [--secs=40] [--map=nuapple]
+// Reports: both joined one room, both were seated and saw each other, every movement correction (how often, how big),
+// ping and kB/s the page received, how much of a core the server used, and pictures of both screens.
+import { spawn } from 'node:child_process';
+import net from 'node:net';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { openPage, sleep } from '../agent/headless-chrome.mjs';
+const root = fileURLToPath(new URL('../../', import.meta.url)), args = process.argv.slice(2);
+const opt = (k, d) => { const a = args.find(x => x.startsWith(`--${k}=`)); return a ? a.slice(k.length + 3) : d; };
+const out = args.find(a => !a.startsWith('--')) || 'breakline-online', delay = +opt('delay', 80), secs = +opt('secs', 40), map = opt('map', 'nuapple');
+fs.mkdirSync(out, { recursive: true });
+const port = await new Promise(r => { const s = net.createServer(); s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => r(p)); }); });
+const data = fs.mkdtempSync(path.join(os.tmpdir(), 'bl-online-'));
+const srv = spawn(process.execPath, ['server/eden-server.mjs', '--port', String(port), '--host', '127.0.0.1', '--data', data], { cwd: root, stdio: ['ignore', 'pipe', 'pipe'] });
+let srvLog = ''; srv.stdout.on('data', d => srvLog += d); srv.stderr.on('data', d => srvLog += d);
+import { execSync } from 'node:child_process';
+const cpu = () => { const s = execSync(`ps -o cputime= -p ${srv.pid}`).toString().trim().split(/[:.]/).map(Number); return s.length === 3 ? s[0] * 60 + s[1] + s[2] / 100 : s[0] * 3600 + s[1] * 60 + s[2]; };
+const url = `http://127.0.0.1:${port}/breakline.html?map=${map}`;
+const fails = [], ok = (name, pass, note = '') => { console.log(`${pass ? 'ok  ' : 'FAIL'} ${name}${note ? ' · ' + note : ''}`); if (!pass) fails.push(name); };
+// Every message to and from the server waits `delay` ms, in order.
+const lag = `(() => { const D = ${delay}, W = window.WebSocket; window.WebSocket = function (u, p) { const w = new W(u, p), fake = { readyState: 0, send(d) { setTimeout(() => w.send(d), D); }, close() { w.close(); }, get bufferedAmount() { return 0; } };
+  const q = [], run = () => {}; w.onopen = () => { fake.readyState = 1; setTimeout(() => fake.onopen && fake.onopen(), D); }; w.onmessage = e => setTimeout(() => fake.onmessage && fake.onmessage({ data: e.data }), D);
+  w.onclose = e => setTimeout(() => { fake.readyState = 3; fake.onclose && fake.onclose(e); }, D); w.onerror = e => fake.onerror && fake.onerror(e); return fake; }; window.WebSocket.OPEN = 1; })()`;
+const pages = [];
+const guard = setTimeout(() => { console.log('FAIL timed out'); srv.kill(); process.exit(1); }, (secs + 240) * 1000);
+try {
+  for (let i = 0; i < 2; i++) {
+    const page = await openPage({ width: 640, height: 400 });
+    await page.send('Page.addScriptToEvaluateOnNewDocument', { source: lag });
+    await page.goto(url); let up = false;
+    for (let k = 0; k < 120 && !up; k++) { await sleep(500); up = await page.evaluate('!!(window.breakline && window.breakline.start && document.getElementById("online"))').catch(() => false); }
+    ok(`page ${i + 1} loads`, up); if (!up) throw Error('never loaded');
+    await page.evaluate('window.breaklineBodies ? window.breaklineBodies.loading.then(() => window.breaklineBodies.ready()) : null');
+    pages.push(page);
+  }
+  const cpu0 = cpu(), t0 = Date.now();
+  for (const [i, p] of pages.entries()) { await p.evaluate(`document.getElementById('online').click()`); await sleep(1500); }
+  const joined = async p => p.evaluate(`(async () => { for (let i = 0; i < 100; i++) { const n = window.breaklineNet; if (n?.active && n.snaps > 3) return { room: n.room, you: breakline.me.id, team: breakline.me.team }; await new Promise(r => setTimeout(r, 200)); } return null; })()`);
+  const j = await Promise.all(pages.map(joined));
+  ok('both browsers are in a room', j[0] && j[1], JSON.stringify(j)); ok('quick join put them in one room', j[0]?.room && j[0].room === j[1]?.room);
+  ok('they are in different seats', j[0] && j[1] && j[0].you !== j[1].you);
+  // Play: both run about, look around and fire; page 2 turns the other way.
+  const drive = (p, k) => p.evaluate(`(async () => { const P = breaklineCtx.P, end = Date.now() + ${secs * 1000}; let n = 0, seen = 0;
+    while (Date.now() < end) { n++; const phase = Math.floor(n / 25) % 4; P.keys.clear(); P.keys.add(['w', 'w', 'a', 'd'][phase]); if (n % 9 === 0) P.keys.add('shift'); if (n % 40 === 0) P.keys.add(' ');
+      P.look.yaw += (${k} ? -1 : 1) * .05 * Math.sin(n / 15); P.fireHeld = n % 30 < 12; P.firePressed = n % 30 === 0;
+      await new Promise(r => setTimeout(r, 100)); }
+    P.keys.clear(); P.fireHeld = false; return true; })()`);
+  const driving = pages.map((p, k) => drive(p, k)); await sleep(secs * 500); for (const [i, p] of pages.entries()) await p.shot(path.join(out, `browser${i + 1}.jpg`));
+  await Promise.all(driving);
+  // Pictures: both run at each other down the hall for a few seconds, so the other one is on screen.
+  await Promise.all(pages.map(p => p.evaluate(`(async () => { const P = breaklineCtx.P, me = breakline.me; P.look.yaw = me.team ? -Math.PI / 2 : Math.PI / 2; P.look.pitch = 0; P.keys.clear(); P.keys.add('w'); P.keys.add('shift'); await new Promise(r => setTimeout(r, 6000)); P.keys.clear(); return true; })()`)));
+  for (const [i, p] of pages.entries()) await p.shot(path.join(out, `meet${i + 1}.jpg`));
+  const stats = await Promise.all(pages.map(p => p.evaluate(`(() => { const n = window.breaklineNet, g = breakline; return { ping: n.ping, kbps: n.kbps, snaps: n.snaps, fixes: n.fixes, maxFix: +n.maxFix.toFixed(2), avgFix: +(n.sumFix / Math.max(1, n.fixes)).toFixed(3), phase: g.phase, round: g.round, score: [...g.score], alive: g.fighters.filter(f => f.alive).length, humans: g.fighters.filter(f => !f.bot).length,
+    peers: g.fighters.filter(f => !f.bot && f !== g.me).map(f => [+f.x.toFixed(1), +f.z.toFixed(1)]), me: [+g.me.x.toFixed(1), +g.me.z.toFixed(1)], log: (n.log || []).slice(-12) }; })()`)));
+  const cpu1 = cpu(), wall = (Date.now() - t0) / 1000;
+  console.log(JSON.stringify(stats.map(s => ({ ...s, log: undefined }))));
+  if (args.includes('--log')) console.log(JSON.stringify(stats.map(s => s.log)));
+  ok('a round was played to its end together (secs=190 or more)', secs < 170 || stats.every(s => s.round > 1 || s.score[0] + s.score[1] > 0), JSON.stringify(stats.map(s => [s.round, s.score])));
+  ok('each browser sees both people', stats.every(s => s.humans === 2));
+  ok('each sees the other where the other is (within 3 m)', Math.hypot(stats[0].peers[0][0] - stats[1].me[0], stats[0].peers[0][1] - stats[1].me[1]) < 3 && Math.hypot(stats[1].peers[0][0] - stats[0].me[0], stats[1].peers[0][1] - stats[0].me[1]) < 3, `${JSON.stringify(stats.map(s => [s.me, s.peers[0]]))}`);
+  ok('snapshots arrive about 20 a second', stats.every(s => s.snaps > secs * 12));
+  ok('under 25 kB/s to each player', stats.every(s => s.kbps < 25), stats.map(s => s.kbps).join(' / '));
+  ok('the ping shown is about twice the delay', stats.every(s => s.ping >= delay * 1.6 && s.ping < delay * 4), stats.map(s => s.ping).join(' / '));
+  const share = (cpu1 - cpu0) / wall; ok('the server stays under 10% of a core (two people, six bots)', share < .1, `${(share * 100).toFixed(1)}% over ${wall.toFixed(0)} s (includes the page serving)`);
+  fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify({ delay, secs, joined: j, stats, serverCpuShare: share, srvLog: srvLog.slice(-2000) }, null, 1));
+  const errors = pages.flatMap((p, i) => p.problems.filter(x => /^(EXC|error)/.test(x)).map(x => `p${i + 1}: ${x}`)); ok('no page errors', !errors.length, errors.slice(0, 4).join(' | '));
+} catch (e) { ok('no crash', false, e.message); }
+clearTimeout(guard);
+for (const p of pages) await p.close().catch(() => { });
+srv.kill('SIGTERM'); try { fs.rmSync(data, { recursive: true, force: true, maxRetries: 5 }); } catch { }
+console.log(fails.length ? `${fails.length} failed` : 'all passed', '·', out); process.exit(fails.length ? 1 : 0);

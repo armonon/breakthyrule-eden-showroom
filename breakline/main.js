@@ -171,7 +171,7 @@ function setMap(id, chosen = false) {
 // PLAY waits until the map has what it loads.
 function waitForMap(id) {
   const play = $('play'); if (!controller) return;
-  play.disabled = true;
+  play.disabled = true; game.mapReady = false;
   loadMap(id).catch(e => console.warn('[breakline] map scenery did not load', e)).then(() => { if (L.id !== id) return; arena.ready?.(renderer); play.disabled = false; game.mapReady = true; });
 }
 function newMatch() {
@@ -309,6 +309,7 @@ hooks.on('fire', (f, w, W) => {
   if (W.pump && w.mag) setTimeout(() => snd(W.pump, f.x, f.y + 1, f.z, .7), 380);
 });
 hooks.on('round', n => {
+  if (net?.building) return;
   const me = game.me; P.look.yaw = me.yaw; P.look.pitch = 0; P.dead = false; P.spectate = 0; P.prevEye = null;
   banner(`ROUND ${n}`, rules.recharge ? 'ONE LIFE · SHIELDS RECHARGE' : 'ONE LIFE · NO SHIELD RECHARGE', 2.6);
   hud.feed.innerHTML = '';
@@ -353,6 +354,7 @@ function tick() {
   if (game.phase === 'over' || game.phase === 'menu') return;   // a finished match never ticks on
   const f = game.me;
   if (controller) { const c = controller.position; P.prevEye = P.prevEye || [0, 0, 0]; P.prevEye[0] = c.x; P.prevEye[1] = c.y; P.prevEye[2] = c.z; }
+  if (net?.active) { net.tick(); stepFx(DT); return; }
   if (f && !f.bot && f.alive && f.ctl) feedInput(f);
   sim.tick(); stepFx(DT);
 }
@@ -492,7 +494,7 @@ function frameBody(now) {
   const dt = Math.min(.1, (now - last) / 1000); last = now;
   ctx.feel.pad?.(dt);
   const t0 = performance.now();
-  if (!paused && game.phase !== 'menu' && game.phase !== 'over') { acc += dt; let n = 0; while (acc >= DT && n++ < 6) { tick(); acc -= DT; } if (n >= 6) acc = 0; }
+  if ((!paused || net?.active) && game.phase !== 'menu' && game.phase !== 'over') { acc += dt; let n = 0; while (acc >= DT && n++ < 6) { tick(); acc -= DT; } if (n >= 6) acc = 0; }
   const t1 = performance.now();
   if (paused || game.phase === 'menu' || game.phase === 'over') stepFx(dt);
   // Bodies.
@@ -608,9 +610,9 @@ function readSettings() {
 readSettings();
 $('play').onclick = () => { startAudio(); newMatch(); show(null); paused = false; last = performance.now(); lock(); };
 $('resume').onclick = () => pause(false);
-$('quit').onclick = () => { game.phase = 'menu'; paused = true; show('menu'); clearAll(); };
-$('again').onclick = () => { newMatch(); show(null); paused = false; last = performance.now(); lock(); };
-$('tomenu').onclick = () => { game.phase = 'menu'; show('menu'); clearAll(); };
+$('quit').onclick = () => { if (net?.active) { net.leave(); return; } game.phase = 'menu'; paused = true; show('menu'); clearAll(); };
+$('again').onclick = () => { if (net?.active) return; newMatch(); show(null); paused = false; last = performance.now(); lock(); };
+$('tomenu').onclick = () => { if (net?.active) { net.leave(); return; } game.phase = 'menu'; show('menu'); clearAll(); };
 canvas.addEventListener('click', () => { if (!paused && document.pointerLockElement !== canvas) lock(); });
 function clearAll() { for (const f of game.fighters) scene.remove(f.fig.root); game.fighters = []; hooks.emit('pickups'); game.pickups.length = 0; game.grenades.length = 0; Object.assign(game.flag, { live: false, carrier: null }); for (const c of game.clouds) c.on = false; }
 if (!controller) { $('play').disabled = true; $('menu-note').textContent = 'The movement code did not load; reload the page.'; }
@@ -619,6 +621,25 @@ Object.assign(ctx, { setMap, renderer, scene, camera, viewScene, viewCam, viewRi
   snd, tone, announce, banner, swap, pause, paused: () => paused, audio: () => ({ actx, master }), medal, toast, burst, tracer, blast, eyeOf, dirOf, hitFighter, trace, damage, explode, throwFrag, nades, crackle, setViewGun, floorAt, WEAPONS, TEAM, showViewModel });
 for (const install of [installMaps, installBodies, installViewGuns, installThermal, installFeel]) try { install(ctx); } catch (e) { console.error('[breakline] part failed to start', e); }
 ensureFlagMesh();
+// ---------------------------------------------------------------- online: net.js is fetched only when ONLINE is pressed
+let net = null;
+function onlineNote(text, bad = false) { const n = $('online-note'); n.textContent = text; n.classList.toggle('bad', !!bad); }
+Object.assign(ctx, { feedInput, markEye() { if (controller) { const c = controller.position; P.prevEye = P.prevEye || [0, 0, 0]; P.prevEye[0] = c.x; P.prevEye[1] = c.y; P.prevEye[2] = c.z; } },
+  online: {
+    start() { startAudio(); show(null); paused = false; last = performance.now(); lock(); prewarm(); $('again').textContent = 'WAITING FOR THE NEXT MATCH…'; $('netstat').hidden = false; },
+    stop(why, was) { game.phase = 'menu'; paused = true; show('menu'); clearAll(); $('again').textContent = 'PLAY AGAIN'; $('netstat').hidden = true; document.exitPointerLock?.(); onlineNote(why || '', !!why); for (const b of ['online', 'room-join']) $(b).disabled = false; },
+  } });
+async function goOnline(code) {
+  startAudio(); onlineNote('Connecting…');
+  for (const b of ['online', 'room-join']) $(b).disabled = true;
+  try {
+    if (!net) { const { createNet } = await import('./net.js?v=07d8d5a5ab46'); net = createNet(ctx); window.breaklineNet = net; }
+  } catch (e) { console.error(e); onlineNote('Online play did not load.', true); for (const b of ['online', 'room-join']) $(b).disabled = false; return; }
+  net.join(code, { status: onlineNote, failed: () => { for (const b of ['online', 'room-join']) $(b).disabled = false; } });
+}
+$('online').onclick = () => goOnline('');
+$('room-join').onclick = () => { const c = $('room-code').value.trim().toUpperCase(); if (!/^[A-Z0-9]{4}$/.test(c)) { onlineNote('A room code is four letters or numbers.', true); return; } goOnline(c); };
+setInterval(() => { if (net?.active) $('netstat').textContent = `${net.ping} ms · ${net.kbps} kB/s`; }, 500);
 waitForMap(L.id);
 game.me = makeFighter({ id: 0, name: 'YOU', team: 0, bot: false, rules }); arm(game.me, LOADOUT); game.me.fig = ctx.createFigure(THREE, 0, game.me);
 show('menu');
