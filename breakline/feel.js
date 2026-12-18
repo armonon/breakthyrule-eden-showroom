@@ -65,12 +65,7 @@ export function install(ctx) {
   const sync = () => { rec.yaw = P.look.yaw; rec.pitch = P.look.pitch; };
   const reset = () => { rec.x = rec.y = rec.n = 0; rec.at = -9; click = 0; sync(); };
   const lastShot = new WeakMap();
-  feel.cone = (f, w) => {
-    const W = WEAPONS[w.kind], base = P.aim ? W.adsSpread : W.spread;
-    // The first shot after a pause goes where the dot is (a shotgun's cone and an unscoped long rifle stay as they are).
-    const first = !W.pellets && w.kind !== 'halflight' && f.clock - (lastShot.get(w) ?? -9) > Math.max(.3, W.rate * 1.3);
-    return base * (first ? .3 : 1) + w.bloom;
-  };
+  feel.cone = (f, w) => ctx.sim.cone(f, w);   // the rule is sim.js's: the server judges every shot with the same cone
   feel.kickShot = (w, W) => {
     const t = game.timeIn; rec.wait = Math.max(.2, W.rate + .09);
     if (t - rec.at > rec.wait) rec.n = 0;

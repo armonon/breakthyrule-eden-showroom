@@ -17,7 +17,8 @@ export const DIFFICULTY = {
 const CELL = .5, TURNS = [.6, -.6, 1.2, -1.2, 1.7, -1.7];     // the walking grid's cell; ways round
 const FOV_HALF = 1.48;                 // 170 degrees of view
 const angleTo = (a, b) => { const d = b - a; if (!Number.isFinite(d)) return 0; return Math.atan2(Math.sin(d), Math.cos(d)); };   // never loops, even on a bad angle
-const rnd = (a, b) => a + Math.random() * (b - a);
+let RNG = Math.random;   // the match's own seeded generator, set on entry (sim.js)
+const rnd = (a, b) => a + RNG() * (b - a);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const smooth = k => k * k * (3 - 2 * k);
 const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -33,7 +34,7 @@ function deal(board, game, team) {
   const lost = board.match === game.fighters[0] && game.roundWins.length && game.roundWins[game.roundWins.length - 1] !== team;
   board.match = game.fighters[0]; board.round = game.round; board.seen.clear(); board.roles.clear(); board.dead.clear(); board.focus = null; board.runner = null; board.route = null; board.trade = null;
   // A loss changes the plan; a win mostly keeps it.
-  if (lost || game.round <= 1) { let p; do p = PLANS[(Math.random() * PLANS.length) | 0]; while (p === board.plan); board.plan = p; }
+  if (lost || game.round <= 1) { let p; do p = PLANS[(RNG() * PLANS.length) | 0]; while (p === board.plan); board.plan = p; }
   // Deal by where everyone lands, so lanes don't cross: the two ends take the lanes, the middle holds and roams.
   const bots = game.fighters.filter(f => f.team === team && f.brain).sort((a, b) => a.slotIdx - b.slotIdx);
   const roles = [['anchor'], ['left', 'right'], ['left', 'anchor', 'right'], ['left', 'anchor', 'roamer', 'right']][bots.length - 1] || [];
@@ -43,18 +44,19 @@ const sawEnemy = (board, o, x, y, z, clock, err, seen) => {
   let m = board.seen.get(o.id);
   if (!m) board.seen.set(o.id, m = { id: o.id, x: 0, y: 0, z: 0, at: -99, seenAt: -99, err: 0 });
   if (err > 0 && clock - m.seenAt < .6) return;                  // eyes beat ears
-  const a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * err;
+  const a = RNG() * 6.283, r = Math.sqrt(RNG()) * err;
   m.x = x + Math.sin(a) * r; m.z = z + Math.cos(a) * r; m.y = y; m.at = clock; m.err = err; if (seen) m.seenAt = clock;
 };
 
 export function createBrain(f, game) {
+  if (game.rng) RNG = game.rng;
   const D = () => DIFFICULTY[game.teamDifficulty?.[f.team] || game.settings.difficulty] || DIFFICULTY.normal;   // teamDifficulty: the simulation's
   const B = { memory: new Map(), path: [], goal: null, target: null, thinkAt: (f.id % 8) * .0125, wantX: 0, wantZ: 0, sprint: false, role: 'roamer', state: 'idle' };
   const board = () => boardOf(game, f.team);
   let round = -1;
   function reset() {
     Object.assign(B, { target: null, seenAt: -99, lostAt: -99, lost: null, track: 0, react: 0, ex: 0, ey: 0, tx: 0, ty: 0, errAt: 0, aimHead: false,
-      path: [], goal: null, pathAt: -99, fetch: null, huntUntil: 0, strafeDir: Math.random() < .5 ? -1 : 1, strafeUntil: 0, flipAt: 0, fightX: 0, fightZ: 0, nadeAt: f.clock + rnd(2, 6), dashAt: 0, chargeAt: 0, suppressUntil: 0, hurtSeen: f.lastHurt,
+      path: [], goal: null, pathAt: -99, fetch: null, huntUntil: 0, strafeDir: RNG() < .5 ? -1 : 1, strafeUntil: 0, flipAt: 0, fightX: 0, fightZ: 0, nadeAt: f.clock + rnd(2, 6), dashAt: 0, chargeAt: 0, suppressUntil: 0, hurtSeen: f.lastHurt,
       cover: null, coverAt: -9, peek: null, peekUntil: 0, peekFrom: null, baiting: false, retreatUntil: 0, pushUntil: 0, alarm: null, alarmAt: -9,
       checkAt: f.clock + 1.5, checkX: f.x, checkZ: f.z, sideUntil: 0, sideX: 0, sideZ: 0, stuck: 0, spot: null, spotUntil: 0, lane: 0, yawGoal: undefined, pitchGoal: 0, turn: 6, state: 'idle' });
     B.memory.clear(); B.smokeAt = 0; f.wantSmoke = null; f.link = null; f.dash = null; f.air = false;
@@ -142,6 +144,7 @@ export function createBrain(f, game) {
     f.yaw += clamp(angleTo(f.yaw, B.yawGoal), -t, t); f.pitch += clamp(B.pitchGoal - f.pitch, -t, t);
   }
   function step(dt) {
+    if (game.rng) RNG = game.rng;
     if (round !== game.round) { round = game.round; reset(); }
     aimStep(dt); if (f.clock >= B.thinkAt) { B.thinkAt = Math.max(B.thinkAt + .1, f.clock + .05); think(.1); }
   }
@@ -178,8 +181,8 @@ export function createBrain(f, game) {
     let seen = perceive(bd, enemies);
     const thief = game.flag.carrier; if (thief && thief.team !== f.team) sawEnemy(bd, thief, thief.x, thief.y, thief.z, f.clock, 1, false);   // the flag is marked for everyone
     if (seen !== B.target) {
-      if (seen) { const again = B.lost === seen && f.clock - B.lostAt < 1.5; B.react = rnd(...d.react) * (again ? .45 : 1); B.track = again ? d.settle : 0; B.errAt = 0; B.aimHead = Math.random() < d.head; if (!again) B.peek = null; }
-      if (B.target && !seen) { B.lost = B.target; B.lostAt = f.clock; B.suppressUntil = Math.random() < .5 ? f.clock + rnd(.4, 1.1) : 0; }
+      if (seen) { const again = B.lost === seen && f.clock - B.lostAt < 1.5; B.react = rnd(...d.react) * (again ? .45 : 1); B.track = again ? d.settle : 0; B.errAt = 0; B.aimHead = RNG() < d.head; if (!again) B.peek = null; }
+      if (B.target && !seen) { B.lost = B.target; B.lostAt = f.clock; B.suppressUntil = RNG() < .5 ? f.clock + rnd(.4, 1.1) : 0; }
       B.target = seen;
     }
     if (seen) { const F = bd.focus, cur = F && game.fighters[F.id]; if (!cur?.alive || f.clock - F.last > 2) bd.focus = { id: seen.id, at: f.clock, last: f.clock }; else if (F.id === seen.id) F.last = f.clock; else if (seen.shield <= 0 && cur.shield > 0) bd.focus = { id: seen.id, at: f.clock, last: f.clock }; }
@@ -201,7 +204,7 @@ export function createBrain(f, game) {
     if (f.clock >= B.checkAt) {
       if (Math.hypot(vx, vz) > 1.5 && !f.link && Math.hypot(f.x - B.checkX, f.z - B.checkZ) < .6) {
         B.stuck++; B.goal = null; B.path.length = 0; B.spot = null; B.cover = null;
-        const a = Math.atan2(vx, vz) + (Math.random() < .5 ? 1.6 : -1.6) + rnd(-.5, .5); B.sideX = Math.sin(a) * 3.5; B.sideZ = Math.cos(a) * 3.5; B.sideUntil = f.clock + .5;
+        const a = Math.atan2(vx, vz) + (RNG() < .5 ? 1.6 : -1.6) + rnd(-.5, .5); B.sideX = Math.sin(a) * 3.5; B.sideZ = Math.cos(a) * 3.5; B.sideUntil = f.clock + .5;
       }
       B.checkAt = f.clock + 1.5; B.checkX = f.x; B.checkZ = f.z;
     }
@@ -229,7 +232,7 @@ export function createBrain(f, game) {
     if (f.clock >= B.errAt) {
       const across = Math.abs(o.vx * Math.cos(wantYaw) - o.vz * Math.sin(wantYaw));
       const spread = d.err * (.35 + 1.65 * Math.exp(-B.track / d.settle)) + across * d.err * .09;
-      B.errAt = f.clock + rnd(.22, .45); B.tx = (Math.random() - Math.random()) * spread * 2; B.ty = (Math.random() - Math.random()) * spread;
+      B.errAt = f.clock + rnd(.22, .45); B.tx = (RNG() - RNG()) * spread * 2; B.ty = (RNG() - RNG()) * spread;
     }
     B.ex += (B.tx - B.ex) * .45; B.ey += (B.ty - B.ey) * .45;
     B.yawGoal = wantYaw + B.ex; B.pitchGoal = wantPitch + B.ey; B.turn = d.turn;
@@ -253,16 +256,16 @@ export function createBrain(f, game) {
     // Dodge when hit: a burst of thrust or a slide across.
     if (d.skill > 0 && f.clock - f.lastHurt < .25 && f.clock > B.dashAt) {
       B.dashAt = f.clock + 3.4 - d.skill * .4;
-      if (Math.random() < .2 + d.skill * .2) {
-        const side = Math.random() < .5 ? -1 : 1, px = (o.z - f.z) / (dist || 1) * side, pz = -(o.x - f.x) / (dist || 1) * side;
+      if (RNG() < .2 + d.skill * .2) {
+        const side = RNG() < .5 ? -1 : 1, px = (o.z - f.z) / (dist || 1) * side, pz = -(o.x - f.x) / (dist || 1) * side;
         const k = game.nav.clear(f.x, f.z, f.x + px * 3, f.z + pz * 3, f.y) ? 1 : -1;
-        if (Math.random() < .65) f.wantDash = [px * k, pz * k]; else f.wantSlide = true;
+        if (RNG() < .65) f.wantDash = [px * k, pz * k]; else f.wantSlide = true;
       }
     }
     // Close and weak, or looking elsewhere: shoulder charge.
     const facing = Math.abs(angleTo(o.yaw, Math.atan2(f.x - o.x, f.z - o.z)));
     if (!shotgun && dist > 2 && dist < 3.8 && Math.abs(dy) < .5 && f.clock > B.chargeAt && B.react <= 0 && (theirHp <= 95 || facing > 1.6)) {
-      B.chargeAt = f.clock + 5; if (Math.random() < .25 + d.skill * .2 && game.nav.clear(f.x, f.z, o.x, o.z, f.y)) f.wantCharge = [(o.x - f.x) / dist, (o.z - f.z) / dist];
+      B.chargeAt = f.clock + 5; if (RNG() < .25 + d.skill * .2 && game.nav.clear(f.x, f.z, o.x, o.z, f.y)) f.wantCharge = [(o.x - f.x) / dist, (o.z - f.z) / dist];
     }
 
     let vx = 0, vz = 0;
@@ -283,7 +286,7 @@ export function createBrain(f, game) {
           B.peek = B.cover ? 'in' : 'out'; B.peekUntil = f.clock + (B.cover ? rnd(1.2, 2.6) * (game.liveFor() > 34 ? .6 : 1) : rnd(.6, 1.2)); B.baiting = false;
         } else {
           if (B.peek !== 'in') B.peekFrom = [f.x, f.z, f.y];
-          B.baiting = B.peek === 'in' && d.skill > 1 && Math.random() < .22;
+          B.baiting = B.peek === 'in' && d.skill > 1 && RNG() < .22;
           B.peek = 'out'; B.peekUntil = f.clock + (B.baiting ? .3 : rnd(.7, 1.4));
         }
       }
@@ -295,7 +298,7 @@ export function createBrain(f, game) {
       return [vx, vz];
     }
     B.state = press ? 'press' : B.peek ? 'peek-out' : 'strafe';
-    if (f.clock > B.strafeUntil) { B.strafeDir = -B.strafeDir; B.strafeUntil = f.clock + rnd(.4, 1.2); if (Math.random() < .06 * d.strafe) f.wantJump = true; }
+    if (f.clock > B.strafeUntil) { B.strafeDir = -B.strafeDir; B.strafeUntil = f.clock + rnd(.4, 1.2); if (RNG() < .06 * d.strafe) f.wantJump = true; }
     const fx = (o.x - f.x) / (dist || 1), fz = (o.z - f.z) / (dist || 1);
     const pref = shotgun ? Math.max(W.botRange, 13) : W.botRange, push = dist > pref + 3 || press && dist > pref * .7 ? 1 : dist < pref - (shotgun ? 1 : 3) ? -1 : 0;
     const s = d.strafe * (B.baiting ? 1.2 : 1);
@@ -311,14 +314,14 @@ export function createBrain(f, game) {
   // The one smoke of a life: dropped between itself and whoever is shooting, to get away or to carry the flag through.
   function coverWithSmoke(o, chance) {
     if (!(f.smokes > 0) || f.busy || f.clock < (B.smokeAt || 0)) return;
-    B.smokeAt = f.clock + 3; if (Math.random() > chance) return;
+    B.smokeAt = f.clock + 3; if (RNG() > chance) return;
     const k = Math.min(.45, 7 / Math.max(1, flat(o, f))); f.wantSmoke = [f.x + (o.x - f.x) * k, f.y, f.z + (o.z - f.z) * k];
   }
   // A frag over the cover they went behind, never near a mate or itself.
   function tossFrag(d, lost, alive) {
     const dist = flat(lost, f);
     if (f.frags > 0 && game.liveFor() > 30 && f.clock > B.nadeAt && f.clock - B.lostAt > .5 && dist > 6 && dist < 17 && !alive.some(m => flat(m, lost) < 6) && game.los(f.x, eyeY() + 1.6, f.z, lost.x, lost.y + 2.2, lost.z)) {
-      B.nadeAt = f.clock + rnd(5, 9); if (Math.random() < .35 + d.skill * .2) f.wantFrag = [lost.x, lost.y, lost.z];
+      B.nadeAt = f.clock + rnd(5, 9); if (RNG() < .35 + d.skill * .2) f.wantFrag = [lost.x, lost.y, lost.z];
     }
   }
   // Ducked out of sight mid fight: stay down for the moment chosen, then step back out to where it was peeking from.
@@ -343,7 +346,7 @@ export function createBrain(f, game) {
 
   function travel(dt, d, bd, enemies, alive, behind, ahead) {
     B.peek = null; B.baiting = false; B.track = 0;
-    const flag = game.flag, carrier = flag.carrier, own = TEAM[f.team].side, live = game.liveFor();
+    const flag = game.flag, carrier = flag.carrier, own = game.side[f.team], live = game.liveFor();
     const slot = pickSlot(14); if (slot !== f.slot) f.wantSlot = slot;
     const w = f.weapons[f.slot]; if (w.mag < WEAPONS[w.kind].mag * .6 && w.reserve) f.wantReload = true;
     const hunt = contact(bd, 9);
@@ -359,7 +362,7 @@ export function createBrain(f, game) {
         B.state = 'suppress'; return [0, 0];
       }
     }
-    const pad = TEAM[1 - f.team].side * PAD_X;
+    const pad = game.side[1 - f.team] * PAD_X;
     let gx = null, gz = 0, gy = 0, fresh = 2.5;
     if (f.flag) { for (const m of B.memory.values()) if (f.clock - m.at < 1.5 && flat(m, f) > 6) { coverWithSmoke(m, .3); break; }
       B.state = 'carry'; gx = pad; gz = 0; speed = 4.6; fresh = 4; }
@@ -371,7 +374,7 @@ export function createBrain(f, game) {
     } else if (carrier) {
       // Cut off the route, not the back: the first point of it this bot can reach before the carrier does.
       B.state = 'intercept';
-      if (!bd.route || f.clock - bd.routeAt > 1) { bd.route = [[carrier.x, carrier.z, carrier.y], [(carrier.x + TEAM[1 - carrier.team].side * PAD_X) / 2, carrier.z * .5, 0], [TEAM[1 - carrier.team].side * PAD_X, 0, 0]]; const r = search2(carrier, TEAM[1 - carrier.team].side * PAD_X, 0); if (r?.length) bd.route = r; bd.routeAt = f.clock; }
+      if (!bd.route || f.clock - bd.routeAt > 1) { bd.route = [[carrier.x, carrier.z, carrier.y], [(carrier.x + game.side[1 - carrier.team] * PAD_X) / 2, carrier.z * .5, 0], [game.side[1 - carrier.team] * PAD_X, 0, 0]]; const r = search2(carrier, game.side[1 - carrier.team] * PAD_X, 0); if (r?.length) bd.route = r; bd.routeAt = f.clock; }
       let px = carrier.x, pz = carrier.z, along = 0, pick = bd.route[bd.route.length - 1];
       for (const p of bd.route) {
         const len = Math.hypot(p[0] - px, p[1] - pz), n = Math.max(1, Math.ceil(len / 3));
@@ -433,18 +436,18 @@ export function createBrain(f, game) {
   }
   // Somewhere to wait: the anchor on its own side (or a high place), the lanes forward as the round goes on.
   function chooseSpot(d, bd, live, ahead) {
-    const own = TEAM[f.team].side, side = B.role === 'left' ? -1 : B.role === 'right' ? 1 : 0;
+    const own = game.side[f.team], side = B.role === 'left' ? -1 : B.role === 'right' ? 1 : 0;
     const laneZ = bd.plan === 'left' && side ? (side < 0 ? -.7 : -.35) * BOUNDS.maxZ : bd.plan === 'right' && side ? (side > 0 ? .7 : .35) * BOUNDS.maxZ : side * .65 * BOUNDS.maxZ;
     const stage = ahead ? 0 : live < d.hold || bd.plan === 'hold' && live < 32 ? 0 : live < 38 ? 1 : 2;
     if (B.role === 'anchor') {
       const high = game.nav.perches.filter(p => p[0] * own > 1 && p[0] * own < 18);
-      if (high.length && Math.random() < .5) return high[(Math.random() * high.length) | 0];
+      if (high.length && RNG() < .5) return high[(RNG() * high.length) | 0];
     }
     const depth = B.role === 'anchor' ? [16, 13, game.flag.live ? 15 : 8] : [15, 9, -3];   // with the flag out, the anchor guards the pad it would be run to
     const wx = own * depth[stage] + rnd(-2, 2), wz = (B.role === 'anchor' || B.role === 'roamer' ? rnd(-6, 6) : laneZ) + rnd(-1.5, 1.5);
     // The covered spot nearest to where this role wants to be.
     let best = null, bs = 1e9;
-    for (const s of game.holds[f.team]) { const sx = stage > 1 && B.role !== 'anchor' ? -s[0] : s[0]; if (!game.nav.free(sx, s[1])) continue; const v = Math.hypot(sx - wx, s[1] - wz) + Math.random() * 3; if (v < bs) { bs = v; best = [sx, s[1], 0]; } }
+    for (const s of game.holds[f.team]) { const sx = stage > 1 && B.role !== 'anchor' ? -s[0] : s[0]; if (!game.nav.free(sx, s[1])) continue; const v = Math.hypot(sx - wx, s[1] - wz) + RNG() * 3; if (v < bs) { bs = v; best = [sx, s[1], 0]; } }
     return best && bs < 9 ? best : [wx, wz, 0];
   }
 
@@ -457,6 +460,7 @@ const LINK_BUSY = { climb: true, vault: true, jump: true, drop: false };   // ha
 
 // Carries out what the brain asked for. world: { pushOut, damage, rules, snd }.
 export function moveBot(f, dt, game, world) {
+  if (game.rng) RNG = game.rng;
   const B = f.brain.B, nav = game.nav;
   f.busy = false; f.air = false;
   if (f.wantSlot !== undefined && f.wantSlot !== f.slot) { f.slot = f.wantSlot; f.weapons[f.slot].burstLeft = 0; } f.wantSlot = undefined;
