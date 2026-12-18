@@ -212,7 +212,7 @@ test('uneven inputs and late server ticks (a busy machine): the server runs each
   cs.newMatch({ size: 4, humans: [idx], seed: 1 }); const me = cs.game.fighters[idx]; me.ctl.restoreState(f.ctl.captureState()); me.k = cs.blankKit(); cs.game.phase = 'live'; me.alive = true;
   let rnd = 12345; const rand = () => ((rnd = (rnd * 1103515245 + 12345) >>> 0) / 4294967296);
   const where = new Map(), outbox = []; let seq = a.seq, worst = 0, checked = 0, page = 0, corrections = 0;
-  for (const m of a.take()) void m;
+  let fix = 0; for (const m of a.take().map(parse)) if (m.k === 's' && m.y?.c) fix = m.y.k;   // the page echoes the last correction it took
   let pageAcc = 0, serverAcc = 0, hold = 0;
   for (let frame = 0; frame < 60 * 10; frame++) {
     // One real 60th of a second goes by. The page: now and then a frame stalls, and the next catches up (up to six ticks).
@@ -223,7 +223,7 @@ test('uneven inputs and late server ticks (a busy machine): the server runs each
       const packed = packInput({ ...blankInput(), ...I });
       Object.assign(me.in, blankInput()); applyInput(me.in, packed); cs.predictTick(me);
       where.set(seq, [me.x, me.y, me.z]);
-      outbox.push({ a: 'in', q: seq, i: [packed], v: 0, r: [Math.round(me.x * 100), Math.round(me.y * 100), Math.round(me.z * 100)] }); seq++;
+      outbox.push({ a: 'in', q: seq, i: [packed], v: 0, r: [Math.round(me.x * 100), Math.round(me.y * 100), Math.round(me.z * 100)], k: fix }); seq++;
     }
     // The network: messages held back and then let through in a bunch.
     if (rand() < .7) while (outbox.length) w.bl.message('a', outbox.shift());
@@ -231,10 +231,10 @@ test('uneven inputs and late server ticks (a busy machine): the server runs each
     if (frame === 200 || frame === 420) hold = 24;
     w.advance(1000 / 60); if (hold > 0) hold--; else if (rand() > .15) { w.bl.step(serverAcc); serverAcc = 0; }
     const p = where.get(s.ack); if (p && s.ack >= a.seq + 2) { worst = Math.max(worst, Math.hypot(p[0] - f.x, p[1] - f.y, p[2] - f.z)); checked++; }
-    for (const m of a.take().map(parse)) if (m.k === 's' && m.y?.c) corrections++;
+    for (const m of a.take().map(parse)) if (m.k === 's' && m.y?.c) { corrections++; fix = m.y.k; }
     if (f.launch || !f.alive || room.game.phase !== 'live') break;
   }
-  assert.ok(checked > 200, `compared ${checked} times`);
+  assert.ok(checked > 200 && s.checks > 100, `compared ${checked} times here, ${s.checks} on the server`);
   assert.ok(worst < .01, `the server and the page parted by ${worst.toFixed(3)} m`);
   assert.equal(corrections, 0, 'no corrections were needed');
 });

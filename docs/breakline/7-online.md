@@ -35,8 +35,18 @@ Done when: the tests pass, two browsers finish a round together, solo is unchang
 
 - One input is one step of that person's own, on both sides. The server no longer steps a person once per room tick with whatever input is
   there (the last keys again when none had come, several folded into one when they bunched up): `sim.js` `humanTurn` asks `f.feed` before
-  each step, and `server/breakline.mjs` `feed` hands over the next input the page sent, up to `LIMITS.perTick` a tick, each costing a tick of
-  real-time credit (so nobody outruns the clock). A page that is late is waited for; only after `lateMs` of silence is the body stepped with no
+  each step, and `server/breakline.mjs` `feed` hands over the next input the page sent, up to `LIMITS.perTick` a tick, each costing a 60th of a second of
+  wall time (at most `LIMITS.credit` saved up, so nobody outruns the clock). A page that is late is waited for; only after `lateMs` (1 s) of silence is the body stepped with no
   keys. Inputs that arrive while a person is not stepped (dead, flying from the bay) are dropped and acknowledged. Alone `f.feed` is unset and
   nothing changes. Test: "uneven inputs and late server ticks" in `server/breakline.test.mjs`; load in the browser check:
   `online-check.mjs --throttle=4 --busy=4`.
+- A stalled server catches up on up to a second of room time (`LIMITS.catchUp`) and keeps up to `LIMITS.queue` inputs (five seconds),
+  so a stall no longer drops inputs; right after its own stall it reads the waiting messages before it takes any page as silent. New inputs in order and within real time are not counted against the message rate (a busy page
+  sends them in bunches); the page sends once per frame and keeps ten seconds of unacknowledged inputs to replay.
+- Every correction carries a number (`y.k`) and the page sends back the last one it took (`k` on its inputs). The server compares only
+  positions the page worked out after that correction; before, every input still in flight on the old course set off another correction,
+  one after another for a whole round trip. Each correction says why (`y.w`: miss, drift, quiet, drop, ahead, join, reset), counted in
+  `breaklineNet.why`.
+- A rematch numbers inputs from 0 again on both sides (the server used to keep the old count and pass over the new inputs).
+- Inputs numbered ahead of real time (counted from a person's first input, a second's grace) are never queued or run, so the long queue
+  and the credit (which may cover whatever waits in the queue) cannot be used to outrun the clock.

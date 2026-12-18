@@ -6,8 +6,8 @@
 //   const bl = createBreakline({send(connectionId, payload), who(connectionId)});  // who → {name} or null
 //   bl.message(connectionId, message);  bl.leave(connectionId);
 //
-// Limits: 6 rooms, 8 people in a room, 48 on the server, 2 KB a message, 80 messages a second a person, forty unplayed
-// inputs queued (two thirds of a second), lag compensation at most 200 ms. Every number in every message is checked.
+// Limits: 6 rooms, 8 people in a room, 48 on the server, 2 KB a message, 80 messages a second a person, 300 unplayed
+// inputs queued (five seconds; they are never taken faster than real time), lag compensation at most 200 ms. Every number in every message is checked.
 import fs from 'node:fs';
 import vm from 'node:vm';
 import { createSim, DT, blankInput } from '../breakline/sim.js';
@@ -23,7 +23,7 @@ const base = new URL('../', import.meta.url);
 // past that its body is stepped with no keys (at most `guesses` of those stand in for inputs still to come). Wall time, not the
 // room's ticks: a server held up by a busy machine loses ticks, but never the right to run the inputs that came meanwhile.
 // `catchUp`: how much lost time a room makes up after a stall.
-export const LIMITS = { rooms: 6, perRoom: 8, people: 48, message: 2048, rate: 80, burst: 120, queue: 40, perTick: 4, credit: 30, lateMs: 500, catchUp: 1, guesses: 12, idleMs: 25e3, restMs: 12e3, graceMs: 5e3, sendEvery: 3 };
+export const LIMITS = { rooms: 6, perRoom: 8, people: 48, message: 2048, rate: 80, burst: 120, queue: 300, perTick: 4, credit: 90, lateMs: 1000, catchUp: 1, guesses: 12, idleMs: 25e3, restMs: 12e3, graceMs: 5e3, sendEvery: 3 };
 const CODE = /^[A-Z0-9]{4}$/, SIZE = 4;
 const MOVE_FILES = ['assets/three.min.js', 'movement-state.js', 'expedition-world.js', 'player-motion.js', 'parkour.js', 'player-movement.js', 'expedition-controller.js'];
 
@@ -80,7 +80,7 @@ export function createBreakline({ send, who = () => null, now = () => Date.now()
     const g = room.game;
     send(s.cid, { t: 'bl', k: 'welcome', room: room.id, you: s.idx, map: room.map, size: SIZE, match: room.matches, roster: roster(room), swapped: g.swapped ? 1 : 0,
       pickups: g.pickups.filter(p => p.ready).map(p => [p.id, p.kind, r2(p.x), r2(p.y), r2(p.z), p.ammo ? p.ammo.mag : -1, p.ammo ? p.ammo.reserve : -1]) });
-    s.rows = []; s.needCs = true;
+    s.rows = []; s.needCs = true; s.why = 'join';
     // A new match: the page numbers its inputs from 0 again (net.js welcome), so the count here starts again too (before, the
     // old count stayed and a rematch ignored every input until the new numbers passed the old ones).
     if (s.match !== room.matches) { s.match = room.matches; s.expect = undefined; s.queue.length = 0; s.reps.clear(); s.guess = 0; s.ack = -1; s.in0 = null; }
@@ -113,7 +113,7 @@ export function createBreakline({ send, who = () => null, now = () => Date.now()
     room.sim.seat(seat, { name });
     room.empty = 0;
     welcome(room, s);
-    for (const o of mine) welcome(room, o), o.needCs = true;   // everyone hears about the new name
+    for (const o of mine) welcome(room, o);   // everyone hears about the new name
     run();
   }
   function leave(cid, why = null) {
@@ -139,11 +139,16 @@ export function createBreakline({ send, who = () => null, now = () => Date.now()
     if (s.expect === undefined) s.expect = q0;
     for (let k = 0; k < rows.length; k++) {
       const seq = q0 + k; if (seq < s.expect) continue;
+      if (s.in0 && seq - s.in0.q > (t - s.in0.t) / (1000 * DT) + 60) { s.needCs = true; s.why = 'ahead'; break; }   // ahead of real time: never run
       s.expect = seq + 1; s.queue.push({ seq, a: rows[k] });
-      while (s.queue.length > LIMITS.queue) { s.queue.shift(); s.needCs = true; }   // dropped: the server's run no longer follows the page's, so it says where it is
+      while (s.queue.length > LIMITS.queue) { s.queue.shift(); s.needCs = true; s.why = 'drop'; }   // dropped: the server's run no longer follows the page's, so it says where it is
     }
     // Where the page thinks it stands after its last input (a check on its own prediction, never a position we take).
-    if (Array.isArray(m.r) && m.r.length === 3 && m.r.every(Number.isInteger) && m.r.every(v => Math.abs(v) < 1e5)) { s.reps.set(q0 + rows.length - 1, m.r); if (s.reps.size > 80) s.reps.delete(s.reps.keys().next().value); }
+    // `k`: the last correction the page had taken when it sent this. Only a position worked out after the latest one is held
+    // against the server's: those sent before it were on the old course, and a correction for each would repeat it for a
+    // whole round trip (on a slow link, one every tick).
+    const k = Number.isInteger(m.k) ? m.k : 0;
+    if (k === (s.fix | 0) && Array.isArray(m.r) && m.r.length === 3 && m.r.every(Number.isInteger) && m.r.every(v => Math.abs(v) < 1e5)) { s.reps.set(q0 + rows.length - 1, m.r); if (s.reps.size > 80) s.reps.delete(s.reps.keys().next().value); }
     if (Number.isInteger(m.v) && m.v >= 0) s.vt = m.v;
     s.heard = t; s.inAt = t;
   }
@@ -167,11 +172,11 @@ export function createBreakline({ send, who = () => null, now = () => Date.now()
     if (s.credit < 1) return false;
     const item = s.queue.shift();
     if (item) { applyInput(f.in, item.a); s.ack = item.seq; s.pending = item.seq; s.credit--; return true; }
-    if (k > 0 || now() - s.inAt < LIMITS.lateMs) return false;
+    if (k > 0 || stalled || now() - s.inAt < LIMITS.lateMs) return false;
     // Quiet for half a second: the body carries on with no keys held (it lands and stops) rather than hang where it was.
     const I = f.in; I.held = 0; I.edges = 0; I.fire = I.click = I.melee = I.frag = I.smoke = I.thrust = I.reload = I.interact = false; I.swap = -1;
     if (s.guess < LIMITS.guesses) s.guess++;
-    s.credit--; s.needCs = true; s.pending = -1; return true;
+    s.credit--; s.needCs = true; s.why = 'quiet'; s.pending = -1; return true;
   }
 
   // One tick of a room: each person's steps take their inputs as the simulation runs them (feed), then their prediction is checked.
@@ -179,7 +184,7 @@ export function createBreakline({ send, who = () => null, now = () => Date.now()
     const g = room.game;
     for (const s of humans(room)) {
       const f = g.fighters[s.idx]; s.fed = false; s.pending = -1;
-      const t = now(); s.credit = Math.min(LIMITS.credit, s.credit + (t - s.creditAt) / (1000 * DT) + 1e-6); s.creditAt = t;
+      const t = now(); s.credit = Math.min(Math.max(LIMITS.credit, s.queue.length), s.credit + (t - s.creditAt) / (1000 * DT) + 1e-6);   // what waits in the queue may always be run (it came within real time) s.creditAt = t;
       if (!f || f.bot) continue;
       if (s.feedFor !== f) { s.feedFor = f; s.feeder = k => feed(s, f, k); }
       f.feed = s.feeder;
@@ -195,11 +200,11 @@ export function createBreakline({ send, who = () => null, now = () => Date.now()
         const r = s.reps.get(s.pending); for (const q of s.reps.keys()) if (q <= s.pending) s.reps.delete(q);
         if (r && f.alive && !f.launch && g.phase !== 'over') {
           // Small drift is only fixed every 0.4 s (the state is the big part of a snapshot); a real miss is fixed at once.
-          const e = Math.hypot(f.x - r[0] / 100, f.y - r[1] / 100, f.z - r[2] / 100), t = now();
-          if (e > .25 || (e > .06 && t - (s.csAt || 0) > 400)) s.needCs = true;
+          const e = Math.hypot(f.x - r[0] / 100, f.y - r[1] / 100, f.z - r[2] / 100), t = now(); s.checks = (s.checks | 0) + 1;
+          if (e > .25 || (e > .06 && t - (s.csAt || 0) > 400)) { s.needCs = true; s.why = e > .25 ? 'miss' : 'drift'; }
         }
       }
-      if (f.ctlReset) { s.needCs = true; f.ctlReset = false; }
+      if (f.ctlReset) { s.needCs = true; s.why = 'reset'; f.ctlReset = false; }
     }
     if (g.phase === 'over') { room.over ||= now(); if (now() - room.over > LIMITS.restMs) restart(room); } else room.over = 0;
   }
@@ -219,13 +224,16 @@ export function createBreakline({ send, who = () => null, now = () => Date.now()
     for (const s of humans(room)) {
       const f = g.fighters[s.idx]; if (!f || f.bot || !f.ctl) continue;
       const parts = rows.map((r, i) => s.rows[i] === r ? '0' : (s.rows[i] = r));
-      const you = { a: s.ack, o: ownRow(f) }; if (s.needCs) { you.c = f.ctl.captureState(); s.needCs = false; s.csAt = now(); }
+      const you = { a: s.ack, o: ownRow(f) }; if (s.needCs) { you.c = f.ctl.captureState(); you.w = s.why || ''; you.k = s.fix = ((s.fix | 0) + 1) % 1e6; s.reps.clear(); s.needCs = false; s.why = ''; s.csAt = now(); }
       send(s.cid, `{${head},"f":[${parts.join(',')}],"y":${JSON.stringify(you)}}`);
     }
   }
 
+  // `stalled`: this step comes after the server itself was held up. The messages that came meanwhile are still waiting to be
+  // read (Node runs a late timer before it reads the sockets), so no page counts as silent until they have been.
+  let stalled = false;
   function step(dt) {
-    const t = now();
+    const t = now(); stalled = dt > .1;
     for (const s of [...seats.values()]) if (t - s.heard > LIMITS.idleMs) leave(s.cid, 'You went quiet.');
     for (const room of [...rooms.values()]) {
       if (!humans(room).length) { if (t - (room.empty || (room.empty = t)) > LIMITS.graceMs) rooms.delete(room.id); continue; }

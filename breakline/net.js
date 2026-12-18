@@ -7,9 +7,9 @@
 //   - hits, ammo, pickups and the score are the server's. It judges a shot where the others were on your screen, at most
 //     200 ms back (`v` on every input is the tick you were looking at).
 // Loaded only when ONLINE is pressed; the solo game never needs it.
-import { packInput, applyInput, readRow, decodeEvent, KINDS, PHASES } from './net-wire.js?v=a16c4a1cb8bd';
-import { blankInput } from './sim.js?v=a16c4a1cb8bd';
-import { setBarrier } from './arena.js?v=a16c4a1cb8bd';
+import { packInput, applyInput, readRow, decodeEvent, KINDS, PHASES } from './net-wire.js?v=efb6255be4e5';
+import { blankInput } from './sim.js?v=efb6255be4e5';
+import { setBarrier } from './arena.js?v=efb6255be4e5';
 
 // HISTORY: the inputs kept until the server has acknowledged them (10 s). A page held up by a busy machine can be far ahead of
 // what the server has acknowledged when a snapshot is finally read; an input dropped from here could not be replayed on top
@@ -22,7 +22,7 @@ export function createNet(ctx) {
   const { hooks, sim, game, WEAPONS, P } = ctx;
   const net = { active: false, ping: 0, status: '', building: false, kbps: 0, fixes: 0, maxFix: 0, sumFix: 0, snaps: 0, room: '' };
   let ws = null, onState = () => { }, built = false, matchNo = -1, you = -1, pending = null;
-  let flushing = false, lastRound = -1, localHits = 0, localHitAt = 0, seq = 0, sentTo = -1, history = [], lastSnap = null, lastAt = 0, view = 0, bytes = 0, bytesAt = performance.now(), fireAt = 0, phaseIdx = -1;
+  let flushing = false, fixId = 0, lastRound = -1, localHits = 0, localHitAt = 0, seq = 0, sentTo = -1, history = [], lastSnap = null, lastAt = 0, view = 0, bytes = 0, bytesAt = performance.now(), fireAt = 0, phaseIdx = -1;
   const buffers = [], lastRows = [];
 
   const me = () => game.me;
@@ -125,14 +125,14 @@ export function createNet(ctx) {
       if (!row.alive || row.launching || gm.phase === 'over') { Object.assign(f, { x: row.x, y: row.y, z: row.z, vx: row.vx, vz: row.vz, yaw: row.yaw, pitch: row.pitch, air: row.air, crouch: row.crouch, sprinting: row.sprinting }); if (row.launching && f.ctl) f.ctl.reset({ x: row.x, z: row.z, y: 0, yaw: row.yaw, nextTick: f.ctl.tick }); }
       if (!wasAlive && row.alive) { f.k = sim.blankKit(); history = []; }
     }
-    if (y.c) reconcile(y.c, y.a);
+    if (y.c) { reconcile(y.c, y.a, y.w); fixId = y.k | 0; }
     else if (history.length) while (history.length && history[0].seq <= y.a) history.shift();
     // What happened, as pictures and sound.
     for (const e of m.ev) play(e);
   }
-  function reconcile(state, ack) {
+  function reconcile(state, ack, why = '') {
     const f = me(); if (!f.ctl) return;
-    { const h = history.find(h => h.seq === ack); if (h && h.p) { const e = Math.hypot(h.p[0] - state.position[0], h.p[1] - state.position[1], h.p[2] - state.position[2]); net.fixes++; net.maxFix = Math.max(net.maxFix, e); net.sumFix += e; (net.log ||= []).push([game.phase, +e.toFixed(2), history.length]); if (e > 1.5) (net.big ||= []).push({ e: +e.toFixed(1), ack, n: lastSnap?.n, phase: game.phase, pred: h.p.map(v => +v.toFixed(1)), srv: state.position.map(v => +v.toFixed(1)), now: [f.x, f.y, f.z].map(v => +v.toFixed(1)), hist: history.length }); if (net.log.length > 40) net.log.shift(); } }
+    { const h = history.find(h => h.seq === ack); if (h && h.p) { const e = Math.hypot(h.p[0] - state.position[0], h.p[1] - state.position[1], h.p[2] - state.position[2]); net.fixes++; net.maxFix = Math.max(net.maxFix, e); net.sumFix += e; (net.log ||= []).push([game.phase, +e.toFixed(2), history.length, why]); (net.why ||= {})[why] = (net.why[why] || 0) + 1; if (e > 1.5) (net.big ||= []).push({ e: +e.toFixed(1), ack, n: lastSnap?.n, phase: game.phase, pred: h.p.map(v => +v.toFixed(1)), srv: state.position.map(v => +v.toFixed(1)), now: [f.x, f.y, f.z].map(v => +v.toFixed(1)), hist: history.length }); if (net.log.length > 40) net.log.shift(); } }
     const before = [f.ctl.position.x, f.ctl.position.y, f.ctl.position.z];
     try { f.ctl.restoreState(state); } catch (e) { console.warn('[breakline] reconcile', e); return; }
     while (history.length && history[0].seq <= ack) history.shift();
@@ -194,7 +194,7 @@ export function createNet(ctx) {
     const unsent = history.filter(h => h.seq > sentTo); if (unsent.length < SEND_EVERY) return;
     for (let k = 0; k < unsent.length; k += 6) {
       const i = unsent.slice(k, k + 6), last = i[i.length - 1], p = last.r || [f.x, f.y, f.z];
-      send({ t: 'bl', a: 'in', q: i[0].seq, i: i.map(h => h.a), v: Math.max(0, Math.floor(view)), r: p.map(v => Math.round(v * 100)) });
+      send({ t: 'bl', a: 'in', q: i[0].seq, i: i.map(h => h.a), v: Math.max(0, Math.floor(view)), r: p.map(v => Math.round(v * 100)), k: fixId });
       sentTo = last.seq;
     }
   }
