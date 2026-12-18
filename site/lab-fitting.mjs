@@ -292,8 +292,8 @@ function clothMaterial(fabric, b) {
   // `outward` is 1 when the piece's front faces are its outside, -1 for a piece triangulated the other way (set per drape).
   m.userData.outward = { value: 1 };
   m.onBeforeCompile = s => { s.uniforms.uOutward = m.userData.outward;
-    s.fragmentShader = 'uniform float uOutward;\n' + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\nbool clothInside = gl_FrontFacing != (uOutward > 0.);\nif (clothInside) diffuseColor.rgb *= .42;')
-    .replace('#include <lights_fragment_begin>', '#ifdef USE_SHEEN\nif (clothInside) material.sheenColor *= .3;\n#endif\n#include <lights_fragment_begin>'); };
+    s.fragmentShader = 'uniform float uOutward;\n' + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\nbool clothInside = gl_FrontFacing != (uOutward > 0.);\nif (clothInside) diffuseColor.rgb *= .72;')
+    .replace('#include <lights_fragment_begin>', '#ifdef USE_SHEEN\nif (clothInside) material.sheenColor *= .5;\n#endif\n#include <lights_fragment_begin>'); };
   m.customProgramCacheKey = () => 'btr-cloth-inside';
   return m;
 }

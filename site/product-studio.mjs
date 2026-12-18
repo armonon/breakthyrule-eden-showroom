@@ -1,4 +1,4 @@
-import { createGarmentGraphicsEditor } from '/site/garment-graphics-editor.mjs?v=2';
+import { createGarmentGraphicsEditor } from '/site/garment-graphics-editor.mjs?v=3';
 import { graphicBaseURL, prepareGraphicBase } from '/site/graphic-base.mjs?v=1';
 import { offeringFor, FITS, COLORS, formatCents } from '/labkit/catalog.mjs';
 import { garmentSizes, garmentSizeGuide } from '/labkit/sizing.mjs';
