@@ -85,11 +85,14 @@ async function realBody(c, label, top = false, wide = top) {
  * values). Like Form's rule the side is decided locally, so holes in the character's mesh (skin removed under the
  * fitting trousers) do not matter.
  */
-async function quickSdf(object, cell = .012, pad = .06, reach = 3) {
+async function quickSdf(object, cell = .012, pad = .06, { reach = 3, grid = null, only = () => true } = {}) {
   object.updateMatrixWorld(true);
+  // Gives the page a frame after every ~80 ms of work rather than at fixed steps: each wait costs a frame of the room.
+  let lap = performance.now();
+  const breathe = async () => { if (performance.now() - lap < 80) return; await new Promise(r => setTimeout(r, 0)); lap = performance.now(); };
   const tri = [], nor = [], v = new T.Vector3();
   object.traverse(m => {
-    if (!m.isMesh || !m.geometry?.attributes.position) return;
+    if (!m.isMesh || !m.geometry?.attributes.position || !only(m)) return;
     const P = m.geometry.attributes.position, idx = m.geometry.index?.array, n = P.count, W = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) { v.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld); W[i * 3] = v.x; W[i * 3 + 1] = v.y; W[i * 3 + 2] = v.z; }
     // Smoothed normals: area-weighted face normals summed over every vertex at the same place (UV seams split them).
@@ -109,7 +112,8 @@ async function quickSdf(object, cell = .012, pad = .06, reach = 3) {
   });
   if (!tri.length) return null;
   const bounds = new T.Box3().setFromObject(object).expandByScalar(pad), min = bounds.min.toArray(), size = bounds.getSize(new T.Vector3()).toArray();
-  const dims = size.map(a => Math.max(4, Math.ceil(a / cell) + 1)), [dx, dy, dz] = dims, h = size.map((a, k) => a / (dims[k] - 1));
+  const dims = grid ? grid(size) : size.map(a => Math.max(4, Math.ceil(a / cell) + 1)), [dx, dy, dz] = dims, h = size.map((a, k) => a / (dims[k] - 1));
+  cell = Math.max(...h);
   const total = dx * dy * dz, R = reach * cell, best = new Float32Array(total).fill(R * R), values = new Float32Array(total), near = new Uint8Array(total);
   // Exact distances by triangle (closest point on a triangle: Ericson, Real-Time Collision Detection 5.1.5).
   let bu = 0, bv = 0, bw = 0;
@@ -142,7 +146,7 @@ async function quickSdf(object, cell = .012, pad = .06, reach = 3) {
       const nx = nor[t] * bu + nor[t + 3] * bv + nor[t + 6] * bw, ny = nor[t + 1] * bu + nor[t + 4] * bv + nor[t + 7] * bw, nz = nor[t + 2] * bu + nor[t + 5] * bv + nor[t + 8] * bw, d = Math.sqrt(d2);
       values[i] = ex * nx + ey * ny + ez * nz >= 0 ? d : -d;
     } } }
-    if (t % 36000 === 35991) await new Promise(r => setTimeout(r, 0));
+    if (t % 900 === 891) await breathe();
   }
   // Far cells: distance and side from the nearest exact cell, by a chamfer sweep both ways over the 26 neighbours.
   const D = new Float32Array(total), S = new Float32Array(total);
@@ -160,9 +164,32 @@ async function quickSdf(object, cell = .012, pad = .06, reach = 3) {
       D[i] = d; S[i] = s;
     }
   };
-  sweep(1); await new Promise(r => setTimeout(r, 0)); sweep(-1);
+  sweep(1); await breathe(); sweep(-1);
   for (let i = 0; i < total; i++) if (!near[i]) values[i] = S[i] * Math.max(R, Number.isFinite(D[i]) ? D[i] : R);
   return { min, max: bounds.max.toArray(), dimensions: dims, values };
+}
+/**
+ * Form's fitting body's collision field (what F.builtInAvatarCollider returns: Form's buildAvatarMeshSdf over the
+ * anatomical surface, 64 cells along the longest side, padded 9 cm), on exactly its grid but built by quickSdf (a
+ * quarter of a second of work and a few pauses instead of 33 000 BVH queries and sixteen). Form's own is the fallback.
+ */
+const fitFields = new Map();
+async function fitBodyField(profile, avatar) {
+  const key = JSON.stringify([profile, avatar]);
+  if (!fitFields.has(key)) {
+    const job = (async () => {
+      const body = F.createBuiltInAvatar(profile, avatar).object;
+      try {
+        const field = await quickSdf(body, .03, .09, { grid: size => { const most = Math.max(...size); return size.map(a => Math.max(12, Math.round(a / Math.max(1e-9, most) * 64))); },
+          only: m => !body.userData.formBuiltInAvatar || m.name === 'Anatomical body surface' });
+        return field || await F.builtInAvatarCollider(profile, avatar);
+      } finally { body.traverse(n => { if (n.isMesh) { n.geometry?.dispose(); for (const m of [].concat(n.material)) m?.dispose?.(); } }); }
+    })();
+    fitFields.set(key, job); job.catch(() => fitFields.delete(key));
+    while (fitFields.size > 4) fitFields.delete(fitFields.keys().next().value);
+  }
+  const f = await fitFields.get(key);
+  return { ...f, min: [...f.min], max: [...f.max], dimensions: [...f.dimensions], values: f.values.slice() };
 }
 function cached(key, make) {
   if (!cache.has(key)) { const job = make(); cache.set(key, job); job.catch(() => cache.delete(key)); while (cache.size > 4) { const old = cache.keys().next().value; cache.get(old).then(b => b.kind === 'real' && window.GardenCharacter?.disposeParts?.([b.model.root])).catch(() => {}); cache.delete(old); } }
@@ -695,7 +722,7 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
       // in seconds instead of a full dressing. A new piece, another garment or another body drapes from the start.
       const warm = warmStart(topo, project, body);
       const staged = body.kind === 'real' && !warm, settle = 110, morph = 140, total = staged ? settle + morph + 150 : warm ? 130 : maxFrames;
-      const fitField = staged ? await F.builtInAvatarCollider(project.avatarProfile, project.avatar) : field;
+      const fitField = staged ? await fitBodyField(project.avatarProfile, project.avatar) : field;
       if (run !== st.run) return;
       // Stitch groups from Form's seam constraints (particles sewn together), found once per drape.
       const parent = new Int32Array(count).map((_, i) => i), find = i => { while (parent[i] !== i) i = parent[i] = parent[parent[i]]; return i; };
