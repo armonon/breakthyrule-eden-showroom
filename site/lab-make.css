@@ -72,7 +72,7 @@
 .mk-sent{font-size:15px;line-height:1.5}
 .make-credit{margin-top:22px}
 @media(max-width:980px){.make-panel{width:calc(100% - 28px)}.make-work,.make-bottom{grid-template-columns:1fr}.make-3d{height:56svh}.make-send-row{grid-template-columns:1fr}.make-size{margin-left:0}}
-@media(max-width:560px){.make-model-wrap{flex:1 1 100%}.make-model-wrap select{flex:1;min-width:0}.mk-graphic-row{grid-template-columns:44px minmax(0,1fr) auto}.mk-graphic-row label{grid-column:2/-1}}
+@media(max-width:560px){.make-model-wrap{flex:1 1 100%}.make-model-wrap select{flex:1 1 100%;min-width:0}.make-model-wrap button{flex:1 1 0;text-align:center}.mk-graphic-row{grid-template-columns:44px minmax(0,1fr) auto}.mk-graphic-row label{grid-column:2/-1}}
 
 /* Professional editor: tool groups, seams, measurements, curve handles, fit map. */
 .make-tools .mk-group{display:inline-flex;gap:4px;flex-wrap:wrap}
