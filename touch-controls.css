@@ -128,3 +128,9 @@ body.touch-arena .ar-zone{display:block;max-width:150px;white-space:nowrap;overf
 /* Floating stick (touch-controls.js): the lower-left area catches a thumb that misses the ring. */
 .tc-stick-zone{position:absolute;left:0;bottom:0;width:44%;height:68%;background:transparent;touch-action:none}
 #touch-controls .tc-stick.floating{transition:none}
+/* Parkour context buttons (parkour-touch.js): small pills at the bottom middle, only in the state they belong to. */
+#parkour-touch{position:absolute;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:12;display:flex;gap:8px;pointer-events:none;user-select:none;-webkit-user-select:none}
+#parkour-touch[hidden],#parkour-touch [hidden]{display:none!important}
+#parkour-touch .pt-btn{pointer-events:auto;touch-action:none;min-width:56px;min-height:44px;padding:0 14px;border-radius:22px;border:1px solid #ffffff55;background:#101814c4;color:#f4f0df;font:700 11px/1 'DM Sans',Arial,sans-serif;letter-spacing:.08em;box-shadow:0 3px 12px #0003;-webkit-tap-highlight-color:transparent}
+#parkour-touch .pt-btn.on{background:#f4f0df;color:#172a25;border-color:#f4f0df}
+@media(max-height:500px) and (orientation:landscape){#parkour-touch{bottom:calc(12px + env(safe-area-inset-bottom))}#parkour-touch .pt-btn{min-height:40px;padding:0 12px}}

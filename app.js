@@ -665,7 +665,7 @@ function updateMoveFeel(dt,feel){
  const fx=expeditionPrefs(),off=reduced||fx?.cameraEffects===false||fx?.speedFov===false||thirdK>.5||!!battle?.dead?.()||modalOpen?.();
  speedLines??=window.createSpeedLines?.({host:document.body})||null;
  const fall=air?Math.max(0,-(motion.inspect().velocity||0)):0,v=Math.max(feel.speed,fall*.9);
- assistCue(off);
+ assistCue(reduced||fx?.cameraEffects===false||!!battle?.dead?.()||modalOpen?.());/* the cue's burst shows in third person too */
  speedLines?.update(off?0:Math.max(0,Math.min(1,(v-5.8)/4))*(.65+.35*mom)+(movement.slide?.kind==='slide'||movement.dive?.15:0),dt);
 }
 function updateDust(dt){
@@ -1173,6 +1173,17 @@ const edenMobile=window.createEdenMobile?.({host:stage.parentElement,ready:()=>s
  stop(){keys.clear();walkVelocity.set(0,0,0);movement.crouchHeld=false;drag=null;if(state.ready)requestDraw();},
  look(dx,dy){if(garden.city?.driving?.()){garden.city.driveLookBy(dx*.006);return;}const d=targetAim.clone().sub(targetPosition).normalize(),sens=.0034*(window.edenSettings?.get('sens')??1),yaw=Math.atan2(d.x,-d.z)+dx*sens,pitch=T.MathUtils.clamp(Math.asin(T.MathUtils.clamp(d.y,-1,1))-dy*sens*(window.edenSettings?.get('invertY')?-1:1),-1.35,1.35);freeView();targetAim.copy(targetPosition).add(new T.Vector3(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch)).multiplyScalar(5));requestDraw();}
 });
+// Phones: parkour context buttons (parkour-touch.js) for the fine moves (climb down, kick off, let go, hang from an
+// edge), shown only in the state they belong to and only while one of the touch layers is playing.
+const edgeProbe=new T.Vector3();
+function roofEdge(){const P=pk();if(!P||P.inspect().state||motion.inspect().airborne)return false;const feet=targetPosition.y-1.75;if(feet-groundHeight(edgeProbe.set(targetPosition.x,0,targetPosition.z))<2.5)return false;
+ const a=targetAim.clone().sub(targetPosition);a.y=0;const v=Math.hypot(walkVelocity.x,walkVelocity.z),dirs=[];if(a.lengthSq()>1e-6)dirs.push(a.normalize());if(v>.5)dirs.push(new T.Vector3(walkVelocity.x/v,0,walkVelocity.z/v));
+ for(const d of dirs)for(const r of [.8,1.4])if(P.floorAt(targetPosition.x+d.x*r,targetPosition.z+d.z*r,feet+.3)<feet-1.5)return true;return false;}
+const parkourTouch=window.createParkourTouch?.({host:stage.parentElement,
+ shown:()=>state.ready&&parkourOn()&&!modalOpen()&&(!!touch?.inspect?.().shown||!!edenMobile?.inspect?.().playing),
+ read:()=>({state:pk()?.inspect().state||null,edge:roofEdge()}),
+ key:(k,down)=>{setMovement(k,down,'touch');if(down)freeView();},
+ crouch(held){if(held){parkour?.crouchPressed();freeView();movement.crouchHeld=true;movement.startSlide();}else movement.crouchHeld=false;if(state.ready)requestDraw();}})||null;
 $('night-dialog').addEventListener('close',()=>{if(expedition.active()&&expedition.canMove()&&!modalOpen())renderer.domElement.focus({preventScroll:true});});
 // PLAY gathers every game in one menu (play-menu.js); the old launch buttons stay as the triggers but leave the footer.
 for(const b of [nightLaunch,rangeLaunch,battleLaunch,arenaLaunch])b.classList.add('play-moved');
@@ -1210,7 +1221,7 @@ hoops=window.createHoops?.({T,scene,renderer,camera,requestDraw,mobile:mobileDev
  send:m=>!!multiplayer?.send?.(m),onLive:f=>multiplayer?.onLive?.(f),selfId:()=>multiplayer?.inspect?.()?.selfId||null,online:()=>!!multiplayer?.inspect?.()?.connected,cut:()=>post.cut?.(),surface:surfaceAt})||null;
 
 window.btrPlayerVoice=()=>{try{return (playerBody?.getAppearance()?.sex??1)<.5?'f':'m';}catch{return 'm';}};
-window.breakThyRuleShowroom={feelPose:(settle=false)=>{if(settle){windupPose(1);balancePose(1);}return {windup:+windupK.toFixed(2),balance:+balanceK.toFixed(2),skim:pk()?.skim?.()||null,assistCues,assistOn:jumpAssistOn()};},playerModel:()=>playerBody?.model?.()||null,hoops:()=>hoops,museum:()=>museum,garden:()=>garden,_player:()=>({targetPosition,targetAim,motion,walkVelocity,movement}),prewarm:()=>prewarm?.inspect(),perf:()=>perfHud?.report(),scene:()=>scene,renderer:()=>renderer,combat:()=>combat,battle:()=>battle,fists:()=>fists,fight:key=>fists?.key(key,true),teleport(x,z,yaw=Math.PI){if(!state.ready)return;freeView();motion.reset();walkVelocity.set(0,0,0);targetPosition.set(x,1.75+groundHeight(groundPoint.set(x,0,z)),z);targetAim.copy(targetPosition).add(new T.Vector3(Math.sin(yaw),0,Math.cos(yaw)).multiplyScalar(5));camera.position.copy(targetPosition);aim.copy(targetAim);requestDraw();},go,inspect,showSide,focusResident,
+window.breakThyRuleShowroom={parkourTouch:()=>parkourTouch?.inspect?.()||null,feelPose:(settle=false)=>{if(settle){windupPose(1);balancePose(1);}return {windup:+windupK.toFixed(2),balance:+balanceK.toFixed(2),skim:pk()?.skim?.()||null,assistCues,assistOn:jumpAssistOn()};},playerModel:()=>playerBody?.model?.()||null,hoops:()=>hoops,museum:()=>museum,garden:()=>garden,_player:()=>({targetPosition,targetAim,motion,walkVelocity,movement}),prewarm:()=>prewarm?.inspect(),perf:()=>perfHud?.report(),scene:()=>scene,renderer:()=>renderer,combat:()=>combat,battle:()=>battle,fists:()=>fists,fight:key=>fists?.key(key,true),teleport(x,z,yaw=Math.PI){if(!state.ready)return;freeView();motion.reset();walkVelocity.set(0,0,0);targetPosition.set(x,1.75+groundHeight(groundPoint.set(x,0,z)),z);targetAim.copy(targetPosition).add(new T.Vector3(Math.sin(yaw),0,Math.cos(yaw)).multiplyScalar(5));camera.position.copy(targetPosition);aim.copy(targetAim);requestDraw();},go,inspect,showSide,focusResident,
  // camera placement for captures and checks: stand at (x,z) looking toward (lx,ly,lz)
  place(x,z,lx,lz,ly=1.75){if(expedition?.active())expedition.leave();motion.reset();walkVelocity.set(0,0,0);freeView();targetPosition.set(x,1.75,z);targetAim.set(lx,ly,lz);camera.position.copy(targetPosition);aim.copy(targetAim);camera.lookAt(aim);requestDraw();},
 third:on=>{lastThirdToggle=0;return setThird(!!on);},cine:()=>cine,bodyAnim:()=>({...bodyAnim,playing:['slideLoop','jumpLoop','dash','roll','climbUp','getUp','wave','cheer','pkLeap','pkVault','pkClimb','pkScramble','pkHang','pkShimmyL','pkShimmyR','pkWallRun','pkWallRunR','pkRoll'].filter(id=>playerBody?.animPlaying?.(id))}),bodyClip:(id,o)=>playerBody?.anim?.(id,o),climbs:()=>garden.nightBuilt()?garden.district.climbs:[],horror:()=>horror,worlds:()=>worlds,story:()=>window.edenStory,parkour:()=>pk(),// Run the movement logic n steps of dt with keys held (and Space pressed on the first step), without drawing.

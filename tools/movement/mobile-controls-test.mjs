@@ -120,3 +120,23 @@ for(const file of ['eden-mobile.js','touch-controls.js']){
   f.api.dispose();
  });
 }
+
+test('parkour-touch.js: context buttons appear only in their parkour state and press the keyboard keys', () => {
+ const win=new Target(),document=new Target(),body=new Element('body'),intervals=[],later=[];let now=10000,shown=true,read={state:null,edge:false};
+ document.body=body;document.createElement=t=>{const e=new Element(t);e.dataset={};return e;};
+ const scope=vm.createContext(Object.assign(win,{document,console,performance:{now:()=>now},setInterval:fn=>{intervals.push(fn);return intervals.length;},clearInterval(){},setTimeout:(fn,ms)=>{later.push({fn,ms});return later.length;},clearTimeout(){}}));scope.window=scope;
+ vm.runInContext(fs.readFileSync(new URL('parkour-touch.js',repo),'utf8'),scope,{filename:'parkour-touch.js'});
+ const keys=[],crouches=[];
+ const api=scope.createParkourTouch({host:body,shown:()=>shown,read:()=>read,key:(k,d)=>keys.push([k,d]),crouch:d=>crouches.push(d)});
+ const b=act=>api.element.children.find(c=>c.dataset.act===act),flush=()=>{for(const l of later.splice(0))l.fn();};
+ api.sync();assert.equal(api.inspect().shown,false,'nothing on flat ground');
+ read={state:'wallclimb'};api.sync();assert.deepEqual([...api.inspect().buttons].sort(),['down','kick','letgo']);
+ b('down').fire('pointerdown');assert.deepEqual(keys.splice(0),[['s',true],['shift',true]],'DOWN holds S and Shift');b('down').fire('pointerup');assert.deepEqual(keys.splice(0),[['s',false],['shift',false]]);
+ b('kick').fire('pointerdown');assert.deepEqual(keys.splice(0),[['s',true],[' ',true]],'KICK OFF is Space with S');b('kick').fire('pointerup');flush();assert.deepEqual(keys.splice(0),[[' ',false],['s',false]]);
+ b('letgo').fire('pointerdown');b('letgo').fire('pointerup');assert.deepEqual(crouches,[true],'a quick tap on LET GO keeps C held a moment');assert.ok(later[0].ms>=250);flush();assert.deepEqual(crouches.splice(0),[true,false]);
+ read={state:'bar'};api.sync();assert.deepEqual([...api.inspect().buttons],['letgo'],'a grip only lets go');
+ read={state:null,edge:true};api.sync();assert.deepEqual([...api.inspect().buttons],['hang'],'a roof edge offers HANG');
+ b('hang').fire('pointerdown');read={state:'hang'};api.sync();assert.deepEqual(crouches.splice(0),[true,false],'changing state releases a held button');
+ shown=false;api.sync();assert.equal(api.inspect().shown,false,'hidden when no touch layer plays');
+ api.dispose();
+});
