@@ -159,7 +159,9 @@
   const SZ=new T.Vector3();const place=(mesh,i,b,state,size=1)=>{M.compose(POS.set(b.x,L.height(b.x,b.z)+(b.kind==='hut'?.05:0),b.z),QQ.setFromAxisAngle(UP,b.yaw),SZ.setScalar(size));mesh.setMatrixAt(i,M);mesh.userData.state.setXYZW(i,...state);};
   // a piece of wall runs from post to post, whatever the ground does between them
   const AX=new T.Vector3(),AZ=new T.Vector3(),span=(mesh,i,b,state)=>{const [x0,z0,x1,z1]=b.ends,y0=L.height(x0,z0),y1=L.height(x1,z1),sn=Math.sin(b.yaw),cs=Math.cos(b.yaw),f=(x1-x0)*cs-(z1-z0)*sn>0?1:-1;AX.set(x1-x0,y1-y0,z1-z0).multiplyScalar(f/7.5);AZ.set(sn,0,cs);M.makeBasis(AX,UP,AZ).setPosition((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);mesh.setMatrixAt(i,M);mesh.userData.state.setXYZW(i,...state);};
-  const done=m=>{m.instanceMatrix.needsUpdate=true;m.userData.state.needsUpdate=true;};
+  // Only the slots in use go to the GPU each frame, from buffers marked as changing.
+  const up=(a,n)=>{if(a.usage!==T.DynamicDrawUsage)a.setUsage(T.DynamicDrawUsage);a.clearUpdateRanges();a.addUpdateRange(0,n*a.itemSize);a.needsUpdate=true;};
+  const done=m=>{up(m.instanceMatrix,m.count);up(m.userData.state,m.count);};
   // a neat pile of n pieces; and one piece somewhere
   const heaps={wood:0,stone:0,food:0,book:0,bench:0},HEAD=new T.Vector3();
   function lay(res,x,y,z,yaw,tilt=0){if(heaps[res]>=piles[res].instanceMatrix.count)return;D.position.set(x,y,z);D.rotation.set(0,yaw,tilt);D.scale.setScalar(1);D.updateMatrix();piles[res].setMatrixAt(heaps[res]++,D.matrix);}
@@ -192,7 +194,7 @@
    const raiders=S.raid?S.raid.raiders.filter(r=>!r.gone):[];for(const r of raiders){if(r.held||r.fall||r.pose==='lie')continue;const h=head?.(r.id,HEAD);if(!h)continue;const s=Math.sin(r.yaw),c=Math.cos(r.yaw);put(h.x+c*.42+s*.2,h.y-.05,h.z-s*.42+c*.2,.34*flick);}
    if(distance<60||raiders.length)for(const f of raiders.length?[...S.followers,...raiders]:S.followers){if(!f.load||f.inside||f.held||f.fall)continue;const h=head?.(f.id,HEAD);const k=f.raider?1:sim.folk.size(f),x=h?h.x:f.x,z=h?h.z:f.z,gy=h?h.y-2.05:L.height(f.x,f.z),s=Math.sin(f.yaw),c=Math.cos(f.yaw),res=piles[f.load.k]?f.load.k:'wood';
     if(res==='wood')for(let i=0;i<Math.min(3,Math.ceil(f.load.n/2));i++)lay('wood',x-c*(.24+(i%2)*.2),gy+(1.5+(i>1?.2:0))*k,z+s*(.24+(i%2)*.2),f.yaw+PI/2+.12);else if(res==='stone')lay('stone',x+s*.42,gy+1.02*k,z+c*.42,f.yaw);else lay('food',x-c*.22-s*.1,gy+1.5*k,z+s*.22-c*.1,f.yaw+1);}
-   for(const k in meshes){meshes[k].count=meshes[k].userData.n;if(meshes[k].count)done(meshes[k]);}for(const k in piles){piles[k].count=heaps[k];if(heaps[k])piles[k].instanceMatrix.needsUpdate=true;}
+   for(const k in meshes){meshes[k].count=meshes[k].userData.n;if(meshes[k].count)done(meshes[k]);}for(const k in piles){piles[k].count=heaps[k];if(heaps[k])up(piles[k].instanceMatrix,heaps[k]);}
    hutFrame.count=frames;done(hutFrame);shrineMesh.count=sh;done(shrineMesh);templeMesh.count=te;done(templeMesh);templeFrame.count=tf;done(templeFrame);
    if(S.wish)put(S.wish.x,L.height(S.wish.x,S.wish.z)+.15,S.wish.z,.75*flick);
    for(const f of S.fires){const y=L.height(f.x,f.z),k=Math.min(1,f.left/4);if(f.kind==='tree'){put(f.x,y+1.2,f.z,2.6*k);put(f.x+.7,y+2.6,f.z+.3,2*k);}else{put(f.x-.9,y+1.9,f.z+.5,2.2*k);put(f.x+.9,y+2.1,f.z-.4,2.4*k);put(f.x,y+3.1,f.z,2.2*k);}}
