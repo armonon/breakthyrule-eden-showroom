@@ -177,14 +177,16 @@ export function install(ctx) {
     const c = new T.Vector3(head.x, head.y + .083, head.z + .022);
     if (headTop !== null && headTop > -9) c.y += Math.max(-.07, Math.min(.03, headTop - (head.y + .223)));   // a real head: the cap sits on its own skull
     const RX = .122, RY = .14, RZ = .142;
-    // The stock people wear a full shell and a visor; a real look keeps its own face and hair: a cap, a brow band and a lit
-    // brow strip, so the crest and the colours still read from far away.
+    // The stock people wear a full shell and a visor; a real look keeps its own face and hair: a cap and the team's crest on it, so
+    // the colours and the crest still read from far away.
     const open = araMode, lift = open ? .085 : 0;
     if (!open) { const shell = new T.SphereGeometry(1, 22, 16); shell.scale(RX, RY, RZ); shell.translate(c.x, c.y, c.z); put(plates, 'head', shell, PALE); }
     const cap = new T.SphereGeometry(1.045, 22, 8, 0, Math.PI * 2, 0, Math.PI * (open ? .3 : .34)); cap.scale(RX, RY, RZ); cap.translate(c.x, c.y, c.z); put(plates, 'head', cap, TEAMC);
     if (!open) { const jaw = new T.CylinderGeometry(1.06, .82, .075, 18, 1, true, -1.75, 3.5); jaw.scale(RX, 1, RZ); jaw.translate(c.x, c.y - .075, c.z + .004); put(plates, 'head', jaw, DARK, .82); }
-    const frame = new T.CylinderGeometry(1.028, 1.028, .062, 22, 1, true, -1.25, 2.5); frame.scale(RX, 1, RZ); frame.translate(c.x, c.y + .004 + lift, c.z); put(plates, 'head', frame, DARK);
+    if (!open) {
+      const frame = new T.CylinderGeometry(1.028, 1.028, .062, 22, 1, true, -1.25, 2.5); frame.scale(RX, 1, RZ); frame.translate(c.x, c.y + .004 + lift, c.z); put(plates, 'head', frame, DARK);
     const visor = new T.CylinderGeometry(1.05, 1.05, .026, 22, 1, true, -1.05, 2.1); visor.scale(RX, 1, RZ); visor.translate(c.x, c.y + .006 + lift, c.z); put(lights, 'head', visor, null, 1);
+    }
     if (team === 0) {
       // EMBER: one tall blade running front to back.
       const fin = new T.Shape(); fin.moveTo(-.13, .1); fin.lineTo(-.09, .2); fin.lineTo(.05, .215); fin.lineTo(.115, .12); fin.lineTo(.02, .12);
