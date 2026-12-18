@@ -30,7 +30,8 @@
   for(const [position,width,height,intensity] of [[[-3,2,4],4,6,3],[[4,1,2],3,5,2],[[0,4,-1],4,4,2.5]]){
    const panel=new T.Mesh(new T.PlaneGeometry(width,height),new T.MeshBasicMaterial({color:new T.Color(intensity,intensity,intensity),side:T.DoubleSide,toneMapped:false}));panel.position.set(...position);panel.lookAt(0,0,0);room.add(panel);surfaces.push(panel);
   }
-  const pmrem=new T.PMREMGenerator(renderer);const target=pmrem.fromScene(room,.04,.1,100);pmrem.dispose();for(const mesh of surfaces){mesh.geometry.dispose();mesh.material.dispose();}return target;
+  // Drawn on the CPU (no graphics card) a 256 px reflection map takes seconds; 64 px looks nearly the same on a buckle.
+  const pmrem=new T.PMREMGenerator(renderer);const target=pmrem.fromScene(room,.04,.1,100,{size:window.btrSoftwareGL?.()?64:256});pmrem.dispose();for(const mesh of surfaces){mesh.geometry.dispose();mesh.material.dispose();}return target;
  }
  // Keep the buckle readable; ease through sides and back, then slow for the front.
  function beltSpinFactor(angle){
