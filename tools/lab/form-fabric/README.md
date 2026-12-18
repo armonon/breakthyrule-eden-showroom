@@ -98,6 +98,9 @@ margins trimmed): chest 3 in below the neckline, back 4 in below the back neck, 
   out along the body's normal each frame; open edges (neckline, cuffs, hem: unsewn boundary) keep 10 mm extra.
 - **Fine body field:** `btr-sdf.ts` is Form's `buildAvatarMeshSdf` without its 64-cell cap: 12 mm cells, coarse grid
   first and exact distances only near the surface (Form's own field was ~30 mm per cell, too coarse for a forehead).
+  The Lab now builds the same grid with `quickSdf` in `site/lab-fitting.mjs` instead (about 1 s instead of 7 s per
+  body): each triangle writes exact signed distances into the cells within 3 cells of it, farther cells take distance
+  and side from the nearest exact cell by a chamfer sweep. `buildBodySdf` stays as its fallback.
 - **Fitting outfit:** slim trousers and low sneakers (tall boots' fleece poked through trouser legs); shoes are solid
   for the cloth but never hidden.
 - **Covered surfaces:** skin and its detail overlay sink 2.5 cm under the settled garment (`labHide` 1); the fitting

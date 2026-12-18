@@ -4,7 +4,7 @@
 // start from a block, reshape or draw pattern pieces, place artwork on a piece, see the cloth fall on a body
 // (your Eden character's proportions, a random body, or the garment alone), then send it to the studio for a quote.
 import { openCreator } from './lab-character.mjs?v=11';
-import { loadFabric, createFittingRoom, newRandomModel, fitTemplateLength, bodyVariant, widen, EASE } from './lab-fitting.mjs?v=43';
+import { loadFabric, createFittingRoom, newRandomModel, fitTemplateLength, bodyVariant, widen, EASE } from './lab-fitting.mjs?v=45';
 import { pieceMarks, seamReport, productionCheck, allowanceOf, patternSvg, patternDxf, patternPdf, pleatSeam, pleats as pleatsOn, fabricNeeded } from './lab-pattern-marks.mjs?v=2';
 const $ = id => document.getElementById(id);
 import { ARTWORK_POOL, artworkThumb, PICKER_TAGS } from '/labkit/artwork-pool.mjs';
@@ -42,7 +42,8 @@ function nearestSize(m, kind = project?.kind) {
 }
 const orderSize = () => cutFor === 'body' ? nearestSize(room?.body?.measurements || project?.avatar) : cutFor;
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
-const startDrape = () => room?.drape(project);
+// A drape that waited (for the body) gives way when an edit has already scheduled the next one.
+const startDrape = () => { clearTimeout(drapeTimer); drapeTimer = 0; return room?.drape(project, { stale: () => !!drapeTimer }); };
 
 // ---------------------------------------------------------------- project and history
 function remember() { drafted = true; history.push(F.serializeGarment(project)); if (history.length > 60) history.shift(); future = []; syncHistory(); }

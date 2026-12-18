@@ -65,7 +65,8 @@ async function realBody(c, label, top = false, wide = top) {
   // Two collision fields: bare skin for garments that cover the legs (the default trousers are hidden then), and
   // skin + trousers for tops, so a T-shirt falls over the waistband instead of inside it.
   // One collision surface: skin plus the fitting-room trousers (which stand in for the legs under legwear).
-  const collider = await F.buildBodySdf(fit.withBottoms, .012), legsCollider = collider;
+  // Built by triangle (quickSdf, about a second); Form's BVH-built field only if that finds no surface.
+  const collider = await quickSdf(fit.withBottoms, .012) || await F.buildBodySdf(fit.withBottoms, .012), legsCollider = collider;
   if (!collider) throw new Error('No collision surface');
   // Shoulder-top to crotch on this body, for capping a template's length (fitTemplateLength).
   // The garment first settles on Form's fitting body, whose crotch can sit higher than the character's: use the higher.
@@ -74,6 +75,94 @@ async function realBody(c, label, top = false, wide = top) {
   const torsoDrop = Math.min(shoulderTop(fit.skin), (() => { try { return shoulderTop(F.createBuiltInAvatar(base.profile, measurements).object); } catch { return Infinity; } })()) - crotch;
   return { kind: 'real', key: JSON.stringify(c) + (top ? ':top' : '') + (wide ? ':wide' : ''), top, wide, torsoDrop, model, profile: base.profile, measurements, visual: fit.stage, box: fit.skin.geometry.boundingBox.clone(), collider, legsCollider, skin: fit.skin, surface: fit.surface, pairs: fit.pairs,
     label: `${label} · ${Math.round(fit.height * 100)} cm` };
+}
+/**
+ * The body's collision field on the same grid as Form's buildBodySdf (tools/lab/form-fabric/btr-sdf.ts), in about a
+ * tenth of the time. That one asks a BVH for the closest surface point at every cell near the skin (150 000 queries on
+ * a character, seven seconds); this one goes the other way round: each triangle writes its exact distance into the
+ * cells within `reach` of it, signed like Form's (the side of the closest point's smoothed normal). Cells farther out
+ * take their distance and side from the nearest exact cell, by a chamfer sweep (only cloth near the skin needs exact
+ * values). Like Form's rule the side is decided locally, so holes in the character's mesh (skin removed under the
+ * fitting trousers) do not matter.
+ */
+async function quickSdf(object, cell = .012, pad = .06, reach = 3) {
+  object.updateMatrixWorld(true);
+  const tri = [], nor = [], v = new T.Vector3();
+  object.traverse(m => {
+    if (!m.isMesh || !m.geometry?.attributes.position) return;
+    const P = m.geometry.attributes.position, idx = m.geometry.index?.array, n = P.count, W = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) { v.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld); W[i * 3] = v.x; W[i * 3 + 1] = v.y; W[i * 3 + 2] = v.z; }
+    // Smoothed normals: area-weighted face normals summed over every vertex at the same place (UV seams split them).
+    const ids = new Map(), id = new Int32Array(n);
+    for (let i = 0; i < n; i++) { const k = Math.round(W[i * 3] * 1e4) + ',' + Math.round(W[i * 3 + 1] * 1e4) + ',' + Math.round(W[i * 3 + 2] * 1e4); let j = ids.get(k); if (j === undefined) ids.set(k, j = ids.size); id[i] = j; }
+    const N = new Float32Array(ids.size * 3), count = idx ? idx.length : n, at = t => idx ? idx[t] : t;
+    for (let t = 0; t < count; t += 3) {
+      const a = at(t) * 3, b = at(t + 1) * 3, c = at(t + 2) * 3;
+      const ux = W[b] - W[a], uy = W[b + 1] - W[a + 1], uz = W[b + 2] - W[a + 2], wx = W[c] - W[a], wy = W[c + 1] - W[a + 1], wz = W[c + 2] - W[a + 2];
+      const nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx;
+      for (const q of [a, b, c]) { const j = id[q / 3] * 3; N[j] += nx; N[j + 1] += ny; N[j + 2] += nz; }
+    }
+    for (let t = 0; t < count; t += 3) for (let k = 0; k < 3; k++) {
+      const q = at(t + k), j = id[q] * 3, l = Math.hypot(N[j], N[j + 1], N[j + 2]) || 1;
+      tri.push(W[q * 3], W[q * 3 + 1], W[q * 3 + 2]); nor.push(N[j] / l, N[j + 1] / l, N[j + 2] / l);
+    }
+  });
+  if (!tri.length) return null;
+  const bounds = new T.Box3().setFromObject(object).expandByScalar(pad), min = bounds.min.toArray(), size = bounds.getSize(new T.Vector3()).toArray();
+  const dims = size.map(a => Math.max(4, Math.ceil(a / cell) + 1)), [dx, dy, dz] = dims, h = size.map((a, k) => a / (dims[k] - 1));
+  const total = dx * dy * dz, R = reach * cell, best = new Float32Array(total).fill(R * R), values = new Float32Array(total), near = new Uint8Array(total);
+  // Exact distances by triangle (closest point on a triangle: Ericson, Real-Time Collision Detection 5.1.5).
+  let bu = 0, bv = 0, bw = 0;
+  const closest = (px, py, pz, ax, ay, az, bx, by, bz, cx, cy, cz) => {
+    const abx = bx - ax, aby = by - ay, abz = bz - az, acx = cx - ax, acy = cy - ay, acz = cz - az, apx = px - ax, apy = py - ay, apz = pz - az;
+    const d1 = abx * apx + aby * apy + abz * apz, d2 = acx * apx + acy * apy + acz * apz;
+    if (d1 <= 0 && d2 <= 0) { bu = 1; bv = 0; bw = 0; return; }
+    const bpx = px - bx, bpy = py - by, bpz = pz - bz, d3 = abx * bpx + aby * bpy + abz * bpz, d4 = acx * bpx + acy * bpy + acz * bpz;
+    if (d3 >= 0 && d4 <= d3) { bu = 0; bv = 1; bw = 0; return; }
+    const vc = d1 * d4 - d3 * d2;
+    if (vc <= 0 && d1 >= 0 && d3 <= 0) { const t = d1 / (d1 - d3); bu = 1 - t; bv = t; bw = 0; return; }
+    const cpx = px - cx, cpy = py - cy, cpz = pz - cz, d5 = abx * cpx + aby * cpy + abz * cpz, d6 = acx * cpx + acy * cpy + acz * cpz;
+    if (d6 >= 0 && d5 <= d6) { bu = 0; bv = 0; bw = 1; return; }
+    const vb = d5 * d2 - d1 * d6;
+    if (vb <= 0 && d2 >= 0 && d6 <= 0) { const t = d2 / (d2 - d6); bu = 1 - t; bv = 0; bw = t; return; }
+    const va = d3 * d6 - d5 * d4;
+    if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) { const t = (d4 - d3) / ((d4 - d3) + (d5 - d6)); bu = 0; bv = 1 - t; bw = t; return; }
+    const den = 1 / (va + vb + vc); bv = vb * den; bw = vc * den; bu = 1 - bv - bw;
+  };
+  const lo = (x, k) => Math.max(0, Math.ceil((x - R - min[k]) / h[k])), hi = (x, k) => Math.min(dims[k] - 1, Math.floor((x + R - min[k]) / h[k]));
+  for (let t = 0; t < tri.length; t += 9) {
+    const ax = tri[t], ay = tri[t + 1], az = tri[t + 2], bx = tri[t + 3], by = tri[t + 4], bz = tri[t + 5], cx = tri[t + 6], cy = tri[t + 7], cz = tri[t + 8];
+    const x0 = lo(Math.min(ax, bx, cx), 0), x1 = hi(Math.max(ax, bx, cx), 0), y0 = lo(Math.min(ay, by, cy), 1), y1 = hi(Math.max(ay, by, cy), 1), z0 = lo(Math.min(az, bz, cz), 2), z1 = hi(Math.max(az, bz, cz), 2);
+    for (let z = z0; z <= z1; z++) { const pz = min[2] + z * h[2]; for (let y = y0; y <= y1; y++) { const py = min[1] + y * h[1]; let i = x0 + dx * (y + dy * z); for (let x = x0; x <= x1; x++, i++) {
+      const px = min[0] + x * h[0];
+      closest(px, py, pz, ax, ay, az, bx, by, bz, cx, cy, cz);
+      const qx = ax * bu + bx * bv + cx * bw, qy = ay * bu + by * bv + cy * bw, qz = az * bu + bz * bv + cz * bw, ex = px - qx, ey = py - qy, ez = pz - qz, d2 = ex * ex + ey * ey + ez * ez;
+      if (d2 >= best[i]) continue;
+      best[i] = d2; near[i] = 1;
+      const nx = nor[t] * bu + nor[t + 3] * bv + nor[t + 6] * bw, ny = nor[t + 1] * bu + nor[t + 4] * bv + nor[t + 7] * bw, nz = nor[t + 2] * bu + nor[t + 5] * bv + nor[t + 8] * bw, d = Math.sqrt(d2);
+      values[i] = ex * nx + ey * ny + ez * nz >= 0 ? d : -d;
+    } } }
+    if (t % 36000 === 35991) await new Promise(r => setTimeout(r, 0));
+  }
+  // Far cells: distance and side from the nearest exact cell, by a chamfer sweep both ways over the 26 neighbours.
+  const D = new Float32Array(total), S = new Float32Array(total);
+  for (let i = 0; i < total; i++) { D[i] = near[i] ? Math.abs(values[i]) : Infinity; S[i] = values[i] < 0 ? -1 : 1; }
+  const half = []; for (let z = -1; z <= 0; z++) for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) { if (z === 0 && (y > 0 || (y === 0 && x >= 0))) continue; half.push([x, y, z, Math.hypot(x * h[0], y * h[1], z * h[2])]); }
+  const sweep = dir => {
+    for (let n = 0; n < total; n++) {
+      const i = dir > 0 ? n : total - 1 - n; if (near[i]) continue;
+      const x = i % dx, y = Math.floor(i / dx) % dy, z = Math.floor(i / (dx * dy)); let d = D[i], s = S[i];
+      for (const [ox, oy, oz, w] of half) {
+        const X = x + ox * dir, Y = y + oy * dir, Z = z + oz * dir;
+        if (X < 0 || Y < 0 || Z < 0 || X >= dx || Y >= dy || Z >= dz) continue;
+        const j = X + dx * (Y + dy * Z), e = D[j] + w; if (e < d) { d = e; s = S[j]; }
+      }
+      D[i] = d; S[i] = s;
+    }
+  };
+  sweep(1); await new Promise(r => setTimeout(r, 0)); sweep(-1);
+  for (let i = 0; i < total; i++) if (!near[i]) values[i] = S[i] * Math.max(R, Number.isFinite(D[i]) ? D[i] : R);
+  return { min, max: bounds.max.toArray(), dimensions: dims, values };
 }
 function cached(key, make) {
   if (!cache.has(key)) { const job = make(); cache.set(key, job); job.catch(() => cache.delete(key)); while (cache.size > 4) { const old = cache.keys().next().value; cache.get(old).then(b => b.kind === 'real' && window.GardenCharacter?.disposeParts?.([b.model.root])).catch(() => {}); cache.delete(old); } }
@@ -524,7 +613,9 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
     }
     return out;
   }
-  async function drape(project, { maxFrames = 240 } = {}) {
+  // `stale()` true means a newer drape is on its way: this one stops at its next wait instead of cutting and sewing a
+  // pattern about to be replaced (Make's first drape waits for the body, and the pattern is then cut to it).
+  async function drape(project, { maxFrames = 240, stale = () => false } = {}) {
     project = clothOnly(project);
     room.project = project;
     const run = ++st.run;
@@ -540,7 +631,7 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
     // Legwear is fitted on the character wearing the creator's starter top; tops on the bare torso they drape over.
     const { top: wantsTop, wide: wantsWide } = bodyVariant(project.kind);
     if (body.kind === 'real' && (!!body.top !== wantsTop || !!body.wide !== wantsWide)) body = await prepareBody({ top: wantsTop, wide: wantsWide });
-    if (run !== st.run) return;
+    if (run !== st.run || stale()) return;
     if (st.prev && st.prevBody !== body) dropPrev();
     if (body.pairs && !st.prev) unmask(body);
     st.prevBody = body;
@@ -562,6 +653,7 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
     }
     onStatus('Cutting and sewing the pattern…');
     await new Promise(r => setTimeout(r, 0));
+    if (run !== st.run || stale()) return;
     try {
       // Bodies get a finer cloth (20 mm instead of 30 mm), so it follows the curve of the shoulders and an armhole is
       // sewn at enough points that the sleeve cap can't bow away from the body between them.
