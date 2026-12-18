@@ -72,6 +72,15 @@ const HELPERS = `window.T = {
   ok('rebound keys work and the old key stops', r.moved && !r.old, JSON.stringify(r));
   ok('toggle aim', r.t === true && r.t2 === false);
   ok('a key chosen in the panel is saved', r.saved === 'h', String(r.saved));
+  // Aiming sets the zoom; letting go (hold) or pressing again (toggle) restores it; sprint ends it; the crosshair hides.
+  r = await run(`T.begin({ size: 1 }); const P = T.ctx.P, S = T.ctx.settings, F = T.ctx.feel, G = T.G; T.quiet(); G.me.slot = 0; const W = T.ctx.WEAPONS?.warden || { zoom: 1.5 };
+    const zoomOf = () => T.ctx.camera.projectionMatrix.elements[5]; const wait = async () => { let last = -1, still = 0; for (let i = 0; i < 600 && still < 6; i++) { await T.frames(1); const z = zoomOf(); still = Math.abs(z - last) < 1e-4 ? still + 1 : 0; last = z; } };
+    await wait(); const base = zoomOf(); S.aimToggle = false; F.aim(true); await wait(); const held = zoomOf(), cross = T.ctx.hud.ret.className; F.aim(false); await wait(); const freed = zoomOf();
+    S.aimToggle = true; F.aim(true); F.aim(false); await wait(); const t1 = zoomOf(); F.aim(true); F.aim(false); await wait(); const t2 = zoomOf();
+    F.aim(true); await wait(); P.keys.add('shift'); await T.frames(3); const sprintAimed = P.aim; P.keys.delete('shift'); S.aimToggle = false; P.aim = false; return { base, held, freed, t1, t2, cross, sprintAimed };`);
+  ok('aiming zooms in and letting go (hold) restores it', r.held / r.base > 1.3 && Math.abs(r.freed / r.base - 1) < .02, JSON.stringify(r));
+  ok('toggle aim: press zooms, press again restores', r.t1 / r.base > 1.3 && Math.abs(r.t2 / r.base - 1) < .02, JSON.stringify(r));
+  ok('sprint ends aiming and the crosshair hides while aimed', !r.sprintAimed && /hide/.test(r.cross), JSON.stringify(r));
 
   // Death replay: the real kill, from the killer's eyes, with the live round going on.
   r = await run(`T.begin({ size: 2 }); const G = T.G, C = T.ctx; T.quiet(); T.run(1.5); const k = G.fighters[2], me = G.me;
