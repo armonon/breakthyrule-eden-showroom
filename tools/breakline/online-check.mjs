@@ -32,6 +32,8 @@ try {
   for (let i = 0; i < 2; i++) {
     const page = await openPage({ width: 480, height: 300 });
     await page.send('Page.addScriptToEvaluateOnNewDocument', { source: lag });
+    // Each person is a different visitor look, so what the other browser draws can be told apart.
+    await page.send('Page.addScriptToEvaluateOnNewDocument', { source: `try { localStorage.setItem('btr-breakline-look-v1', JSON.stringify({ preset: 'v${i + 1}' })); } catch {}` });
     await page.goto(url); let up = false;
     for (let k = 0; k < 120 && !up; k++) { await sleep(500); up = await page.evaluate('!!(window.breakline && window.breakline.start && document.getElementById("online"))').catch(() => false); }
     ok(`page ${i + 1} loads`, up); if (!up) throw Error('never loaded');
@@ -40,7 +42,7 @@ try {
   }
   const cpu0 = cpu(), t0 = Date.now();
   for (const [i, p] of pages.entries()) { await p.evaluate(`document.getElementById('online').click()`); await sleep(1500); }
-  const joined = async p => p.evaluate(`(async () => { for (let i = 0; i < 400; i++) { const n = window.breaklineNet; if (n?.active && n.snaps > 3) return { room: n.room, you: breakline.me.id, team: breakline.me.team }; await new Promise(r => setTimeout(r, 200)); } return null; })()`);
+  const joined = async p => p.evaluate(`(async () => { for (let i = 0; i < 100; i++) { const n = window.breaklineNet; if (n?.active && n.snaps > 3) return { room: n.room, you: breakline.me.id, team: breakline.me.team }; await new Promise(r => setTimeout(r, 200)); } return null; })()`);
   const j = await Promise.all(pages.map(joined));
   ok('both browsers are in a room', j[0] && j[1], JSON.stringify(j)); ok('quick join put them in one room', j[0]?.room && j[0].room === j[1]?.room);
   ok('they are in different seats', j[0] && j[1] && j[0].you !== j[1].you);
@@ -57,7 +59,7 @@ try {
   const driving = pages.map((p, k) => drive(p, k)); await sleep(secs * 500); for (const [i, p] of pages.entries()) await p.shot(path.join(out, `browser${i + 1}.jpg`));
   await Promise.all(driving);
   const stats = await Promise.all(pages.map(p => p.evaluate(`(() => { const n = window.breaklineNet, g = breakline; return { ping: n.ping, kbps: n.kbps, snaps: n.snaps, fixes: n.fixes, maxFix: +n.maxFix.toFixed(2), avgFix: +(n.sumFix / Math.max(1, n.fixes)).toFixed(3), phase: g.phase, round: g.round, score: [...g.score], alive: g.fighters.filter(f => f.alive).length, humans: g.fighters.filter(f => !f.bot).length,
-    peers: g.fighters.filter(f => !f.bot && f !== g.me).map(f => [+f.x.toFixed(1), +f.z.toFixed(1)]), me: [+g.me.x.toFixed(1), +g.me.z.toFixed(1)], log: (n.log || []).slice(-12), big: n.big || [], trail: (window.trail || []).filter(t => t[2] > 1.5).slice(0, 12), ammo: g.me.weapons.map(w => [w.kind, w.mag, w.reserve]), inside: window.inside, samples: window.samples, wins: g.score[0] + g.score[1] }; })()`)));
+    peers: g.fighters.filter(f => !f.bot && f !== g.me).map(f => [+f.x.toFixed(1), +f.z.toFixed(1)]), me: [+g.me.x.toFixed(1), +g.me.z.toFixed(1)], log: (n.log || []).slice(-12), big: n.big || [], trail: (window.trail || []).filter(t => t[2] > 1.5).slice(0, 12), ammo: g.me.weapons.map(w => [w.kind, w.mag, w.reserve]), looks: { mine: window.breaklineBodies?.looks.of(g.me)?.key, seen: g.fighters.filter(f => !f.bot && f !== g.me).map(f => f.fig?.look) }, inside: window.inside, samples: window.samples, wins: g.score[0] + g.score[1] }; })()`)));
   const cpu1 = cpu(), wall = (Date.now() - t0) / 1000;
   console.log(JSON.stringify(stats.map(s => ({ ...s, log: undefined }))));
   if (stats.some(s => s.big.length || s.trail.length)) console.log('BIG', JSON.stringify(stats.map(s => ({ big: s.big, trail: s.trail }))));
@@ -68,6 +70,7 @@ try {
   ok('corrections: average under 0.3 m', stats.every(s => s.avgFix < .3), stats.map(s => s.avgFix).join(' / '));
   ok('ammo is sane (within the magazine, never negative)', stats.every(s => s.ammo.every(([k, m, r]) => m >= 0 && r >= 0 && m <= 40 && r <= 180)), JSON.stringify(stats.map(s => s.ammo)));
   ok('each browser sees both people', stats.every(s => s.humans === 2));
+  ok('each browser draws the look the other one chose', stats[0].looks.mine === 'pre:v1' && stats[1].looks.mine === 'pre:v2' && stats[0].looks.seen[0] === stats[1].looks.mine && stats[1].looks.seen[0] === stats[0].looks.mine, JSON.stringify(stats.map(s => s.looks)));
   ok('each sees the other where the other is (within 3 m)', Math.hypot(stats[0].peers[0][0] - stats[1].me[0], stats[0].peers[0][1] - stats[1].me[1]) < 3 && Math.hypot(stats[1].peers[0][0] - stats[0].me[0], stats[1].peers[0][1] - stats[0].me[1]) < 3, `${JSON.stringify(stats.map(s => [s.me, s.peers[0]]))}`);
   ok('snapshots arrive about 20 a second', stats.every(s => s.snaps > secs * 12));
   ok('under 25 kB/s to each player', stats.every(s => s.kbps < 25), stats.map(s => s.kbps).join(' / '));

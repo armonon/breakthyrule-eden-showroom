@@ -7,6 +7,10 @@
 // A look is only an appearance (the creator's numbers, words and colours): never a name, an account, an email or an outfit.
 // Different looks change how someone is drawn, never where they can be hit (bodies.js scales every look to one height).
 import { RESIDENTS } from './residents.js?v=65ed5e18eebe';
+import { bake, decode, toEntry } from './bake.js?v=65ed5e18eebe';
+
+// Four more looks for visitors who have no saved Eden character (made by the same seeded builder as the residents').
+export const PRESETS = [{ id: 'v1', seed: 1013, sex: 'f', age: 24 }, { id: 'v2', seed: 2027, sex: 'm', age: 31 }, { id: 'v3', seed: 3041, sex: 'f', age: 38 }, { id: 'v4', seed: 4057, sex: 'm', age: 27 }];
 
 const SCRIPTS = ['/assets/character-human-base.js', '/assets/character-human-full.js', '/assets/character-human-assets.js', '/character-human-proxies.js',
   '/character-recipe.js', '/character-wardrobe.js', '/character-look.js', '/character-ara.js'];
@@ -52,43 +56,69 @@ export function createLooks(ctx) {
   // 'low' is the generator's low-poly body and eyes: eight of these are on screen at once, in a match that is already CPU-bound.
   const defOf = appearance => ({ version: 2, appearance, outfit: {}, detail: 'low' });
 
+  // ---------------------------------------------------------------- baked people
+  // The residents and four visitor looks come ready-made (assets/breakline/residents/<id>.bin, made by tools/breakline/
+  // bake-residents.mjs): one small skinned mesh each, so nothing is generated in the browser for them. A look that has no
+  // file (yours, when you have a saved Eden character; another player's own) is generated in the character worker, baked
+  // here the same way, and swapped in (hook 'look') when it is done; until then a visitor look stands in.
+  const baked = new Map();                     // id -> true once adopted
+  const adoptBuffer = (id, def, buf) => {
+    const b = decode(buf); window.BTRAra.adopt(def, toEntry(window.THREE, b)); baked.set(id, true);
+  };
+  const loadBaked = async (id, def) => {
+    const r = await fetch(`/assets/breakline/residents/${id}.bin`); if (!r.ok) throw Error('no baked look ' + id);
+    adoptBuffer(id, def, await r.arrayBuffer());
+  };
+  const bakeFrom = async (key, def) => {          // generate (character worker), bake, adopt
+    const { entry } = await window.BTRAra.prepare(window.THREE, def);
+    if (!entry.baked) window.BTRAra.adopt(def, toEntry(window.THREE, bake(window.THREE, entry, { names: window.BTRAra.GE.map(g => g[0]), name: key })));
+    ctx.hooks.emit('look');
+  };
+  const kick = (key, def) => { if (L.waiting.has(key)) return; L.waiting.add(key); bakeFrom(key, def).catch(e => console.warn('[breakline] a look could not be built', e.message)); };
+
   // ---------------------------------------------------------------- you
+  const presetId = a => PRESETS[Math.abs(parseInt(hash(JSON.stringify(a)), 36)) % PRESETS.length].id;
   function mineAppearance() {
     if (L.mine) return L.mine;
     let a = saved(); if (a) a = clean(a);
-    if (!a) {
-      try { const k = JSON.parse(localStorage.getItem(KEEP) || 'null'); if (k && typeof k === 'object') a = clean(k); } catch {}
-      if (!a) { a = seeded((Math.random() * 4294967296) >>> 0, Math.random() < .5 ? 'f' : 'm', 20 + Math.floor(Math.random() * 25)); try { localStorage.setItem(KEEP, JSON.stringify(a)); } catch {} }
-    }
-    return L.mine = a;
+    if (a) { L.mine = a; L.minePreset = null; return a; }
+    // No saved Eden character: one of the visitor looks, kept for next time.
+    let id = null; try { const k = JSON.parse(localStorage.getItem(KEEP) || 'null'); if (k && PRESETS.some(p => p.id === k.preset)) id = k.preset; } catch {}
+    if (!id) { id = PRESETS[Math.floor(Math.random() * PRESETS.length)].id; try { localStorage.setItem(KEEP, JSON.stringify({ preset: id })); } catch {} }
+    L.minePreset = id; return L.mine = presetAppearance(id);
   }
-  // What goes online: only the settings that differ from the defaults (a short object; the server bounds it again).
+  // What goes online: a visitor look is only its name; a saved character is the settings that differ from the defaults
+  // (a short object; the server bounds it again).
   L.record = () => {
     try {
-      const a = L.mine || (L.ok ? mineAppearance() : saved()); if (!a) return null;
+      if (L.ok) mineAppearance(); if (L.minePreset) return { preset: L.minePreset };
+      const a = L.mine || saved(); if (!a) return null;
       const d = L.ok ? L.R.defaults(L.schema) : {}, out = {};
       for (const [k, v] of Object.entries(a)) if (v !== d[k] && (typeof v === 'string' || Number.isFinite(v))) out[k] = typeof v === 'number' ? Math.round(v * 1000) / 1000 : v;
       return Object.keys(out).length ? out : null;
     } catch { return null; }
   };
+  const presetAppearance = id => { const p = PRESETS.find(x => x.id === id); return seeded(p.seed, p.sex, p.age); };
 
   // ---------------------------------------------------------------- who looks like what
   // { key, def } for a fighter, or null when the old figures should be used.
-  const ofMine = () => { const a = mineAppearance(), key = 'me:' + hash(JSON.stringify(a)); if (!L.defs.has(key)) L.defs.set(key, defOf(a)); return { key, def: L.defs.get(key) }; };
-  const ofResident = res => { const key = 'res:' + res.id; if (!L.defs.has(key)) L.defs.set(key, defOf(seeded(res.look, res.sex, res.age))); return { key, def: L.defs.get(key) }; };
+  const ofPreset = id => { const key = 'pre:' + id; if (!L.defs.has(key)) L.defs.set(key, defOf(presetAppearance(id))); return { key, def: L.defs.get(key), id }; };
+  const ofAppearance = (prefix, a) => {
+    const key = prefix + ':' + hash(JSON.stringify(a)); if (!L.defs.has(key)) L.defs.set(key, defOf(a));
+    const def = L.defs.get(key);
+    // Not built yet: a visitor look stands in and the real one is swapped in when the worker has it.
+    if (!window.BTRAra.cached(def)) { kick(key, def); return ofPreset(presetId(a)); }
+    return { key, def };
+  };
+  const ofMine = () => { mineAppearance(); return L.minePreset ? ofPreset(L.minePreset) : ofAppearance('me', L.mine); };
+  const ofResident = res => { const key = 'res:' + res.id; if (!L.defs.has(key)) L.defs.set(key, defOf(seeded(res.look, res.sex, res.age))); return { key, def: L.defs.get(key), id: 'r' + res.id }; };
   L.of = f => {
     if (!L.ok) return null;
     if (!f.bot) {
       const rec = f.look && f !== ctx.game.me ? f.look : null;
       if (rec) {
-        const a = clean({ ...L.R.defaults(L.schema), ...rec });
-        if (a) {
-          const key = 'h:' + hash(JSON.stringify(a)); if (!L.defs.has(key)) L.defs.set(key, defOf(a));
-          const def = L.defs.get(key);
-          // Not built yet: yours stands in, and they are swapped in (hook 'look') the moment the worker has them.
-          if (!window.BTRAra.cached(def)) { if (!L.waiting.has(key)) { L.waiting.add(key); window.BTRAra.prepare(window.THREE, def).then(() => ctx.hooks.emit('look'), () => {}); } return ofMine(); }
-          return { key, def };
-        }
+        if (typeof rec.preset === 'string' && PRESETS.some(p => p.id === rec.preset)) return ofPreset(rec.preset);
+        const a = clean({ ...L.R.defaults(L.schema), ...rec }); if (a) return ofAppearance('h', a);
       }
       return ofMine();
     }
@@ -97,11 +127,14 @@ export function createLooks(ctx) {
   // Every look a match can start with: yours and the eight residents'.
   L.all = () => [ofMine(), ...RESIDENTS.map(ofResident)];
   L.resident = name => RESIDENTS.find(r => r.name === name) || null;
+  L.baked = baked;
+  // Everything that is shipped ready-made (the baking tool asks for this).
+  L.bakeList = () => [...RESIDENTS.map(r => ({ file: 'r' + r.id, name: r.name, def: ofResident(r).def })), ...PRESETS.map(p => ({ file: p.id, name: p.id, def: ofPreset(p.id).def }))];
 
-  // Everything a match can ask for, built (in the character worker, kept on the device after the first time) before it starts.
+  // Anything that is not baked yet (a missing file) is generated before the match, as before.
   L.prepare = async extra => {
     const wanted = [...L.all(), ...(extra || [])];
-    for (const w of wanted) await window.BTRAra.prepare(window.THREE, w.def);
+    for (const w of wanted) if (!window.BTRAra.cached(w.def)) await bakeFrom(w.key, w.def);
     return wanted;
   };
 
@@ -111,6 +144,8 @@ export function createLooks(ctx) {
     if (!window.BTRAra) for (const s of SCRIPTS) await script(s);
     if (!window.BTRAra || !window.BTRCharacterRecipe || !window.BTRAra.enabled()) throw Error('character builder missing');
     L.schema = await window.BTRAra.loadSchema(); L.R = window.BTRCharacterRecipe; L.ok = true;
+    // The ready-made people: all at once, each failing on its own (`?baked=0`: not at all, for the baking tool).
+    if (!/[?&]baked=0(&|$)/.test(location.search)) await Promise.all([...RESIDENTS.map(r => [r.id, ofResident(r).def, 'r' + r.id]), ...PRESETS.map(p => [p.id, ofPreset(p.id).def, p.id])].map(([, def, id]) => loadBaked(id, def).catch(e => console.warn('[breakline]', e.message))));
     return L;
   })().catch(e => { L.ok = false; console.warn('[breakline] real looks unavailable, using the stock fighters:', e.message); return L; });
   return L;

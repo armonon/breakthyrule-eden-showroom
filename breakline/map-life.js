@@ -280,6 +280,23 @@ export function buildLife(scene, L, root) {
   // They idle and look about, cheer with an arm up at kills and rounds, and crouch at blasts: the same cheer and flinch
   // numbers drive them. The simple figures stay (invisible) as the thermal scope's silhouettes, which share their matrices.
   const live = { kinds: [], want: '', t: 0 };
+  function coarsen(mesh, cell = .024) {
+    const g = mesh.geometry, P = g.attributes.position, n = P.count, uv = g.attributes.uv, seen = new Map(), map = new Int32Array(n), keep = [];
+    for (let i = 0; i < n; i++) {
+      const key = Math.floor(P.getX(i) / cell) + ',' + Math.floor(P.getY(i) / cell) + ',' + Math.floor(P.getZ(i) / cell) + ',' + (uv ? Math.round(uv.getX(i) * 12) + ',' + Math.round(uv.getY(i) * 6) : '');
+      let j = seen.get(key); if (j === undefined) { j = keep.length; seen.set(key, j); keep.push(i); } map[i] = j;
+    }
+    const old = g.index.array, idx = []; for (let t = 0; t < old.length; t += 3) { const a = map[old[t]], b = map[old[t + 1]], c = map[old[t + 2]]; if (a !== b && b !== c && a !== c) idx.push(a, b, c); }
+    const out = new THREE.BufferGeometry();
+    for (const [name, a] of Object.entries(g.attributes)) {
+      if (a.isInstancedBufferAttribute) { out.setAttribute(name, a); continue; }
+      const size = a.itemSize, arr = new a.array.constructor(keep.length * size);
+      keep.forEach((s, d) => { for (let c = 0; c < size; c++) arr[d * size + c] = a.array[s * size + c]; });
+      out.setAttribute(name, new THREE.BufferAttribute(arr, size, a.normalized));
+    }
+    out.setIndex(idx.length > 65535 ? new THREE.Uint32BufferAttribute(idx, 1) : new THREE.Uint16BufferAttribute(idx, 1));
+    if (g.boundingSphere) out.boundingSphere = g.boundingSphere.clone(); mesh.geometry = out; g.dispose();
+  }
   async function bakeCrowd() {
     if (window.btrSoftwareGL?.() || /[?&]crowd=simple(&|$)/.test(location.search)) return;
     if (!window.createNuAppleLife) await new Promise((res, rej) => { const el = document.createElement('script'); el.src = '/nu-apple-life.js'; el.onload = res; el.onerror = rej; document.head.append(el); });
@@ -289,6 +306,9 @@ export function buildLife(scene, L, root) {
     for (const id of ids) { if (gone) return; made.push(...await nl.bake(id, per, { clips: ['idle', 'look', 'wave', 'cower'], outfits: 1, slot: phone ? 256 : 512 })); }
     if (gone) { for (const k of made) { k.mesh.geometry.dispose(); k.mesh.material.map?.dispose(); k.u.uVat.value.dispose(); } return; }
     hold.removeFromParent(); const Mx = new THREE.Matrix4();
+    // Far away and small: the same people with their vertices merged to a fifth of the triangles (each kept vertex still reads
+    // its own row of the animation texture, so the bake is shared).
+    for (const k of made) coarsen(k.mesh);
     for (const k of made) { k.people = []; k.mesh.removeFromParent(); k.mesh.count = 0; root.add(k.mesh); k.mesh.renderOrder = 0; keep(k.mesh.geometry); keep(k.mesh.material); keep(k.u.uVat.value); if (k.mesh.material.map) keep(k.mesh.material.map); }
     crowdSpots.forEach(([x, y, z, yaw], i) => {
       const k = made[i % made.length], n = k.people.length, sc = .96 + rand() * .1;

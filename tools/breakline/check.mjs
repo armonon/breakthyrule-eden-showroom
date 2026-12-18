@@ -23,7 +23,7 @@ const q = opt('query', ''), url = `http://127.0.0.1:${server.address().port}/bre
 const page = await openPage({ width: phone ? 844 : 1280, height: phone ? 390 : 800, deviceScaleFactor: phone ? 2 : 1, mobile: phone, flags: ['--disable-frame-rate-limit', '--disable-gpu-vsync'] });
 const fails = [], report = { url }; const ok = (name, pass, note = '') => { console.log(`${pass ? 'ok  ' : 'FAIL'} ${name}${note ? ' · ' + note : ''}`); if (!pass) fails.push(name); };
 const began = Date.now(), step = t => { at = t; if (args.includes('--verbose')) console.log(((Date.now() - began) / 1000).toFixed(1) + 's', t); }; let at = '';
-const guard = setTimeout(() => { console.log('FAIL timed out after 4 minutes at: ' + at + ' · errors so far: ' + page.problems.slice(0, 4).join(' | ')); process.exit(1); }, (+opt("guard", 240)) * 1e3);
+const guard = setTimeout(() => { console.log('FAIL timed out after 4 minutes at: ' + at + ' · errors so far: ' + page.problems.slice(0, 4).join(' | ')); process.exit(1); }, 240e3);
 try {
   await page.goto(url); let up = false;
   for (let i = 0; i < 120 && !up; i++) { await sleep(500); up = await page.evaluate('!!(window.breakline && window.breakline.start)').catch(() => false); }

@@ -243,7 +243,7 @@ export function install(ctx) {
     const shell = new T.Mesh(shellGeo, new T.MeshBasicMaterial({ color: TEAM[team].color, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending }));
     shell.position.y = .95; shell.visible = false; root.add(shell);
     const st = { fighter: null, gun: undefined, shell: 0, dead: false, near: true, deadAt: 0, poseYaw: 0, wait: 0, swing: 0, strike: 0, throwing: 0, reload: 0, reloadFor: 0, fired: -9, kick: 0, pitch: 0, last: new T.Vector3(), double: false, air: 0, sliding: 0, crouch: 0, deadPos: new T.Vector3(), deadYaw: 0 };
-    const guns = new Map(), faces = []; let person = null, motion = null, rag = null, ragLive = false, joints = null, flag = null, reachL = .55;
+    const guns = new Map(), faces = []; let person = null, motion = null, lod = null, rag = null, ragLive = false, joints = null, flag = null, reachL = .55;
     const held = () => st.gun && st.gun !== 'flag' ? gunWrap(st.gun) : null;
 
     function gunWrap(kind) {
@@ -273,10 +273,12 @@ export function install(ctx) {
         person = C.create(T, what.def); if (person.characterId !== 'ara3d') throw Error('look not ready');
         // Every look stands 1.8 m tall: different builds change how a person is drawn, never where they are hit.
         const k = TALL / (person.height || 1.75); person.root.scale.setScalar(k); person.root.userData.baseScale = k;
-        const first = new Map();
+        const first = new Map(), entry = window.BTRAra.cached(what.def);
+        // A baked look is one mesh with two levels of detail: the coarse one is drawn beyond about 15 m.
+        if (entry?.baked) { const mesh = bodyMeshes(person)[0]; if (mesh) { lod = { mesh, geos: entry.lods, far: false }; markGeo(person, entry.lods[1]); } }
         for (const m of bodyMeshes(person)) {
           const part = m.material.name || '';
-          m.castShadow = part === 'Skin'; if (DROP.test(part)) { m.visible = false; continue; }
+          m.castShadow = part === 'Skin' || part === 'Baked'; if (DROP.test(part)) { m.visible = false; continue; }
           // Two parts of one material (the legs of the trousers, a pair of boots) are one draw: their triangles together.
           const key = part + '|' + m.material.color?.getHex(), one = first.get(key);
           if (one && !m.material.transparent && one.geometry.index && m.geometry.index && one.geometry.index.count + m.geometry.index.count < 65536) {
@@ -363,6 +365,7 @@ export function install(ctx) {
     // How many frames between poses: near and on screen every frame, far or behind the camera less often.
     function interval() {
       const cam = ctx.camera, p = root.position, dx = p.x - cam.position.x, dy = p.y + 1 - cam.position.y, dz = p.z - cam.position.z, d = Math.hypot(dx, dy, dz);
+      if (lod) { const far = d > (lod.far ? 13 : 16); if (far !== lod.far) { lod.far = far; lod.mesh.geometry = lod.geos[far ? 1 : 0]; } }
       if (faces.length && (d < NEAR) !== st.near) { st.near = d < NEAR; for (const o of faces) o.visible = st.near; }
       const m = cam.matrixWorld.elements, ahead = d < 3 ? 1 : -(dx * m[8] + dy * m[9] + dz * m[10]) / d;
       let n = ahead < .25 ? 4 : d > 30 ? 3 : d > 14 ? 2 : 1;
@@ -555,13 +558,14 @@ export function install(ctx) {
 
   // ---------------------------------------------------------------- loading
   const waitFor = (test, ms) => new Promise(resolve => { const end = performance.now() + ms; (function again() { if (test() || performance.now() > end) resolve(); else setTimeout(again, 60); })(); });
+  const timing = { t0: performance.now() }, mark = n => { timing[n] = Math.round(performance.now() - timing.t0); };
   async function preload() {
     if (!C || !R || !A || !M) throw Error('character scripts missing');
     M.ground = (x, z, y) => floorAt(ctx.L.boxes, x, z, y);
     const physics = import('/ragdoll-jolt.js').then(async m => { ragdollModule = m; jolt = await m.createJoltWorld(); buildStatics(); }).catch(e => console.warn('[breakline] ragdoll physics unavailable', e));
     const anim = A.load();
     // Real looks (yours, and Nu Apple's residents for the bots): built in the character worker and kept on the device.
-    await looks.ready;
+    await looks.ready; mark('looks');
     const pause = () => new Promise(r => setTimeout(r));
     const built = [];
     if (looks.ok && !/[?&]looks=0(&|$)/.test(location.search)) {
@@ -569,11 +573,11 @@ export function install(ctx) {
         // The character system keeps only a few finished looks that nobody is wearing, so each is dressed on both teams the
         // moment it is ready (a body that exists holds its look). Yours first.
         window.BTRAra.limit?.(16);                // nine looks stay built (the character system keeps four unless told)
-        await Promise.all([anim, physics]); if (!A.ready()) throw Error('animations did not load');
+        await Promise.all([anim, physics]); if (!A.ready()) throw Error('animations did not load'); mark('animations');
         for (const id of A.ids()) A.clip(id);
-        window.GardenMotionMatch?.build(A); ready = true; araMode = true;
+        window.GardenMotionMatch?.build(A); ready = true; araMode = true; mark('motion');
+        await looks.prepare();                    // only what is not already baked (normally nothing)
         for (const w of looks.all()) {
-          await window.BTRAra.prepare(T, w.def);
           for (const team of [0, 1]) { const key = `${team}|${w.key}|0`, b = createBody(team, bodies.size); b.bind(null); bodies.set(key, b); b.load({ def: w.def }); b.lookKey = b.look = w.key; built.push(b); }
           await pause();
         }
@@ -589,6 +593,7 @@ export function install(ctx) {
       // The other seats now too, so nothing is built when a bigger match starts.
       for (let seat = 0; seat < 8; seat++) if (!bodies.has(seat)) { const b = createBody(seat < 4 ? 0 : 1, seat); b.bind({ x: 0, y: 0, z: 0, yaw: 0, weapons: [], slot: 0 }); bodies.set(seat, b); b.load(PEOPLE[b.team][seat % 4]); await pause(); }
     }
+    mark('bodies');
     // Textures arrive on their own time; wait for them so the first round never shows bare people.
     let maps;
     if (araMode) { const set = new Set(); for (const b of bodies.values()) b.root.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) for (const k of ['map', 'normalMap', 'roughnessMap']) if (m?.[k]) set.add(m[k]); }); maps = [...set]; }
@@ -613,7 +618,7 @@ export function install(ctx) {
   // ---------------------------------------------------------------- debug
   let overlay = null;
   window.breaklineBodies = {
-    loading, ready: () => ready && !failed, bodies, live, looks, get real() { return araMode; },
+    timing, loading, ready: () => ready && !failed, bodies, live, looks, get real() { return araMode; },
     stats(reset) { const out = { ready, failed, ragdolls: live.length, frames: stats.frames, poseAvg: +(stats.poseMs / Math.max(1, stats.frames)).toFixed(3), posedPerFrame: +(stats.posed / Math.max(1, stats.frames)).toFixed(2), poseMax: +stats.poseMax.toFixed(2) }; if (reset) { stats.frames = stats.poseMs = stats.posed = stats.poseMax = stats.frameMs = 0; } return out; },
     // Draw the shapes hitFighter judges, over the figures.
     overlay(on = true) {

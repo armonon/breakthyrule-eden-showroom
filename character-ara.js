@@ -55,6 +55,7 @@
   stats.generated++;const result=await generate(p.params,p.wearables,progress);store(k,result);return keep(k,result);
  }
  // Parsed characters, by everything that shapes them. Geometry is shared by every model made from one entry.
+ const adopted=new Map();// entries made elsewhere (BREAKLINE's baked people), never evicted
  const cache=new Map(),pending=new Map();let LIMIT=4;
  function touch(key,entry){cache.delete(key);cache.set(key,entry);for(const [k,e] of cache){if(cache.size<=LIMIT)break;if(e.users>0)continue;cache.delete(k);release(e);}}
  function release(entry){for(const g of entry.geometries)g.dispose();for(const m of entry.materials)if(!m.userData.wardrobe){root.BTRLook?.release(m);m.map?.dispose();m.normalMap?.dispose();m.roughnessMap?.dispose();m.dispose();}}
@@ -124,6 +125,7 @@
  async function prepare(T,definition,progress){
   if(definition.outfit?.items?.length)await root.BTRWardrobe?.load();
   const p=plan(definition);
+  if(adopted.has(p.key))return {key:p.key,entry:adopted.get(p.key)};
   if(cache.has(p.key)){const e=cache.get(p.key);touch(p.key,e);return {key:p.key,entry:e};}
   if(!pending.has(p.key)){const job=(async()=>{
     
@@ -189,7 +191,8 @@
  // How many finished characters stay built (default 4, and a page that dresses more people at once, such as BREAKLINE's nine, raises it).
  root.BTRAra={schema:null,stats,limit(n){LIMIT=Math.max(4,n|0);},GE,ASSETS,WORKER,prepare,prefetch,instantiate,blinker,createSession,plan,
   async loadSchema(){if(this.schema)return this.schema;const r=await fetch('/character-schema-v2.json?v=5',{signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error('Character settings could not load.');return this.schema=await r.json();},
-  cached:definition=>{try{return cache.get(plan(definition).key)||null;}catch{return null;}},
+  cached:definition=>{try{const k=plan(definition).key;return adopted.get(k)||cache.get(k)||null;}catch{return null;}},
+  adopt(definition,entry){const k=plan(definition).key;adopted.set(k,entry);return k;},
   cacheSize:()=>cache.size,
   // Free every cached character nothing is wearing (the creator calls this when it closes).
   trim(keep=0){for(const [k,e] of [...cache]){if(cache.size<=keep)break;if(e.users>0)continue;cache.delete(k);release(e);}},
