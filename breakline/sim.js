@@ -342,6 +342,7 @@ export function createSim(o) {
     const pose = c.readPose(); const [x, z] = pushOut(c.position.x + dx, c.position.z + dz, pose.y);
     const mx = x - c.position.x, mz = z - c.position.z; c.position.x = x; c.position.z = z; c.aim.x += mx; c.aim.z += mz;
   }
+  const ev = (...a) => { if (!game.predicting) emit(...a); };   // a page running its own movement ahead of the server says nothing
   const blankKit = () => ({ thrust: { cool: 0, t: 0, dx: 0, dz: 0 }, pound: null, hover: 0, charge: null, sprintBlock: 0, click: 0, knock: null });
   function wishDir(f) {
     const h = f.in.held, fw = (h & 1 ? 1 : 0) - (h & 2 ? 1 : 0), st = (h & 8 ? 1 : 0) - (h & 4 ? 1 : 0);
@@ -354,11 +355,11 @@ export function createSim(o) {
     const airborne = m0.airborne, above = pose0.y - floor0;
     let edges = I.edges; I.edges = 0;
     // Ground pound: crouch high in the air.
-    if (edges & 2 && airborne && above > 2 && !k.pound && !f.flag) { k.pound = { t: 0, slam: false }; edges &= ~2; emit('kit', f, 'pound', f.x, f.y, f.z); }
+    if (edges & 2 && airborne && above > 2 && !k.pound && !f.flag) { k.pound = { t: 0, slam: false }; edges &= ~2; ev('kit', f, 'pound', f.x, f.y, f.z); }
     if (k.pound) {
       k.pound.t += DT;
       if (!k.pound.slam) { c.motion.set(Math.max(0, m0.height), 0); if (k.pound.t > .42) { k.pound.slam = true; c.motion.set(m0.height, -32); } }
-      if (k.pound.slam && !c.motion.inspect().airborne) { const p = c.readPose(); k.pound = null; emit('kit', f, 'poundHit', p.x, p.y, p.z); explodePound(f, p.x, p.y, p.z); }
+      if (k.pound.slam && !c.motion.inspect().airborne) { const p = c.readPose(); k.pound = null; if (!game.predicting) { emit('kit', f, 'poundHit', p.x, p.y, p.z); explodePound(f, p.x, p.y, p.z); } }
     }
     // Hover: aiming while falling holds you up for a moment.
     if (airborne && I.aim && !k.pound && k.hover < 1.1 && m0.velocity < 0) { k.hover += DT; const h = c.motion.inspect(); c.motion.set(h.height, Math.max(h.velocity, -.5)); }
@@ -369,7 +370,7 @@ export function createSim(o) {
     // Shoulder charge.
     if (k.charge) {
       k.charge.t -= DT; displace(c, k.charge.dx * DT, k.charge.dz * DT);
-      for (const o of game.fighters) if (o.alive && o.team !== f.team && Math.hypot(o.x - c.position.x, o.z - c.position.z) < 1.2) { emit('kit', f, 'chargeHit', o.x, o.y + 1, o.z); damage(o, rules.charge, f, { kind: 'charge', weapon: 'charge' }); if (o.alive) o.push = [k.charge.dx * .5, k.charge.dz * .5]; k.charge = null; break; }
+      for (const o of game.fighters) if (o.alive && o.team !== f.team && Math.hypot(o.x - c.position.x, o.z - c.position.z) < 1.2) { if (!game.predicting) { emit('kit', f, 'chargeHit', o.x, o.y + 1, o.z); damage(o, rules.charge, f, { kind: 'charge', weapon: 'charge' }); if (o.alive) o.push = [k.charge.dx * .5, k.charge.dz * .5]; } k.charge = null; break; }
       if (k.charge && k.charge.t <= 0) k.charge = null;
     }
     const held0 = I.held; let held = held0 & 15;
@@ -377,7 +378,7 @@ export function createSim(o) {
     if (held0 & 16 && sprintOK) held |= 16; if (held0 & 32) held |= 32; if (held0 & 64) held |= 64;
     if (k.pound) edges &= ~2;
     let yaw = I.yaw % (Math.PI * 2); if (yaw > Math.PI) yaw -= Math.PI * 2; if (yaw < -Math.PI) yaw += Math.PI * 2;
-    try { c.step({ heldMask: held, edges, yaw, pitch: Math.max(-1.3, Math.min(1.3, I.pitch)) }); } catch (e) { if (!game.quietErrors) console.warn(e); }
+    try { c.step({ heldMask: held, edges, yaw, pitch: Math.max(-1.3, Math.min(1.3, I.pitch)) }, c.tick + 1, { replay: !!game.replaying }); } catch (e) { if (!game.quietErrors) console.warn(e); }
     if (k.knock) { displace(c, k.knock[0] * DT, k.knock[1] * DT); k.knock[0] *= .9; k.knock[1] *= .9; if (Math.hypot(...k.knock) < .2) k.knock = null; }
     const p = c.readPose(), v = c.velocity;
     f.x = p.x; f.y = p.y; f.z = p.z; f.yaw = yaw; f.pitch = I.pitch; f.vx = v.x; f.vz = v.z; f.air = !!c.motion.inspect().airborne;
@@ -408,11 +409,30 @@ export function createSim(o) {
     const pressed = takeClick(f);
     if ((pressed || I.fire) && f.sprinting) k.sprintBlock = .35;
     k.sprintBlock -= DT;
-    if (I.melee) { I.melee = false; if (f.sprinting && !k.charge && !f.flag) { const [dx, dz] = [Math.sin(f.yaw), Math.cos(f.yaw)]; k.charge = { t: .28, dx: dx * 11, dz: dz * 11 }; f.meleeCool = 1.1; f.swing = 1; emit('kit', f, 'charge', f.x, f.y, f.z); } else melee(f); }
+    if (I.melee) { I.melee = false; if (!startCharge(f)) melee(f); }
     if (I.frag) { I.frag = false; if (!f.flag) throwFrag(f); }
     if (I.smoke) { I.smoke = false; if (!f.flag) throwFrag(f, null, 'smoke'); }
-    if (I.thrust) { I.thrust = false; if (k.thrust.cool <= 0 && !f.flag) { const [dx, dz] = wishDir(f); k.thrust = { cool: 2.4, t: .2, dx: dx * 17, dz: dz * 17 }; emit('kit', f, 'thrust', f.x, f.y, f.z); } }
+    if (I.thrust) { I.thrust = false; startThrust(f); }
     tickWeapon(f, DT, { held: I.fire, pressed, reload, sprinting: f.sprinting && !I.fire });
+  }
+  function startCharge(f) {   // a melee press at a sprint is a shoulder charge
+    const k = f.k; if (!(f.sprinting && !k.charge && !f.flag)) return false;
+    k.charge = { t: .28, dx: Math.sin(f.yaw) * 11, dz: Math.cos(f.yaw) * 11 }; f.meleeCool = 1.1; f.swing = 1; ev('kit', f, 'charge', f.x, f.y, f.z); return true;
+  }
+  function startThrust(f) {
+    const k = f.k; if (k.thrust.cool > 0 || f.flag) return;
+    const [dx, dz] = wishDir(f); k.thrust = { cool: 2.4, t: .2, dx: dx * 17, dz: dz * 17 }; ev('kit', f, 'thrust', f.x, f.y, f.z);
+  }
+  // A page's own run ahead of the server (net.js): the movement and the kit's moves, none of the damage, none of the events.
+  function predictTick(f, replaying = false) {
+    const I = f.in, k = f.k; game.predicting = true; game.replaying = replaying;
+    try {
+      playerTick(f);
+      if ((I.fire || I.click) && f.sprinting) k.sprintBlock = .35;
+      k.sprintBlock -= DT;
+      if (I.melee) { I.melee = false; startCharge(f); }
+      if (I.thrust) { I.thrust = false; startThrust(f); }
+    } finally { game.predicting = false; game.replaying = false; }
   }
   function swap(f, i) {
     if (f.flag || !f.weapons[i] || i === f.slot) return;
@@ -600,6 +620,6 @@ export function createSim(o) {
   }
 
   Object.assign(game, { los, sight, nav, holds: baseHolds, L });
-  return { game, tick, newMatch, seat, setLayout, startRound, damage, explode, throwFrag, swap, take, cone, takeClick, eyeOf, dirOf, trace, hitFighter, pushOut, smoked, sightBlocked, addCloud, blankInput, blankKit,
+  return { game, tick, predictTick, newMatch, seat, setLayout, startRound, damage, explode, throwFrag, swap, take, cone, takeClick, eyeOf, dirOf, trace, hitFighter, pushOut, smoked, sightBlocked, addCloud, blankInput, blankKit,
     get rules() { return rules; }, rand, setSeed: s => { rng = makeRng(s); game.rng = rand; }, keepHistory: v => { game.keepHistory = v; } };
 }
