@@ -232,28 +232,22 @@ function renderPrintSides() {
 }
 async function renderThree() {
   document.body.dataset.baseMode = state.baseMode;
-  const surprise = state.baseMode === 'random' && state.artwork !== 'pick';
-  if ($('flow-surprise')) $('flow-surprise').hidden = !surprise;
-  if (surprise) {
-    ++printRevision; three.viewer?.setAuto(false);
-    for (const id of ['stage-3d', 'stage-none', 'stage-loading', 'stage-note', 'print-sides', 'back-size', 'print-place']) $(id).hidden = true;
-    $('stage-label').textContent = 'You choose the garment type. The studio chooses the actual base and color.';
-    if ($('flow-placement')) $('flow-placement').hidden = true;
-    return;
-  }
+  // Random: the studio picks the base and colour, so the garment type is shown undyed, with a note saying so.
+  if ($('flow-surprise')) $('flow-surprise').hidden = true;
+  const surprise = state.baseMode === 'random';
   const designPreview=state.artwork==='product-design'?PRODUCT_DESIGNS[state.productDesign?.id]:state.artwork==='pick'?PRODUCT_DESIGNS[state.sourceDesign]:null;
   const has3D = !!(designPreview?.model || BLANKS[state.garment]) && !three.failed;
   $('stage-3d').hidden = !has3D; $('stage-none').hidden = has3D;
   $('print-place').hidden = !has3D || state.artwork==='pick';
   if ($('flow-placement')) $('flow-placement').hidden = true;
   $('stage-label').textContent = designPreview&&state.artwork==='pick' ? 'Drag a selected graphic to place it. Switch to Rotate to turn the garment.' : designPreview ? 'Collection design reference. Your selected construction and fit are made to order.' : has3D ? 'The real blank in your colour with your artwork laid on. A preview — every print is placed by hand.' : '';
-  const plan = sidePlan(), notes = [plan.note, state.color === 'random' ? 'Random colour — the house picks it; shown here undyed.' : ''].filter(Boolean);
-  $('stage-note').hidden = !notes.length || !has3D || (state.artwork === 'artists-choice' && state.color !== 'random'); $('stage-note').textContent = notes.join(' ');
+  const plan = sidePlan(), notes = surprise ? ['Random: the studio picks the base, colour' + (state.artwork === 'pick' ? '' : ' and artwork') + '. Shown here undyed.'] : [plan.note, state.color === 'random' ? 'Random colour — the house picks it; shown here undyed.' : ''].filter(Boolean);
+  $('stage-note').hidden = !notes.length || !has3D || (!surprise && state.artwork === 'artists-choice' && state.color !== 'random'); $('stage-note').textContent = notes.join(' ');
   $('back-size').hidden = !hasBack() || !has3D; $('print-sides').hidden = !has3D || !!designPreview;
   $('back-size').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.size === state.backSize)));
   if (!has3D) { renderNone(); return; }
   if (!three.wanted) return; // loads when the stage scrolls into view
-  if (await ensure3D()) { if (state.baseMode === 'random' && state.artwork !== 'pick') return; tint(); three.viewer.setZoom($('zoom').value / 100); }
+  if (await ensure3D()) { tint(); three.viewer.setZoom($('zoom').value / 100); }
   else if (three.failed) renderThree();
 }
 // ---------- print placement (front print) ----------
@@ -501,7 +495,7 @@ function renderAll() { renderConstruction(); renderGarments(); renderSizes(); re
 // The "On your model" view (site/lab-onmodel.mjs) follows every change to the design.
 function announceDesign() { try { window.dispatchEvent(new CustomEvent('btr:lab-design', { detail: { ...config(), backSize: state.backSize } })); } catch {} }
 window.btrLabDesign = { config: () => ({ ...config(), backSize: state.backSize }), artUrl: (id, full) => isUploadId(id) ? uploadedArtworkUrl(uploadForId(id, state.uploads)) : full ? '/images/breakthyrule/graphics/full/' + id + '.webp' : artworkThumb(id) };
-document.querySelectorAll('[data-stage-view]').forEach(b => { b.onclick = () => import('./lab-onmodel.mjs?v=15').then(m => m.showOnModel(b.dataset.stageView === 'model')).catch(() => {}); });
+document.querySelectorAll('[data-stage-view]').forEach(b => { b.onclick = () => import('./lab-onmodel.mjs?v=16').then(m => m.showOnModel(b.dataset.stageView === 'model')).catch(() => {}); });
 const refresh = () => { renderArt(); renderStage(); renderReview(); };
 
 // ---------- events ----------
@@ -748,32 +742,57 @@ function preselect(c, g) {
 if ($('placement-dialog') && !$('placement-dialog').contains($('print-place'))) $('placement-dialog').append($('print-place'));
 
 // ---------- tabs ----------
-const TABS = ['build', 'make', 'packages', 'catalog'];
+// The Garment studio is one tab with two modes: Design (our blanks, your colour and graphics) and Pattern (shape your
+// own; Form Studio's pattern engine, site/lab-make.mjs). #make (and #make=ID, a saved pattern) opens it in Pattern.
+const TABS = ['build', 'packages', 'catalog'];
+let studioMode = 'design', patternStarted = false;
+const makeModule = () => import('./lab-make.mjs?v=17');
+function setStudioMode(mode, { push = true } = {}) {
+  mode = mode === 'pattern' ? 'pattern' : 'design';
+  const changed = mode !== studioMode; studioMode = mode;
+  document.body.dataset.studio = mode;
+  for (const b of document.querySelectorAll('[data-studio-mode]')) { const on = b.dataset.studioMode === mode; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; }
+  if ($('make')) $('make').hidden = mode !== 'pattern';
+  if (mode === 'pattern') {
+    // The first time Pattern opens, it starts from the garment, colour and graphics chosen in Design (a shared or
+    // saved pattern link opens that instead).
+    const linked = /^#make=/.test(location.hash);
+    const first = !patternStarted; patternStarted = true;
+    makeModule().then(async m => { if (first && !linked && !params.get('draft')) { try { const { designAsProject } = await import('./lab-onmodel.mjs?v=16'); m.handOff(await designAsProject(config()), { quiet: true }); } catch (err) { console.warn('Lab handoff:', err); } } m.mountMake(); }).catch(() => {});
+    window.btrOnModel?.room?.stop?.();
+  } else if (changed && three.viewer) three.viewer.redraw();
+  if (push && (document.body.dataset.labTab || 'build') === 'build') history.replaceState(history.state, '', location.pathname + location.search + (mode === 'pattern' ? (/^#make=/.test(location.hash) ? location.hash : '#make') : ''));
+}
 function showTab(id, push = true) {
-  id = String(id).split('=')[0]; // #make=ID opens a saved design in Make
-  if (productPage) id = productPage === 'mystery' ? 'packages' : 'build';
+  id = String(id).split('=')[0]; // #make=ID opens a saved design in Pattern
+  let mode = null;
+  if (id === 'make') { id = 'build'; mode = 'pattern'; } else if (id === 'build') mode = 'design';
+  if (productPage) { id = productPage === 'mystery' ? 'packages' : 'build'; mode = null; }
   if (id === 'relic' || id === 'trinity') id = 'packages';
-  if (!TABS.includes(id)) id = 'build';
+  if (!TABS.includes(id)) { id = 'build'; mode = 'design'; }
   for (const t of TABS) { $('tab-' + t).setAttribute('aria-selected', String(t === id)); $('tab-' + t).tabIndex = t === id ? 0 : -1; $(t).hidden = t !== id; }
   document.body.dataset.labTab = id;
-  for (const a of document.querySelectorAll('[data-lab-mode]')) { if (a.dataset.labMode === id) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }
   flow?.refresh();
   if (push) history.replaceState(history.state, '', location.pathname + location.search + (productPage || id === 'build' ? '' : '#' + id));
-  if (id === 'build' && three.viewer) three.viewer.redraw();
-  // Make your garment: Form Studio's pattern engine loads only when the tab is opened.
-  if (id === 'make') import('./lab-make.mjs?v=16').then(m => m.mountMake()).catch(() => {});
+  if (id === 'build') setStudioMode(mode || studioMode, { push });
+  if (id === 'build' && studioMode === 'design' && three.viewer) three.viewer.redraw();
 }
-// Make's pattern engine (1.4 MB) starts downloading as soon as the visitor heads for the tab.
-const warmMake = () => { import('./lab-make.mjs?v=16').catch(() => {}); import('./lab-fitting.mjs?v=14').then(m => m.loadFabric()).catch(() => {}); };
-for (const ev of ['pointerenter', 'focus', 'touchstart']) { $('tab-make')?.addEventListener(ev, warmMake, { once: true, passive: true }); document.querySelector('[data-lab-mode=make]')?.addEventListener(ev, warmMake, { once: true, passive: true }); }
-// Design → Make: the garment, colour and placed artwork become a pattern to draft further.
+// The pattern engine (1.4 MB) starts downloading as soon as the visitor heads for Pattern.
+const warmMake = () => { makeModule().catch(() => {}); import('./lab-fitting.mjs?v=15').then(m => m.loadFabric()).catch(() => {}); };
+for (const ev of ['pointerenter', 'focus', 'touchstart']) $('mode-pattern')?.addEventListener(ev, warmMake, { once: true, passive: true });
+for (const b of document.querySelectorAll('[data-studio-mode]')) b.onclick = () => setStudioMode(b.dataset.studioMode);
+document.querySelector('.studio-modes')?.addEventListener('keydown', e => {
+  const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!d) return;
+  e.preventDefault(); const next = studioMode === 'design' ? 'pattern' : 'design'; setStudioMode(next); $('mode-' + next).focus();
+});
+// Design → Pattern: the garment, colour and placed artwork become a pattern to draft further.
 async function draftDesign() {
-  const [{ designAsProject }, make] = await Promise.all([import('./lab-onmodel.mjs?v=15'), import('./lab-make.mjs?v=16')]);
-  make.handOff(await designAsProject(config())); showTab('make');
+  const [{ designAsProject }, make] = await Promise.all([import('./lab-onmodel.mjs?v=16'), makeModule()]);
+  patternStarted = true; make.handOff(await designAsProject(config())); showTab('make');
 }
 if ($('stage-draft')) $('stage-draft').onclick = async () => {
   const b = $('stage-draft'), label = b.textContent; b.disabled = true; b.textContent = 'Cutting the pattern…';
-  try { await draftDesign(); $('make').scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth' }); }
+  try { await draftDesign(); }
   catch (err) { console.warn('Lab draft:', err); b.textContent = 'Could not open the pattern'; setTimeout(() => { b.textContent = label; }, 2500); }
   b.disabled = false; if (b.textContent === 'Cutting the pattern…') b.textContent = label;
 };

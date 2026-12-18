@@ -4,7 +4,7 @@
 // model, or the studio fit model. Graphics are placed at their real print sizes: up to 10 in across the chest, and the
 // back print at 16 × 20 in (full) or 12 × 13 in (medium). It is a preview; the studio places every print by hand.
 import { openCreator } from './lab-character.mjs?v=10';
-import { loadFabric, createFittingRoom, newRandomModel, fitTemplateLength, bodyVariant } from './lab-fitting.mjs?v=14';
+import { loadFabric, createFittingRoom, newRandomModel, fitTemplateLength, bodyVariant, widen, EASE } from './lab-fitting.mjs?v=15';
 
 const KIND = { tee: 'tshirt', hoodie: 'hoodie', crewneck: 'hoodie', longsleeve: 'hoodie', sweatpants: 'trousers', shorts: 'shorts' };
 const NO_HOOD = new Set(['crewneck', 'longsleeve']);
@@ -41,13 +41,18 @@ export async function designAsProject(cfg) {
   F ||= await loadFabric();
   return F.serializeGarment(await projectFor(cfg, { measurements: F.AVATAR_PRESETS[2].measurements, profile: F.DEFAULT_AVATAR_PROFILE }));
 }
+/** The standard size nearest a body by chest (hip for legwear). */
+function nearest(m, kind) { const key = ['trousers', 'shorts'].includes(kind) ? 'hip' : 'bust'; let best = 'M', d = Infinity; for (const p of F.AVATAR_PRESETS) { const e = Math.abs(p.measurements[key] - (m?.[key] ?? 920)); if (e < d) { d = e; best = p.size; } } return best; }
 async function projectFor(cfg, body) {
   const kind = KIND[cfg.garment] || 'tshirt';
-  let p = fitTemplateLength(F.createGarmentTemplate(kind, SIZE[cfg.size] || 'M', { avatar: structuredClone(body.measurements), avatarProfile: structuredClone(body.profile) }), body);
+  // Our blanks come in standard sizes: the garment is cut to the size chosen (the model's nearest size until one is),
+  // so a size too small for the model looks it, and given a regular fit's room.
+  const size = SIZE[cfg.size] || nearest(body.measurements, kind), cut = F.avatarForSize(size);
+  let p = fitTemplateLength(widen(F.createGarmentTemplate(kind, size, { avatar: cut, avatarProfile: structuredClone(body.profile) }), EASE.regular), body);
   if (NO_HOOD.has(cfg.garment)) {
     // A crewneck / long sleeve: the hoodie's roomier body and long sleeves, without the hood, finished with the T-shirt's
     // round neckline (both blocks share the shoulder points, so only the neck edge changes and every seam stays put).
-    const tee = F.createGarmentTemplate('tshirt', SIZE[cfg.size] || 'M', { avatar: structuredClone(body.measurements), avatarProfile: structuredClone(body.profile) });
+    const tee = widen(F.createGarmentTemplate('tshirt', size, { avatar: structuredClone(cut), avatarProfile: structuredClone(body.profile) }), EASE.regular);
     const hood = new Set(p.pieces.filter(x => x.stockPlacement?.region === 'hood' || /hood/i.test(x.name)).map(x => x.id));
     const crew = piece => {
       const t = tee.pieces.find(x => x.role === piece.role && x.stockPlacement?.region === 'torso');

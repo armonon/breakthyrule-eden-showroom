@@ -13,12 +13,6 @@
 .make-panel :is(button,input,select,textarea,a,[tabindex]):focus-visible{outline:2px solid var(--mk-acid);outline-offset:2px}
 .make-panel :is(select,input:not([type=range]):not([type=color]):not([type=file]),textarea){min-height:38px;border:2px solid var(--mk-line);background:var(--mk-bone);color:var(--mk-ink);padding:6px 10px;min-width:0}
 .make-panel .fine{font-size:12px;color:color-mix(in srgb,var(--mk-bone) 72%,transparent);margin:0}
-.make-intro{max-width:880px;margin:4px 0 16px}
-.make-intro .kicker{font:700 12px var(--mk-font);color:var(--mk-acid);margin:0 0 6px;letter-spacing:.04em}
-.make-intro .kicker::before{content:none}
-.make-intro h2{font:700 clamp(28px,3.6vw,46px)/1.05 var(--mk-font);color:var(--mk-bone);margin:0 0 10px;letter-spacing:-.01em}
-.make-intro h2 .rubric{color:var(--mk-acid);font-style:normal}
-.make-intro .lede{font:400 15px/1.5 var(--mk-font);color:color-mix(in srgb,var(--mk-bone) 85%,transparent);margin:0;max-width:760px}
 .make-bases{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
 .make-work{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:18px;align-items:start}
 .make-work>*,.make-bottom>*{min-width:0}
@@ -78,16 +72,6 @@
 .make-credit{margin-top:22px}
 @media(max-width:980px){.make-panel{width:calc(100% - 28px)}.make-work,.make-bottom{grid-template-columns:1fr}.make-3d{height:56svh}.make-send-row{grid-template-columns:1fr}.make-size{margin-left:0}}
 @media(max-width:560px){.make-model-wrap{flex:1 1 100%}.make-model-wrap select{flex:1;min-width:0}.mk-graphic-row{grid-template-columns:44px minmax(0,1fr) auto}.mk-graphic-row label{grid-column:2/-1}}
-
-/* Design / Make switch: big at the top of the Make panel, compact in the Design flow's header. */
-.lab-mode{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 0 18px}
-.lab-mode a{display:flex;flex-direction:column;gap:3px;padding:10px 14px;text-decoration:none;font:700 15px/1.2 var(--flow-font,'Courier New',monospace);color:var(--flow-bone,#e3dfc7);background:var(--flow-green,#1b291b);border:2px solid var(--flow-line,#667052);box-shadow:2px 2px 0 #000}
-.lab-mode a small{font:400 12px/1.3 var(--flow-font,'Courier New',monospace);opacity:.8}
-.lab-mode a:hover{border-color:var(--flow-bone,#e3dfc7)}
-.lab-mode a[aria-current=page]{background:var(--flow-acid,#d4e568);border-color:var(--flow-acid,#d4e568);color:var(--flow-ink,#0b100b)}
-.lab-mode.is-compact{display:flex;margin:0 auto 0 14px;gap:4px}
-.lab-mode.is-compact a{flex-direction:row;font-size:12px;padding:5px 9px;white-space:nowrap;align-items:center}
-@media(max-width:560px){.lab-mode a{font-size:13px;padding:8px 10px}.lab-mode a small{font-size:11px}.lab-mode.is-compact{margin-left:8px}.lab-mode.is-compact a{font-size:11px;padding:4px 7px}}
 
 /* Professional editor: tool groups, seams, measurements, curve handles, fit map. */
 .make-tools .mk-group{display:inline-flex;gap:4px;flex-wrap:wrap}
@@ -167,9 +151,7 @@
 .mk-seam-row{grid-template-columns:auto minmax(0,1fr) auto auto auto}
 
 /* Getting started, production check, pattern files, shortcuts */
-.make-guide{display:flex;flex-wrap:wrap;gap:12px;align-items:center;border:2px solid var(--mk-line);background:var(--mk-bone);color:var(--mk-ink);padding:10px 14px;margin:0 0 14px;box-shadow:4px 4px 0 #000}
-.make-guide[hidden]{display:none}
-.make-guide ol{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:6px 18px;margin:0;padding-left:20px;flex:1 1 600px;font-size:13px}
+.make-guide ol{display:grid;gap:6px;margin:0;padding-left:20px;font-size:13px}
 .make-check,.make-files{position:relative;border:2px solid var(--mk-line);background:var(--mk-bone);color:var(--mk-ink);padding:16px 14px 14px;display:flex;flex-direction:column;gap:8px;box-shadow:4px 4px 0 #000}
 .make-check p,.make-files p{margin:0}
 .make-panel :is(.make-check,.make-files) .fine{color:#3c4334}
@@ -206,3 +188,86 @@
 .make-buy-why:empty{display:none}
 .make-buy-why{color:#7a1f2b!important}
 #make-add-cart{min-height:44px}
+
+/* ================================================================ The Garment studio: Design and Pattern in one tab.
+   Both modes share the flow's one-screen workspace (lab-flow.css): the header row with the mode switch, the work, and
+   the price bar. Pattern puts the fitting room on the left and the pattern, fit and pieces in a scrolling side panel. */
+html body.lab-flow-build #flow-step-label{display:none}
+html body.lab-flow-build #build .lab-flow-head{justify-content:flex-start}
+.studio-modes{display:flex;gap:6px;align-self:stretch;align-items:stretch;padding:3px 0}
+html body.lab-flow-build #build .studio-modes button{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:1px;min-height:0;padding:3px 12px;font:700 13px/1.1 var(--flow-font)!important;text-align:left}
+.studio-modes small{font:400 10px/1.1 var(--flow-font);opacity:.82;white-space:nowrap}
+.studio-links{margin-left:auto;display:flex;gap:14px}
+.studio-links a{font:12px var(--flow-font,monospace);color:var(--flow-bone,#e3dfc7);text-underline-offset:3px}
+.studio-links a:hover{color:var(--flow-acid,#d4e568)}
+
+html body.lab-flow-build[data-studio=pattern] #build :is(.lab-stage,#lab-form,.lab-flow-footer){display:none!important}
+html body.lab-flow-build[data-studio=pattern] #build,html body.lab-flow-build.lab-all-options[data-studio=pattern] #build{grid-template-rows:auto minmax(0,1fr);height:calc(100dvh - var(--btr-header-height,62px))!important;overflow:clip;align-items:stretch;padding-bottom:12px!important}
+html body.lab-flow-build[data-studio=pattern] #build #make{grid-column:1/-1;grid-row:2;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:10px;width:auto;max-width:none;margin:0;padding:0;min-height:0}
+#build .make-panel .make-work{min-height:0;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:16px;align-items:stretch}
+#build .make-stage{display:flex;flex-direction:column;min-height:0}
+#build .make-3d{flex:1 1 0;min-height:240px;height:auto}
+#build .make-stage .make-status{min-height:0;padding:8px 12px;font-size:14px!important}
+.make-side{min-height:0;overflow:auto;display:flex;flex-direction:column;gap:12px;padding:0 8px 16px 0;scrollbar-width:thin;scrollbar-color:var(--mk-line) transparent;overscroll-behavior:contain}
+.make-start{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.make-start .field-label{color:var(--mk-bone)!important}
+.make-panel .make-bases{margin:0;gap:5px}
+.make-panel .make-bases button{min-height:32px;padding:5px 10px;font-size:12px}
+.make-panel .make-tools{gap:6px}
+.make-panel .mk-icon{min-width:38px;padding:4px 8px;font-size:17px;line-height:1}
+.make-panel .make-svg{height:clamp(300px,46svh,520px);min-height:0;flex:0 0 auto}
+.make-panel .make-help{min-height:1.3em}
+/* More tools: a menu under the toolbar */
+.mk-moretools{position:relative}
+.mk-moretools>summary{list-style:none;display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:7px 12px;border:2px solid var(--mk-line);background:var(--mk-green);color:var(--mk-bone);box-shadow:2px 2px 0 #000;font:700 13px/1.2 var(--mk-font);cursor:pointer;user-select:none}
+.mk-moretools>summary::-webkit-details-marker{display:none}
+.mk-moretools>summary::after{content:'▾';font-size:11px}
+.mk-moretools[open]>summary{border-color:var(--mk-bone)}
+.mk-moretools:has([data-make-tool][aria-pressed=true])>summary{background:var(--mk-acid);border-color:var(--mk-acid);color:var(--mk-ink)}
+.mk-moretools-menu{position:absolute;z-index:20;top:calc(100% + 6px);right:0;display:grid;grid-template-columns:repeat(2,minmax(130px,1fr));gap:6px;padding:10px;background:#101710;border:2px solid var(--mk-line);box-shadow:6px 6px 0 #000;min-width:290px}
+.mk-moretools-menu button{text-align:left}
+/* Cards in the side panel */
+.make-panel .mk-card{position:relative;border:2px solid var(--mk-line);background:var(--mk-bone);color:var(--mk-ink);padding:12px 14px;display:flex;flex-direction:column;gap:9px;box-shadow:4px 4px 0 #000}
+.make-panel .mk-card p{margin:0}
+.make-panel .mk-card .fine{color:#3c4334}
+.mk-fit-row{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
+.make-panel .make-size{margin:0;display:flex;gap:8px;align-items:center;font-weight:700}
+.make-panel #make-ease button{min-width:88px}
+.make-panel .mk-shape{border-top:0;padding-top:0;flex-direction:row;flex-wrap:wrap;gap:8px 18px}
+.make-panel .mk-shape-row>span{min-width:0;font-size:13px}
+.make-panel .mk-shape-row button{min-width:38px;min-height:32px;padding:3px 8px;font-size:16px;line-height:1}
+.make-panel .mk-card [aria-pressed=true]{background:var(--mk-green);border-color:var(--mk-green);color:var(--mk-acid)}
+/* Folding sections */
+.mk-sub,.mk-fold{border-top:2px dashed #b9b49a;padding-top:8px}
+.make-panel .mk-fold{border-top:2px solid var(--mk-line);padding-top:12px}
+.mk-sub>summary,.mk-fold>summary{cursor:pointer;font:700 13px var(--mk-font);list-style:none;display:flex;align-items:center;gap:8px;user-select:none}
+.mk-sub>summary::-webkit-details-marker,.mk-fold>summary::-webkit-details-marker{display:none}
+.mk-sub>summary::before,.mk-fold>summary::before{content:'+';display:inline-grid;place-items:center;width:18px;height:18px;border:2px solid currentColor;font-size:13px;line-height:1}
+.mk-sub[open]>summary::before,.mk-fold[open]>summary::before{content:'−'}
+.mk-sub[open],.mk-fold[open]{display:flex;flex-direction:column;gap:9px}
+.mk-sub>summary:focus-visible,.mk-fold>summary:focus-visible{outline:2px solid var(--mk-green);outline-offset:2px}
+.make-panel .mk-fold .make-check,.make-panel .mk-fold .make-files,.make-panel .mk-fold .make-send{border:0;box-shadow:none;padding:0;background:none}
+.make-panel .make-credit{margin-top:4px}
+/* Buy bar: the Pattern mode's price row, where Design's sits */
+.make-panel .make-buy{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:6px 18px;padding:8px 12px;border:2px solid var(--mk-line);box-shadow:4px 4px 0 #000;background:var(--mk-bone);color:var(--mk-ink)}
+.make-buy-price{display:flex;flex-direction:column;gap:2px;align-items:flex-start}
+.make-buy-price .field-label{font-size:11px!important}
+.make-panel .make-buy-price strong{font-size:1.7rem}
+.make-buy-detail{min-width:0;display:flex;flex-direction:column;gap:2px;font-size:12px}
+.make-buy-detail p{margin:0}
+.make-panel .make-buy .make-buy-lines{display:none}
+.make-panel #make-add-cart{min-height:44px;padding:8px 18px;font-size:14px}
+@media(max-width:900px){
+ .studio-links{display:none}
+ .studio-modes small{display:none}
+ html body.lab-flow-build[data-studio=pattern] #build,html body.lab-flow-build.lab-all-options[data-studio=pattern] #build{display:block!important;overflow:visible;height:auto!important;padding-bottom:0!important}
+ html body.lab-flow-build[data-studio=pattern] #build .lab-flow-head{height:44px;margin-bottom:8px}
+ html body.lab-flow-build[data-studio=pattern] #build #make{display:block}
+ #build .make-panel .make-work{display:flex;flex-direction:column}
+ #build .make-3d{flex:0 0 auto;height:52svh}
+ .make-side{overflow:visible;padding-right:0}
+ .make-panel .make-buy{position:sticky;bottom:0;z-index:30;margin-top:12px;grid-template-columns:auto minmax(0,1fr) auto}
+ .make-buy-detail #make-buy-sub{display:none}
+}
+@media(max-width:560px){.make-panel .make-buy{grid-template-columns:auto auto}.make-buy-detail{grid-column:1/-1;order:3}.mk-moretools-menu{grid-template-columns:1fr 1fr;min-width:0;width:calc(100vw - 40px)}}
+.make-panel .make-help{color:color-mix(in srgb,var(--mk-bone) 80%,transparent)}
