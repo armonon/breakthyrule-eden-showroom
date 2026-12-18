@@ -172,10 +172,11 @@ export function createExpeditionService({createEngine = loadExpeditionEngine(), 
   }
   // The live socket (server/eden-server.mjs, /api/expedition/live): one per membership, opened by a hello that carries
   // the token (never the URL). Snapshots go down it and the pose/input stream comes up it, each message checked by the
-  // same path as HTTP. Poses closer than 45 ms are dropped (the client sends about 8 a second), errors are answered at
-  // most once a second, and anything else is ignored. message() returning false means: close this socket.
+  // same path as HTTP. Poses are let through by a bucket of 20 a second holding up to 10 (the client sends about 8 a
+  // second; the bucket lets the burst after a stall through, so the newest pose isn't the one dropped), errors are
+  // answered at most once a second, and anything else is ignored. message() returning false means: close this socket.
   function connect({user=null,ip='local',send,close=()=>{},validate=()=>true}={}){
-    let hello=null,unsubscribe=null,lastPose=-Infinity,lastError=-Infinity,ended=false;
+    let hello=null,unsubscribe=null,poses=10,poseAt=clock(),lastError=-Infinity,ended=false;
     const report=error=>{const now=clock();if(now-lastError<1)return;lastError=now;send({t:'error',status:error.status||500,error:error.status?error.message:'Server error.'});};
     const short=value=>value===undefined||typeof value==='string'&&value.length<=64;
     return {
@@ -188,7 +189,7 @@ export function createExpeditionService({createEngine = loadExpeditionEngine(), 
         }
         if(data.t!=='pose'&&data.t!=='inputs')return true;
         let pose;
-        if(data.t==='pose'){const now=clock();if(now-lastPose<.045)return true;lastPose=now;pose=livePose(data.pose);if(!pose){report(new ExpeditionError(400,'Invalid position.'));return true;}}
+        if(data.t==='pose'){const now=clock();poses=Math.min(10,poses+Math.max(0,now-poseAt)*20);poseAt=now;if(poses<1)return true;poses--;pose=livePose(data.pose);if(!pose){report(new ExpeditionError(400,'Invalid position.'));return true;}}
         else if(!Array.isArray(data.frames)||data.frames.length>64){report(new ExpeditionError(400,'Invalid input.'));return true;}
         try{command({action:data.t,...hello,seq:data.seq,pose,frames:data.t==='inputs'?data.frames:undefined},{user,ip});}catch(error){report(error);}
         return true;

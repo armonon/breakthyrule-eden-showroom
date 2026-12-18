@@ -72,12 +72,13 @@ test('live socket: hello first, then poses reach the engine, every message bound
  sent.length=0;assert.equal(live.message({t:'hello',token:host.token}),true);assert.equal(sent[0].selfId,'a','the hello answers with a snapshot');assert.equal(engines[0].commands.at(-1).data.action,'reconnect');
  assert.equal(live.message({t:'pose',seq:1,pose:{x:1,y:0,z:2,yaw:.5,pitch:0,movement:'walk',evil:'x'.repeat(5000),status:'escaped'}}),true);
  const pose=engines[0].commands.at(-1);assert.equal(pose.data.action,'pose');assert.equal(pose.id,'a');assert.deepEqual(pose.data.pose,{x:1,y:0,z:2,yaw:.5,pitch:0,movement:'walk'});
- const count=engines[0].commands.length;live.message({t:'pose',seq:2,pose:{x:1,y:0,z:2}});assert.equal(engines[0].commands.length,count,'a second pose within 45 ms is dropped');
- advance(.05);sent.length=0;live.message({t:'pose',seq:3,pose:{x:'1',y:0,z:2}});assert.equal(engines[0].commands.length,count,'a bad pose never reaches the engine');assert.equal(sent.find(v=>v.t==='error')?.status,400);
- advance(.05);live.message({t:'pose',seq:4,pose:{x:1,y:0,z:2,movement:'w'.repeat(17)}});assert.equal(engines[0].commands.length,count);
+ for(let i=0;i<20;i++)live.message({t:'pose',seq:2+i,pose:{x:1,y:0,z:2}});const burst=engines[0].commands.filter(c=>c.data.action==='pose').length;assert.equal(burst,10,'a burst after a stall gets through, up to ten');
+ const count=engines[0].commands.length;live.message({t:'pose',seq:30,pose:{x:1,y:0,z:2}});assert.equal(engines[0].commands.length,count,'past the bucket, poses are dropped');
+ advance(.05);sent.length=0;live.message({t:'pose',seq:31,pose:{x:'1',y:0,z:2}});assert.equal(engines[0].commands.length,count,'a bad pose never reaches the engine');assert.equal(sent.find(v=>v.t==='error')?.status,400);
+ advance(.05);live.message({t:'pose',seq:31,pose:{x:1,y:0,z:2,movement:'w'.repeat(17)}});assert.equal(engines[0].commands.length,count);
  for(const other of [{t:'chat',text:'hi'},{t:'leave'},{t:'collect'},{action:'leave'},{t:'inputs',frames:'x'}])assert.equal(live.message(other),true);
  assert.ok(!engines[0].commands.slice(count).some(c=>['chat','leave','collect'].includes(c.data.action)),'only the pose and input stream travels on the socket');
- advance(.05);live.message({t:'pose',seq:5,pose:{x:2,y:0,z:2}});assert.equal(engines[0].commands.at(-1).data.pose.x,2);
- live.close();assert.equal(engines[0].commands.at(-1).data.action,'disconnect');assert.equal(live.message({t:'pose',seq:6,pose:{x:2,y:0,z:2}}),false);
+ advance(.05);live.message({t:'pose',seq:32,pose:{x:2,y:0,z:2}});assert.equal(engines[0].commands.at(-1).data.pose.x,2);
+ live.close();assert.equal(engines[0].commands.at(-1).data.action,'disconnect');assert.equal(live.message({t:'pose',seq:33,pose:{x:2,y:0,z:2}}),false);
  service.close();
 });
