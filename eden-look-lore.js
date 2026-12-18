@@ -102,11 +102,13 @@
   const floor=(x,z)=>{const f=window.GardenCharacterMotion?.ground?.(x,z,1.2);return Number.isFinite(f)?f:0;};
   function pick(s,list){for(const [lx,lz] of list){const x=s.x+lx,z=s.z+lz;if(free(x,z))return [x,floor(x,z),z];}return null;}
   // lecterns go in their own group, merged at the end: iron and brass become one draw each for all 39 stands
+  // each lectern's printed face is its own texture, so its own draw: drawn only within 30 m (checked twice a second)
+  const faces=[];setInterval(()=>{const p=S._player?.()?.targetPosition;if(!p)return;for(const f of faces)f.m.visible=Math.abs(p.x-f.x)<30&&Math.abs(p.z-f.z)<30;},500);
   const stands=new T.Group();stands.name='Look lore stands';G.add(stands);
   function lectern(x,y,z,face,title,fair){const l=new T.Group();l.position.set(x,y,z);l.rotation.y=face;stands.add(l);
    const post=new T.Mesh(new T.CylinderGeometry(.05,.07,1.0,8),iron);post.position.y=.5;l.add(post);const foot=new T.Mesh(new T.CylinderGeometry(.22,.26,.06,12),iron);foot.position.y=.03;l.add(foot);
    const top=new T.Mesh(new T.BoxGeometry(.58,.04,.4),brass);top.position.set(0,1.04,0);top.rotation.x=.55;l.add(top);
-   const face_=new T.Mesh(new T.PlaneGeometry(.52,.34),M({map:plaqueTex(title,fair),roughness:.6,emissive:0xffffff,emissiveIntensity:.08}));face_.position.set(0,1.06+.022*Math.cos(.55),.022*Math.sin(.55));face_.rotation.x=-1.02;l.add(face_);
+   const face_=new T.Mesh(new T.PlaneGeometry(.52,.34),M({map:plaqueTex(title,fair),roughness:.6,emissive:0xffffff,emissiveIntensity:.08}));face_.position.set(0,1.06+.022*Math.cos(.55),.022*Math.sin(.55));face_.rotation.x=-1.02;l.add(face_);faces.push({m:face_,x,z});
    return l;}
   const SHAPES={
    prism:()=>new T.Mesh(new T.ConeGeometry(.12,.3,3),glass),ticket:()=>new T.Mesh(new T.BoxGeometry(.3,.14,.01),paper),program:()=>new T.Mesh(new T.BoxGeometry(.22,.3,.02),paper),

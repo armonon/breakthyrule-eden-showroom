@@ -87,7 +87,7 @@
   const CX=L.x,CZ=L.z;
   const G=new T.Group();G.name='Look shrine';G.position.set(CX,0,CZ);root.add(G);
   const still=new T.Group();still.name='Look shrine (static)';G.add(still);
-  const live=new T.Group();live.name='Look shrine (live)';G.add(live);
+  const live=new T.Group();live.name='Look shrine (live)';G.add(live);let inner=null;
   const night=()=>{try{return window.edenBaked?.nightStrength?.()??1;}catch{return 1;}};
 
   // ---- hide the old temple (its model, stand-in and the first pilot's window pools); re-checked as streaming toggles them
@@ -491,7 +491,7 @@
    (function tick(){requestAnimationFrame(tick);try{frame();}catch(e){if(!st.tickError){st.tickError=String(e?.stack||e).slice(0,300);console.warn('look shrine tick',e);}}})();
    function frame(){const dt=Math.min(.1,clock.getDelta()),t=clock.elapsedTime,p=eye();if(!p)return;st.f=+finaleT.toFixed(2);
     const near=Math.hypot(p.x-CX,p.z-CZ)<40,n=night();
-    live.visible=near&&!st.wrecked;
+    live.visible=near&&!st.wrecked;if(inner)inner.visible=Math.abs(p.x-CX)<10&&Math.abs(p.z-CZ)<10;
     for(const k of tokens){if(!k.m.visible||st.wrecked)continue;k.m.rotation.y=t*1.6;k.m.position.y=k.t.at[1]+Math.sin(t*2+k.pos.x)*.06;
      const feet=p.y-1.75;if(Math.hypot(p.x-k.pos.x,p.z-k.pos.z)<1.1&&Math.abs(feet-(k.t.at[1]-.4))<1.5){k.m.visible=false;saved.add(k.t.id);save();
       const n=count();say(n<TOKENS.length?'The token of '+PLANET[k.t.id]+' · '+n+'/7':'Seven metals, seven spheres, seven guests. Listen: the curtain is rising.',4600);
@@ -512,6 +512,13 @@
      attendant.update(t,close?{x:lx,y:p.y-.1,z:lz}:null);attendant.setCount(close?9:8);
      if(close&&!counted){counted=true;say('Click. The Attendant has counted you: 9.',4200);}if(d>7)counted=false;}}
 
+   // Performance: the hall's furnishings (plaques, decals, globes, the booth and the Attendant, the chandelier, the
+   // curtain and its backdrop, tokens) are a hundred or so draws, each in every pass, and they are seen only from inside.
+   // They go into `inner`, drawn only while the player is in the hall or at its walls; the facade's lattices and glass and
+   // the dome stay in live, drawn within 40 m.
+   {inner=new T.Group();inner.name='Look shrine (inside)';live.add(inner);const bb=new T.Box3(),c=new T.Vector3();G.updateMatrixWorld(true);
+    for(const o of live.children.filter(o=>o!==inner)){bb.setFromObject(o);if(bb.isEmpty())continue;bb.getCenter(c);c.x-=CX;c.z-=CZ;if(Math.abs(c.x)<7.4&&Math.abs(c.z)<7.4&&c.y<6.6)inner.attach(o);}
+    st.inner=inner.children.length;}
    // world-space UVs (box projection) so scans tile at a real size on every part, then one draw per material
    {const scale=new Map([[mat.stucco,.42],[mat.stuccoIn,.42],[mat.red,.42],[mat.cream,.5],[mat.floor,.45],[mat.tile,1.6],[mat.wood,.8]]);
     still.updateMatrixWorld(true);const inv=new T.Matrix4().copy(still.matrixWorld).invert(),m4=new T.Matrix4(),n3=new T.Matrix3(),v=new T.Vector3(),n=new T.Vector3();
