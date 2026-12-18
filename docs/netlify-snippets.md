@@ -16,6 +16,14 @@ the page can paint. Copies of all of them are now in git:
 
 `site/gallery-wall.js` does nothing while the old snippet tag is still injected, so the two never run together.
 
+## Until then: `netlify/edge-functions/snippet-hosts.js`
+
+Since 18 December 2026 an edge function makes the same three changes to every page on its way out (drops the old
+gallery script, points the other snippets at `site/netlify-snippets/`, serves the photos from `/images/`). The
+Netlify UI settings themselves are untouched. Once the UI change below is made, none of the old addresses
+appear and the function passes pages through as they are; it can then be deleted. Any error passes the page
+through unchanged.
+
 ## The change to make in the Netlify UI (after this is on main)
 
 1. Delete the snippet whose tag is

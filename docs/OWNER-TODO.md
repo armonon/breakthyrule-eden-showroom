@@ -2,7 +2,12 @@
 
 Things the agents cannot do from here, in order of payoff. Tick them off or delete them when done.
 
-## 1. Netlify snippets (home page loads ~1.5 s sooner on phones)
+## 1. Netlify snippets (tidy-up; the speed win is already live)
+
+**Already handled for visitors:** since 18 December an edge function (`netlify/edge-functions/snippet-hosts.js`)
+makes these exact changes to every page as it is sent, so the site no longer loads from the old deploys. Doing
+the steps below in the Netlify UI makes it permanent at the source; after that the function does nothing and
+can be deleted.
 
 Netlify → your site → **Site configuration → Build & deploy → Post processing → Snippet injection**.
 
