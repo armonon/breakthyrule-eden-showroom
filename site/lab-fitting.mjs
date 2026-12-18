@@ -614,6 +614,19 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
           weld(arr, 3);
         }
       };
+      // The solver can leave buckles one cloth cell wide where cloth is squeezed sideways (a skirt between the legs);
+      // real cloth folds wider than that. The drawing (never the simulation) gets two rounds of Taubin smoothing, a
+      // shrink-free filter: cell-sized ripples wash out, folds and the garment's shape stay.
+      const off = new Int32Array(count + 1); for (let i = 0; i < count; i++) off[i + 1] = off[i] + nbr[i].size;
+      const adj = new Int32Array(off[count]); for (let i = 0; i < count; i++) { let k = off[i]; for (const j of nbr[i]) adj[k++] = j; }
+      const lap = new Float32Array(count * 3);
+      const taubin = arr => {
+        for (const f of [.5, -.53, .5, -.53]) {
+          for (let i = 0; i < count; i++) { const a = off[i], b = off[i + 1]; if (b === a) { lap[i * 3] = lap[i * 3 + 1] = lap[i * 3 + 2] = 0; continue; } let x = 0, y = 0, z = 0; for (let k = a; k < b; k++) { const j = adj[k]; x += arr[j * 3]; y += arr[j * 3 + 1]; z += arr[j * 3 + 2]; } const n = b - a; lap[i * 3] = x / n - arr[i * 3]; lap[i * 3 + 1] = y / n - arr[i * 3 + 1]; lap[i * 3 + 2] = z / n - arr[i * 3 + 2]; }
+          for (let i = 0; i < count * 3; i++) arr[i] += f * lap[i];
+          weld(arr, 3);
+        }
+      };
       const weld = (arr, k) => {
         for (const g of stitches) {
           let x = 0, y = 0, z = 0; for (const i of g) { x += arr[i * k]; y += arr[i * k + 1]; z += arr[i * k + 2]; }
@@ -656,7 +669,7 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
       };
       let paints = 0;
       const paint = positions => {
-        const out = geo.attributes.position.array; st.simPositions = positions; out.set(positions); weld(out, 3); smoothSeams(out); geo.computeVertexNormals();
+        const out = geo.attributes.position.array; st.simPositions = positions; out.set(positions); weld(out, 3); taubin(out); smoothSeams(out); geo.computeVertexNormals();
         const nrm = geo.attributes.normal.array, lift = body.kind === 'real' ? .005 : .004;
         if (paints++ % 12 === 0) orient(out, nrm);
         // Pieces either side of a seam can be wound opposite ways (a mirrored sleeve, the back): their raw normals point
