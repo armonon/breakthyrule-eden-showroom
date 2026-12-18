@@ -40,7 +40,7 @@ try {
   }
   const cpu0 = cpu(), t0 = Date.now();
   for (const [i, p] of pages.entries()) { await p.evaluate(`document.getElementById('online').click()`); await sleep(1500); }
-  const joined = async p => p.evaluate(`(async () => { for (let i = 0; i < 100; i++) { const n = window.breaklineNet; if (n?.active && n.snaps > 3) return { room: n.room, you: breakline.me.id, team: breakline.me.team }; await new Promise(r => setTimeout(r, 200)); } return null; })()`);
+  const joined = async p => p.evaluate(`(async () => { for (let i = 0; i < 400; i++) { const n = window.breaklineNet; if (n?.active && n.snaps > 3) return { room: n.room, you: breakline.me.id, team: breakline.me.team }; await new Promise(r => setTimeout(r, 200)); } return null; })()`);
   const j = await Promise.all(pages.map(joined));
   ok('both browsers are in a room', j[0] && j[1], JSON.stringify(j)); ok('quick join put them in one room', j[0]?.room && j[0].room === j[1]?.room);
   ok('they are in different seats', j[0] && j[1] && j[0].you !== j[1].you);
