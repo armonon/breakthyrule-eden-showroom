@@ -36,20 +36,24 @@
    const signature=boxes.map(ad=>ad.id).join('|')+':'+copies;
    if(track.dataset.btrAllowedAds===signature)return;
    const list=rail.classList.contains('right')?boxes.slice().reverse():boxes;
+   // A cover that is built but not shown (most visits) waits for its rail pictures until it opens (showRails).
+   const waiting=!!track.closest('#btr-cover')?.hidden;
    const fragment=document.createDocumentFragment();
    // Both halves are identical, preserving the existing translateY(-50%) loop and direction.
    for(let half=0;half<2;half++)for(let repeat=0;repeat<copies;repeat++)for(const ad of list){
-    const image=document.createElement('img');image.src=ad.src;image.alt='';image.draggable=false;image.loading='eager';image.decoding='async';image.width=Math.round(ad.ratio*100);image.height=100;image.dataset.adId=ad.id;fragment.append(image);
+    const image=document.createElement('img');if(waiting)image.dataset.src=ad.src;else image.src=ad.src;image.alt='';image.draggable=false;image.loading='eager';image.decoding='async';image.width=Math.round(ad.ratio*100);image.height=100;image.dataset.adId=ad.id;fragment.append(image);
    }
    track.dataset.btrAllowedAds=signature;track.replaceChildren(fragment);
   }
+  function showRails(cover){for(const image of cover.querySelectorAll('.btr-rail img[data-src]')){image.src=image.dataset.src;delete image.dataset.src;}}
   function repairCover(cover){
    if(!cover)return;
    repairAssets();cover.querySelectorAll('.btr-rail-track').forEach(repairTrack);
+   if(!cover.hidden)showRails(cover);
    if(watchedCovers.has(cover))return;watchedCovers.add(cover);
    new MutationObserver(records=>{
     for(const record of records){
-     if(record.type==='attributes'){if(!cover.hidden)cover.querySelectorAll('.btr-rail-track').forEach(repairTrack);continue;}
+     if(record.type==='attributes'){if(!cover.hidden){cover.querySelectorAll('.btr-rail-track').forEach(repairTrack);showRails(cover);}continue;}
      for(const node of record.addedNodes)if(node.nodeType===1){if(node.matches('.btr-rail-track'))repairTrack(node);node.querySelectorAll('.btr-rail-track').forEach(repairTrack);}
     }
    }).observe(cover,{childList:true,attributes:true,attributeFilter:['hidden']});
