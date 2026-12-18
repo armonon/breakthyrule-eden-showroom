@@ -281,4 +281,4 @@ html body.lab-flow-build[data-studio=pattern] #build #make{grid-column:1/-1;grid
  .make-buy-detail .make-buy-why,.make-buy-detail #make-buy-status{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;line-height:1.3}
  .mk-moretools-menu{grid-template-columns:1fr 1fr;min-width:0;width:calc(100vw - 40px)}
 }
-html body #make .make-help{color:#c9cdb8;opacity:1}
+html body #build #make .make-help{color:#c9cdb8;opacity:1}

@@ -4,7 +4,7 @@
 // start from a block, reshape or draw pattern pieces, place artwork on a piece, see the cloth fall on a body
 // (your Eden character's proportions, a random body, or the garment alone), then send it to the studio for a quote.
 import { openCreator } from './lab-character.mjs?v=11';
-import { loadFabric, createFittingRoom, newRandomModel, fitTemplateLength, bodyVariant, widen, EASE } from './lab-fitting.mjs?v=27';
+import { loadFabric, createFittingRoom, newRandomModel, fitTemplateLength, bodyVariant, widen, EASE } from './lab-fitting.mjs?v=28';
 import { pieceMarks, seamReport, productionCheck, allowanceOf, patternSvg, patternDxf, patternPdf, pleatSeam, pleats as pleatsOn, fabricNeeded } from './lab-pattern-marks.mjs?v=2';
 const $ = id => document.getElementById(id);
 import { ARTWORK_POOL, artworkThumb, PICKER_TAGS } from '/labkit/artwork-pool.mjs';
@@ -166,9 +166,10 @@ function drawPattern() {
       const tx = b.x - a.x, ty = b.y - a.y, tl = Math.hypot(tx, ty) || 1, off = 14 * unit;
       if (p.id === selected) {
         let len = 0; try { len = F.patternEdgeLength(p, i); } catch {}
-        if (len > 25) { const t = s('text', { x: mid.x + ty / tl * off, y: -(mid.y - tx / tl * off), class: 'mk-measure' }); t.textContent = (len / 10).toFixed(1); g.append(t); }
+        // A label only where its edge is longer on screen than the label, so short edges round a neckline stay readable.
+        if (len > Math.max(25, 46 * unit)) { const t = s('text', { x: mid.x + ty / tl * off, y: -(mid.y - tx / tl * off), class: 'mk-measure' }); t.textContent = (len / 10).toFixed(1); g.append(t); }
       }
-      if (si >= 0 && (p.id === selected || tool === 'sew')) { const t = s('text', { x: mid.x - ty / tl * off * 1.4, y: -(mid.y + tx / tl * off * 1.4), class: 'mk-seam-no' }); t.textContent = String(si + 1); t.style.setProperty('--seam', seamColor(si)); g.append(t); }
+      if (si >= 0 && (p.id === selected || tool === 'sew') && tl > 30 * unit) { const t = s('text', { x: mid.x - ty / tl * off * 1.4, y: -(mid.y + tx / tl * off * 1.4), class: 'mk-seam-no' }); t.textContent = String(si + 1); t.style.setProperty('--seam', seamColor(si)); g.append(t); }
     });
     if (p.id === selected && tool === 'select') {
       for (const c of p.curves || []) {
