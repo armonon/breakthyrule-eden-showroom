@@ -124,7 +124,7 @@ window.createNightDistrict=function(T,scene,{stone,leafMat,layout,reduced,prepar
  // for iOS to kill the tab on the way through the door. Desktop keeps every prepared landmark at full size.
  const phone=!!window.edenRenderProfile?.().mobile,LOAD_WITHIN=phone?60:75,RELEASE_PAST=phone?95:130;
  const renderer=window.breakThyRuleShowroom?.renderer?.(),camera=window.edenCamera;const warmup=!prepareModel&&renderer&&camera&&window.createRenderWarmup?.(renderer,camera,scene);
- function releaseModel(scene){breaker&&[...loadedModels.values()].forEach(e=>{if(e.scene===scene)breaker.detach(e.s.id);});window.edenBaked?.unregisterStatic(scene);scene.traverse(o=>{if(!o.isMesh)return;o.geometry.dispose();for(const m of [].concat(o.material)){for(const v of Object.values(m))if(v?.isTexture)v.dispose();m.dispose();}});}
+ function releaseModel(scene){breaker&&[...loadedModels.values()].forEach(e=>{if(e.scene===scene)breaker.detach(e.s.id,scene);});window.edenBaked?.unregisterStatic(scene);scene.traverse(o=>{if(!o.isMesh)return;o.geometry.dispose();for(const m of [].concat(o.material)){for(const v of Object.values(m))if(v?.isTexture)v.dispose();m.dispose();}});}
  // A hidden stand-in leaves the scene graph too: raycasts (shots, hits, picking) do not test visibility, so a hidden
  // procedural wall a few centimetres in front of the model would still stop a bullet.
  function showShell(shell,on){shell.visible=on;if(on&&!shell.parent)root.add(shell);else if(!on&&shell.parent)shell.removeFromParent();}
@@ -211,11 +211,13 @@ window.createNightDistrict=function(T,scene,{stone,leafMat,layout,reduced,prepar
  // Destruction (landmark-breaker.js): the modelled buildings break apart. When one changes, its walls are cut into short
  // pieces and only the pieces still standing are kept, at the height of what stands; its roof drops where it has gone.
  // Everything is kept as it was, to put back on reset.
- const original={walls:null,roofs:new Map(),surfaces:new Map()};
+ // Walls tagged `extra` (added on top of the district by the look layers: furniture, the temple hall's own walls) are
+ // never cut here and never put back from the copy: their owners follow the damage themselves through onDamage.
+ const original={walls:null,roofs:new Map(),surfaces:new Map()},damageHooks=[];
  function followDamage(st){
   const s=st.site,inside=W=>Math.abs(W[0]-s.x)<s.w/2+.6&&Math.abs(W[1]-s.z)<s.d/2+.6;
-  original.walls??=walls.map(W=>W.slice());
-  const mine=original.walls.filter(W=>inside(W)&&!W.ruinOf),keep=walls.filter(W=>!inside(W)&&W.ruinOf!==s.id),C=breaker.C,pieces=[];
+  original.walls??=walls.filter(W=>!W.extra).map(W=>W.slice());
+  const mine=original.walls.filter(W=>inside(W)&&!W.ruinOf),keep=walls.filter(W=>W.extra||(!inside(W)&&W.ruinOf!==s.id)),C=breaker.C,pieces=[];
   for(const W of mine){const long=W[2]>=W[3],len=long?W[2]:W[3],n=Math.max(1,Math.round(len/C));
    for(let i=0;i<n;i++){const t=-len/2+(i+.5)*len/n,x=W[0]+(long?t:0),z=W[1]+(long?0:t),col=breaker.column(s.id,x,z);
     // A hole blown through the foot of a wall is a way in: the piece starts above it (W[5], its bottom), so you can crawl
@@ -233,6 +235,7 @@ window.createNightDistrict=function(T,scene,{stone,leafMat,layout,reduced,prepar
    for(let r=0;r<F.rows;r++)for(let c=0;c<F.cols;c++){const i=r*F.cols+c,col=breaker.column(s.id,F.minX+(c+.5)*F.cell,F.minZ+(r+.5)*F.cell);F.h[i]=col?.gone?Math.min(h0[i],col.top):h0[i];}}
   for(const sf of surfaces)if(sf.id===s.id&&sf.roof&&!sf.field&&!sf.route){if(!original.surfaces.has(sf))original.surfaces.set(sf,[sf.top,sf.bottom]);const [t0,b0]=original.surfaces.get(sf),col=breaker.column(s.id,(sf.minX+sf.maxX)/2,(sf.minZ+sf.maxZ)/2);
    if(col?.gone&&col.top<t0-1){sf.top=-50;sf.bottom=-51;}else{sf.top=t0;sf.bottom=b0;}}
+  for(const f of damageHooks)try{f(s.id,st);}catch(e){console.warn('landmark damage hook',e);}
  }
  const breaker=window.createLandmarkBreaker?.({T,phone,onChange:followDamage,hurt:(...a)=>breakerHooks.hurt?.(...a),sound:(...a)=>breakerHooks.sound?.(...a),draw:()=>breakerHooks.draw?.()})||null;
  const breakerHooks={};
@@ -275,7 +278,10 @@ window.createNightDistrict=function(T,scene,{stone,leafMat,layout,reduced,prepar
  window.EdenWatcherBody?.dress(T,watcher);
  let snapshot=null;
  // The host registers the static root after its geometry-merging pass.
- return {root,watcher,walls,lamps,breaker,breakerHooks,routes:authority?.routes||[],setPages,setLOD(on){lodEnabled=!!on;},setLampShadows(n){if((n|0)!==activeShadows&&!disposed)setLampShadows(n);},get lampShadows(){return activeShadows;},prepare(ids){if(disposed)return;if(ids.length>=layout.landmarks.length&&!phone)retainPrepared=true;for(const id of ids)if(modelState[id]==='waiting')priorityModels.add(id);},dispose(){disposed=true;snapshot=null;pendingModels.length=0;priorityModels.clear();for(const entry of loadedModels.values())releaseModel(entry.scene);loadedModels.clear();window.edenBaked?.unregisterStatic(root);for(const light of lightPool)scene.remove(light);setLampShadows(0);},setState(value){if(disposed)return;if(value&&value.code!==snapshot?.code)watcher.position.set(value.watcher.x,value.watcher.y||0,value.watcher.z);snapshot=value;watcher.visible=!!value&&value.phase==='playing'&&value.huntStarted!==false;if(value)setPages(value.pages,value.collected);else pageRoot.visible=false;},
+ return {root,watcher,walls,lamps,breaker,breakerHooks,
+  // onDamage(fn): fn(landmarkId) after a landmark's walls follow a blast, a topple or the reboot (look layers use it).
+  // dropWalls(test): take walls out for good (also from the copy the reboot puts back).
+  onDamage(fn){damageHooks.push(fn);},dropWalls(test){let n=0;for(const list of [walls,original.walls])if(list)for(let i=list.length-1;i>=0;i--)if(test(list[i])){list.splice(i,1);if(list===walls)n++;}walls.revision=(walls.revision||0)+1;return n;},routes:authority?.routes||[],setPages,setLOD(on){lodEnabled=!!on;},setLampShadows(n){if((n|0)!==activeShadows&&!disposed)setLampShadows(n);},get lampShadows(){return activeShadows;},prepare(ids){if(disposed)return;if(ids.length>=layout.landmarks.length&&!phone)retainPrepared=true;for(const id of ids)if(modelState[id]==='waiting')priorityModels.add(id);},dispose(){disposed=true;snapshot=null;pendingModels.length=0;priorityModels.clear();for(const entry of loadedModels.values())releaseModel(entry.scene);loadedModels.clear();window.edenBaked?.unregisterStatic(root);for(const light of lightPool)scene.remove(light);setLampShadows(0);},setState(value){if(disposed)return;if(value&&value.code!==snapshot?.code)watcher.position.set(value.watcher.x,value.watcher.y||0,value.watcher.z);snapshot=value;watcher.visible=!!value&&value.phase==='playing'&&value.huntStarted!==false;if(value)setPages(value.pages,value.collected);else pageRoot.visible=false;},
   // feet: the height of the player's feet, when known: walls lower than a step up from there do not block.
   // Same answer as testing every wall, through a 4 m grid of them (rebuilt when walls are added): called for every step.
   blocks(p,feet=null){if(feet==null&&window.parkourGrips?.onCart?.(p.x,p.z,.35))return true;/* bots, crowds and cars go round the leaf carts */const g=wallGrid();const list=g.cells.get(Math.floor(p.x/4)+','+Math.floor(p.z/4));if(!list)return false;for(let i=0;i<list.length;i++){const W=list[i],h=W[4]??99;if(Math.abs(p.x-W[0])<W[2]/2+.3&&Math.abs(p.z-W[1])<W[3]/2+.3&&(feet==null||h>feet+.45)&&!(W[5]>=(feet??0)+1.9))return true;}return false;},surfaces,climbs,

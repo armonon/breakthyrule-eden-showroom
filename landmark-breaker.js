@@ -25,7 +25,7 @@
  // Debris never stops a shot (and shattered pieces must never be tested: their shared buffers are gone).
  const noHit=()=>{};
  root.createLandmarkBreaker=function({T,phone=false,onChange=null,hurt=null,sound=null,draw=null}={}){
-  const sites=new Map(),log=[],LOG_MAX=600,chunks=[],ruins=[],topples=[],MAX_RUINS=phone?6:18,MAX_CHUNKS=phone?8:26,MAX_FRAGS=phone?70:240,MAX_DUST=phone?6:16;
+  const adopted=new Map(),sites=new Map(),log=[],LOG_MAX=600,chunks=[],ruins=[],topples=[],MAX_RUINS=phone?6:18,MAX_CHUNKS=phone?8:26,MAX_FRAGS=phone?70:240,MAX_DUST=phone?6:16;
   const v=new T.Vector3(),w=new T.Vector3(),q=new T.Quaternion(),m4=new T.Matrix4(),tint=new T.Color();
   // ------------------------------------------------------------------ indexing a landmark
   function index(st){
@@ -234,14 +234,24 @@
   const api={
    C,STRIKES,
    // A landmark's model has arrived (again). Its cells are worked out in idle time; damage it took before is kept.
+   // A building adopted in place of a model (adopt) is attached instead of that model, now and whenever it reloads.
    attach(site,scene){
+    scene=adopted.get(site.id)||scene;
     const old=sites.get(site.id),st={id:site.id,site,scene,ready:false};sites.set(site.id,st);
     const go=()=>{if(sites.get(site.id)!==st)return;if(!index(st))return;st.strikes=old?.strikes||0;st.toppled=!!old?.toppled;
-     if(!old?.ready&&log.length){for(const b of log)blastSite(st,w.set(b.x,b.y,b.z),b.radius,b.power,b.strike,true);return;}
+     // A different building on this site (cells that do not line up): the old one's falling and fallen pieces go, and
+     // every blast since the reset is replayed on the new one, quietly.
+     const other=old?.ready&&old.scene!==scene&&!(old.N===st.N&&old.NX===st.NX&&old.NY===st.NY&&old.x0===st.x0&&old.y0===st.y0&&old.z0===st.z0);
+     if(other){for(const list of [chunks,ruins,topples])for(let i=list.length-1;i>=0;i--)if(list[i].st===old)shatterGroup(list.splice(i,1)[0],false);st.strikes=0;st.toppled=false;}
+     if((!old?.ready||other)&&log.length){for(const b of log)blastSite(st,w.set(b.x,b.y,b.z),b.radius,b.power,b.strike,true);if(other){redraw(st);onChange?.(st);}return;}
+     if(other){onChange?.(st);return;}
      if(old?.ready&&old.gone){st.gone.set(old.gone.subarray(0,st.N));st.hp.set(old.hp.subarray(0,st.N));for(let k=0;k<st.N;k++)if(st.gone[k]===2)st.gone[k]=1;redraw(st);onChange?.(st);}};
     (root.requestIdleCallback||setTimeout)(go,{timeout:3000});
    },
-   detach(id){const st=sites.get(id);if(st)st.scene=null;},
+   detach(id,scene){const st=sites.get(id);if(st&&(!scene||st.scene===scene))st.scene=null;},
+   // adopt(id, scene): this site's building is now `scene` (the look's temple hall over the temple model): it breaks,
+   // falls and topples instead of the model, with the blasts so far replayed on it.
+   adopt(id,scene){adopted.set(id,scene);const st=sites.get(id);if(st?.site)api.attach(st.site,scene);},
    // Build the shaders for rubble, dust and broken stone now (while a landmark loads), not on the first blast's frame.
    warm(renderer,camera,scene){
     if(api.warmed||!renderer?.compile||!camera||!scene)return;api.warmed=true;
