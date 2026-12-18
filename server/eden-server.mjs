@@ -96,8 +96,16 @@ const SECURE = PRODUCTION ? '; Secure' : '';
 const sessionCookie = token => `eden_session=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${60 * 60 * 24 * SESSION_DAYS}${SECURE}`;
 const clearCookie = `eden_session=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0${SECURE}`;
 
-// simple per-key rate limiter
+// What the static site hides (_redirects): never served from here either.
+const PRIVATE_DIRS = new Set(['server', 'tools', 'docs', 'node_modules', 'reports', 'research_notes', 'sound-library']);
+const PRIVATE_FILES = new Set(['AGENTS.md', 'CLAUDE.md', 'Dockerfile', 'package.json', 'package-lock.json']);
+// A guest's connection id is their key to the live socket, so others only ever see a keyed hash of it.
+const GUEST_KEY = crypto.randomBytes(32);
+const guestId = connectionId => 'guest:' + crypto.createHmac('sha256', GUEST_KEY).update(String(connectionId)).digest('base64url').slice(0, 16);
+
+// simple per-key rate limiter (spent buckets are dropped once a minute)
 const buckets = new Map();
+setInterval(() => { const now = Date.now(); for (const [k, b] of buckets) if (now > b.reset) buckets.delete(k); }, 60_000).unref();
 function allow(key, perWindow, windowMs) {
   const now = Date.now(), b = buckets.get(key) || {count: 0, reset: now + windowMs};
   if (now > b.reset) { b.count = 0; b.reset = now + windowMs; }
@@ -143,13 +151,13 @@ function people() {
     const u = p.userId && store.users[p.userId];
     if (u && seenUsers.has(u.id)) continue; // one avatar per account even with two tabs
     if (u) seenUsers.add(u.id);
-    list.push({id: u ? u.id : 'guest:' + id, name: u ? u.name : guestName(id), color: u ? u.color : '#9aa5a0', ghost: !u?.character,
+    list.push({id: u ? u.id : guestId(id), name: u ? u.name : guestName(id), color: u ? u.color : '#9aa5a0', ghost: !u?.character,
       character: u?.character || null, x: p.pose.x, z: p.pose.z, yaw: p.pose.yaw, at: p.poseAt || 0, ts: p.poseTs || 0, wave: p.wave, zone: p.zone || 'garden', body: p.body || null, arena: arena.publicState(p)});
   }
   return list;
 }
 function snapshotFor(connectionId, user) {
-  return {selfId: user ? user.id : 'guest:' + connectionId, user: publicUser(user), people: people(), messages};
+  return {selfId: user ? user.id : guestId(connectionId), user: publicUser(user), people: people(), messages};
 }
 function postMessage(user, kind, text, nonce) {
   if (nonce && nonces.has(nonce)) return nonces.get(nonce);
@@ -289,7 +297,7 @@ function wsAccept(req, socket) {
       buffer = buffer.subarray(offset + 4 + length);
       if (opcode === 0x8) { socket.end(frame(Buffer.alloc(0), 0x8)); return; }
       if (opcode === 0x9) { socket.write(frame(payload, 0xA)); continue; }
-      if (opcode === 0x1) onLiveMessage(connectionId, client, payload.toString('utf8'));
+      if (opcode === 0x1) try { onLiveMessage(connectionId, client, payload.toString('utf8')); } catch (error) { console.error('live message failed:', error); }
     }
   });
   const close = () => { if (liveSockets.get(connectionId) === client) { liveSockets.delete(connectionId); leave(connectionId); } };
@@ -518,7 +526,8 @@ const server = http.createServer(async (req, res) => {
     if (req.method !== 'GET' && req.method !== 'HEAD') throw new HttpError(405, 'Method not allowed.');
     let file = path.normalize(path.join(ROOT, decodeURIComponent(url.pathname)));
     if (!file.startsWith(ROOT + path.sep) && file !== ROOT) throw new HttpError(403, 'Forbidden.');
-    if (file.startsWith(path.join(ROOT, 'server') + path.sep) || path.basename(file).startsWith('.')) throw new HttpError(404, 'Not found.');
+    const rel = path.relative(ROOT, file).split(path.sep);
+    if (PRIVATE_DIRS.has(rel[0]) || PRIVATE_FILES.has(rel.join('/')) || rel.some(part => part.startsWith('.'))) throw new HttpError(404, 'Not found.');
     if (fs.existsSync(file) && fs.statSync(file).isDirectory()) file = path.join(file, 'index.html');
     // Clean page URLs for the public site: /gallery → gallery.html, /showroom → showroom.html.
     if (!fs.existsSync(file) && !path.extname(file) && fs.existsSync(file + '.html')) file += '.html';
