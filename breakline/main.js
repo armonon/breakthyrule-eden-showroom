@@ -5,19 +5,19 @@
 // The player moves with the game's own movement (player-movement.js + parkour.js through expedition-controller.js:
 // sprint, slide, vault and clamber), with this mode's kit on top: thrust, ground pound, a hover while aiming in the
 // air and a sprinting shoulder charge. Bots press the same buttons through the same weapon code.
-import { movementWorld, navGrid, rayBoxes, setBarrier, floorAt, TEAM, PAD_X, BOUNDS } from './arena.js?v=65ed5e18eebe';
-import { WEAPONS, LOADOUT, PRESET, applyDamage, damageAt, makeFighter, arm, MEDALS } from './rules.js?v=65ed5e18eebe';
-import { createFigure, gunMesh } from './fighters.js?v=65ed5e18eebe';
-import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=65ed5e18eebe';
-import { createSim, findHolds } from './sim.js?v=65ed5e18eebe';
-import { installMovement, makeMover } from './sim-move.js?v=65ed5e18eebe';
+import { movementWorld, navGrid, rayBoxes, setBarrier, floorAt, TEAM, PAD_X, BOUNDS } from './arena.js?v=66aac751343a';
+import { WEAPONS, LOADOUT, PRESET, applyDamage, damageAt, makeFighter, arm, MEDALS } from './rules.js?v=66aac751343a';
+import { createFigure, gunMesh } from './fighters.js?v=66aac751343a';
+import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=66aac751343a';
+import { createSim, findHolds } from './sim.js?v=66aac751343a';
+import { installMovement, makeMover } from './sim-move.js?v=66aac751343a';
 
-import { createHooks } from './hooks.js?v=65ed5e18eebe';
-import { install as installBodies } from './bodies.js?v=65ed5e18eebe';
-import { install as installViewGuns } from './viewguns.js?v=65ed5e18eebe';
-import { install as installMaps, mapId, mapLayout, buildMap, loadMap } from './maps.js?v=65ed5e18eebe';
-import { install as installThermal } from './thermal.js?v=65ed5e18eebe';
-import { install as installFeel } from './feel.js?v=65ed5e18eebe';
+import { createHooks } from './hooks.js?v=66aac751343a';
+import { install as installBodies } from './bodies.js?v=66aac751343a';
+import { install as installViewGuns } from './viewguns.js?v=66aac751343a';
+import { install as installMaps, mapId, mapLayout, buildMap, loadMap } from './maps.js?v=66aac751343a';
+import { install as installThermal } from './thermal.js?v=66aac751343a';
+import { install as installFeel } from './feel.js?v=66aac751343a';
 
 const THREE = window.THREE;
 // The parts' shared context: filled in before anything is played (see docs/breakline/README.md).
@@ -417,7 +417,7 @@ function drawHud(dt) {
     // The gap is the weapon's real cone on screen right now (hip or sights, plus bloom), as the main game draws it.
     const cone = ctx.feel.cone(f, w), px = Math.tan(cone) / Math.tan(camera.fov * Math.PI / 360) * innerHeight / 2;
     const shape = f.flag || (W.reticle === 'sniper' && !P.aim) ? 'dot' : W.pellets ? 'ring' : '';
-    put(hud.ret, 'class', [shape, P.aim && !f.flag ? 'ads' : '', aimOnEnemy() ? 'on' : '', P.aim && W.zoom >= 4 && !f.flag ? 'hide' : ''].filter(Boolean).join(' '));
+    put(hud.ret, 'class', [shape, P.aim && !f.flag ? 'ads' : '', aimOnEnemy() ? 'on' : '', P.aim && !f.flag ? 'hide' : ''].filter(Boolean).join(' '));
     put(hud.ret, '--gap', Math.max(shape === 'ring' ? 10 : 3, Math.min(90, px + (P.aim ? 1 : 3))).toFixed(0) + 'px');
     put(hud.reload, 'opacity', w.reloading > 0 ? '1' : '0');
     put(hud.scope, 'class', P.aim && W.zoom >= 4 && !f.flag && f.alive ? 'on' : '');
@@ -540,6 +540,8 @@ function placeCamera(dt, now, alpha = 1) {
     camera.lookAt(ex + Math.sin(y + jx) * Math.cos(p), ey + Math.sin(p), ez + Math.cos(y + jx) * Math.cos(p));
     const W = WEAPONS[f.weapons[f.slot]?.kind];
     const sprint = f.sprinting ? 1 : 0;
+    // Sprint ends aiming: a fresh press of the sprint key (a push past the stick's ring, L3) lowers the gun.
+    const sKey = P.keys.has('shift'); if (sKey && !P.sKey && P.aim) P.aim = false; P.sKey = sKey;
     P.zoom += ((P.aim && W && !f.flag ? W.zoom : 1) - P.zoom) * Math.min(1, dt * 16);
     fov = 2 * Math.atan(Math.tan(settings.fov * Math.PI / 360) / P.zoom) * 180 / Math.PI + sprint * 6;
     // The stride, for the gun in hand (viewguns.js).
@@ -635,7 +637,7 @@ async function goOnline(code) {
   startAudio(); onlineNote('Connecting…');
   for (const b of ['online', 'room-join']) $(b).disabled = true;
   try {
-    if (!net) { const { createNet } = await import('./net.js?v=65ed5e18eebe'); net = createNet(ctx); window.breaklineNet = net; }
+    if (!net) { const { createNet } = await import('./net.js?v=66aac751343a'); net = createNet(ctx); window.breaklineNet = net; }
   } catch (e) { console.error(e); onlineNote('Online play did not load.', true); for (const b of ['online', 'room-join']) $(b).disabled = false; return; }
   net.join(code, { status: onlineNote, failed: () => { for (const b of ['online', 'room-join']) $(b).disabled = false; } });
 }
