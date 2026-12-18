@@ -10,7 +10,7 @@ import { BOUNDS, BAY_X } from './arena.js?v=932c0496b8d8';
 
 const P = '/assets/cowninja/props/', LP = '/assets/look-pilot/';
 const MODELS = { lamp: P + 'street_lamp_01.glb', crate: P + 'wooden_crate_01.glb', barrel: P + 'barrel_01.glb', shrub: P + 'shrub_03.glb', car: P + 'pickup.glb', statue: LP + 'gothic_statue.glb', trees: '/assets/breakline/trees.glb',
-  hydrant: P + 'fire_hydrant.glb', cbox: P + 'cardboard_box_01.glb', bollard: '/assets/world-props/ancient-bronze-bollard-v001.glb', signpost: '/assets/world-props/old-wood-signpost-v001.glb', column: '/assets/props/broken-column-v001.glb' };
+  hydrant: P + 'fire_hydrant.glb', cbox: P + 'cardboard_box_01.glb', bollard: '/assets/world-props/ancient-bronze-bollard-v001.glb', signpost: '/assets/world-props/old-wood-signpost-v001.glb', column: '/assets/props/broken-column-v002.glb' };
 const SOUNDS = ['amb-night-city', 'amb-crowd', 'crowd-cheer', 'crowd-gasp', 'crowd-roar', 'car-pass', 'vice-car-horn', 'church-bell', 'dog-bark'];
 const got = { models: {}, audio: {} };
 let loading = null;
