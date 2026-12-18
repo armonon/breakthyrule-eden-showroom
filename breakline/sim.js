@@ -315,7 +315,7 @@ export function createSim(o) {
         } else { p.x += sx; p.y += sy; p.z += sz; }
       }
       if (p.y < .14 && n.vy <= .5) { p.y = Math.max(p.y, .09); if (n.vy < 0) n.vy = 0; const k = Math.exp(-dt * 5); n.vx *= k; n.vz *= k; }
-      if (n.t <= 0) { const ax = p.x, ay = p.y, az = p.z; nades.splice(i, 1); if (n.smoke) { addCloud(ax, ay + .1, az); emit('smoke', ax, ay + .1, az, n.f); } else explode(ax, ay + .1, az, n.f, rules.frag.dmg, rules.frag.radius, 'frag'); }
+      if (n.t <= 0) { const ax = p.x, ay = p.y, az = p.z; nades.splice(i, 1); if (n.smoke) { addCloud(ax, ay + .1, az); emit('smoke', ax, ay + .1, az, n.f, game.lastCloud); } else explode(ax, ay + .1, az, n.f, rules.frag.dmg, rules.frag.radius, 'frag'); }
     }
   }
   function explode(x, y, z, by, max, radius, kind) {
@@ -389,6 +389,10 @@ export function createSim(o) {
   }
   // A human's whole turn: movement, then use, grenades, melee, the gun.
   function humanTick(f, live) {
+    game.rewind = f.rewind | 0;   // a person's shots are judged where the others were on their screen (the server sets f.rewind, at most 12 ticks)
+    try { humanTick2(f, live); } finally { game.rewind = 0; }
+  }
+  function humanTick2(f, live) {
     playerTick(f);
     if (!live) return;
     const k = f.k, I = f.in;

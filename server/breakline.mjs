@@ -1,0 +1,201 @@
+// Online BREAKLINE. The server runs the same simulation the page runs alone (breakline/sim.js): it owns movement, hits,
+// ammo, pickups, the flag and the score, and bots fill every seat nobody has taken. A page sends its keys and where it is
+// looking, tick by tick; it gets the room back twenty times a second, plus what happened (shots, hits, blasts) as events.
+// Nothing a page says can move a fighter, change a number or score a point.
+//
+//   const bl = createBreakline({send(connectionId, payload), who(connectionId)});  // who → {name} or null
+//   bl.message(connectionId, message);  bl.leave(connectionId);
+//
+// Limits: 6 rooms, 8 people in a room, 48 on the server, 2 KB a message, 80 messages a second a person, ten unplayed
+// inputs queued, lag compensation at most 200 ms. Every number in every message is checked.
+import fs from 'node:fs';
+import vm from 'node:vm';
+import { createSim, DT, blankInput } from '../breakline/sim.js';
+import { mapLayout, MAPS } from '../breakline/maps.js';
+import { navGrid } from '../breakline/arena.js';
+import { createHooks } from '../breakline/hooks.js';
+import { installMovement, makeMover } from '../breakline/sim-move.js';
+import { encodeEvent, SHIPPED, fighterRow, globals, grenadeRows, cloudRows, ownRow, checkInput, applyInput, TICK_BACK_MAX } from '../breakline/net-wire.js';
+
+const base = new URL('../', import.meta.url);
+export const LIMITS = { rooms: 6, perRoom: 8, people: 48, message: 2048, rate: 80, burst: 120, queue: 10, idleMs: 25e3, restMs: 12e3, graceMs: 5e3, sendEvery: 3 };
+const CODE = /^[A-Z0-9]{4}$/, SIZE = 4;
+const MOVE_FILES = ['assets/three.min.js', 'movement-state.js', 'expedition-world.js', 'player-motion.js', 'parkour.js', 'player-movement.js', 'expedition-controller.js'];
+
+// The game's own movement, in a vm of its own (the page loads the same files as scripts).
+let runtime = null;
+export function loadRuntime() {
+  if (runtime) return runtime;
+  const scope = vm.createContext({ console, performance, structuredClone, setTimeout, clearTimeout, URL, TextEncoder, TextDecoder, atob, AbortController, location: { href: base.href } });
+  scope.window = scope;
+  for (const file of MOVE_FILES) vm.runInContext(fs.readFileSync(new URL(file, base), 'utf8'), scope, { filename: file });
+  installMovement(scope);
+  return runtime = { scope, make: L => makeMover(scope, L) };
+}
+
+const san = s => String(s ?? '').toUpperCase().replace(/[^A-Z0-9 ._-]/g, '').trim().slice(0, 12);
+const r2 = v => Math.round(v * 100) / 100;
+
+export function createBreakline({ send, who = () => null, now = () => Date.now(), timers = true, rt = null } = {}) {
+  const rooms = new Map(), seats = new Map();   // seats: connectionId -> person
+  let timer = null, last = 0, nextId = 1;
+  const runtimeOf = () => rt || loadRuntime();
+
+  function code() { for (let i = 0; i < 50; i++) { let c = ''; for (let k = 0; k < 4; k++) c += 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[(Math.random() * 32) | 0]; if (!rooms.has(c)) return c; } return null; }
+  function makeRoom(id, map, open) {
+    const R = runtimeOf(), L = mapLayout(map), nav = navGrid(L.boxes), hooks = createHooks();
+    const room = { id, open, map: MAPS[map] ? map : 'nuapple', L, nav, hooks, events: [], people: [], ticks: 0, acc: 0, over: 0, empty: 0, matches: 0, at: now(), game: null, sim: null, seed: (Math.random() * 4294967296) >>> 0 };
+    const settings = { difficulty: 'normal', recharge: false, flag: true, size: SIZE };
+    const sim = createSim({ L, nav, hooks, settings, seed: room.seed, makeController: () => R.make(L) });
+    sim.keepHistory(true); sim.game.quietErrors = true;
+    for (const name of SHIPPED) hooks.on(name, (...args) => { if (name === 'figure' && (args[0] === 'make' || args[0] === 'remove')) return; room.events.push(encodeEvent(name, args)); });
+    room.sim = sim; room.game = sim.game;
+    sim.newMatch({ size: SIZE, humans: [], seed: room.seed });
+    room.events.length = 0; room.matches = 1;
+    rooms.set(id, room);
+    return room;
+  }
+  const humans = room => [...seats.values()].filter(s => s.room === room);
+  const roster = room => room.game.fighters.map(f => [f.id, f.team, f.slotIdx, f.name, f.bot ? 1 : 0]);
+  function welcome(room, s) {
+    const g = room.game;
+    send(s.cid, { t: 'bl', k: 'welcome', room: room.id, you: s.idx, map: room.map, size: SIZE, match: room.matches, roster: roster(room), swapped: g.swapped ? 1 : 0,
+      pickups: g.pickups.filter(p => p.ready).map(p => [p.id, p.kind, r2(p.x), r2(p.y), r2(p.z), p.ammo ? p.ammo.mag : -1, p.ammo ? p.ammo.reserve : -1]) });
+    s.rows = []; s.needCs = true;
+  }
+
+  function join(cid, m) {
+    leave(cid);
+    const t = now();
+    if (seats.size >= LIMITS.people) { send(cid, { t: 'bl', k: 'full', why: 'The server is full.' }); return; }
+    const prior = recent.get(cid); if (prior && t - prior < 1500) { send(cid, { t: 'bl', k: 'full', why: 'Slow down.' }); return; } recent.set(cid, t);
+    let room = null, wanted = typeof m.code === 'string' ? m.code.toUpperCase() : '';
+    if (wanted) {
+      if (!CODE.test(wanted)) { send(cid, { t: 'bl', k: 'full', why: 'A room code is four letters or numbers.' }); return; }
+      room = rooms.get(wanted);
+    } else room = [...rooms.values()].filter(r => r.open && humans(r).length < LIMITS.perRoom).sort((a, b) => humans(b).length - humans(a).length)[0];
+    if (!room) {
+      if (rooms.size >= LIMITS.rooms) { send(cid, { t: 'bl', k: 'full', why: 'All rooms are busy.' }); return; }
+      const c = wanted || code(); if (!c) { send(cid, { t: 'bl', k: 'full', why: 'All rooms are busy.' }); return; }
+      room = makeRoom(c, typeof m.map === 'string' && MAPS[m.map] ? m.map : 'nuapple', !wanted);
+    }
+    const mine = humans(room);
+    if (mine.length >= LIMITS.perRoom) { send(cid, { t: 'bl', k: 'full', why: 'That room is full.' }); return; }
+    // The side with fewer people gets the next one; the seat is a bot's.
+    const count = tm => mine.filter(s => room.game.fighters[s.idx].team === tm).length, team = count(0) <= count(1) ? 0 : 1;
+    const seat = room.game.fighters.find(f => f.team === team && f.bot) || room.game.fighters.find(f => f.bot);
+    if (!seat) { send(cid, { t: 'bl', k: 'full', why: 'That room is full.' }); return; }
+    const name = san(who(cid)?.name) || 'GUEST ' + seat.id;
+    const s = { cid, room, idx: seat.id, name, botName: seat.name, queue: [], expect: undefined, ack: 0, reps: new Map(), heard: t, tokens: LIMITS.burst, tokensAt: t, strikes: 0, rows: [], needCs: true, vt: 0, checkSeq: -1 };
+    seats.set(cid, s);
+    room.sim.seat(seat, { name });
+    room.empty = 0;
+    welcome(room, s);
+    for (const o of mine) welcome(room, o), o.needCs = true;   // everyone hears about the new name
+    run();
+  }
+  function leave(cid, why = null) {
+    const s = seats.get(cid); if (!s) return; seats.delete(cid);
+    if (why) send(cid, { t: 'bl', k: 'out', why });
+    const room = s.room, f = room.game.fighters[s.idx];
+    if (f) { room.sim.seat(f, null); f.name = s.botName; }
+    for (const o of humans(room)) welcome(room, o);
+    if (!humans(room).length) room.empty = now();
+  }
+
+  // Tokens: 80 a second, a burst of 120. A person who keeps going past it is dropped.
+  function allow(s, t) {
+    s.tokens = Math.min(LIMITS.burst, s.tokens + (t - s.tokensAt) / 1000 * LIMITS.rate); s.tokensAt = t;
+    if (s.tokens < 1) { if (++s.strikes > 200) leave(s.cid, 'Too many messages.'); return false; }
+    s.tokens--; return true;
+  }
+  function takeInputs(s, m, t) {
+    const list = m.i, q0 = m.q;
+    if (!Array.isArray(list) || list.length < 1 || list.length > 6 || !Number.isInteger(q0) || q0 < 0 || q0 > 2 ** 31) return strike(s);
+    const rows = [];
+    for (const a of list) { const c = checkInput(a); if (!c) return strike(s); rows.push(c); }
+    if (s.expect === undefined) s.expect = q0;
+    for (let k = 0; k < rows.length; k++) {
+      const seq = q0 + k; if (seq < s.expect) continue;
+      s.expect = seq + 1; s.queue.push({ seq, a: rows[k] });
+      while (s.queue.length > LIMITS.queue) s.queue.shift();
+    }
+    // Where the page thinks it stands after its last input (a check on its own prediction, never a position we take).
+    if (Array.isArray(m.r) && m.r.length === 3 && m.r.every(Number.isInteger) && m.r.every(v => Math.abs(v) < 1e5)) { s.reps.set(q0 + rows.length - 1, m.r); if (s.reps.size > 80) s.reps.delete(s.reps.keys().next().value); }
+    if (Number.isInteger(m.v) && m.v >= 0) s.vt = m.v;
+    s.heard = t;
+  }
+  const strike = s => { if (++s.strikes > 30) leave(s.cid, 'Bad messages.'); };
+
+  // One tick of a room: each person's next input goes into their fighter, then the simulation steps.
+  function advanceTick(room) {
+    const g = room.game;
+    for (const s of humans(room)) {
+      const f = g.fighters[s.idx], item = s.queue.shift();
+      if (!f || f.bot) continue;
+      if (item) { applyInput(f.in, item.a); s.ack = item.seq; s.pending = item.seq; } else s.pending = -1;
+      f.rewind = Math.max(0, Math.min(TICK_BACK_MAX, room.ticks - (s.vt | 0))) * (s.vt ? 1 : 0);
+      if (!f.alive) { const I = f.in; I.melee = I.frag = I.smoke = I.thrust = I.reload = I.interact = I.click = false; I.swap = -1; I.edges = 0; }
+    }
+    room.sim.tick(); room.ticks++;
+    for (const s of humans(room)) {
+      const f = g.fighters[s.idx]; if (!f || f.bot) continue;
+      if (s.pending >= 0) {
+        const r = s.reps.get(s.pending); s.reps.delete(s.pending);
+        if (r && f.alive && !f.launch && g.phase !== 'over' && Math.hypot(f.x - r[0] / 100, f.y - r[1] / 100, f.z - r[2] / 100) > .06) s.needCs = true;
+      }
+      if (f.ctlReset) { s.needCs = true; f.ctlReset = false; }
+    }
+    if (g.phase === 'over') { room.over ||= now(); if (now() - room.over > LIMITS.restMs) restart(room); } else room.over = 0;
+  }
+  function restart(room) {
+    const seatsHere = humans(room);
+    room.seed = (Math.random() * 4294967296) >>> 0; room.matches++;
+    room.sim.newMatch({ size: SIZE, humans: seatsHere.map(s => s.idx), seed: room.seed });
+    for (const s of seatsHere) room.game.fighters[s.idx].name = s.name;
+    room.events.length = 0; room.over = 0;
+    for (const s of seatsHere) welcome(room, s);
+  }
+
+  function snapshot(room) {
+    const g = room.game, rows = g.fighters.map(f => JSON.stringify(fighterRow(f)));
+    const head = `"t":"bl","k":"s","n":${room.ticks},"g":${JSON.stringify(globals(g))},"gr":${JSON.stringify(grenadeRows(g))},"cl":${JSON.stringify(cloudRows(g))},"ev":${JSON.stringify(room.events)}`;
+    room.events.length = 0;
+    for (const s of humans(room)) {
+      const f = g.fighters[s.idx]; if (!f || f.bot || !f.ctl) continue;
+      const parts = rows.map((r, i) => s.rows[i] === r ? '0' : (s.rows[i] = r));
+      const you = { a: s.ack, o: ownRow(f) }; if (s.needCs) { you.c = f.ctl.captureState(); s.needCs = false; }
+      send(s.cid, `{${head},"f":[${parts.join(',')}],"y":${JSON.stringify(you)}}`);
+    }
+  }
+
+  function step(dt) {
+    const t = now();
+    for (const s of [...seats.values()]) if (t - s.heard > LIMITS.idleMs) leave(s.cid, 'You went quiet.');
+    for (const room of [...rooms.values()]) {
+      if (!humans(room).length) { if (t - (room.empty || (room.empty = t)) > LIMITS.graceMs) rooms.delete(room.id); continue; }
+      room.acc = Math.min(.25, room.acc + dt);
+      while (room.acc >= DT) { room.acc -= DT; advanceTick(room); if (room.ticks % LIMITS.sendEvery === 0) snapshot(room); }
+    }
+    if (!rooms.size) stop();
+  }
+  function run() { if (timer || !timers) return; last = performance.now(); timer = setInterval(() => { const t = performance.now(); step((t - last) / 1000); last = t; }, 1000 / 60); timer.unref?.(); }
+  function stop() { clearInterval(timer); timer = null; }
+  const recent = new Map();
+
+  return {
+    message(cid, m) {
+      if (!m || typeof m !== 'object' || Array.isArray(m) || typeof m.a !== 'string') return;
+      const t = now();
+      if (m.a === 'join') { try { join(cid, m); } catch (e) { console.error('[breakline] join', e); leave(cid); send(cid, { t: 'bl', k: 'full', why: 'The room could not start.' }); } return; }
+      const s = seats.get(cid); if (!s) return;
+      if (!allow(s, t)) return;
+      if (m.a === 'in') takeInputs(s, m, t);
+      else if (m.a === 'ping') { s.heard = t; send(cid, { t: 'bl', k: 'pong', c: Number.isFinite(m.c) ? m.c : 0 }); }
+      else if (m.a === 'leave') leave(cid);
+    },
+    leave: cid => leave(cid), step, run,
+    inspect: () => ({ rooms: [...rooms.values()].map(r => ({ id: r.id, map: r.map, ticks: r.ticks, people: humans(r).length, phase: r.game.phase, score: [...r.game.score], round: r.game.round, matches: r.matches })), people: seats.size, running: !!timer }),
+    room: cid => seats.get(cid)?.room || null, seat: cid => seats.get(cid) || null, close() { stop(); rooms.clear(); seats.clear(); },
+  };
+}

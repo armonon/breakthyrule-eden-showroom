@@ -10,6 +10,7 @@ import { WEAPONS, LOADOUT, PRESET, applyDamage, damageAt, makeFighter, arm, MEDA
 import { createFigure, gunMesh } from './fighters.js?v=07d8d5a5ab46';
 import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=07d8d5a5ab46';
 import { createSim, findHolds } from './sim.js?v=07d8d5a5ab46';
+import { installMovement, makeMover } from './sim-move.js?v=07d8d5a5ab46';
 
 import { createHooks } from './hooks.js?v=07d8d5a5ab46';
 import { install as installBodies } from './bodies.js?v=07d8d5a5ab46';
@@ -54,16 +55,11 @@ const viewRig = new THREE.Group(); viewScene.add(viewRig);
 function setViewGun(kind) { ctx.viewGun?.(kind); }
 
 // ---------------------------------------------------------------- the player's movement
-window.parkourGrips = { grips: [], boxes: [] };
-window.createExpeditionConstraints = ({ layout: lay }) => next => { const [a, b, c, d] = lay.bounds; next.x = Math.max(a, Math.min(b, next.x)); next.z = Math.max(c, Math.min(d, next.z)); return next; };
+installMovement(window);
 let controller = null;
 function makeController() {
-  try {
-    const next = window.createExpeditionController({ T: THREE, world: movementWorld(L.boxes), layout: { spawn: [-25, 0], bounds: [BOUNDS.minX + .4, BOUNDS.maxX - .4, BOUNDS.minZ + .4, BOUNDS.maxZ - .4] }, character: { height: 180, shoulders: 1 }, worldRevision: 'breakline-' + L.id + '-1', momentumEnabled: true, effect: onEffect });
-    // Arena pace: quicker than a stroll through the garden.
-    next.motion.speed = sprint => sprint ? 7.1 : 4.6;
-    return next;
-  } catch (e) { console.error('[breakline] movement unavailable', e); return null; }
+  try { return makeMover(window, L, onEffect); }
+  catch (e) { console.error('[breakline] movement unavailable', e); return null; }
 }
 controller = makeController();
 
@@ -153,7 +149,7 @@ function stepFx(dt) {
 // pictures and sound (the "view events" below) and feeds it the player's keys.
 const game = window.breakline = { holds };
 const P = { look: { yaw: Math.PI / 2, pitch: 0 }, keys: new Set(), fireHeld: false, firePressed: false, aim: false, edges: 0, thrust: { cool: 0, t: 0, dx: 0, dz: 0 }, pound: null, hover: 0, charge: null, kick: 0, shake: 0, lastHurt: 0, hurtDirs: [], launched: null, spectate: 0, zoom: 1, bob: 0, recoilY: 0, meleeT: 0, swapT: 0, reloadShown: 0, interactHeld: 0, sprintBlock: 0, dead: false };
-const sim = createSim({ game, L, nav, holds, hooks, settings, seed: (Math.random() * 4294967296) >>> 0, makeController: () => controller, quiet: () => !!ctx.feel?.replaying?.() });
+const sim = createSim({ game, L, nav, holds, hooks, settings, seed: (Math.random() * 4294967296) >>> 0, makeController: () => controller, sightBlocked: (...a) => ctx.sightBlocked?.(...a), quiet: () => !!ctx.feel?.replaying?.() });
 const { los, sight } = game;
 const rules = new Proxy({}, { get: (_, k) => game.rules[k] });
 const eyeOf = sim.eyeOf, dirOf = sim.dirOf, trace = sim.trace, hitFighter = sim.hitFighter, damage = sim.damage, explode = sim.explode, throwFrag = sim.throwFrag, pushOut = sim.pushOut;
