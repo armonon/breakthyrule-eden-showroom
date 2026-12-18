@@ -256,7 +256,7 @@ window.createEdenFlora=function(T,garden,{bark,openGround,mobile=false,heroModel
  const lilac=new T.Color(0xc9a6ff);
  // between() is still drawn once per tree, as the old turn was, so the shared random stream (and every later planting) is unchanged.
  const spotMatrices=jacarandaSpots.map(t=>{between(0,6.28);return treeMatrix(t.x,t.z,t.s);});
- const jacarandaReady=window.showroomAssets.model('/assets/flora/jacaranda.glb').then(gltf=>{
+ const jacarandaReady=window.showroomAssets.model('/assets/flora/jacaranda.glb?v=2').then(gltf=>{
   gltf.scene.updateMatrixWorld(true);let woodMesh,leafMesh;
   gltf.scene.traverse(o=>{if(o.isMesh){if(/leaves/.test(o.name)||o.material.transparent||o.material.alphaTest)leafMesh=o;else woodMesh=o;}});
   const geometry=o=>o.geometry.clone().applyMatrix4(o.matrixWorld);
