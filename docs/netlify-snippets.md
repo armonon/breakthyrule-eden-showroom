@@ -12,6 +12,7 @@ the page can paint. Copies of all of them are now in git:
 | `instagram-gallery-assets--…/images/…` (110 photos) | `images/…` at the same paths, 480 px copies in `images/thumb/`; `site/data/gallery.json` holds the same list |
 | `apple-cover-assets--…/{ballet-type,video-hero,site-feel-performance,lab-flow,btr-dynamic-wide-ad}.css`, `ballet-type.js`, `site-feel-performance.js`, `hero-film-poster.jpg`, `fonts/*.woff2`, `world-videos/*` | `site/netlify-snippets/` (same names) |
 | `6af7f5f5…/splash-ads.js`, `splash-motion.css` | `site/netlify-snippets/` |
+| `apple-cover-assets--…/apple-cover-performance.js`, `apple-leaf-optimized.glb` (the cover's 3D apple, 6.56 MB) | `site/netlify-snippets/`; the apple is 3.17 MB there (WebP texture, 8-bit normals, lossless meshopt; positions, UVs and vertex order unchanged, which the cover's pupil and leaf code rely on) |
 
 `site/gallery-wall.js` does nothing while the old snippet tag is still injected, so the two never run together.
 

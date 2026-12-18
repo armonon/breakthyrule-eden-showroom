@@ -29,7 +29,7 @@ if (metalwork && !document.getElementById('necklaces')) {
   // Slow connections can still finish mounting the necklaces after entry.
   const timeout = setTimeout(() => finishArrival(new Error('Collection still loading')), 15000);
   try {
-    const response = await fetch('/pendant-collection/catalog.json?v=prices-2');
+    const response = await fetch('/pendant-collection/catalog.json?v=names-1');
     if (!response.ok) throw new Error('Collection unavailable');
     const items = await response.json();
     if (!Array.isArray(items) || !items.length) throw new Error('Incomplete collection');

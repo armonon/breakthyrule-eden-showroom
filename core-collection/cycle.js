@@ -56,7 +56,7 @@ vec3 btrCoreShift(vec3 c){
   for(const [color,power,position] of [[0xffffff,2.6,[-3,5,5]],[0xe6e9ff,1.2,[4,1,-4]]]){const l=new T.DirectionalLight(color,power);l.position.set(...position);scene.add(l);}
   window.showroomProductLights?.(scene);
   const camera=new T.PerspectiveCamera(30,.8,.05,40);camera.position.set(0,.1,4.6);camera.lookAt(0,0,0);
-  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches,visible=new Set(),queue=[],loading=new Set();let auto=!reduced,frame=0,last=0,destroyed=false,angle=0,pass=0;
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches,visible=new Set(),queue=[],loading=new Set();let auto=!reduced&&!window.btrSoftwareGL?.(),frame=0,last=0,destroyed=false,angle=0,pass=0;
   const state=cards.map((c,i)=>({...c,i,model:null,failed:false,pass:0,offset:c.offset??i*2,fabricOffset:c.fabricOffset??i%2,ctx:c.canvas.getContext('2d')}));
   function publish(s){const a=s.appearance?.state()||look(pass,s.offset,s.fabricOffset),host=s.canvas.parentElement;host.dataset.coreColor=a.color;host.dataset.coreGraphic=a.graphic;host.dataset.corePass=String(s.pass);s.onChange?.({...a,pass:s.pass});}
   for(const s of state)publish(s);

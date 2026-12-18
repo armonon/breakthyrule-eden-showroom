@@ -71,7 +71,7 @@
   function ensureRenderer(){if(renderer)return true;try{renderer=makeRenderer(document.createElement('canvas'));renderer.setPixelRatio(1);environment=beltEnvironment(renderer);scene.environment=environment.texture;return true;}catch{renderer?.dispose();renderer=null;return false;}}
   const camera=new T.PerspectiveCamera(30,1.6,.05,40),elevation=18*Math.PI/180;
   const palette=['#111111','#805433','#681f2b','#d8cfb7','#314b3d','#23364f'].map(hex=>new T.Color(hex));
-  const visible=new Set(),queue=[],loading=new Set();let frame=0,last=0,destroyed=false,auto=!reduced,renderWidth=0,renderHeight=0;
+  const visible=new Set(),queue=[],loading=new Set();let frame=0,last=0,destroyed=false,auto=!reduced&&!window.btrSoftwareGL?.(),renderWidth=0,renderHeight=0;
   const state=cards.map((card,i)=>({...card,i,model:null,failed:false,angle:0,colorElapsed:0,wobbleTime:0,pass:0,straps:[],width:480,height:300,lastSeen:0,ctx:card.canvas.getContext('2d')}));
   function dispose(s){if(!s.model)return;const geometries=new Set(),materials=new Set();s.model.traverse(o=>{if(o.geometry)geometries.add(o.geometry);for(const m of(Array.isArray(o.material)?o.material:[o.material]))if(m)materials.add(m);});geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());s.model=null;s.straps=[];}
   function trim(){const loaded=state.filter(s=>s.model),limit=Math.max(8,visible.size+1);const stale=loaded.filter(s=>!visible.has(s)).sort((a,b)=>a.lastSeen-b.lastSeen);while(loaded.length>limit&&stale.length){const s=stale.shift();dispose(s);loaded.pop();}}
@@ -123,7 +123,7 @@
   let renderer;try{renderer=makeRenderer(canvas);}catch{return null;}
   renderer.setPixelRatio(Math.min(devicePixelRatio,matchMedia('(pointer:coarse)').matches?1.25:1.75));
   const scene=new T.Scene();lights(scene);const environment=presentation==='belt'?beltEnvironment(renderer):null;if(environment)scene.environment=environment.texture;const camera=new T.PerspectiveCamera(30,1,.05,40);
-  let model=null,yaw=presentation==='belt'?0:.5,pitch=0,auto=!reduced,drag=null,frame=0,last=0,zoom=1,onScreen=true,destroyed=false,loadId=0,turnRadius=1,turnPlanarRadius=1,turnHalfHeight=.2,wobbleTime=0,wobblePitch=0,wobbleRoll=0;
+  let model=null,yaw=presentation==='belt'?0:.5,pitch=0,auto=!reduced&&!window.btrSoftwareGL?.(),drag=null,frame=0,last=0,zoom=1,onScreen=true,destroyed=false,loadId=0,turnRadius=1,turnPlanarRadius=1,turnHalfHeight=.2,wobbleTime=0,wobblePitch=0,wobbleRoll=0;
   const graphicsListeners=new Set();
   const roots=new Map();
   const disposeRoot=root=>{const geometries=new Set(),materials=new Set(),textures=new Set();root.traverse(o=>{if(o.geometry)geometries.add(o.geometry);for(const m of (Array.isArray(o.material)?o.material:[o.material]))if(m){materials.add(m);for(const t of Object.values(m))if(t?.isTexture)textures.add(t);}});textures.forEach(t=>t.dispose());materials.forEach(m=>m.dispose());geometries.forEach(g=>g.dispose());};
