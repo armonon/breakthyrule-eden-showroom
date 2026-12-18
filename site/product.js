@@ -6,7 +6,7 @@
  if(slug==='core-thermal'){location.replace('/core.html');return;}
  if(slug?.startsWith('pendant-')){
   document.body.classList.add('pendant-product');
-  $('name').textContent='Loading necklace…';
+  if(!$('name').textContent)$('name').textContent='Loading necklace…';
   $('thumbs').hidden=true;
   $('showcase')?.closest('section')?.remove();
   const buy=$('buy');buy.textContent='Back to necklaces';buy.href='/?nocover=1#necklaces';buy.removeAttribute('target');buy.removeAttribute('rel');
