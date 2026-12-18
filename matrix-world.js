@@ -52,7 +52,8 @@
   const n=phone()?3:LAYERS.length,S=phone()||low?512:1024,make=(fill,srgb)=>{const d=new Uint8Array(S*S*4*n);for(let i=0;i<d.length;i+=4){d[i]=fill[0];d[i+1]=fill[1];d[i+2]=fill[2];d[i+3]=fill[3];}
    const t=new T.DataArrayTexture(d,S,S,n);t.format=T.RGBAFormat;t.type=T.UnsignedByteType;t.wrapS=t.wrapT=T.RepeatWrapping;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=phone()?2:8;if(srgb)t.colorSpace=T.SRGBColorSpace;t.onUpdate=()=>{t.userData.sent=true;};t.needsUpdate=true;return t;};
   if(!pane){const cv=document.createElement('canvas');cv.width=S;cv.height=S*3;pane=cv.getContext('2d',{willReadFrequently:true});}
-  const image=u=>files.get(u)||files.set(u,new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=u[0]==='/'?u:'/assets/beyond-eden/scan/'+u+'.webp?v=1';})).get(u);
+  // Decoded off the main thread where the browser can (asset-loader.js); a plain <img> otherwise.
+  const image=u=>files.get(u)||files.set(u,(()=>{const src=u[0]==='/'?u:'/assets/beyond-eden/scan/'+u+'.webp?v=1';return window.edenDecodeImage?window.edenDecodeImage(src):new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=src;});})()).get(u);
   // Rows bottom first, like any other texture here, so a wall's scan stands the right way up. -m is roughness above
   // height; turned over, height is the first S rows and roughness the rest.
   const pixels=(img,h)=>{pane.setTransform(1,0,0,-1,0,h);pane.drawImage(img,0,0,S,h);pane.setTransform(1,0,0,1,0,0);return pane.getImageData(0,0,S,h).data;};
