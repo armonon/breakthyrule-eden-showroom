@@ -1,0 +1,3 @@
+BREAKLINE, Nu Apple map.
+trees.glb: the first oak of assets/look-pilot/trees.glb (EZ-Tree 1.1.0 by Daniel Greenheck, MIT, see assets/look-pilot/ez-tree-LICENSE.txt), the other three trees removed with gltf-transform (prune), nothing else changed.
+Everything else the map loads already lives in the repository: the landmarks (assets/night/built), the scans (assets/look-pilot, assets/beyond-eden/scan), the Poly Haven props (assets/cowninja/props, CC0) and the sounds (assets/audio/sfx).
