@@ -157,14 +157,14 @@ test('a full room of eight, a whole round of fighting: under 25 kB/s a person an
   const w = world(), cs = Array.from({ length: 8 }, (_, i) => w.client('p' + i)); for (const c of cs) { c.join(); w.advance(1500); }
   const room = w.bl.room('p0'), bytes = new Map(cs.map(c => [c.cid, 0]));
   const sizes = []; let ticks = 0, spent = 0;
-  const t0 = process.hrtime.bigint();
+  const c0 = process.cpuUsage();   // CPU time, not wall time: a busy machine must not count against the server
   // Everyone runs about, aims at the nearest foe and fires, throws grenades now and then.
   w.run(70, i => {
     for (const [k, c] of cs.entries()) { const f = room.game.fighters[w.bl.seat(c.cid).idx], t = i / 60; const foe = room.game.fighters.filter(o => o.team !== f.team && o.alive).sort((p, q) => Math.hypot(p.x - f.x, p.z - f.z) - Math.hypot(q.x - f.x, q.z - f.z))[0];
       const yaw = foe ? Math.atan2(foe.x - f.x, foe.z - f.z) : t; c.input({ held: (1 | (Math.sin(t + k) > 0 ? 4 : 8)) | (i % 240 < 60 ? 16 : 0), yaw: Math.max(-6, Math.min(6, yaw)), pitch: 0, fire: !!foe && i % 100 < 50, click: i % 100 === 0, frag: i % 700 === k * 10, aim: i % 300 < 60 }); }
     for (const c of cs) for (const m of c.take()) { const n = typeof m === 'string' ? m.length : JSON.stringify(m).length; bytes.set(c.cid, bytes.get(c.cid) + n); }
   });
-  const ms = Number(process.hrtime.bigint() - t0) / 1e6;
+  const used = process.cpuUsage(c0), ms = (used.user + used.system) / 1000;
   const perSecond = [...bytes.values()].map(b => b / 70);
   console.log(`   8 people: ${(Math.max(...perSecond) / 1000).toFixed(1)} kB/s the busiest, ${(perSecond.reduce((a, b) => a + b, 0) / perSecond.length / 1000).toFixed(1)} kB/s average; ${ms.toFixed(0)} ms of work for 70 s = ${(ms / 700).toFixed(1)}% of a core (with the test's own inputs)`);
   assert.ok(Math.max(...perSecond) < 25000, `${Math.max(...perSecond)} B/s`);
