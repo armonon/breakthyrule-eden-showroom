@@ -134,7 +134,7 @@ export function createSim(o) {
   const eyeOf = f => f.ctl && !f.bot && f.alive ? [f.ctl.position.x, f.ctl.position.y, f.ctl.position.z] : [f.x, f.y + (f.crouch > .5 ? 1.15 : 1.62), f.z];
   const dirOf = f => { const cp = Math.cos(f.pitch); return [Math.sin(f.yaw) * cp, Math.sin(f.pitch), Math.cos(f.yaw) * cp]; };
   // Where a fighter was `back` ticks ago (lag compensation: the server keeps a short history), or is now.
-  const POSES = 14;
+  const POSES = 20;
   function recordPoses() {
     const h = game.hist || (game.hist = []);
     game.histAt = ((game.histAt ?? -1) + 1) % POSES;

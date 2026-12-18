@@ -18,7 +18,7 @@ import { installMovement, makeMover } from '../breakline/sim-move.js';
 import { encodeEvent, SHIPPED, fighterRow, globals, grenadeRows, cloudRows, ownRow, checkInput, applyInput, TICK_BACK_MAX } from '../breakline/net-wire.js';
 
 const base = new URL('../', import.meta.url);
-export const LIMITS = { rooms: 6, perRoom: 8, people: 48, message: 2048, rate: 80, burst: 120, queue: 10, catchUp: 3, idleMs: 25e3, restMs: 12e3, graceMs: 5e3, sendEvery: 3 };
+export const LIMITS = { rooms: 6, perRoom: 8, people: 48, message: 2048, rate: 80, burst: 120, queue: 10, catchUp: 5, prime: 2, idleMs: 25e3, restMs: 12e3, graceMs: 5e3, sendEvery: 3 };
 const CODE = /^[A-Z0-9]{4}$/, SIZE = 4;
 const MOVE_FILES = ['assets/three.min.js', 'movement-state.js', 'expedition-world.js', 'player-motion.js', 'parkour.js', 'player-movement.js', 'expedition-controller.js'];
 
@@ -134,7 +134,11 @@ export function createBreakline({ send, who = () => null, now = () => Date.now()
       // A page that bursts (a slow frame, then six ticks at once) must not build up delay: past a few queued inputs the oldest are
       // folded into the next, keeping their button presses (a jump, a throw) but not their steps.
       while (s.queue.length > LIMITS.catchUp) { const d = s.queue.shift(), n = s.queue[0]; n.a = [n.a[0], n.a[1] | (d.a[1] & 0x31FC) | (d.a[1] & 0xC00 && !(n.a[1] & 0xC00) ? d.a[1] & 0xC00 : 0), n.a[2], n.a[3]]; }
-      const f = g.fighters[s.idx], item = s.queue.shift();
+      // A small buffer: the inputs of a page that stumbles for a frame are used in order instead of being guessed (the last
+      // keys held), which keeps the server's run the same as the page's. After a gap, two inputs are waited for.
+      if (s.wait && s.queue.length >= LIMITS.prime) s.wait = false;
+      const f = g.fighters[s.idx], item = s.wait ? undefined : s.queue.shift();
+      if (!s.wait && !item && s.expect !== undefined) s.wait = true;
       if (!f || f.bot) continue;
       if (item) { applyInput(f.in, item.a); s.ack = item.seq; s.pending = item.seq; } else s.pending = -1;
       f.rewind = Math.max(0, Math.min(TICK_BACK_MAX, room.ticks - (s.vt | 0))) * (s.vt ? 1 : 0);
@@ -146,9 +150,9 @@ export function createBreakline({ send, who = () => null, now = () => Date.now()
       if (s.pending >= 0) {
         const r = s.reps.get(s.pending); s.reps.delete(s.pending);
         if (r && f.alive && !f.launch && g.phase !== 'over') {
-          // Small drift is only fixed once a second (the state is the big part of a snapshot); a real miss is fixed at once.
+          // Small drift is only fixed every 0.4 s (the state is the big part of a snapshot); a real miss is fixed at once.
           const e = Math.hypot(f.x - r[0] / 100, f.y - r[1] / 100, f.z - r[2] / 100), t = now();
-          if (e > .25 || (e > .06 && t - (s.csAt || 0) > 1000)) s.needCs = true;
+          if (e > .25 || (e > .06 && t - (s.csAt || 0) > 400)) s.needCs = true;
         }
       }
       if (f.ctlReset) { s.needCs = true; f.ctlReset = false; }

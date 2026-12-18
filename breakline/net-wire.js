@@ -8,7 +8,7 @@ import { WEAPONS } from './rules.js?v=07d8d5a5ab46';
 
 export const KINDS = Object.keys(WEAPONS);
 export const PHASES = ['menu', 'intro', 'live', 'end', 'over'];
-export const MAX_YAW = 6400, MAX_PITCH = 1350, TICK_BACK_MAX = 12;   // lag compensation: 200 ms
+export const MAX_YAW = 6400, MAX_PITCH = 1350, TICK_BACK_MAX = 18;   // lag compensation: 300 ms (the time the page draws others behind is part of it)
 const r1 = v => Math.round(v * 10) / 10, r2 = v => Math.round(v * 100) / 100, q = (v, k) => Math.round(v * k);
 
 // ---------------------------------------------------------------- input

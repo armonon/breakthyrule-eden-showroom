@@ -534,6 +534,7 @@ function placeCamera(dt, now, alpha = 1) {
     let ex, ey, ez;
     if (f.launch) { ex = f.x; ey = f.y + 1.62; ez = f.z; }
     else { const c = controller.position, e = P.prevEye, far = !e || Math.abs(c.x - e[0]) + Math.abs(c.z - e[2]) > 2.5, k = far ? 1 : alpha; ex = far ? c.x : e[0] + (c.x - e[0]) * k; ey = far ? c.y : e[1] + (c.y - e[1]) * k; ez = far ? c.z : e[2] + (c.z - e[2]) * k; }
+    if (P.corr) { ex += P.corr[0]; ey += P.corr[1]; ez += P.corr[2]; }
     camera.position.set(ex, ey, ez);
     const y = P.look.yaw, p = P.look.pitch + jy;
     camera.lookAt(ex + Math.sin(y + jx) * Math.cos(p), ey + Math.sin(p), ez + Math.cos(y + jx) * Math.cos(p));

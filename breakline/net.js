@@ -16,10 +16,10 @@ const lerp = (a, b, t) => a + (b - a) * t, turn = (a, b, t) => { let d = b - a; 
 const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : 'bl-' + Math.random().toString(16).slice(2) + Date.now().toString(16));
 
 export function createNet(ctx) {
-  const { hooks, sim, game, WEAPONS } = ctx;
+  const { hooks, sim, game, WEAPONS, P } = ctx;
   const net = { active: false, ping: 0, status: '', building: false, kbps: 0, fixes: 0, maxFix: 0, sumFix: 0, snaps: 0, room: '' };
   let ws = null, onState = () => { }, built = false, matchNo = -1, you = -1, pending = null;
-  let seq = 0, sentTo = -1, history = [], lastSnap = null, lastAt = 0, view = 0, bytes = 0, bytesAt = performance.now(), fireAt = 0, phaseIdx = -1;
+  let lastRound = -1, localHits = 0, localHitAt = 0, seq = 0, sentTo = -1, history = [], lastSnap = null, lastAt = 0, view = 0, bytes = 0, bytesAt = performance.now(), fireAt = 0, phaseIdx = -1;
   const buffers = [], lastRows = [];
 
   const me = () => game.me;
@@ -88,7 +88,9 @@ export function createNet(ctx) {
     const t = performance.now(); lastSnap = m; lastAt = t; net.snaps++;
     const g = m.g, f = me(), gm = game;
     // The match's numbers.
-    const phase = PHASES[g[0]], was = gm.phase; gm.phase = phase; gm.round = g[1]; gm.timer = g[2]; gm.phaseT = g[3]; gm.score[0] = g[4]; gm.score[1] = g[5];
+    const phase = PHASES[g[0]], was = gm.phase;
+    if (g[1] !== lastRound || (phase === 'intro' && was !== 'intro')) { lastRound = g[1]; history = []; P.corr = null; }   // a new round: the server put the body back in its bay; nothing sent before it counts
+    gm.phase = phase; gm.round = g[1]; gm.timer = g[2]; gm.phaseT = g[3]; gm.score[0] = g[4]; gm.score[1] = g[5];
     gm.overtime = !!g[11]; gm.swapped = !!g[12]; gm.side = gm.swapped ? [1, -1] : [-1, 1]; gm.timeIn = g[13] / 60;
     if (phaseIdx !== g[0]) { phaseIdx = g[0]; if (phase === 'intro') for (const b of ctx.L.barriers) setBarrier(b, true); else if (phase === 'live') for (const b of ctx.L.barriers) setBarrier(b, false); }
     const F = gm.flag; F.live = !!g[6]; F.carrier = g[7] >= 0 ? gm.fighters[g[7]] : null; F.x = g[8] / 100; F.y = g[9] / 100; F.z = g[10] / 100;
@@ -126,13 +128,17 @@ export function createNet(ctx) {
   }
   function reconcile(state, ack) {
     const f = me(); if (!f.ctl) return;
-    { const h = history.find(h => h.seq === ack); if (h && h.p) { const e = Math.hypot(h.p[0] - state.position[0], h.p[1] - state.position[1], h.p[2] - state.position[2]); net.fixes++; net.maxFix = Math.max(net.maxFix, e); net.sumFix += e; (net.log ||= []).push([game.phase, +e.toFixed(2), history.length]); if (net.log.length > 40) net.log.shift(); } }
+    { const h = history.find(h => h.seq === ack); if (h && h.p) { const e = Math.hypot(h.p[0] - state.position[0], h.p[1] - state.position[1], h.p[2] - state.position[2]); net.fixes++; net.maxFix = Math.max(net.maxFix, e); net.sumFix += e; (net.log ||= []).push([game.phase, +e.toFixed(2), history.length]); if (e > 1.5) (net.big ||= []).push({ e: +e.toFixed(1), ack, n: lastSnap?.n, phase: game.phase, pred: h.p.map(v => +v.toFixed(1)), srv: state.position.map(v => +v.toFixed(1)), now: [f.x, f.y, f.z].map(v => +v.toFixed(1)), hist: history.length }); if (net.log.length > 40) net.log.shift(); } }
+    const before = [f.ctl.position.x, f.ctl.position.y, f.ctl.position.z];
     try { f.ctl.restoreState(state); } catch (e) { console.warn('[breakline] reconcile', e); return; }
     while (history.length && history[0].seq <= ack) history.shift();
     if (!f.alive || f.launch || game.phase === 'menu') return;
     const keep = Object.assign({}, f.in);
     for (const h of history) { f.in = blankInput(); applyInput(f.in, h.a); sim.predictTick(f, true); }
     f.in = keep;
+    // A small miss is blended away over about 100 ms (the camera is drawn off the true place by what is left); a big one snaps.
+    const q = f.ctl.position, o = P.corr || [0, 0, 0], d = [o[0] + before[0] - q.x, o[1] + before[1] - q.y, o[2] + before[2] - q.z];
+    P.corr = Math.hypot(...d) < 1.5 && Math.hypot(...d) > .005 ? d : null;
   }
   function play(e) {
     const d = decodeEvent(e, game); if (!d) return;
@@ -141,7 +147,8 @@ export function createNet(ctx) {
     if (name === 'pickupGone') { const i = game.pickups.indexOf(a[0]); if (i >= 0) game.pickups.splice(i, 1); hooks.emit('pickupGone', a[0]); return; }
     if (name === 'pickups') { hooks.emit('pickups'); game.pickups.length = 0; return; }
     if (name === 'matchEnd') { hooks.emit('matchEnd', game.score[f.team] > game.score[1 - f.team]); return; }
-    if (name === 'fire' && a[0] === f) return;   // the shot of your own was drawn when you pressed the button
+    if ((name === 'fire' || name === 'shot') && a[0] === f) return;   // the shot of your own was drawn when you pressed the button
+    if (name === 'hit' && a[1] === f) { if (performance.now() / 1000 - localHitAt > .8) localHits = 0; if (localHits > 0 && !a[2].killed) { localHits--; return; } }   // its marker was shown at once; the server's word only adds a kill
     if (name === 'round') { f.k = sim.blankKit(); f.in = blankInput(); history = []; const r = f.pendingRow; if (r && f.ctl) f.ctl.reset({ x: r.x, z: r.z, y: r.y, yaw: r.yaw, nextTick: f.ctl.tick }); }
     hooks.emit(name, ...a);
   }
@@ -159,6 +166,7 @@ export function createNet(ctx) {
     // Fire the sound and recoil now; the server's hit comes back in its own time.
     if (!dead && !f.launch && game.phase === 'live') localFire(f, I);
     const id = seq++; history.push({ seq: id, a: packed }); if (history.length > HISTORY) history.shift();
+    if (P.corr) { P.corr = P.corr.map(v => v * .86); if (Math.hypot(...P.corr) < .004) P.corr = null; }
     f.px = f.x; f.py = f.y; f.pz = f.z; f.pyaw = f.yaw;
     if (!dead && !f.launch && f.ctl && game.phase !== 'over') { sim.predictTick(f); const p = f.ctl.position; history[history.length - 1].p = [p.x, p.y, p.z]; }
     else { I.melee = I.frag = I.smoke = I.thrust = I.reload = I.interact = I.click = false; I.edges = 0; I.swap = -1; }
@@ -193,7 +201,11 @@ export function createNet(ctx) {
   function localFire(f, I) {
     const w = f.weapons[f.slot], W = w && WEAPONS[w.kind]; if (!W || f.flag || !w.mag || w.reloading > 0) return;
     const t = performance.now() / 1000, want = (W.auto ? I.fire : I.click) && t - fireAt > (W.rate || .2) * .95; if (!want || f.sprinting) return;
-    fireAt = t; hooks.emit('fire', f, w, W, false);
+    fireAt = t; const [dx, dy, dz] = sim.dirOf(f), tr = sim.trace(f, dx, dy, dz, W.range);
+    const end = tr.best ? tr.best.t : Math.min(tr.wall.t, W.range);
+    hooks.emit('shot', f, tr.ox + dx * end, tr.oy + dy * end, tr.oz + dz * end, !tr.best && end < W.range ? 1 : 0);
+    hooks.emit('fire', f, w, W, false);
+    if (tr.best) { localHits++; localHitAt = t; hooks.emit('hit', tr.best.o, f, { amount: 0, head: tr.best.head, precision: W.precision, weapon: w.kind, kind: '', dir: [dx, dz], killed: false, popped: false }); }
   }
   net.reset = () => { history = []; };
   net.onState = fn => { onState = fn; };
