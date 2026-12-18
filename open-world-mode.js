@@ -112,7 +112,7 @@ G.createFreeWorldMode=function(){
    if(!on){panel.hidden=true;phase='play';return;}
    const here=api.pos,spots=[{name:'The district doorway',x:o.door.x,z:o.door.z+7,yaw:0}];
    for(const [k,f] of Object.entries(book.found).sort((a,b)=>a[1].at-b[1].at))spots.push({name:nameOf(+k),...stand(f)});
-   list.innerHTML=spots.map((s,i)=>`<li><button data-i="${i}"><span>${esc(s.name)}</span><b>${km(Math.hypot(s.x-here.x,s.z-here.z))}</b></button></li>`).join('');
+   list.innerHTML=spots.map((s,i)=>`<li><button data-i="${i}"><span>${esc(s.name)}</span><b>${(d=>d<40?'here':km(d))(Math.hypot(s.x-here.x,s.z-here.z))}</b></button></li>`).join('');
    list.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{const s=spots[+b.dataset.i];toggleTravel(false);o.travel(s.x,s.z,s.yaw);o.status?.('You travel to '+s.name.replace(/^The /,'the '));survey(s.x,s.z);pick(s.x,s.z);}));
    panel.querySelector('.fw-t-sub').textContent=count()?count()+' waystone'+(count()>1?'s':'')+' lit. Pick where to go.':'Find a palace to light its waystone. Until then, only the doorway.';
    o.unlock?.();panel.hidden=false;phase='travel';panel.querySelector('button')?.focus();
