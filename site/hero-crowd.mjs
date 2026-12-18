@@ -101,8 +101,8 @@ async function start() {
 
   // Frame. The plain hero: a 1.7 m person at the front stands about 60% (phone 46%) of the hero tall, feet a little
   // above the bottom rule. The live site's cursive hero (html[data-btr-script=ballet], added at publish time by a
-  // Netlify snippet) is taller than the screen with the wordmark across the foot of the first screen: there people
-  // stand just behind the top of the wordmark, inside the first screen, sized to what is visible.
+  // Netlify snippet) is taller than the screen with the wordmark raised into the film: there people stand just behind
+  // the top of the wordmark, no taller than half the film above it.
   let halfW = 6, D = 10, viewH = 3;
   function resize() {
     const w = HERO.clientWidth, h = HERO.clientHeight; if (!w || !h) return;
@@ -111,11 +111,12 @@ async function start() {
     const narrow = w < 720, title = document.getElementById('wearer-title');
     let floorPx = h - (narrow ? 30 : 64), charPx = (narrow ? .46 : .6) * h;
     if (document.documentElement.dataset.btrScript === 'ballet' && title) {
-      const heroTop = HERO.getBoundingClientRect().top + scrollY, t = title.getBoundingClientRect(), titleTop = t.top + scrollY - heroTop;
-      // The wordmark now sits high, raised into the film (site/hero-bottom.mjs): people keep standing on its top edge, as tall as
-      // fits above it (at most 90% of that space, at least about a third of the screen).
-      floorPx = Math.max(h * .18, Math.min(titleTop + t.height * .35, innerHeight - heroTop - 18, h - 20));
-      charPx = Math.min(.9 * floorPx, Math.max((narrow ? .52 : .6) * floorPx, .32 * innerHeight));
+      const t = title.getBoundingClientRect(), titleTop = t.top - HERO.getBoundingClientRect().top;
+      // The wordmark sits raised into the film (site/hero-bottom.mjs) and the hero is the foot of the page, not its first
+      // screen: people stand on the wordmark's top edge, their heads no higher than about the middle of the film (half the
+      // space above the wordmark, at most 42% of the screen), so the row above stays clear of them.
+      floorPx = Math.max(h * .45, Math.min(titleTop + t.height * .35, h - 20));
+      charPx = Math.min((narrow ? .4 : .5) * floorPx, .42 * innerHeight);
     }
     viewH = 1.7 * h / charPx; const floorFromBottom = (h - floorPx) / h;
     D = viewH / 2 / Math.tan(T.MathUtils.degToRad(camera.fov / 2)); const cy = viewH / 2 - floorFromBottom * viewH;

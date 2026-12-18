@@ -79,3 +79,8 @@ html[data-btr-theme] body[data-page="home"] main #wearer-hero[data-masthead-edge
 html[data-btr-script="ballet"] body[data-page="home"] main #wearer-hero[data-masthead-edge][data-particle-hero] .wearer-content{
  top:calc(var(--btr-photo-height) - var(--btr-ink-height)*.02 - var(--btr-ink-offset) - var(--btr-wordmark-lift))!important;
 }
+/* The row above (the portals, on the page's near-black) melts into the film instead of meeting it at a hard edge. Under
+   the crowd (z-index 1, later in the page) and the words (z-index 2), over the photos and the bitmap film. */
+#wearer-hero::before{content:'';position:absolute;left:0;right:0;top:0;z-index:1;height:clamp(140px,26%,300px);pointer-events:none;
+ background:linear-gradient(180deg,#0b0b0b 0%,#0b0b0bf0 14%,#0b0b0bb8 34%,#0b0b0b66 58%,#0b0b0b1f 80%,#0b0b0b00 100%)}
+@media(max-width:700px){#wearer-hero::before{height:clamp(110px,22%,190px)}}
