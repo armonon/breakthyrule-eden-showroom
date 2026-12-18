@@ -283,3 +283,11 @@ html body.lab-flow-build[data-studio=pattern] #build #make{grid-column:1/-1;grid
 }
 html body #build #make .make-help{color:#c9cdb8;opacity:1}
 html body #build #make .mk-swatch[aria-pressed=true]{outline:3px solid #0b100b;outline-offset:3px}
+/* Phones: one of pattern / 3D fitting at a time, switched at the top of the studio. */
+.make-phone-switch{display:none}
+@media(max-width:560px){
+ html body #build #make .make-phone-switch{display:flex;gap:0;position:sticky;top:0;z-index:6;margin:0 0 10px;padding:6px 0;background:#0b100b}
+ html body #build #make .make-phone-switch button{flex:1 1 0;min-height:44px;text-align:center}
+ #make[data-phone=pattern] .make-stage,#make[data-phone="3d"] .make-side{display:none}
+}
+#make .make-phone-switch [data-phone-view="3d"].is-new::after{content:'';display:inline-block;width:8px;height:8px;margin-left:8px;border-radius:50%;background:#d4e568;vertical-align:middle}

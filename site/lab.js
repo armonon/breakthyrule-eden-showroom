@@ -509,7 +509,7 @@ function renderAll() { renderConstruction(); renderGarments(); renderSizes(); re
 // The "On your model" view (site/lab-onmodel.mjs) follows every change to the design.
 function announceDesign() { try { window.dispatchEvent(new CustomEvent('btr:lab-design', { detail: { ...config(), backSize: state.backSize } })); } catch {} }
 window.btrLabDesign = { config: () => ({ ...config(), backSize: state.backSize }), artUrl: (id, full) => isUploadId(id) ? uploadedArtworkUrl(uploadForId(id, state.uploads)) : full ? '/images/breakthyrule/graphics/full/' + id + '.webp' : artworkThumb(id) };
-document.querySelectorAll('[data-stage-view]').forEach(b => { b.onclick = () => import('./lab-onmodel.mjs?v=34').then(m => m.showOnModel(b.dataset.stageView === 'model')).catch(() => {}); });
+document.querySelectorAll('[data-stage-view]').forEach(b => { b.onclick = () => import('./lab-onmodel.mjs?v=36').then(m => m.showOnModel(b.dataset.stageView === 'model')).catch(() => {}); });
 const refresh = () => { renderArt(); renderStage(); renderReview(); };
 
 // ---------- events ----------
@@ -760,7 +760,7 @@ if ($('placement-dialog') && !$('placement-dialog').contains($('print-place'))) 
 // own; Form Studio's pattern engine, site/lab-make.mjs). #make (and #make=ID, a saved pattern) opens it in Pattern.
 const TABS = ['build', 'packages', 'catalog'];
 let studioMode = 'design', patternStarted = false;
-const makeModule = () => import('./lab-make.mjs?v=35');
+const makeModule = () => import('./lab-make.mjs?v=37');
 function setStudioMode(mode, { push = true } = {}) {
   mode = mode === 'pattern' ? 'pattern' : 'design';
   const changed = mode !== studioMode; studioMode = mode;
@@ -772,7 +772,7 @@ function setStudioMode(mode, { push = true } = {}) {
     // saved pattern link opens that instead).
     const linked = /^#make=/.test(location.hash);
     const first = !patternStarted; patternStarted = true;
-    makeModule().then(async m => { if (first && !linked && !params.get('draft')) { try { const { designAsProject } = await import('./lab-onmodel.mjs?v=34'); m.handOff(await designAsProject(config()), { quiet: true }); } catch (err) { console.warn('Lab handoff:', err); } } m.mountMake(); }).catch(() => {});
+    makeModule().then(async m => { if (first && !linked && !params.get('draft')) { try { const { designAsProject } = await import('./lab-onmodel.mjs?v=36'); m.handOff(await designAsProject(config()), { quiet: true }); } catch (err) { console.warn('Lab handoff:', err); } } m.mountMake(); }).catch(() => {});
     window.btrOnModel?.room?.stop?.();
   } else if (changed && three.viewer) three.viewer.redraw();
   if (push && (document.body.dataset.labTab || 'build') === 'build') history.replaceState(history.state, '', location.pathname + location.search + (mode === 'pattern' ? (/^#make=/.test(location.hash) ? location.hash : '#make') : ''));
@@ -792,7 +792,7 @@ function showTab(id, push = true) {
   if (id === 'build' && studioMode === 'design' && three.viewer) three.viewer.redraw();
 }
 // The pattern engine (1.4 MB) starts downloading as soon as the visitor heads for Pattern.
-const warmMake = () => { makeModule().catch(() => {}); import('./lab-fitting.mjs?v=33').then(m => m.loadFabric()).catch(() => {}); };
+const warmMake = () => { makeModule().catch(() => {}); import('./lab-fitting.mjs?v=35').then(m => m.loadFabric()).catch(() => {}); };
 for (const ev of ['pointerenter', 'focus', 'touchstart']) $('mode-pattern')?.addEventListener(ev, warmMake, { once: true, passive: true });
 for (const b of document.querySelectorAll('[data-studio-mode]')) b.onclick = () => setStudioMode(b.dataset.studioMode);
 document.querySelector('.studio-modes')?.addEventListener('keydown', e => {
@@ -801,7 +801,7 @@ document.querySelector('.studio-modes')?.addEventListener('keydown', e => {
 });
 // Design → Pattern: the garment, colour and placed artwork become a pattern to draft further.
 async function draftDesign() {
-  const [{ designAsProject }, make] = await Promise.all([import('./lab-onmodel.mjs?v=34'), makeModule()]);
+  const [{ designAsProject }, make] = await Promise.all([import('./lab-onmodel.mjs?v=36'), makeModule()]);
   patternStarted = true; make.handOff(await designAsProject(config())); showTab('make');
 }
 if ($('stage-draft')) $('stage-draft').onclick = async () => {

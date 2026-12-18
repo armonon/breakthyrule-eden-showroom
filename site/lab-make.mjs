@@ -4,7 +4,7 @@
 // start from a block, reshape or draw pattern pieces, place artwork on a piece, see the cloth fall on a body
 // (your Eden character's proportions, a random body, or the garment alone), then send it to the studio for a quote.
 import { openCreator } from './lab-character.mjs?v=11';
-import { loadFabric, createFittingRoom, newRandomModel, fitTemplateLength, bodyVariant, widen, EASE } from './lab-fitting.mjs?v=33';
+import { loadFabric, createFittingRoom, newRandomModel, fitTemplateLength, bodyVariant, widen, EASE } from './lab-fitting.mjs?v=35';
 import { pieceMarks, seamReport, productionCheck, allowanceOf, patternSvg, patternDxf, patternPdf, pleatSeam, pleats as pleatsOn, fabricNeeded } from './lab-pattern-marks.mjs?v=2';
 const $ = id => document.getElementById(id);
 import { ARTWORK_POOL, artworkThumb, PICKER_TAGS } from '/labkit/artwork-pool.mjs';
@@ -1296,7 +1296,7 @@ export async function mountMake() {
       selected = id; if (tool === 'art') status('Pick a graphic from the artwork drawer, then tap the garment where it should go.'); else { tool = 'select'; status(`${p.name} selected on the pattern.`); }
       drawPattern(); renderPiecePanel();
     },
-    onDraped: describeFit }); }
+    onDraped: () => { describeFit(); const b = document.querySelector('#make [data-phone-view="3d"]'); if (b && $('make').dataset.phone === 'pattern') b.classList.add('is-new'); } }); }
   catch { status('3D is unavailable on this device; the pattern still works.', true); }
   const yours = $('make-model').querySelector('[value=yours]');
   if (!room?.character) { yours.disabled = true; yours.textContent = 'Your model (create one)'; $('make-model').value = 'random'; $('make-edit-character').textContent = 'Create your character'; }
@@ -1335,6 +1335,10 @@ export async function mountMake() {
   $('make-keys-open').onclick = () => $('make-keys').showModal();
   const guide = $('make-guide'); if (guide) { try { guide.open = localStorage.getItem('btr-make-guide') !== 'done'; } catch {} guide.addEventListener('toggle', () => { if (!guide.open) try { localStorage.setItem('btr-make-guide', 'done'); } catch {} }); }
   $('make-symmetric').onclick = () => { symmetric = !symmetric; $('make-symmetric').setAttribute('aria-pressed', String(symmetric)); };
+  // Phones show the pattern or the 3D fitting, one at a time (desktop shows both side by side; the switch is hidden).
+  const make = $('make'), phoneView = v => { make.dataset.phone = v; for (const b of make.querySelectorAll('[data-phone-view]')) b.setAttribute('aria-pressed', String(b.dataset.phoneView === v)); if (v === '3d') { room?.render(); make.querySelector('[data-phone-view="3d"]')?.classList.remove('is-new'); } };
+  for (const b of make.querySelectorAll('[data-phone-view]')) b.onclick = () => { phoneView(b.dataset.phoneView); make.querySelector('.make-phone-switch').scrollIntoView({ block: 'nearest' }); };
+  phoneView('pattern');
   $('make-fitmap').onclick = () => { fitMapOn = !fitMapOn; $('make-fitmap').setAttribute('aria-pressed', String(fitMapOn)); $('make-fitmap-legend').hidden = !fitMapOn; const r = room?.setFitMap(fitMapOn); if (r) status(`Fit map: red is tight (using over half the cloth's stretch, ${Math.round(r.tightShare * 100)}% of it), blue is eased. ${fitWords() || ''}`.trim()); };
   $('make-front').onclick = () => room?.turnTo('front'); $('make-back').onclick = () => room?.turnTo('back');
   const svg = $('make-svg'); svg.addEventListener('wheel', onWheel, { passive: false }); svg.addEventListener('pointerdown', onPointerDown); svg.addEventListener('pointermove', onPointerMove); svg.addEventListener('pointerup', onPointerUp); svg.addEventListener('pointercancel', onPointerUp); svg.addEventListener('dblclick', onDoubleClick);
