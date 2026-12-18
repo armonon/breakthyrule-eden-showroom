@@ -282,3 +282,4 @@ html body.lab-flow-build[data-studio=pattern] #build #make{grid-column:1/-1;grid
  .mk-moretools-menu{grid-template-columns:1fr 1fr;min-width:0;width:calc(100vw - 40px)}
 }
 html body #build #make .make-help{color:#c9cdb8;opacity:1}
+html body #build #make .mk-swatch[aria-pressed=true]{outline:3px solid #0b100b;outline-offset:3px}

@@ -4,7 +4,7 @@
 // start from a block, reshape or draw pattern pieces, place artwork on a piece, see the cloth fall on a body
 // (your Eden character's proportions, a random body, or the garment alone), then send it to the studio for a quote.
 import { openCreator } from './lab-character.mjs?v=11';
-import { loadFabric, createFittingRoom, newRandomModel, fitTemplateLength, bodyVariant, widen, EASE } from './lab-fitting.mjs?v=29';
+import { loadFabric, createFittingRoom, newRandomModel, fitTemplateLength, bodyVariant, widen, EASE } from './lab-fitting.mjs?v=31';
 import { pieceMarks, seamReport, productionCheck, allowanceOf, patternSvg, patternDxf, patternPdf, pleatSeam, pleats as pleatsOn, fabricNeeded } from './lab-pattern-marks.mjs?v=2';
 const $ = id => document.getElementById(id);
 import { ARTWORK_POOL, artworkThumb, PICKER_TAGS } from '/labkit/artwork-pool.mjs';
@@ -81,7 +81,7 @@ async function refit() {
 let drapeTimer = 0;
 let saveTimer = 0;
 function changed({ drape = true } = {}) {
-  drawPattern(); renderPiecePanel(); renderFit(); renderAudit(); renderCheck(); renderBuy();
+  drawPattern(); renderPiecePanel(); renderFit(); renderAudit(); renderCheck(); renderBuy(); markSwatch();
   // Drafts are kept on this device, so a design survives a refresh.
   clearTimeout(saveTimer); saveTimer = setTimeout(() => { try { localStorage.setItem(DRAFT_KEY, JSON.stringify({ at: Date.now(), project: F.serializeGarment(project) })); } catch { try { localStorage.setItem(DRAFT_KEY, JSON.stringify({ at: Date.now(), project: F.serializeGarment({ ...project, graphics: [] }) })); } catch {} } }, 600);
   if (drape) { clearTimeout(drapeTimer); drapeTimer = setTimeout(startDrape, 450); }
@@ -1154,10 +1154,16 @@ function addGraphic(file, p) { return placeArt({ file, name: file.name.replace(/
 // ---------------------------------------------------------------- fabric, audit, send to the studio
 function renderFabric() {
   const row = $('make-swatches'); row.replaceChildren();
-  for (const c of SWATCHES) { const b = h('button', { type: 'button', className: 'mk-swatch', title: c, ariaLabel: 'Fabric colour ' + c }); b.style.background = c; b.onclick = () => setColor(c); row.append(b); }
-  const pick = h('input', { type: 'color', value: project?.fabric.color || '#1b1a18', ariaLabel: 'Pick any fabric colour' }); pick.onchange = () => setColor(pick.value); row.append(pick);
+  for (const c of SWATCHES) { const b = h('button', { type: 'button', className: 'mk-swatch', title: c, ariaLabel: 'Fabric colour ' + c }); b.style.setProperty('background', c, 'important'); b.onclick = () => setColor(c); row.append(b); }
+  const pick = h('input', { type: 'color', value: project?.fabric.color || '#1b1a18', ariaLabel: 'Pick any fabric colour' }); pick.onchange = () => setColor(pick.value); row.append(pick); markSwatch();
   const fabrics = $('make-fabric'); fabrics.replaceChildren(...F.FABRIC_PRESETS.map(f => h('option', { value: f.id, textContent: f.name })));
   fabrics.onchange = () => { remember(); const f = F.FABRIC_PRESETS.find(x => x.id === fabrics.value); project.fabric = { ...structuredClone(f), color: project.fabric.color }; changed(); };
+}
+/** The fabric's colour is pressed among the swatches; the picker shows it too. */
+function markSwatch() {
+  const now = (project?.fabric?.color || '').toLowerCase();
+  for (const b of document.querySelectorAll('#make-swatches .mk-swatch')) b.setAttribute('aria-pressed', String(b.title.toLowerCase() === now));
+  const pick = document.querySelector('#make-swatches input[type=color]'); if (pick && /^#[0-9a-f]{6}$/.test(now)) pick.value = now;
 }
 function setColor(c) { remember(); project.fabric = { ...project.fabric, color: c }; changed(); }
 function renderAudit() {
