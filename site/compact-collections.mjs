@@ -113,7 +113,7 @@ function mount(definition) {
     slot.dataset.compactSlot = String(index);
     slot.dataset.compactRole = index === 0 ? 'featured' : 'overview';
     slot.setAttribute('aria-controls', panel.id); slot.setAttribute('aria-expanded', 'false');
-    const fallback = element('img', {src: source?.getAttribute('src') || player?.getAttribute('poster') || '', alt: source?.alt || player?.getAttribute('label') || definition.title, loading: 'lazy', decoding: 'async', width: 480, height: 480});
+    const fallback = element('img', {src: source?.getAttribute('src') || player?.getAttribute('poster') || '', alt: '', loading: 'lazy', decoding: 'async', width: 480, height: 480}); // the slot's label and the name beside it say what it is
     fallback.dataset.compactFallback = '';
     const name = element('span', {className: 'collection-compact-name', textContent: [...grid.querySelectorAll('h3')][index]?.textContent || definition.title}); name.dataset.compactName = '';
     if (index === 0) slot.append(fallback);
