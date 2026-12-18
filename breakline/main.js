@@ -417,7 +417,7 @@ function drawHud(dt) {
     // The gap is the weapon's real cone on screen right now (hip or sights, plus bloom), as the main game draws it.
     const cone = ctx.feel.cone(f, w), px = Math.tan(cone) / Math.tan(camera.fov * Math.PI / 360) * innerHeight / 2;
     const shape = f.flag || (W.reticle === 'sniper' && !P.aim) ? 'dot' : W.pellets ? 'ring' : '';
-    put(hud.ret, 'class', [shape, P.aim && !f.flag ? 'ads' : '', aimOnEnemy() ? 'on' : '', P.aim && W.zoom >= 4 && !f.flag ? 'hide' : ''].filter(Boolean).join(' '));
+    put(hud.ret, 'class', [shape, P.aim && !f.flag ? 'ads' : '', aimOnEnemy() ? 'on' : '', P.aim && !f.flag ? 'hide' : ''].filter(Boolean).join(' '));
     put(hud.ret, '--gap', Math.max(shape === 'ring' ? 10 : 3, Math.min(90, px + (P.aim ? 1 : 3))).toFixed(0) + 'px');
     put(hud.reload, 'opacity', w.reloading > 0 ? '1' : '0');
     put(hud.scope, 'class', P.aim && W.zoom >= 4 && !f.flag && f.alive ? 'on' : '');
@@ -540,6 +540,8 @@ function placeCamera(dt, now, alpha = 1) {
     camera.lookAt(ex + Math.sin(y + jx) * Math.cos(p), ey + Math.sin(p), ez + Math.cos(y + jx) * Math.cos(p));
     const W = WEAPONS[f.weapons[f.slot]?.kind];
     const sprint = f.sprinting ? 1 : 0;
+    // Sprint ends aiming: a fresh press of the sprint key (a push past the stick's ring, L3) lowers the gun.
+    const sKey = P.keys.has('shift'); if (sKey && !P.sKey && P.aim) P.aim = false; P.sKey = sKey;
     P.zoom += ((P.aim && W && !f.flag ? W.zoom : 1) - P.zoom) * Math.min(1, dt * 16);
     fov = 2 * Math.atan(Math.tan(settings.fov * Math.PI / 360) / P.zoom) * 180 / Math.PI + sprint * 6;
     // The stride, for the gun in hand (viewguns.js).
