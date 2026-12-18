@@ -48,5 +48,5 @@ Done when: the tests pass, two browsers finish a round together, solo is unchang
   one after another for a whole round trip. Each correction says why (`y.w`: miss, drift, quiet, drop, ahead, join, reset), counted in
   `breaklineNet.why`.
 - A rematch numbers inputs from 0 again on both sides (the server used to keep the old count and pass over the new inputs).
-- Inputs numbered ahead of real time (counted from a person's first input, a second's grace) are never queued or run, so the long queue
+- Inputs numbered ahead of real time (counted from the welcome of that match, after which the page numbers from 0, with a second's grace) are never queued or run, so the long queue
   and the credit (which may cover whatever waits in the queue) cannot be used to outrun the clock.

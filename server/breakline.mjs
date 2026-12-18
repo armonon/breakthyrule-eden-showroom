@@ -83,7 +83,7 @@ export function createBreakline({ send, who = () => null, now = () => Date.now()
     s.rows = []; s.needCs = true; s.why = 'join';
     // A new match: the page numbers its inputs from 0 again (net.js welcome), so the count here starts again too (before, the
     // old count stayed and a rematch ignored every input until the new numbers passed the old ones).
-    if (s.match !== room.matches) { s.match = room.matches; s.expect = undefined; s.queue.length = 0; s.reps.clear(); s.guess = 0; s.ack = -1; s.in0 = null; }
+    if (s.match !== room.matches) { s.match = room.matches; s.expect = undefined; s.queue.length = 0; s.reps.clear(); s.guess = 0; s.ack = -1; s.in0 = { q: 0, t: now() }; }   // the page counts from 0 once it has this, never sooner
   }
 
   function join(cid, m) {
@@ -155,7 +155,7 @@ export function createBreakline({ send, who = () => null, now = () => Date.now()
   function fresh(s, m, t) {
     if (!Number.isInteger(m.q) || !Array.isArray(m.i) || m.i.length < 1 || m.i.length > 6) return false;
     const end = m.q + m.i.length; if (s.expect !== undefined && end <= s.expect) return false;
-    if (!s.in0) s.in0 = { q: m.q, t };
+    if (!s.in0) s.in0 = { q: 0, t };
     return end - s.in0.q <= (t - s.in0.t) / (1000 * DT) + 60;
   }
   const strike = s => { if (++s.strikes > 30) leave(s.cid, 'Bad messages.'); };
@@ -194,8 +194,10 @@ export function createBreakline({ send, who = () => null, now = () => Date.now()
     room.sim.tick(); room.ticks++;
     for (const s of humans(room)) {
       const f = g.fighters[s.idx]; if (!f || f.bot) continue;
-      // Not stepped this tick (dead, flying from the bay, between matches): what was sent meanwhile moves nobody.
-      if (!s.fed) { while (s.queue.length) s.ack = s.queue.shift().seq; s.credit = Math.min(s.credit, 1); s.guess = 0; }
+      // Not stepped this tick, or dead, or flying from the bay (the page runs no movement of its own then either): what was sent
+      // meanwhile moves nobody. Taking only one of those a tick left a backlog after every death on a server that had lost
+      // ticks, and the page, ten seconds ahead of what was acknowledged, could no longer replay.
+      if (!s.fed || !f.alive || f.launch) { while (s.queue.length) s.ack = s.queue.shift().seq; s.credit = Math.min(s.credit, 1); s.guess = 0; }
       if (s.pending >= 0) {
         const r = s.reps.get(s.pending); for (const q of s.reps.keys()) if (q <= s.pending) s.reps.delete(q);
         if (r && f.alive && !f.launch && g.phase !== 'over') {
