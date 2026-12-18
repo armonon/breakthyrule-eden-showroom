@@ -16,6 +16,14 @@ export function loadExpeditionEngine() {
   return options => context.createSoloExpedition({layout, pathfinding:context.NightPathfinding, roofs:context.edenRoofs, ...options});
 }
 
+// A pose from the live socket keeps only what the simulation reads; anything else in it is dropped.
+export function livePose(pose){
+  if(!pose||typeof pose!=='object'||Array.isArray(pose))return null;const out={};
+  for(const key of ['x','y','z','yaw','pitch'])if(pose[key]!==undefined){if(typeof pose[key]!=='number')return null;out[key]=pose[key];}
+  for(const key of ['movement','mode'])if(pose[key]!==undefined){if(typeof pose[key]!=='string'||pose[key].length>16)return null;out[key]=pose[key];}
+  return out;
+}
+
 export class ExpeditionError extends Error {
   constructor(status, message) { super(message); this.status = status; }
 }
@@ -31,7 +39,7 @@ export function createExpeditionService({createEngine = loadExpeditionEngine(), 
   const fail = (status, message) => { throw new ExpeditionError(status, message); };
   function assertOpen(){if(closed||storageFailure)fail(503,'The expedition service is unavailable.');}
   function checkpoint(force=false){if(!storage||closed)return;const now=clock();if(!force&&now-lastCheckpoint<1)return;
-    try{storage.write({version:1,savedWall:wallClock(),rooms:[...rooms.values()].map(room=>({code:room.code,generation:room.generation,created:room.created,reported:[...room.reported],engine:room.engine.exportCheckpoint(),members:[...room.members.values()].map(m=>({id:m.id,userId:m.userId,tokenHash:m.tokenHash,expiresAt:wallClock()+grace-(now-m.seen),nonces:[...m.nonces]}))}))});lastCheckpoint=now;}
+    try{storage.write({version:1,savedWall:wallClock(),rooms:[...rooms.values()].map(room=>({code:room.code,generation:room.generation,created:room.created,...(room.open?{open:true}:{}),reported:[...room.reported],engine:room.engine.exportCheckpoint(),members:[...room.members.values()].map(m=>({id:m.id,userId:m.userId,tokenHash:m.tokenHash,expiresAt:wallClock()+grace-(now-m.seen),nonces:[...m.nonces]}))}))});lastCheckpoint=now;}
     catch(error){storageFailure=error;for(const member of sessions.values()){const stream=member.stream;member.stream=null;stream?.close();}throw error;}
   }
   function restore(){if(!storage)return;const saved=storage.read();if(!saved)return;
@@ -46,7 +54,7 @@ export function createExpeditionService({createEngine = loadExpeditionEngine(), 
       const savedEngine=structuredClone(value.engine);
       if(Array.isArray(savedEngine?.room?.players))for(const p of savedEngine.room.players)if(members.some(m=>m.id===p.id)){p.character=normalizeCharacter(p.character);p.characterRevision=characterRevision(p.character);}
       const engine=createEngine({clock});engine.restoreCheckpoint(savedEngine,{downtimeSeconds:Math.max(0,wall-saved.savedWall)});
-      const room={code:value.code,generation:value.generation,engine,members:new Map(),created:now,reported:new Set(value.reported)};
+      const room={code:value.code,generation:value.generation,engine,members:new Map(),created:now,reported:new Set(value.reported),open:value.open===true};
       for(const m of members){if(typeof m.id!=='string'||m.id.length>100||!/^([a-f0-9]{64})$/.test(m.tokenHash)||sessions.has(m.tokenHash)||(m.userId!==null&&typeof m.userId!=='string')||(m.userId&&m.userId!==m.id)||!engine.snapshot().players.some(p=>p.id===m.id)||(m.userId&&accounts.has(m.userId)))throw Error('Invalid expedition membership checkpoint.');
         const member={id:m.id,userId:m.userId,token:null,connectionEpoch:crypto.randomUUID(),tokenHash:m.tokenHash,room,seen:now-(grace-(m.expiresAt-wall)),stream:null,nonces:new Set(Array.isArray(m.nonces)?m.nonces.filter(n=>typeof n==='string'&&n.length<=64).slice(-64):[])};
         room.members.set(m.tokenHash,member);sessions.set(m.tokenHash,member);if(m.userId)accounts.set(m.userId,member);
@@ -57,6 +65,8 @@ export function createExpeditionService({createEngine = loadExpeditionEngine(), 
     }
   }
   try{restore();}catch(error){storage?.close();throw error;}
+  // Online Nu Apple has one way in ('open'): walk into an open room still being explored, with a free place, or start one.
+  function openRoom(){for(const room of rooms.values()){if(!room.open||room.members.size>=6)continue;const s=room.engine.snapshot();if(s?.phase==='playing'&&!s.huntStarted&&!s.countdownUntil)return room;}return null;}
   function limit(key, count, period) {
     const now=clock(); let bucket=limits.get(key);
     if(!bucket || now>=bucket.until) { bucket={count:0,until:now+period}; limits.set(key,bucket); }
@@ -88,18 +98,18 @@ export function createExpeditionService({createEngine = loadExpeditionEngine(), 
   function rotateConnection(member){const old=member.stream;member.stream=null;old?.close();member.connectionEpoch=crypto.randomUUID();member.room.engine.resumeInputs?.(member.id);}
   function credentials(member) { return {token:member.token,...view(member)}; }
   function prepareEntry(data={}, {user=null,ip='local'}={}){
-    assertOpen();if(!['create','join','solo'].includes(data?.action))return null;limit('entry:'+ip,20,60);
+    assertOpen();if(!['create','join','solo','open'].includes(data?.action))return null;limit('entry:'+ip,20,60);
     if(!user?.id)fail(401,'Sign in and save a character in Eden to enter a private expedition.');const character=normalizeCharacter(user.character);
     const previous=accounts.get(user.id);if(previous&&clock()-previous.seen<=grace)return {user:{...user,character},needsActor:false};
     if(data.action==='join'){const room=rooms.get(String(data.code||'').trim().toUpperCase());if(!room)fail(404,'That expedition code was not found.');if(room.engine.snapshot().phase!=='lobby')fail(409,'This expedition has already started.');if(room.members.size>=6)fail(409,'This expedition already has six players.');}
-    else if(rooms.size>=maxRooms)fail(503,'The expedition service is full. Try again shortly.');
+    else if(rooms.size>=maxRooms&&!(data.action==='open'&&openRoom()))fail(503,'The expedition service is full. Try again shortly.');
     return {user:{...user,character},needsActor:true};
   }
   function command(data={}, {user=null, ip='local',admitted=false}={}) {
     assertOpen();
     if(!data || typeof data!=='object' || Array.isArray(data)) fail(400,'Bad request.');
     const action=data.action;
-    if(['create','join','solo'].includes(action)) {
+    if(['create','join','solo','open'].includes(action)) {
       if(!admitted)limit('entry:'+ip,20,60);
       if(!user?.id)fail(401,'Sign in and save a character in Eden to enter a private expedition.');
       const character=normalizeCharacter(user.character);
@@ -112,22 +122,22 @@ export function createExpeditionService({createEngine = loadExpeditionEngine(), 
         }
         disposeMember(previous);
       }
-      let room;
+      let room=action==='open'?openRoom():null;
       if(action==='join') {
         room=rooms.get(String(data.code||'').trim().toUpperCase());
         if(!room) fail(404,'That expedition code was not found.');
         if(room.engine.snapshot().phase!=='lobby') fail(409,'This expedition has already started.');
         if(room.members.size>=6) fail(409,'This expedition already has six players.');
-      } else {
+      } else if(!room) {
         if(rooms.size>=maxRooms) fail(503,'The expedition service is full. Try again shortly.');
         let code; do {code=crypto.randomBytes(4).toString('hex').slice(0,6).toUpperCase();} while(rooms.has(code));
-        room={code,generation:crypto.randomUUID(),engine:createEngine({clock}),members:new Map(),created:clock(),reported:new Set()};
+        room={code,generation:crypto.randomUUID(),engine:createEngine({clock}),members:new Map(),created:clock(),reported:new Set(),open:action==='open'};
       }
       const id=user.id;
       const member={id,userId:user?.id||null,token:crypto.randomBytes(32).toString('hex'),connectionEpoch:crypto.randomUUID(),room,seen:clock(),stream:null,nonces:new Set()};
       member.tokenHash=digest(member.token);
       const identity={id,name:user?.name || 'Wanderer '+id.slice(-4).toUpperCase(),character,characterRevision:characterRevision(character)};
-      room.engine.command({action:action==='solo'?'solo':action,code:room.code,...identity},id);
+      room.engine.command({action:room.open&&room.members.size?'join':action,code:room.code,...identity},id);
       rooms.set(room.code,room); room.members.set(member.tokenHash,member); sessions.set(member.tokenHash,member);
       if(member.userId) accounts.set(member.userId,member);
       checkpoint(true);return credentials(member);
@@ -160,6 +170,32 @@ export function createExpeditionService({createEngine = loadExpeditionEngine(), 
     send(view(member));
     return () => {if(member.stream===stream){member.stream=null;member.room.engine.command({action:'disconnect'},member.id);}};
   }
+  // The live socket (server/eden-server.mjs, /api/expedition/live): one per membership, opened by a hello that carries
+  // the token (never the URL). Snapshots go down it and the pose/input stream comes up it, each message checked by the
+  // same path as HTTP. Poses closer than 45 ms are dropped (the client sends about 8 a second), errors are answered at
+  // most once a second, and anything else is ignored. message() returning false means: close this socket.
+  function connect({user=null,ip='local',send,close=()=>{},validate=()=>true}={}){
+    let hello=null,unsubscribe=null,lastPose=-Infinity,lastError=-Infinity,ended=false;
+    const report=error=>{const now=clock();if(now-lastError<1)return;lastError=now;send({t:'error',status:error.status||500,error:error.status?error.message:'Server error.'});};
+    const short=value=>value===undefined||typeof value==='string'&&value.length<=64;
+    return {
+      message(data){
+        if(ended||!data||typeof data!=='object'||Array.isArray(data))return false;
+        if(!hello){
+          if(data.t!=='hello'||typeof data.token!=='string'||!short(data.token)||!short(data.generation)||!short(data.connectionEpoch))return false;
+          try{unsubscribe=subscribe(data.token,user,send,close,validate,data.generation,data.connectionEpoch);}catch(error){report(error);return false;}
+          hello={token:data.token,generation:data.generation,connectionEpoch:data.connectionEpoch};return true;
+        }
+        if(data.t!=='pose'&&data.t!=='inputs')return true;
+        let pose;
+        if(data.t==='pose'){const now=clock();if(now-lastPose<.045)return true;lastPose=now;pose=livePose(data.pose);if(!pose){report(new ExpeditionError(400,'Invalid position.'));return true;}}
+        else if(!Array.isArray(data.frames)||data.frames.length>64){report(new ExpeditionError(400,'Invalid input.'));return true;}
+        try{command({action:data.t,...hello,seq:data.seq,pose,frames:data.t==='inputs'?data.frames:undefined},{user,ip});}catch(error){report(error);}
+        return true;
+      },
+      close(){if(ended)return;ended=true;unsubscribe?.();}
+    };
+  }
   let lastBroadcast=-Infinity;
   function tick() {
     if(closed||storageFailure)return;
@@ -184,5 +220,5 @@ export function createExpeditionService({createEngine = loadExpeditionEngine(), 
     checkpoint();
   }
   function close() {if(closed)return;if(storage){if(!storageFailure)checkpoint(true);closed=true;for(const member of sessions.values()){const stream=member.stream;member.stream=null;stream?.close();}for(const room of rooms.values())room.engine.dispose?.();storage.close();rooms.clear();sessions.clear();accounts.clear();}else{for(const member of [...sessions.values()])disposeMember(member);closed=true;}}
-  return {command,prepareEntry,subscribe,tick,close,checkpoint:()=>checkpoint(true),stats:()=>({rooms:rooms.size,players:sessions.size}),available:()=>({available:!closed&&!storageFailure,maxPlayers:6,maxRooms,reconnectSeconds:grace,requiresAccount:true,requiresSavedCharacter:true,protocolVersion:createEngine.protocolVersion||1,worldRevision:createEngine.worldRevision||null,transport:'ndjson',durable:!!storage})};
+  return {command,prepareEntry,subscribe,connect,tick,close,checkpoint:()=>checkpoint(true),stats:()=>({rooms:rooms.size,players:sessions.size}),available:()=>({available:!closed&&!storageFailure,maxPlayers:6,maxRooms,reconnectSeconds:grace,requiresAccount:true,requiresSavedCharacter:true,protocolVersion:createEngine.protocolVersion||1,worldRevision:createEngine.worldRevision||null,transport:'ndjson',durable:!!storage})};
 }
