@@ -16,6 +16,8 @@ import {fileURLToPath} from 'node:url';
 const root=path.resolve(fileURLToPath(new URL('../../',import.meta.url)));
 const dry=process.argv.includes('--dry-run'),verbose=process.argv.includes('--verbose');
 const SKIP=new Set(['.git','node_modules','server','tools','docs','reports','research_notes','sound-library','.claude','.anim-work','netlify']);
+// game-release.json is the build's own record of every file (written just before this runs), not a loader.
+const NOT_LOADERS=new Set(['game-release.json']);
 const texts=[];
 (function walk(dir){
   for(const entry of fs.readdirSync(dir,{withFileTypes:true})){
@@ -23,6 +25,7 @@ const texts=[];
     const full=path.join(dir,entry.name);
     if(entry.isDirectory()){if(!(dir===root&&SKIP.has(entry.name)))walk(full);continue;}
     if(!/\.(?:html|m?js|css|json|webmanifest)$/.test(entry.name))continue;
+    if(dir===root&&NOT_LOADERS.has(entry.name))continue;
     const stat=fs.statSync(full);if(stat.size>6e6)continue;
     texts.push({name:path.relative(root,full).split(path.sep).join('/'),text:fs.readFileSync(full,'utf8')});
   }
