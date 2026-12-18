@@ -9,7 +9,7 @@
 import { BOUNDS, BAY_X } from './arena.js?v=07d8d5a5ab46';
 
 const P = '/assets/cowninja/props/', LP = '/assets/look-pilot/';
-const MODELS = { lamp: P + 'street_lamp_01.glb', crate: P + 'wooden_crate_01.glb', barrel: P + 'barrel_01.glb', shrub: P + 'shrub_03.glb', car: P + 'pickup.glb', statue: LP + 'gothic_statue.glb', trees: LP + 'trees.glb' };
+const MODELS = { lamp: P + 'street_lamp_01.glb', crate: P + 'wooden_crate_01.glb', barrel: P + 'barrel_01.glb', shrub: P + 'shrub_03.glb', car: P + 'pickup.glb', statue: LP + 'gothic_statue.glb', trees: '/assets/breakline/trees.glb' };
 const SOUNDS = ['amb-night-city', 'amb-crowd', 'crowd-cheer', 'crowd-gasp', 'crowd-roar', 'car-pass', 'vice-car-horn', 'church-bell', 'dog-bark'];
 const got = { models: {}, audio: {} };
 let loading = null;
@@ -18,8 +18,10 @@ let loading = null;
 export function loadLife() {
   if (loading) return loading;
   const glb = ([key, url]) => new window.ShowroomGLTFLoader().loadAsync(url).then(g => { got.models[key] = g.scene; }).catch(e => console.warn('[breakline] model', key, e));
-  const sound = key => Promise.all([0, 1, 2].map(i => fetch(`/assets/audio/sfx/${key}-${i}.mp3`).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null))).then(l => { got.audio[key] = l.filter(Boolean); });
-  return loading = Promise.all([...Object.entries(MODELS).map(glb), ...SOUNDS.map(sound)]).then(() => got);
+  // Which takes exist comes from the sound list, so nothing is asked for that is not there.
+  const list = fetch('/assets/audio/sfx/manifest.json').then(r => r.json()).then(j => j.groups || {}).catch(() => ({}));
+  const sound = groups => key => Promise.all((groups[key] || []).slice(0, 2).map(f => fetch('/assets/audio/sfx/' + f).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null))).then(l => { got.audio[key] = l.filter(Boolean); });
+  return loading = Promise.all([...Object.entries(MODELS).map(glb), list.then(g => Promise.all(SOUNDS.map(sound(g))))]).then(() => got);
 }
 
 export function buildLife(scene, L, root) {
@@ -30,7 +32,9 @@ export function buildLife(scene, L, root) {
   const wind = { value: 0 };
 
   // ---------------------------------------------------------------- models baked into merged meshes
-  const bins = new Map();   // material -> geometries
+  const bins = new Map(), outBins = new Map();   // material -> geometries (outBins: the world outside the walls, drawn only while it can be seen)
+  let into = bins;
+  const outside = new THREE.Group(); outside.name = 'nuapple outside'; root.add(outside);
   const fl = (g, name, n) => { const a = g.attributes[name]; if (!a) return; const out = new Float32Array(a.count * n); for (let i = 0; i < a.count; i++) { out[i * n] = a.getX(i); if (n > 1) out[i * n + 1] = a.getY(i); if (n > 2) out[i * n + 2] = a.getZ(i); } g.setAttribute(name, new THREE.BufferAttribute(out, n)); };
   function bake(key) {
     const m = got.models[key]; if (!m) return null;
@@ -53,7 +57,7 @@ export function buildLife(scene, L, root) {
     if (!b) return;
     const s = fit ? v3b.set(fit[0] / b.size.x, fit[1] / b.size.y, fit[2] / b.size.z) : v3b.setScalar(h / b.size.y);
     M.compose(v3.set(x, y, z), q.setFromEuler(e.set(0, yaw, 0)), s).multiply(new THREE.Matrix4().makeTranslation(-b.mid.x, -b.box.min.y, -b.mid.z));
-    for (const { g, mat } of b.parts) { const c = g.clone().applyMatrix4(M); if (!bins.has(mat)) bins.set(mat, []); bins.get(mat).push(c); }
+    for (const { g, mat } of b.parts) { const c = g.clone().applyMatrix4(M); if (!into.has(mat)) into.set(mat, []); into.get(mat).push(c); }
   }
 
   // ---------------------------------------------------------------- the layout's own boxes, dressed with real models
@@ -68,18 +72,20 @@ export function buildLife(scene, L, root) {
     return false;
   }
   function finishDressing() {
-    for (const b of planters) { const alongZ = b.maxZ - b.minZ > b.maxX - b.minX, len = alongZ ? b.maxZ - b.minZ : b.maxX - b.minX, n = Math.max(1, Math.round(len / 1.5));
+    for (const b of planters) { const alongZ = b.maxZ - b.minZ > b.maxX - b.minX, len = alongZ ? b.maxZ - b.minZ : b.maxX - b.minX, n = Math.max(1, Math.round(len / 3));
       for (let i = 0; i < n; i++) { const t = (i + .5) / n, x = alongZ ? (b.minX + b.maxX) / 2 : b.minX + t * len, z = alongZ ? b.minZ + t * len : (b.minZ + b.maxZ) / 2; put(baked.shrub, x, b.maxY, z, rand() * 6.28, .85 + rand() * .35); } }
     for (const b of plinths) put(baked.statue, (b.minX + b.maxX) / 2, b.maxY, (b.minZ + b.maxZ) / 2, Math.atan2((b.minX + b.maxX) / 2, (b.minZ + b.maxZ) / 2) + Math.PI, 2.3);
   }
 
   const unfreeze = () => { for (const o of dynamic) o.matrixAutoUpdate = true; };
   function mergeBins() {
-    for (const [mat, geos] of bins) {
-      let list = geos; if (list.some(g => g.index) && list.some(g => !g.index)) list = list.map(g => g.index ? g.toNonIndexed() : g);
-      const m = new THREE.Mesh(merge(list), mat); m.name = 'nuapple model ' + (mat.name || ''); root.add(m); m.updateMatrix(); m.matrixAutoUpdate = false; list.forEach(g => g.dispose());
+    for (const [set, parent] of [[bins, root], [outBins, outside]]) {
+      for (const [mat, geos] of set) {
+        let list = geos; if (list.some(g => g.index) && list.some(g => !g.index)) list = list.map(g => g.index ? g.toNonIndexed() : g);
+        const m = new THREE.Mesh(merge(list), mat); m.name = 'nuapple model ' + (mat.name || ''); parent.add(m); m.updateMatrix(); m.matrixAutoUpdate = false; list.forEach(g => g.dispose());
+      }
+      set.clear();
     }
-    bins.clear();
   }
   // ---------------------------------------------------------------- models: street outside the bays, trees, crates, statues
   function useModels() {
@@ -87,15 +93,16 @@ export function buildLife(scene, L, root) {
     for (const b of crates) { const w = b.maxX - b.minX, d = b.maxZ - b.minZ; put(baked.crate, (b.minX + b.maxX) / 2, b.minY, (b.minZ + b.maxZ) / 2, 0, 0, [w, b.maxY - b.minY, d]); }
     for (const b of barrels) { const r = Math.min(b.maxX - b.minX, b.maxZ - b.minZ); put(baked.barrel, (b.minX + b.maxX) / 2, b.minY, (b.minZ + b.maxZ) / 2, 0, 0, [r, b.maxY - b.minY, r]); }
     if (baked.crate && (crates.length || barrels.length)) { const ph = root.getObjectByName('nuapple crate'); if (ph) ph.visible = false; }
+  into = outBins;
   const lampBake = baked.lamp;
   for (const s of [-1, 1]) {
-    for (const z of [-14, -5, 5, 14]) { put(lampBake, s * 39.5, 0, z, s > 0 ? Math.PI / 2 : -Math.PI / 2, 5.2); }
+    for (const z of [-12, 0, 12]) { put(lampBake, s * 39.5, 0, z, s > 0 ? Math.PI / 2 : -Math.PI / 2, 5.2); }
   }
   // Oaks, four kinds, outside the bays and in the corners behind the long walls (they show above the roofs).
   if (got.models.trees) {
     const forest = got.models.trees; forest.updateMatrixWorld(true);
     const kinds = []; forest.children.forEach(c => { const bx = new THREE.Box3().setFromObject(c); if (isFinite(bx.min.x) && bx.getSize(v3b).y > 1) kinds.push({ node: c, box: bx.clone() }); });
-    const spots = [[-46, -12], [-47, 10], [46, -10], [47, 12], [-22, -34], [24, 34]];
+    const spots = [[-46, -12], [46, -10]];
     spots.forEach(([x, z], i) => {
       const k = kinds[i % kinds.length]; if (!k) return;
       const size = k.box.getSize(new THREE.Vector3()), mid = k.box.getCenter(new THREE.Vector3()), height = 10 + rand() * 5, sc = height / size.y;
@@ -104,12 +111,12 @@ export function buildLife(scene, L, root) {
         const g = o.geometry.clone(); for (const n of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(n)) g.deleteAttribute(n);
         fl(g, 'position', 3); fl(g, 'normal', 3); fl(g, 'uv', 2); const gi = g.index ? g.toNonIndexed() : g;
         M.compose(v3.set(x, 0, z), q.setFromEuler(e.set(0, rand() * 6.28, 0)), v3b.setScalar(sc)).multiply(new THREE.Matrix4().makeTranslation(-mid.x, -k.box.min.y, -mid.z)).multiply(o.matrixWorld);
-        gi.applyMatrix4(M); const mat = Array.isArray(o.material) ? o.material[0] : o.material; if (!bins.has(mat)) bins.set(mat, []); bins.get(mat).push(gi);
+        gi.applyMatrix4(M); const mat = Array.isArray(o.material) ? o.material[0] : o.material; if (!into.has(mat)) into.set(mat, []); into.get(mat).push(gi);
       });
     });
   }
 
-    finishDressing(); mergeBins(); makeCars();
+    into = bins; finishDressing(); mergeBins(); makeCars();
   }
   let used = false;
 
@@ -192,20 +199,25 @@ export function buildLife(scene, L, root) {
     trams.push({ body, z, y, dir, x: -60 + rand() * 120 });
   }
   const roads = []; for (const s of [-1, 1]) { const g = new THREE.PlaneGeometry(7, 90); g.rotateX(-Math.PI / 2); g.translate(s * 36, .01, 0); const uv = g.attributes.uv, p = g.attributes.position; for (let i = 0; i < uv.count; i++) uv.setXY(i, (p.getX(i) + 27) / 54, (p.getZ(i) + 17) / 34); roads.push(g); }
-  const road = new THREE.Mesh(merge(roads), new THREE.MeshStandardMaterial({ color: 0x4a4540, roughness: .9, map: null })); road.name = 'nuapple road'; road.receiveShadow = true; root.add(road);
+  const road = new THREE.Mesh(merge(roads), new THREE.MeshStandardMaterial({ color: 0x4a4540, roughness: .9, map: null })); road.name = 'nuapple road'; road.receiveShadow = true; outside.add(road);
   // Cars: the pickup's parts, one instanced mesh each, tinted on the body. Four parked, four driving.
   const cars = [], carMeshes = [];
   function makeCars() { const car = got.models.car; if (car) {
     car.updateMatrixWorld(true); const box = new THREE.Box3().setFromObject(car), mid = box.getCenter(new THREE.Vector3());
     const PAINT = [0x1c1e21, 0xd9b030, 0x6a2227, 0xcfc6b0, 0x1f3328, 0xd9b030, 0x262c3d, 0x6a2227];
+    // Parts that share a material become one geometry, so a car is a handful of draws, not fourteen.
+    const byMat = new Map();
     car.traverse(o => {
       if (!o.isMesh) return; const g = o.geometry.clone(); for (const n of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(n)) g.deleteAttribute(n);
       fl(g, 'position', 3); fl(g, 'normal', 3); fl(g, 'uv', 2); g.applyMatrix4(o.matrixWorld); g.translate(-mid.x, -box.min.y, -mid.z);
-      const mat = (Array.isArray(o.material) ? o.material[0] : o.material), im = keep(new THREE.InstancedMesh(g, mat, PAINT.length)); im.name = 'nuapple car ' + o.name; im.frustumCulled = false;
-      const body = /body|paint|car/i.test(mat.name + o.name) && !/glass|wheel|tire|light/i.test(mat.name + o.name);
-      PAINT.forEach((c, i) => im.setColorAt(i, body ? new THREE.Color(c) : new THREE.Color(1, 1, 1))); im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); root.add(im); dynamic.push(im); carMeshes.push(im);
+      const mat = Array.isArray(o.material) ? o.material[0] : o.material; if (!byMat.has(mat)) byMat.set(mat, []); byMat.get(mat).push(g.index ? g.toNonIndexed() : g);
     });
-    const parked = [[33, -11, 0], [33.4, -2, Math.PI], [-33, 7, Math.PI], [-33.2, 13, 0]], run = [[36.5, 0, 1], [-36.5, 20, -1], [36.5, -30, 1], [-36.5, -10, -1]];
+    for (const [mat, list] of byMat) {
+      const g = merge(list), im = keep(new THREE.InstancedMesh(g, mat, PAINT.length)); im.name = 'nuapple car ' + (mat.name || ''); im.frustumCulled = false;
+      const body = /body|paint|car/i.test(mat.name) && !/glass|wheel|tire|light|chrome/i.test(mat.name);
+      PAINT.forEach((c, i) => im.setColorAt(i, body ? new THREE.Color(c) : new THREE.Color(1, 1, 1))); im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); outside.add(im); dynamic.push(im); carMeshes.push(im);
+    }
+    const parked = [[33, -11, 0], [-33, 7, Math.PI]], run = [[36.5, 0, 1], [-36.5, 20, -1]];
     parked.forEach(([x, z, yaw]) => cars.push({ x, z, yaw, v: 0 })); run.forEach(([x, z, d]) => cars.push({ x, z, yaw: d > 0 ? 0 : Math.PI, v: d * (6 + rand() * 3) }));
   } setCars(); }
   const setCars = () => { cars.forEach((c, i) => { M.compose(v3.set(c.x, 0, c.z), q.setFromEuler(e.set(0, c.yaw, 0)), v3b.setScalar(1)); for (const im of carMeshes) im.setMatrixAt(i, M); }); for (const im of carMeshes) im.instanceMatrix.needsUpdate = true; };
@@ -228,7 +240,7 @@ export function buildLife(scene, L, root) {
     const scn = new THREE.Scene();
     const people = new THREE.InstancedMesh(personGeo, mk(personGeo, .72), crowdSpots.length); people.instanceMatrix = crowd.instanceMatrix; people.frustumCulled = false; scn.add(people);
     const lamps = new THREE.Mesh(bulbs.geometry, mk(bulbs.geometry, 1)); lamps.frustumCulled = false; scn.add(lamps);
-    for (const s of [-1, 1]) for (const z of [-14, -5, 5, 14]) { const g = new THREE.SphereGeometry(.28, 6, 4).translate(s * 39.2, 4.9, z); const m = new THREE.Mesh(g, mk(g, .95)); m.frustumCulled = false; scn.add(m); }
+    for (const s of [-1, 1]) for (const z of [-12, 0, 12]) { const g = new THREE.SphereGeometry(.28, 6, 4).translate(s * 39.2, 4.9, z); const m = new THREE.Mesh(g, mk(g, .95)); m.frustumCulled = false; scn.add(m); }
     const v = [...vents].map(([x, y, z]) => new THREE.SphereGeometry(.7, 6, 4).translate(x, y + 1.2, z)); const steam = new THREE.Mesh(merge(v), mk(null, .5)); steam.frustumCulled = false; scn.add(steam);
     scn.matrixAutoUpdate = false;
     heat = { scn, people };
@@ -272,6 +284,8 @@ export function buildLife(scene, L, root) {
     for (const t of trams) { t.x += t.dir * 9 * dt; if (Math.abs(t.x) > 75) t.x = -Math.sign(t.dir) * 75; t.body.position.set(t.x, t.y, t.z); }
     let moved = false; for (const c of cars) if (c.v) { c.z += c.v * dt; if (Math.abs(c.z) > 48) c.z = -Math.sign(c.v) * 48; moved = true; } if (moved) setCars();
     if (!heat) setupHeat();
+    // The street, trees and cars beyond the walls only show from the decks and the walkway.
+    { const c = ctx.camera; if (c) { outside.visible = c.position.y > 2.2 || Math.abs(c.position.x) > 17.5; } }
     if (snd.c) {
       const t = snd.c.currentTime; snd.bed?.gain.setTargetAtTime(.34, t, .8); snd.crowd?.gain.setTargetAtTime(.1 + excite * .55, t, .5);
       if (time > farAt) { farAt = time + 14 + Math.random() * 16; shot(['car-pass', 'vice-car-horn', 'church-bell', 'dog-bark'][(Math.random() * 4) | 0], .14); }
