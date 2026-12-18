@@ -72,7 +72,9 @@
  function tick(){
   const now=ticked=performance.now();if(!wanted.size)return;
   stats.frames++;stats.maxWanted=Math.max(stats.maxWanted,wanted.size);
-  for(const texture of wanted){upload(texture);if(performance.now()-now>=budgetMs)break;}
+  // A long line (a whole street arriving) gets more time a frame, up to three budgets, so nothing waits long.
+  const budget=budgetMs*Math.min(3,1+wanted.size/32);
+  for(const texture of wanted){upload(texture);if(performance.now()-now>=budget)break;}
   stats.worstMs=Math.max(stats.worstMs,+(performance.now()-now).toFixed(1));onUpload?.();
   if(wanted.size)wake();
  }
