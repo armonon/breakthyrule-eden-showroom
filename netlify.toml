@@ -2,7 +2,7 @@ redirectsOrigin = "config"
 plugins = []
 
 [build]
-command = "node tools/release/check-release.mjs --write-manifest"
+command = "node tools/release/check-release.mjs --write-manifest && (node tools/release/cache-headers.mjs || echo cache headers skipped)"
 publish = "."
 publishOrigin = "config"
 
