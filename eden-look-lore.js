@@ -1,5 +1,5 @@
 'use strict';
-// Look pilot, stage 3 (?look=pilot only): lore for every other landmark of the night district. Each building is told as a
+// The look, stage 3 (on unless ?look=off or &lore=off): lore for every other landmark of the night district. Each building is told as a
 // palace kept from one of the American expositions recorded in The Daily Apple's Exposition Chronicle (the fairs PDF:
 // assets/lost-eden/daily-apple/source/the-daily-apple.pdf), gathered in Eden by the Moon Exposition, the fair that
 // never closed (see eden-look-shrine.js). Per landmark:
@@ -10,7 +10,7 @@
 // Rooms to build and models to generate per landmark: docs/look/landmark-rooms.md
 // Debug: window.edenLookLore.state()
 (function(){
- if(!/[?&]look=pilot\b/.test(location.search)||/[?&]lore=off\b/.test(location.search))return;
+ if(/[?&]look=off\b/.test(location.search)||/[?&]lore=off\b/.test(location.search))return;
  const st={ready:false,placed:{},skipped:[],errors:[]};window.edenLookLore={state:()=>JSON.parse(JSON.stringify(st))};
  const wait=(f,ms=500)=>new Promise(ok=>{(function w(){let v=null;try{v=f();}catch{}if(v)ok(v);else setTimeout(w,ms);})();});
 
@@ -135,7 +135,7 @@
    else st.skipped.push(s.id+':relic');
    st.placed[s.id]=out;}
   G.traverse(o=>{if(o.isMesh&&o.material?.map)o.raycast=()=>{};});
-  window.mergeStatic?.(T,stands);
+  window.mergeStatic?.(T,stands);window.edenLookModels?.lamps?.patch(T,G);
   st.ready=true;
  }catch(e){st.errors.push(String(e?.stack||e).slice(0,300));console.warn('look lore',e);}})();
 })();

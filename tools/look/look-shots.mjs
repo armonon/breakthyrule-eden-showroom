@@ -1,6 +1,6 @@
 // node tools/look/look-shots.mjs [showroomUrl] [outDir] [--phone]
 // Screenshots of the Moon Temple area from fixed viewpoints, for before/after comparisons of the look pass
-// (add ?look=pilot to the URL for the pilot). Also reports frame times while the camera drifts and the draw-call count.
+// (the look is on by default; add ?look=off for the plain district). Also reports frame times while the camera drifts and the draw-call count.
 import fs from 'node:fs';
 import { openPage, sleep } from '../agent/headless-chrome.mjs';
 const args = process.argv.slice(2), phone = args.includes('--phone');
@@ -26,7 +26,7 @@ try {
   await p.evaluate(`new Promise(ok => { const t = performance.now(); (function w(){ if (S.battle().active() && !S.worlds().loading() || performance.now() - t > 300000) ok(true); else setTimeout(w, 400); })(); })`);
   await p.evaluate(`S.battle()._debug.god();for(const b of S.battle()._debug.bots){b.root.position.set(70,0,-110);b.root.visible=false;}true`);
   r.temple = await p.evaluate(`new Promise(ok => { const t = performance.now(); (function w(){ S.battle()._debug.place(-8,-22,-12,-38); if (S.garden().district.breaker?.site('temple')?.ready || performance.now() - t > 120000) ok(!!S.garden().district.breaker?.site('temple')?.ready); else setTimeout(w, 400); })(); })`);
-  await p.evaluate(`new Promise(ok => { const t = performance.now(); (function w(){ const s = window.edenLookPilot?.state?.(); if (!/look=pilot/.test(location.search) || s?.ready || performance.now() - t > 90000) ok(true); else setTimeout(w, 400); })(); })`);
+  await p.evaluate(`new Promise(ok => { const t = performance.now(); (function w(){ const s = window.edenLookPilot?.state?.(); if (/look=off/.test(location.search) || s?.ready || performance.now() - t > 90000) ok(true); else setTimeout(w, 400); })(); })`);
   r.pilot = await p.evaluate(`window.edenLookPilot?.state?.() ?? null`);
   await sleep(4000);
   for (const [name, [x, z, lx, ly, lz]] of Object.entries(views)) {

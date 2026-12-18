@@ -1,4 +1,4 @@
-// Look pilot: furnished rooms for the 13 night-district landmarks (?look=pilot only; &rooms=off skips it).
+// The look: furnished rooms for the 13 night-district landmarks (on unless ?look=off; &rooms=off skips it).
 // Each landmark is a palace kept from one exposition (eden-look-lore.js tells it); this fills its interior with the
 // models listed in docs/look/landmark-rooms.md, built by hand in three.js (no downloads). The models join
 // window.edenLookModels so any building can reuse them.
@@ -11,7 +11,7 @@
 // Debug: edenLookRooms.state() (placed and skipped items per landmark).
 (function(){
  'use strict';
- if(!/[?&]look=pilot\b/.test(location.search)||/[?&]rooms=off\b/.test(location.search))return;
+ if(/[?&]look=off\b/.test(location.search)||/[?&]rooms=off\b/.test(location.search))return;
  const st={ready:false,step:'wait',placed:{},skipped:[],walls:0,error:null};
  window.edenLookRooms={state:()=>st};
  const wait=(f,ms=500)=>new Promise(ok=>{(function w(){let v=null;try{v=f();}catch{}if(v)ok(v);else setTimeout(w,ms);})();});
@@ -475,7 +475,8 @@
    const free=(x,z,mg,minTop=.3)=>{for(const w of walls())if((w[4]??9)>minTop&&Math.abs(x-w[0])<w[2]/2+mg&&Math.abs(z-w[1])<w[3]/2+mg)return false;return true;};
    const ticks=[],rooms=[];
    // one warm light follows the player between rooms (it was two: every light costs every lit shader)
-   const light=new T.PointLight(0xffc68a,0,16,1.6);light.name='Look room light';root.add(light);
+   // the warm light is a lamp worked into the look's own materials (edenLookModels.lamps, slot 0), not a PointLight
+   const lamp=LM.lamps,light={position:new T.Vector3(),intensity:0};
    const lamps=new Set([m.lamp]);
    // realism: an interior reflection map (warm walls, dark floor, lamp glints) for metals, glass, marble and varnish only,
    // so brass reads as brass at night instead of black; the street keeps the district's own environment
@@ -495,11 +496,13 @@
    blobTex.colorSpace=T.NoColorSpace;const blobMat=new T.MeshBasicMaterial({color:0x000000,alphaMap:blobTex,transparent:true,opacity:.62,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,name:'room contact shadow'});
    const blobGeo=new T.PlaneGeometry(1,1).rotateX(-PI/2);
    const R=ROOMS(T,m);st.step='build';st.galleries={};st.surfaces=0;
-   for(const L of layout.landmarks){const items=R[L.id];if(!items)continue;
+   // one room per idle slice, so the build never lands as one long stall in the middle of a match
+   const idle=()=>new Promise(r=>(window.requestIdleCallback||setTimeout)(r,{timeout:400}));
+   for(const L of layout.landmarks){const items=R[L.id];if(!items)continue;await idle();
     const hw=L.w/2,hd=L.d/2,rects=[],hrects=[],urects=[],lows=[],ups=[],G=new T.Group();G.name='Look room: '+L.id;G.position.set(L.x,0,L.z);root.add(G);
     const still=new T.Group(),mov=new T.Group();G.add(still,mov);const placed=[];st.placed[L.id]=placed;
     const sp=Object.values(spots[L.id]||{}).filter(a=>Array.isArray(a)).map(a=>[a[0]-L.x,a[2]-L.z]);
-    const wall=(x,z,ex,ez,top)=>{const e=[L.x+x,L.z+z,ex,ez,top];e.room=L.id;district.walls.push(e);st.walls++;};
+    const wall=(x,z,ex,ez,top)=>{const e=[L.x+x,L.z+z,ex,ez,top];e.room=L.id;e.extra=true;district.walls.push(e);st.walls++;};
     const surface=(x0,x1,z0,z1,top,bottom)=>{district.surfaces.push({minX:L.x+x0,maxX:L.x+x1,minZ:L.z+z0,maxZ:L.z+z1,top,bottom,id:'room-'+L.id});st.surfaces++;};
     const over=(a,b,mg=0)=>Math.abs(a[0]-b[0])<(a[2]+b[2])/2+mg&&Math.abs(a[1]-b[1])<(a[3]+b[3])/2+mg;
     // the room's inner size: scan in from the outer edge until clear of the landmark's own walls
@@ -608,6 +611,7 @@
     worldUV(T,still);
     still.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=true;}});mov.traverse(o=>{if(o.isMesh)o.castShadow=false;});
     window.mergeStatic?.(T,still);
+    LM.lamps?.patch(T,G);
     rooms.push({id:L.id,L,G,cx:L.x,cz:L.z,r:Math.max(hw,hd)+10,y:D.top?D.top-.6:Math.min(L.h*.6,3.6)});
    }
    // per frame: moving parts tick near the player; the warm light takes the nearest room; rooms draw only near
@@ -618,11 +622,21 @@
    const dustTex=tex(T,32,32,(g,w)=>{const rg=g.createRadialGradient(w/2,w/2,0,w/2,w/2,w/2);rg.addColorStop(0,'rgba(255,240,210,1)');rg.addColorStop(1,'rgba(255,240,210,0)');g.fillStyle=rg;g.fillRect(0,0,w,w);});
    const dust=new T.Points(dg,new T.PointsMaterial({map:dustTex,color:0xffd9a0,size:.035,transparent:true,opacity:.55,depthWrite:false,blending:T.AdditiveBlending,name:'room dust'}));dust.name='Look room dust';dust.frustumCulled=false;dust.visible=false;root.add(dust);
    (function tick(){requestAnimationFrame(tick);try{const t=clock.getElapsedTime(),p=S._player?.()?.targetPosition;if(!p)return;
-    let best=null,bd=1e9;for(const r of rooms){const d=Math.hypot(p.x-r.cx,p.z-r.cz);r.G.visible=d<r.r;if(d<bd){bd=d;best=r;}}
-    if(best&&bd<22){light.position.set(best.cx,best.y,best.cz);light.intensity=10*(1-Math.max(0,bd-10)/12);}else light.intensity=0;
+    let best=null,bd=1e9;for(const r of rooms){const d=Math.hypot(p.x-r.cx,p.z-r.cz);r.G.visible=d<r.r&&!r.wrecked;if(d<bd){bd=d;best=r;}}
+    if(best&&bd<22){light.position.set(best.cx,best.y,best.cz);light.intensity=10*(1-Math.max(0,bd-10)/12);}else light.intensity=0;lamp?.set(0,light.position.x,light.position.y,light.position.z,light.intensity);
     dust.visible=!!best&&bd<best.r-6;if(dust.visible){const hw=best.L.w/2-1.2,hd=best.L.d/2-1.2,hh=Math.min(best.L.h-1,6);for(let i=0;i<DN;i++){const q=seedD[i],a=t*.07+q[3];
      dp[i*3]=best.cx+q[0]*hw+Math.sin(a)*.4;dp[i*3+1]=.4+((q[1]*hh+t*.04*(1+q[3]%1))%hh);dp[i*3+2]=best.cz+q[2]*hd+Math.cos(a*1.3)*.4;}dg.attributes.position.needsUpdate=true;}
     for(const k of ticks){if(Math.hypot(p.x-k.L.x,p.z-k.L.z)<30)k.f(t);}}catch(e){if(!st.tickError){st.tickError=String(e?.stack||e).slice(0,300);console.warn('look rooms tick',e);}}})();
+   // Destruction: a room goes with its building. Once the landmark topples or loses about 40% of itself, its furniture,
+   // galleries and their walls and floors are gone (the rubble covers the floor); the reboot brings them back.
+   const breaker=district.breaker;st.wrecked=[];
+   const follow=id=>{const r=rooms.find(x=>x.id===id);if(!r||!breaker)return;const site=breaker.inspect().sites.find(x=>x.id===id),now=!!site&&(site.toppled||breaker.lostFraction(id)>.4);
+    if(now===!!r.wrecked)return;r.wrecked=now;
+    if(now){r.kept={walls:district.walls.filter(w=>w.room===id),surfaces:district.surfaces.filter(x=>x.id==='room-'+id)};
+     for(const [list,gone] of [[district.walls,r.kept.walls],[district.surfaces,r.kept.surfaces]])for(let i=list.length-1;i>=0;i--)if(gone.includes(list[i]))list.splice(i,1);}
+    else if(r.kept){district.walls.push(...r.kept.walls.filter(w=>!district.walls.includes(w)));district.surfaces.push(...r.kept.surfaces.filter(x=>!district.surfaces.includes(x)));r.kept=null;}
+    district.walls.revision=(district.walls.revision||0)+1;st.wrecked=rooms.filter(x=>x.wrecked).map(x=>x.id);};
+   district.onDamage?.(follow);for(const r of rooms)follow(r.id);window.edenLookRooms.follow=follow;
    st.rooms=rooms.length;st.ready=true;st.step='done';
   }catch(e){st.error=st.step+': '+String(e?.stack||e).slice(0,400);console.warn('look rooms',e);}
  })();
