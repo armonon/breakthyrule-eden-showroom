@@ -342,7 +342,9 @@ const coverNav=el('nav',{className:'btr-cover-nav'},[
   let seen=false;try{seen=sessionStorage.getItem('btr-cover-seen')==='1';sessionStorage.setItem('btr-cover-seen','1');}catch{}
   const landing=window.btrLanding;
   if(params.has('about')){cover.hidden=true;openAbout();}
-  else if(params.has('cover')||(sitePage==='home'&&!params.has('nocover')&&(landing?landing.splash&&!window.btrSplash:!window.btrArrival&&!seen)))openCover();else cover.hidden=true;
+  // Only the real home page opens it by itself (owner's choice, 18 Dec 2026): Core, Accessories and Belts share
+  // data-page=home but open straight to their products. ?cover and the logo still open it anywhere.
+  else if(params.has('cover')||(sitePage==='home'&&/^\/(index\.html)?$/.test(location.pathname)&&!params.has('nocover')&&(landing?landing.splash&&!window.btrSplash:!window.btrArrival&&!seen)))openCover();else cover.hidden=true;
   if(sitePage==='home'&&!cover.hidden){
    if(landing?.then)offerContinue(landing.then);
    else if(!/^\/(index\.html)?$/.test(location.pathname))offerContinue(location.pathname+location.search+location.hash,true);
