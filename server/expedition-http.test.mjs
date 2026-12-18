@@ -157,6 +157,8 @@ test('online Nu Apple over the live socket: one open room, poses up and snapshot
     ws1.send({t:'pose',seq:7,pose:{x:'far',y:0,z:0}});assert.equal((await ws1.next(v=>v.t==='error')).status,400);
     assert.equal((await fetch(base+'/api/expedition')).status,200);
     await ws1.next(v=>v.selfId);ws1.end();await ws1.closed;
+    // The page falls back to the ndjson stream, whose subscription reconnects the player (sync does the same here).
+    await new Promise(r=>setTimeout(r,200));assert.equal((await post('/api/expedition',{action:'sync',token:one.token,generation:one.generation},a)).response.status,200);
     const fallback=await post('/api/expedition',{action:'pose',token:one.token,generation:one.generation,seq:8,pose:{x:start.x,y:start.y||0,z:start.z-2.6,yaw:Math.PI,pitch:0}},a);
     assert.equal(fallback.response.status,200,'the HTTP path still works when the socket is gone');
   }finally{for(const s of sockets)s.end();try{await stopServer(child);}finally{await rm(directory,{recursive:true,force:true});}}
