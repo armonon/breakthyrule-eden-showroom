@@ -118,7 +118,7 @@
     {const seen=new Set(),list=[],uploaded=t=>{try{return !!renderer.properties.get(t).__webglInit;}catch{return true;}};
      scene.traverseVisible(o=>{for(const m of [].concat(o.material||[])){for(const v of Object.values(m))if(v?.isTexture)seen.add(v);for(const u of Object.values(m.uniforms||{}))if(u?.value?.isTexture)seen.add(u.value);}});
      for(const t of seen){const img=t.image;if(!t.isRenderTargetTexture&&!t.isVideoTexture&&img&&(img.width>0||img.data||Array.isArray(img))&&!uploaded(t))list.push(t);}
-     let t0=performance.now();for(const t of list){try{renderer.initTexture(t);}catch{}if(performance.now()-t0>8){await frame();t0=performance.now();}}}
+     let t0=performance.now();for(const t of list){root.edenUploadPacer?.release(t);try{renderer.initTexture(t);}catch{}if(performance.now()-t0>8){await frame();t0=performance.now();}}}
     // Force initial geometry, depth shaders and textures with the final display color space
     // while the opaque loading card covers the world. Live frames reuse the GPU resources.
     // The first-person weapons too, without blocking, before the priming draw below asks for them.

@@ -50,6 +50,46 @@
  window.edenImageBitmaps={stats:()=>({...stats}),into,stock};
 })();
 
+// GPU uploads spread over frames. Decoding off the main thread leaves the upload itself (texSubImage2D of the
+// bitmap plus its mipmaps): a streamed model brings all its textures at once and the first frame that draws it
+// uploaded every one. Once a world calls attach(renderer) (it is off until then, so loading screens and boot are
+// unchanged), the first upload of a picture texture waits in a queue and is done with renderer.initTexture at the
+// start of the following frames, a few milliseconds' worth a frame (always at least one). Until then the texture
+// draws as not yet loaded, as it did a moment earlier while its file was on the way.
+//   edenUploadPacer.attach(renderer,{budgetMs,onUpload})  .tick() at the top of the frame (or its own rAF)
+//   .flush() uploads everything now (warm-ups behind a loading screen)  .release(texture)  .inspect()
+// `?pace=0` switches it off.
+(()=>{
+ const T=window.THREE;if(!T?.Texture||window.edenUploadPacer)return;
+ const setter=Object.getOwnPropertyDescriptor(T.Texture.prototype,'needsUpdate')?.set;if(!setter)return;
+ const off=/[?&]pace=0\b/.test(location.search),queue=new Set(),stats={queued:0,uploaded:0,flushed:0,frames:0,worstMs:0,maxQueue:0};
+ let renderer=null,budgetMs=4,onUpload=null,ticked=0,raf=0;
+ const picture=img=>!!img&&(typeof ImageBitmap!=='undefined'&&img instanceof ImageBitmap||typeof HTMLImageElement!=='undefined'&&img instanceof HTMLImageElement);
+ const bump=texture=>setter.call(texture,true);
+ function upload(texture){queue.delete(texture);bump(texture);if(renderer&&texture.image)try{renderer.initTexture(texture);}catch{}stats.uploaded++;}
+ function tick(){
+  ticked=performance.now();if(!queue.size)return;stats.frames++;const t0=performance.now();
+  for(const texture of queue){upload(texture);if(performance.now()-t0>=budgetMs)break;}
+  stats.worstMs=Math.max(stats.worstMs,+(performance.now()-t0).toFixed(1));onUpload?.();
+  if(queue.size)wake();
+ }
+ // A page that does not call tick() (or stops drawing) still gets its textures, on its own frames.
+ function wake(){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;if(performance.now()-ticked>50)tick();else if(queue.size)wake();});}
+ Object.defineProperty(T.Texture.prototype,'needsUpdate',{configurable:true,set(value){
+  if(value===true&&renderer&&!off&&this.version===0&&!this.isRenderTargetTexture&&!this.isVideoTexture&&picture(this.image)){
+   if(!queue.has(this)){queue.add(this);stats.queued++;stats.maxQueue=Math.max(stats.maxQueue,queue.size);
+    this.addEventListener('dispose',function gone(){queue.delete(this);this.removeEventListener('dispose',gone);});wake();}return;}
+  setter.call(this,value);
+ }});
+ window.edenUploadPacer={
+  attach(r,options={}){if(off)return this;renderer=r;budgetMs=options.budgetMs??budgetMs;onUpload=options.onUpload||onUpload;return this;},
+  tick,
+  flush(){const n=queue.size;for(const texture of [...queue])upload(texture);stats.flushed+=n;if(n)onUpload?.();return n;},
+  release(texture){if(queue.has(texture))upload(texture);},
+  pending:()=>queue.size,
+  inspect:()=>({...stats,pending:queue.size,attached:!!renderer,off})
+ };
+})();
 window.finishArchivePrints=function(gltf){
  const seen=new Set();gltf.scene.traverse(object=>{
   if(!object.isMesh)return;
