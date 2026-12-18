@@ -71,7 +71,15 @@ let failed = 0; const ok = (cond, label, extra = '') => { console.log(`${cond ? 
   const notch = await page.evaluate(id => { const p = btrMake.project.pieces.find(x => x.id === id), a = p.points[1], b = p.points[2]; btrMake.notchClick(id, 1, { x: (a.x * 3 + b.x) / 4, y: (a.y * 3 + b.y) / 4 }); const n = btrMake.project.pieces.find(x => x.id === id).notches?.length || 0; btrMake.notchClick(id, 1, { x: (a.x * 3 + b.x) / 4, y: (a.y * 3 + b.y) / 4 }); return [n, btrMake.project.pieces.find(x => x.id === id).notches?.length || 0]; }, front);
   ok(notch[0] === 1 && notch[1] === 0, 'the Notch tool adds and removes a notch', JSON.stringify(notch));
 
-  // Pattern files.
+  // Artwork on the 3D garment: with the Artwork tool and a graphic chosen, a tap on the draped cloth prints it there.
+  await drapeDone(); await page.click('[data-make-tool=art]'); await page.waitForSelector('#make-art .mk-art-item', { timeout: 30000 }); await page.click('#make-art .mk-art-item');
+  await page.evaluate(() => btrMake.room.turnTo('front')); await page.waitForTimeout(400);
+  const g0 = await page.evaluate(() => (btrMake.project.graphics || []).length), cbox = await page.locator('#make-3d canvas').boundingBox();
+  await page.mouse.click(cbox.x + cbox.width / 2, cbox.y + cbox.height * .42); await page.waitForFunction(n => (btrMake.project.graphics || []).length > n, g0, { timeout: 15000 }).catch(() => {});
+  const on3d = await page.evaluate(() => { const P = btrMake.project, g = (P.graphics || []).at(-1), p = g && P.pieces.find(x => x.id === g.pieceId), b = p && btrMake.F.patternGraphicBounds(p); return { n: (P.graphics || []).length, piece: p?.role, inside: !!b && g.x > b.minX && g.x < b.minX + b.width && g.y > b.minY && g.y < b.minY + b.height }; });
+  ok(on3d.n === g0 + 1 && on3d.piece === 'front' && on3d.inside, 'a tap on the 3D garment prints the chosen artwork on that piece, at that spot', JSON.stringify(on3d));
+  await page.evaluate(() => btrMake.undo()); await page.click('[data-make-tool=select]');
+
   const files = await page.evaluate(() => { const f = btrMake.files(); return { svg: f.svg, dxf: f.dxf, pdf: Array.from(f.pdf) }; });
   fs.writeFileSync(path.join(out, 'tshirt.svg'), files.svg); fs.writeFileSync(path.join(out, 'tshirt.dxf'), files.dxf); fs.writeFileSync(path.join(out, 'tshirt.pdf'), Buffer.from(files.pdf));
   ok(/id="cutting-line"/.test(files.svg) && /id="notches"/.test(files.svg) && /test-square/.test(files.svg), 'SVG has cutting line, notches and the test square');
@@ -151,7 +159,7 @@ let failed = 0; const ok = (cond, label, extra = '') => { console.log(`${cond ? 
   // Design your garment → Make: garment, colour and a print carried over.
   const handed = await page.evaluate(async () => {
     const { ARTWORK_POOL } = await import('/labkit/artwork-pool.mjs'), id = ARTWORK_POOL.find(a => !a.explicit).id;
-    const { designAsProject } = await import('/site/lab-onmodel.mjs?v=16'), make = await import('/site/lab-make.mjs?v=17');
+    const { designAsProject } = await import('/site/lab-onmodel.mjs?v=24'), make = await import('/site/lab-make.mjs?v=25');
     make.handOff(await designAsProject({ garment: 'tee', size: 'M', color: 'black', artwork: 'pick', picks: { front: [id], back: [] }, print: { x: 0, y: 0, scale: 1 } }));
     const P = btrMake.project; return { kind: P.kind, color: P.fabric.color, graphics: (P.graphics || []).length };
   });

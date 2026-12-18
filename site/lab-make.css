@@ -38,6 +38,7 @@
 .mk-label{font:700 calc(var(--u,1) * 14px) var(--mk-font);text-anchor:middle;fill:#1b291b;pointer-events:none}
 .mk-point{fill:var(--mk-acid);stroke:#0b100b;stroke-width:calc(var(--u,1) * 2.5px);cursor:grab}
 .mk-point:hover{fill:#fff}
+.mk-point-hit{fill:transparent;stroke:none;cursor:grab}
 .mk-graphic{cursor:move}
 .mk-drawing{fill:none;stroke:#0b100b;stroke-width:calc(var(--u,1) * 2.5px);stroke-dasharray:calc(var(--u,1) * 8px)}
 .mk-draw-point{fill:#0b100b}.mk-draw-point.is-first{fill:var(--mk-acid);stroke:#0b100b;stroke-width:calc(var(--u,1) * 3px)}
@@ -269,5 +270,15 @@ html body.lab-flow-build[data-studio=pattern] #build #make{grid-column:1/-1;grid
  .make-panel .make-buy{position:sticky;bottom:0;z-index:30;margin-top:12px;grid-template-columns:auto minmax(0,1fr) auto}
  .make-buy-detail #make-buy-sub{display:none}
 }
-@media(max-width:560px){.make-panel .make-buy{grid-template-columns:auto auto}.make-buy-detail{grid-column:1/-1;order:3}.mk-moretools-menu{grid-template-columns:1fr 1fr;min-width:0;width:calc(100vw - 40px)}}
-.make-panel .make-help{color:color-mix(in srgb,var(--mk-bone) 80%,transparent)}
+@media(max-width:560px){
+ /* One slim row on a phone: price and button; the reason it can't be bought yet in two lines under them. */
+ .make-panel .make-buy{grid-template-columns:auto minmax(0,1fr);gap:2px 12px;padding:6px 10px}
+ .make-buy-price .field-label{display:none}
+ .make-panel .make-buy-price strong{font-size:1.35rem}
+ .make-panel #make-add-cart{justify-self:end;min-height:40px;padding:6px 12px;font-size:13px}
+ .make-buy-detail{grid-column:1/-1;order:3;font-size:11px}
+ .make-buy-detail>:not(.make-buy-why):not(#make-buy-status){display:none}
+ .make-buy-detail .make-buy-why,.make-buy-detail #make-buy-status{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;line-height:1.3}
+ .mk-moretools-menu{grid-template-columns:1fr 1fr;min-width:0;width:calc(100vw - 40px)}
+}
+html body #make .make-help{color:#c9cdb8;opacity:1}

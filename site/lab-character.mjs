@@ -239,6 +239,8 @@ export function measureBody(skin, base) {
   if (span) m.shoulder = Math.round(clampRange(span * 1000 * .9, base.shoulder * .85, base.shoulder * 1.35));
   const sane = (v, ref, lo = .7, hi = 1.4) => v && v * 1000 > ref * lo && v * 1000 < ref * hi ? Math.round(v * 1000) : ref;
   m.bust = sane(bust, base.bust); m.waist = sane(waist, base.waist); m.hip = sane(hip, base.hip); m.neck = sane(neck, base.neck, .7, 1.3);
+  // The tape at the neck also takes in hair and the slope of the trapezius: a neckline cut to it slides off the shoulder.
+  m.neck = Math.round(clampRange(m.neck, base.neck * .9, base.neck * 1.06));
   m.inseam = Math.round(clampRange(crotch * H * 1000, H * 350, H * 560));
   return m;
 }

@@ -7,7 +7,7 @@
 //    collides with.
 //  - Studio fit model: Form's own anatomical fitting body at a standard size.
 // Built bodies are cached per character and shared by every room on the page.
-import { loadCharacterSystem, savedCharacter, randomCharacter, buildCharacter, fitCharacter, showLowerBody, measureBody, shoulderTop, shiftFit, crotchZ } from './lab-character.mjs?v=10';
+import { loadCharacterSystem, savedCharacter, randomCharacter, buildCharacter, fitCharacter, showLowerBody, measureBody, shoulderTop, shiftFit, crotchZ } from './lab-character.mjs?v=11';
 
 const LOWER_GARMENTS = new Set(['shorts', 'trousers', 'skirt', 'dress']);
 /**
@@ -72,7 +72,7 @@ async function realBody(c, label, top = false, wide = top) {
   let crotch = fit.skin.geometry.boundingBox.min.z + measurements.inseam / 1000;
   try { crotch = Math.max(crotch, crotchZ(F.createBuiltInAvatar(base.profile, measurements).object)); } catch {}
   const torsoDrop = Math.min(shoulderTop(fit.skin), (() => { try { return shoulderTop(F.createBuiltInAvatar(base.profile, measurements).object); } catch { return Infinity; } })()) - crotch;
-  return { kind: 'real', key: JSON.stringify(c) + (top ? ':top' : '') + (wide ? ':wide' : ''), top, wide, torsoDrop, model, profile: base.profile, measurements, visual: fit.stage, box: fit.skin.geometry.boundingBox.clone(), collider, legsCollider, skin: fit.skin, pairs: fit.pairs,
+  return { kind: 'real', key: JSON.stringify(c) + (top ? ':top' : '') + (wide ? ':wide' : ''), top, wide, torsoDrop, model, profile: base.profile, measurements, visual: fit.stage, box: fit.skin.geometry.boundingBox.clone(), collider, legsCollider, skin: fit.skin, surface: fit.surface, pairs: fit.pairs,
     label: `${label} · ${Math.round(fit.height * 100)} cm` };
 }
 function cached(key, make) {
@@ -289,10 +289,41 @@ function clothMaterial(fabric, b) {
     sheen: 1, sheenRoughness: .6, sheenColor });
   // The inside of a garment is in its own shade: where a seam or a hem turns it towards the eye it reads as a shadowed
   // fold, not as a pale lit sliver.
-  m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\nif (!gl_FrontFacing) diffuseColor.rgb *= .42;')
-    .replace('#include <lights_fragment_begin>', '#ifdef USE_SHEEN\nif (!gl_FrontFacing) material.sheenColor *= .3;\n#endif\n#include <lights_fragment_begin>'); };
+  // `outward` is 1 when the piece's front faces are its outside, -1 for a piece triangulated the other way (set per drape).
+  m.userData.outward = { value: 1 };
+  m.onBeforeCompile = s => { s.uniforms.uOutward = m.userData.outward;
+    s.fragmentShader = 'uniform float uOutward;\n' + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\nbool clothInside = gl_FrontFacing != (uOutward > 0.);\nif (clothInside) diffuseColor.rgb *= .42;')
+    .replace('#include <lights_fragment_begin>', '#ifdef USE_SHEEN\nif (clothInside) material.sheenColor *= .3;\n#endif\n#include <lights_fragment_begin>'); };
   m.customProgramCacheKey = () => 'btr-cloth-inside';
   return m;
+}
+/**
+ * Form launches a hood up over the head, where its rim hides the face. A hoodie is shown with the hood down: before the
+ * drape the hood is folded back about a line across the back of the neck (Form frame: z up), turning less near the
+ * neckline seam so the seam stays sewn, and gravity lays it down the back.
+ */
+function hoodDown(pos, topo, project, owner) {
+  const ranges = topo.pieceParticleRanges, region = k => project.pieces.find(p => p.id === ranges[k]?.pieceId)?.stockPlacement?.region;
+  const isHood = i => owner[i] >= 0 && region(owner[i]) === 'hood', hood = [], seam = new Set();
+  for (let i = 0; i < owner.length; i++) if (isHood(i)) hood.push(i);
+  if (!hood.length) return;
+  for (const c of topo.constraints) if (c.kind === 'seam' && isHood(c.a) !== isHood(c.b)) seam.add(isHood(c.a) ? c.a : c.b);
+  if (!seam.size) return;
+  // Which way is back: from the front piece's centre towards the back piece's.
+  const centre = role => { let y = 0, n = 0; ranges.forEach((r, k) => { const p = project.pieces.find(q => q.id === r.pieceId); if (p?.role === role && p.stockPlacement?.region === 'torso') for (let i = r.offset; i < r.offset + r.count; i++) { y += pos[i * 3 + 1]; n++; } }); return n ? y / n : 0; };
+  const back = Math.sign(centre('back') - centre('front')) || 1;
+  // Hinge: the back of the neckline seam, its height the seam's mean.
+  let hz = 0, hy = -Infinity * back; for (const i of seam) { hz += pos[i * 3 + 2]; if ((pos[i * 3 + 1] - hy) * back > 0) hy = pos[i * 3 + 1]; } hz /= seam.size;
+  const seamPts = [...seam].map(i => [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]]), angle = 2.75;
+  for (const i of hood) {
+    if (seam.has(i)) continue;
+    let d = Infinity; for (const q of seamPts) d = Math.min(d, Math.hypot(pos[i * 3] - q[0], pos[i * 3 + 1] - q[1], pos[i * 3 + 2] - q[2]));
+    const t = Math.min(1, Math.max(0, (d - .01) / .05)), a = angle * t * t * (3 - 2 * t);
+    // In the plane of up (w) and back (u) about the hinge: up turns towards back, then down.
+    const u = (pos[i * 3 + 1] - hy) * back, w = pos[i * 3 + 2] - hz, ca = Math.cos(a), sa = Math.sin(a);
+    const u2 = u * ca + w * sa, w2 = w * ca - u * sa;
+    pos[i * 3 + 1] = hy + Math.max(u2, .02 * t) * back; pos[i * 3 + 2] = hz + w2;
+  }
 }
 const drapeCache = new Map();
 /** What a drape depends on: the cut, the seams, the cloth's physical properties and the body (not names, colour or art). */
@@ -328,7 +359,7 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
   el.addEventListener('pointerdown', e => { if (e.button) return; drag = { x: e.clientX, y: e.clientY, yaw: st.yaw, pitch: st.pitch }; el.setPointerCapture(e.pointerId); });
   el.addEventListener('pointermove', e => { if (!drag) return; st.yaw = drag.yaw + (e.clientX - drag.x) * .01; st.pitch = clamp(drag.pitch + (e.clientY - drag.y) * .005, -.5, .6); render(); });
   // A click (no drag) on the garment picks its pattern piece.
-  el.addEventListener('pointerup', e => { const d = drag; drag = null; if (onPick && d && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 5) { const id = pick(e.clientX, e.clientY); if (id) onPick(id); } });
+  el.addEventListener('pointerup', e => { const d = drag; drag = null; if (onPick && d && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 5) { const hit = pickPoint(e.clientX, e.clientY); if (hit) onPick(hit.id, hit.at); } });
   el.addEventListener('pointercancel', () => drag = null);
   const ray = new T.Raycaster(), ndc = new T.Vector2();
   function pick(x, y) {
@@ -337,6 +368,18 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
     ray.setFromCamera(ndc, camera); const hit = ray.intersectObject(st.cloth, false)[0]; if (!hit) return null;
     const at = hit.faceIndex * 3, gi = st.cloth.geometry.groups.findIndex(g => at >= g.start && at < g.start + g.count);
     return st.groupPieces[gi] || null;
+  }
+  /** Where on the flat pattern a point of the draped cloth comes from: { id, at: {x, y} } in the piece's millimetres. */
+  function pickPoint(x, y) {
+    if (!st.cloth?.visible || !st.groupPieces || !st.material) return null;
+    const r = el.getBoundingClientRect(); ndc.set((x - r.left) / r.width * 2 - 1, -((y - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ndc, camera); const hit = ray.intersectObject(st.cloth, false)[0]; if (!hit?.face) return null;
+    const at = hit.faceIndex * 3, gi = st.cloth.geometry.groups.findIndex(g => at >= g.start && at < g.start + g.count), id = st.groupPieces[gi];
+    if (!id) return null;
+    const P = st.cloth.geometry.attributes.position, { a, b, c } = hit.face, local = st.cloth.worldToLocal(hit.point.clone());
+    const w = new T.Vector3(); T.Triangle.getBarycoord(local, new T.Vector3().fromBufferAttribute(P, a), new T.Vector3().fromBufferAttribute(P, b), new T.Vector3().fromBufferAttribute(P, c), w);
+    const M = st.material, mx = M[a * 2] * w.x + M[b * 2] * w.y + M[c * 2] * w.z, my = M[a * 2 + 1] * w.x + M[b * 2 + 1] * w.y + M[c * 2 + 1] * w.z;
+    return Number.isFinite(mx + my) ? { id, at: { x: mx, y: my } } : { id, at: null };
   }
   // Fit map: how much each part of the settled cloth is stretched (red) or eased/compressed (blue) against its pattern.
   let fitMap = false;
@@ -486,8 +529,9 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
     onStatus('Cutting and sewing the pattern…');
     await new Promise(r => setTimeout(r, 0));
     try {
-      // Real characters get a finer cloth (20 mm instead of 30 mm), so it follows the curve of the shoulders.
-      const topo = F.buildGarmentClothTopology(project, body.kind === 'real' ? 5 : 3, false, true, true);
+      // Bodies get a finer cloth (20 mm instead of 30 mm), so it follows the curve of the shoulders and an armhole is
+      // sewn at enough points that the sleeve cap can't bow away from the body between them.
+      const topo = F.buildGarmentClothTopology(project, body.kind === 'real' || body.pairs ? 5 : 3, false, true, true);
       const geo = new T.BufferGeometry(), count = topo.inverseMass.length;
       geo.setAttribute('position', new T.BufferAttribute(topo.positions.slice(), 3));
       const uv = new Float32Array(count * 2), owner = new Int32Array(count).fill(-1), mats = [];
@@ -552,10 +596,33 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
       // Drawing one solver frame: the cloth a hair off the body (its real thickness), so skin never flickers through a
       // settled garment. Seams are welded for drawing: both sides of a stitch share one position and one normal, so the
       // lift never opens a crack between panels.
+      // Which side of each piece is its outside. A mirrored copy is triangulated the other way round, so its front faces
+      // point into the body; the lift and the shading of the inside have to know. On a body the cloth is convex: the
+      // cloth round a point (within 12 cm) has its centre on the inner side, so a piece's outside is where most of its
+      // normals point away from that centre.
+      const outward = new Float32Array(mats.length).fill(1), pieceSample = mats.map(() => []);
+      for (let i = 0; i < count; i++) if (owner[i] >= 0) pieceSample[owner[i]].push(i);
+      pieceSample.forEach((l, k) => { const step = Math.max(1, Math.floor(l.length / 160)); pieceSample[k] = l.filter((_, j) => j % step === 0); });
+      const refStep = Math.max(1, Math.floor(count / 900)), refs = []; for (let i = 0; i < count; i += refStep) refs.push(i);
+      const orient = (pos, nrm) => {
+        const R2 = .12 * .12;
+        pieceSample.forEach((list, k) => {
+          let vote = 0;
+          for (const i of list) {
+            const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2]; let cx = 0, cy = 0, cz = 0, n = 0;
+            for (const j of refs) { const dx = pos[j * 3] - x, dy = pos[j * 3 + 1] - y, dz = pos[j * 3 + 2] - z; if (dx * dx + dy * dy + dz * dz < R2) { cx += dx; cy += dy; cz += dz; n++; } }
+            if (n < 4) continue;
+            const d = -(nrm[i * 3] * cx + nrm[i * 3 + 1] * cy + nrm[i * 3 + 2] * cz) / n; vote += d > 0 ? 1 : d < 0 ? -1 : 0;
+          }
+          if (vote) outward[k] = vote > 0 ? 1 : -1; mats[k].userData.outward.value = outward[k];
+        });
+      };
+      let paints = 0;
       const paint = positions => {
         const out = geo.attributes.position.array; st.simPositions = positions; out.set(positions); weld(out, 3); smoothSeams(out); geo.computeVertexNormals();
         const nrm = geo.attributes.normal.array, lift = staged ? .005 : .004; weld(nrm, 3, true);
-        for (let i = 0; i < out.length; i++) out[i] += nrm[i] * lift;
+        if (paints++ % 12 === 0) orient(out, nrm);
+        for (let i = 0; i < count; i++) { const l = lift * (owner[i] >= 0 ? outward[owner[i]] : 1); out[i * 3] += nrm[i * 3] * l; out[i * 3 + 1] += nrm[i * 3 + 1] * l; out[i * 3 + 2] += nrm[i * 3 + 2] * l; }
         geo.attributes.position.needsUpdate = true;
       };
       const finish = () => {
@@ -596,6 +663,7 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
         }
       };
       const { positions, triangles, constraints, capsules, solverProfile } = topo;
+      if (project.hoodDown !== false) hoodDown(positions, topo, project, owner);
       const copy = f => f ? { ...f, min: [...f.min], max: [...f.max], dimensions: [...f.dimensions], values: f.values.slice() } : null;
       worker.postMessage({ type: 'init', runId: String(run), positions, triangles, inverseMass: new Float32Array(topo.inverseMass), layers: new Uint16Array(topo.layers), constraints,
         config: { iterations: staged ? 12 : 8, selfCollision: false, adaptiveSubsteps: true, maxSubsteps: 4, collisionThickness: solverProfile.collisionThickness, selfCollisionRadius: solverProfile.selfCollisionRadius, dressingGuide: solverProfile.dressingGuide },

@@ -3,8 +3,8 @@
 // from armonon/form-studio by tools/lab/form-fabric/). This file is the lab's own interface around it:
 // start from a block, reshape or draw pattern pieces, place artwork on a piece, see the cloth fall on a body
 // (your Eden character's proportions, a random body, or the garment alone), then send it to the studio for a quote.
-import { openCreator } from './lab-character.mjs?v=10';
-import { loadFabric, createFittingRoom, newRandomModel, fitTemplateLength, bodyVariant, widen, EASE } from './lab-fitting.mjs?v=15';
+import { openCreator } from './lab-character.mjs?v=11';
+import { loadFabric, createFittingRoom, newRandomModel, fitTemplateLength, bodyVariant, widen, EASE } from './lab-fitting.mjs?v=23';
 import { pieceMarks, seamReport, productionCheck, allowanceOf, patternSvg, patternDxf, patternPdf, pleatSeam, pleats as pleatsOn, fabricNeeded } from './lab-pattern-marks.mjs?v=2';
 const $ = id => document.getElementById(id);
 import { ARTWORK_POOL, artworkThumb, PICKER_TAGS } from '/labkit/artwork-pool.mjs';
@@ -109,6 +109,9 @@ function drawPattern() {
   const svg = $('make-svg');
   if (!dragging || dragging.kind === 'pan' || dragging.kind === 'pinch') { viewBox = userView || layoutBox(); svg.setAttribute('viewBox', `${viewBox.x} ${viewBox.y} ${viewBox.w} ${viewBox.h}`); }
   const unit = Math.max(viewBox.w, viewBox.h) / 700; svg.style.setProperty('--u', unit);
+  // One screen pixel in pattern millimetres (the drawing is fitted, so the smaller scale wins): point dots keep the
+  // same size on a phone as on a desk, and fingers get a larger invisible target round each.
+  const rect = svg.getBoundingClientRect(), px = rect.width > 40 ? Math.max(viewBox.w / rect.width, viewBox.h / rect.height) : unit;
   svg.replaceChildren();
   // A 10 cm grid, like pattern paper.
   const grid = s('g', { class: 'mk-grid' });
@@ -173,7 +176,8 @@ function drawPattern() {
         g.append(s('line', { x1: a.x, y1: -a.y, x2: c.c1.x, y2: -c.c1.y, class: 'mk-handle-line' }), s('line', { x1: b.x, y1: -b.y, x2: c.c2.x, y2: -c.c2.y, class: 'mk-handle-line' }));
         for (const k of ['c1', 'c2']) g.append(s('rect', { x: c[k].x - 7 * unit, y: -c[k].y - 7 * unit, width: 14 * unit, height: 14 * unit, class: 'mk-handle', 'data-handle': k, 'data-curve': c.edgeIndex, 'data-piece': p.id }));
       }
-      p.points.forEach((q, i) => g.append(s('circle', { cx: q.x, cy: -q.y, r: (coarse ? 16 : 9) * unit, class: 'mk-point' + (i === selPoint ? ' is-selected' : ''), 'data-point': i, 'data-piece': p.id })));
+      if (coarse) p.points.forEach((q, i) => g.append(s('circle', { cx: q.x, cy: -q.y, r: 15 * px, class: 'mk-point-hit', 'data-point': i, 'data-piece': p.id })));
+      p.points.forEach((q, i) => g.append(s('circle', { cx: q.x, cy: -q.y, r: (i === selPoint ? 8 : 6) * px, class: 'mk-point' + (i === selPoint ? ' is-selected' : ''), 'data-point': i, 'data-piece': p.id })));
     }
     svg.append(g);
   }
@@ -194,7 +198,7 @@ const HINTS = {
   draw: 'Click to place points. Click the first point to close the piece. Esc cancels.',
   curve: 'Click an edge to curve it, then drag its two handles. Click a curved edge again to straighten it.',
   sew: 'Click one edge, then the edge it sews to. Click a sewn edge to unpick that seam. Matching seams share a colour and number.',
-  art: 'Pick a graphic (or upload your own), then click any piece to print it there; click again to add more. Drag artwork to move it, its corner to resize, its top handle to turn it; Delete removes it, arrow keys nudge. You can also drop an image file straight onto a piece.',
+  art: 'Pick a graphic (or upload your own), then click any piece, on the pattern or on the 3D garment, to print it there; click again to add more. Drag artwork to move it, its corner to resize, its top handle to turn it; Delete removes it, arrow keys nudge. You can also drop an image file straight onto a piece.',
   dart: 'Click an edge where the dart should open: a 2 cm × 9 cm dart is cut in and its legs sewn together. Set its width and depth in the piece panel. Click a dart leg to take the dart out.',
   pleat: 'Click an edge where a pleat should fold: the piece is slashed there and spread 5 cm, and the two fold lines are sewn together at the edge (a 2.5 cm pleat). Set its depth in the piece panel. Click a pleat to take it out.',
   notch: 'Click an edge to add a notch there (seams get matching notches on their own). Click your notch again to remove it.'
@@ -204,7 +208,7 @@ const TOUCH_HINTS = {
   draw: 'Tap to place points. Tap the first point to close the piece.',
   curve: 'Tap an edge to curve it, then drag its two handles. Tap a curved edge again to straighten it.',
   sew: 'Tap one edge, then the edge it sews to. Tap a sewn edge to unpick that seam. Matching seams share a colour and number.',
-  art: 'Pick a graphic (or upload your own), then tap any piece to print it there. Drag artwork to move it, its corner to resize, its top handle to turn it.',
+  art: 'Pick a graphic (or upload your own), then tap any piece, on the pattern or on the 3D garment, to print it there. Drag artwork to move it, its corner to resize, its top handle to turn it.',
   dart: 'Tap an edge where the dart should open. Set its width and depth in the piece panel. Tap a dart leg to take it out.',
   pleat: 'Tap an edge where a pleat should fold: the piece is spread there and the fold sewn at the edge. Tap a pleat to take it out.',
   notch: 'Tap an edge to add a notch. Tap your notch again to remove it.'
@@ -1121,20 +1125,20 @@ function renderArtDrawer() {
     q.oninput = () => { artQuery = q.value.trim().toLowerCase(); artShown = 48; fillArt(); };
     const tags = h('div', { className: 'mk-art-tags', role: 'group', ariaLabel: 'Themes' }, ...['All', ...PICKER_TAGS].map(t => { const b = h('button', { type: 'button', textContent: t }); b.dataset.tag = t; b.onclick = () => { artFilter = t; artShown = 48; fillArt(); }; return b; }));
     const file = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp', className: 'mk-file' }), up = h('label', { className: 'ghost mk-art-upload' }, file, 'Upload your own');
-    file.onchange = () => { const f = file.files[0]; file.value = ''; if (!f) return; artPick = { file: f, name: f.name.replace(/\.[a-z]+$/i, ''), thumb: URL.createObjectURL(f) }; fillArt(); status('Now click a piece to print ' + artPick.name + ' on it.'); };
+    file.onchange = () => { const f = file.files[0]; file.value = ''; if (!f) return; artPick = { file: f, name: f.name.replace(/\.[a-z]+$/i, ''), thumb: URL.createObjectURL(f) }; fillArt(); status('Now click the 3D garment or a pattern piece to print ' + artPick.name + ' on it.'); };
     box.append(h('div', { className: 'mk-art-head' }, q, up), tags, h('p', { className: 'fine mk-art-picked', id: 'make-art-picked' }), h('div', { className: 'mk-art-grid', id: 'make-art-grid' }));
   }
   fillArt();
 }
 function fillArt() {
   for (const b of $('make-art').querySelectorAll('[data-tag]')) b.setAttribute('aria-pressed', String(b.dataset.tag === artFilter));
-  $('make-art-picked').textContent = artPick ? `Placing: ${artPick.display || artPick.name} · click a piece to print it` : 'Pick a graphic, then click a piece.';
+  $('make-art-picked').textContent = artPick ? `Placing: ${artPick.display || artPick.name} · click the garment or a piece to print it` : 'Pick a graphic, then click the garment or a piece.';
   const items = ARTWORK_POOL.filter(a => !a.explicit && (artFilter === 'All' || a.tags?.includes(artFilter) || (artFilter === 'From the collection' && a.collection)) && (!artQuery || (a.display || a.name).toLowerCase().includes(artQuery)));
   const grid = $('make-art-grid');
   const cells = items.slice(0, artShown).map(a => {
     const b = h('button', { type: 'button', className: 'mk-art-item', title: a.display || a.name, ariaLabel: 'Use ' + (a.display || a.name), draggable: true }, h('img', { src: artworkThumb(a.id), alt: '', loading: 'lazy', decoding: 'async' }));
     b.setAttribute('aria-pressed', String(artPick?.id === a.id));
-    b.onclick = () => { artPick = a; fillArt(); status('Now click a piece to print ' + (a.display || a.name) + ' on it.'); };
+    b.onclick = () => { artPick = a; fillArt(); status('Now click the 3D garment or a pattern piece to print ' + (a.display || a.name) + ' there.'); };
     b.ondragstart = e => { e.dataTransfer.setData('text/x-btr-art', a.id); e.dataTransfer.effectAllowed = 'copy'; };
     return b;
   });
@@ -1226,7 +1230,11 @@ function renderBuy() {
   $('make-buy-sub').textContent = `${garment.name}, size ${n.item.size} · ${facts.fabric} · ${facts.pieces} pieces`;
   $('make-buy-lines').replaceChildren(...p.lines.map(l => h('li', {}, h('span', { textContent: l.label }), h('span', { textContent: l.cents ? money(l.cents) : 'included' }))));
   const closed = slot && slot.unlimited !== true && slot.available === 0;
-  if (closed) why.textContent = `The studio's Cut & Sew ${OFFERINGS['cut-sew'][n.item.priced].name.toLowerCase()} slots are full right now: ask for a quote below and we will fit it in.`;
+  if (closed) {
+    const ask = h('button', { type: 'button', className: 'mk-linkish', textContent: 'Ask for a quote' });
+    ask.onclick = () => { const q = $('make-quote'); if (!q) return; q.open = true; q.scrollIntoView({ block: 'start', behavior: 'smooth' }); q.querySelector('input,textarea,select,button')?.focus({ preventScroll: true }); };
+    why.append(`The studio's Cut & Sew ${OFFERINGS['cut-sew'][n.item.priced].name.toLowerCase()} slots are full right now. `, ask, ' and we will fit it in.');
+  }
   else if (slot?.leadTimeDays) why.textContent = `Made in about ${slot.leadTimeDays} days.`;
   btn.disabled = !!closed;
   btn.textContent = (editLine ? 'Update in cart' : 'Add to cart') + ' · ' + money(p.unitCents);
@@ -1273,7 +1281,14 @@ export async function mountMake() {
   for (const b of document.querySelectorAll('#make-ease [data-ease]')) b.onclick = () => setEase(b.dataset.ease);
   for (const [k, label] of BASES) { const b = h('button', { type: 'button', textContent: label }); b.dataset.kind = k; b.onclick = () => newProject(k); $('make-bases').append(b); }
   try { room = createFittingRoom($('make-3d'), { onStatus: status, onLabel: t => { $('make-model-label').textContent = t; }, size: () => cutFor === 'body' ? 'M' : cutFor,
-    onPick: id => { selected = id; tool = 'select'; drawPattern(); renderPiecePanel(); status(`${piece(id)?.name || 'Piece'} selected on the pattern.`); },
+    // A tap on the draped garment: with the Artwork tool and a graphic chosen, it is printed right there; otherwise
+    // the piece under the finger is selected on the pattern.
+    onPick: (id, at) => {
+      const p = piece(id); if (!p) return;
+      if (tool === 'art' && artPick) { selected = id; placeArt(artPick, p, at); return; }
+      selected = id; if (tool === 'art') status('Pick a graphic from the artwork drawer, then tap the garment where it should go.'); else { tool = 'select'; status(`${p.name} selected on the pattern.`); }
+      drawPattern(); renderPiecePanel();
+    },
     onDraped: describeFit }); }
   catch { status('3D is unavailable on this device; the pattern still works.', true); }
   const yours = $('make-model').querySelector('[value=yours]');

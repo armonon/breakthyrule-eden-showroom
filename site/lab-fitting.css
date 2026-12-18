@@ -56,3 +56,8 @@ html body.lab-flow-build #build .stage-view button[aria-pressed=true]{background
 .fit-progress{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(0,0,0,.35);pointer-events:none;z-index:2}
 .fit-progress[hidden]{display:none}
 .fit-progress i{display:block;height:100%;width:0;background:#e2c27a;transition:width .2s linear}
+/* Phones: the stage's three view buttons stay on one short row in the corner instead of covering the garment. */
+@media(max-width:560px){
+ html body:not(#_a):not(#_b):not(#_c):not(#_d) #build .stage-view{top:0;right:0;left:0;padding:6px 6px 14px;justify-content:flex-end;flex-wrap:nowrap;background:linear-gradient(rgba(11,16,11,.9),rgba(11,16,11,0))}
+ html body:not(#_a):not(#_b):not(#_c):not(#_d) #build .stage-view button{font-size:10px!important;padding:4px 7px!important;min-height:28px!important;white-space:nowrap;letter-spacing:.04em!important}
+}
