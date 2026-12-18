@@ -11,7 +11,8 @@ import { promisify } from 'node:util';
 const run = promisify(execFile);
 const argv = process.argv.slice(2), jobsAt = argv.indexOf('--jobs'), jobs = jobsAt >= 0 ? Number(argv.splice(jobsAt, 2)[1]) : 2;
 // assets/flora and assets/eden-hero stay out: eden-flora.js edits their raw vertex data, and meshopt's quantization moves
-// scale into node transforms and stores integer attributes. Compress their textures separately (gltf-transform etc1s).
+// scale into node transforms and stores integer attributes. They get lossless meshopt instead
+// (tools/pipeline/meshopt-lossless.mjs); compress their textures separately (gltf-transform etc1s).
 const roots = argv.length ? argv : ['residents', 'assets/night', 'assets/props', 'assets/library', 'rack-models', 'models'];
 const CLI = 'node_modules/.bin/gltf-transform', tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'glb-'));
 const files = roots.flatMap(r => fs.readdirSync(r, { recursive: true }).map(f => path.join(r, String(f))).filter(f => f.endsWith('.glb')));

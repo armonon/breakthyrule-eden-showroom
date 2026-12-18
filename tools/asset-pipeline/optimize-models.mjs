@@ -12,7 +12,7 @@
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { dedup, prune, quantize, simplify, textureCompress, weld } from '@gltf-transform/functions';
-import { MeshoptSimplifier } from 'meshoptimizer';
+import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
 import sharp from 'sharp';
 import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
@@ -39,8 +39,9 @@ const files = listed.length ? listed : [
   'assets/flora/jacaranda.glb', 'assets/librarian-seated.glb',
 ];
 
-const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.simplifier': MeshoptSimplifier });
-await MeshoptSimplifier.ready;
+// Decoder and encoder: the eden-hero and flora models carry lossless meshopt (tools/pipeline/meshopt-lossless.mjs).
+const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.simplifier': MeshoptSimplifier, 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder });
+await Promise.all([MeshoptSimplifier.ready, MeshoptDecoder.ready, MeshoptEncoder.ready]);
 const triangles = doc => doc.getRoot().listMeshes().flatMap(m => m.listPrimitives()).reduce((n, p) => n + (p.getIndices()?.getCount() ?? p.getAttribute('POSITION').getCount()) / 3, 0);
 
 let before = 0, after = 0;
