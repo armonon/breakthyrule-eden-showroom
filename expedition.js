@@ -30,7 +30,7 @@ window.createExpedition=function({T,scene,camera,garden,getPose,place,stopMoving
   $('night-room').hidden=!token;$('night-entry').hidden=!!token;
   $('night-resume').hidden=!state||state.phase==='lobby';
  }
- function closeSocket(){clearTimeout(socketTimer);socketLive=false;if(socket){const old=socket;socket=null;old.onclose=old.onmessage=old.onopen=null;try{old.close();}catch{}}}
+ function closeSocket(){if(socketTimer){clearTimeout(socketTimer);socketTimer=0;}socketLive=false;if(socket){const old=socket;socket=null;old.onclose=old.onmessage=old.onopen=null;try{old.close();}catch{}}}
  function openSocket(){
   if(!liveUrl||!window.WebSocket||!token||browserSolo||suspended||socket)return false;
   const ticket=token,epoch=generation;let ws;try{ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+liveUrl);}catch{return false;}
