@@ -17,7 +17,7 @@
  root.createValleyPeople=function(T,scene,{mobile=false,height=(x,z)=>0}={}){
   const A=root.GardenAnim,RB=root.GardenCharacterRocketbox,kinds=[],group=new T.Group();group.name='Valley people';scene.add(group);
   // Only the slots in use go to the GPU each frame, from buffers marked as changing.
-  const up=(a,n)=>{if(a.usage!==T.DynamicDrawUsage)a.setUsage(T.DynamicDrawUsage);a.clearUpdateRanges();a.addUpdateRange(0,n*a.itemSize);a.needsUpdate=true;};
+  const up=(a,n)=>{if(a.usage!==T.DynamicDrawUsage)a.setUsage(T.DynamicDrawUsage);const A=a.array,w=Math.min(A.length,n*a.itemSize);let o=a._sent,lo=0,hi=w-1;if(!o)o=a._sent=A.slice();else{lo=-1;for(let i=0;i<w;i++)if(A[i]!==o[i]){if(lo<0)lo=i;hi=i;}if(lo<0)return;o.set(A.subarray(lo,hi+1),lo);}if(hi>=lo){a.addUpdateRange(lo,hi-lo+1);a.needsUpdate=true;}};// only what changed since it was last sent (three.js clears the ranges once they are uploaded)
   const CAP=80,TYPES=mobile?5:8,NEAR=mobile?2:5,ids=root.ValleySim.PEOPLE.slice(0,TYPES),slot=mobile?256:512;
   const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),time={value:0},nextFrame=()=>new Promise(r=>setTimeout(r,0));
   const colour=h=>new T.Color(h),V=new T.Vector3(),Q=new T.Quaternion(),X=new T.Vector3(1,0,0);
@@ -153,7 +153,7 @@
     C.copy(robes[f.tint%robes.length]).lerp(grey,v.col);D.copy(trims[f.tint%trims.length]).lerp(grey,v.col*.8);if(f.god==='raid'){C.set('#6e2f24').offsetHSL(0,0,(f.tint%3-1)*.035);D.set('#2c2420');}if(f.sick>0){C.lerp(colour('#7e8a55'),.35);}v.c=[C.r,C.g,C.b];v.d=[D.r,D.g,D.b];v.tilt+=((f.held?.35:f.fall?.9:0)-v.tilt)*Math.min(1,dt*6);
     if(name==='sit'&&seats<CAP){M.makeTranslation(v.x-Math.sin(v.yaw)*.05,v.y+.11,v.z-Math.cos(v.yaw)*.05);stools.setMatrixAt(seats++,M);}
    }
-   stools.count=seats;stools.instanceMatrix.needsUpdate=true;
+   stools.count=seats;up(stools.instanceMatrix,seats);
    for(const [id,v] of seen)if(v.at!==t){const a=actors.find(q=>q.who===id);if(a){a.who=0;a.host.visible=false;}seen.delete(id);}
    // who gets a real body: the nearest, with a little loyalty so they do not flicker in and out
    const reach=mobile?15:21,close=shown.filter(v=>v.dist<reach*(nearIds.has(v.who)?1.15:1)).sort((a,b)=>a.dist*(nearIds.has(a.who)?.85:1)-b.dist*(nearIds.has(b.who)?.85:1)).slice(0,NEAR);nearIds=new Set(close.map(v=>v.who));

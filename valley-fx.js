@@ -16,9 +16,9 @@
      vec4 q=viewMatrix*vec4(p,1.);gl_Position=projectionMatrix*q;gl_PointSize=min(160.,life.z*(1.+more.z*k)*uH/-q.z);vS=life.w;vC=vec4(col,smoothstep(0.,.12,k)*(1.-k)*(1.-k*.3));}`,
     fragmentShader:glow?`varying vec4 vC;void main(){float d=length(gl_PointCoord-.5)*2.,a=exp(-d*d*5.)+exp(-d*d*40.)*.8;if(d>1.)discard;gl_FragColor=vec4(vC.rgb*a*vC.a*1.5,a*vC.a);${'\n'+tone}}`
      :`varying vec4 vC;varying float vS;float h(vec2 p){return fract(sin(dot(p,vec2(12.9,78.2)))*43758.5);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}void main(){vec2 p=gl_PointCoord-.5;float d=length(p)*2.,a=smoothstep(1.,.1,d+(n(p*5.+vS*7.)-.5)*.8)*.6;gl_FragColor=vec4(vC.rgb*(1.-p.y*.5),a*vC.a);${'\n'+tone}}`}));
-   m.frustumCulled=false;m.renderOrder=glow?7:6;m.name=glow?'Valley sparks':'Valley dust';scene.add(m);let at=0,dirty=false;
-   return {m,add(x,y,z,vx,vy,vz,colour,{life=1.2,size=.14,g:gr=0,drag=0,grow=0,spin=rnd(-6,6)}={}){const i=at++%N;C.set(colour);a.position.set([x,y,z],i*3);a.vel.set([vx,vy,vz],i*3);a.col.set([C.r,C.g,C.b],i*3);a.life.set([time.value,life,size,spin],i*4);a.more.set([gr,drag,grow],i*3);dirty=true;},
-    flush(h){m.material.uniforms.uH.value=h;if(!dirty)return;dirty=false;for(const k in a)g.attributes[k].needsUpdate=true;}};}
+   m.frustumCulled=false;m.renderOrder=glow?7:6;m.name=glow?'Valley sparks':'Valley dust';scene.add(m);let at=0,dirty=false,from=0,wrote=0;// only the motes written since the last frame go up to the GPU
+   return {m,add(x,y,z,vx,vy,vz,colour,{life=1.2,size=.14,g:gr=0,drag=0,grow=0,spin=rnd(-6,6)}={}){const i=at++%N;C.set(colour);a.position.set([x,y,z],i*3);a.vel.set([vx,vy,vz],i*3);a.col.set([C.r,C.g,C.b],i*3);a.life.set([time.value,life,size,spin],i*4);a.more.set([gr,drag,grow],i*3);if(!dirty)from=i;wrote++;dirty=true;},
+    flush(h){m.material.uniforms.uH.value=h;if(!dirty)return;dirty=false;const n=Math.min(wrote,N),end=from+n;wrote=0;for(const k in a){const q=g.attributes[k],w=q.itemSize;q.addUpdateRange(from*w,Math.min(end,N)*w-from*w);if(end>N)q.addUpdateRange(0,(end-N)*w);q.needsUpdate=true;}}};}
   const spark=pool(mobile?900:2200,true),dust=pool(mobile?260:700,false);
   const ring=(n,x,z,r,f)=>{for(let i=0;i<n;i++){const a=rnd(0,6.283),q=Math.sqrt(Math.random())*r,px=x+Math.cos(a)*q,pz=z+Math.sin(a)*q;f(px,Math.max(0,height(px,pz)),pz,a,q);}};
 
@@ -125,7 +125,7 @@
     // fireflies by the river after dark
     if(night>.6&&S.weather.kind!=='grey'&&Math.random()<.7){const z=cam.z+rnd(-26,26),x=cam.x+rnd(-26,26),y=height(x,z);if(y>.1&&y<2.4)spark.add(x,y+rnd(.5,1.6),z,rnd(-.3,.3),rnd(-.1,.2),rnd(-.3,.3),'#d4ff7a',{life:3.2,size:.09,spin:9});}
     if(S.festival>0){const a=rnd(0,6.283);spark.add(Math.cos(a)*rnd(3,9),height(0,8)+rnd(2,5),8+Math.sin(a)*rnd(3,9),rnd(-.3,.3),rnd(.3,1),rnd(-.3,.3),['#ffb14a','#ff7a5a','#ffe08a','#9fd0ff'][Math.floor(rnd(0,4))],{life:3,size:.18});}}
-   puffs.count=pn;pA.needsUpdate=pC.needsUpdate=true;const H=innerHeight*view.ratioScale/(2*Math.tan(camera.fov*Math.PI/360));spark.flush(H);dust.flush(H);
+   puffs.count=pn;if(pn)for(const q of [pA,pC]){q.addUpdateRange(0,pn*4);q.needsUpdate=true;}const H=innerHeight*view.ratioScale/(2*Math.tan(camera.fov*Math.PI/360));spark.flush(H);dust.flush(H);
   }
   return {COLOUR,hand:moveHand,gesture(id){if(hand){hand.act=1;hand.kind=id;}},event,update,gloom:()=>cloudiness};
  };

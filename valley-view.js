@@ -140,16 +140,22 @@
     const map=U.uCliff.value;for(let v=0;v<3;v++){const g=new T.IcosahedronGeometry(1,mobile?2:3),P=g.attributes.position,planes=Array.from({length:11},(_,i)=>new T.Vector3(L.hash(i,v+70)-.5,L.hash(i,v+80)-.4,L.hash(i,v+90)-.5).normalize()),q=new T.Vector3(),uv=g.attributes.uv;for(let i=0;i<P.count;i++){q.fromBufferAttribute(P,i);let r=1;planes.forEach((n,k)=>{const d=q.dot(n);if(d>.1)r=Math.min(r,(.58+.22*L.hash(k,v+60))/d);});r*=1+.07*(L.noise(q.x*4+v*9,q.y*4+q.z*3)-.5);q.multiplyScalar(r);P.setXYZ(i,q.x*1.15,q.y*.8,q.z);uv.setXY(i,(q.x+q.z*.6)*.4,(q.y+q.z*.35)*.45);}g.computeVertexNormals();
      const mine=spots.filter((_,i)=>i%3===v),m=new T.InstancedMesh(g,new T.MeshStandardMaterial({map,color:'#cfc8ba',roughness:.95}),mine.length);mine.forEach(([x,z,size,turn],i)=>{dummy.position.set(x,L.height(x,z)+size*.12,z);dummy.rotation.set((turn%1-.5)*.5,turn,(turn*3%1-.5)*.4);dummy.scale.setScalar(size);dummy.updateMatrix();m.setMatrixAt(i,dummy.matrix);});m.castShadow=m.receiveShadow=true;m.name='Valley rocks';scene.add(m);}}
   })();
-  const scaleOf=new Map();
+  // Trees are written into their instance buffers only when something shows: the eye moved far enough to change a level
+  // of detail (every kind), or a tree of that kind grew, shrank or burned (that kind only), and only the instances in use
+  // go up to the GPU. Slow growth waits until it amounts to a visible step, then eases there.
+  const scaleOf=new Map(),counts=[],up=(a,n)=>{if(a.usage!==T.DynamicDrawUsage)a.setUsage(T.DynamicDrawUsage);const A=a.array,w=Math.min(A.length,n*a.itemSize);let o=a._sent,lo=0,hi=w-1;if(!o)o=a._sent=A.slice();else{lo=-1;for(let i=0;i<w;i++)if(A[i]!==o[i]){if(lo<0)lo=i;hi=i;}if(lo<0)return;o.set(A.subarray(lo,hi+1),lo);}if(hi>=lo){a.addUpdateRange(lo,hi-lo+1);a.needsUpdate=true;}};// only what changed since it was last sent (three.js clears the ranges once they are uploaded)
   function plant(sim,dt){
-   const list=sim.state.trees;let live=false;if(!trees.kinds)return;
-   for(let i=0;i<list.length;i++){const t=list[i];let s=scaleOf.get(t);const want=t.burn>0?t.s:Math.max(.1,t.grow)*t.s;if(s===undefined){s={v:want,fall:0,tint:1};scaleOf.set(t,s);live=true;}if(Math.abs(s.v-want)>.004){s.v+=(want-s.v)*Math.min(1,dt*(want<s.v?2.4:1.8));live=true;}const tint=t.burn>0?.18:1;if(Math.abs(s.tint-tint)>.01){s.tint+=(tint-s.tint)*Math.min(1,dt*2);live=true;}}
-   const eye=camera?.position,moved=eye&&trees.at.distanceToSquared(eye)>6;
-   if(!live&&!moved&&trees.n===list.length&&!trees.dirty)return;trees.dirty=false;trees.n=list.length;if(eye)trees.at.copy(eye);const n=trees.parts.map(()=>[0,0,0,0]),A=mobile?20:30,B=mobile?46:64;
-   list.forEach(t=>{const k=Math.floor(t.k*997)%trees.kinds,s=scaleOf.get(t),y=L.height(t.x,t.z)-.12;if(n[k][3]>=trees.cap)return;dummy.position.set(t.x,y,t.z);dummy.rotation.set(0,t.k*40,0);dummy.scale.set(s.v,s.v*(.9+.25*((t.k*7)%1)),s.v);dummy.updateMatrix();const q=Math.hypot(t.x-L.QUIET.x,t.z-L.QUIET.z),dead=clamp((U.uQuiet.value.z+6-q)/8,0,1);
-    const d=eye?Math.hypot(t.x-eye.x,y+3-eye.y,t.z-eye.z):0,was=s.level??1,level=d<A+(was===0?3:0)?0:d<B+(was<2?5:0)?1:2;s.level=level;const j=n[k][level]++,c=n[k][3]++;
+   const list=sim.state.trees;if(!trees.kinds)return;const K=trees.kinds,live=new Set(),kindOf=t=>Math.floor(t.k*997)%K;
+   for(let i=0;i<list.length;i++){const t=list[i];let s=scaleOf.get(t);const want=t.burn>0?t.s:Math.max(.1,t.grow)*t.s;if(s===undefined){s={v:want,fall:0,tint:1};scaleOf.set(t,s);live.add(kindOf(t));}
+    const gap=Math.abs(s.v-want);if(gap>.004&&(s.ease||gap>.015||want<s.v)){s.ease=true;s.v+=(want-s.v)*Math.min(1,dt*(want<s.v?2.4:1.8));live.add(kindOf(t));}else s.ease=false;
+    const tint=t.burn>0?.18:1;if(Math.abs(s.tint-tint)>.01){s.tint+=(tint-s.tint)*Math.min(1,dt*2);live.add(kindOf(t));}}
+   const eye=camera?.position,moved=eye&&trees.at.distanceToSquared(eye)>6,all=moved||trees.n!==list.length||trees.dirty;
+   if(!all&&!live.size)return;trees.dirty=false;trees.n=list.length;if(all&&eye)trees.at.copy(eye);const redo=k=>all||live.has(k),A=mobile?20:30,B=mobile?46:64,at=trees.at;
+   for(let k=0;k<K;k++)if(redo(k))counts[k]=[0,0,0,0];const n=counts;
+   list.forEach(t=>{const k=kindOf(t);if(!redo(k))return;const s=scaleOf.get(t),y=L.height(t.x,t.z)-.12;if(n[k][3]>=trees.cap)return;dummy.position.set(t.x,y,t.z);dummy.rotation.set(0,t.k*40,0);dummy.scale.set(s.v,s.v*(.9+.25*((t.k*7)%1)),s.v);dummy.updateMatrix();const q=Math.hypot(t.x-L.QUIET.x,t.z-L.QUIET.z),dead=clamp((U.uQuiet.value.z+6-q)/8,0,1);
+    const d=eye?Math.hypot(t.x-at.x,y+3-at.y,t.z-at.z):0,was=s.level??1,level=d<A+(was===0?3:0)?0:d<B+(was<2?5:0)?1:2;s.level=level;const j=n[k][level]++,c=n[k][3]++;
     for(const m of trees.parts[k].meshes){const l=m.userData.level;if(l===3){m.setMatrixAt(c,dummy.matrix);continue;}if(l!==level)continue;m.setMatrixAt(j,dummy.matrix);if(m.userData.leaf){const v=(t.k*13)%1;colour.setRGB(.82+v*.4,.86+v*.16,.62+v*.2).multiplyScalar(s.tint);if(dead)colour.lerp(new T.Color(.42,.43,.46),dead*.8);m.setColorAt(j,colour);}}});
-   trees.parts.forEach((q,k)=>{for(const m of q.meshes){m.count=n[k][m.userData.level];m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;}});
+   trees.parts.forEach((q,k)=>{if(!redo(k))return;for(const m of q.meshes){const c=n[k][m.userData.level];m.count=c;up(m.instanceMatrix,c);if(m.instanceColor)up(m.instanceColor,c);}});
   }
   // Grass: small tufts over the meadows, and flowers where nobody walks.
   const spots=[];
