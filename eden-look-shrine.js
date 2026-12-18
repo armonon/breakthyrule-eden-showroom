@@ -518,7 +518,21 @@
    // the dome stay in live, drawn within 40 m.
    {inner=new T.Group();inner.name='Look shrine (inside)';live.add(inner);const bb=new T.Box3(),c=new T.Vector3();G.updateMatrixWorld(true);
     for(const o of live.children.filter(o=>o!==inner)){bb.setFromObject(o);if(bb.isEmpty())continue;bb.getCenter(c);c.x-=CX;c.z-=CZ;if(Math.abs(c.x)<7.4&&Math.abs(c.z)<7.4&&c.y<6.6)inner.attach(o);}
-    st.inner=inner.children.length;}
+    st.inner=inner.children.length;
+    // What stays outside (lattices, window glass, lanterns, globes, the chamber behind) is still dozens of small meshes
+    // sharing a handful of materials: join them per material (glass included, which mergeStatic leaves alone), keeping
+    // apart what moves or comes and goes (the stone, plaques, tokens) and what bullets pass through.
+    const groups=new Map(),inv=new T.Matrix4().copy(live.matrixWorld).invert(),skip=o=>{for(let q=o;q&&q!==live;q=q.parent)if(q===inner||q===stone.m||/plaque|token/.test(q.name))return true;return false;};
+    live.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||o.isSkinnedMesh||Array.isArray(o.material)||!o.visible||skip(o))return;const g=o.geometry,k=[o.material.uuid,Object.prototype.hasOwnProperty.call(o,'raycast'),o.renderOrder,o.castShadow,o.receiveShadow,Object.keys(g.attributes).sort().join(','),!!g.index].join('|');(groups.get(k)||groups.set(k,[]).get(k)).push(o);});
+    let joined=0;for(const list of groups.values()){if(list.length<2)continue;
+     const geos=list.map(o=>o.geometry.clone().applyMatrix4(new T.Matrix4().multiplyMatrices(inv,o.matrixWorld))),out=new T.BufferGeometry();
+     for(const name of Object.keys(geos[0].attributes)){const a0=geos[0].attributes[name],arr=new Float32Array(geos.reduce((n,g)=>n+g.attributes[name].count,0)*a0.itemSize);let at=0;for(const g of geos){const a=g.attributes[name];for(let i=0;i<a.count;i++)for(let c=0;c<a.itemSize;c++)arr[at++]=a.getComponent(i,c);}out.setAttribute(name,new T.BufferAttribute(arr,a0.itemSize,false));}
+     if(geos[0].index){const n=geos.reduce((x,g)=>x+g.index.count,0),idx=new Uint32Array(n);let o=0,base=0;for(const g of geos){for(let i=0;i<g.index.count;i++)idx[o++]=g.index.getX(i)+base;base+=g.attributes.position.count;}out.setIndex(new T.BufferAttribute(idx,1));}
+     out.computeBoundingSphere();out.computeBoundingBox();geos.forEach(g=>g.dispose());
+     const first=list[0],m=new T.Mesh(out,first.material);m.name='Look shrine joined: '+(first.material.name||'parts');m.renderOrder=first.renderOrder;m.castShadow=first.castShadow;m.receiveShadow=first.receiveShadow;
+     if(Object.prototype.hasOwnProperty.call(first,'raycast'))m.raycast=first.raycast;
+     for(const o of list){for(const c of [...o.children])live.attach(c);o.removeFromParent();}live.add(m);joined+=list.length;}
+    st.joined=joined;}
    // world-space UVs (box projection) so scans tile at a real size on every part, then one draw per material
    {const scale=new Map([[mat.stucco,.42],[mat.stuccoIn,.42],[mat.red,.42],[mat.cream,.5],[mat.floor,.45],[mat.tile,1.6],[mat.wood,.8]]);
     still.updateMatrixWorld(true);const inv=new T.Matrix4().copy(still.matrixWorld).invert(),m4=new T.Matrix4(),n3=new T.Matrix3(),v=new T.Vector3(),n=new T.Vector3();
