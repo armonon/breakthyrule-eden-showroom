@@ -7,6 +7,7 @@
  *   Standing on a roof at its edge: HANG (hold: C held, walk or slide over the edge and you catch it; parkour down).
  * The leap of faith steers itself once you fall towards a leaf cart, so it needs no button.
  * createParkourTouch({host, shown(), read() -> {state, edge}, key(k, down), crouch(down)}) -> {element, sync, reset, inspect}
+ * host may be a function: the buttons move into whichever touch layer is playing, so they stack and hide with it.
  * C has to be held for a moment before parkour.js lets go (a few tenths of a second), so a quick tap is held for 0.28 s.
  */
 (function(root){
@@ -15,7 +16,7 @@
   const el=document.createElement('div');el.id='parkour-touch';el.hidden=true;el.setAttribute('aria-label','Parkour moves');
   const make=(act,label,aria)=>{const b=document.createElement('button');b.type='button';b.className='pt-btn pt-'+act;b.dataset.act=act;b.textContent=label;b.setAttribute('aria-label',aria);b.hidden=true;el.append(b);return b;};
   const btn={down:make('down','DOWN','Hold to climb down the wall'),kick:make('kick','KICK OFF','Kick off the wall'),letgo:make('letgo','LET GO','Let go'),hang:make('hang','HANG','Hold, then walk over the edge to hang from it')};
-  host.append(el);
+  const hostNow=()=>(typeof host==='function'?host():host)||document.body;hostNow().append(el);
   const ends=new Map(),timers=new Set();let mode=null,on=false;
   const later=(fn,ms)=>{const t=setTimeout(()=>{timers.delete(t);fn();},ms);timers.add(t);};
   // What each button does while held; each returns its release.
@@ -36,6 +37,7 @@
    const show=!!shown(),s=show?read()||{}:{},state=s.state||null;
    const want=!show?null:state==='wallclimb'?'wall':GRIPS.has(state)?'grip':!state&&s.edge?'edge':null;
    if(want!==mode){reset();mode=want;btn.down.hidden=btn.kick.hidden=want!=='wall';btn.letgo.hidden=want!=='wall'&&want!=='grip';btn.hang.hidden=want!=='edge';el.dataset.mode=want||'';}
+   if(want){const h=hostNow();if(el.parentElement!==h)h.append(el);}
    const vis=!!want;if(vis!==on){on=vis;el.hidden=!vis;}
   }
   const timer=setInterval(sync,120);

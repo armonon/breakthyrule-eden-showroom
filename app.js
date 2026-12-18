@@ -1179,7 +1179,7 @@ const edgeProbe=new T.Vector3();
 function roofEdge(){const P=pk();if(!P||P.inspect().state||motion.inspect().airborne)return false;const feet=targetPosition.y-1.75;if(feet-groundHeight(edgeProbe.set(targetPosition.x,0,targetPosition.z))<2.5)return false;
  const a=targetAim.clone().sub(targetPosition);a.y=0;const v=Math.hypot(walkVelocity.x,walkVelocity.z),dirs=[];if(a.lengthSq()>1e-6)dirs.push(a.normalize());if(v>.5)dirs.push(new T.Vector3(walkVelocity.x/v,0,walkVelocity.z/v));
  for(const d of dirs)for(const r of [.8,1.4])if(P.floorAt(targetPosition.x+d.x*r,targetPosition.z+d.z*r,feet+.3)<feet-1.5)return true;return false;}
-const parkourTouch=window.createParkourTouch?.({host:stage.parentElement,
+const parkourTouch=window.createParkourTouch?.({host:()=>touch?.inspect?.().shown?touch.element:edenMobile?.inspect?.().playing?document.getElementById('eden-mobile-hud'):null,/* inside the touch layer that plays */
  shown:()=>state.ready&&parkourOn()&&!modalOpen()&&(!!touch?.inspect?.().shown||!!edenMobile?.inspect?.().playing),
  read:()=>({state:pk()?.inspect().state||null,edge:roofEdge()}),
  key:(k,down)=>{setMovement(k,down,'touch');if(down)freeView();},
