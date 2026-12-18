@@ -1,7 +1,7 @@
 // BREAKLINE fighters: an original armoured figure built from simple shapes (charcoal undersuit, team-coloured plates,
 // a helmet with one narrow lit slit) and posed procedurally: stride from speed, crouch, aim pitch, a melee swing,
 // a launch tuck, and a fall when killed. A shield shell flashes round the body when the shield takes a hit.
-import { TEAM } from './arena.js';
+import { TEAM } from './arena.js?v=07d8d5a5ab46';
 
 const mats = new Map();
 // Merge a group's lit box children into one mesh with vertex colours (one draw instead of several). Unlit parts (the
@@ -37,7 +37,7 @@ function buildGun(THREE, kind, scale = 1) {
   if (kind === 'halflight') { const sc = new THREE.Mesh(new THREE.CylinderGeometry(.035, .035, .3, 10), dark); sc.rotation.x = Math.PI / 2; sc.position.set(0, H / 2 + .05, .25); g.add(sc); }
   if (kind === 'breach') { const p = new THREE.Mesh(new THREE.BoxGeometry(.08, .06, .25), dark); p.position.set(0, -H / 2 - .02, .45); g.add(p); }
   if (kind === 'stinger') { const m = new THREE.Mesh(new THREE.BoxGeometry(.05, .2, .06), dark); m.position.set(0, -.15, .15); g.add(m); }
-  mergeChildren(THREE, g); g.scale.setScalar(scale); g.userData.length = L;
+  mergeChildren(THREE, g); g.scale.setScalar(scale); g.userData.length = L; g.userData.heat = .22;   // thermal: a gun is much colder than a body
   return g;
 }
 
@@ -81,7 +81,7 @@ export function createFigure(THREE, team) {
   const hold = new THREE.Group(); hold.position.set(.12, .36, .3); torso.add(hold);
   let gun = null, gunKind = '';
   // Flag pole for a carrier.
-  const flag = new THREE.Group(); flag.visible = false; torso.add(flag); flag.position.set(.15, .2, .25);
+  const flag = new THREE.Group(); flag.visible = false; torso.add(flag); flag.position.set(.15, .2, .25); flag.userData.heat = .14;
   const pole = new THREE.Mesh(new THREE.CylinderGeometry(.02, .02, 1.9, 8), pale); pole.position.y = .6; pole.rotation.x = .25; flag.add(pole);
   const cloth = new THREE.Mesh(new THREE.PlaneGeometry(.6, .4), new THREE.MeshStandardMaterial({ color: 0xfff1d6, side: THREE.DoubleSide, emissive: 0xfff1d6, emissiveIntensity: .4 })); cloth.position.set(0, 1.3, -.05); cloth.rotation.y = Math.PI / 2; pole.add(cloth); cloth.position.set(-.3, .7, 0);
   // Shield shell.
@@ -94,7 +94,7 @@ export function createFigure(THREE, team) {
   function setGun(kind) {
     if (kind === gunKind) return; gunKind = kind;
     if (gun) gun.visible = false; gun = null;
-    if (kind && kind !== 'flag') { if (!guns.has(kind)) { const g = gunMesh(THREE, kind, 1); g.traverse(o => o.castShadow = true); hold.add(g); guns.set(kind, g); } gun = guns.get(kind); gun.visible = true; }
+    if (kind && kind !== 'flag') { if (!guns.has(kind)) { const g = (window.breaklineCtx?.gunMesh || gunMesh)(THREE, kind, 1, team); g.traverse(o => o.castShadow = true); hold.add(g); guns.set(kind, g); } gun = guns.get(kind); gun.visible = true; }
     flag.visible = kind === 'flag';
   }
   function hit(shieldUp) { st.shell = shieldUp ? 1 : 0; }
