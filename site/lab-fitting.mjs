@@ -490,6 +490,28 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
     return next;
   }
   /** Sews `project` and drapes it on the current body. Resolves when the solve is running. */
+  /** Start positions for an edit of the last drape on this body (see drape), or null to drape from the start. */
+  function warmStart(topo, project, body) {
+    const L = st.last;
+    if (!L?.positions || L.body !== body || L.kind !== project.kind || window.labCold) return null;
+    const out = new Float32Array(topo.positions.length), M = topo.materialCoordinates, PM = L.material, P = L.positions;
+    for (const r of topo.pieceParticleRanges) {
+      const o = L.ranges.find(x => x.pieceId === r.pieceId); if (!o) return null;
+      // Nearest old particle on the flat pattern, through a 40 mm grid of the old piece.
+      const cell = 40, grid = new Map(), key = (x, y) => x + ',' + y;
+      for (let j = o.offset; j < o.offset + o.count; j++) { const k = key(Math.floor(PM[j * 2] / cell), Math.floor(PM[j * 2 + 1] / cell)); (grid.get(k) || grid.set(k, []).get(k)).push(j); }
+      for (let i = r.offset; i < r.offset + r.count; i++) {
+        const x = M[i * 2], y = M[i * 2 + 1], gx = Math.floor(x / cell), gy = Math.floor(y / cell); let best = -1, bd = Infinity;
+        for (let ring = 0; ring < 6 && (best < 0 || ring < 2); ring++) for (let dx = -ring; dx <= ring; dx++) for (let dy = -ring; dy <= ring; dy++) {
+          if (Math.max(Math.abs(dx), Math.abs(dy)) !== ring) continue;
+          for (const j of grid.get(key(gx + dx, gy + dy)) || []) { const d = (PM[j * 2] - x) ** 2 + (PM[j * 2 + 1] - y) ** 2; if (d < bd) { bd = d; best = j; } }
+        }
+        if (best < 0 || bd > 150 * 150) return null; // the piece grew too far to start from the old cloth
+        out[i * 3] = P[best * 3]; out[i * 3 + 1] = P[best * 3 + 1]; out[i * 3 + 2] = P[best * 3 + 2];
+      }
+    }
+    return out;
+  }
   async function drape(project, { maxFrames = 240 } = {}) {
     project = clothOnly(project);
     room.project = project;
@@ -564,7 +586,11 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
       st.links = links; st.material = topo.materialCoordinates; st.launch = topo.positions.slice(); savedMaterials = null;
       // Real characters drape in three stages (tools/lab/form-fabric/btr-cloth-worker.ts): Form's dressing on its fitting
       // body built to the character's measurements, then that body morphs into the character (pins released), then rest.
-      const staged = body.kind === 'real', settle = 110, morph = 140, total = staged ? settle + morph + 150 : maxFrames;
+      // An edit to the garment last draped on this body starts from where that cloth lies: each particle takes the place
+      // of the nearest particle (on the flat pattern) of the same piece last time, and the cloth only settles again,
+      // in seconds instead of a full dressing. A new piece, another garment or another body drapes from the start.
+      const warm = warmStart(topo, project, body);
+      const staged = body.kind === 'real' && !warm, settle = 110, morph = 140, total = staged ? settle + morph + 150 : warm ? 130 : maxFrames;
       const fitField = staged ? await F.builtInAvatarCollider(project.avatarProfile, project.avatar) : field;
       if (run !== st.run) return;
       // Stitch groups from Form's seam constraints (particles sewn together), found once per drape.
@@ -620,13 +646,14 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
       let paints = 0;
       const paint = positions => {
         const out = geo.attributes.position.array; st.simPositions = positions; out.set(positions); weld(out, 3); smoothSeams(out); geo.computeVertexNormals();
-        const nrm = geo.attributes.normal.array, lift = staged ? .005 : .004; weld(nrm, 3, true);
+        const nrm = geo.attributes.normal.array, lift = body.kind === 'real' ? .005 : .004; weld(nrm, 3, true);
         if (paints++ % 12 === 0) orient(out, nrm);
         for (let i = 0; i < count; i++) { const l = lift * (owner[i] >= 0 ? outward[owner[i]] : 1); out[i * 3] += nrm[i * 3] * l; out[i * 3 + 1] += nrm[i * 3 + 1] * l; out[i * 3 + 2] += nrm[i * 3 + 2] * l; }
         geo.attributes.position.needsUpdate = true;
       };
       const finish = () => {
         progress(null); dropPrev();
+        st.last = { body, kind: project.kind, positions: st.simPositions?.slice(), material: topo.materialCoordinates, ranges: st.ranges };
         if (fitMap) setTimeout(applyFitMap, 0);
         if (staged || body.pairs) { st.cloth.visible = true; try { maskUnderCloth(body, st.cloth, owner, wantsTop ? new T.Box3().setFromObject(st.cloth).max.z - .02 : project.kind === 'dress' ? Infinity : null); } catch (err) { console.warn('Lab skin mask:', err); } }
         frameGarment(); onStatus('Draped. Drag to turn it.'); render(); onDraped();
@@ -663,13 +690,13 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
         }
       };
       const { positions, triangles, constraints, capsules, solverProfile } = topo;
-      if (project.hoodDown !== false) hoodDown(positions, topo, project, owner);
+      if (warm) positions.set(warm); else if (project.hoodDown !== false) hoodDown(positions, topo, project, owner);
       const copy = f => f ? { ...f, min: [...f.min], max: [...f.max], dimensions: [...f.dimensions], values: f.values.slice() } : null;
       worker.postMessage({ type: 'init', runId: String(run), positions, triangles, inverseMass: new Float32Array(topo.inverseMass), layers: new Uint16Array(topo.layers), constraints,
         config: { iterations: staged ? 12 : 8, selfCollision: false, adaptiveSubsteps: true, maxSubsteps: 4, collisionThickness: solverProfile.collisionThickness, selfCollisionRadius: solverProfile.selfCollisionRadius, dressingGuide: solverProfile.dressingGuide },
-        colliders: capsules, meshCollider: copy(field), fitCollider: copy(fitField), bodyCollider: staged ? copy(field) : null, stages: { settle, morph }, keepPins: wantsTop, patternRest, restRamp: staged ? { start: settle, length: morph } : { start: 30, length: 90 }, bodyThickness: Math.max(solverProfile.collisionThickness * 1.4, .009) });
+        colliders: capsules, meshCollider: copy(field), fitCollider: copy(fitField), bodyCollider: staged ? copy(field) : null, stages: { settle, morph }, keepPins: wantsTop, patternRest, restRamp: staged ? { start: settle, length: morph } : warm ? { start: 0, length: 40 } : { start: 30, length: 90 }, bodyThickness: Math.max(solverProfile.collisionThickness * 1.4, .009) });
       worker.postMessage({ type: 'start' });
-      if (!staged) onStatus('Draping the cloth…');
+      if (!staged) onStatus(warm ? 'Settling the change…' : 'Draping the cloth…');
     } catch (err) { dropPrev(); onStatus('This pattern cannot be sewn yet: ' + (err.message || 'check the pieces and seams.'), true); render(); }
   }
   function frameGarment() {
