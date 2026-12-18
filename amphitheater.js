@@ -70,7 +70,7 @@ window.createAmphitheater=function(T,scene,{reduced=false}={}){
  return {root,pickables:picks,marker,
   blocks(p){const x=p.x-root.position.x,z=p.z-root.position.z,r=Math.hypot(x,z),a=Math.abs(Math.atan2(x,z));return z>0&&a>.15&&a<1.30&&[4.23,5.25,6.27,7.29].some(v=>Math.abs(r-v)<.35);},
   contains(p){return Math.hypot(p.x-root.position.x,p.z-root.position.z)<8.3;},
-  groundHeight(p){const x=p.x-root.position.x,z=p.z-root.position.z,r=Math.hypot(x,z);if(r<3)return .24;if(z>0&&Math.abs(Math.atan2(x,z))<1.30&&r>=3.75&&r<7.74)return .14+Math.min(3,Math.floor((r-3.75)/1.02))*.22;return 0;},
+  groundHeight(p){const x=p.x-root.position.x,z=p.z-root.position.z,rr=x*x+z*z;if(rr>=59.9076)return 0;const r=Math.sqrt(rr);if(r<3)return .24;if(z>0&&Math.abs(Math.atan2(x,z))<1.30&&r>=3.75&&r<7.74)return .14+Math.min(3,Math.floor((r-3.75)/1.02))*.22;return 0;},
   update(time,playing){for(const material of lamps)material.emissiveIntensity=playing?(reduced?1:.85+.2*Math.sin(time*2)):.15;},
   inspect(){return {position:root.position.toArray(),seats:80,speakers:2};}
  };
