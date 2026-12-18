@@ -110,3 +110,54 @@ test('real process restart releases ownership and resumes authenticated room gen
     assert.equal((await post('/api/expedition',{action:'resume',token:first.token,generation:'old-generation'},cookie)).response.status,409);
   }finally{try{await stop();}finally{await rm(directory,{recursive:true,force:true});}}
 });
+
+// A minimal WebSocket client over a raw TCP socket, so the test can also send what a browser never would.
+async function openSocket(base,cookie,origin=base){
+  const {connect}=await import('node:net'),url=new URL(base),socket=connect(Number(url.port),url.hostname);
+  const messages=[],waiters=[];let buffer=Buffer.alloc(0),upgraded=false,status='';
+  const closed=new Promise(resolve=>socket.on('close',resolve));socket.on('error',()=>{});
+  socket.write(`GET /api/expedition/live HTTP/1.1\r\nHost: ${url.host}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\nOrigin: ${origin}\r\n${cookie?'Cookie: '+cookie+'\r\n':''}\r\n`);
+  const opened=new Promise(resolve=>socket.on('data',chunk=>{buffer=Buffer.concat([buffer,chunk]);
+    if(!upgraded){const end=buffer.indexOf('\r\n\r\n');if(end<0)return;status=buffer.subarray(0,end).toString().split('\r\n')[0];buffer=buffer.subarray(end+4);upgraded=true;resolve(status);}
+    while(buffer.length>=2){let length=buffer[1]&0x7f,offset=2;if(length===126){if(buffer.length<4)return;length=buffer.readUInt16BE(2);offset=4;}else if(length===127){if(buffer.length<10)return;length=Number(buffer.readBigUInt64BE(2));offset=10;}
+      if(buffer.length<offset+length)return;const opcode=buffer[0]&0x0f,payload=buffer.subarray(offset,offset+length);buffer=buffer.subarray(offset+length);
+      if(opcode===1){const value=JSON.parse(payload.toString());const waiter=waiters.findIndex(w=>w.test(value));if(waiter>=0)waiters.splice(waiter,1)[0].resolve(value);else messages.push(value);}}
+  }));
+  const raw=(payload,{mask=true,opcode=1}={})=>{const length=payload.length,head=length<126?Buffer.from([0x80|opcode,(mask?0x80:0)|length]):Buffer.from([0x80|opcode,(mask?0x80:0)|126,length>>8,length&255]);const key=Buffer.from([1,2,3,4]),body=Buffer.from(payload);if(mask)for(let i=0;i<body.length;i++)body[i]^=key[i&3];socket.write(Buffer.concat([head,...(mask?[key]:[]),body]));};
+  return {status:await Promise.race([opened,closed.then(()=>'closed')]),closed,raw,send:value=>raw(Buffer.from(typeof value==='string'?value:JSON.stringify(value))),
+    next(test=()=>true,ms=5000){const i=messages.findIndex(test);if(i>=0)return Promise.resolve(messages.splice(i,1)[0]);return new Promise((resolve,reject)=>{const w={test,resolve};waiters.push(w);setTimeout(()=>{const k=waiters.indexOf(w);if(k>=0){waiters.splice(k,1);reject(Error('No message in '+ms+' ms'));}},ms);});},
+    end:()=>socket.destroy()};
+}
+
+test('online Nu Apple over the live socket: one open room, poses up and snapshots down, bad messages close only that socket', {timeout:120000}, async()=>{
+  const directory=await mkdtemp(path.join(os.tmpdir(),'eden-socket-test-'));let child;const sockets=[];
+  try{
+    const started=await startServer(directory);child=started.child;const base=started.base;
+    async function post(route,body,cookie=''){const response=await fetch(base+route,{method:'POST',headers:{'Content-Type':'application/json',Origin:base,...(cookie?{Cookie:cookie}:{})},body:JSON.stringify(body)});return {response,data:await response.json()};}
+    async function account(name){const r=await post('/api/social/register',{name,password:'temporary-socket-test-password'}),cookie=r.response.headers.get('set-cookie').split(';')[0];await post('/api/social/character',{character:{version:1,height:175}},cookie);return cookie;}
+    const deployment=await (await fetch(base+'/deployment.js')).text();assert.match(deployment,/"expeditionRealtime":"\/api\/expedition\/live"/);
+    const a=await account('Socket One'),b=await account('Socket Two');
+    const one=(await post('/api/expedition',{action:'open'},a)).data,two=(await post('/api/expedition',{action:'open'},b)).data;
+    assert.equal(one.code,two.code,'both walk into the same open room');assert.equal(two.players.length,2);assert.equal(two.phase,'playing');
+    const foreign=await openSocket(base,a,'https://attacker.invalid');assert.match(foreign.status,/403|closed/);
+    const ws1=await openSocket(base,a),ws2=await openSocket(base,b);sockets.push(ws1,ws2);assert.match(ws1.status,/101/);
+    ws1.send({t:'hello',token:one.token,generation:one.generation});ws2.send({t:'hello',token:two.token,generation:two.generation});
+    const first=await ws1.next(v=>v.selfId);assert.equal(first.selfId,one.selfId);assert.equal(first.token,undefined);await ws2.next(v=>v.selfId);
+    const start=first.players.find(p=>p.id===one.selfId);
+    for(let i=1;i<=6;i++){ws1.send({t:'pose',seq:i,pose:{x:start.x,y:start.y||0,z:start.z-i*.4,yaw:Math.PI,pitch:0,movement:'walk'}});await new Promise(r=>setTimeout(r,120));}
+    const seen=await ws2.next(v=>v.players?.find(p=>p.id===one.selfId)?.seq===6);
+    assert.ok(Math.abs(seen.players.find(p=>p.id===one.selfId).z-(start.z-2.4))<.01,'the other player sees the move');
+    // A stolen token on another account's socket is refused, and the owner's socket keeps going.
+    const thief=await openSocket(base,b);sockets.push(thief);thief.send({t:'hello',token:one.token});assert.equal((await thief.next(v=>v.t==='error')).status,401);await thief.closed;
+    // Garbage, an unmasked frame and an oversized frame each close only the socket that sent them; the server stays up.
+    const junk=await openSocket(base,b);junk.send('{not json');await junk.closed;
+    const unmasked=await openSocket(base,b);unmasked.raw(Buffer.from('{}'),{mask:false});await unmasked.closed;
+    const huge=await openSocket(base,b);huge.raw(Buffer.alloc(20000,32));await huge.closed;
+    const flood=await openSocket(base,b);for(let i=0;i<60;i++)flood.send({t:'ping'});await flood.closed;
+    ws1.send({t:'pose',seq:7,pose:{x:'far',y:0,z:0}});assert.equal((await ws1.next(v=>v.t==='error')).status,400);
+    assert.equal((await fetch(base+'/api/expedition')).status,200);
+    await ws1.next(v=>v.selfId);ws1.end();await ws1.closed;
+    const fallback=await post('/api/expedition',{action:'pose',token:one.token,generation:one.generation,seq:8,pose:{x:start.x,y:start.y||0,z:start.z-2.6,yaw:Math.PI,pitch:0}},a);
+    assert.equal(fallback.response.status,200,'the HTTP path still works when the socket is gone');
+  }finally{for(const s of sockets)s.end();try{await stopServer(child);}finally{await rm(directory,{recursive:true,force:true});}}
+});
