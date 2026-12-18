@@ -15,6 +15,8 @@
 const GLOWS = 32, CLOUDS = 3, PUFFS = 30, SOLIDS = 10, GLINT_RANGE = 60, GLINT_COS = Math.cos(12 * Math.PI / 180);
 const PARK = -500;
 
+import { HAIR_GLSL } from './bake.js?v=fc2dad0114b7';
+
 export function install(ctx) {
   const { THREE, hooks, game, P, settings, camera, renderer, scene, WEAPONS } = ctx;
   const $ = id => document.getElementById(id), put = ctx.put;
@@ -48,10 +50,10 @@ export function install(ctx) {
   const meshCache = new WeakMap();
   function stateOf(f) { let s = states.get(f); if (!s) { s = { mats: [], diedAt: 0 }; states.set(f, s); } return s; }
   // A mesh may carry aHeat (one number a vertex, 0 to 1) to make some of its parts warmer than others.
-  function heatMaterial(gain, map, parts) {
+  function heatMaterial(gain, map, parts, hair) {
     const m = new THREE.ShaderMaterial({
       uniforms: { ...shared, uHeat: { value: gain }, uMap: { value: map } },
-      defines: { ...(map ? { CUTOUT: '' } : {}), ...(parts ? { PARTS: '' } : {}) },
+      defines: { ...(map ? { CUTOUT: '' } : {}), ...(parts ? { PARTS: '' } : {}), ...(hair ? { HAIR: '' } : {}) },
       side: THREE.DoubleSide,
       vertexShader: `
         #include <common>
@@ -59,6 +61,9 @@ export function install(ctx) {
         #include <skinning_pars_vertex>
         #ifdef PARTS
         attribute float aHeat;
+        #endif
+        #ifdef HAIR
+        ${HAIR_GLSL.vertex}
         #endif
         varying float vZ, vPart; varying vec2 vCut; varying vec3 vN, vEye;
         void main() {
@@ -76,15 +81,24 @@ export function install(ctx) {
           #ifdef PARTS
           vPart = aHeat;
           #endif
+          #ifdef HAIR
+          ${HAIR_GLSL.vertexMain}
+          #endif
         }`,
       fragmentShader: `${OCCLUDE}
         uniform float uHeat; varying float vPart; varying vec2 vCut; varying vec3 vN, vEye;
         #ifdef CUTOUT
         uniform sampler2D uMap;
         #endif
+        #ifdef HAIR
+        ${HAIR_GLSL.fragment}
+        #endif
         void main() {
           #ifdef CUTOUT
           if (texture2D(uMap, vCut).a < .4) discard;     // hair and lash cards keep their shape
+          #endif
+          #ifdef HAIR
+          ${HAIR_GLSL.fragmentMain}                      // a baked look's hair cards too (bake.js)
           #endif
           if (behindWorld()) discard;
           // Surfaces turned away read cooler, which gives a body its shape. Green carries the distance.
@@ -92,15 +106,15 @@ export function install(ctx) {
           gl_FragColor = vec4(uHeat * vPart * mix(.6, 1., facing), min(1., vZ / 48.), 0., 1.);
         }`,
     });
-    m.gain = gain; m.map = map; m.parts = parts; return m;
+    m.gain = gain; m.map = map; m.parts = parts; m.hair = hair; return m;
   }
   function heatFor(st, mesh, src, gain) {
     const cached = meshCache.get(mesh);
     if (cached && cached.st === st && cached.src === src && cached.gain === gain) return cached.out;
     const one = src => {
-      const map = (src.alphaTest > 0 || src.transparent) && src.map ? src.map : null, skin = !!mesh.isSkinnedMesh, parts = !!mesh.geometry.attributes.aHeat;
-      let m = st.mats.find(m => m.gain === gain && m.map === map && m.skin === skin && m.parts === parts);
-      if (!m) { m = heatMaterial(gain, map, parts); m.skin = skin; st.mats.push(m); }
+      const map = (src.alphaTest > 0 || src.transparent) && src.map ? src.map : null, skin = !!mesh.isSkinnedMesh, parts = !!mesh.geometry.attributes.aHeat, hair = !!mesh.geometry.attributes.aHair;
+      let m = st.mats.find(m => m.gain === gain && m.map === map && m.skin === skin && m.parts === parts && m.hair === hair);
+      if (!m) { m = heatMaterial(gain, map, parts, hair); m.skin = skin; st.mats.push(m); }
       return m;
     };
     const out = Array.isArray(src) ? src.map(one) : one(src);
