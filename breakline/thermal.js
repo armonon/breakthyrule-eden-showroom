@@ -41,6 +41,8 @@ export function install(ctx) {
     uniform sampler2D uDepth; uniform vec2 uRes; uniform float uNear, uFar; varying float vZ;
     bool behindWorld() { float d = texture2D(uDepth, gl_FragCoord.xy / uRes).x; return vZ > uNear * uFar / (uFar - d * (uFar - uNear)) + .1 + vZ * .004; }`;
 
+  ctx.heatKit = { shared, OCCLUDE };   // for other parts: the map's crowd and lamps draw their own heat (ctx.heatDraws)
+
   // ---------------------------------------------------------------- fighters as heat
   const states = new Map();   // fighter -> { mats: [], diedAt }
   const meshCache = new WeakMap();
@@ -258,6 +260,7 @@ export function install(ctx) {
     renderer.getClearColor(clearWas); const alpha = renderer.getClearAlpha();
     renderer.setRenderTarget(heatRT); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.setClearColor(clearWas, alpha);
     drawFighters(everyone);
+    if (ctx.heatDraws) for (const draw of ctx.heatDraws) draw(renderer, camera);
     fillGlows(); if (glowN) renderer.render(glowScene, camera);
     renderer.setRenderTarget(null); renderer.render(compScene, compCam);
   }
