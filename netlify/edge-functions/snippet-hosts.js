@@ -23,12 +23,13 @@ export function rewrite(html, origin) {
 
 export default async (request, context) => {
   const response = await context.next();
-  if (response.status !== 200 || !(response.headers.get('content-type') || '').includes('text/html')) return response;
+  // 404 too: the not-found page carries the same snippets.
+  if ((response.status !== 200 && response.status !== 404) || !(response.headers.get('content-type') || '').includes('text/html')) return response;
   const html = await response.text();
   const out = rewrite(html, new URL(request.url).origin);
   const headers = new Headers(response.headers);
   headers.delete('content-length'); headers.delete('etag');
-  return new Response(out, { status: 200, headers });
+  return new Response(out, { status: response.status, headers });
 };
 
 export const config = {
