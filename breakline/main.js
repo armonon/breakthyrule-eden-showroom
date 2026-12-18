@@ -342,6 +342,7 @@ function feedInput(f) {
   I.yaw = yaw; I.pitch = Math.max(-1.3, Math.min(1.3, P.look.pitch));
   I.fire = P.fireHeld; if (P.firePressed) { P.firePressed = false; I.click = true; }
   I.aim = P.aim; I.assist = !!ctx.feel.magnet();
+  if (P.swapWant !== undefined) { I.swap = P.swapWant; P.swapWant = undefined; }
   if (P.meleePressed) { P.meleePressed = false; I.melee = true; }
   if (P.fragPressed) { P.fragPressed = false; I.frag = true; }
   if (P.smokePressed) { P.smokePressed = false; I.smoke = true; }
@@ -578,7 +579,7 @@ addEventListener('keydown', e => {
   P.keys.add(k);
 });
 addEventListener('keyup', e => { const k = ctx.feel.mapKey(keyName(e)); if (!k) return; if (k === 'control') { P.keys.delete('c'); return; } P.keys.delete(k); if (k === 'e') P.interactHeld = 0; });
-function swap(i) { const f = game.me; if (f?.alive) sim.swap(f, i); }
+function swap(i) { const f = game.me; if (!f?.alive) return; if (net?.active) { P.swapWant = i; return; } sim.swap(f, i); }   // online, the server swaps (the key goes in the next input)
 addEventListener('wheel', e => { if (!paused && game.me?.alive && !game.me.flag) swap(1 - game.me.slot); }, { passive: true });
 canvas.addEventListener('mousedown', e => {
   if (paused) return;

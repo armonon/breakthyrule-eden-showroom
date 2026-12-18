@@ -8,7 +8,7 @@ import { mapLayout } from '../breakline/maps.js';
 import { navGrid } from '../breakline/arena.js';
 import { createHooks } from '../breakline/hooks.js';
 import { WEAPONS } from '../breakline/rules.js';
-import { packInput } from '../breakline/net-wire.js';
+import { packInput, applyInput } from '../breakline/net-wire.js';
 import { createBreakline, loadRuntime, LIMITS } from './breakline.mjs';
 
 const R = loadRuntime();
@@ -179,4 +179,22 @@ test('a whole match online ends, shows the roster again for a rematch, and keeps
   w.run(13, () => a.input({}));
   assert.equal(room.matches, matches + 1); assert.equal(room.game.fighters.filter(f => !f.bot).length, 1); assert.ok(room.game.round >= 1);
   const welcomes = a.msgs().map(parse).filter(m => m.k === 'welcome'); assert.ok(welcomes.length >= 2);
+});
+
+// ---------------------------------------------------------------- prediction
+test('a page that runs its own movement ahead (predictTick) lands where the server does when the inputs arrive in order', () => {
+  const w = world(), a = w.client('a'); a.join(); const f = live(w, a), room = w.bl.room('a'), idx = w.bl.seat('a').idx;
+  w.run(2, () => a.input({}));   // past the launch, onto the floor
+  // The page's own copy: a sim of its own, its controller put where the server holds this one.
+  const L = room.L, hooks = createHooks(), cs = createSim({ L, nav: room.nav, hooks, settings: { difficulty: 'normal', flag: true, recharge: false, size: 4 }, seed: 1, makeController: () => R.make(L) });
+  cs.newMatch({ size: 4, humans: [idx], seed: 1 }); const me = cs.game.fighters[idx]; me.ctl.restoreState(f.ctl.captureState()); me.k = cs.blankKit(); cs.game.phase = 'live'; me.alive = true;
+  let worst = 0;
+  for (let n = 0; n < 60 * 12; n++) {
+    const t = n / 60, I = { held: (n % 300 < 220 ? 1 : 0) | (n % 400 < 120 ? 16 : 0) | (n % 250 < 60 ? 4 : n % 250 < 120 ? 8 : 0) | (n % 170 === 0 ? 32 : 0), yaw: Math.sin(t * .4) * 3, pitch: Math.sin(t) * .2, edges: n % 170 === 0 ? 1 : 0, thrust: n % 200 === 100 };
+    const packed = packInput({ ...blankInput(), ...I });
+    Object.assign(me.in, blankInput()); applyInput(me.in, packed); cs.predictTick(me);
+    a.input(I); w.run(1 / 60);
+    const e = Math.hypot(me.x - f.x, me.z - f.z, me.y - f.y); if (n > 5) worst = Math.max(worst, e);
+  }
+  assert.ok(worst < .06, `the page's run and the server's differed by ${worst.toFixed(3)} m at worst`);
 });
