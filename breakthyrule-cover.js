@@ -158,7 +158,10 @@
 
  const rail=(side,list)=>{
   const track=el('div',{className:'btr-rail-track'});
-  for(let i=0;i<2;i++)for(let k=0;k<4;k++)for(const a of list)track.append(img(a.full,'',a.ratio>0?{loading:'eager',width:100,height:Math.round(100*a.ratio)}:{loading:'eager'}));
+  // 240 px copies (the rail is at most 118 px wide); the full adverts were 250-340 KB each. The pictures load when
+  // the cover opens (openCover), not on every page that only builds it.
+  const railSrc=a=>/\/adverts\/full\//.test(a.full||'')?a.full.replace('/adverts/full/','/adverts/rail/'):a.full;
+  for(let i=0;i<2;i++)for(let k=0;k<4;k++)for(const a of list){const picture=el('img',{alt:'',decoding:'async',draggable:false,loading:'eager',...(a.ratio>0?{width:100,height:Math.round(100*a.ratio)}:{})});picture.dataset.src=railSrc(a);track.append(picture);}
   const r=el('div',{className:'btr-rail '+side},track);r.setAttribute('aria-hidden','true');return r;
  };
  const leftRail=rail('left',adverts.length?adverts:[]),rightRail=rail('right',adverts.length?adverts.slice().reverse():[]);
@@ -250,6 +253,7 @@ const coverNav=el('nav',{className:'btr-cover-nav'},[
  function openCover(){
   cover.hidden=false;cover.classList.remove('leaving');document.body.classList.add('btr-cover-open');
   if(!wall.childElementCount)layoutWall();
+  for(const picture of cover.querySelectorAll('.btr-rail img[data-src]')){picture.src=picture.dataset.src;delete picture.dataset.src;}
   startLife();enter.focus({preventScroll:true});
  }
  // A shared or bookmarked deep page came through the splash: one button (and Esc) carries on to it.
