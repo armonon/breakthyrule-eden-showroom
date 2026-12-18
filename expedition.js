@@ -102,6 +102,9 @@ window.createExpedition=function({T,scene,camera,garden,getPose,place,stopMoving
    if(!data){if(!window.createSoloExpedition)throw Error(alone||'The expedition service is unavailable.');browserSolo=window.createSoloExpedition({layout,roofs:window.edenRoofs});data=await api({action:'solo',name:window.GardenPlayerName||undefined,character:getCharacter()||undefined});if(ticket!==generation)return;if(alone)window.beyondChat?.game('Playing alone for now: '+alone);}
    if(ticket!==generation)return;
    token=data.token;roomVersion=data.generation||null;seq=0;flashOn=true;if(!browserSolo)remember(token);$('night-flash').setAttribute('aria-pressed','true');receive(data);
+   // Back within the reconnect grace the server returns the membership it kept, with poses up to its seq already taken:
+   // carry on from there, or every new pose would be ignored as old until the count caught up.
+   seq=Math.max(seq,player()?.seq||0);
    const p=player();place(p.x,p.z,p.x,p.z-5,p.y||0);
    if(browserSolo)soloTimer=setInterval(()=>{if(browserSolo&&token)receive(browserSolo.tick());},100);else connectLive();
    if(data.phase!=='lobby')dialog.close();poseTimer=setInterval(sendPose,120);
