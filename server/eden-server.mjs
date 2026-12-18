@@ -22,6 +22,7 @@ import {createExpeditionService} from './expedition.mjs';
 import {createOpenWorldService} from './open-world.mjs';
 import {createRuins} from './ruins.mjs';
 import {createHoops} from './hoops.mjs';
+import {createBreakline} from './breakline.mjs';
 import {createOpenWorldForts} from './open-world-fort.mjs';
 import {createValleyMind} from './valley-mind.mjs';
 import {createValleyRaids} from './valley-raids.mjs';
@@ -135,7 +136,7 @@ function setPose(connectionId, user, pose) {
   }
   return p;
 }
-function leave(connectionId) { brawl.leave(connectionId); hoops.leave(connectionId); if (presence.delete(connectionId)) touch(); }
+function leave(connectionId) { brawl.leave(connectionId); hoops.leave(connectionId); breakline.leave(connectionId); if (presence.delete(connectionId)) touch(); }
 setInterval(() => { const now = Date.now(); for (const [id, p] of presence) if (now - p.seen > PRESENCE_TTL && !liveSockets.has(id)) { presence.delete(id); touch(); } }, 2000);
 function people() {
   const seenUsers = new Set(), list = [];
@@ -314,6 +315,8 @@ function onLiveMessage(connectionId, client, text) {
     ruins.add(connectionId, message.blast);
   } else if (message.t === 'hoops') {
     hoops.message(connectionId, message);
+  } else if (message.t === 'bl' && text.length <= 2048) {
+    breakline.message(connectionId, message);
   } else if (message.t === 'weather') {
     world.weather(userFromRequest(client.req).user, message);
   }
@@ -356,6 +359,12 @@ const ruins = createRuins({emit(payload, except) {
 const hoops = createHoops({
   send(id, payload) { const c = liveSockets.get(id); if (c && c.socket.writableLength < 256e3) c.socket.write(frame(Buffer.from(JSON.stringify(payload)))); },
   who(id) { const u = store.users[presence.get(id)?.userId]; return u ? {name: u.name, character: u.character || null} : {name: guestName(id)}; }
+});
+
+// Online BREAKLINE (server/breakline.mjs): rooms of eight, bots in the empty seats; only the people in a room hear about it.
+const breakline = createBreakline({
+  send(id, payload) { const c = liveSockets.get(id); if (c && c.socket.writableLength < 256e3) c.socket.write(frame(Buffer.from(typeof payload === 'string' ? payload : JSON.stringify(payload)))); },
+  who(id) { const u = store.users[presence.get(id)?.userId]; return u ? {name: u.name} : null; }
 });
 
 // Shared garden state (weather lever, Fools' Ladder) goes to every live client.

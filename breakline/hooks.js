@@ -5,9 +5,9 @@ export function createHooks() {
   const lists = new Map();
   return {
     on(name, fn) { if (!lists.has(name)) lists.set(name, []); lists.get(name).push(fn); return () => { const l = lists.get(name), i = l.indexOf(fn); if (i >= 0) l.splice(i, 1); }; },
-    emit(name, a, b, c, d) {
+    emit(name, a, b, c, d, e, g) {
       const l = lists.get(name); if (!l) return;
-      for (let i = 0; i < l.length; i++) try { l[i](a, b, c, d); } catch (e) { console.error(`[breakline] ${name}`, e); l.splice(i--, 1); }
+      for (let i = 0; i < l.length; i++) try { l[i](a, b, c, d, e, g); } catch (e) { console.error(`[breakline] ${name}`, e); l.splice(i--, 1); }
     },
   };
 }

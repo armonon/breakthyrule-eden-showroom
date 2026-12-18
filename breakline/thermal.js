@@ -341,37 +341,8 @@ export function install(ctx) {
     while (n < glints.length) { glints[n].visible = false; glints[n++].position.y = PARK; }
   }
 
-  // Who is looking through a thermal scope (ten times a second), and bots answering the glint they see.
-  let scopeClock = 0;
-  function tickScopes() {
-    for (let i = 0; i < game.fighters.length; i++) {
-      const f = game.fighters[i], w = f.weapons[f.slot], thermal = f.alive && !f.flag && !f.launch && !!WEAPONS[w?.kind]?.thermal;
-      if (!f.bot) { f.scoped = thermal && P.aim; continue; }
-      let on = false;
-      if (thermal && !(w.reloading > 0)) {
-        const B = f.brain.B; on = !!B.target;
-        if (!on) for (const m of B.memory.values()) if (f.clock - m.at < 4) { on = true; break; }
-      }
-      f.scoped = on;
-    }
-    for (let i = 0; i < game.fighters.length; i++) {
-      const b = game.fighters[i]; if (!b.bot || !b.alive) continue;
-      for (let j = 0; j < game.fighters.length; j++) {
-        const s = game.fighters[j]; if (s.team === b.team || !s.alive || !s.scoped || !scopedAt(s, b)) continue;
-        const toS = Math.atan2(s.x - b.x, s.z - b.z);
-        if (Math.cos(toS - b.yaw) < -.3 || !ctx.los(b.x, eyeY(b), b.z, s.x, eyeY(s), s.z) || smoked(b.x, eyeY(b), b.z, s.x, eyeY(s), s.z) && !b.scoped) continue;
-        const B = b.brain.B;
-        B.memory.set(s.id, { x: s.x, z: s.z, y: s.y, at: b.clock }); B.glintAt = b.clock; B.glintFrom = s;
-        if (!B.target) { B.yawGoal = toS; B.turn = 7; }
-        // Step out of the line.
-        if (b.clock > (b.dodgeAt || 0)) { const side = Math.random() < .5 ? -1 : 1; b.push = [Math.cos(toS) * side * .9, -Math.sin(toS) * side * .9]; b.dodgeAt = b.clock + 2.5; }
-        break;
-      }
-    }
-  }
-
   // ---------------------------------------------------------------- smoke
-  const clouds = Array.from({ length: CLOUDS }, () => ({ on: false, x: 0, y: 0, z: 0, age: 0, life: 12, r: 4.5, grow: .6 }));
+  const clouds = game.clouds;   // the cloud rules live in sim.js (the server needs them); this part draws them
   // Each cloud is the same ball of puffs, turned: [x, y, z (unit ball, y up), size, shade, spin].
   const seed = (() => { let s = 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
   const puffs = Array.from({ length: PUFFS }, (_, i) => {
@@ -441,33 +412,13 @@ export function install(ctx) {
 
   const spread = c => { const k = Math.min(1, c.age / c.grow); return 1 - (1 - k) * (1 - k); };
   const thinning = c => Math.min(1, Math.max(0, (c.life - c.age) / 1.8));
-  function smokeAt(x, y, z) {
-    const S = ctx.rules().smoke;
-    let c = clouds.find(c => !c.on) || clouds.reduce((a, b) => b.age > a.age ? b : a);
-    Object.assign(c, { on: true, x, y: Math.max(0, y - .1), z, age: 0, life: S.life, r: S.radius, grow: S.grow });
-    solidsFor(c, clouds.indexOf(c));
+  function smokeAt(x, y, z) {   // the sim has just put the cloud in game.clouds[game.lastCloud]
+    const i = game.lastCloud ?? 0; solidsFor(clouds[i], i);
     const me = game.me, d = Math.hypot(me.x - x, me.z - z);
     ctx.crackle(.3 / (1 + d * .12), 2600, 1.8); ctx.snd('whoosh-punch', x, y + .5, z, .9, .45);
   }
-  // Does smoke lie on this line? Each cloud is a squat ball a little inside what is drawn.
-  function smoked(ax, ay, az, bx, by, bz) {
-    for (let i = 0; i < CLOUDS; i++) {
-      const c = clouds[i]; if (!c.on || thinning(c) < .5) continue;
-      const rx = c.r * .9 * spread(c), ry = rx * .72; if (rx < .5) continue;
-      const px = (ax - c.x) / rx, py = (ay - c.y - 1) / ry, pz = (az - c.z) / rx;
-      const dx = (bx - ax) / rx, dy = (by - ay) / ry, dz = (bz - az) / rx, l = dx * dx + dy * dy + dz * dz || 1;
-      const t = Math.max(0, Math.min(1, -(px * dx + py * dy + pz * dz) / l));
-      if ((px + dx * t) ** 2 + (py + dy * t) ** 2 + (pz + dz * t) ** 2 < 1) return true;
-    }
-    return false;
-  }
-  ctx.smokeAt = smokeAt; ctx.smoked = smoked; ctx.clouds = clouds;
-  ctx.sightBlocked = (ax, ay, az, bx, by, bz) => {
-    if (!smoked(ax, ay, az, bx, by, bz)) return false;
-    // Bots ask from a fighter's own eye: one with its thermal scope up sees through.
-    for (let i = 0; i < game.fighters.length; i++) { const f = game.fighters[i]; if (f.x === ax && f.z === az) return !f.scoped; }
-    return true;
-  };
+  const smoked = (ax, ay, az, bx, by, bz) => ctx.smoked(ax, ay, az, bx, by, bz);   // sim.js
+  ctx.smokeAt = smokeAt; ctx.clouds = clouds;
   function fillSmoke() {
     let n = 0;
     const a = smoke.a;
@@ -508,9 +459,7 @@ export function install(ctx) {
   });
   hooks.on('explode', (x, y, z, o) => { flare(x, y + .3, z, (o?.radius || 4) * .5, 1, .5); flare(x, y + .5, z, (o?.radius || 4) * .35, .55, 2.5); });
   hooks.on('tick', dt => {
-    for (let i = 0; i < CLOUDS; i++) { const c = clouds[i]; if (c.on && (c.age += dt) >= c.life) c.on = false; }
     for (let i = 0; i < flares.length; i++) if (flares[i].life > 0) flares[i].life -= dt;
-    if ((scopeClock += dt) >= .1) { scopeClock = 0; tickScopes(); }
   });
   hooks.on('frame', (dt, now) => {
     if (game.phase === 'menu') clearSmoke();
