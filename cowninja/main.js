@@ -633,22 +633,25 @@ async function boot() {
     physics.step(STEP);
   }
   // Slow machines: step the picture down (resolution, then the ambient occlusion pass, then shadows) until it holds.
-  let slow = 0, measured = 0, measureFrom = 0, scale = 1;
+  let slow = 0, measured = 0, measureFrom = 0, scale = 1, busy = 0, lastWork = 0;
   function tune(dt, now) {
     if (phase !== 'play' || paused || quality >= 3 || query.has('q') || settings.quality !== 'auto') return;
     if (!measureFrom) measureFrom = now + 2500; if (now < measureFrom) return;
-    slow += dt; measured++;
+    slow += dt; busy += lastWork; measured++;
     if (measured < 90) return;
-    const average = slow / measured; slow = 0; measured = 0;
+    const average = slow / measured, cpu = busy / measured / 1000; slow = 0; busy = 0; measured = 0;
     if (average < .021) return;
     // First the resolution, in steps, keeping every effect; then the effects.
-    if (scale > .76) { scale = Math.max(.75, scale - .125); renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5) * scale); renderer.setSize(container.clientWidth, container.clientHeight, false); measureFrom = now + 1200; return; }
+    // Fewer pixels only help when the graphics card is what holds the frame back. When the page's own work fills
+    // the frame (draw calls, simulation) a lower resolution would only blur the picture for nothing.
+    const gpuBound = cpu < average * .7;
+    if (scale > .76 && gpuBound) { scale = Math.max(.75, scale - .125); renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5) * scale); renderer.setSize(container.clientWidth, container.clientHeight, false); measureFrom = now + 1200; return; }
     if (average < .03) return;
     quality++; measureFrom = now + 1500;
     // 1: no reflections · 2: also no occlusion, pixel ratio 1 · 3: also no temporal AA, pixel ratio .75, smaller shadows.
     post.dispose(); post = createGrimPost({ renderer, scene, camera, level: quality, style: STYLE });
-    if (quality === 2) renderer.setPixelRatio(1);
-    if (quality === 3) { renderer.setPixelRatio(.75); scene.traverse(o => { if (o.isLight && o.castShadow && o.shadow.mapSize.x > 512 && !o.isDirectionalLight) { o.shadow.mapSize.set(512, 512); o.shadow.map?.dispose(); o.shadow.map = null; } }); }
+    if (quality === 2 && gpuBound) renderer.setPixelRatio(1);
+    if (quality === 3) { if (gpuBound) renderer.setPixelRatio(.75); scene.traverse(o => { if (o.isLight && o.castShadow && o.shadow.mapSize.x > 512 && !o.isDirectionalLight) { o.shadow.mapSize.set(512, 512); o.shadow.map?.dispose(); o.shadow.map = null; } }); }
     renderer.setSize(container.clientWidth, container.clientHeight, false);
   }
 
@@ -673,6 +676,7 @@ async function boot() {
   }
   let last = performance.now(), acc = 0, hudAt = 0, beat = 0, pausedFor = 0;
   function frame(now) {
+    const began = performance.now();
     const raw = Math.min(.1, (now - last) / 1000); last = now;
     if (paused) { pausedFor += raw * 1000; world.renderSky(renderer); post.render(); return; }   // the picture holds; nothing moves
     if (now < hitStopUntil) { post.render(); return; }   // hit-stop: the blow hangs for a few frames
@@ -753,7 +757,7 @@ async function boot() {
       setPrompt(aim.on && forecast ? forecast : o ? (o.kind === 'none' ? o.label : `${touch.active ? 'USE' : 'E'} · ${o.label}`) : forecast); hud.prompt.classList.toggle('show', !!o || !!forecast);
       if (hud.keys.dataset.mode !== mode) hud.keys.dataset.mode = mode;
       if (message && now > messageUntil) { message = ''; $('cn-toast').classList.remove('show'); } }
-    world.renderSky(renderer); post.render();
+    world.renderSky(renderer); post.render(); lastWork = performance.now() - began;
   }
   addEventListener('resize', () => { renderer.setSize(container.clientWidth, container.clientHeight, false); camera.aspect = container.clientWidth / container.clientHeight; camera.updateProjectionMatrix(); });
   // Shaders behind the loading bar. Everything that only shows up later (police cars, the searchlights, bombs,
