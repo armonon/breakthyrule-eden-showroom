@@ -255,9 +255,27 @@ function maskUnderCloth(body, cloth, owner, legwearTop = null) {
   const headC = new T.Vector3(headX, headY, top - .12);
   const faceOut = [];
   const pokedThrough = (x, y, z) => { o.set(x, y, z); d.copy(o).sub(headC); const dist = d.length(); if (dist < 1e-4) return false; ray.set(headC, d.normalize()); ray.far = dist; return ray.intersectObject(probe, false).length > 0; };
+  // The legwear's waistband rim, as its height in 48 directions round the body (open cloth edges within 20 cm of the
+  // garment's top: the leg hems are lower).
+  let rimAt = null;
+  if (legwearTop != null && Number.isFinite(legwearTop)) {
+    const bins = 48, sum = new Float32Array(bins), n = new Float32Array(bins), bin = (x, y) => ((Math.floor((Math.atan2(y - headY, x - headX) + Math.PI) / (2 * Math.PI) * bins) % bins) + bins) % bins;
+    for (const i of open) if (cp[i * 3 + 2] > legwearTop - .2) { const k = bin(cp[i * 3], cp[i * 3 + 1]); sum[k] += cp[i * 3 + 2]; n[k]++; }
+    if (n.some(Boolean)) {
+      const rim = new Float32Array(bins);
+      for (let k = 0; k < bins; k++) { let j = 0; while (!n[(k + j) % bins] && !n[(k - j + bins) % bins]) j++; const a = (k + j) % bins, b = (k - j + bins) % bins; rim[k] = n[a] ? sum[a] / n[a] : sum[b] / n[b]; }
+      rimAt = (x, y) => { const f = (Math.atan2(y - headY, x - headX) + Math.PI) / (2 * Math.PI) * bins - .5, k = Math.floor(f), t = f - k; return rim[(k % bins + bins) % bins] * (1 - t) + rim[((k + 1) % bins + bins) % bins] * t; };
+    }
+  }
   for (const m of masks) {
   const nrm = m.nrm;
   m.hide.fill(0);
+  // The starter top under legwear: cut along a smooth line 1.5 cm under the waistband's rim (a value that changes
+  // smoothly from point to point, so the cut runs straight across its big triangles instead of zigzagging along them).
+  if (m.worn && !m.lower && rimAt) {
+    for (const v of m.verts) { const x = m.pos[v * 3], y = m.pos[v * 3 + 1], z = m.pos[v * 3 + 2]; m.hide[v] = Math.min(1, Math.max(0, .5 + (rimAt(x, y) - .015 - z) / .03)); }
+    m.mesh.geometry.attributes.labHide.needsUpdate = true; continue;
+  }
   // Under a top the fitting trousers stay whole (the top hangs over them); they are hidden where covered under legwear
   // and dresses (legwearTop: the height above which they go entirely, Infinity for a dress).
   if (m.lower && legwearTop == null) { m.mesh.geometry.attributes.labHide.needsUpdate = true; continue; }
