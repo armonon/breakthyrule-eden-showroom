@@ -6,8 +6,8 @@
  <meta name="theme-color" content="#0b0b0b">
  <link rel="canonical" href="https://breakthyrule.com/showroom-start.html">
  <title>BREAKTHYRULE — Enter the Garden of Eden</title>
- <meta property="og:type" content="website"><meta property="og:site_name" content="Break Thy Rule"><meta property="og:title" content="BREAKTHYRULE — Enter the Garden of Eden"><meta property="og:description" content="Enter the Garden of Eden alone or with everyone else who&#x27;s there, step into the Free World, play COWNinja, or rule Thy Valley."><meta property="og:url" content="https://breakthyrule.com/showroom-start.html"><meta property="og:image" content="https://breakthyrule.com/assets/og-default.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
- <meta name="description" content="Enter the Garden of Eden alone or with everyone else who's there, step into the Free World, play COWNinja, or rule Thy Valley.">
+ <meta property="og:type" content="website"><meta property="og:site_name" content="Break Thy Rule"><meta property="og:title" content="BREAKTHYRULE — Enter the Garden of Eden"><meta property="og:description" content="Enter the Garden of Eden alone or with everyone else who&#x27;s there, step into the Free World, hunt for Beyond Eden's lost pages, play COWNinja, or rule Thy Valley."><meta property="og:url" content="https://breakthyrule.com/showroom-start.html"><meta property="og:image" content="https://breakthyrule.com/assets/og-default.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+ <meta name="description" content="Enter the Garden of Eden alone or with everyone else who's there, step into the Free World, hunt for Beyond Eden's lost pages, play COWNinja, or rule Thy Valley.">
  <link rel="icon" type="image/png" href="/assets/favicon-32.png">
  <!-- Netlify serves this at /showroom (netlify.toml) so players choose before the game's heavy assets load.
       Eden goes through /play to the game host; the static showroom here is only the fallback when it is down (docs/MULTIPLAYER-HOSTING.md). -->
@@ -51,6 +51,11 @@
     <span>Start in the night district, then step through its doorway into an endless land. Build forts, defend them, and knock everything down together.</span>
     <em class="status" id="free-status" data-state="checking">Checking server…</em>
    </a>
+   <a class="choice" id="beyond" href="/expedition.html">
+    <strong>Beyond Eden</strong>
+    <span>Nu Apple after dark: explore, ring the temple bell, then recover eight lost pages before the Attendant finds you.</span>
+    <em class="status" id="beyond-status" data-state="checking">Checking server…</em>
+   </a>
    <a class="choice" id="cowninja" href="/cowninja.html">
     <strong>COWNinja</strong>
     <span>Sneak into a slaughterhouse at night, free the cows, ride one and lead the whole herd out to safety.</span>
@@ -83,6 +88,9 @@
   // Free World is shared through the game host, like Multiplayer. If the host can't be reached, it still opens here, alone.
   const free = document.getElementById('free'), freeStatus = document.getElementById('free-status');
   free.href = '/play-free' + q;
+  // Beyond Eden (expedition.html) too: online with whoever else is exploring when the host answers, alone here otherwise.
+  const beyond = document.getElementById('beyond'), beyondStatus = document.getElementById('beyond-status');
+  beyond.href = '/play-expedition' + q;
   // /play-status redirects to the game host's /deployment.js (netlify.toml). It only counts as online if that script
   // actually ran and declared the live-multiplayer mode. A failed check is only a hint and never blocks Multiplayer:
   // devices on the host's own tailnet resolve it to a private address, which browsers may refuse to a public page.
@@ -90,11 +98,12 @@
   let settled = false;
   const finish = online => {
    if (settled) return; settled = true;
-   if (online) { status.dataset.state = freeStatus.dataset.state = 'online'; status.textContent = 'Server online'; freeStatus.textContent = 'Shared with friends'; }
+   if (online) { status.dataset.state = freeStatus.dataset.state = 'online'; status.textContent = 'Server online'; freeStatus.textContent = 'Shared with friends'; beyondStatus.dataset.state = 'online'; beyondStatus.textContent = 'Online with whoever\'s in'; }
    else {
     status.dataset.state = 'offline'; status.textContent = 'Server offline: you play alone for now';
     multi.href = '/showroom.html' + q;
     free.href = '/open-world.html' + q; freeStatus.dataset.state = 'offline'; freeStatus.textContent = 'Server offline: you play alone';
+    beyond.href = '/expedition.html' + q; beyondStatus.dataset.state = 'offline'; beyondStatus.textContent = 'Server offline: you play alone';
     document.getElementById('note').hidden = false;
    }
    if (pendingGo) location.assign(multi.href);

@@ -57,6 +57,13 @@ to = "https://lillypads-macbook-air.tail4736c7.ts.net:10000/open-world.html"
 status = 302
 force = true
 
+# Beyond Eden (expedition.html) is played online through the same game host when it is up; alone here otherwise.
+[[redirects]]
+from = "/play-expedition"
+to = "https://lillypads-macbook-air.tail4736c7.ts.net:10000/expedition.html"
+status = 302
+force = true
+
 # Lets showroom-start.html check whether the game host is up before offering multiplayer.
 [[redirects]]
 from = "/play-status"
