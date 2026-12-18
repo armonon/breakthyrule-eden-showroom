@@ -5,14 +5,18 @@
 // Movement is the game's own (player-movement.js + parkour.js) through an adapter; no shared file is changed.
 //   ?seed=7  ?radius=4 (chunks drawn each way)  ?at=x,z  ?auto=1 (runs by itself)  ?fly=30 (glides, m/s)
 //   ?worker=0 (build chunks on the page's thread)  ?plain=1 (skip the night post-processing)  ?district=0
+//   ?title=0 (no title card; also skipped with ?auto, ?fly and ?at)  ?debug (frame numbers in the corner)
+// The mode around it (loading screen, title card, the palaces to find) is open-world-mode.js.
 (async function(){
 const T=window.THREE,G=window,Q=new URLSearchParams(location.search),$=id=>document.getElementById(id);
-const fail=e=>{console.error(e);$('hud').textContent='The open world could not load: '+e.message;};
+const mode=G.createFreeWorldMode?.()||null,load=(part,v)=>mode?.loader.set(part,v);
+const fail=e=>{console.error(e);$('hud').textContent='The open world could not load: '+e.message;$('hud').style.display='block';mode?.loader.fail(e.message);};
 try{
 const phone=!!G.edenRenderProfile?.().mobile||matchMedia('(pointer:coarse)').matches||innerWidth<=760;
 const seed=+(Q.get('seed')||7),RADIUS=Math.max(1,Math.min(8,+(Q.get('radius')||(phone?2:4))));
 const FLY=+(Q.get('fly')||0),AUTO=Q.get('auto')==='1'||FLY>0,USE_WORKER=Q.get('worker')!=='0'&&!!G.Worker,PLAIN=Q.get('plain')==='1',DISTRICT=Q.get('district')!=='0';
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches,noop=()=>{};
+load('scripts',1);
 const layout=await (await fetch('/night-layout.json?v=3')).json();G.nightLayout=layout;
 const genOptions=G.openWorldOptions(layout,seed),CORE=genOptions.core,coreMid={x:12,z:-94};
 const gen=G.createWorldGenerator(genOptions),C=gen.CHUNK,CELL=gen.CELL,RES=gen.RES,N=RES+3;
@@ -71,7 +75,8 @@ const lampMat=new T.PointsMaterial({map:glowTex,size:4.5,sizeAttenuation:true,tr
 
 // The saved differences from the seed, per chunk. Everything else is regenerated.
 const SAVE='open-world:'+seed,key=(cx,cz)=>cx+','+cz;let edits={};try{edits=JSON.parse(localStorage.getItem(SAVE)||'{}')||{};}catch{}
-const saveEdits=()=>{try{localStorage.setItem(SAVE,JSON.stringify(edits));}catch{}sync.push();};
+// dirty: chunks changed on this page that the server has not taken yet. Only those are sent.
+const dirty=new Set(),saveEdits=k=>{if(k)dirty.add(k);try{localStorage.setItem(SAVE,JSON.stringify(edits));}catch{}sync.push();};
 const dataCache=new Map(),live=new Map(),pending=new Map();
 function dataOf(cx,cz){const k=key(cx,cz);let d=dataCache.get(k);if(!d){d=gen.chunk(cx,cz,edits[k]);dataCache.set(k,d);if(dataCache.size>200)dataCache.delete(dataCache.keys().next().value);}return d;}
 function chunkSurface(d,x,z){const lx=(x-d.x0)/CELL,lz=(z-d.z0)/CELL,ix=Math.min(RES-1,Math.max(0,Math.floor(lx))),iz=Math.min(RES-1,Math.max(0,Math.floor(lz))),fx=lx-ix,fz=lz-iz,h=d.heights;
@@ -206,22 +211,44 @@ function buildingAhead(range=70){
   if(hit&&t0<bt){bt=t0;best={id:b.id,cx:x,cz:z,distance:t0};}}
  return best;
 }
-function demolish(target=buildingAhead()){if(!target)return null;const k=key(target.cx,target.cz),e=edits[k]||(edits[k]={gone:[]});if(!e.gone.includes(target.id))e.gone.push(target.id);saveEdits();rebuild(target.cx,target.cz);return target;}
+function demolish(target=buildingAhead()){if(!target)return null;const k=key(target.cx,target.cz),e=edits[k]||(edits[k]={gone:[]});if(!e.gone.includes(target.id))e.gone.push(target.id);saveEdits(k);rebuild(target.cx,target.cz);return target;}
 function applyEdits(next){const changed=new Set([...Object.keys(edits),...Object.keys(next)].filter(k=>JSON.stringify(edits[k])!==JSON.stringify(next[k])));edits=next;try{localStorage.setItem(SAVE,JSON.stringify(edits));}catch{}
  for(const k of changed){dataCache.delete(k);if(live.has(k)){const [x,z]=k.split(',').map(Number);rebuild(x,z);}}}
-function resetEdits(){applyEdits({});sync.reset();}
+function resetEdits(){dirty.clear();applyEdits({});sync.reset();}
+const unionGone=(a,b)=>{const s=new Set([...(a?.gone||[]),...(b?.gone||[])]);return s.size?{gone:[...s].sort()}:null;};
+// An answer from the server, merged with what this page changed and the server has not taken yet: a pull that lands
+// in the middle of a change (or was sent before it) never brings back a building just knocked down here.
+// partial: only the chunks changed since the version this page had; otherwise the whole world (after a reset, say).
+function fromServer(data,first){
+ const next=data.partial?{...edits}:{};
+ for(const [k,e] of Object.entries(data.edits||{}))if(e?.gone?.length)next[k]={gone:[...e.gone]};
+ // The first answer: what was knocked down on this device while no server answered goes up now.
+ if(first)for(const [k,e] of Object.entries(edits))if(e?.gone?.some(id=>!next[k]?.gone?.includes(id)))dirty.add(k);
+ for(const k of dirty){const u=unionGone(next[k],edits[k]);if(u)next[k]=u;}
+ applyEdits(next);
+}
 // A world server, when one answers, keeps the differences for everyone (server/open-world.mjs). Without it they stay on this device.
 const sync=(()=>{const social=G.showroomDeployment?.socialApi||'/api/social/',base=(G.showroomDeployment?.openWorldApi||social.replace(/social\/$/,'open-world/'))+encodeURIComponent(seed);let online=false,version=-1,timer=0;
  // No server at all (the static site) answers 404 and is left alone; a slow or briefly missing one is tried again.
  let gaveUp=false,retry=5000;
- async function pull(){if(gaveUp)return;try{const r=await fetch(base,{signal:AbortSignal.timeout(8000)});if(r.status===404||r.status===405){gaveUp=true;online=false;return;}if(!r.ok)throw 0;const data=await r.json();online=true;retry=5000;if(data.version!==version){version=data.version;applyEdits(data.edits||{});}}
+  // Answers older than what this page already has are dropped (a slow pull overtaken by a push).
+ function accept(data){if(typeof data?.version!=='number'||data.version<version&&data.partial)return;const first=version<0;
+  if(data.version!==version||data.partial&&Object.keys(data.edits||{}).length||first)fromServer(data,first);version=data.version;if(dirty.size)push();}
+ async function pull(){if(gaveUp)return;try{const r=await fetch(base+(version>=0?'?since='+version:''),{signal:AbortSignal.timeout(8000)});if(r.status===404||r.status===405){gaveUp=true;online=false;return;}if(!r.ok)throw 0;const data=await r.json();online=true;retry=5000;accept(data);}
   catch{online=false;setTimeout(pull,retry);retry=Math.min(60000,retry*2);}}
- function push(){if(!online)return;clearTimeout(timer);timer=setTimeout(async()=>{try{const r=await fetch(base,{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify({edits})});if(r.ok)version=(await r.json()).version;}catch{}},300);}
+ // Only the chunks changed here go up, with the version this page has, so the answer is just what is new to it.
+ let sending=false;
+ function push(){if(!online||!dirty.size)return;clearTimeout(timer);timer=setTimeout(send,300);}
+ async function send(){if(sending){push();return;}const keys=[...dirty],body={};for(const k of keys)if(edits[k])body[k]=edits[k];sending=true;
+  try{const r=await fetch(base,{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify({edits:body,since:version})});
+   if(r.ok){const data=await r.json();for(const k of keys)if(JSON.stringify(edits[k])===JSON.stringify(body[k]))dirty.delete(k);accept(data);}
+   else if(r.status===400||r.status===409)for(const k of keys)dirty.delete(k);      // never accepted (another world's file): stop sending it
+  }catch{}finally{sending=false;}}
  async function reset(){if(!online)return;try{const r=await fetch(base,{method:'DELETE'});if(r.ok)version=(await r.json()).version;}catch{}}
  // Both sides generate the starting chunk and compare fingerprints: a mismatch means the page and server files are out of step.
  async function agree(cx,cz){try{const r=await fetch(base+'/chunk/'+cx+','+cz,{signal:AbortSignal.timeout(8000)});if(!r.ok)return null;return (await r.json()).fingerprint===fingerprint(gen.chunk(cx,cz,edits[key(cx,cz)]));}catch{return null;}}
  if(Q.get('server')!=='0'){pull();setInterval(()=>{if(online&&!document.hidden)pull();},5000);}
- return {push,pull,reset,agree,get online(){return online;}};})();
+ return {push,pull,reset,agree,get online(){return online;},get version(){return version;},get dirty(){return [...dirty];}};})();
 
 function fingerprint(data){let h=2166136261;const eat=v=>{h^=v;h=Math.imul(h,16777619);};for(let i=0;i<data.heights.length;i+=7)eat(Math.round(data.heights[i]*1000)|0);
  for(const b of data.buildings){eat(Math.round(b.x0*100)|0);eat(Math.round(b.z1*100)|0);eat(Math.round(b.top*100)|0);}for(const p of data.props)eat(Math.round(p.x*100)|0);eat(data.roads.length);eat(data.sites.length);return (h>>>0).toString(16);}
@@ -260,7 +287,7 @@ const shellMat=new T.MeshLambertMaterial({color:NIGHT.clone().multiplyScalar(2.2
 // A building coming down: the saved difference first (so it stays down for everyone), then the show. Its shell sinks
 // into a rising cloud of dust while real fragments tumble off the top, and what is left is a low pile to climb.
 function topple(b,cx,cz){
- demolish({id:b.id,cx,cz});for(let i=0;i<3;i++)fort?.debris.dropSolid('b:'+b.id+(i?':'+i:''));
+ demolish({id:b.id,cx,cz});mode?.razed();for(let i=0;i<3;i++)fort?.debris.dropSolid('b:'+b.id+(i?':'+i:''));
  const top=b.tier?b.tier.top:b.top,h=top-b.base,w=b.x1-b.x0,dp=b.z1-b.z0,mx=(b.x0+b.x1)/2,mz=(b.z0+b.z1)/2;
  const geo=new T.BoxGeometry(w,h,dp),shell=new T.Mesh(geo,shellMat);shell.position.set(mx,b.base+h/2,mz);world.add(shell);
  falling.push({shell,geo,b,h,t:0,mx,mz,w,dp});
@@ -297,11 +324,11 @@ fort.debris.ready.then(()=>fort.prewarm(scene,[new T.Mesh(new T.BoxGeometry(1,1,
 
 /* ------------------------------------------------------------------ input */
 const KEY={KeyW:'w',KeyS:'s',KeyA:'a',KeyD:'d',ShiftLeft:'shift',ShiftRight:'shift',Space:'space',KeyC:'c',ArrowUp:'w',ArrowDown:'s',ArrowLeft:'a',ArrowRight:'d'};
-addEventListener('keydown',e=>{const k=KEY[e.code];if(k&&!e.repeat){e.preventDefault();held.add(k);if(k==='space')edges|=1;if(k==='c')edges|=2;return;}if(!e.repeat&&!k)fort.controls.key(e.code);});
+addEventListener('keydown',e=>{if(mode?.key(e))return;const k=KEY[e.code];if(k&&!e.repeat){e.preventDefault();held.add(k);if(k==='space')edges|=1;if(k==='c')edges|=2;return;}if(!e.repeat&&!k)fort.controls.key(e.code);});
 addEventListener('keyup',e=>{const k=KEY[e.code];if(k)held.delete(k);});
 const look=(dx,dy,s)=>{yaw-=dx*s;pitch=Math.max(-1.3,Math.min(1.3,pitch-dy*s));};
 const canvas=renderer.domElement,locked=()=>document.pointerLockElement===canvas;
-canvas.addEventListener('mousedown',e=>{if(phone)return;if(!locked()){canvas.requestPointerLock?.();return;}if(e.button===0)fort.controls.press();else if(e.button===2)fort.controls.alt();});
+canvas.addEventListener('mousedown',e=>{if(phone||mode?.busy())return;if(!locked()){canvas.requestPointerLock?.();return;}if(e.button===0)fort.controls.press();else if(e.button===2)fort.controls.alt();});
 addEventListener('mouseup',e=>{if(e.button===0)fort.controls.release();});canvas.addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('wheel',e=>{if(locked())fort.controls.wheel(Math.sign(e.deltaY));},{passive:true});
 for(const b of document.querySelectorAll('#pads button')){const kind=b.dataset.pad;
@@ -319,11 +346,29 @@ function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWi
 addEventListener('resize',resize);resize();
 if(AUTO){held.add('w');held.add('shift');}
 
+/* ---------------------------------------------------------------- loading */
+// What the loading bar waits for: the district's textures, its landmark models (the ones the expedition also waits
+// for; never more than 40 s of them), the first chunks of land around the player, and the physics for debris.
+const loadStart=performance.now();let districtReady=!garden,physicsReady=false,loadDone=false,firstChunks=0;
+garden?.ready.then(()=>{districtReady=true;},()=>{districtReady=true;});
+fort.debris.ready.then(()=>{physicsReady=true;},()=>{physicsReady=true;});
+function loading(now){
+ if(loadDone||!mode)return;
+ load('district',districtReady?1:Math.min(.9,(now-loadStart)/9000));
+ let art=1;if(garden){const m=garden.district.inspect().models,ids=garden.warmupLandmarks,req=garden.requiredLandmarks;
+  const settled=id=>m[id]==='model'||m[id]==='fallback',reqDone=req.every(settled),warm=ids.filter(settled).length/Math.max(1,ids.length);
+  art=reqDone&&(warm>=1||now-loadStart>40000)?1:Math.min(.98,warm);}
+ load('art',art);
+ firstChunks=Math.max(firstChunks,live.size+queue.length+pending.size);load('land',G.openWorld?.ready?1:live.size/Math.max(9,firstChunks));
+ load('physics',physicsReady?1:.3);
+ if(districtReady&&art>=1&&G.openWorld?.ready&&physicsReady||now-loadStart>90000){loadDone=true;mode.ready(AUTO||Q.get('title')==='0'||!!Q.get('at'));}
+}
+
 /* ------------------------------------------------------------------- loop */
 const viewer={position:new T.Vector3()};
 const hud=$('hud');let last=performance.now(),acc=0,hudAt=0,rebases=0,gripsView=null,failed=false,nightSet=false,errors=0;
 // Frame and draw-call numbers are for developers (?debug); players see where they are and what they have done.
-const debugHud=Q.get('debug')!==null;
+const debugHud=Q.get('debug')!==null;if(debugHud||!mode)hud.style.display='block';
 const outside=(x,z)=>Math.hypot(Math.max(CORE.minX-x,0,x-CORE.maxX),Math.max(CORE.minZ-z,0,z-CORE.maxZ));
 function showDistrict(on){if(on===districtShown)return;districtShown=on;for(const p of districtParts){if(on)p.visible=p.userData.openWasVisible??true;else{p.userData.openWasVisible=p.visible;p.visible=false;}}renderer.shadowMap.needsUpdate=true;}
 function stats(){
@@ -337,6 +382,7 @@ function stats(){
 function frame(now){
  if(failed)return;requestAnimationFrame(frame);
  try{
+ loading(now);
  const dt=Math.min(.1,(now-last)/1000);note(timing.frames,now-last,600);if(Q.get('adapt')!=='0')quality?.frame(now,now-last<250);last=now;
  acc+=dt;let steps=0;while(acc>=1/60&&steps<5){simulate();acc-=1/60;steps++;}if(steps===5)acc=0;
  const cx=Math.floor(pos.x/C),cz=Math.floor(pos.z/C);plan(cx,cz);stream(live.size<9?40:4);
@@ -353,11 +399,11 @@ function frame(now){
   if(districtShown){garden.update(now/1000,camera);fogIn=scene.fog.density;if(camera.position.z>=0){viewer.position.copy(camera.position);viewer.position.z=-.01;garden.district.update(now/1000,viewer,1);}gripsView??=G.parkourGrips?.mount(T,scene,{getPose:()=>parkour?.ropePose?.()})||null;gripsView?.update();if(gripsView&&!districtParts.includes(scene.children.find(c=>c.name==='Parkour grips'))){const g=scene.children.find(c=>c.name==='Parkour grips');if(g)districtParts.push(g);}}
   else garden.sky.position.copy(camera.position);}
  scene.fog.density=fogIn+(Math.min(fogIn,FOG_OUT)-fogIn)*t*t*(3-2*t);
- sites.update(pos);
+ sites.update(pos);mode?.update(now,pos.x,pos.z,yaw);
  if(lighting)lighting.update();atmosphere?.update(now/1000);
  if(post)post.render();else renderer.render(scene,camera);
  if(now-hudAt>400&&hud){hudAt=now;const s=stats(),home=Math.hypot(pos.x-layout.spawn[0],pos.z-layout.spawn[1]);
-  hud.textContent=(debugHud?`${s.fps.toFixed(0)} fps · worst ${s.frameMs.max.toFixed(0)} ms · ${s.chunks} chunks · ${s.drawCalls} draws · ${(s.triangles/1000).toFixed(0)}k triangles\n`:'')+`${home<1000?home.toFixed(0)+' m':(home/1000).toFixed(2)+' km'} from the district gate · ${(travelled/1000).toFixed(2)} km travelled${s.edits?' · '+s.edits+' buildings down':''}${s.server?' · shared':''}`+'\n'+fort.hudText();}
+  if(debugHud||!mode)hud.textContent=(debugHud?`${s.fps.toFixed(0)} fps · worst ${s.frameMs.max.toFixed(0)} ms · ${s.chunks} chunks · ${s.drawCalls} draws · ${(s.triangles/1000).toFixed(0)}k triangles\n`:'')+`${home<1000?home.toFixed(0)+' m':(home/1000).toFixed(2)+' km'} from the district gate · ${(travelled/1000).toFixed(2)} km travelled${s.edits?' · '+s.edits+' buildings down':''}${s.server?' · shared':''}`+'\n'+fort.hudText();}
  errors=0;}catch(e){if(++errors>=30){failed=true;fail(e);}else console.error('Open world frame failed; carrying on.',e);}
 }
 plan(Math.floor(sx/C),Math.floor(sz/C));
@@ -366,7 +412,12 @@ if(garden&&G.edenBaked){garden.ready.then(()=>G.edenBaked.loadBeyond?.()??G.eden
 G.openWorld={fort:fort.lab,topple,damage,hpOf,outsideRay,clearTimings(){timing.frames.length=timing.build.length=timing.attach.length=0;},stats,gen,groundAt,demolish,buildingAhead,resetEdits,sync,sites,scene,camera,renderer,garden,pos,live,collision,edits:()=>edits,
  teleport(x,z){pos.set(x,groundAt(x,z)+1.75,z);vel.set(0,0,0);motion.reset?.();},turn(a,p=pitch){yaw=a;pitch=p;},
  lookAt(x,y,z){const dx=x-pos.x,dy=y-pos.y,dz=z-pos.z;yaw=Math.atan2(dx,dz);pitch=Math.atan2(dy,Math.hypot(dx,dz));},hold(k,on=true){on?held.add(k):held.delete(k);},
- get ready(){return live.size>=9&&!queue.length&&!pending.size;},get fortReady(){return fort.debris.stats().physics!=='loading';}};
+ get ready(){return live.size>=9&&!queue.length&&!pending.size;},get fortReady(){return fort.debris.stats().physics!=='loading';},mode};
+// The goal (open-world-mode.js): palaces to find, waystones to travel between, buildings razed and fort pieces raised.
+mode?.start({T,seed,layout,gen,phone,world,pos,far:FAR,groundAt,door:DOOR,status:t=>fort.status(t),
+ travel(x,z,face){G.openWorld.teleport(x,z);yaw=face;pitch=0;},
+ lock(){if(!phone&&!locked())try{canvas.requestPointerLock?.()?.catch?.(()=>{});}catch{}},unlock(){if(locked())document.exitPointerLock?.();}});
+fort.context.onEvent(e=>{if(e.t==='place'&&e.origin&&Math.hypot(e.origin[0]-pos.x,e.origin[2]-pos.z)<40)mode?.raised();});
 requestAnimationFrame(frame);
 }catch(e){fail(e);}
 })();

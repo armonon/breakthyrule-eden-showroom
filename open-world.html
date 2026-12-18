@@ -1,13 +1,17 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>Break Thy Rule · Nu Apple, open</title>
+<html lang="en"><head><meta charset="utf-8"><title>Break Thy Rule · The Free World</title>
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b1618">
 <link rel="icon" href="/assets/favicon-32.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&amp;family=DM+Sans:wght@400;500;600;700&amp;display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="/worlds.css?v=aa1f14e34a0a321f">
+<link rel="stylesheet" href="/open-world-mode.css?v=7755f416b4e05597">
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#0b1618;font:13px/1.45 ui-monospace,Menlo,monospace}
 #scene{position:fixed;inset:0;touch-action:none}#scene canvas{display:block}
-#hud{position:fixed;left:10px;top:10px;margin:0;padding:8px 10px;border-radius:6px;background:rgba(6,12,13,.6);color:#e3ece6;white-space:pre;pointer-events:none}
+#hud{display:none;position:fixed;left:10px;top:10px;margin:0;padding:8px 10px;border-radius:6px;background:rgba(6,12,13,.6);color:#e3ece6;white-space:pre;pointer-events:none}
 #help{position:fixed;right:10px;top:10px;padding:6px 10px;border-radius:6px;background:rgba(6,12,13,.5);color:#cdd8d0;pointer-events:none;white-space:pre;text-align:right}
 #status{position:fixed;left:50%;top:58%;transform:translateX(-50%);padding:4px 10px;border-radius:6px;background:rgba(10,14,18,.6);color:#fff;pointer-events:none;opacity:0;transition:opacity .25s}
 #status.on{opacity:1}
@@ -19,7 +23,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b1618;font:13px/1.45
 #bar button{font:inherit;color:#e9f1f6;background:rgba(10,14,18,.66);border:1px solid rgba(255,255,255,.22);border-radius:6px;padding:6px 9px;min-width:44px;min-height:34px;touch-action:manipulation}
 #bar button.on{background:#e9f1f6;color:#10161b;border-color:#fff}
 #bar button small{opacity:.6;margin-right:4px}
-#wave{position:fixed;left:50%;top:10px;transform:translateX(-50%);padding:6px 12px;border-radius:6px;background:rgba(10,14,18,.62);color:#fff;pointer-events:none;display:none;text-align:center;white-space:pre}
+#wave{position:fixed;left:50%;top:10px;z-index:21;transform:translateX(-50%);padding:6px 12px;border-radius:6px;background:rgba(10,14,18,.62);color:#fff;pointer-events:none;display:none;text-align:center;white-space:pre}
 #pads{position:fixed;right:12px;bottom:96px;display:none;grid-template-columns:repeat(2,64px);gap:10px}
 #pads button{width:64px;height:64px;border-radius:50%;font:inherit;font-size:11px;color:#fff;background:rgba(10,14,18,.5);border:1px solid rgba(255,255,255,.35);touch-action:none}
 #pads button.down{background:rgba(255,255,255,.4)}
@@ -60,7 +64,7 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
  <script defer src="/parkour.js?v=9d1823a7a45dab1b"></script>
  <script defer src="/player-movement.js?v=0718d8c693634a56"></script>
  <script defer src="/expedition-scene.js?v=41a5aac5aef63f46"></script>
- <script defer src="/world-chunks.js?v=843025e0afef6f7c"></script>
+ <script defer src="/world-chunks.js?v=341ee30ae856a080"></script>
  <script defer src="/open-world-config.js?v=e9d8e6986835e25b"></script>
  <script defer src="/world-mesh.js?v=e0015d1b929ef079"></script>
  <script defer src="/fort-rules.js?v=6302a6a6610261e4"></script>
@@ -73,15 +77,39 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
  <script defer src="/fort-net.js?v=564e6b8d8606ead4"></script>
  <script defer src="/fort-siege.js?v=e1f84c528840e600"></script>
  <script defer src="/fort-audio.js?v=e9fae479e00c3559"></script>
- <script defer src="/open-world.js?v=272293e8d1df5063"></script>
+ <script defer src="/open-world-mode.js?v=28f0d2856345bc4a"></script>
+ <script defer src="/open-world.js?v=15c4c4defc53d5b8"></script>
 <script src="/gl-lost.js?v=2a196081ffa6a4bb"></script>
 </head><body>
+<div id="world-loading" class="in" role="status" aria-live="polite"><div class="wl-card"><small class="wl-kicker">BREAK THY RULE</small><h2 class="wl-title">The Free World</h2><p class="wl-sub">Fetching the game</p><div class="wl-meter"><div class="wl-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Loading"><i></i></div><span class="wl-pct">0%</span></div></div><span class="wl-brand" aria-hidden="true">BREAK THY RULE</span></div>
+<script>
+// The first part of the bar: the game's scripts arriving (open-world-mode.js takes over once it runs).
+(function(){var total=document.querySelectorAll('script[src]').length||1,seen=0,stop=false,el=document.getElementById('world-loading'),i=el.querySelector('.wl-bar i'),pct=el.querySelector('.wl-pct');
+ function draw(){if(stop)return;var n=Math.floor(Math.min(1,seen/total)*15);i.style.width=n+'%';pct.textContent=n+'%';}
+ try{new PerformanceObserver(function(list){list.getEntries().forEach(function(e){if(e.initiatorType==='script')seen++;});draw();}).observe({type:'resource',buffered:true});}catch(e){}
+ window.__fwLoadStop=function(){stop=true;};})();
+</script>
 <div id="scene"></div>
-<pre id="hud">opening the district…</pre>
+<pre id="hud"></pre>
 <div id="help"></div>
 <div id="wave"></div>
 <div id="cross"></div>
 <div id="status"></div>
 <div id="pads"><button data-pad="alt">ALT</button><button data-pad="turn">TURN</button><button data-pad="jump">JUMP</button><button data-pad="use">USE</button></div>
 <div id="bar"><div id="options"></div><div id="tools"></div></div>
+<aside id="fw-goal" hidden aria-label="Palaces found">
+ <div class="fw-g-head"><span class="fw-g-land">LAND</span><span class="fw-g-title">PALACES</span><b class="fw-g-count">0</b></div>
+ <div class="fw-g-pips" aria-hidden="true"></div>
+ <div class="fw-g-track"><i class="fw-arrow" aria-hidden="true"></i><span>Unknown palace</span><b></b></div>
+ <div class="fw-g-foot"><span class="fw-g-rank">Wanderer</span><button class="fw-g-travel" type="button" hidden><kbd>T</kbd>Travel</button></div>
+ <div class="fw-g-side"></div>
+</aside>
+<div id="fw-banner" hidden aria-live="polite"><small class="wl-kicker"></small><h2 class="fw-b-name"></h2><p class="fw-b-sub"></p></div>
+<div id="fw-title" hidden role="dialog" aria-modal="true" aria-labelledby="fw-title-name">
+ <div class="fw-card"><small class="wl-kicker">BREAK THY RULE</small><h1 id="fw-title-name" class="fw-name">The Free World</h1><p class="fw-pitch"></p><div class="fw-progress"></div><ul class="fw-keys"></ul>
+  <div class="fw-actions"><button id="fw-start" type="button">START</button><button id="fw-newland" class="fw-link" type="button">Another land</button></div></div>
+</div>
+<div id="fw-travel" hidden role="dialog" aria-modal="true" aria-labelledby="fw-travel-name">
+ <div class="fw-t-card"><h2 id="fw-travel-name">Waystones</h2><p class="fw-t-sub"></p><ul class="fw-t-list"></ul><button class="fw-link fw-t-close" type="button">Close</button></div>
+</div>
 </body></html>
