@@ -11,25 +11,45 @@ Scores are out of 10 and weigh how it looks, how fast it is on a phone, how clea
 
 ## Scores
 
-| Page | Score | Lighthouse (perf / a11y / best / SEO) | What holds it back |
-|---|---|---|---|
-| About | 8 | 82 / 100 / 100 / 100 | Nothing serious. |
-| Size guide | 8 | 88 / 100 / 100 / 100 | Nothing serious. |
-| Home (Products) | 7 | 69 / 99 / 100 / 100 | 13 MB on first visit. The largest image shows at 4.9 s. The Netlify gallery snippet holds up the first paint by about 1.6 s (owner step 1). |
-| Gallery | 7 | 69 / 100 / 96 / 100 | The largest image shows at 8.1 s, because the Netlify snippet still serves full-size photos (owner step 1 switches to the 480 px copies). |
-| Garment Lab | 7 | 80 / 100 / 96 / 100 | Powerful but dense. Lighthouse flags text too small to read on a phone, and it's small on desktop too. |
-| Library / Archive | 7 | 92 / 96 / 96 / 100 | Fast. Small type and small tap targets. One of the four featured books shows a blank cover. |
-| Game start page | 7 | 95 / 100 / 96 / 100 | Fast and clear, but every mode says "server offline": the game host on the Mac is down, so multiplayer-first falls back to solo. |
-| Knowledge Tree | 7 | 86 / 100 / 100 / 100 | Fast and rich. **18+ mode is on by default** for a first-time visitor (owner decision). |
-| Account, Passport | 7 | 87, 73 / 100 / 100 / 69, 66 | Kept out of search on purpose (noindex), which is right for these pages. |
-| Product pages | 6 | 34–53 / 92–100 / 96 / 100 | 3.4–5.4 MB. The largest image shows at 6–7 s (belt: 16.8 s). The options panel uses very small type. Every product shares one link preview. 3D blocked the page for up to 154 s on phones without a real graphics card (fixed). |
-| Core, Accessories, Belts | 5 | 31–34 / 100 / 93 / 92 | A first visit straight to these pages lands on the full-screen apple cover, not the products. 20–22 MB, mostly the cover's 6.56 MB apple. 117–119 s of blocked time without a real graphics card (fixed). No search description (fixed). |
-| 404 page | 5 | — | No site header or links beyond two text links; it looks like a different site. |
-| **Whole site** | **6.5** | | Strong, unmistakable identity. Weight and Netlify snippets are what keep it from 8+. |
+Second pass the same day (all changes below live). Lighthouse is the live mobile run after the changes;
+the first-pass figure is in brackets.
 
-The cart and checkout were not tested on the live site: it takes real money.
+| Page | Score | Lighthouse perf (first pass) | Size | What still holds it back |
+|---|---|---|---|---|
+| Size guide | 9 | 94 (88) | 0.4 MB | Nothing serious. |
+| About | 9 | 85 (82) | 0.6 MB | Nothing serious. |
+| Game start page | 8 | 100 (95) | 0.2 MB | Every mode says "server offline" until the game host on the Mac is back. |
+| Library / Archive | 8 | 89–93 (92) | 1 MB | Small type and blank cover fixed. |
+| Home (Products) | 8 | 76 (69) | 4.9 MB (13.3) | The largest image at 4.7 s on a slow phone. |
+| Gallery | 8 | 73 (69) | 2.2 MB (3.7) | The largest image at 6.6 s (8.1). |
+| Garment Lab | 8 | 73 (80, varies run to run) | 1.1 MB | Dense by nature; small type fixed. |
+| 404 page | 8 | — | | Fixed: site header and links. |
+| Product pages | 7.5 | 44–77 (34–53) | 2–4.8 MB | The picture now paints at about 3 s (6–7 s; belt 16.8 s). 3D still blocks the main thread for 0.5–3 s on phones without a graphics card. |
+| Knowledge Tree | 7 | 87 (86) | 0.4 MB | 18+ mode is on by default (owner decision). |
+| Account, Passport | 7 | | | Kept out of search on purpose. |
+| Core, Accessories, Belts | 6.5 | 40–48 (31–34) | 7–9 MB (20–22) | The cover still opens on a first visit (it now has Continue). Its 3D apple (3.1 MB) and sticker wall are the weight. |
+| **Whole site** | **8** | | | (6.5 in the first pass.) |
 
-## Fixed in this review
+## Fixed in the second pass
+
+- **Product pages** (`netlify/edge-functions/product-meta.js`): each `/product?item=…` is sent with its own title,
+  description, link-preview picture and heading, and its picture starts loading with the page. Tee page, real
+  slow-4G throttling: the main picture at 3.7 s instead of 6.8 s. Belts show their still picture while the 3D loads.
+  Belt reflection maps are 64 px without a graphics card (5.8 s → 2 s of blocked time).
+- **Netlify snippets** (`netlify/edge-functions/snippet-hosts.js`): the change `docs/netlify-snippets.md` asks for
+  in the Netlify UI is made to every page as it is sent. Nothing loads from the old deploys any more: no
+  render-blocking gallery script, the 3.17 MB apple instead of 6.56 MB, and the gallery's photos from this site.
+- **Weight**:
+  - The cover's sticker wall loads stickers as they scroll near (it fetched all ~400, about 10 MB).
+  - The cover's rails use 240 px copies and load only when the cover opens; so do the ad boxes.
+  - The home page's garment strip and the product gallery use the 480 px copies.
+- **Deep links**: Core, Accessories and Belts opened from a link get "Continue to the page you opened" on the cover.
+- **Type**: nothing a buyer reads or presses on the product options, the Lab or the Archive is below 12 px (`site/legible.css`).
+- **404 page**: the site header, cart and links into the shop.
+- **Archive**: the blank fourth book cover (black type on transparency) is on paper.
+- **Accessibility**: the Core 3D stage has a role; collection slots no longer repeat their name as alt text.
+
+## Fixed in the first pass
 
 - **3D viewers spinning without a graphics card.** Without a real graphics card (`site/gpu.js`), every 3D viewer now holds a still frame; Spin still starts it by hand. Viewers fixed: product, Core, Belts, Accessories and the Daily Apple pack.
   - Core Hoodie page: 145 s → 1.1 s of blocked time (Lighthouse, local).
@@ -46,25 +66,17 @@ The cart and checkout were not tested on the live site: it takes real money.
   - The accessory 3D viewer had no role.
   - The hat credits link failed contrast.
 
-## Recommendations, most valuable first
+## What is left, most valuable first
 
-1. **Do the Netlify snippet steps** (`docs/OWNER-TODO.md`, step 1). This is the biggest remaining speed win, and only you can do it.
-   - It removes the render-blocking gallery script (about 1.6 s on the home page).
-   - It halves the cover apple's download.
-   - It serves the gallery's small photos.
-   - It stops loading files from old deploys that could disappear.
-2. **Decide what a deep link shows** (decision needed). Someone opening a shared link to `/belts.html` from outside the site sees the cover first. The cover is the brand's front door and works well on the home page. Options:
-   - keep it everywhere;
-   - show it only on the home page;
-   - keep it but add a clear "Continue to Belts" button.
-
-   Core, Accessories and Belts get the cover because they're marked `data-page="home"`.
-3. **Per-product link previews.** A shared product link currently shows the generic apple preview and the title "Garment". A small Netlify edge function could put each product's name, price and photo into the page for link previews. I can build it.
-4. **Product page weight on phones.** The largest image shows at 6–7 s on a slow phone. The 3D model loads before the product photo. Showing the product photo first and loading 3D after it would roughly halve that.
-5. **Type size.** The product options panel, the Lab and the Library use 9–11 px text in places. Raising the smallest sizes to 12–13 px would help most visitors, especially on phones.
-6. **Game host.** The Mac that hosts multiplayer is offline, so every visitor plays alone.
-7. **Knowledge Tree 18+ default** (decision needed). It opens with "Frank adult analysis is on". Turning it off by default is the safer choice for a store; the setting lives where the Knowledge Tree is built, outside this repo (`data-adult-default`).
-8. **404 page.** Give it the site header and a few links (products, gallery, archive).
+1. **Game host.** The Mac that hosts multiplayer is offline, so every visitor plays alone (`docs/OWNER-TODO.md`).
+2. **Knowledge Tree 18+ default** (owner decision; set outside this repo, `data-adult-default`).
+3. **The cover on Core, Accessories and Belts.** It opens on a first visit by design (the brand's front door) and
+   now has Continue. Showing it only on the home page would make those three pages about as fast as a product
+   page. Decision for the owner.
+4. **Netlify UI tidy-up.** Optional now: making the snippet change at the source lets the snippet-hosts edge
+   function be deleted (`docs/OWNER-TODO.md` step 1).
+5. **A real-phone measurement.** Every Lighthouse figure here draws 3D on the CPU; a phone with a graphics card
+   blocks far less. The Mac step in `docs/OWNER-TODO.md` lets the game and the 3D pages be measured on real hardware.
 
 ## How it was measured
 
