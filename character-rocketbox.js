@@ -68,6 +68,8 @@
     float leg=step(y,.9)*step(.12,y)*(1.-s)*step(ax,.34);
     vec3 o=mix(c,${legs}*(.6+.9*l),leg*.85);o=mix(o,shirt,top);
     diffuseColor.rgb=mix(o,c,bare);lkSpec=mix(.45,1.,bare);}`;}
+ // Screen-door fade (interleaved gradient noise): a pixel is kept where the noise is under the opacity.
+ const NU_FADE='{float nuH=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));if(vNuL.w<.999&&nuH>=vNuL.w)discard;}';
  const LOOKS={
   agent:{
    body:`{vec3 c=diffuseColor.rgb;float s=lkSkin(c),l=dot(c,vec3(.3,.59,.11)),y=vLkP.y,ax=abs(vLkP.x);
@@ -98,13 +100,24 @@
    opacity:'diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.33))),.7)*.6;'},
   // The Orchard Court's two sides (hoops-game.js): a pinny over whatever they came in, its folds kept from the cloth under it.
   courtSerpent:{body:pinny('vec3(.018,.17,.1)','vec3(.82,.62,.2)','vec3(.012,.035,.03)')},
-  courtSeraph:{body:pinny('vec3(.8,.72,.55)','vec3(.5,.06,.035)','vec3(.2,.035,.03)')}
+  courtSeraph:{body:pinny('vec3(.8,.72,.55)','vec3(.5,.06,.035)','vec3(.2,.035,.03)')},
+  // Nu Apple at night (city-life.js near bodies): the coat, trousers and hood their far, baked selves wear
+  // (nu-apple-life.js OUTFITS; their skirts and hats are city-life.js meshes), so a person looks the same near and far. Colours and the cross-fade come per body from two
+  // one-element instanced attributes on its own geometry: nuCoat (coat rgb; a = long coat +1, hood +2) and nuLegs (rgb;
+  // a = opacity, a screen-door dither that the far crowd draws the complement of).
+  nuCoat:{vert:'attribute vec4 nuCoat;attribute vec4 nuLegs;varying vec4 vNuC;varying vec4 vNuL;',vcode:'vNuC=nuCoat;vNuL=nuLegs;',frag:'varying vec4 vNuC;varying vec4 vNuL;',
+   body:NU_FADE+`{vec3 c=diffuseColor.rgb;float s=lkSkin(c),l=dot(c,vec3(.3,.59,.11)),y=vLkP.y,ax=abs(vLkP.x),bottom=.74;
+    float bare=s*max(smoothstep(.5,.54,ax),smoothstep(1.44,1.48,y)),coat=step(bottom,y)*(1.-smoothstep(1.46,1.5,y))*(1.-bare)*step(.001,dot(vNuC.rgb,vec3(1.)));
+    float leg=step(.12,y)*step(y,bottom)*(1.-coat)*step(.001,dot(vNuL.rgb,vec3(1.)));
+    vec3 cc=vNuC.rgb*mix(.72,1.25,clamp((y-.2)/1.45,0.,1.))*(.85+.3*smoothstep(.02,.4,l)),lc=vNuL.rgb*(.58+.42*clamp(l*2.2,0.,1.));
+    diffuseColor.rgb=mix(mix(c,lc,leg),cc,coat);lkSpec=mix(1.,.35,max(coat,leg));}`,
+   head:NU_FADE,opacity:NU_FADE+'if(vNuC.a>1.5)discard;'}
  };
  function withLook(sh,look,kind){
-  const code=LOOKS[look]?.[kind];if(!code)return;
-  sh.vertexShader='varying vec3 vLkP;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvLkP=position;');
+  const L=LOOKS[look],code=L?.[kind];if(!code)return;
+  sh.vertexShader='varying vec3 vLkP;\n'+(L.vert||'')+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvLkP=position;'+(L.vcode||''));
   // The cloth's sheen goes with its colour: a black suit or robe under a lamp otherwise reads as grey denim.
-  sh.fragmentShader=LOOK_GLSL+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n'+code)
+  sh.fragmentShader=LOOK_GLSL+(L.frag||'')+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n'+code)
    .replace('#include <lights_fragment_end>','#include <lights_fragment_end>\nreflectedLight.directSpecular*=lkSpec;reflectedLight.indirectSpecular*=lkSpec;');
  }
  // Day (Lambert) set with a look: a copy of each shared material that runs the base shader edit, then the look.

@@ -23,13 +23,20 @@
  if(!root.edenNoise){const listeners=[];const noise=function(p,kind,meta){for(let i=0;i<listeners.length;i++){try{listeners[i](p,kind,meta);}catch(e){}}};noise.listeners=listeners;noise.on=f=>{listeners.push(f);return()=>{const i=listeners.indexOf(f);if(i>=0)listeners.splice(i,1);};};root.edenNoise=noise;}
 
  const rand=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0],clamp=(v,a,b)=>v<a?a:v>b?b:v;
+ // Hats as turned profiles [radius, height above the brow] for a head of radius r (the far crowd's baked hats; city-life.js
+ // turns the same ones for its near bodies, through handover.hats).
+ const HATS=r=>({fedora:[[r+.075,-.008],[r+.07,.004],[r+.01,0],[r*1.01,.005],[r*.99,.075],[r*.82,.11],[r*.5,.098],[0,.104]],
+  bowler:[[r+.045,.0],[r+.04,.012],[r+.005,.004],[r*1.04,.03],[r*.98,.08],[r*.78,.118],[r*.4,.135],[0,.137]],
+  top:[[r+.055,-.004],[r+.05,.008],[r*1.0,.004],[r*.98,.19],[r*1.02,.205],[r*.6,.21],[0,.21]],
+  cloche:[[r*1.2,-.045],[r*1.14,-.03],[r*1.08,.02],[r*1.04,.07],[r*.85,.11],[r*.45,.13],[0,.132]],
+  cap:[[r*1.06,-.006],[r*1.06,.03],[r*1.0,.07],[r*.7,.092],[0,.095]]});
  const angleTo=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
 
- function createNuAppleLife({T,scene,camera,district,layout,mobile=false,ground=()=>0,covers=()=>false,bots=()=>null,player=null,active=()=>true,renderer=null,armed=()=>false,onBystander=null,nearRadius=()=>0,carsOn=()=>true,bakeOnly=false}){
+ function createNuAppleLife({T,scene,camera,district,layout,mobile=false,ground=()=>0,covers=()=>false,bots=()=>null,player=null,active=()=>true,renderer=null,armed=()=>false,onBystander=null,carsOn=()=>true,bakeOnly=false}){
   // bakeOnly (BREAKLINE's roof crowd): stop after the baker is defined and hand it back, so a page can have these same baked
   // people (one instanced draw each, vertex animation texture) without a city. Nothing else here changes when it is off.
-  // nearRadius: when a fuller city layer (city-life.js) draws the people near you, this crowd only fills the distance: nobody
-  // closer than this is drawn or can be shot. carsOn()=false leaves the pickups out (that layer brings its own traffic).
+  // When a fuller city layer (city-life.js) draws the people near you, it takes them over one by one through handover
+  // (below) and the two cross-dissolve; carsOn()=false leaves the pickups out (that layer brings its own traffic).
   const CFG=mobile?{peds:16,people:['midnight','marina'],outfits:2,cars:2,slot:256,draw:42,shops:10}:{peds:60,people:['boulevard','harbor','riviera','garden'],outfits:2,cars:6,slot:512,draw:78,shops:22};
   const group=new T.Group();group.name='Nu Apple life';scene.add(group);group.visible=false;
   const noHit=o=>{o.userData.noHit=true;o.raycast=()=>{};o.castShadow=false;o.receiveShadow=false;o.frustumCulled=false;o.matrixAutoUpdate=false;o.updateMatrix();};
@@ -100,15 +107,18 @@
    shawl:{coat:['#5a4a3a','#4a3a4a'],len:'long',hood:true,legs:'#262022'}
   };
   const WARDROBE={boulevard:['trench','overcoat'],harbor:['suit','greatcoat'],riviera:['dress','cloak'],garden:['shawl','dress'],midnight:['jacket','cloak'],marina:['dress','trench'],coast:['suit','jacket'],sunset:['dress','shawl']};
-  const kinds=[];// per person: {id, mesh, aAnim, aLight, clips:{walk:{start,len,period}}, list:[]}
+  const kinds=[],heads={};// heads: per person, the hat's place on the head bone (city-life.js puts the same hats on near bodies)
+  // per person: {id, mesh, aAnim, aLight, clips:{walk:{start,len,period}}, list:[]}
   const vatShader=(shader,u)=>{
    Object.assign(shader.uniforms,u);
    shader.vertexShader=shader.vertexShader.replace('#include <common>',`#include <common>
-uniform sampler2D uVat;uniform float uTime;uniform int uN;uniform int uW;attribute float aVid;attribute vec4 aAnim;attribute vec3 aLight;varying vec3 vShade;
+uniform sampler2D uVat;uniform float uTime;uniform int uN;uniform int uW;attribute float aVid;attribute vec4 aAnim;attribute vec3 aLight;attribute float aHide;varying vec3 vShade;varying float vHide;
 vec3 nuVat(float f){int i=int(aAnim.x+f)*uN+int(aVid);return texelFetch(uVat,ivec2(i%uW,i/uW),0).xyz;}`)
     .replace('#include <begin_vertex>',`float nuF=mod(uTime*aAnim.z+aAnim.w,aAnim.y),nu0=floor(nuF),nuK=nuF-nu0;vec3 transformed=mix(nuVat(nu0),nuVat(mod(nu0+1.,aAnim.y)),nuK);
- {vec3 nuN=normalize(mat3(instanceMatrix)*normal);vShade=aLight*(.55+.45*max(0.,dot(nuN,vec3(.33,.82,.47))));}`);
-   shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vShade;').replace('#include <color_fragment>','#include <color_fragment>\n diffuseColor.rgb*=vShade;');
+ {vec3 nuN=normalize(mat3(instanceMatrix)*normal);vShade=aLight*(.55+.45*max(0.,dot(nuN,vec3(.33,.82,.47))));vHide=aHide;}`);
+   // aHide: how far the fuller city layer's body for this person has faded in; this one keeps the other pixels (the same
+   // noise as character-rocketbox.js NU_FADE), so the two cross-dissolve and never both cover a pixel.
+   shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vShade;varying float vHide;').replace('#include <color_fragment>','#include <color_fragment>\n diffuseColor.rgb*=vShade;\n if(vHide>.001&&fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))<vHide)discard;');
   };
   const nextFrame=()=>new Promise(r=>requestAnimationFrame(()=>r()));
   const loadImage=src=>new Promise((res,rej)=>{const i=new Image();i.decoding='async';i.onload=()=>res(i);i.onerror=rej;i.src=src;});
@@ -151,11 +161,9 @@ vec3 nuVat(float f){int i=int(aAnim.x+f)*uN+int(aVid);return texelFetch(uVat,ive
    const lathe=(list,prof,K=20)=>{const ring=prof.map(([r,y])=>{const row=[];for(let k=0;k<=K;k++){const a=k/K*6.2832,s=Math.sin(a),c=Math.cos(a);row.push(addV(s*r,brow+y,hzc+c*r,s,.3,c,[B_HEAD,0,0,0],[1,0,0,0],.53+.44*k/K,.5));}return row;});
     for(let j=0;j<ring.length-1;j++)for(let k=0;k<K;k++){const a=ring[j][k],b=ring[j+1][k],c=ring[j][k+1],d=ring[j+1][k+1];list.push(a,c,b,c,d,b);}};
    const r=hr;
-   lathe(pieces.fedora,[[r+.075,-.008],[r+.07,.004],[r+.01,0],[r*1.01,.005],[r*.99,.075],[r*.82,.11],[r*.5,.098],[0,.104]]);
-   lathe(pieces.bowler,[[r+.045,.0],[r+.04,.012],[r+.005,.004],[r*1.04,.03],[r*.98,.08],[r*.78,.118],[r*.4,.135],[0,.137]]);
-   lathe(pieces.top,[[r+.055,-.004],[r+.05,.008],[r*1.0,.004],[r*.98,.19],[r*1.02,.205],[r*.6,.21],[0,.21]]);
-   lathe(pieces.cloche,[[r*1.2,-.045],[r*1.14,-.03],[r*1.08,.02],[r*1.04,.07],[r*.85,.11],[r*.45,.13],[0,.132]]);
-   {lathe(pieces.cap,[[r*1.06,-.006],[r*1.06,.03],[r*1.0,.07],[r*.7,.092],[0,.095]]);
+   {const hb=new T.Vector3(),rb=new T.Vector3();bones[B_HEAD].getWorldPosition(hb);bones[B_ROOT].getWorldPosition(rb);heads[id]={x:-hb.x,y:brow-hb.y,z:hzc-hb.z,r:hr,hip:{x:-rb.x,y:-rb.y,z:zc-rb.z,rx:rx0,rz:rz0}};}
+   const HP=HATS(r);for(const h of ['fedora','bowler','top','cloche','cap'])lathe(pieces[h],HP[h]);
+   {
     // the peak of the cap, at the front
     const K=8,row0=[],row1=[];for(let k=0;k<=K;k++){const a=(k/K-.5)*2.2,s=Math.sin(a),c=Math.cos(a);row0.push(addV(s*r*1.04,brow-.004,hzc+c*r*1.04,0,1,0,[B_HEAD,0,0,0],[1,0,0,0],.6,.5));row1.push(addV(s*(r+.02),brow-.016,hzc+c*(r+.075),0,1,0,[B_HEAD,0,0,0],[1,0,0,0],.6,.5));}
     for(let k=0;k<K;k++)pieces.cap.push(row0[k],row1[k],row0[k+1],row0[k+1],row1[k],row1[k+1]);}
@@ -215,14 +223,16 @@ vec3 nuVat(float f){int i=int(aAnim.x+f)*uN+int(aVid);return texelFetch(uVat,ive
     const g2=new T.BufferGeometry();g2.setAttribute('position',new T.BufferAttribute(P3,3));g2.setAttribute('normal',new T.BufferAttribute(N3,3));g2.setAttribute('uv',new T.BufferAttribute(U2,2));g2.setAttribute('aVid',new T.BufferAttribute(VID,1));g2.setIndex(new T.BufferAttribute(new Uint32Array(tri),1));
     g2.boundingSphere=new T.Sphere(new T.Vector3(0,1,0),1.2);
     const mat=new T.MeshBasicMaterial({map:atlas,alphaTest:.45,side:T.DoubleSide});mat.onBeforeCompile=sh=>vatShader(sh,u);mat.customProgramCacheKey=()=>'nu-apple-crowd';
-    const aAnim=new T.InstancedBufferAttribute(new Float32Array(count*4),4),aLight=new T.InstancedBufferAttribute(new Float32Array(count*3).fill(.4),3);aAnim.setUsage(T.DynamicDrawUsage);aLight.setUsage(T.DynamicDrawUsage);
-    g2.setAttribute('aAnim',aAnim);g2.setAttribute('aLight',aLight);
+    const aAnim=new T.InstancedBufferAttribute(new Float32Array(count*4),4),aLight=new T.InstancedBufferAttribute(new Float32Array(count*3).fill(.4),3),aHide=new T.InstancedBufferAttribute(new Float32Array(count),1);aAnim.setUsage(T.DynamicDrawUsage);aLight.setUsage(T.DynamicDrawUsage);aHide.setUsage(T.DynamicDrawUsage);
+    g2.setAttribute('aAnim',aAnim);g2.setAttribute('aLight',aLight);g2.setAttribute('aHide',aHide);
     const mesh=new T.InstancedMesh(g2,mat,count);mesh.name='Nu Apple people: '+id+' in a '+name;mesh.count=0;noHit(mesh);mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);group.add(mesh);
-    out.push({id:id+':'+name,outfit:name,female,mesh,aAnim,aLight,u,clips,frames,vertices:MT,list:[]});});
+    // what a near body needs to wear the same (city-life.js, character-rocketbox.js look nuCoat)
+    const look={id,outfit:name,female,coat,hatC,legs:O.legs,long:O.len==='long',hat:O.hood?null:O.hat||null,hood:!!O.hood};
+    out.push({id:id+':'+name,outfit:name,female,look,mesh,aAnim,aLight,aHide,u,clips,frames,vertices:MT,list:[]});});
    return out;
   }
 
-  if(bakeOnly)return {bake:bakePerson,group,kinds,CFG};
+  if(bakeOnly)return {bake:bakePerson,group,kinds,heads,CFG};
 
   // ------------------------------------------------------------------ shared textures
   function radial(stops){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),r=g.createRadialGradient(64,64,0,64,64,64);stops.forEach(([o,col])=>r.addColorStop(o,col));g.fillStyle=r;g.fillRect(0,0,128,128);const t=new T.CanvasTexture(c);return t;}
@@ -430,11 +440,12 @@ vec3 nuVat(float f){int i=int(aAnim.x+f)*uN+int(aVid);return texelFetch(uVat,ive
 
   // ------------------------------------------------------------------ agents
   const peds=[];let built=false,t0=performance.now(),now=0;
-  function spawnPed(p){const sp=anySpot(1)||[layout.spawn[0],layout.spawn[1]-6];p.x=sp[0];p.z=sp[1];p.yaw=Math.random()*6.283;p.vx=p.vz=0;p.state='idle';p.wait=rand(0,4);p.path=null;p.pi=0;p.panic=0;p.anim=null;p.light=[.35,.35,.35];p.lightT=Math.random();p.y=ground(p.x,p.z);p.yAt=0;p.acc=0;p.scale=rand(.93,1.07);p.walk=rand(1.05,1.5);p.noticeAt=rand(0,3);p.wary=0;p.idleAnim='idle';p.sink=0;p.partner=null;p.deadAt=0;}
+  function spawnPed(p){const sp=anySpot(1)||[layout.spawn[0],layout.spawn[1]-6];p.x=sp[0];p.z=sp[1];p.yaw=Math.random()*6.283;p.vx=p.vz=0;p.state='idle';p.wait=rand(0,4);p.path=null;p.pi=0;p.panic=0;p.anim=null;p.light=[.35,.35,.35];p.lightT=Math.random();p.y=ground(p.x,p.z);p.yAt=0;p.acc=0;p.scale=rand(.93,1.07);p.walk=rand(1.05,1.5);p.noticeAt=rand(0,3);p.wary=0;p.idleAnim='idle';p.sink=0;p.partner=null;p.deadAt=0;p.seed=Math.random()*2**31|0;}
   async function build(){
    if(!root.GardenCharacterRocketbox||!root.GardenAnim)throw Error('people unavailable');
+   // every kind can draw the whole crowd: a resident takes the kind their look calls for (lookFor), whoever else wears it
    const per=Math.ceil(CFG.peds/(CFG.people.length*CFG.outfits));
-   for(const id of CFG.people){try{kinds.push(...await bakePerson(id,per));}catch(e){console.warn('Nu Apple: person '+id+' unavailable',e);}}
+   for(const id of CFG.people){try{kinds.push(...await bakePerson(id,CFG.peds));}catch(e){console.warn('Nu Apple: person '+id+' unavailable',e);}}
    for(let i=0;i<CFG.peds&&kinds.length;i++){const k=kinds[i%kinds.length];if(k.list.length>=per)continue;const p={kind:k,voice:k.female?'f':'m'};spawnPed(p);k.list.push(p);peds.push(p);}
    if(carsOn())try{await buildCars();for(let i=0;i<CFG.cars;i++){const c={i};if(spawnCar(c,false))cars.push(c);}}catch(e){console.warn('Nu Apple: cars unavailable',e);}
    if(renderer?.compileAsync){group.visible=true;try{await renderer.compileAsync(group,camera,scene);}catch{}}
@@ -452,8 +463,8 @@ vec3 nuVat(float f){int i=int(aAnim.x+f)*uN+int(aVid);return texelFetch(uVat,ive
    alarms.push({t:+now.toFixed(1),x:+x.toFixed(1),z:+z.toFixed(1),kind});if(alarms.length>12)alarms.shift();
    const cam=camera.position,mine=Math.hypot(x-cam.x,z-cam.z)<2;
    const r=kind==='blast'?40:kind==='aim'?6:mine?22:12;danger.push({x,z,t:now,r:kind==='blast'?34:r});if(danger.length>24)danger.shift();
-   if(!built)return;let fresh=0,nearest=1e9;const NR=+nearRadius()||0;
-   for(const p of peds){if(p.state==='dead'||p.off)continue;if(NR&&(p.x-cam.x)**2+(p.z-cam.z)**2<NR*NR)continue;/* hidden near you: the fuller city layer has the people there */const d=Math.hypot(p.x-x,p.z-z);
+   if(!built)return;let fresh=0,nearest=1e9;
+   for(const p of peds){if(p.state==='dead'||p.off)continue;if(heldOf(p))continue;/* a full body near you: the city layer has them */const d=Math.hypot(p.x-x,p.z-z);
     if(kind==='blast'&&d<4.6){killPed(p,(p.x-x)/(d||1),(p.z-z)/(d||1),meta?.player!==false&&!!meta?.player,true);continue;}
     if(d>r){if(kind==='blast'&&d<r*1.9&&p.state!=='flee'&&p.state!=='cower'&&Math.random()<.5)panicOne(p,x,z,'gawk',rand(6,11));continue;}
     const calm=p.state!=='flee'&&p.state!=='cower';
@@ -478,16 +489,31 @@ vec3 nuVat(float f){int i=int(aAnim.x+f)*uN+int(aVid);return texelFetch(uVat,ive
    if(byPlayer){heat=heat*Math.exp(-(now-heatAt)/120)+1;heatAt=now;bystanders++;const fine=Math.min(600,150*Math.ceil(heat));root.EdenWallet?.add?.(-fine,'bystander');try{onBystander?.({fine,count:bystanders,heat:+heat.toFixed(2)});}catch{}}
   }
   // The city's residents (nu-apple-residents.js): with a game server every far person here is one of its named people,
-  // drawn where the server has them; the nearest of them belong to city-life.js (nearRadius). Without one: random walkers.
+  // drawn where the server has them; the nearest of them are city-life.js's full bodies (handover). Without one: random walkers.
   let resAt=0,resOn=false;
   function assignResidents(cam){const R=root.nuAppleResidents;const on=!!(R&&R.ready&&R.ready());
    if(!on){if(resOn){resOn=false;for(const p of peds){if(p.res!=null){p.res=null;p.off=false;respawnFar(p);}}}return;}resOn=true;
-   const NR=+nearRadius()||0,pre=R.city()?.preacher,list=R.all().filter(s=>!(s.id===pre&&s.act==='preach')).map(s=>[s,Math.hypot(s.x-cam.x,s.z-cam.z)]).filter(([,d])=>d>NR-4&&d<CFG.draw+8).sort((a,b)=>a[1]-b[1]).slice(0,peds.length);
+   const pre=R.city()?.preacher,list=R.all().filter(s=>!(s.id===pre&&s.act==='preach')).map(s=>[s,Math.hypot(s.x-cam.x,s.z-cam.z)]).filter(([,d])=>d<CFG.draw+8).sort((a,b)=>a[1]-b[1]).slice(0,peds.length);
    const want=new Map(list.map(([s])=>[s.id,s])),taken=new Set();
    for(const p of peds){if(p.res!=null&&want.has(p.res)&&p.state!=='dead'){taken.add(p.res);continue;}if(p.state==='dead')continue;p.res=null;p.off=true;}
    for(const [id,s] of want){if(taken.has(id))continue;const who=R.person(id);const female=who?.sex==='f';
-    const p=peds.find(q=>q.res==null&&q.state!=='dead'&&q.kind.female===female)||peds.find(q=>q.res==null&&q.state!=='dead');if(!p)break;
+    const p=peds.find(q=>q.res==null&&q.state!=='dead');if(!p)break;
+    // the same look as their near body (city-life.js asks lookFor with the same seed)
+    const k=kindFor(who?.look??id,female);p.kind=k;p.voice=k.female?'f':'m';p.scale=scaleFor(who?.look??id);
     p.res=id;p.off=false;p.x=s.x;p.z=s.z;p.yaw=s.yaw;p.state='idle';p.path=null;p.panic=0;p.y=ground(p.x,p.z);p.yAt=now+.5;}}
+  // One look per seed, the same on every screen and on both layers: a kind of the person's sex, and a height.
+  const mix32=n=>{n=Math.imul((n|0)^0x9e3779b9,0x85ebca6b);n^=n>>>13;n=Math.imul(n,0xc2b2ae35);return (n^n>>>16)>>>0;};
+  function kindFor(seed,female){const L=kinds.filter(k=>k.female===!!female),A=L.length?L:kinds;return A[mix32(+seed||0)%A.length];}
+  const scaleFor=seed=>.93+mix32((+seed||0)+7919)%1000/1000*.14;
+  // Hand-over with the fuller city layer (city-life.js), which draws the people near you as full bodies. Whoever it takes is
+  // held here (key: the ped, or 'r'+resident id) by a live record {x,z,yaw,v,run,a} it writes every frame: a held person is
+  // not stepped, scared or hit here, stands where the body is, and is drawn dissolved by a (that body's opacity), so the two
+  // cross-dissolve and are never both whole. Released, they walk on from where the body left them.
+  const held=new Map();
+  const heldOf=p=>p.res!=null?held.get('r'+p.res):held.get(p);
+  function follow(p,h){p.x=h.x;p.z=h.z;p.yaw=h.yaw;p.vx=p.vz=0;p.path=null;p.partner=null;p.state=h.v>.35?'walk':'idle';
+   if(now>p.yAt){p.yAt=now+.5;p.y=ground(p.x,p.z);}
+   if(h.run&&h.v>1.2)setAnim(p,'run',h.v/4.4);else if(h.v>.35)setAnim(p,'walk',clamp(h.v/1.32,.6,1.5));else setAnim(p,'idle',1);}
   function puppet(p,dt){const s=root.nuAppleResidents?.at?.(p.res);if(!s){p.off=true;return true;}
    if(p.state==='flee'||p.state==='cower'||p.state==='gawk'||p.state==='dead')return false;// frightened here: the old steps run, then they rejoin
    const dx=s.x-p.x,dz=s.z-p.z,d=Math.hypot(dx,dz);if(d>6){p.x=s.x;p.z=s.z;}else{const k=1-Math.exp(-dt*6);p.x+=dx*k;p.z+=dz*k;}
@@ -499,7 +525,7 @@ vec3 nuVat(float f){int i=int(aAnim.x+f)*uN+int(aVid);return texelFetch(uVat,ive
   // The player's shots (combat.js through the page's shotHook): a ray against each person's upright capsule.
   function shotHook(o,d,maxDist,meta={}){
    if(!built||!group.visible)return null;let best=null,bt=maxDist;const a=d.x*d.x+d.z*d.z;if(a<1e-8)return null;
-   const NR=+nearRadius()||0,cp=camera.position;for(const p of peds){if(p.state==='dead')continue;if(NR&&(p.x-cp.x)**2+(p.z-cp.z)**2<NR*NR)continue;const ox=o.x-p.x,oz=o.z-p.z;if(Math.abs(ox)>bt+1&&Math.abs(oz)>bt+1)continue;
+   for(const p of peds){if(p.state==='dead'||p.off||heldOf(p))continue;const ox=o.x-p.x,oz=o.z-p.z;if(Math.abs(ox)>bt+1&&Math.abs(oz)>bt+1)continue;
     const b=ox*d.x+oz*d.z,c=ox*ox+oz*oz-.08,disc=b*b-a*c;if(disc<0)continue;const t=(-b-Math.sqrt(disc))/a;if(t<0||t>bt)continue;
     const y=o.y+d.y*t;if(y<p.y-.05||y>p.y+1.8*p.scale)continue;bt=t;best={p,t,y};}
    if(!best)return null;const {p,t,y}=best,head=y>p.y+1.5*p.scale,dl=Math.sqrt(a);
@@ -577,7 +603,7 @@ vec3 nuVat(float f){int i=int(aAnim.x+f)*uN+int(aVid);return texelFetch(uVat,ive
    // One path search per frame: walkers to a spot 12-48 m away along the streets; cars to one 25-90 m away.
    const p=searches.shift();if(!p)return;p.queued=false;
    if(p.car){const g=randomSpot(p.x,p.z,25,90,2,30);const path=g&&astar(p.x,p.z,g[0],g[1],1.5,true,9000);if(path&&path.length>3){p.path=smooth(path,1.5);p.pi=1;}else p.wait=rand(1,3);return;}
-   if(p.state!=='idle')return;
+   if(p.state!=='idle'||heldOf(p))return;
    let g=null;const roll=Math.random();
    // a third go to stand with someone already standing; a few come back to look where trouble was a minute ago
    if(roll<.3){const others=peds.filter(o=>o!==p&&o.state==='idle'&&!o.partner&&Math.hypot(o.x-p.x,o.z-p.z)<40);if(others.length){const o=pick(others);g=randomSpot(o.x,o.z,1,1.6,.9,6);}}
@@ -609,15 +635,16 @@ vec3 nuVat(float f){int i=int(aAnim.x+f)*uN+int(aVid);return texelFetch(uVat,ive
   }
   const glowCol=new T.Color();
   function draw(cam){
-   camera.getWorldDirection(dirV);const ut=(performance.now()/1000)%1000,R=CFG.draw,fwdX=dirV.x,fwdZ=dirV.z,NR=+nearRadius()||0,NR2=NR*NR;
-   for(const k of kinds){k.u.uTime.value=ut;let n=0;const A=k.aAnim.array,L=k.aLight.array;
-    for(const p of k.list){if(p.off)continue;const dx=p.x-cam.x,dz=p.z-cam.z,d2=dx*dx+dz*dz;if(d2>R*R||d2<NR2)continue;if(d2>36&&dx*fwdX+dz*fwdZ<-.35*Math.sqrt(d2))continue;
-     lightAt(p,p.x,p.y+1.1,p.z,LIGHT_K);
-     qq.setFromAxisAngle(up,p.yaw);vs.set(p.scale,p.scale,p.scale);m4.compose(vp.set(p.x,p.y-(p.sink||0),p.z),qq,vs);k.mesh.setMatrixAt(n,m4);
-     A[n*4]=p.start;A[n*4+1]=p.len;A[n*4+2]=p.rate;A[n*4+3]=p.phase;L[n*3]=p.light[0];L[n*3+1]=p.light[1];L[n*3+2]=p.light[2];
-     if(blobN<blobMesh.instanceMatrix.count){vs.set(.62*p.scale,1,.45*p.scale);m4.compose(vp.set(p.x,p.y+.02,p.z),qq,vs);blobMesh.setMatrixAt(blobN++,m4);}
-     n++;}
-    k.mesh.count=n;k.mesh.instanceMatrix.needsUpdate=true;k.aAnim.needsUpdate=true;k.aLight.needsUpdate=true;}
+   camera.getWorldDirection(dirV);const ut=(performance.now()/1000)%1000,R=CFG.draw,fwdX=dirV.x,fwdZ=dirV.z;
+   for(const k of kinds){k.u.uTime.value=ut;k.n=0;}
+   for(const p of peds){if(p.off)continue;const h=heldOf(p),hide=h?clamp(h.a,0,1):0;if(hide>.999)continue;// whole in the city layer
+    const dx=p.x-cam.x,dz=p.z-cam.z,d2=dx*dx+dz*dz;if(d2>R*R)continue;if(d2>36&&dx*fwdX+dz*fwdZ<-.35*Math.sqrt(d2))continue;
+    const k=p.kind,n=k.n++,A=k.aAnim.array,L=k.aLight.array;
+    lightAt(p,p.x,p.y+1.1,p.z,LIGHT_K);
+    qq.setFromAxisAngle(up,p.yaw);vs.set(p.scale,p.scale,p.scale);m4.compose(vp.set(p.x,p.y-(p.sink||0),p.z),qq,vs);k.mesh.setMatrixAt(n,m4);
+    A[n*4]=p.start;A[n*4+1]=p.len;A[n*4+2]=p.rate;A[n*4+3]=p.phase;L[n*3]=p.light[0];L[n*3+1]=p.light[1];L[n*3+2]=p.light[2];k.aHide.array[n]=hide;
+    if(hide<.5&&blobN<blobMesh.instanceMatrix.count){vs.set(.62*p.scale,1,.45*p.scale);m4.compose(vp.set(p.x,p.y+.02,p.z),qq,vs);blobMesh.setMatrixAt(blobN++,m4);}}
+   for(const k of kinds){k.mesh.count=k.n;k.mesh.instanceMatrix.needsUpdate=true;k.aAnim.needsUpdate=true;k.aLight.needsUpdate=true;k.aHide.needsUpdate=true;}
    // static light pools
    let g=0;for(const s of staticGlows){if(s[6])continue;const dx=s[0]-cam.x,dz=s[1]-cam.z;if(dx*dx+dz*dz>90*90)continue;qq.setFromAxisAngle(up,s[4]);vs.set(s[2],1,s[3]);s[7]??=ground(s[0],s[1])+.04;m4.compose(vp.set(s[0],s[7],s[1]),qq,vs);glowMesh.setMatrixAt(g,m4);glowMesh.setColorAt(g,glowCol.copy(s[5]).multiplyScalar(.45));g++;}
    if(carMesh){let n=0;const L=carMesh.carLight.array;
@@ -653,7 +680,7 @@ vec3 nuVat(float f){int i=int(aAnim.x+f)*uN+int(aVid);return texelFetch(uVat,ive
    try{armedNow=+armed()||0;}catch{armedNow=0;}camera.getWorldDirection(dirV);{const l=Math.hypot(dirV.x,dirV.z)||1;fwdX=dirV.x/l;fwdZ=dirV.z/l;}
    thinkOne();
    if(time>resAt){resAt=time+.5;assignResidents(cam);}
-   for(const p of peds){if(resOn&&(p.off||(p.res!=null&&puppet(p,dt))))continue;const d=Math.abs(p.x-cam.x)+Math.abs(p.z-cam.z);if(d>CFG.draw*1.3&&p.state!=='flee'&&p.state!=='dead'){p.acc+=dt;if(p.acc<.25)continue;stepPed(p,p.acc,cam);p.acc=0;}else stepPed(p,dt,cam);}
+   for(const p of peds){{const h=heldOf(p);if(h){follow(p,h);continue;}}if(resOn&&(p.off||(p.res!=null&&puppet(p,dt))))continue;const d=Math.abs(p.x-cam.x)+Math.abs(p.z-cam.z);if(d>CFG.draw*1.3&&p.state!=='flee'&&p.state!=='dead'){p.acc+=dt;if(p.acc<.25)continue;stepPed(p,p.acc,cam);p.acc=0;}else stepPed(p,dt,cam);}
    for(const c of cars)stepCar(c,dt,cam);
    blobN=0;draw(cam);
    // street sound: the crowd's murmur with how many are near
@@ -661,11 +688,18 @@ vec3 nuVat(float f){int i=int(aAnim.x+f)*uN+int(aVid);return texelFetch(uVat,ive
     crowdGain=clamp(near/9,0,1)*.16*(panicked?.6:1);sound()?.layer?.('amb-crowd',crowdGain);}
    frameMs=frameMs*.9+(performance.now()-t1)*.1;
   }
-  const api={group,update,alarm,shotHook,active:()=>group.visible,
+  const lookOut=(k,scale)=>({...k.look,scale});
+  const handover={ready:()=>built&&group.visible&&kinds.length>0,heads,hats:HATS,
+   near(x,z,r,max){const out=[];for(const p of peds){if(p.off||p.res!=null||p.state==='dead'||held.has(p))continue;const d=Math.hypot(p.x-x,p.z-z);if(d<r)out.push([p,d]);}return out.sort((a,b)=>a[1]-b[1]).slice(0,max).map(a=>a[0]);},
+   lookOf:p=>lookOut(p.kind,p.scale),lookFor:(seed,female)=>kinds.length?lookOut(kindFor(seed,female),scaleFor(seed)):null,
+   hold(key,h){held.set(typeof key==='object'?key:'r'+key,h);},
+   release(key,{dead=false}={}){const k=typeof key==='object'?key:'r'+key;if(!held.delete(k)||typeof key!=='object')return;const p=key;
+    if(dead){respawnFar(p);return;}p.state='idle';p.wait=rand(.3,1.5);p.panic=0;p.idleAnim='idle';p.lightT=0;}};
+  const api={group,update,alarm,shotHook,handover,active:()=>group.visible,
    grid:()=>({ready:gridReady,nx:NX,nz:NZ,x0:X0,z0:Z0,clearAt,path:(ax,az,bx,bz,car=false)=>{const c=astar(ax,az,bx,bz,car?1.5:.7,car,car?9000:6000);return c&&smooth(c,car?1.5:.7);},hist:()=>{const h={};for(let i=0;i<N;i++){const k=Math.min(6,Math.floor(clear[i]));h[k]=(h[k]||0)+1;}return h;}}),
-   inspect:()=>({built,visible:group.visible,shopFronts:shops.map(sp=>sp.none?null:{x:+sp.x.toFixed(1),z:+sp.z.toFixed(1),name:SHOPS[sp.k??(shops.indexOf(sp)%16)]?.[0],open:sp.open??true}).filter(Boolean),fromCity:!!citySig,grid:gridReady,people:kinds.map(k=>({id:k.id,count:k.list.length,drawn:k.mesh.count,frames:k.frames,vertices:k.vertices})),peds:peds.length,fleeing:peds.filter(p=>p.state==='flee').length,walking:peds.filter(p=>p.state==='walk').length,states:peds.reduce((m,p)=>(m[p.state]=(m[p.state]||0)+1,m),{}),bystanders,heat:+heat.toFixed(2),danger:danger.filter(d=>now-d.t<30).length,
+   inspect:()=>({built,visible:group.visible,shopFronts:shops.map(sp=>sp.none?null:{x:+sp.x.toFixed(1),z:+sp.z.toFixed(1),name:SHOPS[sp.k??(shops.indexOf(sp)%16)]?.[0],open:sp.open??true}).filter(Boolean),fromCity:!!citySig,grid:gridReady,people:kinds.map(k=>({id:k.id,count:peds.filter(p=>p.kind===k&&!p.off).length,drawn:k.mesh.count,frames:k.frames,vertices:k.vertices})),held:held.size,peds:peds.length,fleeing:peds.filter(p=>p.state==='flee').length,walking:peds.filter(p=>p.state==='walk').length,states:peds.reduce((m,p)=>(m[p.state]=(m[p.state]||0)+1,m),{}),bystanders,heat:+heat.toFixed(2),danger:danger.filter(d=>now-d.t<30).length,
     cars:cars.map(c=>({x:+c.x.toFixed(1),z:+c.z.toFixed(1),speed:+c.speed.toFixed(1),path:!!c.path,panic:now<c.panic})),shops:shops.length,gate:{...gate},ms:+frameMs.toFixed(3),alarms:alarms.slice(-5),light:peds.slice(0,3).map(p=>p.light.map(v=>+v.toFixed(3)))}),
-   peds:()=>peds.map(p=>({x:+p.x.toFixed(1),z:+p.z.toFixed(1),y:+p.y.toFixed(2),state:p.state,outfit:p.kind.outfit,anim:p.anim})),
+   peds:()=>peds.map(p=>({x:+p.x.toFixed(1),z:+p.z.toFixed(1),y:+p.y.toFixed(2),state:p.state,kind:p.kind.id,anim:p.anim,res:p.res,off:!!p.off,held:heldOf(p)?+heldOf(p).a.toFixed(2):null})),
    kill:i=>{const p=peds[i];if(p)killPed(p,0,1,false);},debugPed:i=>peds[i]};
   return api;
  }
