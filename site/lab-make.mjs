@@ -4,7 +4,7 @@
 // start from a block, reshape or draw pattern pieces, place artwork on a piece, see the cloth fall on a body
 // (your Eden character's proportions, a random body, or the garment alone), then send it to the studio for a quote.
 import { openCreator } from './lab-character.mjs?v=11';
-import { loadFabric, createFittingRoom, newRandomModel, fitTemplateLength, bodyVariant, widen, EASE } from './lab-fitting.mjs?v=46';
+import { loadFabric, createFittingRoom, newRandomModel, fitTemplateLength, bodyVariant, widen, EASE } from './lab-fitting.mjs?v=47';
 import { pieceMarks, seamReport, productionCheck, allowanceOf, patternSvg, patternDxf, patternPdf, pleatSeam, pleats as pleatsOn, fabricNeeded } from './lab-pattern-marks.mjs?v=2';
 const $ = id => document.getElementById(id);
 import { ARTWORK_POOL, artworkThumb, PICKER_TAGS } from '/labkit/artwork-pool.mjs';
@@ -163,7 +163,11 @@ function drawPattern() {
       if (si >= 0) { const e = s('path', { d, class: 'mk-seam' }); e.style.setProperty('--seam', seamColor(si)); g.append(e); }
       if (pendingSew && pendingSew.pieceId === p.id && pendingSew.edgeIndex === i) g.append(s('path', { d, class: 'mk-edge-pending' }));
       if (EDGE_TOOLS.has(tool)) g.append(s('path', { d, class: 'mk-edge-hit', 'data-edge': i, 'data-piece': p.id }));
-      const mid = pts[Math.floor(pts.length / 2)] || pts[0], a = pts[0], b = pts[pts.length - 1];
+      // The edge's midpoint along its length: a straight edge is sampled at its two ends only, so a middle sample
+      // would be a corner (where the point handles cover a label).
+      let mid = pts[0]; { let L = 0; for (let k = 1; k < pts.length; k++) L += Math.hypot(pts[k].x - pts[k - 1].x, pts[k].y - pts[k - 1].y); let run = L / 2;
+        for (let k = 1; k < pts.length; k++) { const q = pts[k - 1], r = pts[k], l = Math.hypot(r.x - q.x, r.y - q.y); if (run <= l && l > 0) { mid = { x: q.x + (r.x - q.x) * run / l, y: q.y + (r.y - q.y) * run / l }; break; } run -= l; } }
+      const a = pts[0], b = pts[pts.length - 1];
       const tx = b.x - a.x, ty = b.y - a.y, tl = Math.hypot(tx, ty) || 1, off = 14 * unit;
       if (p.id === selected) {
         let len = 0; try { len = F.patternEdgeLength(p, i); } catch {}
