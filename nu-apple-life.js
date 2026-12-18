@@ -25,7 +25,9 @@
  const rand=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0],clamp=(v,a,b)=>v<a?a:v>b?b:v;
  const angleTo=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
 
- function createNuAppleLife({T,scene,camera,district,layout,mobile=false,ground=()=>0,covers=()=>false,bots=()=>null,player=null,active=()=>true,renderer=null,armed=()=>false,onBystander=null,nearRadius=()=>0,carsOn=()=>true}){
+ function createNuAppleLife({T,scene,camera,district,layout,mobile=false,ground=()=>0,covers=()=>false,bots=()=>null,player=null,active=()=>true,renderer=null,armed=()=>false,onBystander=null,nearRadius=()=>0,carsOn=()=>true,bakeOnly=false}){
+  // bakeOnly (BREAKLINE's roof crowd): stop after the baker is defined and hand it back, so a page can have these same baked
+  // people (one instanced draw each, vertex animation texture) without a city. Nothing else here changes when it is off.
   // nearRadius: when a fuller city layer (city-life.js) draws the people near you, this crowd only fills the distance: nobody
   // closer than this is drawn or can be shot. carsOn()=false leaves the pickups out (that layer brings its own traffic).
   const CFG=mobile?{peds:16,people:['midnight','marina'],outfits:2,cars:2,slot:256,draw:42,shops:10}:{peds:60,people:['boulevard','harbor','riviera','garden'],outfits:2,cars:6,slot:512,draw:78,shops:22};
@@ -110,7 +112,7 @@ vec3 nuVat(float f){int i=int(aAnim.x+f)*uN+int(aVid);return texelFetch(uVat,ive
   };
   const nextFrame=()=>new Promise(r=>requestAnimationFrame(()=>r()));
   const loadImage=src=>new Promise((res,rej)=>{const i=new Image();i.decoding='async';i.onload=()=>res(i);i.onerror=rej;i.src=src;});
-  async function bakePerson(id,count){
+  async function bakePerson(id,count,opt={}){
    const RB=root.GardenCharacterRocketbox,A=root.GardenAnim;await RB.load(id);await A.load();
    const holder=new T.Group(),rig=RB.build(T,id,{character:id,height:175,weight:72},holder),body=holder.children.find(c=>c.isSkinnedMesh);holder.updateMatrixWorld(true);
    const geo=body.geometry,pos=geo.attributes.position.array,nor=geo.attributes.normal.array,uv=geo.attributes.uv.array,si=geo.attributes.skinIndex.array,sw=geo.attributes.skinWeight.array,idx=geo.index.array,V=pos.length/3;
@@ -161,7 +163,7 @@ vec3 nuVat(float f){int i=int(aAnim.x+f)*uN+int(aVid);return texelFetch(uVat,ive
    // ---- the bake: rest pose, one clip pose, skin every vertex (body and costume) on the CPU, half floats
    const allP=new Float32Array(VB*3),allS=new Uint16Array(VB*4),allW=new Float32Array(VB*4);allP.set(pos);allP.set(XP,V*3);allS.set(si);allS.set(XS,V*4);allW.set(sw);allW.set(XW,V*4);
    const rest=bones.map(b=>[b.position.clone(),b.quaternion.clone(),b.scale.clone()]),inv=body.skeleton.boneInverses,model={skeleton:body.skeleton,userData:{}};
-   const female=FEMININE.has(id),clips={};let frames=0;for(const [name,len,m,f] of CLIPS){const c=(female?f:m).find(n=>A.has(n));clips[name]={start:frames,len,id:c,period:c?(A.clip(c).n-1)/A.clip(c).fps:1};frames+=len;}
+   const female=FEMININE.has(id),clips={};let frames=0;for(const [name,len,m,f] of (opt.clips?CLIPS.filter(c=>opt.clips.includes(c[0])):CLIPS)){const c=(female?f:m).find(n=>A.has(n));clips[name]={start:frames,len,id:c,period:c?(A.clip(c).n-1)/A.clip(c).fps:1};frames+=len;}
    const W=2048,H=Math.ceil(frames*VB/W),vat=new Uint16Array(W*H*4),mats=new Float32Array(bones.length*16),tmp=new T.Matrix4(),half=T.DataUtils.toHalfFloat,ONE=half(1);
    let last=performance.now();
    for(const name of Object.keys(clips)){const c=clips[name];
@@ -190,10 +192,10 @@ vec3 nuVat(float f){int i=int(aAnim.x+f)*uN+int(aVid);return texelFetch(uVat,ive
    // trousers: the legs' triangles in the body texture (shoes and feet are other bones)
    const legTris=[];for(let k=0;k<idx.length;k+=3){if(triSlot[k/3]!==BODY)continue;let ok=true;for(let q=0;q<3;q++){const v=idx[k+q];if(wIn(v,LEGS)<.6||pos[v*3+1]<.16){ok=false;break;}}if(ok)legTris.push(idx[k],idx[k+1],idx[k+2]);}
    // ---- the person's textures, loaded once
-   const S=CFG.slot,base=RB.thumb(id).replace(/thumb\.webp.*$/,''),ver=(RB.thumb(id).match(/\?v=[^&]*/)||['?v=2'])[0];
+   const S=opt.slot||CFG.slot,base=RB.thumb(id).replace(/thumb\.webp.*$/,''),ver=(RB.thumb(id).match(/\?v=[^&]*/)||['?v=2'])[0];
    const imgs=await Promise.all(kindsOf.map(k=>loadImage(base+k+'.webp'+ver).catch(()=>{console.warn('Nu Apple: '+id+' '+k+' texture unavailable');return null;})));
    geo.dispose();body.skeleton.dispose();
-   const outfits=(WARDROBE[id]||['overcoat','cloak']).slice(0,CFG.outfits),out=[];
+   const outfits=(WARDROBE[id]||['overcoat','cloak']).slice(0,opt.outfits||CFG.outfits),out=[];
    const seed=[...id].reduce((a,c)=>a*31+c.charCodeAt(0)|0,7);
    outfits.forEach((name,oi)=>{const O=OUTFITS[name],coat=O.coat[Math.abs(seed+oi*5)%O.coat.length],hatC=O.hatC?O.hatC[Math.abs(seed+oi*3)%O.hatC.length]:coat;
     const cv=document.createElement('canvas');cv.width=S*SL;cv.height=S;const cx=cv.getContext('2d');
@@ -219,6 +221,8 @@ vec3 nuVat(float f){int i=int(aAnim.x+f)*uN+int(aVid);return texelFetch(uVat,ive
     out.push({id:id+':'+name,outfit:name,female,mesh,aAnim,aLight,u,clips,frames,vertices:MT,list:[]});});
    return out;
   }
+
+  if(bakeOnly)return {bake:bakePerson,group,kinds,CFG};
 
   // ------------------------------------------------------------------ shared textures
   function radial(stops){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),r=g.createRadialGradient(64,64,0,64,64,64);stops.forEach(([o,col])=>r.addColorStop(o,col));g.fillStyle=r;g.fillRect(0,0,128,128);const t=new T.CanvasTexture(c);return t;}

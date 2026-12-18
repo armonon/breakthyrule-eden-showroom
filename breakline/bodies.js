@@ -6,10 +6,16 @@
 // never does) the old box figure from fighters.js stands in.
 import { TEAM, floorAt } from './arena.js?v=65ed5e18eebe';
 import { createFigure as boxFigure } from './fighters.js?v=65ed5e18eebe';
+import { createLooks } from './looks.js?v=65ed5e18eebe';
 
 // Four people a team. Their heads and hair are not drawn: the helmet replaces them.
 const PEOPLE = [['boulevard', 'harbor', 'riviera', 'marina'], ['midnight', 'coast', 'garden', 'sunset']];
-const HEIGHT = 180;                       // cm: puts the helmet's centre on the head the game hits (1.68 m)
+const HEIGHT = 180;                       // cm (the stock people)
+// A real look is about twenty draws; eight on screen would double the match's draw calls. The parts that never show at game
+// distances are left out, the face's small parts are drawn only close up, and only the skin casts a shadow (with the armour).
+const DROP = /^(Skin details|Teeth|Tongue|Eyelashes|Silver|Gold|Rose gold|Pearl.*|Earring.*|.*band|.*cord|.*sole|.*fleece|.*seams|.*stitch.*)$/i, FACE = /^(Eyes|Eyebrows|Mouth|Hair.* shell \d+)$/i, NEAR = 9;
+const TALL = 1.8;                         // m: every real look is scaled to this, so builds never move the hit shapes
+const HAIRY = /hair|lash|brow|eye|teeth|tongue|beard|mustache/i;   // parts left out when the armour is fitted to the body                       // cm: puts the helmet's centre on the head the game hits (1.68 m)
 const MAX_RAGDOLLS = 4, SLEEP_AFTER = 2.5;
 // How hard a killing blow throws a body (m/s), by what did it.
 const BLOW = { warden: 1.6, stinger: 1.4, lancer: 1.8, breach: 5.2, halflight: 3.6, frag: 6, melee: 4.2, back: 3.4, pound: 6, charge: 5.5 };
@@ -18,6 +24,8 @@ const PHONE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)'
 
 export function install(ctx) {
   const T = ctx.THREE, C = window.GardenCharacter, R = window.GardenCharacterRocketbox, A = window.GardenAnim, M = window.GardenCharacterMotion;
+  const looks = createLooks(ctx); ctx.looks = looks; ctx.ownLookRecord = looks.record;
+  let araMode = false;                     // the fighters are real Eden looks (otherwise the stock people)
   const bodies = new Map(), live = [];     // live: ragdolls still in the physics world, oldest first
   const stats = { frames: 0, poseMs: 0, poseMax: 0, posed: 0, frameMs: 0 };
   let ready = false, failed = false, jolt = null, ragdollModule = null, statics = [], staticKey = null, frameNo = 0, lastTime = null;
@@ -41,8 +49,10 @@ export function install(ctx) {
 
   // ---------------------------------------------------------------- warmth of the suit under the armour
   // Hands and neck run hottest, then the joints; marked once on the person's own mesh, from its bind pose.
-  function markHeat(person) {
-    const geo = person.root.children.find(o => o.isSkinnedMesh).geometry; if (geo.attributes.aHeat) return;
+  const bodyMeshes = person => person.root.children.filter(o => o.isSkinnedMesh && o.name !== 'Armour');
+  function markHeat(person) { const list = bodyMeshes(person); for (const m of araMode ? list : list.slice(0, 1)) markGeo(person, m.geometry); }
+  function markGeo(person, geo) {
+    if (geo.attributes.aHeat) return;
     const bones = person.skeleton.bones, pos = geo.attributes.position, si = geo.attributes.skinIndex, sw = geo.attributes.skinWeight, heat = new Float32Array(pos.count), v = new T.Vector3();
     const joints = ['upperarm01', 'lowerarm01', 'upperleg01', 'lowerleg01'].flatMap(n => ['.L', '.R'].map(s => {
       const e = person.skeleton.boneInverses[bones.findIndex(b => b.name === n + s)]?.elements; return e && new T.Vector3(-e[12], -e[13], -e[14]); })).filter(Boolean);
@@ -59,11 +69,28 @@ export function install(ctx) {
   // ---------------------------------------------------------------- armour
   // Built in the character's bind space, fitted to that person's own mesh, and skinned one bone per piece, so a whole
   // suit is two draws (plates and lit strips).
+  // The vertices the armour is fitted to: the stock person's one body, or a real look's (its parts share one vertex buffer,
+  // so each buffer is read once), in 1.8 m units: `U` is how many model units a real look has to the stock person's metre.
+  function fitSource(person, U) {
+    const list = bodyMeshes(person);
+    if (!araMode) { const g = list[0].geometry; return { pos: g.attributes.position, si: g.attributes.skinIndex, sw: g.attributes.skinWeight, headTop: null }; }
+    const geos = [...new Set(list.map(m => m.geometry))], n = geos.reduce((t, g) => t + g.attributes.position.count, 0), P = new Float32Array(n * 3), I = new Float32Array(n * 4), W = new Float32Array(n * 4);
+    const headBone = person.skeleton.bones.findIndex(b => b.name === 'head'); let o = 0, headTop = -9;
+    for (const g of geos) {
+      const a = g.attributes;
+      for (let i = 0; i < a.position.count; i++, o++) {
+        let best = 0, bw = -1;
+        for (let k = 0; k < 4; k++) { const w = a.skinWeight.getComponent(i, k); if (w > bw) { bw = w; best = a.skinIndex.getComponent(i, k); } I[o * 4 + k] = a.skinIndex.getComponent(i, k); W[o * 4 + k] = w; }
+        for (let k = 0; k < 3; k++) P[o * 3 + k] = a.position.getComponent(i, k) / U;
+        if (best === headBone && P[o * 3 + 1] > headTop) headTop = P[o * 3 + 1];
+      }
+    }
+    return { pos: new T.BufferAttribute(P, 3), si: new T.BufferAttribute(I, 4), sw: new T.BufferAttribute(W, 4), headTop };
+  }
   function buildArmour(person, team) {
-    const skin = person.root.children.find(o => o.isSkinnedMesh), bones = person.skeleton.bones, geo = skin.geometry;
-    const pos = geo.attributes.position, si = geo.attributes.skinIndex, sw = geo.attributes.skinWeight;
+    const U = araMode ? (person.height || 1.75) / TALL : 1, bones = person.skeleton.bones, { pos, si, sw, headTop } = fitSource(person, U);
     const index = new Map(bones.map((b, i) => [b.name, i]));
-    const J = name => { const e = person.skeleton.boneInverses[index.get(name)].elements; return new T.Vector3(-e[12], -e[13], -e[14]); };
+    const J = name => { const e = person.skeleton.boneInverses[index.get(name)].elements; return new T.Vector3(-e[12], -e[13], -e[14]).multiplyScalar(1 / U); };
     const plates = [], lights = [], col = new T.Color(), v = new T.Vector3();
     const TEAMC = new T.Color(TEAM[team].color).multiplyScalar(.82), DARK = new T.Color(0x1c1f25), PALE = new T.Color(0xb9b5ab);
     // aHeat: how warm each piece reads through a thermal scope (thermal.js): plates cooler than the suit under them.
@@ -147,12 +174,17 @@ export function install(ctx) {
       box(plates, 'foot.' + s, .1, .03, .1, ft.x, ft.y + .02, ft.z + .08, TEAMC, .2);
     }
     // Helmet: one shell over the whole head, a jaw guard, one narrow lit visor, and the team's own crest.
-    const c = new T.Vector3(head.x, head.y + .083, head.z + .022), RX = .122, RY = .14, RZ = .142;
-    const shell = new T.SphereGeometry(1, 22, 16); shell.scale(RX, RY, RZ); shell.translate(c.x, c.y, c.z); put(plates, 'head', shell, PALE);
-    const cap = new T.SphereGeometry(1.045, 22, 8, 0, Math.PI * 2, 0, Math.PI * .34); cap.scale(RX, RY, RZ); cap.translate(c.x, c.y, c.z); put(plates, 'head', cap, TEAMC);
-    const jaw = new T.CylinderGeometry(1.06, .82, .075, 18, 1, true, -1.75, 3.5); jaw.scale(RX, 1, RZ); jaw.translate(c.x, c.y - .075, c.z + .004); put(plates, 'head', jaw, DARK, .82);
-    const frame = new T.CylinderGeometry(1.028, 1.028, .062, 22, 1, true, -1.25, 2.5); frame.scale(RX, 1, RZ); frame.translate(c.x, c.y + .004, c.z); put(plates, 'head', frame, DARK);
-    const visor = new T.CylinderGeometry(1.05, 1.05, .026, 22, 1, true, -1.05, 2.1); visor.scale(RX, 1, RZ); visor.translate(c.x, c.y + .006, c.z); put(lights, 'head', visor, null, 1);
+    const c = new T.Vector3(head.x, head.y + .083, head.z + .022);
+    if (headTop !== null && headTop > -9) c.y += Math.max(-.07, Math.min(.03, headTop - (head.y + .223)));   // a real head: the cap sits on its own skull
+    const RX = .122, RY = .14, RZ = .142;
+    // The stock people wear a full shell and a visor; a real look keeps its own face and hair: a cap, a brow band and a lit
+    // brow strip, so the crest and the colours still read from far away.
+    const open = araMode, lift = open ? .085 : 0;
+    if (!open) { const shell = new T.SphereGeometry(1, 22, 16); shell.scale(RX, RY, RZ); shell.translate(c.x, c.y, c.z); put(plates, 'head', shell, PALE); }
+    const cap = new T.SphereGeometry(1.045, 22, 8, 0, Math.PI * 2, 0, Math.PI * (open ? .3 : .34)); cap.scale(RX, RY, RZ); cap.translate(c.x, c.y, c.z); put(plates, 'head', cap, TEAMC);
+    if (!open) { const jaw = new T.CylinderGeometry(1.06, .82, .075, 18, 1, true, -1.75, 3.5); jaw.scale(RX, 1, RZ); jaw.translate(c.x, c.y - .075, c.z + .004); put(plates, 'head', jaw, DARK, .82); }
+    const frame = new T.CylinderGeometry(1.028, 1.028, .062, 22, 1, true, -1.25, 2.5); frame.scale(RX, 1, RZ); frame.translate(c.x, c.y + .004 + lift, c.z); put(plates, 'head', frame, DARK);
+    const visor = new T.CylinderGeometry(1.05, 1.05, .026, 22, 1, true, -1.05, 2.1); visor.scale(RX, 1, RZ); visor.translate(c.x, c.y + .006 + lift, c.z); put(lights, 'head', visor, null, 1);
     if (team === 0) {
       // EMBER: one tall blade running front to back.
       const fin = new T.Shape(); fin.moveTo(-.13, .1); fin.lineTo(-.09, .2); fin.lineTo(.05, .215); fin.lineTo(.115, .12); fin.lineTo(.02, .12);
@@ -168,6 +200,7 @@ export function install(ctx) {
         box(lights, 'head', .018, .07, .018, c.x + s * (RX + .038), c.y + .15, c.z - .14, null, -.7);
       }
     }
+    if (U !== 1) for (const g of [...plates, ...lights]) g.scale(U, U, U);                           // back to the model's own units
     const merge = window.ShowroomBufferGeometryUtils.mergeGeometries;
     const a = merge(plates), b = merge(lights), both = merge([a, b], true);
     for (const g of [...plates, ...lights, a, b]) g.dispose();
@@ -207,8 +240,8 @@ export function install(ctx) {
     const root = new T.Group(), box = boxFigure(T, team); root.add(box.root);
     const shell = new T.Mesh(shellGeo, new T.MeshBasicMaterial({ color: TEAM[team].color, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending }));
     shell.position.y = .95; shell.visible = false; root.add(shell);
-    const st = { fighter: null, gun: undefined, shell: 0, dead: false, deadAt: 0, poseYaw: 0, wait: 0, swing: 0, strike: 0, throwing: 0, reload: 0, reloadFor: 0, fired: -9, kick: 0, pitch: 0, last: new T.Vector3(), double: false, air: 0, sliding: 0, crouch: 0, deadPos: new T.Vector3(), deadYaw: 0 };
-    const guns = new Map(); let person = null, motion = null, rag = null, ragLive = false, joints = null, flag = null, reachL = .55;
+    const st = { fighter: null, gun: undefined, shell: 0, dead: false, near: true, deadAt: 0, poseYaw: 0, wait: 0, swing: 0, strike: 0, throwing: 0, reload: 0, reloadFor: 0, fired: -9, kick: 0, pitch: 0, last: new T.Vector3(), double: false, air: 0, sliding: 0, crouch: 0, deadPos: new T.Vector3(), deadYaw: 0 };
+    const guns = new Map(), faces = []; let person = null, motion = null, rag = null, ragLive = false, joints = null, flag = null, reachL = .55;
     const held = () => st.gun && st.gun !== 'flag' ? gunWrap(st.gun) : null;
 
     function gunWrap(kind) {
@@ -232,12 +265,32 @@ export function install(ctx) {
       if (person) showGun();
     }
     // The person arrives: fit the armour, hide the face behind the helmet, make the ragdoll.
-    function load(id) {
-      person = C.create(T, { character: id, height: HEIGHT, weight: 76, build: .45, shoulders: 1.04, waist: 1, hips: 1, legLength: 1 });
+    // `what` is a stock person's id, or { def } for a real look (an Eden character's appearance, already built by the worker).
+    function load(what) {
+      if (what.def) {
+        person = C.create(T, what.def); if (person.characterId !== 'ara3d') throw Error('look not ready');
+        // Every look stands 1.8 m tall: different builds change how a person is drawn, never where they are hit.
+        const k = TALL / (person.height || 1.75); person.root.scale.setScalar(k); person.root.userData.baseScale = k;
+        const first = new Map();
+        for (const m of bodyMeshes(person)) {
+          const part = m.material.name || '';
+          m.castShadow = part === 'Skin'; if (DROP.test(part)) { m.visible = false; continue; }
+          // Two parts of one material (the legs of the trousers, a pair of boots) are one draw: their triangles together.
+          const key = part + '|' + m.material.color?.getHex(), one = first.get(key);
+          if (one && !m.material.transparent && one.geometry.index && m.geometry.index && one.geometry.index.count + m.geometry.index.count < 65536) {
+            const a = one.geometry.index.array, b = m.geometry.index.array, all = new Uint16Array(a.length + b.length); all.set(a); all.set(b, a.length);
+            const g = new T.BufferGeometry(); for (const k of Object.keys(one.geometry.attributes)) g.setAttribute(k, one.geometry.attributes[k]); g.setIndex(new T.BufferAttribute(all, 1)); g.userData.shared = true;
+            one.geometry = g; m.visible = false; continue;
+          }
+          first.set(key, m); if (FACE.test(part)) faces.push(m);
+        }
+      } else {
+        person = C.create(T, { character: what, height: HEIGHT, weight: 76, build: .45, shoulders: 1.04, waist: 1, hips: 1, legLength: 1 });
+        const skin = person.root.children.find(o => o.isSkinnedMesh);
+        // The set this person draws with: clothes darkened, head and hair left out.
+        skin.material = skin.material.map(m => / body$/.test(m.name) ? suit(m) : hidden); skin.onBeforeRender = () => {}; skin.castShadow = true;
+      }
       motion = person.motion;
-      const skin = person.root.children.find(o => o.isSkinnedMesh);
-      // The set this person draws with: clothes darkened, head and hair left out.
-      skin.material = skin.material.map(m => / body$/.test(m.name) ? suit(m) : hidden); skin.onBeforeRender = () => {}; skin.castShadow = true;
       for (const o of person.root.children) if (o.name === 'Blob shadow') o.visible = false;
       root.add(person.root); person.root.updateMatrixWorld(true);
       markHeat(person); buildArmour(person, team);
@@ -250,7 +303,7 @@ export function install(ctx) {
       reachL = (joints.upL.getWorldPosition(tmp.a).distanceTo(joints.loL.getWorldPosition(tmp.b)) + tmp.b.distanceTo(joints.wrL.getWorldPosition(tmp.c)));
       person.root.userData.heat = 1; flag = new T.Group(); flag.visible = false; flag.userData.heat = .22; const pole = new T.Mesh(poleGeo, poleMat); pole.position.y = 1.35; pole.castShadow = true; const cloth = new T.Mesh(clothGeo, clothMat); cloth.position.set(-.34, 2.16, 0); flag.add(pole, cloth); flag.position.set(-.3, 0, .24); person.root.add(flag);
       box.root.visible = false;
-      if (jolt) makeRagdoll();
+      if (jolt && !araMode) makeRagdoll();      // real looks get theirs when they take a seat (bind), not all eighteen at load
       showGun(); motion.update(1 / 60, { velocity: tmp.vel.set(0, 0, 0) });
     }
     function makeRagdoll() {
@@ -308,6 +361,7 @@ export function install(ctx) {
     // How many frames between poses: near and on screen every frame, far or behind the camera less often.
     function interval() {
       const cam = ctx.camera, p = root.position, dx = p.x - cam.position.x, dy = p.y + 1 - cam.position.y, dz = p.z - cam.position.z, d = Math.hypot(dx, dy, dz);
+      if (faces.length && (d < NEAR) !== st.near) { st.near = d < NEAR; for (const o of faces) o.visible = st.near; }
       const m = cam.matrixWorld.elements, ahead = d < 3 ? 1 : -(dx * m[8] + dy * m[9] + dz * m[10]) / d;
       let n = ahead < .25 ? 4 : d > 30 ? 3 : d > 14 ? 2 : 1;
       if (PHONE && d > 7) n++;
@@ -432,15 +486,29 @@ export function install(ctx) {
     }
 
     const api = {
-      root, team, seat, setGun, hit, kill, revive, update, muzzle, freeze, load, makeRagdoll, st,
+      root, team, seat, lookKey: null, setGun, hit, kill, revive, update, muzzle, freeze, load, makeRagdoll, st,
       get head() { return person ? person.byName.head : box.head; }, get person() { return person; }, get ragdolling() { return ragLive; },
-      bind(f) { st.fighter = f; },
+      bind(f) { st.fighter = f; if (f && person && jolt && !rag) makeRagdoll(); },
       apply() { rag.apply(); },
     };
     return api;
   }
 
+  const alive = f => !!f && ctx.game.fighters.includes(f);
   ctx.createFigure = (_, team, fighter) => {
+    if (araMode) {
+      const w = looks.of(fighter);
+      if (w) {
+        // One body for each team and look; two fighters who look alike on a team get one each, and a replay's second body
+        // for the same fighter follows where it is put instead of the fighter.
+        let n = 0, key, double = false;
+        for (;; n++) { key = `${team}|${w.key}|${n}`; const b = bodies.get(key); if (!b) break; if (b.st.fighter === fighter) { double = true; continue; } if (!alive(b.st.fighter)) break; }
+        let body = bodies.get(key);
+        if (!body) { body = createBody(team, bodies.size); bodies.set(key, body); try { body.load({ def: w.def }); } catch (e) { console.warn('[breakline] a look was not ready; the box figure stands in', e.message); } body.lookKey = w.key; }
+        body.st.double = double; body.bind(fighter); body.st.gun = undefined; body.look = w.key;
+        return body;
+      }
+    }
     const size = Math.max(1, Math.min(4, ctx.settings.size | 0)), i = Math.max(0, (fighter.id - (team ? size : 0)) % 4), seat = team * 4 + i;
     // Asked twice for one fighter (a replay's double): a second body, which follows where it is put, not the fighter.
     let n = 0, key = seat; while (bodies.get(key)?.st.fighter === fighter) key = seat + 100 * ++n;
@@ -450,6 +518,19 @@ export function install(ctx) {
     body.bind(fighter); body.st.gun = undefined;
     return body;
   };
+  // Online: the roster says who is who (and what they look like) after the bodies were first made. Whoever now looks different
+  // is given the right body, in the same place.
+  function relookAll() {
+    if (!araMode) return;
+    for (const f of ctx.game.fighters) {
+      const old = f.fig; if (!old || old.st.double) continue; const w = looks.of(f); if (!w || old.look === w.key) continue;
+      const nb = ctx.createFigure(T, f.team, f); if (nb === old) continue;
+      old.revive?.(); ctx.scene.remove(old.root); nb.root.position.copy(old.root.position); nb.root.rotation.y = old.root.rotation.y; nb.root.visible = old.root.visible;
+      f.fig = nb; ctx.scene.add(nb.root); nb.setGun(old.st.gun); nb.st.fresh = true;
+      old.st.fighter = null;
+    }
+  }
+  ctx.hooks.on('looks', relookAll); ctx.hooks.on('look', relookAll);
 
   // ---------------------------------------------------------------- physics
   function buildStatics() {
@@ -476,17 +557,40 @@ export function install(ctx) {
     if (!C || !R || !A || !M) throw Error('character scripts missing');
     M.ground = (x, z, y) => floorAt(ctx.L.boxes, x, z, y);
     const physics = import('/ragdoll-jolt.js').then(async m => { ragdollModule = m; jolt = await m.createJoltWorld(); buildStatics(); }).catch(e => console.warn('[breakline] ragdoll physics unavailable', e));
-    const meshes = Promise.all(PEOPLE.flat().map(id => R.load(id)));
-    await Promise.all([meshes, A.load(), physics]);
-    if (!A.ready()) throw Error('animations did not load');
-    for (const id of A.ids()) A.clip(id);
-    window.GardenMotionMatch?.build(A);
-    ready = true;
-    for (const b of bodies.values()) { b.load(PEOPLE[b.team][b.seat % 4]); await new Promise(r => setTimeout(r)); }
-    // The other seats now too, so nothing is built when a bigger match starts.
-    for (let seat = 0; seat < 8; seat++) if (!bodies.has(seat)) { const b = createBody(seat < 4 ? 0 : 1, seat); b.bind({ x: 0, y: 0, z: 0, yaw: 0, weapons: [], slot: 0 }); bodies.set(seat, b); b.load(PEOPLE[b.team][seat % 4]); await new Promise(r => setTimeout(r)); }
+    const anim = A.load();
+    // Real looks (yours, and Nu Apple's residents for the bots): built in the character worker and kept on the device.
+    await looks.ready;
+    const pause = () => new Promise(r => setTimeout(r));
+    const built = [];
+    if (looks.ok && !/[?&]looks=0(&|$)/.test(location.search)) {
+      try {
+        // The character system keeps only a few finished looks that nobody is wearing, so each is dressed on both teams the
+        // moment it is ready (a body that exists holds its look). Yours first.
+        window.BTRAra.limit?.(16);                // nine looks stay built (the character system keeps four unless told)
+        await Promise.all([anim, physics]); if (!A.ready()) throw Error('animations did not load');
+        for (const id of A.ids()) A.clip(id);
+        window.GardenMotionMatch?.build(A); ready = true; araMode = true;
+        for (const w of looks.all()) {
+          await window.BTRAra.prepare(T, w.def);
+          for (const team of [0, 1]) { const key = `${team}|${w.key}|0`, b = createBody(team, bodies.size); b.bind(null); bodies.set(key, b); b.load({ def: w.def }); b.lookKey = b.look = w.key; built.push(b); }
+          await pause();
+        }
+      } catch (e) { console.warn('[breakline] real looks did not build, using the stock fighters', e); for (const b of bodies.values()) b.root.removeFromParent(); bodies.clear(); araMode = false; ready = false; }
+    }
+    if (!araMode) {
+      await Promise.all([Promise.all(PEOPLE.flat().map(id => R.load(id))), anim, physics]);
+      if (!A.ready()) throw Error('animations did not load');
+      for (const id of A.ids()) A.clip(id);
+      window.GardenMotionMatch?.build(A);
+      ready = true;
+      for (const b of bodies.values()) { b.load(PEOPLE[b.team][b.seat % 4]); await pause(); }
+      // The other seats now too, so nothing is built when a bigger match starts.
+      for (let seat = 0; seat < 8; seat++) if (!bodies.has(seat)) { const b = createBody(seat < 4 ? 0 : 1, seat); b.bind({ x: 0, y: 0, z: 0, yaw: 0, weapons: [], slot: 0 }); bodies.set(seat, b); b.load(PEOPLE[b.team][seat % 4]); await pause(); }
+    }
     // Textures arrive on their own time; wait for them so the first round never shows bare people.
-    const maps = [...suits.keys()].map(m => [m.map, m.normalMap]).flat().filter(Boolean);
+    let maps;
+    if (araMode) { const set = new Set(); for (const b of bodies.values()) b.root.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) for (const k of ['map', 'normalMap', 'roughnessMap']) if (m?.[k]) set.add(m[k]); }); maps = [...set]; }
+    else maps = [...suits.keys()].map(m => [m.map, m.normalMap]).flat().filter(Boolean);
     await waitFor(() => maps.every(t => t.image && t.image.complete !== false), 20000);
     for (const t of maps) if (t.image) ctx.renderer.initTexture?.(t);
   }
@@ -499,7 +603,7 @@ export function install(ctx) {
     if (settled) return start.call(play);
     if (waiting) return; waiting = true;
     const before = note.textContent; note.textContent = 'Loading fighters…'; play.disabled = true;
-    await Promise.race([loading, new Promise(r => setTimeout(r, 25000))]);
+    await Promise.race([loading, new Promise(r => setTimeout(r, 40000))]);
     note.textContent = before; play.disabled = false; waiting = false;
     start.call(play);
   };
@@ -507,7 +611,7 @@ export function install(ctx) {
   // ---------------------------------------------------------------- debug
   let overlay = null;
   window.breaklineBodies = {
-    loading, ready: () => ready && !failed, bodies, live,
+    loading, ready: () => ready && !failed, bodies, live, looks, get real() { return araMode; },
     stats(reset) { const out = { ready, failed, ragdolls: live.length, frames: stats.frames, poseAvg: +(stats.poseMs / Math.max(1, stats.frames)).toFixed(3), posedPerFrame: +(stats.posed / Math.max(1, stats.frames)).toFixed(2), poseMax: +stats.poseMax.toFixed(2) }; if (reset) { stats.frames = stats.poseMs = stats.posed = stats.poseMax = stats.frameMs = 0; } return out; },
     // Draw the shapes hitFighter judges, over the figures.
     overlay(on = true) {

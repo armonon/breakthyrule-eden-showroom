@@ -55,7 +55,7 @@
   stats.generated++;const result=await generate(p.params,p.wearables,progress);store(k,result);return keep(k,result);
  }
  // Parsed characters, by everything that shapes them. Geometry is shared by every model made from one entry.
- const cache=new Map(),pending=new Map(),LIMIT=4;
+ const cache=new Map(),pending=new Map();let LIMIT=4;
  function touch(key,entry){cache.delete(key);cache.set(key,entry);for(const [k,e] of cache){if(cache.size<=LIMIT)break;if(e.users>0)continue;cache.delete(k);release(e);}}
  function release(entry){for(const g of entry.geometries)g.dispose();for(const m of entry.materials)if(!m.userData.wardrobe){root.BTRLook?.release(m);m.map?.dispose();m.normalMap?.dispose();m.roughnessMap?.dispose();m.dispose();}}
  async function parse(T,glb,ctx){
@@ -186,7 +186,8 @@
  }
  // Is the full character close at hand: read already, being built, built ahead, or stored on the device?
  async function cachedKey(definition){try{const p=plan(definition);return cache.has(p.key)||pending.has(p.key)||raw.has(p.glbKey)||recent.has(p.glbKey)||!!(await stored(p.glbKey));}catch{return false;}}
- root.BTRAra={schema:null,stats,GE,ASSETS,WORKER,prepare,prefetch,instantiate,blinker,createSession,plan,
+ // How many finished characters stay built (default 4, and a page that dresses more people at once, such as BREAKLINE's nine, raises it).
+ root.BTRAra={schema:null,stats,limit(n){LIMIT=Math.max(4,n|0);},GE,ASSETS,WORKER,prepare,prefetch,instantiate,blinker,createSession,plan,
   async loadSchema(){if(this.schema)return this.schema;const r=await fetch('/character-schema-v2.json?v=5',{signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error('Character settings could not load.');return this.schema=await r.json();},
   cached:definition=>{try{return cache.get(plan(definition).key)||null;}catch{return null;}},
   cacheSize:()=>cache.size,
