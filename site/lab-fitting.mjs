@@ -572,14 +572,14 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
       for (const c of topo.constraints) if (c.kind === 'seam') { const a = find(c.a), b = find(c.b); if (a !== b) parent[a] = b; }
       const groupsOf = new Map(); for (let i = 0; i < count; i++) { const r = find(i); if (r !== i || groupsOf.has(r)) (groupsOf.get(r) || groupsOf.set(r, [r]).get(r)).push(i); }
       const stitches = [...groupsOf.values()].filter(g => g.length > 1);
-      // Cloth beside a seam: the stitched particles and the ring around them. Drawn with two passes of smoothing, so the
+      // Cloth beside a seam: the stitched particles and two rings around them. Drawn with three passes of smoothing, so the
       // ridge the solver leaves where two panels meet reads as a seam, not as a fin of cloth.
       const nbr = Array.from({ length: count }, () => new Set());
       for (let t = 0; t < tris.length; t += 3) { const a = tris[t], b = tris[t + 1], c = tris[t + 2]; nbr[a].add(b).add(c); nbr[b].add(a).add(c); nbr[c].add(a).add(b); }
-      const near = new Set(); for (const g of stitches) for (const i of g) { near.add(i); for (const j of nbr[i]) near.add(j); }
+      const near = new Set(); for (const g of stitches) for (const i of g) { near.add(i); for (const j of nbr[i]) { near.add(j); for (const k of nbr[j]) near.add(k); } }
       const nearList = [...near], nbrList = nearList.map(i => [...nbr[i]]), tmp = new Float32Array(nearList.length * 3);
       const smoothSeams = arr => {
-        for (let pass = 0; pass < 2; pass++) {
+        for (let pass = 0; pass < 3; pass++) {
           nearList.forEach((i, k) => { const N = nbrList[k]; let x = 0, y = 0, z = 0; for (const j of N) { x += arr[j * 3]; y += arr[j * 3 + 1]; z += arr[j * 3 + 2]; } const n = N.length || 1; tmp[k * 3] = arr[i * 3] * .5 + x / n * .5; tmp[k * 3 + 1] = arr[i * 3 + 1] * .5 + y / n * .5; tmp[k * 3 + 2] = arr[i * 3 + 2] * .5 + z / n * .5; });
           nearList.forEach((i, k) => { arr[i * 3] = tmp[k * 3]; arr[i * 3 + 1] = tmp[k * 3 + 1]; arr[i * 3 + 2] = tmp[k * 3 + 2]; });
           weld(arr, 3);
@@ -634,7 +634,7 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
       // The same cut on the same body drapes the same way: a settled drape is kept, so undo, redo, artwork and colour
       // changes (which do not move the cloth) show at once instead of solving again.
       const dkey = drapeKey(project, body), hit = drapeCache.get(dkey);
-      if (hit && hit.length === count * 3 && !window.labStopAt) { drapeCache.delete(dkey); drapeCache.set(dkey, hit); st.cloth.visible = true; paint(hit.slice()); finish(); return; }
+      if (hit && hit.length === count * 3 && !window.labStopAt) { drapeCache.delete(dkey); drapeCache.set(dkey, hit); st.cloth.visible = true; paint(hit.slice()); finish(); onStatus('Draped. Drag to turn it.'); render(); return; }
       const worker = new Worker(new URL('./form/btr-cloth-worker.mjs?v=3', import.meta.url), { type: 'module' }); st.solver = worker;
       let frames = 0;
       if (staged) { st.cloth.visible = false; onStatus('Fitting the garment to your model…'); }
