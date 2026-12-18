@@ -71,7 +71,7 @@
  };
  window.mountAccessoryMedia=function(element,item){
   element.classList.remove('viewer','card-media');element.classList.add('accessory-viewer');element.replaceChildren();
-  const stage=document.createElement('div');stage.className='accessory-stage';stage.tabIndex=0;stage.setAttribute('aria-label',item.name+' interactive 3D model. Drag or use arrow keys to turn.');
+  const stage=document.createElement('div');stage.className='accessory-stage';stage.tabIndex=0;stage.setAttribute('role','group');stage.setAttribute('aria-label',item.name+' interactive 3D model. Drag or use arrow keys to turn.');
   const poster=document.createElement('img');poster.className='accessory-fallback';poster.src=item.poster;poster.alt=item.name;
   const status=document.createElement('p');status.className='accessory-loading';status.setAttribute('role','status');status.textContent='Loading 3D…';
   const tools=document.createElement('div');tools.className='accessory-tools';tools.innerHTML='<div class="seg" role="group" aria-label="Model view"><button type="button" data-side="front">Front</button><button type="button" data-side="back">Back</button></div><button type="button" data-auto aria-pressed="true">Pause spin</button><label>Zoom <input type="range" min="100" max="200" step="5" value="100" aria-label="Zoom the accessory"></label>';
