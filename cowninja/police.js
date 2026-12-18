@@ -3,22 +3,36 @@
 // moves, and that is on you.
 import * as THREE from 'three/webgpu';
 import { TUNE } from '/cowninja/config.js';
+import { groundGlow, setGlow } from '/cowninja/glow.js';
 
 const HALF = [1.02, .78, 2.05], REST = .8;
 
-export function createPolice({ scene, physics, assets, farmers, herd, cow, audio, onEvent }) {
+export function createPolice({ scene, physics, assets, farmers, herd, cow, audio, onEvent, heightAt = () => 0 }) {
   const R = TUNE.response, cars = [], cube = new THREE.BoxGeometry(1, 1, 1);
+  // The bar's two lamps and the light they throw. No real light: a halo under the car and a beam that turns round it,
+  // painted on the ground (glow.js), so a car arriving never changes the scene's lights. Everything fades in.
+  const BLUE = new THREE.Color(0x3060ff), RED = new THREE.Color(0xff2828);
   function build(kind) {
-    const group = new THREE.Group(), model = assets?.clone?.('pickup');
-    const paint = new THREE.MeshStandardMaterial({ color: kind === 'heavy' ? 0x20241f : 0x0f1d3a, roughness: .45, metalness: .5 });
-    if (model) { model.position.y = -REST; model.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.color?.multiply(new THREE.Color(kind === 'heavy' ? 0x4a5246 : 0x38508a)); o.castShadow = true; } }); group.add(model); }
+    const group = new THREE.Group(), model = assets?.clone?.('pickup'), owned = [];
+    const paint = new THREE.MeshStandardMaterial({ color: kind === 'heavy' ? 0x20241f : 0x0f1d3a, roughness: .45, metalness: .5 }); owned.push(paint);
+    if (model) { model.position.y = -REST; model.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); owned.push(o.material); o.material.color?.multiply(new THREE.Color(kind === 'heavy' ? 0x4a5246 : 0x38508a)); o.castShadow = true; } }); group.add(model); }
     else { const part = (x, y, z, sx, sy, sz) => { const m = new THREE.Mesh(cube, paint); m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.castShadow = true; group.add(m); }; part(0, -.1, 0, 1.96, .7, 4.1); part(0, .5, -.3, 1.8, .62, 2.0); }
-    const bar = [0x2050ff, 0xff2020].map((c, i) => { const m = new THREE.Mesh(cube, new THREE.MeshBasicMaterial({ color: c })); m.position.set(i ? .35 : -.35, .95, -.4); m.scale.set(.5, .14, .22); group.add(m); return m; });
-    const light = { color: new THREE.Color(), intensity: 0 };   // the bar glows; the sweeping beacon below is the car's one real light
-    // A turning beacon: a spot that sweeps round the car, washing the yard in red and blue.
-    const sweep = new THREE.SpotLight(0x3060ff, 0, 45, .5, .6, 1.4); sweep.position.set(0, 1.5, -.4); group.add(sweep, sweep.target);
-    scene.add(group); return { group, bar, light, sweep };
+    const bar = [BLUE, RED].map((c, i) => { const mat = new THREE.MeshBasicMaterial({ color: 0x000000 }); owned.push(mat); const m = new THREE.Mesh(cube, mat); m.position.set(i ? .35 : -.35, .95, -.4); m.scale.set(.5, .14, .22); group.add(m); return m; });
+    const halo = groundGlow(BLUE), beam = groundGlow(RED); owned.push(halo.material, beam.material); scene.add(halo, beam);
+    scene.add(group); return { group, bar, halo, beam, owned, glow: 0 };
   }
+  // Nothing is drawn before the first car, so the materials a car uses are built behind the loading bar from this.
+  function warm() {
+    const v = build('police'), w = build('heavy'); v.group.position.set(0, -50, 0); w.group.position.set(0, -50, 0);
+    for (const o of [v, w]) { setGlow(o.halo, .5); setGlow(o.beam, .5); o.halo.position.set(0, -49.9, 0); o.beam.position.set(0, -49.9, 0); o.group.traverse(m => { m.frustumCulled = false; }); o.halo.frustumCulled = o.beam.frustumCulled = false; }
+    return () => { for (const o of [v, w]) dispose(o); };
+  }
+  function dispose(car) {
+    car.group.removeFromParent(); car.halo.removeFromParent(); car.beam.removeFromParent();
+    for (const m of car.owned) m.dispose(); car.body?.remove(); car.body = null;
+  }
+  // Back to an empty road (a retry without reloading the page).
+  function reset() { for (const car of cars) dispose(car); cars.length = 0; }
   // A car arrives for stop `slot` with `count` officers of `role` ('police' or 'heavy').
   function arrive(role = 'police', count = 3) {
     const slot = cars.length; if (slot >= R.roadblock.length) return false;
@@ -30,8 +44,15 @@ export function createPolice({ scene, physics, assets, farmers, herd, cow, audio
   const q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
   function update(dt, time, live) {
     for (const car of cars) {
-      const on = Math.floor(time * 5) % 2; car.bar[0].visible = !!on; car.bar[1].visible = !on; car.light.color.set(on ? 0x3060ff : 0xff2828); car.light.intensity = car.wrecked ? 0 : 260;
-      { const a = time * 5.5; car.sweep.target.position.set(Math.cos(a) * 12, -1.4, Math.sin(a) * 12); car.sweep.color.set(Math.sin(a * .5) > 0 ? 0x3060ff : 0xff2828); car.sweep.intensity = 1600; }
+      // The bar alternates blue and red smoothly (no hard on/off), and the whole display fades in as the car comes.
+      car.glow = Math.min(1, car.glow + dt / .9); const g = car.glow * (car.wrecked ? 0 : 1), a = time * 5 * Math.PI;
+      const blue = Math.max(0, Math.sin(a)) ** .6, red = Math.max(0, -Math.sin(a)) ** .6;
+      car.bar[0].material.color.copy(BLUE).multiplyScalar(.15 + 2.2 * blue * g); car.bar[1].material.color.copy(RED).multiplyScalar(.15 + 2.2 * red * g);
+      { const p = car.group.position, b = time * 5.5, h = heightAt(p.x, p.z) + .06;
+        car.halo.position.set(p.x, h, p.z); car.halo.scale.set(11, 1, 11); car.halo.material.color.copy(BLUE).lerp(RED, red / (blue + red + 1e-3)); setGlow(car.halo, g * .35 * (.6 + .4 * Math.max(blue, red)));
+        // the turning beam: a long oval reaching out from the car, swinging round with the beacon
+        car.beam.position.set(p.x + Math.cos(b) * 6.5, h + .01, p.z + Math.sin(b) * 6.5); car.beam.rotation.y = -b; car.beam.scale.set(13, 1, 4.5);
+        car.beam.material.color.copy(Math.sin(b * .5) > 0 ? BLUE : RED); setGlow(car.beam, g * .5); }
       if (!car.parked) {
         car.t += dt / R.arriveSeconds; const k = Math.min(1, car.t), ease = 1 - (1 - k) * (1 - k);
         car.group.position.set(car.x, REST, R.arriveFrom + (car.z - R.arriveFrom) * ease); car.group.rotation.y = -(Math.PI + (car.yaw) * Math.max(0, (k - .75) / .25));
@@ -55,5 +76,5 @@ export function createPolice({ scene, physics, assets, farmers, herd, cow, audio
       }
     }
   }
-  return { arrive, update, cars };
+  return { arrive, update, reset, warm, cars };
 }
