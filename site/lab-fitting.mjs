@@ -150,6 +150,9 @@ function maskUnderCloth(body, cloth, owner, legwearTop = null) {
     const x = m.pos[v * 3], y = m.pos[v * 3 + 1], z = m.pos[v * 3 + 2]; o.set(x, y, z); if (!box.containsPoint(o)) continue;
     // Skin close to the fabric and away from its openings is inside the garment (this catches small seam gaps).
     if (near(all, x, y, z, .03) < .03 && near(openGrid, x, y, z, .045) > .045) { m.hide[v] = 1; continue; }
+    // The fitting trousers under legwear, by a hem (not the waistband): a ray from just below a flared hem would find the hem and cut a hole
+    // in the trousers that shows through below it. Elsewhere the ray still hides them where they push through the cloth.
+    if (m.lower && legwearTop != null && z < legwearTop - .12 && near(openGrid, x, y, z, .045) <= .045) continue;
     // Fabric just outside this skin (covering it), or just inside it (the skin has pushed through): hide the skin.
     d.set(nrm[v * 3], nrm[v * 3 + 1], nrm[v * 3 + 2]).normalize();
     ray.set(o, d); ray.far = .05; let hit = ray.intersectObject(probe, false).length > 0;
