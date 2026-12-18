@@ -321,7 +321,9 @@ if(AUTO){held.add('w');held.add('shift');}
 
 /* ------------------------------------------------------------------- loop */
 const viewer={position:new T.Vector3()};
-const hud=$('hud');let last=performance.now(),acc=0,hudAt=0,rebases=0,gripsView=null,failed=false,nightSet=false;
+const hud=$('hud');let last=performance.now(),acc=0,hudAt=0,rebases=0,gripsView=null,failed=false,nightSet=false,errors=0;
+// Frame and draw-call numbers are for developers (?debug); players see where they are and what they have done.
+const debugHud=Q.get('debug')!==null;
 const outside=(x,z)=>Math.hypot(Math.max(CORE.minX-x,0,x-CORE.maxX),Math.max(CORE.minZ-z,0,z-CORE.maxZ));
 function showDistrict(on){if(on===districtShown)return;districtShown=on;for(const p of districtParts){if(on)p.visible=p.userData.openWasVisible??true;else{p.userData.openWasVisible=p.visible;p.visible=false;}}renderer.shadowMap.needsUpdate=true;}
 function stats(){
@@ -355,8 +357,8 @@ function frame(now){
  if(lighting)lighting.update();atmosphere?.update(now/1000);
  if(post)post.render();else renderer.render(scene,camera);
  if(now-hudAt>400&&hud){hudAt=now;const s=stats(),home=Math.hypot(pos.x-layout.spawn[0],pos.z-layout.spawn[1]);
-  hud.textContent=`${s.fps.toFixed(0)} fps · worst ${s.frameMs.max.toFixed(0)} ms · ${s.chunks} chunks · ${s.drawCalls} draws · ${(s.triangles/1000).toFixed(0)}k triangles\n${home<1000?home.toFixed(0)+' m':(home/1000).toFixed(2)+' km'} from the district gate · ${(travelled/1000).toFixed(2)} km travelled${s.edits?' · '+s.edits+' buildings down':''}${s.server?' · shared':''}`+'\n'+fort.hudText();}
- }catch(e){failed=true;fail(e);}
+  hud.textContent=(debugHud?`${s.fps.toFixed(0)} fps · worst ${s.frameMs.max.toFixed(0)} ms · ${s.chunks} chunks · ${s.drawCalls} draws · ${(s.triangles/1000).toFixed(0)}k triangles\n`:'')+`${home<1000?home.toFixed(0)+' m':(home/1000).toFixed(2)+' km'} from the district gate · ${(travelled/1000).toFixed(2)} km travelled${s.edits?' · '+s.edits+' buildings down':''}${s.server?' · shared':''}`+'\n'+fort.hudText();}
+ errors=0;}catch(e){if(++errors>=30){failed=true;fail(e);}else console.error('Open world frame failed; carrying on.',e);}
 }
 plan(Math.floor(sx/C),Math.floor(sz/C));
 // The district's baked light, exactly as the expedition applies it.

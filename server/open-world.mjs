@@ -26,7 +26,8 @@ export function chunkFingerprint(data){let h=2166136261;const eat=v=>{h^=v;h=Mat
  for(const p of data.props)eat(Math.round(p.x*100)|0);eat(data.roads.length);eat(data.sites.length);return (h>>>0).toString(16);}
 
 const KEY=/^-?\d{1,7},-?\d{1,7}$/,MAX_CHUNKS=4000,MAX_GONE=64;
-export function createOpenWorldService({directory=null,runtime=loadOpenWorldRuntime()}={}){
+// allowReset: wiping a whole world (DELETE) is for local testing only; on a shared server anybody could undo everyone's work.
+export function createOpenWorldService({directory=null,runtime=loadOpenWorldRuntime(),allowReset=process.env.EDEN_OPEN_WORLD_RESET==='1'}={}){
  if(directory)fs.mkdirSync(directory,{recursive:true,mode:0o700});
  const worlds=new Map();
  const file=seed=>path.join(directory,'world-'+seed+'.json');
@@ -87,7 +88,7 @@ export function createOpenWorldService({directory=null,runtime=loadOpenWorldRunt
    if(m[2]!==undefined){if(req.method!=='GET')throw new OpenWorldError(405,'Method not allowed.');reply(200,chunk(m[1],+m[2],+m[3]));}
    else if(req.method==='GET')reply(200,read(m[1]));
    else if(req.method==='PUT'){let body;try{body=JSON.parse(await readBody(req,512*1024));}catch(e){throw e.status?e:new OpenWorldError(400,'Bad request.');}reply(200,merge(m[1],body?.edits));}
-   else if(req.method==='DELETE')reply(200,reset(m[1]));
+   else if(req.method==='DELETE'){if(!allowReset)throw new OpenWorldError(403,'Resetting a shared world is turned off on this server.');reply(200,reset(m[1]));}
    else throw new OpenWorldError(405,'Method not allowed.');
   }catch(error){if(!error.status)console.error('Open world request failed:',error);reply(error.status||500,{error:error.status?error.message:'The world server had a problem.'});}
   return true;

@@ -16,6 +16,8 @@
 
  root.createValleyPeople=function(T,scene,{mobile=false,height=(x,z)=>0}={}){
   const A=root.GardenAnim,RB=root.GardenCharacterRocketbox,kinds=[],group=new T.Group();group.name='Valley people';scene.add(group);
+  // Only the slots in use go to the GPU each frame, from buffers marked as changing.
+  const up=(a,n)=>{if(a.usage!==T.DynamicDrawUsage)a.setUsage(T.DynamicDrawUsage);a.clearUpdateRanges();a.addUpdateRange(0,n*a.itemSize);a.needsUpdate=true;};
   const CAP=80,TYPES=mobile?5:8,NEAR=mobile?2:5,ids=root.ValleySim.PEOPLE.slice(0,TYPES),slot=mobile?256:512;
   const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),time={value:0},nextFrame=()=>new Promise(r=>setTimeout(r,0));
   const colour=h=>new T.Color(h),V=new T.Vector3(),Q=new T.Quaternion(),X=new T.Vector3(1,0,0);
@@ -159,7 +161,7 @@
    let made=0;for(const v of close){let a=actors.find(q=>q.who===v.who);if(!a){if(made)continue;made++;a=actor(v.kind);if(!a)continue;a.who=v.who;a.pose=v.pose;a.mix=1;a.host.visible=true;}v.actor=a;act(a,v,t,dt);}
    for(const v of shown){if(nearIds.has(v.who)&&actors.some(a=>a.who===v.who))continue;const L=v.dist<(mobile?20:34)?v.kind.full:v.kind.far,i=L.n++;if(i>=CAP)continue;
     E.set(v.tilt,v.yaw,v.tilt*.5*Math.sin(t*3+v.who));M.compose(P3.set(v.x,v.y,v.z),Q.setFromEuler(E),S3.setScalar(v.size));L.mesh.setMatrixAt(i,M);const at=L.at;at.iA.array.set(v.a,i*4);at.iB.array.set(v.b,i*4);at.iK.array[i]=v.k;at.iC.array.set(v.c,i*3);at.iD.array.set(v.d,i*3);}
-   for(const k of live)for(const L of [k.full,k.far]){L.mesh.count=L.n;if(L.n){L.mesh.instanceMatrix.needsUpdate=true;for(const q of Object.values(L.at))q.needsUpdate=true;}}
+   for(const k of live)for(const L of [k.full,k.far]){L.mesh.count=Math.min(L.n,CAP);if(L.mesh.count){up(L.mesh.instanceMatrix,L.mesh.count);for(const q of Object.values(L.at))up(q,L.mesh.count);}}
   }
   const hold=[];
   function act(a,v,t,dt){

@@ -560,10 +560,11 @@
    for(let x=0;x<w;x++)for(let z=0;z<h;z++){p.set(B[0]+x+.5,0,B[2]+z+.5);if(blocked(p))g.setWalkableAt(x,z,false);}
    // The courtyard's models: bots path round anything too tall to step over.
    for(const s of garden.district?.surfaces||[])if(s.prop&&s.wall&&s.bottom<1)for(let x=Math.floor(s.minX-B[0]-.2);x<=Math.floor(s.maxX-B[0]+.2);x++)for(let z=Math.floor(s.minZ-B[2]-.2);z<=Math.floor(s.maxZ-B[2]+.2);z++)if(x>=0&&z>=0&&x<w&&z<h){const px=B[0]+x+.5,pz=B[2]+z+.5;if(px>s.minX-.35&&px<s.maxX+.35&&pz>s.minZ-.35&&pz<s.maxZ+.35)g.setWalkableAt(x,z,false);}
-   grid=g;gridWalls=garden.district?.walls?.length??-1;finder=new PF.AStarFinder({diagonalMovement:PF.DiagonalMovement.OnlyWhenNoObstacles});
+   grid=g;gridWalls=wallsKey();finder=new PF.AStarFinder({diagonalMovement:PF.DiagonalMovement.OnlyWhenNoObstacles});
   }
   // Walls added or taken away after the match began (props placed late, the altar shown or hidden): plan on the new layout.
-  let gridWalls=-1;
+  // The walls change without changing in number when a landmark is cut down (night-district.js bumps walls.revision).
+  let gridWalls=-1;const wallsKey=()=>{const w=garden.district?.walls;return w?w.length+':'+(w.revision||0):-1;};
   function root_PF(){return window.NightPathfinding;}
   // One working copy of the grid, its A* bookkeeping cleared before each search (the same result as searching a fresh
   // clone, which rebuilt every node: ~24 MB of garbage per 6 s with seven bots).
@@ -574,7 +575,7 @@
    return work;
   }
   function findPath(from,to){
-   if(grid&&(garden.district?.walls?.length??-1)!==gridWalls)buildGrid();
+   if(grid&&wallsKey()!==gridWalls)buildGrid();
    if(!grid)return [to.clone()];
    const c=v=>[clamp(Math.floor(v.x-B[0]),0,grid.width-1),clamp(Math.floor(v.z-B[2]),0,grid.height-1)];
    const [ax,az]=c(from),[bx,bz]=c(to);
