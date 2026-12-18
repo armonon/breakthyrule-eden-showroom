@@ -17,6 +17,8 @@
    <button type="button" class="tc-swap" aria-label="Next weapon">SWAP</button><button type="button" class="tc-melee" aria-label="Melee (hold for a slam)">HIT</button><button type="button" class="tc-guard" aria-label="Block (tap just before a hit to parry)">BLOCK</button>
    <button type="button" class="tc-third" aria-label="Switch camera view">VIEW</button><button type="button" class="tc-leave" aria-label="Leave arena and return to Eden" hidden>EDEN</button><button type="button" class="tc-settings" aria-label="Settings: look sensitivity, aim assist, graphics" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.6 7.6 0 0 0-1.7-1L15 3h-4l-.4 2.9a7.6 7.6 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.6 7.6 0 0 0 1.7 1L11 21h4l.4-2.9a7.6 7.6 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button>`;
   (host||document.body).append(el);const q=s=>el.querySelector(s),stick=q('.tc-stick'),nub=stick.querySelector('i'),pad=q('.tc-look'),zone=q('.tc-stick-zone');
+  // How far and which way the stick is pushed, for player-movement.js analog(): a light push walks slowly, the rim jogs.
+  let vec=null;
   let disposed=false,shown=false,sid=null,lid=null,origin=null,lastLook=null,held=new Set(),slot=0,lastMode=null;
   const releases=new Map(),blocked=()=>!!document.querySelector('dialog[open],#night-chat:not([hidden]),#social-panel:not([hidden])');
   const canInput=()=>!disposed&&!document.hidden&&visible()&&!blocked();
@@ -24,11 +26,11 @@
    for(const k of held)if(!want.has(k))movementKey(k,false);for(const k of want)if(!held.has(k))movementKey(k,true);held=want;
    if(stick.classList.contains('running')!==want.has('Shift')){stick.classList.toggle('running',want.has('Shift'));stick.querySelector('.tc-stick-label').textContent=want.has('Shift')?'SPRINTING':'MOVE';}
   }
-  function endStick(){const id=sid;sid=null;origin=null;nub.style.transform='';stick.style.transform='';stick.classList.remove('floating');setKeys(0,0);uncap(stick,id);uncap(zone,id);}
+  function endStick(){const id=sid;sid=null;origin=null;vec=null;nub.style.transform='';stick.style.transform='';stick.classList.remove('floating');setKeys(0,0);uncap(stick,id);uncap(zone,id);}
   function endLook(){const id=lid;lid=null;lastLook=null;uncap(pad,id);}
   function reset(){endStick();endLook();for(const end of [...releases.values()])end();combat()?.touchFire?.(false);onReset?.();}
   function begin(e){if(e.button!==0||!canInput())return false;e.preventDefault();return true;}
-  function updateStick(e){if(e.pointerId!==sid||!origin)return;if(!canInput()||(e.pointerType==='mouse'&&!(e.buttons&1))){endStick();return;}e.preventDefault();let dx=e.clientX-origin.x,dy=e.clientY-origin.y;const r=Math.hypot(dx,dy),max=origin.r,sprint=r>(held.has('Shift')?origin.walkRadius:origin.sprintRadius);if(r>max){dx*=max/r;dy*=max/r;}nub.style.transform=`translate(${dx}px,${dy}px)`;setKeys(dx/max,dy/max,sprint);}
+  function updateStick(e){if(e.pointerId!==sid||!origin)return;if(!canInput()||(e.pointerType==='mouse'&&!(e.buttons&1))){endStick();return;}e.preventDefault();let dx=e.clientX-origin.x,dy=e.clientY-origin.y;const r=Math.hypot(dx,dy),max=origin.r,sprint=r>(held.has('Shift')?origin.walkRadius:origin.sprintRadius);if(r>max){dx*=max/r;dy*=max/r;}nub.style.transform=`translate(${dx}px,${dy}px)`;setKeys(dx/max,dy/max,sprint);vec={x:dx/max,z:-dy/max};}
   // Sprint holds until the finger is clearly back inside the circle, so resting on the edge does not flicker.
   const stickOrigin=()=>{const r=stick.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2,r:r.width*.36,sprintRadius:r.width/2,walkRadius:r.width*.42};};
   listen(stick,'pointerdown',e=>{if(sid!==null||!begin(e))return;sid=e.pointerId;origin=stickOrigin();cap(stick,sid);updateStick(e);});
@@ -99,6 +101,7 @@
   const remeasure=()=>{if(sid!==null&&!stick.classList.contains('floating'))origin=stickOrigin();};listen(root,'resize',remeasure);if(root.visualViewport)listen(root.visualViewport,'resize',remeasure);
   listen(document,'visibilitychange',()=>{reset();sync();});listen(document,'btr:page-visibility',()=>{reset();sync();});
   if(document.body.classList.contains('expedition-entry'))document.body.classList.add('entry-touch');sync();
-  return {element:el,reset,dispose(){if(disposed)return;disposed=true;clearInterval(timer);observer.disconnect();abort.abort();reset();combat()?.setTouch?.(false);document.body.classList.remove('touch-play','touch-arena','entry-touch');el.remove();},inspect:()=>({shown,keys:[...held],stick:sid!==null,look:lid!==null,actions:releases.size,mode:lastMode})};
+  const analog=()=>sid!==null&&vec&&canInput()?vec:null;root.edenTouchStick={analog};
+  return {element:el,reset,analog,dispose(){if(disposed)return;disposed=true;if(root.edenTouchStick?.analog===analog)root.edenTouchStick=null;clearInterval(timer);observer.disconnect();abort.abort();reset();combat()?.setTouch?.(false);document.body.classList.remove('touch-play','touch-arena','entry-touch');el.remove();},inspect:()=>({shown,keys:[...held],stick:sid!==null,look:lid!==null,actions:releases.size,mode:lastMode})};
  };
 })(window);
