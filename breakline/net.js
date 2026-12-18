@@ -7,9 +7,9 @@
 //   - hits, ammo, pickups and the score are the server's. It judges a shot where the others were on your screen, at most
 //     200 ms back (`v` on every input is the tick you were looking at).
 // Loaded only when ONLINE is pressed; the solo game never needs it.
-import { packInput, applyInput, readRow, decodeEvent, KINDS, PHASES } from './net-wire.js?v=65ed5e18eebe';
-import { blankInput } from './sim.js?v=65ed5e18eebe';
-import { setBarrier } from './arena.js?v=65ed5e18eebe';
+import { packInput, applyInput, readRow, decodeEvent, KINDS, PHASES } from './net-wire.js?v=932c0496b8d8';
+import { blankInput } from './sim.js?v=932c0496b8d8';
+import { setBarrier } from './arena.js?v=932c0496b8d8';
 
 const DT = 1 / 60, DELAY = 6, SEND_EVERY = 2, HISTORY = 90;
 const lerp = (a, b, t) => a + (b - a) * t, turn = (a, b, t) => { let d = b - a; d = Math.atan2(Math.sin(d), Math.cos(d)); return a + d * t; };
