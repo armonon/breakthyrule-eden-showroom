@@ -11,7 +11,7 @@
  const BAYER=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
  const rand=(a,b)=>a+Math.random()*(b-a),cache=new Map(),rejected=new Set();
  let W=0,H=0,sprites=[],queue=[],mouseX=0,mouseY=0,targetX=0,targetY=0;
- let raf=0,timer=0,resizeTimer=0,last=0,disposed=false,scrollOffset=scrollY;
+ let raf=0,timer=0,resizeTimer=0,last=0,disposed=false,started=false,scrollOffset=scrollY;
  const active=()=>!disposed&&!document.hidden&&!document.body.classList.contains('btr-cover-open');
  const count=()=>Math.round(Math.min(26,Math.max(12,innerWidth*innerHeight/62000)));
  function nextItem(){
@@ -91,20 +91,23 @@
   if(timer||raf||!active()||media.matches)return;
   timer=setTimeout(()=>{timer=0;if(!active()||media.matches)return;raf=requestAnimationFrame(now=>{raf=0;if(!active())return;draw(now);schedule();});},33);
  }
- function sync(){stop();if(active()){draw(performance.now(),false);schedule();}}
+ function sync(){stop();if(started&&active()){draw(performance.now(),false);schedule();}}
  function resize(){
-  W=innerWidth;H=innerHeight;
+  started=true;W=innerWidth;H=innerHeight;
   // Two CSS pixels per backing pixel keeps the bitmap crisp and inexpensive.
   canvas.width=Math.ceil(W/2);canvas.height=Math.ceil(H/2);ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);ctx.imageSmoothingEnabled=false;
   if(sprites.length!==count())build();sync();
  }
  addEventListener('pointermove',event=>{if(media.matches||!active())return;targetX=event.clientX/Math.max(W,1)-.5;targetY=event.clientY/Math.max(H,1)-.5;},{passive:true});
  addEventListener('scroll',()=>{scrollOffset=scrollY;},{passive:true});
- addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(resize,160);});
+ addEventListener('resize',()=>{if(!started)return;clearTimeout(resizeTimer);resizeTimer=setTimeout(resize,160);});
  document.addEventListener('visibilitychange',sync);media.addEventListener('change',sync);
  addEventListener('btr:cover-performance-state',sync);
  const coverObserver=new MutationObserver(sync);coverObserver.observe(document.body,{attributes:true,attributeFilter:['class']});
  addEventListener('pagehide',()=>{stop();clearTimeout(resizeTimer);});
  addEventListener('pageshow',sync);
- resize();
+ // Starts once the page has loaded and the browser is idle, so decoding and dithering its pictures never competes
+ // with the first paint and the main product image.
+ const begin=()=>'requestIdleCallback' in window?requestIdleCallback(resize,{timeout:2500}):setTimeout(resize,300);
+ if(document.readyState==='complete')begin();else addEventListener('load',begin,{once:true});
 })();
