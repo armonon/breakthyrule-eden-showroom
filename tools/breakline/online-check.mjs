@@ -74,7 +74,9 @@ try {
   ok('nobody was ever inside a box', stats.every(s => s.inside === 0 && s.samples > 50), stats.map(s => `${s.inside}/${s.samples}`).join(' '));
   ok('corrections: none over 2 m', stats.every(s => s.maxFix <= 2), stats.map(s => s.maxFix).join(' / '));
   ok('corrections: average under 0.3 m', stats.every(s => s.avgFix < .3), stats.map(s => s.avgFix).join(' / '));
-  ok('corrections are rare (under 12 a minute)', stats.every(s => s.fixes / wall * 60 < 12), stats.map(s => `${s.fixes} in ${wall.toFixed(0)} s`).join(' / '));
+  // Small drift (6 to 25 cm, fixed at most every 0.4 s and blended away) is counted apart from real misses.
+  const misses = s => s.fixes - (s.why.drift || 0);
+  ok('corrections other than small drift are rare (under 6 a minute)', stats.every(s => misses(s) / wall * 60 < 6), stats.map(s => `${misses(s)} (+${s.why.drift || 0} drift) in ${wall.toFixed(0)} s`).join(' / '));
   ok('ammo is sane (within the magazine, never negative)', stats.every(s => s.ammo.every(([k, m, r]) => m >= 0 && r >= 0 && m <= 40 && r <= 180)), JSON.stringify(stats.map(s => s.ammo)));
   ok('each browser sees both people', stats.every(s => s.humans === 2));
   ok('each browser draws the look the other one chose', stats[0].looks.mine === 'pre:v1' && stats[1].looks.mine === 'pre:v2' && stats[0].looks.seen[0] === stats[1].looks.mine && stats[1].looks.seen[0] === stats[0].looks.mine, JSON.stringify(stats.map(s => s.looks)));
