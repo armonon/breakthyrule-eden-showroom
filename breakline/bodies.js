@@ -4,9 +4,9 @@
 //
 // A body is made once per seat (team, index) and reused for every round and match. Until its person has loaded (or if it
 // never does) the old box figure from fighters.js stands in.
-import { TEAM, floorAt } from './arena.js?v=66aac751343a';
-import { createFigure as boxFigure } from './fighters.js?v=66aac751343a';
-import { createLooks } from './looks.js?v=66aac751343a';
+import { TEAM, floorAt } from './arena.js?v=045c762fea83';
+import { createFigure as boxFigure } from './fighters.js?v=045c762fea83';
+import { createLooks } from './looks.js?v=045c762fea83';
 
 // Four people a team. Their heads and hair are not drawn: the helmet replaces them.
 const PEOPLE = [['boulevard', 'harbor', 'riviera', 'marina'], ['midnight', 'coast', 'garden', 'sunset']];
@@ -603,17 +603,9 @@ export function install(ctx) {
   }
   const loading = preload().catch(e => { failed = true; console.warn('[breakline] people unavailable, keeping the box figures', e); });
 
-  // START waits (briefly, with a line saying so) for the people; the menu itself never does.
-  const play = ctx.$('play'), start = play.onclick, note = ctx.$('menu-note');
-  let waiting = false, settled = false; loading.then(() => settled = true);
-  play.onclick = async () => {
-    if (settled) return start.call(play);
-    if (waiting) return; waiting = true;
-    const before = note.textContent; note.textContent = 'Loading fighters…'; play.disabled = true;
-    await Promise.race([loading, new Promise(r => setTimeout(r, 40000))]);
-    note.textContent = before; play.disabled = false; waiting = false;
-    start.call(play);
-  };
+  // PLAY never waits: a match that starts before the people are ready begins with the box figures, and each is swapped for
+  // its person in place the moment they are (hook 'looks'). Nothing is built after the first frame of a match.
+  loading.then(() => { relookAll(); });
 
   // ---------------------------------------------------------------- debug
   let overlay = null;
