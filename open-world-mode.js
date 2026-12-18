@@ -90,16 +90,18 @@ G.createFreeWorldMode=function(){
   }
 
   /* ---- each frame, from open-world.js */
-  let last=0;
+  let last=0,spin=0;
   function update(now,px,pz,yaw){
    if(Math.hypot(px-nearAt.x,pz-nearAt.z)>220){survey(px,pz);pick(px,pz);}
    placeBeam(px,pz);
+   // The arrow follows the view every frame, turning the short way round (its own angle carries on past ±π).
+   if(target){let rel=Math.atan2(target.x-px,target.z-pz)-yaw,turn=-rel;turn+=Math.round((spin-turn)/(2*Math.PI))*2*Math.PI;if(Math.abs(turn-spin)>.005){spin=turn;arrow.style.transform='rotate('+spin.toFixed(3)+'rad)';}}
    if(now-last<200)return;last=now;
    for(const s of near)if(Math.abs(s.x-px)<120&&Math.abs(s.z-pz)<120&&edge(s,px,pz)<16)discover(s);
    const t=card.querySelector('.fw-g-track');
    if(!target){t.querySelector('span').textContent=count()===TOTAL?'Every palace found':'No palace within reach';t.querySelector('b').textContent='';arrow.hidden=true;return;}
-   const d=Math.hypot(target.x-px,target.z-pz),rel=Math.atan2(target.x-px,target.z-pz)-yaw;
-   arrow.hidden=false;arrow.style.transform='rotate('+(-rel)+'rad)';t.querySelector('span').textContent=d<170?nameOf(target.kind):'Unknown palace';t.querySelector('b').textContent=km(d);
+   const d=Math.hypot(target.x-px,target.z-pz);
+   arrow.hidden=false;t.querySelector('span').textContent=d<170?nameOf(target.kind):'Unknown palace';t.querySelector('b').textContent=km(d);
   }
 
   /* ---- travel between waystones */

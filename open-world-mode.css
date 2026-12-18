@@ -42,7 +42,7 @@
  font:400 11px/1.3 'DM Sans',Arial,sans-serif;pointer-events:none;-webkit-font-smoothing:antialiased}
 #fw-goal[hidden]{display:none}
 .fw-g-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
-.fw-g-head span{font-weight:600;font-size:9px;letter-spacing:.3em;color:var(--fw-dim)}
+.fw-g-head span{font-weight:600;font-size:9px;letter-spacing:.3em;color:var(--fw-dim);white-space:nowrap}
 .fw-g-head .fw-g-title{font:600 15px/1 'Barlow Condensed','Arial Narrow',sans-serif;letter-spacing:.2em;color:var(--fw-ink)}
 .fw-g-count{font:600 22px/1 'Barlow Condensed','Arial Narrow',sans-serif;letter-spacing:.04em;color:var(--fw-gold);font-variant-numeric:tabular-nums}
 .fw-g-count small{font-size:13px;color:var(--fw-dim);margin-left:1px}
@@ -52,8 +52,8 @@
 .fw-g-track{display:flex;align-items:center;gap:8px;padding:7px 0;border-block:1px solid rgba(239,233,220,.09)}
 .fw-g-track span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:.04em}
 .fw-g-track b{font:600 14px/1 'Barlow Condensed','Arial Narrow',sans-serif;letter-spacing:.08em;color:var(--fw-gold);font-variant-numeric:tabular-nums}
-.fw-arrow{flex:none;width:18px;height:18px;transition:transform .2s linear}
-.fw-arrow::before{content:'';display:block;width:0;height:0;margin:1px auto 0;border-left:6px solid transparent;border-right:6px solid transparent;border-bottom:15px solid var(--fw-gold);filter:drop-shadow(0 0 4px rgba(255,215,160,.6))}
+.fw-arrow{flex:none;display:grid;place-items:center;width:18px;height:18px;transition:transform .2s linear}
+.fw-arrow svg{display:block;overflow:visible}
 .fw-arrow[hidden]{display:none}
 .fw-g-foot{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:7px}
 .fw-g-rank{font:600 12px/1 'Barlow Condensed','Arial Narrow',sans-serif;letter-spacing:.24em;text-transform:uppercase;color:var(--fw-ink)}
@@ -91,7 +91,7 @@
 
 /* Phones: the card stays small in its corner; the title card stacks. */
 @media (pointer:coarse),(max-width:760px){
- #fw-goal{width:176px;padding:8px 10px 8px;font-size:10px}
+ #fw-goal{width:176px;padding:8px 10px 8px;font-size:10px}.fw-g-head span{letter-spacing:.14em}.fw-g-head .fw-g-title{font-size:13px;letter-spacing:.12em}
  .fw-g-count{font-size:18px}.fw-g-pips{margin:6px 0 7px;gap:2px}.fw-g-track{padding:5px 0}.fw-g-side{gap:8px;font-size:9px}.fw-g-travel{min-height:30px;padding:5px 8px}
  .fw-card{padding:18px 14px;gap:9px}.fw-pitch{font-size:12px}.fw-keys{grid-template-columns:repeat(2,auto);gap:8px 14px}
  #fw-banner{top:16%;padding:12px 16px}.fw-b-sub{font-size:11px}

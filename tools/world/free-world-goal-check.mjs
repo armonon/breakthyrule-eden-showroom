@@ -43,7 +43,7 @@ try {
   await shot(p, '3-goal-hud');
   // The arrow turns with the view: the palace a little to the right of where you look, the arrow leans right, and the
   // pillar of light stands right of the crosshair.
-  report.arrow = await ev(p, `const t=openWorld.mode.state().target,q=openWorld.pos,b=Math.atan2(t.x-q.x,t.z-q.z);openWorld.turn(b+.35,.05);await new Promise(r=>setTimeout(r,900));
+  report.arrow = await ev(p, `const t=openWorld.mode.state().target,q=openWorld.pos,b=Math.atan2(t.x-q.x,t.z-q.z);openWorld.turn(b+.35,.05);await new Promise(r=>setTimeout(r,2000));
     const m=new DOMMatrix(getComputedStyle(document.querySelector('.fw-arrow')).transform),v=new THREE.Vector3();openWorld.scene.getObjectByName('Palace beacon').getWorldPosition(v);v.project(openWorld.camera);
     return {lean:+Math.atan2(m.b,m.a).toFixed(2),beamX:+v.x.toFixed(2)}`);
   assert.ok(report.arrow.lean > .2 && report.arrow.lean < .5, 'the arrow leans right: ' + report.arrow.lean);
