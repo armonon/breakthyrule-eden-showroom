@@ -115,7 +115,11 @@
  const wall=el('div',{className:'btr-wall'});scroller.append(wall);
  const wallOrder=shuffle(graphics);
  function stickerFor(item,x,y,size,stamped=false){
-  const s=el('button',{type:'button',className:'btr-sticker'+(stamped?' stamped':'')},img(item.thumb,item.name));
+  // Wall stickers get their picture as they scroll near (watchWall): loading="lazy" does not hold back images inside
+  // the cover's own scroller, so all ~400 loaded at once (about 10 MB). A sticker slapped down by a click loads now.
+  const picture=stamped?img(item.thumb,item.name):el('img',{alt:item.name,loading:'lazy',decoding:'async',draggable:false});
+  if(!stamped)picture.dataset.src=item.thumb;
+  const s=el('button',{type:'button',className:'btr-sticker'+(stamped?' stamped':'')},picture);
   s.setAttribute('aria-label',item.name);s.title=item.name;
   s.style.cssText=`left:${x}px;top:${y}px;width:${size}px;--r:${rand(-16,16).toFixed(1)}deg;--fx:${rand(-900,900).toFixed(0)}px;--fy:${rand(-900,900).toFixed(0)}px`;
   s.dataset.index=graphics.indexOf(item);return s;
@@ -129,6 +133,15 @@
    const col=i%cols,row=Math.floor(i/cols);
    return stickerFor(item,(col+.5)*cw+rand(-cw*.28,cw*.28)+(row%2?cw*.25:0),(row+.6)*ch+rand(-ch*.25,ch*.25),Math.round(cell*rand(.78,1.3)));
   }));
+  watchWall();
+ }
+ let wallWatch=null;
+ function watchWall(){
+  wallWatch?.disconnect();
+  const show=picture=>{picture.src=picture.dataset.src;delete picture.dataset.src;};
+  if(!('IntersectionObserver' in window)){wall.querySelectorAll('img[data-src]').forEach(show);return;}
+  wallWatch=new IntersectionObserver(entries=>{for(const entry of entries)if(entry.isIntersecting){show(entry.target);wallWatch.unobserve(entry.target);}},{root:scroller,rootMargin:'700px 0px'});
+  wall.querySelectorAll('img[data-src]').forEach(picture=>wallWatch.observe(picture));
  }
  // Drag stickers to rearrange them; a click without a drag opens the graphic.
  let drag=null;
