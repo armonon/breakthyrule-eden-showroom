@@ -3,17 +3,31 @@
 // the flag, bunting and bulb strings, rooftop launch decks, and the Moon Temple and the Observatory beyond the walls
 // (each drawn once into a flat card). Plain and quiet at body height so fighters stand out; the decoration is above 3 m.
 // Everything is merged by material and frozen. No lights are added.
-import { BOUNDS, BAY_X, PAD_X, TEAM, disposeTree } from './arena.js?v=07d8d5a5ab46';
+import { BOUNDS, BAY_X, PAD_X, TEAM, disposeTree } from './arena.js?v=481cf0cb3f2f';
+import { loadLife, buildLife } from './map-life.js?v=481cf0cb3f2f';
 
-const SCENERY = { temple: '/assets/night/built/moon-temple.glb', observatory: '/assets/night/built/shrine-observatory.glb' };
-const COBBLE = '/assets/look-pilot/ground/PavingStones150_Color.jpg';
+// The district's landmarks (assets/night/built), each drawn once into a card and stood round the street where
+// night-district.js has them: key, file, x, z, card size. Four of the fourteen were left out to keep the download down.
+const SKYLINE = [['temple', 'moon-temple', -56, 0, 34], ['observatory', 'shrine-observatory', 56, 0, 34], ['campanile', 'campanile', -30, -53, 34], ['cathedral', 'first-cathedral', 6, -62, 32],
+  ['organ', 'organ-tower', 38, -52, 32], ['tower', 'high-tower', 30, 53, 36], ['rose', 'rose-window', -6, 62, 30], ['arches', 'three-arches', -38, 52, 30], ['chapel', 'redwood-chapel', -52, -30, 26], ['gate', 'girard-gate', 52, 30, 28]];
+const SCENERY = Object.fromEntries(SKYLINE.map(([key, file]) => [key, `/assets/night/built/${file}.glb`]));
+// The district's own scans (CC0, see assets/look-pilot/CREDITS.txt): colour, normal and roughness maps.
+const SCANS = {
+  plaster: ['/assets/look-pilot/rooms/plaster_col.jpg', '/assets/look-pilot/rooms/plaster_nor.jpg'],
+  stone: ['/assets/look-pilot/ground/Travertine004_Color.jpg', '/assets/look-pilot/ground/Travertine004_NormalGL.jpg'],
+  cobble: ['/assets/look-pilot/ground/PavingStones150_Color.jpg', '/assets/look-pilot/ground/PavingStones150_NormalGL.jpg', '/assets/look-pilot/ground/PavingStones150_Roughness.jpg'],
+  wood: ['/assets/beyond-eden/scan/planks-d.webp', '/assets/beyond-eden/scan/planks-n.webp'],
+};
 const got = {};          // fetched once for the life of the page
 let loading = null;
 export function loadNuApple() {
   if (loading) return loading;
   const glb = (key, url) => new window.ShowroomGLTFLoader().loadAsync(url).then(g => { got[key] = g.scene; });
-  const img = new Promise((res, rej) => { const i = new Image(); i.onload = () => { got.cobble = i; res(); }; i.onerror = rej; i.src = COBBLE; });
-  return loading = Promise.all([img, glb('temple', SCENERY.temple), glb('observatory', SCENERY.observatory)]);
+  const load = url => new Promise((res, rej) => new window.THREE.TextureLoader().load(url, res, undefined, rej));
+  // A scan that fails to load leaves the code-drawn texture in its place.
+  const scan = ([key, urls]) => Promise.all(urls.map(u => load(u).catch(() => null))).then(t => { got[key] = t; });
+  const models = Object.entries(SCENERY).map(([key, url]) => glb(key, url).catch(e => console.warn('[breakline] landmark', key, e)));
+  return loading = Promise.all([...Object.entries(SCANS).map(scan), ...models, loadLife().then(r => { got.life = r; })]);
 }
 
 // Nu Apple's trades (as on its streets in nu-apple-life.js): name, neon, ground, the word on the blade.
@@ -23,6 +37,7 @@ const SHOPS = [['APPLE PAWN', '#ffcf7a', '#3a1d0b', 'PAWN'], ['NOODLE BAR', '#ff
 export function buildNuApple(scene, L) {
   const THREE = window.THREE, merge = window.ShowroomBufferGeometryUtils.mergeGeometries;
   const root = new THREE.Group(); root.name = 'Nu Apple'; scene.add(root);
+  const life = buildLife(scene, L, root);
 
   // ---------------------------------------------------------------- textures, small and shared
   const canvas = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); return c; };
@@ -33,7 +48,10 @@ export function buildNuApple(scene, L) {
   const noise = (cells) => { const v = Array.from({ length: cells * cells }, () => rand() * 2 - 1), ease = t => t * t * (3 - 2 * t);
     return (u, w) => { const x = u * cells, y = w * cells, i = x | 0, j = y | 0, a = ease(x - i), b = ease(y - j), at = (p, q) => v[(q % cells) * cells + p % cells];
       return (at(i, j) * (1 - a) + at(i + 1, j) * a) * (1 - b) + (at(i, j + 1) * (1 - a) + at(i + 1, j + 1) * a) * b; }; };
-  const plaster = texture(canvas(512, 512, (g, w, h) => {
+  // The scans, copied so each build can set its own wrap and repeat (the picture itself is shared).
+  const scan = (t, srgb, rep = 1) => { if (!t) return null; const c = t.clone(); c.wrapS = c.wrapT = THREE.RepeatWrapping; c.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; c.anisotropy = 8; c.repeat.set(rep, rep); c.needsUpdate = true; return c; };
+  const plasterScan = scan(got.plaster?.[0], true), plasterNor = scan(got.plaster?.[1], false);
+  const plaster = plasterScan || texture(canvas(512, 512, (g, w, h) => {
     const img = g.createImageData(w, h), stain = noise(7), trowel = noise(31), grain = noise(173);
     for (let y = 0, k = 0; y < h; y++) for (let x = 0; x < w; x++, k += 4) {
       const u = x / w, v = y / h, d = stain(u, v) * 7 + trowel(u, v) * 5 + grain(u, v) * 7;
@@ -41,9 +59,12 @@ export function buildNuApple(scene, L) {
     }
     g.putImageData(img, 0, 0);
   }));
-  const wood = texture(canvas(256, 256, (g, w, h) => { speckle(g, w, h, '#6e4a30', 900, .1); g.fillStyle = 'rgba(0,0,0,.35)'; for (let x = 0; x < w; x += 42) g.fillRect(x, 0, 3, h); g.fillStyle = 'rgba(255,220,170,.08)'; for (let x = 3; x < w; x += 42) g.fillRect(x, 0, 3, h); }));
+  const woodScan = scan(got.wood?.[0], true), woodNor = scan(got.wood?.[1], false), stoneScan = scan(got.stone?.[0], true), stoneNor = scan(got.stone?.[1], false);
+  const wood = woodScan || texture(canvas(256, 256, (g, w, h) => { speckle(g, w, h, '#6e4a30', 900, .1); g.fillStyle = 'rgba(0,0,0,.35)'; for (let x = 0; x < w; x += 42) g.fillRect(x, 0, 3, h); g.fillStyle = 'rgba(255,220,170,.08)'; for (let x = 3; x < w; x += 42) g.fillRect(x, 0, 3, h); }));
   const stones = canvas(512, 512, (g, w, h) => { g.fillStyle = '#17181c'; g.fillRect(0, 0, w, h); for (let y = 0; y < 16; y++) for (let x = -1; x < 16; x++) { const v = 40 + rand() * 26; g.fillStyle = `rgb(${v},${v + 1},${v + 5})`; g.fillRect(x * 32 + (y % 2) * 16 + 2, y * 32 + 2, 28, 28); } });
-  const cobble = new THREE.Texture(got.cobble || stones); cobble.wrapS = cobble.wrapT = THREE.RepeatWrapping; cobble.colorSpace = THREE.SRGBColorSpace; cobble.anisotropy = 8; cobble.repeat.set(22, 14); cobble.needsUpdate = true;
+  const cobbleScan = scan(got.cobble?.[0], true), cobbleNor = scan(got.cobble?.[1], false), cobbleRough = scan(got.cobble?.[2], false);
+  const cobble = cobbleScan || new THREE.CanvasTexture(stones); cobble.wrapS = cobble.wrapT = THREE.RepeatWrapping; cobble.colorSpace = THREE.SRGBColorSpace; cobble.anisotropy = 8;
+  for (const t of [cobble, cobbleNor, cobbleRough]) t?.repeat.set(22, 14);
 
   // Shop fronts: 4.5 m square cells. Quiet and dark up to the awning, the lit name above it.
   const shopAtlas = texture(canvas(1024, 512, g => {
@@ -84,11 +105,13 @@ export function buildNuApple(scene, L) {
   // ---------------------------------------------------------------- materials, one mesh each
   const std = (o) => new THREE.MeshStandardMaterial(o), flat = o => new THREE.MeshBasicMaterial(o);
   const mats = {
-    plaster: std({ map: plaster, roughness: .9 }), wall: std({ map: plaster, color: 0x8a7f74, roughness: .95 }), wood: std({ map: wood, roughness: .75 }), dark: std({ color: 0x25252b, roughness: .8 }),
+    plaster: std({ map: plaster, normalMap: plasterNor, color: plasterScan ? 0xdccfae : 0xffffff, roughness: .9 }), wall: std({ map: stoneScan || plaster, normalMap: stoneScan ? stoneNor : plasterNor, color: 0x9a8f84, roughness: .95 }),
+    wood: std({ map: wood, normalMap: woodNor, color: woodScan ? 0xb08c70 : 0xffffff, roughness: .75 }), dark: std({ color: 0x25252b, roughness: .8 }),
     brass: std({ color: 0xc89a4e, roughness: .35, metalness: .65, emissive: 0x2a1c08 }), green: std({ color: 0x24382a, roughness: 1 }),
     shops: flat({ map: shopAtlas, color: 0xd8d0c4 }), blades: flat({ map: bladeAtlas }), posters: flat({ map: posters, color: 0xbdb4a4 }), gate: flat({ map: gateSign }),
     bulbs: flat({ color: 0xffe0a0, toneMapped: false }), bunting: flat({ vertexColors: true, side: THREE.DoubleSide }), wire: flat({ color: 0x0d0c10 }),
     pools: flat({ map: soft, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }),
+    crate: std({ map: wood, normalMap: woodNor, color: woodScan ? 0xb08c70 : 0xffffff, roughness: .75 }),
     ember: flat({ color: TEAM[0].color }), tide: flat({ color: TEAM[1].color }),
   };
   const bins = {};
@@ -128,6 +151,7 @@ export function buildNuApple(scene, L) {
       m.position.set(cx, L.spawns[side][0].y + 1.3, cz); root.add(m); b.mesh = m; continue;
     }
     if (b.kind === 'wall') continue;   // built below, with their shop fronts
+    if (life.dress(b)) { cube('crate', b.minX, b.maxX, b.minY, b.maxY, b.minZ, b.maxZ, 1.4); continue; }   // a placeholder until the real crate or barrel arrives (life.ready hides it)
     if (t === 'stair') { body('wood', b, 1.4); cube('brass', b.minX, b.minX + .05, b.maxY - .05, b.maxY + .002, b.minZ, b.maxZ); }
     else if (t === 'walkway') { body('wood', b, 1.4); trim(b); trim(b, b.minY + .1); }
     else if (t === 'arcade') { body('plaster', b); trim(b); trim(b, b.minY + .12);
@@ -188,7 +212,7 @@ export function buildNuApple(scene, L) {
   // A dim skyline of roofs all round, with a few lit windows.
   seed = 1893;
   for (let i = 0; i < 46; i++) {
-    const a = i / 46 * Math.PI * 2, x = Math.cos(a) * (40 + rand() * 9), z = Math.sin(a) * (30 + rand() * 9); if (Math.abs(x) > 34 && Math.abs(z) < 13) continue;
+    const a = i / 46 * Math.PI * 2, x = Math.cos(a) * (40 + rand() * 9), z = Math.sin(a) * (30 + rand() * 9); if (Math.abs(x) > 28 && Math.abs(z) < 21 || Math.abs(z) > 24 && Math.abs(z) < 30) continue;   // the street behind each bay, and the tram's line, stay clear
     const w = 3 + rand() * 4, h = 6 + rand() * 7; cube('dark', x - w / 2, x + w / 2, 0, h, z - w / 2, z + w / 2);
     for (let k = 0; k < 4; k++) if (rand() < .6) panel('bulbs', .22, .32, x - Math.sign(x) * (w / 2 + .02), h - .8 - k * .9, z + (rand() - .5) * w * .7, -Math.sign(x) * Math.PI / 2);
   }
@@ -204,7 +228,7 @@ export function buildNuApple(scene, L) {
       if (cloth) {
         const c = flags[i % 3], g = new THREE.BufferGeometry(), r = [(q[0] - p[0]) * .35, 0, (q[2] - p[2]) * .35];
         g.setAttribute('position', new THREE.Float32BufferAttribute([mid[0] - r[0], mid[1], mid[2] - r[2], mid[0] + r[0], mid[1], mid[2] + r[2], mid[0], mid[1] - .42, mid[2]], 3));
-        g.setAttribute('color', new THREE.Float32BufferAttribute([...c, ...c, ...c], 3)); (bins.bunting ??= []).push(g);
+        g.setAttribute('color', new THREE.Float32BufferAttribute([...c, ...c, ...c], 3)); g.setAttribute('aSway', new THREE.Float32BufferAttribute([0, 0, 1], 1)); (bins.bunting ??= []).push(g);
       } else { const bulb = new THREE.SphereGeometry(.07, 4, 3); bulb.translate(mid[0], mid[1] - .09, mid[2]); add('bulbs', bulb); }
     }
   }
@@ -216,9 +240,9 @@ export function buildNuApple(scene, L) {
   }
 
   // ---------------------------------------------------------------- floor, pads and the flag's mark
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(B.maxX - B.minX, B.maxZ - B.minZ), std({ map: cobble, color: 0x77726e, roughness: .65, metalness: .08 }));
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(B.maxX - B.minX, B.maxZ - B.minZ), std({ map: cobble, normalMap: cobbleNor, roughnessMap: cobbleRough, color: 0x8a847f, roughness: 1, metalness: .05 }));
   floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; root.add(floor);
-  const around = new THREE.Mesh(new THREE.PlaneGeometry(140, 110), flat({ color: 0x07070b })); around.rotation.x = -Math.PI / 2; around.position.y = -.05; root.add(around);
+  const around = new THREE.Mesh(new THREE.PlaneGeometry(220, 190), flat({ color: 0x07070b })); around.rotation.x = -Math.PI / 2; around.position.y = -.05; root.add(around);
   const pads = [];
   const decal = (geo, color, opacity, x, y, z) => { const m = new THREE.Mesh(geo, flat({ color, transparent: opacity < 1, opacity, depthWrite: opacity >= 1, side: THREE.DoubleSide })); m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); root.add(m); return m; };
   for (const s of [0, 1]) {
@@ -228,9 +252,21 @@ export function buildNuApple(scene, L) {
   }
   decal(new THREE.RingGeometry(.9, 1.05, 40), 0xfff1d6, 1, 0, .03, 0);
 
+  // Bunting and pennants blow in the wind: the tip of each flag swings, the string stays.
+  mats.bunting.onBeforeCompile = sh => {
+    sh.uniforms.uWind = life.wind;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aSway; uniform float uWind;').replace('#include <begin_vertex>', `#include <begin_vertex>
+      transformed.x += aSway * sin(uWind * 2.2 + position.x * .8 + position.z * .6) * .2; transformed.z += aSway * sin(uWind * 2.7 + position.x * .5) * .16; transformed.y += aSway * (.5 + .5 * sin(uWind * 3.1 + position.z)) * .06;`);
+  };
+  // Flagpoles on the corner roofs, a long pennant on each.
+  for (const x of [-24.5, 24.5]) for (const z of [-17.5, 17.5]) {
+    cube('dark', x - .04, x + .04, 7, 11.5, z - .04, z + .04);
+    const g = new THREE.BufferGeometry(), dir = -Math.sign(z), c = x < 0 ? [1, .54, .16] : [.3, .75, 1];
+    g.setAttribute('position', new THREE.Float32BufferAttribute([x, 11.4, z, x, 10.5, z, x, 10.95, z + dir * 2.6], 3)); g.setAttribute('color', new THREE.Float32BufferAttribute([...c, ...c, ...c], 3)); g.setAttribute('aSway', new THREE.Float32BufferAttribute([0, 0, 1], 1)); (bins.bunting ??= []).push(g);
+  }
   for (const [key, geos] of Object.entries(bins)) {
     const m = new THREE.Mesh(merge(geos), mats[key]); geos.forEach(g => g.dispose()); m.name = 'nuapple ' + key;
-    m.castShadow = ['plaster', 'wood', 'brass'].includes(key); m.receiveShadow = ['plaster', 'wall', 'wood'].includes(key); root.add(m);
+    m.castShadow = ['plaster', 'wood', 'brass', 'crate'].includes(key); m.receiveShadow = ['plaster', 'wall', 'wood'].includes(key); root.add(m);
   }
 
   // ---------------------------------------------------------------- the night sky
@@ -243,10 +279,10 @@ export function buildNuApple(scene, L) {
   root.add(new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xcfd8ff, size: 1.4, sizeAttenuation: false, fog: false, toneMapped: false })));
 
   // ---------------------------------------------------------------- the landmarks, each on one card
-  const cards = [['temple', -1], ['observatory', 1]].map(([key, s]) => {
-    const rt = new THREE.WebGLRenderTarget(512, 512, { samples: 4 }); rt.texture.colorSpace = THREE.SRGBColorSpace;
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(34, 34), flat({ map: rt.texture, color: 0xb9aebc, alphaTest: .5, fog: false, toneMapped: false }));
-    m.position.set(s * 56, 16, 0); m.rotation.y = -s * Math.PI / 2; m.name = 'nuapple ' + key; m.visible = false; root.add(m);
+  const cards = SKYLINE.map(([key, , x, z, size]) => {
+    const rt = new THREE.WebGLRenderTarget(384, 384, { samples: 2 }); rt.texture.colorSpace = THREE.SRGBColorSpace;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(size, size), flat({ map: rt.texture, color: 0xb9aebc, alphaTest: .5, fog: false, toneMapped: false }));
+    m.position.set(x, size / 2 - 1, z); m.rotation.y = Math.atan2(-x, -z); m.name = 'nuapple ' + key; m.visible = false; root.add(m);
     return { key, rt, m };
   });
   // Draws each landmark's model once into its card, then frees the model's buffers.
@@ -268,7 +304,7 @@ export function buildNuApple(scene, L) {
     renderer.setRenderTarget(was); renderer.setClearColor(clear, alpha);
   }
 
-  root.traverse(o => { o.updateMatrix(); o.matrixAutoUpdate = false; }); root.updateMatrixWorld(true);
+  root.traverse(o => { o.updateMatrix(); o.matrixAutoUpdate = false; }); root.updateMatrixWorld(true); life.unfreeze();
 
   // ---------------------------------------------------------------- the night's light (the scene's own lamps, retuned)
   const was = { background: scene.background, fog: scene.fog, lights: [] };
@@ -285,14 +321,14 @@ export function buildNuApple(scene, L) {
     root, pads,
     // Called once what loadNuApple fetches has arrived.
     ready(renderer) {
-      if (painted || !got.temple || !renderer) return; painted = true;
-      if (got.cobble && cobble.image !== got.cobble) { cobble.dispose(); cobble.image = got.cobble; cobble.needsUpdate = true; }
+      life.ready();
+      if (painted || !renderer) return; painted = true;
       paint(renderer);
     },
     dispose() {
       scene.background = was.background; scene.fog = was.fog;
       for (const [l, color, ground, intensity] of was.lights) { l.color.setHex(color); if (ground !== undefined) l.groundColor.setHex(ground); l.intensity = intensity; }
-      disposeTree(scene, root); for (const card of cards) card.rt.dispose();
+      life.dispose(); disposeTree(scene, root); for (const card of cards) card.rt.dispose();
       for (const m of Object.values(mats)) { m.map?.dispose(); m.dispose(); }
     },
   };
