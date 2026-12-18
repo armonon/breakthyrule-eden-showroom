@@ -6,10 +6,11 @@
 // kills and flinches at blasts, with the city's ambience under it and the crowd's roar over it. Nothing here is solid:
 // the layout's boxes decide what can be walked on or shot. No lights are added; the crowd and the lamps carry heat for
 // the thermal scope through ctx.heatDraws (thermal.js).
-import { BOUNDS, BAY_X } from './arena.js?v=65ed5e18eebe';
+import { BOUNDS, BAY_X } from './arena.js?v=045c762fea83';
 
 const P = '/assets/cowninja/props/', LP = '/assets/look-pilot/';
-const MODELS = { lamp: P + 'street_lamp_01.glb', crate: P + 'wooden_crate_01.glb', barrel: P + 'barrel_01.glb', shrub: P + 'shrub_03.glb', car: P + 'pickup.glb', statue: LP + 'gothic_statue.glb', trees: '/assets/breakline/trees.glb' };
+const MODELS = { lamp: P + 'street_lamp_01.glb', crate: P + 'wooden_crate_01.glb', barrel: P + 'barrel_01.glb', shrub: P + 'shrub_03.glb', car: P + 'pickup.glb', statue: LP + 'gothic_statue.glb', trees: '/assets/breakline/trees.glb',
+  hydrant: P + 'fire_hydrant.glb', cbox: P + 'cardboard_box_01.glb', bollard: '/assets/world-props/ancient-bronze-bollard-v001.glb', signpost: '/assets/world-props/old-wood-signpost-v001.glb', column: '/assets/props/broken-column-v002.glb' };
 const SOUNDS = ['amb-night-city', 'amb-crowd', 'crowd-cheer', 'crowd-gasp', 'crowd-roar', 'car-pass', 'vice-car-horn', 'church-bell', 'dog-bark'];
 const got = { models: {}, audio: {} };
 let loading = null;
@@ -63,8 +64,9 @@ export function buildLife(scene, L, root) {
   // ---------------------------------------------------------------- the layout's own boxes, dressed with real models
   // dress(b) is told about every box; it returns true for the ones a model will stand in for once the models have
   // arrived (the map draws a plain placeholder for them, which ready() hides).
-  const planters = [], plinths = [], crates = [], barrels = [];
+  const planters = [], plinths = [], crates = [], barrels = [], bxs = [];
   function dress(b) {
+    bxs.push(b);
     if (b.tag === 'crate') { crates.push(b); return true; }
     if (b.tag === 'barrel') { barrels.push(b); return true; }
     if (b.tag === 'planter') planters.push(b);
@@ -74,6 +76,14 @@ export function buildLife(scene, L, root) {
   function finishDressing() {
     for (const b of planters) { const alongZ = b.maxZ - b.minZ > b.maxX - b.minX, len = alongZ ? b.maxZ - b.minZ : b.maxX - b.minX, n = Math.max(1, Math.round(len / 3));
       for (let i = 0; i < n; i++) { const t = (i + .5) / n, x = alongZ ? (b.minX + b.maxX) / 2 : b.minX + t * len, z = alongZ ? b.minZ + t * len : (b.minZ + b.maxZ) / 2; put(baked.shrub, x, b.maxY, z, rand() * 6.28, .85 + rand() * .35); } }
+    // Street dressing, each standing on a box the layout already has or within .25 m of a wall (a body keeps .3 m off it).
+    const wall = [[-12.5, 16.75, Math.PI], [12.5, -16.75, 0], [6.7, 16.75, Math.PI], [-6.7, -16.75, 0]];
+    for (const [x, z, yaw] of wall) put(baked.hydrant, x, 0, z, yaw, .78);
+    const rails = bxs.filter(b => b.tag === 'rail');
+    for (const b of rails) { const cz = (b.minZ + b.maxZ) / 2; put(baked.bollard, b.minX + .14, b.maxY, cz, 0, .55); put(baked.bollard, b.maxX - .14, b.maxY, cz, 0, .55); }
+    planters.forEach((b, i) => { const cx = (b.minX + b.maxX) / 2, cz = (b.minZ + b.maxZ) / 2, alongZ = b.maxZ - b.minZ > b.maxX - b.minX, end = (i % 2 ? .38 : -.38) * (alongZ ? b.maxZ - b.minZ : b.maxX - b.minX);
+      if (i % 2 === 0) put(baked.column, alongZ ? cx : cx + end, b.maxY, alongZ ? cz + end : cz, i * 1.3, .85); else put(baked.signpost, alongZ ? cx : cx + end, b.maxY, alongZ ? cz + end : cz, i * 2.1, 1.7); });
+    for (const b of crates) if (b.tag === 'crate' && b.maxY - b.minY < 1.3 && b.maxX - b.minX < 1.6) put(baked.cbox, (b.minX + b.maxX) / 2, b.maxY, (b.minZ + b.maxZ) / 2, (b.minX * 7) % 3, .45);
     for (const b of plinths) put(baked.statue, (b.minX + b.maxX) / 2, b.maxY, (b.minZ + b.maxZ) / 2, Math.atan2((b.minX + b.maxX) / 2, (b.minZ + b.maxZ) / 2) + Math.PI, 2.3);
   }
 
@@ -201,7 +211,7 @@ export function buildLife(scene, L, root) {
   const roads = []; for (const s of [-1, 1]) { const g = new THREE.PlaneGeometry(7, 90); g.rotateX(-Math.PI / 2); g.translate(s * 36, .01, 0); const uv = g.attributes.uv, p = g.attributes.position; for (let i = 0; i < uv.count; i++) uv.setXY(i, (p.getX(i) + 27) / 54, (p.getZ(i) + 17) / 34); roads.push(g); }
   const road = new THREE.Mesh(merge(roads), new THREE.MeshStandardMaterial({ color: 0x4a4540, roughness: .9, map: null })); road.name = 'nuapple road'; road.receiveShadow = true; outside.add(road);
   // Cars: the pickup's parts, one instanced mesh each, tinted on the body. Four parked, four driving.
-  const cars = [], carMeshes = [];
+  const cars = [], carMeshes = []; let taxiGeo = null;
   function makeCars() { const car = got.models.car; if (car) {
     car.updateMatrixWorld(true); const box = new THREE.Box3().setFromObject(car), mid = box.getCenter(new THREE.Vector3());
     const PAINT = [0x1c1e21, 0xd9b030, 0x6a2227, 0xcfc6b0, 0x1f3328, 0xd9b030, 0x262c3d, 0x6a2227];
@@ -217,6 +227,14 @@ export function buildLife(scene, L, root) {
       const body = /body|paint|car/i.test(mat.name) && !/glass|wheel|tire|light|chrome/i.test(mat.name);
       PAINT.forEach((c, i) => im.setColorAt(i, body ? new THREE.Color(c) : new THREE.Color(1, 1, 1))); im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); outside.add(im); dynamic.push(im); carMeshes.push(im);
     }
+    // The parked yellow one is a taxi: a lit roof sign on the highest part of its cab, drawn once (it never moves).
+    { let top = -1e9; for (const list of byMat.values()) for (const g of list) { const a = g.attributes.position; for (let i = 0; i < a.count; i++) top = Math.max(top, a.getY(i)); }
+      let sx = 0, sz = 0, cnt = 0; for (const list of byMat.values()) for (const g of list) { const a = g.attributes.position; for (let i = 0; i < a.count; i++) if (a.getY(i) > top - .08) { sx += a.getX(i); sz += a.getZ(i); cnt++; } }
+      if (cnt) { sx /= cnt; sz /= cnt;
+        const c = document.createElement('canvas'); c.width = 128; c.height = 48; const g2 = c.getContext('2d'); g2.fillStyle = '#ffe9a0'; g2.fillRect(0, 0, 128, 48); g2.fillStyle = '#1a1208'; g2.font = '900 34px Arial Black, Arial, sans-serif'; g2.textAlign = 'center'; g2.textBaseline = 'middle'; g2.fillText('TAXI', 64, 26);
+        const tt = keep(new THREE.CanvasTexture(c)); tt.colorSpace = THREE.SRGBColorSpace;
+        const sg = new THREE.BoxGeometry(.7, .22, .24); sg.translate(sx, top + .11, sz); sg.applyMatrix4(new THREE.Matrix4().compose(v3.set(-33, 0, 7), q.setFromEuler(e.set(0, Math.PI, 0)), v3b.setScalar(1)));
+        const sm = keep(new THREE.Mesh(sg, new THREE.MeshBasicMaterial({ map: tt, toneMapped: false }))); sm.name = 'nuapple taxi sign'; sm.matrixAutoUpdate = false; sm.updateMatrix(); outside.add(sm); keep(sg); keep(sm.material); taxiGeo = sg; } }
     const parked = [[33, -11, 0], [-33, 7, Math.PI]], run = [[36.5, 0, 1], [-36.5, 20, -1]];
     parked.forEach(([x, z, yaw]) => cars.push({ x, z, yaw, v: 0 })); run.forEach(([x, z, d]) => cars.push({ x, z, yaw: d > 0 ? 0 : Math.PI, v: d * (6 + rand() * 3) }));
   } setCars(); }
@@ -274,13 +292,75 @@ export function buildLife(scene, L, root) {
   };
   for (const [name, fn] of Object.entries(react)) offs.push(hooks.on(name, fn));
 
+  // ---------------------------------------------------------------- the crowd as real people
+  // The stand-in figures above are replaced by the baked people of Nu Apple (nu-apple-life.js, the same Rocketbox people
+  // in coats and hats, each walk/idle/cheer baked once into a vertex animation texture, one instanced draw per person).
+  // They idle and look about, cheer with an arm up at kills and rounds, and crouch at blasts: the same cheer and flinch
+  // numbers drive them. The simple figures stay (invisible) as the thermal scope's silhouettes, which share their matrices.
+  const live = { kinds: [], want: '', t: 0 };
+  function coarsen(mesh, cell = .024) {
+    const g = mesh.geometry, P = g.attributes.position, n = P.count, uv = g.attributes.uv, seen = new Map(), map = new Int32Array(n), keep = [];
+    for (let i = 0; i < n; i++) {
+      const key = Math.floor(P.getX(i) / cell) + ',' + Math.floor(P.getY(i) / cell) + ',' + Math.floor(P.getZ(i) / cell) + ',' + (uv ? Math.round(uv.getX(i) * 12) + ',' + Math.round(uv.getY(i) * 6) : '');
+      let j = seen.get(key); if (j === undefined) { j = keep.length; seen.set(key, j); keep.push(i); } map[i] = j;
+    }
+    const old = g.index.array, idx = []; for (let t = 0; t < old.length; t += 3) { const a = map[old[t]], b = map[old[t + 1]], c = map[old[t + 2]]; if (a !== b && b !== c && a !== c) idx.push(a, b, c); }
+    const out = new THREE.BufferGeometry();
+    for (const [name, a] of Object.entries(g.attributes)) {
+      if (a.isInstancedBufferAttribute) { out.setAttribute(name, a); continue; }
+      const size = a.itemSize, arr = new a.array.constructor(keep.length * size);
+      keep.forEach((s, d) => { for (let c = 0; c < size; c++) arr[d * size + c] = a.array[s * size + c]; });
+      out.setAttribute(name, new THREE.BufferAttribute(arr, size, a.normalized));
+    }
+    out.setIndex(idx.length > 65535 ? new THREE.Uint32BufferAttribute(idx, 1) : new THREE.Uint16BufferAttribute(idx, 1));
+    if (g.boundingSphere) out.boundingSphere = g.boundingSphere.clone(); mesh.geometry = out; g.dispose();
+  }
+  async function bakeCrowd() {
+    if (window.btrSoftwareGL?.() || /[?&]crowd=simple(&|$)/.test(location.search)) return;
+    if (!window.createNuAppleLife) await new Promise((res, rej) => { const el = document.createElement('script'); el.src = '/nu-apple-life.js'; el.onload = res; el.onerror = rej; document.head.append(el); });
+    const phone = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+    const hold = new THREE.Group(), nl = window.createNuAppleLife({ T: THREE, scene: hold, camera: ctx.camera, district: { root: { visible: true } }, layout: {}, bakeOnly: true, mobile: phone });
+    const ids = phone ? ['boulevard', 'riviera'] : ['boulevard', 'riviera', 'harbor', 'garden'], per = Math.ceil(crowdSpots.length / ids.length) + 1, made = [];
+    for (const id of ids) { if (gone) return; made.push(...await nl.bake(id, per, { clips: ['idle', 'look', 'wave', 'cower'], outfits: 1, slot: phone ? 256 : 512 })); }
+    if (gone) { for (const k of made) { k.mesh.geometry.dispose(); k.mesh.material.map?.dispose(); k.u.uVat.value.dispose(); } return; }
+    hold.removeFromParent(); const Mx = new THREE.Matrix4();
+    // Far away and small: the same people with their vertices merged to a fifth of the triangles (each kept vertex still reads
+    // its own row of the animation texture, so the bake is shared).
+    for (const k of made) coarsen(k.mesh);
+    for (const k of made) { k.people = []; k.mesh.removeFromParent(); k.mesh.count = 0; root.add(k.mesh); k.mesh.renderOrder = 0; keep(k.mesh.geometry); keep(k.mesh.material); keep(k.u.uVat.value); if (k.mesh.material.map) keep(k.mesh.material.map); }
+    crowdSpots.forEach(([x, y, z, yaw], i) => {
+      const k = made[i % made.length], n = k.people.length, sc = .96 + rand() * .1;
+      Mx.compose(v3.set(x, y, z), q.setFromEuler(e.set(0, yaw + (rand() - .5) * .5, 0)), v3b.setScalar(sc)); k.mesh.setMatrixAt(n, Mx);
+      k.people.push({ phase: rand() * 40, rate: .85 + rand() * .3, look: rand() < .5 }); k.mesh.count = n + 1;
+      k.aLight.array.set([.62, .57, .5], n * 3);
+    });
+    for (const k of made) { k.mesh.instanceMatrix.needsUpdate = true; k.aLight.needsUpdate = true; }
+    live.kinds = made; live.want = ''; crowd.visible = false;
+  }
+  function setCrowd(want) {
+    live.want = want;
+    for (const k of live.kinds) {
+      const c = k.clips[want] || k.clips.idle, A = k.aAnim.array;
+      k.people.forEach((p, n) => { const name = want === 'idle' && p.look ? 'look' : want, cc = k.clips[name] || c, r = cc.len / cc.period * p.rate * (want === 'wave' ? 1.15 : 1); A[n * 4] = cc.start; A[n * 4 + 1] = cc.len; A[n * 4 + 2] = r; A[n * 4 + 3] = p.phase; });
+      k.aAnim.needsUpdate = true;
+    }
+  }
+  function stepCrowd(dt) {
+    if (!live.kinds.length) return; live.t = (live.t + dt) % 1000;
+    for (const k of live.kinds) k.u.uTime.value = live.t;
+    const want = flinch.v > .25 ? 'cower' : cheer.v > .15 ? 'wave' : 'idle';
+    if (want !== live.want) setCrowd(want);
+  }
+  let gone = false;
+  bakeCrowd().catch(err => console.warn('[breakline] the roof crowd stays simple:', err));
+
   // ---------------------------------------------------------------- every frame
   let time = 0, farAt = 12;
   offs.push(hooks.on('frame', dt => {
     if (!root.visible) return; dt = Math.min(dt || .016, .1); time += dt; wind.value = time; crowdU.uTime.value = time;
     if (cheer.hold > 0) cheer.hold -= dt; else cheer.v = Math.max(0, cheer.v - dt * .5);
     flinch.v = Math.max(0, flinch.v - dt * 1.8); excite = Math.max(0, excite - dt * .12);
-    crowdU.uCheer.value = cheer.v; crowdU.uFlinch.value = flinch.v;
+    crowdU.uCheer.value = cheer.v; crowdU.uFlinch.value = flinch.v; stepCrowd(dt);
     for (const t of trams) { t.x += t.dir * 9 * dt; if (Math.abs(t.x) > 75) t.x = -Math.sign(t.dir) * 75; t.body.position.set(t.x, t.y, t.z); }
     let moved = false; for (const c of cars) if (c.v) { c.z += c.v * dt; if (Math.abs(c.z) > 48) c.z = -Math.sign(c.v) * 48; moved = true; } if (moved) setCars();
     if (!heat) setupHeat();
@@ -295,7 +375,7 @@ export function buildLife(scene, L, root) {
   return {
     root, wind, dress, unfreeze, ready() { if (used) return; used = true; try { useModels(); } catch (err) { console.warn('[breakline] map models', err); } },
     dispose() {
-      for (const off of offs) off(); const i = ctx.heatDraws?.indexOf(heat?.draw); if (i >= 0) ctx.heatDraws.splice(i, 1);
+      gone = true; for (const off of offs) off(); const i = ctx.heatDraws?.indexOf(heat?.draw); if (i >= 0) ctx.heatDraws.splice(i, 1);
       try { snd.bed?.gain.setTargetAtTime(0, snd.c.currentTime, .1); snd.crowd?.gain.setTargetAtTime(0, snd.c.currentTime, .1); setTimeout(() => snd.c?.close(), 400); } catch { }
       heat?.scn.traverse(o => { o.geometry?.dispose?.(); o.material?.dispose?.(); }); for (const o of owned) o.dispose?.();
     },

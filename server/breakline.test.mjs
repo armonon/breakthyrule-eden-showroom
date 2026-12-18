@@ -9,7 +9,7 @@ import { navGrid } from '../breakline/arena.js';
 import { createHooks } from '../breakline/hooks.js';
 import { WEAPONS } from '../breakline/rules.js';
 import { packInput, applyInput } from '../breakline/net-wire.js';
-import { createBreakline, loadRuntime, LIMITS } from './breakline.mjs';
+import { createBreakline, loadRuntime, LIMITS, cleanLook } from './breakline.mjs';
 
 const R = loadRuntime();
 
@@ -197,4 +197,13 @@ test('a page that runs its own movement ahead (predictTick) lands where the serv
     const e = Math.hypot(me.x - f.x, me.z - f.z, me.y - f.y); if (n > 5) worst = Math.max(worst, e);
   }
   assert.ok(worst < .06, `the page's run and the server's differed by ${worst.toFixed(3)} m at worst`);
+});
+
+test('a look record is only looks: numbers and words, bounded, never anything else', () => {
+  assert.deepEqual(cleanLook({ preset: 'v2' }), { preset: 'v2' });
+  assert.deepEqual(cleanLook({ height: .55, hair: 'afro01', skin: 'young_african_male' }), { height: .55, hair: 'afro01', skin: 'young_african_male' });
+  assert.equal(cleanLook('x'), null); assert.equal(cleanLook([1, 2]), null); assert.equal(cleanLook(null), null);
+  const big = cleanLook({ height: 1e9, hair: 'a'.repeat(200), 'bad key!': 1, nested: { a: 1 } });
+  assert.ok(big === null || (big.height <= 10 && !('hair' in big) && !('bad key!' in big) && !('nested' in big)));
+  assert.ok(JSON.stringify(cleanLook(Object.fromEntries(Array.from({ length: 200 }, (_, i) => ['k' + i, i])))  ?? {}).length < 2000);
 });

@@ -7,9 +7,9 @@
 //   - hits, ammo, pickups and the score are the server's. It judges a shot where the others were on your screen, at most
 //     200 ms back (`v` on every input is the tick you were looking at).
 // Loaded only when ONLINE is pressed; the solo game never needs it.
-import { packInput, applyInput, readRow, decodeEvent, KINDS, PHASES } from './net-wire.js?v=65ed5e18eebe';
-import { blankInput } from './sim.js?v=65ed5e18eebe';
-import { setBarrier } from './arena.js?v=65ed5e18eebe';
+import { packInput, applyInput, readRow, decodeEvent, KINDS, PHASES } from './net-wire.js?v=045c762fea83';
+import { blankInput } from './sim.js?v=045c762fea83';
+import { setBarrier } from './arena.js?v=045c762fea83';
 
 const DT = 1 / 60, DELAY = 6, SEND_EVERY = 2, HISTORY = 90;
 const lerp = (a, b, t) => a + (b - a) * t, turn = (a, b, t) => { let d = b - a; d = Math.atan2(Math.sin(d), Math.cos(d)); return a + d * t; };
@@ -34,7 +34,7 @@ export function createNet(ctx) {
     try { ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/social/live?connectionId=${uuid()}`); }
     catch { say('Online play is not available here.', true); return; }
     const sock = ws; let opened = false;
-    sock.onopen = () => { opened = true; send({ t: 'bl', a: 'join', code: code || undefined, map: ctx.settings.map }); say(code ? `Joining room ${code}…` : 'Finding a room…'); };
+    sock.onopen = () => { opened = true; send({ t: 'bl', a: 'join', code: code || undefined, map: ctx.settings.map, look: ctx.ownLookRecord?.() || undefined }); say(code ? `Joining room ${code}…` : 'Finding a room…'); };
     sock.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch { return; } if (m && m.t === 'bl') { bytes += e.data.length; onMessage(m); } };
     sock.onerror = () => { if (!opened) say('There is no game server here. Online play needs the Break Thy Rule server; the live site is static.', true); };
     sock.onclose = () => {
@@ -62,7 +62,7 @@ export function createNet(ctx) {
   // ---------------------------------------------------------------- joining a match: the fighters of the room, in their seats
   async function welcome(w) {
     // Somebody came or went: the same match, new names.
-    if (built && w.match === matchNo && w.you === you) { for (const [id, , , name, bot] of w.roster) { const f = game.fighters[id]; if (f) { f.name = name; f.bot = !!bot; } } return; }
+    if (built && w.match === matchNo && w.you === you) { for (const [id, , , name, bot, look] of w.roster) { const f = game.fighters[id]; if (f) { f.name = name; f.bot = !!bot; f.look = look || null; ctx.hooks.emit('look', f); } } return; }
     built = false; net.active = false; lastSnap = null;
     ctx.setMap(w.map);
     for (let i = 0; i < 200 && !game.mapReady; i++) await new Promise(r => setTimeout(r, 50));   // the map's scenery loads first
@@ -71,7 +71,8 @@ export function createNet(ctx) {
     try {
       sim.newMatch({ size: w.size, humans: [], seed: 1 });
       game.me = game.fighters[w.you];
-      for (const [id, team, slot, name, bot] of w.roster) { const f = game.fighters[id]; f.name = name; f.bot = !!bot; f.brain = null; f.team = team; f.slotIdx = slot; }
+      for (const [id, team, slot, name, bot, look] of w.roster) { const f = game.fighters[id]; f.name = name; f.bot = !!bot; f.brain = null; f.team = team; f.slotIdx = slot; f.look = look || null; }
+      hooks.emit('looks');
       const f = me(); f.bot = false; f.in = blankInput(); f.k = sim.blankKit(); f.ctl = ctx.controller();
       f.ctl.reset({ x: f.x, z: f.z, y: f.y, yaw: f.yaw, nextTick: f.ctl.tick });
       hooks.emit('pickups'); game.pickups.length = 0;
