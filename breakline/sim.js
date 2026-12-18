@@ -488,7 +488,7 @@ export function createSim(o) {
     if (seed !== null) { rng = makeRng(seed); game.rng = rand; }
     for (const f of game.fighters) emit('figure', 'remove', f);
     Object.assign(game, { fighters: [], score: [0, 0], round: 0, roundWins: [], swapped: false, side: [-1, 1], holds: baseHolds, timeIn: 0, hist: null, histAt: 0, firstBlood: false, overtime: false });
-    game.grenades.length = 0; game.pickups.length = 0;
+    game.grenades.length = 0; emit('pickups'); game.pickups.length = 0;   // the page takes the pictures of the old ones down
     for (const c of game.clouds) c.on = false;
     rules = game.rules = { ...PRESET, recharge: !!settings.recharge };
     const n = Math.max(1, Math.min(4, size | 0)); let k = 0;
