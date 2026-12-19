@@ -7,7 +7,10 @@ window.GardenCharacter = {
   // Version-2 characters are ara3d recipes; with the new renderer switched off (?ara=0) they show their v1 envelope.
   if(!ghost&&a?.version===2){if(window.BTRAra?.enabled())return this.createAra(T,a);a=window.BTRCharacterRecipe?.envelope(a)??{version:1,height:Math.round(a.metrics?.heightCm||175)};}
   const rocketbox=window.GardenCharacterRocketbox;
-  if(ghost||!a||!rocketbox)return this.createClassic(T,a,ghost);
+  // A guest (no account or no character) is a whole person like everyone else: the same body, rig and motion, dressed
+  // by the 'guest' look in white (character-rocketbox.js). The old floating ghost stays only if the people cannot load.
+  if(ghost&&rocketbox?.LOOKS?.includes('guest'))a=this.GUEST;
+  else if(ghost||!a||!rocketbox)return this.createClassic(T,a,ghost);
   const id=rocketbox.idFor(a),holder=rocketbox.loaded(id)?this.createHolder(T,a):this.createClassic(T,a,false);
   const handle={motion:holder.motion,skeleton:holder.skeleton,parts:[...holder.root.children],owner:holder,disposed:false};
   holder.handle=handle;holder.motion=new Proxy({},{get:(_,key)=>handle.motion[key],set:(_,key,value)=>{handle.motion[key]=value;return true;}});holder.animate=(...args)=>handle.motion.animate(...args);
@@ -16,6 +19,12 @@ window.GardenCharacter = {
   else rocketbox.load(id).then(()=>{if(!handle.disposed)this.fit(T,holder,id,a);}).catch(()=>{});
   return holder;
  },
+ // The guest: a plain white tee with a small red apple on the chest, white trousers, paper-white matte skin, no hair.
+ // The full set of schema keys, so the plain stand-in shown while the mesh downloads is white too.
+ GUEST:Object.freeze({version:1,character:'midnight',look:'guest',height:175,weight:72,build:.35,shoulders:1,waist:1,hips:1,legLength:1,age:.2,
+  faceDefinition:.65,faceWidth:1,faceHeight:1,jawWidth:1,chinLength:1,cheekWidth:1,eyeSpacing:1,eyeSize:1,noseWidth:1,noseLength:1,mouthWidth:1,
+  browHeight:1,browWeight:1,lipFullness:1,hairLength:1,hairVolume:1,skinTone:'#f4f4f2',eyeColor:'#2a2a2a',hairColor:'#f4f4f2',shirtColor:'#f4f4f2',
+  pantsColor:'#f4f4f2',hairStyle:'none',facialHair:'none',outfit:'plain',eyewear:'none'}),
  // A model with no parts yet, for a character whose mesh is already here.
  createHolder(T,a){const root=new T.Group();root.scale.setScalar(a.height/175);return {root,limbs:[],ghost:false,height:a.height/100,skeleton:null,byName:{}};},
  fit(T,model,id,a){

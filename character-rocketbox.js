@@ -101,6 +101,26 @@
   // The Orchard Court's two sides (hoops-game.js): a pinny over whatever they came in, its folds kept from the cloth under it.
   courtSerpent:{body:pinny('vec3(.018,.17,.1)','vec3(.82,.62,.2)','vec3(.012,.035,.03)')},
   courtSeraph:{body:pinny('vec3(.8,.72,.55)','vec3(.5,.06,.035)','vec3(.2,.035,.03)')},
+  // Guests (character-model.js GUEST, on the 'midnight' body: a tee and long jeans): everything paper white and matte,
+  // the cloth a shade under the skin so the shirt and trousers still read, and a small apple silhouette (original: two
+  // lobes, a stem and a leaf, as signed distances) on the left of the chest. The head is plain white with the eyes kept;
+  // the hair cards are dropped and the ponytail is pressed flat into the nape. No textures, one compare per pixel.
+  guest:{
+   body:`{vec3 c=diffuseColor.rgb;float s=lkSkin(c),y=vLkP.y,shoe=1.-smoothstep(.085,.11,y);
+    vec3 o=mix(vec3(.93,.93,.92),vec3(1.),s);o=mix(o,vec3(.7),shoe);
+    vec2 q=vec2(vLkP.x+.085,y-1.305)/.021;
+    float lobe=min(length((q-vec2(-.4,0.))*vec2(1.,.92)),length((q-vec2(.4,0.))*vec2(1.,.92)))-.62;
+    lobe=max(lobe,.3-length(q-vec2(0.,.86)));lobe=max(lobe,.16-length(q-vec2(0.,-.8)));
+    vec2 st=q-vec2(.04,.82);float stem=max(abs(st.x+st.y*.18)-.07,abs(st.y-.2)-.22);
+    vec2 lf=q-vec2(.33,.98);lf=mat2(.8,-.6,.6,.8)*lf;float leaf=length(lf*vec2(1.,2.3))-.27;
+    float d=min(lobe,min(stem,leaf))*.021,w=max(fwidth(d),1e-4),apple=(1.-smoothstep(-w,w,d))*step(.03,vLkP.z);
+    diffuseColor.rgb=mix(o,vec3(.42,.012,.02),apple);lkSpec=.12;}`,
+   head:`{float l=dot(diffuseColor.rgb,vec3(.3,.59,.11)),y=vLkP.y,ax=abs(vLkP.x);
+    float eye=step(.05,vLkP.z)*smoothstep(1.597,1.603,y)*(1.-smoothstep(1.638,1.645,y))*step(.012,ax)*step(ax,.052)*(1.-smoothstep(.05,.1,l));
+    diffuseColor.rgb=mix(vec3(1.),vec3(.08),eye);lkSpec=.12;}`,
+   // The ponytail (head mesh below the crown, behind the neck) is pressed flat against the nape: no hole, no hair.
+   vhead:'if(position.z<-.088&&position.y<1.56&&position.y>1.3)transformed.z=-.07;',
+   opacity:'discard;'},
   // Nu Apple at night (city-life.js near bodies): the coat, trousers and hood their far, baked selves wear
   // (nu-apple-life.js OUTFITS; their skirts and hats are city-life.js meshes), so a person looks the same near and far. Colours and the cross-fade come per body from two
   // one-element instanced attributes on its own geometry: nuCoat (coat rgb; a = long coat +1, hood +2) and nuLegs (rgb;
@@ -115,7 +135,7 @@
  };
  function withLook(sh,look,kind){
   const L=LOOKS[look],code=L?.[kind];if(!code)return;
-  sh.vertexShader='varying vec3 vLkP;\n'+(L.vert||'')+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvLkP=position;'+(L.vcode||''));
+  sh.vertexShader='varying vec3 vLkP;\n'+(L.vert||'')+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvLkP=position;'+(L.vcode||'')+(L['v'+kind]||''));
   // The cloth's sheen goes with its colour: a black suit or robe under a lamp otherwise reads as grey denim.
   sh.fragmentShader=LOOK_GLSL+(L.frag||'')+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n'+code)
    .replace('#include <lights_fragment_end>','#include <lights_fragment_end>\nreflectedLight.directSpecular*=lkSpec;reflectedLight.indirectSpecular*=lkSpec;');
