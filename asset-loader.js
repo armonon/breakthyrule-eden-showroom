@@ -74,7 +74,9 @@
   stats.frames++;stats.maxWanted=Math.max(stats.maxWanted,wanted.size);
   // A long line (a whole street arriving) gets more time a frame, up to three budgets, so nothing waits long.
   const budget=budgetMs*Math.min(3,1+wanted.size/32);
-  for(const texture of wanted){upload(texture);if(performance.now()-now>=budget)break;}
+  // A big picture (a megapixel or more) ends the frame's uploads: a second one in the same frame waits on the copy of
+  // the first (measured 3 ms, then 25-50 ms), so two make one hitch where two frames each take a small share.
+  for(const texture of wanted){const img=texture.image,big=(img?.width||0)*(img?.height||0)>=1<<20;upload(texture);if(big||performance.now()-now>=budget)break;}
   stats.worstMs=Math.max(stats.worstMs,+(performance.now()-now).toFixed(1));onUpload?.();
   if(wanted.size)wake();
  }
