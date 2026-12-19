@@ -340,7 +340,7 @@ function unmask(body) { for (const m of body?.mask || []) { m.hide.fill(0); m.me
  * each side seam of the front and of the back, so the round grows by four times this: slim +0, regular +8 cm, relaxed +18 cm.
  */
 export const EASE = { slim: 0, regular: 20, relaxed: 45 };
-/** Widens (or narrows) a top's body by `delta` mm at each side seam; the neckline keeps its place. */
+/** Widens (or narrows) a top's body by `delta` mm at each side seam; the neckline (and a skirt's waistband) keeps its place. */
 export function widen(proj, delta) {
   if (!delta) return proj;
   let draft = proj;
@@ -348,7 +348,9 @@ export function widen(proj, delta) {
     if (p.stockPlacement?.region !== 'torso') continue;
     const xs = p.points.map(q => q.x), c = (Math.min(...xs) + Math.max(...xs)) / 2, half = (Math.max(...xs) - Math.min(...xs)) / 2 || 1;
     const neck = i => /^(neck|attach-hood)/.test(p.edgeNames[i] || ''), map = q => ({ ...q, x: Math.round(q.x + Math.sign(q.x - c) * delta * Math.min(1, Math.abs(q.x - c) / half)) });
-    const keep = i => neck(i);
+    // A skirt's waistband sits on the waist whatever the ease: only the hips and hem get more room.
+    const waist = i => { const n = p.edgeNames.length; return p.edgeNames[i] === 'waist' || p.edgeNames[(i + n - 1) % n] === 'waist'; };
+    const keep = i => neck(i) || (proj.kind === 'skirt' && waist(i));
     draft = F.updatePatternPiece(draft, { ...p, points: p.points.map((q, i) => keep(i) ? q : map(q)), curves: p.curves?.map(cv => keep(cv.edgeIndex) && keep((cv.edgeIndex + 1) % p.points.length) ? cv : { ...cv, c1: map(cv.c1), c2: map(cv.c2) }) });
   }
   return draft;
