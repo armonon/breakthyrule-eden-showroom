@@ -33,32 +33,43 @@ export function createOpenWorldService({directory=null,runtime=loadOpenWorldRunt
  const file=seed=>path.join(directory,'world-'+seed+'.json');
  const parseSeed=value=>{const seed=Number(value);if(!Number.isInteger(seed)||Math.abs(seed)>2147483647)throw new OpenWorldError(400,'Unknown world.');return seed;};
  function open(seed){
-  let w=worlds.get(seed);if(w)return w;w={seed,version:0,edits:{}};
+  let w=worlds.get(seed);if(w)return w;w={seed,version:0,edits:{},at:{},resetAt:0};
   if(directory&&fs.existsSync(file(seed))){const stat=fs.statSync(file(seed));if(stat.size>8*1024*1024)throw new OpenWorldError(500,'World file is too large.');
-   const saved=JSON.parse(fs.readFileSync(file(seed),'utf8'));if(saved.seed===seed&&saved.edits&&typeof saved.edits==='object'){w.version=saved.version|0;w.edits=saved.edits;}}
+   const saved=JSON.parse(fs.readFileSync(file(seed),'utf8'));if(saved.seed===seed&&saved.edits&&typeof saved.edits==='object'){w.version=saved.version|0;w.edits=saved.edits;w.resetAt=Math.min(w.version,saved.resetAt|0);
+    // Older files have no per-chunk versions: count every chunk as changed at the current version (a full answer at worst).
+    for(const k of Object.keys(w.edits))w.at[k]=Math.min(w.version,(saved.at&&saved.at[k])|0||w.version);}}
   worlds.set(seed,w);return w;
  }
  function persist(w){if(!directory)return;const target=file(w.seed),temporary=target+'.'+process.pid+'.tmp';let fd;
-  try{fd=fs.openSync(temporary,'w',0o600);fs.writeFileSync(fd,JSON.stringify({seed:w.seed,version:w.version,revision:runtime.revision,edits:w.edits}));fs.fsyncSync(fd);fs.closeSync(fd);fd=undefined;fs.renameSync(temporary,target);}
+  try{fd=fs.openSync(temporary,'w',0o600);fs.writeFileSync(fd,JSON.stringify({seed:w.seed,version:w.version,revision:runtime.revision,resetAt:w.resetAt,at:w.at,edits:w.edits}));fs.fsyncSync(fd);fs.closeSync(fd);fd=undefined;fs.renameSync(temporary,target);}
   finally{if(fd!==undefined)fs.closeSync(fd);if(fs.existsSync(temporary))fs.unlinkSync(temporary);}}
- const view=w=>({seed:w.seed,version:w.version,revision:runtime.revision,edits:w.edits});
- function read(seedValue){return view(open(parseSeed(seedValue)));}
+ // since: the version a client already has. It then gets only the chunks changed after it (partial:true); a client
+ // from before the last reset, or from the future (a server that lost its file), gets the whole world again.
+ function view(w,since=null){
+  if(!Number.isInteger(since)||since<w.resetAt||since>w.version)return {seed:w.seed,version:w.version,revision:runtime.revision,edits:w.edits};
+  const edits={};for(const k of Object.keys(w.edits))if((w.at[k]|0)>since)edits[k]=w.edits[k];
+  return {seed:w.seed,version:w.version,revision:runtime.revision,since,partial:true,edits};
+ }
+ const sinceOf=v=>v===null||v===undefined||v===''?null:Number(v);
+ function read(seedValue,since=null){return view(open(parseSeed(seedValue)),sinceOf(since));}
  // Adds differences. Only buildings the generator really put in that chunk can be knocked down, so a client cannot
  // invent state; and merging is add-only, so a stale client can never undo someone else's change.
- function merge(seedValue,edits){
+ function merge(seedValue,edits,since=null){
   const seed=parseSeed(seedValue),w=open(seed),gen=runtime.generator(seed);
   if(!edits||typeof edits!=='object'||Array.isArray(edits))throw new OpenWorldError(400,'Bad request.');
   const keys=Object.keys(edits);if(keys.length>MAX_CHUNKS)throw new OpenWorldError(413,'Too many changes.');
-  let changed=false;
+  const touched=[];
   for(const k of keys){
    if(!KEY.test(k))throw new OpenWorldError(400,'Bad chunk.');const gone=edits[k]?.gone;if(!Array.isArray(gone)||gone.length>MAX_GONE)throw new OpenWorldError(400,'Bad change.');
    if(!gone.length)continue;const [cx,cz]=k.split(',').map(Number),real=new Set(gen.chunk(cx,cz).buildings.map(b=>b.id)),have=new Set(w.edits[k]?.gone||[]);
-   for(const id of gone){if(typeof id!=='string'||!real.has(id))throw new OpenWorldError(409,'That building is not in this world.');if(!have.has(id)){have.add(id);changed=true;}}
-   if(have.size){if(!w.edits[k]&&Object.keys(w.edits).length>=MAX_CHUNKS)throw new OpenWorldError(413,'This world is full.');w.edits[k]={gone:[...have].sort()};}
+   let added=false;for(const id of gone){if(typeof id!=='string'||!real.has(id))throw new OpenWorldError(409,'That building is not in this world.');if(!have.has(id)){have.add(id);added=true;}}
+   if(added)touched.push([k,{gone:[...have].sort()}]);
   }
-  if(changed){w.version++;persist(w);}return view(w);
+  // Checked in full before anything is applied: a request refused halfway leaves the world as it was.
+  if(Object.keys(w.edits).length+touched.filter(([k])=>!w.edits[k]).length>MAX_CHUNKS)throw new OpenWorldError(413,'This world is full.');
+  if(touched.length){w.version++;for(const [k,e] of touched){w.edits[k]=e;w.at[k]=w.version;}persist(w);}return view(w,sinceOf(since));
  }
- function reset(seedValue){const w=open(parseSeed(seedValue));if(Object.keys(w.edits).length){w.edits={};w.version++;persist(w);}return view(w);}
+ function reset(seedValue){const w=open(parseSeed(seedValue));if(Object.keys(w.edits).length){w.edits={};w.at={};w.version++;w.resetAt=w.version;persist(w);}return view(w);}
  // What the server believes about a place: used to check a player's reported position against the same world.
  function ground(seedValue,x,z){const seed=parseSeed(seedValue);if(!Number.isFinite(x)||!Number.isFinite(z))throw new OpenWorldError(400,'Bad position.');return runtime.generator(seed).surface(x,z);}
  function chunk(seedValue,cx,cz){const seed=parseSeed(seedValue);if(!Number.isInteger(cx)||!Number.isInteger(cz))throw new OpenWorldError(400,'Bad chunk.');const w=open(seed),data=runtime.generator(seed).chunk(cx,cz,w.edits[cx+','+cz]);
@@ -80,14 +91,14 @@ export function createOpenWorldService({directory=null,runtime=loadOpenWorldRunt
    if(Math.abs(b.x-wx)<ww/2-.05&&Math.abs(b.z-wz)<wd/2-.05&&b.y<top-.3)return false;
   return true;
  }
- // HTTP: GET /api/open-world/<seed>, PUT {edits}, DELETE; GET /api/open-world/<seed>/chunk/<cx>,<cz>. Returns false if the path is not ours.
+ // HTTP: GET /api/open-world/<seed>[?since=V], PUT {edits[,since]}, DELETE; GET /api/open-world/<seed>/chunk/<cx>,<cz>. Returns false if the path is not ours.
  async function handle(req,res,url,readBody){
   const m=/^\/api\/open-world\/(-?\d{1,10})(?:\/chunk\/(-?\d{1,7}),(-?\d{1,7}))?$/.exec(url.pathname);if(!m)return false;
   const reply=(status,value)=>{res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(value));};
   try{
    if(m[2]!==undefined){if(req.method!=='GET')throw new OpenWorldError(405,'Method not allowed.');reply(200,chunk(m[1],+m[2],+m[3]));}
-   else if(req.method==='GET')reply(200,read(m[1]));
-   else if(req.method==='PUT'){let body;try{body=JSON.parse(await readBody(req,512*1024));}catch(e){throw e.status?e:new OpenWorldError(400,'Bad request.');}reply(200,merge(m[1],body?.edits));}
+   else if(req.method==='GET')reply(200,read(m[1],url.searchParams.get('since')));
+   else if(req.method==='PUT'){let body;try{body=JSON.parse(await readBody(req,512*1024));}catch(e){throw e.status?e:new OpenWorldError(400,'Bad request.');}reply(200,merge(m[1],body?.edits,body?.since));}
    else if(req.method==='DELETE'){if(!allowReset)throw new OpenWorldError(403,'Resetting a shared world is turned off on this server.');reply(200,reset(m[1]));}
    else throw new OpenWorldError(405,'Method not allowed.');
   }catch(error){if(!error.status)console.error('Open world request failed:',error);reply(error.status||500,{error:error.status?error.message:'The world server had a problem.'});}

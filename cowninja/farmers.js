@@ -6,6 +6,7 @@ import * as THREE from 'three/webgpu';
 import { createRagdoll } from '/ragdoll-jolt.js';
 import { animationPath, clearAnimationPath } from '/cowninja/animation-path.js';
 import { TUNE } from '/cowninja/config.js';
+import { mergeParts } from '/cowninja/merge.js';
 
 const SEE = 24, SEE_COS = Math.cos(1.05), HEAR = 13, RAM_SPEED = 5.5;
 const LOOKS = ['harbor', 'boulevard', 'coast', 'midnight', 'boulevard', 'harbor'];
@@ -14,6 +15,7 @@ export function createFarmers({ scene, physics, world, cow, blood, onEvent, targ
   const cube = new THREE.BoxGeometry(1, 1, 1), C = window.GardenCharacter;
   const steel = new THREE.MeshStandardMaterial({ color: 0x9aa0a4, roughness: .4, metalness: .8 }), shaftWood = new THREE.MeshStandardMaterial({ color: 0x6b5a48, roughness: .8 });
   const farmers = [], up = new THREE.Vector3(0, 1, 0), still = new THREE.Vector3();
+  const lampPolice = new THREE.MeshBasicMaterial({ color: 0x7fb0ff }), lampHeavy = new THREE.MeshBasicMaterial({ color: 0xff8a20 }), emberMat = new THREE.MeshBasicMaterial({ color: 0xff5a10 });
 
   // Roles (config.js deals them to the patrols): 'guard' has the fork; 'worker' is unarmed, runs to report what he
   // saw and then keeps out of the way; 'gunner' is a guard with a pistol; 'police' and 'heavy' arrive later (police.js)
@@ -36,13 +38,13 @@ export function createFarmers({ scene, physics, world, cow, blood, onEvent, targ
       for (const x of [-.07, 0, .07]) { const t = new THREE.Mesh(cube, steel); t.scale.set(.02, .02, .3); t.position.set(x, 0, -1.2); fork.add(t); }
     } else if (role !== 'worker') {   // a pistol, or the heavy unit's launcher; police carry a torch that marks them out in the dark
       const heavy = role === 'heavy', gun = new THREE.Mesh(cube, dark); gun.scale.set(heavy ? .13 : .05, heavy ? .13 : .09, heavy ? .95 : .26); gun.position.z = heavy ? -.35 : -.42; gun.castShadow = true; fork.add(gun);
-      if (role !== 'gunner') { const lamp = new THREE.Mesh(cube, new THREE.MeshBasicMaterial({ color: heavy ? 0xff8a20 : 0x7fb0ff })); lamp.scale.set(.07, .07, .07); lamp.position.set(0, .12, heavy ? -.8 : -.5); fork.add(lamp); }
+      if (role !== 'gunner') { const lamp = new THREE.Mesh(cube, heavy ? lampHeavy : lampPolice); lamp.scale.set(.07, .07, .07); lamp.position.set(0, .12, heavy ? -.8 : -.5); fork.add(lamp); }
     }
+    mergeParts(fork);
     scene.add(group);
     const f = { group, person, fork, route, at: 0, p: { x: route[0][0], z: route[0][1] }, yaw: 0, state: 'patrol', alert: 0, strike: 0, ragdoll: null, down: 0, seenAt: 0, shadowed: null, role, aim: 0, cool: 0 };
     group.position.set(f.p.x, 0, f.p.z); farmers.push(f); return f;
   }
-  world.patrols.forEach((route, i) => make(route, i));
   // Things people say, shown over their heads (awareness.js) for a couple of seconds.
   function callout(f, text, time) { if (f.ragdoll) return; f.say = text; f.sayUntil = time + 2.6; }
   // Routines at a post: a clip on loop while nothing is wrong (talking, smoking, leaning), dropped at the first alarm.
@@ -52,7 +54,12 @@ export function createFarmers({ scene, physics, world, cow, blood, onEvent, targ
   // Someone arriving mid-mission (police.js): he walks to his post and holds it until he has a reason not to.
   function spawn(role, x, z, post = [x, z], { yaw = Math.PI, act = null } = {}) { const f = make([[x, z]], farmers.length, role); f.route = [post]; f.yaw = yaw; f.postYaw = act ? yaw : null; f.act = act; return f; }
   // Staff at fixed posts with a routine (config.js): two guards talking, a smoker, a guard watching from the gatehouse.
-  for (const p of S.posts || []) { const f = spawn(p.role, p.x, p.z, [p.x, p.z], { yaw: p.yaw, act: p.act }); if (p.act === 'smoke' && f.fork) { const ember = new THREE.Mesh(cube, new THREE.MeshBasicMaterial({ color: 0xff5a10 })); ember.scale.setScalar(.035); ember.position.set(-.05, .45, -.2); f.fork.add(ember); f.ember = ember; } }
+  // Everyone on the site at the start: the patrols, then the staff at their posts. Run again by reset().
+  function populate() {
+    world.patrols.forEach((route, i) => make(route, i));
+    for (const p of S.posts || []) { const f = spawn(p.role, p.x, p.z, [p.x, p.z], { yaw: p.yaw, act: p.act }); if (p.act === 'smoke' && f.fork) { const ember = new THREE.Mesh(cube, emberMat); ember.scale.setScalar(.035); ember.position.set(-.05, .45, -.2); f.fork.add(ember); f.ember = ember; } }
+  }
+  populate();
   // Dragging a body: pulled along the ground toward a point (behind whoever drags it); hidden once dropped in hay.
   function drag(b, x, z, dt) { if (!b.ragdoll?.translate) return false; const t = b.ragdoll.pelvis(), dx = x - t.x, dz = z - t.z, d = Math.hypot(dx, dz); if (d < .05) return true; const k = Math.min(d, 6 * dt) / d; b.ragdoll.translate(new THREE.Vector3(dx * k, 0, dz * k)); b.p.x = t.x + dx * k; b.p.z = t.z + dz * k; return true; }
   function hide(b) { b.hidden = true; b.found = true; b.group.visible = false; }
@@ -239,6 +246,16 @@ export function createFarmers({ scene, physics, world, cow, blood, onEvent, targ
   }
   // A sound at a point (the whistle): everyone within `radius` grows suspicious and looks that way.
   function noise(x, z, radius, amount = .5) { for (const f of farmers) if (!f.ragdoll && !f.takedown && Math.hypot(f.p.x - x, f.p.z - z) < radius) { f.heard = { x, z, at: performance.now() / 1000 }; f.alert = Math.min(.95, f.alert + amount); f.seenAt = performance.now() / 1000; } }
+  // Back to the start (a retry without reloading the page): everyone who arrived leaves, everyone knocked down is
+  // taken out of the physics world, and the staff are made afresh at their rounds and posts.
+  function reset() {
+    for (const f of farmers) {
+      if (f.ragdoll && f.ragdoll !== true) { try { f.ragdoll.dispose?.(); } catch (error) { console.warn('[cowninja] ragdoll reset', error); } }
+      f.group.removeFromParent();
+      if (f.person) { try { C?.dispose?.(f.person); } catch (error) { console.warn('[cowninja] farmer reset', error); } }
+    }
+    farmers.length = 0; chase = null; chaseAt = -9; reports.clear(); populate();
+  }
   const alertLevel = () => farmers.reduce((m, f) => f.ragdoll ? m : Math.max(m, f.state === 'chase' ? 1 : f.alert), 0);
-  return { farmers, update, spawn, drag, hide, downNear, callout, setNav(n) { nav = n; }, knock, hurt, stun, beginTakedown, poseTakedown, cancelTakedown, finishTakedown, nearest, noise, alertLevel, standing: () => farmers.filter(f => !f.ragdoll), out: () => farmers.filter(f => f.ragdoll).length, alerted: () => farmers.some(f => f.state === 'chase') };
+  return { farmers, update, spawn, reset, drag, hide, downNear, callout, setNav(n) { nav = n; }, knock, hurt, stun, beginTakedown, poseTakedown, cancelTakedown, finishTakedown, nearest, noise, alertLevel, standing: () => farmers.filter(f => !f.ragdoll), out: () => farmers.filter(f => f.ragdoll).length, alerted: () => farmers.some(f => f.state === 'chase') };
 }

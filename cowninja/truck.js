@@ -26,7 +26,15 @@ export function createTruck({ scene, physics, world, cow, blood, onEvent, assets
   const body = physics.dynamicBox([s.x, REST + .05, s.z], HALF, { mass: MASS, friction: .85, restitution: .05, linearDamping: .02, angularDamping: .25, com: [0, -.42, 0] });
   const q = new THREE.Quaternion(), up = new THREE.Vector3(), fwd = new THREE.Vector3(), right = new THREE.Vector3(), tmp = new THREE.Vector3(), local = new THREE.Vector3();
   let steerShown = 0, active = false, flipped = false, hitCool = 0, speed = 0, wreck = 0;
-  { const start = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -s.yaw); body.place(s.x, REST + .05, s.z, start.x, start.y, start.z, start.w); }
+  const start = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -s.yaw);
+  const lit = beams.map(b => [b.material.emissiveIntensity, b.material.color.clone()]);
+  // Parked where it began, lights off, not hunting (also a retry without reloading the page).
+  function reset() {
+    body.place(s.x, REST + .05, s.z, start.x, start.y, start.z, start.w); body.setVelocity(0, 0, 0); body.setSpin(0, 0, 0);
+    active = false; flipped = false; hitCool = 0; speed = 0; wreck = 0; steerShown = 0; lamp.intensity = 0;
+    beams.forEach((b, i) => { b.material.emissiveIntensity = lit[i][0]; b.material.color.copy(lit[i][1]); });
+  }
+  reset();
 
   function update(dt, live) {
     const t = body.read(); group.position.set(t.p[0], t.p[1], t.p[2]); q.set(t.q[0], t.q[1], t.q[2], t.q[3]); group.quaternion.copy(q);
@@ -68,5 +76,5 @@ export function createTruck({ scene, physics, world, cow, blood, onEvent, assets
       } else if (cowSpeed > 4) { hitCool = .5; onEvent?.({ type: 'glanced', speed: cowSpeed }); }
     }
   }
-  return { update, body, group, get speed() { return speed; }, start() { if (!active) { active = true; body.wake(); onEvent?.({ type: 'truck-coming' }); } }, get flipped() { return flipped; }, get active() { return active; } };
+  return { update, reset, body, group, get speed() { return speed; }, start() { if (!active) { active = true; body.wake(); onEvent?.({ type: 'truck-coming' }); } }, get flipped() { return flipped; }, get active() { return active; } };
 }

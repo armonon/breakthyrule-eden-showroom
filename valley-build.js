@@ -160,7 +160,7 @@
   // a piece of wall runs from post to post, whatever the ground does between them
   const AX=new T.Vector3(),AZ=new T.Vector3(),span=(mesh,i,b,state)=>{const [x0,z0,x1,z1]=b.ends,y0=L.height(x0,z0),y1=L.height(x1,z1),sn=Math.sin(b.yaw),cs=Math.cos(b.yaw),f=(x1-x0)*cs-(z1-z0)*sn>0?1:-1;AX.set(x1-x0,y1-y0,z1-z0).multiplyScalar(f/7.5);AZ.set(sn,0,cs);M.makeBasis(AX,UP,AZ).setPosition((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);mesh.setMatrixAt(i,M);mesh.userData.state.setXYZW(i,...state);};
   // Only the slots in use go to the GPU each frame, from buffers marked as changing.
-  const up=(a,n)=>{if(a.usage!==T.DynamicDrawUsage)a.setUsage(T.DynamicDrawUsage);a.clearUpdateRanges();a.addUpdateRange(0,n*a.itemSize);a.needsUpdate=true;};
+  const up=(a,n)=>{if(a.usage!==T.DynamicDrawUsage)a.setUsage(T.DynamicDrawUsage);const A=a.array,w=Math.min(A.length,n*a.itemSize);let o=a._sent,lo=0,hi=w-1;if(!o)o=a._sent=A.slice();else{lo=-1;for(let i=0;i<w;i++)if(A[i]!==o[i]){if(lo<0)lo=i;hi=i;}if(lo<0)return;o.set(A.subarray(lo,hi+1),lo);}if(hi>=lo){a.addUpdateRange(lo,hi-lo+1);a.needsUpdate=true;}};// only what changed since it was last sent (three.js clears the ranges once they are uploaded)
   const done=m=>{up(m.instanceMatrix,m.count);up(m.userData.state,m.count);};
   // a neat pile of n pieces; and one piece somewhere
   const heaps={wood:0,stone:0,food:0,book:0,bench:0},HEAD=new T.Vector3();
@@ -198,7 +198,7 @@
    hutFrame.count=frames;done(hutFrame);shrineMesh.count=sh;done(shrineMesh);templeMesh.count=te;done(templeMesh);templeFrame.count=tf;done(templeFrame);
    if(S.wish)put(S.wish.x,L.height(S.wish.x,S.wish.z)+.15,S.wish.z,.75*flick);
    for(const f of S.fires){const y=L.height(f.x,f.z),k=Math.min(1,f.left/4);if(f.kind==='tree'){put(f.x,y+1.2,f.z,2.6*k);put(f.x+.7,y+2.6,f.z+.3,2*k);}else{put(f.x-.9,y+1.9,f.z+.5,2.2*k);put(f.x+.9,y+2.1,f.z-.4,2.4*k);put(f.x,y+3.1,f.z,2.2*k);}}
-   flames.m.count=flames.n;flames.a.needsUpdate=true;
+   flames.m.count=flames.n;up(flames.a,flames.n);
    for(const id of [...farms.keys()])if(!S.farms.some(f=>f.id===id))unfield(id);
    for(const f of S.farms){const o=farms.get(f.id)||(farms.size<FIELDS?field(f):null);if(!o)continue;const ready=f.done?1:Math.min(1,f.work/sim.costOf(f).work),wet2=(f.tier||1)>1?1:f.up?Math.min(1,f.up.work/sim.costOf(f).work):0;o.ditch.count=wet2>0?1:0;if(wet2){o.ditch.userData.state.setXYZW(0,wet2,0,0,0);o.ditch.userData.state.needsUpdate=true;}o.v.x+=((f.done?f.grow:0)-o.v.x)*Math.min(1,dt*3);const ill=f.blight>0?Math.min(.25,f.health):f.health;o.v.y+=(Math.max(0,ill)-o.v.y)*Math.min(1,dt*1.5);o.v.z+=((f.bless>S.t?1:0)-o.v.z)*Math.min(1,dt*2);const w=f.wet;o.m.material.color.setRGB(1.5-w*.85,1.45-w*.87,1.4-w*.84);o.m.visible=ready>.02;o.m.scale.z=Math.max(.05,ready);o.fm.count=ready>.6?1:0;}
    if(S.graves.length!==graveMesh.count){graveMesh.count=Math.min(60,S.graves.length);S.graves.slice(-60).forEach((g,i)=>{D.position.set(g.x,L.height(g.x,g.z),g.z);D.rotation.set(0,g.yaw||L.hash(i,5)*.5,0);D.updateMatrix();graveMesh.setMatrixAt(i,D.matrix);graveMesh.userData.state.setXYZW(i,99,0,0,0);});done(graveMesh);}

@@ -95,5 +95,14 @@ export function createFx({ scene, camera, quality = 0, rain = false }) {
     if (rainMesh && focus) { const cx = camera.position.x, cz = camera.position.z, cy = camera.position.y; q.identity();
       drops.forEach((d, i) => { d.y -= d.v * dt; if (d.y < -1) { d.y = 18; d.x = rnd(-25, 25); d.z = rnd(-25, 25); } pos.set(cx + d.x, cy - 4 + d.y, cz + d.z); scl.set(1, 1, 1); m4.compose(pos, q, scl); rainMesh.setMatrixAt(i, m4); }); rainMesh.instanceMatrix.needsUpdate = true; }
   }
-  return { emit, explosion, sparks, muzzle, hoofDust, breath, puff, update, rain: !!rainMesh };
+  // No particles in the air (a retry without reloading the page); the ground mist refills round the camera.
+  function reset() { for (const S of Object.values(systems)) { S.list.length = 0; S.mesh.count = 0; } chunks.length = 0; debris.count = 0; }
+  // For compiling behind the loading bar: every kind drawn once (out of sight, below the ground).
+  function warm() {
+    m4.makeTranslation(0, -50, 0);
+    for (const S of Object.values(systems)) { S.mesh.setMatrixAt(0, m4); S.mesh.instanceMatrix.needsUpdate = true; S.mesh.count = Math.max(1, S.mesh.count); }
+    debris.setMatrixAt(0, m4); debris.instanceMatrix.needsUpdate = true; debris.count = Math.max(1, debris.count);
+    return () => { for (const S of Object.values(systems)) S.mesh.count = 0; debris.count = 0; };
+  }
+  return { emit, explosion, reset, warm, sparks, muzzle, hoofDust, breath, puff, update, rain: !!rainMesh };
 }
