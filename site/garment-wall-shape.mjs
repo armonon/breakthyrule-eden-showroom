@@ -5,7 +5,7 @@
 // under the pointer (or focus) with their name and price, and open their product page (archive pieces open
 // their photograph). The shape turns over every few seconds while nobody is touching it; a shape button keeps
 // it. Reduced motion: no float, no turning over, shapes change at once. Debug: window.btrGarmentWall.
-const h=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);for(const k of kids.flat())if(k!=null)e.append(k);return e;};
+const h=(tag,{dataset,...props}={},...kids)=>{const e=Object.assign(document.createElement(tag),props);if(dataset)Object.assign(e.dataset,dataset);for(const k of kids.flat())if(k!=null)e.append(k);return e;};
 
 // Shapes as tests on a box of [-1,1] (y down), with how wide the box is drawn against its height.
 const SHAPES={
@@ -37,6 +37,9 @@ const ORDER=['spiral','apple','cross','eye','line'];
 // colour and manner from the look's custom properties (--gw-ink "r g b", --gw-ghost fill|line, --gw-glow 0-1).
 const LOOKS=[['night','Night'],['museum','Museum'],['altar','Altar'],['neon','Neon'],['scrapbook','Scrapbook'],['bitmap','Bitmap']];
 const LOOK_KEY='btr-wardrobe-look';
+// Views: whole other interfaces over the same pieces (site/garment-wall-views.mjs, fetched when first picked).
+const VIEWS=[['shapes','Shapes'],['carousel','Carousel'],['rack','Rack'],['deck','Deck'],['sheet','Contact sheet']];
+const VIEW_KEY='btr-wardrobe-view';
 
 // Fill a shape with n points on a hex lattice: find the spacing that gives at least n, then thin evenly.
 function fill(inside,n){
@@ -57,7 +60,9 @@ export async function mountGarmentWall(host){
  const buttons=ORDER.map(key=>h('button',{type:'button',textContent:SHAPES[key].label,ariaPressed:'false',onclick:()=>{auto=false;setShape(key);}}));
  const head=h('header',{className:'gw-head'},
   h('h2',{className:'gw-title'},h('span',{textContent:'The wardrobe'}),h('small',{textContent:`${items.length} garments, every one we have made`})),
-  h('div',{className:'gw-shapes',role:'group',ariaLabel:'Arrange the garments as'},buttons));
+  h('div',{className:'gw-ctrl'},
+   h('div',{className:'gw-views',role:'group',ariaLabel:'Way to browse'},VIEWS.map(([key,name])=>h('button',{type:'button',textContent:name,ariaPressed:'false',dataset:{view:key},onclick:()=>setView(key,true)}))),
+   h('div',{className:'gw-shapes',role:'group',ariaLabel:'Arrange the garments as'},buttons)));
  const stage=h('div',{className:'gw-stage'}),tag=h('div',{className:'gw-tag',ariaHidden:'true'});
  const foot=h('footer',{className:'gw-foot'},h('span',{textContent:'Point at a piece to see it. Open it to buy it or see it worn.'}),h('a',{href:'/gallery',textContent:'Full gallery ↗'}));
  host.append(head,stage,foot);
@@ -158,11 +163,12 @@ export async function mountGarmentWall(host){
   const w=stage.clientWidth,phone=w<600;
   const want=phone?Math.round(w*1.12):Math.round(Math.min(Math.max(w*.62,480),innerHeight*.82,760));
   if(Math.abs(stage.clientHeight-want)>2)stage.style.height=want+'px';
-  W=w;H=want;layout();
+  W=w;H=want;layout();alt?.resize();
  }
  function step(now){
   frame=0;const dt=Math.min(.05,(now-(last||now))/1000);last=now;
   const calm=reduced.matches,t=now/1000;let moving=false;
+  if(view!=='shapes')return;
   if(auto&&!calm&&!hover&&!focusEl&&visible&&now>turnAt){shape=ORDER[(ORDER.indexOf(shape)+1)%ORDER.length];layout();}
   for(const p of pieces){
    if(shown&&now>=p.delay){const k=1-Math.exp(-dt*(calm?60:5.5));p.x+=(p.tx-p.x)*k;p.y+=(p.ty-p.y)*k;}
@@ -190,7 +196,30 @@ export async function mountGarmentWall(host){
  stage.addEventListener('focusout',()=>{focusEl=null;wake();});
  new IntersectionObserver(([e])=>{visible=e.isIntersecting;if(visible&&!shown){shown=true;pieces.forEach(p=>{p.x=W/2;p.y=H/2;});layout();}if(visible){turnAt=Math.max(turnAt,performance.now()+5000);wake();}},{threshold:.2}).observe(stage);
  let width=0;new ResizeObserver(([e])=>{const w=Math.round(e.contentRect.width);if(w!==width){width=w;measure();}}).observe(stage);
- document.addEventListener('visibilitychange',wake);reduced.addEventListener('change',()=>{layout();});
- setLook(look,false);measure();
- window.btrGarmentWall={look:k=>setLook(k,true),looks:()=>LOOKS.map(l=>l[0]),shape:k=>{auto=false;setShape(k);},state:()=>({look,shape,size:Math.round(size),pieces:pieces.length,W,H,auto,visible})};
+ document.addEventListener('visibilitychange',()=>{wake();alt?.wake();});reduced.addEventListener('change',()=>{layout();});
+
+ // The other views live in a layer over the stage; the shape's pieces hide while one is up.
+ const viewParam=new URLSearchParams(location.search).get('view'),savedView=(()=>{try{return localStorage.getItem(VIEW_KEY);}catch{return null;}})();
+ let view='shapes',alt=null,altRoot=null,cap=null,views=null,want=0;
+ async function setView(key,keep){
+  if(!VIEWS.some(v=>v[0]===key))return;
+  if(keep)try{localStorage.setItem(VIEW_KEY,key);}catch{}
+  const ticket=++want;view=key;host.dataset.view=key;
+  head.querySelectorAll('.gw-views button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===key)));
+  alt?.destroy();alt=null;altRoot?.remove();altRoot=null;cap?.remove();cap=null;
+  if(key==='shapes'){stage.classList.remove('alt');turnAt=performance.now()+5000;wake();return;}
+  try{views??=(await import('/site/garment-wall-views.mjs?v=1')).VIEWS;}catch{views=null;}
+  if(ticket!==want)return;
+  if(!views?.[key]){setView('shapes',false);return;}
+  stage.classList.add('alt');
+  altRoot=h('div',{className:'gv',tabIndex:0,ariaLabel:`${VIEWS.find(v=>v[0]===key)[1]} of every garment. Arrow keys to move, Enter to open.`});
+  cap=h('div',{className:'gv-cap',ariaLive:'polite'});stage.append(altRoot);altRoot.after(cap);
+  let lastCap='';
+  alt=views[key](altRoot,{items,size:()=>({W,H}),visible:()=>visible,reduced:()=>reduced.matches,
+   open:it=>{if(it.href)location.href=it.href;else{big.src=it.src;big.alt=it.alt;dialog.showModal();}},
+   caption:text=>{if(text!==lastCap){lastCap=text;cap.textContent=text;}}});
+ }
+ new IntersectionObserver(([e])=>{if(e.isIntersecting)alt?.wake();},{threshold:.2}).observe(stage);
+ setLook(look,false);measure();setView(VIEWS.some(v=>v[0]===viewParam)?viewParam:VIEWS.some(v=>v[0]===savedView)?savedView:'shapes',false);
+ window.btrGarmentWall={view:k=>setView(k,true),views:()=>VIEWS.map(v=>v[0]),look:k=>setLook(k,true),looks:()=>LOOKS.map(l=>l[0]),shape:k=>{auto=false;setShape(k);},state:()=>({view,look,shape,size:Math.round(size),pieces:pieces.length,W,H,auto,visible})};
 }
