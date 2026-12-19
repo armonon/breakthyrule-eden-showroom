@@ -5,8 +5,8 @@
 // charge and melee close up and flush cover with frags. Bots use the same weapons, damage and rules as the player: they
 // only press buttons. think() decides ten times a second; moveBot() carries the body out every tick, including the
 // climbs, vaults and drops of the walking grid, which take as long as a player's.
-import { WEAPONS } from './rules.js?v=a5e904f86f7d';
-import { BOUNDS, PAD_X, TEAM } from './arena.js?v=a5e904f86f7d';
+import { WEAPONS } from './rules.js?v=a06a16fdb081';
+import { BOUNDS, PAD_X, TEAM } from './arena.js?v=a06a16fdb081';
 
 export const DIFFICULTY = {
   easy: { react: [.95, 1.4], err: .153, settle: 2.1, lag: .22, head: .05, turn: 4, strafe: .55, wobble: .05, hold: 24, skill: 0 },
@@ -134,7 +134,7 @@ export function createBrain(f, game) {
   }
   function pickSlot(dist) {
     let best = f.slot, score = -1e9;
-    f.weapons.forEach((w, i) => { const W = WEAPONS[w.kind]; if (!w.mag && !w.reserve) return; let s = (W.power ? 6 : 0) - Math.abs(dist - W.botRange) * (dist < W.botRange ? .6 : .35) + (w.mag ? 0 : -4) + (i === f.slot ? 1.5 : 0); if (W.role === 'SHOTGUN' && dist > 11) s -= 20; if (s > score) { score = s; best = i; } });
+    f.weapons.forEach((w, i) => { const W = WEAPONS[w.kind]; if (!w.mag && !w.reserve) return; let s = (W.power ? 6 : 0) - Math.abs(dist - W.botRange) * (dist < W.botRange ? .6 : .35) + (w.mag ? 0 : -4) + (i === f.slot ? 1.5 : 0); if (W.pellets && dist > W.range * .8) s -= 20; if (s > score) { score = s; best = i; } });
     return best;
   }
 
@@ -394,7 +394,9 @@ export function createBrain(f, game) {
         const clearlyUp = alive.length + 1 >= enemies.length + 2 && md > 3;
         runner = bd.runner === f.id && (behind || !ahead && !clearlyUp) && (live >= 37);
       }
-      const power = B.fetch?.ready && game.pickups.includes(B.fetch) && !f.weapons.some(x => x.kind === B.fetch.kind || WEAPONS[x.kind].power) ? B.fetch : game.pickups.find(p => p.ready && (WEAPONS[p.kind]?.power || p.kind === 'lancer') && (!WEAPONS[p.kind].pellets || B.role === 'roamer' || B.role === 'left' && game.round % 3 === 0) && Math.hypot(p.x - f.x, p.z - f.z) < (B.role === 'roamer' && live > 18 ? 20 : 11) && !f.weapons.some(x => x.kind === p.kind || WEAPONS[x.kind].power || x.kind === 'lancer' && p.kind === 'lancer') && (p.x * own > -3 || live > 25));
+      // Pad guns: one each. A bot already holding a pad or power gun leaves the rest for its team mates.
+      const padGun = k => WEAPONS[k]?.tier === 'pad' || WEAPONS[k]?.tier === 'power';
+      const power = B.fetch?.ready && game.pickups.includes(B.fetch) && !f.weapons.some(x => x.kind === B.fetch.kind || WEAPONS[x.kind].power) ? B.fetch : game.pickups.find(p => p.ready && padGun(p.kind) && (!WEAPONS[p.kind].pellets || B.role === 'roamer' || B.role === 'left' && game.round % 3 === 0) && Math.hypot(p.x - f.x, p.z - f.z) < (B.role === 'roamer' && live > 18 ? 20 : 11) && !f.weapons.some(x => x.kind === p.kind || WEAPONS[x.kind].power || WEAPONS[x.kind].tier === 'pad' && WEAPONS[p.kind].tier === 'pad') && (p.x * own > -3 || live > 25));
       const trade = bd.trade && f.clock - bd.trade.at < 4 && Math.hypot(bd.trade.x - f.x, bd.trade.z - f.z) < 15 ? bd.seen.get(bd.trade.id) : null;
       f.wantFlag = runner;   // only the one sent for it picks it up; the rest walk past
       if (runner) { B.state = 'flag'; gx = flag.x; gz = flag.z; gy = flag.y; B.sprint = true; }

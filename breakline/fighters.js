@@ -1,7 +1,7 @@
 // BREAKLINE fighters: an original armoured figure built from simple shapes (charcoal undersuit, team-coloured plates,
 // a helmet with one narrow lit slit) and posed procedurally: stride from speed, crouch, aim pitch, a melee swing,
 // a launch tuck, and a fall when killed. A shield shell flashes round the body when the shield takes a hit.
-import { TEAM } from './arena.js?v=a5e904f86f7d';
+import { TEAM } from './arena.js?v=a06a16fdb081';
 
 const mats = new Map();
 // Merge a group's lit box children into one mesh with vertex colours (one draw instead of several). Unlit parts (the
@@ -29,8 +29,8 @@ export function gunMesh(THREE, kind, scale = 1) {
 function buildGun(THREE, kind, scale = 1) {
   const g = new THREE.Group(), dark = mat('gun', () => new THREE.MeshStandardMaterial({ color: 0x23252b, roughness: .45, metalness: .6 }));
   const lit = mat('gunlit', () => new THREE.MeshBasicMaterial({ color: 0xfff1d6 }));
-  const L = { warden: .32, stinger: .5, lancer: .78, breach: .82, halflight: 1.15, flag: 0 }[kind] ?? .5;
-  const H = { warden: .13, stinger: .14, lancer: .13, breach: .12, halflight: .11 }[kind] ?? .12;
+  const L = { warden: .32, stinger: .5, lancer: .78, breach: .82, halflight: 1.15, hornet: .36, vesper: .6, quill: .3, maul: .36, sentry: .95, drifter: 1.0, cleaver: .55, flag: 0 }[kind] ?? .5;
+  const H = { warden: .13, stinger: .14, lancer: .13, breach: .12, halflight: .11, hornet: .14, quill: .12, maul: .13 }[kind] ?? .12;
   const body = new THREE.Mesh(new THREE.BoxGeometry(.075, H, L), dark); body.position.z = L / 2 - .08; g.add(body);
   const grip = new THREE.Mesh(new THREE.BoxGeometry(.06, .14, .07), dark); grip.position.set(0, -H / 2 - .05, 0); grip.rotation.x = -.25; g.add(grip);
   const stripe = new THREE.Mesh(new THREE.BoxGeometry(.078, .015, L * .6), lit); stripe.position.set(0, H / 2 - .02, L * .35); g.add(stripe);

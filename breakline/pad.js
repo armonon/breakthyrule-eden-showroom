@@ -8,7 +8,7 @@ export const PAD_LAYOUT = [
   ['LB · RB', 'Thrust · grenade'], ['D-pad ▴', 'Smoke grenade'], ['R3', 'Melee'], ['View · Menu', 'Scores · pause'],
 ];
 // How much the assist helps with each weapon, and how far out it reaches.
-const HELP = { warden: [.8, 34], stinger: [1, 24], lancer: [.8, 40], breach: [.9, 14], halflight: [.35, 60] };
+const HELP = { warden: [.8, 34], stinger: [1, 24], lancer: [.8, 40], breach: [.9, 14], halflight: [.35, 60], hornet: [1, 18], vesper: [.95, 30], quill: [.75, 40], maul: [.75, 32], sentry: [.6, 50], drifter: [.55, 48], cleaver: [.9, 11] };
 
 export function installPad(ctx) {
   const { game, P, hooks, settings, $, WEAPONS } = ctx;

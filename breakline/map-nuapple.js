@@ -3,9 +3,9 @@
 // the flag, bunting and bulb strings, rooftop launch decks, and the Moon Temple and the Observatory beyond the walls
 // (each drawn once into a flat card). Plain and quiet at body height so fighters stand out; the decoration is above 3 m.
 // Everything is merged by material and frozen. No lights are added.
-import { BOUNDS, BAY_X, PAD_X, TEAM, disposeTree } from './arena.js?v=a5e904f86f7d';
-import { loadLife, buildLife } from './map-life.js?v=a5e904f86f7d';
-import { makeStreet } from './map-street.js?v=a5e904f86f7d';
+import { BOUNDS, BAY_X, PAD_X, TEAM, disposeTree } from './arena.js?v=a06a16fdb081';
+import { loadLife, buildLife } from './map-life.js?v=a06a16fdb081';
+import { makeStreet } from './map-street.js?v=a06a16fdb081';
 
 // The district's landmarks (assets/night/built), each drawn once into a card and stood round the street where
 // night-district.js has them: key, file, x, z, card size. Four of the fourteen were left out to keep the download down.
@@ -46,7 +46,7 @@ export function surfaceOf(box, p) {
   const pick = id => ({ id, hit: SURFACE_HIT[id] || 'plaster' });
   if (!box || box === 'floor') return pick('cobble');
   const table = got.form?.extras?.surfaces?.[boxKey(box)], top = p && Math.abs((p.y ?? p[1]) - box.maxY) < .03;
-  if (table) return pick(top ? table.top : table.side);
+  if (table) return { ...pick(top ? table.top : table.side), form: true };   // form: read from the drawn Form look's own table
   const t = TAG_SURFACE[box.tag] || TAG_SURFACE[box.kind] || ['plaster', 'plaster'];
   return pick(top ? t[0] : t[1]);
 }

@@ -12,10 +12,10 @@
 // smoke lies on a line; ctx.sightBlocked is that, except for a viewer whose thermal scope is up. A bot that catches a
 // lens glint gets brain.B.glintAt / glintFrom.
 
-const GLOWS = 32, CLOUDS = 3, PUFFS = 30, SOLIDS = 10, GLINT_RANGE = 60, GLINT_COS = Math.cos(12 * Math.PI / 180);
+const GLOWS = 48, CLOUDS = 3, PUFFS = 30, SOLIDS = 10, GLINT_RANGE = 60, GLINT_COS = Math.cos(12 * Math.PI / 180);
 const PARK = -500;
 
-import { HAIR_GLSL } from './bake.js?v=a5e904f86f7d';
+import { HAIR_GLSL } from './bake.js?v=a06a16fdb081';
 
 export function install(ctx) {
   const { THREE, hooks, game, P, settings, camera, renderer, scene, WEAPONS } = ctx;
@@ -170,7 +170,7 @@ export function install(ctx) {
       void main() { float d = dot(vUv, vUv); if (d > 1. || behindWorld()) discard; gl_FragColor = vec4(vHeat * (1. - d * d), 0., 0., 0.); }`,
   }));
   glowMesh.frustumCulled = false; glowScene.add(glowMesh);
-  const flares = Array.from({ length: 16 }, () => ({ x: 0, y: 0, z: 0, size: 0, heat: 0, life: 0, max: 1 }));
+  const flares = Array.from({ length: 28 }, () => ({ x: 0, y: 0, z: 0, size: 0, heat: 0, life: 0, max: 1 }));
   let flareAt = 0, glowN = 0;
   function flare(x, y, z, sz, heat, life) { const s = flares[flareAt++ % flares.length]; s.x = x; s.y = y; s.z = z; s.size = sz; s.heat = heat; s.life = s.max = life; }
   function glow(x, y, z, sz, heat) {
@@ -471,6 +471,8 @@ export function install(ctx) {
     const cp = Math.cos(f.pitch), me = f === game.me;
     flare(f.x + Math.sin(f.yaw) * cp * .9 - (me ? Math.cos(f.yaw) * .14 : 0), eyeY(f) - .2 + Math.sin(f.pitch) * .9, f.z + Math.cos(f.yaw) * cp * .9 + (me ? Math.sin(f.yaw) * .14 : 0), .3, 1, .12);
   });
+  // A fresh bullet hit is warm for a moment (impacts.js): hot off metal, a body or a shield, faint off plaster or cloth.
+  hooks.on('impact', (x, y, z, heat) => { if (lens) flare(x, y, z, .07 + heat * .06, heat, .25 + heat * .3); });
   hooks.on('explode', (x, y, z, o) => { flare(x, y + .3, z, (o?.radius || 4) * .5, 1, .5); flare(x, y + .5, z, (o?.radius || 4) * .35, .55, 2.5); });
   hooks.on('tick', dt => {
     for (let i = 0; i < flares.length; i++) if (flares[i].life > 0) flares[i].life -= dt;
