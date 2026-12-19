@@ -6,7 +6,7 @@
 .home-mystery #mystery #mystery-stage.held{cursor:grabbing}
 .home-mystery #mystery .box-coordinate{color:#8d927f}
 .home-mystery #mystery .box-shadow{background:#000;opacity:.7;top:80%}
-.home-mystery #mystery .mystery-cube{animation:none!important;will-change:transform}
+.home-mystery #mystery .mystery-cube{animation:none!important;will-change:transform;margin-top:calc(var(--box-size)*.22)}
 .home-mystery #mystery .box-face{padding:0;border:1px solid #2a1d10;background:#b58f5e center/cover no-repeat;box-shadow:inset 0 0 40px #0006}
 .home-mystery #mystery .box-face>*{display:none}
 .home-mystery #mystery .box-front{background-image:url(/images/mystery/face-front.webp)}
@@ -21,9 +21,12 @@
 .home-mystery #mystery .box-face::after{display:none}
 .home-mystery #mystery .box-top::after,.home-mystery #mystery .box-bottom::after{display:block;inset:calc(50% - 15px) 0 auto 0;height:30px;background:linear-gradient(180deg,#6d0410 0%,#c50f18 18%,#ff6a5c 42%,#e01b22 58%,#a00a14 82%,#5c0309 100%)}
 .home-mystery #mystery .box-left::before,.home-mystery #mystery .box-right::before{filter:brightness(.8)}
-/* the bow: two crossed upright planes on the top face */
-.home-mystery #mystery .mystery-bow{position:absolute;left:50%;top:50%;width:0;height:0;transform-style:preserve-3d;transform:translateY(calc(var(--box-size)/-2))}
-.home-mystery #mystery .mystery-bow i{position:absolute;width:calc(var(--box-size)*.78);height:calc(var(--box-size)*.47);left:calc(var(--box-size)*-.39);top:calc(var(--box-size)*-.44);background:url(/images/mystery/bow.svg) center bottom/contain no-repeat;filter:drop-shadow(0 3px 3px #0006)}
-.home-mystery #mystery .mystery-bow i+i{transform:rotateY(90deg)}
+/* the bow: real 3D satin panels built by site/mystery-bow.mjs, relit as the box turns */
+.home-mystery #mystery .mystery-bow,.home-mystery #mystery .mystery-bow .bow-part{position:absolute;left:50%;top:50%;width:0;height:0;transform-style:preserve-3d}
+.home-mystery #mystery .mystery-bow{left:50%;top:50%;transform:translateY(calc(var(--box-size)/-2))}
+.home-mystery #mystery .mystery-bow .bow-part{left:0;top:0}
+.home-mystery #mystery .bow-band{position:absolute;left:0;top:0;backface-visibility:visible;background:linear-gradient(180deg,#0005,#0000 20%,#fff2 46%,#0000 62%,#0000 80%,#0006),linear-gradient(90deg,var(--c,#c50f18),var(--c2,var(--c,#c50f18)))}
+.home-mystery #mystery .bow-tail{clip-path:polygon(0 0,100% 0,86% 50%,100% 100%,0 100%)}
+.home-mystery #mystery .bow-knot{background:linear-gradient(90deg,#0007,#0000 18%,#fff3 45%,#0000 70%,#0007),linear-gradient(180deg,var(--c,#c50f18),var(--c2,var(--c,#c50f18)))}
 .home-mystery #mystery .mystery-hint{position:absolute;bottom:20px;right:20px;margin:0;color:#8d927f;font:10px/1.3 var(--mystery-type,monospace);letter-spacing:.06em;pointer-events:none}
-@media(max-width:760px){.home-mystery #mystery #mystery-stage{--box-size:170px}}
+@media(max-width:760px){.home-mystery #mystery #mystery-stage{--box-size:170px;min-height:430px}}
