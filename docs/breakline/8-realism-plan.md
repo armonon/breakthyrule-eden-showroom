@@ -102,6 +102,12 @@ The map looks like a Gaussian splat (photoreal, every surface with real light) a
   - pictures from every spot.
 - Push live with `tools/ship.sh`.
 
+Result (2026-12-19, release a2f6c681, a quiet machine): check.mjs passes on desktop (work p95 3.4 ms, 215 draw calls) and
+phone (3.6 ms, 223); the audit, map, form, splat and server tests pass; map-balance, map-moves, feel-check and
+online-check pass; a headed match plays to the end with aim narrowing the view (78° to 57°) and no errors. bots-sim misses
+one target: Nu Apple's flag wins 46.2% against 35–45%. Open: a one-off 0.2 s compile hitch as the first match starts,
+the round banner and the thermal scope's ammo readout under phone buttons, the splat's close-surface smear.
+
 ## What Form gains (built in Form, used here)
 
 Each is a Form feature in its own right, built on Form's branch and tested by this map:

@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { openPage, sleep } from '../agent/headless-chrome.mjs';
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const server = http.createServer((q, r) => { const p = path.join(root, decodeURIComponent(q.url.split('?')[0]));
-  if (!fs.existsSync(p) || fs.statSync(p).isDirectory()) return r.writeHead(404).end(); r.writeHead(200, { 'content-type': /\.(m?js)$/.test(p) ? 'text/javascript' : p.endsWith('.html') ? 'text/html' : p.endsWith('.css') ? 'text/css' : 'application/octet-stream' }); fs.createReadStream(p).pipe(r); });
+  if (!fs.existsSync(p) || fs.statSync(p).isDirectory()) return r.writeHead(404).end(); r.writeHead(200, { 'content-type': /\.(m?js)$/.test(p) ? 'text/javascript' : p.endsWith('.html') ? 'text/html' : p.endsWith('.css') ? 'text/css' : p.endsWith('.wasm') ? 'application/wasm' : 'application/octet-stream' }); fs.createReadStream(p).pipe(r); });
 await new Promise(r => server.listen(0, '127.0.0.1', r));
 const page = await openPage({ width: 640, height: 400 });
 await page.goto(`http://127.0.0.1:${server.address().port}/breakline.html?map=nuapple`);

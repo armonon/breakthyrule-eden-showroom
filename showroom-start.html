@@ -8,8 +8,10 @@
  <title>BREAKTHYRULE — Enter the Garden of Eden</title>
  <meta property="og:type" content="website"><meta property="og:site_name" content="Break Thy Rule"><meta property="og:title" content="BREAKTHYRULE — Enter the Garden of Eden"><meta property="og:description" content="Enter the Garden of Eden alone or with everyone else who&#x27;s there, step into the Free World, hunt for Beyond Eden's lost pages, play COWNinja, or rule Thy Valley."><meta property="og:url" content="https://breakthyrule.com/showroom-start.html"><meta property="og:image" content="https://breakthyrule.com/assets/og-default.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
  <meta name="description" content="Enter the Garden of Eden alone or with everyone else who's there, step into the Free World, hunt for Beyond Eden's lost pages, play COWNinja, or rule Thy Valley.">
- <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png?v=bitmap-1"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=bitmap-1"><!-- Netlify serves this at /showroom (netlify.toml) so players choose before the game's heavy assets load.
-      Eden goes through /play to the game host; the static showroom here is only the fallback when it is down (docs/MULTIPLAYER-HOSTING.md). -->
+ <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png?v=bitmap-1"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=bitmap-1">
+ <!-- Netlify serves this at /showroom (netlify.toml) so players choose before the game's heavy assets load.
+      Every game opens here on its own; online play is the MULTIPLAYER button in each game's menu (play-online.js,
+     docs/MULTIPLAYER-HOSTING.md), never an automatic jump to the game host. -->
  <style>
   @font-face{font-family:Ballet;src:url(/fonts/ballet-latin.woff2) format('woff2');font-display:swap}
   @font-face{font-family:Inter;src:url(/fonts/inter.woff2) format('woff2');font-weight:100 900;font-display:swap}
@@ -28,6 +30,7 @@
   .choice span{font-size:14px;line-height:1.45;color:var(--muted)}
   .status{display:inline-flex;align-items:center;gap:7px;margin-top:4px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
   .status::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--off)}
+  .status:not([data-state])::before{display:none}
   .status[data-state="online"]{color:var(--ok)}
   .status[data-state="online"]::before{background:var(--ok);box-shadow:0 0 8px var(--ok)}
   .note{margin:22px 0 0;font-size:13px;color:var(--muted);max-width:520px}
@@ -40,20 +43,20 @@
   <p class="kicker">Break Thy Rule</p>
   <h1>Garden of Eden</h1>
   <div class="choices">
-   <a class="choice" id="multi" href="/play">
+   <a class="choice" id="multi" href="/showroom.html">
     <strong>Eden</strong>
-    <span>The shared garden, always online: chat, fight, and run Nu Apple with everyone who's in. If the server is down, you play alone until it's back.</span>
-    <em class="status" id="status" data-state="checking">Checking server…</em>
+    <span>The garden: chat, fight, and run Nu Apple. Play on your own, or press Multiplayer in the menu to join everyone who's in.</span>
+    <em class="status">Multiplayer in the menu</em>
    </a>
    <a class="choice" id="free" href="/open-world.html">
     <strong>Free World</strong>
-    <span>Start in the night district, then step through its doorway into an endless land. Build forts, defend them, and knock everything down together.</span>
-    <em class="status" id="free-status" data-state="checking">Checking server…</em>
+    <span>Start in the night district, then step through its doorway into an endless land. Build forts, defend them, and knock everything down, alone or together.</span>
+    <em class="status">Multiplayer in the menu</em>
    </a>
    <a class="choice" id="beyond" href="/expedition.html">
     <strong>Beyond Eden</strong>
     <span>Nu Apple after dark: explore, ring the temple bell, then recover eight lost pages before the Attendant finds you.</span>
-    <em class="status" id="beyond-status" data-state="checking">Checking server…</em>
+    <em class="status">Multiplayer in the menu</em>
    </a>
    <a class="choice" id="cowninja" href="/cowninja.html">
     <strong>COWNinja</strong>
@@ -62,57 +65,20 @@
    <a class="choice" id="breakline" href="/breakline.html">
     <strong>BREAKLINE</strong>
     <span>Four against four in the Proving Hall. One life a round, shields that don't come back, a neutral flag. First to five rounds.</span>
+    <em class="status">Multiplayer in the menu</em>
    </a>
    <a class="choice" id="valley" href="/valley.html">
     <strong>Thy Valley</strong>
     <span>Four people at a fire have said your name. Be their god: send rain or lightning, be loved or feared, and earn a temple.</span>
    </a>
   </div>
-  <p class="note" id="note" hidden>We couldn't reach the multiplayer server, so Eden opens on its own for now. Everyone meets again once it's back.</p>
  </main>
  <script>
   'use strict';
-  // Carry options like ?night=1 into whichever version the player picks.
+  // Carry options like ?night=1 into whichever game the player picks. Each opens here, alone; online play is the
+  // MULTIPLAYER button in the game's own menu.
   const q = location.search;
-  // Eden is multiplayer only: it opens on the game host (/play). Only when the host can't be reached does it open the
-  // static game here, alone (/showroom.html), and that page offers the way back online once the host answers.
-  const multi = document.getElementById('multi');
-  multi.href = '/play' + q;
-  let pendingGo = false;
-  multi.addEventListener('click', event => {
-   if (settled) return;
-   event.preventDefault(); pendingGo = true;
-   status.dataset.state = 'checking'; status.textContent = 'Connecting…';
-  });
-  // Free World is shared through the game host, like Multiplayer. If the host can't be reached, it still opens here, alone.
-  const free = document.getElementById('free'), freeStatus = document.getElementById('free-status');
-  free.href = '/play-free' + q;
-  // Beyond Eden (expedition.html) too: online with whoever else is exploring when the host answers, alone here otherwise.
-  const beyond = document.getElementById('beyond'), beyondStatus = document.getElementById('beyond-status');
-  beyond.href = '/play-expedition' + q;
-  // /play-status redirects to the game host's /deployment.js (netlify.toml). It only counts as online if that script
-  // actually ran and declared the live-multiplayer mode. A failed check is only a hint and never blocks Multiplayer:
-  // devices on the host's own tailnet resolve it to a private address, which browsers may refuse to a public page.
-  const status = document.getElementById('status');
-  let settled = false;
-  const finish = online => {
-   if (settled) return; settled = true;
-   if (online) { status.dataset.state = freeStatus.dataset.state = 'online'; status.textContent = 'Server online'; freeStatus.textContent = 'Shared with friends'; beyondStatus.dataset.state = 'online'; beyondStatus.textContent = 'Online with whoever\'s in'; }
-   else {
-    status.dataset.state = 'offline'; status.textContent = 'Server offline: you play alone for now';
-    multi.href = '/showroom.html' + q;
-    free.href = '/open-world.html' + q; freeStatus.dataset.state = 'offline'; freeStatus.textContent = 'Server offline: you play alone';
-    beyond.href = '/expedition.html' + q; beyondStatus.dataset.state = 'offline'; beyondStatus.textContent = 'Server offline: you play alone';
-    document.getElementById('note').hidden = false;
-   }
-   if (pendingGo) location.assign(multi.href);
-  };
-  const probe = document.createElement('script');
-  probe.src = '/play-status?t=' + Date.now();
-  probe.onload = () => finish(window.showroomDeployment?.mode === 'local');
-  probe.onerror = () => finish(false);
-  setTimeout(() => finish(false), 4000);
-  document.head.appendChild(probe);
+  if (q) for (const a of document.querySelectorAll('a.choice')) a.href = a.getAttribute('href') + q;
  </script>
 </body>
 </html>

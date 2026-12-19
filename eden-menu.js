@@ -16,6 +16,8 @@
  const leave=path=>()=>{location.href=path+location.search;};
  const GROUPS=[
   ['Play',[
+   // MULTIPLAYER (play-online.js): the same button in every game; Eden opens alone and goes online only from here.
+   ['@multiplayer','Multiplayer',()=>window.btrMultiplayer?.note('eden')||'Play in the shared garden with everyone who\'s in',()=>window.btrMultiplayer?.go('eden')],
    ['play-launch','All games','Nu Apple, the Jester, the range, the hunt'],
    ['@free','Free World','Build forts and knock things down in an endless land',leave('/open-world.html')],
    ['@cow','COWNinja','Free the cows and lead the herd out',leave('/cowninja.html')],
@@ -84,6 +86,8 @@
   if(!id.startsWith('@')&&(!original||original.hidden))return null;
   const b=document.createElement('button');b.type='button';b.dataset.command=id;
   b.disabled=!!original?.disabled;
+  if(typeof note==='function')note=note();
+  if(id==='@multiplayer'&&window.btrMultiplayer){label=window.btrMultiplayer.label();b.classList.add('eden-menu-online');}
   const t=document.createElement('strong');t.textContent=label;b.append(t);
   if(note){const s=document.createElement('small');s.textContent=note;b.append(s);}
   if(id==='garden-effects'&&original){const on=original.getAttribute('aria-pressed')==='true';t.textContent=on?'Garden sound: on':'Garden sound: off';}
