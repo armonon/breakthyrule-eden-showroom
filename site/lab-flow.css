@@ -560,6 +560,7 @@ html body.lab-flow-build #build .stage-poster:not([hidden]) ~ .stage-loading { t
 /* Phones: the garment gets most of the screen; the price bar keeps to one slim row. */
 @media(max-width:600px) {
  html body.lab-flow-build.lab-all-options #build .lab-stage { height:clamp(300px,58svh,520px); }
+ html body.lab-flow-build.lab-all-options #build .lab-stage:has(#stage-frame.is-on-model) { height:auto; }
  html body.lab-flow-build #build .stage-note { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding:3px 6px; font-size:9px; }
  html body.lab-flow-build #build #stage-frame>.ge-viewer-button { top:auto!important; bottom:30px!important; left:auto!important; right:8px!important; }
  html body.lab-flow-build.lab-all-options #build .lab-flow-footer { grid-template-columns:auto minmax(0,1fr) auto; gap:8px; padding:6px 8px; }
@@ -578,3 +579,4 @@ html body.lab-flow-build #build .stage-poster:not([hidden]) ~ .stage-loading { t
  html body.lab-flow-build.lab-all-options #build .lab-flow-footer { grid-template-columns:auto minmax(0,1fr); }
  html body.lab-flow-build.lab-all-options #build .flow-price-actions { grid-column:2; justify-content:flex-end; }
 }
+html body.lab-flow-build #build .lab-stage:has(#stage-frame.is-on-model) .stage-tools { display:none; }
