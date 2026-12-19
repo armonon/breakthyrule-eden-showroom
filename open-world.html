@@ -19,6 +19,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b1618;font:13px/1.45
 #cross:before,#cross:after{content:"";position:absolute;background:rgba(255,255,255,.9);box-shadow:0 0 2px #000}
 #cross:before{left:8px;top:0;width:2px;height:18px}#cross:after{left:0;top:8px;width:18px;height:2px}
 #bar{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;max-width:calc(100vw - 16px)}
+#fw-online{display:flex;justify-content:center}
 #tools,#options{display:flex;gap:4px;flex-wrap:wrap;justify-content:center}
 #bar button{font:inherit;color:#e9f1f6;background:rgba(10,14,18,.66);border:1px solid rgba(255,255,255,.22);border-radius:6px;padding:6px 9px;min-width:44px;min-height:34px;touch-action:manipulation}
 #bar button.on{background:#e9f1f6;color:#10161b;border-color:#fff}
@@ -30,11 +31,13 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b1618;font:13px/1.45
 @media (pointer:coarse){#help{display:none}#hud{font-size:10px;padding:5px 7px}#pads{display:grid}#bar button{padding:5px 7px;min-height:38px;flex:none}
  /* Phones: the tools stay one row at the bottom; the options (piece types, materials) go to the top corner, so they never cover the crosshair. */
  #bar{left:8px;right:8px;transform:none;max-width:none}#tools{flex-wrap:nowrap;overflow-x:auto;max-width:100%;justify-content:safe center;scrollbar-width:none}
- #options{position:fixed;top:8px;right:8px;max-width:calc(50vw - 16px);justify-content:flex-end}}
+ #options{position:fixed;top:8px;right:8px;max-width:calc(50vw - 16px);justify-content:flex-end}
+ #fw-online{position:fixed;top:8px;left:50%;transform:translateX(-50%)}}
 @media (pointer:coarse) and (orientation:portrait){#options{top:64px;left:8px;max-width:none;justify-content:center}#tools{flex-wrap:wrap}#pads{bottom:150px}#fort-health{bottom:calc(env(safe-area-inset-bottom,0px) + 142px)!important}}
 body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 </style>
  <script defer src="/deployment.js?v=6468bf0929e006b6"></script>
+ <script defer src="/play-online.js?v=5b2e38e51c3a2fd6"></script>
  <script defer src="/assets/three.min.js?v=0c535de97fa620db"></script>
  <script defer src="/asset-loader.js?v=ad0a46ddc715af58"></script>
  <script defer src="/assets/roof-heights.js?v=c0a3657d2c82d49d"></script>
@@ -96,7 +99,7 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 <div id="cross"></div>
 <div id="status"></div>
 <div id="pads"><button data-pad="alt">ALT</button><button data-pad="turn">TURN</button><button data-pad="jump">JUMP</button><button data-pad="use">USE</button></div>
-<div id="bar"><div id="options"></div><div id="tools"></div></div>
+<div id="bar"><div id="fw-online"><button type="button" data-multiplayer>MULTIPLAYER</button></div><div id="options"></div><div id="tools"></div></div>
 <aside id="fw-goal" hidden aria-label="Palaces found">
  <div class="fw-g-head"><span class="fw-g-land">LAND</span><span class="fw-g-title">PALACES</span><b class="fw-g-count">0</b></div>
  <div class="fw-g-pips" aria-hidden="true"></div>
@@ -107,9 +110,16 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 <div id="fw-banner" hidden aria-live="polite"><small class="wl-kicker"></small><h2 class="fw-b-name"></h2><p class="fw-b-sub"></p></div>
 <div id="fw-title" hidden role="dialog" aria-modal="true" aria-labelledby="fw-title-name">
  <div class="fw-card"><small class="wl-kicker">BREAK THY RULE</small><h1 id="fw-title-name" class="fw-name">The Free World</h1><p class="fw-pitch"></p><div class="fw-progress"></div><ul class="fw-keys"></ul>
-  <div class="fw-actions"><button id="fw-start" type="button">START</button><button id="fw-newland" class="fw-link" type="button">Another land</button></div></div>
+  <div class="fw-actions"><button id="fw-start" type="button">START</button><button id="fw-newland" class="fw-link" type="button">Another land</button><button class="fw-link fw-mp" type="button" data-multiplayer>Multiplayer</button></div></div>
 </div>
 <div id="fw-travel" hidden role="dialog" aria-modal="true" aria-labelledby="fw-travel-name">
  <div class="fw-t-card"><h2 id="fw-travel-name">Waystones</h2><p class="fw-t-sub"></p><ul class="fw-t-list"></ul><button class="fw-link fw-t-close" type="button">Close</button></div>
 </div>
+<script>
+// MULTIPLAYER (play-online.js): the same button as in every game. Alone here, it goes to /play-free on the game host;
+// served by the host, this land is already shared.
+document.addEventListener('DOMContentLoaded',function(){var b=document.querySelectorAll('[data-multiplayer]');
+ for(var i=0;i<b.length;i++){var mp=window.btrMultiplayer;if(!mp)continue;if(mp.online())b[i].textContent=b[i].classList.contains('fw-link')?'Multiplayer · online now':'ONLINE NOW';b[i].title=mp.note('free');
+  b[i].addEventListener('click',function(e){e.stopPropagation();e.currentTarget.blur();window.btrMultiplayer.go('free');});}});
+</script>
 </body></html>

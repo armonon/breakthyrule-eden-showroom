@@ -11,6 +11,7 @@
  <link rel="stylesheet" href="/expedition-entry.css?v=d115806262c090f9">
  <link rel="stylesheet" href="/beyond-chat.css?v=3dfe3777171cae86">
  <script src="/deployment.js?v=6468bf0929e006b6"></script>
+ <script defer src="/play-online.js?v=5b2e38e51c3a2fd6"></script>
  <script defer src="/assets/three.min.js?v=0c535de97fa620db"></script>
  <script defer src="/assets/lucide-eden.js?v=0676b56b7c5f6244"></script>
  <script defer src="/asset-loader.js?v=ad0a46ddc715af58"></script>
@@ -109,12 +110,18 @@
  <dialog id="night-dialog" aria-labelledby="night-title">
   <header class="night-heading"><div><small>CHAPTER 01 / THE OLD CIVILIZATION</small><h2 id="night-title">Nu Apple</h2></div><button id="night-close" class="icon-button" aria-label="Close expedition menu">×</button></header>
   <div id="night-service" role="status">Connecting…</div>
-  <div id="night-entry"><p class="night-account-note">Everyone in Nu Apple shares one chat: press T. <a href="/showroom">Create your character in Eden</a> to talk.</p><div class="night-buttons"><button id="night-solo">Enter Nu Apple</button></div></div>
-  <div id="night-room" hidden><div class="night-buttons"><button id="night-resume">Return to expedition</button><button id="night-abandon">Leave expedition</button></div></div>
+  <div id="night-entry"><p class="night-account-note">Everyone in Nu Apple shares one chat: press T. <a href="/showroom">Create your character in Eden</a> to talk.</p><div class="night-buttons"><button id="night-solo">Enter Nu Apple</button><button type="button" data-multiplayer>Multiplayer</button></div></div>
+  <div id="night-room" hidden><div class="night-buttons"><button id="night-resume">Return to expedition</button><button id="night-abandon">Leave expedition</button><button type="button" data-multiplayer>Multiplayer</button></div></div>
   <p class="night-exploration-hint">Explore first. Ring the brass bell outside the Moon Temple to begin the hunt. E interacts. F toggles the flashlight. G fires a nonlethal flare, R reloads. B bails or gets up. Recover all eight pages and reach the pyramid.</p><p id="night-error" role="alert"></p>
  </dialog>
  <dialog id="night-journal" aria-labelledby="night-journal-title"><header class="night-heading"><div><small>THE EMPTY BINDING</small><h2 id="night-journal-title">Recovered pages</h2></div><button id="night-journal-close" class="icon-button" aria-label="Close journal">×</button></header><p id="night-journal-empty">The binding is empty.</p><ol id="night-journal-list"></ol></dialog>
  <noscript>JavaScript is needed to enter the expedition. <a href="/showroom.html?v=ea1b93cf0836fd6f">Return to Eden</a>.</noscript>
 <script>/* Returning visitors: content-hashed files from a cache (sw.js). breakthyrule.com only; ?nosw turns it off. */if('serviceWorker'in navigator&&/(^|\.)breakthyrule\.com$/.test(location.hostname)){if(/[?&]nosw\b/.test(location.search))navigator.serviceWorker.getRegistrations().then(r=>r.forEach(x=>x.unregister()));else addEventListener('load',()=>navigator.serviceWorker.register('/sw.js',{scope:'/expedition'}).catch(()=>{}));}</script>
+<script>
+// MULTIPLAYER (play-online.js): the same button as in every game. Alone here, it goes to /play-expedition on the game
+// host; served by the host, Enter Nu Apple is already online. The answer shows in the menu's own message line.
+document.addEventListener('DOMContentLoaded',function(){var mp=window.btrMultiplayer;if(!mp)return;var b=document.querySelectorAll('#night-dialog [data-multiplayer]');
+ for(var i=0;i<b.length;i++){b[i].textContent=mp.label();b[i].title=mp.note('beyond');b[i].addEventListener('click',function(){var line=document.getElementById('night-error');mp.go('beyond',function(t){if(line)line.textContent=t;});});}});
+</script>
 </body>
 </html>
