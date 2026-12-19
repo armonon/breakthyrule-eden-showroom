@@ -63,30 +63,48 @@ const ONLY='grid';
 // The gallery page's layout (site/gallery-wall.js groupRecord): rows of 4,3,4,3 wide, 3,4 medium, pairs on phones;
 // a row's summed aspect ratio gives every picture in it the same height.
 function mountGrid(host,items){
- // No title (owner's choice): the section opens straight on the garments; the host keeps its aria-label.
- const grid=h('div',{className:'gw-grid'});
- const foot=h('footer',{className:'gw-foot'},h('span',{textContent:'Open a piece to buy it or see it worn.'}),h('a',{href:'/gallery',textContent:'Full gallery ↗'}));
- host.classList.add('gw-gridded');host.append(grid,foot);
- const cards=items.map(it=>{
+ // No title (owner's choice). Every garment on a Polaroid that tilts like a card in 3D; the section shows one row
+ // until it is pressed, then all of them (owner's choice, 2026-12).
+ if(!document.getElementById('gw-pen-font'))document.head.append(h('link',{id:'gw-pen-font',rel:'stylesheet',href:'https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&display=swap'}));
+ const grid=h('div',{className:'gw-polgrid'});
+ const more=h('button',{type:'button',className:'gw-more',ariaExpanded:'false'});
+ const foot=h('footer',{className:'gw-foot'},h('span',{className:'gw-hint'}),h('a',{href:'/gallery',textContent:'Full gallery ↗'}));
+ host.classList.add('gw-gridded','gw-pols');host.append(grid,more,foot);
+ const fine=matchMedia('(hover:hover) and (pointer:fine)'),still=matchMedia('(prefers-reduced-motion: reduce)');
+ const cards=items.map((it,i)=>{
   const pic=h('img',{src:it.thumb,alt:it.alt||it.name||'',loading:'lazy',decoding:'async',width:480,height:480});
-  if(it.src&&it.src!==it.thumb){pic.srcset=`${it.thumb} 480w, ${it.src} 1200w`;pic.sizes='(max-width:680px) 50vw, 34vw';}
-  const cap=h('span',{className:'gw-cap'},h('b',{textContent:it.name||''}),it.price?h('i',{textContent:it.price}):null);
-  if(it.turn)pic.style.setProperty("--gw-turn",`${+it.turn}deg`);
-  const card=it.href?h('a',{className:'gw-card',href:it.href},pic,it.name?cap:null):h('div',{className:'gw-card'},pic,it.name?cap:null);
-  // A slight white glow round each piece (owner's choice; it was each piece's own colour): --gw-halo in the CSS.
+  if(it.src&&it.src!==it.thumb){pic.srcset=`${it.thumb} 480w, ${it.src} 1200w`;pic.sizes='(max-width:680px) 46vw, 26vw';}
+  if(it.turn)pic.style.setProperty('--gw-turn',`${+it.turn}deg`);
+  const face=h('span',{className:'gw-pol-card'},
+   h('span',{className:'gw-pol-photo'},pic),
+   h('span',{className:'gw-pol-chin'},h('b',{textContent:it.name||'Archive piece'}),it.price?h('i',{textContent:it.price}):null),
+   h('span',{className:'gw-pol-gloss',ariaHidden:'true'}));
+  const card=it.href?h('a',{className:'gw-pol',href:it.href},face):h('div',{className:'gw-pol'},face);
+  // A hand-placed look: each Polaroid sits at its own small angle (fixed, so it never jumps between visits).
+  card.style.setProperty('--tilt',(((i*47)%9)-4)*.55+'deg');
+  card.addEventListener('pointermove',e=>{if(!fine.matches||still.matches)return;const r=card.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;
+   card.style.setProperty('--ry',(x*16).toFixed(2)+'deg');card.style.setProperty('--rx',(-y*12).toFixed(2)+'deg');card.style.setProperty('--gx',(50+x*90).toFixed(1)+'%');});
+  card.addEventListener('pointerleave',()=>{card.style.removeProperty('--rx');card.style.removeProperty('--ry');card.style.removeProperty('--gx');});
   return card;
  });
- let layout='';
- function lay(){
-  const w=host.clientWidth||innerWidth,k=w<=680?'pairs':w>1100?'wide':'medium';if(k===layout)return;layout=k;
-  const sizes=k==='pairs'?[2]:k==='wide'?[4,3]:[3,4],rows=[];
-  for(let c=0,r=0;c<cards.length;r++){let n=Math.min(sizes[r%sizes.length],cards.length-c);if(cards.length-c-n===1&&k!=='pairs')n++;
-   rows.push(h('div',{className:'gw-row',style:`aspect-ratio:${n}`},cards.slice(c,c+n)));c+=n;}
-  grid.replaceChildren(...rows);
+ grid.append(...cards);
+ let cols=0,open=false;
+ function show(){
+  cards.forEach((c,i)=>{c.hidden=!open&&i>=cols;});
+  host.classList.toggle('gw-shut',!open);more.setAttribute('aria-expanded',String(open));
+  more.textContent=open?'Show fewer ↑':`See all ${items.length} garments ↓`;
+  foot.querySelector('.gw-hint').textContent=open?'Open a piece to buy it or see it worn.':`Press to see every one of the ${items.length}.`;
  }
- const bleed=()=>host.style.setProperty('--gw-bleed',(document.documentElement.clientWidth||innerWidth)+'px');
- bleed();lay();new ResizeObserver(()=>{bleed();lay();}).observe(host);
- window.btrGarmentWall={view:()=>{},views:()=>['grid'],state:()=>({view:'grid',pieces:items.length,layout})};
+ function lay(){const w=grid.clientWidth||host.clientWidth||innerWidth,n=w<=640?2:w<=980?3:w<=1320?4:5;if(n===cols)return;cols=n;grid.style.setProperty('--cols',n);show();}
+ function expand(){if(open)return;open=true;show();
+  cards.forEach((c,i)=>{if(i<cols||still.matches)return;c.classList.remove('gw-in');void c.offsetWidth;c.style.setProperty('--d',Math.min(i-cols,24)*35+'ms');c.classList.add('gw-in');});}
+ function collapse(){open=false;show();const top=host.getBoundingClientRect().top;if(top<0)scrollBy({top:top-90,behavior:still.matches?'auto':'smooth'});}
+ // While it is shut, a press anywhere on the section (a Polaroid included) opens it; once open, a Polaroid opens its piece.
+ host.addEventListener('click',e=>{if(open){if(e.target===more)collapse();return;}
+  if(foot.contains(e.target))return;if(e.target.closest('a'))e.preventDefault();expand();});
+ host.addEventListener('keydown',e=>{if(!open&&(e.key==='Enter'||e.key===' ')&&e.target.closest('.gw-pol')){e.preventDefault();expand();}});
+ lay();new ResizeObserver(lay).observe(host);
+ window.btrGarmentWall={view:()=>{},views:()=>['grid'],open:expand,close:collapse,state:()=>({view:'polaroids',pieces:items.length,cols,open,shown:cards.filter(c=>!c.hidden).length})};
 }
 
 export async function mountGarmentWall(host){
