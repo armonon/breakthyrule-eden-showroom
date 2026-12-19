@@ -32,7 +32,7 @@
   cap:[[r*1.06,-.006],[r*1.06,.03],[r*1.0,.07],[r*.7,.092],[0,.095]]});
  const angleTo=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
 
- function createNuAppleLife({T,scene,camera,district,layout,mobile=false,ground=()=>0,covers=()=>false,bots=()=>null,player=null,active=()=>true,renderer=null,armed=()=>false,onBystander=null,carsOn=()=>true,bakeOnly=false}){
+ function createNuAppleLife({T,scene,camera,district,layout,mobile=false,ground=()=>0,covers=()=>false,bots=()=>null,player=null,active=()=>true,renderer=null,armed=()=>false,onBystander=null,moonLight=null,carsOn=()=>true,bakeOnly=false}){
   // bakeOnly (BREAKLINE's roof crowd): stop after the baker is defined and hand it back, so a page can have these same baked
   // people (one instanced draw each, vertex animation texture) without a city. Nothing else here changes when it is off.
   // When a fuller city layer (city-life.js) draws the people near you, it takes them over one by one through handover
@@ -112,10 +112,10 @@
   const vatShader=(shader,u)=>{
    Object.assign(shader.uniforms,u);
    shader.vertexShader=shader.vertexShader.replace('#include <common>',`#include <common>
-uniform sampler2D uVat;uniform float uTime;uniform int uN;uniform int uW;attribute float aVid;attribute vec4 aAnim;attribute vec3 aLight;attribute float aHide;varying vec3 vShade;varying float vHide;
+uniform sampler2D uVat;uniform float uTime;uniform int uN;uniform int uW;attribute float aVid;attribute vec4 aAnim;attribute vec3 aLight;attribute float aHide;attribute vec3 aKey;attribute vec3 aKeyDir;varying vec3 vShade;varying float vHide;
 vec3 nuVat(float f){int i=int(aAnim.x+f)*uN+int(aVid);return texelFetch(uVat,ivec2(i%uW,i/uW),0).xyz;}`)
     .replace('#include <begin_vertex>',`float nuF=mod(uTime*aAnim.z+aAnim.w,aAnim.y),nu0=floor(nuF),nuK=nuF-nu0;vec3 transformed=mix(nuVat(nu0),nuVat(mod(nu0+1.,aAnim.y)),nuK);
- {vec3 nuN=normalize(mat3(instanceMatrix)*normal);vShade=aLight*(.55+.45*max(0.,dot(nuN,vec3(.33,.82,.47))));vHide=aHide;}`);
+ {vec3 nuN=normalize(mat3(instanceMatrix)*normal);vShade=aLight*(.55+.45*max(0.,dot(nuN,vec3(.33,.82,.47))))+aKey*max(0.,dot(nuN,aKeyDir));vHide=aHide;}`);
    // aHide: how far the fuller city layer's body for this person has faded in; this one keeps the other pixels (the same
    // noise as character-rocketbox.js NU_FADE), so the two cross-dissolve and never both cover a pixel.
    shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vShade;varying float vHide;').replace('#include <color_fragment>','#include <color_fragment>\n diffuseColor.rgb*=vShade;\n if(vHide>.001&&fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))<vHide)discard;');
@@ -223,12 +223,12 @@ vec3 nuVat(float f){int i=int(aAnim.x+f)*uN+int(aVid);return texelFetch(uVat,ive
     const g2=new T.BufferGeometry();g2.setAttribute('position',new T.BufferAttribute(P3,3));g2.setAttribute('normal',new T.BufferAttribute(N3,3));g2.setAttribute('uv',new T.BufferAttribute(U2,2));g2.setAttribute('aVid',new T.BufferAttribute(VID,1));g2.setIndex(new T.BufferAttribute(new Uint32Array(tri),1));
     g2.boundingSphere=new T.Sphere(new T.Vector3(0,1,0),1.2);
     const mat=new T.MeshBasicMaterial({map:atlas,alphaTest:.45,side:T.DoubleSide});mat.onBeforeCompile=sh=>vatShader(sh,u);mat.customProgramCacheKey=()=>'nu-apple-crowd';
-    const aAnim=new T.InstancedBufferAttribute(new Float32Array(count*4),4),aLight=new T.InstancedBufferAttribute(new Float32Array(count*3).fill(.4),3),aHide=new T.InstancedBufferAttribute(new Float32Array(count),1);aAnim.setUsage(T.DynamicDrawUsage);aLight.setUsage(T.DynamicDrawUsage);aHide.setUsage(T.DynamicDrawUsage);
-    g2.setAttribute('aAnim',aAnim);g2.setAttribute('aLight',aLight);g2.setAttribute('aHide',aHide);
+    const aAnim=new T.InstancedBufferAttribute(new Float32Array(count*4),4),aLight=new T.InstancedBufferAttribute(new Float32Array(count*3).fill(.4),3),aHide=new T.InstancedBufferAttribute(new Float32Array(count),1),aKey=new T.InstancedBufferAttribute(new Float32Array(count*3),3),aKeyDir=new T.InstancedBufferAttribute(new Float32Array(count*3),3);aKey.setUsage(T.DynamicDrawUsage);aKeyDir.setUsage(T.DynamicDrawUsage);aAnim.setUsage(T.DynamicDrawUsage);aLight.setUsage(T.DynamicDrawUsage);aHide.setUsage(T.DynamicDrawUsage);
+    g2.setAttribute('aAnim',aAnim);g2.setAttribute('aLight',aLight);g2.setAttribute('aHide',aHide);g2.setAttribute('aKey',aKey);g2.setAttribute('aKeyDir',aKeyDir);
     const mesh=new T.InstancedMesh(g2,mat,count);mesh.name='Nu Apple people: '+id+' in a '+name;mesh.count=0;noHit(mesh);mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);group.add(mesh);
     // what a near body needs to wear the same (city-life.js, character-rocketbox.js look nuCoat)
     const look={id,outfit:name,female,coat,hatC,legs:O.legs,long:O.len==='long',hat:O.hood?null:O.hat||null,hood:!!O.hood};
-    out.push({id:id+':'+name,outfit:name,female,look,mesh,aAnim,aLight,aHide,u,clips,frames,vertices:MT,list:[]});});
+    out.push({id:id+':'+name,outfit:name,female,look,mesh,aAnim,aLight,aHide,aKey,aKeyDir,u,clips,frames,vertices:MT,list:[]});});
    return out;
   }
 
@@ -440,7 +440,7 @@ vec3 nuVat(float f){int i=int(aAnim.x+f)*uN+int(aVid);return texelFetch(uVat,ive
 
   // ------------------------------------------------------------------ agents
   const peds=[];let built=false,t0=performance.now(),now=0;
-  function spawnPed(p){const sp=anySpot(1)||[layout.spawn[0],layout.spawn[1]-6];p.x=sp[0];p.z=sp[1];p.yaw=Math.random()*6.283;p.vx=p.vz=0;p.state='idle';p.wait=rand(0,4);p.path=null;p.pi=0;p.panic=0;p.anim=null;p.light=[.35,.35,.35];p.lightT=Math.random();p.y=ground(p.x,p.z);p.yAt=0;p.acc=0;p.scale=rand(.93,1.07);p.walk=rand(1.05,1.5);p.noticeAt=rand(0,3);p.wary=0;p.idleAnim='idle';p.sink=0;p.partner=null;p.deadAt=0;p.seed=Math.random()*2**31|0;}
+  function spawnPed(p){const sp=anySpot(1)||[layout.spawn[0],layout.spawn[1]-6];p.x=sp[0];p.z=sp[1];p.yaw=Math.random()*6.283;p.vx=p.vz=0;p.state='idle';p.wait=rand(0,4);p.path=null;p.pi=0;p.panic=0;p.anim=null;p.light=[.35,.35,.35];p.key=[0,0,0];p.keyDir=[0,1,0];p.lightT=Math.random();p.y=ground(p.x,p.z);p.yAt=0;p.acc=0;p.scale=rand(.93,1.07);p.walk=rand(1.05,1.5);p.noticeAt=rand(0,3);p.wary=0;p.idleAnim='idle';p.sink=0;p.partner=null;p.deadAt=0;p.seed=Math.random()*2**31|0;}
   async function build(){
    if(!root.GardenCharacterRocketbox||!root.GardenAnim)throw Error('people unavailable');
    // every kind can draw the whole crowd: a resident takes the kind their look calls for (lookFor), whoever else wears it
@@ -538,8 +538,18 @@ vec3 nuVat(float f){int i=int(aAnim.x+f)*uN+int(aVid);return texelFetch(uVat,ive
   const m4=new T.Matrix4(),qq=new T.Quaternion(),vp=new T.Vector3(),vs=new T.Vector3(),up=new T.Vector3(0,1,0),probe={color:new T.Color(),direction:new T.Vector3(),lamps:0,moon:0},pp=new T.Vector3();
   let botList=[],botAt=0,soundAt=0,carPassAt=0,frameMs=0;
   function lightAt(o,x,y,z,k){if(now<o.lightT)return;o.lightT=now+rand(.6,1);pp.set(x,y,z);
-   const ok=root.edenBaked?.sampleBeyond?.(pp,probe);let r=.36,g=.36,b=.4;if(ok){{const l=(probe.color.r+probe.color.g+probe.color.b)/3;r=(probe.color.r+l)*.5*k;g=(probe.color.g+l)*.5*k;b=(probe.color.b+l)*.5*k;}const m=Math.max(r,g,b);if(m>1.4){r*=1.4/m;g*=1.4/m;b*=1.4/m;}r=Math.max(r,.075);g=Math.max(g,.08);b=Math.max(b,.095);}
-   o.light[0]=r;o.light[1]=g;o.light[2]=b;}
+   const ok=root.edenBaked?.sampleBeyond?.(pp,probe);let r=.36,g=.36,b=.4;if(ok){{const l=(probe.color.r+probe.color.g+probe.color.b)/3;r=(probe.color.r+l)*.5*k;g=(probe.color.g+l)*.5*k;b=(probe.color.b+l)*.5*k;}const m=Math.max(r,g,b);if(m>1.4){r*=1.4/m;g*=1.4/m;b*=1.4/m;}r=Math.max(r,.075);g=Math.max(g,.08);b=Math.max(b,.095);
+    // People are matched to the lit near bodies (measured side by side with the same person in the same clothes): those
+    // read much less of the bake's lamp hot spots and more of the night sky's floor (eden-baked-light.js beyondTune), so
+    // their light barely follows the bake: a floor, a soft rise with it, the bake's hue at half strength.
+    if(o.key){const l=Math.max(1e-4,(probe.color.r+probe.color.g+probe.color.b)/3),v=PEOPLE_FLOOR+.9*l/(1+8*l);r=(probe.color.r/l+1)*.5*v;g=(probe.color.g/l+1)*.5*v;b=(probe.color.b/l+1)*.5*v;}}
+   o.light[0]=r;o.light[1]=g;o.light[2]=b;
+   // People only: the moon as a key light from its own side, where the bake says it reaches, as the near bodies (lit,
+   // character-rocketbox.js night set) get it from the live moon. Lamps and sky are in the bake already (aLight).
+   if(!o.key||!ok)return;let kr=0,kg=0,kb=0,dx=0,dy=0,dz=0;
+   const M=moonLight?.();if(M&&probe.moon>.01){const e=M.intensity*probe.moon;M.getWorldPosition(mv);mv.sub(M.target.getWorldPosition(mt)).normalize();kr+=M.color.r*e;kg+=M.color.g*e;kb+=M.color.b*e;dx+=mv.x*e;dy+=mv.y*e;dz+=mv.z*e;}
+   const dl=Math.hypot(dx,dy,dz)||1,m2=Math.max(kr,kg,kb,1e-6),cap=Math.min(1,1.6/(m2*KEY_K));
+   o.key[0]=kr*KEY_K*cap;o.key[1]=kg*KEY_K*cap;o.key[2]=kb*KEY_K*cap;o.keyDir[0]=dx/dl;o.keyDir[1]=dy/dl;o.keyDir[2]=dz/dl;}
   function setAnim(p,name,rate){
    const c=p.kind.clips[name]||p.kind.clips[name='idle'],r=c.len/c.period*rate;if(p.anim===name&&Math.abs(r-p.rate)<p.rate*.12)return;
    const ut=p.kind.u.uTime.value;let phase;if(p.anim===name){const fr=((ut*p.rate+p.phase)%c.len+c.len)%c.len;phase=fr-ut*r;}else phase=Math.random()*c.len;
@@ -642,9 +652,9 @@ vec3 nuVat(float f){int i=int(aAnim.x+f)*uN+int(aVid);return texelFetch(uVat,ive
     const k=p.kind,n=k.n++,A=k.aAnim.array,L=k.aLight.array;
     lightAt(p,p.x,p.y+1.1,p.z,LIGHT_K);
     qq.setFromAxisAngle(up,p.yaw);vs.set(p.scale,p.scale,p.scale);m4.compose(vp.set(p.x,p.y-(p.sink||0),p.z),qq,vs);k.mesh.setMatrixAt(n,m4);
-    A[n*4]=p.start;A[n*4+1]=p.len;A[n*4+2]=p.rate;A[n*4+3]=p.phase;L[n*3]=p.light[0];L[n*3+1]=p.light[1];L[n*3+2]=p.light[2];k.aHide.array[n]=hide;
+    A[n*4]=p.start;A[n*4+1]=p.len;A[n*4+2]=p.rate;A[n*4+3]=p.phase;L[n*3]=p.light[0];L[n*3+1]=p.light[1];L[n*3+2]=p.light[2];k.aHide.array[n]=hide;k.aKey.array.set(p.key,n*3);k.aKeyDir.array.set(p.keyDir,n*3);
     if(hide<.5&&blobN<blobMesh.instanceMatrix.count){vs.set(.62*p.scale,1,.45*p.scale);m4.compose(vp.set(p.x,p.y+.02,p.z),qq,vs);blobMesh.setMatrixAt(blobN++,m4);}}
-   for(const k of kinds){k.mesh.count=k.n;k.mesh.instanceMatrix.needsUpdate=true;k.aAnim.needsUpdate=true;k.aLight.needsUpdate=true;k.aHide.needsUpdate=true;}
+   for(const k of kinds){k.mesh.count=k.n;k.mesh.instanceMatrix.needsUpdate=true;k.aAnim.needsUpdate=true;k.aLight.needsUpdate=true;k.aHide.needsUpdate=true;k.aKey.needsUpdate=true;k.aKeyDir.needsUpdate=true;}
    // static light pools
    let g=0;for(const s of staticGlows){if(s[6])continue;const dx=s[0]-cam.x,dz=s[1]-cam.z;if(dx*dx+dz*dz>90*90)continue;qq.setFromAxisAngle(up,s[4]);vs.set(s[2],1,s[3]);s[7]??=ground(s[0],s[1])+.04;m4.compose(vp.set(s[0],s[7],s[1]),qq,vs);glowMesh.setMatrixAt(g,m4);glowMesh.setColorAt(g,glowCol.copy(s[5]).multiplyScalar(.45));g++;}
    if(carMesh){let n=0;const L=carMesh.carLight.array;
@@ -662,7 +672,7 @@ vec3 nuVat(float f){int i=int(aAnim.x+f)*uN+int(aVid);return texelFetch(uVat,ive
    glowMesh.count=g;glowMesh.instanceMatrix.needsUpdate=true;if(glowMesh.instanceColor)glowMesh.instanceColor.needsUpdate=true;
    blobMesh.count=blobN;blobMesh.instanceMatrix.needsUpdate=true;
   }
-  let blobN=0;const LIGHT_K=3.6;const dirV=new T.Vector3();
+  let blobN=0;const LIGHT_K=3.6,KEY_K=.95,PEOPLE_FLOOR=.16;const dirV=new T.Vector3(),mv=new T.Vector3(),mt=new T.Vector3();
   let signsPlaced=false,lastT=0,crowdGain=0;
   function update(time,dt){
    const on=!!(active()&&district.root.visible);group.visible=on&&built;
