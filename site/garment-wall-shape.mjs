@@ -55,6 +55,10 @@ function fill(inside,n){
  return{pts:pts.filter((_,i)=>!gone.has(i)),spacing:lo};
 }
 
+// The wardrobe shows one view only, with no tabs (owner's choice, 2026-12): Cinema. Set ONLY to '' to bring back
+// every view, the tabs, the shapes and the looks; ?view=<key> still picks any view for one visit.
+const ONLY='cinema';
+
 export async function mountGarmentWall(host){
  if(!host)return;
  let items;
@@ -65,16 +69,16 @@ export async function mountGarmentWall(host){
  const buttons=ORDER.map(key=>h('button',{type:'button',textContent:SHAPES[key].label,ariaPressed:'false',onclick:()=>{auto=false;setShape(key);}}));
  const head=h('header',{className:'gw-head'},
   h('h2',{className:'gw-title'},h('span',{textContent:'The wardrobe'}),h('small',{textContent:`${items.length} garments, every one we have made`})),
-  h('div',{className:'gw-ctrl'},
+  ONLY?null:h('div',{className:'gw-ctrl'},
    h('div',{className:'gw-views',role:'group',ariaLabel:'Way to browse'},[...new Set(VIEWS.map(v=>v[2]))].map(g=>h('div',{className:'gw-vgroup'},h('span',{textContent:g}),VIEWS.filter(v=>v[2]===g).map(([key,name])=>h('button',{type:'button',textContent:name,ariaPressed:'false',dataset:{view:key},onclick:()=>setView(key,true)}))))),
    h('div',{className:'gw-shapes',role:'group',ariaLabel:'Arrange the garments as'},buttons)));
  const stage=h('div',{className:'gw-stage'}),tag=h('div',{className:'gw-tag',ariaHidden:'true'});
- const foot=h('footer',{className:'gw-foot'},h('span',{textContent:'Point at a piece to see it. Open it to buy it or see it worn.'}),h('a',{href:'/gallery',textContent:'Full gallery ↗'}));
+ const foot=h('footer',{className:'gw-foot'},h('span',{textContent:ONLY?'Drag, swipe or use the arrow keys. Open the middle piece to buy it or see it worn.':'Point at a piece to see it. Open it to buy it or see it worn.'}),h('a',{href:'/gallery',textContent:'Full gallery ↗'}));
  host.append(head,stage,foot);
  const lookParam=new URLSearchParams(location.search).get('wall'),saved=(()=>{try{return localStorage.getItem(LOOK_KEY);}catch{return null;}})();
  let look=LOOKS.some(l=>l[0]===lookParam)?lookParam:LOOKS.some(l=>l[0]===saved)?saved:'night';
  const lookButtons=LOOKS.map(([key,name])=>h('button',{type:'button',textContent:name,ariaPressed:'false',onclick:()=>setLook(key,true)}));
- foot.prepend(h('div',{className:'gw-looks',role:'group',ariaLabel:'Look of the wall'},h('span',{textContent:'Look'}),lookButtons));
+ if(!ONLY)foot.prepend(h('div',{className:'gw-looks',role:'group',ariaLabel:'Look of the wall'},h('span',{textContent:'Look'}),lookButtons));
  function setLook(key,keep){look=key;host.dataset.look=key;lookButtons.forEach((b,i)=>b.setAttribute('aria-pressed',String(LOOKS[i][0]===key)));
   if(keep)try{localStorage.setItem(LOOK_KEY,key);}catch{}
   if(lastGhost)drawGhost(...lastGhost);}
@@ -205,7 +209,8 @@ export async function mountGarmentWall(host){
 
  // The other views live in a layer over the stage; the shape's pieces hide while one is up.
  const viewParam=new URLSearchParams(location.search).get('view'),savedView=(()=>{try{return localStorage.getItem(VIEW_KEY);}catch{return null;}})();
- let view='shapes',alt=null,altRoot=null,cap=null,views=null,want=0;
+ let view='shapes',alt=null,altRoot=null,cap=null,views=null,mirrorViews=null,want=0;
+ const MIRROR=['arc','tunnel','neon','spot','cinema','turntable','stack','hall'];
  async function setView(key,keep){
   if(!VIEWS.some(v=>v[0]===key))return;
   if(keep)try{localStorage.setItem(VIEW_KEY,key);}catch{}
@@ -213,18 +218,21 @@ export async function mountGarmentWall(host){
   head.querySelectorAll('.gw-views button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===key)));
   alt?.destroy();alt=null;altRoot?.remove();altRoot=null;cap?.remove();cap=null;
   if(key==='shapes'){stage.classList.remove('alt');turnAt=performance.now()+5000;wake();return;}
-  try{views??=await Promise.all([import('/site/garment-wall-views.mjs?v=2'),import('/site/garment-wall-more.mjs?v=1'),import('/site/garment-wall-elegant.mjs?v=1'),import('/site/garment-wall-salon.mjs?v=1'),import('/site/garment-wall-minimal.mjs?v=1'),import('/site/garment-wall-mirror.mjs?v=1')]).then(([a,b,c,d,e,f])=>({...a.VIEWS,...b.VIEWS,...c.VIEWS,...d.VIEWS,...e.VIEWS,...f.VIEWS}));}catch{views=null;}
+  // With one view only, fetch just its module (the Mirror set); any other ?view= fetches them all.
+  let pool=null;
+  if(ONLY&&!views&&MIRROR.includes(key))try{pool=mirrorViews??=await import('/site/garment-wall-mirror.mjs?v=1').then(m=>m.VIEWS);}catch{}
+  if(!pool)try{pool=views??=await Promise.all([import('/site/garment-wall-views.mjs?v=2'),import('/site/garment-wall-more.mjs?v=1'),import('/site/garment-wall-elegant.mjs?v=1'),import('/site/garment-wall-salon.mjs?v=1'),import('/site/garment-wall-minimal.mjs?v=1'),import('/site/garment-wall-mirror.mjs?v=1')]).then(([a,b,c,d,e,f])=>({...a.VIEWS,...b.VIEWS,...c.VIEWS,...d.VIEWS,...e.VIEWS,...f.VIEWS}));}catch{views=null;}
   if(ticket!==want)return;
-  if(!views?.[key]){setView('shapes',false);return;}
+  if(!pool?.[key]){setView('shapes',false);return;}
   stage.classList.add('alt');
   altRoot=h('div',{className:'gv',tabIndex:0,ariaLabel:`${VIEWS.find(v=>v[0]===key)[1]} of every garment. Arrow keys to move, Enter to open.`});
   cap=h('div',{className:'gv-cap',ariaLive:'polite'});stage.append(altRoot);altRoot.after(cap);
   let lastCap='';
-  alt=views[key](altRoot,{items,size:()=>({W,H}),visible:()=>visible,reduced:()=>reduced.matches,
+  alt=pool[key](altRoot,{items,size:()=>({W,H}),visible:()=>visible,reduced:()=>reduced.matches,
    open:it=>{if(it.href)location.href=it.href;else{big.src=it.src;big.alt=it.alt;dialog.showModal();}},
    caption:text=>{if(text!==lastCap){lastCap=text;cap.textContent=text;}}});
  }
  new IntersectionObserver(([e])=>{if(e.isIntersecting)alt?.wake();},{threshold:.2}).observe(stage);
- setLook(look,false);measure();setView(VIEWS.some(v=>v[0]===viewParam)?viewParam:VIEWS.some(v=>v[0]===savedView)?savedView:'reflect',false);
+ setLook(look,false);measure();setView(VIEWS.some(v=>v[0]===viewParam)?viewParam:ONLY||(VIEWS.some(v=>v[0]===savedView)?savedView:'reflect'),false);
  window.btrGarmentWall={view:k=>setView(k,true),views:()=>VIEWS.map(v=>v[0]),look:k=>setLook(k,true),looks:()=>LOOKS.map(l=>l[0]),shape:k=>{auto=false;setShape(k);},state:()=>({view,look,shape,size:Math.round(size),pieces:pieces.length,W,H,auto,visible})};
 }
