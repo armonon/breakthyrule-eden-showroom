@@ -610,13 +610,19 @@ let worlds=null,lastPocket=null,pendingMuseumEntry=false,officeSeen=false;
 // Pocket worlds (the museum, the black box) are compiled with their own grade while you walk up to their doors (in
 // idle time, before the doorway starts drawing them at 30 m) and again whenever content joins them (pictures,
 // sculptures, graffiti), so neither the view through the door nor the step across it compiles a shader in a frame.
-const pocketWarm=new Map();let pocketWarmAt=0;
+const pocketWarm=new Map(),warmedMaterials=new WeakSet();let pocketWarmAt=0;
 function warmPockets(){const now=performance.now();if(now-pocketWarmAt<500||!pockets?.list||!renderer.compileAsync)return;pocketWarmAt=now;
  for(const p of pockets.list()){if(camera.position.distanceTo(p.real.position)>48&&!p.inside(camera.position))continue;
   let n=0;p.far.traverse(o=>{if(o.material)n++;});if(pocketWarm.get(p)===n)continue;pocketWarm.set(p,n);
-  const run=()=>{const was=renderer.toneMapping;renderer.toneMapping=gradeFor(true)[0];
-   try{renderer.compileAsync(p.far,camera,scene).catch(()=>{});}catch{}finally{renderer.toneMapping=was;}};
-  if(window.requestIdleCallback)requestIdleCallback(run,{timeout:300});else setTimeout(run,0);}}
+  // Only what has not been compiled yet, one mesh per material: compiling the whole museum again costs ~28 ms even
+  // when every shader is already there. compile() walks its root with traverse() for meshes and traverseVisible() for
+  // lights, so a stand-in root hands it just the new meshes (the scene's lights still come from the scene).
+  const run=()=>{const list=[];p.far.traverse(o=>{if(!(o.isMesh||o.isLine||o.isPoints||o.isSprite))return;const ms=[].concat(o.material||[]);if(ms.every(m=>warmedMaterials.has(m)))return;ms.forEach(m=>warmedMaterials.add(m));list.push(o);});
+   // In slices of 64 meshes (a few ms each), one idle moment apiece.
+   const slice=()=>{const part=list.splice(0,64);if(!part.length)return;const root={traverse:f=>part.forEach(f),traverseVisible:()=>{}},was=renderer.toneMapping;renderer.toneMapping=gradeFor(true)[0];
+    try{renderer.compileAsync(root,camera,scene).catch(()=>{});}catch{}finally{renderer.toneMapping=was;}if(list.length)idle(slice);};slice();};
+  idle(run);}}
+const idle=fn=>window.requestIdleCallback?requestIdleCallback(fn,{timeout:300}):setTimeout(fn,0);
 function museumFlash(){let f=document.getElementById('museum-flash');if(!f){f=document.createElement('div');f.id='museum-flash';f.setAttribute('aria-hidden','true');f.style.cssText='position:fixed;inset:0;background:#fff;pointer-events:none;z-index:40;opacity:0;transition:opacity .35s ease-out';document.body.append(f);}
  f.style.transition='none';f.style.opacity='1';requestAnimationFrame(()=>requestAnimationFrame(()=>{f.style.transition='opacity .45s ease-out';f.style.opacity='0';}));}let gripsView=null,momentumHud=null,prewarm=null,rootCount=0,perfHud=null;
 const expeditionPreferences=window.createExpeditionPreferences?.({onChange:()=>{movement.crouchHeld=false;keys.clear();requestDraw();}});
