@@ -25,6 +25,7 @@ const FRAMES = +opt('frames', 150), W = +opt('width', 640), H = +opt('height', 3
 // ---------------------------------------------------------------- the scene
 export const REGION = { minX: -14, maxX: -3, minZ: -6, maxZ: 8 };
 export const CENTER = [-8.5, 0, 1];
+const ENV = { horizon: [.09, .1, .16], zenith: [.025, .035, .08], intensity: 1 };
 const MAT = {
   ground: { baseColor: [.33, .31, .3], roughness: .9 },
   booth: { baseColor: [.55, .12, .08], roughness: .55 },
@@ -57,7 +58,25 @@ async function formScene(F, M) {
     const s = [0, 1, 2].map(i => b.max[i] - b.min[i]), c = [0, 1, 2].map(i => (b.max[i] + b.min[i]) / 2);
     objects.push({ mesh: M.createBox(s[0], s[1], s[2]), material: mat(b.mat), matrix: T(c[0], c[1], c[2]) });
   }
-  return { objects, camera: null, environment: { horizon: [.09, .1, .16], zenith: [.025, .035, .08], intensity: 1 } };
+  return { objects, camera: null, environment: ENV };
+}
+
+// The same scene for Form's native GPU tracer (src-tauri/src/path_tracer.rs), as its authored-scene request: flat
+// triangles with their own normals, one material per box, the lamp lit by its emission, no texture.
+function nativeRequest(cam, w, h, spp, seed, exposure) {
+  const positions = [], normals = [], uvs = [], indices = [], materialIds = [], materials = [], ids = new Map();
+  const matId = k => { if (!ids.has(k)) { const m = { ...{ baseColor: [.6, .6, .6], roughness: .5, metalness: 0, emission: [0, 0, 0], clearcoat: 0 }, ...MAT[k] };
+    ids.set(k, materials.length); materials.push({ color: m.baseColor, emission: m.emission, roughness: m.roughness, metalness: m.metalness, transmission: 0, ior: 1.5, opacity: 1, alphaTest: 0, texture: -1, transform: [1, 0, 0, 0, 1, 0, 0, 0, 1], wrap: [0, 0], flipY: false, clearcoat: m.clearcoat || 0, clearcoatRoughness: .08, sheen: 0, sheenColor: [0, 0, 0], sheenRoughness: 1 }); } return ids.get(k); };
+  const quad = (a, b, c, d, n, mat) => { const base = positions.length / 3; for (const p of [a, b, c, d]) { positions.push(...p); normals.push(...n); uvs.push(0, 0); } indices.push(base, base + 1, base + 2, base, base + 2, base + 3); materialIds.push(mat, mat); };
+  const box = (lo, hi, mat) => { const [x0, y0, z0] = lo, [x1, y1, z1] = hi;
+    quad([x0, y1, z0], [x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [0, 1, 0], mat); quad([x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], [0, -1, 0], mat);
+    quad([x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], [-1, 0, 0], mat); quad([x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1], [1, 0, 0], mat);
+    quad([x0, y0, z0], [x0, y1, z0], [x1, y1, z0], [x1, y0, z0], [0, 0, -1], mat); quad([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], [0, 0, 1], mat); };
+  const g = 3; quad([REGION.minX - g, 0, REGION.minZ - g], [REGION.minX - g, 0, REGION.maxZ + g], [REGION.maxX + g, 0, REGION.maxZ + g], [REGION.maxX + g, 0, REGION.minZ - g], [0, 1, 0], matId('ground'));
+  for (const b of sceneBoxes()) box(b.min, b.max, matId(b.mat));
+  return { positions, indices, width: w, height: h, samples: spp, maxBounces: 4, seed, denoise: true,
+    scene: { normals, uvs, materialIds, materials, textures: [], lights: [], camera: { ...cam, aspect: w / h, orthoHeight: 0 },
+      environment: { horizon: ENV.horizon, zenith: ENV.zenith, intensity: ENV.intensity, texture: -1, textureIntensity: 1 }, background: [0, 0, 0], exposure } };
 }
 
 // ---------------------------------------------------------------- the cameras
@@ -102,16 +121,9 @@ async function renderOne(i, w = W, h = H, spp = SPP) {
   return { img, ms: traced, denoiseMs: performance.now() - t - traced };
 }
 
-if (!isMainThread) {
-  for (const i of workerData.jobs) { const r = await renderOne(i); fs.writeFileSync(path.join(out, 'images', `frame_${String(i).padStart(4, '0')}.png`), png(W, H, r.img)); parentPort.postMessage({ i, ms: r.ms }); }
-} else if (opt('time', '')) {
-  const [tw, th] = opt('time').split('x').map(Number), spp = +opt('spp', 1);
-  const r = await renderOne(0, tw, th, spp);
-  console.log(JSON.stringify({ engine: 'form web path tracer (app/path-tracer.ts) in Node', size: `${tw}x${th}`, spp, bounces: 4, traceMs: Math.round(r.ms), msPerSample: Math.round(r.ms / spp), denoiseMs: Math.round(r.denoiseMs), load: os.loadavg() }));
-  fs.mkdirSync(out, { recursive: true }); fs.writeFileSync(path.join(out, `time-${tw}x${th}.png`), png(tw, th, r.img));
-} else {
+function writeCapture(P) {
   fs.mkdirSync(path.join(out, 'images'), { recursive: true });
-  const P = poses(), fy = (H / 2) / Math.tan(FOV * Math.PI / 360);
+  const fy = (H / 2) / Math.tan(FOV * Math.PI / 360);
   fs.writeFileSync(path.join(out, 'transforms.json'), JSON.stringify({
     camera_model: 'PINHOLE', w: W, h: H, fl_x: fy, fl_y: fy, cx: W / 2, cy: H / 2, ply_file_path: 'points3D.ply',
     frames: P.map((c, i) => ({ file_path: `images/frame_${String(i).padStart(4, '0')}.png`, transform_matrix: c2w(c) })),
@@ -128,9 +140,39 @@ if (!isMainThread) {
   const head = `ply\nformat binary_little_endian 1.0\nelement vertex ${pts.length}\nproperty float x\nproperty float y\nproperty float z\nproperty uchar red\nproperty uchar green\nproperty uchar blue\nend_header\n`;
   const body = Buffer.alloc(pts.length * 15); pts.forEach((p, i) => { body.writeFloatLE(p[0], i * 15); body.writeFloatLE(p[1], i * 15 + 4); body.writeFloatLE(p[2], i * 15 + 8); body[i * 15 + 12] = p[3]; body[i * 15 + 13] = p[4]; body[i * 15 + 14] = p[5]; });
   fs.writeFileSync(path.join(out, 'points3D.ply'), Buffer.concat([Buffer.from(head), body]));
+}
+
+if (!isMainThread) {
+  for (const i of workerData.jobs) { const r = await renderOne(i); fs.writeFileSync(path.join(out, 'images', `frame_${String(i).padStart(4, '0')}.png`), png(W, H, r.img)); parentPort.postMessage({ i, ms: r.ms }); }
+} else if (opt('native', '')) {
+  // Form's native GPU tracer, one frame at a time through the bench binary (it caps images at 1024 a side, 128 spp).
+  const { execFileSync } = await import('node:child_process');
+  const bin = path.resolve(opt('native')), exposure = +opt('exposure', 1), only = opt('only', ''), timeAt = opt('time', '');
+  const P = poses(); if (!timeAt) writeCapture(P); else fs.mkdirSync(out, { recursive: true });
+  const todo = timeAt ? [0] : only ? [+only] : P.map((_, i) => i), times = [], t0 = performance.now();
+  const [w, h] = timeAt ? timeAt.split('x').map(Number) : [W, H];
+  for (const i of todo) {
+    const req = path.join(out, 'request.json'), png = timeAt ? path.join(out, `native-${w}x${h}-${SPP}spp.png`) : path.join(out, 'images', `frame_${String(i).padStart(4, '0')}.png`);
+    fs.writeFileSync(req, JSON.stringify(nativeRequest(P[i], w, h, SPP, 1 + i, exposure)));
+    const r = JSON.parse(execFileSync(bin, [req, png]).toString()); times.push(r.elapsedMs);
+    if (timeAt || times.length % 25 === 0) console.log(JSON.stringify({ frame: i, ...r }));
+  }
+  const s2 = [...times].sort((a, b) => a - b);
+  const rep = { engine: 'form native GPU', frames: todo.length, size: `${w}x${h}`, spp: SPP, wallS: +((performance.now() - t0) / 1000).toFixed(1), frameMsMedian: Math.round(s2[s2.length >> 1]), load: os.loadavg() };
+  if (!timeAt) fs.writeFileSync(path.join(out, 'bake-report.json'), JSON.stringify(rep, null, 1));
+  console.log(JSON.stringify(rep));
+  if (timeAt) process.exit(0);
+}
+if (!isMainThread || opt('native', '')) { /* done above */ } else if (opt('time', '')) {
+  const [tw, th] = opt('time').split('x').map(Number), spp = +opt('spp', 1);
+  const r = await renderOne(0, tw, th, spp);
+  console.log(JSON.stringify({ engine: 'form web path tracer (app/path-tracer.ts) in Node', size: `${tw}x${th}`, spp, bounces: 4, traceMs: Math.round(r.ms), msPerSample: Math.round(r.ms / spp), denoiseMs: Math.round(r.denoiseMs), load: os.loadavg() }));
+  fs.mkdirSync(out, { recursive: true }); fs.writeFileSync(path.join(out, `time-${tw}x${th}.png`), png(tw, th, r.img));
+} else {
+  const P = poses(); writeCapture(P);
   const only = opt('only', ''), todo = only ? [+only] : P.map((_, i) => i).filter(i => !fs.existsSync(path.join(out, 'images', `frame_${String(i).padStart(4, '0')}.png`)));
   const threads = Math.min(+opt('threads', Math.max(1, os.cpus().length - 2)), todo.length), t0 = performance.now(), times = [];
-  console.log(`${todo.length} frames of ${W}x${H} at ${SPP} spp on ${threads} threads; ${pts.length} first points; load ${os.loadavg().map(v => v.toFixed(1))}`);
+  console.log(`${todo.length} frames of ${W}x${H} at ${SPP} spp on ${threads} threads; load ${os.loadavg().map(v => v.toFixed(1))}`);
   await Promise.all(Array.from({ length: threads }, (_, k) => new Promise((res, rej) => {
     const w = new Worker(fileURLToPath(import.meta.url), { workerData: { args, jobs: todo.filter((_, j) => j % threads === k) }, execArgv: process.execArgv });
     w.on('message', m => { times.push(m.ms); if (times.length % 10 === 0) console.log(`${times.length}/${todo.length} frames, ${((performance.now() - t0) / 1000).toFixed(0)} s`); });

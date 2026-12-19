@@ -13,7 +13,7 @@ const args = process.argv.slice(2), opt = (k, d) => { const a = args.find(x => x
 const [base, out] = args.filter(a => !a.startsWith('--')); fs.mkdirSync(out, { recursive: true });
 const phone = args.includes('--phone'), secs = +opt('secs', 10), label = opt('label', 'run'), q = opt('query', '');
 // Eye and target for the fixed pictures: down the street from the west end, the arcade, the walkway, from above.
-const VIEWS = [['street', '-17,1.6,1', '10,1.4,-1'], ['arcade', '-16,1.6,-14', '0,1.5,-13'], ['walk', '-12,4.6,11', '5,3,4'], ['above', '-20,14,18', '0,0,0']];
+const VIEWS = process.argv.includes('--bake-views') ? [['bake-eye', '-14,1.6,4', '-8,1,0'], ['bake-low', '-4,0.9,-3', '-10,0.8,2'], ['bake-high', '-3,4.5,6', '-9,0.5,0']] : [['street', '-17,1.6,1', '10,1.4,-1'], ['arcade', '-16,1.6,-14', '0,1.5,-13'], ['walk', '-12,4.6,11', '5,3,4'], ['above', '-20,14,18', '0,0,0']];
 const url = `${base}/breakline.html${q ? '?' + q : ''}`;
 const rep = { label, url, phone, load: { start: os.loadavg().map(v => +v.toFixed(2)) } };
 const page = await openPage({ width: phone ? 844 : 1280, height: phone ? 390 : 800, deviceScaleFactor: phone ? 2 : 1, mobile: phone, flags: ['--disable-frame-rate-limit', '--disable-gpu-vsync'] });
