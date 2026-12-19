@@ -3,6 +3,7 @@
 // far away: the doorway is drawn by the player's camera moved by the offset between the two (with an oblique near
 // plane at the threshold), and crossing the threshold moves the player by that offset.
 // A place is laid out in its doorway's frame: origin at the centre of the threshold on the floor, +x pointing in.
+// pockets.grade=inside=>[toneMapping,exposure] (optional): the grade of either side, used for the view through a doorway.
 window.createPocketWorlds=function createPocketWorlds(T,scene,renderer,camera){
  camera.layers.enable(2); // doorways are drawn by the player's camera only, never by the cameras behind them
 
@@ -146,15 +147,18 @@ window.createPocketWorlds=function createPocketWorlds(T,scene,renderer,camera){
     obliqueNear(portalCamera,inside?keepReal:keepFar);
     const shadows=renderer.shadowMap.needsUpdate,previous=renderer.getRenderTarget();renderer.shadowMap.needsUpdate=false;
     const shown=far.visible;far.visible=!inside;
+    // The other side is drawn with its own grade (api.grade, set by the host), so nothing changes colour as you cross.
+    const tone=renderer.toneMapping,exposure=renderer.toneMappingExposure,grade=api.grade?.(!inside);if(grade){renderer.toneMapping=grade[0];renderer.toneMappingExposure=grade[1];}
     try{renderer.setRenderTarget(target);renderer.render(scene,portalCamera);renders++;renderedAt=now;lastPosition.copy(camPos);lastRotation.copy(camera.quaternion);lastProjection.copy(camera.projectionMatrix);}
-    finally{far.visible=shown;renderer.setRenderTarget(previous);renderer.shadowMap.needsUpdate=shadows;}
+    finally{far.visible=shown;renderer.setRenderTarget(previous);renderer.shadowMap.needsUpdate=shadows;renderer.toneMapping=tone;renderer.toneMappingExposure=exposure;}
    },
    performance:()=>({renders,width:target.width,height:target.height,inside:far.visible})
   };
   places.push(p);return p;
  }
 
- return {surface,edge,rect,place,white,
+ const api={grade:null,surface,edge,rect,place,white,
+  list:()=>places,
   inside:point=>places.find(p=>p.inside(point))||null,
   blocks:point=>{const p=places.find(p=>p.inside(point));return p?p.blocks(point):places.some(p=>p.blocksOutside(point));},
   enclosed:point=>places.some(p=>p.enclosed(point)),
@@ -162,4 +166,5 @@ window.createPocketWorlds=function createPocketWorlds(T,scene,renderer,camera){
   render(){for(const p of places)p.far.visible=p.inside(camera.position);for(const p of places)p.render();},
   inspect:()=>places.map(p=>({name:p.name,...p.performance()}))
  };
+ return api;
 };
