@@ -1,7 +1,7 @@
 // BREAKLINE fighters: an original armoured figure built from simple shapes (charcoal undersuit, team-coloured plates,
 // a helmet with one narrow lit slit) and posed procedurally: stride from speed, crouch, aim pitch, a melee swing,
 // a launch tuck, and a fall when killed. A shield shell flashes round the body when the shield takes a hit.
-import { TEAM } from './arena.js?v=045c762fea83';
+import { TEAM } from './arena.js?v=efb6255be4e5';
 
 const mats = new Map();
 // Merge a group's lit box children into one mesh with vertex colours (one draw instead of several). Unlit parts (the

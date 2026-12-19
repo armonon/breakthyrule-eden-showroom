@@ -137,7 +137,7 @@ test('aim that is not a number, a string, too big or a wrong shape is refused an
   w.run(1, () => a.input({ yaw: 1 })); assert.ok(Number.isFinite(f.yaw) && Number.isFinite(f.x) && Number.isFinite(f.z)); assert.notEqual(f.yaw, NaN);
   assert.ok(w.bl.seat('a'), 'a few bad messages do not cost the seat');
 });
-test('floods: past the rate a person is ignored and in the end dropped; nothing is queued beyond ten', () => {
+test('floods: past the rate a person is ignored and in the end dropped; nothing is queued beyond the limit', () => {
   const w = world(), a = w.client('a'); a.join(); live(w, a);
   for (let k = 0; k < 3000; k++) w.bl.message('a', { a: 'in', q: 1e6 + k, i: [[0, 0, 0, 0]] });
   assert.equal(w.bl.seat('a'), null, 'dropped');
@@ -176,9 +176,12 @@ test('a whole match online ends, shows the roster again for a rematch, and keeps
   // The bots play on their own; time is run quickly with the one person standing still.
   let guard = 0; while (room.game.phase !== 'over' && guard++ < 60 * 60 * 20) { a.input({}); w.advance(1000 / 60); w.bl.step(1 / 60); }
   assert.equal(room.game.phase, 'over'); const matches = room.matches;
-  w.run(13, () => a.input({}));
+  // Like the page, the client numbers its inputs from 0 again once it hears of the new match.
+  let renumbered = false; w.run(13, () => { if (!renumbered && room.matches > matches) { renumbered = true; a.seq = 0; } a.input({}); });
   assert.equal(room.matches, matches + 1); assert.equal(room.game.fighters.filter(f => !f.bot).length, 1); assert.ok(room.game.round >= 1);
   const welcomes = a.msgs().map(parse).filter(m => m.k === 'welcome'); assert.ok(welcomes.length >= 2);
+  // Those inputs are taken, not passed over as old ones (the count of the last match used to stay).
+  { const ack = w.bl.seat('a').ack; assert.ok(ack >= a.seq - 3 && ack < 60 * 14, `inputs of the new match taken: up to ${ack} of ${a.seq}`); }
 });
 
 // ---------------------------------------------------------------- prediction
@@ -197,6 +200,43 @@ test('a page that runs its own movement ahead (predictTick) lands where the serv
     const e = Math.hypot(me.x - f.x, me.z - f.z, me.y - f.y); if (n > 5) worst = Math.max(worst, e);
   }
   assert.ok(worst < .06, `the page's run and the server's differed by ${worst.toFixed(3)} m at worst`);
+});
+
+// A busy machine: the page stalls and then runs several ticks at once, its messages arrive in bunches, and the server's own
+// timer fires late and then catches up. Every input must still be one step on the server, as it was on the page, so the
+// server stands exactly where the page stood after the same input, and no correction is ever needed.
+test('uneven inputs and late server ticks (a busy machine): the server runs each input as the page did, no corrections', () => {
+  const w = world(), a = w.client('a'); a.join(); const f = live(w, a), room = w.bl.room('a'), s = w.bl.seat('a'), idx = s.idx;
+  w.run(2, () => a.input({}));
+  const L = room.L, cs = createSim({ L, nav: room.nav, hooks: createHooks(), settings: { difficulty: 'normal', flag: true, recharge: false, size: 4 }, seed: 1, makeController: () => R.make(L) });
+  cs.newMatch({ size: 4, humans: [idx], seed: 1 }); const me = cs.game.fighters[idx]; me.ctl.restoreState(f.ctl.captureState()); me.k = cs.blankKit(); cs.game.phase = 'live'; me.alive = true;
+  let rnd = 12345; const rand = () => ((rnd = (rnd * 1103515245 + 12345) >>> 0) / 4294967296);
+  const where = new Map(), outbox = []; let seq = a.seq, worst = 0, checked = 0, page = 0, corrections = 0;
+  let fix = 0; for (const m of a.take().map(parse)) if (m.k === 's' && m.y?.c) fix = m.y.k;   // the page echoes the last correction it took
+  let pageAcc = 0, serverAcc = 0, hold = 0;
+  for (let frame = 0; frame < 60 * 10; frame++) {
+    // One real 60th of a second goes by. The page: now and then a frame stalls, and the next catches up (up to six ticks).
+    pageAcc += 1 / 60; serverAcc += 1 / 60;
+    const ticks = rand() < .12 ? 0 : Math.min(6, Math.floor(pageAcc * 60 + 1e-6)); pageAcc -= ticks / 60;
+    for (let k = 0; k < ticks; k++, page++) {
+      const n = page, t = n / 60, I = { held: (n % 300 < 220 ? 1 : 0) | (n % 400 < 120 ? 16 : 0) | (n % 250 < 60 ? 4 : n % 250 < 120 ? 8 : 0), yaw: Math.sin(t * .4) * 3, pitch: Math.sin(t) * .2, edges: n % 170 === 0 ? 1 : 0, thrust: n % 200 === 100 };
+      const packed = packInput({ ...blankInput(), ...I });
+      Object.assign(me.in, blankInput()); applyInput(me.in, packed); cs.predictTick(me);
+      where.set(seq, [me.x, me.y, me.z]);
+      outbox.push({ a: 'in', q: seq, i: [packed], v: 0, r: [Math.round(me.x * 100), Math.round(me.y * 100), Math.round(me.z * 100)], k: fix }); seq++;
+    }
+    // The network: messages held back and then let through in a bunch.
+    if (rand() < .7) while (outbox.length) w.bl.message('a', outbox.shift());
+    // The server: its timer late now and then, and then two or three ticks at once; twice a stall of 0.4 s.
+    if (frame === 200 || frame === 420) hold = 24;
+    w.advance(1000 / 60); if (hold > 0) hold--; else if (rand() > .15) { w.bl.step(serverAcc); serverAcc = 0; }
+    const p = where.get(s.ack); if (p && s.ack >= a.seq + 2) { worst = Math.max(worst, Math.hypot(p[0] - f.x, p[1] - f.y, p[2] - f.z)); checked++; }
+    for (const m of a.take().map(parse)) if (m.k === 's' && m.y?.c) { corrections++; fix = m.y.k; }
+    if (f.launch || !f.alive || room.game.phase !== 'live') break;
+  }
+  assert.ok(checked > 200 && s.checks > 100, `compared ${checked} times here, ${s.checks} on the server`);
+  assert.ok(worst < .01, `the server and the page parted by ${worst.toFixed(3)} m`);
+  assert.equal(corrections, 0, 'no corrections were needed');
 });
 
 test('a look record is only looks: numbers and words, bounded, never anything else', () => {

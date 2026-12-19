@@ -22,3 +22,11 @@ ragdolls with `/ragdoll-jolt.js` `createRagdoll`); `cowninja.html` (the script t
 
 Done when: eight armoured people play a whole match; no T-poses, floating guns, skating or pop-in at round start; head and body line up with `hitFighter` standing
 and crouched (prove it with a debug overlay picture); ragdolls settle and clear; pictures from front, side, back, crouched, sprinting, firing, dead.
+
+## Hair (added later)
+
+- The baked people (`breakline/bake.js`, files in `assets/breakline/residents/`) keep their hair in the same one mesh and draw. Solid hair
+  is painted on the vertices like the clothes; card hair (strands, beards) keeps where each vertex is on its card (`hr`, two bytes a vertex),
+  and the shared `Baked` material cuts the strands out in the shader (`HAIR_GLSL`, no picture). Cards are thinned to 9000 triangles near and
+  2600 far, and drawn from both sides (backs added at load). `bodies.js` `tuck` presses the hair in under the team cap; the armour fits the
+  body without it; `thermal.js` cuts the same strands in the scope. After changing `bake.js`, rebake: `node tools/breakline/bake-residents.mjs`.
