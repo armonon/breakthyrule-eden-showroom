@@ -14,6 +14,19 @@ function loadEye() {
   });
 }
 
+// One texture for every garment's eye, from a picture decoded once off the page's thread: an <img> is decoded again
+// inside each upload (about 60 ms a garment as the museum's rack loads). A disposed texture simply uploads again.
+let eyeMap;
+async function eyeTexture(T) {
+  if (eyeMap) return eyeMap;
+  const image = await loadEye();
+  let source = image, flipY = true;
+  try { source = await createImageBitmap(image, { imageOrientation: 'flipY', premultiplyAlpha: 'none' }); flipY = false; } catch {}
+  if (eyeMap) { source.close?.(); return eyeMap; }
+  const map = new T.Texture(source); map.flipY = flipY; map.colorSpace = T.SRGBColorSpace; map.anisotropy = 8; map.needsUpdate = true;
+  return eyeMap = map;
+}
+
 // Keep pigment readable in bright studio lighting, with enough surface shading
 // to retain folds. Do not alter the source image or its transparent edges.
 function finishPrint(material) {
@@ -113,8 +126,7 @@ export async function finishCollectionArtwork(gltf, sourceURL) {
     return gltf;
   }
   if (!torso.length) return gltf;
-  const image = await loadEye();
-  const map = new T.Texture(image); map.colorSpace = T.SRGBColorSpace; map.anisotropy = 8; map.needsUpdate = true;
+  const map = await eyeTexture(T);
   const bounds = new T.Box3();
   for (const {mesh} of torso) bounds.expandByObject(mesh);
   bounds.applyMatrix4(root.matrixWorld.clone().invert());
@@ -140,7 +152,7 @@ export async function finishCollectionArtwork(gltf, sourceURL) {
     const print = new T.Mesh(geometry,material); print.name = 'Collection_Eye_Back'; print.renderOrder = 2;
     root.add(print); added++;
   }
-  if (!added) { material.dispose(); map.dispose(); throw new Error('The back artwork could not fit this garment.'); }
+  if (!added) { material.dispose(); throw new Error('The back artwork could not fit this garment.'); }
   prints.add(material);
   prints.forEach(finishPrint);
   root.userData.collectionEye = 'eye-back-v1';
