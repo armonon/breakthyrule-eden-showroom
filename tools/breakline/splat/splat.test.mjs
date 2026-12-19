@@ -32,10 +32,10 @@ test('the Nu Apple splat is committed, carries its LoD tree, and fits the budget
   assert.ok(fs.existsSync(RAD), 'assets/breakline/splat/nuapple-lod.rad');
   const h = radHeader(RAD);
   assert.equal(h.lodTree, true, 'the LoD tree is built offline (building it in the page took 19 s for 3M)');
-  // The kept splats plus the tree's inner nodes. 1.1M were trained; the ones under 6% opacity or under the street are
-  // dropped before the tree is built (663k kept), see docs/breakline/10-splat-bake.md. A file far off that is a wrong bake.
-  assert.ok(h.count >= 600e3 && h.count <= 2.4e6, `${h.count} splats in the file`);
-  assert.ok(h.bytes <= 20 * 1048576, `${(h.bytes / 1048576).toFixed(1)} MB`);
+  // The kept splats plus the tree's inner nodes. 650k were trained; the ones under 6% opacity or under the street are
+  // dropped before the tree is built (444k kept), see docs/breakline/10-splat-bake.md. A file far off that is a wrong bake.
+  assert.ok(h.count >= 400e3 && h.count <= 2.4e6, `${h.count} splats in the file`);
+  assert.ok(h.bytes <= 14 * 1048576, `${(h.bytes / 1048576).toFixed(1)} MB`);
 });
 
 test('splat.js draws within the budget and only where it should', () => {

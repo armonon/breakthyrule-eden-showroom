@@ -4,7 +4,55 @@ Written 2026-12-19. Machine: Apple M4 (10 CPU cores, 10-core GPU, 24 GB), the ta
 shared: the owner's headless Chrome, Codex, Blender and Ollama were running throughout, and the load average ran
 from 5 to 160. Each run below gives its load.
 
-## Verdict: baked and wired in, but opt-in (`?splat=1`) until it passes the stall check at display rate
+## Final verdict (second attempt, 2026-12-19): the splat loses to the Form look; it stays opt-in
+
+The second attempt was bounded to one capture and one training run. It was judged against two bars: headed fps within about 10% of the Form look with no more frame gaps over 50 ms, AND walls within 2 m that no longer smear.
+
+- **Frame rate: passes.**
+  - Headed at the display's 60 Hz on a quiet machine (load 2.5–3.5), three interleaved runs each:
+    - the new splat: 60.0–60.1 fps, p95 18.2–18.3 ms, **0 gaps over 50 ms**;
+    - the Form look: 60.0–60.1 fps, p95 18.2–18.3 ms, 0 gaps.
+  - The first attempt's 893k file also holds 60 fps with 0 gaps when the machine is quiet. **The first attempt's "stall" result came from load on the shared machine** (the owner's GPU and CPU jobs, loads 7–69), not from the splat. Spark's sort rounds take 19–23 ms at the median when the machine is quiet, against 400–800 ms under that load.
+  - It still costs frame work. In `check.mjs`, uncapped and quiet:
+    - the splat: average 5.8 ms, p95 8.3 ms (just over the 8 ms bar);
+    - the Form look: average 3.4 ms, p95 4.2 ms.
+  - Everything else passes in both.
+- **Close walls: fails.**
+  - At street level within 2 m, the splat's walls are still dark and streaked: the plinth, the billboard wall and the screen post. The Form look's plaster, travertine and cobbles are crisp.
+  - The 438 close wall views helped only a little (`attempt2/splat1-vs-splat2.jpg`).
+  - Further off (arcade at 5–10 m, roof height, from above) the splat reads well. Even there the Form look is sharper and warmer.
+  - **Why the splat loses:**
+    - The Form look draws scanned textures on real geometry, so it stays sharp at any distance.
+    - A splat has to resolve that texture detail into splats. With at most 300k drawn across the whole map, and renders at 1024×576, it can't do that up close.
+    - What a splat adds is baked global light and soft night lighting. The Form look's lightmap already gives most of that.
+- **Dressing:** phase 4 merged its props (crates in wood, drums in iron, neon lettering) into the baked Form materials after this capture. Under the splat those go. Only the new materials (rust, paper, grime) still draw (`BAKED` in `splat.js`).
+- **What it would take to win:**
+  - Splats only for what a mesh can't do: glow, haze and light falling on the street, over the Form meshes, not instead of them.
+  - Or about 4× the close views at 2× resolution with a much larger drawn budget. That costs more frame time than the frame-work bar allows.
+  - Either way it means rebaking from the dressed level. Not done: the visual bar failed.
+
+**Kept:**
+- The new splat replaces the first: `assets/breakline/splat/nuapple-lod.rad`, 12.4 MB.
+  - 1,022 views (584 as before + 438 within 0.7–1.5 m of every wall at least 1 m long), captured in 2 h 35 min (median 8.7 s a frame, load ~2).
+  - Brush, 20,000 steps, at most 650k splats, in 34 min.
+  - 443,987 kept at opacity ≥ 6%; with its LoD tree 605,021 splats, built in 104 s.
+- It holds 60 fps at display rate, and it is slightly better close up and smaller.
+- It stays behind `?splat=1` / menu LOOK → Splat, with `SPLAT_BY_DEFAULT = false`.
+
+**Pictures:** in `side-session-notes/.../bl-splat-bake/attempt2/`:
+- `splat2-vs-form.jpg`: the new splat on the left, the Form look on the right, at street, the billboard wall at 1 m, the shop wall, the screen post at 1 m, the arcade and the roof.
+- `splat1-vs-form.jpg`: the same for the first splat.
+- `splat1-vs-splat2.jpg`.
+- The single frames, `v2-*.jpg` and `form2-*.jpg`.
+- `runs/`: the measurements, capture and training reports.
+
+**Commands for this bake:** as below, plus:
+- capture: `--max=560 --walls --wall-step=3 --wall-min=1`;
+- training: `--max-splats=650000 --extra="--growth-stop-iter 14000"`.
+
+---
+
+## First attempt's verdict (superseded: its stalls were the shared machine's load, see above)
 
 - **The splat is done end to end.**
   - The real Nu Apple splat is `assets/breakline/splat/nuapple-lod.rad`: 18.0 MB, 892,654 splats including its LoD tree.
