@@ -1,39 +1,66 @@
 'use strict';
-// Eden is multiplayer only (showroom-start.html sends everyone to the game host through /play). This static copy of the
-// game is the fallback while the host is down, so it keeps asking: once /play-status answers, a card offers the way
-// back to the shared garden. The check is a no-cors fetch that follows the redirect to the host's /deployment.js:
-// it fails only when the host can't be reached, and it never runs the host's script on this page.
-// Not on the host itself (deployment mode other than 'preview'). ?onlinecheck=0 turns it off.
+// One MULTIPLAYER button, the same in every game (Eden, Free World, Beyond Eden, BREAKLINE). Every game opens on its
+// own (alone, from the static site); online play is a choice made from the in-game menu, never automatic.
+// Pressing MULTIPLAYER on the static site checks the game host (/play-status, a no-cors fetch that follows netlify.toml's
+// redirect to the host's /deployment.js: it fails only when the host can't be reached, and never runs the host's
+// script here) and then goes to the same game there (/play, /play-free, /play-expedition, /play-breakline), carrying
+// the page's ?options. A page the host serves itself (deployment mode 'local') is already online: go() says so and
+// returns 'here', and a game that can join from the page (BREAKLINE) does that instead.
+// window.btrMultiplayer: .online(), .reachable(), .go(game, say), .toast(text), .label(game), .note(game), .paths.
+// (This file used to pop a "back online" card in the static Eden; that offer is now the menu's MULTIPLAYER entry.)
 (() => {
-  const params = new URLSearchParams(location.search);
-  if (params.get('onlinecheck') === '0' || window.showroomDeployment?.mode !== 'preview') return;
-  let timer = 0, shown = false, tries = 0;
-  async function check() {
-    timer = 0;
-    if (shown) return;
-    if (document.hidden) { timer = setTimeout(check, 15000); return; }
-    tries++;
+  const paths = { eden: '/play', free: '/play-free', beyond: '/play-expedition', breakline: '/play-breakline' };
+  const NOTES = {
+    eden: 'Play in the shared garden with everyone who\'s in',
+    free: 'Build and break the land together with friends',
+    beyond: 'Explore Nu Apple with whoever else is in',
+    breakline: 'Quick join or a room code, on the game server',
+  };
+  const HERE = {
+    eden: 'You\'re online now, in the shared garden.',
+    free: 'You\'re online now: this land is shared.',
+    beyond: 'You\'re online now with whoever else is in.',
+    breakline: 'This page is on the game server.',
+  };
+  const UNREACHABLE = 'The game server can\'t be reached right now, so you stay here and play alone. Try again in a while.';
+  const online = () => window.showroomDeployment?.mode === 'local';
+  async function reachable() {
+    const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 6000);
     try {
-      await fetch('/play-status?t=' + Date.now(), { mode: 'no-cors', cache: 'no-store', credentials: 'omit' });
-      show();
-    } catch {
-      timer = setTimeout(check, Math.min(180000, 45000 + tries * 15000));
+      const r = await fetch('/play-status?t=' + Date.now(), { mode: 'no-cors', cache: 'no-store', credentials: 'omit', signal: stop.signal });
+      // Opaque: the redirect to the host was followed and it answered. A same-origin 404 means there is no host link here.
+      return r.type === 'opaque' || r.ok;
+    } catch { return false; } finally { clearTimeout(timer); }
+  }
+  let card = null, cardTimer = 0;
+  function toast(text, bad = false) {
+    if (!card) {
+      card = document.createElement('div'); card.id = 'play-online'; card.setAttribute('role', 'status');
+      const style = document.createElement('style');
+      style.textContent = '#play-online{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:2147483000;max-width:min(440px,calc(100vw - 24px));padding:10px 14px;border:1px solid #e9d9a866;border-radius:6px;background:#0b0b0bee;color:#f1e4bd;font:13px/1.35 Georgia,serif;text-align:center;box-shadow:0 6px 18px #0008;pointer-events:none}#play-online.bad{border-color:#ff9a7a88;color:#ffd2c2}';
+      document.head.append(style);
     }
+    card.textContent = text; card.classList.toggle('bad', !!bad);
+    // Inside an open modal dialog, so the card sits above its backdrop.
+    (document.querySelector('dialog[open]') || document.body).append(card);
+    clearTimeout(cardTimer); cardTimer = setTimeout(() => card.remove(), 6000);
   }
-  function show() {
-    shown = true;
-    const card = document.createElement('div');
-    card.id = 'play-online';
-    card.setAttribute('role', 'status');
-    card.innerHTML = '<span>The shared garden is back online.</span><a href="/play">Play online</a><button type="button" aria-label="Dismiss">×</button>';
-    card.querySelector('a').href = '/play' + location.search;
-    card.querySelector('button').onclick = () => card.remove();
-    const style = document.createElement('style');
-    style.textContent = '#play-online{position:fixed;left:16px;bottom:16px;z-index:60;display:flex;align-items:center;gap:12px;padding:10px 10px 10px 14px;border:1px solid #e9d9a866;border-radius:4px;background:#0b0b0be6;color:#f1e4bd;font:13px/1.3 Georgia,serif;box-shadow:0 6px 18px #0008}#play-online a{padding:7px 12px;border-radius:3px;background:#e6c76a;color:#14110a;font:700 11px/1 "Courier New",monospace;letter-spacing:.14em;text-transform:uppercase;text-decoration:none}#play-online button{width:28px;height:28px;border:0;background:transparent;color:#f1e4bd;font:18px/1 Arial,sans-serif;cursor:pointer}';
-    document.head.append(style);
-    document.body.append(card);
+  let busy = false;
+  async function go(game, say) {
+    const tell = say || toast;
+    if (online()) { tell(HERE[game] || HERE.eden); return 'here'; }
+    if (busy) return 'busy';
+    busy = true; tell('Finding the game server…');
+    try {
+      if (await reachable()) { location.assign((paths[game] || paths.eden) + location.search); return 'going'; }
+      tell(UNREACHABLE, true); return 'unreachable';
+    } finally { busy = false; }
   }
-  const start = () => { timer = setTimeout(check, 20000); };
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true }); else start();
-  window.edenOnlineCheck = { check: () => { clearTimeout(timer); return check(); }, show };
+  window.btrMultiplayer = {
+    paths, online, reachable, go, toast,
+    label: () => (online() ? 'Multiplayer · online now' : 'Multiplayer'),
+    note: game => (online() ? HERE[game] || HERE.eden : NOTES[game] || NOTES.eden),
+  };
+  // Kept for old console habits: check() tells whether the host answers.
+  window.edenOnlineCheck = { check: () => reachable().then(ok => (toast(ok ? 'The game server is up: Multiplayer is in the menu.' : UNREACHABLE, !ok), ok)) };
 })();
