@@ -73,22 +73,59 @@
     detail.style.objectPosition = `${c.x.toFixed(1)}px ${c.y.toFixed(1)}px`;
   }
 
-  // Datamosh: blocks dragged along their own motion, rows that slip, and a slow heal back to the dots.
+  // Datamosh that keeps changing: a run of moves (MOVES), each held for a few seconds, then the next, with the whole
+  // thing growing rougher the longer the splash is up (up to about a minute), and a slow heal back to the dots.
+  const MOVES = ['smear', 'slip', 'melt', 'shuffle', 'crush', 'split', 'tear'];
+  let phase = 0, phaseEnd = 0, began = 0, order = MOVES.slice();
+  function nextMove(now) {
+    phase++;
+    if (phase >= order.length) { phase = 0; order = MOVES.slice().sort(() => Math.random() - .5); }
+    phaseEnd = now + 3800 + Math.random() * 3400;
+  }
   function glitch(now) {
     raf = requestAnimationFrame(glitch);
     if (now - last < 85 || !base) return;
     last = now;
+    if (!began) { began = now; phaseEnd = now + 4200; }
+    if (now > phaseEnd) nextMove(now);
     const ctx = mosh.getContext('2d'), w = mosh.width, h = mosh.height, R = Math.random;
-    ctx.globalAlpha = .16; ctx.drawImage(base, 0, 0); ctx.globalAlpha = 1;
-    if (now > burst) burst = now + 1800 + R() * 2600;
-    const hard = burst - now > 1500, n = hard ? 7 : 2;
+    const age = Math.min(1, (now - began) / 60000), grow = .6 + age * 1.1, move = order[phase];
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = move === 'melt' || move === 'tear' ? .07 : .15; ctx.drawImage(base, 0, 0); ctx.globalAlpha = 1;
+    if (now > burst) burst = now + 1600 + R() * 2400;
+    const hard = burst - now > 1300, n = Math.round((hard ? 6 : 2) * grow);
     for (let i = 0; i < n; i++) {
-      const bw = Math.max(4, (R() * .3 + .04) * w | 0), bh = Math.max(2, (R() * .14 + .01) * h | 0);
-      const x = R() * (w - bw) | 0, y = R() * (h - bh) | 0;
-      const dx = (R() - .5) * (hard ? 18 : 6) | 0, dy = (R() - .5) * (hard ? 6 : 2) | 0;
-      ctx.drawImage(mosh, x, y, bw, bh, x + dx, y + dy, bw, bh);
+      if (move === 'smear') {           // blocks dragged along their own motion
+        const bw = Math.max(4, (R() * .3 + .04) * w | 0), bh = Math.max(2, (R() * .14 + .01) * h | 0);
+        const x = R() * (w - bw) | 0, y = R() * (h - bh) | 0;
+        ctx.drawImage(mosh, x, y, bw, bh, x + ((R() - .5) * (hard ? 18 : 6) | 0), y + ((R() - .5) * (hard ? 6 : 2) | 0), bw, bh);
+      } else if (move === 'slip') {     // whole rows slide sideways
+        const y = R() * h | 0, bh = Math.max(1, R() * h * .06 | 0);
+        ctx.drawImage(mosh, 0, y, w, bh, (R() - .5) * w * .25 * grow | 0, y, w, bh);
+      } else if (move === 'melt') {     // columns drip down
+        const x = R() * w | 0, bw = Math.max(1, R() * w * .05 | 0), y = R() * h * .7 | 0, len = h - y;
+        ctx.drawImage(mosh, x, y, bw, len, x, y + 1 + (R() * 3 * grow | 0), bw, len);
+      } else if (move === 'shuffle') {  // macroblocks swapped round the frame
+        const g = Math.max(4, Math.round(w / 24)), sx = (R() * w / g | 0) * g, sy = (R() * h / g | 0) * g;
+        const dx = (R() * w / g | 0) * g, dy = (R() * h / g | 0) * g;
+        ctx.drawImage(base, sx, sy, g, g, dx, dy, g, g);
+      } else if (move === 'crush') {    // a patch drops to big blocks
+        const bw = Math.max(6, R() * w * .3 | 0), bh = Math.max(6, R() * h * .25 | 0), x = R() * (w - bw) | 0, y = R() * (h - bh) | 0;
+        const k = 3 + (R() * 4 * grow | 0);
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(mosh, x, y, bw, bh, x, y, Math.max(1, bw / k | 0), Math.max(1, bh / k | 0));
+        ctx.drawImage(mosh, x, y, Math.max(1, bw / k | 0), Math.max(1, bh / k | 0), x, y, bw, bh);
+      } else if (move === 'split') {    // a colour ghost pulled off to one side
+        const y = R() * h | 0, bh = Math.max(2, R() * h * .2 | 0);
+        ctx.globalAlpha = .3 + .15 * age;
+        ctx.drawImage(base, 0, y, w, bh, (R() - .5) * 12 * grow, y + (R() - .5) * 2, w, bh);
+        ctx.globalAlpha = 1;
+      } else {                          // tear: one band pulled far across and left to smear
+        const y = R() * h | 0, bh = Math.max(2, R() * h * .12 | 0), dx = (R() < .5 ? -1 : 1) * (4 + R() * 14 * grow) | 0;
+        ctx.drawImage(mosh, 0, y, w, bh, dx, y, w, bh);
+      }
     }
-    if (hard && R() < .5) {
+    if (hard && R() < .35) {
       const y = R() * h | 0, bh = Math.max(1, R() * h * .05 | 0), dx = (R() - .5) * w * .2 | 0;
       ctx.drawImage(base, 0, y, w, bh, dx, y, w, bh);
     }
@@ -154,6 +191,6 @@
     addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (open && small) { bitmap(small); spots(); } }, 200); });
   }
 
-  window.btrSplash = { open: start, close, state: () => ({ open, shown, detail: !!detail, cells: mosh ? [mosh.width, mosh.height] : null }) };
+  window.btrSplash = { open: start, close, state: () => ({ open, shown, move: order[phase], detail: !!detail, cells: mosh ? [mosh.width, mosh.height] : null }) };
   if (wanted) start(); else root.hidden = true;
 })();
