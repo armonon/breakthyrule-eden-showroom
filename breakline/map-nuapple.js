@@ -3,9 +3,9 @@
 // the flag, bunting and bulb strings, rooftop launch decks, and the Moon Temple and the Observatory beyond the walls
 // (each drawn once into a flat card). Plain and quiet at body height so fighters stand out; the decoration is above 3 m.
 // Everything is merged by material and frozen. No lights are added.
-import { BOUNDS, BAY_X, PAD_X, TEAM, disposeTree } from './arena.js?v=6b58236d1e60';
-import { loadLife, buildLife } from './map-life.js?v=6b58236d1e60';
-import { makeStreet } from './map-street.js?v=6b58236d1e60';
+import { BOUNDS, BAY_X, PAD_X, TEAM, disposeTree } from './arena.js?v=a5e904f86f7d';
+import { loadLife, buildLife } from './map-life.js?v=a5e904f86f7d';
+import { makeStreet } from './map-street.js?v=a5e904f86f7d';
 
 // The district's landmarks (assets/night/built), each drawn once into a card and stood round the street where
 // night-district.js has them: key, file, x, z, card size. Four of the fourteen were left out to keep the download down.
@@ -413,7 +413,9 @@ export function buildNuApple(scene, L) {
         if (id === 'brass') mat.emissive = new THREE.Color(0x2a1c08);
       }
       const m = new THREE.Mesh(src.geometry, mat); m.name = 'nuapple form ' + id;
-      m.castShadow = ['plaster', 'wood', 'brass', 'stone'].includes(id); m.receiveShadow = !['lamp', 'neon', 'window', 'sign'].includes(id);
+      // The bake already holds the street's own shadows; the architecture casts none live (each lamp's shadow pass would
+      // draw the whole street again), it only receives the players' shadows.
+      m.castShadow = false; m.receiveShadow = !['lamp', 'neon', 'window', 'sign'].includes(id);
       m.matrixAutoUpdate = false; m.updateMatrix();
       formParts.mats.push(mat); group.add(m);
     }

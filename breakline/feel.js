@@ -2,12 +2,12 @@
 // looks and sounds like, side swaps, the match's story for the end screen. The controller (pad.js), touch (touch.js),
 // death replay (replay.js), announcer (voice.js) and settings panels (settings-ui.js) sit beside it.
 // Connected through hooks.js; see docs/breakline/README.md for the connection points and who owns which file.
-import { installPad } from './pad.js?v=6b58236d1e60';
-import { installTouch } from './touch.js?v=6b58236d1e60';
-import { installReplay } from './replay.js?v=6b58236d1e60';
-import { installVoice } from './voice.js?v=6b58236d1e60';
-import { installSettings } from './settings-ui.js?v=6b58236d1e60';
-import { installStory } from './story.js?v=6b58236d1e60';
+import { installPad } from './pad.js?v=a5e904f86f7d';
+import { installTouch } from './touch.js?v=a5e904f86f7d';
+import { installReplay } from './replay.js?v=a5e904f86f7d';
+import { installVoice } from './voice.js?v=a5e904f86f7d';
+import { installSettings } from './settings-ui.js?v=a5e904f86f7d';
+import { installStory } from './story.js?v=a5e904f86f7d';
 
 export const DEFAULTS = {
   adsSens: 1, invertY: false, aimToggle: false, keys: {}, replay: true, announcer: true,
