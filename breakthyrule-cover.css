@@ -269,3 +269,13 @@ body.btr-cover-open{overflow:hidden}
     0 1px 0 #6a0014,0 0 0 3px #121212,0 1px 0 3px #121212,0 0 0 6px #c9c9c9,0 1px 0 6px #7d7d7d,0 0 26px 10px rgba(255,40,80,.5)!important}
 @media(max-width:580px){#btr-cover .btr-ad-enter .btr-ad-enter-label{--key:34px;right:calc((62px - var(--key)) / 2 - 3px)!important;font-size:14px!important}}
 #btr-cover .btr-ad-entry .btr-ad-enter .btr-ad-enter-label{color:#fff!important}
+/* PLAY fills the whole dark end of the ad (owner's choice): square, no rings, the glossy red and its shine kept. */
+#btr-cover .btr-ad-entry .btr-ad-enter .btr-ad-enter-label{
+  top:0!important;right:0!important;bottom:0!important;left:auto!important;width:95px!important;height:100%!important;
+  transform:none!important;border-radius:0!important;border:0!important;font-size:23px!important;
+  box-shadow:inset 0 -6px 10px rgba(60,0,10,.55),inset 0 3px 3px rgba(255,255,255,.45)!important}
+#btr-cover .btr-ad-entry .btr-ad-enter .btr-ad-enter-label::after{border-radius:0 0 40% 40%/0 0 60% 60%;inset:6% 8% 58% 8%}
+#btr-cover .btr-ad-entry .btr-ad-enter:hover .btr-ad-enter-label,#btr-cover .btr-ad-entry .btr-ad-enter:focus-visible .btr-ad-enter-label{transform:none!important;filter:brightness(1.12)}
+#btr-cover .btr-ad-entry .btr-ad-enter:active .btr-ad-enter-label{transform:none!important;filter:brightness(.9);
+  box-shadow:inset 0 4px 10px rgba(60,0,10,.6),inset 0 -2px 3px rgba(255,255,255,.25)!important}
+@media(max-width:580px){#btr-cover .btr-ad-entry .btr-ad-enter .btr-ad-enter-label{width:62px!important;font-size:17px!important}}
