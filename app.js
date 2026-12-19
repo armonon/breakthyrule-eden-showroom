@@ -195,15 +195,16 @@ function rackStatus(){
  $('collection-status').textContent=rackModels.size+'/'+collection.length+' 3D MODELS'+(rackFailures.size?' / '+rackFailures.size+' UNAVAILABLE':' / GHOST STUDIO');
  $('retry-rack').hidden=!rackFailures.size||rackLoading;
 }
+const isUnder=(o,root)=>{for(;o;o=o.parent)if(o===root)return true;return false;};
 async function loadRackModels(){
  if(rackLoading||!collectionRack)return;rackLoading=true;rackStatus();
  const queue=collection.map((_,i)=>i).filter(i=>!rackModels.has(i));
- const near=()=>camera.position.distanceTo(collectionRack.rack.getWorldPosition(new T.Vector3()))<18||state.view==='approach';
+ const near=()=>camera.position.distanceTo(collectionRack.rack.getWorldPosition(new T.Vector3()))<18||state.view==='approach'||!!museum?.previewing?.();
  async function worker(){while(queue.length&&near()){const index=queue.shift(),item=collection[index];try{
   const gltf=await showroomAssets.model(item.rackModel||item.model),model=prepareCollectionModel(THREE,gltf.scene);
   // Rack pieces occupy a small part of the screen. Keep their detailed mesh,
   // but upload display-sized maps; the separate inspection model keeps originals.
-  await window.prepareWorldModel?.(THREE,model,{renderer,camera,scene,maxTextureSize:mobileDevice?512:1024});
+  await window.prepareWorldModel?.(THREE,model,{renderer,camera,scene,maxTextureSize:mobileDevice?512:1024,toneMapping:museum?.far&&collectionRack.rack.parent&&isUnder(collectionRack.rack,museum.far)?gradeFor(true)[0]:null});
   rackModels.set(index,model);rackFailures.delete(index);const placed=collectionRack.place(index,model);placed?.traverse(n=>{if(n.isMesh)pickables.push(n);});
   renderer.shadowMap.needsUpdate=true;requestDraw();
  }catch{rackFailures.add(index);}rackStatus();await new Promise(resolve=>setTimeout(resolve,35));}}
@@ -498,7 +499,8 @@ function loadNearbyAssets(){
  {const t=performance.now();if(t-nearbyCheckedAt<250)return;nearbyCheckedAt=t;}
  if(worlds?.loading())return;
  if(camera.position.distanceTo(librarianNPC.marker)<16)librarianNPC.load();
- if(collectionRack&&camera.position.distanceTo(collectionRack.rack.getWorldPosition(new T.Vector3()))<12&&!rackLoading&&rackModels.size<collection.length&&!rackFailures.size)loadRackModels();
+ // The rack hangs in the museum's Hall A: its garments load while you walk up to the door, not after you step in.
+ if(collectionRack&&(camera.position.distanceTo(collectionRack.rack.getWorldPosition(new T.Vector3()))<12||museum?.previewing?.())&&!rackLoading&&rackModels.size<collection.length&&!rackFailures.size)loadRackModels();
 }
 function markView(){const libraryView=state.view==='library'||state.view==='librarian',musicView=state.view==='amphitheater';stage.classList.toggle('watching-film',state.view==='film');wallFilm?.setInteractive(state.view==='film');$('browse-library').hidden=!libraryView;$('talk-librarian').hidden=!libraryView;$('inspect-jacket').hidden=libraryView||musicView;$('open-music').hidden=!musicView;for(const [id,view]of[['spawn','spawn'],['library-view','library'],['approach','approach'],['wall-view','wall'],['film-view','film'],['amphitheater-view','amphitheater']]){const selected=state.view===view||(view==='wall'&&state.view==='lookbook')||(view==='library'&&state.view==='librarian');$(id).classList.toggle('selected',selected);$(id).setAttribute('aria-pressed',String(selected));}}
 let edenNavigation=0,returningToEden=false;

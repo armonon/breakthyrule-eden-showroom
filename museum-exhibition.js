@@ -12,6 +12,9 @@ export async function createMuseumExhibition(T,{place,camera,stage,onChange=()=>
  const root=new T.Group();root.name='The Lost Eden Archive';place.far.add(root);
  const plane=new T.PlaneGeometry(1,1),cube=new T.BoxGeometry(1,1,1),ownedMaterials=[],ownedTextures=[];
  const material=(color,extra={})=>{const m=new T.MeshBasicMaterial({color,fog:false,toneMapped:false,...extra});ownedMaterials.push(m);return m;};
+ // Every picture layer is built with a 1x1 stand-in map, so its shader is the one it keeps: compiled before the door
+ // (app.js warms the museum as you walk up), and an arriving picture only swaps the map, never compiles in a frame.
+ const blank=new T.DataTexture(new Uint8Array([255,255,255,255]),1,1);blank.colorSpace=T.SRGBColorSpace;blank.needsUpdate=true;ownedTextures.push(blank);
  const ink=material('#282a22'),gold=material('#99815a'),ivory=material('#e8dfc9'),dark=material('#152b27');
  const effects=[],frames=[],layers=[],pool=new Map(),pickables=[],world=new T.Vector3(),localCamera=new T.Vector3();
  const reduce=matchMedia('(prefers-reduced-motion: reduce)');let motion=true,disposed=false,active=0,insideNow=false,lastTick=0,portalCooldown=0,initialVisit=false;
@@ -47,7 +50,7 @@ export async function createMuseumExhibition(T,{place,camera,stage,onChange=()=>
   return frame;
  }
  function layer(frame,source,x,y,w,h,depth=.06,behavior='still',opacity=1){
-  const mat=material('#ffffff',{transparent:true,opacity,depthWrite:false,alphaTest:.004});
+  const mat=material('#ffffff',{map:blank,transparent:true,opacity,depthWrite:false,alphaTest:.004});
   const mesh=new T.Mesh(plane,mat);mesh.position.set(x,y,depth);mesh.scale.set(w,h,1);mesh.visible=false;frame.mount.add(mesh);
   const obj={frame,source,url:source.image,mesh,mat,w,h,x,y,depth,behavior,opacity};layers.push(obj);frame.layers.push(obj);
   if(!frame.sources.some(s=>s.image===source.image))frame.sources.push(source);
@@ -124,8 +127,8 @@ export async function createMuseumExhibition(T,{place,camera,stage,onChange=()=>
  atmosphere(orchard,{petals:true});atmosphere(after);atmosphere(nobody,{candles:true});
  const particlePose=new T.Object3D();
  root.updateMatrixWorld(true);frames.forEach(f=>f.mount.getWorldPosition(f.world));
- function fitLayer(l,texture){const image=texture.image,a=image.width/image.height,w=Math.min(l.w,l.h*a);l.mesh.scale.set(w,w/a,1);l.baseScale=l.mesh.scale.clone();l.mat.map=texture;l.mat.needsUpdate=true;l.mesh.visible=l.frame.wanted;}
- function release(entry){entry.controller?.abort();if(entry.texture){entry.refs.forEach(l=>{l.mat.map=null;l.mat.needsUpdate=true;l.mesh.visible=false;});entry.texture.dispose();entry.bitmap?.close?.();entry.texture=null;entry.bitmap=null;}if(!entry.loading)entry.state='idle';}
+ function fitLayer(l,texture){const image=texture.image,a=image.width/image.height,w=Math.min(l.w,l.h*a);l.mesh.scale.set(w,w/a,1);l.baseScale=l.mesh.scale.clone();l.mat.map=texture;l.mesh.visible=l.frame.wanted;}
+ function release(entry){entry.controller?.abort();if(entry.texture){entry.refs.forEach(l=>{l.mat.map=blank;l.mesh.visible=false;});entry.texture.dispose();entry.bitmap?.close?.();entry.texture=null;entry.bitmap=null;}if(!entry.loading)entry.state='idle';}
  async function load(entry){
   active++;entry.loading=true;entry.state='loading';const control=new AbortController();entry.controller=control;const timeout=setTimeout(()=>control.abort(),18000);let bitmap;
   try{const r=await fetch(entry.url,{signal:control.signal});if(!r.ok)throw Error('HTTP '+r.status);const blob=await r.blob();if(!entry.wanted||disposed||control.signal.aborted)return;
