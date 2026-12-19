@@ -273,9 +273,7 @@ function wsAccept(req, socket) {
   if (!key || req.headers.upgrade?.toLowerCase() !== 'websocket') { socket.destroy(); return; }
   const url = new URL(req.url, 'http://local'), connectionId = (url.searchParams.get('connectionId') || '').slice(0, 64);
   if (!/^[A-Za-z0-9-]{8,64}$/.test(connectionId) || !sameOrigin(req)) { socket.end('HTTP/1.1 403 Forbidden\r\n\r\n'); return; }
-  const accept = crypto.createHash('sha1').update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
-  socket.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${accept}\r\n\r\n`);
-  socket.setNoDelay(true);
+  wsHandshake(socket, key);
   liveSockets.get(connectionId)?.socket.destroy();
   const client = {socket, req, sentVersion: -1, lastPose: 0, heard: Date.now()};
   liveSockets.set(connectionId, client);
@@ -283,26 +281,36 @@ function wsAccept(req, socket) {
   sendSnapshot(connectionId, client);
   socket.write(frame(Buffer.from(JSON.stringify(world.state()))));
   socket.write(frame(Buffer.from(JSON.stringify(ruins.state()))));
+  wsRead(socket, client, 65536, text => { try { onLiveMessage(connectionId, client, text); } catch (error) { console.error('live message failed:', error); } });
+  const close = () => { if (liveSockets.get(connectionId) === client) { liveSockets.delete(connectionId); leave(connectionId); } };
+  socket.on('close', close); socket.on('error', close);
+}
+function wsHandshake(socket, key) {
+  const accept = crypto.createHash('sha1').update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
+  socket.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${accept}\r\n\r\n`);
+  socket.setNoDelay(true);
+}
+// Reads masked client frames; a frame over `max` bytes, an unmasked one or a fragmented message closes the socket.
+function wsRead(socket, client, max, onText) {
   let buffer = Buffer.alloc(0);
   socket.on('data', chunk => {
     client.heard = Date.now();
     buffer = Buffer.concat([buffer, chunk]);
+    if (buffer.length > max + 16) { socket.destroy(); return; }
     while (buffer.length >= 2) {
       const opcode = buffer[0] & 0x0f, masked = buffer[1] & 0x80; let length = buffer[1] & 0x7f, offset = 2;
       if (length === 126) { if (buffer.length < 4) return; length = buffer.readUInt16BE(2); offset = 4; }
       else if (length === 127) { socket.destroy(); return; } // never needed: client messages are tiny
-      if (!masked || length > 65536) { socket.destroy(); return; }
+      if (!masked || length > max) { socket.destroy(); return; }
       if (buffer.length < offset + 4 + length) return;
       const mask = buffer.subarray(offset, offset + 4), payload = Buffer.from(buffer.subarray(offset + 4, offset + 4 + length));
       for (let i = 0; i < payload.length; i++) payload[i] ^= mask[i & 3];
       buffer = buffer.subarray(offset + 4 + length);
       if (opcode === 0x8) { socket.end(frame(Buffer.alloc(0), 0x8)); return; }
       if (opcode === 0x9) { socket.write(frame(payload, 0xA)); continue; }
-      if (opcode === 0x1) try { onLiveMessage(connectionId, client, payload.toString('utf8')); } catch (error) { console.error('live message failed:', error); }
+      if (opcode === 0x1 && socket.writable) onText(payload.toString('utf8'));
     }
   });
-  const close = () => { if (liveSockets.get(connectionId) === client) { liveSockets.delete(connectionId); leave(connectionId); } };
-  socket.on('close', close); socket.on('error', close);
 }
 function frame(payload, opcode = 0x1) {
   const head = payload.length < 126 ? Buffer.from([0x80 | opcode, payload.length])
@@ -340,7 +348,7 @@ setInterval(broadcast, 50); // ~20 snapshots/s, only to clients that are behind
 // minute. Browsers answer pings automatically; a socket silent for 75 s is dead (lost Wi-Fi, sleeping phone).
 setInterval(() => {
   const now = Date.now();
-  for (const c of liveSockets.values()) { if (now - c.heard > 75e3) c.socket.destroy(); else c.socket.write(frame(Buffer.alloc(0), 0x9)); }
+  for (const c of [...liveSockets.values(), ...expeditionSockets]) { if (now - c.heard > 75e3) c.socket.destroy(); else c.socket.write(frame(Buffer.alloc(0), 0x9)); }
 }, 25e3).unref();
 pruneSessions(); setInterval(pruneSessions, 6 * 3600e3).unref();
 
@@ -393,6 +401,32 @@ const openWorld = createOpenWorldService({directory:path.join(DATA,'open-world')
 // Forts in the open world: one shared fort world per seed, built on that seed's own ground (server/open-world-fort.mjs).
 const openForts = createOpenWorldForts({directory:path.join(DATA,'open-world'),runtime:openWorld.runtime,buildingBoxes:openWorld.buildingBoxes});
 setInterval(()=>{try{openForts.tick();}catch(error){console.error('Open world fort tick failed:',error.message);}},100).unref();
+// Beyond Eden's live socket (/api/expedition/live): snapshots down, poses up, instead of an ndjson stream and about
+// eight HTTP POSTs a second. The cookie names the account; the expedition token comes in the first message, never the
+// URL. Every message goes through expedition.connect(), which checks it like the HTTP path; this part only bounds
+// what arrives: frames up to 16 KB (the HTTP body limit), at most 40 messages a second, a hello within 10 s.
+const expeditionSockets = new Set();
+function expeditionSocketAccept(req, socket) {
+  const key = req.headers['sec-websocket-key'];
+  if (!key || req.headers.upgrade?.toLowerCase() !== 'websocket') { socket.destroy(); return; }
+  if (!sameOrigin(req)) { socket.end('HTTP/1.1 403 Forbidden\r\n\r\n'); return; }
+  wsHandshake(socket, key);
+  const client = {socket, heard: Date.now()}, user = userFromRequest(req).user;
+  let windowStart = Date.now(), count = 0, said = false;
+  const send = value => { if (!socket.destroyed && socket.writableLength < 256e3) socket.write(frame(Buffer.from(JSON.stringify(value)))); };
+  const hangUp = () => { if (!socket.destroyed) socket.end(frame(Buffer.from([0x03, 0xf0]), 0x8)); }; // 1008, policy
+  const live = expedition.connect({user, ip: clientIp(req), send, close: hangUp, validate: () => !socket.destroyed && userFromRequest(req).user?.id === user?.id});
+  expeditionSockets.add(client);
+  const hello = setTimeout(() => { if (!said) hangUp(); }, 10e3);
+  wsRead(socket, client, 16384, text => {
+    const now = Date.now(); if (now - windowStart >= 1000) { windowStart = now; count = 0; }
+    if (++count > 40) { hangUp(); return; }
+    let message; try { message = JSON.parse(text); } catch { hangUp(); return; }
+    try { if (!live.message(message)) hangUp(); else said = true; } catch (error) { console.error('expedition socket message failed:', error); hangUp(); }
+  });
+  const close = () => { clearTimeout(hello); expeditionSockets.delete(client); live.close(); };
+  socket.on('close', close); socket.on('error', close);
+}
 setInterval(()=>{try{expedition.tick();}catch(error){console.error('Expedition checkpoint failed; service stopped accepting commands:',error.message);}},1000/60).unref();
 
 // ---------- HTTP ----------
@@ -442,7 +476,7 @@ function readBody(req, limit = 65536) {
     req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8'))); req.on('error', reject);
   });
 }
-const LOCAL_DEPLOYMENT = `'use strict';window.showroomDeployment=${JSON.stringify({mode: 'local', libraryApi:null, musicApi:null, socialApi: '/api/social/', realtime: '/api/social/live'})};`;
+const LOCAL_DEPLOYMENT = `'use strict';window.showroomDeployment=${JSON.stringify({mode: 'local', libraryApi:null, musicApi:null, socialApi: '/api/social/', realtime: '/api/social/live', expeditionRealtime: '/api/expedition/live'})};`;
 
 // Garment Lab API (server/lab/): orders kept in server/data/lab unless LAB_DATA_DIR says otherwise.
 const LAB_ENV = {...process.env, LAB_DATA_DIR: process.env.LAB_DATA_DIR || path.join(DATA, 'lab')};
@@ -559,7 +593,10 @@ const server = http.createServer(async (req, res) => {
   }
 });
 server.on('upgrade', (req, socket) => {
-  if (new URL(req.url, 'http://local').pathname === '/api/social/live') wsAccept(req, socket); else socket.destroy();
+  const pathname = new URL(req.url, 'http://local').pathname;
+  if (pathname === '/api/social/live') wsAccept(req, socket);
+  else if (pathname === '/api/expedition/live') expeditionSocketAccept(req, socket);
+  else socket.destroy();
 });
 server.listen(PORT, HOST, () => console.log(`Eden server: http://${HOST}:${server.address().port}/  (live multiplayer on, data in ${DATA}${PRODUCTION ? `, public at ${PUBLIC_ORIGIN}${TRUST_PROXY ? ', behind a proxy' : ''}` : ''})`));
 let stopping=false;
@@ -570,7 +607,7 @@ function shutdown(){if(stopping)return;stopping=true;
   try{openForts.close();}catch(error){console.error('Open world forts did not close cleanly:',error.message);}
   try{expedition.close();if(saveTimer){clearTimeout(saveTimer);const temporary=STORE_FILE+'.tmp';fs.writeFileSync(temporary,JSON.stringify(store,null,1));fs.renameSync(temporary,STORE_FILE);}}
   catch(error){console.error('Shutdown persistence failed:',error.message);process.exitCode=1;}
-  server.close();for(const client of liveSockets.values())client.socket.destroy();
+  server.close();for(const client of [...liveSockets.values(), ...expeditionSockets])client.socket.destroy();
   setTimeout(()=>process.exit(process.exitCode||0),50);
 }
 process.on('SIGINT',shutdown);process.on('SIGTERM',shutdown);

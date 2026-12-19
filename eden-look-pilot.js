@@ -1,7 +1,7 @@
 'use strict';
-// Look pilot (?look=pilot only): the Moon Temple area dressed with free scanned assets, to judge the look pass before
+// The look (on by default; ?look=off turns it off): the Moon Temple area dressed with free scanned assets, to judge the look pass before
 // it spreads to the district. Everything comes from assets/look-pilot/ (CC0 Poly Haven and ambientCG scans, slimmed
-// and compressed; EZ-Tree, MIT). Nothing here changes the game without the flag.
+// and compressed; EZ-Tree, MIT). Loaded by showroom.html once the night district is built.
 //   - the forecourt: scanned cobbles with moss creeping in from the edges and the temple's foot (replaces flat concrete)
 //   - the temple stone: a scanned travertine detail layer over its own texture, sampled in world space (no UVs needed)
 //   - moon rocks at its corners, statues and planters flanking the steps, mossy rocks at the trees' feet
@@ -11,7 +11,7 @@
 //   - collision: the new trees, statues, planters and rocks join district.walls, so players and bots stop at them
 // Debug handle: window.edenLookPilot.state()
 (function(){
- if(!/[?&]look=pilot\b/.test(location.search))return;
+ if(/[?&]look=off\b/.test(location.search))return;
  const BASE='/assets/look-pilot/',st={ready:false,step:'waiting',props:0,trees:0,walls:0,hiddenWoodland:0,windows:0,plaza:null,errors:[]};
  window.edenLookPilot={state:()=>JSON.parse(JSON.stringify(st))};
  const wait=(f,ms=400)=>new Promise(ok=>{(function w(){let v=null;try{v=f();}catch{}if(v)ok(v);else setTimeout(w,ms);})();});
@@ -198,7 +198,7 @@
   const glb=name=>{if(!cache.has(name))cache.set(name,loader.loadAsync(BASE+name+'.glb').then(g=>g.scene));return cache.get(name);};
   // Collision: a box like the district's own walls ([x, z, w, d, top]), so movement, parkour and bots treat it as solid.
   const walls=district.walls;
-  const solidBox=(x,z,w,d,top)=>{if(!Array.isArray(walls))return;walls.push([x,z,w,d,top]);st.walls++;};
+  const solidBox=(x,z,w,d,top)=>{if(!Array.isArray(walls))return;const e=[x,z,w,d,top];e.extra=true;walls.push(e);st.walls++;};
   async function place(name,x,z,{size=1,axis='y',turn=0,sink=.04,tilt=0,solid=.8}={}){
    try{const src=await glb(name),o=src.clone(true);const box=new T.Box3().setFromObject(o),dim=box.getSize(new T.Vector3());
     const k=size/Math.max(1e-3,axis==='max'?Math.max(dim.x,dim.y,dim.z):dim[axis]);o.scale.setScalar(k);o.rotation.set(tilt,turn,0);

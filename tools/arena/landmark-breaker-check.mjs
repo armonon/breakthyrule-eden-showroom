@@ -25,7 +25,8 @@ try {
   const clearBots = () => p.evaluate(`for(const b of S.battle()._debug.bots){b.root.position.set(60+Math.random()*20,0,-110);b.root.visible=false;}true`);
   await clearBots();
   // The temple's model, and its cells.
-  await wait(`!!S.garden().district.breaker?.site('temple')?.ready`);
+  // With the look on, its Moorish hall stands in for the temple's model (breaker.adopt): wait for it, so the cells are the hall's.
+  await wait(`!!S.garden().district.breaker?.site('temple')?.ready&&(/[?&](look|shrine)=off\\b/.test(location.search)||(s=>!!s&&(s.breakable||s.errors.length>0))(window.edenLookShrine?.state?.()))`);
   r.temple = await J(`return S.garden().district.breaker.inspect().sites.find(s=>s.id==='temple')`);
   assert.ok(r.temple.cells > 50, 'the temple is split into cells');
   await sleep(1500); await clearBots(); await p.shot(`${out}/${tag}-0-before.jpg`);

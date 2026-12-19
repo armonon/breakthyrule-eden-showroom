@@ -1,5 +1,5 @@
 'use strict';
-// Look pilot, stage 2 (?look=pilot only): the Moon Temple rebuilt as a Moorish revival hall in the spirit of the
+// The look, stage 2 (on unless ?look=off or &shrine=off): the Moon Temple rebuilt as a Moorish revival hall in the spirit of the
 // Shrine Auditorium (an original design, not a replica): two domed corner towers with crescent finials, a horseshoe-
 // arch portal in a tiled frame, stepped merlons, a ribbed central dome, and a hall you can walk through and explore.
 //   - inside: a lobby with the Attendant's booth, a stair to a horseshoe balcony, an auditorium of 84 seats under a
@@ -14,7 +14,7 @@
 // The original temple model and its procedural stand-in are hidden while this is on.
 // Debug handle: window.edenLookShrine.state(), .reset(), .grantAll()
 (function(){
- if(!/[?&]look=pilot\b/.test(location.search)||/[?&]shrine=off\b/.test(location.search))return;
+ if(/[?&]look=off\b/.test(location.search)||/[?&]shrine=off\b/.test(location.search))return;
  const BASE='/assets/look-pilot/shrine/',KEY='edenLookTemple.v1';
  const st={ready:false,step:'waiting',walls:0,surfaces:0,removed:0,meshes:0,found:[],errors:[]};
  const wait=(f,ms=400)=>new Promise(ok=>{(function w(){let v=null;try{v=f();}catch{}if(v)ok(v);else setTimeout(w,ms);})();});
@@ -87,7 +87,7 @@
   const CX=L.x,CZ=L.z;
   const G=new T.Group();G.name='Look shrine';G.position.set(CX,0,CZ);root.add(G);
   const still=new T.Group();still.name='Look shrine (static)';G.add(still);
-  const live=new T.Group();live.name='Look shrine (live)';G.add(live);
+  const live=new T.Group();live.name='Look shrine (live)';G.add(live);let inner=null,yardGroup=null;
   const night=()=>{try{return window.edenBaked?.nightStrength?.()??1;}catch{return 1;}};
 
   // ---- hide the old temple (its model, stand-in and the first pilot's window pools); re-checked as streaming toggles them
@@ -101,10 +101,12 @@
   }
   const wp=new T.Vector3();hideOld();setInterval(hideOld,1500);
   // the old inner columns and corner piers leave the walls; the footprint walls (sides, front and back halves) stay
-  for(let i=district.walls.length-1;i>=0;i--){const w=district.walls[i],dx=w[0]-CX,dz=w[1]-CZ;if(Math.abs(dx)<7.65&&Math.abs(dz)<7.65&&!w.shrine){district.walls.splice(i,1);st.removed++;}}
+  const oldInside=w=>Math.abs(w[0]-CX)<7.65&&Math.abs(w[1]-CZ)<7.65&&!w.shrine&&!w.extra;
+  if(district.dropWalls)st.removed+=district.dropWalls(oldInside);
+  else for(let i=district.walls.length-1;i>=0;i--)if(oldInside(district.walls[i])){district.walls.splice(i,1);st.removed++;}
   // the old roof (a height field shaped like the old dome) gives way to a flat roof round the new drum
   for(let i=district.surfaces.length-1;i>=0;i--)if(district.surfaces[i].id==='temple'){district.surfaces.splice(i,1);st.removed++;}
-  const wall=(x,z,w,d,top)=>{const e=[CX+x,CZ+z,w,d,top];e.shrine=true;district.walls.push(e);st.walls++;return e;};
+  const wall=(x,z,w,d,top)=>{const e=[CX+x,CZ+z,w,d,top];e.shrine=true;e.extra=true;district.walls.push(e);st.walls++;return e;};
   const surface=(x0,x1,z0,z1,top,thick=.25)=>{const s={minX:CX+x0,maxX:CX+x1,minZ:CZ+z0,maxZ:CZ+z1,top,bottom:top-thick,id:'temple-shrine'};district.surfaces.push(s);st.surfaces++;return s;};
 
   // ---- materials
@@ -334,7 +336,8 @@
     for(let i=0;i<n;i++){const a=i*Math.PI*2/n;const b=put(new T.SphereGeometry(.055,8,6),mat.lamp,Math.cos(a)*r,y+.07,Math.sin(a)*r,0,chand);b.raycast=()=>{};
      if(i%2===0){const s=put(new T.CylinderGeometry(.008,.008,.5,3),mat.glass,Math.cos(a)*r,y-.25,Math.sin(a)*r,0,chand);s.raycast=()=>{};}}}
    put(lathe([[.02,-.6],[.3,-.45],[.5,-.2],[.55,0]],1,1,16),mat.gold,0,0,0,0,chand);}
-   const light=new T.PointLight(0xffc68a,0,15,1.8);light.position.set(0,5.2,.4);G.add(light);
+   // the chandelier's warm light: a lamp in the look's own materials (edenLookModels.lamps, slot 1), not a PointLight
+   const light={intensity:0};
    const fill={intensity:0};// the fill light went in the performance pass (each light costs every lit shader)
 
    // ---- the readables and the tokens
@@ -488,8 +491,8 @@
    (function tick(){requestAnimationFrame(tick);try{frame();}catch(e){if(!st.tickError){st.tickError=String(e?.stack||e).slice(0,300);console.warn('look shrine tick',e);}}})();
    function frame(){const dt=Math.min(.1,clock.getDelta()),t=clock.elapsedTime,p=eye();if(!p)return;st.f=+finaleT.toFixed(2);
     const near=Math.hypot(p.x-CX,p.z-CZ)<40,n=night();
-    live.visible=near;
-    for(const k of tokens){if(!k.m.visible)continue;k.m.rotation.y=t*1.6;k.m.position.y=k.t.at[1]+Math.sin(t*2+k.pos.x)*.06;
+    live.visible=near&&!st.wrecked;if(inner)inner.visible=Math.abs(p.x-CX)<10&&Math.abs(p.z-CZ)<10;
+    for(const k of tokens){if(!k.m.visible||st.wrecked)continue;k.m.rotation.y=t*1.6;k.m.position.y=k.t.at[1]+Math.sin(t*2+k.pos.x)*.06;
      const feet=p.y-1.75;if(Math.hypot(p.x-k.pos.x,p.z-k.pos.z)<1.1&&Math.abs(feet-(k.t.at[1]-.4))<1.5){k.m.visible=false;saved.add(k.t.id);save();
       const n=count();say(n<TOKENS.length?'The token of '+PLANET[k.t.id]+' · '+n+'/7':'Seven metals, seven spheres, seven guests. Listen: the curtain is rising.',4600);
       if(n>=TOKENS.length)setTimeout(()=>setFinale(true),1200);}}
@@ -501,7 +504,7 @@
     finaleT=Math.max(0,Math.min(1,finaleT+(finaleOn?dt*.35:-dt)));const f=finaleT*finaleT*(3-2*finaleT);
     halves.forEach((h,i)=>{h.position.x=(i?1:-1)*f*4.6;h.scale.x=1-f*.55;});
     const inside=Math.abs(p.x-CX)<8&&Math.abs(p.z-CZ)<8;
-    light.intensity=near?(6+f*34)*(inside?1:.7):0;fill.intensity=near?3:0;
+    light.intensity=near?(6+f*34)*(inside?1:.7):0;fill.intensity=near?3:0;LM?.lamps?.set(1,CX,5.2,CZ+.4,light.intensity);
     mat.lamp.emissiveIntensity=1.4+f*1.6;mat.glass.emissiveIntensity=.25+.75*n;mat.lattice.emissiveIntensity=.25+.9*n;
     tokenMat.emissiveIntensity=.7+Math.sin(t*3)*.3;if(crystal)crystal.emissiveIntensity=.2+f*.9+Math.sin(t*5)*.04;
     // the Attendant counts. Come close and he looks up, and counts you too.
@@ -509,15 +512,58 @@
      attendant.update(t,close?{x:lx,y:p.y-.1,z:lz}:null);attendant.setCount(close?9:8);
      if(close&&!counted){counted=true;say('Click. The Attendant has counted you: 9.',4200);}if(d>7)counted=false;}}
 
+   // Performance: the hall's furnishings (plaques, decals, globes, the booth and the Attendant, the chandelier, the
+   // curtain and its backdrop, tokens) are a hundred or so draws, each in every pass, and they are seen only from inside.
+   // They go into `inner`, drawn only while the player is in the hall or at its walls; the facade's lattices and glass and
+   // the dome stay in live, drawn within 40 m.
+   {inner=new T.Group();inner.name='Look shrine (inside)';live.add(inner);const bb=new T.Box3(),c=new T.Vector3();G.updateMatrixWorld(true);
+    for(const o of live.children.filter(o=>o!==inner)){bb.setFromObject(o);if(bb.isEmpty())continue;bb.getCenter(c);c.x-=CX;c.z-=CZ;if(Math.abs(c.x)<7.4&&Math.abs(c.z)<7.4&&c.y<6.6)inner.attach(o);}
+    st.inner=inner.children.length;
+    // What stays outside (lattices, window glass, lanterns, globes, the chamber behind) is still dozens of small meshes
+    // sharing a handful of materials: join them per material (glass included, which mergeStatic leaves alone), keeping
+    // apart what moves or comes and goes (the stone, plaques, tokens) and what bullets pass through.
+    const groups=new Map(),inv=new T.Matrix4().copy(live.matrixWorld).invert(),skip=o=>{for(let q=o;q&&q!==live;q=q.parent)if(q===inner||q===stone.m||/plaque|token/.test(q.name))return true;return false;};
+    live.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||o.isSkinnedMesh||Array.isArray(o.material)||!o.visible||skip(o))return;const g=o.geometry,k=[o.material.uuid,Object.prototype.hasOwnProperty.call(o,'raycast'),o.renderOrder,o.castShadow,o.receiveShadow,Object.keys(g.attributes).sort().join(','),!!g.index].join('|');(groups.get(k)||groups.set(k,[]).get(k)).push(o);});
+    let joined=0;for(const list of groups.values()){if(list.length<2)continue;
+     const geos=list.map(o=>o.geometry.clone().applyMatrix4(new T.Matrix4().multiplyMatrices(inv,o.matrixWorld))),out=new T.BufferGeometry();
+     for(const name of Object.keys(geos[0].attributes)){const a0=geos[0].attributes[name],arr=new Float32Array(geos.reduce((n,g)=>n+g.attributes[name].count,0)*a0.itemSize);let at=0;for(const g of geos){const a=g.attributes[name];for(let i=0;i<a.count;i++)for(let c=0;c<a.itemSize;c++)arr[at++]=a.getComponent(i,c);}out.setAttribute(name,new T.BufferAttribute(arr,a0.itemSize,false));}
+     if(geos[0].index){const n=geos.reduce((x,g)=>x+g.index.count,0),idx=new Uint32Array(n);let o=0,base=0;for(const g of geos){for(let i=0;i<g.index.count;i++)idx[o++]=g.index.getX(i)+base;base+=g.attributes.position.count;}out.setIndex(new T.BufferAttribute(idx,1));}
+     out.computeBoundingSphere();out.computeBoundingBox();geos.forEach(g=>g.dispose());
+     const first=list[0],m=new T.Mesh(out,first.material);m.name='Look shrine joined: '+(first.material.name||'parts');m.renderOrder=first.renderOrder;m.castShadow=first.castShadow;m.receiveShadow=first.receiveShadow;
+     if(Object.prototype.hasOwnProperty.call(first,'raycast'))m.raycast=first.raycast;
+     for(const o of list){for(const c of [...o.children])live.attach(c);o.removeFromParent();}live.add(m);joined+=list.length;}
+    st.joined=joined;}
+   // The Chamber of Reflection, the obelisk and the rest of the garden behind stand apart from the hall: they go in
+   // their own still group, so the breaker's hall is the building alone (its ground floor is what tips it over).
+   {const yard=new T.Group();yard.name='Look shrine (yard)';G.add(yard);const bb=new T.Box3(),c=new T.Vector3();G.updateMatrixWorld(true);
+    for(const o of [...still.children]){bb.setFromObject(o);if(bb.isEmpty())continue;bb.getCenter(c);c.x-=CX;c.z-=CZ;if(Math.abs(c.z)>10.5||Math.abs(c.x)>11)yard.attach(o);}
+    st.yard=yard.children.length;yardGroup=yard;}
    // world-space UVs (box projection) so scans tile at a real size on every part, then one draw per material
    {const scale=new Map([[mat.stucco,.42],[mat.stuccoIn,.42],[mat.red,.42],[mat.cream,.5],[mat.floor,.45],[mat.tile,1.6],[mat.wood,.8]]);
     still.updateMatrixWorld(true);const inv=new T.Matrix4().copy(still.matrixWorld).invert(),m4=new T.Matrix4(),n3=new T.Matrix3(),v=new T.Vector3(),n=new T.Vector3();
-    still.traverse(o=>{if(!o.isMesh||!scale.has(o.material))return;const k=scale.get(o.material);o.geometry=o.geometry.clone();const g=o.geometry,pos=g.attributes.position,nor=g.attributes.normal,uv=g.attributes.uv;if(!uv||!nor)return;
+    const uvs=o=>{if(!o.isMesh||!scale.has(o.material))return;const k=scale.get(o.material);o.geometry=o.geometry.clone();const g=o.geometry,pos=g.attributes.position,nor=g.attributes.normal,uv=g.attributes.uv;if(!uv||!nor)return;
      m4.multiplyMatrices(inv,o.matrixWorld);n3.getNormalMatrix(m4);
      for(let i=0;i<pos.count;i++){v.fromBufferAttribute(pos,i).applyMatrix4(m4);n.fromBufferAttribute(nor,i).applyMatrix3(n3);const ax=Math.abs(n.x),ay=Math.abs(n.y),az=Math.abs(n.z);
-      if(ay>=ax&&ay>=az)uv.setXY(i,v.x*k,v.z*k);else if(ax>=az)uv.setXY(i,v.z*k,v.y*k);else uv.setXY(i,v.x*k,v.y*k);}uv.needsUpdate=true;});}
+      if(ay>=ax&&ay>=az)uv.setXY(i,v.x*k,v.z*k);else if(ax>=az)uv.setXY(i,v.z*k,v.y*k);else uv.setXY(i,v.x*k,v.y*k);}uv.needsUpdate=true;};still.traverse(uvs);yardGroup?.traverse(uvs);}
    // one draw per material for the still parts; leave the live ones alone
-   const merged=window.mergeStatic?.(T,still);st.meshes=0;G.traverse(o=>{if(o.isMesh)st.meshes++;});st.merged=merged;
+   LM?.lamps?.patch(T,G);
+   if(yardGroup)window.mergeStatic?.(T,yardGroup);const merged=window.mergeStatic?.(T,still);st.meshes=0;G.traverse(o=>{if(o.isMesh)st.meshes++;});st.merged=merged;
+   // Destruction: the hall is the temple now. The breaker takes its still parts in place of the hidden model (blasts
+   // so far are replayed on it), so it is the hall that breaks, falls and topples. still moves up to the district's root
+   // (same place in the world) because the breaker keeps its rubble beside the building, in the building's parent.
+   // What the breaker cannot cut (instanced seats, unindexed parts, the live group) and the hall's own walls and floors
+   // go when the hall is wrecked (toppled, or nearly half gone) and come back with the reboot.
+   st.step='breakable';
+   try{const B=district.breaker;if(B?.adopt){root.attach(still);B.adopt('temple',still);
+    const loose=G.children.filter(c=>c!==live&&c!==yardGroup);still.traverse(o=>{if(o.isMesh&&(o.isInstancedMesh||o.isSkinnedMesh||!o.geometry?.index))loose.push(o);});st.loose=loose.length;
+    let wrecked=false,kept=null;
+    const follow=id=>{if(id!=='temple')return;const s=B.inspect().sites.find(x=>x.id==='temple'),lost=B.lostFraction('temple'),now=!!s&&(s.toppled||lost>.45);st.lost=+lost.toFixed(2);if(now===wrecked)return;wrecked=now;st.wrecked=now;
+     for(const o of [live,...loose])o.visible=!now;
+     if(now){kept={walls:district.walls.filter(w=>w.shrine),surfaces:district.surfaces.filter(x=>x.id==='temple-shrine')};
+      for(const [list,gone] of [[district.walls,kept.walls],[district.surfaces,kept.surfaces]])for(let i=list.length-1;i>=0;i--)if(gone.includes(list[i]))list.splice(i,1);}
+     else if(kept){district.walls.push(...kept.walls.filter(w=>!district.walls.includes(w)));district.surfaces.push(...kept.surfaces.filter(x=>!district.surfaces.includes(x)));kept=null;}
+     district.walls.revision=(district.walls.revision||0)+1;};
+    district.onDamage?.(follow);api.follow=()=>follow('temple');setTimeout(()=>follow('temple'),4000);st.breakable=true;}}catch(e){fail('breakable',e);}
    st.ready=true;st.step='done';
   }catch(e){fail(st.step,e);}
  })();

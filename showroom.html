@@ -60,20 +60,21 @@
 <script defer="" src="/road-pyramid.js?v=77d6d7b8b9b59f15"></script>
  <script defer="" src="/assets/roof-heights.js?v=c0a3657d2c82d49d"></script>
 <script defer src="/matrix-world.js?v=7bb83e699eacfb8c"></script>
- <script defer src="/landmark-breaker.js?v=ae6cb23ab065c403"></script>
+ <script defer src="/landmark-breaker.js?v=e58c304e434d7cda"></script>
 <script defer="" src="/ruins-sync.js?v=b2b486d956286289"></script>
  <script defer="" src="/watcher-body.js?v=67cf3e4aa08716db"></script>
- <script defer="" src="/night-district.js?v=e89fd7cdad907611"></script>
+ <script defer="" src="/night-district.js?v=34ddf17eef5a2e8e"></script>
  <script defer="" src="/nu-apple-life.js?v=8e8dc20e1dfeb205"></script>
 <script defer="" src="/nu-apple-residents.js?v=40ae8b7f461eda83"></script>
- <script type="text/x-lazy" data-look src="/eden-look-pilot.js?v=9e4c3c2373a705fb"></script>
- <script type="text/x-lazy" data-look src="/eden-look-models.js?v=f47b7eeedf8be027"></script>
- <script type="text/x-lazy" data-look src="/eden-look-shrine.js?v=0655a085743404be"></script>
- <script type="text/x-lazy" data-look src="/eden-look-lore.js?v=575f7ebb166ae0d5"></script>
+ <script type="text/x-lazy" data-look src="/eden-look-pilot.js?v=0a3116059a3d3a3d"></script>
+ <script type="text/x-lazy" data-look src="/eden-look-models.js?v=6d95b24218e5f767"></script>
+ <script type="text/x-lazy" data-look src="/eden-look-shrine.js?v=b424e341e713a6ab"></script>
+ <script type="text/x-lazy" data-look src="/eden-look-lore.js?v=829234d9579093bc"></script>
  <script type="text/x-lazy" data-look src="/eden-look-exhibits.js?v=e556f20ea92a2dfb"></script>
- <script type="text/x-lazy" data-look src="/eden-look-rooms.js?v=254dbb6c5bec7f91"></script>
- <!-- The look pilot only runs with ?look=pilot: everyone else skips its ~245 KB. In order, after the page's own scripts. -->
- <script>if(/[?&]look=pilot\b/.test(location.search))addEventListener('DOMContentLoaded',()=>{for(const t of document.querySelectorAll('script[type="text/x-lazy"][data-look]')){const s=document.createElement('script');s.src=t.getAttribute('src');s.async=false;document.head.appendChild(s);}});</script>
+ <script type="text/x-lazy" data-look src="/eden-look-rooms.js?v=84b6a52370c3e180"></script>
+ <!-- The look (scanned props, the Moorish temple, furnished landmarks, lore) is on for everyone; ?look=off turns it off
+      (?look=pilot still means on). Its ~245 KB are fetched only once the night district is built, never at Eden's boot. -->
+ <script>if(!/[?&]look=off\b/.test(location.search))addEventListener('DOMContentLoaded',()=>{const go=()=>{for(const t of document.querySelectorAll('script[type="text/x-lazy"][data-look]')){const s=document.createElement('script');s.src=t.getAttribute('src');s.async=false;document.head.appendChild(s);}},w=setInterval(()=>{let b=false;try{b=!!window.breakThyRuleShowroom?.garden?.()?.nightBuilt?.();}catch{}if(b){clearInterval(w);go();}},1000);});</script>
  <script defer="" src="/world-props-layout.js?v=bb0f48fe93a5d814"></script>
  <script defer="" src="/world-props.js?v=a63c39d98033c173"></script>
  <script defer="" src="/castle.js?v=ff971ab46a3b78e2"></script>
@@ -138,10 +139,10 @@
  <script defer="" src="/eden-extras.js?v=79dca150b33e451f"></script>
  <script defer="" src="/assets/night-pathfinding.js?v=c654bc071726090d"></script>
  <script defer="" src="/expedition-world.js?v=14b7108956373c35"></script>
- <script defer="" src="/solo-expedition.js?v=bf1557a2f1904a30"></script>
+ <script defer="" src="/solo-expedition.js?v=64146fe1c69506f9"></script>
  <script defer src="/game-bindings.js?v=73c1f05a5feb2e59"></script>
  <script defer="" src="/expedition-preferences.js?v=0f4866699263a4e1"></script>
- <script defer="" src="/expedition.js?v=93d4717382c0565f"></script>
+ <script defer="" src="/expedition.js?v=e2e011b87f5b8264"></script>
  <script defer="" src="/movement-state.js?v=9caee36084b07234"></script>
 <script defer="" src="/player-motion.js?v=23f2607a020c8fb7"></script>
  <script defer src="/parkour-grips.js?v=4ddb8c1fd5fc2d44"></script>

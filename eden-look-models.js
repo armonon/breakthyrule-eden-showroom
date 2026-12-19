@@ -225,5 +225,28 @@
   for(const [r,y,n] of [[.37,.17,16],[.45,.36,20]])for(let i=0;i<n;i++){const a=(i+(n===20?.5:0))*Math.PI*2/n;parts.push({geo:pom,mx:MX(T,Math.cos(a)*r,y,Math.sin(a)*r,0,0,0,.9)});}
   g.add(new T.Mesh(join(T,parts),bz));return g;}
 
- window.edenLookModels={seat,chandelier,booth,attendant,skull,hourglass,candle,dish,capital,mats,join};
+ // Warm lamps for the look's interiors without a real light. A PointLight added to the scene changes the light count
+ // every lit shader in the game is built for, so all of them recompile (seconds of stall in a match), and each light
+ // costs every lit pixel after that. These lamps are worked into the look's own materials only: slot 0 follows the
+ // player between the furnished rooms, slot 1 is the temple's chandelier. Same falloff and shading as a PointLight.
+ //   lamps.set(i, x, y, z, intensity)  (world, intensity 0 = off);  lamps.patch(rootOrMaterial)
+ const lamps=(()=>{let U=null;const done=new WeakSet();
+  const uniforms=T=>U||(U={lookLampPos:{value:[new T.Vector4(),new T.Vector4()]},lookLampRange:{value:[new T.Vector2(16,1.6),new T.Vector2(15,1.8)]},lookLampColor:{value:new T.Color(0xffc68a)}});
+  const HEAD='uniform vec4 lookLampPos[2];uniform vec2 lookLampRange[2];uniform vec3 lookLampColor;\n';
+  const BODY=`#if defined( RE_Direct )
+   for(int li=0;li<2;li++){vec4 lp=lookLampPos[li];if(lp.w<=0.)continue;vec3 lv=(viewMatrix*vec4(lp.xyz,1.)).xyz-geometryPosition;float ld=max(length(lv),1e-4);
+    IncidentLight lookL;lookL.direction=lv/ld;lookL.color=lookLampColor*lp.w*getDistanceAttenuation(ld,lookLampRange[li].x,lookLampRange[li].y);lookL.visible=true;
+    RE_Direct(lookL,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);}
+  #endif
+  #include <lights_fragment_maps>`;
+  function one(T,m){if(!m||done.has(m)||!(m.isMeshStandardMaterial||m.isMeshLambertMaterial||m.isMeshPhongMaterial||m.isMeshToonMaterial))return;done.add(m);
+   const before=m.onBeforeCompile,key=m.customProgramCacheKey,base=key!==T.Material.prototype.customProgramCacheKey?()=>key.call(m):()=>before.toString();
+   m.onBeforeCompile=function(shader,r){before.call(this,shader,r);Object.assign(shader.uniforms,uniforms(T));
+    if(shader.fragmentShader.includes('#include <lights_fragment_maps>'))shader.fragmentShader=HEAD+shader.fragmentShader.replace('#include <lights_fragment_maps>',BODY);};
+   m.customProgramCacheKey=()=>'lookLamp|'+base();m.needsUpdate=true;}
+  return {set(i,x,y,z,k){const v=U?.lookLampPos.value[i];if(v)v.set(x,y,z,Math.max(0,k));},
+   patch(T,o){uniforms(T);if(o?.isMaterial){one(T,o);return;}o?.traverse?.(c=>{if(c.material)for(const m of [].concat(c.material))one(T,m);});},
+   inspect:()=>U?U.lookLampPos.value.map(v=>v.toArray().map(x=>+x.toFixed(2))):null};})();
+
+ window.edenLookModels={seat,chandelier,booth,attendant,skull,hourglass,candle,dish,capital,mats,join,lamps};
 })();
