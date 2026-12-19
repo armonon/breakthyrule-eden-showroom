@@ -23,8 +23,10 @@ import { SparkRenderer, SplatMesh } from '@sparkjsdev/spark';
 
 export const NUAPPLE_SPLAT = '/assets/breakline/splat/nuapple-lod.rad';
 export const LOD_BUDGET = 300000;     // docs/breakline/9-splat-test.md: ~300k drawn a frame holds 60 fps on the target
-const INSET = .03;
-const SPLAT_GAIN = 1;                 // colour gain on the splat (&splatGain= to try others)                    // metres the depth proxy sits behind the drawn surface
+const INSET = .03;                    // metres the depth proxy sits behind the drawn surface
+const SPLAT_GAIN = 1;                 // colour gain on the splat (&splatGain= to try others)
+// The Form materials the committed splat was captured with (assets/breakline/form/nuapple.glb's meshes, one a material).
+const BAKED = new Set(['cobble', 'dark', 'brass', 'neon', 'stone', 'plaster', 'window', 'glass', 'roof', 'wood', 'iron', 'lamp']);
 
 export function install(ctx) {
   const { THREE, renderer, scene, hooks } = ctx;
@@ -71,6 +73,9 @@ export function install(ctx) {
   // colour, so it has to be drawn before everything else: whatever drew earlier would keep its colour behind a wall.
   const swapped = new Map();
   const proxyOn = o => { if (!o.isMesh || swapped.has(o)) return; swapped.set(o, [o.material, o.renderOrder, o.castShadow]); o.material = depthOnly; o.renderOrder = -1000; o.castShadow = false; };
+  // Only the Form surfaces the splat was baked from turn into its proxy; surfaces added to the Form scene since (dressing
+  // in their own materials) keep drawing over it. Props merged into a baked material still go: rebake to bring them back.
+  const proxyBaked = o => { if (o.isMesh && BAKED.has(o.name.replace(/^nuapple form /, ''))) proxyOn(o); };
   const proxyOff = () => { for (const [o, [m, r, c]] of swapped) { o.material = m; o.renderOrder = r; o.castShadow = c; } swapped.clear(); };
 
   // Test mode (?splat=<url>): every mesh of the map draws depth only, as in phase 1; transparent dressing goes.
@@ -93,7 +98,7 @@ export function install(ctx) {
     if (form !== group) { proxyOff(); group = form; }
     for (const m of meshes) m.visible = show;
     spark.visible = show;
-    if (show && proxy) { if (auto) group.traverse(proxyOn); else proxyWholeMap(); }
+    if (show && proxy) { if (auto) group.traverse(proxyBaked); else proxyWholeMap(); }
     if (!show && swapped.size) proxyOff();
     state.shown = show;
   }
@@ -111,7 +116,7 @@ export function install(ctx) {
         sorts: state.sorts, sort50: p(.5), sort95: p(.95), proxy, lod: lod || null, heapMB: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null };
     },
     // Debug: show or hide the splat by hand (the proxy follows).
-    show(on) { for (const m of meshes) m.visible = on; spark.visible = on; if (!on) proxyOff(); else if (proxy) (auto && group ? group.traverse(proxyOn) : proxyWholeMap()); state.shown = on; return on; } };
+    show(on) { for (const m of meshes) m.visible = on; spark.visible = on; if (!on) proxyOff(); else if (proxy) (auto && group ? group.traverse(proxyBaked) : proxyWholeMap()); state.shown = on; return on; } };
   if (ctx.game) ctx.game.splat = () => api.stats();
   return api;
 }
