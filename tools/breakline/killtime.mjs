@@ -1,7 +1,7 @@
 // Kill times per weapon against a still, full-health target in the open, at the weapon's own range, in the real game.
 // "held": the aim is put back on the target every tick (spread and rate of fire only). "loose": aimed once, then
 // left to the recoil. Seeded random, so two builds can be compared.
-//   node tools/breakline/killtime.mjs [--trials=200]
+//   node tools/breakline/killtime.mjs [--trials=200] [--only=warden,maul]
 import { serve } from './serve.mjs';
 const trials = +(process.argv.find(a => a.startsWith('--trials='))?.slice(9) || 200);
 const { page, close } = await serve();
@@ -11,7 +11,8 @@ const out = await page.evaluate(`(async () => {
   let seed = 1; const real = Math.random; Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const me = G.me, foe = G.fighters[1]; foe.brain.think = () => {}; foe.brain.B.wantX = foe.brain.B.wantZ = 0;
   const res = {};
-  for (const kind of ['warden', 'stinger', 'lancer']) {
+  const only = ${JSON.stringify(process.argv.find(a => a.startsWith('--only='))?.slice(7).split(',') || null)};
+  for (const kind of only || Object.keys(ctx.WEAPONS)) {
     const d = ctx.WEAPONS[kind].botRange;
     // A clear straight line of that length.
     let spot = null;

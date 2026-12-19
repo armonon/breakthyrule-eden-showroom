@@ -21,3 +21,45 @@ Don't change recoil numbers or aim movement (part 6) or the scope picture (part 
 
 Done when: all five guns and the flag look right in hand, aimed, reloading, on the floor and in a bot's hands; hands never leave or cut through the gun in those poses;
 switching has no hitch (check `breakline.perf()` spikes); pictures of each gun at hip, aimed and mid-reload.
+
+## Second wave: twelve guns (realism plan wave 1 B)
+
+Seven more guns on the unused CC0 models, each with its own role and silhouette. Numbers in `breakline/rules.js`; keys are
+appended after the first five, never reordered (the wire sends a weapon's index, `net-wire.js` `KINDS`).
+
+| Gun | Role, tier | Model | dmg · interval · mag | What it is for |
+|---|---|---|---|---|
+| WARDEN | sidearm, `side` | pistol | 14 · .24 · 8 | quick precision sidearm |
+| QUILL | target pistol, `side` | luger | 19 · .32 · 7 | slower, longer reach, finishes on the head |
+| MAUL | heavy revolver, `side` | revolver357 | 30 · .5 · 6 | three heads or four bodies; slow swing-out reload |
+| STINGER | auto carbine, `main` | suomi | 4.6 · .07 · 40 | the all-round starter |
+| VESPER | compact SMG, `main` | mp5 | 5.2 · .085 · 30 | tight aimed spread, wins at mid range |
+| HORNET | machine pistol, `main` | mac10 | 3.7 · .052 · 30 | fastest close up, falls off from 8 m |
+| LANCER | burst rifle, `pad` | m4a1 | 7.2 ×3 · .44 · 36 | long lanes |
+| SENTRY | marksman rifle, `pad` | m14 | 20 · .28 · 10 | 2.4× optic, precision |
+| DRIFTER | lever rifle, `pad` | leveraction | 40 · .62 · 7, one round at a time | two heads kill |
+| BREACH | shotgun, `power` | shotgun | 12 × 11 · .95 · 6 | the doorway gun |
+| CLEAVER | double barrel, `power` | doublebarrel | 10 × 11 · .22 · 2 | two blasts, then a long reload |
+| HALFLIGHT | long rifle, `power` | m700 | 80 · 1.0 · 4 | one head, two bodies |
+
+How they are got (all in `rules.js`, used by `sim.js`, so the server does the same):
+- **Round loadout** `loadoutFor(round)`: both teams start with the same sidearm and starting gun; nine rounds go through every
+  pair once (round 1 is always WARDEN + STINGER). The round banner names them.
+- **Pads** `PADS` / `padKind(kind, round)`: each pad of the map's layout turns through its list by round number (BREACH pads:
+  BREACH, CLEAVER; LANCER pads: LANCER, SENTRY, DRIFTER; the centre: HALFLIGHT). Round numbers, not the random stream, so the
+  map files and the seeded match are unchanged.
+- **Drops**: a fighter drops the gun in hand, as before.
+
+Bots (`bots.js`): `pickSlot` by each gun's `botRange`; shotguns out of their own range score low; any `pad`/`power` gun on a
+pad is fetched, one each, into the starting gun's slot (never over the sidearm).
+
+First person (`viewguns.js`): `PLACE` moves a model into weapon space, `PIVOT` names the turning parts (the revolver's crane
+and cylinder, the lever, the double barrel's barrels). Whole-gun scans are cut into magazine and moving parts by position in
+`split`. Actions: the cylinder turns a chamber per shot and swings out on reload (cases dumped, a loader from behind); the lever
+works after each shot (hand follows, `turnGrip`) and loads one round at a time through the gate; the double barrel breaks
+open, throws both cases and takes two shells; the target pistol's toggle and the marksman rifle's operating rod recoil. Cases are
+thrown per gun (`EJECT_ON_FIRE`), flash size is `VIEW[kind].flash`, sounds from the recorded groups at the gun's `pitch`
+(MAUL `vice-revolver`, CLEAVER `vice-shotgun-film`). The MP5, M14 and MAC-10 GLBs were simplified with gltf-transform to
+about 10–10.7k triangles so every first-person gun stays under 12k.
+
+Checks: `node tools/breakline/killtime.mjs [--only=…]` (all twelve), `node tools/breakline/bots-sim.mjs` (kills per weapon).
