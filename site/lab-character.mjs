@@ -131,10 +131,33 @@ export function fitCharacter(T, model, { legwear = false } = {}) {
   const meshes = []; root.traverse(n => { if (n.isSkinnedMesh) meshes.push(n); });
   const skinMesh = meshes.find(n => /^skin$/i.test(n.material?.name || '')) || meshes[0];
   if (!skinMesh) throw new Error('Your character has no body mesh yet.');
+  // The same sum as three's SkinnedMesh.getVertexPosition (morph targets, then each weight times bone world x bone
+  // inverse on the bind-space point, then bind inverse and the mesh's world), with every bone's matrix multiplied once
+  // instead of once per weight of every vertex: about ten times faster.
   const bake = mesh => {
     mesh.skeleton.update();
-    const src = mesh.geometry, count = src.attributes.position.count, pos = new Float32Array(count * 3), p = new T.Vector3();
-    for (let i = 0; i < count; i++) { mesh.getVertexPosition(i, p); p.applyMatrix4(mesh.matrixWorld); pos[i * 3] = p.x; pos[i * 3 + 1] = p.y; pos[i * 3 + 2] = p.z; }
+    const src = mesh.geometry, P = src.attributes.position, count = P.count, pos = new Float32Array(count * 3);
+    const SI = src.attributes.skinIndex, SW = src.attributes.skinWeight;
+    if (!SI || !SW) { const p = new T.Vector3(); for (let i = 0; i < count; i++) { mesh.getVertexPosition(i, p); p.applyMatrix4(mesh.matrixWorld); pos[i * 3] = p.x; pos[i * 3 + 1] = p.y; pos[i * 3 + 2] = p.z; } }
+    else {
+      const bones = mesh.skeleton.bones, inv = mesh.skeleton.boneInverses, B = new Float64Array(bones.length * 16), m = new T.Matrix4();
+      for (let b = 0; b < bones.length; b++) { m.multiplyMatrices(bones[b].matrixWorld, inv[b]); B.set(m.elements, b * 16); }
+      const bi = mesh.bindMatrix.elements, A = mesh.bindMatrixInverse.elements, W = mesh.matrixWorld.elements;
+      const morphs = src.morphAttributes.position, infl = mesh.morphTargetInfluences, rel = src.morphTargetsRelative;
+      const live = morphs && infl ? morphs.map((a, k) => [a, infl[k]]).filter(([, h]) => h !== 0) : [];
+      const get = [SW.getX.bind(SW), SW.getY.bind(SW), SW.getZ.bind(SW), SW.getW.bind(SW)], gi = [SI.getX.bind(SI), SI.getY.bind(SI), SI.getZ.bind(SI), SI.getW.bind(SI)];
+      for (let i = 0; i < count; i++) {
+        let x = P.getX(i), y = P.getY(i), z = P.getZ(i);
+        if (live.length) { let mx = 0, my = 0, mz = 0; for (const [a, h] of live) { const qx = a.getX(i), qy = a.getY(i), qz = a.getZ(i); if (rel) { mx += qx * h; my += qy * h; mz += qz * h; } else { mx += (qx - x) * h; my += (qy - y) * h; mz += (qz - z) * h; } } x += mx; y += my; z += mz; }
+        const bx = bi[0] * x + bi[4] * y + bi[8] * z + bi[12], by = bi[1] * x + bi[5] * y + bi[9] * z + bi[13], bz = bi[2] * x + bi[6] * y + bi[10] * z + bi[14], bw = bi[3] * x + bi[7] * y + bi[11] * z + bi[15];
+        let sx = 0, sy = 0, sz = 0;
+        for (let k = 0; k < 4; k++) { const w = get[k](i); if (w === 0) continue; const o = gi[k](i) * 16; sx += w * (B[o] * bx + B[o + 4] * by + B[o + 8] * bz + B[o + 12] * bw); sy += w * (B[o + 1] * bx + B[o + 5] * by + B[o + 9] * bz + B[o + 13] * bw); sz += w * (B[o + 2] * bx + B[o + 6] * by + B[o + 10] * bz + B[o + 14] * bw); }
+        let d = 1 / (A[3] * sx + A[7] * sy + A[11] * sz + A[15]);
+        const ux = (A[0] * sx + A[4] * sy + A[8] * sz + A[12]) * d, uy = (A[1] * sx + A[5] * sy + A[9] * sz + A[13]) * d, uz = (A[2] * sx + A[6] * sy + A[10] * sz + A[14]) * d;
+        d = 1 / (W[3] * ux + W[7] * uy + W[11] * uz + W[15]);
+        pos[i * 3] = (W[0] * ux + W[4] * uy + W[8] * uz + W[12]) * d; pos[i * 3 + 1] = (W[1] * ux + W[5] * uy + W[9] * uz + W[13]) * d; pos[i * 3 + 2] = (W[2] * ux + W[6] * uy + W[10] * uz + W[14]) * d;
+      }
+    }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3)); if (src.index) g.setIndex(src.index.clone());
     return g;
   };
@@ -206,17 +229,28 @@ export function showLowerBody(model, visible) {
 export function measureBody(skin, base) {
   const pos = skin.geometry.attributes.position, n = pos.count, box = skin.geometry.boundingBox;
   const z0 = box.min.z, H = box.max.z - box.min.z;
+  // Vertices sorted by height once, so each slice reads only its own band (about 60 slices are taken).
+  const Z = new Float32Array(n); for (let i = 0; i < n; i++) Z[i] = pos.getZ(i);
+  // Sorted with the native numeric sort on one packed key (height to 0.01 mm, then the index); a slice reads a hair
+  // beyond its band and tests each vertex exactly, so the rounding never changes which vertices it takes.
+  const keys = new Float64Array(n); for (let i = 0; i < n; i++) keys[i] = Math.round((Z[i] + 8) * 1e5) * 2097152 + i;
+  keys.sort(); const order = new Uint32Array(n); for (let k = 0; k < n; k++) order[k] = keys[k] % 2097152;
+  const first = z => { let lo = 0, hi = n; while (lo < hi) { const mid = (lo + hi) >> 1; if (Z[order[mid]] < z) lo = mid + 1; else hi = mid; } return lo; };
   const slice = (frac, band = .008) => {
-    const z = z0 + H * frac, pts = [];
-    for (let i = 0; i < n; i++) { const pz = pos.getZ(i); if (Math.abs(pz - z) < band) pts.push([pos.getX(i), pos.getY(i)]); }
-    return pts;
+    const z = z0 + H * frac, hit = [];
+    for (let k = first(z - band - 1e-4); k < n && Z[order[k]] < z + band + 1e-4; k++) if (Math.abs(Z[order[k]] - z) < band) hit.push(order[k]);
+    hit.sort((a, b) => a - b); // the mesh's own order, as before
+    return hit.map(i => [pos.getX(i), pos.getY(i)]);
   };
   const centralGroup = pts => {
     if (pts.length < 8) return pts;
     pts.sort((a, b) => a[0] - b[0]);
     const groups = [[pts[0]]];
     for (let i = 1; i < pts.length; i++) { if (pts[i][0] - pts[i - 1][0] > .012) groups.push([]); groups.at(-1).push(pts[i]); }
-    return groups.reduce((best, g) => { const cx = Math.abs(g.reduce((s, p) => s + p[0], 0) / g.length); const bx = Math.abs(best.reduce((s, p) => s + p[0], 0) / best.length); return cx < bx || (cx === bx && g.length > best.length) ? g : best; });
+    // Each group's centre once (the same sums in the same order as before, not recomputed for every comparison).
+    const off = groups.map(g => Math.abs(g.reduce((s, p) => s + p[0], 0) / g.length));
+    let best = 0; for (let k = 0; k < groups.length; k++) if (off[k] < off[best] || (off[k] === off[best] && groups[k].length > groups[best].length)) best = k;
+    return groups[best];
   };
   const hullPerimeter = pts => {
     if (pts.length < 3) return 0;
