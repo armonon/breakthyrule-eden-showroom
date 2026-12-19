@@ -5,20 +5,21 @@
 // The player moves with the game's own movement (player-movement.js + parkour.js through expedition-controller.js:
 // sprint, slide, vault and clamber), with this mode's kit on top: thrust, ground pound, a hover while aiming in the
 // air and a sprinting shoulder charge. Bots press the same buttons through the same weapon code.
-import { movementWorld, navGrid, rayBoxes, setBarrier, floorAt, TEAM, PAD_X, BOUNDS } from './arena.js?v=d82f83fdbec7';
-import { WEAPONS, LOADOUT, PRESET, applyDamage, damageAt, makeFighter, arm, MEDALS } from './rules.js?v=d82f83fdbec7';
-import { createFigure, gunMesh } from './fighters.js?v=d82f83fdbec7';
-import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=d82f83fdbec7';
-import { createSim, findHolds } from './sim.js?v=d82f83fdbec7';
-import { installMovement, makeMover } from './sim-move.js?v=d82f83fdbec7';
+import { movementWorld, navGrid, rayBoxes, setBarrier, floorAt, TEAM, PAD_X, BOUNDS } from './arena.js?v=7292832851bf';
+import { WEAPONS, LOADOUT, PRESET, applyDamage, damageAt, makeFighter, arm, MEDALS } from './rules.js?v=7292832851bf';
+import { createFigure, gunMesh } from './fighters.js?v=7292832851bf';
+import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=7292832851bf';
+import { createSim, findHolds } from './sim.js?v=7292832851bf';
+import { installMovement, makeMover } from './sim-move.js?v=7292832851bf';
 
-import { createHooks } from './hooks.js?v=d82f83fdbec7';
-import { install as installBodies } from './bodies.js?v=d82f83fdbec7';
-import { install as installViewGuns } from './viewguns.js?v=d82f83fdbec7';
-import { install as installMaps, mapId, mapLayout, buildMap, loadMap } from './maps.js?v=d82f83fdbec7';
-import { install as installThermal } from './thermal.js?v=d82f83fdbec7';
-import { install as installFeel } from './feel.js?v=d82f83fdbec7';
-import { install as installImpacts } from './impacts.js?v=d82f83fdbec7';
+import { createHooks } from './hooks.js?v=7292832851bf';
+import { install as installBodies } from './bodies.js?v=7292832851bf';
+import { install as installViewGuns } from './viewguns.js?v=7292832851bf';
+import { install as installMaps, mapId, mapLayout, buildMap, loadMap } from './maps.js?v=7292832851bf';
+import { install as installThermal } from './thermal.js?v=7292832851bf';
+import { install as installFeel } from './feel.js?v=7292832851bf';
+import { install as installImpacts } from './impacts.js?v=7292832851bf';
+import { install as installStyles } from './styles.js?v=7292832851bf';
 
 const THREE = window.THREE;
 // The parts' shared context: filled in before anything is played (see docs/breakline/README.md).
@@ -28,8 +29,13 @@ const $ = id => document.getElementById(id);
 const DT = 1 / 60;
 const NAMES = ['ASH', 'VEGA', 'ORRIN', 'KESTREL', 'MARLO', 'JUNO', 'REYES', 'SABLE', 'NOVAK', 'IDRIS', 'PIKE', 'WREN'];
 const SETTINGS_KEY = 'breakline-settings-v1';
-const settings = Object.assign({ map: 'nuapple', difficulty: 'normal', size: 4, recharge: false, flag: true, sens: 1, fov: 78, volume: .8, thermal: true, thermalColor: 'iron' }, JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}'));
+const settings = Object.assign({ map: 'nuapple', difficulty: 'normal', size: 4, recharge: false, flag: true, sens: 1, fov: 78, volume: .8, thermal: true, thermalColor: 'iron', look: 'form', style: 'none' }, JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}'));
 const saveSettings = () => localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+// Nu Apple's look (menu LOOK): 'form' (modelled in Form Studio, the default), 'splat' (the Gaussian splat over it, desktop only)
+// or 'boxes' (the plain box look). ?splat= and ?form=0 in the address win over the setting. It is read while the map loads,
+// so changing it reloads the page (see the LOOK select below).
+const lookQuery = new URLSearchParams(location.search);
+window.breaklineLook = lookQuery.get('form') === '0' ? 'boxes' : lookQuery.has('splat') ? (lookQuery.get('splat') === '0' ? 'form' : 'splat') : (['form', 'splat', 'boxes'].includes(settings.look) ? settings.look : 'form');
 
 // ---------------------------------------------------------------- scene
 const renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: new URLSearchParams(location.search).get('aa') !== '0', powerPreference: 'high-performance' });
@@ -532,8 +538,9 @@ function frameBody(now) {
   for (const [i, pd] of arena.pads.entries()) pd.disc.material.opacity = .1 + (game.flag.carrier && game.flag.carrier.team !== i ? .2 + Math.sin(now / 150) * .1 : 0);
   placeCamera(dt, now, alpha);
   hooks.emit('frame', dt, now, alpha);
-  const t2 = performance.now(); renderer.clear(); if (ctx.drawWorld) ctx.drawWorld(); else renderer.render(scene, camera);
+  const t2 = performance.now(); const styled = ctx.styleBegin?.(); renderer.clear(); if (ctx.drawWorld) ctx.drawWorld(); else renderer.render(scene, camera);
   if (showViewModel()) { renderer.clearDepth(); renderer.render(viewScene, viewCam); }
+  if (styled) ctx.styleEnd(now);   // a visual style (styles.js) draws the picture to the screen
   const t3 = performance.now(); if (game.phase !== 'menu') drawHud(dt);
   const t4 = performance.now(); if (t4 - t0 > 12) { perfLog.spikes.push({ at: game.timeIn | 0, phase: game.phase, sim: +(t1 - t0).toFixed(1), pose: +(t2 - t1).toFixed(1), draw: +(t3 - t2).toFixed(1), hud: +(t4 - t3).toFixed(1), programs: renderer.info.programs?.length }); if (perfLog.spikes.length > 20) perfLog.spikes.shift(); }
 }
@@ -600,7 +607,19 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => { const k = ctx.feel.mapKey(keyName(e)); if (!k) return; if (k === 'control') { P.keys.delete('c'); return; } P.keys.delete(k); if (k === 'e') P.interactHeld = 0; });
 function swap(i) { const f = game.me; if (!f?.alive) return; if (net?.active) { P.swapWant = i; return; } sim.swap(f, i); }   // online, the server swaps (the key goes in the next input)
-addEventListener('wheel', e => { if (!paused && game.me?.alive && !game.me.flag) swap(1 - game.me.slot); }, { passive: true });
+// The wheel swaps guns. A trackpad pinch arrives as a wheel event with ctrlKey set (Chrome, Firefox, Edge) or as gesture
+// events (Safari): pinch out aims down the sights, pinch in lets go, and the page itself never zooms while the game is up.
+let pinch = 0, pinchAt = 0;
+function pinchAim(v) { if (paused || !game.me?.alive || game.phase === 'menu') return; const now = performance.now(); if (now - pinchAt > 250) pinch = 0; pinchAt = now; pinch += v;
+  if (pinch > 8 && !P.aim) { P.aim = true; ctx.feel.input = 'mouse'; pinch = 0; } else if (pinch < -8 && P.aim) { P.aim = false; pinch = 0; } }
+addEventListener('wheel', e => {
+  if (e.ctrlKey) { e.preventDefault(); pinchAim(-e.deltaY); return; }
+  if (!paused && game.me?.alive && !game.me.flag) swap(1 - game.me.slot);
+}, { passive: false });
+let gestureScale = 1;
+addEventListener('gesturestart', e => { e.preventDefault(); gestureScale = 1; });
+addEventListener('gesturechange', e => { e.preventDefault(); pinchAim((e.scale - gestureScale) * 60); gestureScale = e.scale; });
+addEventListener('gestureend', e => e.preventDefault());
 canvas.addEventListener('mousedown', e => {
   if (paused) return;
   if (!game.me.alive && e.button === 0) { P.spectate++; return; }
@@ -629,6 +648,11 @@ function readSettings() {
   }
 }
 readSettings();
+// LOOK is read while the map loads: a change reloads the page without the address's own ?splat= / ?form= (the setting wins then).
+for (const el of document.querySelectorAll('select[data-set="look"]')) el.addEventListener('change', () => setTimeout(() => {
+  const q = new URLSearchParams(location.search); q.delete('splat'); q.delete('form'); const s = q.toString();
+  location.replace(location.pathname + (s ? '?' + s : '') + location.hash);
+}, 0));
 $('play').onclick = () => { startAudio(); newMatch(); show(null); paused = false; last = performance.now(); lock(); };
 $('resume').onclick = () => pause(false);
 $('quit').onclick = () => { if (net?.active) { net.leave(); return; } game.phase = 'menu'; paused = true; show('menu'); clearAll(); };
@@ -640,7 +664,7 @@ if (!controller) { $('play').disabled = true; $('menu-note').textContent = 'The 
 if (matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches) $('menu-note').textContent = 'BREAKLINE needs a keyboard and mouse or a controller.';
 Object.assign(ctx, { setMap, renderer, scene, camera, viewScene, viewCam, viewRig, sun, settings, saveSettings, game, P, L, arena, nav, los, sight, hud, $, put, rules: () => rules, controller: () => controller,
   snd, tone, announce, banner, swap, pause, paused: () => paused, audio: () => ({ actx, master }), medal, toast, burst, tracer, blast, eyeOf, dirOf, hitFighter, trace, damage, explode, throwFrag, nades, crackle, setViewGun, floorAt, WEAPONS, TEAM, showViewModel });
-for (const install of [installMaps, installBodies, installViewGuns, installThermal, installFeel, installImpacts]) try { install(ctx); } catch (e) { console.error('[breakline] part failed to start', e); }
+for (const install of [installMaps, installBodies, installViewGuns, installThermal, installFeel, installImpacts, installStyles]) try { install(ctx); } catch (e) { console.error('[breakline] part failed to start', e); }
 ensureFlagMesh();
 // The splat (docs/breakline/10-splat-bake.md): Nu Apple drawn as a Gaussian splat over the Form look, on desktop only.
 // Opt-in with ?splat=1 until it passes the sort-stall check at display rate (in a visible window it ran at about
@@ -648,14 +672,14 @@ ensureFlagMesh();
 // the first time Nu Apple is played on a desktop with it on; ?splat=0 and phones keep the Form look;
 // ?splat=<url> draws a test file on any map (phase 1).
 const SPLAT_BY_DEFAULT = false;
-const splatQuery = new URLSearchParams(location.search).get('splat');
+const splatQuery = new URLSearchParams(location.search).get('splat') ?? (window.breaklineLook === 'splat' ? '1' : null);
 const phoneLike = () => !!ctx.feel?.touch || (matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches) || /Android|iPhone|iPad|Mobi/i.test(navigator.userAgent);
 let splatStarted = false;
 function maybeSplat() {
   if (splatStarted || splatQuery === '0' || (!splatQuery && !SPLAT_BY_DEFAULT)) return;
   if ((!splatQuery || splatQuery === '1') && (L.id !== 'nuapple' || phoneLike())) return;
   splatStarted = true;
-  import('./splat.js?v=d82f83fdbec7').then(m => m.install(ctx)).catch(e => console.warn('[breakline] the splat did not start; the Form look stays', e));
+  import('./splat.js?v=7292832851bf').then(m => m.install(ctx)).catch(e => console.warn('[breakline] the splat did not start; the Form look stays', e));
 }
 maybeSplat();
 // ---------------------------------------------------------------- online: net.js is fetched only when ONLINE is pressed
@@ -670,7 +694,7 @@ async function goOnline(code) {
   startAudio(); onlineNote('Connecting…');
   for (const b of ['online', 'room-join']) $(b).disabled = true;
   try {
-    if (!net) { const { createNet } = await import('./net.js?v=d82f83fdbec7'); net = createNet(ctx); window.breaklineNet = net; }
+    if (!net) { const { createNet } = await import('./net.js?v=7292832851bf'); net = createNet(ctx); window.breaklineNet = net; }
   } catch (e) { console.error(e); onlineNote('Online play did not load.', true); for (const b of ['online', 'room-join']) $(b).disabled = false; return; }
   net.join(code, { status: onlineNote, failed: () => { for (const b of ['online', 'room-join']) $(b).disabled = false; } });
 }

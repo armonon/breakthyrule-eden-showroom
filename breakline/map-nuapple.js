@@ -3,9 +3,9 @@
 // the flag, bunting and bulb strings, rooftop launch decks, and the Moon Temple and the Observatory beyond the walls
 // (each drawn once into a flat card). Plain and quiet at body height so fighters stand out; the decoration is above 3 m.
 // Everything is merged by material and frozen. No lights are added.
-import { BOUNDS, BAY_X, PAD_X, TEAM, disposeTree } from './arena.js?v=d82f83fdbec7';
-import { loadLife, buildLife } from './map-life.js?v=d82f83fdbec7';
-import { makeStreet } from './map-street.js?v=d82f83fdbec7';
+import { BOUNDS, BAY_X, PAD_X, TEAM, disposeTree } from './arena.js?v=7292832851bf';
+import { loadLife, buildLife } from './map-life.js?v=7292832851bf';
+import { makeStreet } from './map-street.js?v=7292832851bf';
 
 // The district's landmarks (assets/night/built), each drawn once into a card and stood round the street where
 // night-district.js has them: key, file, x, z, card size. Four of the fourteen were left out to keep the download down.
@@ -32,7 +32,7 @@ const FORM_GLB = '/assets/breakline/form/nuapple.glb';
 // Which of the map's own parts the Form look replaces: box tags, and the named sections floor / walls / lamps / upper.
 // The GLB's scene extras carry the same list; this copy decides the routing before the GLB has loaded.
 const FORM_COVERS = new Set(['floor', 'walls', 'lamps', 'upper', 'arcade', 'column', 'walkway', 'pier', 'stair', 'parapet', 'endsign', 'bill', 'screen', 'booth', 'kiosk', 'tower', 'stall', 'bench', 'plinth', 'rail', 'shed', 'gatepost', 'arch', 'roofdeck']);
-const formOn = () => !/[?&]form=0\b/.test(location.search);
+const formOn = () => !/[?&]form=0\b/.test(location.search) && window.breaklineLook !== 'boxes';   // menu LOOK: boxes (main.js)
 // What a bullet meets, per Form surface id (Form: app/level-kit.ts SURFACES[id].hit).
 export const SURFACE_HIT = { plaster: 'plaster', stone: 'stone', cobble: 'cobble', brass: 'brass', iron: 'metal', wood: 'wood', glass: 'glass', window: 'glass', roof: 'stone', cloth: 'cloth', dark: 'wood', neon: 'glass', lamp: 'glass', sign: 'wood' };
 // Before the GLB (or without it): a surface per tag, as the box look paints them.

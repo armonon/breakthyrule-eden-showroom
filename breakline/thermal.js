@@ -15,7 +15,7 @@
 const GLOWS = 48, CLOUDS = 3, PUFFS = 30, SOLIDS = 10, GLINT_RANGE = 60, GLINT_COS = Math.cos(12 * Math.PI / 180);
 const PARK = -500;
 
-import { HAIR_GLSL } from './bake.js?v=d82f83fdbec7';
+import { HAIR_GLSL } from './bake.js?v=7292832851bf';
 
 export function install(ctx) {
   const { THREE, hooks, game, P, settings, camera, renderer, scene, WEAPONS } = ctx;
@@ -263,7 +263,7 @@ export function install(ctx) {
     const c = o.children; for (let i = 0; i < c.length; i++) hideShells(c[i]);
   }
   function drawThermal(everyone = false) {
-    ensureSize();
+    ensureSize(); const out = renderer.getRenderTarget();   // the screen, or the picture a visual style draws from (styles.js)
     const side = !everyone && comp.uniforms.uAround.value === 0 ? Math.min(worldRT.width, Math.ceil(comp.uniforms.uLens.value * 2) + 48) : 0;
     cropTo(worldRT, side, 1); cropTo(heatRT, side, heatRT.width / worldRT.width);
     smokeMat.uniforms.uThermal.value = 1;
@@ -276,7 +276,7 @@ export function install(ctx) {
     drawFighters(everyone);
     if (ctx.heatDraws) for (const draw of ctx.heatDraws) draw(renderer, camera);
     fillGlows(); if (glowN) renderer.render(glowScene, camera);
-    renderer.setRenderTarget(null); renderer.render(compScene, compCam);
+    renderer.setRenderTarget(out); renderer.render(compScene, compCam);
   }
   ctx.drawWorld = () => { if (lens) drawThermal(); else renderer.render(scene, camera); };
 
