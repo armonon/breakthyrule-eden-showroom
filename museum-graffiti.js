@@ -13,7 +13,9 @@ const SKIP=new Set([
  // left off the public walls: vintage adult classifieds headed "Pictures of My Little Girls"
  'liuttle-girls',
  // the owner asked for these two off the walls
- 'arman','autistic'
+ 'arman','autistic',
+ // and this one ("bitches lame")
+ 'bitcheslame2'
 ]);
 const PER=16,GRID=4;
 
