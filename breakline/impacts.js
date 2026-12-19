@@ -345,7 +345,9 @@ export function install(ctx) {
 
   // ---------------------------------------------------------------- the hooks
   ctx.hitFx = true;   // main.js leaves its plain wall spark to this part
-  ctx.impacts = { materialAt, surfaceHit, hole, eject, stats: () => ({ holes: Math.min(holeAt, HOLES), bits: Math.min(bitAt, BITS), cases: C.filter(c => c.on).length, flying: C.filter(c => c.fly).length, pools: { HOLES, BITS, CASES }, lite }) };
+  // list(): the holes showing now, as [tile, x, y, z, age] (for tools)
+  const list = () => { const out = []; for (let i = 0; i < HOLES; i++) { const age = T - hI[i * 4 + 1]; if (age >= 0 && age < hI[i * 4 + 2]) out.push([hI[i * 4], +hM[i * 12 + 3].toFixed(2), +hM[i * 12 + 7].toFixed(2), +hM[i * 12 + 11].toFixed(2), +age.toFixed(1)]); } return out; };
+  ctx.impacts = { materialAt, surfaceHit, hole, eject, list, stats: () => ({ holes: Math.min(holeAt, HOLES), bits: Math.min(bitAt, BITS), cases: C.filter(c => c.on).length, flying: C.filter(c => c.fly).length, pools: { HOLES, BITS, CASES }, lite, pending: pending.length, clock: +T.toFixed(2) }) };
   hooks.on('shot', (f, ex, ey, ez, wall) => {
     if (wall) onWall(f, ex, ey, ez);
     else onFighter(f, ex, ey, ez);
@@ -366,9 +368,9 @@ export function install(ctx) {
     const f = p.f; if (!f.alive && !p.me) return;
     const cy = Math.cos(f.yaw), sy = Math.sin(f.yaw), fx = sy * Math.cos(f.pitch || 0), fz = cy * Math.cos(f.pitch || 0), rx = cy, rz = -sy;
     let x, y, z;
-    if (p.me) { const [ex, ey, ez] = ctx.eyeOf(f); x = ex + fx * .38 + rx * .1; y = ey - .14; z = ez + fz * .38 + rz * .1; }
+    if (p.me) { const [ex, ey, ez] = ctx.eyeOf(f); x = ex + fx * .45 + rx * .2; y = ey - .06; z = ez + fz * .45 + rz * .2; }   // clear of the gun drawn over the view, so the case is seen leaving
     else { const m = f.fig.muzzle(); x = m.x - fx * .32 + rx * .04; y = m.y + .03; z = m.z - fz * .32 + rz * .04; }
-    const out = 1.5 + Math.random() * .9, up = 1.3 + Math.random() * .8, bwd = -.2 - Math.random() * .4;
+    const out = 1.5 + Math.random() * .9, up = (p.me ? 1.9 : 1.3) + Math.random() * .8, bwd = -.2 - Math.random() * .4;
     eject(x, y, z, rx * out + fx * bwd + (f.vx || 0), up, rz * out + fz * bwd + (f.vz || 0), p.hull, p.rifle);
   }
 
