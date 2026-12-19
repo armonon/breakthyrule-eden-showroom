@@ -391,7 +391,7 @@ export function createBrain(f, game) {
         const cur = bd.runner !== null ? game.fighters[bd.runner] : null, md = flat(flag, f);
         if (!cur?.alive || md < flat(flag, cur) - 6) bd.runner = f.id;
         // With two or more in hand the round is better won by finishing them off than by leaving the fight for the flag.
-        const clearlyUp = alive.length + 1 >= enemies.length + 2 && md > 3;
+        const clearlyUp = alive.length + 1 >= enemies.length + 1 && md > 3;
         runner = bd.runner === f.id && (behind || !ahead && !clearlyUp) && (live >= 37);
       }
       // Pad guns: one each. A bot already holding a pad or power gun leaves the rest for its team mates.
