@@ -106,7 +106,7 @@ export function install(ctx) {
     // 5 fabric: a frayed tear
     at(5, () => { g.strokeStyle = 'rgba(20,12,10,.8)'; g.lineWidth = 2; for (let i = 0; i < 16; i++) { const a = rand() * 6.28; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a) * (22 + rand() * 16), Math.sin(a) * (22 + rand() * 16)); g.stroke(); } radial(20, [[0, 'rgba(0,0,0,1)'], [.8, 'rgba(10,6,4,.9)'], [1, 'rgba(10,6,4,0)']]); });
     // 6 scorch: soot that thins out in streaks
-    at(6, () => { radial(62, [[0, 'rgba(8,6,5,.92)'], [.45, 'rgba(18,14,10,.75)'], [.8, 'rgba(30,24,18,.3)'], [1, 'rgba(30,24,18,0)']]); g.strokeStyle = 'rgba(12,10,8,.4)'; for (let i = 0; i < 26; i++) { const a = rand() * 6.28, l = 40 + rand() * 22; g.lineWidth = 2 + rand() * 4; g.beginPath(); g.moveTo(Math.cos(a) * 18, Math.sin(a) * 18); g.lineTo(Math.cos(a) * l, Math.sin(a) * l); g.stroke(); } });
+    at(6, () => { radial(62, [[0, 'rgba(8,6,5,.92)'], [.45, 'rgba(18,14,10,.75)'], [.8, 'rgba(30,24,18,.3)'], [1, 'rgba(30,24,18,0)']]); g.strokeStyle = 'rgba(12,10,8,.18)'; g.lineCap = 'round'; for (let i = 0; i < 40; i++) { const a = rand() * 6.28, l = 34 + rand() * 26; g.lineWidth = 3 + rand() * 7; g.beginPath(); g.moveTo(Math.cos(a) * 18, Math.sin(a) * 18); g.lineTo(Math.cos(a) * l, Math.sin(a) * l); g.stroke(); } });
     // 7 a second plaster hole, smaller crater
     at(7, () => { g.fillStyle = 'rgba(228,214,186,.5)'; ragged(40, .35, 16); g.fill(); radial(16, [[0, 'rgba(8,6,4,1)'], [.75, 'rgba(30,24,18,.9)'], [1, 'rgba(40,30,20,0)']]); });
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
@@ -217,7 +217,7 @@ export function install(ctx) {
 
   // ---------------------------------------------------------------- spent cases: one instanced draw, stepped while they fly
   const caseGeo = new THREE.CylinderGeometry(1, 1, 1, 8); caseGeo.rotateZ(Math.PI / 2);   // lies along x
-  const caseMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .32, metalness: .85, emissive: 0x1a1006 });
+  const caseMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .32, metalness: .85, emissive: 0x3a2610 });
   const cases = new THREE.InstancedMesh(caseGeo, caseMat, CASES); cases.frustumCulled = false; cases.name = 'spent cases';
   cases.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   const C = Array.from({ length: CASES }, () => ({ on: false, fly: false, x: 0, y: PARK, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, roll: 0, spin: 0, floor: 0, born: -1e9, bounces: 0, len: .02, r: .005 }));
@@ -235,7 +235,7 @@ export function install(ctx) {
   function eject(x, y, z, vx, vy, vz, hull, rifle) {
     const i = caseAt++ % CASES, c = C[i];
     Object.assign(c, { on: true, fly: true, x, y, z, vx, vy, vz, yaw: Math.random() * 6.28, roll: Math.random() * 6.28, spin: 14 + Math.random() * 16, born: T, bounces: 0,
-      len: hull ? .062 : rifle ? .045 : .022, r: hull ? .0115 : rifle ? .0055 : .0048, floor: floorAt(ctx.L.boxes, x, z, y) });
+      len: hull ? .07 : rifle ? .055 : .03, r: hull ? .013 : rifle ? .0075 : .0065, floor: floorAt(ctx.L.boxes, x, z, y) });
     cases.setColorAt(i, hull ? HULL : BRASS); cases.instanceColor.needsUpdate = true;
     placeCase(i);
   }
