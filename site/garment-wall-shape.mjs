@@ -65,7 +65,7 @@ const ONLY='grid';
 function mountGrid(host,items){
  // No title (owner's choice). Every garment on a Polaroid that tilts like a card in 3D; the section shows one row
  // until it is pressed, then all of them (owner's choice, 2026-12).
- if(!document.getElementById('gw-pen-font'))document.head.append(h('link',{id:'gw-pen-font',rel:'stylesheet',href:'https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&display=swap'}));
+ if(!document.getElementById('gw-type-font'))document.head.append(h('link',{id:'gw-type-font',rel:'stylesheet',href:'https://fonts.googleapis.com/css2?family=Special+Elite&display=swap'}));
  const grid=h('div',{className:'gw-polgrid'});
  const more=h('button',{type:'button',className:'gw-more',ariaExpanded:'false'});
  const foot=h('footer',{className:'gw-foot'},h('span',{className:'gw-hint'}),h('a',{href:'/gallery',textContent:'Full gallery ↗'}));

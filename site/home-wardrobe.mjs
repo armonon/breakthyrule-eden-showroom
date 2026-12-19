@@ -6,7 +6,7 @@ if (host) {
   let started = false;
   const start = () => {
     if (started) return; started = true;
-    import('/site/garment-wall-shape.mjs?v=views-13').then(m => m.mountGarmentWall(host)).catch(() => {});
+    import('/site/garment-wall-shape.mjs?v=views-14').then(m => m.mountGarmentWall(host)).catch(() => {});
   };
   // Fetched as the visitor nears it (or arrives with #products), so the page's first load is unchanged.
   if (location.hash === '#products' || !('IntersectionObserver' in window)) start();
