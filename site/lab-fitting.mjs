@@ -356,6 +356,17 @@ export function widen(proj, delta) {
 
 let randomChar = null;
 export function newRandomModel() { randomChar = null; }
+/**
+ * Builds the body a new fitting room would stand first (the visitor's saved character, else the random model, for a
+ * top) into the shared cache, so the first drape starts at once. Call it in idle time; a room asking for the same body
+ * meanwhile waits on this same job.
+ */
+export async function prebuildBody() {
+  await loadFabric();
+  const sys = await loadCharacterSystem({ poseOnly: true }), saved = savedCharacter();
+  const c = saved || (randomChar ||= randomCharacter(sys.schema, sys.R));
+  return cached(JSON.stringify(c), () => realBody(c, saved ? (c.name || 'Your model') : 'Random model', false, false));
+}
 
 /**
  * A standard top (T-shirt, hoodie, crewneck, long sleeve) is sized by overall height; on a long-legged body its hem can

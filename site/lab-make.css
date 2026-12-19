@@ -296,3 +296,5 @@ html body #build #make .mk-swatch[aria-pressed=true]{outline:3px solid #0b100b;o
  #make[data-phone=pattern] .make-stage,#make[data-phone="3d"] .make-side{display:none}
 }
 #make .make-phone-switch [data-phone-view="3d"].is-new::after{content:'';display:inline-block;width:8px;height:8px;margin-left:8px;border-radius:50%;background:#d4e568;vertical-align:middle}
+html body #build .make-panel #make-size-hint{color:#2b3224!important;font-size:12px;line-height:1.35}
+html body #build .make-panel .mk-card>.field-label{color:#3c4334!important}

@@ -222,9 +222,12 @@ async function ensure3D() {
   if (!three.viewer) { three.viewer = window.createGarmentViewer?.($('stage-3d'), { wheelZoom: false }) || null; if (!three.viewer) { three.failed = true; return false; } three.viewer.setAuto(!reduceMotion); }
   if (three.loaded === url) return true;
   three.loading = url; $('stage-loading').hidden = false;
+  // A still of the blank (tools/lab/blank-posters.cjs) stands in until the model is drawn.
+  const poster = $('stage-poster'), still = /^\/models\/blanks\/[a-z]+\.glb$/.test(url) ? url.replace(/\.glb$/, '.webp') : '';
+  if (poster) { poster.hidden = !still || !!three.loaded; if (still && !three.loaded) poster.src = still; }
   try { await three.viewer.load(url);if(state.artwork==='pick'&&reference)prepareGraphicBase(three.viewer.model()); three.loaded = url; if (three.loading !== url) { renderThree(); return false; } return true; }
   catch { three.failed = true; return false; }
-  finally { if (three.loading === url) $('stage-loading').hidden = true; }
+  finally { if (three.loading === url) { $('stage-loading').hidden = true; if ($('stage-poster')) $('stage-poster').hidden = true; } }
 }
 // Without a 3D blank (shorts, long sleeve) or without WebGL: an honest panel with the chosen graphics, no drawing.
 function renderNone() {
@@ -511,7 +514,7 @@ function renderAll() { renderConstruction(); renderGarments(); renderSizes(); re
 // The "On your model" view (site/lab-onmodel.mjs) follows every change to the design.
 function announceDesign() { try { window.dispatchEvent(new CustomEvent('btr:lab-design', { detail: { ...config(), backSize: state.backSize } })); } catch {} }
 window.btrLabDesign = { config: () => ({ ...config(), backSize: state.backSize }), artUrl: (id, full) => isUploadId(id) ? uploadedArtworkUrl(uploadForId(id, state.uploads)) : full ? '/images/breakthyrule/graphics/full/' + id + '.webp' : artworkThumb(id) };
-document.querySelectorAll('[data-stage-view]').forEach(b => { b.onclick = () => import('./lab-onmodel.mjs?v=51').then(m => m.showOnModel(b.dataset.stageView === 'model')).catch(() => {}); });
+document.querySelectorAll('[data-stage-view]').forEach(b => { b.onclick = () => import('./lab-onmodel.mjs?v=52').then(m => m.showOnModel(b.dataset.stageView === 'model')).catch(() => {}); });
 const refresh = () => { renderArt(); renderStage(); renderReview(); };
 
 // ---------- events ----------
@@ -762,7 +765,7 @@ if ($('placement-dialog') && !$('placement-dialog').contains($('print-place'))) 
 // own; Form Studio's pattern engine, site/lab-make.mjs). #make (and #make=ID, a saved pattern) opens it in Pattern.
 const TABS = ['build', 'packages', 'catalog'];
 let studioMode = 'design', patternStarted = false;
-const makeModule = () => import('./lab-make.mjs?v=52');
+const makeModule = () => import('./lab-make.mjs?v=53');
 function setStudioMode(mode, { push = true } = {}) {
   mode = mode === 'pattern' ? 'pattern' : 'design';
   const changed = mode !== studioMode; studioMode = mode;
@@ -774,7 +777,7 @@ function setStudioMode(mode, { push = true } = {}) {
     // saved pattern link opens that instead).
     const linked = /^#make=/.test(location.hash);
     const first = !patternStarted; patternStarted = true;
-    makeModule().then(async m => { if (first && !linked && !params.get('draft')) { try { const { designAsProject } = await import('./lab-onmodel.mjs?v=51'); m.handOff(await designAsProject(config()), { quiet: true }); } catch (err) { console.warn('Lab handoff:', err); } } m.mountMake(); }).catch(() => {});
+    makeModule().then(async m => { if (first && !linked && !params.get('draft')) { try { const { designAsProject } = await import('./lab-onmodel.mjs?v=52'); m.handOff(await designAsProject(config()), { quiet: true }); } catch (err) { console.warn('Lab handoff:', err); } } m.mountMake(); }).catch(() => {});
     window.btrOnModel?.room?.stop?.();
   } else if (changed && three.viewer) three.viewer.redraw();
   if (push && (document.body.dataset.labTab || 'build') === 'build') history.replaceState(history.state, '', location.pathname + location.search + (mode === 'pattern' ? (/^#make=/.test(location.hash) ? location.hash : '#make') : ''));
@@ -795,12 +798,21 @@ function showTab(id, push = true) {
 }
 // The pattern engine (1.4 MB) starts downloading as soon as the visitor heads for Pattern.
 // The character scripts and their pose clip load at the same moment, so the model's build starts on arrival.
-const warmFitting = () => { import('./lab-fitting.mjs?v=50').then(m => m.loadFabric()).catch(() => {}); import('./lab-character.mjs?v=11').then(m => m.loadCharacterSystem({ poseOnly: true })).catch(() => {}); };
+const warmFitting = () => { import('./lab-fitting.mjs?v=51').then(m => m.loadFabric()).catch(() => {}); import('./lab-character.mjs?v=11').then(m => m.loadCharacterSystem({ poseOnly: true })).catch(() => {}); };
+// Once the page has settled, build the model the fitting room will stand first, so On your model and Pattern drape
+// without the wait. Not with Save-Data, on a slow link, on a small-memory device or where WebGL runs on the CPU.
+const prebuildModel = () => {
+  const net = navigator.connection;
+  if (net?.saveData || /(^|-)(2g|3g)$/.test(net?.effectiveType || '') || (navigator.deviceMemory || 8) < 4 || window.btrSoftwareGL?.()) return;
+  const go = () => { if (document.hidden) return; import('./lab-fitting.mjs?v=51').then(m => m.prebuildBody()).catch(() => {}); };
+  setTimeout(() => (window.requestIdleCallback || (f => f()))(go, { timeout: 4000 }), 2500);
+};
+if (document.readyState === 'complete') prebuildModel(); else addEventListener('load', prebuildModel, { once: true });
 const warmMake = () => { makeModule().catch(() => {}); warmFitting(); };
 for (const ev of ['pointerenter', 'focus', 'touchstart']) $('mode-pattern')?.addEventListener(ev, warmMake, { once: true, passive: true });
 // The same for Design's On your model view.
 for (const b of document.querySelectorAll('[data-stage-view=model]')) for (const ev of ['pointerenter', 'focus', 'touchstart'])
-  b.addEventListener(ev, () => { import('./lab-onmodel.mjs?v=51').catch(() => {}); warmFitting(); }, { once: true, passive: true });
+  b.addEventListener(ev, () => { import('./lab-onmodel.mjs?v=52').catch(() => {}); warmFitting(); }, { once: true, passive: true });
 for (const b of document.querySelectorAll('[data-studio-mode]')) b.onclick = () => setStudioMode(b.dataset.studioMode);
 document.querySelector('.studio-modes')?.addEventListener('keydown', e => {
   const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!d) return;
@@ -808,7 +820,7 @@ document.querySelector('.studio-modes')?.addEventListener('keydown', e => {
 });
 // Design → Pattern: the garment, colour and placed artwork become a pattern to draft further.
 async function draftDesign() {
-  const [{ designAsProject }, make] = await Promise.all([import('./lab-onmodel.mjs?v=51'), makeModule()]);
+  const [{ designAsProject }, make] = await Promise.all([import('./lab-onmodel.mjs?v=52'), makeModule()]);
   patternStarted = true; make.handOff(await designAsProject(config())); showTab('make');
 }
 if ($('stage-draft')) $('stage-draft').onclick = async () => {

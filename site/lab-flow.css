@@ -553,3 +553,28 @@ html body.lab-flow-build #build .size-suggest { margin:8px 0 4px; padding:6px 8p
 html body.lab-flow-build #build .size-suggest[hidden] { display:none; }
 html body.lab-flow-build #build .size-suggest-pick { min-height:28px; padding:3px 10px; border:2px solid #0b100b; background:#d4e568; color:#0b100b; font:600 12px var(--flow-font); cursor:pointer; box-shadow:2px 2px 0 #000; }
 html body.lab-flow-build #build #size-note a { display:inline-block; margin:6px 0 3px; }
+/* While the 3D blank loads, its still picture stands in (models/blanks/*.webp). */
+html body.lab-flow-build #build .stage-poster { position:absolute; inset:12% 18% 14%; width:64%; height:74%; object-fit:contain; opacity:.85; pointer-events:none; }
+html body.lab-flow-build #build .stage-poster[hidden] { display:none; }
+html body.lab-flow-build #build .stage-poster:not([hidden]) ~ .stage-loading { top:52px; bottom:auto; transform:translateX(-50%); padding:4px 10px; font-size:11px; white-space:nowrap; }
+/* Phones: the garment gets most of the screen; the price bar keeps to one slim row. */
+@media(max-width:600px) {
+ html body.lab-flow-build.lab-all-options #build .lab-stage { height:clamp(300px,58svh,520px); }
+ html body.lab-flow-build #build .stage-note { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding:3px 6px; font-size:9px; }
+ html body.lab-flow-build #build #stage-frame>.ge-viewer-button { top:auto!important; bottom:30px!important; left:auto!important; right:8px!important; }
+ html body.lab-flow-build.lab-all-options #build .lab-flow-footer { grid-template-columns:auto minmax(0,1fr) auto; gap:8px; padding:6px 8px; }
+ html body.lab-flow-build.lab-all-options #build .flow-price { grid-row:1; width:auto; aspect-ratio:auto; flex-direction:row; align-items:baseline; gap:5px; padding:6px 8px; }
+ html body.lab-flow-build.lab-all-options #build .flow-price span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+ html body.lab-flow-build.lab-all-options #build #flow-total { font-size:20px; }
+ html body.lab-flow-build.lab-all-options #build .flow-price-summary { grid-column:2; grid-row:1; overflow:hidden; }
+ html body.lab-flow-build.lab-all-options #build #flow-price-detail { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+ html body.lab-flow-build.lab-all-options #build .flow-price-extras { display:none; }
+ html body.lab-flow-build.lab-all-options #build .flow-price-actions { grid-column:3; grid-row:1; display:flex; flex-wrap:nowrap; gap:5px; }
+ html body.lab-flow-build.lab-all-options #build .flow-price-actions > button { min-height:30px; padding:4px 8px!important; }
+ html body.lab-flow-build.lab-all-options #build .flow-price { padding:5px 8px; }
+}
+@media(max-width:420px) {
+ html body.lab-flow-build.lab-all-options #build .flow-price-summary { display:none; }
+ html body.lab-flow-build.lab-all-options #build .lab-flow-footer { grid-template-columns:auto minmax(0,1fr); }
+ html body.lab-flow-build.lab-all-options #build .flow-price-actions { grid-column:2; justify-content:flex-end; }
+}
