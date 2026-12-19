@@ -32,7 +32,7 @@ The map looks like a Gaussian splat (photoreal, every surface with real light) a
 | Limit | Answer |
 |---|---|
 | Size: 3M splats is about 70 MB, 15M about 440 MB | Budget 1–1.5M splats, 15–25 MB as compressed SPZ, with Spark's streaming detail levels |
-| Light is baked into splats: muzzle flashes and team colours can't light them | Fighters and guns are lit from light probes baked from the same Blender scene, so they match |
+| Light is baked into splats: muzzle flashes and team colours can't light them | Fighters and guns are lit from light probes baked from the same Form scene, so they match |
 | Splats can't break | BREAKLINE has no destruction; bullet holes go on the depth proxy |
 | Splats cost sorting time, which is hard on phones | Phones draw the proxy mesh with baked light; splats are on for desktop and opt-in elsewhere |
 | TAA and the thermal look | Check both in phase 1; thermal tints the splat or switches to the proxy |
