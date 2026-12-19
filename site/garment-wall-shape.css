@@ -801,3 +801,23 @@ html body .garment-wall[data-look=bitmap]{--gw-ink:140 220 255;--gw-glow:1.6;bac
  .garment-wall .gf-cinema .gf-info{bottom:8%}
 }
 .garment-wall .gf-tunnel .gf-cover>img:not(.gf-rf){background:none;box-shadow:none;filter:drop-shadow(0 18px 22px #000)}
+
+/* ONLY='grid': the gallery page's layout. No panel; the rows run the full width of the window, no gaps. */
+html body .garment-wall.gw-gridded{color:inherit;width:calc(100% - 48px);max-width:1500px;padding:0;background:none;border:0;box-shadow:none;margin:10px auto 28px}
+.garment-wall.gw-gridded .gw-head{border-bottom:0}
+.garment-wall .gw-grid{width:var(--gw-bleed,100vw);margin:8px 0 0 calc((100% - var(--gw-bleed,100vw))/2)}
+.garment-wall .gw-row{display:flex;width:100%;overflow:hidden}
+.garment-wall .gw-card{position:relative;flex:1 1 0;min-width:0;display:block;overflow:hidden;background:#ecebe4;line-height:0;color:inherit;text-decoration:none}
+.garment-wall .gw-card img{display:block;width:100%;height:100%;max-width:none;object-fit:cover;margin:0;padding:0;transition:transform .5s cubic-bezier(.2,.7,.2,1)}
+.garment-wall a.gw-card:hover img{transform:scale(1.04)}
+.garment-wall .gw-card .gw-cap{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;gap:10px;margin:0;padding:22px 16px 12px;background:linear-gradient(transparent,#ecebe4e6 55%);box-sizing:border-box;font:12px/1.35 'Courier Prime','Courier New',monospace;letter-spacing:.04em;color:#1b1c18;opacity:0;transform:translateY(4px);transition:opacity .25s,transform .25s}
+.garment-wall .gw-cap b{font-weight:700;text-transform:uppercase;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.garment-wall .gw-cap i{font-style:normal;flex:none}
+.garment-wall .gw-card:is(:hover,:focus-visible) .gw-cap{opacity:1;transform:none}
+.garment-wall.gw-gridded .gw-title{color:inherit}.garment-wall.gw-gridded .gw-title small,.garment-wall.gw-gridded .gw-foot{color:inherit;opacity:.72}.garment-wall.gw-gridded .gw-foot a{color:inherit}
+.garment-wall .gw-card:focus-visible{outline:2px solid #1b1c18;outline-offset:-4px}
+@media (hover:none){.garment-wall .gw-card .gw-cap{display:none}}
+@media (max-width:680px){html body .garment-wall.gw-gridded{width:calc(100% - 28px)}}
+@media (prefers-reduced-motion:reduce){.garment-wall .gw-card img,.garment-wall .gw-cap{transition:none}}
+/* The product page is light paper; its words go dark ink. */
+html body.silkroad-product .garment-wall.gw-gridded,html body.silkroad-product .garment-wall.gw-gridded :is(.gw-title,.gw-title span,.gw-title small,.gw-foot,.gw-foot a){color:#1b1c18!important}

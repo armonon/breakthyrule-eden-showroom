@@ -55,9 +55,36 @@ function fill(inside,n){
  return{pts:pts.filter((_,i)=>!gone.has(i)),spacing:lo};
 }
 
-// The wardrobe shows one view only, with no tabs (owner's choice, 2026-12): Cinema. Set ONLY to '' to bring back
-// every view, the tabs, the shapes and the looks; ?view=<key> still picks any view for one visit.
-const ONLY='cinema';
+// The wardrobe shows one view only, with no tabs (owner's choice, 2026-12). 'grid' lays the garments out like the
+// gallery page (full-width rows, no gaps, every picture whole height in its row); 'cinema' was the one before.
+// Set ONLY to '' to bring back every view, the tabs, the shapes and the looks; ?view=<key> still picks any view.
+const ONLY='grid';
+
+// The gallery page's layout (site/gallery-wall.js groupRecord): rows of 4,3,4,3 wide, 3,4 medium, pairs on phones;
+// a row's summed aspect ratio gives every picture in it the same height.
+function mountGrid(host,items){
+ const head=h('header',{className:'gw-head'},h('h2',{className:'gw-title'},h('span',{textContent:'The wardrobe'}),h('small',{textContent:`${items.length} garments, every one we have made`})));
+ const grid=h('div',{className:'gw-grid'});
+ const foot=h('footer',{className:'gw-foot'},h('span',{textContent:'Open a piece to buy it or see it worn.'}),h('a',{href:'/gallery',textContent:'Full gallery ↗'}));
+ host.classList.add('gw-gridded');host.append(head,grid,foot);
+ const cards=items.map(it=>{
+  const pic=h('img',{src:it.thumb,alt:it.alt||it.name||'',loading:'lazy',decoding:'async',width:480,height:480});
+  if(it.src&&it.src!==it.thumb){pic.srcset=`${it.thumb} 480w, ${it.src} 1200w`;pic.sizes='(max-width:680px) 50vw, 34vw';}
+  const cap=h('span',{className:'gw-cap'},h('b',{textContent:it.name||''}),it.price?h('i',{textContent:it.price}):null);
+  return it.href?h('a',{className:'gw-card',href:it.href},pic,it.name?cap:null):h('div',{className:'gw-card'},pic,it.name?cap:null);
+ });
+ let layout='';
+ function lay(){
+  const w=host.clientWidth||innerWidth,k=w<=680?'pairs':w>1100?'wide':'medium';if(k===layout)return;layout=k;
+  const sizes=k==='pairs'?[2]:k==='wide'?[4,3]:[3,4],rows=[];
+  for(let c=0,r=0;c<cards.length;r++){let n=Math.min(sizes[r%sizes.length],cards.length-c);if(cards.length-c-n===1&&k!=='pairs')n++;
+   rows.push(h('div',{className:'gw-row',style:`aspect-ratio:${n}`},cards.slice(c,c+n)));c+=n;}
+  grid.replaceChildren(...rows);
+ }
+ const bleed=()=>host.style.setProperty('--gw-bleed',(document.documentElement.clientWidth||innerWidth)+'px');
+ bleed();lay();new ResizeObserver(()=>{bleed();lay();}).observe(host);
+ window.btrGarmentWall={view:()=>{},views:()=>['grid'],state:()=>({view:'grid',pieces:items.length,layout})};
+}
 
 export async function mountGarmentWall(host){
  if(!host)return;
@@ -65,6 +92,7 @@ export async function mountGarmentWall(host){
  try{const r=await fetch('/site/data/garment-wall.json');if(!r.ok)throw Error();items=(await r.json()).items||[];}catch{items=[];}
  if(!items.length){host.hidden=true;return;}
  host.className='garment-wall wrap';host.setAttribute('aria-label','Every Break Thy Rule garment');host.replaceChildren();
+ if(ONLY==='grid'&&!VIEWS.some(v=>v[0]===new URLSearchParams(location.search).get('view')))return mountGrid(host,items);
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  const buttons=ORDER.map(key=>h('button',{type:'button',textContent:SHAPES[key].label,ariaPressed:'false',onclick:()=>{auto=false;setShape(key);}}));
  const head=h('header',{className:'gw-head'},
@@ -233,6 +261,6 @@ export async function mountGarmentWall(host){
    caption:text=>{if(text!==lastCap){lastCap=text;cap.textContent=text;}}});
  }
  new IntersectionObserver(([e])=>{if(e.isIntersecting)alt?.wake();},{threshold:.2}).observe(stage);
- setLook(look,false);measure();setView(VIEWS.some(v=>v[0]===viewParam)?viewParam:ONLY||(VIEWS.some(v=>v[0]===savedView)?savedView:'reflect'),false);
+ setLook(look,false);measure();setView(VIEWS.some(v=>v[0]===viewParam)?viewParam:(ONLY==='grid'?'':ONLY)||(VIEWS.some(v=>v[0]===savedView)?savedView:'reflect'),false);
  window.btrGarmentWall={view:k=>setView(k,true),views:()=>VIEWS.map(v=>v[0]),look:k=>setLook(k,true),looks:()=>LOOKS.map(l=>l[0]),shape:k=>{auto=false;setShape(k);},state:()=>({view,look,shape,size:Math.round(size),pieces:pieces.length,W,H,auto,visible})};
 }
