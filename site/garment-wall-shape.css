@@ -929,7 +929,7 @@ html body .garment-wall.gw-pols .gw-foot,html body .garment-wall.gw-pols .gw-foo
 .garment-wall .gw-more{font:400 17px/1 'Special Elite','Courier Prime','Courier New',monospace;letter-spacing:.02em;padding:13px 24px}
 @media (max-width:640px){.garment-wall .gw-more{font-size:15px}}
 
-/* Video-game Polaroids (owner's choice): pixel-art photo (canvas .gw-pol-px), a flat card with notched pixel
+/* Video-game Polaroids (owner's choice): the real photo (not pixelated, owner's choice), a flat card with notched pixel
    corners, a chunky outline that turns gold when a piece is picked, a hard shadow and a pixel font. */
 .garment-wall.gw-game .gw-polgrid{perspective:none;gap:clamp(26px,3.2vw,44px) clamp(18px,2.6vw,36px)}
 .garment-wall.gw-game .gw-pol{--pc:#0d0d12;transform:none;transition:none;
@@ -940,9 +940,6 @@ html body .garment-wall.gw-pols .gw-foot,html body .garment-wall.gw-pols .gw-foo
 .garment-wall.gw-game .gw-pol-card::before,.garment-wall.gw-game .gw-pol-card::after,.garment-wall.gw-game .gw-pol-gloss,
 .garment-wall.gw-game .gw-pol-photo::before,.garment-wall.gw-game .gw-pol-photo::after{display:none}
 .garment-wall.gw-game .gw-pol-photo{background:#000;box-shadow:inset 0 0 0 4px #0d0d12;border-radius:0}
-.garment-wall.gw-game .gw-pol-px{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges;opacity:0;z-index:1}
-.garment-wall.gw-game .gw-px-on .gw-pol-px{opacity:1}
-.garment-wall.gw-game .gw-px-on .gw-pol-photo img{opacity:0}
 .garment-wall.gw-game .gw-pol-chin{font:400 4.6cqi/1.25 'Press Start 2P','Courier New',monospace;color:#1a1a22;letter-spacing:0;padding:0 .2em .3em;text-transform:uppercase}
 .garment-wall.gw-game .gw-pol-chin b,.garment-wall.gw-game .gw-pol-chin i{transform:none;text-shadow:none}
 .garment-wall.gw-game .gw-pol-chin i{color:#b07a00}

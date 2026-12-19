@@ -75,15 +75,8 @@ function mountGrid(host,items,opts={}){
   const pic=h('img',{src:it.thumb,alt:it.alt||it.name||'',loading:'lazy',decoding:'async',width:480,height:480});
   if(it.src&&it.src!==it.thumb){pic.srcset=`${it.thumb} 480w, ${it.src} 1200w`;pic.sizes='(max-width:680px) 46vw, 26vw';}
   if(it.turn)pic.style.setProperty('--gw-turn',`${+it.turn}deg`);
-  // Video-game look (owner's choice): the photo is redrawn as pixel art, 80 px across with a few levels a channel.
-  const px=h('canvas',{className:'gw-pol-px',width:80,height:80,ariaHidden:'true'});
-  const bake=()=>{try{const c=px.getContext('2d',{willReadFrequently:true}),N=80,pad=7,turn=+it.turn||0;c.fillStyle='#000';c.fillRect(0,0,N,N);
-   const w=pic.naturalWidth,hh=pic.naturalHeight;if(!w)return;const sw=turn%180?hh:w,sh=turn%180?w:hh,k=Math.min((N-pad*2)/sw,(N-pad*2)/sh);
-   c.save();c.translate(N/2,N/2);c.rotate(turn*Math.PI/180);c.imageSmoothingQuality='high';c.drawImage(pic,-w*k/2,-hh*k/2,w*k,hh*k);c.restore();
-   const d=c.getImageData(0,0,N,N),a=d.data;for(let j=0;j<a.length;j+=4)for(let q=0;q<3;q++)a[j+q]=Math.round(a[j+q]/51)*51;c.putImageData(d,0,0);face.classList.add('gw-px-on');}catch{}};
-  if(pic.complete&&pic.naturalWidth)queueMicrotask(bake);else pic.addEventListener('load',bake,{once:true});
   const face=h('span',{className:'gw-pol-card'},
-   h('span',{className:'gw-pol-photo'},pic,px),
+   h('span',{className:'gw-pol-photo'},pic),
    h('span',{className:'gw-pol-chin'},h('b',{textContent:it.name||'Archive piece'}),it.price?h('i',{textContent:it.price}):null),
    h('span',{className:'gw-pol-gloss',ariaHidden:'true'}));
   const card=it.href?h('a',{className:'gw-pol',href:it.href},face):h('div',{className:'gw-pol'},face);
