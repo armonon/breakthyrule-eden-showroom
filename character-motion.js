@@ -75,7 +75,7 @@
    const pick=n=>at(bone(n));
    const bind={};
    const capture=()=>{order.forEach((b,i)=>{P[i]=b.getWorldPosition(new T.Vector3());});for(const [b,t] of tips)P[t.index]=tipWorld(b);};
-   let stayDown=false;
+   let stayDown=false,lieFor=0,landedAt=0;
    // Pinned (a tackle turned into a ground hold): the body keeps simulating but does not get up until released.
    // While pinned it is an active ragdoll: springs pull the wrists up over the face (a guard that weakens with each
    // blow), the hips buck a little, and each strike is an impulse on the particles it lands on, so blows read as
@@ -83,7 +83,9 @@
    let pinned=false,guard=0;
    // stay: a death; the body never gets back up (and stops simulating once it has settled).
    // launch (m/s, optional): a blast throws the whole body that fast, tumbling, before it falls back as a ragdoll.
-   function start(impulse,strength,stay=false,launch=null,carry=null){stayDown=stay;pinned=false;guard=0;
+   // drop (m): the body starts that far above where it stands and falls to it (the museum's end door, museum-fall.js);
+   // lie (s): once a launched body is down, it lies that long before it may get up.
+   function start(impulse,strength,stay=false,launch=null,carry=null,{drop=0,lie=0}={}){stayDown=stay;pinned=false;guard=0;lieFor=lie;landedAt=0;
     group.updateMatrixWorld(true);capture();Q.length=0;
     const up=new T.Vector3(0,1,0);P.forEach((p,i)=>{const h=clamp((p.y-group.getWorldPosition(v2).y)/1.6,0,1);Q[i]=p.clone().addScaledVector(impulse,-(.007+.02*h)*strength).addScaledVector(up,-.008*strength*h);if(carry)Q[i].addScaledVector(carry,-1/90);/* a body that was running keeps going as it falls */});
     links.length=0;stops.length=0;const add=(a,b,list=links)=>{if(a>=0&&b>=0)list.push([a,b,P[a].distanceTo(P[b])]);};
@@ -95,6 +97,7 @@
     if(launch&&launch.lengthSq()>1){launched=true;const h=1/90,c=P[at(order[0])]||P[0],axis=new T.Vector3(launch.z,0,-launch.x);if(axis.lengthSq()<1e-6)axis.set(1,0,0);axis.normalize();
      const spin=(4+Math.random()*4)*(Math.random()<.5?-1:1);
      P.forEach((p,i)=>{const r=v1.subVectors(p,c),w=v2.crossVectors(axis,r).multiplyScalar(spin);Q[i].addScaledVector(launch,-h).addScaledVector(w,-h);});}
+    if(drop>0)P.forEach((p,i)=>{p.y+=drop;Q[i].y+=drop;});
    }
    function step(dt){
     clock+=dt;acc+=dt;const h=1/90;let n=0;
@@ -156,8 +159,8 @@
      step(dt);pose();
      // Lie still for a moment, then get up: the procedural pose takes over from the ragdoll over about a second.
      const still=Q.every((q,i)=>q.distanceToSquared(P[i])<1e-7);
-     if(launched&&P.every(p=>p.y<ground+.6))launched=false; // landed: back to ordinary ragdoll drag
-     if(!stayDown&&!pinned&&!launched&&clock>2.2&&(still||clock>4.5)){active=false;recover=1;snapshot=model.skeleton.bones.map(b=>b.quaternion.clone());snapPelvis.copy(order[0].position);}},
+     if(launched&&P.every(p=>p.y<ground+.6)){launched=false;landedAt=clock;} // landed: back to ordinary ragdoll drag
+     if(!stayDown&&!pinned&&!launched&&clock>2.2&&clock-landedAt>=lieFor&&(still||clock>4.5)){active=false;recover=1;snapshot=model.skeleton.bones.map(b=>b.quaternion.clone());snapPelvis.copy(order[0].position);}},
     blend(dt){recover=Math.max(0,recover-dt/recoverTime);const k=smooth(0,1,1-recover);model.skeleton.bones.forEach((b,i)=>b.quaternion.slerpQuaternions(snapshot[i],b.quaternion.clone(),k));order[0].position.lerpVectors(snapPelvis,order[0].position.clone(),k);},
     get recoverLeft(){return recover;},
     // Getting up with the get-up animation (api.onGetUp set): the body is first moved to where it actually lies, then the
@@ -284,7 +287,7 @@
    strike(part,impulse){if(!canonical&&ragdoll.active)ragdoll.strike(part,impulse);},
    // Where a joint of the ragdolled body is in the world (null while standing).
    ragdollPoint:name=>ragdoll.active?ragdoll.point(name):null,
-   knockdown(direction,strength=1.5,{stay=false,launch=null,carry=null}={}){if(canonical)throw Error('Canonical knockdown belongs to the authoritative physics actor.');if(ragdoll.active&&!stay)return;const d=direction.clone().setY(0);if(d.lengthSq()<1e-6)d.set(0,0,-1);d.normalize();ragdoll.start(d,strength,stay,launch,carry);},
+   knockdown(direction,strength=1.5,{stay=false,launch=null,carry=null,drop=0,lie=0}={}){if(canonical)throw Error('Canonical knockdown belongs to the authoritative physics actor.');if(ragdoll.active&&!stay)return;const d=direction.clone().setY(0);if(d.lengthSq()<1e-6)d.set(0,0,-1);d.normalize();ragdoll.start(d,strength,stay,launch,carry,{drop,lie});},
    update(dt,options={}){
     dt=clamp(dt||0,0,1/20);
     if(ragdoll.active){state.time=(state.time||0)+dt;ragdoll.update(dt);if(state.held)state.held.mesh.visible=false;

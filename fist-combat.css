@@ -27,8 +27,8 @@
 @media(pointer:coarse){#fight-pad{display:flex}}
 @media(pointer:coarse) and (max-height:500px){#fight-pad{right:auto;left:18px;bottom:84px;flex-direction:row}}
 body:has(dialog[open]) #fight-pad{display:none}
-#sky-door-prompt{position:absolute;z-index:3;transform:translate(-50%,-100%);display:flex;align-items:center;gap:8px;min-height:44px;padding:10px 15px;border:1px solid #f3dfb080;border-radius:6px;background:#2a2238e8;color:#f8e6bd;box-shadow:0 5px 22px #0006;font-size:12px;letter-spacing:.08em;white-space:nowrap}
-#sky-door-prompt:hover{background:#3a2f4d}
-#sky-door-prompt[hidden]{display:none}
+#sky-door-prompt,#museum-door-prompt{position:absolute;z-index:3;transform:translate(-50%,-100%);display:flex;align-items:center;gap:8px;min-height:44px;padding:10px 15px;border:1px solid #f3dfb080;border-radius:6px;background:#2a2238e8;color:#f8e6bd;box-shadow:0 5px 22px #0006;font-size:12px;letter-spacing:.08em;white-space:nowrap}
+#sky-door-prompt:hover,#museum-door-prompt:hover{background:#3a2f4d}
+#sky-door-prompt[hidden],#museum-door-prompt[hidden]{display:none}
 @media(prefers-reduced-motion:reduce){#fight-pop.show,#fight-ko strong,.fight-stars{animation:none}#fight-pop.show{opacity:1;transform:translate(-50%,-50%)}}
 .fight-stamina{position:absolute;left:0;bottom:0;height:2px;width:100%;background:#fff6c4;transition:width .1s linear}
