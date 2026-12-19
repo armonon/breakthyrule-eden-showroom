@@ -98,6 +98,9 @@ export function createGrimPost({ renderer, scene, camera, level = 0, occlusion =
   return {
     level,
     render() { pipeline.render(); },
+    // Build every pipeline the scene pass needs without drawing (renderer.compileAsync through the pass, so the
+    // attachments and outputs match the real frames): used behind the loading bar.
+    compile: () => scenePass.compileAsync(renderer),
     set(next = {}) { for (const [k, u] of Object.entries({ wash, grain, vignette, hurt, crush, fringe, warp })) if (k in next) u.value = next[k]; },
     dispose() { pipeline.dispose(); scenePass.dispose?.(); for (const e of extras) e.dispose?.(); },
   };

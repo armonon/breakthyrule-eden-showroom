@@ -44,6 +44,26 @@ test('differences are validated against the generated world, merged add-only, an
  fs.rmSync(directory,{recursive:true});
 });
 
+test('a client that has version V gets only the chunks changed since V, and a whole world after a reset',()=>{
+ const directory=temp(),g=browser(7),[tx,tz]=town(g),a=tx+','+tz,b=(tx+1)+','+tz,ia=g.chunk(tx,tz).buildings.map(q=>q.id),ib=g.chunk(tx+1,tz).buildings.map(q=>q.id);
+ let service=createOpenWorldService({directory,runtime});
+ assert.ok(ia.length>1&&ib.length,'two chunks with buildings');
+ service.merge(7,{[a]:{gone:[ia[0]]}});
+ const v1=service.read(7).version,two=service.merge(7,{[b]:{gone:[ib[0]]}},v1);
+ assert.equal(two.partial,true);assert.deepEqual(Object.keys(two.edits),[b]);                     // the answer to a push: only what is new to that client
+ assert.deepEqual(Object.keys(service.read(7,v1).edits),[b]);
+ assert.deepEqual(Object.keys(service.read(7,String(two.version)).edits),[]);                     // up to date: nothing to send
+ assert.deepEqual(Object.keys(service.read(7,0).edits).sort(),[a,b].sort());
+ assert.equal(service.read(7,99).partial,undefined);                                              // from the future: the whole world
+ assert.throws(()=>service.merge(7,{[a]:{gone:[ia[1]]},[b]:{gone:['nope']}}),{status:409});
+ assert.deepEqual(service.read(7).edits[a].gone,[ia[0]],'a refused request changes nothing');
+ service=createOpenWorldService({directory,runtime});                                             // restart keeps the chunk versions
+ assert.deepEqual(Object.keys(service.read(7,v1).edits),[b]);
+ const before=service.read(7).version;service.reset(7);
+ const after=service.read(7,before);assert.equal(after.partial,undefined);assert.deepEqual(after.edits,{});
+ fs.rmSync(directory,{recursive:true});
+});
+
 test('a reported move is checked against the same ground and buildings',()=>{
  const service=createOpenWorldService({runtime}),g=browser(7),[tx,tz]=town(g),b=g.chunk(tx,tz).buildings[0],mx=(b.x0+b.x1)/2,mz=(b.z0+b.z1)/2;
  const street={x:b.x0-1.5,z:mz},y=g.surface(street.x,street.z);

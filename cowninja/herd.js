@@ -31,6 +31,8 @@ export function createHerd({ scene, world, cow, farmers, assets, leader, onEvent
     }
   }
   const count = cows.length, exit = world.exit;
+  // Each cow as it began (pen, place, facing, gait), for reset().
+  const initial = cows.map(({ model, pen, p, ...rest }) => ({ pen, p: { ...p }, rest }));
   let saved = 0, lost = 0, order = { type: 'follow' }, field = null, fieldAt = -9, fieldCell = -2, status = 'penned', navDirty = false;
   const free = () => cows.filter(c => c.state === 'free');
   const gateStrength = g => TUNE.gates[g.kind] ?? g.strength ?? 30;
@@ -341,7 +343,18 @@ export function createHerd({ scene, world, cow, farmers, assets, leader, onEvent
     const pen = pens.find(p => x > p.minX && x < p.maxX && z > p.minZ && z < p.maxZ), gate = pen && world.gates.find(g => g.id === pen.id);
     if (pen && gate && !gate.open) { c.pen = pen; c.state = 'penned'; }
   }
-  return { events, update, nearest, swap, release, recall, command, check, assess, blast, cows, nav, count, get lost() { return lost; }, get onTheirOwn() { return lostSince != null; },
+  // Back to the start (a retry without reloading): every cow in its own pen where it began, no orders, no losses.
+  function reset() {
+    cows.forEach((c, i) => {
+      const s = initial[i], model = c.model; for (const k of Object.keys(c)) delete c[k];
+      Object.assign(c, s.rest, { model, pen: s.pen, p: { ...s.p } });
+      const g = model.group; g.position.set(c.p.x, 0, c.p.z); g.rotation.set(0, -c.yaw, 0); g.visible = true; g.matrixWorldAutoUpdate = true;
+      animateCow(model, { gait: c.gait, moving: 0 });
+    });
+    saved = 0; lost = 0; order = { type: 'follow' }; field = null; fieldAt = -9; fieldCell = -2; status = 'penned'; navDirty = true;
+    series.clear(); lostSince = null; lastSeen = null; calledUntil = -1; autoTried.clear(); crouchSince = null; events.length = 0;
+  }
+  return { events, reset, update, nearest, swap, release, recall, command, check, assess, blast, cows, nav, count, get lost() { return lost; }, get onTheirOwn() { return lostSince != null; },
     get order() { return order; }, get status() { return status; }, get freeCount() { return cows.filter(c => c.state === 'free').length; },
     get penned() { return cows.filter(c => c.state === 'penned').length; },
     get free() { return cows.some(c => c.state !== 'penned'); }, get saved() { return saved; } };

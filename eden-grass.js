@@ -53,7 +53,10 @@ window.createEdenGrass=function(T,garden,{openGround,height,mobile=false,wind,zM
  material.customProgramCacheKey=()=>'eden-grass-bend';
  const mesh=new T.InstancedMesh(geometry,material,capacity);mesh.name='Eden grass';mesh.count=0;mesh.frustumCulled=false;mesh.receiveShadow=true;mesh.castShadow=false;mesh.visible=false;garden.add(mesh);
  let mask=null,N=0;
- const ready=new Promise(resolve=>{const img=new Image();img.onload=()=>{N=img.width;const c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(img,0,0);const d=g.getImageData(0,0,N,N).data;mask=new Uint8Array(N*N);for(let i=0;i<N*N;i++)mask[i]=d[i*4];resolve();};img.onerror=()=>{console.warn('Grass mask unavailable; grass off');resolve();};img.src='/assets/eden-bake/grass-mask.png';});
+ // The mask is decoded off the main thread where the browser can (asset-loader.js).
+ const read=img=>{N=img.width;const c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(img,0,0);const d=g.getImageData(0,0,N,N).data;mask=new Uint8Array(N*N);for(let i=0;i<N*N;i++)mask[i]=d[i*4];};
+ const ready=(window.edenDecodeImage?window.edenDecodeImage('/assets/eden-bake/grass-mask.png'):new Promise((res,rej)=>{const img=new Image();img.onload=()=>res(img);img.onerror=rej;img.src='/assets/eden-bake/grass-mask.png';}))
+  .then(read,()=>console.warn('Grass mask unavailable; grass off'));
  const blocked=(x,z)=>{const u=Math.floor((x+120)/240*N),v=Math.floor((z+120)/240*N);for(const [a,b] of [[0,0],[1,0],[-1,0],[0,1],[0,-1]]){if(mask[(v+b)*N+u+a])return true;}return false;};
  const hash=(a,b,s)=>{const t=Math.sin(a*127.1+b*311.7+s*74.7)*43758.5453;return t-Math.floor(t);};
  const m=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler(),pos=new T.Vector3(),scl=new T.Vector3();let cx=Infinity,cz=Infinity;

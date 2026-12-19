@@ -87,7 +87,8 @@ window.createEdenPhotoreal=function(T,{renderer,scene,camera,garden,lighting,pos
  }
 
  // ---- scanned trees and rocks ----
- const texture=async(name,srgb=true)=>{const t=await new T.TextureLoader().loadAsync('/assets/eden-photo/'+name+'.webp?v=1');t.flipY=false;t.colorSpace=srgb?T.SRGBColorSpace:T.NoColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;t.needsUpdate=true;return t;};
+ // flipY is set before the file arrives, so an off-thread decode (asset-loader.js) makes the bitmap the right way up once.
+ const texture=(name,srgb=true)=>new Promise((resolve,reject)=>{const t=new T.TextureLoader().load('/assets/eden-photo/'+name+'.webp?v=1',resolve,undefined,reject);t.flipY=false;t.colorSpace=srgb?T.SRGBColorSpace:T.NoColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;});
  const parts=async name=>{const gltf=await window.showroomAssets.model('/assets/eden-photo/'+name+'.glb?v=2'),out={};gltf.scene.traverse(o=>{if(o.isMesh)out[o.name]=o.geometry;});return out;};
  async function loadTrees(){
   const [near,mid,hero,leaves,leavesNormal,trunk,trunkNormal,branches,heroLeaves]=await Promise.all([parts('jacaranda-near'),parts('jacaranda-mid'),parts('hero-leaves'),texture('jacaranda-leaves'),texture('jacaranda-leaves-nor',false),texture('jacaranda-trunk'),texture('jacaranda-trunk-nor',false),texture('jacaranda-branches'),texture('hero-leaves')]);
