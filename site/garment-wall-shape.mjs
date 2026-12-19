@@ -38,9 +38,12 @@ const ORDER=['spiral','apple','cross','eye','line'];
 const LOOKS=[['night','Night'],['museum','Museum'],['altar','Altar'],['neon','Neon'],['scrapbook','Scrapbook'],['bitmap','Bitmap']];
 const LOOK_KEY='btr-wardrobe-look';
 // Views: whole other interfaces over the same pieces (site/garment-wall-views.mjs, fetched when first picked).
-const VIEWS=[['shapes','Shapes','Wall'],['carousel','Carousel','Wall'],['rack','Rack','Wall'],['deck','Deck','Wall'],['sheet','Contact sheet','Wall'],
- ['lookbook','Lookbook','Quiet'],['runway','Runway','Quiet'],['reflect','Reflections','Quiet'],['screen','Folding screen','Quiet'],['swatch','Swatch book','Quiet'],['stars','Constellation','Quiet'],['spectrum','Spectrum','Quiet'],['water','Still water','Quiet'],['catalogue','Catalogue','Quiet'],['atelier','Atelier','Quiet'],
-['slots','Slot machine','Play'],['wheel','Wheel','Play'],['vending','Vending','Play'],['table','Polaroids','Play'],['dryer','Tumble dryer','Play'],['orbit','Orbit','Play'],['cleaner','Dry cleaner','Play'],['index','Index','Play'],['claw','Claw machine','Play'],['tarot','Tarot','Play']];
+const VIEWS=[['reflect','Reflections','Mirror'],['arc','Arc','Mirror'],['tunnel','Tunnel','Mirror'],['neon','Wet street','Mirror'],['spot','Spotlight','Mirror'],['cinema','Cinema','Mirror'],['turntable','Turntable','Mirror'],['stack','Stack','Mirror'],['hall','Mirror hall','Mirror'],
+ ['shapes','Shapes','Wall'],['carousel','Carousel','Wall'],['rack','Rack','Wall'],['deck','Deck','Wall'],['sheet','Contact sheet','Wall'],
+ ['lookbook','Lookbook','Quiet'],['runway','Runway','Quiet'],['screen','Folding screen','Quiet'],['swatch','Swatch book','Quiet'],['stars','Constellation','Quiet'],['spectrum','Spectrum','Quiet'],['water','Still water','Quiet'],['catalogue','Catalogue','Quiet'],['atelier','Atelier','Quiet'],
+['slots','Slot machine','Play'],['wheel','Wheel','Play'],['vending','Vending','Play'],['table','Polaroids','Play'],['dryer','Tumble dryer','Play'],['orbit','Orbit','Play'],['cleaner','Dry cleaner','Play'],['index','Index','Play'],['claw','Claw machine','Play'],['tarot','Tarot','Play'],
+ ['salon','Salon hang','Salon'],['vitrines','Vitrines','Salon'],['carre','Carré','Salon'],['threads','Threads','Salon'],['scroll','Hand scroll','Salon'],['boutique','Boutique','Salon'],['clock','Clock','Salon'],['silhouettes','Silhouettes','Salon'],['blinds','Blinds','Salon'],['focus','Depth of field','Salon'],
+ ['cube','White cube','Gallery'],['grid','Grid','Gallery'],['line','Line','Gallery'],['room','Room','Gallery'],['sequence','Sequence','Gallery'],['walltext','Wall text','Gallery'],['diptych','Diptych','Gallery'],['plan','Floor plan','Gallery'],['plinths','Plinths','Gallery'],['ledge','Ledge','Gallery']];
 const VIEW_KEY='btr-wardrobe-view';
 
 // Fill a shape with n points on a hex lattice: find the spacing that gives at least n, then thin evenly.
@@ -210,7 +213,7 @@ export async function mountGarmentWall(host){
   head.querySelectorAll('.gw-views button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===key)));
   alt?.destroy();alt=null;altRoot?.remove();altRoot=null;cap?.remove();cap=null;
   if(key==='shapes'){stage.classList.remove('alt');turnAt=performance.now()+5000;wake();return;}
-  try{views??=await Promise.all([import('/site/garment-wall-views.mjs?v=2'),import('/site/garment-wall-more.mjs?v=1'),import('/site/garment-wall-elegant.mjs?v=1')]).then(([a,b,c])=>({...a.VIEWS,...b.VIEWS,...c.VIEWS}));}catch{views=null;}
+  try{views??=await Promise.all([import('/site/garment-wall-views.mjs?v=2'),import('/site/garment-wall-more.mjs?v=1'),import('/site/garment-wall-elegant.mjs?v=1'),import('/site/garment-wall-salon.mjs?v=1'),import('/site/garment-wall-minimal.mjs?v=1'),import('/site/garment-wall-mirror.mjs?v=1')]).then(([a,b,c,d,e,f])=>({...a.VIEWS,...b.VIEWS,...c.VIEWS,...d.VIEWS,...e.VIEWS,...f.VIEWS}));}catch{views=null;}
   if(ticket!==want)return;
   if(!views?.[key]){setView('shapes',false);return;}
   stage.classList.add('alt');
@@ -222,6 +225,6 @@ export async function mountGarmentWall(host){
    caption:text=>{if(text!==lastCap){lastCap=text;cap.textContent=text;}}});
  }
  new IntersectionObserver(([e])=>{if(e.isIntersecting)alt?.wake();},{threshold:.2}).observe(stage);
- setLook(look,false);measure();setView(VIEWS.some(v=>v[0]===viewParam)?viewParam:VIEWS.some(v=>v[0]===savedView)?savedView:'shapes',false);
+ setLook(look,false);measure();setView(VIEWS.some(v=>v[0]===viewParam)?viewParam:VIEWS.some(v=>v[0]===savedView)?savedView:'reflect',false);
  window.btrGarmentWall={view:k=>setView(k,true),views:()=>VIEWS.map(v=>v[0]),look:k=>setLook(k,true),looks:()=>LOOKS.map(l=>l[0]),shape:k=>{auto=false;setShape(k);},state:()=>({view,look,shape,size:Math.round(size),pieces:pieces.length,W,H,auto,visible})};
 }
