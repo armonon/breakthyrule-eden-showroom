@@ -31,7 +31,7 @@ const settings = Object.assign({ map: 'nuapple', difficulty: 'normal', size: 4, 
 const saveSettings = () => localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
 
 // ---------------------------------------------------------------- scene
-const renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true, powerPreference: 'high-performance' });
+const renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: new URLSearchParams(location.search).get('aa') !== '0', powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.info.autoReset = false; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.35; renderer.autoClear = false;
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0x07080b); scene.fog = new THREE.Fog(0x0b0c10, 55, 120);
@@ -625,6 +625,8 @@ Object.assign(ctx, { setMap, renderer, scene, camera, viewScene, viewCam, viewRi
   snd, tone, announce, banner, swap, pause, paused: () => paused, audio: () => ({ actx, master }), medal, toast, burst, tracer, blast, eyeOf, dirOf, hitFighter, trace, damage, explode, throwFrag, nades, crackle, setViewGun, floorAt, WEAPONS, TEAM, showViewModel });
 for (const install of [installMaps, installBodies, installViewGuns, installThermal, installFeel]) try { install(ctx); } catch (e) { console.error('[breakline] part failed to start', e); }
 ensureFlagMesh();
+// The splat test (docs/breakline/8-realism-plan.md, phase 1): Spark is fetched only with ?splat=<url>.
+if (new URLSearchParams(location.search).get('splat')) import('./splat.js?v=efb6255be4e5').then(m => m.install(ctx)).catch(e => console.error('[breakline] splat failed to start', e));
 // ---------------------------------------------------------------- online: net.js is fetched only when ONLINE is pressed
 let net = null;
 function onlineNote(text, bad = false) { const n = $('online-note'); n.textContent = text; n.classList.toggle('bad', !!bad); }
