@@ -11,11 +11,12 @@ import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {openPage, sleep} from '../agent/headless-chrome.mjs';
+import { tempDir, adopt } from '../agent/chrome-profile.mjs';
 const out=process.argv[2]||path.join(os.tmpdir(),'fort-siege-net-check');fs.mkdirSync(out,{recursive:true});
-const root=fileURLToPath(new URL('../../',import.meta.url)),data=fs.mkdtempSync(path.join(os.tmpdir(),'fort-siege-net-'));
+const root=fileURLToPath(new URL('../../',import.meta.url)),data=tempDir('fort-siege-net-').dir;
 const freePort=()=>new Promise(resolve=>{const s=net.createServer();s.listen(0,'127.0.0.1',()=>{const port=s.address().port;s.close(()=>resolve(port===8763||port===8796?freePort():port));});});
 const port=await freePort(),base=`http://127.0.0.1:${port}`;
-const server=spawn(process.execPath,[path.join(root,'server/fort-server.mjs'),'--port',String(port),'--data',data],{stdio:['ignore','pipe','inherit']});
+const server=spawn(process.execPath,[path.join(root,'server/fort-server.mjs'),'--port',String(port),'--data',data],{stdio:['ignore','pipe','inherit']}); adopt(data, server);
 for(let i=0;i<60;i++){try{if((await fetch(base+'/api/fort')).ok)break;}catch{}await sleep(150);}
 const pages=[];
 const open=async query=>{const p=await openPage({width:1280,height:720});pages.push(p);await p.goto(`${base}/fort-lab.html?${query}&phone=0&scene=empty&fresh=1`);

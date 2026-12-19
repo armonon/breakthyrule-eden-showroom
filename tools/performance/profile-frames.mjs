@@ -6,15 +6,16 @@ import fs from 'node:fs';
 import { spawn } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
+import { tempDir, adopt } from '../agent/chrome-profile.mjs';
 const args = process.argv.slice(2), match = args.includes('--match'), phone = args.includes('--phone');
 const secs = +(args.find(a => a.startsWith('--secs='))?.split('=')[1] || 8);
 const [url = 'http://127.0.0.1:8779/showroom.html', out = '/tmp/eden-perf'] = args.filter(a => !a.startsWith('--'));
 fs.mkdirSync(out, { recursive: true });
 setTimeout(() => { console.log('WATCHDOG: gave up', problems.slice(0, 5)); try { chrome.kill(); } catch {} process.exit(2); }, 420000).unref?.();
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const port = 12000 + Math.floor(Math.random() * 3000), profile = fs.mkdtempSync(path.join(os.tmpdir(), 'eden-perf-'));
+const port = 12000 + Math.floor(Math.random() * 3000), profile = tempDir('eden-perf-').dir;
 const [W, H, DPR] = phone ? [844, 390, 3] : [1600, 900, 2];
-const chrome = spawn(process.env.CHROME_BIN || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, `--window-size=${W},${H}`, '--enable-gpu', '--ignore-gpu-blocklist', '--use-angle=metal', '--disable-gpu-vsync', '--disable-frame-rate-limit', '--no-first-run', '--mute-audio', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', 'about:blank'], { stdio: 'ignore' });
+const chrome = spawn(process.env.CHROME_BIN || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, `--window-size=${W},${H}`, '--enable-gpu', '--ignore-gpu-blocklist', '--use-angle=metal', '--disable-gpu-vsync', '--disable-frame-rate-limit', '--no-first-run', '--mute-audio', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', 'about:blank'], { stdio: 'ignore' }); adopt(profile, chrome);
 let page; for (let i = 0; i < 150 && !page; i++) { try { page = (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find(t => t.type === 'page'); } catch {} await sleep(200); }
 const ws = new WebSocket(page.webSocketDebuggerUrl); await new Promise(r => ws.addEventListener('open', r, { once: true }));
 let nextId = 1; const pending = new Map(), problems = [];

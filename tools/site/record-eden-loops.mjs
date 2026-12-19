@@ -8,6 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { openPage, sleep } from '../agent/headless-chrome.mjs';
+import { tempDir } from '../agent/chrome-profile.mjs';
 
 const args = Object.fromEntries(process.argv.slice(2).map((a, i, all) => a.startsWith('--') ? [a.slice(2), all[i + 1]] : null).filter(Boolean));
 const BASE = args.url || 'http://127.0.0.1:8795';
@@ -44,7 +45,7 @@ if (garden.length) {
   await p.goto(BASE + '/showroom?nocover'); await p.ready();
   await p.evaluate(`(()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close()); const s=document.createElement('style'); s.textContent='body>*:not(canvas){visibility:hidden!important} canvas{visibility:visible!important}'; document.head.append(s); return 1})()`);
   for (const name of garden) {
-    const v = VIEWS[name], dir = fs.mkdtempSync(path.join(os.tmpdir(), 'loop-' + name + '-'));
+    const v = VIEWS[name], dir = tempDir('loop-' + name + '-').dir;
     const at = t => [v.from[0] + (v.to[0] - v.from[0]) * t, v.from[1] + (v.to[1] - v.from[1]) * t];
     const place = t => { const [x, z] = at(t); return `window.breakThyRuleShowroom.place(${x},${z},${v.look[0]},${v.look[2]},${v.look[1]})`; };
     await p.evaluate(place(0)); await sleep(12000); // let the place load (textures, models)
@@ -71,7 +72,7 @@ if (only.includes('lab')) {
   await sleep(2500);
   const r = await p.evaluate(`(()=>{ const b = document.getElementById('hero-viewer').getBoundingClientRect(); return { x: b.left, y: b.top, w: b.width, h: b.height }; })()`);
   await p.evaluate(CLOCK);
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'loop-lab-')), spin = .75, n = Math.round((Math.PI * 2 / spin) * FPS);
+  const dir = tempDir('loop-lab-').dir, spin = .75, n = Math.round((Math.PI * 2 / spin) * FPS);
   for (let i = 0; i < n; i++) {
     await p.evaluate(`window.__fake += ${1000 / FPS}; ${nextFrame}`);
     const shot = await p.send('Page.captureScreenshot', { format: 'jpeg', quality: 90, clip: { x: r.x, y: r.y, width: r.w, height: r.h, scale: 1 } });
