@@ -72,8 +72,7 @@ function mountGrid(host,items){
   if(it.src&&it.src!==it.thumb){pic.srcset=`${it.thumb} 480w, ${it.src} 1200w`;pic.sizes='(max-width:680px) 50vw, 34vw';}
   const cap=h('span',{className:'gw-cap'},h('b',{textContent:it.name||''}),it.price?h('i',{textContent:it.price}):null);
   const card=it.href?h('a',{className:'gw-card',href:it.href},pic,it.name?cap:null):h('div',{className:'gw-card'},pic,it.name?cap:null);
-  // A slight hue around each piece, taken from its own colour (neutral pieces get a warm grey).
-  const hue=Math.round((+it.hue||0)*360);card.style.setProperty('--gw-halo',it.colour?`hsl(${hue} 60% 58% / .4)`:'hsl(40 12% 62% / .42)');
+  // A slight white glow round each piece (owner's choice; it was each piece's own colour): --gw-halo in the CSS.
   return card;
  });
  let layout='';
