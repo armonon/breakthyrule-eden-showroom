@@ -5,21 +5,22 @@
 // The player moves with the game's own movement (player-movement.js + parkour.js through expedition-controller.js:
 // sprint, slide, vault and clamber), with this mode's kit on top: thrust, ground pound, a hover while aiming in the
 // air and a sprinting shoulder charge. Bots press the same buttons through the same weapon code.
-import { movementWorld, navGrid, rayBoxes, setBarrier, floorAt, TEAM, PAD_X, BOUNDS } from './arena.js?v=7292832851bf';
-import { WEAPONS, LOADOUT, PRESET, applyDamage, damageAt, makeFighter, arm, MEDALS } from './rules.js?v=7292832851bf';
-import { createFigure, gunMesh } from './fighters.js?v=7292832851bf';
-import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=7292832851bf';
-import { createSim, findHolds } from './sim.js?v=7292832851bf';
-import { installMovement, makeMover } from './sim-move.js?v=7292832851bf';
+import { movementWorld, navGrid, rayBoxes, setBarrier, floorAt, TEAM, PAD_X, BOUNDS } from './arena.js?v=48054a91419e';
+import { WEAPONS, LOADOUT, PRESET, applyDamage, damageAt, makeFighter, arm, MEDALS } from './rules.js?v=48054a91419e';
+import { createFigure, gunMesh } from './fighters.js?v=48054a91419e';
+import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=48054a91419e';
+import { createSim, findHolds } from './sim.js?v=48054a91419e';
+import { installMovement, makeMover } from './sim-move.js?v=48054a91419e';
 
-import { createHooks } from './hooks.js?v=7292832851bf';
-import { install as installBodies } from './bodies.js?v=7292832851bf';
-import { install as installViewGuns } from './viewguns.js?v=7292832851bf';
-import { install as installMaps, mapId, mapLayout, buildMap, loadMap } from './maps.js?v=7292832851bf';
-import { install as installThermal } from './thermal.js?v=7292832851bf';
-import { install as installFeel } from './feel.js?v=7292832851bf';
-import { install as installImpacts } from './impacts.js?v=7292832851bf';
-import { install as installStyles } from './styles.js?v=7292832851bf';
+import { createHooks } from './hooks.js?v=48054a91419e';
+import { install as installBodies } from './bodies.js?v=48054a91419e';
+import { install as installViewGuns } from './viewguns.js?v=48054a91419e';
+import { install as installMaps, mapId, mapLayout, buildMap, loadMap } from './maps.js?v=48054a91419e';
+import { install as installThermal } from './thermal.js?v=48054a91419e';
+import { install as installFeel } from './feel.js?v=48054a91419e';
+import { install as installImpacts } from './impacts.js?v=48054a91419e';
+import { install as installStyles } from './styles.js?v=48054a91419e';
+import { install as installReverb } from './reverb.js?v=48054a91419e';
 
 const THREE = window.THREE;
 // The parts' shared context: filled in before anything is played (see docs/breakline/README.md).
@@ -76,7 +77,9 @@ function startAudio() {
   if (actx) { actx.resume?.(); return; }
   const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
   actx = new A(); master = actx.createGain(); master.gain.value = settings.volume; master.connect(actx.destination);
-  try { bank = window.createCombatAudio?.({ camera, T: THREE }); bank?.load(actx, master); } catch { bank = null; }
+  // Game sounds go through the room's reverb (reverb.js); the interface's tones stay dry on the master.
+  let bus = master; try { bus = ctx.reverb?.attach(actx, master) || master; } catch { bus = master; }
+  try { bank = window.createCombatAudio?.({ camera, T: THREE }); bank?.load(actx, bus); } catch { bank = null; }
   try { steps = window.createFootsteps?.(); } catch { steps = null; }
   noiseBuf = actx.createBuffer(1, actx.sampleRate, actx.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
 }
@@ -173,6 +176,10 @@ game.surface = (x, y, z, dx, dy, dz) => {
   return { t: +r.t.toFixed(3), at: [p.x, p.y, p.z].map(v => +v.toFixed(3)), tag: r.box === 'floor' ? 'floor' : r.box.tag || r.box.kind, ...ctx.surfaceOf(r.box, p) };
 };
 game.form = () => arena.formInfo?.() || { loaded: false, shown: false };
+// Debug: game.atmos() says what the map's air holds (atmos.js: mist settings, light shafts, motes).
+game.atmos = o => arena.atmos?.(o) || null;   // atmos({ shafts: .5, mist: { density: .03 } }) tries other strengths
+// Debug: game.reverb() says which room sound is on and why (reverb.js).
+game.reverb = () => ctx.reverb?.info() || null;
 game.formTune = gain => arena.formTune?.(gain);
 
 
@@ -664,7 +671,7 @@ if (!controller) { $('play').disabled = true; $('menu-note').textContent = 'The 
 if (matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches) $('menu-note').textContent = 'BREAKLINE needs a keyboard and mouse or a controller.';
 Object.assign(ctx, { setMap, renderer, scene, camera, viewScene, viewCam, viewRig, sun, settings, saveSettings, game, P, L, arena, nav, los, sight, hud, $, put, rules: () => rules, controller: () => controller,
   snd, tone, announce, banner, swap, pause, paused: () => paused, audio: () => ({ actx, master }), medal, toast, burst, tracer, blast, eyeOf, dirOf, hitFighter, trace, damage, explode, throwFrag, nades, crackle, setViewGun, floorAt, WEAPONS, TEAM, showViewModel });
-for (const install of [installMaps, installBodies, installViewGuns, installThermal, installFeel, installImpacts, installStyles]) try { install(ctx); } catch (e) { console.error('[breakline] part failed to start', e); }
+for (const install of [installMaps, installBodies, installViewGuns, installThermal, installFeel, installImpacts, installStyles, installReverb]) try { install(ctx); } catch (e) { console.error('[breakline] part failed to start', e); }
 ensureFlagMesh();
 // The splat (docs/breakline/10-splat-bake.md): Nu Apple drawn as a Gaussian splat over the Form look, on desktop only.
 // Opt-in with ?splat=1 until it passes the sort-stall check at display rate (in a visible window it ran at about
@@ -679,7 +686,7 @@ function maybeSplat() {
   if (splatStarted || splatQuery === '0' || (!splatQuery && !SPLAT_BY_DEFAULT)) return;
   if ((!splatQuery || splatQuery === '1') && (L.id !== 'nuapple' || phoneLike())) return;
   splatStarted = true;
-  import('./splat.js?v=7292832851bf').then(m => m.install(ctx)).catch(e => console.warn('[breakline] the splat did not start; the Form look stays', e));
+  import('./splat.js?v=48054a91419e').then(m => m.install(ctx)).catch(e => console.warn('[breakline] the splat did not start; the Form look stays', e));
 }
 maybeSplat();
 // ---------------------------------------------------------------- online: net.js is fetched only when ONLINE is pressed
@@ -694,7 +701,7 @@ async function goOnline(code) {
   startAudio(); onlineNote('Connecting…');
   for (const b of ['online', 'room-join']) $(b).disabled = true;
   try {
-    if (!net) { const { createNet } = await import('./net.js?v=7292832851bf'); net = createNet(ctx); window.breaklineNet = net; }
+    if (!net) { const { createNet } = await import('./net.js?v=48054a91419e'); net = createNet(ctx); window.breaklineNet = net; }
   } catch (e) { console.error(e); onlineNote('Online play did not load.', true); for (const b of ['online', 'room-join']) $(b).disabled = false; return; }
   net.join(code, { status: onlineNote, failed: () => { for (const b of ['online', 'room-join']) $(b).disabled = false; } });
 }

@@ -15,7 +15,7 @@
 // instanced buffer (only the written range goes up) and moves and fades in its vertex shader on one time uniform, so
 // nothing is looped over per frame. Only flying cases are stepped on the CPU (a handful). All pools are fixed, all
 // shaders compile in prewarm. Phones get smaller pools and fewer bits per hit.
-import { rayBoxes, floorAt, TEAM, BOUNDS, BAY_X } from './arena.js?v=7292832851bf';
+import { rayBoxes, floorAt, TEAM, BOUNDS, BAY_X } from './arena.js?v=48054a91419e';
 
 export const MATS = ['plaster', 'brass', 'wood', 'glass', 'cobble', 'stone', 'fabric', 'metal'];
 
@@ -310,8 +310,9 @@ export function install(ctx) {
     let n; if (!b || b === 'floor') n = [0, 1, 0]; else n = faceOf(b, ox, oy, oz, dx, dy, dz);
     hit.box = b; hit.x = ex; hit.y = ey; hit.z = ez; [hit.nx, hit.ny, hit.nz] = n; hit.matId = undefined;
     // Where the Form look is drawn (map-nuapple.js), its own surface table names what the bullet meets; the shop fronts keep
-    // the finer lookup by point below (glass, door, awning), as the table holds one surface per box side.
-    if (b && b !== 'floor' && b.mat !== 'shopfront') { const s = ctx.surfaceOf?.(b, hit); if (s?.form) hit.matId = s.hit === 'cloth' ? 'fabric' : s.hit; }
+    // the finer lookup by point below (glass, door, awning), as the table holds one surface per box side, unless the point is on
+    // one of the Form look's props.
+    if (b && b !== 'floor') { const s = ctx.surfaceOf?.(b, hit); if (s?.form && (b.mat !== 'shopfront' || s.prop)) hit.matId = s.hit === 'cloth' ? 'fabric' : s.hit; }   // a prop on a shop front (a poster, a sign) counts too
     throughAwning(ox, oy, oz, dx, dy, dz, len);
     const mat = materialAt(hit);
     if (mat === 'energy') {   // the light barriers: a splash of the team's light, nothing left behind
