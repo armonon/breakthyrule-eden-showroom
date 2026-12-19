@@ -43,7 +43,7 @@ if(DISTRICT){
  garden.sky.scale.setScalar(Math.max(1,(FAR-30)/160));
 }else{scene.background=new T.Color(0x0b1618);scene.fog=new T.FogExp2(0xc7d9b8,.016);}
 let fogIn=scene.fog.density;const FOG_OUT=1.5/(RADIUS*C);        // out in the open the air clears to the draw distance
-let lighting=null,post=null,atmosphere=null,quality=null;
+let lighting=null,post=null,atmosphere=null,quality=null,paced=false;
 if(!PLAIN&&G.createEdenLighting&&G.createEdenPost){
  lighting=G.createEdenLighting(T,renderer,scene,{sun,hemi,camera,mobile:phone,getNight:()=>1});post=G.createEdenPost(T,renderer,scene,camera,{enabled:true});G.edenFollowStyle?.(post);
  post.setLights({sky:garden?.sky,lamps:()=>garden?.district.lamps||[]});
@@ -382,6 +382,8 @@ function stats(){
 function frame(now){
  if(failed)return;requestAnimationFrame(frame);
  try{
+ // Once the first ring of land stands, later first texture uploads are spread over frames (asset-loader.js).
+ if(!paced&&live.size>=9&&!queue.length&&!pending.size){paced=true;G.edenUploadPacer?.attach(renderer);}G.edenUploadPacer?.tick();
  loading(now);
  const dt=Math.min(.1,(now-last)/1000);note(timing.frames,now-last,600);if(Q.get('adapt')!=='0')quality?.frame(now,now-last<250);last=now;
  acc+=dt;let steps=0;while(acc>=1/60&&steps<5){simulate();acc-=1/60;steps++;}if(steps===5)acc=0;
