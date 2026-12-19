@@ -33,6 +33,10 @@ const SHAPES={
   return{pts:out,spacing:Math.min(1.88/(per-1)*1.15,1.5/(rows-1)*.62),rows,per};}},
 };
 const ORDER=['spiral','apple','cross','eye','line'];
+// Looks: the stage's dressing, all in garment-wall-shape.css under [data-look]. The ghost behind the shape takes its
+// colour and manner from the look's custom properties (--gw-ink "r g b", --gw-ghost fill|line, --gw-glow 0-1).
+const LOOKS=[['night','Night'],['museum','Museum'],['altar','Altar'],['neon','Neon'],['scrapbook','Scrapbook'],['bitmap','Bitmap']];
+const LOOK_KEY='btr-wardrobe-look';
 
 // Fill a shape with n points on a hex lattice: find the spacing that gives at least n, then thin evenly.
 function fill(inside,n){
@@ -57,27 +61,43 @@ export async function mountGarmentWall(host){
  const stage=h('div',{className:'gw-stage'}),tag=h('div',{className:'gw-tag',ariaHidden:'true'});
  const foot=h('footer',{className:'gw-foot'},h('span',{textContent:'Point at a piece to see it. Open it to buy it or see it worn.'}),h('a',{href:'/gallery',textContent:'Full gallery ↗'}));
  host.append(head,stage,foot);
+ const lookParam=new URLSearchParams(location.search).get('wall'),saved=(()=>{try{return localStorage.getItem(LOOK_KEY);}catch{return null;}})();
+ let look=LOOKS.some(l=>l[0]===lookParam)?lookParam:LOOKS.some(l=>l[0]===saved)?saved:'night';
+ const lookButtons=LOOKS.map(([key,name])=>h('button',{type:'button',textContent:name,ariaPressed:'false',onclick:()=>setLook(key,true)}));
+ foot.prepend(h('div',{className:'gw-looks',role:'group',ariaLabel:'Look of the wall'},h('span',{textContent:'Look'}),lookButtons));
+ function setLook(key,keep){look=key;host.dataset.look=key;lookButtons.forEach((b,i)=>b.setAttribute('aria-pressed',String(LOOKS[i][0]===key)));
+  if(keep)try{localStorage.setItem(LOOK_KEY,key);}catch{}
+  if(lastGhost)drawGhost(...lastGhost);}
+ let lastGhost=null;
  const ghost=h('canvas',{className:'gw-ghost',ariaHidden:'true'});stage.append(ghost,tag);
  // Behind the pieces, the shape they make: a soft silhouette, the spiral's path or the washing lines.
  let ghostTimer=0;
  function drawGhost(S,made,cx,cy,ix,iy){
-  const g=ghost.getContext('2d');if(!g)return;
+  const g=ghost.getContext('2d');if(!g)return;lastGhost=[S,made,cx,cy,ix,iy];
   ghost.classList.remove('on');clearTimeout(ghostTimer);
   ghostTimer=setTimeout(()=>{
    ghost.width=W;ghost.height=H;g.clearRect(0,0,W,H);
+   const css=getComputedStyle(host),ink=(css.getPropertyValue('--gw-ink').trim()||'236 214 160').split(/[\s,]+/).map(Number),
+    lineMode=css.getPropertyValue('--gw-ghost').trim()==='line',glow=Number(css.getPropertyValue('--gw-glow'))||1,colour=`rgb(${ink.join(',')})`;
    if(S.inside){
     const q=4,w=Math.ceil(W/q),hh=Math.ceil(H/q),small=document.createElement("canvas");
     small.width=w;small.height=hh;const sg=small.getContext('2d'),img=sg.createImageData(w,hh),gx=ix+size*.32,gy=iy+size*.32;
-    for(let y=0;y<hh;y++)for(let x=0;x<w;x++)if(S.inside((x*q-cx)/gx,(y*q-cy)/gy)){const o=(y*w+x)*4;img.data[o]=236;img.data[o+1]=214;img.data[o+2]=160;img.data[o+3]=255;}
-    sg.putImageData(img,0,0);g.filter='blur(18px)';g.globalAlpha=.16;g.drawImage(small,0,0,W,H);
-    g.filter='blur(2px)';g.globalAlpha=.10;g.drawImage(small,0,0,W,H);g.filter='none';g.globalAlpha=1;
+    const inside=new Uint8Array(w*hh);for(let y=0;y<hh;y++)for(let x=0;x<w;x++)inside[y*w+x]=S.inside((x*q-cx)/gx,(y*q-cy)/gy)?1:0;
+    for(let y=0;y<hh;y++)for(let x=0;x<w;x++){const i=y*w+x;if(!inside[i])continue;
+     // In line mode only the edge: a cell inside with a neighbour outside.
+     if(lineMode&&x>0&&y>0&&x<w-1&&y<hh-1&&inside[i-1]&&inside[i+1]&&inside[i-w]&&inside[i+w])continue;
+     const o=i*4;img.data[o]=ink[0];img.data[o+1]=ink[1];img.data[o+2]=ink[2];img.data[o+3]=255;}
+    sg.putImageData(img,0,0);g.imageSmoothingEnabled=true;
+    if(lineMode){g.filter='blur(10px)';g.globalAlpha=.5*glow;g.drawImage(small,0,0,W,H);g.filter='blur(1.2px)';g.globalAlpha=.75*glow;g.drawImage(small,0,0,W,H);}
+    else{g.filter='blur(18px)';g.globalAlpha=.16*glow;g.drawImage(small,0,0,W,H);g.filter='blur(2px)';g.globalAlpha=.10*glow;g.drawImage(small,0,0,W,H);}
+    g.filter='none';g.globalAlpha=1;
    }else if(made.path){
-    g.strokeStyle='#e9d6a0';g.lineCap='round';
-    for(const [width,alpha] of [[10,.06],[1.4,.35]]){g.lineWidth=width;g.globalAlpha=alpha;g.beginPath();
+    g.strokeStyle=colour;g.lineCap='round';
+    for(const [width,alpha] of [[10,.06],[1.4,.35]]){g.lineWidth=width;g.globalAlpha=Math.min(1,alpha*glow*(lineMode?2:1));g.beginPath();
      for(let k=0;k<=600;k++){const [x,y]=made.path(made.T*k/600);k?g.lineTo(cx+x*ix,cy+y*iy):g.moveTo(cx+x*ix,cy+y*iy);}g.stroke();}
     g.globalAlpha=1;
    }else if(made.rows){
-    g.strokeStyle='#d9cfb2';g.lineWidth=1.2;g.globalAlpha=.5;
+    g.strokeStyle=colour;g.lineWidth=1.2;g.globalAlpha=Math.min(1,.5*glow);
     for(let r=0;r<made.rows;r++){const y0=cy+(-.7+r*(1.5/(made.rows-1)))*iy-size*.4;g.beginPath();
      for(let k=0;k<=80;k++){const x=-1+2*k/80;const y=y0+.1*(1-x*x)*iy;k?g.lineTo(cx+x*(ix+size*.6),y):g.moveTo(cx+x*(ix+size*.6),y);}g.stroke();}
     g.globalAlpha=1;
@@ -171,6 +191,6 @@ export async function mountGarmentWall(host){
  new IntersectionObserver(([e])=>{visible=e.isIntersecting;if(visible&&!shown){shown=true;pieces.forEach(p=>{p.x=W/2;p.y=H/2;});layout();}if(visible){turnAt=Math.max(turnAt,performance.now()+5000);wake();}},{threshold:.2}).observe(stage);
  let width=0;new ResizeObserver(([e])=>{const w=Math.round(e.contentRect.width);if(w!==width){width=w;measure();}}).observe(stage);
  document.addEventListener('visibilitychange',wake);reduced.addEventListener('change',()=>{layout();});
- measure();
- window.btrGarmentWall={shape:k=>{auto=false;setShape(k);},state:()=>({shape,size:Math.round(size),pieces:pieces.length,W,H,auto,visible})};
+ setLook(look,false);measure();
+ window.btrGarmentWall={look:k=>setLook(k,true),looks:()=>LOOKS.map(l=>l[0]),shape:k=>{auto=false;setShape(k);},state:()=>({look,shape,size:Math.round(size),pieces:pieces.length,W,H,auto,visible})};
 }

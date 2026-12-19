@@ -34,3 +34,94 @@ html body .garment-wall{display:block;width:calc(100% - 64px);max-width:1100px;m
 .garment-wall .gw-ghost{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;transition:opacity .9s ease}
 .garment-wall .gw-ghost.on{opacity:1}
 @media(prefers-reduced-motion:reduce){.garment-wall .gw-ghost{transition:none}}
+
+/* ---- Looks (data-look on the section, chosen under the stage; ?wall=<look> for one visit). ---- */
+.garment-wall{--gw-ink:236 214 160;--gw-ghost:fill;--gw-glow:1}
+.garment-wall .gw-foot{flex-wrap:wrap}
+.garment-wall .gw-looks{display:flex;align-items:center;gap:3px;flex-wrap:wrap}
+.garment-wall .gw-looks>span{margin-right:6px;letter-spacing:.08em;text-transform:uppercase;font-size:11px;opacity:.8}
+.garment-wall .gw-looks button{min-height:34px;padding:6px 10px;border:1px solid transparent;background:transparent;color:inherit;font:11px/1 'Courier Prime','Courier New',monospace;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;border-radius:0}
+.garment-wall .gw-looks button:hover{border-color:currentColor}
+.garment-wall .gw-looks button[aria-pressed=true]{border-color:currentColor;background:#ffffff14}
+.garment-wall .gw-stage>*{z-index:1}
+.garment-wall .gw-ghost{z-index:0}
+
+/* Museum: a lit plaster wall; the pieces hang off it with long soft shadows. */
+html body .garment-wall[data-look=museum]{--gw-ink:150 122 80;--gw-glow:.9;background:#efe9dc;color:#2b251a;border-color:#cbbfa6}
+.garment-wall[data-look=museum] .gw-head{border-color:#cbbfa6}
+.garment-wall[data-look=museum] .gw-title{color:#2b251a}
+.garment-wall[data-look=museum] .gw-title small,.garment-wall[data-look=museum] .gw-foot{color:#6e624c}
+.garment-wall[data-look=museum] .gw-foot a{color:#2b251a}
+.garment-wall[data-look=museum] .gw-shapes button{border-color:#cbbfa6;color:#4b412f}
+.garment-wall[data-look=museum] .gw-shapes button[aria-pressed=true]{background:#2b251a;color:#efe9dc;border-color:#2b251a}
+.garment-wall[data-look=museum] .gw-stage{border-color:#cbbfa6;background:
+ radial-gradient(ellipse 34% 46% at 22% 8%,#fffaf0d0,transparent 70%),radial-gradient(ellipse 34% 46% at 78% 8%,#fffaf0d0,transparent 70%),
+ radial-gradient(ellipse 60% 55% at 50% 50%,#f6f1e6,#e2d9c6 100%)}
+.garment-wall[data-look=museum] .gw-stage::after{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .4 0 0 0 0 .3 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");z-index:0}
+.garment-wall[data-look=museum] .gw-item img{filter:drop-shadow(6px 14px 10px #5a4a3040) drop-shadow(1px 2px 2px #3a2e1c33)}
+.garment-wall[data-look=museum] .gw-tag{background:#2b251a;color:#f4eedd}
+
+/* Altar: crimson velvet and candlelight; the shape is traced in gold, the pieces glow. */
+html body .garment-wall[data-look=altar]{--gw-ink:240 196 96;--gw-ghost:line;--gw-glow:1.1;background:#190606;color:#f1d79a;border-color:#6b4a1c}
+.garment-wall[data-look=altar] .gw-head{border-color:#6b4a1c}
+.garment-wall[data-look=altar] .gw-title{color:#f3cf74;text-shadow:0 0 18px #f3b84a55}
+.garment-wall[data-look=altar] .gw-title small,.garment-wall[data-look=altar] .gw-foot{color:#c9a566}
+.garment-wall[data-look=altar] .gw-foot a{color:#f3cf74}
+.garment-wall[data-look=altar] .gw-shapes button{border-color:#6b4a1c;color:#e9c77e}
+.garment-wall[data-look=altar] .gw-shapes button[aria-pressed=true]{background:#e2b75a;color:#2a0a06;border-color:#e2b75a}
+.garment-wall[data-look=altar] .gw-stage{border-color:#6b4a1c;background:
+ radial-gradient(ellipse 55% 60% at 50% 55%,#5c1414 0%,#2f0909 55%,#140303 100%),
+ repeating-linear-gradient(90deg,#ffffff05 0 2px,transparent 2px 7px)}
+.garment-wall[data-look=altar] .gw-stage::after{background:radial-gradient(ellipse 30% 22% at 8% 96%,#ffb44a30,transparent 70%),radial-gradient(ellipse 30% 22% at 92% 96%,#ffb44a30,transparent 70%),radial-gradient(circle at 50% 50%,transparent 50%,#0a0101b0 100%);animation:gw-candle 4.5s ease-in-out infinite alternate}
+@keyframes gw-candle{0%{opacity:.85}40%{opacity:1}70%{opacity:.9}100%{opacity:1}}
+.garment-wall[data-look=altar] .gw-item img{filter:drop-shadow(0 0 10px #f2b24a40) drop-shadow(0 6px 8px #000a)}
+.garment-wall[data-look=altar] .gw-tag{background:#e2b75a;color:#2a0a06}
+
+/* Neon: a black room with a floor grid; the shape is a pink tube, the pieces have cyan edges. */
+html body .garment-wall[data-look=neon]{--gw-ink:255 70 210;--gw-ghost:line;--gw-glow:1.5;background:#050508;color:#b8f6ff;border-color:#1e3b46}
+.garment-wall[data-look=neon] .gw-head{border-color:#1e3b46}
+.garment-wall[data-look=neon] .gw-title{color:#fff;text-shadow:0 0 4px #fff,0 0 14px #ff4ad2,0 0 30px #ff4ad2}
+.garment-wall[data-look=neon] .gw-title small,.garment-wall[data-look=neon] .gw-foot{color:#7fd8e6}
+.garment-wall[data-look=neon] .gw-foot a{color:#b8f6ff}
+.garment-wall[data-look=neon] .gw-shapes button{border-color:#1e5b68;color:#9eeefa}
+.garment-wall[data-look=neon] .gw-shapes button[aria-pressed=true]{background:#00e5ff;color:#03070a;border-color:#00e5ff;box-shadow:0 0 14px #00e5ff99}
+.garment-wall[data-look=neon] .gw-stage{border-color:#1e3b46;background:
+ linear-gradient(#050508,#050508 0) padding-box,
+ repeating-linear-gradient(0deg,#00e5ff0d 0 1px,transparent 1px 42px),repeating-linear-gradient(90deg,#00e5ff0d 0 1px,transparent 1px 42px),#050508}
+.garment-wall[data-look=neon] .gw-stage{background:repeating-linear-gradient(0deg,#00e5ff0e 0 1px,transparent 1px 42px),repeating-linear-gradient(90deg,#00e5ff0e 0 1px,transparent 1px 42px),radial-gradient(ellipse at 50% 50%,#10061a,#050508 75%)}
+.garment-wall[data-look=neon] .gw-stage::after{background:repeating-linear-gradient(0deg,#0000 0 2px,#00000038 2px 3px),radial-gradient(circle at 50% 50%,transparent 55%,#000c 100%);z-index:30}
+.garment-wall[data-look=neon] .gw-item img{filter:drop-shadow(0 0 1px #8ff4ff) drop-shadow(0 0 7px #00e5ffaa)}
+.garment-wall[data-look=neon] .gw-tag{background:#03070a;color:#b8f6ff;border:1px solid #00e5ff;box-shadow:0 0 12px #00e5ff88}
+
+/* Scrapbook: a cork board; every piece pinned on a white card with a strip of tape. */
+html body .garment-wall[data-look=scrapbook]{--gw-ink:70 40 15;--gw-glow:1.2;background:#f3ead4;color:#33281a;border-color:#bfa77c}
+.garment-wall[data-look=scrapbook] .gw-head{border-color:#bfa77c}
+.garment-wall[data-look=scrapbook] .gw-title{color:#2e2418;font-family:'Courier Prime','Courier New',monospace;font-weight:700;letter-spacing:-.03em;text-transform:lowercase}
+.garment-wall[data-look=scrapbook] .gw-title small,.garment-wall[data-look=scrapbook] .gw-foot{color:#6c5838}
+.garment-wall[data-look=scrapbook] .gw-foot a{color:#33281a}
+.garment-wall[data-look=scrapbook] .gw-shapes button{border-color:#bfa77c;color:#4a3b24;background:#fffaf0}
+.garment-wall[data-look=scrapbook] .gw-shapes button[aria-pressed=true]{background:#c43d2b;color:#fff;border-color:#c43d2b}
+.garment-wall[data-look=scrapbook] .gw-stage{border-color:#8b6a3e;background:
+ radial-gradient(circle at 20% 30%,#7a522680 0 1px,transparent 2px) 0 0/9px 11px,
+ radial-gradient(circle at 70% 60%,#e8c08b66 0 1px,transparent 2px) 0 0/13px 7px,
+ radial-gradient(circle at 40% 80%,#5c3a1866 0 1.5px,transparent 2.5px) 0 0/17px 15px,
+ radial-gradient(ellipse at 50% 50%,#c7955c,#a8743f 80%)}
+.garment-wall[data-look=scrapbook] .gw-stage::after{background:radial-gradient(circle at 50% 50%,transparent 60%,#3a220c70 100%)}
+.garment-wall[data-look=scrapbook] .gw-item{background:#fdfaf2;box-sizing:border-box;padding:calc(var(--gw-size,60px)*.08);border-radius:1px;box-shadow:0 2px 3px #0004,0 8px 14px #0003}
+.garment-wall[data-look=scrapbook] .gw-item::after{content:'';position:absolute;left:32%;top:-7%;width:36%;height:13%;background:#f4eccbc0;transform:rotate(-5deg);box-shadow:0 1px 1px #0002}
+.garment-wall[data-look=scrapbook] .gw-item img{filter:none}
+.garment-wall[data-look=scrapbook] .gw-tag{background:#fffaf0;color:#2e2418;font-weight:700;transform-origin:0 0;border:1px solid #bfa77c}
+
+/* Bitmap: the site's dot-screen film over everything, colour kept, like the hero below. */
+html body .garment-wall[data-look=bitmap]{--gw-ink:140 220 255;--gw-glow:1.6;background:#0b0c0d;color:#cfe9f2;border-color:#2b3a40}
+.garment-wall[data-look=bitmap] .gw-head{border-color:#2b3a40}
+.garment-wall[data-look=bitmap] .gw-title{color:#e9f7fb}
+.garment-wall[data-look=bitmap] .gw-title small,.garment-wall[data-look=bitmap] .gw-foot{color:#86a9b4}
+.garment-wall[data-look=bitmap] .gw-foot a{color:#e9f7fb}
+.garment-wall[data-look=bitmap] .gw-shapes button{border-color:#2b3a40;color:#b9d8e2}
+.garment-wall[data-look=bitmap] .gw-shapes button[aria-pressed=true]{background:#bfe9ff;color:#0b0c0d;border-color:#bfe9ff}
+.garment-wall[data-look=bitmap] .gw-stage{border-color:#2b3a40;background:radial-gradient(ellipse at 50% 45%,#2b4a66 0%,#16243a 45%,#0b0c0d 85%)}
+.garment-wall[data-look=bitmap] .gw-stage::after{background:radial-gradient(circle,transparent 0 1.5px,#0b0c0d 1.9px) 0 0/4px 4px;z-index:30;opacity:.78}
+.garment-wall[data-look=bitmap] .gw-item img{filter:saturate(1.9) contrast(1.3) brightness(1.1) drop-shadow(0 0 6px #8fd8ff40)}
+.garment-wall[data-look=bitmap] .gw-tag{background:#bfe9ff;color:#0b0c0d}
+@media(prefers-reduced-motion:reduce){.garment-wall[data-look=altar] .gw-stage::after{animation:none}}
