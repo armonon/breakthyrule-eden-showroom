@@ -3,7 +3,7 @@
 // is never touched or held up. Any key, click, tap or pad button skips it.
 const HZ = 20, N = HZ * 10, F = 8, K = 10;   // samples, fighters, values: x y z yaw pitch crouch alive weapon swing state
 const SHOTS = 256, BLASTS = 16, WAIT = .5, BEFORE = 3.5, AFTER = .5;
-import { WEAPONS } from './rules.js?v=e9e6288b5022';
+import { WEAPONS } from './rules.js?v=1e22b0e2e076';
 const KINDS = [...Object.keys(WEAPONS), 'flag'], FLAG = KINDS.length - 1;
 
 export function installReplay(ctx) {

@@ -65,7 +65,7 @@ const HOLD = {
   },
   vesper: {
     right: G([.022, .1, .063], [0, -.633, -.774], [0, .774, -.633], [[25, 40, 30], 65, 70, 75], [10, 20, 20]),
-    left: G([-.036, .082, -.235], [.9, .12, -.42], [-.25, .35, -.9], [45, 50, 55, 60], [5, 10, 10]),
+    left: G([-.036, .072, -.2], [.9, .12, -.42], [-.25, .35, -.9], [45, 50, 55, 60], [5, 10, 10]),
     mag: G([-.06, -.04, -.15], [.75, .5, -.43], [.2, .4, .9], [45, 55, 60, 65], [20, 25, 20]),
     rack: G([-.062, .17, -.15], [.75, -.1, -.65], [.1, .95, .25], [50, 60, 70, 70], [25, 30, 25]),
   },
@@ -114,7 +114,7 @@ const VIEW = {
   vesper: { muzzle: [0, .13, -.375], sight: .208, sightZ: -.09, eject: [.03, .15, -.1], hip: [.11, -.2, -.38], aim: .25, shell: 0, kick: [.016, .03], flash: .85 },
   quill: { muzzle: [0, .074, -.19], sight: .098, sightZ: -.04, eject: [.006, .1, .0], hip: [.115, -.145, -.35], aim: .37, shell: 0, kick: [.05, .12], flash: .7, pistol: true },
   maul: { muzzle: [0, .075, -.24], sight: .108, sightZ: -.06, eject: [0, .059, .0], hip: [.12, -.15, -.36], aim: .37, shell: 1, kick: [.065, .22], flash: 1.25, pistol: true, reload: 'swing', eject0: 'reload' },
-  sentry: { muzzle: [0, .1, -.665], sight: .1735, sightZ: -.045, eject: [.03, .115, -.05], hip: [.1, -.185, -.37], aim: .21, shell: 1, kick: [.04, .08], flash: 1.1 },
+  sentry: { muzzle: [0, .1, -.665], sight: .162, sightZ: -.02, eject: [.03, .115, -.05], hip: [.1, -.185, -.37], aim: .27, shell: 1, kick: [.04, .08], flash: 1.1 },
   drifter: { muzzle: [0, .116, -.632], sight: .158, sightZ: -.1, eject: [.006, .125, -.06], hip: [.13, -.2, -.4], aim: .26, shell: 1, kick: [.08, .12], flash: 1.2, roll: -.45 },
   cleaver: { muzzle: [0, .12, -.258], sight: .142, sightZ: -.12, eject: [0, .13, .03], hip: [.13, -.19, -.34], aim: .3, shell: 2, kick: [.13, .22], flash: 1.6, reload: 'break' },
   flag: { muzzle: [0, 0, 0], sight: 0, sightZ: 0, eject: [0, 0, 0], hip: [.2, -.25, -.62], aim: 0, shell: 0, kick: [0, 0] },
@@ -262,16 +262,16 @@ export function install(ctx) {
       // A heavy pale compensator, a vented top rib with a ramp post and a notched block, the lit strip down the barrel.
       b(body, 'box', [.028, .032, .032], [0, .079, -.224], 'pale'); for (const s of [-1, 1]) b(body, 'box', [.03, .004, .007], [0, .092, -.224 + s * .008], 'black'); b(body, 'cyl', [.0075, .0075, .004, 10], [0, .075, -.241], 'black');
       b(body, 'box', [.012, .008, .19], [0, .1, -.115], 'mid'); b(body, 'box', [.004, .016, .02], [0, .108, -.205], 'dark'); b(body, 'box', [.0022, .0022, .001], [0, .114, -.2], 'glow');
-      for (const s of [-1, 1]) b(body, 'box', [.005, .012, .012], [s * .0065, .108, -.012], 'dark');
-      strip(.0135, .072, -.15, .13); tab(.0255, .062, .016, .018);
+      for (const s of [-1, 1]) b(body, 'box', [.005, .01, .012], [s * .0065, .099, -.012], 'dark');
+      strip(.0135, .072, -.15, .13); tab(.0135, .07, -.13, .02);
       for (let i = 0; i < 6; i++) { const a = i * PI / 3 + PI / 6; b(mag, 'cyl', [.0058, .0058, .004, 8], [Math.sin(a) * .0165, .059 + Math.cos(a) * .0165, .0005], 'brass'); }
     } else if (kind === 'sentry') {
       // An open prism sight with a lit cross, a muzzle brake, a pale floor plate and a knob on the operating rod.
-      b(body, 'box', [.03, .022, .08], [0, .142, 0], 'mid');
-      for (const s of [-1, 1]) b(body, 'box', [.005, .04, .09], [s * .0185, .174, 0], 'dark');
-      b(body, 'box', [.042, .005, .09], [0, .196, 0], 'dark'); b(body, 'box', [.042, .005, .09], [0, .152, 0], 'dark');
-      for (const z of [-.045, .045]) b(body, 'box', [.044, .006, .008], [0, .2, z], 'pale');
-      b(body, 'box', [.0008, .03, .001], [0, .1735, -.045], 'dark'); b(body, 'box', [.03, .0008, .001], [0, .1735, -.045], 'dark'); b(body, 'box', [.0022, .0022, .001], [0, .1735, -.0445], 'glow');
+      b(body, 'box', [.026, .016, .07], [0, .126, .01], 'mid');
+      for (const s of [-1, 1]) b(body, 'box', [.003, .032, .06], [s * .0155, .162, .01], 'dark');
+      b(body, 'box', [.034, .003, .06], [0, .1795, .01], 'dark'); b(body, 'box', [.034, .004, .06], [0, .1445, .01], 'dark');
+      for (const z of [-.02, .04]) b(body, 'box', [.036, .005, .006], [0, .182, z], 'pale');
+      b(body, 'box', [.0008, .026, .001], [0, .162, -.02], 'dark'); b(body, 'box', [.026, .0008, .001], [0, .162, -.02], 'dark'); b(body, 'box', [.0022, .0022, .001], [0, .162, -.0195], 'glow');
       b(body, 'box', [.03, .028, .05], [0, .1, -.64], 'mid'); for (const z of [-.63, -.65]) b(body, 'box', [.034, .006, .008], [0, .1, z], 'black'); b(body, 'cyl', [.0075, .0075, .004, 10], [0, .1, -.666], 'black');
       strip(.025, .07, -.2, .2); tab(.026, .03, .13, .03);
       b(mag, 'box', [.03, .01, .07], [0, -.056, .01], 'pale'); b(mov, 'box', [.01, .012, .016], [.03, .1, -.06], 'pale');
@@ -285,8 +285,8 @@ export function install(ctx) {
       // Two bores in a pale collar, a lit bead, a notch on the standing breech, spare shells on the stock.
       b(brk, 'box', [.05, .03, .016], [0, .12, -.244], 'pale'); for (const s of [-1, 1]) b(brk, 'cyl', [.0088, .0088, .004, 10], [s * .0118, .12, -.254], 'black');
       b(brk, 'ball', [.0035], [0, .139, -.236], 'glow');
-      for (const s of [-1, 1]) b(body, 'box', [.005, .01, .01], [s * .0065, .137, .035], 'dark');
-      strip(.0245, .085, .0, .08); tab(.0245, .07, .045, .02);
+      for (const s of [-1, 1]) b(brk, 'box', [.005, .008, .01], [s * .0065, .136, .012], 'dark');
+      strip(.0245, .085, .0, .08); tab(.0242, .09, .0, .02);
       for (let i = 0; i < 3; i++) { b(body, 'cyl', [.0085, .0085, .042, 8], [.027, .055, .12 + i * .022], 'red', [PI / 2, 0, 0]); b(body, 'cyl', [.009, .009, .01, 8], [.027, .03, .12 + i * .022], 'brass', [PI / 2, 0, 0]); }
     }
     return { body, mov, mag, cyl, lev, brk };
@@ -769,7 +769,7 @@ export function install(ctx) {
     if (A.kind === 'maul') { gun.crane.rotation.z = swing * 1.15; gun.cyl.rotation.z = A.cylTurn; gun.mag.position.set(magX, magY, magZ); }
     else gun.mag.position.set(W?.perShell ? 0 : magX, W?.perShell ? 0 : magY, W?.perShell ? 0 : magZ);
     gun.mag.visible = magShow;
-    const levA = lev * .95, brkA = -brk * .62;
+    const levA = lev * .95, brkA = brk * .62;
     gun.lev.rotation.x = levA; gun.brk.rotation.x = brkA;
     gun.root.updateMatrixWorld(true);
     if (gun.cloth) { const a = gun.cloth.geometry.attributes.position, b = gun.clothBase; for (let i = 0; i < a.count; i++) { const x = b[i * 3], k = .13 - x; a.array[i * 3 + 2] = Math.sin(now / 130 + x * 22) * k * (.09 + sp * .012); } a.needsUpdate = true; gun.cloth.geometry.computeVertexNormals(); }
