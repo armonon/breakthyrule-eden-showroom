@@ -853,7 +853,7 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
       if (hit && hit.length === count * 3 && !window.labStopAt) { drapeCache.delete(dkey); drapeCache.set(dkey, hit); st.cloth.visible = true; paint(hit.slice()); finish(); onStatus('Draped. Drag to turn it.'); render(); return; }
       const worker = new Worker(new URL('./form/btr-cloth-worker.mjs?v=3', import.meta.url), { type: 'module' }); st.solver = worker;
       let frames = 0, still = 0, lastPos = null;
-      const calm = staged ? settle + morph + 20 : warm ? 50 : 125;
+      const calm = staged ? settle + morph + 20 : warm ? 50 : 125, doneAt = staged ? settle + morph : 40;
       if (staged) { st.cloth.visible = false; onStatus('Fitting the garment to your model…'); }
       progress(0);
       worker.onmessage = e => {
@@ -865,15 +865,16 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
         // Fit-check hook: window.labStopAt = n freezes the drape after n frames (shown, solver stopped).
         if (!staged && frames === 1) dropPrev();
         if (window.labStopAt && frames >= window.labStopAt) { dropPrev(); st.cloth.visible = true; const out = geo.attributes.position.array; out.set(e.data.positions); geo.computeVertexNormals(); geo.attributes.position.needsUpdate = true; worker.terminate(); if (st.solver === worker) st.solver = null; render(); onStatus('Draped. Drag to turn it.'); return; }
-        if (staged) { const show = reduced ? frames > total : stage !== 'settle'; if (st.cloth.visible !== show) { st.cloth.visible = show; if (show) { dropPrev(); if (body.pairs) unmask(body); } } if (!show && frames <= total) { if (frames % 5 === 0) progress(frames / total); return; } }
+        if (staged) { const show = reduced ? frames > total : stage !== 'settle'; if (st.cloth.visible !== show) { st.cloth.visible = show; if (show) { dropPrev(); if (body.pairs) unmask(body); } } if (!show && frames <= total) { if (frames % 5 === 0) progress(frames / doneAt); return; } }
         // Draw the cloth a hair off the body (its real thickness), so skin never flickers through a settled garment.
         // Seams are welded for drawing: both sides of a stitch share one position and one normal, so the lift never
         // opens a crack between panels.
-        paint(e.data.positions); progress(frames / total);
+        paint(e.data.positions); if (frames < doneAt) progress(frames / doneAt);
         if (frames % 20 === 0) frameGarment();
         render();
         if (staged && frames === settle + 1) onStatus('Settling onto your model…');
-        if (frames === (staged ? settle + morph : 40)) onStatus('Draped. Drag to turn it.');
+        // Once it reads as draped the bar goes: the last few frames only settle small folds.
+        if (frames === doneAt) { onStatus('Draped. Drag to turn it.'); progress(null); }
         // Settled cloth ends the drape early: once the rest lengths have reached the pattern's (the ramp is over), ten
         // frames in a row where no particle moves more than 0.2 mm.
         const p = e.data.positions;
