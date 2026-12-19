@@ -67,10 +67,11 @@
  };
 
  // Single draggable viewer for the product page.
- window.createGarmentViewer=function(element,{wheelZoom=false,onFrame=null,spin=.45,cacheLimit=3}={}){
+ window.createGarmentViewer=function(element,{wheelZoom=false,onFrame=null,spin=.45,cacheLimit=3,exposure=null}={}){
   if(!T||!window.ShowroomGLTFLoader)return null;
   const canvas=document.createElement('canvas');canvas.setAttribute('aria-hidden','true');element.append(canvas);
   let renderer;try{renderer=makeRenderer(canvas);}catch{canvas.remove();return null;}
+  if(exposure!=null)renderer.toneMappingExposure=exposure;// a dyed blank (the Lab) reads its true depth a little darker
   renderer.setPixelRatio(Math.min(devicePixelRatio,matchMedia('(pointer:coarse)').matches?1.25:1.75));
   const scene=new T.Scene();lights(scene);const camera=new T.PerspectiveCamera(30,1,.05,40);
   // WebGL on the CPU (site/gpu.js): the piece turns only when dragged, never on its own.

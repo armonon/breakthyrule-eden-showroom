@@ -81,6 +81,13 @@ function decalMaterial(m) {
 let blank = null;
 const blankTex = () => { const T = window.THREE; blank ||= new T.DataTexture(new Uint8Array(4), 1, 1); blank.needsUpdate = true; return blank; };
 const isFabric = m => !/topstitch|thread/i.test(m.name);
+// The blanks' sheen is a fixed pale grey, which lay over every dye and washed dark colours out (black read as mid
+// grey, oxblood as pink). Dyed cloth's sheen takes the dye: the same strength, tinted, and fainter on dark cloth.
+function dyeSheen(mat, color) {
+  if (!mat.sheenColor) return;
+  const base = mat.userData.baseSheen ??= mat.sheenColor.clone();
+  mat.sheenColor.copy(color).lerp(new window.THREE.Color(1, 1, 1), .3).multiply(base);
+}
 
 // One printer per viewer. apply() dyes the loaded model and prints the plan onto it.
 //   kind      'tee' | 'hoodie' | 'crewneck' | 'pants'
@@ -96,7 +103,7 @@ export function createPrinter(viewer) {
     if (m !== model) { model = m; lastKey = ''; texKey = ''; }
     const my = ++token;
     // Dye
-    m.traverse(n => { if (!n.isMesh || n.userData.studioOriginalArtwork) return; for (const mat of [].concat(n.material)) { if (isFabric(mat)) { mat.map = null; mat.color.copy(color); } else mat.color.copy(color).multiplyScalar(.55); mat.needsUpdate = true; } });
+    m.traverse(n => { if (!n.isMesh || n.userData.studioOriginalArtwork) return; for (const mat of [].concat(n.material)) { if (isFabric(mat)) { mat.map = null; mat.color.copy(color); } else mat.color.copy(color).multiplyScalar(.55); dyeSheen(mat, color); mat.needsUpdate = true; } });
     // Measure the garment in its own space
     const garmentRoot = m.children[0] || m; garmentRoot.updateMatrixWorld(true);
     const inv = new T.Matrix4().copy(garmentRoot.matrixWorld).invert();

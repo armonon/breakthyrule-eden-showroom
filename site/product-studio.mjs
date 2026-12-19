@@ -6,7 +6,7 @@ import { PRODUCT_DESIGNS, STUDIO_PRODUCTS, GRAPHIC_COLORS, HEADWEAR_WEIGHTS, DAI
 import { normalizeItem, priceItem } from '/labkit/pricing.mjs';
 import { cart, POOL, labStatus } from '/site/cart-store.mjs?v=site-audit-1';
 import { tintProductDesign } from '/site/product-preview.mjs?v=1';
-import { mountProductGallery } from '/site/product-gallery.mjs?v=scrollable-6';
+import { mountGarmentWall } from '/site/garment-wall-shape.mjs?v=views-3';
 import { hasAvailability, madeToOrderLabel } from '/site/availability.mjs';
 const $=id=>document.getElementById(id);
 const h=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);for(const k of kids.flat())if(k!=null)e.append(k);return e;};
@@ -21,7 +21,7 @@ const trail=document.querySelector('.studio-trail')||h('nav',{className:'studio-
 trail.lastElementChild.textContent=trailKind;
 if(!trail.isConnected)document.querySelector('.product-page').before(trail);
 const seal=h('p',{className:'studio-origin',textContent:'BREAK THY RULE / LOS ANGELES'});info.prepend(seal);
-mountProductGallery($('product-gallery'));
+mountGarmentWall($('product-gallery'));
 if($('product-process')){$('product-process').hidden=!design;$('product-process').closest('.studio-postcard-stack').hidden=!design;}
 if(design||product)mountOptions();
 function mountOptions(){
@@ -117,7 +117,7 @@ function mountOptions(){
   }
   const viewer=media.viewer;if(!viewer)return;media.setPhotoMode?.(false);
   const chosen=JSON.parse(JSON.stringify(state)),keep=chosen.artwork==='product-design';const caption=$('viewer').querySelector('.core-caption');if(caption)caption.textContent=keep?'Complete logo embroidery · left chest':chosen.artwork==='pick'?'Custom graphics · drag to place':'Studio chooses the print';
-  const {BLANKS,createPrinter}=await import('/site/garment-print.mjs?v=graphics-editor-1');
+  const {BLANKS,createPrinter}=await import('/site/garment-print.mjs?v=graphics-editor-2');
   const url=keep?design.model:graphicBaseURL(design.model);
   previewNote.textContent=chosen.labMode==='random'?'Design reference · the studio chooses the actual base and color.':keep?'':chosen.artwork==='artists-choice'?'The studio chooses your print; the preview shows the base.':'';
   if(!url){previewNote.textContent='Graphics are saved. Placement is confirmed by the studio for this silhouette.';return;}

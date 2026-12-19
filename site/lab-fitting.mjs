@@ -340,7 +340,7 @@ function unmask(body) { for (const m of body?.mask || []) { m.hide.fill(0); m.me
  * each side seam of the front and of the back, so the round grows by four times this: slim +0, regular +8 cm, relaxed +18 cm.
  */
 export const EASE = { slim: 0, regular: 20, relaxed: 45 };
-/** Widens (or narrows) a top's body by `delta` mm at each side seam; the neckline keeps its place. */
+/** Widens (or narrows) a top's body by `delta` mm at each side seam; the neckline (and a skirt's waistband) keeps its place. */
 export function widen(proj, delta) {
   if (!delta) return proj;
   let draft = proj;
@@ -348,7 +348,9 @@ export function widen(proj, delta) {
     if (p.stockPlacement?.region !== 'torso') continue;
     const xs = p.points.map(q => q.x), c = (Math.min(...xs) + Math.max(...xs)) / 2, half = (Math.max(...xs) - Math.min(...xs)) / 2 || 1;
     const neck = i => /^(neck|attach-hood)/.test(p.edgeNames[i] || ''), map = q => ({ ...q, x: Math.round(q.x + Math.sign(q.x - c) * delta * Math.min(1, Math.abs(q.x - c) / half)) });
-    const keep = i => neck(i);
+    // A skirt's waistband sits on the waist whatever the ease: only the hips and hem get more room.
+    const waist = i => { const n = p.edgeNames.length; return p.edgeNames[i] === 'waist' || p.edgeNames[(i + n - 1) % n] === 'waist'; };
+    const keep = i => neck(i) || (proj.kind === 'skirt' && waist(i));
     draft = F.updatePatternPiece(draft, { ...p, points: p.points.map((q, i) => keep(i) ? q : map(q)), curves: p.curves?.map(cv => keep(cv.edgeIndex) && keep((cv.edgeIndex + 1) % p.points.length) ? cv : { ...cv, c1: map(cv.c1), c2: map(cv.c2) }) });
   }
   return draft;
@@ -356,6 +358,17 @@ export function widen(proj, delta) {
 
 let randomChar = null;
 export function newRandomModel() { randomChar = null; }
+/**
+ * Builds the body a new fitting room would stand first (the visitor's saved character, else the random model, for a
+ * top) into the shared cache, so the first drape starts at once. Call it in idle time; a room asking for the same body
+ * meanwhile waits on this same job.
+ */
+export async function prebuildBody() {
+  await loadFabric();
+  const sys = await loadCharacterSystem({ poseOnly: true }), saved = savedCharacter();
+  const c = saved || (randomChar ||= randomCharacter(sys.schema, sys.R));
+  return cached(JSON.stringify(c), () => realBody(c, saved ? (c.name || 'Your model') : 'Random model', false, false));
+}
 
 /**
  * A standard top (T-shirt, hoodie, crewneck, long sleeve) is sized by overall height; on a long-legged body its hem can
@@ -840,7 +853,7 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
       if (hit && hit.length === count * 3 && !window.labStopAt) { drapeCache.delete(dkey); drapeCache.set(dkey, hit); st.cloth.visible = true; paint(hit.slice()); finish(); onStatus('Draped. Drag to turn it.'); render(); return; }
       const worker = new Worker(new URL('./form/btr-cloth-worker.mjs?v=3', import.meta.url), { type: 'module' }); st.solver = worker;
       let frames = 0, still = 0, lastPos = null;
-      const calm = staged ? settle + morph + 20 : warm ? 50 : 125;
+      const calm = staged ? settle + morph + 20 : warm ? 50 : 125, doneAt = staged ? settle + morph : 40;
       if (staged) { st.cloth.visible = false; onStatus('Fitting the garment to your model…'); }
       progress(0);
       worker.onmessage = e => {
@@ -852,15 +865,16 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
         // Fit-check hook: window.labStopAt = n freezes the drape after n frames (shown, solver stopped).
         if (!staged && frames === 1) dropPrev();
         if (window.labStopAt && frames >= window.labStopAt) { dropPrev(); st.cloth.visible = true; const out = geo.attributes.position.array; out.set(e.data.positions); geo.computeVertexNormals(); geo.attributes.position.needsUpdate = true; worker.terminate(); if (st.solver === worker) st.solver = null; render(); onStatus('Draped. Drag to turn it.'); return; }
-        if (staged) { const show = reduced ? frames > total : stage !== 'settle'; if (st.cloth.visible !== show) { st.cloth.visible = show; if (show) { dropPrev(); if (body.pairs) unmask(body); } } if (!show && frames <= total) { if (frames % 5 === 0) progress(frames / total); return; } }
+        if (staged) { const show = reduced ? frames > total : stage !== 'settle'; if (st.cloth.visible !== show) { st.cloth.visible = show; if (show) { dropPrev(); if (body.pairs) unmask(body); } } if (!show && frames <= total) { if (frames % 5 === 0) progress(frames / doneAt); return; } }
         // Draw the cloth a hair off the body (its real thickness), so skin never flickers through a settled garment.
         // Seams are welded for drawing: both sides of a stitch share one position and one normal, so the lift never
         // opens a crack between panels.
-        paint(e.data.positions); progress(frames / total);
+        paint(e.data.positions); if (frames < doneAt) progress(frames / doneAt);
         if (frames % 20 === 0) frameGarment();
         render();
         if (staged && frames === settle + 1) onStatus('Settling onto your model…');
-        if (frames === (staged ? settle + morph : 40)) onStatus('Draped. Drag to turn it.');
+        // Once it reads as draped the bar goes: the last few frames only settle small folds.
+        if (frames === doneAt) { onStatus('Draped. Drag to turn it.'); progress(null); }
         // Settled cloth ends the drape early: once the rest lengths have reached the pattern's (the ramp is over), ten
         // frames in a row where no particle moves more than 0.2 mm.
         const p = e.data.positions;
