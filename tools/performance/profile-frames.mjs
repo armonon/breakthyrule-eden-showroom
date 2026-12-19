@@ -1,4 +1,5 @@
 // node tools/performance/profile-frames.mjs <url>/showroom.html <outDir> [--match] [--phone] [--secs=8]
+// node tools/performance/profile-frames.mjs <url>/breakline.html?map=nuapple <outDir> [--phone] [--secs=8]   (BREAKLINE: menu, then a 4v4 match)
 // Headless Chrome on the real GPU with the frame cap lifted: measures frame times (median, p95, p99, worst, spikes over
 // 33 ms), draw calls and triangles, and a CPU profile of the JS that ran, summed by function (self time).
 // Eden first (standing, then walking and turning); with --match also an open match against bots.
@@ -6,15 +7,16 @@ import fs from 'node:fs';
 import { spawn } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
-const args = process.argv.slice(2), match = args.includes('--match'), phone = args.includes('--phone');
+import { tempDir, adopt } from '../agent/chrome-profile.mjs';
+const args = process.argv.slice(2), breakline = /breakline\.html/.test(args.find(a => !a.startsWith('--')) || ''), match = args.includes('--match'), phone = args.includes('--phone');
 const secs = +(args.find(a => a.startsWith('--secs='))?.split('=')[1] || 8);
 const [url = 'http://127.0.0.1:8779/showroom.html', out = '/tmp/eden-perf'] = args.filter(a => !a.startsWith('--'));
 fs.mkdirSync(out, { recursive: true });
 setTimeout(() => { console.log('WATCHDOG: gave up', problems.slice(0, 5)); try { chrome.kill(); } catch {} process.exit(2); }, 420000).unref?.();
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const port = 12000 + Math.floor(Math.random() * 3000), profile = fs.mkdtempSync(path.join(os.tmpdir(), 'eden-perf-'));
+const port = 12000 + Math.floor(Math.random() * 3000), profile = tempDir('eden-perf-').dir;
 const [W, H, DPR] = phone ? [844, 390, 3] : [1600, 900, 2];
-const chrome = spawn(process.env.CHROME_BIN || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, `--window-size=${W},${H}`, '--enable-gpu', '--ignore-gpu-blocklist', '--use-angle=metal', '--disable-gpu-vsync', '--disable-frame-rate-limit', '--no-first-run', '--mute-audio', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', 'about:blank'], { stdio: 'ignore' });
+const chrome = spawn(process.env.CHROME_BIN || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, `--window-size=${W},${H}`, '--enable-gpu', '--ignore-gpu-blocklist', '--use-angle=metal', '--disable-gpu-vsync', '--disable-frame-rate-limit', '--no-first-run', '--mute-audio', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', 'about:blank'], { stdio: 'ignore' }); adopt(profile, chrome);
 let page; for (let i = 0; i < 150 && !page; i++) { try { page = (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find(t => t.type === 'page'); } catch {} await sleep(200); }
 const ws = new WebSocket(page.webSocketDebuggerUrl); await new Promise(r => ws.addEventListener('open', r, { once: true }));
 let nextId = 1; const pending = new Map(), problems = [];
@@ -25,9 +27,10 @@ const ev = async x => { const r = await send('Runtime.evaluate', { expression: x
 await send('Page.enable'); await send('Runtime.enable'); await send('Profiler.enable');
 await send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: DPR, mobile: phone });
 await send('Page.navigate', { url });
-const t0 = Date.now(); for (;;) { await sleep(500); if (await ev(`!!window.breakThyRuleShowroom?.getState?.()?.ready`).catch(() => false)) break; if (Date.now() - t0 > 240000) throw Error('never ready'); }
+const t0 = Date.now(); for (;;) { await sleep(500); if (await ev(breakline ? `!!(window.breakline?.start&&window.breakline.mapReady)` : `!!window.breakThyRuleShowroom?.getState?.()?.ready`).catch(() => false)) break; if (Date.now() - t0 > 240000) throw Error('never ready'); }
 const ready = (Date.now() - t0) / 1000;
-await ev(`window.S=breakThyRuleShowroom;document.querySelectorAll('dialog[open]').forEach(d=>d.close());0`);
+if (breakline) await ev(`window.breaklineBodies?.loading?.then(()=>breaklineBodies.ready())`).catch(() => {});
+await ev(breakline ? `window.S={renderer:()=>breaklineCtx.renderer};0` : `window.S=breakThyRuleShowroom;document.querySelectorAll('dialog[open]').forEach(d=>d.close());0`);
 const key = (k, down) => ev(`document.dispatchEvent(new KeyboardEvent('${down ? 'keydown' : 'keyup'}',{key:'${k}',code:'Key${k.toUpperCase()}',bubbles:true}));0`);
 // Records frames in the page: rAF deltas, and the renderer's draw calls.
 const record = s => ev(`new Promise(res=>{const d=[];let last=0,end=performance.now()+${s * 1000},calls=0,tris=0,n=0;const r=S.renderer?.()||window.__edenRenderer;
@@ -64,6 +67,15 @@ await ev(`window.edenQuality&&(window.edenQuality.frame=()=>{});0`);
 if (args.includes('--cpu')) await ev(`S.renderer().setPixelRatio(.35);0`);
 const ablate = args.includes('--ablate') ? fs.readFileSync(new URL('./ablate.js', import.meta.url), 'utf8') : null;
 await sleep(4000);
+if (breakline) {
+  // BREAKLINE: the menu over the map, then a 4v4 match from the moment the bays open (the player stands, turning
+  // slowly; the bots fight). breakline.perf() is the game's own split of each frame's work.
+  await phase('bl-menu');
+  await ev(`breakline.start({size:4});breakline.skip(0);0`); await sleep(3000); await ev(`breakline.perf(true);0`);
+  const res = await phase('bl-match', async () => { for (let i = 0; i < secs * 4; i++) { await ev(`breakline.look(${(i * .05).toFixed(2)},0);0`).catch(() => {}); await sleep(250); } });
+  const perf = await ev(`breakline.perf()`); fs.writeFileSync(`${out}/bl-perf.json`, JSON.stringify(perf, null, 1)); console.log('breakline.perf', JSON.stringify(perf).slice(0, 600));
+  console.log('problems', problems.slice(0, 8)); chrome.kill(); await sleep(800); process.exit(0);
+}
 await phase('eden-stand');
 if (ablate) console.log('ablate eden', await ev(ablate));
 await phase('eden-walk', async () => { await key('w', true); for (let i = 0; i < secs * 4; i++) { await ev(`S.look?.(${i % 16 < 8 ? .08 : -.08},0);0`).catch(() => {}); await sleep(250); } await key('w', false); });

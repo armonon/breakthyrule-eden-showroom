@@ -80,3 +80,5 @@ Debug handles in the browser console: `breakThyRuleShowroom` (Eden: `.worlds()`,
 - Movement: `node tools/movement/movement-test.mjs <url>/showroom.html check` (macOS Chrome path inside; on Linux
   point it at Chromium).
 - Server: `node --test server/world.test.mjs server/expedition.test.mjs` (`server/lab` needs `npm install`).
+- Headless Chrome: make throwaway profiles and temp folders with `tempDir` from `tools/agent/chrome-profile.mjs` (`headless-chrome.mjs` does), which deletes them however the script ends; `node tools/agent/clean-chrome-profiles.mjs [--dry-run]` removes ones left by a SIGKILL (older than 3 h, not used by a running Chrome). Each profile is ~200 MB.
+- BREAKLINE frame numbers: `node tools/performance/profile-frames.mjs <url>/breakline.html?map=nuapple <out> [--phone]`; the baseline before the realism pass is `docs/breakline/baseline-2026-12.md`.

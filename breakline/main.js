@@ -5,19 +5,19 @@
 // The player moves with the game's own movement (player-movement.js + parkour.js through expedition-controller.js:
 // sprint, slide, vault and clamber), with this mode's kit on top: thrust, ground pound, a hover while aiming in the
 // air and a sprinting shoulder charge. Bots press the same buttons through the same weapon code.
-import { movementWorld, navGrid, rayBoxes, setBarrier, floorAt, TEAM, PAD_X, BOUNDS } from './arena.js?v=59111126be6e';
-import { WEAPONS, LOADOUT, PRESET, applyDamage, damageAt, makeFighter, arm, MEDALS } from './rules.js?v=59111126be6e';
-import { createFigure, gunMesh } from './fighters.js?v=59111126be6e';
-import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=59111126be6e';
-import { createSim, findHolds } from './sim.js?v=59111126be6e';
-import { installMovement, makeMover } from './sim-move.js?v=59111126be6e';
+import { movementWorld, navGrid, rayBoxes, setBarrier, floorAt, TEAM, PAD_X, BOUNDS } from './arena.js?v=8e868e6b9b3c';
+import { WEAPONS, LOADOUT, PRESET, applyDamage, damageAt, makeFighter, arm, MEDALS } from './rules.js?v=8e868e6b9b3c';
+import { createFigure, gunMesh } from './fighters.js?v=8e868e6b9b3c';
+import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=8e868e6b9b3c';
+import { createSim, findHolds } from './sim.js?v=8e868e6b9b3c';
+import { installMovement, makeMover } from './sim-move.js?v=8e868e6b9b3c';
 
-import { createHooks } from './hooks.js?v=59111126be6e';
-import { install as installBodies } from './bodies.js?v=59111126be6e';
-import { install as installViewGuns } from './viewguns.js?v=59111126be6e';
-import { install as installMaps, mapId, mapLayout, buildMap, loadMap } from './maps.js?v=59111126be6e';
-import { install as installThermal } from './thermal.js?v=59111126be6e';
-import { install as installFeel } from './feel.js?v=59111126be6e';
+import { createHooks } from './hooks.js?v=8e868e6b9b3c';
+import { install as installBodies } from './bodies.js?v=8e868e6b9b3c';
+import { install as installViewGuns } from './viewguns.js?v=8e868e6b9b3c';
+import { install as installMaps, mapId, mapLayout, buildMap, loadMap } from './maps.js?v=8e868e6b9b3c';
+import { install as installThermal } from './thermal.js?v=8e868e6b9b3c';
+import { install as installFeel } from './feel.js?v=8e868e6b9b3c';
 
 const THREE = window.THREE;
 // The parts' shared context: filled in before anything is played (see docs/breakline/README.md).
@@ -638,7 +638,7 @@ async function goOnline(code) {
   startAudio(); onlineNote('Connecting…');
   for (const b of ['online', 'room-join']) $(b).disabled = true;
   try {
-    if (!net) { const { createNet } = await import('./net.js?v=59111126be6e'); net = createNet(ctx); window.breaklineNet = net; }
+    if (!net) { const { createNet } = await import('./net.js?v=8e868e6b9b3c'); net = createNet(ctx); window.breaklineNet = net; }
   } catch (e) { console.error(e); onlineNote('Online play did not load.', true); for (const b of ['online', 'room-join']) $(b).disabled = false; return; }
   net.join(code, { status: onlineNote, failed: () => { for (const b of ['online', 'room-join']) $(b).disabled = false; } });
 }
@@ -662,6 +662,6 @@ Object.assign(game, {
   look: (yaw, pitch = 0) => { P.look.yaw = yaw; P.look.pitch = pitch; },
   pause: on => on ? pause(true) : (paused = false, show(null)),
   perf: (reset = false) => { if (reset) { perfLog.work.length = 0; perfLog.gap.length = 0; perfLog.spikes.length = 0; return; } const q = (a, p) => { const b = [...a].sort((x, y) => x - y); return +(b[Math.min(b.length - 1, Math.floor(b.length * p))] || 0).toFixed(2); };
-    return { frames: perfLog.work.length, workAvg: +(perfLog.work.reduce((a, b) => a + b, 0) / Math.max(1, perfLog.work.length)).toFixed(2), work95: q(perfLog.work, .95), workMax: q(perfLog.work, 1), gap50: q(perfLog.gap, .5), gap99: q(perfLog.gap, .99), gapMax: q(perfLog.gap, 1), over20: perfLog.gap.filter(g => g > 20).length, calls: renderer.info.render.calls, tris: renderer.info.render.triangles, programs: renderer.info.programs?.length, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, pixelRatio: renderer.getPixelRatio(), spikes: perfLog.spikes }; },
+    return { frames: perfLog.work.length, workAvg: +(perfLog.work.reduce((a, b) => a + b, 0) / Math.max(1, perfLog.work.length)).toFixed(2), work50: q(perfLog.work, .5), work95: q(perfLog.work, .95), workMax: q(perfLog.work, 1), gap50: q(perfLog.gap, .5), gap99: q(perfLog.gap, .99), gapMax: q(perfLog.gap, 1), over20: perfLog.gap.filter(g => g > 20).length, calls: renderer.info.render.calls, tris: renderer.info.render.triangles, programs: renderer.info.programs?.length, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, pixelRatio: renderer.getPixelRatio(), spikes: perfLog.spikes }; },
   sim: (secs, input = {}) => { Object.assign(P, input); for (let i = 0; i < secs * 60; i++) tick(); return game.state(); },
 });
