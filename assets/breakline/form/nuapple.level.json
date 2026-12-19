@@ -1,0 +1,4266 @@
+{
+ "format": "form-level",
+ "version": 1,
+ "name": "Nu Apple",
+ "layout": {
+  "format": "game-layout",
+  "version": 1,
+  "game": "BREAKLINE",
+  "id": "nuapple",
+  "name": "Nu Apple",
+  "units": "m",
+  "up": "y",
+  "bounds": {
+   "min": [-27, 0, -17],
+   "max": [27, 8, 17]
+  },
+  "boxes": [
+   {
+    "key": "-17.000,-1.000,3.000,3.450,-17.000,-11.000",
+    "min": [-17, 3, -17],
+    "max": [-1, 3.45, -11],
+    "kind": "roof",
+    "tag": "arcade"
+   },
+   {
+    "key": "1.000,17.000,3.000,3.450,11.000,17.000",
+    "min": [1, 3, 11],
+    "max": [17, 3.45, 17],
+    "kind": "roof",
+    "tag": "arcade"
+   },
+   {
+    "key": "-17.000,-16.400,0.000,3.000,-11.600,-11.000",
+    "min": [-17, 0, -11.6],
+    "max": [-16.4, 3, -11],
+    "kind": "post",
+    "tag": "column"
+   },
+   {
+    "key": "16.400,17.000,0.000,3.000,11.000,11.600",
+    "min": [16.4, 0, 11],
+    "max": [17, 3, 11.6],
+    "kind": "post",
+    "tag": "column"
+   },
+   {
+    "key": "-13.300,-12.700,0.000,3.000,-11.600,-11.000",
+    "min": [-13.3, 0, -11.6],
+    "max": [-12.7, 3, -11],
+    "kind": "post",
+    "tag": "column"
+   },
+   {
+    "key": "12.700,13.300,0.000,3.000,11.000,11.600",
+    "min": [12.7, 0, 11],
+    "max": [13.3, 3, 11.6],
+    "kind": "post",
+    "tag": "column"
+   },
+   {
+    "key": "-9.600,-9.000,0.000,3.000,-11.600,-11.000",
+    "min": [-9.6, 0, -11.6],
+    "max": [-9, 3, -11],
+    "kind": "post",
+    "tag": "column"
+   },
+   {
+    "key": "9.000,9.600,0.000,3.000,11.000,11.600",
+    "min": [9, 0, 11],
+    "max": [9.6, 3, 11.6],
+    "kind": "post",
+    "tag": "column"
+   },
+   {
+    "key": "-5.900,-5.300,0.000,3.000,-11.600,-11.000",
+    "min": [-5.9, 0, -11.6],
+    "max": [-5.3, 3, -11],
+    "kind": "post",
+    "tag": "column"
+   },
+   {
+    "key": "5.300,5.900,0.000,3.000,11.000,11.600",
+    "min": [5.3, 0, 11],
+    "max": [5.9, 3, 11.6],
+    "kind": "post",
+    "tag": "column"
+   },
+   {
+    "key": "-2.200,-1.600,0.000,3.000,-11.600,-11.000",
+    "min": [-2.2, 0, -11.6],
+    "max": [-1.6, 3, -11],
+    "kind": "post",
+    "tag": "column"
+   },
+   {
+    "key": "1.600,2.200,0.000,3.000,11.000,11.600",
+    "min": [1.6, 0, 11],
+    "max": [2.2, 3, 11.6],
+    "kind": "post",
+    "tag": "column"
+   },
+   {
+    "key": "-14.500,-11.500,0.000,1.100,-15.200,-14.300",
+    "min": [-14.5, 0, -15.2],
+    "max": [-11.5, 1.1, -14.3],
+    "kind": "cover",
+    "tag": "counter"
+   },
+   {
+    "key": "11.500,14.500,0.000,1.100,14.300,15.200",
+    "min": [11.5, 0, 14.3],
+    "max": [14.5, 1.1, 15.2],
+    "kind": "cover",
+    "tag": "counter"
+   },
+   {
+    "key": "-7.800,-6.400,0.000,2.600,-15.400,-13.200",
+    "min": [-7.8, 0, -15.4],
+    "max": [-6.4, 2.6, -13.2],
+    "kind": "cover",
+    "tag": "stall"
+   },
+   {
+    "key": "6.400,7.800,0.000,2.600,13.200,15.400",
+    "min": [6.4, 0, 13.2],
+    "max": [7.8, 2.6, 15.4],
+    "kind": "cover",
+    "tag": "stall"
+   },
+   {
+    "key": "-3.600,-2.400,0.000,1.100,-13.800,-12.600",
+    "min": [-3.6, 0, -13.8],
+    "max": [-2.4, 1.1, -12.6],
+    "kind": "cover",
+    "tag": "barrel"
+   },
+   {
+    "key": "2.400,3.600,0.000,1.100,12.600,13.800",
+    "min": [2.4, 0, 12.6],
+    "max": [3.6, 1.1, 13.8],
+    "kind": "cover",
+    "tag": "barrel"
+   },
+   {
+    "key": "-19.400,-18.200,0.000,4.000,-4.400,4.400",
+    "min": [-19.4, 0, -4.4],
+    "max": [-18.2, 4, 4.4],
+    "kind": "post",
+    "tag": "bill"
+   },
+   {
+    "key": "18.200,19.400,0.000,4.000,-4.400,4.400",
+    "min": [18.2, 0, -4.4],
+    "max": [19.4, 4, 4.4],
+    "kind": "post",
+    "tag": "bill"
+   },
+   {
+    "key": "-17.800,-16.600,0.000,1.100,-8.400,-4.400",
+    "min": [-17.8, 0, -8.4],
+    "max": [-16.6, 1.1, -4.4],
+    "kind": "cover",
+    "tag": "planter"
+   },
+   {
+    "key": "16.600,17.800,0.000,1.100,4.400,8.400",
+    "min": [16.6, 0, 4.4],
+    "max": [17.8, 1.1, 8.4],
+    "kind": "cover",
+    "tag": "planter"
+   },
+   {
+    "key": "-17.800,-16.600,0.000,1.100,4.400,8.400",
+    "min": [-17.8, 0, 4.4],
+    "max": [-16.6, 1.1, 8.4],
+    "kind": "cover",
+    "tag": "planter"
+   },
+   {
+    "key": "16.600,17.800,0.000,1.100,-8.400,-4.400",
+    "min": [16.6, 0, -8.4],
+    "max": [17.8, 1.1, -4.4],
+    "kind": "cover",
+    "tag": "planter"
+   },
+   {
+    "key": "-12.400,-10.400,0.000,1.100,-0.600,2.800",
+    "min": [-12.4, 0, -0.6],
+    "max": [-10.4, 1.1, 2.8],
+    "kind": "cover",
+    "tag": "booth"
+   },
+   {
+    "key": "10.400,12.400,0.000,1.100,-2.800,0.600",
+    "min": [10.4, 0, -2.8],
+    "max": [12.4, 1.1, 0.6],
+    "kind": "cover",
+    "tag": "booth"
+   },
+   {
+    "key": "-6.800,-5.400,0.000,1.100,2.600,5.800",
+    "min": [-6.8, 0, 2.6],
+    "max": [-5.4, 1.1, 5.8],
+    "kind": "cover",
+    "tag": "wagon"
+   },
+   {
+    "key": "5.400,6.800,0.000,1.100,-5.800,-2.600",
+    "min": [5.4, 0, -5.8],
+    "max": [6.8, 1.1, -2.6],
+    "kind": "cover",
+    "tag": "wagon"
+   },
+   {
+    "key": "-9.400,-6.400,0.000,1.100,-4.800,-3.600",
+    "min": [-9.4, 0, -4.8],
+    "max": [-6.4, 1.1, -3.6],
+    "kind": "cover",
+    "tag": "cart"
+   },
+   {
+    "key": "6.400,9.400,0.000,1.100,3.600,4.800",
+    "min": [6.4, 0, 3.6],
+    "max": [9.4, 1.1, 4.8],
+    "kind": "cover",
+    "tag": "cart"
+   },
+   {
+    "key": "-6.000,-3.600,0.000,3.500,-9.800,-7.400",
+    "min": [-6, 0, -9.8],
+    "max": [-3.6, 3.5, -7.4],
+    "kind": "cover",
+    "tag": "tower"
+   },
+   {
+    "key": "3.600,6.000,0.000,3.500,7.400,9.800",
+    "min": [3.6, 0, 7.4],
+    "max": [6, 3.5, 9.8],
+    "kind": "cover",
+    "tag": "tower"
+   },
+   {
+    "key": "-8.000,-6.000,0.000,1.600,-9.800,-7.800",
+    "min": [-8, 0, -9.8],
+    "max": [-6, 1.6, -7.8],
+    "kind": "cover",
+    "tag": "crate"
+   },
+   {
+    "key": "6.000,8.000,0.000,1.600,7.800,9.800",
+    "min": [6, 0, 7.8],
+    "max": [8, 1.6, 9.8],
+    "kind": "cover",
+    "tag": "crate"
+   },
+   {
+    "key": "-3.600,-2.400,0.000,2.600,-3.400,-2.200",
+    "min": [-3.6, 0, -3.4],
+    "max": [-2.4, 2.6, -2.2],
+    "kind": "cover",
+    "tag": "plinth"
+   },
+   {
+    "key": "2.400,3.600,0.000,2.600,2.200,3.400",
+    "min": [2.4, 0, 2.2],
+    "max": [3.6, 2.6, 3.4],
+    "kind": "cover",
+    "tag": "plinth"
+   },
+   {
+    "key": "-13.600,-12.400,0.000,1.100,-8.200,-7.000",
+    "min": [-13.6, 0, -8.2],
+    "max": [-12.4, 1.1, -7],
+    "kind": "cover",
+    "tag": "kiosk"
+   },
+   {
+    "key": "12.400,13.600,0.000,1.100,7.000,8.200",
+    "min": [12.4, 0, 7],
+    "max": [13.6, 1.1, 8.2],
+    "kind": "cover",
+    "tag": "kiosk"
+   },
+   {
+    "key": "-3.400,-2.200,0.000,1.100,6.600,8.200",
+    "min": [-3.4, 0, 6.6],
+    "max": [-2.2, 1.1, 8.2],
+    "kind": "cover",
+    "tag": "bench"
+   },
+   {
+    "key": "2.200,3.400,0.000,1.100,-8.200,-6.600",
+    "min": [2.2, 0, -8.2],
+    "max": [3.4, 1.1, -6.6],
+    "kind": "cover",
+    "tag": "bench"
+   },
+   {
+    "key": "-14.000,-2.000,2.700,3.000,9.400,12.600",
+    "min": [-14, 2.7, 9.4],
+    "max": [-2, 3, 12.6],
+    "kind": "deck",
+    "tag": "walkway"
+   },
+   {
+    "key": "2.000,14.000,2.700,3.000,-12.600,-9.400",
+    "min": [2, 2.7, -12.6],
+    "max": [14, 3, -9.4],
+    "kind": "deck",
+    "tag": "walkway"
+   },
+   {
+    "key": "-14.000,-13.600,0.000,2.700,9.400,9.800",
+    "min": [-14, 0, 9.4],
+    "max": [-13.6, 2.7, 9.8],
+    "kind": "post",
+    "tag": "pier"
+   },
+   {
+    "key": "13.600,14.000,0.000,2.700,-9.800,-9.400",
+    "min": [13.6, 0, -9.8],
+    "max": [14, 2.7, -9.4],
+    "kind": "post",
+    "tag": "pier"
+   },
+   {
+    "key": "-14.000,-13.600,0.000,2.700,12.200,12.600",
+    "min": [-14, 0, 12.2],
+    "max": [-13.6, 2.7, 12.6],
+    "kind": "post",
+    "tag": "pier"
+   },
+   {
+    "key": "13.600,14.000,0.000,2.700,-12.600,-12.200",
+    "min": [13.6, 0, -12.6],
+    "max": [14, 2.7, -12.2],
+    "kind": "post",
+    "tag": "pier"
+   },
+   {
+    "key": "-10.100,-9.700,0.000,2.700,9.400,9.800",
+    "min": [-10.1, 0, 9.4],
+    "max": [-9.7, 2.7, 9.8],
+    "kind": "post",
+    "tag": "pier"
+   },
+   {
+    "key": "9.700,10.100,0.000,2.700,-9.800,-9.400",
+    "min": [9.7, 0, -9.8],
+    "max": [10.1, 2.7, -9.4],
+    "kind": "post",
+    "tag": "pier"
+   },
+   {
+    "key": "-10.100,-9.700,0.000,2.700,12.200,12.600",
+    "min": [-10.1, 0, 12.2],
+    "max": [-9.7, 2.7, 12.6],
+    "kind": "post",
+    "tag": "pier"
+   },
+   {
+    "key": "9.700,10.100,0.000,2.700,-12.600,-12.200",
+    "min": [9.7, 0, -12.6],
+    "max": [10.1, 2.7, -12.2],
+    "kind": "post",
+    "tag": "pier"
+   },
+   {
+    "key": "-6.200,-5.800,0.000,2.700,9.400,9.800",
+    "min": [-6.2, 0, 9.4],
+    "max": [-5.8, 2.7, 9.8],
+    "kind": "post",
+    "tag": "pier"
+   },
+   {
+    "key": "5.800,6.200,0.000,2.700,-9.800,-9.400",
+    "min": [5.8, 0, -9.8],
+    "max": [6.2, 2.7, -9.4],
+    "kind": "post",
+    "tag": "pier"
+   },
+   {
+    "key": "-6.200,-5.800,0.000,2.700,12.200,12.600",
+    "min": [-6.2, 0, 12.2],
+    "max": [-5.8, 2.7, 12.6],
+    "kind": "post",
+    "tag": "pier"
+   },
+   {
+    "key": "5.800,6.200,0.000,2.700,-12.600,-12.200",
+    "min": [5.8, 0, -12.6],
+    "max": [6.2, 2.7, -12.2],
+    "kind": "post",
+    "tag": "pier"
+   },
+   {
+    "key": "-2.400,-2.000,0.000,2.700,9.400,9.800",
+    "min": [-2.4, 0, 9.4],
+    "max": [-2, 2.7, 9.8],
+    "kind": "post",
+    "tag": "pier"
+   },
+   {
+    "key": "2.000,2.400,0.000,2.700,-9.800,-9.400",
+    "min": [2, 0, -9.8],
+    "max": [2.4, 2.7, -9.4],
+    "kind": "post",
+    "tag": "pier"
+   },
+   {
+    "key": "-2.400,-2.000,0.000,2.700,12.200,12.600",
+    "min": [-2.4, 0, 12.2],
+    "max": [-2, 2.7, 12.6],
+    "kind": "post",
+    "tag": "pier"
+   },
+   {
+    "key": "2.000,2.400,0.000,2.700,-12.600,-12.200",
+    "min": [2, 0, -12.6],
+    "max": [2.4, 2.7, -12.2],
+    "kind": "post",
+    "tag": "pier"
+   },
+   {
+    "key": "-18.200,-17.600,0.000,0.429,9.800,12.200",
+    "min": [-18.2, 0, 9.8],
+    "max": [-17.6, 0.429, 12.2],
+    "kind": "step",
+    "tag": "stair"
+   },
+   {
+    "key": "17.600,18.200,0.000,0.429,-12.200,-9.800",
+    "min": [17.6, 0, -12.2],
+    "max": [18.2, 0.429, -9.8],
+    "kind": "step",
+    "tag": "stair"
+   },
+   {
+    "key": "-17.600,-17.000,0.000,0.857,9.800,12.200",
+    "min": [-17.6, 0, 9.8],
+    "max": [-17, 0.857, 12.2],
+    "kind": "step",
+    "tag": "stair"
+   },
+   {
+    "key": "17.000,17.600,0.000,0.857,-12.200,-9.800",
+    "min": [17, 0, -12.2],
+    "max": [17.6, 0.857, -9.8],
+    "kind": "step",
+    "tag": "stair"
+   },
+   {
+    "key": "-17.000,-16.400,0.000,1.286,9.800,12.200",
+    "min": [-17, 0, 9.8],
+    "max": [-16.4, 1.286, 12.2],
+    "kind": "step",
+    "tag": "stair"
+   },
+   {
+    "key": "16.400,17.000,0.000,1.286,-12.200,-9.800",
+    "min": [16.4, 0, -12.2],
+    "max": [17, 1.286, -9.8],
+    "kind": "step",
+    "tag": "stair"
+   },
+   {
+    "key": "-16.400,-15.800,0.000,1.714,9.800,12.200",
+    "min": [-16.4, 0, 9.8],
+    "max": [-15.8, 1.714, 12.2],
+    "kind": "step",
+    "tag": "stair"
+   },
+   {
+    "key": "15.800,16.400,0.000,1.714,-12.200,-9.800",
+    "min": [15.8, 0, -12.2],
+    "max": [16.4, 1.714, -9.8],
+    "kind": "step",
+    "tag": "stair"
+   },
+   {
+    "key": "-15.800,-15.200,0.000,2.143,9.800,12.200",
+    "min": [-15.8, 0, 9.8],
+    "max": [-15.2, 2.143, 12.2],
+    "kind": "step",
+    "tag": "stair"
+   },
+   {
+    "key": "15.200,15.800,0.000,2.143,-12.200,-9.800",
+    "min": [15.2, 0, -12.2],
+    "max": [15.8, 2.143, -9.8],
+    "kind": "step",
+    "tag": "stair"
+   },
+   {
+    "key": "-15.200,-14.600,0.000,2.571,9.800,12.200",
+    "min": [-15.2, 0, 9.8],
+    "max": [-14.6, 2.571, 12.2],
+    "kind": "step",
+    "tag": "stair"
+   },
+   {
+    "key": "14.600,15.200,0.000,2.571,-12.200,-9.800",
+    "min": [14.6, 0, -12.2],
+    "max": [15.2, 2.571, -9.8],
+    "kind": "step",
+    "tag": "stair"
+   },
+   {
+    "key": "-14.600,-14.000,0.000,3.000,9.800,12.200",
+    "min": [-14.6, 0, 9.8],
+    "max": [-14, 3, 12.2],
+    "kind": "step",
+    "tag": "stair"
+   },
+   {
+    "key": "14.000,14.600,0.000,3.000,-12.200,-9.800",
+    "min": [14, 0, -12.2],
+    "max": [14.6, 3, -9.8],
+    "kind": "step",
+    "tag": "stair"
+   },
+   {
+    "key": "-11.600,-9.400,3.000,4.100,9.400,9.750",
+    "min": [-11.6, 3, 9.4],
+    "max": [-9.4, 4.1, 9.75],
+    "kind": "cover",
+    "tag": "parapet"
+   },
+   {
+    "key": "9.400,11.600,3.000,4.100,-9.750,-9.400",
+    "min": [9.4, 3, -9.75],
+    "max": [11.6, 4.1, -9.4],
+    "kind": "cover",
+    "tag": "parapet"
+   },
+   {
+    "key": "-6.000,-4.400,3.000,4.100,9.400,9.750",
+    "min": [-6, 3, 9.4],
+    "max": [-4.4, 4.1, 9.75],
+    "kind": "cover",
+    "tag": "parapet"
+   },
+   {
+    "key": "4.400,6.000,3.000,4.100,-9.750,-9.400",
+    "min": [4.4, 3, -9.75],
+    "max": [6, 4.1, -9.4],
+    "kind": "cover",
+    "tag": "parapet"
+   },
+   {
+    "key": "-4.400,-3.000,0.000,1.100,12.600,14.200",
+    "min": [-4.4, 0, 12.6],
+    "max": [-3, 1.1, 14.2],
+    "kind": "cover",
+    "tag": "crate"
+   },
+   {
+    "key": "3.000,4.400,0.000,1.100,-14.200,-12.600",
+    "min": [3, 0, -14.2],
+    "max": [4.4, 1.1, -12.6],
+    "kind": "cover",
+    "tag": "crate"
+   },
+   {
+    "key": "-5.800,-4.400,0.000,2.100,12.600,14.200",
+    "min": [-5.8, 0, 12.6],
+    "max": [-4.4, 2.1, 14.2],
+    "kind": "cover",
+    "tag": "crate"
+   },
+   {
+    "key": "4.400,5.800,0.000,2.100,-14.200,-12.600",
+    "min": [4.4, 0, -14.2],
+    "max": [5.8, 2.1, -12.6],
+    "kind": "cover",
+    "tag": "crate"
+   },
+   {
+    "key": "-2.350,-2.000,3.000,5.000,9.400,12.600",
+    "min": [-2.35, 3, 9.4],
+    "max": [-2, 5, 12.6],
+    "kind": "post",
+    "tag": "endsign"
+   },
+   {
+    "key": "2.000,2.350,3.000,5.000,-12.600,-9.400",
+    "min": [2, 3, -12.6],
+    "max": [2.35, 5, -9.4],
+    "kind": "post",
+    "tag": "endsign"
+   },
+   {
+    "key": "-10.200,-8.800,0.000,4.000,14.800,17.000",
+    "min": [-10.2, 0, 14.8],
+    "max": [-8.8, 4, 17],
+    "kind": "post",
+    "tag": "shed"
+   },
+   {
+    "key": "8.800,10.200,0.000,4.000,-17.000,-14.800",
+    "min": [8.8, 0, -17],
+    "max": [10.2, 4, -14.8],
+    "kind": "post",
+    "tag": "shed"
+   },
+   {
+    "key": "-15.600,-14.400,0.000,1.100,14.600,17.000",
+    "min": [-15.6, 0, 14.6],
+    "max": [-14.4, 1.1, 17],
+    "kind": "cover",
+    "tag": "crate"
+   },
+   {
+    "key": "14.400,15.600,0.000,1.100,-17.000,-14.600",
+    "min": [14.4, 0, -17],
+    "max": [15.6, 1.1, -14.6],
+    "kind": "cover",
+    "tag": "crate"
+   },
+   {
+    "key": "-1.500,1.500,0.000,1.100,3.900,4.700",
+    "min": [-1.5, 0, 3.9],
+    "max": [1.5, 1.1, 4.7],
+    "kind": "cover",
+    "tag": "rail"
+   },
+   {
+    "key": "-1.500,1.500,0.000,1.100,-4.700,-3.900",
+    "min": [-1.5, 0, -4.7],
+    "max": [1.5, 1.1, -3.9],
+    "kind": "cover",
+    "tag": "rail"
+   },
+   {
+    "key": "-0.450,0.450,0.000,5.200,6.700,7.600",
+    "min": [-0.45, 0, 6.7],
+    "max": [0.45, 5.2, 7.6],
+    "kind": "post",
+    "tag": "gatepost"
+   },
+   {
+    "key": "-0.450,0.450,0.000,5.200,-7.600,-6.700",
+    "min": [-0.45, 0, -7.6],
+    "max": [0.45, 5.2, -6.7],
+    "kind": "post",
+    "tag": "gatepost"
+   },
+   {
+    "key": "-13.000,-12.200,0.000,4.000,-7.000,-4.000",
+    "min": [-13, 0, -7],
+    "max": [-12.2, 4, -4],
+    "kind": "post",
+    "tag": "screen"
+   },
+   {
+    "key": "12.200,13.000,0.000,4.000,4.000,7.000",
+    "min": [12.2, 0, 4],
+    "max": [13, 4, 7],
+    "kind": "post",
+    "tag": "screen"
+   },
+   {
+    "key": "-13.000,-12.200,0.000,4.000,5.000,7.000",
+    "min": [-13, 0, 5],
+    "max": [-12.2, 4, 7],
+    "kind": "post",
+    "tag": "screen"
+   },
+   {
+    "key": "12.200,13.000,0.000,4.000,-7.000,-5.000",
+    "min": [12.2, 0, -7],
+    "max": [13, 4, -5],
+    "kind": "post",
+    "tag": "screen"
+   },
+   {
+    "key": "-12.200,-10.200,0.000,4.000,-10.000,-9.200",
+    "min": [-12.2, 0, -10],
+    "max": [-10.2, 4, -9.2],
+    "kind": "post",
+    "tag": "screen"
+   },
+   {
+    "key": "10.200,12.200,0.000,4.000,9.200,10.000",
+    "min": [10.2, 0, 9.2],
+    "max": [12.2, 4, 10],
+    "kind": "post",
+    "tag": "screen"
+   },
+   {
+    "key": "-9.800,-9.000,0.000,4.000,4.100,6.900",
+    "min": [-9.8, 0, 4.1],
+    "max": [-9, 4, 6.9],
+    "kind": "post",
+    "tag": "screen"
+   },
+   {
+    "key": "9.000,9.800,0.000,4.000,-6.900,-4.100",
+    "min": [9, 0, -6.9],
+    "max": [9.8, 4, -4.1],
+    "kind": "post",
+    "tag": "screen"
+   },
+   {
+    "key": "-5.800,-5.000,0.000,4.000,-1.000,1.000",
+    "min": [-5.8, 0, -1],
+    "max": [-5, 4, 1],
+    "kind": "post",
+    "tag": "screen"
+   },
+   {
+    "key": "5.000,5.800,0.000,4.000,-1.000,1.000",
+    "min": [5, 0, -1],
+    "max": [5.8, 4, 1],
+    "kind": "post",
+    "tag": "screen"
+   },
+   {
+    "key": "-1.000,-0.200,0.000,4.000,11.000,15.000",
+    "min": [-1, 0, 11],
+    "max": [-0.2, 4, 15],
+    "kind": "post",
+    "tag": "screen"
+   },
+   {
+    "key": "0.200,1.000,0.000,4.000,-15.000,-11.000",
+    "min": [0.2, 0, -15],
+    "max": [1, 4, -11],
+    "kind": "post",
+    "tag": "screen"
+   },
+   {
+    "key": "-27.000,-22.200,0.000,1.800,-4.600,4.600",
+    "min": [-27, 0, -4.6],
+    "max": [-22.2, 1.8, 4.6],
+    "kind": "cover",
+    "tag": "roofdeck"
+   },
+   {
+    "key": "22.200,27.000,0.000,1.800,-4.600,4.600",
+    "min": [22.2, 0, -4.6],
+    "max": [27, 1.8, 4.6],
+    "kind": "cover",
+    "tag": "roofdeck"
+   },
+   {
+    "key": "-0.350,0.350,5.100,6.300,-6.700,6.700",
+    "min": [-0.35, 5.1, -6.7],
+    "max": [0.35, 6.3, 6.7],
+    "kind": "roof",
+    "tag": "arch"
+   },
+   {
+    "key": "-28.000,28.000,0.000,7.000,-18.000,-17.000",
+    "min": [-28, 0, -18],
+    "max": [28, 7, -17],
+    "kind": "wall",
+    "tag": "edge"
+   },
+   {
+    "key": "-28.000,28.000,0.000,7.000,17.000,18.000",
+    "min": [-28, 0, 17],
+    "max": [28, 7, 18],
+    "kind": "wall",
+    "tag": "edge"
+   },
+   {
+    "key": "-28.000,-27.000,0.000,7.000,-17.000,17.000",
+    "min": [-28, 0, -17],
+    "max": [-27, 7, 17],
+    "kind": "wall",
+    "tag": "edge"
+   },
+   {
+    "key": "27.000,28.000,0.000,7.000,-17.000,17.000",
+    "min": [27, 0, -17],
+    "max": [28, 7, 17],
+    "kind": "wall",
+    "tag": "edge"
+   },
+   {
+    "key": "-27.000,-22.200,0.000,7.000,-17.000,-4.600",
+    "min": [-27, 0, -17],
+    "max": [-22.2, 7, -4.6],
+    "kind": "wall",
+    "tag": "front"
+   },
+   {
+    "key": "-27.000,-22.200,0.000,7.000,4.600,17.000",
+    "min": [-27, 0, 4.6],
+    "max": [-22.2, 7, 17],
+    "kind": "wall",
+    "tag": "front"
+   },
+   {
+    "key": "22.200,27.000,0.000,7.000,-17.000,-4.600",
+    "min": [22.2, 0, -17],
+    "max": [27, 7, -4.6],
+    "kind": "wall",
+    "tag": "front"
+   },
+   {
+    "key": "22.200,27.000,0.000,7.000,4.600,17.000",
+    "min": [22.2, 0, 4.6],
+    "max": [27, 7, 17],
+    "kind": "wall",
+    "tag": "front"
+   },
+   {
+    "key": "-22.350,-22.050,0.000,7.000,-4.600,4.600",
+    "min": [-22.35, 0, -4.6],
+    "max": [-22.05, 7, 4.6],
+    "kind": "barrier",
+    "tag": "barrier"
+   },
+   {
+    "key": "22.050,22.350,0.000,7.000,-4.600,4.600",
+    "min": [22.05, 0, -4.6],
+    "max": [22.35, 7, 4.6],
+    "kind": "barrier",
+    "tag": "barrier"
+   }
+  ],
+  "markers": [
+   {
+    "kind": "spawn",
+    "team": 0,
+    "label": "spawn 0.0",
+    "position": [-25.2, 1.8, -2.7],
+    "yaw": 1.5708
+   },
+   {
+    "kind": "spawn",
+    "team": 0,
+    "label": "spawn 0.1",
+    "position": [-25.2, 1.8, -0.9],
+    "yaw": 1.5708
+   },
+   {
+    "kind": "spawn",
+    "team": 0,
+    "label": "spawn 0.2",
+    "position": [-25.2, 1.8, 0.9],
+    "yaw": 1.5708
+   },
+   {
+    "kind": "spawn",
+    "team": 0,
+    "label": "spawn 0.3",
+    "position": [-25.2, 1.8, 2.7],
+    "yaw": 1.5708
+   },
+   {
+    "kind": "spawn",
+    "team": 1,
+    "label": "spawn 1.0",
+    "position": [25.2, 1.8, 2.7],
+    "yaw": -1.5708
+   },
+   {
+    "kind": "spawn",
+    "team": 1,
+    "label": "spawn 1.1",
+    "position": [25.2, 1.8, 0.9],
+    "yaw": -1.5708
+   },
+   {
+    "kind": "spawn",
+    "team": 1,
+    "label": "spawn 1.2",
+    "position": [25.2, 1.8, -0.9],
+    "yaw": -1.5708
+   },
+   {
+    "kind": "spawn",
+    "team": 1,
+    "label": "spawn 1.3",
+    "position": [25.2, 1.8, -2.7],
+    "yaw": -1.5708
+   },
+   {
+    "kind": "landing",
+    "team": 0,
+    "label": "landing 0.0",
+    "position": [-16.2, 0, -8]
+   },
+   {
+    "kind": "landing",
+    "team": 0,
+    "label": "landing 0.1",
+    "position": [-16.2, 0, -3]
+   },
+   {
+    "kind": "landing",
+    "team": 0,
+    "label": "landing 0.2",
+    "position": [-16.2, 0, 3]
+   },
+   {
+    "kind": "landing",
+    "team": 0,
+    "label": "landing 0.3",
+    "position": [-16.2, 0, 8]
+   },
+   {
+    "kind": "landing",
+    "team": 1,
+    "label": "landing 1.0",
+    "position": [16.2, 0, 8]
+   },
+   {
+    "kind": "landing",
+    "team": 1,
+    "label": "landing 1.1",
+    "position": [16.2, 0, 3]
+   },
+   {
+    "kind": "landing",
+    "team": 1,
+    "label": "landing 1.2",
+    "position": [16.2, 0, -3]
+   },
+   {
+    "kind": "landing",
+    "team": 1,
+    "label": "landing 1.3",
+    "position": [16.2, 0, -8]
+   },
+   {
+    "kind": "pad",
+    "team": 0,
+    "label": "pad 0",
+    "position": [-19.5, 0, 0]
+   },
+   {
+    "kind": "pad",
+    "team": 1,
+    "label": "pad 1",
+    "position": [19.5, 0, 0]
+   },
+   {
+    "kind": "pickup",
+    "label": "halflight 0",
+    "item": "halflight",
+    "position": [0, 0, 0]
+   },
+   {
+    "kind": "pickup",
+    "label": "breach 1",
+    "item": "breach",
+    "position": [-9.5, 0, -13.6]
+   },
+   {
+    "kind": "pickup",
+    "label": "breach 2",
+    "item": "breach",
+    "position": [9.5, 0, 13.6]
+   },
+   {
+    "kind": "pickup",
+    "label": "lancer 3",
+    "item": "lancer",
+    "position": [-8, 3, 11]
+   },
+   {
+    "kind": "pickup",
+    "label": "lancer 4",
+    "item": "lancer",
+    "position": [8, 3, -11]
+   },
+   {
+    "kind": "pickup",
+    "label": "frag 5",
+    "item": "frag",
+    "position": [-9, 0, 1]
+   },
+   {
+    "kind": "pickup",
+    "label": "frag 6",
+    "item": "frag",
+    "position": [9, 0, -1]
+   },
+   {
+    "kind": "flag",
+    "label": "flag",
+    "position": [0, 0, 0]
+   }
+  ],
+  "lanes": [
+   {
+    "label": "main street",
+    "points": [
+     [-22.2, 0, 0],
+     [22.2, 0, 0]
+    ]
+   },
+   {
+    "label": "west barrier",
+    "points": [
+     [-22.2, 0, -4.6],
+     [-22.2, 0, 4.6]
+    ]
+   },
+   {
+    "label": "east barrier",
+    "points": [
+     [22.2, 0, -4.6],
+     [22.2, 0, 4.6]
+    ]
+   }
+  ]
+ },
+ "sky": {
+  "moonElevation": 34,
+  "moonAzimuth": 200,
+  "moonIntensity": 0.09,
+  "skyIntensity": 1
+ },
+ "covers": ["floor", "walls", "lamps", "upper", "arcade", "column", "walkway", "pier", "stair", "parapet", "endsign", "bill", "screen", "booth", "kiosk", "tower", "stall", "bench", "plinth", "rail", "shed", "gatepost", "arch", "roofdeck"],
+ "surfaces": {
+  "crate": {
+   "top": "wood",
+   "side": "wood"
+  },
+  "barrel": {
+   "top": "wood",
+   "side": "wood"
+  },
+  "wagon": {
+   "top": "wood",
+   "side": "wood"
+  },
+  "cart": {
+   "top": "wood",
+   "side": "wood"
+  },
+  "counter": {
+   "top": "wood",
+   "side": "wood"
+  },
+  "planter": {
+   "top": "cloth",
+   "side": "stone"
+  },
+  "edge": {
+   "top": "roof",
+   "side": "plaster"
+  },
+  "front": {
+   "top": "roof",
+   "side": "plaster"
+  }
+ },
+ "lightRange": 9,
+ "ops": [
+  {
+   "op": "paving",
+   "min": [-27, -17],
+   "max": [27, 17],
+   "cell": 9,
+   "material": "cobble"
+  },
+  {
+   "op": "block",
+   "item": "-0.350,0.350,5.100,6.300,-6.700,6.700",
+   "material": "dark",
+   "cap": "brass"
+  },
+  {
+   "op": "neon",
+   "on": {
+    "item": "-0.350,0.350,5.100,6.300,-6.700,6.700",
+    "face": "east"
+   },
+   "points": [
+    [2.1, -0.12],
+    [11.3, -0.12],
+    [11.3, 1.32],
+    [2.1, 1.32],
+    [2.1, -0.12]
+   ],
+   "color": "#ffb347",
+   "d": 0.04,
+   "light": {
+    "intensity": 1.2
+   }
+  },
+  {
+   "op": "neon",
+   "on": {
+    "item": "-0.350,0.350,5.100,6.300,-6.700,6.700",
+    "face": "west"
+   },
+   "points": [
+    [2.1, -0.12],
+    [11.3, -0.12],
+    [11.3, 1.32],
+    [2.1, 1.32],
+    [2.1, -0.12]
+   ],
+   "color": "#ffb347",
+   "d": 0.04,
+   "light": {
+    "intensity": 1.2
+   }
+  },
+  {
+   "op": "light",
+   "position": [-19.98, 1.35, -16.3],
+   "color": "#ffbf78",
+   "intensity": 0.55,
+   "radius": 0.3
+  },
+  {
+   "op": "light",
+   "position": [-19.98, 3.5, -16.55],
+   "color": "#ffcf7a",
+   "intensity": 0.7,
+   "radius": 0.35
+  },
+  {
+   "op": "light",
+   "position": [-15.54, 1.35, -16.3],
+   "color": "#ffbf78",
+   "intensity": 0.55,
+   "radius": 0.3
+  },
+  {
+   "op": "light",
+   "position": [-15.54, 3.5, -16.55],
+   "color": "#ff7b5c",
+   "intensity": 0.7,
+   "radius": 0.35
+  },
+  {
+   "op": "light",
+   "position": [-11.1, 1.35, -16.3],
+   "color": "#ffbf78",
+   "intensity": 0.55,
+   "radius": 0.3
+  },
+  {
+   "op": "light",
+   "position": [-11.1, 3.5, -16.55],
+   "color": "#7bd8ff",
+   "intensity": 0.7,
+   "radius": 0.35
+  },
+  {
+   "op": "light",
+   "position": [-6.66, 1.35, -16.3],
+   "color": "#ffbf78",
+   "intensity": 0.55,
+   "radius": 0.3
+  },
+  {
+   "op": "light",
+   "position": [-6.66, 3.5, -16.55],
+   "color": "#e47bff",
+   "intensity": 0.7,
+   "radius": 0.35
+  },
+  {
+   "op": "light",
+   "position": [-2.22, 1.35, -16.3],
+   "color": "#ffbf78",
+   "intensity": 0.55,
+   "radius": 0.3
+  },
+  {
+   "op": "light",
+   "position": [-2.22, 3.5, -16.55],
+   "color": "#ffd35c",
+   "intensity": 0.7,
+   "radius": 0.35
+  },
+  {
+   "op": "light",
+   "position": [2.22, 1.35, -16.3],
+   "color": "#ffbf78",
+   "intensity": 0.55,
+   "radius": 0.3
+  },
+  {
+   "op": "light",
+   "position": [2.22, 3.5, -16.55],
+   "color": "#9dffb0",
+   "intensity": 0.7,
+   "radius": 0.35
+  },
+  {
+   "op": "light",
+   "position": [6.66, 1.35, -16.3],
+   "color": "#ffbf78",
+   "intensity": 0.55,
+   "radius": 0.3
+  },
+  {
+   "op": "light",
+   "position": [6.66, 3.5, -16.55],
+   "color": "#ffe066",
+   "intensity": 0.7,
+   "radius": 0.35
+  },
+  {
+   "op": "light",
+   "position": [11.1, 1.35, -16.3],
+   "color": "#ffbf78",
+   "intensity": 0.55,
+   "radius": 0.3
+  },
+  {
+   "op": "light",
+   "position": [11.1, 3.5, -16.55],
+   "color": "#ffb877",
+   "intensity": 0.7,
+   "radius": 0.35
+  },
+  {
+   "op": "light",
+   "position": [15.54, 1.35, -16.3],
+   "color": "#ffbf78",
+   "intensity": 0.55,
+   "radius": 0.3
+  },
+  {
+   "op": "light",
+   "position": [15.54, 3.5, -16.55],
+   "color": "#ffcf7a",
+   "intensity": 0.7,
+   "radius": 0.35
+  },
+  {
+   "op": "light",
+   "position": [19.98, 1.35, -16.3],
+   "color": "#ffbf78",
+   "intensity": 0.55,
+   "radius": 0.3
+  },
+  {
+   "op": "light",
+   "position": [19.98, 3.5, -16.55],
+   "color": "#ff7b5c",
+   "intensity": 0.7,
+   "radius": 0.35
+  },
+  {
+   "op": "light",
+   "position": [-21.5, 1.35, -14.933],
+   "color": "#ffbf78",
+   "intensity": 0.55,
+   "radius": 0.3
+  },
+  {
+   "op": "light",
+   "position": [-21.75, 3.5, -14.933],
+   "color": "#7bd8ff",
+   "intensity": 0.7,
+   "radius": 0.35
+  },
+  {
+   "op": "light",
+   "position": [-21.5, 1.35, -10.8],
+   "color": "#ffbf78",
+   "intensity": 0.55,
+   "radius": 0.3
+  },
+  {
+   "op": "light",
+   "position": [-21.75, 3.5, -10.8],
+   "color": "#e47bff",
+   "intensity": 0.7,
+   "radius": 0.35
+  },
+  {
+   "op": "light",
+   "position": [-21.5, 1.35, -6.667],
+   "color": "#ffbf78",
+   "intensity": 0.55,
+   "radius": 0.3
+  },
+  {
+   "op": "light",
+   "position": [-21.75, 3.5, -6.667],
+   "color": "#ffd35c",
+   "intensity": 0.7,
+   "radius": 0.35
+  },
+  {
+   "op": "light",
+   "position": [-21.5, 1.35, 6.667],
+   "color": "#ffbf78",
+   "intensity": 0.55,
+   "radius": 0.3
+  },
+  {
+   "op": "light",
+   "position": [-21.75, 3.5, 6.667],
+   "color": "#9dffb0",
+   "intensity": 0.7,
+   "radius": 0.35
+  },
+  {
+   "op": "light",
+   "position": [-21.5, 1.35, 10.8],
+   "color": "#ffbf78",
+   "intensity": 0.55,
+   "radius": 0.3
+  },
+  {
+   "op": "light",
+   "position": [-21.75, 3.5, 10.8],
+   "color": "#ffe066",
+   "intensity": 0.7,
+   "radius": 0.35
+  },
+  {
+   "op": "light",
+   "position": [-21.5, 1.35, 14.933],
+   "color": "#ffbf78",
+   "intensity": 0.55,
+   "radius": 0.3
+  },
+  {
+   "op": "light",
+   "position": [-21.75, 3.5, 14.933],
+   "color": "#ffb877",
+   "intensity": 0.7,
+   "radius": 0.35
+  },
+  {
+   "op": "light",
+   "position": [-19.98, 1.35, 16.3],
+   "color": "#ffbf78",
+   "intensity": 0.55,
+   "radius": 0.3
+  },
+  {
+   "op": "light",
+   "position": [-19.98, 3.5, 16.55],
+   "color": "#ffcf7a",
+   "intensity": 0.7,
+   "radius": 0.35
+  },
+  {
+   "op": "light",
+   "position": [-15.54, 1.35, 16.3],
+   "color": "#ffbf78",
+   "intensity": 0.55,
+   "radius": 0.3
+  },
+  {
+   "op": "light",
+   "position": [-15.54, 3.5, 16.55],
+   "color": "#ff7b5c",
+   "intensity": 0.7,
+   "radius": 0.35
+  },
+  {
+   "op": "light",
+   "position": [-11.1, 1.35, 16.3],
+   "color": "#ffbf78",
+   "intensity": 0.55,
+   "radius": 0.3
+  },
+  {
+   "op": "light",
+   "position": [-11.1, 3.5, 16.55],
+   "color": "#7bd8ff",
+   "intensity": 0.7,
+   "radius": 0.35
+  },
+  {
+   "op": "light",
+   "position": [-6.66, 1.35, 16.3],
+   "color": "#ffbf78",
+   "intensity": 0.55,
+   "radius": 0.3
+  },
+  {
+   "op": "light",
+   "position": [-6.66, 3.5, 16.55],
+   "color": "#e47bff",
+   "intensity": 0.7,
+   "radius": 0.35
+  },
+  {
+   "op": "light",
+   "position": [-2.22, 1.35, 16.3],
+   "color": "#ffbf78",
+   "intensity": 0.55,
+   "radius": 0.3
+  },
+  {
+   "op": "light",
+   "position": [-2.22, 3.5, 16.55],
+   "color": "#ffd35c",
+   "intensity": 0.7,
+   "radius": 0.35
+  },
+  {
+   "op": "light",
+   "position": [2.22, 1.35, 16.3],
+   "color": "#ffbf78",
+   "intensity": 0.55,
+   "radius": 0.3
+  },
+  {
+   "op": "light",
+   "position": [2.22, 3.5, 16.55],
+   "color": "#9dffb0",
+   "intensity": 0.7,
+   "radius": 0.35
+  },
+  {
+   "op": "light",
+   "position": [6.66, 1.35, 16.3],
+   "color": "#ffbf78",
+   "intensity": 0.55,
+   "radius": 0.3
+  },
+  {
+   "op": "light",
+   "position": [6.66, 3.5, 16.55],
+   "color": "#ffe066",
+   "intensity": 0.7,
+   "radius": 0.35
+  },
+  {
+   "op": "light",
+   "position": [11.1, 1.35, 16.3],
+   "color": "#ffbf78",
+   "intensity": 0.55,
+   "radius": 0.3
+  },
+  {
+   "op": "light",
+   "position": [11.1, 3.5, 16.55],
+   "color": "#ffb877",
+   "intensity": 0.7,
+   "radius": 0.35
+  },
+  {
+   "op": "light",
+   "position": [15.54, 1.35, 16.3],
+   "color": "#ffbf78",
+   "intensity": 0.55,
+   "radius": 0.3
+  },
+  {
+   "op": "light",
+   "position": [15.54, 3.5, 16.55],
+   "color": "#ffcf7a",
+   "intensity": 0.7,
+   "radius": 0.35
+  },
+  {
+   "op": "light",
+   "position": [19.98, 1.35, 16.3],
+   "color": "#ffbf78",
+   "intensity": 0.55,
+   "radius": 0.3
+  },
+  {
+   "op": "light",
+   "position": [19.98, 3.5, 16.55],
+   "color": "#ff7b5c",
+   "intensity": 0.7,
+   "radius": 0.35
+  },
+  {
+   "op": "light",
+   "position": [21.5, 1.35, -14.933],
+   "color": "#ffbf78",
+   "intensity": 0.55,
+   "radius": 0.3
+  },
+  {
+   "op": "light",
+   "position": [21.75, 3.5, -14.933],
+   "color": "#7bd8ff",
+   "intensity": 0.7,
+   "radius": 0.35
+  },
+  {
+   "op": "light",
+   "position": [21.5, 1.35, -10.8],
+   "color": "#ffbf78",
+   "intensity": 0.55,
+   "radius": 0.3
+  },
+  {
+   "op": "light",
+   "position": [21.75, 3.5, -10.8],
+   "color": "#e47bff",
+   "intensity": 0.7,
+   "radius": 0.35
+  },
+  {
+   "op": "light",
+   "position": [21.5, 1.35, -6.667],
+   "color": "#ffbf78",
+   "intensity": 0.55,
+   "radius": 0.3
+  },
+  {
+   "op": "light",
+   "position": [21.75, 3.5, -6.667],
+   "color": "#ffd35c",
+   "intensity": 0.7,
+   "radius": 0.35
+  },
+  {
+   "op": "light",
+   "position": [21.5, 1.35, 6.667],
+   "color": "#ffbf78",
+   "intensity": 0.55,
+   "radius": 0.3
+  },
+  {
+   "op": "light",
+   "position": [21.75, 3.5, 6.667],
+   "color": "#9dffb0",
+   "intensity": 0.7,
+   "radius": 0.35
+  },
+  {
+   "op": "light",
+   "position": [21.5, 1.35, 10.8],
+   "color": "#ffbf78",
+   "intensity": 0.55,
+   "radius": 0.3
+  },
+  {
+   "op": "light",
+   "position": [21.75, 3.5, 10.8],
+   "color": "#ffe066",
+   "intensity": 0.7,
+   "radius": 0.35
+  },
+  {
+   "op": "light",
+   "position": [21.5, 1.35, 14.933],
+   "color": "#ffbf78",
+   "intensity": 0.55,
+   "radius": 0.3
+  },
+  {
+   "op": "light",
+   "position": [21.75, 3.5, 14.933],
+   "color": "#ffb877",
+   "intensity": 0.7,
+   "radius": 0.35
+  },
+  {
+   "op": "light",
+   "position": [0, 6.15, -7.15],
+   "color": "#ffd9a0",
+   "intensity": 2.4,
+   "radius": 0.2
+  },
+  {
+   "op": "light",
+   "position": [0, 6.15, 7.15],
+   "color": "#ffd9a0",
+   "intensity": 2.4,
+   "radius": 0.2
+  },
+  {
+   "op": "light",
+   "position": [-4.125, 7.43, -14.787],
+   "color": "#ffd29a",
+   "intensity": 0.35,
+   "radius": 0.1
+  },
+  {
+   "op": "light",
+   "position": [-4.375, 6.992, -10.563],
+   "color": "#ffd29a",
+   "intensity": 0.35,
+   "radius": 0.1
+  },
+  {
+   "op": "light",
+   "position": [-4.625, 6.692, -6.337],
+   "color": "#ffd29a",
+   "intensity": 0.35,
+   "radius": 0.1
+  },
+  {
+   "op": "light",
+   "position": [-4.875, 6.53, -2.113],
+   "color": "#ffd29a",
+   "intensity": 0.35,
+   "radius": 0.1
+  },
+  {
+   "op": "light",
+   "position": [-5.125, 6.505, 2.113],
+   "color": "#ffd29a",
+   "intensity": 0.35,
+   "radius": 0.1
+  },
+  {
+   "op": "light",
+   "position": [-5.375, 6.617, 6.337],
+   "color": "#ffd29a",
+   "intensity": 0.35,
+   "radius": 0.1
+  },
+  {
+   "op": "light",
+   "position": [-5.625, 6.867, 10.563],
+   "color": "#ffd29a",
+   "intensity": 0.35,
+   "radius": 0.1
+  },
+  {
+   "op": "light",
+   "position": [-5.875, 7.255, 14.787],
+   "color": "#ffd29a",
+   "intensity": 0.35,
+   "radius": 0.1
+  },
+  {
+   "op": "light",
+   "position": [-9.625, 7.43, -14.787],
+   "color": "#ffd29a",
+   "intensity": 0.35,
+   "radius": 0.1
+  },
+  {
+   "op": "light",
+   "position": [-9.875, 6.992, -10.563],
+   "color": "#ffd29a",
+   "intensity": 0.35,
+   "radius": 0.1
+  },
+  {
+   "op": "light",
+   "position": [-10.125, 6.692, -6.337],
+   "color": "#ffd29a",
+   "intensity": 0.35,
+   "radius": 0.1
+  },
+  {
+   "op": "light",
+   "position": [-10.375, 6.53, -2.113],
+   "color": "#ffd29a",
+   "intensity": 0.35,
+   "radius": 0.1
+  },
+  {
+   "op": "light",
+   "position": [-10.625, 6.505, 2.113],
+   "color": "#ffd29a",
+   "intensity": 0.35,
+   "radius": 0.1
+  },
+  {
+   "op": "light",
+   "position": [-10.875, 6.617, 6.337],
+   "color": "#ffd29a",
+   "intensity": 0.35,
+   "radius": 0.1
+  },
+  {
+   "op": "light",
+   "position": [-11.125, 6.867, 10.563],
+   "color": "#ffd29a",
+   "intensity": 0.35,
+   "radius": 0.1
+  },
+  {
+   "op": "light",
+   "position": [-11.375, 7.255, 14.787],
+   "color": "#ffd29a",
+   "intensity": 0.35,
+   "radius": 0.1
+  },
+  {
+   "op": "light",
+   "position": [-15.125, 7.43, -14.787],
+   "color": "#ffd29a",
+   "intensity": 0.35,
+   "radius": 0.1
+  },
+  {
+   "op": "light",
+   "position": [-15.375, 6.992, -10.563],
+   "color": "#ffd29a",
+   "intensity": 0.35,
+   "radius": 0.1
+  },
+  {
+   "op": "light",
+   "position": [-15.625, 6.692, -6.337],
+   "color": "#ffd29a",
+   "intensity": 0.35,
+   "radius": 0.1
+  },
+  {
+   "op": "light",
+   "position": [-15.875, 6.53, -2.113],
+   "color": "#ffd29a",
+   "intensity": 0.35,
+   "radius": 0.1
+  },
+  {
+   "op": "light",
+   "position": [-16.125, 6.505, 2.113],
+   "color": "#ffd29a",
+   "intensity": 0.35,
+   "radius": 0.1
+  },
+  {
+   "op": "light",
+   "position": [-16.375, 6.617, 6.337],
+   "color": "#ffd29a",
+   "intensity": 0.35,
+   "radius": 0.1
+  },
+  {
+   "op": "light",
+   "position": [-16.625, 6.867, 10.563],
+   "color": "#ffd29a",
+   "intensity": 0.35,
+   "radius": 0.1
+  },
+  {
+   "op": "light",
+   "position": [-16.875, 7.255, 14.787],
+   "color": "#ffd29a",
+   "intensity": 0.35,
+   "radius": 0.1
+  },
+  {
+   "op": "light",
+   "position": [-1.85, 6.125, -7.975],
+   "color": "#ffd29a",
+   "intensity": 0.35,
+   "radius": 0.1
+  },
+  {
+   "op": "light",
+   "position": [-4.75, 6.325, -10.525],
+   "color": "#ffd29a",
+   "intensity": 0.35,
+   "radius": 0.1
+  },
+  {
+   "op": "light",
+   "position": [-7.65, 6.725, -13.075],
+   "color": "#ffd29a",
+   "intensity": 0.35,
+   "radius": 0.1
+  },
+  {
+   "op": "light",
+   "position": [-10.55, 7.325, -15.625],
+   "color": "#ffd29a",
+   "intensity": 0.35,
+   "radius": 0.1
+  },
+  {
+   "op": "light",
+   "position": [4.125, 7.43, -14.787],
+   "color": "#ffd29a",
+   "intensity": 0.35,
+   "radius": 0.1
+  },
+  {
+   "op": "light",
+   "position": [4.375, 6.992, -10.563],
+   "color": "#ffd29a",
+   "intensity": 0.35,
+   "radius": 0.1
+  },
+  {
+   "op": "light",
+   "position": [4.625, 6.692, -6.337],
+   "color": "#ffd29a",
+   "intensity": 0.35,
+   "radius": 0.1
+  },
+  {
+   "op": "light",
+   "position": [4.875, 6.53, -2.113],
+   "color": "#ffd29a",
+   "intensity": 0.35,
+   "radius": 0.1
+  },
+  {
+   "op": "light",
+   "position": [5.125, 6.505, 2.113],
+   "color": "#ffd29a",
+   "intensity": 0.35,
+   "radius": 0.1
+  },
+  {
+   "op": "light",
+   "position": [5.375, 6.617, 6.337],
+   "color": "#ffd29a",
+   "intensity": 0.35,
+   "radius": 0.1
+  },
+  {
+   "op": "light",
+   "position": [5.625, 6.867, 10.563],
+   "color": "#ffd29a",
+   "intensity": 0.35,
+   "radius": 0.1
+  },
+  {
+   "op": "light",
+   "position": [5.875, 7.255, 14.787],
+   "color": "#ffd29a",
+   "intensity": 0.35,
+   "radius": 0.1
+  },
+  {
+   "op": "light",
+   "position": [9.625, 7.43, -14.787],
+   "color": "#ffd29a",
+   "intensity": 0.35,
+   "radius": 0.1
+  },
+  {
+   "op": "light",
+   "position": [9.875, 6.992, -10.563],
+   "color": "#ffd29a",
+   "intensity": 0.35,
+   "radius": 0.1
+  },
+  {
+   "op": "light",
+   "position": [10.125, 6.692, -6.337],
+   "color": "#ffd29a",
+   "intensity": 0.35,
+   "radius": 0.1
+  },
+  {
+   "op": "light",
+   "position": [10.375, 6.53, -2.113],
+   "color": "#ffd29a",
+   "intensity": 0.35,
+   "radius": 0.1
+  },
+  {
+   "op": "light",
+   "position": [10.625, 6.505, 2.113],
+   "color": "#ffd29a",
+   "intensity": 0.35,
+   "radius": 0.1
+  },
+  {
+   "op": "light",
+   "position": [10.875, 6.617, 6.337],
+   "color": "#ffd29a",
+   "intensity": 0.35,
+   "radius": 0.1
+  },
+  {
+   "op": "light",
+   "position": [11.125, 6.867, 10.563],
+   "color": "#ffd29a",
+   "intensity": 0.35,
+   "radius": 0.1
+  },
+  {
+   "op": "light",
+   "position": [11.375, 7.255, 14.787],
+   "color": "#ffd29a",
+   "intensity": 0.35,
+   "radius": 0.1
+  },
+  {
+   "op": "light",
+   "position": [15.125, 7.43, -14.787],
+   "color": "#ffd29a",
+   "intensity": 0.35,
+   "radius": 0.1
+  },
+  {
+   "op": "light",
+   "position": [15.375, 6.992, -10.563],
+   "color": "#ffd29a",
+   "intensity": 0.35,
+   "radius": 0.1
+  },
+  {
+   "op": "light",
+   "position": [15.625, 6.692, -6.337],
+   "color": "#ffd29a",
+   "intensity": 0.35,
+   "radius": 0.1
+  },
+  {
+   "op": "light",
+   "position": [15.875, 6.53, -2.113],
+   "color": "#ffd29a",
+   "intensity": 0.35,
+   "radius": 0.1
+  },
+  {
+   "op": "light",
+   "position": [16.125, 6.505, 2.113],
+   "color": "#ffd29a",
+   "intensity": 0.35,
+   "radius": 0.1
+  },
+  {
+   "op": "light",
+   "position": [16.375, 6.617, 6.337],
+   "color": "#ffd29a",
+   "intensity": 0.35,
+   "radius": 0.1
+  },
+  {
+   "op": "light",
+   "position": [16.625, 6.867, 10.563],
+   "color": "#ffd29a",
+   "intensity": 0.35,
+   "radius": 0.1
+  },
+  {
+   "op": "light",
+   "position": [16.875, 7.255, 14.787],
+   "color": "#ffd29a",
+   "intensity": 0.35,
+   "radius": 0.1
+  },
+  {
+   "op": "light",
+   "position": [1.85, 6.125, 7.975],
+   "color": "#ffd29a",
+   "intensity": 0.35,
+   "radius": 0.1
+  },
+  {
+   "op": "light",
+   "position": [4.75, 6.325, 10.525],
+   "color": "#ffd29a",
+   "intensity": 0.35,
+   "radius": 0.1
+  },
+  {
+   "op": "light",
+   "position": [7.65, 6.725, 13.075],
+   "color": "#ffd29a",
+   "intensity": 0.35,
+   "radius": 0.1
+  },
+  {
+   "op": "light",
+   "position": [10.55, 7.325, 15.625],
+   "color": "#ffd29a",
+   "intensity": 0.35,
+   "radius": 0.1
+  },
+  {
+   "op": "kerb",
+   "points": [
+    [-17.3, -10.85],
+    [-0.7, -10.85]
+   ],
+   "height": 0.05,
+   "width": 0.3,
+   "side": -1,
+   "material": "stone",
+   "gutter": 0.22
+  },
+  {
+   "op": "kerb",
+   "points": [
+    [-22.2, -4.75],
+    [-22.2, 4.75]
+   ],
+   "height": 0.05,
+   "width": 0.25,
+   "side": 1,
+   "material": "stone"
+  },
+  {
+   "op": "facade",
+   "on": {
+    "item": "-28.000,28.000,0.000,7.000,-18.000,-17.000",
+    "face": "south"
+   },
+   "s0": 5.800000000000001,
+   "s1": 50.2,
+   "t0": 0,
+   "t1": 7,
+   "openings": [
+    {
+     "kind": "window",
+     "s": 6.682,
+     "t": 4.75,
+     "w": 0.9,
+     "h": 1.3,
+     "lit": true
+    },
+    {
+     "kind": "window",
+     "s": 8.458,
+     "t": 4.75,
+     "w": 0.9,
+     "h": 1.3,
+     "lit": true
+    },
+    {
+     "kind": "window",
+     "s": 11.122,
+     "t": 4.75,
+     "w": 0.9,
+     "h": 1.3,
+     "lit": false
+    },
+    {
+     "kind": "window",
+     "s": 12.898,
+     "t": 4.75,
+     "w": 0.9,
+     "h": 1.3,
+     "lit": true
+    },
+    {
+     "kind": "window",
+     "s": 15.562,
+     "t": 4.75,
+     "w": 0.9,
+     "h": 1.3,
+     "lit": true
+    },
+    {
+     "kind": "window",
+     "s": 17.338,
+     "t": 4.75,
+     "w": 0.9,
+     "h": 1.3,
+     "lit": true
+    },
+    {
+     "kind": "window",
+     "s": 20.002,
+     "t": 4.75,
+     "w": 0.9,
+     "h": 1.3,
+     "lit": false
+    },
+    {
+     "kind": "window",
+     "s": 21.778,
+     "t": 4.75,
+     "w": 0.9,
+     "h": 1.3,
+     "lit": true
+    },
+    {
+     "kind": "window",
+     "s": 24.442,
+     "t": 4.75,
+     "w": 0.9,
+     "h": 1.3,
+     "lit": true
+    },
+    {
+     "kind": "window",
+     "s": 26.218,
+     "t": 4.75,
+     "w": 0.9,
+     "h": 1.3,
+     "lit": true
+    },
+    {
+     "kind": "window",
+     "s": 28.882,
+     "t": 4.75,
+     "w": 0.9,
+     "h": 1.3,
+     "lit": true
+    },
+    {
+     "kind": "window",
+     "s": 30.658,
+     "t": 4.75,
+     "w": 0.9,
+     "h": 1.3,
+     "lit": true
+    },
+    {
+     "kind": "window",
+     "s": 33.322,
+     "t": 4.75,
+     "w": 0.9,
+     "h": 1.3,
+     "lit": true
+    },
+    {
+     "kind": "window",
+     "s": 35.098,
+     "t": 4.75,
+     "w": 0.9,
+     "h": 1.3,
+     "lit": true
+    },
+    {
+     "kind": "window",
+     "s": 37.762,
+     "t": 4.75,
+     "w": 0.9,
+     "h": 1.3,
+     "lit": true
+    },
+    {
+     "kind": "window",
+     "s": 39.538,
+     "t": 4.75,
+     "w": 0.9,
+     "h": 1.3,
+     "lit": false
+    },
+    {
+     "kind": "window",
+     "s": 42.202,
+     "t": 4.75,
+     "w": 0.9,
+     "h": 1.3,
+     "lit": true
+    },
+    {
+     "kind": "window",
+     "s": 43.978,
+     "t": 4.75,
+     "w": 0.9,
+     "h": 1.3,
+     "lit": true
+    },
+    {
+     "kind": "window",
+     "s": 46.642,
+     "t": 4.75,
+     "w": 0.9,
+     "h": 1.3,
+     "lit": true
+    },
+    {
+     "kind": "window",
+     "s": 48.418,
+     "t": 4.75,
+     "w": 0.9,
+     "h": 1.3,
+     "lit": false
+    }
+   ]
+  },
+  {
+   "op": "band",
+   "on": {
+    "item": "-28.000,28.000,0.000,7.000,-18.000,-17.000",
+    "face": "south"
+   },
+   "s0": 5.800000000000001,
+   "s1": 50.2,
+   "t": 4.42,
+   "profile": "string",
+   "material": "stone"
+  },
+  {
+   "op": "band",
+   "on": {
+    "item": "-28.000,28.000,0.000,7.000,-18.000,-17.000",
+    "face": "south"
+   },
+   "s0": 5.800000000000001,
+   "s1": 50.2,
+   "t": 6.52,
+   "profile": "cornice",
+   "scale": 1.15,
+   "material": "plaster"
+  },
+  {
+   "op": "band",
+   "on": {
+    "item": "-28.000,28.000,0.000,7.000,-18.000,-17.000",
+    "face": "south"
+   },
+   "s0": 5.800000000000001,
+   "s1": 50.2,
+   "t": 6.95,
+   "profile": "coping",
+   "material": "brass"
+  },
+  {
+   "op": "box",
+   "min": [-22.2, 7, -18],
+   "max": [22.2, 7.02, -17],
+   "material": "roof"
+  },
+  {
+   "op": "facade",
+   "on": {
+    "item": "-27.000,-22.200,0.000,7.000,-17.000,-4.600",
+    "face": "east"
+   },
+   "s0": 0,
+   "s1": 12.4,
+   "t0": 0,
+   "t1": 7,
+   "openings": [
+    {
+     "kind": "window",
+     "s": 10.71,
+     "t": 4.75,
+     "w": 0.9,
+     "h": 1.3,
+     "lit": true
+    },
+    {
+     "kind": "window",
+     "s": 9.057,
+     "t": 4.75,
+     "w": 0.9,
+     "h": 1.3,
+     "lit": true
+    },
+    {
+     "kind": "window",
+     "s": 6.577,
+     "t": 4.75,
+     "w": 0.9,
+     "h": 1.3,
+     "lit": true
+    },
+    {
+     "kind": "window",
+     "s": 4.923,
+     "t": 4.75,
+     "w": 0.9,
+     "h": 1.3,
+     "lit": true
+    },
+    {
+     "kind": "window",
+     "s": 2.443,
+     "t": 4.75,
+     "w": 0.9,
+     "h": 1.3,
+     "lit": true
+    },
+    {
+     "kind": "window",
+     "s": 0.79,
+     "t": 4.75,
+     "w": 0.9,
+     "h": 1.3,
+     "lit": true
+    }
+   ]
+  },
+  {
+   "op": "band",
+   "on": {
+    "item": "-27.000,-22.200,0.000,7.000,-17.000,-4.600",
+    "face": "east"
+   },
+   "s0": 0,
+   "s1": 12.4,
+   "t": 4.42,
+   "profile": "string",
+   "material": "stone"
+  },
+  {
+   "op": "band",
+   "on": {
+    "item": "-27.000,-22.200,0.000,7.000,-17.000,-4.600",
+    "face": "east"
+   },
+   "s0": 0,
+   "s1": 12.4,
+   "t": 6.52,
+   "profile": "cornice",
+   "scale": 1.15,
+   "material": "plaster"
+  },
+  {
+   "op": "band",
+   "on": {
+    "item": "-27.000,-22.200,0.000,7.000,-17.000,-4.600",
+    "face": "east"
+   },
+   "s0": 0,
+   "s1": 12.4,
+   "t": 6.95,
+   "profile": "coping",
+   "material": "brass"
+  },
+  {
+   "op": "facade",
+   "on": {
+    "item": "-27.000,-22.200,0.000,7.000,-17.000,-4.600",
+    "face": "south"
+   },
+   "openings": [
+    {
+     "kind": "window",
+     "s": 0.65,
+     "t": 2.6,
+     "w": 0.9,
+     "h": 1.3,
+     "lit": true
+    },
+    {
+     "kind": "window",
+     "s": 2.95,
+     "t": 2.6,
+     "w": 0.9,
+     "h": 1.3,
+     "lit": false
+    },
+    {
+     "kind": "window",
+     "s": 0.65,
+     "t": 4.75,
+     "w": 0.9,
+     "h": 1.3,
+     "lit": false
+    },
+    {
+     "kind": "window",
+     "s": 2.95,
+     "t": 4.75,
+     "w": 0.9,
+     "h": 1.3,
+     "lit": false
+    }
+   ]
+  },
+  {
+   "op": "band",
+   "on": {
+    "item": "-27.000,-22.200,0.000,7.000,-17.000,-4.600",
+    "face": "south"
+   },
+   "t": 4.42,
+   "profile": "string",
+   "material": "stone",
+   "scale": 1
+  },
+  {
+   "op": "band",
+   "on": {
+    "item": "-27.000,-22.200,0.000,7.000,-17.000,-4.600",
+    "face": "south"
+   },
+   "t": 6.52,
+   "profile": "cornice",
+   "material": "plaster",
+   "scale": 1.15
+  },
+  {
+   "op": "band",
+   "on": {
+    "item": "-27.000,-22.200,0.000,7.000,-17.000,-4.600",
+    "face": "south"
+   },
+   "t": 6.95,
+   "profile": "coping",
+   "material": "brass",
+   "scale": 1
+  },
+  {
+   "op": "box",
+   "min": [-27, 7, -17],
+   "max": [-22.2, 7.02, -4.6],
+   "material": "roof"
+  },
+  {
+   "op": "facade",
+   "on": {
+    "item": "-27.000,-22.200,0.000,7.000,4.600,17.000",
+    "face": "east"
+   },
+   "s0": 0,
+   "s1": 12.4,
+   "t0": 0,
+   "t1": 7,
+   "openings": [
+    {
+     "kind": "window",
+     "s": 10.71,
+     "t": 4.75,
+     "w": 0.9,
+     "h": 1.3,
+     "lit": true
+    },
+    {
+     "kind": "window",
+     "s": 9.057,
+     "t": 4.75,
+     "w": 0.9,
+     "h": 1.3,
+     "lit": true
+    },
+    {
+     "kind": "window",
+     "s": 6.577,
+     "t": 4.75,
+     "w": 0.9,
+     "h": 1.3,
+     "lit": true
+    },
+    {
+     "kind": "window",
+     "s": 4.923,
+     "t": 4.75,
+     "w": 0.9,
+     "h": 1.3,
+     "lit": true
+    },
+    {
+     "kind": "window",
+     "s": 2.443,
+     "t": 4.75,
+     "w": 0.9,
+     "h": 1.3,
+     "lit": true
+    },
+    {
+     "kind": "window",
+     "s": 0.79,
+     "t": 4.75,
+     "w": 0.9,
+     "h": 1.3,
+     "lit": true
+    }
+   ]
+  },
+  {
+   "op": "band",
+   "on": {
+    "item": "-27.000,-22.200,0.000,7.000,4.600,17.000",
+    "face": "east"
+   },
+   "s0": 0,
+   "s1": 12.4,
+   "t": 4.42,
+   "profile": "string",
+   "material": "stone"
+  },
+  {
+   "op": "band",
+   "on": {
+    "item": "-27.000,-22.200,0.000,7.000,4.600,17.000",
+    "face": "east"
+   },
+   "s0": 0,
+   "s1": 12.4,
+   "t": 6.52,
+   "profile": "cornice",
+   "scale": 1.15,
+   "material": "plaster"
+  },
+  {
+   "op": "band",
+   "on": {
+    "item": "-27.000,-22.200,0.000,7.000,4.600,17.000",
+    "face": "east"
+   },
+   "s0": 0,
+   "s1": 12.4,
+   "t": 6.95,
+   "profile": "coping",
+   "material": "brass"
+  },
+  {
+   "op": "facade",
+   "on": {
+    "item": "-27.000,-22.200,0.000,7.000,4.600,17.000",
+    "face": "north"
+   },
+   "openings": [
+    {
+     "kind": "window",
+     "s": 3.25,
+     "t": 2.6,
+     "w": 0.9,
+     "h": 1.3,
+     "lit": false
+    },
+    {
+     "kind": "window",
+     "s": 0.95,
+     "t": 2.6,
+     "w": 0.9,
+     "h": 1.3,
+     "lit": false
+    },
+    {
+     "kind": "window",
+     "s": 3.25,
+     "t": 4.75,
+     "w": 0.9,
+     "h": 1.3,
+     "lit": false
+    },
+    {
+     "kind": "window",
+     "s": 0.95,
+     "t": 4.75,
+     "w": 0.9,
+     "h": 1.3,
+     "lit": true
+    }
+   ]
+  },
+  {
+   "op": "band",
+   "on": {
+    "item": "-27.000,-22.200,0.000,7.000,4.600,17.000",
+    "face": "north"
+   },
+   "t": 4.42,
+   "profile": "string",
+   "material": "stone",
+   "scale": 1
+  },
+  {
+   "op": "band",
+   "on": {
+    "item": "-27.000,-22.200,0.000,7.000,4.600,17.000",
+    "face": "north"
+   },
+   "t": 6.52,
+   "profile": "cornice",
+   "material": "plaster",
+   "scale": 1.15
+  },
+  {
+   "op": "band",
+   "on": {
+    "item": "-27.000,-22.200,0.000,7.000,4.600,17.000",
+    "face": "north"
+   },
+   "t": 6.95,
+   "profile": "coping",
+   "material": "brass",
+   "scale": 1
+  },
+  {
+   "op": "box",
+   "min": [-27, 7, 4.6],
+   "max": [-22.2, 7.02, 17],
+   "material": "roof"
+  },
+  {
+   "op": "box",
+   "min": [-28, 0, -4.6],
+   "max": [-27, 2.9, 4.6],
+   "material": "stone",
+   "skip": ["bottom"]
+  },
+  {
+   "op": "box",
+   "min": [-28.06, 2.9, -4.66],
+   "max": [-26.94, 2.98, 4.66],
+   "material": "brass",
+   "skip": ["bottom"]
+  },
+  {
+   "op": "block",
+   "item": "-17.000,-1.000,3.000,3.450,-17.000,-11.000",
+   "material": "plaster",
+   "top": "roof",
+   "cap": "brass"
+  },
+  {
+   "op": "block",
+   "item": "-17.000,-16.400,0.000,3.000,-11.600,-11.000",
+   "material": "plaster",
+   "plinth": "dark",
+   "cap": "brass"
+  },
+  {
+   "op": "block",
+   "item": "-13.300,-12.700,0.000,3.000,-11.600,-11.000",
+   "material": "plaster",
+   "plinth": "dark",
+   "cap": "brass"
+  },
+  {
+   "op": "block",
+   "item": "-9.600,-9.000,0.000,3.000,-11.600,-11.000",
+   "material": "plaster",
+   "plinth": "dark",
+   "cap": "brass"
+  },
+  {
+   "op": "block",
+   "item": "-5.900,-5.300,0.000,3.000,-11.600,-11.000",
+   "material": "plaster",
+   "plinth": "dark",
+   "cap": "brass"
+  },
+  {
+   "op": "block",
+   "item": "-2.200,-1.600,0.000,3.000,-11.600,-11.000",
+   "material": "plaster",
+   "plinth": "dark",
+   "cap": "brass"
+  },
+  {
+   "op": "arch",
+   "on": {
+    "item": "-17.000,-1.000,3.000,3.450,-17.000,-11.000",
+    "face": "south",
+    "frame": {
+     "origin": [-17, 0, -11]
+    }
+   },
+   "s0": 0.6,
+   "s1": 3.7,
+   "spring": 2.3,
+   "top": 3,
+   "rise": 0.6,
+   "depth": 0.6,
+   "segments": 14,
+   "material": "plaster",
+   "trim": "brass",
+   "keystone": "stone"
+  },
+  {
+   "op": "arch",
+   "on": {
+    "item": "-17.000,-1.000,3.000,3.450,-17.000,-11.000",
+    "face": "south",
+    "frame": {
+     "origin": [-17, 0, -11]
+    }
+   },
+   "s0": 4.3,
+   "s1": 7.4,
+   "spring": 2.3,
+   "top": 3,
+   "rise": 0.6,
+   "depth": 0.6,
+   "segments": 14,
+   "material": "plaster",
+   "trim": "brass",
+   "keystone": "stone"
+  },
+  {
+   "op": "arch",
+   "on": {
+    "item": "-17.000,-1.000,3.000,3.450,-17.000,-11.000",
+    "face": "south",
+    "frame": {
+     "origin": [-17, 0, -11]
+    }
+   },
+   "s0": 8,
+   "s1": 11.1,
+   "spring": 2.3,
+   "top": 3,
+   "rise": 0.6,
+   "depth": 0.6,
+   "segments": 14,
+   "material": "plaster",
+   "trim": "brass",
+   "keystone": "stone"
+  },
+  {
+   "op": "arch",
+   "on": {
+    "item": "-17.000,-1.000,3.000,3.450,-17.000,-11.000",
+    "face": "south",
+    "frame": {
+     "origin": [-17, 0, -11]
+    }
+   },
+   "s0": 11.7,
+   "s1": 14.8,
+   "spring": 2.3,
+   "top": 3,
+   "rise": 0.6,
+   "depth": 0.6,
+   "segments": 14,
+   "material": "plaster",
+   "trim": "brass",
+   "keystone": "stone"
+  },
+  {
+   "op": "neon",
+   "on": {
+    "item": "-17.000,-1.000,3.000,3.450,-17.000,-11.000",
+    "face": "south"
+   },
+   "points": [
+    [0.6, 0.12],
+    [15.4, 0.12]
+   ],
+   "color": "#ffcf7a",
+   "d": 0.04,
+   "light": {
+    "intensity": 0.25
+   }
+  },
+  {
+   "op": "block",
+   "item": "-14.000,-2.000,2.700,3.000,9.400,12.600",
+   "material": "wood",
+   "top": "wood",
+   "cap": "brass"
+  },
+  {
+   "op": "block",
+   "item": "-14.000,-13.600,0.000,2.700,9.400,9.800",
+   "material": "iron",
+   "cap": "brass"
+  },
+  {
+   "op": "block",
+   "item": "-14.000,-13.600,0.000,2.700,12.200,12.600",
+   "material": "iron",
+   "cap": "brass"
+  },
+  {
+   "op": "block",
+   "item": "-10.100,-9.700,0.000,2.700,9.400,9.800",
+   "material": "iron",
+   "cap": "brass"
+  },
+  {
+   "op": "block",
+   "item": "-10.100,-9.700,0.000,2.700,12.200,12.600",
+   "material": "iron",
+   "cap": "brass"
+  },
+  {
+   "op": "block",
+   "item": "-6.200,-5.800,0.000,2.700,9.400,9.800",
+   "material": "iron",
+   "cap": "brass"
+  },
+  {
+   "op": "block",
+   "item": "-6.200,-5.800,0.000,2.700,12.200,12.600",
+   "material": "iron",
+   "cap": "brass"
+  },
+  {
+   "op": "block",
+   "item": "-2.400,-2.000,0.000,2.700,9.400,9.800",
+   "material": "iron",
+   "cap": "brass"
+  },
+  {
+   "op": "block",
+   "item": "-2.400,-2.000,0.000,2.700,12.200,12.600",
+   "material": "iron",
+   "cap": "brass"
+  },
+  {
+   "op": "stairs",
+   "origin": [-18.2, 0, 12.2],
+   "climb": [1, 0, 0],
+   "width": 2.4,
+   "steps": 7,
+   "run": 0.6,
+   "rise": 3,
+   "material": "wood",
+   "nosing": "brass",
+   "side": "dark"
+  },
+  {
+   "op": "box",
+   "min": [-14.02, 0, 9.8],
+   "max": [-14, 3, 12.2],
+   "material": "dark",
+   "skip": ["bottom", "top"]
+  },
+  {
+   "op": "box",
+   "min": [-11.6, 3, 9.4],
+   "max": [-9.4, 3.16, 9.75],
+   "material": "stone",
+   "skip": ["bottom"]
+  },
+  {
+   "op": "railing",
+   "from": [-11.57, 3.16, 9.575],
+   "to": [-9.43, 3.16, 9.575],
+   "height": 0.88,
+   "postEvery": 1.1,
+   "balusterEvery": 0.14,
+   "rail": "brass",
+   "post": "iron"
+  },
+  {
+   "op": "box",
+   "min": [-6, 3, 9.4],
+   "max": [-4.4, 3.16, 9.75],
+   "material": "stone",
+   "skip": ["bottom"]
+  },
+  {
+   "op": "railing",
+   "from": [-5.97, 3.16, 9.575],
+   "to": [-4.430000000000001, 3.16, 9.575],
+   "height": 0.88,
+   "postEvery": 1.1,
+   "balusterEvery": 0.14,
+   "rail": "brass",
+   "post": "iron"
+  },
+  {
+   "op": "block",
+   "item": "-2.350,-2.000,3.000,5.000,9.400,12.600",
+   "material": "dark",
+   "cap": "brass"
+  },
+  {
+   "op": "neon",
+   "on": {
+    "item": "-2.350,-2.000,3.000,5.000,9.400,12.600",
+    "face": "east"
+   },
+   "points": [
+    [0.15, 0.6],
+    [3.05, 0.6],
+    [3.05, 1.8],
+    [0.15, 1.8],
+    [0.15, 0.6]
+   ],
+   "color": "#ffb347",
+   "d": 0.03,
+   "light": {
+    "intensity": 0.3
+   }
+  },
+  {
+   "op": "neon",
+   "on": {
+    "item": "-2.350,-2.000,3.000,5.000,9.400,12.600",
+    "face": "west"
+   },
+   "points": [
+    [0.15, 0.6],
+    [3.05, 0.6],
+    [3.05, 1.8],
+    [0.15, 1.8],
+    [0.15, 0.6]
+   ],
+   "color": "#ffb347",
+   "d": 0.03,
+   "light": {
+    "intensity": 0.3
+   }
+  },
+  {
+   "op": "block",
+   "item": "-19.400,-18.200,0.000,4.000,-4.400,4.400",
+   "material": "plaster",
+   "plinth": "dark",
+   "cap": "brass"
+  },
+  {
+   "op": "block",
+   "item": "-13.000,-12.200,0.000,4.000,-7.000,-4.000",
+   "material": "plaster",
+   "plinth": "dark",
+   "cap": "brass"
+  },
+  {
+   "op": "block",
+   "item": "-13.000,-12.200,0.000,4.000,5.000,7.000",
+   "material": "plaster",
+   "plinth": "dark",
+   "cap": "brass"
+  },
+  {
+   "op": "block",
+   "item": "-12.200,-10.200,0.000,4.000,-10.000,-9.200",
+   "material": "plaster",
+   "plinth": "dark",
+   "cap": "brass"
+  },
+  {
+   "op": "block",
+   "item": "-9.800,-9.000,0.000,4.000,4.100,6.900",
+   "material": "plaster",
+   "plinth": "dark",
+   "cap": "brass"
+  },
+  {
+   "op": "block",
+   "item": "-5.800,-5.000,0.000,4.000,-1.000,1.000",
+   "material": "plaster",
+   "plinth": "dark",
+   "cap": "brass"
+  },
+  {
+   "op": "block",
+   "item": "-1.000,-0.200,0.000,4.000,11.000,15.000",
+   "material": "plaster",
+   "plinth": "dark",
+   "cap": "brass"
+  },
+  {
+   "op": "block",
+   "item": "-12.400,-10.400,0.000,1.100,-0.600,2.800",
+   "material": "plaster",
+   "top": "wood",
+   "plinth": "dark",
+   "cap": "brass"
+  },
+  {
+   "op": "block",
+   "item": "-13.600,-12.400,0.000,1.100,-8.200,-7.000",
+   "material": "plaster",
+   "top": "wood",
+   "plinth": "dark",
+   "cap": "brass"
+  },
+  {
+   "op": "block",
+   "item": "-6.000,-3.600,0.000,3.500,-9.800,-7.400",
+   "material": "plaster",
+   "top": "wood",
+   "plinth": "dark",
+   "cap": "brass"
+  },
+  {
+   "op": "block",
+   "item": "-7.800,-6.400,0.000,2.600,-15.400,-13.200",
+   "material": "plaster",
+   "top": "wood",
+   "plinth": "dark",
+   "cap": "brass"
+  },
+  {
+   "op": "block",
+   "item": "-3.400,-2.200,0.000,1.100,6.600,8.200",
+   "material": "wood",
+   "cap": "brass"
+  },
+  {
+   "op": "block",
+   "item": "-3.600,-2.400,0.000,2.600,-3.400,-2.200",
+   "material": "stone",
+   "plinth": "dark",
+   "cap": "brass"
+  },
+  {
+   "op": "block",
+   "item": "-1.500,1.500,0.000,1.100,-4.700,-3.900",
+   "material": "stone",
+   "cap": "brass"
+  },
+  {
+   "op": "block",
+   "item": "-10.200,-8.800,0.000,4.000,14.800,17.000",
+   "material": "wood",
+   "top": "roof",
+   "cap": "dark"
+  },
+  {
+   "op": "block",
+   "item": "-27.000,-22.200,0.000,1.800,-4.600,4.600",
+   "material": "stone",
+   "top": "wood",
+   "cap": "brass"
+  },
+  {
+   "op": "block",
+   "item": "-0.450,0.450,0.000,5.200,-7.600,-6.700",
+   "material": "plaster",
+   "plinth": "dark",
+   "cap": "brass"
+  },
+  {
+   "op": "band",
+   "on": {
+    "item": "-0.450,0.450,0.000,5.200,-7.600,-6.700",
+    "face": "north"
+   },
+   "t": 3.1,
+   "profile": "trim",
+   "material": "brass",
+   "s0": -0.04,
+   "s1": 0.94
+  },
+  {
+   "op": "band",
+   "on": {
+    "item": "-0.450,0.450,0.000,5.200,-7.600,-6.700",
+    "face": "south"
+   },
+   "t": 3.1,
+   "profile": "trim",
+   "material": "brass",
+   "s0": -0.04,
+   "s1": 0.94
+  },
+  {
+   "op": "band",
+   "on": {
+    "item": "-0.450,0.450,0.000,5.200,-7.600,-6.700",
+    "face": "east"
+   },
+   "t": 3.1,
+   "profile": "trim",
+   "material": "brass",
+   "s0": -0.04,
+   "s1": 0.94
+  },
+  {
+   "op": "band",
+   "on": {
+    "item": "-0.450,0.450,0.000,5.200,-7.600,-6.700",
+    "face": "west"
+   },
+   "t": 3.1,
+   "profile": "trim",
+   "material": "brass",
+   "s0": -0.04,
+   "s1": 0.94
+  },
+  {
+   "op": "lamp",
+   "base": [-20.2, 0, -16.8],
+   "height": 3.65,
+   "intensity": 9,
+   "kelvin": 2000
+  },
+  {
+   "op": "lamp",
+   "base": [-3.9, 0, -16.8],
+   "height": 3.65,
+   "intensity": 9,
+   "kelvin": 2000
+  },
+  {
+   "op": "lamp",
+   "base": [-20.2, 0, 16.8],
+   "height": 3.65,
+   "intensity": 9,
+   "kelvin": 2000
+  },
+  {
+   "op": "lamp",
+   "base": [-4.3, 0, 16.8],
+   "height": 3.65,
+   "intensity": 9,
+   "kelvin": 2000
+  },
+  {
+   "op": "light",
+   "position": [-15, 2.9, -15.5],
+   "color": "#ffe0a0",
+   "intensity": 0.45,
+   "radius": 0.08
+  },
+  {
+   "op": "light",
+   "position": [-15, 2.9, -12.5],
+   "color": "#ffe0a0",
+   "intensity": 0.45,
+   "radius": 0.08
+  },
+  {
+   "op": "light",
+   "position": [-11.3, 2.9, -15.5],
+   "color": "#ffe0a0",
+   "intensity": 0.45,
+   "radius": 0.08
+  },
+  {
+   "op": "light",
+   "position": [-11.3, 2.9, -12.5],
+   "color": "#ffe0a0",
+   "intensity": 0.45,
+   "radius": 0.08
+  },
+  {
+   "op": "light",
+   "position": [-7.6, 2.9, -15.5],
+   "color": "#ffe0a0",
+   "intensity": 0.45,
+   "radius": 0.08
+  },
+  {
+   "op": "light",
+   "position": [-7.6, 2.9, -12.5],
+   "color": "#ffe0a0",
+   "intensity": 0.45,
+   "radius": 0.08
+  },
+  {
+   "op": "light",
+   "position": [-3.9, 2.9, -15.5],
+   "color": "#ffe0a0",
+   "intensity": 0.45,
+   "radius": 0.08
+  },
+  {
+   "op": "light",
+   "position": [-3.9, 2.9, -12.5],
+   "color": "#ffe0a0",
+   "intensity": 0.45,
+   "radius": 0.08
+  },
+  {
+   "op": "kerb",
+   "points": [
+    [17.3, 10.85],
+    [0.7, 10.85]
+   ],
+   "height": 0.05,
+   "width": 0.3,
+   "side": -1,
+   "material": "stone",
+   "gutter": 0.22
+  },
+  {
+   "op": "kerb",
+   "points": [
+    [22.2, 4.75],
+    [22.2, -4.75]
+   ],
+   "height": 0.05,
+   "width": 0.25,
+   "side": 1,
+   "material": "stone"
+  },
+  {
+   "op": "facade",
+   "on": {
+    "item": "-28.000,28.000,0.000,7.000,17.000,18.000",
+    "face": "north"
+   },
+   "s0": 5.800000000000001,
+   "s1": 50.2,
+   "t0": 0,
+   "t1": 7,
+   "openings": [
+    {
+     "kind": "window",
+     "s": 6.682,
+     "t": 4.75,
+     "w": 0.9,
+     "h": 1.3,
+     "lit": true
+    },
+    {
+     "kind": "window",
+     "s": 8.458,
+     "t": 4.75,
+     "w": 0.9,
+     "h": 1.3,
+     "lit": true
+    },
+    {
+     "kind": "window",
+     "s": 11.122,
+     "t": 4.75,
+     "w": 0.9,
+     "h": 1.3,
+     "lit": false
+    },
+    {
+     "kind": "window",
+     "s": 12.898,
+     "t": 4.75,
+     "w": 0.9,
+     "h": 1.3,
+     "lit": true
+    },
+    {
+     "kind": "window",
+     "s": 15.562,
+     "t": 4.75,
+     "w": 0.9,
+     "h": 1.3,
+     "lit": true
+    },
+    {
+     "kind": "window",
+     "s": 17.338,
+     "t": 4.75,
+     "w": 0.9,
+     "h": 1.3,
+     "lit": true
+    },
+    {
+     "kind": "window",
+     "s": 20.002,
+     "t": 4.75,
+     "w": 0.9,
+     "h": 1.3,
+     "lit": false
+    },
+    {
+     "kind": "window",
+     "s": 21.778,
+     "t": 4.75,
+     "w": 0.9,
+     "h": 1.3,
+     "lit": true
+    },
+    {
+     "kind": "window",
+     "s": 24.442,
+     "t": 4.75,
+     "w": 0.9,
+     "h": 1.3,
+     "lit": true
+    },
+    {
+     "kind": "window",
+     "s": 26.218,
+     "t": 4.75,
+     "w": 0.9,
+     "h": 1.3,
+     "lit": true
+    },
+    {
+     "kind": "window",
+     "s": 28.882,
+     "t": 4.75,
+     "w": 0.9,
+     "h": 1.3,
+     "lit": true
+    },
+    {
+     "kind": "window",
+     "s": 30.658,
+     "t": 4.75,
+     "w": 0.9,
+     "h": 1.3,
+     "lit": true
+    },
+    {
+     "kind": "window",
+     "s": 33.322,
+     "t": 4.75,
+     "w": 0.9,
+     "h": 1.3,
+     "lit": true
+    },
+    {
+     "kind": "window",
+     "s": 35.098,
+     "t": 4.75,
+     "w": 0.9,
+     "h": 1.3,
+     "lit": true
+    },
+    {
+     "kind": "window",
+     "s": 37.762,
+     "t": 4.75,
+     "w": 0.9,
+     "h": 1.3,
+     "lit": true
+    },
+    {
+     "kind": "window",
+     "s": 39.538,
+     "t": 4.75,
+     "w": 0.9,
+     "h": 1.3,
+     "lit": false
+    },
+    {
+     "kind": "window",
+     "s": 42.202,
+     "t": 4.75,
+     "w": 0.9,
+     "h": 1.3,
+     "lit": true
+    },
+    {
+     "kind": "window",
+     "s": 43.978,
+     "t": 4.75,
+     "w": 0.9,
+     "h": 1.3,
+     "lit": true
+    },
+    {
+     "kind": "window",
+     "s": 46.642,
+     "t": 4.75,
+     "w": 0.9,
+     "h": 1.3,
+     "lit": true
+    },
+    {
+     "kind": "window",
+     "s": 48.418,
+     "t": 4.75,
+     "w": 0.9,
+     "h": 1.3,
+     "lit": false
+    }
+   ]
+  },
+  {
+   "op": "band",
+   "on": {
+    "item": "-28.000,28.000,0.000,7.000,17.000,18.000",
+    "face": "north"
+   },
+   "s0": 5.800000000000001,
+   "s1": 50.2,
+   "t": 4.42,
+   "profile": "string",
+   "material": "stone"
+  },
+  {
+   "op": "band",
+   "on": {
+    "item": "-28.000,28.000,0.000,7.000,17.000,18.000",
+    "face": "north"
+   },
+   "s0": 5.800000000000001,
+   "s1": 50.2,
+   "t": 6.52,
+   "profile": "cornice",
+   "scale": 1.15,
+   "material": "plaster"
+  },
+  {
+   "op": "band",
+   "on": {
+    "item": "-28.000,28.000,0.000,7.000,17.000,18.000",
+    "face": "north"
+   },
+   "s0": 5.800000000000001,
+   "s1": 50.2,
+   "t": 6.95,
+   "profile": "coping",
+   "material": "brass"
+  },
+  {
+   "op": "box",
+   "min": [-22.2, 7, 17],
+   "max": [22.2, 7.02, 18],
+   "material": "roof"
+  },
+  {
+   "op": "facade",
+   "on": {
+    "item": "22.200,27.000,0.000,7.000,4.600,17.000",
+    "face": "west"
+   },
+   "s0": 0,
+   "s1": 12.4,
+   "t0": 0,
+   "t1": 7,
+   "openings": [
+    {
+     "kind": "window",
+     "s": 10.71,
+     "t": 4.75,
+     "w": 0.9,
+     "h": 1.3,
+     "lit": true
+    },
+    {
+     "kind": "window",
+     "s": 9.057,
+     "t": 4.75,
+     "w": 0.9,
+     "h": 1.3,
+     "lit": true
+    },
+    {
+     "kind": "window",
+     "s": 6.577,
+     "t": 4.75,
+     "w": 0.9,
+     "h": 1.3,
+     "lit": true
+    },
+    {
+     "kind": "window",
+     "s": 4.923,
+     "t": 4.75,
+     "w": 0.9,
+     "h": 1.3,
+     "lit": true
+    },
+    {
+     "kind": "window",
+     "s": 2.443,
+     "t": 4.75,
+     "w": 0.9,
+     "h": 1.3,
+     "lit": true
+    },
+    {
+     "kind": "window",
+     "s": 0.79,
+     "t": 4.75,
+     "w": 0.9,
+     "h": 1.3,
+     "lit": true
+    }
+   ]
+  },
+  {
+   "op": "band",
+   "on": {
+    "item": "22.200,27.000,0.000,7.000,4.600,17.000",
+    "face": "west"
+   },
+   "s0": 0,
+   "s1": 12.4,
+   "t": 4.42,
+   "profile": "string",
+   "material": "stone"
+  },
+  {
+   "op": "band",
+   "on": {
+    "item": "22.200,27.000,0.000,7.000,4.600,17.000",
+    "face": "west"
+   },
+   "s0": 0,
+   "s1": 12.4,
+   "t": 6.52,
+   "profile": "cornice",
+   "scale": 1.15,
+   "material": "plaster"
+  },
+  {
+   "op": "band",
+   "on": {
+    "item": "22.200,27.000,0.000,7.000,4.600,17.000",
+    "face": "west"
+   },
+   "s0": 0,
+   "s1": 12.4,
+   "t": 6.95,
+   "profile": "coping",
+   "material": "brass"
+  },
+  {
+   "op": "facade",
+   "on": {
+    "item": "22.200,27.000,0.000,7.000,4.600,17.000",
+    "face": "north"
+   },
+   "openings": [
+    {
+     "kind": "window",
+     "s": 0.65,
+     "t": 2.6,
+     "w": 0.9,
+     "h": 1.3,
+     "lit": true
+    },
+    {
+     "kind": "window",
+     "s": 2.95,
+     "t": 2.6,
+     "w": 0.9,
+     "h": 1.3,
+     "lit": false
+    },
+    {
+     "kind": "window",
+     "s": 0.65,
+     "t": 4.75,
+     "w": 0.9,
+     "h": 1.3,
+     "lit": false
+    },
+    {
+     "kind": "window",
+     "s": 2.95,
+     "t": 4.75,
+     "w": 0.9,
+     "h": 1.3,
+     "lit": false
+    }
+   ]
+  },
+  {
+   "op": "band",
+   "on": {
+    "item": "22.200,27.000,0.000,7.000,4.600,17.000",
+    "face": "north"
+   },
+   "t": 4.42,
+   "profile": "string",
+   "material": "stone",
+   "scale": 1
+  },
+  {
+   "op": "band",
+   "on": {
+    "item": "22.200,27.000,0.000,7.000,4.600,17.000",
+    "face": "north"
+   },
+   "t": 6.52,
+   "profile": "cornice",
+   "material": "plaster",
+   "scale": 1.15
+  },
+  {
+   "op": "band",
+   "on": {
+    "item": "22.200,27.000,0.000,7.000,4.600,17.000",
+    "face": "north"
+   },
+   "t": 6.95,
+   "profile": "coping",
+   "material": "brass",
+   "scale": 1
+  },
+  {
+   "op": "box",
+   "min": [22.2, 7, 4.6],
+   "max": [27, 7.02, 17],
+   "material": "roof"
+  },
+  {
+   "op": "facade",
+   "on": {
+    "item": "22.200,27.000,0.000,7.000,-17.000,-4.600",
+    "face": "west"
+   },
+   "s0": 0,
+   "s1": 12.4,
+   "t0": 0,
+   "t1": 7,
+   "openings": [
+    {
+     "kind": "window",
+     "s": 10.71,
+     "t": 4.75,
+     "w": 0.9,
+     "h": 1.3,
+     "lit": true
+    },
+    {
+     "kind": "window",
+     "s": 9.057,
+     "t": 4.75,
+     "w": 0.9,
+     "h": 1.3,
+     "lit": true
+    },
+    {
+     "kind": "window",
+     "s": 6.577,
+     "t": 4.75,
+     "w": 0.9,
+     "h": 1.3,
+     "lit": true
+    },
+    {
+     "kind": "window",
+     "s": 4.923,
+     "t": 4.75,
+     "w": 0.9,
+     "h": 1.3,
+     "lit": true
+    },
+    {
+     "kind": "window",
+     "s": 2.443,
+     "t": 4.75,
+     "w": 0.9,
+     "h": 1.3,
+     "lit": true
+    },
+    {
+     "kind": "window",
+     "s": 0.79,
+     "t": 4.75,
+     "w": 0.9,
+     "h": 1.3,
+     "lit": true
+    }
+   ]
+  },
+  {
+   "op": "band",
+   "on": {
+    "item": "22.200,27.000,0.000,7.000,-17.000,-4.600",
+    "face": "west"
+   },
+   "s0": 0,
+   "s1": 12.4,
+   "t": 4.42,
+   "profile": "string",
+   "material": "stone"
+  },
+  {
+   "op": "band",
+   "on": {
+    "item": "22.200,27.000,0.000,7.000,-17.000,-4.600",
+    "face": "west"
+   },
+   "s0": 0,
+   "s1": 12.4,
+   "t": 6.52,
+   "profile": "cornice",
+   "scale": 1.15,
+   "material": "plaster"
+  },
+  {
+   "op": "band",
+   "on": {
+    "item": "22.200,27.000,0.000,7.000,-17.000,-4.600",
+    "face": "west"
+   },
+   "s0": 0,
+   "s1": 12.4,
+   "t": 6.95,
+   "profile": "coping",
+   "material": "brass"
+  },
+  {
+   "op": "facade",
+   "on": {
+    "item": "22.200,27.000,0.000,7.000,-17.000,-4.600",
+    "face": "south"
+   },
+   "openings": [
+    {
+     "kind": "window",
+     "s": 3.25,
+     "t": 2.6,
+     "w": 0.9,
+     "h": 1.3,
+     "lit": false
+    },
+    {
+     "kind": "window",
+     "s": 0.95,
+     "t": 2.6,
+     "w": 0.9,
+     "h": 1.3,
+     "lit": false
+    },
+    {
+     "kind": "window",
+     "s": 3.25,
+     "t": 4.75,
+     "w": 0.9,
+     "h": 1.3,
+     "lit": false
+    },
+    {
+     "kind": "window",
+     "s": 0.95,
+     "t": 4.75,
+     "w": 0.9,
+     "h": 1.3,
+     "lit": true
+    }
+   ]
+  },
+  {
+   "op": "band",
+   "on": {
+    "item": "22.200,27.000,0.000,7.000,-17.000,-4.600",
+    "face": "south"
+   },
+   "t": 4.42,
+   "profile": "string",
+   "material": "stone",
+   "scale": 1
+  },
+  {
+   "op": "band",
+   "on": {
+    "item": "22.200,27.000,0.000,7.000,-17.000,-4.600",
+    "face": "south"
+   },
+   "t": 6.52,
+   "profile": "cornice",
+   "material": "plaster",
+   "scale": 1.15
+  },
+  {
+   "op": "band",
+   "on": {
+    "item": "22.200,27.000,0.000,7.000,-17.000,-4.600",
+    "face": "south"
+   },
+   "t": 6.95,
+   "profile": "coping",
+   "material": "brass",
+   "scale": 1
+  },
+  {
+   "op": "box",
+   "min": [22.2, 7, -17],
+   "max": [27, 7.02, -4.6],
+   "material": "roof"
+  },
+  {
+   "op": "box",
+   "min": [27, 0, -4.6],
+   "max": [28, 2.9, 4.6],
+   "material": "stone",
+   "skip": ["bottom"]
+  },
+  {
+   "op": "box",
+   "min": [26.94, 2.9, -4.66],
+   "max": [28.06, 2.98, 4.66],
+   "material": "brass",
+   "skip": ["bottom"]
+  },
+  {
+   "op": "block",
+   "item": "1.000,17.000,3.000,3.450,11.000,17.000",
+   "material": "plaster",
+   "top": "roof",
+   "cap": "brass"
+  },
+  {
+   "op": "block",
+   "item": "16.400,17.000,0.000,3.000,11.000,11.600",
+   "material": "plaster",
+   "plinth": "dark",
+   "cap": "brass"
+  },
+  {
+   "op": "block",
+   "item": "12.700,13.300,0.000,3.000,11.000,11.600",
+   "material": "plaster",
+   "plinth": "dark",
+   "cap": "brass"
+  },
+  {
+   "op": "block",
+   "item": "9.000,9.600,0.000,3.000,11.000,11.600",
+   "material": "plaster",
+   "plinth": "dark",
+   "cap": "brass"
+  },
+  {
+   "op": "block",
+   "item": "5.300,5.900,0.000,3.000,11.000,11.600",
+   "material": "plaster",
+   "plinth": "dark",
+   "cap": "brass"
+  },
+  {
+   "op": "block",
+   "item": "1.600,2.200,0.000,3.000,11.000,11.600",
+   "material": "plaster",
+   "plinth": "dark",
+   "cap": "brass"
+  },
+  {
+   "op": "arch",
+   "on": {
+    "item": "1.000,17.000,3.000,3.450,11.000,17.000",
+    "face": "north",
+    "frame": {
+     "origin": [17, 0, 11]
+    }
+   },
+   "s0": 0.6,
+   "s1": 3.7,
+   "spring": 2.3,
+   "top": 3,
+   "rise": 0.6,
+   "depth": 0.6,
+   "segments": 14,
+   "material": "plaster",
+   "trim": "brass",
+   "keystone": "stone"
+  },
+  {
+   "op": "arch",
+   "on": {
+    "item": "1.000,17.000,3.000,3.450,11.000,17.000",
+    "face": "north",
+    "frame": {
+     "origin": [17, 0, 11]
+    }
+   },
+   "s0": 4.3,
+   "s1": 7.4,
+   "spring": 2.3,
+   "top": 3,
+   "rise": 0.6,
+   "depth": 0.6,
+   "segments": 14,
+   "material": "plaster",
+   "trim": "brass",
+   "keystone": "stone"
+  },
+  {
+   "op": "arch",
+   "on": {
+    "item": "1.000,17.000,3.000,3.450,11.000,17.000",
+    "face": "north",
+    "frame": {
+     "origin": [17, 0, 11]
+    }
+   },
+   "s0": 8,
+   "s1": 11.1,
+   "spring": 2.3,
+   "top": 3,
+   "rise": 0.6,
+   "depth": 0.6,
+   "segments": 14,
+   "material": "plaster",
+   "trim": "brass",
+   "keystone": "stone"
+  },
+  {
+   "op": "arch",
+   "on": {
+    "item": "1.000,17.000,3.000,3.450,11.000,17.000",
+    "face": "north",
+    "frame": {
+     "origin": [17, 0, 11]
+    }
+   },
+   "s0": 11.7,
+   "s1": 14.8,
+   "spring": 2.3,
+   "top": 3,
+   "rise": 0.6,
+   "depth": 0.6,
+   "segments": 14,
+   "material": "plaster",
+   "trim": "brass",
+   "keystone": "stone"
+  },
+  {
+   "op": "neon",
+   "on": {
+    "item": "1.000,17.000,3.000,3.450,11.000,17.000",
+    "face": "north"
+   },
+   "points": [
+    [0.6, 0.12],
+    [15.4, 0.12]
+   ],
+   "color": "#ffcf7a",
+   "d": 0.04,
+   "light": {
+    "intensity": 0.25
+   }
+  },
+  {
+   "op": "block",
+   "item": "2.000,14.000,2.700,3.000,-12.600,-9.400",
+   "material": "wood",
+   "top": "wood",
+   "cap": "brass"
+  },
+  {
+   "op": "block",
+   "item": "13.600,14.000,0.000,2.700,-9.800,-9.400",
+   "material": "iron",
+   "cap": "brass"
+  },
+  {
+   "op": "block",
+   "item": "13.600,14.000,0.000,2.700,-12.600,-12.200",
+   "material": "iron",
+   "cap": "brass"
+  },
+  {
+   "op": "block",
+   "item": "9.700,10.100,0.000,2.700,-9.800,-9.400",
+   "material": "iron",
+   "cap": "brass"
+  },
+  {
+   "op": "block",
+   "item": "9.700,10.100,0.000,2.700,-12.600,-12.200",
+   "material": "iron",
+   "cap": "brass"
+  },
+  {
+   "op": "block",
+   "item": "5.800,6.200,0.000,2.700,-9.800,-9.400",
+   "material": "iron",
+   "cap": "brass"
+  },
+  {
+   "op": "block",
+   "item": "5.800,6.200,0.000,2.700,-12.600,-12.200",
+   "material": "iron",
+   "cap": "brass"
+  },
+  {
+   "op": "block",
+   "item": "2.000,2.400,0.000,2.700,-9.800,-9.400",
+   "material": "iron",
+   "cap": "brass"
+  },
+  {
+   "op": "block",
+   "item": "2.000,2.400,0.000,2.700,-12.600,-12.200",
+   "material": "iron",
+   "cap": "brass"
+  },
+  {
+   "op": "stairs",
+   "origin": [18.2, 0, -12.2],
+   "climb": [-1, 0, 0],
+   "width": 2.4,
+   "steps": 7,
+   "run": 0.6,
+   "rise": 3,
+   "material": "wood",
+   "nosing": "brass",
+   "side": "dark"
+  },
+  {
+   "op": "box",
+   "min": [14, 0, -12.2],
+   "max": [14.02, 3, -9.8],
+   "material": "dark",
+   "skip": ["bottom", "top"]
+  },
+  {
+   "op": "box",
+   "min": [9.4, 3, -9.75],
+   "max": [11.6, 3.16, -9.4],
+   "material": "stone",
+   "skip": ["bottom"]
+  },
+  {
+   "op": "railing",
+   "from": [11.57, 3.16, -9.575],
+   "to": [9.43, 3.16, -9.575],
+   "height": 0.88,
+   "postEvery": 1.1,
+   "balusterEvery": 0.14,
+   "rail": "brass",
+   "post": "iron"
+  },
+  {
+   "op": "box",
+   "min": [4.4, 3, -9.75],
+   "max": [6, 3.16, -9.4],
+   "material": "stone",
+   "skip": ["bottom"]
+  },
+  {
+   "op": "railing",
+   "from": [5.97, 3.16, -9.575],
+   "to": [4.430000000000001, 3.16, -9.575],
+   "height": 0.88,
+   "postEvery": 1.1,
+   "balusterEvery": 0.14,
+   "rail": "brass",
+   "post": "iron"
+  },
+  {
+   "op": "block",
+   "item": "2.000,2.350,3.000,5.000,-12.600,-9.400",
+   "material": "dark",
+   "cap": "brass"
+  },
+  {
+   "op": "neon",
+   "on": {
+    "item": "2.000,2.350,3.000,5.000,-12.600,-9.400",
+    "face": "west"
+   },
+   "points": [
+    [0.15, 0.6],
+    [3.05, 0.6],
+    [3.05, 1.8],
+    [0.15, 1.8],
+    [0.15, 0.6]
+   ],
+   "color": "#ffb347",
+   "d": 0.03,
+   "light": {
+    "intensity": 0.3
+   }
+  },
+  {
+   "op": "neon",
+   "on": {
+    "item": "2.000,2.350,3.000,5.000,-12.600,-9.400",
+    "face": "east"
+   },
+   "points": [
+    [0.15, 0.6],
+    [3.05, 0.6],
+    [3.05, 1.8],
+    [0.15, 1.8],
+    [0.15, 0.6]
+   ],
+   "color": "#ffb347",
+   "d": 0.03,
+   "light": {
+    "intensity": 0.3
+   }
+  },
+  {
+   "op": "block",
+   "item": "18.200,19.400,0.000,4.000,-4.400,4.400",
+   "material": "plaster",
+   "plinth": "dark",
+   "cap": "brass"
+  },
+  {
+   "op": "block",
+   "item": "12.200,13.000,0.000,4.000,4.000,7.000",
+   "material": "plaster",
+   "plinth": "dark",
+   "cap": "brass"
+  },
+  {
+   "op": "block",
+   "item": "12.200,13.000,0.000,4.000,-7.000,-5.000",
+   "material": "plaster",
+   "plinth": "dark",
+   "cap": "brass"
+  },
+  {
+   "op": "block",
+   "item": "10.200,12.200,0.000,4.000,9.200,10.000",
+   "material": "plaster",
+   "plinth": "dark",
+   "cap": "brass"
+  },
+  {
+   "op": "block",
+   "item": "9.000,9.800,0.000,4.000,-6.900,-4.100",
+   "material": "plaster",
+   "plinth": "dark",
+   "cap": "brass"
+  },
+  {
+   "op": "block",
+   "item": "5.000,5.800,0.000,4.000,-1.000,1.000",
+   "material": "plaster",
+   "plinth": "dark",
+   "cap": "brass"
+  },
+  {
+   "op": "block",
+   "item": "0.200,1.000,0.000,4.000,-15.000,-11.000",
+   "material": "plaster",
+   "plinth": "dark",
+   "cap": "brass"
+  },
+  {
+   "op": "block",
+   "item": "10.400,12.400,0.000,1.100,-2.800,0.600",
+   "material": "plaster",
+   "top": "wood",
+   "plinth": "dark",
+   "cap": "brass"
+  },
+  {
+   "op": "block",
+   "item": "12.400,13.600,0.000,1.100,7.000,8.200",
+   "material": "plaster",
+   "top": "wood",
+   "plinth": "dark",
+   "cap": "brass"
+  },
+  {
+   "op": "block",
+   "item": "3.600,6.000,0.000,3.500,7.400,9.800",
+   "material": "plaster",
+   "top": "wood",
+   "plinth": "dark",
+   "cap": "brass"
+  },
+  {
+   "op": "block",
+   "item": "6.400,7.800,0.000,2.600,13.200,15.400",
+   "material": "plaster",
+   "top": "wood",
+   "plinth": "dark",
+   "cap": "brass"
+  },
+  {
+   "op": "block",
+   "item": "2.200,3.400,0.000,1.100,-8.200,-6.600",
+   "material": "wood",
+   "cap": "brass"
+  },
+  {
+   "op": "block",
+   "item": "2.400,3.600,0.000,2.600,2.200,3.400",
+   "material": "stone",
+   "plinth": "dark",
+   "cap": "brass"
+  },
+  {
+   "op": "block",
+   "item": "-1.500,1.500,0.000,1.100,3.900,4.700",
+   "material": "stone",
+   "cap": "brass"
+  },
+  {
+   "op": "block",
+   "item": "8.800,10.200,0.000,4.000,-17.000,-14.800",
+   "material": "wood",
+   "top": "roof",
+   "cap": "dark"
+  },
+  {
+   "op": "block",
+   "item": "22.200,27.000,0.000,1.800,-4.600,4.600",
+   "material": "stone",
+   "top": "wood",
+   "cap": "brass"
+  },
+  {
+   "op": "block",
+   "item": "-0.450,0.450,0.000,5.200,6.700,7.600",
+   "material": "plaster",
+   "plinth": "dark",
+   "cap": "brass"
+  },
+  {
+   "op": "band",
+   "on": {
+    "item": "-0.450,0.450,0.000,5.200,6.700,7.600",
+    "face": "south"
+   },
+   "t": 3.1,
+   "profile": "trim",
+   "material": "brass",
+   "s0": -0.04,
+   "s1": 0.94
+  },
+  {
+   "op": "band",
+   "on": {
+    "item": "-0.450,0.450,0.000,5.200,6.700,7.600",
+    "face": "north"
+   },
+   "t": 3.1,
+   "profile": "trim",
+   "material": "brass",
+   "s0": -0.04,
+   "s1": 0.94
+  },
+  {
+   "op": "band",
+   "on": {
+    "item": "-0.450,0.450,0.000,5.200,6.700,7.600",
+    "face": "west"
+   },
+   "t": 3.1,
+   "profile": "trim",
+   "material": "brass",
+   "s0": -0.04,
+   "s1": 0.94
+  },
+  {
+   "op": "band",
+   "on": {
+    "item": "-0.450,0.450,0.000,5.200,6.700,7.600",
+    "face": "east"
+   },
+   "t": 3.1,
+   "profile": "trim",
+   "material": "brass",
+   "s0": -0.04,
+   "s1": 0.94
+  },
+  {
+   "op": "lamp",
+   "base": [20.2, 0, 16.8],
+   "height": 3.65,
+   "intensity": 9,
+   "kelvin": 2000
+  },
+  {
+   "op": "lamp",
+   "base": [3.9, 0, 16.8],
+   "height": 3.65,
+   "intensity": 9,
+   "kelvin": 2000
+  },
+  {
+   "op": "lamp",
+   "base": [20.2, 0, -16.8],
+   "height": 3.65,
+   "intensity": 9,
+   "kelvin": 2000
+  },
+  {
+   "op": "lamp",
+   "base": [4.3, 0, -16.8],
+   "height": 3.65,
+   "intensity": 9,
+   "kelvin": 2000
+  },
+  {
+   "op": "light",
+   "position": [15, 2.9, 15.5],
+   "color": "#ffe0a0",
+   "intensity": 0.45,
+   "radius": 0.08
+  },
+  {
+   "op": "light",
+   "position": [15, 2.9, 12.5],
+   "color": "#ffe0a0",
+   "intensity": 0.45,
+   "radius": 0.08
+  },
+  {
+   "op": "light",
+   "position": [11.3, 2.9, 15.5],
+   "color": "#ffe0a0",
+   "intensity": 0.45,
+   "radius": 0.08
+  },
+  {
+   "op": "light",
+   "position": [11.3, 2.9, 12.5],
+   "color": "#ffe0a0",
+   "intensity": 0.45,
+   "radius": 0.08
+  },
+  {
+   "op": "light",
+   "position": [7.6, 2.9, 15.5],
+   "color": "#ffe0a0",
+   "intensity": 0.45,
+   "radius": 0.08
+  },
+  {
+   "op": "light",
+   "position": [7.6, 2.9, 12.5],
+   "color": "#ffe0a0",
+   "intensity": 0.45,
+   "radius": 0.08
+  },
+  {
+   "op": "light",
+   "position": [3.9, 2.9, 15.5],
+   "color": "#ffe0a0",
+   "intensity": 0.45,
+   "radius": 0.08
+  },
+  {
+   "op": "light",
+   "position": [3.9, 2.9, 12.5],
+   "color": "#ffe0a0",
+   "intensity": 0.45,
+   "radius": 0.08
+  }
+ ]
+}

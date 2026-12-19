@@ -11,6 +11,7 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { tempDir, adopt } from './chrome-profile.mjs';
 
 const args = Object.fromEntries(process.argv.slice(2).map((a, i, all) => a.startsWith('--') ? [a.slice(2), all[i + 1]?.startsWith('--') || all[i + 1] === undefined ? true : all[i + 1]] : null).filter(Boolean));
 const CHROME = process.env.CHROME_BIN || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
@@ -34,8 +35,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const results = { url: base, date: new Date().toISOString(), classes: {} };
 
 for (const name of String(args.classes || 'desktop,laptop,phone').split(',')) {
-  const device = CLASSES[name], port = 9900 + Object.keys(results.classes).length * 7 + Math.floor(Math.random() * 3000), profile = fs.mkdtempSync(path.join(os.tmpdir(), 'eden-base-'));
-  const chrome = spawn(CHROME, ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, `--window-size=${device.width},${device.height}`, '--enable-gpu', '--ignore-gpu-blocklist', '--use-angle=metal', '--no-first-run', '--no-default-browser-check', '--mute-audio', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', 'about:blank'], { stdio: 'ignore' });
+  const device = CLASSES[name], port = 9900 + Object.keys(results.classes).length * 7 + Math.floor(Math.random() * 3000), profile = tempDir('eden-base-').dir;
+  const chrome = spawn(CHROME, ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, `--window-size=${device.width},${device.height}`, '--enable-gpu', '--ignore-gpu-blocklist', '--use-angle=metal', '--no-first-run', '--no-default-browser-check', '--mute-audio', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', 'about:blank'], { stdio: 'ignore' }); adopt(profile, chrome);
   let ws, nextId = 1; const pending = new Map(), problems = []; let bytes = 0, requests = 0, firstView = null, settled = false; const biggest = new Map(), urls = new Map();
   const send = (method, params = {}) => { const id = nextId++; ws.send(JSON.stringify({ id, method, params })); return new Promise((resolve, reject) => pending.set(id, { resolve, reject })); };
   const evaluate = async expression => { const r = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }); if (r.exceptionDetails) throw new Error(JSON.stringify(r.exceptionDetails).slice(0, 600)); return r.result.value; };

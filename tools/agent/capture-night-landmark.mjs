@@ -9,11 +9,12 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { tempDir, adopt } from './chrome-profile.mjs';
 
 const args = Object.fromEntries(process.argv.slice(2).map((a, i, all) => a.startsWith('--') ? [a.slice(2), all[i + 1]?.startsWith('--') || all[i + 1] === undefined ? true : all[i + 1]] : null).filter(Boolean));
 const CHROME = process.env.CHROME_BIN || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const port = 9555 + Math.floor(Math.random() * 300);
-const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'night-cap-'));
+const profile = tempDir('night-cap-').dir;
 const url = args.url || 'http://127.0.0.1:8777/showroom.html';
 const out = args.out || `docs/night/evidence/${new Date().toISOString().slice(0, 10)}`;
 const seconds = Number(args.seconds || 12);
@@ -42,7 +43,7 @@ const chrome = spawn(CHROME, [
   '--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, '--window-size=1280,800',
   '--enable-gpu', '--ignore-gpu-blocklist', '--use-angle=metal', '--no-first-run', '--no-default-browser-check',
   '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', 'about:blank',
-], { stdio: 'ignore' });
+], { stdio: 'ignore' }); adopt(profile, chrome);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let ws, nextId = 1; const pending = new Map();
 function send(method, params = {}) { const id = nextId++; ws.send(JSON.stringify({ id, method, params })); return new Promise((resolve, reject) => pending.set(id, { resolve, reject })); }

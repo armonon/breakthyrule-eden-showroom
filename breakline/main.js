@@ -5,19 +5,20 @@
 // The player moves with the game's own movement (player-movement.js + parkour.js through expedition-controller.js:
 // sprint, slide, vault and clamber), with this mode's kit on top: thrust, ground pound, a hover while aiming in the
 // air and a sprinting shoulder charge. Bots press the same buttons through the same weapon code.
-import { movementWorld, navGrid, rayBoxes, setBarrier, floorAt, TEAM, PAD_X, BOUNDS } from './arena.js?v=efb6255be4e5';
-import { WEAPONS, LOADOUT, PRESET, applyDamage, damageAt, makeFighter, arm, MEDALS } from './rules.js?v=efb6255be4e5';
-import { createFigure, gunMesh } from './fighters.js?v=efb6255be4e5';
-import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=efb6255be4e5';
-import { createSim, findHolds } from './sim.js?v=efb6255be4e5';
-import { installMovement, makeMover } from './sim-move.js?v=efb6255be4e5';
+import { movementWorld, navGrid, rayBoxes, setBarrier, floorAt, TEAM, PAD_X, BOUNDS } from './arena.js?v=c1fcc10c4bbd';
+import { WEAPONS, LOADOUT, PRESET, applyDamage, damageAt, makeFighter, arm, MEDALS } from './rules.js?v=c1fcc10c4bbd';
+import { createFigure, gunMesh } from './fighters.js?v=c1fcc10c4bbd';
+import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=c1fcc10c4bbd';
+import { createSim, findHolds } from './sim.js?v=c1fcc10c4bbd';
+import { installMovement, makeMover } from './sim-move.js?v=c1fcc10c4bbd';
 
-import { createHooks } from './hooks.js?v=efb6255be4e5';
-import { install as installBodies } from './bodies.js?v=efb6255be4e5';
-import { install as installViewGuns } from './viewguns.js?v=efb6255be4e5';
-import { install as installMaps, mapId, mapLayout, buildMap, loadMap } from './maps.js?v=efb6255be4e5';
-import { install as installThermal } from './thermal.js?v=efb6255be4e5';
-import { install as installFeel } from './feel.js?v=efb6255be4e5';
+import { createHooks } from './hooks.js?v=c1fcc10c4bbd';
+import { install as installBodies } from './bodies.js?v=c1fcc10c4bbd';
+import { install as installViewGuns } from './viewguns.js?v=c1fcc10c4bbd';
+import { install as installMaps, mapId, mapLayout, buildMap, loadMap } from './maps.js?v=c1fcc10c4bbd';
+import { install as installThermal } from './thermal.js?v=c1fcc10c4bbd';
+import { install as installFeel } from './feel.js?v=c1fcc10c4bbd';
+import { install as installImpacts } from './impacts.js?v=c1fcc10c4bbd';
 
 const THREE = window.THREE;
 // The parts' shared context: filled in before anything is played (see docs/breakline/README.md).
@@ -154,6 +155,19 @@ const { los, sight } = game;
 const rules = new Proxy({}, { get: (_, k) => game.rules[k] });
 const eyeOf = sim.eyeOf, dirOf = sim.dirOf, trace = sim.trace, hitFighter = sim.hitFighter, damage = sim.damage, explode = sim.explode, throwFrag = sim.throwFrag, pushOut = sim.pushOut;
 ctx.sim = sim; ctx.smoked = sim.smoked; ctx.sightBlocked = sim.sightBlocked; ctx.eyeOf = eyeOf; ctx.dirOf = dirOf;
+// What a shot meets: the map's surface (Form id and hit kind) of a box at a point (hit effects read ctx.surfaceOf).
+const plainSurface = (box, p) => ({ id: !box || box === 'floor' ? 'cobble' : 'plaster', hit: !box || box === 'floor' ? 'cobble' : 'plaster' });
+ctx.surfaceOf = (box, p) => (arena.surfaceOf || plainSurface)(box, p);
+// Debug: game.surface(x,y,z, dx,dy,dz) casts a ray against the boxes and names what it meets; game.form() says whether the
+// Form look (assets/breakline/form/nuapple.glb) is on and what it draws.
+game.surface = (x, y, z, dx, dy, dz) => {
+  const n = Math.hypot(dx, dy, dz) || 1, r = rayBoxes(L.boxes, x, y, z, dx / n, dy / n, dz / n);
+  if (!r.box) return null;
+  const p = { x: x + dx / n * r.t, y: y + dy / n * r.t, z: z + dz / n * r.t };
+  return { t: +r.t.toFixed(3), at: [p.x, p.y, p.z].map(v => +v.toFixed(3)), tag: r.box === 'floor' ? 'floor' : r.box.tag || r.box.kind, ...ctx.surfaceOf(r.box, p) };
+};
+game.form = () => arena.formInfo?.() || { loaded: false, shown: false };
+game.formTune = gain => arena.formTune?.(gain);
 
 
 // Swaps the arena between matches: the old one's GPU memory is freed, and everything made from the layout is remade.
@@ -163,7 +177,7 @@ function setMap(id, chosen = false) {
   ctx.feel?.unswap?.();   // ends back as they were before anything is built or freed
   if (id !== L.id) {
     clearAll(); arena.dispose();
-    L = mapLayout(id); arena = buildMap(scene, L); nav = navGrid(L.boxes); holds = findHolds(); controller = makeController();
+    L = mapLayout(id); arena = buildMap(scene, L); nav = navGrid(L.boxes); holds = findHolds(L, nav); controller = makeController();
     sim.setLayout(L, nav, holds); Object.assign(ctx, { L, arena, nav }); warmed = false;
   }
   waitForMap(id);
@@ -299,19 +313,20 @@ hooks.on('shot', (f, ex, ey, ez, wall) => {
   const me = isMe(f), [ox, oy, oz] = eyeOf(f), [bx, , bz] = dirOf(f), rx = Math.cos(f.yaw), rz = -Math.sin(f.yaw);
   const m = me ? [ox + bx * .6 - rx * .14, oy - .12, oz + bz * .6 - rz * .14] : f.fig.muzzle().toArray();
   tracer(m[0], m[1], m[2], ex, ey, ez, TEAM[f.team].color === 0xff8a2a ? 0xffd2a0 : 0xbdf3ff);
-  if (wall) { burst(ex, ey, ez, 0xffe0b0, 5, 2.5, .05, .25); if (Math.random() < .2) snd('ricochet', ex, ey, ez, .35); }
+  if (wall && !ctx.hitFx) { burst(ex, ey, ez, 0xffe0b0, 5, 2.5, .05, .25); if (Math.random() < .2) snd('ricochet', ex, ey, ez, .35); }   // impacts.js draws hits by material
 });
 hooks.on('fire', (f, w, W) => {
   const me = isMe(f), [mx, my, mz] = eyeOf(f);
   if (!me && !ctx.feel.replaying()) muzzle(...f.fig.muzzle().toArray());
-  snd(W.sound, mx, my, mz, me ? .8 : 1);
+  snd(W.sound, mx, my, mz, me ? .8 : 1, W.pitch || 1);
   if (me) P.kick += W.recoil;   // the gun jumps; feel.js moves the aim
-  if (W.pump && w.mag) setTimeout(() => snd(W.pump, f.x, f.y + 1, f.z, .7), 380);
+  if (W.pump && w.mag) setTimeout(() => snd(W.pump, f.x, f.y + 1, f.z, .7), (W.pumpAt || .38) * 1000);
 });
 hooks.on('round', n => {
   if (net?.building) return;
   const me = game.me; P.look.yaw = me.yaw; P.look.pitch = 0; P.dead = false; P.spectate = 0; P.prevEye = null;
-  banner(`ROUND ${n}`, rules.recharge ? 'ONE LIFE · SHIELDS RECHARGE' : 'ONE LIFE · NO SHIELD RECHARGE', 2.6);
+  const kit = me.weapons.map(w => WEAPONS[w.kind]?.name).filter(Boolean).join(' + ');
+  banner(`ROUND ${n}`, (rules.recharge ? 'ONE LIFE · SHIELDS RECHARGE' : 'ONE LIFE · NO SHIELD RECHARGE') + (kit ? ` · ${kit}` : ''), 2.6);
   hud.feed.innerHTML = '';
 });
 hooks.on('roundEnd', (winner, why) => {
@@ -529,6 +544,8 @@ function placeCamera(dt, now, alpha = 1) {
   P.kick *= Math.exp(-dt * 12); P.shake *= Math.exp(-dt * 5);
   const sh = P.shake * .06, jx = (Math.random() - .5) * sh, jy = (Math.random() - .5) * sh;
   let fov = settings.fov;
+  // Debug: breakline.freeCam = [x, y, z, lookX, lookY, lookZ, fov?] holds the view there (screenshots from above).
+  const fc = game.freeCam; if (fc) { camera.position.set(fc[0], fc[1], fc[2]); camera.lookAt(fc[3], fc[4], fc[5]); camera.fov = fc[6] || 60; camera.updateProjectionMatrix(); return; }
   if (game.phase === 'menu') { const a = now / 9000; camera.position.set(Math.sin(a) * 20, 9, Math.cos(a) * 13); camera.lookAt(0, 1, 0); camera.fov = 60; camera.updateProjectionMatrix(); return; }
   if (f.alive) {
     let ex, ey, ez;
@@ -623,10 +640,10 @@ if (!controller) { $('play').disabled = true; $('menu-note').textContent = 'The 
 if (matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches) $('menu-note').textContent = 'BREAKLINE needs a keyboard and mouse or a controller.';
 Object.assign(ctx, { setMap, renderer, scene, camera, viewScene, viewCam, viewRig, sun, settings, saveSettings, game, P, L, arena, nav, los, sight, hud, $, put, rules: () => rules, controller: () => controller,
   snd, tone, announce, banner, swap, pause, paused: () => paused, audio: () => ({ actx, master }), medal, toast, burst, tracer, blast, eyeOf, dirOf, hitFighter, trace, damage, explode, throwFrag, nades, crackle, setViewGun, floorAt, WEAPONS, TEAM, showViewModel });
-for (const install of [installMaps, installBodies, installViewGuns, installThermal, installFeel]) try { install(ctx); } catch (e) { console.error('[breakline] part failed to start', e); }
+for (const install of [installMaps, installBodies, installViewGuns, installThermal, installFeel, installImpacts]) try { install(ctx); } catch (e) { console.error('[breakline] part failed to start', e); }
 ensureFlagMesh();
 // The splat test (docs/breakline/8-realism-plan.md, phase 1): Spark is fetched only with ?splat=<url>.
-if (new URLSearchParams(location.search).get('splat')) import('./splat.js?v=efb6255be4e5').then(m => m.install(ctx)).catch(e => console.error('[breakline] splat failed to start', e));
+if (new URLSearchParams(location.search).get('splat')) import('./splat.js?v=c1fcc10c4bbd').then(m => m.install(ctx)).catch(e => console.error('[breakline] splat failed to start', e));
 // ---------------------------------------------------------------- online: net.js is fetched only when ONLINE is pressed
 let net = null;
 function onlineNote(text, bad = false) { const n = $('online-note'); n.textContent = text; n.classList.toggle('bad', !!bad); }
@@ -639,7 +656,7 @@ async function goOnline(code) {
   startAudio(); onlineNote('Connecting…');
   for (const b of ['online', 'room-join']) $(b).disabled = true;
   try {
-    if (!net) { const { createNet } = await import('./net.js?v=efb6255be4e5'); net = createNet(ctx); window.breaklineNet = net; }
+    if (!net) { const { createNet } = await import('./net.js?v=c1fcc10c4bbd'); net = createNet(ctx); window.breaklineNet = net; }
   } catch (e) { console.error(e); onlineNote('Online play did not load.', true); for (const b of ['online', 'room-join']) $(b).disabled = false; return; }
   net.join(code, { status: onlineNote, failed: () => { for (const b of ['online', 'room-join']) $(b).disabled = false; } });
 }
@@ -663,6 +680,6 @@ Object.assign(game, {
   look: (yaw, pitch = 0) => { P.look.yaw = yaw; P.look.pitch = pitch; },
   pause: on => on ? pause(true) : (paused = false, show(null)),
   perf: (reset = false) => { if (reset) { perfLog.work.length = 0; perfLog.gap.length = 0; perfLog.spikes.length = 0; return; } const q = (a, p) => { const b = [...a].sort((x, y) => x - y); return +(b[Math.min(b.length - 1, Math.floor(b.length * p))] || 0).toFixed(2); };
-    return { frames: perfLog.work.length, workAvg: +(perfLog.work.reduce((a, b) => a + b, 0) / Math.max(1, perfLog.work.length)).toFixed(2), work95: q(perfLog.work, .95), workMax: q(perfLog.work, 1), gap50: q(perfLog.gap, .5), gap99: q(perfLog.gap, .99), gapMax: q(perfLog.gap, 1), over20: perfLog.gap.filter(g => g > 20).length, calls: renderer.info.render.calls, tris: renderer.info.render.triangles, programs: renderer.info.programs?.length, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, pixelRatio: renderer.getPixelRatio(), spikes: perfLog.spikes }; },
+    return { frames: perfLog.work.length, workAvg: +(perfLog.work.reduce((a, b) => a + b, 0) / Math.max(1, perfLog.work.length)).toFixed(2), work50: q(perfLog.work, .5), work95: q(perfLog.work, .95), workMax: q(perfLog.work, 1), gap50: q(perfLog.gap, .5), gap99: q(perfLog.gap, .99), gapMax: q(perfLog.gap, 1), over20: perfLog.gap.filter(g => g > 20).length, calls: renderer.info.render.calls, tris: renderer.info.render.triangles, programs: renderer.info.programs?.length, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, pixelRatio: renderer.getPixelRatio(), spikes: perfLog.spikes }; },
   sim: (secs, input = {}) => { Object.assign(P, input); for (let i = 0; i < secs * 60; i++) tick(); return game.state(); },
 });

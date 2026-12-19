@@ -23,7 +23,8 @@ The `variants/` guns were converted for Break Thy Rule: textures resized to 1024
 removed, and each gun turned and moved into weapon space so its grip sits where its class's hands go
 (`VARIANTS` in `combat.js` lists their muzzle and sight points). The revolver, chainsaw and double barrel were
 converted with Blender (rig, animations and spare parts removed, turned to face −Z, textures at 1024 px) and are
-put in the hand by each variant's `place` in `combat.js`.
+put in the hand by each variant's `place` in `combat.js`. `mp5.glb`, `m14.glb` and `mac10.glb` were later simplified with gltf-transform (`simplify`) to about 10k
+triangles each, for BREAKLINE's first-person budget.
 
 ## Microsoft Rocketbox: MIT License
 

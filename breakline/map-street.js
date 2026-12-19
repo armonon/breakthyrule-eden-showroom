@@ -156,13 +156,16 @@ export function makeStreet(h) {
     pic(f, 'signs', su1 - su0 - .1, sy1 - sy0 - .1, sm, (sy0 + sy1) / 2, .07, 0, 1, 1 - (k + 1) * SIGN_H / (SIGN_H * 8), 1 - k * SIGN_H / (SIGN_H * 8), hot);
     box(f, 'brass', su0, su1, sy1 - .05, sy1, 0, .1); box(f, 'brass', su0, su1, sy0, sy0 + .05, 0, .1); box(f, 'brass', su0, su0 + .05, sy0, sy1, 0, .1); box(f, 'brass', su1 - .05, su1, sy0, sy1, 0, .1);
     for (let u = su0 + .2; u < su1; u += .5) box(f, 'bulbs', u - .035, u + .035, sy1 + .03, sy1 + .1, .03, .1);
-    // the upper floor: two windows, lit or dark, each in a frame with a sill and a cornice cap
+    // the upper floor: two windows, lit or dark, each in a frame with a sill and a cornice cap (the Form look models
+    // these as real windows, so they are kept apart for it: h.route)
+    h.route?.('upper');
     for (const [q, u] of [[0, L + w * .3], [1, L + w * .7]]) {
       const lit = ((k * 7 + q * 3 + (cx | 0) + (cz | 0)) & 3) !== 0, [pa, pb, pc, pd] = paneUV(k, lit), y0 = 4.75, y1 = 6.05;
       pic(f, 'goods', .9, 1.3, u, (y0 + y1) / 2, .03, pa, pb, pc, pd, lit ? warm : null);
       box(f, 'dark', u - .5, u - .45, y0 - .05, y1 + .05, 0, .09); box(f, 'dark', u + .45, u + .5, y0 - .05, y1 + .05, 0, .09); box(f, 'dark', u - .5, u + .5, y1, y1 + .07, 0, .09); box(f, 'dark', u - .02, u + .02, y0, y1, .03, .07); box(f, 'dark', u - .45, u + .45, (y0 + y1) / 2, (y0 + y1) / 2 + .035, .03, .07);
       box(f, 'brass', u - .58, u + .58, y0 - .13, y0 - .05, 0, .2); box(f, 'plaster', u - .56, u + .56, y1 + .07, y1 + .16, 0, .14);
     }
+    h.route?.(null);
     // a drainpipe up each seam, hung on the wall
     box(f, 'dark', R - .06, R + .06, 0, 6.9, 0, .1);
     // the bracket for a blade, and a lamp over the door
@@ -175,10 +178,12 @@ export function makeStreet(h) {
   function lamp(x, z, nx, nz) {
     // standing within .22 m of the wall: iron pole, a base, a glass lantern lit warm, a brass cap
     const px = x + nx * .2, pz = z + nz * .2;
+    h.route?.('lamps');   // the Form look has its own lamp here (lit in its bake)
     cyl('dark', .045, .07, 3.4, px, 1.7, pz, 6); cyl('dark', .1, .12, .3, px, .15, pz, 8); cyl('brass', .12, .1, .08, px, .34, pz, 8);
     const lanternY = 3.65; cyl('brass', .02, .17, .16, px, lanternY + .2, pz, 6); cyl('dark', .17, .12, .06, px, lanternY - .2, pz, 6);
     const bulb = new THREE.SphereGeometry(.12, 7, 5); bulb.translate(px, lanternY, pz); add('bulbs', bulb); hot.push(pos3(bulb));
     box({ cx: px, cz: pz, nx: 1, nz: 0 }, 'brass', -.1, .1, lanternY + .27, lanternY + .31, -.1, .1);
+    h.route?.(null);
     lamps.push([px, lanternY, pz]);
   }
   // A fringe of striped cloth round the top edge of a stall, booth, cart or wagon (within its box's footprint, 0.04 m out).

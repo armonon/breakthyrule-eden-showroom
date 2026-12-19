@@ -1,0 +1,30 @@
+{
+ "name": "Nu Apple",
+ "triangles": 10948,
+ "drawCalls": 12,
+ "lights": 154,
+ "charts": 4874,
+ "density": 7.778,
+ "lightmap": {
+  "size": 1024,
+  "scale": 3.4042,
+  "pngBytes": 1232638
+ },
+ "glbBytes": 2200012,
+ "surfaces": {
+  "cobble": 52,
+  "dark": 2268,
+  "brass": 3644,
+  "neon": 156,
+  "stone": 1168,
+  "plaster": 2192,
+  "window": 120,
+  "glass": 40,
+  "roof": 80,
+  "wood": 136,
+  "iron": 932,
+  "lamp": 160
+ },
+ "command": "node tools/breakline/form/build-glb.mjs --size=1024 --samples=12 --bounces=2",
+ "seconds": 1533
+}

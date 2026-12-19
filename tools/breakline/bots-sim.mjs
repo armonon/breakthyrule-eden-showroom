@@ -117,7 +117,8 @@ function summary(name, r) {
   if (r.spots.length) console.log('   stuck at', JSON.stringify(r.spots.slice(0, 6)));
   const median = len[len.length >> 1] || 0, live = len.filter(t => t > 25).length / Math.max(1, len.length), flag = r.flagRounds / Math.max(1, n);
   console.log(`   flag live in ${(live * 100).toFixed(0)}% of rounds · flag wins ${(flag * 100).toFixed(1)}%`);
-  const breach = (r.weapons.breach || 0) / Math.max(1, Object.values(r.weapons).reduce((a, b) => a + b, 0));
+  // The shotgun pads hold BREACH or CLEAVER by round (rules.js PADS): count both.
+  const breach = ((r.weapons.breach || 0) + (r.weapons.cleaver || 0)) / Math.max(1, Object.values(r.weapons).reduce((a, b) => a + b, 0));
   return { share, stuck, cost, median, live, flag, breach, unfinished: r.unfinished };
 }
 try {
@@ -130,7 +131,7 @@ try {
     // Nu Apple is the map players see, so it is held tighter.
     if (map === 'nuapple') {
       ok('nuapple: sides within 45–55%', s.share >= .45 && s.share <= .55, (s.share * 100).toFixed(1) + '%'); ok('nuapple: stuck under 0.25%', s.stuck < .0025, (s.stuck * 100).toFixed(2) + '%'); ok('nuapple: median round 40–55 s', s.median >= 40 && s.median <= 55, s.median.toFixed(0) + ' s');
-      ok('nuapple: flag wins 35–45%', s.flag >= .35 && s.flag <= .45, (s.flag * 100).toFixed(1) + '%'); ok('nuapple: BREACH 12–20% of kills', s.breach >= .12 && s.breach <= .2, (s.breach * 100).toFixed(1) + '%');
+      ok('nuapple: flag wins 35–45%', s.flag >= .35 && s.flag <= .45, (s.flag * 100).toFixed(1) + '%'); ok('nuapple: BREACH + CLEAVER 12–20% of kills', s.breach >= .12 && s.breach <= .2, (s.breach * 100).toFixed(1) + '%');
     }
     ok(`${map}: decisions under 1 ms a tick`, s.cost < 1, s.cost.toFixed(3) + ' ms');
   }
