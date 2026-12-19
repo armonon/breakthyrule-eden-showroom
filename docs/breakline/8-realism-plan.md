@@ -16,7 +16,7 @@ The map looks like a Gaussian splat (photoreal, every surface with real light) a
 - **Layer 2, depth proxy:** a low-poly modelled mesh of the street, drawn into depth only. It hides fighters behind walls correctly (splats do not write reliable depth), carries the bullet holes and decals, and is what phones and slow machines draw instead of the splat (with its baked light).
 - **Layer 3, looks:** the Gaussian splat, drawn by [Spark](https://sparkjs.dev/) (MIT, three.js r179+; the game is on r187).
 
-**Where the splat comes from: our own scene, not a scan.** Model the street in Blender, light it at night in Cycles, render a few hundred frames from known camera positions over the play space, and train the splat from those renders with [Brush](https://github.com/ArthurBrussee/brush) (Apache 2.0, runs on this Mac). Because the camera positions are known, no photo matching (COLMAP) is needed.
+**Where the splat comes from: our own scene, built in Form Studio, not a scan.** Model the street in Form (`armonon/form-studio`), light it at night, path-trace a few hundred frames from known camera positions over the play space, and train the splat from those renders with [Brush](https://github.com/ArthurBrussee/brush) (Apache 2.0, Rust, runs on this Mac). Because the camera positions are known, no photo matching (COLMAP) is needed. Using Form instead of Blender tests Form on a real production job, and every gap we fill becomes a Form feature (see "What Form gains" below).
 
 - It stays original: no real building's design, no licence questions.
 - It is lit at night like Nu Apple, which a daytime scan of a real place never would be.
@@ -49,12 +49,12 @@ The map looks like a Gaussian splat (photoreal, every surface with real light) a
 - Load a test splat, Spark's sample or the CC BY Fullerton lobby, into the hall.
 - Measure frame time on desktop and phone, memory, load time.
 - Check fighters hidden behind it via a depth-only proxy, the TAA and thermal looks, and the scope.
-- Prove the bake path on a tiny Blender scene: Cycles renders, camera file (nerfstudio `transforms.json`), Brush training, SPZ, back in the game.
+- Prove the bake path on a tiny Form scene: Form's path tracer renders, camera file (nerfstudio `transforms.json`), Brush training, SPZ, back in the game. Time Form's native and web path tracers on a 1280×720 frame (`npm run test:render`) to size the capture.
 - **Done when:** numbers and pictures say yes or no, with the splat budget that holds 60 fps on a mid laptop.
 
 ### Phase 2 · Wave 1, three in parallel (no shared files)
-- **A · Map in Blender:**
-  - `tools/breakline/build-map.py`, in the style of `tools/cowninja/build-site.py`, reads the layout from `maps.js` (exported as JSON) and models the street over the boxes.
+- **A · Map in Form Studio** (work in the `form-studio` repo on its own branch, plus a loader here):
+  - Form imports the layout from `maps.js` (exported as JSON) as a locked blockout layer and the street is modelled over the boxes in Form's architecture and mesh workspaces.
   - Modelled parts: façades with real windows, doors, cornices and trims; arcade arches; the walkway with railings; cobbles with kerbs and gutters; the lit gateway.
   - Night light baked to a lightmap, exported as a GLB (the proxy and phone version).
   - Material ids per surface for C.
@@ -69,7 +69,7 @@ The map looks like a Gaussian splat (photoreal, every surface with real light) a
   - Uses A's material ids (boxes get a material until A lands).
 
 ### Phase 3 · Wave 2: the splat bake (1 agent, after A and phase 1's go)
-- Render A's scene in Cycles from 300–600 positions: eye-height paths through every lane, crouch height, walkway and rooftop heights, looking every way.
+- Render A's scene with Form's path tracer (Form's new splat capture, below) from 300–600 positions: eye-height paths through every lane, crouch height, walkway and rooftop heights, looking every way.
 - Train in Brush, compress to SPZ with detail levels, and set the budget from phase 1.
 - In the game:
   - The splat is drawn as the visuals, with A's mesh as the depth proxy and phone fallback.
@@ -78,7 +78,7 @@ The map looks like a Gaussian splat (photoreal, every surface with real light) a
 - **Done when:** pictures from both bays, the street, the arcade, the walkway and above look photoreal; 60 fps holds on desktop; phones look right on the proxy.
 
 ### Phase 4 · Wave 3: dressing and atmosphere
-- Props are added in Blender, then the splat is baked again: CC0 crates, barrels, lamps, signs, posters, grime and neon from Nu Apple's own shop names.
+- Props are added in Form, then the splat is baked again: CC0 crates, barrels, lamps, signs, posters, grime and neon from Nu Apple's own shop names.
 - Detail stays above head height so fighters stand out.
 - Fog and light shafts.
 - Scenery outside the walls: the Moon Temple and the Observatory as backdrop splats or cards, and licensed scans only.
@@ -94,12 +94,26 @@ The map looks like a Gaussian splat (photoreal, every surface with real light) a
   - pictures from every spot.
 - Push live with `tools/ship.sh`.
 
+## What Form gains (built in Form, used here)
+
+Each is a Form feature in its own right, built on Form's branch and tested by this map:
+
+1. **Game layout import:** read a JSON list of boxes (BREAKLINE's `maps.js` export) as a locked, labelled blockout layer with its spawn points and lanes shown.
+2. **Architecture kit for levels:** façades with window and door openings, cornices, trims, arches, railings, stairs and kerbs as editable generators on top of the existing building workspace (`bim-engine.ts`), snapped to the blockout.
+3. **Night lighting:** street lamps, neon (emissive materials) and a moonlit sky in the Appearance Studio, rendered by the path tracer (`path-tracer.ts`, native `path_tracer.rs`).
+4. **Splat capture:** a camera path tool (eye, crouch and rooftop heights through every lane), a batch render queue (`render-queue.ts`) of path-traced frames, and export of the frames with a nerfstudio `transforms.json`.
+5. **Splat training in Form:** Brush is Rust, like Form's native side (Tauri), so it can be linked in: capture, train and export SPZ in one place, with a preview.
+6. **Game export:** a GLB with baked night light (lightmap) and per-surface material ids (plaster, brass, wood, glass, cobble), extending the existing GLB export (`blender-export.ts`, `glb-finish.ts`).
+
+Form's working copy: the newest is `~/Documents/Codex/2026-10-23/task/recovered/form-studio` (branch `archive/codex-2026-12-11-form-studio`, 11 Dec); GitHub's `armonon/form-studio` was last updated 11 Oct. Pick the base with the owner before starting.
+
 ## Order and parallelism
 
-Phase 0, then phase 1 and wave 1 (A, B, C) together: phase 1 decides whether the splat goes ahead, and A is needed either way as the proxy and phone version. Phase 3 waits for A and phase 1's go. At most three or four agents at once, so measurements stay trustworthy.
+Phase 0, then phase 1 and wave 1 (A, B, C) together: phase 1 decides whether the splat goes ahead, and A is needed either way as the proxy and phone version. Form features 1–3 and 6 belong to A, 4–5 to phase 3. Phase 3 waits for A and phase 1's go. At most three or four agents at once, so measurements stay trustworthy.
 
 ## Sources
 
 - Spark: <https://sparkjs.dev/>, <https://github.com/sparkjsdev/spark>
 - Brush: <https://github.com/ArthurBrussee/brush>
+- Form Studio: <https://github.com/armonon/form-studio> (private)
 - Scenes looked at: <https://superspl.at/scene/5604e8dc> (SerfingTLT, 3.5M splats, 69.9 MB, no licence shown), <https://superspl.at/scene/f5297eab> (Płock cathedral, 15M splats, 440 MB, no licence shown), <https://superspl.at/scene/a7edc410> (Fullerton Hotel lobby, Sydney, 3M splats, 69 MB, CC BY 4.0)
