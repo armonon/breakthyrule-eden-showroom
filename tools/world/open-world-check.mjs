@@ -14,7 +14,7 @@ const layout = JSON.parse(fs.readFileSync(new URL('../../night-layout.json', imp
 function townStreet() { for (let r = 2; r < 80; r++) for (let x = -r; x <= r; x++) for (let z = -r; z <= r; z++) if (Math.max(Math.abs(x), Math.abs(z)) === r && gen.urban(x * 64 + 32, z * 64 + 32) > .95) return [gen.line(0, Math.round(x * 64 / gen.GRID / 4) * 4), z * 64 + 32]; throw Error('no town'); }
 const [tx, tz] = townStreet(), view = mobile ? { width: 844, height: 390, deviceScaleFactor: 2, mobile: true } : { width: 1440, height: 810 };
 const runs = [
-  { name: 'district', query: 'server=0', seconds: 12, settle: 14 },
+  { name: 'district', query: 'server=0&title=0', seconds: 12, settle: 14 },
   { name: 'walk-out', query: 'server=0&auto=1&at=11.7,-16&yaw=0', seconds: 25, settle: 14 },
   { name: 'town-run', query: `server=0&auto=1&at=${tx.toFixed(1)},${tz}&yaw=0`, seconds: 20 },
   { name: 'town-plain', query: `server=0&auto=1&plain=1&at=${tx.toFixed(1)},${tz}&yaw=0`, seconds: 15 },
