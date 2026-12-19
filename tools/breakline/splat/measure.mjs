@@ -1,6 +1,8 @@
 // Measures BREAKLINE with and without a splat in headless Chrome (real GPU through Metal, frame rate uncapped).
 //   node tools/breakline/splat/measure.mjs <base url, e.g. http://127.0.0.1:8931> <out folder> [--query='splat=...']
-//        [--phone] [--secs=10] [--label=name] [--cpu=4 (CPU slow-down with --phone)]
+//        [--phone] [--secs=10] [--label=name] [--cpu=4 (CPU slow-down with --phone)] [--headed]
+// --headed: a visible window at the display's own rate (vsync, no uncapping) — the sort-stall check: frame gaps over
+// 50 and 100 ms are counted (frames.stalls50, stalls100), as a sort round that stalls the page shows up as one.
 // Reports to <out>/<label>.json: the machine's load average, page and splat load times, frame times (median, p95,
 // p99 of the gaps between frames while a bot plays the player's seat), the frame's own work from breakline.perf(),
 // Spark's sort rounds, JS heap and the GPU process's memory. Pictures: <label>-play.jpg and the fixed views <label>-<view>.jpg.
@@ -16,7 +18,9 @@ const phone = args.includes('--phone'), secs = +opt('secs', 10), label = opt('la
 const VIEWS = process.argv.includes('--bake-views') ? [['bake-eye', '-14,1.6,4', '-8,1,0'], ['bake-low', '-4,0.9,-3', '-10,0.8,2'], ['bake-high', '-3,4.5,6', '-9,0.5,0']] : [['street', '-17,1.6,1', '10,1.4,-1'], ['arcade', '-16,1.6,-14', '0,1.5,-13'], ['walk', '-12,4.6,11', '5,3,4'], ['above', '-20,14,18', '0,0,0']];
 const url = `${base}/breakline.html${q ? '?' + q : ''}`;
 const rep = { label, url, phone, load: { start: os.loadavg().map(v => +v.toFixed(2)) } };
-const page = await openPage({ width: phone ? 844 : 1280, height: phone ? 390 : 800, deviceScaleFactor: phone ? 2 : 1, mobile: phone, flags: ['--disable-frame-rate-limit', '--disable-gpu-vsync'] });
+const headed = args.includes('--headed');
+const page = await openPage({ width: phone ? 844 : 1280, height: phone ? 390 : 800, deviceScaleFactor: phone ? 2 : 1, mobile: phone, headless: !headed, flags: headed ? [] : ['--disable-frame-rate-limit', '--disable-gpu-vsync'] });
+rep.headed = headed;
 const guard = setTimeout(() => { console.log('timed out'); process.exit(1); }, 300e3);
 // Resident memory (MB) of this run's Chrome by process type: the browser, the renderer (page and JS), the GPU process.
 const mem = async () => {
@@ -44,7 +48,7 @@ try {
   // Frame gaps from requestAnimationFrame, plus breakline.perf() for the frame's own work.
   await page.evaluate(`(() => { const g = window.__gaps = []; let last = 0; (function f(t) { if (last) g.push(t - last); last = t; if (g.length < 100000) requestAnimationFrame(f); })(performance.now()); breakline.perf(true); if (window.breaklineSplat) { breaklineSplat.state.sortMs.length = 0; breaklineSplat.state.sorts = 0; } })()`);
   await sleep(secs * 500); await page.shot(path.join(out, `${label}-play.jpg`)); await sleep(secs * 500);
-  rep.frames = await page.evaluate(`(() => { const g = [...window.__gaps].sort((a, b) => a - b), p = k => +g[Math.min(g.length - 1, Math.floor(g.length * k))].toFixed(2); return { n: g.length, fps: +(1000 / (g.reduce((a, b) => a + b, 0) / g.length)).toFixed(1), median: p(.5), p95: p(.95), p99: p(.99), max: p(1) }; })()`);
+  rep.frames = await page.evaluate(`(() => { const g = [...window.__gaps].sort((a, b) => a - b), p = k => +g[Math.min(g.length - 1, Math.floor(g.length * k))].toFixed(2); return { n: g.length, fps: +(1000 / (g.reduce((a, b) => a + b, 0) / g.length)).toFixed(1), median: p(.5), p95: p(.95), p99: p(.99), max: p(1), stalls50: g.filter(v => v > 50).length, stalls100: g.filter(v => v > 100).length }; })()`);
   rep.perf = await page.evaluate('(({ spikes, ...r }) => r)(breakline.perf())');
   rep.splat = await page.evaluate('window.breaklineSplat ? breaklineSplat.stats() : null');
   rep.mem = await mem();
