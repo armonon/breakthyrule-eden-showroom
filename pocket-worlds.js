@@ -96,8 +96,10 @@ window.createPocketWorlds=function createPocketWorlds(T,scene,renderer,camera){
   scene.add(real,far);real.updateMatrixWorld();far.updateMatrixWorld();
   const toReal=real.matrixWorld.clone().invert(),toFar=far.matrixWorld.clone().invert(),back=offset.clone().negate();
   // The portal already contains display-referred colour. An 8-bit target is
-  // sufficient; resolution follows the doorway's screen coverage.
-  const target=new T.WebGLRenderTarget(1,1,{type:T.UnsignedByteType,samples:compact?0:2});
+  // sufficient; resolution follows the doorway's screen coverage. No MSAA: three gives a multisampled 8-bit sRGB
+  // target marked isXRRenderTarget a renderbuffer the resolve cannot copy into its texture, and the doorway drew black
+  // on every desktop (phones, without MSAA, were fine) until you stepped through.
+  const target=new T.WebGLRenderTarget(1,1,{type:T.UnsignedByteType,samples:0});
   target.texture.colorSpace=T.SRGBColorSpace;target.isXRRenderTarget=true; // tone-mapped and encoded exactly like the canvas
   const material=new T.ShaderMaterial({toneMapped:false,fog:false,uniforms:{map:{value:target.texture},resolution:{value:size}},
    vertexShader:'void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:view});
