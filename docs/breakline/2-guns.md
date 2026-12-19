@@ -30,11 +30,11 @@ appended after the first five, never reordered (the wire sends a weapon's index,
 | Gun | Role, tier | Model | dmg · interval · mag | What it is for |
 |---|---|---|---|---|
 | WARDEN | sidearm, `side` | pistol | 14 · .24 · 8 | quick precision sidearm |
-| QUILL | target pistol, `side` | luger | 19 · .32 · 7 | slower, longer reach, finishes on the head |
-| MAUL | heavy revolver, `side` | revolver357 | 30 · .5 · 6 | three heads or four bodies; slow swing-out reload |
+| QUILL | target pistol, `side` | luger | 20 · .3 · 7 | slower, longer reach, finishes on the head |
+| MAUL | heavy revolver, `side` | revolver357 | 30 · .55 · 6 | three heads or four bodies; slow swing-out reload |
 | STINGER | auto carbine, `main` | suomi | 4.6 · .07 · 40 | the all-round starter |
-| VESPER | compact SMG, `main` | mp5 | 5.2 · .085 · 30 | tight aimed spread, wins at mid range |
-| HORNET | machine pistol, `main` | mac10 | 3.7 · .052 · 30 | fastest close up, falls off from 8 m |
+| VESPER | compact SMG, `main` | mp5 | 5.8 · .085 · 30 | tight aimed spread, wins at mid range |
+| HORNET | machine pistol, `main` | mac10 | 4.3 · .052 · 30 | fastest close up, falls off from 10 m |
 | LANCER | burst rifle, `pad` | m4a1 | 7.2 ×3 · .44 · 36 | long lanes |
 | SENTRY | marksman rifle, `pad` | m14 | 20 · .28 · 10 | 2.4× optic, precision |
 | DRIFTER | lever rifle, `pad` | leveraction | 40 · .62 · 7, one round at a time | two heads kill |
@@ -61,5 +61,8 @@ open, throws both cases and takes two shells; the target pistol's toggle and the
 thrown per gun (`EJECT_ON_FIRE`), flash size is `VIEW[kind].flash`, sounds from the recorded groups at the gun's `pitch`
 (MAUL `vice-revolver`, CLEAVER `vice-shotgun-film`). The MP5, M14 and MAC-10 GLBs were simplified with gltf-transform to
 about 10–10.7k triangles so every first-person gun stays under 12k.
+When the models arrive (`warm`), every held gun is drawn once off screen with culling off, so switching to a gun for the
+first time uploads nothing and only flips its visibility.
 
-Checks: `node tools/breakline/killtime.mjs [--only=…]` (all twelve), `node tools/breakline/bots-sim.mjs` (kills per weapon).
+Checks: `node tools/breakline/killtime.mjs [--only=…]` (all twelve), `node tools/breakline/bots-sim.mjs` (kills per weapon; its shotgun share counts BREACH and CLEAVER together, as the
+pad alternates between them).
