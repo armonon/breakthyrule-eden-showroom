@@ -291,6 +291,8 @@ body.board-open #banner, body.board-open #announces { visibility: hidden; }
 #online-note:empty, #mp-note:empty { display: none; }
 #mp .online input { flex: 1 1 5.5rem; }
 #mp .lede { font-size: 14px; }
+#mp .card { box-sizing: border-box; width: min(420px, 94vw); }
+@media (max-width: 480px) { #mp .card { padding: 22px 18px; } }
 #online-note.bad { color: #ff9a7a; }
 #netstat { position: fixed; right: .6rem; bottom: .5rem; font: 11px/1.2 ui-monospace, monospace; opacity: .7; pointer-events: none; z-index: 5; }
 #netstat[hidden] { display: none; }
