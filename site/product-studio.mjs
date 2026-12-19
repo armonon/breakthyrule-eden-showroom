@@ -117,7 +117,7 @@ function mountOptions(){
   }
   const viewer=media.viewer;if(!viewer)return;media.setPhotoMode?.(false);
   const chosen=JSON.parse(JSON.stringify(state)),keep=chosen.artwork==='product-design';const caption=$('viewer').querySelector('.core-caption');if(caption)caption.textContent=keep?'Complete logo embroidery · left chest':chosen.artwork==='pick'?'Custom graphics · drag to place':'Studio chooses the print';
-  const {BLANKS,createPrinter}=await import('/site/garment-print.mjs?v=graphics-editor-1');
+  const {BLANKS,createPrinter}=await import('/site/garment-print.mjs?v=graphics-editor-2');
   const url=keep?design.model:graphicBaseURL(design.model);
   previewNote.textContent=chosen.labMode==='random'?'Design reference · the studio chooses the actual base and color.':keep?'':chosen.artwork==='artists-choice'?'The studio chooses your print; the preview shows the base.':'';
   if(!url){previewNote.textContent='Graphics are saved. Placement is confirmed by the studio for this silhouette.';return;}
