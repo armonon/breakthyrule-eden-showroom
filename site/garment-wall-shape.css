@@ -361,3 +361,147 @@ html body .garment-wall[data-look=bitmap]{--gw-ink:140 220 255;--gw-glow:1.6;bac
 .garment-wall .gv-again{position:absolute;left:50%;transform:translateX(-50%);z-index:900;min-height:38px;padding:6px 16px;border:1px solid #e9c46a;background:#1c1030;color:#e9c46a;letter-spacing:.12em;text-transform:uppercase;cursor:pointer}
 @media(max-width:600px){.garment-wall .gv-tlabel{font-size:11px}}
 .garment-wall .gv-tray:has(.gv-won)>span{display:none}
+
+/* View tabs in three labelled rows (Wall, Quiet, Play) */
+.garment-wall .gw-views{flex-direction:column;align-items:flex-end;gap:2px;max-width:none}
+.garment-wall .gw-vgroup{display:flex;align-items:center;flex-wrap:wrap;justify-content:flex-end;gap:0}
+.garment-wall .gw-vgroup>span{font:italic 12px/1 Georgia,serif;opacity:.5;margin-right:6px;min-width:38px;text-align:right}
+.garment-wall .gw-vgroup button{min-height:30px;padding:4px 8px;font-size:12px}
+@media(max-width:600px){
+ .garment-wall .gw-views{align-items:stretch;overflow:visible;mask-image:none}
+ .garment-wall .gw-vgroup{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;justify-content:flex-start;mask-image:linear-gradient(90deg,#000 88%,transparent)}
+ .garment-wall .gw-vgroup::-webkit-scrollbar{display:none}
+ .garment-wall .gw-vgroup>span{flex:none;text-align:left}
+ .garment-wall .gw-vgroup button{flex:none}
+}
+
+/* Quiet views (site/garment-wall-elegant.mjs) */
+.garment-wall .gv[class*=ge-]{--ge-serif:'Cormorant Garamond','Playfair Display',Georgia,'Times New Roman',serif;--ge-ink:#efe8d6;--ge-dim:#a8a291}
+.garment-wall[data-look=museum] .gv[class*=ge-],.garment-wall[data-look=scrapbook] .gv[class*=ge-]{--ge-ink:#231d13;--ge-dim:#6e624c}
+.garment-wall .ge-go{display:inline-flex;align-items:center;gap:8px;min-height:40px;color:var(--ge-ink);font:12px/1 'Courier Prime',monospace;letter-spacing:.18em;text-transform:uppercase;text-decoration:none;border-bottom:1px solid currentColor;align-self:flex-start}
+.garment-wall .ge-go::after{content:'→';transition:transform .3s}
+.garment-wall .ge-go:hover::after{transform:translateX(5px)}
+.garment-wall .ge-no{font:11px/1 'Courier Prime',monospace;letter-spacing:.3em;color:var(--ge-dim)}
+.garment-wall .ge-nm{margin:0;font:italic 400 clamp(28px,3.6vw,54px)/1.02 var(--ge-serif);color:var(--ge-ink);letter-spacing:-.01em}
+.garment-wall .ge-pr{font:13px/1 'Courier Prime',monospace;letter-spacing:.14em;color:var(--ge-dim)}
+.garment-wall .gv hr{width:48px;margin:6px 0;border:0;border-top:1px solid var(--ge-dim)}
+.garment-wall .ge-arrows{display:flex;gap:6px;margin-top:6px}
+.garment-wall .ge-arrow{width:44px;height:44px;border:1px solid var(--ge-dim);border-radius:50%;background:transparent;color:var(--ge-ink);font:16px/1 Georgia,serif;cursor:pointer;transition:background .3s,color .3s}
+.garment-wall .ge-arrow:hover{background:var(--ge-ink);color:#111}
+
+/* Lookbook */
+.garment-wall .ge-lookbook{display:grid;grid-template-columns:58% 1fr;grid-template-rows:1fr auto;padding:20px 28px 44px;box-sizing:border-box;gap:0 28px}
+.garment-wall .ge-photo{position:relative;cursor:pointer}
+.garment-wall .ge-layer{position:absolute;inset:0;opacity:0;transform:scale(1.03);transition:opacity 1s ease,transform 6s ease-out;filter:drop-shadow(0 30px 40px #0008)}
+.garment-wall .ge-layer.on{opacity:1;transform:none}
+.garment-wall .ge-info{display:flex;flex-direction:column;justify-content:center;gap:12px;opacity:0;transform:translateY(10px)}
+.garment-wall .ge-info.in{opacity:1;transform:none;transition:opacity .8s .15s,transform .8s .15s}
+.garment-wall .ge-strip{grid-column:1/-1;display:flex;gap:2px;padding-top:12px;border-top:1px solid #ffffff1a}
+.garment-wall .ge-th{flex:1;min-width:0;aspect-ratio:1;padding:1px;border:0;background:transparent;opacity:.35;cursor:pointer;transition:opacity .3s}
+.garment-wall .ge-th:hover,.garment-wall .ge-th.on{opacity:1}
+.garment-wall .ge-th.on{box-shadow:inset 0 -2px 0 var(--ge-ink)}
+@media(max-width:600px){.garment-wall .ge-lookbook{grid-template-columns:1fr;grid-template-rows:56% 1fr;padding:12px 16px 40px}.garment-wall .ge-strip{display:none}.garment-wall .ge-info{gap:8px}.garment-wall .ge-nm{font-size:28px}}
+
+/* Runway */
+.garment-wall .ge-runway{background:radial-gradient(ellipse 60% 40% at 50% 18%,#2a2620,#0a0a09 70%)}
+.garment-wall .ge-floor{position:absolute;left:50%;bottom:0;width:46%;height:82%;transform:translateX(-50%) perspective(400px) rotateX(58deg);transform-origin:50% 100%;background:linear-gradient(180deg,#1a1815,#3b372f 70%,#4a453b);box-shadow:0 0 80px #0009}
+.garment-wall .ge-floor i{position:absolute;top:0;bottom:0;width:3px;background:repeating-linear-gradient(180deg,#ffe7b0 0 4px,transparent 4px 26px);opacity:.75;filter:drop-shadow(0 0 4px #ffcc66)}
+.garment-wall .ge-floor i:first-child{left:3%}.garment-wall .ge-floor i:last-child{right:3%}
+.garment-wall .ge-spot{position:absolute;left:50%;bottom:20px;width:min(60vw,560px);height:70%;transform:translateX(-50%);background:radial-gradient(ellipse 50% 22% at 50% 92%,#fff3d855,#0000 70%),linear-gradient(180deg,#0000,#fff6e00d 40%,#0000);opacity:.4;transition:opacity 1.2s;pointer-events:none}
+.garment-wall .ge-runway.posing .ge-spot{opacity:1}
+.garment-wall .ge-model{position:absolute;left:0;top:0;transform-origin:50% 100%;cursor:pointer;will-change:transform}
+.garment-wall .ge-model img{filter:drop-shadow(0 18px 18px #000a)}
+
+/* Reflections */
+.garment-wall .ge-reflect{background:linear-gradient(180deg,#0b0b0a 0,#141311 52%,#050505 53%,#0d0c0b);cursor:grab}
+.garment-wall .ge-cover{position:absolute;left:0;top:0;transform-style:preserve-3d;will-change:transform;-webkit-box-reflect:below 4px linear-gradient(transparent 58%,#ffffff38)}
+.garment-wall .ge-cover img{background:radial-gradient(circle at 50% 45%,#2a2824,#141311 75%);box-shadow:0 20px 40px #000a;cursor:pointer}
+
+/* Folding screen */
+.garment-wall .ge-screen{cursor:pointer}
+.garment-wall .ge-panel{position:absolute;left:0;top:0;bottom:34px;overflow:hidden;box-shadow:inset -1px 0 0 #00000026,inset 1px 0 0 #ffffff40;will-change:transform,width}
+.garment-wall .ge-pic{position:absolute;left:50%;top:44%;aspect-ratio:1;transform:translate(-50%,-50%)}
+.garment-wall .ge-pic img{filter:drop-shadow(0 16px 20px #0005)}
+.garment-wall .ge-vname{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);white-space:nowrap;transition:opacity .4s;font:italic 22px/1 var(--ge-serif,Georgia,serif);color:#1d1a14;opacity:0}
+
+/* Swatch book */
+.garment-wall .ge-swatch{background:radial-gradient(ellipse at 50% 100%,#24211b,#0c0c0b 70%)}
+.garment-wall .ge-blade{position:absolute;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;padding:0 6px 10px;background:#f7f4ec;border-radius:8px 8px 3px 3px;box-shadow:0 2px 10px #0006,inset 0 0 0 1px #0000001a;transform-origin:50% 100%;cursor:pointer;will-change:transform}
+.garment-wall .ge-chip{display:block;width:calc(100% + 12px);height:22%;border-radius:8px 8px 0 0;box-shadow:inset 0 -1px 0 #0002}
+.garment-wall .ge-blade img{width:92%;height:auto;aspect-ratio:1;margin-top:8%}
+.garment-wall .ge-blade b{font:italic 400 13px/1.15 var(--ge-serif,Georgia,serif);color:#1d1a14;text-align:center;margin-top:6px;max-height:2.4em;overflow:hidden}
+.garment-wall .ge-blade em{margin-top:auto;font:9px/1 'Courier Prime',monospace;font-style:normal;letter-spacing:.2em;color:#8a8270}
+.garment-wall .ge-blade::after{content:'';position:absolute;left:50%;bottom:7%;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#b9a77a 60%,#6b5b34)}
+
+/* Constellation */
+.garment-wall .ge-stars{background:radial-gradient(ellipse at 50% 30%,#111a2a,#05070c 75%);cursor:crosshair}
+.garment-wall .ge-lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.garment-wall .ge-lines line{stroke:#bcd2ff;stroke-width:.7}
+.garment-wall .ge-star{position:absolute;left:0;top:0;pointer-events:none}
+.garment-wall .ge-star i{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:#fff;box-shadow:0 0 6px 2px #cfe0ff,0 0 16px 4px #7fa6ff55}
+.garment-wall .ge-star img{opacity:0;filter:drop-shadow(0 0 18px #9fc0ff55)}
+.garment-wall .ge-starname{position:absolute;left:0;top:0;z-index:5;font:italic 18px/1 var(--ge-serif,Georgia,serif);color:#e6eeff;white-space:nowrap;opacity:0;transition:opacity .4s;pointer-events:none;text-shadow:0 0 12px #000}
+.garment-wall .ge-starname.on{opacity:1}
+
+/* Spectrum */
+.garment-wall .ge-spectrum{background:#0c0c0b}
+.garment-wall .ge-wash{position:absolute;inset:0;transition:background-color 1.4s ease;-webkit-mask-image:radial-gradient(ellipse 70% 60% at 50% 40%,#000,transparent);mask-image:radial-gradient(ellipse 70% 60% at 50% 40%,#000,transparent)}
+.garment-wall .ge-sp{position:absolute;left:0;top:0;cursor:pointer;will-change:transform}
+.garment-wall .ge-sp img{filter:drop-shadow(0 8px 12px #0007)}
+.garment-wall .ge-title{position:absolute;left:0;right:0;bottom:46px;display:flex;flex-direction:column;align-items:center;gap:8px;opacity:0;transform:translateY(8px);pointer-events:none}
+.garment-wall .ge-title.in{opacity:1;transform:none;transition:opacity .7s,transform .7s}
+.garment-wall .ge-title b{font:italic 400 clamp(26px,3.4vw,46px)/1 var(--ge-serif);color:var(--ge-ink)}
+.garment-wall .ge-title span{font:12px/1 'Courier Prime',monospace;letter-spacing:.2em;color:var(--ge-dim)}
+
+/* Still water */
+.garment-wall .ge-water{background:radial-gradient(ellipse at 50% 10%,#1d3438,#08151a 60%,#030a0c)}
+.garment-wall .ge-ripples{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.garment-wall .ge-float{position:absolute;left:0;top:0;cursor:pointer;will-change:transform}
+.garment-wall .ge-float img:first-child{position:relative;z-index:1;filter:drop-shadow(0 6px 8px #0008)}
+.garment-wall .ge-float .ge-refl{position:absolute;left:0;top:86%;transform:scaleY(-.7);transform-origin:50% 0;opacity:.28;filter:blur(1.5px) saturate(.7);-webkit-mask-image:linear-gradient(0deg,#000,transparent 60%);mask-image:linear-gradient(0deg,#000,transparent 60%)}
+
+/* Catalogue */
+.garment-wall .ge-catalogue{display:flex;align-items:center;justify-content:center;padding-bottom:36px;background:radial-gradient(ellipse at 50% 50%,#2a241b,#0d0b08 75%)}
+.garment-wall .ge-book{position:relative;display:flex;perspective:2400px;box-shadow:0 30px 60px #000c}
+.garment-wall .ge-page{position:relative;width:var(--pw);height:var(--ph);box-sizing:border-box;padding:calc(var(--pw)*.09);display:flex;flex-direction:column;align-items:center;gap:calc(var(--pw)*.025);background:#f5efe2;color:#231d13;cursor:pointer;overflow:hidden}
+.garment-wall .ge-page.l{background:linear-gradient(90deg,#efe8d8 0,#f5efe2 8%,#f5efe2 88%,#d9d0bc)}
+.garment-wall .ge-page.r{background:linear-gradient(90deg,#d6cdb8,#f5efe2 12%,#f5efe2 92%,#ebe3d2)}
+.garment-wall .ge-plate{font:calc(var(--pw)*.034)/1 'Courier Prime',monospace;letter-spacing:.3em;text-transform:uppercase;color:#8a7d62}
+.garment-wall .ge-frame{flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center;border:1px solid #d3c8b0;background:#fbf8f1}
+.garment-wall .ge-frame img{width:86%;height:86%;object-fit:contain;cursor:zoom-in}
+.garment-wall .ge-page h4{margin:0;font:italic 400 calc(var(--pw)*.075)/1.1 var(--ge-serif,Georgia,serif);text-align:center}
+.garment-wall .ge-page .ge-pr{color:#8a7d62;font-size:calc(var(--pw)*.036)}
+.garment-wall .ge-folio{position:absolute;bottom:calc(var(--pw)*.035);font:calc(var(--pw)*.032)/1 Georgia,serif;color:#a59675}
+.garment-wall .ge-titlepage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center}
+.garment-wall .ge-titlepage h3{margin:0;font:400 calc(var(--pw)*.14)/1 var(--blackletter,'Pirata One',Georgia,serif)}
+.garment-wall .ge-titlepage small{font:calc(var(--pw)*.034)/1 'Courier Prime',monospace;letter-spacing:.24em;text-transform:uppercase;color:#8a7d62}
+.garment-wall .ge-titlepage p{margin:0;font:italic calc(var(--pw)*.06)/1.2 var(--ge-serif,Georgia,serif)}
+.garment-wall .ge-titlepage hr{border-top-color:#b9ad92}
+.garment-wall .ge-leaf{position:absolute;top:0;width:var(--pw);height:var(--ph);transform-style:preserve-3d;z-index:5}
+.garment-wall .ge-leaf.r{left:var(--pw);transform-origin:0 50%}
+.garment-wall .ge-leaf.l{left:0;transform-origin:100% 50%}
+.garment-wall .ge-leaf .face{position:absolute;inset:0;backface-visibility:hidden;box-shadow:0 0 30px #0003}
+.garment-wall .ge-leaf .face.back{transform:rotateY(180deg)}
+.garment-wall .ge-turn{position:absolute;top:50%;margin-top:-40px;width:48px;height:48px;border:1px solid #a59675;border-radius:50%;background:#0006;color:#f5efe2;font:18px/1 Georgia,serif;cursor:pointer;z-index:10}
+.garment-wall .ge-turn.l{left:14px}.garment-wall .ge-turn.r{right:14px}
+.garment-wall .ge-turn:disabled{opacity:.2;cursor:default}
+@media(max-width:600px){.garment-wall .ge-turn{top:auto;bottom:40px;margin:0;width:40px;height:40px}}
+
+/* Atelier */
+.garment-wall .ge-atelier{display:flex;justify-content:center;padding:18px 20px 40px;box-sizing:border-box}
+.garment-wall .ge-grid{display:grid;gap:0;align-content:start}
+.garment-wall .ge-tile{position:relative;width:var(--cell);height:calc(var(--cell)*1.16);display:flex;flex-direction:column;align-items:stretch;padding:6px 6px 0;border:0;border-right:1px solid #ffffff12;border-bottom:1px solid #ffffff12;background:transparent;color:var(--ge-ink);cursor:pointer;transition:opacity .35s}
+.garment-wall .ge-tile img{flex:1;min-height:0;transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+.garment-wall .ge-tile span{position:absolute;left:6px;top:5px;font:9px/1 'Courier Prime',monospace;letter-spacing:.1em;color:var(--ge-dim)}
+.garment-wall .ge-tile b{font:italic 400 clamp(9px,calc(var(--cell)*.1),13px)/1.6 var(--ge-serif);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
+.garment-wall .ge-atelier.dim .ge-tile{opacity:.28}
+.garment-wall .ge-atelier.dim .ge-tile.on{opacity:1}
+.garment-wall .ge-tile.on img{transform:scale(1.08)}
+.garment-wall .ge-detail{position:absolute;inset:0;z-index:20;display:grid;grid-template-columns:55% 1fr;align-items:center;gap:30px;padding:30px 40px 50px;box-sizing:border-box;background:#0e0e0c}
+.garment-wall[data-look=museum] .ge-detail,.garment-wall[data-look=scrapbook] .ge-detail{background:#efe9dc}
+.garment-wall .ge-detail[hidden]{display:none}
+.garment-wall .ge-dpic{height:100%;transform-origin:0 0}
+.garment-wall .ge-dpic img{filter:drop-shadow(0 30px 40px #0008)}
+.garment-wall .ge-dinfo{display:flex;flex-direction:column;gap:12px}
+.garment-wall .ge-close{position:absolute;right:18px;top:14px;min-height:40px;padding:6px 14px;border:1px solid var(--ge-dim);background:transparent;color:var(--ge-ink);font:11px/1 'Courier Prime',monospace;letter-spacing:.2em;text-transform:uppercase;cursor:pointer}
+@media(max-width:600px){.garment-wall .ge-detail{grid-template-columns:1fr;grid-template-rows:55% 1fr;padding:50px 16px 40px;gap:10px}.garment-wall .ge-atelier{padding:10px 8px 40px}}

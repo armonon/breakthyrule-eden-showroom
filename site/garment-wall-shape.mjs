@@ -38,7 +38,9 @@ const ORDER=['spiral','apple','cross','eye','line'];
 const LOOKS=[['night','Night'],['museum','Museum'],['altar','Altar'],['neon','Neon'],['scrapbook','Scrapbook'],['bitmap','Bitmap']];
 const LOOK_KEY='btr-wardrobe-look';
 // Views: whole other interfaces over the same pieces (site/garment-wall-views.mjs, fetched when first picked).
-const VIEWS=[['shapes','Shapes'],['carousel','Carousel'],['rack','Rack'],['deck','Deck'],['sheet','Contact sheet'],['slots','Slot machine'],['wheel','Wheel'],['vending','Vending'],['table','Polaroids'],['dryer','Tumble dryer'],['orbit','Orbit'],['cleaner','Dry cleaner'],['index','Index'],['claw','Claw machine'],['tarot','Tarot']];
+const VIEWS=[['shapes','Shapes','Wall'],['carousel','Carousel','Wall'],['rack','Rack','Wall'],['deck','Deck','Wall'],['sheet','Contact sheet','Wall'],
+ ['lookbook','Lookbook','Quiet'],['runway','Runway','Quiet'],['reflect','Reflections','Quiet'],['screen','Folding screen','Quiet'],['swatch','Swatch book','Quiet'],['stars','Constellation','Quiet'],['spectrum','Spectrum','Quiet'],['water','Still water','Quiet'],['catalogue','Catalogue','Quiet'],['atelier','Atelier','Quiet'],
+['slots','Slot machine','Play'],['wheel','Wheel','Play'],['vending','Vending','Play'],['table','Polaroids','Play'],['dryer','Tumble dryer','Play'],['orbit','Orbit','Play'],['cleaner','Dry cleaner','Play'],['index','Index','Play'],['claw','Claw machine','Play'],['tarot','Tarot','Play']];
 const VIEW_KEY='btr-wardrobe-view';
 
 // Fill a shape with n points on a hex lattice: find the spacing that gives at least n, then thin evenly.
@@ -61,7 +63,7 @@ export async function mountGarmentWall(host){
  const head=h('header',{className:'gw-head'},
   h('h2',{className:'gw-title'},h('span',{textContent:'The wardrobe'}),h('small',{textContent:`${items.length} garments, every one we have made`})),
   h('div',{className:'gw-ctrl'},
-   h('div',{className:'gw-views',role:'group',ariaLabel:'Way to browse'},VIEWS.map(([key,name])=>h('button',{type:'button',textContent:name,ariaPressed:'false',dataset:{view:key},onclick:()=>setView(key,true)}))),
+   h('div',{className:'gw-views',role:'group',ariaLabel:'Way to browse'},[...new Set(VIEWS.map(v=>v[2]))].map(g=>h('div',{className:'gw-vgroup'},h('span',{textContent:g}),VIEWS.filter(v=>v[2]===g).map(([key,name])=>h('button',{type:'button',textContent:name,ariaPressed:'false',dataset:{view:key},onclick:()=>setView(key,true)}))))),
    h('div',{className:'gw-shapes',role:'group',ariaLabel:'Arrange the garments as'},buttons)));
  const stage=h('div',{className:'gw-stage'}),tag=h('div',{className:'gw-tag',ariaHidden:'true'});
  const foot=h('footer',{className:'gw-foot'},h('span',{textContent:'Point at a piece to see it. Open it to buy it or see it worn.'}),h('a',{href:'/gallery',textContent:'Full gallery ↗'}));
@@ -208,7 +210,7 @@ export async function mountGarmentWall(host){
   head.querySelectorAll('.gw-views button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===key)));
   alt?.destroy();alt=null;altRoot?.remove();altRoot=null;cap?.remove();cap=null;
   if(key==='shapes'){stage.classList.remove('alt');turnAt=performance.now()+5000;wake();return;}
-  try{views??=await Promise.all([import('/site/garment-wall-views.mjs?v=2'),import('/site/garment-wall-more.mjs?v=1')]).then(([a,b])=>({...a.VIEWS,...b.VIEWS}));}catch{views=null;}
+  try{views??=await Promise.all([import('/site/garment-wall-views.mjs?v=2'),import('/site/garment-wall-more.mjs?v=1'),import('/site/garment-wall-elegant.mjs?v=1')]).then(([a,b,c])=>({...a.VIEWS,...b.VIEWS,...c.VIEWS}));}catch{views=null;}
   if(ticket!==want)return;
   if(!views?.[key]){setView('shapes',false);return;}
   stage.classList.add('alt');
