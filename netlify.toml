@@ -50,21 +50,28 @@ to = "https://lillypads-macbook-air.tail4736c7.ts.net:10000/showroom"
 status = 302
 force = true
 
-# Free World (open world, forts) is shared through the same game host; showroom-start.html sends players here when it is up.
+# Free World (open world, forts) is shared through the same game host; its MULTIPLAYER button (play-online.js) sends players here.
 [[redirects]]
 from = "/play-free"
 to = "https://lillypads-macbook-air.tail4736c7.ts.net:10000/open-world.html"
 status = 302
 force = true
 
-# Beyond Eden (expedition.html) is played online through the same game host when it is up; alone here otherwise.
+# Beyond Eden (expedition.html) is played online through the same game host; its MULTIPLAYER button sends players here.
 [[redirects]]
 from = "/play-expedition"
 to = "https://lillypads-macbook-air.tail4736c7.ts.net:10000/expedition.html"
 status = 302
 force = true
 
-# Lets showroom-start.html check whether the game host is up before offering multiplayer.
+# BREAKLINE online: its MULTIPLAYER button (play-online.js) sends players to the same page on the game host.
+[[redirects]]
+from = "/play-breakline"
+to = "https://lillypads-macbook-air.tail4736c7.ts.net:10000/breakline.html"
+status = 302
+force = true
+
+# Lets the MULTIPLAYER buttons (play-online.js) check whether the game host is up before going there.
 [[redirects]]
 from = "/play-status"
 to = "https://lillypads-macbook-air.tail4736c7.ts.net:10000/deployment.js"

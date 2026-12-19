@@ -6,7 +6,7 @@
 <title>BREAKLINE · Break Thy Rule</title>
 <meta name="description" content="Round-based team elimination on a Nu Apple fairground street: one life a round, shields that don't come back, a neutral flag. First to five.">
 <link rel="icon" type="image/png" href="/assets/favicon-32.png">
-<link rel="stylesheet" href="/breakline/breakline.css?v=b3f217c4513dc633">
+<link rel="stylesheet" href="/breakline/breakline.css?v=9a73c1f5ccc888f4">
 <script defer src="/assets/three.min.js?v=0c535de97fa620db"></script>
 <script defer src="/movement-state.js?v=9caee36084b07234"></script>
 <script defer src="/expedition-world.js?v=14b7108956373c35"></script>
@@ -27,7 +27,9 @@
 <script type="importmap">{ "imports": { "three": "/breakline/vendor/three-global.js?v=r187", "three/addons/": "/breakline/vendor/three-addons/", "@sparkjsdev/spark": "/breakline/vendor/spark/spark.module.min.js?v=2.4.0" } }</script>
 <script defer src="/eden-styles.js?v=69da6dfde8f0ce8c"></script>
 <script defer src="/eden-style-lab.js?v=cde78b33bf99d7a5"></script>
-<script type="module" src="/breakline/main.js?v=74aa0fc8cbd6"></script>
+<script type="module" src="/breakline/main.js?v=dc74367f8fb7"></script>
+<script src="/deployment.js?v=6468bf0929e006b6"></script>
+<script defer src="/play-online.js?v=5b2e38e51c3a2fd6"></script>
 <script src="/gl-lost.js?v=2a196081ffa6a4bb"></script>
 </head>
 <body class="in-menu">
@@ -90,11 +92,7 @@
    <label>Field of view <input type="range" min="65" max="105" step="1" data-set="fov"></label>
   </div>
   <button id="play" class="go">PLAY</button>
-  <div class="online">
-   <button id="online" type="button">ONLINE · QUICK JOIN</button>
-   <input id="room-code" maxlength="4" placeholder="CODE" autocomplete="off" spellcheck="false" aria-label="Room code">
-   <button id="room-join" type="button">JOIN ROOM</button>
-  </div>
+  <button id="multiplayer" type="button" aria-haspopup="dialog">MULTIPLAYER</button>
   <p id="online-note" class="note" role="status"></p>
   <p id="menu-note" class="note"></p>
   <details class="keys"><summary>Controls</summary>
@@ -115,6 +113,22 @@
    </dl>
   </details>
   <p class="back"><a href="/showroom-start.html">← All modes</a></p>
+ </div>
+</section>
+
+<!-- MULTIPLAYER: the same button as in every game (play-online.js). On the static site it goes to this page on the
+     game host (/play-breakline, carrying ?online=quick|CODE); on the host it joins here (net.js). -->
+<section id="mp" class="screen" hidden role="dialog" aria-labelledby="mp-title">
+ <div class="card small">
+  <h2 id="mp-title">MULTIPLAYER</h2>
+  <p class="lede">Play against people online: rooms of eight on the Break Thy Rule game server, bots in the empty seats. Quick join finds a room; a four-letter code joins your friends.</p>
+  <button id="online" class="go" type="button">QUICK JOIN</button>
+  <div class="online">
+   <input id="room-code" maxlength="4" placeholder="CODE" autocomplete="off" spellcheck="false" aria-label="Room code">
+   <button id="room-join" type="button">JOIN ROOM</button>
+  </div>
+  <p id="mp-note" class="note" role="status"></p>
+  <button id="mp-back" type="button">BACK</button>
  </div>
 </section>
 

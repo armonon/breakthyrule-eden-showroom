@@ -5,22 +5,22 @@
 // The player moves with the game's own movement (player-movement.js + parkour.js through expedition-controller.js:
 // sprint, slide, vault and clamber), with this mode's kit on top: thrust, ground pound, a hover while aiming in the
 // air and a sprinting shoulder charge. Bots press the same buttons through the same weapon code.
-import { movementWorld, navGrid, rayBoxes, setBarrier, floorAt, TEAM, PAD_X, BOUNDS } from './arena.js?v=74aa0fc8cbd6';
-import { WEAPONS, LOADOUT, PRESET, applyDamage, damageAt, makeFighter, arm, MEDALS } from './rules.js?v=74aa0fc8cbd6';
-import { createFigure, gunMesh } from './fighters.js?v=74aa0fc8cbd6';
-import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=74aa0fc8cbd6';
-import { createSim, findHolds } from './sim.js?v=74aa0fc8cbd6';
-import { installMovement, makeMover } from './sim-move.js?v=74aa0fc8cbd6';
+import { movementWorld, navGrid, rayBoxes, setBarrier, floorAt, TEAM, PAD_X, BOUNDS } from './arena.js?v=dc74367f8fb7';
+import { WEAPONS, LOADOUT, PRESET, applyDamage, damageAt, makeFighter, arm, MEDALS } from './rules.js?v=dc74367f8fb7';
+import { createFigure, gunMesh } from './fighters.js?v=dc74367f8fb7';
+import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=dc74367f8fb7';
+import { createSim, findHolds } from './sim.js?v=dc74367f8fb7';
+import { installMovement, makeMover } from './sim-move.js?v=dc74367f8fb7';
 
-import { createHooks } from './hooks.js?v=74aa0fc8cbd6';
-import { install as installBodies } from './bodies.js?v=74aa0fc8cbd6';
-import { install as installViewGuns } from './viewguns.js?v=74aa0fc8cbd6';
-import { install as installMaps, mapId, mapLayout, buildMap, loadMap } from './maps.js?v=74aa0fc8cbd6';
-import { install as installThermal } from './thermal.js?v=74aa0fc8cbd6';
-import { install as installFeel } from './feel.js?v=74aa0fc8cbd6';
-import { install as installImpacts } from './impacts.js?v=74aa0fc8cbd6';
-import { install as installStyles } from './styles.js?v=74aa0fc8cbd6';
-import { install as installReverb } from './reverb.js?v=74aa0fc8cbd6';
+import { createHooks } from './hooks.js?v=dc74367f8fb7';
+import { install as installBodies } from './bodies.js?v=dc74367f8fb7';
+import { install as installViewGuns } from './viewguns.js?v=dc74367f8fb7';
+import { install as installMaps, mapId, mapLayout, buildMap, loadMap } from './maps.js?v=dc74367f8fb7';
+import { install as installThermal } from './thermal.js?v=dc74367f8fb7';
+import { install as installFeel } from './feel.js?v=dc74367f8fb7';
+import { install as installImpacts } from './impacts.js?v=dc74367f8fb7';
+import { install as installStyles } from './styles.js?v=dc74367f8fb7';
+import { install as installReverb } from './reverb.js?v=dc74367f8fb7';
 
 const THREE = window.THREE;
 // The parts' shared context: filled in before anything is played (see docs/breakline/README.md).
@@ -643,7 +643,7 @@ document.addEventListener('pointerlockchange', () => { if (document.pointerLockE
 function lock() { if (ctx.feel.touch) return; canvas.requestPointerLock?.()?.catch?.(() => { }); }
 
 // ---------------------------------------------------------------- menus
-function show(id) { for (const s of ['menu', 'pause', 'over']) $(s).hidden = s !== id; document.body.classList.toggle('in-menu', !!id); }
+function show(id) { for (const s of ['menu', 'pause', 'over', 'mp']) $(s).hidden = s !== id; document.body.classList.toggle('in-menu', !!id); }
 function pause(on) {
   if (on) { if (game.phase === 'menu' || game.phase === 'over') return; paused = true; P.keys.clear(); P.fireHeld = false; P.aim = false; show('pause'); }
   else { paused = false; show(null); last = performance.now(); lock(); startAudio(); }
@@ -687,12 +687,12 @@ function maybeSplat() {
   if (splatStarted || splatQuery === '0' || (!splatQuery && !SPLAT_BY_DEFAULT)) return;
   if ((!splatQuery || splatQuery === '1') && (L.id !== 'nuapple' || phoneLike())) return;
   splatStarted = true;
-  import('./splat.js?v=74aa0fc8cbd6').then(m => m.install(ctx)).catch(e => console.warn('[breakline] the splat did not start; the Form look stays', e));
+  import('./splat.js?v=dc74367f8fb7').then(m => m.install(ctx)).catch(e => console.warn('[breakline] the splat did not start; the Form look stays', e));
 }
 maybeSplat();
 // ---------------------------------------------------------------- online: net.js is fetched only when ONLINE is pressed
 let net = null;
-function onlineNote(text, bad = false) { const n = $('online-note'); n.textContent = text; n.classList.toggle('bad', !!bad); }
+function onlineNote(text, bad = false) { for (const id of ['online-note', 'mp-note']) { const n = $(id); n.textContent = text; n.classList.toggle('bad', !!bad); } }
 Object.assign(ctx, { feedInput, markEye() { if (controller) { const c = controller.position; P.prevEye = P.prevEye || [0, 0, 0]; P.prevEye[0] = c.x; P.prevEye[1] = c.y; P.prevEye[2] = c.z; } },
   online: {
     start() { startAudio(); show(null); paused = false; last = performance.now(); lock(); prewarm(); $('again').textContent = 'WAITING FOR THE NEXT MATCH…'; $('netstat').hidden = false; },
@@ -702,17 +702,32 @@ async function goOnline(code) {
   startAudio(); onlineNote('Connecting…');
   for (const b of ['online', 'room-join']) $(b).disabled = true;
   try {
-    if (!net) { const { createNet } = await import('./net.js?v=74aa0fc8cbd6'); net = createNet(ctx); window.breaklineNet = net; }
+    if (!net) { const { createNet } = await import('./net.js?v=dc74367f8fb7'); net = createNet(ctx); window.breaklineNet = net; }
   } catch (e) { console.error(e); onlineNote('Online play did not load.', true); for (const b of ['online', 'room-join']) $(b).disabled = false; return; }
   net.join(code, { status: onlineNote, failed: () => { for (const b of ['online', 'room-join']) $(b).disabled = false; } });
 }
-$('online').onclick = () => goOnline('');
-$('room-join').onclick = () => { const c = $('room-code').value.trim().toUpperCase(); if (!/^[A-Z0-9]{4}$/.test(c)) { onlineNote('A room code is four letters or numbers.', true); return; } goOnline(c); };
+// MULTIPLAYER (play-online.js, the same button in every game): a small screen with Quick join and a room code. Served by
+// the game host, it joins here; on the static site it goes to this page on the host (/play-breakline) with
+// ?online=quick|CODE, which joins on arrival, or says plainly that the host can't be reached and stays solo.
+const mp = () => window.btrMultiplayer;
+const onHost = () => !mp() || mp().online();
+function multiplayer(code) {
+  if (onHost()) return goOnline(code);
+  const q = new URLSearchParams(location.search); q.set('online', code || 'quick');
+  mp().go('breakline', onlineNote, '?' + q);
+}
+$('multiplayer').onclick = () => { onlineNote(''); show('mp'); $('online').focus(); };
+$('mp-back').onclick = () => { onlineNote(''); show('menu'); };
+$('online').onclick = () => multiplayer('');
+$('room-join').onclick = () => { const c = $('room-code').value.trim().toUpperCase(); if (!/^[A-Z0-9]{4}$/.test(c)) { onlineNote('A room code is four letters or numbers.', true); return; } multiplayer(c); };
 setInterval(() => { if (net?.active) $('netstat').textContent = `${net.ping} ms · ${net.kbps} kB/s`; }, 500);
 waitForMap(L.id);
 game.me = makeFighter({ id: 0, name: 'YOU', team: 0, bot: false, rules }); arm(game.me, LOADOUT); game.me.fig = ctx.createFigure(THREE, 0, game.me);
 show('menu');
 requestAnimationFrame(frame);
+// Arriving from MULTIPLAYER on the static site (?online=quick|CODE): join straight away.
+{ const ask = new URLSearchParams(location.search).get('online');
+  if (ask && onHost()) { const code = /^[A-Z0-9]{4}$/i.test(ask) ? ask.toUpperCase() : ''; show('mp'); $('room-code').value = code; setTimeout(() => goOnline(code), 0); } }
 
 // Debug handle.
 Object.assign(game, {
