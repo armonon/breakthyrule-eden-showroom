@@ -94,7 +94,7 @@ function moveStep(dt,tick=null){
    if(Math.abs(d)>limit&&Math.abs(d)<2.2){const a=now+Math.sign(d)*limit,len=wish.length();wish.set(Math.sin(a)*len,0,Math.cos(a)*len);}}
   // On the ground a press answers at once and a reversal bites hardest (a plant and push, not a long arc); letting go
   // brakes with friction as well as easing, so a stop ends cleanly instead of creeping the last few centimetres.
-  // Out of a full sprint the body carries its weight: letting go skids to a stop over about a body length, and a
+  // Out of a full sprint the body carries its weight: letting go skids to a short stop (about 0.25 s, 0.8 m), and a
   // reversal plants the feet and brakes before it pushes back the other way. At a walk or a jog it stays quick.
   const heavy=air?0:T.MathUtils.smoothstep(run,4.6,5.8);
   if(air||wish.lengthSq())skid=false;else if(run>4.6&&!skid){skid=true;footsteps?.slide?.(surfaceAt(targetPosition),.45);sway.bump(.25,0);}
@@ -103,7 +103,7 @@ function moveStep(dt,tick=null){
   if(!air&&wish.lengthSq()){const along=run>.5?(walkVelocity.x*wish.x+walkVelocity.z*wish.z)/(run*wish.length()):1;rate=along<-.2?T.MathUtils.lerp(17,6.5,heavy):run<1.5?13:10;
    if(along<-.2&&heavy>0&&plant<=0){plant=.2*heavy;footsteps?.land?.(surfaceAt(targetPosition),.35);}}
   if(!air&&plant>0){plant=Math.max(0,plant-dt);/* the plant: brake hard along the old line first, then go */const v=Math.hypot(walkVelocity.x,walkVelocity.z),cut=Math.min(v,15*dt);if(v>0)walkVelocity.multiplyScalar((v-cut)/v);}
-  else if(skid){/* the skid out of a sprint: an even brake, about half a second and a body length and a half */const v=Math.hypot(walkVelocity.x,walkVelocity.z),cut=Math.min(v,(v>1.2?11:16)*dt);if(v>0)walkVelocity.multiplyScalar((v-cut)/v);if(v-cut<.05)skid=false;}
+  else if(skid){/* the skid out of a sprint: an even brake, about a quarter of a second and under a metre */const v=Math.hypot(walkVelocity.x,walkVelocity.z),cut=Math.min(v,(v>1.2?22:30)*dt);if(v>0)walkVelocity.multiplyScalar((v-cut)/v);if(v-cut<.05)skid=false;}
   else walkVelocity.lerp(wish,1-Math.exp(-rate*dt));
   if(!air&&!wish.lengthSq()&&!skid){const v=Math.hypot(walkVelocity.x,walkVelocity.z),cut=Math.min(v,3.2*dt);if(v>0)walkVelocity.multiplyScalar((v-cut)/v);}}
  if(walkVelocity.lengthSq()<1e-4){walkVelocity.set(0,0,0);return;}

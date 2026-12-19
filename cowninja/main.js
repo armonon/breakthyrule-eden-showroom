@@ -41,7 +41,7 @@ const STEP = 1 / 60;
 
 async function boot() {
   const container = $('scene'), status = $('cn-status');
-  const renderer = new THREE.WebGPURenderer({ antialias: false, forceWebGL: query.get('webgl') === '1', powerPreference: 'high-performance' });
+  const renderer = new THREE.WebGPURenderer({ antialias: false, forceWebGL: query.get('webgl') === '1', powerPreference: 'high-performance', trackTimestamp: query.has('gputime') });   // ?gputime: GPU time per frame for profiling (renderer.resolveTimestampsAsync)
   renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.AgXToneMapping; renderer.toneMappingExposure = { painted: 1.0, dusk: 1.05, rain: 1.15 }[STYLE] ?? 1.35;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5)); renderer.setSize(container.clientWidth, container.clientHeight, false);
@@ -178,6 +178,16 @@ async function boot() {
   }
   const herd = createHerd({ scene, world, cow, farmers, assets, leader: actor, onEvent: onHerd });
   farmers.setNav(herd.nav);
+  // Is anything that moves within r of (x, z)? The indoor tubes redraw their shadow maps only while it is (world.js).
+  world.moversNear = (x, z, r) => {
+    const r2 = r * r, near = (px, pz) => (px - x) * (px - x) + (pz - z) * (pz - z) < r2;
+    if (foot.state.active && near(foot.state.x, foot.state.z)) return true;
+    if (near(cow.state.x, cow.state.z)) return true;
+    for (const f of farmers.farmers) { if (f.hidden) continue; if (!f.ragdoll) { if (near(f.p.x, f.p.z)) return true; } else if (f.down < 8 && f.ragdoll.pelvis) { const t = f.ragdoll.pelvis(); if (near(t.x, t.z)) return true; } }
+    for (const c of herd.cows) if (c.state !== 'lost' && c.speed > .3 && near(c.p.x, c.p.z)) return true;   // grazing in place: its shadow can wait
+    if (truck.active) { const t = truck.body.read().p; if (near(t[0], t[2])) return true; }
+    return false;
+  };
   const grass = query.get('grass') === '0' ? { update() {}, count: 0 } : createGrass({ scene, world, mask: world.groundMask, quality: Number(query.get('q') ?? (settings.quality !== 'auto' && QUALITY[settings.quality] != null ? QUALITY[settings.quality] : (matchMedia?.('(pointer: coarse)').matches ? 2 : 0))) });
   const minimap = createMinimap({ canvas: $('cn-map'), world, herd, farmers });
   const awareness = createAwareness({ root: container, scene, camera, farmers });
@@ -228,10 +238,10 @@ async function boot() {
     stone.visible = true; stone.position.set(flight.x0 + (flight.x1 - flight.x0) * k, flight.y0 * (1 - k) + Math.sin(k * Math.PI) * (1.5 + flight.T * 3), flight.z0 + (flight.z1 - flight.z0) * k);
     if (k >= 1) { audio.hit(world.indoors(flight.x1, flight.z1) ? 'metal' : 'wood', flight.x1, flight.z1, .8, 1.5); farmers.noise(flight.x1, flight.z1, TUNE.staff.stoneRadius, .5); flight = null; }
   }
-  const police = createPolice({ scene, physics, assets, farmers, herd, cow, audio, onEvent });
+  const police = createPolice({ scene, physics, assets, farmers, herd, cow, audio, onEvent, heightAt: world.heightAt });
   // A pistol shot: a streak from the muzzle to where the round went.
   const tracer = (() => { const m = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: 0xffe9a0, transparent: true, opacity: .9 })); m.visible = false; scene.add(m); let until = 0;
-    return { fire(x0, z0, x1, z1, y) { const d = Math.hypot(x1 - x0, z1 - z0) || 1; m.position.set((x0 + x1) / 2, 1.35 + y * .5, (z0 + z1) / 2); m.scale.set(.025, .025, d); m.rotation.y = Math.atan2(x1 - x0, z1 - z0); m.visible = true; until = performance.now() + 70; }, update(now) { if (m.visible && now > until) m.visible = false; } }; })();
+    return { mesh: m, fire(x0, z0, x1, z1, y) { const d = Math.hypot(x1 - x0, z1 - z0) || 1; m.position.set((x0 + x1) / 2, 1.35 + y * .5, (z0 + z1) / 2); m.scale.set(.025, .025, d); m.rotation.y = Math.atan2(x1 - x0, z1 - z0); m.visible = true; until = performance.now() + 70; }, update(now) { if (m.visible && now > until) m.visible = false; } }; })();
   // Explosives. Whoever the blast reaches with nothing solid in between is hit. Riding: the first such blast shakes
   // you, and a second while you are still shaken throws you, whatever your health. A blast you dodged counts for nothing.
   let shaken = false, shakenAt = 0, threatAt = 0;
@@ -412,7 +422,30 @@ async function boot() {
     $('cn-end-body').textContent = `${tally} · ${down} ${down === 1 ? 'person' : 'people'} down (${takedowns} quietly, ${stats.herdKnockouts} by the herd) · ${stats.flips} truck${stats.flips === 1 ? '' : 's'} flipped · response reached ${STAGES[Math.max(response.stage, alarm ? 2 : 0)]} · ${stats.thrown} time${stats.thrown === 1 ? '' : 's'} thrown · ${stats.time.toFixed(0)} s`;
     $('cn-end').hidden = false;
   }
-  function restart() { location.reload(); }
+  // A new run without reloading the page: the yard, the herd, the staff, the police, the truck, the bombs, the blood
+  // and the mission go back to how they began. Models, textures, physics and compiled shaders are all kept, so it
+  // takes a frame instead of a minute. `menu` goes back to the title screen instead of straight into play.
+  function resetRun({ menu = false } = {}) {
+    foot.cancelAction(); fight.cancel?.(); fight.attack?.(false); fight.guard?.(false);
+    if (paused) { paused = false; layer.hidden = true; panel.hidden = true; $('cn-confirm').hidden = true; audio.pause?.(false); }
+    $('cn-end').hidden = true;
+    world.reset(); herd.reset(); farmers.reset(); police.reset(); truck.reset(); blasts.reset(); blood.reset(); fx.reset(); searchlights.reset();
+    cow.reset(); cow.setRider(false); cow.setShaken(false); foot.leave(); foot.state.boxed = false; foot.holder.visible = false;
+    boxes.forEach((b, i) => { const [x, y, z, yaw] = TUNE.boxes.spots[i]; b.position.set(x, y, z); b.rotation.set(0, yaw, 0); });
+    boxed = null; dragging = null; crouchOn = false; letGo = 0; flight = null; stone.visible = false; tracer.update(Infinity);
+    health = 100; hurtFlash = 0; shake = 0; alarm = false; alarmAt = 0; mode = 'foot'; calling = 0; whistleAt = 0; takedowns = 0; bodyAlarm = null; graceUntil = 0; bolt = null;
+    Object.assign(response, { aggression: 0, stage: 0, calledAt: 0 }); response.reasons.length = 0;
+    shaken = false; shakenAt = 0; threatAt = 0; cine = null; checkpoint = null; missionBeat = -1; lastSaveAt = 0; commandAt = -1e9; orderFlash = 0; caughtAt = 0; throwAt = 0; hitStopUntil = 0;
+    for (const k of Object.keys(stats)) delete stats[k]; Object.assign(stats, { knockouts: 0, herdKnockouts: 0, flips: 0, hits: 0, start: 0, time: 0, thrown: 0 });
+    aim.on = false; aimMark.visible = false; orderMark.visible = false; keys.clear(); message = ''; $('cn-toast').classList.remove('show'); setPrompt('');
+    rig.kick.set(0, 0, 0); rig.vel.set(0, 0, 0); Object.assign(rig, { dip: 0, dipV: 0, roll: 0, wideUntil: 0, closeUntil: 0, orbitYaw: 0, orbitPitch: 0, lookIdle: 9, orbitIdle: 9, airFoot: false, airCow: false });
+    camYaw = world.spawn.yaw; camPitch = -.12; wide = 0; camEase = 0; camPos.set(world.spawn.x, 6, world.spawn.z - 9);
+    beatsEl.forEach(el => { el.dataset.state = ''; }); post.set({ hurt: 0 }); runs++;
+    if (menu) { phase = 'intro'; document.exitPointerLock?.(); $('cn-gate').hidden = false; $('cn-enter').focus(); }
+    else begin();
+  }
+  let runs = 0, warm = null;
+  function restart() { resetRun(); }
 
   // ---- Pause, settings, controls, credits. Esc (or losing the mouse, or leaving the tab) pauses; the picture holds,
   // the sound stops and game time stands still. The same panels open from the title screen.
@@ -478,7 +511,7 @@ async function boot() {
   let checkpoint = null;
   function resume() {
     if (!checkpoint || phase !== 'lost') return;
-    $('cn-end').hidden = true; phase = 'play'; health = 100; hurtFlash = 0; stats.retries = (stats.retries || 0) + 1; graceUntil = performance.now() + 3000;
+    $('cn-end').hidden = true; blasts.reset(); phase = 'play'; health = 100; hurtFlash = 0; stats.retries = (stats.retries || 0) + 1; graceUntil = performance.now() + 3000;
     if (mode === 'ride') { cow.setRider(false); mode = 'foot'; }
     foot.enter(checkpoint.x, checkpoint.z, checkpoint.yaw); camYaw = checkpoint.yaw; camPitch = -.12; camEase = 1;
     for (const f of farmers.farmers) if (!f.ragdoll && (f.state === 'chase' || f.alert > .3)) { f.state = 'patrol'; f.alert = .2; f.heard = null; f.windup = 0; f.aim = 0; }
@@ -499,7 +532,9 @@ async function boot() {
     if (beatsEl[2]) beatsEl[2].textContent = `BREAK OUT · ${herd.saved}/${herd.count} SAFE`;
   }
   $('cn-again').onclick = restart;
-  $('cn-enter').onclick = () => { $('cn-gate').hidden = true; phase = 'play'; stats.start = performance.now(); renderer.domElement.focus(); audio.start(); foot.enter(world.spawn.x, world.spawn.z, world.spawn.yaw); if (!touch.active) renderer.domElement.requestPointerLock?.(); say('THE STAFF GATE IS OPEN · A RED LEVER FREES EACH PEN · GET THEM OUT THE MAIN GATE', 6); };
+  function begin() { $('cn-gate').hidden = true; phase = 'play'; stats.start = performance.now(); renderer.domElement.focus(); audio.start(); foot.enter(world.spawn.x, world.spawn.z, world.spawn.yaw); if (!touch.active) renderer.domElement.requestPointerLock?.(); say('THE STAFF GATE IS OPEN · A RED LEVER FREES EACH PEN · GET THEM OUT THE MAIN GATE', 6); }
+  $('cn-enter').onclick = begin;
+  $('cn-menu-return').onclick = () => resetRun({ menu: true });
 
   // Camera. Riding: behind and above, swinging wider and lower with speed. On foot: an orbit you steer with the mouse,
   // pulled in when a wall is in the way. Both are shaken by impacts.
@@ -598,22 +633,25 @@ async function boot() {
     physics.step(STEP);
   }
   // Slow machines: step the picture down (resolution, then the ambient occlusion pass, then shadows) until it holds.
-  let slow = 0, measured = 0, measureFrom = 0, scale = 1;
+  let slow = 0, measured = 0, measureFrom = 0, scale = 1, busy = 0, lastWork = 0;
   function tune(dt, now) {
     if (phase !== 'play' || paused || quality >= 3 || query.has('q') || settings.quality !== 'auto') return;
     if (!measureFrom) measureFrom = now + 2500; if (now < measureFrom) return;
-    slow += dt; measured++;
+    slow += dt; busy += lastWork; measured++;
     if (measured < 90) return;
-    const average = slow / measured; slow = 0; measured = 0;
+    const average = slow / measured, cpu = busy / measured / 1000; slow = 0; busy = 0; measured = 0;
     if (average < .021) return;
     // First the resolution, in steps, keeping every effect; then the effects.
-    if (scale > .76) { scale = Math.max(.75, scale - .125); renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5) * scale); renderer.setSize(container.clientWidth, container.clientHeight, false); measureFrom = now + 1200; return; }
+    // Fewer pixels only help when the graphics card is what holds the frame back. When the page's own work fills
+    // the frame (draw calls, simulation) a lower resolution would only blur the picture for nothing.
+    const gpuBound = cpu < average * .7;
+    if (scale > .76 && gpuBound) { scale = Math.max(.75, scale - .125); renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5) * scale); renderer.setSize(container.clientWidth, container.clientHeight, false); measureFrom = now + 1200; return; }
     if (average < .03) return;
     quality++; measureFrom = now + 1500;
     // 1: no reflections · 2: also no occlusion, pixel ratio 1 · 3: also no temporal AA, pixel ratio .75, smaller shadows.
     post.dispose(); post = createGrimPost({ renderer, scene, camera, level: quality, style: STYLE });
-    if (quality === 2) renderer.setPixelRatio(1);
-    if (quality === 3) { renderer.setPixelRatio(.75); scene.traverse(o => { if (o.isLight && o.castShadow && o.shadow.mapSize.x > 512 && !o.isDirectionalLight) { o.shadow.mapSize.set(512, 512); o.shadow.map?.dispose(); o.shadow.map = null; } }); }
+    if (quality === 2 && gpuBound) renderer.setPixelRatio(1);
+    if (quality === 3) { if (gpuBound) renderer.setPixelRatio(.75); scene.traverse(o => { if (o.isLight && o.castShadow && o.shadow.mapSize.x > 512 && !o.isDirectionalLight) { o.shadow.mapSize.set(512, 512); o.shadow.map?.dispose(); o.shadow.map = null; } }); }
     renderer.setSize(container.clientWidth, container.clientHeight, false);
   }
 
@@ -638,6 +676,7 @@ async function boot() {
   }
   let last = performance.now(), acc = 0, hudAt = 0, beat = 0, pausedFor = 0;
   function frame(now) {
+    const began = performance.now();
     const raw = Math.min(.1, (now - last) / 1000); last = now;
     if (paused) { pausedFor += raw * 1000; world.renderSky(renderer); post.render(); return; }   // the picture holds; nothing moves
     if (now < hitStopUntil) { post.render(); return; }   // hit-stop: the blow hangs for a few frames
@@ -718,15 +757,31 @@ async function boot() {
       setPrompt(aim.on && forecast ? forecast : o ? (o.kind === 'none' ? o.label : `${touch.active ? 'USE' : 'E'} · ${o.label}`) : forecast); hud.prompt.classList.toggle('show', !!o || !!forecast);
       if (hud.keys.dataset.mode !== mode) hud.keys.dataset.mode = mode;
       if (message && now > messageUntil) { message = ''; $('cn-toast').classList.remove('show'); } }
-    world.renderSky(renderer); post.render();
+    world.renderSky(renderer); post.render(); lastWork = performance.now() - began;
   }
   addEventListener('resize', () => { renderer.setSize(container.clientWidth, container.clientHeight, false); camera.aspect = container.clientWidth / container.clientHeight; camera.updateProjectionMatrix(); });
+  // Shaders behind the loading bar. Everything that only shows up later (police cars, the searchlights, bombs,
+  // particles, blood, the ninja on foot, the order markers, far props the culling hides) is shown for a moment and
+  // every mesh drawn regardless of the view, the pipelines are built asynchronously, then two real frames draw the
+  // shadow maps and the effect passes. Nothing hitches the first time it appears in play.
+  status.textContent = 'Preparing the picture…'; status.style.setProperty('--p', '100%');
+  { const t0 = performance.now(), undo = [police.warm(), blasts.warm(), blood.warm(), fx.warm(), searchlights.warm()], shown = [], culled = [];
+    for (const o of [foot.holder, orderMark, aimMark, stone, tracer.mesh, ...awareness.cones]) if (!o.visible) { o.visible = true; shown.push(o); }
+    cow.setRider(true);
+    world.root.traverse(o => { if (!o.visible) { o.visible = true; shown.push(o); } });
+    scene.traverse(o => { if (o.isMesh && o.frustumCulled) { o.frustumCulled = false; culled.push(o); } });
+    camera.position.set(world.spawn.x, 4, world.spawn.z - 6); camera.lookAt(world.spawn.x, 1, world.spawn.z + 10); camera.updateMatrixWorld();
+    try { await post.compile?.(); } catch (error) { console.warn('[cowninja] precompile:', error?.message || error); }
+    const t1 = performance.now(); for (const o of culled) o.frustumCulled = true;
+    for (let i = 0; i < 2; i++) { world.update(0, world.spawn); world.renderSky(renderer); post.render(); await new Promise(r => requestAnimationFrame(r)); }
+    for (const o of shown) o.visible = false; for (const u of undo) u(); cow.setRider(false); world.update(0, world.spawn);
+    warm = { compileMs: Math.round(t1 - t0), drawMs: Math.round(performance.now() - t1), meshes: culled.length }; }
   status.hidden = true; $('cn-gate').hidden = false;
   renderer.setAnimationLoop(frame);
   window.cowNinja = { damage, fight, assets, renderer, scene, camera, cow, foot, farmers, truck, herd, blood, world, physics, audio, keys, stats, use, whistle, look, option, command, TUNE, cycleView, toggleCrouch, grass, boxes, get boxed() { return boxed; }, get crouchOn() { return crouchOn; }, blasts, police, response, throwStone, fx, searchlights, get dragging() { return dragging; }, provoke, raiseAlarm,
     get post() { return post; }, get mode() { return mode; }, set yaw(v) { camYaw = v; }, get yaw() { return camYaw; },
     state: () => ({ phase, mode, health, alarm, quality, takedowns, level: farmers.alertLevel(), option: option()?.kind || null, cow: { ...cow.state, forward: cow.state.forward.toArray(), velocity: cow.state.velocity.toArray() }, foot: { ...foot.state, forward: foot.state.forward.toArray(), velocity: foot.state.velocity.toArray() }, out: farmers.out(), flips: stats.flips, herdFree: herd.free, saved: herd.saved, response: { stage: response.stage, name: STAGES[response.stage], aggression: response.aggression }, shaken, thrown: stats.thrown, lost: herd.lost, herd: { status: herd.status, order: herd.order.type, free: herd.freeCount, penned: herd.penned, count: herd.count }, gates: world.gates.filter(g => g.open).map(g => g.id), blood: blood.inspect(), truckFlipped: truck.flipped }),
-    begin: () => $('cn-enter').click(),
+    begin: () => $('cn-enter').click(), resetRun, get runs() { return runs; }, get warm() { return warm; },
     // Advance n ticks with these keys held (headless testing): the same order as a real frame.
     step(n = 1, held = []) { for (const k of held) keys.add(k); const t = performance.now() / 1000; for (let i = 0; i < n; i++) { const live = phase === 'play'; tick(live); cow.update(STEP); farmers.update(STEP, t + i * STEP, live); truck.update(STEP, live); herd.update(STEP, t + i * STEP, actor()); blood.update(STEP); blasts.update(STEP, t + i * STEP); police.update(STEP, t + i * STEP, live); world.update(0, actor()); if (live) updateResponse(performance.now(), farmers.alertLevel()); } for (const k of held) keys.delete(k); return this.state(); } };
 }

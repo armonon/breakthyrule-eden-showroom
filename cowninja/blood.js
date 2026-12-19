@@ -49,5 +49,9 @@ export function createBlood({ scene }) {
     });
     if (changed) drops.instanceMatrix.needsUpdate = true;
   }
-  return { splat, burst, update, inspect: () => ({ splats: used, total }) };
+  // A clean floor (a retry without reloading the page).
+  function reset() { floor.count = 0; next = 0; used = 0; total = 0; for (let i = 0; i < DROPS; i++) { live[i].alive = false; drops.setMatrixAt(i, hidden); } drops.instanceMatrix.needsUpdate = true; }
+  // For compiling behind the loading bar: one splat drawn (out of sight, below the ground).
+  function warm() { floor.setMatrixAt(0, m.makeTranslation(0, -50, 0)); floor.instanceMatrix.needsUpdate = true; floor.count = 1; return () => { floor.count = used; }; }
+  return { splat, burst, update, reset, warm, inspect: () => ({ splats: used, total }) };
 }
