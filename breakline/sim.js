@@ -13,13 +13,13 @@
 //   melee(f, victim|null, kind)   reload(f, w)   nade(f, kind)   bounce(x, y, z)   pickupAdd(p)   pickupGone(p)   pickups()
 //   shot(f, x, y, z, wall)     now carries whether the line ended on a wall
 // A fighter's input is `f.in` (see INPUT): the page fills it for the one at the keyboard, the server for each person.
-import { rayBoxes, floorAt, setBarrier, BOUNDS, PAD_X, TEAM } from './arena.js?v=efb6255be4e5';
-import { WEAPONS, LOADOUT, PRESET, applyDamage, damageAt, makeFighter, arm } from './rules.js?v=efb6255be4e5';
-import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=efb6255be4e5';
+import { rayBoxes, floorAt, setBarrier, BOUNDS, PAD_X, TEAM } from './arena.js?v=e9e6288b5022';
+import { WEAPONS, PRESET, applyDamage, damageAt, makeFighter, arm, loadoutFor, padKind } from './rules.js?v=e9e6288b5022';
+import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=e9e6288b5022';
 
 export const DT = 1 / 60;
 // The bots are Nu Apple residents (residents.js, made from the seeded society): their names, and their looks on the page.
-import { NAMES } from './residents.js?v=efb6255be4e5';
+import { NAMES } from './residents.js?v=e9e6288b5022';
 export { NAMES };
 export const CLICK_BUFFER = .14;
 export const CLOUDS = 3;
@@ -258,7 +258,7 @@ export function createSim(o) {
       if (!game.firstBlood) { game.firstBlood = true; medal(by, 'first'); }
       if (head) medal(by, 'head');
       if (kind === 'melee') medal(by, 'melee'); if (kind === 'back') medal(by, 'back'); if (kind === 'pound') medal(by, 'pound'); if (kind === 'charge') medal(by, 'charge'); if (kind === 'frag') medal(by, 'frag');
-      if (weapon === 'halflight' && Math.hypot(o.x - by.x, o.z - by.z) > 25) medal(by, 'sniper');
+      if ((weapon === 'halflight' || weapon === 'sentry' || weapon === 'drifter') && Math.hypot(o.x - by.x, o.z - by.z) > 25) medal(by, 'sniper');
       by.multi = by.clock - by.multiAt < 4 ? by.multi + 1 : 1; by.multiAt = by.clock;
       if (by.multi >= 2) medal(by, ['double', 'triple', 'quad', 'quad'][Math.min(3, by.multi - 2)]);
       if (by.roundKills === game.fighters.filter(x => x.team !== by.team).length && by.roundKills > 1) medal(by, 'ace');
@@ -476,8 +476,10 @@ export function createSim(o) {
       const W = WEAPONS[p.kind], have = f.weapons.find(w => w.kind === p.kind);
       if (have) { if (have.reserve >= W.reserve) return; have.reserve = Math.min(W.reserve * 1.5, have.reserve + (p.ammo ? p.ammo.mag + p.ammo.reserve : W.mag + W.reserve)); }
       else {
-        if (f.bot && !W.power && p.kind !== 'lancer' && !p.dropped) return;
-        const slot = f.bot ? (f.weapons.findIndex(w => !WEAPONS[w.kind].power && w.kind !== 'warden') >= 0 ? f.weapons.findIndex(w => !WEAPONS[w.kind].power && w.kind !== 'warden') : f.slot) : f.slot;
+        // A bot takes what lies on a pad (or anything dropped) into its starting gun's slot, never over its sidearm.
+        if (f.bot && W.tier !== 'pad' && W.tier !== 'power' && !p.dropped) return;
+        const main = f.weapons.findIndex(w => !WEAPONS[w.kind].power && WEAPONS[w.kind].tier !== 'side');
+        const slot = f.bot ? (main >= 0 ? main : f.slot) : f.slot;
         if (f.bot && WEAPONS[f.weapons[slot].kind].power) return;
         const old = f.weapons[slot];
         if (old && (old.mag || old.reserve)) addPickup(old.kind, f.x + .4, f.y, f.z + .3, { mag: old.mag, reserve: old.reserve });
@@ -529,7 +531,7 @@ export function createSim(o) {
     for (const b of L.barriers) setBarrier(b, true);
     // Pickups back on their pads; anything dropped last round is cleared.
     emit('pickups'); game.pickups.length = 0;
-    for (const p of L.pickups) addPickup(p.kind, p.x, p.y, p.z, null);
+    for (const p of L.pickups) addPickup(padKind(p.kind, game.round), p.x, p.y, p.z, null);   // each pad turns through its list (rules.js PADS)
     for (const p of L.pickups) if (p.kind === 'frag') addPickup('smoke', p.x - Math.sign(p.x) * .7, p.y, p.z, null);   // a smoke beside each frag pickup
     for (const n of game.grenades) n.t = -1; game.grenades.length = 0;
     for (const c of game.clouds) c.on = false;
@@ -537,7 +539,7 @@ export function createSim(o) {
     for (const f of game.fighters) {
       const sp = L.spawns[spawnTeam(f.team)][f.slotIdx];
       Object.assign(f, { alive: true, shield: rules.shield, health: rules.health, x: sp.x, y: sp.y || 0, z: sp.z, yaw: sp.yaw, pitch: 0, vx: 0, vz: 0, vy: 0, flag: false, frags: rules.frag.count, smokes: rules.smoke.count, roundKills: 0, multi: 0, multiAt: -9, launch: null, crouch: 0, meleeCool: 0, swing: 0, lastHurt: -99, hurtThisRound: false, firedAt: -9, killedBy: null, scoped: false, dodgeAt: 0, sprinting: false, air: false, push: null });
-      arm(f, LOADOUT); emit('figure', 'revive', f);
+      arm(f, loadoutFor(game.round)); emit('figure', 'revive', f);
       if (f.brain) { f.brain.B.memory.clear(); f.brain.B.path = []; f.brain.B.goal = null; f.brain.B.target = null; }
       if (!f.bot && f.ctl) { f.ctl.reset({ x: f.x, z: f.z, y: f.y, yaw: f.yaw, nextTick: f.ctl.tick }); f.k = blankKit(); f.in.yaw = f.yaw; f.in.pitch = 0; f.in.edges = 0; f.ctlReset = true; }
     }

@@ -5,19 +5,19 @@
 // The player moves with the game's own movement (player-movement.js + parkour.js through expedition-controller.js:
 // sprint, slide, vault and clamber), with this mode's kit on top: thrust, ground pound, a hover while aiming in the
 // air and a sprinting shoulder charge. Bots press the same buttons through the same weapon code.
-import { movementWorld, navGrid, rayBoxes, setBarrier, floorAt, TEAM, PAD_X, BOUNDS } from './arena.js?v=efb6255be4e5';
-import { WEAPONS, LOADOUT, PRESET, applyDamage, damageAt, makeFighter, arm, MEDALS } from './rules.js?v=efb6255be4e5';
-import { createFigure, gunMesh } from './fighters.js?v=efb6255be4e5';
-import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=efb6255be4e5';
-import { createSim, findHolds } from './sim.js?v=efb6255be4e5';
-import { installMovement, makeMover } from './sim-move.js?v=efb6255be4e5';
+import { movementWorld, navGrid, rayBoxes, setBarrier, floorAt, TEAM, PAD_X, BOUNDS } from './arena.js?v=e9e6288b5022';
+import { WEAPONS, LOADOUT, PRESET, applyDamage, damageAt, makeFighter, arm, MEDALS } from './rules.js?v=e9e6288b5022';
+import { createFigure, gunMesh } from './fighters.js?v=e9e6288b5022';
+import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=e9e6288b5022';
+import { createSim, findHolds } from './sim.js?v=e9e6288b5022';
+import { installMovement, makeMover } from './sim-move.js?v=e9e6288b5022';
 
-import { createHooks } from './hooks.js?v=efb6255be4e5';
-import { install as installBodies } from './bodies.js?v=efb6255be4e5';
-import { install as installViewGuns } from './viewguns.js?v=efb6255be4e5';
-import { install as installMaps, mapId, mapLayout, buildMap, loadMap } from './maps.js?v=efb6255be4e5';
-import { install as installThermal } from './thermal.js?v=efb6255be4e5';
-import { install as installFeel } from './feel.js?v=efb6255be4e5';
+import { createHooks } from './hooks.js?v=e9e6288b5022';
+import { install as installBodies } from './bodies.js?v=e9e6288b5022';
+import { install as installViewGuns } from './viewguns.js?v=e9e6288b5022';
+import { install as installMaps, mapId, mapLayout, buildMap, loadMap } from './maps.js?v=e9e6288b5022';
+import { install as installThermal } from './thermal.js?v=e9e6288b5022';
+import { install as installFeel } from './feel.js?v=e9e6288b5022';
 
 const THREE = window.THREE;
 // The parts' shared context: filled in before anything is played (see docs/breakline/README.md).
@@ -304,14 +304,15 @@ hooks.on('shot', (f, ex, ey, ez, wall) => {
 hooks.on('fire', (f, w, W) => {
   const me = isMe(f), [mx, my, mz] = eyeOf(f);
   if (!me && !ctx.feel.replaying()) muzzle(...f.fig.muzzle().toArray());
-  snd(W.sound, mx, my, mz, me ? .8 : 1);
+  snd(W.sound, mx, my, mz, me ? .8 : 1, W.pitch || 1);
   if (me) P.kick += W.recoil;   // the gun jumps; feel.js moves the aim
-  if (W.pump && w.mag) setTimeout(() => snd(W.pump, f.x, f.y + 1, f.z, .7), 380);
+  if (W.pump && w.mag) setTimeout(() => snd(W.pump, f.x, f.y + 1, f.z, .7), (W.pumpAt || .38) * 1000);
 });
 hooks.on('round', n => {
   if (net?.building) return;
   const me = game.me; P.look.yaw = me.yaw; P.look.pitch = 0; P.dead = false; P.spectate = 0; P.prevEye = null;
-  banner(`ROUND ${n}`, rules.recharge ? 'ONE LIFE · SHIELDS RECHARGE' : 'ONE LIFE · NO SHIELD RECHARGE', 2.6);
+  const kit = me.weapons.map(w => WEAPONS[w.kind]?.name).filter(Boolean).join(' + ');
+  banner(`ROUND ${n}`, (rules.recharge ? 'ONE LIFE · SHIELDS RECHARGE' : 'ONE LIFE · NO SHIELD RECHARGE') + (kit ? ` · ${kit}` : ''), 2.6);
   hud.feed.innerHTML = '';
 });
 hooks.on('roundEnd', (winner, why) => {
@@ -637,7 +638,7 @@ async function goOnline(code) {
   startAudio(); onlineNote('Connecting…');
   for (const b of ['online', 'room-join']) $(b).disabled = true;
   try {
-    if (!net) { const { createNet } = await import('./net.js?v=efb6255be4e5'); net = createNet(ctx); window.breaklineNet = net; }
+    if (!net) { const { createNet } = await import('./net.js?v=e9e6288b5022'); net = createNet(ctx); window.breaklineNet = net; }
   } catch (e) { console.error(e); onlineNote('Online play did not load.', true); for (const b of ['online', 'room-join']) $(b).disabled = false; return; }
   net.join(code, { status: onlineNote, failed: () => { for (const b of ['online', 'room-join']) $(b).disabled = false; } });
 }
