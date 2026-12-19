@@ -14,7 +14,7 @@ window.createMuseum=function createMuseum(T,pockets,{onChange=()=>{},camera=null
  function loadSculptures(){
   if(sculptures||sculptureLoading||performance.now()<sculptureRetryAt)return;
   sculptureLoading=true;
-  import('/museum-sculptures.js?v=warm-1').then(module=>{sculptures=module.createMuseumSculptures(T,{place,solids,onChange});onChange();})
+  import('/museum-sculptures.js?v=warm-2').then(module=>{sculptures=module.createMuseumSculptures(T,{place,solids,onChange});onChange();})
    .catch(error=>{sculptureRetryAt=performance.now()+5000;console.warn('Museum sculpture display unavailable:',error.message);})
    .finally(()=>{sculptureLoading=false;});
  }
@@ -47,13 +47,15 @@ window.createMuseum=function createMuseum(T,pockets,{onChange=()=>{},camera=null
   blocksOutside:q=>(q.x>body[0]&&q.x<body[1]&&q.z>body[2]&&q.z<body[3]&&!(q.x>tunnel[0]&&q.x<tunnel[1]&&q.z>tunnel[2]&&q.z<tunnel[3]))||columns.some(c=>Math.hypot(q.x-c.x,q.z-c.z)<.19+m),
   enclosedOutside:q=>q.x>-1.25&&q.x<1&&Math.abs(q.z)<width/2,
   update:(camPos,inside)=>{
-   // Walking up to the pavilion streams Hall A and the start of the first gallery as if you were standing just inside,
+   // Walking up to the pavilion streams Hall A (pictures, its sculptures) as if you were standing just inside,
    // so crossing the threshold needs no loading screen and nothing arrives in front of you: within 40 m of the door it
    // starts (before the doorway draws the inside, at 30 m), beyond 55 m it lets go again. app.js compiles what arrives.
    const r=place.toReal(camPos),door=Math.hypot(r.x,r.z);previewing=!inside&&door<(previewing?55:40);
-   if(inside||previewing){loadSculptures();loadExhibition();loadGraffiti();}
+   // The graffiti (out of sight from the door) only in the last 12 m: Eden's spawn is inside the 40 m preview.
+   const close=inside||previewing&&door<12;
+   if(inside||previewing){loadSculptures();loadExhibition();}if(close)loadGraffiti();
    const at=previewing?entry():camPos;
-   sculptures?.update(at,inside||previewing);exhibition?.update(at,inside,previewing);graffiti?.update(at,inside||previewing);broadcast?.update(camPos,inside);}});
+   sculptures?.update(at,inside||previewing,inside);exhibition?.update(at,inside,previewing);graffiti?.update(at,close);broadcast?.update(camPos,inside);}});
  // A point just inside Hall A, in world space, for the walk-up preview.
  let previewing=false;const entryPoint=new T.Vector3();
  function entry(){return place.far.localToWorld(entryPoint.set(3.2,1.7,0));}

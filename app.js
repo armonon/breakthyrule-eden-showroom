@@ -195,11 +195,12 @@ function rackStatus(){
  $('collection-status').textContent=rackModels.size+'/'+collection.length+' 3D MODELS'+(rackFailures.size?' / '+rackFailures.size+' UNAVAILABLE':' / GHOST STUDIO');
  $('retry-rack').hidden=!rackFailures.size||rackLoading;
 }
+const nearMuseumDoor=(r=12)=>{if(!museum?.toReal||museum.inside(camera.position))return false;const l=museum.toReal(camera.position);return Math.hypot(l.x,l.z)<r;};
 const isUnder=(o,root)=>{for(;o;o=o.parent)if(o===root)return true;return false;};
 async function loadRackModels(){
  if(rackLoading||!collectionRack)return;rackLoading=true;rackStatus();
  const queue=collection.map((_,i)=>i).filter(i=>!rackModels.has(i));
- const near=()=>camera.position.distanceTo(collectionRack.rack.getWorldPosition(new T.Vector3()))<18||state.view==='approach'||!!museum?.previewing?.();
+ const near=()=>camera.position.distanceTo(collectionRack.rack.getWorldPosition(new T.Vector3()))<18||state.view==='approach'||nearMuseumDoor();
  async function worker(){while(queue.length&&near()){const index=queue.shift(),item=collection[index];try{
   const gltf=await showroomAssets.model(item.rackModel||item.model),model=prepareCollectionModel(THREE,gltf.scene);
   // Rack pieces occupy a small part of the screen. Keep their detailed mesh,
@@ -499,8 +500,9 @@ function loadNearbyAssets(){
  {const t=performance.now();if(t-nearbyCheckedAt<250)return;nearbyCheckedAt=t;}
  if(worlds?.loading())return;
  if(camera.position.distanceTo(librarianNPC.marker)<16)librarianNPC.load();
- // The rack hangs in the museum's Hall A: its garments load while you walk up to the door, not after you step in.
- if(collectionRack&&(camera.position.distanceTo(collectionRack.rack.getWorldPosition(new T.Vector3()))<12||museum?.previewing?.())&&!rackLoading&&rackModels.size<collection.length&&!rackFailures.size)loadRackModels();
+ // The rack hangs in the museum's Hall A: its garments load in the last 12 m to the door, not after you step in (not
+ // from the 40 m walk-up preview: Eden's spawn, 15 m away, is within that, and a rack of garments to parse would land in the first steps).
+ if(collectionRack&&(camera.position.distanceTo(collectionRack.rack.getWorldPosition(new T.Vector3()))<12||nearMuseumDoor())&&!rackLoading&&rackModels.size<collection.length&&!rackFailures.size)loadRackModels();
 }
 function markView(){const libraryView=state.view==='library'||state.view==='librarian',musicView=state.view==='amphitheater';stage.classList.toggle('watching-film',state.view==='film');wallFilm?.setInteractive(state.view==='film');$('browse-library').hidden=!libraryView;$('talk-librarian').hidden=!libraryView;$('inspect-jacket').hidden=libraryView||musicView;$('open-music').hidden=!musicView;for(const [id,view]of[['spawn','spawn'],['library-view','library'],['approach','approach'],['wall-view','wall'],['film-view','film'],['amphitheater-view','amphitheater']]){const selected=state.view===view||(view==='wall'&&state.view==='lookbook')||(view==='library'&&state.view==='librarian');$(id).classList.toggle('selected',selected);$(id).setAttribute('aria-pressed',String(selected));}}
 let edenNavigation=0,returningToEden=false;
