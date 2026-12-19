@@ -306,3 +306,10 @@ html body #build .make-panel .mk-card>.field-label{color:#3c4334!important}
  html body #build #make .make-viewbar .seg button{padding:4px 7px!important}
  html body #build #make .make-3d{height:clamp(290px,calc(100svh - 336px),560px)}
 }
+/* Phones: the colours and the colour picker in even rows (one row of nine where it fits). */
+@media(max-width:560px){
+ html body #build #make .make-swatches{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:5px}
+ html body #build #make .make-swatches :is(.mk-swatch,input[type=color]){width:100%;height:auto;aspect-ratio:1;min-width:0;min-height:0;padding:0}
+ html body #build #make .make-swatches input[type=color]{padding:2px}
+}
+@media(max-width:380px){html body #build #make .make-swatches{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}}
