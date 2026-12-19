@@ -43,7 +43,7 @@ for (const s of SPOTS.filter(s => !only.length || only.includes(s[0]))) {
   if (s[1] === 'cam') await page.evaluate(`(() => { breakline.freeCam = ${JSON.stringify(s.slice(2))}; })()`);
   else {
     const [, x, y, z, yaw, pitch] = s;
-    await page.evaluate(`(() => { breakline.freeCam = null; const g = breakline; for (const f of g.fighters) if (f.bot) { f.brain.think = () => {}; } g.pause(false); const m = g.me; m.x = ${x}; m.y = ${y}; m.z = ${z}; m.vx = m.vz = m.vy = 0; breakline.look(${yaw}, ${pitch}); })()`);
+    await page.evaluate(`(() => { breakline.freeCam = null; const g = breakline; for (const f of g.fighters) if (f.bot) { f.brain.think = () => {}; } g.pause(false); const m = g.me; m.launch = null; if (m.ctl) { m.ctl.reset({ x: ${x}, y: ${y}, z: ${z}, yaw: ${yaw}, nextTick: m.ctl.tick }); m.ctlReset = true; } m.x = ${x}; m.y = ${y}; m.z = ${z}; m.vx = m.vz = m.vy = 0; breakline.look(${yaw}, ${pitch}); })()`);
     await page.evaluate('breakline.sim(0.3)'); await page.evaluate(`(() => { const m = breakline.me; m.x = ${x}; m.y = ${y}; m.z = ${z}; breakline.look(${yaw}, ${pitch}); })()`);
   }
   await sleep(900);
