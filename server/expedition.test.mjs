@@ -50,3 +50,35 @@ test('real shared core: six saved characters, readiness, leader succession and r
  const command=(i,data)=>service.command({...data,token:party[i].token},{user:users[i]});assert.throws(()=>service.command({action:'join',code:party[0].code},{user:users[6]}),{status:409});assert.throws(()=>command(1,{action:'start'}),/host/);assert.throws(()=>command(0,{action:'start'}),/ready/);for(let i=0;i<6;i++)command(i,{action:'ready',ready:true});const started=command(0,{action:'start'});assert.equal(started.players.length,6);assert.equal(started.phase,'playing');assert.throws(()=>command(1,{action:'ring-bell'}),/leader|host/);
  const unsubscribe=service.subscribe(party[1].token,users[1],()=>{},()=>{});unsubscribe();assert.equal(command(0,{action:'sync'}).players.find(p=>p.id===party[1].selfId).connected,false);now+=5;service.tick();const reconnected=command(1,{action:'resume'});assert.equal(reconnected.selfId,party[1].selfId);assert.equal(reconnected.players.find(p=>p.id===party[1].selfId).connected,true);command(0,{action:'leave'});assert.equal(command(1,{action:'sync'}).host,party[1].selfId);now+=61;service.tick();assert.deepEqual(service.stats(),{rooms:0,players:0});
 });
+test('online Nu Apple: open rooms take walk-ins until full, play at once, and a walk-out leaves no ghost',()=>{
+ let now=10;const service=createExpeditionService({createEngine:loadExpeditionEngine(),clock:()=>now}),users=Array.from({length:7},(_,i)=>person('open-'+i));
+ const first=service.command({action:'open'},{user:users[0]});assert.equal(first.phase,'playing');assert.equal(first.open,true);assert.equal(first.huntStarted,false);
+ const crowd=[first];for(let i=1;i<6;i++)crowd.push(service.command({action:'open'},{user:users[i]}));
+ assert.ok(crowd.every(c=>c.code===first.code),'everyone exploring shares one room');assert.equal(crowd[5].players.length,6);assert.ok(crowd[5].players.every(p=>p.ready&&p.status==='alive'));
+ const overflow=service.command({action:'open'},{user:users[6]});assert.notEqual(overflow.code,first.code,'a seventh walks into a new room');
+ assert.deepEqual(service.command({action:'leave',token:crowd[5].token},{user:users[5]}),{ok:true});
+ const after=service.command({action:'sync',token:first.token},{user:users[0]});assert.equal(after.players.length,5);assert.ok(!after.players.some(p=>p.id===users[5].id));
+ assert.equal(service.command({action:'open'},{user:users[5]}).code,first.code,'the freed place is taken again');
+ service.close();
+});
+test('live socket: hello first, then poses reach the engine, every message bounded and checked',()=>{
+ const {service,engines,advance}=fixture(),user=person('a'),host=service.command({action:'create'},{user}),sent=[];let closed=0;
+ const live=service.connect({user,send:value=>sent.push(value),close:()=>closed++});
+ assert.equal(live.message({t:'pose',seq:1,pose:{x:0,y:0,z:0}}),false,'nothing before the hello');
+ const fresh=()=>service.connect({user,send:value=>sent.push(value),close:()=>closed++});
+ for(const bad of [null,[],'text',{t:'hello'},{t:'hello',token:5},{t:'hello',token:'x'.repeat(65)},{t:'hello',token:host.token,generation:{}}])assert.equal(fresh().message(bad),false);
+ assert.equal(fresh().message({t:'hello',token:'0'.repeat(64)}),false,'an unknown token is refused');assert.equal(sent.at(-1).status,401);
+ assert.equal(service.connect({user:person('other'),send:value=>sent.push(value)}).message({t:'hello',token:host.token}),false,'another account cannot take the membership over');
+ sent.length=0;assert.equal(live.message({t:'hello',token:host.token}),true);assert.equal(sent[0].selfId,'a','the hello answers with a snapshot');assert.equal(engines[0].commands.at(-1).data.action,'reconnect');
+ assert.equal(live.message({t:'pose',seq:1,pose:{x:1,y:0,z:2,yaw:.5,pitch:0,movement:'walk',evil:'x'.repeat(5000),status:'escaped'}}),true);
+ const pose=engines[0].commands.at(-1);assert.equal(pose.data.action,'pose');assert.equal(pose.id,'a');assert.deepEqual(pose.data.pose,{x:1,y:0,z:2,yaw:.5,pitch:0,movement:'walk'});
+ for(let i=0;i<20;i++)live.message({t:'pose',seq:2+i,pose:{x:1,y:0,z:2}});const burst=engines[0].commands.filter(c=>c.data.action==='pose').length;assert.equal(burst,10,'a burst after a stall gets through, up to ten');
+ const count=engines[0].commands.length;live.message({t:'pose',seq:30,pose:{x:1,y:0,z:2}});assert.equal(engines[0].commands.length,count,'past the bucket, poses are dropped');
+ advance(.05);sent.length=0;live.message({t:'pose',seq:31,pose:{x:'1',y:0,z:2}});assert.equal(engines[0].commands.length,count,'a bad pose never reaches the engine');assert.equal(sent.find(v=>v.t==='error')?.status,400);
+ advance(.05);live.message({t:'pose',seq:31,pose:{x:1,y:0,z:2,movement:'w'.repeat(17)}});assert.equal(engines[0].commands.length,count);
+ for(const other of [{t:'chat',text:'hi'},{t:'leave'},{t:'collect'},{action:'leave'},{t:'inputs',frames:'x'}])assert.equal(live.message(other),true);
+ assert.ok(!engines[0].commands.slice(count).some(c=>['chat','leave','collect'].includes(c.data.action)),'only the pose and input stream travels on the socket');
+ advance(.05);live.message({t:'pose',seq:32,pose:{x:2,y:0,z:2}});assert.equal(engines[0].commands.at(-1).data.pose.x,2);
+ live.close();assert.equal(engines[0].commands.at(-1).data.action,'disconnect');assert.equal(live.message({t:'pose',seq:33,pose:{x:2,y:0,z:2}}),false);
+ service.close();
+});
