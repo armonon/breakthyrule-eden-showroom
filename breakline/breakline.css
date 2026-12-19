@@ -292,3 +292,4 @@ body.board-open #banner, body.board-open #announces { visibility: hidden; }
 #online-note.bad { color: #ff9a7a; }
 #netstat { position: fixed; right: .6rem; bottom: .5rem; font: 11px/1.2 ui-monospace, monospace; opacity: .7; pointer-events: none; z-index: 5; }
 #netstat[hidden] { display: none; }
+.opts button.lab { align-self: end; margin: 0; padding: 9px 14px; font-size: 11px; letter-spacing: .2em; }

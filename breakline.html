@@ -6,7 +6,7 @@
 <title>BREAKLINE · Break Thy Rule</title>
 <meta name="description" content="Round-based team elimination on a Nu Apple fairground street: one life a round, shields that don't come back, a neutral flag. First to five.">
 <link rel="icon" type="image/png" href="/assets/favicon-32.png">
-<link rel="stylesheet" href="/breakline/breakline.css?v=e2e9456d41c18b2d">
+<link rel="stylesheet" href="/breakline/breakline.css?v=b3f217c4513dc633">
 <script defer src="/assets/three.min.js?v=0c535de97fa620db"></script>
 <script defer src="/movement-state.js?v=9caee36084b07234"></script>
 <script defer src="/expedition-world.js?v=14b7108956373c35"></script>
@@ -25,7 +25,9 @@
 <!-- Bare module names for the splat test (?splat=, breakline/splat.js): 'three' is the page's own three.js r187 re-exported
      as a module (breakline/vendor/three-global.js), Spark is vendored. Unused unless ?splat= is given. -->
 <script type="importmap">{ "imports": { "three": "/breakline/vendor/three-global.js?v=r187", "three/addons/": "/breakline/vendor/three-addons/", "@sparkjsdev/spark": "/breakline/vendor/spark/spark.module.min.js?v=2.4.0" } }</script>
-<script type="module" src="/breakline/main.js?v=d20038a86f21"></script>
+<script defer src="/eden-styles.js?v=69da6dfde8f0ce8c"></script>
+<script defer src="/eden-style-lab.js?v=cde78b33bf99d7a5"></script>
+<script type="module" src="/breakline/main.js?v=7eaab851dc5f"></script>
 <script src="/gl-lost.js?v=2a196081ffa6a4bb"></script>
 </head>
 <body class="in-menu">
@@ -75,6 +77,9 @@
   <p class="lede">Four against four. <b>One life a round. Shields don't come back.</b> Wipe the other team, or carry the neutral flag onto their pad once it goes live. First to five rounds.</p>
   <div class="opts">
    <label>Map <select id="map" data-set="map"><option value="nuapple">Nu Apple</option><option value="hall">Proving Hall</option></select></label>
+   <label title="How Nu Apple is drawn. Changing it reloads the page.">Look <select data-set="look"><option value="form">Form (modelled)</option><option value="splat">Splat (test, desktop)</option><option value="boxes">Boxes (plain)</option></select></label>
+   <label>Style <select data-style></select></label>
+   <button type="button" class="lab" data-style-lab>STYLE LAB</button>
    <label>Bots <select data-set="difficulty"><option value="easy">Easy</option><option value="normal">Normal</option><option value="hard">Hard</option><option value="expert">Expert</option></select></label>
    <label>Teams <select data-set="size"><option value="2">2 v 2</option><option value="3">3 v 3</option><option value="4">4 v 4</option></select></label>
    <label class="check"><input type="checkbox" data-set="flag"> Neutral flag</label>
@@ -120,6 +125,8 @@
    <label>Look speed <input type="range" min=".3" max="3" step=".05" data-set="sens"></label>
    <label>Field of view <input type="range" min="65" max="105" step="1" data-set="fov"></label>
    <label>Volume <input type="range" min="0" max="1" step=".05" data-set="volume"></label>
+   <label>Style <select data-style></select></label>
+   <button type="button" class="lab" data-style-lab>STYLE LAB</button>
   </div>
   <button id="resume" class="go">RESUME</button>
   <button id="quit">QUIT MATCH</button>

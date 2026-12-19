@@ -3,9 +3,10 @@
 // the flag, bunting and bulb strings, rooftop launch decks, and the Moon Temple and the Observatory beyond the walls
 // (each drawn once into a flat card). Plain and quiet at body height so fighters stand out; the decoration is above 3 m.
 // Everything is merged by material and frozen. No lights are added.
-import { BOUNDS, BAY_X, PAD_X, TEAM, disposeTree } from './arena.js?v=d20038a86f21';
-import { loadLife, buildLife } from './map-life.js?v=d20038a86f21';
-import { makeStreet } from './map-street.js?v=d20038a86f21';
+import { BOUNDS, BAY_X, PAD_X, TEAM, disposeTree } from './arena.js?v=7eaab851dc5f';
+import { loadLife, buildLife } from './map-life.js?v=7eaab851dc5f';
+import { makeStreet } from './map-street.js?v=7eaab851dc5f';
+import { setMist, makeAtmos } from './atmos.js?v=7eaab851dc5f';
 
 // The district's landmarks (assets/night/built), each drawn once into a card and stood round the street where
 // night-district.js has them: key, file, x, z, card size. Four of the fourteen were left out to keep the download down.
@@ -32,9 +33,9 @@ const FORM_GLB = '/assets/breakline/form/nuapple.glb';
 // Which of the map's own parts the Form look replaces: box tags, and the named sections floor / walls / lamps / upper.
 // The GLB's scene extras carry the same list; this copy decides the routing before the GLB has loaded.
 const FORM_COVERS = new Set(['floor', 'walls', 'lamps', 'upper', 'arcade', 'column', 'walkway', 'pier', 'stair', 'parapet', 'endsign', 'bill', 'screen', 'booth', 'kiosk', 'tower', 'stall', 'bench', 'plinth', 'rail', 'shed', 'gatepost', 'arch', 'roofdeck']);
-const formOn = () => !/[?&]form=0\b/.test(location.search);
+const formOn = () => !/[?&]form=0\b/.test(location.search) && window.breaklineLook !== 'boxes';   // menu LOOK: boxes (main.js)
 // What a bullet meets, per Form surface id (Form: app/level-kit.ts SURFACES[id].hit).
-export const SURFACE_HIT = { plaster: 'plaster', stone: 'stone', cobble: 'cobble', brass: 'brass', iron: 'metal', wood: 'wood', glass: 'glass', window: 'glass', roof: 'stone', cloth: 'cloth', dark: 'wood', neon: 'glass', lamp: 'glass', sign: 'wood' };
+export const SURFACE_HIT = { plaster: 'plaster', stone: 'stone', cobble: 'cobble', brass: 'brass', iron: 'metal', wood: 'wood', glass: 'glass', window: 'glass', roof: 'stone', cloth: 'cloth', dark: 'wood', neon: 'glass', lamp: 'glass', sign: 'wood', paper: 'cloth', rust: 'metal', grime: 'plaster' };
 // Before the GLB (or without it): a surface per tag, as the box look paints them.
 const TAG_SURFACE = { arcade: ['roof', 'plaster'], column: ['brass', 'plaster'], walkway: ['wood', 'wood'], pier: ['brass', 'iron'], stair: ['wood', 'wood'], parapet: ['brass', 'stone'], endsign: ['brass', 'dark'], bill: ['brass', 'plaster'], screen: ['brass', 'plaster'],
   booth: ['wood', 'plaster'], kiosk: ['wood', 'plaster'], tower: ['wood', 'plaster'], stall: ['wood', 'plaster'], bench: ['wood', 'wood'], plinth: ['brass', 'stone'], rail: ['brass', 'stone'], shed: ['roof', 'wood'], gatepost: ['brass', 'plaster'], arch: ['brass', 'dark'],
@@ -45,6 +46,10 @@ const boxKey = b => [b.minX, b.maxX, b.minY || 0, b.maxY, b.minZ, b.maxZ].map(v 
 export function surfaceOf(box, p) {
   const pick = id => ({ id, hit: SURFACE_HIT[id] || 'plaster' });
   if (!box || box === 'floor') return pick('cobble');
+  // A prop on the box (a poster, a neon letter, a sign: Form's prop table) is what the shot met, if the point is on it.
+  const props = got.form?.extras?.props;
+  if (p && props) { const x = p.x ?? p[0], y = p.y ?? p[1], z = p.z ?? p[2], e = .04;
+    for (const q of props) if (x > q.min[0] - e && x < q.max[0] + e && y > q.min[1] - e && y < q.max[1] + e && z > q.min[2] - e && z < q.max[2] + e) return { ...pick(q.surface), form: true, prop: q.kind }; }
   const table = got.form?.extras?.surfaces?.[boxKey(box)], top = p && Math.abs((p.y ?? p[1]) - box.maxY) < .03;
   if (table) return { ...pick(top ? table.top : table.side), form: true };   // form: read from the drawn Form look's own table
   const t = TAG_SURFACE[box.tag] || TAG_SURFACE[box.kind] || ['plaster', 'plaster'];
@@ -74,6 +79,7 @@ const SHOPS = [['APPLE PAWN', '#ffcf7a', '#3a1d0b', 'PAWN'], ['NOODLE BAR', '#ff
 
 export function buildNuApple(scene, L) {
   let floorCovered = null;   // the street floor, when the Form look replaces it
+  const phone = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
   const THREE = window.THREE, merge = window.ShowroomBufferGeometryUtils.mergeGeometries;
   const root = new THREE.Group(); root.name = 'Nu Apple'; scene.add(root);
   const life = buildLife(scene, L, root);
@@ -335,16 +341,21 @@ export function buildNuApple(scene, L) {
   root.add(new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xcfd8ff, size: 1.4, sizeAttenuation: false, fog: false, toneMapped: false })));
 
   // ---------------------------------------------------------------- the landmarks, each on one card
+  // The Moon Temple and the Observatory, the two seen past the launch decks, are drawn sharper than the rest; all of them
+  // take the night's fog, so the far ones sink into the haze (phase 4: scenery beyond the walls).
   const cards = SKYLINE.map(([key, , x, z, size]) => {
-    const rt = new THREE.WebGLRenderTarget(384, 384, { samples: 2 }); rt.texture.colorSpace = THREE.SRGBColorSpace;
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(size, size), flat({ map: rt.texture, color: 0xb9aebc, alphaTest: .5, fog: false, toneMapped: false }));
+    const near = key === 'temple' || key === 'observatory', res = phone ? (near ? 512 : 256) : (near ? 1024 : 512);
+    const rt = new THREE.WebGLRenderTarget(res, res, { samples: 2 }); rt.texture.colorSpace = THREE.SRGBColorSpace; rt.texture.anisotropy = 4;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(size, size), flat({ map: rt.texture, color: 0xc4bcc8, alphaTest: .5, fog: true, toneMapped: false }));
     m.position.set(x, size / 2 - 1, z); m.rotation.y = Math.atan2(-x, -z); m.name = 'nuapple ' + key; m.visible = false; root.add(m);
     return { key, rt, m };
   });
   // Draws each landmark's model once into its card, then frees the model's buffers.
   function paint(renderer) {
-    const stage = new THREE.Scene(); stage.add(new THREE.HemisphereLight(0x9aa4d8, 0x5a3a22, 1.6));
-    const key = new THREE.DirectionalLight(0xffc58a, 2.2); key.position.set(.6, .2, 1); stage.add(key);
+    // Lit as at night: a cool moon from high on one side, the fair's warm glow from below in front, a dim blue sky.
+    const stage = new THREE.Scene(); stage.add(new THREE.HemisphereLight(0x6a78b8, 0x4a2e1c, 1.05));
+    const key = new THREE.DirectionalLight(0xc0ccff, 1.7); key.position.set(-.55, .9, .45); stage.add(key);
+    const glow = new THREE.DirectionalLight(0xffa860, 1.6); glow.position.set(.25, -.35, 1); stage.add(glow);
     const cam = new THREE.OrthographicCamera(), was = renderer.getRenderTarget(), clear = renderer.getClearColor(new THREE.Color()), alpha = renderer.getClearAlpha();
     for (const card of cards) {
       const model = got[card.key]; if (!model) continue;
@@ -365,6 +376,10 @@ export function buildNuApple(scene, L) {
   // ---------------------------------------------------------------- the night's light (the scene's own lamps, retuned)
   const was = { background: scene.background, fog: scene.fog, lights: [] };
   scene.background = new THREE.Color(0x0a0b16); scene.fog = new THREE.Fog(0x2a1a1c, 45, 130);
+  // A low mist over the cobbles (atmos.js), warm from the shop windows and lamps it hangs among. ?mist=0 leaves it out.
+  const mistOn = !/[?&]mist=0\b/.test(location.search);
+  setMist(mistOn ? { density: phone ? .03 : .035, base: 0, falloff: 1.1, max: .35, color: 0x46383a } : null);
+  let atmos = null;
   for (const l of scene.children) if (l.isLight) {
     was.lights.push([l, l.color.getHex(), l.groundColor?.getHex(), l.intensity]);
     if (l.isHemisphereLight) { l.color.setHex(0xc6c2e6); l.groundColor.setHex(0x6b4a34); l.intensity = 1.7; }
@@ -390,6 +405,57 @@ export function buildNuApple(scene, L) {
   // light the players, who have no lightmap), so the bake is let in at a fraction. ?formgain= tries other values.
   const LIGHTMAP_GAIN = +(location.search.match(/[?&]formgain=([\d.]+)/)?.[1] ?? .6);
   const WHITEN = { plaster: .6, stone: .25, cobble: 0, wood: .2, roof: .1 };   // how far a scan's colour is let through untinted
+  // Pasted playbills for the Form look's posters (Form's poster op: 4 across, 2 down), one for each of Nu Apple's trades
+  // and the fair; aged (stains, a fold, a torn corner) and drawn once.
+  let bills = null;
+  function billboards() {
+    if (bills) return bills;
+    const BILLS = [['THE BIJOU', 'MIDNIGHT', 'PICTURE SHOW', '#5a1e1e', '#f3d27a'], ['PENNY ARCADE', 'ONE CENT', 'WONDERS', '#3b1f55', '#f0c8ff'], ['MADAME FORTUNE', 'YOUR FATE', 'TOLD NIGHTLY', '#1f2a4a', '#ffd35c'],
+      ['RECORDS', 'NEW', 'SHELLAC', '#173a4a', '#bfe8ff'], ['NOODLE BAR', 'HOT BOWLS', 'ALL NIGHT', '#6a1c12', '#ffe0c8'], ['CAFE 1893', 'COFFEE', 'SINCE THE FAIR', '#3a2614', '#ffcf9a'],
+      ['ALL-NITE DINER', 'PIE & COFFEE', '10 CENTS', '#163a22', '#c8ffd4'], ['APPLE PAWN', 'WE BUY', 'GOLD & WATCHES', '#4a3412', '#ffe6a8']];
+    const c = canvas(1024, 768, g => {
+      BILLS.forEach(([trade, a, b, ink, hi], i) => {
+        const x = (i % 4) * 256, y = (i / 4 | 0) * 384;
+        g.fillStyle = '#d9cba6'; g.fillRect(x, y, 256, 384);
+        g.fillStyle = ink; g.fillRect(x + 12, y + 12, 232, 360);
+        g.strokeStyle = hi; g.lineWidth = 3; g.strokeRect(x + 22, y + 22, 212, 340);
+        g.fillStyle = hi; g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.font = '900 25px Georgia, serif'; g.fillText(trade, x + 128, y + 58, 200);
+        g.fillRect(x + 50, y + 80, 156, 3);
+        // a sunburst, a star or a moon: the bill's picture
+        g.save(); g.translate(x + 128, y + 180); g.strokeStyle = hi; g.lineWidth = 2;
+        if (i % 3 === 0) for (let k = 0; k < 16; k++) { g.rotate(Math.PI / 8); g.beginPath(); g.moveTo(14, 0); g.lineTo(62, 0); g.stroke(); }
+        else if (i % 3 === 1) { g.beginPath(); for (let k = 0; k < 10; k++) { const r = k % 2 ? 24 : 58, t = k / 10 * Math.PI * 2 - Math.PI / 2; g.lineTo(Math.cos(t) * r, Math.sin(t) * r); } g.closePath(); g.fill(); }
+        else { g.beginPath(); g.arc(0, 0, 52, 0, 7); g.fill(); g.fillStyle = ink; g.beginPath(); g.arc(20, -10, 46, 0, 7); g.fill(); }
+        g.restore();
+        g.font = 'bold 30px Georgia, serif'; g.fillText(a, x + 128, y + 280, 210); g.font = '600 20px Georgia, serif'; g.fillText(b, x + 128, y + 318, 210);
+        // age: stains, a fold across the middle, a torn corner
+        for (let k = 0; k < 14; k++) { g.fillStyle = `rgba(70,45,20,${.04 + rand() * .08})`; g.beginPath(); g.arc(x + rand() * 256, y + rand() * 384, 8 + rand() * 40, 0, 7); g.fill(); }
+        g.fillStyle = 'rgba(255,240,210,.12)'; g.fillRect(x, y + 191, 256, 2); g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(x, y + 193, 256, 2);
+        g.fillStyle = 'rgba(0,0,0,0)'; g.save(); g.globalCompositeOperation = 'destination-out'; g.beginPath(); g.moveTo(x + 256, y); g.lineTo(x + 256 - 30 - (i * 7) % 20, y); g.lineTo(x + 256, y + 26 + (i * 11) % 24); g.fill(); g.restore();
+      });
+    });
+    bills = texture(c, false); bills.anisotropy = 8; formParts.tex.push(bills); return bills;
+  }
+  // Grime: Form's decal (vertex colour = how much it darkens, 1 = clean), multiplied over what is drawn behind it with a
+  // streak texture in metres, so it is neither a flat smudge nor the same everywhere.
+  let streaks = null;
+  function grimeMaterial() {
+    streaks ??= texture(canvas(256, 256, (g, w, h) => {
+      g.fillStyle = '#000'; g.fillRect(0, 0, w, h);
+      for (let k = 0; k < 90; k++) { const x = rand() * w, len = 30 + rand() * 220, wd = 1 + rand() * 6; const gr = g.createLinearGradient(0, 0, 0, len); gr.addColorStop(0, `rgba(255,255,255,${.25 + rand() * .55})`); gr.addColorStop(1, 'rgba(255,255,255,0)');
+        g.fillStyle = gr; g.fillRect(x, 0, wd, len); g.fillRect(x - w, 0, wd, len); }
+      for (let k = 0; k < 400; k++) { g.fillStyle = `rgba(255,255,255,${rand() * .25})`; g.fillRect(rand() * w, rand() * h, 1 + rand() * 4, 1 + rand() * 4); }
+    }), false);
+    streaks.wrapS = streaks.wrapT = THREE.RepeatWrapping; streaks.colorSpace = THREE.NoColorSpace; formParts.tex.push(streaks);
+    return new THREE.ShaderMaterial({
+      uniforms: { map: { value: streaks } }, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.MultiplyBlending, premultipliedAlpha: true,
+      polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4,
+      vertexShader: 'varying vec3 vC; varying vec2 vU; void main(){ vC = color; vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+      // uv are metres along the face: streaks run down a wall ~1.6 m a tile; the vertex colour says how dark at most.
+      fragmentShader: 'uniform sampler2D map; varying vec3 vC; varying vec2 vU; void main(){ float s = texture2D(map, vec2(vU.x / 1.6, -vU.y / 1.6)).r; float k = .35 + .65 * s; gl_FragColor = vec4(mix(vec3(1.), vC, k), 1.); }',
+    });
+  }
   function useForm() {
     const form = got.form; if (!form || formParts.group) return;
     const lm = form.lightmap, scale = form.extras.lightmap?.scale || 1;
@@ -400,7 +466,15 @@ export function buildNuApple(scene, L) {
     for (const src of form.scene.children.flatMap(c => c.isMesh ? [c] : c.children.filter(k => k.isMesh))) {
       const sm = src.material, id = sm.userData?.formSurface || 'plaster';
       let mat;
-      if (['lamp', 'neon', 'window', 'sign'].includes(id)) {
+      if (id === 'grime') mat = grimeMaterial();
+      else if (id === 'paper') mat = new THREE.MeshStandardMaterial({ map: billboards(), color: 0xe8e0d0, roughness: .95, lightMap: lm, lightMapIntensity: scale * LIGHTMAP_GAIN, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
+      else if (id === 'neon') {
+        // Form writes the tubes' colours as sRGB values; taken to linear once (the geometry is shared by every build),
+        // so a sign's orange stays orange instead of washing to cream under the glow's gain.
+        const col = src.geometry.attributes.color;
+        if (col && !src.geometry.userData.linear) { const c = new THREE.Color(); for (let i = 0; i < col.count; i++) { c.setRGB(col.getX(i), col.getY(i), col.getZ(i), THREE.SRGBColorSpace); col.setXYZ(i, c.r, c.g, c.b); } col.needsUpdate = true; src.geometry.userData.linear = true; }
+        mat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.6, 1.6), vertexColors: !!col, toneMapped: false });
+      } else if (['lamp', 'window', 'sign'].includes(id)) {
         mat = new THREE.MeshBasicMaterial({ color: sm.emissive?.clone().multiplyScalar(id === 'window' ? .9 : 1.4) || new THREE.Color(1, 1, 1), vertexColors: !!src.geometry.attributes.color, toneMapped: id === 'window' });
       } else {
         const [map, normalMap, roughnessMap, tile] = TILE[id] || [];
@@ -415,13 +489,17 @@ export function buildNuApple(scene, L) {
       const m = new THREE.Mesh(src.geometry, mat); m.name = 'nuapple form ' + id;
       // The bake already holds the street's own shadows; the architecture casts none live (each lamp's shadow pass would
       // draw the whole street again), it only receives the players' shadows.
-      m.castShadow = false; m.receiveShadow = !['lamp', 'neon', 'window', 'sign'].includes(id);
+      m.castShadow = false; m.receiveShadow = !['lamp', 'neon', 'window', 'sign', 'grime'].includes(id);
+      if (id === 'grime') m.renderOrder = 1;   // over the walls it stains
       m.matrixAutoUpdate = false; m.updateMatrix();
       formParts.mats.push(mat); group.add(m);
     }
     group.matrixAutoUpdate = false; group.updateMatrixWorld(true);
     for (const m of formCovered) m.visible = false;
     root.add(group); formParts.group = group;
+    // Light shafts under the strong lamps the bake knows (street lamps, the gateway's globes, the deck lanterns).
+    const lamps = (form.extras.lights || []).filter(l => l.intensity >= 2 && l.position[1] > 3).map(l => ({ ...l, scale: l.intensity > 6 ? 1 : .8 }));
+    if (mistOn && lamps.length) try { atmos = makeAtmos({ root, lamps, phone, hooks: window.breaklineCtx.hooks }); } catch (e) { console.warn('[breakline] no light shafts', e); }
   }
 
   let painted = false;
@@ -437,15 +515,17 @@ export function buildNuApple(scene, L) {
     surfaceOf,
     // The Form look's meshes once shown (null before): the splat (splat.js) uses them as its depth proxy.
     formGroup: () => formParts.group,
+    // The air: mist settings, shafts and motes (debug: breakline.atmos()).
+    atmos: o => (o && atmos?.tune(o), atmos?.info() || { lamps: 0, mist: mistOn }),
     // What the Form look is doing: for the debug handle and the checks.
     // Debug: formTune(gain) sets how much of the bake the Form surfaces take.
     formTune: gain => { for (const m of formParts.mats) if (m.lightMap) m.lightMapIntensity = (got.form?.extras.lightmap?.scale || 1) * gain; return gain; },
     formInfo: () => ({ loaded: !!got.form, shown: !!formParts.group, meshes: formParts.group?.children.length || 0, hidden: formCovered.filter(m => !m.visible).length,
       triangles: formParts.group ? formParts.group.children.reduce((n, m) => n + (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3, 0) : 0,
-      surfaces: formParts.group?.children.map(m => ({ id: m.name.replace('nuapple form ', ''), color: m.material.color.getHexString(), map: !!m.material.map, lightMap: !!m.material.lightMap, gain: m.material.lightMapIntensity, uv1: !!m.geometry.attributes.uv1, colors: !!m.geometry.attributes.color, emissive: m.material.emissive?.getHexString() })) || [], lightmap: got.form?.extras.lightmap || null }),
+      surfaces: formParts.group?.children.map(m => ({ id: m.name.replace('nuapple form ', ''), color: m.material.color?.getHexString(), map: !!m.material.map, lightMap: !!m.material.lightMap, gain: m.material.lightMapIntensity, uv1: !!m.geometry.attributes.uv1, colors: !!m.geometry.attributes.color, emissive: m.material.emissive?.getHexString() })) || [], lightmap: got.form?.extras.lightmap || null }),
     dispose() {
       if (formParts.group) { root.remove(formParts.group); for (const m of formParts.mats) m.dispose(); for (const t of formParts.tex) t.dispose(); }
-      scene.background = was.background; scene.fog = was.fog;
+      scene.background = was.background; scene.fog = was.fog; setMist(null); atmos?.dispose();
       for (const [l, color, ground, intensity] of was.lights) { l.color.setHex(color); if (ground !== undefined) l.groundColor.setHex(ground); l.intensity = intensity; }
       street.dispose(); life.dispose(); disposeTree(scene, root); for (const card of cards) card.rt.dispose();
       for (const m of Object.values(mats)) { m.map?.dispose(); m.dispose(); }

@@ -3,8 +3,8 @@
 // from armonon/form-studio by tools/lab/form-fabric/). This file is the lab's own interface around it:
 // start from a block, reshape or draw pattern pieces, place artwork on a piece, see the cloth fall on a body
 // (your Eden character's proportions, a random body, or the garment alone), then send it to the studio for a quote.
-import { openCreator } from './lab-character.mjs?v=11';
-import { loadFabric, createFittingRoom, newRandomModel, fitTemplateLength, bodyVariant, widen, EASE } from './lab-fitting.mjs?v=50';
+import { openCreator } from './lab-character.mjs?v=14';
+import { loadFabric, createFittingRoom, newRandomModel, fitTemplateLength, bodyVariant, widen, EASE } from './lab-fitting.mjs?v=69';
 import { pieceMarks, seamReport, productionCheck, allowanceOf, patternSvg, patternDxf, patternPdf, pleatSeam, pleats as pleatsOn, fabricNeeded } from './lab-pattern-marks.mjs?v=2';
 const $ = id => document.getElementById(id);
 import { ARTWORK_POOL, artworkThumb, PICKER_TAGS } from '/labkit/artwork-pool.mjs';
@@ -63,7 +63,6 @@ async function newProject(kind, { standard = false } = {}) {
   project.graphics = carryGraphics(before, project);
   history = []; future = []; syncHistory(); userView = null; pendingSew = null;
   selected = project.pieces[0]?.id || null; selGraphic = null; tool = kind === 'custom' ? 'draw' : 'select'; renderArtDrawer();
-  for (const b of $('make-bases').children) b.setAttribute('aria-pressed', String(b.dataset.kind === kind));
   changed();
 }
 /** Refit the same pattern to a different body: Form grades every piece to the new measurements. */
@@ -83,6 +82,8 @@ let drapeTimer = 0;
 let saveTimer = 0;
 function changed({ drape = true } = {}) {
   drawPattern(); renderPiecePanel(); renderFit(); renderAudit(); renderCheck(); renderBuy(); markSwatch();
+  // Start from shows the block this pattern is, however it got here (a new block, Design, a saved link, a draft, undo).
+  for (const b of $('make-bases').children) if (b.dataset.kind) b.setAttribute('aria-pressed', String(b.dataset.kind === project.kind));
   // Drafts are kept on this device, so a design survives a refresh.
   clearTimeout(saveTimer); saveTimer = setTimeout(() => { try { localStorage.setItem(DRAFT_KEY, JSON.stringify({ at: Date.now(), project: F.serializeGarment(project) })); } catch { try { localStorage.setItem(DRAFT_KEY, JSON.stringify({ at: Date.now(), project: F.serializeGarment({ ...project, graphics: [] }) })); } catch {} } }, 600);
   if (drape) { clearTimeout(drapeTimer); drapeTimer = setTimeout(startDrape, 450); }
@@ -115,9 +116,11 @@ function drawPattern() {
   const rect = svg.getBoundingClientRect(), px = rect.width > 40 ? Math.max(viewBox.w / rect.width, viewBox.h / rect.height) : unit;
   svg.replaceChildren();
   // A 10 cm grid, like pattern paper.
-  const grid = s('g', { class: 'mk-grid' });
-  for (let x = Math.ceil(viewBox.x / 100) * 100; x < viewBox.x + viewBox.w; x += 100) grid.append(s('line', { x1: x, x2: x, y1: viewBox.y, y2: viewBox.y + viewBox.h }));
-  for (let y = Math.ceil(viewBox.y / 100) * 100; y < viewBox.y + viewBox.h; y += 100) grid.append(s('line', { y1: y, y2: y, x1: viewBox.x, x2: viewBox.x + viewBox.w }));
+  // The drawing is fitted and centred, so the canvas shows more than the view box along one side: rule all of it.
+  const grid = s('g', { class: 'mk-grid' }), seen = rect.width > 40 ? { w: rect.width * px, h: rect.height * px } : viewBox;
+  const gx = viewBox.x - (seen.w - viewBox.w) / 2, gy = viewBox.y - (seen.h - viewBox.h) / 2;
+  for (let x = Math.ceil(gx / 100) * 100; x < gx + seen.w; x += 100) grid.append(s('line', { x1: x, x2: x, y1: gy, y2: gy + seen.h }));
+  for (let y = Math.ceil(gy / 100) * 100; y < gy + seen.h; y += 100) grid.append(s('line', { y1: y, y2: y, x1: gx, x2: gx + seen.w }));
   svg.append(grid);
   const defs = s('defs'), mk = s('marker', { id: 'mk-arrow', viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 5, markerHeight: 5, orient: 'auto-start-reverse' });
   mk.append(s('path', { d: 'M0 0L10 5L0 10z', class: 'mk-arrowhead' })); defs.append(mk); svg.append(defs);
@@ -153,7 +156,12 @@ function drawPattern() {
         g.append(box);
       }
     }
-    const label = s('text', { x: 0, y: 0, class: 'mk-label' }); label.textContent = p.name; g.append(label);
+    // The name sits in the middle of the piece (its area's centre), never across an edge.
+    const mid = (() => { let a = 0, cx = 0, cy = 0; p.points.forEach((q, i) => { const r = p.points[(i + 1) % p.points.length], c = q.x * r.y - r.x * q.y; a += c; cx += (q.x + r.x) * c; cy += (q.y + r.y) * c; });
+      return Math.abs(a) > 1e-6 ? { x: cx / (3 * a), y: cy / (3 * a) } : { x: p.points.reduce((t, q) => t + q.x, 0) / p.points.length, y: p.points.reduce((t, q) => t + q.y, 0) / p.points.length }; })();
+    const label = s('text', { x: mid.x, y: -mid.y, class: 'mk-label' }); label.textContent = p.name; g.append(label);
+    // On a narrow piece the name shrinks to 70% of the piece's widest span (the font is monospace, about 0.6 em a letter).
+    { const xs = p.points.map(q => q.x), fit = (Math.max(...xs) - Math.min(...xs)) * .7 / (.6 * Math.max(1, p.name.length)); if (fit < 14 * unit) label.style.fontSize = Math.max(fit, 7 * unit) + 'px'; }
     // Edges: seams drawn in their seam's colour (the matching edge on the other piece has the same colour and number),
     // edge lengths on the selected piece, and wide invisible hit lines for the Sew and Curve tools.
     p.points.forEach((_, i) => {
@@ -444,7 +452,7 @@ function setEase(next) {
   if (!EASE.hasOwnProperty(next) || next === ease) return;
   if (!project.pieces.some(p => p.stockPlacement?.region === 'torso')) { ease = next; renderFit(); return; }
   remember();
-  try { project = widen(project, EASE[next] - EASE[ease]); ease = next; changed(); status({ slim: 'Slim fit: close to the body.', regular: 'Regular fit: about 8 cm more room round the chest than slim.', relaxed: 'Relaxed fit: roomy, with the shoulders dropped a little.' }[next]); }
+  try { project = widen(project, EASE[next] - EASE[ease]); ease = next; changed(); const skirt = project.kind === 'skirt'; status({ slim: 'Slim fit: close to the body.', regular: skirt ? 'Regular fit: about 8 cm more room round the hips than slim; the waistband stays snug.' : 'Regular fit: about 8 cm more room round the chest than slim.', relaxed: skirt ? 'Relaxed fit: roomy over the hips and hem; the waistband stays snug.' : 'Relaxed fit: roomy, with the shoulders dropped a little.' }[next]); }
   catch (err) { history.pop(); syncHistory(); status(err.message, true); }
 }
 /** Cut for your measurements or a standard size: the pattern is graded to it, with every change you made kept. */
@@ -460,7 +468,7 @@ function renderFit() {
   const box = $('make-fit'); if (!box || !project?.pieces) return;
   if ($('make-size').value !== cutFor) $('make-size').value = cutFor;
   const m = room?.body?.measurements, near = nearestSize(m), cm = v => Math.round(v / 10);
-  $('make-size-hint').textContent = m ? (cutFor === 'body' ? `Ordered as ${near}, the nearest size (chest ${cm(m.bust)} cm, waist ${cm(m.waist)} cm).` : near === cutFor ? `${cutFor} is this model’s size.` : `This model is nearest a ${near}.`) : '';
+  $('make-size-hint').textContent = m ? (cutFor === 'body' ? `Ordered as ${near}, the nearest size (chest ${cm(m.bust)} cm, waist ${cm(m.waist)} cm).` : near === cutFor ? `${cutFor} is this model’s size.` : `This model is nearest an ${near}.`) : '';
   const top = project.pieces.some(x => x.stockPlacement?.region === 'torso'), sleeve = project.pieces.some(x => x.stockPlacement?.region === 'sleeve');
   $('make-ease').hidden = !top;
   for (const b of document.querySelectorAll('#make-ease [data-ease]')) b.setAttribute('aria-pressed', String(b.dataset.ease === ease));
@@ -1279,11 +1287,14 @@ async function addToCart() {
 function status(text, error = false) { const el = $('make-status'); el.textContent = text; el.classList.toggle('is-error', error); }
 
 // ---------------------------------------------------------------- mount
-let mounted = false, pendingHandoff = null;
-function fromDesign(json) { if (openDesign(json, 'Your design')) { ease = 'regular'; refit(); status('Your garment from Design is on the pattern, prints in place: reshape it, add darts or artwork, then add it to your cart.'); } }
+let mounted = false, pendingHandoff = null, pendingSize = null;
+function fromDesign(json, size) {
+  // A size picked in Design is the size Pattern cuts and sells; without one, the model's own measurements.
+  if (SIZES.includes(size)) { cutFor = size; sizeTouched = true; } else if (size === 'XXL') { cutFor = 'XL'; sizeTouched = true; }
+  if (openDesign(json, 'Your design')) { ease = 'regular'; refit(); status('Your garment from Design is on the pattern, prints in place: reshape it, add darts or artwork, then add it to your cart.'); } }
 /** Design hands its current choice over as a Form project (JSON). `quiet`: only if nothing has been drafted yet. */
 let drafted = false;
-export function handOff(json, { quiet = false } = {}) { if (quiet && drafted) return; if (F && project?.pieces) fromDesign(json); else pendingHandoff = json; }
+export function handOff(json, { quiet = false, size = null } = {}) { if (quiet && drafted) return; if (F && project?.pieces) fromDesign(json, size); else { pendingHandoff = json; pendingSize = size; } }
 export async function mountMake() {
   if (mounted) { room?.render(); return; } mounted = true;
   status('Loading the pattern studio…');
@@ -1342,7 +1353,7 @@ export async function mountMake() {
   $('make-symmetric').onclick = () => { symmetric = !symmetric; $('make-symmetric').setAttribute('aria-pressed', String(symmetric)); };
   // Phones show the pattern or the 3D fitting, one at a time (desktop shows both side by side; the switch is hidden).
   const make = $('make'), phoneView = v => { make.dataset.phone = v; for (const b of make.querySelectorAll('[data-phone-view]')) b.setAttribute('aria-pressed', String(b.dataset.phoneView === v)); if (v === '3d') { room?.render(); make.querySelector('[data-phone-view="3d"]')?.classList.remove('is-new'); } };
-  for (const b of make.querySelectorAll('[data-phone-view]')) b.onclick = () => { phoneView(b.dataset.phoneView); make.querySelector('.make-phone-switch').scrollIntoView({ block: 'nearest' }); };
+  for (const b of make.querySelectorAll('[data-phone-view]')) b.onclick = () => { phoneView(b.dataset.phoneView); make.querySelector('.make-phone-switch').scrollIntoView({ block: b.dataset.phoneView === '3d' ? 'start' : 'nearest' }); };
   phoneView('pattern');
   $('make-fitmap').onclick = () => { fitMapOn = !fitMapOn; $('make-fitmap').setAttribute('aria-pressed', String(fitMapOn)); $('make-fitmap-legend').hidden = !fitMapOn; const r = room?.setFitMap(fitMapOn); if (r) status(`Fit map: red is tight (using over half the cloth's stretch, ${Math.round(r.tightShare * 100)}% of it), blue is eased. ${fitWords() || ''}`.trim()); };
   $('make-front').onclick = () => room?.turnTo('front'); $('make-back').onclick = () => room?.turnTo('back');
@@ -1408,7 +1419,7 @@ export async function mountMake() {
   // A shared link (/lab#make=ID) or a design handed over from Design your garment opens in place of the default.
   const linked = location.hash.match(/^#make=([A-Za-z0-9-]{6,40})$/)?.[1];
   if (linked) await loadOnline(linked);
-  else if (pendingHandoff) { const json = pendingHandoff; pendingHandoff = null; fromDesign(json); }
+  else if (pendingHandoff) { const json = pendingHandoff; pendingHandoff = null; fromDesign(json, pendingSize); }
   if (room) room.prepareBody().then(() => refit()).catch(() => {});
   window.btrMake = { addPieceBySize, get project() { return project; }, set project(v) { project = v; changed(); }, get body() { return room?.body; }, get selPoint() { return selPoint; }, room, F, shape, sewClick, curveClick, dartClick, pleatClick, setPleat, removePleat, addFacing, openingsOf, notchClick, copyPiece, trueUp, setEdgeLength, exportAs, openDesign, autoSew, redo, undo,
     files: () => ({ svg: patternSvg(F, project, { size: orderSize() }), dxf: patternDxf(F, project, { size: orderSize() }), pdf: patternPdf(F, project, { size: orderSize() }) }), setEase, setCutFor, get ease() { return ease; }, get cutFor() { return cutFor; }, orderSize, nearestSize, check: () => productionCheck(F, project), select: (id, point = null) => { selected = id; selPoint = point; drawPattern(); renderPiecePanel(); } };

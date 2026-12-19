@@ -20,21 +20,21 @@
  <script defer src="/assets/three.min.js?v=187"></script>
  <script defer src="/asset-loader.js?v=collection-eye-2"></script>
  <script src="/site/gpu.js?v=1"></script>
- <script defer src="/site/garment-stage.js?v=warm-1"></script>
+ <script defer src="/site/garment-stage.js?v=warm-2"></script>
  <script defer src="/site/config.js?v=1"></script>
  <script defer src="/site/site.js?v=toolbar-no-account-1"></script>
  <script type="module" src="/site/cart-ui.js?v=spoken-1"></script>
-  <script type="module" src="/site/lab.js?v=studio-36"></script>
+  <script type="module" src="/site/lab.js?v=studio-55"></script>
  <script defer src="/site/ad-breaks.js?v=contrast-7"></script>
  <link rel="stylesheet" href="/site/shared-header.css?v=about-1">
  <link rel="stylesheet" href="/site/shared-header-layout.css?v=reserve-1">
  <script defer src="/site/shared-header.js?v=small-apple-1"></script>
- <link rel="stylesheet" href="/site/lab-flow.css?v=studio-2">
+ <link rel="stylesheet" href="/site/lab-flow.css?v=studio-6">
 <script defer src="/core-collection/cycle.js?v=softgl-1"></script>
 <link rel="stylesheet" href="/site/garment-graphics-editor.css?v=2">
 <link rel="stylesheet" href="/site/brand-logo.css?v=night-2">
 <link rel="stylesheet" href="/site/lab-product.css?v=1">
-<link rel="stylesheet" href="/site/lab-make.css?v=18">
+<link rel="stylesheet" href="/site/lab-make.css?v=22">
 <link rel="stylesheet" href="/site/lab-fitting.css?v=10">
 <script type="module" src="/site/product-navigation.mjs?v=1"></script>
 <link rel="stylesheet" href="/site/legible.css?v=1">
@@ -72,6 +72,7 @@
      </div>
      <div class="stage-3d" id="stage-3d" tabindex="0" aria-label="3D garment. Drag or use the arrow keys to turn it."></div>
      <div class="stage-none" id="stage-none" hidden><p class="stage-none-title" id="stage-none-title"></p><p class="fine" id="stage-none-text"></p><div class="stage-none-art" id="stage-none-art"></div></div>
+     <img class="stage-poster" id="stage-poster" alt="" decoding="async" hidden>
      <p class="stage-loading" id="stage-loading" role="status" hidden>Loading the 3D blank…</p>
      <p class="stage-note" id="stage-note" hidden></p>
      <div class="print-drag" id="print-drag" hidden aria-hidden="true"></div>
@@ -141,7 +142,7 @@
 
    <div class="lab-flow-footer" aria-label="Your garment price">
     <p id="flow-status" role="status"></p>
-    <div class="flow-price" aria-live="polite" aria-atomic="true"><span id="flow-total-label">Item total · USD</span><strong id="flow-total">—</strong></div>
+    <div class="flow-price" aria-live="polite" aria-atomic="true"><span id="flow-total-label">Total (USD)</span><strong id="flow-total">—</strong></div>
     <div class="flow-price-summary"><p id="flow-price-detail" aria-live="polite"></p><p class="flow-price-extras">Artwork included. Shipping and tax calculated separately.</p></div>
     <div class="flow-price-actions"><button type="button" class="ghost" id="share-design" hidden>Share design</button><button type="submit" form="lab-form" id="add-to-cart" class="solid" hidden>Save design</button></div>
    </div>

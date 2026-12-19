@@ -8,6 +8,9 @@ import { ARTWORK_POOL } from '/labkit/artwork-pool.mjs';
 import { createPrinter, BLANKS, preloadArt } from './discovery-print.mjs?v=1';
 
 const $ = id => document.getElementById(id), section = $('photo-story'), mount = $('discovery-stage');
+// On the home page the mystery box has its own section under the wardrobe, always open (owner's request).
+const mysteryApart = !!(section && $('mystery') && !section.contains($('mystery')));
+let boxSeen = !mysteryApart;
 const standalone = document.body.dataset.discoveryProduct === 'true';
 const mysteryPage = standalone && /^\/mystery-box(?:\.html)?\/?$/.test(location.pathname);
 const pageParams = new URLSearchParams(location.search);
@@ -185,7 +188,7 @@ async function randomShirt() {
 function selectPackage(id) {
   const offer = MYSTERY_PACKAGES[id]; if (!offer) return;
   selectedPackage = id;
-  for (const button of section.querySelectorAll('#mystery button[data-package]')) button.setAttribute('aria-pressed', String(button.dataset.package === id));
+  for (const button of document.querySelectorAll('#mystery button[data-package]')) button.setAttribute('aria-pressed', String(button.dataset.package === id));
   $('mystery-stage').classList.toggle('relic', id === 'heavy-pack' || id === 'super-package');
   $('mystery-stage').dataset.package = id;
   $('box-label').textContent = offer.countLabel; $('box-name').textContent = offer.name;
@@ -195,7 +198,7 @@ function selectPackage(id) {
   if (mysteryPage) document.title = 'BREAKTHYRULE — Mystery ' + offer.name;
 }
 function updateBoxMotion() {
-  $('mystery-stage').classList.toggle('paused', !mysteryOpen || boxPaused || !pageActive());
+  $('mystery-stage').classList.toggle('paused', !(mysteryOpen || (mysteryApart && boxSeen)) || boxPaused || !pageActive());
   $('box-spin').setAttribute('aria-pressed', String(boxPaused));
   $('box-spin').textContent = boxPaused ? 'Resume rotation ↻' : 'Pause rotation Ⅱ';
 }
@@ -204,7 +207,7 @@ function selectMode(mode, focus = false) {
   clearTimeout(switchTimer); switchTimer = 0; turnPending = false; detailsHovered = keyboardFocus = false;
   smoke?.clear();
   $('discovery-chance').hidden = mysteryOpen;
-  $('mystery').hidden = !mysteryOpen;
+  if (!mysteryApart) $('mystery').hidden = !mysteryOpen;
   if ($('discovery-open-mystery').tagName === 'BUTTON') $('discovery-open-mystery').setAttribute('aria-expanded', String(mysteryOpen));
   if (focus) $(mysteryOpen ? 'discovery-back-to-rotation' : 'discovery-open-mystery').focus({ preventScroll: true });
   section.dataset.discoveryMode = mysteryOpen ? 'mystery' : 'chance';
@@ -290,7 +293,7 @@ async function start() {
   }
 }
 if (section && mount) {
-  for (const button of section.querySelectorAll('#mystery button[data-package]')) {
+  for (const button of document.querySelectorAll('#mystery button[data-package]')) {
     const offer = MYSTERY_PACKAGES[button.dataset.package];
     button.querySelector('.package-price').textContent = money(offer.priceCents);
     button.addEventListener('click', () => {
@@ -299,6 +302,11 @@ if (section && mount) {
     });
   }
   selectPackage(selectedPackage);
+  if (mysteryApart) {
+    $('discovery-back-to-rotation')?.closest('.discovery-return')?.remove();
+    new IntersectionObserver(entries => { boxSeen = entries.some(e => e.isIntersecting); updateBoxMotion(); }).observe($('mystery'));
+    document.addEventListener('visibilitychange', updateBoxMotion);
+  }
   $('box-spin').addEventListener('click', () => { boxPaused = !boxPaused; updateBoxMotion(); });
   if ($('discovery-random-shirt').tagName === 'BUTTON') $('discovery-random-shirt').addEventListener('click', randomShirt);
   selectMode(mysteryPage ? 'mystery' : 'chance');
