@@ -297,3 +297,12 @@ body.board-open #banner, body.board-open #announces { visibility: hidden; }
 #netstat { position: fixed; right: .6rem; bottom: .5rem; font: 11px/1.2 ui-monospace, monospace; opacity: .7; pointer-events: none; z-index: 5; }
 #netstat[hidden] { display: none; }
 .opts button.lab { align-self: end; margin: 0; padding: 9px 14px; font-size: 11px; letter-spacing: .2em; }
+
+/* Phone polish (final check): the labels read over bright neon, the round banner stays clear of the right-hand buttons,
+   and the wide thermal lens is smaller (thermal.js) so its rim clears the weapon readout. */
+#bl-touch .tb { background: radial-gradient(closest-side, rgba(7, 8, 11, .72), rgba(7, 8, 11, .5) 70%, rgba(7, 8, 11, .42)); text-shadow: 0 0 2px #000, 0 0 4px #000, 0 1px 2px #000; -webkit-backdrop-filter: blur(3px) brightness(.7); backdrop-filter: blur(3px) brightness(.7); }
+#bl-touch .tb.on, #bl-touch .tb.lit { -webkit-backdrop-filter: none; backdrop-filter: none; }
+body.touch #banner { left: 27%; right: 27%; top: 22%; }
+body.touch #banner b { font-size: clamp(26px, 5vw, 44px); letter-spacing: .1em; }
+body.touch #banner span { font-size: 11px; letter-spacing: .18em; max-width: 100%; box-sizing: border-box; }
+body.touch #thermal:not(.narrow) { --r: 27vmin; }

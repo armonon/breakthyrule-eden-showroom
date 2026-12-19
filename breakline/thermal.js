@@ -15,7 +15,7 @@
 const GLOWS = 48, CLOUDS = 3, PUFFS = 30, SOLIDS = 10, GLINT_RANGE = 60, GLINT_COS = Math.cos(12 * Math.PI / 180);
 const PARK = -500;
 
-import { HAIR_GLSL } from './bake.js?v=dd309079f229';
+import { HAIR_GLSL } from './bake.js?v=3689c0cf0fc4';
 
 export function install(ctx) {
   const { THREE, hooks, game, P, settings, camera, renderer, scene, WEAPONS } = ctx;
@@ -299,7 +299,9 @@ export function install(ctx) {
   function frameLens(now) {
     const u = comp.uniforms, narrow = lens.zoom < 4;
     ensureSize();
-    u.uLens.value = Math.min(u.uRes.value.x, u.uRes.value.y) * (narrow ? .23 : .34);
+    // On a phone the wide lens is a little smaller, so its rim clears the weapon readout under it.
+    const wide = document.body.classList.contains('touch') ? .27 : .34;
+    u.uLens.value = Math.min(u.uRes.value.x, u.uRes.value.y) * (narrow ? .23 : wide);
     u.uAround.value = narrow ? 1 : 0; u.uWhite.value = settings.thermalColor === 'white' ? 1 : 0;
     u.uTime.value = still.matches ? 0 : now / 1000;
     u.uOpen.value = still.matches ? 1 : Math.min(1, (now - openAt) / 170);
@@ -308,7 +310,7 @@ export function install(ctx) {
       put(range, 'text', d < 199 ? `${Math.round(d)} m` : '– – m');
     }
     // A small tick over team mates, told apart from enemies by the mark and not by their heat.
-    const me = game.me, R = Math.min(innerWidth, innerHeight) * (narrow ? .23 : .34);
+    const me = game.me, R = Math.min(innerWidth, innerHeight) * (narrow ? .23 : wide);
     let k = 0;
     for (let i = 0; i < game.fighters.length && k < ticks.length; i++) {
       const f = game.fighters[i]; if (f === me || f.team !== me.team || !f.alive) continue;

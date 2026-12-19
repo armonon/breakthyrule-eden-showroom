@@ -1,8 +1,8 @@
 // BREAKLINE settings panels and the controls card, folded away on the menu and the pause screen. Everything is kept
 // in the same store as the rest (breakline-settings-v1).
-import { ACTIONS } from './feel.js?v=dd309079f229';
-import { PAD_LAYOUT } from './pad.js?v=dd309079f229';
-import { TOUCH_LAYOUT } from './touch.js?v=dd309079f229';
+import { ACTIONS } from './feel.js?v=3689c0cf0fc4';
+import { PAD_LAYOUT } from './pad.js?v=3689c0cf0fc4';
+import { TOUCH_LAYOUT } from './touch.js?v=3689c0cf0fc4';
 
 const check = (k, label) => `<label class="check"><input type="checkbox" data-bl="${k}"> ${label}</label>`;
 const pick = (k, label, opts) => `<label>${label}<select data-bl="${k}" data-mode="1">${opts.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></label>`;
