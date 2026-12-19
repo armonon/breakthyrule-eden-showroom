@@ -32,9 +32,10 @@ test('the Nu Apple splat is committed, carries its LoD tree, and fits the budget
   assert.ok(fs.existsSync(RAD), 'assets/breakline/splat/nuapple-lod.rad');
   const h = radHeader(RAD);
   assert.equal(h.lodTree, true, 'the LoD tree is built offline (building it in the page took 19 s for 3M)');
-  // The trained splats plus the tree's inner nodes: 1–1.5M trained (docs/breakline/9-splat-test.md's budget).
-  assert.ok(h.count >= 900e3 && h.count <= 2.4e6, `${h.count} splats in the file`);
-  assert.ok(h.bytes <= 24 * 1048576, `${(h.bytes / 1048576).toFixed(1)} MB`);
+  // The kept splats plus the tree's inner nodes. 1.1M were trained; the ones under 6% opacity or under the street are
+  // dropped before the tree is built (663k kept), see docs/breakline/10-splat-bake.md. A file far off that is a wrong bake.
+  assert.ok(h.count >= 600e3 && h.count <= 2.4e6, `${h.count} splats in the file`);
+  assert.ok(h.bytes <= 20 * 1048576, `${(h.bytes / 1048576).toFixed(1)} MB`);
 });
 
 test('splat.js draws within the budget and only where it should', () => {
@@ -42,7 +43,9 @@ test('splat.js draws within the budget and only where it should', () => {
   const budget = +src.match(/LOD_BUDGET = (\d+)/)[1];
   assert.ok(budget >= 250e3 && budget <= 300e3, `LoD budget ${budget}`);
   assert.match(src, /NUAPPLE_SPLAT = '\/assets\/breakline\/splat\/nuapple-lod\.rad'/);
-  // Phones and ?splat=0 keep the Form look; the splat module is fetched only for Nu Apple on a desktop.
+  // Phones and ?splat=0 keep the Form look; the splat module is fetched only for Nu Apple on a desktop, and only with
+  // ?splat=1 until it passes the sort-stall check at display rate (SPLAT_BY_DEFAULT).
   assert.match(main, /splatQuery === '0'/);
   assert.match(main, /L\.id !== 'nuapple' \|\| phoneLike\(\)/);
+  assert.match(main, /const SPLAT_BY_DEFAULT = (true|false);/);
 });

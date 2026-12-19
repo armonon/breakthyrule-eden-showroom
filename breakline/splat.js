@@ -14,6 +14,8 @@
 //   ?splat=<url>[,<url>...]   .rad / .spz / .ply / .splat / .sog files to draw instead
 //   &splatAt=x,y,z  &splatRot=rx,ry,rz (degrees; default 0,0,0 for the Nu Apple bake, 180,0,0 for other files)
 //   &splatScale=s   &splatProxy=1|0   &splatStdDev=<n>
+//   &splatOpt=k:v,...         SparkRenderer options by hand (e.g. lodRaycast:0,minSortIntervalMs:100)
+//   &splatPaged=1             the file is a chunked RAD (build-lod --rad-chunked), paged in by Spark
 //   &splatLod=<count>         splats drawn a frame (default LOD_BUDGET; 0 = every splat, no level of detail)
 // Debug: breakline.splat() → { loaded, splats (the whole set), drawn (a frame), loadMs, sort50, sort95, shown, proxied, ... }; breaklineSplat.meshes.
 import { SparkRenderer, SplatMesh } from '@sparkjsdev/spark';
@@ -27,17 +29,20 @@ export function install(ctx) {
   const q = new URLSearchParams(location.search), given = (q.get('splat') || '').split(',').filter(u => u && u !== '1');
   const auto = !given.length, list = auto ? [NUAPPLE_SPLAT] : given;
   const nums = (k, d) => { const v = q.get(k); return v ? v.split(',').map(Number) : d; };
+  const paged = q.get('splatPaged') === '1';   // a chunked RAD (build-lod --rad-chunked): Spark fetches its pages as needed
   const at = nums('splatAt', [0, 0, 0]), rot = nums('splatRot', auto ? [0, 0, 0] : [180, 0, 0]), scale = +(q.get('splatScale') || 1);
   const proxy = q.get('splatProxy') !== '0', lod = q.has('splatLod') ? +q.get('splatLod') : LOD_BUDGET;
   const opts = { renderer };
   if (q.get('splatStdDev')) opts.maxStdDev = +q.get('splatStdDev');
   if (lod) Object.assign(opts, { enableLod: true, lodSplatCount: lod });
+  // Tuning by hand: &splatOpt=lodRaycast:0,minSortIntervalMs:100 sets SparkRenderer options (numbers, true, false).
+  for (const kv of (q.get('splatOpt') || '').split(',').filter(Boolean)) { const [k, v] = kv.split(':'); opts[k] = v === 'true' ? true : v === 'false' ? false : +v; }
   const spark = new SparkRenderer(opts); spark.name = 'splat-renderer'; scene.add(spark);
   const state = { urls: list, auto, loaded: 0, failed: 0, splats: 0, startedAt: performance.now(), loadMs: null, sorts: 0, sortMs: [], proxy, shown: false };
 
   const meshes = list.map(url => {
     // A .rad file carries its own level-of-detail tree; anything else builds one in the page when LoD is on.
-    const m = new SplatMesh({ url, lod: lod && !/\.rad$/i.test(url) ? true : undefined });
+    const m = new SplatMesh({ url, lod: lod && !/\.rad$/i.test(url) ? true : undefined, paged: paged || undefined });
     m.position.set(at[0], at[1], at[2]); m.rotation.set(rot[0] * Math.PI / 180, rot[1] * Math.PI / 180, rot[2] * Math.PI / 180); m.scale.setScalar(scale);
     m.name = 'splat ' + url.split('/').pop(); m.visible = false;
     m.initialized.then(() => {
