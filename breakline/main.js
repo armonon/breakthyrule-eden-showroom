@@ -20,6 +20,7 @@ import { install as installThermal } from './thermal.js?v=7292832851bf';
 import { install as installFeel } from './feel.js?v=7292832851bf';
 import { install as installImpacts } from './impacts.js?v=7292832851bf';
 import { install as installStyles } from './styles.js?v=7292832851bf';
+import { install as installReverb } from './reverb.js?v=7292832851bf';
 
 const THREE = window.THREE;
 // The parts' shared context: filled in before anything is played (see docs/breakline/README.md).
@@ -76,7 +77,9 @@ function startAudio() {
   if (actx) { actx.resume?.(); return; }
   const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
   actx = new A(); master = actx.createGain(); master.gain.value = settings.volume; master.connect(actx.destination);
-  try { bank = window.createCombatAudio?.({ camera, T: THREE }); bank?.load(actx, master); } catch { bank = null; }
+  // Game sounds go through the room's reverb (reverb.js); the interface's tones stay dry on the master.
+  let bus = master; try { bus = ctx.reverb?.attach(actx, master) || master; } catch { bus = master; }
+  try { bank = window.createCombatAudio?.({ camera, T: THREE }); bank?.load(actx, bus); } catch { bank = null; }
   try { steps = window.createFootsteps?.(); } catch { steps = null; }
   noiseBuf = actx.createBuffer(1, actx.sampleRate, actx.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
 }
@@ -173,6 +176,10 @@ game.surface = (x, y, z, dx, dy, dz) => {
   return { t: +r.t.toFixed(3), at: [p.x, p.y, p.z].map(v => +v.toFixed(3)), tag: r.box === 'floor' ? 'floor' : r.box.tag || r.box.kind, ...ctx.surfaceOf(r.box, p) };
 };
 game.form = () => arena.formInfo?.() || { loaded: false, shown: false };
+// Debug: game.atmos() says what the map's air holds (atmos.js: mist settings, light shafts, motes).
+game.atmos = o => arena.atmos?.(o) || null;   // atmos({ shafts: .5, mist: { density: .03 } }) tries other strengths
+// Debug: game.reverb() says which room sound is on and why (reverb.js).
+game.reverb = () => ctx.reverb?.info() || null;
 game.formTune = gain => arena.formTune?.(gain);
 
 
@@ -664,7 +671,7 @@ if (!controller) { $('play').disabled = true; $('menu-note').textContent = 'The 
 if (matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches) $('menu-note').textContent = 'BREAKLINE needs a keyboard and mouse or a controller.';
 Object.assign(ctx, { setMap, renderer, scene, camera, viewScene, viewCam, viewRig, sun, settings, saveSettings, game, P, L, arena, nav, los, sight, hud, $, put, rules: () => rules, controller: () => controller,
   snd, tone, announce, banner, swap, pause, paused: () => paused, audio: () => ({ actx, master }), medal, toast, burst, tracer, blast, eyeOf, dirOf, hitFighter, trace, damage, explode, throwFrag, nades, crackle, setViewGun, floorAt, WEAPONS, TEAM, showViewModel });
-for (const install of [installMaps, installBodies, installViewGuns, installThermal, installFeel, installImpacts, installStyles]) try { install(ctx); } catch (e) { console.error('[breakline] part failed to start', e); }
+for (const install of [installMaps, installBodies, installViewGuns, installThermal, installFeel, installImpacts, installStyles, installReverb]) try { install(ctx); } catch (e) { console.error('[breakline] part failed to start', e); }
 ensureFlagMesh();
 // The splat (docs/breakline/10-splat-bake.md): Nu Apple drawn as a Gaussian splat over the Form look, on desktop only.
 // Opt-in with ?splat=1 until it passes the sort-stall check at display rate (in a visible window it ran at about

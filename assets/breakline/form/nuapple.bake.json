@@ -1,30 +1,32 @@
 {
  "name": "Nu Apple",
- "triangles": 10948,
- "drawCalls": 12,
- "lights": 154,
- "charts": 4874,
- "density": 7.778,
+ "triangles": 19156,
+ "drawCalls": 15,
+ "lights": 170,
+ "charts": 6620,
+ "density": 7.258,
  "lightmap": {
   "size": 1024,
-  "scale": 3.4042,
-  "pngBytes": 1232638
+  "scale": 3.6236,
+  "pngBytes": 1311785
  },
- "glbBytes": 2200012,
+ "glbBytes": 3082488,
  "surfaces": {
   "cobble": 52,
-  "dark": 2268,
-  "brass": 3644,
-  "neon": 156,
-  "stone": 1168,
+  "dark": 2404,
+  "brass": 3804,
+  "neon": 3816,
+  "stone": 1248,
   "plaster": 2192,
   "window": 120,
   "glass": 40,
-  "roof": 80,
-  "wood": 136,
-  "iron": 932,
-  "lamp": 160
+  "roof": 528,
+  "wood": 1368,
+  "iron": 2172,
+  "lamp": 240,
+  "rust": 768,
+  "paper": 56,
+  "grime": 348
  },
- "command": "node tools/breakline/form/build-glb.mjs --size=1024 --samples=12 --bounces=2",
- "seconds": 1533
+ "seconds": 436
 }
