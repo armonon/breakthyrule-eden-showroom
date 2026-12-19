@@ -825,6 +825,16 @@ export function install(ctx) {
       ctx.viewScene.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) for (const t of [m.map, m.normalMap, m.envMap]) if (t) ctx.renderer.initTexture(t); });
     } catch { }
     ctx.scene.remove(temp);
+    // compile() makes the programs but leaves the guns' vertex buffers for their first draw, which made the first switch to
+    // each gun a 15-25 ms frame. Draw every held gun once now (all shown, culling off) so a switch only flips visibility.
+    const shown = [], culled = [];
+    for (const g of guns.values()) if (!g.root.visible) { g.root.visible = true; shown.push(g.root); }
+    rig.traverse(o => { if (o.isMesh && o.frustumCulled) { o.frustumCulled = false; culled.push(o); } });
+    const off = new T.WebGLRenderTarget(8, 8); // drawn off screen, so the pile of guns is never shown
+    try { const t = ctx.renderer.getRenderTarget(); ctx.renderer.setRenderTarget(off); ctx.renderer.render(ctx.viewScene, ctx.viewCam); ctx.renderer.setRenderTarget(t); } catch { }
+    off.dispose();
+    for (const o of culled) o.frustumCulled = true;
+    for (const r of shown) r.visible = false;
   }
   ctx.gunsReady = Promise.allSettled([
     loader.loadAsync(base + 'arms_tactical_lite.glb').then(setupArms),

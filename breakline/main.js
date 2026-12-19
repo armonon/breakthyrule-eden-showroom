@@ -5,19 +5,19 @@
 // The player moves with the game's own movement (player-movement.js + parkour.js through expedition-controller.js:
 // sprint, slide, vault and clamber), with this mode's kit on top: thrust, ground pound, a hover while aiming in the
 // air and a sprinting shoulder charge. Bots press the same buttons through the same weapon code.
-import { movementWorld, navGrid, rayBoxes, setBarrier, floorAt, TEAM, PAD_X, BOUNDS } from './arena.js?v=2c3799018add';
-import { WEAPONS, LOADOUT, PRESET, applyDamage, damageAt, makeFighter, arm, MEDALS } from './rules.js?v=2c3799018add';
-import { createFigure, gunMesh } from './fighters.js?v=2c3799018add';
-import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=2c3799018add';
-import { createSim, findHolds } from './sim.js?v=2c3799018add';
-import { installMovement, makeMover } from './sim-move.js?v=2c3799018add';
+import { movementWorld, navGrid, rayBoxes, setBarrier, floorAt, TEAM, PAD_X, BOUNDS } from './arena.js?v=59111126be6e';
+import { WEAPONS, LOADOUT, PRESET, applyDamage, damageAt, makeFighter, arm, MEDALS } from './rules.js?v=59111126be6e';
+import { createFigure, gunMesh } from './fighters.js?v=59111126be6e';
+import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=59111126be6e';
+import { createSim, findHolds } from './sim.js?v=59111126be6e';
+import { installMovement, makeMover } from './sim-move.js?v=59111126be6e';
 
-import { createHooks } from './hooks.js?v=2c3799018add';
-import { install as installBodies } from './bodies.js?v=2c3799018add';
-import { install as installViewGuns } from './viewguns.js?v=2c3799018add';
-import { install as installMaps, mapId, mapLayout, buildMap, loadMap } from './maps.js?v=2c3799018add';
-import { install as installThermal } from './thermal.js?v=2c3799018add';
-import { install as installFeel } from './feel.js?v=2c3799018add';
+import { createHooks } from './hooks.js?v=59111126be6e';
+import { install as installBodies } from './bodies.js?v=59111126be6e';
+import { install as installViewGuns } from './viewguns.js?v=59111126be6e';
+import { install as installMaps, mapId, mapLayout, buildMap, loadMap } from './maps.js?v=59111126be6e';
+import { install as installThermal } from './thermal.js?v=59111126be6e';
+import { install as installFeel } from './feel.js?v=59111126be6e';
 
 const THREE = window.THREE;
 // The parts' shared context: filled in before anything is played (see docs/breakline/README.md).
@@ -638,7 +638,7 @@ async function goOnline(code) {
   startAudio(); onlineNote('Connecting…');
   for (const b of ['online', 'room-join']) $(b).disabled = true;
   try {
-    if (!net) { const { createNet } = await import('./net.js?v=2c3799018add'); net = createNet(ctx); window.breaklineNet = net; }
+    if (!net) { const { createNet } = await import('./net.js?v=59111126be6e'); net = createNet(ctx); window.breaklineNet = net; }
   } catch (e) { console.error(e); onlineNote('Online play did not load.', true); for (const b of ['online', 'room-join']) $(b).disabled = false; return; }
   net.join(code, { status: onlineNote, failed: () => { for (const b of ['online', 'room-join']) $(b).disabled = false; } });
 }
