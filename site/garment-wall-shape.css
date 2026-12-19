@@ -806,11 +806,12 @@ html body .garment-wall[data-look=bitmap]{--gw-ink:140 220 255;--gw-glow:1.6;bac
 html body .garment-wall.gw-gridded{color:inherit;width:calc(100% - 48px);max-width:1500px;padding:0;background:none;border:0;box-shadow:none;margin:10px auto 28px}
 .garment-wall.gw-gridded .gw-head{border-bottom:0}
 .garment-wall .gw-grid{width:var(--gw-bleed,100vw);margin:8px 0 0 calc((100% - var(--gw-bleed,100vw))/2)}
-.garment-wall .gw-row{display:flex;width:100%;overflow:hidden}
-.garment-wall .gw-card{position:relative;flex:1 1 0;min-width:0;display:block;overflow:hidden;background:#ecebe4;line-height:0;color:inherit;text-decoration:none}
-.garment-wall .gw-card img{display:block;width:100%;height:100%;max-width:none;object-fit:cover;margin:0;padding:0;transition:transform .5s cubic-bezier(.2,.7,.2,1)}
+.garment-wall .gw-row{display:flex;width:100%;overflow:visible}
+.garment-wall .gw-card{position:relative;flex:1 1 0;min-width:0;display:block;overflow:visible;background:none;line-height:0;color:inherit;text-decoration:none}
+.garment-wall .gw-card img{display:block;width:100%;height:100%;max-width:none;object-fit:contain;margin:0;padding:7%;box-sizing:border-box;background:none;filter:drop-shadow(0 0 18px var(--gw-halo,#c8b99055));transition:transform .5s cubic-bezier(.2,.7,.2,1),filter .4s}
+.garment-wall a.gw-card:hover img{filter:drop-shadow(0 0 26px var(--gw-halo,#c8b99066))}
 .garment-wall a.gw-card:hover img{transform:scale(1.04)}
-.garment-wall .gw-card .gw-cap{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;gap:10px;margin:0;padding:22px 16px 12px;background:linear-gradient(transparent,#ecebe4e6 55%);box-sizing:border-box;font:12px/1.35 'Courier Prime','Courier New',monospace;letter-spacing:.04em;color:#1b1c18;opacity:0;transform:translateY(4px);transition:opacity .25s,transform .25s}
+.garment-wall .gw-card .gw-cap{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;gap:10px;margin:0;padding:22px 16px 12px;background:none;box-sizing:border-box;font:12px/1.35 'Courier Prime','Courier New',monospace;letter-spacing:.04em;color:inherit;opacity:0;transform:translateY(4px);transition:opacity .25s,transform .25s}
 .garment-wall .gw-cap b{font-weight:700;text-transform:uppercase;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .garment-wall .gw-cap i{font-style:normal;flex:none}
 .garment-wall .gw-card:is(:hover,:focus-visible) .gw-cap{opacity:1;transform:none}
