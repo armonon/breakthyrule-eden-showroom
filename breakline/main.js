@@ -5,22 +5,22 @@
 // The player moves with the game's own movement (player-movement.js + parkour.js through expedition-controller.js:
 // sprint, slide, vault and clamber), with this mode's kit on top: thrust, ground pound, a hover while aiming in the
 // air and a sprinting shoulder charge. Bots press the same buttons through the same weapon code.
-import { movementWorld, navGrid, rayBoxes, setBarrier, floorAt, TEAM, PAD_X, BOUNDS } from './arena.js?v=dc74367f8fb7';
-import { WEAPONS, LOADOUT, PRESET, applyDamage, damageAt, makeFighter, arm, MEDALS } from './rules.js?v=dc74367f8fb7';
-import { createFigure, gunMesh } from './fighters.js?v=dc74367f8fb7';
-import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=dc74367f8fb7';
-import { createSim, findHolds } from './sim.js?v=dc74367f8fb7';
-import { installMovement, makeMover } from './sim-move.js?v=dc74367f8fb7';
+import { movementWorld, navGrid, rayBoxes, setBarrier, floorAt, TEAM, PAD_X, BOUNDS } from './arena.js?v=dd309079f229';
+import { WEAPONS, LOADOUT, PRESET, applyDamage, damageAt, makeFighter, arm, MEDALS } from './rules.js?v=dd309079f229';
+import { createFigure, gunMesh } from './fighters.js?v=dd309079f229';
+import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=dd309079f229';
+import { createSim, findHolds } from './sim.js?v=dd309079f229';
+import { installMovement, makeMover } from './sim-move.js?v=dd309079f229';
 
-import { createHooks } from './hooks.js?v=dc74367f8fb7';
-import { install as installBodies } from './bodies.js?v=dc74367f8fb7';
-import { install as installViewGuns } from './viewguns.js?v=dc74367f8fb7';
-import { install as installMaps, mapId, mapLayout, buildMap, loadMap } from './maps.js?v=dc74367f8fb7';
-import { install as installThermal } from './thermal.js?v=dc74367f8fb7';
-import { install as installFeel } from './feel.js?v=dc74367f8fb7';
-import { install as installImpacts } from './impacts.js?v=dc74367f8fb7';
-import { install as installStyles } from './styles.js?v=dc74367f8fb7';
-import { install as installReverb } from './reverb.js?v=dc74367f8fb7';
+import { createHooks } from './hooks.js?v=dd309079f229';
+import { install as installBodies } from './bodies.js?v=dd309079f229';
+import { install as installViewGuns } from './viewguns.js?v=dd309079f229';
+import { install as installMaps, mapId, mapLayout, buildMap, loadMap } from './maps.js?v=dd309079f229';
+import { install as installThermal } from './thermal.js?v=dd309079f229';
+import { install as installFeel } from './feel.js?v=dd309079f229';
+import { install as installImpacts } from './impacts.js?v=dd309079f229';
+import { install as installStyles } from './styles.js?v=dd309079f229';
+import { install as installReverb } from './reverb.js?v=dd309079f229';
 
 const THREE = window.THREE;
 // The parts' shared context: filled in before anything is played (see docs/breakline/README.md).
@@ -40,7 +40,7 @@ window.breaklineLook = lookQuery.get('form') === '0' ? 'boxes' : lookQuery.has('
 
 // ---------------------------------------------------------------- scene
 const renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: new URLSearchParams(location.search).get('aa') !== '0', powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;   // r18x: PCFSoftShadowMap is gone (it warned and fell back to this); PCF is filtered softly now
 renderer.info.autoReset = false; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.35; renderer.autoClear = false;
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0x07080b); scene.fog = new THREE.Fog(0x0b0c10, 55, 120);
 const camera = new THREE.PerspectiveCamera(settings.fov, 1, .05, 300);
@@ -199,7 +199,23 @@ function setMap(id, chosen = false) {
 function waitForMap(id) {
   const play = $('play'); if (!controller) return;
   play.disabled = true; game.mapReady = false;
-  loadMap(id).catch(e => console.warn('[breakline] map scenery did not load', e)).then(() => { if (L.id !== id) return; arena.ready?.(renderer); play.disabled = false; game.mapReady = true; maybeSplat(); });
+  loadMap(id).catch(e => console.warn('[breakline] map scenery did not load', e)).then(() => { if (L.id !== id) return; arena.ready?.(renderer); return settle(); }).then(() => { if (L.id !== id) return; play.disabled = false; game.mapReady = true; maybeSplat(); });
+}
+// Shaders compile in the background (KHR_parallel_shader_compile) before anything new is drawn: while settle() runs,
+// frames skip the draw and the canvas keeps its last picture, so the page never stalls on a first draw (the menu's
+// first draws and the Form look's arrival took 130-200 ms). Textures go up and every mesh is drawn once (culling off)
+// at the end, with the program cache warm, so that draw is short.
+let settling = 0;
+function settle() {
+  settling++;
+  const warm = s => { const out = []; s.traverse(o => { const m = o.material; if (!m) return; for (const x of Array.isArray(m) ? m : [m]) for (const k of ['map', 'lightMap', 'normalMap', 'roughnessMap', 'emissiveMap', 'alphaMap']) if (x[k]?.isTexture && !out.includes(x[k])) out.push(x[k]); }); return out; };
+  const both = () => Promise.all([renderer.compileAsync ? renderer.compileAsync(scene, camera) : renderer.compile(scene, camera), renderer.compileAsync ? renderer.compileAsync(viewScene, viewCam) : renderer.compile(viewScene, viewCam)]);
+  return both().catch(() => { }).then(() => {
+    try { for (const t of warm(scene)) renderer.initTexture(t); } catch { }
+    const culled = []; scene.traverse(o => { if (o.frustumCulled) { o.frustumCulled = false; culled.push(o); } });
+    try { renderer.shadowMap.needsUpdate = true; renderer.render(scene, camera); } catch { }
+    for (const o of culled) o.frustumCulled = true;
+  }).finally(() => { settling--; });
 }
 function newMatch() {
   setMap(visitMap || settings.map);
@@ -545,8 +561,9 @@ function frameBody(now) {
   for (const [i, pd] of arena.pads.entries()) pd.disc.material.opacity = .1 + (game.flag.carrier && game.flag.carrier.team !== i ? .2 + Math.sin(now / 150) * .1 : 0);
   placeCamera(dt, now, alpha);
   hooks.emit('frame', dt, now, alpha);
-  const t2 = performance.now(); const styled = ctx.styleBegin?.(); renderer.clear(); if (ctx.drawWorld) ctx.drawWorld(); else renderer.render(scene, camera);
-  if (showViewModel()) { renderer.clearDepth(); renderer.render(viewScene, viewCam); }
+  const t2 = performance.now(); const draw = !settling || game.phase !== 'menu';
+  const styled = draw && ctx.styleBegin?.(); if (draw) { renderer.clear(); if (ctx.drawWorld) ctx.drawWorld(); else renderer.render(scene, camera); }
+  if (draw && showViewModel()) { renderer.clearDepth(); renderer.render(viewScene, viewCam); }
   if (styled) ctx.styleEnd(now);   // a visual style (styles.js) draws the picture to the screen
   const t3 = performance.now(); if (game.phase !== 'menu') drawHud(dt);
   const t4 = performance.now(); if (t4 - t0 > 12) { perfLog.spikes.push({ at: game.timeIn | 0, phase: game.phase, sim: +(t1 - t0).toFixed(1), pose: +(t2 - t1).toFixed(1), draw: +(t3 - t2).toFixed(1), hud: +(t4 - t3).toFixed(1), programs: renderer.info.programs?.length }); if (perfLog.spikes.length > 20) perfLog.spikes.shift(); }
@@ -687,7 +704,7 @@ function maybeSplat() {
   if (splatStarted || splatQuery === '0' || (!splatQuery && !SPLAT_BY_DEFAULT)) return;
   if ((!splatQuery || splatQuery === '1') && (L.id !== 'nuapple' || phoneLike())) return;
   splatStarted = true;
-  import('./splat.js?v=dc74367f8fb7').then(m => m.install(ctx)).catch(e => console.warn('[breakline] the splat did not start; the Form look stays', e));
+  import('./splat.js?v=dd309079f229').then(m => m.install(ctx)).catch(e => console.warn('[breakline] the splat did not start; the Form look stays', e));
 }
 maybeSplat();
 // ---------------------------------------------------------------- online: net.js is fetched only when ONLINE is pressed
@@ -702,7 +719,7 @@ async function goOnline(code) {
   startAudio(); onlineNote('Connecting…');
   for (const b of ['online', 'room-join']) $(b).disabled = true;
   try {
-    if (!net) { const { createNet } = await import('./net.js?v=dc74367f8fb7'); net = createNet(ctx); window.breaklineNet = net; }
+    if (!net) { const { createNet } = await import('./net.js?v=dd309079f229'); net = createNet(ctx); window.breaklineNet = net; }
   } catch (e) { console.error(e); onlineNote('Online play did not load.', true); for (const b of ['online', 'room-join']) $(b).disabled = false; return; }
   net.join(code, { status: onlineNote, failed: () => { for (const b of ['online', 'room-join']) $(b).disabled = false; } });
 }
@@ -724,6 +741,7 @@ setInterval(() => { if (net?.active) $('netstat').textContent = `${net.ping} ms 
 waitForMap(L.id);
 game.me = makeFighter({ id: 0, name: 'YOU', team: 0, bot: false, rules }); arm(game.me, LOADOUT); game.me.fig = ctx.createFigure(THREE, 0, game.me);
 show('menu');
+settle();   // the menu's own first picture, compiled before it is drawn
 requestAnimationFrame(frame);
 // Arriving from MULTIPLAYER on the static site (?online=quick|CODE): join straight away.
 { const ask = new URLSearchParams(location.search).get('online');
