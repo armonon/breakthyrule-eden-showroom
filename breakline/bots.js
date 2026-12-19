@@ -5,8 +5,8 @@
 // charge and melee close up and flush cover with frags. Bots use the same weapons, damage and rules as the player: they
 // only press buttons. think() decides ten times a second; moveBot() carries the body out every tick, including the
 // climbs, vaults and drops of the walking grid, which take as long as a player's.
-import { WEAPONS } from './rules.js?v=5eb51f30e690';
-import { BOUNDS, PAD_X, TEAM } from './arena.js?v=5eb51f30e690';
+import { WEAPONS } from './rules.js?v=336761a4ade6';
+import { BOUNDS, PAD_X, TEAM } from './arena.js?v=336761a4ade6';
 
 export const DIFFICULTY = {
   easy: { react: [.95, 1.4], err: .153, settle: 2.1, lag: .22, head: .05, turn: 4, strafe: .55, wobble: .05, hold: 24, skill: 0 },
@@ -392,7 +392,7 @@ export function createBrain(f, game) {
         if (!cur?.alive || md < flat(flag, cur) - 6) bd.runner = f.id;
         // With two or more in hand the round is better won by finishing them off than by leaving the fight for the flag.
         const clearlyUp = alive.length + 1 >= enemies.length + 1 && md > 3;
-        runner = bd.runner === f.id && (behind || !ahead && !clearlyUp) && (live >= 37);
+        runner = bd.runner === f.id && (behind || !ahead && !clearlyUp) && (live >= 39);
       }
       // Pad guns: one each. A bot already holding a pad or power gun leaves the rest for its team mates.
       const padGun = k => WEAPONS[k]?.tier === 'pad' || WEAPONS[k]?.tier === 'power';
