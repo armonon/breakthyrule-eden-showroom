@@ -1,7 +1,7 @@
 /* Eden combat HUD */
 #combat-hud{position:absolute;inset:0;pointer-events:none;z-index:6;display:none;color:#f4f1ea;font-family:'DM Sans',Arial,sans-serif;--gap:10px;--gold:#ffc24a}
 #combat-hud.on{display:block}
-body.combat-armed .world-caption,body.combat-armed .world-topline,body.combat-armed #movement-hint,body.combat-armed #npc-prompt,body.combat-armed #shelf-actions,body.combat-armed #music-prompt,body.combat-armed .world-footer,body.combat-armed #sky-door-prompt{opacity:0;pointer-events:none;transition:opacity .25s}
+body.combat-armed .world-caption,body.combat-armed .world-topline,body.combat-armed #movement-hint,body.combat-armed #npc-prompt,body.combat-armed #shelf-actions,body.combat-armed #music-prompt,body.combat-armed .world-footer,body.combat-armed #sky-door-prompt,body.combat-armed #museum-door-prompt{opacity:0;pointer-events:none;transition:opacity .25s}
 body.combat-armed #scene canvas{cursor:crosshair}
 
 .ch-cross{position:absolute;left:50%;top:50%;width:0;height:0;transition:opacity .15s}

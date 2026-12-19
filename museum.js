@@ -8,6 +8,8 @@ window.createMuseum=function createMuseum(T,pockets,{onChange=()=>{},camera=null
  const width=2.2,height=3.4,m=.3,{rect}=pockets;
  const hallA={x0:.9,x1:9.6,z0:-4.45,z1:4.45,h:6},showroom=new T.Vector3(5.25,0,0); // the old pavilion layout, turned to face the door
  const galleryOne={x0:3.6,x1:6.6,z0:4.65,z1:44.65,h:4},hallB={x0:-4,x1:14,z0:44.85,z1:62.85,h:9},galleryTwo={x0:14.2,x1:262,z0:52.35,z1:55.35,h:4};
+ // The far end of Gallery Two: a tall door left ajar, warm light round its edges (see buildEndDoor; museum-fall.js opens it).
+ const endDoor={x:galleryTwo.x1,z0:53.25,z1:54.45,h:3,open:.38};
  const broadcastRoom={x0:-14.2,x1:-4.2,z0:49.35,z1:58.35,h:5},broadcastDoor={z0:51.85,z1:55.85,h:4};
  let broadcast=null,sculptures=null,sculptureLoading=false,sculptureRetryAt=0,exhibition=null,exhibitionLoading=false,exhibitionRetryAt=0,graffiti=null,graffitiLoading=false,graffitiRetryAt=0;
  const solids=[rect(showroom.x+3.1-.09-m,showroom.x+3.1+.09+m,-3.8-m,3.8+m),rect(showroom.x-4,showroom.x+3,hallA.z0,-2.6)];
@@ -87,7 +89,8 @@ window.createMuseum=function createMuseum(T,pockets,{onChange=()=>{},camera=null
  there.room(hallA.x0,hallA.x1,hallA.z0,hallA.z1,hallA.h,[{side:'w',from:-width/2,to:width/2,height},{side:'s',from:galleryOne.x0,to:galleryOne.x1,height:galleryOne.h}]);
  there.room(galleryOne.x0,galleryOne.x1,galleryOne.z0,galleryOne.z1,galleryOne.h,[{side:'n',from:galleryOne.x0,to:galleryOne.x1},{side:'s',from:galleryOne.x0,to:galleryOne.x1}]);
  there.room(hallB.x0,hallB.x1,hallB.z0,hallB.z1,hallB.h,[{side:'n',from:galleryOne.x0,to:galleryOne.x1,height:galleryOne.h},{side:'e',from:galleryTwo.z0,to:galleryTwo.z1,height:galleryTwo.h},{side:'w',from:broadcastDoor.z0,to:broadcastDoor.z1,height:broadcastDoor.h}]);
- there.room(galleryTwo.x0,galleryTwo.x1,galleryTwo.z0,galleryTwo.z1,galleryTwo.h,[{side:'w',from:galleryTwo.z0,to:galleryTwo.z1}]);
+ there.room(galleryTwo.x0,galleryTwo.x1,galleryTwo.z0,galleryTwo.z1,galleryTwo.h,[{side:'w',from:galleryTwo.z0,to:galleryTwo.z1},{side:'e',from:endDoor.z0,to:endDoor.z1,height:endDoor.h}]);
+ const endDoorApi=buildEndDoor();
  there.finish(); // the Broadcast Room builds its own shell (broadcast.js), so it can go dark
  if(camera&&stage&&window.createBroadcastRoom)broadcast=window.createBroadcastRoom(T,{place,room:broadcastRoom,door:broadcastDoor,camera,stage,fade:pockets.surface.uniforms,onChange});
  for(const area of broadcast?.solids||[])solids.push(rect(...area));
@@ -109,6 +112,45 @@ window.createMuseum=function createMuseum(T,pockets,{onChange=()=>{},camera=null
  };
  loadSculptures();
  loadExhibition();
+ // The door at the end of the white: its leaf (a white-world piece on a hinge, so it shades and fades like the walls),
+ // daylight behind it, a soft rim of that light round the frame and a wedge of it on the floor through the gap.
+ // Everything warm fades into the white with distance like the rest of the gallery (pockets.surface's fade uniforms).
+ function buildEndDoor(){
+  const uniforms=pockets.surface.uniforms,fade='uniform float fadeNear,fadeFar;varying float vDist;varying vec2 vUv;';
+  const glow=(fragment,extra={})=>new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{fadeNear:uniforms.fadeNear,fadeFar:uniforms.fadeFar,...extra},
+   vertexShader:`${fade}void main(){vUv=uv;vec4 view=viewMatrix*modelMatrix*vec4(position,1.);vDist=length(view.xyz);gl_Position=projectionMatrix*view;}`,
+   fragmentShader:`${fade}uniform vec2 rect;void main(){float far=smoothstep(fadeNear,fadeFar,vDist);${fragment}
+    #include <colorspace_fragment>
+   }`});
+  const warm='vec3(1.,.72,.36)',{x,z0,z1,h,open}=endDoor,w=z1-z0,zc=(z0+z1)/2;
+  // Daylight beyond: brightest low in the middle, like sun on a lawn outside.
+  const beyond=new T.Mesh(new T.PlaneGeometry(w+.1,h+.1),glow(`vec3 c=mix(vec3(1.,.93,.78),${warm},smoothstep(.2,1.,vUv.y));gl_FragColor=vec4(mix(c,vec3(1.),far),1.);`));
+  beyond.material.transparent=false;beyond.position.set(x+.21,h/2,zc);beyond.rotation.y=-Math.PI/2;place.far.add(beyond);
+  // The rim: light leaking past the frame onto the wall, strongest at the opening's edge and along the latch side.
+  const pad=.55,rim=new T.Mesh(new T.PlaneGeometry(w+pad*2,h+pad),glow(`vec2 p=vec2(vUv.x*rect.x,vUv.y*rect.y)-vec2(${pad.toFixed(2)},0.);
+    vec2 o=max(vec2(-p.x,-p.y),p-vec2(${w.toFixed(2)},${h.toFixed(2)}));float d=max(max(o.x,o.y),0.);if(max(o.x,o.y)<0.)discard;
+    float a=exp(-d*7.)*.85+exp(-d*2.2)*.3;a*=1.-far;gl_FragColor=vec4(${warm},a);`,{rect:{value:new T.Vector2(w+pad*2,h+pad)}}));
+  rim.position.set(x-.012,(h+pad)/2,zc);rim.rotation.y=-Math.PI/2;rim.renderOrder=2;place.far.add(rim);
+  // The leaf, hinged on the far (z1) jamb and swung a little into the gallery.
+  const hinge=new T.Group();hinge.position.set(x+.06,0,z1);hinge.rotation.y=open;place.far.add(hinge);
+  const leaf=pockets.white('Museum end door',hinge),leafBox=leaf.solid(0,.05,.01,h-.035,-w+.025,0);leaf.edges(leafBox);
+  const handle=leaf.solid(-.07,0,1.02,1.08,-w+.16,-w+.1);leaf.edges(handle);leaf.solid(-.07,-.02,1.0,1.1,-w+.14,-w+.12);
+  for(const y of [.45,1.75])leaf.outline(-.004,-.004,y,y+(y<1?.9:1.05),-w+.17,-.17);
+  const leafMesh=leaf.finish();
+  // The wedge of light on the floor through the gap on the latch side, spreading into the gallery.
+  const reach=4.2,g=new T.BufferGeometry(),edgeX=x+.06-w*Math.sin(open),edgeZ=z1-w*Math.cos(open);
+  g.setAttribute('position',new T.Float32BufferAttribute([x,.004,z0,edgeX,.004,edgeZ+.02,x-reach,.004,galleryTwo.z0+.03,x-reach*.92,.004,z0+.9],3));
+  g.setAttribute('uv',new T.Float32BufferAttribute([0,0,0,1,1,0,1,1],2));g.setIndex([0,2,1,1,2,3]);
+  const spill=new T.Mesh(g,glow(`float a=pow(1.-vUv.x,1.4)*smoothstep(0.,.35,vUv.y)*smoothstep(1.,.65,vUv.y)*.8*(1.-far);gl_FragColor=vec4(${warm},a);`));
+  spill.renderOrder=2;place.far.add(spill);
+  for(const m of [beyond,rim,spill])m.raycast=()=>{};
+  const api={mesh:leafMesh,marker:new T.Vector3(),
+   // World point in front of the door (for the prompt) and whether a player at `point` is close enough to open it.
+   point(){return place.far.localToWorld(api.marker.set(x-.35,1.7,zc));},
+   near(point,reach=3){const l=place.toFar(point);return l.x>x-reach&&Math.abs(l.z-zc)<1.6;}};
+  leafMesh.userData.onPick=()=>museumApi.onEndDoor?.();
+  return api;
+ }
  async function prepare(position,progress=()=>{}){
   loadSculptures();loadExhibition();const until=performance.now()+6000;
   // A slow/failed download continues as ordinary nearby streaming, never an
@@ -122,5 +164,6 @@ window.createMuseum=function createMuseum(T,pockets,{onChange=()=>{},camera=null
    await new Promise(resolve=>setTimeout(resolve,50));
   }
  }
- return Object.assign(place,{adopt,prepare,previewing:()=>previewing,ready:()=>{const a=exhibition?.inspect();return !!a&&a.loaded>0&&!a.active;},pickables:[...(broadcast?.pickables||[])],broadcast:()=>broadcast,sculptures:()=>sculptures,exhibition:()=>exhibition,graffiti:()=>graffiti});
+ const museumApi=Object.assign(place,{endDoor:endDoorApi,onEndDoor:null,adopt,prepare,previewing:()=>previewing,ready:()=>{const a=exhibition?.inspect();return !!a&&a.loaded>0&&!a.active;},pickables:[...(broadcast?.pickables||[]),endDoorApi.mesh],broadcast:()=>broadcast,sculptures:()=>sculptures,exhibition:()=>exhibition,graffiti:()=>graffiti});
+ return museumApi;
 };
