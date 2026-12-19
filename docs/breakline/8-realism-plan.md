@@ -1,6 +1,6 @@
 # 8 · The realism pass: a full build of the Nu Apple map (plan)
 
-Written 2026-12-19. Status: planned, nothing started.
+Written 2026-12-19. Status: phases 0–2 live; phase 3 (the splat) opt-in and being retrained; phase 4 (dressing and air) done on its branch, see "Phase 4 · what was built" below.
 
 ## Where it stands
 
@@ -83,6 +83,14 @@ The map looks like a Gaussian splat (photoreal, every surface with real light) a
 - Fog and light shafts.
 - Scenery outside the walls: the Moon Temple and the Observatory as backdrop splats or cards, and licensed scans only.
 - Sound reverb that matches the spaces.
+
+#### Phase 4 · what was built (2026-12-19)
+- **Props in Form** (Form branch `claude/game-levels`, `app/level-props.ts`, tests `tests/level-props.test.mjs`): crates, coopered barrels, steel drums, water tanks, posters from an atlas, grime (a decal surface: no lightmap chart, left out of the bake and the splat capture), neon lettering in a single-stroke tube font with a raceway and its own light. Self-lit surfaces no longer take lightmap charts. Every prop returns its bounds and surface: the GLB's `props` table.
+- **Nu Apple dressed** (`author-nuapple.mjs`): twelve neon rooftop signs with the shops' own names over the shops they name, rooftop clutter between the onlookers, playbills on posts and deck faces, grime under every upper window and cornice and at the foot of what stands in the street, deck lanterns. Re-baked: 19,156 triangles (10,948 before), 15 draws (12), 170 lights (154), 3.0 MB (2.2). Nothing new is solid.
+- **Air** (`breakline/atmos.js`): ground mist inside three's fog (no extra pass), light shafts under the lamps (one draw), motes (desktop).
+- **Scenery**: the landmark cards night-lit and fogged, the Moon Temple and the Observatory at 1024 px. They stay cards: the GLBs are 13 of the district's models and a mesh each would add draws for little gain at 40–60 m.
+- **Sound** (`breakline/reverb.js`): street, covered, tight and open reverbs, generated in code, mixed from rays against the boxes.
+- **Left for the splat re-bake**: the splat was trained before the props; capture and train it again from the dressed document (Form's capture leaves the grime out until its tracer blends decals).
 
 ### Phase 5 · Check and ship
 - On a quiet machine:

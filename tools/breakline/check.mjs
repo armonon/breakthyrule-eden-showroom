@@ -8,13 +8,22 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { execFileSync } from 'node:child_process';
 import { openPage, sleep } from '../agent/headless-chrome.mjs';
 const root = fileURLToPath(new URL('../../', import.meta.url)), args = process.argv.slice(2);
 const opt = (k, d) => { const a = args.find(x => x.startsWith(`--${k}=`)); return a ? a.slice(k.length + 3) : d; };
 const out = args.find(a => !a.startsWith('--')) || 'breakline-check', phone = args.includes('--phone'), secs = +opt('secs', 12); fs.mkdirSync(out, { recursive: true });
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.wasm': 'application/wasm', '.glb': 'model/gltf-binary', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.woff2': 'font/woff2' };
 const missing = [];
+// --base=<git rev> serves every file that differs from that revision as it is there, and hides files new since it: the
+// same run measures the base and this checkout (A/B on one machine, one tool).
+const base = opt('base', ''), git = (...a) => execFileSync('git', a, { cwd: root, maxBuffer: 1 << 28 });
+const changed = new Set(base ? String(git('diff', '--name-only', base)).split('\n').filter(Boolean) : []), added = new Set(base ? String(git('ls-files', '--others', '--exclude-standard')).split('\n').filter(Boolean) : []);
+for (const f of base ? String(git('diff', '--name-only', '--diff-filter=A', base)).split('\n').filter(Boolean) : []) added.add(f);
 const server = http.createServer((q, r) => { const p = path.normalize(path.join(root, decodeURIComponent(q.url.split('?')[0])));
+  const rel = path.relative(root, p);
+  if (base && added.has(rel)) { missing.push(q.url); r.writeHead(404).end(); return; }
+  if (base && changed.has(rel)) { try { const body = git('show', `${base}:${rel}`); r.writeHead(200, { 'content-type': TYPES[path.extname(p)] || 'application/octet-stream', 'cache-control': 'no-store' }); r.end(body); } catch { r.writeHead(404).end(); } return; }
   if (!p.startsWith(root) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { if (!q.url.startsWith('/favicon')) missing.push(q.url); r.writeHead(404).end(); return; }
   r.writeHead(200, { 'content-type': TYPES[path.extname(p)] || 'application/octet-stream', 'cache-control': 'no-store' }); fs.createReadStream(p).pipe(r); });
 await new Promise(r => server.listen(0, '127.0.0.1', r));

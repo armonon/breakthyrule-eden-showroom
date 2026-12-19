@@ -8,14 +8,15 @@
 //   motes   dust drifting in those cones (desktop only). One draw.
 // The mist must be in the fog chunks before the first shader is compiled, so this file patches them when it is first
 // imported (map-nuapple.js imports it, and main.js imports the maps before it builds anything).
-const THREE = window.THREE;
+// Node imports the maps for tests (no page, no three): then there is nothing to patch.
+const THREE = globalThis.THREE;
 // x density, y the height it is thickest at, z how fast it thins (m), w the most it can cover. Shared by every material.
 const MIST = new Float32Array(4);
 // x time, y z w its colour (output space: the fog is applied after tone mapping).
 const MIST2 = new Float32Array(4);
 
 function patchFog() {
-  const C = THREE.ShaderChunk;
+  const C = THREE?.ShaderChunk;
   if (!C || C.fog_fragment.includes('fogMist')) return;
   C.fog_pars_vertex = C.fog_pars_vertex.replace('varying float vFogDepth;', 'varying float vFogDepth;\n\tvarying vec3 vFogWorld;');
   // World position from the view-space one (the view matrix is a rotation and a move), so skinned, instanced and
