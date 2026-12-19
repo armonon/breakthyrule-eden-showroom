@@ -347,7 +347,7 @@ export function install(ctx) {
   ctx.hitFx = true;   // main.js leaves its plain wall spark to this part
   // list(): the holes showing now, as [tile, x, y, z, age] (for tools)
   const list = () => { const out = []; for (let i = 0; i < HOLES; i++) { const age = T - hI[i * 4 + 1]; if (age >= 0 && age < hI[i * 4 + 2]) out.push([hI[i * 4], +hM[i * 12 + 3].toFixed(2), +hM[i * 12 + 7].toFixed(2), +hM[i * 12 + 11].toFixed(2), +age.toFixed(1)]); } return out; };
-  ctx.impacts = { materialAt, surfaceHit, hole, eject, list, stats: () => ({ holes: Math.min(holeAt, HOLES), bits: Math.min(bitAt, BITS), cases: C.filter(c => c.on).length, flying: C.filter(c => c.fly).length, pools: { HOLES, BITS, CASES }, lite, pending: pending.length, clock: +T.toFixed(2) }) };
+  ctx.impacts = { materialAt, surfaceHit, hole, eject, list, caseList: () => C.filter(c => c.on).map(c => [+c.x.toFixed(2), +c.y.toFixed(3), +c.z.toFixed(2), c.fly ? 'fly' : 'rest']), stats: () => ({ holes: Math.min(holeAt, HOLES), bits: Math.min(bitAt, BITS), cases: C.filter(c => c.on).length, flying: C.filter(c => c.fly).length, pools: { HOLES, BITS, CASES }, lite, pending: pending.length, clock: +T.toFixed(2) }) };
   hooks.on('shot', (f, ex, ey, ez, wall) => {
     if (wall) onWall(f, ex, ey, ez);
     else onFighter(f, ex, ey, ez);
