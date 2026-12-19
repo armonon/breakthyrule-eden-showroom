@@ -15,6 +15,7 @@
 //   &splatAt=x,y,z  &splatRot=rx,ry,rz (degrees; default 0,0,0 for the Nu Apple bake, 180,0,0 for other files)
 //   &splatScale=s   &splatProxy=1|0   &splatStdDev=<n>
 //   &splatOpt=k:v,...         SparkRenderer options by hand (e.g. lodRaycast:0,minSortIntervalMs:100)
+//   &splatGain=g              colour gain on the splat (default SPLAT_GAIN)
 //   &splatPaged=1             the file is a chunked RAD (build-lod --rad-chunked), paged in by Spark
 //   &splatLod=<count>         splats drawn a frame (default LOD_BUDGET; 0 = every splat, no level of detail)
 // Debug: breakline.splat() → { loaded, splats (the whole set), drawn (a frame), loadMs, sort50, sort95, shown, proxied, ... }; breaklineSplat.meshes.
@@ -22,14 +23,17 @@ import { SparkRenderer, SplatMesh } from '@sparkjsdev/spark';
 
 export const NUAPPLE_SPLAT = '/assets/breakline/splat/nuapple-lod.rad';
 export const LOD_BUDGET = 300000;     // docs/breakline/9-splat-test.md: ~300k drawn a frame holds 60 fps on the target
-const INSET = .03;                    // metres the depth proxy sits behind the drawn surface
+const INSET = .03;
+const SPLAT_GAIN = 1;                 // colour gain on the splat (&splatGain= to try others)                    // metres the depth proxy sits behind the drawn surface
 
 export function install(ctx) {
   const { THREE, renderer, scene, hooks } = ctx;
   const q = new URLSearchParams(location.search), given = (q.get('splat') || '').split(',').filter(u => u && u !== '1');
   const auto = !given.length, list = auto ? [NUAPPLE_SPLAT] : given;
   const nums = (k, d) => { const v = q.get(k); return v ? v.split(',').map(Number) : d; };
-  const paged = q.get('splatPaged') === '1';   // a chunked RAD (build-lod --rad-chunked): Spark fetches its pages as needed
+  const paged = q.get('splatPaged') === '1';
+  // The splat's colours are the bake's, not tone mapped by the game (the Form look is, ACES at 1.35): a gain matches them.
+  const gain = +(q.get('splatGain') || SPLAT_GAIN);   // a chunked RAD (build-lod --rad-chunked): Spark fetches its pages as needed
   const at = nums('splatAt', [0, 0, 0]), rot = nums('splatRot', auto ? [0, 0, 0] : [180, 0, 0]), scale = +(q.get('splatScale') || 1);
   const proxy = q.get('splatProxy') !== '0', lod = q.has('splatLod') ? +q.get('splatLod') : LOD_BUDGET;
   const opts = { renderer };
@@ -45,6 +49,7 @@ export function install(ctx) {
     const m = new SplatMesh({ url, lod: lod && !/\.rad$/i.test(url) ? true : undefined, paged: paged || undefined });
     m.position.set(at[0], at[1], at[2]); m.rotation.set(rot[0] * Math.PI / 180, rot[1] * Math.PI / 180, rot[2] * Math.PI / 180); m.scale.setScalar(scale);
     m.name = 'splat ' + url.split('/').pop(); m.visible = false;
+    if (gain !== 1) m.recolor = new THREE.Color(gain, gain, gain);
     m.initialized.then(() => {
       state.loaded++;
       if (state.loaded + state.failed === list.length) state.loadMs = Math.round(performance.now() - state.startedAt);
