@@ -87,7 +87,7 @@
   const mount=$('circle-feed');
   mount.setAttribute('aria-busy','true');
   mount.replaceChildren(el('p',{role:'status',textContent:'Loading public conversations…'}));
-  communityFeedModule=import('/site/community-feed.mjs?v=market-forum-1').then(({mountCommunityFeed})=>{
+  communityFeedModule=import('/site/community-feed.mjs?v=guest-name-1').then(({mountCommunityFeed})=>{
    communityFeed=mountCommunityFeed(mount);
    return communityFeed.load();
   }).catch(()=>{
@@ -101,6 +101,7 @@
   for(const button of libraryButtons)button.setAttribute('aria-pressed',String(button.dataset.id==='new'?libraryMode==='featured':button.dataset.id===libraryTopic));
  }
  function drawLibrary(){
+  $('panel-library').dataset.mode=libraryMode;
   const list=sorted(filteredLibrary(),$('library-sort').value),pages=Math.max(1,Math.ceil(list.length/libraryPageSize));
   libraryPage=Math.max(1,Math.min(libraryPage,pages));
   const start=(libraryPage-1)*libraryPageSize,shown=list.slice(start,start+libraryPageSize);
@@ -130,7 +131,7 @@
   stopLibrarySearch();libraryMode='featured';libraryTopic=null;libraryAuthorQuery='';libraryPage=1;libraryList=books.slice(0,4).map(shelfBook);
   $('library-format').value='all';$('library-search-by').value='books';updateSearchHelp();
   $('library-query').value='';$('library-sort').value='shelf';$('library-status').textContent='';
-  $('library-results-title').textContent='A few from our archive';$('library-results-description').textContent='Already on our shelf. Use the search above to discover more.';
+  $('library-results-title').textContent='Browse by category';$('library-results-description').textContent='Choose a subject to find new books on it.';
   $('browse-archive').textContent='Browse the collection »';$('full-librarian').href=window.siteConfig?.librarianApp||'https://librarian-atlas.netlify.app/';
   drawLibrary();updateLibraryTopics();$('library-query').focus();
  }
@@ -260,7 +261,22 @@
     $(view==='archive'?'topics':view+'-topics').append(section);
    }
   }
+  buildCategories(groups);
   updateLibraryTopics();filterTopics();
+ }
+ // The Library's front: a box for each category; its subjects search new books on that subject.
+ function buildCategories(groups){
+  const mount=$('library-categories');if(!mount)return;
+  const boxes=[];
+  for(const group of groups){
+   const members=group.ids.map(id=>topics.find(topic=>topic.id===id)).filter(Boolean);if(!members.length)continue;
+   const search=topic=>{$('library-search-by').value='books';updateSearchHelp();$('library-query').value=topic.query||topic.title;searchLibrary(topic);$('library-results-title').scrollIntoView({block:'start',behavior:'smooth'});};
+   const head=el('button',{type:'button',className:'category-box-head'},el('strong',{textContent:group.title}),el('span',{textContent:members.length+(members.length===1?' subject':' subjects')}));
+   head.onclick=()=>search({id:'group:'+group.id,title:group.title,query:group.title});
+   const list=el('div',{className:'category-box-subjects'},...members.map(topic=>{const b=el('button',{type:'button',textContent:topic.title});b.onclick=()=>search(topic);return b;}));
+   boxes.push(el('section',{className:'category-box'},head,list));
+  }
+  mount.replaceChildren(...boxes);
  }
  buildTopics();
  document.querySelectorAll('[data-view]').forEach(link=>link.onclick=event=>{event.preventDefault();const view=link.dataset.view;if(link.dataset.topic==='all'){$('archive-query').value='';$('sort').value='shelf';}showView(view,link.dataset.topic==='all'?all:null);$('tab-'+view).focus();});

@@ -1,4 +1,4 @@
-import { createGuestHandler } from '../../server/community/guest.mjs';
+import { createGuestHandler, signedName } from '../../server/community/guest.mjs';
 // Anonymous, read-only projection of Circle's public feed. Never forward shopper
 // cookies, authorization, client headers, or an arbitrary destination upstream.
 const UPSTREAM = 'https://thecreatingco.com/api/community/network';
@@ -13,7 +13,8 @@ const text = (value, max) => typeof value === 'string' ? value.replace(/[\u0000-
 const count = value => Number.isSafeInteger(value) && value >= 0 ? Math.min(value, 1_000_000_000) : 0;
 function presentation(item) {
   if (!item || typeof item !== 'object' || !UUID.test(item.id || '') || !Number.isSafeInteger(item.created) || item.created < 0 || item.created > 8_640_000_000_000_000) return null;
-  return { id: item.id, body: text(item.body, 5000), name: text(item.name, 60) || 'Community member',
+  const signed = signedName(text(item.body, 5000));
+  return { id: item.id, body: signed.body, name: signed.name || text(item.name, 60) || 'Community member',
     handle: typeof item.handle === 'string' && /^[a-z0-9][a-z0-9_]{2,29}$/.test(item.handle) ? item.handle : '',
     createdAt: new Date(item.created).toISOString(), likes: count(item.likes) };
 }

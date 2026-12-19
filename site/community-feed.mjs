@@ -94,6 +94,11 @@ function readDraft(storage, key) {
 }
 function saveDraft(storage, key, draft) { try { storage?.setItem(key, JSON.stringify(draft)); } catch {} }
 function clearDraft(storage, key) { try { storage?.removeItem(key); } catch {} }
+// The name a guest chooses to post under: one line, at most 40 characters, kept in this browser.
+export const NAME_MAX = 40;
+export function cleanGuestName(value) { return String(value ?? '').replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, NAME_MAX).trim(); }
+function readName(storage) { try { return cleanGuestName(storage?.getItem('btr-forum-name')); } catch { return ''; } }
+function saveName(storage, name) { try { if (name) storage?.setItem('btr-forum-name', name); else storage?.removeItem('btr-forum-name'); } catch {} }
 
 export function mountCommunityFeed(mount, { fetchFeed = globalThis.fetch.bind(globalThis), storage = draftStorage(), makeRequestId = () => globalThis.crypto.randomUUID() } = {}) {
   const client = createCommunityClient({ fetchImpl: fetchFeed });
@@ -158,7 +163,10 @@ export function mountCommunityFeed(mount, { fetchFeed = globalThis.fetch.bind(gl
     const textarea = node('textarea', { id: id + '-text', name: 'body', value: draft.body, maxLength: MAX_BODY, required: true, rows: kind === 'post' ? 4 : 3, placeholder: kind === 'post' ? 'An idea, a question, a work in progress…' : 'Add your thought to the conversation…' });
     const select = node('select', { id: id + '-category', name: 'category' }, COMMUNITY_CATEGORIES.filter(item => item.id !== 'all').map(item => node('option', { value: item.id, textContent: item.label, selected: item.id === draft.category })));
     select.value = draft.category;
-    const identity = node('p', { className: 'forum-guest-identity', textContent: knownGuestName ? 'Posting as ' + knownGuestName : 'Posting as a guest · no account needed' });
+    const nameInput = node('input', { id: id + '-name', name: 'name', type: 'text', value: readName(storage), maxLength: NAME_MAX, autocomplete: 'nickname', placeholder: 'Leave empty to post as a guest' });
+    const identity = node('p', { className: 'forum-guest-identity' });
+    const showIdentity = () => { const chosen = cleanGuestName(nameInput.value); identity.textContent = chosen ? 'Posting as ' + chosen : knownGuestName ? 'Posting as ' + knownGuestName : 'Posting as a guest · no account needed'; };
+    showIdentity();
     const count = node('span', { className: 'forum-character-count', textContent: textarea.value.length + ' / ' + MAX_BODY });
     const help = node('p', { className: 'forum-compose-help', id: id + '-help', textContent: 'Text conversations are public and shared with The Circle. Your draft is kept until you publish.' });
     textarea.setAttribute('aria-describedby', help.id);
@@ -167,6 +175,7 @@ export function mountCommunityFeed(mount, { fetchFeed = globalThis.fetch.bind(gl
     const tools = node('div', { className: 'forum-compose-tools' }, count, submit);
     const form = node('form', { className: 'forum-composer', id, noValidate: true },
       node('div', { className: 'forum-compose-heading' }, node('h3', { textContent: kind === 'post' ? 'New conversation' : 'Reply' }), identity),
+      node('label', { className: 'forum-compose-name' }, node('span', { textContent: 'Your name (optional)' }), nameInput),
       kind === 'post' ? node('label', { className: 'forum-compose-category' }, node('span', { textContent: 'Choose a corner' }), select) : null,
       node('label', { className: 'forum-compose-body' }, node('span', { textContent: kind === 'post' ? 'Your conversation' : 'Your reply' }), textarea), help, status, tools);
     const persist = () => {
@@ -175,12 +184,15 @@ export function mountCommunityFeed(mount, { fetchFeed = globalThis.fetch.bind(gl
       count.textContent = textarea.value.length + ' / ' + MAX_BODY;
     };
     textarea.addEventListener('input', persist); select.addEventListener('change', persist);
+    nameInput.addEventListener('input', () => { saveName(storage, cleanGuestName(nameInput.value)); showIdentity(); });
     form.addEventListener('submit', async event => {
       event.preventDefault();
       if (sending) return;
       const body = textarea.value.trim();
       if (!body || body.length > MAX_BODY) { status.textContent = 'Write between 1 and 2,000 characters.'; textarea.focus(); return; }
+      const chosenName = cleanGuestName(nameInput.value);
       const payload = kind === 'post' ? { body, category: categoryFor(select.value).id } : { body, postId };
+      if (chosenName) payload.name = chosenName;
       const signature = JSON.stringify(payload);
       if (!draft.requestId || draft.signature !== signature) { draft.requestId = makeRequestId(); draft.signature = signature; }
       persist();
@@ -189,9 +201,7 @@ export function mountCommunityFeed(mount, { fetchFeed = globalThis.fetch.bind(gl
       try {
         const session = await client.ensureSession();
         knownGuestName = session.guest.name;
-        identity.textContent = 'Posting as ' + session.guest.name;
-        composer.identity.textContent = identity.textContent;
-        if (replyComposer) replyComposer.identity.textContent = identity.textContent;
+        showIdentity(); composer.showIdentity(); if (replyComposer) replyComposer.showIdentity();
         status.textContent = 'Publishing your ' + (kind === 'post' ? 'conversation' : 'reply') + '…';
         const data = await client.request(kind === 'post' ? '/posts' : '/replies', { method: 'POST', csrfToken: session.csrfToken, body: { ...payload, requestId: draft.requestId } });
         const item = kind === 'post' ? data.post : data.reply;
@@ -210,7 +220,7 @@ export function mountCommunityFeed(mount, { fetchFeed = globalThis.fetch.bind(gl
         submit.textContent = kind === 'post' ? 'Publish conversation' : 'Publish reply';
       }
     });
-    return { form, textarea, select, tools, identity };
+    return { form, textarea, select, tools, identity, showIdentity };
   }
 
   function card(post, full = false) {

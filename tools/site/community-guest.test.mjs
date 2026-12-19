@@ -245,3 +245,31 @@ test('route and method allowlists reject unused capabilities without upstream ca
   for (const method of ['PUT', 'DELETE', 'PATCH', 'OPTIONS']) assert.equal((await f.call('session', { method })).status, 405);
   assert.equal(f.calls.length, 0);
 });
+
+test('posts from breakthyrule.com are accepted; a page on one site cannot write through another', async () => {
+  const f = fixture();
+  for (const site of ['https://breakthyrule.com', 'https://www.breakthyrule.com']) {
+    const response = await f.call('session', { origin: site, url: site + '/api/community/session' });
+    assert.equal(response.status, 200, site);
+  }
+  assert.equal((await f.call('session', { origin: 'https://breakthyrule.com.attacker.invalid', url: 'https://breakthyrule.com/api/community/session' })).status, 403);
+  for (const call of f.calls) assert.equal(call.init.headers.Origin, SITE);
+});
+
+test('a guest can post and reply under a name they choose', async () => {
+  const f = fixture(), s = await f.boot(), auth = { cookie: s.cookie, csrf: s.csrfToken };
+  const response = await f.call('posts', { ...auth, body: post({ name: '  Night   Reader ' }) });
+  assert.equal(response.status, 200);
+  const { post: made } = await response.json();
+  assert.equal(made.name, 'Night Reader');
+  assert.equal(made.body, 'A real draft');
+  assert.equal(f.calls.at(-1).data.body, '\u270e Night Reader\nA real draft');
+  const reply = await f.call('replies', { ...auth, body: { body: 'Agreed', postId: id, requestId: replyId, name: 'Ava' } });
+  assert.equal(reply.status, 200);
+  assert.equal((await reply.json()).reply.name, 'Ava');
+  const unnamed = await f.call('posts', { ...auth, body: post({ requestId: replyId }) });
+  assert.match((await unnamed.json()).post.name, /^Guest /);
+  for (const name of ['x'.repeat(41), 'two\nlines', 7]) assert.equal((await f.call('posts', { ...auth, body: post({ name }) })).status, 400);
+  assert.equal((await f.call('posts', { ...auth, body: post({ body: '\u270e Someone else\nhi' }) })).status, 400);
+  assert.equal((await f.call('posts', { ...auth, body: post({ body: 'y'.repeat(1995), name: 'Ava' }) })).status, 400);
+});

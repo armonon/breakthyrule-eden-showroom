@@ -1,6 +1,15 @@
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 
 const SITE = 'https://breakthyrule-eden-showroom.netlify.app';
+// Pages are served on breakthyrule.com (the bare Netlify address redirects there); writes may come from any of these.
+const ORIGINS = ['https://breakthyrule.com', 'https://www.breakthyrule.com', SITE];
+// A name the guest chose travels in the body as its first line, "✎ Name", since the Circle bridge names guests itself.
+export const NAME_MARK = '\u270e ';
+const NAME = /^\u270e ([^\n]{1,40})\n/;
+export function signedName(body) {
+  const match = typeof body === 'string' ? NAME.exec(body) : null;
+  return match && match[1].trim() ? { name: match[1].trim(), body: body.slice(match[0].length) } : { name: '', body };
+}
 // The CreatingCo vanity-domain proxy only exposes its existing API routes.
 // Send signed server calls to the same Circle app's canonical hosting origin.
 const UPSTREAM = 'https://momentium-collaboration.armonon.chatgpt.site/api/community/breakthyrule';
@@ -38,12 +47,14 @@ function guestPresentation(value) {
 }
 function itemPresentation(item, kind) {
   if (!item || !UUID.test(item.id || '') || !Number.isFinite(Date.parse(item.createdAt || ''))) throw new Error('Invalid forum response');
-  const value = { id: item.id, body: clean(item.body, 5000), name: clean(item.name, 60) || 'Guest', handle: clean(item.handle, 30), createdAt: new Date(item.createdAt).toISOString(), likes: Math.max(0, Number.isSafeInteger(item.likes) ? item.likes : 0) };
+  const signed = signedName(clean(item.body, 5000));
+  const value = { id: item.id, body: signed.body, name: signed.name || clean(item.name, 60) || 'Guest', handle: clean(item.handle, 30), createdAt: new Date(item.createdAt).toISOString(), likes: Math.max(0, Number.isSafeInteger(item.likes) ? item.likes : 0) };
   if (kind === 'post') return { ...value, category: CATEGORIES.has(item.category) ? item.category : 'general', comments: Math.max(0, Number.isSafeInteger(item.comments) ? item.comments : 0) };
   return { ...value, parent: UUID.test(item.parent || '') ? item.parent : null };
 }
 
-export function createGuestHandler({ env = process.env, fetchImpl = globalThis.fetch, now = Date.now, random = () => randomBytes(32).toString('hex'), siteOrigin = SITE, timeoutMs = 8000 } = {}) {
+export function createGuestHandler({ env = process.env, fetchImpl = globalThis.fetch, now = Date.now, random = () => randomBytes(32).toString('hex'), siteOrigin = ORIGINS, timeoutMs = 8000 } = {}) {
+  const origins = new Set([].concat(siteOrigin));
   const bridgeSecret = env.BTR_COMMUNITY_BRIDGE_SECRET || '';
   const sessionSecret = env.BTR_COMMUNITY_SESSION_SECRET || '';
   function session(request) {
@@ -90,7 +101,7 @@ export function createGuestHandler({ env = process.env, fetchImpl = globalThis.f
         const guest = guestPresentation(data.guest);
         return json(200, { guest, csrfToken: guest ? csrf(s) : null });
       }
-      if (new URL(request.url).origin !== siteOrigin || request.headers.get('origin') !== siteOrigin || request.headers.get('sec-fetch-site') === 'cross-site') throw fail(403, 'Please send messages from Break Thy Rule.', 'bad_origin');
+      if (!origins.has(new URL(request.url).origin) || !origins.has(request.headers.get('origin')) || request.headers.get('sec-fetch-site') === 'cross-site') throw fail(403, 'Please send messages from Break Thy Rule.', 'bad_origin');
       if (!/^application\/json(?:\s*;|$)/i.test(request.headers.get('content-type') || '')) throw fail(415, 'JSON is required.', 'bad_content_type');
       const input = await readJson(request.body, 12 * 1024);
       if (!input || typeof input !== 'object' || Array.isArray(input)) throw fail(400, 'Invalid request.', 'bad_request');
@@ -105,9 +116,19 @@ export function createGuestHandler({ env = process.env, fetchImpl = globalThis.f
       }
       if (!s) throw fail(401, 'Your guest session expired. Please try sending again.', 'session_expired');
       if (!equal(request.headers.get('x-csrf-token'), csrf(s))) throw fail(403, 'Refresh the page before sending again. Your draft is saved.', 'bad_csrf');
-      const keys = route === 'posts' ? ['body', 'category', 'requestId'] : ['body', 'postId', 'requestId'];
+      const keys = route === 'posts' ? ['body', 'category', 'requestId', 'name'] : ['body', 'postId', 'requestId', 'name'];
       if (Object.keys(input).some(key => !keys.includes(key)) || typeof input.body !== 'string' || !input.body.trim() || input.body.trim().length > 2000 || /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(input.body) || !UUID.test(input.requestId || '')) throw fail(400, 'Write a message of 1–2,000 characters.', 'bad_request');
-      const value = { body: input.body.trim(), requestId: input.requestId.toLowerCase() };
+      let name = '';
+      if (input.name !== undefined) {
+        if (typeof input.name !== 'string' || /[\u0000-\u001f\u007f]/.test(input.name)) throw fail(400, 'Choose a name of up to 40 characters.', 'bad_request');
+        name = input.name.replace(/\s+/g, ' ').trim();
+        if (name.length > 40) throw fail(400, 'Choose a name of up to 40 characters.', 'bad_request');
+      }
+      const text = input.body.trim();
+      if (NAME.test(text + '\n')) throw fail(400, 'Start your message with something other than the name mark.', 'bad_request');
+      const body = name ? NAME_MARK + name + '\n' + text : text;
+      if (body.length > 2000) throw fail(400, `With your name this message is ${body.length - 2000} characters too long.`, 'bad_request');
+      const value = { body, requestId: input.requestId.toLowerCase() };
       if (route === 'posts') {
         if (!CATEGORIES.has(input.category)) throw fail(400, 'Choose a category.', 'bad_request');
         const data = await upstream('post', s, { ...value, category: input.category }, context);
