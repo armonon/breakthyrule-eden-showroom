@@ -3,7 +3,8 @@
 // is never touched or held up. Any key, click, tap or pad button skips it.
 const HZ = 20, N = HZ * 10, F = 8, K = 10;   // samples, fighters, values: x y z yaw pitch crouch alive weapon swing state
 const SHOTS = 256, BLASTS = 16, WAIT = .5, BEFORE = 3.5, AFTER = .5;
-const KINDS = ['warden', 'stinger', 'lancer', 'breach', 'halflight', 'flag'];
+import { WEAPONS } from './rules.js?v=42578d07d0d2';
+const KINDS = [...Object.keys(WEAPONS), 'flag'], FLAG = KINDS.length - 1;
 
 export function installReplay(ctx) {
   const { game, P, hooks, settings, $, TEAM, camera, THREE, scene } = ctx;
@@ -17,7 +18,7 @@ export function installReplay(ctx) {
     for (let f = 0; f < game.fighters.length && f < F; f++) {
       const o = game.fighters[f], p = (i * F + f) * K, w = o.weapons[o.slot];
       data[p] = o.x; data[p + 1] = o.y; data[p + 2] = o.z; data[p + 3] = o.yaw; data[p + 4] = o.pitch; data[p + 5] = o.crouch;
-      data[p + 6] = o.alive ? 1 : 0; data[p + 7] = o.flag ? 5 : w ? KINDS.indexOf(w.kind) : -1; data[p + 8] = o.swing; data[p + 9] = o.launch || o.air ? 1 : 0;
+      data[p + 6] = o.alive ? 1 : 0; data[p + 7] = o.flag ? FLAG : w ? KINDS.indexOf(w.kind) : -1; data[p + 8] = o.swing; data[p + 9] = o.launch || o.air ? 1 : 0;
     }
   }
   hooks.on('tick', () => { if (tickN++ % 3 === 0) record(); });

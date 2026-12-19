@@ -17,10 +17,11 @@ const opt = (k, d) => { const a = args.find(x => x.startsWith(`--${k}=`)); retur
 const out = args.find(a => !a.startsWith('--')) || 'breakline-online', delay = +opt('delay', 80), secs = +opt('secs', 40), map = opt('map', 'nuapple'), throttle = +opt('throttle', 1), busy = +opt('busy', 0);
 fs.mkdirSync(out, { recursive: true });
 const port = await new Promise(r => { const s = net.createServer(); s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => r(p)); }); });
-const data = fs.mkdtempSync(path.join(os.tmpdir(), 'bl-online-'));
-const srv = spawn(process.execPath, ['server/eden-server.mjs', '--port', String(port), '--host', '127.0.0.1', '--data', data], { cwd: root, stdio: ['ignore', 'pipe', 'pipe'] });
+const data = tempDir('bl-online-').dir;
+const srv = spawn(process.execPath, ['server/eden-server.mjs', '--port', String(port), '--host', '127.0.0.1', '--data', data], { cwd: root, stdio: ['ignore', 'pipe', 'pipe'] }); adopt(data, srv);
 let srvLog = ''; srv.stdout.on('data', d => srvLog += d); srv.stderr.on('data', d => srvLog += d);
 import { execSync } from 'node:child_process';
+import { tempDir, adopt } from '../agent/chrome-profile.mjs';
 const cpu = () => { const s = execSync(`ps -o cputime= -p ${srv.pid}`).toString().trim().split(/[:.]/).map(Number); return s.length === 3 ? s[0] * 60 + s[1] + s[2] / 100 : s[0] * 3600 + s[1] * 60 + s[2]; };
 const url = `http://127.0.0.1:${port}/breakline.html?map=${map}`;
 const fails = [], ok = (name, pass, note = '') => { console.log(`${pass ? 'ok  ' : 'FAIL'} ${name}${note ? ' · ' + note : ''}`); if (!pass) fails.push(name); };

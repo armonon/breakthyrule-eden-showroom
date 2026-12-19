@@ -4,9 +4,9 @@
 //
 // A body is made once per seat (team, index) and reused for every round and match. Until its person has loaded (or if it
 // never does) the old box figure from fighters.js stands in.
-import { TEAM, floorAt } from './arena.js?v=bcfdb9ea42b5';
-import { createFigure as boxFigure } from './fighters.js?v=bcfdb9ea42b5';
-import { createLooks } from './looks.js?v=bcfdb9ea42b5';
+import { TEAM, floorAt } from './arena.js?v=42578d07d0d2';
+import { createFigure as boxFigure } from './fighters.js?v=42578d07d0d2';
+import { createLooks } from './looks.js?v=42578d07d0d2';
 
 // Four people a team. Their heads and hair are not drawn: the helmet replaces them.
 const PEOPLE = [['boulevard', 'harbor', 'riviera', 'marina'], ['midnight', 'coast', 'garden', 'sunset']];
@@ -18,8 +18,8 @@ const TALL = 1.8;                         // m: every real look is scaled to thi
 const HAIRY = /hair|lash|brow|eye|teeth|tongue|beard|mustache/i;   // parts left out when the armour is fitted to the body                       // cm: puts the helmet's centre on the head the game hits (1.68 m)
 const MAX_RAGDOLLS = 4, SLEEP_AFTER = 2.5;
 // How hard a killing blow throws a body (m/s), by what did it.
-const BLOW = { warden: 1.6, stinger: 1.4, lancer: 1.8, breach: 5.2, halflight: 3.6, frag: 6, melee: 4.2, back: 3.4, pound: 6, charge: 5.5 };
-const LENGTH = { warden: .32, stinger: .5, lancer: .78, breach: .82, halflight: 1.15 };
+const BLOW = { warden: 1.6, stinger: 1.4, lancer: 1.8, breach: 5.2, halflight: 3.6, hornet: 1.2, vesper: 1.5, quill: 2, maul: 3, sentry: 2.6, drifter: 3.2, cleaver: 5.8, frag: 6, melee: 4.2, back: 3.4, pound: 6, charge: 5.5 };
+const LENGTH = { warden: .32, stinger: .5, lancer: .78, breach: .82, halflight: 1.15, hornet: .36, vesper: .6, quill: .3, maul: .36, sentry: .95, drifter: 1.0, cleaver: .55 };
 const PHONE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 
 export function install(ctx) {
@@ -281,7 +281,7 @@ export function install(ctx) {
     function showGun() {
       if (!motion) return;
       const w = held();
-      motion.hold(w, st.gun === 'warden' ? 'pistol' : w ? 'rifle' : null);
+      motion.hold(w, ctx.WEAPONS?.[st.gun]?.grip === 'pistol' ? 'pistol' : w ? 'rifle' : null);
       for (const [k, o] of guns) { if (!o.parent) root.add(o); o.visible = k === st.gun && !st.dead; }
       if (flag) flag.visible = st.gun === 'flag' && !st.dead;
       if (st.gun !== 'flag') motion.touch('R', null, null, 0);
@@ -459,7 +459,7 @@ export function install(ctx) {
       st.kick *= Math.exp(-step * 14);
       st.strike = Math.max(0, st.strike - step * 2.8); st.throwing = Math.max(0, st.throwing - step * 2.2);
       if (!wrap) return;
-      const w = f.weapons[f.slot], pistol = st.gun === 'warden';
+      const w = f.weapons[f.slot], pistol = ctx.WEAPONS?.[st.gun]?.grip === 'pistol';
       const reloading = w && w.reloading > 0 ? 1 : 0; st.reload += (reloading - st.reload) * Math.min(1, step * 12);
       const strike = Math.sin((1 - st.strike) * Math.PI) * (st.strike > 0 ? 1 : 0), throwing = st.throwing;
       // Shooter's stance: the chest turns the left shoulder forward (and whips round with a butt strike), the head stays
