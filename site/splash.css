@@ -1,4 +1,4 @@
-/* The opening splash (site/splash.js): the gallery as a slow full-screen slideshow, lightly bitmapped,
+/* The opening splash (site/splash.js): one collage, bitmapped and datamoshed with a few parts kept sharp,
    with BreakThyRule in cursive. Shown on a fresh opening of the site; any tap, key or scroll goes in. */
 @font-face{font-family:'BTR Ballet';src:url('/fonts/ballet-latin.woff2') format('woff2');font-style:normal;font-weight:400;font-display:swap}
 html.btr-splashing,html.btr-splashing body{overflow:hidden!important}
@@ -6,11 +6,14 @@ html.btr-splashing,html.btr-splashing body{overflow:hidden!important}
  opacity:1;transition:opacity .9s ease,visibility 0s linear 0s;-webkit-tap-highlight-color:transparent;user-select:none;touch-action:none}
 #btr-splash[hidden]{display:none}
 #btr-splash.is-leaving{opacity:0;visibility:hidden;transition:opacity .9s ease,visibility 0s linear .9s;pointer-events:none}
-#btr-splash .splash-slide{position:absolute;inset:-6%;width:112%;height:112%;display:block;opacity:0;image-rendering:pixelated;
- transition:opacity 1.8s ease;will-change:opacity,transform}
-#btr-splash .splash-slide.is-on{opacity:1}
+#btr-splash .splash-art{position:absolute;inset:-3%;opacity:0;transition:opacity 1.4s ease}
+#btr-splash.is-ready .splash-art{opacity:1;animation:splashDrift 26s ease-in-out infinite alternate}
+@keyframes splashDrift{from{transform:scale(1) translate(0,0)}to{transform:scale(1.04) translate(-1.2%,.8%)}}
+#btr-splash .splash-mosh{position:absolute;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated}
+#btr-splash .splash-detail{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.6s ease}
+#btr-splash .splash-detail.is-on{opacity:1}
 #btr-splash .splash-shade{position:absolute;inset:0;pointer-events:none;
- background:radial-gradient(ellipse at 50% 42%,transparent 40%,#0007 100%),linear-gradient(180deg,#0008,transparent 22%,transparent 52%,#000b 100%)}
+ background:radial-gradient(ellipse at 50% 42%,transparent 45%,#0005 100%),linear-gradient(180deg,transparent 55%,#0009 100%)}
 #btr-splash .splash-mark{position:absolute;left:0;right:0;bottom:clamp(64px,12vh,150px);margin:0;padding:0 2vw;text-align:center;
  font:400 clamp(58px,13vw,210px)/1.25 'BTR Ballet',Georgia,cursive;letter-spacing:0;white-space:nowrap;color:#f6efe2;
  text-shadow:0 2px 2px #000,0 0 18px #000c;opacity:0;transform:translateY(14px);transition:opacity 1.4s ease .25s,transform 1.4s ease .25s}
@@ -20,11 +23,10 @@ html.btr-splashing,html.btr-splashing body{overflow:hidden!important}
  text-transform:uppercase;cursor:pointer;backdrop-filter:blur(2px);opacity:0;transition:opacity 1s ease .9s,background .2s}
 #btr-splash.is-ready .splash-enter{opacity:1}
 #btr-splash .splash-enter:hover,#btr-splash .splash-enter:focus-visible{background:#f6efe2;color:#0b0b0b;outline:none}
-#btr-splash .splash-count{position:absolute;top:18px;right:20px;font:11px/1 'Courier New',monospace;letter-spacing:.2em;color:#f6efe2aa;opacity:0;transition:opacity 1s ease 1.2s}
-#btr-splash.is-ready .splash-count{opacity:1}
 @media(max-width:700px){
  #btr-splash .splash-mark{font-size:clamp(40px,15vw,96px);bottom:clamp(84px,15vh,140px);padding:0}
 }
 @media(prefers-reduced-motion:reduce){
- #btr-splash,#btr-splash .splash-slide,#btr-splash .splash-mark,#btr-splash .splash-enter{transition-duration:.01s!important;transition-delay:0s!important}
+ #btr-splash .splash-art{animation:none!important}
+ #btr-splash,#btr-splash .splash-art,#btr-splash .splash-mark,#btr-splash .splash-enter{transition-duration:.01s!important;transition-delay:0s!important}
 }

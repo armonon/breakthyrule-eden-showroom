@@ -928,3 +928,26 @@ html body .garment-wall.gw-pols .gw-foot,html body .garment-wall.gw-pols .gw-foo
 .garment-wall .gw-pol-chin i{color:#8a1f1b;transform:none;text-shadow:.3px .2px 0 #8a1f1b40}
 .garment-wall .gw-more{font:400 17px/1 'Special Elite','Courier Prime','Courier New',monospace;letter-spacing:.02em;padding:13px 24px}
 @media (max-width:640px){.garment-wall .gw-more{font-size:15px}}
+
+/* Video-game Polaroids (owner's choice): the real photo (not pixelated, owner's choice), a flat card with notched pixel
+   corners, a chunky outline that turns gold when a piece is picked, a hard shadow and a pixel font. */
+.garment-wall.gw-game .gw-polgrid{perspective:none;gap:clamp(26px,3.2vw,44px) clamp(18px,2.6vw,36px)}
+.garment-wall.gw-game .gw-pol{--pc:#0d0d12;transform:none;transition:none;
+ filter:drop-shadow(4px 0 0 var(--pc)) drop-shadow(-4px 0 0 var(--pc)) drop-shadow(0 4px 0 var(--pc)) drop-shadow(0 -4px 0 var(--pc)) drop-shadow(6px 6px 0 #000000b3)}
+.garment-wall.gw-game .gw-pol::before{display:none}
+.garment-wall.gw-game .gw-pol-card{transform:none!important;border-radius:0;box-shadow:none!important;background:#f3efe2;padding:7% 7% 0;
+ clip-path:polygon(0 8px,4px 8px,4px 4px,8px 4px,8px 0,calc(100% - 8px) 0,calc(100% - 8px) 4px,calc(100% - 4px) 4px,calc(100% - 4px) 8px,100% 8px,100% calc(100% - 8px),calc(100% - 4px) calc(100% - 8px),calc(100% - 4px) calc(100% - 4px),calc(100% - 8px) calc(100% - 4px),calc(100% - 8px) 100%,8px 100%,8px calc(100% - 4px),4px calc(100% - 4px),4px calc(100% - 8px),0 calc(100% - 8px))}
+.garment-wall.gw-game .gw-pol-card::before,.garment-wall.gw-game .gw-pol-card::after,.garment-wall.gw-game .gw-pol-gloss,
+.garment-wall.gw-game .gw-pol-photo::before,.garment-wall.gw-game .gw-pol-photo::after{display:none}
+.garment-wall.gw-game .gw-pol-photo{background:#000;box-shadow:inset 0 0 0 4px #0d0d12;border-radius:0}
+.garment-wall.gw-game .gw-pol-chin{font:400 4.6cqi/1.25 'Press Start 2P','Courier New',monospace;color:#1a1a22;letter-spacing:0;padding:0 .2em .3em;text-transform:uppercase}
+.garment-wall.gw-game .gw-pol-chin b,.garment-wall.gw-game .gw-pol-chin i{transform:none;text-shadow:none}
+.garment-wall.gw-game .gw-pol-chin i{color:#b07a00}
+.garment-wall.gw-game .gw-pol:hover,.garment-wall.gw-game .gw-pol:focus-visible{--pc:#ffd23f;transform:translateY(-6px);z-index:2;animation:gwPx .5s steps(2) infinite alternate}
+.garment-wall.gw-game .gw-pol:focus-visible .gw-pol-card{box-shadow:none}
+@keyframes gwPx{from{transform:translateY(-6px)}to{transform:translateY(-10px)}}
+.garment-wall.gw-game .gw-pol.gw-in{animation:gwPxIn .45s steps(5) var(--d,0ms) both}
+@keyframes gwPxIn{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
+.garment-wall.gw-game .gw-more{font:400 12px/1.4 'Press Start 2P','Courier New',monospace;border-radius:0;box-shadow:4px 4px 0 #000}
+@media (max-width:640px){.garment-wall.gw-game .gw-pol{filter:drop-shadow(3px 0 0 var(--pc)) drop-shadow(-3px 0 0 var(--pc)) drop-shadow(0 3px 0 var(--pc)) drop-shadow(0 -3px 0 var(--pc)) drop-shadow(4px 4px 0 #000000b3)}.garment-wall.gw-game .gw-pol-chin{font-size:5cqi}.garment-wall.gw-game .gw-more{font-size:10px}}
+@media (prefers-reduced-motion:reduce){.garment-wall.gw-game .gw-pol:hover,.garment-wall.gw-game .gw-pol:focus-visible{animation:none}.garment-wall.gw-game .gw-pol.gw-in{animation:none}}

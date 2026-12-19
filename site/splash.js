@@ -1,11 +1,11 @@
-/* The opening splash: the gallery's worn photos as a slow full-screen slideshow, lightly bitmapped (an ordered
-   dither blended over the photo, drawn as square dots), with BreakThyRule in cursive (BTR Ballet).
+/* The opening splash: one collage (images/splash/collage*.webp) bitmapped and datamoshed over the whole screen, with
+   a few parts kept sharp (SPOTS), and BreakThyRule in cursive (BTR Ballet).
    Loaded at the top of index.html's <body>, so it covers the page before anything else draws. It shows when
    site/landing.js calls this a fresh opening (window.btrLanding.splash), or with ?splash; ?nocover skips it.
    Any tap, click, key, wheel or swipe goes in: to the page that was opened (?then=) or to the Products page.
    While it is up the body carries btr-cover-open, so the hero film, crowd and backdrop stay paused under it.
-   Only the small thumbnails are fetched (about 20-40 KB each), one ahead of the one showing.
-   Debug: window.btrSplash ({ open, close, state }). */
+   The small copy (about 100 KB) draws the dots; the full one (about 340 KB) follows for the sharp parts.
+   Reduced motion: the dots stand still. Debug: window.btrSplash ({ open, close, state }). */
 (() => {
   'use strict';
   const params = new URLSearchParams(location.search);
@@ -13,72 +13,97 @@
   const root = document.getElementById('btr-splash');
   if (!root) return;
   const wanted = params.has('splash') || (landing.splash && !params.has('nocover'));
-  const PHOTOS = ['img-2440', 'img-8369', 'img-2805', 'img-1659', 'img-0381', 'img-0155', 'img-0323', 'img-3589',
-    'img-0516', 'img-2169', 'img-0366', 'img-0367', 'img-0694', 't', '99b3b6aa-69ea-4854-8565-b0769861cd77']
-    .map(name => `/images/breakthyrule/favs/thumb/${name}.webp`);
+  // The splash art: one collage, bitmapped and datamoshed all over, with a few parts left sharp (the face, the
+  // flower, the apple). SPOTS are those parts in the picture's own 0..1 coordinates, r as a share of its width.
+  const SMALL = '/images/splash/collage-small.webp', FULL = '/images/splash/collage.webp';
+  const SPOTS = [[.31, .23, .13], [.875, .16, .085], [.935, .93, .06], [.79, .46, .07]];
   const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const HOLD = reduce ? 9000 : 6500;      // ms each photo stays
   const html = document.documentElement;
-  let open = false, closing = false, index = 0, timer = 0, layers = [], front = 0, shown = 0;
-  const cache = new Map();
+  let open = false, closing = false, shown = 0, raf = 0, last = 0, burst = 0, art = null, mosh = null, base = null, detail = null, small = null;
 
   function load(src) {
-    if (!cache.has(src)) cache.set(src, new Promise((resolve, reject) => {
+    return new Promise((resolve, reject) => {
       const img = new Image(); img.decoding = 'async'; img.onload = () => resolve(img); img.onerror = reject; img.src = src;
-    }));
-    return cache.get(src);
+    });
   }
 
-  // Draw the photo covering w×h CSS pixels as one dot per cell, a light ordered dither over the photo's own colour.
-  function bitmap(canvas, img, w, h) {
-    const cell = Math.max(2, Math.round(Math.min(w, h) / (w < 700 ? 170 : 260)));
+  // Cover maths for the art box: where the picture lands (offset and scale) in CSS pixels.
+  // A narrow screen keeps the face in view (FOCUS), never showing past the picture's edges.
+  const FOCUS = [.42, .4];
+  function cover(w, h, iw, ih) {
+    const k = Math.max(w / iw, h / ih), fit = (box, len, f) => Math.min(0, Math.max(box - len * k, box / 2 - f * len * k));
+    return { k, x: fit(w, iw, FOCUS[0]), y: fit(h, ih, FOCUS[1]) };
+  }
+
+  // The bitmapped picture at one cell per dot: a hard ordered dither in a few levels a channel.
+  function bitmap(img) {
+    const w = art.clientWidth, h = art.clientHeight;
+    const cell = Math.max(2, Math.round(Math.min(w, h) / (w < 700 ? 150 : 230)));
     const cw = Math.max(1, Math.ceil(w / cell)), ch = Math.max(1, Math.ceil(h / cell));
-    canvas.width = cw; canvas.height = ch;
-    const ctx = canvas.getContext('2d', { willReadFrequently: true });
-    const scale = Math.max(cw / img.naturalWidth, ch / img.naturalHeight);
-    const dw = img.naturalWidth * scale, dh = img.naturalHeight * scale;
+    base = document.createElement('canvas'); base.width = cw; base.height = ch;
+    const ctx = base.getContext('2d', { willReadFrequently: true });
+    const c = cover(cw, ch, img.naturalWidth, img.naturalHeight);
     ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(img, (cw - dw) / 2, (ch - dh) / 3, dw, dh);
-    let data;
-    try { data = ctx.getImageData(0, 0, cw, ch); } catch { return; }
-    const d = data.data, levels = 4, mix = .58;
-    for (let y = 0, i = 0; y < ch; y++) {
-      for (let x = 0; x < cw; x++, i += 4) {
+    ctx.drawImage(img, c.x, c.y, img.naturalWidth * c.k, img.naturalHeight * c.k);
+    try {
+      const data = ctx.getImageData(0, 0, cw, ch), d = data.data, levels = 3, mix = .82;
+      for (let y = 0, i = 0; y < ch; y++) for (let x = 0; x < cw; x++, i += 4) {
         const t = (BAYER[(y & 3) * 4 + (x & 3)] + .5) / 16 - .5;
-        for (let c = 0; c < 3; c++) {
-          const v = d[i + c], q = Math.min(255, Math.max(0, Math.round(v / 255 * levels + t) / levels * 255));
-          d[i + c] = v * (1 - mix) + q * mix;
+        for (let k = 0; k < 3; k++) {
+          const v = d[i + k], q = Math.min(255, Math.max(0, Math.round(v / 255 * levels + t) / levels * 255));
+          d[i + k] = v * (1 - mix) + q * mix;
         }
       }
+      ctx.putImageData(data, 0, 0);
+    } catch {}
+    mosh.width = cw; mosh.height = ch;
+    mosh.getContext('2d').drawImage(base, 0, 0);
+  }
+
+  // Leave the SPOTS sharp: the full picture over the dots, masked to soft circles round each spot.
+  function spots() {
+    if (!detail || !detail.naturalWidth) return;
+    const w = art.clientWidth, h = art.clientHeight, iw = detail.naturalWidth, ih = detail.naturalHeight, c = cover(w, h, iw, ih);
+    const mask = SPOTS.map(([u, v, r]) => {
+      const px = c.x + u * iw * c.k, py = c.y + v * ih * c.k, pr = r * iw * c.k;
+      return `radial-gradient(circle ${pr.toFixed(0)}px at ${px.toFixed(0)}px ${py.toFixed(0)}px,#000 45%,#0000 100%)`;
+    }).join(',');
+    detail.style.webkitMaskImage = detail.style.maskImage = mask;
+    detail.style.objectPosition = `${c.x.toFixed(1)}px ${c.y.toFixed(1)}px`;
+  }
+
+  // Datamosh: blocks dragged along their own motion, rows that slip, and a slow heal back to the dots.
+  function glitch(now) {
+    raf = requestAnimationFrame(glitch);
+    if (now - last < 85 || !base) return;
+    last = now;
+    const ctx = mosh.getContext('2d'), w = mosh.width, h = mosh.height, R = Math.random;
+    ctx.globalAlpha = .16; ctx.drawImage(base, 0, 0); ctx.globalAlpha = 1;
+    if (now > burst) burst = now + 1800 + R() * 2600;
+    const hard = burst - now > 1500, n = hard ? 7 : 2;
+    for (let i = 0; i < n; i++) {
+      const bw = Math.max(4, (R() * .3 + .04) * w | 0), bh = Math.max(2, (R() * .14 + .01) * h | 0);
+      const x = R() * (w - bw) | 0, y = R() * (h - bh) | 0;
+      const dx = (R() - .5) * (hard ? 18 : 6) | 0, dy = (R() - .5) * (hard ? 6 : 2) | 0;
+      ctx.drawImage(mosh, x, y, bw, bh, x + dx, y + dy, bw, bh);
     }
-    ctx.putImageData(data, 0, 0);
+    if (hard && R() < .5) {
+      const y = R() * h | 0, bh = Math.max(1, R() * h * .05 | 0), dx = (R() - .5) * w * .2 | 0;
+      ctx.drawImage(base, 0, y, w, bh, dx, y, w, bh);
+    }
   }
 
-  function drift(canvas) {
-    if (reduce || !canvas.animate) return;
-    const a = Math.random() * Math.PI * 2, r = 3.6;
-    const x = Math.cos(a) * r, y = Math.sin(a) * r;
-    canvas.getAnimations?.().forEach(anim => anim.cancel());
-    canvas.animate([{ transform: `translate(${-x}%,${-y}%)` }, { transform: `translate(${x}%,${y}%)` }],
-      { duration: HOLD + 2600, easing: 'linear', fill: 'forwards' });
-  }
-
-  async function show(n) {
+  async function show() {
+    try { small = await load(SMALL); } catch { root.classList.add('is-ready'); return; }
     if (!open) return;
-    const src = PHOTOS[n % PHOTOS.length];
-    let img;
-    try { img = await load(src); } catch { index++; timer = setTimeout(() => show(index), 50); return; }
-    if (!open) return;
-    const next = layers[1 - front];
-    bitmap(next, img, innerWidth * 1.12, innerHeight * 1.12);
-    drift(next);
-    next.classList.add('is-on'); layers[front].classList.remove('is-on'); front = 1 - front;
-    shown++; root.classList.add('is-ready');
-    const count = root.querySelector('.splash-count');
-    if (count) count.textContent = String(n % PHOTOS.length + 1).padStart(2, '0') + ' / ' + String(PHOTOS.length).padStart(2, '0');
-    load(PHOTOS[(n + 1) % PHOTOS.length]).catch(() => {});
-    clearTimeout(timer); timer = setTimeout(() => show(++index), HOLD);
+    bitmap(small); shown = 1; root.classList.add('is-ready');
+    if (!reduce) { cancelAnimationFrame(raf); raf = requestAnimationFrame(glitch); }
+    load(FULL).then(img => {
+      if (!open) return;
+      detail = img; img.className = 'splash-detail'; img.alt = ''; img.setAttribute('aria-hidden', 'true');
+      art.append(img); spots(); requestAnimationFrame(() => img.classList.add('is-on'));
+    }).catch(() => {});
   }
 
   function enter(event) {
@@ -91,7 +116,7 @@
 
   function close() {
     if (!open) return;
-    open = false; closing = true; clearTimeout(timer);
+    open = false; closing = true; cancelAnimationFrame(raf);
     root.classList.add('is-leaving');
     html.classList.remove('btr-splashing'); document.body.classList.remove('btr-cover-open');
     removeEventListener('keydown', enter, true); removeEventListener('wheel', wheel, { passive: false });
@@ -104,18 +129,18 @@
 
   function start() {
     if (open) return;
-    open = true; closing = false; index = 0; shown = 0;
+    open = true; closing = false; shown = 0; detail = null;
     root.hidden = false; root.classList.remove('is-leaving', 'is-ready');
     root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', 'Break Thy Rule');
     root.replaceChildren();
-    layers = [0, 1].map(() => { const c = document.createElement('canvas'); c.className = 'splash-slide'; c.setAttribute('aria-hidden', 'true'); return c; });
+    art = document.createElement('div'); art.className = 'splash-art'; art.setAttribute('aria-hidden', 'true');
+    mosh = document.createElement('canvas'); mosh.className = 'splash-mosh'; art.append(mosh);
     const shade = document.createElement('div'); shade.className = 'splash-shade';
     const mark = document.createElement('h1'); mark.className = 'splash-mark'; mark.textContent = 'BreakThyRule';
-    const count = document.createElement('span'); count.className = 'splash-count'; count.setAttribute('aria-hidden', 'true');
     const button = document.createElement('button'); button.type = 'button'; button.className = 'splash-enter';
     button.textContent = landing.then ? 'Continue' : 'Enter';
     button.setAttribute('aria-label', landing.then ? 'Continue to the page you opened' : 'Enter Break Thy Rule');
-    root.append(...layers, shade, mark, count, button);
+    root.append(art, shade, mark, button);
     html.classList.add('btr-splashing'); document.body.classList.add('btr-cover-open');
     root.addEventListener('click', enter);
     addEventListener('keydown', enter, true);
@@ -124,11 +149,11 @@
     root.addEventListener('touchstart', e => { touchY = e.touches[0]?.clientY ?? null; }, { passive: true });
     root.addEventListener('touchend', e => { const y = e.changedTouches[0]?.clientY; if (touchY != null && y != null && touchY - y > 40) enter(e); touchY = null; });
     queueMicrotask(() => button.focus({ preventScroll: true }));
-    show(0);
+    show();
     let resizeTimer = 0;
-    addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (open && shown) load(PHOTOS[index % PHOTOS.length]).then(img => bitmap(layers[1 - front], img, innerWidth * 1.12, innerHeight * 1.12)).catch(() => {}); }, 200); });
+    addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (open && small) { bitmap(small); spots(); } }, 200); });
   }
 
-  window.btrSplash = { open: start, close, state: () => ({ open, index, shown, photos: PHOTOS.length }) };
+  window.btrSplash = { open: start, close, state: () => ({ open, shown, detail: !!detail, cells: mosh ? [mosh.width, mosh.height] : null }) };
   if (wanted) start(); else root.hidden = true;
 })();

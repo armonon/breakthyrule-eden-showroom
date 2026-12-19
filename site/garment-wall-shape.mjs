@@ -62,14 +62,14 @@ const ONLY='grid';
 
 // The gallery page's layout (site/gallery-wall.js groupRecord): rows of 4,3,4,3 wide, 3,4 medium, pairs on phones;
 // a row's summed aspect ratio gives every picture in it the same height.
-function mountGrid(host,items){
+function mountGrid(host,items,opts={}){
  // No title (owner's choice). Every garment on a Polaroid that tilts like a card in 3D; the section shows one row
  // until it is pressed, then all of them (owner's choice, 2026-12).
- if(!document.getElementById('gw-type-font'))document.head.append(h('link',{id:'gw-type-font',rel:'stylesheet',href:'https://fonts.googleapis.com/css2?family=Special+Elite&display=swap'}));
+ if(!document.getElementById('gw-type-font'))document.head.append(h('link',{id:'gw-type-font',rel:'stylesheet',href:'https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Special+Elite&display=swap'}));
  const grid=h('div',{className:'gw-polgrid'});
  const more=h('button',{type:'button',className:'gw-more',ariaExpanded:'false'});
  const foot=h('footer',{className:'gw-foot'},h('span',{className:'gw-hint'}),h('a',{href:'/gallery',textContent:'Full gallery ↗'}));
- host.classList.add('gw-gridded','gw-pols');host.append(grid,more,foot);
+ host.classList.add('gw-gridded','gw-pols','gw-game');host.append(grid,more,foot);
  const fine=matchMedia('(hover:hover) and (pointer:fine)'),still=matchMedia('(prefers-reduced-motion: reduce)');
  const cards=items.map((it,i)=>{
   const pic=h('img',{src:it.thumb,alt:it.alt||it.name||'',loading:'lazy',decoding:'async',width:480,height:480});
@@ -88,7 +88,7 @@ function mountGrid(host,items){
   return card;
  });
  grid.append(...cards);
- let cols=0,open=false;
+ let cols=0,open=!!opts.full;if(opts.full){more.hidden=true;host.classList.add('gw-full');}
  function show(){
   cards.forEach((c,i)=>{c.hidden=!open&&i>=cols;});
   host.classList.toggle('gw-shut',!open);more.setAttribute('aria-expanded',String(open));
@@ -107,13 +107,13 @@ function mountGrid(host,items){
  window.btrGarmentWall={view:()=>{},views:()=>['grid'],open:expand,close:collapse,state:()=>({view:'polaroids',pieces:items.length,cols,open,shown:cards.filter(c=>!c.hidden).length})};
 }
 
-export async function mountGarmentWall(host){
+export async function mountGarmentWall(host,opts={}){
  if(!host)return;
  let items;
  try{const r=await fetch('/site/data/garment-wall.json');if(!r.ok)throw Error();items=(await r.json()).items||[];}catch{items=[];}
  if(!items.length){host.hidden=true;return;}
  host.className='garment-wall wrap';host.setAttribute('aria-label','Every Break Thy Rule garment');host.replaceChildren();
- if(ONLY==='grid'&&!VIEWS.some(v=>v[0]===new URLSearchParams(location.search).get('view')))return mountGrid(host,items);
+ if(ONLY==='grid'&&!VIEWS.some(v=>v[0]===new URLSearchParams(location.search).get('view')))return mountGrid(host,items,opts);
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  const buttons=ORDER.map(key=>h('button',{type:'button',textContent:SHAPES[key].label,ariaPressed:'false',onclick:()=>{auto=false;setShape(key);}}));
  const head=h('header',{className:'gw-head'},

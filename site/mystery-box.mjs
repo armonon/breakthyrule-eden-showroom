@@ -1,15 +1,19 @@
+import { buildBow } from './mystery-bow.mjs?v=3';
 // Home page mystery box: turned by hand with momentum, a slow spin of its own otherwise,
 // and printed as a bitmap (the old ink filter) while someone is holding it.
 const stage = document.querySelector('.home-mystery #mystery-stage');
 const cube = stage?.querySelector('.mystery-cube');
 const print = stage?.closest('.mystery-print');
 if (stage && cube) {
-  if (!cube.querySelector('.mystery-bow')) cube.insertAdjacentHTML('beforeend', '<div class="mystery-bow" aria-hidden="true"><i></i><i></i></div>');
+  if (!cube.querySelector('.mystery-bow')) cube.insertAdjacentHTML('beforeend', '<div class="mystery-bow" aria-hidden="true"></div>');
+  const bowHost = cube.querySelector('.mystery-bow');
+  let bow = null, bowSize = 0;
+  const fitBow = () => { const S = cube.offsetWidth; if (S && S !== bowSize) { bowSize = S; bow = buildBow(bowHost, S); bow.shade(pitch, yaw); } };
   if (!stage.querySelector('.mystery-hint')) stage.insertAdjacentHTML('beforeend', '<p class="mystery-hint" aria-hidden="true">DRAG TO TURN</p>');
   stage.setAttribute('aria-label', 'Mystery box covered in Break Thy Rule graphics; drag to turn it');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let yaw = 28, pitch = -17, vy = 0, vp = 0, held = null, last = 0, lastX = 0, lastY = 0, lastT = 0, release = 0, raf = 0, frames = 0;
-  const draw = () => { cube.style.transform = `rotateX(${pitch.toFixed(2)}deg) rotateY(${yaw.toFixed(2)}deg)`; };
+  const draw = () => { cube.style.transform = `rotateX(${pitch.toFixed(2)}deg) rotateY(${yaw.toFixed(2)}deg)`; bow?.shade(pitch, yaw); };
   const idle = () => !held && (stage.classList.contains('paused') || reduced.matches);
   const tick = t => {
     raf = 0;
@@ -50,6 +54,6 @@ if (stage && cube) {
   stage.addEventListener('lostpointercapture', up);
   new MutationObserver(wake).observe(stage, { attributes: true, attributeFilter: ['class'] });
   reduced.addEventListener?.('change', wake);
-  draw(); wake();
-  window.btrMysteryBox = { state: () => ({ yaw, pitch, vy, vp, held: held !== null, bitmapped: !!print?.classList.contains('bitmapped'), paused: idle(), frames }), spin: (v = 600) => { vy = v; wake(); } };
+  fitBow(); addEventListener('resize', fitBow); draw(); wake();
+  window.btrMysteryBox = { state: () => ({ yaw, pitch, vy, vp, held: held !== null, bitmapped: !!print?.classList.contains('bitmapped'), paused: idle(), frames, bowPanels: bow?.count || 0 }), spin: (v = 600) => { vy = v; wake(); }, _set: (y, p) => { yaw = y; pitch = p; vy = vp = 0; draw(); } };
 }
