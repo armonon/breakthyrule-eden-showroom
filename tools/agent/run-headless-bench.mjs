@@ -11,11 +11,12 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { tempDir, adopt } from './chrome-profile.mjs';
 
 const args = Object.fromEntries(process.argv.slice(2).map((a, i, all) => a.startsWith('--') ? [a.slice(2), all[i + 1]?.startsWith('--') || all[i + 1] === undefined ? true : all[i + 1]] : null).filter(Boolean));
 const CHROME = process.env.CHROME_BIN || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const port = 9555 + Math.floor(Math.random() * 300);
-const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'be-bench-'));
+const profile = tempDir('be-bench-').dir;
 const base = args.url || 'http://127.0.0.1:8777/beyond-eden.html';
 const url = base + (args['force-webgl'] ? (base.includes('?') ? '&' : '?') + 'forceWebGL=1' : '');
 const out = args.out || `docs/beyond-eden/evidence/${new Date().toISOString().slice(0, 10)}`;
@@ -26,7 +27,7 @@ const chrome = spawn(CHROME, [
   '--enable-unsafe-webgpu', '--enable-gpu', '--ignore-gpu-blocklist', '--use-angle=metal', '--no-first-run', '--no-default-browser-check',
   ...(args.uncapped ? ['--disable-frame-rate-limit', '--disable-gpu-vsync'] : []),
   '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', 'about:blank',
-], { stdio: 'ignore' });
+], { stdio: 'ignore' }); adopt(profile, chrome);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function target() {
   for (let i = 0; i < 50; i++) {

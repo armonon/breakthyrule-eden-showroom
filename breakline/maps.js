@@ -5,8 +5,8 @@
 //   hall     the Proving Hall (arena.js)
 // audit(L) measures symmetry, sightlines from the bays, what can be reached, and gaps too narrow for a body; the Node
 // test tools/breakline/map.test.mjs runs it. Nothing here needs a browser until buildMap is called.
-import { layout as hallLayout, buildArena, rayBoxes, BOUNDS, BAY_X } from './arena.js?v=efb6255be4e5';
-import { buildNuApple, loadNuApple } from './map-nuapple.js?v=efb6255be4e5';
+import { layout as hallLayout, buildArena, rayBoxes, BOUNDS, BAY_X } from './arena.js?v=a06a16fdb081';
+import { buildNuApple, loadNuApple } from './map-nuapple.js?v=a06a16fdb081';
 
 export const DECK_Y = 1.8;            // the rooftop each team launches from
 
@@ -61,7 +61,17 @@ function westHalf() {
   return H;
 }
 
-const box = (x0, x1, z0, z1, top, kind, tag, bottom) => ({ minX: x0, maxX: x1, minZ: z0, maxZ: z1, minY: bottom, maxY: top, kind, tag });
+// What each box is made of, for how a hit looks and sounds (impacts.js materialAt): plaster, brass, metal, wood, glass,
+// cobble, stone, fabric, or 'shopfront' (the walls: resolved by where on the painted front the hit lands) and 'energy'
+// (the light barriers). A modelled map's material ids replace this per surface; the boxes keep it as the fallback.
+export const MAT_OF_TAG = {
+  arcade: 'plaster', column: 'plaster', bill: 'plaster', screen: 'plaster', gatepost: 'plaster', booth: 'plaster', kiosk: 'plaster', tower: 'plaster', stall: 'plaster', shed: 'plaster',
+  counter: 'wood', barrel: 'wood', wagon: 'wood', cart: 'wood', crate: 'wood', bench: 'wood', walkway: 'wood', stair: 'wood',
+  planter: 'stone', plinth: 'stone', rail: 'stone', roofdeck: 'stone', parapet: 'stone',
+  pier: 'metal', endsign: 'metal', arch: 'metal',
+  edge: 'shopfront', front: 'shopfront', barrier: 'energy',
+};
+const box = (x0, x1, z0, z1, top, kind, tag, bottom) => ({ minX: x0, maxX: x1, minZ: z0, maxZ: z1, minY: bottom, maxY: top, kind, tag, mat: MAT_OF_TAG[tag] || 'plaster' });
 
 export function nuAppleLayout() {
   const boxes = [];

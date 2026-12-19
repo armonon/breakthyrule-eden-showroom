@@ -3,9 +3,9 @@
 // the flag, bunting and bulb strings, rooftop launch decks, and the Moon Temple and the Observatory beyond the walls
 // (each drawn once into a flat card). Plain and quiet at body height so fighters stand out; the decoration is above 3 m.
 // Everything is merged by material and frozen. No lights are added.
-import { BOUNDS, BAY_X, PAD_X, TEAM, disposeTree } from './arena.js?v=efb6255be4e5';
-import { loadLife, buildLife } from './map-life.js?v=efb6255be4e5';
-import { makeStreet } from './map-street.js?v=efb6255be4e5';
+import { BOUNDS, BAY_X, PAD_X, TEAM, disposeTree } from './arena.js?v=a06a16fdb081';
+import { loadLife, buildLife } from './map-life.js?v=a06a16fdb081';
+import { makeStreet } from './map-street.js?v=a06a16fdb081';
 
 // The district's landmarks (assets/night/built), each drawn once into a card and stood round the street where
 // night-district.js has them: key, file, x, z, card size. Four of the fourteen were left out to keep the download down.
@@ -21,6 +21,36 @@ const SCANS = {
 };
 const got = {};          // fetched once for the life of the page
 let loading = null;
+
+// ---------------------------------------------------------------- the Form look (docs/breakline/8-realism-plan.md, wave 1 A)
+// The street's architecture modelled in Form Studio over this layout and lit at night there: assets/breakline/form/
+// nuapple.level.json is the document, tools/breakline/form/build-glb.mjs bakes it into this GLB (geometry by surface,
+// a lightmap on uv1, each material's surface id in its extras). The boxes stay the collision; until the GLB has
+// arrived (or if it never does) the map draws its own box look, and the parts of it the GLB covers are kept apart
+// (`form:` bins) so they can be hidden when it lands.
+const FORM_GLB = '/assets/breakline/form/nuapple.glb';
+// Which of the map's own parts the Form look replaces: box tags, and the named sections floor / walls / lamps / upper.
+// The GLB's scene extras carry the same list; this copy decides the routing before the GLB has loaded.
+const FORM_COVERS = new Set(['floor', 'walls', 'lamps', 'upper', 'arcade', 'column', 'walkway', 'pier', 'stair', 'parapet', 'endsign', 'bill', 'screen', 'booth', 'kiosk', 'tower', 'stall', 'bench', 'plinth', 'rail', 'shed', 'gatepost', 'arch', 'roofdeck']);
+const formOn = () => !/[?&]form=0\b/.test(location.search);
+// What a bullet meets, per Form surface id (Form: app/level-kit.ts SURFACES[id].hit).
+export const SURFACE_HIT = { plaster: 'plaster', stone: 'stone', cobble: 'cobble', brass: 'brass', iron: 'metal', wood: 'wood', glass: 'glass', window: 'glass', roof: 'stone', cloth: 'cloth', dark: 'wood', neon: 'glass', lamp: 'glass', sign: 'wood' };
+// Before the GLB (or without it): a surface per tag, as the box look paints them.
+const TAG_SURFACE = { arcade: ['roof', 'plaster'], column: ['brass', 'plaster'], walkway: ['wood', 'wood'], pier: ['brass', 'iron'], stair: ['wood', 'wood'], parapet: ['brass', 'stone'], endsign: ['brass', 'dark'], bill: ['brass', 'plaster'], screen: ['brass', 'plaster'],
+  booth: ['wood', 'plaster'], kiosk: ['wood', 'plaster'], tower: ['wood', 'plaster'], stall: ['wood', 'plaster'], bench: ['wood', 'wood'], plinth: ['brass', 'stone'], rail: ['brass', 'stone'], shed: ['roof', 'wood'], gatepost: ['brass', 'plaster'], arch: ['brass', 'dark'],
+  roofdeck: ['wood', 'stone'], crate: ['wood', 'wood'], barrel: ['wood', 'wood'], wagon: ['wood', 'wood'], cart: ['wood', 'wood'], counter: ['wood', 'wood'], planter: ['cloth', 'stone'], edge: ['roof', 'plaster'], front: ['roof', 'plaster'], barrier: ['glass', 'glass'] };
+// A box's key, as tools/breakline/export-layout.mjs writes it (its bounds).
+const boxKey = b => [b.minX, b.maxX, b.minY || 0, b.maxY, b.minZ, b.maxZ].map(v => (+(+v).toFixed(4)).toFixed(3)).join(',');
+// The surface (Form id and what a bullet meets) of a box at a point on it, or of the street floor ('floor').
+export function surfaceOf(box, p) {
+  const pick = id => ({ id, hit: SURFACE_HIT[id] || 'plaster' });
+  if (!box || box === 'floor') return pick('cobble');
+  const table = got.form?.extras?.surfaces?.[boxKey(box)], top = p && Math.abs((p.y ?? p[1]) - box.maxY) < .03;
+  if (table) return { ...pick(top ? table.top : table.side), form: true };   // form: read from the drawn Form look's own table
+  const t = TAG_SURFACE[box.tag] || TAG_SURFACE[box.kind] || ['plaster', 'plaster'];
+  return pick(top ? t[0] : t[1]);
+}
+
 export function loadNuApple() {
   if (loading) return loading;
   const glb = (key, url) => new window.ShowroomGLTFLoader().loadAsync(url).then(g => { got[key] = g.scene; });
@@ -28,7 +58,14 @@ export function loadNuApple() {
   // A scan that fails to load leaves the code-drawn texture in its place.
   const scan = ([key, urls]) => Promise.all(urls.map(u => load(u).catch(() => null))).then(t => { got[key] = t; });
   const models = Object.entries(SCENERY).map(([key, url]) => glb(key, url).catch(e => console.warn('[breakline] landmark', key, e)));
-  return loading = Promise.all([...Object.entries(SCANS).map(scan), ...models, loadLife().then(r => { got.life = r; })]);
+  // The Form look: geometry, the lightmap (no material uses it as a glTF texture, so it is fetched by index) and the
+  // scene's extras (covers, surface table, lights). Missing or broken, the box look stays.
+  const form = !formOn() ? null : new window.ShowroomGLTFLoader().loadAsync(FORM_GLB).then(async g => {
+    const extras = g.scene.userData || {}, lm = extras.lightmap;
+    const lightmap = lm ? await g.parser.getDependency('texture', lm.texture) : null;
+    got.form = { scene: g.scene, extras, lightmap };
+  }).catch(e => console.warn('[breakline] the Form look did not load; the box look stays', e));
+  return loading = Promise.all([...Object.entries(SCANS).map(scan), ...models, loadLife().then(r => { got.life = r; }), form]);
 }
 
 // Nu Apple's trades (as on its streets in nu-apple-life.js): name, neon, ground, the word on the blade.
@@ -36,6 +73,7 @@ const SHOPS = [['APPLE PAWN', '#ffcf7a', '#3a1d0b', 'PAWN'], ['NOODLE BAR', '#ff
   ['MADAME FORTUNE', '#ffd35c', '#2a1a08', 'FORTUNE'], ['ALL-NITE DINER', '#9dffb0', '#0b2a14', 'DINER'], ['THE BIJOU', '#ffe066', '#1e1a08', 'BIJOU'], ['CAFE 1893', '#ffb877', '#2a1608', 'CAFE']];
 
 export function buildNuApple(scene, L) {
+  let floorCovered = null;   // the street floor, when the Form look replaces it
   const THREE = window.THREE, merge = window.ShowroomBufferGeometryUtils.mergeGeometries;
   const root = new THREE.Group(); root.name = 'Nu Apple'; scene.add(root);
   const life = buildLife(scene, L, root);
@@ -116,7 +154,13 @@ export function buildNuApple(scene, L) {
     ember: flat({ color: TEAM[0].color }), tide: flat({ color: TEAM[1].color }),
   };
   const bins = {};
-  const add = (key, geo) => (bins[key] ??= []).push(geo);
+  // While `routing` is set, what is drawn belongs to a part the Form look replaces and goes into a `form:` bin of its own
+  // ('arch': only the architecture's materials, so posters, bulbs and signs on a covered box stay; 'all': everything).
+  const ARCH = new Set(['plaster', 'wall', 'wood', 'brass', 'dark', 'green', 'crate']);
+  let routing = false;
+  const covered = part => formOn() && FORM_COVERS.has(part);
+  const add = (key, geo) => (bins[(routing === 'all' || (routing === 'arch' && ARCH.has(key))) ? 'form:' + key : key] ??= []).push(geo);
+  const route = part => { routing = part && covered(part) ? 'all' : false; };
   // A box from corners, its texture in metres.
   function cube(key, x0, x1, y0, y1, z0, z1, metres = 2) {
     const g = new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), uv = g.attributes.uv, p = g.attributes.position, n = g.attributes.normal;
@@ -128,7 +172,8 @@ export function buildNuApple(scene, L) {
   function panel(key, w, h, x, y, z, ry, u0 = 0, u1 = 1, v0 = 0, v1 = 1) {
     const g = new THREE.PlaneGeometry(w, h), uv = g.attributes.uv;
     for (let i = 0; i < uv.count; i++) uv.setXY(i, u0 + (u1 - u0) * uv.getX(i), v0 + (v1 - v0) * uv.getY(i));
-    g.rotateY(ry); g.translate(x, y, z); add(key, g);
+    g.rotateY(ry); g.translate(x, y, z);
+    const was = routing; routing = false; add(key, g); routing = was;   // pictures always stay, whoever's look is on
   }
   const trim = (b, y = b.maxY, key = 'brass', t = .07) => cube(key, b.minX - .02, b.maxX + .02, y - t, y - .002, b.minZ - .02, b.maxZ + .02);
   const body = (key, b, metres) => cube(key, b.minX, b.maxX, b.minY, b.maxY, b.minZ, b.maxZ, metres);
@@ -142,18 +187,19 @@ export function buildNuApple(scene, L) {
     }
   }
 
-  const street = makeStreet({ THREE, add, mats, cube, merge, root, ctx: window.breaklineCtx, hooks: window.breaklineCtx.hooks });
+  const street = makeStreet({ THREE, add, mats, cube, merge, root, route, ctx: window.breaklineCtx, hooks: window.breaklineCtx.hooks });
 
   // ---------------------------------------------------------------- every solid thing
   let n = 0;
   for (const b of L.boxes) {
-    n++;
+    n++; routing = false;
     const t = b.tag, w = b.maxX - b.minX, d = b.maxZ - b.minZ, cx = (b.minX + b.maxX) / 2, cz = (b.minZ + b.maxZ) / 2;
     if (b.kind === 'barrier') {
       const side = b.side < 0 ? 0 : 1, m = new THREE.Mesh(new THREE.BoxGeometry(w, 2.6, d), flat({ color: TEAM[side].color, transparent: true, opacity: .09, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
       m.position.set(cx, L.spawns[side][0].y + 1.3, cz); root.add(m); b.mesh = m; continue;
     }
     if (b.kind === 'wall') continue;   // built below, with their shop fronts
+    routing = covered(t) ? 'arch' : false;
     if (life.dress(b)) { cube('crate', b.minX, b.maxX, b.minY, b.maxY, b.minZ, b.maxZ, 1.4); continue; }   // a placeholder until the real crate or barrel arrives (life.ready hides it)
     if (t === 'stair') { body('wood', b, 1.4); cube('brass', b.minX, b.minX + .05, b.maxY - .05, b.maxY + .002, b.minZ, b.maxZ); }
     else if (t === 'walkway') { body('wood', b, 1.4); trim(b); trim(b, b.minY + .1); }
@@ -180,8 +226,9 @@ export function buildNuApple(scene, L) {
       cube(side ? 'tide' : 'ember', front - .04, front + .04, b.maxY - .2, b.maxY - .1, b.minZ, b.maxZ);
       panel('gate', 7, 1.1, front + (side ? -.02 : .02), .95, 0, side ? -Math.PI / 2 : Math.PI / 2); }
     else { body('plaster', b); trim(b); }
-    street.dressBox(b);
+    routing = false; street.dressBox(b);
   }
+  routing = false;
 
   // ---------------------------------------------------------------- the walls: buildings and their shop fronts
   const B = BOUNDS;
@@ -192,21 +239,22 @@ export function buildNuApple(scene, L) {
   }
   for (const s of [-1, 1]) {
     // The long sides.
-    const z = s * B.maxZ; cube('wall', -BAY_X, BAY_X, 0, 7, s < 0 ? z - 1 : z, s < 0 ? z : z + 1, 3);
+    const walls = covered('walls') ? 'arch' : false;
+    const z = s * B.maxZ; routing = walls; cube('wall', -BAY_X, BAY_X, 0, 7, s < 0 ? z - 1 : z, s < 0 ? z : z + 1, 3); routing = false;
     fronts(-BAY_X, BAY_X, (x, w, u0, u1, v0, v1, k) => { panel('shops', w - .15, 4.5, x, 2.25, z - s * .012, s < 0 ? 0 : Math.PI, u0, u1, v0, v1); street.shopfront(x, z, 0, -s, w, k);
       // A blade juts from the wall: one face each way, so its word reads from both.
       if (shop % 2) for (const f of [-1, 1]) panel('blades', .45, 2.4, x + w / 2 + f * .004, 5, z - s * .3, f * Math.PI / 2, k / 8, (k + 1) / 8); });
-    cube('brass', -BAY_X, BAY_X, 6.9, 7.05, s < 0 ? z - .05 : z - .12, s < 0 ? z + .12 : z + .05);
+    routing = walls; cube('brass', -BAY_X, BAY_X, 6.9, 7.05, s < 0 ? z - .05 : z - .12, s < 0 ? z + .12 : z + .05); routing = false;
     // The corner buildings either side of each launch deck.
     for (const q of [-1, 1]) {
       const x0 = s < 0 ? B.minX : BAY_X, x1 = s < 0 ? -BAY_X : B.maxX;
-      cube('wall', x0, x1, 0, 7, q < 0 ? B.minZ : 4.6, q < 0 ? -4.6 : B.maxZ, 3);
+      routing = walls; cube('wall', x0, x1, 0, 7, q < 0 ? B.minZ : 4.6, q < 0 ? -4.6 : B.maxZ, 3); routing = false;
       fronts(q < 0 ? B.minZ : 4.6, q < 0 ? -4.6 : B.maxZ, (zz, w, u0, u1, v0, v1, k) => { panel('shops', w - .15, 4.5, s * (BAY_X - .012), 2.25, zz, s < 0 ? Math.PI / 2 : -Math.PI / 2, u0, u1, v0, v1); street.shopfront(s * BAY_X, zz, -s, 0, w, k); });
     }
     // Behind the deck: only a low parapet, so the team looks out from a roof over the night.
     const x = s * B.maxX, deck = L.spawns[s < 0 ? 0 : 1][0].y;
-    cube('wall', s < 0 ? x - 1 : x, s < 0 ? x : x + 1, 0, deck + 1.1, -4.6, 4.6, 3);
-    cube('brass', s < 0 ? x - .06 : x - .04, s < 0 ? x + .04 : x + .06, deck + 1.1, deck + 1.18, -4.6, 4.6);
+    routing = walls; cube('wall', s < 0 ? x - 1 : x, s < 0 ? x : x + 1, 0, deck + 1.1, -4.6, 4.6, 3);
+    cube('brass', s < 0 ? x - .06 : x - .04, s < 0 ? x + .04 : x + .06, deck + 1.1, deck + 1.18, -4.6, 4.6); routing = false;
     // Chimneys and a water tank standing behind it.
     for (const cz of [-3.4, 3.1]) cube('dark', x + s * 1.6 - .3, x + s * 1.6 + .3, 0, deck + 2.4, cz - .3, cz + .3);
     const tank = new THREE.CylinderGeometry(1.1, 1.1, 1.8, 12); tank.translate(x + s * 3.4, deck + 2.3, -1.2); add('wood', tank);
@@ -246,6 +294,7 @@ export function buildNuApple(scene, L) {
   // ---------------------------------------------------------------- floor, pads and the flag's mark
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(B.maxX - B.minX, B.maxZ - B.minZ), std({ map: cobble, normalMap: cobbleNor, roughnessMap: cobbleRough, color: 0x8a847f, roughness: 1, metalness: .05 }));
   floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; root.add(floor);
+  if (covered('floor')) floorCovered = floor;
   const around = new THREE.Mesh(new THREE.PlaneGeometry(220, 190), flat({ color: 0x07070b })); around.rotation.x = -Math.PI / 2; around.position.y = -.05; root.add(around);
   const pads = [];
   const decal = (geo, color, opacity, x, y, z) => { const m = new THREE.Mesh(geo, flat({ color, transparent: opacity < 1, opacity, depthWrite: opacity >= 1, side: THREE.DoubleSide })); m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); root.add(m); return m; };
@@ -268,9 +317,12 @@ export function buildNuApple(scene, L) {
     const g = new THREE.BufferGeometry(), dir = -Math.sign(z), c = x < 0 ? [1, .54, .16] : [.3, .75, 1];
     g.setAttribute('position', new THREE.Float32BufferAttribute([x, 11.4, z, x, 10.5, z, x, 10.95, z + dir * 2.6], 3)); g.setAttribute('color', new THREE.Float32BufferAttribute([...c, ...c, ...c], 3)); g.setAttribute('aSway', new THREE.Float32BufferAttribute([0, 0, 1], 1)); (bins.bunting ??= []).push(g);
   }
-  for (const [key, geos] of Object.entries(bins)) {
-    const m = new THREE.Mesh(merge(geos), mats[key]); geos.forEach(g => g.dispose()); m.name = 'nuapple ' + key;
+  const formCovered = floorCovered ? [floorCovered] : [];   // the box look's parts the Form look replaces, hidden when it arrives
+  for (const [bin, geos] of Object.entries(bins)) {
+    const key = bin.replace(/^form:/, '');
+    const m = new THREE.Mesh(merge(geos), mats[key]); geos.forEach(g => g.dispose()); m.name = 'nuapple ' + bin;
     m.castShadow = ['plaster', 'wood', 'brass', 'crate'].includes(key); m.receiveShadow = ['plaster', 'wall', 'wood'].includes(key); root.add(m);
+    if (bin !== key) formCovered.push(m);
   }
 
   // ---------------------------------------------------------------- the night sky
@@ -320,16 +372,77 @@ export function buildNuApple(scene, L) {
     else { l.color.setHex(0x7fa0ff); l.intensity = .7; }
   }
 
+  // ---------------------------------------------------------------- the Form look, once loaded
+  // Each GLB surface gets a material made here: the district's own scans for plaster, stone, cobble and wood (the GLB's
+  // uv are metres), its colour and finish, and the baked night light on uv1. Glowing surfaces (lamp glass, neon,
+  // lit windows) are unlit. The GLB's geometry is shared by every build for the life of the page; the materials and
+  // texture copies are this build's and go with it.
+  const formParts = { group: null, mats: [], tex: [] };
+  // The scans by surface, read when the Form look goes on (the map is first built before they have loaded); a scan that
+  // never came leaves the code-drawn texture. [colour, normal, roughness, metres per tile]
+  const tiles = () => {
+    const sc = (k, i, srgb) => scan(got[k]?.[i], srgb);
+    const [ps, pn, ss, sn, cs, cn, cr, ws, wn] = [sc('plaster', 0, true), sc('plaster', 1), sc('stone', 0, true), sc('stone', 1), sc('cobble', 0, true), sc('cobble', 1), sc('cobble', 2), sc('wood', 0, true), sc('wood', 1)];
+    formParts.tex.push(...[ps, pn, ss, sn, cs, cn, cr, ws, wn].filter(Boolean));
+    return { plaster: [ps || plaster, pn, null, 2.2], stone: [ss || plaster, sn, null, 2.5], cobble: [cs || cobble, cn, cr, 2.45], wood: [ws || wood, wn, null, 1.4], roof: [ss, sn, null, 1.6] };
+  };
+  // The baked irradiance is physical, but the scene's own lamps and night fill still light the Form surfaces too (they
+  // light the players, who have no lightmap), so the bake is let in at a fraction. ?formgain= tries other values.
+  const LIGHTMAP_GAIN = +(location.search.match(/[?&]formgain=([\d.]+)/)?.[1] ?? .6);
+  const WHITEN = { plaster: .6, stone: .25, cobble: 0, wood: .2, roof: .1 };   // how far a scan's colour is let through untinted
+  function useForm() {
+    const form = got.form; if (!form || formParts.group) return;
+    const lm = form.lightmap, scale = form.extras.lightmap?.scale || 1;
+    // No mipmaps: the atlas is charts on black, and its smaller levels would bleed the black into every chart from afar.
+    if (lm) { lm.channel = 1; lm.colorSpace = THREE.SRGBColorSpace; lm.flipY = false; lm.generateMipmaps = false; lm.minFilter = THREE.LinearFilter; lm.needsUpdate = true; }
+    const group = new THREE.Group(); group.name = 'nuapple form';
+    const TILE = tiles();
+    for (const src of form.scene.children.flatMap(c => c.isMesh ? [c] : c.children.filter(k => k.isMesh))) {
+      const sm = src.material, id = sm.userData?.formSurface || 'plaster';
+      let mat;
+      if (['lamp', 'neon', 'window', 'sign'].includes(id)) {
+        mat = new THREE.MeshBasicMaterial({ color: sm.emissive?.clone().multiplyScalar(id === 'window' ? .9 : 1.4) || new THREE.Color(1, 1, 1), vertexColors: !!src.geometry.attributes.color, toneMapped: id === 'window' });
+      } else {
+        const [map, normalMap, roughnessMap, tile] = TILE[id] || [];
+        const copy = t => { if (!t) return null; const c = t.clone(); c.repeat.set(1 / tile, 1 / tile); c.channel = 0; c.needsUpdate = true; formParts.tex.push(c); return c; };
+        mat = new THREE.MeshStandardMaterial({ color: sm.color.clone(), roughness: sm.roughness, metalness: sm.metalness, map: copy(map), normalMap: copy(normalMap), roughnessMap: copy(roughnessMap),
+          lightMap: lm, lightMapIntensity: scale * LIGHTMAP_GAIN });
+        // A scan already carries its colour; the GLB's base colour only tints it towards the look.
+        if (mat.map) mat.color.lerp(new THREE.Color(1, 1, 1), WHITEN[id] ?? .3);
+        if (id === 'plaster' && mat.map) mat.color.setHex(0xfff2da);   // the scan is a grey stucco; this makes it the street's cream
+        if (id === 'brass') mat.emissive = new THREE.Color(0x2a1c08);
+      }
+      const m = new THREE.Mesh(src.geometry, mat); m.name = 'nuapple form ' + id;
+      // The bake already holds the street's own shadows; the architecture casts none live (each lamp's shadow pass would
+      // draw the whole street again), it only receives the players' shadows.
+      m.castShadow = false; m.receiveShadow = !['lamp', 'neon', 'window', 'sign'].includes(id);
+      m.matrixAutoUpdate = false; m.updateMatrix();
+      formParts.mats.push(mat); group.add(m);
+    }
+    group.matrixAutoUpdate = false; group.updateMatrixWorld(true);
+    for (const m of formCovered) m.visible = false;
+    root.add(group); formParts.group = group;
+  }
+
   let painted = false;
   return {
     root, pads,
     // Called once what loadNuApple fetches has arrived.
     ready(renderer) {
       life.ready();
+      try { useForm(); } catch (e) { console.warn('[breakline] the Form look failed; the box look stays', e); for (const m of formCovered) m.visible = true; }
       if (painted || !renderer) return; painted = true;
       paint(renderer);
     },
+    surfaceOf,
+    // What the Form look is doing: for the debug handle and the checks.
+    // Debug: formTune(gain) sets how much of the bake the Form surfaces take.
+    formTune: gain => { for (const m of formParts.mats) if (m.lightMap) m.lightMapIntensity = (got.form?.extras.lightmap?.scale || 1) * gain; return gain; },
+    formInfo: () => ({ loaded: !!got.form, shown: !!formParts.group, meshes: formParts.group?.children.length || 0, hidden: formCovered.filter(m => !m.visible).length,
+      triangles: formParts.group ? formParts.group.children.reduce((n, m) => n + (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3, 0) : 0,
+      surfaces: formParts.group?.children.map(m => ({ id: m.name.replace('nuapple form ', ''), color: m.material.color.getHexString(), map: !!m.material.map, lightMap: !!m.material.lightMap, gain: m.material.lightMapIntensity, uv1: !!m.geometry.attributes.uv1, colors: !!m.geometry.attributes.color, emissive: m.material.emissive?.getHexString() })) || [], lightmap: got.form?.extras.lightmap || null }),
     dispose() {
+      if (formParts.group) { root.remove(formParts.group); for (const m of formParts.mats) m.dispose(); for (const t of formParts.tex) t.dispose(); }
       scene.background = was.background; scene.fog = was.fog;
       for (const [l, color, ground, intensity] of was.lights) { l.color.setHex(color); if (ground !== undefined) l.groundColor.setHex(ground); l.intensity = intensity; }
       street.dispose(); life.dispose(); disposeTree(scene, root); for (const card of cards) card.rt.dispose();

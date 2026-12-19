@@ -10,7 +10,16 @@
 //                 (magazine, slide / fore-end / bolt), held by gloved arms solved onto them every frame.
 //   world         one merged mesh, one draw, under 3k triangles (+z forward, barrel on y = 0), for hands and floor.
 
-const FILES = { warden: 'pistol.glb', stinger: 'variants/suomi.glb', lancer: 'variants/m4a1.glb', breach: 'shotgun.glb', halflight: 'variants/m700.glb' };
+const FILES = { warden: 'pistol.glb', stinger: 'variants/suomi.glb', lancer: 'variants/m4a1.glb', breach: 'shotgun.glb', halflight: 'variants/m700.glb',
+  hornet: 'variants/mac10.glb', vesper: 'variants/mp5.glb', quill: 'variants/luger.glb', maul: 'variants/revolver357.glb', sentry: 'variants/m14.glb',
+  drifter: 'variants/leveraction.glb', cleaver: 'variants/doublebarrel.glb' };
+// Models that need moving into weapon space (combat.js `place` for the revolver and the double barrel; the lever rifle
+// sits a hand's width back so its wrist lands where the rifle hand goes).
+const PLACE = { maul: [0, -.02, .07], cleaver: [.0115, .09, -.05], drifter: [0, 0, .26] };
+// Parts that turn instead of slide, about a pivot in weapon space: the revolver's cylinder (round z, swung out on the
+// crane), the lever and the double barrel's barrels (round x, at their pins).
+const PARTS = ['body', 'mov', 'mag', 'cyl', 'lev', 'brk'];
+const PIVOT = { cyl: [0, .059, 0], crane: [-.004, .03, 0], lev: [0, .061, -.021], brk: [0, .083, -.061] };
 const KINDS = Object.keys(FILES);
 const WORLD_SCALE = 1.15;
 const PI = Math.PI;
@@ -48,6 +57,45 @@ const HOLD = {
     mag: G([-.045, -.085, -.04], [.75, .5, -.43], [.2, .4, .9], [45, 55, 60, 65], [20, 25, 20]),
     rack: G([.075, .12, .075], [-.45, -.25, -.86], [-.55, .83, .05], [55, 70, 75, 80], [20, 30, 30]),
   },
+  hornet: {
+    right: G([.022, .1, .063], [0, -.633, -.774], [0, .774, -.633], [[25, 40, 30], 65, 70, 75], [10, 20, 20]),
+    left: G([-.036, .045, -.115], [.9, .2, -.39], [-.2, .45, -.87], [50, 55, 60, 65], [5, 10, 10]),
+    mag: G([-.03, -.15, .0], [.35, .85, -.4], [.85, -.15, .45], [50, 55, 60, 65], [20, 30, 25]),
+    rack: G([-.042, .165, .0], [.75, -.25, -.6], [-.1, .9, .3], [55, 65, 70, 70], [20, 30, 25]),
+  },
+  vesper: {
+    right: G([.022, .1, .063], [0, -.633, -.774], [0, .774, -.633], [[25, 40, 30], 65, 70, 75], [10, 20, 20]),
+    left: G([-.036, .072, -.2], [.9, .12, -.42], [-.25, .35, -.9], [45, 50, 55, 60], [5, 10, 10]),
+    mag: G([-.06, -.04, -.15], [.75, .5, -.43], [.2, .4, .9], [45, 55, 60, 65], [20, 25, 20]),
+    rack: G([-.062, .17, -.15], [.75, -.1, -.65], [.1, .95, .25], [50, 60, 70, 70], [25, 30, 25]),
+  },
+  quill: {
+    right: G([.024, .008, .076], [0, -.26, -.97], [0, .97, -.26], [[20, 35, 25], 70, 75, 80], [10, 25, 20]),
+    left: G([-.042, -.002, .074], [.18, -.42, -.89], [.1, .89, -.43], [60, 65, 70, 75]),
+    mag: G([-.025, -.095, .07], [.35, .8, -.45], [.85, -.15, .45], [55, 60, 65, 70], [20, 30, 25]),
+    rack: G([-.04, .1, .045], [.75, -.1, -.65], [-.1, .9, .3], [55, 65, 70, 70], [20, 30, 25]),
+  },
+  maul: {
+    right: G([.024, .008, .076], [0, -.26, -.97], [0, .97, -.26], [[20, 35, 25], 70, 75, 80], [10, 25, 20]),
+    left: G([-.042, -.002, .074], [.18, -.42, -.89], [.1, .89, -.43], [60, 65, 70, 75]),
+    mag: G([-.05, .03, .06], [.55, .25, -.8], [.1, .95, .25], [55, 60, 65, 70], [20, 30, 25]),
+  },
+  sentry: {
+    right: G([.022, .035, .12], [0, -.29, -.96], [0, .96, -.29], [[25, 40, 30], 65, 70, 75], [10, 20, 20]),
+    left: G([-.045, .045, -.24], [.94, .09, -.33], [-.25, .3, -.92], [50, 55, 60, 65], [5, 10, 10]),
+    mag: G([-.045, -.08, .01], [.75, .5, -.43], [.2, .4, .9], [45, 55, 60, 65], [20, 25, 20]),
+    rack: G([.075, .12, -.07], [-.7, -.15, -.7], [-.2, .97, .1], [60, 70, 75, 80], [20, 30, 25]),
+  },
+  drifter: {
+    right: G([.022, .04, .125], [0, -.45, -.89], [0, .89, -.45], [[25, 40, 30], 65, 70, 75], [10, 20, 20]),
+    left: G([-.045, .05, -.2], [.94, .09, -.33], [-.25, .3, -.92], [50, 55, 60, 65], [5, 10, 10]),
+    mag: G([.03, .025, .03], [-.3, .8, -.52], [-.9, .1, .3], [45, 55, 65, 75], [25, 35, 30]),
+  },
+  cleaver: {
+    right: G([.024, .072, .162], [0, -.6, -.8], [0, .8, -.6], [[10, 30, 30], 70, 75, 80], [10, 25, 25]),
+    left: G([-.04, .07, -.15], [.94, .09, -.33], [-.25, .3, -.92], [55, 60, 65, 70], [5, 15, 15]),
+    mag: G([-.035, .06, .07], [.3, .45, -.84], [.1, .85, .5], [45, 55, 65, 75], [25, 35, 30]),
+  },
   flag: {
     right: G([.052, -.075, .03], [-.55, 0, -.84], [0, 1, 0], [75, 80, 85, 90], [30, 40, 30]),
     left: G([-.052, .11, .03], [.55, 0, -.84], [0, 1, 0], [75, 80, 85, 90], [30, 40, 30]),
@@ -57,11 +105,18 @@ const THROW = G([0, 0, 0], [0, .5, -.87], [.9, .1, .3], [45, 55, 65, 75], [25, 3
 
 // Muzzle, sight line, ejection port and how each gun is held in view. sight: the height the sights line up on.
 const VIEW = {
-  warden: { muzzle: [0, .068, -.19], sight: .1, sightZ: -.06, eject: [.016, .074, -.03], hip: [.115, -.145, -.35], aim: .36, shell: 0, kick: [.045, .11] },
+  warden: { muzzle: [0, .068, -.19], sight: .1, sightZ: -.06, eject: [.016, .074, -.03], hip: [.115, -.145, -.35], aim: .36, shell: 0, kick: [.045, .11], flash: .8, pistol: true },
   stinger: { muzzle: [0, .133, -.545], sight: .19, sightZ: -.05, eject: [.028, .135, -.04], hip: [.11, -.205, -.39], aim: .24, shell: 0, kick: [.016, .025] },
   lancer: { muzzle: [0, .093, -.64], sight: .188, sightZ: -.06, eject: [.03, .085, -.11], hip: [.1, -.182, -.36], aim: .24, shell: 1, kick: [.026, .05] },
-  breach: { muzzle: [0, .1, -.665], sight: .142, sightZ: -.05, eject: [.022, .1, .0], hip: [.135, -.18, -.31], aim: .2, shell: 2, kick: [.11, .2] },
-  halflight: { muzzle: [0, .125, -.94], sight: .19, sightZ: 0, eject: [.026, .12, .02], hip: [.15, -.225, -.43], aim: .2, shell: 1, kick: [.12, .17] },
+  breach: { muzzle: [0, .1, -.665], sight: .142, sightZ: -.05, eject: [.022, .1, .0], hip: [.135, -.18, -.31], aim: .2, shell: 2, kick: [.11, .2], flash: 1.5, roll: -.7 },
+  halflight: { muzzle: [0, .125, -.94], sight: .19, sightZ: 0, eject: [.026, .12, .02], hip: [.15, -.225, -.43], aim: .2, shell: 1, kick: [.12, .17], flash: 1.35 },
+  hornet: { muzzle: [0, .111, -.195], sight: .178, sightZ: -.06, eject: [.024, .115, -.06], hip: [.11, -.19, -.37], aim: .27, shell: 0, kick: [.014, .03], flash: .75 },
+  vesper: { muzzle: [0, .13, -.375], sight: .208, sightZ: -.09, eject: [.03, .15, -.1], hip: [.11, -.2, -.38], aim: .25, shell: 0, kick: [.016, .03], flash: .85 },
+  quill: { muzzle: [0, .074, -.19], sight: .098, sightZ: -.04, eject: [.006, .1, .0], hip: [.115, -.145, -.35], aim: .37, shell: 0, kick: [.05, .12], flash: .7, pistol: true },
+  maul: { muzzle: [0, .075, -.24], sight: .108, sightZ: -.06, eject: [0, .059, .0], hip: [.12, -.15, -.36], aim: .37, shell: 1, kick: [.065, .22], flash: 1.25, pistol: true, reload: 'swing', eject0: 'reload' },
+  sentry: { muzzle: [0, .1, -.665], sight: .162, sightZ: -.02, eject: [.03, .115, -.05], hip: [.1, -.185, -.37], aim: .27, shell: 1, kick: [.04, .08], flash: 1.1 },
+  drifter: { muzzle: [0, .116, -.632], sight: .158, sightZ: -.1, eject: [.006, .125, -.06], hip: [.13, -.2, -.4], aim: .26, shell: 1, kick: [.08, .12], flash: 1.2, roll: -.45 },
+  cleaver: { muzzle: [0, .12, -.258], sight: .142, sightZ: -.12, eject: [0, .13, .03], hip: [.13, -.19, -.34], aim: .3, shell: 2, kick: [.13, .22], flash: 1.6, reload: 'break' },
   flag: { muzzle: [0, 0, 0], sight: 0, sightZ: 0, eject: [0, 0, 0], hip: [.2, -.25, -.62], aim: 0, shell: 0, kick: [0, 0] },
 };
 
@@ -131,7 +186,7 @@ export function install(ctx) {
   }
   // The original pieces, per gun and moving part, in weapon space.
   function addons(kind, team) {
-    const body = [], mov = [], mag = [];
+    const body = [], mov = [], mag = [], cyl = [], lev = [], brk = [];
     const b = (list, shape, size, pos, tone, rot) => { const g = solid(shape, size, pos, tone === 'team' ? 'pale' : tone, rot); if (tone === 'team') tint(g, 'team', team); list.push(g); };
     const strip = (x, y, z, len, h = .0045) => { for (const s of [-1, 1]) b(body, 'box', [.0016, h, len], [s * x, y, z], 'glow'); };
     const tab = (x, y, z, d = .03) => { for (const s of [-1, 1]) b(body, 'box', [.003, .016, d], [s * x, y, z], 'team'); };
@@ -168,7 +223,7 @@ export function install(ctx) {
       for (let i = 0; i < 4; i++) { b(body, 'cyl', [.0085, .0085, .042, 8], [-.03, .086, -.066 + i * .025], 'red', [PI / 2, 0, 0]); b(body, 'cyl', [.009, .009, .01, 8], [-.03, .061, -.066 + i * .025], 'brass', [PI / 2, 0, 0]); }
       strip(.0195, .118, -.02, .13); tab(.0235, .085, .06, .035);
       b(mov, 'box', [.052, .006, .12], [0, .043, -.3], 'dark'); for (const s of [-1, 1]) b(mov, 'box', [.0016, .0045, .1], [s * .0245, .07, -.3], 'glow');
-    } else {
+    } else if (kind === 'halflight') {
       // A long faceted barrel shroud and brake, a big scope, a pale cheek rest, a box magazine and a bolt handle.
       const y = .19;
       b(body, 'cyl', [.021, .021, .2, 6], [0, .122, -.6], 'mid'); for (const z of [-.51, -.69]) b(body, 'cyl', [.025, .025, .016, 6], [0, .122, z], 'pale');
@@ -181,8 +236,60 @@ export function install(ctx) {
       strip(.0158, y, -.06, .09, .0035); tab(.027, .07, .12, .05);
       b(mag, 'box', [.028, .07, .07], [0, .012, -.075], 'mid'); b(mag, 'box', [.032, .01, .074], [0, -.027, -.075], 'dark');
       b(mov, 'cyl', [.006, .006, .036, 8], [.018, .134, .03], 'mid', [0, PI / 2, -.4]); b(mov, 'ball', [.0095], [.036, .126, .03], 'pale');
+    } else if (kind === 'hornet') {
+      // A squared compensator, a small open reflex on the rail, a pale floor plate.
+      b(body, 'box', [.03, .032, .045], [0, .111, -.172], 'pale'); b(body, 'box', [.034, .008, .012], [0, .131, -.186], 'dark'); b(body, 'cyl', [.007, .007, .004, 10], [0, .111, -.196], 'black');
+      for (const s of [-1, 1]) b(body, 'box', [.034, .004, .006], [0, .111 + s * .009, -.16], 'black');
+      b(body, 'box', [.026, .01, .04], [0, .159, -.06], 'mid'); for (const s of [-1, 1]) b(body, 'box', [.004, .028, .01], [s * .013, .177, -.06], 'dark');
+      b(body, 'box', [.03, .004, .01], [0, .192, -.06], 'dark'); b(body, 'box', [.0022, .0022, .001], [0, .178, -.06], 'glow');
+      strip(.0225, .1, -.05, .12); tab(.0215, .05, -.005, .025);
+      b(mag, 'box', [.03, .012, .042], [0, -.122, -.018], 'pale');
+    } else if (kind === 'vesper') {
+      // Pale handguard plates with the lit strip, a hooded reflex on the claw rail, a collar at the muzzle.
+      for (const s of [-1, 1]) { b(body, 'box', [.006, .03, .15], [s * .032, .132, -.23], 'pale'); b(body, 'box', [.0016, .0045, .12], [s * .0355, .132, -.23], 'glow'); }
+      b(body, 'box', [.028, .012, .06], [0, .196, -.09], 'mid'); for (const s of [-1, 1]) b(body, 'box', [.004, .03, .04], [s * .016, .215, -.09], 'dark');
+      b(body, 'box', [.036, .004, .04], [0, .232, -.09], 'dark'); b(body, 'box', [.0022, .0022, .001], [0, .208, -.09], 'glow');
+      b(body, 'cyl', [.017, .017, .03, 8], [0, .13, -.35], 'pale'); tab(.022, .15, .07, .03);
+      b(mag, 'box', [.026, .012, .036], [0, -.072, -.19], 'pale', [.5, 0, 0]);
+    } else if (kind === 'quill') {
+      // A weighted squared muzzle, a lit front post and a notch at the back, a magazine down the raked grip.
+      b(body, 'box', [.022, .026, .04], [0, .074, -.17], 'mid'); b(body, 'box', [.024, .006, .012], [0, .062, -.178], 'pale'); b(body, 'cyl', [.0055, .0055, .004, 10], [0, .074, -.191], 'black');
+      b(body, 'box', [.004, .012, .008], [0, .092, -.165], 'dark'); b(body, 'box', [.0018, .0018, .001], [0, .098, -.161], 'glow');
+      for (const s of [-1, 1]) b(mov, 'box', [.005, .012, .008], [s * .0062, .094, .002], 'dark');
+      strip(.0135, .058, -.08, .07); tab(.016, .0, .035, .02);
+      b(mag, 'box', [.019, .095, .026], [0, -.012, .028], 'mid', [-.55, 0, 0]); b(mag, 'box', [.024, .01, .036], [0, -.054, .053], 'pale', [-.55, 0, 0]);
+    } else if (kind === 'maul') {
+      // A heavy pale compensator, a vented top rib with a ramp post and a notched block, the lit strip down the barrel.
+      b(body, 'box', [.028, .032, .032], [0, .079, -.224], 'pale'); for (const s of [-1, 1]) b(body, 'box', [.03, .004, .007], [0, .092, -.224 + s * .008], 'black'); b(body, 'cyl', [.0075, .0075, .004, 10], [0, .075, -.241], 'black');
+      b(body, 'box', [.012, .008, .19], [0, .1, -.115], 'mid'); b(body, 'box', [.004, .016, .02], [0, .108, -.205], 'dark'); b(body, 'box', [.0022, .0022, .001], [0, .114, -.2], 'glow');
+      for (const s of [-1, 1]) b(body, 'box', [.005, .01, .012], [s * .0065, .099, -.012], 'dark');
+      strip(.0135, .072, -.15, .13); tab(.0135, .07, -.13, .02);
+      for (let i = 0; i < 6; i++) { const a = i * PI / 3 + PI / 6; b(mag, 'cyl', [.0058, .0058, .004, 8], [Math.sin(a) * .0165, .059 + Math.cos(a) * .0165, .0005], 'brass'); }
+    } else if (kind === 'sentry') {
+      // An open prism sight with a lit cross, a muzzle brake, a pale floor plate and a knob on the operating rod.
+      b(body, 'box', [.026, .016, .07], [0, .126, .01], 'mid');
+      for (const s of [-1, 1]) b(body, 'box', [.003, .032, .06], [s * .0155, .162, .01], 'dark');
+      b(body, 'box', [.034, .003, .06], [0, .1795, .01], 'dark'); b(body, 'box', [.034, .004, .06], [0, .1445, .01], 'dark');
+      for (const z of [-.02, .04]) b(body, 'box', [.036, .005, .006], [0, .182, z], 'pale');
+      b(body, 'box', [.0008, .026, .001], [0, .162, -.02], 'dark'); b(body, 'box', [.026, .0008, .001], [0, .162, -.02], 'dark'); b(body, 'box', [.0022, .0022, .001], [0, .162, -.0195], 'glow');
+      b(body, 'box', [.03, .028, .05], [0, .1, -.64], 'mid'); for (const z of [-.63, -.65]) b(body, 'box', [.034, .006, .008], [0, .1, z], 'black'); b(body, 'cyl', [.0075, .0075, .004, 10], [0, .1, -.666], 'black');
+      strip(.025, .07, -.2, .2); tab(.026, .03, .13, .03);
+      b(mag, 'box', [.03, .01, .07], [0, -.056, .01], 'pale'); b(mov, 'box', [.01, .012, .016], [.03, .1, -.06], 'pale');
+    } else if (kind === 'drifter') {
+      // A ghost ring on the receiver rail, a tall lit post on a pale band at the muzzle, a pale lever tip.
+      b(body, 'box', [.006, .02, .008], [0, .142, -.1], 'dark'); b(body, 'ring', [.0085, .0022], [0, .158, -.1], 'dark');
+      b(body, 'cyl', [.012, .012, .02, 8], [0, .116, -.61], 'pale'); b(body, 'box', [.003, .036, .006], [0, .14, -.61], 'dark'); b(body, 'box', [.0022, .0022, .001], [0, .158, -.607], 'glow');
+      strip(.0195, .09, -.2, .2); tab(.02, .03, .2, .04);
+      b(lev, 'box', [.012, .006, .05], [0, -.016, .06], 'pale');
+    } else if (kind === 'cleaver') {
+      // Two bores in a pale collar, a lit bead, a notch on the standing breech, spare shells on the stock.
+      b(brk, 'box', [.05, .03, .016], [0, .12, -.244], 'pale'); for (const s of [-1, 1]) b(brk, 'cyl', [.0088, .0088, .004, 10], [s * .0118, .12, -.254], 'black');
+      b(brk, 'ball', [.0035], [0, .139, -.236], 'glow');
+      for (const s of [-1, 1]) b(brk, 'box', [.005, .008, .01], [s * .0065, .136, .012], 'dark');
+      strip(.0245, .085, .0, .08); tab(.0242, .09, .0, .02);
+      for (let i = 0; i < 3; i++) { b(body, 'cyl', [.0085, .0085, .042, 8], [.027, .055, .12 + i * .022], 'red', [PI / 2, 0, 0]); b(body, 'cyl', [.009, .009, .01, 8], [.027, .03, .12 + i * .022], 'brass', [PI / 2, 0, 0]); }
     }
-    return { body, mov, mag };
+    return { body, mov, mag, cyl, lev, brk };
   }
 
   // ------------------------------------------------------------ loading the scans
@@ -207,8 +314,9 @@ export function install(ctx) {
     return out;
   }
   function split(kind, scene) {
+    if (PLACE[kind]) scene.position.fromArray(PLACE[kind]);
     scene.updateMatrixWorld(true);
-    const parts = { body: [], mov: [], mag: [] };
+    const parts = { body: [], mov: [], mag: [], cyl: [], lev: [], brk: [] };
     scene.traverse(o => {
       if (!o.isMesh) return;
       const mat = Array.isArray(o.material) ? o.material[0] : o.material, name = o.name, geo = plain(o);
@@ -217,7 +325,15 @@ export function install(ctx) {
       else if (kind === 'stinger') add(/^magazine$/i.test(name) ? 'mag' : /^bolt/i.test(name) ? 'mov' : 'body', geo);
       else if (kind === 'lancer') { if (/^sight|^switch/i.test(name)) return; add(/^magazine/i.test(name) ? 'mag' : /^charging/i.test(name) ? 'mov' : 'body', geo); }
       else if (kind === 'breach') add(mat.name === 'Forend' ? 'mov' : 'body', geo, mat.name === 'Forend');
-      else { if (/bullet/i.test(mat.name)) return; add('body', geo); }
+      else if (kind === 'halflight') { if (/bullet/i.test(mat.name)) return; add('body', geo); }
+      // The second wave: whole-gun scans are cut by where each triangle sits.
+      else if (kind === 'hornet') { const m = (x, y, z) => y < -.002 && z < .004, k = (x, y, z) => y > .124 && y < .143 && z > -.042 && z < -.013; add('mag', pickTriangles(geo, m)); add('mov', pickTriangles(geo, k)); add('body', pickTriangles(geo, (x, y, z) => !m(x, y, z) && !k(x, y, z))); }
+      else if (kind === 'vesper') { const m = (x, y, z) => y < .066 && z < -.085 && z > -.26; add('mag', pickTriangles(geo, m)); add('body', pickTriangles(geo, (x, y, z) => !m(x, y, z))); }
+      else if (kind === 'quill') add(/^(slide|barrel|part\d)$/i.test(name) ? 'mov' : 'body', geo);
+      else if (kind === 'maul') { if (mat.name === 'RevolverAmmoMaterial') { add('mag', geo); return; } const c = (x, y, z) => z > -.058 && z < .002 && y > .031 && y < .088; add('cyl', pickTriangles(geo, c)); add('body', pickTriangles(geo, (x, y, z) => !c(x, y, z))); }
+      else if (kind === 'sentry') { const m = (x, y, z) => y < .052 && z > -.04 && z < .06, k = (x, y, z) => x > .012 && y > .085 && y < .112 && z > -.19 && z < -.04; add('mag', pickTriangles(geo, m)); add('mov', pickTriangles(geo, k)); add('body', pickTriangles(geo, (x, y, z) => !m(x, y, z) && !k(x, y, z))); }
+      else if (kind === 'drifter') { const l = (x, y, z) => y < .064 && y > -.03 && z > -.03 && z < .12; add('lev', pickTriangles(geo, l)); add('body', pickTriangles(geo, (x, y, z) => !l(x, y, z))); }
+      else if (kind === 'cleaver') { const k = (x, y, z) => z < -.062 || (y > .106 && z < .03); add('brk', pickTriangles(geo, k), /wood/i.test(mat.name)); add('body', pickTriangles(geo, (x, y, z) => !k(x, y, z)), /wood/i.test(mat.name)); }
     });
     return parts;
   }
@@ -257,8 +373,8 @@ export function install(ctx) {
   };
   function worldGeometry(kind, team) {
     const scan = scans.get(kind), add = addons(kind, team);
-    if (!scan.low) scan.low = decimate(Object.values(scan.parts).flat().map(p => ({ geo: p.geo, tone: p.pale ? 'pale' : 'dark' })), Math.max(900, 2900 - (add.body.length + add.mov.length + add.mag.length) * 44));
-    const pieces = [...scan.low.map(g => g.clone()), ...add.body, ...add.mov, ...add.mag];
+    if (!scan.low) scan.low = decimate(Object.values(scan.parts).flat().map(p => ({ geo: p.geo, tone: p.pale ? 'pale' : 'dark' })), Math.max(900, 2900 - PARTS.reduce((n, k) => n + add[k].length, 0) * 44));
+    const pieces = [...scan.low.map(g => g.clone()), ...PARTS.flatMap(n => add[n])];
     for (const g of pieces) { delete g.userData.tone; if (!g.attributes.normal) g.computeVertexNormals(); }
     const merged = U.mergeGeometries(pieces); for (const g of pieces) g.dispose();
     merged.rotateY(PI); merged.translate(0, -VIEW[kind].muzzle[1], 0); merged.scale(WORLD_SCALE, WORLD_SCALE, WORLD_SCALE); merged.computeBoundingSphere();
@@ -284,7 +400,7 @@ export function install(ctx) {
   // Floor and pads: the same gun, bigger, centred on its turning point and tipped so it reads from across the hall.
   ctx.pickupGun = (THREE, kind) => {
     const holder = new T.Group(), m = ctx.gunMesh(THREE, kind, 1);
-    const k = kind === 'warden' ? 2.6 : kind === 'halflight' ? 1.25 : 1.6;
+    const k = VIEW[kind].pistol ? 2.6 : kind === 'hornet' ? 2.2 : kind === 'halflight' ? 1.25 : kind === 'sentry' || kind === 'drifter' ? 1.3 : 1.6;
     // fill() may run later, when the model arrives, so the floor look is put on whatever mesh is there at draw time.
     m.userData.floor = true; for (const c of m.children) if (c.material === worldPaint) c.material = floorPaint;
     m.scale.setScalar(k); m.position.set(0, .03 * k, VIEW[kind].muzzle[2] * WORLD_SCALE * k * .28);
@@ -294,18 +410,26 @@ export function install(ctx) {
   // ------------------------------------------------------------ first person
   const rig = ctx.viewRig;
   const guns = new Map();   // kind → { root, body, mov, mag, built }
+  // Turning parts hang from their pivots: root > crane > cyl > mag for the revolver, root > lev, root > brk.
+  const pivotOf = (kind, name) => kind === 'maul' && (name === 'cyl' || name === 'mag') ? PIVOT.cyl : name === 'lev' || name === 'brk' ? PIVOT[name] : null;
   function makeGun(kind) {
-    const root = new T.Group(), body = new T.Group(), mov = new T.Group(), mag = new T.Group(); root.add(body, mov, mag); root.visible = false;
-    rig.add(root); const g = { kind, root, body, mov, mag, built: false }; guns.set(kind, g); return g;
+    const root = new T.Group(), g = { kind, root, built: false };
+    for (const n of [...PARTS, 'crane']) g[n] = new T.Group();
+    root.add(g.body, g.mov, g.lev, g.brk);
+    if (kind === 'maul') { root.add(g.crane); g.crane.position.fromArray(PIVOT.crane); g.crane.add(g.cyl); g.cyl.position.set(PIVOT.cyl[0] - PIVOT.crane[0], PIVOT.cyl[1] - PIVOT.crane[1], 0); g.cyl.add(g.mag); }
+    else root.add(g.mag, g.cyl);
+    g.lev.position.fromArray(PIVOT.lev); g.brk.position.fromArray(PIVOT.brk);
+    root.visible = false; rig.add(root); guns.set(kind, g); return g;
   }
   function buildHeld(g) {
     const kind = g.kind, scan = scans.get(kind), add = addons(kind, 0);
-    for (const name of ['body', 'mov', 'mag']) {
+    for (const name of PARTS) {
       g[name].clear();
-      const groups = new Map();
+      const groups = new Map(), at = pivotOf(kind, name);
+      const shift = geo => { if (!at) return geo; const c = geo.clone(); c.translate(-at[0], -at[1], -at[2]); return c; };
       for (const p of scan?.parts[name] || []) { const m = skin(p.src, p.pale); if (!groups.has(m)) groups.set(m, []); groups.get(m).push(p.geo); }
-      for (const [m, list] of groups) g[name].add(new T.Mesh(list.length > 1 ? U.mergeGeometries(list) : list[0], m));
-      if (add[name].length) g[name].add(new T.Mesh(U.mergeGeometries(add[name]), heldPaint));
+      for (const [m, list] of groups) g[name].add(new T.Mesh(shift(list.length > 1 ? U.mergeGeometries(list) : list[0]), m));
+      if (add[name].length) g[name].add(new T.Mesh(shift(U.mergeGeometries(add[name])), heldPaint));
     }
     g.built = true;
   }
@@ -432,13 +556,16 @@ export function install(ctx) {
   const cases = Array.from({ length: 16 }, () => { const m = new T.Mesh(caseGeo[0], heldPaint); m.visible = false; rig.add(m); return { m, v: V(), spin: V(), life: 0 }; });
   let caseAt = 0;
   const shellInHand = new T.Mesh(caseGeo[2], heldPaint); shellInHand.visible = false; rig.add(shellInHand);
+  const shellInHand2 = new T.Mesh(caseGeo[2], heldPaint); shellInHand2.visible = false; rig.add(shellInHand2);
   const nadeGeo = U.mergeGeometries([solid('ball', [.045], [0, 0, 0], 'mid'), solid('cyl', [.047, .047, .012, 14], [0, 0, 0], 'team', [PI / 2, 0, 0]), solid('box', [.02, .03, .02], [0, .05, 0], 'dark'), solid('ball', [.009], [0, .03, .042], 'glow')]);
   const nade = new T.Mesh(nadeGeo, heldPaint); nade.visible = false; rig.add(nade);
   const eject = V(), muzzle = V();
-  function spitCase(gun, kind) {
+  // side: how far the case is thrown to the right (1: out of an ejection port); back: toward the shooter.
+  function spitCase(gun, kind, side = 1, back = 0) {
     const v = VIEW[kind], c = cases[caseAt++ % cases.length];
     c.m.geometry = caseGeo[v.shell]; c.m.position.fromArray(v.eject).applyMatrix4(gun.root.matrixWorld);
-    c.v.set(.55 + Math.random() * .35, .55 + Math.random() * .35, .1 + Math.random() * .2); c.spin.set(Math.random() * 20, Math.random() * 20, Math.random() * 14); c.life = .6; c.m.visible = true;
+    if (side < 1) c.m.position.x += (Math.random() - .5) * .02;
+    c.v.set((.55 + Math.random() * .35) * side, .55 + Math.random() * .35, .1 + Math.random() * .2 + back); c.spin.set(Math.random() * 20, Math.random() * 20, Math.random() * 14); c.life = .6; c.m.visible = true;
     if (Math.random() < .3) ctx.snd('casing', undefined, 0, 0, .12);
   }
   const smokeTex = canvasTex(64, 64, (g) => { const r = g.createRadialGradient(32, 32, 0, 32, 32, 30); r.addColorStop(0, 'rgba(210,205,200,.55)'); r.addColorStop(.6, 'rgba(180,176,172,.2)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); });
@@ -446,17 +573,23 @@ export function install(ctx) {
   let puffAt = 0, puffIn = 0;
 
   // ---------------- animation
-  const A = { kind: '', draw: 0, ads: 0, sprint: 0, kick: 0, kickV: 0, rise: 0, riseV: 0, sinceFire: 9, heat: 0, flash: 0, reload: 0, rp: 0, empty: false, was: false, pumpT: 9, throwT: 9, frags: 0, push: 0, yaw: 0, pitch: 0, swayX: 0, swayY: 0, t: 0, stage: 0 };
+  const A = { cylGoal: 0, cylTurn: 0, kind: '', draw: 0, ads: 0, sprint: 0, kick: 0, kickV: 0, rise: 0, riseV: 0, sinceFire: 9, heat: 0, flash: 0, reload: 0, rp: 0, empty: false, was: false, pumpT: 9, throwT: 9, frags: 0, push: 0, yaw: 0, pitch: 0, swayX: 0, swayY: 0, t: 0, stage: 0 };
   const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
   const ease = v => v * v * (3 - 2 * v);
   const ramp = (p, a, b) => ease(clamp01((p - a) / (b - a)));
   const pulse = (p, a, b, c, d) => ramp(p, a, b) * (1 - ramp(p, c, d));
   const bell = x => Math.exp(-x * x);
+  // How far each gun's slide, bolt or handle travels when racked after a magazine; guns that throw their case as they fire.
+  const RACK = { warden: .026, quill: .012, hornet: .03, sentry: .06, vesper: 0 };
+  const EJECT_ON_FIRE = new Set(['warden', 'stinger', 'lancer', 'hornet', 'vesper', 'quill', 'sentry']);
+  // A grip on a part that turns (the lever, the barrels): where its point goes when the part turns by a round x, as the
+  // [y, z] change in weapon space, scaled by how much the hand follows.
+  const turnGrip = (p, pivot, a, k) => { const y = p[1] - pivot[1], z = p[2] - pivot[2], c = Math.cos(a), sn = Math.sin(a); return [(y * c - z * sn - y) * k, (y * sn + z * c - z) * k]; };
   function setGun(kind) {
     if (kind === A.kind) return;
     const old = guns.get(A.kind); if (old) old.root.visible = false;
     A.kind = guns.has(kind) ? kind : ''; A.draw = 1; A.reload = 0; A.was = false; A.push = 0; A.pumpT = 9; A.sinceFire = 9; A.heat = 0; A.flash = 0; A.kick = A.kickV = A.rise = A.riseV = 0;
-    flash.visible = false; shellInHand.visible = false;
+    flash.visible = false; shellInHand.visible = false; shellInHand2.visible = false; A.cylGoal = A.cylTurn = 0;
     const g = guns.get(A.kind); if (g) g.root.visible = true;
   }
   ctx.viewGun = setGun;
@@ -467,9 +600,10 @@ export function install(ctx) {
     const k = VIEW[w.kind]; if (!k) return;
     A.sinceFire = 0; A.heat = Math.min(2, A.heat + (W.auto && !W.burst ? .07 : W.burst ? .09 : .3)); A.flash = .045;
     A.kickV += k.kick[0] * 22; A.riseV += k.kick[1] * 18;
-    flash.rotation.z = Math.random() * 6.28; flash.scale.setScalar((w.kind === 'breach' ? 1.5 : w.kind === 'halflight' ? 1.35 : w.kind === 'warden' ? .8 : 1) * (.85 + Math.random() * .3));
+    flash.rotation.z = Math.random() * 6.28; flash.scale.setScalar((k.flash || 1) * (.85 + Math.random() * .3));
     const gun = guns.get(A.kind);
-    if (gun && (w.kind === 'warden' || w.kind === 'stinger' || w.kind === 'lancer')) spitCase(gun, w.kind);
+    if (gun && EJECT_ON_FIRE.has(w.kind)) spitCase(gun, w.kind);
+    if (w.kind === 'maul') A.cylGoal += PI / 3;   // the cylinder turns to the next chamber
   });
 
   const pos = V(), rot = V(), thrown = V(), off = V();
@@ -507,7 +641,7 @@ export function install(ctx) {
     rot.z += Math.sin(P.bob) * .025 * walk; rot.x += Math.sin(P.bob * 2) * .008 * walk;
     const s = A.sprint;
     if (s > .001) {
-      const long = A.kind !== 'warden' && A.kind !== 'flag';
+      const long = !v.pistol && A.kind !== 'flag';
       pos.x += (long ? -.04 : .02) * s + Math.cos(P.bob) * .022 * s; pos.y += (-.035 + Math.abs(Math.sin(P.bob)) * .025) * s; pos.z += .05 * s;
       if (A.kind !== 'flag') { rot.x += (long ? -.22 : -.5) * s; rot.y += (long ? .75 : .35) * s; rot.z += (long ? .25 : .15) * s; }
     }
@@ -523,55 +657,98 @@ export function install(ctx) {
       A.rp = clamp01(1 - w.reloading / W.reload);
       if (!A.was) { A.empty = w.mag === 0; A.stage = 0; }
     }
-    if (!reloading && A.was && W?.perShell && A.empty && w.mag > 0 && A.sinceFire > .5) { A.pumpT = .28; ctx.snd('pump-rack', f.x, f.y + 1, f.z, .6); }
+    if (!reloading && A.was && W?.perShell && A.empty && w.mag > 0 && A.sinceFire > .5) {
+      // A tube filled from empty: work the action once to chamber a round.
+      if (A.kind === 'drifter') { A.pumpT = 0; ctx.snd('sniper-mechanical', f.x, f.y + 1, f.z, .6); } else { A.pumpT = .28; ctx.snd('pump-rack', f.x, f.y + 1, f.z, .6); }
+    }
     A.was = reloading;
     A.reload += ((reloading ? 1 : 0) - A.reload) * Math.min(1, dt * (reloading ? 14 : 9));
-    const p = A.rp, rk = A.reload;
-    let magY = 0, magX = 0, lMag = 0, lRack = 0, rRack = 0, slide = 0, boltLift = 0, magShow = true;
-    shellInHand.visible = false;
-    if (rk > .001 && W && !W.perShell) {
+    const p = A.rp, rk = A.reload, pistol = !!v.pistol;
+    let magY = 0, magX = 0, magZ = 0, lMag = 0, lRack = 0, rRack = 0, slide = 0, boltLift = 0, magShow = true, swing = 0, brk = 0, lev = 0, shells = 0;
+    shellInHand.visible = false; shellInHand2.visible = false;
+    if (rk > .001 && W && !W.perShell && !v.reload) {
+      // A box magazine: out, a fresh one in, a tap, then the slide, bolt or charging handle.
       const tilt = pulse(p, 0, .14, .84, 1) * rk;
-      rot.z += (A.kind === 'warden' ? -.25 : .42) * tilt; rot.x += (A.kind === 'warden' ? .28 : .12) * tilt; rot.y += .14 * tilt;
-      pos.y += (A.kind === 'warden' ? .07 : .095) * tilt; pos.x -= .06 * tilt; pos.z -= (A.kind === 'warden' ? .06 : A.kind === 'halflight' ? .02 : .09) * tilt;
+      rot.z += (pistol ? -.25 : .42) * tilt; rot.x += (pistol ? .28 : .12) * tilt; rot.y += .14 * tilt;
+      pos.y += (pistol ? .07 : .095) * tilt; pos.x -= .06 * tilt; pos.z -= (pistol ? .06 : A.kind === 'halflight' ? .02 : .09) * tilt;
       const out = ramp(p, .18, .34), back = ramp(p, .48, .66), drop = out * (1 - back);
-      magY = -(A.kind === 'warden' ? .12 : .15) * drop * rk; magX = -.03 * drop; magShow = !(p > .39 && p < .43);
+      magY = -(pistol ? .12 : A.kind === 'hornet' ? .18 : .15) * drop * rk; magX = -.03 * drop; magShow = !(p > .39 && p < .43);
+      if (A.kind === 'quill') { magY -= .06 * drop * rk; magZ = .04 * drop * rk; }   // down the raked grip
       lMag = pulse(p, .04, .17, .68, .76) * rk;
-      // A tap to seat it, then the slide, bolt or charging handle.
       pos.y += bell((p - .665) * 45) * .012 * rk;
       lRack = A.kind === 'halflight' ? 0 : pulse(p, .7, .77, .9, .98) * rk;
       if (A.kind === 'halflight') { rRack = pulse(p, .7, .77, .92, .99) * rk; boltLift = pulse(p, .75, .79, .89, .93) * rk; slide = pulse(p, .79, .84, .85, .89) * .085 * rk; }
-      else slide = pulse(p, .77, .84, .86, .9) * rk * (A.kind === 'warden' ? .026 : .055);
+      else slide = pulse(p, .77, .84, .86, .9) * rk * (RACK[A.kind] ?? .055);
       if (A.stage === 0 && p > .2) { A.stage = 1; ctx.snd('cloth-move', undefined, 0, 0, .25); }
       if (A.stage === 1 && p > .65) { A.stage = 2; ctx.snd(CLICK[A.kind], undefined, 0, 0, .5); }
       if (A.stage === 2 && p > .81) { A.stage = 3; ctx.snd(CLICK[A.kind], undefined, 0, 0, .65); }
     }
+    if (rk > .001 && v.reload === 'swing') {
+      // The revolver: cylinder out on its crane, muzzle up so the cases fall, a loader in from behind, flicked shut.
+      const tilt = pulse(p, 0, .1, .88, 1) * rk;
+      rot.z += .5 * tilt; rot.x += .22 * tilt; rot.y += .1 * tilt; pos.y += .06 * tilt; pos.x -= .05 * tilt; pos.z -= .05 * tilt;
+      swing = pulse(p, .07, .17, .76, .84) * rk;
+      const dump = pulse(p, .19, .27, .33, .41) * rk; rot.x += .6 * dump; pos.y += .03 * dump;
+      magShow = p < .27 || p > .4;
+      const bring = ramp(p, .42, .64); magZ = .16 * (1 - bring); magY = -.1 * (1 - ramp(p, .4, .56)); magX = -.02 * (1 - bring);
+      lMag = pulse(p, .3, .42, .7, .8) * rk;
+      rot.z -= bell((p - .82) * 30) * .12 * rk;
+      if (A.stage === 0 && p > .1) { A.stage = 1; ctx.snd(CLICK[A.kind], undefined, 0, 0, .55); }
+      if (A.stage === 1 && p > .29) { A.stage = 2; const g = guns.get(A.kind); if (g) for (let i = 0; i < 6; i++) spitCase(g, A.kind, .18, -.4); ctx.snd('casing', undefined, 0, 0, .3); }
+      if (A.stage === 2 && p > .62) { A.stage = 3; ctx.snd('cloth-move', undefined, 0, 0, .25); }
+      if (A.stage === 3 && p > .8) { A.stage = 4; ctx.snd(CLICK[A.kind], undefined, 0, 0, .7); }
+    }
+    if (rk > .001 && v.reload === 'break') {
+      // The double barrel: broken open, both cases thrown out, two shells from the belt, snapped shut.
+      const tilt = pulse(p, 0, .1, .86, 1) * rk;
+      rot.z += .35 * tilt; rot.x -= .08 * tilt; pos.y += .05 * tilt; pos.x -= .05 * tilt; pos.z += .02 * tilt;
+      brk = pulse(p, .06, .16, .74, .8) * rk;
+      const dip = pulse(p, .26, .4, .46, .62); magY = -.13 * dip; magX = -.05 * dip;
+      lMag = pulse(p, .24, .34, .7, .78) * rk; shells = p > .38 && p < .7 ? 1 : 0;
+      rot.x += bell((p - .79) * 40) * .08 * rk;
+      if (A.stage === 0 && p > .08) { A.stage = 1; ctx.snd('pump-mechanical', undefined, 0, 0, .55); }
+      if (A.stage === 1 && p > .19) { A.stage = 2; const g = guns.get(A.kind); if (g) for (let i = 0; i < 2; i++) spitCase(g, A.kind, .25, 1); }
+      if (A.stage === 2 && p > .66) { A.stage = 3; ctx.snd('shell-drop', undefined, 0, 0, .35); }
+      if (A.stage === 3 && p > .77) { A.stage = 4; ctx.snd('pump-mechanical', undefined, 0, 0, .75); }
+    }
     let shell = 0;
     if (rk > .001 && W?.perShell) {
-      // One shell at a time: down for it, up to the port, thumb it in.
-      rot.z -= .7 * rk; rot.x += .3 * rk; rot.y += .25 * rk; pos.y += .1 * rk; pos.x -= .06 * rk; pos.z -= .09 * rk;
+      // One shell at a time: down for it, up to the port (or the lever rifle's gate), thumb it in.
+      const roll = v.roll ?? -.7;
+      rot.z += roll * rk; rot.x += .3 * rk; rot.y += .25 * rk; pos.y += .1 * rk; pos.x -= .06 * rk; pos.z -= .09 * rk;
       const go = reloading ? p : 1;
       lMag = rk * (go < .12 ? 1 - go * .2 : 1);
       const dip = pulse(go, 0, .3, .45, .78), push = pulse(go, .76, .9, .92, 1);
-      magY = -.1 * dip; magX = -.06 * dip; shell = reloading && go > .34 && go < .93 ? 1 : 0;
-      // The port is under the receiver: the palm ends the push a little further forward.
+      magY = -.1 * dip; magX = (A.kind === 'drifter' ? .03 : -.06) * dip; shell = reloading && go > .34 && go < .93 ? 1 : 0;
       A.push = push;
-      if (A.stage === 0 && go > .86) { A.stage = 1; ctx.snd('pump-mechanical', undefined, 0, 0, .5); }
+      if (A.stage === 0 && go > .86) { A.stage = 1; ctx.snd(CLICK[A.kind], undefined, 0, 0, .5); }
       if (go < .5) A.stage = 0;
     }
     // Firing actions.
-    if (A.kind === 'warden') slide = Math.max(slide, A.sinceFire < .09 ? .026 * (1 - Math.abs(A.sinceFire - .035) / .055) : 0, !reloading && w.mag === 0 ? .022 : 0);
-    else if (A.kind === 'stinger' || A.kind === 'lancer') slide = Math.max(slide, A.sinceFire < .07 ? (A.kind === 'lancer' ? .012 : .045) * (1 - A.sinceFire / .07) : 0);
+    const t = A.sinceFire;
+    if (A.kind === 'warden') slide = Math.max(slide, t < .09 ? .026 * (1 - Math.abs(t - .035) / .055) : 0, !reloading && w.mag === 0 ? .022 : 0);
+    else if (A.kind === 'quill') slide = Math.max(slide, t < .08 ? .014 * (1 - Math.abs(t - .03) / .05) : 0, !reloading && w.mag === 0 ? .012 : 0);
+    else if (A.kind === 'sentry') slide = Math.max(slide, t < .09 ? .06 * (1 - t / .09) : 0, !reloading && w.mag === 0 ? .055 : 0);
+    else if (A.kind === 'stinger' || A.kind === 'lancer' || A.kind === 'hornet') slide = Math.max(slide, t < .07 ? (A.kind === 'lancer' ? .012 : A.kind === 'hornet' ? .03 : .045) * (1 - t / .07) : 0);
     let pump = 0;
     if (A.kind === 'breach') {
       // After a shot the fore-end is racked at .38 s, when main.js plays the sound.
-      if (A.sinceFire > .28 && A.sinceFire < .7 && A.sinceFire >= 0) pump = pulse(A.sinceFire, .3, .44, .5, .66);
+      if (t > .28 && t < .7 && t >= 0) pump = pulse(t, .3, .44, .5, .66);
       if (A.pumpT < .66) pump = Math.max(pump, pulse(A.pumpT, .3, .44, .5, .66));
-      if (A.sinceFire - dt < .42 && A.sinceFire >= .42) spitCase(gun, A.kind);
+      if (t - dt < .42 && t >= .42) spitCase(gun, A.kind);
       slide = pump * .1; rot.x += pump * .035; rot.z += pump * .05;
     }
-    if (A.kind === 'halflight' && A.sinceFire > .12 && A.sinceFire < .95 && !reloading) {
+    if (A.kind === 'drifter') {
+      // The lever: down and forward and back inside the shot interval; main.js plays its sound at .2 s.
+      if (t < .5 && !reloading) lev = pulse(t, .09, .19, .26, .42);
+      if (A.pumpT < .5) lev = Math.max(lev, pulse(A.pumpT, .09, .19, .26, .42));
+      if (t - dt < .2 && t >= .2 && !reloading) spitCase(gun, A.kind);
+      rot.x += lev * .05; pos.y -= lev * .01;
+    }
+    if (A.kind === 'maul') { A.cylTurn += (A.cylGoal - A.cylTurn) * Math.min(1, dt * 28); }
+    if (A.kind === 'halflight' && t > .12 && t < .95 && !reloading) {
       // Work the bolt: up, back, forward, down, all inside the one-second shot interval.
-      const t = A.sinceFire; rRack = pulse(t, .14, .3, .76, .93); boltLift = pulse(t, .26, .36, .66, .76); slide = pulse(t, .34, .48, .52, .66) * .09;
+      rRack = pulse(t, .14, .3, .76, .93); boltLift = pulse(t, .26, .36, .66, .76); slide = pulse(t, .34, .48, .52, .66) * .09;
       rot.z += .2 * rRack; rot.x += .03 * rRack;
       if (t - dt < .45 && t >= .45) { spitCase(gun, A.kind); ctx.snd('sniper-mechanical', undefined, 0, 0, .55); }
     }
@@ -589,16 +766,23 @@ export function install(ctx) {
     // Moving parts.
     gun.mov.position.set(0, 0, slide);
     if (A.kind === 'halflight') { const a = boltLift * .9, y = .134; gun.mov.rotation.z = a; gun.mov.position.set(y * Math.sin(a), y * (1 - Math.cos(a)), slide); }
-    gun.mag.position.set(W?.perShell ? 0 : magX, W?.perShell ? 0 : magY, 0); gun.mag.visible = magShow;
+    if (A.kind === 'maul') { gun.crane.rotation.z = swing * 1.15; gun.cyl.rotation.z = A.cylTurn; gun.mag.position.set(magX, magY, magZ); }
+    else gun.mag.position.set(W?.perShell ? 0 : magX, W?.perShell ? 0 : magY, W?.perShell ? 0 : magZ);
+    gun.mag.visible = magShow;
+    const levA = lev * .95, brkA = brk * .62;
+    gun.lev.rotation.x = levA; gun.brk.rotation.x = brkA;
+    gun.root.updateMatrixWorld(true);
     if (gun.cloth) { const a = gun.cloth.geometry.attributes.position, b = gun.clothBase; for (let i = 0; i < a.count; i++) { const x = b[i * 3], k = .13 - x; a.array[i * 3 + 2] = Math.sin(now / 130 + x * 22) * k * (.09 + sp * .012); } a.needsUpdate = true; gun.cloth.geometry.computeVertexNormals(); }
 
     // Hands.
-    put(R, hold.right, gun.root);
-    put(Lh, hold.left, gun.root, 0, 0, A.kind === 'breach' ? slide : 0);
+    if (levA) { const [oy, oz] = turnGrip(hold.right.pos, PIVOT.lev, levA, .8); put(R, hold.right, gun.root, 0, oy, oz); }
+    else put(R, hold.right, gun.root);
+    if (brkA) { const [oy, oz] = turnGrip(hold.left.pos, PIVOT.brk, brkA, 1); put(Lh, hold.left, gun.root, 0, oy, oz); }
+    else put(Lh, hold.left, gun.root, 0, 0, A.kind === 'breach' ? slide : 0);
     if (rRack > 0) mix(R, hold.rack, gun.root, rRack, boltLift * -.01, boltLift * .02, slide);
     if (lMag > 0) {
       if (W?.perShell) mix(Lh, hold.mag, gun.root, lMag, magX, magY + A.push * .03, -A.push * .07);
-      else mix(Lh, hold.mag, gun.root, lMag, magX, magY, 0);
+      else mix(Lh, hold.mag, gun.root, lMag, magX, magY, magZ);
     }
     if (lRack > 0) mix(Lh, hold.rack, gun.root, lRack, 0, 0, slide);
     nade.visible = false;
@@ -613,7 +797,8 @@ export function install(ctx) {
       arms.group.updateMatrixWorld(true);
       solve(arms.sides.R, R); solve(arms.sides.L, Lh);
     }
-    if (shell) { shellInHand.visible = true; shellInHand.position.copy(Lh.p).add(off.set(.052, .045, -.065)); shellInHand.quaternion.copy(gun.root.quaternion); }
+    if (shell) { shellInHand.visible = true; shellInHand.position.copy(Lh.p).add(off.set(A.kind === 'drifter' ? -.01 : .052, .045, -.065)); shellInHand.quaternion.copy(gun.root.quaternion); }
+    if (shells) for (const [m, x] of [[shellInHand, -.012], [shellInHand2, .012]]) { m.visible = true; m.position.copy(Lh.p).add(off.set(.045 + x, .05, -.05)); m.quaternion.copy(gun.root.quaternion); }
 
     // Flash and, after a long burst, a wisp off the muzzle.
     A.flash -= dt; flash.visible = A.flash > 0;
@@ -622,7 +807,8 @@ export function install(ctx) {
     A.heat = Math.max(0, A.heat - dt * .45); puffIn -= dt;
     if (A.heat > .75 && A.sinceFire > .12 && puffIn <= 0 && !f.flag) { puffIn = .09; const q = puffs[puffAt++ % puffs.length]; q.life = .9; q.s.visible = true; q.s.position.copy(muzzle); q.s.position.x += (Math.random() - .5) * .012; }
   }
-  const CLICK = { warden: 'pistol-mechanical', stinger: 'smg-mechanical', lancer: 'rifle-mechanical', halflight: 'sniper-mechanical', breach: 'pump-mechanical' };
+  const CLICK = { warden: 'pistol-mechanical', stinger: 'smg-mechanical', lancer: 'rifle-mechanical', halflight: 'sniper-mechanical', breach: 'pump-mechanical',
+    hornet: 'smg-mechanical', vesper: 'smg-mechanical', quill: 'pistol-mechanical', maul: 'pistol-mechanical', sentry: 'rifle-mechanical', drifter: 'sniper-mechanical', cleaver: 'pump-mechanical' };
   hooks.on('frame', frame);
   // An empty gun with no rounds left: its own recorded click.
   ctx.dryClick = kind => ctx.snd(CLICK[kind].replace('mechanical', 'dry'), undefined, 0, 0, .7);
@@ -639,6 +825,16 @@ export function install(ctx) {
       ctx.viewScene.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) for (const t of [m.map, m.normalMap, m.envMap]) if (t) ctx.renderer.initTexture(t); });
     } catch { }
     ctx.scene.remove(temp);
+    // compile() makes the programs but leaves the guns' vertex buffers for their first draw, which made the first switch to
+    // each gun a 15-25 ms frame. Draw every held gun once now (all shown, culling off) so a switch only flips visibility.
+    const shown = [], culled = [];
+    for (const g of guns.values()) if (!g.root.visible) { g.root.visible = true; shown.push(g.root); }
+    rig.traverse(o => { if (o.isMesh && o.frustumCulled) { o.frustumCulled = false; culled.push(o); } });
+    const off = new T.WebGLRenderTarget(8, 8); // drawn off screen, so the pile of guns is never shown
+    try { const t = ctx.renderer.getRenderTarget(); ctx.renderer.setRenderTarget(off); ctx.renderer.render(ctx.viewScene, ctx.viewCam); ctx.renderer.setRenderTarget(t); } catch { }
+    off.dispose();
+    for (const o of culled) o.frustumCulled = true;
+    for (const r of shown) r.visible = false;
   }
   ctx.gunsReady = Promise.allSettled([
     loader.loadAsync(base + 'arms_tactical_lite.glb').then(setupArms),

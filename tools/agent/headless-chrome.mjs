@@ -1,17 +1,15 @@
 // Minimal headless Chrome driver over the DevTools Protocol, real GPU via Metal (no Puppeteer download).
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
+import { tempDir } from './chrome-profile.mjs';
 const CHROME = process.env.CHROME_BIN || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 export const sleep = ms => new Promise(r => setTimeout(r, ms));
 export async function openPage({ width = 1280, height = 800, deviceScaleFactor = 1, mobile = false, headless = true, flags = [] } = {}) {
-  const port = 11000 + Math.floor(Math.random() * 4000), profile = fs.mkdtempSync(path.join(os.tmpdir(), 'eden-cdp-'));
-  const chrome = spawn(CHROME, [...(headless?['--headless=new']:[]), ...flags, `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, `--window-size=${width},${height}`, '--enable-gpu', '--ignore-gpu-blocklist', '--use-angle=metal', '--no-first-run', '--no-default-browser-check', '--mute-audio', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', 'about:blank'], { stdio: 'ignore' });
-  // Never leave the browser behind: if this script is stopped or crashes before close(), its Chrome goes with it
-  // (orphans kept drawing for days and slowed every other measurement on the machine).
-  process.once('exit', () => { try { chrome.kill('SIGKILL'); } catch { } });
-  for (const [signal, code] of [['SIGINT', 130], ['SIGTERM', 143], ['SIGHUP', 129]]) if (!process.listenerCount(signal)) process.once(signal, () => process.exit(code));
+  const port = 11000 + Math.floor(Math.random() * 4000), profile = tempDir('eden-cdp-');
+  const chrome = profile.adopt(spawn(CHROME, [...(headless?['--headless=new']:[]), ...flags, `--remote-debugging-port=${port}`, `--user-data-dir=${profile.dir}`, `--window-size=${width},${height}`, '--enable-gpu', '--ignore-gpu-blocklist', '--use-angle=metal', '--no-first-run', '--no-default-browser-check', '--mute-audio', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', 'about:blank'], { stdio: 'ignore' }));
+  // Never leave the browser or its ~200 MB profile behind: if this script is stopped (Ctrl-C, SIGTERM, SIGHUP) or
+  // crashes before close(), tempDir kills its Chrome and deletes the profile (orphans kept drawing for days and
+  // slowed every other measurement on the machine; left profiles filled the disk).
   let page; for (let i = 0; i < 150 && !page; i++) { try { page = (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find(t => t.type === 'page'); } catch {} await sleep(200); }
   const ws = new WebSocket(page.webSocketDebuggerUrl); await new Promise(r => ws.addEventListener('open', r, { once: true }));
   let nextId = 1; const pending = new Map(), problems = [], listeners=new Map();
@@ -28,6 +26,6 @@ export async function openPage({ width = 1280, height = 800, deviceScaleFactor =
   if(mobile)await send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:5});
   const shot = async file => { const r = await Promise.race([send('Page.captureScreenshot', { format: 'jpeg', quality: 88, fromSurface: true }), sleep(20000).then(() => null)]); if (r) fs.writeFileSync(file, Buffer.from(r.data, 'base64')); return !!r; };
   const ready = () => evaluate(`new Promise((res,rej)=>{const t=performance.now();(function w(){const s=window.breakThyRuleShowroom?.getState?.();if(s?.ready)res(true);else if(performance.now()-t>180000)rej(Error('never ready'));else setTimeout(w,250);})();})`);
-  const close = async () => { chrome.kill('SIGTERM'); await sleep(1500); fs.rmSync(profile, { recursive: true, force: true, maxRetries: 8, retryDelay: 400 }); };
+  const close = () => profile.remove();
   return { on(method,fn){if(!listeners.has(method))listeners.set(method,[]);listeners.get(method).push(fn);},send, evaluate, shot, ready, close, problems, goto: url => send('Page.navigate', { url }) };
 }
