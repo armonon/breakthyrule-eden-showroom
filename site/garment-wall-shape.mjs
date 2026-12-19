@@ -63,14 +63,15 @@ const ONLY='grid';
 // The gallery page's layout (site/gallery-wall.js groupRecord): rows of 4,3,4,3 wide, 3,4 medium, pairs on phones;
 // a row's summed aspect ratio gives every picture in it the same height.
 function mountGrid(host,items){
- const head=h('header',{className:'gw-head'},h('h2',{className:'gw-title'},h('span',{textContent:'The wardrobe'}),h('small',{textContent:`${items.length} garments, every one we have made`})));
+ // No title (owner's choice): the section opens straight on the garments; the host keeps its aria-label.
  const grid=h('div',{className:'gw-grid'});
  const foot=h('footer',{className:'gw-foot'},h('span',{textContent:'Open a piece to buy it or see it worn.'}),h('a',{href:'/gallery',textContent:'Full gallery ↗'}));
- host.classList.add('gw-gridded');host.append(head,grid,foot);
+ host.classList.add('gw-gridded');host.append(grid,foot);
  const cards=items.map(it=>{
   const pic=h('img',{src:it.thumb,alt:it.alt||it.name||'',loading:'lazy',decoding:'async',width:480,height:480});
   if(it.src&&it.src!==it.thumb){pic.srcset=`${it.thumb} 480w, ${it.src} 1200w`;pic.sizes='(max-width:680px) 50vw, 34vw';}
   const cap=h('span',{className:'gw-cap'},h('b',{textContent:it.name||''}),it.price?h('i',{textContent:it.price}):null);
+  if(it.turn)pic.style.setProperty("--gw-turn",`${+it.turn}deg`);
   const card=it.href?h('a',{className:'gw-card',href:it.href},pic,it.name?cap:null):h('div',{className:'gw-card'},pic,it.name?cap:null);
   // A slight white glow round each piece (owner's choice; it was each piece's own colour): --gw-halo in the CSS.
   return card;

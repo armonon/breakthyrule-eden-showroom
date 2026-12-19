@@ -29,6 +29,10 @@ for(const it of gallery){
  seenThumb.add(it.thumb);if(named)seenName.add(named.toLowerCase());
  items.push({thumb:it.thumb,src:it.src,name:named,price:'',href:'',alt:named?named+' from the Break Thy Rule archive':'A Break Thy Rule garment from the archive'});
 }
+// Pieces photographed lying on their side (the neck to the left) are turned upright on the wall: the same photos
+// site/gallery-wall.js keeps in clockwisePhotos.
+const SIDEWAYS=new Set(['100-img_6652','101-img_6653','war-tee-back']);
+for(const it of items)if(SIDEWAYS.has(key(it.thumb)))it.turn=90;
 // Main colour of each cut-out: its hue (the mean of its coloured pixels), lightness and chroma (how colourful it is
 // overall); transparent pixels are ignored.
 try{
