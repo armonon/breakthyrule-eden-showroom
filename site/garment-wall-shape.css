@@ -754,3 +754,50 @@ html body .garment-wall[data-look=bitmap]{--gw-ink:140 220 255;--gw-glow:1.6;bac
  .garment-wall .gm-dfig{width:44%}
  .garment-wall .gm-dcap{flex-direction:column;gap:2px}
 }
+
+/* ---- Mirror views (site/garment-wall-mirror.mjs): variations on Reflections ---- */
+.garment-wall .gf{background:linear-gradient(180deg,#0b0b0a 0,#141311 52%,#050505 53%,#0d0c0b);cursor:grab;--gf-ink:#efe8d6;--gf-dim:#a8a291}
+.garment-wall .gf-cover{position:absolute;left:0;top:0;will-change:transform}
+.garment-wall .gf-cover>img{position:relative;z-index:1;background:radial-gradient(circle at 50% 45%,#2a2824,#141311 75%);box-shadow:0 20px 40px #000a;cursor:pointer}
+.garment-wall .gf-cover>img.gf-rf{position:absolute;left:0;top:calc(100% + 4px);z-index:0;transform:scaleY(-1);opacity:.24;box-shadow:none;pointer-events:none;-webkit-mask-image:linear-gradient(to top,#000,#0000 55%);mask-image:linear-gradient(to top,#000,#0000 55%)}
+.garment-wall .gf-cover>img.gf-rf.up{top:auto;bottom:calc(100% + 4px);-webkit-mask-image:linear-gradient(to bottom,#000,#0000 55%);mask-image:linear-gradient(to bottom,#000,#0000 55%)}
+.garment-wall .gf-info{position:absolute;left:5%;bottom:56px;display:flex;flex-direction:column;gap:8px;max-width:30%;z-index:3000;color:var(--gf-ink);pointer-events:auto}
+.garment-wall .gf-info.in{animation:gmIn .8s ease both}
+.garment-wall .gf-no{font:11px/1 'Courier Prime',monospace;letter-spacing:.3em;color:var(--gf-dim)}
+.garment-wall .gf-nm{font:italic 400 clamp(24px,2.8vw,42px)/1.05 'Cormorant Garamond','Playfair Display',Georgia,serif}
+.garment-wall .gf-pr{font:12px/1 'Courier Prime',monospace;letter-spacing:.14em;color:var(--gf-dim)}
+.garment-wall .gf-go{align-self:flex-start;color:var(--gf-ink);font:11px/1 'Courier Prime',monospace;letter-spacing:.18em;text-transform:uppercase;text-decoration:none;border-bottom:1px solid currentColor;padding:10px 0 4px}
+/* Arc */
+.garment-wall .gf-arc{background:radial-gradient(ellipse 70% 40% at 50% 44%,#1d1b18,#0a0a09 70%),#0a0a09}
+.garment-wall .gf-arc::before{content:'';position:absolute;left:0;right:0;top:53%;bottom:0;background:linear-gradient(180deg,#000a,#0000)}
+/* Tunnel */
+.garment-wall .gf-tunnel{background:radial-gradient(ellipse 30% 25% at 50% 44%,#24211c,#0a0a09 70%),linear-gradient(180deg,#0b0b0a 55%,#050505 55.2%,#0d0c0b)}
+/* Wet street */
+.garment-wall .gf-neon{--gf-glow:#ff3fb4;--gf-glow2:#3a0f2c;background:radial-gradient(ellipse 45% 30% at 50% 40%,color-mix(in srgb,var(--gf-glow2) 90%,transparent),#07070a 75%),linear-gradient(180deg,#07070a 0,#0c0b12 52%,#030305 53%,#0a0910);transition:background 1s}
+.garment-wall .gf-neon::after{content:'';position:absolute;left:0;right:0;top:53%;bottom:0;pointer-events:none;background:radial-gradient(ellipse 30% 50% at 50% 0,color-mix(in srgb,var(--gf-glow) 30%,transparent),#0000 70%),repeating-linear-gradient(180deg,#ffffff05 0 1px,#0000 1px 5px);z-index:2999;mix-blend-mode:screen}
+.garment-wall .gf-neon .gf-cover>img:not(.gf-rf){box-shadow:0 0 50px -10px color-mix(in srgb,var(--gf-glow) 45%,transparent),0 20px 40px #000a}
+.garment-wall .gf-neon .gf-cover>img.gf-rf{opacity:.5;filter:blur(3px) saturate(1.4);top:calc(100% + 8px)}
+/* Spotlight */
+.garment-wall .gf-spot{background:#050505}
+.garment-wall .gf-spot::before{content:'';position:absolute;left:50%;top:-10%;width:min(70vw,620px);height:110%;transform:translateX(-50%);background:linear-gradient(180deg,#fff5dc1c,#fff5dc08 60%,#0000),radial-gradient(ellipse 50% 9% at 50% 82%,#fff5dc30,#0000 70%);clip-path:polygon(42% 0,58% 0,100% 100%,0 100%);pointer-events:none;z-index:2999}
+.garment-wall .gf-spot .gf-cover>img:not(.gf-rf){background:none;box-shadow:none;filter:drop-shadow(0 20px 24px #000)}
+/* Cinema */
+.garment-wall .gf-cinema{background:radial-gradient(ellipse 60% 50% at 50% 45%,#1e1c19,#070707 75%)}
+.garment-wall .gf-cinema::before,.garment-wall .gf-cinema::after{content:'';position:absolute;left:0;right:0;height:7%;background:#000;z-index:3001;pointer-events:none}
+.garment-wall .gf-cinema::before{top:0}.garment-wall .gf-cinema::after{bottom:0}
+.garment-wall .gf-cinema .gf-cover>img:not(.gf-rf){background:none;box-shadow:none;filter:drop-shadow(0 24px 30px #000c)}
+.garment-wall .gf-cinema .gf-info{left:50%;transform:translateX(-50%);bottom:9%;max-width:80%;align-items:center;text-align:center;gap:4px}
+.garment-wall .gf-cinema .gf-info.in{animation:gmIn .8s ease both}
+.garment-wall .gf-cinema .gf-nm{font-size:clamp(18px,2vw,28px)}
+.garment-wall .gf-cinema .gf-no,.garment-wall .gf-cinema .gf-go{display:none}
+/* Turntable */
+.garment-wall .gf-turn{background:radial-gradient(ellipse 22% 7% at 50% 74%,#ffffff12,#0000 70%),linear-gradient(180deg,#0b0b0a 0,#141311 52%,#050505 53%,#0d0c0b)}
+/* Stack */
+.garment-wall .gf-stack .gf-info{left:5%;bottom:auto;top:14%;max-width:22%}
+/* Mirror hall */
+.garment-wall .gf-hall{background:linear-gradient(180deg,#0d0c0b 0,#050505 22%,#141311 23%,#0b0b0a 50%,#141311 77%,#050505 78%,#0d0c0b)}
+@media(max-width:600px){
+ .garment-wall .gf-stack .gf-info{display:none}
+ .garment-wall .gf-cinema .gf-info{bottom:8%}
+}
+.garment-wall .gf-tunnel .gf-cover>img:not(.gf-rf){background:none;box-shadow:none;filter:drop-shadow(0 18px 22px #000)}
