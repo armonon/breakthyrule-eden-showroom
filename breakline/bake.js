@@ -3,15 +3,43 @@
 // bake-residents.mjs writes the residents' files into assets/breakline/residents/) and in the page (your own saved look,
 // other players' looks), so a baked person is always the one the character system would have drawn, just cheaper:
 // one draw, one shared material, two levels of detail.
-//   bake(T, entry)        -> { name, height, joints, lods: [{ pos, nrm, col, si, sw, idx }, ...] }   (typed arrays)
+//   bake(T, entry)        -> { name, height, joints, lods: [{ pos, nrm, col, hr, si, sw, idx }, ...] }   (typed arrays)
 //   encode(baked)         -> ArrayBuffer (a JSON header and quantised arrays: positions 16 bit, normals 8 bit, colours 8 bit)
 //   decode(buffer)        -> the same object back
 //   toEntry(T, baked)     -> a character-system entry (joints, one section) that BTRAra.adopt() hands to GardenCharacter.create
-// Left out because they never read at game distance (the helmet covers the head and the face is small): hair, brows, lashes,
-// teeth, tongue, jewellery, seams and anything see-through. The scalp is painted hair-coloured instead.
-const OUT = /^(Skin details|Teeth|Tongue|Eyelashes|Eyebrows|Silver|Gold|Rose gold|Pearl.*|Earring.*|Hair.*|.*beard.*|.*mustache.*|.*stubble.*|.*lens.*|.*glass.*)$/i;
+// Hair is kept, in the same mesh and draw. Solid hair (spikes, braids, a crop) is painted like everything else. Hair made of
+// cards (strands, beards: a picture with holes in the character system) keeps where it is on its card (`hr`: two bytes a
+// vertex, across and along, and what kind of card), and the shared material cuts the strands out of each card with a few
+// lines of arithmetic (HAIR_GLSL), so no picture is needed. Cards are drawn from both sides, and thinned to a budget: fewer
+// still far away. Left out because they never read at game distance: brows, lashes, teeth, tongue, jewellery, seams and
+// anything see-through. Under the hair the scalp is painted hair-coloured, so thin hair never shows bare skin.
+const OUT = /^(Skin details|Teeth|Tongue|Eyelashes|Eyebrows|Silver|Gold|Rose gold|Pearl.*|Earring.*|.*stubble.*|.*lens.*|.*glass.*)$/i;
+const HAIRY = /^(Hair|Beard|Braids|Buzz cut|Facial hair|Mustache|Goatee)/i, FACIAL = /beard|mustache|goatee/i;
+// Hair kinds in `hr` (second byte = kind * 64 + how far along the card, 0..63): 0 body, 1 strand card, 2 beard card, 3 solid hair.
+export const HAIR = { strand: 1, beard: 2, solid: 3 };
+const CARDS = [9000, 2600];        // card triangles a look keeps (near, far)
 const toLin = c => c <= .04045 ? c / 12.92 : Math.pow((c + .055) / 1.055, 2.4), toSrgb = c => c <= .0031308 ? c * 12.92 : 1.055 * Math.pow(c, 1 / 2.4) - .055;
 const LUT = new Float32Array(256); for (let i = 0; i < 256; i++) LUT[i] = toLin(i / 255);
+
+// The cut: kept where a strand (or a beard's tuft) covers the card. Columns across the card each have their own length, more
+// of them and longer towards the middle, like the character system's own strand picture. Used by the material below and
+// by the thermal scope (thermal.js), so the hair has one shape in every view.
+export const HAIR_GLSL = {
+  vertex: 'attribute vec2 aHair; varying vec2 vHair;',
+  vertexMain: 'vHair = aHair;',
+  fragment: `varying vec2 vHair;
+    float blHash(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
+    bool blHairCut(vec2 h) {
+      float kind = floor(h.y + .005), v = h.y - kind;
+      if (kind < .5 || kind > 2.5) return false;
+      if (kind < 1.5) { float c = floor(h.x * 80.), r = blHash(c), r2 = fract(r * 7.31);
+        if (h.x < .52) return v > .7 + .25 * r2;                          // the full part of a lock
+        return r < .3 || v > .25 + .6 * r2; }                             // loose strands beside it
+      float c = floor(h.x * 14.), r = blHash(c + 31.);
+      return 1. - v > mix(.55, 1., r) - abs(fract(h.x * 14.) - .5) * .6;
+    }`,
+  fragmentMain: 'if (blHairCut(vHair)) discard;',
+};
 
 export const CELL = [.012, .03];   // how coarse each level of detail is, in body heights
 const pictures = new Map();
@@ -34,69 +62,114 @@ function paint(mat, u, v, out) {
   out[0] = Math.round(toSrgb(Math.min(1, r)) * 255); out[1] = Math.round(toSrgb(Math.min(1, g)) * 255); out[2] = Math.round(toSrgb(Math.min(1, b)) * 255);
 }
 
-// Merge nearby vertices of the same bone into one (a coarser body for far away): `cell` metres on a side.
-function coarse(L, cell) {
-  const n = L.pos.length / 3, rep = new Int32Array(n).fill(-1), seen = new Map(), map = new Int32Array(n);
-  let m = 0; const keep = [];
+// The triangles a level keeps (every body triangle and a share of the hair cards), and nearby vertices
+// of the same bone merged into one (a coarser body for far away): `cell` metres on a side. Card vertices are never merged.
+function coarse(L, cell, keepCard) {
+  const n = L.pos.length / 3, tris = [], cardTris = [];
+  for (let t = 0; t < L.idx.length / 3; t++) {
+    const card = L.card[t];
+    if (card < 0) tris.push(L.idx[t * 3], L.idx[t * 3 + 1], L.idx[t * 3 + 2]);
+    else if (keepCard(card)) cardTris.push(L.idx[t * 3], L.idx[t * 3 + 1], L.idx[t * 3 + 2]);
+  }
+  const bodyCount = tris.length; for (const v of cardTris) tris.push(v);
+  const used = new Uint8Array(n); for (const v of tris) used[v] = 1;
+  const seen = new Map(), map = new Int32Array(n).fill(-1), keep = [];
   for (let i = 0; i < n; i++) {
+    if (!used[i]) continue;
+    const kind = L.hr[i * 2 + 1] >> 6;
+    if (kind === HAIR.strand || kind === HAIR.beard) { map[i] = keep.length; keep.push(i); continue; }
     let best = 0, bw = -1; for (let k = 0; k < 4; k++) if (L.sw[i * 4 + k] > bw) { bw = L.sw[i * 4 + k]; best = L.si[i * 4 + k]; }
-    const key = Math.floor(L.pos[i * 3] / cell) + ',' + Math.floor(L.pos[i * 3 + 1] / cell) + ',' + Math.floor(L.pos[i * 3 + 2] / cell) + ',' + best + ',' + ((L.col[i * 3] / 24) | 0);
-    let j = seen.get(key); if (j === undefined) { j = m++; seen.set(key, j); keep.push(i); }
+    const key = Math.floor(L.pos[i * 3] / cell) + ',' + Math.floor(L.pos[i * 3 + 1] / cell) + ',' + Math.floor(L.pos[i * 3 + 2] / cell) + ',' + best + ',' + ((L.col[i * 3] / 24) | 0) + ',' + kind;
+    let j = seen.get(key); if (j === undefined) { j = keep.length; seen.set(key, j); keep.push(i); }
     map[i] = j;
   }
-  const idx = []; for (let t = 0; t < L.idx.length; t += 3) { const a = map[L.idx[t]], b = map[L.idx[t + 1]], c = map[L.idx[t + 2]]; if (a !== b && b !== c && a !== c) idx.push(a, b, c); }
-  const o = { pos: new Float32Array(m * 3), nrm: new Float32Array(m * 3), col: new Uint8Array(m * 3), si: new Uint8Array(m * 4), sw: new Uint8Array(m * 4), idx: new Uint16Array(idx) };
-  keep.forEach((s, d) => { for (let k = 0; k < 3; k++) { o.pos[d * 3 + k] = L.pos[s * 3 + k]; o.nrm[d * 3 + k] = L.nrm[s * 3 + k]; o.col[d * 3 + k] = L.col[s * 3 + k]; } for (let k = 0; k < 4; k++) { o.si[d * 4 + k] = L.si[s * 4 + k]; o.sw[d * 4 + k] = L.sw[s * 4 + k]; } });
+  // Card triangles go last (`cards` of them, each stored once: toEntry adds their backs).
+  const m = keep.length, idx = []; let cards = 0;
+  for (let t = 0; t < tris.length; t += 3) { const a = map[tris[t]], b = map[tris[t + 1]], c = map[tris[t + 2]]; if (a !== b && b !== c && a !== c) { idx.push(a, b, c); if (t >= bodyCount) cards++; } }
+  const o = { cards, pos: new Float32Array(m * 3), nrm: new Float32Array(m * 3), col: new Uint8Array(m * 3), hr: new Uint8Array(m * 2), si: new Uint8Array(m * 4), sw: new Uint8Array(m * 4), idx: new Uint16Array(idx) };
+  keep.forEach((s, d) => { for (let k = 0; k < 3; k++) { o.pos[d * 3 + k] = L.pos[s * 3 + k]; o.nrm[d * 3 + k] = L.nrm[s * 3 + k]; o.col[d * 3 + k] = L.col[s * 3 + k]; } o.hr[d * 2] = L.hr[s * 2]; o.hr[d * 2 + 1] = L.hr[s * 2 + 1]; for (let k = 0; k < 4; k++) { o.si[d * 4 + k] = L.si[s * 4 + k]; o.sw[d * 4 + k] = L.sw[s * 4 + k]; } });
   return o;
 }
+// The average colour (linear) of the parts of a card's picture that are drawn.
+function cardColour(mat) {
+  const c = mat.color || { r: 1, g: 1, b: 1 }, p = mat.map && picture(mat.map); let r = 0, g = 0, b = 0, n = 0;
+  if (p) for (let i = 0; i < p.d.length; i += 4) if (p.d[i + 3] > 128) { r += LUT[p.d[i]]; g += LUT[p.d[i + 1]]; b += LUT[p.d[i + 2]]; n++; }
+  return n ? [c.r * r / n, c.g * g / n, c.b * b / n] : [c.r * .7, c.g * .7, c.b * .7];
+}
+const hash01 = n => { let h = Math.imul(n ^ 0x9e3779b9, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
 
 export function bake(T, entry, { names, name = 'look' } = {}) {
   const GE = names, head = GE.indexOf('head');
   // The sections' own names are in their material ('Skin', 'Sweatpants'...).
   const matOf = s => Array.isArray(s.material) ? s.material[0] : s.material, partOf = s => matOf(s).name || '';
-  const kept = entry.sections.filter(s => { const m = matOf(s); return !OUT.test(partOf(s)) && !(m.transparent) && !(m.alphaTest > 0); });
+  const kept = entry.sections.filter(s => { const m = matOf(s); return !OUT.test(partOf(s)) && !m.transparent && (!(m.alphaTest > 0) || HAIRY.test(partOf(s))); });
   const hairMat = entry.sections.map(matOf).find(m => /^Hair/i.test(m.name || ''));
   let eyeY = -9; for (const s of entry.sections) if (/^Eyes$/i.test(partOf(s))) { const p = s.geometry.attributes.position; for (let i = 0; i < p.count; i++) eyeY = Math.max(eyeY, p.getY(i)); }
-  const hair = [0, 0, 0]; if (hairMat) paint(hairMat, .5, .5, hair);
-  const used = new Map(), tmp = [0, 0, 0], list = [];
-  const L = { pos: [], nrm: [], col: [], si: [], sw: [], idx: [] };
+  const hair = [0, 0, 0]; if (hairMat) { const c = hairMat.alphaTest > 0 ? cardColour(hairMat) : null; if (c) for (let k = 0; k < 3; k++) hair[k] = Math.round(toSrgb(Math.min(1, c[k])) * 255); else paint(hairMat, .5, .5, hair); }
+  const tmp = [0, 0, 0];
+  const L = { pos: [], nrm: [], col: [], hr: [], si: [], sw: [], idx: [], card: [] };
+  let cards = 0, cardTris = 0;
   for (const s of kept) {
-    const g = s.geometry, a = g.attributes, m = matOf(s), idx = g.index.array, skin = /^Skin$/i.test(partOf(s));
+    const g = s.geometry, a = g.attributes, m = matOf(s), idx = g.index.array, part = partOf(s), skin = /^Skin$/i.test(part);
+    const kind = !HAIRY.test(part) ? 0 : m.alphaTest > 0 ? (FACIAL.test(part) ? HAIR.beard : HAIR.strand) : HAIR.solid, isCard = kind === HAIR.strand || kind === HAIR.beard;
+    const tone = isCard ? cardColour(m) : null;
     const local = new Map();
+    // A card is a run of triangles that share vertices: found once, so a whole card is kept or left out.
+    let comp = null;
+    if (isCard) {
+      const parent = new Map(), find = x => { let r = x; while (parent.get(r) !== r) r = parent.get(r); while (parent.get(x) !== r) { const n = parent.get(x); parent.set(x, r); x = n; } return r; };
+      for (const v of idx) if (!parent.has(v)) parent.set(v, v);
+      for (let t = 0; t < idx.length; t += 3) { const r0 = find(idx[t]); for (let k = 1; k < 3; k++) { const r = find(idx[t + k]); if (r !== r0) parent.set(r, r0); } }
+      const ids = new Map(); comp = new Int32Array(idx.length / 3);
+      for (let t = 0; t < idx.length; t += 3) { const r = find(idx[t]); let c = ids.get(r); if (c === undefined) { c = cards++; ids.set(r, c); } comp[t / 3] = c; }
+      cardTris += idx.length / 3;
+    }
     for (let t = 0; t < idx.length; t++) {
       const v = idx[t]; let d = local.get(v);
       if (d === undefined) {
         d = L.pos.length / 3; local.set(v, d);
         L.pos.push(a.position.getX(v), a.position.getY(v), a.position.getZ(v)); L.nrm.push(a.normal.getX(v), a.normal.getY(v), a.normal.getZ(v));
-        paint(m, a.uv ? a.uv.getX(v) : 0, a.uv ? a.uv.getY(v) : 0, tmp);
-        // The scalp: skin of the head above the eyes takes the hair's colour.
-        if (skin && hairMat && eyeY > -9 && a.position.getY(v) > eyeY + .055) { let best = 0, bw = -1; for (let k = 0; k < 4; k++) { const w = a.skinWeight.getComponent(v, k); if (w > bw) { bw = w; best = a.skinIndex.getComponent(v, k); } } if (best === head) { tmp[0] = hair[0]; tmp[1] = hair[1]; tmp[2] = hair[2]; } }
+        const u = a.uv ? a.uv.getX(v) : 0, w = a.uv ? a.uv.getY(v) : 0;
+        if (isCard) {
+          // Roots a little darker than the tips.
+          const along = Math.max(0, Math.min(1, w)), shade = .8 + .3 * (kind === HAIR.strand ? along : 1 - along);
+          for (let k = 0; k < 3; k++) tmp[k] = Math.round(toSrgb(Math.min(1, tone[k] * shade)) * 255);
+          L.hr.push(Math.round(Math.max(0, Math.min(1, u)) * 255), kind * 64 + Math.round(along * 63));
+        } else {
+          paint(m, u, w, tmp); L.hr.push(0, kind * 64);
+          // The scalp: skin of the head above the eyes takes the hair's colour.
+          if (skin && hairMat && eyeY > -9 && a.position.getY(v) > eyeY + .055) { let best = 0, bw = -1; for (let k = 0; k < 4; k++) { const w = a.skinWeight.getComponent(v, k); if (w > bw) { bw = w; best = a.skinIndex.getComponent(v, k); } } if (best === head) { tmp[0] = hair[0]; tmp[1] = hair[1]; tmp[2] = hair[2]; } }
+        }
         L.col.push(tmp[0], tmp[1], tmp[2]);
         let sum = 0; for (let k = 0; k < 4; k++) sum += a.skinWeight.getComponent(v, k) || 0; sum = sum || 1;
         for (let k = 0; k < 4; k++) { L.si.push(a.skinIndex.getComponent(v, k)); L.sw.push(Math.round(255 * (a.skinWeight.getComponent(v, k) || 0) / sum)); }
       }
       L.idx.push(d);
+      if (t % 3 === 0) L.card.push(comp ? comp[t / 3] : -1);
     }
   }
-  const full = { pos: Float32Array.from(L.pos), nrm: Float32Array.from(L.nrm), col: Uint8Array.from(L.col), si: Uint8Array.from(L.si), sw: Uint8Array.from(L.sw), idx: Uint16Array.from(L.idx) };
-  if (full.pos.length / 3 > 65535) throw Error('a baked look needs fewer than 65536 vertices');
-  return { name, height: entry.height, joints: entry.joints.map(j => j.map(v => Math.round(v * 1e4) / 1e4)), lods: [coarse(full, entry.height * CELL[0]), coarse(full, entry.height * CELL[1])] };
+  const full = { pos: Float32Array.from(L.pos), nrm: Float32Array.from(L.nrm), col: Uint8Array.from(L.col), hr: Uint8Array.from(L.hr), si: Uint8Array.from(L.si), sw: Uint8Array.from(L.sw), idx: L.idx, card: L.card };
+  // Every card is kept or left out as a whole, by its own number, so the near level holds every card the far one has.
+  const share = CARDS.map(b => Math.min(1, b / Math.max(1, cardTris)));
+  const lods = CELL.map((c, i) => coarse(full, entry.height * c, card => hash01(card) < share[i]));
+  for (const l of lods) if (l.pos.length / 3 > 65535) throw Error('a baked look needs fewer than 65536 vertices');
+  return { name, height: entry.height, joints: entry.joints.map(j => j.map(v => Math.round(v * 1e4) / 1e4)), lods };
 }
 
 // ---------------------------------------------------------------- the file
 const pad4 = n => (n + 3) & ~3;
 export function encode(b) {
-  const q = b.lods.map(L => { const n = L.pos.length / 3, lo = [9, 9, 9], hi = [-9, -9, -9]; for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], L.pos[i * 3 + k]); hi[k] = Math.max(hi[k], L.pos[i * 3 + k]); } return { n, t: L.idx.length / 3, lo, size: hi.map((h, k) => Math.max(1e-6, h - lo[k])) }; });
-  const head = new TextEncoder().encode(JSON.stringify({ v: 1, name: b.name, height: b.height, joints: b.joints, lods: q }));
+  const q = b.lods.map(L => { const n = L.pos.length / 3, lo = [9, 9, 9], hi = [-9, -9, -9]; for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], L.pos[i * 3 + k]); hi[k] = Math.max(hi[k], L.pos[i * 3 + k]); } return { n, t: L.idx.length / 3, c: L.cards || 0, lo, size: hi.map((h, k) => Math.max(1e-6, h - lo[k])) }; });
+  const head = new TextEncoder().encode(JSON.stringify({ v: 2, name: b.name, height: b.height, joints: b.joints, lods: q }));
   let total = 4 + pad4(head.length);
-  for (const l of q) total += pad4(l.n * 6) + pad4(l.n * 3) + pad4(l.n * 3) + l.n * 4 + l.n * 4 + pad4(l.t * 6);
+  for (const l of q) total += pad4(l.n * 6) + pad4(l.n * 3) + pad4(l.n * 3) + pad4(l.n * 2) + l.n * 4 + l.n * 4 + pad4(l.t * 6);
   const out = new ArrayBuffer(total), dv = new DataView(out); dv.setUint32(0, head.length, true); new Uint8Array(out, 4, head.length).set(head);
   let o = 4 + pad4(head.length);
   b.lods.forEach((L, li) => {
     const { n, t, lo, size } = q[li], P = new Int16Array(out, o, n * 3); o += pad4(n * 6);
     for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) P[i * 3 + k] = Math.round(((L.pos[i * 3 + k] - lo[k]) / size[k]) * 65535 - 32768);
     const N = new Int8Array(out, o, n * 3); o += pad4(n * 3); for (let i = 0; i < n * 3; i++) N[i] = Math.round(Math.max(-1, Math.min(1, L.nrm[i])) * 127);
-    new Uint8Array(out, o, n * 3).set(L.col); o += pad4(n * 3); new Uint8Array(out, o, n * 4).set(L.si); o += n * 4; new Uint8Array(out, o, n * 4).set(L.sw); o += n * 4;
+    new Uint8Array(out, o, n * 3).set(L.col); o += pad4(n * 3); new Uint8Array(out, o, n * 2).set(L.hr); o += pad4(n * 2); new Uint8Array(out, o, n * 4).set(L.si); o += n * 4; new Uint8Array(out, o, n * 4).set(L.sw); o += n * 4;
     new Uint16Array(out, o, t * 3).set(L.idx); o += pad4(t * 6);
   });
   return out;
@@ -104,12 +177,12 @@ export function encode(b) {
 export function decode(buf) {
   const dv = new DataView(buf), hl = dv.getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hl)));
   let o = 4 + pad4(hl); const lods = [];
-  for (const { n, t, lo, size } of h.lods) {
+  for (const { n, t, c, lo, size } of h.lods) {
     const P = new Int16Array(buf, o, n * 3), pos = new Float32Array(n * 3); o += pad4(n * 6);
     for (let i = 0; i < n * 3; i++) pos[i] = ((P[i] + 32768) / 65535) * size[i % 3] + lo[i % 3];
     const N = new Int8Array(buf, o, n * 3); o += pad4(n * 3); const nrm = new Float32Array(n * 3); for (let i = 0; i < n * 3; i++) nrm[i] = N[i] / 127;
-    const col = new Uint8Array(buf, o, n * 3); o += pad4(n * 3); const si = new Uint8Array(buf, o, n * 4); o += n * 4; const sw = new Uint8Array(buf, o, n * 4); o += n * 4;
-    const idx = new Uint16Array(buf, o, t * 3); o += pad4(t * 6); lods.push({ pos, nrm, col, si, sw, idx });
+    const col = new Uint8Array(buf, o, n * 3); o += pad4(n * 3); let hr = null; if (h.v >= 2) { hr = new Uint8Array(buf, o, n * 2); o += pad4(n * 2); } const si = new Uint8Array(buf, o, n * 4); o += n * 4; const sw = new Uint8Array(buf, o, n * 4); o += n * 4;
+    const idx = new Uint16Array(buf, o, t * 3); o += pad4(t * 6); lods.push({ pos, nrm, col, hr, si, sw, idx, cards: c || 0 });
   }
   return { name: h.name, height: h.height, joints: h.joints, lods };
 }
@@ -117,12 +190,24 @@ export function decode(buf) {
 // ---------------------------------------------------------------- back into the character system
 let shared = null;
 export function toEntry(T, b) {
-  if (!shared) { shared = new T.MeshStandardMaterial({ name: 'Baked', vertexColors: true, roughness: .78, metalness: 0 }); shared.userData.shared = true; }
+  if (!shared) {
+    shared = new T.MeshStandardMaterial({ name: 'Baked', vertexColors: true, roughness: .78, metalness: 0 }); shared.userData.shared = true;
+    shared.onBeforeCompile = sh => {
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + HAIR_GLSL.vertex).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + HAIR_GLSL.vertexMain);
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + HAIR_GLSL.fragment).replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n' + HAIR_GLSL.fragmentMain);
+    };
+    shared.customProgramCacheKey = () => 'breakline-baked-hair';
+  }
   const geos = b.lods.map(L => {
     const g = new T.BufferGeometry(), n = L.pos.length / 3, col = new Float32Array(n * 3);
     for (let i = 0; i < n * 3; i++) col[i] = LUT[L.col[i]];
     g.setAttribute('position', new T.BufferAttribute(L.pos, 3)); g.setAttribute('normal', new T.BufferAttribute(L.nrm, 3)); g.setAttribute('color', new T.BufferAttribute(col, 3));
-    g.setAttribute('skinIndex', new T.Uint16BufferAttribute(Uint16Array.from(L.si), 4)); g.setAttribute('skinWeight', new T.BufferAttribute(Float32Array.from(L.sw, v => v / 255), 4)); g.setIndex(new T.BufferAttribute(L.idx, 1));
+    g.setAttribute('skinIndex', new T.Uint16BufferAttribute(Uint16Array.from(L.si), 4)); g.setAttribute('skinWeight', new T.BufferAttribute(Float32Array.from(L.sw, v => v / 255), 4)); 
+    // The hair cards (the last `cards` triangles) are seen from both sides: their backs are added here, not stored.
+    let idx = L.idx; if (L.cards) { const k = L.cards * 3, b = idx.length - k; idx = new Uint16Array(idx.length + k); idx.set(L.idx); for (let i = 0; i < k; i += 3) { idx[idx.length - k + i] = L.idx[b + i]; idx[idx.length - k + i + 1] = L.idx[b + i + 2]; idx[idx.length - k + i + 2] = L.idx[b + i + 1]; } }
+    g.setIndex(new T.BufferAttribute(idx, 1));
+    // Where each vertex is on its hair card: across, and kind + along (0 for everything that is not a card).
+    if (L.hr) { const h = new Float32Array(n * 2); for (let i = 0; i < n; i++) { h[i * 2] = L.hr[i * 2] / 255; h[i * 2 + 1] = (L.hr[i * 2 + 1] >> 6) + (L.hr[i * 2 + 1] & 63) / 63 * .99; } g.setAttribute('aHair', new T.BufferAttribute(h, 2)); }
     g.userData.shared = true; return g;
   });
   return { joints: b.joints, sections: [{ geometry: geos[0], material: shared, name: 'Baked', morphs: null }], geometries: geos, materials: [], users: 0, height: b.height, rainbow: false, baked: true, lods: geos };

@@ -533,8 +533,10 @@
    if(m===0&&S.t>5){S.over='forgotten';emit('over',{why:q?'All your people have gone to the Quiet One.':'Nobody is left to say your name.'});}
    if(q>m&&q>2&&!S.learned.shadow){S.learned.shadow=1;note('The Quiet One has more followers than you. Your prayers are worth half.','cold');}if(q<m)delete S.learned.shadow;}
 
-  function tick(dt){
-   if(S.over)return;dt=Math.min(dt,.5);S.t+=dt;step++;
+  // tick(dt, true) is the catch-up after time away: steps of up to half a second, and the slow round (councils, petitions,
+  // tending...) still comes round once a second of valley time, as it does at the usual tenth of a second.
+  function tick(dt,away){
+   if(S.over)return;dt=Math.min(dt,.5);S.t+=dt;const was=step;step+=away?Math.max(1,Math.round(dt*10)):1;const every=n=>Math.floor(step/n)!==Math.floor(was/n);
    // gentle income so nobody is ever stuck without faith
    S.faith=Math.min(S.cap,S.faith+dt*(.16+S.stage*.03));
    if(held){held.pose='held';}
@@ -544,8 +546,8 @@
    pouring(dt);mind.tick(dt,ctx);for(const f of S.followers)move(f,dt);
    for(const f of S.followers){if(f.eager>now()&&!f.brain().reacting()&&f.brain().current!=='work'&&f.duty){f.eager=0;f.brain().react('work',{for:24,power:1},ctx);}if(f.pious>now()&&!f.brain().reacting()&&f.brain().current!=='pray'){f.pious=0;f.brain().react('pray',{for:22,power:1},ctx);}if(f.newcomer&&dist(f.x,f.z,0,8)<14)f.newcomer=false;}
    farming(dt);fires(dt);bodies(dt);rival(dt);festivals(dt);daily();
-   if(step%10===0){works.tick();learning.tick();society.tick();homes();stages();welcome();judge();if(S.stage>=4&&step%40===0)pave();}
-   if(step%20===0)petitions();if(keeping&&step%10===0)tending();
+   if(every(10)){works.tick();learning.tick();society.tick();homes();stages();welcome();judge();if(S.stage>=4&&every(40))pave();}
+   if(every(20))petitions();if(keeping&&every(10))tending();
   }
   // A view needs to know about changes in bulk after loading.
   function save(){const raided=S.raid?Object.fromEntries(['food','wood','stone'].map(k=>[k,S[k]+S.raid.raiders.reduce((n,r)=>n+(r.load?.k===k?r.load.n:0),0)])):{};return JSON.stringify({...S,...raided,council:null,raid:null,s,wear:pack(wear),paved:pack(paved),followers:S.followers.map(f=>({...f,path:null,task:null,mindOf:null,held:false,fall:null,pose:'',book:0,inside:0,away:false,up:0,mind:f.brain().toJSON(),y:0})),pours:[]});}

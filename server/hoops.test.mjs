@@ -608,3 +608,16 @@ function jamJump(seed) {
     if (r.made || r.blocked || g.state.phase !== 'live') break; }
   return r;
 }
+test('practice: no clock and no end, the ball always comes back to you, and a hands-up guard never takes it', () => {
+  for (const def of ['none', 'soft', 'on']) {
+    const g = S.create({size: 2, seed: 11, practice: {def}, players: [{id: 'me', team: 0, human: true}, {team: 0}, {team: 1}, {team: 1}]}), seen = {}, guard = g.players.find(p => p.soft);
+    assert.equal(g.state.practice, def); assert.equal(!!guard, def === 'soft');
+    for (let i = 0; i < 90 * 60; i++) {
+      const me = g.byId('me'), own = g.ball.owner === 'me', k = i % 150; g.input('me', {mx: own && k < 50 ? .4 : 0, mz: own && k < 50 ? .5 : 0, shoot: own && k > 70 && k < 104 || me.act?.k === 'jumper' && k < 104});
+      g.step(); for (const e of g.events.splice(0)) { seen[e.e] = (seen[e.e] || 0) + 1; if (e.e === 'feed') assert.equal(e.to, 'me'); if (guard && (e.e === 'steal' || e.e === 'block' || e.e === 'reach') && e.id === guard.id) assert.fail(`the hands-up guard took it: ${e.e}`); }
+      assert.notEqual(g.state.phase, 'over'); assert.equal(g.state.clock, S.CLOCK);
+    }
+    assert.ok(seen.shot > (def === 'on' ? 3 : 10) && seen.feed > 10, `${def}: ${seen.shot} shots, ${seen.feed} times the ball came back`);
+  }
+  assert.equal(S.create({size: 2, seed: 1}).state.practice, undefined); // a real game has no practice at all
+});

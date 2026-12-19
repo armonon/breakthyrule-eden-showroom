@@ -19,14 +19,26 @@
  // the books on the shelf; without them the valley simply has none to read
  let shelf=[];if(!query.has('nobooks'))try{const r=await fetch('/assets/valley/books/index.json',{cache:'no-cache',signal:AbortSignal.timeout(6000)});if(r.ok)shelf=(await r.json()).books||[];}catch{}
  let sim=Sim.create({seed:(query.get('seed')|0)||Math.floor(Math.random()*1e6)+1,saved});sim.books(shelf);
- // The village lives on while the page is shut: one of its days for every hour away, a month at the most.
- const AWAY=KEY+'-at',HOUR=3600000;let away=null;
- if(saved&&!sim.state.over){const gone=(Date.now()-(+store.get(AWAY)||Date.now()))/HOUR,days=Math.min(30,query.has('away')?+query.get('away')||0:gone);
-  if(days>=.5){const S=sim.state,tally={},many=()=>({people:sim.mine().length,houses:S.buildings.filter(b=>b.done).length,fields:S.farms.filter(f=>f.done).length,read:sim.state.books.filter(q=>q.done).length,pages:sim.state.books.reduce((s,q)=>s+q.at,0),lore:Object.values(sim.state.lore).reduce((s,l)=>s+Object.keys(l).length,0),dead:S.totals.dead,arrived:S.totals.arrived}),before=many(),from=sim.day(),began=performance.now();
-   sim.keep(true);const end=S.t+days*Sim.DAY;let slice=performance.now();
-   while(S.t<end&&!S.over&&performance.now()-began<25000){sim.tick(.1);for(const e of sim.events.splice(0))tally[e.type]=(tally[e.type]||0)+1;
-    if(performance.now()-slice>24){$('#veil-note').textContent=`Your people went on without you. It is day ${sim.day()}.`;await new Promise(r=>setTimeout(r,0));slice=performance.now();}}
-   sim.keep(false);sim.events.length=0;away={days:sim.day()-from,before,after:many(),tally,lines:S.chronicle.filter(c=>c.d>=from)};store.set(KEY,sim.save());store.set(AWAY,String(Date.now()));}}
+ // The village lives on while the page is shut: one of its days for every hour away, a week at the most. That time is
+ // lived in a worker, in half-second steps (sim.tick(dt, true)), while the page builds the valley as it was left; the
+ // way back opens when it is done and the valley on screen becomes the one they made meanwhile.
+ const AWAY=KEY+'-at',HOUR=3600000,MOST=7;let away=null,catching=null,firstIn=false;
+ // lives `days` of a saved valley; written to run here or, as text, in a worker
+ async function liveOn(Sim,text,shelf,days,tell,rest){const sim=Sim.create({saved:JSON.parse(text)}),S=sim.state,tally={};sim.books(shelf);
+  const many=()=>({people:sim.mine().length,houses:S.buildings.filter(b=>b.done).length,fields:S.farms.filter(f=>f.done).length,read:S.books.filter(q=>q.done).length,pages:S.books.reduce((s,q)=>s+q.at,0),lore:Object.values(S.lore).reduce((s,l)=>s+Object.keys(l).length,0),dead:S.totals.dead,arrived:S.totals.arrived});
+  const before=many(),from=sim.day(),began=performance.now(),end=S.t+days*Sim.DAY;let slice=began;sim.keep(true);
+  while(S.t<end-1e-6&&!S.over&&performance.now()-began<20000){sim.tick(Math.min(.5,end-S.t),true);for(const e of sim.events.splice(0))tally[e.type]=(tally[e.type]||0)+1;
+   if(performance.now()-slice>(rest?24:120)){tell(sim.day(),1-(end-S.t)/(days*Sim.DAY));if(rest)await rest();slice=performance.now();}}
+  sim.keep(false);sim.events.length=0;return {save:sim.save(),from,before,after:many(),tally,ms:Math.round(performance.now()-began)};}
+ if(saved&&!sim.state.over){const gone=(Date.now()-(+store.get(AWAY)||Date.now()))/HOUR,days=Math.min(MOST,query.has('away')?+query.get('away')||0:gone);
+  if(days>=.5){const text=localStorage.getItem(KEY),note=$('#veil-note'),bar=document.createElement('div');bar.id='veil-bar';bar.innerHTML='<i></i>';note.after(bar);
+   const tell=(d,k)=>{note.textContent=`Your people went on without you. It is day ${d}.`;bar.firstChild.style.width=(Math.min(1,k)*100).toFixed(1)+'%';};tell(sim.day(),0);
+   const here=()=>liveOn(Sim,text,shelf,days,tell,()=>new Promise(r=>setTimeout(r,0)));
+   const there=()=>new Promise((res,rej)=>{const urls=['npc-brain','valley-land','valley-folk','valley-walls','valley-raid','valley-learning','valley-society','valley-works','valley-sim'].map(n=>document.querySelector(`script[src*="/${n}.js"]`)?.src);if(urls.some(u=>!u)||typeof Worker==='undefined')return rej(Error('no worker'));
+    const url=URL.createObjectURL(new Blob([`'use strict';${liveOn};onmessage=async({data:d})=>{importScripts(...d.urls);postMessage({done:await liveOn(self.ValleySim,d.text,d.shelf,d.days,(day,k)=>postMessage({day,k}))});};`],{type:'text/javascript'})),w=new Worker(url);
+    w.onmessage=({data:d})=>{if(d.done){w.terminate();URL.revokeObjectURL(url);res(d.done);}else tell(d.day,d.k);};w.onerror=e=>{e.preventDefault?.();w.terminate();URL.revokeObjectURL(url);rej(e);};w.postMessage({urls,text,shelf,days});});
+   catching=there().catch(()=>here()).then(r=>{sim=Sim.create({saved:JSON.parse(r.save)});sim.books(shelf);const S=sim.state;away={days:sim.day()-r.from,before:r.before,after:r.after,tally:r.tally,lines:S.chronicle.filter(c=>c.d>=r.from),ms:r.ms};
+    store.set(KEY,r.save);store.set(AWAY,String(Date.now()));bar.remove();catching=null;if(firstIn)ui?.ready(!!saved);}).catch(e=>{console.warn('The valley could not catch up:',e);bar.remove();catching=null;});}}
  view=window.createValleyView(T,{scene,renderer,camera,mobile});view.ratioScale=ratio;const build=window.createValleyBuildings(T,scene,{mobile}),people=window.createValleyPeople(T,scene,{mobile,height:(x,z)=>window.ValleyWalls.onDeck(x,z)&&sim.open[L.index(x,z)]?window.ValleyWalls.deck(x):L.height(x,z)});
  const fx=window.createValleyFx(T,{scene,camera,view,mobile,height:L.height}),sound=window.createValleySound();sound.on(prefs.sound);
 
@@ -97,12 +109,12 @@
 
  // ------------------------------------------------------------------ time, sound, save
  function setSpeed(n){speed=n;paused=false;ui.clock(speed,paused);}function setPaused(p){paused=p;ui.clock(speed,paused);}function toggleSound(v=!prefs.sound){prefs.sound=v;sound.on(v);store.set(PREFS,JSON.stringify(prefs));ui.sound(v);}
- let hiddenAt=0,saveAt=8,resetting=false;function save(){if(resetting||sim.state.over||!started&&!saved)return false;store.set(AWAY,String(Date.now()));return store.set(KEY,(own||sim).save());}
+ let hiddenAt=0,saveAt=8,resetting=false;function save(){if(resetting||catching||sim.state.over||!started&&!saved)return false;store.set(AWAY,String(Date.now()));return store.set(KEY,(own||sim).save());}
  function visit(g){if(input.carry)letGo();if(!own)own=sim;sim=g.sim;guest=g;input.hold=false;input.power='hand';ui.power('hand');document.body.classList.add('visiting');setSpeed(1);sim.events.length=0;}
  function leave(){if(!own)return;sim=own;own=guest=null;input.power='hand';ui.power('hand');document.body.classList.remove('visiting','replaying');sim.events.length=0;fly(home.x,home.z,home.dist);}
  addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{if(document.hidden){save();hiddenAt=Date.now();}else if(hiddenAt&&(started||saved)&&!guest&&!sim.state.over&&Date.now()-hiddenAt>HOUR/2){resetting=true;location.replace(location.pathname);}});// a tab left open in the background counts as away too
  function reset(){resetting=true;store.drop(KEY);store.drop(AWAY);location.href=location.pathname;}
- const game={away,visit,leave,get guest(){return guest;},get own(){return own||sim;},get dragging(){return !!drag||!!pinch||input.keys.size>0;},get sim(){return sim;},get speed(){return speed;},get paused(){return paused;},prefs,input,choose,fly,setSpeed,setPaused,toggleSound,save,reset,keep:()=>store.set(PREFS,JSON.stringify(prefs)),pointAt(text,f){pointing=f;ui.toast(text,'big');},people,camera,cam,want,view,build,fx,sound,renderer,scene,mobile,groundAt,
+ const game={get away(){return away;},visit,leave,get guest(){return guest;},get own(){return own||sim;},get dragging(){return !!drag||!!pinch||input.keys.size>0;},get sim(){return sim;},get speed(){return speed;},get paused(){return paused;},prefs,input,choose,fly,setSpeed,setPaused,toggleSound,save,reset,keep:()=>store.set(PREFS,JSON.stringify(prefs)),pointAt(text,f){pointing=f;ui.toast(text,'big');},people,camera,cam,want,view,build,fx,sound,renderer,scene,mobile,groundAt,
   project(v){V2.copy(v).project(camera);return V2.z<1?{x:(V2.x+1)/2*innerWidth,y:(1-V2.y)/2*innerHeight}:null;},begin(){started=true;sound.wake();sound.play('begin');},shake(n){shakeLeft=Math.max(shakeLeft,n);}};
  window.Valley=game;game.minds=window.createValleyMinds(game);game.battle=window.createValleyBattle(T,game,{height:L.height,store});game.neighbours=window.createValleyNeighbours(game,{store});game.world=window.createValleyWorld?.(game,{store,shelf});ui=window.createValleyUi(game);game.ui=ui;
 
@@ -121,6 +133,7 @@
   mean+=(raw-mean)*.04;if(!query.has('ratio')&&started&&t>4){if(mean>23)slow+=dt;else slow=0;if(mean<14)quick+=dt;else quick=0;if(slow>1.5&&ratio>.8){ratio=Math.max(.8,ratio-.2);slow=0;resize();}else if(quick>12&&ratio<maxRatio){ratio=Math.min(maxRatio,ratio+.15);quick=0;resize();}}
   if((saveAt-=dt)<0){saveAt=10;save();}
  }
- people.first=()=>ui.ready(!!saved);people.ready.then(()=>{game.allReady=true;ui.ready(!!saved);});requestAnimationFrame(frame);
+ // the way in opens once the first people stand, and not before the valley has caught up with the time away
+ people.first=()=>{firstIn=true;if(!catching)ui.ready(!!saved);};Promise.all([people.ready,catching]).then(()=>{game.allReady=true;ui.ready(!!saved);});requestAnimationFrame(frame);
  await view.ready;game.landReady=true;
 })();

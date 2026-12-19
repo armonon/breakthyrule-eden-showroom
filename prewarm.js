@@ -25,7 +25,7 @@
   function step(item){
    if(item.kind==='task'){stats.tasks++;return item.run();}
    if(item.kind==='scan'){scan();return;}
-   if(item.kind==='texture'){if(uploaded(item.tex))return;try{renderer.initTexture(item.tex);stats.textures++;}catch{}return;}
+   if(item.kind==='texture'){if(uploaded(item.tex))return;root.edenUploadPacer?.release(item.tex);try{renderer.initTexture(item.tex);stats.textures++;}catch{}return;}
    if(item.kind==='compile'){const o=item.object;if(o.visible||!o.parent)return;
     // Visible only for the synchronous part of compile(), inside one idle callback: never drawn like this.
     o.visible=true;try{o.updateMatrixWorld(true);const job=renderer.compileAsync?renderer.compileAsync(o,camera,scene):renderer.compile(o,camera,scene);stats.compiled++;return job;}finally{o.visible=false;}}

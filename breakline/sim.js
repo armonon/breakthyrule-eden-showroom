@@ -13,13 +13,13 @@
 //   melee(f, victim|null, kind)   reload(f, w)   nade(f, kind)   bounce(x, y, z)   pickupAdd(p)   pickupGone(p)   pickups()
 //   shot(f, x, y, z, wall)     now carries whether the line ended on a wall
 // A fighter's input is `f.in` (see INPUT): the page fills it for the one at the keyboard, the server for each person.
-import { rayBoxes, floorAt, setBarrier, BOUNDS, PAD_X, TEAM } from './arena.js?v=045c762fea83';
-import { WEAPONS, LOADOUT, PRESET, applyDamage, damageAt, makeFighter, arm } from './rules.js?v=045c762fea83';
-import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=045c762fea83';
+import { rayBoxes, floorAt, setBarrier, BOUNDS, PAD_X, TEAM } from './arena.js?v=efb6255be4e5';
+import { WEAPONS, LOADOUT, PRESET, applyDamage, damageAt, makeFighter, arm } from './rules.js?v=efb6255be4e5';
+import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=efb6255be4e5';
 
 export const DT = 1 / 60;
 // The bots are Nu Apple residents (residents.js, made from the seeded society): their names, and their looks on the page.
-import { NAMES } from './residents.js?v=045c762fea83';
+import { NAMES } from './residents.js?v=efb6255be4e5';
 export { NAMES };
 export const CLICK_BUFFER = .14;
 export const CLOUDS = 3;
@@ -390,6 +390,14 @@ export function createSim(o) {
   function explodePound(me, x, y, z) {
     for (const o of game.fighters) { if (!o.alive || o.team === me.team) continue; const d = Math.hypot(o.x - x, o.z - z, (o.y - y) * 1.5); if (d < rules.poundRadius) damage(o, rules.pound * (1 - d / rules.poundRadius * .7), me, { kind: 'pound', weapon: 'pound' }); }
   }
+  // A person's steps this tick. Alone: one. Online the server sets f.feed, which puts the next input the page sent into f.in
+  // and says whether there was one: every input is exactly one step, as it was on the page that sent it, so a page that
+  // stalls and then catches up, or whose inputs arrive in bunches, is run step for step as it ran itself (no guessed steps
+  // in the gaps, none folded away in a bunch); how many a tick, and how far behind, is the server's to limit.
+  function humanTurn(f, live) {
+    if (!f.feed) { humanTick(f, live); return; }
+    for (let k = 0; f.feed(k); k++) { humanTick(f, live); if (!f.alive || f.launch || (live && game.phase !== 'live')) break; }
+  }
   // A human's whole turn: movement, then use, grenades, melee, the gun.
   function humanTick(f, live) {
     game.rewind = f.rewind | 0;   // a person's shots are judged where the others were on their screen (the server sets f.rewind, at most 12 ticks)
@@ -576,7 +584,7 @@ export function createSim(o) {
     if (game.phase === 'intro') {
       const before = Math.ceil(game.phaseT); game.phaseT -= DT; const now = Math.ceil(game.phaseT);
       if (now !== before && now > 0 && now <= 3) emit('count', now);
-      for (const f of game.fighters) if (!f.bot && f.alive && f.ctl) humanTick(f, false);
+      for (const f of game.fighters) if (!f.bot && f.alive && f.ctl) humanTurn(f, false);
       if (game.phaseT <= 0) {
         game.phase = 'live'; game.liveAt = game.timeIn;
         for (const b of L.barriers) setBarrier(b, false);
@@ -592,7 +600,7 @@ export function createSim(o) {
       for (const f of game.fighters) {
         if (!f.alive) continue;
         if (f.launch) { stepLaunch(f, DT); continue; }
-        if (!f.bot && f.ctl) humanTick(f, true); else if (f.brain) botTick(f);
+        if (!f.bot && f.ctl) humanTurn(f, true); else if (f.brain) botTick(f);
         // Shields that come back, if the round is set up that way.
         if (rules.recharge && f.alive && f.clock - f.lastHurt > rules.rechargeDelay && f.shield < rules.shield) { if (f.shield <= 0) emit('recharge', f); f.shield = Math.min(rules.shield, f.shield + rules.shield / rules.rechargeTime * DT); }
       }
@@ -616,7 +624,7 @@ export function createSim(o) {
     if (game.phase === 'end') {
       game.phaseT -= DT;
       for (const f of game.fighters) if (f.alive && f.bot) { f.brain.B.wantX *= .9; f.brain.B.wantZ *= .9; }
-      for (const f of game.fighters) if (!f.bot && f.alive && f.ctl) humanTick(f, false);
+      for (const f of game.fighters) if (!f.bot && f.alive && f.ctl) humanTurn(f, false);
       if (game.phaseT <= 0) { if (game.score[0] >= rules.toWin || game.score[1] >= rules.toWin) matchOver(); else startRound(); }
     }
   }

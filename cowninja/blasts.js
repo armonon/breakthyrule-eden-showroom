@@ -34,5 +34,9 @@ export function createBlasts({ scene, audio, onBlast }) {
     const age = time - flashAt; flash.intensity = age < .5 ? 1400 * (1 - age / .5) : 0;
     fire.visible = false;   // the fireball itself is particles now (fx.js)
   }
-  return { spawn, update, get pending() { return live.length; }, get lastAt() { return lastAt; }, live };
+  // Nothing pending, nothing burning (a retry without reloading the page).
+  function reset() { for (const b of live) { b.m.ring.visible = b.m.disc.visible = false; pool.push(b.m); } live.length = 0; flash.intensity = 0; flashAt = -9; lastAt = -9; }
+  // For compiling behind the loading bar: a warning ring drawn once.
+  function warm() { const m = take(); m.ring.position.set(0, -50, 0); m.disc.position.set(0, -50, 0); m.ring.frustumCulled = m.disc.frustumCulled = false; return () => { m.ring.visible = m.disc.visible = false; m.ring.frustumCulled = m.disc.frustumCulled = true; pool.push(m); }; }
+  return { spawn, update, reset, warm, get pending() { return live.length; }, get lastAt() { return lastAt; }, live };
 }
