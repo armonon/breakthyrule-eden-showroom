@@ -6,7 +6,7 @@ import { PRODUCT_DESIGNS, STUDIO_PRODUCTS, GRAPHIC_COLORS, HEADWEAR_WEIGHTS, DAI
 import { normalizeItem, priceItem } from '/labkit/pricing.mjs';
 import { cart, POOL, labStatus } from '/site/cart-store.mjs?v=site-audit-1';
 import { tintProductDesign } from '/site/product-preview.mjs?v=1';
-import { mountGarmentWall } from '/site/garment-wall-shape.mjs?v=views-1';
+import { mountGarmentWall } from '/site/garment-wall-shape.mjs?v=views-2';
 import { hasAvailability, madeToOrderLabel } from '/site/availability.mjs';
 const $=id=>document.getElementById(id);
 const h=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);for(const k of kids.flat())if(k!=null)e.append(k);return e;};

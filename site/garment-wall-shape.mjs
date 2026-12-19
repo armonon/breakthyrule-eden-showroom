@@ -38,7 +38,7 @@ const ORDER=['spiral','apple','cross','eye','line'];
 const LOOKS=[['night','Night'],['museum','Museum'],['altar','Altar'],['neon','Neon'],['scrapbook','Scrapbook'],['bitmap','Bitmap']];
 const LOOK_KEY='btr-wardrobe-look';
 // Views: whole other interfaces over the same pieces (site/garment-wall-views.mjs, fetched when first picked).
-const VIEWS=[['shapes','Shapes'],['carousel','Carousel'],['rack','Rack'],['deck','Deck'],['sheet','Contact sheet']];
+const VIEWS=[['shapes','Shapes'],['carousel','Carousel'],['rack','Rack'],['deck','Deck'],['sheet','Contact sheet'],['slots','Slot machine'],['wheel','Wheel'],['vending','Vending'],['table','Polaroids'],['dryer','Tumble dryer'],['orbit','Orbit'],['cleaner','Dry cleaner'],['index','Index'],['claw','Claw machine'],['tarot','Tarot']];
 const VIEW_KEY='btr-wardrobe-view';
 
 // Fill a shape with n points on a hex lattice: find the spacing that gives at least n, then thin evenly.
@@ -208,7 +208,7 @@ export async function mountGarmentWall(host){
   head.querySelectorAll('.gw-views button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===key)));
   alt?.destroy();alt=null;altRoot?.remove();altRoot=null;cap?.remove();cap=null;
   if(key==='shapes'){stage.classList.remove('alt');turnAt=performance.now()+5000;wake();return;}
-  try{views??=(await import('/site/garment-wall-views.mjs?v=1')).VIEWS;}catch{views=null;}
+  try{views??=await Promise.all([import('/site/garment-wall-views.mjs?v=2'),import('/site/garment-wall-more.mjs?v=1')]).then(([a,b])=>({...a.VIEWS,...b.VIEWS}));}catch{views=null;}
   if(ticket!==want)return;
   if(!views?.[key]){setView('shapes',false);return;}
   stage.classList.add('alt');

@@ -183,3 +183,4 @@ function sheet(root,ctx){
 }
 
 export const VIEWS={carousel,rack,deck,sheet};
+export {h,clamp,label,img,jitter,loop,press};
