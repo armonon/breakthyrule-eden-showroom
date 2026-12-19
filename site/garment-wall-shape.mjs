@@ -40,7 +40,8 @@ const LOOK_KEY='btr-wardrobe-look';
 // Views: whole other interfaces over the same pieces (site/garment-wall-views.mjs, fetched when first picked).
 const VIEWS=[['shapes','Shapes','Wall'],['carousel','Carousel','Wall'],['rack','Rack','Wall'],['deck','Deck','Wall'],['sheet','Contact sheet','Wall'],
  ['lookbook','Lookbook','Quiet'],['runway','Runway','Quiet'],['reflect','Reflections','Quiet'],['screen','Folding screen','Quiet'],['swatch','Swatch book','Quiet'],['stars','Constellation','Quiet'],['spectrum','Spectrum','Quiet'],['water','Still water','Quiet'],['catalogue','Catalogue','Quiet'],['atelier','Atelier','Quiet'],
-['slots','Slot machine','Play'],['wheel','Wheel','Play'],['vending','Vending','Play'],['table','Polaroids','Play'],['dryer','Tumble dryer','Play'],['orbit','Orbit','Play'],['cleaner','Dry cleaner','Play'],['index','Index','Play'],['claw','Claw machine','Play'],['tarot','Tarot','Play']];
+['slots','Slot machine','Play'],['wheel','Wheel','Play'],['vending','Vending','Play'],['table','Polaroids','Play'],['dryer','Tumble dryer','Play'],['orbit','Orbit','Play'],['cleaner','Dry cleaner','Play'],['index','Index','Play'],['claw','Claw machine','Play'],['tarot','Tarot','Play'],
+ ['salon','Salon hang','Salon'],['vitrines','Vitrines','Salon'],['carre','Carré','Salon'],['threads','Threads','Salon'],['scroll','Hand scroll','Salon'],['boutique','Boutique','Salon'],['clock','Clock','Salon'],['silhouettes','Silhouettes','Salon'],['blinds','Blinds','Salon'],['focus','Depth of field','Salon']];
 const VIEW_KEY='btr-wardrobe-view';
 
 // Fill a shape with n points on a hex lattice: find the spacing that gives at least n, then thin evenly.
@@ -210,7 +211,7 @@ export async function mountGarmentWall(host){
   head.querySelectorAll('.gw-views button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===key)));
   alt?.destroy();alt=null;altRoot?.remove();altRoot=null;cap?.remove();cap=null;
   if(key==='shapes'){stage.classList.remove('alt');turnAt=performance.now()+5000;wake();return;}
-  try{views??=await Promise.all([import('/site/garment-wall-views.mjs?v=2'),import('/site/garment-wall-more.mjs?v=1'),import('/site/garment-wall-elegant.mjs?v=1')]).then(([a,b,c])=>({...a.VIEWS,...b.VIEWS,...c.VIEWS}));}catch{views=null;}
+  try{views??=await Promise.all([import('/site/garment-wall-views.mjs?v=2'),import('/site/garment-wall-more.mjs?v=1'),import('/site/garment-wall-elegant.mjs?v=1'),import('/site/garment-wall-salon.mjs?v=1')]).then(([a,b,c,d])=>({...a.VIEWS,...b.VIEWS,...c.VIEWS,...d.VIEWS}));}catch{views=null;}
   if(ticket!==want)return;
   if(!views?.[key]){setView('shapes',false);return;}
   stage.classList.add('alt');
