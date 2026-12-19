@@ -844,7 +844,15 @@ renderer.domElement.addEventListener('webglcontextlost',event=>{event.preventDef
  note.style.cssText='position:fixed;inset:0;z-index:100000;display:grid;place-items:center;background:#0b0f0c;color:#e8eadf;font:600 13px/1.4 system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;text-align:center;padding:24px';
  document.body.append(note);setTimeout(()=>location.reload(),900);
 });
-function enterMultiplayer(){if(expedition?.active())return;if(!state.ready){pendingMultiplayerSpawn=true;return;}pendingMultiplayerSpawn=false;motion.reset();freeView();targetPosition.set(-2+Math.random()*4,1.7,11+Math.random()*3);targetAim.copy(targetPosition).add(new T.Vector3(0,-.15,-5));camera.position.copy(targetPosition);aim.copy(targetAim);requestDraw();}
+// Arrivals are spread over the lawn in front of the gate, but never onto a planter, a garden model or anything else
+// that blocks walking (with a body's width to spare), so nobody starts out pinned inside a prop.
+function spawnSpot(out){
+ const clear=(x,z)=>{const p=new T.Vector3(x,1.75,z);if(obstacle(p)||garden.skybox?.blocks?.(p,p))return false;for(let a=0;a<8;a++){p.set(x+Math.cos(a*Math.PI/4)*.45,1.75,z+Math.sin(a*Math.PI/4)*.45);if(obstacle(p))return false;}return true;};
+ for(let i=0;i<60;i++){const x=-2+Math.random()*4,z=11+Math.random()*3;if(clear(x,z))return out.set(x,1.7,z);}
+ for(let r=0;r<4;r+=.25)for(let a=0;a<16;a++){const x=Math.cos(a*Math.PI/8)*r,z=12.5+Math.sin(a*Math.PI/8)*r;if(clear(x,z))return out.set(x,1.7,z);}
+ return out.set(0,1.7,12.5);
+}
+function enterMultiplayer(){if(expedition?.active())return;if(!state.ready){pendingMultiplayerSpawn=true;return;}pendingMultiplayerSpawn=false;motion.reset();freeView();spawnSpot(targetPosition);targetAim.copy(targetPosition).add(new T.Vector3(0,-.15,-5));camera.position.copy(targetPosition);aim.copy(targetAim);requestDraw();}
 function focusVisitor(p){
  freeView();keys.clear();motion.reset();
  const offset=new T.Vector3(camera.position.x-p.x,0,camera.position.z-p.z);

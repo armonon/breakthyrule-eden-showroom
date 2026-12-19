@@ -138,7 +138,9 @@ function tryStep(step){
  const next=h.garden.constrain(targetPosition.clone().add(step),targetPosition,P?feet:null,{height:bodyHeight(),radius:profile().radius});
  // Battles and the firing range take place beyond Eden without an expedition, so its gate (and its entry screen) stays out of them.
  if(!h.battle?.busy?.()&&!h.battle?.active()&&!h.combat?.inRange())h.expedition?.constrain(next,targetPosition);
- if(obstacle(next)||Math.hypot(next.x-targetPosition.x,next.z-targetPosition.z)<1e-8)return null;
+ // A body that already stands inside an obstacle (placed there by a spawn, a teleport or a shove, or a prop that loaded
+ // round it) may always step: blocking every step whose end is still inside pinned it until a jump vaulted it out.
+ if((obstacle(next)&&!obstacle(targetPosition))||Math.hypot(next.x-targetPosition.x,next.z-targetPosition.z)<1e-8)return null;
  if(P){
   // Stand on the highest surface under you (roofs, crates, wall tops); walk off an edge and you fall (or, holding C,
   // catch it and hang); land on whatever is under you mid-air.
