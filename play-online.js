@@ -6,7 +6,7 @@
 // script here) and then goes to the same game there (/play, /play-free, /play-expedition, /play-breakline), carrying
 // the page's ?options. A page the host serves itself (deployment mode 'local') is already online: go() says so and
 // returns 'here', and a game that can join from the page (BREAKLINE) does that instead.
-// window.btrMultiplayer: .online(), .reachable(), .go(game, say), .toast(text), .label(game), .note(game), .paths.
+// window.btrMultiplayer: .online(), .reachable(), .go(game, say, search), .toast(text), .label(game), .note(game), .paths.
 // (This file used to pop a "back online" card in the static Eden; that offer is now the menu's MULTIPLAYER entry.)
 (() => {
   const paths = { eden: '/play', free: '/play-free', beyond: '/play-expedition', breakline: '/play-breakline' };
@@ -46,13 +46,13 @@
     clearTimeout(cardTimer); cardTimer = setTimeout(() => card.remove(), 6000);
   }
   let busy = false;
-  async function go(game, say) {
+  async function go(game, say, search = location.search) {
     const tell = say || toast;
     if (online()) { tell(HERE[game] || HERE.eden); return 'here'; }
     if (busy) return 'busy';
     busy = true; tell('Finding the game server…');
     try {
-      if (await reachable()) { location.assign((paths[game] || paths.eden) + location.search); return 'going'; }
+      if (await reachable()) { location.assign((paths[game] || paths.eden) + search); return 'going'; }
       tell(UNREACHABLE, true); return 'unreachable';
     } finally { busy = false; }
   }
