@@ -5,20 +5,20 @@
 // The player moves with the game's own movement (player-movement.js + parkour.js through expedition-controller.js:
 // sprint, slide, vault and clamber), with this mode's kit on top: thrust, ground pound, a hover while aiming in the
 // air and a sprinting shoulder charge. Bots press the same buttons through the same weapon code.
-import { movementWorld, navGrid, rayBoxes, setBarrier, floorAt, TEAM, PAD_X, BOUNDS } from './arena.js?v=c1fcc10c4bbd';
-import { WEAPONS, LOADOUT, PRESET, applyDamage, damageAt, makeFighter, arm, MEDALS } from './rules.js?v=c1fcc10c4bbd';
-import { createFigure, gunMesh } from './fighters.js?v=c1fcc10c4bbd';
-import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=c1fcc10c4bbd';
-import { createSim, findHolds } from './sim.js?v=c1fcc10c4bbd';
-import { installMovement, makeMover } from './sim-move.js?v=c1fcc10c4bbd';
+import { movementWorld, navGrid, rayBoxes, setBarrier, floorAt, TEAM, PAD_X, BOUNDS } from './arena.js?v=2b40687cfca1';
+import { WEAPONS, LOADOUT, PRESET, applyDamage, damageAt, makeFighter, arm, MEDALS } from './rules.js?v=2b40687cfca1';
+import { createFigure, gunMesh } from './fighters.js?v=2b40687cfca1';
+import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=2b40687cfca1';
+import { createSim, findHolds } from './sim.js?v=2b40687cfca1';
+import { installMovement, makeMover } from './sim-move.js?v=2b40687cfca1';
 
-import { createHooks } from './hooks.js?v=c1fcc10c4bbd';
-import { install as installBodies } from './bodies.js?v=c1fcc10c4bbd';
-import { install as installViewGuns } from './viewguns.js?v=c1fcc10c4bbd';
-import { install as installMaps, mapId, mapLayout, buildMap, loadMap } from './maps.js?v=c1fcc10c4bbd';
-import { install as installThermal } from './thermal.js?v=c1fcc10c4bbd';
-import { install as installFeel } from './feel.js?v=c1fcc10c4bbd';
-import { install as installImpacts } from './impacts.js?v=c1fcc10c4bbd';
+import { createHooks } from './hooks.js?v=2b40687cfca1';
+import { install as installBodies } from './bodies.js?v=2b40687cfca1';
+import { install as installViewGuns } from './viewguns.js?v=2b40687cfca1';
+import { install as installMaps, mapId, mapLayout, buildMap, loadMap } from './maps.js?v=2b40687cfca1';
+import { install as installThermal } from './thermal.js?v=2b40687cfca1';
+import { install as installFeel } from './feel.js?v=2b40687cfca1';
+import { install as installImpacts } from './impacts.js?v=2b40687cfca1';
 
 const THREE = window.THREE;
 // The parts' shared context: filled in before anything is played (see docs/breakline/README.md).
@@ -186,7 +186,7 @@ function setMap(id, chosen = false) {
 function waitForMap(id) {
   const play = $('play'); if (!controller) return;
   play.disabled = true; game.mapReady = false;
-  loadMap(id).catch(e => console.warn('[breakline] map scenery did not load', e)).then(() => { if (L.id !== id) return; arena.ready?.(renderer); play.disabled = false; game.mapReady = true; });
+  loadMap(id).catch(e => console.warn('[breakline] map scenery did not load', e)).then(() => { if (L.id !== id) return; arena.ready?.(renderer); play.disabled = false; game.mapReady = true; maybeSplat(); });
 }
 function newMatch() {
   setMap(visitMap || settings.map);
@@ -642,8 +642,18 @@ Object.assign(ctx, { setMap, renderer, scene, camera, viewScene, viewCam, viewRi
   snd, tone, announce, banner, swap, pause, paused: () => paused, audio: () => ({ actx, master }), medal, toast, burst, tracer, blast, eyeOf, dirOf, hitFighter, trace, damage, explode, throwFrag, nades, crackle, setViewGun, floorAt, WEAPONS, TEAM, showViewModel });
 for (const install of [installMaps, installBodies, installViewGuns, installThermal, installFeel, installImpacts]) try { install(ctx); } catch (e) { console.error('[breakline] part failed to start', e); }
 ensureFlagMesh();
-// The splat test (docs/breakline/8-realism-plan.md, phase 1): Spark is fetched only with ?splat=<url>.
-if (new URLSearchParams(location.search).get('splat')) import('./splat.js?v=c1fcc10c4bbd').then(m => m.install(ctx)).catch(e => console.error('[breakline] splat failed to start', e));
+// The splat (docs/breakline/10-splat-bake.md): Nu Apple drawn as a Gaussian splat over the Form look, on desktop only.
+// Spark is fetched the first time the Nu Apple map is played on a desktop; ?splat=0 and phones keep the Form look;
+// ?splat=<url> draws a test file on any map (phase 1).
+const splatQuery = new URLSearchParams(location.search).get('splat');
+const phoneLike = () => !!ctx.feel?.touch || (matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches) || /Android|iPhone|iPad|Mobi/i.test(navigator.userAgent);
+let splatStarted = false;
+function maybeSplat() {
+  if (splatStarted || splatQuery === '0' || (!splatQuery && (L.id !== 'nuapple' || phoneLike()))) return;
+  splatStarted = true;
+  import('./splat.js?v=2b40687cfca1').then(m => m.install(ctx)).catch(e => console.warn('[breakline] the splat did not start; the Form look stays', e));
+}
+maybeSplat();
 // ---------------------------------------------------------------- online: net.js is fetched only when ONLINE is pressed
 let net = null;
 function onlineNote(text, bad = false) { const n = $('online-note'); n.textContent = text; n.classList.toggle('bad', !!bad); }
@@ -656,7 +666,7 @@ async function goOnline(code) {
   startAudio(); onlineNote('Connecting…');
   for (const b of ['online', 'room-join']) $(b).disabled = true;
   try {
-    if (!net) { const { createNet } = await import('./net.js?v=c1fcc10c4bbd'); net = createNet(ctx); window.breaklineNet = net; }
+    if (!net) { const { createNet } = await import('./net.js?v=2b40687cfca1'); net = createNet(ctx); window.breaklineNet = net; }
   } catch (e) { console.error(e); onlineNote('Online play did not load.', true); for (const b of ['online', 'room-join']) $(b).disabled = false; return; }
   net.join(code, { status: onlineNote, failed: () => { for (const b of ['online', 'room-join']) $(b).disabled = false; } });
 }

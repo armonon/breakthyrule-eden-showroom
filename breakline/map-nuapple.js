@@ -3,9 +3,9 @@
 // the flag, bunting and bulb strings, rooftop launch decks, and the Moon Temple and the Observatory beyond the walls
 // (each drawn once into a flat card). Plain and quiet at body height so fighters stand out; the decoration is above 3 m.
 // Everything is merged by material and frozen. No lights are added.
-import { BOUNDS, BAY_X, PAD_X, TEAM, disposeTree } from './arena.js?v=c1fcc10c4bbd';
-import { loadLife, buildLife } from './map-life.js?v=c1fcc10c4bbd';
-import { makeStreet } from './map-street.js?v=c1fcc10c4bbd';
+import { BOUNDS, BAY_X, PAD_X, TEAM, disposeTree } from './arena.js?v=2b40687cfca1';
+import { loadLife, buildLife } from './map-life.js?v=2b40687cfca1';
+import { makeStreet } from './map-street.js?v=2b40687cfca1';
 
 // The district's landmarks (assets/night/built), each drawn once into a card and stood round the street where
 // night-district.js has them: key, file, x, z, card size. Four of the fourteen were left out to keep the download down.
@@ -435,6 +435,8 @@ export function buildNuApple(scene, L) {
       paint(renderer);
     },
     surfaceOf,
+    // The Form look's meshes once shown (null before): the splat (splat.js) uses them as its depth proxy.
+    formGroup: () => formParts.group,
     // What the Form look is doing: for the debug handle and the checks.
     // Debug: formTune(gain) sets how much of the bake the Form surfaces take.
     formTune: gain => { for (const m of formParts.mats) if (m.lightMap) m.lightMapIntensity = (got.form?.extras.lightmap?.scale || 1) * gain; return gain; },

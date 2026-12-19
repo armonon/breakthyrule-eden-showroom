@@ -33,7 +33,8 @@ try {
   if (!up) throw Error('page never loaded');
   rep.pageMs = Date.now() - t0;
   await page.evaluate('window.breaklineBodies ? window.breaklineBodies.loading.then(() => window.breaklineBodies.ready()) : null');
-  if (q.includes('splat=')) {
+  // The splat loads by default on desktop with Nu Apple (phase 3), or with ?splat=<url>; ?splat=0 and phones go without.
+  if (!/(^|&)splat=0\b/.test(q) && (q.includes('splat=') || !phone)) {
     let s = null; for (let i = 0; i < 480; i++) { s = await page.evaluate('window.breaklineSplat && breaklineSplat.state.loadMs').catch(() => null); if (s != null) break; await sleep(250); }
     rep.splatLoadMs = s; rep.splatReadyAfterNavMs = Date.now() - t0;
   }

@@ -1,0 +1,7 @@
+{
+ "plaster": { "image": "../../../assets/look-pilot/rooms/plaster_col.jpg", "tile": 2.2, "color": [1, 0.888, 0.701] },
+ "stone": { "image": "../../../assets/look-pilot/ground/Travertine004_Color.jpg", "tile": 2.5, "color": [0.64, 0.6175, 0.5875] },
+ "cobble": { "image": "../../../assets/look-pilot/ground/PavingStones150_Color.jpg", "tile": 2.45, "color": [0.2, 0.2, 0.21], "size": 1024 },
+ "wood": { "image": "../../../assets/beyond-eden/scan/planks-d.webp", "tile": 1.4, "color": [0.536, 0.416, 0.328] },
+ "roof": { "image": "../../../assets/look-pilot/ground/Travertine004_Color.jpg", "tile": 1.6, "color": [0.226, 0.226, 0.244] }
+}
