@@ -4,7 +4,7 @@
 // start from a block, reshape or draw pattern pieces, place artwork on a piece, see the cloth fall on a body
 // (your Eden character's proportions, a random body, or the garment alone), then send it to the studio for a quote.
 import { openCreator } from './lab-character.mjs?v=11';
-import { loadFabric, createFittingRoom, newRandomModel, fitTemplateLength, bodyVariant, widen, EASE } from './lab-fitting.mjs?v=55';
+import { loadFabric, createFittingRoom, newRandomModel, fitTemplateLength, bodyVariant, widen, EASE } from './lab-fitting.mjs?v=56';
 import { pieceMarks, seamReport, productionCheck, allowanceOf, patternSvg, patternDxf, patternPdf, pleatSeam, pleats as pleatsOn, fabricNeeded } from './lab-pattern-marks.mjs?v=2';
 const $ = id => document.getElementById(id);
 import { ARTWORK_POOL, artworkThumb, PICKER_TAGS } from '/labkit/artwork-pool.mjs';
@@ -153,7 +153,10 @@ function drawPattern() {
         g.append(box);
       }
     }
-    const label = s('text', { x: 0, y: 0, class: 'mk-label' }); label.textContent = p.name; g.append(label);
+    // The name sits in the middle of the piece (its area's centre), never across an edge.
+    const mid = (() => { let a = 0, cx = 0, cy = 0; p.points.forEach((q, i) => { const r = p.points[(i + 1) % p.points.length], c = q.x * r.y - r.x * q.y; a += c; cx += (q.x + r.x) * c; cy += (q.y + r.y) * c; });
+      return Math.abs(a) > 1e-6 ? { x: cx / (3 * a), y: cy / (3 * a) } : { x: p.points.reduce((t, q) => t + q.x, 0) / p.points.length, y: p.points.reduce((t, q) => t + q.y, 0) / p.points.length }; })();
+    const label = s('text', { x: mid.x, y: -mid.y, class: 'mk-label' }); label.textContent = p.name; g.append(label);
     // Edges: seams drawn in their seam's colour (the matching edge on the other piece has the same colour and number),
     // edge lengths on the selected piece, and wide invisible hit lines for the Sew and Curve tools.
     p.points.forEach((_, i) => {
