@@ -55,9 +55,57 @@ function fill(inside,n){
  return{pts:pts.filter((_,i)=>!gone.has(i)),spacing:lo};
 }
 
-// The wardrobe shows one view only, with no tabs (owner's choice, 2026-12): Cinema. Set ONLY to '' to bring back
-// every view, the tabs, the shapes and the looks; ?view=<key> still picks any view for one visit.
-const ONLY='cinema';
+// The wardrobe shows one view only, with no tabs (owner's choice, 2026-12). 'grid' lays the garments out like the
+// gallery page (full-width rows, no gaps, every picture whole height in its row); 'cinema' was the one before.
+// Set ONLY to '' to bring back every view, the tabs, the shapes and the looks; ?view=<key> still picks any view.
+const ONLY='grid';
+
+// The gallery page's layout (site/gallery-wall.js groupRecord): rows of 4,3,4,3 wide, 3,4 medium, pairs on phones;
+// a row's summed aspect ratio gives every picture in it the same height.
+function mountGrid(host,items){
+ // No title (owner's choice). Every garment on a Polaroid that tilts like a card in 3D; the section shows one row
+ // until it is pressed, then all of them (owner's choice, 2026-12).
+ if(!document.getElementById('gw-pen-font'))document.head.append(h('link',{id:'gw-pen-font',rel:'stylesheet',href:'https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&display=swap'}));
+ const grid=h('div',{className:'gw-polgrid'});
+ const more=h('button',{type:'button',className:'gw-more',ariaExpanded:'false'});
+ const foot=h('footer',{className:'gw-foot'},h('span',{className:'gw-hint'}),h('a',{href:'/gallery',textContent:'Full gallery ↗'}));
+ host.classList.add('gw-gridded','gw-pols');host.append(grid,more,foot);
+ const fine=matchMedia('(hover:hover) and (pointer:fine)'),still=matchMedia('(prefers-reduced-motion: reduce)');
+ const cards=items.map((it,i)=>{
+  const pic=h('img',{src:it.thumb,alt:it.alt||it.name||'',loading:'lazy',decoding:'async',width:480,height:480});
+  if(it.src&&it.src!==it.thumb){pic.srcset=`${it.thumb} 480w, ${it.src} 1200w`;pic.sizes='(max-width:680px) 46vw, 26vw';}
+  if(it.turn)pic.style.setProperty('--gw-turn',`${+it.turn}deg`);
+  const face=h('span',{className:'gw-pol-card'},
+   h('span',{className:'gw-pol-photo'},pic),
+   h('span',{className:'gw-pol-chin'},h('b',{textContent:it.name||'Archive piece'}),it.price?h('i',{textContent:it.price}):null),
+   h('span',{className:'gw-pol-gloss',ariaHidden:'true'}));
+  const card=it.href?h('a',{className:'gw-pol',href:it.href},face):h('div',{className:'gw-pol'},face);
+  // A hand-placed look: each Polaroid sits at its own small angle (fixed, so it never jumps between visits).
+  card.style.setProperty('--tilt',(((i*47)%9)-4)*.55+'deg');
+  card.addEventListener('pointermove',e=>{if(!fine.matches||still.matches)return;const r=card.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;
+   card.style.setProperty('--ry',(x*16).toFixed(2)+'deg');card.style.setProperty('--rx',(-y*12).toFixed(2)+'deg');card.style.setProperty('--gx',(50+x*90).toFixed(1)+'%');});
+  card.addEventListener('pointerleave',()=>{card.style.removeProperty('--rx');card.style.removeProperty('--ry');card.style.removeProperty('--gx');});
+  return card;
+ });
+ grid.append(...cards);
+ let cols=0,open=false;
+ function show(){
+  cards.forEach((c,i)=>{c.hidden=!open&&i>=cols;});
+  host.classList.toggle('gw-shut',!open);more.setAttribute('aria-expanded',String(open));
+  more.textContent=open?'Show fewer ↑':`See all ${items.length} garments ↓`;
+  foot.querySelector('.gw-hint').textContent=open?'Open a piece to buy it or see it worn.':`Press to see every one of the ${items.length}.`;
+ }
+ function lay(){const w=grid.clientWidth||host.clientWidth||innerWidth,n=w<=640?2:w<=980?3:w<=1320?4:5;if(n===cols)return;cols=n;grid.style.setProperty('--cols',n);show();}
+ function expand(){if(open)return;open=true;show();
+  cards.forEach((c,i)=>{if(i<cols||still.matches)return;c.classList.remove('gw-in');void c.offsetWidth;c.style.setProperty('--d',Math.min(i-cols,24)*35+'ms');c.classList.add('gw-in');});}
+ function collapse(){open=false;show();const top=host.getBoundingClientRect().top;if(top<0)scrollBy({top:top-90,behavior:still.matches?'auto':'smooth'});}
+ // While it is shut, a press anywhere on the section (a Polaroid included) opens it; once open, a Polaroid opens its piece.
+ host.addEventListener('click',e=>{if(open){if(e.target===more)collapse();return;}
+  if(foot.contains(e.target))return;if(e.target.closest('a'))e.preventDefault();expand();});
+ host.addEventListener('keydown',e=>{if(!open&&(e.key==='Enter'||e.key===' ')&&e.target.closest('.gw-pol')){e.preventDefault();expand();}});
+ lay();new ResizeObserver(lay).observe(host);
+ window.btrGarmentWall={view:()=>{},views:()=>['grid'],open:expand,close:collapse,state:()=>({view:'polaroids',pieces:items.length,cols,open,shown:cards.filter(c=>!c.hidden).length})};
+}
 
 export async function mountGarmentWall(host){
  if(!host)return;
@@ -65,6 +113,7 @@ export async function mountGarmentWall(host){
  try{const r=await fetch('/site/data/garment-wall.json');if(!r.ok)throw Error();items=(await r.json()).items||[];}catch{items=[];}
  if(!items.length){host.hidden=true;return;}
  host.className='garment-wall wrap';host.setAttribute('aria-label','Every Break Thy Rule garment');host.replaceChildren();
+ if(ONLY==='grid'&&!VIEWS.some(v=>v[0]===new URLSearchParams(location.search).get('view')))return mountGrid(host,items);
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  const buttons=ORDER.map(key=>h('button',{type:'button',textContent:SHAPES[key].label,ariaPressed:'false',onclick:()=>{auto=false;setShape(key);}}));
  const head=h('header',{className:'gw-head'},
@@ -233,6 +282,6 @@ export async function mountGarmentWall(host){
    caption:text=>{if(text!==lastCap){lastCap=text;cap.textContent=text;}}});
  }
  new IntersectionObserver(([e])=>{if(e.isIntersecting)alt?.wake();},{threshold:.2}).observe(stage);
- setLook(look,false);measure();setView(VIEWS.some(v=>v[0]===viewParam)?viewParam:ONLY||(VIEWS.some(v=>v[0]===savedView)?savedView:'reflect'),false);
+ setLook(look,false);measure();setView(VIEWS.some(v=>v[0]===viewParam)?viewParam:(ONLY==='grid'?'':ONLY)||(VIEWS.some(v=>v[0]===savedView)?savedView:'reflect'),false);
  window.btrGarmentWall={view:k=>setView(k,true),views:()=>VIEWS.map(v=>v[0]),look:k=>setLook(k,true),looks:()=>LOOKS.map(l=>l[0]),shape:k=>{auto=false;setShape(k);},state:()=>({view,look,shape,size:Math.round(size),pieces:pieces.length,W,H,auto,visible})};
 }
