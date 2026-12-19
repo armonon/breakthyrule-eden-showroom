@@ -1,0 +1,182 @@
+// node tools/breakline/form/author-nuapple.mjs
+// Writes assets/breakline/form/nuapple.level.json: the Nu Apple map as a Form Studio level document (format
+// "form-level" v1, see Form's app/level-document.ts). The document is the source of the map's look: open it in Form,
+// edit its ops, and rebuild the GLB with tools/breakline/form/build-glb.mjs. This script is how its first version was
+// laid out; rerun it only to start the look over from the layout (it overwrites hand edits).
+//
+// The look follows docs/breakline/3-map.md point 5: cream plaster, dark cobble, brass edges, plain at body height and
+// the detail above 3 m (upper storeys with real windows, cornices, arches, the balustrade, the lit gateway). The shop
+// fronts at street level, their neon name boards, blades, posters, bunting and props stay the game's own
+// (map-street.js, map-life.js); this document lights them: every lamp, shop window, neon board and bulb string the
+// game draws has a light here at the same spot, so the baked light falls where the game shows its sources.
+//
+// The layout is point-symmetric: the west half (and the centre) is authored, each op referring to boxes by their
+// bounds, and every west op is turned 180° about the centre for the east half.
+import { readFileSync, writeFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
+const layout = JSON.parse(readFileSync(resolve(root, 'assets/breakline/form/nuapple-layout.json'), 'utf8'));
+const out = resolve(root, 'assets/breakline/form/nuapple.level.json');
+const BAY_X = 22.2, B = { minX: -27, maxX: 27, minZ: -17, maxZ: 17 };
+
+// ------------------------------------------------------------------ mirroring
+const keyOf = ([x0, x1, y0, y1, z0, z1]) => [x0, x1, y0, y1, z0, z1].map(v => (+v).toFixed(3)).join(',');
+const parse = key => key.split(',').map(Number);
+const mirrorKey = key => { const [x0, x1, y0, y1, z0, z1] = parse(key); return keyOf([-x1, -x0, y0, y1, -z1, -z0]); };
+const FACE = { north: 'south', south: 'north', east: 'west', west: 'east', top: 'top', bottom: 'bottom' };
+const turn = p => [-p[0], p[1], -p[2]];
+const turn2 = p => [-p[0], -p[1]];
+function mirrorOp(op) {
+  const o = structuredClone(op);
+  if (o.on) { o.on.item = mirrorKey(o.on.item); o.on.face = FACE[o.on.face]; if (o.on.frame?.origin) { o.on.frame.origin = turn(o.on.frame.origin); for (const k of ['u', 'n']) if (o.on.frame[k]) o.on.frame[k] = turn(o.on.frame[k]); } }
+  if (o.item) o.item = mirrorKey(o.item);
+  for (const k of ['base', 'from', 'to', 'origin', 'position', 'climb', 'bracket']) if (o[k]) o[k] = turn(o[k]);
+  if (o.min && o.max && o.op === 'box') { const a = turn(o.min), b = turn(o.max); o.min = [Math.min(a[0], b[0]), a[1], Math.min(a[2], b[2])]; o.max = [Math.max(a[0], b[0]), b[1], Math.max(a[2], b[2])]; }
+  if (o.op === 'paving') { const a = turn2(o.min), b = turn2(o.max); o.min = [Math.min(a[0], b[0]), Math.min(a[1], b[1])]; o.max = [Math.max(a[0], b[0]), Math.max(a[1], b[1])]; }
+  if (o.points && o.op === 'kerb') o.points = o.points.map(turn2);
+  return o;
+}
+
+const boxes = layout.boxes.filter(b => b.kind !== 'barrier');
+const centre = b => [(b.min[0] + b.max[0]) / 2, (b.min[2] + b.max[2]) / 2];
+const west = b => { const [x, z] = centre(b); return x < -1e-6 || (Math.abs(x) < 1e-6 && z < -1e-6); };
+const find = (tag, test = () => true) => boxes.filter(b => b.tag === tag && west(b) && test(b));
+const one = (tag, test) => { const list = find(tag, test); if (list.length !== 1) throw new Error(`${tag}: ${list.length} matches`); return list[0]; };
+
+const half = [], centreOps = [];
+const op = o => half.push(o);
+const mid = o => centreOps.push(o);
+
+// ------------------------------------------------------------------ the street floor
+// Paving over the whole play space, in 9 m tiles (lightmap charts stay small); kerbs along the arcade's colonnade, the
+// stair foot and the bays' pavilions (5 cm: the collision floor is flat, so a foot never visibly sinks into a kerb).
+mid({ op: 'paving', min: [B.minX, B.minZ], max: [B.maxX, B.maxZ], cell: 9, material: 'cobble' });
+op({ op: 'kerb', points: [[-17.3, -10.85], [-0.7, -10.85]], height: 0.05, width: 0.3, side: -1, material: 'stone', gutter: 0.22 });
+op({ op: 'kerb', points: [[-22.2, -4.75], [-22.2, 4.75]], height: 0.05, width: 0.25, side: 1, material: 'stone' });
+
+// ------------------------------------------------------------------ the long walls: upper storeys over the shops
+// map-street.js puts a shop on every 4.44 m bay between the corner buildings; its upper floor had two painted windows
+// at u = ±0.2 w, 4.75–6.05 m. Here they are real windows (lit or dark), with reveals, sills and glazing bars.
+const shopsAlong = (from, to) => { const n = Math.max(1, Math.round((to - from) / 4.5)), w = (to - from) / n; return Array.from({ length: n }, (_, i) => ({ c: from + (i + .5) * w, w })); };
+let lit = 7; const litNext = () => ((lit = (lit * 16807) % 2147483647) % 4) !== 0;
+function upperStorey(item, face, alongToS, from, to, extra = []) {
+  const openings = [];
+  for (const { c, w } of shopsAlong(from, to)) for (const k of [-.2, .2]) openings.push({ kind: 'window', s: +(alongToS(c + k * w) - .45).toFixed(3), t: 4.75, w: .9, h: 1.3, lit: litNext() });
+  op({ op: 'facade', on: { item, face }, s0: Math.min(alongToS(from), alongToS(to)), s1: Math.max(alongToS(from), alongToS(to)), t0: 0, t1: 7, openings: [...openings, ...extra] });
+  const s0 = Math.min(alongToS(from), alongToS(to)), s1 = Math.max(alongToS(from), alongToS(to));
+  op({ op: 'band', on: { item, face }, s0, s1, t: 4.42, profile: 'string', material: 'stone' });
+  op({ op: 'band', on: { item, face }, s0, s1, t: 6.52, profile: 'cornice', scale: 1.15, material: 'plaster' });
+  op({ op: 'band', on: { item, face }, s0, s1, t: 6.95, profile: 'coping', material: 'brass' });
+}
+const north = one('edge', b => b.max[2] <= -17 + 1e-6);   // the long wall on the north side (its face into the street is "south")
+upperStorey(keyOf([north.min[0], north.max[0], 0, 7, north.min[2], north.max[2]]), 'south', x => x + 28, -BAY_X, BAY_X);
+op({ op: 'box', min: [-BAY_X, 7, -18], max: [BAY_X, 7.02, -17], material: 'roof' });
+// The corner buildings by the west bay: shop fronts on their street faces, and a face over each launch deck.
+for (const q of [-1, 1]) {
+  const b = one('front', x => Math.sign(x.min[2] + x.max[2]) === q);
+  const item = keyOf([b.min[0], b.max[0], 0, 7, b.min[2], b.max[2]]);
+  // East face: s runs from z = max to z = min.
+  upperStorey(item, 'east', z => b.max[2] - z, q < 0 ? B.minZ : 4.6, q < 0 ? -4.6 : B.maxZ);
+  // The face over the deck (north building: its south face; south building: its north face), x from -27 to -22.2.
+  const deckFace = q < 0 ? 'south' : 'north', sOf = x => (deckFace === 'south' ? x - b.min[0] : b.max[0] - x);
+  op({ op: 'facade', on: { item, face: deckFace }, openings: [
+    { kind: 'window', s: +(sOf(-25.9) - .45).toFixed(3), t: 2.6, w: .9, h: 1.3, lit: q < 0 }, { kind: 'window', s: +(sOf(-23.6) - .45).toFixed(3), t: 2.6, w: .9, h: 1.3, lit: false },
+    { kind: 'window', s: +(sOf(-25.9) - .45).toFixed(3), t: 4.75, w: .9, h: 1.3, lit: false }, { kind: 'window', s: +(sOf(-23.6) - .45).toFixed(3), t: 4.75, w: .9, h: 1.3, lit: q > 0 }] });
+  for (const [t, profile, material, scale] of [[4.42, 'string', 'stone', 1], [6.52, 'cornice', 'plaster', 1.15], [6.95, 'coping', 'brass', 1]]) op({ op: 'band', on: { item, face: deckFace }, t, profile, material, scale });
+  op({ op: 'box', min: [b.min[0], 7, b.min[2]], max: [b.max[0], 7.02, b.max[2]], material: 'roof' });
+}
+// Behind the west deck: a low parapet (the game's box there is a 7 m wall nobody sees above the parapet).
+op({ op: 'box', min: [-28, 0, -4.6], max: [-27, 2.9, 4.6], material: 'stone', skip: ['bottom'] });
+op({ op: 'box', min: [-28.06, 2.9, -4.66], max: [-26.94, 2.98, 4.66], material: 'brass', skip: ['bottom'] });
+
+// ------------------------------------------------------------------ the arcade: roof, colonnade, arches
+const arcade = one('arcade');
+op({ op: 'block', item: arcade.key, material: 'plaster', top: 'roof', cap: 'brass' });
+const columns = find('column').sort((a, b) => a.min[0] - b.min[0]);
+for (const c of columns) op({ op: 'block', item: c.key, material: 'plaster', plinth: 'dark', cap: 'brass' });
+// Segmental arches between the columns, hung from the roof's front edge (2.3 m up at the springing, so the drawn
+// stone never comes below a standing head where the game has no box).
+const frontFrame = { origin: [arcade.min[0], 0, arcade.max[2]] };
+for (let i = 0; i + 1 < columns.length; i += 1) {
+  const s0 = columns[i].max[0] - arcade.min[0], s1 = columns[i + 1].min[0] - arcade.min[0];
+  op({ op: 'arch', on: { item: arcade.key, face: 'south', frame: frontFrame }, s0: +s0.toFixed(3), s1: +s1.toFixed(3), spring: 2.3, top: 3, rise: .6, depth: .6, segments: 14, material: 'plaster', trim: 'brass', keystone: 'stone' });
+}
+// A warm neon line along the arcade's fascia.
+op({ op: 'neon', on: { item: arcade.key, face: 'south' }, points: [[.6, .12], [15.4, .12]], color: '#ffcf7a', d: .04, light: { intensity: .25 } });
+
+// ------------------------------------------------------------------ the walkway: deck on iron piers, stair, balustrades
+const walkway = one('walkway');
+op({ op: 'block', item: walkway.key, material: 'wood', top: 'wood', cap: 'brass' });
+for (const p of find('pier')) op({ op: 'block', item: p.key, material: 'iron', cap: 'brass' });
+op({ op: 'stairs', origin: [-18.2, 0, 12.2], climb: [1, 0, 0], width: 2.4, steps: 7, run: .6, rise: 3, material: 'wood', nosing: 'brass', side: 'dark' });
+op({ op: 'box', min: [-14.02, 0, 9.8], max: [-14, 3, 12.2], material: 'dark', skip: ['bottom', 'top'] });
+// The parapets are balustrades: a stone base, iron balusters and a brass handrail, inside the game's 1.1 m box.
+for (const p of find('parapet')) {
+  const z = (p.min[2] + p.max[2]) / 2;
+  op({ op: 'box', min: [p.min[0], 3, p.min[2]], max: [p.max[0], 3.16, p.max[2]], material: 'stone', skip: ['bottom'] });
+  op({ op: 'railing', from: [p.min[0] + .03, 3.16, z], to: [p.max[0] - .03, 3.16, z], height: .88, postEvery: 1.1, balusterEvery: .14, rail: 'brass', post: 'iron' });
+}
+op({ op: 'block', item: one('endsign').key, material: 'dark', cap: 'brass' });
+// A neon frame round the walkway's end sign (the game draws its "NU APPLE" board on both faces).
+for (const face of ['east', 'west']) op({ op: 'neon', on: { item: one('endsign').key, face }, points: [[.15, .6], [3.05, .6], [3.05, 1.8], [.15, 1.8], [.15, .6]], color: '#ffb347', d: .03, light: { intensity: .3 } });
+
+// ------------------------------------------------------------------ walls, booths and blocks in the street
+for (const tag of ['bill', 'screen']) for (const b of find(tag)) op({ op: 'block', item: b.key, material: 'plaster', plinth: 'dark', cap: 'brass' });
+for (const tag of ['booth', 'kiosk', 'tower', 'stall']) for (const b of find(tag)) op({ op: 'block', item: b.key, material: 'plaster', top: 'wood', plinth: 'dark', cap: 'brass' });
+for (const b of find('bench')) op({ op: 'block', item: b.key, material: 'wood', cap: 'brass' });
+for (const b of find('plinth')) op({ op: 'block', item: b.key, material: 'stone', plinth: 'dark', cap: 'brass' });
+for (const b of find('rail')) op({ op: 'block', item: b.key, material: 'stone', cap: 'brass' });
+for (const b of find('shed')) op({ op: 'block', item: b.key, material: 'wood', top: 'roof', cap: 'dark' });
+op({ op: 'block', item: one('roofdeck').key, material: 'stone', top: 'wood', cap: 'brass' });
+// The gateway: two posts with brass bands, the beam over the flag with a neon frame round its sign on both faces.
+const post = one('gatepost');
+op({ op: 'block', item: post.key, material: 'plaster', plinth: 'dark', cap: 'brass' });
+for (const face of ['north', 'south', 'east', 'west']) op({ op: 'band', on: { item: post.key, face }, t: 3.1, profile: 'trim', material: 'brass', s0: -.04, s1: .94 });
+const arch = boxes.find(b => b.tag === 'arch');
+mid({ op: 'block', item: arch.key, material: 'dark', cap: 'brass' });
+for (const face of ['east', 'west']) mid({ op: 'neon', on: { item: arch.key, face }, points: [[2.1, -.12], [11.3, -.12], [11.3, 1.32], [2.1, 1.32], [2.1, -.12]], color: '#ffb347', d: .04, light: { intensity: 1.2 } });
+
+// ------------------------------------------------------------------ light: where the game draws a source, a light here
+// Gas lamps against the long walls (map-street.js lamps8), lanterns 3.65 m up, 0.2 m off the wall.
+for (const [x, z] of [[-20.2, -16.8], [-3.9, -16.8], [-20.2, 16.8], [-4.3, 16.8]]) op({ op: 'lamp', base: [x, 0, z], height: 3.65, intensity: 9, kelvin: 2000 });
+// The shops (map-nuapple.js order): each lit window throws a warm pool, each neon board its trade's colour.
+const TRADE_NEON = ['#ffcf7a', '#ff7b5c', '#7bd8ff', '#e47bff', '#ffd35c', '#9dffb0', '#ffe066', '#ffb877'];
+let shop = 0;
+const shopLights = (x, z, nx, nz) => {
+  const k = shop++ % 8;
+  mid({ op: 'light', position: [+(x + nx * .7).toFixed(3), 1.35, +(z + nz * .7).toFixed(3)], color: '#ffbf78', intensity: .55, radius: .3 });
+  mid({ op: 'light', position: [+(x + nx * .45).toFixed(3), 3.5, +(z + nz * .45).toFixed(3)], color: TRADE_NEON[k], intensity: .7, radius: .35 });
+};
+for (const s of [-1, 1]) {
+  for (const { c } of shopsAlong(-BAY_X, BAY_X)) shopLights(c, s * 17, 0, -s);
+  for (const q of [-1, 1]) for (const { c } of shopsAlong(q < 0 ? B.minZ : 4.6, q < 0 ? -4.6 : B.maxZ)) shopLights(s * BAY_X, c, -s, 0);
+}
+// Lanterns on the gateway posts (map-street.js gatepost: a globe 0.95 m over each 5.2 m post).
+for (const z of [-7.15, 7.15]) mid({ op: 'light', position: [0, 6.15, z], color: '#ffd9a0', intensity: 2.4, radius: .2 });
+// Bulbs under the arcade roof (map-nuapple.js: every 3.7 m along, 3 m across).
+for (let x = arcade.min[0] + 2; x < arcade.max[0] - 1; x += 3.7) for (let z = arcade.min[2] + 1.5; z < arcade.max[2]; z += 3) op({ op: 'light', position: [+x.toFixed(3), 2.9, +z.toFixed(3)], color: '#ffe0a0', intensity: .45, radius: .08 });
+// Bulb strings over the street (map-nuapple.js string()): a light every 4 m along each sagging span.
+const stringLights = (a, b, sag) => {
+  const len = Math.hypot(b[0] - a[0], b[2] - a[2]), n = Math.max(1, Math.round(len / 4));
+  for (let i = 0; i < n; i += 1) { const k = (i + .5) / n; mid({ op: 'light', position: [+(a[0] + (b[0] - a[0]) * k).toFixed(3), +(a[1] + (b[1] - a[1]) * k - sag * 4 * k * (1 - k) - .1).toFixed(3), +(a[2] + (b[2] - a[2]) * k).toFixed(3)], color: '#ffd29a', intensity: .35, radius: .1 }); }
+};
+for (const s of [-1, 1]) {
+  for (const x of [4, 9.5, 15]) stringLights([s * x, 7.8, -16.9], [s * (x + 2), 7.6, 16.9], 1.1);
+  stringLights([s * .4, 6.2, s * 6.7], [s * 12, 7.8, s * 16.9], .4);
+}
+
+const ops = [...centreOps, ...half, ...half.map(mirrorOp)];
+const covers = ['floor', 'walls', 'lamps', 'upper', 'arcade', 'column', 'walkway', 'pier', 'stair', 'parapet', 'endsign', 'bill', 'screen', 'booth', 'kiosk', 'tower', 'stall', 'bench', 'plinth', 'rail', 'shed', 'gatepost', 'arch', 'roofdeck'];
+const document = {
+  format: 'form-level', version: 1, name: 'Nu Apple',
+  layout,
+  sky: { moonElevation: 34, moonAzimuth: 200, moonIntensity: .09, skyIntensity: 1 },
+  covers,
+  surfaces: { crate: { top: 'wood', side: 'wood' }, barrel: { top: 'wood', side: 'wood' }, wagon: { top: 'wood', side: 'wood' }, cart: { top: 'wood', side: 'wood' }, counter: { top: 'wood', side: 'wood' }, planter: { top: 'cloth', side: 'stone' }, edge: { top: 'roof', side: 'plaster' }, front: { top: 'roof', side: 'plaster' } },
+  lightRange: 9,
+  ops,
+};
+writeFileSync(out, JSON.stringify(document, null, 1).replace(/\[\s+([^\[\]{}]*?)\s+\]/g, (m, a) => '[' + a.replace(/\s+/g, ' ') + ']') + '\n');
+console.log(`${ops.length} ops (${half.length} per half, ${centreOps.length} centre) -> ${out}`);

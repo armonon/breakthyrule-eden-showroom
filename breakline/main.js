@@ -5,19 +5,19 @@
 // The player moves with the game's own movement (player-movement.js + parkour.js through expedition-controller.js:
 // sprint, slide, vault and clamber), with this mode's kit on top: thrust, ground pound, a hover while aiming in the
 // air and a sprinting shoulder charge. Bots press the same buttons through the same weapon code.
-import { movementWorld, navGrid, rayBoxes, setBarrier, floorAt, TEAM, PAD_X, BOUNDS } from './arena.js?v=efb6255be4e5';
-import { WEAPONS, LOADOUT, PRESET, applyDamage, damageAt, makeFighter, arm, MEDALS } from './rules.js?v=efb6255be4e5';
-import { createFigure, gunMesh } from './fighters.js?v=efb6255be4e5';
-import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=efb6255be4e5';
-import { createSim, findHolds } from './sim.js?v=efb6255be4e5';
-import { installMovement, makeMover } from './sim-move.js?v=efb6255be4e5';
+import { movementWorld, navGrid, rayBoxes, setBarrier, floorAt, TEAM, PAD_X, BOUNDS } from './arena.js?v=6b58236d1e60';
+import { WEAPONS, LOADOUT, PRESET, applyDamage, damageAt, makeFighter, arm, MEDALS } from './rules.js?v=6b58236d1e60';
+import { createFigure, gunMesh } from './fighters.js?v=6b58236d1e60';
+import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=6b58236d1e60';
+import { createSim, findHolds } from './sim.js?v=6b58236d1e60';
+import { installMovement, makeMover } from './sim-move.js?v=6b58236d1e60';
 
-import { createHooks } from './hooks.js?v=efb6255be4e5';
-import { install as installBodies } from './bodies.js?v=efb6255be4e5';
-import { install as installViewGuns } from './viewguns.js?v=efb6255be4e5';
-import { install as installMaps, mapId, mapLayout, buildMap, loadMap } from './maps.js?v=efb6255be4e5';
-import { install as installThermal } from './thermal.js?v=efb6255be4e5';
-import { install as installFeel } from './feel.js?v=efb6255be4e5';
+import { createHooks } from './hooks.js?v=6b58236d1e60';
+import { install as installBodies } from './bodies.js?v=6b58236d1e60';
+import { install as installViewGuns } from './viewguns.js?v=6b58236d1e60';
+import { install as installMaps, mapId, mapLayout, buildMap, loadMap } from './maps.js?v=6b58236d1e60';
+import { install as installThermal } from './thermal.js?v=6b58236d1e60';
+import { install as installFeel } from './feel.js?v=6b58236d1e60';
 
 const THREE = window.THREE;
 // The parts' shared context: filled in before anything is played (see docs/breakline/README.md).
@@ -154,6 +154,19 @@ const { los, sight } = game;
 const rules = new Proxy({}, { get: (_, k) => game.rules[k] });
 const eyeOf = sim.eyeOf, dirOf = sim.dirOf, trace = sim.trace, hitFighter = sim.hitFighter, damage = sim.damage, explode = sim.explode, throwFrag = sim.throwFrag, pushOut = sim.pushOut;
 ctx.sim = sim; ctx.smoked = sim.smoked; ctx.sightBlocked = sim.sightBlocked; ctx.eyeOf = eyeOf; ctx.dirOf = dirOf;
+// What a shot meets: the map's surface (Form id and hit kind) of a box at a point (hit effects read ctx.surfaceOf).
+const plainSurface = (box, p) => ({ id: !box || box === 'floor' ? 'cobble' : 'plaster', hit: !box || box === 'floor' ? 'cobble' : 'plaster' });
+ctx.surfaceOf = (box, p) => (arena.surfaceOf || plainSurface)(box, p);
+// Debug: game.surface(x,y,z, dx,dy,dz) casts a ray against the boxes and names what it meets; game.form() says whether the
+// Form look (assets/breakline/form/nuapple.glb) is on and what it draws.
+game.surface = (x, y, z, dx, dy, dz) => {
+  const n = Math.hypot(dx, dy, dz) || 1, r = rayBoxes(L.boxes, x, y, z, dx / n, dy / n, dz / n);
+  if (!r.box) return null;
+  const p = { x: x + dx / n * r.t, y: y + dy / n * r.t, z: z + dz / n * r.t };
+  return { t: +r.t.toFixed(3), at: [p.x, p.y, p.z].map(v => +v.toFixed(3)), tag: r.box === 'floor' ? 'floor' : r.box.tag || r.box.kind, ...ctx.surfaceOf(r.box, p) };
+};
+game.form = () => arena.formInfo?.() || { loaded: false, shown: false };
+game.formTune = gain => arena.formTune?.(gain);
 
 
 // Swaps the arena between matches: the old one's GPU memory is freed, and everything made from the layout is remade.
@@ -529,6 +542,8 @@ function placeCamera(dt, now, alpha = 1) {
   P.kick *= Math.exp(-dt * 12); P.shake *= Math.exp(-dt * 5);
   const sh = P.shake * .06, jx = (Math.random() - .5) * sh, jy = (Math.random() - .5) * sh;
   let fov = settings.fov;
+  // Debug: breakline.freeCam = [x, y, z, lookX, lookY, lookZ, fov?] holds the view there (screenshots from above).
+  const fc = game.freeCam; if (fc) { camera.position.set(fc[0], fc[1], fc[2]); camera.lookAt(fc[3], fc[4], fc[5]); camera.fov = fc[6] || 60; camera.updateProjectionMatrix(); return; }
   if (game.phase === 'menu') { const a = now / 9000; camera.position.set(Math.sin(a) * 20, 9, Math.cos(a) * 13); camera.lookAt(0, 1, 0); camera.fov = 60; camera.updateProjectionMatrix(); return; }
   if (f.alive) {
     let ex, ey, ez;
@@ -637,7 +652,7 @@ async function goOnline(code) {
   startAudio(); onlineNote('Connecting…');
   for (const b of ['online', 'room-join']) $(b).disabled = true;
   try {
-    if (!net) { const { createNet } = await import('./net.js?v=efb6255be4e5'); net = createNet(ctx); window.breaklineNet = net; }
+    if (!net) { const { createNet } = await import('./net.js?v=6b58236d1e60'); net = createNet(ctx); window.breaklineNet = net; }
   } catch (e) { console.error(e); onlineNote('Online play did not load.', true); for (const b of ['online', 'room-join']) $(b).disabled = false; return; }
   net.join(code, { status: onlineNote, failed: () => { for (const b of ['online', 'room-join']) $(b).disabled = false; } });
 }
