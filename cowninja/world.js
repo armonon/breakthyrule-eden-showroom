@@ -7,6 +7,7 @@
 import * as THREE from 'three/webgpu';
 import { buildMask, groundMaterial } from '/cowninja/ground.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeParts } from '/cowninja/merge.js';
 import { positionWorldDirection, mix, vec3, vec2, smoothstep, pow, max, float, time, mx_fractal_noise_float, texture as tslTexture, equirectUV, Fn, Loop, exp, dot, clamp, hash, screenUV, vec4, atan, uv as tslUv, attribute, instancedBufferAttribute } from 'three/tsl';
 // The night sky with volumetric cloud: the photographed sky behind, and a layer of cloud between 900 m and 1,700 m
 // marched through in ten steps per pixel. Each step's density comes from drifting 3D noise; a second look toward the
@@ -297,6 +298,7 @@ export function createWorld({ scene, physics, assets, shadows = 7, quality = 0, 
     const sign = part(cube, new THREE.MeshBasicMaterial({ color: 0xff3020 }), 0, 2.25, 0, .16, .16, .16);
     // Only the hall's and the main gate's levers carry a real light (lights are costly); the rest glow.
     const light = null;   // the sign glows by itself; real lights come from the lamp pool
+    mergeParts(lever); mergeParts(arm);
     physics.staticBox([at.x, base + .55, at.z], [.14, .55, .12]);
     return { group: lever, arm, sign, light, pulled: 0 };
   }
@@ -307,6 +309,7 @@ export function createWorld({ scene, physics, assets, shadows = 7, quality = 0, 
     const rails = Math.max(4, Math.round(height / .32)); for (let i = 0; i < rails; i++) bar(len / 2, .22 + i * (height - .3) / (rails - 1), len, .07);
     bar(.04, height / 2, .09, height); bar(len - .04, height / 2, .09, height); bar(len / 2, height / 2, .07, height, rust);
     { const o = new THREE.Mesh(leverParts.cube, rust); o.position.set(len / 2, height / 2, 0); o.scale.set(Math.hypot(len, height - .3), .06, .05); o.rotation.z = Math.atan2(height - .3, len); hinge.add(o); }
+    mergeParts(hinge);   // a dozen bars, two draws
     return { hinge, rest: hinge.rotation.y, dirn, len };
   }
   for (const data of P.gates || [{ id: 'hall', kind: 'hall', x: P.gate.x, z: P.gate.z, axis: 'z', half: P.gate.half, n: [-1, 0], lever: P.lever, strength: 30 }]) {
@@ -336,6 +339,23 @@ export function createWorld({ scene, physics, assets, shadows = 7, quality = 0, 
     }
     for (const fn of gateListeners) fn(g);
     return true;
+  }
+  // Back to the start (a retry without reloading the page): every gate shut and whole again, the bars of broken ones
+  // taken out of the physics world, loose props back where they stood.
+  let firstLoose = Infinity;
+  function reset() {
+    for (const g of gates) {
+      g.wear = 0;
+      if (!g.open) continue;
+      g.open = false; g.broken = false; g.openedAt = 0; walls2d.push(g.wall);
+      Object.assign(g.solid, { open: false, minX: g.wall[0], maxX: g.wall[1], minZ: g.wall[2], maxZ: g.wall[3], top: g.height, bottom: 0 });
+      g.body = physics.staticBox([g.x, g.height / 2, g.z], [(g.wall[1] - g.wall[0]) / 2, g.height / 2, (g.wall[3] - g.wall[2]) / 2]);
+      for (const leaf of g.leaves) { leaf.hinge.visible = true; leaf.hinge.userData.hidden = false; leaf.hinge.rotation.y = leaf.rest; }
+      g.post.pulled = 0; g.post.arm.rotation.x = -.85;
+    }
+    for (const d of dynamic.splice(firstLoose)) { d.body.remove(); d.mesh.removeFromParent(); d.mesh.geometry?.dispose(); }
+    for (const d of dynamic) { d.body.place(...d.home, ...d.homeQ); d.body.setVelocity(0, 0, 0); d.body.setSpin(0, 0, 0); }
+    detailAt = { x: 1e9, z: 1e9 };
   }
   const closedAt = (g, x, z, r) => !g.open && x > g.wall[0] - r && x < g.wall[1] + r && z > g.wall[2] - r && z < g.wall[3] + r;
   const gateAt = (x, z, r = .4) => gates.find(g => closedAt(g, x, z, r)) || null;
@@ -437,7 +457,10 @@ export function createWorld({ scene, physics, assets, shadows = 7, quality = 0, 
     if (focus) assignLamps(focus, performance.now());
     for (const s of pool) if (s.lamp) s.light.intensity = s.lamp.base * s.lamp.drop * (s.lamp.flicker ? .92 + .08 * Math.sin(time * 60 + s.lamp.phase) : 1);
     frameNo++;
-    for (const s of spotPool) if (s.lamp) { s.light.intensity = s.lamp.base * 1.6 * s.lamp.drop; if (frameNo % 2 === 0) s.light.shadow.needsUpdate = true; }   // shadows refresh every other frame
+    // A tube's shadow map is drawn again (every other frame) only while something that moves is under it, and once
+    // more after it has gone; the rest of the time the walls, rails and carcasses it shows stand still.
+    for (const s of spotPool) if (s.lamp) { s.light.intensity = s.lamp.base * 1.6 * s.lamp.drop;
+      if (frameNo % 2 === 0) { const busy = !api.moversNear || api.moversNear(s.light.position.x, s.light.position.z, s.light.distance + 2); if (busy || s.busy) s.light.shadow.needsUpdate = true; s.busy = busy; } }
     if (focus) { updateScatter(focus, performance.now()); cullDetails(view ? view.position.x : focus.x, view ? view.position.z : focus.z); }
     const now = performance.now();
     for (const g of gates) {
@@ -529,13 +552,15 @@ export function createWorld({ scene, physics, assets, shadows = 7, quality = 0, 
     clouds.target.scissorTest = false; renderer.autoClear = clear; renderer.setRenderTarget(before); clouds.primed = true;
   }
 
-  return {
+  firstLoose = dynamic.length; for (const d of dynamic) { const t = d.body.read(); d.home = [...t.p]; d.homeQ = [...t.q]; }
+  const api = {
     renderSky, setCamera(cam) { view = cam; }, batchStats, Frustum: THREE.Frustum, Matrix4: THREE.Matrix4,   /* the last two for audits in the console */
-    groundMask, heightAt, fence: groundFence, ceilingsList: data.ceilings || [], root, mat, blocked, walk, update, gateBroken, openGate, gates, gateAt, gateNear, leverNear, onGate: fn => gateListeners.push(fn), pens: P.pens || [], solids, solidAt, sightBlocked, ceilingAt, indoors, walls2d, dynamic, loose, looseModel, place,
+    groundMask, heightAt, fence: groundFence, ceilingsList: data.ceilings || [], root, mat, blocked, walk, update, gateBroken, openGate, reset, gates, gateAt, gateNear, leverNear, onGate: fn => gateListeners.push(fn), pens: P.pens || [], solids, solidAt, sightBlocked, ceilingAt, indoors, walls2d, dynamic, loose, looseModel, place,
     grips: data.grips || [], hay: data.hay || [], roofSteps: data.roofSteps || [],
     inHay: (x, z) => (data.hay || []).some(h => Math.hypot(x - h[0], z - h[1]) < h[2] * .85),
     bushes: [], inBush(x, z) { return this.bushes.find(b => Math.hypot(x - b.x, z - b.z) < b.r * .85) || null; },
     inCover: (x, z) => (P.cover || []).some(c => x > c[0] && x < c[1] && z > c[2] && z < c[3]),
     gatePost: P.lever, spawn: P.spawn, cowSpawn: P.cowSpawn, exit: P.exit, gateZ: P.gateZ, bounds: P.bounds, pen: P.pen, escape: P.escape, truckStart: P.truckStart, patrols: P.patrols,
   };
+  return api;
 }

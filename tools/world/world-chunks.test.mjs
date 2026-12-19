@@ -112,6 +112,12 @@ test('landmark sites are fixed, sit in towns away from the core, and keep their 
   }
 });
 
+test('sitesIn finds the same plazas as the chunks, without building them', () => {
+  const g = open(), fromChunks = [];
+  for (let x = -30; x < 30; x++) for (let z = -30; z < 30; z++) for (const s of g.chunk(x, z).sites) fromChunks.push(s.id);
+  assert.deepEqual(open().sitesIn(-30 * 64, -30 * 64, 30 * 64, 30 * 64).map(s => s.id), fromChunks.sort());
+});
+
 test('trees and rocks stand on the ground, off roads and buildings, the same every time', () => {
   const g = open(); let trees = 0;
   for (let x = 8; x < 20; x++) for (let z = 2; z < 14; z++) { const d = g.chunk(x, z);

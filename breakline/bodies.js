@@ -4,9 +4,9 @@
 //
 // A body is made once per seat (team, index) and reused for every round and match. Until its person has loaded (or if it
 // never does) the old box figure from fighters.js stands in.
-import { TEAM, floorAt } from './arena.js?v=045c762fea83';
-import { createFigure as boxFigure } from './fighters.js?v=045c762fea83';
-import { createLooks } from './looks.js?v=045c762fea83';
+import { TEAM, floorAt } from './arena.js?v=efb6255be4e5';
+import { createFigure as boxFigure } from './fighters.js?v=efb6255be4e5';
+import { createLooks } from './looks.js?v=efb6255be4e5';
 
 // Four people a team. Their heads and hair are not drawn: the helmet replaces them.
 const PEOPLE = [['boulevard', 'harbor', 'riviera', 'marina'], ['midnight', 'coast', 'garden', 'sunset']];
@@ -78,16 +78,39 @@ export function install(ctx) {
     const headBone = person.skeleton.bones.findIndex(b => b.name === 'head'); let o = 0, headTop = -9;
     for (const g of geos) {
       const a = g.attributes;
-      for (let i = 0; i < a.position.count; i++, o++) {
+      for (let i = 0; i < a.position.count; i++) {
+        if (a.aHair && a.aHair.getY(i) >= .99) continue;   // hair: the armour fits the body under it
         let best = 0, bw = -1;
         for (let k = 0; k < 4; k++) { const w = a.skinWeight.getComponent(i, k); if (w > bw) { bw = w; best = a.skinIndex.getComponent(i, k); } I[o * 4 + k] = a.skinIndex.getComponent(i, k); W[o * 4 + k] = w; }
         for (let k = 0; k < 3; k++) P[o * 3 + k] = a.position.getComponent(i, k) / U;
         if (best === headBone && P[o * 3 + 1] > headTop) headTop = P[o * 3 + 1];
+        o++;
       }
     }
-    return { pos: new T.BufferAttribute(P, 3), si: new T.BufferAttribute(I, 4), sw: new T.BufferAttribute(W, 4), headTop };
+    return { pos: new T.BufferAttribute(P.subarray(0, o * 3), 3), si: new T.BufferAttribute(I.subarray(0, o * 4), 4), sw: new T.BufferAttribute(W.subarray(0, o * 4), 4), headTop };
   }
-  function buildArmour(person, team) {
+  // Hair under the cap: a real look's hair (bake.js keeps it) is pressed in under the cap, as a helmet would press it: above
+  // the cap's rim it goes inside the cap; just below the rim it is drawn in towards the head, less and less further down, so
+  // a fringe, the sides and long hair still hang free and big hair never stands out round the rim like a hat's brim. Done
+  // once per baked geometry (both teams wear one look's geometry), in its own bind space, in the cap's ellipsoid units.
+  const RIM = Math.cos(Math.PI * .3);
+  const soft = (r, a, top) => r <= a ? r : a + (top - a) * (1 - Math.exp(-(r - a) / (top - a)));
+  function tuck(geo, c, U, RX, RY, RZ) {
+    const h = geo.attributes.aHair, p = geo.attributes.position; if (!h || geo.userData.tucked) return; geo.userData.tucked = true;
+    for (let i = 0; i < p.count; i++) {
+      if (h.getY(i) < .99) continue;
+      let x = (p.getX(i) / U - c.x) / RX, y = (p.getY(i) / U - c.y) / RY, z = (p.getZ(i) / U - c.z) / RZ;
+      const r = Math.hypot(x, y, z); if (r < 1e-4) continue;
+      if (y / r >= RIM) { const s = soft(r, .86, .98) / r; x *= s; y *= s; z *= s; }
+      else {
+        const below = RIM * r - y, k = Math.max(0, 1 - below / 1.6), w = Math.hypot(x, z);
+        if (k > 0 && w > 1e-4) { const s = 1 + (soft(w, .9, 1.12) / w - 1) * k; x *= s; z *= s; }
+      }
+      p.setXYZ(i, (c.x + x * RX) * U, (c.y + y * RY) * U, (c.z + z * RZ) * U);
+    }
+    p.needsUpdate = true;
+  }
+  function buildArmour(person, team, lodGeos = []) {
     const U = araMode ? (person.height || 1.75) / TALL : 1, bones = person.skeleton.bones, { pos, si, sw, headTop } = fitSource(person, U);
     const index = new Map(bones.map((b, i) => [b.name, i]));
     const J = name => { const e = person.skeleton.boneInverses[index.get(name)].elements; return new T.Vector3(-e[12], -e[13], -e[14]).multiplyScalar(1 / U); };
@@ -180,6 +203,7 @@ export function install(ctx) {
     // The stock people wear a full shell and a visor; a real look keeps its own face and hair: a cap and the team's crest on it, so
     // the colours and the crest still read from far away.
     const open = araMode, lift = open ? .085 : 0;
+    if (open) for (const g of new Set([...bodyMeshes(person).map(m => m.geometry), ...lodGeos])) tuck(g, c, U, RX, RY, RZ);
     if (!open) { const shell = new T.SphereGeometry(1, 22, 16); shell.scale(RX, RY, RZ); shell.translate(c.x, c.y, c.z); put(plates, 'head', shell, PALE); }
     const cap = new T.SphereGeometry(1.045, 22, 8, 0, Math.PI * 2, 0, Math.PI * (open ? .3 : .34)); cap.scale(RX, RY, RZ); cap.translate(c.x, c.y, c.z); put(plates, 'head', cap, TEAMC);
     if (!open) { const jaw = new T.CylinderGeometry(1.06, .82, .075, 18, 1, true, -1.75, 3.5); jaw.scale(RX, 1, RZ); jaw.translate(c.x, c.y - .075, c.z + .004); put(plates, 'head', jaw, DARK, .82); }
@@ -297,7 +321,7 @@ export function install(ctx) {
       motion = person.motion;
       for (const o of person.root.children) if (o.name === 'Blob shadow') o.visible = false;
       root.add(person.root); person.root.updateMatrixWorld(true);
-      markHeat(person); buildArmour(person, team);
+      markHeat(person); buildArmour(person, team, lod ? lod.geos : []);
       const b = person.byName;
       // How each hand lies in the bind pose (rig bones rest unrotated, so this is read straight from the joints).
       const at = n => { const e = person.skeleton.boneInverses[person.skeleton.bones.indexOf(b[n])].elements; return new T.Vector3(-e[12], -e[13], -e[14]); };

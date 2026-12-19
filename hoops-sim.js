@@ -176,7 +176,7 @@
   block:{human:.45,bot:.25},   // a block jump's lunge towards the release (m): a little more range, never a late jump saved
   pull:{human:.55,bot:.22},    // how far a run on the floor is bent into a loose ball or a catch (0..1)
   near:2.3};                   // and from how close (m)
- function create({size=2,seed=1,target=11,level='regular',players:list=[],first=null}={}){
+ function create({size=2,seed=1,target=11,level='regular',players:list=[],first=null,practice=null}={}){
   let s=seed>>>0||1;const rnd=()=>{s=(s+0x6D2B79F5)>>>0;let t=s;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296;};
   const range=(a,b)=>a+(b-a)*rnd(),gauss=()=>(rnd()+rnd()+rnd()+rnd()-2)*1.0;
   const events=[],emit=(e,d)=>events.push(d?{e,...d}:{e});
@@ -395,8 +395,8 @@
    // Baskets off a pass, one after another, and the whole side starts to bloom: everybody's window is a little wider.
    const was=state.flow[sh.team];if(as){state.flow[sh.team]=Math.min(FLOW,was+1);state.flow[1-sh.team]=Math.max(0,state.flow[1-sh.team]-1);}if(as&&was<FLOW&&state.flow[sh.team]===FLOW)emit('bloom',{team:sh.team});
    emit('score',{id:p.id,team:sh.team,pts:sh.pts,plus,kind:sh.kind,style:sh.style||null,turn:sh.turn||0,tricks:sh.tricks||0,type:sh.type||null,tag:sh.tag,assist:as?.id||null,swish:!sh.rim,score:[...state.score]});ball.shot=null;
-   const mine=state.score[sh.team],theirs=state.score[1-sh.team];if(mine>=state.target&&(mine-theirs>=STREET.by2||mine>=state.target+STREET.cap)){state.phase='over';state.t=0;state.winner=sh.team;emit('over',{team:sh.team,score:[...state.score]});}
-   else{state.phase='made';state.t=0;state.next=STREET.keep||plus?sh.team:1-sh.team;state.five=as?[as.id,p.id]:null;}
+   const mine=state.score[sh.team],theirs=state.score[1-sh.team];if(!prac&&mine>=state.target&&(mine-theirs>=STREET.by2||mine>=state.target+STREET.cap)){state.phase='over';state.t=0;state.winner=sh.team;emit('over',{team:sh.team,score:[...state.score]});}
+   else{state.phase='made';state.t=0;state.next=STREET.keep||plus?sh.team:1-sh.team;state.five=as?[as.id,p.id]:null;if(prac)state.next=prac.me().team;}
   }
 
   // ------------------------------------------------------------------ dribble moves
@@ -488,7 +488,7 @@
   function pickTarget(p){const m=hyp(p.in.mx,p.in.mz);let best=null,bs=-1e9;for(const q of mates(p)){if(down(q))continue;const dx=q.x-p.x,dz=q.z-p.z,d=hyp(dx,dz)||1,dir=m>.25?(dx*p.in.mx+dz*p.in.mz)/d/m:.3;const s=dir*2.2-passRisk(p,q)*.6+(q.call>0?.6:0)+(lobOn(p,q)?.9:0)-d*.02;if(s>bs){bs=s;best=q;}}return best;}
 
   // ------------------------------------------------------------------ defence
-  function reach(p){if(busy(p)||p.recover>0||p.y>.05)return false;act(p,'reach');p.recover=p.human?.46:.62;emit('reach',{id:p.id});return true;}
+  function reach(p){if(p.soft||busy(p)||p.recover>0||p.y>.05)return false;act(p,'reach');p.recover=p.human?.46:.62;emit('reach',{id:p.id});return true;}
   // How far out the ball is, for a hand coming from `p`: the middle of a crossover in front of you is the time to go.
   function exposed(p,h){
    const f=facing(h),left={x:f.z,z:-f.x},d=hyp(p.x-h.x,p.z-h.z)||1,sideOf=((p.x-h.x)*left.x+(p.z-h.z)*left.z)/d,front=((p.x-h.x)*f.x+(p.z-h.z)*f.z)/d,a=h.act,ballSide=-h.hand;
@@ -505,11 +505,11 @@
     if(rnd()<(p.human?.75:.45)){give(p,'steal');}else{const a=Math.atan2(p.x-h.x,p.z-h.z)+range(-.9,.9);loose(Math.sin(a)*3.2,1.6,Math.cos(a)*3.2,p.id);ball.stolen=p.id;}}
    else{p.slow=Math.max(p.slow,.36);reachIn(p,h);}
   }
-  function jump(p){if(p.y>.01||busy(p)||p.recover>.3)return false;p.vy=3.55+.35*p.rate.reb;p.act={k:'hop',t:0,d:.2};p.tried=false;p.stam=Math.max(0,p.stam-.05);emit('jump',{id:p.id});lunge(p);return true;}
+  function jump(p){if(p.soft||p.y>.01||busy(p)||p.recover>.3)return false;p.vy=3.55+.35*p.rate.reb;p.act={k:'hop',t:0,d:.2};p.tried=false;p.stam=Math.max(0,p.stam-.05);emit('jump',{id:p.id});lunge(p);return true;}
   // A hand at a pass going by: a defender who reads it can take it. Shots are stopped only by touching them (paws).
   function handsOn(p){
    if(down(p))return;const h=holder(),up=p.y>.1,top=p.y+(up?2.45:p.hands>.5||p.guard?2.2:1.95);
-   if(ball.mode==='pass'&&ball.pass&&byId.get(ball.pass.by).team!==p.team&&!ball.pass.tried[p.id]){const d=hyp(ball.x-p.x,ball.z-p.z);if(d<.62+airReach(p)*.5&&ball.y<top&&ball.pass.t>.05){ball.pass.tried[p.id]=true;if(rnd()<(ball.pass.kind==='bounce'?-.08:0)+.3+.45*p.rate.def+(p.perk.hands||0)-(byId.get(ball.pass.by).perk.vision||0)){const by=ball.pass.by;byId.get(by).stats.tov++;p.stats.stl++;emit('steal',{id:p.id,from:by,pass:true});if(rnd()<.6)give(p,'steal');else loose(ball.vx*.25+range(-1.5,1.5),2,ball.vz*.25+range(-1.5,1.5),p.id);}}}
+   if(ball.mode==='pass'&&ball.pass&&byId.get(ball.pass.by).team!==p.team&&!ball.pass.tried[p.id]&&!p.soft){const d=hyp(ball.x-p.x,ball.z-p.z);if(d<.62+airReach(p)*.5&&ball.y<top&&ball.pass.t>.05){ball.pass.tried[p.id]=true;if(rnd()<(ball.pass.kind==='bounce'?-.08:0)+.3+.45*p.rate.def+(p.perk.hands||0)-(byId.get(ball.pass.by).perk.vision||0)){const by=ball.pass.by;byId.get(by).stats.tov++;p.stats.stl++;emit('steal',{id:p.id,from:by,pass:true});if(rnd()<.6)give(p,'steal');else loose(ball.vx*.25+range(-1.5,1.5),2,ball.vz*.25+range(-1.5,1.5),p.id);}}}
   }
 
   // ------------------------------------------------------------------ the ball magnet
@@ -620,7 +620,7 @@
   const air=p=>p.y>.05;
   function touches(inHand){
    if(state.phase!=='live')return false;
-   for(const p of players){const w=p.paw;if(!w)continue;if(hyp(ball.x-w[0],ball.y-w[1],ball.z-w[2])>BALL+PAW)continue;
+   for(const p of players){const w=p.paw;if(!w||p.soft)continue;if(hyp(ball.x-w[0],ball.y-w[1],ball.z-w[2])>BALL+PAW)continue;
     // In his hands it is his until it is up past his head, and a hand coming at it from below or the side only meets his fingers.
     if(inHand){const h=holder(),r=h&&toRim(h);if(h&&h.team!==p.team&&SHOOT.has(h.act?.k)&&!h.act.done&&air(p)&&ball.y>h.y+1.75&&w[1]>p.y+SHOULDER+.2&&w[1]>ball.y-.02&&(p.x-h.x)*r.x+(p.z-h.z)*r.z>-.15){swat(p,true);return true;}else if(h&&h.team!==p.team&&SHOOT.has(h.act?.k)&&!h.act.done&&handFoul(p,h))return true;}
     else if(ball.mode==='shot'&&ball.shot&&!ball.shot.blocked&&(ball.shot.tag!=='sweet'||air(p))&&ball.shot.team!==p.team&&!ball.shot.rim){swat(p,false);return true;}
@@ -1225,6 +1225,46 @@
    if(y<hand+peak+REACH.tip&&rnd()<.25+.6*lv.time)jump(p);
   }
 
+  // ------------------------------------------------------------------ practice
+  // A court to learn on (hoops-game.js PRACTICE): no shot clock, no end, and the ball always comes back to the person.
+  // `def` is who stands in front: 'none' (the other side stays off the court, one of them behind the baseline to feed it
+  // back), 'soft' (one guards you with his hands up but never reaches, jumps or blocks) or 'on' (one guards you for real,
+  // at a rookie's level). A mate on your side plays off the ball, takes screens and cuts, and gives it straight back.
+  // Created without `practice` none of this runs, so a real game (and the server's) is unchanged.
+  const prac=practice?{def:'none',made:.75,dead:.55,loose:0,me:()=>players.find(p=>p.human)||players[0]}:null;
+  const REST=[[1.9,.55],[-7.75,-4.2]];
+  function practiceSet(def){
+   if(!prac)return null;prac.def=['none','soft','on'].includes(def)?def:'none';state.practice=prac.def;const m=prac.me(),D=players.filter(p=>p.team!==m.team);
+   prac.feeder=D[0]?.id;prac.guard=prac.def==='none'?null:(D[1]||D[0])?.id??null;
+   D.forEach((p,i)=>{p.soft=prac.def==='soft'&&p.id===prac.guard;p.level=LEVELS.rookie;p.rest={x:REST[i%2][0],z:REST[i%2][1]};p.bot.assign=m.id;if(p.soft){p.act=p.act&&down(p)?p.act:null;p.recover=0;}});
+   return prac.def;
+  }
+  // Theirs with the ball, a ball that lies about, a make, a whistle: it is passed back to you from where it is.
+  function feed(why,from){
+   const m=prac.me(),f=from||byId.get(prac.feeder)||foes(m)[0];prac.loose=0;owed=null;
+   Object.assign(state,{phase:'live',t:0,offense:m.team,cleared:true,clock:CLOCK,handler:m.id,five:null});state.possession++;
+   for(const p of players){p.bot.plan=null;p.bot.next=0;p.bot.give=0;}
+   ball.shot=ball.pass=ball.stolen=null;ball.owner=f.id;ball.mode='drib';f.hold=null;f.post=f.set=f.box=false;if(!from||!down(f))f.act=null;
+   throwPass(f,m,{check:true});for(const p of players)ball.pass.tried[p.id]=true;lastPasser=null;
+   emit('feed',{id:f.id,to:m.id,why});
+  }
+  function practiceTick(dt){
+   const m=prac.me(),h=holder();state.clock=CLOCK;
+   if(h&&h.team!==m.team){if(h.y<.05)feed('stop',h);return;}
+   const lying=ball.mode==='loose'||ball.mode==='shot'&&!!ball.shot?.rim;prac.loose=lying?prac.loose+dt:0;if(prac.loose>2.4)feed('loose');
+  }
+  function practiceBot(p,dt){
+   const m=prac.me();
+   if(p.team===m.team){// the mate: plays off the ball (botOff), and with it gives it straight back
+    if(ball.owner!==p.id){p.bot.give=0;return false;}
+    p.in.shoot=p.in.guard=false;p.in.mx=p.in.mz=0;p.in.turbo=false;
+    if((!p.act||p.act.k==='catch')&&(p.bot.give=(p.bot.give||0)+dt)>.45&&!down(m)){p.bot.give=0;p.hold=null;throwPass(p,m,{check:true});lastPasser=null;}
+    return true;}
+   if(down(p)){p.in.mx=p.in.mz=0;return true;}
+   if(p.id===prac.guard){p.bot.assign=m.id;botDef(p,dt);if(p.soft){p.in.turbo=false;}return true;}
+   p.in.guard=p.in.shoot=false;p.hands=Math.max(0,p.hands-dt*4);steer(p,p.rest.x,p.rest.z,{stop:.15,turbo:hyp(p.rest.x-p.x,p.rest.z-p.z)>3});return true;
+  }
+
   // ------------------------------------------------------------------ one tick
   function step(){
    const dt=STEP;state.tick++;state.time+=dt;state.t+=dt;
@@ -1236,12 +1276,12 @@
    }else if(state.phase==='made'){for(const p of players)if(!down(p)){p.in.mx*=.9;p.in.mz*=.9;p.in.turbo=false;p.was.shoot=p.in.shoot;p.queue.length=0;}
     // Off a pass: the two of them find each other for a slap of hands on the way back.
     if(state.five){const [a,b]=state.five.map(id=>byId.get(id)),d=hyp(a.x-b.x,a.z-b.z);if(d<1.12&&a.y<.05&&b.y<.05){emit('five',{id:a.id,with:b.id});state.five=null;}else if(state.t>.25)for(const [p,q] of [[a,b],[b,a]])if(!p.human&&!down(p)&&p.y<.05)steer(p,q.x,q.z,{turbo:d>2.5,stop:.95,full:true});}
-    if(state.t>1.9)startCheck(state.next,'basket');}
-   else if(state.phase==='dead'){for(const p of players){p.in.mx*=.9;p.in.mz*=.9;p.was.shoot=p.in.shoot;p.queue.length=0;}if(state.t>1.2)startCheck(state.next,state.deadWhy);}
+    if(prac?state.t>prac.made:state.t>1.9)prac?feed('made'):startCheck(state.next,'basket');}
+   else if(state.phase==='dead'){for(const p of players){p.in.mx*=.9;p.in.mz*=.9;p.was.shoot=p.in.shoot;p.queue.length=0;}if(prac?state.t>prac.dead:state.t>1.2)prac?feed(state.deadWhy||'dead'):startCheck(state.next,state.deadWhy);}
    else if(state.phase==='over'){for(const p of players){p.in.mx*=.92;p.in.mz*=.92;p.in.turbo=false;}}
    else{// live
-    const h=holder();if(h||ball.mode==='pass')state.clock-=dt;
-    for(const p of players){if(p.human){human(p);continue;}if(down(p)){p.in.mx=p.in.mz=0;continue;}if(ball.owner===p.id)botBall(p,dt);else if(p.team===state.offense)botOff(p,dt);else botDef(p,dt);}
+    const h=holder();if(prac)practiceTick(dt);else if(h||ball.mode==='pass')state.clock-=dt;
+    for(const p of players){if(p.human){human(p);continue;}if(prac&&practiceBot(p,dt))continue;if(down(p)){p.in.mx=p.in.mz=0;continue;}if(ball.owner===p.id)botBall(p,dt);else if(p.team===state.offense)botOff(p,dt);else botDef(p,dt);}
     if(h&&ball.owner===h.id&&!state.cleared&&isTwo(h.x,h.z)){state.cleared=true;emit('cleared',{team:h.team});}
     if(state.clock<=0&&(holder()||ball.mode==='pass')&&!SHOOT.has(holder()?.act?.k)){turnover(state.offense,'clock');}
    }
@@ -1268,10 +1308,14 @@
    }
   }
   startCheck(state.offense,'start');for(const p of players){p.x=p.spot.x*1.05+(p.team?1:-1)*.8;p.z=Math.max(-COURT.len-1,p.spot.z-1.6);p.yaw=0;}
+  if(prac){practiceSet(practice.def??(typeof practice==='string'?practice:'none'));const m=prac.me();events.length=0;let k=0;
+   for(const p of players){if(p===m){p.x=0;p.z=-8.4;}else if(p.team===m.team){p.x=k++%2?-4.6:4.6;p.z=-6.4;}else if(p.id===prac.guard){p.x=0;p.z=-7;}else{p.x=p.rest.x;p.z=p.rest.z;}p.yaw=0;}feed('start');}
   return {players,ball,state,events,step,byId:id=>byId.get(id),contest:id=>contest(byId.get(id)),lobFor:id=>{const p=byId.get(id);if(!p||ball.owner!==id||state.phase!=='live')return null;const q=pickTarget(p);return q&&lobOn(p,q)?q.id:null;},windowOf:id=>{const p=byId.get(id);return windowOf(p,p.act?.k||'jumper',contest(p));},landing,
    input(id,v){const p=byId.get(id);if(!p)return;const n=k=>Number.isFinite(v[k])?clamp(v[k],-1,1):0;p.in.mx=n('mx');p.in.mz=n('mz');p.in.turbo=!!v.turbo;p.in.shoot=!!v.shoot;p.in.guard=!!v.guard;},
    press(id,k){const p=byId.get(id);if(p&&p.queue.length<4&&(MOVES.has(k)||k==='pass'||k==='steal'||k==='jump'||k==='screen'||k==='cut'))p.queue.push(k);},
    // Somebody joins a bot's place (or leaves it to a bot again).
+   // Practice only: who stands in front of you now ('none', 'soft', 'on'); null in a real game.
+   practice:def=>practiceSet(def),
    seat(id,def){const p=byId.get(id);if(!p)return null;Object.assign(p,{human:!!def.human,name:def.name||p.name,perk:{...def.perk},wide:!!def.wide,plain:!!def.plain});if(FORMS[def.form])p.form=def.form;if(def.rate)p.rate={...RATE,...def.rate};p.grip=gripOf(p);p.queue.length=0;Object.assign(p.in,{mx:0,mz:0,turbo:false,shoot:false,guard:false});p.bot.plan=null;return p;}};
  }
  root.HoopsSim={create,STREET,HIT,CHAIN,TRICK,JAM,BACK,CAST,STYLES,STEP,COURT,HOOP,BOARD,BALL,CLOCK,ACT,RELEASE,FORMS,TYPES,rise,HANDLES,MOVES,flick,stride,ahead,SHOOT,TIMED,DUNKS,LAYS,OOP,ASSIST,FLOW,gradeOf,LEVELS,RATE,isTwo,rimDist,inside,cornerZ,MAGNET,FEEL,feet,unfeet,open,cancelAt};

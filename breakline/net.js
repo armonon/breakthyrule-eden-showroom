@@ -7,11 +7,14 @@
 //   - hits, ammo, pickups and the score are the server's. It judges a shot where the others were on your screen, at most
 //     200 ms back (`v` on every input is the tick you were looking at).
 // Loaded only when ONLINE is pressed; the solo game never needs it.
-import { packInput, applyInput, readRow, decodeEvent, KINDS, PHASES } from './net-wire.js?v=045c762fea83';
-import { blankInput } from './sim.js?v=045c762fea83';
-import { setBarrier } from './arena.js?v=045c762fea83';
+import { packInput, applyInput, readRow, decodeEvent, KINDS, PHASES } from './net-wire.js?v=efb6255be4e5';
+import { blankInput } from './sim.js?v=efb6255be4e5';
+import { setBarrier } from './arena.js?v=efb6255be4e5';
 
-const DT = 1 / 60, DELAY = 6, SEND_EVERY = 2, HISTORY = 90;
+// HISTORY: the inputs kept until the server has acknowledged them (10 s). A page held up by a busy machine can be far ahead of
+// what the server has acknowledged when a snapshot is finally read; an input dropped from here could not be replayed on top
+// of the server's state, and the page would part from the server for good (a big correction every time).
+const DT = 1 / 60, DELAY = 6, SEND_EVERY = 2, HISTORY = 600;
 const lerp = (a, b, t) => a + (b - a) * t, turn = (a, b, t) => { let d = b - a; d = Math.atan2(Math.sin(d), Math.cos(d)); return a + d * t; };
 const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : 'bl-' + Math.random().toString(16).slice(2) + Date.now().toString(16));
 
@@ -19,7 +22,7 @@ export function createNet(ctx) {
   const { hooks, sim, game, WEAPONS, P } = ctx;
   const net = { active: false, ping: 0, status: '', building: false, kbps: 0, fixes: 0, maxFix: 0, sumFix: 0, snaps: 0, room: '' };
   let ws = null, onState = () => { }, built = false, matchNo = -1, you = -1, pending = null;
-  let lastRound = -1, localHits = 0, localHitAt = 0, seq = 0, sentTo = -1, history = [], lastSnap = null, lastAt = 0, view = 0, bytes = 0, bytesAt = performance.now(), fireAt = 0, phaseIdx = -1;
+  let flushing = false, fixId = 0, lastRound = -1, localHits = 0, localHitAt = 0, seq = 0, sentTo = -1, history = [], lastSnap = null, lastAt = 0, view = 0, bytes = 0, bytesAt = performance.now(), fireAt = 0, phaseIdx = -1;
   const buffers = [], lastRows = [];
 
   const me = () => game.me;
@@ -122,20 +125,20 @@ export function createNet(ctx) {
       if (!row.alive || row.launching || gm.phase === 'over') { Object.assign(f, { x: row.x, y: row.y, z: row.z, vx: row.vx, vz: row.vz, yaw: row.yaw, pitch: row.pitch, air: row.air, crouch: row.crouch, sprinting: row.sprinting }); if (row.launching && f.ctl) f.ctl.reset({ x: row.x, z: row.z, y: 0, yaw: row.yaw, nextTick: f.ctl.tick }); }
       if (!wasAlive && row.alive) { f.k = sim.blankKit(); history = []; }
     }
-    if (y.c) reconcile(y.c, y.a);
+    if (y.c) { reconcile(y.c, y.a, y.w); fixId = y.k | 0; }
     else if (history.length) while (history.length && history[0].seq <= y.a) history.shift();
     // What happened, as pictures and sound.
     for (const e of m.ev) play(e);
   }
-  function reconcile(state, ack) {
+  function reconcile(state, ack, why = '') {
     const f = me(); if (!f.ctl) return;
-    { const h = history.find(h => h.seq === ack); if (h && h.p) { const e = Math.hypot(h.p[0] - state.position[0], h.p[1] - state.position[1], h.p[2] - state.position[2]); net.fixes++; net.maxFix = Math.max(net.maxFix, e); net.sumFix += e; (net.log ||= []).push([game.phase, +e.toFixed(2), history.length]); if (e > 1.5) (net.big ||= []).push({ e: +e.toFixed(1), ack, n: lastSnap?.n, phase: game.phase, pred: h.p.map(v => +v.toFixed(1)), srv: state.position.map(v => +v.toFixed(1)), now: [f.x, f.y, f.z].map(v => +v.toFixed(1)), hist: history.length }); if (net.log.length > 40) net.log.shift(); } }
+    { const h = history.find(h => h.seq === ack); if (h && h.p) { const e = Math.hypot(h.p[0] - state.position[0], h.p[1] - state.position[1], h.p[2] - state.position[2]); net.fixes++; net.maxFix = Math.max(net.maxFix, e); net.sumFix += e; (net.log ||= []).push([game.phase, +e.toFixed(2), history.length, why]); (net.why ||= {})[why] = (net.why[why] || 0) + 1; if (e > 1.5) (net.big ||= []).push({ e: +e.toFixed(1), ack, n: lastSnap?.n, phase: game.phase, pred: h.p.map(v => +v.toFixed(1)), srv: state.position.map(v => +v.toFixed(1)), now: [f.x, f.y, f.z].map(v => +v.toFixed(1)), hist: history.length }); if (net.log.length > 40) net.log.shift(); } }
     const before = [f.ctl.position.x, f.ctl.position.y, f.ctl.position.z];
     try { f.ctl.restoreState(state); } catch (e) { console.warn('[breakline] reconcile', e); return; }
     while (history.length && history[0].seq <= ack) history.shift();
     if (!f.alive || f.launch || game.phase === 'menu') return;
     const keep = Object.assign({}, f.in);
-    for (const h of history) { f.in = blankInput(); applyInput(f.in, h.a); sim.predictTick(f, true); }
+    for (const h of history) { f.in = blankInput(); applyInput(f.in, h.a); sim.predictTick(f, true); const p = f.ctl.position; h.p = [p.x, p.y, p.z]; h.r = [f.x, f.y, f.z]; }   // the replayed run is the page's run now
     f.in = keep;
     // A small miss is blended away over about 100 ms (the camera is drawn off the true place by what is left); a big one snaps.
     const q = f.ctl.position, o = P.corr || [0, 0, 0], d = [o[0] + before[0] - q.x, o[1] + before[1] - q.y, o[2] + before[2] - q.z];
@@ -169,15 +172,10 @@ export function createNet(ctx) {
     const id = seq++; history.push({ seq: id, a: packed }); if (history.length > HISTORY) history.shift();
     if (P.corr) { P.corr = P.corr.map(v => v * .86); if (Math.hypot(...P.corr) < .004) P.corr = null; }
     f.px = f.x; f.py = f.y; f.pz = f.z; f.pyaw = f.yaw;
-    if (!dead && !f.launch && f.ctl && game.phase !== 'over') { sim.predictTick(f); const p = f.ctl.position; history[history.length - 1].p = [p.x, p.y, p.z]; }
+    if (!dead && !f.launch && f.ctl && game.phase !== 'over') { sim.predictTick(f); const p = f.ctl.position, h = history[history.length - 1]; h.p = [p.x, p.y, p.z]; h.r = [f.x, f.y, f.z]; }
     else { I.melee = I.frag = I.smoke = I.thrust = I.reload = I.interact = I.click = false; I.edges = 0; I.swap = -1; }
     if (I.swap >= 0) I.swap = -1;
-    if ((id & (SEND_EVERY - 1)) === SEND_EVERY - 1) {
-      const i = history.filter(h => h.seq > sentTo).slice(-6); if (i.length) {
-        sentTo = i[i.length - 1].seq;
-        send({ t: 'bl', a: 'in', q: i[0].seq, i: i.map(h => h.a), v: Math.max(0, Math.floor(view)), r: [Math.round(f.x * 100), Math.round(f.y * 100), Math.round(f.z * 100)] });
-      }
-    }
+    if (!flushing) { flushing = true; Promise.resolve().then(flush); }
     // Others, a little behind.
     if (lastSnap) {
       const est = lastSnap.n + (performance.now() - lastAt) / (DT * 1000);
@@ -187,6 +185,19 @@ export function createNet(ctx) {
     }
     if (performance.now() - bytesAt > 2000) { net.kbps = +(bytes / 1024 / ((performance.now() - bytesAt) / 1000)).toFixed(1); bytes = 0; bytesAt = performance.now(); }
   };
+  // The inputs go out once all the ticks of this frame have run: every two ticks at an even pace, and a frame that caught up
+  // on several ticks at once (a busy machine) sends them together, not as a burst of messages that the server would count
+  // against its limit. Every input goes, in order, six to a message; `r` is where the page stood after the last one.
+  function flush() {
+    flushing = false;
+    const f = me(); if (!f || !net.active) return;
+    const unsent = history.filter(h => h.seq > sentTo); if (unsent.length < SEND_EVERY) return;
+    for (let k = 0; k < unsent.length; k += 6) {
+      const i = unsent.slice(k, k + 6), last = i[i.length - 1], p = last.r || [f.x, f.y, f.z];
+      send({ t: 'bl', a: 'in', q: i[0].seq, i: i.map(h => h.a), v: Math.max(0, Math.floor(view)), r: p.map(v => Math.round(v * 100)), k: fixId });
+      sentTo = last.seq;
+    }
+  }
   function show(o, buf, R) {
     if (!buf || !buf.length) return;
     o.px = o.x; o.py = o.y; o.pz = o.z; o.pyaw = o.yaw;

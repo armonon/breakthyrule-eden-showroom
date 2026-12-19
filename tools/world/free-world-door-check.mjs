@@ -25,6 +25,11 @@ const p = await openPage(view);
 try {
   await p.goto(`${base}/open-world.html?server=0`);
   for (let i = 0; i < 300 && !(await p.evaluate('!!(window.openWorld?.ready&&openWorld.fortReady)').catch(() => false)); i++) await sleep(200);
+  // The title card (open-world-mode.js) waits for START once the loading screen has gone.
+  for (let i = 0; i < 400 && (await p.evaluate('openWorld.mode?.phase').catch(() => null)) === 'loading'; i++) await sleep(200);
+  report.title = await p.evaluate(`openWorld.mode?.phase`);
+  assert.equal(report.title, 'title', 'the title card is up');
+  await p.evaluate(`document.getElementById('fw-start').click()`);
   await sleep(2500);
   report.spawn = await ev(p, `const q=openWorld.pos;return {x:+q.x.toFixed(1),z:+q.z.toFixed(1),door:!!openWorld.scene.getObjectByName('Doorway to the free world')}`);
   assert.ok(report.spawn.door, 'the doorway is in the scene');

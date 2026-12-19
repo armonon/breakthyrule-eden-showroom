@@ -40,5 +40,5 @@ export function createAwareness({ root, scene, camera, farmers }) {
       const busy = f.act && f.atPost && f.alert < .3 ? .45 : 1; m.position.set(f.p.x, .08, f.p.z); m.rotation.z = -f.yaw; m.scale.setScalar(sight * .5 * busy);
       m.material.color.set(f.state === 'chase' ? 0xff3020 : f.alert > .3 ? 0xffa030 : 0xffe08a); m.material.opacity = f.state === 'chase' ? .7 : .4 + f.alert * .3; });
   }
-  return { update };
+  return { update, cones };
 }

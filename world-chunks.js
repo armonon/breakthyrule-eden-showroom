@@ -150,6 +150,18 @@ root.createWorldGenerator=function({seed=1,core=null,landmarks=[]}={}){
   for(const s of data.sites)walls.push([s.x,s.z,s.w+3,s.d+3,s.base],[s.x,s.z,s.w,s.d,s.base+s.h]);
   for(const p of data.props)walls.push(p.kind==='tree'?[p.x,p.z,.55,.55,p.y+p.h*.55]:[p.x,p.z,p.r*1.3,p.r*1.3,p.y+p.h*.8]);
   return {walls};}
- return {seed,core,CHUNK,CELL,RES,GRID,FLOOR,height,surface,urban,forest,beyond,chunk,colliders,line,exists};
+ // Every landmark plaza whose centre lies in the rectangle, without building the blocks: the same sites chunk() gives,
+ // cheap enough to look kilometres ahead (the Free World's tracker). Sorted by id so both sides list them alike.
+ function sitesIn(x0,z0,x1,z1){
+  const out=[];if(!landmarks.length)return out;
+  for(let i=Math.floor(x0/GRID)-1;i<=Math.floor(x1/GRID)+1;i++)for(let j=Math.floor(z0/GRID)-1;j<=Math.floor(z1/GRID)+1;j++){
+   const a=Math.floor(i/SITE),b=Math.floor(j/SITE);
+   if(i-a*SITE!==Math.floor(hash(seed+61,a,b)*SITE)||j-b*SITE!==Math.floor(hash(seed+62,a,b)*SITE))continue;
+   const bx0=line(0,i)+half(i)+WALK,bx1=line(0,i+1)-half(i+1)-WALK,bz0=line(1,j)+half(j)+WALK,bz1=line(1,j+1)-half(j+1)-WALK;
+   const s=siteOf(i,j,bx0,bx1,bz0,bz1,urban((bx0+bx1)/2,(bz0+bz1)/2));
+   if(s&&s.x>=x0&&s.x<x1&&s.z>=z0&&s.z<z1)out.push(s);}
+  return out.sort((p,q)=>p.id<q.id?-1:p.id>q.id?1:0);
+ }
+ return {seed,core,CHUNK,CELL,RES,GRID,FLOOR,height,surface,urban,forest,beyond,chunk,colliders,line,exists,sitesIn};
 };
 })(typeof window==='object'?window:globalThis);
