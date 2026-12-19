@@ -15,7 +15,7 @@
 //   &splatAt=x,y,z  &splatRot=rx,ry,rz (degrees; default 0,0,0 for the Nu Apple bake, 180,0,0 for other files)
 //   &splatScale=s   &splatProxy=1|0   &splatStdDev=<n>
 //   &splatLod=<count>         splats drawn a frame (default LOD_BUDGET; 0 = every splat, no level of detail)
-// Debug: breakline.splat() → { loaded, splats, loadMs, sort50, sort95, shown, proxied, ... }; breaklineSplat.meshes.
+// Debug: breakline.splat() → { loaded, splats (the whole set), drawn (a frame), loadMs, sort50, sort95, shown, proxied, ... }; breaklineSplat.meshes.
 import { SparkRenderer, SplatMesh } from '@sparkjsdev/spark';
 
 export const NUAPPLE_SPLAT = '/assets/breakline/splat/nuapple-lod.rad';
@@ -41,7 +41,7 @@ export function install(ctx) {
     m.position.set(at[0], at[1], at[2]); m.rotation.set(rot[0] * Math.PI / 180, rot[1] * Math.PI / 180, rot[2] * Math.PI / 180); m.scale.setScalar(scale);
     m.name = 'splat ' + url.split('/').pop(); m.visible = false;
     m.initialized.then(() => {
-      state.loaded++; state.splats += m.numSplats || m.packedSplats?.numSplats || 0;
+      state.loaded++;
       if (state.loaded + state.failed === list.length) state.loadMs = Math.round(performance.now() - state.startedAt);
       update();
     }).catch(e => { state.failed++; console.warn('[breakline] the splat did not load; the Form look stays', url, e); update(); });
@@ -57,9 +57,11 @@ export function install(ctx) {
   const depthOnly = new THREE.MeshBasicMaterial({ colorWrite: false });
   depthOnly.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', `vec3 transformed = vec3(position) - normalize(normal) * ${INSET.toFixed(3)};`); };
   depthOnly.customProgramCacheKey = () => 'breakline-splat-proxy';
-  const swapped = new Map();     // mesh → its own material, so the Form look comes back if the splat goes
-  const proxyOn = o => { if (!o.isMesh || swapped.has(o)) return; swapped.set(o, o.material); o.material = depthOnly; o.castShadow = false; };
-  const proxyOff = () => { for (const [o, m] of swapped) o.material = m; swapped.clear(); };
+  // mesh → its own material, draw order and shadow, so the Form look comes back if the splat goes. The proxy writes no
+  // colour, so it has to be drawn before everything else: whatever drew earlier would keep its colour behind a wall.
+  const swapped = new Map();
+  const proxyOn = o => { if (!o.isMesh || swapped.has(o)) return; swapped.set(o, [o.material, o.renderOrder, o.castShadow]); o.material = depthOnly; o.renderOrder = -1000; o.castShadow = false; };
+  const proxyOff = () => { for (const [o, [m, r, c]] of swapped) { o.material = m; o.renderOrder = r; o.castShadow = c; } swapped.clear(); };
 
   // Test mode (?splat=<url>): every mesh of the map draws depth only, as in phase 1; transparent dressing goes.
   const hiddenTest = [];
@@ -92,7 +94,10 @@ export function install(ctx) {
   const api = window.breaklineSplat = { spark, meshes, state, update, depthOnly,
     stats() {
       const s = [...state.sortMs].sort((a, b) => a - b), p = k => s.length ? +s[Math.min(s.length - 1, Math.floor(s.length * k))].toFixed(2) : null;
-      return { urls: state.urls, auto, loaded: state.loaded, failed: state.failed, splats: state.splats, loadMs: state.loadMs, shown: state.shown, proxied: swapped.size,
+      // With level of detail numSplats is what is drawn a frame; the whole set (with its LoD nodes) sits in the context.
+      state.splats = meshes.reduce((n, m) => n + ((m.context?.splats || m.packedSplats)?.numSplats || 0), 0);
+      const drawn = meshes.reduce((n, m) => n + (m.visible ? m.numSplats || 0 : 0), 0);
+      return { urls: state.urls, auto, loaded: state.loaded, failed: state.failed, splats: state.splats, drawn, loadMs: state.loadMs, shown: state.shown, proxied: swapped.size,
         sorts: state.sorts, sort50: p(.5), sort95: p(.95), proxy, lod: lod || null, heapMB: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null };
     },
     // Debug: show or hide the splat by hand (the proxy follows).

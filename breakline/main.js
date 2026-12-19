@@ -5,20 +5,20 @@
 // The player moves with the game's own movement (player-movement.js + parkour.js through expedition-controller.js:
 // sprint, slide, vault and clamber), with this mode's kit on top: thrust, ground pound, a hover while aiming in the
 // air and a sprinting shoulder charge. Bots press the same buttons through the same weapon code.
-import { movementWorld, navGrid, rayBoxes, setBarrier, floorAt, TEAM, PAD_X, BOUNDS } from './arena.js?v=2b40687cfca1';
-import { WEAPONS, LOADOUT, PRESET, applyDamage, damageAt, makeFighter, arm, MEDALS } from './rules.js?v=2b40687cfca1';
-import { createFigure, gunMesh } from './fighters.js?v=2b40687cfca1';
-import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=2b40687cfca1';
-import { createSim, findHolds } from './sim.js?v=2b40687cfca1';
-import { installMovement, makeMover } from './sim-move.js?v=2b40687cfca1';
+import { movementWorld, navGrid, rayBoxes, setBarrier, floorAt, TEAM, PAD_X, BOUNDS } from './arena.js?v=d8b8834c1709';
+import { WEAPONS, LOADOUT, PRESET, applyDamage, damageAt, makeFighter, arm, MEDALS } from './rules.js?v=d8b8834c1709';
+import { createFigure, gunMesh } from './fighters.js?v=d8b8834c1709';
+import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=d8b8834c1709';
+import { createSim, findHolds } from './sim.js?v=d8b8834c1709';
+import { installMovement, makeMover } from './sim-move.js?v=d8b8834c1709';
 
-import { createHooks } from './hooks.js?v=2b40687cfca1';
-import { install as installBodies } from './bodies.js?v=2b40687cfca1';
-import { install as installViewGuns } from './viewguns.js?v=2b40687cfca1';
-import { install as installMaps, mapId, mapLayout, buildMap, loadMap } from './maps.js?v=2b40687cfca1';
-import { install as installThermal } from './thermal.js?v=2b40687cfca1';
-import { install as installFeel } from './feel.js?v=2b40687cfca1';
-import { install as installImpacts } from './impacts.js?v=2b40687cfca1';
+import { createHooks } from './hooks.js?v=d8b8834c1709';
+import { install as installBodies } from './bodies.js?v=d8b8834c1709';
+import { install as installViewGuns } from './viewguns.js?v=d8b8834c1709';
+import { install as installMaps, mapId, mapLayout, buildMap, loadMap } from './maps.js?v=d8b8834c1709';
+import { install as installThermal } from './thermal.js?v=d8b8834c1709';
+import { install as installFeel } from './feel.js?v=d8b8834c1709';
+import { install as installImpacts } from './impacts.js?v=d8b8834c1709';
 
 const THREE = window.THREE;
 // The parts' shared context: filled in before anything is played (see docs/breakline/README.md).
@@ -651,7 +651,7 @@ let splatStarted = false;
 function maybeSplat() {
   if (splatStarted || splatQuery === '0' || (!splatQuery && (L.id !== 'nuapple' || phoneLike()))) return;
   splatStarted = true;
-  import('./splat.js?v=2b40687cfca1').then(m => m.install(ctx)).catch(e => console.warn('[breakline] the splat did not start; the Form look stays', e));
+  import('./splat.js?v=d8b8834c1709').then(m => m.install(ctx)).catch(e => console.warn('[breakline] the splat did not start; the Form look stays', e));
 }
 maybeSplat();
 // ---------------------------------------------------------------- online: net.js is fetched only when ONLINE is pressed
@@ -666,7 +666,7 @@ async function goOnline(code) {
   startAudio(); onlineNote('Connecting…');
   for (const b of ['online', 'room-join']) $(b).disabled = true;
   try {
-    if (!net) { const { createNet } = await import('./net.js?v=2b40687cfca1'); net = createNet(ctx); window.breaklineNet = net; }
+    if (!net) { const { createNet } = await import('./net.js?v=d8b8834c1709'); net = createNet(ctx); window.breaklineNet = net; }
   } catch (e) { console.error(e); onlineNote('Online play did not load.', true); for (const b of ['online', 'room-join']) $(b).disabled = false; return; }
   net.join(code, { status: onlineNote, failed: () => { for (const b of ['online', 'room-join']) $(b).disabled = false; } });
 }
