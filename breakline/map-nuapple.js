@@ -3,10 +3,10 @@
 // the flag, bunting and bulb strings, rooftop launch decks, and the Moon Temple and the Observatory beyond the walls
 // (each drawn once into a flat card). Plain and quiet at body height so fighters stand out; the decoration is above 3 m.
 // Everything is merged by material and frozen. No lights are added.
-import { BOUNDS, BAY_X, PAD_X, TEAM, disposeTree } from './arena.js?v=3689c0cf0fc4';
-import { loadLife, buildLife } from './map-life.js?v=3689c0cf0fc4';
-import { makeStreet } from './map-street.js?v=3689c0cf0fc4';
-import { setMist, makeAtmos } from './atmos.js?v=3689c0cf0fc4';
+import { BOUNDS, BAY_X, PAD_X, TEAM, disposeTree } from './arena.js?v=f67a0c12c081';
+import { loadLife, buildLife } from './map-life.js?v=f67a0c12c081';
+import { makeStreet } from './map-street.js?v=f67a0c12c081';
+import { setMist, makeAtmos } from './atmos.js?v=f67a0c12c081';
 
 // The district's landmarks (assets/night/built), each drawn once into a card and stood round the street where
 // night-district.js has them: key, file, x, z, card size. Four of the fourteen were left out to keep the download down.
@@ -262,10 +262,11 @@ export function buildNuApple(scene, L) {
     routing = walls; cube('wall', s < 0 ? x - 1 : x, s < 0 ? x : x + 1, 0, deck + 1.1, -4.6, 4.6, 3);
     cube('brass', s < 0 ? x - .06 : x - .04, s < 0 ? x + .04 : x + .06, deck + 1.1, deck + 1.18, -4.6, 4.6); routing = false;
     // Chimneys and a water tank standing behind it.
-    for (const cz of [-3.4, 3.1]) cube('dark', x + s * 1.6 - .3, x + s * 1.6 + .3, 0, deck + 2.4, cz - .3, cz + .3);
+    // (Brick-coloured stacks with a sooty cap, and a timber stand for the tank: all dark, they read as unlit black boxes.)
+    for (const cz of [-3.4, 3.1]) { cube('wall', x + s * 1.6 - .3, x + s * 1.6 + .3, 0, deck + 2.2, cz - .3, cz + .3); cube('dark', x + s * 1.6 - .36, x + s * 1.6 + .36, deck + 2.2, deck + 2.4, cz - .36, cz + .36); }
     const tank = new THREE.CylinderGeometry(1.1, 1.1, 1.8, 12); tank.translate(x + s * 3.4, deck + 2.3, -1.2); add('wood', tank);
     const lid = new THREE.ConeGeometry(1.25, .8, 12); lid.translate(x + s * 3.4, deck + 3.6, -1.2); add('dark', lid);
-    cube('dark', x + s * 3.4 - .7, x + s * 3.4 + .7, 0, deck + 1.4, -1.9, -.5);
+    cube('wood', x + s * 3.4 - .7, x + s * 3.4 + .7, 0, deck + 1.4, -1.9, -.5);
   }
   // A dim skyline of roofs all round, with a few lit windows.
   seed = 1893;
@@ -301,7 +302,11 @@ export function buildNuApple(scene, L) {
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(B.maxX - B.minX, B.maxZ - B.minZ), std({ map: cobble, normalMap: cobbleNor, roughnessMap: cobbleRough, color: 0x8a847f, roughness: 1, metalness: .05 }));
   floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; root.add(floor);
   if (covered('floor')) floorCovered = floor;
-  const around = new THREE.Mesh(new THREE.PlaneGeometry(220, 190), flat({ color: 0x07070b })); around.rotation.x = -Math.PI / 2; around.position.y = -.05; root.add(around);
+  // The ground beyond the walls: the street's own paving carried on, dark and worn, so the view off a launch deck lands
+  // on a city's streets fading into the fog rather than on a flat black sheet. One lit draw; it casts and takes no shadow.
+  const aroundGeo = new THREE.PlaneGeometry(220, 190), auv = aroundGeo.attributes.uv;
+  for (let i = 0; i < auv.count; i++) auv.setXY(i, auv.getX(i) * 220 / (B.maxX - B.minX), auv.getY(i) * 190 / (B.maxZ - B.minZ));
+  const around = new THREE.Mesh(aroundGeo, new THREE.MeshLambertMaterial({ map: cobble, color: 0x5a4c44 })); around.rotation.x = -Math.PI / 2; around.position.y = -.05; around.name = 'nuapple around'; root.add(around);
   const pads = [];
   const decal = (geo, color, opacity, x, y, z) => { const m = new THREE.Mesh(geo, flat({ color, transparent: opacity < 1, opacity, depthWrite: opacity >= 1, side: THREE.DoubleSide })); m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); root.add(m); return m; };
   for (const s of [0, 1]) {
@@ -346,7 +351,14 @@ export function buildNuApple(scene, L) {
   const cards = SKYLINE.map(([key, , x, z, size]) => {
     const near = key === 'temple' || key === 'observatory', res = phone ? (near ? 512 : 256) : (near ? 1024 : 512);
     const rt = new THREE.WebGLRenderTarget(res, res, { samples: 2 }); rt.texture.colorSpace = THREE.SRGBColorSpace; rt.texture.anisotropy = 4;
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(size, size), flat({ map: rt.texture, color: 0xc4bcc8, alphaTest: .5, fog: true, toneMapped: false }));
+    const mat = flat({ map: rt.texture, color: 0xc4bcc8, alphaTest: .5, fog: true, toneMapped: false });
+    // Haze: beyond the fog the night already gives, each card sinks toward the fog's colour, most at its foot (the ground
+    // mist), so the landmarks stand in the air over the city instead of reading as flat cut-outs. Far ones sink more.
+    mat.userData.haze = { value: Math.min(1, (near ? .72 : .8) + Math.hypot(x, z) / 600) };
+    mat.onBeforeCompile = sh => { sh.uniforms.uHaze = mat.userData.haze; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uHaze;')
+      .replace('#include <fog_fragment>', '#include <fog_fragment>\n#ifdef USE_FOG\n  gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, uHaze * (.6 + .4 * pow(1. - vMapUv.y, 2.)));\n#endif'); };
+    mat.customProgramCacheKey = () => 'nuapple-card-haze';
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(size, size), mat);
     m.position.set(x, size / 2 - 1, z); m.rotation.y = Math.atan2(-x, -z); m.name = 'nuapple ' + key; m.visible = false; root.add(m);
     return { key, rt, m };
   });
