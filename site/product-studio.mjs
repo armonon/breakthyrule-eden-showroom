@@ -6,7 +6,7 @@ import { PRODUCT_DESIGNS, STUDIO_PRODUCTS, GRAPHIC_COLORS, HEADWEAR_WEIGHTS, DAI
 import { normalizeItem, priceItem } from '/labkit/pricing.mjs';
 import { cart, POOL, labStatus } from '/site/cart-store.mjs?v=site-audit-1';
 import { tintProductDesign } from '/site/product-preview.mjs?v=1';
-import { mountProductGallery } from '/site/product-gallery.mjs?v=scrollable-6';
+import { mountGarmentWall } from '/site/garment-wall-shape.mjs?v=1';
 import { hasAvailability, madeToOrderLabel } from '/site/availability.mjs';
 const $=id=>document.getElementById(id);
 const h=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);for(const k of kids.flat())if(k!=null)e.append(k);return e;};
@@ -21,7 +21,7 @@ const trail=document.querySelector('.studio-trail')||h('nav',{className:'studio-
 trail.lastElementChild.textContent=trailKind;
 if(!trail.isConnected)document.querySelector('.product-page').before(trail);
 const seal=h('p',{className:'studio-origin',textContent:'BREAK THY RULE / LOS ANGELES'});info.prepend(seal);
-mountProductGallery($('product-gallery'));
+mountGarmentWall($('product-gallery'));
 if($('product-process')){$('product-process').hidden=!design;$('product-process').closest('.studio-postcard-stack').hidden=!design;}
 if(design||product)mountOptions();
 function mountOptions(){
