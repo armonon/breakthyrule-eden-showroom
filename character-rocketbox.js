@@ -56,7 +56,7 @@
  // agent: a black suit, white shirt and black tie, hands and face left bare; order: a black robe to the wrists, the face
  // dim inside its hood (the hood and skirt are meshes, battle-enemies.js); zombie: grey-green bruised skin, filthy clothes
  // and blood. vLkP is the bind-pose position (metres, facing +z): wrists sit at |x| ~0.55, the collar at y ~1.45.
- const LOOK_GLSL=`varying vec3 vLkP;float lkSpec=1.;
+ const LOOK_GLSL=`varying vec3 vLkP;float lkSpec=1.,lkLift=0.;
  float lkH(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
  float lkN(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(lkH(i),lkH(i+vec3(1,0,0)),f.x),mix(lkH(i+vec3(0,1,0)),lkH(i+vec3(1,1,0)),f.x),f.y),mix(mix(lkH(i+vec3(0,0,1)),lkH(i+vec3(1,0,1)),f.x),mix(lkH(i+vec3(0,1,1)),lkH(i+vec3(1,1,1)),f.x),f.y),f.z);}
  float lkSkin(vec3 c){vec3 s=sqrt(max(c,0.));float rb=s.r-s.b,hue=(s.g-s.b)/max(rb,1e-3);return smoothstep(.05,.12,rb)*step(s.b,s.g+.01)*step(s.g,s.r)*smoothstep(.08,.2,hue)*(1.-smoothstep(.55,.68,hue));}\n`;
@@ -101,13 +101,24 @@
   // The Orchard Court's two sides (hoops-game.js): a pinny over whatever they came in, its folds kept from the cloth under it.
   courtSerpent:{body:pinny('vec3(.018,.17,.1)','vec3(.82,.62,.2)','vec3(.012,.035,.03)')},
   courtSeraph:{body:pinny('vec3(.8,.72,.55)','vec3(.5,.06,.035)','vec3(.2,.035,.03)')},
-  // Guests (character-model.js GUEST, on the 'midnight' body: a tee and long jeans): everything paper white and matte,
-  // the cloth a shade under the skin so the shirt and trousers still read, and a small apple silhouette (original: two
-  // lobes, a stem and a leaf, as signed distances) on the left of the chest. The head is plain white with the eyes kept;
-  // the hair cards are dropped and the ponytail is pressed flat into the nape. No textures, one compare per pixel.
+  // Guests (character-model.js GUEST, on the 'midnight' body: a tee and long jeans): paper-white matte skin whose shade
+  // is lifted (lkLift: a little matte self-light by day, more of the ambient it gets at night, so it never reads grey
+  // in shade nor glows in the dark), off-white
+  // cloth (a cool tee, warm trousers) with the texture's folds, ribbed collar and sleeve hems, hems at hip and ankle,
+  // and a small apple silhouette (original: two lobes, a stem and a leaf, as signed distances) on the chest. The head is plain white with the eyes kept;
+  // the hair cards are dropped and the ponytail is pressed flat into the nape. No extra textures or draws.
   guest:{
-   body:`{vec3 c=diffuseColor.rgb;float s=lkSkin(c),y=vLkP.y,shoe=1.-smoothstep(.085,.11,y);
-    vec3 o=mix(vec3(.93,.93,.92),vec3(1.),s);o=mix(o,vec3(.7),shoe);
+   body:`{vec3 c=diffuseColor.rgb;float s=lkSkin(c),l=dot(c,vec3(.3,.59,.11)),y=vLkP.y,ax=abs(vLkP.x),z=vLkP.z,shoe=1.-smoothstep(.085,.11,y);
+    s*=step(.17,ax);// the trunk and legs are all cloth (the tee's print reads as skin otherwise); skin is the arms and hands
+    // The jeans keep their creases and seams from the texture's brightness; the tee (black, with a print) only its normals.
+    float tee=step(.845,y)*(1.-s),legs=(1.-step(.845,y))*(1.-shoe)*(1.-s);
+    vec3 shirt=vec3(.8,.815,.835),trousers=vec3(.83,.81,.77)*mix(.66,1.,smoothstep(.015,.2,l));
+    // Ribbed collar, sleeve hems and the hem over the hips; turned-up trouser hems at the ankles.
+    float arm=length(vec2(ax-.18,y-1.42)),collar=step(mix(1.468,1.418,smoothstep(-.02,.07,z))-.014,y)*step(ax,.12);
+    float rib=max(max(collar,step(.2,ax)*step(.158,arm)*step(arm,.19)),step(y,.875));
+    shirt*=mix(1.,.8,rib);trousers*=mix(1.,.8,step(y,.145));
+    vec3 o=mix(mix(vec3(1.),shirt,tee),trousers,legs);o=mix(o,vec3(.7),shoe);
+    lkLift=mix(2.6,.75,max(tee,legs));
     vec2 q=vec2(vLkP.x+.085,y-1.305)/.021;
     float lobe=min(length((q-vec2(-.4,0.))*vec2(1.,.92)),length((q-vec2(.4,0.))*vec2(1.,.92)))-.62;
     lobe=max(lobe,.3-length(q-vec2(0.,.86)));lobe=max(lobe,.16-length(q-vec2(0.,-.8)));
@@ -117,7 +128,7 @@
     diffuseColor.rgb=mix(o,vec3(.42,.012,.02),apple);lkSpec=.12;}`,
    head:`{float l=dot(diffuseColor.rgb,vec3(.3,.59,.11)),y=vLkP.y,ax=abs(vLkP.x);
     float eye=step(.05,vLkP.z)*smoothstep(1.597,1.603,y)*(1.-smoothstep(1.638,1.645,y))*step(.012,ax)*step(ax,.052)*(1.-smoothstep(.05,.1,l));
-    diffuseColor.rgb=mix(vec3(1.),vec3(.08),eye);lkSpec=.12;}`,
+    diffuseColor.rgb=mix(vec3(1.),vec3(.08),eye);lkSpec=.12;lkLift=2.6;}`,
    // The ponytail (head mesh below the crown, behind the neck) is pressed flat against the nape: no hole, no hair.
    vhead:'if(position.z<-.088&&position.y<1.56&&position.y>1.3)transformed.z=-.07;',
    opacity:'discard;'},
@@ -133,12 +144,12 @@
     diffuseColor.rgb=mix(mix(c,lc,leg),cc,coat);lkSpec=mix(1.,.35,max(coat,leg));}`,
    head:NU_FADE,opacity:NU_FADE+'if(vNuC.a>1.5)discard;'}
  };
- function withLook(sh,look,kind){
+ function withLook(sh,look,kind,day=false){
   const L=LOOKS[look],code=L?.[kind];if(!code)return;
   sh.vertexShader='varying vec3 vLkP;\n'+(L.vert||'')+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvLkP=position;'+(L.vcode||'')+(L['v'+kind]||''));
   // The cloth's sheen goes with its colour: a black suit or robe under a lamp otherwise reads as grey denim.
   sh.fragmentShader=LOOK_GLSL+(L.frag||'')+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n'+code)
-   .replace('#include <lights_fragment_end>','#include <lights_fragment_end>\nreflectedLight.directSpecular*=lkSpec;reflectedLight.indirectSpecular*=lkSpec;');
+   .replace('#include <lights_fragment_end>','#include <lights_fragment_end>\nreflectedLight.directSpecular*=lkSpec;reflectedLight.indirectSpecular*=lkSpec;'+(day?'reflectedLight.indirectDiffuse+=diffuseColor.rgb*lkLift;':'reflectedLight.indirectDiffuse*=1.+lkLift*2.;'));
  }
  // Day (Lambert) set with a look: a copy of each shared material that runs the base shader edit, then the look.
  const daySets=new Map();
@@ -146,7 +157,7 @@
   const key=id+'|'+look;if(daySets.has(key))return daySets.get(key);
   const set={};for(const [kind,d] of Object.entries(day)){if(!LOOKS[look][kind]){set[kind]=d;continue;}
    const m=d.clone(),base=d.onBeforeCompile,baseKey=d.customProgramCacheKey.bind(d);m.userData.shared=true;m.name=d.name+' · '+look;
-   m.onBeforeCompile=(sh,r)=>{base.call(m,sh,r);withLook(sh,look,kind);};m.customProgramCacheKey=()=>baseKey()+'|look-'+look+'-'+kind;set[kind]=m;}
+   m.onBeforeCompile=(sh,r)=>{base.call(m,sh,r);withLook(sh,look,kind,true);};m.customProgramCacheKey=()=>baseKey()+'|look-'+look+'-'+kind;set[kind]=m;}
   daySets.set(key,set);return set;
  }
  const nightSets=new Map();
