@@ -254,3 +254,18 @@ body.btr-cover-open{overflow:hidden}
 }
 @keyframes btr-arcade-glow{50%{filter:brightness(1.18) saturate(1.1)}}
 @media (prefers-reduced-motion:reduce){#btr-cover .btr-ad-enter .btr-ad-enter-label{animation:none!important}}
+/* PLAY fits its panel (owner's fix): the key and its rings sit centred inside the dark end of the ad, never
+   over the banner's edges. Panel: 95 px wide on a 76 px ad (62 x 61 on phones, btr-dynamic-wide-ad.css). */
+#btr-cover .btr-ad-enter .btr-ad-enter-label{
+  --key:44px;right:calc((95px - var(--key)) / 2 - 3px)!important;width:var(--key)!important;height:var(--key)!important;
+  transform:translateY(-50%)!important;font-size:19px!important;border-radius:18%!important;
+  box-shadow:inset 0 -4px 6px rgba(60,0,10,.55),inset 0 3px 3px rgba(255,255,255,.45),
+    0 4px 0 #6a0014,0 0 0 3px #121212,0 4px 0 3px #121212,0 0 0 6px #c9c9c9,0 4px 0 6px #7d7d7d,
+    0 0 18px 6px rgba(255,40,80,.3)!important;
+}
+#btr-cover .btr-ad-enter:hover .btr-ad-enter-label,#btr-cover .btr-ad-enter:focus-visible .btr-ad-enter-label{transform:translateY(-52%) scale(1.05)!important}
+#btr-cover .btr-ad-enter:active .btr-ad-enter-label{transform:translateY(-50%) translateY(3px)!important;
+  box-shadow:inset 0 -2px 5px rgba(60,0,10,.6),inset 0 3px 3px rgba(255,255,255,.35),
+    0 1px 0 #6a0014,0 0 0 3px #121212,0 1px 0 3px #121212,0 0 0 6px #c9c9c9,0 1px 0 6px #7d7d7d,0 0 26px 10px rgba(255,40,80,.5)!important}
+@media(max-width:580px){#btr-cover .btr-ad-enter .btr-ad-enter-label{--key:34px;right:calc((62px - var(--key)) / 2 - 3px)!important;font-size:14px!important}}
+#btr-cover .btr-ad-entry .btr-ad-enter .btr-ad-enter-label{color:#fff!important}

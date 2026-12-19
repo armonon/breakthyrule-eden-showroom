@@ -185,3 +185,6 @@ html body.silkroad-product .studio-postcard-stack[hidden] { display:none!importa
    1229 px stacked) so the gallery, portals and footer below don't jump up into view and back down. */
 html body.silkroad-product .product-page{min-height:720px}
 @media(max-width:900px){html body.silkroad-product .product-page{min-height:1200px}}
+/* How we operate sits at the top of a garment's page (owner's choice), between the breadcrumb and the garment. */
+html body.silkroad-product .studio-postcard-stack.studio-process-top { width:calc(100% - 64px);max-width:1376px;margin:6px auto 22px;transform:none; }
+@media(max-width:560px){html body.silkroad-product .studio-postcard-stack.studio-process-top{width:calc(100% - 32px)}}
