@@ -1,4 +1,5 @@
-// Owner-supplied Meshy sculptures. Only nearby museum pieces occupy GPU memory.
+// Owner-supplied Meshy sculptures. Walking up to the museum loads Hall A's; once you are in, a desktop loads all seven
+// (nearest first) and keeps them while you stay, so none arrives at the end of Gallery One; a phone keeps the nearest three.
 export const exhibits = [
  {id:'ethereal-insight',title:'Ethereal Insight',x:2.15,z:2.25,height:1.15,w:1.35,d:1.35,base:1.0,turn:Math.PI/2,finish:'ivory'},
  {id:'neon-shamrock',title:'Neon Shamrock',x:7.05,z:2.5,height:1.35,w:1.35,d:1.1,base:.9,turn:-Math.PI/2,finish:'patina'},
@@ -99,9 +100,10 @@ export function createMuseumSculptures(T,{place,solids,onChange=()=>{}}){
   }
  }
  return {
-  update(cameraPosition,inside){
+  // inside: in the museum or walking up to it; within: really in it (all seven then, on a desktop).
+  update(cameraPosition,inside,within=inside){
    if(disposed)return;
-   for(const e of entries){const distance=inside?cameraPosition.distanceTo(e.world):Infinity;e.distance=distance;e.wanted=inside&&distance<(e.model||e.loading?34:24);if(!e.wanted)release(e);}
+   for(const e of entries){const distance=inside?cameraPosition.distanceTo(e.world):Infinity;e.distance=distance;e.wanted=inside&&(within&&!compact||distance<(e.model||e.loading?34:24));if(!e.wanted)release(e);}
    const nearest=[...entries].sort((a,b)=>a.distance-b.distance);if(compact)for(const e of nearest.slice(3)){e.wanted=false;release(e);}
    for(const e of nearest){
     if(active>=1)break;if(e.wanted&&!e.model&&!e.loading&&performance.now()>=e.retryAt)void load(e);

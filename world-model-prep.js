@@ -25,12 +25,13 @@
   }
   return textures;
  };
- root.prepareWorldModel=async function(T,model,{renderer,camera,scene,maxTextureSize=1024}={}){
+ // toneMapping: compile for that grade (a model shown inside a pocket world, which has its own) instead of the current one.
+ root.prepareWorldModel=async function(T,model,{renderer,camera,scene,maxTextureSize=1024,toneMapping=null}={}){
   const textures=root.shrinkModelTextures(model,{maxTextureSize});
   // Serialize uploads and yield between them, rather than attaching several
   // garments and paying every upload during one visible render.
   for(const texture of textures){await new Promise(r=>setTimeout(r,0));renderer.initTexture?.(texture);}
-  if(renderer.compileAsync)await renderer.compileAsync(model,camera,scene);
+  if(renderer.compileAsync){const was=renderer.toneMapping;if(toneMapping!=null)renderer.toneMapping=toneMapping;let job;try{job=renderer.compileAsync(model,camera,scene);}finally{renderer.toneMapping=was;}await job;}
   return model;
  };
 })(window);

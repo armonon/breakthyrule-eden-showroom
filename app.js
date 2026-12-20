@@ -195,15 +195,17 @@ function rackStatus(){
  $('collection-status').textContent=rackModels.size+'/'+collection.length+' 3D MODELS'+(rackFailures.size?' / '+rackFailures.size+' UNAVAILABLE':' / GHOST STUDIO');
  $('retry-rack').hidden=!rackFailures.size||rackLoading;
 }
+const nearMuseumDoor=(r=12)=>{if(!museum?.toReal||museum.inside(camera.position))return false;const l=museum.toReal(camera.position);return Math.hypot(l.x,l.z)<r;};
+const isUnder=(o,root)=>{for(;o;o=o.parent)if(o===root)return true;return false;};
 async function loadRackModels(){
  if(rackLoading||!collectionRack)return;rackLoading=true;rackStatus();
  const queue=collection.map((_,i)=>i).filter(i=>!rackModels.has(i));
- const near=()=>camera.position.distanceTo(collectionRack.rack.getWorldPosition(new T.Vector3()))<18||state.view==='approach';
+ const near=()=>camera.position.distanceTo(collectionRack.rack.getWorldPosition(new T.Vector3()))<18||state.view==='approach'||nearMuseumDoor();
  async function worker(){while(queue.length&&near()){const index=queue.shift(),item=collection[index];try{
   const gltf=await showroomAssets.model(item.rackModel||item.model),model=prepareCollectionModel(THREE,gltf.scene);
   // Rack pieces occupy a small part of the screen. Keep their detailed mesh,
   // but upload display-sized maps; the separate inspection model keeps originals.
-  await window.prepareWorldModel?.(THREE,model,{renderer,camera,scene,maxTextureSize:mobileDevice?512:1024});
+  await window.prepareWorldModel?.(THREE,model,{renderer,camera,scene,maxTextureSize:mobileDevice?512:1024,toneMapping:museum?.far&&collectionRack.rack.parent&&isUnder(collectionRack.rack,museum.far)?gradeFor(true)[0]:null});
   rackModels.set(index,model);rackFailures.delete(index);const placed=collectionRack.place(index,model);placed?.traverse(n=>{if(n.isMesh)pickables.push(n);});
   renderer.shadowMap.needsUpdate=true;requestDraw();
  }catch{rackFailures.add(index);}rackStatus();await new Promise(resolve=>setTimeout(resolve,35));}}
@@ -354,7 +356,7 @@ const textures=allTextures.slice(0,2);
 const roomData=createWhiteRoom(T,scene,allTextures.slice(2,2+window.showroomArtwork.length),allTextures[allTextures.length-1]);
 posterMeshes=roomData.posterMeshes;
 // The black box (in the valley) and the museum (beside the library) are bigger inside: see pocket-worlds.js.
-pockets=createPocketWorlds(T,scene,renderer,camera);worlds=window.createWorlds?.({T,scene,renderer,camera,requestDraw});libraryGarden=createLibraryGarden(T,scene);createBlackBox(T,pockets);museum=createMuseum(T,pockets,{onChange:requestDraw,camera,stage});pickables.push(...museum.pickables);
+pockets=createPocketWorlds(T,scene,renderer,camera);pockets.grade=gradeFor;worlds=window.createWorlds?.({T,scene,renderer,camera,requestDraw});libraryGarden=createLibraryGarden(T,scene);createBlackBox(T,pockets);museum=createMuseum(T,pockets,{onChange:requestDraw,camera,stage});pickables.push(...museum.pickables);
 // The door at the end of the museum's Gallery Two drops you out of the sky over the spawn (museum-fall.js).
 museumFall=window.createMuseumFall?.(T,{museum,stage,camera,targetPosition,targetAim,motion,walkVelocity,keys,viewport,reduced,finePointer,playerBody,fallDown,groundHeight,blocked:obstacle,modalOpen,requestDraw,whoosh:k=>footsteps?.whoosh?.(k),
  canUse:()=>state.ready&&['free','spawn'].includes(state.view)&&!expedition?.active()&&!battle?.active()&&!arena?.active(),leave:()=>{go('spawn',true);freeView();},
@@ -461,7 +463,14 @@ function updateRealism(){const pocket=pockets?.inside(camera.position)||null,ins
  post.set(beyond?B:{...BODYCAM_OFF,haze:GRAPHICS[graphics].haze,bloom:GRAPHICS[graphics].bloom,grain:photoreal?.active?.022:.028});
  // Slow frames may have switched eye adaptation and blur off (postSteps); the body camera does not switch them back on. Reduced motion: no blur.
  post.set(postStep>0?{exposure:0,turnBlur:0,haze:0}:beyond?(reduced?{turnBlur:0}:{}):{exposure:GRAPHICS[graphics].exposure});post.set({clouds:inside?0:realism.clouds,dof:state.view!=='free'&&state.view!=='spawn'?realism.dof:0});}
-function updateGrade(){const inside=!!pockets?.inside(camera.position);if(!inside)renderer.toneMappingExposure=worlds?.world()==='beyond'?2.25:photoreal?.level==='full'?1.8:photoreal?.active?1.65:1.5;if(inside===interiorGrade)return;interiorGrade=inside;renderer.toneMapping=inside?T.NeutralToneMapping:T.AgXToneMapping;renderer.toneMappingExposure=inside?.9:1.5;post.set({lut:inside?0:1});}
+// gradeFor(inside) is also what a doorway draws the other side with (pocket-worlds.js), so a room seen through its door
+// already has the colour it will have once you step in, and its shaders are compiled once, with the grade they keep.
+function gradeFor(inside){return inside?[T.NeutralToneMapping,.9]:[T.AgXToneMapping,worlds?.world()==='beyond'?2.25:photoreal?.level==='full'?1.8:photoreal?.active?1.65:1.5];}
+let lutShown=1,gradeAt=0;
+function updateGrade(){const inside=!!pockets?.inside(camera.position),[tone,exposure]=gradeFor(inside);interiorGrade=inside;renderer.toneMapping=tone;renderer.toneMappingExposure=exposure;
+ // The film LUT covers the whole screen, the doorway too: ease it over a third of a second so the threshold never snaps.
+ const now=performance.now(),dt=Math.min(.1,gradeAt?(now-gradeAt)/1000:1);gradeAt=now;const want=inside?0:1;
+ if(lutShown!==want){lutShown=Math.abs(want-lutShown)<.01?want:lutShown+(want-lutShown)*(1-Math.exp(-9*dt));post.set({lut:lutShown});}}
 // Fist-fight hits shake, roll and drop the view only for this frame; the walking camera underneath is untouched.
 const savedCameraPosition=new T.Vector3(),savedCameraQuaternion=new T.Quaternion();
 function withHitEffects(render){
@@ -496,7 +505,9 @@ function loadNearbyAssets(){
  {const t=performance.now();if(t-nearbyCheckedAt<250)return;nearbyCheckedAt=t;}
  if(worlds?.loading())return;
  if(camera.position.distanceTo(librarianNPC.marker)<16)librarianNPC.load();
- if(collectionRack&&camera.position.distanceTo(collectionRack.rack.getWorldPosition(new T.Vector3()))<12&&!rackLoading&&rackModels.size<collection.length&&!rackFailures.size)loadRackModels();
+ // The rack hangs in the museum's Hall A: its garments load in the last 12 m to the door, not after you step in (not
+ // from the 40 m walk-up preview: Eden's spawn, 15 m away, is within that, and a rack of garments to parse would land in the first steps).
+ if(collectionRack&&(camera.position.distanceTo(collectionRack.rack.getWorldPosition(new T.Vector3()))<12||nearMuseumDoor())&&!rackLoading&&rackModels.size<collection.length&&!rackFailures.size)loadRackModels();
 }
 function markView(){const libraryView=state.view==='library'||state.view==='librarian',musicView=state.view==='amphitheater';stage.classList.toggle('watching-film',state.view==='film');wallFilm?.setInteractive(state.view==='film');$('browse-library').hidden=!libraryView;$('talk-librarian').hidden=!libraryView;$('inspect-jacket').hidden=libraryView||musicView;$('open-music').hidden=!musicView;for(const [id,view]of[['spawn','spawn'],['library-view','library'],['approach','approach'],['wall-view','wall'],['film-view','film'],['amphitheater-view','amphitheater']]){const selected=state.view===view||(view==='wall'&&state.view==='lookbook')||(view==='library'&&state.view==='librarian');$(id).classList.toggle('selected',selected);$(id).setAttribute('aria-pressed',String(selected));}}
 let edenNavigation=0,returningToEden=false;
@@ -600,7 +611,23 @@ function prepareWalking(){
 // Parkour (parkour.js): roofs, crate staircases and walls with height beyond the door; wall-runs, climbs, hangs.
 const parkourOn=()=>garden.nightBuilt()&&targetPosition.z<garden.road.door-.2&&!arena?.active()&&!pockets?.inside(targetPosition);
 let parkour=null,playerBail=null,bailLoading=false;
-let worlds=null,lastPocket=null,pendingMuseumEntry=false,officeSeen=false,museumWarm=false;
+let worlds=null,lastPocket=null,pendingMuseumEntry=false,officeSeen=false;
+// Pocket worlds (the museum, the black box) are compiled with their own grade while you walk up to their doors (in
+// idle time, before the doorway starts drawing them at 30 m) and again whenever content joins them (pictures,
+// sculptures, graffiti), so neither the view through the door nor the step across it compiles a shader in a frame.
+const pocketWarm=new Map(),warmedMaterials=new WeakSet();let pocketWarmAt=0;
+function warmPockets(){const now=performance.now();if(now-pocketWarmAt<500||!pockets?.list||!renderer.compileAsync)return;pocketWarmAt=now;
+ for(const p of pockets.list()){if(camera.position.distanceTo(p.real.position)>48&&!p.inside(camera.position))continue;
+  let n=0;p.far.traverse(o=>{if(o.material)n++;});if(pocketWarm.get(p)===n)continue;pocketWarm.set(p,n);
+  // Only what has not been compiled yet, one mesh per material: compiling the whole museum again costs ~28 ms even
+  // when every shader is already there. compile() walks its root with traverse() for meshes and traverseVisible() for
+  // lights, so a stand-in root hands it just the new meshes (the scene's lights still come from the scene).
+  const run=()=>{const list=[];p.far.traverse(o=>{if(!(o.isMesh||o.isLine||o.isPoints||o.isSprite))return;const ms=[].concat(o.material||[]);if(ms.every(m=>warmedMaterials.has(m)))return;ms.forEach(m=>warmedMaterials.add(m));list.push(o);});
+   // In slices of 64 meshes (a few ms each), one idle moment apiece.
+   const slice=()=>{const part=list.splice(0,64);if(!part.length)return;const root={traverse:f=>part.forEach(f),traverseVisible:()=>{}},was=renderer.toneMapping;renderer.toneMapping=gradeFor(true)[0];
+    try{renderer.compileAsync(root,camera,scene).catch(()=>{});}catch{}finally{renderer.toneMapping=was;}if(list.length)idle(slice);};slice();};
+  idle(run);}}
+const idle=fn=>window.requestIdleCallback?requestIdleCallback(fn,{timeout:300}):setTimeout(fn,0);
 function museumFlash(){let f=document.getElementById('museum-flash');if(!f){f=document.createElement('div');f.id='museum-flash';f.setAttribute('aria-hidden','true');f.style.cssText='position:fixed;inset:0;background:#fff;pointer-events:none;z-index:40;opacity:0;transition:opacity .35s ease-out';document.body.append(f);}
  f.style.transition='none';f.style.opacity='1';requestAnimationFrame(()=>requestAnimationFrame(()=>{f.style.transition='opacity .45s ease-out';f.style.opacity='0';}));}let gripsView=null,momentumHud=null,prewarm=null,rootCount=0,perfHud=null;
 const expeditionPreferences=window.createExpeditionPreferences?.({onChange:()=>{movement.crouchHeld=false;keys.clear();requestDraw();}});
@@ -747,11 +774,9 @@ function updateFeel(dt){
  // The museum streams Hall A while you walk up (museum.js), so the door opens straight onto it. Only if Hall A is
  // still on its way (a slow phone or network) does a short white flash cover the last moment, like eyes adjusting.
  museumFall?.update(dt);
- if(pendingMuseumEntry&&!worlds?.loading()){pendingMuseumEntry=false;keys.clear();combat?.holster();battle?.suspend();if(!museum.ready?.())museumFlash();}}
- // Once Hall A has its pictures, compile its shaders with the interior's tone mapping in the background, so the
- // first frames inside don't stall on the switch from the garden's grade.
- if(museum?.previewing?.()&&museum.ready?.()&&!museumWarm){museumWarm=true;const was=renderer.toneMapping;renderer.toneMapping=T.NeutralToneMapping;
-  try{const job=renderer.compileAsync?.(museum.far,camera,scene);job?.catch?.(()=>{});}catch{}finally{renderer.toneMapping=was;}}
+ // You keep walking through the door; only behind the flash are the keys let go.
+ if(pendingMuseumEntry&&!worlds?.loading()){pendingMuseumEntry=false;combat?.holster();battle?.suspend();if(!museum.ready?.()){keys.clear();museumFlash();}}}
+ warmPockets();
  const fallen=battle?.dead?.()&&!battle.soul?.();
  deathDrop+=((fallen?1.25:0)-deathDrop)*(1-Math.exp(-(fallen?5:10)*dt));
  // Low health drains the colour and closes the vignette (the blood itself is battle-arena.js's HUD).
