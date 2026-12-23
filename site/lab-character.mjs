@@ -282,13 +282,20 @@ const clampRange = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
 /** Height of the top of the shoulders (body surface at ±13–17 cm from the centre line, head excluded), in metres. */
 export function shoulderTop(object) {
-  let top = -Infinity; const v = new (window.THREE.Vector3)();
+  let hi = -Infinity, lo = Infinity; const v = new (window.THREE.Vector3)(), band = [];
   object.updateMatrixWorld(true);
-  object.traverse(n => {
-    if (!n.isMesh) return; const p = n.geometry.attributes.position;
-    for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(n.matrixWorld); const x = Math.abs(v.x); if (x > .13 && x < .17 && v.z > top) top = v.z; }
-  });
-  return top;
+  object.traverse(n => { if (!n.isMesh) return; const p = n.geometry.attributes.position; for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i).applyMatrix4(n.matrixWorld); if (v.z > hi) hi = v.z; if (v.z < lo) lo = v.z;
+    const x = Math.abs(v.x); if (x > .13 && x < .17) band.push(v.z);
+  } });
+  if (!band.length) return -Infinity;
+  band.sort((a, b) => a - b);
+  // From the chest up, the body at shoulder width is one surface up to the shoulders, then the neck (narrower) leaves a
+  // gap. Stop at the first gap over 2.5 cm: big hair or ears out at shoulder width above it are not shoulders.
+  const chest = lo + .7 * (hi - lo); let k = band.findIndex(z => z >= chest);
+  if (k < 0) return band[band.length - 1];
+  while (k + 1 < band.length && band[k + 1] - band[k] < .025) k++;
+  return band[k];
 }
 /** Moves the fitted character (live model, collision meshes and box) up or down by dz metres. */
 export function shiftFit(fit, dz) {

@@ -54,7 +54,9 @@ soft dressing guide holds the launch pose while the seams close. A real Eden cha
 
 1. **Settle**: Form's own dressing on its fitting body, built to the character's measurements (pins and guide on).
 2. **Morph**: the collision field is blended point by point from Form's body to the character's (both on one grid),
-   collar pins are released, the guide fades out. Legwear keeps its waistband pinned and the ring is moved onto the
+   the guide fades out. Tops keep their collar held and move it onto the character's own neck and shoulders
+   (`holdCollar`; above the neck base, 3.5 cm over `shoulderTop`, it slides down), as a collar released here slid off
+   narrow shoulders, pulled by a hood's weight. Legwear keeps its waistband pinned and the ring is moved onto the
    character's real waist each frame (horizontally, snug), as a closure would hold it.
 3. **Rest**: the cloth settles on the character alone.
 

@@ -835,7 +835,7 @@ function showTab(id, push = true) {
 }
 // The pattern engine (1.4 MB) starts downloading as soon as the visitor heads for Pattern.
 // The character scripts and their pose clip load at the same moment, so the model's build starts on arrival.
-const warmFitting = () => { import('./lab-fitting.mjs?v=78').then(m => m.loadFabric()).catch(() => {}); import('./lab-character.mjs?v=14').then(m => m.loadCharacterSystem({ poseOnly: true })).catch(() => {}); };
+const warmFitting = () => { import('./lab-fitting.mjs?v=78').then(m => m.loadFabric()).catch(() => {}); import('./lab-character.mjs?v=15').then(m => m.loadCharacterSystem({ poseOnly: true })).catch(() => {}); };
 // Once the page has settled, build the model the fitting room will stand first, so On your model and Pattern drape
 // without the wait. Not with Save-Data, on a slow link, on a small-memory device or where WebGL runs on the CPU.
 const prebuildModel = () => {

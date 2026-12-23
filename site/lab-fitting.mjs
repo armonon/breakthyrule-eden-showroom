@@ -7,7 +7,7 @@
 //    collides with.
 //  - Studio fit model: Form's own anatomical fitting body at a standard size.
 // Built bodies are cached per character and shared by every room on the page.
-import { loadCharacterSystem, savedCharacter, randomCharacter, buildCharacter, fitCharacter, showLowerBody, measureBody, shoulderTop, shiftFit, crotchZ } from './lab-character.mjs?v=14';
+import { loadCharacterSystem, savedCharacter, randomCharacter, buildCharacter, fitCharacter, showLowerBody, measureBody, shoulderTop, shiftFit, crotchZ } from './lab-character.mjs?v=15';
 
 const LOWER_GARMENTS = new Set(['shorts', 'trousers', 'skirt', 'dress']);
 /**
@@ -86,11 +86,12 @@ async function realBody(c, label, top = false, wide = top) {
   // The garment first settles on Form's fitting body, whose crotch can sit higher than the character's: use the higher.
   let crotch = fit.skin.geometry.boundingBox.min.z + measurements.inseam / 1000;
   try { if (ref) crotch = Math.max(crotch, crotchZ(ref)); } catch {}
-  const torsoDrop = Math.min(shoulderTop(fit.skin), (() => { try { return ref ? shoulderTop(ref) : Infinity; } catch { return Infinity; } })()) - crotch;
+  const shoulderZ = shoulderTop(fit.skin);
+  const torsoDrop = Math.min(shoulderZ, (() => { try { return ref ? shoulderTop(ref) : Infinity; } catch { return Infinity; } })()) - crotch;
   // The posed bounds of each skinned part (a pass over every vertex) are worked out here, while the body is built in
   // idle time, not by three on the first frame it is drawn (about 0.1-0.3 s).
   fit.stage.traverse(n => { if (n.isSkinnedMesh && !n.boundingSphere) n.computeBoundingSphere(); });
-  return { kind: 'real', key: JSON.stringify(c) + (top ? ':top' : '') + (wide ? ':wide' : ''), top, wide, torsoDrop, model, profile: base.profile, measurements, visual: fit.stage, box: fit.skin.geometry.boundingBox.clone(), collider, legsCollider, skin: fit.skin, surface: fit.surface, pairs: fit.pairs,
+  return { kind: 'real', key: JSON.stringify(c) + (top ? ':top' : '') + (wide ? ':wide' : ''), top, wide, torsoDrop, shoulderZ, model, profile: base.profile, measurements, visual: fit.stage, box: fit.skin.geometry.boundingBox.clone(), collider, legsCollider, skin: fit.skin, surface: fit.surface, pairs: fit.pairs,
     label: `${label} · ${Math.round(fit.height * 100)} cm` };
 }
 /**
@@ -170,7 +171,7 @@ async function inPage(meshes, grid) {
  * character, the generator's version and FIELD_VERSION. Raise FIELD_VERSION when fitCharacter, shiftFit or the field
  * itself changes, or bodies keep yesterday's field.
  */
-const FIELD_VERSION = 1, FIELD_KEEP = 6;
+const FIELD_VERSION = 2, FIELD_KEEP = 6;
 let fieldDbOpen = null;
 // Stores: 'field' holds collision fields, 'drape' settled cloth positions, 'used' only when each entry (named
 // 'field|key' or 'drape|key') was last used, so marking one as used (and pruning) never reads or rewrites megabytes.
@@ -211,7 +212,7 @@ async function storedField(key) {
 function storeField(key, field) { return keep('field', key, { min: [...field.min], max: [...field.max], dimensions: [...field.dimensions], values: field.values }, FIELD_KEEP); }
 // Settled drapes, so coming back to the same design on the same body shows it draped without solving again. Raise
 // DRAPE_VERSION when the solver, its settings or the cloth's cutting change.
-const DRAPE_VERSION = 1, DRAPE_KEEP = 16, drapeStoreKey = key => [DRAPE_VERSION, window.BTRAra?.WORKER, key].join('|');
+const DRAPE_VERSION = 2, DRAPE_KEEP = 16, drapeStoreKey = key => [DRAPE_VERSION, window.BTRAra?.WORKER, key].join('|');
 async function storedDrape(key) { const p = await kept('drape', drapeStoreKey(key)); return p instanceof Float32Array ? p : null; }
 /**
  * Form's fitting body's collision field (what F.builtInAvatarCollider returns: Form's buildAvatarMeshSdf over the
@@ -922,7 +923,7 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
       let hit = drapeCache.get(dkey);
       if (!hit && !window.labStopAt) { hit = await storedDrape(dkey); if (run !== st.run || stale()) return; }
       if (hit && hit.length === count * 3 && !window.labStopAt) { drapeCache.delete(dkey); drapeCache.set(dkey, hit); st.cloth.visible = true; paint(hit.slice()); finish(); onStatus('Draped. Drag to turn it.'); render(); return; }
-      const worker = new Worker(new URL('./form/btr-cloth-worker.mjs?v=3', import.meta.url), { type: 'module' }); st.solver = worker;
+      const worker = new Worker(new URL('./form/btr-cloth-worker.mjs?v=6', import.meta.url), { type: 'module' }); st.solver = worker;
       let frames = 0, still = 0, lastPos = null;
       const calm = staged ? settle + morph + 20 : warm ? 50 : 125, doneAt = staged ? settle + morph : 40;
       if (staged) { st.cloth.visible = false; onStatus('Fitting the garment to your model…'); }
@@ -956,12 +957,12 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
           remember(dkey, st.simPositions); finish();
         }
       };
-      const { positions, triangles, constraints, capsules, solverProfile } = topo;
+      const { positions, triangles, constraints, capsules, solverProfile } = topo; st.topo = topo;
       if (warm) positions.set(warm); else if (project.hoodDown !== false) hoodDown(positions, topo, project, owner);
       const copy = f => f ? { ...f, min: [...f.min], max: [...f.max], dimensions: [...f.dimensions], values: f.values.slice() } : null;
       worker.postMessage({ type: 'init', runId: String(run), positions, triangles, inverseMass: new Float32Array(topo.inverseMass), layers: new Uint16Array(topo.layers), constraints,
         config: { iterations: staged ? 12 : 8, selfCollision: false, adaptiveSubsteps: true, maxSubsteps: 4, collisionThickness: solverProfile.collisionThickness, selfCollisionRadius: solverProfile.selfCollisionRadius, dressingGuide: solverProfile.dressingGuide },
-        colliders: capsules, meshCollider: copy(field), fitCollider: copy(fitField), bodyCollider: staged ? copy(field) : null, stages: { settle, morph }, keepPins: wantsTop, patternRest, restRamp: staged ? { start: settle, length: morph } : warm ? { start: 0, length: 40 } : { start: 30, length: 90 }, bodyThickness: Math.max(solverProfile.collisionThickness * 1.4, .009) });
+        colliders: capsules, meshCollider: copy(field), fitCollider: copy(fitField), bodyCollider: staged ? copy(field) : null, stages: { settle, morph }, keepPins: wantsTop, holdCollar: staged && !wantsTop ? { neckZ: Number.isFinite(body.shoulderZ) ? body.shoulderZ + .035 : null } : null, patternRest, restRamp: staged ? { start: settle, length: morph } : warm ? { start: 0, length: 40 } : { start: 30, length: 90 }, bodyThickness: Math.max(solverProfile.collisionThickness * 1.4, .009) });
       worker.postMessage({ type: 'start' });
       if (!staged) onStatus(warm ? 'Settling the change…' : 'Draping the cloth…');
     } catch (err) { dropPrev(); progress(null); onStatus('This pattern cannot be sewn yet: ' + (err.message || 'check the pieces and seams.'), true); render(); }

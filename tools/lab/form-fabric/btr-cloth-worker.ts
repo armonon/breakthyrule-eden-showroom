@@ -19,6 +19,10 @@ type Init = {
   /** Legwear: keep the waistband pinned and move it onto the character's waist during the morph (a real waistband
    *  holds by its closure, not by friction). Tops release their collar pins instead. */
   keepPins?: boolean;
+  /** Tops: the collar stays held after the settle, moved onto the character's own neck and shoulders (in 3D) through
+   *  the morph and rest. Released, a neckline cut for Form's body could slide off a narrower character's shoulder,
+   *  pulled by the weight of a hood behind it; a real collar sits there because the opening is smaller than the body. */
+  holdCollar?: { neckZ: number | null } | null;
   /** The flat pattern's own length for each constraint (metres; NaN keeps the launch length). Form launches the cloth
    *  in a sewn shape whose triangle edges run 0.4–3.6× their pattern length; over `restRamp` the solver's rest lengths
    *  move to the pattern's, so the cloth settles to the size it was cut, and a pattern cut too small pulls tight. */
@@ -39,6 +43,30 @@ function resample(from: MeshSdfCollider, onto: MeshSdfCollider) {
     out[at] = Number.isFinite(v) ? v : Math.max(onto.values[at], .25);
   }
   return out;
+}
+
+/** Moves pinned collar particles along the field's full gradient to sit `offset` off the body: onto the neck and the
+ *  tops of the shoulders, out if inside, in if loose. */
+function snapCollar(field: MeshSdfCollider, offset: number, neckZ: number | null) {
+  if (!state) return;
+  const p = state.positions, e = .006;
+  for (const i of pinned) {
+    // Above the base of the neck, where the body's surface stands upright, the collar slides down (2 mm a frame):
+    // Form's neck can be longer than the character's, and a collar held there would ride up to the chin.
+    if (neckZ != null && p[i * 3 + 2] > neckZ) {
+      const x = p[i * 3], y = p[i * 3 + 1], z = p[i * 3 + 2];
+      const gz = sampleMeshSdf(field, x, y, z + e) - sampleMeshSdf(field, x, y, z - e), gx = sampleMeshSdf(field, x + e, y, z) - sampleMeshSdf(field, x - e, y, z), gy = sampleMeshSdf(field, x, y + e, z) - sampleMeshSdf(field, x, y - e, z);
+      if (Math.abs(gz) < .6 * Math.hypot(gx, gy, gz)) p[i * 3 + 2] -= Math.min(.002, z - neckZ);
+    }
+    const x = p[i * 3], y = p[i * 3 + 1], z = p[i * 3 + 2], d = sampleMeshSdf(field, x, y, z);
+    if (!Number.isFinite(d)) continue;
+    let gx = sampleMeshSdf(field, x + e, y, z) - sampleMeshSdf(field, x - e, y, z), gy = sampleMeshSdf(field, x, y + e, z) - sampleMeshSdf(field, x, y - e, z), gz = sampleMeshSdf(field, x, y, z + e) - sampleMeshSdf(field, x, y, z - e);
+    const len = Math.hypot(gx, gy, gz); if (!Number.isFinite(len) || len < 1e-6) continue;
+    gx /= len; gy /= len; gz /= len;
+    const move = Math.max(-.03, Math.min(.03, offset - d)) * .25;
+    p[i * 3] += gx * move; p[i * 3 + 1] += gy * move; p[i * 3 + 2] += gz * move;
+    state.previous[i * 3] = p[i * 3]; state.previous[i * 3 + 1] = p[i * 3 + 1]; state.previous[i * 3 + 2] = p[i * 3 + 2];
+  }
 }
 
 /** Moves pinned waistband particles along the field's gradient to sit `offset` off the body: out if inside, in if loose. */
@@ -82,7 +110,7 @@ function step() {
   const settle = init.stages?.settle ?? 110, morph = init.stages?.morph ?? 70;
   let collider = fit, capsules = init.colliders, cfg = config;
   if (body && fitOnBodyGrid && blended) {
-    if (frame === settle && !init.keepPins) {
+    if (frame === settle && !init.keepPins && !init.holdCollar) {
       // Release the collar: from here the real body carries the top.
       for (const i of pinned) state.inverseMass[i] = freeMass;
     }
@@ -99,6 +127,7 @@ function step() {
   }
   const stats = stepClothSolver(state, cfg, capsules, collider);
   if (init.keepPins && frame >= settle && blended) snapPinned(blended, (cfg.collisionThickness ?? .008) + .004);
+  if (init.holdCollar && frame >= settle && blended) snapCollar(blended, (cfg.collisionThickness ?? .008) + .012, init.holdCollar.neckZ ?? null);
   // Rest stage: a hard guarantee on top of the solver's soft contact. Every cloth point inside the body (or closer than
   // the cloth's own thickness) is projected straight back out along the body's surface normal.
   if (body && frame >= settle + morph) projectOut(body, init.bodyThickness ?? .009);
