@@ -252,6 +252,7 @@ export function createFarmers({ scene, physics, world, cow, blood, onEvent, targ
     for (const f of farmers) {
       if (f.ragdoll && f.ragdoll !== true) { try { f.ragdoll.dispose?.(); } catch (error) { console.warn('[cowninja] ragdoll reset', error); } }
       f.group.removeFromParent();
+      f.fork?.traverse(o => { if (o.isMesh && o.geometry !== cube) o.geometry.dispose(); });   // merged for this one person
       if (f.person) { try { C?.dispose?.(f.person); } catch (error) { console.warn('[cowninja] farmer reset', error); } }
     }
     farmers.length = 0; chase = null; chaseAt = -9; reports.clear(); populate();
