@@ -36,6 +36,28 @@ for = "/*"
   X-Frame-Options = "SAMEORIGIN"
   Content-Security-Policy = "frame-ancestors 'self'"
 
+# The studio runs only the shop's own script files: nothing inline and nothing from elsewhere can run where orders are handled.
+[[headers]]
+for = "/lab-admin"
+
+  [headers.values]
+  Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+  Cache-Control = "no-store"
+
+[[headers]]
+for = "/lab-admin/"
+
+  [headers.values]
+  Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+  Cache-Control = "no-store"
+
+[[headers]]
+for = "/lab-admin.html"
+
+  [headers.values]
+  Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+  Cache-Control = "no-store"
+
 # Multiplayer lives on the game host (Netlify can't hold WebSockets; see docs/MULTIPLAYER-HOSTING.md).
 # 302, not a proxy, so live play goes straight to the host. Temporary so the target can move (domain, Fly.io).
 [[redirects]]
