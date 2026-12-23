@@ -75,7 +75,11 @@ async function realBody(c, label, top = false, wide = top) {
   // skin + trousers for tops, so a T-shirt falls over the waistband instead of inside it.
   // One collision surface: skin plus the fitting-room trousers (which stand in for the legs under legwear).
   // Built by triangle (quickSdf, about a second); Form's BVH-built field only if that finds no surface.
-  const collider = await quickSdf(fit.withBottoms, .012) || await F.buildBodySdf(fit.withBottoms, .012), legsCollider = collider;
+  // Kept on the device by character, so the same body comes back without building its field again (fieldStore).
+  const fieldKey = [FIELD_VERSION, window.BTRAra?.WORKER, window.BTRAra?.ASSETS, JSON.stringify(c), top, wide].join('|');
+  let collider = await storedField(fieldKey);
+  if (!collider) { collider = await quickSdf(fit.withBottoms, .012) || await F.buildBodySdf(fit.withBottoms, .012); if (collider) storeField(fieldKey, collider); }
+  const legsCollider = collider;
   if (!collider) throw new Error('No collision surface');
   step('collision field');
   // Shoulder-top to crotch on this body, for capping a template's length (fitTemplateLength).
@@ -97,101 +101,82 @@ async function realBody(c, label, top = false, wide = top) {
  */
 async function quickSdf(object, cell = .012, pad = .06, { reach = 3, grid = null, only = () => true } = {}) {
   object.updateMatrixWorld(true);
-  // Gives the page a frame after every ~80 ms of work rather than at fixed steps: each wait costs a frame of the room.
-  let lap = performance.now();
-  const breathe = async () => { if (performance.now() - lap < 80) return; await new Promise(r => setTimeout(r, 0)); lap = performance.now(); };
-  const meshes = [], v = new T.Vector3(), parts = [];
-  object.traverse(m => { if (m.isMesh && m.geometry?.attributes.position && only(m)) meshes.push(m); });
-  for (const m of meshes) {
-    const P = m.geometry.attributes.position, idx = m.geometry.index?.array, n = P.count, W = new Float32Array(n * 3);
+  const meshes = [], v = new T.Vector3();
+  object.traverse(m => {
+    if (!m.isMesh || !m.geometry?.attributes.position || !only(m)) return;
+    const P = m.geometry.attributes.position, n = P.count, W = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) { v.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld); W[i * 3] = v.x; W[i * 3 + 1] = v.y; W[i * 3 + 2] = v.z; }
-    // Smoothed normals: area-weighted face normals summed over every vertex at the same place (UV seams split them).
-    // Same place = the same position to 0.1 mm, as one number (each axis within ±3 m), not a text key per vertex.
-    const ids = new Map(), id = new Int32Array(n);
-    for (let i = 0; i < n; i++) { const k = ((Math.round(W[i * 3] * 1e4) + 3e4) * 6e4 + Math.round(W[i * 3 + 1] * 1e4) + 3e4) * 6e4 + Math.round(W[i * 3 + 2] * 1e4) + 3e4; let j = ids.get(k); if (j === undefined) ids.set(k, j = ids.size); id[i] = j; }
-    const N = new Float32Array(ids.size * 3), count = idx ? idx.length : n, at = t => idx ? idx[t] : t;
-    for (let t = 0; t < count; t += 3) {
-      const a = at(t) * 3, b = at(t + 1) * 3, c = at(t + 2) * 3;
-      const ux = W[b] - W[a], uy = W[b + 1] - W[a + 1], uz = W[b + 2] - W[a + 2], wx = W[c] - W[a], wy = W[c + 1] - W[a + 1], wz = W[c + 2] - W[a + 2];
-      const nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx;
-      for (const q of [a, b, c]) { const j = id[q / 3] * 3; N[j] += nx; N[j + 1] += ny; N[j + 2] += nz; }
-    }
-    for (let j = 0; j < N.length; j += 3) { const l = Math.hypot(N[j], N[j + 1], N[j + 2]) || 1; N[j] /= l; N[j + 1] /= l; N[j + 2] /= l; }
-    const pt = new Float32Array(count * 3), pn = new Float32Array(count * 3);
-    for (let t = 0; t < count; t++) { const q = at(t), j = id[q] * 3; pt[t * 3] = W[q * 3]; pt[t * 3 + 1] = W[q * 3 + 1]; pt[t * 3 + 2] = W[q * 3 + 2]; pn[t * 3] = N[j]; pn[t * 3 + 1] = N[j + 1]; pn[t * 3 + 2] = N[j + 2]; }
-    parts.push([pt, pn]);
-    await breathe();
-  }
-  const total3 = parts.reduce((a, [pt]) => a + pt.length, 0), tri = new Float32Array(total3), nor = new Float32Array(total3);
-  { let o = 0; for (const [pt, pn] of parts) { tri.set(pt, o); nor.set(pn, o); o += pt.length; } }
-  if (!tri.length) return null;
+    meshes.push({ W, idx: m.geometry.index ? m.geometry.index.array.slice() : null });
+  });
+  if (!meshes.length) return null;
   const bounds = new T.Box3().setFromObject(object).expandByScalar(pad), min = bounds.min.toArray(), size = bounds.getSize(new T.Vector3()).toArray();
-  const dims = grid ? grid(size) : size.map(a => Math.max(4, Math.ceil(a / cell) + 1)), [dx, dy, dz] = dims, h = size.map((a, k) => a / (dims[k] - 1));
-  cell = Math.max(...h);
-  const total = dx * dy * dz, R = reach * cell, best = new Float32Array(total).fill(R * R), values = new Float32Array(total), near = new Uint8Array(total);
-  // Exact distances by triangle (closest point on a triangle: Ericson, Real-Time Collision Detection 5.1.5).
-  let bu = 0, bv = 0, bw = 0;
-  const closest = (px, py, pz, ax, ay, az, bx, by, bz, cx, cy, cz) => {
-    const abx = bx - ax, aby = by - ay, abz = bz - az, acx = cx - ax, acy = cy - ay, acz = cz - az, apx = px - ax, apy = py - ay, apz = pz - az;
-    const d1 = abx * apx + aby * apy + abz * apz, d2 = acx * apx + acy * apy + acz * apz;
-    if (d1 <= 0 && d2 <= 0) { bu = 1; bv = 0; bw = 0; return; }
-    const bpx = px - bx, bpy = py - by, bpz = pz - bz, d3 = abx * bpx + aby * bpy + abz * bpz, d4 = acx * bpx + acy * bpy + acz * bpz;
-    if (d3 >= 0 && d4 <= d3) { bu = 0; bv = 1; bw = 0; return; }
-    const vc = d1 * d4 - d3 * d2;
-    if (vc <= 0 && d1 >= 0 && d3 <= 0) { const t = d1 / (d1 - d3); bu = 1 - t; bv = t; bw = 0; return; }
-    const cpx = px - cx, cpy = py - cy, cpz = pz - cz, d5 = abx * cpx + aby * cpy + abz * cpz, d6 = acx * cpx + acy * cpy + acz * cpz;
-    if (d6 >= 0 && d5 <= d6) { bu = 0; bv = 0; bw = 1; return; }
-    const vb = d5 * d2 - d1 * d6;
-    if (vb <= 0 && d2 >= 0 && d6 <= 0) { const t = d2 / (d2 - d6); bu = 1 - t; bv = 0; bw = t; return; }
-    const va = d3 * d6 - d5 * d4;
-    if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) { const t = (d4 - d3) / ((d4 - d3) + (d5 - d6)); bu = 0; bv = 1 - t; bw = t; return; }
-    const den = 1 / (va + vb + vc); bv = vb * den; bw = vc * den; bu = 1 - bv - bw;
-  };
-  const lo = (x, k) => Math.max(0, Math.ceil((x - R - min[k]) / h[k])), hi = (x, k) => Math.min(dims[k] - 1, Math.floor((x + R - min[k]) / h[k]));
-  for (let t = 0; t < tri.length; t += 9) {
-    const ax = tri[t], ay = tri[t + 1], az = tri[t + 2], bx = tri[t + 3], by = tri[t + 4], bz = tri[t + 5], cx = tri[t + 6], cy = tri[t + 7], cz = tri[t + 8];
-    const x0 = lo(Math.min(ax, bx, cx), 0), x1 = hi(Math.max(ax, bx, cx), 0), y0 = lo(Math.min(ay, by, cy), 1), y1 = hi(Math.max(ay, by, cy), 1), z0 = lo(Math.min(az, bz, cz), 2), z1 = hi(Math.max(az, bz, cz), 2);
-    for (let z = z0; z <= z1; z++) { const pz = min[2] + z * h[2]; for (let y = y0; y <= y1; y++) { const py = min[1] + y * h[1]; let i = x0 + dx * (y + dy * z); for (let x = x0; x <= x1; x++, i++) {
-      const px = min[0] + x * h[0];
-      closest(px, py, pz, ax, ay, az, bx, by, bz, cx, cy, cz);
-      const qx = ax * bu + bx * bv + cx * bw, qy = ay * bu + by * bv + cy * bw, qz = az * bu + bz * bv + cz * bw, ex = px - qx, ey = py - qy, ez = pz - qz, d2 = ex * ex + ey * ey + ez * ez;
-      if (d2 >= best[i]) continue;
-      best[i] = d2; near[i] = 1;
-      const nx = nor[t] * bu + nor[t + 3] * bv + nor[t + 6] * bw, ny = nor[t + 1] * bu + nor[t + 4] * bv + nor[t + 7] * bw, nz = nor[t + 2] * bu + nor[t + 5] * bv + nor[t + 8] * bw, d = Math.sqrt(d2);
-      values[i] = ex * nx + ey * ny + ez * nz >= 0 ? d : -d;
-    } } }
-    if (t % 900 === 891) await breathe();
-  }
-  // Far cells: distance and side from the nearest exact cell, by a chamfer sweep both ways over the 26 neighbours.
-  const D = new Float32Array(total), S = new Float32Array(total);
-  for (let i = 0; i < total; i++) { D[i] = near[i] ? Math.abs(values[i]) : Infinity; S[i] = values[i] < 0 ? -1 : 1; }
-  const half = []; for (let z = -1; z <= 0; z++) for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) { if (z === 0 && (y > 0 || (y === 0 && x >= 0))) continue; half.push([x, y, z, Math.hypot(x * h[0], y * h[1], z * h[2])]); }
-  // Visits cells in the same order as one flat pass (z, then y, then x; reversed for dir -1), with flat neighbour
-  // tables instead of unpacking arrays, and a pause between slabs so the page keeps drawing.
-  const OX = Int8Array.from(half, o => o[0]), OY = Int8Array.from(half, o => o[1]), OZ = Int8Array.from(half, o => o[2]), OW = Float32Array.from(half, o => o[3]), K = half.length;
-  const sweep = async dir => {
-    const OI = Int32Array.from(half, o => dir * (o[0] + dx * (o[1] + dy * o[2])));
-    for (let zi = 0; zi < dz; zi++) {
-      const z = dir > 0 ? zi : dz - 1 - zi;
-      for (let yi = 0; yi < dy; yi++) {
-        const y = dir > 0 ? yi : dy - 1 - yi;
-        for (let xi = 0; xi < dx; xi++) {
-          const x = dir > 0 ? xi : dx - 1 - xi, i = x + dx * (y + dy * z); if (near[i]) continue;
-          let d = D[i], s = S[i];
-          for (let k = 0; k < K; k++) {
-            const X = x + OX[k] * dir, Y = y + OY[k] * dir, Z = z + OZ[k] * dir;
-            if (X < 0 || Y < 0 || Z < 0 || X >= dx || Y >= dy || Z >= dz) continue;
-            const j = i + OI[k], e = D[j] + OW[k]; if (e < d) { d = e; s = S[j]; }
-          }
-          D[i] = d; S[i] = s;
-        }
+  const dims = grid ? grid(size) : size.map(a => Math.max(4, Math.ceil(a / cell) + 1)), h = size.map((a, k) => a / (dims[k] - 1));
+  const values = await sdfJob(meshes, { min, h, dims, reach });
+  return values && { min, max: bounds.max.toArray(), dimensions: dims, values };
+}
+// The field is built in a worker (lab-sdf-worker.mjs), so the page never waits on it; without module workers it is
+// built here, with a frame for the page after every ~80 ms of work.
+let sdfWorker = null, sdfJobs = 0;
+const sdfWaiting = new Map();
+function sdfJob(meshes, grid) {
+  if (sdfWorker !== false) {
+    try {
+      if (!sdfWorker) {
+        sdfWorker = new Worker(new URL('./lab-sdf-worker.mjs?v=1', import.meta.url), { type: 'module' });
+        sdfWorker.onmessage = ({ data }) => { const job = sdfWaiting.get(data.id); if (!job) return; sdfWaiting.delete(data.id); data.error ? job.no(new Error(data.error)) : job.ok(data.values); };
+        sdfWorker.onerror = e => { e.preventDefault?.(); const jobs = [...sdfWaiting.values()]; sdfWaiting.clear(); sdfWorker.terminate(); sdfWorker = false; for (const j of jobs) j.retry(); };
       }
-      await breathe();
-    }
-  };
-  await sweep(1); await sweep(-1);
-  for (let i = 0; i < total; i++) if (!near[i]) values[i] = S[i] * Math.max(R, Number.isFinite(D[i]) ? D[i] : R);
-  return { min, max: bounds.max.toArray(), dimensions: dims, values };
+      return new Promise((ok, no) => {
+        const id = ++sdfJobs, copy = meshes.map(m => ({ W: m.W.slice(), idx: m.idx }));
+        sdfWaiting.set(id, { ok, no, retry: () => inPage(meshes, grid).then(ok, no) });
+        sdfWorker.postMessage({ id, meshes: copy, grid }, copy.map(m => m.W.buffer));
+      });
+    } catch { sdfWorker = false; }
+  }
+  return inPage(meshes, grid);
+}
+async function inPage(meshes, grid) {
+  const { sdfField } = await import('./lab-sdf.mjs?v=1');
+  let lap = performance.now();
+  return sdfField(meshes, grid, async () => { if (performance.now() - lap < 80) return; await new Promise(r => setTimeout(r, 0)); lap = performance.now(); });
+}
+/**
+ * A body's collision field kept in IndexedDB (about 2 MB each, the newest six), keyed by everything that shapes it: the
+ * character, the generator's version and FIELD_VERSION. Raise FIELD_VERSION when fitCharacter, shiftFit or the field
+ * itself changes, or bodies keep yesterday's field.
+ */
+const FIELD_VERSION = 1, FIELD_KEEP = 6;
+let fieldDbOpen = null;
+// Two stores: 'field' holds the arrays, 'used' only when each was last used, so marking a field as used (and pruning)
+// never reads or rewrites megabytes.
+function fieldDb() {
+  return fieldDbOpen ||= new Promise(resolve => {
+    try { const r = indexedDB.open('btr-lab-fields', 2); r.onupgradeneeded = () => { for (const n of [...r.result.objectStoreNames]) r.result.deleteObjectStore(n); r.result.createObjectStore('field'); r.result.createObjectStore('used'); }; r.onsuccess = () => resolve(r.result); r.onerror = r.onblocked = () => resolve(null); }
+    catch { resolve(null); }
+  });
+}
+async function fieldTx(name, mode, run) {
+  const d = await fieldDb(); if (!d) return null;
+  return new Promise(resolve => { try { const t = d.transaction(name, mode), out = run(t.objectStore(name)); t.oncomplete = () => resolve(out?.result ?? null); t.onerror = t.onabort = () => resolve(null); } catch { resolve(null); } });
+}
+async function storedField(key) {
+  try {
+    const f = await fieldTx('field', 'readonly', st => st.get(key));
+    if (!f || !(f.values instanceof Float32Array) || f.values.length !== f.dimensions[0] * f.dimensions[1] * f.dimensions[2]) return null;
+    fieldTx('used', 'readwrite', st => st.put(Date.now(), key));
+    return f;
+  } catch { return null; }
+}
+async function storeField(key, field) {
+  try {
+    await fieldTx('field', 'readwrite', st => st.put({ min: [...field.min], max: [...field.max], dimensions: [...field.dimensions], values: field.values }, key));
+    await fieldTx('used', 'readwrite', st => st.put(Date.now(), key));
+    const keys = await fieldTx('used', 'readonly', st => st.getAllKeys()), when = await fieldTx('used', 'readonly', st => st.getAll());
+    if (!keys || !when || keys.length <= FIELD_KEEP) return;
+    const old = keys.map((k, i) => [k, when[i]]).sort((a, b) => b[1] - a[1]).slice(FIELD_KEEP).map(([k]) => k);
+    await fieldTx('field', 'readwrite', st => { for (const k of old) st.delete(k); });
+    await fieldTx('used', 'readwrite', st => { for (const k of old) st.delete(k); });
+  } catch {}
 }
 /**
  * Form's fitting body's collision field (what F.builtInAvatarCollider returns: Form's buildAvatarMeshSdf over the
@@ -381,17 +366,27 @@ export function widen(proj, delta) {
   return draft;
 }
 
-let randomChar = null;
-export function newRandomModel() { randomChar = null; }
+// The random model stays the same for this browser until New model is pressed, so coming back finds its body (and
+// its collision field) already on the device instead of building a stranger from scratch.
+const RANDOM_KEY = 'btr-lab-random-model';
+let randomChar = (() => { try { const c = JSON.parse(localStorage.getItem(RANDOM_KEY) || 'null'); return c?.version === 2 && c.appearance ? c : null; } catch { return null; } })();
+const keepRandom = c => { try { localStorage.setItem(RANDOM_KEY, JSON.stringify(c)); } catch {} return c; };
+// A kept model is checked against today's character schema; one that no longer fits it is replaced.
+function randomModel(sys) {
+  if (randomChar) { try { sys.R.validate(sys.schema, { ...randomChar.appearance }); } catch { randomChar = null; } }
+  return randomChar ||= keepRandom(randomCharacter(sys.schema, sys.R));
+}
+export function newRandomModel() { randomChar = null; try { localStorage.removeItem(RANDOM_KEY); } catch {} }
 /**
  * Builds the body a new fitting room would stand first (the visitor's saved character, else the random model, for a
  * top) into the shared cache, so the first drape starts at once. Call it in idle time; a room asking for the same body
  * meanwhile waits on this same job.
  */
 export async function prebuildBody() {
+  fieldDb();
   await loadFabric();
   const sys = await loadCharacterSystem({ poseOnly: true }), saved = savedCharacter();
-  const c = saved || (randomChar ||= randomCharacter(sys.schema, sys.R));
+  const c = saved || randomModel(sys);
   return cached(JSON.stringify(c), () => realBody(c, saved ? (c.name || 'Your model') : 'Random model', false, false));
 }
 
@@ -658,7 +653,7 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
       if (room.model === 'standard') next = await cached('form:' + size(), () => formBody(size()));
       else {
         const sys = await loadCharacterSystem({ poseOnly: true });
-        const c = room.model === 'yours' && room.character ? room.character : (randomChar ||= randomCharacter(sys.schema, sys.R));
+        const c = room.model === 'yours' && room.character ? room.character : randomModel(sys);
         const label = room.model === 'yours' ? (c.name || 'Your model') : 'Random model', key = JSON.stringify(c) + (top ? ':top' : '') + (wide ? ':wide' : '');
         // Only say so when a body is really being built (a block change on the same body is instant).
         // Every caller drapes next, and the drape takes the bar over.
