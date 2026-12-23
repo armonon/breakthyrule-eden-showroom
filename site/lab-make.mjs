@@ -4,7 +4,7 @@
 // start from a block, reshape or draw pattern pieces, place artwork on a piece, see the cloth fall on a body
 // (your Eden character's proportions, a random body, or the garment alone), then send it to the studio for a quote.
 import { openCreator } from './lab-character.mjs?v=15';
-import { loadFabric, createFittingRoom, newRandomModel, fitTemplateLength, bodyVariant, widen, EASE } from './lab-fitting.mjs?v=78';
+import { loadFabric, createFittingRoom, newRandomModel, fitTemplateLength, bodyVariant, widen, EASE } from './lab-fitting.mjs?v=79';
 import { pieceMarks, seamReport, productionCheck, allowanceOf, patternSvg, patternDxf, patternPdf, pleatSeam, pleats as pleatsOn, fabricNeeded } from './lab-pattern-marks.mjs?v=2';
 const $ = id => document.getElementById(id);
 import { ARTWORK_POOL, artworkThumb, PICKER_TAGS } from '/labkit/artwork-pool.mjs';
@@ -96,6 +96,15 @@ const pointers = new Map();
 const coarse = matchMedia('(pointer: coarse)').matches;
 const piece = id => project.pieces.find(p => p.id === id);
 const outline = p => { try { return F.patternOutline(p).points; } catch { return p.points; } };
+/** The points to show at a given spacing (pattern mm): the selected one, then each that is at least `gap` from every
+ *  point already shown, corners (the sharpest turns) first. */
+function reachablePoints(points, gap, keep) {
+  const n = points.length, turn = i => { const a = points[(i + n - 1) % n], b = points[i], c = points[(i + 1) % n];
+    const u = Math.atan2(b.y - a.y, b.x - a.x), v = Math.atan2(c.y - b.y, c.x - b.x); let d = Math.abs(v - u); if (d > Math.PI) d = 2 * Math.PI - d; return d; };
+  const order = points.map((_, i) => i).sort((a, b) => (b === keep) - (a === keep) || turn(b) - turn(a)), out = [];
+  for (const i of order) if (out.every(j => Math.hypot(points[i].x - points[j].x, points[i].y - points[j].y) >= gap)) out.push(i);
+  return out.sort((a, b) => a - b);
+}
 function layoutBox() {
   if (!project.pieces.length) return { x: -700, y: -900, w: 1400, h: 1500 };
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
@@ -190,8 +199,11 @@ function drawPattern() {
         g.append(s('line', { x1: a.x, y1: -a.y, x2: c.c1.x, y2: -c.c1.y, class: 'mk-handle-line' }), s('line', { x1: b.x, y1: -b.y, x2: c.c2.x, y2: -c.c2.y, class: 'mk-handle-line' }));
         for (const k of ['c1', 'c2']) g.append(s('rect', { x: c[k].x - 7 * unit, y: -c[k].y - 7 * unit, width: 14 * unit, height: 14 * unit, class: 'mk-handle', 'data-handle': k, 'data-curve': c.edgeIndex, 'data-piece': p.id }));
       }
-      if (coarse) p.points.forEach((q, i) => g.append(s('circle', { cx: q.x, cy: -q.y, r: 15 * px, class: 'mk-point-hit', 'data-point': i, 'data-piece': p.id })));
-      p.points.forEach((q, i) => g.append(s('circle', { cx: q.x, cy: -q.y, r: (i === selPoint ? 8 : 6) * px, class: 'mk-point' + (i === selPoint ? ' is-selected' : ''), 'data-point': i, 'data-piece': p.id })));
+      // On touch, points closer than a fingertip (28 px on screen) to one already shown are left out until zoomed in,
+      // so a curved neckline's many points do not pile up into one clump no finger can pick from.
+      const shown = coarse ? reachablePoints(p.points, 28 * px, selPoint) : p.points.map((_, i) => i);
+      if (coarse) shown.forEach(i => { const q = p.points[i]; g.append(s('circle', { cx: q.x, cy: -q.y, r: 15 * px, class: 'mk-point-hit', 'data-point': i, 'data-piece': p.id })); });
+      shown.forEach(i => { const q = p.points[i]; g.append(s('circle', { cx: q.x, cy: -q.y, r: (i === selPoint ? 8 : 6) * px, class: 'mk-point' + (i === selPoint ? ' is-selected' : ''), 'data-point': i, 'data-piece': p.id })); });
     }
     svg.append(g);
   }
@@ -218,7 +230,7 @@ const HINTS = {
   notch: 'Click an edge to add a notch there (seams get matching notches on their own). Click your notch again to remove it.'
 };
 const TOUCH_HINTS = {
-  select: 'Drag a point to reshape (snaps to 5 mm) · press and hold an edge to add a point, a point to remove it · drag a curve handle to bend an edge · drag empty paper to pan, pinch to zoom.',
+  select: 'Drag a point to reshape (snaps to 5 mm) · press and hold an edge to add a point, a point to remove it · drag a curve handle to bend an edge · drag empty paper to pan, pinch to zoom (points close together show as you zoom in).',
   draw: 'Tap to place points. Tap the first point to close the piece.',
   curve: 'Tap an edge to curve it, then drag its two handles. Tap a curved edge again to straighten it.',
   sew: 'Tap one edge, then the edge it sews to. Tap a sewn edge to unpick that seam. Matching seams share a colour and number.',
