@@ -238,3 +238,14 @@ html,body{margin:0;height:100%;background:#0b0e10;color:var(--cn-ink);font-famil
 .cn-about dt{font-weight:700;margin-top:8px}
 .cn-about dd{margin:2px 0 0}
 .cn-about a{color:inherit}
+/* A phone held upright: no room for the title, so the herd takes its place, the pause button stands beside the way back,
+   and the smaller stick leaves the buttons clear. */
+@media (max-width:640px) and (orientation:portrait){
+.cn-touching .cn-top h1{visibility:hidden}
+.cn-touching .cn-herd{left:calc(12px + env(safe-area-inset-left));transform:none;flex-wrap:nowrap;justify-content:flex-start}
+.cn-touching .cn-herd .cn-chip{padding:6px 9px;letter-spacing:.04em;white-space:nowrap}
+.cn-touching #cn-herd-status{display:none}
+.cn-touching .cn-pause-btn{right:calc(108px + env(safe-area-inset-right))}
+.cn-touching .cn-hud{width:min(200px,50vw)}
+.cn-touching .cn-stick{left:calc(8px + env(safe-area-inset-left));width:98px;height:98px;bottom:calc(42px + env(safe-area-inset-bottom))}
+}
