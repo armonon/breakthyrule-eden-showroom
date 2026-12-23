@@ -17,7 +17,7 @@ export function normalizeGraphicLayout(raw,picks){
   for(const entry of source)if(!entry||typeof entry!=='object'||!ids.includes(entry.id)||seen.has(entry.id))return {ok:false,errors:['A placement does not match the selected graphics.']};else seen.add(entry.id);
   for(const [i,id] of ids.entries()){
    const saved=source.find(e=>e.id===id),defaults=defaultGraphicLayer(id,i,ids.length,side),layer={id};
-   for(const [key,min,max] of [['x',0,1],['y',0,1],['scale',.08,1.6],['rotation',-180,180],['hue',0,360],['saturation',0,200]]){
+   for(const [key,min,max] of [['x',0,1],['y',0,1],['scale',.08,3],['rotation',-180,180],['hue',0,360],['saturation',0,200]]){
     const value=saved?.[key]??defaults[key];
     if(typeof value!=='number'||!Number.isFinite(value))return {ok:false,errors:['Graphic adjustments must be finite numbers.']};
     layer[key]=Math.round(Math.max(min,Math.min(max,value))*10000)/10000;

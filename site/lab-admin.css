@@ -48,3 +48,6 @@
 .admin-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .lab-admin h2{font-size:36px}
 @media(max-width:1000px){.admin-split{grid-template-columns:1fr}.order-detail{position:static;max-height:none}.archive-form,.settings-form,.staff-form{grid-template-columns:1fr}.admin-table{display:block;overflow-x:auto}}
+
+#unmatched{grid-column:1/-1;border:1px solid currentColor;padding:12px 16px}
+#unmatched ul{margin:8px 0 0}

@@ -274,7 +274,9 @@ html body.lab-flow-build #placement-dialog #print-place input { width:100%; min-
   html body.lab-flow-build #build .stage-tools button { min-height:30px; padding:5px 8px; font-size:10px!important; }
   html body.lab-flow-build #build .stage-tools .zoom { display:none; }
   html body.lab-flow-build #build #back-size { position:absolute; z-index:5; bottom:38px; left:8px; }
-  html body.lab-flow-build #build #back-size button { padding:4px; font-size:9px!important; min-height:26px; }
+  html body.lab-flow-build #build #front-size { position:absolute; z-index:5; bottom:70px; left:8px; }
+  html body.lab-flow-build #build :is(#back-size,#front-size) button { padding:4px; font-size:9px!important; min-height:26px; }
+  html body.lab-flow-build #build :is(#back-size,#front-size) .seg-side { display:none; }
   html body.lab-flow-build #build .print-sides { display:none; }
   html body.lab-flow-build #build .stage-note { font-size:9px; line-height:1.2; padding:4px 6px; bottom:5px; left:5px; right:5px; }
   html body.lab-flow-build #build .stage-none { padding:7px; gap:3px; }
@@ -301,7 +303,7 @@ html body.lab-flow-build #placement-dialog #print-place input { width:100%; min-
   html body.lab-flow-build #build #step-art.flow-browse { padding:7px; gap:4px; }
   html body.lab-flow-build #build #step-art.flow-browse > legend { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:clip; clip-path:inset(50%); white-space:nowrap; }
   html body.lab-flow-build #build:has(#step-art.is-current.flow-browse) { grid-template-rows:44px 88px minmax(0,1fr) 52px; }
-  html body.lab-flow-build #build:has(#step-art.is-current.flow-browse) :is(.stage-note,#back-size) { display:none!important; }
+  html body.lab-flow-build #build:has(#step-art.is-current.flow-browse) :is(.stage-note,#back-size,#front-size) { display:none!important; }
   html body.lab-flow-build #build #picker { gap:4px 6px; }
   html body.lab-flow-build #build .picker-head { gap:5px; }
   html body.lab-flow-build #build .picker-head .seg button { min-height:32px; padding:4px 5px; font-size:10px!important; }
@@ -318,7 +320,7 @@ html body.lab-flow-build #placement-dialog #print-place input { width:100%; min-
   html body.lab-flow-build #flow-selected-art figure { width:42px; }
   html body.lab-flow-build #flow-selected-art img { width:42px; height:42px; }
   html body.lab-flow-build[data-lab-step="review"] #build { grid-template-rows:44px 90px minmax(0,1fr) 52px; }
-  html body.lab-flow-build[data-lab-step="review"] #build :is(.stage-note,#back-size) { display:none!important; }
+  html body.lab-flow-build[data-lab-step="review"] #build :is(.stage-note,#back-size,#front-size) { display:none!important; }
   html body.lab-flow-build #build #step-review { gap:6px; }
   html body.lab-flow-build #build #review-spec { gap:2px; font-size:11px; line-height:1.25; }
   html body.lab-flow-build #build #review-spec .title { font-size:14px; }

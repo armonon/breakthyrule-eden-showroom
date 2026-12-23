@@ -16,12 +16,23 @@ const COPY = {
   partially_refunded: ['Partly refunded', 'Part of this order has been refunded.']
 };
 $('copy-link').onclick = async () => { try { await navigator.clipboard.writeText(location.href); $('copy-link').textContent = 'Copied'; } catch { $('copy-link').textContent = 'Copy the address bar'; } };
-let tries = 0;
+let tries = 0, misses = 0, shown = false;
 async function load() {
   if (!ref || !key) { $('order-title').textContent = 'Order not found'; $('order-lede').textContent = 'Open the link from your confirmation to see your order.'; return; }
   let o;
-  try { const r = await fetch(`/api/lab/orders/${encodeURIComponent(ref)}?key=${encodeURIComponent(key)}`, { cache: 'no-store' }); if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'Order not found'); o = await r.json(); }
-  catch (e) { $('order-title').textContent = 'Order not found'; $('order-lede').textContent = e.message; return; }
+  try {
+    const r = await fetch(`/api/lab/orders/${encodeURIComponent(ref)}?key=${encodeURIComponent(key)}`, { cache: 'no-store' });
+    if (r.status === 404) { $('order-title').textContent = 'Order not found'; $('order-lede').textContent = 'Check that you opened the whole link from your confirmation.'; return; }
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    o = await r.json();
+  } catch {
+    // A dropped connection says nothing about the order: keep trying, and never call a paid order missing.
+    misses++;
+    if (!shown) { $('order-title').textContent = 'Still loading your order'; $('order-lede').textContent = misses < 8 ? 'The connection dropped. Trying again…' : 'We can’t reach the studio right now. Your order is safe; keep this link and reload the page in a few minutes.'; }
+    if (misses < 8) setTimeout(load, Math.min(15000, 1000 * 2 ** misses));
+    return;
+  }
+  misses = 0; shown = true;
   const [title, lede] = COPY[o.payment.status] || [o.payment.status, ''];
   $('order-ref').textContent = o.id + (o.mode === 'test' ? ' · test order' : '');
   $('order-title').textContent = title; $('order-lede').textContent = lede;

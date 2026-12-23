@@ -112,7 +112,8 @@
   document.addEventListener('visibilitychange',visibility);document.addEventListener('btr:page-visibility',visibility);motion.addEventListener('change',motionChange);
   return {
    async load(url){const id=++loadId;pending=url;try{const root=await fetchRoot(url);if(dead||id!==loadId)return false;await warm(root);if(dead||id!==loadId)return false;if(model)scene.remove(model);model=root;scene.add(model);pending=null;trim();resize();request();return true;}finally{if(id===loadId){pending=null;trim();}}},
-   preload(url){return fetchRoot(url);},yaw:()=>yaw,
+   // warm: also upload its textures and compile its shaders now (idle time), so showing it later is instant.
+   preload(url,{warm:w=false}={}){const p=fetchRoot(url);return w?p.then(async root=>{await warm(root);return root;}):p;},yaw:()=>yaw,
    setVisible(value){enabled=!!value;visibility();},
    setAuto(v){auto=!!v;last=0;request();return auto;},isAuto:()=>auto,
    view(side){auto=false;yaw=side==='back'?Math.PI:0;pitch=0;request();},

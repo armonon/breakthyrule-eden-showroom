@@ -98,6 +98,16 @@ test('picked graphics: validated against the archive, front up to 3, one big bac
   const med = normalizeItem(garment({ artwork: 'pick', picks: { back: [e] }, backSize: 'medium' }), { artworkPool: POOL }).item;
   assert.match(describeItem(med).spec.join(' | '), /medium, 12 × 13 in on every size/);
   assert.equal(normalizeItem(garment({ backSize: 'giant' }), { artworkPool: POOL }).item.backSize, 'full');
+  // Edge to edge: the whole panel on tops, kept in the item and spelled out for the studio; never on trousers.
+  const edge = normalizeItem(garment({ artwork: 'pick', picks: { front: [a], back: [e] }, backSize: 'edge', frontSize: 'edge' }), { artworkPool: POOL }).item;
+  assert.equal(edge.backSize, 'edge'); assert.equal(edge.frontSize, 'edge');
+  assert.match(describeItem(edge).spec.join(' | '), /Front: .+ — edge to edge, the whole front panel/);
+  assert.match(describeItem(edge).spec.join(' | '), /Back: .+ — edge to edge, the whole back panel/);
+  assert.equal(priceItem(edge).unitCents, priceItem(n.item).unitCents);
+  const plainFront = normalizeItem(garment({ artwork: 'pick', picks: { front: [a] }, frontSize: 'standard' }), { artworkPool: POOL }).item;
+  assert.equal('frontSize' in plainFront, false);
+  const pants = normalizeItem(garment({ garment: 'sweatpants', artwork: 'pick', picks: { front: [a], back: [e] }, backSize: 'edge', frontSize: 'edge' }), { artworkPool: POOL });
+  if (pants.ok) { assert.equal(pants.item.backSize, 'full'); assert.equal('frontSize' in pants.item, false); }
   assert.equal(normalizeItem(garment({ artwork: 'pick', picks: { front: [], back: ['nope'] } }), { artworkPool: POOL }).ok, false);
 });
 test('random draws never place a sleeve print; back draws put one graphic on the back', () => {

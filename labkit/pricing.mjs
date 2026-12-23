@@ -6,7 +6,7 @@ import { PRODUCT_DESIGNS, STUDIO_PRODUCTS, GRAPHIC_COLORS, normalizeStudioProduc
 import {
   OFFERINGS, offeringFor, labModeFor, garmentPriceParts, CONSTRUCTIONS, COLORS, ARTWORK, SIZES, FITS, RELIC_BOX, TRINITY,
   MYSTERY_PACKAGES, MYSTERY_FITS, MYSTERY_PREFERENCES_MAX,
-  CUSTOM_COLOR_MAX, MAX_QUANTITY, GARMENT_TYPES, PRINT_LIMITS, PICK_LIMITS, BACK_SIZES
+  CUSTOM_COLOR_MAX, MAX_QUANTITY, GARMENT_TYPES, PRINT_LIMITS, PICK_LIMITS, BACK_SIZES, FRONT_SIZES, EDGE_SILHOUETTES
 } from './catalog.mjs';
 import { ARTWORK_POOL } from './artwork-pool.mjs';
 import { isUploadId, normalizeUploadRefs, uploadForId } from './custom-artwork.mjs';
@@ -89,8 +89,11 @@ export function normalizeItem(raw, { artworkPool = [] } = {}) {
     const graphicLayout = artwork === 'pick' && raw.graphicLayout != null ? normalizeGraphicLayout(raw.graphicLayout, picks) : null;
     if (graphicLayout && !graphicLayout.ok) return graphicLayout;
     const print = normalizePrint(raw.print);
-    const backSize = BACK_SIZES[raw.backSize] ? raw.backSize : 'full';
-    return { ok: true, item: { product, construction, labMode, garment, size, fit, color, customColor, artwork, chaos, seed: art ? seed : null, art, picks, print, backSize, quantity, ...(sourceDesign ? { sourceDesign } : {}), ...(graphicLayout ? { graphicLayout: graphicLayout.layout } : {}), ...(productDesign ? { productDesign } : {}), ...(selectedUploads.length ? { uploads: selectedUploads } : {}) } };
+    // Edge to edge only where the garment has a panel for it (tops); anything else falls back to the usual area.
+    const edgeOk = EDGE_SILHOUETTES.has(GARMENT_TYPES[garment]?.silhouette);
+    const backSize = BACK_SIZES[raw.backSize] && (edgeOk || !BACK_SIZES[raw.backSize].edge) ? raw.backSize : 'full';
+    const frontSize = edgeOk && FRONT_SIZES[raw.frontSize]?.edge ? raw.frontSize : null; // only kept when not the standard area
+    return { ok: true, item: { product, construction, labMode, garment, size, fit, color, customColor, artwork, chaos, seed: art ? seed : null, art, picks, print, backSize, ...(frontSize ? { frontSize } : {}), quantity, ...(sourceDesign ? { sourceDesign } : {}), ...(graphicLayout ? { graphicLayout: graphicLayout.layout } : {}), ...(productDesign ? { productDesign } : {}), ...(selectedUploads.length ? { uploads: selectedUploads } : {}) } };
   }
 
   if (product === 'mystery-pack') {
@@ -187,9 +190,9 @@ export function describeItem(item) {
     ];
     if (item.art) spec.push(`Direction: ${item.art.category} / ${item.art.secondary} · ${item.art.placement} · ${item.art.technique} (seed ${item.seed})`);
     const sides = sidesFor(item);
-    if (sides.front.length) spec.push('Front: ' + sides.front.map(id => graphicName(id, item.uploads)).join(', '));
+    if (sides.front.length) spec.push('Front: ' + sides.front.map(id => graphicName(id, item.uploads)).join(', ') + (FRONT_SIZES[item.frontSize]?.edge ? ' — edge to edge, the whole front panel (side seam to side seam, neckline to hem)' : ''));
     const bs = BACK_SIZES[item.backSize] || BACK_SIZES.full;
-    if (sides.back.length) spec.push(`Back: ${sides.back.map(id => graphicName(id, item.uploads)).join(', ')} — ${bs.name.toLowerCase()}, ${bs.w} × ${bs.h} in on every size`);
+    if (sides.back.length) spec.push(`Back: ${sides.back.map(id => graphicName(id, item.uploads)).join(', ')} — ` + (bs.edge ? 'edge to edge, the whole back panel (side seam to side seam, collar to hem)' : `${bs.name.toLowerCase()}, ${bs.w} × ${bs.h} in on every size`));
     if (item.graphicLayout) for (const side of ['front','back']) for (const layer of item.graphicLayout[side]) spec.push(layoutSummary(side, layer));
     if (item.chaos) spec.push('Drawn by Total Chaos');
     if (!isDefaultPrint(item.print)) {

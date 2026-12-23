@@ -56,15 +56,17 @@ async function realBody(c, label, top = false, wide = top) {
   await loadCharacterSystem({ poseOnly: true });
   // A frame for the page between the heavy steps, so building a model never freezes it for long.
   const rest = () => new Promise(r => setTimeout(r, 0));
-  const model = await buildCharacter(c, { top }); await rest();
-  const fit = fitCharacter(T, model, { legwear: wide }); await rest();
+  // Timings in the browser's performance panel and performance.getEntriesByType('measure') ('lab body: …').
+  let at = performance.now(); const step = name => { const now = performance.now(); try { performance.measure('lab body: ' + name, { start: at, end: now }); } catch {} at = now; };
+  const model = await buildCharacter(c, { top }); step('build'); await rest();
+  const fit = fitCharacter(T, model, { legwear: wide }); step('pose'); await rest();
   const base = bodyFromCharacter(c, Math.round(fit.height * 1000));
   let measurements = base.measurements;
   try { measurements = measureBody(fit.surface, base.measurements); if (fit.armLength > .4 && fit.armLength < .9) measurements.armLength = Math.round(fit.armLength * 1000); } catch (err) { console.warn('Lab model measure:', err); }
-  await rest();
+  step('measure'); await rest();
   // Form's own fitting body for these measurements, built once and used three ways below.
   let ref = null; try { ref = F.createBuiltInAvatar(base.profile, measurements).object; } catch (err) { console.warn('Lab model align:', err); }
-  await rest();
+  step('reference body'); await rest();
   // Form lays the cloth out around its own fitting body; line the character's shoulders up with that body's (within
   // 5 cm), so the shoulder seams start just above the real shoulders instead of inside them.
   try { const dz = ref ? shoulderTop(ref) - shoulderTop(fit.skin) : NaN; if (Number.isFinite(dz)) shiftFit(fit, clamp(dz, -.05, .05)); }
@@ -73,13 +75,21 @@ async function realBody(c, label, top = false, wide = top) {
   // skin + trousers for tops, so a T-shirt falls over the waistband instead of inside it.
   // One collision surface: skin plus the fitting-room trousers (which stand in for the legs under legwear).
   // Built by triangle (quickSdf, about a second); Form's BVH-built field only if that finds no surface.
-  const collider = await quickSdf(fit.withBottoms, .012) || await F.buildBodySdf(fit.withBottoms, .012), legsCollider = collider;
+  // Kept on the device by character, so the same body comes back without building its field again (fieldStore).
+  const fieldKey = [FIELD_VERSION, window.BTRAra?.WORKER, window.BTRAra?.ASSETS, JSON.stringify(c), top, wide].join('|');
+  let collider = await storedField(fieldKey);
+  if (!collider) { collider = await quickSdf(fit.withBottoms, .012) || await F.buildBodySdf(fit.withBottoms, .012); if (collider) storeField(fieldKey, collider); }
+  const legsCollider = collider;
   if (!collider) throw new Error('No collision surface');
+  step('collision field');
   // Shoulder-top to crotch on this body, for capping a template's length (fitTemplateLength).
   // The garment first settles on Form's fitting body, whose crotch can sit higher than the character's: use the higher.
   let crotch = fit.skin.geometry.boundingBox.min.z + measurements.inseam / 1000;
   try { if (ref) crotch = Math.max(crotch, crotchZ(ref)); } catch {}
   const torsoDrop = Math.min(shoulderTop(fit.skin), (() => { try { return ref ? shoulderTop(ref) : Infinity; } catch { return Infinity; } })()) - crotch;
+  // The posed bounds of each skinned part (a pass over every vertex) are worked out here, while the body is built in
+  // idle time, not by three on the first frame it is drawn (about 0.1-0.3 s).
+  fit.stage.traverse(n => { if (n.isSkinnedMesh && !n.boundingSphere) n.computeBoundingSphere(); });
   return { kind: 'real', key: JSON.stringify(c) + (top ? ':top' : '') + (wide ? ':wide' : ''), top, wide, torsoDrop, model, profile: base.profile, measurements, visual: fit.stage, box: fit.skin.geometry.boundingBox.clone(), collider, legsCollider, skin: fit.skin, surface: fit.surface, pairs: fit.pairs,
     label: `${label} · ${Math.round(fit.height * 100)} cm` };
 }
@@ -94,102 +104,115 @@ async function realBody(c, label, top = false, wide = top) {
  */
 async function quickSdf(object, cell = .012, pad = .06, { reach = 3, grid = null, only = () => true } = {}) {
   object.updateMatrixWorld(true);
-  // Gives the page a frame after every ~80 ms of work rather than at fixed steps: each wait costs a frame of the room.
-  let lap = performance.now();
-  const breathe = async () => { if (performance.now() - lap < 80) return; await new Promise(r => setTimeout(r, 0)); lap = performance.now(); };
-  const meshes = [], v = new T.Vector3(), parts = [];
-  object.traverse(m => { if (m.isMesh && m.geometry?.attributes.position && only(m)) meshes.push(m); });
-  for (const m of meshes) {
-    const P = m.geometry.attributes.position, idx = m.geometry.index?.array, n = P.count, W = new Float32Array(n * 3);
+  const meshes = [], v = new T.Vector3();
+  object.traverse(m => {
+    if (!m.isMesh || !m.geometry?.attributes.position || !only(m)) return;
+    const P = m.geometry.attributes.position, n = P.count, W = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) { v.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld); W[i * 3] = v.x; W[i * 3 + 1] = v.y; W[i * 3 + 2] = v.z; }
-    // Smoothed normals: area-weighted face normals summed over every vertex at the same place (UV seams split them).
-    // Same place = the same position to 0.1 mm, as one number (each axis within ±3 m), not a text key per vertex.
-    const ids = new Map(), id = new Int32Array(n);
-    for (let i = 0; i < n; i++) { const k = ((Math.round(W[i * 3] * 1e4) + 3e4) * 6e4 + Math.round(W[i * 3 + 1] * 1e4) + 3e4) * 6e4 + Math.round(W[i * 3 + 2] * 1e4) + 3e4; let j = ids.get(k); if (j === undefined) ids.set(k, j = ids.size); id[i] = j; }
-    const N = new Float32Array(ids.size * 3), count = idx ? idx.length : n, at = t => idx ? idx[t] : t;
-    for (let t = 0; t < count; t += 3) {
-      const a = at(t) * 3, b = at(t + 1) * 3, c = at(t + 2) * 3;
-      const ux = W[b] - W[a], uy = W[b + 1] - W[a + 1], uz = W[b + 2] - W[a + 2], wx = W[c] - W[a], wy = W[c + 1] - W[a + 1], wz = W[c + 2] - W[a + 2];
-      const nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx;
-      for (const q of [a, b, c]) { const j = id[q / 3] * 3; N[j] += nx; N[j + 1] += ny; N[j + 2] += nz; }
-    }
-    for (let j = 0; j < N.length; j += 3) { const l = Math.hypot(N[j], N[j + 1], N[j + 2]) || 1; N[j] /= l; N[j + 1] /= l; N[j + 2] /= l; }
-    const pt = new Float32Array(count * 3), pn = new Float32Array(count * 3);
-    for (let t = 0; t < count; t++) { const q = at(t), j = id[q] * 3; pt[t * 3] = W[q * 3]; pt[t * 3 + 1] = W[q * 3 + 1]; pt[t * 3 + 2] = W[q * 3 + 2]; pn[t * 3] = N[j]; pn[t * 3 + 1] = N[j + 1]; pn[t * 3 + 2] = N[j + 2]; }
-    parts.push([pt, pn]);
-    await breathe();
-  }
-  const total3 = parts.reduce((a, [pt]) => a + pt.length, 0), tri = new Float32Array(total3), nor = new Float32Array(total3);
-  { let o = 0; for (const [pt, pn] of parts) { tri.set(pt, o); nor.set(pn, o); o += pt.length; } }
-  if (!tri.length) return null;
+    meshes.push({ W, idx: m.geometry.index ? m.geometry.index.array.slice() : null });
+  });
+  if (!meshes.length) return null;
   const bounds = new T.Box3().setFromObject(object).expandByScalar(pad), min = bounds.min.toArray(), size = bounds.getSize(new T.Vector3()).toArray();
-  const dims = grid ? grid(size) : size.map(a => Math.max(4, Math.ceil(a / cell) + 1)), [dx, dy, dz] = dims, h = size.map((a, k) => a / (dims[k] - 1));
-  cell = Math.max(...h);
-  const total = dx * dy * dz, R = reach * cell, best = new Float32Array(total).fill(R * R), values = new Float32Array(total), near = new Uint8Array(total);
-  // Exact distances by triangle (closest point on a triangle: Ericson, Real-Time Collision Detection 5.1.5).
-  let bu = 0, bv = 0, bw = 0;
-  const closest = (px, py, pz, ax, ay, az, bx, by, bz, cx, cy, cz) => {
-    const abx = bx - ax, aby = by - ay, abz = bz - az, acx = cx - ax, acy = cy - ay, acz = cz - az, apx = px - ax, apy = py - ay, apz = pz - az;
-    const d1 = abx * apx + aby * apy + abz * apz, d2 = acx * apx + acy * apy + acz * apz;
-    if (d1 <= 0 && d2 <= 0) { bu = 1; bv = 0; bw = 0; return; }
-    const bpx = px - bx, bpy = py - by, bpz = pz - bz, d3 = abx * bpx + aby * bpy + abz * bpz, d4 = acx * bpx + acy * bpy + acz * bpz;
-    if (d3 >= 0 && d4 <= d3) { bu = 0; bv = 1; bw = 0; return; }
-    const vc = d1 * d4 - d3 * d2;
-    if (vc <= 0 && d1 >= 0 && d3 <= 0) { const t = d1 / (d1 - d3); bu = 1 - t; bv = t; bw = 0; return; }
-    const cpx = px - cx, cpy = py - cy, cpz = pz - cz, d5 = abx * cpx + aby * cpy + abz * cpz, d6 = acx * cpx + acy * cpy + acz * cpz;
-    if (d6 >= 0 && d5 <= d6) { bu = 0; bv = 0; bw = 1; return; }
-    const vb = d5 * d2 - d1 * d6;
-    if (vb <= 0 && d2 >= 0 && d6 <= 0) { const t = d2 / (d2 - d6); bu = 1 - t; bv = 0; bw = t; return; }
-    const va = d3 * d6 - d5 * d4;
-    if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) { const t = (d4 - d3) / ((d4 - d3) + (d5 - d6)); bu = 0; bv = 1 - t; bw = t; return; }
-    const den = 1 / (va + vb + vc); bv = vb * den; bw = vc * den; bu = 1 - bv - bw;
-  };
-  const lo = (x, k) => Math.max(0, Math.ceil((x - R - min[k]) / h[k])), hi = (x, k) => Math.min(dims[k] - 1, Math.floor((x + R - min[k]) / h[k]));
-  for (let t = 0; t < tri.length; t += 9) {
-    const ax = tri[t], ay = tri[t + 1], az = tri[t + 2], bx = tri[t + 3], by = tri[t + 4], bz = tri[t + 5], cx = tri[t + 6], cy = tri[t + 7], cz = tri[t + 8];
-    const x0 = lo(Math.min(ax, bx, cx), 0), x1 = hi(Math.max(ax, bx, cx), 0), y0 = lo(Math.min(ay, by, cy), 1), y1 = hi(Math.max(ay, by, cy), 1), z0 = lo(Math.min(az, bz, cz), 2), z1 = hi(Math.max(az, bz, cz), 2);
-    for (let z = z0; z <= z1; z++) { const pz = min[2] + z * h[2]; for (let y = y0; y <= y1; y++) { const py = min[1] + y * h[1]; let i = x0 + dx * (y + dy * z); for (let x = x0; x <= x1; x++, i++) {
-      const px = min[0] + x * h[0];
-      closest(px, py, pz, ax, ay, az, bx, by, bz, cx, cy, cz);
-      const qx = ax * bu + bx * bv + cx * bw, qy = ay * bu + by * bv + cy * bw, qz = az * bu + bz * bv + cz * bw, ex = px - qx, ey = py - qy, ez = pz - qz, d2 = ex * ex + ey * ey + ez * ez;
-      if (d2 >= best[i]) continue;
-      best[i] = d2; near[i] = 1;
-      const nx = nor[t] * bu + nor[t + 3] * bv + nor[t + 6] * bw, ny = nor[t + 1] * bu + nor[t + 4] * bv + nor[t + 7] * bw, nz = nor[t + 2] * bu + nor[t + 5] * bv + nor[t + 8] * bw, d = Math.sqrt(d2);
-      values[i] = ex * nx + ey * ny + ez * nz >= 0 ? d : -d;
-    } } }
-    if (t % 900 === 891) await breathe();
-  }
-  // Far cells: distance and side from the nearest exact cell, by a chamfer sweep both ways over the 26 neighbours.
-  const D = new Float32Array(total), S = new Float32Array(total);
-  for (let i = 0; i < total; i++) { D[i] = near[i] ? Math.abs(values[i]) : Infinity; S[i] = values[i] < 0 ? -1 : 1; }
-  const half = []; for (let z = -1; z <= 0; z++) for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) { if (z === 0 && (y > 0 || (y === 0 && x >= 0))) continue; half.push([x, y, z, Math.hypot(x * h[0], y * h[1], z * h[2])]); }
-  // Visits cells in the same order as one flat pass (z, then y, then x; reversed for dir -1), with flat neighbour
-  // tables instead of unpacking arrays, and a pause between slabs so the page keeps drawing.
-  const OX = Int8Array.from(half, o => o[0]), OY = Int8Array.from(half, o => o[1]), OZ = Int8Array.from(half, o => o[2]), OW = Float32Array.from(half, o => o[3]), K = half.length;
-  const sweep = async dir => {
-    const OI = Int32Array.from(half, o => dir * (o[0] + dx * (o[1] + dy * o[2])));
-    for (let zi = 0; zi < dz; zi++) {
-      const z = dir > 0 ? zi : dz - 1 - zi;
-      for (let yi = 0; yi < dy; yi++) {
-        const y = dir > 0 ? yi : dy - 1 - yi;
-        for (let xi = 0; xi < dx; xi++) {
-          const x = dir > 0 ? xi : dx - 1 - xi, i = x + dx * (y + dy * z); if (near[i]) continue;
-          let d = D[i], s = S[i];
-          for (let k = 0; k < K; k++) {
-            const X = x + OX[k] * dir, Y = y + OY[k] * dir, Z = z + OZ[k] * dir;
-            if (X < 0 || Y < 0 || Z < 0 || X >= dx || Y >= dy || Z >= dz) continue;
-            const j = i + OI[k], e = D[j] + OW[k]; if (e < d) { d = e; s = S[j]; }
-          }
-          D[i] = d; S[i] = s;
-        }
-      }
-      await breathe();
-    }
-  };
-  await sweep(1); await sweep(-1);
-  for (let i = 0; i < total; i++) if (!near[i]) values[i] = S[i] * Math.max(R, Number.isFinite(D[i]) ? D[i] : R);
-  return { min, max: bounds.max.toArray(), dimensions: dims, values };
+  const dims = grid ? grid(size) : size.map(a => Math.max(4, Math.ceil(a / cell) + 1)), h = size.map((a, k) => a / (dims[k] - 1));
+  const values = await sdfJob(meshes, { min, h, dims, reach });
+  return values && { min, max: bounds.max.toArray(), dimensions: dims, values };
 }
+// The field is built in a worker (lab-sdf-worker.mjs), so the page never waits on it; without module workers it is
+// built here, with a frame for the page after every ~80 ms of work.
+let sdfWorker = null, sdfJobs = 0;
+const sdfWaiting = new Map();
+function sdfJob(meshes, grid) {
+  if (sdfWorker !== false) {
+    try {
+      if (!sdfWorker) {
+        sdfWorker = new Worker(new URL('./lab-sdf-worker.mjs?v=1', import.meta.url), { type: 'module' });
+        sdfWorker.onmessage = ({ data }) => { const job = sdfWaiting.get(data.id); if (!job) return; sdfWaiting.delete(data.id); data.error ? job.no(new Error(data.error)) : job.ok(data.values); };
+        sdfWorker.onerror = e => { e.preventDefault?.(); const jobs = [...sdfWaiting.values()]; sdfWaiting.clear(); sdfWorker.terminate(); sdfWorker = false; for (const j of jobs) j.retry(); };
+      }
+      return new Promise((ok, no) => {
+        const id = ++sdfJobs, copy = meshes.map(m => ({ W: m.W.slice(), idx: m.idx }));
+        sdfWaiting.set(id, { ok, no, retry: () => inPage(meshes, grid).then(ok, no) });
+        sdfWorker.postMessage({ id, meshes: copy, grid }, copy.map(m => m.W.buffer));
+      });
+    } catch { sdfWorker = false; }
+  }
+  return inPage(meshes, grid);
+}
+// Cutting and sewing a pattern into cloth (Form's buildGarmentClothTopology, most of a second for a hoodie) also runs
+// in a worker (lab-topo-worker.js), loaded when a fitting room opens; the page does it itself if that fails.
+let topoWorker = null, topoJobs = 0;
+const topoWaiting = new Map();
+function topoJob(project, fine) {
+  if (topoWorker === false) return Promise.reject(new Error('no worker'));
+  if (!topoWorker) {
+    topoWorker = new Worker(new URL('./lab-topo-worker.js?v=1', import.meta.url));
+    topoWorker.onmessage = ({ data }) => { const job = topoWaiting.get(data.id); if (!job) return; topoWaiting.delete(data.id); data.error ? job.no(new Error(data.error)) : job.ok(data.topo); };
+    topoWorker.onerror = e => { e.preventDefault?.(); topoWorker.terminate(); topoWorker = false; for (const j of topoWaiting.values()) j.no(new Error('worker failed')); topoWaiting.clear(); };
+  }
+  return new Promise((ok, no) => {
+    const id = ++topoJobs; topoWaiting.set(id, { ok, no });
+    try { topoWorker.postMessage({ id, project, fine, three: document.querySelector('script[src*="three.min.js"]')?.src, fabric: new URL('./form/form-fabric.mjs?v=2', import.meta.url).href }); }
+    catch (e) { topoWaiting.delete(id); no(e); }
+  });
+}
+function warmTopology() { try { topoJob(null, 0).catch(() => {}); } catch {} }
+async function clothTopology(project, fine) {
+  try { const t = await topoJob(project, fine); if (t?.positions) return t; } catch {}
+  return F.buildGarmentClothTopology(project, fine, false, true, true);
+}
+async function inPage(meshes, grid) {
+  const { sdfField } = await import('./lab-sdf.mjs?v=1');
+  let lap = performance.now();
+  return sdfField(meshes, grid, async () => { if (performance.now() - lap < 80) return; await new Promise(r => setTimeout(r, 0)); lap = performance.now(); });
+}
+/**
+ * A body's collision field kept in IndexedDB (about 2 MB each, the newest six), keyed by everything that shapes it: the
+ * character, the generator's version and FIELD_VERSION. Raise FIELD_VERSION when fitCharacter, shiftFit or the field
+ * itself changes, or bodies keep yesterday's field.
+ */
+const FIELD_VERSION = 1, FIELD_KEEP = 6;
+let fieldDbOpen = null;
+// Stores: 'field' holds collision fields, 'drape' settled cloth positions, 'used' only when each entry (named
+// 'field|key' or 'drape|key') was last used, so marking one as used (and pruning) never reads or rewrites megabytes.
+function fieldDb() {
+  return fieldDbOpen ||= new Promise(resolve => {
+    try {
+      const r = indexedDB.open('btr-lab-fields', 3);
+      r.onupgradeneeded = () => { for (const n of [...r.result.objectStoreNames]) r.result.deleteObjectStore(n); for (const n of ['field', 'drape', 'used']) r.result.createObjectStore(n); };
+      r.onsuccess = () => resolve(r.result); r.onerror = r.onblocked = () => resolve(null);
+    } catch { resolve(null); }
+  });
+}
+async function fieldTx(name, mode, run) {
+  const d = await fieldDb(); if (!d) return null;
+  return new Promise(resolve => { try { const t = d.transaction(name, mode), out = run(t.objectStore(name)); t.oncomplete = () => resolve(out?.result ?? null); t.onerror = t.onabort = () => resolve(null); } catch { resolve(null); } });
+}
+async function kept(store, key) {
+  try { const v = await fieldTx(store, 'readonly', st => st.get(key)); if (v != null) fieldTx('used', 'readwrite', st => st.put(Date.now(), store + '|' + key)); return v; }
+  catch { return null; }
+}
+async function keep(store, key, value, limit) {
+  try {
+    await fieldTx(store, 'readwrite', st => st.put(value, key));
+    await fieldTx('used', 'readwrite', st => st.put(Date.now(), store + '|' + key));
+    const keys = await fieldTx('used', 'readonly', st => st.getAllKeys()), when = await fieldTx('used', 'readonly', st => st.getAll());
+    if (!keys || !when) return;
+    const mine = keys.map((k, i) => [String(k), when[i]]).filter(([k]) => k.startsWith(store + '|'));
+    if (mine.length <= limit) return;
+    const old = mine.sort((a, b) => b[1] - a[1]).slice(limit).map(([k]) => k);
+    await fieldTx(store, 'readwrite', st => { for (const k of old) st.delete(k.slice(store.length + 1)); });
+    await fieldTx('used', 'readwrite', st => { for (const k of old) st.delete(k); });
+  } catch {}
+}
+async function storedField(key) {
+  const f = await kept('field', key);
+  return f && f.values instanceof Float32Array && f.values.length === f.dimensions[0] * f.dimensions[1] * f.dimensions[2] ? f : null;
+}
+function storeField(key, field) { return keep('field', key, { min: [...field.min], max: [...field.max], dimensions: [...field.dimensions], values: field.values }, FIELD_KEEP); }
+// Settled drapes, so coming back to the same design on the same body shows it draped without solving again. Raise
+// DRAPE_VERSION when the solver, its settings or the cloth's cutting change.
+const DRAPE_VERSION = 1, DRAPE_KEEP = 16, drapeStoreKey = key => [DRAPE_VERSION, window.BTRAra?.WORKER, key].join('|');
+async function storedDrape(key) { const p = await kept('drape', drapeStoreKey(key)); return p instanceof Float32Array ? p : null; }
 /**
  * Form's fitting body's collision field (what F.builtInAvatarCollider returns: Form's buildAvatarMeshSdf over the
  * anatomical surface, 64 cells along the longest side, padded 9 cm), on exactly its grid but built by quickSdf (a
@@ -378,17 +401,27 @@ export function widen(proj, delta) {
   return draft;
 }
 
-let randomChar = null;
-export function newRandomModel() { randomChar = null; }
+// The random model stays the same for this browser until New model is pressed, so coming back finds its body (and
+// its collision field) already on the device instead of building a stranger from scratch.
+const RANDOM_KEY = 'btr-lab-random-model';
+let randomChar = (() => { try { const c = JSON.parse(localStorage.getItem(RANDOM_KEY) || 'null'); return c?.version === 2 && c.appearance ? c : null; } catch { return null; } })();
+const keepRandom = c => { try { localStorage.setItem(RANDOM_KEY, JSON.stringify(c)); } catch {} return c; };
+// A kept model is checked against today's character schema; one that no longer fits it is replaced.
+function randomModel(sys) {
+  if (randomChar) { try { sys.R.validate(sys.schema, { ...randomChar.appearance }); } catch { randomChar = null; } }
+  return randomChar ||= keepRandom(randomCharacter(sys.schema, sys.R));
+}
+export function newRandomModel() { randomChar = null; try { localStorage.removeItem(RANDOM_KEY); } catch {} }
 /**
  * Builds the body a new fitting room would stand first (the visitor's saved character, else the random model, for a
  * top) into the shared cache, so the first drape starts at once. Call it in idle time; a room asking for the same body
  * meanwhile waits on this same job.
  */
 export async function prebuildBody() {
+  fieldDb();
   await loadFabric();
   const sys = await loadCharacterSystem({ poseOnly: true }), saved = savedCharacter();
-  const c = saved || (randomChar ||= randomCharacter(sys.schema, sys.R));
+  const c = saved || randomModel(sys);
   return cached(JSON.stringify(c), () => realBody(c, saved ? (c.name || 'Your model') : 'Random model', false, false));
 }
 
@@ -509,11 +542,13 @@ function hoodDown(pos, topo, project, owner) {
 const drapeCache = new Map();
 /** What a drape depends on: the cut, the seams, the cloth's physical properties and the body (not names, colour or art). */
 function drapeKey(project, body) {
-  const geo = JSON.stringify([project.kind, project.pieces.map(p => [p.id, p.role, p.points, p.curves, p.edgeNames, p.position, p.rotation, p.grainAngle, p.stockPlacement]), project.seams.map(s => [s.a, s.b, s.type, s.enabled]), { ...project.fabric, color: 0, name: 0 }, project.avatar, project.avatarProfile, body.key]);
+  let geo = JSON.stringify([project.kind, project.pieces.map(p => [p.id, p.role, p.points, p.curves, p.edgeNames, p.position, p.rotation, p.grainAngle, p.stockPlacement]), project.seams.map(s => [s.a, s.b, s.type, s.enabled]), { ...project.fabric, color: 0, name: 0 }, project.avatar, project.avatarProfile, body.key]);
+  // Piece ids are made up afresh for each new pattern: named by their order instead, so the same cut matches on another visit.
+  project.pieces.forEach((p, i) => { if (p.id) geo = geo.replaceAll(JSON.stringify(p.id), '"#' + i + '"'); });
   let h = 2166136261; for (let i = 0; i < geo.length; i++) { h ^= geo.charCodeAt(i); h = Math.imul(h, 16777619); }
   return (h >>> 0).toString(36) + ':' + geo.length;
 }
-function remember(key, positions) { if (!positions) return; drapeCache.delete(key); drapeCache.set(key, positions.slice()); while (drapeCache.size > 12) drapeCache.delete(drapeCache.keys().next().value); }
+function remember(key, positions) { if (!positions) return; drapeCache.delete(key); drapeCache.set(key, positions.slice()); while (drapeCache.size > 12) drapeCache.delete(drapeCache.keys().next().value); keep('drape', drapeStoreKey(key), positions.slice(), DRAPE_KEEP); }
 /** The flat pattern's length of each structural constraint (metres), NaN for the rest (seams, bend, across pieces). */
 export function patternLengths(topo, owner) {
   const M = topo.materialCoordinates, out = new Float32Array(topo.constraints.length).fill(NaN);
@@ -531,6 +566,17 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
   const key = new T.DirectionalLight(0xffe2b0, 2.3); key.position.set(-2, -3, 4); scene.add(key);
   const rim = new T.DirectionalLight(0xdfe8ff, 1.1); rim.position.set(3, 2.5, 2); scene.add(rim);
   const turn = new T.Group(); scene.add(turn);
+  // The cloth's two shaders (plain, and with its printed pieces) are compiled while nothing is on show, so neither the
+  // first drape nor its prints arriving waits on a compile. The warm materials are kept (never disposed): disposing
+  // them would let three drop the compiled programs.
+  const ready = obj => renderer.compileAsync(obj, camera, scene).catch(() => {});
+  (window.requestIdleCallback || setTimeout)(() => {
+    const g = new T.PlaneGeometry(.001, .001), plain = clothMaterial(null, { width: 32, height: 32 }), printed = clothMaterial(null, { width: 32, height: 32 });
+    printed.map = new T.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); printed.map.colorSpace = T.SRGBColorSpace; printed.map.needsUpdate = true;
+    const warm = new T.Group(); warm.add(new T.Mesh(g, plain), new T.Mesh(g, printed)); warm.position.z = -100;
+    ready(warm);
+    warmTopology();
+  });
   // A thin bar along the bottom of the stage shows how far the drape has got.
   const bar = document.createElement('div'); bar.className = 'fit-progress'; bar.setAttribute('role', 'progressbar'); bar.setAttribute('aria-label', 'Draping'); bar.setAttribute('aria-valuemin', '0'); bar.setAttribute('aria-valuemax', '100'); bar.hidden = true;
   bar.append(document.createElement('i')); el.append(bar);
@@ -655,7 +701,7 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
       if (room.model === 'standard') next = await cached('form:' + size(), () => formBody(size()));
       else {
         const sys = await loadCharacterSystem({ poseOnly: true });
-        const c = room.model === 'yours' && room.character ? room.character : (randomChar ||= randomCharacter(sys.schema, sys.R));
+        const c = room.model === 'yours' && room.character ? room.character : randomModel(sys);
         const label = room.model === 'yours' ? (c.name || 'Your model') : 'Random model', key = JSON.stringify(c) + (top ? ':top' : '') + (wide ? ':wide' : '');
         // Only say so when a body is really being built (a block change on the same body is instant).
         // Every caller drapes next, and the drape takes the bar over.
@@ -717,7 +763,7 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
     if (st.prev && st.prevBody !== body) dropPrev();
     if (body.pairs && !st.prev) unmask(body);
     st.prevBody = body;
-    if (body.visual.parent !== turn) { turn.add(body.visual); }
+    if (body.visual.parent !== turn) { await ready(body.visual); if (run !== st.run || stale()) return; turn.add(body.visual); }
     st.bodyBox = body.box; body.visual.visible = room.view === 'model';
     const legs = LOWER_GARMENTS.has(project.kind);
     // The fitting-room trousers stay on under legwear too: the skin beneath them has been removed by the generator.
@@ -739,7 +785,8 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
     try {
       // Bodies get a finer cloth (20 mm instead of 30 mm), so it follows the curve of the shoulders and an armhole is
       // sewn at enough points that the sleeve cap can't bow away from the body between them.
-      const topo = F.buildGarmentClothTopology(project, body.kind === 'real' || body.pairs ? 5 : 3, false, true, true);
+      const topo = await clothTopology(project, body.kind === 'real' || body.pairs ? 5 : 3);
+      if (run !== st.run || stale()) return;
       const geo = new T.BufferGeometry(), count = topo.inverseMass.length;
       geo.setAttribute('position', new T.BufferAttribute(topo.positions.slice(), 3));
       const uv = new Float32Array(count * 2), owner = new Int32Array(count).fill(-1), mats = [];
@@ -755,7 +802,7 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
       for (let t = 0; t < tris.length; t += 3) byPiece[Math.max(0, owner[tris[t]])].push(tris[t], tris[t + 1], tris[t + 2]);
       const index = []; byPiece.forEach((list, k) => { geo.addGroup(index.length, list.length, k); index.push(...list); });
       geo.setIndex(index); geo.computeVertexNormals();
-      st.cloth = new T.Mesh(geo, mats); turn.add(st.cloth); frameGarment(); render();
+      st.cloth = new T.Mesh(geo, mats); await ready(st.cloth); if (run !== st.run || stale()) { geo.dispose(); for (const m of mats) m.dispose(); st.cloth = null; return; } turn.add(st.cloth); frameGarment(); render();
       st.groupPieces = topo.pieceParticleRanges.map(r => r.pieceId); st.ranges = topo.pieceParticleRanges.map(r => ({ ...r }));
       // The warp and weft links inside each piece with their length on the flat pattern: what the fit map measures.
       const patternRest = patternLengths(topo, owner), links = [];
@@ -871,7 +918,9 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
       };
       // The same cut on the same body drapes the same way: a settled drape is kept, so undo, redo, artwork and colour
       // changes (which do not move the cloth) show at once instead of solving again.
-      const dkey = drapeKey(project, body), hit = drapeCache.get(dkey);
+      const dkey = drapeKey(project, body);
+      let hit = drapeCache.get(dkey);
+      if (!hit && !window.labStopAt) { hit = await storedDrape(dkey); if (run !== st.run || stale()) return; }
       if (hit && hit.length === count * 3 && !window.labStopAt) { drapeCache.delete(dkey); drapeCache.set(dkey, hit); st.cloth.visible = true; paint(hit.slice()); finish(); onStatus('Draped. Drag to turn it.'); render(); return; }
       const worker = new Worker(new URL('./form/btr-cloth-worker.mjs?v=3', import.meta.url), { type: 'module' }); st.solver = worker;
       let frames = 0, still = 0, lastPos = null;

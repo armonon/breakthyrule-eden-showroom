@@ -49,6 +49,7 @@ async function loadOrders() {
   const q = new URLSearchParams(Object.entries({ payment: $('f-payment').value, production: $('f-production').value, q: $('f-q').value }).filter(([, v]) => v));
   try {
     const list = await api('orders?' + q);
+    showUnmatched();
     $('orders').replaceChildren(...(list.length ? list.map(o => {
       const tr = h('tr', { tabIndex: 0, className: current === o.id ? 'on' : '' },
         h('td', {}, h('strong', { textContent: o.id }), o.mode === 'test' ? h('span', { className: 'pill test', textContent: 'test' }) : null),
@@ -59,10 +60,19 @@ async function loadOrders() {
     }) : [h('tr', {}, h('td', { colSpan: 6, className: 'fine', textContent: 'No orders match.' }))]));
   } catch (e) { $('orders').replaceChildren(h('tr', {}, h('td', { colSpan: 6, textContent: e.message }))); }
 }
+// Payments Square confirmed for an order number whose record is missing here.
+async function showUnmatched() {
+  try {
+    const found = await api('unmatched-payments'), table = $('orders').closest('table');
+    document.getElementById('unmatched')?.remove(); if (!found.length) return;
+    table.before(h('div', { id: 'unmatched', className: 'lab-error', role: 'alert' }, h('strong', { textContent: `${found.length} paid without an order record. Check these in Square:` }),
+      h('ul', {}, ...found.map(p => h('li', { textContent: `${p.orderId} · ${money(p.amountCents)} · ${p.email || 'no email'} · payment ${p.paymentId} · ${(p.items || []).map(i => `${i.name} × ${i.quantity}`).join(', ')}` })))));
+  } catch { /* The order list still works without this notice. */ }
+}
 async function openOrder(id) {
   current = id; const o = await api('orders/' + encodeURIComponent(id));
   document.querySelectorAll('#orders tr').forEach(tr => tr.classList.toggle('on', tr.querySelector('strong')?.textContent === id));
-  const d = $('detail'), paid = o.payment.status === 'paid', owner = me.role === 'owner';
+  const d = $('detail'), paid = ['paid', 'partially_refunded'].includes(o.payment.status), owner = me.role === 'owner';
   const act = async (path, body, msg) => { try { await api(`orders/${encodeURIComponent(id)}/${path}`, body); await openOrder(id); loadOrders(); flash(msg); } catch (e) { flash(e.message, true); } };
   const flash = (t, bad) => { const p = d.querySelector('.detail-status'); if (p) { p.textContent = t; p.classList.toggle('bad', !!bad); } };
   const statusSel = h('select', { id: 'd-status' }, ...PRODUCTION_STATUSES.map(s => h('option', { value: s.id, textContent: s.name, selected: s.id === o.production.status })));
@@ -74,6 +84,7 @@ async function openOrder(id) {
   d.replaceChildren(...[
     h('header', { className: 'detail-head' }, h('h2', { textContent: o.id }), h('span', { className: 'pill pay-' + o.payment.status, textContent: o.payment.status }), o.mode === 'test' ? h('span', { className: 'pill test', textContent: 'test order' }) : null),
     o.payment.reviewReason ? h('p', { className: 'lab-error', textContent: o.payment.reviewReason }) : null,
+    owner && o.payment.status === 'review' ? h('button', { className: 'solid', type: 'button', textContent: 'Approve this payment', onclick: () => { if (confirm(`Approve ${id} and let production start? Check the address and the amount first.`)) act('approve', {}, 'Approved. Production can start.'); } }) : null,
     h('p', { className: 'detail-status', role: 'status' }),
     h('section', {}, h('h3', { textContent: 'Pieces' }), ...o.items.map((it, i) => {
       const art = h('div', { className: 'cart-art' }); art.innerHTML = itemSketch(it, it.describe, 'adm' + i);
@@ -182,13 +193,30 @@ async function loadArchive() {
 // ---------- commissions (Make your garment) ----------
 let commissions = null;
 async function loadCommissions() {
-  commissions ||= (await import('/site/lab-admin-commissions.mjs?v=4')).mountCommissions({ api, list: $('commissions'), detail: $('commission-detail') });
+  commissions ||= (await import('/site/lab-admin-commissions.mjs?v=5')).mountCommissions({ api, list: $('commissions'), detail: $('commission-detail') });
   commissions.load();
 }
 // ---------- waitlist, settings, staff ----------
 async function loadWaitlist() { const list = await api('waitlist'); $('waitlist').replaceChildren(...(list.length ? list.map(w => h('tr', {}, h('td', { textContent: w.slot }), h('td', { textContent: w.email }), h('td', { textContent: new Date(w.at).toLocaleDateString() }))) : [h('tr', {}, h('td', { colSpan: 3, className: 'fine', textContent: 'Nobody waiting.' }))])); }
+$('backup-go').onclick = async () => {
+  const button = $('backup-go'), say = t => { $('backup-status').textContent = t; }; button.disabled = true;
+  try {
+    const parts = []; let after = '', count = 0;
+    do {
+      say(`Saving… ${count} records so far`);
+      const { records, next } = await api('backup?after=' + encodeURIComponent(after));
+      for (const [key, value] of Object.entries(records)) { parts.push((parts.length ? ',\n' : '') + JSON.stringify(key) + ':' + JSON.stringify(value)); count++; }
+      after = next;
+    } while (after);
+    const at = new Date().toISOString(), url = URL.createObjectURL(new Blob([`{"shop":"breakthyrule","savedAt":"${at}","records":{\n`, ...parts, '\n}}'], { type: 'application/json' }));
+    h('a', { href: url, download: `breakthyrule-backup-${at.slice(0, 10)}.json` }).click(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+    say(`Saved ${count} records.`);
+  } catch (e) { say('The backup did not finish: ' + e.message); }
+  button.disabled = false;
+};
 async function loadSettings() {
   const s = await api('settings'), owner = me.role === 'owner';
+  $('backup').hidden = !owner;
   $('s-size').checked = s.launch.sizeChartsVerified; $('s-ship').checked = s.launch.shippingTaxConfigured; $('s-relic').checked = s.launch.relicPoliciesPublished;
   for (const k of ['contents', 'condition', 'sizing', 'fulfillment']) $('s-' + k).value = s.relicPolicies[k] || '';
   $('s-notice').value = s.notice || ''; $('s-shipping').value = s.shippingNote || ''; $('s-returns').value = s.returnsNote || '';

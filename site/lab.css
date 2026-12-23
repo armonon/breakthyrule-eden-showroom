@@ -200,10 +200,10 @@
 .stage-note{position:absolute;left:14px;right:14px;bottom:14px;z-index:4;margin:0;padding:8px 12px;background:rgba(18,15,12,.82);border-left:2px solid var(--gold);font-family:var(--serif);font-style:italic;font-size:16px;color:var(--ink)}
 .print-sides{position:absolute;top:14px;right:14px;z-index:4;display:grid;gap:8px}
 .print-side{display:grid;gap:2px;width:78px;padding:4px;background:rgba(18,15,12,.82);border:1px solid var(--line);color:var(--muted);cursor:pointer;font:600 12px 'DM Sans',sans-serif;letter-spacing:.08em;text-transform:uppercase}
-.print-side img{width:100%;aspect-ratio:1;object-fit:contain;background:#2a231d}
+.print-side img,.print-side canvas{width:100%;aspect-ratio:1;object-fit:contain;background:#2a231d}
 .print-side i{display:grid;place-items:center;aspect-ratio:1;font-style:normal;font-size:11px;text-transform:none;letter-spacing:0;background:#2a231d}
 .print-side.on{border-color:var(--rubric);color:var(--ink)}
-#back-size button{font-size:15px}
+#back-size button,#front-size button{font-size:15px}
 .pick-tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
 .pick-tags button{min-height:38px;padding:0 12px;border:1px solid var(--line);background:var(--paper);color:var(--muted);font-family:var(--serif);font-size:16px;cursor:pointer}
 .pick-tags button[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}

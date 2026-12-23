@@ -17,20 +17,20 @@ export function rewrite(html, item) {
   const description = p.price ? p.price + '. ' + p.description : p.description;
   const image = SITE + p.image;
   const url = SITE + '/product?item=' + encodeURIComponent(item);
-  html = html.replace(/<title>[^<]*<\/title>/, '<title>' + esc(title) + '</title>');
+  html = html.replace(/<title>[^<]*<\/title>/, () => '<title>' + esc(title) + '</title>');
   html = attr(html, /(<meta name="description" content=")[^"]*(")/, description);
   html = attr(html, /(<meta property="og:title" content=")[^"]*(")/, title);
   html = attr(html, /(<meta property="og:description" content=")[^"]*(")/, description);
   html = html.replace(/<meta property="og:image" content="[^"]*"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">/,
-    '<meta property="og:image" content="' + esc(image) + '"><meta property="og:url" content="' + esc(url) + '">');
-  html = html.replace(/(<meta name="twitter:card" content="summary_large_image">)/,
-    '$1<meta name="twitter:title" content="' + esc(title) + '"><meta name="twitter:description" content="' + esc(description) + '"><meta name="twitter:image" content="' + esc(image) + '">');
+    () => '<meta property="og:image" content="' + esc(image) + '"><meta property="og:url" content="' + esc(url) + '">');
+  html = html.replace(/<meta name="twitter:card" content="summary_large_image">/,
+    m => m + '<meta name="twitter:title" content="' + esc(title) + '"><meta name="twitter:description" content="' + esc(description) + '"><meta name="twitter:image" content="' + esc(image) + '">');
   // Start the picture now. Garment photographs go straight into #photo (product-photo.js and product.js
   // then leave or set the same address); the other pieces build their own viewer, so only preload.
   const preload = '<link rel="preload" as="image" fetchpriority="high" href="' + esc(p.image) + '">';
-  html = html.replace(/(<meta charset="UTF-8">)/, '$1\n ' + preload);
-  if (p.lcp === 2) html = html.replace('<img id="photo" alt="">', '<img id="photo" alt="' + esc(p.alt || p.name) + '" fetchpriority="high" src="' + esc(p.image) + '">');
-  html = html.replace('<h1 id="name"></h1>', '<h1 id="name">' + esc(p.heading || p.name) + '</h1>');
+  html = html.replace(/<meta charset="UTF-8">/, m => m + '\n ' + preload);
+  if (p.lcp === 2) html = html.replace('<img id="photo" alt="">', () => '<img id="photo" alt="' + esc(p.alt || p.name) + '" fetchpriority="high" src="' + esc(p.image) + '">');
+  html = html.replace('<h1 id="name"></h1>', () => '<h1 id="name">' + esc(p.heading || p.name) + '</h1>');
   return html;
 }
 
