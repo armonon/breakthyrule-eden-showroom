@@ -5,8 +5,8 @@
 //   hall     the Proving Hall (arena.js)
 // audit(L) measures symmetry, sightlines from the bays, what can be reached, and gaps too narrow for a body; the Node
 // test tools/breakline/map.test.mjs runs it. Nothing here needs a browser until buildMap is called.
-import { layout as hallLayout, buildArena, rayBoxes, BOUNDS, BAY_X } from './arena.js?v=b129f6df43af';
-import { buildNuApple, loadNuApple } from './map-nuapple.js?v=b129f6df43af';
+import { layout as hallLayout, buildArena, rayBoxes, BOUNDS, BAY_X } from './arena.js?v=eb600e37faeb';
+import { buildNuApple, loadNuApple } from './map-nuapple.js?v=eb600e37faeb';
 
 export const DECK_Y = 1.8;            // the rooftop each team launches from
 
