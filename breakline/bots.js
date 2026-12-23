@@ -5,8 +5,8 @@
 // charge and melee close up and flush cover with frags. Bots use the same weapons, damage and rules as the player: they
 // only press buttons. think() decides ten times a second; moveBot() carries the body out every tick, including the
 // climbs, vaults and drops of the walking grid, which take as long as a player's.
-import { WEAPONS } from './rules.js?v=eb600e37faeb';
-import { BOUNDS, PAD_X, TEAM } from './arena.js?v=eb600e37faeb';
+import { WEAPONS } from './rules.js?v=caab3ff9b93e';
+import { BOUNDS, PAD_X, TEAM } from './arena.js?v=caab3ff9b93e';
 
 export const DIFFICULTY = {
   easy: { react: [.95, 1.4], err: .153, settle: 2.1, lag: .22, head: .05, turn: 4, strafe: .55, wobble: .05, hold: 24, skill: 0 },
