@@ -26,7 +26,7 @@
     "proof:summarize-benchmarks": "node tools/agent/summarize-benchmarks.mjs",
     "proof:assets": "npm run proof:build-temple && npm run proof:optimize && npm run proof:inspect",
     "graphics:add": "node tools/assets/import-breakthyrule.mjs && node tools/lab/build-artwork-pool.mjs && node tools/site/build-gallery.mjs",
-    "lab:test": "node --test server/lab/lab.test.mjs"
+    "lab:test": "node --test server/lab/*.test.mjs tools/lab/*.test.mjs"
   },
   "dependencies": {
     "@netlify/blobs": "^11.1.9"

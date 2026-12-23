@@ -49,6 +49,7 @@ async function loadOrders() {
   const q = new URLSearchParams(Object.entries({ payment: $('f-payment').value, production: $('f-production').value, q: $('f-q').value }).filter(([, v]) => v));
   try {
     const list = await api('orders?' + q);
+    showUnmatched();
     $('orders').replaceChildren(...(list.length ? list.map(o => {
       const tr = h('tr', { tabIndex: 0, className: current === o.id ? 'on' : '' },
         h('td', {}, h('strong', { textContent: o.id }), o.mode === 'test' ? h('span', { className: 'pill test', textContent: 'test' }) : null),
@@ -59,10 +60,19 @@ async function loadOrders() {
     }) : [h('tr', {}, h('td', { colSpan: 6, className: 'fine', textContent: 'No orders match.' }))]));
   } catch (e) { $('orders').replaceChildren(h('tr', {}, h('td', { colSpan: 6, textContent: e.message }))); }
 }
+// Payments Square confirmed for an order number whose record is missing here.
+async function showUnmatched() {
+  try {
+    const found = await api('unmatched-payments'), table = $('orders').closest('table');
+    document.getElementById('unmatched')?.remove(); if (!found.length) return;
+    table.before(h('div', { id: 'unmatched', className: 'lab-error', role: 'alert' }, h('strong', { textContent: `${found.length} paid without an order record. Check these in Square:` }),
+      h('ul', {}, ...found.map(p => h('li', { textContent: `${p.orderId} · ${money(p.amountCents)} · ${p.email || 'no email'} · payment ${p.paymentId} · ${(p.items || []).map(i => `${i.name} × ${i.quantity}`).join(', ')}` })))));
+  } catch { /* The order list still works without this notice. */ }
+}
 async function openOrder(id) {
   current = id; const o = await api('orders/' + encodeURIComponent(id));
   document.querySelectorAll('#orders tr').forEach(tr => tr.classList.toggle('on', tr.querySelector('strong')?.textContent === id));
-  const d = $('detail'), paid = o.payment.status === 'paid', owner = me.role === 'owner';
+  const d = $('detail'), paid = ['paid', 'partially_refunded'].includes(o.payment.status), owner = me.role === 'owner';
   const act = async (path, body, msg) => { try { await api(`orders/${encodeURIComponent(id)}/${path}`, body); await openOrder(id); loadOrders(); flash(msg); } catch (e) { flash(e.message, true); } };
   const flash = (t, bad) => { const p = d.querySelector('.detail-status'); if (p) { p.textContent = t; p.classList.toggle('bad', !!bad); } };
   const statusSel = h('select', { id: 'd-status' }, ...PRODUCTION_STATUSES.map(s => h('option', { value: s.id, textContent: s.name, selected: s.id === o.production.status })));
@@ -74,6 +84,7 @@ async function openOrder(id) {
   d.replaceChildren(...[
     h('header', { className: 'detail-head' }, h('h2', { textContent: o.id }), h('span', { className: 'pill pay-' + o.payment.status, textContent: o.payment.status }), o.mode === 'test' ? h('span', { className: 'pill test', textContent: 'test order' }) : null),
     o.payment.reviewReason ? h('p', { className: 'lab-error', textContent: o.payment.reviewReason }) : null,
+    owner && o.payment.status === 'review' ? h('button', { className: 'solid', type: 'button', textContent: 'Approve this payment', onclick: () => { if (confirm(`Approve ${id} and let production start? Check the address and the amount first.`)) act('approve', {}, 'Approved. Production can start.'); } }) : null,
     h('p', { className: 'detail-status', role: 'status' }),
     h('section', {}, h('h3', { textContent: 'Pieces' }), ...o.items.map((it, i) => {
       const art = h('div', { className: 'cart-art' }); art.innerHTML = itemSketch(it, it.describe, 'adm' + i);
@@ -182,7 +193,7 @@ async function loadArchive() {
 // ---------- commissions (Make your garment) ----------
 let commissions = null;
 async function loadCommissions() {
-  commissions ||= (await import('/site/lab-admin-commissions.mjs?v=4')).mountCommissions({ api, list: $('commissions'), detail: $('commission-detail') });
+  commissions ||= (await import('/site/lab-admin-commissions.mjs?v=5')).mountCommissions({ api, list: $('commissions'), detail: $('commission-detail') });
   commissions.load();
 }
 // ---------- waitlist, settings, staff ----------

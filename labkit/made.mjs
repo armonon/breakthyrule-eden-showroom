@@ -31,21 +31,50 @@ export function colourCharge(hex) {
 export function pricedAs(kind, areaM2) {
   const g = MADE_GARMENTS[kind];
   if (!g) return null;
+  // The largest standard T-shirt takes 0.74 m², shorts 0.63 and a skirt 0.81. A pattern that has grown well past that
+  // is a bigger garment, whatever it started from, and is priced by its cloth.
+  if (g.priced === 'tee' && areaM2 > 1.05) return areaM2 <= 1.4 ? 'crewneck' : 'hoodie';
+  if (g.priced === 'shorts' && areaM2 > 1.4) return 'hoodie';
   if (g.priced) return g.priced;
   return areaM2 <= 0.8 ? 'tee' : areaM2 <= 1.4 ? 'crewneck' : 'hoodie';
 }
 
 const area = pts => { let s = 0; for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; s += a.x * b.y - b.x * a.y; } return Math.abs(s) / 2; };
 
+const point = q => !!q && Number.isFinite(q.x) && Number.isFinite(q.y);
+/** The cutting outline with its curved edges followed, so a curve can't hide cloth from the price. */
+function outline(piece) {
+  const pts = piece.points.filter(point), curves = new Map((Array.isArray(piece.curves) ? piece.curves : []).filter(c => point(c?.c1) && point(c?.c2)).map(c => [c.edgeIndex, c]));
+  return pts.flatMap((a, i) => {
+    const c = curves.get(i), b = pts[(i + 1) % pts.length]; if (!c) return [a];
+    return Array.from({ length: 8 }, (_, k) => { const t = k / 8, u = 1 - t, w = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t]; return { x: w[0] * a.x + w[1] * c.c1.x + w[2] * c.c2.x + w[3] * b.x, y: w[0] * a.y + w[1] * c.c1.y + w[2] * c.c2.y + w[3] * b.y }; });
+  });
+}
+const side = (a, b, c) => Math.sign((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x));
+/** An outline that crosses itself has no true area (its halves cancel out): count the cloth around it instead. */
+function crosses(p) {
+  const n = p.length;
+  for (let i = 0; i < n; i++) for (let j = i + 2; j < n; j++) {
+    if (i === 0 && j === n - 1) continue;
+    const a = p[i], b = p[i + 1], c = p[j], d = p[(j + 1) % n];
+    if (side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0) return true;
+  }
+  return false;
+}
+const box = p => { let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; for (const q of p) { x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y); } return p.length ? (x1 - x0) * (y1 - y0) : 0; };
+// Facings are small strips inside a garment and come free up to this much cloth in all.
+const FREE_FACING_MM2 = 0.2e6;
+
 /** What the studio needs to know about a Form project, worked out the same way on both sides. */
 export function madeFacts(project) {
   const pieces = Array.isArray(project?.pieces) ? project.pieces : [];
-  let mm2 = 0;
+  let mm2 = 0, facing = 0;
   for (const p of pieces) {
-    if (!Array.isArray(p?.points) || p.role === 'facing') continue;
-    const a = area(p.points.filter(q => q && Number.isFinite(q.x) && Number.isFinite(q.y)));
-    mm2 += a * (Number.isInteger(p.cutQuantity) && p.cutQuantity > 0 && p.cutQuantity < 20 ? p.cutQuantity : 1) * (p.mirror ? 2 : 1);
+    if (!Array.isArray(p?.points)) continue;
+    const line = outline(p), a = crosses(line) ? box(line) : area(line), copies = Math.min(100, Math.max(1, Math.ceil(Number(p.cutQuantity)) || 1));
+    if (p.role === 'facing') facing += a * copies * (p.mirror ? 2 : 1); else mm2 += a * copies * (p.mirror ? 2 : 1);
   }
+  mm2 += Math.max(0, facing - FREE_FACING_MM2);
   const clean = (s, n) => typeof s === 'string' ? s.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n) : '';
   const color = typeof project?.fabric?.color === 'string' && /^#[0-9a-f]{6}$/i.test(project.fabric.color) ? project.fabric.color.toLowerCase() : '#f2efe6';
   return {

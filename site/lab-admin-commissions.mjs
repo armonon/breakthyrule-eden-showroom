@@ -9,7 +9,7 @@ let engine = null;
 const loadEngine = () => engine ||= import('/site/form/form-fabric.mjs?v=2').catch(() => null);
 
 /** The production pattern sheet (site/lab-pattern-marks.mjs): the same file the customer downloads from Make. */
-const marks = () => import('./lab-pattern-marks.mjs?v=2');
+const marks = () => import('./lab-pattern-marks.mjs?v=3');
 export async function patternSvg(project) { const F = await loadEngine(), M = await marks(); return M.patternSvg(F, project, { size: project.size || '' }); }
 async function patternFile(project, kind) { const F = await loadEngine(), M = await marks(); return kind === 'dxf' ? M.patternDxf(F, project, { size: project.size || '' }) : M.patternPdf(F, project, { size: project.size || '', paper: kind }); }
 function download(name, text, type) {
@@ -33,7 +33,11 @@ export function mountCommissions({ api, list, detail }) {
     let c; try { c = await api('commissions/' + encodeURIComponent(id)); } catch (err) { detail.replaceChildren(h('p', { className: 'lab-error', textContent: err.message })); return; }
     let project = null; try { project = JSON.parse(c.project); } catch {}
     const svgBox = h('div', { className: 'commission-pattern' });
-    if (project) patternSvg(project).then(svg => { svgBox.innerHTML = svg.replace(/^<\?xml[^>]*>\s*/, ''); const el = svgBox.querySelector('svg'); el.removeAttribute('width'); el.removeAttribute('height'); });
+    // Shown as a picture, never as markup: a customer's design must not be able to run anything in the studio.
+    if (project) patternSvg(project).then(svg => {
+      const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' })), img = h('img', { alt: 'Pattern sheet' });
+      img.onload = img.onerror = () => URL.revokeObjectURL(url); img.src = url; svgBox.append(img);
+    }).catch(() => { svgBox.textContent = 'The pattern could not be drawn.'; });
     const status = h('select', { ariaLabel: 'Status' }, ...STATUSES.map(([v, t]) => h('option', { value: v, textContent: t, selected: v === c.status })));
     const quote = h('input', { type: 'number', min: 0, step: 1, placeholder: 'Quote in dollars', value: c.quote ? c.quote.cents / 100 : '', ariaLabel: 'Quote in dollars' });
     const quoteNote = h('input', { placeholder: 'What the quote covers', maxLength: 600, value: c.quote?.note || '', ariaLabel: 'Quote note' });

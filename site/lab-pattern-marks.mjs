@@ -265,6 +265,9 @@ function packed(list, maxWidth) {
   }
   return out;
 }
+const num = (v, d = 0) => Number.isFinite(Number(v)) ? Number(v) : d;
+// Designs arrive from visitors: only a complete base64 image is ever placed on the sheet.
+const imageData = v => /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(v) ? v : '';
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 // ---------------------------------------------------------------- SVG
@@ -287,8 +290,8 @@ export function patternSvg(F, project, { size = project.size || '', art = true }
     L.grain.push(`<line x1="${X(it.grain.a)}" y1="${Y(it.grain.a)}" x2="${X(it.grain.b)}" y2="${Y(it.grain.b)}" marker-start="url(#arrow)" marker-end="url(#arrow)"/>`);
     const c = it.grain.centre; it.label.forEach((t, k) => L.label.push(`<text x="${X(c) + 6}" y="${Y(c) - 10 + k * 7}" font-size="${k ? 5 : 7}"${k ? '' : ' font-weight="bold"'}>${esc(t)}</text>`));
     if (art) for (const g of (project.graphics || []).filter(g => g.pieceId === it.p.id)) {
-      const cx = X({ x: g.x + it.offset.x }), cy = Y({ y: g.y + it.offset.y });
-      L.art.push(`<g clip-path="url(#clip-${esc(it.p.id)})"><image href="${g.dataUrl}" x="${r1(cx - g.width / 2)}" y="${r1(cy - g.height / 2)}" width="${g.width}" height="${g.height}" opacity="${g.opacity ?? 1}" transform="rotate(${-(g.rotation || 0)} ${cx} ${cy})" preserveAspectRatio="none"/></g>`);
+      const cx = X({ x: num(g.x) + it.offset.x }), cy = Y({ y: num(g.y) + it.offset.y }), w = num(g.width), h = num(g.height), href = imageData(g.dataUrl);
+      if (href) L.art.push(`<g clip-path="url(#clip-${esc(it.p.id)})"><image href="${href}" x="${r1(cx - w / 2)}" y="${r1(cy - h / 2)}" width="${w}" height="${h}" opacity="${num(g.opacity ?? 1, 1)}" transform="rotate(${-num(g.rotation)} ${cx} ${cy})" preserveAspectRatio="none"/></g>`);
     }
   }
   const clips = list.map(it => `<clipPath id="clip-${esc(it.p.id)}"><path d="${path(it.sew)}"/></clipPath>`).join('');

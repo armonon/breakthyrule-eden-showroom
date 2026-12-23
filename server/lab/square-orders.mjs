@@ -23,6 +23,10 @@ export function createSquareOrders({ store, env, square, now, LabError }) {
     if (!order || order.provider !== 'square') fail(404, 'not_found', 'Square order not found.');
     return order;
   }
+  // Open checkouts are listed on their own, so the sweep never has to read the whole order history.
+  const openKey = id => 'square-open/' + id, OPEN_INDEX = 'square-open-index';
+  // A paid order always records who bought it, also while it waits for review.
+  const customerFrom = (payment, recipient) => ({ email: payment.buyer_email_address || recipient?.email_address || null, name: recipient?.display_name || null, shipping: payment.shipping_address ? { name: recipient?.display_name || null, address: payment.shipping_address } : recipient ? { name: recipient.display_name || null, address: recipient.address || null } : null });
   function needsFor(items) {
     const needs = { skus: {}, slots: {} };
     for (const item of items) {
@@ -151,12 +155,21 @@ export function createSquareOrders({ store, env, square, now, LabError }) {
       reservation: { needs: needsFor(priced.items), state: 'held', expiresAt: request.createdAt + 35 * 60000 },
       internalNotes: [], assignee: '', progressImages: [], shipment: null, relic: {}, customer: null
     };
+    await store.set(openKey(request.id), { expiresAt: initial.reservation.expiresAt }, { ifNew: true });
     await store.set(orderKey(request.id), initial, { ifNew: true });
     const local = await get(request.id);
     if (local.accessKeyHash !== request.keyHash) fail(409, 'checkout_collision', 'This checkout could not be allocated. Start a new checkout.');
     sameAccount(local);
     if (local.payment.status !== 'pending') fail(409, 'checkout_finished', 'This checkout is already complete or closed.');
-    await resources(local, 'hold');
+    try { await resources(local, 'hold'); }
+    catch (error) {
+      // Sold out or at capacity: nothing is held and nothing was sent to Square, so close this order and free the key.
+      if (error instanceof LabError && ['out_of_stock', 'at_capacity'].includes(error.code) && !local.payment.sessionId) {
+        await store.update(orderKey(local.id), order => { if (order.payment.status !== 'pending') return undefined; order.payment.status = 'failed'; order.payment.error = 'Unavailable when checkout started.'; order.reservation.state = 'released'; return order; });
+        await store.delete(requestKey); await store.delete(openKey(local.id));
+      }
+      throw error;
+    }
     // Persist the exact outbound request: a timed-out create may already have succeeded.
     await store.update(requestKey, value => { if (!value.body) value.body = checkoutBody(local, request.successUrl, idempotencyKey); return value; });
     const result = await createOrRecoverLink(local), link = result.payment_link;
@@ -177,7 +190,15 @@ export function createSquareOrders({ store, env, square, now, LabError }) {
     const remote = await square.getOrder(payment.order_id);
     if (!/^BTR-[A-Z0-9]{8}$/.test(remote?.reference_id || '')) return { ignored: true };
     const local = (await store.get(orderKey(remote.reference_id)))?.value;
-    if (!local || local.provider !== 'square') return { ignored: true };
+    if (!local || local.provider !== 'square') {
+      // Money arrived for one of our order numbers but its record is gone. Keep it where the studio will see it.
+      if (['APPROVED', 'COMPLETED'].includes(payment.status)) {
+        console.error('[lab] payment without an order record', remote.reference_id, payment.id);
+        await store.set('unmatched-payments/' + payment.id, { paymentId: payment.id, orderId: remote.reference_id, squareOrderId: payment.order_id, status: payment.status, amountCents: cents(payment.total_money), refundedCents: payment.refunded_money ? cents(payment.refunded_money) : 0, email: payment.buyer_email_address || null, items: (remote.line_items || []).slice(0, 40).map(line => ({ name: String(line.name || '').slice(0, 200), quantity: line.quantity })), at: new Date(now()).toISOString() });
+        return { ok: true, unmatched: true };
+      }
+      return { ignored: true };
+    }
     if (!local.payment.squareOrderId || !Number.isSafeInteger(local.payment.expectedTotal)) fail(503, 'checkout_pending', 'Checkout is still being saved. Retry this payment notification.');
     if (payment.order_id !== local.payment.squareOrderId || remote.id !== local.payment.squareOrderId || remote.location_id !== square.locationId) fail(400, 'payment_mismatch', 'Payment does not match this order.');
     if (payment.status !== 'COMPLETED') {
@@ -210,6 +231,13 @@ export function createSquareOrders({ store, env, square, now, LabError }) {
     if (!valid) {
       await store.update(orderKey(local.id), order => {
         if (order.payment.status === 'refunded') return undefined;
+        order.customer ||= customerFrom(payment, recipient);
+        if (order.payment.approvedAt && order.payment.paymentIntent === payment.id) {
+          // The owner accepted this payment as it is; only later refunds still change it.
+          const back = Math.max(order.payment.amountRefunded || 0, refunded || 0);
+          order.payment.amountRefunded = back; order.payment.status = back >= order.payment.amountTotal ? 'refunded' : back > 0 ? 'partially_refunded' : 'paid';
+          return order;
+        }
         order.payment.status = 'review'; order.payment.reviewReason = !addressValid ? 'The shipping country does not match the selected shipping rate. Contact the customer before production.' : 'Square payment, amount, or order details do not match the saved checkout.';
         order.payment.paymentIntent ||= payment.id; order.payment.amountTotal = paidGross; return order;
       });
@@ -218,13 +246,13 @@ export function createSquareOrders({ store, env, square, now, LabError }) {
     try { await resources(local, 'commit'); }
     catch (error) {
       if (error.code !== 'reservation_missing') throw error;
-      await store.update(orderKey(local.id), order => { if (order.payment.status === 'refunded') return undefined; order.payment.status = 'review'; order.payment.paymentIntent = payment.id; order.payment.amountTotal = total; order.payment.reviewReason = error.message; return order; });
+      await store.update(orderKey(local.id), order => { if (order.payment.status === 'refunded' || order.payment.approvedAt) return undefined; order.customer ||= customerFrom(payment, recipient); order.payment.status = 'review'; order.payment.paymentIntent = payment.id; order.payment.amountTotal = total; order.payment.reviewReason = error.message; return order; });
       return { ok: true, review: true };
     }
     await store.update(orderKey(local.id), order => {
       const cumulativeRefund = Math.max(order.payment.amountRefunded || 0, refunded);
       order.payment = { ...order.payment, status: cumulativeRefund >= expected ? 'refunded' : cumulativeRefund > 0 ? 'partially_refunded' : 'paid', paymentIntent: payment.id, amountTotal: total, amountRefunded: cumulativeRefund, paidAt: order.payment.paidAt || new Date(now()).toISOString(), reviewReason: null };
-      order.customer = { email: payment.buyer_email_address || recipient?.email_address || null, name: recipient?.display_name || null, shipping: payment.shipping_address ? { name: recipient?.display_name || null, address: payment.shipping_address } : recipient ? { name: recipient.display_name || null, address: recipient.address || null } : null };
+      order.customer = customerFrom(payment, recipient);
       order.reservation.state = 'committed';
       if (!order.production.status) order.production = { status: 'payment_confirmed', history: [{ status: 'payment_confirmed', at: new Date(now()).toISOString(), by: 'payment' }] };
       return order;
@@ -280,6 +308,37 @@ export function createSquareOrders({ store, env, square, now, LabError }) {
     });
     return { ok: true };
   }
+  // Owner approval of a payment held for review (another country, a stock count that changed). Asks Square again first.
+  async function approve(id, staff) {
+    if (!square) fail(503, 'checkout_unavailable', 'Square payments are not connected yet.');
+    const order = await get(id);
+    sameAccount(order);
+    if (order.payment.status !== 'review' || !order.payment.paymentIntent) fail(409, 'not_in_review', 'This order is not waiting for review.');
+    const payment = await square.getPayment(order.payment.paymentIntent);
+    if (payment?.location_id !== square.locationId || payment.order_id !== order.payment.squareOrderId || payment.status !== 'COMPLETED') fail(409, 'not_approvable', 'Square has not confirmed this payment.');
+    const gross = order.payment.amountTotal;
+    if (!amount(gross) || gross < 1) fail(409, 'not_approvable', 'Square has not confirmed an amount for this payment.');
+    const refunded = payment.refunded_money ? cents(payment.refunded_money) : 0;
+    if (refunded === null || refunded >= gross) fail(409, 'not_approvable', 'This payment has been refunded.');
+    const remote = await square.getOrder(order.payment.squareOrderId), recipient = remote?.fulfillments?.find(f => f.shipment_details?.recipient)?.shipment_details.recipient;
+    let short = false;
+    try { await resources(order, 'commit'); }
+    catch (error) { if (error.code !== 'reservation_missing') throw error; short = true; }
+    const at = new Date(now()).toISOString();
+    return store.update(orderKey(id), current => {
+      if (current.payment.status !== 'review') fail(409, 'not_in_review', 'This order changed while it was being approved.');
+      current.payment = { ...current.payment, status: refunded > 0 ? 'partially_refunded' : 'paid', amountRefunded: refunded, paidAt: current.payment.paidAt || at, approvedAt: at, approvedBy: staff.email, reviewReason: null };
+      current.customer ||= customerFrom(payment, recipient);
+      current.reservation.state = 'committed';
+      current.internalNotes.push({ at, by: staff.email, text: 'Approved after review: ' + (order.payment.reviewReason || 'no reason recorded') + (short ? ' Stock was not counted down; check it by hand.' : '') });
+      if (!current.production.status) current.production = { status: 'payment_confirmed', history: [{ status: 'payment_confirmed', at, by: staff.email }] };
+      return current;
+    });
+  }
+  async function unmatched() {
+    const found = await Promise.all((await store.list('unmatched-payments/')).map(async key => (await store.get(key))?.value));
+    return found.filter(Boolean).sort((a, b) => String(b.at).localeCompare(String(a.at)));
+  }
   async function refund(id, staff, amountCents) {
     if (!square) fail(503, 'checkout_unavailable', 'Square payments are not connected yet.');
     const order = await get(id);
@@ -305,18 +364,27 @@ export function createSquareOrders({ store, env, square, now, LabError }) {
   }
   async function sweepExpired() {
     if (!square) return 0;
-    const candidates = [];
-    for (const key of await store.list('orders/')) {
-      const order = (await store.get(key))?.value;
-      if (order?.provider === 'square' && order.payment.status === 'pending' && order.reservation.expiresAt > 0 && order.reservation.expiresAt < now()) candidates.push(order);
+    if (!(await store.get(OPEN_INDEX))?.value) {
+      // Once: list the checkouts that were open before this index existed.
+      const keys = await store.list('orders/');
+      for (let i = 0; i < keys.length; i += 20) await Promise.all(keys.slice(i, i + 20).map(async key => {
+        const order = (await store.get(key))?.value;
+        if (order?.provider === 'square' && order.payment?.status === 'pending' && order.reservation?.expiresAt > 0) await store.set(openKey(order.id), { expiresAt: order.reservation.expiresAt, checkedAt: order.reservation.lastReconciledAt }, { ifNew: true });
+      }));
+      await store.set(OPEN_INDEX, { at: now() });
     }
-    // Rotate checks so an ACH payment awaiting settlement cannot starve newer abandoned carts.
-    candidates.sort((a, b) => (a.reservation.lastReconciledAt || a.reservation.expiresAt) - (b.reservation.lastReconciledAt || b.reservation.expiresAt));
-    const order = candidates[0];
-    if (!order) return 0;
-    await store.update(orderKey(order.id), current => { current.reservation.lastReconciledAt = now(); return current; });
-    try { await cancel(order.id); return 1; }
-    catch { return 0; } // Never release on a failed cancellation or a payment still processing.
+    const open = (await Promise.all((await store.list('square-open/')).map(async key => ({ key, id: key.slice('square-open/'.length), ...(await store.get(key))?.value }))))
+      .filter(entry => entry.expiresAt > 0 && entry.expiresAt < now())
+      // Rotate checks so an ACH payment awaiting settlement cannot starve newer abandoned carts.
+      .sort((a, b) => (a.checkedAt || a.expiresAt) - (b.checkedAt || b.expiresAt));
+    for (const entry of open.slice(0, 20)) {
+      const order = (await store.get(orderKey(entry.id)))?.value;
+      if (order?.payment?.status !== 'pending') { await store.delete(entry.key); continue; }
+      await store.set(entry.key, { expiresAt: entry.expiresAt, checkedAt: now() });
+      try { await cancel(order.id); await store.delete(entry.key); return 1; }
+      catch { return 0; } // Never release on a failed cancellation or a payment still processing.
+    }
+    return 0;
   }
-  return { checkout, handleEvent, cancel, refund, sweepExpired };
+  return { checkout, handleEvent, cancel, refund, approve, unmatched, sweepExpired };
 }

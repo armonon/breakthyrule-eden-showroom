@@ -94,6 +94,14 @@ function keyMatches(key, hash) {
   const a = Buffer.from(hashKey(key), "hex"), b = Buffer.from(hash, "hex");
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
+// One visitor's address for rate limits. An IPv6 home or phone owns a whole /64, so that is what counts as one visitor.
+function clientNetwork(ip) {
+  ip = String(ip || "").trim().toLowerCase().replace(/^::ffff:(?=\d+\.)/, "").slice(0, 200);
+  if (!ip.includes(":")) return ip;
+  const [head, tail] = ip.split("%")[0].split("::"), a = head ? head.split(":") : [], b = tail ? tail.split(":") : [];
+  const full = tail === undefined ? a : [...a, ...Array(Math.max(0, 8 - a.length - b.length)).fill("0"), ...b];
+  return full.slice(0, 4).map((x) => x.replace(/^0+(?=.)/, "")).join(":") + "::/64";
+}
 var UPLOADS_PER_CLIENT_HOUR = 12;
 var UPLOADS_PER_SITE_DAY = 120;
 function inspectArtworkBytes(mime, bytes) {
@@ -206,7 +214,7 @@ function createCustomerArtwork({ store, now, LabError: LabError2 }) {
     } catch (error) {
       throw new LabError2(400, "invalid_image", error.message);
     }
-    await consume("customer-artwork-rate/client-" + hashKey(String(clientIP || "shared").slice(0, 200)), UPLOADS_PER_CLIENT_HOUR, 36e5);
+    await consume("customer-artwork-rate/client-" + hashKey(clientNetwork(clientIP) || "shared"), UPLOADS_PER_CLIENT_HOUR, 36e5);
     await consume("customer-artwork-rate/site", UPLOADS_PER_SITE_DAY, 864e5);
     const id = "upload_" + crypto2.randomBytes(16).toString("hex"), key = crypto2.randomBytes(32).toString("hex");
     const record = { id, name: uploadName(name), mime: match[1], bytes: bytes.length, ...dimensions, sha256: crypto2.createHash("sha256").update(bytes).digest("hex"), keyHash: hashKey(key), data: match[2], createdAt: new Date(now()).toISOString() };
@@ -366,7 +374,7 @@ function createLab({ store, env = {}, stripe = null, square = null, artworkPool 
     });
   }
   // Garments made to the customer's own pattern: everything priced comes from the saved design, not the browser.
-  async function resolveMade(items) {
+  async function resolveMade(items, saved) {
     if (!Array.isArray(items)) return items;
     return Promise.all(items.map(async (raw) => {
       if (raw?.product !== "made") return raw;
@@ -374,6 +382,7 @@ function createLab({ store, env = {}, stripe = null, square = null, artworkPool 
       try { d = await designs.get(raw.design); } catch { throw new LabError(400, "invalid_cart", "A pattern in your cart is no longer saved. Open it in the Lab and add it to the cart again."); }
       let project;
       try { project = JSON.parse(d.project); } catch { throw new LabError(400, "invalid_cart", "A pattern in your cart could not be read."); }
+      saved.set(d.id, d);
       return { ...raw, ...madeFacts(project) };
     }));
   }
@@ -382,10 +391,11 @@ function createLab({ store, env = {}, stripe = null, square = null, artworkPool 
     const st = await publicStatus();
     if (!st.checkout.available) throw new LabError(503, "checkout_unavailable", st.checkout.reasons.join(" "));
     if (typeof idempotencyKey !== "string" || !/^[A-Za-z0-9_-]{16,80}$/.test(idempotencyKey)) throw new LabError(400, "bad_request", "Missing checkout key.");
-    const priced = priceCart(await resolveMade(items), { artworkPool });
+    const savedDesigns = new Map();
+    const priced = priceCart(await resolveMade(items, savedDesigns), { artworkPool });
     if (!priced.ok) throw new LabError(400, "invalid_cart", priced.errors.join(" "), { errors: priced.errors });
     await customerArtwork.validateItems(priced.items);
-    for (const it of priced.items) if (it.product === "made") it.design = await designs.freeze(it.design);
+    for (const it of priced.items) if (it.product === "made") it.design = await designs.freeze(savedDesigns.get(it.design));
     if (mode === "live") {
       const set = await settings();
       if (!set.launch.sizeChartsVerified) throw new LabError(409, "not_launched", "Size charts are not published yet.");
@@ -627,11 +637,26 @@ function createLab({ store, env = {}, stripe = null, square = null, artworkPool 
     if (action === "fail") return handleEvent({ id: evId, type: "checkout.session.async_payment_failed", data: { object: { ...base, payment_status: "unpaid" } } });
     throw new LabError(400, "bad_request", "Unknown action.");
   }
+  // A sign-in lasts only as long as the password it was made with.
+  const passwordVersion = (rec) => hashKey("password-version|" + rec.passwordHash).slice(0, 16);
+  // A counter that refuses once `maximum` is reached within `period`.
+  async function take(key, maximum, period, refuse) {
+    await store.update(key, (current) => {
+      const bucket = !current || !(current.resetAt > now()) ? { count: 0, resetAt: now() + period } : current;
+      if (bucket.count >= maximum) throw refuse();
+      return { count: bucket.count + 1, resetAt: bucket.resetAt };
+    });
+  }
+  // Per-visitor limits for the open forms. Local servers and tests send no address and are not limited.
+  async function limitVisitor(action, clientIP, maximum, period = 36e5) {
+    const who = clientNetwork(clientIP);
+    if (who) await take("visitor-rate/" + action + "-" + hashKey(who), maximum, period, () => new LabError(429, "too_many", "Too many requests from this connection. Please try again later."));
+  }
   async function staffFromToken(token) {
     const p = verifyToken(token, secret, now());
     if (!p) return null;
     const rec = (await store.get("staff/" + p.email))?.value;
-    return rec && rec.active !== false && rec.role === p.role ? { email: p.email, role: p.role } : null;
+    return rec && rec.active !== false && rec.role === p.role && p.pv === passwordVersion(rec) ? { email: p.email, role: p.role } : null;
   }
   function need(staff, permission) {
     if (!staff) throw new LabError(401, "unauthorized", "Sign in to the studio.");
@@ -673,12 +698,15 @@ function createLab({ store, env = {}, stripe = null, square = null, artworkPool 
     if (!await store.set("staff/" + config.email, { email: config.email, role: "owner", passwordHash, active: true, at, addedBy: "owner-setup" }, { ifNew: true })) throw unavailable();
     return { ok: true, email: config.email };
   }
-  async function login(email, password) {
+  async function login(email, password, clientIP = "") {
     if (!secret) throw new LabError(503, "auth_unavailable", "Studio sign-in is not configured (LAB_SESSION_SECRET).");
     email = String(email || "").trim().toLowerCase();
-    const lockKey = "login-failures/" + hashKey(email);
-    const lock = (await store.get(lockKey))?.value;
-    if (lock && lock.count >= 8 && now() - lock.at < 15 * 6e4) throw new LabError(429, "locked", "Too many attempts. Try again in 15 minutes.");
+    // Each attempt is counted before the password is checked, so guesses sent at once can't slip past the limit.
+    // The limit belongs to one visitor and one account: a stranger's guesses don't lock the owner out.
+    const lockKey = "login-failures/" + hashKey(email + "|" + (clientNetwork(clientIP) || "shared"));
+    const locked = () => new LabError(429, "locked", "Too many attempts. Try again in 15 minutes.");
+    await take(lockKey, 8, 15 * 6e4, locked);
+    await take("login-failures/all-" + hashKey(email), 200, 15 * 6e4, locked);
     let rec = (await store.get("staff/" + email))?.value;
     if (!rec && env.LAB_BOOTSTRAP_OWNER) {
       const [bootEmail, bootHash] = env.LAB_BOOTSTRAP_OWNER.split(":");
@@ -688,11 +716,10 @@ function createLab({ store, env = {}, stripe = null, square = null, artworkPool 
       }
     }
     if (!rec || rec.active === false || !verifyPassword(password, rec.passwordHash)) {
-      await store.update(lockKey, (l) => ({ count: (l && now() - l.at < 15 * 6e4 ? l.count : 0) + 1, at: now() }));
       throw new LabError(401, "unauthorized", "Wrong email or password.");
     }
     await store.delete(lockKey);
-    return { token: signToken({ email, role: rec.role }, secret, now()), role: rec.role, email };
+    return { token: signToken({ email, role: rec.role, pv: passwordVersion(rec) }, secret, now()), role: rec.role, email };
   }
   async function addStaff(staff, { email, password, role }) {
     need(staff, "staff:write");
@@ -732,7 +759,9 @@ function createLab({ store, env = {}, stripe = null, square = null, artworkPool 
     await sweepExpired();
     const out = [];
     for (const key of await store.list("orders/")) {
-      const o = (await store.get(key)).value;
+      const o = (await store.get(key))?.value;
+      // One damaged record must not hide every other order.
+      if (!o?.payment || !o.production || !Array.isArray(o.items) || !o.createdAt) { console.error("[lab] unreadable order record", key); continue; }
       if (payment && o.payment.status !== payment) continue;
       if (production && o.production.status !== production) continue;
       if (q && !(o.id + " " + (o.customer?.email || "") + " " + (o.customer?.name || "")).toLowerCase().includes(String(q).toLowerCase())) continue;
@@ -755,10 +784,12 @@ function createLab({ store, env = {}, stripe = null, square = null, artworkPool 
       return fn(o) || o;
     });
   }
+  // A partial refund still leaves something to make and send.
+  const PAID = ["paid", "partially_refunded"];
   async function setProduction(staff, id, status) {
     if (!PROD_IDS.includes(status)) throw new LabError(400, "bad_request", "Unknown production status.");
     return editOrder(staff, id, (o) => {
-      if (o.payment.status !== "paid") throw new LabError(409, "not_paid", "Production can only move on paid orders.");
+      if (!PAID.includes(o.payment.status)) throw new LabError(409, "not_paid", "Production can only move on paid orders.");
       o.production.status = status;
       o.production.history.push({ status, at: new Date(now()).toISOString(), by: staff.email });
     });
@@ -773,7 +804,7 @@ function createLab({ store, env = {}, stripe = null, square = null, artworkPool 
     o.assignee = clean2(assignee, 80);
   });
   const recordShipment = (staff, id, { carrier, tracking }) => editOrder(staff, id, (o) => {
-    if (o.payment.status !== "paid") throw new LabError(409, "not_paid", "Only paid orders ship.");
+    if (!PAID.includes(o.payment.status)) throw new LabError(409, "not_paid", "Only paid orders ship.");
     o.shipment = { carrier: clean2(carrier, 40), tracking: clean2(tracking, 80), shippedAt: new Date(now()).toISOString(), by: staff.email };
     if (PROD_IDS.indexOf(o.production.status) < PROD_IDS.indexOf("shipped")) {
       o.production.status = "shipped";
@@ -785,6 +816,13 @@ function createLab({ store, env = {}, stripe = null, square = null, artworkPool 
     if (!it || !["relic-box", "mystery-pack"].includes(it.product)) throw new LabError(400, "bad_request", "That item is not a mystery package or Relic Box.");
     o.relic[index] = (Array.isArray(contents) ? contents : []).map((c) => clean2(c, 120)).filter(Boolean).slice(0, it.product === "mystery-pack" ? 30 : 20);
   });
+  // The owner has checked a payment held for review: let the order go into production.
+  async function approveReview(staff, id) {
+    need(staff, "orders:refund");
+    const existing = (await store.get("orders/" + id))?.value;
+    if (existing?.provider !== "square") throw new LabError(409, "not_in_review", "Only a Square order under review can be approved.");
+    return squareOrders.approve(id, staff);
+  }
   async function cancelOrder(staff, id) {
     need(staff, "orders:refund");
     const existing = (await store.get("orders/" + id))?.value;
@@ -992,6 +1030,9 @@ function createLab({ store, env = {}, stripe = null, square = null, artworkPool 
     recordShipment,
     assignRelic,
     cancelOrder,
+    approveReview,
+    limitVisitor,
+    unmatchedPayments: async (staff) => { need(staff, "orders:read"); return squareOrders.unmatched(); },
     refund,
     stock,
     setStock,
@@ -2145,6 +2186,7 @@ function createHandler(getLab, env = process.env) {
         return { status: 200, headers: { "Content-Type": artwork.mime, "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "default-src 'none'; sandbox", "Referrer-Policy": "no-referrer", "Content-Disposition": "inline; filename*=UTF-8''" + encodeURIComponent(artwork.name) }, body: artwork.content };
       }
       if (is("POST", "checkout")) {
+        await lab.limitVisitor("checkout", clientIP, 30);
         const b = body();
         return json(200, await lab.checkout({ items: b.items, note: b.note, idempotencyKey: b.idempotencyKey, origin, shippingRegion: b.shippingRegion }));
       }
@@ -2158,16 +2200,18 @@ function createHandler(getLab, env = process.env) {
         return json(200, await lab.handleEvent(JSON.parse(rawBody)));
       }
       if (is("POST", "test-gateway", "*")) return json(200, await lab.testGateway(seg[1], body()));
-      if (is("POST", "waitlist")) return json(200, await lab.joinWaitlist(body()));
+      if (is("POST", "waitlist")) { await lab.limitVisitor("waitlist", clientIP, 20); return json(200, await lab.joinWaitlist(body())); }
       // Make-your-garment commission requests (Form Studio patterns): customers submit; the studio quotes.
       if (is("POST", "commissions")) {
         if (headers.origin && headers.origin !== url.origin || headers["sec-fetch-site"] === "cross-site") throw new LabError(403, "cross_origin", "Send your design from this shop.");
+        await lab.limitVisitor("commissions", clientIP, 10);
         return json(201, await lab.commissions.submit(body()));
       }
       if (is("GET", "commissions", "*")) return json(200, await lab.commissions.customerView(seg[1], url.searchParams.get("key")));
       // Saved Make designs (a link that opens the pattern on any device).
       if (is("POST", "designs") || is("PUT", "designs", "*")) {
         if (headers.origin && headers.origin !== url.origin || headers["sec-fetch-site"] === "cross-site") throw new LabError(403, "cross_origin", "Save your design from this shop.");
+        await lab.limitVisitor("designs", clientIP, 120);
         return seg.length === 1 ? json(201, await lab.designs.save(body())) : json(200, await lab.designs.update(seg[1], body()));
       }
       if (is("GET", "designs", "*")) return json(200, await lab.designs.get(seg[1]));
@@ -2180,11 +2224,12 @@ function createHandler(getLab, env = process.env) {
       if (seg[0] === "admin") {
         if (is("POST", "admin", "login")) {
           const b = body();
-          return json(200, await lab.login(b.email, b.password));
+          return json(200, await lab.login(b.email, b.password, clientIP));
         }
         if (!staff) throw new LabError(401, "unauthorized", "Sign in to the studio.");
         if (is("GET", "admin", "me")) return json(200, staff);
         if (is("GET", "admin", "orders")) return json(200, await lab.listOrders(staff, Object.fromEntries(url.searchParams)));
+        if (is("GET", "admin", "unmatched-payments")) return json(200, await lab.unmatchedPayments(staff));
         if (is("GET", "admin", "orders", "*")) return json(200, await lab.getOrder(staff, seg[2]));
         if (method === "POST" && seg[1] === "orders" && seg.length === 4) {
           const id = seg[2], b = body();
@@ -2201,6 +2246,8 @@ function createHandler(getLab, env = process.env) {
               return json(200, await lab.assignRelic(staff, id, b.index, b.contents));
             case "cancel":
               return json(200, await lab.cancelOrder(staff, id));
+            case "approve":
+              return json(200, await lab.approveReview(staff, id));
             case "refund":
               return json(200, await lab.refund(staff, id, b));
           }
