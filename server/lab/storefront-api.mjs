@@ -816,6 +816,22 @@ function createLab({ store, env = {}, stripe = null, square = null, artworkPool 
     if (!it || !["relic-box", "mystery-pack"].includes(it.product)) throw new LabError(400, "bad_request", "That item is not a mystery package or Relic Box.");
     o.relic[index] = (Array.isArray(contents) ? contents : []).map((c) => clean2(c, 120)).filter(Boolean).slice(0, it.product === "mystery-pack" ? 30 : 20);
   });
+  // The shop's records in parts of a few megabytes, for the owner's own backup. Sign-in records, secrets and counters stay out.
+  const BACKUP = ["orders/", "unmatched-payments/", "commissions/", "commission-files/", "designs/", "customer-artwork/", "uploads/", "archive/", "waitlist/", "capacity", "inventory", "settings"];
+  const BACKUP_PART = 2.5 * 1024 * 1024;
+  async function backup(staff, after = "") {
+    need(staff, "staff:write");
+    const at = Math.max(0, BACKUP.findIndex((prefix) => after.startsWith(prefix)));
+    const records = {}; let size = 0;
+    for (const prefix of BACKUP.slice(at)) for (const key of (await store.list(prefix)).sort()) {
+      if (after.startsWith(prefix) && key <= after) continue;
+      const value = (await store.get(key))?.value;
+      if (value === undefined) continue;
+      records[key] = value; size += JSON.stringify(value).length;
+      if (size > BACKUP_PART) return { records, next: key };
+    }
+    return { records, next: null };
+  }
   // The owner has checked a payment held for review: let the order go into production.
   async function approveReview(staff, id) {
     need(staff, "orders:refund");
@@ -1031,6 +1047,7 @@ function createLab({ store, env = {}, stripe = null, square = null, artworkPool 
     assignRelic,
     cancelOrder,
     approveReview,
+    backup,
     limitVisitor,
     unmatchedPayments: async (staff) => { need(staff, "orders:read"); return squareOrders.unmatched(); },
     refund,
@@ -2229,6 +2246,7 @@ function createHandler(getLab, env = process.env) {
         if (!staff) throw new LabError(401, "unauthorized", "Sign in to the studio.");
         if (is("GET", "admin", "me")) return json(200, staff);
         if (is("GET", "admin", "orders")) return json(200, await lab.listOrders(staff, Object.fromEntries(url.searchParams)));
+        if (is("GET", "admin", "backup")) return json(200, await lab.backup(staff, url.searchParams.get("after") || ""));
         if (is("GET", "admin", "unmatched-payments")) return json(200, await lab.unmatchedPayments(staff));
         if (is("GET", "admin", "orders", "*")) return json(200, await lab.getOrder(staff, seg[2]));
         if (method === "POST" && seg[1] === "orders" && seg.length === 4) {

@@ -78,3 +78,14 @@ test('prices with dollar signs reach the link preview unchanged', () => {
   const html = '<!DOCTYPE html><head><meta charset="UTF-8"><title>x</title><meta name="twitter:card" content="summary_large_image"></head>';
   for (const id of Object.keys(pages)) { const out = rewrite(html, id); assert.ok(!/<meta charset="UTF-8">[\s\S]*<meta charset="UTF-8">/.test(out), id); }
 });
+
+test('the owner can take a complete backup in parts; staff records and secrets stay out', async () => {
+  const { lab, store } = setup(), owner = { email: 'owner@example.test', role: 'owner' };
+  for (let i = 0; i < 9; i++) await store.set('uploads/img_' + i, { data: 'x'.repeat(7e5) });
+  for (const key of ['orders/BTR-A', 'waitlist/a', 'capacity', 'staff/owner@example.test', 'login-failures/x', 'preview-session-secret']) await store.set(key, { key });
+  await assert.rejects(() => lab.backup({ email: 'a@example.test', role: 'artist' }), e => e.status === 403);
+  const found = []; let after = '', parts = 0;
+  do { const r = await lab.backup(owner, after); found.push(...Object.keys(r.records)); after = r.next; parts++; } while (after);
+  assert.ok(parts > 1); assert.equal(new Set(found).size, found.length); assert.equal(found.length, 12);
+  assert.ok(!found.some(key => /^(staff|login|preview)/.test(key)));
+});

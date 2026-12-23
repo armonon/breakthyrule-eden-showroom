@@ -198,8 +198,25 @@ async function loadCommissions() {
 }
 // ---------- waitlist, settings, staff ----------
 async function loadWaitlist() { const list = await api('waitlist'); $('waitlist').replaceChildren(...(list.length ? list.map(w => h('tr', {}, h('td', { textContent: w.slot }), h('td', { textContent: w.email }), h('td', { textContent: new Date(w.at).toLocaleDateString() }))) : [h('tr', {}, h('td', { colSpan: 3, className: 'fine', textContent: 'Nobody waiting.' }))])); }
+$('backup-go').onclick = async () => {
+  const button = $('backup-go'), say = t => { $('backup-status').textContent = t; }; button.disabled = true;
+  try {
+    const parts = []; let after = '', count = 0;
+    do {
+      say(`Saving… ${count} records so far`);
+      const { records, next } = await api('backup?after=' + encodeURIComponent(after));
+      for (const [key, value] of Object.entries(records)) { parts.push((parts.length ? ',\n' : '') + JSON.stringify(key) + ':' + JSON.stringify(value)); count++; }
+      after = next;
+    } while (after);
+    const at = new Date().toISOString(), url = URL.createObjectURL(new Blob([`{"shop":"breakthyrule","savedAt":"${at}","records":{\n`, ...parts, '\n}}'], { type: 'application/json' }));
+    h('a', { href: url, download: `breakthyrule-backup-${at.slice(0, 10)}.json` }).click(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+    say(`Saved ${count} records.`);
+  } catch (e) { say('The backup did not finish: ' + e.message); }
+  button.disabled = false;
+};
 async function loadSettings() {
   const s = await api('settings'), owner = me.role === 'owner';
+  $('backup').hidden = !owner;
   $('s-size').checked = s.launch.sizeChartsVerified; $('s-ship').checked = s.launch.shippingTaxConfigured; $('s-relic').checked = s.launch.relicPoliciesPublished;
   for (const k of ['contents', 'condition', 'sizing', 'fulfillment']) $('s-' + k).value = s.relicPolicies[k] || '';
   $('s-notice').value = s.notice || ''; $('s-shipping').value = s.shippingNote || ''; $('s-returns').value = s.returnsNote || '';
