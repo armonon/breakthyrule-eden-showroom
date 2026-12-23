@@ -265,7 +265,7 @@ export function createSim(o) {
     }
     emit('feed', by, o, kind || weapon, head);
     const left = [0, 1].map(t => game.fighters.filter(f => f.team === t && f.alive).length);
-    for (const h of game.fighters) if (!h.bot && h.alive && left[h.team] === 1 && left[1 - h.team] >= 1) emit('announce', `LAST ONE STANDING · 1 V ${left[1 - h.team]}`, h);
+    for (const h of game.fighters) if (!game.practice && !h.bot && h.alive && left[h.team] === 1 && left[1 - h.team] >= 1) emit('announce', `LAST ONE STANDING · 1 V ${left[1 - h.team]}`, h);
   }
 
   function melee(f) {
@@ -496,16 +496,20 @@ export function createSim(o) {
   // ---------------------------------------------------------------- the match and the round
   const spawnTeam = t => game.swapped ? 1 - t : t;
   // `humans`: seats (fighter indexes) taken by people. Everyone else is a bot.
-  function newMatch({ size = 4, humans = [0], names = null, seed = null } = {}) {
+  // `practice` (alone, never on the server): a range with no clock and no winner. Only the player and the other team
+  // are made; anyone who falls comes back, pads and grenades restock. practice.targets: 'still', 'move' or 'fight'.
+  function newMatch({ size = 4, humans = [0], names = null, seed = null, practice = null } = {}) {
+    game.practice = practice ? { targets: practice.targets || 'still', pads: [], nades: 0 } : null;
     if (seed !== null) { rng = makeRng(seed); game.rng = rand; }
     for (const f of game.fighters) emit('figure', 'remove', f);
     Object.assign(game, { fighters: [], score: [0, 0], round: 0, roundWins: [], swapped: false, side: [-1, 1], holds: baseHolds, timeIn: 0, hist: null, histAt: 0, firstBlood: false, overtime: false });
     game.grenades.length = 0; emit('pickups'); game.pickups.length = 0;   // the page takes the pictures of the old ones down
     for (const c of game.clouds) c.on = false;
     rules = game.rules = { ...PRESET, recharge: !!settings.recharge };
-    const n = Math.max(1, Math.min(4, size | 0)); let k = 0;
+    const n = game.practice ? 3 : Math.max(1, Math.min(4, size | 0)); let k = 0;
     const pool = names || [...NAMES].map(x => [rand(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
     for (const team of [0, 1]) for (let i = 0; i < n; i++) {
+      if (game.practice && team === 0 && i > 0) continue;
       const id = game.fighters.length, h = humans.includes(id);
       const f = makeFighter({ id, name: h ? 'YOU' : pool[k++ % pool.length], team, bot: !h, rules });
       f.meleeCool = 0; f.slotIdx = i; f.k = blankKit(); f.in = blankInput();
@@ -563,6 +567,43 @@ export function createSim(o) {
       if (h.alive && !h.hurtThisRound) medal(h, 'clean');
     }
   }
+  // ---------------------------------------------------------------- the practice range
+  // Where target i stands: along the line from the player's landing to its own, nearer for the first, far for the last.
+  function rangeSpot(f) {
+    if (!f.bot) { const to = L.landings[spawnTeam(f.team)][f.slotIdx]; return [to.x, to.z]; }
+    const a = L.landings[spawnTeam(1 - f.team)][0], b = L.landings[spawnTeam(f.team)][f.slotIdx], k = [.34, .58, .86, .7][f.slotIdx % 4];
+    return pushOut(a.x + (b.x - a.x) * k, a.z + (b.z - a.z) * k * .6, 0);
+  }
+  function targetTick(f) {
+    f.wantFire = false; f.vx = f.vz = 0;
+    if (game.practice.targets === 'move') {
+      const v = Math.cos(f.clock * 1.4 + f.slotIdx * 2) * 3.2, [x, z] = pushOut(f.x, f.z + v * DT, f.y);
+      f.vz = (z - f.z) / DT; f.x = x; f.z = z;
+    }
+    const me = game.me; if (me) f.yaw = Math.atan2(me.x - f.x, me.z - f.z);
+    tickWeapon(f, DT, { held: false, pressed: false, reload: false, sprinting: false });
+  }
+  function stepPractice() {
+    const P = game.practice;
+    for (const f of game.fighters) {
+      if (f.alive) { f.downFor = 0; continue; }
+      f.downFor = (f.downFor || 0) + DT; if (f.downFor < (f.bot ? 2.2 : 1.6)) continue;
+      const [x, z] = rangeSpot(f), y = floorAt(L.boxes, x, z, 3);
+      Object.assign(f, { alive: true, shield: rules.shield, health: rules.health, x, y, z, vx: 0, vz: 0, vy: 0, flag: false, launch: null, crouch: 0, air: false, push: null, downFor: 0, frags: rules.frag.count, smokes: rules.smoke.count, roundKills: 0, hurtThisRound: false });
+      if (f.bot || !f.weapons.length) arm(f, loadoutFor(game.round));
+      else for (const w of f.weapons) { w.mag = WEAPONS[w.kind].mag; w.reserve = WEAPONS[w.kind].reserve; w.reloading = 0; w.burstLeft = 0; }
+      emit('figure', 'revive', f);
+      if (f.brain) { f.brain.B.memory.clear(); f.brain.B.path = []; f.brain.B.goal = null; f.brain.B.target = null; }
+      if (!f.bot && f.ctl) { f.ctl.reset({ x, z, y, yaw: f.yaw, nextTick: f.ctl.tick }); f.k = blankKit(); f.ctlReset = true; }
+    }
+    // Pads and grenades restock.
+    for (let i = 0; i < L.pickups.length; i++) {
+      const p = L.pickups[i], there = game.pickups.some(q => q.ready && !q.dropped && Math.abs(q.x - p.x) < .2 && Math.abs(q.z - p.z) < .2 && q.kind !== 'smoke');
+      P.pads[i] = there ? 0 : (P.pads[i] || 0) + DT;
+      if (P.pads[i] > 4) { P.pads[i] = 0; addPickup(padKind(p.kind, game.round + (P.turn = (P.turn || 0) + 1)), p.x, p.y, p.z, null); }
+    }
+    if ((P.nades += DT) > 5) { P.nades = 0; for (const f of game.fighters) if (!f.bot) { f.frags = Math.max(f.frags, rules.frag.count); f.smokes = Math.max(f.smokes || 0, rules.smoke.count); } }
+  }
   function matchOver() {
     game.phase = 'over';
     const me = game.me, t = me ? me.team : 0, won = game.score[t] > game.score[1 - t];
@@ -591,22 +632,24 @@ export function createSim(o) {
         game.phase = 'live'; game.liveAt = game.timeIn;
         for (const b of L.barriers) setBarrier(b, false);
         for (const f of game.fighters) { const pad = L.spawns[spawnTeam(f.team)][f.slotIdx], to = L.landings[spawnTeam(f.team)][f.slotIdx]; if (!f.bot && f.ctl) { f.x = f.ctl.position.x; f.z = f.ctl.position.z; } if (Math.abs(f.x - pad.x) < 1.2 && Math.abs(f.z - pad.z) < 1.2 || f.bot) { if (f.bot) { f.x = pad.x; f.z = pad.z; } launch(f, to); } }
+        if (game.practice) for (const f of game.fighters) if (f.bot) { const [x, z] = rangeSpot(f); f.launch = null; f.x = x; f.z = z; f.y = floorAt(L.boxes, x, z, 3); }
         emit('announce', 'GO'); emit('go');
       }
       return;
     }
     if (game.phase === 'live') {
-      game.timer -= DT;
-      const flagLive = settings.flag && rules.roundTime - game.timer >= rules.flagAt;
+      if (!game.practice) game.timer -= DT;
+      const flagLive = settings.flag && !game.practice && rules.roundTime - game.timer >= rules.flagAt;
       if (flagLive && !game.flag.live) { resetFlag(true); emit('announce', 'THE FLAG IS LIVE'); emit('flag', 'live'); }
       for (const f of game.fighters) {
         if (!f.alive) continue;
         if (f.launch) { stepLaunch(f, DT); continue; }
-        if (!f.bot && f.ctl) humanTurn(f, true); else if (f.brain) botTick(f);
+        if (!f.bot && f.ctl) humanTurn(f, true); else if (game.practice && game.practice.targets !== 'fight') targetTick(f); else if (f.brain) botTick(f);
         // Shields that come back, if the round is set up that way.
         if (rules.recharge && f.alive && f.clock - f.lastHurt > rules.rechargeDelay && f.shield < rules.shield) { if (f.shield <= 0) emit('recharge', f); f.shield = Math.min(rules.shield, f.shield + rules.shield / rules.rechargeTime * DT); }
       }
       stepNades(DT);
+      if (game.practice) { stepPractice(); return; }
       // The flag: carried, dropped (and back to the centre if left alone), or captured.
       const F = game.flag;
       if (F.live) {

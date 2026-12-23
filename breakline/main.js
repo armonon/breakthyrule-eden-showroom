@@ -23,6 +23,8 @@ import { install as installStyles } from './styles.js?v=eb600e37faeb';
 import { install as installReverb } from './reverb.js?v=eb600e37faeb';
 import { install as installCues } from './cues.js';
 import { install as installReport } from './report.js';
+import { install as installCoach } from './coach.js';
+import { install as installOptions, applyPalette } from './options.js';
 
 const THREE = window.THREE;
 // The parts' shared context: filled in before anything is played (see docs/breakline/README.md).
@@ -34,6 +36,7 @@ const NAMES = ['ASH', 'VEGA', 'ORRIN', 'KESTREL', 'MARLO', 'JUNO', 'REYES', 'SAB
 const SETTINGS_KEY = 'breakline-settings-v1';
 const settings = Object.assign({ map: 'nuapple', difficulty: 'normal', size: 4, recharge: false, flag: true, sens: 1, fov: 78, volume: .8, thermal: true, thermalColor: 'iron', look: 'form', style: 'none' }, (() => { try { return JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}'); } catch { return {}; } })());   // storage can be blocked, or hold something unreadable
 const saveSettings = () => { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch { /* blocked or full: kept for this visit */ } };
+applyPalette(settings, TEAM);   // the player's team colours (options.js), before anything is built in them
 // Nu Apple's look (menu LOOK): 'form' (modelled in Form Studio, the default), 'splat' (the Gaussian splat over it, desktop only)
 // or 'boxes' (the plain box look). ?splat= and ?form=0 in the address win over the setting. It is read while the map loads,
 // so changing it reloads the page (see the LOOK select below).
@@ -222,7 +225,7 @@ function settle() {
 function newMatch() {
   setMap(visitMap || settings.map);
   const botSeat = game.botSeat;
-  sim.newMatch({ size: settings.size, humans: [0] });
+  sim.newMatch({ size: settings.size, humans: [0], practice: ctx.practice || null });   // ctx.practice: the range (coach.js)
   if (controller) controller = game.me.ctl || controller;
   if (botSeat) { game.me.bot = true; game.me.brain = createBrain(game.me, game); }
   prewarm();
@@ -246,7 +249,7 @@ function prewarm() {
   try { renderer.shadowMap.needsUpdate = true; renderer.render(scene, camera); renderer.render(viewScene, viewCam); } catch { }
   for (const o of culled) o.frustumCulled = true; warmed = true;
   for (const o of undo) o.visible = false;
-  setViewGun(game.me.weapons[0].kind);
+  setViewGun(game.me.weapons[game.me.slot].kind);
 }
 
 // ---------------------------------------------------------------- pickups, the flag, grenades: the pictures of sim.js's data
@@ -343,7 +346,7 @@ hooks.on('explode', (x, y, z, info) => {
 hooks.on('shot', (f, ex, ey, ez, wall) => {
   const me = isMe(f), [ox, oy, oz] = eyeOf(f), [bx, , bz] = dirOf(f), rx = Math.cos(f.yaw), rz = -Math.sin(f.yaw);
   const m = me ? [ox + bx * .6 - rx * .14, oy - .12, oz + bz * .6 - rz * .14] : f.fig.muzzle().toArray();
-  tracer(m[0], m[1], m[2], ex, ey, ez, TEAM[f.team].color === 0xff8a2a ? 0xffd2a0 : 0xbdf3ff);
+  tracer(m[0], m[1], m[2], ex, ey, ez, f.team === 0 ? 0xffd2a0 : 0xbdf3ff);
   if (wall && !ctx.hitFx) { burst(ex, ey, ez, 0xffe0b0, 5, 2.5, .05, .25); if (Math.random() < .2) snd('ricochet', ex, ey, ez, .35); }   // impacts.js draws hits by material
 });
 hooks.on('fire', (f, w, W) => {
@@ -691,7 +694,7 @@ if (!controller) { $('play').disabled = true; $('menu-note').textContent = 'The 
 if (matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches) $('menu-note').textContent = 'BREAKLINE needs a keyboard and mouse or a controller.';
 Object.assign(ctx, { setMap, renderer, scene, camera, viewScene, viewCam, viewRig, sun, settings, saveSettings, game, P, L, arena, nav, los, sight, hud, $, put, rules: () => rules, controller: () => controller,
   snd, tone, announce, banner, swap, pause, paused: () => paused, audio: () => ({ actx, master }), medal, toast, burst, tracer, blast, eyeOf, dirOf, hitFighter, trace, damage, explode, throwFrag, nades, crackle, setViewGun, floorAt, WEAPONS, TEAM, showViewModel });
-for (const install of [installMaps, installBodies, installViewGuns, installThermal, installFeel, installImpacts, installStyles, installReverb, installCues, installReport]) try { install(ctx); } catch (e) { console.error('[breakline] part failed to start', e); }
+for (const install of [installMaps, installBodies, installViewGuns, installThermal, installFeel, installImpacts, installStyles, installReverb, installCues, installReport, installCoach, installOptions]) try { install(ctx); } catch (e) { console.error('[breakline] part failed to start', e); }
 ensureFlagMesh();
 // The splat (docs/breakline/10-splat-bake.md): Nu Apple drawn as a Gaussian splat over the Form look, on desktop only.
 // Opt-in (?splat=1, menu LOOK): it holds 60 fps, but walls within 2 m smear where the Form look is crisp and phase 4's
