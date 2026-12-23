@@ -21,6 +21,7 @@ import { install as installFeel } from './feel.js?v=eb600e37faeb';
 import { install as installImpacts } from './impacts.js?v=eb600e37faeb';
 import { install as installStyles } from './styles.js?v=eb600e37faeb';
 import { install as installReverb } from './reverb.js?v=eb600e37faeb';
+import { install as installCues } from './cues.js';
 
 const THREE = window.THREE;
 // The parts' shared context: filled in before anything is played (see docs/breakline/README.md).
@@ -399,7 +400,7 @@ function tick() {
   if (game.phase === 'over' || game.phase === 'menu') return;   // a finished match never ticks on
   const f = game.me;
   if (controller) { const c = controller.position; P.prevEye = P.prevEye || [0, 0, 0]; P.prevEye[0] = c.x; P.prevEye[1] = c.y; P.prevEye[2] = c.z; }
-  if (net?.active) { net.tick(); stepFx(DT); return; }
+  if (net?.active) { net.tick(); hooks.emit('tick', DT); stepFx(DT); return; }   // the parts' per-tick work (hit cues, recoil recovery, replay, sound cues) runs online too
   if (f && !f.bot && f.alive && f.ctl) feedInput(f);
   sim.tick(); stepFx(DT);
 }
@@ -688,7 +689,7 @@ if (!controller) { $('play').disabled = true; $('menu-note').textContent = 'The 
 if (matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches) $('menu-note').textContent = 'BREAKLINE needs a keyboard and mouse or a controller.';
 Object.assign(ctx, { setMap, renderer, scene, camera, viewScene, viewCam, viewRig, sun, settings, saveSettings, game, P, L, arena, nav, los, sight, hud, $, put, rules: () => rules, controller: () => controller,
   snd, tone, announce, banner, swap, pause, paused: () => paused, audio: () => ({ actx, master }), medal, toast, burst, tracer, blast, eyeOf, dirOf, hitFighter, trace, damage, explode, throwFrag, nades, crackle, setViewGun, floorAt, WEAPONS, TEAM, showViewModel });
-for (const install of [installMaps, installBodies, installViewGuns, installThermal, installFeel, installImpacts, installStyles, installReverb]) try { install(ctx); } catch (e) { console.error('[breakline] part failed to start', e); }
+for (const install of [installMaps, installBodies, installViewGuns, installThermal, installFeel, installImpacts, installStyles, installReverb, installCues]) try { install(ctx); } catch (e) { console.error('[breakline] part failed to start', e); }
 ensureFlagMesh();
 // The splat (docs/breakline/10-splat-bake.md): Nu Apple drawn as a Gaussian splat over the Form look, on desktop only.
 // Opt-in (?splat=1, menu LOOK): it holds 60 fps, but walls within 2 m smear where the Form look is crisp and phase 4's
