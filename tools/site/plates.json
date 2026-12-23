@@ -1,0 +1,468 @@
+{
+ "note": "Chosen and captioned by eye from the contact sheets of `build-plates.py scan`. leaf: the leaf of the scan, counted from 0. turn: degrees to turn a plate printed on its side. p: the printed page number, where the plate sits in the text.",
+ "plates": [
+  {
+   "s": "ditchfield-vanishing-england",
+   "leaf": 9,
+   "cap": "The George Inn, Norton St. Philip, Somerset"
+  },
+  {
+   "s": "earle-home-life-in-colonial-days",
+   "leaf": 342,
+   "cap": "Child's suit worn in 1784"
+  },
+  {
+   "s": "bulfinch-age-of-fable",
+   "leaf": 7,
+   "cap": "Frontispiece: the gods of Olympus"
+  },
+  {
+   "s": "brewster-letters-on-natural-magic",
+   "leaf": 376,
+   "cap": "Fig. 72: a fireman in Aldini's incombustible dress",
+   "p": 355
+  },
+  {
+   "s": "hulme-cryptography",
+   "leaf": 51,
+   "cap": "A message written on a strip wound round a roller"
+  },
+  {
+   "s": "hulme-symbolism-in-christian-art",
+   "leaf": 48,
+   "cap": "Fig. 5: the Virgin in glory above a crowd"
+  },
+  {
+   "s": "layard-discoveries-at-nineveh",
+   "leaf": 237,
+   "cap": "Tel Afer",
+   "p": 199
+  },
+  {
+   "s": "lockyer-dawn-of-astronomy",
+   "leaf": 38,
+   "cap": "Great Court of Heaven, at the entrance to the Hathor temple at Denderah"
+  },
+  {
+   "s": "lethaby-architecture-mysticism-and-myth",
+   "leaf": 252,
+   "cap": "A ceiling of stars",
+   "p": 233
+  },
+  {
+   "s": "mackay-extraordinary-popular-delusions",
+   "leaf": 106,
+   "cap": "The alchymist"
+  },
+  {
+   "s": "matthews-mazes-and-labyrinths",
+   "leaf": 142,
+   "cap": "“The Mazles”, Comberton, and the turf labyrinth at Hilton"
+  },
+  {
+   "s": "olcott-sun-lore-of-all-ages",
+   "leaf": 98,
+   "cap": "Apollo and Daphne, by Bernini (Gallery Borghese, Rome)"
+  },
+  {
+   "s": "stein-sand-buried-ruins-of-khotan",
+   "leaf": 9,
+   "cap": "Frontispiece: a seated figure among relief fragments"
+  },
+  {
+   "s": "vitruvius-ten-books-on-architecture",
+   "leaf": 46,
+   "cap": "The Tower of the Winds at Athens"
+  },
+  {
+   "s": "wilson-agriculture-of-the-hidatsa",
+   "leaf": 24,
+   "cap": "An earth lodge, and Like-a-fishhook village being dismantled (about 1885)"
+  },
+  {
+   "s": "ditchfield-vanishing-england",
+   "leaf": 214,
+   "cap": "Fourteenth-century flagon from an old manor house in Norfolk"
+  },
+  {
+   "s": "earle-home-life-in-colonial-days",
+   "leaf": 222,
+   "cap": "Flax-spinning"
+  },
+  {
+   "s": "bulfinch-age-of-fable",
+   "leaf": 109,
+   "cap": "Ceyx and Halcyone",
+   "p": 100
+  },
+  {
+   "s": "brewster-letters-on-natural-magic",
+   "leaf": 227,
+   "cap": "Fig. 31: Dover Castle, seen over the hill by mirage",
+   "p": 206
+  },
+  {
+   "s": "hulme-symbolism-in-christian-art",
+   "leaf": 148,
+   "cap": "Fig. 69: the Madonna in the clouds over a row of saints"
+  },
+  {
+   "s": "layard-discoveries-at-nineveh",
+   "leaf": 8,
+   "cap": "Frontispiece: lowering the bull",
+   "turn": -90
+  },
+  {
+   "s": "lockyer-dawn-of-astronomy",
+   "leaf": 130,
+   "cap": "Inner court and sanctuary at Edfû"
+  },
+  {
+   "s": "lethaby-architecture-mysticism-and-myth",
+   "leaf": 201,
+   "cap": "A gateway with triple lintels and a sun-disc",
+   "p": 182
+  },
+  {
+   "s": "mackay-extraordinary-popular-delusions",
+   "leaf": 92,
+   "cap": "Bonfires on Tower Hill",
+   "p": 79
+  },
+  {
+   "s": "matthews-mazes-and-labyrinths",
+   "leaf": 224,
+   "cap": "Maze in Bridge End Gardens, Saffron Walden"
+  },
+  {
+   "s": "olcott-sun-lore-of-all-ages",
+   "leaf": 102,
+   "cap": "Apollo Belvedere (Museum of the Vatican, Rome)"
+  },
+  {
+   "s": "stein-sand-buried-ruins-of-khotan",
+   "leaf": 422,
+   "cap": "Kharoshthi document on double oblong tablet (N. xv. 166)"
+  },
+  {
+   "s": "vitruvius-ten-books-on-architecture",
+   "leaf": 155,
+   "cap": "The circular temple at Tivoli, and the Maison Carrée at Nîmes"
+  },
+  {
+   "s": "wilson-agriculture-of-the-hidatsa",
+   "leaf": 68,
+   "cap": "Corn stage of Butterfly's wife, and Owl Woman pounding corn into meal in a corn mortar"
+  },
+  {
+   "s": "ditchfield-vanishing-england",
+   "leaf": 298,
+   "cap": "The Market House, Wymondham, Norfolk"
+  },
+  {
+   "s": "earle-home-life-in-colonial-days",
+   "leaf": 234,
+   "cap": "Wool-spinning",
+   "p": 197
+  },
+  {
+   "s": "bulfinch-age-of-fable",
+   "leaf": 33,
+   "cap": "Deucalion and Pyrrha",
+   "p": 24
+  },
+  {
+   "s": "brewster-letters-on-natural-magic",
+   "leaf": 233,
+   "cap": "Fig. 34: images seen in the air off Greenland",
+   "p": 212
+  },
+  {
+   "s": "hulme-symbolism-in-christian-art",
+   "leaf": 197,
+   "cap": "Fig. 89: a saint looks up at a dove"
+  },
+  {
+   "s": "layard-discoveries-at-nineveh",
+   "leaf": 338,
+   "cap": "Procession of the bull beneath the mound of Nimroud",
+   "turn": -90
+  },
+  {
+   "s": "lockyer-dawn-of-astronomy",
+   "leaf": 9,
+   "cap": "The temple of Amen-Râ, looking from the sanctuary towards the place of sunset at the summer solstice"
+  },
+  {
+   "s": "lethaby-architecture-mysticism-and-myth",
+   "leaf": 170,
+   "cap": "A labyrinth",
+   "p": 151
+  },
+  {
+   "s": "mackay-extraordinary-popular-delusions",
+   "leaf": 309,
+   "cap": "Influence of politics and religion on the hair and beard"
+  },
+  {
+   "s": "matthews-mazes-and-labyrinths",
+   "leaf": 202,
+   "cap": "Maze at Hampton Court, and “The Little Maze”"
+  },
+  {
+   "s": "olcott-sun-lore-of-all-ages",
+   "leaf": 162,
+   "cap": "Saint Michael, by Guido Reni"
+  },
+  {
+   "s": "stein-sand-buried-ruins-of-khotan",
+   "leaf": 416,
+   "cap": "Ancient rubbish heap (N. xv.), in course of excavation",
+   "turn": -90
+  },
+  {
+   "s": "vitruvius-ten-books-on-architecture",
+   "leaf": 191,
+   "cap": "The tepidarium and the women's apodyterium of the Stabian Baths at Pompeii"
+  },
+  {
+   "s": "wilson-agriculture-of-the-hidatsa",
+   "leaf": 32,
+   "cap": "In the field with a horn rake, and hoeing squashes with a bone hoe"
+  },
+  {
+   "s": "ditchfield-vanishing-england",
+   "leaf": 218,
+   "cap": "Staircase newel, Cromwell House, Highgate"
+  },
+  {
+   "s": "earle-home-life-in-colonial-days",
+   "leaf": 264,
+   "cap": "Silk braid-loom"
+  },
+  {
+   "s": "bulfinch-age-of-fable",
+   "leaf": 229,
+   "cap": "Bacchus",
+   "p": 220
+  },
+  {
+   "s": "hulme-symbolism-in-christian-art",
+   "leaf": 186,
+   "cap": "Fig. 87: an old saint kneels to receive communion"
+  },
+  {
+   "s": "layard-discoveries-at-nineveh",
+   "leaf": 91,
+   "cap": "Winged human-headed lion",
+   "turn": -90
+  },
+  {
+   "s": "lockyer-dawn-of-astronomy",
+   "leaf": 224,
+   "cap": "Ceremonial procession in an Egyptian temple",
+   "turn": -90
+  },
+  {
+   "s": "mackay-extraordinary-popular-delusions",
+   "leaf": 26,
+   "cap": "Law's house, Rue de Quincampoix",
+   "p": 13
+  },
+  {
+   "s": "matthews-mazes-and-labyrinths",
+   "leaf": 86,
+   "cap": "Figs. 20 to 25: coins of Knossos (British Museum)",
+   "turn": -90
+  },
+  {
+   "s": "olcott-sun-lore-of-all-ages",
+   "leaf": 404,
+   "cap": "The sun's limb, showing prominences 80,000 miles high, August 21, 1909",
+   "turn": -90
+  },
+  {
+   "s": "stein-sand-buried-ruins-of-khotan",
+   "leaf": 428,
+   "cap": "Ancient Kharoshthi document on leather (N. xv. 305)",
+   "turn": -90
+  },
+  {
+   "s": "vitruvius-ten-books-on-architecture",
+   "leaf": 24,
+   "cap": "Caryatides: the Erechtheum at Athens, the Treasury of the Cnidians at Delphi, the Villa Albani at Rome",
+   "turn": -90
+  },
+  {
+   "s": "wilson-agriculture-of-the-hidatsa",
+   "leaf": 94,
+   "cap": "Owl Woman putting squash slices on a spit, and squash slices drying"
+  },
+  {
+   "s": "ditchfield-vanishing-england",
+   "leaf": 62,
+   "cap": "Row No. 83, Great Yarmouth"
+  },
+  {
+   "s": "bulfinch-age-of-fable",
+   "leaf": 173,
+   "cap": "Perseus and Andromeda",
+   "p": 164
+  },
+  {
+   "s": "hulme-symbolism-in-christian-art",
+   "leaf": 139,
+   "cap": "Fig. 66: a lamp marked with the Chi-Rho"
+  },
+  {
+   "s": "layard-discoveries-at-nineveh",
+   "leaf": 385,
+   "cap": "Bas-reliefs: archers, a riding horse's head-dress, a groom leading horses",
+   "p": 339
+  },
+  {
+   "s": "lockyer-dawn-of-astronomy",
+   "leaf": 102,
+   "cap": "The Colossi of the plain at Thebes at high Nile, oriented to the sunrise at the winter solstice",
+   "turn": -90
+  },
+  {
+   "s": "mackay-extraordinary-popular-delusions",
+   "leaf": 42,
+   "cap": "Lucifer's new row-barge",
+   "p": 29
+  },
+  {
+   "s": "matthews-mazes-and-labyrinths",
+   "leaf": 163,
+   "cap": "Fig. 74: floral labyrinth (De Vries)",
+   "turn": -90
+  },
+  {
+   "s": "olcott-sun-lore-of-all-ages",
+   "leaf": 28,
+   "cap": "The Days of Creation, by Burne-Jones",
+   "turn": -90
+  },
+  {
+   "s": "stein-sand-buried-ruins-of-khotan",
+   "leaf": 317,
+   "cap": "Smaller cella of Buddhist shrine, D. II., at Dandan-Uiliq, after excavation",
+   "turn": -90
+  },
+  {
+   "s": "vitruvius-ten-books-on-architecture",
+   "leaf": 215,
+   "cap": "The peristyle of the House of the Vettii at Pompeii",
+   "turn": -90
+  },
+  {
+   "s": "ditchfield-vanishing-england",
+   "leaf": 88,
+   "cap": "Hampton Court, King's Lynn, Norfolk",
+   "turn": -90
+  },
+  {
+   "s": "bulfinch-age-of-fable",
+   "leaf": 241,
+   "cap": "Erisichthon",
+   "p": 232
+  },
+  {
+   "s": "hulme-symbolism-in-christian-art",
+   "leaf": 80,
+   "cap": "Fig. 25: a shrine inside a church",
+   "turn": -90
+  },
+  {
+   "s": "layard-discoveries-at-nineveh",
+   "leaf": 163,
+   "cap": "A Nestorian house in the district of Tiyari",
+   "p": 125
+  },
+  {
+   "s": "lockyer-dawn-of-astronomy",
+   "leaf": 163,
+   "cap": "Astronomical drawings from Bibân el-Mulûk (18th dynasty)",
+   "turn": -90
+  },
+  {
+   "s": "mackay-extraordinary-popular-delusions",
+   "leaf": 228,
+   "cap": "House of Cagliostro, Paris",
+   "p": 215
+  },
+  {
+   "s": "matthews-mazes-and-labyrinths",
+   "leaf": 216,
+   "cap": "Fig. 118: Wrest Park, Bedfordshire, with two mazes (J. Kip, 1720)",
+   "turn": -90
+  },
+  {
+   "s": "olcott-sun-lore-of-all-ages",
+   "leaf": 176,
+   "cap": "Ruins of the Incas' Bath, Isle of the Sun, Lake Titicaca",
+   "turn": -90
+  },
+  {
+   "s": "stein-sand-buried-ruins-of-khotan",
+   "leaf": 393,
+   "cap": "Kharoshthi document on wood, and an ancient wooden pen",
+   "turn": -90
+  },
+  {
+   "s": "vitruvius-ten-books-on-architecture",
+   "leaf": 134,
+   "cap": "The basilica at Pompeii",
+   "turn": -90
+  },
+  {
+   "s": "ditchfield-vanishing-england",
+   "leaf": 68,
+   "cap": "Melia's Passage, York",
+   "p": 49
+  },
+  {
+   "s": "bulfinch-age-of-fable",
+   "leaf": 78,
+   "cap": "Midas",
+   "p": 69
+  },
+  {
+   "s": "hulme-symbolism-in-christian-art",
+   "leaf": 208,
+   "cap": "Fig. 99: the Annunciation, in a lunette",
+   "turn": -90
+  },
+  {
+   "s": "lockyer-dawn-of-astronomy",
+   "leaf": 220,
+   "cap": "Ruins of the Mamisi (place of birth) or temple of Isis at Denderah",
+   "turn": -90
+  },
+  {
+   "s": "mackay-extraordinary-popular-delusions",
+   "leaf": 14,
+   "cap": "John Law",
+   "p": 1
+  },
+  {
+   "s": "matthews-mazes-and-labyrinths",
+   "leaf": 7,
+   "cap": "Fig. 86: maze at Hatfield House, Herts.",
+   "turn": -90
+  },
+  {
+   "s": "bulfinch-age-of-fable",
+   "leaf": 475,
+   "cap": "Cromlech",
+   "p": 466
+  },
+  {
+   "s": "mackay-extraordinary-popular-delusions",
+   "leaf": 254,
+   "cap": "Mother Shipton's house",
+   "p": 241
+  }
+ ]
+}

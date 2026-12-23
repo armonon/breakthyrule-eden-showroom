@@ -339,9 +339,8 @@ uploadButton.onclick = () => {
   if (state.picks[pickSide].length >= PICK_LIMITS[pickSide] && pickSide === 'front') { uploadStatus.textContent = 'The front already has three graphics. Remove one before uploading another.'; return; }
   uploadInput.click();
 };
-uploadInput.addEventListener('change', async () => {
-  const file = uploadInput.files[0], side = pickSide;
-  uploadInput.value = '';
+uploadInput.addEventListener('change', () => { const file = uploadInput.files[0]; uploadInput.value = ''; acceptUpload(file, pickSide); });
+async function acceptUpload(file, side) {
   if (!file || uploadBusy) return;
   uploadBusy = true; uploadButton.disabled = true; uploadButton.textContent = 'Uploading…'; uploadStatus.textContent = 'Saving your original graphic…'; renderReview();
   try {
@@ -352,7 +351,20 @@ uploadInput.addEventListener('change', async () => {
     uploadStatus.textContent = state.picks[side].includes(asset.id) ? `${asset.name} saved and added to the ${side}.` : `${asset.name} saved. Remove a graphic, then choose it from Your uploads.`;
   } catch (error) { uploadStatus.textContent = error.message || 'Your graphic could not be uploaded. Please try again.'; }
   finally { uploadBusy = false; if (state.picks.front.length + state.picks.back.length) flow?.complete('art', { advance: !flow.isCompleted('art') }); uploadButton.disabled = false; uploadButton.textContent = 'Upload graphic'; renderReview(); uploadButton.focus({ preventScroll: true }); }
-});
+}
+// A page or a plate sent over from the Library's reader (site/quote-card.mjs `sendToLab`): it arrives once, as a picture
+// in sessionStorage, and goes through the same upload as a file the visitor picked.
+async function acceptHandoff() {
+  let sent = null;
+  try { sent = JSON.parse(sessionStorage.getItem('btr-lab-print') || 'null'); sessionStorage.removeItem('btr-lab-print'); } catch {}
+  if (!sent || typeof sent.dataUrl !== 'string' || !/^data:image\/(png|jpeg|webp);base64,/.test(sent.dataUrl) || Date.now() - sent.at > 600000) return;
+  try {
+    const blob = await (await fetch(sent.dataUrl)).blob();
+    const name = String(sent.name || 'From the Library').replace(/[^\p{L}\p{N} .,'’-]+/gu, ' ').trim().slice(0, 60) || 'From the Library';
+    await acceptUpload(new File([blob], name + (blob.type === 'image/png' ? '.png' : blob.type === 'image/webp' ? '.webp' : '.jpg'), { type: blob.type }), 'front');
+    flow?.message(uploadStatus.textContent.includes('saved') ? `“${name}” came over from the Library and is on the front. Choose the garment and colour, then review.` : uploadStatus.textContent);
+  } catch { flow?.message('The picture from the Library could not be opened. Save it there and upload it here instead.'); }
+}
 const visibleGraphics = () => {
   const q = $('pick-search').value.trim().toLowerCase(), explicit = $('pick-explicit').checked;
   const uploaded = state.uploads.map(asset => ({ id: asset.id, name: asset.name, display: asset.name, tags: ['Your uploads'] }));
@@ -977,6 +989,7 @@ flow = createLabFlow({
     flow.restore(restored);
   } else if (params.get('c') && params.get('g')) flow.restore(['construction', 'garment']);
   showTab(location.hash.slice(1) || (packageState.editId || isPackage(params.get('package')) ? 'packages' : 'build'), false); renderWorn();
+  if (params.get('print') === 'page') acceptHandoff();
   // From the in-game Garment Lab (or any link) with ?design=…&draft=1: that design opens as a pattern in Make.
   if (params.get('draft') === '1' && params.get('design') && !designIssue) draftDesign().catch(err => console.warn('Lab draft:', err));
   // Open on the 3D blank once the stage is on screen (nothing heavy loads before that).
