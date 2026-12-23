@@ -3,7 +3,7 @@ import { drawGraphicLayer } from '/site/graphic-treatment.mjs?v=1';
 // Planar projection in the fabric shader, in garment space: the front gets a composition of up to three graphics,
 // the back one big print (16 × 20 in on every size). It follows the folds, turns with the garment and spans
 // multi-part pieces.
-import { BACK_SIZES } from '/labkit/catalog.mjs';
+import { BACK_SIZES, FRONT_SIZES } from '/labkit/catalog.mjs';
 import { isUploadId, uploadForId, uploadedArtworkUrl } from '/labkit/custom-artwork.mjs';
 
 const IN = .0254;
@@ -15,6 +15,10 @@ const FRONT_ZONES = { // fractions of garment width/height: centre x, centre y, 
   pants: { front: [.22, .66, .26], chest: [.22, .86, .14] }
 };
 const BACK_TOP_GAP = { tee: .075, crewneck: .08, hoodie: .30 }; // metres below the top of the garment (hoodies: below the hood)
+// Edge to edge: the whole body panel. half: half its width as a fraction of the garment's width (sleeves included);
+// top / bottom: metres below the garment's top and above its hem (above the rib); backTop: on the back, below the hood.
+// Measured on the blanks: the hem's width is the body's, the sleeves lie outside it.
+const EDGE_PANEL = { tee: { half: .30, top: .05, bottom: .02 }, hoodie: { half: .33, top: .11, backTop: .27, bottom: .07 }, crewneck: { half: .34, top: .06, bottom: .07 } };
 const imageCache = new Map();
 const loadImage = src => { if (!imageCache.has(src)) imageCache.set(src, new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => { imageCache.delete(src); no(new Error('Artwork could not be loaded.')); }; i.src = src; })); return imageCache.get(src); };
 export const fullArt = (id, uploads = []) => {
@@ -28,9 +32,15 @@ export const preloadArt = (ids, uploads = []) => Promise.all(ids.map(async id =>
   catch (error) { if (isUploadId(id)) throw new Error('An uploaded graphic could not be loaded. Try again or upload it again.'); return null; }
 }));
 
-async function sideCanvas(plan, inkLight, back, backSize, uploads) {
-  const bs = BACK_SIZES[backSize] || BACK_SIZES.full;
-  const c = document.createElement('canvas'); c.width = back ? Math.round(1024 * bs.w / bs.h) : 1024; c.height = 1024; const x = c.getContext('2d'), W = c.width, H = c.height;
+// reuse: the side's current texture. While a graphic is dragged or resized the print is redrawn every frame; drawing
+// into the same canvas and texture (instead of a new 1024 px canvas and texture each time) keeps that smooth.
+// aspect: the print area's width over its height (the canvas is 1024 px high).
+async function sideCanvas(plan, inkLight, aspect, uploads, reuse = null) {
+  const width = Math.max(256, Math.min(2048, Math.round(1024 * aspect)));
+  if (plan.kind === 'big' || plan.kind === 'refs') await preloadArt(plan.ids, uploads); // a failure throws before anything is drawn
+  const same = reuse?.image?.width === width && reuse.image.height === 1024;
+  const c = same ? reuse.image : document.createElement('canvas'); if (!same) { c.width = width; c.height = 1024; }
+  const x = c.getContext('2d'), W = c.width, H = c.height; x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.clearRect(0, 0, W, H);
   const ink = inkLight ? 'rgba(245,240,230,.92)' : 'rgba(20,18,16,.88)';
   const fit = (img, cx, cy, w, h) => { if (!img) return; const k = Math.min(w / img.width, h / img.height); x.drawImage(img, cx - img.width * k / 2, cy - img.height * k / 2, img.width * k, img.height * k); };
   if (plan.kind === 'big' || plan.kind === 'refs') {
@@ -51,6 +61,7 @@ async function sideCanvas(plan, inkLight, back, backSize, uploads) {
     x.globalAlpha = .85; x.fillStyle = ink; for (const [cx, cy, r] of [[300, 230, 28], [760, 820, 22], [820, 260, 36], [210, 560, 18], [540, 520, 46]]) { x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.fill(); }
     x.globalAlpha = 1; x.setTransform(1, 0, 0, 1, 0, 0);
   }
+  if (same) { reuse.needsUpdate = true; return reuse; }
   const T = window.THREE, tex = new T.CanvasTexture(c); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 8; return tex;
 }
 const DECAL_VERT = `#include <begin_vertex>
@@ -93,17 +104,19 @@ function dyeSheen(mat, color) {
 //   kind      'tee' | 'hoodie' | 'crewneck' | 'pants'
 //   plan      { front: {kind:'refs', ids}|{kind:'minimal'}|{kind:'expressive'}|null, back: {kind:'big', ids}|…|null, small? }
 //   color     a THREE.Color for the fabric
-//   backSize  'full' | 'medium'
+//   backSize  'full' | 'medium' | 'edge' (the whole back panel, tops only)
+//   frontSize 'standard' | 'edge' (the whole front panel, tops only)
 //   print     { x, y, scale } — the customer's nudge of the front print
 // Returns { front, back } textures (null when a side has no print), or null when a newer apply() took over.
 export function createPrinter(viewer) {
   let token = 0, lastKey = '', texKey = '', texF = null, texB = null, model = null, frames = null;
-  async function apply({ kind, plan, color, backSize = 'full', print = { x: 0, y: 0, scale: 1 }, uploads = [] }) {
+  async function apply({ kind, plan, color, backSize = 'full', frontSize = 'standard', print = { x: 0, y: 0, scale: 1 }, uploads = [] }) {
     const T = window.THREE, m = viewer.model(); if (!m || !T) return null;
     if (m !== model) { model = m; lastKey = ''; texKey = ''; }
     const my = ++token;
     // Dye
-    m.traverse(n => { if (!n.isMesh || n.userData.studioOriginalArtwork) return; for (const mat of [].concat(n.material)) { if (isFabric(mat)) { mat.map = null; mat.color.copy(color); } else mat.color.copy(color).multiplyScalar(.55); dyeSheen(mat, color); mat.needsUpdate = true; } });
+    m.traverse(n => { if (!n.isMesh || n.userData.studioOriginalArtwork) return; for (const mat of [].concat(n.material)) { if (isFabric(mat)) { if (mat.map) { mat.map = null; mat.needsUpdate = true; } mat.color.copy(color); } else mat.color.copy(color).multiplyScalar(.55); dyeSheen(mat, color); } });
+    // (Colour and sheen are uniforms: a new dye needs no shader rebuild, only dropping the map does.)
     // Measure the garment in its own space
     const garmentRoot = m.children[0] || m; garmentRoot.updateMatrixWorld(true);
     const inv = new T.Matrix4().copy(garmentRoot.matrixWorld).invert();
@@ -114,12 +127,15 @@ export function createPrinter(viewer) {
     const size = box.getSize(new T.Vector3()), min = box.min, max = box.max;
     const zones = FRONT_ZONES[kind] || FRONT_ZONES.tee, pr = print;
     const fz = plan.small ? zones.chest : plan.front?.kind === 'expressive' ? [zones.front[0], zones.front[1] - .04, Math.min(.66, zones.front[2] * 1.4)] : zones.front;
-    const front = new T.Vector4(min.x + size.x * (.5 + fz[0] + pr.x), min.y + size.y * (fz[1] + pr.y), size.x * fz[2] * pr.scale / 2, size.x * fz[2] * pr.scale / 2);
+    const panel = EDGE_PANEL[kind], edge = back => { const top = max.y - (back ? panel.backTop ?? panel.top : panel.top), bottom = min.y + panel.bottom; return new T.Vector4(min.x + size.x * .5, (top + bottom) / 2, size.x * panel.half, (top - bottom) / 2); };
+    const frontEdge = !!(panel && FRONT_SIZES[frontSize]?.edge && !plan.small);
+    const front = frontEdge ? edge(false) : new T.Vector4(min.x + size.x * (.5 + fz[0] + pr.x), min.y + size.y * (fz[1] + pr.y), size.x * fz[2] * pr.scale / 2, size.x * fz[2] * pr.scale / 2);
     // The back: one big print, 16 × 20 in (whatever the size), centred, starting just below the collar (or the hood).
     let back;
     if (kind === 'pants') back = new T.Vector4(min.x + size.x * .28, min.y + size.y * .62, size.x * .13, size.x * .13 / .9);
+    else if (panel && BACK_SIZES[backSize]?.edge) back = edge(true);
     else {
-      const bs = BACK_SIZES[backSize] || BACK_SIZES.full;
+      const bs = BACK_SIZES[backSize]?.edge ? BACK_SIZES.full : BACK_SIZES[backSize] || BACK_SIZES.full;
       let hw = bs.w / 2 * IN, hh = bs.h / 2 * IN;
       const k = Math.min(1, (size.x * .33) / hw); hw *= k; hh *= k; // stays on the body, off the sleeves
       const top = max.y - (BACK_TOP_GAP[kind] ?? .08); let cy = top - hh;
@@ -128,16 +144,23 @@ export function createPrinter(viewer) {
     }
     frames={root:garmentRoot,front:{rect:front,z:max.z},back:{rect:back,z:min.z}};
     const light = (color.r * .3 + color.g * .59 + color.b * .11) < .35;
-    const key = JSON.stringify([plan, light, pr, backSize, color.getHex(), uploads]);
+    const aspects = [front.z / front.w, back.z / back.w].map(a => +a.toFixed(3));
+    const key = JSON.stringify([plan, light, pr, backSize, frontSize, color.getHex(), uploads]);
     if (key === lastKey) { viewer.redraw(); return { front: texF, back: texB }; }
-    const tk = JSON.stringify([plan, light, backSize, uploads]);
+    const tk = JSON.stringify([plan, light, aspects, uploads]);
     let f = texF, b = texB;
     if (texKey !== tk) {
       // Dispose a successfully loaded side if its partner fails; keep the last
       // complete print until the caller reports the problem and can retry.
-      const sides = await Promise.allSettled([plan.front ? sideCanvas(plan.front, light, false, backSize, uploads) : null, plan.back ? sideCanvas(plan.back, light, true, backSize, uploads) : null]);
+      // Images first, so a newer apply() that took over never has its canvas drawn into by this one.
+      const want = [plan.front, plan.back].filter(side => side && (side.kind === 'big' || side.kind === 'refs'));
+      const loaded = await Promise.allSettled(want.map(side => preloadArt(side.ids, uploads)));
+      const missing = loaded.find(result => result.status === 'rejected');
+      if (missing) { if (my === token) lastKey = ''; throw missing.reason; }
+      if (my !== token || viewer.model() !== m) { lastKey = ''; return null; }
+      const sides = await Promise.allSettled([plan.front ? sideCanvas(plan.front, light, aspects[0], uploads, texF) : null, plan.back ? sideCanvas(plan.back, light, aspects[1], uploads, texB) : null]);
       const failure = sides.find(result => result.status === 'rejected');
-      if (failure) { for (const result of sides) if (result.status === 'fulfilled') result.value?.dispose(); if (my === token) lastKey = ''; throw failure.reason; }
+      if (failure) { for (const result of sides) if (result.status === 'fulfilled' && result.value !== texF && result.value !== texB) result.value?.dispose(); if (my === token) lastKey = ''; throw failure.reason; }
       [f, b] = sides.map(result => result.value);
       if (my !== token || viewer.model() !== m) { lastKey = ''; for (const t of [f, b]) if (t && t !== texF && t !== texB) t.dispose(); return null; }
       for (const t of [texF, texB]) if (t && t !== f && t !== b) t.dispose();
