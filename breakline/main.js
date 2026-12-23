@@ -5,22 +5,23 @@
 // The player moves with the game's own movement (player-movement.js + parkour.js through expedition-controller.js:
 // sprint, slide, vault and clamber), with this mode's kit on top: thrust, ground pound, a hover while aiming in the
 // air and a sprinting shoulder charge. Bots press the same buttons through the same weapon code.
-import { movementWorld, navGrid, rayBoxes, setBarrier, floorAt, TEAM, PAD_X, BOUNDS } from './arena.js?v=eb600e37faeb';
-import { WEAPONS, LOADOUT, PRESET, applyDamage, damageAt, makeFighter, arm, MEDALS } from './rules.js?v=eb600e37faeb';
-import { createFigure, gunMesh } from './fighters.js?v=eb600e37faeb';
-import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=eb600e37faeb';
-import { createSim, findHolds } from './sim.js?v=eb600e37faeb';
-import { installMovement, makeMover } from './sim-move.js?v=eb600e37faeb';
+import { movementWorld, navGrid, rayBoxes, setBarrier, floorAt, TEAM, PAD_X, BOUNDS } from './arena.js?v=802f60260fc7';
+import { WEAPONS, LOADOUT, PRESET, applyDamage, damageAt, makeFighter, arm, MEDALS } from './rules.js?v=802f60260fc7';
+import { createFigure, gunMesh } from './fighters.js?v=802f60260fc7';
+import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=802f60260fc7';
+import { createSim, findHolds } from './sim.js?v=802f60260fc7';
+import { installMovement, makeMover } from './sim-move.js?v=802f60260fc7';
 
-import { createHooks } from './hooks.js?v=eb600e37faeb';
-import { install as installBodies } from './bodies.js?v=eb600e37faeb';
-import { install as installViewGuns } from './viewguns.js?v=eb600e37faeb';
-import { install as installMaps, mapId, mapLayout, buildMap, loadMap } from './maps.js?v=eb600e37faeb';
-import { install as installThermal } from './thermal.js?v=eb600e37faeb';
-import { install as installFeel } from './feel.js?v=eb600e37faeb';
-import { install as installImpacts } from './impacts.js?v=eb600e37faeb';
-import { install as installStyles } from './styles.js?v=eb600e37faeb';
-import { install as installReverb } from './reverb.js?v=eb600e37faeb';
+import { createHooks } from './hooks.js?v=802f60260fc7';
+import { install as installBodies } from './bodies.js?v=802f60260fc7';
+import { install as installViewGuns } from './viewguns.js?v=802f60260fc7';
+import { install as installMaps, mapId, mapLayout, buildMap, loadMap } from './maps.js?v=802f60260fc7';
+import { install as installThermal } from './thermal.js?v=802f60260fc7';
+import { install as installFeel } from './feel.js?v=802f60260fc7';
+import { install as installImpacts } from './impacts.js?v=802f60260fc7';
+import { install as installStyles } from './styles.js?v=802f60260fc7';
+import { install as installPost, tierAtLoad, patchChunks } from './post.js?v=802f60260fc7';
+import { install as installReverb } from './reverb.js?v=802f60260fc7';
 
 const THREE = window.THREE;
 // The parts' shared context: filled in before anything is played (see docs/breakline/README.md).
@@ -39,7 +40,8 @@ const lookQuery = new URLSearchParams(location.search);
 window.breaklineLook = lookQuery.get('form') === '0' ? 'boxes' : lookQuery.has('splat') ? (lookQuery.get('splat') === '0' ? 'form' : 'splat') : (['form', 'splat', 'boxes'].includes(settings.look) ? settings.look : 'form');
 
 // ---------------------------------------------------------------- scene
-const renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: new URLSearchParams(location.search).get('aa') !== '0', powerPreference: 'high-performance' });
+patchChunks(THREE);   // post.js: before any shader is compiled
+const renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: new URLSearchParams(location.search).get('aa') !== '0' && tierAtLoad(settings) === 'low', powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;   // r18x: PCFSoftShadowMap is gone (it warned and fell back to this); PCF is filtered softly now
 renderer.info.autoReset = false; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.35; renderer.autoClear = false;
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0x07080b); scene.fog = new THREE.Fog(0x0b0c10, 55, 120);
@@ -209,13 +211,16 @@ let settling = 0;
 function settle() {
   settling++;
   const warm = s => { const out = []; s.traverse(o => { const m = o.material; if (!m) return; for (const x of Array.isArray(m) ? m : [m]) for (const k of ['map', 'lightMap', 'normalMap', 'roughnessMap', 'emissiveMap', 'alphaMap']) if (x[k]?.isTexture && !out.includes(x[k])) out.push(x[k]); }); return out; };
-  const both = () => Promise.all([renderer.compileAsync ? renderer.compileAsync(scene, camera) : renderer.compile(scene, camera), renderer.compileAsync ? renderer.compileAsync(viewScene, viewCam) : renderer.compile(viewScene, viewCam)]);
+  // Programs differ by where they draw (the post chain's linear picture, or the screen): compile for the one in use.
+  const bind = () => renderer.setRenderTarget(ctx.post?.target() || null);
+  const both = () => (bind(), Promise.all([renderer.compileAsync ? renderer.compileAsync(scene, camera) : renderer.compile(scene, camera), renderer.compileAsync ? renderer.compileAsync(viewScene, viewCam) : renderer.compile(viewScene, viewCam)]));
   return both().catch(() => { }).then(() => {
     try { for (const t of warm(scene)) renderer.initTexture(t); } catch { }
+    bind();
     const culled = []; scene.traverse(o => { if (o.frustumCulled) { o.frustumCulled = false; culled.push(o); } });
     try { renderer.shadowMap.needsUpdate = true; renderer.render(scene, camera); } catch { }
     for (const o of culled) o.frustumCulled = true;
-  }).finally(() => { settling--; });
+  }).finally(() => { renderer.setRenderTarget(null); settling--; });
 }
 function newMatch() {
   setMap(visitMap || settings.map);
@@ -237,11 +242,13 @@ function prewarm() {
   for (const k of [...Object.keys(WEAPONS), 'flag']) setViewGun(k);
   hooks.emit('prewarm', show);
   viewRig.traverse(show);
+  renderer.setRenderTarget(ctx.post?.target() || null);   // the post chain's picture, when it is on: programs are compiled for where they draw
   try { renderer.compile(scene, camera); renderer.compile(viewScene, viewCam); } catch { }
   // One real draw too, so shadow programs and buffer uploads happen now rather than on the first frame of play.
   // Drawn once with culling off, so every mesh and shadow caster has its buffers on the GPU, not just what the camera sees.
   const culled = []; scene.traverse(o => { if (o.frustumCulled) { o.frustumCulled = false; culled.push(o); } });
   try { renderer.shadowMap.needsUpdate = true; renderer.render(scene, camera); renderer.render(viewScene, viewCam); } catch { }
+  renderer.setRenderTarget(null);
   for (const o of culled) o.frustumCulled = true; warmed = true;
   for (const o of undo) o.visible = false;
   setViewGun(game.me.weapons[0].kind);
@@ -529,8 +536,11 @@ function adapt(now, gap) {
   Q.refresh = Math.min(Q.refresh * 1.02, Math.max(6, sorted[Math.floor(sorted.length * .2)]));   // drifts up only slowly
   const avg = sorted.reduce((a, b) => a + b, 0) / sorted.length;
   if (now - Q.at < 3000) return;
-  if (avg > Q.refresh * 1.12 && Q.ratio > Q.floor) { if (++Q.bad >= 2) { Q.ratio = Math.max(Q.floor, Q.ratio * .85); Q.good = Q.bad = 0; Q.at = now; resize(); perfLog.spikes.push({ resize: Q.ratio }); } }
-  else if (avg < Q.refresh * 1.03 && Q.ratio < Q.base) { Q.bad = 0; if (++Q.good >= 4) { Q.ratio = Math.min(Q.base, Q.ratio * 1.1); Q.good = 0; Q.at = now; resize(); } }
+  // The post chain (post.js) is part of the cost: its ambient occlusion goes before the first resolution step, and at the
+  // resolution's floor it gives up its sharpen and a bloom level; they come back last.
+  const post = ctx.post, floor = Q.ratio <= Q.floor;
+  if (avg > Q.refresh * 1.12 && (!floor || post?.shed(1, true))) { if (floor) { Q.good = Q.bad = 0; Q.at = now; perfLog.spikes.push({ shed: post.shedLevel() }); } else if (++Q.bad >= 2) { Q.good = Q.bad = 0; Q.at = now; if (post?.shed(1)) perfLog.spikes.push({ shed: post.shedLevel() }); else { Q.ratio = Math.max(Q.floor, Q.ratio * .85); resize(); perfLog.spikes.push({ resize: Q.ratio }); } } }
+  else if (avg < Q.refresh * 1.03 && (Q.ratio < Q.base || post?.shedLevel())) { Q.bad = 0; if (++Q.good >= 4) { Q.good = 0; Q.at = now; if (Q.ratio < Q.base) { Q.ratio = Math.min(Q.base, Q.ratio * 1.1); resize(); } else post.shed(-1); } }
   else Q.good = Q.bad = 0;
 }
 function frameBody(now) {
@@ -562,9 +572,13 @@ function frameBody(now) {
   placeCamera(dt, now, alpha);
   hooks.emit('frame', dt, now, alpha);
   const t2 = performance.now(); const draw = !settling;   // also in a match begun before the look had settled (the launch bay waits a moment)
-  const styled = draw && ctx.styleBegin?.(); if (draw) { renderer.clear(); if (ctx.drawWorld) ctx.drawWorld(); else renderer.render(scene, camera); }
-  if (draw && showViewModel()) { renderer.clearDepth(); renderer.render(viewScene, viewCam); }
-  if (styled) ctx.styleEnd(now);   // a visual style (styles.js) draws the picture to the screen
+  // The picture: a visual style (styles.js) binds its own picture first; the post chain (post.js) draws the world and the
+  // gun into its HDR picture and finishes the frame into whatever was bound (the screen, or the style's picture).
+  const styled = draw && ctx.styleBegin?.(); if (draw) ctx.post?.begin();
+  if (draw) { renderer.clear(); if (ctx.drawWorld) ctx.drawWorld(); else renderer.render(scene, camera); }
+  if (draw && showViewModel()) { if (ctx.post) ctx.post.drawView(viewScene, viewCam); else { renderer.clearDepth(); renderer.render(viewScene, viewCam); } }
+  if (draw) ctx.post?.end(now);
+  if (styled) ctx.styleEnd(now);   // the style draws the finished picture to the screen
   const t3 = performance.now(); if (game.phase !== 'menu') drawHud(dt);
   const t4 = performance.now(); if (t4 - t0 > 12) { perfLog.spikes.push({ at: game.timeIn | 0, phase: game.phase, sim: +(t1 - t0).toFixed(1), pose: +(t2 - t1).toFixed(1), draw: +(t3 - t2).toFixed(1), hud: +(t4 - t3).toFixed(1), programs: renderer.info.programs?.length }); if (perfLog.spikes.length > 20) perfLog.spikes.shift(); }
 }
@@ -688,7 +702,7 @@ if (!controller) { $('play').disabled = true; $('menu-note').textContent = 'The 
 if (matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches) $('menu-note').textContent = 'BREAKLINE needs a keyboard and mouse or a controller.';
 Object.assign(ctx, { setMap, renderer, scene, camera, viewScene, viewCam, viewRig, sun, settings, saveSettings, game, P, L, arena, nav, los, sight, hud, $, put, rules: () => rules, controller: () => controller,
   snd, tone, announce, banner, swap, pause, paused: () => paused, audio: () => ({ actx, master }), medal, toast, burst, tracer, blast, eyeOf, dirOf, hitFighter, trace, damage, explode, throwFrag, nades, crackle, setViewGun, floorAt, WEAPONS, TEAM, showViewModel });
-for (const install of [installMaps, installBodies, installViewGuns, installThermal, installFeel, installImpacts, installStyles, installReverb]) try { install(ctx); } catch (e) { console.error('[breakline] part failed to start', e); }
+for (const install of [installMaps, installBodies, installViewGuns, installThermal, installFeel, installImpacts, installStyles, installPost, installReverb]) try { install(ctx); } catch (e) { console.error('[breakline] part failed to start', e); }
 ensureFlagMesh();
 // The splat (docs/breakline/10-splat-bake.md): Nu Apple drawn as a Gaussian splat over the Form look, on desktop only.
 // Opt-in (?splat=1, menu LOOK): it holds 60 fps, but walls within 2 m smear where the Form look is crisp and phase 4's
@@ -704,7 +718,7 @@ function maybeSplat() {
   if (splatStarted || splatQuery === '0' || (!splatQuery && !SPLAT_BY_DEFAULT)) return;
   if ((!splatQuery || splatQuery === '1') && (L.id !== 'nuapple' || phoneLike())) return;
   splatStarted = true;
-  import('./splat.js?v=eb600e37faeb').then(m => m.install(ctx)).catch(e => console.warn('[breakline] the splat did not start; the Form look stays', e));
+  import('./splat.js?v=802f60260fc7').then(m => m.install(ctx)).catch(e => console.warn('[breakline] the splat did not start; the Form look stays', e));
 }
 maybeSplat();
 // ---------------------------------------------------------------- online: net.js is fetched only when ONLINE is pressed
@@ -719,7 +733,7 @@ async function goOnline(code) {
   startAudio(); onlineNote('Connecting…');
   for (const b of ['online', 'room-join']) $(b).disabled = true;
   try {
-    if (!net) { const { createNet } = await import('./net.js?v=eb600e37faeb'); net = createNet(ctx); window.breaklineNet = net; }
+    if (!net) { const { createNet } = await import('./net.js?v=802f60260fc7'); net = createNet(ctx); window.breaklineNet = net; }
   } catch (e) { console.error(e); onlineNote('Online play did not load.', true); for (const b of ['online', 'room-join']) $(b).disabled = false; return; }
   net.join(code, { status: onlineNote, failed: () => { for (const b of ['online', 'room-join']) $(b).disabled = false; } });
 }
@@ -759,6 +773,6 @@ Object.assign(game, {
   look: (yaw, pitch = 0) => { P.look.yaw = yaw; P.look.pitch = pitch; },
   pause: on => on ? pause(true) : (paused = false, show(null)),
   perf: (reset = false) => { if (reset) { perfLog.work.length = 0; perfLog.gap.length = 0; perfLog.spikes.length = 0; return; } const q = (a, p) => { const b = [...a].sort((x, y) => x - y); return +(b[Math.min(b.length - 1, Math.floor(b.length * p))] || 0).toFixed(2); };
-    return { frames: perfLog.work.length, workAvg: +(perfLog.work.reduce((a, b) => a + b, 0) / Math.max(1, perfLog.work.length)).toFixed(2), work50: q(perfLog.work, .5), work95: q(perfLog.work, .95), workMax: q(perfLog.work, 1), gap50: q(perfLog.gap, .5), gap99: q(perfLog.gap, .99), gapMax: q(perfLog.gap, 1), over20: perfLog.gap.filter(g => g > 20).length, calls: renderer.info.render.calls, tris: renderer.info.render.triangles, programs: renderer.info.programs?.length, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, pixelRatio: renderer.getPixelRatio(), spikes: perfLog.spikes }; },
+    return { frames: perfLog.work.length, workAvg: +(perfLog.work.reduce((a, b) => a + b, 0) / Math.max(1, perfLog.work.length)).toFixed(2), work50: q(perfLog.work, .5), work95: q(perfLog.work, .95), workMax: q(perfLog.work, 1), gap50: q(perfLog.gap, .5), gap99: q(perfLog.gap, .99), gapMax: q(perfLog.gap, 1), over20: perfLog.gap.filter(g => g > 20).length, calls: renderer.info.render.calls, tris: renderer.info.render.triangles, programs: renderer.info.programs?.length, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, pixelRatio: renderer.getPixelRatio(), post: ctx.post?.stats(), spikes: perfLog.spikes }; },
   sim: (secs, input = {}) => { Object.assign(P, input); for (let i = 0; i < secs * 60; i++) tick(); return game.state(); },
 });
