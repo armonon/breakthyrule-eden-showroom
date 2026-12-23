@@ -26,7 +26,7 @@ window.createExpedition=function({T,scene,camera,garden,getPose,place,stopMoving
  function renderLobby(){
   // Parties were removed (owner's call, 2026-12-04): Beyond Eden has one way in, and T opens the Beyond Eden chat.
   $('night-solo').disabled=checking||(!available&&!window.createSoloExpedition)||busy||!!token;
-  $('night-service').textContent=checking?'Connecting...':(available?'ONLINE':'ALONE')+' / T OPENS THE NU APPLE CHAT';
+  $('night-service').textContent=checking?'Connecting...':(window.btrSolo?'YOU EXPLORE ALONE':(available?'ONLINE':'ALONE')+' / T OPENS THE NU APPLE CHAT');
   $('night-room').hidden=!token;$('night-entry').hidden=!!token;
   $('night-resume').hidden=!state||state.phase==='lobby';
  }

@@ -15,7 +15,7 @@
 // instanced buffer (only the written range goes up) and moves and fades in its vertex shader on one time uniform, so
 // nothing is looped over per frame. Only flying cases are stepped on the CPU (a handful). All pools are fixed, all
 // shaders compile in prewarm. Phones get smaller pools and fewer bits per hit.
-import { rayBoxes, floorAt, TEAM, BOUNDS, BAY_X } from './arena.js?v=336761a4ade6';
+import { rayBoxes, floorAt, TEAM, BOUNDS, BAY_X } from './arena.js?v=eb600e37faeb';
 
 export const MATS = ['plaster', 'brass', 'wood', 'glass', 'cobble', 'stone', 'fabric', 'metal'];
 

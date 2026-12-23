@@ -22,7 +22,7 @@ export function validateCommissionProject(project) {
   if (!Array.isArray(project.pieces) || !project.pieces.length || project.pieces.length > MAX_PIECES) throw bad('A garment needs 1–40 pattern pieces.');
   const ids = new Set();
   for (const piece of project.pieces) {
-    if (!piece || typeof piece.id !== 'string' || ids.has(piece.id) || !Array.isArray(piece.points) || piece.points.length < 3 || piece.points.length > 512) throw bad('A pattern piece is incomplete.');
+    if (!piece || typeof piece.id !== 'string' || piece.id.length > 100 || ids.has(piece.id) || !Array.isArray(piece.points) || piece.points.length < 3 || piece.points.length > 512) throw bad('A pattern piece is incomplete.');
     if (!piece.points.every(p => p && finite(p.x) && finite(p.y))) throw bad('A pattern piece has invalid points.');
     ids.add(piece.id);
   }
@@ -30,7 +30,8 @@ export function validateCommissionProject(project) {
   for (const s of project.seams) if (!s || !ids.has(s.a?.pieceId) || !ids.has(s.b?.pieceId)) throw bad('A seam joins a missing piece.');
   if (project.graphics != null) {
     if (!Array.isArray(project.graphics) || project.graphics.length > 32) throw bad('Up to 32 graphics.');
-    for (const g of project.graphics) if (!g || !ids.has(g.pieceId) || typeof g.dataUrl !== 'string' || !/^data:image\/png;base64,/.test(g.dataUrl)) throw bad('Graphics must be PNG images on a pattern piece.');
+    for (const g of project.graphics) if (!g || !ids.has(g.pieceId) || typeof g.dataUrl !== 'string' || !/^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/.test(g.dataUrl)) throw bad('Graphics must be PNG images on a pattern piece.');
+    for (const g of project.graphics) if (![g.x, g.y, g.width, g.height].every(finite) || ![g.opacity, g.rotation].every(v => v == null || finite(v))) throw bad('A graphic has an invalid position or size.');
   }
   return project;
 }
@@ -81,7 +82,7 @@ export function createCommissions({ store, now = () => Date.now() }) {
     return { id: v.id, status: v.status, createdAt: v.createdAt, garment: v.garment, size: v.size, quote: v.quote };
   }
   async function update(id, { status, note, quoteCents, quoteNote }, staffEmail = '') {
-    const key = 'commissions/' + id, current = (await store.get(key))?.value;
+    const saved = await store.update('commissions/' + id, current => {
     if (!current) throw new CommissionError(404, 'not_found', 'Commission not found.');
     const next = { ...current, history: [...current.history], notes: [...current.notes] }, at = new Date(now()).toISOString();
     if (status != null) {
@@ -93,8 +94,9 @@ export function createCommissions({ store, now = () => Date.now() }) {
       next.quote = { cents: quoteCents, note: clean(quoteNote, 600), at, by: staffEmail };
     }
     if (note) next.notes.push({ at, by: staffEmail, text: clean(note, 1500) });
-    await store.set(key, next);
-    return summary(next);
+    return next;
+    });
+    return summary(saved);
   }
   return { submit, list, get, customerView, update };
 }
@@ -131,11 +133,14 @@ export function createDesigns({ store, now = () => Date.now() }) {
     if (!v) throw new CommissionError(404, 'not_found', 'That design link has expired or was mistyped.');
     return { id: v.id, name: v.name, kind: v.kind, updatedAt: v.updatedAt, project: v.project };
   }
-  /** A read-only copy for an order: the customer can keep editing their design without changing what they paid for. */
-  async function freeze(id) {
-    const v = ID.test(String(id)) ? (await store.get('designs/' + id))?.value : null;
-    if (!v) throw new CommissionError(404, 'not_found', 'That design link has expired or was mistyped.');
-    const copy = randomId(), at = new Date(now()).toISOString();
+  /**
+   * A read-only copy for an order: the customer can keep editing their design without changing what they paid for.
+   * `design` is the exact version that was priced (from get). The copy's id comes from its contents, so retrying a
+   * checkout finds the same copy instead of making a different order.
+   */
+  async function freeze(design) {
+    const v = design, id = v.id;
+    const copy = 'D-' + Array.from(crypto.createHash('sha256').update('order-copy\n' + id + '\n' + v.project).digest().subarray(0, 12), b => ID_ALPHABET[b % ID_ALPHABET.length]).join(''), at = new Date(now()).toISOString();
     await store.set('designs/' + copy, { id: copy, keyHash: '', frozenFrom: id, createdAt: at, updatedAt: at, kind: v.kind, name: v.name, project: v.project }, { ifNew: true });
     return copy;
   }

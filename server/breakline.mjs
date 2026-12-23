@@ -6,6 +6,10 @@
 //   const bl = createBreakline({send(connectionId, payload), who(connectionId)});  // who → {name} or null
 //   bl.message(connectionId, message);  bl.leave(connectionId);
 //
+// visitor(connectionId) (optional) names who is behind a connection, so that one visitor can start at most two of the rooms
+// and hold at most twelve seats. When somebody would be turned away because the server is
+// full, people whose keys and view have not moved for three minutes give up their seats (and rooms left empty close).
+//
 // Limits: 6 rooms, 8 people in a room, 48 on the server, 2 KB a message, 80 messages a second a person, 300 unplayed
 // inputs queued (five seconds; they are never taken faster than real time), lag compensation at most 200 ms. Every number in every message is checked.
 import fs from 'node:fs';
@@ -23,7 +27,7 @@ const base = new URL('../', import.meta.url);
 // past that its body is stepped with no keys (at most `guesses` of those stand in for inputs still to come). Wall time, not the
 // room's ticks: a server held up by a busy machine loses ticks, but never the right to run the inputs that came meanwhile.
 // `catchUp`: how much lost time a room makes up after a stall.
-export const LIMITS = { rooms: 6, perRoom: 8, people: 48, message: 2048, rate: 80, burst: 120, queue: 300, perTick: 4, credit: 90, lateMs: 1000, catchUp: 1, guesses: 12, idleMs: 25e3, restMs: 12e3, graceMs: 5e3, sendEvery: 3 };
+export const LIMITS = { rooms: 6, perRoom: 8, people: 48, message: 2048, rate: 80, burst: 120, queue: 300, perTick: 4, credit: 90, lateMs: 1000, catchUp: 1, guesses: 12, idleMs: 25e3, restMs: 12e3, graceMs: 5e3, sendEvery: 3, awayMs: 3 * 60e3, seatsEach: 12, roomsEach: 2 };
 const CODE = /^[A-Z0-9]{4}$/, SIZE = 4;
 const MOVE_FILES = ['assets/three.min.js', 'movement-state.js', 'expedition-world.js', 'player-motion.js', 'parkour.js', 'player-movement.js', 'expedition-controller.js'];
 
@@ -55,15 +59,15 @@ export function cleanLook(v) {
   return n ? out : null;
 }
 
-export function createBreakline({ send, who = () => null, now = () => Date.now(), timers = true, rt = null } = {}) {
+export function createBreakline({ send, who = () => null, visitor = () => null, now = () => Date.now(), timers = true, rt = null } = {}) {
   const rooms = new Map(), seats = new Map();   // seats: connectionId -> person
   let timer = null, last = 0, nextId = 1;
   const runtimeOf = () => rt || loadRuntime();
 
   function code() { for (let i = 0; i < 50; i++) { let c = ''; for (let k = 0; k < 4; k++) c += 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[(Math.random() * 32) | 0]; if (!rooms.has(c)) return c; } return null; }
-  function makeRoom(id, map, open) {
+  function makeRoom(id, map, open, by = null) {
     const R = runtimeOf(), L = mapLayout(map), nav = navGrid(L.boxes), hooks = createHooks();
-    const room = { id, open, map: MAPS[map] ? map : 'nuapple', L, nav, hooks, events: [], people: [], ticks: 0, acc: 0, over: 0, empty: 0, matches: 0, at: now(), game: null, sim: null, seed: (Math.random() * 4294967296) >>> 0 };
+    const room = { id, open, by, map: MAPS[map] ? map : 'nuapple', L, nav, hooks, events: [], people: [], ticks: 0, acc: 0, over: 0, empty: 0, matches: 0, at: now(), game: null, sim: null, seed: (Math.random() * 4294967296) >>> 0 };
     const settings = { difficulty: 'normal', recharge: false, flag: true, size: SIZE };
     const sim = createSim({ L, nav, hooks, settings, seed: room.seed, makeController: () => R.make(L) });
     sim.keepHistory(true); sim.game.quietErrors = true;
@@ -89,17 +93,22 @@ export function createBreakline({ send, who = () => null, now = () => Date.now()
   function join(cid, m) {
     leave(cid);
     const t = now();
+    if (seats.size >= LIMITS.people) clearAway(t);
     if (seats.size >= LIMITS.people) { send(cid, { t: 'bl', k: 'full', why: 'The server is full.' }); return; }
-    const prior = recent.get(cid); if (prior && t - prior < 1500) { send(cid, { t: 'bl', k: 'full', why: 'Slow down.' }); return; } recent.set(cid, t);
+    const prior = recent.get(cid); if (prior && t - prior < 1500) { send(cid, { t: 'bl', k: 'full', why: 'Slow down.' }); return; } recent.set(cid, t); if (recent.size > 2000) recent.delete(recent.keys().next().value);
+    const from = visitor(cid);
+    if (from && [...seats.values()].filter(s => s.from === from).length >= LIMITS.seatsEach) { send(cid, { t: 'bl', k: 'full', why: 'Too many players from here.' }); return; }
     let room = null, wanted = typeof m.code === 'string' ? m.code.toUpperCase() : '';
     if (wanted) {
       if (!CODE.test(wanted)) { send(cid, { t: 'bl', k: 'full', why: 'A room code is four letters or numbers.' }); return; }
       room = rooms.get(wanted);
     } else room = [...rooms.values()].filter(r => r.open && humans(r).length < LIMITS.perRoom).sort((a, b) => humans(b).length - humans(a).length)[0];
     if (!room) {
+      if (rooms.size >= LIMITS.rooms) clearAway(t);
       if (rooms.size >= LIMITS.rooms) { send(cid, { t: 'bl', k: 'full', why: 'All rooms are busy.' }); return; }
+      if (from && [...rooms.values()].filter(r => r.by === from).length >= LIMITS.roomsEach) { send(cid, { t: 'bl', k: 'full', why: 'You already have two rooms open.' }); return; }
       const c = wanted || code(); if (!c) { send(cid, { t: 'bl', k: 'full', why: 'All rooms are busy.' }); return; }
-      room = makeRoom(c, typeof m.map === 'string' && MAPS[m.map] ? m.map : 'nuapple', !wanted);
+      room = makeRoom(c, typeof m.map === 'string' && MAPS[m.map] ? m.map : 'nuapple', !wanted, from);
     }
     const mine = humans(room);
     if (mine.length >= LIMITS.perRoom) { send(cid, { t: 'bl', k: 'full', why: 'That room is full.' }); return; }
@@ -108,13 +117,17 @@ export function createBreakline({ send, who = () => null, now = () => Date.now()
     const seat = room.game.fighters.find(f => f.team === team && f.bot) || room.game.fighters.find(f => f.bot);
     if (!seat) { send(cid, { t: 'bl', k: 'full', why: 'That room is full.' }); return; }
     const name = san(who(cid)?.name) || 'GUEST ' + seat.id;
-    const s = { cid, room, idx: seat.id, name, look: cleanLook(m.look), botName: seat.name, queue: [], expect: undefined, ack: 0, credit: 0, creditAt: t, inAt: t, guess: 0, fed: false, pending: -1, reps: new Map(), heard: t, tokens: LIMITS.burst, tokensAt: t, strikes: 0, rows: [], needCs: true, vt: 0, checkSeq: -1 };
+    const s = { cid, from, moved: t, last: '', room, idx: seat.id, name, look: cleanLook(m.look), botName: seat.name, queue: [], expect: undefined, ack: 0, credit: 0, creditAt: t, inAt: t, guess: 0, fed: false, pending: -1, reps: new Map(), heard: t, tokens: LIMITS.burst, tokensAt: t, strikes: 0, rows: [], needCs: true, vt: 0, checkSeq: -1 };
     seats.set(cid, s);
     room.sim.seat(seat, { name });
     room.empty = 0;
     welcome(room, s);
     for (const o of mine) welcome(room, o);   // everyone hears about the new name
     run();
+  }
+  function clearAway(t) {
+    for (const s of [...seats.values()]) if (t - s.moved > LIMITS.awayMs) leave(s.cid, 'You were away, and somebody else wanted to play.');
+    for (const room of [...rooms.values()]) if (!humans(room).length) rooms.delete(room.id);
   }
   function leave(cid, why = null) {
     const s = seats.get(cid); if (!s) return; seats.delete(cid);
@@ -136,6 +149,7 @@ export function createBreakline({ send, who = () => null, now = () => Date.now()
     if (!Array.isArray(list) || list.length < 1 || list.length > 6 || !Number.isInteger(q0) || q0 < 0 || q0 > 2 ** 31) return strike(s);
     const rows = [];
     for (const a of list) { const c = checkInput(a); if (!c) return strike(s); rows.push(c); }
+    const doing = JSON.stringify(rows.at(-1)); if (doing !== s.last) { s.last = doing; s.moved = t; }
     if (s.expect === undefined) s.expect = q0;
     for (let k = 0; k < rows.length; k++) {
       const seq = q0 + k; if (seq < s.expect) continue;
@@ -184,7 +198,8 @@ export function createBreakline({ send, who = () => null, now = () => Date.now()
     const g = room.game;
     for (const s of humans(room)) {
       const f = g.fighters[s.idx]; s.fed = false; s.pending = -1;
-      const t = now(); s.credit = Math.min(Math.max(LIMITS.credit, s.queue.length), s.credit + (t - s.creditAt) / (1000 * DT) + 1e-6);   // what waits in the queue may always be run (it came within real time) s.creditAt = t;
+      const t = now(); s.credit = Math.min(Math.max(LIMITS.credit, s.queue.length), s.credit + (t - s.creditAt) / (1000 * DT) + 1e-6);   // what waits in the queue may always be run (it came within real time)
+      s.creditAt = t;
       if (!f || f.bot) continue;
       if (s.feedFor !== f) { s.feedFor = f; s.feeder = k => feed(s, f, k); }
       f.feed = s.feeder;

@@ -85,10 +85,11 @@ function render(view = cart.view()) {
       h('span', { className: 'cart-price', textContent: money(l.totalCents) }));
   }));
 }
-// Let shoppers browse the packages without suggesting an unavailable size.
+// Let shoppers browse the packages without suggesting an unavailable size, and only once they are on sale.
+let packagesOnSale = false;
 function renderUpsell(view = cart.view()) {
   const box = drawer.querySelector('#cart-upsell');
-  const show = view.lines.length > 0 && !view.lines.some(l => l.item.product === 'mystery-pack');
+  const show = packagesOnSale && view.lines.length > 0 && !view.lines.some(l => l.item.product === 'mystery-pack');
   box.hidden = !show; if (!show) return;
   const startingPrice = Math.min(...Object.values(MYSTERY_PACKAGES).map(p => p.priceCents));
   box.replaceChildren(h('span', {}, h('strong', { textContent: 'Leave room for surprise.' }), ` Mystery packages from ${money(startingPrice)}.`), h('a', { href: '/lab#packages', textContent: 'Explore packages ↗' }));
@@ -120,6 +121,7 @@ checkout.onclick = async () => {
   try {
     const st = await labStatus({ refresh: true });
     if (!st) throw new Error('Ordering could not be reached. Please try again. Your cart is saved on this device.');
+    if (st.launch?.relicPoliciesPublished === false && cart.view().lines.some(l => ['mystery-pack', 'relic-box'].includes(l.item.product))) throw new Error('Mystery packages are not on sale yet. Remove the package to check out with the rest of your cart.');
     if (!st.checkout?.available) throw new Error((st.checkout?.reasons?.join(' ') || 'Ordering is currently unavailable.') + ' Your cart is saved on this device.');
     configureShipping(st.shipping);
     const shippingRegion = st.shipping?.mode === 'regional' ? shippingSelect.value : undefined;
@@ -140,6 +142,9 @@ checkout.onclick = async () => {
     checkingOut = false; checkout.disabled = !cart.items().length;
   }
 };
+// Coming back from the payment page (Back, or a page the browser kept in memory): checkout works again. The same cart
+// reuses its key, so this never opens a second checkout.
+addEventListener('pageshow', e => { if (!e.persisted) return; checkingOut = false; status.textContent = ''; cart.reload(); render(); });
 function configureShipping(shipping) {
   shippingField.hidden = shipping?.mode !== 'regional';
   if (shippingField.hidden) return;
@@ -148,6 +153,7 @@ function configureShipping(shipping) {
 }
 labStatus().then(st => {
   configureShipping(st?.shipping);
+  packagesOnSale = st?.launch?.relicPoliciesPublished === true; renderUpsell();
   const provider = { square: 'Square', stripe: 'Stripe' }[st?.checkout?.provider];
   if (provider) {
     paymentNote.textContent = `Shipping and any taxes are shown at checkout. Card details are handled securely by ${provider}.`;

@@ -199,7 +199,7 @@ export function createFortService({storageDir=null,storageAdapter=null,clock=()=
   }
   function close(){if(closed)return;for(const room of worlds.values())save(room,true);closed=true;for(const m of sessions.values()){m.stream?.close?.();m.stream=null;}storage?.close();worlds.clear();sessions.clear();}
   return {command,subscribe,tick,close,
-    stats:()=>({worlds:worlds.size,players:sessions.size,saved:storage?storage.list().length:0}),
+    stats:()=>({worlds:worlds.size,players:sessions.size,online:[...sessions.values()].filter(m=>m.stream).length,saved:storage?storage.list().length:0}),
     available:()=>({available:!closed,maxPlayers,maxPieces,transport:'ndjson',durable:!!storage,teams:TEAMS}),
     _world:code=>worlds.get(code)?.world||null};
 }

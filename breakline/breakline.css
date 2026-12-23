@@ -163,7 +163,7 @@ dt { font: 700 12px var(--mono); color: var(--cream); } dd { margin: 0; opacity:
 #over-title { text-align: center; } #over-title.lose { background: linear-gradient(90deg, #ff5a4a, var(--cream)); -webkit-background-clip: text; background-clip: text; }
 .score { text-align: center; font: 800 34px var(--mono); margin: 0 0 14px; }
 .boardwrap { display: flex; gap: 20px; flex-wrap: wrap; justify-content: center; margin-bottom: 18px; }
-@media (max-width: 600px) { .opts { grid-template-columns: 1fr; } #medals { left: 12px; } .medal { font-size: 14px; } }
+@media (max-width: 600px) { .opts { grid-template-columns: minmax(0, 1fr); } #medals { left: 12px; } .medal { font-size: 14px; } }
 
 /* Guns (part 2): a dark corner behind the ammo readout, so it reads over a pale sleeve or gun. */
 #weapon { isolation: isolate; text-shadow: 0 1px 3px #000; }
@@ -293,6 +293,13 @@ body.board-open #banner, body.board-open #announces { visibility: hidden; }
 #mp .lede { font-size: 14px; }
 #mp .card { box-sizing: border-box; width: min(420px, 94vw); }
 @media (max-width: 480px) { #mp .card { padding: 22px 18px; } }
+/* PLAY shows without scrolling on phones and laptops: the settings come after the buttons. */
+@media (max-width: 600px), (max-height: 900px) {
+  #menu .card { display: flex; flex-direction: column; align-items: stretch; box-sizing: border-box; }
+  #menu .card > * { flex: none; }
+  #menu .opts label { min-width: 0; } #menu .opts select { width: 100%; min-width: 0; box-sizing: border-box; }
+  #menu .opts { order: 1; } #menu .keys { order: 2; } #menu .back { order: 3; }
+}
 #online-note.bad { color: #ff9a7a; }
 #netstat { position: fixed; right: .6rem; bottom: .5rem; font: 11px/1.2 ui-monospace, monospace; opacity: .7; pointer-events: none; z-index: 5; }
 #netstat[hidden] { display: none; }

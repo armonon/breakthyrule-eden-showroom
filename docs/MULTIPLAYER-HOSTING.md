@@ -1,5 +1,18 @@
 # Putting multiplayer online
 
+## Solo only (since December 2026)
+
+The owner switched multiplayer off on the public site for now. `SOLO_ONLY` in `play-online.js` hides every online button and
+Eden's garden chat, and the `/play` addresses in `netlify.toml` open the solo games. The server code stays and keeps its tests.
+To bring multiplayer back:
+
+1. Update the game host to the latest `main` and start it.
+2. Set `SOLO_ONLY` to `false` in `play-online.js`.
+3. In `netlify.toml`, point the redirects back at the host (`https://lillypads-macbook-air.tail4736c7.ts.net:10000`): `/play` and `/play/` to `/showroom`, `/play-free` to
+   `/open-world.html`, `/play-expedition` to `/expedition.html`, `/play-breakline` to `/breakline.html`, and add
+   `/play-status` to `/deployment.js` (302, `force = true`).
+4. Put the "Multiplayer in the menu" lines back in `showroom-start.html`.
+
 Multiplayer (accounts, saved characters, the live shared garden with chat and fist fights, Fight Night, the shared
 weather lever, and six-player Beyond Eden rooms) is all in `server/eden-server.mjs`. It already works locally
 (`server/README.md`). Netlify can't run it: Netlify serves static files and short functions, while multiplayer needs one
@@ -29,7 +42,9 @@ doesn't carry them.
 | Variable | Set by | Meaning |
 |---|---|---|
 | `EDEN_PUBLIC_ORIGIN` | **you** | The exact public URL, e.g. `https://play.breakthyrule.com`. Turns on production mode (below). |
-| `EDEN_TRUST_PROXY` | image (`1`) | Read the player's address from `X-Forwarded-For` so rate limits are per player, not per proxy. Set it to `0` if the container port is ever reachable without the proxy. |
+| `EDEN_TRUST_PROXY` | image (`1`) | Says there is a reverse proxy in front. The player's address is read from the last `X-Forwarded-For` hop, but only when the proxy runs on the same computer (Tailscale Funnel, Caddy) or is named below. `0` ignores forwarded headers. |
+| `EDEN_TRUSTED_PROXIES` | you, with Docker or a proxy elsewhere | Addresses or ranges of the proxy, comma-separated, e.g. `172.16.0.0/12`. Without it everybody behind such a proxy shares one rate limit; the server warns at startup. |
+| `EDEN_PROP_EDITOR` | you, when editing | `1` turns on the prop editor (`?edit`), only for a browser at localhost on the same computer and never in production mode. |
 | `PORT`, `EDEN_HOST` | image (`8080`, `0.0.0.0`) | Where the process listens inside the container. |
 | `EDEN_DATA_DIR` | image (`/data`) | The volume. |
 | `EDEN_ALLOWED_ORIGINS` | optional | Extra exact origins allowed to call the API (comma-separated). |

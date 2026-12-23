@@ -8,7 +8,21 @@
 // returns 'here', and a game that can join from the page (BREAKLINE) does that instead.
 // window.btrMultiplayer: .online(), .reachable(), .go(game, say, search), .toast(text), .label(game), .note(game), .paths.
 // (This file used to pop a "back online" card in the static Eden; that offer is now the menu's MULTIPLAYER entry.)
+// SOLO_ONLY: the owner's switch. While true, the public site offers no online play at all: this file defines
+// window.btrSolo = true instead of window.btrMultiplayer, hides every online button ([data-multiplayer] and the few named
+// below) and Eden's garden chat, and the games say nothing about playing with others. To bring multiplayer back, set it
+// to false and point the /play addresses in netlify.toml at the game host again (docs/MULTIPLAYER-HOSTING.md).
+// A page the game host serves itself is not affected.
+const SOLO_ONLY = true;
 (() => {
+  if (SOLO_ONLY && window.showroomDeployment?.mode !== 'local') {
+    window.btrSolo = true;
+    const style = document.createElement('style');
+    style.textContent = '[data-multiplayer],#multiplayer,#mp,#fw-online,#social-launcher,#social-panel,.chat-touch,#night-chat-form,#night-chat [data-filter="public"]{display:none!important}';
+    document.head.append(style);
+    const chat = document.getElementById('social-launcher'); if (chat) chat.hidden = true; // Eden's menus skip a hidden original
+    return;
+  }
   const paths = { eden: '/play', free: '/play-free', beyond: '/play-expedition', breakline: '/play-breakline' };
   const NOTES = {
     eden: 'Play in the shared garden with everyone who\'s in',

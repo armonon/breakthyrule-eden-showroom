@@ -32,7 +32,7 @@ window.createPlayMenu=function({nav,after,stage,items,graphics=null,context=()=>
   return title.toLowerCase().split(' ').map((w,i)=>i&&small.has(w)?w:w.charAt(0).toUpperCase()+w.slice(1)).join(' ');
  }
  function render(){
-  list.replaceChildren(...items.map(item=>{
+  list.replaceChildren(...items.filter(item=>!(item.online&&window.btrSolo)).map(item=>{ // btrSolo: online play is switched off (play-online.js)
    const ok=item.available?.()??true,card=document.createElement('button');card.type='button';card.className='play-item';card.dataset.id=item.id;card.disabled=!ok;
    card.innerHTML=`<strong></strong><span class="play-text"></span><span class="play-keys"></span>`;
    card.querySelector('strong').textContent=displayTitle(item.title);card.querySelector('.play-text').textContent=ok?item.text:(item.note||item.text);card.querySelector('.play-keys').textContent=ok?item.keys||'':'';

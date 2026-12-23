@@ -25,7 +25,7 @@ mountGarmentWall($('product-gallery'));
 if($('product-process')){$('product-process').hidden=!design;$('product-process').closest('.studio-postcard-stack').hidden=!design;}
 if(design||product)mountOptions();
 function mountOptions(){
- let edit=params.get('edit'),saved=edit&&cart.get(edit)?.config;
+ let edit=params.get('edit'),saved=edit&&cart.get(edit)?.config;if(!saved)edit=null;
  const garment=design?.garment,construction=garment==='longsleeve'?'cut-sew':'canvas',defaultColor=productDesignDefaultColor(design,params.get('color'));
  let state=design?{product:'garment',construction,labMode:construction==='cut-sew'?'cut-sew':'blank',garment,size:null,fit:construction==='cut-sew'?'regular':'blank',color:defaultColor,customColor:'#87665c',artwork:'product-design',productDesign:{id,graphic:'Red'},sourceDesign:id,graphicLayout:null,uploads:[],quantity:1,picks:{front:[],back:[]},backSize:'full'}:{product:'studio-product',productId:id,quantity:1,notes:'',options:defaultOptions(product)};
  if(saved){const n=normalizeItem(saved,{artworkPool:POOL});if(n.ok&&((design&&n.item.garment===design.garment&&(n.item.productDesign?.id===id||n.item.sourceDesign===id))||(product&&n.item.productId===id)))state={...state,...n.item};else edit=null;}
@@ -153,7 +153,7 @@ function mountOptions(){
   if(existingHat?.querySelector('.hat-shape-options[aria-busy=true]')){feedback.textContent='Wait for your selected hat shape to finish loading.';return;}
   if(product?.family==='trucker'&&existingHat?.btrDesign)state.options=existingHat.btrDesign();
   const n=normalized();if(!n.ok){feedback.textContent=n.errors.join(' ');if(design&&!state.size){settings.open=true;fields.querySelector('[name=size]')?.focus();}if(product?.family==='daily-apple'&&!state.options.size)fields.querySelector('[name=productSize]')?.focus();return;}
-  const result=edit?cart.replace(edit,n.item):cart.add(n.item);
+  const result=edit&&cart.get(edit)?cart.replace(edit,n.item):cart.add(n.item);
   if(!result.ok){feedback.textContent=result.errors?.join(' ')||'Your design could not be saved.';return;}
   feedback.textContent='Your configuration is saved in your bag.';document.dispatchEvent(new CustomEvent('lab:open-cart',{detail:{added:result.id}}));
  });

@@ -18,8 +18,9 @@
   ['Play',[
    // MULTIPLAYER (play-online.js): the same button in every game; Eden opens alone and goes online only from here.
    ['@multiplayer','Multiplayer',()=>window.btrMultiplayer?.note('eden')||'Play in the shared garden with everyone who\'s in',()=>window.btrMultiplayer?.go('eden')],
-   ['play-launch','All games','Nu Apple, the Jester, the range, the hunt'],
+   ['play-launch','All games','Nu Apple, basketball, the Jester, the range, the hunt'],
    ['@free','Free World','Build forts and knock things down in an endless land',leave('/open-world.html')],
+   ['@breakline','BREAKLINE','Four against four with bots, one life a round',leave('/breakline.html')],
    ['@cow','COWNinja','Free the cows and lead the herd out',leave('/cowninja.html')],
    ['@valley','Thy Valley','Be the god of a small valley',leave('/valley.html')]
   ]],
@@ -82,6 +83,7 @@
   }
  }
  function entry([id,label,note,run]){
+  if(id==='@multiplayer'&&!window.btrMultiplayer)return null; // solo only (play-online.js)
   const original=id.startsWith('@')?null:$(id);
   if(!id.startsWith('@')&&(!original||original.hidden))return null;
   const b=document.createElement('button');b.type='button';b.dataset.command=id;

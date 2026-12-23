@@ -618,6 +618,9 @@ function setPrintArea(side, size) {
 const stopSpin = () => { if (three.viewer?.isAuto()) three.viewer.setAuto(false); };
 $('lab-form').addEventListener('change', stopSpin); $('stage-3d').addEventListener('pointerdown', stopSpin);
 
+// The line this page last added or updated, and the design it holds (quantity left out: the cart owns that).
+let lastAdded = null;
+const designSignature = () => { const { quantity, ...design } = config(); return JSON.stringify(design); };
 form.addEventListener('submit', e => {
   e.preventDefault();
   if (uploadBusy || designIssue) { const message = designIssue || 'Wait for your graphic to finish uploading.'; $('lab-error').textContent = message; flow?.message(message); return; }
@@ -630,9 +633,15 @@ form.addEventListener('submit', e => {
   const normalized = normalizeItem(config(), { artworkPool: POOL });
   if (!normalized.ok) { $('lab-error').textContent = normalized.errors.join(' '); flow?.message($('lab-error').textContent); return; }
   flow?.syncNotes();
-  const r = state.editId ? cart.replace(state.editId, config()) : cart.add(config());
+  // Editing changes that cart line. Otherwise every design is its own line; pressing the button again on the design
+  // that was just added opens the cart instead of adding a copy.
+  const editing = state.editId && cart.get(state.editId) ? state.editId : null, signature = designSignature();
+  const again = !editing && lastAdded?.signature === signature && cart.get(lastAdded.id) ? lastAdded.id : null;
+  if (!editing) state.quantity = 1;
+  const r = again ? { ok: true, id: again } : editing ? cart.replace(editing, config()) : cart.add(config());
   if (!r.ok) { $('lab-error').textContent = r.errors.join(' '); flow?.message($('lab-error').textContent); return; }
-  state.editId = r.id;
+  lastAdded = { id: r.id, signature };
+  if (state.editId) { state.editId = null; state.quantity = 1; const url = new URL(location.href); url.searchParams.delete('edit'); history.replaceState(history.state, '', url); }
   const open = !!status?.checkout?.available && hasAvailability(slotInfo(normalized.item.construction, normalized.item.garment), normalized.item.quantity);
   if (open) document.dispatchEvent(new CustomEvent('lab:open-cart', { detail: { added: r.id } }));
   else flow?.message('Design saved on this device. Ordering is not open yet.');
@@ -686,10 +695,11 @@ function renderPackageDetail() {
 function renderPackageAvailability() {
   const p = MYSTERY_PACKAGES[packageState.package];
   const info = packageState.size && skuInfo(`mystery-pack:${p.id}:${packageState.size}`);
-  const unavailable = !!status && !!packageState.size && !hasAvailability(info, packageState.quantity);
+  const notOnSale = status?.launch?.relicPoliciesPublished === false;
+  const unavailable = notOnSale || !!status && !!packageState.size && !hasAvailability(info, packageState.quantity);
   $('package-submit').textContent = `${packageState.editId ? 'Update' : 'Add'} ${p.name} — ${money(p.priceCents)}${packageState.quantity > 1 ? ' each' : ''}`;
   $('package-submit').disabled = unavailable;
-  $('package-stock').textContent = !packageState.size ? 'Choose your size and preferred fit.'
+  $('package-stock').textContent = notOnSale ? 'Mystery packages are not on sale yet.' : !packageState.size ? 'Choose your size and preferred fit.'
     : !status ? 'Availability is confirmed at checkout.'
     : unavailable ? 'Not available in this size right now.'
     : info.unlimited === true ? 'Made to order in your selected size.'
@@ -738,7 +748,8 @@ $('package-form').addEventListener('submit', e => {
     $('package-error').textContent = 'This package is not available in that quantity and size right now.';
     return;
   }
-  const result = packageState.editId ? cart.replace(packageState.editId, cfg) : cart.add(cfg);
+  if (status?.launch?.relicPoliciesPublished === false) { $('package-error').textContent = 'Mystery packages are not on sale yet.'; return; }
+  const result = packageState.editId && cart.get(packageState.editId) ? cart.replace(packageState.editId, cfg) : cart.add(cfg);
   $('package-error').textContent = result.ok ? '' : result.errors.join(' ');
   if (result.ok) {
     packageState.editId = null;

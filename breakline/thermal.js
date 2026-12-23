@@ -15,7 +15,7 @@
 const GLOWS = 48, CLOUDS = 3, PUFFS = 30, SOLIDS = 10, GLINT_RANGE = 60, GLINT_COS = Math.cos(12 * Math.PI / 180);
 const PARK = -500;
 
-import { HAIR_GLSL } from './bake.js?v=336761a4ade6';
+import { HAIR_GLSL } from './bake.js?v=eb600e37faeb';
 
 export function install(ctx) {
   const { THREE, hooks, game, P, settings, camera, renderer, scene, WEAPONS } = ctx;
@@ -491,7 +491,9 @@ export function install(ctx) {
 
   // Everything compiled and allocated before the first shot: the targets, the world as drawn into a target, heat for
   // still and skinned meshes, the lens, the smoke and the glint.
-  hooks.on('prewarm', () => {
+  // Its stand-in shapes are built once and kept: every match start warms the lens again.
+  let standIn = null;
+  const buildStandIn = () => {
     const bone = new THREE.Bone(), geo = new THREE.BoxGeometry(.1, .1, .1), n = geo.attributes.position.count;
     geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(new Uint16Array(n * 4), 4));
     const weights = new Float32Array(n * 4); for (let i = 0; i < n; i++) weights[i * 4] = 1;
@@ -502,6 +504,10 @@ export function install(ctx) {
       const skin = new THREE.SkinnedMesh(g, src); skin.add(bone); skin.bind(new THREE.Skeleton([bone])); skin.frustumCulled = false; dummy.add(skin);
       const flat = new THREE.Mesh(g, src); flat.frustumCulled = false; dummy.add(flat);
     }
+    return { dummy, st };
+  };
+  hooks.on('prewarm', () => {
+    const { dummy, st } = standIn ||= buildStandIn();
     const culled = []; scene.traverse(o => { if (o.frustumCulled) { o.frustumCulled = false; culled.push(o); } });
     smoke.g.instanceCount = CLOUDS * PUFFS; for (const s of glints) s.visible = true; flare(0, PARK, 0, .1, 1, .1); flares[(flareAt - 1) % flares.length].life = .1;
     renderer.compile(scene, camera);
