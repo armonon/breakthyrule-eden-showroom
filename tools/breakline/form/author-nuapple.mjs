@@ -71,6 +71,14 @@ function upperStorey(item, face, alongToS, from, to, extra = []) {
   storeys.push([item, face, Math.min(alongToS(from), alongToS(to)), Math.max(alongToS(from), alongToS(to))]);
   const s0 = Math.min(alongToS(from), alongToS(to)), s1 = Math.max(alongToS(from), alongToS(to));
   op({ op: 'band', on: { item, face }, s0, s1, t: 4.42, profile: 'string', material: 'stone' });
+  // Pilasters at the seams between the shops (the game hangs its drainpipe on each): 7 cm proud of the wall, with a
+  // stone base and capital, so the long wall is a row of bays with depth at eye level and not one flat sheet.
+  for (const { c, w } of shopsAlong(from, to)) for (const seam of [c - w / 2, c + w / 2]) {
+    const m = alongToS(seam), a = Math.max(s0, m - .2), b = Math.min(s1, m + .2); if (b - a < .1) continue;
+    op({ op: 'frameBox', on: { item, face }, s0: +a.toFixed(3), s1: +b.toFixed(3), t0: 0, t1: 4.42, d0: 0, d1: .07, material: 'plaster', skip: ['back', 'top', 'bottom'] });
+    op({ op: 'frameBox', on: { item, face }, s0: +(a - .03).toFixed(3), s1: +(b + .03).toFixed(3), t0: 0, t1: .38, d0: 0, d1: .088, material: 'stone', skip: ['back', 'bottom'] });
+    op({ op: 'frameBox', on: { item, face }, s0: +(a - .03).toFixed(3), s1: +(b + .03).toFixed(3), t0: 4.2, t1: 4.42, d0: 0, d1: .1, material: 'stone', skip: ['back', 'top'] });
+  }
   op({ op: 'band', on: { item, face }, s0, s1, t: 6.52, profile: 'cornice', scale: 1.15, material: 'plaster' });
   op({ op: 'band', on: { item, face }, s0, s1, t: 6.95, profile: 'coping', material: 'brass' });
 }
@@ -108,7 +116,7 @@ for (let i = 0; i + 1 < columns.length; i += 1) {
   op({ op: 'arch', on: { item: arcade.key, face: 'south', frame: frontFrame }, s0: +s0.toFixed(3), s1: +s1.toFixed(3), spring: 2.3, top: 3, rise: .6, depth: .6, segments: 14, material: 'plaster', trim: 'brass', keystone: 'stone' });
 }
 // A warm neon line along the arcade's fascia.
-op({ op: 'neon', on: { item: arcade.key, face: 'south' }, points: [[.6, .12], [15.4, .12]], color: '#ffcf7a', d: .04, light: { intensity: .25 } });
+op({ op: 'neon', on: { item: arcade.key, face: 'south' }, points: [[.6, .12], [15.4, .12]], color: '#ffcf7a', d: .04, light: { intensity: .7 } });
 
 // ------------------------------------------------------------------ the walkway: deck on iron piers, stair, balustrades
 const walkway = one('walkway');
@@ -124,7 +132,7 @@ for (const p of find('parapet')) {
 }
 op({ op: 'block', item: one('endsign').key, material: 'dark', cap: 'brass' });
 // A neon frame round the walkway's end sign (the game draws its "NU APPLE" board on both faces).
-for (const face of ['east', 'west']) op({ op: 'neon', on: { item: one('endsign').key, face }, points: [[.15, .6], [3.05, .6], [3.05, 1.8], [.15, 1.8], [.15, .6]], color: '#ffb347', d: .03, light: { intensity: .3 } });
+for (const face of ['east', 'west']) op({ op: 'neon', on: { item: one('endsign').key, face }, points: [[.15, .6], [3.05, .6], [3.05, 1.8], [.15, 1.8], [.15, .6]], color: '#ffb347', d: .03, light: { intensity: .7 } });
 
 // ------------------------------------------------------------------ walls, booths and blocks in the street
 for (const tag of ['bill', 'screen']) for (const b of find(tag)) op({ op: 'block', item: b.key, material: 'plaster', plinth: 'dark', cap: 'brass' });
@@ -140,35 +148,43 @@ op({ op: 'block', item: post.key, material: 'plaster', plinth: 'dark', cap: 'bra
 for (const face of ['north', 'south', 'east', 'west']) op({ op: 'band', on: { item: post.key, face }, t: 3.1, profile: 'trim', material: 'brass', s0: -.04, s1: .94 });
 const arch = boxes.find(b => b.tag === 'arch');
 mid({ op: 'block', item: arch.key, material: 'dark', cap: 'brass' });
-for (const face of ['east', 'west']) mid({ op: 'neon', on: { item: arch.key, face }, points: [[2.1, -.12], [11.3, -.12], [11.3, 1.32], [2.1, 1.32], [2.1, -.12]], color: '#ffb347', d: .04, light: { intensity: 1.2 } });
+for (const face of ['east', 'west']) mid({ op: 'neon', on: { item: arch.key, face }, points: [[2.1, -.12], [11.3, -.12], [11.3, 1.32], [2.1, 1.32], [2.1, -.12]], color: '#ffb347', d: .04, light: { intensity: 2.2 } });
 
 // ------------------------------------------------------------------ light: where the game draws a source, a light here
 // Gas lamps against the long walls (map-street.js lamps8), lanterns 3.65 m up, 0.2 m off the wall.
-for (const [x, z] of [[-20.2, -16.8], [-3.9, -16.8], [-20.2, 16.8], [-4.3, 16.8]]) op({ op: 'lamp', base: [x, 0, z], height: 3.65, intensity: 9, kelvin: 2000 });
+for (const [x, z] of [[-20.2, -16.8], [-3.9, -16.8], [-20.2, 16.8], [-4.3, 16.8]]) op({ op: 'lamp', base: [x, 0, z], height: 3.65, intensity: 11, kelvin: 2000 });
 // The shops (map-nuapple.js order): each lit window throws a warm pool, each neon board its trade's colour.
 const TRADE_NEON = ['#ffcf7a', '#ff7b5c', '#7bd8ff', '#e47bff', '#ffd35c', '#9dffb0', '#ffe066', '#ffb877'];
 let shop = 0;
 const shopLights = (x, z, nx, nz) => {
   const k = shop++ % 8;
-  mid({ op: 'light', position: [+(x + nx * .7).toFixed(3), 1.35, +(z + nz * .7).toFixed(3)], color: '#ffbf78', intensity: .55, radius: .3 });
-  mid({ op: 'light', position: [+(x + nx * .45).toFixed(3), 3.5, +(z + nz * .45).toFixed(3)], color: TRADE_NEON[k], intensity: .7, radius: .35 });
+  mid({ op: 'light', position: [+(x + nx * .7).toFixed(3), 1.35, +(z + nz * .7).toFixed(3)], color: '#ffbf78', intensity: 1.5, radius: .3 });
+  mid({ op: 'light', position: [+(x + nx * .45).toFixed(3), 3.5, +(z + nz * .45).toFixed(3)], color: TRADE_NEON[k], intensity: 1.5, radius: .35 });
 };
 for (const s of [-1, 1]) {
   for (const { c } of shopsAlong(-BAY_X, BAY_X)) shopLights(c, s * 17, 0, -s);
   for (const q of [-1, 1]) for (const { c } of shopsAlong(q < 0 ? B.minZ : 4.6, q < 0 ? -4.6 : B.maxZ)) shopLights(s * BAY_X, c, -s, 0);
 }
 // Lanterns on the gateway posts (map-street.js gatepost: a globe 0.95 m over each 5.2 m post).
-for (const z of [-7.15, 7.15]) mid({ op: 'light', position: [0, 6.15, z], color: '#ffd9a0', intensity: 2.4, radius: .2 });
+for (const z of [-7.15, 7.15]) mid({ op: 'light', position: [0, 6.15, z], color: '#ffd9a0', intensity: 5, radius: .2 });
 // Bulbs under the arcade roof (map-nuapple.js: every 3.7 m along, 3 m across).
-for (let x = arcade.min[0] + 2; x < arcade.max[0] - 1; x += 3.7) for (let z = arcade.min[2] + 1.5; z < arcade.max[2]; z += 3) op({ op: 'light', position: [+x.toFixed(3), 2.9, +z.toFixed(3)], color: '#ffe0a0', intensity: .45, radius: .08 });
+for (let x = arcade.min[0] + 2; x < arcade.max[0] - 1; x += 3.7) for (let z = arcade.min[2] + 1.5; z < arcade.max[2]; z += 3) op({ op: 'light', position: [+x.toFixed(3), 2.9, +z.toFixed(3)], color: '#ffe0a0', intensity: 1.3, radius: .08 });
 // Bulb strings over the street (map-nuapple.js string()): a light every 4 m along each sagging span.
 const stringLights = (a, b, sag) => {
-  const len = Math.hypot(b[0] - a[0], b[2] - a[2]), n = Math.max(1, Math.round(len / 4));
-  for (let i = 0; i < n; i += 1) { const k = (i + .5) / n; mid({ op: 'light', position: [+(a[0] + (b[0] - a[0]) * k).toFixed(3), +(a[1] + (b[1] - a[1]) * k - sag * 4 * k * (1 - k) - .1).toFixed(3), +(a[2] + (b[2] - a[2]) * k).toFixed(3)], color: '#ffd29a', intensity: .35, radius: .1 }); }
+  const len = Math.hypot(b[0] - a[0], b[2] - a[2]), n = Math.max(1, Math.round(len / 3));
+  for (let i = 0; i < n; i += 1) { const k = (i + .5) / n; mid({ op: 'light', position: [+(a[0] + (b[0] - a[0]) * k).toFixed(3), +(a[1] + (b[1] - a[1]) * k - sag * 4 * k * (1 - k) - .1).toFixed(3), +(a[2] + (b[2] - a[2]) * k).toFixed(3)], color: '#ffd29a', intensity: 1.1, radius: .1 }); }
 };
 for (const s of [-1, 1]) {
   for (const x of [4, 9.5, 15]) stringLights([s * x, 7.8, -16.9], [s * (x + 2), 7.6, 16.9], 1.1);
   stringLights([s * .4, 6.2, s * 6.7], [s * 12, 7.8, s * 16.9], .4);
+}
+
+// The bulb on each kiosk's corner (map-street.js newsRack) and a lamp's worth of light under each stall and booth's
+// fringe, so the things that stand in the street carry their own small warm pools.
+for (const b of find('kiosk')) op({ op: 'light', position: [+(b.min[0] + .12).toFixed(3), +(b.max[1] + .1).toFixed(3), +(b.min[2] + .12).toFixed(3)], color: '#ffd9a0', intensity: 1.1, radius: .07 });
+for (const tag of ['stall', 'booth']) for (const b of find(tag)) for (const s of [-1, 1]) {
+  const alongX = b.max[0] - b.min[0] > b.max[2] - b.min[2], cx = (b.min[0] + b.max[0]) / 2, cz = (b.min[2] + b.max[2]) / 2;
+  op({ op: 'light', position: [+(alongX ? cx : s < 0 ? b.min[0] - .35 : b.max[0] + .35).toFixed(3), +(b.max[1] - .15).toFixed(3), +(alongX ? (s < 0 ? b.min[2] - .35 : b.max[2] + .35) : cz).toFixed(3)], color: '#ffc98a', intensity: .5, radius: .15 });
 }
 
 // ------------------------------------------------------------------ dressing (docs/breakline/8-realism-plan.md, phase 4)
@@ -183,7 +199,7 @@ const SIGN = { 'APPLE PAWN': '#ffcf7a', 'NOODLE BAR': '#ff7b5c', RECORDS: '#7bd8
 // The east half's copy names the shop under it there (textEast), in that shop's colour (colorEast).
 const SIGN_T = 8.95;
 function roofSign(item, face, inset, s, text, textEast, size, postAt) {
-  op({ op: 'neonText', on: { item, face, inset }, text, textEast, s, t: SIGN_T, size, color: SIGN[text], colorEast: SIGN[textEast], align: 'center', d: .12, board: 'iron', light: { intensity: 1.2 } });
+  op({ op: 'neonText', on: { item, face, inset }, text, textEast, s, t: SIGN_T, size, color: SIGN[text], colorEast: SIGN[textEast], align: 'center', d: .12, board: 'iron', light: { intensity: 1.7 } });
   for (const p of postAt) op({ op: 'box', min: [p[0] - .05, 7, p[1] - .05], max: [p[0] + .05, SIGN_T - size * .3, p[1] + .05], material: 'iron', skip: ['bottom'] });
 }
 {
@@ -218,8 +234,8 @@ const stack = (x, z, h, w = .7, d = .6) => {
 };
 stack(-22.9, -16.2, 1.5); stack(-22.9, 16.2, 1.3); stack(-21.6, -17.55, 1.2, .8, .6); stack(21.6, -17.55, 1.4, .8, .6);
 // Lanterns over the launch decks: on the corner buildings' faces over the deck, 5.3 m up (well over a jump from the deck).
-op({ op: 'lamp', base: [-24.75, 0, -4.6], bracket: [0, 0, 1], height: 5.3, intensity: 4, kelvin: 2100 });
-op({ op: 'lamp', base: [-24.75, 0, 4.6], bracket: [0, 0, -1], height: 5.3, intensity: 4, kelvin: 2100 });
+op({ op: 'lamp', base: [-24.75, 0, -4.6], bracket: [0, 0, 1], height: 5.3, intensity: 5, kelvin: 2100 });
+op({ op: 'lamp', base: [-24.75, 0, 4.6], bracket: [0, 0, -1], height: 5.3, intensity: 5, kelvin: 2100 });
 
 // Posters: an atlas of eight playbills (the game draws it: map-nuapple.js POSTERS), 4 across and 2 down.
 const cell = i => [(i % 4) / 4, (i % 4 + 1) / 4, 1 - ((i / 4 | 0) + 1) / 2, 1 - (i / 4 | 0) / 2];
@@ -254,10 +270,12 @@ const covers = ['floor', 'walls', 'lamps', 'upper', 'arcade', 'column', 'walkway
 const document = {
   format: 'form-level', version: 1, name: 'Nu Apple',
   layout,
-  sky: { moonElevation: 34, moonAzimuth: 200, moonIntensity: .09, skyIntensity: 1 },
+  // A night with contrast: a dim sky (the city's glow low down), a clear cool moon that throws the buildings' shadows
+  // across the street, and the lamps, windows and neon doing the rest.
+  sky: { moonElevation: 34, moonAzimuth: 200, moonIntensity: .16, skyIntensity: .5 },
   covers,
   surfaces: { crate: { top: 'wood', side: 'wood' }, barrel: { top: 'wood', side: 'wood' }, wagon: { top: 'wood', side: 'wood' }, cart: { top: 'wood', side: 'wood' }, counter: { top: 'wood', side: 'wood' }, planter: { top: 'cloth', side: 'stone' }, edge: { top: 'roof', side: 'plaster' }, front: { top: 'roof', side: 'plaster' } },
-  lightRange: 9,
+  lightRange: 11,
   ops,
 };
 writeFileSync(out, JSON.stringify(document, null, 1).replace(/\[\s+([^\[\]{}]*?)\s+\]/g, (m, a) => '[' + a.replace(/\s+/g, ' ') + ']') + '\n');

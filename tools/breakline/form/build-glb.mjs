@@ -7,7 +7,7 @@
 //
 // The baker is Form Studio's scripts/build-game-level.mjs (Form branch claude/game-levels: level kit, night lighting,
 // game export). FORM_STUDIO points at a checkout of it (default ~/Projects/form-studio-levels).
-// Options pass through: --size=1024 --samples=12 --bounces=2 --workers=N. --quick bakes a small, noisy lightmap.
+// Options pass through: --size=1024 --samples=12 --bounces=2 --workers=N. --quick bakes a noisy lightmap (2 samples, 1 bounce).
 import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { homedir, cpus } from 'node:os';
@@ -27,7 +27,7 @@ const pass = args.filter(a => a !== '--quick');
 const has = k => pass.some(a => a.startsWith(`--${k}=`));
 const dir = join(root, 'assets/breakline/form');
 const defaults = [
-  !has('size') && `--size=${quick ? 512 : 1024}`,
+  !has('size') && `--size=1024`,
   !has('samples') && `--samples=${quick ? 2 : 12}`,
   !has('bounces') && `--bounces=${quick ? 1 : 2}`,
   !has('workers') && `--workers=${Math.max(1, Math.min(8, cpus().length - 1))}`,
