@@ -276,6 +276,7 @@ html body.lab-flow-build #placement-dialog #print-place input { width:100%; min-
   html body.lab-flow-build #build #back-size { position:absolute; z-index:5; bottom:38px; left:8px; }
   html body.lab-flow-build #build #front-size { position:absolute; z-index:5; bottom:70px; left:8px; }
   html body.lab-flow-build #build :is(#back-size,#front-size) button { padding:4px; font-size:9px!important; min-height:26px; }
+  html body.lab-flow-build #build :is(#back-size,#front-size) .seg-side { display:none; }
   html body.lab-flow-build #build .print-sides { display:none; }
   html body.lab-flow-build #build .stage-note { font-size:9px; line-height:1.2; padding:4px 6px; bottom:5px; left:5px; right:5px; }
   html body.lab-flow-build #build .stage-none { padding:7px; gap:3px; }

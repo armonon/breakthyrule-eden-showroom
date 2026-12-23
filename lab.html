@@ -28,7 +28,7 @@
  <link rel="stylesheet" href="/site/shared-header.css?v=about-1">
  <link rel="stylesheet" href="/site/shared-header-layout.css?v=reserve-1">
  <script defer src="/site/shared-header.js?v=small-apple-1"></script>
- <link rel="stylesheet" href="/site/lab-flow.css?v=studio-7">
+ <link rel="stylesheet" href="/site/lab-flow.css?v=studio-8">
 <script defer src="/core-collection/cycle.js?v=softgl-1"></script>
 <link rel="stylesheet" href="/site/garment-graphics-editor.css?v=3">
 <link rel="stylesheet" href="/site/brand-logo.css?v=night-2">
@@ -91,8 +91,8 @@
     </div>
     <div class="stage-tools">
      <div class="seg" role="group" aria-label="Preview side"><button type="button" id="side-front" aria-pressed="true">Front</button><button type="button" id="side-back" aria-pressed="false">Back</button></div>
-     <div class="seg" role="group" aria-label="Back print size" id="back-size" hidden><button type="button" data-size="full" aria-pressed="true">Full back · 16×20 in</button><button type="button" data-size="medium" aria-pressed="false">Medium · 12×13 in</button><button type="button" data-size="edge" aria-pressed="false">Back edge to edge</button></div>
-     <div class="seg" role="group" aria-label="Front print area" id="front-size" hidden><button type="button" data-size="standard" aria-pressed="true">Front · chest area</button><button type="button" data-size="edge" aria-pressed="false">Front edge to edge</button></div>
+     <div class="seg" role="group" aria-label="Back print size" id="back-size" hidden><button type="button" data-size="full" aria-pressed="true">Full back · 16×20 in</button><button type="button" data-size="medium" aria-pressed="false">Medium · 12×13 in</button><button type="button" data-size="edge" aria-pressed="false"><span class="seg-side">Back </span>edge to edge</button></div>
+     <div class="seg" role="group" aria-label="Front print area" id="front-size" hidden><button type="button" data-size="standard" aria-pressed="true"><span class="seg-side">Front · </span>chest area</button><button type="button" data-size="edge" aria-pressed="false"><span class="seg-side">Front </span>edge to edge</button></div>
      <button type="button" id="flow-placement" class="ghost">Print position</button>
      <label class="zoom">Zoom <input type="range" id="zoom" min="100" max="240" step="10" value="100" aria-label="Zoom the preview"></label>
     </div>
