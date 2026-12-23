@@ -2,7 +2,7 @@
 // The reading room's data and the parts of it that run without a browser.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -78,4 +78,14 @@ test('a shared note survives the trip through a Forum post', async () => {
   assert.equal(parseNote({ body: 'An ordinary post about a jacket.' }), null);
   assert.equal(parseNote({ body: 'https://breakthyrule.com/archive#read/../../etc/1/b2' }), null, 'only book addresses');
   assert.ok(composeNote({ ...input, quote: 'word '.repeat(200) }).length < 600, 'a long quote is cut');
+});
+
+test('every plate has its pictures in the repo, a caption, and a real place in its book', () => {
+  const plates = read('plates.json').plates, slugs = new Set(index.books.map(entry => entry.slug));
+  assert.ok(plates.length >= 40);
+  for (const plate of plates) {
+    assert.ok(slugs.has(plate.s) && plate.cap && plate.w > 0 && plate.h > 0 && /^https:\/\/archive\.org\/details\//.test(plate.src));
+    for (const file of [plate.thumb, plate.full]) assert.ok(existsSync(join(root, file)), file);
+    if (plate.c != null) assert.equal(read(plate.s + '.json').chapters[plate.c].b[plate.b][0], 'p');
+  }
 });

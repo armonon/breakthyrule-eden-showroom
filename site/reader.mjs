@@ -3,10 +3,10 @@
 // Tree's sparks, the book's claims and then-and-now cards on the page that says them, readers' shared notes and your own.
 // Select text for highlight / note / quote card / copy. Listen reads aloud sentence by sentence with the browser's voice.
 // window.btrReader: open(slug, chapter, block), close(), state().
-import { h, icon, button, cover, toast, reduced, plural } from '/site/reading-ui.mjs?v=rrc681785c39';
-import { books, book, pageAt, readingTime, searchBook, snippet } from '/site/reading-data.mjs?v=rrc681785c39';
-import * as store from '/site/reading-store.mjs?v=rrc681785c39';
-import { notesFor, shareNote } from '/site/reading-notes.mjs?v=rrc681785c39';
+import { h, icon, button, cover, toast, reduced, plural } from '/site/reading-ui.mjs?v=rr014bc0f2d7';
+import { books, book, pageAt, readingTime, searchBook, snippet } from '/site/reading-data.mjs?v=rr014bc0f2d7';
+import * as store from '/site/reading-store.mjs?v=rr014bc0f2d7';
+import { notesFor, shareNote } from '/site/reading-notes.mjs?v=rr014bc0f2d7';
 
 const PREFS = 'btr-reader-prefs';
 export const LOOKS = [['paper', 'Paper'], ['night', 'Night'], ['typewriter', 'Typewriter'], ['bitmap', 'Bitmap']];
@@ -460,7 +460,7 @@ function noteEditor(parts, existing = null, rect = null) {
   area.focus();
 }
 async function quote(text, b) {
-  const { openQuoteCard } = await import('/site/quote-card.mjs?v=rrc681785c39');
+  const { openQuoteCard } = await import('/site/quote-card.mjs?v=rr014bc0f2d7');
   store.count('cards');
   const { data, c, slug } = at;
   openQuoteCard({ quote: text, title: data.title, author: data.author, year: data.year, page: pageAt(data.chapters[c], b), look: lookNow(), link: `${location.origin}/archive#read/${slug}/${c + 1}/b${b}` });

@@ -12,7 +12,7 @@ suggests. Needs Pillow and a network that reaches archive.org and iiif.archive.o
 """
 import io, json, os, sys, time, urllib.request, urllib.parse
 from concurrent.futures import ThreadPoolExecutor
-from PIL import Image, ImageOps
+from PIL import Image
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
 READING = os.path.join(ROOT, 'site', 'data', 'reading')
@@ -88,7 +88,6 @@ def scan(folder, only):
 
 def trim(image):
     """Cut the scanner's dark surround and the book's gutter shadow, keeping the page."""
-    box = ImageOps.invert(image.point(lambda v: 0 if v < 70 else 255)).getbbox() if False else None
     mask = image.point(lambda v: 255 if v > 95 else 0)
     box = mask.getbbox()
     if box and (box[2] - box[0]) > image.width * .6 and (box[3] - box[1]) > image.height * .6: image = image.crop(box)
@@ -99,7 +98,7 @@ def build():
     with open(CHOSEN) as file: chosen = json.load(file)['plates']
     shelf = {book['slug']: book for book in books()}
     os.makedirs(OUT, exist_ok=True)
-    cache, plates, keep = {}, [], set()
+    cache, plates, keep, texts = {}, [], set(), {}
     for item in chosen:
         slug, leaf = item['s'], item['leaf']
         if slug not in shelf: continue
@@ -111,13 +110,21 @@ def build():
             if ident not in cache: cache[ident] = leaves(ident)
             image = trim(picture(cache[ident][leaf]['service'], 1200))
             if item.get('turn'): image = image.rotate(item['turn'], expand=True)
-            image.save(full, 'WEBP', quality=72, method=6)
+            if image.width > 1000: image = image.resize((1000, round(image.height * 1000 / image.width)), Image.LANCZOS)
+            image.save(full, 'WEBP', quality=58, method=6)
             small = image.resize((420, round(image.height * 420 / image.width)), Image.LANCZOS)
             small.save(thumb, 'WEBP', quality=70, method=6)
             print('fetched', name, flush=True)
         with Image.open(thumb) as small: w, h = small.size
         plate = {'s': slug, 'cap': item['cap'], 'thumb': f'/images/plates/{name}-s.webp', 'full': f'/images/plates/{name}.webp', 'w': w, 'h': h,
                  'src': f'https://archive.org/details/{ident}/page/n{leaf}/mode/1up'}
+        if item.get('p') is not None:
+            # where the text carries that printed page, the plate links to its paragraph
+            if slug not in texts:
+                with open(os.path.join(READING, slug + '.json')) as file: texts[slug] = json.load(file)
+            for c, chapter in enumerate(texts[slug]['chapters']):
+                at = next((b for b, block in enumerate(chapter['b']) if block[0] == 'p' and len(block) > 2 and str(block[2]) == str(item['p'])), None)
+                if at is not None: plate['c'], plate['b'] = c, at; break
         plates.append(plate)
     for file in os.listdir(OUT):
         if file not in keep: os.remove(os.path.join(OUT, file))
