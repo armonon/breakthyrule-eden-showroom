@@ -69,7 +69,8 @@ function windowMaps(){
  const maps=[a,b].map(c=>{const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=T.SRGBColorSpace;t.anisotropy=phone?1:4;return t;});return maps;}
 const [winMap,litMap]=windowMaps();
 // Night tint: the land is painted in daylight colours and dimmed here to sit beside the district's moonlit stone.
-const NIGHT=new T.Color(.15,.19,.2),landMat=new T.MeshLambertMaterial({vertexColors:true,color:NIGHT}),builtMat=new T.MeshLambertMaterial({vertexColors:true,color:NIGHT,map:winMap,emissive:0xffffff,emissiveMap:litMap,emissiveIntensity:.5});
+// LAND is that tint for the ground and the towns: lifted so the kilometre to the nearest town can be walked by eye.
+const NIGHT=new T.Color(.15,.19,.2),LAND=NIGHT.clone().multiplyScalar(2.4),landMat=new T.MeshLambertMaterial({vertexColors:true,color:LAND}),builtMat=new T.MeshLambertMaterial({vertexColors:true,color:LAND,map:winMap,emissive:0xffffff,emissiveMap:litMap,emissiveIntensity:.5});
 const glowTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,236,200,1)');r.addColorStop(.25,'rgba(255,200,130,.55)');r.addColorStop(1,'rgba(255,170,90,0)');g.fillStyle=r;g.fillRect(0,0,64,64);return new T.CanvasTexture(c);})();
 const lampMat=new T.PointsMaterial({map:glowTex,size:4.5,sizeAttenuation:true,transparent:true,depthWrite:false,blending:T.AdditiveBlending,color:0xffd9a6});
 
