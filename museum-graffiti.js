@@ -10,8 +10,6 @@ const SKIP=new Set([
  // byte-identical copies of other pieces
  'ohsofly-1','dove-1','ye24-1','mini-suns-1','app-copy','the-work-force-1','buzzin-like-a-bee2','silver-angel-1',
  'spiritual-warfare-2-final-1','nomad-copy','music-is-my-savior-1','cipids-1','planetry-1','perezident-1-2',
- // left off the public walls: vintage adult classifieds headed "Pictures of My Little Girls"
- 'liuttle-girls',
  // the owner asked for these two off the walls
  'arman','autistic',
  // and this one ("bitches lame")
