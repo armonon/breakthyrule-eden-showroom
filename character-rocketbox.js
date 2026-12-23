@@ -144,12 +144,15 @@
     diffuseColor.rgb=mix(mix(c,lc,leg),cc,coat);lkSpec=mix(1.,.35,max(coat,leg));}`,
    head:NU_FADE,opacity:NU_FADE+'if(vNuC.a>1.5)discard;'}
  };
+ // Beyond Eden's own page is always night but draws the day set: the guest's self-light would glow there, so it is dimmed, and its white
+ // cloth and skin are darkened to sit in the moonlight.
+ const nightPage=()=>!!root.document?.body?.classList.contains('expedition-entry');
  function withLook(sh,look,kind,day=false){
   const L=LOOKS[look],code=L?.[kind];if(!code)return;
   sh.vertexShader='varying vec3 vLkP;\n'+(L.vert||'')+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvLkP=position;'+(L.vcode||'')+(L['v'+kind]||''));
   // The cloth's sheen goes with its colour: a black suit or robe under a lamp otherwise reads as grey denim.
-  sh.fragmentShader=LOOK_GLSL+(L.frag||'')+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n'+code)
-   .replace('#include <lights_fragment_end>','#include <lights_fragment_end>\nreflectedLight.directSpecular*=lkSpec;reflectedLight.indirectSpecular*=lkSpec;'+(day?'reflectedLight.indirectDiffuse+=diffuseColor.rgb*lkLift;':'reflectedLight.indirectDiffuse*=1.+lkLift*2.;'));
+  sh.fragmentShader=LOOK_GLSL+(L.frag||'')+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n'+code+(look==='guest'&&nightPage()?'diffuseColor.rgb*=.42;':''))
+   .replace('#include <lights_fragment_end>','#include <lights_fragment_end>\nreflectedLight.directSpecular*=lkSpec;reflectedLight.indirectSpecular*=lkSpec;'+(day?`reflectedLight.indirectDiffuse+=diffuseColor.rgb*lkLift*${nightPage()?'.05':'1.'};`:'reflectedLight.indirectDiffuse*=1.+lkLift*2.;'));
  }
  // Day (Lambert) set with a look: a copy of each shared material that runs the base shader edit, then the look.
  const daySets=new Map();
