@@ -16,7 +16,7 @@
  themeToggle.hidden=false;
  themeToggle.onclick=()=>setTheme(document.documentElement.dataset.archiveTheme==='night'?'day':'night',true);
  addEventListener('storage',event=>{if(event.key===themeKey||event.key===null)setTheme(event.newValue);});
- const books=window.showroomBooks||[], views=['library','archive','forum'];
+ const books=window.showroomBooks||[], views=['library','read','today','archive','forum'], topicViews=['library','archive','forum'];
  const all={id:'all',title:'Everything',blurb:'Books and source material already on our shelf.',tags:books.map(b=>b.tag),query:''};
  let topics=[all], topicsError='', subjectGroups=[], topicsReady=false;
  const expandTopics=$('topic-expand-all');
@@ -159,20 +159,22 @@
   }
   for(const [id,mount] of boards)mount.hidden=id!==forumTopic.id;
  }
- function routeHash(view,topic){return '#'+view+(view!=='library'&&topic.id!=='all'?'/'+topic.id:'');}
+ function routeHash(view,topic){return '#'+view+((view==='archive'||view==='forum')&&topic.id!=='all'?'/'+topic.id:'');}
  function showView(view,topic=null,push=true){
   if(activeView==='library'&&view!=='library')stopLibrarySearch();
   activeView=view;
   if(view==='archive'&&topic&&topic.id!==archiveTopic.id){archiveTopic=topic;$('archive-query').value='';$('sort').value='shelf';}
   if(view==='forum'&&topic){forumTopic=topic;if(topic.id!=='all')$('forum-local-notes').open=true;}
-  for(const name of views){const selected=name===view;$('panel-'+name).hidden=!selected;$('sidebar-'+name).hidden=!selected;$('tab-'+name).setAttribute('aria-selected',String(selected));$('tab-'+name).tabIndex=selected?0:-1;}
+  for(const name of views){const selected=name===view,side=$('sidebar-'+name);$('panel-'+name).hidden=!selected;if(side)side.hidden=!selected;$('tab-'+name).setAttribute('aria-selected',String(selected));$('tab-'+name).tabIndex=selected?0:-1;}
   placeReadingSidebar();
   if(view==='archive')renderArchive();else if(view==='forum'){renderForum();loadCommunityFeed();}
   revealTopic(view==='archive'?archiveTopic.id:view==='forum'?forumTopic.id:libraryTopic);
   document.title='Break Thy Rule — '+view[0].toUpperCase()+view.slice(1);
   const hash=routeHash(view,view==='archive'?archiveTopic:forumTopic);
-  if(push&&location.hash!==hash)history.pushState(null,'',hash);
-  document.dispatchEvent(new CustomEvent('btr:reading-view'));
+  // An open book keeps its own address (#read/<book>/<chapter>); site/reader.mjs owns everything after #read.
+  if(push&&location.hash!==hash&&!(view==='read'&&location.hash.startsWith('#read/')))history.pushState(null,'',hash);
+  document.body.dataset.readingView=view;
+  document.dispatchEvent(new CustomEvent('btr:reading-view',{detail:{view}}));
  }
  function readRoute(){
   let hash='';try{hash=decodeURIComponent(location.hash.slice(1));}catch{}
@@ -251,7 +253,7 @@
   const groups=[...subjectGroups,{id:'more',title:'More subjects',ids:topics.filter(topic=>topic.id!=='all'&&!assigned.has(topic.id)).map(topic=>topic.id)}];
   for(const group of groups){
    const members=group.ids.map(id=>topics.find(topic=>topic.id===id)).filter(Boolean);if(!members.length)continue;
-   for(const view of views){
+   for(const view of topicViews){
     const buttons=members.map(topic=>topicButton(view,topic)),count=el('span',{className:'topic-group-count',textContent:String(members.length)});
     const summary=el('summary',{},el('span',{textContent:group.title}),count);
     const section=el('details',{className:'topic-group'},summary,el('div',{className:'topic-group-links'},...buttons));
@@ -321,6 +323,25 @@
   finally{if(request===generation){libraryBusy=false;controller=null;$('library-results').setAttribute('aria-busy','false');drawLibrary();}}
  }
  $('library-search').onsubmit=event=>{event.preventDefault();searchLibrary();};
+ // Random subject: a search nobody typed. Every subject comes up once before any repeats.
+ let unseenSubjects=[];
+ function randomSubject(){
+  const pool=topics.filter(topic=>topic.id!=='all');if(!pool.length)return null;
+  if(!unseenSubjects.length)unseenSubjects=pool.map(topic=>topic.id).filter(id=>id!==libraryTopic);
+  const id=unseenSubjects.splice(Math.floor(Math.random()*unseenSubjects.length),1)[0],topic=pool.find(item=>item.id===id)||pool[0];
+  const group=subjectGroups.find(item=>item.ids.includes(topic.id));
+  if(activeView!=='library')showView('library');
+  $('library-search-by').value='books';$('library-format').value='all';updateSearchHelp();$('library-query').value=topic.query||topic.title;
+  searchLibrary(topic);
+  $('library-results-description').textContent='A random subject: '+topic.title+(group?' (from '+group.title+')':'')+'. Open a book to visit its source, or roll again.';
+  $('library-results-title').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+  return topic;
+ }
+ const randomButton=$('library-random');
+ if(randomButton){randomButton.onclick=()=>{const topic=randomSubject();if(topic)randomButton.querySelector('span:last-child').textContent='Another random subject';};}
+ // For the reading room (site/reading-room.mjs): open a tab, or search the catalogs for a subject.
+ window.btrArchive={show:view=>{if(views.includes(view)){showView(view);$('tab-'+view).focus({preventScroll:true});}},view:()=>activeView,randomSubject,
+  search(query){showView('library');$('library-search-by').value='books';updateSearchHelp();$('library-query').value=String(query||'').slice(0,200);searchLibrary();$('library-results-title').scrollIntoView({block:'start'});}};
  drawLibrary();renderArchive();const route=readRoute();showView(route.view,route.topic,false);
  const loadedTopics=await topicRequest;topicsReady=true;topics.push(...(loadedTopics.topics||[]));subjectGroups=loadedTopics.groups||[];buildTopics();
  $('archive-total').textContent=`${books.length} texts · ${topics.length-1} topics`;renderArchive();
