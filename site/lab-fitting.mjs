@@ -87,9 +87,9 @@ async function realBody(c, label, top = false, wide = top) {
   let crotch = fit.skin.geometry.boundingBox.min.z + measurements.inseam / 1000;
   try { if (ref) crotch = Math.max(crotch, crotchZ(ref)); } catch {}
   const torsoDrop = Math.min(shoulderTop(fit.skin), (() => { try { return ref ? shoulderTop(ref) : Infinity; } catch { return Infinity; } })()) - crotch;
-  // The body always fills the fitting room's view: never culled, so three never works out its posed bounds (a pass over
-  // every skinned vertex, about a third of a second, on the first frame it is drawn).
-  fit.stage.traverse(n => { if (n.isMesh) n.frustumCulled = false; });
+  // The posed bounds of each skinned part (a pass over every vertex) are worked out here, while the body is built in
+  // idle time, not by three on the first frame it is drawn (about 0.1-0.3 s).
+  fit.stage.traverse(n => { if (n.isSkinnedMesh && !n.boundingSphere) n.computeBoundingSphere(); });
   return { kind: 'real', key: JSON.stringify(c) + (top ? ':top' : '') + (wide ? ':wide' : ''), top, wide, torsoDrop, model, profile: base.profile, measurements, visual: fit.stage, box: fit.skin.geometry.boundingBox.clone(), collider, legsCollider, skin: fit.skin, surface: fit.surface, pairs: fit.pairs,
     label: `${label} · ${Math.round(fit.height * 100)} cm` };
 }
@@ -172,37 +172,47 @@ async function inPage(meshes, grid) {
  */
 const FIELD_VERSION = 1, FIELD_KEEP = 6;
 let fieldDbOpen = null;
-// Two stores: 'field' holds the arrays, 'used' only when each was last used, so marking a field as used (and pruning)
-// never reads or rewrites megabytes.
+// Stores: 'field' holds collision fields, 'drape' settled cloth positions, 'used' only when each entry (named
+// 'field|key' or 'drape|key') was last used, so marking one as used (and pruning) never reads or rewrites megabytes.
 function fieldDb() {
   return fieldDbOpen ||= new Promise(resolve => {
-    try { const r = indexedDB.open('btr-lab-fields', 2); r.onupgradeneeded = () => { for (const n of [...r.result.objectStoreNames]) r.result.deleteObjectStore(n); r.result.createObjectStore('field'); r.result.createObjectStore('used'); }; r.onsuccess = () => resolve(r.result); r.onerror = r.onblocked = () => resolve(null); }
-    catch { resolve(null); }
+    try {
+      const r = indexedDB.open('btr-lab-fields', 3);
+      r.onupgradeneeded = () => { for (const n of [...r.result.objectStoreNames]) r.result.deleteObjectStore(n); for (const n of ['field', 'drape', 'used']) r.result.createObjectStore(n); };
+      r.onsuccess = () => resolve(r.result); r.onerror = r.onblocked = () => resolve(null);
+    } catch { resolve(null); }
   });
 }
 async function fieldTx(name, mode, run) {
   const d = await fieldDb(); if (!d) return null;
   return new Promise(resolve => { try { const t = d.transaction(name, mode), out = run(t.objectStore(name)); t.oncomplete = () => resolve(out?.result ?? null); t.onerror = t.onabort = () => resolve(null); } catch { resolve(null); } });
 }
-async function storedField(key) {
-  try {
-    const f = await fieldTx('field', 'readonly', st => st.get(key));
-    if (!f || !(f.values instanceof Float32Array) || f.values.length !== f.dimensions[0] * f.dimensions[1] * f.dimensions[2]) return null;
-    fieldTx('used', 'readwrite', st => st.put(Date.now(), key));
-    return f;
-  } catch { return null; }
+async function kept(store, key) {
+  try { const v = await fieldTx(store, 'readonly', st => st.get(key)); if (v != null) fieldTx('used', 'readwrite', st => st.put(Date.now(), store + '|' + key)); return v; }
+  catch { return null; }
 }
-async function storeField(key, field) {
+async function keep(store, key, value, limit) {
   try {
-    await fieldTx('field', 'readwrite', st => st.put({ min: [...field.min], max: [...field.max], dimensions: [...field.dimensions], values: field.values }, key));
-    await fieldTx('used', 'readwrite', st => st.put(Date.now(), key));
+    await fieldTx(store, 'readwrite', st => st.put(value, key));
+    await fieldTx('used', 'readwrite', st => st.put(Date.now(), store + '|' + key));
     const keys = await fieldTx('used', 'readonly', st => st.getAllKeys()), when = await fieldTx('used', 'readonly', st => st.getAll());
-    if (!keys || !when || keys.length <= FIELD_KEEP) return;
-    const old = keys.map((k, i) => [k, when[i]]).sort((a, b) => b[1] - a[1]).slice(FIELD_KEEP).map(([k]) => k);
-    await fieldTx('field', 'readwrite', st => { for (const k of old) st.delete(k); });
+    if (!keys || !when) return;
+    const mine = keys.map((k, i) => [String(k), when[i]]).filter(([k]) => k.startsWith(store + '|'));
+    if (mine.length <= limit) return;
+    const old = mine.sort((a, b) => b[1] - a[1]).slice(limit).map(([k]) => k);
+    await fieldTx(store, 'readwrite', st => { for (const k of old) st.delete(k.slice(store.length + 1)); });
     await fieldTx('used', 'readwrite', st => { for (const k of old) st.delete(k); });
   } catch {}
 }
+async function storedField(key) {
+  const f = await kept('field', key);
+  return f && f.values instanceof Float32Array && f.values.length === f.dimensions[0] * f.dimensions[1] * f.dimensions[2] ? f : null;
+}
+function storeField(key, field) { return keep('field', key, { min: [...field.min], max: [...field.max], dimensions: [...field.dimensions], values: field.values }, FIELD_KEEP); }
+// Settled drapes, so coming back to the same design on the same body shows it draped without solving again. Raise
+// DRAPE_VERSION when the solver, its settings or the cloth's cutting change.
+const DRAPE_VERSION = 1, DRAPE_KEEP = 16, drapeStoreKey = key => [DRAPE_VERSION, window.BTRAra?.WORKER, key].join('|');
+async function storedDrape(key) { const p = await kept('drape', drapeStoreKey(key)); return p instanceof Float32Array ? p : null; }
 /**
  * Form's fitting body's collision field (what F.builtInAvatarCollider returns: Form's buildAvatarMeshSdf over the
  * anatomical surface, 64 cells along the longest side, padded 9 cm), on exactly its grid but built by quickSdf (a
@@ -532,11 +542,13 @@ function hoodDown(pos, topo, project, owner) {
 const drapeCache = new Map();
 /** What a drape depends on: the cut, the seams, the cloth's physical properties and the body (not names, colour or art). */
 function drapeKey(project, body) {
-  const geo = JSON.stringify([project.kind, project.pieces.map(p => [p.id, p.role, p.points, p.curves, p.edgeNames, p.position, p.rotation, p.grainAngle, p.stockPlacement]), project.seams.map(s => [s.a, s.b, s.type, s.enabled]), { ...project.fabric, color: 0, name: 0 }, project.avatar, project.avatarProfile, body.key]);
+  let geo = JSON.stringify([project.kind, project.pieces.map(p => [p.id, p.role, p.points, p.curves, p.edgeNames, p.position, p.rotation, p.grainAngle, p.stockPlacement]), project.seams.map(s => [s.a, s.b, s.type, s.enabled]), { ...project.fabric, color: 0, name: 0 }, project.avatar, project.avatarProfile, body.key]);
+  // Piece ids are made up afresh for each new pattern: named by their order instead, so the same cut matches on another visit.
+  project.pieces.forEach((p, i) => { if (p.id) geo = geo.replaceAll(JSON.stringify(p.id), '"#' + i + '"'); });
   let h = 2166136261; for (let i = 0; i < geo.length; i++) { h ^= geo.charCodeAt(i); h = Math.imul(h, 16777619); }
   return (h >>> 0).toString(36) + ':' + geo.length;
 }
-function remember(key, positions) { if (!positions) return; drapeCache.delete(key); drapeCache.set(key, positions.slice()); while (drapeCache.size > 12) drapeCache.delete(drapeCache.keys().next().value); }
+function remember(key, positions) { if (!positions) return; drapeCache.delete(key); drapeCache.set(key, positions.slice()); while (drapeCache.size > 12) drapeCache.delete(drapeCache.keys().next().value); keep('drape', drapeStoreKey(key), positions.slice(), DRAPE_KEEP); }
 /** The flat pattern's length of each structural constraint (metres), NaN for the rest (seams, bend, across pieces). */
 export function patternLengths(topo, owner) {
   const M = topo.materialCoordinates, out = new Float32Array(topo.constraints.length).fill(NaN);
@@ -906,7 +918,9 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
       };
       // The same cut on the same body drapes the same way: a settled drape is kept, so undo, redo, artwork and colour
       // changes (which do not move the cloth) show at once instead of solving again.
-      const dkey = drapeKey(project, body), hit = drapeCache.get(dkey);
+      const dkey = drapeKey(project, body);
+      let hit = drapeCache.get(dkey);
+      if (!hit && !window.labStopAt) { hit = await storedDrape(dkey); if (run !== st.run || stale()) return; }
       if (hit && hit.length === count * 3 && !window.labStopAt) { drapeCache.delete(dkey); drapeCache.set(dkey, hit); st.cloth.visible = true; paint(hit.slice()); finish(); onStatus('Draped. Drag to turn it.'); render(); return; }
       const worker = new Worker(new URL('./form/btr-cloth-worker.mjs?v=3', import.meta.url), { type: 'module' }); st.solver = worker;
       let frames = 0, still = 0, lastPos = null;
