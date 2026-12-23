@@ -13,7 +13,7 @@ export function install(ctx) {
   const { game, hooks, $, TEAM, WEAPONS, settings } = ctx;
   const how = k => WEAPONS[k]?.name || HOW[k] || String(k || 'HIT').toUpperCase();
   const css = f => TEAM[f.team].css;
-  const el = (id, parent = $('hud')) => { const d = document.createElement('div'); d.id = id; parent.append(d); return d; };
+  const el = (id, parent = $('hud')) => { const d = document.createElement('div'); if (id) d.id = id; parent.append(d); return d; };
 
   // ---------------------------------------------------------------- what is counted
   // Per fighter for the match: shots, shots that landed, head kills, damage by weapon, medals, rounds lived through.
@@ -66,6 +66,8 @@ export function install(ctx) {
     recap.className = 'show'; clearTimeout(recapT); recapT = setTimeout(hideRecap, 9000);
   }
 
+  hooks.on('figure', (kind, f) => { if (kind === 'revive' && f === game.me) hideRecap(); });   // back on your feet (the range)
+
   // ---------------------------------------------------------------- scoreboard
   const acc = f => { const t = of(f); return t.shots ? Math.round(100 * t.landed / t.shots) : 0; };
   const roundPips = () => rounds.length ? `<div class="rounds">${rounds.map((r, i) => `<i class="${r.winner < 0 ? 'draw' : 't' + r.winner} ${r.why}" title="Round ${i + 1}: ${esc(r.text)}">${r.why === 'flag' ? '⚑' : r.why === 'time' ? '◷' : '✕'}</i>`).join('')}<span>ROUNDS · ✕ WIPE · ⚑ FLAG · ◷ TIME</span></div>` : '';
@@ -92,6 +94,23 @@ export function install(ctx) {
       + (pads.length ? `<small>ON THE PADS</small><div class="pads">${pads.map(k => `<b class="${WEAPONS[k].power ? 'power' : ''}">${WEAPONS[k].name}<i>${WEAPONS[k].role}</i></b>`).join('')}</div>` : '');
   });
   hooks.on('frame', () => { const k = game.phase === 'intro' && !window.breaklineNet?.building ? 'show' : ''; if (k !== bayKey) bay.className = bayKey = k; });
+
+  // ---------------------------------------------------------------- pad markers
+  // For the first seconds of a round (and always on the range) the gun pads are marked in the world, power guns in gold.
+  const marks = Array.from({ length: 4 }, () => { const d = el('', $('hud')); d.className = 'padgun'; d.innerHTML = '<b>◇</b><span></span>'; return d; });
+  const v = new ctx.THREE.Vector3();
+  hooks.on('frame', () => {
+    const me = game.me, on = me?.alive && !me.launch && game.phase === 'live' && (game.practice || game.liveFor?.() < 12); let n = 0;
+    if (on) for (const p of game.pickups) {
+      if (n >= marks.length) break; if (!p.ready || p.dropped || !WEAPONS[p.kind]) continue;
+      const d = Math.hypot(p.x - me.x, p.z - me.z); if (d < 3) continue;
+      v.set(p.x, p.y + 1.5, p.z).project(ctx.camera); if (v.z > 1 || Math.abs(v.x) > .96 || Math.abs(v.y) > .9) continue;
+      const m = marks[n++];
+      ctx.put(m, 'transform', `translate(${((v.x * .5 + .5) * innerWidth) | 0}px,${((-v.y * .5 + .5) * innerHeight) | 0}px)`);
+      ctx.put(m.lastChild, 'text', `${WEAPONS[p.kind].name} ${d | 0}m`); ctx.put(m, 'class', WEAPONS[p.kind].power ? 'padgun show power' : 'padgun show');
+    }
+    for (; n < marks.length; n++) ctx.put(marks[n], 'class', 'padgun');
+  });
 
   // ---------------------------------------------------------------- the end screen and the record
   const load = () => { try { return Object.assign({ matches: 0, wins: 0, streak: 0, bestStreak: 0, bestKills: 0, bestDamage: 0, kills: 0, medals: {} }, JSON.parse(localStorage.getItem(RECORD_KEY) || '{}')); } catch { return { matches: 0, wins: 0, streak: 0, bestStreak: 0, bestKills: 0, bestDamage: 0, kills: 0, medals: {} }; } };
