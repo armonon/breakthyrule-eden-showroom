@@ -5,11 +5,17 @@
 // from each scan's own detail, pale furniture, one slim lit strip, a small part in the owner's team colour, and original
 // pieces (sights, shrouds, optics, a scope) on top. Nothing is edited on disk.
 //
+// Since the 10/10 pass the guns themselves are BREAKLINE's own, modelled in code by gunsmith.js (bevelled receivers,
+// barrels with bores, sights that line up) under one finish shader (blued and parkerised steel, polymer, wood, worn
+// edges). The scans above stay as `?guns=scan` for comparison.
+//
 // Two forms come out of each model:
 //   first person  weapon space (-z forward, +y up, origin at the firing hand): textured parts that move on their own
 //                 (magazine, slide / fore-end / bolt), held by gloved arms solved onto them every frame.
 //   world         one merged mesh, one draw, under 3k triangles (+z forward, barrel on y = 0), for hands and floor.
 
+import { createGunsmith } from './gunsmith.js?v=58d87e7ce898';
+const SCAN = /[?&]guns=scan\b/.test(location.search);
 const FILES = { warden: 'pistol.glb', stinger: 'variants/suomi.glb', lancer: 'variants/m4a1.glb', breach: 'shotgun.glb', halflight: 'variants/m700.glb',
   hornet: 'variants/mac10.glb', vesper: 'variants/mp5.glb', quill: 'variants/luger.glb', maul: 'variants/revolver357.glb', sentry: 'variants/m14.glb',
   drifter: 'variants/leveraction.glb', cleaver: 'variants/doublebarrel.glb' };
@@ -21,6 +27,8 @@ const PLACE = { maul: [0, -.02, .07], cleaver: [.0115, .09, -.05], drifter: [0, 
 const PARTS = ['body', 'mov', 'mag', 'cyl', 'lev', 'brk'];
 const PIVOT = { cyl: [0, .059, 0], crane: [-.004, .03, 0], lev: [0, .061, -.021], brk: [0, .083, -.061] };
 const KINDS = Object.keys(FILES);
+// How far back a magazine travels for each metre it drops (it leaves along the grip's rake), for the modelled guns.
+const MAGRAKE = SCAN ? {} : { warden: .27, quill: .27, hornet: .82 };
 const WORLD_SCALE = 1.15;
 const PI = Math.PI;
 
@@ -147,6 +155,64 @@ export function install(ctx) {
   const floorPaint = paint(.45, .3, 1);
   floorPaint.onBeforeCompile = sh => { paintPatch(sh); sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\ntotalEmissiveRadiance+=vec3(.95,.82,.6)*(.07+.5*pow(1.-abs(dot(normal,geometryViewDir)),2.));'); };
   floorPaint.customProgramCacheKey = () => 'bl-floor';
+
+  // ---------------- the modelled guns' finish: one material, the surface chosen per vertex (see gunsmith.js TONES)
+  const smith = createGunsmith(T, U);
+  const noiseTex = (() => {   // r: fine grain, g: streaks along u, b: soft blotches
+    const N = 128, d = new Uint8Array(N * N * 4); let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+    const low = Array.from({ length: 64 }, rnd), sm = t => t * t * (3 - 2 * t);
+    for (let y = 0; y < N; y++) { let run = rnd(); for (let x = 0; x < N; x++) {
+      const i = (y * N + x) * 4, fx = x / 16, fy = y / 16, x0 = fx | 0, y0 = fy | 0, tx = sm(fx - x0), ty = sm(fy - y0), at = (a, b) => low[(b & 7) * 8 + (a & 7)];
+      if (rnd() < .06) run = rnd();
+      d[i] = rnd() * 255; d[i + 1] = (run * .8 + rnd() * .2) * 255; d[i + 2] = ((at(x0, y0) * (1 - tx) + at(x0 + 1, y0) * tx) * (1 - ty) + (at(x0, y0 + 1) * (1 - tx) + at(x0 + 1, y0 + 1) * tx) * ty) * 255; d[i + 3] = 255; } }
+    const t = new T.DataTexture(d, N, N, T.RGBAFormat); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
+  })();
+  // A studio in real light values (row 0 is the floor): dim room, bright strips, so dark steel glints on its edges.
+  const studio = (() => {
+    const w = 64, h = 32, d = new Uint16Array(w * h * 4), hf = T.DataUtils.toHalfFloat, bars = [[0, 13, 14, 5, [.4, .42, .5]], [30, 12, 12, 5, [.5, .44, .36]], [8, 22, 12, 3, [4.5, 3.7, 2.6]], [34, 25, 8, 4, [2.4, 2.8, 3.8]], [50, 19, 9, 2, [3.4, 3.4, 3.4]], [22, 17, 4, 2, [1.6, 1.3, .9]], [58, 27, 5, 3, [4, 3.4, 2.6]]];
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const v = y / (h - 1), up = Math.max(0, v - .5) * 2, dn = Math.max(0, .5 - v) * 2; let c = [.05 + .08 * up - .03 * dn, .052 + .088 * up - .03 * dn, .06 + .11 * up - .035 * dn];
+      for (const [bx, by, bw, bh, col] of bars) { const k = Math.max(0, 1 - Math.max(Math.abs(x - bx - bw / 2) / (bw / 2 + 1), Math.abs(y - by - bh / 2) / (bh / 2 + 1))); if (k > 0) c = c.map((q, i) => q + col[i] * Math.min(1, k * 2.5)); }
+      const i = (y * w + x) * 4; d[i] = hf(c[0]); d[i + 1] = hf(c[1]); d[i + 2] = hf(c[2]); d[i + 3] = hf(1); }
+    const t = new T.DataTexture(d, w, h, T.RGBAFormat, T.HalfFloatType); t.mapping = T.EquirectangularReflectionMapping; t.magFilter = t.minFilter = T.LinearFilter; t.wrapS = T.RepeatWrapping; t.needsUpdate = true; return t;
+  })();
+  // The shot's own light on gun and gloves (view space; w is its strength), and the owner's team colour.
+  const flashU = { value: new T.Vector4(0, 0, -1, 0) }, flashCol = { value: new T.Color(1, .7, .36) }, teamU = { value: new T.Color(TONE.pale) };
+  const FLASH_FRAG = `{vec3 fL=blFlash.xyz+vViewPosition;float fD=dot(fL,fL);fL*=inversesqrt(fD+1e-6);float fA=blFlash.w/(1.+fD*26.);vec3 fH=normalize(fL+normalize(vViewPosition));
+    totalEmissiveRadiance+=blFlashCol*fA*(diffuseColor.rgb*(1.-metalnessFactor)*max(dot(normal,fL),0.)*1.6+mix(vec3(.04),diffuseColor.rgb,metalnessFactor)*pow(max(dot(normal,fH),0.),26.)*5.);}`;
+  function smithMat(mode) {
+    const m = new T.MeshStandardMaterial({ vertexColors: true, roughness: .5, metalness: .5, envMap: studio, envMapIntensity: mode === 'held' ? 1 : .55 });
+    m.onBeforeCompile = sh => {
+      Object.assign(sh.uniforms, { blNoise: { value: noiseTex }, blTeam: teamU, blFlash: flashU, blFlashCol: flashCol });
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float glow,fin,wear;varying float vGlow,vFin,vWear;varying vec3 vObj,vObjN;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow=glow;vFin=fin;vWear=wear;vObj=position;vObjN=normal;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+        varying float vGlow,vFin,vWear;varying vec3 vObj,vObjN;uniform sampler2D blNoise;uniform vec3 blTeam,blFlashCol;uniform vec4 blFlash;float blRough,blMetal,blH;
+        vec3 blTri(float k){vec3 a=pow(abs(normalize(vObjN)),vec3(4.));a/=a.x+a.y+a.z;vec3 p=vObj*k;return texture2D(blNoise,p.zy).rgb*a.x+texture2D(blNoise,p.xz).rgb*a.y+texture2D(blNoise,p.xy).rgb*a.z;}`)
+        .replace('#include <color_fragment>', `#include <color_fragment>
+        {vec3 n1=blTri(9.),n2=blTri(46.);float fin=floor(vFin+.5),grain=n2.r,blot=n1.b,streak=n1.g;vec3 c=diffuseColor.rgb;
+         float w=vWear*smoothstep(.34,.62,blot*.62+grain*.3+n1.r*.2);blH=0.;
+         if(fin<.5){blRough=.3+.1*blot+.05*streak;blMetal=1.;c*=.85+.3*blot;c=mix(c,vec3(.5,.51,.54),w*.8);blRough=mix(blRough,.3,w);blH=grain*.00002;}
+         else if(fin<1.5){blRough=.58+.1*grain;blMetal=.8;c*=.88+.24*grain;c=mix(c,vec3(.4,.41,.43),w*.65);blRough=mix(blRough,.36,w);blH=grain*.00003;}
+         else if(fin<2.5||fin>7.5){if(fin>7.5)c=blTeam;blRough=.6+.18*grain-.22*w;blMetal=0.;c*=.84+.24*blot;c=mix(c,c*1.2+.02,w*.5);blH=grain*.00006;}
+         else if(fin<3.5){vec3 g=texture2D(blNoise,vec2(vObj.z*1.3+blot*.04,(vObj.y+vObj.x*.7)*24.)).rgb;float gr=g.g*.75+g.r*.25;c*=.62+.7*gr;c=mix(c,c*1.5+.03,w*.5);blRough=.36+.3*gr;blMetal=0.;blH=gr*.00012;}
+         else if(fin<4.5){blRough=.5;blMetal=0.;}
+         else if(fin<5.5){blRough=.26+.16*blot;blMetal=1.;}
+         else if(fin<6.5){blRough=.95;blMetal=0.;c=vec3(.004);}
+         else{blRough=.05;blMetal=1.;c=vec3(.1,.16,.24);}
+         diffuseColor.rgb=c;}`)
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=blRough;')
+        .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor=blMetal;')
+        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        {vec3 dpx=dFdx(vViewPosition),dpy=dFdy(vViewPosition);float hx=dFdx(blH),hy=dFdy(blH);vec3 r1=cross(dpy,normal),r2=cross(normal,dpx);float det=dot(dpx,r1);
+         if(abs(det)>1e-12)normal=normalize(abs(det)*normal-sign(det)*(hx*r1+hy*r2));}`)
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vColor.rgb*vGlow*2.2;\ndiffuseColor.rgb*=1.-vGlow;')
+        .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + (mode === 'held' ? FLASH_FRAG : mode === 'floor' ? 'totalEmissiveRadiance+=vec3(.95,.82,.6)*(.06+.45*pow(1.-abs(dot(normal,geometryViewDir)),2.));' : ''));
+    };
+    m.customProgramCacheKey = () => 'bl-smith-' + mode; return m;
+  }
+  const smithHeld = smithMat('held'), wPaint = SCAN ? worldPaint : smithMat('world'), fPaint = SCAN ? floorPaint : smithMat('floor');
+  const have = kind => !SCAN || scans.has(kind);
 
   // A scan re-finished: only its light and shade are kept (and its normal map); dark parts go to blued metal with bright
   // worn edges, pale furniture to bone. The same program for all.
@@ -372,6 +438,11 @@ export function install(ctx) {
     return { r: at(h.right.pos), l: at(h.left.pos) };
   };
   function worldGeometry(kind, team) {
+    if (!SCAN) {   // the same gun from the same builder, plainer
+      const pieces = Object.values(smith.build(kind, HOLD[kind], VIEW[kind], team === undefined || team === null ? undefined : ctx.TEAM[team].color, 1)).flat();
+      const merged = U.mergeGeometries(pieces); for (const g of pieces) g.dispose();
+      merged.rotateY(PI); merged.translate(0, -VIEW[kind].muzzle[1], 0); merged.scale(WORLD_SCALE, WORLD_SCALE, WORLD_SCALE); merged.computeBoundingSphere(); return merged;
+    }
     const scan = scans.get(kind), add = addons(kind, team);
     if (!scan.low) scan.low = decimate(Object.values(scan.parts).flat().map(p => ({ geo: p.geo, tone: p.pale ? 'pale' : 'dark' })), Math.max(900, 2900 - PARTS.reduce((n, k) => n + add[k].length, 0) * 44));
     const pieces = [...scan.low.map(g => g.clone()), ...PARTS.flatMap(n => add[n])];
@@ -382,18 +453,18 @@ export function install(ctx) {
   }
   function template(kind, team) {
     const key = kind + ':' + (team ?? 'n'); let t = templates.get(key);
-    if (!t) { t = new T.Mesh(worldGeometry(kind, team), worldPaint); t.castShadow = true; templates.set(key, t); }
+    if (!t) { t = new T.Mesh(worldGeometry(kind, team), wPaint); t.castShadow = true; templates.set(key, t); }
     return t;
   }
   function fill(group, kind, team) {
-    group.clear(); const mesh = template(kind, team).clone(); if (group.userData.floor) mesh.material = floorPaint; group.add(mesh);
+    group.clear(); const mesh = template(kind, team).clone(); if (group.userData.floor) mesh.material = fPaint; group.add(mesh);
     group.userData.length = -VIEW[kind].muzzle[2] * WORLD_SCALE; group.userData.ready = true;
   }
   // The gun any part asks for: same grip point and +z muzzle as before; the box gun until its model has arrived.
   ctx.gunMesh = (THREE, kind, scale = 1, team) => {
     if (!HOLD[kind] || kind === 'flag') return boxGun(THREE, kind, scale);
     const g = new T.Group(); g.userData.hands = handsOf(kind);
-    if (scans.has(kind)) fill(g, kind, team);
+    if (have(kind)) fill(g, kind, team);
     else { const box = boxGun(THREE, kind, 1); g.add(box); g.userData.length = box.userData.length; waiting.push({ g, kind, team }); }
     g.scale.setScalar(scale); return g;
   };
@@ -402,7 +473,7 @@ export function install(ctx) {
     const holder = new T.Group(), m = ctx.gunMesh(THREE, kind, 1);
     const k = VIEW[kind].pistol ? 2.6 : kind === 'hornet' ? 2.2 : kind === 'halflight' ? 1.25 : kind === 'sentry' || kind === 'drifter' ? 1.3 : 1.6;
     // fill() may run later, when the model arrives, so the floor look is put on whatever mesh is there at draw time.
-    m.userData.floor = true; for (const c of m.children) if (c.material === worldPaint) c.material = floorPaint;
+    m.userData.floor = true; for (const c of m.children) if (c.material === wPaint) c.material = fPaint;
     m.scale.setScalar(k); m.position.set(0, .03 * k, VIEW[kind].muzzle[2] * WORLD_SCALE * k * .28);
     holder.add(m); holder.rotation.order = 'YXZ'; holder.rotation.z = -.16; return holder;
   };
@@ -422,6 +493,16 @@ export function install(ctx) {
     root.visible = false; rig.add(root); guns.set(kind, g); return g;
   }
   function buildHeld(g) {
+    if (!SCAN) {
+      const parts = smith.build(g.kind, HOLD[g.kind], VIEW[g.kind], 'live', 0);
+      for (const name of PARTS) {
+        g[name].clear(); const list = parts[name]; if (!list.length) continue;
+        const merged = U.mergeGeometries(list), at = pivotOf(g.kind, name); for (const q of list) q.dispose();
+        if (at) merged.translate(-at[0], -at[1], -at[2]);
+        g[name].add(new T.Mesh(merged, smithHeld));
+      }
+      g.built = true; return;
+    }
     const kind = g.kind, scan = scans.get(kind), add = addons(kind, 0);
     for (const name of PARTS) {
       g[name].clear();
@@ -435,7 +516,8 @@ export function install(ctx) {
   }
   // Until a model arrives, the box gun stands in (turned to weapon space).
   function placeholder(g) { const box = boxGun(T, g.kind, .9); box.rotation.y = PI; box.position.y = VIEW[g.kind].muzzle[1]; g.body.add(box); }
-  for (const k of KINDS) placeholder(makeGun(k));
+  for (const k of KINDS) { const g = makeGun(k); if (SCAN) placeholder(g); else buildHeld(g); }
+  if (!SCAN) { HOLD.sentry.mag.pos[2] = -.07; HOLD.hornet.mag.pos = [-.03, -.1, .14]; }
   { // The neutral flag: a short staff with a lit cap and cloth, held upright in both hands.
     const g = makeGun('flag'); g.built = true;
     const parts = [solid('cyl', [.015, .015, 1.0, 10], [0, .07, 0], 'pale', [PI / 2, 0, 0]), solid('cyl', [.023, .023, .1, 10], [0, -.035, 0], 'dark', [PI / 2, 0, 0]),
@@ -451,12 +533,16 @@ export function install(ctx) {
     material.roughness = .85; material.metalness = 0; material.normalScale?.setScalar(.7); material.envMap = env; material.envMapIntensity = .35;
     const band = { value: new T.Color(teamHex(team)) }, seam = { value: new T.Color(TONE.pale) };
     material.onBeforeCompile = sh => {
-      sh.uniforms.blBand = band; sh.uniforms.blSeam = seam;
+      sh.uniforms.blBand = band; sh.uniforms.blSeam = seam; sh.uniforms.blFlash = flashU; sh.uniforms.blFlashCol = flashCol;
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 blFlashCol;uniform vec4 blFlash;').replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + FLASH_FRAG);
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float cuffAt;varying float vCuff;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvCuff=cuffAt;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vCuff;uniform vec3 blBand,blSeam;').replace('#include <map_fragment>', `#include <map_fragment>
         {float l=dot(diffuseColor.rgb,vec3(.2126,.7152,.0722));l*=1.-.55*smoothstep(.12,.3,diffuseColor.r-diffuseColor.b);float glove=smoothstep(.69,.71,vMapUv.y);
          vec3 cloth=mix(vec3(.020,.023,.030),vec3(.075,.082,.098),clamp(l*2.6,0.,1.)),leather=mix(vec3(.009,.009,.011),vec3(.060,.058,.056),clamp(l*3.2,0.,1.));
+         // a woven sleeve, grained leather, and a row of pale stitches either side of the cuff band
+         float wf=1.-smoothstep(.15,.6,fwidth(vMapUv.x)*700.);float weave=sin(vMapUv.x*700.)*sin(vMapUv.y*700.);cloth*=1.+.16*weave*wf;leather*=1.+.07*sin(vMapUv.x*900.+sin(vMapUv.y*300.)*2.)*sin(vMapUv.y*800.)*wf;
          diffuseColor.rgb=mix(cloth,leather,glove);
+         if((abs(vCuff+.026)<.0012||abs(vCuff+.074)<.0012)&&fract(vMapUv.x*130.)>.4)diffuseColor.rgb=blSeam*.5;
          if(vCuff>-.07&&vCuff<-.03)diffuseColor.rgb=(vCuff>-.037?blSeam:blBand)*(.55+.45*clamp(l*3.+.4,0.,1.));}`);
     };
     material.customProgramCacheKey = () => 'bl-arms'; material.needsUpdate = true;
@@ -544,11 +630,17 @@ export function install(ctx) {
   });
   const sideTex = canvasTex(128, 64, (g, w, h) => { const r = g.createRadialGradient(18, 32, 0, 30, 32, 90); r.addColorStop(0, 'rgba(255,255,235,1)'); r.addColorStop(.3, 'rgba(255,190,90,.7)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.beginPath(); g.moveTo(0, 32); g.quadraticCurveTo(30, 2, w, 30); g.quadraticCurveTo(30, 62, 0, 32); g.fill(); });
   const addMat = map => new T.MeshBasicMaterial({ map, transparent: true, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, toneMapped: false });
+  // With the effects part loaded the flash comes off its sheet: four fronts and four plumes, a new pair every shot.
+  const sheet = ctx.fx?.atlas, sheetA = sheet?.clone(), sheetB = sheet?.clone();
+  for (const t of [sheetA, sheetB]) if (t) { t.repeat.set(.25, .25); t.needsUpdate = true; }
+  const tile = (t, col, row) => t.offset.set(col * .25, t.flipY ? .75 - row * .25 : row * .25);
+  if (sheet) { tile(sheetA, 0, 0); tile(sheetB, 0, 1); }
   const flash = new T.Group(); {
-    const front = new T.Mesh(new T.PlaneGeometry(.16, .16), addMat(flashTex));
+    const front = new T.Mesh(new T.PlaneGeometry(.16, .16), addMat(sheetA || flashTex));
     const side = new T.PlaneGeometry(.22, .09); side.rotateY(PI / 2); side.translate(0, 0, -.1);
     const flat = side.clone(); flat.rotateZ(PI / 2);
-    const s = new T.Mesh(U.mergeGeometries([side, flat]), addMat(sideTex));
+    const s = new T.Mesh(U.mergeGeometries([side, flat]), addMat(sheetB || sideTex));
+    if (sheet) { front.material.color.setRGB(2.2, 1.9, 1.5); s.material.color.setRGB(2, 1.6, 1.1); front.scale.setScalar(1.25); }
     flash.add(front, s); flash.visible = false; rig.add(flash);
   }
   const CASES = [[.0048, .019, 0xc59a52], [.0052, .04, 0xc59a52], [.0105, .055, 0x8c2f22]];
@@ -580,13 +672,16 @@ export function install(ctx) {
   const pulse = (p, a, b, c, d) => ramp(p, a, b) * (1 - ramp(p, c, d));
   const bell = x => Math.exp(-x * x);
   // How far each gun's slide, bolt or handle travels when racked after a magazine; guns that throw their case as they fire.
-  const RACK = { warden: .026, quill: .012, hornet: .03, sentry: .06, vesper: 0 };
+  const RACK = { warden: .026, quill: SCAN ? .012 : .03, hornet: .03, sentry: .06, vesper: SCAN ? 0 : .05 };
   const EJECT_ON_FIRE = new Set(['warden', 'stinger', 'lancer', 'hornet', 'vesper', 'quill', 'sentry']);
   // A grip on a part that turns (the lever, the barrels): where its point goes when the part turns by a round x, as the
   // [y, z] change in weapon space, scaled by how much the hand follows.
   const turnGrip = (p, pivot, a, k) => { const y = p[1] - pivot[1], z = p[2] - pivot[2], c = Math.cos(a), sn = Math.sin(a); return [(y * c - z * sn - y) * k, (y * sn + z * c - z) * k]; };
   function setGun(kind) {
-    if (kind === A.kind) return;
+    if (kind === A.kind) { if (A.pending) { A.draw = Math.max(A.draw, A.down * .6); A.pending = null; A.down = 0; } return; }
+    // The gun in hand goes down before the next comes up.
+    if (A.kind && A.kind !== 'flag' && kind !== 'flag' && guns.has(kind) && guns.get(A.kind).root.visible) { if (A.pending !== kind) { A.pending = kind; A.down = 0; } if (A.down < 1) return; }
+    A.pending = null; A.down = 0; A.idle = 0;
     const old = guns.get(A.kind); if (old) old.root.visible = false;
     A.kind = guns.has(kind) ? kind : ''; A.draw = 1; A.reload = 0; A.was = false; A.push = 0; A.pumpT = 9; A.sinceFire = 9; A.heat = 0; A.flash = 0; A.kick = A.kickV = A.rise = A.riseV = 0;
     flash.visible = false; shellInHand.visible = false; shellInHand2.visible = false; A.cylGoal = A.cylTurn = 0;
@@ -598,7 +693,8 @@ export function install(ctx) {
   hooks.on('fire', (f, w, W) => {
     if (f !== ctx.game.me) return;
     const k = VIEW[w.kind]; if (!k) return;
-    A.sinceFire = 0; A.heat = Math.min(2, A.heat + (W.auto && !W.burst ? .07 : W.burst ? .09 : .3)); A.flash = .045;
+    A.sinceFire = 0; A.glint = 1; A.idle = 0; if (sheet) { tile(sheetA, Math.random() * 4 | 0, 0); tile(sheetB, Math.random() * 4 | 0, 1); }
+    A.heat = Math.min(2, A.heat + (W.auto && !W.burst ? .07 : W.burst ? .09 : .3)); A.flash = .045;
     A.kickV += k.kick[0] * 22; A.riseV += k.kick[1] * 18;
     flash.rotation.z = Math.random() * 6.28; flash.scale.setScalar((k.flash || 1) * (.85 + Math.random() * .3));
     const gun = guns.get(A.kind);
@@ -606,11 +702,12 @@ export function install(ctx) {
     if (w.kind === 'maul') A.cylGoal += PI / 3;   // the cylinder turns to the next chamber
   });
 
-  const pos = V(), rot = V(), thrown = V(), off = V();
+  const pos = V(), rot = V(), thrown = V(), off = V(), eul = new T.Euler(), wm = V();
   function frame(dt, now) {
     const { game, P } = ctx, f = game.me; if (!f) return;
     dt = Math.max(0, Math.min(dt, .05));   // the first frame after a start can carry a negative step
     const w = f.weapons[f.slot], kind = f.flag ? 'flag' : w?.kind;
+    flashU.value.w = 0; if (A.pending) A.down = Math.min(1, A.down + dt / .1);
     setGun(kind);
     const gun = guns.get(A.kind);
     for (const c of cases) if (c.life > 0) { c.life -= dt; c.v.y -= 3.6 * dt; c.m.position.addScaledVector(c.v, dt); c.m.rotation.x += c.spin.x * dt; c.m.rotation.y += c.spin.y * dt; c.m.rotation.z += c.spin.z * dt; if (c.life <= 0) c.m.visible = false; }
@@ -618,7 +715,7 @@ export function install(ctx) {
     if (!gun || !f.alive) return;
     const W = ctx.WEAPONS[A.kind], v = VIEW[A.kind], hold = HOLD[A.kind];
     A.t += dt; A.sinceFire += dt; A.pumpT += dt; A.throwT += dt;
-    A.draw = Math.max(0, A.draw - dt / .34);
+    A.draw = Math.max(0, A.draw - dt / .3);
     A.ads += ((P.aim && !f.flag ? 1 : 0) - A.ads) * Math.min(1, dt * 15);
     A.sprint += ((f.sprinting && !P.fireHeld && !P.aim ? 1 : 0) - A.sprint) * Math.min(1, dt * 9);
     if (f.frags < A.frags && f.frags >= 0 && game.phase === 'live') A.throwT = 0; A.frags = f.frags;
@@ -636,8 +733,10 @@ export function install(ctx) {
     pos.set(v.hip[0] * hip, v.hip[1] * hip - v.sight * ads, v.hip[2] * hip + (-v.aim - v.sightZ) * ads);
     rot.set(0, .025 * hip, 0);
     // Breathing, the walk and the sprint.
-    pos.x += Math.sin(A.t * 1.3) * .0022 * hip + Math.cos(P.bob) * .011 * walk;
-    pos.y += Math.sin(A.t * 2.1) * .0026 * (1 - ads * .8) + Math.abs(Math.sin(P.bob)) * .011 * walk - .005 * walk;
+    // Aimed, nothing here moves the gun off the line of sight: what is left turns it about its rear sight (see below).
+    pos.x += (Math.sin(A.t * 1.3) * .0022 + Math.cos(P.bob) * .011 * walk) * hip;
+    pos.y += (Math.sin(A.t * 2.1) * .0026 + Math.abs(Math.sin(P.bob)) * .011 * walk - .005 * walk) * hip;
+    rot.x += Math.sin(A.t * 2.1) * .0014 * ads; rot.y += Math.sin(A.t * 1.3) * .001 * ads;
     rot.z += Math.sin(P.bob) * .025 * walk; rot.x += Math.sin(P.bob * 2) * .008 * walk;
     const s = A.sprint;
     if (s > .001) {
@@ -645,11 +744,13 @@ export function install(ctx) {
       pos.x += (long ? -.04 : .02) * s + Math.cos(P.bob) * .022 * s; pos.y += (-.035 + Math.abs(Math.sin(P.bob)) * .025) * s; pos.z += .05 * s;
       if (A.kind !== 'flag') { rot.x += (long ? -.22 : -.5) * s; rot.y += (long ? .75 : .35) * s; rot.z += (long ? .25 : .15) * s; }
     }
-    rot.y += A.swayX; rot.x += A.swayY; rot.z += A.swayX * .8; pos.x += A.swayX * .12; pos.y += A.swayY * .12;
+    rot.y += A.swayX; rot.x += A.swayY; rot.z += A.swayX * .8; pos.x += A.swayX * .12 * hip; pos.y += A.swayY * .12 * hip;
     // Shot kick.
     pos.z += A.kick * (1 - ads * .35); pos.y += A.kick * .08 * hip; rot.x += A.rise * (1 - ads * .65);
     // Coming up after a swap.
     const d = ease(A.draw); pos.y -= d * .2; pos.z += d * .05; rot.x -= d * .9; rot.z += d * .35;
+    // Going down before a swap.
+    if (A.pending) { const h = ease(A.down); pos.y -= h * .17; pos.x += h * .03; rot.x -= h * .55; rot.z -= h * .3; }
 
     // Reload.
     const reloading = !!(w && !f.flag && w.reloading > 0);
@@ -662,6 +763,10 @@ export function install(ctx) {
       if (A.kind === 'drifter') { A.pumpT = 0; ctx.snd('sniper-mechanical', f.x, f.y + 1, f.z, .6); } else { A.pumpT = .28; ctx.snd('pump-rack', f.x, f.y + 1, f.z, .6); }
     }
     A.was = reloading;
+    // Left alone for a while, the gun is turned over and looked at; anything else ends it.
+    A.idle = sp > .4 || P.aim || P.fireHeld || reloading || A.sprint > .05 || A.sinceFire < 1.5 || Math.abs(dy) + Math.abs(dp) > .01 || f.swing > 0 || A.throwT < .6 || A.kind === 'flag' || A.pending ? 0 : (A.idle || 0) + dt;
+    if (A.idle > 7) { const t = A.idle - 7, k = pulse(t, 0, .55, 2.3, 2.9), wob = Math.sin(t * 2.4) * .05 * k; if (t > 2.9) A.idle = -8;
+      rot.z += .5 * k + wob; rot.y += .3 * k - wob * .5; rot.x += .06 * k; pos.x -= .04 * k; pos.y += .035 * k; pos.z += .02 * k; }
     A.reload += ((reloading ? 1 : 0) - A.reload) * Math.min(1, dt * (reloading ? 14 : 9));
     const p = A.rp, rk = A.reload, pistol = !!v.pistol;
     let magY = 0, magX = 0, magZ = 0, lMag = 0, lRack = 0, rRack = 0, slide = 0, boltLift = 0, magShow = true, swing = 0, brk = 0, lev = 0, shells = 0;
@@ -673,7 +778,8 @@ export function install(ctx) {
       pos.y += (pistol ? .07 : .095) * tilt; pos.x -= .06 * tilt; pos.z -= (pistol ? .06 : A.kind === 'halflight' ? .02 : .09) * tilt;
       const out = ramp(p, .18, .34), back = ramp(p, .48, .66), drop = out * (1 - back);
       magY = -(pistol ? .12 : A.kind === 'hornet' ? .18 : .15) * drop * rk; magX = -.03 * drop; magShow = !(p > .39 && p < .43);
-      if (A.kind === 'quill') { magY -= .06 * drop * rk; magZ = .04 * drop * rk; }   // down the raked grip
+      if (SCAN && A.kind === 'quill') { magY -= .06 * drop * rk; magZ = .04 * drop * rk; }   // down the raked grip
+      if (MAGRAKE[A.kind]) { magZ = -magY * MAGRAKE[A.kind]; magX = 0; }
       lMag = pulse(p, .04, .17, .68, .76) * rk;
       pos.y += bell((p - .665) * 45) * .012 * rk;
       lRack = A.kind === 'halflight' ? 0 : pulse(p, .7, .77, .9, .98) * rk;
@@ -760,12 +866,16 @@ export function install(ctx) {
     const toss = A.throwT < .55 ? pulse(A.throwT, 0, .1, .4, .55) : 0;
     pos.x += toss * .05; pos.y -= toss * .07; rot.x -= toss * .3; rot.z -= toss * .35;
 
+    // Aimed, the gun turns about its rear sight, so sway, bob and the kick's climb never take the sights off the mark.
+    { const k = ads * (1 - rk) * (1 - melee) * (1 - toss); if (k > .001) { eul.set(rot.x, rot.y, rot.z); tp.set(0, v.sight, v.sightZ).applyEuler(eul); pos.x -= tp.x * k; pos.y += (v.sight - tp.y) * k; } }
+    // For pictures: breaklineCtx.bench = { pos, rot } holds the gun still at a set pose, without the arms.
+    if (ctx.bench) { pos.fromArray(ctx.bench.pos); rot.fromArray(ctx.bench.rot); } if (arms) arms.group.visible = !ctx.bench;
     gun.root.position.copy(pos); gun.root.rotation.set(rot.x, rot.y, rot.z);
     gun.root.updateMatrixWorld(true);
 
     // Moving parts.
     gun.mov.position.set(0, 0, slide);
-    if (A.kind === 'halflight') { const a = boltLift * .9, y = .134; gun.mov.rotation.z = a; gun.mov.position.set(y * Math.sin(a), y * (1 - Math.cos(a)), slide); }
+    if (A.kind === 'halflight') { const a = boltLift * .9, y = SCAN ? .134 : v.muzzle[1]; gun.mov.rotation.z = a; gun.mov.position.set(y * Math.sin(a), y * (1 - Math.cos(a)), slide); }
     if (A.kind === 'maul') { gun.crane.rotation.z = swing * 1.15; gun.cyl.rotation.z = A.cylTurn; gun.mag.position.set(magX, magY, magZ); }
     else gun.mag.position.set(W?.perShell ? 0 : magX, W?.perShell ? 0 : magY, W?.perShell ? 0 : magZ);
     gun.mag.visible = magShow;
@@ -805,7 +915,13 @@ export function install(ctx) {
     muzzle.fromArray(v.muzzle).applyMatrix4(gun.root.matrixWorld);
     if (flash.visible) { flash.position.copy(muzzle); }
     A.heat = Math.max(0, A.heat - dt * .45); puffIn -= dt;
-    if (A.heat > .75 && A.sinceFire > .12 && puffIn <= 0 && !f.flag) { puffIn = .09; const q = puffs[puffAt++ % puffs.length]; q.life = .9; q.s.visible = true; q.s.position.copy(muzzle); q.s.position.x += (Math.random() - .5) * .012; }
+    A.glint = Math.max(0, (A.glint || 0) - dt / .085); flashU.value.set(muzzle.x, muzzle.y + .015, muzzle.z - .05, A.glint * A.glint * (v.flash || 1) * 1.6); teamU.value.setHex(ctx.TEAM[f.team].color);
+    if (ctx.fx && A.heat > .6 && A.sinceFire > .1 && puffIn <= 0 && !f.flag) {
+      // The wisp is left in the world where the muzzle was (the gun's lens is narrower than the world's, hence the scale).
+      puffIn = .07; const k = Math.tan(ctx.camera.fov * PI / 360) / Math.tan(ctx.viewCam.fov * PI / 360);
+      wm.set(muzzle.x * k, muzzle.y * k, muzzle.z - .02).applyMatrix4(ctx.camera.matrixWorld);
+      ctx.fx.smoke(wm.x, wm.y, wm.z, (Math.random() - .5) * .12, .2 + Math.random() * .14, (Math.random() - .5) * .12, .05 + Math.random() * .03, 1.3, .8, .3 * Math.min(1, A.heat));
+    } else if (A.heat > .75 && A.sinceFire > .12 && puffIn <= 0 && !f.flag) { puffIn = .09; const q = puffs[puffAt++ % puffs.length]; q.life = .9; q.s.visible = true; q.s.position.copy(muzzle); q.s.position.x += (Math.random() - .5) * .012; }
   }
   const CLICK = { warden: 'pistol-mechanical', stinger: 'smg-mechanical', lancer: 'rifle-mechanical', halflight: 'sniper-mechanical', breach: 'pump-mechanical',
     hornet: 'smg-mechanical', vesper: 'smg-mechanical', quill: 'pistol-mechanical', maul: 'pistol-mechanical', sentry: 'rifle-mechanical', drifter: 'sniper-mechanical', cleaver: 'pump-mechanical' };
@@ -818,7 +934,7 @@ export function install(ctx) {
   // ------------------------------------------------------------ fetch, then warm every shader and texture
   const loader = new window.ShowroomGLTFLoader(), base = new URL('../models/combat/', import.meta.url).href;
   function warm() {
-    const temp = new T.Group(); for (const k of KINDS) if (scans.has(k)) { const floor = template(k).clone(); floor.material = floorPaint; temp.add(template(k, 0).clone(), template(k, 1).clone(), template(k).clone(), floor); }
+    const temp = new T.Group(); for (const k of KINDS) if (have(k)) { const floor = template(k).clone(); floor.material = fPaint; temp.add(template(k, 0).clone(), template(k, 1).clone(), template(k).clone(), floor); }
     ctx.scene.add(temp);
     try {
       ctx.renderer.compile(ctx.scene, ctx.camera); ctx.renderer.compile(ctx.viewScene, ctx.viewCam);
@@ -838,7 +954,7 @@ export function install(ctx) {
   }
   ctx.gunsReady = Promise.allSettled([
     loader.loadAsync(base + 'arms_tactical_lite.glb').then(setupArms),
-    ...KINDS.map(async kind => {
+    ...(SCAN ? KINDS : []).map(async kind => {
       const gltf = await loader.loadAsync(base + FILES[kind]);
       scans.set(kind, { parts: split(kind, gltf.scene), low: null });
       const g = guns.get(kind); buildHeld(g);
