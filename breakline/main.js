@@ -727,7 +727,7 @@ async function goOnline(code) {
 // the game host, it joins here; on the static site it goes to this page on the host (/play-breakline) with
 // ?online=quick|CODE, which joins on arrival, or says plainly that the host can't be reached and stays solo.
 const mp = () => window.btrMultiplayer;
-const onHost = () => !mp() || mp().online();
+const onHost = () => !window.btrSolo && (!mp() || mp().online());   // btrSolo: online play is switched off (play-online.js)
 function multiplayer(code) {
   if (onHost()) return goOnline(code);
   const q = new URLSearchParams(location.search); q.set('online', code || 'quick');

@@ -91,7 +91,7 @@ window.createGardenMultiplayer=function({T,scene,camera,getPose,enter,lookAt,req
  }
  function chatNote(text,action=null){quickNote.textContent=text;quickNote.hidden=!text;quickNote.onclick=action;quickNote.classList.toggle('action',!!action);}
  function openChat(){
-  if(inExpedition())return false;
+  if(inExpedition()||window.btrSolo)return false;
   if(!quick.hidden){if(!quickInput.disabled)quickInput.focus({preventScroll:true});return true;}
   quick.hidden=false;overlay.classList.add('open');stopMoving();document.exitPointerLock?.();quickInput.placeholder=matchMedia('(pointer:coarse)').matches?'Say something…':'Say something. Enter to send, Esc to close';
   if(preview){quickInput.disabled=true;chatNote('Chat needs the shared garden server. This public preview has no rooms.');}

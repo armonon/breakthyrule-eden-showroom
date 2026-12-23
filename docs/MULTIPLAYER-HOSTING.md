@@ -1,5 +1,18 @@
 # Putting multiplayer online
 
+## Solo only (since December 2026)
+
+The owner switched multiplayer off on the public site for now. `SOLO_ONLY` in `play-online.js` hides every online button and
+Eden's garden chat, and the `/play` addresses in `netlify.toml` open the solo games. The server code stays and keeps its tests.
+To bring multiplayer back:
+
+1. Update the game host to the latest `main` and start it.
+2. Set `SOLO_ONLY` to `false` in `play-online.js`.
+3. In `netlify.toml`, point the redirects back at the host (`https://lillypads-macbook-air.tail4736c7.ts.net:10000`): `/play` and `/play/` to `/showroom`, `/play-free` to
+   `/open-world.html`, `/play-expedition` to `/expedition.html`, `/play-breakline` to `/breakline.html`, and add
+   `/play-status` to `/deployment.js` (302, `force = true`).
+4. Put the "Multiplayer in the menu" lines back in `showroom-start.html`.
+
 Multiplayer (accounts, saved characters, the live shared garden with chat and fist fights, Fight Night, the shared
 weather lever, and six-player Beyond Eden rooms) is all in `server/eden-server.mjs`. It already works locally
 (`server/README.md`). Netlify can't run it: Netlify serves static files and short functions, while multiplayer needs one

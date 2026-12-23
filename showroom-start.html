@@ -6,12 +6,11 @@
  <meta name="theme-color" content="#0b0b0b">
  <link rel="canonical" href="https://breakthyrule.com/showroom-start.html">
  <title>BREAKTHYRULE — Enter the Garden of Eden</title>
- <meta property="og:type" content="website"><meta property="og:site_name" content="Break Thy Rule"><meta property="og:title" content="BREAKTHYRULE — Enter the Garden of Eden"><meta property="og:description" content="Enter the Garden of Eden alone or with everyone else who&#x27;s there, step into the Free World, hunt for Beyond Eden's lost pages, play COWNinja, or rule Thy Valley."><meta property="og:url" content="https://breakthyrule.com/showroom-start.html"><meta property="og:image" content="https://breakthyrule.com/assets/og-default.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
- <meta name="description" content="Enter the Garden of Eden alone or with everyone else who's there, step into the Free World, hunt for Beyond Eden's lost pages, play COWNinja, or rule Thy Valley.">
+ <meta property="og:type" content="website"><meta property="og:site_name" content="Break Thy Rule"><meta property="og:title" content="BREAKTHYRULE — Enter the Garden of Eden"><meta property="og:description" content="Enter the Garden of Eden, step into the Free World, hunt for Beyond Eden's lost pages, play COWNinja, or rule Thy Valley."><meta property="og:url" content="https://breakthyrule.com/showroom-start.html"><meta property="og:image" content="https://breakthyrule.com/assets/og-default.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+ <meta name="description" content="Enter the Garden of Eden, step into the Free World, hunt for Beyond Eden's lost pages, play COWNinja, or rule Thy Valley.">
  <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png?v=bitmap-1"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=bitmap-1">
  <!-- Netlify serves this at /showroom (netlify.toml) so players choose before the game's heavy assets load.
-      Every game opens here on its own; online play is the MULTIPLAYER button in each game's menu (play-online.js,
-     docs/MULTIPLAYER-HOSTING.md), never an automatic jump to the game host. -->
+      Every game is played solo for now; multiplayer is switched off in play-online.js (SOLO_ONLY). -->
  <style>
   @font-face{font-family:Ballet;src:url(/fonts/ballet-latin.woff2) format('woff2');font-display:swap}
   @font-face{font-family:Inter;src:url(/fonts/inter.woff2) format('woff2');font-weight:100 900;font-display:swap}
@@ -45,18 +44,15 @@
   <div class="choices">
    <a class="choice" id="multi" href="/showroom.html">
     <strong>Eden</strong>
-    <span>The garden: chat, fight, and run Nu Apple. Play on your own, or press Multiplayer in the menu to join everyone who's in.</span>
-    <em class="status">Multiplayer in the menu</em>
+    <span>The garden: explore, fight, and run Nu Apple.</span>
    </a>
    <a class="choice" id="free" href="/open-world.html">
     <strong>Free World</strong>
-    <span>Start in the night district, then step through its doorway into an endless land. Build forts, defend them, and knock everything down, alone or together.</span>
-    <em class="status">Multiplayer in the menu</em>
+    <span>Start in the night district, then step through its doorway into an endless land. Build forts, defend them, and knock everything down.</span>
    </a>
    <a class="choice" id="beyond" href="/expedition.html">
     <strong>Beyond Eden</strong>
     <span>Nu Apple after dark: explore, ring the temple bell, then recover eight lost pages before the Attendant finds you.</span>
-    <em class="status">Multiplayer in the menu</em>
    </a>
    <a class="choice" id="cowninja" href="/cowninja.html">
     <strong>COWNinja</strong>
@@ -65,7 +61,6 @@
    <a class="choice" id="breakline" href="/breakline.html">
     <strong>BREAKLINE</strong>
     <span>Four against four in the Proving Hall. One life a round, shields that don't come back, a neutral flag. First to five rounds.</span>
-    <em class="status">Multiplayer in the menu</em>
    </a>
    <a class="choice" id="valley" href="/valley.html">
     <strong>Thy Valley</strong>
@@ -75,8 +70,7 @@
  </main>
  <script>
   'use strict';
-  // Carry options like ?night=1 into whichever game the player picks. Each opens here, alone; online play is the
-  // MULTIPLAYER button in the game's own menu.
+  // Carry options like ?night=1 into whichever game the player picks. Each opens here, alone.
   const q = location.search;
   if (q) for (const a of document.querySelectorAll('a.choice')) a.href = a.getAttribute('href') + q;
  </script>

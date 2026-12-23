@@ -58,49 +58,39 @@ for = "/lab-admin.html"
   Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
   Cache-Control = "no-store"
 
-# Multiplayer lives on the game host (Netlify can't hold WebSockets; see docs/MULTIPLAYER-HOSTING.md).
-# 302, not a proxy, so live play goes straight to the host. Temporary so the target can move (domain, Fly.io).
+# Solo only for now (SOLO_ONLY in play-online.js): old online links open the same game here, alone. To bring multiplayer
+# back, point these at the game host again and restore /play-status (docs/MULTIPLAYER-HOSTING.md, "Solo only").
 [[redirects]]
 from = "/play"
-to = "https://lillypads-macbook-air.tail4736c7.ts.net:10000/showroom"
+to = "/showroom.html"
 status = 302
 force = true
 
 [[redirects]]
 from = "/play/"
-to = "https://lillypads-macbook-air.tail4736c7.ts.net:10000/showroom"
+to = "/showroom.html"
 status = 302
 force = true
 
-# Free World (open world, forts) is shared through the same game host; its MULTIPLAYER button (play-online.js) sends players here.
 [[redirects]]
 from = "/play-free"
-to = "https://lillypads-macbook-air.tail4736c7.ts.net:10000/open-world.html"
+to = "/open-world.html"
 status = 302
 force = true
 
-# Beyond Eden (expedition.html) is played online through the same game host; its MULTIPLAYER button sends players here.
 [[redirects]]
 from = "/play-expedition"
-to = "https://lillypads-macbook-air.tail4736c7.ts.net:10000/expedition.html"
+to = "/expedition.html"
 status = 302
 force = true
 
-# BREAKLINE online: its MULTIPLAYER button (play-online.js) sends players to the same page on the game host.
 [[redirects]]
 from = "/play-breakline"
-to = "https://lillypads-macbook-air.tail4736c7.ts.net:10000/breakline.html"
+to = "/breakline.html"
 status = 302
 force = true
 
-# Lets the MULTIPLAYER buttons (play-online.js) check whether the game host is up before going there.
-[[redirects]]
-from = "/play-status"
-to = "https://lillypads-macbook-air.tail4736c7.ts.net:10000/deployment.js"
-status = 302
-force = true
-
-# /showroom asks Solo or Multiplayer first; Solo opens /showroom.html (the static game, as before).
+# /showroom lets players pick a game first (showroom-start.html).
 # force = true: otherwise Netlify's clean URLs serve showroom.html for /showroom and skip this rule.
 [[redirects]]
 from = "/showroom"

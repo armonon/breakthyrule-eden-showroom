@@ -82,6 +82,7 @@
   }
  }
  function entry([id,label,note,run]){
+  if(id==='@multiplayer'&&!window.btrMultiplayer)return null; // solo only (play-online.js)
   const original=id.startsWith('@')?null:$(id);
   if(!id.startsWith('@')&&(!original||original.hidden))return null;
   const b=document.createElement('button');b.type='button';b.dataset.command=id;
