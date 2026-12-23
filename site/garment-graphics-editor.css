@@ -144,3 +144,7 @@ html body .ge-image-missing img{display:none;}
 html body .studio-preview-retry{justify-self:start;border:1px solid #bdd17f;background:#344a26;color:#eef2da;padding:8px 12px;font:11px/1.4 'Courier New',monospace;cursor:pointer;}
 html body .studio-preview-retry[hidden]{display:none!important;}
 html body .ge-is-editing[data-graphics-mode=place] :is(.core-stage,.stage,#stage-3d){touch-action:none!important;cursor:move;}
+/* Print area (standard or edge to edge) for the side being edited. */
+html body .garment-graphics-editor .ge-area[hidden] { display:none!important; }
+html body .garment-graphics-editor .ge-area { margin:6px 0 2px; }
+html body .garment-graphics-editor .ge-area button { flex:1; }

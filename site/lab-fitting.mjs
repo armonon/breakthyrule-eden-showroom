@@ -56,15 +56,17 @@ async function realBody(c, label, top = false, wide = top) {
   await loadCharacterSystem({ poseOnly: true });
   // A frame for the page between the heavy steps, so building a model never freezes it for long.
   const rest = () => new Promise(r => setTimeout(r, 0));
-  const model = await buildCharacter(c, { top }); await rest();
-  const fit = fitCharacter(T, model, { legwear: wide }); await rest();
+  // Timings in the browser's performance panel and performance.getEntriesByType('measure') ('lab body: …').
+  let at = performance.now(); const step = name => { const now = performance.now(); try { performance.measure('lab body: ' + name, { start: at, end: now }); } catch {} at = now; };
+  const model = await buildCharacter(c, { top }); step('build'); await rest();
+  const fit = fitCharacter(T, model, { legwear: wide }); step('pose'); await rest();
   const base = bodyFromCharacter(c, Math.round(fit.height * 1000));
   let measurements = base.measurements;
   try { measurements = measureBody(fit.surface, base.measurements); if (fit.armLength > .4 && fit.armLength < .9) measurements.armLength = Math.round(fit.armLength * 1000); } catch (err) { console.warn('Lab model measure:', err); }
-  await rest();
+  step('measure'); await rest();
   // Form's own fitting body for these measurements, built once and used three ways below.
   let ref = null; try { ref = F.createBuiltInAvatar(base.profile, measurements).object; } catch (err) { console.warn('Lab model align:', err); }
-  await rest();
+  step('reference body'); await rest();
   // Form lays the cloth out around its own fitting body; line the character's shoulders up with that body's (within
   // 5 cm), so the shoulder seams start just above the real shoulders instead of inside them.
   try { const dz = ref ? shoulderTop(ref) - shoulderTop(fit.skin) : NaN; if (Number.isFinite(dz)) shiftFit(fit, clamp(dz, -.05, .05)); }
@@ -75,6 +77,7 @@ async function realBody(c, label, top = false, wide = top) {
   // Built by triangle (quickSdf, about a second); Form's BVH-built field only if that finds no surface.
   const collider = await quickSdf(fit.withBottoms, .012) || await F.buildBodySdf(fit.withBottoms, .012), legsCollider = collider;
   if (!collider) throw new Error('No collision surface');
+  step('collision field');
   // Shoulder-top to crotch on this body, for capping a template's length (fitTemplateLength).
   // The garment first settles on Form's fitting body, whose crotch can sit higher than the character's: use the higher.
   let crotch = fit.skin.geometry.boundingBox.min.z + measurements.inseam / 1000;
