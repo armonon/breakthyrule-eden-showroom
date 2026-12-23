@@ -4,9 +4,9 @@
 //
 // A body is made once per seat (team, index) and reused for every round and match. Until its person has loaded (or if it
 // never does) the old box figure from fighters.js stands in.
-import { TEAM, floorAt } from './arena.js?v=eb600e37faeb';
-import { createFigure as boxFigure } from './fighters.js?v=eb600e37faeb';
-import { createLooks } from './looks.js?v=eb600e37faeb';
+import { TEAM, floorAt } from './arena.js?v=a7e00ce1b174';
+import { createFigure as boxFigure } from './fighters.js?v=a7e00ce1b174';
+import { createLooks } from './looks.js?v=a7e00ce1b174';
 
 // Four people a team. Their heads and hair are not drawn: the helmet replaces them.
 const PEOPLE = [['boulevard', 'harbor', 'riviera', 'marina'], ['midnight', 'coast', 'garden', 'sunset']];
@@ -264,8 +264,9 @@ export function install(ctx) {
 
   function createBody(team, seat) {
     const root = new T.Group(), box = boxFigure(T, team); root.add(box.root);
-    const shell = new T.Mesh(shellGeo, new T.MeshBasicMaterial({ color: TEAM[team].color, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending }));
-    shell.position.y = .95; shell.visible = false; root.add(shell);
+    // The shield shell: fx.js's rippling one when that part is there, else a plain flash.
+    const shell = new T.Mesh(shellGeo, ctx.fx ? ctx.fx.shieldMaterial(team) : new T.MeshBasicMaterial({ color: TEAM[team].color, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending }));
+    shell.position.y = .95; shell.visible = false; shell.userData.heat = 0; root.add(shell);
     const st = { fighter: null, gun: undefined, shell: 0, dead: false, near: true, deadAt: 0, poseYaw: 0, wait: 0, swing: 0, strike: 0, throwing: 0, reload: 0, reloadFor: 0, fired: -9, kick: 0, pitch: 0, last: new T.Vector3(), double: false, air: 0, sliding: 0, crouch: 0, deadPos: new T.Vector3(), deadYaw: 0 };
     const guns = new Map(), faces = []; let person = null, motion = null, lod = null, rag = null, ragLive = false, joints = null, flag = null, reachL = .55;
     const held = () => st.gun && st.gun !== 'flag' ? gunWrap(st.gun) : null;
@@ -340,7 +341,8 @@ export function install(ctx) {
     }
 
     function hit(shieldUp, info) {
-      st.shell = shieldUp ? 1 : 0; box.hit(shieldUp);
+      st.shell = shieldUp ? 1 : 0; box.hit(shieldUp && !person);
+      if (shieldUp && ctx.fx) { shell.visible = true; ctx.fx.shieldHit(shell); }
       if (!motion || st.dead || info?.killed || !info?.dir) return;
       const heavy = info.amount > 45;
       tmp.d.set(info.dir[0], 0, info.dir[1]);
@@ -398,7 +400,8 @@ export function install(ctx) {
     }
 
     function update(dt, opts) {
-      st.shell = Math.max(0, st.shell - dt * 3.2); shell.visible = st.shell > .01; shell.material.opacity = st.shell * .45;
+      st.shell = Math.max(0, st.shell - dt * 3.2);
+      if (shell.material.uniforms) { if (shell.visible) shell.visible = ctx.fx.shieldStep(shell, dt); } else { shell.visible = st.shell > .01; shell.material.opacity = st.shell * .45; }
       if (!person) { box.update(dt, opts); return; }
       if (st.dead) {
         root.position.copy(st.deadPos); root.rotation.y = 0;
@@ -515,7 +518,7 @@ export function install(ctx) {
     }
 
     const api = {
-      root, team, seat, lookKey: null, setGun, hit, kill, revive, update, muzzle, freeze, load, makeRagdoll, st,
+      root, team, seat, shell, lookKey: null, setGun, hit, kill, revive, update, muzzle, freeze, load, makeRagdoll, st,
       get head() { return person ? person.byName.head : box.head; }, get person() { return person; }, get ragdolling() { return ragLive; },
       bind(f) { st.fighter = f; if (f && person && jolt && !rag) makeRagdoll(); },
       apply() { rag.apply(); },

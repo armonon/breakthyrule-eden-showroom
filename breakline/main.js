@@ -5,22 +5,23 @@
 // The player moves with the game's own movement (player-movement.js + parkour.js through expedition-controller.js:
 // sprint, slide, vault and clamber), with this mode's kit on top: thrust, ground pound, a hover while aiming in the
 // air and a sprinting shoulder charge. Bots press the same buttons through the same weapon code.
-import { movementWorld, navGrid, rayBoxes, setBarrier, floorAt, TEAM, PAD_X, BOUNDS } from './arena.js?v=eb600e37faeb';
-import { WEAPONS, LOADOUT, PRESET, applyDamage, damageAt, makeFighter, arm, MEDALS } from './rules.js?v=eb600e37faeb';
-import { createFigure, gunMesh } from './fighters.js?v=eb600e37faeb';
-import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=eb600e37faeb';
-import { createSim, findHolds } from './sim.js?v=eb600e37faeb';
-import { installMovement, makeMover } from './sim-move.js?v=eb600e37faeb';
+import { movementWorld, navGrid, rayBoxes, setBarrier, floorAt, TEAM, PAD_X, BOUNDS } from './arena.js?v=a7e00ce1b174';
+import { WEAPONS, LOADOUT, PRESET, applyDamage, damageAt, makeFighter, arm, MEDALS } from './rules.js?v=a7e00ce1b174';
+import { createFigure, gunMesh } from './fighters.js?v=a7e00ce1b174';
+import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=a7e00ce1b174';
+import { createSim, findHolds } from './sim.js?v=a7e00ce1b174';
+import { installMovement, makeMover } from './sim-move.js?v=a7e00ce1b174';
 
-import { createHooks } from './hooks.js?v=eb600e37faeb';
-import { install as installBodies } from './bodies.js?v=eb600e37faeb';
-import { install as installViewGuns } from './viewguns.js?v=eb600e37faeb';
-import { install as installMaps, mapId, mapLayout, buildMap, loadMap } from './maps.js?v=eb600e37faeb';
-import { install as installThermal } from './thermal.js?v=eb600e37faeb';
-import { install as installFeel } from './feel.js?v=eb600e37faeb';
-import { install as installImpacts } from './impacts.js?v=eb600e37faeb';
-import { install as installStyles } from './styles.js?v=eb600e37faeb';
-import { install as installReverb } from './reverb.js?v=eb600e37faeb';
+import { createHooks } from './hooks.js?v=a7e00ce1b174';
+import { install as installBodies } from './bodies.js?v=a7e00ce1b174';
+import { install as installViewGuns } from './viewguns.js?v=a7e00ce1b174';
+import { install as installMaps, mapId, mapLayout, buildMap, loadMap } from './maps.js?v=a7e00ce1b174';
+import { install as installThermal } from './thermal.js?v=a7e00ce1b174';
+import { install as installFeel } from './feel.js?v=a7e00ce1b174';
+import { install as installImpacts } from './impacts.js?v=a7e00ce1b174';
+import { install as installStyles } from './styles.js?v=a7e00ce1b174';
+import { install as installReverb } from './reverb.js?v=a7e00ce1b174';
+import { install as installFx } from './fx.js?v=a7e00ce1b174';
 
 const THREE = window.THREE;
 // The parts' shared context: filled in before anything is played (see docs/breakline/README.md).
@@ -335,18 +336,19 @@ hooks.on('kit', (f, kind, x, y, z) => {
   else if (kind === 'dry') { if (me) { const w = f.weapons[f.slot]; if (ctx.dryClick) ctx.dryClick(w.kind); else tone(180, .06, 'square', .05); } }
 });
 hooks.on('explode', (x, y, z, info) => {
-  blast(x, y, z, info.radius * .7); snd('explosion', x, y, z, 1.2);
+  if (ctx.fx) ctx.fx.blast(x, y, z, info.radius * .7); else blast(x, y, z, info.radius * .7);   // fx.js draws blasts
+  snd('explosion', x, y, z, 1.2);
   const me = game.me, md = Math.hypot(me.x - x, me.z - z); P.shake = Math.max(P.shake, Math.max(0, 1 - md / 18) * .9);
 });
 hooks.on('shot', (f, ex, ey, ez, wall) => {
   const me = isMe(f), [ox, oy, oz] = eyeOf(f), [bx, , bz] = dirOf(f), rx = Math.cos(f.yaw), rz = -Math.sin(f.yaw);
   const m = me ? [ox + bx * .6 - rx * .14, oy - .12, oz + bz * .6 - rz * .14] : f.fig.muzzle().toArray();
-  tracer(m[0], m[1], m[2], ex, ey, ez, TEAM[f.team].color === 0xff8a2a ? 0xffd2a0 : 0xbdf3ff);
+  (ctx.fx?.tracer || tracer)(m[0], m[1], m[2], ex, ey, ez, TEAM[f.team].color === 0xff8a2a ? 0xffb070 : 0x8fe4ff);
   if (wall && !ctx.hitFx) { burst(ex, ey, ez, 0xffe0b0, 5, 2.5, .05, .25); if (Math.random() < .2) snd('ricochet', ex, ey, ez, .35); }   // impacts.js draws hits by material
 });
 hooks.on('fire', (f, w, W) => {
   const me = isMe(f), [mx, my, mz] = eyeOf(f);
-  if (!me && !ctx.feel.replaying()) muzzle(...f.fig.muzzle().toArray());
+  if (!me && !ctx.feel.replaying() && !ctx.fx) muzzle(...f.fig.muzzle().toArray());   // fx.js draws flashes
   snd(W.sound, mx, my, mz, me ? .8 : 1, W.pitch || 1);
   if (me) P.kick += W.recoil;   // the gun jumps; feel.js moves the aim
   if (W.pump && w.mag) setTimeout(() => snd(W.pump, f.x, f.y + 1, f.z, .7), (W.pumpAt || .38) * 1000);
@@ -688,7 +690,7 @@ if (!controller) { $('play').disabled = true; $('menu-note').textContent = 'The 
 if (matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches) $('menu-note').textContent = 'BREAKLINE needs a keyboard and mouse or a controller.';
 Object.assign(ctx, { setMap, renderer, scene, camera, viewScene, viewCam, viewRig, sun, settings, saveSettings, game, P, L, arena, nav, los, sight, hud, $, put, rules: () => rules, controller: () => controller,
   snd, tone, announce, banner, swap, pause, paused: () => paused, audio: () => ({ actx, master }), medal, toast, burst, tracer, blast, eyeOf, dirOf, hitFighter, trace, damage, explode, throwFrag, nades, crackle, setViewGun, floorAt, WEAPONS, TEAM, showViewModel });
-for (const install of [installMaps, installBodies, installViewGuns, installThermal, installFeel, installImpacts, installStyles, installReverb]) try { install(ctx); } catch (e) { console.error('[breakline] part failed to start', e); }
+for (const install of [installMaps, installFx, installBodies, installViewGuns, installThermal, installFeel, installImpacts, installStyles, installReverb]) try { install(ctx); } catch (e) { console.error('[breakline] part failed to start', e); }
 ensureFlagMesh();
 // The splat (docs/breakline/10-splat-bake.md): Nu Apple drawn as a Gaussian splat over the Form look, on desktop only.
 // Opt-in (?splat=1, menu LOOK): it holds 60 fps, but walls within 2 m smear where the Form look is crisp and phase 4's
@@ -704,7 +706,7 @@ function maybeSplat() {
   if (splatStarted || splatQuery === '0' || (!splatQuery && !SPLAT_BY_DEFAULT)) return;
   if ((!splatQuery || splatQuery === '1') && (L.id !== 'nuapple' || phoneLike())) return;
   splatStarted = true;
-  import('./splat.js?v=eb600e37faeb').then(m => m.install(ctx)).catch(e => console.warn('[breakline] the splat did not start; the Form look stays', e));
+  import('./splat.js?v=a7e00ce1b174').then(m => m.install(ctx)).catch(e => console.warn('[breakline] the splat did not start; the Form look stays', e));
 }
 maybeSplat();
 // ---------------------------------------------------------------- online: net.js is fetched only when ONLINE is pressed
@@ -719,7 +721,7 @@ async function goOnline(code) {
   startAudio(); onlineNote('Connecting…');
   for (const b of ['online', 'room-join']) $(b).disabled = true;
   try {
-    if (!net) { const { createNet } = await import('./net.js?v=eb600e37faeb'); net = createNet(ctx); window.breaklineNet = net; }
+    if (!net) { const { createNet } = await import('./net.js?v=a7e00ce1b174'); net = createNet(ctx); window.breaklineNet = net; }
   } catch (e) { console.error(e); onlineNote('Online play did not load.', true); for (const b of ['online', 'room-join']) $(b).disabled = false; return; }
   net.join(code, { status: onlineNote, failed: () => { for (const b of ['online', 'room-join']) $(b).disabled = false; } });
 }
