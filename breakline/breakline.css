@@ -426,3 +426,6 @@ body.touch #vital-nums { font-size: 11px; margin-top: 0; } body.touch #vital-num
 .padgun span { position: absolute; left: 0; top: 8px; transform: translateX(-50%); white-space: nowrap; font: 700 9px var(--sans); letter-spacing: .18em; text-shadow: 0 1px 3px #000; }
 .padgun.power b, .padgun.power span { color: #ffd27a; }
 body.replaying .padgun, body.board-open .padgun { visibility: hidden; }
+/* ---- play (wave 4): where the damage came from, readable at a glance: a wider ring, a narrower arc */
+#dirs i { width: 230px; height: 230px; left: -115px; top: -115px; border-top-width: 7px; clip-path: polygon(26% -6%, 74% -6%, 50% 50%); }
+body.touch #dirs i { width: 170px; height: 170px; left: -85px; top: -85px; }
