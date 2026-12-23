@@ -65,11 +65,11 @@ if (only.includes('fire')) {
   await run(`const b = G.fighters.find(f => f.team === 1); __put(b, -4, 0, 1.5, Math.PI); b.brain.B.fire = true; b.weapons[b.slot].mag = 30; window.__b = b;`);
   await me(-8, 0, -1.5, Math.PI / 4, 0);
   await run(`for (let i = 0; i < 30; i++) { C.hooks.emit('fire', __b, __b.weapons[__b.slot], C.WEAPONS[__b.weapons[__b.slot].kind]); const m = __b.fig.muzzle(); C.hooks.emit('shot', __b, m.x - 30, m.y, m.z + (i % 5) * .2, true); await new Promise(r => setTimeout(r, 70)); if (i === 12) C.fx?.hold?.(true); if (i === 12) break; }`);
-  await shot('fire-seen'); await run(`C.fx?.hold?.(false)`);
+  await run('G.freeCam = [-9.5, 1.6, -2.2, -4, 1.3, 1.5, 55]'); await sleep(120); await shot('fire-seen'); await run(`C.fx?.hold?.(false); G.freeCam = null`);
 }
 if (only.includes('nade')) {
-  await park(); await me(-10, 0, 0, Math.PI / 2, .1);
-  await run(`C.explode ? 0 : 0; C.hooks.emit('explode', -3, .3, .5, { radius: 5 });`);
+  await park(); await me(-14, 0, 0, Math.PI / 2, .1);
+  await run(`C.hooks.emit('explode', -7.5, .3, 0, { radius: 5 });`);
   await sleep(50); await shot('nade-0'); await sleep(180); await shot('nade-1'); await sleep(600); await shot('nade-2'); await sleep(2500); await shot('nade-scorch');
 }
 if (only.includes('hits')) {
