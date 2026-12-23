@@ -17,7 +17,6 @@
 // same village cannot be raided twice by the same player within a day. EDEN_VALLEY_RAIDS=0 turns all of it off.
 import crypto from 'node:crypto';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import {Worker} from 'node:worker_threads';
@@ -28,13 +27,10 @@ const FIRST=['Amber','Ash','Barley','Birch','Clay','Copper','Crow','Dew','Elder'
 const GROWN=[[41,6],[19,8],[67,11],[28,15],[53,21]];
 class No extends Error{constructor(status,why){super(why);this.status=status;this.why=why;}}
 
-// A server that was killed leaves its lock behind. If that process is gone from this computer, the lock means nothing.
-function openStore(dir){const lock=path.join(dir,'writer.lock');try{const q=JSON.parse(fs.readFileSync(lock,'utf8'));if(q.host===os.hostname()&&q.pid!==process.pid){let alive=true;try{process.kill(q.pid,0);}catch(e){alive=e.code!=='ESRCH';}if(!alive)fs.unlinkSync(lock);}}catch{}return openFortStorage(dir);}
-
 export function createValleyRaids({dir,enabled=process.env.EDEN_VALLEY_RAIDS!=='0',clock=Date.now,grown=GROWN,maxVillages=1500,keepDays=45,raidMinutes=9,work=null}={}){
  let store=null,tapes=null,opened=false,why='';const villages=new Map(),raids=new Map(),limits=new Map();let queue=Promise.resolve(),waiting=0,growing=null;
  const hash=s=>crypto.createHash('sha256').update(s).digest('hex'),fresh=has=>{let id;do id=crypto.randomBytes(3).toString('hex').toUpperCase();while(has(id));return id;};
- function ready(){if(!enabled)throw new No(503,'off');if(opened){if(!store)throw new No(503,'off');return;}opened=true;try{store=openStore(path.join(dir,'villages'));tapes=openStore(path.join(dir,'recordings'));}catch(e){why=e.message;store?.close();store=null;console.warn('Valley raids are off:',e.message);throw new No(503,'off');}
+ function ready(){if(!enabled)throw new No(503,'off');if(opened){if(!store)throw new No(503,'off');return;}opened=true;try{store=openFortStorage(path.join(dir,'villages'));tapes=openFortStorage(path.join(dir,'recordings'));}catch(e){why=e.message;store?.close();store=null;console.warn('Valley raids are off:',e.message);throw new No(503,'off');}
   for(const id of store.list()){try{const v=store.read(id);if(v?.v!==1||!Siege.check(v.village)||!v.grown&&clock()-v.at>keepDays*24*HOUR){drop(id,v);continue;}villages.set(id,v);}catch{}}growing=grow();}
  const write=v=>store.write(v.id,v);
  function drop(id,v){villages.delete(id);for(const r of v?.reports||[])forget(r.tape);try{fs.unlinkSync(path.join(dir,'villages',id+'.json'));}catch{}}

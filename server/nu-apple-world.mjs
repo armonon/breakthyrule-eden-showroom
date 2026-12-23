@@ -6,8 +6,10 @@
 //            caller's copy (N) is older than ours
 //     me     a random id the page keeps (localStorage), only so the city can remember what that player did; `you` is what
 //            the city thinks of them: wanted (0..5), each block's opinion, the residents who have one
-//   POST /api/nu-apple/report  {me, name, kind, x, z, victim?}  a player did something in the street the city should know:
+//   POST /api/nu-apple/report  {me, kind, x, z, victim?}  a player did something in the street the city should know:
 //     carjack, gunfire, hurt, kill, runover, blast, kindness. -> {ok, witnesses, wanted}
+//     The city's news names people, so the name is the signed-in account's (the server passes it in), else 'a stranger';
+//     a name in the request is ignored.
 // Nothing else about a visitor is kept. Kept in DATA/nu-apple/city.json, saved every minute and on shutdown.
 // EDEN_NU_APPLE=0 turns it off (the page then falls back to its own random crowd, as on the static site).
 import fs from 'node:fs';
@@ -16,6 +18,10 @@ import zlib from 'node:zlib';
 import {Worker} from 'node:worker_threads';
 
 const KINDS=new Set(['carjack','gunfire','hurt','kill','runover','blast','kindness']);
+// Reports a minute: for one player, for one visitor (several players at one address), and for the whole city.
+const EACH=24,EACH_ADDRESS=60,CITY=240;
+const cleanId=v=>{const id=String(v||'').slice(0,24).replace(/[^a-z0-9]/gi,'');return id in {}?'':id;};// (and never the name of something every object has)
+const cleanName=v=>typeof v==='string'&&v.replace(/[^\p{L}\p{N} ._'-]/gu,'').replace(/\s+/g,' ').trim().slice(0,20)||'a stranger';
 export function createNuAppleWorld({dir,root=path.resolve(path.dirname(new URL(import.meta.url).pathname),'..'),on=process.env.EDEN_NU_APPLE!=='0',seed=Number(process.env.EDEN_NU_APPLE_SEED)||0,people=Number(process.env.EDEN_NU_APPLE_PEOPLE)||118,warm}={}){
   if(!on)return {handle:async()=>false,close(){},state:()=>null};
   let walk,layout;
@@ -42,8 +48,8 @@ export function createNuAppleWorld({dir,root=path.resolve(path.dirname(new URL(i
   }
   start();
   const beat=setInterval(()=>{watching();worker?.postMessage({watchers:[...seen.keys()].filter(k=>!k.startsWith('ip:')).slice(0,400)});},1000);beat.unref?.();
-  const idOf=(url,ip)=>String(url.searchParams.get('me')||'').slice(0,24).replace(/[^a-z0-9]/gi,'')||'ip:'+ip;
-  async function handle(req,res,url,{send:raw,readBody,ip}){
+  const idOf=(url,ip)=>cleanId(url.searchParams.get('me'))||'ip:'+ip;
+  async function handle(req,res,url,{send:raw,readBody,ip,name=null}){
     if(!url.pathname.startsWith('/api/nu-apple/'))return false;
     const send=(status,data)=>raw(res,status,JSON.stringify(data),{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});
     if(url.pathname==='/api/nu-apple/world'){
@@ -61,12 +67,14 @@ export function createNuAppleWorld({dir,root=path.resolve(path.dirname(new URL(i
     if(url.pathname==='/api/nu-apple/report'){
       if(req.method!=='POST'){send(405,{error:'POST only'});return true;}
       let b;try{b=JSON.parse(await readBody(req,2048));}catch{send(400,{error:'Bad request.'});return true;}
-      const me=String(b?.me||'').slice(0,24).replace(/[^a-z0-9]/gi,'');
+      const me=cleanId(b?.me);
       if(!me||!KINDS.has(b.kind)||!Number.isFinite(+b.x)||!Number.isFinite(+b.z)){send(400,{error:'Bad report.'});return true;}
       // a few a minute is plenty for anybody playing: more is a script
-      const key=me+'|'+ip,now=Date.now(),times=(rate.get(key)||[]).filter(t=>now-t<60000);if(times.length>=24){send(429,{error:'Too many reports.'});return true;}times.push(now);rate.set(key,times);if(rate.size>4000)rate.delete(rate.keys().next().value);
+      const now=Date.now(),recent=[['p:'+me+'|'+ip,EACH],['a:'+ip,EACH_ADDRESS],['city',CITY]].map(([key,most])=>({key,most,times:(rate.get(key)||[]).filter(t=>now-t<60000)}));
+      if(recent.some(r=>r.times.length>=r.most)){send(429,{error:'Too many reports.'});return true;}
+      for(const r of recent){r.times.push(now);rate.delete(r.key);rate.set(r.key,r.times);}if(rate.size>4000)rate.delete(rate.keys().next().value);
       if(!worker){send(503,{error:'Nu Apple is waking up.'});return true;}
-      const id=++reportNo,data={pid:me,name:String(b.name||'').slice(0,24),kind:b.kind,x:Math.max(-120,Math.min(140,+b.x)),z:Math.max(-140,Math.min(0,+b.z)),victim:b.victim!=null&&Number.isInteger(+b.victim)?+b.victim:null};
+      const id=++reportNo,data={pid:me,name:cleanName(name),kind:b.kind,x:Math.max(-120,Math.min(140,+b.x)),z:Math.max(-140,Math.min(0,+b.z)),victim:b.victim!=null&&Number.isInteger(+b.victim)?+b.victim:null};
       const result=await new Promise(r=>{waiting.set(id,r);worker.postMessage({report:{id,data}});setTimeout(()=>{if(waiting.delete(id))r({ok:false,error:'timeout'});},4000);});
       send(result.ok?200:400,result);return true;
     }

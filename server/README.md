@@ -11,7 +11,8 @@ EDEN_PUBLIC_ORIGIN=https://play.example.com node server/eden-server.mjs   # prod
 
 - **Accounts and characters**: `/api/social/{register,login,recover,logout,delete,me,character}`: the contract
   `multiplayer.js` and `social-account.js` already use. Passwords and recovery codes are scrypt-hashed; sessions are
-  an HttpOnly cookie. Stored in `server/data/accounts.json` (git-ignored).
+  an HttpOnly cookie, kept on disk only as SHA-256 hashes. Stored in `server/data/accounts.json` (git-ignored);
+  `EDEN_DATA_DIR` or `--data` puts the data folder elsewhere, such as outside this checkout.
 - **Presence and chat, live**: WebSocket `/api/social/live?connectionId=…`. Clients send their pose up to 15×/s;
   the server pushes room snapshots ~20×/s while anything changes, and chat at once. Chat keeps the last 80 messages
   in memory; you need a character to chat (guests appear as ghosts). The HTTP `sync` poll still works as a fallback.
@@ -20,9 +21,16 @@ EDEN_PUBLIC_ORIGIN=https://play.example.com node server/eden-server.mjs   # prod
   direction overrides, cut to 280 characters, and limited to 8 sends per 10 seconds. Tests: `node --test server/social-chat.test.mjs`.
 - **Local mode switch**: the server answers `/deployment.js` with `mode: "local"` and the live URL, so the deployed
   preview copy of that file (which disables accounts) is untouched.
-- **Prop editor**: `PUT /assets/props/scene.json` (with `?edit`), same as `eden_dev_server.py`, which this replaces.
+- **Prop editor**: `PUT /assets/props/scene.json` (with `?edit`), same as `eden_dev_server.py`, which this replaces. Off
+  unless the server is started with `EDEN_PROP_EDITOR=1`, and then only for a browser at `localhost` on the same computer
+  (never through a tunnel or proxy, never in production mode).
 - **Safety**: listens on 127.0.0.1 only by default; API calls and the socket are refused from other origins; login,
-  registration and chat are rate-limited; `/server/` and dotfiles are never served.
+  registration and chat are rate-limited; `static-files.mjs` decides what may be served: never `/server/`, `/docs/`,
+  `/tools/`, dotfiles, the data folder, notes or settings, and only kinds of file the pages load (a new kind is added there).
+- **Behind a proxy**: limits count visitors by address (`client-address.mjs`; IPv6 by /64). The last `X-Forwarded-For` hop
+  is believed when the proxy runs on this computer (Tailscale Funnel, Caddy). A proxy on another machine or in another
+  container must be named in `EDEN_TRUSTED_PROXIES` (addresses or CIDR ranges); `EDEN_TRUST_PROXY=0` ignores the header.
+- Tests for all of this: `node --test server/hardening.test.mjs`.
 
 To try two players, open the garden in two browsers (or one normal + one private window, since each needs its own
 cookie), create an account and a character in each, then walk around and chat.
@@ -71,8 +79,9 @@ A sudden stop can lose up to that interval of movement. Timers are rebased acros
 or capture is simulated. A graceful SIGTERM/SIGINT writes a final checkpoint and releases ownership.
 
 Only one process may own an expedition directory. `writer.lock` is created exclusively; a second writer fails at
-startup. A crash leaves that lock in place deliberately. Before manually removing a stale lock, inspect its PID/host,
-stop every process using that volume and confirm the former writer cannot restart. Never remove a live writer's lock.
+startup. After a crash the next start takes the lock over by itself, but only when the process named in it is provably
+gone from the same computer. In any other case (another host name, such as a recreated container; an unreadable lock) it
+refuses: inspect the lock's PID/host, stop every process using that volume, then remove it. Never remove a live writer's lock.
 Back up the checkpoint first. Corrupt or unknown checkpoint versions fail startup rather than silently reset players.
 Do not mount the same volume into replicas, use autoscaling, or rely on sticky routing with multiple writers.
 This implementation is single-host, not a distributed room service. Existing account storage also requires one writer.
