@@ -292,9 +292,10 @@ export function install(ctx) {
       historyValid = false; LIN.value = 0;
       // The plain frame. The canvas has its own MSAA only when the page began on LOW: otherwise the frame is drawn
       // into a multisampled picture and copied over (a visual style has its own picture, and needs neither).
+      // Half floats, as styles.js: an 8-bit sRGB picture would be encoded twice.
       if (out || canvasAA) { mode = ''; return false; }
       renderer.getDrawingBufferSize(size);
-      if (!plainRT) { plainRT = new T.WebGLRenderTarget(size.x, size.y, { samples: query.get('aa') === '0' ? 0 : 4 }); plainRT.texture.colorSpace = T.SRGBColorSpace; plainRT.isXRRenderTarget = true; }
+      if (!plainRT) { plainRT = new T.WebGLRenderTarget(size.x, size.y, { type: T.HalfFloatType, samples: query.get('aa') === '0' ? 0 : 4 }); plainRT.texture.colorSpace = T.SRGBColorSpace; plainRT.isXRRenderTarget = true; }
       if (plainRT.width !== size.x || plainRT.height !== size.y) plainRT.setSize(size.x, size.y);
       mode = 'plain'; renderer.setRenderTarget(plainRT); return true;
     }
