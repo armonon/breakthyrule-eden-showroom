@@ -87,6 +87,9 @@ async function realBody(c, label, top = false, wide = top) {
   let crotch = fit.skin.geometry.boundingBox.min.z + measurements.inseam / 1000;
   try { if (ref) crotch = Math.max(crotch, crotchZ(ref)); } catch {}
   const torsoDrop = Math.min(shoulderTop(fit.skin), (() => { try { return ref ? shoulderTop(ref) : Infinity; } catch { return Infinity; } })()) - crotch;
+  // The body always fills the fitting room's view: never culled, so three never works out its posed bounds (a pass over
+  // every skinned vertex, about a third of a second, on the first frame it is drawn).
+  fit.stage.traverse(n => { if (n.isMesh) n.frustumCulled = false; });
   return { kind: 'real', key: JSON.stringify(c) + (top ? ':top' : '') + (wide ? ':wide' : ''), top, wide, torsoDrop, model, profile: base.profile, measurements, visual: fit.stage, box: fit.skin.geometry.boundingBox.clone(), collider, legsCollider, skin: fit.skin, surface: fit.surface, pairs: fit.pairs,
     label: `${label} · ${Math.round(fit.height * 100)} cm` };
 }
@@ -134,6 +137,28 @@ function sdfJob(meshes, grid) {
     } catch { sdfWorker = false; }
   }
   return inPage(meshes, grid);
+}
+// Cutting and sewing a pattern into cloth (Form's buildGarmentClothTopology, most of a second for a hoodie) also runs
+// in a worker (lab-topo-worker.js), loaded when a fitting room opens; the page does it itself if that fails.
+let topoWorker = null, topoJobs = 0;
+const topoWaiting = new Map();
+function topoJob(project, fine) {
+  if (topoWorker === false) return Promise.reject(new Error('no worker'));
+  if (!topoWorker) {
+    topoWorker = new Worker(new URL('./lab-topo-worker.js?v=1', import.meta.url));
+    topoWorker.onmessage = ({ data }) => { const job = topoWaiting.get(data.id); if (!job) return; topoWaiting.delete(data.id); data.error ? job.no(new Error(data.error)) : job.ok(data.topo); };
+    topoWorker.onerror = e => { e.preventDefault?.(); topoWorker.terminate(); topoWorker = false; for (const j of topoWaiting.values()) j.no(new Error('worker failed')); topoWaiting.clear(); };
+  }
+  return new Promise((ok, no) => {
+    const id = ++topoJobs; topoWaiting.set(id, { ok, no });
+    try { topoWorker.postMessage({ id, project, fine, three: document.querySelector('script[src*="three.min.js"]')?.src, fabric: new URL('./form/form-fabric.mjs?v=2', import.meta.url).href }); }
+    catch (e) { topoWaiting.delete(id); no(e); }
+  });
+}
+function warmTopology() { try { topoJob(null, 0).catch(() => {}); } catch {} }
+async function clothTopology(project, fine) {
+  try { const t = await topoJob(project, fine); if (t?.positions) return t; } catch {}
+  return F.buildGarmentClothTopology(project, fine, false, true, true);
 }
 async function inPage(meshes, grid) {
   const { sdfField } = await import('./lab-sdf.mjs?v=1');
@@ -529,6 +554,17 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
   const key = new T.DirectionalLight(0xffe2b0, 2.3); key.position.set(-2, -3, 4); scene.add(key);
   const rim = new T.DirectionalLight(0xdfe8ff, 1.1); rim.position.set(3, 2.5, 2); scene.add(rim);
   const turn = new T.Group(); scene.add(turn);
+  // The cloth's two shaders (plain, and with its printed pieces) are compiled while nothing is on show, so neither the
+  // first drape nor its prints arriving waits on a compile. The warm materials are kept (never disposed): disposing
+  // them would let three drop the compiled programs.
+  const ready = obj => renderer.compileAsync(obj, camera, scene).catch(() => {});
+  (window.requestIdleCallback || setTimeout)(() => {
+    const g = new T.PlaneGeometry(.001, .001), plain = clothMaterial(null, { width: 32, height: 32 }), printed = clothMaterial(null, { width: 32, height: 32 });
+    printed.map = new T.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); printed.map.colorSpace = T.SRGBColorSpace; printed.map.needsUpdate = true;
+    const warm = new T.Group(); warm.add(new T.Mesh(g, plain), new T.Mesh(g, printed)); warm.position.z = -100;
+    ready(warm);
+    warmTopology();
+  });
   // A thin bar along the bottom of the stage shows how far the drape has got.
   const bar = document.createElement('div'); bar.className = 'fit-progress'; bar.setAttribute('role', 'progressbar'); bar.setAttribute('aria-label', 'Draping'); bar.setAttribute('aria-valuemin', '0'); bar.setAttribute('aria-valuemax', '100'); bar.hidden = true;
   bar.append(document.createElement('i')); el.append(bar);
@@ -715,7 +751,7 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
     if (st.prev && st.prevBody !== body) dropPrev();
     if (body.pairs && !st.prev) unmask(body);
     st.prevBody = body;
-    if (body.visual.parent !== turn) { turn.add(body.visual); }
+    if (body.visual.parent !== turn) { await ready(body.visual); if (run !== st.run || stale()) return; turn.add(body.visual); }
     st.bodyBox = body.box; body.visual.visible = room.view === 'model';
     const legs = LOWER_GARMENTS.has(project.kind);
     // The fitting-room trousers stay on under legwear too: the skin beneath them has been removed by the generator.
@@ -737,7 +773,8 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
     try {
       // Bodies get a finer cloth (20 mm instead of 30 mm), so it follows the curve of the shoulders and an armhole is
       // sewn at enough points that the sleeve cap can't bow away from the body between them.
-      const topo = F.buildGarmentClothTopology(project, body.kind === 'real' || body.pairs ? 5 : 3, false, true, true);
+      const topo = await clothTopology(project, body.kind === 'real' || body.pairs ? 5 : 3);
+      if (run !== st.run || stale()) return;
       const geo = new T.BufferGeometry(), count = topo.inverseMass.length;
       geo.setAttribute('position', new T.BufferAttribute(topo.positions.slice(), 3));
       const uv = new Float32Array(count * 2), owner = new Int32Array(count).fill(-1), mats = [];
@@ -753,7 +790,7 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
       for (let t = 0; t < tris.length; t += 3) byPiece[Math.max(0, owner[tris[t]])].push(tris[t], tris[t + 1], tris[t + 2]);
       const index = []; byPiece.forEach((list, k) => { geo.addGroup(index.length, list.length, k); index.push(...list); });
       geo.setIndex(index); geo.computeVertexNormals();
-      st.cloth = new T.Mesh(geo, mats); turn.add(st.cloth); frameGarment(); render();
+      st.cloth = new T.Mesh(geo, mats); await ready(st.cloth); if (run !== st.run || stale()) { geo.dispose(); for (const m of mats) m.dispose(); st.cloth = null; return; } turn.add(st.cloth); frameGarment(); render();
       st.groupPieces = topo.pieceParticleRanges.map(r => r.pieceId); st.ranges = topo.pieceParticleRanges.map(r => ({ ...r }));
       // The warp and weft links inside each piece with their length on the flat pattern: what the fit map measures.
       const patternRest = patternLengths(topo, owner), links = [];
