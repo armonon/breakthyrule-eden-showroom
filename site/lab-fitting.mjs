@@ -7,7 +7,7 @@
 //    collides with.
 //  - Studio fit model: Form's own anatomical fitting body at a standard size.
 // Built bodies are cached per character and shared by every room on the page.
-import { loadCharacterSystem, savedCharacter, randomCharacter, buildCharacter, fitCharacter, showLowerBody, measureBody, shoulderTop, shiftFit, crotchZ } from './lab-character.mjs?v=15';
+import { loadCharacterSystem, savedCharacter, randomCharacter, buildCharacter, fitCharacter, showLowerBody, measureBody, shoulderTop, shiftFit, crotchZ } from './lab-character.mjs?v=16';
 
 const LOWER_GARMENTS = new Set(['shorts', 'trousers', 'skirt', 'dress']);
 /**
@@ -87,11 +87,13 @@ async function realBody(c, label, top = false, wide = top) {
   let crotch = fit.skin.geometry.boundingBox.min.z + measurements.inseam / 1000;
   try { if (ref) crotch = Math.max(crotch, crotchZ(ref)); } catch {}
   const shoulderZ = shoulderTop(fit.skin);
+  // The stage frames everything drawn, hair included (body.box is the body itself, for fitting).
+  const frameBox = new T.Box3().setFromBufferAttribute(fit.skin.geometry.attributes.position);
   const torsoDrop = Math.min(shoulderZ, (() => { try { return ref ? shoulderTop(ref) : Infinity; } catch { return Infinity; } })()) - crotch;
   // The posed bounds of each skinned part (a pass over every vertex) are worked out here, while the body is built in
   // idle time, not by three on the first frame it is drawn (about 0.1-0.3 s).
   fit.stage.traverse(n => { if (n.isSkinnedMesh && !n.boundingSphere) n.computeBoundingSphere(); });
-  return { kind: 'real', key: JSON.stringify(c) + (top ? ':top' : '') + (wide ? ':wide' : ''), top, wide, torsoDrop, shoulderZ, model, profile: base.profile, measurements, visual: fit.stage, box: fit.skin.geometry.boundingBox.clone(), collider, legsCollider, skin: fit.skin, surface: fit.surface, pairs: fit.pairs,
+  return { kind: 'real', key: JSON.stringify(c) + (top ? ':top' : '') + (wide ? ':wide' : ''), top, wide, torsoDrop, shoulderZ, frameBox, model, profile: base.profile, measurements, visual: fit.stage, box: fit.skin.geometry.boundingBox.clone(), collider, legsCollider, skin: fit.skin, surface: fit.surface, pairs: fit.pairs,
     label: `${label} · ${Math.round(fit.height * 100)} cm` };
 }
 /**
@@ -171,7 +173,7 @@ async function inPage(meshes, grid) {
  * character, the generator's version and FIELD_VERSION. Raise FIELD_VERSION when fitCharacter, shiftFit or the field
  * itself changes, or bodies keep yesterday's field.
  */
-const FIELD_VERSION = 2, FIELD_KEEP = 6;
+const FIELD_VERSION = 3, FIELD_KEEP = 6;
 let fieldDbOpen = null;
 // Stores: 'field' holds collision fields, 'drape' settled cloth positions, 'used' only when each entry (named
 // 'field|key' or 'drape|key') was last used, so marking one as used (and pruning) never reads or rewrites megabytes.
@@ -576,8 +578,10 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
     printed.map = new T.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); printed.map.colorSpace = T.SRGBColorSpace; printed.map.needsUpdate = true;
     const warm = new T.Group(); warm.add(new T.Mesh(g, plain), new T.Mesh(g, printed)); warm.position.z = -100;
     ready(warm);
-    warmTopology();
   });
+  // The cutting worker loads three.js and Form's engine (about two seconds on a first visit): started now, off the
+  // page's thread, so it is ready by the time the model is built.
+  warmTopology();
   // A thin bar along the bottom of the stage shows how far the drape has got.
   const bar = document.createElement('div'); bar.className = 'fit-progress'; bar.setAttribute('role', 'progressbar'); bar.setAttribute('aria-label', 'Draping'); bar.setAttribute('aria-valuemin', '0'); bar.setAttribute('aria-valuemax', '100'); bar.hidden = true;
   bar.append(document.createElement('i')); el.append(bar);
@@ -765,7 +769,7 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
     if (body.pairs && !st.prev) unmask(body);
     st.prevBody = body;
     if (body.visual.parent !== turn) { await ready(body.visual); if (run !== st.run || stale()) return; turn.add(body.visual); }
-    st.bodyBox = body.box; body.visual.visible = room.view === 'model';
+    st.bodyBox = body.frameBox || body.box; body.visual.visible = room.view === 'model';
     const legs = LOWER_GARMENTS.has(project.kind);
     // The fitting-room trousers stay on under legwear too: the skin beneath them has been removed by the generator.
     if (body.kind === 'real') showLowerBody(body.model, true);
@@ -786,7 +790,9 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
     try {
       // Bodies get a finer cloth (20 mm instead of 30 mm), so it follows the curve of the shoulders and an armhole is
       // sewn at enough points that the sleeve cap can't bow away from the body between them.
+      const cutAt = performance.now();
       const topo = await clothTopology(project, body.kind === 'real' || body.pairs ? 5 : 3);
+      try { performance.measure('lab cut', { start: cutAt, end: performance.now() }); } catch {}
       if (run !== st.run || stale()) return;
       const geo = new T.BufferGeometry(), count = topo.inverseMass.length;
       geo.setAttribute('position', new T.BufferAttribute(topo.positions.slice(), 3));

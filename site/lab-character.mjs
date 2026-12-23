@@ -163,7 +163,7 @@ export function fitCharacter(T, model, { legwear = false } = {}) {
   };
   // Into Form's frame: Y up -> Z up, facing +Z -> facing -Y, centred on the body's own box.
   const toForm = new T.Matrix4().makeRotationX(Math.PI / 2);
-  const skinGeo = bake(skinMesh); skinGeo.applyMatrix4(toForm); skinGeo.computeBoundingBox();
+  const skinGeo = ownBounds(bake(skinMesh)); skinGeo.applyMatrix4(toForm); skinGeo.computeBoundingBox();
   const box = skinGeo.boundingBox.clone(), centre = box.getCenter(new T.Vector3()), place = new T.Matrix4().makeTranslation(-centre.x, -centre.y, -centre.z);
   skinGeo.applyMatrix4(place); skinGeo.computeBoundingBox();
   const skin = new T.Mesh(skinGeo, new T.MeshBasicMaterial());
@@ -184,7 +184,9 @@ export function fitCharacter(T, model, { legwear = false } = {}) {
   const stage = new T.Group(); stage.add(root);
   stage.matrixAutoUpdate = false; stage.matrix.copy(place.clone().multiply(toForm)); stage.matrixWorldNeedsUpdate = true;
   // One static surface (skin + trousers) for tape-measuring hips and inseam, where the skin itself has been removed.
-  const parts = bottoms.children.map(m => m.geometry.attributes.position.array), merged = new Float32Array(parts.reduce((n, a) => n + a.length, 0));
+  // Only each part's own vertices (the shared buffer also holds the hair: long hair behind the back read as chest).
+  const parts = bottoms.children.map(m => { const a = m.geometry.attributes.position.array, used = usedVertices(m.geometry), out = []; for (let i = 0; i < used.length; i++) if (used[i]) out.push(a[i * 3], a[i * 3 + 1], a[i * 3 + 2]); return out; });
+  const merged = new Float32Array(parts.reduce((n, a) => n + a.length, 0));
   let o = 0; for (const a of parts) { merged.set(a, o); o += a.length; }
   const surfaceGeo = new T.BufferGeometry(); surfaceGeo.setAttribute('position', new T.BufferAttribute(merged, 3)); surfaceGeo.computeBoundingBox();
   return { stage, skin, withBottoms: bottoms, pairs, surface: new T.Mesh(surfaceGeo), height: box.max.z - box.min.z, armLength };
@@ -194,6 +196,29 @@ export function fitCharacter(T, model, { legwear = false } = {}) {
  * Closes a worn garment's openings (waist, ankles, neck, cuffs) with a fan of triangles, for collision only. An open lip
  * has no clear inside, and cloth meeting it (a short tee's hem on a waistband) was pushed the wrong way and spiked.
  */
+/** Which vertices a geometry's triangles use. A character's parts (skin, hair, beard, shoes) share one vertex buffer,
+ *  each drawing its own triangles of it, so a part's own extent is that of the vertices its index names. */
+function usedVertices(geo) {
+  const n = geo.attributes.position.count, used = new Uint8Array(n);
+  if (!geo.index) { used.fill(1); return used; }
+  const idx = geo.index.array; for (let i = 0; i < idx.length; i++) used[idx[i]] = 1;
+  return used;
+}
+/** Gives the baked skin a bounding box of its own vertices (three's computeBoundingBox reads the whole shared buffer:
+ *  a mohawk or an afro made the body 10-15 cm taller, read as shoulders, and moved the whole fit), except at the
+ *  bottom: the skin under shoes and trouser hems is cut away, so the floor is the lowest point of the whole buffer. */
+function ownBounds(geo) {
+  const used = usedVertices(geo), T = window.THREE;
+  geo.computeBoundingBox = function () {
+    const p = this.attributes.position, b = this.boundingBox || (this.boundingBox = new T.Box3()); b.makeEmpty(); const v = new T.Vector3();
+    let floor = Infinity;
+    for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); if (v.z < floor) floor = v.z; if (used[i]) b.expandByPoint(v); }
+    if (floor < b.min.z) b.min.z = floor;
+    return b;
+  };
+  geo.computeBoundingBox();
+  return geo;
+}
 function capped(geo) {
   const T = window.THREE, g = geo.index ? geo.clone() : geo.clone(), idx = g.index ? Array.from(g.index.array) : [...Array(g.attributes.position.count).keys()];
   const pos = g.attributes.position, edges = new Map();
@@ -284,8 +309,8 @@ const clampRange = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 export function shoulderTop(object) {
   let hi = -Infinity, lo = Infinity; const v = new (window.THREE.Vector3)(), band = [];
   object.updateMatrixWorld(true);
-  object.traverse(n => { if (!n.isMesh) return; const p = n.geometry.attributes.position; for (let i = 0; i < p.count; i++) {
-    v.fromBufferAttribute(p, i).applyMatrix4(n.matrixWorld); if (v.z > hi) hi = v.z; if (v.z < lo) lo = v.z;
+  object.traverse(n => { if (!n.isMesh) return; const p = n.geometry.attributes.position, used = usedVertices(n.geometry); for (let i = 0; i < p.count; i++) {
+    if (!used[i]) continue; v.fromBufferAttribute(p, i).applyMatrix4(n.matrixWorld); if (v.z > hi) hi = v.z; if (v.z < lo) lo = v.z;
     const x = Math.abs(v.x); if (x > .13 && x < .17) band.push(v.z);
   } });
   if (!band.length) return -Infinity;
