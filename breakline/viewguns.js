@@ -14,7 +14,7 @@
 //                 (magazine, slide / fore-end / bolt), held by gloved arms solved onto them every frame.
 //   world         one merged mesh, one draw, under 3k triangles (+z forward, barrel on y = 0), for hands and floor.
 
-import { createGunsmith } from './gunsmith.js?v=58d87e7ce898';
+import { createGunsmith } from './gunsmith.js?v=1dd6ce4dcae6';
 const SCAN = /[?&]guns=scan\b/.test(location.search);
 const FILES = { warden: 'pistol.glb', stinger: 'variants/suomi.glb', lancer: 'variants/m4a1.glb', breach: 'shotgun.glb', halflight: 'variants/m700.glb',
   hornet: 'variants/mac10.glb', vesper: 'variants/mp5.glb', quill: 'variants/luger.glb', maul: 'variants/revolver357.glb', sentry: 'variants/m14.glb',
@@ -534,11 +534,12 @@ export function install(ctx) {
     const band = { value: new T.Color(teamHex(team)) }, seam = { value: new T.Color(TONE.pale) };
     material.onBeforeCompile = sh => {
       sh.uniforms.blBand = band; sh.uniforms.blSeam = seam; sh.uniforms.blFlash = flashU; sh.uniforms.blFlashCol = flashCol;
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 blFlashCol;uniform vec4 blFlash;').replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + FLASH_FRAG);
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 blFlashCol;uniform vec4 blFlash;float blGlove;').replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(.92,.5,blGlove);')
+        .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + FLASH_FRAG + '\ntotalEmissiveRadiance+=mix(vec3(.02,.022,.028),vec3(.075,.075,.08),blGlove)*pow(1.-abs(dot(normal,normalize(vViewPosition))),2.2);');
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float cuffAt;varying float vCuff;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvCuff=cuffAt;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vCuff;uniform vec3 blBand,blSeam;').replace('#include <map_fragment>', `#include <map_fragment>
-        {float l=dot(diffuseColor.rgb,vec3(.2126,.7152,.0722));l*=1.-.55*smoothstep(.12,.3,diffuseColor.r-diffuseColor.b);float glove=smoothstep(.69,.71,vMapUv.y);
-         vec3 cloth=mix(vec3(.020,.023,.030),vec3(.075,.082,.098),clamp(l*2.6,0.,1.)),leather=mix(vec3(.009,.009,.011),vec3(.060,.058,.056),clamp(l*3.2,0.,1.));
+        {vec3 soft=texture2D(map,vMapUv,2.6).rgb;float l=dot(soft,vec3(.2126,.7152,.0722));l*=1.-.55*smoothstep(.12,.3,soft.r-soft.b);float glove=smoothstep(.69,.71,vMapUv.y);blGlove=glove;
+         vec3 cloth=mix(vec3(.020,.023,.030),vec3(.075,.082,.098),clamp(l*2.6,0.,1.)),leather=mix(vec3(.014,.014,.016),vec3(.075,.072,.07),clamp(l*2.2,0.,1.));
          // a woven sleeve, grained leather, and a row of pale stitches either side of the cuff band
          float wf=1.-smoothstep(.15,.6,fwidth(vMapUv.x)*700.);float weave=sin(vMapUv.x*700.)*sin(vMapUv.y*700.);cloth*=1.+.16*weave*wf;leather*=1.+.07*sin(vMapUv.x*900.+sin(vMapUv.y*300.)*2.)*sin(vMapUv.y*800.)*wf;
          diffuseColor.rgb=mix(cloth,leather,glove);

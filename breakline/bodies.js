@@ -4,9 +4,9 @@
 //
 // A body is made once per seat (team, index) and reused for every round and match. Until its person has loaded (or if it
 // never does) the old box figure from fighters.js stands in.
-import { TEAM, floorAt } from './arena.js?v=58d87e7ce898';
-import { createFigure as boxFigure } from './fighters.js?v=58d87e7ce898';
-import { createLooks } from './looks.js?v=58d87e7ce898';
+import { TEAM, floorAt } from './arena.js?v=1dd6ce4dcae6';
+import { createFigure as boxFigure } from './fighters.js?v=1dd6ce4dcae6';
+import { createLooks } from './looks.js?v=1dd6ce4dcae6';
 
 // Four people a team. Their heads and hair are not drawn: the helmet replaces them.
 const PEOPLE = [['boulevard', 'harbor', 'riviera', 'marina'], ['midnight', 'coast', 'garden', 'sunset']];
@@ -35,6 +35,24 @@ export function install(ctx) {
     plate: new T.MeshStandardMaterial({ vertexColors: true, roughness: .42, metalness: .35, side: T.DoubleSide, emissive: TEAM[t].color, emissiveIntensity: .03 }),
     lit: new T.MeshBasicMaterial({ color: TEAM[t].color, side: T.DoubleSide, toneMapped: false }),
   }));
+  // Armour that reads as a solid thing against any wall: shaded by which way a plate faces (lit from above, darker
+  // underneath), an edge light in the team's colour that grows with distance, and lit by flashes and blasts (ctx.fx.lights).
+  // No lights are added; `?rim=0` leaves the plain material for comparison.
+  if (!/[?&]rim=0\b/.test(location.search)) mats.forEach((m, t) => {
+    const rim = { value: new T.Color(TEAM[t].color) }, L = ctx.fx?.lights;
+    m.plate.roughness = .38; m.plate.metalness = .28;
+    m.plate.onBeforeCompile = sh => {
+      sh.uniforms.blRim = rim; if (L) Object.assign(sh.uniforms, L.uniforms);
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vBlUp;varying vec3 vBlW;')
+        .replace('#include <project_vertex>', '#include <project_vertex>\nvBlW=(modelMatrix*vec4(transformed,1.)).xyz;vBlUp=normalize((vec4(transformedNormal,0.)*viewMatrix).xyz).y;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vBlUp;varying vec3 vBlW;uniform vec3 blRim;' + (L ? L.glsl : ''))
+        .replace('#include <color_fragment>', '#include <color_fragment>\nfloat blFace=gl_FrontFacing?vBlUp:-vBlUp;diffuseColor.rgb*=mix(.55,1.06,smoothstep(-.85,.75,blFace));')
+        .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+        {float f=pow(1.-abs(dot(normal,normalize(vViewPosition))),3.),far=smoothstep(6.,40.,length(vViewPosition));
+         totalEmissiveRadiance+=blRim*f*(.3+.5*far)+blRim*.035*far;${L ? 'totalEmissiveRadiance+=diffuseColor.rgb*fxLight(vBlW)*.6;' : ''}}`);
+    };
+    m.plate.customProgramCacheKey = () => 'bl-plate' + (L ? 'L' : '');
+  });
   const hidden = new T.MeshBasicMaterial({ visible: false });
   const suits = new Map();                 // a character's clothes, darkened to an undersuit
   function suit(source) {
