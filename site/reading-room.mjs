@@ -2,11 +2,11 @@
 // book, a random book, the plates) and Today (one page a day), plus the reader's card. The reader itself is
 // site/reader.mjs; saved state site/reading-store.mjs; the books site/data/reading/ (tools/site/build-reading-room.mjs).
 // window.btrReading: state(), randomBook(), search(query), card(), day(offset).
-import { h, icon, button, cover, toast, dialog, reduced, plural, ago } from '/site/reading-ui.mjs?v=rrae46b93e37';
-import { books, book, daily, plates, pageAt, readingTime, searchAll, snippet } from '/site/reading-data.mjs?v=rrae46b93e37';
-import * as store from '/site/reading-store.mjs?v=rrae46b93e37';
-import { openFromPage, route } from '/site/reader.mjs?v=rrae46b93e37';
-import { circleSession, shareNote, notesFor } from '/site/reading-notes.mjs?v=rrae46b93e37';
+import { h, icon, button, cover, toast, dialog, reduced, plural, ago } from '/site/reading-ui.mjs?v=rrc681785c39';
+import { books, book, daily, plates, pageAt, readingTime, searchAll, snippet } from '/site/reading-data.mjs?v=rrc681785c39';
+import * as store from '/site/reading-store.mjs?v=rrc681785c39';
+import { openFromPage, route } from '/site/reader.mjs?v=rrc681785c39';
+import { circleSession, shareNote, notesFor } from '/site/reading-notes.mjs?v=rrc681785c39';
 
 const $ = id => document.getElementById(id);
 const VIEW = 'btr-read-view';
@@ -141,7 +141,8 @@ function openPlate(plate, entry, set) {
         Object.assign(button('Previous', { icon: 'back', className: 'rr-btn', onclick: () => { index--; draw(); } }), { disabled: index === 0 }),
         Object.assign(button('Next', { icon: 'next', className: 'rr-btn', onclick: () => { index++; draw(); } }), { disabled: index === set.length - 1 }),
         button(item.c != null ? 'Read the page it is on' : 'Open the book', { icon: 'book', className: 'rr-btn rr-btn-solid', onclick: () => { box.close(); openFromPage(from.slug, item.c ?? null, item.b || 0); } }),
-        button('Wear this plate', { icon: 'shirt', className: 'rr-btn', onclick: () => wearPlate(item, from) })));
+        button('Wear this plate', { icon: 'shirt', className: 'rr-btn', onclick: () => wearPlate(item, from) }),
+        item.src && h('a', { className: 'rr-link', href: item.src, target: '_blank', rel: 'noopener', textContent: 'See it in the original scan ↗' })));
   };
   box.addEventListener('keydown', event => { if (event.key === 'ArrowRight' && index < set.length - 1) { index++; draw(); } if (event.key === 'ArrowLeft' && index > 0) { index--; draw(); } });
   draw(); open();
@@ -152,7 +153,7 @@ async function wearPlate(plate, entry) {
     const blob = await (await fetch(plate.print || plate.full || plate.thumb, { mode: 'cors' })).blob();
     if (blob.size > 2.9e6) throw new Error('large');
     const dataUrl = await new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = reject; reader.readAsDataURL(blob); });
-    (await import('/site/quote-card.mjs?v=rrae46b93e37')).sendToLab(dataUrl, `${plate.cap || 'Plate'}, ${entry.title}`);
+    (await import('/site/quote-card.mjs?v=rrc681785c39')).sendToLab(dataUrl, `${plate.cap || 'Plate'}, ${entry.title}`);
   } catch { toast('This plate could not be fetched. Open the original scan and save it from there.'); }
 }
 
@@ -224,7 +225,7 @@ async function buildToday() {
       h('figure', { className: 'rr-today-page' }, cover(entry, 'rr-cover-s rr-today-cover'), h('blockquote', {}, passage), h('figcaption', {}, where),
         h('div', { className: 'rr-today-actions' },
           button('Keep reading from here', { icon: 'book', className: 'rr-btn rr-btn-solid', onclick: () => openFromPage(pick.s, pick.c, pick.b) }),
-          button('Quote card', { icon: 'image', className: 'rr-btn', onclick: async () => { const text = passage.dataset.quote; if (!text) return; store.count('cards'); (await import('/site/quote-card.mjs?v=rrae46b93e37')).openQuoteCard({ quote: text, title: entry.title, author: entry.author, year: entry.year, page: passage.dataset.page, look: document.documentElement.dataset.archiveTheme === 'night' ? 'night' : 'paper', link: `${location.origin}/archive#read/${pick.s}/${pick.c + 1}/b${pick.b}` }); } }))),
+          button('Quote card', { icon: 'image', className: 'rr-btn', onclick: async () => { const text = passage.dataset.quote; if (!text) return; store.count('cards'); (await import('/site/quote-card.mjs?v=rrc681785c39')).openQuoteCard({ quote: text, title: entry.title, author: entry.author, year: entry.year, page: passage.dataset.page, look: document.documentElement.dataset.archiveTheme === 'night' ? 'night' : 'paper', link: `${location.origin}/archive#read/${pick.s}/${pick.c + 1}/b${pick.b}` }); } }))),
       h('aside', { className: 'rr-today-side' },
         h('section', { className: 'rr-side-card' }, h('h2', {}, icon('spark', 14), ' Why this page'), h('p', { textContent: pick.x })),
         h('section', { className: 'rr-side-card' }, h('h2', {}, icon('people', 15), ' Readers on this page'), shared, sayForm(pick, entry, passage, shared)),
