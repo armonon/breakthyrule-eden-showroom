@@ -89,5 +89,25 @@ export function install(ctx) {
     if (left <= warn) tone(1500 + (warn - left) * 160, .03, 'square', .03 + .02 * (1 - left / warn));
   });
 
-  ctx.cues = { stats, state: f => state.get(f) };
+  // ---------------------------------------------------------------- grenade danger
+  // A live frag that can hurt you (an enemy's, or your own) within its blast and a little more: a marker round the
+  // crosshair points at it with the distance, and a beep quickens as the fuse runs down.
+  const warn = document.createElement('div'); warn.id = 'nadewarn'; warn.innerHTML = '<i></i><b></b>'; ctx.$('hud').append(warn);
+  const arrow = warn.firstChild, label = warn.lastChild; let beepAt = 0, danger = null;
+  hooks.on('frame', () => {
+    const me = game.me; let best = null, bd = 1e9;
+    if (me?.alive && game.phase === 'live') for (const n of game.grenades) {
+      if (n.smoke || n.t <= 0 || (n.f.team === me.team && n.f !== me)) continue;
+      const p = n.m.position, d = Math.hypot(p.x - me.x, p.y - me.y - 1, p.z - me.z); if (d < bd) { bd = d; best = n; }
+    }
+    const R = ctx.rules().frag; danger = best && bd < R.radius + 2.5 ? best : null;
+    if (!danger) { ctx.put(warn, 'class', ''); return; }
+    const p = danger.m.position, a = Math.atan2(p.x - me.x, p.z - me.z) - ctx.P.look.yaw;
+    ctx.put(warn, 'class', bd < R.radius ? 'show hot' : 'show');
+    ctx.put(arrow, 'transform', `rotate(${(-a * 180 / Math.PI / 4 | 0) * 4}deg)`); ctx.put(label, 'text', `${Math.max(1, Math.round(bd))} m`);
+    const now = performance.now(), every = 110 + 420 * Math.max(0, Math.min(1, danger.t / R.fuse));
+    if (now - beepAt > every && !ctx.paused()) { beepAt = now; tone(bd < R.radius ? 1900 : 1500, .05, 'square', bd < R.radius ? .06 : .035); stats.beeps = (stats.beeps || 0) + 1; }
+  });
+
+  ctx.cues = { stats, state: f => state.get(f), danger: () => danger && { t: +danger.t.toFixed(2), at: [danger.m.position.x, danger.m.position.z] } };
 }
