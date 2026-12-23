@@ -600,7 +600,7 @@ function createLab({ store, env = {}, stripe = null, square = null, artworkPool 
     let released = await squareOrders.sweepExpired();
     for (const key of await store.list("orders/")) {
       const o = (await store.get(key))?.value;
-      if (o?.provider !== "square" && o?.payment.status === "pending" && o.reservation.state === "held" && o.reservation.expiresAt + SWEEP_GRACE_MS < now()) {
+      if (o?.provider !== "square" && o?.payment?.status === "pending" && o.reservation?.state === "held" && o.reservation.expiresAt + SWEEP_GRACE_MS < now()) {
         await markEnded(o.id, "expired");
         released++;
       }

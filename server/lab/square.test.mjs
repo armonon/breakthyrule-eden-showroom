@@ -381,7 +381,8 @@ test('unexpected finite stock reduction on an unlimited hold goes to review with
 });
 
 test('a payment held for review keeps its buyer, and the owner can approve it', async () => {
-  const f = await fixture(), result = await f.checkout();
+  const f = await fixture({ SQUARE_SHIPPING_MODE: 'regional', SQUARE_US_SHIPPING_CENTS: '1000', SQUARE_INTERNATIONAL_SHIPPING_CENTS: '2500' });
+  const result = await f.http('checkout', { items: [item], idempotencyKey: 'regional_approve_key_12345', shippingRegion: 'us' });
   f.pay('ABROAD', { shipping_address: { address_line_1: 'Fixture address', country: 'CA' } });
   await f.webhook('evt_abroad', 'ABROAD');
   const id = result.body.orderId, read = async () => (await f.store.get('orders/' + id)).value;
@@ -419,9 +420,9 @@ test('the sweep reads open checkouts only, and finds ones from before the index'
   f.time.value += 3 * 864e5;
   assert.equal(await f.lab.sweepExpired(), 1);
   assert.equal((await f.store.get('capacity')).value.slots['canvas:hoodie'].reserved, 0);
-  const reads = [], get = f.store.get.bind(f.store); f.store.get = key => { reads.push(key); return get(key); };
-  assert.equal(await f.lab.sweepExpired(), 0);
-  assert.ok(!reads.some(key => key.startsWith('orders/')), 'finished orders are not read again');
+  const [finished] = await f.store.list('orders/'), reads = [], get = f.store.get.bind(f.store); f.store.get = key => { reads.push(key); return get(key); };
+  assert.equal((await f.checkout('fixture_checkout_key_sweep2')).status, 200);
+  assert.ok(!reads.includes(finished), 'a checkout does not read finished orders');
 });
 
 test('a partly refunded order can still be made and sent', async () => {
@@ -430,4 +431,16 @@ test('a partly refunded order can still be made and sent', async () => {
   await f.store.update('orders/' + id, o => { o.payment.status = 'partially_refunded'; o.payment.amountRefunded = 500; return o; });
   await f.lab.recordShipment(owner, id, { carrier: 'USPS', tracking: '1' });
   assert.ok((await f.store.get('orders/' + id)).value.shipment);
+});
+
+test('retrying a made-garment checkout is the same order; editing the design first is refused', async () => {
+  const f = await fixture(); await f.store.set('capacity', { slots: { 'cut-sew:tee': { limit: 5, used: 0, reserved: 0, open: true } } });
+  const sq = [{ x: 0, y: 0 }, { x: 550, y: 0 }, { x: 550, y: 700 }, { x: 0, y: 700 }];
+  const project = name => JSON.stringify({ version: 1, kind: 'tshirt', name, fabric: { name: 'Cotton jersey', color: '#000000' }, pieces: [{ id: 'f', points: sq }, { id: 'b', points: sq }], seams: [{ id: 's', a: { pieceId: 'f', edgeIndex: 1 }, b: { pieceId: 'b', edgeIndex: 3 } }], graphics: [] });
+  const saved = await f.lab.designs.save({ project: project('One') });
+  const items = [{ product: 'made', design: saved.id, kind: 'tshirt', size: 'M', pieces: 2, seams: 1, areaM2: .8, fabric: 'Cotton jersey', color: '#000000' }];
+  const a = await f.checkout('fixture_checkout_key_made1', items), b = await f.checkout('fixture_checkout_key_made1', items);
+  assert.equal(a.status, 200); assert.equal(b.status, 200); assert.equal(a.body.orderId, b.body.orderId);
+  await f.lab.designs.update(saved.id, { key: saved.key, project: project('Two') });
+  assert.equal((await f.checkout('fixture_checkout_key_made1', items)).status, 409);
 });

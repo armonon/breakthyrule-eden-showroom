@@ -63,7 +63,7 @@ function crosses(p) {
 }
 const box = p => { let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; for (const q of p) { x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y); } return p.length ? (x1 - x0) * (y1 - y0) : 0; };
 // Facings are small strips inside a garment and come free up to this much cloth in all.
-const FREE_FACING_MM2 = 0.2e6;
+const FREE_FACING_MM2 = 0.3e6;
 
 /** What the studio needs to know about a Form project, worked out the same way on both sides. */
 export function madeFacts(project) {

@@ -56,22 +56,11 @@ test('the open forms have a limit per visitor, and a whole IPv6 /64 is one visit
 
 test('one damaged order record does not hide the others', async () => {
   const { lab, store } = setup();
+  await store.set('capacity', { slots: { 'canvas:hoodie': { limit: 5, used: 0, reserved: 0, open: true } } });
   await lab.checkout({ items: [{ product: 'garment', construction: 'canvas', labMode: 'blank', garment: 'hoodie', size: 'M', fit: 'blank', color: 'black', artwork: 'artists-choice', quantity: 1 }], idempotencyKey: 'safety_fixture_key_01', origin: 'https://fixture.invalid' });
   await store.set('orders/BTR-BROKEN22', { id: 'BTR-BROKEN22' });
   const quiet = console.error; console.error = () => {};
   try { assert.equal((await lab.listOrders({ email: 'owner@example.test', role: 'owner' }, {})).length, 1); } finally { console.error = quiet; }
-});
-
-test('retrying a made-garment checkout is the same order; editing the design afterwards is a different one', async () => {
-  const { lab, store } = setup();
-  await store.set('capacity', { slots: { 'cut-sew:tee': { limit: 5, used: 0, reserved: 0, open: true } } });
-  const saved = await lab.designs.save({ project: JSON.stringify(project()) });
-  const item = { product: 'made', design: saved.id, kind: 'tshirt', size: 'M', pieces: 2, seams: 1, areaM2: .8, fabric: 'Cotton jersey', color: '#000000' };
-  const go = () => lab.checkout({ items: [item], idempotencyKey: 'safety_fixture_key_02', origin: 'https://fixture.invalid' });
-  const a = await go(), b = await go();
-  assert.equal(a.orderId, b.orderId);
-  await lab.designs.update(saved.id, { key: saved.key, project: JSON.stringify(project({ name: 'Changed' })) });
-  await assert.rejects(go, e => e.status === 409);
 });
 
 test('a pattern is priced by its cloth: resized, curved, crossed or hidden in facings', () => {
