@@ -6,7 +6,7 @@
 // kills and flinches at blasts, with the city's ambience under it and the crowd's roar over it. Nothing here is solid:
 // the layout's boxes decide what can be walked on or shot. No lights are added; the crowd and the lamps carry heat for
 // the thermal scope through ctx.heatDraws (thermal.js).
-import { BOUNDS, BAY_X } from './arena.js?v=5ec976566f18';
+import { BOUNDS, BAY_X } from './arena.js?v=f4e174e7e66d';
 
 const P = '/assets/cowninja/props/', LP = '/assets/look-pilot/';
 const MODELS = { lamp: P + 'street_lamp_01.glb', crate: P + 'wooden_crate_01.glb', barrel: P + 'barrel_01.glb', shrub: P + 'shrub_03.glb', car: P + 'pickup.glb', statue: LP + 'gothic_statue.glb', trees: '/assets/breakline/trees.glb',
@@ -269,7 +269,8 @@ export function buildLife(scene, L, root) {
   const snd = { c: null, master: null, bed: null, crowd: null, buf: {}, next: 0, on: false };
   function startSound() {
     if (snd.c || !window.AudioContext) return;
-    try { snd.c = new AudioContext(); snd.master = snd.c.createGain(); snd.master.gain.value = (ctx.settings?.volume ?? .8) * .6; snd.master.connect(snd.c.destination); } catch { snd.c = null; return; }
+    try { snd.shared = !!ctx.audioContext; snd.c = ctx.audioContext || new AudioContext();   // one sound context for the page: a second one cost 50 ms as the match began
+      snd.master = snd.c.createGain(); snd.master.gain.value = (ctx.settings?.volume ?? .8) * .6; snd.master.connect(snd.c.destination); } catch { snd.c = null; return; }
     snd.c.resume?.();
     for (const [key, list] of Object.entries(got.audio)) { snd.buf[key] = []; for (const ab of list) snd.c.decodeAudioData(ab.slice(0)).then(b => { snd.buf[key].push(b); if (snd.buf[key].length === 1) loop(key); }).catch(() => { }); }
   }
@@ -287,7 +288,7 @@ export function buildLife(scene, L, root) {
     roundEnd: () => { cheer.v = 1; cheer.hold = 3.5; excite = 1; shot('crowd-roar', .6); },
     go: () => { cheer.v = .7; cheer.hold = 1.6; excite = Math.min(1, excite + .5); shot('crowd-roar', .45); },
     matchEnd: () => { cheer.v = 1; cheer.hold = 5; excite = 1; shot('crowd-roar', .7); },
-    match: () => startSound(),
+    match: () => { if (!ctx.rehearsing) startSound(); },
     prewarm: () => { setupHeat(); try { if (heat) ctx.renderer.compile(heat.scn, ctx.camera); } catch { } },
   };
   for (const [name, fn] of Object.entries(react)) offs.push(hooks.on(name, fn));
@@ -352,7 +353,7 @@ export function buildLife(scene, L, root) {
     if (want !== live.want) setCrowd(want);
   }
   let gone = false;
-  bakeCrowd().catch(err => console.warn('[breakline] the roof crowd stays simple:', err));
+  ctx.crowdReady = bakeCrowd().catch(err => console.warn('[breakline] the roof crowd stays simple:', err));
 
   // ---------------------------------------------------------------- every frame
   let time = 0, farAt = 12;
@@ -376,7 +377,7 @@ export function buildLife(scene, L, root) {
     root, wind, dress, unfreeze, ready() { if (used) return; used = true; try { useModels(); } catch (err) { console.warn('[breakline] map models', err); } },
     dispose() {
       gone = true; for (const off of offs) off(); const i = ctx.heatDraws?.indexOf(heat?.draw); if (i >= 0) ctx.heatDraws.splice(i, 1);
-      try { snd.bed?.gain.setTargetAtTime(0, snd.c.currentTime, .1); snd.crowd?.gain.setTargetAtTime(0, snd.c.currentTime, .1); setTimeout(() => snd.c?.close(), 400); } catch { }
+      try { snd.bed?.gain.setTargetAtTime(0, snd.c.currentTime, .1); snd.crowd?.gain.setTargetAtTime(0, snd.c.currentTime, .1); setTimeout(() => { if (snd.shared) snd.master?.disconnect(); else snd.c?.close(); }, 400); } catch { }
       heat?.scn.traverse(o => { o.geometry?.dispose?.(); o.material?.dispose?.(); }); for (const o of owned) o.dispose?.();
     },
   };

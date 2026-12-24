@@ -8,7 +8,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const MODULES = ['reading-room', 'book-view', 'reader', 'reading-ui', 'reading-data', 'reading-store', 'reading-notes', 'quote-card'];
+const MODULES = ['reading-room', 'book-view', 'reader', 'reading-ui', 'reading-data', 'reading-store', 'reading-notes', 'reading-sync', 'collection', 'quote-card'];
 const files = [...MODULES.map(name => `site/${name}.mjs`), 'site/reading-room.css'];
 const stamp = new RegExp(`(/site/(?:${MODULES.join('|')})\\.mjs|/site/reading-room\\.css)\\?v=[A-Za-z0-9_-]+`, 'g');
 const hash = createHash('sha256');

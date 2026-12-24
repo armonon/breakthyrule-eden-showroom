@@ -3,10 +3,10 @@
 // Tree's sparks, the book's claims and then-and-now cards on the page that says them, readers' shared notes and your own.
 // Select text for highlight / note / quote card / copy. Listen reads aloud sentence by sentence with the browser's voice.
 // window.btrReader: open(slug, chapter, block), close(), state().
-import { h, icon, button, cover, toast, reduced, plural } from '/site/reading-ui.mjs?v=rrff97fb5879';
-import { books, book, pageAt, readingTime, searchBook, snippet } from '/site/reading-data.mjs?v=rrff97fb5879';
-import * as store from '/site/reading-store.mjs?v=rrff97fb5879';
-import { notesFor, shareNote } from '/site/reading-notes.mjs?v=rrff97fb5879';
+import { h, icon, button, cover, toast, reduced, plural } from '/site/reading-ui.mjs?v=rrfcd958102b';
+import { books, book, pageAt, readingTime, searchBook, snippet } from '/site/reading-data.mjs?v=rrfcd958102b';
+import * as store from '/site/reading-store.mjs?v=rrfcd958102b';
+import { notesFor, shareNote } from '/site/reading-notes.mjs?v=rrfcd958102b';
 
 const PREFS = 'btr-reader-prefs';
 export const LOOKS = [['paper', 'Paper'], ['night', 'Night'], ['typewriter', 'Typewriter'], ['bitmap', 'Bitmap']];
@@ -308,7 +308,7 @@ function track() {
   ui.progress.parentElement.title = c < 0 ? 'Not started' : `${done}% of the book`;
   if (c < 0) return;
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => { if (at && at.c === c) { const b = topBlock(); store.setPlace(at.slug, c, b, data.chapters.length); markState(); } }, 500);
+  saveTimer = setTimeout(() => { if (at && at.c === c) { const b = topBlock(); store.setPlace(at.slug, c, b, data.chapters.length); if (data.outside) store.nameBook(at.slug, data); markState(); } }, 500);
 }
 function markState() {
   if (!at) return;
@@ -472,7 +472,7 @@ function noteEditor(parts, existing = null, rect = null) {
   area.focus();
 }
 async function quote(text, b) {
-  const { openQuoteCard } = await import('/site/quote-card.mjs?v=rrff97fb5879');
+  const { openQuoteCard } = await import('/site/quote-card.mjs?v=rrfcd958102b');
   store.count('cards');
   const { data, c, slug } = at;
   openQuoteCard({ quote: text, title: data.title, author: data.author, year: data.year, page: pageAt(data.chapters[c], b), look: lookNow(), link: `${location.origin}/archive#read/${slug}/${c + 1}/b${b}` });

@@ -4,9 +4,9 @@
 //
 // A body is made once per seat (team, index) and reused for every round and match. Until its person has loaded (or if it
 // never does) the old box figure from fighters.js stands in.
-import { TEAM, floorAt } from './arena.js?v=5ec976566f18';
-import { createFigure as boxFigure } from './fighters.js?v=5ec976566f18';
-import { createLooks } from './looks.js?v=5ec976566f18';
+import { TEAM, floorAt } from './arena.js?v=f4e174e7e66d';
+import { createFigure as boxFigure } from './fighters.js?v=f4e174e7e66d';
+import { createLooks } from './looks.js?v=f4e174e7e66d';
 
 // Four people a team. Their heads and hair are not drawn: the helmet replaces them.
 const PEOPLE = [['boulevard', 'harbor', 'riviera', 'marina'], ['midnight', 'coast', 'garden', 'sunset']];
@@ -146,7 +146,14 @@ export function install(ctx) {
     }
     p.needsUpdate = true;
   }
+  // A look's armour is built once for each team: a second body in the same look (a replay's double) wears the same geometry.
+  const suitsBuilt = new WeakMap();
+  function wear(person, team, geo) {
+    const mesh = new T.SkinnedMesh(geo, [mats[team].plate, mats[team].lit]); mesh.name = 'Armour'; mesh.frustumCulled = false; mesh.castShadow = true;
+    person.root.add(mesh); mesh.bind(person.skeleton, new T.Matrix4()); return mesh;
+  }
   function buildArmour(person, team, lodGeos = []) {
+    const made = lodGeos[0] && suitsBuilt.get(lodGeos[0]); if (made?.[team]) return wear(person, team, made[team]);
     if (araMode) for (const g of new Set([...bodyMeshes(person).map(m => m.geometry), ...lodGeos])) gather(g, person, (person.height || 1.75) / TALL);
     const U = araMode ? (person.height || 1.75) / TALL : 1, bones = person.skeleton.bones, { pos, si, sw, headTop } = fitSource(person, U);
     const index = new Map(bones.map((b, i) => [b.name, i]));
@@ -335,9 +342,8 @@ export function install(ctx) {
     const merge = window.ShowroomBufferGeometryUtils.mergeGeometries;
     const a = merge(plates), b = merge(lights), both = merge([a, b], true);
     for (const g of [...plates, ...lights, a, b]) g.dispose();
-    const mesh = new T.SkinnedMesh(both, [mats[team].plate, mats[team].lit]); mesh.name = 'Armour'; mesh.frustumCulled = false; mesh.castShadow = true;
-    person.root.add(mesh); mesh.bind(person.skeleton, new T.Matrix4());
-    return mesh;
+    if (lodGeos[0]) { const kept = made || []; kept[team] = both; suitsBuilt.set(lodGeos[0], kept); }
+    return wear(person, team, both);
   }
 
   // ---------------------------------------------------------------- one seat
@@ -710,8 +716,7 @@ export function install(ctx) {
         window.GardenMotionMatch?.build(A); ready = true; araMode = true; mark('motion');
         await looks.prepare();                    // only what is not already baked (normally nothing)
         for (const w of looks.all()) {
-          for (const team of [0, 1]) { const key = `${team}|${w.key}|0`, b = createBody(team, bodies.size); b.bind(null); bodies.set(key, b); b.load({ def: w.def }); b.lookKey = b.look = w.key; built.push(b); }
-          await pause();
+          for (const team of [0, 1]) { const key = `${team}|${w.key}|0`, b = createBody(team, bodies.size); b.bind(null); bodies.set(key, b); b.load({ def: w.def }); b.lookKey = b.look = w.key; built.push(b); await pause(); }
         }
       } catch (e) { console.warn('[breakline] real looks did not build, using the stock fighters', e); for (const b of bodies.values()) b.root.removeFromParent(); bodies.clear(); araMode = false; ready = false; }
     }

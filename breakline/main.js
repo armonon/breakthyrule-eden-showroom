@@ -5,28 +5,28 @@
 // The player moves with the game's own movement (player-movement.js + parkour.js through expedition-controller.js:
 // sprint, slide, vault and clamber), with this mode's kit on top: thrust, ground pound, a hover while aiming in the
 // air and a sprinting shoulder charge. Bots press the same buttons through the same weapon code.
-import { movementWorld, navGrid, rayBoxes, setBarrier, floorAt, TEAM, PAD_X, BOUNDS } from './arena.js?v=5ec976566f18';
-import { WEAPONS, LOADOUT, PRESET, applyDamage, damageAt, makeFighter, arm, MEDALS } from './rules.js?v=5ec976566f18';
-import { createFigure, gunMesh } from './fighters.js?v=5ec976566f18';
-import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=5ec976566f18';
-import { createSim, findHolds } from './sim.js?v=5ec976566f18';
-import { installMovement, makeMover } from './sim-move.js?v=5ec976566f18';
+import { movementWorld, navGrid, rayBoxes, setBarrier, floorAt, TEAM, PAD_X, BOUNDS } from './arena.js?v=f4e174e7e66d';
+import { WEAPONS, LOADOUT, PRESET, applyDamage, damageAt, makeFighter, arm, MEDALS } from './rules.js?v=f4e174e7e66d';
+import { createFigure, gunMesh } from './fighters.js?v=f4e174e7e66d';
+import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=f4e174e7e66d';
+import { createSim, findHolds } from './sim.js?v=f4e174e7e66d';
+import { installMovement, makeMover } from './sim-move.js?v=f4e174e7e66d';
 
-import { createHooks } from './hooks.js?v=5ec976566f18';
-import { install as installBodies } from './bodies.js?v=5ec976566f18';
-import { install as installViewGuns } from './viewguns.js?v=5ec976566f18';
-import { install as installMaps, mapId, mapLayout, buildMap, loadMap } from './maps.js?v=5ec976566f18';
-import { install as installThermal } from './thermal.js?v=5ec976566f18';
-import { install as installFeel } from './feel.js?v=5ec976566f18';
-import { install as installImpacts } from './impacts.js?v=5ec976566f18';
-import { install as installStyles } from './styles.js?v=5ec976566f18';
-import { install as installPost, tierAtLoad, patchChunks } from './post.js?v=5ec976566f18';
-import { install as installReverb } from './reverb.js?v=5ec976566f18';
-import { install as installFx } from './fx.js?v=5ec976566f18';
-import { install as installCues } from './cues.js?v=5ec976566f18';
-import { install as installReport } from './report.js?v=5ec976566f18';
-import { install as installCoach } from './coach.js?v=5ec976566f18';
-import { install as installOptions, applyPalette } from './options.js?v=5ec976566f18';
+import { createHooks } from './hooks.js?v=f4e174e7e66d';
+import { install as installBodies } from './bodies.js?v=f4e174e7e66d';
+import { install as installViewGuns } from './viewguns.js?v=f4e174e7e66d';
+import { install as installMaps, mapId, mapLayout, buildMap, loadMap } from './maps.js?v=f4e174e7e66d';
+import { install as installThermal } from './thermal.js?v=f4e174e7e66d';
+import { install as installFeel } from './feel.js?v=f4e174e7e66d';
+import { install as installImpacts } from './impacts.js?v=f4e174e7e66d';
+import { install as installStyles } from './styles.js?v=f4e174e7e66d';
+import { install as installPost, tierAtLoad, patchChunks } from './post.js?v=f4e174e7e66d';
+import { install as installReverb } from './reverb.js?v=f4e174e7e66d';
+import { install as installFx } from './fx.js?v=f4e174e7e66d';
+import { install as installCues } from './cues.js?v=f4e174e7e66d';
+import { install as installReport } from './report.js?v=f4e174e7e66d';
+import { install as installCoach } from './coach.js?v=f4e174e7e66d';
+import { install as installOptions, applyPalette } from './options.js?v=f4e174e7e66d';
 
 const THREE = window.THREE;
 // The parts' shared context: filled in before anything is played (see docs/breakline/README.md).
@@ -73,6 +73,7 @@ function setViewGun(kind) { ctx.viewGun?.(kind); }
 // ---------------------------------------------------------------- the player's movement
 installMovement(window);
 let controller = null;
+let rehearsal = null, warmedFor = '';   // the match set up behind the menu (rehearse), and what it was set up for
 function makeController() {
   try { return makeMover(window, L, onEffect); }
   catch (e) { console.error('[breakline] movement unavailable', e); return null; }
@@ -84,7 +85,7 @@ let actx = null, master = null, bank = null, steps = null, noiseBuf = null;
 function startAudio() {
   if (actx) { actx.resume?.(); return; }
   const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
-  actx = new A(); master = actx.createGain(); master.gain.value = settings.volume; master.connect(actx.destination);
+  actx = new A(); ctx.audioContext = actx; master = actx.createGain(); master.gain.value = settings.volume; master.connect(actx.destination);
   // Game sounds go through the room's reverb (reverb.js); the interface's tones stay dry on the master.
   let bus = master; try { bus = ctx.reverb?.attach(actx, master) || master; } catch { bus = master; }
   try { bank = window.createCombatAudio?.({ camera, T: THREE }); bank?.load(actx, bus); } catch { bank = null; }
@@ -206,8 +207,8 @@ function setMap(id, chosen = false) {
 // PLAY waits until the map has what it loads.
 function waitForMap(id) {
   const play = $('play'); if (!controller) return;
-  play.disabled = true; game.mapReady = false;
-  loadMap(id).catch(e => console.warn('[breakline] map scenery did not load', e)).then(() => { if (L.id !== id) return; arena.ready?.(renderer); return settle(); }).then(() => { if (L.id !== id) return; play.disabled = false; game.mapReady = true; maybeSplat(); });
+  play.disabled = true; game.mapReady = false; rehearsal = null; warmedFor = '';
+  loadMap(id).catch(e => console.warn('[breakline] map scenery did not load', e)).then(() => { if (L.id !== id) return; arena.ready?.(renderer); return settle(); }).then(() => { if (L.id !== id) return; play.disabled = false; game.mapReady = true; maybeSplat(); rehearse(); });
 }
 // Shaders compile in the background (KHR_parallel_shader_compile) before anything new is drawn: while settle() runs,
 // frames skip the draw and the canvas keeps its last picture, so the page never stalls on a first draw (the menu's
@@ -229,12 +230,38 @@ function settle() {
   }).finally(() => { renderer.setRenderTarget(null); settling--; });
 }
 function newMatch() {
-  setMap(visitMap || settings.map);
+  // The map is set again only when it changes: setting the one that stands would settle it, and rehearse, all over.
+  if (mapId(visitMap || settings.map) === L.id) ctx.feel?.unswap?.(); else setMap(visitMap || settings.map);
   const botSeat = game.botSeat;
   sim.newMatch({ size: settings.size, humans: [0], practice: ctx.practice || null });   // ctx.practice: the range (coach.js)
   if (controller) controller = game.me.ctl || controller;
   if (botSeat) { game.me.bot = true; game.me.brain = createBrain(game.me, game); }
-  prewarm();
+  if (warmedFor !== warmKey()) prewarm(); else setViewGun(game.me.weapons[game.me.slot].kind);
+}
+// The dress rehearsal: once the map, the people and the crowd are in, a full match is set up behind the menu, its shaders
+// compile in the background, everything is drawn once, and it is cleared away again. Done on the PLAY tap instead, this
+// froze a phone for a third of a second, and people still arriving made the launch stutter.
+const warmKey = () => L.id + '|' + (ctx.post?.target() ? 'post' : 'screen');
+const nap = ms => new Promise(r => setTimeout(r, ms));
+function rehearse() {
+  return rehearsal ||= (async () => {
+    const id = L.id, still = () => L.id === id && game.phase === 'menu' && !net?.active;
+    await Promise.race([Promise.allSettled([window.breaklineBodies?.loading, ctx.crowdReady]), nap(9000)]);
+    if (!still()) return;
+    settling++; ctx.rehearsing = true; const undo = [];
+    try {
+      startAudio();   // opening the sound takes 0.1 s: opened here, silent, and let sound by the tap (startAudio again resumes it)
+      sim.newMatch({ size: 4, humans: [0], practice: null }); game.phase = 'menu';
+      for (const f of game.fighters) { f.fig.setGun(f.weapons[0].kind); f.fig.root.traverse(o => { if (!o.visible) { o.visible = true; undo.push(o); } }); }
+      renderer.setRenderTarget(ctx.post?.target() || null);
+      const jobs = renderer.compileAsync ? [renderer.compileAsync(scene, camera), renderer.compileAsync(viewScene, viewCam)] : [];
+      renderer.setRenderTarget(null);
+      await Promise.race([Promise.allSettled(jobs), nap(6000)]);
+      for (const o of undo) o.visible = false;
+      if (still()) { prewarm(); warmedFor = warmKey(); }
+    } catch (e) { console.warn('[breakline] rehearsal skipped', e); }
+    finally { settling--; ctx.rehearsing = false; if (still()) { clearAll(); game.phase = 'menu'; } }
+  })();
 }
 
 // Compile every shader the match can use before it starts: all guns in hand and on the floor, the flag, grenades,
@@ -701,7 +728,21 @@ for (const el of document.querySelectorAll('select[data-set="look"]')) el.addEve
   const q = new URLSearchParams(location.search); q.delete('splat'); q.delete('form'); const s = q.toString();
   location.replace(location.pathname + (s ? '?' + s : '') + location.hash);
 }, 0));
-$('play').onclick = () => { startAudio(); newMatch(); show(null); paused = false; last = performance.now(); lock(); };
+// PLAY answers at once (sound and the mouse are taken in the tap itself, as browsers ask), then waits for the rehearsal if
+// it is still going: a short LOADING on the button instead of a match that stutters in.
+let starting = false;
+$('play').onclick = async () => {
+  if (starting) return; starting = true; const practice = ctx.practice, button = $('play'), label = button.textContent; startAudio(); lock();
+  try {
+    const slow = setTimeout(() => { button.textContent = 'LOADING…'; }, 120);
+    await Promise.race([rehearse(), nap(12000)]); clearTimeout(slow);
+    await new Promise(done => { requestAnimationFrame(() => done()); setTimeout(done, 100); });
+    if (game.phase !== 'menu' || net?.active) return;
+    ctx.practice = practice; try { newMatch(); } finally { ctx.practice = null; }   // the range (coach.js) asks only during its own tap
+    show(null); paused = false; last = performance.now();
+    if (document.pointerLockElement !== canvas) lock();
+  } finally { starting = false; button.textContent = label; }
+};
 $('resume').onclick = () => pause(false);
 $('quit').onclick = () => { if (net?.active) { net.leave(); return; } game.phase = 'menu'; paused = true; show('menu'); clearAll(); };
 $('again').onclick = () => { if (net?.active) return; newMatch(); show(null); paused = false; last = performance.now(); lock(); };
@@ -728,7 +769,7 @@ function maybeSplat() {
   if (splatStarted || splatQuery === '0' || (!splatQuery && !SPLAT_BY_DEFAULT)) return;
   if ((!splatQuery || splatQuery === '1') && (L.id !== 'nuapple' || phoneLike())) return;
   splatStarted = true;
-  import('./splat.js?v=5ec976566f18').then(m => m.install(ctx)).catch(e => console.warn('[breakline] the splat did not start; the Form look stays', e));
+  import('./splat.js?v=f4e174e7e66d').then(m => m.install(ctx)).catch(e => console.warn('[breakline] the splat did not start; the Form look stays', e));
 }
 maybeSplat();
 // ---------------------------------------------------------------- online: net.js is fetched only when ONLINE is pressed
@@ -743,7 +784,7 @@ async function goOnline(code) {
   startAudio(); onlineNote('Connecting…');
   for (const b of ['online', 'room-join']) $(b).disabled = true;
   try {
-    if (!net) { const { createNet } = await import('./net.js?v=5ec976566f18'); net = createNet(ctx); window.breaklineNet = net; }
+    if (!net) { const { createNet } = await import('./net.js?v=f4e174e7e66d'); net = createNet(ctx); window.breaklineNet = net; }
   } catch (e) { console.error(e); onlineNote('Online play did not load.', true); for (const b of ['online', 'room-join']) $(b).disabled = false; return; }
   net.join(code, { status: onlineNote, failed: () => { for (const b of ['online', 'room-join']) $(b).disabled = false; } });
 }

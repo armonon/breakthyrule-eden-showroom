@@ -29,7 +29,6 @@
   catch{topicsError='Topic list unavailable. You can still browse and search all books.';return {topics:[],groups:[]};}
   finally{clearTimeout(topicTimer);}
  })();
- $('archive-total').textContent=`${books.length} texts`;
  const safe=value=>{try{const url=new URL(value,location.origin);return ['http:','https:'].includes(url.protocol)?url.href:null;}catch{return null;}};
  const shelfBook=book=>({...book,authors:[book.author||''],subjects:[book.tag||''],meta:[book.tag,book.file?'PDF':null,book.sizeMB!=null?book.sizeMB+' MB':null].filter(Boolean).join(' · ')});
  const normalize=value=>String(value||'').normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
@@ -47,7 +46,7 @@
   const href=book.url&&safe(book.url);
   const cover=el('div',{className:'market-cover'},el('span',{className:'market-cover-fallback',textContent:book.title}));
   if(book.cover&&safe(book.cover)){const image=el('img',{src:safe(book.cover),alt:'',loading:'lazy',decoding:'async'});image.onerror=()=>image.remove();cover.append(image);}
-  const card=el(href?'a':'div',{className:'market-book'},cover,el('strong',{textContent:book.title}),el('span',{className:'market-author',textContent:book.author||'Author not listed'}),el('span',{className:'market-meta',textContent:book.meta||'Catalog entry'}));
+  const card=el(href?'a':'div',{className:'market-book'},cover,el('strong',{textContent:book.title}),el('span',{className:'market-author',textContent:book.author||'Author not listed'}),el('span',{className:'market-meta',textContent:book.meta||'Year not listed'}));
   if(book.source)card.append(el('span',{className:'market-source',textContent:book.source}));
   if(window.btrBooks?.badge)cover.append(window.btrBooks.badge(book));
   if(href){card.href=href;card.onclick=event=>{if(!window.btrBooks||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||event.button)return;event.preventDefault();window.btrBooks.open(book);};}
@@ -55,7 +54,7 @@
   if(window.btrBooks)item.append(window.btrBooks.starControl(book));
   return item;
  }
- function sorted(list,order){return order==='shelf'?[...list]:[...list].sort((a,b)=>String(a[order]||'').localeCompare(String(b[order]||''),undefined,{sensitivity:'base'}));}
+ function sorted(list,order){if(order==='old'||order==='new')return [...list].sort((a,b)=>(a.year||9999)===(b.year||9999)?0:!a.year?1:!b.year?-1:order==='old'?a.year-b.year:b.year-a.year);return order==='shelf'?[...list]:[...list].sort((a,b)=>String(a[order]||'').localeCompare(String(b[order]||''),undefined,{sensitivity:'base'}));}
  function fillBooks(mount,list,empty){mount.replaceChildren(...(list.length?list.map(bookCard):[el('p',{className:'market-empty',textContent:empty})]));}
  let activeView='library', archiveTopic=all, forumTopic=all;
  const mobileReadingLayout=matchMedia('(max-width:700px)'),readingSidebar=$('reading-sidebar');
@@ -92,7 +91,7 @@
   const mount=$('circle-feed');
   mount.setAttribute('aria-busy','true');
   mount.replaceChildren(el('p',{role:'status',textContent:'Loading public conversations…'}));
-  communityFeedModule=import('/site/community-feed.mjs?v=guest-name-1').then(({mountCommunityFeed})=>{
+  communityFeedModule=import('/site/community-feed.mjs?v=starters-1').then(({mountCommunityFeed})=>{
    communityFeed=mountCommunityFeed(mount);
    return communityFeed.load();
   }).catch(()=>{
@@ -105,23 +104,22 @@
  function updateLibraryTopics(){
   for(const button of libraryButtons)button.setAttribute('aria-pressed',String(button.dataset.id==='new'?libraryMode==='featured':button.dataset.id===libraryTopic));
  }
- function drawCollection(){
-  const mount=$('collection-books');if(!mount)return;
-  const list=window.btrBooks?.stars()||[];
-  $('collection-count').textContent=list.length?`${list.length} ${list.length===1?'book':'books'}`:'';
-  mount.replaceChildren(...(list.length?list.map(bookCard):[el('p',{className:'market-empty collection-empty',textContent:'Nothing saved yet. Press the star on any book, in a search or on the shelves, and it is kept here.'})]));
- }
  function drawLibrary(){
-  $('panel-library').dataset.mode=libraryMode;
-  const list=sorted(filteredLibrary(),$('library-sort').value),pages=Math.max(1,Math.ceil(list.length/libraryPageSize));
+  $('panel-library').dataset.mode=libraryMode;$('library-crumb').hidden=libraryMode==='featured';$('library-find-label').hidden=libraryMode!=='shelf';$('library-show-label').hidden=libraryMode==='shelf';$('library-wider').hidden=libraryMode!=='shelf';if(libraryMode==='featured')return;
+  const found=filteredLibrary(),onShelf=libraryMode==='shelf',find=onShelf?normalize($('library-find').value).split(' ').filter(Boolean):[];
+  const opens=book=>!window.btrBooks?.status||['read','preview'].includes(window.btrBooks.status(book)),open=onShelf?found:found.filter(opens),every=!onShelf&&$('library-show').value==='every';
+  // Books that open here come first; in a search the rest are one choice away.
+  const inOrder=every?[...open,...found.filter(book=>!open.includes(book))]:open;
+  const list=sorted(find.length?inOrder.filter(book=>{const text=normalize(book.title+' '+book.author+' '+(book.year||''));return find.every(word=>text.includes(word));}):inOrder,$('library-sort').value),pages=Math.max(1,Math.ceil(list.length/libraryPageSize));
   libraryPage=Math.max(1,Math.min(libraryPage,pages));
   const start=(libraryPage-1)*libraryPageSize,shown=list.slice(start,start+libraryPageSize);
-  const empty=$('library-format').value==='guides'?'No guides or manuals matched. Try a broader subject or choose All books.':libraryAuthorQuery?'No books credited to this name were found. Try another spelling or fewer names.':'No books found. Try another title, author or subject.';
-  fillBooks($('library-results'),shown,libraryBusy?'Searching the catalogs. Books will appear here as they arrive.':empty);
-  $('library-count').textContent=libraryMode==='featured'?`${shown.length} selected texts`:`${list.length} ${list.length===1?'result':'results'}`;
-  $('library-total').textContent=libraryMode==='featured'?`${books.length} texts in the Archive`:list.length?`Showing ${start+1}–${start+shown.length} of ${list.length} results`:libraryBusy?'Searching catalogs…':'No matching books';
+  const hidden=found.length-open.length;
+  const empty=find.length?'Nothing on this shelf matches. Try another word, or search every catalogue below.':$('library-format').value==='guides'?'No guides or manuals matched. Try a broader subject or choose All books.':libraryAuthorQuery?'No books credited to this name were found. Try another spelling or fewer names.':hidden&&!every?`Nothing found opens here. Choose “Everything found” to see ${hidden} that can be borrowed or looked up elsewhere.`:'No books found. Try another title, author or subject.';
+  fillBooks($('library-results'),shown,libraryBusy?'Searching. Books appear here as they arrive.':empty);
+  $('library-count').textContent=`${list.length.toLocaleString()} ${list.length===1?'book':'books'}`+(!onShelf&&!every?' that open here'+(hidden?` · ${hidden} more elsewhere`:''):'');
+  $('library-total').textContent=list.length?`Showing ${start+1}–${start+shown.length} of ${list.length.toLocaleString()}`:libraryBusy?'Searching…':'';
   for(const pager of libraryPagers){
-   pager.mount.hidden=libraryMode==='featured'||pages===1;
+   pager.mount.hidden=pages===1;
    if(pager.select.options.length!==pages)pager.select.replaceChildren(...Array.from({length:pages},(_,index)=>el('option',{value:String(index+1),textContent:String(index+1)})));
    pager.select.value=String(libraryPage);pager.total.textContent='of '+pages;
    pager.previous.disabled=libraryBusy||libraryPage===1;pager.next.disabled=libraryBusy||libraryPage===pages;pager.select.disabled=libraryBusy;
@@ -142,14 +140,13 @@
   stopLibrarySearch();libraryMode='featured';libraryTopic=null;libraryAuthorQuery='';libraryPage=1;libraryList=books.slice(0,4).map(shelfBook);
   $('library-format').value='all';$('library-search-by').value='books';updateSearchHelp();
   $('library-query').value='';$('library-sort').value='shelf';$('library-status').textContent='';
-  $('library-results-title').textContent='Browse by category';$('library-results-description').textContent='Choose a subject to find new books on it.';
-  $('browse-archive').textContent='Browse our archive »';$('full-librarian').href=window.siteConfig?.librarianApp||'https://librarian-atlas.netlify.app/';
-  drawLibrary();updateLibraryTopics();$('library-query').focus();
+  $('library-results-title').textContent='Browse by subject';$('library-results-description').textContent='Pick a subject and its shelf opens here.';document.title='Break Thy Rule — Library';$('full-librarian').href=window.siteConfig?.librarianApp||'https://librarian-atlas.netlify.app/';
+  drawLibrary();updateLibraryTopics();loadCounts();if(activeView==='library')$('library-results-title').focus({preventScroll:true});
  }
  function renderArchive(){
   const query=$('archive-query').value.trim().toLowerCase(),tokens=query.split(/\s+/).filter(Boolean);
   const list=books.filter(book=>(archiveTopic.id==='all'||archiveTopic.tags.includes(book.tag))&&tokens.every(token=>(book.title+' '+book.author+' '+book.tag).toLowerCase().includes(token))).map(shelfBook);
-  $('topic-title').textContent=archiveTopic.id==='all'?'The archive':archiveTopic.title;
+  $('topic-title').textContent=archiveTopic.id==='all'?'The PDF shelf':archiveTopic.title;
   $('topic-kicker').textContent=archiveTopic.id==='all'?'All topics':archiveTopic.title;
   $('topic-blurb').textContent=archiveTopic.blurb;
   $('result-count').textContent=`${list.length} ${list.length===1?'text':'texts'}`;
@@ -158,7 +155,7 @@
   fillBooks($('shelf'),sorted(list,$('sort').value),'Nothing on this shelf yet. Search above to discover books on this subject.');
   for(const button of archiveButtons)button.setAttribute('aria-pressed',String(button.dataset.id===archiveTopic.id));
   $('discuss-topic').href='#forum'+(archiveTopic.id==='all'?'':'/'+archiveTopic.id);
-  $('discuss-topic').textContent=archiveTopic.id==='all'?'Discuss the archive in the Forum »':'Discuss '+archiveTopic.title+' in the Forum »';
+  $('discuss-topic').textContent=archiveTopic.id==='all'?'Talk about it in the Forum »':'Discuss '+archiveTopic.title+' in the Forum »';
  }
  function renderForum(){
   $('forum-topic-title').textContent=forumTopic.id==='all'?'General notes':forumTopic.title;
@@ -180,8 +177,8 @@
   placeReadingSidebar();
   if(view==='archive')renderArchive();else if(view==='forum'){renderForum();loadCommunityFeed();}
   revealTopic(view==='archive'?archiveTopic.id:view==='forum'?forumTopic.id:libraryTopic);
-  document.title='Break Thy Rule — '+(view==='saved'?'Collection':view[0].toUpperCase()+view.slice(1));
-  const hash=routeHash(view,view==='archive'?archiveTopic:forumTopic);
+  document.title='Break Thy Rule — '+({library:'Library',read:'Our books',archive:'PDF shelf',forum:'Forum',saved:'Collection'}[view]);
+  const hash=view==='library'&&libraryMode==='shelf'?'#library/'+libraryTopic.replace('group:','all-'):routeHash(view,view==='archive'?archiveTopic:forumTopic);
   // An open book keeps its own address (#read/<book>/<chapter>); site/reader.mjs owns everything after #read.
   if(push&&location.hash!==hash&&!(view==='read'&&location.hash.startsWith('#read/')))history.pushState(null,'',hash);
   document.body.dataset.readingView=view;
@@ -190,6 +187,7 @@
  function readRoute(){
   let hash='';try{hash=decodeURIComponent(location.hash.slice(1));}catch{}
   let [view,id]=hash.split('/');if(view==='collection')view='saved';if(view==='today')view='read';
+  if(view==='library')return {view,topic:all,shelf:id||''};
   if(views.includes(view))return {view,topic:topics.find(t=>t.id===id)||all};
   const oldTopic=topics.find(t=>t.id===hash);if(oldTopic)return {view:'archive',topic:oldTopic};
   if(hash==='archive-notes'||hash==='discussion')return {view:'forum',topic:all};
@@ -254,11 +252,11 @@
    }else if(view==='forum'){
     forumButtons.push(button);button.onclick=()=>showView('forum',topic);
    }else{
-    libraryButtons.push(button);button.onclick=()=>{$('library-search-by').value='books';updateSearchHelp();$('library-query').value=topic.query||topic.title;searchLibrary(topic);};
+    libraryButtons.push(button);button.onclick=()=>openShelf(topic);
    }
    return button;
   }
-  const newSearch=el('button',{type:'button'},el('span',{textContent:'New book search'}));newSearch.dataset.id='new';newSearch.onclick=resetLibrary;libraryButtons.push(newSearch);$('library-topics').append(newSearch);
+  const newSearch=el('button',{type:'button'},el('span',{textContent:'All subjects'}));newSearch.dataset.id='new';newSearch.onclick=()=>{resetLibrary();history.pushState(null,'','#library');};libraryButtons.push(newSearch);$('library-topics').append(newSearch);
   $('topics').append(topicButton('archive',all));$('forum-topics').append(topicButton('forum',all));
   const assigned=new Set(subjectGroups.flatMap(group=>group.ids));
   const groups=[...subjectGroups,{id:'more',title:'More subjects',ids:topics.filter(topic=>topic.id!=='all'&&!assigned.has(topic.id)).map(topic=>topic.id)}];
@@ -283,19 +281,45 @@
   const boxes=[];
   for(const group of groups){
    const members=group.ids.map(id=>topics.find(topic=>topic.id===id)).filter(Boolean);if(!members.length)continue;
-   const search=topic=>{$('library-search-by').value='books';updateSearchHelp();$('library-query').value=topic.query||topic.title;searchLibrary(topic);$('library-results-title').scrollIntoView({block:'start',behavior:'smooth'});};
-   const head=el('button',{type:'button',className:'category-box-head'},el('strong',{textContent:group.title}),el('span',{textContent:members.length+(members.length===1?' subject':' subjects')}));
-   head.onclick=()=>search({id:'group:'+group.id,title:group.title,query:group.title});
-   const list=el('div',{className:'category-box-subjects'},...members.map(topic=>{const b=el('button',{type:'button',textContent:topic.title});b.onclick=()=>search(topic);return b;}));
+   const shelf=groupShelf(group,members),head=el('button',{type:'button',className:'category-box-head'},el('strong',{textContent:group.title}),el('span',{className:'category-box-count',textContent:members.length+(members.length===1?' subject':' subjects')}));
+   head.dataset.group=group.id;head.onclick=()=>openShelf(shelf);
+   const list=el('div',{className:'category-box-subjects'},...members.map(topic=>{const b=el('button',{type:'button',textContent:topic.title});b.onclick=()=>openShelf(topic);return b;}));
    boxes.push(el('section',{className:'category-box'},head,list));
   }
-  mount.replaceChildren(...boxes);
+  mount.replaceChildren(...boxes);loadCounts();
  }
+ const groupShelf=(group,members)=>({id:'group:'+group.id,title:group.title,query:group.title,ids:members.map(topic=>topic.id),blurb:''});
+ // How many books each category holds, once the shelves' index is here.
+ function loadCounts(){window.btrBooks?.shelfCounts?.().then(index=>{for(const head of document.querySelectorAll('.category-box-head[data-group]')){const n=index.groups?.[head.dataset.group];if(n)head.querySelector('.category-box-count').textContent=n.toLocaleString()+' books';}if(libraryMode==='featured')$('library-results-description').textContent=`Pick a subject and its shelf opens here. ${index.books.toLocaleString()} books, all free and all readable in this page.`;}).catch(()=>{});}
+ // A subject's own shelf: books already checked to open here, so it is there at once and needs no catalogue to answer.
+ let pendingTopic=null,shelfTopic=null;
+ async function openShelf(topic,push=true){
+  if(activeView!=='library')showView('library',null,false);
+  stopLibrarySearch();const request=generation;libraryAuthorQuery='';libraryMode='shelf';libraryTopic=topic.id;shelfTopic=topic;libraryPage=1;libraryList=[];libraryBusy=true;
+  $('library-query').value='';$('library-find').value='';$('library-sort').value='shelf';$('library-format').value='all';updateSearchHelp();updateLibraryTopics();revealTopic(topic.id);
+  const hash='#library/'+topic.id.replace('group:','all-');if(push&&location.hash!==hash)history.pushState(null,'',hash);
+  document.title='Break Thy Rule — '+topic.title;
+  $('library-results-title').textContent=topic.title;$('library-results-description').textContent='Library scans from before 1931, free to read here. Star one to keep it.';$('library-status').textContent='';
+  drawLibrary();$('library-results-title').focus({preventScroll:true});$('library-results-title').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+  if(!window.btrBooks?.shelfOf){pendingTopic=topic;return;}
+  try{
+   const [ours,shelf]=[topic.ids?[]:window.btrBooks.match(topic.title),await window.btrBooks.shelfOf(topic.ids||[topic.id])];
+   if(request!==generation)return;libraryList=[...ours,...shelf];libraryBusy=false;drawLibrary();
+   if(!shelf.length)searchLibrary(topic);
+  }catch{if(request===generation){libraryBusy=false;drawLibrary();$('library-status').textContent='This shelf could not be reached. Searching the catalogues instead.';$('library-query').value=topic.query||topic.title;searchLibrary(topic);}}
+ }
+ const topicById=id=>{if(id?.startsWith('all-')){const group=subjectGroups.find(item=>item.id===id.slice(4));return group?groupShelf(group,group.ids.map(member=>topics.find(topic=>topic.id===member)).filter(Boolean)):null;}return topics.find(topic=>topic.id===id&&id!=='all')||null;};
+ $('library-find').oninput=()=>{libraryPage=1;drawLibrary();};
+ $('library-show').onchange=()=>{libraryPage=1;drawLibrary();};
+ $('library-wider').onclick=()=>{const topic=shelfTopic;$('library-query').value=topic.query||topic.title;searchLibrary(topic);$('library-results-title').scrollIntoView({block:'start'});};
+ $('library-crumb').firstElementChild.onclick=event=>{event.preventDefault();resetLibrary();history.pushState(null,'','#library');};
  buildTopics();
  document.querySelectorAll('[data-view]').forEach(link=>link.onclick=event=>{event.preventDefault();const view=link.dataset.view;if(link.dataset.topic==='all'){$('archive-query').value='';$('sort').value='shelf';}showView(view,link.dataset.topic==='all'?all:null);$('tab-'+view).focus();});
  $('discuss-topic').onclick=event=>{event.preventDefault();showView('forum',archiveTopic);$('tab-forum').focus();};
  $('search-archive-topic').onclick=event=>{event.preventDefault();showView('library');if(archiveTopic.id==='all'){resetLibrary();return;}$('library-search-by').value='books';updateSearchHelp();$('library-query').value=archiveTopic.query||archiveTopic.title;searchLibrary(archiveTopic);$('library-results-title').focus();};
- addEventListener('hashchange',()=>{const route=readRoute();showView(route.view,route.topic,false);});
+ const follow=route=>{showView(route.view,route.topic,false);if(route.view!=='library')return;const topic=topicById(route.shelf);if(topic){if(libraryMode!=='shelf'||libraryTopic!==topic.id)openShelf(topic,false);}else if(libraryMode==='shelf'&&!route.shelf)resetLibrary();};
+ // popstate too: Back between a shelf and the front changes only the address
+ let followed=location.hash;for(const name of ['hashchange','popstate'])addEventListener(name,()=>{if(followed===location.hash&&name==='hashchange')return;followed=location.hash;follow(readRoute());});
  $('archive-search').onsubmit=event=>{event.preventDefault();renderArchive();};
  $('archive-query').oninput=renderArchive;
  $('sort').onchange=renderArchive;
@@ -303,9 +327,9 @@
  $('full-librarian').href=window.siteConfig?.librarianApp||'https://librarian-atlas.netlify.app/';
  function updateSearchHelp(){
   const byAuthor=$('library-search-by').value==='authors',guides=$('library-format').value==='guides';
-  document.querySelector('label[for="library-query"]').textContent=byAuthor?'Find books by an author or teacher':'Search for new books';
-  $('library-query').placeholder=byAuthor?'An author or teacher’s name…':'A book title or a subject…';
-  $('library-search-help').textContent=(byAuthor?'Enter a name. Matches use the authors credited in catalog records.':'Searches Open Library, Google Books, Project Gutenberg and more.')+(guides?' Guides & manuals are matched using book titles and catalog subjects.':' Results link to the available book or catalog record.');
+  document.querySelector('label[for="library-query"]').textContent=byAuthor?'Find books by an author or teacher':'Find a book';
+  $('library-query').placeholder=byAuthor?'An author or teacher’s name…':'A title, an author, or a subject…';
+  $('library-search-help').textContent=(byAuthor?'Enter a name. Matches use the authors credited in catalog records.':'Searches the Internet Archive, Open Library, Google Books, Project Gutenberg and more.')+(guides?' Guides & manuals are matched using book titles and catalog subjects.':'');
  }
  $('library-search-by').onchange=()=>{updateSearchHelp();$('library-query').focus();};
  $('library-format').onchange=()=>{updateSearchHelp();libraryPage=1;drawLibrary();};
@@ -315,8 +339,8 @@
   const searchQuery=query;
   stopLibrarySearch();const request=generation;controller=new AbortController();libraryMode='results';libraryTopic=topic?.id||null;libraryPage=1;libraryBusy=true;updateLibraryTopics();
   revealTopic(libraryTopic);
-  $('library-sort').value='shelf';$('library-results-title').textContent='Books found';$('library-results-description').textContent=(libraryAuthorQuery?'Books credited to “':'Results for “')+query+'”. Open a book to read it here; star it to keep it in your collection.';
-  $('browse-archive').textContent='Browse our archive instead »';$('library-results').setAttribute('aria-busy','true');
+  $('library-sort').value='shelf';$('library-results-title').textContent=(libraryAuthorQuery?'Books by “':'Books for “')+query+'”';$('library-results-description').textContent='';document.title='Break Thy Rule — '+query;
+  $('library-results').setAttribute('aria-busy','true');
   const tokens=query.toLowerCase().split(/\s+/).filter(Boolean);
   const ours=libraryAuthorQuery?[]:(window.btrBooks?.match(query)||[]);
   const localMatches=[...ours,...books.map(shelfBook).filter(b=>libraryAuthorQuery?matchingAuthor(b):tokens.every(t=>(b.title+' '+b.author+' '+b.tag).toLowerCase().includes(t)))];
@@ -324,20 +348,21 @@
   drawLibrary();$('library-status').textContent='Searching open catalogs… Results appear as they arrive.';
   $('full-librarian').href=window.LibrarianSearch?.appURL(searchQuery)||window.siteConfig?.librarianApp||'https://librarian-atlas.netlify.app/';
   if(!window.LibrarianSearch){libraryBusy=false;$('library-results').setAttribute('aria-busy','false');$('library-status').textContent='Catalog search is unavailable. Showing matches from our archive; try the full Librarian below.';drawLibrary();return;}
+  // Open scans are asked for beside the catalogues: they answer first, and every one of them opens here.
+  let scans=[],found=[],latest=null;const seenKey=book=>normalize(book.title).slice(0,44)+'|'+normalize(book.author).split(' ').at(-1);
+  const show=()=>{if(request!==generation)return;const seen=new Set(),all=[];for(const book of [...ours,...scans,...found,...localMatches]){const key=seenKey(book);if(seen.has(key))continue;seen.add(key);all.push(book);}libraryList=all;drawLibrary();};
+  const scansDone=(window.btrBooks?.openScans?.(query,{author:Boolean(libraryAuthorQuery),signal:controller.signal})||Promise.resolve([])).then(list=>{scans=list;show();}).catch(()=>{});
   const render=snapshot=>{
-   if(request!==generation)return;
-   libraryList=snapshot.books.map(book=>({title:book.title,authors:book.authors||[],subjects:book.subjects||[],author:(book.authors||[]).slice(0,2).join(', '),cover:book.cover,url:book.links?.[0]?.url,links:(book.links||[]).slice(0,6),availability:book.availability,meta:[book.year,book.availability].filter(Boolean).join(' · '),source:(book.sources||[]).slice(0,2).join(' · ')}));
-   libraryList.unshift(...ours);
-   if(libraryAuthorQuery){const returned=new Set(libraryList.map(book=>book.url));libraryList.push(...localMatches.filter(book=>!returned.has(book.url)));}
-   drawLibrary();$('library-status').textContent=`Searched ${snapshot.completed} of ${snapshot.total} catalogs`+(snapshot.failed.length?` · ${snapshot.failed.length} unavailable`:'')+'.';
+   if(request!==generation)return;latest=snapshot;
+   found=snapshot.books.map(book=>({title:book.title,authors:book.authors||[],subjects:book.subjects||[],author:(book.authors||[]).slice(0,2).join(', '),cover:book.cover,url:book.links?.[0]?.url,links:(book.links||[]).slice(0,6),availability:book.availability,meta:[book.year,book.availability].filter(Boolean).join(' · '),source:(book.sources||[]).slice(0,2).join(' · ')}));
+   show();window.btrBooks?.settle?.(found).then(learned=>{if(learned)show();});$('library-status').textContent=`Searched ${snapshot.completed} of ${snapshot.total} catalogs`+(snapshot.failed.length?` · ${snapshot.failed.length} unavailable`:'')+'.';
   };
-  try{render(await LibrarianSearch.search(searchQuery,{signal:controller.signal,onProgress:render}));}
+  try{const [snapshot]=await Promise.all([LibrarianSearch.search(searchQuery,{signal:controller.signal,onProgress:render}),scansDone]);render(snapshot);await window.btrBooks?.settle?.(found);show();}
   catch(error){if(request===generation&&error.name!=='AbortError')$('library-status').textContent='Some catalogs could not be reached. Showing available results.';}
   finally{if(request===generation){libraryBusy=false;controller=null;$('library-results').setAttribute('aria-busy','false');drawLibrary();}}
  }
  $('library-search').onsubmit=event=>{event.preventDefault();if(activeView!=='library'&&$('library-query').value.trim())showView('library');searchLibrary();};
- document.addEventListener('btr:reading-change',drawCollection);
- document.addEventListener('btr:books-ready',()=>{drawCollection();drawLibrary();renderArchive();});
+ document.addEventListener('btr:books-ready',()=>{drawLibrary();if(activeView==='archive')renderArchive();loadCounts();if(pendingTopic){const topic=pendingTopic;pendingTopic=null;openShelf(topic,false);}});
  // Random subject: a search nobody typed. Every subject comes up once before any repeats.
  let unseenSubjects=[];
  function randomSubject(){
@@ -346,21 +371,19 @@
   const id=unseenSubjects.splice(Math.floor(Math.random()*unseenSubjects.length),1)[0],topic=pool.find(item=>item.id===id)||pool[0];
   const group=subjectGroups.find(item=>item.ids.includes(topic.id));
   if(activeView!=='library')showView('library');
-  $('library-search-by').value='books';$('library-format').value='all';updateSearchHelp();$('library-query').value=topic.query||topic.title;
-  searchLibrary(topic);
-  $('library-results-description').textContent='A random subject: '+topic.title+(group?' (from '+group.title+')':'')+'. Open a book to read it here, or roll again.';
-  $('library-results-title').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+  openShelf(topic);
+  $('library-results-description').textContent='A random subject: '+topic.title+(group?' (from '+group.title+')':'')+'. Roll again for another.';
   return topic;
  }
  const randomButton=$('library-random');
  if(randomButton){randomButton.onclick=()=>{const topic=randomSubject();if(topic)randomButton.querySelector('span:last-child').textContent='Another random subject';};}
  // For the reading room (site/reading-room.mjs): open a tab, or search the catalogs for a subject.
- window.btrArchive={show:view=>{if(views.includes(view)){showView(view);$('tab-'+view).focus({preventScroll:true});}},view:()=>activeView,randomSubject,
+ window.btrArchive={card:bookCard,shelf(id){const topic=topicById(id);if(topic)openShelf(topic);},show:view=>{if(views.includes(view)){showView(view);$('tab-'+view).focus({preventScroll:true});}},view:()=>activeView,randomSubject,
   search(query){showView('library');$('library-search-by').value='books';updateSearchHelp();$('library-query').value=String(query||'').slice(0,200);searchLibrary();$('library-results-title').scrollIntoView({block:'start'});}};
- drawLibrary();drawCollection();renderArchive();const route=readRoute();showView(route.view,route.topic,false);
+ drawLibrary();const route=readRoute();showView(route.view,route.topic,false);
  const loadedTopics=await topicRequest;topicsReady=true;topics.push(...(loadedTopics.topics||[]));subjectGroups=loadedTopics.groups||[];buildTopics();
- $('archive-total').textContent=`${topics.length-1} subjects to explore`;renderArchive();
- if(location.hash===initialHash){const readyRoute=readRoute();showView(readyRoute.view,readyRoute.topic,false);}else if(activeView==='forum')renderForum();
+ if(activeView==='archive')renderArchive();
+ if(location.hash===initialHash)follow(readRoute());else if(activeView==='forum')renderForum();
 })();
 // Local topic notes. Mount once per topic and retain the DOM to preserve drafts.
 // Storage keys and record fields match the original archive discussion board.
