@@ -32,7 +32,7 @@ export function install(ctx) {
 
   // ---------------------------------------------------------------- materials, shared per team
   const mats = [0, 1].map(t => ({
-    plate: new T.MeshStandardMaterial({ vertexColors: true, roughness: .42, metalness: .35, side: T.DoubleSide, emissive: TEAM[t].color, emissiveIntensity: .03 }),
+    plate: new T.MeshStandardMaterial({ vertexColors: true, roughness: .42, metalness: .35, side: T.DoubleSide }),
     lit: new T.MeshBasicMaterial({ color: TEAM[t].color, side: T.DoubleSide, toneMapped: false }),
   }));
   // Armour that reads as a solid thing against any wall: shaded by which way a plate faces (lit from above, darker
@@ -43,15 +43,16 @@ export function install(ctx) {
     m.plate.roughness = .38; m.plate.metalness = .28;
     m.plate.onBeforeCompile = sh => {
       sh.uniforms.blRim = rim; if (L) Object.assign(sh.uniforms, L.uniforms);
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vBlUp;varying vec3 vBlW;')
-        .replace('#include <project_vertex>', '#include <project_vertex>\nvBlW=(modelMatrix*vec4(transformed,1.)).xyz;vBlUp=normalize((vec4(transformedNormal,0.)*viewMatrix).xyz).y;');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vBlUp;varying vec3 vBlW;uniform vec3 blRim;' + (L ? L.glsl : ''))
-        .replace('#include <color_fragment>', '#include <color_fragment>\nfloat blFace=gl_FrontFacing?vBlUp:-vBlUp;diffuseColor.rgb*=mix(.55,1.06,smoothstep(-.85,.75,blFace));')
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vBlUp;varying vec3 vBlW;varying vec3 vBlP;')
+        .replace('#include <project_vertex>', '#include <project_vertex>\nvBlP=position*vec3(1.);vBlW=(modelMatrix*vec4(transformed,1.)).xyz;vBlUp=normalize((vec4(transformedNormal,0.)*viewMatrix).xyz).y;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vBlUp;varying vec3 vBlW;varying vec3 vBlP;uniform vec3 blRim;float blHash(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}float blNoise(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(blHash(i),blHash(i+vec3(1,0,0)),f.x),mix(blHash(i+vec3(0,1,0)),blHash(i+vec3(1,1,0)),f.x),f.y),mix(mix(blHash(i+vec3(0,0,1)),blHash(i+vec3(1,0,1)),f.x),mix(blHash(i+vec3(0,1,1)),blHash(i+vec3(1,1,1)),f.x),f.y),f.z);}' + (L ? L.glsl : ''))
+        .replace('#include <color_fragment>', '#include <color_fragment>\nfloat blFace=gl_FrontFacing?vBlUp:-vBlUp;diffuseColor.rgb*=mix(.55,1.06,smoothstep(-.85,.75,blFace));\n'+(PHONE?'':'float blN=blNoise(vBlP*vec3(19.,11.,19.)),blS=blNoise(vBlP*vec3(150.,34.,150.));float blW=smoothstep(.62,.8,blN*.6+blS*.4);diffuseColor.rgb*=.72+.46*blN;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.26,.27,.29),blW*.6);'))
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + (PHONE ? '' : 'roughnessFactor=clamp(roughnessFactor+(blN-.5)*.35-blW*.08,.18,.9);'))
         .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
         {float f=pow(1.-abs(dot(normal,normalize(vViewPosition))),3.),far=smoothstep(6.,40.,length(vViewPosition));
-         totalEmissiveRadiance+=blRim*f*(.3+.5*far)+blRim*.035*far;${L ? 'totalEmissiveRadiance+=diffuseColor.rgb*fxLight(vBlW)*.6;' : ''}}`);
+         totalEmissiveRadiance+=blRim*f*(.03+.55*far)+blRim*.035*far;${L ? 'totalEmissiveRadiance+=diffuseColor.rgb*fxLight(vBlW)*.6;' : ''}}`);
     };
-    m.plate.customProgramCacheKey = () => 'bl-plate' + (L ? 'L' : '');
+    m.plate.customProgramCacheKey = () => 'bl-plate2' + (L ? 'L' : '');
   });
   const hidden = new T.MeshBasicMaterial({ visible: false });
   const suits = new Map();                 // a character's clothes, darkened to an undersuit
@@ -128,23 +129,45 @@ export function install(ctx) {
     }
     p.needsUpdate = true;
   }
+  // Wide trouser legs are gathered in below the knee, as they would be inside a greave, so the shin plates fit the leg and
+  // not the cloth. Once per geometry, in its own bind space.
+  function gather(geo, person, U) {
+    if (geo.userData.gathered) return; geo.userData.gathered = true;
+    const p = geo.attributes.position, si = geo.attributes.skinIndex, sw = geo.attributes.skinWeight, h = geo.attributes.aHair, bones = person.skeleton.bones, a = new T.Vector3(), d = new T.Vector3(), q = new T.Vector3();
+    const at = n => { const e = person.skeleton.boneInverses[bones.findIndex(b => b.name === n)].elements; return new T.Vector3(-e[12], -e[13], -e[14]); };
+    for (const s of ['L', 'R']) {
+      const id = bones.findIndex(b => b.name === 'lowerleg01.' + s); a.copy(at('lowerleg01.' + s)); d.copy(at('foot.' + s)).sub(a); const len2 = d.lengthSq();
+      for (let i = 0; i < p.count; i++) {
+        if (h && h.getY(i) >= .99) continue; let best = 0, bw = -1; for (let k = 0; k < 4; k++) { const w = sw.getComponent(i, k); if (w > bw) { bw = w; best = si.getComponent(i, k); } } if (best !== id) continue;
+        q.fromBufferAttribute(p, i).sub(a); const t = q.dot(d) / len2; q.addScaledVector(d, -t); const r = q.length(), top = (.07 - .024 * Math.max(0, Math.min(1, t))) * U; if (r <= top * .8) continue;
+        const k = Math.max(0, Math.min(1, t / .22)), f = 1 + (soft(r, top * .8, top) / r - 1) * k * k * (3 - 2 * k);
+        q.multiplyScalar(f).addScaledVector(d, t).add(a); p.setXYZ(i, q.x, q.y, q.z);
+      }
+    }
+    p.needsUpdate = true;
+  }
   function buildArmour(person, team, lodGeos = []) {
+    if (araMode) for (const g of new Set([...bodyMeshes(person).map(m => m.geometry), ...lodGeos])) gather(g, person, (person.height || 1.75) / TALL);
     const U = araMode ? (person.height || 1.75) / TALL : 1, bones = person.skeleton.bones, { pos, si, sw, headTop } = fitSource(person, U);
     const index = new Map(bones.map((b, i) => [b.name, i]));
     const J = name => { const e = person.skeleton.boneInverses[index.get(name)].elements; return new T.Vector3(-e[12], -e[13], -e[14]).multiplyScalar(1 / U); };
     const plates = [], lights = [], col = new T.Color(), v = new T.Vector3();
-    const TEAMC = new T.Color(TEAM[team].color).multiplyScalar(.82), DARK = new T.Color(0x1c1f25), PALE = new T.Color(0xb9b5ab);
+    // Painted plates in the team's colour over gunmetal, with bone-coloured ceramic for the small hard parts.
+    const TEAMC = new T.Color(TEAM[team].color).multiplyScalar(.8).lerp(new T.Color(0x6a6d72), .14), DARK = new T.Color(0x2b3038), GUN = new T.Color(0x616a76), PALE = new T.Color(0xb9b5ab);
     // aHeat: how warm each piece reads through a thermal scope (thermal.js): plates cooler than the suit under them.
-    function put(list, bone, g, color, heat = color === DARK ? .66 : color === PALE ? .64 : color === null ? .7 : .57) {
-      const n = g.attributes.position.count, idx = new Uint16Array(n * 4), w = new Float32Array(n * 4), c = new Float32Array(n * 3), b = index.get(bone);
+    function put(list, bone, g, color, heat = color === DARK || color === GUN ? .66 : color === PALE ? .64 : color === null ? .7 : .57) {
+      if (!g.index) g.setIndex([...Array(g.attributes.position.count).keys()]);
+      const painted = g.attributes.color, n = g.attributes.position.count, idx = new Uint16Array(n * 4), w = new Float32Array(n * 4), c = new Float32Array(n * 3), b = index.get(bone);
       col.copy(color || TEAMC);
       for (let i = 0; i < n; i++) { idx[i * 4] = b; w[i * 4] = 1; c[i * 3] = col.r; c[i * 3 + 1] = col.g; c[i * 3 + 2] = col.b; }
-      g.setAttribute('skinIndex', new T.Uint16BufferAttribute(idx, 4)); g.setAttribute('skinWeight', new T.BufferAttribute(w, 4)); g.setAttribute('color', new T.BufferAttribute(c, 3));
+      g.setAttribute('skinIndex', new T.Uint16BufferAttribute(idx, 4)); g.setAttribute('skinWeight', new T.BufferAttribute(w, 4)); if (!painted) g.setAttribute('color', new T.BufferAttribute(c, 3));
       g.setAttribute('aHeat', new T.BufferAttribute(new Float32Array(n).fill(heat), 1));
       g.deleteAttribute('uv'); list.push(g);
     }
     // How far the body reaches front and back at a height (near the middle).
-    function torso(y, half = .13) {
+    const slices = new Map();
+    function torso(y) { const k = Math.round(y / .02); if (!slices.has(k)) slices.set(k, slice(k * .02)); return slices.get(k); }
+    function slice(y, half = .13) {
       let zf = -9, zb = 9, wide = 0;
       for (let i = 0; i < pos.count; i++) {
         if (Math.abs(pos.getY(i) - y) > .035) continue; const x = pos.getX(i), z = pos.getZ(i), ax = Math.abs(x);
@@ -153,66 +176,119 @@ export function install(ctx) {
       }
       return zf < zb ? { zc: 0, rz: .12, rx: .17 } : { zc: (zf + zb) / 2, rz: (zf - zb) / 2, rx: Math.min(.2, wide || .17) };
     }
-    // The radius of a limb a part of the way from one joint to the next.
-    function girth(a, b, t, names) {
-      const ids = names.map(n => index.get(n)), d = b.clone().sub(a), len2 = d.lengthSq(), found = [];
+    // How thick a limb is along its bone (nine readings from joint to joint).
+    function girths(a, b, name) {
+      const id = index.get(name), d = b.clone().sub(a), len2 = d.lengthSq(), bins = Array.from({ length: 9 }, () => []);
       for (let i = 0; i < pos.count; i++) {
         let best = 0, bw = -1; for (let k = 0; k < 4; k++) { const w = sw.getComponent(i, k); if (w > bw) { bw = w; best = si.getComponent(i, k); } }
-        if (!ids.includes(best)) continue; v.fromBufferAttribute(pos, i).sub(a); const u = v.dot(d) / len2; if (Math.abs(u - t) > .12) continue;
-        found.push(v.addScaledVector(d, -u).length());
+        if (best !== id) continue; v.fromBufferAttribute(pos, i).sub(a); const u = v.dot(d) / len2; if (u < -.06 || u > 1.06) continue;
+        bins[Math.max(0, Math.min(8, Math.round(u * 8)))].push(v.addScaledVector(d, -u).length());
       }
-      found.sort((x, y) => x - y); return found.length ? Math.min(.14, found[Math.floor(found.length * .9)]) : .06;
+      const r = bins.map(l => { l.sort((x, y) => x - y); return l.length ? Math.min(.14, l[Math.floor(l.length * .9)]) : 0; });
+      for (let i = 0; i < 9; i++) if (!r[i]) { let k = 1; while (k < 9 && !(r[i - k] || r[i + k])) k++; r[i] = r[i - k] || r[i + k] || .06; }
+      const even = r.map((x, i) => (x * 2 + r[Math.max(0, i - 1)] + r[Math.min(8, i + 1)]) / 4);
+      return t => { const x = Math.max(0, Math.min(7.999, t * 8)), i = Math.floor(x); return even[i] + (even[i + 1] - even[i]) * (x - i); };
     }
-    // A curved plate round a limb: from t0 to t1 along the bone, facing `face`, wrapping `wrap` radians either side.
-    const down = new T.Vector3(0, -1, 0), q = new T.Quaternion(), q2 = new T.Quaternion(), fwd = new T.Vector3(), want = new T.Vector3();
-    function limbPlate(list, bone, a, b, names, t0, t1, face, wrap, color, lift = .014) {
+    // Where a plate lies: a point from an angle (0 = the way it faces), a place along (0..1) and how far it stands off.
+    function onLimb(a, b, face, radius) {
       const axis = b.clone().sub(a), len = axis.length(); axis.normalize();
-      const r0 = girth(a, b, t0 + .08, names) + lift, r1 = girth(a, b, t1 - .08, names) + lift;
-      const g = new T.CylinderGeometry(r0, r1, len * (t1 - t0), 12, 1, true, -wrap, wrap * 2);
-      q.setFromUnitVectors(down, axis); fwd.set(0, 0, 1).applyQuaternion(q); want.copy(face).addScaledVector(axis, -face.dot(axis)).normalize();
-      let ang = fwd.angleTo(want); if (fwd.clone().cross(want).dot(axis) < 0) ang = -ang;
-      q.premultiply(q2.setFromAxisAngle(axis, ang)); g.applyQuaternion(q);
-      const mid = a.clone().addScaledVector(axis, len * (t0 + t1) / 2); g.translate(mid.x, mid.y, mid.z); put(list, bone, g, color);
+      const n = face.clone().addScaledVector(axis, -face.dot(axis)).normalize(), across = new T.Vector3().crossVectors(axis, n);
+      return (ang, t, off) => { const r = radius(t) + off; return new T.Vector3().copy(a).addScaledVector(axis, len * t).addScaledVector(n, Math.cos(ang) * r).addScaledVector(across, Math.sin(ang) * r); };
     }
-    // A curved band round the torso between two heights, centred on the front (a = 0) or the back (a = PI).
-    function torsoPlate(list, bone, y0, y1, at, wrap, color, lift = .018, narrow = 1) {
-      const top = torso(y1), bot = torso(y0), h = y1 - y0;
-      const g = new T.CylinderGeometry(1, 1, h, 16, 1, true, at - wrap, wrap * 2), p = g.attributes.position;
-      for (let i = 0; i < p.count; i++) {
-        const k = p.getY(i) / h + .5, s = bot.rx + (top.rx - bot.rx) * k, d = bot.rz + (top.rz - bot.rz) * k, zc = bot.zc + (top.zc - bot.zc) * k;
-        p.setXYZ(i, p.getX(i) * (s + lift) * (k > .5 ? 1 : narrow), (y0 + y1) / 2 + p.getY(i), zc + p.getZ(i) * (d + lift));
-      }
-      g.computeVertexNormals(); put(list, bone, g, color);
+    // Round the trunk: the angle runs from the front (0) round the left side (+) to the back (PI); `along` is a height.
+    const onTrunk = (ang, y, off) => { const k = torso(y); return new T.Vector3(Math.sin(ang) * (k.rx + off), y, k.zc + Math.cos(ang) * (k.rz + off)); };
+    // One plate of armour with real thickness: flat facets, a chamfered edge the paint has worn off, and a dark side.
+    //   a: [from, to] angles (or a function of 0..1 down the plate), t: [from, to] along, top/bot: how much the two ends
+    //   shift across the plate (points and notches), form: how far the middle stands out (across, down).
+    const WORN = new T.Color(0xc9ccd0);
+    function plate(list, bone, at, { a, t, nu = 5, nv = 3, lift = .016, thick = .011, bevel = .007, form = null, top = null, bot = null, color = TEAMC, worn = .3, shade = .8 }) {
+      const span = typeof a === 'function' ? a : () => a, P = [], Cc = [], base = color.clone(), edge = color.clone().lerp(WORN, worn), side = color.clone().multiplyScalar(.35), low = color.clone().multiplyScalar(shade), cc = new T.Color();
+      const where = (u, w, off) => { const [a0, a1] = span(w), t0 = t[0] + (top ? top(u) : 0), t1 = t[1] + (bot ? bot(u) : 0); return at(a0 + (a1 - a0) * u, t0 + (t1 - t0) * w, off + (form ? form(u, w) : 0)); };
+      const wide = where(0, .5, lift).distanceTo(where(.5, .5, lift)) + where(.5, .5, lift).distanceTo(where(1, .5, lift)), tall = where(.5, 0, lift).distanceTo(where(.5, 1, lift));
+      const bu = Math.min(.3, bevel / wide), bw = Math.min(.3, bevel / tall);
+      const quad = (p, q, r, o, c1, c2 = c1) => { P.push(p, q, r, p, r, o); Cc.push(c1, c1, c2, c1, c2, c2); };
+      const face = [], rim = [], foot = [];
+      for (let j = 0; j <= nv; j++) { face.push([]); rim.push([]); foot.push([]); for (let i = 0; i <= nu; i++) { const u = i / nu, w = j / nv; face[j].push(where(bu + u * (1 - 2 * bu), bw + w * (1 - 2 * bw), lift + thick)); rim[j].push(where(u, w, lift + thick * .45)); foot[j].push(where(u, w, lift - .012)); } }
+      const tint = w => cc.copy(base).lerp(low, w).clone();
+      for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) quad(face[j][i], face[j + 1][i], face[j + 1][i + 1], face[j][i + 1], tint((j + .5) / nv));
+      const ring = []; for (let i = 0; i < nu; i++) ring.push([0, i]); for (let j = 0; j < nv; j++) ring.push([j, nu]); for (let i = nu; i > 0; i--) ring.push([nv, i]); for (let j = nv; j > 0; j--) ring.push([j, 0]);
+      ring.forEach(([j, i], k) => { const [j2, i2] = ring[(k + 1) % ring.length]; quad(face[j][i], face[j2][i2], rim[j2][i2], rim[j][i], edge); quad(rim[j][i], rim[j2][i2], foot[j2][i2], foot[j][i], side); });
+      const g = new T.BufferGeometry(), xyz = new Float32Array(P.length * 3), rgb = new Float32Array(P.length * 3);
+      P.forEach((q, i) => { q.toArray(xyz, i * 3); Cc[i].toArray(rgb, i * 3); });
+      g.setAttribute('position', new T.BufferAttribute(xyz, 3)); g.setAttribute('color', new T.BufferAttribute(rgb, 3)); g.computeVertexNormals(); put(list, bone, g, color);
+    }
+    // A solid cut from a side view (points run forward, up), as thick as `w`, its edges chamfered.
+    function solid(list, bone, points, w, x, y, z, color, { bevel = .006, tilt = 0, turn = 0 } = {}) {
+      const shape = new T.Shape(points.map(([f, h]) => new T.Vector2(f, h)));
+      const g = new T.ExtrudeGeometry(shape, { depth: w - bevel * 2, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelOffset: -bevel, bevelSegments: 1, curveSegments: 4 });
+      g.translate(0, 0, bevel - w / 2); g.rotateY(-Math.PI / 2); if (tilt) g.rotateZ(tilt); if (turn) g.rotateY(turn); g.translate(x, y, z); g.clearGroups(); put(list, bone, g, color);
     }
     const box = (list, bone, w, h, d, x, y, z, color, rx = 0, ry = 0, rz = 0, heat) => { const g = new T.BoxGeometry(w, h, d); if (rx) g.rotateX(rx); if (rz) g.rotateZ(rz); if (ry) g.rotateY(ry); g.translate(x, y, z); put(list, bone, g, color, heat); };
 
     const shoulderY = J('upperarm01.L').y, waistY = J('spine03').y, hipY = J('upperleg01.L').y, neck = J('neck01'), head = J('head');
     const Z = new T.Vector3(0, 0, 1), OUT = [new T.Vector3(1, .25, .15).normalize(), new T.Vector3(-1, .25, .15).normalize()];
-    // Chest, back, belly and belt.
-    torsoPlate(plates, 'spine01', shoulderY - .17, shoulderY + .015, 0, 1.25, TEAMC, .026, .86);
-    torsoPlate(plates, 'spine01', shoulderY - .2, shoulderY + .02, Math.PI, 1.15, TEAMC, .03, .85);
-    torsoPlate(plates, 'spine02', shoulderY - .29, shoulderY - .18, 0, 1.05, DARK, .02);
-    torsoPlate(plates, 'spine03', waistY - .02, waistY + .07, 0, 1, PALE, .018);
-    torsoPlate(plates, 'root', hipY + .01, hipY + .085, 0, Math.PI, DARK, .022);
+    const mirror = (side, a, b) => side > 0 ? [a, b] : [-b, -a];   // the same plate on the other side
+    const midU = (u, k = 1) => 1 - Math.abs(u * 2 - 1) ** k;
+    // Chest: two breast plates with a channel between them, a gunmetal harness under them, a raised collar edge.
+    plate(plates, 'spine01', onTrunk, { a: [-1.42, 1.42], t: [shoulderY + .005, shoulderY - .2], nu: 9, nv: 2, lift: .006, thick: .01, color: GUN });
+    for (const s of [1, -1]) {
+      const inner = u => s > 0 ? u : 1 - u;                                       // 0 at the breastbone, 1 under the arm
+      plate(plates, 'spine01', onTrunk, { a: mirror(s, .07, 1.2), t: [shoulderY + .012, shoulderY - .165], nu: 5, nv: 3, lift: .02, thick: .016, bevel: .01, form: (u, w) => .017 * Math.sin(Math.PI * Math.min(1, w * .9 + .12)) * (1 - inner(u) * .55), top: u => -.028 * inner(u) ** 2, bot: u => .05 * inner(u), worn: .34 });
+      plate(plates, 'spine01', onTrunk, { a: mirror(s, .1, .74), t: [shoulderY + .042, shoulderY + .008], nu: 3, nv: 1, lift: .012, thick: .012, color: GUN });
+      // Shoulder blades and the lower back.
+      plate(plates, 'spine01', onTrunk, { a: mirror(s, Math.PI - 1.2, Math.PI - .1), t: [shoulderY + .015, shoulderY - .2], nu: 5, nv: 3, lift: .016, thick: .016, bevel: .01, form: (u, w) => .012 * Math.sin(Math.PI * w), bot: u => .05 * (s > 0 ? 1 - u : u) });
+    }
+    // Belly, flanks and lower back: bands that slide over each other, down to the belt.
+    const bellyTop = shoulderY - .18, step = (bellyTop - hipY - .075) / 5;
+    for (let k = 0; k < 5; k++) { const y = bellyTop - k * step, bone = k < 2 ? 'spine02' : 'spine03', n = Math.abs(k - 2) * .05; plate(plates, bone, onTrunk, { a: [-.72 - n, .72 + n], t: [y, y - step * 1.12], nu: 5, nv: 1, lift: .02 - k * .0015, thick: .012, form: u => .009 * midU(u, 2), bot: u => -.012 * midU(u), color: k === 1 || k === 3 ? TEAMC : GUN });
+      for (const s of [1, -1]) plate(plates, bone, onTrunk, { a: mirror(s, .84 + n, 2.3), t: [y - .006, y - step * .9], nu: 4, nv: 1, lift: .008, thick: .009, bevel: .005, color: DARK, worn: .16 });
+      plate(plates, bone, onTrunk, { a: [Math.PI - .74, Math.PI + .74], t: [y - .01, y - step * 1.05], nu: 4, nv: 1, lift: .012, thick: .012, color: k % 2 ? DARK : GUN }); }
+    // Belt, buckle, pouches and the plates that hang over the hips.
+    plate(plates, 'root', onTrunk, { a: [-Math.PI, Math.PI], t: [hipY + .15, hipY + .08], nu: 16, nv: 1, lift: .01, thick: .01, color: GUN });
+    plate(plates, 'root', onTrunk, { a: [-Math.PI, Math.PI], t: [hipY + .09, hipY + .035], nu: 16, nv: 1, lift: .018, thick: .012, color: DARK, worn: .14 });
+    const waist = torso(hipY + .06), front = waist.zc + waist.rz;
+    box(plates, 'root', .062, .05, .022, 0, hipY + .062, front + .034, PALE);
+    for (const [a, w, h] of [[.55, .06, .075], [-.55, .06, .075], [2.3, .075, .08], [-2.3, .075, .08], [Math.PI, .1, .07]]) { const q3 = onTrunk(a, hipY + .055, .045); box(plates, 'root', w, h, .04, q3.x, q3.y, q3.z, GUN, 0, a); box(plates, 'root', w + .006, .022, .046, q3.x, q3.y + h / 2 - .008, q3.z, DARK, 0, a); }
+    plate(plates, 'root', onTrunk, { a: [-.3, .3], t: [hipY + .035, hipY - .07], nu: 3, nv: 2, lift: .026, thick: .012, form: u => .008 * midU(u), bot: u => -.03 * midU(u), color: TEAMC });
+    // Power pack: a tapered block with a cap, two cells and the team's lit strip between them.
     const chest = torso(shoulderY - .09), back = torso(shoulderY - .1), zBack = back.zc - back.rz - .03;
-    box(plates, 'spine01', .2, .24, .07, 0, shoulderY - .1, zBack - .03, DARK);                       // power pack
-    box(lights, 'spine01', .045, .2, .012, 0, shoulderY - .09, zBack - .07, null);                    // its strip, seen from behind
-    for (const s of [-1, 1]) box(lights, 'spine01', .13, .032, .014, s * .058, shoulderY - .085 + .012, chest.zc + chest.rz + .045, null, 0, s * .28, s * .42);   // chest chevron
+    solid(plates, 'spine01', [[.02, -.13], [-.045, -.1], [-.066, .04], [-.045, .105], [.02, .12]], .2, 0, shoulderY - .1, zBack, GUN, { bevel: .01 });
+    for (const s of [-1, 1]) { const cell = new T.CylinderGeometry(.026, .026, .17, 8); cell.translate(s * .058, shoulderY - .1, zBack - .066); put(plates, 'spine01', cell, DARK); for (const y of [-.185, -.015]) { const ring = new T.CylinderGeometry(.03, .03, .02, 8); ring.translate(s * .058, shoulderY + y, zBack - .066); put(plates, 'spine01', ring, PALE); } }
+    box(lights, 'spine01', .034, .15, .014, 0, shoulderY - .1, zBack - .07, null);
+    for (const s of [-1, 1]) box(lights, 'spine01', .07, .011, .008, s * .075, shoulderY - .05, chest.zc + chest.rz + .049, null, 0, s * .42, s * .3);   // chest chevron
     // Gorget: covers the neck up to the helmet.
     const collar = new T.CylinderGeometry(.068, .1, Math.max(.06, head.y - neck.y + .05), 14, 1, true); collar.translate(0, (neck.y + head.y) / 2 + .005, (neck.z + head.z) / 2); put(plates, 'neck01', collar, DARK, .96);
-    // Limbs.
+    // Limbs: every plate is shaped to its own part, with the suit showing at the joints.
     for (const [i, s] of ['L', 'R'].entries()) {
       const side = i ? -1 : 1, sh = J('upperarm01.' + s), el = J('lowerarm01.' + s), wr = J('wrist.' + s), hp = J('upperleg01.' + s), kn = J('lowerleg01.' + s), ft = J('foot.' + s);
-      const pad = new T.SphereGeometry(.098, 14, 8, 0, Math.PI * 2, 0, Math.PI * .52); pad.scale(1.02, .95, 1.12); pad.rotateZ(-side * .62); pad.translate(sh.x + side * .022, sh.y + .012, sh.z); put(plates, 'upperarm01.' + s, pad, TEAMC);
-      const rim = new T.TorusGeometry(.094, .009, 5, 18, Math.PI * 1.1); rim.rotateY(Math.PI / 2); rim.rotateX(-.05 * Math.PI); rim.scale(1, .9, 1.1); rim.rotateZ(-side * .62); rim.translate(sh.x + side * .055, sh.y + .03, sh.z); put(lights, 'upperarm01.' + s, rim, null);
-      limbPlate(plates, 'upperarm01.' + s, sh, el, ['upperarm01.' + s], .34, .82, OUT[i], 1.5, DARK);
-      limbPlate(plates, 'lowerarm01.' + s, el, wr, ['lowerarm01.' + s], .16, .92, OUT[i], 2.2, TEAMC, .017);
-      limbPlate(plates, 'upperleg01.' + s, hp, kn, ['upperleg01.' + s], .2, .84, new T.Vector3(side * .45, 0, 1).normalize(), 1.35, TEAMC, .016);
-      limbPlate(plates, 'lowerleg01.' + s, kn, ft, ['lowerleg01.' + s], .08, .9, Z, 1.6, TEAMC, .016);
-      limbPlate(plates, 'lowerleg01.' + s, kn, ft, ['lowerleg01.' + s], .14, .86, new T.Vector3(0, 0, -1), 1.1, DARK, .012);
-      const knee = new T.SphereGeometry(.052, 10, 8, 0, Math.PI * 2, 0, Math.PI * .5); knee.rotateX(Math.PI / 2); knee.scale(1, 1.15, .8); knee.translate(kn.x, kn.y, kn.z + girth(kn, ft, .05, ['lowerleg01.' + s])); put(plates, 'lowerleg01.' + s, knee, DARK);
-      box(plates, 'foot.' + s, .125, .085, .2, ft.x, ft.y - .03, ft.z + .045, DARK);
-      box(plates, 'foot.' + s, .1, .03, .1, ft.x, ft.y + .02, ft.z + .08, TEAMC, .2);
+      const uArm = girths(sh, el, 'upperarm01.' + s), fArm = girths(el, wr, 'lowerarm01.' + s), thigh = girths(hp, kn, 'upperleg01.' + s), shin = girths(kn, ft, 'lowerleg01.' + s);
+      // Shoulder: a domed cap and two bands under it.
+      const dome = t => .092 * Math.sqrt(Math.max(0, 1 - Math.max(0, (.1 - t) / .52) ** 2)), pads = onLimb(sh, el, OUT[i], dome), up = 'upperarm01.' + s, lo = 'lowerarm01.' + s, th = 'upperleg01.' + s, sn = 'lowerleg01.' + s;
+      plate(plates, up, pads, { a: [-2.3, 2.3], t: [-.41, .2], nu: 9, nv: 4, lift: .012, thick: .014, bevel: .01, form: (u, w) => .012 * midU(u) * w, worn: .36 });
+      plate(plates, up, onLimb(sh, el, OUT[i], () => .088), { a: [-1.5, 1.5], t: [.16, .33], nu: 6, nv: 1, lift: .006, thick: .012, color: GUN, bot: u => .05 * midU(u) });
+      plate(lights, up, onLimb(sh, el, OUT[i], () => .09), { a: [-.8, .8], t: [.22, .237], nu: 5, nv: 1, lift: .02, thick: .005, bevel: .001, color: PALE });
+      plate(plates, up, onLimb(sh, el, OUT[i], uArm), { a: [-1.25, 1.25], t: [.4, .8], nu: 5, nv: 2, lift: .01, thick: .011, color: DARK, worn: .18 });
+      // Forearm: a gauntlet with a raised spine that widens to the elbow, and a cuff.
+      const arm = onLimb(el, wr, OUT[i], fArm);
+      plate(plates, lo, arm, { a: w => { const k = 1.75 - w * .45; return [-k, k]; }, t: [.1, .82], nu: 6, nv: 3, lift: .01, thick: .012, form: (u, w) => .013 * midU(u, 2) * (1 - w * .5), top: u => -.09 * midU(u), color: GUN });
+      plate(plates, lo, arm, { a: w => { const k = .62 - w * .22; return [-k, k]; }, t: [.12, .72], nu: 3, nv: 2, lift: .03, thick: .012, top: u => -.09 * midU(u), bot: u => .05 * midU(u) });
+      plate(plates, lo, arm, { a: [-2.6, 2.6], t: [.84, .95], nu: 8, nv: 1, lift: .008, thick: .01, color: DARK, worn: .16 });
+      // Thigh: a broad outer plate, and a dark inner strap plate.
+      const leg = onLimb(hp, kn, new T.Vector3(side * .5, 0, 1).normalize(), thigh);
+      plate(plates, th, leg, { a: w => { const k = 1.2 - w * .35; return [-k, k]; }, t: [.17, .74], nu: 5, nv: 3, lift: .012, thick: .014, bevel: .01, form: (u, w) => .012 * midU(u, 2) * (1 - w * .4), top: u => (side > 0 ? 1 - u : u) * .06, bot: u => .05 * midU(u) });
+      for (const t of [.3, .6]) plate(plates, th, leg, { a: [1.05, 5.23], t: [t, t + .06], nu: 7, nv: 1, lift: .003, thick: .008, bevel: .003, color: DARK, worn: .1 });
+      plate(plates, th, onLimb(hp, kn, OUT[i], thigh), { a: [-.5, .5], t: [.26, .5], nu: 2, nv: 1, lift: .032, thick: .012, color: GUN });
+      // Knee: a cup with a point, on the shin so it follows the leg as it bends.
+      const calf = onLimb(kn, ft, Z, shin);
+      plate(plates, sn, calf, { a: [-.95, .95], t: [-.11, .1], nu: 4, nv: 2, lift: .02, thick: .016, bevel: .009, form: (u, w) => .02 * midU(u) * Math.sin(Math.PI * (w * .8 + .1)), bot: u => .035 * midU(u), top: u => -.02 * midU(u), color: PALE, worn: .1 });
+      // Shin: a keel down the front that narrows to the ankle, and a calf plate behind.
+      plate(plates, sn, calf, { a: w => { const k = 1.25 - w * .45; return [-k, k]; }, t: [.1, .84], nu: 6, nv: 3, lift: .012, thick: .013, bevel: .009, form: (u, w) => .022 * midU(u) * (1 - w * .55), top: u => .035 * midU(u), bot: u => .04 * midU(u) });
+      plate(plates, sn, onLimb(kn, ft, new T.Vector3(0, 0, -1), shin), { a: [-1.2, 1.2], t: [.16, .72], nu: 4, nv: 2, lift: .008, thick: .011, color: GUN, bot: u => .05 * midU(u) });
+      // Boot: sole, upper cut like a boot, toe cap.
+      const fx = ft.x, fz = ft.z, floor = ft.y - .078, foot = 'foot.' + s;
+      solid(plates, foot, [[-.085, -.006], [.19, -.006], [.212, .012], [.206, .03], [-.09, .03]], .124, fx, floor, fz, DARK, { bevel: .004 });
+      solid(plates, foot, [[-.085, .026], [.195, .026], [.198, .056], [.15, .088], [.08, .112], [.06, .155], [-.072, .155], [-.09, .08]], .116, fx, floor, fz, GUN, { bevel: .013 });
+      solid(plates, foot, [[.09, .028], [.207, .028], [.209, .06], [.158, .096], [.09, .115]], .122, fx, floor, fz, TEAMC, { bevel: .011 });
     }
     // Helmet: one shell over the whole head, a jaw guard, one narrow lit visor, and the team's own crest.
     const c = new T.Vector3(head.x, head.y + .083, head.z + .022);
@@ -223,7 +299,18 @@ export function install(ctx) {
     const open = araMode, lift = open ? .085 : 0;
     if (open) for (const g of new Set([...bodyMeshes(person).map(m => m.geometry), ...lodGeos])) tuck(g, c, U, RX, RY, RZ);
     if (!open) { const shell = new T.SphereGeometry(1, 22, 16); shell.scale(RX, RY, RZ); shell.translate(c.x, c.y, c.z); put(plates, 'head', shell, PALE); }
-    const cap = new T.SphereGeometry(1.045, 22, 8, 0, Math.PI * 2, 0, Math.PI * (open ? .3 : .34)); cap.scale(RX, RY, RZ); cap.translate(c.x, c.y, c.z); put(plates, 'head', cap, TEAMC);
+    const cap = new T.SphereGeometry(1.045, 22, 8, 0, Math.PI * 2, 0, Math.PI * (open ? .3 : .34)); cap.scale(RX, RY, RZ); cap.translate(c.x, c.y, c.z); put(plates, 'head', cap, open ? GUN : TEAMC);
+    if (open) {
+      // The cap is built up: painted plates over a gunmetal shell with a channel between them, a thick rim, ear cups.
+      const onCap = (ang, t, off) => new T.Vector3(c.x + Math.sin(ang) * Math.sin(t) * (RX * 1.045 + off), c.y + Math.cos(t) * (RY * 1.045 + off), c.z + Math.cos(ang) * Math.sin(t) * (RZ * 1.045 + off)), R0 = Math.PI * .3;
+      for (const [a0, a1] of [[-.52, .52], [.62, 1.62], [1.72, 2.62], [2.72, 3.56], [-2.62, -1.72], [-1.62, -.62]]) plate(plates, 'head', onCap, { a: [a0, a1], t: [.34, R0 - .1], nu: 3, nv: 3, lift: .0, thick: .011, bevel: .006, worn: .34 });
+      plate(plates, 'head', onCap, { a: [-Math.PI, Math.PI], t: [R0 - .08, R0 + .02], nu: 22, nv: 1, lift: -.002, thick: .009, bevel: .004, color: DARK, worn: .25 });
+      plate(plates, 'head', onCap, { a: [-.5, .5], t: [R0 - .13, R0 + .02], nu: 5, nv: 1, lift: .012, thick: .01, color: GUN, form: u => .012 * midU(u) });
+      // Sides and back come down over the ears and the nape; the face stays open.
+      for (const s of [1, -1]) { plate(plates, 'head', onCap, { a: mirror(s, 1.12, 2.2), t: [R0 - .02, Math.PI * .63], nu: 4, nv: 3, lift: .008, thick: .011, bevel: .007, top: u => .0, bot: u => -.32 * (s > 0 ? u : 1 - u) ** 2 + .12 * (s > 0 ? 1 - u : u), color: GUN }); plate(plates, 'head', onCap, { a: mirror(s, 1.3, 1.95), t: [R0 + .1, Math.PI * .5], nu: 3, nv: 1, lift: .02, thick: .009 }); }
+      plate(plates, 'head', onCap, { a: [Math.PI - 1, Math.PI + 1], t: [R0 - .02, Math.PI * .56], nu: 5, nv: 2, lift: .012, thick: .011, bevel: .007, bot: u => .09 * midU(u) });
+      for (const s of [-1, 1]) { const cup = new T.CylinderGeometry(.034, .04, .026, 10); cup.rotateZ(-s * Math.PI / 2); cup.translate(c.x + s * (RX + .026), c.y - .012, c.z - .02); put(plates, 'head', cup, DARK); }
+    }
     if (!open) { const jaw = new T.CylinderGeometry(1.06, .82, .075, 18, 1, true, -1.75, 3.5); jaw.scale(RX, 1, RZ); jaw.translate(c.x, c.y - .075, c.z + .004); put(plates, 'head', jaw, DARK, .82); }
     if (!open) {
       const frame = new T.CylinderGeometry(1.028, 1.028, .062, 22, 1, true, -1.25, 2.5); frame.scale(RX, 1, RZ); frame.translate(c.x, c.y + .004 + lift, c.z); put(plates, 'head', frame, DARK);
@@ -232,14 +319,14 @@ export function install(ctx) {
     if (team === 0) {
       // EMBER: one tall blade running front to back.
       const fin = new T.Shape(); fin.moveTo(-.13, .1); fin.lineTo(-.09, .2); fin.lineTo(.05, .215); fin.lineTo(.115, .12); fin.lineTo(.02, .12);
-      const g = new T.ExtrudeGeometry(fin, { depth: .022, bevelEnabled: false }); g.translate(0, 0, -.011); g.rotateY(-Math.PI / 2); g.translate(c.x, c.y, c.z);
+      const g = new T.ExtrudeGeometry(fin, { depth: .012, bevelEnabled: true, bevelThickness: .005, bevelSize: .005, bevelOffset: -.005, bevelSegments: 1 }); g.translate(0, 0, -.006); g.rotateY(-Math.PI / 2); g.translate(c.x, c.y, c.z);
       g.setIndex([...Array(g.attributes.position.count).keys()]); put(plates, 'head', g, TEAMC);
       box(lights, 'head', .03, .012, .11, c.x, c.y + .217, c.z - .02, null, -.1);
     } else {
       // TIDE: two swept-back fins, one over each ear.
       for (const s of [-1, 1]) {
         const fin = new T.Shape(); fin.moveTo(.04, .02); fin.lineTo(-.07, .06); fin.lineTo(-.2, .21); fin.lineTo(-.085, .0);
-        const g = new T.ExtrudeGeometry(fin, { depth: .02, bevelEnabled: false }); g.translate(0, 0, -.01); g.rotateY(-Math.PI / 2); g.rotateZ(-s * .22); g.translate(c.x + s * (RX + .006), c.y, c.z);
+        const g = new T.ExtrudeGeometry(fin, { depth: .01, bevelEnabled: true, bevelThickness: .005, bevelSize: .005, bevelOffset: -.005, bevelSegments: 1 }); g.translate(0, 0, -.005); g.rotateY(-Math.PI / 2); g.rotateZ(-s * .22); g.translate(c.x + s * (RX + .006), c.y, c.z);
         g.setIndex([...Array(g.attributes.position.count).keys()]); put(plates, 'head', g, TEAMC);
         box(lights, 'head', .018, .07, .018, c.x + s * (RX + .038), c.y + .15, c.z - .14, null, -.7);
       }
