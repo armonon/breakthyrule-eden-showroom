@@ -5,6 +5,9 @@ const stage = document.querySelector('.home-mystery #mystery-stage');
 const cube = stage?.querySelector('.mystery-cube');
 const print = stage?.closest('.mystery-print');
 if (stage && cube) {
+  // The six faces are 850 KB of pictures, far down the page: fetched when the box is a couple of screens away.
+  const home = stage.closest('.home-mystery'), near = () => home.classList.add('is-near');
+  if ('IntersectionObserver' in window) { const watch = new IntersectionObserver(seen => { if (seen.some(entry => entry.isIntersecting)) { watch.disconnect(); near(); } }, { rootMargin: '1600px 0px' }); watch.observe(stage); } else near();
   if (!cube.querySelector('.mystery-bow')) cube.insertAdjacentHTML('beforeend', '<div class="mystery-bow" aria-hidden="true"></div>');
   const bowHost = cube.querySelector('.mystery-bow');
   let bow = null, bowSize = 0;
