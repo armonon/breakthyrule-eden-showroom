@@ -286,3 +286,4 @@ html,body{margin:0;height:100%;background:#0b0e10;color:var(--cn-ink);font-famil
 .cn-touching #cn-toast.long{max-width:33vw}
 @media (orientation:portrait){.cn-touching #cn-toast{bottom:250px}.cn-touching #cn-toast.long{max-width:86vw}}
 @media (max-height:480px){#cn-end-names{max-height:24vh}}
+@media (max-height:480px){.cn-loading-brand{padding-bottom:24vh}.cn-loading-brand strong{font-size:clamp(36px,7vw,60px)}}
