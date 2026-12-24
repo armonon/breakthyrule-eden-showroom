@@ -45,7 +45,7 @@
     if(!ok&&fails>=3){ok=false;stopped=true;console.info('[Nu Apple] no shared city on this server: the street crowd is local.',e.message);busy=false;return;}}
    busy=false;timer=setTimeout(poll,fails?Math.min(8000,1000*fails):500);
   }
-  poll();
+  setTimeout(poll,0);// after the rest of this function has run: it closes the card, which is made below
   const ready=()=>ok===true&&!!full&&frames.length>=2&&clock()-lastAt<10;
   // where everybody is at the moment drawn: between the two frames around it
   let cacheAt=-1,cache=new Map();
