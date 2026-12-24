@@ -13,7 +13,7 @@
 //   film.view('ao' | 'bloom' | 'coc' | null) shows one part alone.
 //
 // createBtrPace({levels, apply, budget}) -> pace. Holds 60 frames a second by walking a ladder the game supplies:
-//   apply(level) makes level 0 the full picture and each next one cheaper. pace.frame(now) once per drawn frame.
+//   apply(level) makes level 0 the full picture and each next one cheaper. pace.frame(now) once per drawn frame, before drawing it (a new size clears the canvas).
 //   Steps down after under a second of late frames, tries a step up after a calm stretch, and each failed climb
 //   doubles the wait (so a borderline machine settles instead of bouncing). pace.inspect().
 (function(){
