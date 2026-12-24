@@ -113,7 +113,7 @@ const HELPERS = `window.T = {
     document.getElementById('quit').click(); await T.frames(3); await press(0); await press(0, false); const started = G.phase;
     T.live(); T.quiet(); T.run(1.5); const x0 = G.me.x, z0 = G.me.z, yaw0 = C.P.look.yaw;
     pad.axes = [0, -1, 0, 0]; await T.frames(3); T.run(.5); const moved = Math.hypot(G.me.x - x0, G.me.z - z0); pad.axes = [0, 0, .7, 0]; await new Promise(r => setTimeout(r, 400)); const turned = C.P.look.yaw - yaw0; pad.axes = [0, 0, .1, .1]; const y1 = C.P.look.yaw; await T.frames(10); const drift = C.P.look.yaw - y1; pad.axes = [0, 0, 0, 0];
-    const mag = G.me.weapons[0].mag; await press(7); T.run(.1); await press(7, false); const shot = mag - G.me.weapons[0].mag;
+    const hand = G.me.weapons[G.me.slot]; const mag = hand.mag; await press(7); T.run(.1); await press(7, false); const shot = mag - hand.mag;
     await press(10); await press(10, false);
     const foe = G.fighters[4], me = G.me; foe.x = me.x + 8; foe.z = me.z; const yawTo = Math.PI / 2;
     G.controller().reset({ x: -10, z: 1.8, y: 0, yaw: yawTo, nextTick: G.controller().tick }); me.x = -10; me.z = 1.8; foe.x = -2; foe.z = 1.8; C.P.look.yaw = yawTo + .06; C.P.look.pitch = 0; G.tick();
@@ -159,11 +159,11 @@ const HELPERS = `window.T = {
   for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) { const a = boxes[i], b = boxes[j]; if (Math.hypot(a[1] + a[3] / 2 - b[1] - b[3] / 2, a[2] + a[4] / 2 - b[2] - b[4] / 2) < (a[3] + b[3]) / 2 - 1) over.push(a[0] + '/' + b[0]); }
   ok('the buttons fit 844×390 and do not overlap', !off.length && !over.length, JSON.stringify({ off, over }));
   await page.shot(path.join(out, 'phone-play.jpg'));
-  const before = await run(`return { x: T.G.me.x, z: T.G.me.z, yaw: T.ctx.P.look.yaw, mag: T.G.me.weapons[0].mag, frags: T.G.me.frags };`);
+  const before = await run(`return { x: T.G.me.x, z: T.G.me.z, yaw: T.ctx.P.look.yaw, mag: T.G.me.weapons[T.G.me.slot].mag, frags: T.G.me.frags };`);
   await touch('touchStart', [[100, 280]]); await touch('touchMove', [[100, 225]]); await sleep(700); await touch('touchEnd', []);
   await run(`T.ctx.settings.aimAssist = false; return 0;`); await touch('touchStart', [[560, 100]]); for (let i = 1; i <= 8; i++) { await touch('touchMove', [[560 + i * 14, 100]]); await sleep(30); } await touch('touchEnd', []);
   await run(`T.ctx.settings.aimAssist = true; return 0;`); await tap('.tb.fire'); await sleep(200); await tap('.tb.nade'); await sleep(200);
-  const after = await run(`return { x: T.G.me.x, z: T.G.me.z, yaw: T.ctx.P.look.yaw, mag: T.G.me.weapons[0].mag, frags: T.G.me.frags, keys: [...T.ctx.P.keys] };`);
+  const after = await run(`return { x: T.G.me.x, z: T.G.me.z, yaw: T.ctx.P.look.yaw, mag: T.G.me.weapons[T.G.me.slot].mag, frags: T.G.me.frags, keys: [...T.ctx.P.keys] };`);
   ok('stick moves, drag looks, FIRE and NADE work, nothing sticks', Math.hypot(after.x - before.x, after.z - before.z) > .8 && after.yaw < before.yaw - .2 && after.mag < before.mag && after.frags < before.frags && !after.keys.length, JSON.stringify({ before, after }));
   await tap('.tb.aim'); ok('AIM toggles', await run(`return T.ctx.P.aim;`)); await tap('.tb.aim');
   const auto = await run(`const G = T.G, C = T.ctx; C.settings.autoFire = true; T.run(1); const me = G.me, foe = G.fighters[4]; G.controller().reset({ x: -10, z: 1.8, y: 0, yaw: Math.PI / 2, nextTick: G.controller().tick }); me.x = -10; me.z = 1.8; foe.x = -3; foe.z = 1.8; C.P.look.yaw = Math.PI / 2; C.P.look.pitch = -.06; C.feel.input = 'touch'; const hp = foe.shield; T.run(1); const hurt = hp - foe.shield; foe.x = 20; foe.z = 10; T.run(.3); C.settings.autoFire = false; return { hurt, held: C.P.fireHeld };`);
