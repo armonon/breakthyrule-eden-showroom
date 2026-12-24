@@ -161,7 +161,7 @@ test('a full room of eight, a whole round of fighting: under 25 kB/s a person an
   // Everyone runs about, aims at the nearest foe and fires, throws grenades now and then.
   w.run(70, i => {
     for (const [k, c] of cs.entries()) { const f = room.game.fighters[w.bl.seat(c.cid).idx], t = i / 60; const foe = room.game.fighters.filter(o => o.team !== f.team && o.alive).sort((p, q) => Math.hypot(p.x - f.x, p.z - f.z) - Math.hypot(q.x - f.x, q.z - f.z))[0];
-      const yaw = foe ? Math.atan2(foe.x - f.x, foe.z - f.z) : t; c.input({ held: (1 | (Math.sin(t + k) > 0 ? 4 : 8)) | (i % 240 < 60 ? 16 : 0), yaw: Math.max(-6, Math.min(6, yaw)), pitch: 0, fire: !!foe && i % 100 < 50, click: i % 100 === 0, frag: i % 700 === k * 10, aim: i % 300 < 60 }); }
+      const yaw = foe ? Math.atan2(foe.x - f.x, foe.z - f.z) : t; c.input({ held: (1 | (Math.sin(t + k) > 0 ? 4 : 8)) | (i % 240 < 60 ? 16 : 0), yaw: Math.max(-6, Math.min(6, yaw)), pitch: 0, fire: !!foe && i % 100 < 50, click: i % 100 === 0, frag: i % 700 === k * 10, aim: i % 300 < 60, swap: f.weapons[f.slot].mag + f.weapons[f.slot].reserve === 0 ? 1 - f.slot : -1 }); }   // a dry gun is put away, as a person would
     for (const c of cs) for (const m of c.take()) { const n = typeof m === 'string' ? m.length : JSON.stringify(m).length; bytes.set(c.cid, bytes.get(c.cid) + n); }
   });
   const used = process.cpuUsage(c0), ms = (used.user + used.system) / 1000;
