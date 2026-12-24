@@ -5,28 +5,28 @@
 // The player moves with the game's own movement (player-movement.js + parkour.js through expedition-controller.js:
 // sprint, slide, vault and clamber), with this mode's kit on top: thrust, ground pound, a hover while aiming in the
 // air and a sprinting shoulder charge. Bots press the same buttons through the same weapon code.
-import { movementWorld, navGrid, rayBoxes, setBarrier, floorAt, TEAM, PAD_X, BOUNDS } from './arena.js?v=90028de45f90';
-import { WEAPONS, LOADOUT, PRESET, applyDamage, damageAt, makeFighter, arm, MEDALS } from './rules.js?v=90028de45f90';
-import { createFigure, gunMesh } from './fighters.js?v=90028de45f90';
-import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=90028de45f90';
-import { createSim, findHolds } from './sim.js?v=90028de45f90';
-import { installMovement, makeMover } from './sim-move.js?v=90028de45f90';
+import { movementWorld, navGrid, rayBoxes, setBarrier, floorAt, TEAM, PAD_X, BOUNDS } from './arena.js?v=3fc33d13e9ec';
+import { WEAPONS, LOADOUT, PRESET, applyDamage, damageAt, makeFighter, arm, MEDALS } from './rules.js?v=3fc33d13e9ec';
+import { createFigure, gunMesh } from './fighters.js?v=3fc33d13e9ec';
+import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=3fc33d13e9ec';
+import { createSim, findHolds } from './sim.js?v=3fc33d13e9ec';
+import { installMovement, makeMover } from './sim-move.js?v=3fc33d13e9ec';
 
-import { createHooks } from './hooks.js?v=90028de45f90';
-import { install as installBodies } from './bodies.js?v=90028de45f90';
-import { install as installViewGuns } from './viewguns.js?v=90028de45f90';
-import { install as installMaps, mapId, mapLayout, buildMap, loadMap } from './maps.js?v=90028de45f90';
-import { install as installThermal } from './thermal.js?v=90028de45f90';
-import { install as installFeel } from './feel.js?v=90028de45f90';
-import { install as installImpacts } from './impacts.js?v=90028de45f90';
-import { install as installStyles } from './styles.js?v=90028de45f90';
-import { install as installPost, tierAtLoad, patchChunks } from './post.js?v=90028de45f90';
-import { install as installReverb } from './reverb.js?v=90028de45f90';
-import { install as installFx } from './fx.js?v=90028de45f90';
-import { install as installCues } from './cues.js?v=90028de45f90';
-import { install as installReport } from './report.js?v=90028de45f90';
-import { install as installCoach } from './coach.js?v=90028de45f90';
-import { install as installOptions, applyPalette } from './options.js?v=90028de45f90';
+import { createHooks } from './hooks.js?v=3fc33d13e9ec';
+import { install as installBodies } from './bodies.js?v=3fc33d13e9ec';
+import { install as installViewGuns } from './viewguns.js?v=3fc33d13e9ec';
+import { install as installMaps, mapId, mapLayout, buildMap, loadMap } from './maps.js?v=3fc33d13e9ec';
+import { install as installThermal } from './thermal.js?v=3fc33d13e9ec';
+import { install as installFeel } from './feel.js?v=3fc33d13e9ec';
+import { install as installImpacts } from './impacts.js?v=3fc33d13e9ec';
+import { install as installStyles } from './styles.js?v=3fc33d13e9ec';
+import { install as installPost, tierAtLoad, patchChunks } from './post.js?v=3fc33d13e9ec';
+import { install as installReverb } from './reverb.js?v=3fc33d13e9ec';
+import { install as installFx } from './fx.js?v=3fc33d13e9ec';
+import { install as installCues } from './cues.js?v=3fc33d13e9ec';
+import { install as installReport } from './report.js?v=3fc33d13e9ec';
+import { install as installCoach } from './coach.js?v=3fc33d13e9ec';
+import { install as installOptions, applyPalette } from './options.js?v=3fc33d13e9ec';
 
 const THREE = window.THREE;
 // The parts' shared context: filled in before anything is played (see docs/breakline/README.md).
@@ -729,19 +729,19 @@ for (const el of document.querySelectorAll('select[data-set="look"]')) el.addEve
   location.replace(location.pathname + (s ? '?' + s : '') + location.hash);
 }, 0));
 // PLAY answers at once (sound and the mouse are taken in the tap itself, as browsers ask), then waits for the rehearsal if
-// it is still going: a short LOADING on the button instead of a match that stutters in.
+// it is still going: the loading apple (#bl-loading) instead of a match that stutters in.
 let starting = false;
 $('play').onclick = async () => {
-  if (starting) return; starting = true; const practice = ctx.practice, button = $('play'), label = button.textContent; startAudio(); lock();
+  if (starting) return; starting = true; const practice = ctx.practice; startAudio(); lock();
   try {
-    const slow = setTimeout(() => { button.textContent = 'LOADING…'; }, 120);
+    const slow = setTimeout(() => { $('bl-loading').classList.add('on'); }, 120);
     await Promise.race([rehearse(), nap(12000)]); clearTimeout(slow);
     await new Promise(done => { requestAnimationFrame(() => done()); setTimeout(done, 100); });
     if (game.phase !== 'menu' || net?.active) return;
     ctx.practice = practice; try { newMatch(); } finally { ctx.practice = null; }   // the range (coach.js) asks only during its own tap
     show(null); paused = false; last = performance.now();
     if (document.pointerLockElement !== canvas) lock();
-  } finally { starting = false; button.textContent = label; }
+  } finally { starting = false; $('bl-loading').classList.remove('on'); }
 };
 $('resume').onclick = () => pause(false);
 $('quit').onclick = () => { if (net?.active) { net.leave(); return; } game.phase = 'menu'; paused = true; show('menu'); clearAll(); };
@@ -769,7 +769,7 @@ function maybeSplat() {
   if (splatStarted || splatQuery === '0' || (!splatQuery && !SPLAT_BY_DEFAULT)) return;
   if ((!splatQuery || splatQuery === '1') && (L.id !== 'nuapple' || phoneLike())) return;
   splatStarted = true;
-  import('./splat.js?v=90028de45f90').then(m => m.install(ctx)).catch(e => console.warn('[breakline] the splat did not start; the Form look stays', e));
+  import('./splat.js?v=3fc33d13e9ec').then(m => m.install(ctx)).catch(e => console.warn('[breakline] the splat did not start; the Form look stays', e));
 }
 maybeSplat();
 // ---------------------------------------------------------------- online: net.js is fetched only when ONLINE is pressed
@@ -784,7 +784,7 @@ async function goOnline(code) {
   startAudio(); onlineNote('Connecting…');
   for (const b of ['online', 'room-join']) $(b).disabled = true;
   try {
-    if (!net) { const { createNet } = await import('./net.js?v=90028de45f90'); net = createNet(ctx); window.breaklineNet = net; }
+    if (!net) { const { createNet } = await import('./net.js?v=3fc33d13e9ec'); net = createNet(ctx); window.breaklineNet = net; }
   } catch (e) { console.error(e); onlineNote('Online play did not load.', true); for (const b of ['online', 'room-join']) $(b).disabled = false; return; }
   net.join(code, { status: onlineNote, failed: () => { for (const b of ['online', 'room-join']) $(b).disabled = false; } });
 }

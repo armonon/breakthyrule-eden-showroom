@@ -7,7 +7,7 @@
  <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png?v=bitmap-1"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=bitmap-1"><link rel="preconnect" href="https://fonts.googleapis.com">
  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Courier+Prime:wght@400;700&display=swap" media="print" onload="this.media='all'">
- <link rel="stylesheet" href="/style.css?v=0c9b76056816b614">
+ <link rel="stylesheet" href="/style.css?v=e68abcfd3fc74fef">
  <link rel="stylesheet" href="/multiplayer.css?v=42af31880e6a4e26">
  <link rel="stylesheet" href="/character-creator.css?v=985d7c34f5e00024">
  <link rel="stylesheet" href="/residents.css?v=aef7a87a37425084">
@@ -46,7 +46,7 @@
  <script defer="" src="/room.js?v=959e1112e45b70cc"></script>
  <script defer="" src="/pocket-worlds.js?v=a657b0985ca76d5d"></script>
  <script defer="" src="/story.js?v=890d81c8891f08ab"></script>
- <script defer="" src="/worlds.js?v=eb7c39d56b91852d"></script>
+ <script defer="" src="/worlds.js?v=4498df598090a522"></script>
  <script defer="" src="/horror-chapter.js?v=4c3958ed8736041e"></script>
  <script defer="" src="/black-box.js?v=aaa369746cf97601"></script>
  <script defer="" src="/broadcast.js?v=2f649a4acd1489c4"></script>
@@ -85,7 +85,7 @@
  <script defer="" src="/eden-photoreal.js?v=911513f987f39a68"></script>
  <script defer="" src="/eden-skybox.js?v=4b37baf86fdd4a9c"></script>
  <script defer="" src="/eden-grass.js?v=925245919c08ef53"></script>
- <script defer="" src="/hoops.js?v=1de17a6b3cd9a459"></script>
+ <script defer="" src="/hoops.js?v=6f27161a8d7cb107"></script>
 <!-- Basketball, fetched by hoops.js when somebody comes near the court; this type keeps the browser from loading them. -->
 <script type="text/x-lazy" src="/hoops-sim.js?v=dcbefb52142f5698"></script>
 <script type="text/x-lazy" src="/hoops-court.js?v=5661dda5aec6a6a3"></script>
@@ -178,7 +178,7 @@
  <link rel="stylesheet" href="/site/shared-header.css?v=cff0c560feef5b56">
  <link rel="stylesheet" href="/site/shared-header-layout.css?v=e3dc3326bc9c46e6">
  <script defer src="/site/shared-header.js?v=small-apple-1"></script>
-<link rel="stylesheet" href="/worlds.css?v=aa1f14e34a0a321f">
+<link rel="stylesheet" href="/loading-apple.css?v=29a7d9a3916c7adb"><link rel="stylesheet" href="/worlds.css?v=dac6d1f0cb1d031d">
 <link rel="stylesheet" href="/eden-mobile.css?v=a22fe2df70f6231a">
 <link rel="stylesheet" href="/game-input-guard.css?v=f0dcfbcee34fd748">
 <script defer src="/game-input-guard.js?v=ba60251158a1490d"></script>
@@ -189,7 +189,7 @@
 <script defer src="/perf-hud.js?v=63ccf1766c13d8e4"></script>
 <script defer src="/prewarm.js?v=3acff4961e747db4"></script>
 <link rel="stylesheet" href="/eden-menu.css?v=cda68edff3c29e92">
-<link rel="stylesheet" href="/hoops.css?v=88fd041b11216780">
+<link rel="stylesheet" href="/hoops.css?v=c581622c18e89ac5">
 <link rel="stylesheet" href="/eden-mmo.css?v=cee74df72fa1d12e">
 <script defer src="/eden-menu.js?v=1a71b2062d3b4cd2"></script>
 <script defer src="/play-online.js?v=a1bb5bbcf2bd8454"></script>
@@ -233,7 +233,7 @@
     <button id="next-shelf" class="icon-button" aria-label="Next shelf page" title="Next shelf page" hidden=""><i data-lucide="chevron-right"></i></button>
     <button id="add-shelf-pdf" class="icon-button" aria-label="Add PDFs to the library" title="Add PDFs to the library"><i data-lucide="plus"></i></button>
    </div>
-   <div id="loading" role="status"><span class="loading-line"></span>Entering Eden</div>
+   <div id="loading" role="status"><span class="btr-apple" aria-hidden="true"><i></i></span>Entering Eden</div>
    <div id="fallback" hidden=""><img src="/products/web/war-tee-front.webp" alt="WAR / Witnesses Tee product photo"><p>The vault is ready to explore.</p><button class="solid-button" id="fallback-inspect">Inspect vault</button></div>
    <div class="world-caption"><span class="edition">BREAKTHYRULE / 12 PHOTO PIECES</span><h1>THE VAULT</h1><p id="world-hint" aria-live="polite">Explore the room. Select a piece to look closer.</p><nav id="poster-links" aria-label="View media" hidden=""></nav><button id="retry-film" class="text-button" hidden="">RETRY VIDEO ↻</button><a id="film-link" href="https://breakthyrule-co.netlify.app" target="_blank" rel="noopener noreferrer" hidden="">OPEN BREAKTHYRULE ↗</a></div>
   </section>

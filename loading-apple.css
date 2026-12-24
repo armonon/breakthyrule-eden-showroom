@@ -1,0 +1,12 @@
+/* The brand's 3D apple turning, drawn as a bitmap, on every loading screen: <span class="btr-apple" aria-hidden="true"><i></i></span>.
+   One sheet of 48 frames, 8 by 6 (assets/loading/apple-turn.webp, filmed from the real model by tools/loading/film-apple.mjs).
+   Only transforms move (columns on the <i>, rows on its ::before), so it keeps turning while the page is busy loading. */
+.btr-apple{--a:144px;display:block;flex:none;position:relative;width:var(--a);height:var(--a);overflow:hidden;contain:strict;pointer-events:none}
+.btr-apple i{position:absolute;left:0;top:0;width:800%;height:600%;will-change:transform;animation:btr-apple-x .6s steps(8) infinite}
+.btr-apple i::before{content:'';position:absolute;inset:0;background:url("/assets/loading/apple-turn.webp?v=9e81c07a85fb") 0 0/100% 100% no-repeat;image-rendering:pixelated;will-change:transform;animation:btr-apple-y 3.6s steps(6) infinite}
+@keyframes btr-apple-x{to{transform:translateX(-100%)}}
+@keyframes btr-apple-y{to{transform:translateY(-100%)}}
+@media (min-width:900px) and (min-height:700px){.btr-apple{--a:192px}}
+@media (max-height:480px){.btr-apple{--a:96px}}
+.btr-apple.small{--a:48px}
+@media (prefers-reduced-motion:reduce){.btr-apple i,.btr-apple i::before{animation:none}}

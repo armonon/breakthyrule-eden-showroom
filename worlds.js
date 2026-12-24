@@ -68,7 +68,7 @@
   }
   // Loading screen.
   const el=document.createElement('div');el.id='world-loading';el.hidden=true;el.setAttribute('role','status');el.setAttribute('aria-live','polite');
-  el.innerHTML='<div class="wl-card"><small class="wl-kicker"></small><h2 class="wl-title"></h2><p class="wl-sub"></p><div class="wl-meter"><div class="wl-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div><span class="wl-pct">0%</span></div></div><span class="wl-brand" aria-hidden="true">BREAK THY RULE</span>';
+  el.innerHTML='<div class="wl-card"><span class="btr-apple" aria-hidden="true"><i></i></span><small class="wl-kicker"></small><h2 class="wl-title"></h2><p class="wl-sub"></p><div class="wl-meter"><div class="wl-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div><span class="wl-pct">0%</span></div></div><span class="wl-brand" aria-hidden="true">BREAK THY RULE</span>';
   document.body.append(el);const q=s=>el.querySelector(s);
   // Full loading screens play the site's bitmapped hero film (site/video-dot-renderer.mjs, the same renderer
   // and footage as the product page hero). It resolves out of dots on entry and dissolves back out on exit;
