@@ -44,11 +44,11 @@ export function installVoice(ctx) {
   hooks.on('go', () => say('go', .15, true));
   hooks.on('tick', () => {
     const c = game.flag.carrier; if (c && c.team !== flagSaid) { flagSaid = c.team; say('flagTaken'); }
-    if (!lastSaid && game.me.alive && game.phase === 'live' && game.fighters.length > 2) {
+    if (!lastSaid && !ctx.rules().ffa && game.me.alive && game.phase === 'live' && game.fighters.length > 2) {
       let mates = 0; for (const f of game.fighters) if (f !== game.me && f.team === game.me.team && f.alive) mates++;
       if (!mates) { lastSaid = true; say('lastStanding'); }
     }
   });
-  hooks.on('roundEnd', winner => { const R = ctx.rules(); if (winner >= 0 && game.score[winner] < R.toWin) say(winner === game.me.team ? 'roundWon' : 'roundLost', .5, true); });
+  hooks.on('roundEnd', winner => { const R = ctx.rules(); if (!R.ffa && winner >= 0 && game.score[winner] < R.toWin) say(winner === game.me.team ? 'roundWon' : 'roundLost', .5, true); });
   hooks.on('matchEnd', won => say(won ? 'matchWon' : 'matchLost', .9, true));
 }
