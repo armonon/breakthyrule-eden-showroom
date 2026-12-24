@@ -80,7 +80,7 @@ async function boot() {
   // Whoever the yard is reacting to: the cow while you ride it, the ninja while you are on foot.
   const actor = () => mode === 'foot' ? foot.state : cow.state;
   function damage(amount, dx, dz, push) {
-    if (phase !== 'play' || window.cowNinja?.god || performance.now() < graceUntil) return; health = Math.max(0, health - amount); kick(dx || 0, dz || 0, Math.min(.6, amount * .02)); if (mode === 'foot' && !foot.state.busy && !foot.state.climbing) foot.play(amount > 15 ? 'hitHead' : 'hitChest', { fade: .04, speed: 1.4, mask: 'upper' }); stats.hits++; hurtFlash = 1; shake = Math.max(shake, .5);
+    if (phase !== 'play' || window.cowNinja?.god || performance.now() < graceUntil) return; if (!world.gates.some(g => g.open)) amount *= TUNE.opening.damage; health = Math.max(0, health - amount); kick(dx || 0, dz || 0, Math.min(.6, amount * .02)); if (mode === 'foot' && !foot.state.busy && !foot.state.climbing) foot.play(amount > 15 ? 'hitHead' : 'hitChest', { fade: .04, speed: 1.4, mask: 'upper' }); stats.hits++; hurtFlash = 1; shake = Math.max(shake, .5);
     if (mode === 'foot') foot.cancelAction();
     const a = actor(); if (mode === 'ride') cow.hit(dx, dz, push); blood.burst(a.x, 1.2, a.z, dx * 4, dz * 4, 6); audio.hit('body', a.x, a.z, 1);
     if (mode === 'ride' && health > 0 && amount >= TUNE.rider.throwDamage) throwOff(dx, dz, 'THROWN OFF · E ON ANY COW TO RIDE AGAIN');
@@ -169,7 +169,7 @@ async function boot() {
     else if (e.type === 'bounce') { const left = Math.round(e.left * 100);
       say(e.alone ? `ONE COW WON'T BREAK IT · GATE ${left}% · RIDE AT IT WITH THE HERD BEHIND YOU, OR AIM F AT IT`
         : `THE GATE HELD · ${Math.round(e.power)} OF ${Math.round(e.need)} FORCE · GATE ${left}% · CHARGE AGAIN, IT'S WEAKER NOW`, 4); }
-    else if (e.type === 'saved') lastSaveAt = performance.now();
+    else if (e.type === 'saved') { lastSaveAt = performance.now(); saveRun(); }
     else if (e.type === 'lost') say('THE HERD HAS LOST YOU · LEFT ALONE THEY GO FREE THE OTHERS · Q CALLS THEM', 3.5);
     else if (e.type === 'found') say('THE HERD HAS FOUND YOU', 1.6);
     else if (e.type === 'auto-charge') { audio.moo(.3); say(`THE HERD IS GOING FOR THE ${e.gate.kind === 'hall' ? 'HOLDING PEN' : 'PEN'} · ${e.cows} COWS`, 3); }
@@ -420,7 +420,7 @@ async function boot() {
     const full = won && herd.saved === herd.count, tally = `${herd.saved} of ${herd.count} cows safe · ${herd.lost} lost · ${herd.penned + herd.freeCount} left behind`;
     $('cn-end-title').textContent = won ? (full ? (ghost ? 'GHOST · FULL RESCUE' : 'FULL RESCUE') : `PARTIAL RESCUE · ${herd.saved} OF ${herd.count}`) : 'THEY GOT YOU';
     $('cn-end-body').textContent = `${tally} · ${down} ${down === 1 ? 'person' : 'people'} down (${takedowns} quietly, ${stats.herdKnockouts} by the herd) · ${stats.flips} truck${stats.flips === 1 ? '' : 's'} flipped · response reached ${STAGES[Math.max(response.stage, alarm ? 2 : 0)]} · ${stats.thrown} time${stats.thrown === 1 ? '' : 's'} thrown · ${stats.time.toFixed(0)} s`;
-    $('cn-end').hidden = false;
+    $('cn-end').hidden = false; if (won) clearRun();
   }
   // A new run without reloading the page: the yard, the herd, the staff, the police, the truck, the bombs, the blood
   // and the mission go back to how they began. Models, textures, physics and compiled shaders are all kept, so it
@@ -435,13 +435,13 @@ async function boot() {
     boxed = null; dragging = null; crouchOn = false; letGo = 0; flight = null; stone.visible = false; tracer.update(Infinity);
     health = 100; hurtFlash = 0; shake = 0; alarm = false; alarmAt = 0; mode = 'foot'; calling = 0; whistleAt = 0; takedowns = 0; bodyAlarm = null; graceUntil = 0; bolt = null;
     Object.assign(response, { aggression: 0, stage: 0, calledAt: 0 }); response.reasons.length = 0;
-    shaken = false; shakenAt = 0; threatAt = 0; cine = null; checkpoint = null; missionBeat = -1; lastSaveAt = 0; commandAt = -1e9; orderFlash = 0; caughtAt = 0; throwAt = 0; hitStopUntil = 0;
+    shaken = false; shakenAt = 0; threatAt = 0; cine = null; checkpoint = null; missionBeat = -1; savedPens = 0; lastSaveAt = 0; commandAt = -1e9; orderFlash = 0; caughtAt = 0; throwAt = 0; hitStopUntil = 0;
     for (const k of Object.keys(stats)) delete stats[k]; Object.assign(stats, { knockouts: 0, herdKnockouts: 0, flips: 0, hits: 0, start: 0, time: 0, thrown: 0 });
     aim.on = false; aimMark.visible = false; orderMark.visible = false; keys.clear(); message = ''; $('cn-toast').classList.remove('show'); setPrompt('');
     rig.kick.set(0, 0, 0); rig.vel.set(0, 0, 0); Object.assign(rig, { dip: 0, dipV: 0, roll: 0, wideUntil: 0, closeUntil: 0, orbitYaw: 0, orbitPitch: 0, lookIdle: 9, orbitIdle: 9, airFoot: false, airCow: false });
     camYaw = world.spawn.yaw; camPitch = -.12; wide = 0; camEase = 0; camPos.set(world.spawn.x, 6, world.spawn.z - 9);
     beatsEl.forEach(el => { el.dataset.state = ''; }); post.set({ hurt: 0 }); runs++;
-    if (menu) { phase = 'intro'; document.exitPointerLock?.(); $('cn-gate').hidden = false; $('cn-enter').focus(); }
+    if (menu) { phase = 'intro'; document.exitPointerLock?.(); $('cn-gate').hidden = false; showResume(); $('cn-enter').focus(); }
     else begin();
   }
   let runs = 0, warm = null;
@@ -518,22 +518,36 @@ async function boot() {
     if (!touch.active) renderer.domElement.requestPointerLock?.(); say('BACK AT THE STAFF GATE · THE HERD IS WHERE YOU LEFT IT', 3.5);
   }
   $('cn-continue').onclick = resume;
+  // The same checkpoint survives closing the page: which gates are open and how the herd stands, in this browser.
+  const RUN_KEY = 'cowninja-run';
+  const savedRun = () => { try { const r = JSON.parse(localStorage.getItem(RUN_KEY) || 'null'); return r && Array.isArray(r.gates) && r.gates.length ? r : null; } catch { return null; } };
+  function saveRun() { if (phase !== 'play') return; try { localStorage.setItem(RUN_KEY, JSON.stringify({ gates: world.gates.filter(g => g.open).map(g => g.id), saved: herd.saved, lost: herd.lost, time: Math.round((performance.now() - stats.start) / 1000) })); } catch { /* private mode */ } }
+  function clearRun() { try { localStorage.removeItem(RUN_KEY); } catch { /* private mode */ } showResume(); }
+  function showResume() { const r = savedRun(), b = $('cn-resume-run'); b.hidden = !r; if (r) b.textContent = `CONTINUE · ${r.gates.length} ${r.gates.length === 1 ? 'GATE' : 'GATES'} OPEN${r.saved ? ' · ' + r.saved + ' SAFE' : ''}`; }
+  function continueRun() {
+    const r = savedRun(); if (!r) return begin();
+    begin(); for (const id of r.gates) world.openGate(id); herd.restoreTally(r.saved || 0, r.lost || 0);
+    stats.start = performance.now() - (r.time || 0) * 1000; stats.retries = 1; graceUntil = performance.now() + 3000;
+    say('BACK AT THE STAFF GATE · THE PENS YOU OPENED ARE STILL OPEN', 4);
+  }
+  $('cn-resume-run').onclick = continueRun;
   // Mission beats: get in and free a pen; build the herd (every pen open, or the main gate open); break out.
-  const beatsEl = document.querySelectorAll('#cn-beats li'); let missionBeat = -1;
+  const beatsEl = document.querySelectorAll('#cn-beats li'); let missionBeat = -1, savedPens = 0;
   function updateBeats() {
     const pens = world.gates.filter(g => g.kind !== 'main'), main = world.gates.find(g => g.kind === 'main');
     const now = !pens.some(g => g.open) ? 0 : !(main?.open || pens.every(g => g.open)) ? 1 : 2;
     if (now !== missionBeat) {
       if (missionBeat >= 0 && now > missionBeat) { audio.moo(.3); say(now === 1 ? '✓ IN · NOW BUILD THE HERD: FREE MORE PENS' : '✓ HERD BUILT · BREAK OUT THROUGH THE MAIN GATE', 3.2); }
       if (now >= 1 && !checkpoint) checkpoint = { x: world.spawn.x, z: world.spawn.z, yaw: world.spawn.yaw };
+      saveRun();
       missionBeat = now; beatsEl.forEach((el, i) => { el.dataset.state = i < now ? 'done' : i === now ? 'now' : ''; });
     }
-    const pens2 = pens.filter(g => g.open).length; if (beatsEl[1]) beatsEl[1].textContent = `BUILD THE HERD · ${pens2}/${pens.length} PENS OPEN`;
+    const pens2 = pens.filter(g => g.open).length; if (pens2 !== savedPens) { savedPens = pens2; if (pens2) saveRun(); } if (beatsEl[1]) beatsEl[1].textContent = `BUILD THE HERD · ${pens2}/${pens.length} PENS OPEN`;
     if (beatsEl[2]) beatsEl[2].textContent = `BREAK OUT · ${herd.saved}/${herd.count} SAFE`;
   }
   $('cn-again').onclick = restart;
-  function begin() { $('cn-gate').hidden = true; phase = 'play'; stats.start = performance.now(); renderer.domElement.focus(); audio.start(); foot.enter(world.spawn.x, world.spawn.z, world.spawn.yaw); if (!touch.active) renderer.domElement.requestPointerLock?.(); say('THE STAFF GATE IS OPEN · A RED LEVER FREES EACH PEN · GET THEM OUT THE MAIN GATE', 6); }
-  $('cn-enter').onclick = begin;
+  function begin() { $('cn-gate').hidden = true; phase = 'play'; stats.start = performance.now(); renderer.domElement.focus(); audio.start(); foot.enter(world.spawn.x, world.spawn.z, world.spawn.yaw); if (!touch.active) renderer.domElement.requestPointerLock?.(); say(touch.active ? 'STAY LOW: TAP LOW TO CROUCH IN THE GRASS · FIND A RED LEVER' : 'STAY LOW: C CROUCHES IN THE GRASS · FIND A RED LEVER', 6); }
+  $('cn-enter').onclick = begin; showResume();
   $('cn-menu-return').onclick = () => resetRun({ menu: true });
 
   // Camera. Riding: behind and above, swinging wider and lower with speed. On foot: an orbit you steer with the mouse,

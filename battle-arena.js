@@ -177,13 +177,13 @@
   // Squared distances for ground loot detail (ring / item / beam): phones keep the ring to 15 m and beams to 60 m.
   const LOOT_LOD=window.edenRenderProfile?.().mobile?[225,1225,3600]:[676,1600,12100];
   function itemVisual(item){
-   const M=materials(),g=new T.Group();
-   if(item.type==='weapon'){const m=worldGun(combat.weaponModel(item.weapon,item.variant,worldGun));if(m){m.rotation.set(0,0,Math.PI/2);m.position.y=.05;const s=new T.Group();s.add(m);g.add(s);}else box(.5,.08,.12,M.iron,g);}
+   const M=materials(),g=new T.Group(),later=load=>{(g.userData.loads??=[]).push(load);};// a variant's model is fetched when somebody is near enough to see it
+   if(item.type==='weapon'){const m=worldGun(combat.weaponModel(item.weapon,item.variant,worldGun,later));if(m){m.rotation.set(0,0,Math.PI/2);m.position.y=.05;const s=new T.Group();s.add(m);g.add(s);}else box(.5,.08,.12,M.iron,g);}
    else if(item.type==='armor'){const t=item.garment.image?new T.TextureLoader().load(item.garment.image,()=>o.requestDraw()):null;if(t)t.colorSpace=T.SRGBColorSpace;
     const fold=new T.Mesh(new T.BoxGeometry(.42,.07,.34),[M.white,M.white,new T.MeshStandardMaterial({map:t,color:t?0xffffff:0xdddddd,roughness:.9}),M.white,M.white,M.white]);fold.position.y=.04;fold.castShadow=true;g.add(fold);}
    else if(item.type==='heal'){if(item.heal==='medkit'){box(.34,.2,.24,M.white,g,0,.1,0);box(.2,.21,.06,M.red,g,0,.1,0);box(.06,.21,.2,M.red,g,0,.1,0);}else{for(const dx of [-.07,.07]){const r=new T.Mesh(new T.CylinderGeometry(.06,.06,.1,16),M.gauze);r.rotation.z=Math.PI/2;r.position.set(dx,.06,0);g.add(r);}}}
    else if(item.type==='ammo'){box(.26,.16,.16,new T.MeshStandardMaterial({color:M.ammo[item.ammo]||0x555555,roughness:.6}),g,0,.08,0);box(.27,.03,.17,M.iron,g,0,.17,0);}
-   else if(item.type==='c4'){const m=combat.weaponModel('c4',item.variant);if(m){m.position.y=item.variant?.06:.04;if(item.variant)m.rotation.z=Math.PI/2;g.add(m);}}
+   else if(item.type==='c4'){const m=combat.weaponModel('c4',item.variant,null,later);if(m){m.position.y=item.variant?.06:.04;if(item.variant)m.rotation.z=Math.PI/2;g.add(m);}}
    else if(item.type==='page'){const m=new T.Mesh(new T.PlaneGeometry(.32,.42),new T.MeshStandardMaterial({color:0xf3e6c4,emissive:0xffcf7a,emissiveIntensity:.8,roughness:.9,side:T.DoubleSide}));m.position.y=.32;m.rotation.x=-.25;g.add(m);}
    const col=RARITY[item.rarity]||RARITY.common;
    const ring=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:M.ring,color:col,transparent:true,opacity:.6,depthWrite:false,blending:T.AdditiveBlending}));ring.rotation.x=-Math.PI/2;ring.position.y=.02;g.add(ring);
@@ -1813,6 +1813,9 @@
       kitBot(b);b.state='roam';b.score=0;b.deaths=0;await new Promise(r=>setTimeout(r,16));}}
     window.btrSfx?.warm?.(['zombie-moan','zombie-attack','zombie-death','zombie-scream','order-chant','order-attack','order-death','agent-radio','agent-pain','pain-m','pain-f','death-m','death-f','scream-m','scream-f','punch-hit','punch-face','whoosh-punch','whoosh-axe','block-hit','tackle','body-fall','axe-hit','kick-hit','bone-crack','explosion','bullet-flyby','ricochet','bullet-hit-flesh','blood-splat','shell-drop','reload-mag','pump-rack','weapon-draw','weapon-switch','loot-pickup','page-pickup','cash','stinger-kill','grunt-attack-m','grunt-attack-f',...Object.values(VICE).map(v=>v[0])]);
     scatterPages();kitPlayer();hud.showCash();if(window.edenStory?.has('pages'))o.onPagesComplete?.(false);hud.update();hud.feed();hud.announce('NU APPLE · FIND THE 8 LOST PAGES');
+    // The screen shows the weapons and nothing else, so what to do is said once, in the page card, soon after arriving.
+    if(!window.edenStory?.has('pages')){let tries=0;const tell=()=>{if(!active)return;if(document.querySelector('#world-loading:not([hidden])')&&tries++<60){setTimeout(tell,1000);return;}
+     setTimeout(()=>{if(active&&player?.alive)hud.note('YOUR GOAL','Find eight lost pages','THEY GLOW ON THE GROUND AND THE ROOFS · TAKE THEM TO THE MOON TEMPLE');},1500);};tell();}
    }finally{entering=false;}
   }
   function suspend(){
@@ -1860,6 +1863,7 @@
     // Distance detail: up close the item, its ring and its beam; from 26 m only the item and beam; past 40 m just the
     // beam (the marker you see across the map); past 110 m nothing. 80 items were ~650 draw calls a frame.
     const U=l.group.userData,gp=l.group.position,dd=(gp.x-camera.position.x)**2+(gp.z-camera.position.z)**2,L=LOOT_LOD,lod=dd<L[0]?0:dd<L[1]?1:dd<L[2]?2:3;
+    if(U.loads&&dd<L[1]*1.4){for(const load of U.loads)load();U.loads=null;}
     if(U.lod!==lod){U.lod=lod;for(const ch of l.group.children){ch.visible=ch===U.beam?lod<3:ch===U.ring?lod===0:lod<2;}}
     if(U.beam&&lod<3)U.beam.lookAt(camera.position.x,gp.y+U.beam.position.y,camera.position.z);
    }

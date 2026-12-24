@@ -37,7 +37,7 @@ G.createFreeWorldMode=function(){
   api=o;const {T,seed,layout,gen,phone,world}=o,kinds=layout.landmarks,TOTAL=kinds.length,SAVE='free-world:goal:'+seed;
   const RANKS=[[0,'Wanderer'],[1,'Scout'],[3,'Surveyor'],[6,'Pathfinder'],[10,'Cartographer'],[TOTAL,'Keeper of the Fair']];
   const SIDE={razed:[5,'Wrecker','Bring down 5 buildings'],raised:[30,'Builder','Raise 30 fort pieces']};
-  let book={found:{},razed:0,raised:0,earned:{}};
+  let book={found:{},razed:0,raised:0,earned:{}},first=null;// first: the opening's step, 'tower' then 'palace'
   try{const s=JSON.parse(localStorage.getItem(SAVE)||'null');if(s&&typeof s==='object')book={...book,...s,found:{...(s.found||{})},earned:{...(s.earned||{})}};}catch{}
   const save=()=>{try{localStorage.setItem(SAVE,JSON.stringify(book));}catch{}};
   const count=()=>Object.keys(book.found).length,rank=(n=count())=>RANKS.filter(r=>n>=r[0]).pop()[1];
@@ -93,6 +93,8 @@ G.createFreeWorldMode=function(){
   let last=0,spin=0;
   function update(now,px,pz,yaw){
    if(Math.hypot(px-nearAt.x,pz-nearAt.z)>220){survey(px,pz);pick(px,pz);}
+   if(O&&!settled)settle();
+   if(first==='tower'){beam.visible=false;firstStep(now,px,pz,yaw);if(now-last<200)return;last=now;return;}
    placeBeam(px,pz);
    // The arrow follows the view every frame, turning the short way round (its own angle carries on past ±π).
    if(target){let rel=Math.atan2(target.x-px,target.z-pz)-yaw,turn=-rel;turn+=Math.round((spin-turn)/(2*Math.PI))*2*Math.PI;if(Math.abs(turn-spin)>.005){spin=turn;arrow.style.transform='rotate('+spin.toFixed(3)+'rad)';}}
@@ -104,6 +106,26 @@ G.createFreeWorldMode=function(){
    arrow.hidden=false;t.querySelector('span').textContent=d<170?nameOf(target.kind):'Unknown palace';t.querySelector('b').textContent=km(d);
   }
 
+  /* ---- the opening: something to do before the long walk */
+  // First visit to a land: the card points at a watchtower down the lit path. A rocket (F) brings it down, and then
+  // Travel carries you to the edge of the nearest palace instead of a kilometre of dark grass.
+  let O=null,settled=false,count0=0,checkAt=0;
+  function opening(o2){O=o2;}
+  function settle(){const s=O.settled();if(!s)return;const mine=s==='own'&&!count()&&!book.earned.opening;settled=true;if(!mine)return;if(!O.standing())O.build();count0=O.standing();if(count0>20)first='tower';}
+  function firstStep(now,px,pz,yaw){
+   const s=O.spot,d=Math.hypot(s.x-px,s.z-pz),t=card.querySelector('.fw-g-track');
+   let rel=Math.atan2(s.x-px,s.z-pz)-yaw,turn=-rel;turn+=Math.round((spin-turn)/(2*Math.PI))*2*Math.PI;spin=turn;arrow.hidden=false;arrow.style.transform='rotate('+spin.toFixed(3)+'rad)';
+   if(now-checkAt<250)return;checkAt=now;
+   t.querySelector('span').textContent=d>34?'Follow the lanterns':phone?'Knock it down: Rocket':'Knock it down: press F';t.querySelector('b').textContent=km(d);
+   if(d>300){first='palace';drawCard();}
+   else if(O.standing()<=count0*.9){O.fall();first='palace';book.earned.opening=Date.now();save();o.sound?.('found');pick(px,pz);drawCard();
+    banner('DOWN IT GOES','Your first palace is waiting',(phone?'Tap Travel':'Press T')+' to go to its gates. Everything out there can be built or broken.');}
+  }
+  const nearFirst=()=>{const s=!count()&&target;if(!s)return null;
+   // Open ground around it with the longest clear walk straight to its door side.
+   let best=null;for(let i=0;i<16;i++){const a=i/16*Math.PI*2,sx=Math.sin(a),sz=Math.cos(a);let r=20;while(r<74&&o.clear(s.x+sx*(s.w/2+r),s.z+sz*(s.d/2+r)))r+=2;r-=4;if(!best||r>best.r)best={r,x:s.x+sx*(s.w/2+r),z:s.z+sz*(s.d/2+r)};}
+   return {name:'The first palace',x:best.x,z:best.z,yaw:Math.atan2(s.x-best.x,s.z-best.z)};};
+
   /* ---- travel between waystones */
   const panel=$('fw-travel'),list=panel.querySelector('.fw-t-list');
   function stand(f){const s=near.find(q=>q.id===f.id)||gen.sitesIn(f.x-1,f.z-1,f.x+1,f.z+1)[0]||{x:f.x,z:f.z,d:30};return {x:s.x,z:s.z+s.d/2+8,yaw:Math.PI};}
@@ -111,10 +133,11 @@ G.createFreeWorldMode=function(){
    if(on&&phase!=='play')return;
    if(!on){panel.hidden=true;phase='play';return;}
    const here=api.pos,spots=[{name:'The district doorway',x:o.door.x,z:o.door.z+7,yaw:0}];
+   const ahead=nearFirst();if(ahead)spots.push(ahead);
    for(const [k,f] of Object.entries(book.found).sort((a,b)=>a[1].at-b[1].at))spots.push({name:nameOf(+k),...stand(f)});
    list.innerHTML=spots.map((s,i)=>`<li><button data-i="${i}"><span>${esc(s.name)}</span><b>${(d=>d<40?'here':km(d))(Math.hypot(s.x-here.x,s.z-here.z))}</b></button></li>`).join('');
    list.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{const s=spots[+b.dataset.i];toggleTravel(false);o.travel(s.x,s.z,s.yaw);o.status?.('You travel to '+s.name.replace(/^The /,'the '));survey(s.x,s.z);pick(s.x,s.z);}));
-   panel.querySelector('.fw-t-sub').textContent=count()?count()+' waystone'+(count()>1?'s':'')+' lit. Pick where to go.':'Find a palace to light its waystone. Until then, only the doorway.';
+   panel.querySelector('.fw-t-sub').textContent=count()?count()+' waystone'+(count()>1?'s':'')+' lit. Pick where to go.':'The first palace is close by when you travel. Find it to light its waystone.';
    o.unlock?.();panel.hidden=false;phase='travel';panel.querySelector('button')?.focus();
   }
   panel.querySelector('.fw-t-close').addEventListener('click',()=>toggleTravel(false));
@@ -133,7 +156,7 @@ G.createFreeWorldMode=function(){
   function begin(fromClick){if(phase!=='title')return;title.classList.remove('in');setTimeout(()=>{title.hidden=true;},400);phase='play';card.hidden=false;if(fromClick)o.lock?.();}
 
   survey(api.pos.x,api.pos.z);pick(api.pos.x,api.pos.z);drawCard();
-  Object.assign(mode,{update,discover,play(){phase='play';card.hidden=false;},razed:()=>side('razed'),raised:()=>side('raised'),toggleTravel,showTitle,begin,
+  Object.assign(mode,{update,discover,opening,opened:()=>first,play(){phase='play';card.hidden=false;},razed:()=>side('razed'),raised:()=>side('raised'),toggleTravel,showTitle,begin,
    state:()=>({phase,found:{...book.found},count:count(),total:TOTAL,rank:rank(),razed:book.razed,raised:book.raised,earned:{...book.earned},target:target&&{id:target.id,kind:target.kind,w:target.w,d:target.d,name:nameOf(target.kind),x:target.x,z:target.z,distance:Math.hypot(target.x-api.pos.x,target.z-api.pos.z)},near:near.length,beam:beam.visible}),
    reset(){book={found:{},razed:0,raised:0,earned:{}};save();told.clear();pick(api.pos.x,api.pos.z);drawCard();}});
   return mode;

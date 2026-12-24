@@ -70,7 +70,7 @@ function windowMaps(){
 const [winMap,litMap]=windowMaps();
 // Night tint: the land is painted in daylight colours and dimmed here to sit beside the district's moonlit stone.
 // LAND is that tint for the ground and the towns: lifted so the kilometre to the nearest town can be walked by eye.
-const NIGHT=new T.Color(.15,.19,.2),LAND=NIGHT.clone().multiplyScalar(2.4),landMat=new T.MeshLambertMaterial({vertexColors:true,color:LAND}),builtMat=new T.MeshLambertMaterial({vertexColors:true,color:LAND,map:winMap,emissive:0xffffff,emissiveMap:litMap,emissiveIntensity:.5});
+const NIGHT=new T.Color(.15,.19,.2),LAND=NIGHT.clone().multiplyScalar(5.2),landMat=new T.MeshLambertMaterial({vertexColors:true,color:LAND}),builtMat=new T.MeshLambertMaterial({vertexColors:true,color:LAND,map:winMap,emissive:0xffffff,emissiveMap:litMap,emissiveIntensity:.5});
 const glowTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,236,200,1)');r.addColorStop(.25,'rgba(255,200,130,.55)');r.addColorStop(1,'rgba(255,170,90,0)');g.fillStyle=r;g.fillRect(0,0,64,64);return new T.CanvasTexture(c);})();
 const lampMat=new T.PointsMaterial({map:glowTex,size:4.5,sizeAttenuation:true,transparent:true,depthWrite:false,blending:T.AdditiveBlending,color:0xffd9a6});
 
@@ -309,14 +309,14 @@ function updateFalling(dt){
 }
 function hostSolids(x,z,r){const out=[];nearBuildings(x,z,b=>{if(Math.abs((b.x0+b.x1)/2-x)>r+40||Math.abs((b.z0+b.z1)/2-z)>r+40)return;boxesOf(b).forEach((q,i)=>out.push({id:'b:'+b.id+(i?':'+i:''),box:q}));});return out;}
 const fortCode=((seed>>>0)&0xffffff).toString(16).toUpperCase().padStart(6,'0'),worldApi=(G.showroomDeployment?.openWorldApi||(G.showroomDeployment?.socialApi||'/api/social/').replace(/social\/$/,'open-world/'))+encodeURIComponent(seed);
-fort=G.createFortLayer({T,parent:world,camera,renderer,phone,shadows:false,Q,seed,groundAt,ruleGround:gen.surface,flatGround:false,tint:NIGHT.clone().multiplyScalar(2.6),
+fort=G.createFortLayer({T,parent:world,camera,renderer,phone,shadows:false,Q,seed,groundAt,ruleGround:gen.surface,flatGround:false,tint:NIGHT.clone().multiplyScalar(4.6),
  outside:()=>({walls:collision.walls,surfaces:hostSurfaces(),rev:collision.rev}),outsideRay,hostSolids,onBlast,
  onOutsideHit(hit){if(hit.building)fort.status('Bullets barely mark it. Rockets and charges bring it down.');},
  player:{pos,vel,yaw:()=>yaw,pitch:()=>pitch,nudgePitch:d=>{pitch=Math.min(1.3,pitch+d);},parkour,motion,held,
   respawn(){const y=groundAt(sx,sz)+1.75,d=new T.Vector3(sx-pos.x,y-pos.y,sz-pos.z);pos.add(d);aim.add(d);vel.set(0,0,0);}},
  saveKey:()=>fort?.lab.net&&fort.lab.net.state!=='local'?null:'open-world-fort:'+seed,
  fortApi:worldApi+'/fort',autoRoom:Q.get('server')==='0'||Q.get('fort')==='local'?null:fortCode,
- noBuild:garden?Object.assign((x,z)=>inDistrict(x,z),{why:'No building in the district. Go through the doorway to the free world.'}):null,
+ noBuild:garden?Object.assign((x,z)=>inDistrict(x*.5,z*.5)/* pieces count in half-metre cells */,{why:'No building in the district. Go through the doorway to the free world.'}):null,
  ui:{help:$('help'),status:$('status'),tools:$('tools'),options:$('options')}});
 fort.setHelpTail('\nClick to look · WASD move · Shift sprint · Space jump · C crouch\nE gates · F rocket · G charge · number keys or the bar pick a tool');
 fort.loadSaved();fort.render.rebuildAll();fort.render.syncOutlines();
@@ -418,9 +418,31 @@ G.openWorld={fort:fort.lab,topple,damage,hpOf,outsideRay,clearTimings(){timing.f
  get ready(){return live.size>=9&&!queue.length&&!pending.size;},get fortReady(){return fort.debris.stats().physics!=='loading';},mode};
 // The goal (open-world-mode.js): palaces to find, waystones to travel between, buildings razed and fort pieces raised.
 mode?.start({T,seed,layout,gen,phone,world,pos,far:FAR,groundAt,door:DOOR,status:t=>fort.status(t),
+ clear(x,z,r=1.2){for(const [wx,wz,w,d,h=9] of gen.colliders(dataOf(Math.floor(x/C),Math.floor(z/C))).walls)if(h>1&&Math.abs(x-wx)<w/2+r&&Math.abs(z-wz)<d/2+r)return false;return true;},
  travel(x,z,face){G.openWorld.teleport(x,z);yaw=face;pitch=0;},
  lock(){if(!phone&&!locked())try{canvas.requestPointerLock?.()?.catch?.(()=>{});}catch{}},unlock(){if(locked())document.exitPointerLock?.();}});
 fort.context.onEvent(e=>{if(e.t==='place'&&e.origin&&Math.hypot(e.origin[0]-pos.x,e.origin[2]-pos.z)<40)mode?.raised();});
+// The first minute (first visit to a land): a lit path from the doorway to a wooden watchtower to knock down.
+// Placed after the listener above, and far from the start, so it never counts as something you raised.
+const STARTER={x:Math.round(DOOR.x),z:Math.round(DOOR.z+46)};
+if(garden){
+ const spots=[];for(let i=1;i<=9;i++)for(const s of [-1,1]){const x=DOOR.x+s*3.2,z=DOOR.z+i*4.4;spots.push(x,groundAt(x,z)+1.1,z);}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(spots,3));const pathMat=lampMat.clone();pathMat.size=1.5;pathMat.color.setHex(0xc98a48);const path=new T.Points(g,pathMat);path.name='Path lanterns';world.add(path);
+ const postMat=new T.MeshLambertMaterial({color:LAND}),posts=new T.InstancedMesh(new T.CylinderGeometry(.05,.07,1.1,6),postMat,spots.length/3),m4=new T.Matrix4();
+ for(let i=0;i<spots.length/3;i++)posts.setMatrixAt(i,m4.makeTranslation(spots[i*3],spots[i*3+1]-.55,spots[i*3+2]));posts.name='Path lantern posts';world.add(posts);
+ mode?.opening?.({spot:STARTER,
+  build(){let n=0;const K=1/fort.F.CELL,cx=Math.round(STARTER.x*K),cz=Math.round(STARTER.z*K),base=Math.floor(groundAt(STARTER.x,STARTER.z)*K);// the fort counts in cells
+   const put=(type,mat,dx,dy,dz,rot=0)=>{const e=fort.send({t:'place',type,mat,x:cx+dx,y:base+dy,z:cz+dz,rot,filled:true});if(e?.ok!==false)n++;return e;};
+   for(let s=0;s<2;s++){put('wall','wood',-3,s*7,-3);put('wall','wood',-3,s*7,2);put('wall','wood',-3,s*7,-3,1);put('wall','wood',2,s*7,-3,1);put('floor','wood',-3,s*7+6,-3);}
+   return n;},
+  // Hit hard enough, the rest comes down with it: charges along its foot, half a beat apart.
+  fall(){const y=groundAt(STARTER.x,STARTER.z)+1;[[-1.5,-1.5],[1,1],[1,-1.5],[-1.5,1]].forEach(([x,z],i)=>setTimeout(()=>fort.context.explode([STARTER.x+x,y,STARTER.z+z],2.6,1400),120+i*140));},
+  // Only a world of your own: on a shared server the ground by the doorway belongs to everyone.
+  settled:()=>{const net=fort.lab.net?.state;return !net||net==='local'?'own':/connect|join|pend|wait/.test(net)?'':'shared';},
+  // How much of it is up, in cells.
+  standing:()=>{let n=0;for(const q of fort.world.pieces.values())if(Math.hypot(q.x*fort.F.CELL-STARTER.x,q.z*fort.F.CELL-STARTER.z)<14)for(let v of q.mask){v>>>=0;while(v){v&=v-1;n++;}}return n;}});
+
+}
 requestAnimationFrame(frame);
 }catch(e){fail(e);}
 })();

@@ -31,6 +31,9 @@ export const TUNE = {
   // A pen gate takes about four cows at a run; the main gate about a dozen at full charge.
   gates: { hall: 30, pen: 30, main: 115 },
   rider: { throwDamage: 14, recoverGrace: 1.4, boltDistance: 13, boltSeconds: 2.4 },   // a hit this hard throws you; then a moment's grace, and the cow bolts
+  // Until the first pen is open: guards take longer to be sure of you (their `alert` rises at this share), and blows
+  // and shots do this share of their damage. Walking straight in used to end the first run in half a minute.
+  opening: { alert: .28, damage: .3 },
   // Who works here. Roles are dealt to the site's patrols in this order (and round again): workers flee and report,
   // guards come at you with a fork, gunners are guards with a pistol.
   staff: {

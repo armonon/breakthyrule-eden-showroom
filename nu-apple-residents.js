@@ -26,7 +26,7 @@
   const clock=()=>performance.now()/1000;
   async function poll(){
    timer=0;if(stopped)return;
-   if(!active()){timer=setTimeout(poll,2000);return;}
+   if(!active()){hide();if(toastEl)toastEl.style.opacity='0';timer=setTimeout(poll,1000);return;}// out of the city: nobody's card follows you
    if(busy)return;busy=true;
    try{const r=await fetch(`${base}/api/nu-apple/world?full=${n}&me=${me}`,{cache:'no-store',signal:AbortSignal.timeout?.(8000)});// a stuck request must not stop the city for good
     if(!r.ok||!/json/.test(r.headers.get('content-type')||''))throw Error('no city here ('+r.status+')');
@@ -119,7 +119,8 @@
     const id=pickAt(e.clientX,e.clientY);if(id!=null)show(id);else if(pinned&&e.target?.tagName==='CANVAS')hide();},true);}
   // every frame: walking up to someone shows who they are; the card follows what they are doing; a word when a block's mood changes
   let lastBlock=null,lastWanted=0,newsSeen=0;
-  function update(dt,viewer){if(!ready()){if(card&&!card.hidden&&!ok)hide();return;}
+  function update(dt,viewer){if(!active()){if(cardId!=null)hide();return;}
+   if(!ready()){if(card&&!card.hidden&&!ok)hide();return;}
    cardT+=dt;
    if(viewer&&!pinned){let near=null,nd=2.4;for(const s of sample().values()){const d=Math.hypot(s.x-viewer.x,s.z-viewer.z);if(d<nd){nd=d;near=s.id;}}
     if(near!=null&&near!==cardId)show(near,{pin:false});else if(near==null&&cardId!=null&&cardT>2.5)hide();}

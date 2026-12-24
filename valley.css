@@ -94,3 +94,5 @@ noscript{position:fixed;inset:40% 0 auto;text-align:center;z-index:9}
 body.world #raid,body.world #laws-open,body.world #speeds{display:none!important}
 /* watching the shared valley is a visit too, but anybody may look at who someone is */
 body.world.visiting #person:not([hidden]){display:flex!important}
+/* A phone: what the valley tells you never lies over the council's card. */
+@media (max-width:760px) and (min-height:481px){body:has(#council.folded:not([hidden])) #notes{top:calc(var(--top) + 242px)}body:has(#council:not([hidden]):not(.folded)) #notes{top:auto;bottom:calc(var(--bottom) + 92px)}}

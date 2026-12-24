@@ -344,6 +344,13 @@ export function createHerd({ scene, world, cow, farmers, assets, leader, onEvent
     if (pen && gate && !gate.open) { c.pen = pen; c.state = 'penned'; }
   }
   // Back to the start (a retry without reloading): every cow in its own pen where it began, no orders, no losses.
+  // A run picked up again (main.js, continueRun): so many cows already safe on the far side, so many already lost.
+  function restoreTally(safe = 0, gone = 0) {
+    for (const c of cows.filter(c => c.state === 'free')) {
+      if (saved < safe) { c.state = 'saved'; saved++; c.p.x = exit.x + (Math.random() - .5) * exit.radius; c.p.z = exit.z + (Math.random() - .5) * exit.radius; }
+      else if (lost < gone) { c.state = 'lost'; lost++; c.speed = 0; c.dying = 9; c.side = 1; } else break;
+    }
+  }
   function reset() {
     cows.forEach((c, i) => {
       const s = initial[i], model = c.model; for (const k of Object.keys(c)) delete c[k];
@@ -354,7 +361,7 @@ export function createHerd({ scene, world, cow, farmers, assets, leader, onEvent
     saved = 0; lost = 0; order = { type: 'follow' }; field = null; fieldAt = -9; fieldCell = -2; status = 'penned'; navDirty = true;
     series.clear(); lostSince = null; lastSeen = null; calledUntil = -1; autoTried.clear(); crouchSince = null; events.length = 0;
   }
-  return { events, reset, update, nearest, swap, release, recall, command, check, assess, blast, cows, nav, count, get lost() { return lost; }, get onTheirOwn() { return lostSince != null; },
+  return { events, reset, restoreTally, update, nearest, swap, release, recall, command, check, assess, blast, cows, nav, count, get lost() { return lost; }, get onTheirOwn() { return lostSince != null; },
     get order() { return order; }, get status() { return status; }, get freeCount() { return cows.filter(c => c.state === 'free').length; },
     get penned() { return cows.filter(c => c.state === 'penned').length; },
     get free() { return cows.some(c => c.state !== 'penned'); }, get saved() { return saved; } };

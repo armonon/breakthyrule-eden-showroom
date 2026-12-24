@@ -200,7 +200,8 @@ window.createCastle=function(T,parent,{x:originX=87,z:originZ=-93,seed=7}={}){
   const [sx,sy,sz]=p.size,[px,py,pz]=p.at,turned=Math.abs(Math.sin(p.yaw))>.5,hx=(turned?sz:sx)/2,hz=(turned?sx:sz)/2;
   if(p.solid||p.top)box('timber',px-hx,px+hx,py,py+(p.top??sy),pz-hz,pz+hz,{solid:true,wall:false,hidden:true});
  }
- const propsReady=Promise.all([...new Set(PROPS.map(p=>p.file))].map(file=>window.showroomAssets.model('/assets/castle/props/'+file+'.glb?v=1').then(g=>{/* 2048 px scans: shrunk to display size like the world props, so walking up to the castle does not upload them whole */window.shrinkModelTextures?.(g.scene,matchMedia('(pointer:coarse)').matches?{maxTextureSize:256,detailSize:128}:{maxTextureSize:1024,detailSize:512});return [file,g.scene];}).catch(()=>[file,null]))).then(models=>{
+ // Twelve megabytes nobody sees from the road: fetched the first time somebody comes within sight of the furniture.
+ let propsAsked=null;const loadProps=()=>propsAsked??=Promise.all([...new Set(PROPS.map(p=>p.file))].map(file=>window.showroomAssets.model('/assets/castle/props/'+file+'.glb?v=1').then(g=>{/* 2048 px scans: shrunk to display size like the world props, so walking up to the castle does not upload them whole */window.shrinkModelTextures?.(g.scene,matchMedia('(pointer:coarse)').matches?{maxTextureSize:256,detailSize:128}:{maxTextureSize:1024,detailSize:512});return [file,g.scene];}).catch(()=>[file,null]))).then(models=>{
   const byFile=new Map(models);
   for(const p of PROPS){const src=byFile.get(p.file);if(!src)continue;const m=src.clone(true);m.position.set(p.at[0],p.at[1],p.at[2]);m.rotation.y=p.yaw;
    m.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;}});root.add(m);}
@@ -213,9 +214,10 @@ window.createCastle=function(T,parent,{x:originX=87,z:originZ=-93,seed=7}={}){
  // A few warm lights follow the nearest torches (a pool, not one light per torch).
  const pool=[0,1,2,3,4,5].map(()=>{const l=new T.PointLight(0xff9c50,0,12,1.5);l.name='Castle torch light';parent.add(l);return l;});
  const fx=Math.max(W,D)+6;
- return {root,walls,surfaces,torches,ready:propsReady,
+ return {root,walls,surfaces,torches,get ready(){return loadProps();},
   covers:(x,z,m=0)=>Math.abs(x-originX)<W+m&&Math.abs(z-originZ)<D+m,
   update(viewer){const p=viewer.position,near=Math.abs(p.x-originX)<fx+20&&Math.abs(p.z-originZ)<fx+20;
+   if(!propsAsked&&Math.hypot(p.x-originX,p.z-originZ)<W+38)loadProps();
    const sorted=near?[...torches].sort((a,b)=>a.distanceToSquared(p)-b.distanceToSquared(p)):[];
    pool.forEach((l,i)=>{const t=sorted[i];l.intensity=t?20:0;if(t)l.position.copy(t);});},
   inspect:()=>({origin:[originX,originZ],...stats,walls:walls.length,surfaces:surfaces.length,torches:torches.length,triangles:Object.values(buffers).reduce((n,b)=>n+b.i.length/3,0)})};
