@@ -255,8 +255,14 @@ void main(){float d=1.-vU.y,streak=sn(vec2(vU.x*22.,vU.y*5.+uT*1.9))*.6+sn(vec2(
   let phaseWas='idle',killsWas=0,siegeBy=null,warnAt=0,endAt=0;
   function workSieges(dt){
    const siege=fort.lab.siege;if(!siege)return;const st=siege.state,mine=bannerOn(HOME);
-   if(st.phase==='idle'&&!mine&&S.clock>5&&!workSieges.asked){workSieges.asked=true;say('Your banner is gone. Build a new one (Build → Banner) or your island is anyone\'s');}
-   if(mine)workSieges.asked=false;
+   // A fallen banner comes back by itself after a breather (else one lost siege would end them all): at the middle, or
+   // the nearest clear spot round it when something was built there.
+   if(mine)workSieges.back=0;
+   else if(st.phase==='idle'&&S.clock>5){
+    if(!workSieges.back){workSieges.back=S.clock+15;say('Your banner is down. A new one goes up in fifteen seconds');}
+    else if(S.clock>workSieges.back){workSieges.back=S.clock+15;
+     for(const [dx,dz] of [[0,0],[6,0],[-6,0],[0,6],[0,-6],[14,14],[-14,14],[14,-14],[-14,-14],[28,0],[-28,0],[0,28],[0,-28]]){raise({type:'banner',mat:'wood',x:0,y:0,z:0,rot:0},cells(HOME.x)+dx,cells(HOME.y),cells(HOME.z)+dz,fort.actor);if(bannerOn(HOME))break;}
+     if(bannerOn(HOME)){say('Your banner flies again');S.nextSiege=Math.max(S.nextSiege,S.clock+90);save();}}}
    if(st.phase==='idle'&&mine){const left=S.nextSiege-S.clock;
     if(left<=20&&!siegeBy){const hostile=lords.filter(l=>l.L.war),free=lords.filter(l=>l.L.yield<=S.clock),from=hostile.length?hostile:free;if(!from.length){S.nextSiege=S.clock+240;return;}
      siegeBy=from[P.hash(seed,S.sieges,77)%from.length];warnAt=S.clock;say(`${siegeBy.I.lord} ${siegeBy.I.title} sends raiders for your banner. Twenty seconds`);ctx.sound?.('siege-plant',[pos.x,pos.y,pos.z],{});drawPurse();}

@@ -6,7 +6,9 @@ const APPLE_URL = 'https://apple-cover-assets--breakthyrule-eden-showroom.netlif
 const GARMENT_SLUGS = ['war-witnesses-tee', 'dance-to-your-vibration-tee', 'illuminati-crewneck', 'eternal-thermal', 'kiss-rosary-tee', 'jesus-health-insurance-hoodie'];
 const mounted = new WeakMap();
 
-export function setupProductPortals(section = document.getElementById('product-portals')) {
+// cell: draw at one pixel per this many CSS pixels; paint(ctx, width, height): a finish put on every drawn frame
+// (the splash bitmaps the icons with the two).
+export function setupProductPortals(section = document.getElementById('product-portals'), { cell = 0, paint = null } = {}) {
   if (!section) return null;
   if (mounted.has(section)) return mounted.get(section);
   const T = window.THREE;
@@ -15,7 +17,7 @@ export function setupProductPortals(section = document.getElementById('product-p
   const cards = [...section.querySelectorAll('[data-portal]')].map(link => {
     const stage = link.querySelector('[data-portal-stage]');
     const canvas = stage?.querySelector('[data-portal-canvas]');
-    return stage && canvas ? { link, stage, canvas, kind: link.dataset.portal, ctx: canvas.getContext('2d'), visible: false, model: null, time: 0, yaw: -.35, dirty: true, loading: false, failed: false, next: null, changeAt: 2.5 } : null;
+    return stage && canvas ? { link, stage, canvas, kind: link.dataset.portal, ctx: canvas.getContext('2d', { willReadFrequently: !!paint }), visible: false, model: null, time: 0, yaw: -.35, dirty: true, loading: false, failed: false, next: null, changeAt: 2.5 } : null;
   }).filter(card => card?.ctx);
   let playing = !media.matches, userChoice = false, destroyed = false, failed = false;
   let renderer = null, scene = null, camera = null, frame = 0, last = 0;
@@ -239,14 +241,14 @@ export function setupProductPortals(section = document.getElementById('product-p
       const rect = card.stage.getBoundingClientRect();
       if (rect.width < 1 || rect.height < 1) continue;
       const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-      const scale = Math.min(dpr, 480 / Math.max(rect.width, rect.height));
+      const scale = cell ? 1 / cell : Math.min(dpr, 480 / Math.max(rect.width, rect.height));
       const width = Math.max(1, Math.round(rect.width * scale)), height = Math.max(1, Math.round(rect.height * scale));
       if (card.canvas.width !== width || card.canvas.height !== height) { card.canvas.width = width; card.canvas.height = height; }
       if (renderWidth !== width || renderHeight !== height) { renderer.setSize(width, height, false); renderWidth = width; renderHeight = height; }
       camera.aspect = width / height;
       camera.position.z = Math.max(3.9, 3.3 / camera.aspect) * (+section.dataset.distance || 1); camera.updateProjectionMatrix();
       scene.add(card.model); renderer.render(scene, camera); scene.remove(card.model);
-      card.ctx.clearRect(0, 0, width, height); card.ctx.drawImage(renderer.domElement, 0, 0);
+      card.ctx.clearRect(0, 0, width, height); card.ctx.drawImage(renderer.domElement, 0, 0); paint?.(card.ctx, width, height);
       card.stage.classList.add('is-ready'); card.dirty = false;
     }
     if (running() && cards.some(card => card.visible && card.model)) frame = requestAnimationFrame(draw); else last = 0;
