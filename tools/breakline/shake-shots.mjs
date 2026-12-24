@@ -1,0 +1,49 @@
+// SHAKE IT UP in a real browser: starts a match on the map, takes pictures from fixed spots, breaks the floor, brings a
+// wing down, sets off a quake, plays bots for a while, and fails on any page error. Uses the installed Playwright and
+// software rendering, so it runs where there is no graphics card.
+//   node tools/breakline/shake-shots.mjs <out> [--only=street,hole,...] [--phone] [--size=960x540] [--query=post=low]
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+const root = fileURLToPath(new URL('../../', import.meta.url)), args = process.argv.slice(2), out = args.find(a => !a.startsWith('--')) || 'shake-shots', opt = (k, d) => { const a = args.find(x => x.startsWith(`--${k}=`)); return a ? a.slice(k.length + 3) : d; };
+const only = opt('only', '').split(',').filter(Boolean), phone = args.includes('--phone'), [w, h] = opt('size', phone ? '844x390' : '960x540').split('x').map(Number);
+const { chromium } = createRequire(import.meta.url)('playwright');
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.wasm': 'application/wasm', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.mp3': 'audio/mpeg' };
+const server = http.createServer((q, r) => { const p = path.normalize(path.join(root, decodeURIComponent(q.url.split('?')[0]))); if (!p.startsWith(root) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { r.writeHead(404).end(); return; } r.writeHead(200, { 'content-type': TYPES[path.extname(p)] || 'application/octet-stream', 'cache-control': 'no-store' }); fs.createReadStream(p).pipe(r); });
+await new Promise(r => server.listen(0, '127.0.0.1', r)); fs.mkdirSync(out, { recursive: true });
+const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const page = await (await browser.newContext({ viewport: { width: w, height: h }, hasTouch: phone, isMobile: phone })).newPage(), errors = [];
+page.on('pageerror', e => errors.push('page: ' + e.message)); page.on('console', m => { if (m.type() === 'error' && !/404|Failed to load resource|ERR_/.test(m.text())) errors.push(m.text().slice(0, 400)); });
+const t0 = Date.now(), log = (...a) => console.log(((Date.now() - t0) / 1000).toFixed(0) + 's', ...a);
+await page.goto(`http://127.0.0.1:${server.address().port}/breakline.html?map=${opt('map', 'shake')}&adapt=0&${opt('query', 'post=low')}`);
+await page.waitForFunction('window.breakline?.mapReady', null, { timeout: 90000 }); log('map ready');
+const shot = async name => { await page.screenshot({ path: `${out}/${name}.png`, timeout: 60000 }); log(name); }, want = n => !only.length || only.includes(n), run = f => page.evaluate(f), frames = n => page.evaluate(n => new Promise(r => { const f = () => n-- > 0 ? requestAnimationFrame(f) : r(); f(); }), n);
+const view = async (name, cam) => { if (!want(name)) return; await page.evaluate(c => { breakline.freeCam = c; }, cam); await frames(2); await shot(name); };
+if (want('menu')) await shot('menu'); if (await run(() => document.getElementById('map').value) !== opt('map', 'shake')) errors.push('the menu names another map');
+await run(() => { breakline.start({ volume: 0, size: 4, difficulty: 'normal', coach: false }); breakline.skip(.1); breakline.sim(3); breakline.pause(true); document.getElementById('pause').hidden = true; document.body.classList.remove('in-menu'); }); log('match', JSON.stringify(await run(() => (breaklineCtx.arena.shake?.stats() || {}))));
+await view('street', [-20, 1.7, 9, 0, 1.4, -4, 78]); await view('well', [-8, 1.7, 3.2, 1, 6, 0, 78]); await view('emporium', [-19, 7.7, 5, 2, 7, -4, 78]); await view('hotel', [-20, 13.7, -5.2, 2, 13, -3, 78]); await view('lounge', [-20.5, 13.9, 12.5, -4, 12.6, 5, 78]); await view('room', [-7.6, 13.6, -8.3, -13, 12.6, -16, 82]); await view('above', [-28, 33, 28, 0, 4, 0, 50]); await view('stairs', [-21, 1.7, -11, -8, 5, -16, 78]);
+if (want('eyes')) { await run(() => { breakline.freeCam = null; }); await frames(3); await shot('eyes'); }
+if (want('hole')) { await run(() => { const W = breaklineCtx.L.world; W.blast(-12, 5.9, 2.5, 1.7, 600); for (let n = 0; n < 9; n++) { const r = W.ray([], -8, 1.6, 2, -.97, .02, -.25 + n * .06); if (r.box?.cell) W.hurt(r.box.cell, 60, .5); } breakline.sim(.6); breakline.freeCam = [-8.5, 1.5, 6, -12, 4.6, 2, 70]; }); await frames(8); await shot('hole'); }
+if (want('shoot')) { await run(() => { const f = breakline.me; f.ctl.reset({ x: -13.5, y: 0, z: 2.2, yaw: 1.9, pitch: 0, nextTick: f.ctl.tick }); breakline.freeCam = null; breakline.look(Math.PI - .42, .06); f.weapons[f.slot] = { ...f.weapons[f.slot], kind: 'breach', mag: 6, reloading: 0, cool: 0 }; breaklineCtx.setViewGun?.('breach'); breakline.sim(.5); breakline.sim(.02, { fireHeld: true, firePressed: true }); breakline.P.fireHeld = false; }); fs.writeFileSync(`${out}/shoot.png`, Buffer.from((await page.evaluate(() => new Promise(r => requestAnimationFrame(() => r(breaklineCtx.renderer.domElement.toDataURL('image/png')))))).split(',')[1], 'base64')); log('shoot (the canvas alone, in the frame of the shot)'); }
+if (want('hammer')) { await run(() => { const f = breakline.me; f.alive = true; f.health = 100; f.weapons[f.slot] = { ...f.weapons[f.slot], kind: 'downbeat', mag: 12, reserve: 0, reloading: 0, cool: 0 }; breakline.freeCam = null; breaklineCtx.setViewGun('downbeat'); document.body.classList.remove('in-menu'); }); await frames(4); await shot('hammer'); await run(() => { breakline.look(-1.6, -.5); breakline.sim(.05, { fireHeld: true, firePressed: true }); breakline.P.fireHeld = false; }); await frames(1); await shot('hammer-blow'); }
+if (want('fall')) { await run(() => { const W = breaklineCtx.L.world; for (const [x, z] of [[-3.5, -3.5], [-9.5, -3.5], [-3.5, -10.5], [-9.5, -10.5], [-16, -3.5], [-16, -10.5]]) W.fill(x - .5, x + .5, z - .5, z + .5, 0, 5.5, 0); W.unsettled = true; breakline.freeCam = [-15.5, 10.5, 1.5, -8, 3, -8, 80]; breakline.sim(.5); }); await frames(3); await shot('fall'); await run(() => breakline.sim(1.2)); await frames(20); await shot('rubble'); }
+if (want('quake')) { await run(() => { breakline.shake.v = 1e6; breakline.freeCam = null; breakline.sim(3.4); }); await frames(4); await shot('quake'); }
+if (want('down')) { await run(() => { const g = breaklineCtx.game, by = g.fighters.find(f => f !== g.me && f.alive); breakline.freeCam = null; document.body.classList.remove('in-menu'); breaklineCtx.damage(g.me, 999, by, { weapon: 'stinger' }); breakline.sim(.6); }); await frames(4); await shot('down'); await run(() => breakline.sim(2.5)); await frames(3); if (!await run(() => breakline.me.alive)) errors.push('not back in after a fall'); await shot('back'); }
+if (want('board')) { await run(() => { breakline.autoplay(true); breakline.start({ volume: 0 }); breakline.sim(90); document.body.classList.remove('in-menu'); const b = document.getElementById('board'); b.style.display = 'flex'; b.innerHTML = breaklineCtx.boardHTML(); }); await shot('board'); }
+if (want('over')) { await run(() => { breakline.autoplay(true); breakline.start({ volume: 0 }); }); for (let i = 0; i < 40 && !await run(() => breakline.state().phase === 'over'); i++) await run(() => breakline.sim(10)); await frames(2); await shot('over'); }
+if (want('cost')) {   // what one frame costs the processor: the simulation, the bodies, the building, the draw calls
+  // The same moments with and without hiding whoever is behind a wall (?all in memory): calls and triangles in one frame, then the simulation alone.
+  await run(() => { breakline.autoplay(true); breakline.start({ volume: 0 }); breakline.sim(12); breakline.freeCam = null; });
+  console.log(JSON.stringify(await run(async () => {
+    const sh = breaklineCtx.arena.shake, sees = sh.sees, frame = () => new Promise(requestAnimationFrame), out = { hiding: [], all: [] };
+    for (let q = 0; q < 6; q++) for (const k of ['hiding', 'all']) { sh.sees = k === 'all' ? null : sees; if (k === 'hiding') breakline.sim(2); for (let i = 0; i < 6; i++) await frame(); breaklineBodies.stats(true); let c = 0, t = 0; for (let i = 0; i < 6; i++) { await frame(); const p = breakline.perf(); c += p.calls / 6; t += p.tris / 6; } out[k].push([Math.round(c), Math.round(t / 1000), breaklineBodies.stats().poseAvg]); }
+    sh.sees = sees; const mean = k => ({ calls: Math.round(out[k].reduce((a, b) => a + b[0], 0) / 6), ktris: Math.round(out[k].reduce((a, b) => a + b[1], 0) / 6), poseMs: +(out[k].reduce((a, b) => a + b[2], 0) / 6).toFixed(2) });
+    const t = []; for (let i = 0; i < 1800; i++) { const s = performance.now(); breakline.sim(1 / 60); t.push(performance.now() - s); } t.sort((a, b) => a - b);
+    return { hiding: mean('hiding'), all: mean('all'), sim: { avg: +(t.reduce((a, b) => a + b) / t.length).toFixed(2), p99: +t[1782].toFixed(1), max: +t[1799].toFixed(1) } };
+  })));
+}
+if (want('play')) { await run(() => { breakline.freeCam = null; breakline.autoplay(true); breakline.start({ volume: 0 }); }); const t = Date.now(), s = []; while (Date.now() - t < 12000) { await run(() => breakline.sim(4)); await frames(2); s.push(await run(() => { const p = breakline.state(); return `${p.phase}${p.round}`; })); } log('play', [...new Set(s)].join(' '), JSON.stringify(await run(() => (breaklineCtx.arena.shake?.stats() || {})))); await shot('play'); }
+log('perf', JSON.stringify(await run(() => { const p = breakline.perf(); return { calls: p.calls, tris: p.tris, spikes: p.spikes?.slice(-2) }; })));
+await browser.close(); server.close(); console.log(errors.length ? 'ERRORS\n' + [...new Set(errors)].join('\n') : 'no page errors'); process.exit(errors.length ? 1 : 0);

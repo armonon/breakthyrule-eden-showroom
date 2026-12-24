@@ -7,8 +7,9 @@ export const TUNE = {
     findRange: 25,                     // once lost, standing up this near a cow lets them find you again
     calledFor: 6,                      // after Q they find you wherever you are, for this long
     autoAfter: 4,                      // seconds on their own before they go to free other cows
-    autoTries: 3, autoCooldown: 40,    // charges at one pen before giving it up, and for how long
-    autoReach: 140,                    // how far off a pen they will go for      // cows per enclosure (site.json's counts are used when present)
+    autoTries: 2, autoCooldown: 40,    // charges at one pen before giving it up, and for how long
+    leash: 45,                         // sent somewhere, the herd stops and waits once every cow is further than this from you
+    autoReach: 45,                    // how far off a pen they will go for      // cows per enclosure (site.json's counts are used when present)
     followSpeedOver: 1.1,              // herd top speed as a multiple of the leader's, plus `followSpeedPlus`
     followSpeedPlus: 2, followMin: 3, followMax: 10.5,
     huddle: 1.15,                      // huddle radius = 1.4 + sqrt(cows) * huddle (metres)
@@ -33,33 +34,65 @@ export const TUNE = {
   rider: { throwDamage: 14, recoverGrace: 1.4, boltDistance: 13, boltSeconds: 2.4 },   // a hit this hard throws you; then a moment's grace, and the cow bolts
   // Until the first pen is open: guards take longer to be sure of you (their `alert` rises at this share), and blows
   // and shots do this share of their damage. Walking straight in used to end the first run in half a minute.
-  opening: { alert: .28, damage: .3 },
+  opening: { alert: .7, damage: .4 },
   // Who works here. Roles are dealt to the site's patrols in this order (and round again): workers flee and report,
   // guards come at you with a fork, gunners are guards with a pistol.
   staff: {
     roles: ['guard', 'worker', 'gunner', 'guard', 'worker', 'guard', 'gunner', 'guard', 'worker', 'guard', 'gunner'],
     reportPoints: [[-10.5, -53.5], [-20, 6], [30, -6]],   // gatehouse, office door, yard phone: a worker runs to the nearest
-    fleeSpeed: 4.8, bodySight: 10, gateSight: 18, stoneRadius: 13,
+    fleeSpeed: 4.8, bodySight: 10,   // how far away a body on the ground is noticed
+    // On foot: how far you are seen, as a share of the full 24 m, and how fast a guard makes up his mind (crouched is slower).
+    seen: { stand: .85, low: .62, lowMind: .8 },
+    lookUp: .62, tooSteep: 1.05,         // someone above them (over 1.6 m): seen from this share of the usual range, and not at all when steeper than this (height over distance)
+    gateSight: 18, stoneRadius: 13,
     distracted: .45,                     // sight range of someone busy at his post, as a fraction of normal
     // Fixed posts with a routine: x, z, facing (yaw 0 looks toward -z), and what they are doing.
     posts: [
       { role: 'guard', x: -3.2, z: -27, yaw: Math.PI / 2, act: 'talk' }, { role: 'guard', x: -1.8, z: -27, yaw: -Math.PI / 2, act: 'talk' },
       { role: 'worker', x: -37.5, z: 27, yaw: Math.PI / 2, act: 'smoke' },
       { role: 'gunner', x: -12.2, z: -55.4, yaw: Math.PI, act: 'watch' },
-      { role: 'guard', x: 99, z: 34, yaw: -Math.PI / 2, act: 'lean' },
-    ],       // how far away a body on the ground is noticed
-    pistol: { min: 3, range: 24, standoff: 11, aim: .9, cooldown: 1.6, accuracy: .85, dodge: .075, damageFoot: 12, damageRide: 9 },
+      { role: 'guard', x: 97, z: 41, yaw: Math.PI, act: 'watch' },   // his back to the staff gate: the first one you take down
+      // The slaughter line's own men (slaughter.js): one fetches the next cow, the others wait on the kill floor.
+      { role: 'drover', x: -5, z: 13, yaw: Math.PI / 2, act: 'watch' }, { role: 'drover', x: -5, z: 24, yaw: Math.PI / 2, act: 'talk' }, { role: 'drover', x: -2.5, z: 8, yaw: Math.PI, act: 'phone' },
+    ],
+    pistol: { min: 3, range: 24, standoff: 11, aim: 1, cooldown: 1.7, accuracy: .88, dodge: .072, damageFoot: 12, damageRide: 9 },
+    // Fair fights: however many are on you, only this many shoot, and only this many stab, at the same time.
+    shooters: 3, stabbers: 1, stabGap: .55, stabFoot: 16, stabRide: 11,
     heavy: { min: 7, range: 34, standoff: 18, aim: 1.1, cooldown: 4.5, lead: .9 },
   },
+  // The slaughter line (slaughter.js). Every `every` seconds a drover takes one penned cow, the hall's first, on a rope
+  // to the kill floor; `hold` seconds after she gets there she is gone. An alarm hurries them (`hurry`). No drovers
+  // left, no line. Loose cows you have left behind are roped too, by any guard with nothing better to do.
+  line: {
+    // Each cow they take makes the next call come `faster` seconds sooner, down to `least`; a new man may set out while
+    // the last cow is still on her way (`together` at once). With every drover down the line stands until another man
+    // comes on shift (`relief` seconds, `reliefs` times in a night), and then it is quiet for good.
+    first: 35, every: 34, faster: 2, least: 18, together: 3, hurry: .6, hold: 12, afterRescue: 30, relief: 80, reliefs: 3, reliefFrom: [-20, 5.5],
+    stations: [[-3, 12], [-3, 16], [-3, 20]], pace: 1.5, rope: 2.1,
+    catchEvery: 14, catchReach: 32, catchPace: 3, stray: 24, alone: 30, company: 7,   // a stray: this far from you with fewer than two others within `company`; the whole herd is fair game once you are `alone` metres off
+  },
+  // Once the alarm is up they come looking. Every `every` seconds that nobody has you in sight, the `men` nearest who
+  // are free go to where you were last known to be, give or take `spread` metres; and at each new stage officers walk
+  // in by the staff gate (`team` of them, `delay` seconds later) and join the search.
+  hunt: { every: 9, men: 3, spread: 12, reach: 90, delay: 9, team: { 2: 1, 3: 2, 4: 2, 5: 2 }, gate: [112, 30], inside: [96.5, 30], posts: [[72, 30], [40, 30], [56, 54], [20, 54]] },
+  // With the alarm up the gates are locked down: seconds on the lever, and what each hit you take adds to it.
+  locks: { crank: 3, hitCosts: .6 },
+  // A dodge (X): a roll nothing can hit you in the middle of. Putting a man down with your fists gives you heart.
+  dodge: { safe: .42, wait: .85, push: 9.5 }, heart: { fists: 14, finisher: 22 },
+  // How hard the night is (SETTINGS): multipliers on sight, how fast they are sure of you, damage, the line's clock.
+  difficulty: { gentle: { sight: .8, mind: .6, damage: .55, clock: 1.45 }, night: { sight: 1, mind: 1, damage: 1, clock: 1 }, butcher: { sight: 1.15, mind: 1.35, damage: 1.35, clock: .75 } },
+  health: { after: 6, rate: 9 },         // seconds without a hit before you recover, and how much a second
   // Awareness is what they know; aggression is how hard they answer, and only your own (and your herd's) harm raises
   // it. Police come some seconds after an alarm whatever you did; the harsher stages need aggression, never time.
   response: {
-    policeDelay: 22,                     // seconds from the alarm to the first police car
+    policeDelay: 22, gateDelay: 7,                     // seconds from the alarm to the first police car
     weights: { assault: 9, trample: 13, herdTrample: 9, vehicle: 14, policeVehicle: 18, gate: 3, takedown: 0 },
     aggressive: 30, heavy: 62,           // aggression needed for aggressive pursuit and for heavy units
     waves: { police: 3, aggressive: 3, heavy: 2 },   // officers per arrival
     roadblock: [[-4.4, -78, .5], [4.6, -86, -.6], [0, -96, 1.57]],   // where cars stop: x, z, yaw
-    arriveFrom: -178, arriveSeconds: 7,
+    arriveFrom: -335, arriveSeconds: 7,
+    // The run: with the main gate open cars close the road further down too, `after` seconds apart.
+    road: [[-4.2, -138, .4], [4.4, -148, -.5]], roadAfter: [6, 13],
   },
   // Explosives: a ring on the ground and a rising beep for `fuse` seconds, then the blast. Cover between you and it
   // saves you. Mounted: the first blast that reaches you shakes you, the second (while still shaken) throws you.
@@ -73,5 +106,6 @@ export const TUNE = {
   // walk into you; moving through it rustles (a little noise) at most at `speed`.
   bushes: { radius: 1.8, speed: 3.2, spots: [[94, 40], [93.5, 18], [27.6, 11], [27.6, 40], [-28.6, 36], [-28.6, 44], [-33, -20], [33, -20], [-17.6, -51.5],
     [9, -57.5], [53.2, -40], [84.5, -45], [55, 69.5], [-50, 2], [-50, 30], [10, -40], [-12, -40], [-40, 66.5], [24, 69.5]] },
-  finish: { linger: 5, par: 900 },     // par: seconds for the quick-run rating; linger: seconds after you reach safety before the count is final
+  // The safe ground is well down the road (it overrides site.json's), so the last stretch is a run, not a step.
+  finish: { exit: { x: 2, z: -206, radius: 14 }, linger: 5, par: 900 },     // par: seconds for the quick-run rating; linger: seconds after you reach safety before the count is final
 };

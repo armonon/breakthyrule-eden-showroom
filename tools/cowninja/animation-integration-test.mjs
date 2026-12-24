@@ -140,6 +140,8 @@ test('victim stays frozen, shares the attacker clock, and hands its final pose t
   const vMotion = { stop() {}, airborne() {}, crouch() {}, guard() {}, touch() {}, play(id, opts) { this.layer = { id, dur: 7, t: 0, ...opts }; return this.layer; }, update(dt, opts) { updates.push({ dt, t: this.layer?.t, opts }); } };
   h.s.GardenCharacter = { create: () => ({ root: new h.T.Group(), skeleton: {}, motion: vMotion }) };
   h.s.createRagdoll = () => ({ start: o => starts.push(o), apply() {}, pelvis: () => ({ y: 1 }), velocity: () => ({ x: 0, z: 0 }) });
+  h.s.mergeParts = () => {};   // only the fork's draw calls
+  for (const f of ['config.js', 'clock.js']) vm.runInContext(source('cowninja/' + f).replace(/^export (const|let|function)/gm, (m, k) => k === 'function' ? k : 'var'), h.s);
   vm.runInContext(source('cowninja/farmers.js').replace(/^import .*;\n/gm, '').replace('export function createFarmers', 'function createFarmers'), h.s);
   const world = { patrols: [[[0, 0], [3, 0]]], solidAt: () => false, walk(p, x, z) { p.x += x; p.z += z; return true; } };
   const api = h.s.createFarmers({ scene: new h.T.Group(), physics: { world: {} }, world, cow: { state: { x: 0, z: -1, forward: new h.T.Vector3(), velocity: new h.T.Vector3(), speed: 0 } }, onEvent: e => events.push(e) });

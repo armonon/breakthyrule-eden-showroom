@@ -11,6 +11,9 @@ export const TEAM = [
   { name: 'EMBER', color: 0xff8a2a, css: '#ff8a2a', side: -1 },
   { name: 'TIDE', color: 0x2ad4ff, css: '#2ad4ff', side: 1 },
 ];
+// Free for all (rules.ffa): everybody is a side of their own, 0 the player. The others all wear the second side's colours.
+export const SEATS = 16;
+for (let i = 2; i < SEATS; i++) TEAM[i] = TEAM[1];
 
 // Half the cover as [cx, cz, w, d, h]; the other half is the same turned about the centre.
 const HALF = [
@@ -63,6 +66,7 @@ export const walkable = b => b.kind === 'cover' || b.kind === 'step' || b.kind =
 
 // The shared movement wants walls as [cx, cz, w, d, top] and walkable tops as surfaces.
 export function movementWorld(boxes) {
+  if (boxes.world) return boxes.world.movement(boxes);   // a breakable building (shake-world.js) answers for itself, here and below
   const walls = [], surfaces = [];
   for (const b of boxes) {
     const w = [(b.minX + b.maxX) / 2, (b.minZ + b.maxZ) / 2, b.maxX - b.minX, b.maxZ - b.minZ, walkable(b) || b.kind === 'post' ? b.maxY : 60];
@@ -83,6 +87,7 @@ export const solidBoxes = boxes => boxes.filter(b => b.kind !== 'barrier' || b.u
 
 // Ray against every solid box: distance to the first hit or Infinity.
 export function rayBoxes(boxes, ox, oy, oz, dx, dy, dz, max = 200) {
+  if (boxes.world) return boxes.world.ray(boxes, ox, oy, oz, dx, dy, dz, max);
   let best = max, hitBox = null;
   for (const b of boxes) {
     if (b.kind === 'barrier' && !b.up) continue;
@@ -100,6 +105,7 @@ export function rayBoxes(boxes, ox, oy, oz, dx, dy, dz, max = 200) {
 }
 
 export function floorAt(boxes, x, z, below = 99) {
+  if (boxes.world) return boxes.world.floorAt(x, z, below);
   let top = 0;
   for (const b of boxes) if (walkable(b) && x > b.minX && x < b.maxX && z > b.minZ && z < b.maxZ && b.maxY <= below + .05) top = Math.max(top, b.maxY);
   return top;
@@ -110,6 +116,7 @@ export function floorAt(boxes, x, z, below = 99) {
 // step are walked; the rest is joined by links that take a player's time: jump and climb up, vault over, drop down.
 // path() returns points [x, z, y]; a point reached by a link carries .link = { type, dur, from: [x, z, y] }.
 export function navGrid(boxes, R = .5) {
+  if (boxes.world) return boxes.world.nav();
   const S = .5, nx = Math.round((BOUNDS.maxX - BOUNDS.minX) / S), nz = Math.round((BOUNDS.maxZ - BOUNDS.minZ) / S), C = nx * nz;
   const STEP = .35, TOP = 3.6, HEAD = 1.9, MAXL = 3;
   const solid = boxes.filter(b => b.kind !== 'barrier' && b.maxY >= .4);

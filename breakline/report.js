@@ -4,7 +4,7 @@
 //   - the scoreboard (hold Tab): column heads, who is standing, what your mates hold, the rounds so far
 //   - the launch bay card: this round's guns and what lies on the pads
 //   - the end screen: your own match, awards for everyone, and a record kept between matches (breakline-record-v1)
-import { MEDALS } from './rules.js?v=3fc33d13e9ec';
+import { MEDALS } from './rules.js?v=fc18d6a6e0df';
 const RECORD_KEY = 'breakline-record-v1';
 const HOW = { melee: 'MELEE', back: 'BACKSTAB', pound: 'SLAM', charge: 'CHARGE', frag: 'FRAG', '': 'HIT' };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -57,22 +57,28 @@ export function install(ctx) {
   function hideRecap() { recap.className = ''; clearTimeout(recapT); }
   function showRecap(by, info) {
     const rows = [...ledger.entries()].sort((a, b) => b[1].dmg - a[1].dmg).slice(0, 4).map(([f, l]) => {
-      const left = f.alive ? `${Math.ceil(f.shield)} SHIELD · ${Math.ceil(f.health)} HEALTH LEFT` : 'DOWN';
+      const left = f.alive ? `${ctx.rules().shield ? Math.ceil(f.shield) + ' SHIELD · ' : ''}${Math.ceil(f.health)} HEALTH LEFT` : 'DOWN';
       const mine = Math.round(dealt.get(f) || 0);
       return `<div class="row${f === by ? ' killer' : ''}"><b style="color:${css(f)}">${esc(f.name)}</b><span class="dmg">${Math.round(l.dmg)}</span><span class="hits">${l.hits} hit${l.hits > 1 ? 's' : ''} · ${[...l.with].map(how).join(', ')}${l.head ? ' · head' : ''}</span><span class="left">${left}${mine ? ` · you dealt ${mine}` : ''}</span></div>`;
     }).join('');
     const total = [...dealt.values()].reduce((a, b) => a + b, 0);
-    recap.innerHTML = `<h4>${by && by !== game.me ? `${esc(by.name)} · ${how(info.weapon || info.kind)}${info.head ? ' · HEADSHOT' : ''}` : 'OUT'}</h4>${rows || ''}<p>YOU DEALT ${Math.round(total)} THIS ROUND${game.me.roundKills ? ` · ${game.me.roundKills} KILL${game.me.roundKills > 1 ? 'S' : ''}` : ''}</p>`;
+    recap.innerHTML = `<h4>${by && by !== game.me ? `${esc(by.name)} · ${how(info.weapon || info.kind)}${info.head ? ' · HEADSHOT' : ''}` : 'OUT'}</h4>${rows || ''}<p>YOU DEALT ${Math.round(total)} THIS ${ctx.rules().ffa ? 'LIFE' : 'ROUND'}${game.me.roundKills ? ` · ${game.me.roundKills} KILL${game.me.roundKills > 1 ? 'S' : ''}` : ''}</p>`;
     recap.className = 'show'; clearTimeout(recapT); recapT = setTimeout(hideRecap, 9000);
   }
 
-  hooks.on('figure', (kind, f) => { if (kind === 'revive' && f === game.me) hideRecap(); });   // back on your feet (the range)
+  hooks.on('figure', (kind, f) => { if (kind === 'revive' && f === game.me) hideRecap(); });
+  hooks.on('back', f => { if (f === game.me) { ledger = new Map(); dealt = new Map(); } hp.delete(f); dealt.delete(f); });   // free for all: a new life, a new account   // back on your feet (the range)
 
   // ---------------------------------------------------------------- scoreboard
   const acc = f => { const t = of(f); return t.shots ? Math.round(100 * t.landed / t.shots) : 0; };
   const roundPips = () => rounds.length ? `<div class="rounds">${rounds.map((r, i) => `<i class="${r.winner < 0 ? 'draw' : 't' + r.winner} ${r.why}" title="Round ${i + 1}: ${esc(r.text)}">${r.why === 'flag' ? '⚑' : r.why === 'time' ? '◷' : '✕'}</i>`).join('')}<span>ROUNDS · ✕ WIPE · ⚑ FLAG · ◷ TIME</span></div>` : '';
   ctx.boardHTML = (final = false) => {
     const me = game.me, R = ctx.rules();
+    if (R.ffa) {   // everybody in one table, two columns of eight
+      const all = game.ranking(), half = Math.ceil(all.length / 2), col = (list, from) => `<div class="team ffa"><div class="row head"><span>PLAYER</span><span>K</span><span>D</span><span>DMG</span><span>ACC</span></div>`
+        + list.map((f, i) => `<div class="row${f === me ? ' me' : ''}${f.alive || final ? '' : ' dead'}"><span><i class="st">${from + i + 1}</i>${esc(f.name)}</span><span>${f.kills}</span><span>${f.deaths}</span><span>${Math.round(f.damage)}</span><span>${acc(f)}%</span></div>`).join('') + '</div>';
+      return col(all.slice(0, half), 0) + col(all.slice(half), half);
+    }
     const team = t => {
       const list = game.fighters.filter(f => f.team === t).sort((a, b) => b.kills - a.kills || b.damage - a.damage);
       return `<div class="team t${t}"><h3 style="color:${TEAM[t].css}">${TEAM[t].name} <span>${game.score[t]}<small>/${R.toWin}</small></span></h3>`
@@ -90,7 +96,7 @@ export function install(ctx) {
   hooks.on('round', n => {
     const me = game.me, kit = me.weapons.map(w => WEAPONS[w.kind]).filter(Boolean);
     const pads = [...new Set(game.pickups.filter(p => WEAPONS[p.kind]).map(p => p.kind))].sort((a, b) => (WEAPONS[b].power ? 1 : 0) - (WEAPONS[a].power ? 1 : 0));
-    bay.innerHTML = `<small>ROUND ${n} · YOUR KIT</small><div class="kit">${kit.map(W => `<b>${W.name}<i>${W.role}</i></b>`).join('')}</div>`
+    bay.innerHTML = `<small>${ctx.rules().ffa ? 'FREE FOR ALL' : `ROUND ${n}`} · YOUR KIT</small><div class="kit">${kit.map(W => `<b>${W.name}<i>${W.role}</i></b>`).join('')}</div>`
       + (pads.length ? `<small>ON THE PADS</small><div class="pads">${pads.map(k => `<b class="${WEAPONS[k].power ? 'power' : ''}">${WEAPONS[k].name}<i>${WEAPONS[k].role}</i></b>`).join('')}</div>` : '');
   });
   hooks.on('frame', () => { const k = game.phase === 'intro' && !window.breaklineNet?.building ? 'show' : ''; if (k !== bayKey) bay.className = bayKey = k; });
@@ -119,8 +125,8 @@ export function install(ctx) {
     ['SHARPEST', f => of(f).shots >= 12 ? acc(f) : -1, v => `${v}% of shots landed`],
     ['HEAD HUNTER', f => of(f).heads, v => `${v} headshot kill${v > 1 ? 's' : ''}`],
     ['FLAG BEARER', f => f.caps, v => `${v} flag${v > 1 ? 's' : ''} carried home`],
-    ['SURVIVOR', f => of(f).lived, v => `stood at the end of ${v} round${v > 1 ? 's' : ''}`],
-    ['OPENER', f => of(f).firsts, v => `first kill in ${v} round${v > 1 ? 's' : ''}`],
+    ['SURVIVOR', f => ctx.rules().ffa ? 0 : of(f).lived, v => `stood at the end of ${v} round${v > 1 ? 's' : ''}`],
+    ['OPENER', f => ctx.rules().ffa ? 0 : of(f).firsts, v => `first kill in ${v} round${v > 1 ? 's' : ''}`],
     ['GRENADIER', f => of(f).frags, v => `${v} grenade kill${v > 1 ? 's' : ''}`],
     ['IRON WALL', f => Math.round(of(f).taken), v => `soaked ${v} damage`],
   ];

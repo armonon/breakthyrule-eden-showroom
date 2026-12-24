@@ -36,7 +36,7 @@ export function createSearchlights({ scene, world, farmers, onCaught }) {
       { const reach = Math.hypot(s.x - s.at[0], s.z - s.at[2]), r = Math.max(3.2, len * .14), stretch = 1 + Math.min(.6, reach / Math.max(1, s.at[1]) * .12);
         s.pool.position.set(s.x, (world.heightAt?.(s.x, s.z) ?? 0) + .07, s.z); s.pool.rotation.y = -Math.atan2(s.z - s.at[2], s.x - s.at[0]); s.pool.scale.set(r * 2 * stretch, 1, r * 2);
         setGlow(s.pool, on * Math.min(1, 26 / len) * .3); }
-      if (active && Math.hypot(actor.x - s.x, actor.z - s.z) < 3.4 && !world.indoors(actor.x, actor.z) && !actor.hidden && !world.sightBlocked(s.at[0], s.at[2], actor.x, actor.z)) {
+      if (active && !(onFoot && (actor.y || 0) > 2.2) && Math.hypot(actor.x - s.x, actor.z - s.z) < 3.4 && !world.indoors(actor.x, actor.z) && !actor.hidden && !world.sightBlocked(s.at[0], s.at[2], actor.x, actor.z)) {
         if (s.hold <= 0) onCaught?.(s); s.hold = 2.5;
         farmers.noise(actor.x, actor.z, 30, dt * 1.2);
       }

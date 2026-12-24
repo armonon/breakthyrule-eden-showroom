@@ -74,7 +74,7 @@ export function install(ctx) {
     const me = game.me;
     if (game.phase !== 'live') return;
     // Heartbeat with the shield gone: faster the less health is left.
-    if (me.alive && me.shield <= 0 && !ctx.rules().recharge) {
+    if (me.alive && me.shield <= 0 && !ctx.rules().recharge && (ctx.rules().shield || me.health < ctx.rules().health * .4)) {
       beat -= dt; if (beat <= 0) { beat = .55 + .5 * Math.max(0, me.health / ctx.rules().health); snd('heartbeat', undefined, 0, 0, .5); tone(58, .12, 'sine', .12, .7); }
     } else beat = 0;
     // The last ten seconds tick; the last three are higher.
