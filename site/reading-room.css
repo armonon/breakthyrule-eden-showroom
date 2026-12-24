@@ -12,8 +12,8 @@
  .library-random span:first-child{font-size:17px;line-height:1}
  .reader-card-open{margin:0 8px 0 14px}
  .market-utilities{display:flex;align-items:center;flex-wrap:wrap;justify-content:flex-end;gap:6px 0}
- &[data-reading-view=read] .reading-sidebar,&[data-reading-view=read] .knowledge-map-link{display:none}
- &[data-reading-view=read] .reading-layout{display:block}
+ &:is([data-reading-view=read],[data-reading-view=saved]) :is(.reading-sidebar,.knowledge-map-link){display:none}
+ &:is([data-reading-view=read],[data-reading-view=saved]) .reading-layout{display:block}
 
  /* shared pieces */
  .rr{color:var(--rr-ink);font:14px/1.5 Arial,Helvetica,sans-serif}
@@ -558,7 +558,19 @@ html[data-archive-theme=night] #archive-market .rdr-verdict{background:#2c3a22;c
  }
 }
 html.bkv-open{overflow:hidden}
-html[data-archive-theme=night] #archive-market{
+:is(html[data-btr-theme=cave],html[data-archive-theme=night]) #archive-market{
+ /* the Read tab and the saved books wear the site's dark skin, like the library and the forum */
+ #read-room,#panel-saved{--rr-paper:#171b14;--rr-wash:#1e2319;--rr-wash2:#262c20;--rr-line:#343b2e;--rr-line2:#525b49;--rr-ink:#ebe5d1;--rr-muted:#b0b29e;--rr-green:#d6dc6c;--rr-solid:#d6dc6c;--rr-solid-ink:#10120f;--rr-gold:#e3b23c;color-scheme:dark}
+ #read-room .rr-btn-solid:hover{background:#e4e98a;border-color:#e4e98a}
+ #read-room .rr-search input{border-color:#525b49}
+ #read-room .rr-search input::placeholder{color:#8d8f7e}
+ #read-room .rr-chip.is-done{color:#10120f}
+ #read-room .rr-icon-btn:hover{background:#ffffff14;border-color:#ffffff2b}
+ #read-room mark{background:#d6dc6c;color:#10120f}
+ #panel-saved .library-section-head h2{color:#d6dc6c}
+ #panel-saved .library-section-head p{color:#b0b29e}
+ .library-input-row .library-random{background:#171b14;color:#d6dc6c;border-color:#525b49}
+ .library-input-row .library-random:hover{background:#262c20}
  .rr-star{background:rgba(27,32,21,.94);border-color:#46523a;color:#b9c4a8}
  .rr-star:hover,.rr-star[aria-pressed=true]{background:#2a2a16;border-color:#a8873a;color:#e6c25e}
  .rr-list-item .rr-star,.rr-list-item .rr-star[aria-pressed=true]{background:transparent;border-color:transparent}

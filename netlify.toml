@@ -60,6 +60,13 @@ for = "/lab-admin.html"
 
 # Solo only for now (SOLO_ONLY in play-online.js): old online links open the same game here, alone. To bring multiplayer
 # back, point these at the game host again and restore /play-status (docs/MULTIPLAYER-HOSTING.md, "Solo only").
+# Nu Apple's city, for browsers that may not call the game host directly (nu-apple-residents.js tries that first).
+[[redirects]]
+from = "/api/nu-apple/*"
+to = "https://lillypads-macbook-air.tail4736c7.ts.net:10000/api/nu-apple/:splat"
+status = 200
+force = true
+
 [[redirects]]
 from = "/play"
 to = "/showroom.html"

@@ -16,7 +16,7 @@
  themeToggle.hidden=false;
  themeToggle.onclick=()=>setTheme(document.documentElement.dataset.archiveTheme==='night'?'day':'night',true);
  addEventListener('storage',event=>{if(event.key===themeKey||event.key===null)setTheme(event.newValue);});
- const books=window.showroomBooks||[], views=['read','archive','forum','library'], topicViews=['library','archive','forum'];
+ const books=window.showroomBooks||[], views=['library','read','archive','forum','saved'], topicViews=['library','archive','forum'];
  const all={id:'all',title:'Everything',blurb:'Books and source material already on our shelf.',tags:books.map(b=>b.tag),query:''};
  let topics=[all], topicsError='', subjectGroups=[], topicsReady=false;
  const expandTopics=$('topic-expand-all');
@@ -56,7 +56,7 @@
  }
  function sorted(list,order){return order==='shelf'?[...list]:[...list].sort((a,b)=>String(a[order]||'').localeCompare(String(b[order]||''),undefined,{sensitivity:'base'}));}
  function fillBooks(mount,list,empty){mount.replaceChildren(...(list.length?list.map(bookCard):[el('p',{className:'market-empty',textContent:empty})]));}
- let activeView='read', archiveTopic=all, forumTopic=all;
+ let activeView='library', archiveTopic=all, forumTopic=all;
  const mobileReadingLayout=matchMedia('(max-width:700px)'),readingSidebar=$('reading-sidebar');
  const readingLayout=document.querySelector('.reading-layout'),readingContent=document.querySelector('.reading-content'),libraryDiscovery=document.querySelector('.library-discovery');
  function placeReadingSidebar(){
@@ -169,7 +169,7 @@
   }
   for(const [id,mount] of boards)mount.hidden=id!==forumTopic.id;
  }
- function routeHash(view,topic){return '#'+(view==='library'?'collection':view)+((view==='archive'||view==='forum')&&topic.id!=='all'?'/'+topic.id:'');}
+ function routeHash(view,topic){return '#'+(view==='saved'?'collection':view)+((view==='archive'||view==='forum')&&topic.id!=='all'?'/'+topic.id:'');}
  function showView(view,topic=null,push=true){
   if(activeView==='library'&&view!=='library')stopLibrarySearch();
   activeView=view;
@@ -179,7 +179,7 @@
   placeReadingSidebar();
   if(view==='archive')renderArchive();else if(view==='forum'){renderForum();loadCommunityFeed();}
   revealTopic(view==='archive'?archiveTopic.id:view==='forum'?forumTopic.id:libraryTopic);
-  document.title='Break Thy Rule — '+(view==='library'?'Collection':view[0].toUpperCase()+view.slice(1));
+  document.title='Break Thy Rule — '+(view==='saved'?'Collection':view[0].toUpperCase()+view.slice(1));
   const hash=routeHash(view,view==='archive'?archiveTopic:forumTopic);
   // An open book keeps its own address (#read/<book>/<chapter>); site/reader.mjs owns everything after #read.
   if(push&&location.hash!==hash&&!(view==='read'&&location.hash.startsWith('#read/')))history.pushState(null,'',hash);
@@ -188,12 +188,12 @@
  }
  function readRoute(){
   let hash='';try{hash=decodeURIComponent(location.hash.slice(1));}catch{}
-  let [view,id]=hash.split('/');if(view==='collection')view='library';if(view==='today')view='read';
+  let [view,id]=hash.split('/');if(view==='collection')view='saved';if(view==='today')view='read';
   if(views.includes(view))return {view,topic:topics.find(t=>t.id===id)||all};
   const oldTopic=topics.find(t=>t.id===hash);if(oldTopic)return {view:'archive',topic:oldTopic};
   if(hash==='archive-notes'||hash==='discussion')return {view:'forum',topic:all};
   if(hash==='archive-main')return {view:activeView,topic:activeView==='archive'?archiveTopic:forumTopic};
-  return {view:'read',topic:all};
+  return {view:hash.startsWith('read')?'read':'library',topic:all};
  }
  for(const [index,view] of views.entries()){
   const tab=$('tab-'+view);
@@ -358,7 +358,7 @@
   search(query){showView('library');$('library-search-by').value='books';updateSearchHelp();$('library-query').value=String(query||'').slice(0,200);searchLibrary();$('library-results-title').scrollIntoView({block:'start'});}};
  drawLibrary();drawCollection();renderArchive();const route=readRoute();showView(route.view,route.topic,false);
  const loadedTopics=await topicRequest;topicsReady=true;topics.push(...(loadedTopics.topics||[]));subjectGroups=loadedTopics.groups||[];buildTopics();
- $('archive-total').textContent=`${books.length} texts · ${topics.length-1} topics`;renderArchive();
+ $('archive-total').textContent=`${topics.length-1} subjects to explore`;renderArchive();
  if(location.hash===initialHash){const readyRoute=readRoute();showView(readyRoute.view,readyRoute.topic,false);}else if(activeView==='forum')renderForum();
 })();
 // Local topic notes. Mount once per topic and retain the DOM to preserve drafts.
