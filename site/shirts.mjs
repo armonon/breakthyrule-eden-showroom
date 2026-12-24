@@ -4,9 +4,9 @@ const KEY = 'btr-locker-v1', MAX = 24;
 const read = () => { try { const v = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; } };
 export const madeByYou = c => c?.product === 'made' || (c?.product === 'garment' && c.artwork !== 'product-design');
 export const shirt = id => read().find(s => s?.id === id) || null;
-export function keepShirt(id, config, image = '') {
+export function keepShirt(id, config, image = '', prints = null) {
   if (!id || !madeByYou(config)) return;
-  const { thumb, ...rest } = config, old = shirt(id), list = [{ id, at: Date.now(), config: rest, image: image || thumb || old?.image || '' }, ...read().filter(s => s?.id !== id)].slice(0, MAX);
+  const { thumb, ...rest } = config, old = shirt(id), list = [{ id, at: Date.now(), config: rest, image: image || thumb || old?.image || '', ...(prints ? { prints } : {}) }, ...read().filter(s => s?.id !== id)].slice(0, MAX);
   // Storage full: give up the oldest shirts before the new one.
   while (list.length) { try { localStorage.setItem(KEY, JSON.stringify(list)); return; } catch { list.pop(); } }
 }

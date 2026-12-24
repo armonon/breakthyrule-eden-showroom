@@ -1293,7 +1293,7 @@ async function addToCart() {
     const config = { product: 'made', design: data.id, ...facts, size: n.item.size, quantity: 1, ...(thumb ? { thumb } : {}) };
     const r = editLine && cart.get(editLine) ? cart.replace(editLine, config) : cart.add(config);
     if (!r.ok) throw new Error(r.errors?.[0] || 'It could not be added to your cart.');
-    import('/site/shirts.mjs?v=1').then(m => m.keepShirt(r.id, config)).catch(() => {});
+    import('/site/shirts.mjs?v=2').then(m => m.keepShirt(r.id, config)).catch(() => {});
     msg.textContent = editLine ? 'Your cart is updated with this version of the pattern.' : 'Added to your cart. Keep drafting: a later version can be added as another piece.';
     if (editLine) { editLine = null; window.history.replaceState(null, '', location.pathname + '#make=' + data.id); }
     document.dispatchEvent(new CustomEvent('lab:open-cart', { detail: { added: r.id } }));

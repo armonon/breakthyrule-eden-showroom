@@ -9,9 +9,9 @@ import { normalizeItem, priceItem, describeItem, sidesFor } from '/labkit/pricin
 import { drawArt, drawChaos, newSeed } from '/labkit/random.mjs';
 import { artworkThumb, ARTWORK_POOL, PICKER_TAGS } from '/labkit/artwork-pool.mjs';
 import { itemSketch } from '/site/garment-sketch.mjs';
-import { createPrinter, BLANKS } from '/site/garment-print.mjs?v=graphics-editor-3';
+import { createPrinter, BLANKS } from '/site/garment-print.mjs?v=graphics-editor-4';
 import { cart, POOL, labStatus, money } from '/site/cart-store.mjs?v=site-audit-1';
-import { keepShirt, shirt, stagePicture } from '/site/shirts.mjs?v=1';
+import { keepShirt, shirt, stagePicture } from '/site/shirts.mjs?v=2';
 import { isUploadId, uploadForId, uploadedArtworkUrl } from '/labkit/custom-artwork.mjs';
 import { uploadArtworkFile } from '/site/artwork-upload.mjs';
 import { quoteGarment, modeSelection, garmentSelection } from '/site/lab-price.mjs?v=price-square-1';
@@ -654,7 +654,7 @@ form.addEventListener('submit', e => {
   const r = again ? { ok: true, id: again } : editing ? cart.replace(editing, config()) : cart.add(config());
   if (!r.ok) { $('lab-error').textContent = r.errors.join(' '); flow?.message($('lab-error').textContent); return; }
   lastAdded = { id: r.id, signature };
-  { const made = config(); keepShirt(r.id, made); if (state.baseMode !== 'random') stagePicture(three.viewer).then(image => image && keepShirt(r.id, made, image)); }
+  { const made = config(), prints = {}; if (printer && (state.baseMode !== 'random' || state.artwork === 'pick') && three.viewer?.model()) for (const side of ['front', 'back']) { const p = printer.placed(side); if (p) prints[side] = p; } keepShirt(r.id, made, '', prints); if (state.baseMode !== 'random' || state.artwork === 'pick') stagePicture(three.viewer).then(image => image && keepShirt(r.id, made, image, prints)); }
   if (state.editId) { state.editId = null; state.quantity = 1; const url = new URL(location.href); url.searchParams.delete('edit'); history.replaceState(history.state, '', url); }
   const open = !!status?.checkout?.available && hasAvailability(slotInfo(normalized.item.construction, normalized.item.garment), normalized.item.quantity);
   if (open) document.dispatchEvent(new CustomEvent('lab:open-cart', { detail: { added: r.id } }));
@@ -827,7 +827,7 @@ if ($('placement-dialog') && !$('placement-dialog').contains($('print-place'))) 
 // own; Form Studio's pattern engine, site/lab-make.mjs). #make (and #make=ID, a saved pattern) opens it in Pattern.
 const TABS = ['build', 'packages', 'catalog'];
 let studioMode = 'design', patternStarted = false;
-const makeModule = () => import('./lab-make.mjs?v=86');
+const makeModule = () => import('./lab-make.mjs?v=87');
 function setStudioMode(mode, { push = true } = {}) {
   mode = mode === 'pattern' ? 'pattern' : 'design';
   const changed = mode !== studioMode; studioMode = mode;
