@@ -3,10 +3,10 @@
 // the flag, bunting and bulb strings, rooftop launch decks, and the Moon Temple and the Observatory beyond the walls
 // (each drawn once into a flat card). Plain and quiet at body height so fighters stand out; the decoration is above 3 m.
 // Everything is merged by material and frozen. No lights are added.
-import { BOUNDS, BAY_X, PAD_X, TEAM, disposeTree } from './arena.js?v=eb600e37faeb';
-import { loadLife, buildLife } from './map-life.js?v=eb600e37faeb';
-import { makeStreet } from './map-street.js?v=eb600e37faeb';
-import { setMist, makeAtmos, setProbes, tuneProbes, sampleProbes } from './atmos.js?v=eb600e37faeb';
+import { BOUNDS, BAY_X, PAD_X, TEAM, disposeTree } from './arena.js?v=ca1764deb34a';
+import { loadLife, buildLife } from './map-life.js?v=ca1764deb34a';
+import { makeStreet } from './map-street.js?v=ca1764deb34a';
+import { setMist, makeAtmos, setProbes, tuneProbes, sampleProbes } from './atmos.js?v=ca1764deb34a';
 
 // The district's landmarks (assets/night/built), each drawn once into a card and stood round the street where
 // night-district.js has them: key, file, x, z, card size. Four of the fourteen were left out to keep the download down.
@@ -481,12 +481,15 @@ export function buildNuApple(scene, L) {
   const lightsBegin = () => THREE.ShaderChunk.lights_fragment_begin.replace(/directLight\.color \*= (\( directLight\.visible && receiveShadow \) \? getShadow\( directionalShadowMap\[ i \][^;]*);/, 'formShadow = min( formShadow, $1 ); directLight.color *= formShadow;');
   function formLit(mat, flags = {}) {
     mat.defines = { ...(mat.defines || {}), NO_PROBE: 1 }; for (const [k, v] of Object.entries(flags)) if (v) mat.defines['FORM_' + k] = 1;
+    // Muzzle flashes and blasts light the walls too, when the effects part (fx.js) is there: its four short lights.
+    const fxl = window.breaklineCtx.fx?.lights; if (fxl) mat.defines.FORM_FX = 1;
     mat.onBeforeCompile = sh => {
-      Object.assign(sh.uniforms, formU);
+      Object.assign(sh.uniforms, formU); if (fxl) Object.assign(sh.uniforms, fxl.uniforms);
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWPos;').replace('#include <project_vertex>', '#include <project_vertex>\nvWPos = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
         uniform vec4 uLit; uniform sampler2D uNoise; uniform sampler2D uWorn; uniform sampler2D uMirror; uniform vec4 uMirrorK; varying vec3 vWPos;
-        float formShadow = 1.0, formOcc = 1.0, formPud = 0.0;`)
+        float formShadow = 1.0, formOcc = 1.0, formPud = 0.0;
+        ` + (fxl ? fxl.glsl : ''))
       .replace('#include <map_fragment>', `#include <map_fragment>
         float fnA = texture2D( uNoise, vWPos.xz * .043 + vWPos.y * .031 ).r, fnB = texture2D( uNoise, vWPos.xz * .19 + vec2( vWPos.y * .23, .37 ) ).g;
         #ifdef FORM_WORN
@@ -523,7 +526,10 @@ export function buildNuApple(scene, L) {
           normal = normalize( mix( normal, nonPerturbedNormal, formPud * .96 ) );
         #endif`)
       .replace('#include <lights_fragment_begin>', lightsBegin() + `
-        irradiance *= uLit.x; reflectedLight.directDiffuse *= uLit.y; reflectedLight.directSpecular *= uLit.y;`)
+        irradiance *= uLit.x; reflectedLight.directDiffuse *= uLit.y; reflectedLight.directSpecular *= uLit.y;
+        #ifdef FORM_FX
+          irradiance += fxLight( vWPos ) * PI;
+        #endif`)
       .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
         iblIrradiance = vec3( 0.0 );
         #ifdef USE_LIGHTMAP

@@ -13,13 +13,13 @@
 //   melee(f, victim|null, kind)   reload(f, w)   nade(f, kind)   bounce(x, y, z)   pickupAdd(p)   pickupGone(p)   pickups()
 //   shot(f, x, y, z, wall)     now carries whether the line ended on a wall
 // A fighter's input is `f.in` (see INPUT): the page fills it for the one at the keyboard, the server for each person.
-import { rayBoxes, floorAt, setBarrier, BOUNDS, PAD_X, TEAM } from './arena.js?v=eb600e37faeb';
-import { WEAPONS, PRESET, applyDamage, damageAt, makeFighter, arm, loadoutFor, padKind } from './rules.js?v=eb600e37faeb';
-import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=eb600e37faeb';
+import { rayBoxes, floorAt, setBarrier, BOUNDS, PAD_X, TEAM } from './arena.js?v=ca1764deb34a';
+import { WEAPONS, PRESET, applyDamage, damageAt, makeFighter, arm, loadoutFor, padKind } from './rules.js?v=ca1764deb34a';
+import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=ca1764deb34a';
 
 export const DT = 1 / 60;
 // The bots are Nu Apple residents (residents.js, made from the seeded society): their names, and their looks on the page.
-import { NAMES } from './residents.js?v=eb600e37faeb';
+import { NAMES } from './residents.js?v=ca1764deb34a';
 export { NAMES };
 export const CLICK_BUFFER = .14;
 export const CLOUDS = 3;
