@@ -33,6 +33,7 @@ export function tidy(text) {
       open = opens; return opens ? (before || (first || /[(\[—–-]/.test(prev) ? '' : ' ')) + '“' : '”' + (after || (last || /[\s.,;:!?)\]—–-]/.test(all[at + m.length]) ? '' : ' '));
     });
   }
+  t = t.replace(/(^|[\s(—])“\s+(?=\S)/g, '$1“').replace(/(?<=\p{Ll}{2}[.,;:!?]?[”’)]*)(\d{1,2})(?=\s|$)/gu, d => d.replace(/\d/g, n => '⁰¹²³⁴⁵⁶⁷⁸⁹'[n]));   // the number of a footnote, small and raised
   return t.replace(/([A-Za-z])'([A-Za-z])/g, '$1’$2').replace(/\s-\s?-\s?/g, ' — ').replace(/([a-z,;])--(?=[A-Za-z"“])/g, '$1—').replace(/\s+/g, ' ').trim();
 }
 
@@ -47,7 +48,7 @@ export function cleanBook(book, { cipher = false, plates = false } = {}) {
   for (const chapter of book.chapters) {
     const { b } = chapter, name = letters(chapter.t), bareName = letters(chapter.t.replace(/^(?:chapter|book|part)\s+[\divxlc]+[.:]?\s*/i, ''));
     // the chapter's name, printed again under the one the reader's page already carries
-    for (const block of b) { if (block[0] === 'p' && block[1].length > 75) break; if (block[0] === 'h' && letters(block[1]) && name.includes(letters(block[1]))) block.splice(0, block.length, 'x'); }
+    for (const block of b) { if (block[0] === 'p' && block[1].length > 75) break; const key = letters(block[1]); if (block[0] === 'h' && (!key || name.includes(key) || /^\W*(?:CHAP|LETT|PART|BOOK|SECT)[A-Z]*\W+[\w ]{1,12}\W*$/.test(block[1]) || near(name, key) > .6 || near(bareName, key) > .6)) block.splice(0, block.length, 'x'); }
     const isHead = text => {
       if (text.length > 75) return false; const key = letters(text.replace(/^[\divxlcIVXLC]+\s+(?=[A-Z])|\s+[\dilIoO]+\W*$/g, '')), capitals = (text.match(/[A-Z]/g) || []).length / Math.max(1, (text.match(/[A-Za-z]/g) || []).length);
       if (key.length < 5) return false; const paged = /^\W*[\dilvxc]+\s+\S|\S\s+\d{1,3}\W*$/i.test(text);
@@ -113,7 +114,7 @@ export function cleanBook(book, { cipher = false, plates = false } = {}) {
     // tidying moves characters: a joined paragraph's halves are found again by the length of the tidied first half
     for (let i = 0; i < b.length; i++) if (b[i][0] === 'p') {
       const raw = b[i][1]; for (const x of b) if (x[0] === 'x' && x[1] === i) x[2] = Math.min(raw.length, tidy(raw.slice(0, x[2])).length + (raw[x[2] - 1] === ' ' ? 1 : 0));
-      b[i][1] = cipher ? raw : tidy(raw); if (!b[i][1]) b[i] = ['x'];
+      b[i][1] = cipher && !(realWords(raw).length > 12 && /"/.test(raw)) ? raw : tidy(raw); if (!b[i][1]) b[i] = ['x'];
     }
     // ---------- verse: runs of short lines, each beginning like a line ----------
     const line = i => b[i]?.[0] === 'p' && b[i][1].length < 66 && /^[“‘"'(—]*\s?[A-Z]/.test(b[i][1]) && !/\d/.test(b[i][1]) && realWords(b[i][1]).length > 1 && /[a-z]/.test(b[i][1]);
@@ -130,4 +131,13 @@ export function cleanBook(book, { cipher = false, plates = false } = {}) {
 // Words the scanner broke in two ("ironi cal", "Won der-working"): the pairs in torn-words.json, found with an English word
 // list and looked through by a person before they went in.
 const TORN = new Set(JSON.parse(readFileSync(new URL('./torn-words.json', import.meta.url), 'utf8')));
-export const mendWords = text => text.replace(/(?<![\p{L}\p{N}'’])(\p{L}+) (?=(\p{Ll}+)(?![\p{L}\p{N}'’]))/gu, (all, a, b) => TORN.has(a.toLowerCase() + ' ' + b) ? a : all);
+// Letters the scanner took for others ("tlie", "Eeligion", "w^ll", "onthe"): misread-words.json, chosen the same way. Old
+// spellings, names and foreign words are not in it; a word that might be meant stays as it stands.
+const MISREAD = new Map(Object.entries(JSON.parse(readFileSync(new URL('./misread-words.json', import.meta.url), 'utf8'))));
+export const mendWords = text => text
+  .replace(/(\p{L})¬\s*(?=\p{Ll})/gu, '$1').replace(/¬\s*$/, '-').replace(/\s*¬\s*/g, ' ')                                        // a word divided at the end of a printed line
+  .replace(/(?<=\p{Ll})flS(?=\p{Ll})/gu, 'ffi')
+  .replace(/(?<![\p{L}\p{N}^*'’-])[\p{L}^*]{2,}(?![\p{L}\p{N}'’])/gu, word => MISREAD.get(word) ?? word)
+  .replace(/(?<![\p{L}\p{N}'’])(\p{L}+) (?=(\p{Ll}+)(?![\p{L}\p{N}'’]))/gu, (all, a, b) => TORN.has(a.toLowerCase() + ' ' + b) ? a : all)
+  .replace(/(?<=(?:\b(?:[Ii]n|years?|about|of|to|for|since|until|till|from|[A-Z][a-z]+(?: \d{1,2})?,)\s|\(|\d-))1 (\d{3})\b(?!\s(?:feet|miles|men|pounds|yards))/g, '1$1')   // "in 1 843"
+  .replace(/(\p{Ll}{2},)(?=\p{Ll}{3,}(?![\p{L}]))/gu, '$1 ');

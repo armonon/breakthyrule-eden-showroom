@@ -232,3 +232,14 @@ test('the natural voice is in the repo whole: its files, their sizes, its sample
   assert.match(readFileSync(new URL('site/voice/README.txt', root), 'utf8'), /RAIL-M/);
   assert.match(readFileSync(new URL('site/voice/model/LICENSE.txt', root), 'utf8'), /Attachment A[\s\S]*Use Restrictions/);
 });
+
+test('a Gutenberg book: chapters by their real names, no printed contents list, verse line by line', async () => {
+  const { bookFromText } = await import('../../site/reading-data.mjs'), prose = Array(4).fill('it was a long and quiet evening, and the lamps along the river had only\njust been lit when the traveller put down his glass and began to speak').join('\n') + '.';
+  const wrap = body => `Title: T\n\n*** START OF THE PROJECT GUTENBERG EBOOK T ***\n\n\nT\n\nby A\n\n\n${body}\n\n*** END OF THE PROJECT GUTENBERG EBOOK T ***`;
+  const names = book => book.chapters.map(chapter => chapter.t);
+  const time = bookFromText('pg-1', wrap(`CONTENTS\n\n I Introduction\n II The Machine\n III The Return\n Epilogue\n\n\n\n\n I.\n Introduction\n\n\n${prose}\n\n\n\n\n II.\n The Machine\n\n\n${prose}\n\n\n\n III.\n The Return\n\n\n${prose}\n\n\n\nEpilogue\n\n\n${prose}`));
+  assert.deepEqual(names(time), ['I. Introduction', 'II. The Machine', 'III. The Return', 'Epilogue']);
+  const cities = bookFromText('pg-2', wrap(`Book the First\n\n\n\n\nCHAPTER I.\nThe Period\n\n\n${prose}\n\n\n\n\nCHAPTER II.\n\nThe Mail\n\n${prose}\n\n  Tiger, tiger, burning bright\n  In the forests of the night,\n\n${prose}`));
+  assert.deepEqual(names(cities), ['Book the First · CHAPTER I. The Period', 'CHAPTER II. The Mail']);
+  assert.deepEqual(cities.chapters[1].b.map(block => block[3] || block[0]), ['p', 'v', 'v', 'p']);
+});

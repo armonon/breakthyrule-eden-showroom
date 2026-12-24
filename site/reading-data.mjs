@@ -87,6 +87,60 @@ export function cleanScan(raw) {
 const HEADING = /^(?:chapter|book|part|canto|act|scene|letter|section|volume|lecture|preface|introduction|prologue|epilogue|appendix|conclusion|foreword|contents|dedication|notes?)\b[^.!?]{0,70}\.?$|^[IVXLC]{1,7}\.?$/i;
 // Plain text into the reader's own shape: paragraphs joined from their wrapped lines, chapters from the headings the
 // text has, and where it has none (or they are huge) parts of a few thousand words.
+// ---------- a Project Gutenberg text: its chapters by their real names, its verse as verse ----------
+const NUMBER = '(?:[\\dIVXLC]+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|(?:the )?(?:first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|last))';
+const COUNTED = new RegExp('^(?:chapter|chap\\.|book|part|canto|act|scene|letter|section|volume|vol\\.|lecture|stave|fable|tale|adventure|number|no\\.) *' + NUMBER + '\\b', 'i'), BARE = new RegExp('^(?:chapter|chap\\.|book|part|canto|act|scene|letter|section|volume|vol\\.|lecture|stave|fable|tale|adventure) *' + NUMBER + '[.:]?$|^(?:[IVXLC]{1,7}|\\d{1,3})\\.?$', 'i');
+const NUMBERED = new RegExp('^((?:chapter|book|part|canto|act|scene|letter|section|volume|lecture|stave) (?:[IVXLC]+|\\d+)) (?=[\\p{Lu}“])', 'iu');
+const ROOF = /^(?:book|part|volume|vol\.|act)\b/i, keyOf = text => text.toLowerCase().normalize('NFKD').replace(/[^a-z\d]+/g, '');
+const dress = text => text.replace(/\s*--+\s*/g, '—').replace(/(^|[\s(\[—‘'])"/g, '$1“').replace(/"/g, '”').replace(/(\p{L})'(?=\p{L})/gu, '$1’').replace(/_([^_]{1,300})_/g, '$1').replace(/(^|\s)=([^=]{1,200})=(?=[\s.,;:]|$)/g, '$1$2').replace(/(?<=[\p{L}.,;:!?”’)])\[(\d{1,3})\]/gu, (all, n) => n.replace(/\d/g, d => '⁰¹²³⁴⁵⁶⁷⁸⁹'[d])).replace(/\s+/g, ' ').trim();
+function gutenbergChapters(text) {
+  const parts = []; let lines = [], gap = 9;
+  for (const line of [...text.split('\n'), '']) { if (line.trim()) { lines.push(line); continue; } if (lines.length) { parts.push({ lines, gap, text: lines.map(l => l.trim()).join(' ').replace(/\s+/g, ' ').replace(/^(?:[—–-]+|\[) ?([IVXLC]+|\d{1,3}) ?(?:[—–-]+|\])$/, '$1') }); lines = []; gap = 0; } gap++; }
+  // the printed list of contents gives the chapters' names; the reader has its own list, so it is left out of the text
+  const names = new Map(), opens = parts.findIndex(part => /^(?:table of )?contents\b.{0,30}$/i.test(part.lines[0].trim()) && part.text.length < 9000);
+  let body = 0;
+  if (opens >= 0) {
+    let i = opens; const take = list => { for (const line of list) { const name = line.trim().replace(/(?:[\s.]{3,}|\s{2,})[\dxvil]{1,5}$/i, ''), key = keyOf(name); if (key.length > 2 || BARE.test(name)) names.set(key, name.replace(/\s+/g, ' ')); } };
+    take(parts[i].lines.slice(1)); i++;
+    for (; i < parts.length; i++) { const { lines: list, text: whole } = parts[i], prose = list.length > 1 ? list.filter(line => line.trim().length > 62).length > list.length * .5 : whole.length > 110; if (prose || list.length <= 3 && (names.has(keyOf(whole)) || names.has(keyOf(list[0])))) break; if (i > opens + 1 && parts[i].gap > 3 && COUNTED.test(whole) && names.size > 3) break; take(list); }
+    if (names.size > 1) body = i; else names.clear();
+  }
+  const listed = names.size > 3, chapters = [], plain = name => name.replace(/\s*\[(?:Illustration|Footnote)[^\]]*\]?/gi, '').replace(/\s*[.:]$/, '').trim();
+  let now = { t: 'Opening pages', b: [] }, words = 0; const romans = [...names.values()].some(name => /^II\.? /.test(name));
+  const open = title => {
+    title = dress(plain(title)); if (!/[\[]/.test(title)) title = title.replace(/\.?\]/g, '');
+    title = title.replace(NUMBERED, '$1. '); if (romans) title = title.replace(/^([IVXLC]{1,7}) (?=\p{Lu})/u, '$1. '); words = 0;
+    if (now.head && !now.b.length) { if (ROOF.test(now.t) && !ROOF.test(title)) now = { t: now.t + ' · ' + title, b: [], head: true }; else now = { t: title, b: [['h', now.t]], head: true }; return; }
+    if (now.b.length) chapters.push(now); now = { t: title, b: [], head: true };
+  };
+  for (let i = 0; i < parts.length; i++) {
+    if (opens >= 0 && i >= opens && i < body) continue;
+    const { lines: list, gap: before, text: whole } = parts[i], next = parts[i + 1], key = keyOf(whole);
+    if (/^\[Illustration[^\]]*\]$/i.test(whole)) { const said = whole.slice(1, -1).replace(/^Illustration:?\s*/i, ''); if (said && now.head) now.b.push(['c', dress(said)]); continue; }
+    if (/^[\s*·•.—-]+$/.test(whole)) { if (now.b.length) now.b.push(['h', '❦']); continue; }
+    const short = list.length <= 4 && whole.length <= 170, firstKey = keyOf(list[0]);
+    if (short && (before > 1 || BARE.test(whole) && COUNTED.test(whole)) && (names.has(key) || COUNTED.test(whole) && !/[,;]$/.test(whole) && (whole.length < 90 || list[0].trim().length < 40) || HEADING.test(whole) && whole.length <= 90 && !(listed && /^[IVXLC\d]+\.?$/i.test(whole)))) {
+      let title = names.has(key) ? names.get(key) : whole, after = next && next.lines.length <= 3 && next.text.length <= 110 ? next.text : '';
+      if (after && (names.has(key + keyOf(after)) || BARE.test(whole) && !COUNTED.test(after) && !BARE.test(after) && !/^["“‘'\[(]/.test(after) && !/[,;?!]$/.test(after) && (!/\.$/.test(after) || after === after.toUpperCase()) && parts[i + 2]?.text.length > 60)) { title = whole.replace(/[.:]$/, '') + '. ' + after; i++; }
+      open(title); continue;
+    }
+    // a chapter known from the contents by its name alone, or a line of capitals standing well clear of the text
+    if (short && before > 2 && !/[,;]$/.test(whole) && whole.length < 80 && (names.has(firstKey) && firstKey.length > 5 || whole === whole.toUpperCase() && /\p{Lu}{3}/u.test(whole) && now.b.length > 3)) { open(whole); continue; }
+    // verse: lines that end early and begin like lines, set in from the margin or not
+    const capital = list.filter(line => /^\s*["“‘'(\[_—]*\p{Lu}/u.test(line)).length, inset = list.every(line => /^\s{2,}\S/.test(line)), widest = Math.max(...list.slice(0, -1).map(line => line.trim().length));
+    if (list.length > 1 && widest < 64 && (inset ? capital > list.length * .5 : capital > list.length * (/^[\p{Lu} .’']{3,30}\.?$/u.test(list[0].trim()) ? .5 : .8) && (list.length > 2 || widest < 50))) { for (const [k, line] of list.entries()) { now.b.push(['p', dress(line).replace(/^_|_$|(?<=[(\s“‘])_|_(?=[).,;:!?”’\s])/g, ''), '', 'v', ...(k ? [] : [1])]); words += line.trim().split(/\s+/).length; } continue; }
+    const count = whole.split(' ').length;
+    if (words > (now.head ? 14000 : 3200) && now.b.length) { const base = now.t.replace(/ \(\d+\)$/, ''), n = Number(/ \((\d+)\)$/.exec(now.t)?.[1] || 1) + 1, head = now.head; chapters.push(now); now = { t: `${base} (${n})`, b: [], head }; words = 0; }
+    now.b.push(['p', dress(whole)]); words += count;
+  }
+  if (now.b.length) chapters.push(now);
+  // a heading with next to nothing under it (a title page, a list of plates) goes in front of what follows
+  const size = chapter => chapter.b.reduce((n, block) => n + block[1].split(' ').length, 0);
+  for (let i = chapters.length - 2; i >= 0; i--) if (size(chapters[i]) < 25 && !(chapters[i].head && COUNTED.test(chapters[i].t))) { const [thin] = chapters.splice(i, 1); chapters[i].b.unshift(...(thin.head ? [['h', thin.t]] : []), ...thin.b); }
+  for (const chapter of chapters) { delete chapter.head; if (!chapter.b.some(block => block[0] === 'p')) chapter.b.push(['p', chapter.t]); }
+  return chapters;
+}
+
 export function bookFromText(slug, raw, about = {}) {
   let text = String(raw).replace(/\r\n?/g, '\n').replace(/\u00ad/g, '');
   const start = /\*\*\* ?START OF (?:THE|THIS) PROJECT GUTENBERG[^\n]*\n/i.exec(text), end = /\*\*\* ?END OF (?:THE|THIS) PROJECT GUTENBERG/i.exec(text);
@@ -98,7 +152,8 @@ export function bookFromText(slug, raw, about = {}) {
   const chapters = [];
   let now = { t: 'Opening pages', b: [] }, words = 0;
   const push = () => { if (now.b.length) chapters.push(now); };
-  const parts = about.ocr ? cleanScan(text) : text.split(/\n[ \t]*\n+/);
+  if (!about.ocr) chapters.push(...gutenbergChapters(text));
+  const parts = about.ocr ? cleanScan(text) : [];
   for (const chunk of parts) {
     if (chunk.head) { push(); now = { t: chunk.head, b: [] }; words = 0; continue; }
     const lines = (chunk.text ?? chunk).split('\n').map(line => line.trim()).filter(Boolean);
