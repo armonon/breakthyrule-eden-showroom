@@ -355,3 +355,103 @@ html[data-btr-theme=cave] #archive-market .category-box-subjects button:hover{bo
 /* The name a guest posts under, chosen in the composer. */
 #archive-market #panel-forum .forum-compose-name{display:grid;gap:5px;max-width:260px;margin-bottom:11px;font:12px/1.4 Arial,sans-serif}
 #archive-market #panel-forum .forum-compose-name input{width:100%;min-height:32px;padding:7px 8px;border:1px solid #aebd9e;border-radius:0;background:#fff;color:#30392c;font:13px/1.5 Arial,sans-serif}
+
+/* The Library, December 2026: one search, a shelf that opens in place, and one way back. */
+#archive-market .library-name{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#archive-market .library-intro h2{font:bold 29px/1.2 Arial,sans-serif;color:#3c5429}
+#archive-market .library-more{margin-top:10px}
+#archive-market .library-more summary{display:inline-flex;align-items:center;min-height:32px;cursor:pointer;font-size:13px;text-decoration:underline;text-underline-offset:3px;color:inherit}
+#archive-market .library-more #library-search-help{font-size:13px}
+#archive-market .library-search-options label{font-size:13px}
+#archive-market .library-search-options select{min-height:40px;font-size:14px}
+#archive-market .library-crumb{margin-bottom:6px;font-size:13px}
+#archive-market .library-crumb a{display:inline-flex;align-items:center;min-height:32px;text-underline-offset:3px}
+#archive-market .library-crumb a::before{content:"←";margin-right:7px}
+#archive-market .library-bar{flex-wrap:wrap;gap:8px 20px}
+#archive-market .library-bar #library-count{margin-right:auto;font-size:13px}
+#archive-market .library-bar label{display:inline-flex;align-items:center;gap:8px;font-size:13px;white-space:nowrap}
+#archive-market .library-bar label[hidden]{display:none}
+#archive-market .library-bar :is(select,input){min-height:36px;max-width:190px;padding:4px 8px;font-size:14px;border:1px solid #b6bfad;background:#fff;color:var(--ink)}
+#archive-market .library-wider{min-height:40px;padding:8px 16px;border:1px solid currentColor;background:none;color:inherit;font:bold 13px/1.3 Arial,sans-serif;cursor:pointer}
+#archive-market .library-wider[hidden]{display:none}
+#archive-market .market-end{align-items:center;font-size:13px}
+#archive-market #library-total:empty{display:none}
+#archive-market #library-results-title:focus{outline:none}
+#archive-market .market-book strong{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:14px;line-height:1.35}
+#archive-market :is(.market-author,.market-meta){font-size:12.5px}
+#archive-market #panel-library[data-mode=shelf] .market-source{display:none}
+#archive-market .reading-tab span{font-size:12px}
+#archive-market .category-box-count{font-size:12.5px!important;font-variant-numeric:tabular-nums}
+#archive-market .category-box-subjects button{min-height:34px;font-size:13px}
+html:is([data-btr-theme=cave],[data-archive-theme=night]) #archive-market .library-bar :is(select,input){background:#171b14;border-color:#525b49;color:#ebe5d1}
+html:is([data-btr-theme=cave],[data-archive-theme=night]) #archive-market .library-intro h2{color:#d8e7c4}
+@media(max-width:700px){
+ #archive-market .library-intro{margin-bottom:12px}
+ #archive-market .library-intro h2{font-size:23px}
+ #archive-market :is(.library-apple,.library-intro p){display:none}
+ #archive-market .library-search>label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ #archive-market .library-input-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+ #archive-market .library-input-row button[type=submit]{min-width:0;width:auto;height:46px;padding:0 16px}
+ #archive-market .library-input-row .library-random{grid-column:1/-1;width:100%;height:44px;min-height:44px}
+ #archive-market .library-more summary{min-height:44px}
+ #archive-market .library-more{margin-top:4px}
+ #archive-market .library-crumb a{min-height:44px}
+ #archive-market .library-bar{gap:8px}
+ #archive-market .library-bar #library-count{flex-basis:100%}
+ #archive-market .library-bar label{flex:1 1 auto}
+ #archive-market .library-bar :is(select,input){flex:1;min-width:0;max-width:none;min-height:44px;font-size:16px}
+ #archive-market .library-wider{width:100%;min-height:46px}
+ /* a category is one row; its subjects are one sideways line under it */
+ #archive-market .category-box-head{min-height:44px;padding:9px 12px}
+ #archive-market .category-box-subjects{flex-wrap:nowrap;overflow-x:auto;padding:8px 12px 10px;scrollbar-width:none;scroll-snap-type:x proximity;mask-image:linear-gradient(90deg,#000 calc(100% - 34px),transparent)}
+ #archive-market .category-box-subjects::-webkit-scrollbar{display:none}
+ #archive-market .category-box-subjects button{flex:none;min-height:44px;padding:4px 13px;scroll-snap-align:start}
+ #archive-market .category-box-subjects button:last-child{margin-right:26px}
+}
+/* The Forum's three pages for today */
+#archive-market .forum-starters{margin:0 0 22px;padding:18px;border:1px solid color-mix(in srgb,currentColor 24%,transparent)}
+#archive-market .forum-starters[hidden]{display:none}
+#archive-market .forum-starters-head h3{margin:0;font:bold 18px/1.3 Arial,sans-serif}
+#archive-market .forum-starters-head p{margin:4px 0 14px;font-size:14px}
+#archive-market .forum-starters ul{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:0;padding:0;list-style:none}
+#archive-market .forum-starters li{display:flex;flex-direction:column;gap:8px;padding:14px;background:color-mix(in srgb,currentColor 6%,transparent)}
+#archive-market .forum-starters li strong{font:bold 16px/1.3 Georgia,serif}
+#archive-market .forum-starters li p{margin:0;font-size:14px;line-height:1.5}
+#archive-market .forum-starter-book{margin-top:auto;font:italic 13px/1.4 Georgia,serif;opacity:.85}
+#archive-market .forum-starter-actions{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}
+#archive-market .forum-starter-actions a{display:inline-flex;align-items:center;min-height:40px;font-size:13px}
+#archive-market .forum-topic-replies.is-open small{display:block;font-size:13px;line-height:1.35}
+#archive-market .forum-hellos summary{display:flex;align-items:center;min-height:44px;cursor:pointer;font-size:14px;text-decoration:underline;text-underline-offset:3px}
+#archive-market .forum-hellos ol{margin:0;padding:0;list-style:none}
+@media(max-width:900px){#archive-market .forum-starters ul{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){#archive-market .forum-starters{padding:14px}#archive-market .forum-starter-actions :is(a,button){min-height:44px}}
+#archive-market #theme-toggle[hidden]{display:none!important}
+#archive-market .library-input-row .library-random{justify-content:center;gap:10px}
+#archive-market .library-bar label{color:inherit}
+/* Nothing on the page is set smaller than 12 px, and everything to press is at least 32 px tall (44 on a phone). */
+#archive-market :is(.rr-badge,.market-source,.market-breadcrumb,.market-breadcrumb a,.market-breadcrumb span,#topic-kicker,#result-count,.market-result-bar label,.rr-plate strong,.rr-plate em){font-size:12px}
+#archive-market #panel-forum :is(.forum-eyebrow,.forum-sidebar-note p,.forum-sidebar-note small,.forum-status,.forum-list-heading span,.forum-category-tag,.forum-topic-author strong,.forum-topic-author time,.forum-topic-replies small,.community-local-notes summary,.forum-guest-identity,.forum-compose-help,.forum-character-count,.forum-breadcrumb,.market-breadcrumb *){font-size:12.5px}
+#archive-market #panel-forum .forum-topic-main .forum-topic-excerpt.forum-topic-excerpt{font-size:14px;line-height:1.5}
+html:is([data-btr-theme=cave],[data-archive-theme=night]) #archive-market #sidebar-archive .market-topics .topic-count.topic-count{color:#b0b29e}
+#archive-market #panel-forum :is(.forum-button,.community-local-notes summary){min-height:36px}
+#archive-market #panel-forum .community-local-notes summary{display:flex;align-items:center;flex-wrap:wrap}
+#archive-market #panel-forum .forum-topic-title{display:inline-flex;align-items:center;min-height:32px;text-align:left}
+#archive-market :is(#sort,#full-librarian,#search-archive-topic,#discuss-topic,.archive-discuss){min-height:34px}
+#archive-market :is(#full-librarian,#search-archive-topic,#discuss-topic,.archive-discuss){display:inline-flex;align-items:center}
+@media(max-width:700px){
+ #archive-market .library-input-row .library-random{justify-content:center}
+ #archive-market .library-bar label{flex:1 1 40%}
+ #archive-market .library-bar #library-find-label{flex-basis:100%}
+ #archive-market .library-bar label:not(#library-find-label){flex-direction:column;align-items:flex-start;gap:3px}
+ #archive-market .library-bar label:not(#library-find-label) select{width:100%}
+ #archive-market :is(.pagination-controls button,.pagination-controls select,#topic-query,#archive-query,#sort,.topic-finder button,.market-topics button,#expand-topics,#full-librarian,#search-archive-topic,#discuss-topic,.archive-discuss,.archive-search button){min-height:44px}
+ #archive-market #panel-forum :is(.forum-button,.forum-category,.community-local-notes summary,.forum-topic-title){min-height:44px}
+ #archive-market :is(#panel-archive,.reading-sidebar) :is(button,input,select){min-height:44px}
+ #archive-market #read-room :is(.rr-btn,.rr-view,select){min-height:44px}
+ #archive-market .rr-star:not(.rr-star-wide){width:44px;height:44px}
+ #archive-market .library-bar #library-sort{font-size:16px}
+ /* the books before the list of subjects */
+ #archive-market .reading-layout[data-view=archive]{display:flex;flex-direction:column}
+ #archive-market .reading-layout[data-view=archive]>.reading-sidebar{order:2;width:100%}
+ #archive-market .reading-layout[data-view=archive]>.reading-content{width:100%}
+}
