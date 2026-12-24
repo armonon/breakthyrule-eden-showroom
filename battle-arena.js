@@ -176,6 +176,11 @@
   }
   // Squared distances for ground loot detail (ring / item / beam): phones keep the ring to 15 m and beams to 60 m.
   const LOOT_LOD=window.edenRenderProfile?.().mobile?[225,1225,3600]:[676,1600,12100];
+  // A lost page is a real sheet of the World's Fairs book (eden-bag.js).
+  // Diamond armour, for whoever found every page: on at every start, never dropped for others to take.
+  function diamondOn(){const d=window.edenBag?.armour();if(d&&player){player.garment=d;player.armor=player.armorMax=d.armor;}}
+  window.addEventListener('eden-armour',()=>{if(active&&player?.alive){diamondOn();hud?.update();}});
+  function pageSheet(fair,h){return window.edenBag&&fair!=null?window.edenBag.sheet(T,fair,h):new T.Mesh(new T.PlaneGeometry(h/1.4,h),new T.MeshStandardMaterial({color:0xe0cfa2,roughness:.95,side:T.DoubleSide}));}
   function itemVisual(item){
    const M=materials(),g=new T.Group(),later=load=>{(g.userData.loads??=[]).push(load);};// a variant's model is fetched when somebody is near enough to see it
    if(item.type==='weapon'){const m=worldGun(combat.weaponModel(item.weapon,item.variant,worldGun,later));if(m){m.rotation.set(0,0,Math.PI/2);m.position.y=.05;const s=new T.Group();s.add(m);g.add(s);}else box(.5,.08,.12,M.iron,g);}
@@ -184,7 +189,7 @@
    else if(item.type==='heal'){if(item.heal==='medkit'){box(.34,.2,.24,M.white,g,0,.1,0);box(.2,.21,.06,M.red,g,0,.1,0);box(.06,.21,.2,M.red,g,0,.1,0);}else{for(const dx of [-.07,.07]){const r=new T.Mesh(new T.CylinderGeometry(.06,.06,.1,16),M.gauze);r.rotation.z=Math.PI/2;r.position.set(dx,.06,0);g.add(r);}}}
    else if(item.type==='ammo'){box(.26,.16,.16,new T.MeshStandardMaterial({color:M.ammo[item.ammo]||0x555555,roughness:.6}),g,0,.08,0);box(.27,.03,.17,M.iron,g,0,.17,0);}
    else if(item.type==='c4'){const m=combat.weaponModel('c4',item.variant,null,later);if(m){m.position.y=item.variant?.06:.04;if(item.variant)m.rotation.z=Math.PI/2;g.add(m);}}
-   else if(item.type==='page'){const m=new T.Mesh(new T.PlaneGeometry(.32,.42),new T.MeshStandardMaterial({color:0xf3e6c4,emissive:0xffcf7a,emissiveIntensity:.8,roughness:.9,side:T.DoubleSide}));m.position.y=.32;m.rotation.x=-.25;g.add(m);}
+   else if(item.type==='page'){const m=pageSheet(item.fair,.62);m.position.y=1.05;m.rotation.x=-.12;g.add(m);}
    const col=RARITY[item.rarity]||RARITY.common;
    const ring=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:M.ring,color:col,transparent:true,opacity:.6,depthWrite:false,blending:T.AdditiveBlending}));ring.rotation.x=-Math.PI/2;ring.position.y=.02;g.add(ring);
    const beam=new T.Mesh(new T.PlaneGeometry(.18,item.rarity==='epic'?3.2:item.rarity==='rare'?2.4:1.4),new T.MeshBasicMaterial({map:M.beam,color:col,transparent:true,opacity:.55,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide}));beam.position.y=beam.geometry.parameters.height/2;g.add(beam);
@@ -843,7 +848,7 @@
   function playerTake(l){
    if(l.item.type!=='page'){o.onPlayerAction?.('pickup');snd('loot-pickup',null,.5);}
    const it=l.item;const ars=combat.arsenal;
-   if(it.type==='page'){takePage(player,l);chime([784,1175],.07,.11);snd('page-pickup',null,.6);const n=pagesOf(player),inT=pages.filter(pg=>pg.state==='delivered').length;hud?.pageNote(it.page+1,(infoOf(it.page)?.title||'A lost page').toUpperCase(),`${n} CARRIED · ${inT}/${PAGE_COUNT} IN THE TEMPLE · ${nightLevel()>.5?'THE TEMPLE IS OPEN':'THE TEMPLE OPENS WITH THE WATCH'}`);hud.update();return;}
+   if(it.type==='page'){takePage(player,l);chime([784,1175],.07,.11);snd('page-pickup',null,.6);const n=pagesOf(player),inT=pages.filter(pg=>pg.state==='delivered').length;const got=window.edenBag?.collect(it.fair),carry=`${n} CARRIED · ${inT}/${PAGE_COUNT} IN THE TEMPLE`;hud?.pageNote(got?(got.fresh?'NEW PAGE':'PAGE')+' · '+got.n+' OF '+got.total+' IN YOUR BAG':'PAGE COLLECTED',(got?.page.title||infoOf(it.page)?.title||'A lost page').toUpperCase(),`${carry} · ${nightLevel()>.5?'THE TEMPLE IS OPEN':'THE TEMPLE OPENS WITH THE WATCH'}`,got?.src);hud.update();return;}
    if(it.type==='weapon'){
     const inv=ars.inspect();const guns=inv.owned.filter(id=>!['axe','c4'].includes(id));
     if(inv.owned.includes(it.weapon)&&(it.variant||null)!==(ars.variantOf?.(it.weapon)||null)){
@@ -854,7 +859,7 @@
     if(guns.length>=2){const cur=combat.inspect().weapon;const swap=guns.includes(cur)?cur:guns[0];const old=ars.variantOf?.(swap)||null,loaded=ars.drop(swap);const d=rollItem({weapon:swap,variant:old});d.loaded=loaded;d.droppedAt=clock;const p=posOf(player);dropItem(d,p.x+rand(-.5,.5),p.z+rand(-.5,.5));}
     ars.give(it.weapon,it.loaded,it.variant);const [t,n]=AMMO_FOR[it.weapon]||[];if(t&&!(inv.reserve[t]>0))ars.addAmmo(t,Math.round(n*.5));combat.equip(it.weapon);
    }else if(it.type==='armor'){
-    if(player.garment&&player.armor>0){const p=posOf(player);dropItem({type:'armor',armor:Math.round(player.armor),garment:player.garment,rarity:player.garment.rarity,label:player.garment.name.toUpperCase()+' · '+Math.round(player.armor)+' ARMOR'},p.x+.6,p.z);}
+    if(player.garment&&player.armor>0&&!player.garment.diamond){const p=posOf(player);dropItem({type:'armor',armor:Math.round(player.armor),garment:player.garment,rarity:player.garment.rarity,label:player.garment.name.toUpperCase()+' · '+Math.round(player.armor)+' ARMOR'},p.x+.6,p.z);}
     player.armor=it.armor;player.armorMax=Math.max(it.armor,player.garment?.armor||0);player.garment=it.garment;player.worn.add(it.garment);
    }else if(it.type==='ammo')ars.addAmmo(it.ammo,it.count);
    else if(it.type==='heal')player.heals[it.heal]+=it.count;
@@ -1030,8 +1035,8 @@
     announce(t){window.btrAnnouncer?.heard(t);const a=q('.ar-announce');a.textContent=t;a.classList.remove('show');requestAnimationFrame(()=>a.classList.add('show'));clearTimeout(annT);annT=setTimeout(()=>a.classList.remove('show'),2600);},
     toast(t){this.announce(t);},
     // A page card every time you pick up a lost page: number and title, what you carry (the chime plays at pickup).
-    pageNote(no,title,line){this.note('PAGE '+no+' COLLECTED',title,line);},
-    note(kicker,title,line){const n=q('.ar-page-note');if(!n)return;n.querySelector('small').textContent=kicker;n.querySelector('strong').textContent=title;n.querySelector('span').textContent=line;
+    pageNote(kicker,title,line,picture){this.note(kicker,title,line,picture);},
+    note(kicker,title,line,picture){const n=q('.ar-page-note');if(!n)return;{const i=n.querySelector('i');i.classList.toggle('photo',!!picture);i.style.backgroundImage=picture?`url("${picture}")`:'';}n.querySelector('small').textContent=kicker;n.querySelector('strong').textContent=title;n.querySelector('span').textContent=line;
      n.classList.remove('show');void n.offsetWidth;n.classList.add('show');clearTimeout(pageT);pageT=setTimeout(()=>n.classList.remove('show'),4200);},
     feed(){q('.ar-feed').innerHTML=feed.slice(-5).map(f=>`<div>${f.html}</div>`).join('');},
     end(won){
@@ -1161,7 +1166,7 @@
   function respawnPlayer(){
    const soul=player.soul,spot=soul?GATE_SPAWN():DOOR_SPAWN();snd(soul?'teleport':'respawn',null,.4);
    if(soul)o.onSoul?.(false);
-   Object.assign(player,{runPoint:null,ramUntil:0,impactPoint:null,impactAir:false,impactCharge:false,impactUsed:false,soul:false,alive:true,hp:100,shield:SHIELD_PLAYER,shieldMax:SHIELD_PLAYER,armor:0,armorMax:0,garment:null,lastHurt:-9,healing:null,respawnAt:null,protectUntil:clock+SPAWN_PROTECT});
+   Object.assign(player,{runPoint:null,ramUntil:0,impactPoint:null,impactAir:false,impactCharge:false,impactUsed:false,soul:false,alive:true,hp:100,shield:SHIELD_PLAYER,shieldMax:SHIELD_PLAYER,armor:0,armorMax:0,garment:null,lastHurt:-9,healing:null,respawnAt:null,protectUntil:clock+SPAWN_PROTECT});diamondOn();
    o.placePlayer(spot.x,spot.z,spot.x,soul?spot.z+6:spot.z-6);combat.syncLook();kitPlayer();hud.count(0);hud.update();announce(soul?'YOUR SOUL RETURNS · THE PYRAMID GATE':'BACK IN · '+SPAWN_PROTECT+'s PROTECTED');
   }
   function leader(){return [player,...bots].filter(c=>c&&(c.score||0)>0).sort((a,b)=>(b.score||0)-(a.score||0))[0]||null;}
@@ -1221,8 +1226,8 @@
   }
   function placePage(pg,at,loose=false){
    if(pg.loot&&loot.includes(pg.loot))removeLoot(pg.loot);
-   const title=infoOf(pg.i)?.title||'A LOST PAGE';
-   pg.loot=dropItem({type:'page',page:pg.i,rarity:'epic',label:`PAGE ${pg.i+1} · ${title.toUpperCase()}${at.y>.5?' · ON THE ROOF':''}`},at.x,at.z);
+   const title=window.edenBag?.page(pg.fair)?.title||infoOf(pg.i)?.title||'A LOST PAGE';
+   pg.loot=dropItem({type:'page',page:pg.i,fair:pg.fair,rarity:'epic',label:`${title.toUpperCase()}${at.y>.5?' · ON THE ROOF':''}`},at.x,at.z);
    if(at.y>.5&&pg.loot){pg.loot.y=at.y;pg.loot.pos.y=at.y;pg.loot.group.position.y=at.y;}
    pg.state=loose?'loose':'home';pg.carrier=null;pg.since=clock;if(!loose)pg.home=at.clone();
   }
@@ -1230,7 +1235,7 @@
    if(attendant){attendant.page=null;attendant.fetch=null;attendant.think=0;}
    for(const pg of pages)if(pg.state!=='carried'&&pg.loot&&loot.includes(pg.loot))removeLoot(pg.loot);
    // Pages someone is still carrying stay theirs; everything else scatters again.
-   const kept=pages.filter(pg=>pg.state==='carried'&&pg.carrier?.alive);pages=kept.slice();for(let i=0;i<PAGE_TOTAL;i++){if(kept.some(pg=>pg.i===i))continue;const pg={i,state:'home',carrier:null,loot:null,since:clock,by:null};pages.push(pg);placePage(pg,pageSpot(i));}
+   const kept=pages.filter(pg=>pg.state==='carried'&&pg.carrier?.alive);pages=kept.slice();const fairs=window.edenBag?.deal(PAGE_TOTAL-kept.length,kept.map(pg=>pg.fair))||[];for(let i=0;i<PAGE_TOTAL;i++){if(kept.some(pg=>pg.i===i))continue;const pg={i,fair:fairs.pop(),state:'home',carrier:null,loot:null,since:clock,by:null};pages.push(pg);placePage(pg,pageSpot(i));}
    for(const c of [player,...bots])if(c)c.delivered=0;
   }
   function takePage(c,l){const pg=pages.find(pg=>pg.loot===l);removeLoot(l);if(!pg)return;pg.loot=null;pg.state='carried';pg.carrier=c;pg.since=clock;}
@@ -1289,7 +1294,7 @@
    lastNight=n;
    updateWatcher(dt,n);
   }
-  function watcherPageMesh(){const m=new T.Mesh(new T.PlaneGeometry(.32,.42),new T.MeshStandardMaterial({color:0xf3e6c4,emissive:0xffcf7a,emissiveIntensity:.8,roughness:.9,side:T.DoubleSide}));m.userData.noHit=true;m.raycast=()=>{};m.visible=false;root.add(m);return m;}
+  function watcherPageMesh(){const m=pageSheet(12,.46);m.userData.noHit=true;m.raycast=()=>{};m.visible=false;root.add(m);return m;}
   function updateWatcher(dt,n){
    const w=garden.district?.watcher;if(!w)return;
    if(!attendant){const spot=farSpawn();attendant={pos:spot,stunUntil:0,hurt:0,hitT:0,mode:'patrol',page:null,target:null,goal:null,think:0,patrolI:0,heldMesh:watcherPageMesh()};w.visible=true;}
@@ -1803,7 +1808,7 @@
        if(blocked(p)||Math.hypot(x-CENTER.x,z-CENTER.z)<A.r+2||taken.some(([tx,tz])=>Math.hypot(tx-x,tz-z)<(tries<150?9:5)))continue;
        taken.push([x,z]);pads.push({spec,x,z,l:dropItem(rollItem(spec),x,z),respawnAt:0});break;}}}
     buildDoors();buildForge();templeRing=hillRing(temple());templeRing.scale.setScalar(.55);beacon=makeBeacon();pinged=null;pingAt=clock+PING_EVERY;round=1;
-    player={alive:true,hp:100,shield:SHIELD_PLAYER,shieldMax:SHIELD_PLAYER,armor:0,armorMax:0,garment:null,worn:new Set(),heals:{bandage:0,medkit:0},kills:0,deaths:0,score:0,lastHurt:-9,protectUntil:SPAWN_PROTECT};
+    player={alive:true,hp:100,shield:SHIELD_PLAYER,shieldMax:SHIELD_PLAYER,armor:0,armorMax:0,garment:null,worn:new Set(),heals:{bandage:0,medkit:0},kills:0,deaths:0,score:0,lastHurt:-9,protectUntil:SPAWN_PROTECT};diamondOn();
     if(!walkIn){const spot=DOOR_SPAWN();o.placePlayer(spot.x,spot.z,spot.x,spot.z-6);combat.syncLook();}
     // One bot per task: building all seven characters at once was a half-second freeze on entering Beyond Eden.
     {const lm=pick(nearLandmarks());hordeHome=new T.Vector3(lm.x,0,lm.z+lm.d/2+8);let i=0,leader=null;
@@ -1857,7 +1862,7 @@
    // Loot physics + idle motion
    for(const l of loot){
     if(l.vel){l.vel.y-=9.8*dt;l.group.position.addScaledVector(l.vel,dt);const gy=groundY(l.group.position.x,l.group.position.z);if(l.group.position.y<=gy){l.group.position.y=gy;l.vel=null;l.pos.copy(l.group.position);l.y=gy;}}
-    else{l.group.position.y=l.y+.08+Math.sin(clock*2+l.phase)*.04;l.group.children[0].rotation.y=clock*.8+l.phase;
+    else{l.group.position.y=l.y+.08+Math.sin(clock*2+l.phase)*.04;l.group.children[0].rotation.y=l.item.type==='page'?Math.atan2(camera.position.x-l.group.position.x,camera.position.z-l.group.position.z)+Math.sin(clock*.9+l.phase)*.4:clock*.8+l.phase;// a page turns its print to you
      // Run, slide or dive through loot and you send it skittering.
      if(player?.alive&&(player.speed||0)>5.2&&l.item.type!=='page'){const q=posOf(player),dx=l.pos.x-q.x,dz=l.pos.z-q.z,d=Math.hypot(dx,dz);if(d<.75&&d>1e-3){const k=(player.speed||0)*.45;l.vel=new T.Vector3(dx/d*k+rand(-.4,.4),1.6+rand(0,.8),dz/d*k+rand(-.4,.4));l.y+=.05;}}}
     // Distance detail: up close the item, its ring and its beam; from 26 m only the item and beam; past 40 m just the

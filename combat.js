@@ -489,7 +489,7 @@
   function updateWallPull(dt){if(lastTime-wallAt>.06){wallAt=lastTime;lensPosition(wallEye);camera.getWorldDirection(wallDir);raycaster.set(wallEye,wallDir);raycaster.near=.02;raycaster.far=.85;const hit=sceneryQuery.hit(raycaster,groundMeshes());wallTarget=hit?clamp((.85-hit.distance)/.65,0,1):0;}wallPull+=(wallTarget-wallPull)*(1-Math.exp(-dt*20));}
   function targetOf(object){let v=object;while(v){if(v.userData.target)return v.userData.target;v=v.parent;}return null;}
 
-  let rangeOn=false,rangeRoot=null;
+  let rangeOn=false,rangeRoot=null,drill=null;// drill: STEEL RUN (range-drill.js)
   // The range lives in its own group, shown only while the player is at the range (never in a battle). It stands on the
   // brick road beyond the sky box's hidden door (z -21.5), so everything sits 12 m further out than it first did.
   function buildRange(){
@@ -517,7 +517,8 @@
     cyl(.135,.135,.012,M.putty,pivot,[0,1.552,0],null,22);
     const t=add({kind:'post',root:r,pivot,face:log,swing:new Spring(60,6),twist:new Spring(60,6),down:0,downT:0,radius:.35});r.userData.target=t;return t;
    };
-   plate(roadX-.75,-22,'plate');plate(roadX+.75,-22,'plate');plate(roadX,-30,'plate');plate(roadX-1,-40,'plate');plate(roadX+1,-40,'gong');plate(roadX,-55,'gong');
+   // Fanned out so that no plate hides another from the firing line.
+   plate(roadX-2.1,-22,'plate');plate(roadX+2.1,-22,'plate');plate(roadX-.75,-30,'plate');plate(roadX-2.5,-40,'plate');plate(roadX+2.6,-40,'gong');plate(roadX+1.2,-55,'gong');
    post(roadX-2.4,-14.5);post(roadX+2.4,-14.5);post(roadX-1.6,-17.6);
    renderer.shadowMap.needsUpdate=true;
   }
@@ -646,7 +647,7 @@
     sfx.dirt(hit.point,hard);
    }
    if(t){
-    stats.hits++;if(isTrue)stats.trueShots++;
+    stats.hits++;if(isTrue)stats.trueShots++;drill?.hit(t,isTrue);
     const local=t.pivot.worldToLocal(hit.point.clone());
     t.swing.kick(-dir.z*power*(t.kind==='post'?1.2:5)*Math.sign(local.y||1)*-1);t.twist.kick(clamp(local.x,-.3,.3)*power*(t.kind==='post'?2:12));
     hud.hitmarker(isTrue);
@@ -813,7 +814,7 @@
    if(s.action)return;
    if(models.rocket.pending){hud.toast('LOADING '+w.name+'…');return;}
    if(s.ammo<=0){sfx.dry();s.lastFire=lastTime;hud.toast(reserveOf(w)>0?'EMPTY · '+controlHint('reload','R'):'NO ROCKETS');return;}
-   s.ammo--;s.lastFire=lastTime;stats.shots++;o.onAction?.('shoot',w.id,.25);window.edenNoise?.(camera.position,'shot');
+   s.ammo--;s.lastFire=lastTime;stats.shots++,drill?.shot();o.onAction?.('shoot',w.id,.25);window.edenNoise?.(camera.position,'shot');
    const m=models.rocket;m.holder.updateMatrixWorld(true);
    const muzzle=viewToWorld(m.parts.muzzle.getWorldPosition(new T.Vector3())),eye=lensPosition(new T.Vector3()),fwd=aimForward();
    // Toward the point under the crosshair; when the muzzle is blocked or the target is too close to aim from it, straight
@@ -1316,7 +1317,7 @@
    const isTrue=inWindow();
    // Automatic fire keeps its own beat: each shot is booked one interval after the last, not at the frame that fired it,
    // so the rate is exact at any frame rate (a pause in the trigger starts the beat again).
-   s.ammo--;s.lastFire=w.auto&&lastTime-s.lastFire<w.interval*1.5?s.lastFire+w.interval:lastTime;stats.shots++;
+   s.ammo--;s.lastFire=w.auto&&lastTime-s.lastFire<w.interval*1.5?s.lastFire+w.interval:lastTime;stats.shots++,drill?.shot();
    // Anyone listening for gunfire (nu-apple-life.js: the crowd runs from it).
    window.edenNoise?.(camera.position,'shot');
    // The last quarter of a magazine rattles, higher for each round left; the last one rings.
@@ -1764,7 +1765,7 @@
    build();setRange(true);o.placePlayer(11.7,-24.4,11.7,-42);
    const l=o.getLook();yaw=l.yaw;pitch=l.pitch;
    equip(current?.id||'pistol');
-   hud.toast('THE RANGE · steel at 10, 18, 28 and 43 m · posts for the axe');
+   
   }
 
   let hudFrameAt=-1e9;
@@ -1788,6 +1789,8 @@
     else tr.mesh.material.opacity=1-tr.t/tr.life;if(tr.t>=tr.life){tr.alive=false;tr.mesh.visible=false;}}
    for(let i=debris.length-1;i>=0;i--){const d=debris[i];d.t+=dt;const k=d.t/d.life;if(d.ring){d.mesh.scale.setScalar(1+k*9);d.mesh.material.opacity=.5*(1-k);}if(k>=1){d.mesh.parent?.remove(d.mesh);debris.splice(i,1);}}
    for(const d of decals){const age=time-d.userData.born;if(age>d.userData.life-2)d.material.opacity=Math.max(0,(d.userData.life-age)/2);if(age>d.userData.life)d.visible=false;}
+   if(rangeOn&&!drill&&rangeRoot&&hud)drill=window.createRangeDrill?.({T,targets,root:rangeRoot,camera,weapon:()=>current?.id||'',requestDraw:requestFrame})||null;
+   drill?.update(dt,rangeOn&&armed);
    for(const t of targets){
     t.pivot.rotation.x=t.swing.step(0,dt);t.pivot.rotation.y=t.twist.step(0,dt);
     if(t.down){const age=time-t.downT;const fall=age<.5?easeIn(age/.5):age<6?1:1-smooth((age-6)/1.2);t.root.rotation.x=-fall*(Math.PI/2-.12)*Math.cos(t.fallDir||0);t.root.rotation.z=fall*(Math.PI/2-.12)*Math.sin(t.fallDir||0);if(age>7.2){t.down=0;t.root.rotation.set(0,0,0);}}

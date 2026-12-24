@@ -47,7 +47,8 @@
    const rest=flatten(T,scene,mesh),hip=rest.find(r=>r.bone.name==='root'),top=Math.max(...rest.map(r=>r.y))+.12;
    scene.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=false;n.frustumCulled=false;n.userData.noHit=true;n.raycast=()=>{};
     const m=n.material;if(m){m.side=T.FrontSide;if(m.color)m.color.multiplyScalar(.82);m.roughness=.62;m.metalness=0;}}});
-   const body=new T.Group();body.name='Watcher body';{const k=height/top;body.scale.set(k*.86,k,k*.86);}// thinner than it is tall: Slender's buildbody.add(scene);group.add(body);
+   const body=new T.Group();body.name='Watcher body';{const k=height/top;body.scale.set(k*.86,k,k*.86);}// thinner than it is tall: Slender's build
+   body.add(scene);group.add(body);
    for(const n of fallback)n.visible=false;
    const model={skeleton:mesh.skeleton,userData:{animBindHipY:hip?.y||1}},head=mesh.skeleton.getBoneByName('head'),neck=mesh.skeleton.getBoneByName('neck01'),spine=mesh.skeleton.getBoneByName('spine01');
    const A=root.GardenAnim,last=new T.Vector3(),seen={t:0,speed:0,idle:0,hunch:0,baseY:null,yaw:null,yawRate:0,vx:0,vz:0,ax:0,az:0,dx:0,dz:0};let first=true;
