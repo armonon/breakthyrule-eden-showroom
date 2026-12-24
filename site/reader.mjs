@@ -4,12 +4,12 @@
 // Select text for highlight / note / quote card / copy. Listen reads aloud sentence by sentence (site/reading-voice.mjs).
 // The text lies in an open book whose pages turn (site/book-pages.mjs), or scrolls (Look & text > Pages).
 // window.btrReader: open(slug, chapter, block), close(), state().
-import { h, icon, button, cover, toast, reduced, plural } from '/site/reading-ui.mjs?v=rr0945e56133';
-import { books, book, markNow, pageAt, placeNow, readingTime, searchBook, snippet } from '/site/reading-data.mjs?v=rr0945e56133';
-import { createBook } from '/site/book-pages.mjs?v=rr0945e56133';
-import { createVoice, RATES, VOICES } from '/site/reading-voice.mjs?v=rr0945e56133';
-import * as store from '/site/reading-store.mjs?v=rr0945e56133';
-import { notesFor, shareNote } from '/site/reading-notes.mjs?v=rr0945e56133';
+import { h, icon, button, cover, toast, reduced, plural } from '/site/reading-ui.mjs?v=rra6c0552fac';
+import { books, book, markNow, pageAt, placeNow, readingTime, searchBook, snippet } from '/site/reading-data.mjs?v=rra6c0552fac';
+import { createBook } from '/site/book-pages.mjs?v=rra6c0552fac';
+import { createVoice, RATES, VOICES } from '/site/reading-voice.mjs?v=rra6c0552fac';
+import * as store from '/site/reading-store.mjs?v=rra6c0552fac';
+import { notesFor, shareNote } from '/site/reading-notes.mjs?v=rra6c0552fac';
 
 const PREFS = 'btr-reader-prefs';
 export const LOOKS = [['paper', 'Paper'], ['night', 'Night'], ['typewriter', 'Typewriter'], ['bitmap', 'Bitmap']];
@@ -559,7 +559,7 @@ function noteEditor(parts, existing = null, rect = null) {
   area.focus();
 }
 async function quote(text, b) {
-  const { openQuoteCard } = await import('/site/quote-card.mjs?v=rr0945e56133');
+  const { openQuoteCard } = await import('/site/quote-card.mjs?v=rra6c0552fac');
   store.count('cards');
   const { data, c, slug } = at;
   openQuoteCard({ quote: text, title: data.title, author: data.author, year: data.year, page: pageAt(data.chapters[c], b), look: lookNow(), link: `${location.origin}/archive#read/${slug}/${c + 1}/b${b}` });

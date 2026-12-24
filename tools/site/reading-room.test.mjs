@@ -243,3 +243,13 @@ test('a Gutenberg book: chapters by their real names, no printed contents list, 
   assert.deepEqual(names(cities), ['Book the First · CHAPTER I. The Period', 'CHAPTER II. The Mail']);
   assert.deepEqual(cities.chapters[1].b.map(block => block[3] || block[0]), ['p', 'v', 'v', 'p']);
 });
+
+test('a scan: page headings are not chapters, a sentence crosses a footnote, quotation marks and common misreadings are put right', async () => {
+  const { bookFromText } = await import('../../site/reading-data.mjs'), body = Array.from({ length: 14 }, (_, i) => `Line ${i} of the account tells how the old gate was built and by whom.`).join(' ');
+  const raw = `CHAPTER II\n\nTHE OLD GATE\n\n${body}\n\nHe said, " tlie gate is shut, " and tlien went home by the road that runs along\n\n1 Smith, History of the Gate, p. 40.\n\nTHE OLD GAIE. 41\n\nthe river to his house, where nobody waited for him.\n\n${body}\n\nTHE OLD GATE 43\n\n${body}\n\nCHAPTER III\n\nTHE NEW GATE\n\n${body} ${body}`;
+  const book = bookFromText('ia-g', raw, { title: 'g', ocr: true });
+  assert.deepEqual(book.chapters.map(chapter => chapter.t), ['CHAPTER II: THE OLD GATE', 'CHAPTER III: THE NEW GATE']);
+  const blocks = book.chapters[0].b, at = blocks.findIndex(block => /He said/.test(block[1]));
+  assert.equal(blocks[at][1], 'He said, “the gate is shut,” and then went home by the road that runs along the river to his house, where nobody waited for him.');
+  assert.deepEqual(blocks[at + 1], ['f', '1 Smith, History of the Gate, p. 40.']);
+});
