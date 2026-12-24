@@ -8,10 +8,13 @@
  const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),store={get(k){try{return JSON.parse(localStorage.getItem(k));}catch{return null;}},set(k,v){try{localStorage.setItem(k,v);return true;}catch{return false;}},drop(k){try{localStorage.removeItem(k);}catch{}}};
  const prefs={sound:true,quality:1,...store.get(PREFS)},canvas=$('#valley');
 
- let renderer;try{renderer=new T.WebGLRenderer({canvas,antialias:!mobile||devicePixelRatio<2,powerPreference:'high-performance'});}catch{$('#veil').dataset.state='failed';$('#veil-note').textContent='This valley needs WebGL 2, which this browser does not offer.';return;}
+ const FILM=query.get('film')!=='0'&&!!window.createBtrFilm;
+ let renderer;try{renderer=new T.WebGLRenderer({canvas,antialias:!FILM&&(!mobile||devicePixelRatio<2),powerPreference:'high-performance'});}catch{$('#veil').dataset.state='failed';$('#veil-note').textContent='This valley needs WebGL 2, which this browser does not offer.';return;}
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;renderer.info.autoReset=true;
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(42,1,.3,620);
  const maxRatio=Math.min(devicePixelRatio||1,mobile?1.6:1.75);let ratio=query.has('ratio')?+query.get('ratio'):maxRatio;
+ // The film chain (btr-film.js): HDR, ambient occlusion, bloom, a miniature's shallow focus, grade. ?film=0 draws plainly.
+ const film=FILM?window.createBtrFilm(T,renderer,{mobile}):null;
  let view=null;function resize(){const w=innerWidth,h=innerHeight;renderer.setPixelRatio(ratio);if(view)view.ratioScale=ratio;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w<h?52:42;camera.updateProjectionMatrix();}
  addEventListener('resize',resize);resize();
 
@@ -119,7 +122,12 @@
  window.Valley=game;game.minds=window.createValleyMinds(game);game.battle=window.createValleyBattle(T,game,{height:L.height,store});game.neighbours=window.createValleyNeighbours(game,{store});game.world=window.createValleyWorld?.(game,{store,shelf});ui=window.createValleyUi(game);game.ui=ui;
 
  // ------------------------------------------------------------------ the loop
- let last=performance.now(),t=0,clock=0,slow=0,quick=0,mean=16.7;const frames=[];game.frames=frames;
+ // The ladder, dearest first: ambient occlusion, then pixels in steps, shadow detail, the focus blur and bloom depth.
+ const LADDER=[[1,1,1,1],[1,0,1,1],[.85,0,1,1],[.72,0,1,1],[.72,0,.5,1],[.6,0,.5,0],[.5,0,.5,0]],shadowFull=view.sun.shadow.mapSize.x;
+ const pace=query.has('ratio')||!window.createBtrPace?null:window.createBtrPace({levels:LADDER.length,apply(i){const [r,ao,sh,dof]=LADDER[i];ratio=Math.max(mobile?.6:.5,maxRatio*r);resize();
+   film?.set({ao:ao&&!mobile?1:0,dof:dof?.8:0,levels:dof?(mobile?4:5):3});const m=Math.max(512,shadowFull*sh);if(view.sun.shadow.mapSize.x!==m){view.sun.shadow.mapSize.setScalar(m);view.sun.shadow.map?.dispose();view.sun.shadow.map=null;}}});
+ game.film=film;game.pace=pace;
+ let last=performance.now(),t=0,clock=0;const frames=[];game.frames=frames;
  function frame(now){requestAnimationFrame(frame);const raw=Math.min(250,now-last);last=now;if(document.hidden)return;const dt=Math.min(.066,raw/1000);const began=performance.now();
   t+=dt;keys(dt);aim(dt);hand(dt);
   if(started&&!paused&&!ui.holds?.()){let left=dt*speed;if(guest){guest.tick(left);left=0;}while(left>0){const s=Math.min(.05,left);sim.tick(s);left-=s;}}
@@ -127,10 +135,10 @@
   for(const e of sim.events.splice(0)){if(e.type==='quake')game.shake(2.6);if(!guest)game.minds.event(e);fx.event(e,sim);game.battle.event(e);sound.event(e,cam);ui.event(e);}
   const h=sim.hour(),night=clamp(h<12?(7-h)/1.6:(h-18)/1.8,0,1),gloom=Math.max(sim.state.weather.kind==='grey'?.8:0,fx.gloom());
   view.update(sim,clock,dt,focus,cam.dist,{gloom});build.update(sim,clock,dt,night,cam.dist,people.headOf);people.update(sim,camera,clock,dt);fx.update(sim,clock,dt,night,cam);game.battle.update(dt,night);sound.update(sim,cam,night,dt);ui.update(dt);
-  renderer.render(scene,camera);
+  if(film){film.set({focus:Math.max(6,camera.position.distanceTo(focus)),glow:.5+night*.5});film.render(scene,camera);}else renderer.render(scene,camera);
   const cost=performance.now()-began;frames.push([raw,cost]);if(frames.length>600)frames.shift();
-  // Keep it smooth: fewer pixels when frames are long, more again when there is room.
-  mean+=(raw-mean)*.04;if(!query.has('ratio')&&started&&t>4){if(mean>23)slow+=dt;else slow=0;if(mean<14)quick+=dt;else quick=0;if(slow>1.5&&ratio>.8){ratio=Math.max(.8,ratio-.2);slow=0;resize();}else if(quick>12&&ratio<maxRatio){ratio=Math.min(maxRatio,ratio+.15);quick=0;resize();}}
+  // Keep it at 60: the pace-keeper walks the ladder below (effects first, then pixels).
+  if(pace&&started&&t>4)pace.frame(now);
   if((saveAt-=dt)<0){saveAt=10;save();}
  }
  // the way in opens once the first people stand, and not before the valley has caught up with the time away

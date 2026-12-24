@@ -52,7 +52,7 @@ if(!PLAIN&&G.createEdenLighting&&G.createEdenPost){
  post.set({enabled:true,samples:q.samples,ao:0,rays:.7,flare:.8,glare:.9,grain:.028,bloom:.2,exposure:1,haze:.3,clouds:0,dof:0,wet:0,motionBlur:reduced?0:q.motionBlur});
  atmosphere?.set({dust:0,fireflies:q.air,cones:q.air,life:q.air});lighting.set({shadowSize:q.shadow});renderer.shadowMap.needsUpdate=true;
  // The same automatic quality control as the expedition: resolution steps down first, then the costly effects go.
- quality=G.createAdaptiveResolution?.(renderer,{targetFps:phone?30:60,max:Math.min(devicePixelRatio||1,phone?1:1.25),onFloor(){post.set({ao:0,rays:0,flare:0,glare:0,wet:0,motionBlur:0,haze:0,exposure:0});atmosphere?.set({fireflies:0,cones:0,life:0});}})||null;
+ quality=G.createAdaptiveResolution?.(renderer,{targetFps:60,max:Math.min(devicePixelRatio||1,phone?1:1.25),...(phone?{min:.5,warmupFrames:90,pressureFrames:24}:{}),onFloor(){const steps=[{wet:0,motionBlur:0,turnBlur:0,haze:0,exposure:0},{ao:0},{rays:0,flare:0,glare:0},{bloom:0}],i=post.shedStep=(post.shedStep||0)+1;if(i>steps.length)return;post.set(steps[i-1]);if(i===1)atmosphere?.set({fireflies:0,cones:0,life:0});}})||null;
 }
 
 /* -------------------------------------------------------- generated land */
