@@ -1,7 +1,7 @@
 // A passage as a picture: a typeset quote card to save or share, and the same words as a print for the Garment Lab.
 // openQuoteCard({ quote, title, author, year, page, look, link }). Drawn on a canvas; nothing leaves the browser until
 // the visitor saves, shares or sends it to the Lab (sessionStorage `btr-lab-print`, read by site/lab.js).
-import { h, button, dialog, toast } from '/site/reading-ui.mjs?v=rrfcd958102b';
+import { h, button, dialog, toast } from '/site/reading-ui.mjs?v=rr9cfc34eec3';
 
 const SHAPES = { portrait: [1080, 1350, 'Portrait'], square: [1080, 1080, 'Square'], story: [1080, 1920, 'Story'] };
 const THEMES = {
@@ -116,6 +116,16 @@ export function sendToLab(dataUrl, name) {
   catch { toast('This picture is too large to hand over. Save it and upload it in the Lab.'); return false; }
   location.href = '/lab?print=page';
   return true;
+}
+
+// Take a picture of the library to the Lab as a print.
+export async function wearPicture(url, name) {
+  toast('Fetching the picture for the Lab…');
+  try {
+    const answer = await fetch(url), blob = await answer.blob();
+    if (!answer.ok || blob.size > 2.9e6) throw new Error('picture');
+    sendToLab(await new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = reject; reader.readAsDataURL(blob); }), name);
+  } catch { toast('This picture could not be fetched. Try again in a moment.'); }
 }
 
 export function openQuoteCard(card) {

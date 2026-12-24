@@ -16,7 +16,7 @@
  themeToggle.hidden=false;
  themeToggle.onclick=()=>setTheme(document.documentElement.dataset.archiveTheme==='night'?'day':'night',true);
  addEventListener('storage',event=>{if(event.key===themeKey||event.key===null)setTheme(event.newValue);});
- const books=window.showroomBooks||[], views=['library','read','archive','forum','saved'], topicViews=['library','archive','forum'];
+ const books=window.showroomBooks||[], views=['library','read','gallery','archive','forum','saved'], topicViews=['library','archive','forum'];
  const all={id:'all',title:'Everything',blurb:'Books and source material already on our shelf.',tags:books.map(b=>b.tag),query:''};
  let topics=[all], topicsError='', subjectGroups=[], topicsReady=false;
  const expandTopics=$('topic-expand-all');
@@ -177,7 +177,7 @@
   placeReadingSidebar();
   if(view==='archive')renderArchive();else if(view==='forum'){renderForum();loadCommunityFeed();}
   revealTopic(view==='archive'?archiveTopic.id:view==='forum'?forumTopic.id:libraryTopic);
-  document.title='Break Thy Rule — '+({library:'Library',read:'Our books',archive:'PDF shelf',forum:'Forum',saved:'Collection'}[view]);
+  document.title='Break Thy Rule — '+({library:'Library',read:'Our books',gallery:'Gallery',archive:'PDF shelf',forum:'Forum',saved:'Collection'}[view]);
   const hash=view==='library'&&libraryMode==='shelf'?'#library/'+libraryTopic.replace('group:','all-'):routeHash(view,view==='archive'?archiveTopic:forumTopic);
   // An open book keeps its own address (#read/<book>/<chapter>); site/reader.mjs owns everything after #read.
   if(push&&location.hash!==hash&&!(view==='read'&&location.hash.startsWith('#read/')))history.pushState(null,'',hash);

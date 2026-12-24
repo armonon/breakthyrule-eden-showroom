@@ -12,8 +12,8 @@
  .library-random span:first-child{font-size:17px;line-height:1}
  .reader-card-open{margin:0 8px 0 14px}
  .market-utilities{display:flex;align-items:center;flex-wrap:wrap;justify-content:flex-end;gap:6px 0}
- &:is([data-reading-view=read],[data-reading-view=saved]) :is(.reading-sidebar,.knowledge-map-link){display:none}
- &:is([data-reading-view=read],[data-reading-view=saved]) .reading-layout{display:block}
+ &:is([data-reading-view=read],[data-reading-view=gallery],[data-reading-view=saved]) :is(.reading-sidebar,.knowledge-map-link){display:none}
+ &:is([data-reading-view=read],[data-reading-view=gallery],[data-reading-view=saved]) .reading-layout{display:block}
 
  /* shared pieces */
  .rr{color:var(--rr-ink);font:14px/1.5 Arial,Helvetica,sans-serif}
@@ -565,7 +565,7 @@ html[data-archive-theme=night] #archive-market .rdr-verdict{background:#2c3a22;c
 html.bkv-open{overflow:hidden}
 :is(html[data-btr-theme=cave],html[data-archive-theme=night]) #archive-market{
  /* the Read tab and the saved books wear the site's dark skin, like the library and the forum */
- #read-room,#panel-saved{--rr-paper:#171b14;--rr-wash:#1e2319;--rr-wash2:#262c20;--rr-line:#343b2e;--rr-line2:#525b49;--rr-ink:#ebe5d1;--rr-muted:#b0b29e;--rr-green:#d6dc6c;--rr-solid:#d6dc6c;--rr-solid-ink:#10120f;--rr-gold:#e3b23c;color-scheme:dark}
+ #read-room,#gallery,#panel-saved{--rr-paper:#171b14;--rr-wash:#1e2319;--rr-wash2:#262c20;--rr-line:#343b2e;--rr-line2:#525b49;--rr-ink:#ebe5d1;--rr-muted:#b0b29e;--rr-green:#d6dc6c;--rr-solid:#d6dc6c;--rr-solid-ink:#10120f;--rr-gold:#e3b23c;color-scheme:dark}
  #read-room .rr-btn-solid:hover{background:#e4e98a;border-color:#e4e98a}
  #read-room .rr-search input{border-color:#525b49}
  #read-room .rr-search input::placeholder{color:#8d8f7e}
@@ -652,3 +652,89 @@ html.bkv-open{overflow:hidden}
  .rr-col-bar select{font-size:16px}
  .rr-col-shelf{min-height:44px}
 }}
+
+/* The Gallery (site/old-pictures.mjs): rows of pictures that always fill the width. Each picture grows by its own shape
+   (--a, width over height), so a row's pictures share one height. The large view is dark in every theme. */
+#archive-market #gallery{
+ .gal-head{display:flex;justify-content:space-between;align-items:flex-end;gap:14px 24px;flex-wrap:wrap;margin-bottom:16px}
+ .gal-head h2{font:bold 30px/1.12 Arial,sans-serif;color:var(--rr-green);letter-spacing:-.01em}
+ .gal-head p{margin-top:6px;max-width:62ch;font-size:14px;color:var(--rr-muted)}
+ .gal-tools{display:flex;gap:8px;flex:0 1 380px}
+ .gal-tools input{flex:1;min-width:0;height:44px;padding:0 13px;border:1px solid var(--rr-line2);border-radius:3px;background:var(--rr-paper);color:var(--rr-ink);font-size:15px}
+ .gal-tools input::placeholder{color:var(--rr-muted);opacity:1}
+ .gal-chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+ .gal-chip{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:4px 13px;border:1px solid var(--rr-line2);border-radius:3px;background:none;color:var(--rr-ink);box-shadow:none;font:14px/1.3 Arial,sans-serif;white-space:nowrap;cursor:pointer}
+ .gal-chip:hover{border-color:var(--rr-green)}
+ .gal-chip span{font-size:12px;color:var(--rr-muted)}
+ .gal-chip[aria-pressed=true],.gal-chip[aria-pressed=true] span{background:var(--rr-solid);border-color:var(--rr-solid);color:var(--rr-solid-ink)}
+ .gal-only{display:flex;align-items:center;justify-content:space-between;gap:10px 16px;flex-wrap:wrap;margin-bottom:12px;padding:10px 14px;border:1px solid var(--rr-line);background:var(--rr-wash);color:var(--rr-ink);font-size:14px}
+ .gal-only[hidden]{display:none}
+ .gal-status{font-size:13px;color:var(--rr-muted)}
+ .gal-status:not(:empty){margin-bottom:10px}
+ .gal-wall{--row:240px;display:flex;flex-wrap:wrap;gap:8px}
+ .gal-wall::after{content:'';flex:1000 0 0}
+ .gal-pic{position:relative;flex:calc(var(--a)*10) 1 calc(var(--a)*var(--row));min-width:0;min-height:0;aspect-ratio:var(--a);padding:0;border:0;border-radius:2px;overflow:hidden;background:var(--rr-wash2);box-shadow:none;cursor:zoom-in}
+ .gal-pic img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .5s ease}
+ .gal-pic:focus-visible{outline:3px solid var(--rr-green);outline-offset:3px}
+ .gal-cap{position:absolute;inset:auto 0 0;display:grid;gap:2px;padding:34px 10px 9px;background:linear-gradient(#0000,#000000d9);color:#fff;font:12px/1.35 Arial,sans-serif;text-align:left;opacity:0;transition:opacity .2s}
+ .gal-cap strong{font-size:13px}
+ .gal-cap em{overflow:hidden;font-style:normal;text-overflow:ellipsis;white-space:nowrap;color:#e4e0d2}
+ .gal-pic:focus-visible .gal-cap{opacity:1}
+ .gal-more{display:flex;margin:22px auto 6px;min-height:44px;padding-inline:26px}
+ .gal-more[hidden]{display:none}
+ .gal-fail{padding:56px 20px;text-align:center;color:var(--rr-ink)}
+ .gal-fail p{margin-bottom:14px}
+}
+@media(hover:hover){#archive-market #gallery .gal-pic:hover{ .gal-cap{opacity:1} img{transform:scale(1.03)} }}
+@media(prefers-reduced-motion:reduce){#archive-market #gallery .gal-pic img{transition:none;transform:none}}
+#archive-market .rr-plates-pick{display:flex;flex-wrap:wrap;gap:8px}
+#archive-market .gal-view{position:fixed;inset:0;display:grid;grid-template:minmax(0,1fr) auto/minmax(0,1fr);width:100vw;max-width:none;height:100vh;height:100dvh;max-height:none;margin:0;padding:0;border:0;background:#0c0e0a;color:#f2eee0;overflow:hidden;font:14px/1.45 Arial,sans-serif;
+ &::backdrop{background:#0c0e0a}
+ .gal-stage{display:flex;min-width:0;min-height:0;padding:18px 76px;overflow:hidden}
+ .gal-stage img{display:block;margin:auto;max-width:100%;max-height:100%;object-fit:contain;cursor:zoom-in;user-select:none}
+ .gal-stage.is-big{padding:0;overflow:auto;overscroll-behavior:contain}
+ .gal-stage.is-big img{flex:none;max-width:none;max-height:none;cursor:zoom-out}
+ .gal-count{position:absolute;top:20px;left:20px;padding:3px 9px;border-radius:3px;background:#0c0e0ad9;color:#cfcbb9;font-size:13px}
+ .gal-step{position:absolute;top:calc(50% - 60px);left:14px;display:grid;place-items:center;width:48px;height:48px;padding:0;border:1px solid #525b49;border-radius:50%;background:#171b14e6;color:#f2eee0;box-shadow:none;cursor:pointer}
+ .gal-step+.gal-step{left:auto;right:14px}
+ .gal-step.gal-shut{top:14px;border-radius:3px;width:44px;height:44px}
+ .gal-step:hover{border-color:#d6dc6c;color:#d6dc6c}
+ .gal-step:disabled{opacity:.3;cursor:default}
+ .gal-foot{display:flex;align-items:center;justify-content:space-between;gap:10px 26px;flex-wrap:wrap;padding:12px 20px calc(12px + env(safe-area-inset-bottom));border-top:1px solid #343b2e;background:#171b14}
+ .gal-name{display:grid;gap:2px;flex:1 1 320px;min-width:0}
+ .gal-name strong{font-size:16px;color:#f2eee0}
+ .gal-name span{font-size:13px;color:#b9b9a5}
+ .gal-actions{display:flex;flex-wrap:wrap;gap:8px}
+ .gal-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:0 14px;border:1px solid #525b49;border-radius:3px;background:none;color:#ebe5d1;box-shadow:none;font:bold 13px/1 Arial,sans-serif;white-space:nowrap;cursor:pointer}
+ .gal-btn:hover,.gal-btn[aria-pressed=true]{border-color:#d6dc6c;color:#d6dc6c;background:none}
+ .gal-btn.gal-main{border-color:#d6dc6c;background:#d6dc6c;color:#10120f}
+ :is(.gal-btn,.gal-step):focus-visible{outline:3px solid #f2eee0;outline-offset:2px}
+}
+@media(max-width:700px){
+ #archive-market .reading-tabs{display:grid;grid-template-columns:repeat(3,1fr)}
+ #archive-market .reading-tab{min-height:46px}
+ #archive-market .reading-tab:nth-child(-n+3){border-bottom:1px solid #8a93754d}
+ #archive-market .reading-tab:nth-child(3n){border-right:0}
+ #archive-market #gallery{
+  .gal-head h2{font-size:25px}
+  .gal-tools{flex:1 1 100%}
+  .gal-tools input{font-size:16px}
+  .rr-btn{min-height:44px}
+  .gal-chips{flex-wrap:nowrap;margin-inline:-2px;padding:3px 2px;overflow-x:auto;scrollbar-width:none}
+  .gal-chip{flex:none;min-height:44px}
+  .gal-wall{--row:180px;gap:5px}
+ }
+ #archive-market .rr-plates-pick{width:100%}
+ #archive-market .gal-view{
+  .gal-stage{padding:66px 8px 8px}
+  .gal-stage.is-big{padding:0}
+  .gal-step{top:12px;left:auto;right:116px;width:44px;height:44px;border-radius:3px}
+  .gal-step+.gal-step{right:64px}
+  .gal-step.gal-shut{top:12px;right:12px}
+  .gal-foot{padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
+  .gal-name{flex-basis:100%}
+  .gal-name span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+  .gal-actions{flex-wrap:nowrap;overflow-x:auto;width:100%;scrollbar-width:none}
+  .gal-btn{flex:none;padding:0 12px}
+ }
+}
