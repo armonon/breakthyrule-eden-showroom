@@ -185,5 +185,38 @@ body.hoops-playing :is(#btr-site-header,.btr-world-tools,.world-topline,.world-c
 .hp-climbed{margin-top:16px;padding:12px 14px;border-radius:6px;background:#1d2a25;color:#f6efdc}.hp-climbed small{display:block;font:700 10px/1 var(--e-mono);letter-spacing:.1em;color:var(--gold,#e8b84a)}.hp-climbed b{display:block;margin:5px 0 3px;font:600 22px/1 var(--e-display)}.hp-climbed span{font:13.5px/1.35 var(--e-sans);opacity:.88}
 @media(max-width:620px){.hp-climb span{max-width:none}.hp-climb .hp-go{position:static;transform:none;margin-top:10px;width:100%}}
 
-.hp-gear{display:grid!important;grid-template-columns:repeat(3,1fr);gap:8px}.hp-gear button{min-width:0}
+#hoops .hp-choice.hp-gear{display:grid;grid-auto-flow:row;grid-template-columns:repeat(3,1fr);gap:8px}.hp-gear button{min-width:0}
 @media(max-height:800px) and (min-width:621px){.hp-card .hp-choice[data-set="style"] span{display:none}.hp-climb{margin-top:10px;padding:10px 14px 11px}.hp-climb b{font-size:21px}}
+
+/* The menus in the RuneScape manner, like the Beyond Eden chat box (beyond-chat.css): a carved wooden frame round
+   parchment, a dark title bar with an orange title, stone buttons with orange labels. Original CSS, no borrowed art. */
+#hoops .hp-card{--rs-wood:#3a2f22;--rs-wood-dark:#1f1912;--rs-wood-light:#6e5a3f;--rs-parch:#d8c6a0;--rs-parch-dark:#c3ab7e;--rs-orange:#ff981f;
+ --e-sans:Tahoma,Verdana,'Segoe UI',sans-serif;--e-display:Tahoma,Verdana,'Segoe UI',sans-serif;--e-mono:Tahoma,Verdana,'Segoe UI',sans-serif;
+ --e-ink:#0d0a06;--e-ink-2:#33260f;--e-ink-3:#574323;--e-line:#b59c6e;--e-line-2:#8c744a;--e-apple:#7c1e0f;--e-moss:#2c5a28;--e-card:#cdb88c;
+ border:2px solid var(--rs-wood-dark);border-radius:3px;color:var(--e-ink);font-weight:600;letter-spacing:.01em;
+ background:repeating-linear-gradient(0deg,rgba(90,64,28,.045) 0 2px,transparent 2px 5px),radial-gradient(120% 140% at 50% 40%,var(--rs-parch) 55%,var(--rs-parch-dark) 100%);
+ box-shadow:inset 0 2px 6px rgba(70,46,14,.35),0 0 0 1px var(--rs-wood-light),0 0 0 5px var(--rs-wood),0 0 0 7px var(--rs-wood-dark),0 10px 28px rgba(0,0,0,.6);scrollbar-width:thin;scrollbar-color:#7a6446 #b9a073}
+#hoops .hp-card header{align-items:center;padding:8px 10px 9px 12px;border:1px solid var(--rs-wood-dark);border-radius:2px;background:linear-gradient(#4d3f2e,#2a2219);box-shadow:inset 0 1px 0 rgba(255,226,170,.2)}
+#hoops .hp-card header small{color:#ffff00;font:700 11px/1.2 Tahoma,Verdana,sans-serif;text-shadow:1px 1px 0 #000;letter-spacing:.04em}
+#hoops .hp-card h2{margin-top:3px;font:700 24px/1.1 Tahoma,Verdana,sans-serif;color:var(--rs-orange);text-shadow:1px 1px 0 #000,2px 2px 0 rgba(0,0,0,.5)}#hoops .hp-card h2 b{color:#fff}
+#hoops .hp-card button{font-family:Tahoma,Verdana,sans-serif!important;font-weight:700!important;color:var(--rs-orange)!important;text-shadow:1px 1px 0 #000;cursor:pointer;border:1px solid var(--rs-wood-dark)!important;border-radius:2px;
+ background:linear-gradient(#5a4936,#3b2f22);box-shadow:inset 0 1px 0 rgba(255,226,170,.22),inset 0 -1px 0 rgba(0,0,0,.4)}
+#hoops .hp-card button:hover{color:#ffbf5a!important;background:linear-gradient(#6a573f,#45372a)}
+#hoops .hp-card button:focus-visible{outline:2px solid #ffd23f;outline-offset:1px}
+#hoops .hp-card button:disabled{opacity:.5;cursor:default}
+#hoops .hp-card button[aria-pressed="true"]{color:#fff!important;background:linear-gradient(#7a6248,#4f3e2d);box-shadow:inset 0 1px 0 rgba(255,236,190,.35),inset 0 0 0 1px #9b7f58}
+#hoops .hp-card .hp-choice b{color:inherit;font:700 14px/1.2 Tahoma,Verdana,sans-serif}#hoops .hp-card .hp-choice span{color:#e2d2ad!important;font:600 12px/1.3 Tahoma,Verdana,sans-serif;text-shadow:1px 1px 0 #000}
+#hoops .hp-card .hp-go{color:#ffff00!important;background:linear-gradient(#8a2f1e,#551c11)}#hoops .hp-card .hp-go:hover{color:#fff36b!important;background:linear-gradient(#a03a26,#662216)}
+#hoops .hp-card .hp-x{border-radius:2px;width:34px;height:34px;min-height:0;font-size:15px}
+#hoops .hp-card nav{gap:3px;margin:8px 0 12px;border-bottom:0;flex-wrap:wrap}#hoops .hp-card nav button{min-height:30px;padding:5px 11px;margin:0;font-size:12.5px!important}
+#hoops .hp-card label{font:700 13px/1.2 Tahoma,Verdana,sans-serif}
+#hoops .hp-card .hp-note,#hoops .hp-card .hp-daily,#hoops .hp-card .hp-help{font-weight:600}
+#hoops .hp-card .hp-rep b,#hoops .hp-card .hp-gain b{font:700 18px/1.1 Tahoma,Verdana,sans-serif}#hoops .hp-card .hp-rep>i{border:1px solid var(--rs-wood-dark);border-radius:0;height:9px;background:#2a2219}#hoops .hp-card .hp-rep em{background:linear-gradient(#58b944,#2f7a22)}
+#hoops .hp-card .hp-climb,#hoops .hp-card .hp-climbed{border:1px solid var(--rs-wood-dark);border-radius:2px;background:linear-gradient(#3f3325,#2a2219);box-shadow:inset 0 1px 0 rgba(255,226,170,.18)}
+#hoops .hp-card .hp-climb.boss{background:linear-gradient(#5a2318,#2a1a14)}#hoops .hp-card :is(.hp-climb,.hp-climbed) small{color:#ffff00;text-shadow:1px 1px 0 #000}#hoops .hp-card :is(.hp-climb,.hp-climbed) b{font:700 20px/1.1 Tahoma,Verdana,sans-serif;color:var(--rs-orange);text-shadow:1px 1px 0 #000}#hoops .hp-card :is(.hp-climb,.hp-climbed) span{color:#f0e2bd}
+#hoops .hp-card .hp-star{border-radius:2px;border:1px solid var(--e-line-2);border-left:5px solid #2f7a22;background:var(--rs-parch-dark)}#hoops .hp-card .hp-star b{font:700 20px/1.1 Tahoma,Verdana,sans-serif}
+#hoops .hp-card .hp-table tr.me{background:var(--rs-parch-dark)}#hoops .hp-card .hp-table :is(td,th){border-color:var(--e-line)}
+#hoops .hp-card .hp-up b,#hoops .hp-card .hp-daily b{color:var(--e-apple)}
+@media(max-width:620px){#hoops .hp-sheet .hp-card{border-radius:3px 3px 0 0}#hoops .hp-card h2{font-size:21px}#hoops .hp-card nav{flex-wrap:nowrap}#hoops .hp-card nav button{min-height:38px;flex:1 1 auto;padding:5px 4px;font-size:12px!important;white-space:nowrap}}
+/* What is said over the game, the same way: yellow with a black edge. */
+#hoops .hp-ann{border:2px solid #1f1912;border-left:2px solid #1f1912;border-radius:3px;background:#3a2f22;box-shadow:inset 0 0 0 1px #6e5a3f}#hoops .hp-ann b{color:#ff981f;font-family:Tahoma,Verdana,sans-serif;text-shadow:1px 1px 0 #000}#hoops .hp-ann span{color:#ffff00;font:700 14.5px/1.3 Tahoma,Verdana,sans-serif;text-shadow:1px 1px 0 #000}

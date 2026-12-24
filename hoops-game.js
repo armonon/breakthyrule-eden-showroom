@@ -416,7 +416,7 @@ window.createHoopsGame=function createHoopsGame(host,C,court){
    case 'bounce':snd.bounce(bx,bz,e.v);break;
    case 'rim':snd.rim(HOOP.x,HOOP.z,e.v);court.clang(e.v);break;
    case 'board':snd.board(HOOP.x,HOOP.z,e.v);break;
-   case 'net':snd.net(HOOP.x,HOOP.z,e.swish);court.swish(e.v,0);break;
+   case 'net':snd.net(HOOP.x,HOOP.z,e.swish);if(e.swish&&play)sfxAt('hoops-swish',.55);court.swish(e.v,0);break;
    case 'squeak':if(p)snd.squeak(p.x,p.z);break;
    case 'catch':if(p)snd.catch(p.x,p.z);break;
    case 'land':if(p&&Math.random()<.6)snd.squeak(p.x,p.z);break;
@@ -453,7 +453,7 @@ window.createHoopsGame=function createHoopsGame(host,C,court){
    case 'bloom':if(play&&sess.state.offense!==undefined){const us=me()?.team===e.team;setTimeout(()=>say(us?'IN BLOOM':'THEY ARE IN BLOOM',us?'Three off the pass. Everyone’s timing is easier':'Cut off the passing'),1600);if(us)window.btrSfx?.('level-up',{gain:.4});}break;
    case 'trick':if(mine||play&&e.n>1)small((mine?'':name(e.id)+': ')+slamName({style:e.arm,turn:e.turn}).toUpperCase()+(e.n>1?' ×'+e.n:''));if(mine)buzz(0,.4,40);break;
    case 'poster':if(play){if(mode==='play'&&(e.by===meId||e.id===meId)){REP.poster=clock;REP.slowTo=clock+.35;}if(e.by===meId)say('OVER THE TOP',`${name(e.id)} is on the floor`);else if(e.id===meId)say('PUT ON THE WALL','Get there earlier, or get out of the way');crowd('crowd-gasp',.6);cheer('big');}break;
-   case 'dunk':snd.rim(HOOP.x,HOOP.z,8);court.clang(9);shake=.8;if(mine)buzz(1,.8,240);break;
+   case 'dunk':if(play)sfxAt('hoops-slam',.7);snd.rim(HOOP.x,HOOP.z,8);court.clang(9);shake=.8;if(mine)buzz(1,.8,240);break;
    case 'score':{const s=sess.byId(e.id);const big=e.kind==='dunk'||e.kind==='oop';if(big||e.pts===2&&e.swish)cheer('big');else cheer('small');crowd(big?'crowd-roar':'crowd-cheer',(big?.45:.35)+.15*e.pts);afterBasket(e);{const win=e.score[s.team]>=sess.state.target&&e.score[s.team]-e.score[1-s.team]>=2,post=clock-(REP.poster||-9)<1.5;if(win)askReplay(e,'winner');else if(big&&post)askReplay(e,'poster');else if(big&&(mine||e.assist===meId)&&(e.kind==='oop'||e.tricks||e.turn))askReplay(e,'show');else if(big&&mine)askReplay(e,'dunk');}
     if(mine){if(e.pts===2)bump('longStem');if(big)bump('highBranch');if(e.score[s.team]>=sess.state.target)bump('lateHarvest');}if(e.assist===meId&&meId){bump('shepherd');buzz(.4,.6,180);}
     const fed=e.assist===meId&&meId,nA=fed?me().stats.ast:0;
@@ -487,24 +487,27 @@ window.createHoopsGame=function createHoopsGame(host,C,court){
  const ANN={t:-9,pri:0,last:{},run:[null,0],lead:null};
  function announce(k,v={},pri=1){if(mode!=='play'&&mode!=='over'||store.announcer==='off')return;const L=CALLS[k];if(!L)return;if(clock-ANN.t<2.4&&pri<=ANN.pri)return;let i=Math.random()*L.length|0;if(i===ANN.last[k])i=(i+1)%L.length;ANN.last[k]=i;
   const line=L[i].replace(/\{(\w)\}/g,(m,c)=>v[c]??'');ANN.t=clock;ANN.pri=pri;dom.ann.querySelector('span').textContent=line;pulse(dom.ann);
-  if(store.announcer==='voice'&&window.speechSynthesis){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(line);u.rate=1.12;u.pitch=.95;u.volume=.9*(window.edenSettings?.get?.('sfxVolume')??1);speechSynthesis.speak(u);}catch{}}}
+}
+ // The big moments are shouted by the arena announcer (recorded takes: assets/audio/announcer/hype/hoops.*, played by announcer.js).
+ const shout=(id,priority=2,delay=.15)=>{if(store.announcer==='off'||mode!=='play'&&mode!=='over')return;window.btrAnnouncer?.say?.('hoops.'+id,{priority,delay,ttl:2.5,cool:4});},sfxAt=(k,gain=.6)=>window.btrSfx?.(k,{gain,pos:new T.Vector3(C.x+HOOP.x,2.6,C.z+HOOP.z)});
  function announceFor(e){const nm=id=>id===meId?'You':name(id),st=sess.state;
   switch(e.e){
    case 'score':{const big=e.kind==='dunk'||e.kind==='oop',t=sess.byId(e.id).team,sc=e.score,by=S.STREET?.by2||0;snd.lift(big?.7:.4);
-    if(sc[t]>=st.target&&sc[t]-sc[1-t]>=by){announce('win',{t:TEAMS[t].name},5);break;}
+    const mineS=e.id===meId,post=clock-(REP.poster||-9)<1.5;if(big&&!post)shout(mineS?'dunk':'dunk',mineS?2:1);else if(!big&&mineS&&e.swish&&(e.pts===2||Math.random()<.5))shout('swish',1,.35);
+    if(sc[t]>=st.target&&sc[t]-sc[1-t]>=by){announce('win',{t:TEAMS[t].name},5);shout(t===me()?.team?'win':'lose',3,1.6);break;}
     ANN.run=ANN.run[0]===t?[t,ANN.run[1]+1]:[t,1];const lead=sc[0]===sc[1]?-1:sc[0]>sc[1]?0:1,was=ANN.lead;ANN.lead=lead;
     announce(e.kind==='oop'?'oop':big?'dunk':e.assist&&Math.random()<.5?'assist':e.pts===2?'two':e.swish?'swish':'make',{n:nm(e.id),a:e.assist?nm(e.assist):''},big?3:2);
     const gp=[0,1].some(q=>sc[q]+1>=st.target&&sc[q]+1-sc[1-q]>=by);
-    setTimeout(()=>{if(mode!=='play')return;if(gp){announce('gp',{},4);snd.sting('tense');}else if(lead===-1&&sc[0]>2)announce('tie',{s:sc[0]},3);else if(was!==null&&was!==lead&&lead>=0&&was!==undefined)announce('lead',{t:TEAMS[lead].name},3);else if(ANN.run[1]>=4)announce('run',{t:TEAMS[t].name,k:ANN.run[1]},3);},2500);
+    setTimeout(()=>{if(mode!=='play')return;if(gp){announce('gp',{},4);snd.sting('tense');shout('gamepoint',2,0);}else if(lead===-1&&sc[0]>2)announce('tie',{s:sc[0]},3);else if(was!==null&&was!==lead&&lead>=0&&was!==undefined)announce('lead',{t:TEAMS[lead].name},3);else if(ANN.run[1]>=4)announce('run',{t:TEAMS[t].name,k:ANN.run[1]},3);},2500);
     snd.sting(big?'big':e.id===meId||t===me()?.team?'point':'bad');break;}
-   case 'steal':announce('steal',{n:nm(e.id)},2);snd.lift(.3);break;
-   case 'block':announce('block',{n:nm(e.id)},3);snd.lift(.5);break;
-   case 'break':if(e.fall)announce('break',{n:nm(e.by),v:nm(e.id)},3);break;
-   case 'poster':announce('poster',{n:nm(e.by),v:nm(e.id)},4);snd.lift(1);break;
-   case 'fire':announce('fire',{n:nm(e.id)},3);break;
+   case 'steal':announce('steal',{n:nm(e.id)},2);snd.lift(.3);if(e.id===meId)shout('steal',1);break;
+   case 'block':announce('block',{n:nm(e.id)},3);snd.lift(.5);if(e.id===meId)shout('block',2);break;
+   case 'break':if(e.fall){announce('break',{n:nm(e.by),v:nm(e.id)},3);if(e.id===meId){shout('broken',3);sfxAt('hoops-ooh',.7);}else if(e.by===meId){shout('breaker',3);sfxAt('hoops-ooh',.55);}}break;
+   case 'poster':announce('poster',{n:nm(e.by),v:nm(e.id)},4);snd.lift(1);sfxAt('hoops-ooh',.8);if(e.id===meId)shout('dunkedOn',3);else if(e.by===meId)shout('poster',3);break;
+   case 'fire':announce('fire',{n:nm(e.id)},3);if(e.id===meId)shout('fire',2,.8);break;
    case 'clank':announce('clank',{n:nm(e.id)},2);break;
    case 'stuffed':announce('stuffed',{n:nm(e.id)},2);break;
-   case 'ball-to':if(e.why==='start'){ANN.run=[null,0];ANN.lead=null;announce('start',{g:st.target},2);}break;}}
+   case 'ball-to':if(e.why==='start'){ANN.run=[null,0];ANN.lead=null;announce('start',{g:st.target},2);shout('start',1,.4);}break;}}
  function say(a,b){dom.say.children[0].textContent=a;dom.say.children[1].textContent=b||'';pulse(dom.say);}
  function callout(html,team,sub){dom.call.innerHTML=html+(sub?`<small>${sub}</small>`:'');dom.call.style.setProperty('--team',TEAMS[team].color);pulse(dom.call);}
  function toast(html,cls=''){const n=el('div','hp-toast '+cls,html);dom.toasts.append(n);setTimeout(()=>n.remove(),4200);}
@@ -535,7 +538,7 @@ window.createHoopsGame=function createHoopsGame(host,C,court){
   :[[kb('W A S D'),`Move. ${kb('Shift')} sprints.`],[kb('Space'),'Hold, let go at the right moment. A quick tap is a fake. Sprinting at the ring: you take off and dunk it, and the meter shows: let go at the top, green always goes down (not sprinting, or too tired, and it is a lay-up). No fouls: score and you keep the ball, win by 2. '+kb('V')+' jumps for a dunk from further out.'],['In the air',AIR],['Mouse or trackpad','Your dribble stick. Swipe it, or two fingers on a trackpad. '+handleHelp+' Draw a circle: spin. Swipe straight back the other way to chain the next move.'],[kb('Q'),'The same moves by the direction you are running.'],[kb('R','F','X','Z'),'Between the legs, spin, hesitation, step-back. Start the next as one ends to chain them.'],[kb('C'),'Low. '+LOW+' Without the ball: set a screen, or box out when a shot is up.'],[kb('G','T'),'Call a mate over for a screen; send one to the ring.'],[kb('E'),'Pass towards where you are moving. When it says LOB, your mate goes up and puts it down. Off the ball: call for it, and run at the ring for a lob.'],['On defence',`${kb('Space')} jumps, ${kb('E')} reaches for the ball, hold ${kb('C')} to stay low in front with a hand up.`],[kb('Shift')+' on defence','Near the ball: right up on him. '+TIGHT],['Combos',COMBO],['Contact',CONTACT],['Mouse buttons','Hold the left one to shoot, right one passes. Escape pauses and frees the pointer.'],['Gamepad','Plug one in and press a button: this page then lists its controls.']]).map(q=>row(...q)).join('')}</dl>`;
  function sheet(html,cls=''){dom.sheet.className='hp-sheet on '+cls;dom.sheet.innerHTML=`<div class="hp-card">${html}</div>`;ui.classList.add('menu');unlock();release();if(!mobile)queueMicrotask(()=>dom.sheet.querySelector('.hp-go')?.focus({preventScroll:true}));}
  function hideSheet(){dom.sheet.className='hp-sheet';dom.sheet.innerHTML='';ui.classList.remove('menu');document.activeElement?.blur?.();}
- const shotTab=()=>`<label>Release</label>${choice('form',Object.entries(FORMS).map(([i,f])=>[i,f.title,f.text]),store.form)}<label>Shot meter</label>${choice('meter',[['on','Shown','Let go while the flower is open.'],['off','Hidden','Watch the body. The window is a little wider.']],store.meter)}<label>Music</label>${choice('music',[['on','On'],['off','Off']],store.music||'on')}<label>Announcer</label>${choice('announcer',[['text','On screen'],['voice','Spoken too'],['off','Off']],store.announcer||'text')}<label>Replays</label>${choice('replay',[['on','On'],['off','Off']],store.replay||'on')}<p class="hp-note">A green release always goes in. A hand in your face, tired legs and drifting feet make the green smaller, and a block still stops it.</p>`;
+ const shotTab=()=>`<label>Release</label>${choice('form',Object.entries(FORMS).map(([i,f])=>[i,f.title,f.text]),store.form)}<label>Shot meter</label>${choice('meter',[['on','Shown','Let go while the flower is open.'],['off','Hidden','Watch the body. The window is a little wider.']],store.meter)}<label>Music</label>${choice('music',[['on','On'],['off','Off']],store.music||'on')}<label>Announcer</label>${choice('announcer',[['text','On'],['off','Off']],store.announcer==='off'?'off':'text')}<label>Replays</label>${choice('replay',[['on','On'],['off','Off']],store.replay||'on')}<p class="hp-note">A green release always goes in. A hand in your face, tired legs and drifting feet make the green smaller, and a block still stops it.</p>`;
  const climbCard=()=>{const i=store.ladder,c=CREWS[Math.min(i,CREWS.length-1)],done=i>=CREWS.length,d=dailyOf();
   return `<div class="hp-climb${c.boss?' boss':''}"><small>THE CLIMB · ${done?'ALL SIX BEATEN':`CREW ${i+1} OF ${CREWS.length}`}</small><b>${c.title}</b><span>${done?'You run this court. They want it back.':c.text}</span><i>${CREWS.map((q,k)=>`<em class="${k<i?'won':k===i?'now':''}"></em>`).join('')}</i><button type="button" class="hp-go" data-do="climb">${done?'Defend the court':c.boss?'Take the court':'Challenge them'}</button></div>
    <p class="hp-daily${dailyDone()?' done':''}"><b>${dailyDone()?'DONE TODAY':'TODAY'}</b> ${d[0]} <em>+150 rep</em></p>`;};
@@ -781,8 +784,8 @@ window.createHoopsGame=function createHoopsGame(host,C,court){
   host.start?.();snd.start();window.btrSfx?.warm?.(['crowd-cheer','crowd-roar','crowd-gasp','victory','defeat','level-up','body-fall']);const p=host.position();returnTo={x:p.x,z:p.z};ui.hidden=false;document.body.classList.add(BODY);awake=true;body.physics();cam.cut=true;if(!sess)await idleGame();wake();
   if(options.practice){await beginPractice(Number.isInteger(options.drill)?options.drill:undefined);}else if(options.start){if(options.size)store.size=options.size;if(options.level)store.level=options.level;await begin();}else lobby();host.requestDraw();
  }
- async function begin(climb=lastClimb){lastClimb=!!climb;drillEnd();stopOnline();hideSheet();unlocked=[];last=null;shownScore=shownClock=shownRole='';paused=false;dom.sheet.className='hp-sheet wait';const job=soloGame(lastClimb);board();cam.cut=true;await job;dom.sheet.className='hp-sheet';window.btrSfx?.warm?.(['crowd-cheer','crowd-roar','crowd-gasp']);host.requestDraw();}
- function quit(){if(!playing())return;snd.music(0);snd.murmur(false);try{window.speechSynthesis?.cancel();}catch{}drillEnd();unlock();stopOnline();hideSheet();release();mode='idle';meId=null;ui.hidden=true;document.body.classList.remove(BODY);meterOn=false;dom.meter.classList.remove('on');idleGame();host.stand(C.x-7.6,C.z-9.2,C.x,C.z-3);camera.fov=60;camera.updateProjectionMatrix();host.cut?.();host.requestDraw();}
+ async function begin(climb=lastClimb){lastClimb=!!climb;drillEnd();stopOnline();hideSheet();unlocked=[];last=null;shownScore=shownClock=shownRole='';paused=false;dom.sheet.className='hp-sheet wait';const job=soloGame(lastClimb);board();cam.cut=true;await job;dom.sheet.className='hp-sheet';window.btrSfx?.warm?.(['crowd-cheer','crowd-roar','crowd-gasp','hoops-swish','hoops-ooh','hoops-slam']);host.requestDraw();}
+ function quit(){if(!playing())return;snd.music(0);snd.murmur(false);drillEnd();unlock();stopOnline();hideSheet();release();mode='idle';meId=null;ui.hidden=true;document.body.classList.remove(BODY);meterOn=false;dom.meter.classList.remove('on');idleGame();host.stand(C.x-7.6,C.z-9.2,C.x,C.z-3);camera.fov=60;camera.updateProjectionMatrix();host.cut?.();host.requestDraw();}
  function wake(){awake=true;for(const v of views.values())if(v.model)v.model.root.visible=true;showFans();bringFans();}
  function sleep(){if(playing())return;awake=false;for(const v of views.values())if(v.model)v.model.root.visible=false;for(const f of fans)f.m.root.visible=false;for(const r of Object.values(ring))r.visible=false;energy.visible=false;court.shadows([]);trailMesh.visible=false;}
 
