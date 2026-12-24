@@ -41,8 +41,8 @@
  // everyone (an aura, and a pulsing dot on every map) and bots hunt you first. Whoever kills you takes all of it.
  const POWER_MAX=8,POWER_GLOW=3,POWER_DMG=.12,POWER_SHIELD=10;
  // The forever match: no rounds and no night zone. Dying puts you back in after a few seconds; kills, headshots and
- // events add to your score; weapon pads and chests restock; an event comes round every EVENT_GAP seconds.
- const RESPAWN_PLAYER=3,SPAWN_PROTECT=4,ARRIVE_PROTECT=8,PAD_RESTOCK=30,ROCKET_RESTOCK=90,CHEST_RESTOCK=60,EVENT_FIRST=25,EVENT_GAP=75;
+ // pages add to your score; weapon pads and chests restock. The one objective is finding the lost pages.
+ const RESPAWN_PLAYER=3,SPAWN_PROTECT=4,ARRIVE_PROTECT=8,PAD_RESTOCK=30,ROCKET_RESTOCK=90,CHEST_RESTOCK=60;
  const POINTS={kill:10,head:3,page:15,ceremony:50,finisher:8};
  // The eight lost pages are the heart of the match. They always lie somewhere in the district; whoever carries the
  // most is pinged to everyone every PING_EVERY seconds; a dropped page left alone PAGE_RESET seconds (or one nobody
@@ -56,9 +56,8 @@
  // Slower by day, faster and far more dangerous at night; he cannot reach the rooftops.
  const WATCHER={day:2.4,night:3.7,carry:3,hitDay:22,hitNight:55,every:1.4,hunt:60};
  const CYCLE={day:180,dusk:20,night:120,dawn:20},NIGHT_MAX=1,ATTENDANT={speed:3.9,hit:55,every:1.4,stun:150,stunFor:8};
- // The rocket launcher (JERICHO) comes in supply drops and lies at random spots on the map (see the pads in start);
+ // The rocket launcher (JERICHO) lies at random spots on the map (see the pads in start);
  // bots never carry or pick one up (see botWants).
- const SUPPLY_TABLE=[[30,{weapon:'sniper'}],[30,{weapon:'rifle'}],[20,'c4'],[20,{weapon:'smg'}],[12,{weapon:'rocket'}]];
  const STREAKS={2:'DOUBLE KILL',3:'TRIPLE KILL',4:'OVERKILL'},SPREES={5:'KILLING SPREE',10:'RAMPAGE',15:'UNTOUCHABLE'};
  const ZONE_PHASES=[{wait:70,shrink:60,r:52,dps:1},{wait:50,shrink:50,r:32,dps:2},{wait:40,shrink:40,r:16,dps:4},{wait:30,shrink:36,r:6,dps:7},{wait:20,shrink:30,r:0,dps:12}];
  const BOT_NAMES=['ADAM','LILITH','SERAPH','JUBAL','NAAMAH','ENOCH','ZILLAH','TUBAL','ADAH','IRAD','METHUSA'];
@@ -78,7 +77,7 @@
   const B=layout.bounds; // [minX,maxX,minZ,maxZ]
   let godMode=false,built=false,active=false,phase='idle',clock=0,countdown=0,ended=null,matchStart=0;
   let player=null,bots=[],chests=[],loot=[],feed=[],zone=null,hud=null,root=null,grid=null,finder=null;
-  let pads=[],event=null,nextEventAt=0,eventIndex=0,suspended=false,entering=false,savedArsenal=null;
+  let pads=[],suspended=false,entering=false,savedArsenal=null;
   let doors=[],pages=[],pinged=null,pingAt=0,pingUntil=0,beacon=null,templeRing=null,round=1,bloodHit=0;
   const garments=(window.showroomCollection||[]).map(armorFromGarment).filter(Boolean);
 
@@ -506,7 +505,6 @@
     if(call){if(attacker===player)announce(call);else if(SPREES[attacker.streak])pushFeed(`${nameOf(attacker)} <i>${call}</i>`);}
     // A kill that matters gets the set-piece camera (cine-camera.js): a finisher, a triple kill or more, a spree.
     if(attacker===player&&target.bot&&meta.weapon!=='takedown'&&(meta.finisher||attacker.multi>=3||SPREES[attacker.streak])){const q=target.root.position;o.onKill?.({x:q.x,y:q.y,z:q.z},posOf(player));}
-    if(event?.kind==='bounty'&&event.target===target){attacker.score+=POINTS.bounty;endEvent(`${nameOf(attacker)} CLAIMED THE BOUNTY · +${POINTS.bounty}`);}
    }
    // Power changes hands: the killer takes the victim's power plus a level for the kill; other deaths lose it.
    if(attacker===player&&target.bot)payKill(target,meta);
@@ -617,9 +615,8 @@
   function tintBot(b){/* garments read as a colour band on the torso */const col=new T.Color().setHSL(Math.random(),.35,.5);b.model.root.traverse(n=>{if(n.isMesh&&n.material?.name==='shirt'){n.material=n.material.clone();n.material.color.copy(col);}});}
 
   function openChest(c,by){
-   if(c.open||c.dropping)return;snd('chest-open',c.pos,.8);snd('lock-click',c.pos,.6);if(by===player)o.onPlayerAction?.('chestOpen');c.open=true;c.openT=clock;
+   if(c.open)return;snd('chest-open',c.pos,.8);snd('lock-click',c.pos,.6);if(by===player)o.onPlayerAction?.('chestOpen');c.open=true;c.openT=clock;
    const n=1+(Math.random()<.55?1:0);let any=false;
-   if(c.supply){for(const spec of [weighted(SUPPLY_TABLE),'medkit','armor',{ammo:'rifle'}]){const it=rollItem(spec);if(!it)continue;const a=rand(0,TAU);const l=dropItem(it,c.pos.x+Math.cos(a)*.2,c.pos.z+Math.sin(a)*.2,new T.Vector3(Math.cos(a)*rand(1.4,2.4),3.6,Math.sin(a)*rand(1.4,2.4)));l.y=c.pos.y+.5;l.group.position.y=l.y;}c.glow.visible=false;c.restockAt=Infinity;if(c.objective)objectives?.opened(c,by);if(event?.kind==='supply'&&event.chest===c)endEvent(`${nameOf(by)} TOOK THE SUPPLY DROP`);return;}
    c.restockAt=clock+CHEST_RESTOCK;
    for(let i=0;i<n;i++){const it=rollItem(weighted(CENTER_TABLE));if(!it)continue;any=true;const a=c.group.rotation.y+rand(-.8,.8)+Math.PI/2;
     const l=dropItem(it,c.pos.x+Math.cos(a)*.15,c.pos.z+Math.sin(a)*.15,new T.Vector3(Math.cos(a)*rand(1.2,2),3.2,Math.sin(a)*rand(1.2,2)));l.y=c.pos.y+.5;l.group.position.y=l.y;}
@@ -703,21 +700,14 @@
     if(b.state!=='fight'&&b.hp<60&&(b.heals.medkit||b.heals.bandage)&&clock-b.lastHurt>4){if(b.heals.medkit){b.heals.medkit--;b.hp=Math.min(100,b.hp+60);}else{b.heals.bandage--;b.hp=Math.min(75,b.hp+15);}}
     // Zone pressure
     if(zone&&phase==='live'&&b.state!=='fight'&&(outside(p)>-4||(zone.state==='shrink'&&Math.hypot(p.x-zone.to.c.x,p.z-zone.to.c.z)>zone.to.r-3))){b.state='zone';b.goal=zone.state==='shrink'?zone.to.c.clone():zone.center.clone();b.goal.x+=rand(-3,3);b.goal.z+=rand(-3,3);b.path=findPath(p,b.goal);}
-    // Events pull bots in: a landed supply crate within 80 m, and most of them go for the hill.
-    if(event&&b.state!=='fight'){
-     if(event.kind==='supply'&&!event.chest.open&&!event.chest.dropping&&event.chest.pos.distanceTo(p)<80){if(b.goal!==event.chest.pos){b.goal=event.chest.pos;b.path=findPath(p,event.chest.pos);}b.state='loot';}
-    }
-    // Match objectives (match-objectives.js) send a few rivals to the objective: hold its ring, race for its crate,
-    // guard its building. Those skip the page and loot plans below; fighting still comes first.
-    const led=!!objectives&&b.state!=='fight'&&objectives.steer(b,p);
     // Pages: carriers head for the temple once it opens; the rest hunt whoever was pinged.
-    if(b.state!=='fight'&&!led){const mine=pagesOf(b);
+    if(b.state!=='fight'){const mine=pagesOf(b);
      if(mine&&nightLevel()>.5){const t=temple();if(!b.goal||b.goal.distanceTo(t)>1){b.goal=t;b.path=findPath(p,t);}b.state='roam';}
      else if(huntStrongest(b,p)){}
      else if(pinged&&pinged!==b&&pinged.alive&&clock<pingUntil&&(b.id.charCodeAt(b.id.length-1)+round)%3<2){const tp=posOf(pinged);if(tp.distanceTo(p)<90&&(!b.goal||b.goal.distanceTo(tp)>6)){b.goal=tp.clone();b.path=findPath(p,b.goal);b.state='roam';}}}
     // Loot decisions
     if(b.state==='rush'){const c=chests.filter(c=>!c.open).sort((x,y)=>x.pos.distanceTo(p)-y.pos.distanceTo(p))[0];if(c){if(b.goal!==c.pos){b.goal=c.pos;b.path=[c.pos.clone()];}}else b.state='loot';}
-    if((b.state==='loot'||b.state==='roam')&&!led){
+    if(b.state==='loot'||b.state==='roam'){
      const want=loot.map(l=>({l,s:botWants(b,l)/(1+l.pos.distanceTo(p)*.08)})).filter(x=>x.s>.05&&x.l.pos.distanceTo(p)<70).sort((x,y)=>y.s-x.s)[0];
      if(want){if(b.goal!==want.l.pos){b.goal=want.l.pos;b.path=findPath(p,want.l.pos);}b.state='loot';}
      else if(!b.goal||p.distanceTo(b.goal)<2.5){const lp=pages.find(pg=>pg.loot&&(b.id.charCodeAt(3)+pg.i)%4===0);if(lp){b.goal=lp.loot.pos;b.path=findPath(p,b.goal);b.state='roam';}else{const lm=pick(layout.landmarks);b.goal=new T.Vector3(lm.x+rand(-3,3),0,lm.z+lm.d/2+3+rand(-2,2));if(phase==='live'&&outside(b.goal)>-3)b.goal=zone.center.clone();b.path=findPath(p,b.goal);b.state='roam';}}
@@ -887,7 +877,7 @@
    for(const l of loot)if(l.item.type==='page'&&!l.vel&&Math.hypot(l.pos.x-p.x,l.pos.z-p.z)<1.1&&Math.abs(l.pos.y-p.y)<1.3){playerTake(l);break;}
    // No prompts on screen: walking over something useful takes it, and walking up to a chest opens it. F or E is only
    // needed to trade a gun you carry for the one at your feet.
-   for(const c of chests)if(!c.open&&!c.dropping&&Math.hypot(c.pos.x-p.x,c.pos.z-p.z)<1.5&&Math.abs(c.pos.y-p.y)<1.4){openChest(c,player);break;}
+   for(const c of chests)if(!c.open&&Math.hypot(c.pos.x-p.x,c.pos.z-p.z)<1.5&&Math.abs(c.pos.y-p.y)<1.4){openChest(c,player);break;}
    for(const l of loot){if(l.vel||l.item.type==='page'||l.item.droppedAt>clock-3||Math.hypot(l.pos.x-p.x,l.pos.z-p.z)>1.05||Math.abs(l.pos.y-p.y)>1.3)continue;const it=l.item,inv=combat.arsenal.inspect();if(!inv)break;
     if(it.type==='weapon'&&!inv.owned.includes(it.weapon)&&inv.owned.filter(id=>!['axe','c4'].includes(id)).length>=2)continue;
     if(it.type==='armor'&&it.armor<=player.armor)continue;
@@ -1000,7 +990,7 @@
      text('.ar-alive',player?.score||0);text('.ar-top-label',player?`SCORE · #${everyone.indexOf(player)+1} OF ${everyone.length}`:'SCORE');
      const un=untilNight(),mm=x=>`${Math.floor(x/60)}:${String(Math.floor(x)%60).padStart(2,'0')}`;
      const open=templeOpen(),inT=pages.filter(pg=>pg.state==='delivered').length,mine=player?pagesOf(player):0;
-     text('.ar-zone',(open?`MOON TEMPLE OPEN · CLOSES IN ${mm(Math.max(0,-un))}`:`TEMPLE OPENS IN ${mm(un)}`)+(event?.kind==='supply'?` · ${event.label}`:'')+(window.edenStory?.has('pages')&&!window.edenStory.has('office')?' · THE OFFICE IS OPEN: THE PYRAMID':''));
+     text('.ar-zone',(open?`MOON TEMPLE OPEN · CLOSES IN ${mm(Math.max(0,-un))}`:`TEMPLE OPENS IN ${mm(un)}`)+(window.edenStory?.has('pages')&&!window.edenStory.has('office')?' · THE OFFICE IS OPEN: THE PYRAMID':''));
      html('.ar-pages',Array.from({length:PAGE_COUNT},(_,k)=>`<i class="pg ${k<inT?'delivered':k<inT+mine?'carried mine':'home'}"></i>`).join('')+`<span>${mine?`<b>${mine}</b> CARRIED · `:''}${inT}/${PAGE_COUNT} IN THE TEMPLE · ${pages.filter(pg=>pg.state!=='delivered'&&!(pg.state==='carried')).length} ON THE MAP${pinged&&clock<pingUntil?` · <em>${pinged===player?'YOU ARE':nameOf(pinged)+' IS'} PINGED</em>`:''}</span>`);
      {const pw=player?.power||0,lv=Math.min(POWER_MAX,pw),top=strongest();html('.ar-power',(pw?`<b>POWER ${pw}</b><span>+${Math.round(lv*POWER_DMG*100)}% DAMAGE · +${lv*POWER_SHIELD} SHIELD${pw>=POWER_GLOW?' · <em>YOU GLOW RED</em>':''}</span>`:'')+(top&&top!==player?`<small>STRONGEST: ${nameOf(top)} · POWER ${top.power}</small>`:''));}
      const board=q('.ar-board');if(!board.hidden)board.innerHTML='<h3>NU APPLE · OPEN MATCH</h3><table><tr><th></th><th>SCORE</th><th>KILLS</th><th>PAGES</th><th>POWER</th><th>DEATHS</th></tr>'+everyone.map((c,i)=>`<tr class="${c===player?'me':''}"><td>${i+1}. ${nameOf(c)}${pinged===c&&clock<pingUntil?' ◉':''}</td><td>${c.score||0}</td><td>${c.kills||0}</td><td>${c.delivered||0}${pagesOf(c)?' +'+pagesOf(c):''}</td><td${(c.power||0)>=POWER_GLOW?' class="glow"':''}>${c.power||0}</td><td>${c.deaths||0}</td></tr>`).join('')+'</table>';
@@ -1027,9 +1017,6 @@
      for(const c of combatants()){if(c===player||(c.power||0)<POWER_GLOW)continue;const q2=posOf(c),[x,y]=toMap(q2.x,q2.z),r0=2.5+Math.min(POWER_MAX,c.power)*.35;map.fillStyle=`rgba(255,42,26,${.55+.45*Math.sin(clock*7)})`;map.beginPath();map.arc(x,y,r0,0,TAU);map.fill();}
      if(window.edenStory?.has('pages')){const pg=garden.pyramid?.inspect?.();if(pg){const [x,y]=toMap(pg.x,pg.z+24);map.strokeStyle='#c183ff';map.lineWidth=2;map.strokeRect(x-4,y-4,8,8);}}
      if(attendant){const [x,y]=toMap(attendant.pos.x,attendant.pos.z);map.fillStyle='#b23cff';map.beginPath();map.arc(x,y,3.5+Math.sin(clock*8),0,TAU);map.fill();}
-     if(event){const at=event.kind==='bounty'?(event.target?.alive?posOf(event.target):null):event.pos;if(at){const [x,y]=toMap(at.x,at.z),pulse=3+Math.sin(clock*6)*1.2;
-      map.strokeStyle=map.fillStyle=event.kind==='supply'?'#ffd27a':event.kind==='hill'?'#7fe3ff':event.kind==='pages'?'#f3e6c4':'#ff6b5a';map.lineWidth=1.5;map.beginPath();
-      if(event.kind==='hill'){map.arc(x,y,event.r/(B[1]-B[0])*180+pulse*.4,0,TAU);map.stroke();}else{map.arc(x,y,pulse,0,TAU);map.fill();}}}
      if(player?.alive){const p=posOf(player),[x,y]=toMap(p.x,p.z);const f=new T.Vector3(0,0,-1).applyQuaternion(camera.quaternion);map.save();map.translate(x,y);map.rotate(Math.atan2(f.x,-f.z));map.fillStyle='#fff';map.beginPath();map.moveTo(0,-6);map.lineTo(4,4);map.lineTo(-4,4);map.fill();map.restore();}
     },
     prompt(text,rarity){const p=q('.ar-prompt');p.classList.toggle('show',!!text);if(text){p.querySelector('span').textContent=text;p.style.setProperty('--rar','#'+new T.Color(RARITY[rarity]||RARITY.common).getHexString());}},
@@ -1135,7 +1122,7 @@
   }
   const SOUL_SPOT=()=>{const p=PYRAMID();return new T.Vector3(p.x+rand(-1,1),0,p.z+11);};
   const GATE_SPAWN=()=>{const p=PYRAMID();return new T.Vector3(p.x+rand(-1.5,1.5),0,p.z+27.5);};
-  // Landmarks near the middle of the district: event sites and bot spawns.
+  // Landmarks near the middle of the district: page spots and bot spawns.
   function nearLandmarks(){return layout.landmarks.filter(l=>Math.hypot(l.x-CENTER.x,l.z-CENTER.z)<65);}
   function farSpawn(){
    const others=combatants().map(posOf);let best=null,bestD=-1;
@@ -1171,38 +1158,12 @@
    Object.assign(player,{runPoint:null,ramUntil:0,impactPoint:null,impactAir:false,impactCharge:false,impactUsed:false,soul:false,alive:true,hp:100,shield:SHIELD_PLAYER,shieldMax:SHIELD_PLAYER,armor:0,armorMax:0,garment:null,lastHurt:-9,healing:null,respawnAt:null,protectUntil:clock+SPAWN_PROTECT});diamondOn();
    o.placePlayer(spot.x,spot.z,spot.x,soul?spot.z+6:spot.z-6);combat.syncLook();kitPlayer();hud.count(0);hud.update();announce(soul?'YOUR SOUL RETURNS · THE PYRAMID GATE':'BACK IN · '+SPAWN_PROTECT+'s PROTECTED');
   }
-  function leader(){return [player,...bots].filter(c=>c&&(c.score||0)>0).sort((a,b)=>(b.score||0)-(a.score||0))[0]||null;}
+  // The ring and low beam on the ground before the Moon Temple.
   function hillRing(pos){
    const M=materials(),g=new T.Group();g.position.set(pos.x,groundY(pos.x,pos.z)+.04,pos.z);
    const ring=new T.Mesh(new T.PlaneGeometry(13,13),new T.MeshBasicMaterial({map:M.ring,color:0x7fe3ff,transparent:true,opacity:.75,depthWrite:false,blending:T.AdditiveBlending}));ring.rotation.x=-Math.PI/2;g.add(ring);
    const beam=new T.Mesh(new T.CylinderGeometry(6,6,6,48,1,true),new T.MeshBasicMaterial({map:M.beam,color:0x7fe3ff,transparent:true,opacity:.22,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide}));beam.position.y=3;g.add(beam);
    g.traverse(n=>{n.userData.noHit=true;n.raycast=()=>{};});root.add(g);return g;
-  }
-  function startEvent(){
-   const kind='supply';eventIndex++;
-   const lm=pick(nearLandmarks());
-   if(kind==='supply'){
-    const x=lm.x+rand(-3,3),z=lm.z+lm.d/2+6,c=makeChest(x,z,rand(0,TAU));c.supply=true;c.dropping=true;c.group.position.y=c.pos.y+34;
-    event={kind,chest:c,until:clock+75,label:'SUPPLY DROP · '+lm.name.toUpperCase(),pos:c.pos.clone()};announce('SUPPLY DROP INBOUND · '+lm.name.toUpperCase());snd('supply-plane',null,.5);
-   }else if(kind==='hill'){
-    const pos=new T.Vector3(lm.x,0,lm.z+lm.d/2+6);event={kind,pos,r:6,until:clock+60,tick:0,ring:hillRing(pos),label:'HOLD THE HILL · '+lm.name.toUpperCase()};announce('HOLD THE HILL · '+lm.name.toUpperCase());snd('quest-new',null,.4);
-   }else{const t=leader();event={kind,target:t,until:clock+60,label:'BOUNTY · '+nameOf(t)};announce(t===player?'THERE IS A BOUNTY ON YOU':`BOUNTY ON ${nameOf(t)} · +${POINTS.bounty}`);snd('quest-new',null,.4);}
-   hud.update();
-  }
-  function endEvent(msg){if(!event)return;if(event.ring)event.ring.parent?.remove(event.ring);event=null;nextEventAt=clock+EVENT_GAP;if(msg)announce(msg);hud?.update();}
-  function updateEvent(dt){
-   // The match objectives (match-objectives.js) carry their own supply drop; the old event waits while they run.
-   if(objectives&&!event)return;
-   if(!event){if(clock>=nextEventAt)startEvent();return;}
-   if(clock>event.until){endEvent(event.kind==='hill'?'THE HILL IS CLOSED':event.kind==='bounty'?'THE BOUNTY RAN OUT':'');return;}
-   if(event.kind==='supply'){const c=event.chest;if(c.dropping){c.group.position.y=Math.max(c.pos.y,c.group.position.y-dt*11);c.group.rotation.y+=dt*.6;if(c.group.position.y<=c.pos.y){c.dropping=false;announce('THE SUPPLY DROP HAS LANDED');o.onImpact?.(c.pos,.8);}}}
-   if(event.kind==='hill'){
-    event.ring.children[1].material.opacity=.16+.1*Math.sin(clock*3);event.tick+=dt;
-    if(event.tick>=1){event.tick=0;const inside=combatants().filter(c=>{const q=posOf(c);return Math.hypot(q.x-event.pos.x,q.z-event.pos.z)<event.r;});
-     if(inside.length===1){inside[0].score=(inside[0].score||0)+POINTS.hillTick;if(inside[0]===player)hud.prompt?.('HOLDING THE HILL · +'+POINTS.hillTick,'rare');}
-     else if(inside.length>1&&inside.includes(player))hud.prompt?.('CONTESTED','epic');}
-   }
-   if(event.kind==='bounty'&&!event.target)endEvent();
   }
   // ---- night: the Attendant hunts and the lost pages scatter
   let attendant=null,lastNight=0,beatAt=0;
@@ -1333,7 +1294,7 @@
   }
   function restock(){
    for(const pad of pads){if(loot.includes(pad.l))continue;if(!pad.respawnAt)pad.respawnAt=clock+(pad.spec?.weapon==='rocket'?ROCKET_RESTOCK:PAD_RESTOCK);else if(clock>=pad.respawnAt){pad.l=dropItem(rollItem(pad.spec),pad.x,pad.z);pad.respawnAt=0;}}
-   for(const c of chests)if(c.open&&!c.supply&&c.restockAt&&clock>=c.restockAt){c.open=false;c.lidPivot.rotation.x=0;c.glow.visible=!c.far;c.restockAt=0;}
+   for(const c of chests)if(c.open&&c.restockAt&&clock>=c.restockAt){c.open=false;c.lidPivot.rotation.x=0;c.glow.visible=!c.far;c.restockAt=0;}
   }
 
   // A slide or dive into someone: they go down (and get back up) and their weapon flies out of their hands.
@@ -1753,12 +1714,6 @@
    return `${h.b.name} PINNED · ${w?hint('bash','B'):hint('fire','CLICK')} / ${hint('loot','F')} PUNCH`;
   }
 
-  /* ---------------------------------------------------------------- match objectives (match-objectives.js) */
-  let objectives=null;
-  function objectivesContext(){
-   return {T,root,camera,layout,CENTER,B,combat,hudHost:o.hudHost,posOf,groundY,blocked,findPath,rollItem,dropItem,makeChest,snd,announce,nameOf,materials,breaker,
-    hud:()=>hud,onImpact:(p,k)=>o.onImpact?.(p,k),get clock(){return clock;},get phase(){return phase;},get player(){return player;},get bots(){return bots;},get chests(){return chests;}};
-  }
   /* ---------------------------------------------------------------- lifecycle */
   async function build(){
    if(built)return;built=true;loadReactions();
@@ -1767,7 +1722,6 @@
    if(!window.GardenCharacterSchema){try{const r=await fetch('/character-schema.json?v=4');if(r.ok)window.GardenCharacterSchema=await r.json();}catch{}}
    buildGrid();
    hud=buildHud();
-   objectives=window.createMatchObjectives?.(objectivesContext())||null;
    document.addEventListener('keydown',e=>{if(!active||e.repeat||(window.edenControls?.blockedModifiers(e)??(e.ctrlKey||e.metaKey||e.altKey||e.isComposing))||e.target?.isContentEditable||/^(INPUT|TEXTAREA|SELECT|BUTTON|A)$/.test(e.target?.tagName)||(window.edenControls?.modalOpen?.()??!!document.querySelector('dialog[open]')))return;const k=window.edenControls?.key(e)??e.key.toLowerCase();if(k==='f'){e.preventDefault();if(!heldStrike('f')&&!interact())combat.raiseFists?.();}if(['fire','aim','b'].includes(k)&&player?.hold&&!combat.armed?.()){e.preventDefault();heldStrike(k,null);}if(k==='h'){e.preventDefault();useHeal();}if(k==='market'){e.preventDefault();marketToggle();}if(k==='tab'){e.preventDefault();const b=hud.el.querySelector('.ar-board');b.hidden=false;hud.update();}});
    document.addEventListener('keydown',e=>{if(e.key==='Escape')marketToggle(false);});
    // Phones: the touch controls lie over the HUD, so a tap on BUY or the bag is caught here, before they take it.
@@ -1780,13 +1734,12 @@
    const hideScores=()=>{if(hud)hud.el.querySelector('.ar-board').hidden=true;};window.addEventListener('blur',hideScores);document.addEventListener('visibilitychange',()=>{if(document.hidden)hideScores();});window.edenControls?.onChange(hideScores);
   }
   function clearMatch(){
-   objectives?.clear();
    for(const c of [player,...bots])c?.aura?.parent?.remove(c.aura);
    for(const b of bots)b.root.parent?.remove(b.root);bots=[];
    for(const c of chests)c.group.parent?.remove(c.group);chests=[];
    for(const l of loot)l.group.parent?.remove(l.group);loot=[];feed=[];
    if(zone){zone.group.parent?.remove(zone.group);zone=null;}
-   if(event?.ring)event.ring.parent?.remove(event.ring);event=null;attendant?.heldMesh?.parent?.remove(attendant.heldMesh);attendant=null;pages=[];pinged=null;templeRing?.parent?.remove(templeRing);templeRing=null;for(const d of doors){d.g.parent?.remove(d.g);for(const l of d.leaves)l.leaf.parent?.remove(l.leaf);}doors=[];beacon?.parent?.remove(beacon);beacon=null;lastNight=0;if(garden.district?.watcher)garden.district.watcher.visible=false;
+   attendant?.heldMesh?.parent?.remove(attendant.heldMesh);attendant=null;pages=[];pinged=null;templeRing?.parent?.remove(templeRing);templeRing=null;for(const d of doors){d.g.parent?.remove(d.g);for(const l of d.leaves)l.leaf.parent?.remove(l.leaf);}doors=[];beacon?.parent?.remove(beacon);beacon=null;lastNight=0;if(garden.district?.watcher)garden.district.watcher.visible=false;
   }
   // Beyond Eden is always on: walking through the hidden door starts the match (or picks it up where you left it),
   // walking back into the garden pauses it. walkIn: keep the player where they are instead of placing them.
@@ -1795,7 +1748,7 @@
    try{
     await build();hud.el.classList.add('on');hud.hideEnd();hud.el.classList.add('loading');hud.announce('ENTERING NU APPLE…');
     await combat.ready();hud.el.classList.remove('loading');
-    clearMatch();objectives?.reset();pads=[];event=null;eventIndex=0;active=true;suspended=false;phase='live';countdown=0;clock=0;ended=null;matchStart=0;nextEventAt=EVENT_FIRST;
+    clearMatch();pads=[];active=true;suspended=false;phase='live';countdown=0;clock=0;ended=null;matchStart=0;
     o.setNight(NIGHT_MAX);combat.setHudMode('arena');document.body.classList.add('battle-on');
     // Centre cache: one chest before the altar, six around it; they restock a minute after being opened.
     makeChest(CENTER.x,CENTER.z+5.6,0);for(let i=0;i<6;i++){const a=i/6*TAU+.3;makeChest(CENTER.x+Math.cos(a)*6.4,CENTER.z+Math.sin(a)*6.4,-a+Math.PI/2);}
@@ -1848,7 +1801,7 @@
    if(!active)return;
    clock+=dt;
    if(phase==='countdown'){const was=Math.ceil(countdown);countdown-=dt;if(Math.ceil(countdown)!==was&&countdown>0)snd('countdown-beep',null,.35);hud.count(Math.ceil(countdown));if(countdown<=0){phase='live';matchStart=clock;hud.count(0);snd('countdown-go',null,.35);snd('air-horn',null,.3,{delay:.15});hud.announce('GO · THE CACHE IS OPEN');}}
-   updateZone(dt);updateNight(dt);updatePages(dt);updateHall(dt);updateEvent(dt);objectives?.update(dt);updateDoors(dt);updateRuins();updateNades(dt);updateForge(dt);bloodHit=Math.max(0,bloodHit-dt*.9);
+   updateZone(dt);updateNight(dt);updatePages(dt);updateHall(dt);updateDoors(dt);updateRuins();updateNades(dt);updateForge(dt);bloodHit=Math.max(0,bloodHit-dt*.9);
    if(Math.floor(clock)!==Math.floor(clock-dt))restock();
    // Once a second: something near you makes its noise (a zombie moans, the hooded chant, an agent's earpiece
    // crackles, the Watcher breathes), and night falls with a swell.
@@ -1923,7 +1876,7 @@
      if(opts.weapon==='round'){if(direct&&opts.dir){dir.copy(opts.dir).setY(0);if(dir.lengthSq()<1e-4)dir.set(1,0,0);dir.normalize();}
       damage(c,dmg*(direct?1.4:Math.pow(1-d/radius,1.2)),player,{weapon:'c4',blast:true,dir:dir.clone(),nonlethal:true});launch(c,dir,direct?1:1-d/radius,direct?1.6:opts.throw??1);continue;}
      damage(c,dmg*Math.pow(1-d/radius,1.2),player,{weapon:opts.weapon==='rocket'?'rocket':'c4',blast:true,dir:dir.clone()});launch(c,dir,1-d/radius,opts.throw??1);}}},
-   inspect:()=>({active,phase,clock:+clock.toFixed(1),alive:combatants().length,event:event&&{kind:event.kind,label:event.label},night:+nightLevel().toFixed(2),attendant:attendant&&{x:+attendant.pos.x.toFixed(1),z:+attendant.pos.z.toFixed(1),stunned:clock<attendant.stunUntil},pages:player?pagesOf(player):0,power:player?.power||0,pageState:pages.map(pg=>pg.state),delivered:pages.filter(pg=>pg.state==='delivered').length,pinged:pinged?nameOf(pinged):null,watcher:attendant&&{mode:attendant.mode,page:attendant.page?attendant.page.i:null,x:+attendant.pos.x.toFixed(1),z:+attendant.pos.z.toFixed(1)},templeOpen:templeOpen(),soul:!!player?.soul,nextEvent:+(nextEventAt-clock).toFixed(1),pads:pads.length,player:player&&{alive:player.alive,stomps:player.stomps||0,rams:player.rams||0,score:player.score||0,deaths:player.deaths||0,hp:Math.round(player.hp),shield:Math.round(player.shield),armor:Math.round(player.armor),garment:player.garment?.name||null,heals:player.heals,kills:player.kills},
+   inspect:()=>({active,phase,clock:+clock.toFixed(1),alive:combatants().length,night:+nightLevel().toFixed(2),attendant:attendant&&{x:+attendant.pos.x.toFixed(1),z:+attendant.pos.z.toFixed(1),stunned:clock<attendant.stunUntil},pages:player?pagesOf(player):0,power:player?.power||0,pageState:pages.map(pg=>pg.state),delivered:pages.filter(pg=>pg.state==='delivered').length,pinged:pinged?nameOf(pinged):null,watcher:attendant&&{mode:attendant.mode,page:attendant.page?attendant.page.i:null,x:+attendant.pos.x.toFixed(1),z:+attendant.pos.z.toFixed(1)},templeOpen:templeOpen(),soul:!!player?.soul,pads:pads.length,player:player&&{alive:player.alive,stomps:player.stomps||0,rams:player.rams||0,score:player.score||0,deaths:player.deaths||0,hp:Math.round(player.hp),shield:Math.round(player.shield),armor:Math.round(player.armor),garment:player.garment?.name||null,heals:player.heals,kills:player.kills},
     cash:window.EdenWallet?.get(),bots:bots.map(b=>({kind:b.kind,dressed:!!b.dressed,name:b.name,score:b.score||0,kills:b.kills||0,alive:b.alive,hp:Math.round(b.hp),shield:Math.round(b.shield),down:+(b.model.motion?.downAmount?.()||0).toFixed(2),state:b.state,weapon:b.weapon,armor:b.armor,x:+b.root.position.x.toFixed(1),z:+b.root.position.z.toFixed(1)})),
     zone:zone&&{phase:zone.phase,state:zone.state,r:+zone.r.toFixed(1),x:+zone.center.x.toFixed(1),z:+zone.center.z.toFixed(1)},chests:chests.filter(c=>c.open).length+'/'+chests.length,loot:loot.length,arsenal:combat.arsenal.inspect()}),
    gather:why=>gather(why||'debug'),betray:why=>betray(why||'debug'),hallKey(){hall.keyTaken=true;},hallGreed(){betray('greed');},
