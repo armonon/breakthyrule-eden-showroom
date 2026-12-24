@@ -168,7 +168,7 @@ window.createEdenSecrets=function({T,scene,camera,renderer,garden,combat,reduced
   return true;
  }
  // ---------- Jester knows ----------
- combat?.on('jesterKO',()=>{
+ combat?.on('jesterKO',()=>{if(document.body.classList.contains('fight-night'))return;
   const first=!progress.jesterBeaten;progress.jesterBeaten=true;changed();
   if(first)setTimeout(()=>{combat.jesterSay('Psst… the sky has a door. Behind the sign.');notify('The Fool whispered something about a door…','mystery');},7000);
  });
