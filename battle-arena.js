@@ -1765,9 +1765,10 @@
    objectives=window.createMatchObjectives?.(objectivesContext())||null;
    document.addEventListener('keydown',e=>{if(!active||e.repeat||(window.edenControls?.blockedModifiers(e)??(e.ctrlKey||e.metaKey||e.altKey||e.isComposing))||e.target?.isContentEditable||/^(INPUT|TEXTAREA|SELECT|BUTTON|A)$/.test(e.target?.tagName)||(window.edenControls?.modalOpen?.()??!!document.querySelector('dialog[open]')))return;const k=window.edenControls?.key(e)??e.key.toLowerCase();if(k==='f'){e.preventDefault();if(!heldStrike('f')&&!interact())combat.raiseFists?.();}if(['fire','aim','b'].includes(k)&&player?.hold&&!combat.armed?.()){e.preventDefault();heldStrike(k,null);}if(k==='h'){e.preventDefault();useHeal();}if(k==='market'){e.preventDefault();marketToggle();}if(k==='tab'){e.preventDefault();const b=hud.el.querySelector('.ar-board');b.hidden=false;hud.update();}});
    document.addEventListener('keydown',e=>{if(e.key==='Escape')marketToggle(false);});
-   // Phones: the touch controls lie over the HUD, so a tap on BUY is caught here, before they take it.
-   let buyTap=-1e9;const tapBuy=(e,x,y)=>{if(!active)return;const b=hud?.el.querySelector('.ar-market-btn');if(!b||!b.offsetWidth)return;const r=b.getBoundingClientRect();
-    if(x<r.left||x>r.right||y<r.top||y>r.bottom)return;e.preventDefault();e.stopImmediatePropagation();if(performance.now()-buyTap>400){buyTap=performance.now();marketToggle();}};
+   // Phones: the touch controls lie over the HUD, so a tap on BUY or the bag is caught here, before they take it.
+   let buyTap=-1e9;const tapBuy=(e,x,y)=>{if(!active||document.querySelector('dialog[open]'))return;const on=b=>{if(!b||!b.offsetWidth||getComputedStyle(b).visibility==='hidden')return false;const r=b.getBoundingClientRect();return x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom;};
+    const bag=document.getElementById('bag-launcher'),hit=on(hud?.el.querySelector('.ar-market-btn'))?()=>marketToggle():on(bag)?()=>bag.click():null;
+    if(!hit)return;e.preventDefault();e.stopImmediatePropagation();if(performance.now()-buyTap>400){buyTap=performance.now();hit();}};
    window.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse')tapBuy(e,e.clientX,e.clientY);},{capture:true});
    window.addEventListener('touchstart',e=>{const t=e.changedTouches[0];if(t)tapBuy(e,t.clientX,t.clientY);},{capture:true,passive:false});
    document.addEventListener('keyup',e=>{if((window.edenControls?.key(e)??e.key.toLowerCase())==='tab'&&hud)hud.el.querySelector('.ar-board').hidden=true;});

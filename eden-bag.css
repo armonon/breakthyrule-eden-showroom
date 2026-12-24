@@ -22,3 +22,8 @@
 #bag-launcher{position:absolute;z-index:3;left:max(47px,env(safe-area-inset-left));top:330px;display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 14px 8px 10px;border:1px solid #c9a24a99;border-radius:6px;background:#1d1a14e6;color:#f3e6c4;font:600 13px/1.2 'DM Sans',Arial,sans-serif;cursor:pointer}#bag-launcher:hover{background:#2d271b}#bag-launcher svg{width:24px;height:24px}
 
 #eden-bag .bag-shirt{display:flex;flex-direction:column;gap:4px}#eden-bag .bag-shirt .bag-slot{flex:1}#eden-bag .bag-shirt.on .bag-slot{border-color:#ffd96b;background:#40382a}#eden-bag .bag-shirt button{min-height:44px;border:2px solid #191510;border-radius:2px;background:#5a4c33;color:#fff3cf;font:600 14px/1 inherit;font-family:inherit;cursor:pointer;box-shadow:inset 0 1px 0 #ffffff26}#eden-bag .bag-shirt button:hover{background:#6d5d40}#eden-bag .bag-shirt.on button{background:#ffd96b;color:#241c0d}
+/* In a Nu Apple match a phone has no keyboard to open the bag with: a small button under BUY. */
+@media(pointer:coarse){
+ body.battle-on.touch-arena #world>#bag-launcher{visibility:visible!important;position:absolute;z-index:60;left:auto;right:max(17px,env(safe-area-inset-right));top:calc(112px + env(safe-area-inset-top));width:56px;height:48px;min-height:48px;padding:0;justify-content:center;background:#1d1a14b8;touch-action:manipulation}
+ body.battle-on.touch-arena #bag-launcher span{display:none}
+}

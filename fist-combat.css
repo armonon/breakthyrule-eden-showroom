@@ -56,3 +56,8 @@ body.fight-night #eden-bout{top:88px}
 #eden-rematch{position:absolute;left:50%;top:150px;z-index:5;transform:translateX(-50%);min-height:46px;padding:0 24px;border:2px solid #191510;border-radius:3px;background:linear-gradient(#7d6d4b,#54472f);color:#fff3cf;font:600 16px 'DM Sans',Arial,sans-serif;cursor:pointer}
 #eden-rematch:hover{filter:brightness(1.15)}#eden-rematch:focus-visible{outline:3px solid #9be9ff;outline-offset:2px}
 @media(prefers-reduced-motion:reduce){#eden-round.show{animation:none}}
+/* A bout on a phone: only the stick and the four fight buttons, big and under the thumb. */
+body.eden-mobile-explore.fight-night #eden-mobile-hud :is(.em-use,.em-view,.em-crouch,.em-jump,.em-fight,[data-command="shop"]){display:none}
+body.eden-mobile-explore.fight-night #fight-pad{display:grid;grid-template-columns:repeat(2,82px);gap:12px;right:calc(16px + env(safe-area-inset-right));top:auto!important;bottom:calc(34px + env(safe-area-inset-bottom))!important}
+body.eden-mobile-explore.fight-night #fight-pad button{min-height:82px;border-radius:50%;font:700 14px 'DM Sans',Arial,sans-serif;letter-spacing:.02em}
+body.fight-night #eden-toast:not(.found){display:none}
