@@ -59,7 +59,7 @@ window.createFistCombat=function({T,scene,camera,residents,jesterId='violet-tric
  const vignette=document.createElement('div');vignette.id='fight-vignette';
  const ko=document.createElement('div');ko.id='fight-ko';ko.hidden=true;ko.innerHTML='<strong>KNOCKED OUT</strong><span></span><div class="fight-stars"><b>★</b><b>★</b><b>★</b></div><em class="fight-rise"><i></i></em>';
  const pad=document.createElement('div');pad.id='fight-pad';pad.setAttribute('aria-label','Fight controls');
- pad.innerHTML='<button data-fight="f" aria-label="Punch">PUNCH</button><button data-fight="g" aria-label="Haymaker">POWER</button><button data-fight="q" aria-label="Block">BLOCK</button><button data-fight="c" aria-label="Dodge">DODGE</button>';
+ pad.innerHTML='<button data-xb="RT" data-fight="f" aria-label="Punch">PUNCH</button><button data-xb="LB" data-fight="g" aria-label="Haymaker">POWER</button><button data-xb="LT" data-fight="q" aria-label="Block">BLOCK</button><button data-xb="B" data-fight="c" aria-label="Dodge">DODGE</button>';
  world.append(hud,pop,vignette,ko,pad);
  for(const button of pad.querySelectorAll('button')){
   button.onpointerdown=event=>{event.preventDefault();button.setPointerCapture(event.pointerId);key(button.dataset.fight,true);};
