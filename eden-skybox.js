@@ -100,6 +100,9 @@ window.createEdenSkybox=function(T,scene,{sky,roadX,reduced=false,bounds={minX:-
  const arrows=[0,1,2].map(i=>{const m=new T.Mesh(new T.ShapeGeometry(arrowShape),glowMat(0xff7a4a));m.rotation.x=-Math.PI/2;m.position.set(door.x,.035,door.z+1.6+i*1.5);m.name='Arena arrow';root.add(m);return m;});
  const doorBeacon=new T.PointLight(0xffb36b,1.4,7,1.8);doorBeacon.position.set(door.x,door.height+.5,door.z+1.1);root.add(doorBeacon);
  root.traverse(n=>{if(n.isMesh){n.castShadow=false;n.frustumCulled=n.material!==material;}});
+ // Standing open, the doorway is a sheet of light: what is past it only exists once you step through (garden.js nightNear).
+ const veil=(()=>{const c=document.createElement('canvas');c.width=64;c.height=96;const g=c.getContext('2d'),r=g.createRadialGradient(32,50,4,32,50,62);r.addColorStop(0,'#ffffff');r.addColorStop(.45,'#ffeec2');r.addColorStop(1,'#f0a95c');g.fillStyle=r;g.fillRect(0,0,64,96);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;
+  const m=new T.Mesh(new T.PlaneGeometry(door.width,door.height),new T.MeshBasicMaterial({map:t,fog:false,toneMapped:false}));m.name='Light in the doorway';m.position.set(door.x,door.height/2,door.z-.06);m.visible=false;m.userData.noHit=true;m.raycast=()=>{};root.add(m);return m;})();
  let open=0,target=0,found=false,lastNear=0;const glitches=[];
  const marker=new T.Vector3(door.x,1.75,door.z+.35);
  function passable(){return open>.72;}
@@ -126,7 +129,7 @@ window.createEdenSkybox=function(T,scene,{sky,roadX,reduced=false,bounds={minX:-
    uniforms.glitch.value=g;uniforms.flicker.value=f;uniforms.flash.value=fl;
    uniforms.time.value=reduced?0:time;
    const step=reduced?1:Math.min(1,dt*1.4);open+=Math.sign(target-open)*Math.min(Math.abs(target-open),step);
-   const eased=open*open*(3-2*open);hinge.rotation.y=eased*1.72;spill.intensity=eased*6;
+   const eased=open*open*(3-2*open);hinge.rotation.y=eased*1.72;spill.intensity=eased*6;veil.visible=open>.01;
    const near=viewer?Math.hypot(viewer.position.x-door.x,viewer.position.z-door.z):99;
    knob.visible=backKnob.visible=keyhole.visible=true;
    uniforms.doorGlow.value=found?.8:.6;
