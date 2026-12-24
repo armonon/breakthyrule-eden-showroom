@@ -13,6 +13,10 @@ To bring multiplayer back:
    `/play-status` to `/deployment.js` (302, `force = true`).
 4. Put the "Multiplayer in the menu" lines back in `showroom-start.html`.
 
+One thing on the public site does use the game host while it is solo only: Nu Apple's residents. `cityApi` in
+`deployment.js` names the host, and `server/eden-server.mjs` (`CITY_ORIGINS`) lets breakthyrule.com call `/api/nu-apple/` and
+nothing else, without cookies. When the host is down the street keeps its local crowd. Remove `cityApi` to switch it off.
+
 Multiplayer (accounts, saved characters, the live shared garden with chat and fist fights, Fight Night, the shared
 weather lever, and six-player Beyond Eden rooms) is all in `server/eden-server.mjs`. It already works locally
 (`server/README.md`). Netlify can't run it: Netlify serves static files and short functions, while multiplayer needs one

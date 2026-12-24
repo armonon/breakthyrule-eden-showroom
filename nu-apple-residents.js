@@ -5,7 +5,8 @@
 // nu-apple-life.js its cheap baked people on the ones further off; both ask here who is where.
 //   window.nuAppleResidents = createNuAppleResidents({T, camera, mobile, active, stage})   (app.js)
 //   .ready()                 true once the city has answered and two frames have come
-//   .available()             false on a page with no game server (the static site): the old random crowd stays
+//   .available()             false when no game server answers: the old random crowd stays. The static site asks the
+//                            game host named in deployment.js (cityApi), so breakthyrule.com has the city while it is up
 //   .nearest(x,z,r,n,skip)   ids of the residents out of doors within r of (x,z), nearest first
 //   .at(id)                  {x,z,yaw,pose,act,run} where they are now (half a second behind the server, smoothed)
 //   .person(id)              who they are: name, job, life, home, friends, memories (from the server's last full copy)
@@ -18,7 +19,7 @@
  const POSES=['stand','walk','talk','work','sit','sleep','pray','cheer','preach','trick','beg','sweep','call','fold','dance','cower','clap','run'];
  const ACTS=['idle','home','sleep','eat','work','social','stroll','pray','vote','preach','sermon','meditate','alms','perform','watch','pickpocket','boost','hustle','beg','corner','bless','takein','campaign','jail','hospital','flee','chase','cab','gone'];
  const DELAY=.75;// seconds behind the newest frame: two frames always bracket the moment drawn
- function createNuAppleResidents({T=root.THREE,camera=null,mobile=false,active=()=>true,stage=null,base='',name=()=>''}={}){
+ function createNuAppleResidents({T=root.THREE,camera=null,mobile=false,active=()=>true,stage=null,base=root.showroomDeployment?.cityApi||'',name=()=>''}={}){
   if(/[?&]society=0\b/.test(root.location?.search||''))return null;
   let me='';try{me=localStorage.getItem('nu-apple-me')||'';if(!/^[a-z0-9]{12}$/.test(me)){me=Array.from({length:12},()=>'abcdefghijklmnopqrstuvwxyz0123456789'[Math.random()*36|0]).join('');localStorage.setItem('nu-apple-me',me);}}catch{me='x'+Math.random().toString(36).slice(2,13);}
   let ok=null,fails=0,n=0,full=null,people=new Map(),frames=[],you=null,stopped=false,timer=0,busy=false,lastAt=0,offset=null;

@@ -562,6 +562,7 @@ const valleyRaids = createValleyRaids({dir:path.join(DATA,'valley')});
 // and the one shared valley everybody can watch, lived here (server/valley-world.mjs).
 const valleyWorld = createValleyWorld({dir:path.join(DATA,'valley')});
 // Nu Apple's residents: one city lived here for everybody in the open match (server/nu-apple-world.mjs).
+const CITY_ORIGINS = new Set(['https://breakthyrule.com','https://www.breakthyrule.com']);
 const nuAppleWorld = createNuAppleWorld({dir:path.join(DATA,'nu-apple')});
 
 const findStatic = createStaticFiles({root: ROOT, privateDirs: [DATA, LAB_ENV.LAB_DATA_DIR]});
@@ -597,7 +598,12 @@ const server = http.createServer(async (req, res) => {
       throw new HttpError(404,'Not found.');
     }
     if(url.pathname.startsWith('/api/nu-apple/')) {
-      if(req.method!=='GET' && !sameOrigin(req)) throw new HttpError(403,'Cross-site request refused.');
+      // The shop's own site (static, on Netlify) shows this same city: these two addresses, and only this API, may ask
+      // from there. No cookies are allowed across, so a visitor from there has no account here.
+      const fromShop=CITY_ORIGINS.has(req.headers.origin);res.setHeader('Vary','Origin');
+      if(fromShop)res.setHeader('Access-Control-Allow-Origin',req.headers.origin);
+      if(req.method==='OPTIONS'&&fromShop)return send(res,204,'',{'Access-Control-Allow-Methods':'GET, POST','Access-Control-Allow-Headers':'Content-Type','Access-Control-Max-Age':'86400'});
+      if(req.method!=='GET' && !fromShop && !sameOrigin(req)) throw new HttpError(403,'Cross-site request refused.');
       if(await nuAppleWorld.handle(req,res,url,{readBody,send,ip:clientIp(req),name:userFromRequest(req).user?.name})) return;
       throw new HttpError(404,'Not found.');
     }
