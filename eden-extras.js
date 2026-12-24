@@ -115,40 +115,54 @@ window.createEdenExtras=function({T,scene,camera,garden,combat,secrets,collectio
  const bell=new T.Mesh(new T.CylinderGeometry(.08,.22,.26,20,1,true),new T.MeshStandardMaterial({color:0xd6b14a,metalness:.9,roughness:.25,side:T.DoubleSide}));bell.position.set(bellAt.x,1.72,bellAt.z);scene.add(bell);
  const board=textPlane(1.2,.8,(c,w,h)=>{const r=progress.ring;c.fillStyle='#1e1a2b';c.fillRect(0,0,w,h);c.fillStyle='#f3d27a';c.textAlign='center';c.font='700 46px Georgia';c.fillText('FOOLS\' LADDER',w/2,64);
   if(sharedLadder.length){c.font='26px Georgia';c.fillStyle='#efe7ff';sharedLadder.slice(0,4).forEach((e,i)=>c.fillText((i+1)+'. '+e.name+' · '+e.wins+'W'+(e.best?' · '+e.best.toFixed(1)+'s':''),w/2,112+i*36,w-30));c.font='italic 22px Georgia';c.fillStyle='#bcb2d6';c.fillText('You: '+r.wins+'W '+r.losses+'L'+(r.best?' · best '+r.best.toFixed(1)+'s':''),w/2,282);return;}
-  c.font='30px Georgia';c.fillStyle='#efe7ff';c.fillText('Wins '+r.wins+'   ·   Losses '+r.losses,w/2,130);c.fillText(r.best?'Fastest K.O. '+r.best.toFixed(1)+'s':'No K.O. yet',w/2,180);c.font='italic 24px Georgia';c.fillStyle='#bcb2d6';c.fillText('Ring the bell to fight the Trickster',w/2,240);c.fillText(secrets.online?'(the room\'s ladder appears after a bout)':'(your record, on this device)',w/2,280);},480);
+  c.font='30px Georgia';c.fillStyle='#efe7ff';c.fillText('Wins '+r.wins+'   ·   Losses '+r.losses,w/2,130);c.fillText(r.best?'Best bout '+r.best.toFixed(1)+'s '+'★'.repeat(r.stars||0):r.round?'Reached round '+r.round:'No win yet',w/2,180);c.font='italic 24px Georgia';c.fillStyle='#bcb2d6';c.fillText('Ring the bell to fight the Trickster',w/2,240);c.fillText(secrets.online?'(the room\'s ladder appears after a bout)':'(your record, on this device)',w/2,280);},480);
  board.position.set(bellAt.x+.9,1.25,bellAt.z);board.rotation.y=-Math.PI/4;scene.add(board);
  const boardPost=new T.Mesh(new T.BoxGeometry(.08,1.2,.08),iron);boardPost.position.set(bellAt.x+.9,.6,bellAt.z-.05);scene.add(boardPost);
  const banner=document.createElement('div');banner.id='eden-bout';banner.hidden=true;world.append(banner);
- let bout=null;
+ let bout=null;const SPOT={x:theater.x,z:theater.z-8.7,yaw:0};
  function ringBell(){
   if(bout)return;const p=getPlayer();if(!p)return;
-  const forward=p.forward.clone().setY(0).normalize(),at=p.position.clone().setY(0).addScaledVector(forward,2.6),yaw=Math.atan2(-forward.x,-forward.z);
+  // Always on the open ground before the stage: the paving on the arch's far side; benches stand round the bell.
+  window.breakThyRuleShowroom?.teleport?.(SPOT.x,SPOT.z,SPOT.yaw);
+  const at=new T.Vector3(SPOT.x,0,SPOT.z+2.6),yaw=Math.PI;
   if(!combat?.startBout(at,yaw)){secrets.notify('The Trickster is still seeing stars. Try again in a moment.');return;}
-  bout={start:now(),dealt:0,taken:0};document.body.classList.add('fight-night');ambience?.setCrowd?.(1);ambience?.bell?.();banner.hidden=false;requestDraw();
+  bout={start:now(),round:1,from:now(),dealt:0,downs:0,rest:0};document.body.classList.add('fight-night');ambience?.setCrowd?.(1);ambience?.bell?.();rematch.hidden=true;card(1);requestDraw();
  }
+ // The bout: three rounds, a new trick in each. Put him down to win the round; stay down for the count and it is over.
+ const ROUND=90,NAMES=['','THE FOOL','THE TRICKSTER','THE KING OF FOOLS'],TIPS=['','Gold ring: block. Red ring: dodge. Then hit back.','He swings in twos and threes now, and he tackles.','He fakes. He vanishes. Watch your sides.'];
+ const intro=document.createElement('div');intro.id='eden-round';intro.hidden=true;intro.setAttribute('role','status');world.append(intro);let introTimer=0;
+ const rematch=document.createElement('button');rematch.id='eden-rematch';rematch.type='button';rematch.hidden=true;rematch.textContent='Fight again';rematch.onclick=()=>{rematch.hidden=true;ringBell();stage?.focus?.({preventScroll:true});};world.append(rematch);
+ function card(n){intro.innerHTML='<small></small><strong></strong><span></span>';intro.children[0].textContent=n===3?'Final round':'Round '+n;intro.children[1].textContent=NAMES[n];intro.children[2].textContent=TIPS[n];intro.hidden=false;intro.className='';void intro.offsetWidth;intro.className='show';clearTimeout(introTimer);introTimer=setTimeout(()=>{intro.hidden=true;},2700);banner.hidden=false;}
+ const clock=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
  function endBout(result){
-  if(!bout)return;const seconds=now()-bout.start,r=progress.ring;bout=null;document.body.classList.remove('fight-night');combat.endBout();ambience?.setCrowd?.(0);
+  if(!bout)return;const b=bout,seconds=now()-b.start,r=progress.ring;bout=null;intro.hidden=true;if(result==='win')combat.cheer?.();combat.endBout();ambience?.setCrowd?.(0);
+  const stars=result==='win'?3-Math.min(2,b.downs):0;r.round=Math.max(r.round||0,result==='win'?3:b.round);r.stars=Math.max(r.stars||0,stars);
   if(result==='win'){r.wins++;r.best=r.best?Math.min(r.best,seconds):seconds;}else r.losses++;
-  r.history=[{result,seconds:+seconds.toFixed(1),at:Date.now()},...(r.history||[])].slice(0,10);secrets.changed();board.userData.redraw();
+  r.history=[{result,seconds:+seconds.toFixed(1),round:b.round,at:Date.now()},...(r.history||[])].slice(0,10);secrets.changed();board.userData.redraw();
   // Signed in to the Eden server: the bout goes on the room's ladder (server/world.mjs).
   if(secrets.online)secrets.call('ladder',{result,seconds:+seconds.toFixed(1)}).then(d=>{sharedLadder=d.ladder||[];board.userData.redraw();}).catch(()=>{});
-  banner.textContent=result==='win'?'YOU WIN · K.O. IN '+seconds.toFixed(1)+'s':result==='decision'?'DECISION · THE JUDGES SCORE IT YOURS':'THE FOOL WINS';banner.className='show '+result;
-  setTimeout(()=>{banner.hidden=true;banner.className='';},4000);
-  if(result!=='loss'&&!progress.wraps){progress.wraps=true;secrets.changed();combat.setWraps(true);setTimeout(()=>secrets.notify('Unlocked: the Fool\'s Wraps. Your hands are taped in violet.','found'),1500);}
+  banner.textContent=result==='win'?'YOU BEAT THE KING OF FOOLS · '+clock(seconds)+' · '+'★'.repeat(stars)+'☆'.repeat(3-stars):'THE FOOL WINS · YOU REACHED ROUND '+b.round+' OF 3';banner.className='show '+result;banner.hidden=false;rematch.hidden=false;
+  setTimeout(()=>{if(bout)return;document.body.classList.remove('fight-night');banner.hidden=true;banner.className='';rematch.hidden=true;},8000);
+  if(b.round>1&&!progress.wraps){progress.wraps=true;secrets.changed();combat.setWraps(true);setTimeout(()=>secrets.notify('Unlocked: the Fool\'s Wraps. Your hands are taped in violet.','found'),1500);}
  }
+ // He is down: the crowd, the bell, and either the next round or the end.
+ function roundWon(){if(!bout||bout.rest)return;if(bout.round>=3){bout.rest=now();setTimeout(()=>endBout('win'),1300);return;}bout.rest=now();ambience?.setCrowd?.(1);banner.textContent='ROUND '+bout.round+' IS YOURS';}
  combat?.on('landed',e=>{if(bout&&e.target==='jester')bout.dealt+=e.damage;});
- combat?.on('jesterKO',()=>{if(bout)endBout('win');});
+ combat?.on('jesterKO',roundWon);
+ combat?.on('playerDown',()=>{if(bout)bout.downs++;});
  combat?.on('playerKO',()=>{if(bout)endBout('loss');});
  if(progress.wraps)combat?.setWraps(true);
  secrets.onChange(p=>{if(p.wraps)combat?.setWraps(true);});
  secrets.onWorld(data=>{if(Array.isArray(data.ladder)){sharedLadder=data.ladder;board.userData.redraw();}});
  secrets.register({position:bellAt,radius:2.6,height:1.9,enabled:()=>!bout,label:'RING THE BELL · FIGHT NIGHT',action:ringBell});
  bell.userData.onPick=()=>{const p=getPlayer();if(p&&Math.hypot(p.position.x-bellAt.x,p.position.z-bellAt.z)<4)ringBell();};addPickable(bell);
- const ROUND=120;
  function updateBout(){
-  if(!bout)return false;const left=ROUND-(now()-bout.start),state=combat.inspect();
-  banner.textContent='FIGHT NIGHT · '+Math.max(0,Math.ceil(left))+'s · FIRST DOWN LOSES';
-  if(left<=0){endBout(bout.dealt>=60&&state.player.hp>=state.jester.hp?'decision':'loss');}
+  if(!bout)return false;const state=combat.inspect(),p=getPlayer();banner.className='';
+  // Walked off (or into another world): the bout is his.
+  if(p&&bellAt&&Math.hypot(p.position.x-SPOT.x,p.position.z-SPOT.z)>12){endBout('loss');return true;}
+  if(bout.rest){if(bout.round<3&&now()-bout.rest>2.5&&combat.resting()){bout.rest=0;bout.round++;bout.from=now();combat.nextRound(bout.round);ambience?.bell?.();card(bout.round);}return true;}
+  const left=ROUND-(now()-bout.from);banner.textContent='ROUND '+bout.round+' OF 3 · '+NAMES[bout.round]+' · '+clock(Math.max(0,Math.ceil(left)));
+  if(left<=0&&!state.player.down){if(state.player.hp>=state.jester.hp){if(bout.round>=3)endBout('win');else{bout.round++;bout.from=now();combat.nextRound(bout.round);ambience?.bell?.();card(bout.round);}}else endBout('loss');}
   return true;
  }
  function update(time,dt){
@@ -163,7 +177,7 @@ window.createEdenExtras=function({T,scene,camera,garden,combat,secrets,collectio
  }
  return {
   // The Play menu's fight: beside the bell, on open ground, facing the ring; the bell goes at once.
-  fightNight:{x:theater.x+3.2,z:theater.z+7.4,yaw:Math.PI,start:ringBell,get on(){return !!bout;}},
+  fightNight:{...SPOT,start:ringBell,get on(){return !!bout;}},
   update,
   blocks(next){return Math.hypot(next.x-bellAt.x,next.z-bellAt.z)<.35||(Math.abs(next.x-TOLL.x)<.5&&Math.abs(Math.abs(next.z-TOLL.z)-1.3)<.45);},
   inspect:()=>({hidden:hidden.map(h=>({id:h.id,found:progress.found.includes(h.id),loaded:!!h.model})),drop:dropState(),toll:!!progress.toll,roadMeters:Math.round(progress.roadMeters||0),bout:bout?{seconds:+(now()-bout.start).toFixed(1),dealt:bout.dealt}:null,ring:progress.ring})

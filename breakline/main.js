@@ -5,29 +5,29 @@
 // The player moves with the game's own movement (player-movement.js + parkour.js through expedition-controller.js:
 // sprint, slide, vault and clamber), with this mode's kit on top: thrust, ground pound, a hover while aiming in the
 // air and a sprinting shoulder charge. Bots press the same buttons through the same weapon code.
-import { movementWorld, navGrid, rayBoxes, setBarrier, floorAt, TEAM, PAD_X, BOUNDS } from './arena.js?v=9a06da5259a8';
-import { WEAPONS, LOADOUT, PRESET, applyDamage, damageAt, makeFighter, arm, MEDALS } from './rules.js?v=9a06da5259a8';
-import { createFigure, gunMesh } from './fighters.js?v=9a06da5259a8';
-import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=9a06da5259a8';
-import { createSim, findHolds } from './sim.js?v=9a06da5259a8';
-import { installMovement, makeMover } from './sim-move.js?v=9a06da5259a8';
+import { movementWorld, navGrid, rayBoxes, setBarrier, floorAt, TEAM, PAD_X, BOUNDS } from './arena.js?v=bd16822581f3';
+import { WEAPONS, LOADOUT, PRESET, applyDamage, damageAt, makeFighter, arm, MEDALS } from './rules.js?v=bd16822581f3';
+import { createFigure, gunMesh } from './fighters.js?v=bd16822581f3';
+import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=bd16822581f3';
+import { createSim, findHolds } from './sim.js?v=bd16822581f3';
+import { installMovement, makeMover } from './sim-move.js?v=bd16822581f3';
 
-import { createHooks } from './hooks.js?v=9a06da5259a8';
-import { install as installBodies } from './bodies.js?v=9a06da5259a8';
-import { install as installViewGuns } from './viewguns.js?v=9a06da5259a8';
-import { install as installMaps, mapId, mapLayout, buildMap, loadMap } from './maps.js?v=9a06da5259a8';
-import { install as installThermal } from './thermal.js?v=9a06da5259a8';
-import { install as installFeel } from './feel.js?v=9a06da5259a8';
-import { install as installImpacts } from './impacts.js?v=9a06da5259a8';
-import { install as installStyles } from './styles.js?v=9a06da5259a8';
-import { install as installPost, tierAtLoad, patchChunks } from './post.js?v=9a06da5259a8';
-import { install as installReverb } from './reverb.js?v=9a06da5259a8';
-import { install as installFx } from './fx.js?v=9a06da5259a8';
-import { install as installShake } from './shake-feel.js?v=9a06da5259a8';
-import { install as installCues } from './cues.js?v=9a06da5259a8';
-import { install as installReport } from './report.js?v=9a06da5259a8';
-import { install as installCoach } from './coach.js?v=9a06da5259a8';
-import { install as installOptions, applyPalette } from './options.js?v=9a06da5259a8';
+import { createHooks } from './hooks.js?v=bd16822581f3';
+import { install as installBodies } from './bodies.js?v=bd16822581f3';
+import { install as installViewGuns } from './viewguns.js?v=bd16822581f3';
+import { install as installMaps, mapId, mapLayout, buildMap, loadMap } from './maps.js?v=bd16822581f3';
+import { install as installThermal } from './thermal.js?v=bd16822581f3';
+import { install as installFeel } from './feel.js?v=bd16822581f3';
+import { install as installImpacts } from './impacts.js?v=bd16822581f3';
+import { install as installStyles } from './styles.js?v=bd16822581f3';
+import { install as installPost, tierAtLoad, patchChunks } from './post.js?v=bd16822581f3';
+import { install as installReverb } from './reverb.js?v=bd16822581f3';
+import { install as installFx } from './fx.js?v=bd16822581f3';
+import { install as installShake } from './shake-feel.js?v=bd16822581f3';
+import { install as installCues } from './cues.js?v=bd16822581f3';
+import { install as installReport } from './report.js?v=bd16822581f3';
+import { install as installCoach } from './coach.js?v=bd16822581f3';
+import { install as installOptions, applyPalette } from './options.js?v=bd16822581f3';
 
 const THREE = window.THREE;
 // The parts' shared context: filled in before anything is played (see docs/breakline/README.md).
@@ -105,6 +105,7 @@ function crackle(gain = .25, hp = 2400, dur = .35) {
   s.buffer = noiseBuf; f.type = 'highpass'; f.frequency.value = hp; g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
   s.connect(f).connect(g).connect(master); s.start(t); s.stop(t + dur);
 }
+const STILL = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 function onEffect(e) {
   if (ctx.footfall?.(e) || !steps) return;   // a map whose floors sound of what they are made of does its own (shake-feel.js)
   try { if (e.kind === 'footstep:step') steps.step('stone', e.args[1] ?? 4); else if (e.kind === 'footstep:land') steps.land('stone', e.args[1] ?? .6); else if (e.kind === 'footstep:slide') steps.slide('stone', .6); } catch { }
@@ -655,9 +656,22 @@ function placeCamera(dt, now, alpha = 1) {
     if (f.launch) { ex = f.x; ey = f.y + 1.62; ez = f.z; }
     else { const c = controller.position, e = P.prevEye, far = !e || Math.abs(c.x - e[0]) + Math.abs(c.z - e[2]) > 2.5, k = far ? 1 : alpha; ex = far ? c.x : e[0] + (c.x - e[0]) * k; ey = far ? c.y : e[1] + (c.y - e[1]) * k; ez = far ? c.z : e[2] + (c.z - e[2]) * k; }
     if (P.corr) { ex += P.corr[0]; ey += P.corr[1]; ez += P.corr[2]; }
-    camera.position.set(ex, ey, ez);
+    // The body under the view: a landing sinks the eyes for a moment by how fast you came down, and a strafe tips the
+    // head a little into it (not while aiming). Small on purpose, and none of it with reduced motion.
     const y = P.look.yaw, p = P.look.pitch + jy;
+    if (!STILL && dt > 0) {
+      const vy = P.eyeY === undefined || f.launch ? 0 : Math.max(-25, Math.min(25, (ey - P.eyeY) / dt)); P.eyeY = ey;
+      P.vyS = (P.vyS || 0) + (vy - (P.vyS || 0)) * Math.min(1, dt * 14);
+      if (f.air) P.fallV = Math.min(P.fallV || 0, P.vyS); else { if (P.wasAir) P.dipV = (P.dipV || 0) - Math.max(0, Math.min(11, -(P.fallV || 0) - 3)) * .12; P.fallV = 0; }
+      P.wasAir = !!f.air;
+      { let v = P.dipV || 0, x = P.dip || 0; const n = Math.max(1, Math.ceil(Math.min(dt, .25) * 240)), h = Math.min(dt, .25) / n; for (let i = 0; i < n; i++) { v += (-150 * x - 16 * v) * h; x += v * h; } P.dipV = v; P.dip = Math.max(-.09, Math.min(.03, x)); }
+      const side = (-f.vx * Math.cos(y) + f.vz * Math.sin(y)) / 8;
+      P.roll = (P.roll || 0) + (Math.max(-1, Math.min(1, side)) * .011 * (P.aim ? .25 : 1) - (P.roll || 0)) * Math.min(1, dt * 7);
+      ey += P.dip;
+    }
+    camera.position.set(ex, ey, ez);
     camera.lookAt(ex + Math.sin(y + jx) * Math.cos(p), ey + Math.sin(p), ez + Math.cos(y + jx) * Math.cos(p));
+    if (P.roll && !(settings.wobble > 0)) camera.rotateZ(-P.roll);   // with the wobble on (shake-feel.js) that leans the head instead
     const W = WEAPONS[f.weapons[f.slot]?.kind];
     const sprint = f.sprinting ? 1 : 0;
     // Sprint ends aiming: a fresh press of the sprint key (a push past the stick's ring, L3) lowers the gun.
@@ -790,7 +804,7 @@ function maybeSplat() {
   if (splatStarted || splatQuery === '0' || (!splatQuery && !SPLAT_BY_DEFAULT)) return;
   if ((!splatQuery || splatQuery === '1') && (L.id !== 'nuapple' || phoneLike())) return;
   splatStarted = true;
-  import('./splat.js?v=9a06da5259a8').then(m => m.install(ctx)).catch(e => console.warn('[breakline] the splat did not start; the Form look stays', e));
+  import('./splat.js?v=bd16822581f3').then(m => m.install(ctx)).catch(e => console.warn('[breakline] the splat did not start; the Form look stays', e));
 }
 maybeSplat();
 // ---------------------------------------------------------------- online: net.js is fetched only when ONLINE is pressed
@@ -805,7 +819,7 @@ async function goOnline(code) {
   startAudio(); onlineNote('Connecting…');
   for (const b of ['online', 'room-join']) $(b).disabled = true;
   try {
-    if (!net) { const { createNet } = await import('./net.js?v=9a06da5259a8'); net = createNet(ctx); window.breaklineNet = net; }
+    if (!net) { const { createNet } = await import('./net.js?v=bd16822581f3'); net = createNet(ctx); window.breaklineNet = net; }
   } catch (e) { console.error(e); onlineNote('Online play did not load.', true); for (const b of ['online', 'room-join']) $(b).disabled = false; return; }
   net.join(code, { status: onlineNote, failed: () => { for (const b of ['online', 'room-join']) $(b).disabled = false; } });
 }

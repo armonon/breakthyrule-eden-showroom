@@ -28,6 +28,7 @@ import { createFight } from '/cowninja/fight.js';
 import { gameNow, advanceClock } from '/cowninja/clock.js';
 import { createSlaughter } from '/cowninja/slaughter.js';
 import { createMusic } from '/cowninja/music.js';
+import { createNarrator } from '/cowninja/narrator.js';
 import { temperOf, RIDDEN } from '/cowninja/names.js';
 import { createTags } from '/cowninja/tags.js';
 import { createKillFloor } from '/cowninja/killfloor.js';
@@ -39,7 +40,7 @@ const query = new URLSearchParams(location.search);
 // The look: photoreal at night (default); anime dusk or anime rain (?style=dusk | rain; P cycles them in game);
 // or the painted late-afternoon style (?style=painted).
 // Player settings, kept in this browser. The look and the graphics level are read at start (a URL parameter wins).
-const SETTINGS_KEY = 'cowninja-settings', SETTINGS_DEFAULT = { sensitivity: 1, invertY: false, volume: .8, music: .7, quality: 'auto', style: 'photo', shake: true, fov: 62, hints: true, difficulty: 'night', sash: 'red' };
+const SETTINGS_KEY = 'cowninja-settings', SETTINGS_DEFAULT = { sensitivity: 1, invertY: false, volume: .8, music: .7, narrator: 1, captions: true, quality: 'auto', style: 'photo', shake: true, fov: 62, hints: true, difficulty: 'night', sash: 'red' };
 const settings = (() => { try { return { ...SETTINGS_DEFAULT, ...JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}') }; } catch { return { ...SETTINGS_DEFAULT }; } })();
 const saveSettings = () => { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch { /* private mode */ } };
 const QUALITY = { high: 0, medium: 1, low: 2, lowest: 3 };
@@ -154,13 +155,13 @@ async function boot() {
     dodgeAt = now; crouchOn = false; graceUntil = Math.max(graceUntil, now + D.safe * 1000); fight.cancel(); foot.face?.(Math.atan2(dx, dz), .45); foot.shove?.(dx * D.push, dz * D.push); foot.play('cnRoll', { fade: .04, speed: 1.9, mask: 'full', arms: true }); audio.land?.('grass', .4); fx.puff(p.x, .1, p.z, 3); return true;
   }
   let bodyAlarm = null;
-  function raiseAlarm(why, theirs = true) { if (alarm) return; if (theirs) stats.heard = true; alarm = true; alarmAt = 0; { const a = actor(); hunt.x = a.x; hunt.z = a.z; hunt.next = gameNow() + 1500; } response.calledAt = gameNow(); truck.start(); audio.siren(6); if (why) say(why, 3); }
+  function raiseAlarm(why, theirs = true) { if (alarm) return; if (theirs) stats.heard = true; alarm = true; alarmAt = 0; { const a = actor(); hunt.x = a.x; hunt.z = a.z; hunt.next = gameNow() + 1500; } response.calledAt = gameNow(); truck.start(); audio.siren(6); narrator.say('alarm'); if (why) say(why, 3); }
   function onEvent(e) {
     if (e.type === 'knockout') {
       if (e.by === 'blast') { stats.blasted = (stats.blasted || 0) + 1; return; }   // their own bomb: not yours to answer for
-      if (e.by === 'fists') { health = Math.min(100, health + TUNE.heart.fists); provoke('assault', 'assault'); stats.knockouts++; audio.hit('kill', e.farmer.p.x, e.farmer.p.z, 1.1); audio.hit(Math.random() < .5 ? 'voice-a-death' : 'voice-b-death', e.farmer.p.x, e.farmer.p.z, .9); farmers.noise(e.farmer.p.x, e.farmer.p.z, 12, .6); return; }
-      if (e.by === 'takedown') { takedowns++; say('TAKEN DOWN', 1.1); audio.hit('body', e.farmer.p.x, e.farmer.p.z, .7); return; }
-      provoke(e.by === 'herd' ? 'herdTrample' : 'trample', 'trampled'); e.by === 'herd' ? stats.herdKnockouts++ : stats.knockouts++; shake = Math.max(shake, Math.min(.9, e.speed / 16)); if (e.by !== 'herd') say(e.speed > 13 ? 'FLATTENED' : 'KNOCKED OUT', 1.2);
+      if (e.by === 'fists') { health = Math.min(100, health + TUNE.heart.fists); provoke('assault', 'assault'); stats.knockouts++; audio.hit('kill', e.farmer.p.x, e.farmer.p.z, 1.1); audio.hit(Math.random() < .5 ? 'voice-a-death' : 'voice-b-death', e.farmer.p.x, e.farmer.p.z, .9); farmers.noise(e.farmer.p.x, e.farmer.p.z, 12, .6); narrator.down('fists', e.farmer.role === 'drover'); return; }
+      if (e.by === 'takedown') { takedowns++; narrator.down('takedown', e.farmer.role === 'drover'); say('TAKEN DOWN', 1.1); audio.hit('body', e.farmer.p.x, e.farmer.p.z, .7); return; }
+      narrator.down('trample', e.farmer.role === 'drover'); provoke(e.by === 'herd' ? 'herdTrample' : 'trample', 'trampled'); e.by === 'herd' ? stats.herdKnockouts++ : stats.knockouts++; shake = Math.max(shake, Math.min(.9, e.speed / 16)); if (e.by !== 'herd') say(e.speed > 13 ? 'FLATTENED' : 'KNOCKED OUT', 1.2);
       audio.hit(e.speed > 11 ? 'kill' : 'body', e.farmer.p.x, e.farmer.p.z, 1.2); audio.hit(Math.random() < .5 ? 'voice-a-death' : 'voice-b-death', e.farmer.p.x, e.farmer.p.z, .9); raiseAlarm();
     }
     // Seen: he shouts, and unless he is silenced in the next few seconds the alarm goes up.
@@ -172,7 +173,7 @@ async function boot() {
       if (e.hit) { const through = mode === 'foot' ? Math.max(fight.raised?.() ? .6 : 1, 0) : 1; damage((mode === 'foot' ? TUNE.staff.pistol.damageFoot : TUNE.staff.pistol.damageRide) * through, e.dx, e.dz, 2); } }
     else if (e.type === 'lob') blasts.spawn(e.x, e.z);
     else if (e.type === 'police-coming') { /* the siren says it */ }
-    else if (e.type === 'police-arrived') rig.wideUntil = gameNow() + 3500, say(e.role === 'heavy' ? 'HEAVY UNITS ARE OUT OF THE TRUCK' : e.z < -120 ? 'THEY HAVE CLOSED THE ROAD FURTHER DOWN · GO ROUND THEM' : `${e.count} POLICE BEYOND THE GATE`, 2.6);
+    else if (e.type === 'police-arrived') rig.wideUntil = gameNow() + 3500, narrator.say('police'), say(e.role === 'heavy' ? 'HEAVY UNITS ARE OUT OF THE TRUCK' : e.z < -120 ? 'THEY HAVE CLOSED THE ROAD FURTHER DOWN · GO ROUND THEM' : `${e.count} POLICE BEYOND THE GATE`, 2.6);
     else if (e.type === 'police-car-hit') { provoke('policeVehicle', 'police car'); shake = Math.max(shake, .7); audio.hit('metal', e.x, e.z, 1.4, .6); say('A POLICE CAR IS HIT · THEY WILL ANSWER FOR IT', 2.6); }
     else if (e.type === 'spotted') { say('SPOTTED', 1.4); audio.hit(Math.random() < .5 ? 'voice-a-pain' : 'voice-b-pain', e.farmer.p.x, e.farmer.p.z, .8, .8); if (!alarm && !alarmAt) alarmAt = gameNow() + 4500; }
     else if (e.type === 'windup') window.EdenMelee?.sound('glint', .8);
@@ -181,21 +182,30 @@ async function boot() {
     else if (e.type === 'run-over') { damage(Math.min(mode === 'foot' ? 70 : 40, (mode === 'foot' ? 30 : 14) + e.speed * 1.6), e.dx, e.dz, 7); audio.hit('metal', actor().x, actor().z, 1.2); }
     else if (e.type === 'rammed-truck') { shake = 1; fx.sparks(cow.state.x + cow.state.forward.x * 1.5, 1, cow.state.z + cow.state.forward.z * 1.5, cow.state.forward.x, cow.state.forward.z, 30); say(e.square > .88 ? 'PERFECT ANGLE' : 'SIDE HIT', 1.4); audio.hit('metal', cow.state.x, cow.state.z, 1.4, .7); }
     else if (e.type === 'glanced') { shake = Math.max(shake, .35); audio.hit('metal', cow.state.x, cow.state.z, .7); }
-    else if (e.type === 'flipped') { { const t = truck.body.read().p; fx.sparks(t[0], .5, t[2], 0, 0, 40); fx.puff(t[0], .3, t[2], 14); } provoke('vehicle', 'truck'); stats.flips++; say('TRUCK FLIPPED', 2); audio.hit('metal', cow.state.x, cow.state.z, 1.5, .55); }
+    else if (e.type === 'flipped') { { const t = truck.body.read().p; fx.sparks(t[0], .5, t[2], 0, 0, 40); fx.puff(t[0], .3, t[2], 14); } provoke('vehicle', 'truck'); stats.flips++; narrator.say('truck'); say('TRUCK FLIPPED', 2); audio.hit('metal', cow.state.x, cow.state.z, 1.5, .55); }
     else if (e.type === 'truck-coming') say('THEY CALLED THE TRUCK', 2.4);
   }
+  // The narrator (narrator.js decides what is worth saying; the music makes room for him).
+  const script = await fetch('/assets/cowninja/narrator/lines.json?v=2').then(r => r.json()).catch(() => ({ lines: {} }));
+  const takes = await fetch('/assets/cowninja/narrator/manifest.json?v=2').then(r => r.json()).catch(() => ({}));
+  const narrator = createNarrator({ lines: script.lines, files: takes.files, now: () => gameNow() / 1000,
+    play: file => audio.voice(`/assets/cowninja/narrator/${file}?v=${takes.hashes[file]}`),
+    caption: c => { const el = hud.caption; music.volume(settings.music * .55 * (c ? .45 : 1)); el.hidden = !c || !settings.captions; if (c) { el.firstChild.textContent = c.text; el.lastChild.textContent = c.source; el.lastChild.hidden = !c.source; } },
+    memory: { load() { try { return JSON.parse(localStorage.getItem('cowninja-narrator') || '{}'); } catch { return {}; } }, save(h) { try { localStorage.setItem('cowninja-narrator', JSON.stringify(h)); } catch { /* private mode */ } } } });
+  const hearNarrator = () => { audio.voiceVolume(settings.narrator); narrator.enable(settings.narrator > 0); }; hearNarrator();
+  const nearFloor = a => { return TUNE.line.stations.some(([x, z]) => Math.hypot(a.x - x, a.z - z) < 14); };
   const fx = createFx({ scene, camera, quality: Number(query.get('q') ?? (settings.quality !== 'auto' && QUALITY[settings.quality] != null ? QUALITY[settings.quality] : (matchMedia?.('(pointer: coarse)').matches ? 2 : 0))), rain: query.get('rain') === '1' || STYLE === 'rain' });
   const farmers = createFarmers({ scene, physics, world, cow, blood, onEvent, target: actor });
   const truck = createTruck({ scene, physics, world, cow, blood, onEvent, assets, target: actor });
   // The herd reports what happens to it: cows freed, blows on a gate, a gate that gives or holds, cows made safe.
   let cine = null, lastSaveAt = 0, commandAt = -1e9;
   function onHerd(e) {
-    if (e.type === 'released') { audio.moo(.3, actor().x, actor().z); say(`${roll(e.names)} ${e.count === 1 ? 'IS' : 'ARE'} FREE · ${herd.freeCount} IN THE HERD`, 4); }
+    if (e.type === 'released') { narrator.say('free'); audio.moo(.3, actor().x, actor().z); say(`${roll(e.names)} ${e.count === 1 ? 'IS' : 'ARE'} FREE · ${herd.freeCount} IN THE HERD`, 4); }
     else if (e.type === 'charge') { audio.moo(.3); say(e.led ? `CHARGE · ${e.cows} ${e.cows === 1 ? 'COW' : 'COWS'} WITH YOU` : 'CHARGE', 1.6); }
     else if (e.type === 'thud') { fx.puff(e.gate.x, .6, e.gate.z, 4); if (e.power > 6) fx.sparks(e.gate.x, 1, e.gate.z, 0, 0, 6); audio.hit(e.gate.kind === 'main' ? 'metal' : 'wood', e.gate.x, e.gate.z, Math.min(1.4, .5 + e.power / 14)); shake = Math.max(shake, Math.min(.5, e.sum / e.need * .45)); }
     else if (e.type === 'break') {
       rig.wideUntil = gameNow() + 3000; fx.sparks(e.gate.x, 1.1, e.gate.z, e.gate.n[0], e.gate.n[1], 50); fx.puff(e.gate.x, .5, e.gate.z, 18);
-      audio.hit('metal', e.gate.x, e.gate.z, 1.6, .6); audio.moo(.35); shake = 1; hitStopUntil = performance.now() + 90; raiseAlarm(); provoke('gate', 'gate');
+      audio.hit('metal', e.gate.x, e.gate.z, 1.6, .6); audio.moo(.35); shake = 1; hitStopUntil = performance.now() + 90; if (e.gate.kind !== 'main') narrator.say('gate'); raiseAlarm(); provoke('gate', 'gate');
       say(e.gate.kind === 'main' ? 'THE MAIN GATE IS DOWN · RUN' : e.alone ? 'THEY BROKE IT THEMSELVES · GET BACK TO THEM' : 'THE GATE GIVES', 2.6);
       // A short look at the breakthrough from beyond the gate. Any input takes the camera back.
       if (cinematic) { const d = e.gate.n, tx = -d[1], tz = d[0]; cine = { until: gameNow() + 1700, pos: [e.gate.x + d[0] * 9 + tx * 5, 2.6, e.gate.z + d[1] * 9 + tz * 5], aim: [e.gate.x, 1.2, e.gate.z] }; }
@@ -203,13 +213,13 @@ async function boot() {
     else if (e.type === 'bounce') { const left = Math.round(e.left * 100);
       say(e.alone ? `ONE COW WON'T BREAK IT · GATE ${left}% · RIDE AT IT WITH THE HERD BEHIND YOU, OR AIM F AT IT`
         : `THE GATE HELD · ${Math.round(e.power)} OF ${Math.round(e.need)} FORCE · GATE ${left}% · CHARGE AGAIN, IT'S WEAKER NOW`, 4); }
-    else if (e.type === 'saved') { lastSaveAt = gameNow(); saveRun(); }
+    else if (e.type === 'saved') { lastSaveAt = gameNow(); narrator.call('saved', e.name); saveRun(); }
     else if (e.type === 'waiting') say('TOO FAR AHEAD OF YOU · THE HERD HAS STOPPED TO WAIT', 3);
-    else if (e.type === 'lost') say('THE HERD HAS LOST YOU · ALONE, GUARDS WILL ROPE THEM · Q CALLS THEM', 3.5);
+    else if (e.type === 'lost') narrator.say('alone'), say('THE HERD HAS LOST YOU · ALONE, GUARDS WILL ROPE THEM · Q CALLS THEM', 3.5);
     else if (e.type === 'found') say('THE HERD HAS FOUND YOU', 1.6);
     else if (e.type === 'auto-charge') { audio.moo(.3); say(`THE HERD IS GOING FOR THE ${e.gate.kind === 'hall' ? 'HOLDING PEN' : 'PEN'} · ${e.cows} COWS`, 3); }
     else if (e.type === 'auto-quit') say('THE HERD GAVE UP ON THAT GATE · IT NEEDS MORE OF THEM', 3);
-    else if (e.type === 'cow-lost') { if (e.cause === 'line') { say(`${e.name} IS DEAD`, 3.5); audio.hit('kill', e.x, e.z, .9, .7); saveRun(); } blood.burst(e.x, 1, e.z, 0, 0, 22); blood.splat?.(e.x, e.z, 1.6); }
+    else if (e.type === 'cow-lost') { narrator.call('lost', e.name); if (e.cause === 'line') { say(`${e.name} IS DEAD`, 3.5); audio.hit('kill', e.x, e.z, .9, .7); saveRun(); } blood.burst(e.x, 1, e.z, 0, 0, 22); blood.splat?.(e.x, e.z, 1.6); }
   }
   const herd = createHerd({ scene, world, cow, farmers, assets, leader: actor, onEvent: onHerd });
   farmers.setNav(herd.nav); cow.who = { ...RIDDEN };
@@ -217,11 +227,11 @@ async function boot() {
   function roll(names = [], most = 2) { return names.length <= most + 1 ? names.length < 2 ? names[0] || 'A COW' : names.slice(0, -1).join(', ') + ' AND ' + names[names.length - 1] : names.slice(0, most).join(', ') + ` AND ${names.length - most} MORE`; }
   // The slaughter line: what the clock is for.
   const slaughter = createSlaughter({ scene, world, herd, farmers, leader: actor, onEvent: e => {
-    if (e.type === 'line-call') { audio.bell?.(); say(`THE LINE IS READY · THEY ARE COMING FOR ${e.cow.name}`, 3.5); }
-    else if (e.type === 'line-led') { audio.moo(.5, e.cow.p.x, e.cow.p.z, 'distress'); say(e.kind === 'catch' ? `THEY HAVE ROPED ${e.cow.name}` : `${e.cow.name} IS ON THE ROPE · STOP HIM OR CUT HER LOOSE`, 3.5); }
-    else if (e.type === 'line-hold') { audio.moo(.6, e.cow.p.x, e.cow.p.z, 'distress'); say(`${e.cow.name} IS ON THE KILL FLOOR · ${Math.round(e.seconds)} SECONDS`, 3.5); }
-    else if (e.type === 'line-cut') { stats.rescued = (stats.rescued || 0) + 1; audio.moo(.35, e.cow.p.x, e.cow.p.z); say(e.why === 'seen' ? `HE LET GO OF ${e.cow.name}` : `${e.cow.name} IS LOOSE`, 2.4); }
-    else if (e.type === 'line-stopped') say(e.relief ? 'THE LINE HAS STOPPED · THEY ARE SENDING FOR ANOTHER MAN' : 'THE LINE HAS STOPPED FOR GOOD', 4);
+    if (e.type === 'line-call') { audio.bell?.(); narrator.say('call'); say(`THE LINE IS READY · THEY ARE COMING FOR ${e.cow.name}`, 3.5); }
+    else if (e.type === 'line-led') { narrator.call('roped', e.cow.name); audio.moo(.5, e.cow.p.x, e.cow.p.z, 'distress'); say(e.kind === 'catch' ? `THEY HAVE ROPED ${e.cow.name}` : `${e.cow.name} IS ON THE ROPE · STOP HIM OR CUT HER LOOSE`, 3.5); }
+    else if (e.type === 'line-hold') { narrator.say('hold'); audio.moo(.6, e.cow.p.x, e.cow.p.z, 'distress'); say(`${e.cow.name} IS ON THE KILL FLOOR · ${Math.round(e.seconds)} SECONDS`, 3.5); }
+    else if (e.type === 'line-cut') { stats.rescued = (stats.rescued || 0) + 1; narrator.call('rescued', e.cow.name); audio.moo(.35, e.cow.p.x, e.cow.p.z); say(e.why === 'seen' ? `HE LET GO OF ${e.cow.name}` : `${e.cow.name} IS LOOSE`, 2.4); }
+    else if (e.type === 'line-stopped') narrator.say('line'), say(e.relief ? 'THE LINE HAS STOPPED · THEY ARE SENDING FOR ANOTHER MAN' : 'THE LINE HAS STOPPED FOR GOOD', 4);
     else if (e.type === 'line-relief') { audio.bell?.(); say('ANOTHER DROVER IS ON SHIFT · THE LINE IS MOVING', 3.5); }
   } });
   const killFloor = createKillFloor({ scene, assets, herd, fx });
@@ -465,7 +475,7 @@ async function boot() {
 
   function end(won) {
     foot.cancelAction();
-    phase = won ? 'won' : 'lost'; stats.time = (gameNow() - stats.start) / 1000; document.exitPointerLock?.();
+    phase = won ? 'won' : 'lost'; narrator.say(!won ? 'lose' : herd.saved === herd.count ? 'full' : 'win'); stats.time = (gameNow() - stats.start) / 1000; document.exitPointerLock?.();
     const down = stats.knockouts + stats.herdKnockouts + takedowns, ghost = won && !stats.heard, who = s => herd.cows.filter(c => c.state === s).map(c => c.name), names = who('saved');
     if (won && mode === 'ride') names.push(cow.who.name);
     // Ratings: earned this run, and whether each beats your best (kept in this browser).
@@ -507,7 +517,7 @@ async function boot() {
     rig.kick.set(0, 0, 0); rig.vel.set(0, 0, 0); Object.assign(rig, { dip: 0, dipV: 0, roll: 0, wideUntil: 0, closeUntil: 0, orbitYaw: 0, orbitPitch: 0, lookIdle: 9, orbitIdle: 9, airFoot: false, airCow: false });
     camYaw = world.spawn.yaw; camPitch = -.12; wide = 0; camEase = 0; camPos.set(world.spawn.x, 6, world.spawn.z - 9);
     beatsEl.forEach(el => { el.dataset.state = ''; }); post.set({ hurt: 0 }); runs++;
-    if (menu) { phase = 'intro'; document.exitPointerLock?.(); $('cn-gate').hidden = false; showResume(); $('cn-enter').focus(); }
+    narrator.reset(); if (menu) { phase = 'intro'; document.exitPointerLock?.(); $('cn-gate').hidden = false; showResume(); $('cn-enter').focus(); }
     else begin();
   }
   // What good play earns: a colour for the headband and sash.
@@ -567,12 +577,14 @@ async function boot() {
   { const form = $('cn-settings');
     const set = (name, v) => { const el = form.elements[name]; if (!el) return; if (el.type === 'checkbox') el.checked = !!v; else el.value = v; };
     for (const [k, v] of Object.entries(settings)) set(k, v);
-    const show = () => { for (const out of form.querySelectorAll('output[for]')) { const el = form.elements[out.htmlFor]; out.textContent = el.name === 'volume' || el.name === 'music' ? Math.round(el.value * 100) + '%' : el.name === 'fov' ? el.value + '°' : (+el.value).toFixed(2) + '×'; } };
+    const show = () => { for (const out of form.querySelectorAll('output[for]')) { const el = form.elements[out.htmlFor]; out.textContent = el.name === 'volume' || el.name === 'music' || el.name === 'narrator' ? Math.round(el.value * 100) + '%' : el.name === 'fov' ? el.value + '°' : (+el.value).toFixed(2) + '×'; } };
     show();
     form.addEventListener('input', e => {
       const el = e.target; if (!el.name) return; const v = el.type === 'checkbox' ? el.checked : el.type === 'range' ? Number(el.value) : el.value; settings[el.name] = v; saveSettings(); show();
       if (el.name === 'volume') audio.volume?.(v);
       if (el.name === 'music') music.volume(v * .55);
+      if (el.name === 'narrator') hearNarrator();
+      if (el.name === 'captions') hud.caption.hidden = true;
       if (el.name === 'hints') hud.keys.hidden = !v;
       if (el.name === 'quality') applyQuality();
       if (el.name === 'difficulty') harden();
@@ -580,7 +592,7 @@ async function boot() {
       if (el.name === 'style' || el.name === 'quality') $('cn-settings-note').hidden = false;
     });
     form.addEventListener('submit', e => e.preventDefault());
-    $('cn-settings-reset').onclick = () => { Object.assign(settings, SETTINGS_DEFAULT); saveSettings(); for (const [k, v] of Object.entries(settings)) set(k, v); show(); audio.volume?.(settings.volume); music.volume(settings.music * .55); hud.keys.hidden = !settings.hints; applyQuality(); harden(); setSash(settings.sash); };
+    $('cn-settings-reset').onclick = () => { Object.assign(settings, SETTINGS_DEFAULT); saveSettings(); for (const [k, v] of Object.entries(settings)) set(k, v); show(); audio.volume?.(settings.volume); music.volume(settings.music * .55); hearNarrator(); hud.keys.hidden = !settings.hints; applyQuality(); harden(); setSash(settings.sash); };
   }
   function applyQuality() {
     if (settings.quality === 'auto' || query.has('q')) return;
@@ -593,7 +605,7 @@ async function boot() {
   let checkpoint = null;   // { x, z, yaw, name }
   function resume() {
     if (!checkpoint || phase !== 'lost') return;
-    $('cn-end').hidden = true; blasts.reset(); phase = 'play'; health = 100; slaughter.clock = Math.max(slaughter.clock, 25); hurtFlash = 0; stats.retries = (stats.retries || 0) + 1; graceUntil = gameNow() + 3000;
+    $('cn-end').hidden = true; narrator.reset(); blasts.reset(); phase = 'play'; health = 100; slaughter.clock = Math.max(slaughter.clock, 25); hurtFlash = 0; stats.retries = (stats.retries || 0) + 1; graceUntil = gameNow() + 3000;
     if (mode === 'ride') { cow.setRider(false); mode = 'foot'; }
     foot.enter(checkpoint.x, checkpoint.z, checkpoint.yaw); camYaw = checkpoint.yaw; camPitch = -.12; camEase = 1;
     for (const f of farmers.farmers) if (!f.ragdoll && (f.state === 'chase' || f.alert > .3)) { f.state = 'patrol'; f.alert = .2; f.heard = null; f.windup = 0; f.aim = 0; }
@@ -611,7 +623,7 @@ async function boot() {
     begin(); for (const id of r.gates) world.openGate(id); if (!herd.restore(r.cows)) herd.restoreTally(r.saved || 0, r.lost || 0);
     stats.heard = !!r.heard; tipDone.add('start').add('lever'); savedPens = -1; if (r.at && Number.isFinite(r.at.x) && Number.isFinite(r.at.z) && !world.blocked(r.at.x, r.at.z, .35)) { checkpoint = r.at; foot.enter(r.at.x, r.at.z, r.at.yaw || 0); camYaw = r.at.yaw || 0; }
     stats.start = gameNow() - (r.time || 0) * 1000; stats.retries = 1; graceUntil = gameNow() + 3000;
-    say(`BACK AT ${checkpoint?.name || 'THE STAFF GATE'} · THE PENS YOU OPENED ARE STILL OPEN`, 4);
+    say(`BACK AT ${checkpoint?.name || 'THE STAFF GATE'} · THE PENS YOU OPENED ARE STILL OPEN`, 4); narrator.reset(); narrator.say('start');   // not a word about every gate it just reopened
   }
   $('cn-resume-run').onclick = continueRun;
   // Mission beats: get in and free a pen; build the herd (every pen open, or the main gate open); break out.
@@ -634,10 +646,10 @@ async function boot() {
     const spot = here || [[0, 1.4], [0, -1.4], [1.4, 0], [-1.4, 0], [0, 2.6], [0, -2.6], [2.6, 0], [-2.6, 0]].map(([x, z]) => [g.lever.x + x, g.lever.z + z]).find(([x, z]) => !world.blocked(x, z, .4) && !world.solidAt(x, 1, z, .3));
     if (spot) checkpoint = { x: spot[0], z: spot[1], yaw: camYaw, name: gateName(g) };
     // The main gate cannot be opened quietly: its klaxon is the start of the last act, and the roadblock is on its way.
-    if (g.kind === 'main') { raiseAlarm('THE MAIN GATE IS OPEN · EVERYONE HEARD IT · RUN THEM OUT', false); if (response.stage < 3) response.calledAt = Math.min(response.calledAt, gameNow() - (TUNE.response.policeDelay - TUNE.response.gateDelay) * 1000); hunt.road = TUNE.response.road.map((stop, i) => ({ stop, at: gameNow() + TUNE.response.roadAfter[i] * 1000 })); }
+    if (g.kind === 'main') { narrator.say('main'); raiseAlarm('THE MAIN GATE IS OPEN · EVERYONE HEARD IT · RUN THEM OUT', false); if (response.stage < 3) response.calledAt = Math.min(response.calledAt, gameNow() - (TUNE.response.policeDelay - TUNE.response.gateDelay) * 1000); hunt.road = TUNE.response.road.map((stop, i) => ({ stop, at: gameNow() + TUNE.response.roadAfter[i] * 1000 })); }
   });
   $('cn-again').onclick = restart;
-  function begin() { $('cn-gate').hidden = true; phase = 'play'; stats.start = gameNow(); renderer.domElement.focus(); audio.start(); foot.enter(world.spawn.x, world.spawn.z, world.spawn.yaw); if (!touch.active) renderer.domElement.requestPointerLock?.(); say('THIRTY-EIGHT COWS · THE LINE STARTS SOON', 4); }
+  function begin() { $('cn-gate').hidden = true; phase = 'play'; stats.start = gameNow(); renderer.domElement.focus(); audio.start(); foot.enter(world.spawn.x, world.spawn.z, world.spawn.yaw); if (!touch.active) renderer.domElement.requestPointerLock?.(); say('THIRTY-EIGHT COWS · THE LINE STARTS SOON', 4); narrator.reset(); narrator.say('start'); }
   $('cn-enter').onclick = begin; showResume();
   $('cn-menu-return').onclick = () => resetRun({ menu: true });
 
@@ -796,7 +808,7 @@ async function boot() {
     if (main && !main.open) return { at: [main.x, 3, main.z], text: `OPEN THE MAIN GATE: THE GATEHOUSE LEVER, OR A HERD CHARGE (${touch.active ? 'TAP' : 'F'} ON THE GATE)`, tally };
     return { at: [world.exit.x, 3, world.exit.z], text: free ? 'RUN THEM DOWN THE ROAD, ROUND THE POLICE, TO THE GREEN LAMPS' : 'GET TO THE GREEN LAMPS DOWN THE ROAD', tally };
   }
-  const hud = { chargeLabel: $('cn-charge-label'), marker: $('cn-marker'), speed: $('cn-speed'), charge: $('cn-charge-fill'), health: $('cn-health-fill'), goal: $('cn-goal'), count: $('cn-count'), prompt: $('cn-prompt'), seen: $('cn-seen-fill'), stealth: $('cn-stealth'), keys: $('cn-keys-text'), herdFree: $('cn-herd-free'), herdStatus: $('cn-herd-status'), herdPenned: $('cn-herd-penned'), herdSafe: $('cn-herd-safe'), herdLost: $('cn-herd-lost'), herdDown: $('cn-herd-down'), herdHeat: $('cn-herd-heat'), line: $('cn-line'), lineText: $('cn-line-text'), lineLeft: $('cn-line-left'), heat: $('cn-heat') };
+  const hud = { chargeLabel: $('cn-charge-label'), marker: $('cn-marker'), speed: $('cn-speed'), charge: $('cn-charge-fill'), health: $('cn-health-fill'), goal: $('cn-goal'), count: $('cn-count'), prompt: $('cn-prompt'), seen: $('cn-seen-fill'), stealth: $('cn-stealth'), keys: $('cn-keys-text'), caption: $('cn-caption'), herdFree: $('cn-herd-free'), herdStatus: $('cn-herd-status'), herdPenned: $('cn-herd-penned'), herdSafe: $('cn-herd-safe'), herdLost: $('cn-herd-lost'), herdDown: $('cn-herd-down'), herdHeat: $('cn-herd-heat'), line: $('cn-line'), lineText: $('cn-line-text'), lineLeft: $('cn-line-left'), heat: $('cn-heat') };
   // Short labels written only when they change (no layout work on frames where nothing moved).
   const put = (el, v) => { if (el && el.textContent !== String(v)) el.textContent = v; };
   // A prompt such as 'E · OPEN THE GATE' shows its key as a key cap.
@@ -874,6 +886,8 @@ async function boot() {
       else if (live && now - orderFlash < 500) { orderMark.visible = true; orderMark.position.set(hitPoint.x, .12, hitPoint.z); orderMark.scale.setScalar(1.2); orderMark.material.color.set(0xff2020); } }
     hurtFlash = Math.max(0, hurtFlash - dt * 1.6); post.set({ hurt: hurtFlash * .9 + (health < 30 && live ? .18 : 0) });
     updateCamera(dt); tune(raw, real);
+    { const roped = slaughter.status().roped.length > 0, p = foot.state;
+      narrator.update({ live, calm: !alarm && !roped && farmers.alertLevel() < .3, floor: nearFloor(a), high: mode === 'foot' && !p.airborne && p.y > 3, hidden: mode === 'foot' && !!p.hidden }); }
     // The score follows how much trouble you are in; the cows call to each other, more so when one of them is taken.
     { const roped = slaughter.status().roped, main = world.gates.find(g => g.kind === 'main'), level = farmers.alertLevel();
       music.set(!live ? .12 : main?.open ? .95 : response.stage >= 3 ? .82 : alarm ? .72 : roped[0]?.eta < 20 ? .55 : Math.max(level > .3 ? .32 + level * .22 : .12, roped.length ? .34 : 0));
@@ -928,7 +942,7 @@ async function boot() {
     warm = { compileMs: Math.round(t1 - t0), drawMs: Math.round(performance.now() - t1), meshes: culled.length }; }
   status.hidden = true; $('cn-gate').hidden = false;
   renderer.setAnimationLoop(frame);
-  window.cowNinja = { killFloor, hunt, dodge, pad, settings, harden, slaughter, music, gameNow, damage, fight, assets, renderer, scene, camera, cow, foot, farmers, truck, herd, blood, world, physics, audio, keys, stats, use, whistle, look, option, command, TUNE, cycleView, toggleCrouch, grass, boxes, get boxed() { return boxed; }, get crouchOn() { return crouchOn; }, blasts, police, response, throwStone, fx, searchlights, get dragging() { return dragging; }, provoke, raiseAlarm,
+  window.cowNinja = { narrator, killFloor, hunt, dodge, pad, settings, harden, slaughter, music, gameNow, damage, fight, assets, renderer, scene, camera, cow, foot, farmers, truck, herd, blood, world, physics, audio, keys, stats, use, whistle, look, option, command, TUNE, cycleView, toggleCrouch, grass, boxes, get boxed() { return boxed; }, get crouchOn() { return crouchOn; }, blasts, police, response, throwStone, fx, searchlights, get dragging() { return dragging; }, provoke, raiseAlarm,
     get post() { return post; }, get mode() { return mode; }, set yaw(v) { camYaw = v; }, get yaw() { return camYaw; },
     state: () => ({ phase, mode, health, alarm, quality, takedowns, level: farmers.alertLevel(), option: option()?.kind || null, cow: { ...cow.state, forward: cow.state.forward.toArray(), velocity: cow.state.velocity.toArray() }, foot: { ...foot.state, forward: foot.state.forward.toArray(), velocity: foot.state.velocity.toArray() }, out: farmers.out(), flips: stats.flips, herdFree: herd.free, saved: herd.saved, response: { stage: response.stage, name: STAGES[response.stage], aggression: response.aggression }, shaken, thrown: stats.thrown, lost: herd.lost, herd: { status: herd.status, order: herd.order.type, free: herd.freeCount, penned: herd.penned, count: herd.count }, gates: world.gates.filter(g => g.open).map(g => g.id), blood: blood.inspect(), truckFlipped: truck.flipped }),
     begin: () => $('cn-enter').click(), resetRun, get runs() { return runs; }, get warm() { return warm; },

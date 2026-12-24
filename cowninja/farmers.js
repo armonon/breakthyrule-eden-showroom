@@ -239,6 +239,8 @@ export function createFarmers({ scene, physics, world, cow, blood, onEvent, targ
       f.group.position.set(f.p.x, 0, f.p.z); f.group.rotation.y = -f.yaw;
       // Far from the action, a person's pose is worked out every third frame (with the time saved up), not every frame.
       if (f.person) { if (f.shadowed !== f.person.skeleton && f.person.skeleton) { f.shadowed = f.person.skeleton; f.person.root.traverse(o => { if (o.isSkinnedMesh) o.castShadow = true; }); }
+        // Something caught his attention: the head goes there first, before the feet do (the place he last saw or heard you).
+        if (f.person.motion.lookAt) { const h = f.heard, on = f.alert > .12 && h && time - h.at < 3; f.person.motion.lookAt(on ? (f.lookPoint ??= new THREE.Vector3()).set(h.x, 1.45, h.z) : null); }
         f.lodDt = (f.lodDt || 0) + dt; f.lodN = (f.lodN || 0) + 1; if (dist < 45 || f.lodN % 3 === 0) { f.person.motion.update(f.lodDt); f.lodDt = 0; } }
       f.fork.rotation.x = f.state === 'chase' ? -.1 : .9; f.fork.position.z = -.2 - (f.strike > 1 ? (f.strike - 1) * 2.2 : 0);
     }

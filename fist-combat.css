@@ -34,5 +34,30 @@ body:has(dialog[open]) #fight-pad{display:none}
 .fight-stamina{position:absolute;left:0;bottom:0;height:2px;width:100%;background:#fff6c4;transition:width .1s linear}
 /* Fight Night: the page's own titles and buttons leave the ring; the bars and keys are all there is to read. */
 body.fight-night :is(.world-caption,.world-topline,.view-nav,.btr-world-tools,#controls-help,#play-tip,#npc-prompt,#music-prompt,#garden-effects,#movement-hint,#btr-caption){visibility:hidden}
-body.fight-night #fight-hud{top:20px}
-body.fight-night #eden-bout{top:76px}
+body.fight-night #fight-hud{top:16px}
+body.fight-night{overflow:hidden}html body.fight-night #world{position:fixed;inset:0;height:auto;min-height:0;z-index:40}body.fight-night :is(.site-header,.world-footer,#bag-launcher){visibility:hidden}
+body.fight-night .fight-keys{flex-basis:auto;white-space:nowrap;letter-spacing:.02em;padding:6px 12px;border-radius:4px;background:#1a0f24b8;font-size:12px;opacity:1}body.fight-night .fight-bar span{font-size:13px;text-shadow:0 1px 3px #000}body.fight-night .fight-meter{height:14px}body.fight-night .fight-stamina{height:4px}
+body.fight-night #eden-bout{top:88px}
+
+/* Rounds, the ten-count and the rematch. */
+#eden-round{position:absolute;left:50%;top:33%;z-index:4;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:6px;width:min(620px,calc(100% - 32px));text-align:center;pointer-events:none;color:#fff6dc}
+#eden-round[hidden],#eden-rematch[hidden]{display:none}
+#eden-round small{font:700 15px/1 'DM Sans',Arial,sans-serif;color:#ffd45a;text-shadow:0 1px 3px #000}
+#eden-round strong{font:700 clamp(32px,6vw,62px)/1 Cinzel,Georgia,serif;text-shadow:0 3px 0 #3d1560,0 6px 20px #000a}
+#eden-round span{padding:7px 14px;border-radius:4px;background:#1a0f24d9;font:500 16px/1.35 'DM Sans',Arial,sans-serif}
+#eden-round.show{animation:eden-round 2.7s ease-out both}
+@keyframes eden-round{0%{opacity:0;transform:translate(-50%,-50%) scale(1.35)}9%{opacity:1;transform:translate(-50%,-50%) scale(1)}84%{opacity:1}100%{opacity:0}}
+#fight-ko.count strong{font-size:120px;animation:none}
+#fight-ko.count .fight-stars{display:none}
+#fight-ko.count span{font:700 18px/1.2 'DM Sans',Arial,sans-serif;letter-spacing:.02em;color:#fff}
+.fight-rise{display:none;width:min(320px,70vw);height:16px;border:2px solid #fff6dc;border-radius:9px;background:#0009;overflow:hidden}
+#fight-ko.count .fight-rise{display:block}
+.fight-rise i{display:block;height:100%;width:calc(var(--rise,0)*100%);background:linear-gradient(90deg,#ffd45a,#7fd36b)}
+#eden-rematch{position:absolute;left:50%;top:150px;z-index:5;transform:translateX(-50%);min-height:46px;padding:0 24px;border:2px solid #191510;border-radius:3px;background:linear-gradient(#7d6d4b,#54472f);color:#fff3cf;font:600 16px 'DM Sans',Arial,sans-serif;cursor:pointer}
+#eden-rematch:hover{filter:brightness(1.15)}#eden-rematch:focus-visible{outline:3px solid #9be9ff;outline-offset:2px}
+@media(prefers-reduced-motion:reduce){#eden-round.show{animation:none}}
+/* A bout on a phone: only the stick and the four fight buttons, big and under the thumb. */
+body.eden-mobile-explore.fight-night #eden-mobile-hud :is(.em-use,.em-view,.em-crouch,.em-jump,.em-fight,[data-command="shop"]){display:none}
+body.eden-mobile-explore.fight-night #fight-pad{display:grid;grid-template-columns:repeat(2,82px);gap:12px;right:calc(16px + env(safe-area-inset-right));top:auto!important;bottom:calc(34px + env(safe-area-inset-bottom))!important}
+body.eden-mobile-explore.fight-night #fight-pad button{min-height:82px;border-radius:50%;font:700 14px 'DM Sans',Arial,sans-serif;letter-spacing:.02em}
+body.fight-night #eden-toast:not(.found){display:none}

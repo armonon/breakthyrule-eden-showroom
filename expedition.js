@@ -63,7 +63,7 @@ window.createExpedition=function({T,scene,camera,garden,getPose,place,stopMoving
   else if(previousSelf?.reloadUntil&&!self.reloadUntil)onAction('reload-end');
   if(old?.phase==='lobby'&&state.phase==='playing'){dialog.close();place(self.x,self.z,self.x,self.z-5,self.y||0);}
   const present=new Set();
-  for(const p of state.players){if(p.id===state.selfId||p.status!=='alive')continue;present.add(p.id);let a=avatars.get(p.id);if(!a){a=GardenCharacter.create(T,p.character,!p.character);scene.add(a.root);a.root.position.set(p.x,p.y||0,p.z);avatars.set(p.id,a);}a.target=new T.Vector3(p.x,p.y||0,p.z);a.yaw=p.yaw;
+  for(const p of state.players){if(p.id===state.selfId||p.status!=='alive')continue;present.add(p.id);let a=avatars.get(p.id);if(!a){a=GardenCharacter.create(T,p.character,!p.character);scene.add(a.root);a.root.position.set(p.x,p.y||0,p.z);avatars.set(p.id,a);}a.target=new T.Vector3(p.x,p.y||0,p.z);a.yaw=p.yaw;a.pitch=p.pitch;a.movement=p.movement||p.mode||'';
    // Drawn a little in the past between snapshots on the server's clock (visitor-smoothing.js), so a late or bunched
    // snapshot neither stalls nor snaps the other players.
    a.smooth??=window.createVisitorSmoothing?.();
@@ -182,7 +182,12 @@ window.createExpedition=function({T,scene,camera,garden,getPose,place,stopMoving
    for(const a of avatars.values()){const before=a.root.position.clone(),seen=a.smooth?.draw(performance.now()/1000,a.drawn??={x:0,z:0,yaw:0});
     if(seen){a.root.position.set(a.drawn.x,a.root.position.y+(a.target.y-a.root.position.y)*(1-Math.exp(-10*dt)),a.drawn.z);a.root.rotation.y+=Math.atan2(Math.sin(a.drawn.yaw-a.root.rotation.y),Math.cos(a.drawn.yaw-a.root.rotation.y))*(1-Math.exp(-14*dt));}
     else{a.root.position.lerp(a.target,1-Math.exp(-10*dt));a.root.rotation.y+=Math.atan2(Math.sin(a.yaw-a.root.rotation.y),Math.cos(a.yaw-a.root.rotation.y))*(1-Math.exp(-10*dt));}
-    const moving=Math.hypot(a.root.position.x-before.x,a.root.position.z-before.z)>.4*Math.max(dt,1e-3)||a.root.position.distanceTo(a.target)>.025;a.animate(time,moving?Math.sin(time*8)*.3:0,0);}
+    const moving=Math.hypot(a.root.position.x-before.x,a.root.position.z-before.z)>.4*Math.max(dt,1e-3)||a.root.position.distanceTo(a.target)>.025;// What their body is doing, read from how they move: off the ground when they rise or fall fast (a jump, a drop; a climb is slower),
+    // crouched or looking up and down when the server says so. The gait itself comes from their measured speed.
+    if(a.motion?.airborne){const vy=(a.root.position.y-before.y)/Math.max(dt,1e-3);a.vyS=(a.vyS||0)+(vy-(a.vyS||0))*(1-Math.exp(-12*dt));
+     a.flying=a.flying?Math.abs(a.vyS)>.8:Math.abs(a.vyS)>2.6;a.motion.airborne(a.flying);a.motion.crouch?.(/crouch|sneak/.test(a.movement||'')?1:0);
+     if(Number.isFinite(a.pitch)&&Math.abs(a.pitch)>.08){const y=a.root.rotation.y,c=Math.cos(a.pitch);a.motion.lookAt?.((a.lookPoint??=new T.Vector3()).set(a.root.position.x+Math.sin(y)*c*6,a.root.position.y+1.6+Math.sin(a.pitch)*6,a.root.position.z+Math.cos(y)*c*6));}else a.motion.lookAt?.(null);}
+    a.animate(time,moving?Math.sin(time*8)*.3:0,0);}
    const w=state.watcher,distance=Math.hypot(camera.position.x-w.x,camera.position.z-w.z),threat=live()&&!exploring()?Math.max(self?.dread||0,1-distance/14):0;
    document.body.style.setProperty('--night-threat',String(Math.max(0,threat)*.65));
    const direction=new T.Vector3();camera.getWorldDirection(direction);

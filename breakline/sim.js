@@ -15,13 +15,13 @@
 //   broke falling landed shake slam spring rebuilt   the breakable building (shake-sim.js)
 //   shot(f, x, y, z, wall)     now carries whether the line ended on a wall
 // A fighter's input is `f.in` (see INPUT): the page fills it for the one at the keyboard, the server for each person.
-import { rayBoxes, floorAt, setBarrier, BOUNDS, PAD_X, TEAM, SEATS } from './arena.js?v=9a06da5259a8';
-import { WEAPONS, PRESET, applyDamage, damageAt, makeFighter, arm, loadoutFor, padKind } from './rules.js?v=9a06da5259a8';
-import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=9a06da5259a8';
+import { rayBoxes, floorAt, setBarrier, BOUNDS, PAD_X, TEAM, SEATS } from './arena.js?v=bd16822581f3';
+import { WEAPONS, PRESET, applyDamage, damageAt, makeFighter, arm, loadoutFor, padKind } from './rules.js?v=bd16822581f3';
+import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=bd16822581f3';
 
 export const DT = 1 / 60;
 // The bots are Nu Apple residents (residents.js, made from the seeded society): their names, and their looks on the page.
-import { NAMES } from './residents.js?v=9a06da5259a8';
+import { NAMES } from './residents.js?v=bd16822581f3';
 export { NAMES };
 // A free for all needs more names than there are residents; these borrow a look (looks.js).
 export const MORE_NAMES = ['IVY MERCER', 'OTIS VANE', 'NELL QUILL', 'RUFUS ADEYEMI', 'PEARL DUNMORE', 'SILAS WREN', 'HATTIE BLOOM', 'EZRA LINDQVIST'];

@@ -41,7 +41,7 @@
   edge??=new T.LineBasicMaterial({color:0xe9fdff,transparent:true,opacity:.55});gem.userData.shared=edge.userData.shared=true;
   const at=n=>{const i=sk.bones.indexOf(B[n]);return i<0?null:new T.Vector3().setFromMatrixPosition(sk.boneInverses[i].clone().invert());};
   // The body as it stands in its bind pose, so the plates fit whoever wears them.
-  const pts=[],v=new T.Vector3();model.root.traverse(n=>{if(!n.isSkinnedMesh||n.userData.diamond)return;const p=n.geometry.attributes.position,step=Math.max(1,Math.floor(p.count/2500));for(let i=0;i<p.count;i+=step)pts.push(v.fromBufferAttribute(p,i).applyMatrix4(n.bindMatrix).clone());});
+  const pts=[],v=new T.Vector3();model.root.traverse(n=>{if(!n.isSkinnedMesh||n.userData.diamond||n.userData.worn)return;const p=n.geometry.attributes.position,step=Math.max(1,Math.floor(p.count/2500));for(let i=0;i<p.count;i+=step)pts.push(v.fromBufferAttribute(p,i).applyMatrix4(n.bindMatrix).clone());});
   const neck=at('neck01'),shL=at('upperarm01.L'),hip=at('upperleg01.L');if(!neck||!shL||!hip||!pts.length)return null;
   const H=neck.y/1.47,mid=neck.x,arm=Math.abs(shL.x-mid),made=[];
   const ring=(y,lim)=>{let x=0,a=-9,b=9;for(const p of pts)if(Math.abs(p.y-y)<.035*H&&Math.abs(p.x-mid)<lim){x=Math.max(x,Math.abs(p.x-mid));a=Math.max(a,p.z);b=Math.min(b,p.z);}return x?{y,x,z:(a+b)/2,d:(a-b)/2}:null;};
@@ -70,9 +70,17 @@
     const c=new T.OctahedronGeometry(.05*H,0);c.scale(.3,1.15,2);c.translate(mid,top+.03*H,r.z-.01*H);plate('head',c);}}
   return {bone:B.neck01,remove(){for(const m of made){m.parent?.remove(m);m.geometry.dispose();m.children[0].geometry.dispose();}}};
  }
+ // The shirt you put on (eden-shirt.js): read once per choice, never per frame.
+ const clothed=new WeakMap();let chosen;
+ function wearing(){if(chosen===undefined){chosen=bag.shirt?shirts().find(s=>s.id===bag.shirt&&canWear(s))||null:null;}return chosen;}
+ const canWear=s=>!s.draft&&!!window.EdenShirt?.can(s.config);
+ function clothe(T,model){const s=wearing(),had=clothed.get(model);if(!s){if(had){had.remove?.();clothed.delete(model);}return;}
+  if(had&&had.shirt===s&&had.bone===model.byName?.neck01)return;had?.remove?.();let on=null;try{on=window.EdenShirt.dress(T,model,s);}catch(e){console.warn('Shirt:',e.message);}clothed.set(model,Object.assign(on||{bone:model.byName?.neck01},{shirt:s}));}
+ function wear(id){bag.shirt=bag.shirt===id?null:id;chosen=undefined;save();window.dispatchEvent(new CustomEvent('eden-shirt'));}
+
  // Kept on whoever `model` is, through every rebuild of the body (player-body.js calls this each frame).
  const worn=new WeakMap();
- function fit(T,model){const on=bag.armour&&bag.wear,had=worn.get(model);if(!on){if(had){had.remove?.();worn.delete(model);}return;}
+ function fit(T,model){clothe(T,model);const on=bag.armour&&bag.wear,had=worn.get(model);if(!on){if(had){had.remove?.();worn.delete(model);}return;}
   if(had&&had.bone===model.byName?.neck01)return;had?.remove?.();let suit=null;try{suit=dress(T,model);}catch(e){console.warn('Armour:',e.message);}worn.set(model,suit||{bone:model.byName?.neck01});}
 
  /* -------------------------------------------------- shirts: kept by the Lab (site/shirts.mjs), and whatever is in the cart */
@@ -110,7 +118,8 @@
   if(bag.armour){A.querySelector('.bag-bar').remove();const b=el('button','',bag.wear?'Take it off':'Put it on');b.type='button';b.onclick=()=>{bag.wear=!bag.wear;save();draw();dialog.querySelector('.bag-armour button').focus();};A.querySelector('div').append(b);}
   else A.querySelector('.bag-bar i').style.width=n/all*100+'%';
   const S=shirts(),sg=dialog.querySelector('.bag-shirts .bag-grid');
-  sg.replaceChildren(...S.map(s=>{const a=el('a','bag-slot');a.href=s.href;a.title=s.draft?'Carry on with it in the Garment Lab':'Open it in the Garment Lab';if(/^data:image\/(jpeg|png|webp);/.test(s.image||'')){const i=el('img');i.src=s.image;i.alt='';a.append(i);}else a.innerHTML=shape(s.config||{});a.append(el('span','',s.name));return a;}),
+  sg.replaceChildren(...S.map(s=>{const a=el('a','bag-slot');a.href=s.href;a.title=s.draft?'Carry on with it in the Garment Lab':'Open it in the Garment Lab';if(/^data:image\/(jpeg|png|webp);/.test(s.image||'')){const i=el('img');i.src=s.image;i.alt='';a.append(i);}else a.innerHTML=shape(s.config||{});a.append(el('span','',s.name));
+    const box=el('div','bag-shirt'+(bag.shirt===s.id?' on':''));box.append(a);if(canWear(s)){const w=el('button','',bag.shirt===s.id?'Take off':'Wear');w.type='button';w.dataset.wear=s.id;w.setAttribute('aria-pressed',String(bag.shirt===s.id));w.setAttribute('aria-label',(bag.shirt===s.id?'Take off the ':'Wear the ')+s.name.toLowerCase());w.onclick=()=>{wear(s.id);draw();[...dialog.querySelectorAll('[data-wear]')].find(b=>b.dataset.wear===s.id)?.focus();};box.append(w);}return box;}),
    (()=>{const a=el('a','bag-slot bag-new');a.href='/lab';a.innerHTML='<b aria-hidden="true">+</b>';a.append(el('span','',S.length?'Make another':'Make your first shirt'));return a;})());
   dialog.querySelector('.bag-pages h3').textContent=`World’s Fair pages · ${n} of ${all}`;
   dialog.querySelector('.bag-pages p').textContent=n?'Pick a page to read it.':'They lie around Nu Apple. Walk up to one and pick it up.';
@@ -128,5 +137,5 @@
  document.addEventListener('keydown',e=>{if(e.defaultPrevented||e.repeat||e.isComposing||e.ctrlKey||e.metaKey||e.altKey||e.target?.closest?.('input,textarea,select,[contenteditable]')||!key(e)||document.querySelector('dialog[open]'))return;e.preventDefault();open();});
  // A button for it, in the garden and in Nu Apple alike.
  const chip=el('button');chip.id='bag-launcher';chip.type='button';chip.setAttribute('aria-haspopup','dialog');chip.setAttribute('aria-label','Your bag');chip.title='Your bag (O)';chip.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M6 9c0-2 1-3 3-3h6c2 0 3 1 3 3l1 10c0 1.3-.7 2-2 2H7c-1.3 0-2-.7-2-2zM9 6V5a3 3 0 0 1 6 0v1M9 13h6v3H9z"/></svg><span>Bag</span>';chip.onclick=()=>open();(document.getElementById('world')||document.body).append(chip);
- window.edenBag={PAGES,deal,collect,sheet,material,src,page:id=>byId.get(id),fit,dress,open,shirts,armour:()=>bag.armour&&bag.wear?{id:'diamond',name:'Diamond armour',armor:ARMOUR,rarity:'epic',diamond:true,image:'/assets/old-paper/diamond.webp?v=1'}:null,inspect:()=>({pages:have().map(p=>p.id),total:PAGES.length,armour:bag.armour,wear:bag.wear})};
+ window.edenBag={PAGES,deal,collect,sheet,material,src,page:id=>byId.get(id),fit,dress,open,shirts,wear,wearing,armour:()=>bag.armour&&bag.wear?{id:'diamond',name:'Diamond armour',armor:ARMOUR,rarity:'epic',diamond:true,image:'/assets/old-paper/diamond.webp?v=1'}:null,inspect:()=>({pages:have().map(p=>p.id),total:PAGES.length,armour:bag.armour,wear:bag.wear,shirt:bag.shirt||null})};
 })();

@@ -7,12 +7,12 @@
    "voice": "2G4bJODDrfBCKiGwbKQP",
    "kokoro": "am_onyx",
    "speed": 0.94,
-   "direction": "deep, warm, mythic, and delighted",
+   "direction": "calm, deep, warm, mythic male narrator (the same voice and settings as Eden's narrator)",
    "settings": {
-    "stability": 0.45,
+    "stability": 0.55,
     "similarity_boost": 0.8,
-    "style": 0.4,
-    "speed": 0.96
+    "style": 0.25,
+    "speed": 0.94
    }
   }
  },

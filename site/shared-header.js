@@ -53,7 +53,7 @@
     brand.setAttribute('aria-label', 'Break Thy Rule — open Codex');
     brand.classList.add('btr-logo-brand', 'btr-logo-night');
     const logo = create('img', 'btr-brand-logo');
-    logo.src = '/assets/brand/logo-night.svg?v=1';
+    logo.src = '/assets/brand/logo-night-480.webp';
     logo.alt = 'BreakThyRule, anonymous archive';
     logo.width = 1400; logo.height = 381;
     logo.decoding = 'async'; logo.fetchPriority = 'high';

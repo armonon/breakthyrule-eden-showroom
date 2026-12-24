@@ -14,7 +14,7 @@
 //                 (magazine, slide / fore-end / bolt), held by gloved arms solved onto them every frame.
 //   world         one merged mesh, one draw, under 3k triangles (+z forward, barrel on y = 0), for hands and floor.
 
-import { createGunsmith } from './gunsmith.js?v=9a06da5259a8';
+import { createGunsmith } from './gunsmith.js?v=bd16822581f3';
 const SCAN = /[?&]guns=scan\b/.test(location.search);
 const FILES = { warden: 'pistol.glb', stinger: 'variants/suomi.glb', lancer: 'variants/m4a1.glb', breach: 'shotgun.glb', halflight: 'variants/m700.glb',
   hornet: 'variants/mac10.glb', vesper: 'variants/mp5.glb', quill: 'variants/luger.glb', maul: 'variants/revolver357.glb', sentry: 'variants/m14.glb',
@@ -752,6 +752,9 @@ export function install(ctx) {
       pos.x += (long ? -.04 : .02) * s + Math.cos(P.bob) * .022 * s; pos.y += (-.035 + Math.abs(Math.sin(P.bob)) * .025) * s; pos.z += .05 * s;
       if (A.kind !== 'flag') { rot.x += (long ? -.22 : -.5) * s; rot.y += (long ? .75 : .35) * s; rot.z += (long ? .25 : .15) * s; }
     }
+    // The gun has weight: it hangs back when you go up, floats when you fall, drops with a landing and tips into a strafe.
+    { const vy = Math.max(-12, Math.min(12, P.vyS || 0)), dip = P.dip || 0;
+      pos.y += (-vy * .0022 + dip * 1.4) * hip; rot.x += (vy * .006 - dip * 1.1) * hip; rot.z -= (P.roll || 0) * 2.5 * hip; }
     rot.y += A.swayX; rot.x += A.swayY; rot.z += A.swayX * .8; pos.x += A.swayX * .12 * hip; pos.y += A.swayY * .12 * hip;
     // Shot kick.
     pos.z += A.kick * (1 - ads * .35); pos.y += A.kick * .08 * hip; rot.x += A.rise * (1 - ads * .65);

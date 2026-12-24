@@ -112,9 +112,12 @@
   const vatShader=(shader,u)=>{
    Object.assign(shader.uniforms,u);
    shader.vertexShader=shader.vertexShader.replace('#include <common>',`#include <common>
-uniform sampler2D uVat;uniform float uTime;uniform int uN;uniform int uW;attribute float aVid;attribute vec4 aAnim;attribute vec3 aLight;attribute float aHide;attribute vec3 aKey;attribute vec3 aKeyDir;varying vec3 vShade;varying float vHide;
-vec3 nuVat(float f){int i=int(aAnim.x+f)*uN+int(aVid);return texelFetch(uVat,ivec2(i%uW,i/uW),0).xyz;}`)
-    .replace('#include <begin_vertex>',`float nuF=mod(uTime*aAnim.z+aAnim.w,aAnim.y),nu0=floor(nuF),nuK=nuF-nu0;vec3 transformed=mix(nuVat(nu0),nuVat(mod(nu0+1.,aAnim.y)),nuK);
+uniform sampler2D uVat;uniform float uTime;uniform int uN;uniform int uW;attribute float aVid;attribute vec4 aAnim;attribute vec4 aPrev;attribute vec2 aFade;attribute vec3 aLight;attribute float aHide;attribute vec3 aKey;attribute vec3 aKeyDir;varying vec3 vShade;varying float vHide;
+vec3 nuVat(float f){int i=int(aAnim.x+f)*uN+int(aVid);return texelFetch(uVat,ivec2(i%uW,i/uW),0).xyz;}
+vec3 nuPose(vec4 a){float f=mod(uTime*a.z+a.w,a.y),f0=floor(f);int b=int(a.x+f0)*uN+int(aVid),c=int(a.x+mod(f0+1.,a.y))*uN+int(aVid);return mix(texelFetch(uVat,ivec2(b%uW,b/uW),0).xyz,texelFetch(uVat,ivec2(c%uW,c/uW),0).xyz,f-f0);}`)
+    .replace('#include <begin_vertex>',`vec3 transformed=nuPose(aAnim);
+ // A change of clip (walk to stand, stand to run, a fall) eases from the pose that was playing over aFade.y seconds.
+ float nuB=clamp((uTime-aFade.x)/aFade.y,0.,1.);if(nuB<1.){nuB=nuB*nuB*(3.-2.*nuB);transformed=mix(nuPose(aPrev),transformed,nuB);}
  {vec3 nuN=normalize(mat3(instanceMatrix)*normal);vShade=aLight*(.55+.45*max(0.,dot(nuN,vec3(.33,.82,.47))))+aKey*max(0.,dot(nuN,aKeyDir));vHide=aHide;}`);
    // aHide: how far the fuller city layer's body for this person has faded in; this one keeps the other pixels (the same
    // noise as character-rocketbox.js NU_FADE), so the two cross-dissolve and never both cover a pixel.
@@ -223,12 +226,12 @@ vec3 nuVat(float f){int i=int(aAnim.x+f)*uN+int(aVid);return texelFetch(uVat,ive
     const g2=new T.BufferGeometry();g2.setAttribute('position',new T.BufferAttribute(P3,3));g2.setAttribute('normal',new T.BufferAttribute(N3,3));g2.setAttribute('uv',new T.BufferAttribute(U2,2));g2.setAttribute('aVid',new T.BufferAttribute(VID,1));g2.setIndex(new T.BufferAttribute(new Uint32Array(tri),1));
     g2.boundingSphere=new T.Sphere(new T.Vector3(0,1,0),1.2);
     const mat=new T.MeshBasicMaterial({map:atlas,alphaTest:.45,side:T.DoubleSide});mat.onBeforeCompile=sh=>vatShader(sh,u);mat.customProgramCacheKey=()=>'nu-apple-crowd';
-    const aAnim=new T.InstancedBufferAttribute(new Float32Array(count*4),4),aLight=new T.InstancedBufferAttribute(new Float32Array(count*3).fill(.4),3),aHide=new T.InstancedBufferAttribute(new Float32Array(count),1),aKey=new T.InstancedBufferAttribute(new Float32Array(count*3),3),aKeyDir=new T.InstancedBufferAttribute(new Float32Array(count*3),3);aKey.setUsage(T.DynamicDrawUsage);aKeyDir.setUsage(T.DynamicDrawUsage);aAnim.setUsage(T.DynamicDrawUsage);aLight.setUsage(T.DynamicDrawUsage);aHide.setUsage(T.DynamicDrawUsage);
-    g2.setAttribute('aAnim',aAnim);g2.setAttribute('aLight',aLight);g2.setAttribute('aHide',aHide);g2.setAttribute('aKey',aKey);g2.setAttribute('aKeyDir',aKeyDir);
+    const aAnim=new T.InstancedBufferAttribute(new Float32Array(count*4),4),aPrev=new T.InstancedBufferAttribute(new Float32Array(count*4).fill(1),4),aFade=new T.InstancedBufferAttribute(new Float32Array(count*2).fill(1),2),aLight=new T.InstancedBufferAttribute(new Float32Array(count*3).fill(.4),3),aHide=new T.InstancedBufferAttribute(new Float32Array(count),1),aKey=new T.InstancedBufferAttribute(new Float32Array(count*3),3),aKeyDir=new T.InstancedBufferAttribute(new Float32Array(count*3),3);aKey.setUsage(T.DynamicDrawUsage);aKeyDir.setUsage(T.DynamicDrawUsage);aAnim.setUsage(T.DynamicDrawUsage);aPrev.setUsage(T.DynamicDrawUsage);aFade.setUsage(T.DynamicDrawUsage);aLight.setUsage(T.DynamicDrawUsage);aHide.setUsage(T.DynamicDrawUsage);
+    g2.setAttribute('aAnim',aAnim);g2.setAttribute('aPrev',aPrev);g2.setAttribute('aFade',aFade);g2.setAttribute('aLight',aLight);g2.setAttribute('aHide',aHide);g2.setAttribute('aKey',aKey);g2.setAttribute('aKeyDir',aKeyDir);
     const mesh=new T.InstancedMesh(g2,mat,count);mesh.name='Nu Apple people: '+id+' in a '+name;mesh.count=0;noHit(mesh);mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);group.add(mesh);
     // what a near body needs to wear the same (city-life.js, character-rocketbox.js look nuCoat)
     const look={id,outfit:name,female,coat,hatC,legs:O.legs,long:O.len==='long',hat:O.hood?null:O.hat||null,hood:!!O.hood};
-    out.push({id:id+':'+name,outfit:name,female,look,mesh,aAnim,aLight,aHide,aKey,aKeyDir,u,clips,frames,vertices:MT,list:[]});});
+    out.push({id:id+':'+name,outfit:name,female,look,mesh,aAnim,aPrev,aFade,aLight,aHide,aKey,aKeyDir,u,clips,frames,vertices:MT,list:[]});});
    return out;
   }
 
@@ -481,7 +484,7 @@ vec3 nuVat(float f){int i=int(aAnim.x+f)*uN+int(aVid);return texelFetch(uVat,ive
   // shots and blasts cost you, more for each one close together.
   function killPed(p,kx,kz,byPlayer,blast=false){
    if(p.state==='dead')return;p.state='dead';p.deadAt=now;p.path=null;p.partner=null;p.vx=p.vz=0;p.kx=kx*(blast?4:1.4);p.kz=kz*(blast?4:1.4);p.sink=0;
-   const c=p.kind.clips.die;p.anim='die';p.rate=c.len/c.period;p.phase=-p.kind.u.uTime.value*p.rate;p.start=c.start;p.len=c.len;p.yaw=Math.atan2(-kx,-kz);
+   const c=p.kind.clips.die;if(p.len){p.prev=[p.start,p.len,p.rate,p.phase];p.fadeAt=p.kind.u.uTime.value;p.fadeFor=.14;}p.anim='die';p.rate=c.len/c.period;p.phase=-p.kind.u.uTime.value*p.rate;p.start=c.start;p.len=c.len;p.yaw=Math.atan2(-kx,-kz);
    const cam=camera.position,dc=Math.hypot(p.x-cam.x,p.z-cam.z);if(dc<40)sound()?.play?.(p.voice==='f'?'scream-f':'scream-m',{gain:.36*clamp(1-dc/40,.2,1)});
    for(const o of peds){if(o===p||o.state==='dead')continue;const d=Math.hypot(o.x-p.x,o.z-p.z);if(d<14)panicOne(o,p.x,p.z,Math.random()<.25&&d>3?'cower':'flee',rand(8,13));}
    danger.push({x:p.x,z:p.z,t:now,r:16});
@@ -552,7 +555,11 @@ vec3 nuVat(float f){int i=int(aAnim.x+f)*uN+int(aVid);return texelFetch(uVat,ive
    o.key[0]=kr*KEY_K*cap;o.key[1]=kg*KEY_K*cap;o.key[2]=kb*KEY_K*cap;o.keyDir[0]=dx/dl;o.keyDir[1]=dy/dl;o.keyDir[2]=dz/dl;}
   function setAnim(p,name,rate){
    const c=p.kind.clips[name]||p.kind.clips[name='idle'],r=c.len/c.period*rate;if(p.anim===name&&Math.abs(r-p.rate)<p.rate*.12)return;
-   const ut=p.kind.u.uTime.value;let phase;if(p.anim===name){const fr=((ut*p.rate+p.phase)%c.len+c.len)%c.len;phase=fr-ut*r;}else phase=Math.random()*c.len;
+   const ut=p.kind.u.uTime.value;let phase;if(p.anim===name){const fr=((ut*p.rate+p.phase)%c.len+c.len)%c.len;phase=fr-ut*r;}else{
+    // The pose playing now is kept for the shader to ease out of; a walk and a run hand over on the same footfall.
+    if(p.anim&&p.len){p.prev=[p.start,p.len,p.rate,p.phase];p.fadeAt=ut;p.fadeFor=.3;}
+    const gaits=(p.anim==='walk'||p.anim==='run')&&(name==='walk'||name==='run')&&p.len;
+    if(gaits){const at=(((ut*p.rate+p.phase)%p.len+p.len)%p.len)/p.len;phase=at*c.len-ut*r;}else phase=Math.random()*c.len;}
    p.anim=name;p.rate=r;p.phase=phase;p.start=c.start;p.len=c.len;
   }
   let armedNow=false,fwdX=0,fwdZ=1;
@@ -652,9 +659,9 @@ vec3 nuVat(float f){int i=int(aAnim.x+f)*uN+int(aVid);return texelFetch(uVat,ive
     const k=p.kind,n=k.n++,A=k.aAnim.array,L=k.aLight.array;
     lightAt(p,p.x,p.y+1.1,p.z,LIGHT_K);
     qq.setFromAxisAngle(up,p.yaw);vs.set(p.scale,p.scale,p.scale);m4.compose(vp.set(p.x,p.y-(p.sink||0),p.z),qq,vs);k.mesh.setMatrixAt(n,m4);
-    A[n*4]=p.start;A[n*4+1]=p.len;A[n*4+2]=p.rate;A[n*4+3]=p.phase;L[n*3]=p.light[0];L[n*3+1]=p.light[1];L[n*3+2]=p.light[2];k.aHide.array[n]=hide;k.aKey.array.set(p.key,n*3);k.aKeyDir.array.set(p.keyDir,n*3);
+    A[n*4]=p.start;A[n*4+1]=p.len;A[n*4+2]=p.rate;A[n*4+3]=p.phase;if(p.prev&&k.u.uTime.value-p.fadeAt<p.fadeFor){k.aPrev.array.set(p.prev,n*4);k.aFade.array[n*2]=p.fadeAt;k.aFade.array[n*2+1]=p.fadeFor;}else{k.aFade.array[n*2]=-9;k.aFade.array[n*2+1]=1;}L[n*3]=p.light[0];L[n*3+1]=p.light[1];L[n*3+2]=p.light[2];k.aHide.array[n]=hide;k.aKey.array.set(p.key,n*3);k.aKeyDir.array.set(p.keyDir,n*3);
     if(hide<.5&&blobN<blobMesh.instanceMatrix.count){vs.set(.62*p.scale,1,.45*p.scale);m4.compose(vp.set(p.x,p.y+.02,p.z),qq,vs);blobMesh.setMatrixAt(blobN++,m4);}}
-   for(const k of kinds){k.mesh.count=k.n;k.mesh.instanceMatrix.needsUpdate=true;k.aAnim.needsUpdate=true;k.aLight.needsUpdate=true;k.aHide.needsUpdate=true;k.aKey.needsUpdate=true;k.aKeyDir.needsUpdate=true;}
+   for(const k of kinds){k.mesh.count=k.n;k.mesh.instanceMatrix.needsUpdate=true;k.aAnim.needsUpdate=true;k.aPrev.needsUpdate=true;k.aFade.needsUpdate=true;k.aLight.needsUpdate=true;k.aHide.needsUpdate=true;k.aKey.needsUpdate=true;k.aKeyDir.needsUpdate=true;}
    // static light pools
    let g=0;for(const s of staticGlows){if(s[6])continue;const dx=s[0]-cam.x,dz=s[1]-cam.z;if(dx*dx+dz*dz>90*90)continue;qq.setFromAxisAngle(up,s[4]);vs.set(s[2],1,s[3]);s[7]??=ground(s[0],s[1])+.04;m4.compose(vp.set(s[0],s[7],s[1]),qq,vs);glowMesh.setMatrixAt(g,m4);glowMesh.setColorAt(g,glowCol.copy(s[5]).multiplyScalar(.45));g++;}
    if(carMesh){let n=0;const L=carMesh.carLight.array;
