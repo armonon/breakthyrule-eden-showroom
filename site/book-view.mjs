@@ -3,10 +3,10 @@
 // scan, a Google preview or a PDF opens in a full-screen viewer here, with the scan's text one press away in the
 // reader; a catalogue entry with nothing to read first looks for a free scan of the same book. Stars (the reader's
 // collection) are kept by site/reading-store.mjs. window.btrBooks: open, how, starControl, stars, match.
-import { h, icon, button, toast } from '/site/reading-ui.mjs?v=rr4c0446f3d5';
-import { books, hint, fold, shelfJson } from '/site/reading-data.mjs?v=rr4c0446f3d5';
-import * as store from '/site/reading-store.mjs?v=rr4c0446f3d5';
-import { openFromPage } from '/site/reader.mjs?v=rr4c0446f3d5';
+import { h, icon, button, toast } from '/site/reading-ui.mjs?v=rr597aca101a';
+import { books, hint, fold, shelfJson } from '/site/reading-data.mjs?v=rr597aca101a';
+import * as store from '/site/reading-store.mjs?v=rr597aca101a';
+import { openFromPage } from '/site/reader.mjs?v=rr597aca101a';
 
 let shelf = [];
 books().then(list => { shelf = list; document.dispatchEvent(new CustomEvent('btr:books-ready')); }).catch(() => {});

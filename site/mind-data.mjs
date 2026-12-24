@@ -1,6 +1,6 @@
 // What the archive's own reading left behind (site/data/mind/, written each night by tools/mind/night.mjs), and how a
 // question is answered from it: only with real sentences out of real books, or not at all.
-import { books, book } from '/site/reading-data.mjs?v=rr4c0446f3d5';
+import { books, book } from '/site/reading-data.mjs?v=rr597aca101a';
 const kept = new Map();
 const json = (file, options) => fetch('/site/data/mind/' + file, options).then(answer => { if (!answer.ok) throw new Error('unavailable'); return answer.json(); });
 const once = (key, get) => { if (!kept.has(key)) kept.set(key, get().catch(error => { kept.delete(key); throw error; })); return kept.get(key); };

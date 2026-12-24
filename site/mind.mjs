@@ -2,11 +2,11 @@
 // the nightly reader (tools/mind/night.mjs) wrote down: the book it is on, its diary, a map of ideas, what it wants to
 // read next, and the shelves and books it found. Every sentence shown is a book's own and opens at its place.
 // window.btrMind: state(), ask(question), idea(id).
-import { h, icon, button, toast, reduced, plural } from '/site/reading-ui.mjs?v=rr4c0446f3d5';
-import { openFromPage } from '/site/reader.mjs?v=rr4c0446f3d5';
-import { books } from '/site/reading-data.mjs?v=rr4c0446f3d5';
-import { openShelf, scanRecord } from '/site/book-view.mjs?v=rr4c0446f3d5';
-import * as mind from '/site/mind-data.mjs?v=rr4c0446f3d5';
+import { h, icon, button, toast, reduced, plural } from '/site/reading-ui.mjs?v=rr597aca101a';
+import { openFromPage } from '/site/reader.mjs?v=rr597aca101a';
+import { books } from '/site/reading-data.mjs?v=rr597aca101a';
+import { openShelf, scanRecord } from '/site/book-view.mjs?v=rr597aca101a';
+import * as mind from '/site/mind-data.mjs?v=rr597aca101a';
 
 const $ = id => document.getElementById(id), day = at => new Date(at).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }), many = n => Number(n).toLocaleString();
 const VOTED = 'btr-mind-votes', voted = () => { try { return JSON.parse(localStorage.getItem(VOTED)) || []; } catch { return []; } };
