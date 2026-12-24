@@ -60,7 +60,7 @@
     ]
   }
   </script>
-  <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png?v=bitmap-1"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=bitmap-1"><link rel="stylesheet" href="/loading-apple.css?v=1"><link rel="stylesheet" href="/cowninja/cowninja.css?v=12">
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png?v=bitmap-1"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=bitmap-1"><link rel="stylesheet" href="/loading-apple.css?v=1"><link rel="stylesheet" href="/cowninja/cowninja.css?v=13">
   <script type="importmap">
   {
     "imports": {
@@ -104,6 +104,7 @@
       <span class="cn-chip cn-chip-heat" id="cn-heat" data-level="0"><b id="cn-herd-heat">0</b> HEAT</span>
       <p id="cn-count" hidden></p>
     </section>
+    <p id="cn-caption" hidden><span></span><cite></cite></p>
     <p id="cn-toast" role="status" aria-live="polite"></p>
     <footer class="cn-keys compact" id="cn-keys-text" data-mode="ride">
       <span class="ride core"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> ride</span><span class="ride core"><kbd>SHIFT</kbd> charge</span><span class="ride"><kbd>S</kbd>+turn skid</span><span class="ride"><kbd>SPACE</kbd> hop</span><span class="ride core"><kbd>E</kbd> get off</span>
@@ -177,6 +178,8 @@
             <label class="cn-check"><input type="checkbox" name="shake"> Camera shake</label>
             <label>Volume <input type="range" name="volume" min="0" max="1" step=".05"><output for="volume"></output></label>
             <label>Music <input type="range" name="music" min="0" max="1" step=".05"><output for="music"></output></label>
+            <label>Narrator <input type="range" name="narrator" min="0" max="1" step=".05"><output for="narrator"></output></label>
+            <label class="cn-check"><input type="checkbox" name="captions"> Narrator's words on screen</label>
             <label>Graphics <select name="quality"><option value="auto">Auto (adjusts to your machine)</option><option value="high">High</option><option value="medium">Medium · no reflections</option><option value="low">Low · no reflections or occlusion</option><option value="lowest">Lowest</option></select></label>
             <label>Look <select name="style"><option value="photo">Photoreal night</option><option value="dusk">Anime dusk</option><option value="rain">Anime rain</option><option value="painted">Painted afternoon</option></select></label>
             <label>Night <select name="difficulty"><option value="gentle">Gentle</option><option value="night">Standard</option><option value="butcher">Merciless</option></select></label>
@@ -282,7 +285,7 @@
   <script defer src="/character-motion.js?v=20261125-mixamo"></script>
   <script defer src="/character-rocketbox.js"></script>
   <script defer src="/character-model.js"></script>
-  <script type="module" src="/cowninja/main.js?v=26"></script>
+  <script type="module" src="/cowninja/main.js?v=27"></script>
 <script>
 // Netlify's clean links turn "/showroom.html" into "/showroom" (the game picker). Set here, the way back is the garden itself.
 for (const a of document.querySelectorAll('a[href="/showroom"],a[href="/showroom.html"]')) a.setAttribute('href', '/showroom.html');

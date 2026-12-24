@@ -62,5 +62,16 @@ export function createAudio({ camera, music = null }) {
   // Settings volume (0..1, of the mix's own level) and the pause: the context stops, so every sound waits.
   function volume(v) { level = .9 * Math.max(0, Math.min(1, v)); if (master) master.gain.setTargetAtTime(level, ctx.currentTime, .05); }
   function pause(on) { held = !!on; if (!ctx) return; if (on) ctx.suspend?.(); else ctx.resume?.(); }
-  return { volume, pause, start, hit, hoof, land, moo, bell, whistle, siren, truck, get running() { return !!ctx; } };
+  // The narrator's recordings: fetched as they are wanted (the last few kept), played over the mix, not placed in it.
+  let voiceGain = null, voiceLevel = 1; const takes = new Map();
+  function voice(url) {
+    if (!ctx) return null; let source = null, stopped = false, finish; const done = new Promise(r => { finish = r; });
+    if (!voiceGain) { voiceGain = ctx.createGain(); voiceGain.gain.value = voiceLevel * 1.15; voiceGain.connect(master); }
+    if (!takes.has(url)) { takes.set(url, fetch(url).then(r => { if (!r.ok) throw Error(r.status); return r.arrayBuffer(); }).then(b => ctx.decodeAudioData(b))); if (takes.size > 6) takes.delete(takes.keys().next().value); }
+    const fade = ctx.createGain(); fade.connect(voiceGain);
+    takes.get(url).then(buffer => { if (stopped) return; source = ctx.createBufferSource(); source.buffer = buffer; source.connect(fade); source.onended = () => finish(!stopped); source.start(); }, () => { takes.delete(url); finish(false); });
+    return { done, stop() { stopped = true; if (source) { fade.gain.setTargetAtTime(0, ctx.currentTime, .05); source.stop(ctx.currentTime + .25); } } };
+  }
+  function voiceVolume(v) { voiceLevel = Math.max(0, Math.min(1, v)); if (voiceGain) voiceGain.gain.setTargetAtTime(voiceLevel * 1.15, ctx.currentTime, .05); }
+  return { volume, voice, voiceVolume, pause, start, hit, hoof, land, moo, bell, whistle, siren, truck, get running() { return !!ctx; } };
 }
