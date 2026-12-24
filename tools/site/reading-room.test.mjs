@@ -230,4 +230,5 @@ test('the natural voice is in the repo whole: its files, their sizes, its sample
   for (const [, name, size] of worker.matchAll(/\['([\w.]+)', (\d+)\]/g)) assert.equal(readFileSync(new URL('site/voice/model/' + name, root)).length, Number(size), name);
   for (const [, id] of readFileSync(new URL('site/reading-voice.mjs', root), 'utf8').match(/export const VOICES = .*/)[0].matchAll(/\[(\d+), '/g)) assert.ok(readFileSync(new URL(`site/voice/samples/${id}.mp3`, root)).length > 20000);
   assert.match(readFileSync(new URL('site/voice/README.txt', root), 'utf8'), /RAIL-M/);
+  assert.match(readFileSync(new URL('site/voice/model/LICENSE.txt', root), 'utf8'), /Attachment A[\s\S]*Use Restrictions/);
 });
