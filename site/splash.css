@@ -30,7 +30,7 @@ html.btr-splashing,html.btr-splashing body{overflow:hidden!important}
 #btr-splash .splash-door{display:flex;flex-direction:column;align-items:center;color:#f6efe2;text-decoration:none;-webkit-user-drag:none}
 #btr-splash .splash-door [data-portal-stage]{position:relative;display:block;width:100%;height:calc(var(--door) - 24px)}
 #btr-splash .splash-door [data-portal-stage]::before{content:'';position:absolute;inset:-6% 12%;background:radial-gradient(ellipse at center,#0b0b0bb8 0%,transparent 70%)}
-#btr-splash .splash-door :is(img,canvas){position:absolute;inset:0;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 6px 8px #000b);transition:opacity .4s,transform .25s}
+#btr-splash .splash-door :is(img,canvas){position:absolute;inset:0;width:100%;height:100%;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(0 6px 8px #000b);transition:opacity .4s,transform .25s}
 #btr-splash .splash-door canvas,#btr-splash .splash-door .is-ready img{opacity:0}
 #btr-splash .splash-door .is-ready canvas{opacity:1}
 #btr-splash .splash-door strong{padding:4px 10px;background:#0b0b0bb3;font:700 13px/1.2 'Courier Prime','Courier New',monospace;letter-spacing:.06em;white-space:nowrap}
