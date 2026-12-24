@@ -6,6 +6,7 @@
 //   Space        hop
 // Yaw 0 faces -z; forward is (sin yaw, 0, -cos yaw).
 import * as THREE from 'three/webgpu';
+import { uniform, positionGeometry, positionLocal, normalLocal, positionView, normalView, texture, uv, time, sin, max, mix, float, vec3, vec4, smoothstep, mx_noise_float } from 'three/tsl';
 
 const TUNE = {
   mass: 620, half: [.42, .62, 1.05], rest: .66,
@@ -80,18 +81,59 @@ export function animateCow(cow, { gait = 0, run = 0, moving = 1, airborne = fals
   pose('tail1', -(.12 + run * .95) + Math.sin(time * 2.3) * .08, Math.sin(time * 3.1 + gait) * (.18 + run * .1)); pose('tail2', -run * .5, Math.sin(time * 3.1 + gait + .8) * .25); pose('tail3', -run * .35, Math.sin(time * 3.1 + gait + 1.6) * .3);
 }
 
-// The ninja: one of the main game's people (same rig and animation as every visitor in Eden), dressed in black with
-// the red headband. Used seated on the cow (the rider) and on foot (foot.js).
+// The ninja: one of the main game's people (same rig and animation as every visitor in Eden), put into a shozoku. The
+// outfit is drawn in the material from where a point lies on the body at rest: a hood and mask with only the eyes
+// showing, a red headband with tails, a red sash, wrapped forearms and shins, split-toed boots; the hair is left out.
+// Used seated on the cow (the rider) and on foot (foot.js).
+let tails = null;
+// The colour of the ninja's headband and sash (main.js: SETTINGS, earned by how you play).
+const sashColor = uniform(new THREE.Color(.42, .018, .012));
+export const SASHES = { red: [.42, .018, .012], green: [.03, .26, .07], white: [.62, .6, .55], violet: [.16, .03, .34], gold: [.62, .36, .03] };
+export const setSash = name => { sashColor.value.setRGB(...(SASHES[name] || SASHES.red), THREE.LinearSRGBColorSpace); };
+function outfit(m) {
+  const n = new THREE.MeshStandardNodeMaterial({ map: m.map, normalMap: m.normalMap, roughness: .92, metalness: 0 }); if (m.normalScale) n.normalScale.copy(m.normalScale).multiplyScalar(.7);
+  const p = positionGeometry, x = p.x.abs(), y = p.y, between = (v, a, b, s = .006) => smoothstep(float(a - s), float(a + s), v).mul(smoothstep(float(b - s), float(b + s), v).oneMinus());
+  const trunk = smoothstep(float(.19), float(.23), x).oneMinus(), legs = smoothstep(float(.9), float(.93), y).oneMinus(), arms = smoothstep(float(.4), float(.42), x).mul(legs.oneMinus());
+  const head = smoothstep(float(1.5), float(1.53), y).mul(trunk);
+  const eyes = between(y, 1.617, 1.657, .004).mul(smoothstep(float(.045), float(.07), p.z)).mul(smoothstep(float(.066), float(.078), x).oneMinus());
+  const band = between(y, 1.668, 1.704, .003).mul(head), sash = between(y, .985, 1.055, .004).mul(trunk);
+  // Wrapping: thin darker lines between turns of cloth, slanting round the limb.
+  const turns = (along, round) => smoothstep(float(.0), float(.22), along.mul(24).add(round.mul(5)).fract());
+  const shin = between(y, .13, .44).mul(legs), wraps = arms.mul(turns(x, p.z)).add(shin.mul(turns(y, p.x.add(p.z)))), wrapped = max(arms, shin);
+  const weave = mx_noise_float(p.mul(vec3(240, 240, 240))).mul(.12).add(1), folds = mx_noise_float(vec3(p.x.mul(9), y.mul(16), p.z.mul(9))).mul(.22).add(1);
+  // The jacket: two lapels crossing on the chest, a darker line along each.
+  const lapel = off => smoothstep(float(.006), float(.012), p.x.add(y.sub(1.2).mul(off)).abs()).oneMinus().mul(between(y, 1.06, 1.45)).mul(smoothstep(float(.03), float(.06), p.z)), lapels = max(lapel(-.42), lapel(.42).mul(smoothstep(float(1.2), float(1.22), y)));
+  const cloth = mix(vec3(.017, .017, .02), vec3(.032, .032, .037), wrapped).mul(mix(float(1), mix(float(.2), float(1.5), wraps), wrapped)).mul(weave).mul(folds).mul(lapels.mul(.75).oneMinus());
+  const red = vec3(sashColor).mul(weave).mul(mix(float(1), turns(p.z.mul(.2), y.mul(6)), .25));
+  const skin = m.map ? texture(m.map, uv()).rgb : vec3(.4, .26, .18), eyeShade = between(y, 1.622, 1.652, .006).mul(.45).add(.55);
+  n.colorNode = vec4(mix(mix(cloth, red, max(band, sash)), skin.mul(eyeShade), eyes), 1);
+  // A little moonlight along the edges, so black cloth still reads against a black yard.
+  const edge = normalView.dot(positionView.normalize().negate()).saturate().oneMinus().pow(3); n.emissiveNode = vec3(.017, .024, .036).mul(edge).mul(eyes.oneMinus());
+  // Cloth stands off the skin: the hood most, and the band and sash over it.
+  // and loose cloth on the trunk, the upper arms and the thighs, gathered where the wrapping starts.
+  const loose = between(y, .47, .97, .05).mul(legs).mul(.026).add(between(y, 1.08, 1.4, .05).mul(trunk).mul(.014)).add(between(x, .2, .39, .04).mul(legs.oneMinus()).mul(.018)).mul(mx_noise_float(vec3(p.x.mul(8), y.mul(7), p.z.mul(8))).mul(.45).add(1));
+  n.positionNode = positionLocal.add(normalLocal.mul(loose.add(head.mul(eyes.oneMinus()).mul(.007)).add(band.mul(.006)).add(sash.mul(.022)).add(shin.mul(.004))));
+  return n;
+}
 export function createNinja() {
   const C = window.GardenCharacter; if (!C || !window.GardenCharacterRocketbox) return null;
   let person = null;
   try { person = C.create(THREE, { version: 1, character: 'midnight', height: 176, weight: 70, build: .4, shoulders: 1, waist: 1, hips: 1, legLength: 1 }); } catch (error) { console.warn('[cowninja] ninja', error); return null; }
-  const cloth = new THREE.Color(0xa0a0aa), band = new THREE.Mesh(new THREE.TorusGeometry(.098, .017, 6, 20), new THREE.MeshStandardMaterial({ color: 0xc4130d, roughness: .55, emissive: 0x3a0503 }));
   let dressed = null;
   function dress() {
     if (dressed === person.skeleton || !person.skeleton) return; dressed = person.skeleton;
-    person.root.traverse(o => { if (o.isSkinnedMesh) { o.castShadow = true; o.frustumCulled = false; const dark = m => { const c = m.clone(); c.color.multiply(cloth); return c; }; o.material = Array.isArray(o.material) ? o.material.map(dark) : dark(o.material); } });
-    const head = person.byName.head; if (head) { band.rotation.x = Math.PI / 2 - .12; band.position.set(0, .075, .012); head.add(band); }
+    person.root.traverse(o => { if (!o.isSkinnedMesh) return; o.castShadow = true; o.frustumCulled = false;
+      const wear = m => { if (/opacity/i.test(m.name) || m.alphaTest > .2) { const c = m.clone(); c.visible = false; return c; } return outfit(m); };
+      o.material = Array.isArray(o.material) ? o.material.map(wear) : wear(o.material); });
+    const head = person.byName.head; if (!head) return;
+    if (!tails) {   // the knot and its two ends, stirring by themselves
+      const mat = new THREE.MeshStandardNodeMaterial({ color: 0xa3100b, roughness: .85, side: THREE.DoubleSide }), down = positionLocal.y.negate();
+      mat.positionNode = positionLocal.add(vec3(sin(time.mul(3.1).add(down.mul(14)).add(positionLocal.x.mul(20))).mul(down).mul(.14), 0, down.mul(-.35).add(sin(time.mul(2.3).add(down.mul(11))).mul(down).mul(.16))));
+      const parts = [new THREE.SphereGeometry(.017, 8, 6)];
+      for (const [px, tilt, len] of [[-.013, .16, .3], [.013, -.12, .38]]) { const g = new THREE.PlaneGeometry(.03, len, 1, 10); g.translate(0, -len / 2, 0); g.rotateZ(tilt); g.translate(px, 0, -.004); parts.push(g); }
+      tails = parts.map(g => [g, mat]);
+    }
+    const knot = new THREE.Group(); knot.position.set(0, .16, -.118); for (const [g, mat] of tails) { const m = new THREE.Mesh(g, mat); m.castShadow = true; m.frustumCulled = false; knot.add(m); } head.add(knot);
   }
   return { person, dress };
 }
