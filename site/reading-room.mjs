@@ -2,13 +2,13 @@
 // book, a random book, the plates), plus the reader's card. Stars on the books come from site/book-view.mjs. The reader itself is
 // site/reader.mjs; saved state site/reading-store.mjs; the books site/data/reading/ (tools/site/build-reading-room.mjs).
 // window.btrReading: state(), randomBook(), search(query), card().
-import { h, icon, button, cover, toast, dialog, reduced, plural } from '/site/reading-ui.mjs?v=rr9c41d66806';
-import { books, book, plates, pageAt, readingTime, searchAll, snippet } from '/site/reading-data.mjs?v=rr9c41d66806';
-import * as store from '/site/reading-store.mjs?v=rr9c41d66806';
-import { openFromPage, route } from '/site/reader.mjs?v=rr9c41d66806';
-import { reading, readingRow } from '/site/collection.mjs?v=rr9c41d66806';
-import { readBooks, state as mindState } from '/site/mind-data.mjs?v=rr9c41d66806';
-import { circleSession } from '/site/reading-notes.mjs?v=rr9c41d66806';
+import { h, icon, button, cover, toast, dialog, reduced, plural } from '/site/reading-ui.mjs?v=rr4c0446f3d5';
+import { books, book, plates, pageAt, readingTime, searchAll, snippet } from '/site/reading-data.mjs?v=rr4c0446f3d5';
+import * as store from '/site/reading-store.mjs?v=rr4c0446f3d5';
+import { openFromPage, route } from '/site/reader.mjs?v=rr4c0446f3d5';
+import { reading, readingRow } from '/site/collection.mjs?v=rr4c0446f3d5';
+import { readBooks, readCovers, state as mindState } from '/site/mind-data.mjs?v=rr4c0446f3d5';
+import { circleSession } from '/site/reading-notes.mjs?v=rr4c0446f3d5';
 
 const $ = id => document.getElementById(id);
 const VIEW = 'btr-read-view';
@@ -72,10 +72,10 @@ async function drawCase(mount) {
   host.append(h('p', { className: 'rr-loading', role: 'status', textContent: 'Setting out the books…' }));
   try {
     if (!window.btrSoftwareGL) await import('/site/gpu.js').catch(() => {}); if (window.btrSoftwareGL?.() && !/[?&]case=3d/.test(location.search)) throw new Error('no graphics chip');
-    const [{ mountBookcase }, { CLOTHS, motifFor }, read, now] = await Promise.all([import('/site/bookcase.mjs?v=rr9c41d66806'), import('/site/bookcase-art.mjs?v=rr9c41d66806'), readBooks(), mindState().then(state => state.now).catch(() => null)]); if (turn !== caseTurn) return;
+    const [{ mountBookcase }, { CLOTHS, motifFor }, read, now, boards] = await Promise.all([import('/site/bookcase.mjs?v=rr4c0446f3d5'), import('/site/bookcase-art.mjs?v=rr4c0446f3d5'), readBooks(), mindState().then(state => state.now).catch(() => null), readCovers()]); if (turn !== caseTurn) return;
     const families = Object.values(CLOTHS), areas = [...new Set(list.map(entry => entry.area))].sort(), pick = (key, area) => { const family = families[area < 0 ? slugHash(key) % families.length : area % families.length]; return family[slugHash(key) % family.length]; };
-    const ours = [...list].sort((a, b) => a.area.localeCompare(b.area) || a.title.localeCompare(b.title)).map(entry => { const at = progress(entry); return { key: entry.slug, title: entry.title, spine: spineName(entry), author: entry.author, words: entry.words, cloth: pick(entry.slug, areas.indexOf(entry.area)), motif: motifFor(entry.title), entry, progress: at ? at.fin ? 1 : Math.min(.99, at.part) : 0, say: `${entry.title} by ${entry.author}${at ? at.fin ? ', finished' : `, ${Math.round(at.part * 100)}% read` : ''}`, line: [entry.author, entry.year, entry.area].filter(Boolean).join(', ') }; });
-    const theirs = [...read, now].filter(Boolean).slice(-30).reverse().map(item => ({ key: item.slug, title: item.title, spine: item.title.split(/[:;(]/)[0].trim().slice(0, 70), author: item.author, words: item.words, cloth: pick(item.slug, -1), motif: motifFor(item.title), scan: item, say: `${item.title} by ${item.author}, ${item === now ? 'the archive is reading it' : 'read by the archive'}`, line: [item.author, item.year].filter(Boolean).join(', ') }));
+    const ours = [...list].sort((a, b) => a.area.localeCompare(b.area) || a.title.localeCompare(b.title)).map(entry => { const at = progress(entry); return { key: entry.slug, title: entry.title, spine: spineName(entry), author: entry.author, words: entry.words, board: entry.cover, cloth: entry.cloth || pick(entry.slug, areas.indexOf(entry.area)), motif: motifFor(entry.title), entry, progress: at ? at.fin ? 1 : Math.min(.99, at.part) : 0, say: `${entry.title} by ${entry.author}${at ? at.fin ? ', finished' : `, ${Math.round(at.part * 100)}% read` : ''}`, line: [entry.author, entry.year, entry.area].filter(Boolean).join(', ') }; });
+    const theirs = [...read, now].filter(Boolean).slice(-30).reverse().map(item => ({ key: item.slug, title: item.title, spine: item.title.split(/[:;(]/)[0].trim().slice(0, 70), author: item.author, words: item.words, board: boards[item.slug]?.src, cloth: boards[item.slug]?.cloth || pick(item.slug, -1), motif: motifFor(item.title), scan: item, say: `${item.title} by ${item.author}, ${item === now ? 'the archive is reading it' : 'read by the archive'}`, line: [item.author, item.year].filter(Boolean).join(', ') }));
     const top = pdfs().map((pdf, i) => ({ key: 'pdf-' + i, title: pdf.title, author: pdf.author, cover: pdf.cover, sizeMB: pdf.sizeMB, cloth: '#2b2620', pdf, say: `${pdf.title} by ${pdf.author}, PDF`, line: `${pdf.author}, PDF` }));
     const shown = await mountBookcase(host, [{ label: 'Our PDFs', kind: 'front', books: top }, { label: 'Our books', books: ours }, { label: 'Read by the archive', keep: 20, books: theirs }], { reduced, samples: Number(new URLSearchParams(location.search).get('samples')) || undefined, label: 'The bookcase', onLost: () => fail('lost'), onReady: () => host.querySelector('.rr-loading')?.remove(), card: caseCard });
     host.querySelector('.rr-loading')?.remove(); if (turn !== caseTurn) { shown.dispose(); return; } caseNow = shown;
@@ -177,7 +177,7 @@ function openPlate(plate, entry, set) {
   box.addEventListener('keydown', event => { if (event.key === 'ArrowRight' && index < set.length - 1) { index++; draw(); } if (event.key === 'ArrowLeft' && index > 0) { index--; draw(); } });
   draw(); open();
 }
-async function wearPlate(plate, entry) { (await import('/site/quote-card.mjs?v=rr9c41d66806')).wearPicture(plate.print || plate.full || plate.thumb, `${plate.cap || 'Plate'}, ${entry.title}`); }
+async function wearPlate(plate, entry) { (await import('/site/quote-card.mjs?v=rr4c0446f3d5')).wearPicture(plate.print || plate.full || plate.thumb, `${plate.cap || 'Plate'}, ${entry.title}`); }
 
 // ---------- search inside every book ----------
 export function search(query) {

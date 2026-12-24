@@ -3,7 +3,7 @@
 // The picture is still, so its light is built up over many quick frames, each with the lamp and the room's light coming
 // from a slightly different place: soft shadows, dark corners and smooth edges come out of the average. A book that moves
 // is drawn on its own over that picture. Every book is also a real button over its place, for keyboards and readers.
-import { PX, binding, jacketSpine, toneOf, wood, pages, plate, loadFonts, seeded } from '/site/bookcase-art.mjs?v=rr9c41d66806';
+import { PX, binding, jacketSpine, toneOf, wood, pages, plate, loadFonts, seeded } from '/site/bookcase-art.mjs?v=rr4c0446f3d5';
 
 const SIDE = 3.2, BOARD = 2.3, TOP = 2.6, FOOT = 4.4, DEEP = 25, FAR = 175;
 const phoneLike = () => matchMedia('(pointer:coarse)').matches;
@@ -136,7 +136,10 @@ export async function mountBookcase(host, rows, options = {}) {
     } else dress(spine, binding(book, 'spine', thick, at.h));
     if (performance.now() - begun > 14) { await breathe(); begun = performance.now(); if (!host.isConnected) { dispose(); return null; } }
   }
-  function openCover(volume) { if (volume.front || volume.dressed) return; volume.dressed = true; dress(volume.cover, binding(volume.book, 'cover', volume.deep - .7, volume.high)); }
+  function openCover(volume) { if (volume.front || volume.dressed) return; volume.dressed = true;
+    const drawn = () => { if (!gone) dress(volume.cover, binding(volume.book, 'cover', volume.deep - .7, volume.high)); }; if (!volume.book.board) { drawn(); return; }
+    // its real front board, photographed from a copy of the book; the drawn cloth if the picture does not come
+    const image = new Image(); image.onload = () => { if (gone) return; const map = picture(image, true), skin = volume.cover; map.generateMipmaps = true; skin.map = map; skin.color.set('#fff'); skin.roughness = .62; skin.metalness = 0; skin.bumpScale = 0; skin.needsUpdate = true; restart(); }; image.onerror = () => { drawn(); restart(); }; image.src = volume.book.board; }
 
   // Where a book is: on its shelf, slid a little out (t), or in your hands (taken).
   function pose(volume, live) {

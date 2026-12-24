@@ -1,12 +1,13 @@
 // What the archive's own reading left behind (site/data/mind/, written each night by tools/mind/night.mjs), and how a
 // question is answered from it: only with real sentences out of real books, or not at all.
-import { books, book } from '/site/reading-data.mjs?v=rr9c41d66806';
+import { books, book } from '/site/reading-data.mjs?v=rr4c0446f3d5';
 const kept = new Map();
 const json = (file, options) => fetch('/site/data/mind/' + file, options).then(answer => { if (!answer.ok) throw new Error('unavailable'); return answer.json(); });
 const once = (key, get) => { if (!kept.has(key)) kept.set(key, get().catch(error => { kept.delete(key); throw error; })); return kept.get(key); };
 export const state = () => once('state', () => json('state.json', { cache: 'no-cache' }));
 export const part = name => once(name, async () => json(`${name}.json?v=${(await state()).at}`));
 export const readBooks = () => part('books').catch(() => []);
+export const readCovers = () => part('covers').catch(() => ({}));
 // People's votes and wishes (server/mind/mind.mjs). Nothing is sent without a press of a button.
 export const said = () => fetch('/api/mind').then(answer => { if (!answer.ok || !/json/.test(answer.headers.get('content-type') || '')) throw new Error('unavailable'); return answer.json(); });
 export async function tell(body) {

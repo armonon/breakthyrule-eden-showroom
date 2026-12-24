@@ -32,6 +32,10 @@ jobs:
           curl -fsS -X POST http://127.0.0.1:11434/api/pull -d "{\"model\":\"$MIND_MODEL\",\"stream\":false}"
       - name: Read
         run: node tools/mind/night.mjs
+      - name: Fetch the covers of what it reads
+        continue-on-error: true
+        timeout-minutes: 5
+        run: python3 -m pip install -q pillow && python3 tools/site/build-book-covers.py --mind
       - name: Check what it wrote
         run: node --test tools/mind/*.test.mjs
       - name: Keep it
