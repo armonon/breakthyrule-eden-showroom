@@ -40,3 +40,12 @@
 /site/data/reading/*
   Cache-Control: public, max-age=3600, stale-while-revalidate=2592000
 
+# The reader's natural voice (kept by the page itself as well, site/voice/worker.mjs).
+/site/voice/model/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=2592000
+
+/site/voice/samples/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=2592000
+
+/site/vendor/ort/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=2592000

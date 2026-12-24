@@ -805,7 +805,7 @@ html.bkv-open{overflow:hidden}
  /* the text, set in columns the size of a page */
  .rdr-page,.rdr-page:not([data-kind=cover]){position:absolute;left:var(--m);top:var(--mt);width:calc(var(--pw)*2 - 2*var(--m))!important;height:var(--th);margin:0;padding:0!important;column-width:var(--cw);column-gap:calc(2*var(--m));column-fill:auto;background:none;hyphens:auto;orphans:2;widows:2}
  .bk[data-pages="1"] .rdr-page,.bk-face .rdr-page{width:var(--cw)!important}
- .rdr-page:focus-visible{outline:0!important}
+ &#btr-reader#btr-reader .rdr-page:focus-visible{outline:0!important}
  .bk-last{display:block;height:0}
  .rdr-page::selection,.rdr-page ::selection{background:#b98a3a66;color:inherit}
  .rdr-blk{margin:0;scroll-margin:0}
@@ -893,3 +893,52 @@ html.bkv-open{overflow:hidden}
 /* nothing in the reader is set smaller than 12px */
 #btr-reader :is(.rdr-eyebrow,.rdr-note-kind,.rdr-verdict,.rdr-note-src,.rdr-toc-m,.rdr-hit-where,.rdr-next small,.rdr-drawer h3,.rdr-suggest-copy span,.rdr-suggest-copy em,.rdr-player-what span){font-size:12px}
 #btr-reader[data-look=bitmap] :is(.rdr-eyebrow,.rdr-note-kind,.rdr-verdict,.rdr-note-src,.rdr-toc-m,.rdr-hit-where,.rdr-next small,.rdr-drawer h3){font-size:15px}
+
+/* ---------- mended scans: captions, footnotes, verse (tools/site/clean-book.mjs) ---------- */
+#btr-reader{
+ &#btr-reader#btr-reader .rdr-page:focus-visible{outline:0!important}
+ .rdr-cap{margin:.7em 1.4em;font:italic .84em/1.45 var(--face);text-align:center;text-indent:0;color:var(--soft);break-inside:avoid}
+ .rdr-fn{margin:.55em 0;padding-top:.4em;font:.8em/1.5 var(--face);text-indent:0;color:var(--soft);hyphens:auto}
+ .rdr-fn::before{content:"";display:block;width:4.5em;margin-bottom:.4em;border-top:1px solid var(--line)}.rdr-fn+.rdr-fn::before{display:none}
+ .rdr-blk.is-verse{margin:0 0 0 1.6em;break-inside:avoid}.rdr-blk.is-verse>p{padding-left:1.4em;text-indent:-1.4em;text-align:left;hyphens:none}
+ .rdr-blk.is-verse-1{margin-top:.7em}.rdr-blk.is-verse+.rdr-blk:not(.is-verse){margin-top:.7em}
+ .rdr-blk.is-verse.is-first>p::first-letter{all:unset}
+}
+/* A low screen (a phone on its side) scrolls, on the same paper. */
+#btr-reader[data-pages=scroll][data-want=book][data-look=paper]{--bg:#ecdfbd;--panel:#f3e8ca;--ink:#2a2015;--soft:#5d4a2e;--line:#c4ab78;--accent:#7a1f16;
+ .rdr-scroll{background:#ecdfbd}}
+
+/* ---------- the voice ---------- */
+#btr-reader{
+ .rdr-player{gap:2px;padding:5px;background:#1f1a12f5;color:#f3ead2;border:1px solid #ffffff1f;box-shadow:0 12px 34px #0009;max-width:min(560px,calc(100vw - 12px))}
+ .rdr-player:not(.is-ask){animation:rdr-up .32s cubic-bezier(.2,.8,.2,1)}
+ .rdr-player-btn,.rdr-player-rate{min-width:44px;height:44px;padding:0 6px}
+ .rdr-player-btn:first-child{background:none;color:inherit}.rdr-player .rdr-player-main{background:#ecd9a4;color:#241a0c}
+ .rdr-player-what{flex:1;min-width:0;height:44px;align-content:center;padding:0 10px;border:0;border-radius:10px;background:none;color:inherit;text-align:left;font:12.5px/1.3 Arial,sans-serif}
+ button.rdr-player-what:hover{background:#ffffff14}
+ .rdr-player-what :is(strong,span){display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:200px}
+ .rdr-player-what span{opacity:.82}
+ .rdr-player.is-making .rdr-player-main{animation:rdr-making 1.1s ease-in-out infinite alternate}
+ .rdr-player :focus-visible{outline:2px solid #ecd9a4;outline-offset:2px}
+ .rdr-fetch{display:block;width:min(220px,44vw);height:4px;margin:4px 0;border-radius:4px;background:#ffffff2b;overflow:hidden}.rdr-fetch b{display:block;height:100%;background:#ecd9a4;transition:width .2s linear}
+ .rdr-player.is-ask{align-items:flex-start;width:min(470px,calc(100vw - 16px));padding:16px 8px 16px 18px;border-radius:14px}
+ .rdr-ask{flex:1;min-width:0;strong{font:600 17px/1.3 var(--face,Georgia,serif)}p{margin:6px 0 12px;font:13.5px/1.5 Arial,sans-serif;color:#dccfae}}
+ .rdr-ask-row{display:flex;flex-wrap:wrap;gap:8px}
+ .rdr-player.is-ask :is(.rdr-cta,.rdr-ghost){min-height:44px;margin:0}.rdr-player.is-ask .rdr-cta{background:#ecd9a4;border-color:#ecd9a4;color:#241a0c}.rdr-player.is-ask .rdr-ghost{background:#ffffff12;border-color:#ffffff3d;color:#f3ead2}
+ &.is-listening .rdr-blk>p{cursor:pointer}
+ .rdr-voices{display:grid;gap:6px}
+ .rdr-voice{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:6px;padding:0 6px 0 0}.rdr-voice.is-on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+ .rdr-voice-pick{flex:1;display:grid;gap:2px;min-height:52px;align-content:center;padding:7px 12px;border:0;background:none;color:inherit;text-align:left;font:12.5px/1.35 Arial,sans-serif;strong{font-size:14.5px}span{color:var(--soft)}}
+ .rdr-voice .rdr-hear{margin:0;min-height:40px}
+ .rdr-voice-list select{width:100%;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:14px Arial,sans-serif}
+ .rdr-rates{display:flex;flex-wrap:wrap;gap:6px;button{min-height:40px;min-width:48px;padding:0 11px;border:1px solid var(--line);border-radius:6px;background:none;color:inherit;font:13px Arial,sans-serif}button[aria-checked=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);font-weight:bold}button:disabled{opacity:.45}}
+ @media(max-width:640px){
+  .rdr-player:not(.is-ask){left:6px;right:6px;bottom:max(6px,env(safe-area-inset-bottom));transform:none;max-width:none;animation-name:rdr-up-s}
+  .rdr-player-what{padding:0 6px}.rdr-player-what :is(strong,span){max-width:none}
+  .rdr-player.is-ask{bottom:max(8px,env(safe-area-inset-bottom))}.rdr-rates button{min-height:44px}.rdr-voice .rdr-hear{min-height:44px}
+ }
+}
+@keyframes rdr-up{from{opacity:0;transform:translate(-50%,16px)}}@keyframes rdr-up-s{from{opacity:0;transform:translateY(16px)}}@keyframes rdr-making{to{background:#a8955f}}
+@media(prefers-reduced-motion:reduce){#btr-reader .rdr-player{animation:none!important}#btr-reader .rdr-player-main{animation:none!important}}
+::highlight(rdr-say){background-color:#f0cf72;color:#241a0c}
+.rdr-open .rr-toast{bottom:max(88px,calc(env(safe-area-inset-bottom) + 78px))!important}
