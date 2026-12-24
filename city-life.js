@@ -1334,7 +1334,7 @@ window.createCityLife=function(T,parent,o={}){
   carSolids.clear();for(const c of cars)if(c.solid)carSolids.add(c.solid);
   if(gridReady)nav?.step();
   resT-=dt;if(resT<=0&&gridReady){resT=.4;const R=residents(),F=!R&&farCrowd();if(F)adoptFar(F);if(R){syncResidents(R);const Y=R.you();if(Y&&Y.wanted>=1&&stars()<Math.min(5,Math.round(Y.wanted)))heat=Math.max(heat,.95+(Math.min(5,Math.round(Y.wanted))-1)*1.6);}}
-  if(!gridReady){gridStep(mobile?6:12);if(gridReady&&!built){built=true;stageProtest();stageParking();if(!residents()&&!farCrowd())for(let k=0;k<PED_MAX*.7;k++)spawnWalker(false);for(let k=0;k<CAR_MAX*3&&cars.filter(c=>c.lane&&!c.wreck).length<CAR_MAX;k++)spawnCar(true);}}
+  if(!gridReady){gridStep(mobile?6:window.edenLoadingHidden?.()?40:12);if(gridReady&&!built){built=true;stageProtest();stageParking();if(!residents()&&!farCrowd())for(let k=0;k<PED_MAX*.7;k++)spawnWalker(false);for(let k=0;k<CAR_MAX*3&&cars.filter(c=>c.lane&&!c.wreck).length<CAR_MAX;k++)spawnCar(true);}}
   // one or two paths a frame
   for(let k=0;k<2&&pathQueue.length;k++){const p=pathQueue.shift();p.pending=false;if(!people.includes(p)||!p.alive)continue;const a=cellOf(p.x,p.z);let start=a;if(!walkable(start)){for(let r=1;r<4&&!walkable(start);r++)for(const [ox,oz] of [[r,0],[-r,0],[0,r],[0,-r]]){const j=cellOf(p.x+ox,p.z+oz);if(walkable(j)){start=j;break;}}}
    const path=findPath(start,p.goal);if(path&&path.length){p.path=path;p.pi=0;}else if(p.mode==='return'){p.path=[{x:p.spot.x,z:p.spot.z}];p.pi=0;}else{p.path=null;p.t=0;if(p.mode==='walk')p.mode='idle';}}

@@ -1,4 +1,7 @@
 'use strict';
+// The landmarks' files, nearest the door first, for app.js to download while somebody walks towards the door (the bytes
+// only: nothing is unpacked, so the garden stays smooth). Keep in step with MODELS and BUILT_V below.
+window.nightLandmarkFiles=()=>['moon-temple','shrine-observatory','mayan-theatre','citadel-hotel','girard-gate','high-tower','egyptian-gardens','palace-of-mirrors','redwood-chapel','first-cathedral','campanile','three-arches','rose-window','organ-tower'].flatMap(n=>['/assets/night/'+n+'.glb','/assets/night/built/'+n+'.glb?v=1']);
 window.createNightDistrict=function(T,scene,{stone,leafMat,layout,reduced,prepareModel=null}){
  const root=new T.Group();root.name='Beyond Eden / the old civilization';scene.add(root);
  const cube=new T.BoxGeometry(1,1,1),shaft=new T.CylinderGeometry(1,1,1,12),orb=new T.SphereGeometry(1,24,16),dome=new T.SphereGeometry(1,32,16,0,Math.PI*2,0,Math.PI/2);
@@ -118,7 +121,7 @@ window.createNightDistrict=function(T,scene,{stone,leafMat,layout,reduced,prepar
  // Stream one GLB at a time. A prepared district retains its bounded model set;
  // distant landmarks use the original architectural shells instead of being
  // decoded again on every return. Unprepared streams can still release at 130 m.
- const loadedModels=new Map(),priorityModels=new Set();let modelInFlight=false,disposed=false,lodEnabled=true,retainPrepared=false;
+ const loadedModels=new Map(),priorityModels=new Set();let modelsInFlight=0,disposed=false,lodEnabled=true,retainPrepared=false;
  // Phones keep a smaller ring of landmarks resident (load within 60 m, release past 95 m) and shrink each model's
  // maps on arrival (colour 512 px, detail maps 256 px): all fourteen at full size were ~400 MB of textures, enough
  // for iOS to kill the tab on the way through the door. Desktop keeps every prepared landmark at full size.
@@ -134,7 +137,8 @@ window.createNightDistrict=function(T,scene,{stone,leafMat,layout,reduced,prepar
   for(const [id,entry] of loadedModels)if(!retainPrepared&&distance(entry.s)>RELEASE_PAST){
    root.remove(entry.scene);releaseModel(entry.scene);showShell(entry.shell,true);loadedModels.delete(id);modelState[id]='waiting';pendingModels.push(entry);}
   for(const entry of loadedModels.values()){const d=distance(entry.s),high=!lodEnabled||d<(entry.scene.visible?82:72);if(high&&!entry.scene.visible)window.edenMatrix?.form(T,entry.scene,{duration:2.2,scene:root.parent});entry.scene.visible=high;showShell(entry.shell,!high);}
-  if(modelInFlight)return;
+  // One at a time in play; several while the loading screen hides the work (desktop: phones have not the memory).
+  if(modelsInFlight>=(!phone&&window.edenLoadingHidden?.()?4:1))return;
   let next=pendingModels.findIndex(p=>priorityModels.has(p.s.id)),nearest=LOAD_WITHIN;
   if(next<0)pendingModels.forEach((p,i)=>{const d=distance(p.s);if(d<nearest){nearest=d;next=i;}});
   if(next<0)return;
@@ -149,7 +153,7 @@ window.createNightDistrict=function(T,scene,{stone,leafMat,layout,reduced,prepar
  // page still draws as it is. '<name>@wash' is a washed copy of <name>. If the re-cut file fails, the original stands.
  const BUILT_V='1';
  async function built(s,model,original){
-  let cut=null;try{cut=(await window.showroomAssets.model(builtUrl(model.url))).scene;}catch{}
+  let cut=null;try{cut=(await window.showroomAssets.model(builtUrl(model.url),{priority:'high'})).scene;}catch{}
   if(!cut)return original;
   const mats=new Map(),washed=new Map();original.traverse(o=>{if(o.isMesh)for(const m of [].concat(o.material))mats.set(m.name,m);});
   cut.traverse(o=>{if(!o.isMesh)return;const own=o.material,base=own.name.replace(/@wash$/,'');let m=mats.get(base);if(!m)return;
@@ -172,8 +176,8 @@ window.createNightDistrict=function(T,scene,{stone,leafMat,layout,reduced,prepar
   for(const [m,w] of weather)m.userData.mxWeather=w;
  }
  function fetchModel(s,model,shell){
-  modelState[s.id]='loading';modelInFlight=true;
-  window.showroomAssets?.model(model.url).then(async gltf=>{
+  modelState[s.id]='loading';modelsInFlight++;
+  window.showroomAssets?.model(model.url,{priority:'high'}).then(async gltf=>{
    if(disposed){releaseModel(gltf.scene);return;}
    const scene=OLD?gltf.scene:await built(s,model,gltf.scene);if(disposed){releaseModel(scene);return;}
    if(!OLD)dress(s,scene);scene.name=s.name+' (modelled)';scene.userData.landmarkModel=true;scene.position.set(s.x,0,s.z);
@@ -182,7 +186,7 @@ window.createNightDistrict=function(T,scene,{stone,leafMat,layout,reduced,prepar
    window.edenMatrix?.surface(T,scene,{kind:'model',wash:OLD});window.edenBaked?.registerStatic(scene);if(prepareModel)await prepareModel(scene);else if(warmup)await warmup.prepare(scene);if(disposed){releaseModel(scene);return;}
    showShell(shell,false);root.add(scene);window.edenMatrix?.form(T,scene,{duration:2.6,scene:root.parent});modelState[s.id]='model';loadedModels.set(s.id,{s,model,shell,scene});breaker?.attach(s,scene);if(breaker&&!breaker.warmed)setTimeout(()=>breaker.warm(window.breakThyRuleShowroom?.renderer?.(),window.edenCamera,root.parent),500);
   }).catch(error=>{if(disposed)return;modelState[s.id]='fallback';console.warn(s.name+' model unavailable; keeping the procedural building',error);})
-   .finally(()=>{modelInFlight=false;});
+   .finally(()=>{modelsInFlight--;});
  }
  // Parkour: every roof is a walkable surface (parkour.js), and each building has a staircase of stacked crates against
  // one side wall, each tier within a climb of the last, so any roof can be reached. Walls carry their height so you are
