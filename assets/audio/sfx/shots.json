@@ -234,6 +234,9 @@
   "vice-crowd-disco": {"n": 2, "s": 4, "p": 0.5, "text": "1980s nightclub crowd cheering over a muffled beat"},
   "vice-tv-static": {"n": 2, "s": 2, "p": 0.5, "text": "old CRT television switching on with a thump, static and high whine"},
   "vice-typewriter": {"n": 2, "s": 2, "p": 0.6, "text": "electric typewriter keys clacking and carriage return"},
-  "vice-camera-flash": {"n": 3, "s": 1, "p": 0.6, "text": "old camera flash pop and whining recharge"}
+  "vice-camera-flash": {"n": 3, "s": 1, "p": 0.6, "text": "old camera flash pop and whining recharge"},
+  "hoops-swish": {"n": 4, "s": 1, "p": 0.7, "text": "basketball swishing cleanly through a nylon net, close microphone, crisp snappy swish, outdoors, no crowd, no music"},
+  "hoops-ooh": {"n": 3, "s": 2.5, "p": 0.6, "text": "small outdoor streetball crowd shouting OHHHH in shock then laughing and hollering after a huge play, no music"},
+  "hoops-slam": {"n": 3, "s": 1.2, "p": 0.7, "text": "basketball slam dunk, ball forced through the hoop, metal rim rattling and springing back hard, chain-link shake, close, no crowd, no music"}
  }
 }
