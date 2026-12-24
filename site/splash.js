@@ -2,7 +2,8 @@
    a few parts kept sharp (SPOTS), and BreakThyRule in cursive (BTR Ballet).
    Loaded at the top of index.html's <body>, so it covers the page before anything else draws. It shows when
    site/landing.js calls this a fresh opening (window.btrLanding.splash), or with ?splash; ?nocover skips it.
-   Any tap, click, key, wheel or swipe goes in: to the page that was opened (?then=) or to the Products page.
+   Under the name turn the products page's four 3D icons (DOORS), links to their pages.
+   Any other tap, click, key, wheel or swipe goes in: to the page that was opened (?then=) or to the Products page.
    While it is up the body carries btr-cover-open, so the hero film, crowd and backdrop stay paused under it.
    The small copy (about 100 KB) draws the dots; the full one (about 340 KB) follows for the sharp parts.
    Reduced motion: the dots stand still. Debug: window.btrSplash ({ open, close, state }). */
@@ -143,8 +144,32 @@
     }).catch(() => {});
   }
 
+  // The products page's four spinning 3D icons, each a link of its own: a press on one goes there instead of in.
+  // Their stills show at once; the live ones (site/product-portals.mjs) come after the art and the page's scripts.
+  const DOORS = [['eden', '/showroom', 'Eden'], ['lab', '/lab#make', 'Garment Lab'], ['gallery', '/gallery', 'Gallery'], ['archive', '/archive', 'Archive']];
+  let doors = null, icons = null;
+  const onDoor = event => event?.target?.closest?.('.splash-door');
+  function makeDoors() {
+    doors = document.createElement('nav'); doors.className = 'splash-doors'; doors.setAttribute('aria-label', 'Places');
+    Object.assign(doors.dataset, { apple: '/site/netlify-snippets/apple-leaf-optimized.glb', garments: '3', distance: '1.1' });
+    doors.innerHTML = DOORS.map(([kind, href, name]) => `<a class="splash-door" data-portal="${kind}" href="${href}"><span data-portal-stage aria-hidden="true"><img src="/site/portals/${kind}.webp?v=2" width="477" height="240" alt="" decoding="async" draggable="false"><canvas data-portal-canvas></canvas></span><strong>${name}</strong></a>`).join('');
+    return doors;
+  }
+  async function spin() {
+    if (reduce || navigator.connection?.saveData) return;
+    const nav = doors;
+    if (document.readyState === 'loading') await new Promise(r => document.addEventListener('DOMContentLoaded', r, { once: true }));
+    await new Promise(r => (window.requestIdleCallback || setTimeout)(r, { timeout: 1500 }));
+    // The page's own copy of the module, whatever version it carries.
+    const src = document.querySelector('script[src*="product-portals.mjs"]')?.src;
+    if (!src || !open || nav !== doors) return;
+    const { setupProductPortals } = await import(src);
+    if (open && nav === doors) icons = setupProductPortals(nav);
+  }
+
   function enter(event) {
     if (!open || closing) return;
+    if (onDoor(event) && (event.type === 'click' || event.key === 'Enter')) return;
     if (event?.type === 'keydown' && !['Enter', ' ', 'Escape', 'ArrowDown', 'PageDown'].includes(event.key)) return;
     event?.preventDefault?.();
     if (landing.then) { closing = true; location.href = landing.then; return; }
@@ -157,7 +182,7 @@
     root.classList.add('is-leaving');
     html.classList.remove('btr-splashing'); document.body.classList.remove('btr-cover-open');
     removeEventListener('keydown', enter, true); removeEventListener('wheel', wheel, { passive: false });
-    setTimeout(() => { root.hidden = true; root.replaceChildren(); closing = false; dispatchEvent(new Event('resize')); }, reduce ? 50 : 950);
+    setTimeout(() => { root.hidden = true; icons?.destroy(); icons = null; root.replaceChildren(); closing = false; dispatchEvent(new Event('resize')); document.dispatchEvent(new Event('btr:page-visibility')); }, reduce ? 50 : 950);
     try { scrollTo(0, 0); } catch {}
     document.querySelector('main')?.focus?.({ preventScroll: true });
   }
@@ -177,7 +202,7 @@
     const button = document.createElement('button'); button.type = 'button'; button.className = 'splash-enter';
     button.textContent = landing.then ? 'Continue' : 'Enter';
     button.setAttribute('aria-label', landing.then ? 'Continue to the page you opened' : 'Enter Break Thy Rule');
-    root.append(art, shade, mark, button);
+    root.append(art, shade, mark, makeDoors(), button);
     html.classList.add('btr-splashing'); document.body.classList.add('btr-cover-open');
     root.addEventListener('click', enter);
     addEventListener('keydown', enter, true);
@@ -186,7 +211,7 @@
     root.addEventListener('touchstart', e => { touchY = e.touches[0]?.clientY ?? null; }, { passive: true });
     root.addEventListener('touchend', e => { const y = e.changedTouches[0]?.clientY; if (touchY != null && y != null && touchY - y > 40) enter(e); touchY = null; });
     queueMicrotask(() => button.focus({ preventScroll: true }));
-    show();
+    show(); spin().catch(() => {});
     let resizeTimer = 0;
     addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (open && small) { bitmap(small); spots(); } }, 200); });
   }
