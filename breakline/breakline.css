@@ -429,3 +429,8 @@ body.replaying .padgun, body.board-open .padgun { visibility: hidden; }
 /* ---- play (wave 4): where the damage came from, readable at a glance: a wider ring, a narrower arc */
 #dirs i { width: 230px; height: 230px; left: -115px; top: -115px; border-top-width: 7px; clip-path: polygon(26% -6%, 74% -6%, 50% 50%); }
 body.touch #dirs i { width: 170px; height: 170px; left: -85px; top: -85px; }
+/* ---- play (wave 4), phones: the bay card sits in the free left column (clear of the round banner and the gun), and the
+   recap fills the gap between the two button clusters, opaque enough that the ammo under it does not read through. */
+body.touch #bay { left: 8px; top: 58px; bottom: auto; transform: none; width: 196px; padding: 5px 10px; }
+body.touch #bay b { font-size: 11px; padding: 1px 0; } body.touch #bay .kit { margin-bottom: 5px; }
+body.touch #recap { left: 218px; right: 228px; width: auto; transform: none; bottom: 22px; background: rgba(7, 8, 11, .94); }
