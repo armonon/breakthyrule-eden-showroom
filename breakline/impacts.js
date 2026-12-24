@@ -78,7 +78,7 @@ export function install(ctx) {
   const { THREE, hooks, scene, game } = ctx;
   if (new URLSearchParams(location.search).get('hits') === '0') return;   // ?hits=0: the plain sparks, for A/B timing
   const lite = matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 500;
-  const HOLES = lite ? 64 : 200, BITS = lite ? 240 : 720, CASES = lite ? 20 : 64, HOLE_LIFE = lite ? 14 : 28, CASE_LIFE = lite ? 8 : 16;
+  const HOLES = lite ? 64 : 320, BITS = lite ? 240 : 720, CASES = lite ? 20 : 64, HOLE_LIFE = lite ? 18 : 75, CASE_LIFE = lite ? 8 : 24;
   const PARK = -500;
   let T = 0;                                    // the effects' clock (seconds), advanced by drawn frames
   const uTime = { value: 0 };
@@ -270,7 +270,19 @@ export function install(ctx) {
     hole(x, y, z, nx, ny, nz, S.size * 1.6 * scale * (.85 + Math.random() * .3), tile, HOLE_LIFE, 1, lift);
     if (S.dustN) spray(0, Math.max(1, Math.round(S.dustN * cut)), x, y, z, nx, ny, nz, 1.6, .09 * scale, .9, S.dust, .55, floor);
     if (S.chipN) spray(S.splinter ? 2 : 1, Math.max(1, Math.round(S.chipN * cut)), x, y, z, nx, ny, nz, 3.4, S.chipSize, .9, S.chip, 1, floor);
-    if (S.sparks) ctx.burst(x + nx * .03, y + ny * .03, z + nz * .03, S.sparkColor || 0xffd27a, Math.max(2, Math.round(S.sparks * cut)), 4.5, .05, .22);
+    const fx = ctx.fx;
+    if (S.sparks) {
+      if (fx) {   // hot streaks that fall, and for an instant the light they throw on the surface
+        fx.sparks(x + nx * .03, y + ny * .03, z + nz * .03, nx, ny, nz, Math.max(2, Math.round(S.sparks * cut)), S.sparkColor || 0xffc878, S.sparks > 4 ? 6 : 3.5, S.sparks > 4 ? 3.2 : 1.6);
+        if (S.sparks > 4 && !far) { fx.glow(x, y, z, nx, ny, nz, .35, 0xffb060, 1.1, .09); fx.light(x + nx * .1, y + ny * .1, z + nz * .1, 1.6, 0xffb060, .7, .08); }
+      } else ctx.burst(x + nx * .03, y + ny * .03, z + nz * .03, S.sparkColor || 0xffd27a, Math.max(2, Math.round(S.sparks * cut)), 4.5, .05, .22);
+    }
+    if (fx && !far) {
+      // What hangs in the air after: a slow lit cloud of plaster or stone dust, glints of glass falling.
+      if (mat === 'plaster' || mat === 'stone' || mat === 'cobble') fx.smoke(x + nx * .08, y + ny * .08, z + nz * .08, nx * .9 + (Math.random() - .5) * .4, ny * .9 + .1, nz * .9 + (Math.random() - .5) * .4, .34 * scale, lite ? 1.2 : 2, .8, .3, S.dust);
+      else if (mat === 'wood') fx.smoke(x + nx * .06, y + ny * .06, z + nz * .06, nx * .6, ny * .6 + .1, nz * .6, .2 * scale, 1, .7, .2, S.dust);
+      else if (mat === 'glass') fx.shards(x + nx * .04, y + ny * .04, z + nz * .04, nx, ny, nz, lite ? 3 : 6);
+    }
     if (!quiet) { sound(S.snd[0], x, y, z, S.snd[1], S.snd[2]); if (S.ric && Math.random() < S.ric) ctx.snd('ricochet', x, y, z, .3); }
     hooks.emit('impact', x, y, z, S.heat, mat);
   }
@@ -334,14 +346,18 @@ export function install(ctx) {
     const me = o === game.me, head = ey > o.y + (o.crouch > .5 ? 1.1 : 1.5);
     if (o.shield > 0) {
       const c = TEAM[o.team].color;
-      ctx.burst(ex, ey, ez, c, lite ? 5 : 11, 3.2, .07, .28); ctx.burst(ex, ey, ez, 0xffffff, lite ? 1 : 3, 5, .05, .12);
+      if (ctx.fx) { ctx.fx.sparks(ex, ey, ez, nx, .2, nz, lite ? 3 : 6, c, 3.5, 2.2); ctx.fx.glow(ex + nx * .05, ey, ez + nz * .05, nx, 0, nz, .28, c, 1.2, .1); }   // the shell itself ripples (fx.js)
+      else { ctx.burst(ex, ey, ez, c, lite ? 5 : 11, 3.2, .07, .28); ctx.burst(ex, ey, ez, 0xffffff, lite ? 1 : 3, 5, .05, .12); }
       if (!me) sound('electric-zap', ex, ey, ez, .18, 1.25);
       hooks.emit('impact', ex, ey, ez, .9, 'shield');
     } else {
       const floor = floorAt(ctx.L.boxes, ex, ez, ey);
       spray(0, lite ? 1 : 2, ex, ey, ez, nx, 0, nz, 1.2, .08, .6, 0x2a201c, .7, floor);
       spray(1, lite ? 1 : 3, ex, ey, ez, nx, 0, nz, 2.6, .014, .6, head ? 0x8a8f98 : 0x55504c, 1, floor);
-      ctx.burst(ex, ey, ez, 0xffb070, lite ? 1 : 3, 3, .05, .14);
+      if (ctx.fx) {   // stylised: a quick dark-red mist and a few sparks off the plate, nothing that stays
+        ctx.fx.smoke(ex + nx * .05, ey, ez + nz * .05, nx * 1.2, .2, nz * 1.2, .16, .45, .5, .5, 0x7a1c1c);
+        ctx.fx.sparks(ex, ey, ez, nx, .1, nz, lite ? 1 : 3, 0xffb070, 3, 1.6);
+      } else ctx.burst(ex, ey, ez, 0xffb070, lite ? 1 : 3, 3, .05, .14);
       if (!me) sound(head ? 'head' : 'body', ex, ey, ez, head ? .4 : .3, 1);
       hooks.emit('impact', ex, ey, ez, 1, 'body');
     }

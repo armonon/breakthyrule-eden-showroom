@@ -22,6 +22,7 @@ import { install as installImpacts } from './impacts.js?v=0';
 import { install as installStyles } from './styles.js?v=0';
 import { install as installPost, tierAtLoad, patchChunks } from './post.js?v=0';
 import { install as installReverb } from './reverb.js?v=0';
+import { install as installFx } from './fx.js?v=0';
 
 const THREE = window.THREE;
 // The parts' shared context: filled in before anything is played (see docs/breakline/README.md).
@@ -342,18 +343,19 @@ hooks.on('kit', (f, kind, x, y, z) => {
   else if (kind === 'dry') { if (me) { const w = f.weapons[f.slot]; if (ctx.dryClick) ctx.dryClick(w.kind); else tone(180, .06, 'square', .05); } }
 });
 hooks.on('explode', (x, y, z, info) => {
-  blast(x, y, z, info.radius * .7); snd('explosion', x, y, z, 1.2);
+  if (ctx.fx) ctx.fx.blast(x, y, z, info.radius * .7); else blast(x, y, z, info.radius * .7);   // fx.js draws blasts
+  snd('explosion', x, y, z, 1.2);
   const me = game.me, md = Math.hypot(me.x - x, me.z - z); P.shake = Math.max(P.shake, Math.max(0, 1 - md / 18) * .9);
 });
 hooks.on('shot', (f, ex, ey, ez, wall) => {
   const me = isMe(f), [ox, oy, oz] = eyeOf(f), [bx, , bz] = dirOf(f), rx = Math.cos(f.yaw), rz = -Math.sin(f.yaw);
   const m = me ? [ox + bx * .6 - rx * .14, oy - .12, oz + bz * .6 - rz * .14] : f.fig.muzzle().toArray();
-  tracer(m[0], m[1], m[2], ex, ey, ez, TEAM[f.team].color === 0xff8a2a ? 0xffd2a0 : 0xbdf3ff);
+  (ctx.fx?.tracer || tracer)(m[0], m[1], m[2], ex, ey, ez, TEAM[f.team].color === 0xff8a2a ? 0xffb070 : 0x8fe4ff);
   if (wall && !ctx.hitFx) { burst(ex, ey, ez, 0xffe0b0, 5, 2.5, .05, .25); if (Math.random() < .2) snd('ricochet', ex, ey, ez, .35); }   // impacts.js draws hits by material
 });
 hooks.on('fire', (f, w, W) => {
   const me = isMe(f), [mx, my, mz] = eyeOf(f);
-  if (!me && !ctx.feel.replaying()) muzzle(...f.fig.muzzle().toArray());
+  if (!me && !ctx.feel.replaying() && !ctx.fx) muzzle(...f.fig.muzzle().toArray());   // fx.js draws flashes
   snd(W.sound, mx, my, mz, me ? .8 : 1, W.pitch || 1);
   if (me) P.kick += W.recoil;   // the gun jumps; feel.js moves the aim
   if (W.pump && w.mag) setTimeout(() => snd(W.pump, f.x, f.y + 1, f.z, .7), (W.pumpAt || .38) * 1000);
@@ -704,7 +706,7 @@ if (!controller) { $('play').disabled = true; $('menu-note').textContent = 'The 
 if (matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches) $('menu-note').textContent = 'BREAKLINE needs a keyboard and mouse or a controller.';
 Object.assign(ctx, { setMap, renderer, scene, camera, viewScene, viewCam, viewRig, sun, settings, saveSettings, game, P, L, arena, nav, los, sight, hud, $, put, rules: () => rules, controller: () => controller,
   snd, tone, announce, banner, swap, pause, paused: () => paused, audio: () => ({ actx, master }), medal, toast, burst, tracer, blast, eyeOf, dirOf, hitFighter, trace, damage, explode, throwFrag, nades, crackle, setViewGun, floorAt, WEAPONS, TEAM, showViewModel });
-for (const install of [installMaps, installBodies, installViewGuns, installThermal, installFeel, installImpacts, installStyles, installPost, installReverb]) try { install(ctx); } catch (e) { console.error('[breakline] part failed to start', e); }
+for (const install of [installMaps, installFx, installBodies, installViewGuns, installThermal, installFeel, installImpacts, installStyles, installPost, installReverb]) try { install(ctx); } catch (e) { console.error('[breakline] part failed to start', e); }
 ensureFlagMesh();
 // The splat (docs/breakline/10-splat-bake.md): Nu Apple drawn as a Gaussian splat over the Form look, on desktop only.
 // Opt-in (?splat=1, menu LOOK): it holds 60 fps, but walls within 2 m smear where the Form look is crisp and phase 4's

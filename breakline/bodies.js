@@ -35,6 +35,24 @@ export function install(ctx) {
     plate: new T.MeshStandardMaterial({ vertexColors: true, roughness: .42, metalness: .35, side: T.DoubleSide, emissive: TEAM[t].color, emissiveIntensity: .03 }),
     lit: new T.MeshBasicMaterial({ color: TEAM[t].color, side: T.DoubleSide, toneMapped: false }),
   }));
+  // Armour that reads as a solid thing against any wall: shaded by which way a plate faces (lit from above, darker
+  // underneath), an edge light in the team's colour that grows with distance, and lit by flashes and blasts (ctx.fx.lights).
+  // No lights are added; `?rim=0` leaves the plain material for comparison.
+  if (!/[?&]rim=0\b/.test(location.search)) mats.forEach((m, t) => {
+    const rim = { value: new T.Color(TEAM[t].color) }, L = ctx.fx?.lights;
+    m.plate.roughness = .38; m.plate.metalness = .28;
+    m.plate.onBeforeCompile = sh => {
+      sh.uniforms.blRim = rim; if (L) Object.assign(sh.uniforms, L.uniforms);
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vBlUp;varying vec3 vBlW;')
+        .replace('#include <project_vertex>', '#include <project_vertex>\nvBlW=(modelMatrix*vec4(transformed,1.)).xyz;vBlUp=normalize((vec4(transformedNormal,0.)*viewMatrix).xyz).y;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vBlUp;varying vec3 vBlW;uniform vec3 blRim;' + (L ? L.glsl : ''))
+        .replace('#include <color_fragment>', '#include <color_fragment>\nfloat blFace=gl_FrontFacing?vBlUp:-vBlUp;diffuseColor.rgb*=mix(.55,1.06,smoothstep(-.85,.75,blFace));')
+        .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+        {float f=pow(1.-abs(dot(normal,normalize(vViewPosition))),3.),far=smoothstep(6.,40.,length(vViewPosition));
+         totalEmissiveRadiance+=blRim*f*(.3+.5*far)+blRim*.035*far;${L ? 'totalEmissiveRadiance+=diffuseColor.rgb*fxLight(vBlW)*.6;' : ''}}`);
+    };
+    m.plate.customProgramCacheKey = () => 'bl-plate' + (L ? 'L' : '');
+  });
   const hidden = new T.MeshBasicMaterial({ visible: false });
   const suits = new Map();                 // a character's clothes, darkened to an undersuit
   function suit(source) {
@@ -264,8 +282,9 @@ export function install(ctx) {
 
   function createBody(team, seat) {
     const root = new T.Group(), box = boxFigure(T, team); root.add(box.root);
-    const shell = new T.Mesh(shellGeo, new T.MeshBasicMaterial({ color: TEAM[team].color, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending }));
-    shell.position.y = .95; shell.visible = false; root.add(shell);
+    // The shield shell: fx.js's rippling one when that part is there, else a plain flash.
+    const shell = new T.Mesh(shellGeo, ctx.fx ? ctx.fx.shieldMaterial(team) : new T.MeshBasicMaterial({ color: TEAM[team].color, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending }));
+    shell.position.y = .95; shell.visible = false; shell.userData.heat = 0; root.add(shell);
     const st = { fighter: null, gun: undefined, shell: 0, dead: false, near: true, deadAt: 0, poseYaw: 0, wait: 0, swing: 0, strike: 0, throwing: 0, reload: 0, reloadFor: 0, fired: -9, kick: 0, pitch: 0, last: new T.Vector3(), double: false, air: 0, sliding: 0, crouch: 0, deadPos: new T.Vector3(), deadYaw: 0 };
     const guns = new Map(), faces = []; let person = null, motion = null, lod = null, rag = null, ragLive = false, joints = null, flag = null, reachL = .55;
     const held = () => st.gun && st.gun !== 'flag' ? gunWrap(st.gun) : null;
@@ -340,7 +359,8 @@ export function install(ctx) {
     }
 
     function hit(shieldUp, info) {
-      st.shell = shieldUp ? 1 : 0; box.hit(shieldUp);
+      st.shell = shieldUp ? 1 : 0; box.hit(shieldUp && !person);
+      if (shieldUp && ctx.fx) { shell.visible = true; ctx.fx.shieldHit(shell); }
       if (!motion || st.dead || info?.killed || !info?.dir) return;
       const heavy = info.amount > 45;
       tmp.d.set(info.dir[0], 0, info.dir[1]);
@@ -398,7 +418,8 @@ export function install(ctx) {
     }
 
     function update(dt, opts) {
-      st.shell = Math.max(0, st.shell - dt * 3.2); shell.visible = st.shell > .01; shell.material.opacity = st.shell * .45;
+      st.shell = Math.max(0, st.shell - dt * 3.2);
+      if (shell.material.uniforms) { if (shell.visible) shell.visible = ctx.fx.shieldStep(shell, dt); } else { shell.visible = st.shell > .01; shell.material.opacity = st.shell * .45; }
       if (!person) { box.update(dt, opts); return; }
       if (st.dead) {
         root.position.copy(st.deadPos); root.rotation.y = 0;
@@ -515,7 +536,7 @@ export function install(ctx) {
     }
 
     const api = {
-      root, team, seat, lookKey: null, setGun, hit, kill, revive, update, muzzle, freeze, load, makeRagdoll, st,
+      root, team, seat, shell, lookKey: null, setGun, hit, kill, revive, update, muzzle, freeze, load, makeRagdoll, st,
       get head() { return person ? person.byName.head : box.head; }, get person() { return person; }, get ragdolling() { return ragLive; },
       bind(f) { st.fighter = f; if (f && person && jolt && !rag) makeRagdoll(); },
       apply() { rag.apply(); },
