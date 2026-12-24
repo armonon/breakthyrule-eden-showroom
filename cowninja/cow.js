@@ -166,6 +166,12 @@ export function createCow({ scene, physics, spawn, assets }) {
     model.body.rotation.x += stumble * .12;
     animateCow(model, { gait, run, moving, airborne, charge, turn: Math.max(-1, Math.min(1, -lean * 4)), time: clock, toss, stumble });
     if (rider && rider.seat.visible) {
+      // He looks where the cow is about to be: into the turn, further round the harder it turns.
+      { const R = rider, rate = R.yawWas === undefined || dt <= 0 ? 0 : Math.atan2(Math.sin(yaw - R.yawWas), Math.cos(yaw - R.yawWas)) / dt; R.yawWas = yaw;
+        R.yawRate = (R.yawRate || 0) + (rate - (R.yawRate || 0)) * Math.min(1, dt * 6);
+        const to = yaw + Math.max(-.9, Math.min(.9, R.yawRate * .55)), far = 9;
+        if (Math.abs(R.yawRate) > .12 && R.person.motion.lookAt) R.person.motion.lookAt((R.lookPoint ??= new THREE.Vector3()).set(state.x + Math.sin(to) * far, 1.6 + state.y, state.z - Math.cos(to) * far));
+        else R.person.motion.lookAt?.(null); }
       rider.dress(); rider.sit(); rider.person.motion.update(dt, { velocity: STILL }); // carried, not walking
       // He rides the cow's back: forward over the neck in a charge, rising and falling a beat behind it.
       rider.seat.rotation.x = .1 + charge * .32 + stumble * .35; rider.seat.position.y = .93 + Math.abs(Math.sin(gait * Math.PI * 2 + .6)) * .04 * run;
