@@ -32,7 +32,7 @@
  let gripsView=null,perfHud=null;let movement=null,parkour=null,post=null,atmosphere=null,lighting=null,quality=null,warmup=null,flare=null,world=null,lastLandmarkCheck=-Infinity,lastBailLabel='';
  const groundHeight=()=>0,surfaceAt=p=>Math.abs(p.x-11.7)<2.1?'brick':'grass';
  function shiftHeight(delta){targetPosition.y+=delta;targetAim.y+=delta;}
- function place(x,z,lx=x,lz=z-5,y=0){bail?.cancel();movement?.cancelTraversal();parkour?.reset();motion.reset();walkVelocity.set(0,0,0);targetPosition.set(x,1.75+y,z);targetAim.set(lx,1.75+y,lz);camera.position.copy(targetPosition);aim.copy(targetAim);requestDraw();}
+ function place(x,z,lx=x,lz=z-5,y=0,ly=1.75){bail?.cancel();movement?.cancelTraversal();parkour?.reset();motion.reset();walkVelocity.set(0,0,0);targetPosition.set(x,1.75+y,z);targetAim.set(lx,ly+y,lz);camera.position.copy(targetPosition);aim.copy(targetAim);requestDraw();}
  function correctPose(p){
   if(bail?.active){const current=bail.pose();if(!current||!['x','y','z'].every(k=>Number.isFinite(p[k])))return;const delta=new T.Vector3(p.x-current.x,p.y-current.y,p.z-current.z);if(delta.length()>7.9)delta.setLength(7.9);const ok=bail.correct?.({position:[current.x+delta.x,current.y+delta.y,current.z+delta.z]});if(ok){const shift=bail.cameraTarget.clone().sub(targetPosition);targetPosition.add(shift);targetAim.add(shift);}else $('night-event').textContent='Synchronizing physical position…';requestDraw();return;}
   const velocity=motion.inspect().velocity;

@@ -2,6 +2,7 @@
 window.createExpedition=function({T,scene,camera,garden,getPose,place,stopMoving,requestDraw,returnHome,layout,onAction=()=>{},preferences=()=>null,entryUrl=null,correct=null,getCharacter=()=>window.GardenPlayerCharacter}){
  const $=id=>document.getElementById(id),dialog=$('night-dialog'),hud=$('night-hud'),avatars=new Map();
  let token=null,state=null,available=false,busy=false,seq=0,controller=null,streamTask=null,streamTime=0,poseTimer=0,poseBusy=0,sentPoses=new Map(),lastSnapshot=0,nearest=null,autoPrompt=false,spectated=null,flashOn=true,soundOn=false,audio=null,osc=null,gain=null,disposed=false,browserSolo=null,soloTimer=0;
+ const guide=window.createBeyondGuide?.({T,scene,layout,host:document.getElementById('world')||document.body});
  let sharedWorldCache=null,suspended=false,roomVersion=null;
  // Online, the live socket (server/eden-server.mjs /api/expedition/live) carries snapshots down and poses up. The
  // ndjson stream and one POST per pose stay as the fallback while the socket is down; it is retried with a backoff.
@@ -74,7 +75,7 @@ window.createExpedition=function({T,scene,camera,garden,getPose,place,stopMoving
   $('night-outcome').hidden=!(ended||out);
   $('night-outcome-title').textContent=self.status==='escaped'?'You reached the ceremony':self.status==='caught'?'The Attendant found you':self.status==='lost'?'Contact lost':state.phase==='won'?'The ceremony has begun':'No one returned';
   $('night-spectate').hidden=ended||self.status==='escaped'||!state.players.some(p=>p.status==='alive'&&p.id!==state.selfId);
-  if(out&&oldStatus!==self.status){stopMoving();if(self.status==='escaped')place(11.7,-117,11.7,-133);else spectate();}
+  if(out&&oldStatus!==self.status){stopMoving();if(self.status==='escaped')place(11.7,-117,11.7,-133);else{if(self.status==='caught'&&oldStatus==='alive')guide?.caught({self,w:state.watcher,place,sound:soundOn,solid:(x,z)=>!!browserSolo?.world.solid(x,self.y||0,z,.3)});spectate();}}
   if(ended)stopMoving();
   // Only correct a real disagreement: the server refused a pose, or holds us somewhere other than the pose we sent
   // for that sequence (a reset, an escape). Comparing with where we are now instead pulled every fast runner back by
@@ -146,7 +147,7 @@ window.createExpedition=function({T,scene,camera,garden,getPose,place,stopMoving
  async function roomAction(action,extra={}){if(!token||busy)return;busy=true;const ticket=token,epoch=generation;try{const result=await api({action,...extra});if(token===ticket&&generation===epoch){receive(result);if(action==='reset-exploration'){const p=player();place(p.x,p.z,p.x,p.z-5,p.y||0);}}}catch(error){if(token===ticket&&generation===epoch)$('night-event').textContent=error.message;}finally{if(generation===epoch)busy=false;renderLobby();}}
  function renderJournal(){const entries=layout.pages.filter(p=>state?.collected.includes(p.id));$('night-journal-list').replaceChildren(...entries.map(p=>{const item=document.createElement('li'),title=document.createElement('h3'),body=document.createElement('p');title.textContent=String(p.id+1).padStart(2,'0')+' / '+p.title;body.textContent=p.text;item.append(title,body);return item;}));$('night-journal-empty').hidden=!!entries.length;}
  function sound(){soundOn=!soundOn;$('night-sound').setAttribute('aria-pressed',String(soundOn));if(soundOn&&!audio){audio=new AudioContext();osc=audio.createOscillator();gain=audio.createGain();osc.type='sine';osc.frequency.value=48;gain.gain.value=0;osc.connect(gain).connect(audio.destination);osc.start();}audio?.resume().catch(()=>{});if(!soundOn&&gain)gain.gain.setTargetAtTime(0,audio.currentTime,.15);}
- $('night-launch').onclick=open;$('night-close').onclick=()=>dialog.close();$('night-solo').onclick=()=>join();
+ $('night-launch').onclick=open;$('night-close').onclick=()=>dialog.close();$('night-solo').onclick=()=>{join();if(!soundOn)try{sound();}catch{}};// the click is what lets the page make sound; the button in the night turns it off
  $('night-resume').onclick=()=>dialog.close();$('night-return').onclick=$('night-abandon').onclick=()=>{leave();returnHome();};$('night-spectate').onclick=spectate;
  $('night-retry').onclick=()=>{leave();returnHome();open();};
  // The Beyond Eden chat (beyond-chat.js) owns its panel; the HUD button and the Chat key only open it.
@@ -173,10 +174,10 @@ window.createExpedition=function({T,scene,camera,garden,getPose,place,stopMoving
  }
  if(entryUrl||window.showroomDeployment?.mode==='preview')renderLobby();else probeService();
 
- return {active,leave,open,live,dispose({preserveSession=false}={}){if(disposed)return;if(preserveSession&&!browserSolo)remember(token);else leave();disposed=true;suspended=true;eventAbort.abort();clearTimeout(probeTimer);requestAbort.abort();closeSocket();controller?.abort();clearInterval(poseTimer);clearInterval(soloTimer);audio?.close().catch(()=>{});scene.remove?.(flash,flash.target,flareLight);destroyAvatars();},interrupt:reason=>roomAction("interrupt",{reason}),world:()=>browserSolo?.world||(sharedWorldCache??=window.createExpeditionWorld?.({layout,roofs:window.edenRoofs})),
+ return {active,leave,open,live,dispose({preserveSession=false}={}){if(disposed)return;if(preserveSession&&!browserSolo)remember(token);else leave();disposed=true;suspended=true;eventAbort.abort();clearTimeout(probeTimer);requestAbort.abort();closeSocket();controller?.abort();clearInterval(poseTimer);clearInterval(soloTimer);audio?.close().catch(()=>{});scene.remove?.(flash,flash.target,flareLight);guide?.dispose();destroyAvatars();},interrupt:reason=>roomAction("interrupt",{reason}),world:()=>browserSolo?.world||(sharedWorldCache??=window.createExpeditionWorld?.({layout,roofs:window.edenRoofs})),
   canMove:()=>!token||(live()&&connected()),
   constrain(next,previous){if(!token&&next.z< -24){next.copy(previous);if(!autoPrompt){autoPrompt=true;open();}return next;}if(token){if(!live()||!connected())return next.copy(previous);next.x=T.MathUtils.clamp(next.x,layout.bounds[0],layout.bounds[1]);next.z=T.MathUtils.clamp(next.z,layout.bounds[2],layout.bounds[3]);}return next;},
-  update(time,dt){if(!token||!state){if(camera.position.z> -18)autoPrompt=false;return;}const self=player();$('night-connection').textContent=connected()?(state.solo?'SOLO':'ONLINE'):'Reconnecting...';
+  update(time,dt){if(!token||!state){guide?.clear();if(camera.position.z> -18)autoPrompt=false;return;}const self=player();$('night-connection').textContent=connected()?(state.solo?'SOLO':'ONLINE'):'Reconnecting...';
    if(self&&self.status!=='alive'&&self.status!=='escaped'){const p=state.players.find(p=>p.id===spectated&&p.status==='alive');if(p)place(p.x,p.z,p.x+Math.sin(p.yaw)*5,p.z+Math.cos(p.yaw)*5,p.y||0);}
    for(const a of avatars.values()){const before=a.root.position.clone(),seen=a.smooth?.draw(performance.now()/1000,a.drawn??={x:0,z:0,yaw:0});
     if(seen){a.root.position.set(a.drawn.x,a.root.position.y+(a.target.y-a.root.position.y)*(1-Math.exp(-10*dt)),a.drawn.z);a.root.rotation.y+=Math.atan2(Math.sin(a.drawn.yaw-a.root.rotation.y),Math.cos(a.drawn.yaw-a.root.rotation.y))*(1-Math.exp(-14*dt));}
@@ -184,8 +185,9 @@ window.createExpedition=function({T,scene,camera,garden,getPose,place,stopMoving
     const moving=Math.hypot(a.root.position.x-before.x,a.root.position.z-before.z)>.4*Math.max(dt,1e-3)||a.root.position.distanceTo(a.target)>.025;a.animate(time,moving?Math.sin(time*8)*.3:0,0);}
    const w=state.watcher,distance=Math.hypot(camera.position.x-w.x,camera.position.z-w.z),threat=live()&&!exploring()?Math.max(self?.dread||0,1-distance/14):0;
    document.body.style.setProperty('--night-threat',String(Math.max(0,threat)*.65));
-   $('night-danger').textContent=threat>.7?'HE IS CLOSE':threat>.25?'YOU ARE NOT ALONE':'';
-   const direction=new T.Vector3();camera.getWorldDirection(direction);flash.position.copy(camera.position);flash.target.position.copy(camera.position).addScaledVector(direction,10);flash.intensity=flashOn&&live()?20:0;
+   const direction=new T.Vector3();camera.getWorldDirection(direction);
+   $('night-danger').textContent=threat>.55?'HE IS CLOSE'+(guide?' · '+guide.side(camera.position,direction,w):''):threat>.25?'YOU ARE NOT ALONE':'';
+   guide?.update({state,self,pose:getPose()||camera.position,dir:direction,threat:Math.max(0,threat),live:live(),sound:soundOn,time});flash.position.copy(camera.position);flash.target.position.copy(camera.position).addScaledVector(direction,10);flash.intensity=flashOn&&live()||player()?.status==='caught'&&!spectated?20:0;
    if(gain){gain.gain.setTargetAtTime(soundOn&&live()&&!document.hidden ? .009+Math.max(0,threat)*.035 : 0,audio.currentTime,.3);osc.frequency.setTargetAtTime(44+Math.max(0,threat)*22,audio.currentTime,.3);}
    const now=state.serverTime+(performance.now()-lastSnapshot)/1000;
    const flareAge=self?.flareFiredAt==null?Infinity:Math.max(0,now-self.flareFiredAt);
