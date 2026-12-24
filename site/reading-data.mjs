@@ -127,7 +127,7 @@ export function plates() { return platesRequest || (platesRequest = rev().then(v
 export function pageAt(chapter, b) { for (let i = Math.min(b, chapter.b.length - 1); i >= 0; i--) if (chapter.b[i][0] === 'p' && chapter.b[i][2]) return chapter.b[i][2]; return ''; }
 export const minutes = words => Math.max(1, Math.round(words / 230));
 export function readingTime(words) { const m = minutes(words); return m < 60 ? m + ' min' : (m / 60 >= 10 ? Math.round(m / 60) : Math.round(m / 6) / 10) + ' h'; }
-export const fold = value => String(value || '').normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
+export const fold = value => String(value || '').normalize('NFKD').replace(/\p{M}/gu, '').replace(/[‘’]/g, "'").replace(/[“”]/g, '"').toLowerCase();
 
 // A passage around the first match, cut at word ends.
 export function snippet(text, at, length, span = 150) {
@@ -165,4 +165,21 @@ export async function searchAll(query, { signal, onBook } = {}) {
     onBook?.({ entry, data, hits, done, total: list.length });
     await new Promise(resolve => setTimeout(resolve, 0));
   }
+}
+// Our scans were mended (tools/site/clean-book.mjs): a block may now be the second half of an earlier one, ['x', into,
+// offset]. A place, a bookmark or a highlight kept from before is led to where its words are now.
+export function placeNow(chapter, b) {
+  const block = chapter?.b[b]; if (!block || block[0] === 'p') return [b, 0];
+  if (block[0] === 'x' && block[1] != null) return [block[1], block[2] || 0];
+  const next = chapter.b.findIndex((other, i) => i > b && other[0] === 'p'); return [next < 0 ? b : next, 0];
+}
+export function markNow(chapter, item) {
+  const [b, offset] = placeNow(chapter, item.b), text = chapter?.b[b]?.[1]; if (typeof text !== 'string') return item;
+  let s = item.s + offset, e = item.e + offset; const bare = value => String(value || '').replace(/[^\p{L}\p{N}]+/gu, ''), words = bare(item.q);
+  if (words && !bare(text.slice(s, e)).startsWith(words)) { // the spaces or quotation marks before it changed: find the words again
+    const map = []; let flat = ''; for (let i = 0; i < text.length; i++) if (/[\p{L}\p{N}]/u.test(text[i])) { flat += text[i]; map.push(i); }
+    const hits = []; for (let at = flat.indexOf(words); at >= 0; at = flat.indexOf(words, at + 1)) hits.push(at);
+    if (hits.length) { const at = hits.sort((x, y) => Math.abs(map[x] - s) - Math.abs(map[y] - s))[0], long = item.e - item.s; s = map[at]; e = item.q.length < 300 ? map[at + words.length - 1] + 1 : s + long; if (/[.,;:!?”’)]/.test(text[e] || '') && /[.,;:!?"”'’)]$/.test(item.q)) e++; }
+  }
+  return b === item.b && s === item.s && e === item.e ? item : { ...item, b, s, e: Math.min(e, text.length) };
 }

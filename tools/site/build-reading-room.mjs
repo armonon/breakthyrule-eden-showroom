@@ -10,6 +10,7 @@ import { readFileSync, writeFileSync, readdirSync, existsSync, mkdirSync, rmSync
 import { join, dirname } from 'node:path';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { cleanBook } from './clean-book.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SRC = join(root, 'knowledge', 'books'), OUT = join(root, 'site', 'data', 'reading');
@@ -57,7 +58,7 @@ const thenNow = existsSync(join(root, 'knowledge', 'then-now.json')) ? JSON.pars
 const VERDICT = { holds: 'Holds up', half: 'Half right', overturned: 'Overturned' };
 
 const covers = existsSync(join(root, 'site', 'data', 'book-covers.json')) ? JSON.parse(readFileSync(join(root, 'site', 'data', 'book-covers.json'), 'utf8')) : {}; // real front boards (build-book-covers.py)
-const index = [], pool = [], hash = createHash('sha256');
+const shelf = new Map(), mended = [], index = [], pool = [], hash = createHash('sha256');
 mkdirSync(OUT, { recursive: true });
 const keep = new Set(['index.json', 'daily.json', 'plates.json']);
 for (const slug of readdirSync(SRC).sort()) {
@@ -81,10 +82,14 @@ for (const slug of readdirSync(SRC).sort()) {
     const file = join(dir, n + '.html');
     if (!existsSync(file)) continue;
     const blocks = chapter(readFileSync(file, 'utf8'));
-    const at = book.chapters.length;
-    blocks.forEach((b, i) => { if (b[0] === 'p' && b[2] && !pageOf.has(b[2])) pageOf.set(b[2], [at, i]); });
     book.chapters.push({ t: title, b: blocks });
   }
+  // the scan's running heads, cut sentences, captions and footnotes (clean-book.mjs); no block changes its number
+  mended.push([slug, cleanBook(book, { cipher: slug === 'hulme-cryptography', plates: ['ditchfield-vanishing-england', 'earle-home-life-in-colonial-days', 'olcott-sun-lore-of-all-ages', 'stein-sand-buried-ruins-of-khotan'].includes(slug) })]);
+  book.chapters.forEach((ch, at) => ch.b.forEach((b, i) => {
+    const page = b[0] === 'p' ? b[2] : b[0] === 'x' ? b[3] : '', into = b[0] === 'x' ? b[1] ?? ch.b.findIndex((x, k) => k > i && x[0] === 'p') : i;
+    if (page && into >= 0 && !pageOf.has(page)) pageOf.set(page, [at, into]);
+  }));
   const place = (file, page) => { const c = titles.findIndex(t => t[0] === Number(file)); if (c < 0) return null; const hit = pageOf.get(page); return hit && hit[0] === c ? hit : [c, Math.max(0, book.chapters[c].b.findIndex(b => b[0] === 'p'))]; };
   // What the book claims, set beside the page that says it.
   for (const li of one(home, /<ol class="claims">([\s\S]*?)<\/ol>/).matchAll(/<li>([\s\S]*?)<\/li>/g)) {
@@ -98,7 +103,7 @@ for (const slug of readdirSync(SRC).sort()) {
     const page = /pp?\.\s*(\d+)/.exec(card.cite || '')?.[1], at = page && pageOf.get(page);
     book.notes.push({ k: 'now', c: at ? at[0] : -1, b: at ? at[1] : 0, t: card.claim, x: card.now, v: VERDICT[card.v] || '', src: card.src || '', cite: card.cite || '' });
   }
-  const shard = JSON.stringify(book);
+  shelf.set(slug, book); const shard = JSON.stringify(book);
   hash.update(shard);
   writeFileSync(join(OUT, slug + '.json'), shard);
   keep.add(slug + '.json');
@@ -129,7 +134,14 @@ const daily = JSON.stringify(
 { epoch: '2026-12-01', pages: spread,
   now: thenNow.map(c => ({ s: c.book, title: c.title, author: c.author, year: c.year, claim: c.claim, now: c.now, v: VERDICT[c.v] || '', src: c.src || '', cite: c.cite || '' })) });
 hash.update(daily);
+if (existsSync(join(OUT, 'plates.json'))) {
+  // a plate's paragraph may have become the second half of an earlier one, or a caption: point it at the text that is there
+  const file = join(OUT, 'plates.json'), before = readFileSync(file, 'utf8'), all = JSON.parse(before);
+  for (const plate of all.plates || all) { const b = shelf.get(plate.s)?.chapters[plate.c]?.b; if (!b || !b[plate.b] || b[plate.b][0] === 'p') continue; const next = b.findIndex((x, i) => i > plate.b && x[0] === 'p'); plate.b = b[plate.b][0] === 'x' && b[plate.b][1] != null ? b[plate.b][1] : next < 0 ? b.findLastIndex(x => x[0] === 'p') : next; }
+  const after = JSON.stringify(all, null, before.includes('\n ') ? 1 : 0) + (before.endsWith('\n') ? '\n' : ''); if (JSON.stringify(JSON.parse(before)) !== JSON.stringify(all)) writeFileSync(file, after);
+}
 if (existsSync(join(OUT, 'plates.json'))) hash.update(readFileSync(join(OUT, 'plates.json')));
 writeFileSync(join(OUT, 'daily.json'), daily);
 writeFileSync(join(OUT, 'index.json'), JSON.stringify({ rev: hash.digest('hex').slice(0, 12), books: index }));
 console.log(`reading room: ${index.length} books, ${index.reduce((n, b) => n + b.chapters.length, 0)} chapters, ${index.reduce((n, b) => n + b.words, 0)} words, ${spread.length} daily pages`);
+if (process.argv.includes('--mended')) for (const [slug, t] of mended) console.log(slug.padEnd(48), Object.entries(t).map(([k, n]) => k + ' ' + n).join(', '));
