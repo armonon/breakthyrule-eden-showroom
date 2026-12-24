@@ -22,7 +22,7 @@
  function createNuAppleResidents({T=root.THREE,camera=null,mobile=false,active=()=>true,stage=null,base=root.showroomDeployment?.cityApi||'',name=()=>''}={}){
   if(/[?&]society=0\b/.test(root.location?.search||''))return null;
   let me='';try{me=localStorage.getItem('nu-apple-me')||'';if(!/^[a-z0-9]{12}$/.test(me)){me=Array.from({length:12},()=>'abcdefghijklmnopqrstuvwxyz0123456789'[Math.random()*36|0]).join('');localStorage.setItem('nu-apple-me',me);}}catch{me='x'+Math.random().toString(36).slice(2,13);}
-  let ok=null,fails=0,n=0,full=null,people=new Map(),frames=[],you=null,stopped=false,timer=0,busy=false,lastAt=0,offset=null;
+  let direct=!!base,ok=null,fails=0,n=0,full=null,people=new Map(),frames=[],you=null,stopped=false,timer=0,busy=false,lastAt=0,offset=null;
   const clock=()=>performance.now()/1000;
   async function poll(){
    timer=0;if(stopped)return;
@@ -38,7 +38,11 @@
     const now=clock(),off=f.t-now;offset=offset==null||Math.abs(off-offset)>3?off:offset+(off-offset)*.1;
     if(!frames.length||f.t>frames[frames.length-1].t){frames.push({t:f.t,map,shows:f.shows||[],hour:f.hour,era:f.era});if(frames.length>6)frames.shift();}
     lastAt=now;
-   }catch(e){fails++;if(!ok&&fails>=3){ok=false;stopped=true;console.info('[Nu Apple] no shared city on this server: the street crowd is local.',e.message);busy=false;return;}}
+   }catch(e){fails++;
+    // A browser on the game host's own private network may not call it from a public site (Chrome's local network rule):
+    // ask through this site instead (netlify.toml passes /api/nu-apple/ on). Everybody else keeps the direct way.
+    if(!ok&&direct){direct=false;base='';fails=0;busy=false;timer=setTimeout(poll,0);return;}
+    if(!ok&&fails>=3){ok=false;stopped=true;console.info('[Nu Apple] no shared city on this server: the street crowd is local.',e.message);busy=false;return;}}
    busy=false;timer=setTimeout(poll,fails?Math.min(8000,1000*fails):500);
   }
   poll();

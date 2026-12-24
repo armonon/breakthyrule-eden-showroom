@@ -16,6 +16,8 @@ To bring multiplayer back:
 One thing on the public site does use the game host while it is solo only: Nu Apple's residents. `cityApi` in
 `deployment.js` names the host, and `server/eden-server.mjs` (`CITY_ORIGINS`) lets breakthyrule.com call `/api/nu-apple/` and
 nothing else, without cookies. When the host is down the street keeps its local crowd. Remove `cityApi` to switch it off.
+A browser on the host's own tailnet sees the host at a private address, and Chrome refuses that to a public site. The page then
+asks breakthyrule.com itself, and `netlify.toml` passes `/api/nu-apple/*` on to the host. Everybody else calls the host directly.
 
 Multiplayer (accounts, saved characters, the live shared garden with chat and fist fights, Fight Night, the shared
 weather lever, and six-player Beyond Eden rooms) is all in `server/eden-server.mjs`. It already works locally
