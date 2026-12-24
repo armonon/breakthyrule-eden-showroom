@@ -3,10 +3,10 @@
 // scan, a Google preview or a PDF opens in a full-screen viewer here, with the scan's text one press away in the
 // reader; a catalogue entry with nothing to read first looks for a free scan of the same book. Stars (the reader's
 // collection) are kept by site/reading-store.mjs. window.btrBooks: open, how, starControl, stars, match.
-import { h, icon, button, toast } from '/site/reading-ui.mjs?v=rrd9d7c5109f';
-import { books, hint, fold } from '/site/reading-data.mjs?v=rrd9d7c5109f';
-import * as store from '/site/reading-store.mjs?v=rrd9d7c5109f';
-import { openFromPage } from '/site/reader.mjs?v=rrd9d7c5109f';
+import { h, icon, button, toast } from '/site/reading-ui.mjs?v=rra71039bbc7';
+import { books, hint, fold } from '/site/reading-data.mjs?v=rra71039bbc7';
+import * as store from '/site/reading-store.mjs?v=rra71039bbc7';
+import { openFromPage } from '/site/reader.mjs?v=rra71039bbc7';
 
 let shelf = [];
 books().then(list => { shelf = list; document.dispatchEvent(new CustomEvent('btr:books-ready')); }).catch(() => {});
@@ -61,21 +61,61 @@ let view = null;
 function closeView() { if (view?.open) view.close(); }
 function frame(src, title) {
   const wait = h('p', { className: 'bkv-wait', role: 'status', textContent: 'Opening the book…' });
-  const element = h('iframe', { className: 'bkv-frame', src, title, loading: 'eager', referrerPolicy: 'no-referrer', allow: 'fullscreen' });
+  const element = h('iframe', { className: 'bkv-frame', src, title, allow: 'fullscreen' });
   element.setAttribute('allowfullscreen', '');
   element.addEventListener('load', () => wait.remove());
   setTimeout(() => wait.remove(), 9000);
   return [wait, element];
 }
-async function freeCopy(record) {
+// The scanned pages of an Internet Archive book, drawn here from the Archive's own page images: one long column to
+// scroll, each page fetched as it nears the screen. scanInfo says how many pages there are and whether the scan is a
+// lending copy (no open images).
+async function scanInfo(id) {
+  const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 12000);
+  try {
+    const response = await fetch('https://archive.org/metadata/' + encodeURIComponent(id) + '/metadata', { signal: controller.signal });
+    const about = (await response.json()).result || {};
+    return { pages: Math.max(0, Math.min(3000, Number(about.imagecount) || 0)), lending: String(about['access-restricted-item']) === 'true' };
+  } catch { return { pages: 0, lending: false, failed: true }; } finally { clearTimeout(timer); }
+}
+function pageColumn(id, count, title, tools) {
+  const wide = Math.min(1400, Math.round(Math.min(innerWidth, 1000) * Math.min(2, devicePixelRatio || 1) / 100) * 100), pages = { length: count };
+  const field = h('input', { type: 'number', min: 1, max: count, value: 1, className: 'bkv-page-n', ariaLabel: 'Page' });
+  const column = h('div', { className: 'bkv-pages', tabIndex: 0, ariaLabel: title + ', scanned pages' });
+  const sheets = Array.from({ length: count }, (_, i) => {
+    // the Archive's page image first; its IIIF copy of the same page if that fails
+    const sources = [`https://archive.org/download/${encodeURIComponent(id)}/page/n${i}_w${wide}.jpg`, `https://iiif.archive.org/iiif/${encodeURIComponent(id)}$${i}/full/${wide},/0/default.jpg`];
+    const image = h('img', { alt: `Page ${i + 1} of ${title}`, decoding: 'async', data: { src: sources[0] } });
+    const sheet = h('figure', { className: 'bkv-page', data: { n: i + 1 } }, image);
+    image.onload = () => sheet.classList.add('is-in');
+    image.onerror = () => { const next = sources[sources.indexOf(image.getAttribute('src')) + 1]; if (next) { image.src = next; return; } image.replaceWith(h('p', { className: 'bkv-page-miss', textContent: `Page ${i + 1} could not be fetched.` })); sheet.classList.add('is-in'); };
+    return sheet;
+  });
+  column.append(...sheets);
+  // fetch a page a little before it is seen; the page box nearest the top is the page you are on
+  const load = new IntersectionObserver(entries => { for (const entry of entries) if (entry.isIntersecting) { const image = entry.target.querySelector('img'); if (image && !image.src) image.src = image.dataset.src; load.unobserve(entry.target); } }, { root: column, rootMargin: '150% 0px' });
+  const seen = new IntersectionObserver(entries => { for (const entry of entries) if (entry.isIntersecting && document.activeElement !== field) field.value = entry.target.dataset.n; }, { root: column, rootMargin: '-10% 0px -80% 0px' });
+  for (const sheet of sheets) { load.observe(sheet); seen.observe(sheet); }
+  const go = n => { const sheet = sheets[Math.max(1, Math.min(pages.length, Math.round(n) || 1)) - 1]; column.scrollTop = sheet.offsetTop - 8; field.value = sheet.dataset.n; };
+  field.onchange = () => go(Number(field.value));
+  field.onkeydown = event => { if (event.key === 'Enter') { event.preventDefault(); go(Number(field.value)); column.focus(); } };
+  let zoom = 1;
+  const size = step => { zoom = Math.max(.6, Math.min(2.2, zoom + step)); const n = Number(field.value); column.style.setProperty('--z', zoom); go(n); };
+  tools.prepend(h('div', { className: 'bkv-pager' },
+    h('label', {}, h('span', { textContent: 'Page ' }), field, h('span', { textContent: ' of ' + pages.length })),
+    button('Smaller', { className: 'bkv-btn bkv-zoom', title: 'Smaller pages', onclick: () => size(-.2) }), button('Larger', { className: 'bkv-btn bkv-zoom', title: 'Larger pages', onclick: () => size(.2) })));
+  tools.querySelectorAll('.bkv-zoom .rr-btn-label').forEach((label, i) => { label.textContent = i ? 'A+' : 'A−'; label.setAttribute('aria-label', i ? 'Larger pages' : 'Smaller pages'); });
+  return column;
+}
+async function freeCopy(record, not = '') {
   const clean = value => String(value || '').replace(/[^\p{L}\p{N} ]+/gu, ' ').replace(/\s+/g, ' ').trim();
   const title = clean(String(record.title || '').split(/[:;(]/)[0]).split(' ').slice(0, 8).join(' '), last = clean((record.author || '').split(',')[0]).split(' ').filter(word => word.length > 2).at(-1);
   if (title.length < 3) return null;
-  const q = `title:("${title}")` + (last ? ` AND creator:(${last})` : '') + ' AND mediatype:texts AND -collection:(inlibrary OR printdisabled)';
+  const q = `title:("${title}")` + (last ? ` AND creator:(${last})` : '') + ' AND mediatype:texts AND -collection:(inlibrary OR printdisabled) AND -access-restricted-item:true';
   const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 9000);
   try {
-    const response = await fetch('https://archive.org/advancedsearch.php?q=' + encodeURIComponent(q) + '&fl[]=identifier&fl[]=title&sort[]=downloads+desc&rows=1&output=json', { signal: controller.signal });
-    const id = (await response.json()).response?.docs?.[0]?.identifier;
+    const response = await fetch('https://archive.org/advancedsearch.php?q=' + encodeURIComponent(q) + '&fl[]=identifier&fl[]=title&sort[]=downloads+desc&rows=3&output=json', { signal: controller.signal });
+    const id = ((await response.json()).response?.docs || []).map(doc => doc.identifier).find(found => found !== not);
     return id && /^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/.test(id) ? id : null;
   } catch { return null; } finally { clearTimeout(timer); }
 }
@@ -99,7 +139,23 @@ function openView(record, way) {
     tools.replaceChildren(starControl(record, { label: true }));
     if (now.kind === 'ia') {
       tools.append(button('Read as text', { icon: 'book', className: 'bkv-btn bkv-solid', title: 'The same book as plain text in our reader: highlights, notes, read aloud', onclick: () => { hint(now.slug, record); box.close(); openFromPage(now.slug); } }));
-      body.replaceChildren(...frame('https://archive.org/embed/' + encodeURIComponent(now.id) + '?ui=embed', record.title + ', the scanned pages'));
+      body.replaceChildren(h('p', { className: 'bkv-wait', role: 'status', textContent: 'Opening the book…' }));
+      scanInfo(now.id).then(async info => {
+        if (view !== box) return;
+        if (info.pages && !info.lending) { const column = pageColumn(now.id, info.pages, record.title, tools); body.replaceChildren(column); column.focus({ preventScroll: true }); return; }
+        const link = h('a', { className: 'bkv-btn bkv-out', href: 'https://archive.org/details/' + encodeURIComponent(now.id), target: '_blank', rel: 'noopener' }, h('span', { textContent: 'Borrow it at the Internet Archive' }), icon('out', 14));
+        const status = h('p', { className: 'bkv-status', role: 'status', textContent: info.lending ? 'This scan is a lending copy: its pages open only after borrowing it at the Internet Archive. Looking for an open copy to read here…' : 'The pages of this scan could not be fetched. Looking for another copy…' });
+        const go = h('p', { className: 'bkv-card-go' });
+        tools.querySelector('.bkv-solid')?.remove();
+        body.replaceChildren(h('div', { className: 'bkv-card' }, h('div', { className: 'bkv-card-cover' }, record.cover && web(record.cover) ? h('img', { src: web(record.cover).href, alt: '' }) : h('span', { textContent: record.title })),
+          h('div', { className: 'bkv-card-copy' }, h('h2', { textContent: record.title }), h('p', { className: 'bkv-card-by', textContent: record.author || 'Author not listed' }), status, go)));
+        const other = await freeCopy(record, now.id);
+        if (view !== box) return;
+        status.textContent = (info.lending ? 'This scan is a lending copy: its pages open only after borrowing it at the Internet Archive. ' : 'The pages of this scan could not be fetched. ') + (other ? 'An open scan of the same title is free to read here.' : 'No open copy of it turned up to read here.');
+        if (other) go.append(button('Read the open copy here', { icon: 'book', className: 'bkv-btn bkv-solid', onclick: () => show({ kind: 'ia', id: other, slug: 'ia-' + other }) }));
+        go.append(link);
+        go.querySelector('button,a')?.focus();
+      });
     } else if (now.kind === 'gb') {
       body.replaceChildren(...frame('https://books.google.com/books?id=' + encodeURIComponent(now.id) + '&printsec=frontcover&output=embed', record.title + ', preview'));
     } else if (now.kind === 'pdf') {
