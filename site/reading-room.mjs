@@ -2,11 +2,11 @@
 // book, a random book, the plates), plus the reader's card. Stars on the books come from site/book-view.mjs. The reader itself is
 // site/reader.mjs; saved state site/reading-store.mjs; the books site/data/reading/ (tools/site/build-reading-room.mjs).
 // window.btrReading: state(), randomBook(), search(query), card().
-import { h, icon, button, cover, toast, dialog, reduced, plural, ago } from '/site/reading-ui.mjs?v=rr16f9dfed72';
-import { books, book, plates, pageAt, readingTime, searchAll, snippet } from '/site/reading-data.mjs?v=rr16f9dfed72';
-import * as store from '/site/reading-store.mjs?v=rr16f9dfed72';
-import { openFromPage, route } from '/site/reader.mjs?v=rr16f9dfed72';
-import { circleSession } from '/site/reading-notes.mjs?v=rr16f9dfed72';
+import { h, icon, button, cover, toast, dialog, reduced, plural, ago } from '/site/reading-ui.mjs?v=rrff97fb5879';
+import { books, book, plates, pageAt, readingTime, searchAll, snippet } from '/site/reading-data.mjs?v=rrff97fb5879';
+import * as store from '/site/reading-store.mjs?v=rrff97fb5879';
+import { openFromPage, route } from '/site/reader.mjs?v=rrff97fb5879';
+import { circleSession } from '/site/reading-notes.mjs?v=rrff97fb5879';
 
 const $ = id => document.getElementById(id);
 const VIEW = 'btr-read-view';
@@ -153,7 +153,7 @@ async function wearPlate(plate, entry) {
     const blob = await (await fetch(plate.print || plate.full || plate.thumb, { mode: 'cors' })).blob();
     if (blob.size > 2.9e6) throw new Error('large');
     const dataUrl = await new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = reject; reader.readAsDataURL(blob); });
-    (await import('/site/quote-card.mjs?v=rr16f9dfed72')).sendToLab(dataUrl, `${plate.cap || 'Plate'}, ${entry.title}`);
+    (await import('/site/quote-card.mjs?v=rrff97fb5879')).sendToLab(dataUrl, `${plate.cap || 'Plate'}, ${entry.title}`);
   } catch { toast('This plate could not be fetched. Open the original scan and save it from there.'); }
 }
 
