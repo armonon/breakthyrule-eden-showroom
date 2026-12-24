@@ -17,17 +17,17 @@
  const MAP={CC_Base_Hip:'root',CC_Base_Waist:'spine03',CC_Base_Spine01:'spine02',CC_Base_Spine02:'spine01',CC_Base_NeckTwist01:'neck01',CC_Base_Head:'head'};
  for(const [s,c] of [['L','L'],['R','R']])Object.assign(MAP,{[`CC_Base_${s}_Clavicle`]:`clavicle.${c}`,[`CC_Base_${s}_Upperarm`]:`upperarm01.${c}`,[`CC_Base_${s}_Forearm`]:`lowerarm01.${c}`,
   [`CC_Base_${s}_Hand`]:`wrist.${c}`,[`CC_Base_${s}_Mid1`]:`middle1.${c}`,[`CC_Base_${s}_Thigh`]:`upperleg01.${c}`,[`CC_Base_${s}_Calf`]:`lowerleg01.${c}`,[`CC_Base_${s}_Foot`]:`foot.${c}`,[`CC_Base_${s}_ToeBase`]:`toes.${c}`});
- let source=null;
- function fetchModel(){
+ const sources={};
+ function fetchModel(URL){
   const Loader=root.ShowroomGLTFLoader||root.THREE?.GLTFLoader;if(!Loader)return Promise.reject(Error('No glTF loader.'));
-  return source??=fetch(URL).then(r=>{if(!r.ok)throw Error('Watcher model HTTP '+r.status);return r.arrayBuffer();}).then(data=>new Loader().parseAsync(data,new root.URL('.',new root.URL(URL,location.href)).href));
+  return sources[URL]??=fetch(URL).then(r=>{if(!r.ok)throw Error('Watcher model HTTP '+r.status);return r.arrayBuffer();}).then(data=>new Loader().parseAsync(data,new root.URL('.',new root.URL(URL,location.href)).href));
  }
  // Identity rest rotations, same skin: every bone sits at its rest position with no rotation, and its bind inverse
  // becomes inverse(new rest world) × old rest world × old bind inverse.
  function flatten(T,scene,mesh){
   scene.updateMatrixWorld(true);const sk=mesh.skeleton,bones=sk.bones;
   const oldRest=bones.map((b,i)=>b.matrixWorld.clone().multiply(sk.boneInverses[i])),pos=bones.map(b=>b.getWorldPosition(new T.Vector3()));
-  for(const b of bones){if(MAP[b.name])b.name=MAP[b.name];b.quaternion.identity();b.scale.set(1,1,1);}
+  for(const b of bones){if(MAP[b.name])b.name=MAP[b.name];else b.name=b.name.replace(/^(clavicle|upperarm01|lowerarm01|wrist|upperleg01|lowerleg01|foot|toes|f\d[abc])([LR])$/,'$1.$2');/* the loader drops the dots */b.quaternion.identity();b.scale.set(1,1,1);}
   // Parents first: the bone array is not guaranteed to be in hierarchy order.
   const done=new Set(),place=b=>{if(done.has(b))return;done.add(b);const p=b.parent;if(p?.isBone)place(p);
    if(p){p.updateMatrixWorld(true);b.position.copy(p.worldToLocal(pos[bones.indexOf(b)].clone()));}else b.position.copy(pos[bones.indexOf(b)]);b.updateMatrixWorld(true);};
@@ -35,19 +35,21 @@
   bones.forEach((b,i)=>sk.boneInverses[i].copy(b.matrixWorld).invert().multiply(oldRest[i]));
   return bones.map((b,i)=>({bone:b,rest:b.position.clone(),y:pos[i].y}));
  }
- function dress(T,group,{height=HEIGHT}={}){
+ // url, slim, material(mesh) and pose({bone,seen,dt,t,body}) let another figure on the same rig use this (open-world-stalker.js):
+ // slim is its width against its height, pose runs after the clips each frame.
+ function dress(T,group,{height=HEIGHT,url=URL,slim=.86,material=null,pose=null,rate=1}={}){
   if(!T||!group||group.userData.watcherBody)return;group.userData.watcherBody='loading';
   const fallback=[...group.children];
   root.GardenAnim?.load?.();
-  fetchModel().then(gltf=>{
+  fetchModel(url).then(gltf=>{
    if(!root.GardenAnim)throw Error('No animation library.');
    // Its own copy of the scene (clone keeps skins bound to their own bones), so two worlds can each have one.
    const scene=root.THREE?.SkeletonUtils?.clone?root.THREE.SkeletonUtils.clone(gltf.scene):gltf.scene;
    let mesh=null;scene.traverse(n=>{if(n.isSkinnedMesh&&!mesh)mesh=n;});if(!mesh)throw Error('Watcher model has no skin.');
    const rest=flatten(T,scene,mesh),hip=rest.find(r=>r.bone.name==='root'),top=Math.max(...rest.map(r=>r.y))+.12;
-   scene.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=false;n.frustumCulled=false;n.userData.noHit=true;n.raycast=()=>{};
+   scene.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=false;n.frustumCulled=false;n.userData.noHit=true;n.raycast=()=>{};if(material){material(n);return;}
     const m=n.material;if(m){m.side=T.FrontSide;if(m.color)m.color.multiplyScalar(.82);m.roughness=.62;m.metalness=0;}}});
-   const body=new T.Group();body.name='Watcher body';{const k=height/top;body.scale.set(k*.86,k,k*.86);}// thinner than it is tall: Slender's build
+   const body=new T.Group();body.name='Watcher body';{const k=height/top;body.scale.set(k*slim,k,k*slim);}// thinner than it is tall: Slender's build
    body.add(scene);group.add(body);
    for(const n of fallback)n.visible=false;
    const model={skeleton:mesh.skeleton,userData:{animBindHipY:hip?.y||1}},head=mesh.skeleton.getBoneByName('head'),neck=mesh.skeleton.getBoneByName('neck01'),spine=mesh.skeleton.getBoneByName('spine01');
@@ -96,12 +98,12 @@
      if(mm.fade>=1)mm.prev=null;A.apply(T,model,layers);
     }
     // A head held a little to one side and forward, and a hunch when stunned.
-    if(head)head.quaternion.premultiply(tmp.setFromAxisAngle(az,.16+Math.sin(t*.37)*.05));
-    if(neck)neck.quaternion.premultiply(tmp.setFromAxisAngle(ax,.12+seen.hunch*.35));
+    if(head&&!pose)head.quaternion.premultiply(tmp.setFromAxisAngle(az,.16+Math.sin(t*.37)*.05));
+    if(neck&&!pose)neck.quaternion.premultiply(tmp.setFromAxisAngle(ax,.12+seen.hunch*.35));
+    if(pose){pose({bone:n=>bones[n]??=mesh.skeleton.getBoneByName(n),seen,dt,t,body,mesh});return;}
     if(spine&&seen.hunch>.01)spine.quaternion.premultiply(tmp.setFromAxisAngle(ax,seen.hunch*.5));
    }
-   const tmpV=new T.Vector3();
-   group.userData.watcherBody='ready';root.requestAnimationFrame(frame);
+   const bones={},tmpV=new T.Vector3();group.userData.watcherBody='ready';root.requestAnimationFrame(frame);
   }).catch(e=>{group.userData.watcherBody='failed';console.warn('Watcher model unavailable; keeping the stand-in.',e);});
  }
  root.EdenWatcherBody={dress,url:URL};

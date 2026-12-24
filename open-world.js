@@ -5,6 +5,7 @@
 // Movement is the game's own (player-movement.js + parkour.js) through an adapter; no shared file is changed.
 //   ?seed=7  ?radius=4 (chunks drawn each way)  ?at=x,z  ?auto=1 (runs by itself)  ?fly=30 (glides, m/s)
 //   ?worker=0 (build chunks on the page's thread)  ?plain=1 (skip the night post-processing)  ?district=0
+//   ?dark=0 (the old moonlit look, without the torch and the Hollow Man)  ?hollow=0 (dark, but alone)
 //   ?title=0 (no title card; also skipped with ?auto, ?fly and ?at)  ?debug (frame numbers in the corner)
 // The mode around it (loading screen, title card, the palaces to find) is open-world-mode.js.
 (async function(){
@@ -16,6 +17,8 @@ const phone=!!G.edenRenderProfile?.().mobile||matchMedia('(pointer:coarse)').mat
 const seed=+(Q.get('seed')||7),RADIUS=Math.max(1,Math.min(8,+(Q.get('radius')||(phone?2:4))));
 const FLY=+(Q.get('fly')||0),AUTO=Q.get('auto')==='1'||FLY>0,USE_WORKER=Q.get('worker')!=='0'&&!!G.Worker,PLAIN=Q.get('plain')==='1',DISTRICT=Q.get('district')!=='0';
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches,noop=()=>{};
+// The Free World is a dead city at night: the torch is the only light (open-world-dark.js), and one other thing walks in it.
+const DARK=!PLAIN&&Q.get('dark')!=='0'&&!!G.createOpenWorldDark;let dark=null,hollow=null;
 load('scripts',1);
 const layout=await (await fetch('/night-layout.json?v=3')).json();G.nightLayout=layout;
 const genOptions=G.openWorldOptions(layout,seed),CORE=genOptions.core,coreMid={x:12,z:-94};
@@ -27,7 +30,7 @@ const stage=$('scene'),renderer=new T.WebGLRenderer({antialias:!phone,powerPrefe
 renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio||1,phone?1:1.25));if(phone)renderer.capabilities.maxTextureSize=Math.min(renderer.capabilities.maxTextureSize,512);
 renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.AgXToneMapping;renderer.toneMappingExposure=1.5;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;renderer.shadowMap.autoUpdate=false;
 stage.append(renderer.domElement);G.showroomEnableKTX2?.(renderer);
-const scene=new T.Scene(),FAR=RADIUS*C+120,camera=new T.PerspectiveCamera(62,innerWidth/innerHeight,.05,FAR);G.edenCamera=camera;
+const scene=new T.Scene(),FAR=RADIUS*C+120,camera=new T.PerspectiveCamera(62,innerWidth/innerHeight,.05,DARK?Math.min(FAR,phone?110:150):FAR);G.edenCamera=camera;
 const hemi=new T.HemisphereLight(0xdceffc,0x5a6538,1.35),sun=new T.DirectionalLight(0xffe4ad,3.2);sun.position.set(-23,19,-48);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.035;sun.shadow.bias=-.00015;
 const fill=new T.DirectionalLight(0xe4edff,.35);fill.position.set(10,9,18);scene.add(hemi,sun,fill);
 G.edenBaked=PLAIN?null:G.createEdenBakedLight?.(T,{onShadowChange:()=>{renderer.shadowMap.needsUpdate=true;}});G.edenBaked?.setWorld('beyond');
@@ -95,6 +98,12 @@ float lf(vec2 p){return ln(p)*.5+ln(p*2.07+17.)*.3+ln(p*4.3+41.)*.2;}`).replace(
 landMat.customProgramCacheKey=()=>'land-detail-2';
 const glowTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,236,200,1)');r.addColorStop(.25,'rgba(255,200,130,.55)');r.addColorStop(1,'rgba(255,170,90,0)');g.fillStyle=r;g.fillRect(0,0,64,64);return new T.CanvasTexture(c);})();
 const lampMat=new T.PointsMaterial({map:glowTex,size:4.5,sizeAttenuation:true,transparent:true,depthWrite:false,blending:T.AdditiveBlending,color:0xffd9a6});
+
+if(DARK){
+ lighting?.set({environment:false});scene.environment=null;atmosphere?.set({fireflies:0,cones:0,life:0,dust:0});
+ post?.setLights({lamps:()=>[]});post?.set({exposure:0,haze:0,rays:0,flare:0,grain:.045,bloom:.26,vignette:.34});
+ dark=G.createOpenWorldDark({T,scene,camera,renderer,garden,phone,reduced,lights:[hemi,sun,fill],landMats:[landMat,builtMat,lampMat]});
+}
 
 // The saved differences from the seed, per chunk. Everything else is regenerated.
 const SAVE='open-world:'+seed,key=(cx,cz)=>cx+','+cz;let edits={};try{edits=JSON.parse(localStorage.getItem(SAVE)||'{}')||{};}catch{}
@@ -195,7 +204,8 @@ function findStart(){
 }
 const [sx,sz]=findStart(),profile=G.playerBodyProfile({height:176,shoulders:1});
 const pos=new T.Vector3(sx,groundAt(sx,sz)+1.75,sz),aim=pos.clone().add(new T.Vector3(0,0,garden&&!Q.get('at')?5:-5)),vel=new T.Vector3(),keys=new Set(),motion=G.createPlayerMotion();
-let tick=0,movement,yaw=garden&&!Q.get('at')?0:Math.PI,pitch=0;const sway={bump:noop},footsteps={step:noop,land:noop,slide:noop};
+let tick=0,movement,yaw=garden&&!Q.get('at')?0:Math.PI,pitch=0;const sway={bump:noop},footsteps=DARK&&G.createFootsteps?.()||{step:noop,land:noop,slide:noop};// in a silent city your own steps are the loudest thing
+const underfoot=p=>inDistrict(p?.x??pos.x,p?.z??pos.z)||motion.inspect?.().height>1.2?'stone':'grass';
 if(Q.get('yaw'))yaw=+Q.get('yaw');
 collide(Math.floor(sx/C),Math.floor(sz/C));
 const noSurfaces=[];
@@ -207,15 +217,16 @@ let fort=null;      // the fort layer (fort-layer.js), made below; it merges the
 const hostSurfaces=()=>{const base=collision.near?garden.district.surfaces:noSurfaces;if(!realm)return base;if(skyWith!==base||skySurfaces.length!==base.length+realm.surfaces.length){skyWith=base;skySurfaces=base.concat(realm.surfaces);}return skySurfaces;};
 const parkour=G.createParkour({T,walls:()=>fort?fort.colliders().walls:collision.walls,surfaces:()=>fort?fort.colliders().surfaces:hostSurfaces(),ground:groundAt,
  revision:()=>'open'+collision.rev+(fort?':'+fort.world.rev+':'+fort.debris.colliders().rev:''),
- player:{pos,aim,vel,motion,keys,bodyDimensions:()=>profile,crouchHeld:()=>movement.crouchHeld,sway,footsteps,surface:()=>'grass',requestDraw:noop,onFall:noop}});
+ player:{pos,aim,vel,motion,keys,bodyDimensions:()=>profile,crouchHeld:()=>movement.crouchHeld,sway,footsteps,surface:underfoot,requestDraw:noop,onFall:noop}});
 const shiftHeight=d=>{pos.y+=d;aim.y+=d;};
 const constrain=(next,previous,feet=0,body=null)=>{if(collision.near){if(pyramidGate.blocks(next))next.copy(previous);else if(!body&&garden.district.blocks(next,feet))next.copy(previous);}return next;};
-movement=G.createPlayerMovement({momentumEnabled:()=>true,T,targetPosition:pos,targetAim:aim,walkVelocity:vel,motion,keys,bodyDimensions:()=>profile,sway,footsteps,surfaceAt:()=>'grass',puff:noop,hitStop:noop,kick:noop,requestDraw:noop,
+movement=G.createPlayerMovement({momentumEnabled:()=>true,T,targetPosition:pos,targetAim:aim,walkVelocity:vel,motion,keys,bodyDimensions:()=>profile,sway,footsteps,surfaceAt:underfoot,puff:noop,hitStop:noop,kick:noop,requestDraw:noop,
  obstacle:()=>false,groundHeight:p=>groundAt(p.x,p.z),
  prepareWalking(){const h=motion.inspect().height,floor=parkour.supportAt(pos.x,pos.z,pos.y-1.75-h+.45,profile.radius);shiftHeight(1.75+floor+h-pos.y);},
  shiftHeight,state:{ready:true},modalOpen:()=>false,fistsEngaged:()=>false,parkour:()=>parkour,pk:()=>parkour,parkourOn:()=>true,garden:{constrain},expedition:{canMove:()=>true,constrain:noop},now:()=>tick*1000/60,playerBody:{downed:()=>false,anim:noop}});
-const held=new Set();let edges=0,travelled=0,stuck=0;
+const held=new Set();let edges=0,travelled=0,stuck=0,taken=false,stride=0;
 function simulate(){
+ if(taken){edges=0;return;}
  tick++;keys.clear();for(const k of ['w','s','a','d','shift','space'])if(held.has(k))keys.add(k);movement.crouchHeld=held.has('c');
  aim.copy(pos).add(new T.Vector3(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)).multiplyScalar(5));
  const bx=pos.x,bz=pos.z;
@@ -223,6 +234,7 @@ function simulate(){
  else{if(edges&2){parkour.crouchPressed();if(movement.crouchHeld)movement.startSlide();}if(edges&1)movement.jump();
   movement.move(1/60,tick);movement.updateJump(1/60);movement.updateCrouch(1/60);movement.updateAir(1/60,Math.hypot(vel.x,vel.z),motion.inspect().airborne,tick);}
  edges=0;const moved=Math.hypot(pos.x-bx,pos.z-bz);travelled+=moved;
+ if(DARK&&!FLY&&!motion.inspect().airborne&&moved<1){stride+=moved;const v=moved*60;if(stride>(v>4.5?1.75:1.25)){stride=0;footsteps.step(underfoot(pos),v);}}
  fort?.simulate();
  if(AUTO&&!FLY){stuck=moved<.01?stuck+1:0;if(stuck>60){yaw+=Math.PI/2;stuck=0;}}
  collide(Math.floor(pos.x/C),Math.floor(pos.z/C));
@@ -305,7 +317,7 @@ function harm(b,cx,cz,amount){
  if(total>=hp){damage.delete(b.id);topple(b,cx,cz);}else fort?.status('Building '+Math.round(total/hp*100)+'% down');
 }
 function onBlast(c,r,power){
- let any=false;
+ let any=false;hollow?.hear(.16);hollow?.blast(c[0],c[2],r);
  nearBuildings(c[0],c[2],(b,cx,cz)=>{let d=Infinity;for(const q of boxesOf(b)){const dx=Math.max(q[0]-c[0],0,c[0]-q[3]),dy=Math.max(q[1]-c[1],0,c[1]-q[4]),dz=Math.max(q[2]-c[2],0,c[2]-q[5]);d=Math.min(d,Math.hypot(dx,dy,dz));}
   if(d<=r+.6){any=true;harm(b,cx,cz,power*(d<.3?1:.6));}});
  return any;
@@ -345,7 +357,7 @@ fort=G.createFortLayer({T,parent:world,camera,renderer,phone,shadows:false,Q,see
 
  noBuild:(()=>{const no=(x,z,op)=>{if(garden&&inDistrict(x*.5,z*.5)/* pieces count in half-metre cells */){no.why='No building in the district. Go through the doorway to the free world.';return true;}if(realm?.noBuild(x,z,op)){no.why=realm.noBuild.why;return true;}return false;};return garden||realm?no:null;})(),
  ui:{help:$('help'),status:$('status'),tools:$('tools'),options:$('options')}});
-fort.setHelpTail('\nClick to look · WASD move · Shift sprint · Space jump · C crouch\nE gates · F rocket · G charge · number keys or the bar pick a tool'+(realm?'\nH your island · B buildings, traps and altars · L the lords':''));
+fort.setHelpTail('\nClick to look · WASD move · Shift sprint · Space jump · C crouch\nE gates · F rocket · G charge · number keys or the bar pick a tool'+(dark?'\nV torch':'')+(realm?'\nH your island · B buildings, traps and altars · L the lords':''));
 fort.loadSaved();fort.render.rebuildAll();fort.render.syncOutlines();
 fort.plug();
 realm?.start({fort,parent:world,pos,tint:NIGHT.clone().multiplyScalar(4.6),teleport(x,y,z,face){const d=new T.Vector3(x-pos.x,y+1.75-pos.y,z-pos.z);pos.add(d);aim.add(d);vel.set(0,0,0);motion.reset?.();if(face!==undefined){yaw=face;pitch=0;}}});
@@ -353,7 +365,7 @@ fort.debris.ready.then(()=>fort.prewarm(scene,[new T.Mesh(new T.BoxGeometry(1,1,
 
 /* ------------------------------------------------------------------ input */
 const KEY={KeyW:'w',KeyS:'s',KeyA:'a',KeyD:'d',ShiftLeft:'shift',ShiftRight:'shift',Space:'space',KeyC:'c',ArrowUp:'w',ArrowDown:'s',ArrowLeft:'a',ArrowRight:'d'};
-addEventListener('keydown',e=>{if(mode?.key(e))return;if(realm?.key(e)){e.preventDefault();return;}const k=KEY[e.code];if(k&&!e.repeat){e.preventDefault();held.add(k);if(k==='space')edges|=1;if(k==='c')edges|=2;return;}if(!e.repeat&&!k)fort.controls.key(e.code);});
+addEventListener('keydown',e=>{if(mode?.key(e))return;if(e.code==='KeyV'&&dark){if(!e.repeat)torchSwitch();return;}if(realm?.key(e)){e.preventDefault();return;}const k=KEY[e.code];if(k&&!e.repeat){e.preventDefault();held.add(k);if(k==='space')edges|=1;if(k==='c')edges|=2;return;}if(!e.repeat&&!k)fort.controls.key(e.code);});
 addEventListener('keyup',e=>{const k=KEY[e.code];if(k)held.delete(k);});
 const look=(dx,dy,s)=>{yaw-=dx*s;pitch=Math.max(-1.3,Math.min(1.3,pitch-dy*s));};
 const canvas=renderer.domElement,locked=()=>document.pointerLockElement===canvas;
@@ -361,7 +373,7 @@ canvas.addEventListener('mousedown',e=>{if(phone||mode?.busy())return;if(!locked
 addEventListener('mouseup',e=>{if(e.button===0)fort.controls.release();});canvas.addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('wheel',e=>{if(locked())fort.controls.wheel(Math.sign(e.deltaY));},{passive:true});
 for(const b of document.querySelectorAll('#pads button')){const kind=b.dataset.pad;
- const down=e=>{e.preventDefault();b.classList.add('down');if(kind==='use')fort.controls.press();else if(kind==='alt')fort.controls.alt();else if(kind==='turn')fort.controls.turn();else if(kind==='jump'){held.add('space');edges|=1;}};
+ const down=e=>{e.preventDefault();b.classList.add('down');if(kind==='use')fort.controls.press();else if(kind==='alt')fort.controls.alt();else if(kind==='turn')fort.controls.turn();else if(kind==='light')torchSwitch();else if(kind==='jump'){held.add('space');edges|=1;}};
  const up=e=>{e.preventDefault();b.classList.remove('down');if(kind==='use')fort.controls.release();if(kind==='jump')held.delete('space');};
  b.addEventListener('pointerdown',down);b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('pointerleave',up);}
 addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement)look(e.movementX,e.movementY,.0024);});
@@ -371,6 +383,8 @@ const stick=()=>{for(const k of ['w','s','a','d','shift'])held.delete(k);for(con
 renderer.domElement.addEventListener('touchstart',e=>{e.preventDefault();for(const t of e.changedTouches)touches.set(t.identifier,{left:t.clientX<innerWidth/2,x0:t.clientX,y0:t.clientY,x:t.clientX,y:t.clientY});if([...touches.values()].filter(t=>!t.left).length>1)edges|=1;},{passive:false});
 renderer.domElement.addEventListener('touchmove',e=>{e.preventDefault();for(const t of e.changedTouches){const s=touches.get(t.identifier);if(!s)continue;if(!s.left)look(t.clientX-s.x,t.clientY-s.y,.005);s.x=t.clientX;s.y=t.clientY;}stick();},{passive:false});
 const lift=e=>{for(const t of e.changedTouches)touches.delete(t.identifier);stick();};renderer.domElement.addEventListener('touchend',lift);renderer.domElement.addEventListener('touchcancel',lift);
+function torchSwitch(){if(!dark||taken)return;hollow?.sound.click(!dark.on);dark.toggle();$('pad-light')?.classList.toggle('off',!dark.on);}
+if(!dark)$('pad-light')?.remove();
 function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();fort.fx.resize(innerHeight,camera.fov);}
 addEventListener('resize',resize);resize();
 if(AUTO){held.add('w');held.add('shift');}
@@ -390,7 +404,7 @@ function loading(now){
  load('art',art);
  firstChunks=Math.max(firstChunks,live.size+queue.length+pending.size);load('land',G.openWorld?.ready?1:live.size/Math.max(9,firstChunks));
  load('physics',physicsReady?1:.3);
- if(districtReady&&art>=1&&G.openWorld?.ready&&physicsReady||now-loadStart>90000){loadDone=true;mode.ready(AUTO||Q.get('title')==='0'||!!Q.get('at'));}
+ if(districtReady&&art>=1&&G.openWorld?.ready&&physicsReady||now-loadStart>90000){loadDone=true;dark?.walkAll();mode.ready(AUTO||Q.get('title')==='0'||!!Q.get('at'));}
 }
 
 /* ------------------------------------------------------------------- loop */
@@ -430,6 +444,7 @@ function frame(now){
   if(districtShown){garden.update(now/1000,camera);fogIn=scene.fog.density;if(camera.position.z>=0){viewer.position.copy(camera.position);viewer.position.z=-.01;garden.district.update(now/1000,viewer,1);}gripsView??=G.parkourGrips?.mount(T,scene,{getPose:()=>parkour?.ropePose?.()})||null;gripsView?.update();if(gripsView&&!districtParts.includes(scene.children.find(c=>c.name==='Parkour grips'))){const g=scene.children.find(c=>c.name==='Parkour grips');if(g)districtParts.push(g);}}
   else garden.sky.position.copy(camera.position);}
  scene.fog.density=fogIn+(Math.min(fogIn,FOG_OUT)-fogIn)*t*t*(3-2*t);
+ if(dark){dark.update(dt,{speed:taken?0:Math.hypot(vel.x,vel.z),airborne:motion.inspect().airborne});hollow?.update(dt,now);}
  sites.update(pos);mode?.update(now,pos.x,pos.z,yaw);
  if(lighting)lighting.update();atmosphere?.update(now/1000);
  if(post)post.render();else renderer.render(scene,camera);
@@ -440,7 +455,21 @@ function frame(now){
 plan(Math.floor(sx/C),Math.floor(sz/C));
 // The district's baked light, exactly as the expedition applies it.
 if(garden&&G.edenBaked){garden.ready.then(()=>G.edenBaked.loadBeyond?.()??G.edenBaked.beyondReady).then(()=>{for(const c of scene.children)if(['Garden of Eden','Beyond Eden / the old civilization','Parkour grips','Pyramid at the end of the road'].includes(c.name))G.edenBaked.registerStatic(c);renderer.shadowMap.needsUpdate=true;}).catch(e=>console.warn('Baked light unavailable',e));}
-G.openWorld={fort:fort.lab,topple,damage,hpOf,outsideRay,clearTimings(){timing.frames.length=timing.build.length=timing.attach.length=0;},stats,gen,groundAt,demolish,buildingAhead,resetEdits,sync,sites,scene,camera,renderer,garden,pos,live,collision,edits:()=>edits,
+// The Hollow Man (open-world-stalker.js). He keeps out of the title card, the travel list and your island in the sky.
+if(dark&&Q.get('hollow')!=='0'&&G.createHollowMan){
+ const eyeAt=new T.Vector3();
+ hollow=G.createHollowMan({T,world,origin,camera,dark,pos,phone,reduced,yaw:()=>yaw,eye:()=>eyeAt.copy(camera.position),walls:()=>fort.colliders().walls,speed:()=>Math.hypot(vel.x,vel.z),first:Q.get('hollow')?+Q.get('hollow'):undefined,
+  ground:(x,z,y)=>inDistrict(x,z)?parkour.supportAt(x,z,y+.7,.2):groundAt(x,z),
+  roofs(){const out=[];nearBuildings(pos.x,pos.z,b=>{if(!edits[key(Math.floor(b.x0/C),Math.floor(b.z0/C))]?.gone?.includes(b.id))out.push([b.x0,b.z0,b.z1,b.x1,b.top]);});return out;},
+  safe:()=>!!mode?.busy()||pos.y-1.75>groundAt(pos.x,pos.z)+45,pressure:()=>(mode?.state?.().count||0)/14*.45,
+  hold(on){taken=on;vel.set(0,0,0);if(on)for(const k of [...held])held.delete(k);},
+  face(p,dt){const dx=p.x-pos.x,dy=p.y-pos.y,dz=p.z-pos.z,k=1-Math.exp(-dt*9);let a=Math.atan2(dx,dz)-yaw;a-=Math.round(a/(2*Math.PI))*2*Math.PI;yaw+=a*k;pitch+=(Math.min(1.1,Math.atan2(dy,Math.hypot(dx,dz)))-pitch)*k;aim.copy(pos).add(new T.Vector3(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)).multiplyScalar(5));},
+  // Taken: you come to somewhere not far off, in the dark, on open ground.
+  caught(){for(let i=0;i<60;i++){const a=Math.random()*6.283,d=45+Math.random()*30,x=pos.x+Math.sin(a)*d,z=pos.z+Math.cos(a)*d;if(garden&&inDistrict(x,z)!==inDistrict(pos.x,pos.z)||gen.colliders(dataOf(Math.floor(x/C),Math.floor(z/C))).walls.some(([wx,wz,w,q])=>Math.abs(x-wx)<w/2+1&&Math.abs(z-wz)<q/2+1)||garden&&nearCore(x,z,20)&&garden.district.walls.some(([wx,wz,w,q])=>Math.abs(x-wx)<w/2+1&&Math.abs(z-wz)<q/2+1))continue;G.openWorld.teleport(x,z);break;}
+   yaw=Math.random()*6.283;pitch=0;fort.status('He had you. You wake somewhere else.');}});
+ const noise=G.edenNoise;G.edenNoise=(p,kind)=>{noise?.(p,kind);hollow.hear(kind==='blast'?.16:.06);if(kind==='blast'&&p)hollow.blast(p.x,p.z,5);};
+}
+G.openWorld={dark,hollow,fort:fort.lab,topple,damage,hpOf,outsideRay,clearTimings(){timing.frames.length=timing.build.length=timing.attach.length=0;},stats,gen,groundAt,demolish,buildingAhead,resetEdits,sync,sites,scene,camera,renderer,garden,pos,live,collision,edits:()=>edits,
  teleport(x,z){pos.set(x,groundAt(x,z)+1.75,z);vel.set(0,0,0);motion.reset?.();},turn(a,p=pitch){yaw=a;pitch=p;},
  lookAt(x,y,z){const dx=x-pos.x,dy=y-pos.y,dz=z-pos.z;yaw=Math.atan2(dx,dz);pitch=Math.atan2(dy,Math.hypot(dx,dz));},hold(k,on=true){on?held.add(k):held.delete(k);},
  get ready(){return live.size>=9&&!queue.length&&!pending.size;},get fortReady(){return fort.debris.stats().physics!=='loading';},mode,realm,lock(){if(!phone&&!locked())try{canvas.requestPointerLock?.()?.catch?.(()=>{});}catch{}},unlock(){if(locked())document.exitPointerLock?.();}};
