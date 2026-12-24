@@ -109,7 +109,7 @@
    if (navigator.connection?.saveData || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
    await add('/site/gpu.js?v=1'); if (window.btrSoftwareGL?.()) return;
    for (const src of ['/assets/three.min.js?v=187', '/asset-loader.js?v=collection-eye-2', '/garment-catalog.js?v=webp-1']) await add(src);
-   await add('/site/product-portals.mjs?v=picker-1', 'module');
+   await add('/site/product-portals.mjs?v=splash-1', 'module');
   }
   const start = () => (window.requestIdleCallback || setTimeout)(() => icons().catch(() => {}));
   if (document.readyState === 'complete') start(); else addEventListener('load', start, { once: true });

@@ -14,17 +14,36 @@ html.btr-splashing,html.btr-splashing body{overflow:hidden!important}
 #btr-splash .splash-detail.is-on{opacity:1}
 #btr-splash .splash-shade{position:absolute;inset:0;pointer-events:none;
  background:radial-gradient(ellipse at 50% 42%,transparent 45%,#0005 100%),linear-gradient(180deg,transparent 55%,#0009 100%)}
-#btr-splash .splash-mark{position:absolute;left:0;right:0;bottom:clamp(64px,12vh,150px);margin:0;padding:0 2vw;text-align:center;
+#btr-splash{--enter:clamp(18px,3.4vh,40px);--door:clamp(76px,20vh,190px);--doors:calc(var(--enter) + 56px)}
+#btr-splash .splash-mark{pointer-events:none;position:absolute;left:0;right:0;bottom:calc(var(--doors) + var(--door) - 4px);margin:0;padding:0 2vw;text-align:center;
  font:400 clamp(58px,13vw,210px)/1.25 'BTR Ballet',Georgia,cursive;letter-spacing:0;white-space:nowrap;color:#f6efe2;
  text-shadow:0 2px 2px #000,0 0 18px #000c;opacity:0;transform:translateY(14px);transition:opacity 1.4s ease .25s,transform 1.4s ease .25s}
 #btr-splash.is-ready .splash-mark{opacity:1;transform:none}
-#btr-splash .splash-enter{position:absolute;left:50%;bottom:clamp(20px,4vh,44px);transform:translateX(-50%);min-height:44px;padding:11px 26px;
+#btr-splash .splash-enter{position:absolute;left:50%;bottom:var(--enter);transform:translateX(-50%);min-height:44px;padding:11px 26px;
  border:1px solid #f6efe299;background:#0b0b0b66;color:#f6efe2;font:12px/1 'Courier Prime','Courier New',monospace;letter-spacing:.32em;
  text-transform:uppercase;cursor:pointer;backdrop-filter:blur(2px);opacity:0;transition:opacity 1s ease .9s,background .2s}
 #btr-splash.is-ready .splash-enter{opacity:1}
 #btr-splash .splash-enter:hover,#btr-splash .splash-enter:focus-visible{background:#f6efe2;color:#0b0b0b;outline:none}
+#btr-splash .splash-doors{position:absolute;left:50%;bottom:var(--doors);transform:translateX(-50%);width:min(100%,820px);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;
+ opacity:0;transition:opacity 1.2s ease .6s}
+#btr-splash.is-ready .splash-doors{opacity:1}
+#btr-splash .splash-door{display:flex;flex-direction:column;align-items:center;color:#f6efe2;text-decoration:none;-webkit-user-drag:none}
+#btr-splash .splash-door [data-portal-stage]{position:relative;display:block;width:100%;height:calc(var(--door) - 24px)}
+#btr-splash .splash-door [data-portal-stage]::before{content:'';position:absolute;inset:-6% 12%;background:radial-gradient(ellipse at center,#0b0b0bb8 0%,transparent 70%)}
+#btr-splash .splash-door :is(img,canvas){position:absolute;inset:0;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 6px 8px #000b);transition:opacity .4s,transform .25s}
+#btr-splash .splash-door canvas,#btr-splash .splash-door .is-ready img{opacity:0}
+#btr-splash .splash-door .is-ready canvas{opacity:1}
+#btr-splash .splash-door strong{padding:4px 10px;background:#0b0b0bb3;font:700 13px/1.2 'Courier Prime','Courier New',monospace;letter-spacing:.06em;white-space:nowrap}
+#btr-splash .splash-door:hover :is(img,canvas){transform:scale(1.14)}
+#btr-splash .splash-door:is(:hover,:focus-visible) strong{background:#f6efe2;color:#0b0b0b}
+#btr-splash .splash-door:focus-visible{outline:2px solid #f6efe2;outline-offset:4px}
+@media(max-height:560px) and (min-width:701px){#btr-splash .splash-mark{font-size:clamp(48px,20vh,110px)}#btr-splash{--door:84px}}
 @media(max-width:700px){
- #btr-splash .splash-mark{font-size:clamp(40px,15vw,96px);bottom:clamp(84px,15vh,140px);padding:0}
+ #btr-splash .splash-mark{font-size:clamp(40px,15vw,96px);padding:0}
+ #btr-splash{--door:clamp(78px,26vw,120px)}
+ #btr-splash .splash-mark{bottom:calc(var(--doors) + var(--door) + 8px)}
+ #btr-splash .splash-doors{gap:0;padding:0 6px}
+ #btr-splash .splash-door strong{font-size:11px;letter-spacing:.02em}
 }
 @media(prefers-reduced-motion:reduce){
  #btr-splash .splash-art{animation:none!important}
