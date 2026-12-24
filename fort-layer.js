@@ -32,8 +32,8 @@ root.createFortLayer=function({T,parent,camera,renderer,phone=false,shadows=fals
  // by fort-net.js, which then calls handle() with what the server decided.
  const localAuthority=op=>handle(F.apply(world,op,actor));
  let authority=localAuthority;
- // noBuild(x,z): where the host forbids new pieces (the open world's district); its .why is what the player is told.
- const send=op=>op.t==='place'&&noBuild?.(op.x,op.z)?{ok:false,why:noBuild.why||'No building here'}:authority(op);
+ // noBuild(x,z,op): where the host forbids new pieces (the open world's district); its .why is what the player is told.
+ const send=op=>op.t==='place'&&noBuild?.(op.x,op.z,op)?{ok:false,why:noBuild.why||'No building here'}:authority(op);
  const listeners=[];
  function handle(event){
   if(!event||!event.ok)return event;
