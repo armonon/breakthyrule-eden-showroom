@@ -200,3 +200,56 @@ test('with natural motion off there is no warp',async()=>{
  const r=await rig({ground:flat,natural:false}),f=travel(r,{angle:Math.PI/2}).filter(s=>s.t>1);
  assert.ok(Math.abs(f.reduce((a,s)=>a+s.hips,0)/f.length)<.25);
 });
+
+// Life: what the body does when nothing asks anything of it.
+const pitchOf=b=>new T.Euler().setFromQuaternion(b.quaternion,'YXZ').x;
+function stand(r,seconds,each,dt=1/60){for(let t=0;t<seconds;t+=dt){r.motion.update(dt,{});r.group.updateMatrixWorld(true);each?.(t);}}
+function swing(r,seconds){let lo=9,hi=-9;stand(r,seconds,()=>{const p=pitchOf(r.bone('spine01'));lo=Math.min(lo,p);hi=Math.max(hi,p);});return hi-lo;}
+
+test('breathing: the chest moves at rest, and more and faster after a long sprint',async()=>{
+ const rested=await rig({ground:flat});rested.motion.life.gaze=rested.motion.life.shift=false;stand(rested,2);
+ const calm=swing(rested,8);assert.ok(calm>.008&&calm<.05,`a quiet breath at rest: ${calm.toFixed(4)} rad`);
+ const spent=await rig({ground:flat});spent.motion.life.gaze=spent.motion.life.shift=false;
+ walk(spent,{speed:7,seconds:14});assert.ok(spent.motion.exertion()>.8,`a long sprint tires: ${spent.motion.exertion().toFixed(2)}`);
+ stand(spent,1.5);const hard=swing(spent,4);assert.ok(hard>calm*2.5,`heaving after the sprint: ${hard.toFixed(4)} vs ${calm.toFixed(4)}`);
+ stand(spent,30);assert.ok(spent.motion.exertion()<.1,'and it gets its breath back');
+});
+
+test('standing: the weight settles onto one leg and changes over, with both feet where they were',async()=>{
+ const r=await rig({ground:flat});stand(r,1);const L0=r.foot('foot.L'),R0=r.foot('foot.R');let lo=9,hi=-9,drift=0;
+ stand(r,40,()=>{const x=r.bone('root').getWorldPosition(new T.Vector3()).x;lo=Math.min(lo,x);hi=Math.max(hi,x);drift=Math.max(drift,r.foot('foot.L').distanceTo(L0),r.foot('foot.R').distanceTo(R0));});
+ assert.ok(hi>.012&&lo<-.012,`hips go over each foot in turn: ${lo.toFixed(3)} .. ${hi.toFixed(3)} m`);
+ assert.ok(drift<.03,`feet stay planted: ${drift.toFixed(3)} m`);
+});
+
+test('eyes: the head leads into a turn, and glances about when standing',async()=>{
+ const yawOf=r=>{const f=new T.Vector3(0,0,1).applyQuaternion(r.bone('head').getWorldQuaternion(new T.Quaternion()));return Math.atan2(f.x,f.z)-r.group.rotation.y;};
+ const straight=await rig({ground:flat}),turning=await rig({ground:flat});for(const r of [straight,turning])r.motion.life.breath=false;
+ walk(straight,{seconds:1});walk(turning,{seconds:1});let a=0,b=0,n=0;
+ for(let i=0;i<120;i++){walk(straight,{seconds:1/60});walk(turning,{seconds:1/60,turn:0});}
+ // same walk, then one turns left: compare the head against the body over the turn
+ const base=turning.group.rotation.y;let yaw=base;
+ for(let i=0;i<90;i++){yaw+=1.4/60;turning.group.rotation.y=yaw;turning.group.position.x+=Math.sin(yaw)*1.6/60;turning.group.position.z+=Math.cos(yaw)*1.6/60;turning.motion.update(1/60,{});turning.group.updateMatrixWorld(true);if(i>40){a+=Math.atan2(Math.sin(yawOf(turning)),Math.cos(yawOf(turning)));n++;}}
+ assert.ok(a/n>.08,`head ahead of the body in the turn: ${(a/n).toFixed(3)} rad`);
+ const idle=await rig({ground:flat});let lo=9,hi=-9;stand(idle,30,()=>{const y=yawOf(idle);lo=Math.min(lo,y);hi=Math.max(hi,y);});
+ assert.ok(hi-lo>.2,`looks about while standing: ${(hi-lo).toFixed(2)} rad`);
+ const fixed=await rig({ground:flat});fixed.motion.lookAt(new T.Vector3(0,1.6,5));lo=9;hi=-9;stand(fixed,2);stand(fixed,20,()=>{const y=yawOf(fixed);lo=Math.min(lo,y);hi=Math.max(hi,y);});
+ assert.ok(hi-lo<.08,`but holds a look it was given: ${(hi-lo).toFixed(3)} rad`);
+});
+
+test('a hard landing folds the body at the waist and it straightens again; a hop does not',async()=>{
+ // how far the head is in front of the hips
+ const fwd=r=>r.bone('head').getWorldPosition(new T.Vector3()).z-r.bone('root').getWorldPosition(new T.Vector3()).z;
+ const drop=async(h,land)=>{const r=await rig({ground:flat});Object.assign(r.motion.life,{breath:false,gaze:false,shift:false,land});stand(r,1);
+  r.motion.airborne(true);let y=h,v=0;const dt=1/60,out=[];while(y>0){v-=9.8*dt;y=Math.max(0,y+v*dt);r.group.position.y=y;r.motion.update(dt,{});}
+  r.motion.airborne(false);stand(r,1.4,()=>out.push(fwd(r)));stand(r,3);out.push(fwd(r));return out;};
+ const most=async h=>{const on=await drop(h,true),off=await drop(h,false);return {peak:Math.max(...on.map((v,i)=>v-off[i])),after:on.at(-1)-off.at(-1)};};
+ const hop=await most(.6),fall=await most(5);
+ assert.ok(hop.peak<.01,`a hop stays upright: ${hop.peak.toFixed(3)} m`);
+ assert.ok(fall.peak>.06,`the long drop brings the head forward: ${fall.peak.toFixed(3)} m`);
+ assert.ok(Math.abs(fall.after)<.01,`and stands up straight again: ${fall.after.toFixed(3)} m`);
+});
+
+test('life is off with natural motion off',async()=>{
+ const r=await rig({natural:false,ground:flat});walk(r,{speed:7,seconds:14});assert.equal(r.motion.exertion(),0);
+});

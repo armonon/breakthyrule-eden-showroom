@@ -9,7 +9,8 @@
  const freeLegClips=new Set([...traversalClips,'roll','getUp','slideExit','stealthAssassin','stealthVictim']);
  // Natural-motion features, each switchable so the same build can be compared side by side (?natural=0 turns all off).
  const naturalOff=typeof location==='object'&&/[?&]natural=0(&|$)/.test(location.search||'');
- const natural={feet:!naturalOff,hands:!naturalOff,weight:!naturalOff,blend:!naturalOff,net:!naturalOff,camera:!naturalOff};
+ const natural={feet:!naturalOff,hands:!naturalOff,weight:!naturalOff,blend:!naturalOff,net:!naturalOff,camera:!naturalOff,life:!naturalOff};
+ let lifeSeed=0;
  function create(T,model,{reduced=false,canonical=false}={}){
   const bone=name=>model.skeleton.getBoneByName(name),group=model.root;
   const pelvis=bone('root'),spineLow=bone('spine03'),spineHigh=bone('spine01'),neck=bone('neck01'),head=bone('head');
@@ -187,6 +188,47 @@
   // Natural-motion extras for this character. They live outside `state`, so saved checkpoints keep their exact shape.
   const plants=[0,1].map(()=>({on:false,point:new T.Vector3(),yaw:0,release:new T.Vector3(),releasing:false,step:-1,from:new T.Vector3(),to:new T.Vector3(),target:new T.Vector3(),pitch:0}));
   const nat={drop:{x:0,v:0},vy:0,lastY:null,fallVy:0,accel:0,lastSpeed:0,bob:0,dip:0,sig:'',inert:null,inertP:new T.Vector3(),inertT:9,rest:null,restP:new T.Vector3()};
+  // Life: what a body does when nothing tells it to do anything. Breathing that deepens and quickens with exertion (and
+  // a tired hunch after a long sprint), weight settling onto one leg and changing over while standing, eyes that lead a
+  // turn and glance about, a fold at the waist on a hard landing. All of it is added after the clips, on top of whatever
+  // plays, and never for the canonical pose. Its chance comes from a seeded generator per body, so two bodies differ and
+  // a test run repeats. Owners switch parts off through `motion.life` (the camera's own body keeps its head still).
+  const lifeRand=(seed=>()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;})(Math.imul(++lifeSeed,2654435761));
+  const life={ex:0,breath:lifeRand(),rate:.9+lifeRand()*.25,shift:{x:0,v:0},side:lifeRand()<.5?-1:1,shiftT:1+lifeRand()*4,gy:{x:0,v:0},gp:{x:0,v:0},gazeYaw:0,gazePitch:0,gazeT:1+lifeRand()*3,gazing:false,fold:{x:0,v:0},fall:0,air:false,n1:lifeRand()*6.28,n2:lifeRand()*6.28};
+  const clavL=bone('clavicle.L'),clavR=bone('clavicle.R'),armL=bone('upperarm01.L'),armR=bone('upperarm01.R'),axX=new T.Vector3(1,0,0),axZ=new T.Vector3(0,0,1),ql=new T.Quaternion();
+  const turnOn=(b,axis,a)=>{if(b&&a)b.quaternion.premultiply(ql.setFromAxisAngle(axis,a));};
+  function liveliness(dt,{gait,w,run,crouch,focus}){
+   const L=life,tune=api.life,k=1-clamp(view.first,0,1),busy=state.layers.some(l=>!l.out&&l.mask==='full'&&l.w>.2);
+   // Exertion: sprinting fills it in about eleven seconds, standing or walking empties it in about twenty.
+   L.ex=clamp(L.ex+dt*(smooth(2.6,6.2,gait)*.09+(state.airborne?.02:0)-(1-smooth(.8,3,gait))*.05),0,1);
+   const ex=L.ex;
+   if(tune.breath){L.breath=(L.breath+dt*L.rate*(.24+.8*ex))%1;const p=L.breath*Math.PI*2,b=Math.sin(p+.4*Math.sin(p)),amp=(.011*(1-.7*w)+.05*ex)*k,up=Math.max(0,b)*amp;
+    turnOn(spineLow,axX,b*amp*.35);turnOn(spineHigh,axX,-b*amp);turnOn(neck,axX,b*amp*.45);
+    turnOn(clavL,axZ,up*.9);turnOn(clavR,axZ,-up*.9);turnOn(armL,axZ,-up*.9);turnOn(armR,axZ,up*.9);
+    // Out of breath and stopped: the chest hangs forward and the head with it.
+    const hunch=ex*ex*(1-w)*(1-crouch)*k;turnOn(spineLow,axX,.1*hunch);turnOn(spineHigh,axX,.07*hunch);turnOn(head,axX,.06*hunch);}
+   // Standing: the weight settles on one leg, the other hip drops, the spine straightens back over it; now and then it changes over.
+   const still=!state.airborne&&w<.08&&crouch<.3&&!busy&&Math.abs(state.yawRate)<.6&&state.wade.x<.2;
+   if(still){L.shiftT-=dt;if(L.shiftT<=0){L.side=-L.side;L.shiftT=4+lifeRand()*8;}}else L.shiftT=Math.min(L.shiftT,.6+lifeRand()*.2);
+   scalar(L.shift,still&&tune.shift?L.side:0,dt,still?.5:1.6,1);
+   const sh=L.shift.x;if(Math.abs(sh)>.002){pelvis.position.x+=sh*pelvisRest.y*.03;pelvis.position.y-=Math.abs(sh)*pelvisRest.y*.007;turnOn(pelvis,axZ,sh*.04);turnOn(spineLow,axZ,-sh*.03);turnOn(spineHigh,axZ,-sh*.025);turnOn(head,axZ,sh*.012);}
+   // Eyes: with nothing to look at, the head leads into a turn while moving and glances about while standing or strolling.
+   let gy=0,gp=0;
+   if(tune.gaze&&!focus&&!busy&&!state.airborne){
+    gy=clamp(state.yawRate*.2,-.5,.5)*w;
+    L.gazeT-=dt;if(L.gazeT<=0){L.gazing=!L.gazing&&run<.5;
+     if(L.gazing){const far=lifeRand();L.gazeYaw=(lifeRand()<.5?-1:1)*(.2+.55*far)*(1-.5*w);L.gazePitch=(lifeRand()-.6)*.22;L.gazeT=.7+lifeRand()*(far>.6?2.4:1.3);}
+     else{L.gazeYaw=(lifeRand()-.5)*.12;L.gazePitch=(lifeRand()-.5)*.06;L.gazeT=(1.6+lifeRand()*4.5)*(1+w);}}
+    gy+=L.gazeYaw;gp+=L.gazePitch;
+    const t=state.time||0,m=(1-w)*.012;gy+=m*(Math.sin(t*.73+L.n1)+.6*Math.sin(t*1.31+L.n2));gp+=m*.6*Math.sin(t*.57+L.n2);}
+   scalar(L.gy,gy,dt,2.4,.92);scalar(L.gp,gp,dt,2.4,.92);
+   const yy=L.gy.x*k,pp=L.gp.x*k;if(Math.abs(yy)+Math.abs(pp)>.001){turnOn(spineHigh,worldUp,yy*.18);turnOn(neck,worldUp,yy*.34);turnOn(head,worldUp,yy*.48);turnOn(neck,axX,pp*.4);turnOn(head,axX,pp*.6);}
+   // A hard landing folds the body at the waist and it straightens over the next second; a roll takes the fall instead.
+   if(state.airborne){L.fall=L.air?Math.min(L.fall,nat.vy):nat.vy;L.air=true;}
+   else if(L.air){L.air=false;if(tune.land&&!api.playing('roll')&&!api.playing('pkRoll'))L.fold.v+=clamp(-L.fall-5,0,9)*.85;L.fall=0;}
+   scalar(L.fold,0,dt,1.25,.62);const f=clamp(L.fold.x,-.1,.55)*k;
+   if(Math.abs(f)>.002){turnOn(spineLow,axX,f*.6);turnOn(spineHigh,axX,f*.45);turnOn(head,axX,-f*.4);pelvis.position.y-=Math.max(0,f)*pelvisRest.y*.05;}
+  }
   const legBones=new Set(['upperleg01.L','lowerleg01.L','foot.L','toes.L','upperleg01.R','lowerleg01.R','foot.R','toes.R'].map(bone).filter(Boolean));
   const armBones=new Set(model.skeleton.bones.filter(b=>/(clavicle|upperarm|lowerarm|wrist|thumb|index|middle|ring|pinky)/.test(b.name)));
   const tempV=(x=0,y=0,z=0)=>frameV[vi++].set(x,y,z),copyV=v=>frameV[vi++].copy(v),tempQ=()=>frameQ[qi++].identity();
@@ -357,7 +399,7 @@ const scale=group.scale.x||1;group.updateMatrixWorld(true);
     let reachLean=0;for(const s of sides)if(s.touch&&s.touchWeight.x>.01){const t=localTemp(s.touch.point);reachLean=Math.max(reachLean,clamp((t.distanceTo(s.shoulder)-s.reach*.92)*1.6,0,.45)*clamp(s.touchWeight.x,0,1)*smooth(0,.2,t.z-s.shoulder.z));}
     const weighty=!canonical&&natural.weight;if(weighty&&dt>0){nat.accel+=((speed-nat.lastSpeed)/dt-nat.accel)*(1-Math.exp(-8*dt));}nat.lastSpeed=speed;
     scalar(state.lean,clamp(moving.z*.035+run*.08,-.12,.22)+reachLean+(weighty?clamp(nat.accel*.03,-.16,.14):0),dt,2.5,weighty?.5:.7);
-    scalar(state.bank,clamp(-state.yawRate*.05*w,-.12,.12),dt,2,.8);
+    {const alive=!canonical&&natural.life,k=alive?.05+.045*run:.05,lim=alive?.12+.09*run:.12;scalar(state.bank,clamp(-state.yawRate*k*w,-lim,lim),dt,2,.8);}
     // A blow rocks the body and it comes back to rest without wobbling round (well damped: it used to overshoot like a bobblehead).
     scalar(state.hitPitch,0,dt,2.4,.74);scalar(state.hitRoll,0,dt,2.4,.74);scalar(state.headPitch,0,dt,3.2,.7);
     scalar(state.guard,Math.max(state.guardTarget,state.time<(state.flinch||0)?1:0),dt,4,.9);
@@ -577,6 +619,7 @@ const scale=group.scale.x||1;group.updateMatrixWorld(true);
      A.apply(T,model,list);
      // The warp goes on after the clips (they would overwrite it): hips towards travel, chest back towards the look.
      if(warp){pelvis.quaternion.premultiply(q2.setFromAxisAngle(worldUp,warp));spineLow.quaternion.premultiply(q2.setFromAxisAngle(worldUp,-warp*.5));spineHigh.quaternion.premultiply(q2.setFromAxisAngle(worldUp,-warp*.5));}
+     if(!canonical&&natural.life&&!reduced&&dt>0)liveliness(dt,{gait,w,run,crouch,focus});
      // Cosmetic torso/clip layers must not detach solved world contacts. Reuse
      // this frame's targets; do not advance gait, springs or action time twice.
      group.updateMatrixWorld(true);
@@ -662,6 +705,8 @@ const scale=group.scale.x||1;group.updateMatrixWorld(true);
    },
    // Vertical bob of the body's own stride and landings (metres), for a first-person camera that moves with the body.
    bob:()=>nat.bob-nat.dip,
+   // Life switches for this body, how out of breath it is (0..1), and a way to tire it from outside (a sprint the rig did not see).
+   life:{breath:true,shift:true,gaze:true,land:true},exertion:()=>life.ex,exert(v){life.ex=clamp(life.ex+v,0,1);},
    feet:()=>plants.map(P=>({pinned:!!P.pinned,stepping:P.step>=0})),
    inspect:()=>({locomotion:loco.map(L=>({...L})),match:nat.mmOn&&nat.mm?{id:nat.mm.id,t:+nat.mm.t.toFixed(3),cost:+(nat.mm.cost||0).toFixed(3),switches:nat.mm.switches}:null,actions:state.layers.filter(L=>!L.out).map(L=>L.id),presentation:{firstPerson:+view.first.toFixed(3),sprint:+view.sprint.toFixed(3),lookLag:view.enabled&&view.sway},phase:+state.phase.toFixed(3),speed:+state.speed.toFixed(2),weight:+state.weight.toFixed(2),guard:+state.guard.x.toFixed(2),ragdoll:ragdoll.inspect(),wade:+state.wade.x.toFixed(2),hit:+state.hitPitch.x.toFixed(2),touch:sides.map(s=>+s.touchWeight.x.toFixed(2)),punching:sides.some(s=>s.punch)})
   };
