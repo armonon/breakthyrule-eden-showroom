@@ -52,7 +52,7 @@ if(!PLAIN&&G.createEdenLighting&&G.createEdenPost){
  post.set({enabled:true,samples:q.samples,ao:0,rays:.7,flare:.8,glare:.9,grain:.028,bloom:.2,exposure:1,haze:.3,clouds:0,dof:0,wet:0,motionBlur:reduced?0:q.motionBlur});
  atmosphere?.set({dust:0,fireflies:q.air,cones:q.air,life:q.air});lighting.set({shadowSize:q.shadow});renderer.shadowMap.needsUpdate=true;
  // The same automatic quality control as the expedition: resolution steps down first, then the costly effects go.
- quality=G.createAdaptiveResolution?.(renderer,{targetFps:phone?30:60,max:Math.min(devicePixelRatio||1,phone?1:1.25),onFloor(){post.set({ao:0,rays:0,flare:0,glare:0,wet:0,motionBlur:0,haze:0,exposure:0});atmosphere?.set({fireflies:0,cones:0,life:0});}})||null;
+ quality=G.createAdaptiveResolution?.(renderer,{targetFps:60,max:Math.min(devicePixelRatio||1,phone?1:1.25),...(phone?{min:.5,warmupFrames:90,pressureFrames:24}:{}),onFloor(){const steps=[{wet:0,motionBlur:0,turnBlur:0,haze:0,exposure:0},{ao:0},{rays:0,flare:0,glare:0},{bloom:0}],i=post.shedStep=(post.shedStep||0)+1;if(i>steps.length)return;post.set(steps[i-1]);if(i===1)atmosphere?.set({fireflies:0,cones:0,life:0});}})||null;
 }
 
 /* -------------------------------------------------------- generated land */
@@ -177,8 +177,12 @@ let tick=0,movement,yaw=garden&&!Q.get('at')?0:Math.PI,pitch=0;const sway={bump:
 if(Q.get('yaw'))yaw=+Q.get('yaw');
 collide(Math.floor(sx/C),Math.floor(sz/C));
 const noSurfaces=[];
+// The Sky Realm (sky-realm.js): a floating island each for you and the lords. Its tops are ground to the fort's rules.
+const realmAt={x:Math.round(DOOR.x),z:Math.round(DOOR.z+230)},realm=Q.get('realm')!=='0'&&G.createSkyRealm&&G.SkyPlans?G.createSkyRealm({T,seed,phone,Q,home:{...realmAt,y:gen.surface(realmAt.x,realmAt.z)}}):null;
+const skyGround=realm?(x,z)=>realm.top(x,z)??groundAt(x,z):groundAt,skyRule=realm?(x,z)=>realm.top(x,z)??gen.surface(x,z):gen.surface;
+let skySurfaces=null,skyWith=null;
 let fort=null;      // the fort layer (fort-layer.js), made below; it merges these boxes with fort pieces and rubble
-const hostSurfaces=()=>collision.near?garden.district.surfaces:noSurfaces;
+const hostSurfaces=()=>{const base=collision.near?garden.district.surfaces:noSurfaces;if(!realm)return base;if(skyWith!==base||skySurfaces.length!==base.length+realm.surfaces.length){skyWith=base;skySurfaces=base.concat(realm.surfaces);}return skySurfaces;};
 const parkour=G.createParkour({T,walls:()=>fort?fort.colliders().walls:collision.walls,surfaces:()=>fort?fort.colliders().surfaces:hostSurfaces(),ground:groundAt,
  revision:()=>'open'+collision.rev+(fort?':'+fort.world.rev+':'+fort.debris.colliders().rev:''),
  player:{pos,aim,vel,motion,keys,bodyDimensions:()=>profile,crouchHeld:()=>movement.crouchHeld,sway,footsteps,surface:()=>'grass',requestDraw:noop,onFall:noop}});
@@ -309,27 +313,29 @@ function updateFalling(dt){
 }
 function hostSolids(x,z,r){const out=[];nearBuildings(x,z,b=>{if(Math.abs((b.x0+b.x1)/2-x)>r+40||Math.abs((b.z0+b.z1)/2-z)>r+40)return;boxesOf(b).forEach((q,i)=>out.push({id:'b:'+b.id+(i?':'+i:''),box:q}));});return out;}
 const fortCode=((seed>>>0)&0xffffff).toString(16).toUpperCase().padStart(6,'0'),worldApi=(G.showroomDeployment?.openWorldApi||(G.showroomDeployment?.socialApi||'/api/social/').replace(/social\/$/,'open-world/'))+encodeURIComponent(seed);
-fort=G.createFortLayer({T,parent:world,camera,renderer,phone,shadows:false,Q,seed,groundAt,ruleGround:gen.surface,flatGround:false,tint:NIGHT.clone().multiplyScalar(4.6),
+fort=G.createFortLayer({T,parent:world,camera,renderer,phone,shadows:false,Q,seed,groundAt:skyGround,ruleGround:skyRule,flatGround:false,tint:NIGHT.clone().multiplyScalar(4.6),
  outside:()=>({walls:collision.walls,surfaces:hostSurfaces(),rev:collision.rev}),outsideRay,hostSolids,onBlast,
  onOutsideHit(hit){if(hit.building)fort.status('Bullets barely mark it. Rockets and charges bring it down.');},
  player:{pos,vel,yaw:()=>yaw,pitch:()=>pitch,nudgePitch:d=>{pitch=Math.min(1.3,pitch+d);},parkour,motion,held,
-  respawn(){const y=groundAt(sx,sz)+1.75,d=new T.Vector3(sx-pos.x,y-pos.y,sz-pos.z);pos.add(d);aim.add(d);vel.set(0,0,0);}},
+  respawn(){if(realm){realm.goHome();return;}const y=groundAt(sx,sz)+1.75,d=new T.Vector3(sx-pos.x,y-pos.y,sz-pos.z);pos.add(d);aim.add(d);vel.set(0,0,0);}},
  saveKey:()=>fort?.lab.net&&fort.lab.net.state!=='local'?null:'open-world-fort:'+seed,
- fortApi:worldApi+'/fort',autoRoom:Q.get('server')==='0'||Q.get('fort')==='local'?null:fortCode,
- noBuild:garden?Object.assign((x,z)=>inDistrict(x*.5,z*.5)/* pieces count in half-metre cells */,{why:'No building in the district. Go through the doorway to the free world.'}):null,
+ fortApi:worldApi+'/fort',autoRoom:realm||Q.get('server')==='0'||Q.get('fort')==='local'?null:fortCode,   // the sky realm is each visitor's own: its islands are not ground to a shared server
+
+ noBuild:(()=>{const no=(x,z,op)=>{if(garden&&inDistrict(x*.5,z*.5)/* pieces count in half-metre cells */){no.why='No building in the district. Go through the doorway to the free world.';return true;}if(realm?.noBuild(x,z,op)){no.why=realm.noBuild.why;return true;}return false;};return garden||realm?no:null;})(),
  ui:{help:$('help'),status:$('status'),tools:$('tools'),options:$('options')}});
-fort.setHelpTail('\nClick to look · WASD move · Shift sprint · Space jump · C crouch\nE gates · F rocket · G charge · number keys or the bar pick a tool');
+fort.setHelpTail('\nClick to look · WASD move · Shift sprint · Space jump · C crouch\nE gates · F rocket · G charge · number keys or the bar pick a tool'+(realm?'\nH your island · B buildings, traps and altars · L the lords':''));
 fort.loadSaved();fort.render.rebuildAll();fort.render.syncOutlines();
 fort.plug();
+realm?.start({fort,parent:world,pos,tint:NIGHT.clone().multiplyScalar(4.6),teleport(x,y,z,face){const d=new T.Vector3(x-pos.x,y+1.75-pos.y,z-pos.z);pos.add(d);aim.add(d);vel.set(0,0,0);motion.reset?.();if(face!==undefined){yaw=face;pitch=0;}}});
 fort.debris.ready.then(()=>fort.prewarm(scene,[new T.Mesh(new T.BoxGeometry(1,1,1),shellMat)]));
 
 /* ------------------------------------------------------------------ input */
 const KEY={KeyW:'w',KeyS:'s',KeyA:'a',KeyD:'d',ShiftLeft:'shift',ShiftRight:'shift',Space:'space',KeyC:'c',ArrowUp:'w',ArrowDown:'s',ArrowLeft:'a',ArrowRight:'d'};
-addEventListener('keydown',e=>{if(mode?.key(e))return;const k=KEY[e.code];if(k&&!e.repeat){e.preventDefault();held.add(k);if(k==='space')edges|=1;if(k==='c')edges|=2;return;}if(!e.repeat&&!k)fort.controls.key(e.code);});
+addEventListener('keydown',e=>{if(mode?.key(e))return;if(realm?.key(e)){e.preventDefault();return;}const k=KEY[e.code];if(k&&!e.repeat){e.preventDefault();held.add(k);if(k==='space')edges|=1;if(k==='c')edges|=2;return;}if(!e.repeat&&!k)fort.controls.key(e.code);});
 addEventListener('keyup',e=>{const k=KEY[e.code];if(k)held.delete(k);});
 const look=(dx,dy,s)=>{yaw-=dx*s;pitch=Math.max(-1.3,Math.min(1.3,pitch-dy*s));};
 const canvas=renderer.domElement,locked=()=>document.pointerLockElement===canvas;
-canvas.addEventListener('mousedown',e=>{if(phone||mode?.busy())return;if(!locked()){canvas.requestPointerLock?.();return;}if(e.button===0)fort.controls.press();else if(e.button===2)fort.controls.alt();});
+canvas.addEventListener('mousedown',e=>{if(phone||mode?.busy())return;if(!locked()){canvas.requestPointerLock?.();return;}if(e.button===0){if(!realm?.press())fort.controls.press();}else if(e.button===2)fort.controls.alt();});
 addEventListener('mouseup',e=>{if(e.button===0)fort.controls.release();});canvas.addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('wheel',e=>{if(locked())fort.controls.wheel(Math.sign(e.deltaY));},{passive:true});
 for(const b of document.querySelectorAll('#pads button')){const kind=b.dataset.pad;
@@ -415,7 +421,7 @@ if(garden&&G.edenBaked){garden.ready.then(()=>G.edenBaked.loadBeyond?.()??G.eden
 G.openWorld={fort:fort.lab,topple,damage,hpOf,outsideRay,clearTimings(){timing.frames.length=timing.build.length=timing.attach.length=0;},stats,gen,groundAt,demolish,buildingAhead,resetEdits,sync,sites,scene,camera,renderer,garden,pos,live,collision,edits:()=>edits,
  teleport(x,z){pos.set(x,groundAt(x,z)+1.75,z);vel.set(0,0,0);motion.reset?.();},turn(a,p=pitch){yaw=a;pitch=p;},
  lookAt(x,y,z){const dx=x-pos.x,dy=y-pos.y,dz=z-pos.z;yaw=Math.atan2(dx,dz);pitch=Math.atan2(dy,Math.hypot(dx,dz));},hold(k,on=true){on?held.add(k):held.delete(k);},
- get ready(){return live.size>=9&&!queue.length&&!pending.size;},get fortReady(){return fort.debris.stats().physics!=='loading';},mode};
+ get ready(){return live.size>=9&&!queue.length&&!pending.size;},get fortReady(){return fort.debris.stats().physics!=='loading';},mode,realm,lock(){if(!phone&&!locked())try{canvas.requestPointerLock?.()?.catch?.(()=>{});}catch{}},unlock(){if(locked())document.exitPointerLock?.();}};
 // Chimes for the goal: a palace found or a race won, each lantern a step up the scale, and a lantern gone out.
 let bells=null;function chime(kind,n=0){try{bells??=new (G.AudioContext||G.webkitAudioContext)();const t=bells.currentTime,ring=(f,at,len,v)=>{const osc=bells.createOscillator(),g=bells.createGain();osc.type='triangle';osc.frequency.value=f;g.gain.setValueAtTime(.0001,t+at);g.gain.exponentialRampToValueAtTime(v,t+at+.015);g.gain.exponentialRampToValueAtTime(.0001,t+at+len);osc.connect(g).connect(bells.destination);osc.start(t+at);osc.stop(t+at+len+.02);};
  const scale=[0,2,4,7,9,12,14,16,19];if(kind==='lantern')ring(392*2**((scale[n]??0)/12),0,.5,.09);else if(kind==='out'){ring(220,0,.35,.07);ring(165,.16,.5,.07);}else [0,4,7,12].forEach((s,i)=>ring(392*2**(s/12),i*.11,.9,.08));}catch{}}
@@ -425,7 +431,7 @@ mode?.start({T,seed,layout,gen,phone,world,pos,far:FAR,groundAt,door:DOOR,status
  sound:chime,
  travel(x,z,face){G.openWorld.teleport(x,z);yaw=face;pitch=0;},
  lock(){if(!phone&&!locked())try{canvas.requestPointerLock?.()?.catch?.(()=>{});}catch{}},unlock(){if(locked())document.exitPointerLock?.();}});
-fort.context.onEvent(e=>{if(e.t==='place'&&e.origin&&Math.hypot(e.origin[0]-pos.x,e.origin[2]-pos.z)<40)mode?.raised();});
+fort.context.onEvent(e=>{if(e.t==='place'&&e.origin&&Math.hypot(e.origin[0]-pos.x,e.origin[2]-pos.z)<40&&!realm?.lordWork)mode?.raised();});
 // The first minute (first visit to a land): a lit path from the doorway to a wooden watchtower to knock down.
 // Placed after the listener above, and far from the start, so it never counts as something you raised.
 const STARTER={x:Math.round(DOOR.x),z:Math.round(DOOR.z+46)};
@@ -436,7 +442,7 @@ if(garden){
  for(let i=0;i<spots.length/3;i++)posts.setMatrixAt(i,m4.makeTranslation(spots[i*3],spots[i*3+1]-.55,spots[i*3+2]));posts.name='Path lantern posts';world.add(posts);
  mode?.opening?.({spot:STARTER,
   build(){let n=0;const K=1/fort.F.CELL,cx=Math.round(STARTER.x*K),cz=Math.round(STARTER.z*K),base=Math.floor(groundAt(STARTER.x,STARTER.z)*K);// the fort counts in cells
-   const put=(type,mat,dx,dy,dz,rot=0)=>{const e=fort.send({t:'place',type,mat,x:cx+dx,y:base+dy,z:cz+dz,rot,filled:true});if(e?.ok!==false)n++;return e;};
+   const put=(type,mat,dx,dy,dz,rot=0)=>{const e=(realm?realm.free:f=>f())(()=>fort.send({t:'place',type,mat,x:cx+dx,y:base+dy,z:cz+dz,rot,filled:true}));if(e?.ok!==false)n++;return e;};
    for(let s=0;s<2;s++){put('wall','wood',-3,s*7,-3);put('wall','wood',-3,s*7,2);put('wall','wood',-3,s*7,-3,1);put('wall','wood',2,s*7,-3,1);put('floor','wood',-3,s*7+6,-3);}
    return n;},
   // Hit hard enough, the rest comes down with it: charges along its foot, half a beat apart.
