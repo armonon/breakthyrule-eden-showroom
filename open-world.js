@@ -71,6 +71,28 @@ const [winMap,litMap]=windowMaps();
 // Night tint: the land is painted in daylight colours and dimmed here to sit beside the district's moonlit stone.
 // LAND is that tint for the ground and the towns: lifted so the kilometre to the nearest town can be walked by eye.
 const NIGHT=new T.Color(.15,.19,.2),LAND=NIGHT.clone().multiplyScalar(5.2),landMat=new T.MeshLambertMaterial({vertexColors:true,color:LAND}),builtMat=new T.MeshLambertMaterial({vertexColors:true,color:LAND,map:winMap,emissive:0xffffff,emissiveMap:litMap,emissiveIntensity:.5});
+// The land's surface detail, worked out per pixel from where it is in the world (no textures, no extra draws): broad
+// patches of lusher and drier grass, mown-looking streaks that follow the ground, fine blade grain up close that fades
+// with distance, bare earth on steep ground, and grit on roads and plazas. Vertex colour still says what the ground is.
+landMat.onBeforeCompile=sh=>{
+ sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vLandW;varying float vLandUp;').replace('#include <begin_vertex>','#include <begin_vertex>\nvLandW=(modelMatrix*vec4(transformed,1.)).xyz;vLandUp=normalize(mat3(modelMatrix)*normal).y;');
+ sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
+varying vec3 vLandW;varying float vLandUp;
+float lh(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
+float ln(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(lh(i),lh(i+vec2(1,0)),f.x),mix(lh(i+vec2(0,1)),lh(i+vec2(1,1)),f.x),f.y);}
+float lf(vec2 p){return ln(p)*.5+ln(p*2.07+17.)*.3+ln(p*4.3+41.)*.2;}`).replace('#include <color_fragment>',`#include <color_fragment>
+{vec2 w=vLandW.xz;float dist=length(vLandW-cameraPosition),near=1.-smoothstep(6.,38.,dist),mid=1.-smoothstep(60.,260.,dist);
+ float green=clamp((diffuseColor.g-max(diffuseColor.r,diffuseColor.b))*9.,0.,1.);
+ float broad=lf(w*.021),patch2=lf(w*.09+90.),streak=ln(vec2(w.x*.9+ln(w*.05)*6.,w.y*.07)),blade=ln(w*7.)*.6+ln(w*19.)*.4;
+ vec3 grass=diffuseColor.rgb*mix(vec3(.62,.72,.5),vec3(1.22,1.16,.82),broad);          // lush to dry
+ grass*=mix(1.,.8+.4*patch2,mid);grass*=mix(1.,.9+.2*streak,mid);grass*=mix(1.,.72+.56*blade,near);
+ grass=mix(grass,grass*vec3(1.5,1.32,.7),smoothstep(.72,.9,lf(w*.05+200.))*.55*mid);  // drifts of flowers and seed heads
+ vec3 earth=vec3(.3,.24,.17)*(dot(diffuseColor.rgb,vec3(.4))+.25)*(.8+.4*patch2);
+ grass=mix(earth,grass,smoothstep(.72,.93,vLandUp+(.06*blade-.03)));                    // steep ground wears bare
+ vec3 hard=diffuseColor.rgb*(mix(1.,.86+.28*ln(w*1.7),mid))*mix(1.,.8+.4*ln(w*11.),near);
+ diffuseColor.rgb=mix(diffuseColor.rgb,mix(hard,grass,green),smoothstep(.5,.6,vLandUp));}`);          // trees and walls share this material: only ground is dressed
+};
+landMat.customProgramCacheKey=()=>'land-detail-2';
 const glowTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,236,200,1)');r.addColorStop(.25,'rgba(255,200,130,.55)');r.addColorStop(1,'rgba(255,170,90,0)');g.fillStyle=r;g.fillRect(0,0,64,64);return new T.CanvasTexture(c);})();
 const lampMat=new T.PointsMaterial({map:glowTex,size:4.5,sizeAttenuation:true,transparent:true,depthWrite:false,blending:T.AdditiveBlending,color:0xffd9a6});
 
