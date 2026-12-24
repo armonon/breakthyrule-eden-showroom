@@ -77,6 +77,9 @@
  <script>
   'use strict';
   // Carry options like ?night=1 into whichever game the player picks. Each opens here, alone.
+  // Netlify's clean links turn href="/showroom.html" into "/showroom", which is this page (netlify.toml): the Eden card
+  // only reloaded the picker. A script's text is not rewritten, so the garden's real address is set here.
+  document.getElementById('multi').setAttribute('href', '/showroom.html');
   const q = location.search;
   if (q) for (const a of document.querySelectorAll('a.choice')) a.href = a.getAttribute('href') + q;
  </script>
