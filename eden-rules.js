@@ -1,7 +1,7 @@
 'use strict';
-// THE TEN RULES: the garden's game. A stone tablet of ten commandments, and the point is to break them all. Each one is
+// THE TEN RULES: the garden's game. An old sheet of paper with ten commandments, and the point is to break them all. Each one is
 // a clue to something the garden already hides (eden-secrets.js, eden-extras.js keep that progress; this file reads it).
-// Pick a rule on the tablet and an arrow leads you to where it can be broken.
+// Pick a rule on the page and an arrow leads you to where it can be broken.
 window.createEdenRules=function({T,secrets,garden,getPlayer,stage,theater,camera,reduced=false,busy=()=>false}){
  const world=stage.closest('#world')||stage.parentElement,door=garden.skybox.door,court=window.edenCourt&&{x:window.edenCourt.x??window.edenCourt.center?.x,z:window.edenCourt.z??window.edenCourt.center?.z},P=secrets.progress,SAVE='eden-rules-v1';
  let own={};try{own=JSON.parse(localStorage.getItem(SAVE)||'{}')||{};}catch{}own.broken??=[];
@@ -23,14 +23,14 @@ window.createEdenRules=function({T,secrets,garden,getPlayer,stage,theater,camera
  const NUM=['I','II','III','IV','V','VI','VII','VIII','IX','X'],done=()=>own.broken.length,rule=id=>RULES.find(r=>r.id===id);
  const make=(tag,id,html='')=>{const e=document.createElement(tag);e.id=id;e.innerHTML=html;return e;};
  const chip=make('button','eden-rules','<i aria-hidden="true"></i><span></span><b></b>');chip.type='button';chip.setAttribute('aria-haspopup','dialog');chip.hidden=true;
- const card=make('dialog','eden-tablet','<header><small>THE LAW OF THE GARDEN</small><h2>Ten rules. Break them all.</h2></header><ol></ol><p></p><button type="button" class="tablet-close">Back to the garden</button>');card.setAttribute('aria-label','The rules of Eden');
+ const card=make('dialog','eden-tablet','<div class="rules-paper"><header><small>The law of the garden</small><h2>Ten rules. Break them all.</h2></header><ol></ol><p></p><button type="button" class="tablet-close">Back to the garden</button></div>');card.setAttribute('aria-label','The rules of Eden');
  card.querySelector('h2').textContent=(RULES.length===10?'Ten':'Nine')+' rules. Break them all.';
  const news=make('div','eden-broken','<small></small><strong></strong><span></span>');news.setAttribute('role','status');world.append(chip,news);document.body.append(card);
  const [arrow,label,far]=['i','span','b'].map(s=>chip.querySelector(s)),set=(e,v)=>{if(e.textContent!==v)e.textContent=v;};
  let ctx=null,newsT=0,checked=0,spin=0,from=null,queue=[];
- // Stone giving way: a low knock, then grit.
+ // Old paper tearing, then a low knock.
  function crack(){try{ctx??=new (window.AudioContext||window.webkitAudioContext)();const t=ctx.currentTime,n=ctx.createBuffer(1,ctx.sampleRate*.5,ctx.sampleRate),d=n.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/d.length*7)*(Math.random()<.35?1:.25);
-   const s=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();s.buffer=n;f.type='lowpass';f.frequency.value=1500;g.gain.value=.35;s.connect(f).connect(g).connect(ctx.destination);s.start(t);
+   const s=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();s.buffer=n;f.type='bandpass';f.Q.value=.6;f.frequency.setValueAtTime(1900,t);f.frequency.linearRampToValueAtTime(4200,t+.35);g.gain.value=.35;s.connect(f).connect(g).connect(ctx.destination);s.start(t);
    const o=ctx.createOscillator(),k=ctx.createGain();o.frequency.setValueAtTime(130,t);o.frequency.exponentialRampToValueAtTime(42,t+.3);k.gain.setValueAtTime(.4,t);k.gain.exponentialRampToValueAtTime(.001,t+.4);o.connect(k).connect(ctx.destination);o.start(t);o.stop(t+.42);}catch{}}
  function draw(){
   const list=card.querySelector('ol');list.replaceChildren(...RULES.map((r,i)=>{const gone=own.broken.includes(r.id),li=document.createElement('li'),b=document.createElement('button');b.type='button';b.className=gone?'gone':own.pick===r.id?'picked':'';b.disabled=gone;
@@ -48,7 +48,7 @@ window.createEdenRules=function({T,secrets,garden,getPlayer,stage,theater,camera
  }
  function check(){
   for(const r of RULES)if(!own.broken.includes(r.id)&&r.broken()){own.broken.push(r.id);if(own.pick===r.id)own.pick=null;save();
-    // What was already done before the tablet existed is ticked off quietly.
+    // What was already done before the page existed is ticked off quietly.
     if(own.started)queue.push(r);}
   if(!own.started){own.started=true;save();}
   document.body.classList.toggle('rulebreaker',done()===RULES.length);announce();

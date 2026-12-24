@@ -96,6 +96,7 @@
      for(const other of root.GardenCharacterMotion?.bodies||[])if(other!==model&&other.root.visible&&inScene(other.root)){const p=other.root.getWorldPosition(probe),d=p.distanceTo(camera.position);if(d<15)near.push({x:p.x,y:p.y,z:p.z,d});}
      push.update(near.sort((a,b)=>a.d-b.d),clock);}
     if(!model)return;
+    root.edenBag?.fit(T,model);
     if(physicsActive){model.root.visible=true;requestDraw();return;}
     const on=enabled();model.root.visible=on;root.GardenCharacterMotion.attention=on?camera.position:null;if(!on){yaw=null;lastView=lastPitch=null;if(ownFov!==null&&Math.abs(camera.fov-ownFov)<.01){camera.fov=baseFov;camera.updateProjectionMatrix();}ownFov=null;return;}
     // Knocked down: the body ragdolls where it stood and the camera rides its head (eyes forward of the skull),
