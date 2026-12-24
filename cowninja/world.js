@@ -8,6 +8,8 @@ import * as THREE from 'three/webgpu';
 import { buildMask, groundMaterial } from '/cowninja/ground.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { mergeParts } from '/cowninja/merge.js';
+import { TUNE } from '/cowninja/config.js';
+import { groundGlow, setGlow } from '/cowninja/glow.js';
 import { positionWorldDirection, mix, vec3, vec2, smoothstep, pow, max, float, time, mx_fractal_noise_float, mx_noise_float, texture as tslTexture, equirectUV, Fn, Loop, exp, dot, clamp, hash, screenUV, vec4, atan, uv as tslUv, attribute, instancedBufferAttribute } from 'three/tsl';
 // The night sky with volumetric cloud: the photographed sky behind, and a layer of cloud between 900 m and 1,700 m
 // marched through in ten steps per pixel. Each step's density comes from drifting 3D noise; a second look toward the
@@ -70,7 +72,7 @@ function paintedSky() {
 
 export function createWorld({ scene, physics, assets, shadows = 7, quality = 0, style = 'photo' }) {
   const painted = style === 'painted', dusk = style === 'dusk', rain = style === 'rain', toon = painted || dusk || rain;
-  const data = assets.siteData, P = data.points;
+  const data = assets.siteData, P = { ...data.points, exit: TUNE.finish.exit };   // the safe ground is a rule of the game (config.js), not of the map
   const root = new THREE.Group(); root.name = 'COWNinja site'; scene.add(root);
   let clouds = null, view = null;   // the baked cloud layer; the camera (setCamera), for culling the scatter
   const walls2d = [], solids = [], dynamic = [], lights = [];
@@ -90,6 +92,13 @@ export function createWorld({ scene, physics, assets, shadows = 7, quality = 0, 
   }
   const groundMask = buildMask({ paved: P.paved || [], fence: groundFence, fields: P.fields, track: P.track, creek: P.creek, pond: P.pond,
     bounds: T ? [T.x0, T.x0 + (T.n - 1) * T.step, T.z0, T.z0 + (T.n - 1) * T.step] : undefined, res: T ? 640 : 512 });
+  // Tread plate: raised lozenges, alternately leaning, on worn steel. One small picture, made once.
+  function treadPlate() {
+    const c = document.createElement('canvas'), g = c.getContext('2d'), n = 8; c.width = c.height = 256; g.fillStyle = '#7c8082'; g.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 90; i++) { g.fillStyle = `rgba(${i % 3 ? '40,38,36' : '150,152,152'},.1)`; g.fillRect((i * 97) % 256, (i * 53) % 256, 6 + (i * 31) % 60, 1 + i % 5); }
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { g.save(); g.translate((x + .5) * 256 / n, (y + .5) * 256 / n); g.rotate((x + y) % 2 ? Math.PI / 4 : -Math.PI / 4); g.beginPath(); g.ellipse(0, 1.5, 12, 3.6, 0, 0, 6.3); g.fillStyle = '#4b4e50'; g.fill(); g.beginPath(); g.ellipse(0, 0, 11, 2.6, 0, 0, 6.3); g.fillStyle = '#c3c7c8'; g.fill(); g.restore(); }
+    const map = new THREE.CanvasTexture(c); map.wrapS = map.wrapT = THREE.RepeatWrapping; map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; map.repeat.set(1.6, 1.6); return { map };
+  }
   if (assets.site) {
     const site = assets.site; root.add(site);
     const lm = assets.lightmap, scale = (P.lightmap?.scale || 1) * .3, lit = new Map();
@@ -100,6 +109,8 @@ export function createWorld({ scene, physics, assets, shadows = 7, quality = 0, 
         if (m.map) m.map.anisotropy = 8;
         { const wet = { killtile: .38, floor: .55, apron: .8 }[m.name] ?? (m.name?.startsWith('blood_') ? .6 : null); if (wet !== null && !m.userData.wet) { m.userData.wet = true; m.roughness *= wet; } }
         if (/^(gravel|apron|grass|mud|tracks)$/.test(m.name) && !m.userData.toned) { m.userData.toned = true; m.color.multiplyScalar({ gravel: .38, grass: .42, apron: .7, mud: .4, tracks: .5 }[m.name]); if (m.name === 'mud') m.roughness = Math.min(m.roughness, .3); }
+        // The grating's scan reads as wicker at any distance: a steel tread plate drawn in code instead.
+        if (m.name === 'grate' && !m.userData.steel) { m.userData.steel = true; const tread = treadPlate(); m.map = tread.map; m.normalMap = null; m.aoMap = null; m.bumpMap = tread.map; m.bumpScale = 1.5; m.roughnessMap = m.metalnessMap = null; m.color.set(0xb4babd); m.roughness = .45; m.metalness = .55; }
         if (m.transparent) { m.depthWrite = false; m.side = THREE.DoubleSide; }
         if (lm && (o.userData.lightmap || o.parent?.userData?.lightmap) && o.geometry.attributes.uv1) {
           // Its own copy: the same material may also be on unbaked kit, which has no lightmap UVs.
@@ -251,7 +262,9 @@ export function createWorld({ scene, physics, assets, shadows = 7, quality = 0, 
       const node = assets.clone(name, part); if (!node) continue;
       instanced(node, list.map(([, x, y, z, yaw, sc]) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), q.setFromAxisAngle(up, yaw).clone(), new THREE.Vector3(sc, sc, sc))), { cast: true, tile: 48 });   // tiled, so the camera and the shadows can cull them
     } }
-  for (const [name, x, z, yaw, scale, mass, part, y] of data.loose) looseModel(name, x, z, { yaw, scale, mass, part, y });
+  // Loose things standing where a cow is brought to are pushed clear of the bay (still cover, still climbable).
+  const inBay = (x, z) => TUNE.line.stations.some(([sx, sz]) => Math.abs(x - sx) < 2 && Math.abs(z - sz) < 1.6);
+  for (const [name, x0, z, yaw, scale, mass, part, y] of data.loose) { const x = inBay(x0, z) ? x0 + 4.6 : x0; looseModel(name, x, z, { yaw, scale, mass, part, y }); }
 
   // Countryside: each model's variants share the copies out; grass and weeds cast no shadow.
   for (let [name, list] of Object.entries(new URLSearchParams(location.search).get('veg') === '0' ? {} : data.scatter)) {
@@ -372,7 +385,7 @@ export function createWorld({ scene, physics, assets, shadows = 7, quality = 0, 
   const gateBroken = () => gates[0].open;
   // The safe ground beyond the main gate: a ring of marker lamps where rescued cows are counted.
   { const E = P.exit, lamp = new THREE.MeshBasicMaterial({ color: 0x6dffa0 }), post = new THREE.CylinderGeometry(.05, .05, 1.2, 6);
-    for (let k = 0; k < 14; k++) { const a = k / 14 * Math.PI * 2, o = new THREE.Mesh(post, lamp); o.position.set(E.x + Math.cos(a) * E.radius, .6, E.z + Math.sin(a) * E.radius); root.add(o); } }
+    for (let k = 0; k < 14; k++) { const a = k / 14 * Math.PI * 2, o = new THREE.Mesh(post, lamp); o.position.set(E.x + Math.cos(a) * E.radius, .6, E.z + Math.sin(a) * E.radius); { const pool = groundGlow(0x3dff8a); pool.position.set(o.position.x, .09, o.position.z); pool.scale.set(5, 1, 5); setGlow(pool, .4); root.add(pool); } root.add(o); } }
 
   // ---- light: the night sky as image-based light (dimmed: the baked map carries the ambient on the architecture),
   // a cold moon whose shadow follows the action, and the site's lamps (tubes stutter)

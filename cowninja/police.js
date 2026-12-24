@@ -32,11 +32,13 @@ export function createPolice({ scene, physics, assets, farmers, herd, cow, audio
     for (const m of car.owned) m.dispose(); car.body?.remove(); car.body = null;
   }
   // Back to an empty road (a retry without reloading the page).
-  function reset() { for (const car of cars) dispose(car); cars.length = 0; }
+  function reset() { for (const car of cars) dispose(car); cars.length = 0; blocked = 0; }
   // A car arrives for stop `slot` with `count` officers of `role` ('police' or 'heavy').
-  function arrive(role = 'police', count = 3) {
-    const slot = cars.length; if (slot >= R.roadblock.length) return false;
-    const [x, z, yaw] = R.roadblock[slot], v = build(role);
+  // `where`: a stop of its own, [x, z, yaw] (further down the road), instead of the next one of the roadblock.
+  let blocked = 0;
+  function arrive(role = 'police', count = 3, where = null) {
+    if (!where && blocked >= R.roadblock.length) return false;
+    const [x, z, yaw] = where || R.roadblock[blocked++], v = build(role);
     const car = { ...v, role, count, x, z, yaw, t: 0, body: null, hitAt: -9, home: [x, z], parked: false }; cars.push(car);
     v.group.position.set(x, REST, R.arriveFrom); audio?.siren?.(R.arriveSeconds); onEvent?.({ type: 'police-coming', role });
     return true;
@@ -61,7 +63,7 @@ export function createPolice({ scene, physics, assets, farmers, herd, cow, audio
           car.body = physics.dynamicBox([car.x, REST + .05, car.z], HALF, { mass: 1500, friction: .9, restitution: .05, linearDamping: .4, angularDamping: .6, com: [0, -.42, 0] });
           car.body.place(car.x, REST + .05, car.z, q.x, q.y, q.z, q.w);
           for (let i = 0; i < car.count; i++) { const side = i % 2 ? 1 : -1, ox = car.x + side * (2.2 + (i >> 1) * 1.6), oz = car.z + 1.5 + (i >> 1) * 1.4; farmers.spawn(car.role, ox, oz, [ox, oz + 3.5]); }
-          onEvent?.({ type: 'police-arrived', role: car.role, count: car.count });
+          onEvent?.({ type: 'police-arrived', role: car.role, count: car.count, x: car.x, z: car.z });
         }
         continue;
       }

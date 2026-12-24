@@ -48,7 +48,7 @@ function field() {
   const herd = { cows, order: { type: 'follow' }, nav: createNav(), lost: 0, get penned() { return cows.filter(c => c.state === 'penned').length; },
     rope(c) { c.state = 'led'; c.leadTo = { ...c.p }; return true; }, cut(c) { c.state = c.p.x > 12 ? 'penned' : 'free'; }, kill(c) { c.state = 'lost'; herd.lost++; } };
   const { createSlaughter } = load('slaughter.js', { THREE, createNav, TUNE, temperOf: names.temperOf });
-  const line = createSlaughter({ scene: { add() {} }, world: { gates: [gate], blockedButGates: () => false, ajar() {} }, herd, farmers: { farmers: men, callout() {} }, leader: () => lead, onEvent: e => events.push(e.type) });
+  const line = createSlaughter({ scene: { add() {} }, world: { gates: [gate], blockedButGates: () => false, ajar() {} }, herd, farmers: { farmers: men, callout() {}, spawn(role, x, z) { men.push(Object.assign(man(role, x, z), { fresh: true })); } }, leader: () => lead, onEvent: e => events.push(e.type) });
   let t = 0; const run = (seconds, until = () => false, opts = {}) => { for (let i = 0; i < seconds * 30; i++) { if (until()) return true; const dt = 1 / 30; t += dt; line.update(dt, t, { live: true, ...opts });
     for (const f of men) if (f.job && f.state === 'patrol') { const d = Math.hypot(f.job.x - f.p.x, f.job.z - f.p.z), s = Math.min(d, f.job.pace * dt); if (d > .01) { f.p.x += (f.job.x - f.p.x) / d * s; f.p.z += (f.job.z - f.p.z) / d * s; } }
     for (const c of cows) if (c.state === 'led' && c.leadTo) { const d = Math.hypot(c.leadTo.x - c.p.x, c.leadTo.z - c.p.z), s = Math.min(d, 2 * dt); if (d > .01) { c.p.x += (c.leadTo.x - c.p.x) / d * s; c.p.z += (c.leadTo.z - c.p.z) / d * s; } } } return until(); };
@@ -66,7 +66,19 @@ test('cut loose, she is out of the line and the next call waits', () => {
 test('a drover who sees you, or goes down, lets go of the rope', () => {
   for (const what of [m => { m.state = 'flee'; }, m => { m.ragdoll = true; }]) { const f = field(); f.run(200, () => f.line.lines[0]?.phase === 'lead'); const l = f.line.lines[0]; what(l.by); f.run(.1); assert.notEqual(l.cow.state, 'led'); assert.equal(f.line.lines.length, 0); }
 });
-test('no drovers, no line', () => { const f = field(); f.men[0].ragdoll = f.men[1].ragdoll = true; f.run(300); assert.equal(f.herd.lost, 0); assert.deepEqual(f.events, ['line-stopped']); });
+test('no drovers, no line', () => { const f = field(); f.men[0].ragdoll = f.men[1].ragdoll = true; f.run(TUNE.line.relief - 2); assert.equal(f.herd.lost, 0); assert.deepEqual(f.events, ['line-stopped']); });
+test('another man comes on shift, only so many times, and only while there are cows', () => {
+  const f = field(); f.herd.kill = () => {}; for (const m of f.men) if (m.role === 'drover') m.ragdoll = true;
+  f.run(TUNE.line.relief * (TUNE.line.reliefs + 3), () => { for (const m of f.men) if (m.fresh) { m.ragdoll = true; m.fresh = false; } return false; });
+  assert.equal(f.events.filter(e => e === 'line-relief').length, TUNE.line.reliefs); assert.equal(f.line.status().relief, 0);
+});
+test('every cow they take brings the next call sooner, down to a floor', () => {
+  const f = field(), first = f.line.between(); assert.equal(first, TUNE.line.every); f.run(200, () => f.herd.lost === 1); assert.ok(f.line.between() < first); assert.ok(f.line.between() >= TUNE.line.least);
+  f.line.setPace(2); assert.ok(f.line.between() > first);
+});
+test('the way out: a real run, on the herd\'s own map, with room to pass every car', () => {
+  const e = TUNE.finish.exit; assert.ok(-62 - e.z > 120); for (const [x, z] of [...TUNE.response.roadblock, ...TUNE.response.road]) { assert.ok(z > e.z + e.radius); assert.ok(Math.abs(x) < 6); }
+});
 test('an open pen is not robbed', () => { const f = field(); f.gate.open = true; f.run(300); assert.equal(f.herd.lost, 0); });
 test('a loose cow is roped when you are away, and left alone when you are with her', () => {
   const away = field(); Object.assign(away.cows[0], { state: 'free', p: { x: 30, z: 38 } }); assert.ok(away.run(60, () => away.cows[0].state === 'led'));

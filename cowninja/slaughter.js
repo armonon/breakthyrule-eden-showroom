@@ -1,7 +1,8 @@
 // The slaughter line: why you cannot take all night. Every TUNE.line.every seconds a drover takes one cow out of her
 // pen (the hall's first, then the farm's) on a rope, walks her to the kill floor, and `hold` seconds later she is dead.
 // You stop it by putting him down, by letting him see you (he drops the rope and runs to report it), or by cutting her
-// loose (E). With no drovers left standing the line stops for good.
+// loose (E). Every cow they take makes the next call come sooner. With no drovers left standing the line stops until
+// another man comes on shift, a few times in a night; after that it is quiet for good.
 //
 // The same rope is what makes a loose cow worth looking after: a cow that has strayed, or a herd you have walked away
 // from, is roped by any guard with nothing better to do and taken the same way.
@@ -18,7 +19,9 @@ export function createSlaughter({ scene, world, herd, farmers, leader, onEvent =
   // Routes for a man with the keys: the same grid as the herd's, with every pen gate open.
   const keys = createNav({ world: { blocked: world.blockedButGates } });
   const stations = L.stations.map(([x, z]) => ({ x, z, field: keys.field(x, z) }));
-  let clock = L.first, turn = 0, catchIn = L.catchEvery, stopped = false, taken = 0, rescued = 0;
+  let clock = L.first, turn = 0, catchIn = L.catchEvery, stopped = false, taken = 0, rescued = 0, relief = 0, reliefs = 0;
+  let pace = 1;   // how hard the night is: the clock's length (main.js)
+  const between = () => Math.max(L.least, L.every - taken * L.faster) * pace;
   const ropeMat = new THREE.MeshStandardMaterial({ color: 0x9a8258, roughness: .95 }), ropeGeo = new THREE.CylinderGeometry(.014, .014, 1, 5);
   for (let i = 0; i < 3; i++) { const m = new THREE.Mesh(ropeGeo, ropeMat); m.visible = false; m.frustumCulled = false; scene.add(m); ropes.push(m); }
   const a = new THREE.Vector3(), b = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
@@ -30,7 +33,7 @@ export function createSlaughter({ scene, world, herd, farmers, leader, onEvent =
 
   function next() {   // whose turn it is: the hall's cows first, then whichever pen is the shortest walk
     let best = null, bd = 1e9;
-    for (const c of herd.cows) { if (c.state !== 'penned') continue; const g = world.gates.find(o => o.id === c.pen.id); if (g?.open) continue;
+    for (const c of herd.cows) { if (c.state !== 'penned' || lineOf(c)) continue; const g = world.gates.find(o => o.id === c.pen.id); if (g?.open) continue;
       const d = (c.pen.id === 'hall' ? 0 : 1000 + stations[0].field.steps(c.p.x, c.p.z) * 10) + (g ? away(c.p, g) : 0); if (d < bd && stations[0].field.steps(c.p.x, c.p.z) >= 0) { bd = d; best = c; } }
     return best;
   }
@@ -70,8 +73,10 @@ export function createSlaughter({ scene, world, herd, farmers, leader, onEvent =
   function update(dt, time, { live = true, alarm = false } = {}) {
     now = time; if (!live) { draw(); return; }
     const men = drovers().length, waiting = herd.penned > 0 && !!next();
-    if (!men && !stopped) { stopped = true; if (herd.penned) onEvent({ type: 'line-stopped' }); }
-    if (!lines.some(l => l.kind === 'line') && men && waiting) { clock -= dt / (alarm ? L.hurry : 1); if (clock <= 0) { if (call()) clock = L.every; else clock = 6; } }
+    if (!men && !stopped) { stopped = true; relief = reliefs < L.reliefs ? L.relief * pace : 0; if (herd.penned) onEvent({ type: 'line-stopped', relief }); }
+    if (men) stopped = false;
+    if (stopped && relief > 0 && farmers.spawn && herd.penned) { relief -= dt; if (relief <= 0) { reliefs++; const [x, z] = L.reliefFrom, s = stations[turn % stations.length]; farmers.spawn('drover', x, z, [s.x - 2, s.z], { yaw: Math.PI / 2, act: 'watch' }); stopped = false; clock = Math.min(clock, 12); onEvent({ type: 'line-relief' }); } }
+    if (lines.filter(l => l.kind === 'line').length < L.together && men && waiting) { clock -= dt / (alarm ? L.hurry : 1); if (clock <= 0) { if (call()) clock = between(); else clock = 4; } }
     stray(dt);
     for (const l of [...lines]) {
       const { cow, by } = l;
@@ -96,10 +101,11 @@ export function createSlaughter({ scene, world, herd, farmers, leader, onEvent =
         if (l.phase === 'lead') {
           by.job.pace = slack > L.rope + 1.1 ? 0 : L.pace * temperOf(cow).led * (alarm ? 1.2 : 1);
           if (l.pen && world.gates.find(g => g.id === l.pen && !g.open && Math.hypot(g.x - cow.p.x, g.z - cow.p.z) < 7)) world.ajar(l.pen, 1);
-          if (away(by.p, l.station) < 1.1) { l.phase = 'hold'; l.left = L.hold; by.job.pace = 0; onEvent({ type: 'line-hold', cow, seconds: L.hold }); }
+          if (away(by.p, l.station) < 1.1) { l.phase = 'hold'; l.left = L.hold; onEvent({ type: 'line-hold', cow, seconds: L.hold }); }
         } else {
-          by.job.pace = 0; l.left -= dt;
-          if (l.left <= 0) { lines.splice(lines.indexOf(l), 1); by.job = null; taken++; herd.kill(cow, 'line', cow.slot % 2 ? 1 : -1); if (l.kind === 'line') clock = L.every; }
+          // She is brought onto the square under the hoist; he stands clear, at her side.
+          Object.assign(by.job, { x: l.station.x - 1.7, z: l.station.z - .5, field: null, pace: Math.hypot(l.station.x - 1.7 - by.p.x, l.station.z - .5 - by.p.z) > .25 ? 1 : 0 }); cow.leadTo = away(cow.p, l.station) > .35 ? { x: l.station.x, z: l.station.z } : { ...cow.p }; l.left -= dt;
+          if (l.left <= 0) { lines.splice(lines.indexOf(l), 1); by.job = null; taken++; herd.kill(cow, 'line', cow.slot % 2 ? 1 : -1); }
         }
       }
     }
@@ -114,8 +120,8 @@ export function createSlaughter({ scene, world, herd, farmers, leader, onEvent =
   function status() {
     const roped = lines.filter(l => l.phase !== 'fetch').map(l => ({ cow: l.cow, by: l.by, kind: l.kind, phase: l.phase, eta: l.phase === 'hold' ? l.left : l.station.field.steps(l.by.p.x, l.by.p.z) / (L.pace * temperOf(l.cow).led) + L.hold })).sort((p, q) => p.eta - q.eta);
     const coming = lines.find(l => l.phase === 'fetch' && l.kind === 'line');
-    return { roped, coming: coming?.cow || null, seconds: Math.max(0, clock), stopped: !drovers().length, idle: !herd.penned || !next() };
+    return { roped, coming: coming?.cow || null, seconds: Math.max(0, clock), stopped: !drovers().length, relief, taken, idle: !herd.penned || !next() };
   }
-  function reset() { for (const l of [...lines]) drop(l, 'reset'); lines.length = 0; clock = L.first; turn = 0; catchIn = L.catchEvery; stopped = false; taken = 0; rescued = 0; draw(); }
-  return { update, reset, status, cut, lineOf, lines, ropes, stations, nav: keys, call, get clock() { return clock; }, set clock(v) { clock = v; }, get taken() { return taken; }, get rescued() { return rescued; } };
+  function reset() { for (const l of [...lines]) drop(l, 'reset'); lines.length = 0; clock = L.first * pace; turn = 0; catchIn = L.catchEvery; stopped = false; taken = 0; rescued = 0; relief = 0; reliefs = 0; draw(); }
+  return { update, reset, status, setPace(v) { pace = v; }, between, cut, lineOf, lines, ropes, stations, nav: keys, call, get clock() { return clock; }, set clock(v) { clock = v; }, get taken() { return taken; }, get rescued() { return rescued; } };
 }

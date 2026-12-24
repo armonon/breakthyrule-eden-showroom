@@ -124,12 +124,14 @@ export function createFarmers({ scene, physics, world, cow, blood, onEvent, targ
     if (time - (f.homeAt ?? -9) > .6) { f.homeAt = time; f.lostWay = !!world.sightBlocked?.(f.p.x, f.p.z, x, z); }
     return f.lostWay ? fieldTo(Math.round(x), Math.round(z))?.dir(f.p.x, f.p.z, out) : null;
   }
+  let stabAt = -9; const hard = { ...TUNE.difficulty.night };   // how hard the night is (main.js sets it)
   const unarmed = f => f.role === 'worker' || f.role === 'drover';
 
   function update(dt, time, live) {
     const c = target ? target() : cow.state, foot = !!c.onFoot, up = foot ? Math.max(0, c.y || 0) : 0, high = up > 1.6;   // how far above the yard you are: nobody reaches you up there, and few look up
     // Police and heavy units share a radio: if any of them has you in sight, the rest of them know where to go.
     const radio = farmers.some(o => !o.ragdoll && o.state === 'chase' && (o.role === 'police' || o.role === 'heavy') && time - o.seenAt < 2.5);
+    let aiming = farmers.filter(o => !o.ragdoll && o.aim > 0).length, stabbing = farmers.filter(o => !o.ragdoll && o.windup > 0).length;   // whose turn it is
     for (const f of farmers) {
       if (f.ragdoll) {
         f.down += dt;
@@ -153,11 +155,11 @@ export function createFarmers({ scene, physics, world, cow, blood, onEvent, targ
       const busy = f.act && f.state === 'patrol' && f.alert < .3 && f.atPost ? S.distracted : 1;
       // In a cardboard box: still, it is just a box; on the move, only someone close notices that boxes do not walk.
       const boxMove = c.boxed && !c.hidden ? TUNE.boxes.sightMoving : 1;
-      const range = (foot ? SEE * (c.crouched ? .5 : .8) : SEE) * busy * boxMove * (high ? S.lookUp : 1);
+      const range = (foot ? SEE * (c.crouched ? S.seen.low : S.seen.stand) : SEE) * hard.sight * busy * boxMove * (high ? S.lookUp : 1);
       // Hidden (hay, a bush, a box, long grass) until someone walks right into you.
       const sees = live && (!c.hidden || dist < 1.3) && dist < range && facing > SEE_COS && (!high || (dist > (up - 1.6) / S.tooSteep && clearAbove(f, c, up, time))) && !(foot && !high && world.sightBlocked?.(f.p.x, f.p.z, c.x, c.z));
       const hears = live && !c.hidden && (foot ? Math.hypot(dist, up * 1.5) < HEAR * 1.25 * (c.noise || 0) : dist < HEAR * (c.charging || c.skid > .4 ? 1.6 : Math.abs(c.speed) > 6 ? 1 : .45));
-      if (sees || hears) { f.alert = Math.min(1, f.alert + dt * (sees ? (foot ? (c.crouched ? .55 : 1) * (1.7 - dist / range) * (c.boxed ? TUNE.boxes.alertMoving : 1) : 1.8) : .9) * (foot && !(world.gates || []).some(g => g.open) ? TUNE.opening.alert : 1)); f.seenAt = time; f.heard = { x: c.x, z: c.z, at: time }; } else if (time - f.seenAt > (c.hidden ? 1.5 : 4)) f.alert = Math.max(0, f.alert - dt * (c.hidden ? .6 : .3));
+      if (sees || hears) { f.alert = Math.min(1, f.alert + dt * (sees ? (foot ? (c.crouched ? S.seen.lowMind : 1) * hard.mind * (1.7 - dist / range) * (c.boxed ? TUNE.boxes.alertMoving : 1) : 1.8) : .9) * (foot && !(world.gates || []).some(g => g.open) ? TUNE.opening.alert : 1)); f.seenAt = time; f.heard = { x: c.x, z: c.z, at: time }; } else if (time - f.seenAt > (c.hidden ? 1.5 : 4)) f.alert = Math.max(0, f.alert - dt * (c.hidden ? .6 : .3));
       // A body on the ground, seen: whoever finds it knows something is wrong (a quiet takedown is only quiet until then).
       // An opened pen gate, seen: he goes to look (a broken one means trouble at once).
       if (live && (f.state === 'patrol' || f.state === 'search')) for (const g of world.gates || []) if (g.open && !(f.gatesSeen ||= new Set()).has(g.id)) {
@@ -218,8 +220,9 @@ export function createFarmers({ scene, physics, world, cow, blood, onEvent, targ
       // away all spoil the shot. A launcher lobs at where you will be; the blast has its own warning.
       if (ranged && live && f.state === 'chase') {
         if (f.cool > 0) { f.cool -= dt; f.aim = 0; }
+        else if (!f.aim && f.role !== 'heavy' && aiming >= S.shooters) { /* others have the shot */ }
         else if (dist > W.min && dist < W.range && (sees || (f.role === 'heavy' && f.alert >= 1))) {
-          if (!f.aim) { onEvent?.({ type: 'aiming', farmer: f }); if (f.role !== 'heavy') f.aimLayer = f.person?.motion.play?.('pistolAim', { fade: .12, mask: 'upper', hold: true, arms: true }); } f.aim += dt;
+          if (!f.aim) { aiming++; onEvent?.({ type: 'aiming', farmer: f }); if (f.role !== 'heavy') f.aimLayer = f.person?.motion.play?.('pistolAim', { fade: .12, mask: 'upper', hold: true, arms: true }); } f.aim += dt;
           if (f.aim >= W.aim) { f.aim = 0; f.cool = W.cooldown;
             if (f.aimLayer) { f.person?.motion.stop?.('pistolAim', .1); f.aimLayer = null; }
             f.person?.motion.play?.(f.role === 'heavy' ? 'throw' : 'pistolShoot', { fade: .05, speed: f.role === 'heavy' ? 1.3 : 1, mask: 'upper', arms: true });
@@ -230,7 +233,7 @@ export function createFarmers({ scene, physics, world, cow, blood, onEvent, targ
       }
       if (f.role !== 'guard') { /* only guards use the fork */ }
       else if (f.windup > 0) { f.windup -= dt; if (f.windup <= 0 && live && dist < 2.3 && up < 1.5) onEvent?.({ type: 'stabbed', farmer: f, dx: dx / (dist || 1), dz: dz / (dist || 1) }); }
-      else if (live && f.state === 'chase' && dist < 1.9 && up < 1.5 && f.strike <= 0) { f.strike = 1.5; f.windup = .45; onEvent?.({ type: 'windup', farmer: f }); }
+      else if (live && f.state === 'chase' && dist < 1.9 && up < 1.5 && f.strike <= 0 && stabbing < S.stabbers && time - stabAt > S.stabGap) { f.strike = 1.5; f.windup = .45; stabbing++; stabAt = time; onEvent?.({ type: 'windup', farmer: f }); }
       // Pose: the character animates itself from how fast its root is moving; the fork comes up in a chase.
       if (live && f.state === 'chase' && dist < 1.9 && f.strike > 1.25) f.person?.motion.play?.('swingA', { fade: .06, speed: 1.5, mask: 'upper' });
       f.group.position.set(f.p.x, 0, f.p.z); f.group.rotation.y = -f.yaw;
@@ -262,6 +265,9 @@ export function createFarmers({ scene, physics, world, cow, blood, onEvent, targ
     const facing = (Math.sin(best.yaw) * (x - best.p.x) - Math.cos(best.yaw) * (z - best.p.z)) / (bestD || 1);
     return { farmer: best, behind: facing < .25, unaware: best.state !== 'chase' };
   }
+  // Sent to look: a man with nothing better to do goes to a point and searches round it (the hunt in main.js).
+  function sendTo(f, x, z, words) { const time = gameSeconds(); f.heard = { x, z, at: time }; f.state = 'search'; f.search = { x, z, since: time, look: 0 }; f.alert = Math.max(f.alert, .4); f.seenAt = time; f.gatesSeen ||= new Set(); stopAct(f); if (words) callout(f, words, time); }
+  const free = f => !f.ragdoll && !f.takedown && !f.job && f.state === 'patrol' && !unarmed(f) && !(f.stun > 0);
   // A sound at a point (the whistle): everyone within `radius` grows suspicious and looks that way.
   function noise(x, z, radius, amount = .5) { for (const f of farmers) if (!f.ragdoll && !f.takedown && Math.hypot(f.p.x - x, f.p.z - z) < radius) { f.heard = { x, z, at: gameSeconds() }; f.alert = Math.min(.95, f.alert + amount); f.seenAt = gameSeconds(); } }
   // Back to the start (a retry without reloading the page): everyone who arrived leaves, everyone knocked down is
@@ -273,8 +279,8 @@ export function createFarmers({ scene, physics, world, cow, blood, onEvent, targ
       f.fork?.traverse(o => { if (o.isMesh && o.geometry !== cube) o.geometry.dispose(); });   // merged for this one person
       if (f.person) { try { C?.dispose?.(f.person); } catch (error) { console.warn('[cowninja] farmer reset', error); } }
     }
-    farmers.length = 0; chase = null; chaseAt = -9; reports.clear(); populate();
+    farmers.length = 0; stabAt = -9; chase = null; chaseAt = -9; reports.clear(); populate();
   }
   const alertLevel = () => farmers.reduce((m, f) => f.ragdoll ? m : Math.max(m, f.state === 'chase' ? 1 : f.alert), 0);
-  return { farmers, update, spawn, reset, drag, hide, downNear, callout, setNav(n) { nav = n; }, knock, hurt, stun, beginTakedown, poseTakedown, cancelTakedown, finishTakedown, nearest, noise, alertLevel, standing: () => farmers.filter(f => !f.ragdoll), out: () => farmers.filter(f => f.ragdoll).length, alerted: () => farmers.some(f => f.state === 'chase') };
+  return { farmers, update, spawn, sendTo, free, hard, reset, drag, hide, downNear, callout, setNav(n) { nav = n; }, knock, hurt, stun, beginTakedown, poseTakedown, cancelTakedown, finishTakedown, nearest, noise, alertLevel, standing: () => farmers.filter(f => !f.ragdoll), out: () => farmers.filter(f => f.ragdoll).length, alerted: () => farmers.some(f => f.state === 'chase') };
 }

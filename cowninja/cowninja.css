@@ -287,3 +287,17 @@ html,body{margin:0;height:100%;background:#0b0e10;color:var(--cn-ink);font-famil
 @media (orientation:portrait){.cn-touching #cn-toast{bottom:250px}.cn-touching #cn-toast.long{max-width:86vw}}
 @media (max-height:480px){#cn-end-names{max-height:24vh}}
 @media (max-height:480px){.cn-loading-brand{padding-bottom:24vh}.cn-loading-brand strong{font-size:clamp(36px,7vw,60px)}}
+
+/* One screen, less on it: messages sit between the objective and the map whatever the window's width, and small
+   windows get a smaller objective card. */
+@media (max-width:1280px){#cn-app:not(.cn-touching) #cn-toast{left:calc(50% + 62px);max-width:calc(100vw - 600px)}#cn-app:not(.cn-touching) #cn-toast.long{font-size:15px;max-width:calc(100vw - 600px)}}
+@media (max-width:1280px),(max-height:700px){#cn-app:not(.cn-touching) .cn-objective{width:260px;padding:10px 12px}#cn-app:not(.cn-touching) #cn-goal{font-size:13px}#cn-app:not(.cn-touching) #cn-tip{font-size:12px}#cn-app:not(.cn-touching) .cn-hud{width:230px;padding:9px 12px}}
+@media (max-width:860px){#cn-app:not(.cn-touching) #cn-toast,#cn-app:not(.cn-touching) #cn-toast.long{left:50%;top:auto;bottom:150px;max-width:80vw}}
+.cn-pasture{margin:14px 0 0;color:var(--cn-green);font:600 14px/1.3 'Barlow Condensed','Arial Narrow',sans-serif;letter-spacing:.16em}
+#cn-rank{display:block;font:700 92px/1 'Barlow Condensed','Arial Narrow',sans-serif;color:var(--cn-dim)}#cn-rank[hidden]{display:none}
+#cn-rank[data-rank="S"]{color:#ffd45e}#cn-rank[data-rank="A"]{color:var(--cn-green)}#cn-rank[data-rank="B"]{color:#f4f1ea}#cn-rank[data-rank="D"]{color:#ff6a50}
+#cn-end #cn-end-pasture{margin:0 0 12px;color:var(--cn-green);font-weight:600;letter-spacing:.1em}#cn-end-pasture:empty{display:none}
+.cn-menu :is(button,a):focus-visible,.cn-actions :is(button,a):focus-visible{outline:2px solid #fff;outline-offset:2px}
+@media (max-height:560px){#cn-rank{font-size:48px;float:left;margin-right:16px}}
+.cn-chip em[hidden]{display:none}
+.cn-playing:not(.cn-touching) .cn-top>div{visibility:hidden}@media (max-width:1280px){.cn-playing:not(.cn-touching) .cn-objective{top:18px}}

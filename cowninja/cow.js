@@ -6,7 +6,7 @@
 //   Space        hop
 // Yaw 0 faces -z; forward is (sin yaw, 0, -cos yaw).
 import * as THREE from 'three/webgpu';
-import { positionGeometry, positionLocal, normalLocal, positionView, normalView, texture, uv, time, sin, max, mix, float, vec3, vec4, smoothstep, mx_noise_float } from 'three/tsl';
+import { uniform, positionGeometry, positionLocal, normalLocal, positionView, normalView, texture, uv, time, sin, max, mix, float, vec3, vec4, smoothstep, mx_noise_float } from 'three/tsl';
 
 const TUNE = {
   mass: 620, half: [.42, .62, 1.05], rest: .66,
@@ -86,6 +86,10 @@ export function animateCow(cow, { gait = 0, run = 0, moving = 1, airborne = fals
 // showing, a red headband with tails, a red sash, wrapped forearms and shins, split-toed boots; the hair is left out.
 // Used seated on the cow (the rider) and on foot (foot.js).
 let tails = null;
+// The colour of the ninja's headband and sash (main.js: SETTINGS, earned by how you play).
+const sashColor = uniform(new THREE.Color(.42, .018, .012));
+export const SASHES = { red: [.42, .018, .012], green: [.03, .26, .07], white: [.62, .6, .55], violet: [.16, .03, .34], gold: [.62, .36, .03] };
+export const setSash = name => { sashColor.value.setRGB(...(SASHES[name] || SASHES.red), THREE.LinearSRGBColorSpace); };
 function outfit(m) {
   const n = new THREE.MeshStandardNodeMaterial({ map: m.map, normalMap: m.normalMap, roughness: .92, metalness: 0 }); if (m.normalScale) n.normalScale.copy(m.normalScale).multiplyScalar(.7);
   const p = positionGeometry, x = p.x.abs(), y = p.y, between = (v, a, b, s = .006) => smoothstep(float(a - s), float(a + s), v).mul(smoothstep(float(b - s), float(b + s), v).oneMinus());
@@ -100,7 +104,7 @@ function outfit(m) {
   // The jacket: two lapels crossing on the chest, a darker line along each.
   const lapel = off => smoothstep(float(.006), float(.012), p.x.add(y.sub(1.2).mul(off)).abs()).oneMinus().mul(between(y, 1.06, 1.45)).mul(smoothstep(float(.03), float(.06), p.z)), lapels = max(lapel(-.42), lapel(.42).mul(smoothstep(float(1.2), float(1.22), y)));
   const cloth = mix(vec3(.017, .017, .02), vec3(.032, .032, .037), wrapped).mul(mix(float(1), mix(float(.2), float(1.5), wraps), wrapped)).mul(weave).mul(folds).mul(lapels.mul(.75).oneMinus());
-  const red = vec3(.42, .018, .012).mul(weave).mul(mix(float(1), turns(p.z.mul(.2), y.mul(6)), .25));
+  const red = vec3(sashColor).mul(weave).mul(mix(float(1), turns(p.z.mul(.2), y.mul(6)), .25));
   const skin = m.map ? texture(m.map, uv()).rgb : vec3(.4, .26, .18), eyeShade = between(y, 1.622, 1.652, .006).mul(.45).add(.55);
   n.colorNode = vec4(mix(mix(cloth, red, max(band, sash)), skin.mul(eyeShade), eyes), 1);
   // A little moonlight along the edges, so black cloth still reads against a black yard.
