@@ -1,7 +1,7 @@
 // BREAKLINE fighters: an original armoured figure built from simple shapes (charcoal undersuit, team-coloured plates,
 // a helmet with one narrow lit slit) and posed procedurally: stride from speed, crouch, aim pitch, a melee swing,
 // a launch tuck, and a fall when killed. A shield shell flashes round the body when the shield takes a hit.
-import { TEAM } from './arena.js?v=eb600e37faeb';
+import { TEAM } from './arena.js?v=a7fe3901b809';
 
 const mats = new Map();
 // Merge a group's lit box children into one mesh with vertex colours (one draw instead of several). Unlit parts (the
@@ -85,8 +85,9 @@ export function createFigure(THREE, team) {
   const pole = new THREE.Mesh(new THREE.CylinderGeometry(.02, .02, 1.9, 8), pale); pole.position.y = .6; pole.rotation.x = .25; flag.add(pole);
   const cloth = new THREE.Mesh(new THREE.PlaneGeometry(.6, .4), new THREE.MeshStandardMaterial({ color: 0xfff1d6, side: THREE.DoubleSide, emissive: 0xfff1d6, emissiveIntensity: .4 })); cloth.position.set(0, 1.3, -.05); cloth.rotation.y = Math.PI / 2; pole.add(cloth); cloth.position.set(-.3, .7, 0);
   // Shield shell.
-  const shell = new THREE.Mesh(new THREE.CapsuleGeometry(.42, 1.05, 6, 14), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
-  shell.position.y = .95; shell.visible = false; root.add(shell);
+  const fx = window.breaklineCtx?.fx;   // fx.js's rippling shell when that part is there
+  const shell = new THREE.Mesh(new THREE.CapsuleGeometry(.42, 1.05, 6, 14), fx ? fx.shieldMaterial(team) : new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+  shell.position.y = .95; shell.visible = false; shell.userData.heat = 0; root.add(shell);
 
   for (const g of [hips, torso, head, ...arms.flatMap(a => [a.sh, a.upper, a.fore]), ...legs.flatMap(l => [l.thigh, l.shin])]) mergeChildren(THREE, g);
   const st = { phase: 0, speed: 0, crouch: 0, pitch: 0, swing: 0, dead: 0, deadDir: 1, tuck: 0, shell: 0, lean: 0 };
@@ -97,9 +98,13 @@ export function createFigure(THREE, team) {
     if (kind && kind !== 'flag') { if (!guns.has(kind)) { const g = (window.breaklineCtx?.gunMesh || gunMesh)(THREE, kind, 1, team); g.traverse(o => o.castShadow = true); hold.add(g); guns.set(kind, g); } gun = guns.get(kind); gun.visible = true; }
     flag.visible = kind === 'flag';
   }
-  function hit(shieldUp) { st.shell = shieldUp ? 1 : 0; }
+  function hit(shieldUp) { st.shell = shieldUp ? 1 : 0; if (shieldUp && fx) { shell.visible = true; fx.shieldHit(shell); } }
   function kill(dir = 1) { st.dead = .001; st.deadDir = dir; shell.visible = false; }
   function revive() { st.dead = 0; body.rotation.set(0, 0, 0); body.position.set(0, 0, 0); }
+  function stepShell(dt) {
+    st.shell = Math.max(0, st.shell - dt * 3.2);
+    if (shell.material.uniforms) { if (shell.visible) shell.visible = fx.shieldStep(shell, dt); } else { shell.visible = st.shell > .01; shell.material.opacity = st.shell * .45; }
+  }
   function update(dt, { speed = 0, crouch = 0, pitch = 0, swing = 0, air = 0, strafe = 0 } = {}) {
     st.speed += (speed - st.speed) * Math.min(1, dt * 10);
     st.crouch += (crouch - st.crouch) * Math.min(1, dt * 12);
@@ -107,6 +112,7 @@ export function createFigure(THREE, team) {
     st.tuck += (air - st.tuck) * Math.min(1, dt * 8);
     st.lean += (strafe - st.lean) * Math.min(1, dt * 6);
     if (st.dead > 0) {
+      stepShell(dt);
       st.dead = Math.min(1, st.dead + dt * 2.2); const e = 1 - (1 - st.dead) ** 3;
       body.rotation.x = -st.deadDir * e * Math.PI / 2; body.position.y = e * .18; body.position.z = -st.deadDir * e * .3;
       for (const l of legs) { l.thigh.rotation.x *= .9; l.shin.rotation.x *= .9; }
@@ -127,7 +133,7 @@ export function createFigure(THREE, team) {
     R.upper.rotation.set(-1.15 - st.pitch * .6 - Math.sin(st.swing * Math.PI) * .6, 0, .1); R.fore.rotation.set(-.7, 0, 0);
     L.upper.rotation.set(-1.25 - st.pitch * .6, 0, -.5); L.fore.rotation.set(-.55, 0, 0);
     if (flag.visible) { R.upper.rotation.set(-.9, 0, .1); L.upper.rotation.set(-.3 + Math.sin(st.phase) * amp * .5, 0, -.1); }
-    st.shell = Math.max(0, st.shell - dt * 3.2); shell.visible = st.shell > .01; shell.material.opacity = st.shell * .45;
+    stepShell(dt);
   }
-  return { root, setGun, hit, kill, revive, update, head, st, muzzle: () => { const p = new THREE.Vector3(0, 0, gun?.userData.length || .4); (gun || hold).localToWorld(p); return p; } };
+  return { root, shell, setGun, hit, kill, revive, update, head, st, muzzle: () => { const p = new THREE.Vector3(0, 0, gun?.userData.length || .4); (gun || hold).localToWorld(p); return p; } };
 }

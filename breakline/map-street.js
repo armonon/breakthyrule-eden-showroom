@@ -122,6 +122,13 @@ export function makeStreet(h) {
     g.setIndex([0, 1, 2, 2, 1, 3]); g.computeVertexNormals(); add(key, g);
   }
   const P = (f, u, y, o) => { const [x, z] = world(f, u, o); return [x, y, z]; };
+  // A sheet of nu by nt quads; at(a, t) gives [point, uv] for a and t in 0..1 (a along, t from the top down).
+  function sheet(key, nu, nt, at) {
+    const pos = [], uv = [], idx = [];
+    for (let j = 0; j <= nt; j++) for (let i = 0; i <= nu; i++) { const [p, q] = at(i / nu, j / nt); pos.push(...p); uv.push(...q); }
+    for (let j = 0; j < nt; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i, b = a + 1, c = a + nu + 1, d = c + 1; idx.push(c, d, a, a, d, b); }
+    const g = new h.THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); add(key, g);
+  }
 
   const goodsCell = k => { const u0 = (k % 4) / 4, vb = k < 4 ? .5 : 0; return { u0, u1: u0 + .25, vTop: vb + .5, vb }; };
   // The goods window's picture covers the top 80% of a cell; the strip below is the door pane (left half warm), then dark.
@@ -148,8 +155,13 @@ export function makeStreet(h) {
     box(f, 'brass', du1 - .2, du1 - .16, .95, 1.15, .03, .12); box(f, 'brass', du0 - .02, du1 + .02, 0, .03, 0, .2);
     // awning: a slope, a valance and two rods; the cloth shows the trade's two stripes
     const ay0 = 2.62, ay1 = 2.98, ao = .85, au0 = L + .25, au1 = R - .25, v = (k + .5) / 8, st = (au1 - au0) / .42;
-    quad('cloth', [P(f, au0, ay1, 0), P(f, au1, ay1, 0), P(f, au0, ay0, ao), P(f, au1, ay0, ao)], [[0, v], [st, v], [0, v], [st, v]]);
-    quad('cloth', [P(f, au0, ay0, ao), P(f, au1, ay0, ao), P(f, au0, ay0 - .24, ao), P(f, au1, ay0 - .24, ao)], [[0, v], [st, v], [0, v], [st, v]]);
+    // The cloth hangs: it bellies between the wall and the front rail and between its ribs (every 1.26 m, three stripes),
+    // and the valance ends in scallops, one to a stripe, swung a little out of line.
+    { const nu = Math.max(6, Math.round((au1 - au0) / .21)), rib = u => Math.abs(Math.sin((u - au0) / 1.26 * Math.PI));
+      sheet('cloth', nu, 4, (a, t) => { const u = au0 + (au1 - au0) * a, sag = Math.sin(t * Math.PI) * (.035 + .075 * rib(u)); return [P(f, u, ay1 + (ay0 - ay1) * t - sag, ao * t), [st * a, v]]; });
+      sheet('cloth', nu, 2, (a, t) => { const u = au0 + (au1 - au0) * a, sc = Math.abs(Math.sin(st * a * Math.PI)), drop = .17 + .09 * sc; return [P(f, u, ay0 - drop * t, ao + t * t * (.02 + .025 * Math.sin(u * 2.3 + k))), [st * a, v]]; });
+      // cheeks: the cloth closing each end, wall to rail
+      for (const u of [au0, au1]) quad('cloth', [P(f, u, ay0, ao), P(f, u, ay0, 0), P(f, u, ay0, ao), P(f, u, ay1, 0)], [[0, v], [.5, v], [0, v], [.5, v]]); }
     for (const u of [au0, au1]) box(f, 'dark', u - .015, u + .015, ay0 - .24, ay0, ao - .02, ao + .02);
     // the name board: neon on dark, a brass frame and a row of bulbs along its top
     const su0 = L + .2, su1 = R - .2, sy0 = 3.15, sy1 = 3.85, sm = (su0 + su1) / 2;

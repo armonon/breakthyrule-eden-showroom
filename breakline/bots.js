@@ -5,8 +5,8 @@
 // charge and melee close up and flush cover with frags. Bots use the same weapons, damage and rules as the player: they
 // only press buttons. think() decides ten times a second; moveBot() carries the body out every tick, including the
 // climbs, vaults and drops of the walking grid, which take as long as a player's.
-import { WEAPONS } from './rules.js?v=eb600e37faeb';
-import { BOUNDS, PAD_X, TEAM } from './arena.js?v=eb600e37faeb';
+import { WEAPONS } from './rules.js?v=a7fe3901b809';
+import { BOUNDS, PAD_X, TEAM } from './arena.js?v=a7fe3901b809';
 
 export const DIFFICULTY = {
   easy: { react: [.95, 1.4], err: .153, settle: 2.1, lag: .22, head: .05, turn: 4, strafe: .55, wobble: .05, hold: 24, skill: 0 },
@@ -209,6 +209,7 @@ export function createBrain(f, game) {
       B.checkAt = f.clock + 1.5; B.checkX = f.x; B.checkZ = f.z;
     }
     if (f.clock < B.sideUntil) { vx = B.sideX; vz = B.sideZ; }
+    const away = flee(d); if (away) { vx = away[0]; vz = away[1]; B.state = 'flee'; f.wantCrouch = false; }
     // Keep apart from team mates: only sideways to where each is going, so a doorway never jams.
     const sp = Math.hypot(vx, vz);
     for (const m of alive) {
@@ -316,6 +317,22 @@ export function createBrain(f, game) {
     if (!(f.smokes > 0) || f.busy || f.clock < (B.smokeAt || 0)) return;
     B.smokeAt = f.clock + 3; if (RNG() > chance) return;
     const k = Math.min(.45, 7 / Math.max(1, flat(o, f))); f.wantSmoke = [f.x + (o.x - f.x) * k, f.y, f.z + (o.z - f.z) * k];
+  }
+  // A live grenade close by (an enemy's, or its own come back): once it has noticed it, it runs. Better bots notice
+  // sooner and more often; an easy one is caught half the time. Decided once per grenade.
+  const NOTICE = [[.5, .85], [.78, .55], [.92, .38], [.97, .28]];   // by skill: chance to notice at all, seconds it takes
+  function flee(d) {
+    let worst = null, wd = 1e9;
+    for (const n of game.grenades) {
+      if (n.smoke || n.t <= 0 || (n.f.team === f.team && n.f !== f)) continue;
+      const p = n.m.position, dd = Math.hypot(p.x - f.x, p.y - f.y - 1, p.z - f.z); if (dd < wd) { wd = dd; worst = n; }
+    }
+    const R = game.rules.frag; if (!worst || wd > R.radius + 1.2) { B.fleeOf = null; return null; }
+    if (B.fleeOf !== worst) { const [chance, wait] = NOTICE[d.skill] || NOTICE[1]; B.fleeOf = worst; B.fleeAt = RNG() < chance ? f.clock + wait * rnd(.7, 1.3) : Infinity; }
+    if (f.clock < B.fleeAt || f.link) return null;
+    const p = worst.m.position, a = Math.atan2(f.x - p.x, f.z - p.z);
+    for (const t of [0, .7, -.7, 1.4, -1.4]) { const x = Math.sin(a + t), z = Math.cos(a + t); if (game.nav.free(f.x + x * 1.2, f.z + z * 1.2, f.y)) return [x * 6.2, z * 6.2]; }
+    return [Math.sin(a) * 6.2, Math.cos(a) * 6.2];
   }
   // A frag over the cover they went behind, never near a mate or itself.
   function tossFrag(d, lost, alive) {

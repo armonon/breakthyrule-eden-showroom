@@ -516,6 +516,21 @@ html[data-archive-theme=night] #archive-market .rdr-verdict{background:#2c3a22;c
  .bkv-solid:hover{background:#3c5625;color:#fff}
  .bkv-body{position:relative;flex:1;min-height:0;display:flex;background:#e9e4d6}
  .bkv-frame{flex:1;width:100%;height:100%;border:0;background:#e9e4d6}
+ .bkv-pages{flex:1;min-width:0;overflow:auto;overscroll-behavior:contain;padding:14px 10px 40px;--z:1;outline:0}
+ .bkv-page{position:relative;width:min(calc(100% * var(--z)),calc(900px * var(--z)));aspect-ratio:2/3;margin:0 auto 14px;background:#fbf8ef;box-shadow:0 1px 6px rgba(40,34,20,.22)}
+ .bkv-page.is-in{aspect-ratio:auto}
+ .bkv-page img{display:block;width:100%;height:auto}
+ .bkv-page.is-in::before{content:none}
+ .bkv-page::before{content:attr(data-n);position:absolute;inset:0;display:grid;place-items:center;font:14px Georgia,serif;color:#a39c86}
+ .bkv-page img[src]{position:relative;background:#fbf8ef}
+ .bkv-page-miss{position:relative;margin:0;padding:40px 16px;text-align:center;font:14px Georgia,serif;color:#6a6657;background:#fbf8ef}
+ .bkv-pager{display:flex;align-items:center;gap:6px;font:13px/1 Arial,sans-serif;color:#3c3a31}
+ .bkv-pager label{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+ .bkv-page-n{width:64px;height:40px;padding:0 6px;border:1px solid #bdb59f;border-radius:3px;background:#fff;color:inherit;font:bold 14px Arial,sans-serif;text-align:center}
+ .bkv-zoom{padding:0 11px;min-width:44px}
+ .bkv-note{position:absolute;left:0;right:0;top:0;z-index:2;margin:0;padding:8px 14px;background:#fff8e4;border-bottom:1px solid #e2cf96;font:13px/1.4 Arial,sans-serif;color:#4a3d16}
+ .bkv-note a{color:inherit;font-weight:bold}
+ .bkv-note~.bkv-frame{margin-top:38px}
  .bkv-wait{position:absolute;inset:0;z-index:1;display:grid;place-items:center;margin:0;background:#e9e4d6;color:#5c5848;font:15px/1.4 Georgia,serif;pointer-events:none}
  .bkv-card{display:flex;gap:26px;align-items:flex-start;max-width:720px;margin:auto;padding:28px 22px}
  .bkv-card-cover{flex:none;width:150px;min-height:210px;display:grid;place-items:center;background:#fbf8ef;border:1px solid #d6cfbb;overflow:hidden}
@@ -530,7 +545,12 @@ html[data-archive-theme=night] #archive-market .rdr-verdict{background:#2c3a22;c
   .bkv-bar{flex-wrap:wrap;gap:8px;padding:6px 8px}
   .bkv-back .rr-btn-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   .bkv-back{padding:0 11px}
-  .bkv-tools{flex-basis:100%;justify-content:flex-end}
+  .bkv-tools{flex-basis:100%;justify-content:space-between;gap:6px;min-width:0}
+  .bkv-tools .bkv-btn,.bkv-tools .rr-star-wide{padding:0 9px;font-size:12px}
+  .bkv-zoom{min-width:38px}
+  .bkv-page-n{width:50px}
+  .bkv-pager label span:first-child{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .bkv-pages{padding:8px 4px 30px}
   .bkv-name{flex-basis:0}
   .bkv-card{flex-direction:column;align-items:center;text-align:center;padding:20px 16px}
   .bkv-card-go{justify-content:center}
@@ -554,6 +574,10 @@ html[data-archive-theme=night] #archive-market{
  .bkv-solid:hover{background:#b9d697;color:#141a0e}
  .bkv-body,.bkv-frame,.bkv-wait{background:#0f120b;color:#98a089}
  .bkv-card-cover{background:#1b2015;border-color:#2f3727}
+ .bkv-page,.bkv-page img[src],.bkv-page-miss{background:#1b2015}
+ .bkv-pager{color:#d9dcca}
+ .bkv-page-n{background:#1b2015;border-color:#46523a;color:#d9dcca}
+ .bkv-note{background:#2a2a16;border-bottom-color:#5c4f22;color:#ecdca6}
  .bkv-card-cover span,.bkv-card-meta{color:#98a089}
  .bkv-card-copy h2,.bkv-status{color:#d9dcca}
 }
