@@ -1,7 +1,7 @@
 // What this browser remembers about your reading: where you are in each book, bookmarks, highlights, notes and the
 // reader's card. One localStorage record, `btr-reading-v1`; every change sends `btr:reading-change` on document.
 const KEY = 'btr-reading-v1';
-const blank = () => ({ v: 1, card: null, name: '', books: {}, marks: [], hl: [], days: [], tally: {} });
+const blank = () => ({ v: 1, card: null, name: '', books: {}, marks: [], hl: [], days: [], tally: {}, stars: [] });
 let state = null;
 
 function read() {
@@ -82,6 +82,29 @@ export function totals() {
   const value = reading(), books = Object.values(value.books);
   return { opened: books.length, finished: books.filter(book => book.fin).length, chapters: books.reduce((n, book) => n + book.done.length, 0),
     highlights: value.hl.length, notes: value.hl.filter(item => item.note).length, shared: value.hl.filter(item => item.pub).length, marks: value.marks.length,
-    days: value.days.length, streak: streak(), cards: value.tally.cards || 0, randoms: value.tally.randoms || 0, dailies: value.tally.dailies || 0 };
+    days: value.days.length, streak: streak(), cards: value.tally.cards || 0, randoms: value.tally.randoms || 0, dailies: value.tally.dailies || 0, stars: stars().length };
 }
 export function wipe() { state = blank(); try { localStorage.removeItem(KEY); } catch {} document.dispatchEvent(new CustomEvent('btr:reading-change')); }
+
+// Starred books: the reader's own collection. A record is what a search result or a shelf book carries (title, author,
+// cover, links), so the Collection tab can show and open it again without searching.
+const text = (value, max) => String(value || '').replace(/[\u0000-\u001f\u007f]+/g, ' ').trim().slice(0, max);
+export function starKey(record) { return text(record?.key || (record?.slug ? 'btr:' + record.slug : record?.url || (record?.title + '|' + (record?.author || ''))), 300); }
+export function stars() { const list = reading().stars; return Array.isArray(list) ? list : []; }
+export function starred(record) { const key = starKey(record); return stars().some(item => item.key === key); }
+export function toggleStar(record) {
+  const key = starKey(record);
+  if (!key || !record?.title) return false;
+  let on = false;
+  card();
+  change(s => {
+    if (!Array.isArray(s.stars)) s.stars = [];
+    const at = s.stars.findIndex(item => item.key === key);
+    if (at >= 0) { s.stars.splice(at, 1); return; }
+    on = true;
+    s.stars.unshift({ key, title: text(record.title, 240), author: text(record.author, 160), cover: text(record.cover, 400), url: text(record.url, 600), slug: text(record.slug, 120), meta: text(record.meta, 160), source: text(record.source, 120),
+      links: (record.links || []).slice(0, 6).map(link => ({ label: text(link.label, 60), url: text(link.url, 600) })).filter(link => link.url), at: Date.now() });
+    if (s.stars.length > 400) s.stars.length = 400;
+  });
+  return on;
+}

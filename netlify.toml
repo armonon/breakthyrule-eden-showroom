@@ -185,6 +185,12 @@ force = false
   [redirects.headers]
 
 [[redirects]]
+from = "/api/book-text"
+to = "/.netlify/functions/book-text"
+status = 200
+force = true
+
+[[redirects]]
 from = "/api/community/*"
 to = "/.netlify/functions/community/:splat"
 status = 200

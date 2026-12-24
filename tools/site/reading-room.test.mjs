@@ -89,3 +89,25 @@ test('every plate has its pictures in the repo, a caption, and a real place in i
     if (plate.c != null) assert.equal(read(plate.s + '.json').chapters[plate.c].b[plate.b][0], 'p');
   }
 });
+
+test('a book from outside: plain text becomes chapters, and the text proxy only asks for known files', async () => {
+  const { bookFromText, outside } = await import('../../site/reading-data.mjs');
+  const { sources, createBookText } = await import('../../netlify/functions/book-text.mjs');
+  const body = 'Title: A Test\nAuthor: Some One\n\n*** START OF THE PROJECT GUTENBERG EBOOK A TEST ***\n\nCHAPTER I\n\nIt was a dark\nand stormy night; the rain\nfell in torrents.\n\nA second paragraph.\n\nCHAPTER II\n\nThe end came.\n\n*** END OF THE PROJECT GUTENBERG EBOOK A TEST ***\nlicence text';
+  const book = bookFromText('pg-12', body, {});
+  assert.equal(book.title, 'A Test'); assert.equal(book.author, 'Some One');
+  assert.deepEqual(book.chapters.map(chapter => chapter.t), ['CHAPTER I', 'CHAPTER II']);
+  assert.equal(book.chapters[0].b[0][1], 'It was a dark and stormy night; the rain fell in torrents.');
+  assert.ok(!JSON.stringify(book).includes('licence text'));
+  const long = bookFromText('ia-some_scan.1', Array.from({ length: 400 }, (_, i) => `Paragraph ${i} ` + 'word '.repeat(40)).join('\n\n'), { ocr: true });
+  assert.ok(long.chapters.length > 3 && long.chapters[0].t === 'Part 1');
+  assert.ok(outside('pg-12') && outside('ia-some_scan.1') && !outside('hulme-cryptography') && !outside('ia-../x'));
+  assert.equal(sources(new URLSearchParams('pg=12'))[0], 'https://www.gutenberg.org/cache/epub/12/pg12.txt');
+  assert.equal(sources(new URLSearchParams('ia=a/../b')), null);
+  assert.equal(sources(new URLSearchParams('url=https://example.com')), null);
+  const asked = [];
+  const handler = createBookText(async url => { asked.push(url); return new Response('hello text', { headers: { 'content-type': 'text/plain; charset=utf-8' } }); });
+  const answer = await handler(new Request('https://breakthyrule.com/api/book-text?pg=12'));
+  assert.equal(answer.status, 200); assert.equal(await answer.text(), 'hello text'); assert.deepEqual(asked, ['https://www.gutenberg.org/cache/epub/12/pg12.txt']);
+  assert.equal((await handler(new Request('https://breakthyrule.com/api/book-text?pg=x'))).status, 400);
+});

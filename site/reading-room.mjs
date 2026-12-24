@@ -1,16 +1,16 @@
 // The reading room's own tabs on archive.html: Read (the bookcase of whole books, continue reading, search inside every
-// book, a random book, the plates) and Today (one page a day), plus the reader's card. The reader itself is
+// book, a random book, the plates), plus the reader's card. Stars on the books come from site/book-view.mjs. The reader itself is
 // site/reader.mjs; saved state site/reading-store.mjs; the books site/data/reading/ (tools/site/build-reading-room.mjs).
-// window.btrReading: state(), randomBook(), search(query), card(), day(offset).
-import { h, icon, button, cover, toast, dialog, reduced, plural, ago } from '/site/reading-ui.mjs?v=rr014bc0f2d7';
-import { books, book, daily, plates, pageAt, readingTime, searchAll, snippet } from '/site/reading-data.mjs?v=rr014bc0f2d7';
-import * as store from '/site/reading-store.mjs?v=rr014bc0f2d7';
-import { openFromPage, route } from '/site/reader.mjs?v=rr014bc0f2d7';
-import { circleSession, shareNote, notesFor } from '/site/reading-notes.mjs?v=rr014bc0f2d7';
+// window.btrReading: state(), randomBook(), search(query), card().
+import { h, icon, button, cover, toast, dialog, reduced, plural, ago } from '/site/reading-ui.mjs?v=rrd9d7c5109f';
+import { books, book, plates, pageAt, readingTime, searchAll, snippet } from '/site/reading-data.mjs?v=rrd9d7c5109f';
+import * as store from '/site/reading-store.mjs?v=rrd9d7c5109f';
+import { openFromPage, route } from '/site/reader.mjs?v=rrd9d7c5109f';
+import { circleSession } from '/site/reading-notes.mjs?v=rrd9d7c5109f';
 
 const $ = id => document.getElementById(id);
 const VIEW = 'btr-read-view';
-let list = [], built = { read: false, today: false }, searching = null, dayOffset = 0;
+let list = [], built = { read: false }, searching = null;
 const slugHash = slug => [...slug].reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) >>> 0, 7);
 const progress = entry => { const at = store.place(entry.slug); return at ? { ...at, part: Math.min(1, at.done.length / entry.chapters.length) } : null; };
 
@@ -70,7 +70,7 @@ function drawBooks() {
   if (mode === 'list') {
     mount.replaceChildren(h('h2', { className: 'rr-h', textContent: 'All books' }), h('ul', { className: 'rr-list' }, ...ordered.map(entry => {
       const at = progress(entry);
-      return h('li', {}, h('button', { type: 'button', className: 'rr-list-row', onclick: () => openFromPage(entry.slug, at && !at.fin && at.c >= 0 ? at.c : null, at && !at.fin ? at.b || 0 : 0) },
+      return h('li', { className: 'rr-list-item' }, window.btrBooks?.starControl({ slug: entry.slug, title: entry.title, author: entry.author, url: '/archive#read/' + entry.slug, meta: 'The whole book · read here', source: 'Our reading room' }), h('button', { type: 'button', className: 'rr-list-row', onclick: () => openFromPage(entry.slug, at && !at.fin && at.c >= 0 ? at.c : null, at && !at.fin ? at.b || 0 : 0) },
         cover(entry, 'rr-cover-s'),
         h('span', { className: 'rr-list-copy' }, h('strong', { textContent: entry.title }), h('span', { className: 'rr-list-by', textContent: [entry.author, entry.year, entry.area].filter(Boolean).join(' · ') }), h('span', { className: 'rr-list-lede', textContent: entry.lede })),
         h('span', { className: 'rr-list-meta' }, h('span', { textContent: `${plural(entry.chapters.length, 'chapter')} · ${readingTime(entry.words)}` }), at ? h('span', { className: 'rr-chip' + (at.fin ? ' is-done' : ''), textContent: at.fin ? 'Finished' : `${Math.round(at.part * 100)}% read` }) : null)));
@@ -153,7 +153,7 @@ async function wearPlate(plate, entry) {
     const blob = await (await fetch(plate.print || plate.full || plate.thumb, { mode: 'cors' })).blob();
     if (blob.size > 2.9e6) throw new Error('large');
     const dataUrl = await new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = reject; reader.readAsDataURL(blob); });
-    (await import('/site/quote-card.mjs?v=rr014bc0f2d7')).sendToLab(dataUrl, `${plate.cap || 'Plate'}, ${entry.title}`);
+    (await import('/site/quote-card.mjs?v=rrd9d7c5109f')).sendToLab(dataUrl, `${plate.cap || 'Plate'}, ${entry.title}`);
   } catch { toast('This plate could not be fetched. Open the original scan and save it from there.'); }
 }
 
@@ -198,84 +198,11 @@ export async function randomBook() {
   return entry.slug;
 }
 
-// ---------- Today ----------
-const dayNumber = (epoch, offset = 0) => { const [y, m, d] = epoch.split('-').map(Number), now = new Date(); return Math.round((Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - Date.UTC(y, m - 1, d)) / 86400000) + offset; };
-async function buildToday() {
-  const mount = $('today-room');
-  let data;
-  try { [data, list] = await Promise.all([daily(), books()]); }
-  catch {
-    mount.replaceChildren(h('div', { className: 'rr-empty' }, h('h2', { textContent: 'Today’s page could not be fetched.' }), h('p', { textContent: 'Check your connection, then try again.' }), button('Try again', { className: 'rr-btn rr-btn-solid', onclick: buildToday })));
-    return;
-  }
-  built.today = true;
-  const n = dayNumber(data.epoch, dayOffset), pages = data.pages, pick = pages[((n % pages.length) + pages.length) % pages.length];
-  const entry = list.find(item => item.slug === pick.s), date = new Date(); date.setDate(date.getDate() + dayOffset);
-  const passage = h('div', { className: 'rr-today-text' }, h('p', { className: 'rr-loading', textContent: 'Turning to the page…' }));
-  const where = h('p', { className: 'rr-today-where' });
-  const shared = h('div', { className: 'rr-today-shared' });
-  const older = Object.assign(button('The day before', { icon: 'back', className: 'rr-btn', onclick: () => { dayOffset--; buildToday(); } }), { disabled: dayOffset <= -6 });
-  const newer = Object.assign(button(dayOffset === -1 ? 'Back to today' : 'The day after', { className: 'rr-btn', onclick: () => { dayOffset++; buildToday(); } }), { hidden: dayOffset === 0 });
-  const then = data.now.length ? data.now[((n % data.now.length) + data.now.length) % data.now.length] : null;
-  mount.replaceChildren(
-    h('header', { className: 'rr-head rr-today-head' },
-      h('div', { className: 'rr-head-copy' }, h('p', { className: 'rr-eyebrow', textContent: (dayOffset === 0 ? 'Today · ' : '') + date.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }) }), h('h1', { textContent: pick.t }), h('p', { textContent: 'One page a day from the books on our shelf. The same page for everyone.' })),
-      h('div', { className: 'rr-head-actions' }, older, newer)),
-    h('div', { className: 'rr-today-grid' },
-      h('figure', { className: 'rr-today-page' }, cover(entry, 'rr-cover-s rr-today-cover'), h('blockquote', {}, passage), h('figcaption', {}, where),
-        h('div', { className: 'rr-today-actions' },
-          button('Keep reading from here', { icon: 'book', className: 'rr-btn rr-btn-solid', onclick: () => openFromPage(pick.s, pick.c, pick.b) }),
-          button('Quote card', { icon: 'image', className: 'rr-btn', onclick: async () => { const text = passage.dataset.quote; if (!text) return; store.count('cards'); (await import('/site/quote-card.mjs?v=rr014bc0f2d7')).openQuoteCard({ quote: text, title: entry.title, author: entry.author, year: entry.year, page: passage.dataset.page, look: document.documentElement.dataset.archiveTheme === 'night' ? 'night' : 'paper', link: `${location.origin}/archive#read/${pick.s}/${pick.c + 1}/b${pick.b}` }); } }))),
-      h('aside', { className: 'rr-today-side' },
-        h('section', { className: 'rr-side-card' }, h('h2', {}, icon('spark', 14), ' Why this page'), h('p', { textContent: pick.x })),
-        h('section', { className: 'rr-side-card' }, h('h2', {}, icon('people', 15), ' Readers on this page'), shared, sayForm(pick, entry, passage, shared)),
-        then && h('section', { className: 'rr-side-card rr-then' }, h('h2', { textContent: 'Then & now' }), h('p', {}, h('b', { textContent: 'Then: ' }), then.claim), h('p', {}, h('b', { textContent: 'Now: ' }), then.now), h('p', { className: 'rr-then-foot' }, then.v && h('span', { className: 'rdr-verdict', data: { v: then.v }, textContent: then.v }), h('button', { type: 'button', className: 'rr-link', textContent: `${then.title} »`, onclick: () => openFromPage(then.s) }))),
-        h('section', { className: 'rr-side-card rr-side-quiet' }, h('p', { textContent: 'Not in the mood for this one?' }), button('Open a random book', { icon: 'dice', className: 'rr-btn', onclick: () => randomBook() })))));
-  try {
-    const data2 = await book(pick.s), chapter = data2.chapters[pick.c], block = chapter.b[pick.b];
-    const page = pageAt(chapter, pick.b);
-    // the page's paragraph, and the next one when the first is short
-    const texts = [block[1]], after = chapter.b[pick.b + 1];
-    if (block[1].split(/\s+/).length < 110 && after?.[0] === 'p' && after[1].split(/\s+/).length < 160) texts.push(after[1]);
-    passage.replaceChildren(...texts.map(text => h('p', { textContent: text })));
-    passage.dataset.quote = block[1].length > 520 ? block[1].slice(0, 520).replace(/[^.!?]*$/, '').trim() || block[1].slice(0, 500) : block[1];
-    passage.dataset.page = page;
-    where.replaceChildren(h('strong', { textContent: entry.author }), `, ${entry.title}${entry.year ? ' (' + entry.year + ')' : ''} · chapter ${pick.c + 1}${page ? ' · p. ' + page : ''}`);
-    if (dayOffset === 0 && store.reading().tally.day !== store.today()) store.change(s => { s.tally.day = store.today(); s.tally.dailies = (s.tally.dailies || 0) + 1; });
-  } catch { passage.replaceChildren(h('p', { textContent: 'The page could not be fetched. Open the book to read it.' })); }
-  drawShared(pick, shared);
-}
-async function drawShared(pick, mount) {
-  let notes = [];
-  try { notes = (await notesFor(pick.s, pick.c)).filter(note => note.b === pick.b); } catch {}
-  mount.replaceChildren(...(notes.length ? notes.slice(0, 5).map(note => h('article', { className: 'rr-said' }, h('strong', { textContent: note.name }), h('p', { textContent: note.text || '“' + note.quote + '”' }))) : [h('p', { className: 'rr-sub', textContent: 'Nobody has said anything about this page yet.' })]));
-}
-function sayForm(pick, entry, passage, shared) {
-  const area = h('textarea', { rows: 3, maxLength: 1000, placeholder: 'What does this page make you think of?', ariaLabel: 'Your thought on this page' });
-  const name = h('input', { type: 'text', maxLength: 40, placeholder: 'Name (optional)', value: store.readerName(), ariaLabel: 'A name to sign with', autocomplete: 'nickname' });
-  const status = h('p', { className: 'rr-sub', role: 'status' });
-  const send = button('Post to the Reading room', { className: 'rr-btn rr-btn-solid' });
-  const form = h('form', { className: 'rr-say', onsubmit: async event => {
-    event.preventDefault();
-    const note = area.value.trim();
-    if (!note) { status.textContent = 'Write something first.'; area.focus(); return; }
-    send.disabled = true; status.textContent = 'Posting…';
-    try {
-      await shareNote({ slug: pick.s, c: pick.c, b: pick.b, quote: passage.dataset.quote || pick.t, note, title: entry.title, chapter: 'ch. ' + (pick.c + 1), page: passage.dataset.page || '' }, store.setReaderName(name.value));
-      area.value = ''; status.textContent = 'Posted. It also shows in the Forum.';
-      drawShared(pick, shared);
-    } catch (error) { status.textContent = (error.message || 'The Forum could not be reached.') + ' Your words are still here.'; }
-    send.disabled = false;
-  } }, area, h('div', { className: 'rr-say-row' }, name, send), status);
-  form.querySelector('button').type = 'submit';
-  return form;
-}
-
 // ---------- the reader's card ----------
 const STAMPS = [
   ['First page', 'Opened a book', t => t.opened >= 1], ['Chapter', 'Finished a chapter', t => t.chapters >= 1], ['Cover to cover', 'Finished a whole book', t => t.finished >= 1],
   ['Marginalia', 'Made five highlights or notes', t => t.highlights >= 5], ['Voice', 'Shared a note with readers', t => t.shared >= 1], ['Press', 'Made a quote card', t => t.cards >= 1],
-  ['Regular', 'Seven days in a row', t => t.streak >= 7], ['Daily', 'Read three daily pages', t => t.dailies >= 3], ['Wanderer', 'Opened three random books', t => t.randoms >= 3]
+  ['Regular', 'Seven days in a row', t => t.streak >= 7], ['Collector', 'Starred five books', t => t.stars >= 5], ['Wanderer', 'Opened three random books', t => t.randoms >= 3]
 ];
 export function openCard() {
   const made = store.card(), { box, body, open } = dialog('Reader’s card', 'rr-card-dialog');
@@ -308,14 +235,14 @@ export function openCard() {
 // ---------- wiring ----------
 function show(view) {
   if (view === 'read' && !built.read) buildRead();
-  if (view === 'today' && !built.today) buildToday();
 }
 document.addEventListener('btr:reading-view', event => show(event.detail?.view || document.body.dataset.readingView));
 document.addEventListener('btr:reading-change', () => { if (built.read) { drawContinue(); if (!document.documentElement.classList.contains('rdr-open')) drawBooks(); } });
 document.addEventListener('btr:reader-closed', () => { if (built.read) drawBooks(); });
+document.addEventListener('btr:books-ready', () => { if (built.read && currentView() === 'list') drawBooks(); });
 const cardButton = $('reader-card-open');
 if (cardButton) { cardButton.hidden = false; cardButton.onclick = async () => { if (!list.length) { try { list = await books(); } catch {} } openCard(); }; }
 store.visit();
 show(document.body.dataset.readingView);
 route();
-window.btrReading = { state: () => ({ view: document.body.dataset.readingView, books: list.length, shelf: currentView(), totals: store.totals(), day: dayOffset }), randomBook, search: async query => { window.btrArchive?.show('read'); if (!built.read) await buildRead(); return search(query); }, card: openCard, day: offset => { dayOffset = Math.max(-6, Math.min(0, offset)); return buildToday(); } };
+window.btrReading = { state: () => ({ view: document.body.dataset.readingView, books: list.length, shelf: currentView(), totals: store.totals() }), randomBook, search: async query => { window.btrArchive?.show('read'); if (!built.read) await buildRead(); return search(query); }, card: openCard };

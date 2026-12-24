@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// One cache version for the reading room's modules (archive.html: Read and Today tabs, the reader). The modules import
+// One cache version for the reading room's modules (archive.html: Read tab, the reader, the in-site book viewer). The modules import
 // each other, so they share a single stamp made from all of their contents; it is written into every import between
 // them and into the tags in archive.html. Run by tools/ship.sh; safe to run any time (no change, no write).
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -8,7 +8,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const MODULES = ['reading-room', 'reader', 'reading-ui', 'reading-data', 'reading-store', 'reading-notes', 'quote-card'];
+const MODULES = ['reading-room', 'book-view', 'reader', 'reading-ui', 'reading-data', 'reading-store', 'reading-notes', 'quote-card'];
 const files = [...MODULES.map(name => `site/${name}.mjs`), 'site/reading-room.css'];
 const stamp = new RegExp(`(/site/(?:${MODULES.join('|')})\\.mjs|/site/reading-room\\.css)\\?v=[A-Za-z0-9_-]+`, 'g');
 const hash = createHash('sha256');

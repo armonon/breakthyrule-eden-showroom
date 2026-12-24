@@ -3,10 +3,10 @@
 // Tree's sparks, the book's claims and then-and-now cards on the page that says them, readers' shared notes and your own.
 // Select text for highlight / note / quote card / copy. Listen reads aloud sentence by sentence with the browser's voice.
 // window.btrReader: open(slug, chapter, block), close(), state().
-import { h, icon, button, cover, toast, reduced, plural } from '/site/reading-ui.mjs?v=rr014bc0f2d7';
-import { books, book, pageAt, readingTime, searchBook, snippet } from '/site/reading-data.mjs?v=rr014bc0f2d7';
-import * as store from '/site/reading-store.mjs?v=rr014bc0f2d7';
-import { notesFor, shareNote } from '/site/reading-notes.mjs?v=rr014bc0f2d7';
+import { h, icon, button, cover, toast, reduced, plural } from '/site/reading-ui.mjs?v=rrd9d7c5109f';
+import { books, book, pageAt, readingTime, searchBook, snippet } from '/site/reading-data.mjs?v=rrd9d7c5109f';
+import * as store from '/site/reading-store.mjs?v=rrd9d7c5109f';
+import { notesFor, shareNote } from '/site/reading-notes.mjs?v=rrd9d7c5109f';
 
 const PREFS = 'btr-reader-prefs';
 export const LOOKS = [['paper', 'Paper'], ['night', 'Night'], ['typewriter', 'Typewriter'], ['bitmap', 'Bitmap']];
@@ -106,7 +106,9 @@ export async function open(slug, c = null, b = 0, { find = '', fromPage = false 
   try { [data, list] = await Promise.all([book(slug), books()]); }
   catch {
     ui.title.textContent = 'Book unavailable';
-    ui.page.replaceChildren(h('div', { className: 'rdr-empty' }, h('h1', { textContent: 'This book could not be opened.' }), h('p', { textContent: 'Check your connection and try again, or pick another book from the shelves.' }), h('p', {}, button('Try again', { className: 'rdr-cta', onclick: () => open(slug, c, b) }), button('Back to the shelves', { className: 'rdr-ghost', onclick: close }))));
+    const scan = /^ia-/.test(slug);
+    ui.page.replaceChildren(h('div', { className: 'rdr-empty' }, h('h1', { textContent: scan ? 'The text of this scan is not open.' : 'This book could not be opened.' }), h('p', { textContent: scan ? 'Some scans are lending copies with no open text. Its scanned pages still open here.' : 'Check your connection and try again, or pick another book from the shelves.' }),
+      scan && h('p', {}, button('See the scanned pages', { icon: 'book', className: 'rdr-cta', onclick: () => { let name = 'This book'; try { name = JSON.parse(sessionStorage.getItem('btr-book-' + slug) || '{}').title || name; } catch {} close(); window.btrBooks?.open({ title: name, url: 'https://archive.org/details/' + slug.slice(3) }); } })), h('p', {}, button('Try again', { className: 'rdr-cta', onclick: () => open(slug, c, b) }), button('Back to the shelves', { className: 'rdr-ghost', onclick: close }))));
     return;
   }
   const entry = list.find(item => item.slug === slug) || { slug, title: data.title, author: data.author, hue: data.hue, chapters: data.chapters.map(ch => ch.t) };
@@ -134,7 +136,7 @@ function address(b = null) {
   if (location.hash !== hash) history.replaceState(null, '', hash);
 }
 export function route() {
-  const match = /^#read\/([a-z0-9-]+)(?:\/(\d+))?(?:\/b(\d+))?$/.exec(location.hash);
+  const match = /^#read\/([a-z0-9-]+|ia-[A-Za-z0-9][A-Za-z0-9._-]{0,99})(?:\/(\d+))?(?:\/b(\d+))?$/.exec(location.hash);
   if (!match) { if (root && !root.hidden) { const back = cameFromPage; cameFromPage = false; close(); cameFromPage = back; } return false; }
   const c = match[2] ? Number(match[2]) - 1 : null, b = match[3] ? Number(match[3]) : 0;
   if (at && !root.hidden && at.slug === match[1] && at.c === (c ?? -1)) { if (b) jump(b, true); return true; }
@@ -181,18 +183,28 @@ function coverPage() {
         h('h1', { textContent: data.title }),
         h('p', { className: 'rdr-byline', textContent: [data.author, data.year, data.credit].filter(Boolean).join(' · ') }),
         h('p', { className: 'rdr-lede', textContent: data.lede }),
-        h('p', { className: 'rdr-facts', textContent: `${plural(data.chapters.length, 'chapter')} · about ${readingTime(total)} of reading · public domain, the whole text` }),
+        h('p', { className: 'rdr-facts', textContent: `${plural(data.chapters.length, data.outside ? 'part' : 'chapter')} · about ${readingTime(total)} of reading · ${data.outside ? 'the whole text, from ' + data.credit : 'public domain, the whole text'}` }),
         h('p', { className: 'rdr-actions' },
           button(resume ? `Continue: ${shortChapter(data, saved.c)}` : 'Start reading', { icon: 'book', className: 'rdr-cta', onclick: () => resume ? go(saved.c, saved.b) : go(0) }),
-          resume && button('Start over', { className: 'rdr-ghost', onclick: () => go(0) })))),
+          resume && button('Start over', { className: 'rdr-ghost', onclick: () => go(0) }),
+          starButton(data)))),
     data.about && h('section', { className: 'rdr-about' }, h('h2', { textContent: 'About this book' }), h('p', { textContent: data.about })),
     loose.length && h('section', { className: 'rdr-about' }, h('h2', { textContent: 'Then & now' }), ...loose.map(note => noteCard({ kind: 'now', ...note }, true))),
     h('nav', { className: 'rdr-contents', ariaLabel: 'Contents' }, h('h2', { textContent: 'Contents' }), contentsList(done)),
     h('p', { className: 'rdr-source' },
       data.scan && h('a', { href: 'https://archive.org/details/' + data.scan, target: '_blank', rel: 'noopener', textContent: 'See the original scan ↗' }),
-      h('a', { href: '/knowledge/books/' + data.slug + '/', textContent: 'What the Knowledge Tree found in it »' })),
-    h('p', { className: 'rdr-fine', textContent: `Scanned text${data.year ? ' (' + data.year + ')' : ''}: expect the odd misread word.` })
+      data.outside ? (!data.scan && data.source && h('a', { href: data.source, target: '_blank', rel: 'noopener', textContent: 'Its page at ' + data.credit + ' ↗' })) : h('a', { href: '/knowledge/books/' + data.slug + '/', textContent: 'What the Knowledge Tree found in it »' })),
+    h('p', { className: 'rdr-fine', textContent: data.outside && !data.ocr ? 'The text comes from ' + data.credit + ', read here in our reader.' : `Scanned text${data.year ? ' (' + data.year + ')' : ''}: expect the odd misread word.` })
   ];
+}
+// Keep this book in your collection (the Collection tab).
+function starButton(data) {
+  const record = { slug: data.slug, title: data.title, author: data.author, source: data.outside ? data.credit : 'Read here in full', url: '/archive#read/' + data.slug };
+  const control = button('', { icon: 'star', className: 'rdr-ghost rdr-star' });
+  const draw = () => { const on = store.starred(record); control.setAttribute('aria-pressed', String(on)); control.querySelector('.rr-btn-label').textContent = on ? 'In your collection' : 'Save to your collection'; };
+  control.onclick = () => { const on = store.toggleStar(record); draw(); toast(on ? 'Saved. It is in your Collection tab.' : 'Taken out of your collection.'); };
+  draw();
+  return control;
 }
 function contentsList(done = new Set(store.place(at.slug)?.done || [])) {
   const { data, c } = at;
@@ -460,7 +472,7 @@ function noteEditor(parts, existing = null, rect = null) {
   area.focus();
 }
 async function quote(text, b) {
-  const { openQuoteCard } = await import('/site/quote-card.mjs?v=rr014bc0f2d7');
+  const { openQuoteCard } = await import('/site/quote-card.mjs?v=rrd9d7c5109f');
   store.count('cards');
   const { data, c, slug } = at;
   openQuoteCard({ quote: text, title: data.title, author: data.author, year: data.year, page: pageAt(data.chapters[c], b), look: lookNow(), link: `${location.origin}/archive#read/${slug}/${c + 1}/b${b}` });
