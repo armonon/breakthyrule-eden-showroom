@@ -1230,23 +1230,24 @@ $('night-dialog').addEventListener('close',()=>{if(expedition.active()&&expediti
 for(const b of [nightLaunch,rangeLaunch,battleLaunch,arenaLaunch])b.classList.add('play-moved');
 const finePointerOnly=()=>matchMedia('(pointer: fine)').matches;
 function goToJester(){
- const root=residents.get('violet-trickster')?.root;if(!root||!state.ready)return;
- go('spawn',true);const p=root.position,away=new T.Vector3(0,0,2.4).applyAxisAngle(new T.Vector3(0,1,0),root.rotation.y);
- window.breakThyRuleShowroom.teleport(p.x+away.x,p.z+away.z,Math.atan2(-away.x,-away.z));
- play?.hint('jester','WALK UP TO HIM · F JAB · G HAYMAKER · HOLD Q TO BLOCK · ? FOR ALL CONTROLS');
+ const ring=extras?.fightNight,root=residents.get('violet-trickster')?.root;if(!root||!state.ready)return;
+ go('spawn',true);
+ // Fight Night at the theatre (eden-extras.js): he is brought to you, squared up, and the bell goes when you have landed.
+ if(ring){window.breakThyRuleShowroom.teleport(ring.x,ring.z,ring.yaw);setTimeout(()=>{if(!ring.on)ring.start();},900);}
+ else{const p=root.position,away=new T.Vector3(0,0,2.4).applyAxisAngle(new T.Vector3(0,1,0),root.rotation.y);window.breakThyRuleShowroom.teleport(p.x+away.x,p.z+away.z,Math.atan2(-away.x,-away.z));}
 }
 const play=window.createPlayMenu?.({nav:document.querySelector('.view-nav'),after:$('amphitheater-view'),stage,
  graphics:{levels:Object.entries(GRAPHICS).map(([id,q])=>({id,label:q.label})),get:()=>graphics,set:setGraphics},
  onOpen(){keys.clear();walkVelocity.set(0,0,0);if(document.pointerLockElement)document.exitPointerLock();},onClose:requestDraw,
  context:()=>battle?.active()?'battle':arena?.active()?'arena':expedition?.active()?'expedition':combat?.armed()||combat?.inRange()?'armed':fistsEngaged()?'fists':'walk',
  items:[
-  {id:'battle',title:'NU APPLE · ARENA',text:'Open Match: pistols, bots and rooftop parkour. Find eight pages and discover what waits beyond the pyramid.',keys:mobileDevice?'TOUCH TO AIM & FIRE · DRAG OUTSIDE THE STICK TO SPRINT':'F INTERACT · EIGHT PAGES · OPEN MATCH',
+  {id:'battle',title:'NU APPLE',text:'Open Match: pistols, bots and rooftop parkour. Find eight pages and discover what waits beyond the pyramid.',keys:mobileDevice?'TOUCH TO AIM & FIRE · DRAG OUTSIDE THE STICK TO SPRINT':'F INTERACT · EIGHT PAGES · OPEN MATCH',
    run(){battleLaunch.click();play?.hint('battle','RECOVER EIGHT PAGES · FOLLOW THE ROAD TO THE OFFICE · WALK BACK THROUGH THE DOOR TO RETURN TO EDEN');}},
   {id:'hoops',title:'THE ORCHARD COURT',text:'Pickup basketball in the garden, 2v2 or 3v3. Break ankles, hit your timing, first to eleven.',keys:mobileDevice?'STICK TO MOVE · HOLD AND LET GO TO SHOOT':'W A S D · HOLD SPACE TO SHOOT · E PASS · Q CROSSOVER',available:()=>!!hoops,run:()=>hoops?.open()},
   {id:'jester',title:'FIGHT THE JESTER',text:'The Violet Trickster dances by the museum. Punch him and he fights back: uppercuts, tackles and taunts.',keys:'F JAB · G HAYMAKER · Q BLOCK',run:goToJester},
   {id:'range',title:'FIRING RANGE',text:'Steel targets and posts on the brick road, beyond the hidden door. Try every weapon.',keys:'1–7 DRAW · CLICK FIRE · X PUT AWAY',available:finePointerOnly,note:'Needs a mouse and keyboard.',
    run(){rangeLaunch.click();play?.hint('range','1–7 DRAW · CLICK TO FIRE · WHEEL SWAPS · X PUTS IT AWAY · ? FOR ALL CONTROLS');}},
-  {id:'expedition',title:'SOLO HUNT',text:'The separate bell-start expedition: ring the Moon Temple bell, recover eight pages and reach the pyramid. Three defensive flares buy time.',keys:'E INTERACT · F FLASHLIGHT · G FLARE',run:()=>nightLaunch.click()},
+  {id:'expedition',title:'BEYOND EDEN',text:'The solo hunt at night: ring the Moon Temple bell, recover eight pages and reach the pyramid. Three defensive flares buy time.',keys:'E INTERACT · F FLASHLIGHT · G FLARE',run:()=>nightLaunch.click()},
   {id:'free-world',title:'FREE WORLD',text:'Start in the night district, then step through its doorway into an endless land. Build forts, defend them and knock everything down.',keys:'OPENS ITS OWN PAGE',run:()=>{location.href='/open-world.html'+location.search;}},
   {id:'breakline',title:'BREAKLINE',text:'Four against four with bots. One life a round, shields that don\'t come back, a neutral flag. First to five rounds.',keys:'OPENS ITS OWN PAGE',run:()=>{location.href='/breakline.html';}},
   {id:'cowninja',title:'COWNinja',text:'Sneak into a slaughterhouse at night, free the cows, ride one and lead the whole herd out to safety.',keys:'OPENS ITS OWN PAGE',run:()=>{location.href='/cowninja.html';}},

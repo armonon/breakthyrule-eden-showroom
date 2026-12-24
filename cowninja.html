@@ -121,6 +121,7 @@
           <p class="cn-title-sub">DEMO 1 · ONE NIGHT · THIRTY-EIGHT COWS</p>
           <nav class="cn-menu" aria-label="Main menu">
             <button id="cn-enter" type="button" class="cn-primary">PLAY</button>
+            <button id="cn-resume-run" type="button" hidden>CONTINUE</button>
             <button type="button" data-open="controls">CONTROLS</button>
             <button type="button" data-open="settings">SETTINGS</button>
             <button type="button" data-open="credits">CREDITS</button>
@@ -268,7 +269,7 @@
   <script defer src="/character-motion.js?v=20261125-mixamo"></script>
   <script defer src="/character-rocketbox.js"></script>
   <script defer src="/character-model.js"></script>
-  <script type="module" src="/cowninja/main.js?v=23"></script>
+  <script type="module" src="/cowninja/main.js?v=24"></script>
 <script>
 // Netlify's clean links turn "/showroom.html" into "/showroom" (the game picker). Set here, the way back is the garden itself.
 for (const a of document.querySelectorAll('a[href="/showroom"],a[href="/showroom.html"]')) a.setAttribute('href', '/showroom.html');

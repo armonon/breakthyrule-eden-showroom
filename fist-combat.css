@@ -32,3 +32,7 @@ body:has(dialog[open]) #fight-pad{display:none}
 #sky-door-prompt[hidden],#museum-door-prompt[hidden]{display:none}
 @media(prefers-reduced-motion:reduce){#fight-pop.show,#fight-ko strong,.fight-stars{animation:none}#fight-pop.show{opacity:1;transform:translate(-50%,-50%)}}
 .fight-stamina{position:absolute;left:0;bottom:0;height:2px;width:100%;background:#fff6c4;transition:width .1s linear}
+/* Fight Night: the page's own titles and buttons leave the ring; the bars and keys are all there is to read. */
+body.fight-night :is(.world-caption,.world-topline,.view-nav,.btr-world-tools,#controls-help,#play-tip,#npc-prompt,#music-prompt,#garden-effects,#movement-hint,#btr-caption){visibility:hidden}
+body.fight-night #fight-hud{top:20px}
+body.fight-night #eden-bout{top:76px}

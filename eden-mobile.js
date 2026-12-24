@@ -79,7 +79,7 @@ root.createEdenMobile=function({host,ready,active,blocked,look,move,jump,jumpUp=
   if(nextMobile!==mobile){mobile=nextMobile;document.body.classList.toggle('eden-mobile',mobile);}
   if(nextEnabled!==enabled){enabled=nextEnabled;document.body.classList.toggle('eden-mobile-explore',enabled);ui.hidden=!enabled;if(!enabled&&sheet.open)sheet.close();}
   if(playing!==nextPlaying){playing=nextPlaying;controls.hidden=!playing;pad.hidden=!playing;q('.em-reticle').hidden=!playing;if(!playing)reset();}
-  document.body.classList.toggle('eden-mobile-fight',nextPlaying&&fight);const fightButton=q('[data-command="fight"]');fightButton.disabled=!nextPlaying;fightButton.setAttribute('aria-pressed',String(fight));fightButton.setAttribute('aria-label',fight?'Hide fight controls':'Show fight controls');
+  document.body.classList.toggle('eden-mobile-fight',nextPlaying&&(fight||document.body.classList.contains('fight-night')));const fightButton=q('[data-command="fight"]');fightButton.disabled=!nextPlaying;fightButton.setAttribute('aria-pressed',String(fight));fightButton.setAttribute('aria-label',fight?'Hide fight controls':'Show fight controls');
   ui.classList.toggle('is-blocked',!nextPlaying);q('[data-command="shop"]').disabled=!ready();
   const title=document.querySelector('.world-caption h1')?.textContent||'Garden of Eden';if(q('.em-place').textContent!==title)q('.em-place').textContent=title;updateView();
  }

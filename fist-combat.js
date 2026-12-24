@@ -238,9 +238,11 @@ window.createFistCombat=function({T,scene,camera,residents,jesterId='violet-tric
   if(!ensureJester())return 'miss';const t=now();
   if(jester.ragdoll?.active){jester.ragdoll.push('spine',direction.clone().multiplyScalar(power*1.4).setY(1.2));if(Math.random()<.4)say('hurt');return 'ragdoll';}
   if(jester.mode==='getup')return 'blocked';
+  // Fight Night: he takes twice the beating, and guards a third of your lighter punches.
+  if(jester.bout)damage*=.5;
   const fresh=jester.mode==='path'||t-jester.lastProvoked>12;activate();jester.lastProvoked=t;
   // The jester's guard wears down too: each block costs a third of it, and once broken he can't block for a moment.
-  if(['engage','attack'].includes(jester.mode)&&!fresh&&kind!=='power'&&t>(jester.guardBrokenUntil||0)&&Math.random()<.2){
+  if(['engage','attack'].includes(jester.mode)&&!fresh&&kind!=='power'&&t>(jester.guardBrokenUntil||0)&&Math.random()<(jester.bout?.34:.2)){
    jester.guard=(jester.guard??100)-34;
    if(jester.guard>0){play('Guard',{fade:.06});say('blocked');jester.hp-=Math.round(damage*.25);return 'blocked';}
    jester.guard=100;jester.guardBrokenUntil=t+2.5;window.EdenMelee?.land('broken',{hitStop});say('Whoa—!',true);}
@@ -312,7 +314,7 @@ window.createFistCombat=function({T,scene,camera,residents,jesterId='violet-tric
     if(dist<1.7&&facing>.6&&!player.down){const result=hurt({damage:a.name==='Uppercut'?16:a.name==='Cross'?10:7,direction:dir.clone(),kind:a.name==='Uppercut'?'uppercut':'jab'});if(result!=='down'||player.down){if(Math.random()<.35&&!player.down)say('landed');}}
     else sfx('whoosh');
    }
-   if(time>=info.duration-.02){setMode('engage');play('Guard',{fade:.12});jester.attackReady=t+rand(.45,1.1);}
+   if(time>=info.duration-.02){setMode('engage');play('Guard',{fade:.12});jester.attackReady=t+(jester.bout?rand(.3,.8):rand(.45,1.1));}
    return true;
   }
   if(mode==='tackle'){
@@ -373,7 +375,7 @@ window.createFistCombat=function({T,scene,camera,residents,jesterId='violet-tric
   busy=updateJester(t,dt)||busy;
   updateFists(t,dt);
   // Speech bubble and KO stars ride the jester's head.
-  if(jester.entry?.root&&t<bubbleUntil){bubble.visible=true;bubble.position.copy(headPosition()).y+=.42;bubble.material.opacity=Math.min(1,(bubbleUntil-t)*3);busy=true;}else bubble.visible=false;
+  if(jester.entry?.root&&t<bubbleUntil){bubble.visible=true;{const near=Math.min(1,Math.max(.42,camera.position.distanceTo(headPosition())/4));bubble.scale.set(1.7*near,.53*near,1);bubble.position.copy(headPosition()).y+=.16+.26*near;}/* nose to nose it would fill the screen */bubble.material.opacity=Math.min(1,(bubbleUntil-t)*3);busy=true;}else bubble.visible=false;
   stars.visible=!!jester.entry&&(jester.mode==='ko'||jester.mode==='dizzy');
   if(stars.visible){const head=headPosition().clone();stars.children.forEach((s,i)=>{const a=t*3.2+i*Math.PI/2;s.position.set(head.x+Math.cos(a)*.3,head.y-.25+Math.sin(t*5+i)*.04,head.z+Math.sin(a)*.3);});}
   for(const s of flashes){const age=t-s.userData.born;s.visible=age<.32;if(s.visible){const k=age/.32,size=(s.userData.big?1:.7)*(.6+k*.8);s.scale.set(size,size,1);s.material.opacity=1-k*k;s.material.rotation=k*.3;busy=true;}}

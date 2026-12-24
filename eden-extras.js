@@ -124,10 +124,10 @@ window.createEdenExtras=function({T,scene,camera,garden,combat,secrets,collectio
   if(bout)return;const p=getPlayer();if(!p)return;
   const forward=p.forward.clone().setY(0).normalize(),at=p.position.clone().setY(0).addScaledVector(forward,2.6),yaw=Math.atan2(-forward.x,-forward.z);
   if(!combat?.startBout(at,yaw)){secrets.notify('The Trickster is still seeing stars. Try again in a moment.');return;}
-  bout={start:now(),dealt:0,taken:0};ambience?.setCrowd?.(1);ambience?.bell?.();banner.hidden=false;requestDraw();
+  bout={start:now(),dealt:0,taken:0};document.body.classList.add('fight-night');ambience?.setCrowd?.(1);ambience?.bell?.();banner.hidden=false;requestDraw();
  }
  function endBout(result){
-  if(!bout)return;const seconds=now()-bout.start,r=progress.ring;bout=null;combat.endBout();ambience?.setCrowd?.(0);
+  if(!bout)return;const seconds=now()-bout.start,r=progress.ring;bout=null;document.body.classList.remove('fight-night');combat.endBout();ambience?.setCrowd?.(0);
   if(result==='win'){r.wins++;r.best=r.best?Math.min(r.best,seconds):seconds;}else r.losses++;
   r.history=[{result,seconds:+seconds.toFixed(1),at:Date.now()},...(r.history||[])].slice(0,10);secrets.changed();board.userData.redraw();
   // Signed in to the Eden server: the bout goes on the room's ladder (server/world.mjs).
@@ -147,7 +147,7 @@ window.createEdenExtras=function({T,scene,camera,garden,combat,secrets,collectio
  const ROUND=120;
  function updateBout(){
   if(!bout)return false;const left=ROUND-(now()-bout.start),state=combat.inspect();
-  banner.textContent='FIGHT NIGHT · '+Math.max(0,Math.ceil(left))+'s · TRICKSTER '+state.jester.hp+' HP';
+  banner.textContent='FIGHT NIGHT · '+Math.max(0,Math.ceil(left))+'s · FIRST DOWN LOSES';
   if(left<=0){endBout(bout.dealt>=60&&state.player.hp>=state.jester.hp?'decision':'loss');}
   return true;
  }
@@ -162,6 +162,8 @@ window.createEdenExtras=function({T,scene,camera,garden,combat,secrets,collectio
   return busy;
  }
  return {
+  // The Play menu's fight: beside the bell, on open ground, facing the ring; the bell goes at once.
+  fightNight:{x:theater.x+3.2,z:theater.z+7.4,yaw:Math.PI,start:ringBell,get on(){return !!bout;}},
   update,
   blocks(next){return Math.hypot(next.x-bellAt.x,next.z-bellAt.z)<.35||(Math.abs(next.x-TOLL.x)<.5&&Math.abs(Math.abs(next.z-TOLL.z)-1.3)<.45);},
   inspect:()=>({hidden:hidden.map(h=>({id:h.id,found:progress.found.includes(h.id),loaded:!!h.model})),drop:dropState(),toll:!!progress.toll,roadMeters:Math.round(progress.roadMeters||0),bout:bout?{seconds:+(now()-bout.start).toFixed(1),dealt:bout.dealt}:null,ring:progress.ring})

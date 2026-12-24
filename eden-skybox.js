@@ -88,7 +88,7 @@ window.createEdenSkybox=function(T,scene,{sky,roadX,reduced=false,bounds={minX:-
  const glowMat=color=>new T.MeshBasicMaterial({color,transparent:true,toneMapped:false,fog:false,depthWrite:false});
  const signCanvas=document.createElement('canvas');signCanvas.width=1024;signCanvas.height=256;
  {const c=signCanvas.getContext('2d');c.fillStyle='rgba(18,12,8,.92)';c.fillRect(0,0,1024,256);c.strokeStyle='#ffc56b';c.lineWidth=10;c.strokeRect(14,14,996,228);
-  c.textAlign='center';c.textBaseline='middle';c.shadowColor='#ff5a3c';c.shadowBlur=36;c.fillStyle='#fff1d6';c.font='700 132px "Barlow Condensed","Arial Narrow",sans-serif';c.fillText('THE ARENA',512,112);
+  c.textAlign='center';c.textBaseline='middle';c.shadowColor='#ff5a3c';c.shadowBlur=36;c.fillStyle='#fff1d6';c.font='700 132px "Barlow Condensed","Arial Narrow",sans-serif';c.fillText('NU APPLE',512,112);
   c.shadowBlur=12;c.fillStyle='#ffc56b';c.font='600 46px "DM Sans",Arial,sans-serif';c.fillText('OPEN MATCH  ·  WALK THROUGH THE DOOR',512,206);}
  const signTex=new T.CanvasTexture(signCanvas);signTex.colorSpace=T.SRGBColorSpace;signTex.anisotropy=4;
  const sign=new T.Mesh(new T.PlaneGeometry(2.7,.675),new T.MeshBasicMaterial({map:signTex,transparent:true,toneMapped:false,fog:false}));

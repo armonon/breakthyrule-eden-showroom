@@ -29,3 +29,5 @@ body.in-expedition #garden-effects,body.in-expedition .world-topline,body.in-exp
 .night-tools #night-view{width:auto;min-width:55px;font-size:11px}.night-tools #night-view[hidden]{display:none}
 
 .night-tools #night-reset{width:auto;min-width:90px;font-size:11px;white-space:nowrap}.night-tools #night-reset[hidden]{display:none}
+/* The rarely needed buttons (view, bail, reset) sit behind one ⋯ */
+.night-tools:not(.more) :is(#night-view,#night-bail,#night-reset){display:none}

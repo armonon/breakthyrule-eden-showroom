@@ -2119,9 +2119,9 @@
    ready(){build();return armsRig?armsRig.ready.then(()=>true,()=>false):Promise.resolve(false);},
    // A copy of a gun for the world (loot, bots' hands). vid: a variant, whose model arrives later; onReady(model) runs
    // when it is in place (callers restyle its materials then).
-   weaponModel(id,vid=null,onReady=null){build();const v=variantOfSpec(id,vid);
+   weaponModel(id,vid=null,onReady=null,later=null/* later(load): the caller says when the model is worth fetching */){build();const v=variantOfSpec(id,vid);
     if(v){const g=new T.Group(),done=src=>{const c=src.clone(true);c.traverse(x=>{x.visible=true;if(x.isMesh)x.frustumCulled=true;});g.add(c);onReady?.(c);requestFrame();};
-     if(id==='c4')throwableModel(v).then(done).catch(()=>{});else armsRig?.loadVariant(id,v).then(gun=>done(gun.model)).catch(()=>{});return g;}
+     const fetchIt=()=>{if(id==='c4')throwableModel(v).then(done).catch(()=>{});else armsRig?.loadVariant(id,v).then(gun=>done(gun.model)).catch(()=>{});};if(later)later(fetchIt);else fetchIt();return g;}
     if(id==='c4'){const g=buildC4Block();return g;}const w=armsRig?.weapons[id];if(!w)return null;const c=w.model.clone(true),own=weaponSkins;/* its own materials: the ones in your hands are dimmed with the place you stand in */c.traverse(x=>{x.visible=true;if(x.isMesh&&!Array.isArray(x.material)&&x.material){let m=own.get(x.material);if(!m){m=x.material.clone();m.onBeforeCompile=x.material.onBeforeCompile;m.customProgramCacheKey=x.material.customProgramCacheKey;m.envMapIntensity=studio.get(x.material)??x.material.envMapIntensity;own.set(x.material,m);}x.material=m;}});return c;},
    setHudMode(mode){build();hud.el.dataset.mode=mode||'';},
    armed:()=>armed,

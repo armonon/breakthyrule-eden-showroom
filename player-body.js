@@ -181,7 +181,7 @@
       const k=1-Math.exp(-dt/.07);ride.f+=(clamp(f-ride.base,-.13,.13)-ride.f)*k;ride.l+=(clamp(l,-.09,.09)-ride.l)*k;
       ride.out.set(Math.sin(yaw)*ride.f+Math.cos(yaw)*ride.l,0,Math.cos(yaw)*ride.f-Math.sin(yaw)*ride.l).multiplyScalar(1-thirdView);}
      else ride.out.set(0,0,0);}
-    if(heldMesh)heldMesh.visible=thirdView>.15&&!hands&&model.root.visible;
+    if(heldMesh)heldMesh.visible=(thirdView>.15||!hideArms)/* your own arms are in view: so is what they hold */&&!hands&&model.root.visible;
    },
    // Click on something within reach: the hand gets there first, then the caller opens it.
    // The body's own vertical bob for the first-person camera, or null when the body is not what the camera rides.
