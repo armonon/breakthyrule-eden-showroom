@@ -1,7 +1,7 @@
 // Ground routes for the herd: a 1 m grid of where a cow can stand, and flow fields over it (a breadth-first flood
 // from a destination, so every cell knows which neighbour is one step closer). A field is cheap (a few ms) and is
 // rebuilt when its destination moves to another cell or a gate opens.
-export function createNav({ world, bounds = [-60, 104, -160, 76], cell = 1, radius = .75 }) {
+export function createNav({ world, bounds = [-60, 104, -262, 76], cell = 1, radius = .75 }) {
   const [x0, x1, z0, z1] = bounds, cols = Math.ceil((x1 - x0) / cell), rows = Math.ceil((z1 - z0) / cell), N = cols * rows;
   let open = new Uint8Array(N), version = 0;
   const col = x => Math.floor((x - x0) / cell), row = z => Math.floor((z - z0) / cell), inside = (c, r) => c >= 0 && r >= 0 && c < cols && r < rows;

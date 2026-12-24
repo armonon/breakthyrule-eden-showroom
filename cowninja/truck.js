@@ -59,7 +59,7 @@ export function createTruck({ scene, physics, world, cow, blood, onEvent, assets
       body.setVelocity(nfx * speed + -nfz * lat * keep, v[1], nfz * speed + nfx * lat * keep); body.setSpin(0, -yawRate, 0);
     }
     // Contact with the cow, in the truck's own frame.
-    if (!live) return;
+    if (!live || (c.onFoot && (c.y || 0) > 1.4)) return;   // up on something: it drives past underneath
     tmp.set(c.x - t.p[0], 0, c.z - t.p[2]); local.set(tmp.dot(right), 0, -tmp.dot(fwd)); // x: to its right, z: ahead of its nose
     const nearSide = Math.abs(local.x) < HALF[0] + 1.25 && Math.abs(local.z) < HALF[2] + .5, nearEnd = Math.abs(local.x) < HALF[0] + .55 && Math.abs(local.z) < HALF[2] + 1.35;
     if ((nearSide || nearEnd) && hitCool <= 0 && upright) {

@@ -27,6 +27,7 @@ export function installStory(ctx) {
 
   // ---------------------------------------------------------------- calls
   hooks.on('round', round => {
+    if (ctx.rules().ffa) { ctx.feel.matchPoint = false; return; }
     const R = ctx.rules(), [a, b] = game.score, last = R.toWin - 1;
     let call = '';
     if (a === last && b === last) call = 'DECIDING ROUND';
@@ -49,9 +50,9 @@ export function installStory(ctx) {
   hooks.on('died', (o, by, info) => {
     if (by && by !== o) {
       const d = Math.hypot(o.x - by.x, o.z - by.z), s = streak.get(by) || { n: 0, at: -9, all: 0 };
-      s.n = by.clock - s.at < 4 ? s.n + 1 : 1; s.at = by.clock; s.all++; streak.set(by, s);
+      s.n = by.clock - s.at < 4 ? s.n + 1 : 1; s.at = by.clock; s.all++; streak.set(by, s); if (ctx.rules().ffa) streak.delete(o);
       const size = game.fighters.length / 2;
-      if (s.all === size && size > 2) add(95, by, { kind: 'ace', say: `${by.name} took down all ${size}` });
+      if (!ctx.rules().ffa && s.all === size && size > 2) add(95, by, { kind: 'ace', say: `${by.name} took down all ${size}` });
       else if (s.n >= 2) add(30 + 20 * s.n, by, { kind: 'multi', say: `${by.name} · ${['', '', 'two', 'three', 'four'][Math.min(4, s.n)]} in a row` });
       if (info.weapon === 'halflight' && d > 18) add(30 + d, by, { kind: 'long', say: `${by.name} · long shot from ${d | 0} m` });
       if (info.kind === 'back') add(52, by, { kind: 'back', say: `${by.name} caught ${o.name} from behind` });
@@ -62,6 +63,7 @@ export function installStory(ctx) {
       add(8 + game.round, by, { kind: 'pick', say: `${by.name} dropped ${o.name}` });
     }
     // Who is left alone against two or more (the fallen still counts as alive here: the hook fires before the fall).
+    if (ctx.rules().ffa) return;
     const left = [0, 1].map(t => game.fighters.filter(f => f.team === t && f.alive && f !== o));
     for (const t of [0, 1]) if (!lone && left[t].length === 1 && left[1 - t].length >= 2) lone = { f: left[t][0], n: left[1 - t].length };
   });
@@ -80,6 +82,6 @@ export function installStory(ctx) {
     if (!box) { box = document.createElement('div'); box.id = 'over-story'; $('over-board').before(box); $('again').textContent = 'REMATCH'; }
     const b = best(), css = f => TEAM[f.team].css;
     box.innerHTML = `<div class="best"><small>BEST PLAYER</small><b style="color:${css(b)}">${b.name}</b><span>${b.kills} kills · ${Math.round(b.damage)} damage${b.caps ? ` · ${b.caps} flag${b.caps > 1 ? 's' : ''}` : ''}</span></div>`
-      + `<ol>${ctx.feel.moments().map(m => `<li><i style="background:${css(m.who)}"></i>${m.text}<em>round ${m.round}</em></li>`).join('')}</ol>`;
+      + `<ol>${ctx.feel.moments().map(m => `<li><i style="background:${css(m.who)}"></i>${m.text}${ctx.rules().ffa ? '' : `<em>round ${m.round}</em>`}</li>`).join('')}</ol>`;
   });
 }

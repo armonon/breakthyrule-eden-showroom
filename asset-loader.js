@@ -73,10 +73,11 @@
   const now=ticked=performance.now();if(!wanted.size)return;
   stats.frames++;stats.maxWanted=Math.max(stats.maxWanted,wanted.size);
   // A long line (a whole street arriving) gets more time a frame, up to three budgets, so nothing waits long.
-  const budget=budgetMs*Math.min(3,1+wanted.size/32);
+  // Behind an opaque loading screen (worlds.js) nobody sees a slow frame: upload in long runs.
+  const hidden=!!window.edenLoadingHidden?.(),budget=hidden?40:budgetMs*Math.min(3,1+wanted.size/32);
   // A big picture (a megapixel or more) ends the frame's uploads: a second one in the same frame waits on the copy of
   // the first (measured 3 ms, then 25-50 ms), so two make one hitch where two frames each take a small share.
-  for(const texture of wanted){const img=texture.image,big=(img?.width||0)*(img?.height||0)>=1<<20;upload(texture);if(big||performance.now()-now>=budget)break;}
+  for(const texture of wanted){const img=texture.image,big=(img?.width||0)*(img?.height||0)>=1<<20;upload(texture);if(big&&!hidden||performance.now()-now>=budget)break;}
   stats.worstMs=Math.max(stats.worstMs,+(performance.now()-now).toFixed(1));onUpload?.();
   if(wanted.size)wake();
  }
@@ -148,8 +149,9 @@ window.finishArchivePrints=function(gltf){
  function resolve(url){const u=new URL(url,location.href);return u.origin===location.origin&&variants[u.pathname]?new URL(variants[u.pathname],location.href).href:u.href;}
  function pumpFetch(){while(fetching<(compact?2:4)&&fetchQueue.length){fetchQueue.sort((a,b)=>b.rank-a.rank);const task=fetchQueue.shift();fetching++;task.run().then(task.resolve,task.reject).finally(()=>{fetching--;pumpFetch();});}}
  function scheduleFetch(run,priority){return new Promise((resolve,reject)=>{fetchQueue.push({run,resolve,reject,rank:priority==='high'?2:priority==='low'?0:1});pumpFetch();});}
- function pumpDecode(){while(decoding<(compact?1:2)&&decodeQueue.length){const task=decodeQueue.shift();decoding++;task.run().then(task.resolve,task.reject).finally(()=>{decoding--;pumpDecode();});}}
- function scheduleDecode(run){return new Promise((resolve,reject)=>{decodeQueue.push({run,resolve,reject});pumpDecode();});}
+ // The landmark a loading screen waits for goes before the street props (priority 'high'); behind the screen more at once.
+ function pumpDecode(){while(decoding<(compact?1:window.edenLoadingHidden?.()?5:2)&&decodeQueue.length){const at=decodeQueue.findIndex(t=>t.high),task=decodeQueue.splice(Math.max(0,at),1)[0];decoding++;task.run().then(task.resolve,task.reject).finally(()=>{decoding--;pumpDecode();});}}
+ function scheduleDecode(run,high){return new Promise((resolve,reject)=>{decodeQueue.push({run,resolve,reject,high});pumpDecode();});}
  function remember(key,data){if(data.byteLength>maxBytes)return;byteCache.set(key,data);cachedBytes+=data.byteLength;while(cachedBytes>maxBytes){const oldest=byteCache.keys().next().value;cachedBytes-=byteCache.get(oldest).byteLength;byteCache.delete(oldest);}}
  async function bytes(url,priority){
   if(byteCache.has(url)){const data=byteCache.get(url);byteCache.delete(url);byteCache.set(url,data);return data;}
@@ -168,10 +170,12 @@ window.finishArchivePrints=function(gltf){
     return finishCollectionArtwork(model,url);
    }
    return model;
-  });
+  },options.priority==='high');
  };
  // Only the download, ahead of time: the model() call that follows finds the bytes here (or joins the download).
  window.showroomPrefetchModel=url=>{bytes(resolve(url),'low').catch(()=>{});};
+ // Models still on their way or being unpacked, for a loading screen that wants them done before it lifts.
+ window.showroomModelsPending=()=>fetching+fetchQueue.length+decoding+decodeQueue.length;
  window.showroomResolveModel=resolve;
  // Soft frontal fill reveals black fabric; two rear lights separate its edges from the same backdrop.
  window.showroomProductLights=function(scene){

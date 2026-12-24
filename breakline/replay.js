@@ -3,7 +3,7 @@
 // is never touched or held up. Any key, click, tap or pad button skips it.
 const HZ = 20, N = HZ * 10, F = 8, K = 10;   // samples, fighters, values: x y z yaw pitch crouch alive weapon swing state
 const SHOTS = 256, BLASTS = 16, WAIT = .5, BEFORE = 3.5, AFTER = .5;
-import { WEAPONS } from './rules.js?v=3fc33d13e9ec';
+import { WEAPONS } from './rules.js?v=fc18d6a6e0df';
 const KINDS = [...Object.keys(WEAPONS), 'flag'], FLAG = KINDS.length - 1;
 
 export function installReplay(ctx) {
@@ -14,6 +14,7 @@ export function installReplay(ctx) {
 
   function clear() { head = count = tickN = shotAt = blastAt = 0; shots.fill(-1e9); blasts.fill(-1e9); }
   function record() {
+    if (!ghosts.length) return;
     const i = head; head = (head + 1) % N; count = Math.min(N, count + 1); times[i] = game.timeIn;
     for (let f = 0; f < game.fighters.length && f < F; f++) {
       const o = game.fighters[f], p = (i * F + f) * K, w = o.weapons[o.slot];
@@ -32,13 +33,14 @@ export function installReplay(ctx) {
   // A second figure per fighter, made (and compiled) with the match.
   hooks.on('match', () => {
     for (const g of ghosts) scene.remove(g.fig.root);
-    ghosts = game.fighters.slice(0, F).map(f => { const fig = ctx.createFigure(THREE, f.team, f); fig.root.visible = false; fig.root.position.y = -500; scene.add(fig.root); return { fig, dead: false, x: 0, z: 0 }; });
+    // Free for all: back on your feet in seconds, so no replay (and no second set of sixteen bodies).
+    ghosts = (ctx.rules().ffa ? [] : game.fighters.slice(0, F)).map(f => { const fig = ctx.createFigure(THREE, f.team, f); fig.root.visible = false; fig.root.position.y = -500; scene.add(fig.root); return { fig, dead: false, x: 0, z: 0 }; });
     clear(); stop();
   });
   hooks.on('prewarm', show => { for (const g of ghosts) { for (const k of KINDS) g.fig.setGun(k); g.fig.root.traverse(show); } });
   hooks.on('beforeRound', () => { stop(); pending = null; clear(); });
   hooks.on('matchEnd', () => { stop(); pending = null; });
-  hooks.on('died', (o, by) => { if (o === game.me && by && by !== o) pending = { at: game.timeIn, killer: by.id, name: by.name, team: by.team }; });
+  hooks.on('died', (o, by) => { if (ghosts.length && o === game.me && by && by !== o) pending = { at: game.timeIn, killer: by.id, name: by.name, team: by.team }; });
 
   // Where the buffer was at time t: [older sample, newer sample, how far between].
   const at = [0, 0, 0];

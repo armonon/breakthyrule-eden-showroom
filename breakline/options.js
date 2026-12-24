@@ -62,7 +62,7 @@ export function install(ctx) {
       + check('xhDot', 'Centre dot') + check('xhRing', 'Outer ring')
       + pick('palette', 'Team colours', Object.entries(PALETTES).map(([k, p]) => [k, p.name]))
       + check('vitalNums', 'Numbers on shield and health')
-      + range('scopeSens', 'Look speed in a long scope', .3, 2, .05) + range('stepSound', 'Footsteps of others', 0, 1.6, .1)
+      + range('scopeSens', 'Look speed in a long scope', .3, 2, .05) + range('stepSound', 'Footsteps of others', 0, 1.6, .1) + range('wobble', 'Body wobble', 0, 1.5, .1)
       + check('coach', 'Tips while playing') + `<button type="button" class="bl-reset" data-opt-reset>SHOW THE TIPS AGAIN</button></div>`;
     previews.push(d.querySelector('.reticle'));
     d.addEventListener('input', e => {

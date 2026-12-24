@@ -1,0 +1,1357 @@
+{
+ "version": 1,
+ "files": {
+  "cow.start": [
+   "narrator/cow.start-0.mp3",
+   "narrator/cow.start-1.mp3",
+   "narrator/cow.start-2.mp3",
+   "narrator/cow.start-3.mp3",
+   "narrator/cow.start-4.mp3",
+   "narrator/cow.start-5.mp3"
+  ],
+  "cow.takedown": [
+   "narrator/cow.takedown-0.mp3",
+   "narrator/cow.takedown-1.mp3",
+   "narrator/cow.takedown-2.mp3",
+   "narrator/cow.takedown-3.mp3",
+   "narrator/cow.takedown-4.mp3",
+   "narrator/cow.takedown-5.mp3",
+   "narrator/cow.takedown-6.mp3",
+   "narrator/cow.takedown-7.mp3",
+   "narrator/cow.takedown-8.mp3",
+   "narrator/cow.takedown-9.mp3",
+   "narrator/cow.takedown-10.mp3",
+   "narrator/cow.takedown-11.mp3",
+   "narrator/cow.takedown-12.mp3",
+   "narrator/cow.takedown-13.mp3",
+   "narrator/cow.takedown-14.mp3",
+   "narrator/cow.takedown-15.mp3",
+   "narrator/cow.takedown-16.mp3",
+   "narrator/cow.takedown-17.mp3",
+   "narrator/cow.takedown-18.mp3",
+   "narrator/cow.takedown-19.mp3",
+   "narrator/cow.takedown-20.mp3",
+   "narrator/cow.takedown-21.mp3"
+  ],
+  "cow.fists": [
+   "narrator/cow.fists-0.mp3",
+   "narrator/cow.fists-1.mp3",
+   "narrator/cow.fists-2.mp3",
+   "narrator/cow.fists-3.mp3",
+   "narrator/cow.fists-4.mp3",
+   "narrator/cow.fists-5.mp3",
+   "narrator/cow.fists-6.mp3",
+   "narrator/cow.fists-7.mp3",
+   "narrator/cow.fists-8.mp3",
+   "narrator/cow.fists-9.mp3",
+   "narrator/cow.fists-10.mp3",
+   "narrator/cow.fists-11.mp3",
+   "narrator/cow.fists-12.mp3",
+   "narrator/cow.fists-13.mp3"
+  ],
+  "cow.trample": [
+   "narrator/cow.trample-0.mp3",
+   "narrator/cow.trample-1.mp3",
+   "narrator/cow.trample-2.mp3",
+   "narrator/cow.trample-3.mp3",
+   "narrator/cow.trample-4.mp3",
+   "narrator/cow.trample-5.mp3",
+   "narrator/cow.trample-6.mp3",
+   "narrator/cow.trample-7.mp3",
+   "narrator/cow.trample-8.mp3",
+   "narrator/cow.trample-9.mp3",
+   "narrator/cow.trample-10.mp3",
+   "narrator/cow.trample-11.mp3",
+   "narrator/cow.trample-12.mp3",
+   "narrator/cow.trample-13.mp3"
+  ],
+  "cow.drover": [
+   "narrator/cow.drover-0.mp3",
+   "narrator/cow.drover-1.mp3",
+   "narrator/cow.drover-2.mp3",
+   "narrator/cow.drover-3.mp3",
+   "narrator/cow.drover-4.mp3",
+   "narrator/cow.drover-5.mp3",
+   "narrator/cow.drover-6.mp3",
+   "narrator/cow.drover-7.mp3"
+  ],
+  "cow.spree": [
+   "narrator/cow.spree-0.mp3",
+   "narrator/cow.spree-1.mp3",
+   "narrator/cow.spree-2.mp3",
+   "narrator/cow.spree-3.mp3",
+   "narrator/cow.spree-4.mp3",
+   "narrator/cow.spree-5.mp3",
+   "narrator/cow.spree-6.mp3",
+   "narrator/cow.spree-7.mp3"
+  ],
+  "cow.truck": [
+   "narrator/cow.truck-0.mp3",
+   "narrator/cow.truck-1.mp3",
+   "narrator/cow.truck-2.mp3",
+   "narrator/cow.truck-3.mp3",
+   "narrator/cow.truck-4.mp3",
+   "narrator/cow.truck-5.mp3"
+  ],
+  "cow.free": [
+   "narrator/cow.free-0.mp3",
+   "narrator/cow.free-1.mp3",
+   "narrator/cow.free-2.mp3",
+   "narrator/cow.free-3.mp3",
+   "narrator/cow.free-4.mp3",
+   "narrator/cow.free-5.mp3",
+   "narrator/cow.free-6.mp3",
+   "narrator/cow.free-7.mp3",
+   "narrator/cow.free-8.mp3",
+   "narrator/cow.free-9.mp3",
+   "narrator/cow.free-10.mp3",
+   "narrator/cow.free-11.mp3",
+   "narrator/cow.free-12.mp3",
+   "narrator/cow.free-13.mp3",
+   "narrator/cow.free-14.mp3",
+   "narrator/cow.free-15.mp3"
+  ],
+  "cow.saved": [
+   "narrator/cow.saved-0.mp3",
+   "narrator/cow.saved-1.mp3",
+   "narrator/cow.saved-2.mp3",
+   "narrator/cow.saved-3.mp3",
+   "narrator/cow.saved-4.mp3",
+   "narrator/cow.saved-5.mp3",
+   "narrator/cow.saved-6.mp3",
+   "narrator/cow.saved-7.mp3",
+   "narrator/cow.saved-8.mp3",
+   "narrator/cow.saved-9.mp3",
+   "narrator/cow.saved-10.mp3",
+   "narrator/cow.saved-11.mp3",
+   "narrator/cow.saved-12.mp3",
+   "narrator/cow.saved-13.mp3",
+   "narrator/cow.saved-14.mp3",
+   "narrator/cow.saved-15.mp3",
+   "narrator/cow.saved-16.mp3",
+   "narrator/cow.saved-17.mp3",
+   "narrator/cow.saved-18.mp3",
+   "narrator/cow.saved-19.mp3"
+  ],
+  "cow.rescued": [
+   "narrator/cow.rescued-0.mp3",
+   "narrator/cow.rescued-1.mp3",
+   "narrator/cow.rescued-2.mp3",
+   "narrator/cow.rescued-3.mp3",
+   "narrator/cow.rescued-4.mp3",
+   "narrator/cow.rescued-5.mp3",
+   "narrator/cow.rescued-6.mp3",
+   "narrator/cow.rescued-7.mp3",
+   "narrator/cow.rescued-8.mp3",
+   "narrator/cow.rescued-9.mp3"
+  ],
+  "cow.lost": [
+   "narrator/cow.lost-0.mp3",
+   "narrator/cow.lost-1.mp3",
+   "narrator/cow.lost-2.mp3",
+   "narrator/cow.lost-3.mp3",
+   "narrator/cow.lost-4.mp3",
+   "narrator/cow.lost-5.mp3",
+   "narrator/cow.lost-6.mp3",
+   "narrator/cow.lost-7.mp3",
+   "narrator/cow.lost-8.mp3",
+   "narrator/cow.lost-9.mp3"
+  ],
+  "cow.call": [
+   "narrator/cow.call-0.mp3",
+   "narrator/cow.call-1.mp3",
+   "narrator/cow.call-2.mp3",
+   "narrator/cow.call-3.mp3",
+   "narrator/cow.call-4.mp3",
+   "narrator/cow.call-5.mp3",
+   "narrator/cow.call-6.mp3"
+  ],
+  "cow.roped": [
+   "narrator/cow.roped-0.mp3",
+   "narrator/cow.roped-1.mp3",
+   "narrator/cow.roped-2.mp3",
+   "narrator/cow.roped-3.mp3",
+   "narrator/cow.roped-4.mp3"
+  ],
+  "cow.hold": [
+   "narrator/cow.hold-0.mp3",
+   "narrator/cow.hold-1.mp3",
+   "narrator/cow.hold-2.mp3",
+   "narrator/cow.hold-3.mp3"
+  ],
+  "cow.floor": [
+   "narrator/cow.floor-0.mp3",
+   "narrator/cow.floor-1.mp3",
+   "narrator/cow.floor-2.mp3",
+   "narrator/cow.floor-3.mp3",
+   "narrator/cow.floor-4.mp3",
+   "narrator/cow.floor-5.mp3",
+   "narrator/cow.floor-6.mp3",
+   "narrator/cow.floor-7.mp3",
+   "narrator/cow.floor-8.mp3",
+   "narrator/cow.floor-9.mp3",
+   "narrator/cow.floor-10.mp3",
+   "narrator/cow.floor-11.mp3",
+   "narrator/cow.floor-12.mp3",
+   "narrator/cow.floor-13.mp3",
+   "narrator/cow.floor-14.mp3",
+   "narrator/cow.floor-15.mp3",
+   "narrator/cow.floor-16.mp3",
+   "narrator/cow.floor-17.mp3",
+   "narrator/cow.floor-18.mp3",
+   "narrator/cow.floor-19.mp3"
+  ],
+  "cow.house": [
+   "narrator/cow.house-0.mp3",
+   "narrator/cow.house-1.mp3",
+   "narrator/cow.house-2.mp3",
+   "narrator/cow.house-3.mp3",
+   "narrator/cow.house-4.mp3",
+   "narrator/cow.house-5.mp3",
+   "narrator/cow.house-6.mp3",
+   "narrator/cow.house-7.mp3",
+   "narrator/cow.house-8.mp3",
+   "narrator/cow.house-9.mp3",
+   "narrator/cow.house-10.mp3",
+   "narrator/cow.house-11.mp3",
+   "narrator/cow.house-12.mp3",
+   "narrator/cow.house-13.mp3",
+   "narrator/cow.house-14.mp3",
+   "narrator/cow.house-15.mp3",
+   "narrator/cow.house-16.mp3",
+   "narrator/cow.house-17.mp3",
+   "narrator/cow.house-18.mp3",
+   "narrator/cow.house-19.mp3"
+  ],
+  "cow.facts": [
+   "narrator/cow.facts-0.mp3",
+   "narrator/cow.facts-1.mp3",
+   "narrator/cow.facts-2.mp3",
+   "narrator/cow.facts-3.mp3",
+   "narrator/cow.facts-4.mp3",
+   "narrator/cow.facts-5.mp3",
+   "narrator/cow.facts-6.mp3",
+   "narrator/cow.facts-7.mp3",
+   "narrator/cow.facts-8.mp3",
+   "narrator/cow.facts-9.mp3",
+   "narrator/cow.facts-10.mp3",
+   "narrator/cow.facts-11.mp3",
+   "narrator/cow.facts-12.mp3",
+   "narrator/cow.facts-13.mp3",
+   "narrator/cow.facts-14.mp3",
+   "narrator/cow.facts-15.mp3",
+   "narrator/cow.facts-16.mp3",
+   "narrator/cow.facts-17.mp3",
+   "narrator/cow.facts-18.mp3",
+   "narrator/cow.facts-19.mp3",
+   "narrator/cow.facts-20.mp3",
+   "narrator/cow.facts-21.mp3",
+   "narrator/cow.facts-22.mp3",
+   "narrator/cow.facts-23.mp3",
+   "narrator/cow.facts-24.mp3",
+   "narrator/cow.facts-25.mp3",
+   "narrator/cow.facts-26.mp3",
+   "narrator/cow.facts-27.mp3",
+   "narrator/cow.facts-28.mp3",
+   "narrator/cow.facts-29.mp3",
+   "narrator/cow.facts-30.mp3",
+   "narrator/cow.facts-31.mp3",
+   "narrator/cow.facts-32.mp3",
+   "narrator/cow.facts-33.mp3",
+   "narrator/cow.facts-34.mp3",
+   "narrator/cow.facts-35.mp3",
+   "narrator/cow.facts-36.mp3",
+   "narrator/cow.facts-37.mp3",
+   "narrator/cow.facts-38.mp3",
+   "narrator/cow.facts-39.mp3"
+  ],
+  "cow.spirit": [
+   "narrator/cow.spirit-0.mp3",
+   "narrator/cow.spirit-1.mp3",
+   "narrator/cow.spirit-2.mp3",
+   "narrator/cow.spirit-3.mp3",
+   "narrator/cow.spirit-4.mp3",
+   "narrator/cow.spirit-5.mp3",
+   "narrator/cow.spirit-6.mp3",
+   "narrator/cow.spirit-7.mp3",
+   "narrator/cow.spirit-8.mp3",
+   "narrator/cow.spirit-9.mp3",
+   "narrator/cow.spirit-10.mp3",
+   "narrator/cow.spirit-11.mp3",
+   "narrator/cow.spirit-12.mp3",
+   "narrator/cow.spirit-13.mp3",
+   "narrator/cow.spirit-14.mp3",
+   "narrator/cow.spirit-15.mp3",
+   "narrator/cow.spirit-16.mp3",
+   "narrator/cow.spirit-17.mp3",
+   "narrator/cow.spirit-18.mp3",
+   "narrator/cow.spirit-19.mp3",
+   "narrator/cow.spirit-20.mp3",
+   "narrator/cow.spirit-21.mp3",
+   "narrator/cow.spirit-22.mp3",
+   "narrator/cow.spirit-23.mp3",
+   "narrator/cow.spirit-24.mp3",
+   "narrator/cow.spirit-25.mp3",
+   "narrator/cow.spirit-26.mp3",
+   "narrator/cow.spirit-27.mp3",
+   "narrator/cow.spirit-28.mp3",
+   "narrator/cow.spirit-29.mp3",
+   "narrator/cow.spirit-30.mp3",
+   "narrator/cow.spirit-31.mp3",
+   "narrator/cow.spirit-32.mp3",
+   "narrator/cow.spirit-33.mp3",
+   "narrator/cow.spirit-34.mp3",
+   "narrator/cow.spirit-35.mp3",
+   "narrator/cow.spirit-36.mp3",
+   "narrator/cow.spirit-37.mp3",
+   "narrator/cow.spirit-38.mp3",
+   "narrator/cow.spirit-39.mp3",
+   "narrator/cow.spirit-40.mp3",
+   "narrator/cow.spirit-41.mp3",
+   "narrator/cow.spirit-42.mp3",
+   "narrator/cow.spirit-43.mp3"
+  ],
+  "cow.creed": [
+   "narrator/cow.creed-0.mp3",
+   "narrator/cow.creed-1.mp3",
+   "narrator/cow.creed-2.mp3",
+   "narrator/cow.creed-3.mp3",
+   "narrator/cow.creed-4.mp3",
+   "narrator/cow.creed-5.mp3",
+   "narrator/cow.creed-6.mp3",
+   "narrator/cow.creed-7.mp3",
+   "narrator/cow.creed-8.mp3",
+   "narrator/cow.creed-9.mp3"
+  ],
+  "cow.high": [
+   "narrator/cow.high-0.mp3",
+   "narrator/cow.high-1.mp3",
+   "narrator/cow.high-2.mp3",
+   "narrator/cow.high-3.mp3"
+  ],
+  "cow.hidden": [
+   "narrator/cow.hidden-0.mp3",
+   "narrator/cow.hidden-1.mp3",
+   "narrator/cow.hidden-2.mp3",
+   "narrator/cow.hidden-3.mp3"
+  ],
+  "cow.alarm": [
+   "narrator/cow.alarm-0.mp3",
+   "narrator/cow.alarm-1.mp3",
+   "narrator/cow.alarm-2.mp3",
+   "narrator/cow.alarm-3.mp3",
+   "narrator/cow.alarm-4.mp3",
+   "narrator/cow.alarm-5.mp3"
+  ],
+  "cow.police": [
+   "narrator/cow.police-0.mp3",
+   "narrator/cow.police-1.mp3",
+   "narrator/cow.police-2.mp3",
+   "narrator/cow.police-3.mp3"
+  ],
+  "cow.gate": [
+   "narrator/cow.gate-0.mp3",
+   "narrator/cow.gate-1.mp3",
+   "narrator/cow.gate-2.mp3",
+   "narrator/cow.gate-3.mp3",
+   "narrator/cow.gate-4.mp3"
+  ],
+  "cow.main": [
+   "narrator/cow.main-0.mp3",
+   "narrator/cow.main-1.mp3",
+   "narrator/cow.main-2.mp3",
+   "narrator/cow.main-3.mp3"
+  ],
+  "cow.alone": [
+   "narrator/cow.alone-0.mp3",
+   "narrator/cow.alone-1.mp3",
+   "narrator/cow.alone-2.mp3",
+   "narrator/cow.alone-3.mp3"
+  ],
+  "cow.line": [
+   "narrator/cow.line-0.mp3",
+   "narrator/cow.line-1.mp3",
+   "narrator/cow.line-2.mp3"
+  ],
+  "cow.win": [
+   "narrator/cow.win-0.mp3",
+   "narrator/cow.win-1.mp3",
+   "narrator/cow.win-2.mp3",
+   "narrator/cow.win-3.mp3",
+   "narrator/cow.win-4.mp3",
+   "narrator/cow.win-5.mp3"
+  ],
+  "cow.full": [
+   "narrator/cow.full-0.mp3",
+   "narrator/cow.full-1.mp3",
+   "narrator/cow.full-2.mp3"
+  ],
+  "cow.lose": [
+   "narrator/cow.lose-0.mp3",
+   "narrator/cow.lose-1.mp3",
+   "narrator/cow.lose-2.mp3",
+   "narrator/cow.lose-3.mp3",
+   "narrator/cow.lose-4.mp3",
+   "narrator/cow.lose-5.mp3"
+  ],
+  "name.saved.mabel": [
+   "narrator/name.saved.mabel-0.mp3"
+  ],
+  "name.lost.mabel": [
+   "narrator/name.lost.mabel-0.mp3"
+  ],
+  "name.roped.mabel": [
+   "narrator/name.roped.mabel-0.mp3"
+  ],
+  "name.cut.mabel": [
+   "narrator/name.cut.mabel-0.mp3"
+  ],
+  "name.lost.juniper": [
+   "narrator/name.lost.juniper-0.mp3"
+  ],
+  "name.saved.juniper": [
+   "narrator/name.saved.juniper-0.mp3"
+  ],
+  "name.roped.juniper": [
+   "narrator/name.roped.juniper-0.mp3"
+  ],
+  "name.cut.juniper": [
+   "narrator/name.cut.juniper-0.mp3"
+  ],
+  "name.saved.old-rose": [
+   "narrator/name.saved.old-rose-0.mp3"
+  ],
+  "name.lost.old-rose": [
+   "narrator/name.lost.old-rose-0.mp3"
+  ],
+  "name.roped.old-rose": [
+   "narrator/name.roped.old-rose-0.mp3"
+  ],
+  "name.saved.bramble": [
+   "narrator/name.saved.bramble-0.mp3"
+  ],
+  "name.cut.old-rose": [
+   "narrator/name.cut.old-rose-0.mp3"
+  ],
+  "name.lost.bramble": [
+   "narrator/name.lost.bramble-0.mp3"
+  ],
+  "name.roped.bramble": [
+   "narrator/name.roped.bramble-0.mp3"
+  ],
+  "name.cut.bramble": [
+   "narrator/name.cut.bramble-0.mp3"
+  ],
+  "name.lost.pip": [
+   "narrator/name.lost.pip-0.mp3"
+  ],
+  "name.saved.pip": [
+   "narrator/name.saved.pip-0.mp3"
+  ],
+  "name.roped.pip": [
+   "narrator/name.roped.pip-0.mp3"
+  ],
+  "name.cut.pip": [
+   "narrator/name.cut.pip-0.mp3"
+  ],
+  "name.saved.duchess": [
+   "narrator/name.saved.duchess-0.mp3"
+  ],
+  "name.lost.duchess": [
+   "narrator/name.lost.duchess-0.mp3"
+  ],
+  "name.roped.duchess": [
+   "narrator/name.roped.duchess-0.mp3"
+  ],
+  "name.cut.duchess": [
+   "narrator/name.cut.duchess-0.mp3"
+  ],
+  "name.saved.clover": [
+   "narrator/name.saved.clover-0.mp3"
+  ],
+  "name.lost.clover": [
+   "narrator/name.lost.clover-0.mp3"
+  ],
+  "name.cut.clover": [
+   "narrator/name.cut.clover-0.mp3"
+  ],
+  "name.roped.clover": [
+   "narrator/name.roped.clover-0.mp3"
+  ],
+  "name.saved.tinker": [
+   "narrator/name.saved.tinker-0.mp3"
+  ],
+  "name.lost.tinker": [
+   "narrator/name.lost.tinker-0.mp3"
+  ],
+  "name.roped.tinker": [
+   "narrator/name.roped.tinker-0.mp3"
+  ],
+  "name.cut.tinker": [
+   "narrator/name.cut.tinker-0.mp3"
+  ],
+  "name.saved.hazel": [
+   "narrator/name.saved.hazel-0.mp3"
+  ],
+  "name.lost.hazel": [
+   "narrator/name.lost.hazel-0.mp3"
+  ],
+  "name.roped.hazel": [
+   "narrator/name.roped.hazel-0.mp3"
+  ],
+  "name.cut.hazel": [
+   "narrator/name.cut.hazel-0.mp3"
+  ],
+  "name.saved.number-nine": [
+   "narrator/name.saved.number-nine-0.mp3"
+  ],
+  "name.lost.number-nine": [
+   "narrator/name.lost.number-nine-0.mp3"
+  ],
+  "name.cut.number-nine": [
+   "narrator/name.cut.number-nine-0.mp3"
+  ],
+  "name.roped.number-nine": [
+   "narrator/name.roped.number-nine-0.mp3"
+  ],
+  "name.saved.wren": [
+   "narrator/name.saved.wren-0.mp3"
+  ],
+  "name.roped.wren": [
+   "narrator/name.roped.wren-0.mp3"
+  ],
+  "name.lost.wren": [
+   "narrator/name.lost.wren-0.mp3"
+  ],
+  "name.cut.wren": [
+   "narrator/name.cut.wren-0.mp3"
+  ],
+  "name.lost.agnes": [
+   "narrator/name.lost.agnes-0.mp3"
+  ],
+  "name.saved.agnes": [
+   "narrator/name.saved.agnes-0.mp3"
+  ],
+  "name.roped.agnes": [
+   "narrator/name.roped.agnes-0.mp3"
+  ],
+  "name.lost.marigold": [
+   "narrator/name.lost.marigold-0.mp3"
+  ],
+  "name.cut.agnes": [
+   "narrator/name.cut.agnes-0.mp3"
+  ],
+  "name.saved.marigold": [
+   "narrator/name.saved.marigold-0.mp3"
+  ],
+  "name.roped.marigold": [
+   "narrator/name.roped.marigold-0.mp3"
+  ],
+  "name.cut.marigold": [
+   "narrator/name.cut.marigold-0.mp3"
+  ],
+  "name.saved.thunder": [
+   "narrator/name.saved.thunder-0.mp3"
+  ],
+  "name.lost.thunder": [
+   "narrator/name.lost.thunder-0.mp3"
+  ],
+  "name.roped.thunder": [
+   "narrator/name.roped.thunder-0.mp3"
+  ],
+  "name.cut.thunder": [
+   "narrator/name.cut.thunder-0.mp3"
+  ],
+  "name.saved.dot": [
+   "narrator/name.saved.dot-0.mp3"
+  ],
+  "name.lost.dot": [
+   "narrator/name.lost.dot-0.mp3"
+  ],
+  "name.roped.dot": [
+   "narrator/name.roped.dot-0.mp3"
+  ],
+  "name.cut.dot": [
+   "narrator/name.cut.dot-0.mp3"
+  ],
+  "name.saved.nettle": [
+   "narrator/name.saved.nettle-0.mp3"
+  ],
+  "name.lost.nettle": [
+   "narrator/name.lost.nettle-0.mp3"
+  ],
+  "name.roped.nettle": [
+   "narrator/name.roped.nettle-0.mp3"
+  ],
+  "name.cut.nettle": [
+   "narrator/name.cut.nettle-0.mp3"
+  ],
+  "name.lost.fern": [
+   "narrator/name.lost.fern-0.mp3"
+  ],
+  "name.saved.fern": [
+   "narrator/name.saved.fern-0.mp3"
+  ],
+  "name.roped.fern": [
+   "narrator/name.roped.fern-0.mp3"
+  ],
+  "name.cut.fern": [
+   "narrator/name.cut.fern-0.mp3"
+  ],
+  "name.saved.bessie": [
+   "narrator/name.saved.bessie-0.mp3"
+  ],
+  "name.roped.bessie": [
+   "narrator/name.roped.bessie-0.mp3"
+  ],
+  "name.lost.bessie": [
+   "narrator/name.lost.bessie-0.mp3"
+  ],
+  "name.cut.bessie": [
+   "narrator/name.cut.bessie-0.mp3"
+  ],
+  "name.lost.olive": [
+   "narrator/name.lost.olive-0.mp3"
+  ],
+  "name.saved.olive": [
+   "narrator/name.saved.olive-0.mp3"
+  ],
+  "name.roped.olive": [
+   "narrator/name.roped.olive-0.mp3"
+  ],
+  "name.cut.olive": [
+   "narrator/name.cut.olive-0.mp3"
+  ],
+  "name.saved.pepper": [
+   "narrator/name.saved.pepper-0.mp3"
+  ],
+  "name.lost.pepper": [
+   "narrator/name.lost.pepper-0.mp3"
+  ],
+  "name.roped.pepper": [
+   "narrator/name.roped.pepper-0.mp3"
+  ],
+  "name.cut.pepper": [
+   "narrator/name.cut.pepper-0.mp3"
+  ],
+  "name.saved.moth": [
+   "narrator/name.saved.moth-0.mp3"
+  ],
+  "name.roped.moth": [
+   "narrator/name.roped.moth-0.mp3"
+  ],
+  "name.lost.moth": [
+   "narrator/name.lost.moth-0.mp3"
+  ],
+  "name.cut.moth": [
+   "narrator/name.cut.moth-0.mp3"
+  ],
+  "name.saved.plum": [
+   "narrator/name.saved.plum-0.mp3"
+  ],
+  "name.lost.plum": [
+   "narrator/name.lost.plum-0.mp3"
+  ],
+  "name.cut.plum": [
+   "narrator/name.cut.plum-0.mp3"
+  ],
+  "name.roped.plum": [
+   "narrator/name.roped.plum-0.mp3"
+  ],
+  "name.saved.bean": [
+   "narrator/name.saved.bean-0.mp3"
+  ],
+  "name.lost.bean": [
+   "narrator/name.lost.bean-0.mp3"
+  ],
+  "name.roped.bean": [
+   "narrator/name.roped.bean-0.mp3"
+  ],
+  "name.cut.bean": [
+   "narrator/name.cut.bean-0.mp3"
+  ],
+  "name.saved.honey": [
+   "narrator/name.saved.honey-0.mp3"
+  ],
+  "name.lost.honey": [
+   "narrator/name.lost.honey-0.mp3"
+  ],
+  "name.roped.honey": [
+   "narrator/name.roped.honey-0.mp3"
+  ],
+  "name.cut.honey": [
+   "narrator/name.cut.honey-0.mp3"
+  ],
+  "name.saved.juno": [
+   "narrator/name.saved.juno-0.mp3"
+  ],
+  "name.lost.juno": [
+   "narrator/name.lost.juno-0.mp3"
+  ],
+  "name.roped.juno": [
+   "narrator/name.roped.juno-0.mp3"
+  ],
+  "name.cut.juno": [
+   "narrator/name.cut.juno-0.mp3"
+  ],
+  "name.saved.ivy": [
+   "narrator/name.saved.ivy-0.mp3"
+  ],
+  "name.roped.ivy": [
+   "narrator/name.roped.ivy-0.mp3"
+  ],
+  "name.lost.ivy": [
+   "narrator/name.lost.ivy-0.mp3"
+  ],
+  "name.cut.ivy": [
+   "narrator/name.cut.ivy-0.mp3"
+  ],
+  "name.lost.maude": [
+   "narrator/name.lost.maude-0.mp3"
+  ],
+  "name.saved.maude": [
+   "narrator/name.saved.maude-0.mp3"
+  ],
+  "name.roped.maude": [
+   "narrator/name.roped.maude-0.mp3"
+  ],
+  "name.cut.maude": [
+   "narrator/name.cut.maude-0.mp3"
+  ],
+  "name.saved.toffee": [
+   "narrator/name.saved.toffee-0.mp3"
+  ],
+  "name.lost.toffee": [
+   "narrator/name.lost.toffee-0.mp3"
+  ],
+  "name.roped.toffee": [
+   "narrator/name.roped.toffee-0.mp3"
+  ],
+  "name.cut.toffee": [
+   "narrator/name.cut.toffee-0.mp3"
+  ],
+  "name.saved.willow": [
+   "narrator/name.saved.willow-0.mp3"
+  ],
+  "name.lost.willow": [
+   "narrator/name.lost.willow-0.mp3"
+  ],
+  "name.roped.willow": [
+   "narrator/name.roped.willow-0.mp3"
+  ],
+  "name.cut.willow": [
+   "narrator/name.cut.willow-0.mp3"
+  ],
+  "name.saved.biscuit": [
+   "narrator/name.saved.biscuit-0.mp3"
+  ],
+  "name.lost.biscuit": [
+   "narrator/name.lost.biscuit-0.mp3"
+  ],
+  "name.roped.biscuit": [
+   "narrator/name.roped.biscuit-0.mp3"
+  ],
+  "name.cut.biscuit": [
+   "narrator/name.cut.biscuit-0.mp3"
+  ],
+  "name.saved.greta": [
+   "narrator/name.saved.greta-0.mp3"
+  ],
+  "name.lost.greta": [
+   "narrator/name.lost.greta-0.mp3"
+  ],
+  "name.cut.greta": [
+   "narrator/name.cut.greta-0.mp3"
+  ],
+  "name.roped.greta": [
+   "narrator/name.roped.greta-0.mp3"
+  ],
+  "name.saved.sorrel": [
+   "narrator/name.saved.sorrel-0.mp3"
+  ],
+  "name.lost.sorrel": [
+   "narrator/name.lost.sorrel-0.mp3"
+  ],
+  "name.roped.sorrel": [
+   "narrator/name.roped.sorrel-0.mp3"
+  ],
+  "name.cut.sorrel": [
+   "narrator/name.cut.sorrel-0.mp3"
+  ],
+  "name.saved.pearl": [
+   "narrator/name.saved.pearl-0.mp3"
+  ],
+  "name.lost.pearl": [
+   "narrator/name.lost.pearl-0.mp3"
+  ],
+  "name.roped.pearl": [
+   "narrator/name.roped.pearl-0.mp3"
+  ],
+  "name.lost.button": [
+   "narrator/name.lost.button-0.mp3"
+  ],
+  "name.cut.pearl": [
+   "narrator/name.cut.pearl-0.mp3"
+  ],
+  "name.saved.button": [
+   "narrator/name.saved.button-0.mp3"
+  ],
+  "name.roped.button": [
+   "narrator/name.roped.button-0.mp3"
+  ],
+  "name.cut.button": [
+   "narrator/name.cut.button-0.mp3"
+  ],
+  "name.saved.daisy": [
+   "narrator/name.saved.daisy-0.mp3"
+  ],
+  "name.lost.daisy": [
+   "narrator/name.lost.daisy-0.mp3"
+  ],
+  "name.roped.daisy": [
+   "narrator/name.roped.daisy-0.mp3"
+  ],
+  "name.cut.daisy": [
+   "narrator/name.cut.daisy-0.mp3"
+  ],
+  "name.saved.storm": [
+   "narrator/name.saved.storm-0.mp3"
+  ],
+  "name.lost.storm": [
+   "narrator/name.lost.storm-0.mp3"
+  ],
+  "name.roped.storm": [
+   "narrator/name.roped.storm-0.mp3"
+  ],
+  "name.cut.storm": [
+   "narrator/name.cut.storm-0.mp3"
+  ],
+  "name.saved.poppy": [
+   "narrator/name.saved.poppy-0.mp3"
+  ],
+  "name.lost.poppy": [
+   "narrator/name.lost.poppy-0.mp3"
+  ],
+  "name.roped.poppy": [
+   "narrator/name.roped.poppy-0.mp3"
+  ],
+  "name.cut.poppy": [
+   "narrator/name.cut.poppy-0.mp3"
+  ],
+  "name.lost.edith": [
+   "narrator/name.lost.edith-0.mp3"
+  ],
+  "name.saved.edith": [
+   "narrator/name.saved.edith-0.mp3"
+  ],
+  "name.roped.edith": [
+   "narrator/name.roped.edith-0.mp3"
+  ],
+  "name.cut.edith": [
+   "narrator/name.cut.edith-0.mp3"
+  ],
+  "name.saved.buttercup": [
+   "narrator/name.saved.buttercup-0.mp3"
+  ],
+  "name.lost.buttercup": [
+   "narrator/name.lost.buttercup-0.mp3"
+  ],
+  "name.roped.buttercup": [
+   "narrator/name.roped.buttercup-0.mp3"
+  ],
+  "name.cut.buttercup": [
+   "narrator/name.cut.buttercup-0.mp3"
+  ]
+ },
+ "hashes": {
+  "narrator/cow.start-1.mp3": "ae4713fc2b0005bd",
+  "narrator/cow.start-2.mp3": "44a946046f17e586",
+  "narrator/cow.start-0.mp3": "1fb2b12c1aa7e9d1",
+  "narrator/cow.takedown-1.mp3": "5c373b4a89321272",
+  "narrator/cow.takedown-0.mp3": "4a4eee3dac2c241f",
+  "narrator/cow.start-3.mp3": "3ec5f316afe8980e",
+  "narrator/cow.takedown-2.mp3": "acd56310254ae466",
+  "narrator/cow.takedown-3.mp3": "8e0f6886702e5d03",
+  "narrator/cow.takedown-4.mp3": "257729f8907de12d",
+  "narrator/cow.takedown-5.mp3": "77c586299388f8c4",
+  "narrator/cow.takedown-6.mp3": "c26a757f00298897",
+  "narrator/cow.start-5.mp3": "3b15ee98e7aa946d",
+  "narrator/cow.start-4.mp3": "0cefbdc563d025bc",
+  "narrator/cow.takedown-8.mp3": "773ee302a48565db",
+  "narrator/cow.takedown-9.mp3": "6e33910f767ce562",
+  "narrator/cow.takedown-7.mp3": "116745dc8fe267bd",
+  "narrator/cow.takedown-10.mp3": "55d108d452e25375",
+  "narrator/cow.takedown-11.mp3": "8d9a518bc5af200f",
+  "narrator/cow.takedown-13.mp3": "0afb0a8f3cbcd521",
+  "narrator/cow.takedown-15.mp3": "319457cdd500c977",
+  "narrator/cow.takedown-16.mp3": "0e65d2c8127914c8",
+  "narrator/cow.takedown-17.mp3": "0b631c04c188c55d",
+  "narrator/cow.takedown-19.mp3": "bc0317bf4a8925ec",
+  "narrator/cow.takedown-18.mp3": "01d518546f3d6c1a",
+  "narrator/cow.takedown-20.mp3": "44da67ba9d46c226",
+  "narrator/cow.takedown-21.mp3": "f2ec88f4cd81059c",
+  "narrator/cow.fists-0.mp3": "838a62653ddddd41",
+  "narrator/cow.fists-1.mp3": "e408c85123d8be95",
+  "narrator/cow.fists-2.mp3": "bb856519098fd516",
+  "narrator/cow.fists-3.mp3": "9670ebddbc946ee6",
+  "narrator/cow.fists-6.mp3": "7a827ada0a61bf9e",
+  "narrator/cow.fists-4.mp3": "e7d2dc5fbcdd1a2b",
+  "narrator/cow.fists-5.mp3": "8e78f06e85641b1b",
+  "narrator/cow.fists-7.mp3": "a6ac069bf56423dc",
+  "narrator/cow.fists-8.mp3": "127dcc4939003343",
+  "narrator/cow.fists-9.mp3": "7cd833fecfacd5d9",
+  "narrator/cow.fists-10.mp3": "a7e989c5dda9e096",
+  "narrator/cow.fists-11.mp3": "5bf4d262f240c24e",
+  "narrator/cow.fists-12.mp3": "de3fd35534e8413a",
+  "narrator/cow.fists-13.mp3": "d0fffb21472f6392",
+  "narrator/cow.trample-0.mp3": "0a821d222a2c410b",
+  "narrator/cow.trample-1.mp3": "a4b405c6486b59d1",
+  "narrator/cow.trample-2.mp3": "7cda935d8c1dabf7",
+  "narrator/cow.trample-3.mp3": "6ae4f86aa380642b",
+  "narrator/cow.takedown-14.mp3": "9a95e8987e926dbc",
+  "narrator/cow.takedown-12.mp3": "ee8b11d0c17eb8d2",
+  "narrator/cow.trample-6.mp3": "b3b544606411fe7b",
+  "narrator/cow.trample-4.mp3": "74b1a31c207d32d1",
+  "narrator/cow.trample-7.mp3": "438441ac84d957af",
+  "narrator/cow.trample-9.mp3": "97a8ac9e58924843",
+  "narrator/cow.trample-11.mp3": "d03b6ba81e551b00",
+  "narrator/cow.trample-10.mp3": "8ccf2d050e99e429",
+  "narrator/cow.trample-12.mp3": "c3a5d91eb92c8a94",
+  "narrator/cow.trample-13.mp3": "f5026f647b16b1e0",
+  "narrator/cow.drover-0.mp3": "795ead094893da3e",
+  "narrator/cow.drover-1.mp3": "4cc39f926aba2dc2",
+  "narrator/cow.trample-8.mp3": "1bd2422a3e91acc4",
+  "narrator/cow.drover-2.mp3": "24ddbb69c3712472",
+  "narrator/cow.drover-4.mp3": "5356af88899c5622",
+  "narrator/cow.drover-6.mp3": "244573c0a6f7322c",
+  "narrator/cow.drover-5.mp3": "60d93be310f2b1bb",
+  "narrator/cow.drover-7.mp3": "ca2dc15132d87000",
+  "narrator/cow.spree-0.mp3": "c3afb107f0ed887b",
+  "narrator/cow.spree-1.mp3": "c8c4a6df6af38041",
+  "narrator/cow.spree-2.mp3": "524b6eae80b611c8",
+  "narrator/cow.drover-3.mp3": "e1fe0b453fa3470c",
+  "narrator/cow.spree-5.mp3": "def107a6eff268f5",
+  "narrator/cow.spree-4.mp3": "ab701304e4189ff8",
+  "narrator/cow.spree-6.mp3": "c98ff6b4d28e876a",
+  "narrator/cow.trample-5.mp3": "d86b26754472f023",
+  "narrator/cow.spree-7.mp3": "f6f0146ab922dbf9",
+  "narrator/cow.spree-3.mp3": "8ab7664f66058187",
+  "narrator/cow.truck-0.mp3": "f0245e3b7f5f5ff8",
+  "narrator/cow.truck-2.mp3": "2a1db6a8c2ceab6d",
+  "narrator/cow.truck-1.mp3": "2c03382606db4c23",
+  "narrator/cow.truck-3.mp3": "1ac878c0d1a3994f",
+  "narrator/cow.truck-4.mp3": "5f986c108d8459d1",
+  "narrator/cow.truck-5.mp3": "ed8560b6eb3ec467",
+  "narrator/cow.free-0.mp3": "83a964d738c267f3",
+  "narrator/cow.free-1.mp3": "42a90eeed6c036ad",
+  "narrator/cow.free-2.mp3": "047ff63fb66eea7e",
+  "narrator/cow.free-3.mp3": "be3bc55f519cec7e",
+  "narrator/cow.free-5.mp3": "c5359b6bab9637c0",
+  "narrator/cow.free-4.mp3": "a1f35f27e290ebe7",
+  "narrator/cow.free-6.mp3": "383f85d16eefc653",
+  "narrator/cow.free-8.mp3": "1a81b071e8419efe",
+  "narrator/cow.free-7.mp3": "7aea28170488a645",
+  "narrator/cow.free-9.mp3": "e8b4e332f921bcc9",
+  "narrator/cow.free-10.mp3": "c5fc86d37f050214",
+  "narrator/cow.free-11.mp3": "09d2e8978db153a3",
+  "narrator/cow.free-13.mp3": "4a07b143055639f6",
+  "narrator/cow.free-12.mp3": "6871c3458a482a9a",
+  "narrator/cow.free-14.mp3": "5bf6342b2bfa1515",
+  "narrator/cow.saved-0.mp3": "4742815456ba87ac",
+  "narrator/cow.free-15.mp3": "fad4037a3b656e22",
+  "narrator/cow.saved-1.mp3": "3b5229b23002eacc",
+  "narrator/cow.saved-2.mp3": "a0c6a5de10c12e4d",
+  "narrator/cow.saved-3.mp3": "5739326051e29490",
+  "narrator/cow.saved-5.mp3": "3a35290bdecceb08",
+  "narrator/cow.saved-4.mp3": "39473a2ad6a5e25e",
+  "narrator/cow.saved-6.mp3": "1fc7f904cea29b28",
+  "narrator/cow.saved-7.mp3": "6b6472b66791f6ca",
+  "narrator/cow.saved-8.mp3": "b4d94dcbb995a235",
+  "narrator/cow.saved-9.mp3": "264511b4f7527fdd",
+  "narrator/cow.saved-10.mp3": "e1514191fb253285",
+  "narrator/cow.saved-11.mp3": "aa6d7a7cded18c3f",
+  "narrator/cow.saved-12.mp3": "b9d64120d90f3794",
+  "narrator/cow.saved-13.mp3": "95e5b04a57919846",
+  "narrator/cow.saved-15.mp3": "099c94bb3af0f58b",
+  "narrator/cow.saved-14.mp3": "bd1853f9be901874",
+  "narrator/cow.saved-16.mp3": "42161da344a39578",
+  "narrator/cow.saved-17.mp3": "253e60a2156b9ae9",
+  "narrator/cow.saved-18.mp3": "f6846bd7351e01c6",
+  "narrator/cow.saved-19.mp3": "ef84e8b18d797365",
+  "narrator/cow.rescued-0.mp3": "f241bbf0633f1a5f",
+  "narrator/cow.rescued-1.mp3": "2e0e5d89da92ec1e",
+  "narrator/cow.rescued-3.mp3": "e6d8cd380c0212fe",
+  "narrator/cow.rescued-4.mp3": "236643432a728cc9",
+  "narrator/cow.rescued-2.mp3": "0a565b52a86a3f5a",
+  "narrator/cow.rescued-5.mp3": "7cd001391a3bab67",
+  "narrator/cow.rescued-6.mp3": "4d8dbf88bca0b354",
+  "narrator/cow.rescued-7.mp3": "79c9515b5fa5112e",
+  "narrator/cow.rescued-8.mp3": "f5015f99159e9c0a",
+  "narrator/cow.rescued-9.mp3": "d0475128ec8e79bc",
+  "narrator/cow.lost-1.mp3": "ef5ae06528dcb7a9",
+  "narrator/cow.lost-0.mp3": "3c9653f2af1f1a7f",
+  "narrator/cow.lost-2.mp3": "62674ebd190cc73b",
+  "narrator/cow.lost-3.mp3": "3f48a235c0e3a2b5",
+  "narrator/cow.lost-5.mp3": "183c51c71bfd1f1a",
+  "narrator/cow.lost-4.mp3": "55903ac5628faf65",
+  "narrator/cow.lost-7.mp3": "3a7bad53a29230ec",
+  "narrator/cow.lost-6.mp3": "86963502b866b779",
+  "narrator/cow.lost-8.mp3": "3372d4095b54e836",
+  "narrator/cow.lost-9.mp3": "4ab5b930849b1df4",
+  "narrator/cow.call-0.mp3": "225bf1cb7df22b0a",
+  "narrator/cow.call-1.mp3": "2515619438c72703",
+  "narrator/cow.call-3.mp3": "d7b415cf2d901231",
+  "narrator/cow.call-2.mp3": "4da594f2e7767abb",
+  "narrator/cow.call-4.mp3": "5ee86b626442baf6",
+  "narrator/cow.call-5.mp3": "61a8c0a9c5801aae",
+  "narrator/cow.call-6.mp3": "711386f7d055832e",
+  "narrator/cow.roped-0.mp3": "3ed3acfe9bda23bc",
+  "narrator/cow.roped-1.mp3": "077a8ee36197f104",
+  "narrator/cow.roped-3.mp3": "e05a1d89362ba99c",
+  "narrator/cow.roped-2.mp3": "78c85f4b95b42915",
+  "narrator/cow.roped-4.mp3": "44c48c166cd2eacd",
+  "narrator/cow.hold-1.mp3": "bcb97dd480f9b148",
+  "narrator/cow.hold-0.mp3": "90c916c6c1f3449a",
+  "narrator/cow.hold-2.mp3": "ce07d79ee1a60e11",
+  "narrator/cow.hold-3.mp3": "1b3261e795e39f55",
+  "narrator/cow.floor-0.mp3": "98b47521e14c9d63",
+  "narrator/cow.floor-2.mp3": "988d6e85f843ea51",
+  "narrator/cow.floor-1.mp3": "c9870837588ba700",
+  "narrator/cow.floor-3.mp3": "a6ef17a972fd4ff9",
+  "narrator/cow.floor-4.mp3": "145f4c9eee2058b4",
+  "narrator/cow.floor-5.mp3": "805acee7d4a7e26b",
+  "narrator/cow.floor-6.mp3": "7cac80326b12e2a3",
+  "narrator/cow.floor-7.mp3": "16f33988e3e1cbfa",
+  "narrator/cow.floor-8.mp3": "6fcf4842d7110753",
+  "narrator/cow.floor-9.mp3": "6cb0a1c2efad4388",
+  "narrator/cow.floor-11.mp3": "e55060ddf648f46a",
+  "narrator/cow.floor-10.mp3": "57736dd4cdca4a5d",
+  "narrator/cow.floor-12.mp3": "123370b52bdd4ef2",
+  "narrator/cow.floor-13.mp3": "52d9294a207e84ca",
+  "narrator/cow.floor-14.mp3": "fa3e8b2b03719a86",
+  "narrator/cow.floor-15.mp3": "593221562c995538",
+  "narrator/cow.floor-16.mp3": "ec5df5a6ad1fb5ff",
+  "narrator/cow.floor-17.mp3": "7b5b13e37c075890",
+  "narrator/cow.floor-19.mp3": "f3401e7048cb7297",
+  "narrator/cow.floor-18.mp3": "0b8014873efe1440",
+  "narrator/cow.house-0.mp3": "d53c55082de69879",
+  "narrator/cow.house-2.mp3": "a085cf88b53c172e",
+  "narrator/cow.house-1.mp3": "f48b3911a8a590bd",
+  "narrator/cow.house-4.mp3": "c73591a9b30a153e",
+  "narrator/cow.house-5.mp3": "9b03be535c9cdfc5",
+  "narrator/cow.house-3.mp3": "4ec914ac8d4b551c",
+  "narrator/cow.house-6.mp3": "8a27870553abc78a",
+  "narrator/cow.house-7.mp3": "d22a2a70f075e478",
+  "narrator/cow.house-8.mp3": "4da1e899c958db12",
+  "narrator/cow.house-9.mp3": "7b96a5078c60fe07",
+  "narrator/cow.house-10.mp3": "3b9ac484fe073256",
+  "narrator/cow.house-11.mp3": "ad8eda68799d652c",
+  "narrator/cow.house-12.mp3": "841ad0ec29c7711c",
+  "narrator/cow.house-13.mp3": "09e3ae95124353cc",
+  "narrator/cow.house-14.mp3": "46fc06044ab529a7",
+  "narrator/cow.house-15.mp3": "60c3c0fd8734818d",
+  "narrator/cow.house-16.mp3": "4cc95d14527d52a3",
+  "narrator/cow.house-17.mp3": "86471c36226fd793",
+  "narrator/cow.house-18.mp3": "7f896de0b8b2ed1e",
+  "narrator/cow.house-19.mp3": "4b3119ba3fc2f6af",
+  "narrator/cow.facts-0.mp3": "4aaf97de0fe25db6",
+  "narrator/cow.facts-2.mp3": "416776e164c897d6",
+  "narrator/cow.facts-1.mp3": "6ca3f80f5822c52e",
+  "narrator/cow.facts-3.mp3": "ca0908eac63c35ad",
+  "narrator/cow.facts-4.mp3": "004d97c3ecbf3f8f",
+  "narrator/cow.facts-5.mp3": "595d9c8bb1d96142",
+  "narrator/cow.facts-6.mp3": "c0dc51abc60b214f",
+  "narrator/cow.facts-7.mp3": "558f20df8dcb5d3e",
+  "narrator/cow.facts-8.mp3": "acaea1809c24b341",
+  "narrator/cow.facts-9.mp3": "06c0448c12dd71e9",
+  "narrator/cow.facts-10.mp3": "3196a88576623a76",
+  "narrator/cow.facts-12.mp3": "d8a94270317d79ee",
+  "narrator/cow.facts-11.mp3": "4acde623b99b212a",
+  "narrator/cow.facts-13.mp3": "6c6f51c6e64cfc1e",
+  "narrator/cow.facts-14.mp3": "2a0691a9aa900458",
+  "narrator/cow.facts-15.mp3": "855b3af7064596b5",
+  "narrator/cow.facts-16.mp3": "ddd1211c2ccf9f93",
+  "narrator/cow.facts-17.mp3": "343adcdbd62363ac",
+  "narrator/cow.facts-18.mp3": "a9e901b4d1b1b69c",
+  "narrator/cow.facts-19.mp3": "0152df7cb1fcf708",
+  "narrator/cow.facts-20.mp3": "2401fa6db63c2de6",
+  "narrator/cow.facts-21.mp3": "aedbc625dcbc4a40",
+  "narrator/cow.facts-22.mp3": "37be7915ea11cb68",
+  "narrator/cow.facts-24.mp3": "5e193da9df6cd7c3",
+  "narrator/cow.facts-23.mp3": "c34d4689502558ec",
+  "narrator/cow.facts-25.mp3": "89600b08d570ad95",
+  "narrator/cow.facts-26.mp3": "507c41b03bde5a53",
+  "narrator/cow.facts-27.mp3": "d25faaeefb82945f",
+  "narrator/cow.facts-28.mp3": "8991482de31bac75",
+  "narrator/cow.facts-29.mp3": "7ad39bbb9b618cee",
+  "narrator/cow.facts-30.mp3": "a7d315c0c1590a1a",
+  "narrator/cow.facts-31.mp3": "4a6179c8dd875184",
+  "narrator/cow.facts-32.mp3": "605ad3c66e3620bb",
+  "narrator/cow.facts-33.mp3": "723570769c2fe726",
+  "narrator/cow.facts-34.mp3": "a2e3c86886749aeb",
+  "narrator/cow.facts-35.mp3": "d36c58d1646ad609",
+  "narrator/cow.facts-37.mp3": "a0e02354db1ed323",
+  "narrator/cow.facts-36.mp3": "99c72fb91fe31168",
+  "narrator/cow.facts-38.mp3": "c8794f47cdd1bf61",
+  "narrator/cow.facts-39.mp3": "8f4d7a9c3ab0ea20",
+  "narrator/cow.spirit-0.mp3": "d45009efd5e8bbed",
+  "narrator/cow.spirit-1.mp3": "12406065d33f100b",
+  "narrator/cow.spirit-3.mp3": "6c1216ff6dbac722",
+  "narrator/cow.spirit-2.mp3": "2d3816b84b336a6a",
+  "narrator/cow.spirit-4.mp3": "60404ac26313dbd0",
+  "narrator/cow.spirit-5.mp3": "83b1524468adecc3",
+  "narrator/cow.spirit-6.mp3": "a29d4526b0cdd814",
+  "narrator/cow.spirit-7.mp3": "85b7f4478ea6a2dd",
+  "narrator/cow.spirit-8.mp3": "a02eaa28962bfe4d",
+  "narrator/cow.spirit-9.mp3": "738f205d44a1008f",
+  "narrator/cow.spirit-10.mp3": "eebe8ab1a5432743",
+  "narrator/cow.spirit-12.mp3": "30b72bee583e25b1",
+  "narrator/cow.spirit-11.mp3": "c3b16a80a61ec03d",
+  "narrator/cow.spirit-13.mp3": "b7117153a5c2e647",
+  "narrator/cow.spirit-14.mp3": "9098652d6d4660dc",
+  "narrator/cow.spirit-16.mp3": "09469d50ac06b816",
+  "narrator/cow.spirit-15.mp3": "9018abe6aa2dab8e",
+  "narrator/cow.spirit-17.mp3": "45c446f76035d133",
+  "narrator/cow.spirit-18.mp3": "0fd6ff7c1a28d1de",
+  "narrator/cow.spirit-19.mp3": "c7e6bab01e55c992",
+  "narrator/cow.spirit-20.mp3": "af10c31f09f1dff3",
+  "narrator/cow.spirit-21.mp3": "4885db3bdfdda7b3",
+  "narrator/cow.spirit-22.mp3": "ef83ffa476fa3441",
+  "narrator/cow.spirit-23.mp3": "679e1904a9e9c97e",
+  "narrator/cow.spirit-24.mp3": "f4a2b67ebadab082",
+  "narrator/cow.spirit-26.mp3": "c354ea566fc5908d",
+  "narrator/cow.spirit-25.mp3": "352330304dff81a9",
+  "narrator/cow.spirit-27.mp3": "099ae9572483c181",
+  "narrator/cow.spirit-28.mp3": "6d69b92bf689f933",
+  "narrator/cow.spirit-29.mp3": "cb9857e1f21d9042",
+  "narrator/cow.spirit-30.mp3": "49b3b77070194876",
+  "narrator/cow.spirit-31.mp3": "afe93a6506b0fab8",
+  "narrator/cow.spirit-32.mp3": "4aeea5fb0df4336a",
+  "narrator/cow.spirit-33.mp3": "fdffb4ae75372c35",
+  "narrator/cow.spirit-34.mp3": "ea261c6372609a63",
+  "narrator/cow.spirit-35.mp3": "4fc11abc6608982a",
+  "narrator/cow.spirit-36.mp3": "48ff78691c732e2b",
+  "narrator/cow.spirit-37.mp3": "867c0c1ff2009f08",
+  "narrator/cow.spirit-39.mp3": "eef13ece1dfeb599",
+  "narrator/cow.spirit-38.mp3": "67b6546d6082dac4",
+  "narrator/cow.spirit-40.mp3": "569747bd892ffd72",
+  "narrator/cow.spirit-41.mp3": "ee577f27b068a632",
+  "narrator/cow.spirit-42.mp3": "8943505b37945da3",
+  "narrator/cow.creed-0.mp3": "1273b0802f97a58a",
+  "narrator/cow.spirit-43.mp3": "4d692185bd4744f3",
+  "narrator/cow.creed-1.mp3": "ba4e57b7dae965a0",
+  "narrator/cow.creed-2.mp3": "153281258048f1e1",
+  "narrator/cow.creed-3.mp3": "a2e600fde26110ad",
+  "narrator/cow.creed-5.mp3": "641b8655e297922f",
+  "narrator/cow.creed-4.mp3": "0aff546b45b74cde",
+  "narrator/cow.creed-6.mp3": "eefaee9cfcd0fad5",
+  "narrator/cow.creed-7.mp3": "676ffcc9bcb02a07",
+  "narrator/cow.creed-9.mp3": "5d1a33bb2b3ce3ac",
+  "narrator/cow.high-0.mp3": "b17af7c0234f21ed",
+  "narrator/cow.creed-8.mp3": "97452056109d26aa",
+  "narrator/cow.high-1.mp3": "ae8ea592a8f3baa7",
+  "narrator/cow.high-2.mp3": "f3ae9e4c02c7fa69",
+  "narrator/cow.high-3.mp3": "5fbe802175f7d587",
+  "narrator/cow.hidden-1.mp3": "0ca6216588ca26e6",
+  "narrator/cow.hidden-0.mp3": "9f0dcb05a6e23f51",
+  "narrator/cow.hidden-2.mp3": "0ec9342a946f8939",
+  "narrator/cow.hidden-3.mp3": "279c72f263d20d5d",
+  "narrator/cow.alarm-0.mp3": "70097ef6c10d87b7",
+  "narrator/cow.alarm-1.mp3": "60def5b7e97b0201",
+  "narrator/cow.alarm-2.mp3": "9c84533b557a35de",
+  "narrator/cow.alarm-3.mp3": "33699aba0731d350",
+  "narrator/cow.alarm-5.mp3": "a5c7110a1550677f",
+  "narrator/cow.alarm-4.mp3": "667a2ea7166e4375",
+  "narrator/cow.police-1.mp3": "ab2c367fa04eee58",
+  "narrator/cow.police-0.mp3": "e1de141ca6ec56c1",
+  "narrator/cow.police-2.mp3": "fefaa6fdbc8b1c9f",
+  "narrator/cow.police-3.mp3": "3d827648757bfa88",
+  "narrator/cow.gate-0.mp3": "1a74082cc1009caa",
+  "narrator/cow.gate-1.mp3": "ce0b1d679cc6933c",
+  "narrator/cow.gate-4.mp3": "0d8d55b148318853",
+  "narrator/cow.gate-2.mp3": "261c597a69f660db",
+  "narrator/cow.gate-3.mp3": "723883c7ba07d6d3",
+  "narrator/cow.main-2.mp3": "52028f01064a26a4",
+  "narrator/cow.main-0.mp3": "1750b5b100f60607",
+  "narrator/cow.main-1.mp3": "c10570bc21226aaa",
+  "narrator/cow.main-3.mp3": "610c599c6b260091",
+  "narrator/cow.alone-0.mp3": "bd3d454d8c6ccf33",
+  "narrator/cow.alone-1.mp3": "7e60b03e2fd7fe7b",
+  "narrator/cow.alone-2.mp3": "c68f242a628eea78",
+  "narrator/cow.line-0.mp3": "091ed6d4624ec124",
+  "narrator/cow.alone-3.mp3": "f6ca8a70a12e3fd9",
+  "narrator/cow.line-1.mp3": "279d1a27709f343e",
+  "narrator/cow.line-2.mp3": "45f8c29fc5deb942",
+  "narrator/cow.win-0.mp3": "bb4ec193cc0f72a4",
+  "narrator/cow.win-1.mp3": "fa63a260d05d487a",
+  "narrator/cow.win-2.mp3": "c20630733d8b705f",
+  "narrator/cow.win-3.mp3": "956f6c61397198bf",
+  "narrator/cow.win-4.mp3": "1f85324e10e0857e",
+  "narrator/cow.win-5.mp3": "db6ed4c2614cec23",
+  "narrator/cow.full-0.mp3": "137d845b9661dcea",
+  "narrator/cow.full-1.mp3": "238b2e6835fe11e9",
+  "narrator/cow.full-2.mp3": "cadc4bf2eec8e7be",
+  "narrator/cow.lose-0.mp3": "2145fe9e8ce457b0",
+  "narrator/cow.lose-1.mp3": "ec645421bea396a0",
+  "narrator/cow.lose-2.mp3": "014af8563daf199c",
+  "narrator/cow.lose-3.mp3": "547d6f68db526744",
+  "narrator/cow.lose-4.mp3": "4d53436822f3c442",
+  "narrator/cow.lose-5.mp3": "a57e8a0d5320cc5d",
+  "narrator/name.saved.mabel-0.mp3": "a86eff23c200cd77",
+  "narrator/name.lost.mabel-0.mp3": "ba6fa2e6013d1410",
+  "narrator/name.roped.mabel-0.mp3": "63e6318d7f668728",
+  "narrator/name.cut.mabel-0.mp3": "7e674b97ffbe7066",
+  "narrator/name.lost.juniper-0.mp3": "93d2bff12c537b05",
+  "narrator/name.saved.juniper-0.mp3": "86d2e01a0265a1d6",
+  "narrator/name.roped.juniper-0.mp3": "8500268ea2618773",
+  "narrator/name.cut.juniper-0.mp3": "f8e3b13c6ecb2c35",
+  "narrator/name.saved.old-rose-0.mp3": "c31ec94b63c244c3",
+  "narrator/name.lost.old-rose-0.mp3": "564ff3a1194d2027",
+  "narrator/name.roped.old-rose-0.mp3": "bc1bac9122d7b633",
+  "narrator/name.saved.bramble-0.mp3": "6588664df94b0314",
+  "narrator/name.cut.old-rose-0.mp3": "38ccdc31c5d16365",
+  "narrator/name.lost.bramble-0.mp3": "c2b161321eada05c",
+  "narrator/name.roped.bramble-0.mp3": "c68c02f2b31d591c",
+  "narrator/name.cut.bramble-0.mp3": "0fa3d783255ddd88",
+  "narrator/name.lost.pip-0.mp3": "1e12b3f2ce7f3723",
+  "narrator/name.saved.pip-0.mp3": "cbc32d8ddcbafad5",
+  "narrator/name.roped.pip-0.mp3": "6eafb01faae7c727",
+  "narrator/name.cut.pip-0.mp3": "f3a3e73a1dcc9935",
+  "narrator/name.saved.duchess-0.mp3": "da7502b2844becab",
+  "narrator/name.lost.duchess-0.mp3": "69abbfe5cdbc99ff",
+  "narrator/name.roped.duchess-0.mp3": "682fe392529db966",
+  "narrator/name.cut.duchess-0.mp3": "8974d4f66fc0e3aa",
+  "narrator/name.saved.clover-0.mp3": "6fd80f36d4fa0e2c",
+  "narrator/name.lost.clover-0.mp3": "aa95fa21302c3991",
+  "narrator/name.cut.clover-0.mp3": "97598f45af5af0d5",
+  "narrator/name.roped.clover-0.mp3": "57f666d6cf98ca2a",
+  "narrator/name.saved.tinker-0.mp3": "c7c2e9fce35e7ce1",
+  "narrator/name.lost.tinker-0.mp3": "53b26b146accf146",
+  "narrator/name.roped.tinker-0.mp3": "9d9778f984a895a2",
+  "narrator/name.cut.tinker-0.mp3": "138d19e1695f341d",
+  "narrator/name.saved.hazel-0.mp3": "8e4ba2c6fd4700ad",
+  "narrator/name.lost.hazel-0.mp3": "ba97111c95ac8f80",
+  "narrator/name.roped.hazel-0.mp3": "43a3368f757a8380",
+  "narrator/name.cut.hazel-0.mp3": "5668a49433ff4de3",
+  "narrator/name.saved.number-nine-0.mp3": "19bad7eed1d6e944",
+  "narrator/name.lost.number-nine-0.mp3": "5482df8a96f5c4d1",
+  "narrator/name.cut.number-nine-0.mp3": "5ffb3065d4fc694c",
+  "narrator/name.roped.number-nine-0.mp3": "cea6f64f3f60adde",
+  "narrator/name.saved.wren-0.mp3": "799f32a0f5459a4a",
+  "narrator/name.roped.wren-0.mp3": "bfe488ba8ac52c78",
+  "narrator/name.lost.wren-0.mp3": "09877261d85d41ee",
+  "narrator/name.cut.wren-0.mp3": "0594ef8d0d64425a",
+  "narrator/name.lost.agnes-0.mp3": "3288301773d1a381",
+  "narrator/name.saved.agnes-0.mp3": "4214328aabff5258",
+  "narrator/name.roped.agnes-0.mp3": "1b3366a60a30cc11",
+  "narrator/name.lost.marigold-0.mp3": "6bbd0407e3c8dfd5",
+  "narrator/name.cut.agnes-0.mp3": "692e5f013c95062e",
+  "narrator/name.saved.marigold-0.mp3": "d34a3e4e53b1cabc",
+  "narrator/name.roped.marigold-0.mp3": "7ac9c0ce5ad06949",
+  "narrator/name.cut.marigold-0.mp3": "13c09c825ff4e641",
+  "narrator/name.saved.thunder-0.mp3": "4e761bc9c48c6c11",
+  "narrator/name.lost.thunder-0.mp3": "19f8b0b3727ad369",
+  "narrator/name.roped.thunder-0.mp3": "b86f9b43938d740f",
+  "narrator/name.cut.thunder-0.mp3": "8e8ae3d80e0138f9",
+  "narrator/name.saved.dot-0.mp3": "3083e8c13b6cf6ac",
+  "narrator/name.lost.dot-0.mp3": "b2de6ec7c657d8dc",
+  "narrator/name.roped.dot-0.mp3": "b3578938bf4f3182",
+  "narrator/name.cut.dot-0.mp3": "2ec806331b12e95f",
+  "narrator/name.saved.nettle-0.mp3": "864cbd0283f82d70",
+  "narrator/name.lost.nettle-0.mp3": "e38d5d35519b9ced",
+  "narrator/name.roped.nettle-0.mp3": "fe0e3e9d5951439b",
+  "narrator/name.cut.nettle-0.mp3": "3f74132ffc529736",
+  "narrator/name.lost.fern-0.mp3": "96b0d00903d60f56",
+  "narrator/name.saved.fern-0.mp3": "3c3f00c4434458c8",
+  "narrator/name.roped.fern-0.mp3": "752a9dde0425cd66",
+  "narrator/name.cut.fern-0.mp3": "7517a9c166baa0ed",
+  "narrator/name.saved.bessie-0.mp3": "3e537c99c0cb0726",
+  "narrator/name.roped.bessie-0.mp3": "85ce94473d54b6a4",
+  "narrator/name.lost.bessie-0.mp3": "44fc8b6311931086",
+  "narrator/name.cut.bessie-0.mp3": "0c0f55ec40fb09fc",
+  "narrator/name.lost.olive-0.mp3": "c574a6f958a12137",
+  "narrator/name.saved.olive-0.mp3": "7e6d88586a9dfbe3",
+  "narrator/name.roped.olive-0.mp3": "9a179a3ab29e3987",
+  "narrator/name.cut.olive-0.mp3": "6cc08b6c2bc8c5ec",
+  "narrator/name.saved.pepper-0.mp3": "fd276976843540ac",
+  "narrator/name.lost.pepper-0.mp3": "a9457a5ddbd290e1",
+  "narrator/name.roped.pepper-0.mp3": "0eba445c8e9b6910",
+  "narrator/name.cut.pepper-0.mp3": "48214c124914ce3d",
+  "narrator/name.saved.moth-0.mp3": "fc1f5465e7c2d70e",
+  "narrator/name.roped.moth-0.mp3": "bfeb4b0c5f0a744a",
+  "narrator/name.lost.moth-0.mp3": "cb66c49209d915bd",
+  "narrator/name.cut.moth-0.mp3": "96a9fdd7989c6284",
+  "narrator/name.saved.plum-0.mp3": "a4d20057c146a3a5",
+  "narrator/name.lost.plum-0.mp3": "d406a9796b07783e",
+  "narrator/name.cut.plum-0.mp3": "5d96886da2dfb171",
+  "narrator/name.roped.plum-0.mp3": "5d9d47eed48ead4f",
+  "narrator/name.saved.bean-0.mp3": "94fcd5d98c87a0c6",
+  "narrator/name.lost.bean-0.mp3": "bf467d84f33c9a84",
+  "narrator/name.roped.bean-0.mp3": "33a5f40408f83d26",
+  "narrator/name.cut.bean-0.mp3": "c828627291e457f9",
+  "narrator/name.saved.honey-0.mp3": "29de9f9a354cef85",
+  "narrator/name.lost.honey-0.mp3": "359d8e00f9ac2805",
+  "narrator/name.roped.honey-0.mp3": "2b825256fae4ca3b",
+  "narrator/name.cut.honey-0.mp3": "f5b90325b729bfb4",
+  "narrator/name.saved.juno-0.mp3": "45e1a02eaf846c61",
+  "narrator/name.lost.juno-0.mp3": "957af42e61595791",
+  "narrator/name.roped.juno-0.mp3": "7c115ce0d9b67882",
+  "narrator/name.cut.juno-0.mp3": "97cbd7faf6ba9179",
+  "narrator/name.saved.ivy-0.mp3": "33304bab84f4387f",
+  "narrator/name.roped.ivy-0.mp3": "e1181e6e6d52b4b0",
+  "narrator/name.lost.ivy-0.mp3": "9ac8bad79f952a7b",
+  "narrator/name.cut.ivy-0.mp3": "27f3c33307403531",
+  "narrator/name.lost.maude-0.mp3": "6dd5d26efeb370c7",
+  "narrator/name.saved.maude-0.mp3": "fcb76b9a60676ebd",
+  "narrator/name.roped.maude-0.mp3": "ec978c83134fca7a",
+  "narrator/name.cut.maude-0.mp3": "9607a7f9cc1e4dfb",
+  "narrator/name.saved.toffee-0.mp3": "371cef5fdd7fdada",
+  "narrator/name.lost.toffee-0.mp3": "dc855382d728f518",
+  "narrator/name.roped.toffee-0.mp3": "7f3c65e3c576e4cf",
+  "narrator/name.cut.toffee-0.mp3": "b6622b1e3da5e969",
+  "narrator/name.saved.willow-0.mp3": "060b0af05207c03a",
+  "narrator/name.lost.willow-0.mp3": "fc28243817a993a8",
+  "narrator/name.roped.willow-0.mp3": "4bb08db9917b32a6",
+  "narrator/name.cut.willow-0.mp3": "c93a5a3976e9ffcc",
+  "narrator/name.saved.biscuit-0.mp3": "46212ed80a8a8c94",
+  "narrator/name.lost.biscuit-0.mp3": "9bbd7b3a9233d198",
+  "narrator/name.roped.biscuit-0.mp3": "ba6affc43407e824",
+  "narrator/name.cut.biscuit-0.mp3": "5d9f80916dd3b4e4",
+  "narrator/name.saved.greta-0.mp3": "2c0321bb8bac2866",
+  "narrator/name.lost.greta-0.mp3": "840e8fa74b2afb64",
+  "narrator/name.cut.greta-0.mp3": "3c9de316cff6b317",
+  "narrator/name.roped.greta-0.mp3": "b24d1e719425cd19",
+  "narrator/name.saved.sorrel-0.mp3": "70f3ec20fac9b241",
+  "narrator/name.lost.sorrel-0.mp3": "daff1aae8ab45b4a",
+  "narrator/name.roped.sorrel-0.mp3": "68acf42162cb1d71",
+  "narrator/name.cut.sorrel-0.mp3": "95dc315396fbe7ab",
+  "narrator/name.saved.pearl-0.mp3": "febde782ec4f0530",
+  "narrator/name.lost.pearl-0.mp3": "218fd2b0681389fa",
+  "narrator/name.roped.pearl-0.mp3": "b330b10aacb373fe",
+  "narrator/name.lost.button-0.mp3": "4213759999e9ca06",
+  "narrator/name.cut.pearl-0.mp3": "46c5a210ac3aaf4a",
+  "narrator/name.saved.button-0.mp3": "3a875c9068db1135",
+  "narrator/name.roped.button-0.mp3": "5ae51c13804b0ae5",
+  "narrator/name.cut.button-0.mp3": "ffbe10642a7cb0f3",
+  "narrator/name.saved.daisy-0.mp3": "956287b4ad1f3d6b",
+  "narrator/name.lost.daisy-0.mp3": "e2a16962217bc293",
+  "narrator/name.roped.daisy-0.mp3": "92024d33414943fa",
+  "narrator/name.cut.daisy-0.mp3": "1125d42439ea6409",
+  "narrator/name.saved.storm-0.mp3": "3dcf6038fe87dbf9",
+  "narrator/name.lost.storm-0.mp3": "f0230e4bdee064ef",
+  "narrator/name.roped.storm-0.mp3": "c56245025b558296",
+  "narrator/name.cut.storm-0.mp3": "1c594e500e18fd8c",
+  "narrator/name.saved.poppy-0.mp3": "0ca84e18ef224b3c",
+  "narrator/name.lost.poppy-0.mp3": "f71d7957a4613333",
+  "narrator/name.roped.poppy-0.mp3": "410e3c9c46d358b8",
+  "narrator/name.cut.poppy-0.mp3": "a26c5e4788f4b7c5",
+  "narrator/name.lost.edith-0.mp3": "9ebd6fe48d861389",
+  "narrator/name.saved.edith-0.mp3": "6b7eded9dc600eec",
+  "narrator/name.roped.edith-0.mp3": "6f520ca830c767b1",
+  "narrator/name.cut.edith-0.mp3": "9f897270b2c99a88",
+  "narrator/name.saved.buttercup-0.mp3": "efa3229382a5a535",
+  "narrator/name.lost.buttercup-0.mp3": "92e84a591c3a7b14",
+  "narrator/name.roped.buttercup-0.mp3": "c01dcf6934b73952",
+  "narrator/name.cut.buttercup-0.mp3": "84d802a24cb0f5ff"
+ }
+}

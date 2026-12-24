@@ -23,7 +23,7 @@ export function install(ctx) {
 
   // when: may it be shown now · text · did: has the player done it
   const LESSONS = [
-    { id: 'rule', when: () => game.phase === 'intro', text: () => '<b>ONE LIFE A ROUND.</b> Your shield does not come back: spend it well.', did: () => false, once: 5 },
+    { id: 'rule', when: () => game.phase === 'intro', text: () => ctx.rules().shield ? '<b>ONE LIFE A ROUND.</b> Your shield does not come back: spend it well.' : '<b>ONE LIFE, NO SHIELDS, AND EVERYTHING BREAKS.</b> Shoot out a floor to drop through it. Shotguns and the DOWNBEAT hammer do it fastest.', did: () => false, once: 5 },
     { id: 'sprint', when: () => live() && moving(), text: () => `Hold ${key('sprint')} to <b>sprint</b>. You can't shoot while you run.`, did: () => live() && !!me().sprinting },
     { id: 'aim', when: () => live() && game.liveFor?.() > 6, text: () => `${key('aim')} <b>aims down the sights</b>: a tighter cone, slower look.`, did: () => P.aim },
     { id: 'slide', when: () => live() && me().sprinting, text: () => `${key('crouch')} at a sprint: <b>slide</b> under fire and into cover.`, did: () => me().crouch > .5 && Math.hypot(me().vx, me().vz) > 6.5 },

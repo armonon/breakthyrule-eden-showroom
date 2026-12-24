@@ -35,7 +35,16 @@ export const GAME_PROPS = ['chipped-granite-trough-v001', 'plain-limestone-troug
   'worn-iron-cell-door-v001', 'sturdy-wood-table-v001'];
 export const SURFACES = ['muddy_tracks', 'concrete_floor_worn_001', 'dirty_tiles', 'factory_wall', 'rusty_corrugated_iron', 'rusty_metal_02', 'asphalt_02', 'long_white_tiles'];
 
-export async function loadAssets({ renderer, onProgress } = {}) {
+// `limit`: the largest a picture may be on this device ({ props, surfaces }, pixels a side; 0 = as it comes). Phones and
+// slow machines get them scaled down before they ever reach the graphics card, which is where they cost most.
+export async function loadAssets({ renderer, onProgress, limit = {} } = {}) {
+  const shrunk = new Map();
+  const shrink = async (t, most) => {
+    const i = t?.image, w = i?.width || 0, h = i?.height || 0; if (!most || Math.max(w, h) <= most || !window.createImageBitmap) return;
+    const k = most / Math.max(w, h), key = t.source;
+    if (!shrunk.has(key)) shrunk.set(key, createImageBitmap(i, { resizeWidth: Math.max(1, Math.round(w * k)), resizeHeight: Math.max(1, Math.round(h * k)), resizeQuality: 'medium', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }).then(b => { key.data = b; i.close?.(); }).catch(() => {}));
+    await shrunk.get(key); t.needsUpdate = true;
+  };
   const gltf = new GLTFLoader(); gltf.setMeshoptDecoder(MeshoptDecoder);
   const textures = new THREE.TextureLoader(), models = new Map(), maps = new Map();
   const anisotropy = Math.min(8, renderer?.getMaxAnisotropy?.() || 4);
@@ -60,7 +69,8 @@ export async function loadAssets({ renderer, onProgress } = {}) {
     return raced.then(v => { if (pending.delete(name)) { done++; report(); } return v; });
   };
   const progress = name => e => { if (e.lengthComputable) { bytes.set(name, [e.loaded, e.total]); report(); } };
-  const load = (name, url, critical = false) => track(gltf.loadAsync(url, progress(name)).catch(() => gltf.loadAsync(url, progress(name))).then(g => {
+  const load = (name, url, critical = false) => track(gltf.loadAsync(url, progress(name)).catch(() => gltf.loadAsync(url, progress(name))).then(async g => {
+    if (limit.props) { const all = new Set(); g.scene.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap', 'alphaMap']) if (m[k]) all.add(m[k]); }); for (const t of all) await shrink(t, limit.props); }
     g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; for (const m of [].concat(o.material)) { if (m.map) m.map.anisotropy = anisotropy; if (m.transparent) { m.transparent = false; m.alphaTest = .45; m.depthWrite = true; m.side = THREE.DoubleSide; } if (/chainlink_fence_wire/.test(m.name)) { m.alphaMap = mesh(); m.alphaTest = .5; m.color.set(0xb8bcc0); m.metalness = .8; m.roughness = .5; } } } });
     models.set(name, g.scene);
   }).catch(error => { if (critical) throw error; console.warn('[cowninja] model missing:', name, error?.message || error); }), name, critical);
