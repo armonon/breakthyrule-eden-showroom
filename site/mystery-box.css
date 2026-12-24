@@ -9,12 +9,12 @@
 .home-mystery #mystery .mystery-cube{animation:none!important;will-change:transform;margin-top:calc(var(--box-size)*.22)}
 .home-mystery #mystery .box-face{padding:0;border:1px solid #2a1d10;background:#b58f5e center/cover no-repeat;box-shadow:inset 0 0 40px #0006}
 .home-mystery #mystery .box-face>*{display:none}
-.home-mystery #mystery .box-front{background-image:url(/images/mystery/face-front.webp)}
-.home-mystery #mystery .box-back{background-image:url(/images/mystery/face-back.webp)}
-.home-mystery #mystery .box-left{background-image:url(/images/mystery/face-left.webp);box-shadow:inset 0 0 60px #000a}
-.home-mystery #mystery .box-right{background-image:url(/images/mystery/face-right.webp);box-shadow:inset 0 0 60px #0008}
-.home-mystery #mystery .box-top{background-image:url(/images/mystery/face-top.webp);box-shadow:inset 0 0 30px #0003}
-.home-mystery #mystery .box-bottom{background-image:url(/images/mystery/face-bottom.webp);box-shadow:inset 0 0 80px #000c}
+.home-mystery.is-near #mystery .box-front{background-image:url(/images/mystery/face-front.webp)}
+.home-mystery.is-near #mystery .box-back{background-image:url(/images/mystery/face-back.webp)}
+.home-mystery.is-near #mystery .box-left{background-image:url(/images/mystery/face-left.webp);box-shadow:inset 0 0 60px #000a}
+.home-mystery.is-near #mystery .box-right{background-image:url(/images/mystery/face-right.webp);box-shadow:inset 0 0 60px #0008}
+.home-mystery.is-near #mystery .box-top{background-image:url(/images/mystery/face-top.webp);box-shadow:inset 0 0 30px #0003}
+.home-mystery.is-near #mystery .box-bottom{background-image:url(/images/mystery/face-bottom.webp);box-shadow:inset 0 0 80px #000c}
 /* the ribbon: a satin band down the middle of every face, crossed on the top and bottom */
 .home-mystery #mystery .box-face::before,.home-mystery #mystery .box-face::after{content:'';position:absolute;z-index:1;border:0;box-shadow:0 0 6px #0008;background:linear-gradient(90deg,#6d0410 0%,#c50f18 18%,#ff6a5c 42%,#e01b22 58%,#a00a14 82%,#5c0309 100%)}
 .home-mystery #mystery .box-face::before{inset:0 auto 0 calc(50% - 15px);width:30px}

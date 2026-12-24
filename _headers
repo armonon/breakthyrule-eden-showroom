@@ -3,3 +3,40 @@
 
 /fast-models/*
   Cache-Control: public, max-age=31536000, immutable
+
+# Written by tools/release/speed.mjs: a new name whenever the content changes.
+/site/bundles/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Pictures, fonts and book texts keep their names when they change: an hour without asking, then the copy at hand is shown
+# while a new one is fetched. A picture replaced under the same name can show its old self once.
+/images/*
+  Cache-Control: public, max-age=3600, stale-while-revalidate=2592000
+
+/fonts/*
+  Cache-Control: public, max-age=3600, stale-while-revalidate=2592000
+
+/assets/brand/*
+  Cache-Control: public, max-age=3600, stale-while-revalidate=2592000
+
+/assets/loading/*
+  Cache-Control: public, max-age=3600, stale-while-revalidate=2592000
+
+/models/blanks/*
+  Cache-Control: public, max-age=3600, stale-while-revalidate=2592000
+
+/core-collection/posters/*
+  Cache-Control: public, max-age=3600, stale-while-revalidate=2592000
+
+/accessory-collection/posters/*
+  Cache-Control: public, max-age=3600, stale-while-revalidate=2592000
+
+/site/netlify-snippets/*
+  Cache-Control: public, max-age=3600, stale-while-revalidate=2592000
+
+/site/fonts/*
+  Cache-Control: public, max-age=3600, stale-while-revalidate=2592000
+
+/site/data/reading/*
+  Cache-Control: public, max-age=3600, stale-while-revalidate=2592000
+
