@@ -9,7 +9,7 @@
 //
 // Events (hooks): broke(list) cells lost, as [cell, material, ...] · falling(group) · landed(group) · shake(kind) 'warn' 'quake'
 // 'end' · slam(f, x, y, z) · spring(f, spring) · rebuilt()
-import { WEAPONS } from './rules.js?v=1c63a2c10295';
+import { WEAPONS } from './rules.js?v=7c91f9ddfa0b';
 
 export const REACHES = [15, 11, 10, 9];        // how far a span may reach: normally, and in the first, second and later quakes
 const G = 18;
@@ -17,10 +17,11 @@ const G = 18;
 export const smashOf = W => W.smash ?? (W.pellets ? 2.6 : W.power ? 1.6 : 1.15);
 
 export const shakeRules = {
-  preset: { shield: 0, health: 100, recharge: false, headKill: false, headMul: 1.9, roundTime: 180, flagAt: 25, shakeNeed: 520, shakeRate: 3.2 },
+  // ffa: sixteen people, everybody against everybody, back in after `respawn` seconds, first to `toWin` kills or most at time.
+  preset: { ffa: true, players: 16, respawn: 2.5, toWin: 20, swapAfter: 99, introTime: 3.5, shield: 0, health: 100, recharge: false, headKill: false, headMul: 1.9, roundTime: 300, shakeNeed: 900, shakeRate: 4 },
   bind({ game, L, emit, damage, rand, addPickup, launch }) {
     const W = L.world, SH = game.shake = { v: 0, need: 1, phase: 'calm', t: 0, n: 0, lost: 0 }, P = shakeRules.preset;
-    const falls = game.falls = []; let beat = 0;
+    const falls = game.falls = [], top = L.floors[L.floors.length - 1], slabs = L.floors.slice(1).map(y => y - .4); let beat = 0;
     const by = c => c === undefined || c === null ? null : game.fighters[c] || null;
 
     // ---------------------------------------------------------------- damage to the building
@@ -59,19 +60,19 @@ export const shakeRules = {
       if (SH.phase === 'warn' && SH.t >= 2.2) { SH.phase = 'quake'; SH.t = 0; SH.n++; W.unsettled = true; emit('shake', 'quake'); hammer(); }
       else if (SH.phase === 'quake') {
         beat -= dt;
-        if (beat <= 0) { beat = .16; const x = rand() * 42 - 21, z = rand() * 32 - 16, y = rand() < .6 ? 5.6 : rand() * 9; W.blast(x, y, z, .9 + rand() * .7, 95); W.unsettled = true; }
+        if (beat <= 0) { beat = .16; const x = rand() * 42 - 21, z = rand() * 32 - 16, y = rand() < .6 ? slabs[(rand() * slabs.length) | 0] : rand() * (top + 3); W.blast(x, y, z, .9 + rand() * .7, 95); W.unsettled = true; }
         if (SH.t >= 4.5) { SH.phase = 'calm'; SH.t = 0; SH.v = 0; SH.need = P.shakeNeed * (1 + SH.n * .25); W.unsettled = false; emit('shake', 'end'); }
       }
     }
-    // A hammer comes down with every quake, somewhere open on the upper floor or the street.
+    // A hammer comes down with every quake, somewhere open on one of the storeys.
     function hammer() {
       if (game.pickups.filter(p => p.ready && p.kind === 'downbeat').length > 2) return;
-      for (let q = 0; q < 12; q++) { const x = Math.round(rand() * 28 - 14), z = Math.round(rand() * 24 - 12), y = rand() < .5 ? 6 : 0; if (game.nav.stand(x + .25, z + .25, y)) { addPickup('downbeat', x + .25, y, z + .25, null); return; } }
+      for (let q = 0; q < 12; q++) { const x = Math.round(rand() * 28 - 14), z = Math.round(rand() * 24 - 12), y = L.floors[(rand() * L.floors.length) | 0]; if (game.nav.stand(x + .25, z + .25, y)) { addPickup('downbeat', x + .25, y, z + .25, null); return; } }
     }
     const reach = () => SH.phase === 'quake' ? REACHES[Math.min(3, SH.n)] : REACHES[0];
 
     // ---------------------------------------------------------------- every tick
-    let n = 0;
+    let n = 0; game.nav.warm?.();
     function tick(dt) {
       n++;
       if (game.phase === 'live') {
@@ -88,7 +89,7 @@ export const shakeRules = {
     function sink(p, dt) { const y = W.floorAt(p.x, p.z, p.y + .1); if (y >= p.y - .01) { p.vy = 0; return; } p.vy = (p.vy || 0) + G * dt; p.y = Math.max(y, p.y - p.vy * dt); }
 
     // ---------------------------------------------------------------- bots: which storey, and going through the floor
-    game.level = f => { const live = game.liveFor(), up = f.slotIdx >= 2; if (live > 38 && f.slotIdx !== 0) return 6; return up ? 6 : 0; };
+    game.level = f => L.floors[f.slotIdx % L.floors.length];
     // An enemy known to be close above or below, with a gun that can get there: where to shoot the floor between.
     game.dig = (f, m) => {
       const dy = m.y - f.y, d = Math.hypot(m.x - f.x, m.z - f.z); if (Math.abs(dy) < 4 || d > 4.5 || f.clock - m.at > 4) return null;

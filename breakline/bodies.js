@@ -4,9 +4,9 @@
 //
 // A body is made once per seat (team, index) and reused for every round and match. Until its person has loaded (or if it
 // never does) the old box figure from fighters.js stands in.
-import { TEAM, floorAt } from './arena.js?v=1c63a2c10295';
-import { createFigure as boxFigure } from './fighters.js?v=1c63a2c10295';
-import { createLooks } from './looks.js?v=1c63a2c10295';
+import { TEAM, floorAt } from './arena.js?v=7c91f9ddfa0b';
+import { createFigure as boxFigure } from './fighters.js?v=7c91f9ddfa0b';
+import { createLooks } from './looks.js?v=7c91f9ddfa0b';
 
 // Four people a team. Their heads and hair are not drawn: the helmet replaces them.
 const PEOPLE = [['boulevard', 'harbor', 'riviera', 'marina'], ['midnight', 'coast', 'garden', 'sunset']];
@@ -501,6 +501,7 @@ export function install(ctx) {
 
     // How many frames between poses: near and on screen every frame, far or behind the camera less often.
     function interval() {
+      if (api.hidden) return 6;   // behind a wall or a floor (shake-view.js sees): only kept roughly in step
       const cam = ctx.camera, p = root.position, dx = p.x - cam.position.x, dy = p.y + 1 - cam.position.y, dz = p.z - cam.position.z, d = Math.hypot(dx, dy, dz);
       if (lod) { const far = d > (lod.far ? 13 : 16); if (far !== lod.far) { lod.far = far; lod.mesh.geometry = lod.geos[far ? 1 : 0]; } }
       if (faces.length && (d < NEAR) !== st.near) { st.near = d < NEAR; for (const o of faces) o.visible = st.near; }
@@ -638,7 +639,8 @@ export function install(ctx) {
   }
 
   const alive = f => !!f && ctx.game.fighters.includes(f);
-  ctx.createFigure = (_, team, fighter) => {
+  ctx.createFigure = (_, side, fighter) => {
+    const team = side ? 1 : 0;   // in a free for all everybody but you wears the second side's armour
     if (araMode) {
       const w = looks.of(fighter);
       if (w) {
@@ -652,7 +654,7 @@ export function install(ctx) {
         return body;
       }
     }
-    const size = Math.max(1, Math.min(4, ctx.settings.size | 0)), i = Math.max(0, (fighter.id - (team ? size : 0)) % 4), seat = team * 4 + i;
+    const ffa = ctx.game.rules?.ffa, size = Math.max(1, Math.min(4, ctx.settings.size | 0)), i = ffa ? fighter.id % 4 : Math.max(0, (fighter.id - (team ? size : 0)) % 4), seat = ffa && fighter.id ? 200 + fighter.id : team * 4 + i;
     // Asked twice for one fighter (a replay's double): a second body, which follows where it is put, not the fighter.
     let n = 0, key = seat; while (bodies.get(key)?.st.fighter === fighter) key = seat + 100 * ++n;
     let body = bodies.get(key);

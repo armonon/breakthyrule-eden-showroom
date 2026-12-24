@@ -5,8 +5,8 @@
 // charge and melee close up and flush cover with frags. Bots use the same weapons, damage and rules as the player: they
 // only press buttons. think() decides ten times a second; moveBot() carries the body out every tick, including the
 // climbs, vaults and drops of the walking grid, which take as long as a player's.
-import { WEAPONS } from './rules.js?v=1c63a2c10295';
-import { BOUNDS, PAD_X, TEAM } from './arena.js?v=1c63a2c10295';
+import { WEAPONS } from './rules.js?v=7c91f9ddfa0b';
+import { BOUNDS, PAD_X, TEAM } from './arena.js?v=7c91f9ddfa0b';
 
 export const DIFFICULTY = {
   easy: { react: [.95, 1.4], err: .153, settle: 2.1, lag: .22, head: .05, turn: 4, strafe: .55, wobble: .05, hold: 24, skill: 0 },
@@ -38,7 +38,7 @@ function deal(board, game, team) {
   // Deal by where everyone lands, so lanes don't cross: the two ends take the lanes, the middle holds and roams.
   const bots = game.fighters.filter(f => f.team === team && f.brain).sort((a, b) => a.slotIdx - b.slotIdx);
   const roles = [['anchor'], ['left', 'right'], ['left', 'anchor', 'right'], ['left', 'anchor', 'roamer', 'right']][bots.length - 1] || [];
-  bots.forEach((f, i) => board.roles.set(f.id, roles[i] || 'roamer'));
+  bots.forEach((f, i) => board.roles.set(f.id, game.rules.ffa ? 'roamer' : roles[i] || 'roamer'));
 }
 const sawEnemy = (board, o, x, y, z, clock, err, seen) => {
   let m = board.seen.get(o.id);
@@ -69,12 +69,12 @@ export function createBrain(f, game) {
     if (d > 1.6 && Math.abs(angleTo(f.yaw, Math.atan2(dx, dz))) > FOV_HALF) return false;
     return game.sight(f.x, eyeY(), f.z, o.x, o.y + (o.crouch > .5 ? .8 : 1.1), o.z) || game.sight(f.x, eyeY(), f.z, o.x, o.y + (o.crouch > .5 ? 1.28 : 1.68), o.z);
   }
-  // At most two path searches in any tick, whoever asks.
+  // At most two path searches in any tick, whoever asks; one, and a shorter one, where sixteen may ask.
   function search(x, z, y) {
     const use = game.navUse || (game.navUse = { at: -1, n: 0 }), at = game.timeIn;
     if (use.at !== at) { use.at = at; use.n = 0; }
-    if (use.n >= 2) return null; use.n++;
-    return game.nav.path(f.x, f.z, x, z, f.y, y);
+    const many = game.rules.ffa; if (use.n >= (many ? 1 : 2)) return null; use.n++;
+    return game.nav.path(f.x, f.z, x, z, f.y, y, many ? 2500 : undefined);
   }
   function setGoal(x, z, y = 0, fresh = 2.5) {
     x = clamp(x, BOUNDS.minX + .5, BOUNDS.maxX - .5); z = clamp(z, BOUNDS.minZ + .5, BOUNDS.maxZ - .5);
@@ -189,7 +189,7 @@ export function createBrain(f, game) {
 
     // How the round stands, for playing safe or taking risks near time.
     const hp = list => list.reduce((s, o) => s + (o.alive ? o.shield + o.health : 0), 0);
-    const mine = alive.length + 1, theirs = enemies.length, late = game.timer < 35;
+    const mine = alive.length + 1, theirs = enemies.length, late = game.timer < 35 && !game.rules.ffa;
     const behind = late && (mine < theirs || mine === theirs && hp(mates) + f.shield + f.health < hp(enemies));
     const ahead = late && !behind;
     let vx = 0, vz = 0;
@@ -422,7 +422,7 @@ export function createBrain(f, game) {
       if (runner) { B.state = 'flag'; gx = flag.x; gz = flag.z; gy = flag.y; B.sprint = true; }
       else if (trade && game.fighters[trade.id].alive) { B.state = 'trade'; gx = trade.x; gz = trade.z; gy = trade.y; B.sprint = true; fresh = 1; }
       else if (power) { B.state = 'power'; B.fetch = power; gx = power.x; gz = power.z; gy = power.y; }
-      else if (hunt && !ahead && (f.clock < B.huntUntil || behind || alive.length + 1 >= enemies.length + 2 && live > 36 || B.role === 'roamer' && live > 32 || bd.plan === 'press' && live > 36 || flat(hunt, f) < 7 && B.role !== 'anchor' || live > 42)) {
+      else if (hunt && !ahead && (f.clock < B.huntUntil || behind || alive.length + 1 >= enemies.length + 2 && live > 36 || B.role === 'roamer' && live > 32 || bd.plan === 'press' && live > 36 || game.rules.ffa || flat(hunt, f) < 7 && B.role !== 'anchor' || live > 42)) {
         // Come at it from this bot's own lane.
         B.state = 'hunt'; if (f.clock >= B.huntUntil) B.huntUntil = f.clock + 4; const dist = flat(hunt, f), side = B.role === 'left' ? -1 : B.role === 'right' ? 1 : 0;
         gx = hunt.x; gz = hunt.z + (dist > 12 ? side * 6 : 0); gy = dist > 12 && side && !game.level ? 0 : hunt.y; B.sprint = dist > 14;
@@ -458,6 +458,12 @@ export function createBrain(f, game) {
   }
   // Somewhere to wait: the anchor on its own side (or a high place), the lanes forward as the round goes on.
   function chooseSpot(d, bd, live, ahead) {
+    if (game.rules.ffa) {   // everybody for themselves: anywhere in the building, about half the time on another storey
+      const floors = game.L.floors || [0], here = floors.reduce((a, b) => Math.abs(b - f.y) < Math.abs(a - f.y) ? b : a), y = RNG() < .5 ? here : floors[(RNG() * floors.length) | 0];
+      const wx = clamp(f.x + rnd(-16, 16), -19, 19), wz = clamp(f.z + rnd(-14, 14), -15, 15); let best = null, bs = 1e9;
+      for (const list of game.holds) for (const s of list) { if ((s[2] || 0) !== y) continue; const v = Math.hypot(s[0] - wx, s[1] - wz) + RNG() * 2; if (v < bs && game.nav.free(s[0], s[1], y)) { bs = v; best = [s[0], s[1], y]; } }
+      return best || [wx, wz, y];
+    }
     const own = game.side[f.team], side = B.role === 'left' ? -1 : B.role === 'right' ? 1 : 0;
     const laneZ = bd.plan === 'left' && side ? (side < 0 ? -.7 : -.35) * BOUNDS.maxZ : bd.plan === 'right' && side ? (side > 0 ? .7 : .35) * BOUNDS.maxZ : side * .65 * BOUNDS.maxZ;
     const stage = ahead ? 0 : live < d.hold || bd.plan === 'hold' && live < 32 ? 0 : live < 38 ? 1 : 2;

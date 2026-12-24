@@ -11,6 +11,9 @@ export const TEAM = [
   { name: 'EMBER', color: 0xff8a2a, css: '#ff8a2a', side: -1 },
   { name: 'TIDE', color: 0x2ad4ff, css: '#2ad4ff', side: 1 },
 ];
+// Free for all (rules.ffa): everybody is a side of their own, 0 the player. The others all wear the second side's colours.
+export const SEATS = 16;
+for (let i = 2; i < SEATS; i++) TEAM[i] = TEAM[1];
 
 // Half the cover as [cx, cz, w, d, h]; the other half is the same turned about the centre.
 const HALF = [

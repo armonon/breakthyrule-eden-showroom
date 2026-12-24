@@ -495,7 +495,7 @@ body.map-shake:not(.in-menu) #shake { display: block; }
 #shake.close b { color: #ff9a5c; opacity: 1; }
 #shake.warn b, #shake.quake b { color: #ff5a44; opacity: 1; font-size: 18px; }
 #shake.quake .track i { background: #ff4a3a; box-shadow: 0 0 12px #ff4a3a; }
-body.map-shake .bar.shield, body.map-shake #vital-nums b:first-child, body.map-shake #vital-nums b:first-child + i, body.map-shake label:has([data-set="recharge"]) { display: none; }
+body.map-shake .bar.shield, body.map-shake #vital-nums b:first-child, body.map-shake #vital-nums b:first-child + i, body.map-shake label:has([data-set="recharge"]), body.map-shake label:has([data-set="flag"]), body.map-shake label:has([data-set="size"]) { display: none; }
 body.touch #shake { top: 70px; width: 180px; }
 body.map-shake #announces { top: 142px; }
 /* Loading: the turning apple beside PLAY while the arena arrives, and over the whole screen when a tapped PLAY has to wait. */
@@ -505,3 +505,9 @@ body.map-shake #announces { top: 142px; }
 #bl-loading { position: fixed; inset: 0; z-index: 40; display: none; place-items: center; place-content: center; gap: 1rem; background: #0a0d12; letter-spacing: .2em; text-transform: uppercase; }
 #bl-loading.on { display: grid; }
 @media (max-height: 480px) { #map-loading { height: 37px; } #map-loading .btr-apple { --a: 36px; } }
+/* its free for all: your kills and place, the one to beat, one ranked table */
+#topbar .pips .n { font: 800 30px/1 var(--sans); font-variant-numeric: tabular-nums; text-shadow: 0 1px 4px #000; }
+#topbar .alive .who { font: 700 12px/1.2 var(--sans); letter-spacing: .12em; white-space: nowrap; text-shadow: 0 1px 3px #000; }
+body.touch #topbar .pips .n { font-size: 22px; }
+.team.ffa .row { grid-template-columns: minmax(0, 1fr) 28px 28px 48px 44px; }
+.team.ffa .row .st { width: 24px; }

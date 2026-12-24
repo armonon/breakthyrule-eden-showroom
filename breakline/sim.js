@@ -11,17 +11,20 @@
 //   medal(f, key)   feed(by, o, how, head)   announce(text)   count(n)   flag(kind, f)   launch(f)   recharge(f)
 //   kit(f, kind, x, y, z)      the player's kit: 'pound' 'poundHit' 'thrust' 'charge' 'chargeHit' 'swing' 'swap' 'dry'
 //   melee(f, victim|null, kind)   reload(f, w)   nade(f, kind)   bounce(x, y, z)   pickupAdd(p)   pickupGone(p)   pickups()
+//   back(f)                    free for all: somebody who fell is back in
 //   broke falling landed shake slam spring rebuilt   the breakable building (shake-sim.js)
 //   shot(f, x, y, z, wall)     now carries whether the line ended on a wall
 // A fighter's input is `f.in` (see INPUT): the page fills it for the one at the keyboard, the server for each person.
-import { rayBoxes, floorAt, setBarrier, BOUNDS, PAD_X, TEAM } from './arena.js?v=1c63a2c10295';
-import { WEAPONS, PRESET, applyDamage, damageAt, makeFighter, arm, loadoutFor, padKind } from './rules.js?v=1c63a2c10295';
-import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=1c63a2c10295';
+import { rayBoxes, floorAt, setBarrier, BOUNDS, PAD_X, TEAM, SEATS } from './arena.js?v=7c91f9ddfa0b';
+import { WEAPONS, PRESET, applyDamage, damageAt, makeFighter, arm, loadoutFor, padKind } from './rules.js?v=7c91f9ddfa0b';
+import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=7c91f9ddfa0b';
 
 export const DT = 1 / 60;
 // The bots are Nu Apple residents (residents.js, made from the seeded society): their names, and their looks on the page.
-import { NAMES } from './residents.js?v=1c63a2c10295';
+import { NAMES } from './residents.js?v=7c91f9ddfa0b';
 export { NAMES };
+// A free for all needs more names than there are residents; these borrow a look (looks.js).
+export const MORE_NAMES = ['IVY MERCER', 'OTIS VANE', 'NELL QUILL', 'RUFUS ADEYEMI', 'PEARL DUNMORE', 'SILAS WREN', 'HATTIE BLOOM', 'EZRA LINDQVIST'];
 export const CLICK_BUFFER = .14;
 export const CLOUDS = 3;
 // What a person's seat asks for each tick. Edge fields (edges, click, melee, frag, smoke, thrust, reload, interact, swap) are
@@ -244,6 +247,7 @@ export function createSim(o) {
   function damage(o, amount, by, { head = false, precision = false, weapon = '', dir = null, kill = false, kind = '' } = {}) {
     if (!o.alive || amount <= 0 && !kill) return;
     if (by && by.team === o.team && by !== o) return;   // no friendly fire
+    if (o.safeUntil > o.clock && by !== o) return;       // just back in (free for all)
     const hadShield = o.shield > 0, hp0 = o.shield + o.health;
     const r = applyDamage(o, amount, { head, precision, kill, headKill: rules.headKill, headMul: rules.headMul });
     o.hurtThisRound = true; o.lastHurtBy = by;
@@ -270,9 +274,11 @@ export function createSim(o) {
       if ((weapon === 'halflight' || weapon === 'sentry' || weapon === 'drifter') && Math.hypot(o.x - by.x, o.z - by.z) > 25) medal(by, 'sniper');
       by.multi = by.clock - by.multiAt < 4 ? by.multi + 1 : 1; by.multiAt = by.clock;
       if (by.multi >= 2) medal(by, ['double', 'triple', 'quad', 'quad'][Math.min(3, by.multi - 2)]);
-      if (by.roundKills === game.fighters.filter(x => x.team !== by.team).length && by.roundKills > 1) medal(by, 'ace');
+      if (rules.ffa) { game.score[by.team] = by.kills; if (by.kills === rules.toWin - 3) emit('announce', by.bot ? `${by.name} NEEDS THREE MORE` : 'THREE MORE TO WIN'); }
+      else if (by.roundKills === game.fighters.filter(x => x.team !== by.team).length && by.roundKills > 1) medal(by, 'ace');
     }
     emit('feed', by, o, kind || weapon, head);
+    if (rules.ffa) { o.downFor = 0; return; }
     const left = [0, 1].map(t => game.fighters.filter(f => f.team === t && f.alive).length);
     for (const h of game.fighters) if (!game.practice && !h.bot && h.alive && left[h.team] === 1 && left[1 - h.team] >= 1) emit('announce', `LAST ONE STANDING · 1 V ${left[1 - h.team]}`, h);
   }
@@ -482,7 +488,7 @@ export function createSim(o) {
 
   // ---------------------------------------------------------------- pickups and the flag
   let pickupId = 1;
-  function addPickup(kind, x, y, z, ammo) { const p = { id: pickupId++, kind, x, y, z, ready: true, ammo: ammo || null, dropped: !!ammo }; game.pickups.push(p); emit('pickupAdd', p); return p; }
+  function addPickup(kind, x, y, z, ammo) { const p = { id: pickupId++, kind, x, y, z, ready: true, ammo: ammo || null, dropped: !!ammo, at: game.timeIn }; game.pickups.push(p); emit('pickupAdd', p); return p; }
   function take(f, p) {
     if (p.kind === 'frag') { if (f.frags >= rules.frag.max) return; f.frags = Math.min(rules.frag.max, f.frags + 2); }
     else if (p.kind === 'smoke') { if (!(f.smokes < rules.smoke.max)) return; f.smokes++; }
@@ -520,9 +526,12 @@ export function createSim(o) {
     game.grenades.length = 0; emit('pickups'); game.pickups.length = 0;   // the page takes the pictures of the old ones down
     for (const c of game.clouds) c.on = false;
     rules = game.rules = rulesNow();
+    if (game.practice) rules.ffa = false;   // the range is the player against three targets everywhere
+    const ffa = rules.ffa, seats = ffa ? Math.min(SEATS, rules.players) : 0;
+    if (ffa) Object.assign(game, { score: Array(seats).fill(0), side: Array.from({ length: seats }, (_, i) => i % 2 ? 1 : -1), boards: [], pads: [] });
     const n = game.practice ? 3 : Math.max(1, Math.min(4, size | 0)); let k = 0;
-    const pool = names || [...NAMES].map(x => [rand(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
-    for (const team of [0, 1]) for (let i = 0; i < n; i++) {
+    const pool = names || (ffa ? [...NAMES, ...MORE_NAMES] : [...NAMES]).map(x => [rand(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+    for (const team of ffa ? Array(seats).keys() : [0, 1]) for (let i = 0; i < (ffa ? 1 : n); i++) {
       if (game.practice && team === 0 && i > 0) continue;
       const id = game.fighters.length, h = humans.includes(id);
       const f = makeFighter({ id, name: h ? 'YOU' : pool[k++ % pool.length], team, bot: !h, rules });
@@ -544,19 +553,20 @@ export function createSim(o) {
     } else { f.bot = true; f.ctl = null; f.brain = createBrain(f, game); f.name = person === null ? f.name : f.name; f.in = blankInput(); }
   }
   function startRound() {
-    game.round++; game.overtime = false; game.swapped = game.round > rules.swapAfter; game.side = game.swapped ? [1, -1] : [-1, 1]; game.holds = game.swapped ? [baseHolds[1], baseHolds[0]] : baseHolds;
+    game.round++; game.overtime = false; game.swapped = !rules.ffa && game.round > rules.swapAfter; if (!rules.ffa) game.side = game.swapped ? [1, -1] : [-1, 1]; game.holds = game.swapped ? [baseHolds[1], baseHolds[0]] : baseHolds;
     emit('beforeRound', game.round); game.phase = 'intro'; game.phaseT = rules.introTime; game.timer = rules.roundTime; game.firstBlood = false;
     for (const b of L.barriers) setBarrier(b, true);
     X?.round();   // the building as new
     // Pickups back on their pads; anything dropped last round is cleared.
     emit('pickups'); game.pickups.length = 0;
-    for (const p of L.pickups) addPickup(padKind(p.kind, game.round), p.x, p.y, p.z, null);   // each pad turns through its list (rules.js PADS)
+    L.pickups.forEach((p, i) => { addPickup(padKind(p.kind, game.round), p.x, p.y, p.z, null).pad = i; });   // each pad turns through its list (rules.js PADS)
     for (const p of L.pickups) if (p.kind === 'frag') addPickup('smoke', p.x - Math.sign(p.x) * .7, p.y, p.z, null);   // a smoke beside each frag pickup
     for (const n of game.grenades) n.t = -1; game.grenades.length = 0;
     for (const c of game.clouds) c.on = false;
     resetFlag(false);
+    if (rules.ffa) for (const f of game.fighters) f.alive = false;   // placed one after the other, each away from those before
     for (const f of game.fighters) {
-      const sp = L.spawns[spawnTeam(f.team)][f.slotIdx];
+      const sp = rules.ffa ? openSpot(f) : L.spawns[spawnTeam(f.team)][f.slotIdx];
       Object.assign(f, { alive: true, shield: rules.shield, health: rules.health, x: sp.x, y: sp.y || 0, z: sp.z, yaw: sp.yaw, pitch: 0, vx: 0, vz: 0, vy: 0, flag: false, frags: rules.frag.count, smokes: rules.smoke.count, roundKills: 0, multi: 0, multiAt: -9, launch: null, crouch: 0, meleeCool: 0, swing: 0, lastHurt: -99, hurtThisRound: false, firedAt: -9, killedBy: null, scoped: false, dodgeAt: 0, sprinting: false, air: false, push: null });
       arm(f, loadoutFor(game.round)); emit('figure', 'revive', f);
       if (f.brain) { f.brain.B.memory.clear(); f.brain.B.path = []; f.brain.B.goal = null; f.brain.B.target = null; }
@@ -573,10 +583,10 @@ export function createSim(o) {
   }
   function endRound(winner, why) {
     game.phase = 'end'; game.phaseT = rules.endTime;
-    if (winner >= 0) game.score[winner]++;
+    if (winner >= 0 && !rules.ffa) game.score[winner]++;
     game.roundWins.push(winner);
     emit('roundEnd', winner, why);
-    if (winner >= 0) for (const h of game.fighters) if (!h.bot && h.team === winner) {
+    if (winner >= 0 && !rules.ffa) for (const h of game.fighters) if (!h.bot && h.team === winner) {
       const left = game.fighters.filter(f => f.team === winner && f.alive);
       if (left.length === 1 && left[0] === h) medal(h, 'clutch');
       if (h.alive && !h.hurtThisRound) medal(h, 'clean');
@@ -619,9 +629,57 @@ export function createSim(o) {
     }
     if ((P.nades += DT) > 5) { P.nades = 0; for (const f of game.fighters) if (!f.bot) { f.frags = Math.max(f.frags, rules.frag.count); f.smokes = Math.max(f.smokes || 0, rules.smoke.count); } }
   }
+  // ---------------------------------------------------------------- free for all (rules.ffa)
+  // One round against everybody. Whoever falls is back `rules.respawn` seconds later, somewhere on the building that is
+  // away from the others and out of their sight; the first to `rules.toWin` kills has it, or the most when time runs out.
+  const ranking = () => [...game.fighters].sort((a, b) => b.kills - a.kills || a.deaths - b.deaths || b.damage - a.damage || a.id - b.id);
+  game.ranking = ranking;
+  function openSpot(f) {
+    let best = null, bs = -1e9;
+    for (let q = 0; q < 60 && (q < 26 || !best); q++) {
+      const x = rand() * 40 - 20, z = rand() * 31 - 15.5, y = (L.floors || [0])[(rand() * (L.floors || [0]).length) | 0]; if (!nav.stand(x, z, y)) continue;
+      let near = 26, seen = 0;
+      for (const o of game.fighters) {
+        if (o === f || !o.alive) continue; const d = Math.hypot(o.x - x, o.z - z, (o.y - y) * 1.6); if (d < near) near = d;
+        if (d < 26 && !seen && los(x, y + 1.6, z, o.x, o.y + 1.5, o.z)) seen = 1;
+      }
+      const s = near - seen * 9 + rand() * 4; if (s > bs) { bs = s; best = { x, y, z }; }
+    }
+    if (!best) { const l = L.landings[f.id % 2][0]; best = { x: l.x, y: floorAt(L.boxes, l.x, l.z, 3), z: l.z }; }
+    return Object.assign(best, { yaw: Math.atan2(-best.x, -best.z || .01) });
+  }
+  function comeBack(f) {
+    Object.assign(f, openSpot(f), { alive: true, shield: rules.shield, health: rules.health, pitch: 0, vx: 0, vz: 0, vy: 0, flag: false, launch: null, link: null, dash: null, crouch: 0, air: false, sprinting: false, push: null, downFor: 0, frags: rules.frag.count, smokes: rules.smoke.count, roundKills: 0, hurtThisRound: false, lastHurt: -99, firedAt: -9, killedBy: null, multi: 0, safeUntil: f.clock + 1.2 });
+    f.px = f.x; f.py = f.y; f.pz = f.z; f.pyaw = f.yaw;
+    arm(f, loadoutFor(1 + ((rand() * 6) | 0))); emit('figure', 'revive', f);
+    f.brain?.reset();
+    if (!f.bot && f.ctl) { f.ctl.reset({ x: f.x, z: f.z, y: f.y, yaw: f.yaw, nextTick: f.ctl.tick }); f.k = blankKit(); f.in.yaw = f.yaw; f.in.pitch = 0; f.in.edges = 0; f.ctlReset = true; }
+    emit('back', f);
+  }
+  let tidy = 0;
+  function stepFfa() {
+    let back = 0;   // one a tick: a spot is a search
+    for (const f of game.fighters) if (!f.alive && (f.downFor = (f.downFor || 0) + DT) >= rules.respawn && !back) { back = 1; comeBack(f); }
+    if ((tidy += DT) >= 1) {
+      tidy = 0; const P = game.pickups;
+      // Taken guns leave the list; dropped ones lie a while, the oldest go first when there are many.
+      let lying = 0; for (let i = P.length - 1; i >= 0; i--) { const p = P[i]; if (p.ready && p.dropped && (++lying > 12 || game.timeIn - p.at > 20)) { p.ready = false; emit('pickupGone', p); } if (!p.ready) P.splice(i, 1); }
+      // The pads fill again: a power gun after 25 s, the rest after 12.
+      for (let i = 0; i < L.pickups.length; i++) {
+        const p = L.pickups[i], kind = padKind(p.kind, 1 + (game.pads[i]?.n || 0)), c = game.pads[i] ||= { t: 0, n: 0 };
+        if (P.some(q => q.pad === i)) { c.t = 0; continue; }
+        if (++c.t < (WEAPONS[kind]?.power ? 25 : 12)) continue; c.t = 0; c.n++;
+        const y = floorAt(L.boxes, p.x, p.z, p.y + .1), q = addPickup(padKind(p.kind, 1 + c.n), p.x, y, p.z, null); q.pad = i;
+        if (p.kind === 'frag' && !P.some(q => q.kind === 'smoke' && Math.hypot(q.x - p.x, q.z - p.z) < 1.5)) addPickup('smoke', p.x - Math.sign(p.x) * .7, y, p.z, null);
+      }
+    }
+    const top = ranking()[0];
+    if (top.kills >= rules.toWin) endRound(top.team, `${top.bot ? top.name : 'YOU'} GOT TO ${rules.toWin}`);
+    else if (game.timer <= 0) endRound(top.team, `TIME · ${top.bot ? top.name : 'YOU'} HAD THE MOST`);
+  }
   function matchOver() {
     game.phase = 'over';
-    const me = game.me, t = me ? me.team : 0, won = game.score[t] > game.score[1 - t];
+    const me = game.me, t = me ? me.team : 0, won = rules.ffa ? ranking()[0] === me : game.score[t] > game.score[1 - t];
     emit('matchEnd', won);
   }
 
@@ -645,8 +703,8 @@ export function createSim(o) {
       for (const f of game.fighters) if (!f.bot && f.alive && f.ctl) humanTurn(f, false);
       if (game.phaseT <= 0) {
         game.phase = 'live'; game.liveAt = game.timeIn;
-        for (const b of L.barriers) setBarrier(b, false);
-        for (const f of game.fighters) { const pad = L.spawns[spawnTeam(f.team)][f.slotIdx], to = L.landings[spawnTeam(f.team)][f.slotIdx]; if (!f.bot && f.ctl) { f.x = f.ctl.position.x; f.z = f.ctl.position.z; } if (Math.abs(f.x - pad.x) < 1.2 && Math.abs(f.z - pad.z) < 1.2 || f.bot) { if (f.bot) { f.x = pad.x; f.z = pad.z; } launch(f, to); } }
+        if (!rules.ffa) for (const b of L.barriers) setBarrier(b, false);   // in a free for all the launch bays stay shut
+        if (!rules.ffa) for (const f of game.fighters) { const pad = L.spawns[spawnTeam(f.team)][f.slotIdx], to = L.landings[spawnTeam(f.team)][f.slotIdx]; if (!f.bot && f.ctl) { f.x = f.ctl.position.x; f.z = f.ctl.position.z; } if (Math.abs(f.x - pad.x) < 1.2 && Math.abs(f.z - pad.z) < 1.2 || f.bot) { if (f.bot) { f.x = pad.x; f.z = pad.z; } launch(f, to); } }
         if (game.practice) for (const f of game.fighters) if (f.bot) { const [x, z] = rangeSpot(f); f.launch = null; f.x = x; f.z = z; f.y = floorAt(L.boxes, x, z, 3); }
         emit('announce', 'GO'); emit('go');
       }
@@ -655,7 +713,7 @@ export function createSim(o) {
     X?.tick(DT);
     if (game.phase === 'live') {
       if (!game.practice) game.timer -= DT;
-      const flagLive = settings.flag && !game.practice && rules.roundTime - game.timer >= rules.flagAt;
+      const flagLive = settings.flag && !rules.ffa && !game.practice && rules.roundTime - game.timer >= rules.flagAt;
       if (flagLive && !game.flag.live) { resetFlag(true); emit('announce', 'THE FLAG IS LIVE'); emit('flag', 'live'); }
       for (const f of game.fighters) {
         if (!f.alive) continue;
@@ -666,6 +724,7 @@ export function createSim(o) {
       }
       stepNades(DT);
       if (game.practice) { stepPractice(); return; }
+      if (rules.ffa) { stepFfa(); return; }
       // The flag: carried, dropped (and back to the centre if left alone), or captured.
       const F = game.flag;
       if (F.live) {
@@ -686,7 +745,7 @@ export function createSim(o) {
       game.phaseT -= DT;
       for (const f of game.fighters) if (f.alive && f.bot) { f.brain.B.wantX *= .9; f.brain.B.wantZ *= .9; }
       for (const f of game.fighters) if (!f.bot && f.alive && f.ctl) humanTurn(f, false);
-      if (game.phaseT <= 0) { if (game.score[0] >= rules.toWin || game.score[1] >= rules.toWin) matchOver(); else startRound(); }
+      if (game.phaseT <= 0) { if (rules.ffa || game.score[0] >= rules.toWin || game.score[1] >= rules.toWin) matchOver(); else startRound(); }
     }
   }
 

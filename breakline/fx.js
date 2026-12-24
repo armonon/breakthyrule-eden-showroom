@@ -18,7 +18,7 @@
 //   ctx.fx.light(x, y, z, reach, hex, power, life)   add one
 //   ctx.fx.smoke / dust / sparks / glow / flash / tracer / blast     see below
 //   ctx.fx.hold(true)        freezes the effects' clock (pictures)
-import { rayBoxes, floorAt, TEAM } from './arena.js?v=1c63a2c10295';
+import { rayBoxes, floorAt, TEAM } from './arena.js?v=7c91f9ddfa0b';
 
 export function install(ctx) {
   const { THREE, hooks, scene, game } = ctx;

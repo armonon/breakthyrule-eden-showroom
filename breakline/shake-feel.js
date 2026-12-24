@@ -47,7 +47,7 @@ export function install(ctx) {
   });
   let airY = 0;
   // The menu says what this map's rules are.
-  const lede = document.querySelector('#menu .lede'), usual = lede?.innerHTML, tell = () => { if (lede) lede.innerHTML = on() ? 'Four against four on two storeys. <b>One life, no shields, and everything breaks.</b> Shoot out the floor and drop through it. Wipe the other team, or carry the flag from the bridge onto their pad. First to five rounds.' : usual; };
+  const lede = document.querySelector('#menu .lede'), usual = lede?.innerHTML, tell = () => { if (lede) lede.innerHTML = on() ? 'Sixteen people, three storeys, <b>everybody against everybody.</b> No shields, and everything breaks: shoot out the floor and drop through it. Fall and you are back in seconds. First to twenty.' : usual; };
 
   // ---------------------------------------------------------------- the building: chunks that fly, bounce and lie a while
   const COUNT = lite ? 90 : 360, geo = new THREE.BoxGeometry(1, 1, 1), p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const a = p.getX(i), b = p.getY(i), c = p.getZ(i), h = Math.abs(Math.sin(a * 12.9 + b * 78.2 + c * 37.7) * 43758.5) % 1; p.setXYZ(i, a * (.7 + h * .6), b * (.7 + (h * 7 % 1) * .6), c * (.7 + (h * 13 % 1) * .6)); } geo.computeVertexNormals();

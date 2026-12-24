@@ -27,11 +27,11 @@ test('nothing falls down by itself', () => {
   const { world: W } = mapLayout('shake'), groups = W.settle(); assert.equal(groups.length, 0); assert.equal(W.broken.length, 0);
 });
 
-test('every pickup, landing and hold can be stood on; both storeys can be reached by foot', () => {
+test('every pickup, landing and hold can be stood on; every storey can be reached by foot', () => {
   const { L, nav, holds } = match();
   for (const p of L.pickups) assert.ok(nav.free(p.x, p.z, p.y), `${p.kind} ${p.x},${p.y},${p.z}`);
   for (const l of L.landings.flat()) assert.ok(nav.stand(l.x, l.z, l.y), `landing ${JSON.stringify(l)}`);
-  for (const h of holds) for (const y of [0, 6]) assert.ok(h.filter(q => q[2] === y).length >= 4, 'holds on storey ' + y);
+  for (const h of holds) for (const y of L.floors) assert.ok(h.filter(q => q[2] === y).length >= 4, 'holds on storey ' + y);
   const from = L.landings[0][0];
   for (const p of L.pickups) { const path = nav.path(from.x, from.z, p.x, p.z, 0, p.y, 30000), e = path.at(-1); assert.ok(e && Math.hypot(e[0] - p.x, e[1] - p.z) < 1 && Math.abs(e[2] - p.y) < .3, `way to ${p.kind} at ${p.x},${p.y},${p.z}: ${e}`); }
 });
@@ -42,6 +42,11 @@ test('several ways up: each still works with the others gone', () => {
     const { W, nav } = match();
     for (const [name, rects] of Object.entries(ways)) if (name !== keep) for (const [a, b, c, d] of rects) { W.fill(a, b, c, d, 0, 5.5, 0); W.fill(-b, -a, -d, -c, 0, 5.5, 0); }
     W.done(); const e = nav.path(-14.5, 5, -12, 2, 0, 6, 60000).at(-1); assert.ok(e && Math.abs(e[2] - 6) < .3, keep + ' ends at ' + e);
+  }
+  // From the emporium to the hotel: the long stair alone, or the pavilion's roof and its crate alone.
+  for (const keep of ['stair', 'roof']) {
+    const { W, nav } = match(), cut = keep === 'stair' ? [-18.5, -10, -13, -8] : [-15.5, -3, 14.5, 17];
+    W.fill(...cut, 6, 11.5, 0); W.fill(-cut[1], -cut[0], -cut[3], -cut[2], 6, 11.5, 0); W.done(); const e = nav.path(-14.5, 2.5, -19, 3, 6, 12, 90000).at(-1); assert.ok(e && Math.abs(e[2] - 12) < .3, keep + ' ends at ' + e);
   }
 });
 
@@ -66,20 +71,22 @@ test('a fresh building every round, and the same match from the same seed', () =
   const before = mapLayout('shake').world.mat; a.W.reset(); assert.deepEqual(Buffer.from(a.W.mat), Buffer.from(before));
 });
 
-test('bots play it: matches end, on both storeys, with no shields', () => {
-  let rounds = 0, up = 0, down = 0, changes = 0, broke = 0, quakes = 0; const kinds = {};
-  for (const seed of [1, 2, 3]) {
+test('sixteen play it, everybody for themselves: the match ends, all three storeys are used, whoever falls comes back', () => {
+  let deaths = 0, backs = 0; const on = [0, 0, 0]; let changes = 0, broke = 0, quakes = 0; const kinds = {};
+  for (const seed of [1, 2]) {
     const m = match({ seed }), last = new Map(); m.sim.newMatch({ autoplay: true }); m.game.botSeat = true;
-    m.hooks.on('broke', b => broke += b.length / 2); m.hooks.on('shake', k => { if (k === 'quake') quakes++; }); m.hooks.on('died', (f, by, info) => { const k = info?.weapon || info?.kind || '?'; kinds[k] = (kinds[k] || 0) + 1; });
-    m.hooks.on('round', () => rounds++);
+    m.hooks.on('broke', b => broke += b.length / 2); m.hooks.on('shake', k => { if (k === 'quake') quakes++; }); m.hooks.on('died', (f, by, info) => { const k = info?.weapon || info?.kind || '?'; kinds[k] = (kinds[k] || 0) + 1; deaths++; assert.ok(!by || by === f || by.team !== f.team); }); m.hooks.on('back', () => backs++);
+    assert.equal(m.game.fighters.length, 16); assert.equal(new Set(m.game.fighters.map(f => f.name)).size, 16); assert.equal(new Set(m.game.fighters.map(f => f.team)).size, 16);
+   
     for (let i = 0; i < 60 * 1500 && m.game.phase !== 'over'; i++) {
       m.sim.tick();
-      if (i % 30 === 0 && m.game.phase === 'live') for (const f of m.game.fighters) if (f.alive) { assert.equal(f.shield, 0); assert.ok(Number.isFinite(f.x + f.y + f.z)); const s = f.y > 5 ? 1 : 0; s ? up++ : down++; if (last.has(f.id) && last.get(f.id) !== s) changes++; last.set(f.id, s); }
+      if (i % 30 === 0 && m.game.phase === 'live') for (const f of m.game.fighters) if (f.alive) { assert.equal(f.shield, 0); assert.ok(Number.isFinite(f.x + f.y + f.z)); const s = Math.max(0, Math.min(2, (f.y + 1) / 6 | 0)); on[s]++; if (last.has(f.id) && last.get(f.id) !== s) changes++; last.set(f.id, s); }
     }
-    assert.equal(m.game.phase, 'over', 'seed ' + seed + ' ends');
+    assert.equal(m.game.phase, 'over', 'seed ' + seed + ' ends'); const top = m.game.ranking(); assert.ok(top[0].kills >= top[1].kills && top[0].kills > 5); assert.ok(m.game.pickups.length < 60, 'guns on the floor ' + m.game.pickups.length);
   }
-  console.log({ rounds, up, down, changes, broke, quakes, kinds });
-  assert.ok(up > down * .15 && down > up * .15, `up ${up} down ${down}`); assert.ok(changes > 10, 'changed storey ' + changes);
+  console.log({ on, changes, deaths, backs, broke, quakes, kinds });
+  assert.ok(deaths > 100 && backs > deaths - 40, `deaths ${deaths} back ${backs}`);
+  const all = on[0] + on[1] + on[2]; for (const n of on) assert.ok(n > all * .15, 'storeys ' + on); assert.ok(changes > 40, 'changed storey ' + changes);
 });
 
 test('the real movement: up the stair, up the crates, off the spring, and down through a hole', () => {
@@ -97,6 +104,15 @@ test('the real movement: up the stair, up the crates, off the spring, and down t
 test('the practice range works here too', () => {
   const m = match({ size: 4 }); m.sim.newMatch({ practice: true }); for (let i = 0; i < 60 * 20; i++) m.sim.tick();
   for (const f of m.game.fighters) if (f.alive) assert.ok([f.x, f.y, f.z].every(Number.isFinite) && f.y > -.1, `${f.name} at ${f.x} ${f.y} ${f.z}`);
+});
+
+test('what holds the building up is kept right as it breaks', () => {
+  const { world: W } = mapLayout('shake'); let s = 7; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647;
+  for (let q = 0; q < 40; q++) {
+    for (let a = 0; a < 3; a++) W.blast(rnd() * 42 - 21, rnd() * 17, rnd() * 32 - 16, .6 + rnd() * 1.5, 60 + rnd() * 300);
+    for (const g of W.settle()) W.land(g); W.settle(); const kept = W.support.sup.slice(); W.support.all();
+    let odd = 0; for (let n = 0; n < W.N; n++) if (W.mat[n] && kept[n] !== W.support.sup[n]) odd++; assert.equal(odd, 0, 'after ' + q);
+  }
 });
 
 test('online rooms never pick it', () => { assert.equal(MAPS.shake.solo, true); });

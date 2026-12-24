@@ -13,7 +13,7 @@
 //
 // Holding up: a cell stands if it can be traced back to the ground or to the building's outer shell. Straight up costs
 // nothing; every half metre sideways costs 1 (2 through a badly damaged cell), hanging down costs 1; past `reach` it falls.
-import { BOUNDS, BAY_X } from './arena.js?v=1c63a2c10295';
+import { BOUNDS, BAY_X } from './arena.js?v=7c91f9ddfa0b';
 
 export const S = .5, V = .25;                                       // a cell: S wide, V tall
 export const PITCH = 6, SLAB = .5;                                  // one storey, floor to floor, and its floor's thickness
@@ -69,15 +69,16 @@ export function createWorld(storeys, top = 5) {
   W.fill = (x0, x1, z0, z1, y0, y1, m) => {
     const i0 = Math.max(0, Math.round((x0 - BOUNDS.minX) / S)), i1 = Math.min(NX, Math.round((x1 - BOUNDS.minX) / S)), j0 = Math.max(0, Math.round((z0 - BOUNDS.minZ) / S)), j1 = Math.min(NZ, Math.round((z1 - BOUNDS.minZ) / S)), k0 = Math.max(0, Math.round(y0 / V)), k1 = Math.min(NY, Math.round(y1 / V));
     for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) for (let k = k0; k < k1; k++) { const n = at(i, j, k); mat[n] = m; hp[n] = m ? MATERIALS[m].hp : 0; }
+    whole = true;
   };
-  W.done = () => { plan = mat.slice(); for (let q = 0; q < gen.length; q++) gen[q]++; W.rev++; };
+  W.done = () => { plan = mat.slice(); supportAll(); planSup = sup.slice(); for (let q = 0; q < gen.length; q++) gen[q]++; W.rev++; };
   // The whole building as new.
   W.reset = () => {
     for (let n = 0; n < N; n++) if (mat[n] !== plan[n] || dead[n] || hp[n] !== (plan[n] ? MATERIALS[plan[n]].hp : 0)) {
-      if (mat[n] !== plan[n] || dead[n]) W.tell?.(((n / NY) | 0) % NX, (n / NY / NX) | 0, n % NY); else W.tell?.(((n / NY) | 0) % NX, (n / NY / NX) | 0, n % NY);
+      if (mat[n] !== plan[n]) changed(((n / NY) | 0) % NX, (n / NY / NX) | 0, n % NY); else W.tell?.(((n / NY) | 0) % NX, (n / NY / NX) | 0, n % NY);   // the walking grid keeps what it knows about the rest
       mat[n] = plan[n]; hp[n] = plan[n] ? MATERIALS[plan[n]].hp : 0; dead[n] = 0;
     }
-    W.broken.length = 0; W.groups.length = 0; W.unsettled = false; for (let q = 0; q < gen.length; q++) gen[q]++; W.rev++;
+    sup.set(planSup); gone.length = weaker.length = fresh.length = 0; whole = false; W.broken.length = 0; W.groups.length = 0; W.unsettled = false; W.rev++;
   };
   W.original = n => plan ? plan[n] : 0;
 
@@ -173,11 +174,11 @@ export function createWorld(storeys, top = 5) {
 
   // ---------------------------------------------------------------- breaking
   function lose(n, credit) {
-    const m = mat[n]; if (!m || hp[n] === Infinity) return; mat[n] = 0; hp[n] = 0; dead[n] = 1; const c = (n / NY) | 0;
+    const m = mat[n]; if (!m || hp[n] === Infinity) return; mat[n] = 0; hp[n] = 0; dead[n] = 1; gone.push(n); const c = (n / NY) | 0;
     changed(c % NX, (c / NX) | 0, n % NY); W.broken.push(n, m); W.unsettled = true; if (credit !== undefined) W.credit = credit;
   }
   function wound(n, amount, credit) {
-    if (!mat[n] || hp[n] === Infinity || !(amount > 0)) return; const full = MATERIALS[mat[n]].hp, was = Math.ceil(hp[n] / full * 4); hp[n] -= amount;
+    if (!mat[n] || hp[n] === Infinity || !(amount > 0)) return; const full = MATERIALS[mat[n]].hp, was = Math.ceil(hp[n] / full * 4); if (hp[n] >= full * .5 && hp[n] - amount < full * .5) weaker.push(n); hp[n] -= amount;
     if (hp[n] <= 0) lose(n, credit); else if (Math.ceil(hp[n] / full * 4) !== was) { const c = (n / NY) | 0; W.tell?.(c % NX, (c / NX) | 0, n % NY); }   // the cracks show in quarters
   }
   W.wound = wound; W.lose = lose;
@@ -193,37 +194,51 @@ export function createWorld(storeys, top = 5) {
   W.drain = () => { const b = W.broken; W.broken = []; return b; };
 
   // ---------------------------------------------------------------- what still hangs together
-  const cost = new Uint8Array(N); let buckets = [];
+  // Every solid cell carries what it costs to hold it up: nothing on the ground, on the shell or straight above something
+  // held, one for each cell sideways or down from there (two through something weak). Beyond REACH nothing holds it. Kept up
+  // to date from the cells that have changed, so a hole in the floor asks only about the cells round it.
+  const FAR = 255, sup = new Uint8Array(N).fill(FAR), row = NY * NX; let planSup = null, whole = true;
+  const gone = [], weaker = [], fresh = [], buckets = Array.from({ length: REACH + 3 }, () => []);
+  const footing = n => { const k = n % NY, c = (n / NY) | 0, i = c % NX; return k === 0 || mat[n] === 1 || i === 0 || i === NX - 1 || c < NX || c >= NX * (NZ - 1); };
+  const weight = n => hp[n] < MATERIALS[mat[n]].hp * .5 ? 2 : 1;
+  // The cells beside n, and what it costs to be held by them / to hold them: [above, below, west, east, north, south]
+  const NB = new Int32Array(6), around = n => { const k = n % NY, c = (n / NY) | 0, i = c % NX; NB[0] = k < NY - 1 ? n + 1 : -1; NB[1] = k ? n - 1 : -1; NB[2] = i ? n - NY : -1; NB[3] = i < NX - 1 ? n + NY : -1; NB[4] = c >= NX ? n - row : -1; NB[5] = c < NX * (NZ - 1) ? n + row : -1; };
+  const best = n => { around(n); let b = FAR; for (let a = 0; a < 6; a++) { const m = NB[a]; if (m < 0 || !mat[m] || sup[m] === FAR) continue; const v = sup[m] + (a === 0 ? 1 : a === 1 ? 0 : weight(m)); if (v < b) b = v; } return b; };
+  function spreadOut() {
+    for (let d = 0; d <= REACH; d++) { const q = buckets[d];
+      for (let h = 0; h < q.length; h++) { const n = q[h]; if (sup[n] !== d) continue; around(n); const w = weight(n);
+        for (let a = 0; a < 6; a++) { const m = NB[a]; if (m < 0 || !mat[m]) continue; const e = d + (a === 0 ? 0 : a === 1 ? 1 : w); if (e <= REACH && e < sup[m]) { sup[m] = e; buckets[e].push(m); } } }
+      q.length = 0; }
+  }
+  function supportAll() { sup.fill(FAR); for (let n = 0; n < N; n++) if (mat[n] && footing(n)) { sup[n] = 0; buckets[0].push(n); } spreadOut(); gone.length = weaker.length = fresh.length = 0; whole = false; }
+  function supportAgain() {
+    const ask = [], lost = [];
+    const near = n => { around(n); for (let a = 0; a < 6; a++) { const m = NB[a]; if (m >= 0 && mat[m] && sup[m] !== FAR) ask.push(m); } };
+    for (const n of gone) sup[n] = FAR; for (const n of gone) near(n); for (const n of weaker) if (mat[n]) near(n);
+    while (ask.length) { const n = ask.pop(); if (sup[n] === FAR || footing(n) || best(n) <= sup[n]) continue; sup[n] = FAR; lost.push(n); near(n); }
+    for (const list of [lost, fresh]) for (const n of list) { if (!mat[n]) continue; const b = footing(n) ? 0 : best(n); if (b <= REACH && b < sup[n]) { sup[n] = b; buckets[b].push(n); } }
+    spreadOut(); const loose = lost.concat(fresh); gone.length = weaker.length = fresh.length = 0; return loose;
+  }
+  W.support = { sup, all: supportAll };
+  const seenBy = new Uint32Array(N); let round = 0;
   W.settle = (reach = REACH) => {
-    W.unsettled = false; cost.fill(255); buckets = Array.from({ length: reach + 3 }, () => []);
-    const row = NY * NX;
-    for (let c = 0; c < NX * NZ; c++) { const b = c * NY; if (mat[b]) { cost[b] = 0; buckets[0].push(b); } if (mat[b] === 1) for (let k = 1; k < NY && mat[b + k]; k++) if (mat[b + k] === 1) { cost[b + k] = 0; buckets[0].push(b + k); } }
-    // The outer shell holds up whatever is built against it.
-    for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) if (!i || !j || i === NX - 1 || j === NZ - 1) for (let k = 1, b = at(i, j, 0); k < NY; k++) if (mat[b + k] && cost[b + k]) { cost[b + k] = 0; buckets[0].push(b + k); }
-    const weak = n => hp[n] < MATERIALS[mat[n]].hp * .5 ? 2 : 1;
-    for (let d = 0; d <= reach; d++) { const q = buckets[d];
-      for (let h = 0; h < q.length; h++) { const n = q[h]; if (cost[n] !== d) continue; const c = (n / NY) | 0, i = c % NX, k = n % NY;
-        const go = (m, w) => { if (!mat[m]) return; const e = d + w; if (e <= reach && e < cost[m]) { cost[m] = e; buckets[e].push(m); } };
-        if (k < NY - 1) go(n + 1, 0); if (k) go(n - 1, 1);
-        const w = weak(n); if (i) go(n - NY, w); if (i < NX - 1) go(n + NY, w); if (c >= NX) go(n - row, w); if (c < NX * (NZ - 1)) go(n + row, w);
-      } }
-    // Everything unreached falls, joined into groups that touch.
-    const out = [];
-    for (let s = 0; s < N; s++) {
-      if (!mat[s] || cost[s] !== 255 || hp[s] === Infinity) continue;
-      const cells = [], q = [s]; cost[s] = 254;
-      while (q.length) { const n = q.pop(); cells.push(n, mat[n]); const c = (n / NY) | 0, i = c % NX, k = n % NY; const go = m => { if (mat[m] && cost[m] === 255 && hp[m] !== Infinity) { cost[m] = 254; q.push(m); } };
-        if (k < NY - 1) go(n + 1); if (k) go(n - 1); if (i) go(n - NY); if (i < NX - 1) go(n + NY); if (c >= NX) go(n - row); if (c < NX * (NZ - 1)) go(n + row); }
-      if (cells.length <= 6) { for (let a = 0; a < cells.length; a += 2) lose(cells[a]); continue; }   // crumbs just break
+    let from = null; if (whole) supportAll(); else from = supportAgain();
+    // Everything held by nothing, or by too little in a quake, falls, joined into groups that touch.
+    const loose = n => mat[n] !== 0 && sup[n] > reach && hp[n] !== Infinity, out = []; round++;
+    const take = s => {
+      if (!loose(s) || seenBy[s] === round) return; const cells = [], q = [s]; seenBy[s] = round;
+      while (q.length) { const n = q.pop(); cells.push(n, mat[n]); around(n); for (let a = 0; a < 6; a++) { const m = NB[a]; if (m >= 0 && seenBy[m] !== round && loose(m)) { seenBy[m] = round; q.push(m); } } }
+      if (cells.length <= 6) { for (let a = 0; a < cells.length; a += 2) lose(cells[a]); return; }   // crumbs just break
       out.push(group(cells));
-    }
+    };
+    if (from && reach >= REACH) for (const n of from) take(n); else for (let n = 0; n < N; n++) if (sup[n] > reach && mat[n]) take(n);
     W.unsettled = false; return out;
   };
   // Takes a group out of the grid and works out how far it falls.
   function group(cells) {
     const cols = new Map();
     for (let a = 0; a < cells.length; a += 2) { const n = cells[a], c = (n / NY) | 0, k = n % NY, s = cols.get(c); if (!s) cols.set(c, { low: k, n: 1 }); else { s.low = Math.min(s.low, k); s.n++; } }
-    for (let a = 0; a < cells.length; a += 2) { const n = cells[a], c = (n / NY) | 0; mat[n] = 0; hp[n] = 0; dead[n] = 1; changed(c % NX, (c / NX) | 0, n % NY); }
+    for (let a = 0; a < cells.length; a += 2) { const n = cells[a], c = (n / NY) | 0; mat[n] = 0; hp[n] = 0; dead[n] = 1; gone.push(n); changed(c % NX, (c / NX) | 0, n % NY); }
     let drop = 1e9; for (const [c, s] of cols) { let k = s.low; while (k > 0 && !mat[c * NY + k - 1]) k--; drop = Math.min(drop, (s.low - k) * V); }
     let x = 0, z = 0, y = 1e9; for (const [c, s] of cols) { x += cx(c % NX); z += cz((c / NX) | 0); y = Math.min(y, s.low * V); }
     drop = Math.max(.1, drop);
@@ -237,7 +252,7 @@ export function createWorld(storeys, top = 5) {
       if (k) W.wound(c * NY + k - 1, 14 + s.n * 9, g.credit);
       if (k && !mat[c * NY + k - 1]) continue;
       const i = c % NX, j = (c / NX) | 0, n = Math.min(3, Math.round(s.n * .4 + ((i * 7 + j * 13) % 5) * .2));
-      for (let a = 0; a < n && k + a < NY && !mat[c * NY + k + a]; a++) { const m = c * NY + k + a; mat[m] = MAT.rubble; hp[m] = MATERIALS[MAT.rubble].hp; dead[m] = 1; changed(i, j, k + a); }
+      for (let a = 0; a < n && k + a < NY && !mat[c * NY + k + a]; a++) { const m = c * NY + k + a; mat[m] = MAT.rubble; fresh.push(m); hp[m] = MATERIALS[MAT.rubble].hp; dead[m] = 1; changed(i, j, k + a); }
       if (n) lifted.push(c, k, k + n);
     }
     W.unsettled = true; return lifted;
@@ -304,7 +319,7 @@ export function createWorld(storeys, top = 5) {
       stamp++; size = 0; g[start] = 0; seen[start] = stamp; from[start] = -1; let near = start, nh = h(start); push(nh, start); let end = -1;
       for (let guard = 0; size && guard < limit; guard++) {
         const cur = pop(); if (shut[cur] === stamp) { guard--; continue; } shut[cur] = stamp; if (cur === goal) { end = goal; break; }
-        for (const e of edges(cur)) { const m = e[0], ng = g[cur] + e[1]; if (seen[m] !== stamp || ng < g[m]) { seen[m] = stamp; g[m] = ng; from[m] = cur; how[m] = e; const hm = h(m); if (hm < nh) { nh = hm; near = m; } push(ng + hm * 1.15, m); } }
+        for (const e of edges(cur)) { const m = e[0], ng = g[cur] + e[1]; if (seen[m] !== stamp || ng < g[m]) { seen[m] = stamp; g[m] = ng; from[m] = cur; how[m] = e; const hm = h(m); if (hm < nh) { nh = hm; near = m; } push(ng + hm * 1.3, m); } }
       }
       W.lastPath = end >= 0; if (end < 0) end = near;
       const nodes = []; for (let n = end; n !== -1; n = from[n]) nodes.push(n); nodes.reverse();
@@ -321,7 +336,9 @@ export function createWorld(storeys, top = 5) {
     }
     const perches = [];
     for (let j = 1; j < NZ; j += 4) for (let i = 1; i < NX; i += 4) for (let k = 8; k <= NY; k++) if (k % 24 >= 8 && stand(i, j, k)) perches.push([cx(i), cz(j), k * V]);
-    return { path, clear, free, cell, support, perches, nx: NX, nz: NZ, nodes: M, stand: (x, z, y) => stand(iOf(x), jOf(z), kOf(y)), storeys };
+    // Every way from everywhere, worked out before anybody asks: the first searches of a match are as quick as the later ones.
+    function warm() { for (let c = 0; c < NX * NZ; c++) for (let k = 0; k <= NY; k++) if (stand(c % NX, (c / NX) | 0, k)) edges(c * L + k); }
+    return { warm, path, clear, free, cell, support, perches, nx: NX, nz: NZ, nodes: M, stand: (x, z, y) => stand(iOf(x), jOf(z), kOf(y)), storeys };
   };
   return W;
 }
