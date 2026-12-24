@@ -18,14 +18,14 @@
 //   ctx.fx.light(x, y, z, reach, hex, power, life)   add one
 //   ctx.fx.smoke / dust / sparks / glow / flash / tracer / blast     see below
 //   ctx.fx.hold(true)        freezes the effects' clock (pictures)
-import { rayBoxes, floorAt, TEAM } from './arena.js?v=3fc33d13e9ec';
+import { rayBoxes, floorAt, TEAM } from './arena.js?v=7c91f9ddfa0b';
 
 export function install(ctx) {
   const { THREE, hooks, scene, game } = ctx;
   const Q = new URLSearchParams(location.search);
   if (Q.get('fx') === '0') return;   // ?fx=0: the plain effects, for A/B timing
   const lite = matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 500;
-  const N = lite ? 260 : 720, TRACERS = lite ? 24 : 56, PARK = -500;
+  const N = lite ? 480 : 2400, TRACERS = lite ? 24 : 56, PARK = -500;
   let T = 0, held = false;
   const uTime = { value: 0 };
   const cam = ctx.camera;
@@ -165,10 +165,10 @@ export function install(ctx) {
     for (let i = 0; i < n; i++) put(0, 8 + ((R() * 4) | 0), x + rnd(.2), y + .05 + R() * .08, z + rnd(.2), rnd(.9), .25 + R() * .3, rnd(.9), 3, size * .4, size * (1.2 + R()), R() * 6.28, rnd(1.2), .7 + R() * .5, -.1, hex, alpha);
   }
   // Hot sparks thrown off a surface: bright streaks that fall and bounce no further than the floor under them.
-  function sparks(x, y, z, nx, ny, nz, n = 6, hex = 0xffc878, speed = 5, power = 3) {
+  function sparks(x, y, z, nx, ny, nz, n = 6, hex = 0xffc878, speed = 5, power = 3, fat = 1, last = 1, spread = 1.5) {
     const floor = floorAt(ctx.L.boxes, x, z, y + .05);
     for (let i = 0; i < n; i++) { const sp = speed * (.35 + R());
-      put(2, 14, x, y, z, (nx + rnd(1.5)) * sp, (ny + rnd(1.5) + .35) * sp, (nz + rnd(1.5)) * sp, 1.2, .012 + R() * .01, .16 + R() * .14, floor, 0, .25 + R() * .35, 9, hex, 1, power); }
+      put(2, 14, x, y, z, (nx + rnd(spread)) * sp, (ny + rnd(spread) + .35) * sp, (nz + rnd(spread)) * sp, 1.2, (.012 + R() * .01) * fat, (.16 + R() * .14) * (.5 + fat * .5), floor, 0, (.25 + R() * .35) * last, 9, hex, 1, power); }
   }
   // Glints: small bright shards that tumble and fall (glass, a broken shield).
   function shards(x, y, z, nx, ny, nz, n = 5, hex = 0xdff2ff, speed = 3, power = 1.6) {
@@ -331,7 +331,7 @@ export function install(ctx) {
 
   // ---------------------------------------------------------------- what the game reports
   hooks.on('fire', (f, w, W) => {
-    if (ctx.feel?.replaying?.()) return;
+    if (ctx.feel?.replaying?.() || W.hammer) return;
     const me = f === game.me, scale = W.pellets ? 1.5 : W.zoom >= 4 ? 1.35 : W.auto ? .85 : 1.05;
     if (me) {
       const [ox, oy, oz] = ctx.eyeOf(f), [bx, by, bz] = ctx.dirOf(f), rx = Math.cos(f.yaw), rz = -Math.sin(f.yaw);

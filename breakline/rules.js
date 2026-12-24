@@ -40,12 +40,12 @@ export const PRESET = {
 };
 
 // Damage: shields first; what is left goes to health. A precision weapon on the head finishes anyone without shields.
-export function applyDamage(f, amount, { head = false, precision = false, kill = false } = {}) {
+export function applyDamage(f, amount, { head = false, precision = false, kill = false, headKill = true, headMul = 1.5 } = {}) {
   if (!f.alive) return { killed: false, popped: false };
   const hadShield = f.shield > 0;
   f.lastHurt = f.clock;
-  if (kill || (head && precision && !hadShield)) { f.shield = 0; f.health = 0; f.alive = false; return { killed: true, popped: hadShield, head }; }
-  let left = amount * (head && precision ? 1.5 : 1);
+  if (kill || (head && precision && !hadShield && headKill)) { f.shield = 0; f.health = 0; f.alive = false; return { killed: true, popped: hadShield, head }; }
+  let left = amount * (head && (precision || !headKill) ? headMul : 1);
   const s = Math.min(f.shield, left); f.shield -= s; left -= s;
   const popped = hadShield && f.shield <= 0;
   f.health -= left;
@@ -77,5 +77,5 @@ export function arm(f, kinds) {
 export const MEDALS = {
   first: 'FIRST STRIKE', head: 'HEADSHOT', double: 'DOUBLE', triple: 'TRIPLE', quad: 'QUAD', ace: 'ACE',
   melee: 'KNUCKLES', back: 'BACKSTAB', pound: 'SLAM', charge: 'BODY BLOW', frag: 'BLAST', sniper: 'LONG SHOT',
-  last: 'LAST STANDING', clutch: 'CLUTCH', flag: 'FLAG RUN', carrier: 'FLAG STOP', revenge: 'PAYBACK', pop: 'SHIELDS DOWN', clean: 'UNTOUCHED',
+  last: 'LAST STANDING', clutch: 'CLUTCH', flag: 'FLAG RUN', carrier: 'FLAG STOP', revenge: 'PAYBACK', pop: 'SHIELDS DOWN', clean: 'UNTOUCHED', crush: 'BROUGHT THE HOUSE DOWN', slam: 'DOWNBEAT',
 };

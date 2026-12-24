@@ -446,6 +446,13 @@ export function createGunsmith(T, U) {
       ext([[-.215, .09], [-.215, .112], [-.07, .112], [-.07, .082], [-.19, .082]], .0225, 'wood', { c: .006, bevel: .005 });   // the fore-end
       fine(() => { for (const s of [-1, 1]) bar(.0095, -.0608, -.0612, [s * .012, .12, 0], 'black', { seg: 12, wear: 0 }); });
       notch(.0, .138, 'body', .006, .016);
+    } else if (kind === 'downbeat') {
+      // The breaking hammer: a wrapped steel haft and a drum head like a bass drum's, brass bands, a lit ring where it strikes.
+      bar(.017, .2, -.66, [0, .06, 0], 'steel', { seg: 12 }); bar(.0225, .19, .02, [0, .06, 0], 'black', { seg: 12 }); bar(.0215, -.2, -.36, [0, .06, 0], 'wood', { seg: 12 });
+      for (const z of [.2, .015, -.195, -.365]) bar(.025, z + .008, z - .008, [0, .06, 0], 'brass', { seg: 12 });
+      ext([[-.77, .0], [-.77, .12], [-.75, .14], [-.65, .14], [-.63, .12], [-.63, .0], [-.65, -.02], [-.75, -.02]], .075, 'park', { c: .012, bevel: .008 });   // the block the haft runs into
+      for (const s of [-1, 1]) { const up = [PI / 2, 0, 0], y = .06 + s * .13; bar(.092, .05, -.05, [0, y, -.7], 'steel', { seg: 20, rot: up }); bar(.097, .008, -.008, [0, y + s * .03, -.7], 'brass', { seg: 20, rot: up }); bar(.08, .006, -.006, [0, y + s * .052, -.7], 'glow', { seg: 20, rot: up }); bar(.06, .007, -.007, [0, y + s * .055, -.7], 'bright', { seg: 20, rot: up }); }
+      ext([[-.74, .03], [-.74, .09], [-.66, .09], [-.66, .03]], .079, 'team', { c: .006, bevel: .003 });
     } else if (kind === 'halflight') {
       // A long rifle: a heavy fluted barrel in a six-sided sleeve, a slotted brake, a big scope, a pale chassis.
       const G = gripLine(.07, .1), sy = S;
