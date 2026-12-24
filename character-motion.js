@@ -11,6 +11,12 @@
  const naturalOff=typeof location==='object'&&/[?&]natural=0(&|$)/.test(location.search||'');
  const natural={feet:!naturalOff,hands:!naturalOff,weight:!naturalOff,blend:!naturalOff,net:!naturalOff,camera:!naturalOff,life:!naturalOff};
  let lifeSeed=0;
+ // Loud things (a shot, a blast: window.edenNoise, the channel combat.js and battle-arena.js already call) make every body
+ // in earshot start: the shoulders jump, the knees give a little and the head snaps round to where it came from.
+ const startles=[];let startleN=0;
+ function startle(p,kind){if(!p||!natural.life)return;startles.push({x:p.x,y:p.y,z:p.z,r:kind==='blast'?40:18,k:kind==='blast'?1:.55,n:++startleN});if(startles.length>6)startles.shift();}
+ if(!root.edenNoise){const listeners=[];const noise=function(p,kind,meta){for(let i=0;i<listeners.length;i++){try{listeners[i](p,kind,meta);}catch(e){}}};noise.listeners=listeners;noise.on=f=>{listeners.push(f);return()=>{const i=listeners.indexOf(f);if(i>=0)listeners.splice(i,1);};};root.edenNoise=noise;}
+ root.edenNoise.on?.((p,kind)=>startle(p,kind));
  function create(T,model,{reduced=false,canonical=false}={}){
   const bone=name=>model.skeleton.getBoneByName(name),group=model.root;
   const pelvis=bone('root'),spineLow=bone('spine03'),spineHigh=bone('spine01'),neck=bone('neck01'),head=bone('head');
@@ -194,7 +200,7 @@
   // plays, and never for the canonical pose. Its chance comes from a seeded generator per body, so two bodies differ and
   // a test run repeats. Owners switch parts off through `motion.life` (the camera's own body keeps its head still).
   const lifeRand=(seed=>()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;})(Math.imul(++lifeSeed,2654435761));
-  const life={ex:0,breath:lifeRand(),rate:.9+lifeRand()*.25,shift:{x:0,v:0},side:lifeRand()<.5?-1:1,shiftT:1+lifeRand()*4,gy:{x:0,v:0},gp:{x:0,v:0},gazeYaw:0,gazePitch:0,gazeT:1+lifeRand()*3,gazing:false,fold:{x:0,v:0},fall:0,air:false,n1:lifeRand()*6.28,n2:lifeRand()*6.28};
+  const life={ex:0,breath:lifeRand(),rate:.9+lifeRand()*.25,shift:{x:0,v:0},side:lifeRand()<.5?-1:1,shiftT:1+lifeRand()*4,gy:{x:0,v:0},gp:{x:0,v:0},gazeYaw:0,gazePitch:0,gazeT:1+lifeRand()*3,gazing:false,fold:{x:0,v:0},fall:0,air:false,seen:startleN,st:null,shrug:{x:0,v:0},n1:lifeRand()*6.28,n2:lifeRand()*6.28};
   const clavL=bone('clavicle.L'),clavR=bone('clavicle.R'),armL=bone('upperarm01.L'),armR=bone('upperarm01.R'),axX=new T.Vector3(1,0,0),axZ=new T.Vector3(0,0,1),ql=new T.Quaternion();
   const turnOn=(b,axis,a)=>{if(b&&a)b.quaternion.premultiply(ql.setFromAxisAngle(axis,a));};
   function liveliness(dt,{gait,w,run,crouch,focus}){
@@ -213,20 +219,27 @@
    scalar(L.shift,still&&tune.shift?L.side:0,dt,still?.5:1.6,1);
    const sh=L.shift.x;if(Math.abs(sh)>.002){pelvis.position.x+=sh*pelvisRest.y*.03;pelvis.position.y-=Math.abs(sh)*pelvisRest.y*.007;turnOn(pelvis,axZ,sh*.04);turnOn(spineLow,axZ,-sh*.03);turnOn(spineHigh,axZ,-sh*.025);turnOn(head,axZ,sh*.012);}
    // Eyes: with nothing to look at, the head leads into a turn while moving and glances about while standing or strolling.
-   let gy=0,gp=0;
-   if(tune.gaze&&!focus&&!busy&&!state.airborne){
+   let gy=0,gp=0,quick=false;
+   if(L.seen<startleN){for(const e of startles){if(e.n<=L.seen)continue;const dx=e.x-worldPosition.x,dz=e.z-worldPosition.z,d=Math.hypot(dx,dz);
+     if(tune.startle&&d>1.2&&d<e.r){const s=e.k*Math.sqrt(1-d/e.r)*(state.hold.x>.5?.3:1);L.st={p:new T.Vector3(e.x,e.y,e.z),until:(state.time||0)+.9+lifeRand()*1.6,armed:state.hold.x>.5};L.shrug.v+=7*s;if(!state.airborne&&!busy)L.fold.v+=1.5*s;}}
+    L.seen=startleN;}
+   scalar(L.shrug,0,dt,2.6,.6);const sg=clamp(L.shrug.x,-.2,1)*k;if(Math.abs(sg)>.003){turnOn(clavL,axZ,sg*.22);turnOn(clavR,axZ,-sg*.22);turnOn(armL,axZ,-sg*.16);turnOn(armR,axZ,sg*.16);turnOn(neck,axX,sg*.12);}
+   if(L.st&&(state.time||0)>L.st.until)L.st=null;
+   if(L.st&&!L.st.armed&&!focus&&tune.gaze){const t=localTemp(L.st.p).sub(headRest),a=Math.atan2(t.x,t.z);gy=clamp(a,-1.15,1.15);gp=clamp(-Math.atan2(t.y,Math.hypot(t.x,t.z)),-.4,.4);quick=true;}
+   else if(tune.gaze&&!focus&&!busy&&!state.airborne){
     gy=clamp(state.yawRate*.2,-.5,.5)*w;
     L.gazeT-=dt;if(L.gazeT<=0){L.gazing=!L.gazing&&run<.5;
      if(L.gazing){const far=lifeRand();L.gazeYaw=(lifeRand()<.5?-1:1)*(.2+.55*far)*(1-.5*w);L.gazePitch=(lifeRand()-.6)*.22;L.gazeT=.7+lifeRand()*(far>.6?2.4:1.3);}
      else{L.gazeYaw=(lifeRand()-.5)*.12;L.gazePitch=(lifeRand()-.5)*.06;L.gazeT=(1.6+lifeRand()*4.5)*(1+w);}}
     gy+=L.gazeYaw;gp+=L.gazePitch;
     const t=state.time||0,m=(1-w)*.012;gy+=m*(Math.sin(t*.73+L.n1)+.6*Math.sin(t*1.31+L.n2));gp+=m*.6*Math.sin(t*.57+L.n2);}
-   scalar(L.gy,gy,dt,2.4,.92);scalar(L.gp,gp,dt,2.4,.92);
+   scalar(L.gy,gy,dt,quick?4.5:2.4,.92);scalar(L.gp,gp,dt,quick?4.5:2.4,.92);
    const yy=L.gy.x*k,pp=L.gp.x*k;if(Math.abs(yy)+Math.abs(pp)>.001){turnOn(spineHigh,worldUp,yy*.18);turnOn(neck,worldUp,yy*.34);turnOn(head,worldUp,yy*.48);turnOn(neck,axX,pp*.4);turnOn(head,axX,pp*.6);}
    // A hard landing folds the body at the waist and it straightens over the next second; a roll takes the fall instead.
-   if(state.airborne){L.fall=L.air?Math.min(L.fall,nat.vy):nat.vy;L.air=true;}
+   // Leaving the ground under its own push, the body stretches out before it tucks.
+   if(state.airborne){if(!L.air&&tune.land&&nat.vy>1.5&&!busy)L.fold.v-=1.1;L.fall=L.air?Math.min(L.fall,nat.vy):nat.vy;L.air=true;}
    else if(L.air){L.air=false;if(tune.land&&!api.playing('roll')&&!api.playing('pkRoll'))L.fold.v+=clamp(-L.fall-5,0,9)*.85;L.fall=0;}
-   scalar(L.fold,0,dt,1.25,.62);const f=clamp(L.fold.x,-.1,.55)*k;
+   scalar(L.fold,0,dt,1.25,.62);const f=clamp(L.fold.x,-.14,.55)*k;
    if(Math.abs(f)>.002){turnOn(spineLow,axX,f*.6);turnOn(spineHigh,axX,f*.45);turnOn(head,axX,-f*.4);pelvis.position.y-=Math.max(0,f)*pelvisRest.y*.05;}
   }
   const legBones=new Set(['upperleg01.L','lowerleg01.L','foot.L','toes.L','upperleg01.R','lowerleg01.R','foot.R','toes.R'].map(bone).filter(Boolean));
@@ -706,7 +719,7 @@ const scale=group.scale.x||1;group.updateMatrixWorld(true);
    // Vertical bob of the body's own stride and landings (metres), for a first-person camera that moves with the body.
    bob:()=>nat.bob-nat.dip,
    // Life switches for this body, how out of breath it is (0..1), and a way to tire it from outside (a sprint the rig did not see).
-   life:{breath:true,shift:true,gaze:true,land:true},exertion:()=>life.ex,exert(v){life.ex=clamp(life.ex+v,0,1);},
+   life:{breath:true,shift:true,gaze:true,land:true,startle:true},exertion:()=>life.ex,exert(v){life.ex=clamp(life.ex+v,0,1);},
    feet:()=>plants.map(P=>({pinned:!!P.pinned,stepping:P.step>=0})),
    inspect:()=>({locomotion:loco.map(L=>({...L})),match:nat.mmOn&&nat.mm?{id:nat.mm.id,t:+nat.mm.t.toFixed(3),cost:+(nat.mm.cost||0).toFixed(3),switches:nat.mm.switches}:null,actions:state.layers.filter(L=>!L.out).map(L=>L.id),presentation:{firstPerson:+view.first.toFixed(3),sprint:+view.sprint.toFixed(3),lookLag:view.enabled&&view.sway},phase:+state.phase.toFixed(3),speed:+state.speed.toFixed(2),weight:+state.weight.toFixed(2),guard:+state.guard.x.toFixed(2),ragdoll:ragdoll.inspect(),wade:+state.wade.x.toFixed(2),hit:+state.hitPitch.x.toFixed(2),touch:sides.map(s=>+s.touchWeight.x.toFixed(2)),punching:sides.some(s=>s.punch)})
   };
@@ -779,5 +792,5 @@ const scale=group.scale.x||1;group.updateMatrixWorld(true);
   model.root.rotation.order='YXZ';const pitchTo=pose&&!authoredRoll?(pose.dive||0)*1.25-(pose.slide||0)*.32+(pose.windup||0)*.2:0;if(pose?.windup)model.root.position.y-=.13*pose.windup*model.root.scale.y;// the gather before a leapmodel.root.rotation.x+=(pitchTo-model.root.rotation.x)*(1-Math.exp(-10*dt));if(pose?.dive&&!authoredRoll)model.root.position.y+=.35*pose.dive;
   return {handRise,handsOn};
  }
- root.GardenCharacterMotion={create,applyHit,turnBody,traverseBody,natural,ground:null,attention:null,bodies:new Set(),solid:null,serverDecides:false};
+ root.GardenCharacterMotion={startle,create,applyHit,turnBody,traverseBody,natural,ground:null,attention:null,bodies:new Set(),solid:null,serverDecides:false};
 })(typeof window==='object'?window:globalThis);

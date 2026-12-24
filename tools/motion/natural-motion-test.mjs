@@ -253,3 +253,15 @@ test('a hard landing folds the body at the waist and it straightens again; a hop
 test('life is off with natural motion off',async()=>{
  const r=await rig({natural:false,ground:flat});walk(r,{speed:7,seconds:14});assert.equal(r.motion.exertion(),0);
 });
+
+test('a loud noise in earshot: the shoulders jump and the head turns to it; far away nothing happens',async()=>{
+ const yawOf=r=>{const f=new T.Vector3(0,0,1).applyQuaternion(r.bone('head').getWorldQuaternion(new T.Quaternion()));return Math.atan2(f.x,f.z);};
+ const near=await rig({ground:flat}),far=await rig({ground:flat});for(const r of [near,far]){r.motion.life.breath=r.motion.life.shift=false;stand(r,1);}
+ far.group.position.set(300,0,0);stand(far,.2);
+ const sh=r=>r.bone('clavicle.L').getWorldPosition(new T.Vector3()).y+r.bone('upperarm01.L').getWorldPosition(new T.Vector3()).y;
+ const s0=sh(near),f0=yawOf(far);near.M.startle(new T.Vector3(6,1.6,1),'shot');
+ let lift=0,turn=0,farTurn=0;for(let i=0;i<50;i++){stand(near,1/60);stand(far,1/60);lift=Math.max(lift,Math.abs(sh(near)-s0));turn=Math.max(turn,yawOf(near));farTurn=Math.max(farTurn,Math.abs(yawOf(far)-f0));}
+ assert.ok(turn>.5,`head round to the noise: ${turn.toFixed(2)} rad`);assert.ok(lift>.004,`a start in the shoulders: ${lift.toFixed(4)} m`);
+ assert.ok(farTurn<.15,`out of earshot carries on: ${farTurn.toFixed(3)} rad`);
+ stand(near,5);assert.ok(Math.abs(yawOf(near))<.9,'and then goes back to its own business');
+});
