@@ -187,3 +187,14 @@ test('the page proxy asks one place only, for a known kind of page', async () =>
   for (const bad of ['ia=../x&n=1', 'ia=http://a.b&n=1', 'ia=abc&n=-1', 'ia=abc&n=x']) assert.equal((await handle(new Request('https://breakthyrule.com/api/book-page?' + bad))).status, 400);
   assert.equal(asked.length, 1);
 });
+
+test('the saved picture of the bookcase: every book has its place on it, inside the case, and the files are there', async () => {
+  const { PLANS, SIGN, BOXES } = await import('../../site/bookcase-still.mjs'), { readFileSync, existsSync } = await import('node:fs'), root = new URL('../../', import.meta.url);
+  const books = JSON.parse(readFileSync(new URL('site/data/reading/index.json', root))), slugs = (books.books || books).map(book => book.slug), page = readFileSync(new URL('archive.html', root), 'utf8');
+  assert.ok(SIGN);
+  for (const { name } of PLANS) {
+    for (const slug of slugs) assert.ok(BOXES[name][slug], `${slug} is not on the ${name} picture: run node tools/site/build-bookcase-still.cjs`);
+    for (const [key, [l, t, w, h]] of Object.entries(BOXES[name])) assert.ok(l >= 0 && t >= 0 && l + w <= 101 && t + h <= 101 && w < 40, `${key} outside the ${name} case`);
+    const file = page.match(new RegExp(`images/bookcase/${name}-[0-9a-f]+\\.webp`)); assert.ok(file && existsSync(new URL(file[0], root)), name);
+  }
+});

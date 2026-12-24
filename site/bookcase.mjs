@@ -2,8 +2,9 @@
 // other book standing spine out below. mountBookcase(host, rows, options) draws it; the bindings are site/bookcase-art.mjs.
 // The picture is still, so its light is built up over many quick frames, each with the lamp and the room's light coming
 // from a slightly different place: soft shadows, dark corners and smooth edges come out of the average. A book that moves
-// is drawn on its own over that picture. Every book is also a real button over its place, for keyboards and readers.
-import { PX, binding, jacketSpine, toneOf, wood, pages, plate, loadFonts, seeded } from '/site/bookcase-art.mjs?v=rrab61f7533e';
+// is drawn on its own over that picture. With options.under it works behind the saved picture (site/bookcase-still.mjs)
+// and says onReady when its own is finished; open() then hands it the buttons. Every book is also a real button over its place, for keyboards and readers.
+import { PX, binding, jacketSpine, toneOf, wood, pages, plate, loadFonts, seeded } from '/site/bookcase-art.mjs?v=rreb674dbe95';
 
 const SIDE = 3.2, BOARD = 2.3, TOP = 2.6, FOOT = 4.4, DEEP = 25, FAR = 175;
 const phoneLike = () => matchMedia('(pointer:coarse)').matches;
@@ -73,7 +74,7 @@ function bookShape(T, thick, high, deep, bulge) {
 export async function mountBookcase(host, rows, options = {}) {
   const T = await loadThree(); await loadFonts();
   if (!host.isConnected) return null;
-  const still = options.reduced?.() ?? false, plan = layout(rows, host.clientWidth), touch = phoneLike();
+  const still = options.reduced?.() ?? false, plan = layout(rows, options.wide || host.clientWidth), under = Boolean(options.under), touch = phoneLike();
   const renderer = new T.WebGLRenderer({ antialias: false, alpha: false, powerPreference: 'default' });
   if (!renderer.extensions.has('EXT_color_buffer_half_float') && !renderer.extensions.has('EXT_color_buffer_float')) { renderer.dispose(); throw new Error('no float pictures'); }
   const canvas = renderer.domElement; canvas.className = 'bc-canvas'; canvas.setAttribute('aria-hidden', 'true');
@@ -93,7 +94,7 @@ export async function mountBookcase(host, rows, options = {}) {
   const surface = params => { const m = keep(new T.MeshStandardMaterial(params)); m.onBeforeCompile = shader => { shader.fragmentShader = shader.fragmentShader.replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n#if defined(USE_ENVMAP) && defined(RE_IndirectDiffuse)\niblIrradiance *= .12;\n#endif'); }; m.customProgramCacheKey = () => 'bookcase'; return m; };
 
   const SAMPLES = options.samples || (touch ? 72 : 112);
-  let count = 0, have = false, looking = false, frame = 0, taken = null, dirty = true, fade = 0, cost = 0;
+  let count = 0, have = false, looking = false, frame = 0, taken = null, dirty = true, fade = under ? 1 : 0, cost = 0, told = false;
   // ---------- the case ----------
   const grain = wood(), rail = (repeat, tone = '#ffffff') => surface({ map: picture(grain.color, true, repeat), bumpMap: picture(grain.relief, false, repeat), bumpScale: .6, roughness: .42, metalness: 0, color: tone });
   const lengthwise = rail([plan.wide / 90, .5]), upright = rail([1, 1]), backing = rail([1.4, 3], '#6d5d50'), box = (w, h, d, x, y, z, material, turn) => {
@@ -216,9 +217,9 @@ export async function mountBookcase(host, rows, options = {}) {
       for (const [k, goal, speed] of [['t', v.to, 11], ['taken', v.take, 0]]) if (!near0(v[k], goal)) { v[k] = still ? goal : speed ? v[k] + (goal - v[k]) * (1 - Math.exp(-step * speed)) : goal > v[k] ? Math.min(goal, v[k] + step / .75) : Math.max(goal, v[k] - step / .6); busy = dirty = true; if (k === 'taken' && v.taken === 0 && goal === 0) restart(); } else if (v[k] !== goal) { v[k] = goal; dirty = true; }
       if (v.taken && v.aim) for (const i of [0, 1]) if (Math.abs(v.aim[i] - v.tilt[i]) > .002) { v.tilt[i] += (v.aim[i] - v.tilt[i]) * (1 - Math.exp(-step * 8)); busy = dirty = true; }
     }
-    if (count < SAMPLES) { const from = performance.now(), most = busy ? 1 : cost && cost < 5 ? 4 : 2; for (let i = 0; i < most && count < SAMPLES; i++) sample(); cost = (performance.now() - from) / most; dirty = true; }
+    if (count < SAMPLES) { const from = performance.now(), most = busy || under && !told ? 1 : cost && cost < 5 ? 4 : 2; for (let i = 0; i < most && count < SAMPLES; i++) sample(); cost = (performance.now() - from) / most; dirty = true; }
     if (fade < 1 && (have || count >= Math.min(SAMPLES, 10))) { fade = still ? 1 : Math.min(1, fade + step / .7); dirty = busy = true; }
-    if (dirty) { dirty = false; moving(); finish.uniforms.fade.value = fade; blit(finish, null); if (!canvas.dataset.on && fade) { canvas.dataset.on = '1'; options.onReady?.(); } }
+    if (dirty) { dirty = false; moving(); finish.uniforms.fade.value = fade; blit(finish, null); if (!told && fade && (!under || count >= SAMPLES)) { told = true; options.onReady?.(); } }
     if (busy || count < SAMPLES) wake();
   }
   function wake() { if (!frame && looking && !gone) frame = requestAnimationFrame(tick); }
@@ -227,6 +228,7 @@ export async function mountBookcase(host, rows, options = {}) {
   const buttons = document.createElement('div'); buttons.className = 'bc-books'; buttons.setAttribute('role', 'group'); buttons.setAttribute('aria-label', options.label || 'The bookcase');
   const tip = Object.assign(document.createElement('div'), { className: 'bc-tip', hidden: true }); tip.setAttribute('aria-hidden', 'true');
   const corner = new T.Vector3(), bounds = new T.Box3();
+  camera.updateMatrixWorld(true); // nothing has been drawn yet, so the camera's place has to be worked out for project() below
   for (const v of volumes) {
     pose(v, false); bounds.setFromObject(v.holder); let l = 1e9, r = -1e9, t = 1e9, b = -1e9;
     for (const x of [bounds.min.x, bounds.max.x]) for (const y of [bounds.min.y, bounds.max.y]) { corner.set(x, y, bounds.max.z).project(camera); const px = (corner.x + 1) / 2 * W, py = (1 - corner.y) / 2 * H; l = Math.min(l, px); r = Math.max(r, px); t = Math.min(t, py); b = Math.max(b, py); }
@@ -263,10 +265,10 @@ export async function mountBookcase(host, rows, options = {}) {
     else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') { const way = event.key === 'ArrowDown' ? 1 : -1; let best = 1e9; volumes.forEach((v, n) => { const dy = (v.box.t + v.box.h - me.t - me.h) * way; if (dy > 40) { const score = dy * 6 + Math.abs(v.box.l + v.box.w / 2 - me.l - me.w / 2); if (score < best) { best = score; next = n; } } }); } else return;
     if (all[next]) { event.preventDefault(); all[next].focus(); }
   };
-  host.style.setProperty('--bc-ratio', `${W}/${H}`); host.append(canvas, buttons, tip);
+  host.style.setProperty('--bc-ratio', `${W}/${H}`); buttons.hidden = under; host.append(canvas, buttons, tip);
   const eyes = new IntersectionObserver(([entry]) => { looking = entry.isIntersecting; if (looking) wake(); }, { rootMargin: '200px' }); eyes.observe(host);
   canvas.addEventListener('webglcontextlost', event => { event.preventDefault(); if (!gone) { dispose(); options.onLost?.(); } });
   function dispose() { if (gone) return; gone = true; cancelAnimationFrame(frame); eyes?.disconnect(); host.removeEventListener('keydown', onKey); host.removeEventListener('pointermove', onMove); host.removeEventListener('click', onClick); for (const thing of trash) thing.dispose?.(); env.dispose(); renderer.dispose(); renderer.forceContextLoss(); canvas.remove(); buttons.remove(); tip.remove(); card?.remove(); host.classList.remove('is-out'); }
   looking = true; wake();
-  return { dispose, take: key => { const v = volumes.find(item => item.book.key === key); if (v) takeDown(v); }, putBack, state: () => ({ books: volumes.length, samples: count, of: SAMPLES, ready: fade === 1, taken: taken?.book.key || null, width: W, height: H, shelves: plan.shelves.length }) };
+  return { dispose, open: () => { buttons.hidden = false; }, boxes: () => Object.fromEntries(volumes.map(v => [v.book.key, [v.box.l / W, v.box.t / H, v.box.w / W, v.box.h / H].map(n => +(n * 100).toFixed(2))])), take: key => { const v = volumes.find(item => item.book.key === key); if (v) takeDown(v); }, putBack, state: () => ({ books: volumes.length, samples: count, of: SAMPLES, ready: fade === 1, taken: taken?.book.key || null, width: W, height: H, shelves: plan.shelves.length }) };
 }

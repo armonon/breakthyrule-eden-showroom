@@ -2,11 +2,11 @@
 // site/data/old-pictures.json and images/old-pictures/ (tools/site/build-old-pictures.py); the plates of our own shelf join them here.
 // A picture opens large (#gallery/<book>-<leaf>), and from there the book opens inside the site at that very page.
 // window.btrGallery: open(id), theme(id), shuffle(), state().
-import { books, plates } from '/site/reading-data.mjs?v=rrab61f7533e';
-import { h, button, icon, toast } from '/site/reading-ui.mjs?v=rrab61f7533e';
-import { openBook } from '/site/book-view.mjs?v=rrab61f7533e';
-import { openFromPage } from '/site/reader.mjs?v=rrab61f7533e';
-import { wearPicture } from '/site/quote-card.mjs?v=rrab61f7533e';
+import { books, plates } from '/site/reading-data.mjs?v=rreb674dbe95';
+import { h, button, icon, toast } from '/site/reading-ui.mjs?v=rreb674dbe95';
+import { openBook } from '/site/book-view.mjs?v=rreb674dbe95';
+import { openFromPage } from '/site/reader.mjs?v=rreb674dbe95';
+import { wearPicture } from '/site/quote-card.mjs?v=rreb674dbe95';
 
 const mount = document.getElementById('gallery');
 const phone = matchMedia('(max-width:700px)');
