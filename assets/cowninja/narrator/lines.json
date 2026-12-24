@@ -1,0 +1,1528 @@
+{
+ "version": 1,
+ "note": "COWNinja's narrator. One entry in t is one recorded take; src says where a fact or a saying comes from (shown under the caption). After changing the words run tools/cowninja/narrate.py (free, local voice), or node tools/audio/elevenlabs.mjs announcer --dir assets/cowninja/narrator (your ElevenLabs account).",
+ "voices": {
+  "narrator": {
+   "label": "NARRATOR",
+   "voice": "2G4bJODDrfBCKiGwbKQP",
+   "kokoro": "am_onyx",
+   "speed": 0.94,
+   "direction": "deep, warm, mythic, and delighted",
+   "settings": {
+    "stability": 0.45,
+    "similarity_boost": 0.8,
+    "style": 0.4,
+    "speed": 0.96
+   }
+  }
+ },
+ "lines": {
+  "cow.start": {
+   "v": "narrator",
+   "t": [
+    "Thirty-eight cows. One ninja. Zero steaks. Let us begin.",
+    "Night falls on the slaughterhouse. Something kinder walks in with it.",
+    "They sharpened their knives today. You sharpened your conscience.",
+    "Go softly, friend of the herd. Every breath in there is counting on yours.",
+    "The menu has thirty-eight names on it. Tonight we burn the menu.",
+    "You came without a blade and without an appetite. Good. That is how this is done."
+   ]
+  },
+  "cow.takedown": {
+   "v": "narrator",
+   "t": [
+    "Asleep on the job. Finally, honest work.",
+    "One less hand on the rope. Hallelujah.",
+    "Down he goes, soft as a hay bale.",
+    "Oh, that was beautiful. Do it again.",
+    "Tuck him in. He has had a long night of being wrong.",
+    "Lights out. The cows send their regards.",
+    "He never heard you. The cows did. They approve.",
+    "Goodnight, sweet foreman.",
+    "Another one napping for the revolution.",
+    "The hunter got herded.",
+    "Quiet as mercy. Quick as justice.",
+    "He clocked in. You clocked him out.",
+    "A perfect ten from the bovine judges.",
+    "Rest now. Dream of salad.",
+    "Sing it with me. One fewer guard on the wall.",
+    "Not a drop of blood spilled. That is the art of it.",
+    "He guarded the wrong side of the fence.",
+    "Down. And somewhere a calf just kicked up her heels.",
+    "That is what we call tenderising. Of the ego.",
+    "Smooth. Like oat milk.",
+    "He will wake up sore, and possibly vegetarian.",
+    "Hush now, big man. The herd is passing."
+   ]
+  },
+  "cow.fists": {
+   "v": "narrator",
+   "t": [
+    "Oh, the hands are blessed tonight!",
+    "That one was for the calves.",
+    "Right in the prime rib!",
+    "Knuckles of mercy!",
+    "He asked for beef. You gave him beef.",
+    "Down he goes! Rejoice, ye herd, rejoice!",
+    "Served rare!",
+    "Somebody call a medic. Not a butcher. A medic.",
+    "That is a well done, if ever I saw one.",
+    "Fists of the righteous, fed entirely on beans.",
+    "Bang! Plant protein, ladies and gentlemen!",
+    "He had it coming since the first bell rang.",
+    "Glory! Another gate made of man comes down!",
+    "And the choir says, moo!"
+   ]
+  },
+  "cow.trample": {
+   "v": "narrator",
+   "t": [
+    "Flattened! By a grass eater!",
+    "Twelve hundred pounds of forgiveness, right over the top of him!",
+    "Hoof! There it is!",
+    "He finally met his meat. It met him harder.",
+    "Oh, how the tables stampede!",
+    "The dinner fights back!",
+    "Trampled by the very thing he priced by the pound!",
+    "That, my friends, is a cattle drive.",
+    "Run him down, girl! Glory be!",
+    "He should have left the gate open.",
+    "Stampede! The sweetest sound in the county!",
+    "Moo means move!",
+    "The herd remembers. The herd also accelerates.",
+    "Rolled flat, like pastry. Dairy free pastry."
+   ]
+  },
+  "cow.drover": {
+   "v": "narrator",
+   "t": [
+    "The man with the rope is down! Praise be, the line stands still!",
+    "Drover down. The rope hangs slack. Thank heaven.",
+    "He came to fetch a cow, and fetched a nap instead.",
+    "No more walks to the red room for him.",
+    "The bell can ring all it likes. Nobody is coming.",
+    "One drover fewer. Do you hear that? That is the sound of cows exhaling.",
+    "He led so many down that hall. Tonight he goes nowhere.",
+    "Drop the prod, sir. Drop everything, in fact. Yes, like that."
+   ]
+  },
+  "cow.spree": {
+   "v": "narrator",
+   "t": [
+    "They are falling like dominoes! Glory, glory!",
+    "Another! And another! The whole shift is lying down!",
+    "You are clearing this place like a spring wind!",
+    "Somebody stop this ninja! No, actually, do not!",
+    "At this rate there will be nobody left to turn on the saws!",
+    "The payroll is getting shorter by the minute!",
+    "Righteous! Relentless! Raised on lentils!",
+    "That is a full crew, sleeping like lambs. Live lambs."
+   ]
+  },
+  "cow.truck": {
+   "v": "narrator",
+   "t": [
+    "Over goes the truck! Wheels to heaven!",
+    "Flipped! By a cow! I have waited my whole life to say that!",
+    "That truck has taken its last load. Rejoice!",
+    "Look at it, on its back like a beetle. Beautiful.",
+    "The road to the slaughterhouse is closed!",
+    "One cow power beats two hundred horsepower!"
+   ]
+  },
+  "cow.free": {
+   "v": "narrator",
+   "t": [
+    "The gate is open! Go, sisters, go!",
+    "Oh, look at them run. Look at them run!",
+    "Freedom has hooves tonight!",
+    "Every latch you lift, heaven hears it.",
+    "They were numbers this morning. They are names tonight.",
+    "Out of the pen and into the story!",
+    "Grass is waiting for them. Real grass, with dew on it.",
+    "There is no sound on earth like a pen emptying the right way.",
+    "Unlocked! Unbowed! Unbutchered!",
+    "Stand up, ladies! The night shift has been cancelled!",
+    "Somebody just got the rest of their life back. All of it.",
+    "Sing, you rusty hinges! Sing!",
+    "That lever has only ever meant one thing. You just changed what it means.",
+    "Let my cattle go!",
+    "They do not know where they are going yet. They only know it is away. That is enough.",
+    "A closed gate is only a choice somebody keeps making. You made another one."
+   ]
+  },
+  "cow.saved": {
+   "v": "narrator",
+   "t": [
+    "Safe! She is safe! Oh, my heart!",
+    "One more soul under the open sky!",
+    "Home free, on four good legs!",
+    "She will see the morning. She will see the morning!",
+    "There goes a whole life, given back in full!",
+    "Ring the good bells! Another one through!",
+    "She will grow old. What a wild, wonderful thing to say about a cow!",
+    "No hook will ever know her name.",
+    "That is not a product. That is somebody's best friend, and she made it.",
+    "Rejoice! The pasture gains a daughter!",
+    "Fifteen summers. That is what you just handed her.",
+    "Every life saved is a whole world saved.",
+    "Count her among the living!",
+    "Go on, girl. Eat every daisy you see.",
+    "They will be missing one at breakfast. Good.",
+    "Oh, happy night! Oh, happy hooves!",
+    "She does not know your name. She will remember your kindness anyway.",
+    "There is dancing in the barn of heaven!",
+    "Another heartbeat they do not get to stop!",
+    "She is through! Tell the grass to get ready!"
+   ]
+  },
+  "cow.rescued": {
+   "v": "narrator",
+   "t": [
+    "Cut clean! She was steps from the end, and you turned her around!",
+    "Off the rope and back to the world! Hallelujah!",
+    "That was close. That was mercy with seconds to spare.",
+    "Snatched from the very floor! Oh, well done!",
+    "Not tonight, death. Not this one!",
+    "The rope is cut. Watch her remember that she has legs!",
+    "You reached into the dark, and pulled out a cow.",
+    "She was next. Now she is free. That is the whole gospel of tonight.",
+    "They had the hook ready. They can hang a coat on it.",
+    "Breathe, girl, breathe. You are among friends now."
+   ]
+  },
+  "cow.lost": {
+   "v": "narrator",
+   "t": [
+    "She is gone. Take a breath. Then go and make it matter.",
+    "We lost her. Remember her. Run faster.",
+    "The line does not grieve, so we will.",
+    "One light out. The others are still burning. Move.",
+    "I had hoped to see her on the grass. Do not let there be another.",
+    "She was warm a moment ago. That is all I can say.",
+    "This is what happens here every night, when nobody comes. You came. Keep going.",
+    "There was no malice in her at all. There never is.",
+    "Hold the sorrow gently, and hold the rope cutter tightly.",
+    "Rest, sweet girl. No more bells for you."
+   ]
+  },
+  "cow.call": {
+   "v": "narrator",
+   "t": [
+    "The bell again. Somebody is being chosen.",
+    "That bell means one thing. Beat them to her.",
+    "They are opening the pen. Not for freedom. Hurry.",
+    "The line is hungry. Let it starve.",
+    "One bell, one cow. That is how they count the hours here.",
+    "He is walking to the pens with an empty rope. Do not let him fill it.",
+    "Hear that? In here, that sound ends somebody. Not tonight."
+   ]
+  },
+  "cow.roped": {
+   "v": "narrator",
+   "t": [
+    "She is on the rope. She is following him, because she trusts people. Go!",
+    "They are walking her in. She has no idea. You do.",
+    "Look how gently she follows. Break his heart before he breaks hers.",
+    "A rope round her neck, and the whole night turns on you.",
+    "She is pulling back. She knows. Go to her!"
+   ]
+  },
+  "cow.hold": {
+   "v": "narrator",
+   "t": [
+    "She is standing on the kill floor. Seconds, friend. Seconds!",
+    "Now! She is under the hooks! Now!",
+    "This is the moment every one of them was alone for. Do not let her be alone!",
+    "The knife is being chosen. Run!"
+   ]
+  },
+  "cow.floor": {
+   "v": "narrator",
+   "t": [
+    "Look at this floor. It slopes, so that the blood knows where to go. Somebody designed that.",
+    "They hose it down each night, so that each morning can pretend to be the first.",
+    "Every hook up there was once somebody's whole weight.",
+    "White tiles. As though clean were the same as innocent.",
+    "Listen to the drip. That is not water.",
+    "They call it processing. Say it slowly. Processing.",
+    "The chains overhead run in one direction. So does everything else in here.",
+    "There are no windows on this side. There is a reason there are no windows.",
+    "A cow can smell what happened here yesterday. So can you.",
+    "That drain has heard more last breaths than any priest.",
+    "The knives have a rack each. The cows do not have so much as a name.",
+    "They keep the radio loud in here. Guess why.",
+    "Mind the floor. It is slippery with other people's dinners.",
+    "They paint the walls white, up to shoulder height. That is how high it splashes.",
+    "In the shop it comes in plastic, with a sticker of a smiling cow. This is the part the sticker leaves out.",
+    "It is always cold in here. Cold keeps the meat. It does something else to the men.",
+    "Those are not sides of beef. Those are sides of somebody.",
+    "A carcass weighs less than a cow. What went missing was the cow.",
+    "There is a sign on the wall about hygiene. There is no sign about her.",
+    "This room has never once been thanked. That should tell you something."
+   ]
+  },
+  "cow.house": {
+   "v": "narrator",
+   "t": [
+    "From the road it is only a grey building. They prefer it that way.",
+    "Notice how far this place is from any school, any church, any restaurant.",
+    "It smells of bleach, and of what the bleach is for.",
+    "Every truck comes in heavy and mooing. Every truck leaves heavy and quiet.",
+    "They call her a unit. She has a favourite scratching post.",
+    "A slaughterhouse is a place where a mother becomes a price.",
+    "The night shift is short handed. You are about to make it shorter.",
+    "Somebody numbered these pens. Nobody asked who was in them.",
+    "They lock the gates from the outside. Nobody ever broke in to get slaughtered.",
+    "There is a clock in the office. It counts heads, not hours.",
+    "If the walls were glass, there would be a great many more bean recipes.",
+    "Cattle prods, hooks, hoses, drains. Not one brush. Not one kind thing.",
+    "They say the animals do not know. Then why do they need so many fences?",
+    "This whole place runs on people not thinking about it. So think about it. Loudly.",
+    "The hay is cheap here. Nobody stays long enough to complain.",
+    "The lights hum all night. The cows hum back, lower.",
+    "They named it a farm on the letterhead. Farms grow things.",
+    "Even the crows sit on the far fence. Crows know.",
+    "Someone once called this honest work. The honest part is the silence at lunch.",
+    "One day this will be a museum, and children will ask how it was ever allowed."
+   ]
+  },
+  "cow.facts": {
+   "v": "narrator",
+   "t": [
+    "More than eighty billion land animals are killed for food every year. That is around ten for every human being alive.",
+    "Around three hundred million cattle are slaughtered every year. That is over eight hundred thousand every single day.",
+    "A cow can live for fifteen to twenty years. In America, most beef cattle are killed before they are two.",
+    "A dairy cow is usually sent to slaughter at around five years old, when her milk begins to drop.",
+    "A cow carries her calf for about nine months. The same as your mother did.",
+    "On most dairy farms the calf is taken from its mother within a day of being born.",
+    "Cows have best friends. Beside a favourite companion, a cow's heart beats slower.",
+    "Cows can recognise the faces of their own herd mates. Even in photographs.",
+    "When young cows work out how to open a gate, their hearts race, and some of them jump. They enjoy being clever.",
+    "A cow sees nearly all the way around herself. It is very hard to sneak up on one. Remember that.",
+    "A cow spends about eight hours a day chewing the cud. It is the closest thing nature has to meditation.",
+    "Every year the egg industry kills around seven billion male chicks, most of them on the day they hatch, because they will never lay.",
+    "About nine in every ten land animals killed for meat are chickens.",
+    "American law says livestock must be stunned before slaughter. It does not count chickens as livestock.",
+    "In the United States, a chicken line may run at one hundred and forty birds a minute. More than two every second.",
+    "The largest beef plants can kill close to four hundred cattle an hour. That is one every nine seconds.",
+    "Livestock takes up over three quarters of the world's farmland, and gives back less than a fifth of its calories.",
+    "The United Nations food agency puts livestock at twelve to fourteen percent of the greenhouse gases that people cause.",
+    "One kilo of beef takes, by a well known estimate, about fifteen thousand litres of water. Most of it falls as rain. All of it goes somewhere.",
+    "By one estimate, nearly three quarters of the antibiotics and similar drugs sold on earth went to farmed animals.",
+    "Slaughterhouse workers have among the hardest jobs there are, and studies link the work to trauma and depression. The line hurts everyone on it.",
+    "In nineteen oh six a novel about the Chicago slaughterhouses shocked America, and food safety laws followed within months.",
+    "Upton Sinclair said he aimed at the public's heart, and by accident hit it in the stomach.",
+    "Henry Ford wrote that the idea for his moving assembly line came from the Chicago meat packers. They took cows apart on one. He turned it around.",
+    "The Chicago stockyards opened on Christmas Day, eighteen sixty-five. They ran for more than a hundred years.",
+    "In nineteen ninety-five a cow named Emily leapt a five foot gate at a Massachusetts slaughterhouse, and hid in the woods for weeks. She was never killed. She retired to an abbey.",
+    "People of the town left hay out for Emily the cow, so that the slaughterhouse could not catch her. There are always people like that.",
+    "In nineteen eighty-six a living sheep was found on a pile of the dead behind a stockyard. They named her Hilda. She lived for years, and a movement of sanctuaries began.",
+    "Pigs learn their names, and in one study they learned to play a video game with a joystick. You are not the only gamer here.",
+    "Pigs do better than many people think, and as well as some dogs, at simple puzzles. Nobody eats the dog.",
+    "A mother hen talks to her chicks while they are still inside the egg. They answer.",
+    "Sheep can remember fifty different sheep faces for two years.",
+    "Nearly all farmed animals in America, by one estimate, are raised in factory farms. Ninety-nine in every hundred.",
+    "Cows moo with their own voices. Each one's call is different, and mothers and calves know each other by it.",
+    "Cattle were first tamed about ten thousand years ago, from perhaps as few as eighty wild cows. We have known this family a long time.",
+    "If the world gave up meat and dairy, we could feed everyone on about a quarter of the farmland we use today.",
+    "Beans, lentils, peas and soya. Between them they have saved more cows than any law ever has. That one is not a study. I just believe it.",
+    "Before the word vegetarian caught on, a person who ate no meat was said to keep the Pythagorean diet.",
+    "Tolstoy visited a slaughterhouse, and wrote that a person who seeks a good life will first of all give up animal food.",
+    "Two thousand two hundred years ago the emperor Ashoka carved into stone a list of animals that nobody was allowed to kill."
+   ],
+   "src": [
+    "FAO figures, Our World in Data",
+    "FAO figures, Our World in Data",
+    "USDA; veterinary references",
+    "US dairy industry data",
+    "Veterinary references",
+    "EFSA; USDA dairy surveys",
+    "K. McLennan, University of Northampton",
+    "Coulon and others, 2009 and 2011",
+    "Hagen and Broom, 2004",
+    "FAO animal handling guide",
+    "Dairy science references",
+    "Industry and welfare group estimates",
+    "FAO figures, Our World in Data",
+    "Humane Methods of Slaughter Act; USDA",
+    "USDA line speed rules",
+    "USDA line speed limits",
+    "Poore and Nemecek, 2018; Our World in Data",
+    "FAO, 2013 and 2023",
+    "Water Footprint Network",
+    "Van Boeckel and others, 2019",
+    "Slade and Alleyne, 2021",
+    "Upton Sinclair, The Jungle",
+    "Upton Sinclair, 1906",
+    "Henry Ford, My Life and Work",
+    "Chicago Historical Society",
+    "Emily the Cow, Sherborn, Massachusetts",
+    "Emily the Cow, Sherborn, Massachusetts",
+    "Farm Sanctuary",
+    "Croney and Boysen, 2021",
+    "Marino and Colvin, 2015",
+    "Animal behaviour studies",
+    "Kendrick and others, Nature, 2001",
+    "Sentience Institute estimate",
+    "Padilla de la Torre and others, 2015",
+    "Bollongino and others, 2012",
+    "Poore and Nemecek, 2018",
+    "The narrator",
+    "Vegetarian Society history",
+    "Leo Tolstoy, The First Step",
+    "Ashoka, Pillar Edict Five"
+   ]
+  },
+  "cow.spirit": {
+   "v": "narrator",
+   "t": [
+    "The life of the flesh is in the blood. So leave it where it was put.",
+    "The blood is the life. Eat not the life with the flesh.",
+    "Abstain from blood, wrote the apostles, in a letter to the new believers.",
+    "In the first garden, the menu was seeds and fruit. Nobody screamed at dinner.",
+    "Behold, I have given you every herb bearing seed. To you it shall be for meat.",
+    "I desired mercy, and not sacrifice.",
+    "I delight not in the blood of bullocks, or of lambs.",
+    "He that killeth an ox, is as if he slew a man.",
+    "They shall not hurt nor destroy, in all my holy mountain.",
+    "Even the lion shall eat straw, like the ox. That is how the prophet pictured peace.",
+    "A righteous man regardeth the life of his beast.",
+    "Open thy mouth for those who cannot speak. That is you, tonight.",
+    "Blessed are the merciful, for they shall obtain mercy.",
+    "Men and beasts, said the preacher. They have all one breath.",
+    "The cattle upon a thousand hills are mine, says the psalm. It does not say they are yours.",
+    "Will I eat the flesh of bulls, or drink the blood of goats? The psalm asks it, and waits.",
+    "His tender mercies are over all his works. All of them. Four legs included.",
+    "Daniel asked for ten days of vegetables and water, and came out fairer than all the king's table.",
+    "All tremble at violence. Life is dear to all. Seeing yourself in others, do no harm.",
+    "Non harm is the highest duty. They have taught that in India for thousands of years.",
+    "There is no creature on the earth, says the Quran, that is not a community like yours.",
+    "Moses, the apostles and the prophet of Islam disagreed on many things. All of them said, do not eat the blood.",
+    "An old Tamil poet asked how a man can be kind, who fattens his flesh on the flesh of another.",
+    "Plutarch did not ask why Pythagoras ate no meat. He asked how the first man ever dared to.",
+    "Keep blood off the plate, and see how quiet the soul becomes.",
+    "The fast from blood is the oldest fast there is. It asks for nothing except that you let somebody live.",
+    "A light table makes a light heart. A light heart climbs.",
+    "When nothing has died for your supper, grace is easier to say.",
+    "Put down the knife, and your hands are free. Look how much they can lift.",
+    "Every meal is a small prayer. Pray for something that is still breathing.",
+    "The one who sheds no blood walks lighter. Look at you. You barely touch the ground.",
+    "Fear stays in the flesh, the old teachers said. Leave it be, and leave the fear behind with it.",
+    "There is a peace that comes from harming nobody. You cannot buy it by the pound.",
+    "Mercy is a ladder. The first rung is what you leave alone.",
+    "Abstain, and the ears open. You begin to hear them as they are. Not food. Neighbours.",
+    "Purity is not about being better than anyone. It is about owing nobody a life.",
+    "The body is a temple. It was never meant to be a graveyard.",
+    "Give up blood, and you give up a sorrow you did not know you were carrying.",
+    "They say the spirit rises when the appetite for harm goes down. I have seen it. I am seeing it now.",
+    "Clean hands, clear eyes, quiet mind. That is the whole training.",
+    "You feel that lightness? That is what it is like when nothing is afraid of you.",
+    "Heaven keeps no slaughterhouse. Bring a little of it down here.",
+    "To spare a life is to be spared a weight.",
+    "The animals were made on the fifth day and the sixth. We were asked to look after them. That was the entire job."
+   ],
+   "src": [
+    "Leviticus 17:11",
+    "Deuteronomy 12:23",
+    "Acts 15:20 and 29",
+    "Genesis 1:29",
+    "Genesis 1:29",
+    "Hosea 6:6",
+    "Isaiah 1:11",
+    "Isaiah 66:3",
+    "Isaiah 11:9",
+    "Isaiah 11:7",
+    "Proverbs 12:10",
+    "Proverbs 31:8",
+    "Matthew 5:7",
+    "Ecclesiastes 3:19",
+    "Psalm 50:10",
+    "Psalm 50:13",
+    "Psalm 145:9",
+    "Daniel 1:12 to 15",
+    "The Dhammapada, 130",
+    "The Mahabharata",
+    "Quran 6:38",
+    "Leviticus 17; Acts 15; Quran 5:3",
+    "Tirukkural, chapter 26",
+    "Plutarch, On the Eating of Flesh",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "Genesis 1"
+   ]
+  },
+  "cow.creed": {
+   "v": "narrator",
+   "t": [
+    "You walk like someone who sleeps well at night.",
+    "A ninja leaves no trace. A good one leaves no victims.",
+    "All this for a cow? Yes. Exactly for a cow.",
+    "Strength is easy. Gentleness, at this speed, takes practice.",
+    "They have locks, lights and guns. You have a cow. I like our odds.",
+    "Break thy rule. Especially this one.",
+    "No one asked you to come. That is what makes it love.",
+    "Somewhere a calf is waiting for a familiar moo. Keep moving.",
+    "Someone always says it is only a cow. Someone always said only, before every cruelty.",
+    "Patience. The moon is on our side, and so are the cows."
+   ]
+  },
+  "cow.high": {
+   "v": "narrator",
+   "t": [
+    "Up here they never look. Guilt keeps the eyes low.",
+    "Above it all. That is where the view of mercy is best.",
+    "On the roof, between the hooks and the stars. Choose the stars.",
+    "Nobody looks up in a slaughterhouse. That would be too close to praying."
+   ]
+  },
+  "cow.hidden": {
+   "v": "narrator",
+   "t": [
+    "Still as a stone. Kind as rain.",
+    "Be the grass. The cows would like that.",
+    "Let him pass. He is looking for a monster. He will not find one.",
+    "Breathe slowly. They cannot see what they do not believe in."
+   ]
+  },
+  "cow.alarm": {
+   "v": "narrator",
+   "t": [
+    "They have seen you! Good. Let them tell their children about it.",
+    "There goes the alarm. They never rang one for the cows.",
+    "All those sirens, for one friend of the animals!",
+    "Now they are frightened. Now they know a little of how it feels.",
+    "Loud it is, then! Run like the grass depends on it!",
+    "The line will hurry now. So must we."
+   ]
+  },
+  "cow.police": {
+   "v": "narrator",
+   "t": [
+    "Here come the uniforms. Thirty-eight stolen lives, and they are here about the thief.",
+    "Police at the gate. Smile. Do not stop.",
+    "Freeing cows is against the law. Remember who wrote the law. Not the cows.",
+    "A roadblock! Oh, they have never met a herd in a hurry!"
+   ]
+  },
+  "cow.gate": {
+   "v": "narrator",
+   "t": [
+    "Down comes the gate! Built by men, opened by cows!",
+    "Splinters and glory! What a charge!",
+    "That gate held a hundred nights. It did not hold tonight!",
+    "Broken from the inside! As all prisons should be!",
+    "Hooves like hammers! Hallelujah!"
+   ]
+  },
+  "cow.main": {
+   "v": "narrator",
+   "t": [
+    "The great gate stands open! All the way, my darlings, all the way!",
+    "The main gate! There is the road, there is the field, there is the rest of their lives!",
+    "Open wide! Tonight the slaughterhouse gives back!",
+    "There it is. The way that only trucks ever went. Now, hooves!"
+   ]
+  },
+  "cow.alone": {
+   "v": "narrator",
+   "t": [
+    "They are looking for you. A herd without a friend is only a target. Go back!",
+    "Do not leave them standing in the open. The ropes are coming.",
+    "Slow down, shepherd. They have shorter legs and bigger hearts.",
+    "Call them. They will come. They always come when it is kindness calling."
+   ]
+  },
+  "cow.line": {
+   "v": "narrator",
+   "t": [
+    "The line has stopped! Listen! Listen to that lovely nothing!",
+    "No drovers left standing! The bell can hang there and rust!",
+    "Silence on the kill floor! The best sound it has ever made!"
+   ]
+  },
+  "cow.win": {
+   "v": "narrator",
+   "t": [
+    "They are out. They are out! Look what one gentle troublemaker can do!",
+    "Dawn is coming, and they will be there to see it!",
+    "Go home, ninja. Eat something that never had a mother.",
+    "Tonight the slaughterhouse made nothing. It is its finest work.",
+    "Let it be written. The cows came home. Their own home.",
+    "Every one you saved will wake up tomorrow. Think about that word. Tomorrow."
+   ]
+  },
+  "cow.full": {
+   "v": "narrator",
+   "t": [
+    "All of them! Every last blessed one of them! I am weeping! I am not ashamed!",
+    "Not one left behind! Heaven is throwing hats in the air!",
+    "Thirty-eight out of thirty-eight! Empty pens! Empty hooks! Full hearts!"
+   ]
+  },
+  "cow.lose": {
+   "v": "narrator",
+   "t": [
+    "They have you. But they did not have you alone. Try again.",
+    "Down, but not forgotten. Thirty-eight pairs of eyes are watching that door.",
+    "Mercy fails sometimes. Then it gets up. Get up.",
+    "Rest a moment. Then come back. They are still in there.",
+    "The night is not over, until you say it is.",
+    "Even saints needed a checkpoint."
+   ]
+  },
+  "name.saved.mabel": {
+   "v": "narrator",
+   "t": [
+    "Mabel is safe!"
+   ]
+  },
+  "name.lost.mabel": {
+   "v": "narrator",
+   "t": [
+    "We lost Mabel."
+   ]
+  },
+  "name.roped.mabel": {
+   "v": "narrator",
+   "t": [
+    "They have Mabel!"
+   ]
+  },
+  "name.cut.mabel": {
+   "v": "narrator",
+   "t": [
+    "Mabel is free!"
+   ]
+  },
+  "name.saved.juniper": {
+   "v": "narrator",
+   "t": [
+    "Juniper made it! Rejoice!"
+   ]
+  },
+  "name.lost.juniper": {
+   "v": "narrator",
+   "t": [
+    "Juniper is gone."
+   ]
+  },
+  "name.roped.juniper": {
+   "v": "narrator",
+   "t": [
+    "They are taking Juniper!"
+   ]
+  },
+  "name.cut.juniper": {
+   "v": "narrator",
+   "t": [
+    "Juniper is off the rope!"
+   ]
+  },
+  "name.saved.old-rose": {
+   "v": "narrator",
+   "t": [
+    "Old Rose walks free tonight!"
+   ]
+  },
+  "name.lost.old-rose": {
+   "v": "narrator",
+   "t": [
+    "Rest now, Old Rose."
+   ]
+  },
+  "name.roped.old-rose": {
+   "v": "narrator",
+   "t": [
+    "It is Old Rose. Hurry!"
+   ]
+  },
+  "name.cut.old-rose": {
+   "v": "narrator",
+   "t": [
+    "Not Old Rose. Not tonight!"
+   ]
+  },
+  "name.saved.bramble": {
+   "v": "narrator",
+   "t": [
+    "Go, Bramble, go!"
+   ]
+  },
+  "name.lost.bramble": {
+   "v": "narrator",
+   "t": [
+    "We lost Bramble."
+   ]
+  },
+  "name.roped.bramble": {
+   "v": "narrator",
+   "t": [
+    "They have Bramble!"
+   ]
+  },
+  "name.cut.bramble": {
+   "v": "narrator",
+   "t": [
+    "Bramble is free!"
+   ]
+  },
+  "name.saved.pip": {
+   "v": "narrator",
+   "t": [
+    "Pip will see the morning!"
+   ]
+  },
+  "name.lost.pip": {
+   "v": "narrator",
+   "t": [
+    "Pip is gone."
+   ]
+  },
+  "name.roped.pip": {
+   "v": "narrator",
+   "t": [
+    "They are taking Pip!"
+   ]
+  },
+  "name.cut.pip": {
+   "v": "narrator",
+   "t": [
+    "Pip is off the rope!"
+   ]
+  },
+  "name.saved.duchess": {
+   "v": "narrator",
+   "t": [
+    "Duchess is safe!"
+   ]
+  },
+  "name.lost.duchess": {
+   "v": "narrator",
+   "t": [
+    "Rest now, Duchess."
+   ]
+  },
+  "name.roped.duchess": {
+   "v": "narrator",
+   "t": [
+    "It is Duchess. Hurry!"
+   ]
+  },
+  "name.cut.duchess": {
+   "v": "narrator",
+   "t": [
+    "Not Duchess. Not tonight!"
+   ]
+  },
+  "name.saved.clover": {
+   "v": "narrator",
+   "t": [
+    "Clover made it! Rejoice!"
+   ]
+  },
+  "name.lost.clover": {
+   "v": "narrator",
+   "t": [
+    "We lost Clover."
+   ]
+  },
+  "name.roped.clover": {
+   "v": "narrator",
+   "t": [
+    "They have Clover!"
+   ]
+  },
+  "name.cut.clover": {
+   "v": "narrator",
+   "t": [
+    "Clover is free!"
+   ]
+  },
+  "name.saved.tinker": {
+   "v": "narrator",
+   "t": [
+    "Tinker walks free tonight!"
+   ]
+  },
+  "name.lost.tinker": {
+   "v": "narrator",
+   "t": [
+    "Tinker is gone."
+   ]
+  },
+  "name.roped.tinker": {
+   "v": "narrator",
+   "t": [
+    "They are taking Tinker!"
+   ]
+  },
+  "name.cut.tinker": {
+   "v": "narrator",
+   "t": [
+    "Tinker is off the rope!"
+   ]
+  },
+  "name.saved.hazel": {
+   "v": "narrator",
+   "t": [
+    "Go, Hazel, go!"
+   ]
+  },
+  "name.lost.hazel": {
+   "v": "narrator",
+   "t": [
+    "Rest now, Hazel."
+   ]
+  },
+  "name.roped.hazel": {
+   "v": "narrator",
+   "t": [
+    "It is Hazel. Hurry!"
+   ]
+  },
+  "name.cut.hazel": {
+   "v": "narrator",
+   "t": [
+    "Not Hazel. Not tonight!"
+   ]
+  },
+  "name.saved.number-nine": {
+   "v": "narrator",
+   "t": [
+    "Number Nine will see the morning!"
+   ]
+  },
+  "name.lost.number-nine": {
+   "v": "narrator",
+   "t": [
+    "We lost Number Nine."
+   ]
+  },
+  "name.roped.number-nine": {
+   "v": "narrator",
+   "t": [
+    "They have Number Nine!"
+   ]
+  },
+  "name.cut.number-nine": {
+   "v": "narrator",
+   "t": [
+    "Number Nine is free!"
+   ]
+  },
+  "name.saved.wren": {
+   "v": "narrator",
+   "t": [
+    "Wren is safe!"
+   ]
+  },
+  "name.lost.wren": {
+   "v": "narrator",
+   "t": [
+    "Wren is gone."
+   ]
+  },
+  "name.roped.wren": {
+   "v": "narrator",
+   "t": [
+    "They are taking Wren!"
+   ]
+  },
+  "name.cut.wren": {
+   "v": "narrator",
+   "t": [
+    "Wren is off the rope!"
+   ]
+  },
+  "name.saved.agnes": {
+   "v": "narrator",
+   "t": [
+    "Agnes made it! Rejoice!"
+   ]
+  },
+  "name.lost.agnes": {
+   "v": "narrator",
+   "t": [
+    "Rest now, Agnes."
+   ]
+  },
+  "name.roped.agnes": {
+   "v": "narrator",
+   "t": [
+    "It is Agnes. Hurry!"
+   ]
+  },
+  "name.cut.agnes": {
+   "v": "narrator",
+   "t": [
+    "Not Agnes. Not tonight!"
+   ]
+  },
+  "name.saved.marigold": {
+   "v": "narrator",
+   "t": [
+    "Marigold walks free tonight!"
+   ]
+  },
+  "name.lost.marigold": {
+   "v": "narrator",
+   "t": [
+    "We lost Marigold."
+   ]
+  },
+  "name.roped.marigold": {
+   "v": "narrator",
+   "t": [
+    "They have Marigold!"
+   ]
+  },
+  "name.cut.marigold": {
+   "v": "narrator",
+   "t": [
+    "Marigold is free!"
+   ]
+  },
+  "name.saved.thunder": {
+   "v": "narrator",
+   "t": [
+    "Go, Thunder, go!"
+   ]
+  },
+  "name.lost.thunder": {
+   "v": "narrator",
+   "t": [
+    "Thunder is gone."
+   ]
+  },
+  "name.roped.thunder": {
+   "v": "narrator",
+   "t": [
+    "They are taking Thunder!"
+   ]
+  },
+  "name.cut.thunder": {
+   "v": "narrator",
+   "t": [
+    "Thunder is off the rope!"
+   ]
+  },
+  "name.saved.dot": {
+   "v": "narrator",
+   "t": [
+    "Dot will see the morning!"
+   ]
+  },
+  "name.lost.dot": {
+   "v": "narrator",
+   "t": [
+    "Rest now, Dot."
+   ]
+  },
+  "name.roped.dot": {
+   "v": "narrator",
+   "t": [
+    "It is Dot. Hurry!"
+   ]
+  },
+  "name.cut.dot": {
+   "v": "narrator",
+   "t": [
+    "Not Dot. Not tonight!"
+   ]
+  },
+  "name.saved.nettle": {
+   "v": "narrator",
+   "t": [
+    "Nettle is safe!"
+   ]
+  },
+  "name.lost.nettle": {
+   "v": "narrator",
+   "t": [
+    "We lost Nettle."
+   ]
+  },
+  "name.roped.nettle": {
+   "v": "narrator",
+   "t": [
+    "They have Nettle!"
+   ]
+  },
+  "name.cut.nettle": {
+   "v": "narrator",
+   "t": [
+    "Nettle is free!"
+   ]
+  },
+  "name.saved.fern": {
+   "v": "narrator",
+   "t": [
+    "Fern made it! Rejoice!"
+   ]
+  },
+  "name.lost.fern": {
+   "v": "narrator",
+   "t": [
+    "Fern is gone."
+   ]
+  },
+  "name.roped.fern": {
+   "v": "narrator",
+   "t": [
+    "They are taking Fern!"
+   ]
+  },
+  "name.cut.fern": {
+   "v": "narrator",
+   "t": [
+    "Fern is off the rope!"
+   ]
+  },
+  "name.saved.bessie": {
+   "v": "narrator",
+   "t": [
+    "Bessie walks free tonight!"
+   ]
+  },
+  "name.lost.bessie": {
+   "v": "narrator",
+   "t": [
+    "Rest now, Bessie."
+   ]
+  },
+  "name.roped.bessie": {
+   "v": "narrator",
+   "t": [
+    "It is Bessie. Hurry!"
+   ]
+  },
+  "name.cut.bessie": {
+   "v": "narrator",
+   "t": [
+    "Not Bessie. Not tonight!"
+   ]
+  },
+  "name.saved.olive": {
+   "v": "narrator",
+   "t": [
+    "Go, Olive, go!"
+   ]
+  },
+  "name.lost.olive": {
+   "v": "narrator",
+   "t": [
+    "We lost Olive."
+   ]
+  },
+  "name.roped.olive": {
+   "v": "narrator",
+   "t": [
+    "They have Olive!"
+   ]
+  },
+  "name.cut.olive": {
+   "v": "narrator",
+   "t": [
+    "Olive is free!"
+   ]
+  },
+  "name.saved.pepper": {
+   "v": "narrator",
+   "t": [
+    "Pepper will see the morning!"
+   ]
+  },
+  "name.lost.pepper": {
+   "v": "narrator",
+   "t": [
+    "Pepper is gone."
+   ]
+  },
+  "name.roped.pepper": {
+   "v": "narrator",
+   "t": [
+    "They are taking Pepper!"
+   ]
+  },
+  "name.cut.pepper": {
+   "v": "narrator",
+   "t": [
+    "Pepper is off the rope!"
+   ]
+  },
+  "name.saved.moth": {
+   "v": "narrator",
+   "t": [
+    "Moth is safe!"
+   ]
+  },
+  "name.lost.moth": {
+   "v": "narrator",
+   "t": [
+    "Rest now, Moth."
+   ]
+  },
+  "name.roped.moth": {
+   "v": "narrator",
+   "t": [
+    "It is Moth. Hurry!"
+   ]
+  },
+  "name.cut.moth": {
+   "v": "narrator",
+   "t": [
+    "Not Moth. Not tonight!"
+   ]
+  },
+  "name.saved.plum": {
+   "v": "narrator",
+   "t": [
+    "Plum made it! Rejoice!"
+   ]
+  },
+  "name.lost.plum": {
+   "v": "narrator",
+   "t": [
+    "We lost Plum."
+   ]
+  },
+  "name.roped.plum": {
+   "v": "narrator",
+   "t": [
+    "They have Plum!"
+   ]
+  },
+  "name.cut.plum": {
+   "v": "narrator",
+   "t": [
+    "Plum is free!"
+   ]
+  },
+  "name.saved.bean": {
+   "v": "narrator",
+   "t": [
+    "Bean walks free tonight!"
+   ]
+  },
+  "name.lost.bean": {
+   "v": "narrator",
+   "t": [
+    "Bean is gone."
+   ]
+  },
+  "name.roped.bean": {
+   "v": "narrator",
+   "t": [
+    "They are taking Bean!"
+   ]
+  },
+  "name.cut.bean": {
+   "v": "narrator",
+   "t": [
+    "Bean is off the rope!"
+   ]
+  },
+  "name.saved.honey": {
+   "v": "narrator",
+   "t": [
+    "Go, Honey, go!"
+   ]
+  },
+  "name.lost.honey": {
+   "v": "narrator",
+   "t": [
+    "Rest now, Honey."
+   ]
+  },
+  "name.roped.honey": {
+   "v": "narrator",
+   "t": [
+    "It is Honey. Hurry!"
+   ]
+  },
+  "name.cut.honey": {
+   "v": "narrator",
+   "t": [
+    "Not Honey. Not tonight!"
+   ]
+  },
+  "name.saved.juno": {
+   "v": "narrator",
+   "t": [
+    "Juno will see the morning!"
+   ]
+  },
+  "name.lost.juno": {
+   "v": "narrator",
+   "t": [
+    "We lost Juno."
+   ]
+  },
+  "name.roped.juno": {
+   "v": "narrator",
+   "t": [
+    "They have Juno!"
+   ]
+  },
+  "name.cut.juno": {
+   "v": "narrator",
+   "t": [
+    "Juno is free!"
+   ]
+  },
+  "name.saved.ivy": {
+   "v": "narrator",
+   "t": [
+    "Ivy is safe!"
+   ]
+  },
+  "name.lost.ivy": {
+   "v": "narrator",
+   "t": [
+    "Ivy is gone."
+   ]
+  },
+  "name.roped.ivy": {
+   "v": "narrator",
+   "t": [
+    "They are taking Ivy!"
+   ]
+  },
+  "name.cut.ivy": {
+   "v": "narrator",
+   "t": [
+    "Ivy is off the rope!"
+   ]
+  },
+  "name.saved.maude": {
+   "v": "narrator",
+   "t": [
+    "Maude made it! Rejoice!"
+   ]
+  },
+  "name.lost.maude": {
+   "v": "narrator",
+   "t": [
+    "Rest now, Maude."
+   ]
+  },
+  "name.roped.maude": {
+   "v": "narrator",
+   "t": [
+    "It is Maude. Hurry!"
+   ]
+  },
+  "name.cut.maude": {
+   "v": "narrator",
+   "t": [
+    "Not Maude. Not tonight!"
+   ]
+  },
+  "name.saved.toffee": {
+   "v": "narrator",
+   "t": [
+    "Toffee walks free tonight!"
+   ]
+  },
+  "name.lost.toffee": {
+   "v": "narrator",
+   "t": [
+    "We lost Toffee."
+   ]
+  },
+  "name.roped.toffee": {
+   "v": "narrator",
+   "t": [
+    "They have Toffee!"
+   ]
+  },
+  "name.cut.toffee": {
+   "v": "narrator",
+   "t": [
+    "Toffee is free!"
+   ]
+  },
+  "name.saved.willow": {
+   "v": "narrator",
+   "t": [
+    "Go, Willow, go!"
+   ]
+  },
+  "name.lost.willow": {
+   "v": "narrator",
+   "t": [
+    "Willow is gone."
+   ]
+  },
+  "name.roped.willow": {
+   "v": "narrator",
+   "t": [
+    "They are taking Willow!"
+   ]
+  },
+  "name.cut.willow": {
+   "v": "narrator",
+   "t": [
+    "Willow is off the rope!"
+   ]
+  },
+  "name.saved.biscuit": {
+   "v": "narrator",
+   "t": [
+    "Biscuit will see the morning!"
+   ]
+  },
+  "name.lost.biscuit": {
+   "v": "narrator",
+   "t": [
+    "Rest now, Biscuit."
+   ]
+  },
+  "name.roped.biscuit": {
+   "v": "narrator",
+   "t": [
+    "It is Biscuit. Hurry!"
+   ]
+  },
+  "name.cut.biscuit": {
+   "v": "narrator",
+   "t": [
+    "Not Biscuit. Not tonight!"
+   ]
+  },
+  "name.saved.greta": {
+   "v": "narrator",
+   "t": [
+    "Greta is safe!"
+   ]
+  },
+  "name.lost.greta": {
+   "v": "narrator",
+   "t": [
+    "We lost Greta."
+   ]
+  },
+  "name.roped.greta": {
+   "v": "narrator",
+   "t": [
+    "They have Greta!"
+   ]
+  },
+  "name.cut.greta": {
+   "v": "narrator",
+   "t": [
+    "Greta is free!"
+   ]
+  },
+  "name.saved.sorrel": {
+   "v": "narrator",
+   "t": [
+    "Sorrel made it! Rejoice!"
+   ]
+  },
+  "name.lost.sorrel": {
+   "v": "narrator",
+   "t": [
+    "Sorrel is gone."
+   ]
+  },
+  "name.roped.sorrel": {
+   "v": "narrator",
+   "t": [
+    "They are taking Sorrel!"
+   ]
+  },
+  "name.cut.sorrel": {
+   "v": "narrator",
+   "t": [
+    "Sorrel is off the rope!"
+   ]
+  },
+  "name.saved.pearl": {
+   "v": "narrator",
+   "t": [
+    "Pearl walks free tonight!"
+   ]
+  },
+  "name.lost.pearl": {
+   "v": "narrator",
+   "t": [
+    "Rest now, Pearl."
+   ]
+  },
+  "name.roped.pearl": {
+   "v": "narrator",
+   "t": [
+    "It is Pearl. Hurry!"
+   ]
+  },
+  "name.cut.pearl": {
+   "v": "narrator",
+   "t": [
+    "Not Pearl. Not tonight!"
+   ]
+  },
+  "name.saved.button": {
+   "v": "narrator",
+   "t": [
+    "Go, Button, go!"
+   ]
+  },
+  "name.lost.button": {
+   "v": "narrator",
+   "t": [
+    "We lost Button."
+   ]
+  },
+  "name.roped.button": {
+   "v": "narrator",
+   "t": [
+    "They have Button!"
+   ]
+  },
+  "name.cut.button": {
+   "v": "narrator",
+   "t": [
+    "Button is free!"
+   ]
+  },
+  "name.saved.daisy": {
+   "v": "narrator",
+   "t": [
+    "Daisy will see the morning!"
+   ]
+  },
+  "name.lost.daisy": {
+   "v": "narrator",
+   "t": [
+    "Daisy is gone."
+   ]
+  },
+  "name.roped.daisy": {
+   "v": "narrator",
+   "t": [
+    "They are taking Daisy!"
+   ]
+  },
+  "name.cut.daisy": {
+   "v": "narrator",
+   "t": [
+    "Daisy is off the rope!"
+   ]
+  },
+  "name.saved.storm": {
+   "v": "narrator",
+   "t": [
+    "Storm is safe!"
+   ]
+  },
+  "name.lost.storm": {
+   "v": "narrator",
+   "t": [
+    "Rest now, Storm."
+   ]
+  },
+  "name.roped.storm": {
+   "v": "narrator",
+   "t": [
+    "It is Storm. Hurry!"
+   ]
+  },
+  "name.cut.storm": {
+   "v": "narrator",
+   "t": [
+    "Not Storm. Not tonight!"
+   ]
+  },
+  "name.saved.poppy": {
+   "v": "narrator",
+   "t": [
+    "Poppy made it! Rejoice!"
+   ]
+  },
+  "name.lost.poppy": {
+   "v": "narrator",
+   "t": [
+    "We lost Poppy."
+   ]
+  },
+  "name.roped.poppy": {
+   "v": "narrator",
+   "t": [
+    "They have Poppy!"
+   ]
+  },
+  "name.cut.poppy": {
+   "v": "narrator",
+   "t": [
+    "Poppy is free!"
+   ]
+  },
+  "name.saved.edith": {
+   "v": "narrator",
+   "t": [
+    "Edith walks free tonight!"
+   ]
+  },
+  "name.lost.edith": {
+   "v": "narrator",
+   "t": [
+    "Edith is gone."
+   ]
+  },
+  "name.roped.edith": {
+   "v": "narrator",
+   "t": [
+    "They are taking Edith!"
+   ]
+  },
+  "name.cut.edith": {
+   "v": "narrator",
+   "t": [
+    "Edith is off the rope!"
+   ]
+  },
+  "name.saved.buttercup": {
+   "v": "narrator",
+   "t": [
+    "Go, Buttercup, go!"
+   ]
+  },
+  "name.lost.buttercup": {
+   "v": "narrator",
+   "t": [
+    "Rest now, Buttercup."
+   ]
+  },
+  "name.roped.buttercup": {
+   "v": "narrator",
+   "t": [
+    "It is Buttercup. Hurry!"
+   ]
+  },
+  "name.cut.buttercup": {
+   "v": "narrator",
+   "t": [
+    "Not Buttercup. Not tonight!"
+   ]
+  }
+ }
+}
