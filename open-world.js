@@ -90,9 +90,13 @@ float lf(vec2 p){return ln(p)*.5+ln(p*2.07+17.)*.3+ln(p*4.3+41.)*.2;}`).replace(
  vec3 earth=vec3(.3,.24,.17)*(dot(diffuseColor.rgb,vec3(.4))+.25)*(.8+.4*patch2);
  grass=mix(earth,grass,smoothstep(.72,.93,vLandUp+(.06*blade-.03)));                    // steep ground wears bare
  vec3 hard=diffuseColor.rgb*(mix(1.,.86+.28*ln(w*1.7),mid))*mix(1.,.8+.4*ln(w*11.),near);
- diffuseColor.rgb=mix(diffuseColor.rgb,mix(hard,grass,green),smoothstep(.5,.6,vLandUp));}`);          // trees and walls share this material: only ground is dressed
+ // trees and walls share this material. Foliage is broken into clumps of leaf and shadow, darker underneath and inside
+ vec3 q=vLandW*vec3(1.9,2.6,1.9);float leaf=ln(q.xz+q.y*.7)*.55+ln(q.xz*3.1-q.y*1.9)*.45,tuft=smoothstep(.3,.75,leaf);
+ vec3 tree=diffuseColor.rgb*mix(vec3(.42,.5,.45),vec3(1.35,1.3,.85),tuft)*(.75+.35*smoothstep(-.2,.6,vLandUp));
+ vec3 other=mix(diffuseColor.rgb,tree,green*mid);
+ diffuseColor.rgb=mix(other,mix(hard,grass,green),smoothstep(.5,.6,vLandUp));}`);          // trees and walls share this material: only ground is dressed
 };
-landMat.customProgramCacheKey=()=>'land-detail-2';
+landMat.customProgramCacheKey=()=>'land-detail-3';
 const glowTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,236,200,1)');r.addColorStop(.25,'rgba(255,200,130,.55)');r.addColorStop(1,'rgba(255,170,90,0)');g.fillStyle=r;g.fillRect(0,0,64,64);return new T.CanvasTexture(c);})();
 const lampMat=new T.PointsMaterial({map:glowTex,size:4.5,sizeAttenuation:true,transparent:true,depthWrite:false,blending:T.AdditiveBlending,color:0xffd9a6});
 
