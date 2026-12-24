@@ -335,6 +335,10 @@ Promise.allSettled([garden.ready,gardenLibrary.ready]).then(()=>{
  // The Photoreal setting may already have hidden these; they still merge, for when it is switched off.
  const swapped=[garden.stones,garden.pond.lilies],shown=swapped.map(o=>o.visible);for(const o of swapped)o.visible=true;
  for(const [name,options] of [['Garden of Eden',{skip:o=>o.name==='Endless road section'||o.name==='Eden stones'||o.name==='Eden lilies'}],['Eden stones',{}],['Eden lilies',{}],['Eden amphitheater',{}],['Museum',{skip:o=>o.layers.mask===4}],['Break Thy Rule garden pavilion',{}],['Open library beside the apple tree',{skip:o=>o.userData.dynamic}]])stats[name]=mergeStaticMeshes(T,scene.getObjectByName(name),options);
+ // Things under about a hand's width are smaller than a texel of the sun's shadow map: they add a draw each time the
+ // shadows are redrawn and nothing to the picture, so they stop casting (knobs, brass fittings, small plaques).
+ {let small=0;const ball=new T.Sphere();scene.updateMatrixWorld(true);scene.traverse(o=>{if(!o.isMesh||!o.castShadow||o.isSkinnedMesh||o.isInstancedMesh||!o.geometry?.attributes?.position)return;
+   if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();ball.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld);if(ball.radius<.16){o.castShadow=false;small++;}});stats.smallShadows=small;}
  swapped.forEach((o,i)=>{o.visible=shown[i];});
  window.edenBatching=stats;renderer.shadowMap.needsUpdate=true;requestDraw();
 });
