@@ -16,7 +16,7 @@
  themeToggle.hidden=false;
  themeToggle.onclick=()=>setTheme(document.documentElement.dataset.archiveTheme==='night'?'day':'night',true);
  addEventListener('storage',event=>{if(event.key===themeKey||event.key===null)setTheme(event.newValue);});
- const books=window.showroomBooks||[], views=['library','read','gallery','archive','forum','saved'], topicViews=['library','archive','forum'];
+ const books=window.showroomBooks||[], views=['library','read','gallery','mind','archive','forum','saved'], topicViews=['library','archive','forum'];
  const all={id:'all',title:'Everything',blurb:'Books and source material already on our shelf.',tags:books.map(b=>b.tag),query:''};
  let topics=[all], topicsError='', subjectGroups=[], topicsReady=false;
  const expandTopics=$('topic-expand-all');
@@ -174,10 +174,11 @@
   if(view==='archive'&&topic&&topic.id!==archiveTopic.id){archiveTopic=topic;$('archive-query').value='';$('sort').value='shelf';}
   if(view==='forum'&&topic){forumTopic=topic;if(topic.id!=='all')$('forum-local-notes').open=true;}
   for(const name of views){const selected=name===view,side=$('sidebar-'+name);$('panel-'+name).hidden=!selected;if(side)side.hidden=!selected;$('tab-'+name).setAttribute('aria-selected',String(selected));$('tab-'+name).tabIndex=selected?0:-1;}
+  $('tab-archive').hidden=view!=='archive';
   placeReadingSidebar();
   if(view==='archive')renderArchive();else if(view==='forum'){renderForum();loadCommunityFeed();}
   revealTopic(view==='archive'?archiveTopic.id:view==='forum'?forumTopic.id:libraryTopic);
-  document.title='Break Thy Rule — '+({library:'Library',read:'Our books',gallery:'Gallery',archive:'PDF shelf',forum:'Forum',saved:'Collection'}[view]);
+  document.title='Break Thy Rule — '+({library:'Library',read:'Our books',gallery:'Gallery',mind:'The mind',archive:'PDF shelf',forum:'Forum',saved:'Collection'}[view]);
   const hash=view==='library'&&libraryMode==='shelf'?'#library/'+libraryTopic.replace('group:','all-'):routeHash(view,view==='archive'?archiveTopic:forumTopic);
   // An open book keeps its own address (#read/<book>/<chapter>); site/reader.mjs owns everything after #read.
   if(push&&location.hash!==hash&&!(view==='read'&&location.hash.startsWith('#read/')))history.pushState(null,'',hash);
@@ -194,16 +195,18 @@
   if(hash==='archive-main')return {view:activeView,topic:activeView==='archive'?archiveTopic:forumTopic};
   return {view:hash.startsWith('read')?'read':'library',topic:all};
  }
- for(const [index,view] of views.entries()){
+ // The PDFs stand in Our books now; their own tab shows only while its address (#archive) is open.
+ const stops=()=>views.filter(name=>!$('tab-'+name).hidden);
+ for(const view of views){
   const tab=$('tab-'+view);
   tab.onclick=()=>showView(view);
   tab.onkeydown=event=>{
-   let next=null;
-   if(event.key==='ArrowRight')next=(index+1)%views.length;
-   if(event.key==='ArrowLeft')next=(index+views.length-1)%views.length;
+   const list=stops(),index=list.indexOf(view);let next=null;
+   if(event.key==='ArrowRight')next=(index+1)%list.length;
+   if(event.key==='ArrowLeft')next=(index+list.length-1)%list.length;
    if(event.key==='Home')next=0;
-   if(event.key==='End')next=views.length-1;
-   if(next!==null){event.preventDefault();$('tab-'+views[next]).focus();showView(views[next]);}
+   if(event.key==='End')next=list.length-1;
+   if(next!==null){event.preventDefault();$('tab-'+list[next]).focus();showView(list[next]);}
   };
  }
  function revealTopic(id){
@@ -378,10 +381,13 @@
  const randomButton=$('library-random');
  if(randomButton){randomButton.onclick=()=>{const topic=randomSubject();if(topic)randomButton.querySelector('span:last-child').textContent='Another random subject';};}
  // For the reading room (site/reading-room.mjs): open a tab, or search the catalogs for a subject.
- window.btrArchive={card:bookCard,shelf(id){const topic=topicById(id);if(topic)openShelf(topic);},show:view=>{if(views.includes(view)){showView(view);$('tab-'+view).focus({preventScroll:true});}},view:()=>activeView,randomSubject,
+ // Shelves the archive opened by itself, once the owner said yes (site/mind.mjs).
+ let openedShelves=[];
+ function addOpened(){if(!topicsReady||!openedShelves.length)return;const fresh=openedShelves.filter(topic=>!topics.some(item=>item.id===topic.id));topics.push(...fresh);if(fresh.length)subjectGroups=[{id:'opened',title:fresh.some(topic=>topic.fresh)?'Opened this week by the archive':'Opened by the archive',ids:fresh.map(topic=>topic.id)},...subjectGroups];buildTopics();}
+ window.btrArchive={card:bookCard,opened:list=>{openedShelves=list;addOpened();},shelf(id){const topic=topicById(id);if(topic)openShelf(topic);},show:view=>{if(views.includes(view)){showView(view);$('tab-'+view).focus({preventScroll:true});}},view:()=>activeView,randomSubject,
   search(query){showView('library');$('library-search-by').value='books';updateSearchHelp();$('library-query').value=String(query||'').slice(0,200);searchLibrary();$('library-results-title').scrollIntoView({block:'start'});}};
  drawLibrary();const route=readRoute();showView(route.view,route.topic,false);
- const loadedTopics=await topicRequest;topicsReady=true;topics.push(...(loadedTopics.topics||[]));subjectGroups=loadedTopics.groups||[];buildTopics();
+ const loadedTopics=await topicRequest;topicsReady=true;topics.push(...(loadedTopics.topics||[]));subjectGroups=loadedTopics.groups||[];buildTopics();addOpened();
  if(activeView==='archive')renderArchive();
  if(location.hash===initialHash)follow(readRoute());else if(activeView==='forum')renderForum();
 })();

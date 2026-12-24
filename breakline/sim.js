@@ -14,13 +14,13 @@
 //   broke falling landed shake slam spring rebuilt   the breakable building (shake-sim.js)
 //   shot(f, x, y, z, wall)     now carries whether the line ended on a wall
 // A fighter's input is `f.in` (see INPUT): the page fills it for the one at the keyboard, the server for each person.
-import { rayBoxes, floorAt, setBarrier, BOUNDS, PAD_X, TEAM } from './arena.js?v=90028de45f90';
-import { WEAPONS, PRESET, applyDamage, damageAt, makeFighter, arm, loadoutFor, padKind } from './rules.js?v=90028de45f90';
-import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=90028de45f90';
+import { rayBoxes, floorAt, setBarrier, BOUNDS, PAD_X, TEAM } from './arena.js?v=1c63a2c10295';
+import { WEAPONS, PRESET, applyDamage, damageAt, makeFighter, arm, loadoutFor, padKind } from './rules.js?v=1c63a2c10295';
+import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=1c63a2c10295';
 
 export const DT = 1 / 60;
 // The bots are Nu Apple residents (residents.js, made from the seeded society): their names, and their looks on the page.
-import { NAMES } from './residents.js?v=90028de45f90';
+import { NAMES } from './residents.js?v=1c63a2c10295';
 export { NAMES };
 export const CLICK_BUFFER = .14;
 export const CLOUDS = 3;

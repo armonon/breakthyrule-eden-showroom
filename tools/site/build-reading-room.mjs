@@ -56,6 +56,7 @@ function chapter(html) {
 const thenNow = existsSync(join(root, 'knowledge', 'then-now.json')) ? JSON.parse(readFileSync(join(root, 'knowledge', 'then-now.json'), 'utf8')).cards || [] : [];
 const VERDICT = { holds: 'Holds up', half: 'Half right', overturned: 'Overturned' };
 
+const covers = existsSync(join(root, 'site', 'data', 'book-covers.json')) ? JSON.parse(readFileSync(join(root, 'site', 'data', 'book-covers.json'), 'utf8')) : {}; // real front boards (build-book-covers.py)
 const index = [], pool = [], hash = createHash('sha256');
 mkdirSync(OUT, { recursive: true });
 const keep = new Set(['index.json', 'daily.json', 'plates.json']);
@@ -108,7 +109,7 @@ for (const slug of readdirSync(SRC).sort()) {
     const next = ch.b.slice(i + 1).findIndex(x => x[0] === 'p');
     if (next >= 0 && words(ch.b[i + 1 + next][1]) >= 45) pool.push({ s: slug, c, b: i + 1 + next, t: b[1], x: b[2] });
   }));
-  index.push({ slug, title: book.title, author: book.author, year: book.year, kind: book.kind, area: book.area, areaId: book.areaId, hue: book.hue, lede: book.lede, scan: book.scan, sparks,
+  index.push({ slug, title: book.title, author: book.author, year: book.year, kind: book.kind, area: book.area, areaId: book.areaId, hue: book.hue, lede: book.lede, scan: book.scan, cover: covers[slug]?.src, cloth: covers[slug]?.cloth, sparks,
     words: book.chapters.reduce((n, ch) => n + ch.b.reduce((m, b) => m + (b[0] === 'p' ? words(b[1]) : 0), 0), 0),
     chapters: book.chapters.map(ch => ch.t) });
 }

@@ -37,8 +37,13 @@ export function button(label, { icon: glyph, className = 'rr-btn', title, onclic
   if (pressed !== undefined) element.setAttribute('aria-pressed', String(pressed));
   return element;
 }
-// A cloth-bound cover drawn from the book's own colour: no pictures to load.
+// The book's real cover where there is one (entry.cover), else a cloth cover drawn from its own colour.
 export function cover(entry, className = '') {
+  const drawn = drawnCover(entry, className); if (!entry.cover) return drawn;
+  const image = h('img', { className: 'rr-cover-real', alt: '', loading: 'lazy', decoding: 'async', src: entry.cover }); image.onerror = () => { image.remove(); drawn.classList.remove('is-real'); };
+  drawn.classList.add('is-real'); drawn.append(image); return drawn;
+}
+function drawnCover(entry, className) {
   return h('span', { className: 'rr-cover ' + className, style: `--h:${entry.hue}`, ariaHidden: 'true' },
     h('span', { className: 'rr-cover-title', textContent: entry.title.split(/[:,;(]| or, | or the /)[0].trim() }),
     h('span', { className: 'rr-cover-rule' }),

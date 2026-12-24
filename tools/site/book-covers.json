@@ -1,0 +1,21 @@
+{
+ "note": "Real covers for our own books, chosen by eye: the front board of an Internet Archive scan, from this copy or another copy of the same book. crop: parts of the width and height cut off [left, top, right, bottom]. patch: a library sticker painted out, [x, y, w, h] as parts of the picture, from 'mirror' (the same place on the other side of the board) or 'side' (the cloth beside it). Eight books have only plain library cloth in every scan and keep the drawn cover.",
+ "covers": {
+  "brewster-letters-on-natural-magic": { "scan": "naturalletterson00brewrich", "patch": [[0.17, 0.16, 0.2, 0.3, "mirror"]] },
+  "bulfinch-age-of-fable": { "scan": "ageoffableorbeau00bulf" },
+  "clodd-myths-and-dreams": { "scan": "mythsdreams00clod" },
+  "ditchfield-vanishing-england": { "scan": "vanishingengland00ditcrich", "patch": [[0.03, 0.8, 0.175, 0.2, "side"]] },
+  "earle-home-life-in-colonial-days": { "scan": "homelifeincoloni00earl_0" },
+  "ellis-world-of-dreams": { "scan": "worldofdreams00elli_1", "patch": [[0, 0.59, 0.155, 0.32, "side"]] },
+  "lang-book-of-dreams-and-ghosts": { "scan": "bookofdreamsghos00lang" },
+  "lang-historical-mysteries": { "scan": "historicalmyster00languoft", "patch": [[0, 0, 0.18, 0.345, "mirror"]] },
+  "lockyer-dawn-of-astronomy": { "scan": "dawnofastronomys00unse" },
+  "mace-history-of-a-mouthful-of-bread": { "scan": "historyofmouthfu00macj" },
+  "mackay-extraordinary-popular-delusions": { "scan": "memoirsofextraor01mack" },
+  "olcott-sun-lore-of-all-ages": { "scan": "sunloreofallages00olco" },
+  "ribot-psychology-of-attention": { "scan": "b21966448" },
+  "stein-sand-buried-ruins-of-khotan": { "scan": "sandburiedruins00stei", "crop": [0.095, 0, 0, 0] },
+  "waite-real-history-of-the-rosicrucians": { "scan": "realhistoryofros00wait" },
+  "wilson-agriculture-of-the-hidatsa": { "scan": "agricultureofhid00wils", "crop": [0.065, 0.025, 0.035, 0.035] }
+ }
+}

@@ -210,6 +210,12 @@ status = 200
 force = true
 
 [[redirects]]
+from = "/api/mind"
+to = "/.netlify/functions/mind"
+status = 200
+force = true
+
+[[redirects]]
 from = "/api/reading"
 to = "/.netlify/functions/reading"
 status = 200

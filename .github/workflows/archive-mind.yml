@@ -1,0 +1,49 @@
+# The archive reads a stretch of a book every night (tools/mind/night.mjs), on GitHub's free machines, with a free Gemma
+# model run right there by Ollama (never a paid AI). What it learned is committed to main, which Netlify publishes.
+# To stop it: GitHub > Actions > "The archive reads" > Disable workflow. To run it now: the same page, Run workflow.
+name: The archive reads
+on:
+  schedule:
+    - cron: '23 7 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: archive-mind
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    env:
+      MIND_MODEL: gemma3:4b
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main, fetch-depth: 1 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/cache@v4
+        with: { path: ~/.ollama/models, key: ollama-gemma3-4b }
+      - name: Wake the thinker
+        continue-on-error: true
+        timeout-minutes: 15
+        run: |
+          curl -fsSL https://ollama.com/install.sh | sh
+          (OLLAMA_MODELS=$HOME/.ollama/models ollama serve > /tmp/ollama.log 2>&1 &)
+          sleep 5
+          curl -fsS -X POST http://127.0.0.1:11434/api/pull -d "{\"model\":\"$MIND_MODEL\",\"stream\":false}"
+      - name: Read
+        run: node tools/mind/night.mjs
+      - name: Fetch the covers of what it reads
+        continue-on-error: true
+        timeout-minutes: 5
+        run: python3 -m pip install -q pillow && python3 tools/site/build-book-covers.py --mind
+      - name: Check what it wrote
+        run: node --test tools/mind/*.test.mjs
+      - name: Keep it
+        run: |
+          git config user.name "The archive"
+          git config user.email "archive@users.noreply.github.com"
+          git add site/data/mind
+          git diff --cached --quiet && exit 0
+          git commit -qm "The archive read: $(node -p "const d=JSON.parse(require('fs').readFileSync('site/data/mind/diary.json'))[0];d.book?d.book.title.slice(0,60)+', to '+Math.round(d.part*100)+'%':'no book tonight'")"
+          for i in 1 2 3 4; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep $((i*5)); done
+          exit 1

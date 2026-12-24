@@ -8,7 +8,7 @@
  let preparingAvatar=false,third=false,thirdBlend=0,thirdSide=1,held=false,fovKick=0,hitStopUntil=0,drag=null,graphics='medium';
  const keys=new Set(),motion=window.createPlayerMotion(),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  const modalOpen=()=>!!document.querySelector('dialog[open]')||!$('night-chat').hidden;
- const fail=error=>{ready=false;status.textContent='The expedition could not finish loading. '+error.message;$('entry-loading').hidden=false;$('entry-loading').setAttribute('role','alert');$('entry-retry').hidden=false;document.querySelector('.entry-spinner').hidden=true;console.error(error);};
+ const fail=error=>{ready=false;status.textContent='The expedition could not finish loading. '+error.message;$('entry-loading').hidden=false;$('entry-loading').setAttribute('role','alert');$('entry-retry').hidden=false;document.querySelector('#entry-loading .btr-apple').hidden=true;console.error(error);};
  $('entry-retry').onclick=()=>location.reload();
  function requestDraw(){if(!frame&&!disposed&&!document.hidden)frame=requestAnimationFrame(draw);}
  function stop(){keys.clear();drag=null;if(movement)movement.crouchHeld=false;walkVelocity.set(0,0,0);document.exitPointerLock?.();}
@@ -32,7 +32,7 @@
  let gripsView=null,perfHud=null;let movement=null,parkour=null,post=null,atmosphere=null,lighting=null,quality=null,warmup=null,flare=null,world=null,lastLandmarkCheck=-Infinity,lastBailLabel='';
  const groundHeight=()=>0,surfaceAt=p=>Math.abs(p.x-11.7)<2.1?'brick':'grass';
  function shiftHeight(delta){targetPosition.y+=delta;targetAim.y+=delta;}
- function place(x,z,lx=x,lz=z-5,y=0){bail?.cancel();movement?.cancelTraversal();parkour?.reset();motion.reset();walkVelocity.set(0,0,0);targetPosition.set(x,1.75+y,z);targetAim.set(lx,1.75+y,lz);camera.position.copy(targetPosition);aim.copy(targetAim);requestDraw();}
+ function place(x,z,lx=x,lz=z-5,y=0,ly=1.75){bail?.cancel();movement?.cancelTraversal();parkour?.reset();motion.reset();walkVelocity.set(0,0,0);targetPosition.set(x,1.75+y,z);targetAim.set(lx,ly+y,lz);camera.position.copy(targetPosition);aim.copy(targetAim);requestDraw();}
  function correctPose(p){
   if(bail?.active){const current=bail.pose();if(!current||!['x','y','z'].every(k=>Number.isFinite(p[k])))return;const delta=new T.Vector3(p.x-current.x,p.y-current.y,p.z-current.z);if(delta.length()>7.9)delta.setLength(7.9);const ok=bail.correct?.({position:[current.x+delta.x,current.y+delta.y,current.z+delta.z]});if(ok){const shift=bail.cameraTarget.clone().sub(targetPosition);targetPosition.add(shift);targetAim.add(shift);}else $('night-event').textContent='Synchronizing physical position…';requestDraw();return;}
   const velocity=motion.inspect().velocity;

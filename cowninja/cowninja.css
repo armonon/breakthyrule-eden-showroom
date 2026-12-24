@@ -249,3 +249,4 @@ html,body{margin:0;height:100%;background:#0b0e10;color:var(--cn-ink);font-famil
 .cn-touching .cn-hud{width:min(200px,50vw)}
 .cn-touching .cn-stick{left:calc(8px + env(safe-area-inset-left));width:98px;height:98px;bottom:calc(42px + env(safe-area-inset-bottom))}
 }
+@media (max-height:480px){.cn-loading-brand{padding-bottom:24vh}.cn-loading-brand strong{font-size:clamp(36px,7vw,60px)}}

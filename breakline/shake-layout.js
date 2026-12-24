@@ -5,9 +5,9 @@
 // Every height is a move: 1 m is vaulted (and crouched behind), 2 m is climbed (and stood behind), 3 m is a deck, a flight
 // of stairs or two moves, 6 m is the next storey. Gaps a body goes through are 1.5 m or more. The plan is point-symmetric:
 // `both` builds a piece and its twin turned about the centre.
-import { BAY_X, BOUNDS } from './arena.js?v=90028de45f90';
-import { createWorld, MAT, PITCH, SLAB, S, NX, NZ, cx, cz, REACH } from './shake-world.js?v=90028de45f90';
-import { shakeRules } from './shake-sim.js?v=90028de45f90';
+import { BAY_X, BOUNDS } from './arena.js?v=1c63a2c10295';
+import { createWorld, MAT, PITCH, SLAB, S, NX, NZ, cx, cz, REACH } from './shake-world.js?v=1c63a2c10295';
+import { shakeRules } from './shake-sim.js?v=1c63a2c10295';
 
 export const STOREYS = [
   { name: 'THE STREET', built: true }, { name: 'THE EMPORIUM', built: true }, { name: 'THE HOTEL', built: false },

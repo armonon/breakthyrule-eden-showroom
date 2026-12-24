@@ -498,3 +498,10 @@ body.map-shake:not(.in-menu) #shake { display: block; }
 body.map-shake .bar.shield, body.map-shake #vital-nums b:first-child, body.map-shake #vital-nums b:first-child + i, body.map-shake label:has([data-set="recharge"]) { display: none; }
 body.touch #shake { top: 70px; width: 180px; }
 body.map-shake #announces { top: 142px; }
+/* Loading: the turning apple beside PLAY while the arena arrives, and over the whole screen when a tapped PLAY has to wait. */
+#map-loading { display: none; align-items: center; justify-content: center; gap: .6rem; box-sizing: border-box; margin: 4px 0; height: 45px; }
+#play:disabled { display: none; }   /* the row takes the button's place, the same height, so nothing under it moves */
+#play:disabled ~ #map-loading { display: flex; }
+#bl-loading { position: fixed; inset: 0; z-index: 40; display: none; place-items: center; place-content: center; gap: 1rem; background: #0a0d12; letter-spacing: .2em; text-transform: uppercase; }
+#bl-loading.on { display: grid; }
+@media (max-height: 480px) { #map-loading { height: 37px; } #map-loading .btr-apple { --a: 36px; } }

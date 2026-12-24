@@ -11,6 +11,7 @@ import { artworkThumb, ARTWORK_POOL, PICKER_TAGS } from '/labkit/artwork-pool.mj
 import { itemSketch } from '/site/garment-sketch.mjs';
 import { createPrinter, BLANKS } from '/site/garment-print.mjs?v=graphics-editor-3';
 import { cart, POOL, labStatus, money } from '/site/cart-store.mjs?v=site-audit-1';
+import { keepShirt, shirt, stagePicture } from '/site/shirts.mjs?v=1';
 import { isUploadId, uploadForId, uploadedArtworkUrl } from '/labkit/custom-artwork.mjs';
 import { uploadArtworkFile } from '/site/artwork-upload.mjs';
 import { quoteGarment, modeSelection, garmentSelection } from '/site/lab-price.mjs?v=price-square-1';
@@ -653,6 +654,7 @@ form.addEventListener('submit', e => {
   const r = again ? { ok: true, id: again } : editing ? cart.replace(editing, config()) : cart.add(config());
   if (!r.ok) { $('lab-error').textContent = r.errors.join(' '); flow?.message($('lab-error').textContent); return; }
   lastAdded = { id: r.id, signature };
+  { const made = config(); keepShirt(r.id, made); if (state.baseMode !== 'random') stagePicture(three.viewer).then(image => image && keepShirt(r.id, made, image)); }
   if (state.editId) { state.editId = null; state.quantity = 1; const url = new URL(location.href); url.searchParams.delete('edit'); history.replaceState(history.state, '', url); }
   const open = !!status?.checkout?.available && hasAvailability(slotInfo(normalized.item.construction, normalized.item.garment), normalized.item.quantity);
   if (open) document.dispatchEvent(new CustomEvent('lab:open-cart', { detail: { added: r.id } }));
@@ -825,7 +827,7 @@ if ($('placement-dialog') && !$('placement-dialog').contains($('print-place'))) 
 // own; Form Studio's pattern engine, site/lab-make.mjs). #make (and #make=ID, a saved pattern) opens it in Pattern.
 const TABS = ['build', 'packages', 'catalog'];
 let studioMode = 'design', patternStarted = false;
-const makeModule = () => import('./lab-make.mjs?v=85');
+const makeModule = () => import('./lab-make.mjs?v=86');
 function setStudioMode(mode, { push = true } = {}) {
   mode = mode === 'pattern' ? 'pattern' : 'design';
   const changed = mode !== studioMode; studioMode = mode;
@@ -963,7 +965,7 @@ flow = createLabFlow({
   onBrowse: () => renderPicker()
 });
 (async () => {
-  const editId = params.get('edit'), line = editId && cart.get(editId);
+  const editId = params.get('edit'), kept = !editId && params.get('shirt'), line = editId ? cart.get(editId) : kept && shirt(kept);
   if (line?.config?.product === 'garment') {
     const c = line.config;
     Object.assign(state, { quantity: c.quantity ?? 1, construction: c.construction, garment: c.garment, size: c.size, fit: c.fit, color: c.color, customColor: c.customColor || '', artwork: c.artwork, seed: c.seed || null, chaos: !!c.chaos, editId, print: { x: 0, y: 0, scale: 1, ...(c.print || {}) }, productDesign: c.productDesign || null, sourceDesign:c.sourceDesign||null, graphicLayout:c.graphicLayout||null, picks: { front: [...(c.picks?.front || [])], back: [...(c.picks?.back || [])] }, uploads: (c.uploads || []).map(asset => ({ ...asset })), backSize: c.backSize || 'full', frontSize: c.frontSize || 'standard' });
@@ -982,7 +984,7 @@ flow = createLabFlow({
     } catch { designIssue = 'This generated design could not load. Please choose your artwork again.'; }
   } else preselect(params.get('c'), params.get('g'));
   renderAll(); renderPackages(); renderCatalog(); syncPrintControls();
-  if (editId || params.get('design') || productPage === 'random') {
+  if (editId || kept || params.get('design') || productPage === 'random') {
     const restored = ['construction', 'garment', 'color'];
     if (state.artwork !== 'pick' || state.picks.front.length + state.picks.back.length) restored.push('art');
     if (state.size && FITS[state.construction].some(fit => fit.id === state.fit)) restored.push('size');

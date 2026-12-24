@@ -11,8 +11,8 @@
 // is the scene's own, with its shadow, and comes through the holes too.
 //
 // root.shake (used by shake-feel.js): update(dt, now) · falling(group) · landed(group) · lampAt(x, y, z) · stats()
-import { BOUNDS, BAY_X, PAD_X, TEAM, disposeTree } from './arena.js?v=90028de45f90';
-import { S, V, NX, NZ, PITCH, MATERIALS } from './shake-world.js?v=90028de45f90';
+import { BOUNDS, BAY_X, PAD_X, TEAM, disposeTree } from './arena.js?v=1c63a2c10295';
+import { S, V, NX, NZ, PITCH, MATERIALS } from './shake-world.js?v=1c63a2c10295';
 
 const BX = 18, BZ = 17, BY = 24, LOOKS = ['plain', 'panel', 'boards', 'stone', 'brick', 'crate', 'metal', 'glass', 'shelf', 'marble', 'stripes', 'tile'];
 const LAMP_R = 8;

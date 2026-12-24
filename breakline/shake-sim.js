@@ -9,7 +9,7 @@
 //
 // Events (hooks): broke(list) cells lost, as [cell, material, ...] · falling(group) · landed(group) · shake(kind) 'warn' 'quake'
 // 'end' · slam(f, x, y, z) · spring(f, spring) · rebuilt()
-import { WEAPONS } from './rules.js?v=90028de45f90';
+import { WEAPONS } from './rules.js?v=1c63a2c10295';
 
 export const REACHES = [15, 11, 10, 9];        // how far a span may reach: normally, and in the first, second and later quakes
 const G = 18;
