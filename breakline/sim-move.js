@@ -8,7 +8,11 @@ export function installMovement(root) {
   root.createExpeditionConstraints = ({ layout: lay }) => next => { const [a, b, c, d] = lay.bounds; next.x = Math.max(a, Math.min(b, next.x)); next.z = Math.max(c, Math.min(d, next.z)); return next; };
 }
 export function makeMover(root, L, effect = () => { }) {
-  const next = root.createExpeditionController({ T: root.THREE, world: movementWorld(L.boxes), layout: { spawn: [-25, 0], bounds: [BOUNDS.minX + .4, BOUNDS.maxX - .4, BOUNDS.minZ + .4, BOUNDS.maxZ - .4] }, character: { height: 180, shoulders: 1 }, worldRevision: 'breakline-' + L.id + '-1', momentumEnabled: true, effect });
+  const world = movementWorld(L.boxes);
+  const next = root.createExpeditionController({ T: root.THREE, world, layout: { spawn: [-25, 0], bounds: [BOUNDS.minX + .4, BOUNDS.maxX - .4, BOUNDS.minZ + .4, BOUNDS.maxZ - .4] }, character: { height: 180, shoulders: 1 }, worldRevision: 'breakline-' + L.id + '-1', momentumEnabled: true, effect });
+  if (world.follow) {   // a breakable building (shake-world.js) gives only the boxes near the body, and changes under it
+    const reset = next.reset; next.reset = at => { world.held = true; try { reset(at); } finally { world.held = false; } }; world.follow(next.position); world.held = false;
+  }
   // Arena pace: quicker than a stroll through the garden.
   next.motion.speed = sprint => sprint ? 7.1 : 4.6;
   return next;

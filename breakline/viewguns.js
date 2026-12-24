@@ -26,7 +26,7 @@ const PLACE = { maul: [0, -.02, .07], cleaver: [.0115, .09, -.05], drifter: [0, 
 // crane), the lever and the double barrel's barrels (round x, at their pins).
 const PARTS = ['body', 'mov', 'mag', 'cyl', 'lev', 'brk'];
 const PIVOT = { cyl: [0, .059, 0], crane: [-.004, .03, 0], lev: [0, .061, -.021], brk: [0, .083, -.061] };
-const KINDS = Object.keys(FILES);
+const KINDS = [...Object.keys(FILES), 'downbeat'];   // the hammer of Shake It Up has no scan
 // How far back a magazine travels for each metre it drops (it leaves along the grip's rake), for the modelled guns.
 const MAGRAKE = SCAN ? {} : { warden: .27, quill: .27, hornet: .82 };
 const WORLD_SCALE = 1.15;
@@ -109,6 +109,12 @@ const HOLD = {
     left: G([-.052, .11, .03], [.55, 0, -.84], [0, 1, 0], [75, 80, 85, 90], [30, 40, 30]),
   },
 };
+HOLD.downbeat = {
+  right: G([.024, .05, .1], [0, -.3, -.95], [0, .95, -.3], [70, 72, 76, 80], [15, 25, 25]),
+  left: G([-.04, .052, -.27], [.94, .09, -.33], [-.25, .3, -.92], [62, 66, 70, 74], [10, 18, 18]),
+  mag: G([-.045, -.085, -.04], [.75, .5, -.43], [.2, .4, .9], [45, 55, 60, 65], [20, 25, 20]),
+  rack: G([-.05, .14, .08], [.75, -.1, -.65], [.1, .95, .25], [50, 60, 70, 70], [25, 30, 25]),
+};
 const THROW = G([0, 0, 0], [0, .5, -.87], [.9, .1, .3], [45, 55, 65, 75], [25, 30, 30]);
 
 // Muzzle, sight line, ejection port and how each gun is held in view. sight: the height the sights line up on.
@@ -125,6 +131,7 @@ const VIEW = {
   sentry: { muzzle: [0, .1, -.665], sight: .162, sightZ: -.02, eject: [.03, .115, -.05], hip: [.1, -.185, -.37], aim: .27, shell: 1, kick: [.04, .08], flash: 1.1 },
   drifter: { muzzle: [0, .116, -.632], sight: .158, sightZ: -.1, eject: [.006, .125, -.06], hip: [.13, -.2, -.4], aim: .26, shell: 1, kick: [.08, .12], flash: 1.2, roll: -.45 },
   cleaver: { muzzle: [0, .12, -.258], sight: .142, sightZ: -.12, eject: [0, .13, .03], hip: [.13, -.19, -.34], aim: .3, shell: 2, kick: [.13, .22], flash: 1.6, reload: 'break' },
+  downbeat: { muzzle: [0, .1, -.7], sight: .2, sightZ: -.1, eject: [0, .1, -.6], hip: [.15, -.24, -.36], aim: .34, shell: 0, kick: [0, 0], flash: 0 },
   flag: { muzzle: [0, 0, 0], sight: 0, sightZ: 0, eject: [0, 0, 0], hip: [.2, -.25, -.62], aim: 0, shell: 0, kick: [0, 0] },
 };
 
@@ -860,8 +867,10 @@ export function install(ctx) {
       if (t - dt < .45 && t >= .45) { spitCase(gun, A.kind); ctx.snd('sniper-mechanical', undefined, 0, 0, .55); }
     }
 
+    // The hammer rests cocked over the shoulder; a blow brings it down in a tenth of a second and hauls it back up.
+    if (A.kind === 'downbeat') { const hitK = t < .07 ? t / .07 : t < .16 ? 1 : 1 - ease(clamp01((t - .16) / .5)); rot.x += .75 * (1 - hitK) * (1 - A.sprint * .6) - .62 * hitK; rot.z += .22 * (1 - hitK) - .1 * hitK; pos.z -= .2 * hitK; pos.y += .02 + .1 * hitK; pos.x -= .1 * hitK; }
     // Melee: a butt strike across the body.
-    const melee = f.swing > 0 && A.throwT > .55 ? Math.sin(Math.min(1, f.swing) * PI) : 0;
+    const melee = f.swing > 0 && A.throwT > .55 && !(A.kind === 'downbeat' && t < .5) ? Math.sin(Math.min(1, f.swing) * PI) : 0;
     pos.x -= melee * .09; pos.z -= melee * .14; pos.y += melee * .03; rot.y += melee * .85; rot.z += melee * .4; rot.x += melee * .12;
     // Grenade: the gun drops to the right while the left arm throws.
     const toss = A.throwT < .55 ? pulse(A.throwT, 0, .1, .4, .55) : 0;

@@ -379,6 +379,9 @@ export function createBrain(f, game) {
         B.state = 'suppress'; return [0, 0];
       }
     }
+    // In a building whose floors break (shake-sim.js): someone close above or below is reached through the floor.
+    const dig = game.dig && hunt && !f.flag ? game.dig(f, hunt) : null;
+    if (dig) { B.state = 'dig'; B.yawGoal = dig[0]; B.pitchGoal = dig[1]; B.turn = d.turn; if (Math.abs(f.pitch - dig[1]) < .15) f.wantFire = true; stay(); return [0, 0]; }
     const pad = game.side[1 - f.team] * PAD_X;
     let gx = null, gz = 0, gy = 0, fresh = 2.5;
     if (f.flag) { for (const m of B.memory.values()) if (f.clock - m.at < 1.5 && flat(m, f) > 6) { coverWithSmoke(m, .3); break; }
@@ -422,7 +425,7 @@ export function createBrain(f, game) {
       else if (hunt && !ahead && (f.clock < B.huntUntil || behind || alive.length + 1 >= enemies.length + 2 && live > 36 || B.role === 'roamer' && live > 32 || bd.plan === 'press' && live > 36 || flat(hunt, f) < 7 && B.role !== 'anchor' || live > 42)) {
         // Come at it from this bot's own lane.
         B.state = 'hunt'; if (f.clock >= B.huntUntil) B.huntUntil = f.clock + 4; const dist = flat(hunt, f), side = B.role === 'left' ? -1 : B.role === 'right' ? 1 : 0;
-        gx = hunt.x; gz = hunt.z + (dist > 12 ? side * 6 : 0); gy = dist > 12 && side ? 0 : hunt.y; B.sprint = dist > 14;
+        gx = hunt.x; gz = hunt.z + (dist > 12 ? side * 6 : 0); gy = dist > 12 && side && !game.level ? 0 : hunt.y; B.sprint = dist > 14;
       } else {
         if (!B.spot || f.clock > B.spotUntil) {
           B.spot = chooseSpot(d, bd, live, ahead); B.spotUntil = f.clock + rnd(4, 8);
@@ -464,10 +467,11 @@ export function createBrain(f, game) {
     }
     const depth = B.role === 'anchor' ? [16, 13, game.flag.live ? 15 : 8] : [15, 9, -3];   // with the flag out, the anchor guards the pad it would be run to
     const wx = own * depth[stage] + rnd(-2, 2), wz = (B.role === 'anchor' || B.role === 'roamer' ? rnd(-6, 6) : laneZ) + rnd(-1.5, 1.5);
+    const floor = game.level ? game.level(f) : 0;   // which storey, in a building with more than one
     // The covered spot nearest to where this role wants to be.
     let best = null, bs = 1e9;
-    for (const s of game.holds[f.team]) { const sx = stage > 1 && B.role !== 'anchor' ? -s[0] : s[0]; if (!game.nav.free(sx, s[1])) continue; const v = Math.hypot(sx - wx, s[1] - wz) + RNG() * 3; if (v < bs) { bs = v; best = [sx, s[1], 0]; } }
-    return best && bs < 9 ? best : [wx, wz, 0];
+    for (const s of game.holds[f.team]) { const sx = stage > 1 && B.role !== 'anchor' ? -s[0] : s[0]; const y = s[2] || 0; if (game.level && y !== floor || !game.nav.free(sx, s[1], y)) continue; const v = Math.hypot(sx - wx, s[1] - wz) + RNG() * 3; if (v < bs) { bs = v; best = [sx, s[1], y]; } }
+    return best && bs < 9 ? best : [wx, wz, floor];
   }
 
   return { think: step, B, reset };

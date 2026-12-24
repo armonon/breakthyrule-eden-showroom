@@ -57,7 +57,7 @@ export function install(ctx) {
   function hideRecap() { recap.className = ''; clearTimeout(recapT); }
   function showRecap(by, info) {
     const rows = [...ledger.entries()].sort((a, b) => b[1].dmg - a[1].dmg).slice(0, 4).map(([f, l]) => {
-      const left = f.alive ? `${Math.ceil(f.shield)} SHIELD · ${Math.ceil(f.health)} HEALTH LEFT` : 'DOWN';
+      const left = f.alive ? `${ctx.rules().shield ? Math.ceil(f.shield) + ' SHIELD · ' : ''}${Math.ceil(f.health)} HEALTH LEFT` : 'DOWN';
       const mine = Math.round(dealt.get(f) || 0);
       return `<div class="row${f === by ? ' killer' : ''}"><b style="color:${css(f)}">${esc(f.name)}</b><span class="dmg">${Math.round(l.dmg)}</span><span class="hits">${l.hits} hit${l.hits > 1 ? 's' : ''} · ${[...l.with].map(how).join(', ')}${l.head ? ' · head' : ''}</span><span class="left">${left}${mine ? ` · you dealt ${mine}` : ''}</span></div>`;
     }).join('');

@@ -485,3 +485,16 @@ body.touch #recap { left: 218px; right: 228px; width: auto; transform: none; bot
   body.touch #topbar { gap: 10px; } body.touch .pips i { width: 12px; } body.touch #topbar .mid { min-width: 80px; padding: 4px 8px 6px; }
   body.touch #feed em { display: none; } body.touch #feed span + span::before { content: ' › '; }
 }
+
+/* ---- SHAKE IT UP (map-shake): no shield bar or shield options, the SHAKE meter and which storey you are on (shake-feel.js) */
+#shake { display: none; position: absolute; left: 50%; top: 82px; transform: translateX(-50%); width: min(300px, 40vw); text-align: center; font: 700 12px/1.2 var(--sans); letter-spacing: .14em; color: #ffe9c8; text-shadow: 0 1px 3px #000; }
+body.map-shake:not(.in-menu) #shake { display: block; }
+#shake .track { height: 6px; margin: 5px 0 4px; background: rgba(10, 6, 14, .6); border: 1px solid rgba(255, 233, 200, .35); border-radius: 3px; overflow: hidden; }
+#shake .track i { display: block; height: 100%; transform-origin: left; background: linear-gradient(90deg, #ffb45c, #ff4a3a); }
+#shake b { opacity: .8; }
+#shake.close b { color: #ff9a5c; opacity: 1; }
+#shake.warn b, #shake.quake b { color: #ff5a44; opacity: 1; font-size: 18px; }
+#shake.quake .track i { background: #ff4a3a; box-shadow: 0 0 12px #ff4a3a; }
+body.map-shake .bar.shield, body.map-shake #vital-nums b:first-child, body.map-shake #vital-nums b:first-child + i, body.map-shake label:has([data-set="recharge"]) { display: none; }
+body.touch #shake { top: 70px; width: 180px; }
+body.map-shake #announces { top: 142px; }

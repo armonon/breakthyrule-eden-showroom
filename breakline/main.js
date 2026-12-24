@@ -23,6 +23,7 @@ import { install as installStyles } from './styles.js?v=90028de45f90';
 import { install as installPost, tierAtLoad, patchChunks } from './post.js?v=90028de45f90';
 import { install as installReverb } from './reverb.js?v=90028de45f90';
 import { install as installFx } from './fx.js?v=90028de45f90';
+import { install as installShake } from './shake-feel.js?v=90028de45f90';
 import { install as installCues } from './cues.js?v=90028de45f90';
 import { install as installReport } from './report.js?v=90028de45f90';
 import { install as installCoach } from './coach.js?v=90028de45f90';
@@ -347,7 +348,7 @@ hooks.on('hurt', (o, by, hadShield, popped) => {
 });
 hooks.on('died', (o, by) => {
   snd(Math.random() < .5 ? 'death-m' : 'body-fall', o.x, o.y + 1, o.z, .8);
-  if (isMe(o)) { P.dead = true; P.deathAt = performance.now(); P.killer = by; banner('YOU ARE OUT', by ? `${by.name} · ${by.shield > 0 ? 'SHIELDS ' + Math.ceil(by.shield) : 'NO SHIELDS'} · ${Math.ceil(by.health)} HEALTH` : '', 2.2, 'dim'); }
+  if (isMe(o)) { P.dead = true; P.deathAt = performance.now(); P.killer = by; banner('YOU ARE OUT', by ? `${by.name} · ${rules.shield ? (by.shield > 0 ? 'SHIELDS ' + Math.ceil(by.shield) : 'NO SHIELDS') + ' · ' : ''}${Math.ceil(by.health)} HEALTH` : '', 2.2, 'dim'); }
 });
 hooks.on('medal', (f, key) => { if (isMe(f)) medal(f, key); });
 hooks.on('feed', (by, o, how, head) => feed(by, o, how, head));
@@ -389,6 +390,7 @@ hooks.on('fire', (f, w, W) => {
   const me = isMe(f), [mx, my, mz] = eyeOf(f);
   if (!me && !ctx.feel.replaying() && !ctx.fx) muzzle(...f.fig.muzzle().toArray());   // fx.js draws flashes
   snd(W.sound, mx, my, mz, me ? .8 : 1, W.pitch || 1);
+  if (W.hammer) return;
   if (me) P.kick += W.recoil;   // the gun jumps; feel.js moves the aim
   if (W.pump && w.mag) setTimeout(() => snd(W.pump, f.x, f.y + 1, f.z, .7), (W.pumpAt || .38) * 1000);
 });
@@ -396,7 +398,7 @@ hooks.on('round', n => {
   if (net?.building) return;
   const me = game.me; P.look.yaw = me.yaw; P.look.pitch = 0; P.dead = false; P.spectate = 0; P.prevEye = null;
   const kit = me.weapons.map(w => WEAPONS[w.kind]?.name).filter(Boolean).join(' + ');
-  banner(`ROUND ${n}`, (rules.recharge ? 'ONE LIFE · SHIELDS RECHARGE' : 'ONE LIFE · NO SHIELD RECHARGE') + (kit ? ` · ${kit}` : ''), 2.6);
+  banner(`ROUND ${n}`, (!rules.shield ? 'NO SHIELDS · EVERYTHING BREAKS' : rules.recharge ? 'ONE LIFE · SHIELDS RECHARGE' : 'ONE LIFE · NO SHIELD RECHARGE') + (kit ? ` · ${kit}` : ''), 2.6);
   hud.feed.innerHTML = '';
 });
 hooks.on('roundEnd', (winner, why) => {
@@ -491,9 +493,9 @@ function put(el, key, value) {
 let hurtWas = false;
 function drawHud(dt) {
   const f = game.me, w = f.weapons[f.slot];
-  const sh = f.shield / rules.shield, hp = f.health / rules.health;
+  const sh = rules.shield ? f.shield / rules.shield : 0, hp = f.health / rules.health;
   put(hud.shield, 'transform', `scaleX(${sh.toFixed(3)})`); put(hud.health, 'transform', `scaleX(${hp.toFixed(3)})`);
-  const out = f.alive && f.shield <= 0; if (document.body.classList.contains('shield-out') !== out) document.body.classList.toggle('shield-out', out);
+  const out = f.alive && f.shield <= 0 && rules.shield > 0; if (document.body.classList.contains('shield-out') !== out) document.body.classList.toggle('shield-out', out);
   put(hud.health.parentElement, 'class', hp < .5 ? 'bar health low' : 'bar health');
   if (w) {
     const W = WEAPONS[w.kind];
@@ -628,7 +630,7 @@ function placeCamera(dt, now, alpha = 1) {
   let fov = settings.fov;
   // Debug: breakline.freeCam = [x, y, z, lookX, lookY, lookZ, fov?] holds the view there (screenshots from above).
   const fc = game.freeCam; if (fc) { camera.position.set(fc[0], fc[1], fc[2]); camera.lookAt(fc[3], fc[4], fc[5]); camera.fov = fc[6] || 60; camera.updateProjectionMatrix(); return; }
-  if (game.phase === 'menu') { const a = now / 9000; camera.position.set(Math.sin(a) * 20, 9, Math.cos(a) * 13); camera.lookAt(0, 1, 0); camera.fov = 60; camera.updateProjectionMatrix(); return; }
+  if (game.phase === 'menu') { const a = now / 9000; const M = L.menuView || [20, 9, 13, 1, 60]; camera.position.set(Math.sin(a) * M[0], M[1], Math.cos(a) * M[2]); camera.lookAt(0, M[3], 0); camera.fov = M[4]; camera.updateProjectionMatrix(); return; }
   if (f.alive) {
     let ex, ey, ez;
     if (f.launch) { ex = f.x; ey = f.y + 1.62; ez = f.z; }
@@ -753,7 +755,7 @@ if (!controller) { $('play').disabled = true; $('menu-note').textContent = 'The 
 if (matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches) $('menu-note').textContent = 'BREAKLINE needs a keyboard and mouse or a controller.';
 Object.assign(ctx, { setMap, renderer, scene, camera, viewScene, viewCam, viewRig, sun, settings, saveSettings, game, P, L, arena, nav, los, sight, hud, $, put, rules: () => rules, controller: () => controller,
   snd, tone, announce, banner, swap, pause, paused: () => paused, audio: () => ({ actx, master }), medal, toast, burst, tracer, blast, eyeOf, dirOf, hitFighter, trace, damage, explode, throwFrag, nades, crackle, setViewGun, floorAt, WEAPONS, TEAM, showViewModel });
-for (const install of [installMaps, installFx, installBodies, installViewGuns, installThermal, installFeel, installImpacts, installStyles, installPost, installReverb, installCues, installReport, installCoach, installOptions]) try { install(ctx); } catch (e) { console.error('[breakline] part failed to start', e); }
+for (const install of [installMaps, installFx, installBodies, installViewGuns, installThermal, installFeel, installImpacts, installShake, installStyles, installPost, installReverb, installCues, installReport, installCoach, installOptions]) try { install(ctx); } catch (e) { console.error('[breakline] part failed to start', e); }
 ensureFlagMesh();
 // The splat (docs/breakline/10-splat-bake.md): Nu Apple drawn as a Gaussian splat over the Form look, on desktop only.
 // Opt-in (?splat=1, menu LOOK): it holds 60 fps, but walls within 2 m smear where the Form look is crisp and phase 4's
