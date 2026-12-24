@@ -237,37 +237,60 @@ export function navGrid(boxes, R = .5) {
 // ---- The look: dark stone floor with brass seams, pale concrete blocks with lit edges, team light at each end.
 function floorTexture() {
   const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d');
-  g.fillStyle = '#3a3c42'; g.fillRect(0, 0, 512, 512);
-  for (let i = 0; i < 1600; i++) { const v = 48 + Math.random() * 22; g.fillStyle = `rgba(${v},${v + 2},${v + 6},.5)`; g.fillRect(Math.random() * 512, Math.random() * 512, 2 + Math.random() * 8, 2 + Math.random() * 8); }
+  g.fillStyle = '#2b2d33'; g.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 60; i++) { const x = Math.random() * 512, y = Math.random() * 512, r = 30 + Math.random() * 90, q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, i % 3 ? 'rgba(0,0,0,.16)' : 'rgba(120,125,140,.10)'); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); }
+  for (let i = 0; i < 1600; i++) { const v = 34 + Math.random() * 24; g.fillStyle = `rgba(${v},${v + 2},${v + 6},.5)`; g.fillRect(Math.random() * 512, Math.random() * 512, 2 + Math.random() * 8, 2 + Math.random() * 8); }
   g.strokeStyle = 'rgba(190,160,100,.35)'; g.lineWidth = 3; g.strokeRect(1.5, 1.5, 509, 509);
   g.strokeStyle = 'rgba(255,255,255,.05)'; g.lineWidth = 1; g.beginPath(); g.moveTo(256, 0); g.lineTo(256, 512); g.moveTo(0, 256); g.lineTo(512, 256); g.stroke();
   const t = new (T().CanvasTexture)(c); t.wrapS = t.wrapT = T().RepeatWrapping; t.repeat.set(27, 17); t.anisotropy = 8; t.colorSpace = T().SRGBColorSpace; return t;
 }
 function blockTexture() {
   const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
-  g.fillStyle = '#b9b6ae'; g.fillRect(0, 0, 256, 256);
-  for (let i = 0; i < 900; i++) { const v = 150 + Math.random() * 60; g.fillStyle = `rgba(${v},${v - 3},${v - 8},.35)`; g.fillRect(Math.random() * 256, Math.random() * 256, 1 + Math.random() * 3, 1 + Math.random() * 3); }
-  g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(0, 126, 256, 4); g.fillRect(126, 0, 4, 256);
-  const t = new (T().CanvasTexture)(c); t.wrapS = t.wrapT = T().RepeatWrapping; t.colorSpace = T().SRGBColorSpace; return t;
+  g.fillStyle = '#85827b'; g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 40; i++) { const x = Math.random() * 256, y = Math.random() * 256, r = 20 + Math.random() * 60, q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, i % 2 ? 'rgba(40,38,34,.20)' : 'rgba(190,186,176,.14)'); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); }
+  for (let i = 0; i < 1400; i++) { const v = 96 + Math.random() * 70; g.fillStyle = `rgba(${v},${v - 3},${v - 8},.30)`; g.fillRect(Math.random() * 256, Math.random() * 256, 1 + Math.random() * 3, 1 + Math.random() * 3); }
+  for (let i = 0; i < 26; i++) { const x = Math.random() * 256; g.fillStyle = 'rgba(30,28,24,.10)'; g.fillRect(x, 0, 1 + Math.random() * 3, 40 + Math.random() * 180); }      // runs of dirt down the face
+  // Cast panel seams with a light and a dark lip, and the form-tie holes of poured concrete.
+  g.fillStyle = 'rgba(0,0,0,.42)'; g.fillRect(0, 125, 256, 5); g.fillRect(125, 0, 5, 256); g.fillStyle = 'rgba(255,255,255,.14)'; g.fillRect(0, 130, 256, 2); g.fillRect(130, 0, 2, 256);
+  for (const x of [32, 96, 160, 224]) for (const y of [32, 96, 160, 224]) { g.fillStyle = 'rgba(0,0,0,.5)'; g.beginPath(); g.arc(x, y, 3.2, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.16)'; g.beginPath(); g.arc(x + .8, y + 1, 3.2, .2, 2.2); g.fill(); }
+  const t = new (T().CanvasTexture)(c); t.wrapS = t.wrapT = T().RepeatWrapping; t.colorSpace = T().SRGBColorSpace; t.anisotropy = 8; return t;
+}
+// Ribbed steel sheet for the hall's walls, darker towards the floor.
+function wallTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+  g.fillStyle = '#4b4f5a'; g.fillRect(0, 0, 256, 256);
+  for (let x = 0; x < 256; x += 32) { const q = g.createLinearGradient(x, 0, x + 32, 0); q.addColorStop(0, 'rgba(0,0,0,.34)'); q.addColorStop(.18, 'rgba(255,255,255,.10)'); q.addColorStop(.5, 'rgba(0,0,0,0)'); q.addColorStop(1, 'rgba(0,0,0,.22)'); g.fillStyle = q; g.fillRect(x, 0, 32, 256); }
+  for (let i = 0; i < 700; i++) { const v = 60 + Math.random() * 40; g.fillStyle = `rgba(${v},${v + 3},${v + 10},.22)`; g.fillRect(Math.random() * 256, Math.random() * 256, 1 + Math.random() * 2, 2 + Math.random() * 9); }
+  g.fillStyle = 'rgba(0,0,0,.4)'; g.fillRect(0, 0, 256, 4); g.fillStyle = 'rgba(255,255,255,.1)'; g.fillRect(0, 4, 256, 2);
+  const t = new (T().CanvasTexture)(c); t.wrapS = t.wrapT = T().RepeatWrapping; t.colorSpace = T().SRGBColorSpace; t.anisotropy = 4; return t;
 }
 
 export function buildArena(scene, L) {
   const THREE = T(), root = new THREE.Group(); root.name = 'Proving Hall'; scene.add(root);
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(BOUNDS.maxX - BOUNDS.minX, BOUNDS.maxZ - BOUNDS.minZ), new THREE.MeshStandardMaterial({ map: floorTexture(), roughness: .55, metalness: .15 }));
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(BOUNDS.maxX - BOUNDS.minX, BOUNDS.maxZ - BOUNDS.minZ), new THREE.MeshStandardMaterial({ map: floorTexture(), roughness: .42, metalness: .22 }));
   floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; root.add(floor);
-  const tex = blockTexture(), edge = new THREE.LineBasicMaterial({ color: 0xfff1d6, transparent: true, opacity: .55 });
-  const wallMat = new THREE.MeshStandardMaterial({ color: 0x4a4e58, roughness: .8, metalness: .1 });
+  const tex = blockTexture(), edge = new THREE.LineBasicMaterial({ color: 0xfff1d6, transparent: true, opacity: .3 });
+  const wallMat = new THREE.MeshStandardMaterial({ map: wallTexture(), vertexColors: true, roughness: .62, metalness: .35 });
   // Static blocks are merged: one draw for all cover, one for the walls, one for the edges, one per strip colour.
-  const coverGeos = [], wallGeos = [], edgeGeos = [], stripGeos = {};
+  const coverGeos = [], wallGeos = [], edgeGeos = [], stripGeos = {}, contact = [], contactA = [];
   for (const b of L.boxes) {
     const w = b.maxX - b.minX, d = b.maxZ - b.minZ, h = b.maxY - b.minY;
     if (b.kind === 'barrier') {
       const side = b.side < 0 ? 0 : 1, m = new THREE.Mesh(new THREE.BoxGeometry(w, 4.2, d), new THREE.MeshBasicMaterial({ color: TEAM[side].color, transparent: true, opacity: .22, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
       m.position.set((b.minX + b.maxX) / 2, 2.1, (b.minZ + b.maxZ) / 2); root.add(m); b.mesh = m; continue;
     }
-    const g = new THREE.BoxGeometry(w, h, d);
+    // A ring of vertices half a metre up carries the shade every block has where it meets the floor (light that never
+    // got in there), as vertex colour: no lightmap, no extra draw.
+    const g = new THREE.BoxGeometry(w, h, d, 1, 2, 1), low = -h / 2 + Math.min(.55, h * .4);
     // UVs in metres so the concrete texture keeps its scale on every block.
-    const uv = g.attributes.uv, pos = g.attributes.position, nrm = g.attributes.normal;
+    const uv = g.attributes.uv, pos = g.attributes.position, nrm = g.attributes.normal, shade = new Float32Array(pos.count * 3);
+    for (let i = 0; i < pos.count; i++) { const y = pos.getY(i); if (Math.abs(y) < 1e-4) pos.setY(i, low); const v = b.minY > .05 ? 1 : y < -h / 2 + 1e-4 ? .36 : Math.abs(y) < 1e-4 ? .9 : 1; shade[i * 3] = v * .97; shade[i * 3 + 1] = v * .98; shade[i * 3 + 2] = v; }
+    g.setAttribute('color', new THREE.BufferAttribute(shade, 3));
+    if (b.minY < .05) {                              // and the floor is darker round its foot
+      const o = b.kind === 'wall' ? .9 : Math.min(.7, .3 + h * .16), a = b.kind === 'wall' ? .6 : .5, x0 = b.minX, x1 = b.maxX, z0 = b.minZ, z1 = b.maxZ;
+      const P = [[x0, z0], [x1, z0], [x1, z1], [x0, z1], [x0 - o, z0 - o], [x1 + o, z0 - o], [x1 + o, z1 + o], [x0 - o, z1 + o]];
+      for (const k of [0, 1, 2, 3]) { const n = (k + 1) % 4; for (const j of [k, k + 4, n + 4, k, n + 4, n]) { contact.push(P[j][0], .012, P[j][1]); contactA.push(0, 0, 0, j < 4 ? a : 0); } }
+    }
     for (let i = 0; i < uv.count; i++) { const nx = Math.abs(nrm.getX(i)), ny = Math.abs(nrm.getY(i)); const px = pos.getX(i), py = pos.getY(i), pz = pos.getZ(i); uv.setXY(i, ny > .5 ? px / 2 : nx > .5 ? pz / 2 : px / 2, ny > .5 ? pz / 2 : py / 2); }
     const cx0 = (b.minX + b.maxX) / 2, cz0 = (b.minZ + b.maxZ) / 2, cy0 = (b.minY + b.maxY) / 2;
     (b.kind === 'wall' ? wallGeos : coverGeos).push(g.clone().translate(cx0, cy0, cz0));
@@ -277,10 +300,28 @@ export function buildArena(scene, L) {
       (stripGeos[tint] ??= []).push(new THREE.BoxGeometry(w + .02, .05, d + .02).translate(cx, b.maxY - .06, (b.minZ + b.maxZ) / 2)); }
   }
   const merge = window.ShowroomBufferGeometryUtils.mergeGeometries;
-  const cover = new THREE.Mesh(merge(coverGeos), new THREE.MeshStandardMaterial({ map: tex, roughness: .7, metalness: .05, color: 0xffffff })); cover.castShadow = cover.receiveShadow = true; root.add(cover);
+  const cover = new THREE.Mesh(merge(coverGeos), new THREE.MeshStandardMaterial({ map: tex, bumpMap: tex, bumpScale: .6, vertexColors: true, roughness: .78, metalness: .04, color: 0xffffff })); cover.castShadow = cover.receiveShadow = true; root.add(cover);
   const walls = new THREE.Mesh(merge(wallGeos), wallMat); walls.receiveShadow = true; root.add(walls);
   root.add(new THREE.LineSegments(merge(edgeGeos), edge));
-  for (const [tint, geos] of Object.entries(stripGeos)) root.add(new THREE.Mesh(merge(geos), new THREE.MeshBasicMaterial({ color: +tint })));
+  // Lit strips are brighter than white, so the picture chain's bloom catches them and they still read without it.
+  for (const [tint, geos] of Object.entries(stripGeos)) root.add(new THREE.Mesh(merge(geos), new THREE.MeshBasicMaterial({ color: new THREE.Color(+tint).multiplyScalar(2.4) })));
+  { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(contact, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(contactA, 4));
+    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); m.renderOrder = 1; root.add(m); }
+  // The hall's structure: roof trusses under the dark ceiling, a lit band in each team's colour round its half, and the
+  // pools the ceiling lights lay on the floor. All merged; five draws, no lights.
+  { const steel = [], bandGeos = [[], []];
+    for (let x = -20; x <= 20; x += 8) { steel.push(new THREE.BoxGeometry(.28, .7, 34).translate(x, 11.2, 0)); steel.push(new THREE.BoxGeometry(.5, .08, 34).translate(x, 10.85, 0)); }
+    for (let z = -12.75; z <= 13; z += 8.5) steel.push(new THREE.BoxGeometry(54, .3, .22).translate(0, 11.4, z));
+    for (const sx of [-1, 1]) for (const z of [-16.5, 16.5]) for (let x = 4.5; x < 27; x += 9) steel.push(new THREE.BoxGeometry(.5, 11, .5).translate(sx * x, 5.5, z));       // columns on the long walls
+    const truss = new THREE.Mesh(merge(steel), new THREE.MeshStandardMaterial({ color: 0x23262d, roughness: .5, metalness: .7 })); root.add(truss);
+    for (const s of [0, 1]) { const sx = TEAM[s].side;
+      for (const z of [-16.97, 16.97]) { bandGeos[s].push(new THREE.BoxGeometry(26.6, .09, .05).translate(sx * 13.5, 3.4, z)); bandGeos[s].push(new THREE.BoxGeometry(26.6, .04, .05).translate(sx * 13.5, .5, z)); }
+      bandGeos[s].push(new THREE.BoxGeometry(.05, .09, 34).translate(sx * 26.97, 3.4, 0));
+      root.add(new THREE.Mesh(merge(bandGeos[s]), new THREE.MeshBasicMaterial({ color: new THREE.Color(TEAM[s].color).multiplyScalar(2.2) }))); }
+    const c = document.createElement('canvas'); c.width = 64; c.height = 8; const q = c.getContext('2d'), gr = q.createLinearGradient(0, 0, 64, 0); gr.addColorStop(0, '#000'); gr.addColorStop(.5, '#fff'); gr.addColorStop(1, '#000'); q.fillStyle = gr; q.fillRect(0, 0, 64, 8);
+    const poolTex = new THREE.CanvasTexture(c), pools = [];
+    for (let x = -24; x <= 24; x += 8) pools.push(new THREE.PlaneGeometry(6.5, 32).rotateX(-Math.PI / 2).translate(x, .016, 0));
+    const pool = new THREE.Mesh(merge(pools), new THREE.MeshBasicMaterial({ map: poolTex, color: 0xfff0d8, transparent: true, opacity: .09, depthWrite: false, blending: THREE.AdditiveBlending })); pool.renderOrder = 2; root.add(pool); }
   // Team light washes on the end walls, launch pads and capture pads.
   const glow = (color, w, h, x, y, z, ry) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: .5, depthWrite: false, blending: THREE.AdditiveBlending })); m.position.set(x, y, z); m.rotation.y = ry; root.add(m); return m; };
   const pads = [];
@@ -298,7 +339,7 @@ export function buildArena(scene, L) {
   // Centre mark where the neutral flag stands.
   const mark = new THREE.Mesh(new THREE.RingGeometry(.9, 1.05, 40), new THREE.MeshBasicMaterial({ color: 0xfff1d6, side: THREE.DoubleSide })); mark.rotation.x = -Math.PI / 2; mark.position.set(0, .03, 0); root.add(mark);
   // Ceiling of lights: long strips high up, drawn as unlit planes (no extra light sources).
-  for (let x = -24; x <= 24; x += 8) { const s = new THREE.Mesh(new THREE.PlaneGeometry(.4, 30), new THREE.MeshBasicMaterial({ color: 0xfff4e0 })); s.rotation.x = Math.PI / 2; s.position.set(x, 12, 0); root.add(s); }
+  for (let x = -24; x <= 24; x += 8) { const s = new THREE.Mesh(new THREE.PlaneGeometry(.4, 30), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xfff4e0).multiplyScalar(3) })); s.rotation.x = Math.PI / 2; s.position.set(x, 12, 0); root.add(s); }
   const ceil = new THREE.Mesh(new THREE.PlaneGeometry(60, 40), new THREE.MeshStandardMaterial({ color: 0x0c0d10, roughness: 1 })); ceil.rotation.x = Math.PI / 2; ceil.position.y = 12.1; root.add(ceil);
   return { root, pads, dispose: () => disposeTree(scene, root) };
 }

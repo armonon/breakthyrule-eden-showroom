@@ -168,6 +168,7 @@
     if(L.yield>S.clock)continue;
     // the next piece: walk a builder to it, then it goes up
     if(!lord.site){lord.wait-=dt;if(lord.wait>0){if(seen)for(const f of lord.builders)f.update(dt,{speed:0,state:'idle',cool:0});continue;}
+     if(!L.war&&!bannerOn(I))raise({type:'banner',mat:'wood',x:0,y:0,z:0,rot:0},lord.bx+1,lord.by,lord.bz+34,{team:lord.team});   // a lord at peace always flies a banner
      let tries=0;while(tries++<30){const o=queue[L.at%queue.length];L.at++;
       if(L.at>queue.length*4)L.at=queue.length;                       // after the first pass it only mends what is missing
       const probe=F.preview?F.preview(world,{t:'place',type:o.type,mat:o.mat,x:lord.bx+o.x,y:lord.by+o.y,z:lord.bz+o.z,rot:o.rot},{team:lord.team}):{ok:true};
@@ -243,7 +244,7 @@
   }
   const openNow=()=>menu?.classList.contains('on')||lordsBox?.classList.contains('on');
   function closeMenus(){menu?.classList.remove('on');lordsBox?.classList.remove('on');}
-  function toggle(box){const on=!box.classList.contains('on');closeMenus();if(on){disarm();if(box===menu)drawMenu();else drawLords();box.classList.add('on');G.openWorld?.unlock?.();}}
+  function toggle(box){const on=!box.classList.contains('on');closeMenus();if(on){disarm();box.classList.add('on');if(box===menu)drawMenu();else drawLords();G.openWorld?.unlock?.();}}
   let purseText='';
   function drawPurse(){
    if(!purse)return;const siege=fort?.lab.siege?.state,left=Math.ceil(S.nextSiege-S.clock),wars=lords.filter(l=>l.L.war).length;
