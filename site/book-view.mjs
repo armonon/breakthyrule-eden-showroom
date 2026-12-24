@@ -3,10 +3,10 @@
 // scan, a Google preview or a PDF opens in a full-screen viewer here, with the scan's text one press away in the
 // reader; a catalogue entry with nothing to read first looks for a free scan of the same book. Stars (the reader's
 // collection) are kept by site/reading-store.mjs. window.btrBooks: open, how, starControl, stars, match.
-import { h, icon, button, toast } from '/site/reading-ui.mjs?v=rr597aca101a';
-import { books, hint, fold, shelfJson } from '/site/reading-data.mjs?v=rr597aca101a';
-import * as store from '/site/reading-store.mjs?v=rr597aca101a';
-import { openFromPage } from '/site/reader.mjs?v=rr597aca101a';
+import { h, icon, button, toast } from '/site/reading-ui.mjs?v=rrecaf5821b7';
+import { books, hint, fold, shelfJson } from '/site/reading-data.mjs?v=rrecaf5821b7';
+import * as store from '/site/reading-store.mjs?v=rrecaf5821b7';
+import { openFromPage } from '/site/reader.mjs?v=rrecaf5821b7';
 
 let shelf = [];
 books().then(list => { shelf = list; document.dispatchEvent(new CustomEvent('btr:books-ready')); }).catch(() => {});
@@ -183,12 +183,8 @@ export function badge(record) {
 let shelfIndex = null;
 export const shelfCounts = () => shelfIndex ||= shelfJson('index.json').catch(error => { shelfIndex = null; throw error; });
 const shelfFiles = new Map();
-export const scanRecord = ([id, title, author, year]) => { lendingKnown.set(id, false); return { title, author, authors: [author], subjects: [], year: year || 0, cover: 'https://archive.org/services/img/' + encodeURIComponent(id), url: 'https://archive.org/details/' + id, links: [{ label: 'Internet Archive', url: 'https://archive.org/details/' + id }], meta: year ? String(year) : 'Year not listed', source: 'Internet Archive' }; };
-// A shelf the archive opened by itself (site/mind.mjs), beside the ones made by hand.
-const extra = new Map();
-export function openShelf(id, url, n) { extra.set(id, { url, n }); }
+const scanRecord = ([id, title, author, year]) => { lendingKnown.set(id, false); return { title, author, authors: [author], subjects: [], year: year || 0, cover: 'https://archive.org/services/img/' + encodeURIComponent(id), url: 'https://archive.org/details/' + id, links: [{ label: 'Internet Archive', url: 'https://archive.org/details/' + id }], meta: year ? String(year) : 'Year not listed', source: 'Internet Archive' }; };
 export async function shelfOf(topics) {
-  if (topics.length === 1 && extra.has(topics[0])) return (await (await fetch(extra.get(topics[0]).url)).json()).map(scanRecord);
   const { rev, topics: known } = await shelfCounts();
   const lists = await Promise.all(topics.filter(id => known[id]).map(id => { if (!shelfFiles.has(id)) shelfFiles.set(id, shelfJson(`${id}.json?v=${rev}`).catch(error => { shelfFiles.delete(id); throw error; })); return shelfFiles.get(id); }));
   const seen = new Set(), rows = [];

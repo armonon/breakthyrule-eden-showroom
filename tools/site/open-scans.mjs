@@ -1,5 +1,5 @@
 // Open scans at the Internet Archive: library scans of books printed before 1931, open to everyone. Shared by the
-// Library's shelves (build-open-shelves.mjs) and the archive's own reading (tools/mind/).
+// Library's shelves (build-open-shelves.mjs).
 export const LIBRARIES = '(americana OR toronto OR europeanlibraries OR cdl OR library_of_congress OR getty OR medicalheritagelibrary OR biodiversity OR usdanationalagriculturallibrary OR smithsonian OR university_of_illinois_urbana-champaign OR prelinger_library OR blc OR princeton OR wellcomelibrary OR boston_public_library OR nypl)';
 export const fold = value => String(value || '').normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 export const one = value => String(Array.isArray(value) ? value[0] : value || '').replace(/\s+/g, ' ').trim();
