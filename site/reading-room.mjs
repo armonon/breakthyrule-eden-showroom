@@ -2,11 +2,12 @@
 // book, a random book, the plates), plus the reader's card. Stars on the books come from site/book-view.mjs. The reader itself is
 // site/reader.mjs; saved state site/reading-store.mjs; the books site/data/reading/ (tools/site/build-reading-room.mjs).
 // window.btrReading: state(), randomBook(), search(query), card().
-import { h, icon, button, cover, toast, dialog, reduced, plural, ago } from '/site/reading-ui.mjs?v=rrff97fb5879';
-import { books, book, plates, pageAt, readingTime, searchAll, snippet } from '/site/reading-data.mjs?v=rrff97fb5879';
-import * as store from '/site/reading-store.mjs?v=rrff97fb5879';
-import { openFromPage, route } from '/site/reader.mjs?v=rrff97fb5879';
-import { circleSession } from '/site/reading-notes.mjs?v=rrff97fb5879';
+import { h, icon, button, cover, toast, dialog, reduced, plural } from '/site/reading-ui.mjs?v=rrfcd958102b';
+import { books, book, plates, pageAt, readingTime, searchAll, snippet } from '/site/reading-data.mjs?v=rrfcd958102b';
+import * as store from '/site/reading-store.mjs?v=rrfcd958102b';
+import { openFromPage, route } from '/site/reader.mjs?v=rrfcd958102b';
+import { reading, readingRow } from '/site/collection.mjs?v=rrfcd958102b';
+import { circleSession } from '/site/reading-notes.mjs?v=rrfcd958102b';
 
 const $ = id => document.getElementById(id);
 const VIEW = 'btr-read-view';
@@ -32,7 +33,7 @@ async function buildRead() {
     ...[['shelf', 'Bookcase'], ['list', 'List']].map(([id, label]) => h('button', { type: 'button', className: 'rr-view', data: { view: id }, ariaPressed: 'false', onclick: () => { try { localStorage.setItem(VIEW, id); } catch {} drawBooks(); } }, label)));
   mount.replaceChildren(
     h('header', { className: 'rr-head' },
-      h('div', { className: 'rr-head-copy' }, h('h1', { textContent: 'Read here.' }), h('p', { textContent: `${list.length} whole books, ${Math.round(words / 100000) / 10} million words, open in this page. Free, public domain, nothing to download.` })),
+      h('div', { className: 'rr-head-copy' }, h('h2', { textContent: 'Our own books' }), h('p', { textContent: `${list.length} whole books, ${Math.round(words / 100000) / 10} million words, open in this page. Free, public domain, nothing to download.` })),
       h('div', { className: 'rr-head-actions' }, button('Open a random book', { icon: 'dice', className: 'rr-btn', onclick: () => randomBook() }), view)),
     form,
     h('section', { id: 'rr-results', className: 'rr-results', hidden: true, ariaLabel: 'Search results' }),
@@ -48,19 +49,13 @@ const currentView = () => { let saved = ''; try { saved = localStorage.getItem(V
 function drawContinue() {
   const mount = $('rr-continue');
   if (!mount) return;
-  const going = list.map(entry => ({ entry, at: store.place(entry.slug) })).filter(item => item.at && item.at.c >= 0 && !item.at.fin).sort((a, b) => b.at.at - a.at.at).slice(0, 4);
+  const going = reading().slice(0, 4);
   mount.hidden = !going.length;
-  if (!going.length) { mount.replaceChildren(); return; }
-  mount.replaceChildren(h('h2', { className: 'rr-h', textContent: 'Continue reading' }), h('div', { className: 'rr-continue-row' }, ...going.map(({ entry, at }) => {
-    const c = Math.min(at.c, entry.chapters.length - 1), part = Math.round(Math.max(at.done.length, c) / entry.chapters.length * 100);
-    return h('article', { className: 'rr-continue-card' },
-      h('button', { type: 'button', className: 'rr-continue-open', ariaLabel: `Continue ${entry.title}, chapter ${c + 1} of ${entry.chapters.length}`, onclick: () => openFromPage(entry.slug, c, at.b || 0) },
-        cover(entry, 'rr-cover-s'),
-        h('span', { className: 'rr-continue-copy' }, h('strong', { textContent: entry.title }), h('span', { textContent: `Chapter ${c + 1} of ${entry.chapters.length} · ${ago(at.at)}` }), h('span', { className: 'rr-meter', ariaHidden: 'true' }, h('i', { style: `width:${Math.max(3, part)}%` })), h('span', { className: 'rr-continue-go' }, 'Continue ', icon('next', 14)))),
-      button('Take off this row', { icon: 'close', className: 'rr-icon-btn rr-continue-drop', hideLabel: true, title: `Take ${entry.title} off this row (your highlights stay)`, onclick: () => { store.forget(entry.slug); toast(`${entry.title} is off the row.`); } }));
-  })));
+  mount.replaceChildren(...(going.length ? [h('h3', { className: 'rr-h', textContent: 'Continue reading' }), readingRow(going)] : []));
 }
 
+// A spine carries enough of the title to know the book by: a first part that is only “The History” takes the next words too.
+const spineName = entry => { const cut = entry.title.split(/[:,;(]| or, | or the /)[0].trim(); return cut.split(' ').length > 2 ? cut : entry.title.replace(/[:;,(].*$/, '').length > cut.length ? entry.title.replace(/[:;,(].*$/, '') : entry.title.length < 44 ? entry.title : cut.length > 14 ? cut : entry.title.split(' ').slice(0, 7).join(' ').replace(/[,;:]$/, ''); };
 function drawBooks() {
   const mount = $('rr-books');
   if (!mount) return;
@@ -68,13 +63,14 @@ function drawBooks() {
   document.querySelectorAll('.rr-view').forEach(node => node.setAttribute('aria-pressed', String(node.dataset.view === mode)));
   const ordered = [...list].sort((a, b) => a.area.localeCompare(b.area) || a.title.localeCompare(b.title));
   if (mode === 'list') {
-    mount.replaceChildren(h('h2', { className: 'rr-h', textContent: 'All books' }), h('ul', { className: 'rr-list' }, ...ordered.map(entry => {
+    const few = matchMedia('(max-width:700px)').matches && !drawBooks.all && ordered.length > 10, all = few ? button(`Show all ${ordered.length} books`, { className: 'rr-btn rr-show-all', onclick: () => { drawBooks.all = true; drawBooks(); mount.querySelectorAll('.rr-list-row')[8]?.focus(); } }) : null;
+    mount.replaceChildren(h('h3', { className: 'rr-h', textContent: 'All books' }), h('ul', { className: 'rr-list' }, ...(few ? ordered.slice(0, 8) : ordered).map(entry => {
       const at = progress(entry);
       return h('li', { className: 'rr-list-item' }, window.btrBooks?.starControl({ slug: entry.slug, title: entry.title, author: entry.author, url: '/archive#read/' + entry.slug, meta: 'The whole book · read here', source: 'Our reading room' }), h('button', { type: 'button', className: 'rr-list-row', onclick: () => openFromPage(entry.slug, at && !at.fin && at.c >= 0 ? at.c : null, at && !at.fin ? at.b || 0 : 0) },
         cover(entry, 'rr-cover-s'),
         h('span', { className: 'rr-list-copy' }, h('strong', { textContent: entry.title }), h('span', { className: 'rr-list-by', textContent: [entry.author, entry.year, entry.area].filter(Boolean).join(' · ') }), h('span', { className: 'rr-list-lede', textContent: entry.lede })),
         h('span', { className: 'rr-list-meta' }, h('span', { textContent: `${plural(entry.chapters.length, 'chapter')} · ${readingTime(entry.words)}` }), at ? h('span', { className: 'rr-chip' + (at.fin ? ' is-done' : ''), textContent: at.fin ? 'Finished' : `${Math.round(at.part * 100)}% read` }) : null)));
-    })));
+    })), all);
     return;
   }
   // The bookcase: spines packed into rows by the room there is; pointing at one pulls it out to show its cover.
@@ -85,8 +81,8 @@ function drawBooks() {
     const small = mount.clientWidth < 520, width = Math.round(Math.max(40, Math.min(70, 30 + entry.words / 4200)) * (small ? .82 : 1)), height = (small ? 176 : 208) + hash % 5 * 9;
     const node = h('button', { type: 'button', className: 'rr-spine' + (at?.fin ? ' is-done' : at ? ' is-going' : ''), style: `--h:${entry.hue};--w:${width}px;--t:${height}px`, ariaLabel: `${entry.title} by ${entry.author}${at ? at.fin ? ', finished' : ', ' + Math.round(at.part * 100) + '% read' : ''}`,
       onclick: () => openFromPage(entry.slug) },
-      h('span', { className: 'rr-spine-title', textContent: entry.title.split(/[:,;(]| or, | or the /)[0].trim() }),
-      h('span', { className: 'rr-spine-author', textContent: entry.author.split(/ and |,/)[0].trim().split(' ').at(-1) }),
+      h('span', { className: 'rr-spine-title' + (spineName(entry).length > 26 ? ' is-long' : ''), textContent: spineName(entry) }),
+      h('span', { className: 'rr-spine-author', textContent: entry.author.split(/ and |,/)[0].trim().split(' ').at(-1).split('-').at(-1) }),
       at && h('span', { className: 'rr-spine-pip', ariaHidden: 'true', textContent: at.fin ? '✓' : '' }),
       h('span', { className: 'rr-spine-face', ariaHidden: 'true' }, cover(entry)));
     const say = () => { caption.replaceChildren(h('strong', { textContent: entry.title }), ` · ${entry.author}${entry.year ? ', ' + entry.year : ''} · ${entry.area}. `, h('span', { textContent: entry.lede })); };
@@ -102,7 +98,7 @@ function drawBooks() {
   for (const item of made) { if (rows.length < count && rows.at(-1).length && used + item.width + 4 > Math.min(room, all / count + 30)) { rows.push([]); used = 0; } rows.at(-1).push(item.node); used += item.width + 4; widest = Math.max(widest, used); }
   // on a wide page the books grow to fill their shelves
   const grow = Math.max(1, Math.min(1.5, room * .94 / widest));
-  mount.replaceChildren(h('h2', { className: 'rr-h', textContent: 'The bookcase' }), h('div', { className: 'rr-case', style: `--k:${grow.toFixed(3)}` }, ...rows.map(row => h('div', { className: 'rr-shelf' }, ...row))), caption);
+  mount.replaceChildren(h('h3', { className: 'rr-h', textContent: 'The bookcase' }), h('div', { className: 'rr-case', style: `--k:${grow.toFixed(3)}` }, ...rows.map(row => h('div', { className: 'rr-shelf' }, ...row))), caption);
 }
 
 async function drawPlates() {
@@ -114,7 +110,7 @@ async function drawPlates() {
   mount.hidden = false;
   const pick = h('select', { ariaLabel: 'Show plates from' }, h('option', { value: '', textContent: `Every book (${shown.length})` }), ...list.filter(entry => shown.some(plate => plate.s === entry.slug)).map(entry => h('option', { value: entry.slug, textContent: `${entry.title} (${shown.filter(plate => plate.s === entry.slug).length})` })));
   const grid = h('div', { className: 'rr-plate-grid' }), more = button('Show more plates', { className: 'rr-btn' });
-  let limit = 18;
+  let limit = matchMedia('(max-width:700px)').matches ? 4 : 12;
   const draw = () => {
     const set = shown.filter(plate => !pick.value || plate.s === pick.value);
     grid.replaceChildren(...set.slice(0, limit).map(plate => {
@@ -126,8 +122,8 @@ async function drawPlates() {
     more.hidden = set.length <= limit;
   };
   more.onclick = () => { limit += 18; draw(); };
-  pick.onchange = () => { limit = 18; draw(); };
-  mount.replaceChildren(h('div', { className: 'rr-plates-head' }, h('div', {}, h('h2', { className: 'rr-h', textContent: 'Plates' }), h('p', { className: 'rr-sub', textContent: 'Engravings, photographs and diagrams as they were printed in these books, from the original scans.' })), pick), grid, more);
+  pick.onchange = () => { limit = 12; draw(); };
+  mount.replaceChildren(h('div', { className: 'rr-plates-head' }, h('div', {}, h('h3', { className: 'rr-h', textContent: 'Plates' }), h('p', { className: 'rr-sub', textContent: 'Engravings, photographs and diagrams as they were printed in these books, from the original scans.' })), pick), grid, more);
   draw();
 }
 function openPlate(plate, entry, set) {
@@ -153,7 +149,7 @@ async function wearPlate(plate, entry) {
     const blob = await (await fetch(plate.print || plate.full || plate.thumb, { mode: 'cors' })).blob();
     if (blob.size > 2.9e6) throw new Error('large');
     const dataUrl = await new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = reject; reader.readAsDataURL(blob); });
-    (await import('/site/quote-card.mjs?v=rrff97fb5879')).sendToLab(dataUrl, `${plate.cap || 'Plate'}, ${entry.title}`);
+    (await import('/site/quote-card.mjs?v=rrfcd958102b')).sendToLab(dataUrl, `${plate.cap || 'Plate'}, ${entry.title}`);
   } catch { toast('This plate could not be fetched. Open the original scan and save it from there.'); }
 }
 
@@ -170,7 +166,7 @@ export function search(query) {
   const out = h('div', { className: 'rr-results-list' });
   const clear = button('Clear search', { icon: 'close', className: 'rr-btn', onclick: () => { control.abort(); $('rr-query').value = ''; mount.hidden = true; mount.replaceChildren(); $('rr-query').focus(); } });
   mount.hidden = false;
-  mount.replaceChildren(h('div', { className: 'rr-results-head' }, h('h2', { className: 'rr-h', tabIndex: -1, textContent: `In the text: “${query}”` }), clear), status, out);
+  mount.replaceChildren(h('div', { className: 'rr-results-head' }, h('h3', { className: 'rr-h', tabIndex: -1, textContent: `In the text: “${query}”` }), clear), status, out);
   let total = 0, inBooks = 0;
   searchAll(query, { signal: control.signal, onBook({ entry, data, hits, done, total: all }) {
     if (hits.length) {

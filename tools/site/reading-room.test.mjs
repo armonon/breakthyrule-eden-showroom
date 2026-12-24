@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { registerHooks } from 'node:module';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..'), dir = join(root, 'site', 'data', 'reading');
 const read = file => JSON.parse(readFileSync(join(dir, file), 'utf8'));
@@ -110,4 +111,79 @@ test('a book from outside: plain text becomes chapters, and the text proxy only 
   const answer = await handler(new Request('https://breakthyrule.com/api/book-text?pg=12'));
   assert.equal(answer.status, 200); assert.equal(await answer.text(), 'hello text'); assert.deepEqual(asked, ['https://www.gutenberg.org/cache/epub/12/pg12.txt']);
   assert.equal((await handler(new Request('https://breakthyrule.com/api/book-text?pg=x'))).status, 400);
+});
+
+// The page's modules import each other by site address; here that is the checkout. A few browser names stand in.
+registerHooks({ resolve: (name, context, next) => next(name.startsWith('/site/') ? new URL('../..' + name.split('?')[0], import.meta.url).href : name, context) });
+globalThis.addEventListener ||= () => {}; globalThis.document ||= { addEventListener() {}, dispatchEvent() {} }; globalThis.window ||= globalThis;
+
+test('a scan is cleaned: running heads and page numbers go, broken paragraphs join, chapters get their names', async () => {
+  const { bookFromText } = await import('../../site/reading-data.mjs');
+  const body = n => Array.from({ length: 30 }, (_, i) => `Sentence ${i} of part ${n} speaks of the old stones and who raised them.`).join(' ');
+  const page = (n, text) => `THE OLD STONES ${n}\n\n\n${text}\n\n\n${n}\n\n\n`;
+  const raw = `Digitized by Google\n\nCHAPTER I\n\nTHE FIRST STONES\n\n${body(1)}\n\n` + page(2, `They stood in a ring and nobody living could say what the great cir-\ncle was for, though many`) + page(3, `had guessed at it.\n\n${body(2)}`) + `CHAPTER II\n\nTHE LAST STONES\n\n${body(3)}\n\n` + page(4, body(4)) + page(5, body(5)) + page(6, body(6));
+  const book = bookFromText('ia-x', raw, { title: 'x', ocr: true }), text = book.chapters.flatMap(chapter => chapter.b.map(block => block[1])).join('\n');
+  assert.deepEqual(book.chapters.map(chapter => chapter.t).filter(name => /^CHAPTER/.test(name)).map(name => name.replace(/ \(\d+\)$/, '')).filter((name, i, all) => all.indexOf(name) === i), ['CHAPTER I: THE FIRST STONES', 'CHAPTER II: THE LAST STONES']);
+  assert.match(text, /great circle was for, though many had guessed at it\./);
+  assert.doesNotMatch(text, /Google|THE OLD STONES|^\d+$/m);
+});
+
+test('the shelves: every subject has one, and each row is a book that can be opened', () => {
+  const read = file => JSON.parse(readFileSync(new URL('../../site/data/' + file, import.meta.url), 'utf8'));
+  const index = read('shelves/index.json'), topics = read('topics.json');
+  for (const topic of topics.topics) assert.ok(index.topics[topic.id] >= 20, topic.id);
+  const all = new Set();
+  for (const id of Object.keys(index.topics)) {
+    const rows = read(`shelves/${id}.json`);
+    assert.equal(rows.length, index.topics[id]);
+    for (const [book, title, author, year] of rows) { all.add(book); assert.match(book, /^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/); assert.ok(title && typeof author === 'string' && year <= 1930, book); }
+  }
+  assert.equal(all.size, index.books);
+});
+
+test('two devices: the newer place wins, both sides are kept, and what was taken out stays out', async () => {
+  const { merge } = await import('../../site/reading-store.mjs');
+  const star = (key, at) => ({ key, title: key, at });
+  const a = { v: 1, books: { one: { c: 2, at: 20, done: [0, 1] } }, stars: [star('x', 5), star('y', 6)], scans: { s: { p: 9, n: 100, at: 9 } }, gone: { 's:z': 50 } };
+  const b = { v: 1, books: { one: { c: 1, at: 10, done: [0, 4] } }, stars: [star('z', 40), star('y', 6), star('w', 7)], scans: { s: { p: 30, n: 100, at: 12 } } };
+  for (const both of [merge(a, b), merge(b, a)]) {
+    assert.equal(both.books.one.c, 2); assert.deepEqual([...both.books.one.done].sort(), [0, 1, 4]);
+    assert.deepEqual(both.stars.map(item => item.key).sort(), ['w', 'x', 'y']); assert.equal(both.scans.s.p, 30);
+  }
+  assert.deepEqual(merge(merge(a, b), b), merge(a, b));
+});
+
+test('the record leaves the browser locked, and only its own code opens it', async () => {
+  const { seal, open, clean, pretty } = await import('../../site/reading-sync.mjs');
+  const code = clean('7k2mq-0rxwb-9d4tn-hj5vc'), record = { v: 1, books: {}, name: 'secret name' };
+  assert.equal(pretty(code), '7K2MQ-0RXWB-9D4TN-HJ5VC'); assert.equal(clean('too short'), '');
+  const sent = await seal(code, record);
+  assert.doesNotMatch(Buffer.from(sent, 'base64').toString('latin1'), /secret/);
+  assert.deepEqual(await open(code, sent), record);
+  await assert.rejects(open(clean('7K2MQ-0RXWB-9D4TN-HJ5VD'), sent));
+});
+
+test('the sync store: a conflict is refused, other sites cannot write, a code can be deleted', async () => {
+  const { createReadingSync } = await import('../../server/reading/sync.mjs');
+  const kept = new Map(); let n = 0;
+  const store = { get: async key => kept.get(key) || null, set: async (key, value, o = {}) => { const had = kept.get(key); if ((o.ifNew && had) || (o.ifMatch && had?.etag !== o.ifMatch)) return false; kept.set(key, { value, etag: 'e' + ++n }); return true; }, delete: async key => { kept.delete(key); }, update: async (key, change) => { const next = change(kept.get(key)?.value); if (next !== undefined) kept.set(key, { value: next, etag: 'e' + ++n }); return next; } };
+  const handle = createReadingSync({ store }), url = 'https://breakthyrule.com/api/reading?at=' + 'a'.repeat(64);
+  const put = (body, origin = 'https://breakthyrule.com') => handle(new Request(url, { method: 'PUT', headers: { origin, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }), '1.2.3.4');
+  assert.equal((await handle(new Request(url), '1.2.3.4')).status, 404);
+  assert.equal((await put({ data: 'QUJD'.repeat(8) }, 'https://elsewhere.example')).status, 403);
+  const first = await put({ data: 'QUJD'.repeat(8) }); assert.equal(first.status, 200);
+  const { etag } = await first.json();
+  assert.equal((await put({ data: 'QUJE'.repeat(8) })).status, 409); assert.equal((await put({ data: 'QUJE'.repeat(8), etag })).status, 200);
+  assert.equal((await (await handle(new Request(url), '1.2.3.4')).json()).data, 'QUJE'.repeat(8));
+  assert.equal((await handle(new Request(url, { method: 'DELETE', headers: { origin: 'https://breakthyrule.com' } }), '1.2.3.4')).status, 200);
+  assert.equal((await handle(new Request(url), '1.2.3.4')).status, 404);
+});
+
+test('the page proxy asks one place only, for a known kind of page', async () => {
+  const { createBookPage } = await import('../../netlify/functions/book-page.mjs');
+  const asked = [], handle = createBookPage(async url => { asked.push(String(url)); return new Response(new Uint8Array([255, 216, 255]), { headers: { 'content-type': 'image/jpeg' } }); });
+  const ok = await handle(new Request('https://breakthyrule.com/api/book-page?ia=mazeslabyrinthsg1922matt&n=4&w=790'));
+  assert.equal(ok.status, 200); assert.equal(asked[0], 'https://archive.org/download/mazeslabyrinthsg1922matt/page/n4_w800.jpg');
+  for (const bad of ['ia=../x&n=1', 'ia=http://a.b&n=1', 'ia=abc&n=-1', 'ia=abc&n=x']) assert.equal((await handle(new Request('https://breakthyrule.com/api/book-page?' + bad))).status, 400);
+  assert.equal(asked.length, 1);
 });
