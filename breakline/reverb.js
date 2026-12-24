@@ -10,7 +10,7 @@
 // close on every side mean tight; the rest is street. The four sends are crossfaded, so walking from the street under
 // the arcade changes the sound smoothly. Phones get two reverbs (street, covered) and shorter tails.
 // ?reverb=0 leaves it dry. Debug: breakline.reverb() (weights, space, rays).
-import { rayBoxes } from './arena.js?v=0948fbba00bf';
+import { rayBoxes } from './arena.js?v=a7fe3901b809';
 
 const SPACES = {
   street: { decay: 1.5, wet: .2, tone: 4200, slaps: [[.052, .5], [.098, .42], [.146, .3], [.196, .22], [.246, .14]], density: .7 },
