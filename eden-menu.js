@@ -33,6 +33,7 @@
    ['amphitheater-view','Amphitheater','Music in the garden']
   ]],
   ['Your garden',[
+   ['@bag','Your bag','Your shirts, World\'s Fair pages and armour (O)',()=>window.edenBag?.open()],
    ['character-launcher','Your character','Make or change how you look'],
    ['social-launcher','Garden chat','Talk with whoever is here'],
    ['open-library','Read a book','Open the shelf under the tree'],

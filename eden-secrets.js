@@ -126,8 +126,9 @@ window.createEdenSecrets=function({T,scene,camera,renderer,garden,combat,reduced
   const housing=new T.Mesh(new T.BoxGeometry(1.6,1.1,1.2),dark);rig.add(housing);const lens=new T.Mesh(new T.PlaneGeometry(1.35,.85),glow);lens.position.z=.61;rig.add(lens);
   const yoke=new T.Mesh(new T.TorusGeometry(.85,.05,6,16,Math.PI),steel);yoke.rotation.z=Math.PI;yoke.position.y=-.1;rig.add(yoke);
  }
- // Stage control booth with the weather lever.
- const booth=new T.Group();booth.name='Stage control booth';booth.position.set(7.2,0,-26.2);back.add(booth);
+ // Stage control booth with the weather lever. It stands on the garden side of the wall: the door now leads straight to
+ // Nu Apple (app.js updateMatchGate), so nothing behind it can be reached any more.
+ const booth=new T.Group();booth.name='Stage control booth';booth.position.set(3,0,-19.9);back.add(booth);
  const shell=new T.Mesh(new T.BoxGeometry(2.6,2.5,2.2),new T.MeshStandardMaterial({color:0x2f3436,roughness:.75}));shell.position.y=1.25;booth.add(shell);
  const roof=new T.Mesh(new T.BoxGeometry(2.9,.12,2.5),dark);roof.position.y=2.56;booth.add(roof);
  const screen=new T.Mesh(new T.PlaneGeometry(1.5,.7),new T.MeshStandardMaterial({color:0x0b1a14,emissive:0x2bd38a,emissiveIntensity:.6}));screen.position.set(0,1.75,1.105);booth.add(screen);
@@ -142,7 +143,7 @@ window.createEdenSecrets=function({T,scene,camera,renderer,garden,combat,reduced
  const knob=new T.Mesh(new T.SphereGeometry(.06,12,10),new T.MeshStandardMaterial({color:0xb3262a,roughness:.4}));knob.position.y=.43;lever.add(knob);
  knob.userData.onPick=()=>pullLever();handle.userData.onPick=knob.userData.onPick;addPickable(knob);addPickable(handle);
  // Cables snake from the booth to the wall.
- for(const [dx,dz] of [[-4,1],[3,.6],[9,.9]]){const curve=new T.CatmullRomCurve3([new T.Vector3(7.2,.04,-25),new T.Vector3(7.2+dx*.5,.04,-24+dz),new T.Vector3(7.2+dx,.04,door.z-2.2)]);back.add(new T.Mesh(new T.TubeGeometry(curve,24,.035,6),dark));}
+ for(const [dx,dz] of [[-4,1],[3,.6],[9,.9]]){const curve=new T.CatmullRomCurve3([new T.Vector3(3,.04,-19.6),new T.Vector3(3+dx*.5,.04,-19+dz*.4),new T.Vector3(3+dx,.04,door.z+.1)]);back.add(new T.Mesh(new T.TubeGeometry(curve,24,.035,6),dark));}
  back.traverse(n=>{if(n.isMesh){n.castShadow=false;n.receiveShadow=true;}});
  const STAGES=[{value:0,name:'DAY',text:'The crew\'s sun comes back on.'},{value:.5,name:'DUSK',text:'The stage lights dim to dusk.'},{value:1,name:'NIGHT',text:'Someone cut the sun. Night falls on the set.'}];
  let stageIndex=0,leverAnim=0;
@@ -160,7 +161,7 @@ window.createEdenSecrets=function({T,scene,camera,renderer,garden,combat,reduced
   if(shared?.live?.()&&shared.canFight?.())shared.send({t:'weather',stage:STAGES[stageIndex].value});
   if(!progress.lever){progress.lever=true;changed();}
  }
- register({position:new T.Vector3(7.2,0,-24.6),radius:2.4,height:1.3,label:()=>'PULL THE WEATHER LEVER · '+STAGES[(stageIndex+1)%3].name,action:pullLever});
+ register({position:new T.Vector3(3,0,-18.4),radius:2.4,height:1.3,label:()=>'PULL THE WEATHER LEVER · '+STAGES[(stageIndex+1)%3].name,action:pullLever});
  // The door is the way into the open match; opening it is remembered as progress.
  function tryDoor(){
   if(!progress.doorOpened){progress.doorOpened=true;changed();}

@@ -422,9 +422,13 @@ G.openWorld={fort:fort.lab,topple,damage,hpOf,outsideRay,clearTimings(){timing.f
  teleport(x,z){pos.set(x,groundAt(x,z)+1.75,z);vel.set(0,0,0);motion.reset?.();},turn(a,p=pitch){yaw=a;pitch=p;},
  lookAt(x,y,z){const dx=x-pos.x,dy=y-pos.y,dz=z-pos.z;yaw=Math.atan2(dx,dz);pitch=Math.atan2(dy,Math.hypot(dx,dz));},hold(k,on=true){on?held.add(k):held.delete(k);},
  get ready(){return live.size>=9&&!queue.length&&!pending.size;},get fortReady(){return fort.debris.stats().physics!=='loading';},mode,realm,lock(){if(!phone&&!locked())try{canvas.requestPointerLock?.()?.catch?.(()=>{});}catch{}},unlock(){if(locked())document.exitPointerLock?.();}};
+// Chimes for the goal: a palace found or a race won, each lantern a step up the scale, and a lantern gone out.
+let bells=null;function chime(kind,n=0){try{bells??=new (G.AudioContext||G.webkitAudioContext)();const t=bells.currentTime,ring=(f,at,len,v)=>{const osc=bells.createOscillator(),g=bells.createGain();osc.type='triangle';osc.frequency.value=f;g.gain.setValueAtTime(.0001,t+at);g.gain.exponentialRampToValueAtTime(v,t+at+.015);g.gain.exponentialRampToValueAtTime(.0001,t+at+len);osc.connect(g).connect(bells.destination);osc.start(t+at);osc.stop(t+at+len+.02);};
+ const scale=[0,2,4,7,9,12,14,16,19];if(kind==='lantern')ring(392*2**((scale[n]??0)/12),0,.5,.09);else if(kind==='out'){ring(220,0,.35,.07);ring(165,.16,.5,.07);}else [0,4,7,12].forEach((s,i)=>ring(392*2**(s/12),i*.11,.9,.08));}catch{}}
 // The goal (open-world-mode.js): palaces to find, waystones to travel between, buildings razed and fort pieces raised.
 mode?.start({T,seed,layout,gen,phone,world,pos,far:FAR,groundAt,door:DOOR,status:t=>fort.status(t),
  clear(x,z,r=1.2){for(const [wx,wz,w,d,h=9] of gen.colliders(dataOf(Math.floor(x/C),Math.floor(z/C))).walls)if(h>1&&Math.abs(x-wx)<w/2+r&&Math.abs(z-wz)<d/2+r)return false;return true;},
+ sound:chime,
  travel(x,z,face){G.openWorld.teleport(x,z);yaw=face;pitch=0;},
  lock(){if(!phone&&!locked())try{canvas.requestPointerLock?.()?.catch?.(()=>{});}catch{}},unlock(){if(locked())document.exitPointerLock?.();}});
 fort.context.onEvent(e=>{if(e.t==='place'&&e.origin&&Math.hypot(e.origin[0]-pos.x,e.origin[2]-pos.z)<40&&!realm?.lordWork)mode?.raised();});

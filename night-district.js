@@ -1,4 +1,7 @@
 'use strict';
+// The landmarks' files, nearest the door first, for app.js to download while somebody walks towards the door (the bytes
+// only: nothing is unpacked, so the garden stays smooth). Keep in step with MODELS and BUILT_V below.
+window.nightLandmarkFiles=()=>['moon-temple','shrine-observatory','mayan-theatre','citadel-hotel','girard-gate','high-tower','egyptian-gardens','palace-of-mirrors','redwood-chapel','first-cathedral','campanile','three-arches','rose-window','organ-tower'].flatMap(n=>['/assets/night/'+n+'.glb','/assets/night/built/'+n+'.glb?v=1']);
 window.createNightDistrict=function(T,scene,{stone,leafMat,layout,reduced,prepareModel=null}){
  const root=new T.Group();root.name='Beyond Eden / the old civilization';scene.add(root);
  const cube=new T.BoxGeometry(1,1,1),shaft=new T.CylinderGeometry(1,1,1,12),orb=new T.SphereGeometry(1,24,16),dome=new T.SphereGeometry(1,32,16,0,Math.PI*2,0,Math.PI/2);
@@ -118,7 +121,7 @@ window.createNightDistrict=function(T,scene,{stone,leafMat,layout,reduced,prepar
  // Stream one GLB at a time. A prepared district retains its bounded model set;
  // distant landmarks use the original architectural shells instead of being
  // decoded again on every return. Unprepared streams can still release at 130 m.
- const loadedModels=new Map(),priorityModels=new Set();let modelInFlight=false,disposed=false,lodEnabled=true,retainPrepared=false;
+ const loadedModels=new Map(),priorityModels=new Set();let modelsInFlight=0,disposed=false,lodEnabled=true,retainPrepared=false;
  // Phones keep a smaller ring of landmarks resident (load within 60 m, release past 95 m) and shrink each model's
  // maps on arrival (colour 512 px, detail maps 256 px): all fourteen at full size were ~400 MB of textures, enough
  // for iOS to kill the tab on the way through the door. Desktop keeps every prepared landmark at full size.
@@ -134,7 +137,8 @@ window.createNightDistrict=function(T,scene,{stone,leafMat,layout,reduced,prepar
   for(const [id,entry] of loadedModels)if(!retainPrepared&&distance(entry.s)>RELEASE_PAST){
    root.remove(entry.scene);releaseModel(entry.scene);showShell(entry.shell,true);loadedModels.delete(id);modelState[id]='waiting';pendingModels.push(entry);}
   for(const entry of loadedModels.values()){const d=distance(entry.s),high=!lodEnabled||d<(entry.scene.visible?82:72);if(high&&!entry.scene.visible)window.edenMatrix?.form(T,entry.scene,{duration:2.2,scene:root.parent});entry.scene.visible=high;showShell(entry.shell,!high);}
-  if(modelInFlight)return;
+  // One at a time in play; several while the loading screen hides the work (desktop: phones have not the memory).
+  if(modelsInFlight>=(!phone&&window.edenLoadingHidden?.()?4:1))return;
   let next=pendingModels.findIndex(p=>priorityModels.has(p.s.id)),nearest=LOAD_WITHIN;
   if(next<0)pendingModels.forEach((p,i)=>{const d=distance(p.s);if(d<nearest){nearest=d;next=i;}});
   if(next<0)return;
@@ -149,7 +153,7 @@ window.createNightDistrict=function(T,scene,{stone,leafMat,layout,reduced,prepar
  // page still draws as it is. '<name>@wash' is a washed copy of <name>. If the re-cut file fails, the original stands.
  const BUILT_V='1';
  async function built(s,model,original){
-  let cut=null;try{cut=(await window.showroomAssets.model(builtUrl(model.url))).scene;}catch{}
+  let cut=null;try{cut=(await window.showroomAssets.model(builtUrl(model.url),{priority:'high'})).scene;}catch{}
   if(!cut)return original;
   const mats=new Map(),washed=new Map();original.traverse(o=>{if(o.isMesh)for(const m of [].concat(o.material))mats.set(m.name,m);});
   cut.traverse(o=>{if(!o.isMesh)return;const own=o.material,base=own.name.replace(/@wash$/,'');let m=mats.get(base);if(!m)return;
@@ -172,8 +176,8 @@ window.createNightDistrict=function(T,scene,{stone,leafMat,layout,reduced,prepar
   for(const [m,w] of weather)m.userData.mxWeather=w;
  }
  function fetchModel(s,model,shell){
-  modelState[s.id]='loading';modelInFlight=true;
-  window.showroomAssets?.model(model.url).then(async gltf=>{
+  modelState[s.id]='loading';modelsInFlight++;
+  window.showroomAssets?.model(model.url,{priority:'high'}).then(async gltf=>{
    if(disposed){releaseModel(gltf.scene);return;}
    const scene=OLD?gltf.scene:await built(s,model,gltf.scene);if(disposed){releaseModel(scene);return;}
    if(!OLD)dress(s,scene);scene.name=s.name+' (modelled)';scene.userData.landmarkModel=true;scene.position.set(s.x,0,s.z);
@@ -182,7 +186,7 @@ window.createNightDistrict=function(T,scene,{stone,leafMat,layout,reduced,prepar
    window.edenMatrix?.surface(T,scene,{kind:'model',wash:OLD});window.edenBaked?.registerStatic(scene);if(prepareModel)await prepareModel(scene);else if(warmup)await warmup.prepare(scene);if(disposed){releaseModel(scene);return;}
    showShell(shell,false);root.add(scene);window.edenMatrix?.form(T,scene,{duration:2.6,scene:root.parent});modelState[s.id]='model';loadedModels.set(s.id,{s,model,shell,scene});breaker?.attach(s,scene);if(breaker&&!breaker.warmed)setTimeout(()=>breaker.warm(window.breakThyRuleShowroom?.renderer?.(),window.edenCamera,root.parent),500);
   }).catch(error=>{if(disposed)return;modelState[s.id]='fallback';console.warn(s.name+' model unavailable; keeping the procedural building',error);})
-   .finally(()=>{modelInFlight=false;});
+   .finally(()=>{modelsInFlight--;});
  }
  // Parkour: every roof is a walkable surface (parkour.js), and each building has a staircase of stacked crates against
  // one side wall, each tier within a climb of the last, so any roof can be reached. Walls carry their height so you are
@@ -268,9 +272,9 @@ window.createNightDistrict=function(T,scene,{stone,leafMat,layout,reduced,prepar
    Object.assign(l.shadow,{bias:-.003,normalBias:.035,radius:2,autoUpdate:false});l.shadow.mapSize.set(512,512);l.shadow.camera.near=.2;l.shadow.camera.layers.set(SHADOW_LAYER);scene.add(l);shadowPool.push(l);castersAt=-1e9;}}
  setLampShadows(window.edenLampShadows);
  const pageRoot=new T.Group();root.add(pageRoot);const pages=new Map();
- const paper=document.createElement('canvas');paper.width=256;paper.height=384;const ctx=paper.getContext('2d');ctx.fillStyle='#dfd5b5';ctx.fillRect(0,0,256,384);ctx.strokeStyle='#85764f';ctx.lineWidth=2;ctx.strokeRect(15,15,226,354);ctx.beginPath();ctx.arc(128,98,37,0,Math.PI*2);ctx.moveTo(89,124);ctx.lineTo(128,51);ctx.lineTo(167,124);ctx.closePath();ctx.stroke();for(let y=169;y<325;y+=15){ctx.fillStyle=y%3?'#746851':'#afa083';ctx.fillRect(36,y,184-((y*7)%50),2);}const pageMap=new T.CanvasTexture(paper);pageMap.colorSpace=T.SRGBColorSpace;
- const pageMat=new T.MeshStandardMaterial({map:pageMap,roughness:1,side:T.DoubleSide,emissive:0xffd295,emissiveIntensity:.22});
- function setPages(list,collected){for(const item of list){let p=pages.get(item.id);if(!p){p=new T.Group();p.name='Lost page '+(item.id+1);const sheet=mesh(p,new T.PlaneGeometry(.48,.68),pageMat,0,1.25,0);sheet.rotation.x=-.17;box(p,charcoal,0,.45,0,.5,.9,.5);box(p,brass,0,.93,0,.65,.06,.65);pageRoot.add(p);pages.set(item.id,p);}p.position.set(item.x,0,item.z);p.visible=!collected.includes(item.id);}}
+ const pageMat=new T.MeshStandardMaterial({color:0xe0cfa2,roughness:1,side:T.DoubleSide});let fairs=null,had=-1;
+ // Each hunt hides eight random sheets of the World's Fairs book (eden-bag.js); they are dealt again when a new hunt begins.
+ function setPages(list,collected){if(window.edenBag&&(!fairs||collected.length<had)){fairs=window.edenBag.deal(8);pages.forEach((p,id)=>{const s=p.getObjectByName('Lost page');if(s)s.material=window.edenBag.material(T,fairs[id%8]);});}had=collected.length;for(const item of list){let p=pages.get(item.id);if(!p){p=new T.Group();p.name='Lost page '+(item.id+1);const sheet=fairs?window.edenBag.sheet(T,fairs[item.id%8],.68):new T.Mesh(new T.PlaneGeometry(.48,.68),pageMat);sheet.position.set(0,1.25,0);p.add(sheet);sheet.rotation.x=-.17;box(p,charcoal,0,.45,0,.5,.9,.5);box(p,brass,0,.93,0,.65,.06,.65);pageRoot.add(p);pages.set(item.id,p);}p.position.set(item.x,0,item.z);p.visible=!collected.includes(item.id);}}
  const watcher=new T.Group();watcher.name='The Attendant';scene.add(watcher);watcher.visible=false;
  const robe=new T.MeshStandardMaterial({color:0x10151a,roughness:.87}),mask=new T.MeshStandardMaterial({color:0xe0dccc,roughness:.45});
  mesh(watcher,new T.CylinderGeometry(.21,.38,2.3,16),robe,0,1.48,0);mesh(watcher,orb,robe,0,2.72,0,.36,.25,.2);
@@ -284,7 +288,7 @@ window.createNightDistrict=function(T,scene,{stone,leafMat,layout,reduced,prepar
  return {root,watcher,walls,lamps,breaker,breakerHooks,
   // onDamage(fn): fn(landmarkId) after a landmark's walls follow a blast, a topple or the reboot (look layers use it).
   // dropWalls(test): take walls out for good (also from the copy the reboot puts back).
-  prefetch,onDamage(fn){damageHooks.push(fn);},dropWalls(test){let n=0;for(const list of [walls,original.walls])if(list)for(let i=list.length-1;i>=0;i--)if(test(list[i])){list.splice(i,1);if(list===walls)n++;}walls.revision=(walls.revision||0)+1;return n;},routes:authority?.routes||[],setPages,setLOD(on){lodEnabled=!!on;},setLampShadows(n){if((n|0)!==activeShadows&&!disposed)setLampShadows(n);},get lampShadows(){return activeShadows;},prepare(ids){if(disposed)return;if(ids.length>=layout.landmarks.length&&!phone)retainPrepared=true;for(const id of ids)if(modelState[id]==='waiting')priorityModels.add(id);},dispose(){disposed=true;snapshot=null;pendingModels.length=0;priorityModels.clear();for(const entry of loadedModels.values())releaseModel(entry.scene);loadedModels.clear();window.edenBaked?.unregisterStatic(root);for(const light of lightPool)scene.remove(light);setLampShadows(0);},setState(value){if(disposed)return;if(value&&value.code!==snapshot?.code)watcher.position.set(value.watcher.x,value.watcher.y||0,value.watcher.z);snapshot=value;watcher.visible=!!value&&value.phase==='playing'&&value.huntStarted!==false;if(value)setPages(value.pages,value.collected);else pageRoot.visible=false;},
+  fairOf:id=>fairs?.[id%8]??null,prefetch,onDamage(fn){damageHooks.push(fn);},dropWalls(test){let n=0;for(const list of [walls,original.walls])if(list)for(let i=list.length-1;i>=0;i--)if(test(list[i])){list.splice(i,1);if(list===walls)n++;}walls.revision=(walls.revision||0)+1;return n;},routes:authority?.routes||[],setPages,setLOD(on){lodEnabled=!!on;},setLampShadows(n){if((n|0)!==activeShadows&&!disposed)setLampShadows(n);},get lampShadows(){return activeShadows;},prepare(ids){if(disposed)return;if(ids.length>=layout.landmarks.length&&!phone)retainPrepared=true;for(const id of ids)if(modelState[id]==='waiting')priorityModels.add(id);},dispose(){disposed=true;snapshot=null;pendingModels.length=0;priorityModels.clear();for(const entry of loadedModels.values())releaseModel(entry.scene);loadedModels.clear();window.edenBaked?.unregisterStatic(root);for(const light of lightPool)scene.remove(light);setLampShadows(0);},setState(value){if(disposed)return;if(value&&value.code!==snapshot?.code)watcher.position.set(value.watcher.x,value.watcher.y||0,value.watcher.z);snapshot=value;watcher.visible=!!value&&(value.phase==='playing'||value.phase==='lost')&&value.huntStarted!==false;if(value)setPages(value.pages,value.collected);else pageRoot.visible=false;},
   // feet: the height of the player's feet, when known: walls lower than a step up from there do not block.
   // Same answer as testing every wall, through a 4 m grid of them (rebuilt when walls are added): called for every step.
   blocks(p,feet=null){if(feet==null&&window.parkourGrips?.onCart?.(p.x,p.z,.35))return true;/* bots, crowds and cars go round the leaf carts */const g=wallGrid();const list=g.cells.get(Math.floor(p.x/4)+','+Math.floor(p.z/4));if(!list)return false;for(let i=0;i<list.length;i++){const W=list[i],h=W[4]??99;if(Math.abs(p.x-W[0])<W[2]/2+.3&&Math.abs(p.z-W[1])<W[3]/2+.3&&(feet==null||h>feet+.45)&&!(W[5]>=(feet??0)+1.9))return true;}return false;},surfaces,climbs,
