@@ -67,6 +67,13 @@ to = "https://lillypads-macbook-air.tail4736c7.ts.net:10000/api/nu-apple/:splat"
 status = 200
 force = true
 
+# The One World, the same way (one-world.js tries the game host first).
+[[redirects]]
+from = "/api/one-world/*"
+to = "https://lillypads-macbook-air.tail4736c7.ts.net:10000/api/one-world/:splat"
+status = 200
+force = true
+
 [[redirects]]
 from = "/play"
 to = "/showroom.html"
