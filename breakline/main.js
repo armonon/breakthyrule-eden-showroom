@@ -5,24 +5,28 @@
 // The player moves with the game's own movement (player-movement.js + parkour.js through expedition-controller.js:
 // sprint, slide, vault and clamber), with this mode's kit on top: thrust, ground pound, a hover while aiming in the
 // air and a sprinting shoulder charge. Bots press the same buttons through the same weapon code.
-import { movementWorld, navGrid, rayBoxes, setBarrier, floorAt, TEAM, PAD_X, BOUNDS } from './arena.js?v=0';
-import { WEAPONS, LOADOUT, PRESET, applyDamage, damageAt, makeFighter, arm, MEDALS } from './rules.js?v=0';
-import { createFigure, gunMesh } from './fighters.js?v=0';
-import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=0';
-import { createSim, findHolds } from './sim.js?v=0';
-import { installMovement, makeMover } from './sim-move.js?v=0';
+import { movementWorld, navGrid, rayBoxes, setBarrier, floorAt, TEAM, PAD_X, BOUNDS } from './arena.js?v=0948fbba00bf';
+import { WEAPONS, LOADOUT, PRESET, applyDamage, damageAt, makeFighter, arm, MEDALS } from './rules.js?v=0948fbba00bf';
+import { createFigure, gunMesh } from './fighters.js?v=0948fbba00bf';
+import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=0948fbba00bf';
+import { createSim, findHolds } from './sim.js?v=0948fbba00bf';
+import { installMovement, makeMover } from './sim-move.js?v=0948fbba00bf';
 
-import { createHooks } from './hooks.js?v=0';
-import { install as installBodies } from './bodies.js?v=0';
-import { install as installViewGuns } from './viewguns.js?v=0';
-import { install as installMaps, mapId, mapLayout, buildMap, loadMap } from './maps.js?v=0';
-import { install as installThermal } from './thermal.js?v=0';
-import { install as installFeel } from './feel.js?v=0';
-import { install as installImpacts } from './impacts.js?v=0';
-import { install as installStyles } from './styles.js?v=0';
-import { install as installPost, tierAtLoad, patchChunks } from './post.js?v=0';
-import { install as installReverb } from './reverb.js?v=0';
-import { install as installFx } from './fx.js?v=0';
+import { createHooks } from './hooks.js?v=0948fbba00bf';
+import { install as installBodies } from './bodies.js?v=0948fbba00bf';
+import { install as installViewGuns } from './viewguns.js?v=0948fbba00bf';
+import { install as installMaps, mapId, mapLayout, buildMap, loadMap } from './maps.js?v=0948fbba00bf';
+import { install as installThermal } from './thermal.js?v=0948fbba00bf';
+import { install as installFeel } from './feel.js?v=0948fbba00bf';
+import { install as installImpacts } from './impacts.js?v=0948fbba00bf';
+import { install as installStyles } from './styles.js?v=0948fbba00bf';
+import { install as installPost, tierAtLoad, patchChunks } from './post.js?v=0948fbba00bf';
+import { install as installReverb } from './reverb.js?v=0948fbba00bf';
+import { install as installFx } from './fx.js?v=0948fbba00bf';
+import { install as installCues } from './cues.js?v=0948fbba00bf';
+import { install as installReport } from './report.js?v=0948fbba00bf';
+import { install as installCoach } from './coach.js?v=0948fbba00bf';
+import { install as installOptions, applyPalette } from './options.js?v=0948fbba00bf';
 
 const THREE = window.THREE;
 // The parts' shared context: filled in before anything is played (see docs/breakline/README.md).
@@ -34,6 +38,7 @@ const NAMES = ['ASH', 'VEGA', 'ORRIN', 'KESTREL', 'MARLO', 'JUNO', 'REYES', 'SAB
 const SETTINGS_KEY = 'breakline-settings-v1';
 const settings = Object.assign({ map: 'nuapple', difficulty: 'normal', size: 4, recharge: false, flag: true, sens: 1, fov: 78, volume: .8, thermal: true, thermalColor: 'iron', look: 'form', style: 'none' }, (() => { try { return JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}'); } catch { return {}; } })());   // storage can be blocked, or hold something unreadable
 const saveSettings = () => { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch { /* blocked or full: kept for this visit */ } };
+applyPalette(settings, TEAM);   // the player's team colours (options.js), before anything is built in them
 // Nu Apple's look (menu LOOK): 'form' (modelled in Form Studio, the default), 'splat' (the Gaussian splat over it, desktop only)
 // or 'boxes' (the plain box look). ?splat= and ?form=0 in the address win over the setting. It is read while the map loads,
 // so changing it reloads the page (see the LOOK select below).
@@ -226,7 +231,7 @@ function settle() {
 function newMatch() {
   setMap(visitMap || settings.map);
   const botSeat = game.botSeat;
-  sim.newMatch({ size: settings.size, humans: [0] });
+  sim.newMatch({ size: settings.size, humans: [0], practice: ctx.practice || null });   // ctx.practice: the range (coach.js)
   if (controller) controller = game.me.ctl || controller;
   if (botSeat) { game.me.bot = true; game.me.brain = createBrain(game.me, game); }
   prewarm();
@@ -252,7 +257,7 @@ function prewarm() {
   renderer.setRenderTarget(null);
   for (const o of culled) o.frustumCulled = true; warmed = true;
   for (const o of undo) o.visible = false;
-  setViewGun(game.me.weapons[0].kind);
+  setViewGun(game.me.weapons[game.me.slot].kind);
 }
 
 // ---------------------------------------------------------------- pickups, the flag, grenades: the pictures of sim.js's data
@@ -350,7 +355,7 @@ hooks.on('explode', (x, y, z, info) => {
 hooks.on('shot', (f, ex, ey, ez, wall) => {
   const me = isMe(f), [ox, oy, oz] = eyeOf(f), [bx, , bz] = dirOf(f), rx = Math.cos(f.yaw), rz = -Math.sin(f.yaw);
   const m = me ? [ox + bx * .6 - rx * .14, oy - .12, oz + bz * .6 - rz * .14] : f.fig.muzzle().toArray();
-  (ctx.fx?.tracer || tracer)(m[0], m[1], m[2], ex, ey, ez, TEAM[f.team].color === 0xff8a2a ? 0xffb070 : 0x8fe4ff);
+  (ctx.fx?.tracer || tracer)(m[0], m[1], m[2], ex, ey, ez, f.team === 0 ? 0xffb070 : 0x8fe4ff);
   if (wall && !ctx.hitFx) { burst(ex, ey, ez, 0xffe0b0, 5, 2.5, .05, .25); if (Math.random() < .2) snd('ricochet', ex, ey, ez, .35); }   // impacts.js draws hits by material
 });
 hooks.on('fire', (f, w, W) => {
@@ -408,7 +413,7 @@ function tick() {
   if (game.phase === 'over' || game.phase === 'menu') return;   // a finished match never ticks on
   const f = game.me;
   if (controller) { const c = controller.position; P.prevEye = P.prevEye || [0, 0, 0]; P.prevEye[0] = c.x; P.prevEye[1] = c.y; P.prevEye[2] = c.z; }
-  if (net?.active) { net.tick(); stepFx(DT); return; }
+  if (net?.active) { net.tick(); hooks.emit('tick', DT); stepFx(DT); return; }   // the parts' per-tick work (hit cues, recoil recovery, replay, sound cues) runs online too
   if (f && !f.bot && f.alive && f.ctl) feedInput(f);
   sim.tick(); stepFx(DT);
 }
@@ -437,6 +442,7 @@ function feed(by, o, how, head) {
   hud.feed.prepend(d); while (hud.feed.children.length > 5) hud.feed.lastChild.remove(); setTimeout(() => d.remove(), 6000);
 }
 function boardHTML() {
+  if (ctx.boardHTML) return ctx.boardHTML();   // report.js draws the full board
   return [0, 1].map(t => `<div class="team t${t}"><h3 style="color:${TEAM[t].css}">${TEAM[t].name} <span>${game.score[t]}</span></h3>${game.fighters.filter(f => f.team === t).sort((a, b) => b.kills - a.kills).map(f => `<div class="row${f === game.me ? ' me' : ''}${f.alive ? '' : ' dead'}"><span>${f.name}</span><span>${f.kills}</span><span>${f.deaths}</span><span>${Math.round(f.damage)}</span><span>${f.caps}</span></div>`).join('')}</div>`).join('') + '<p class="keys">KILLS · DEATHS · DAMAGE · FLAGS</p>';
 }
 const fmt = s => { s = Math.max(0, Math.ceil(s)); return `${(s / 60) | 0}:${String(s % 60).padStart(2, '0')}`; };
@@ -706,7 +712,7 @@ if (!controller) { $('play').disabled = true; $('menu-note').textContent = 'The 
 if (matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches) $('menu-note').textContent = 'BREAKLINE needs a keyboard and mouse or a controller.';
 Object.assign(ctx, { setMap, renderer, scene, camera, viewScene, viewCam, viewRig, sun, settings, saveSettings, game, P, L, arena, nav, los, sight, hud, $, put, rules: () => rules, controller: () => controller,
   snd, tone, announce, banner, swap, pause, paused: () => paused, audio: () => ({ actx, master }), medal, toast, burst, tracer, blast, eyeOf, dirOf, hitFighter, trace, damage, explode, throwFrag, nades, crackle, setViewGun, floorAt, WEAPONS, TEAM, showViewModel });
-for (const install of [installMaps, installFx, installBodies, installViewGuns, installThermal, installFeel, installImpacts, installStyles, installPost, installReverb]) try { install(ctx); } catch (e) { console.error('[breakline] part failed to start', e); }
+for (const install of [installMaps, installFx, installBodies, installViewGuns, installThermal, installFeel, installImpacts, installStyles, installPost, installReverb, installCues, installReport, installCoach, installOptions]) try { install(ctx); } catch (e) { console.error('[breakline] part failed to start', e); }
 ensureFlagMesh();
 // The splat (docs/breakline/10-splat-bake.md): Nu Apple drawn as a Gaussian splat over the Form look, on desktop only.
 // Opt-in (?splat=1, menu LOOK): it holds 60 fps, but walls within 2 m smear where the Form look is crisp and phase 4's
@@ -722,7 +728,7 @@ function maybeSplat() {
   if (splatStarted || splatQuery === '0' || (!splatQuery && !SPLAT_BY_DEFAULT)) return;
   if ((!splatQuery || splatQuery === '1') && (L.id !== 'nuapple' || phoneLike())) return;
   splatStarted = true;
-  import('./splat.js?v=0').then(m => m.install(ctx)).catch(e => console.warn('[breakline] the splat did not start; the Form look stays', e));
+  import('./splat.js?v=0948fbba00bf').then(m => m.install(ctx)).catch(e => console.warn('[breakline] the splat did not start; the Form look stays', e));
 }
 maybeSplat();
 // ---------------------------------------------------------------- online: net.js is fetched only when ONLINE is pressed
@@ -737,7 +743,7 @@ async function goOnline(code) {
   startAudio(); onlineNote('Connecting…');
   for (const b of ['online', 'room-join']) $(b).disabled = true;
   try {
-    if (!net) { const { createNet } = await import('./net.js?v=0'); net = createNet(ctx); window.breaklineNet = net; }
+    if (!net) { const { createNet } = await import('./net.js?v=0948fbba00bf'); net = createNet(ctx); window.breaklineNet = net; }
   } catch (e) { console.error(e); onlineNote('Online play did not load.', true); for (const b of ['online', 'room-join']) $(b).disabled = false; return; }
   net.join(code, { status: onlineNote, failed: () => { for (const b of ['online', 'room-join']) $(b).disabled = false; } });
 }
