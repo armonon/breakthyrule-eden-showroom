@@ -5,3 +5,7 @@ Everything else the map loads already lives in the repository: the landmarks (as
 form/tex/ (Nu Apple's surfaces, 1024 px WebP)
   plaster-worn.webp        Poly Haven "Plastered Wall" (plastered_wall), CC0, polyhaven.com/a/plastered_wall
   roof-slate.webp, -n      Poly Haven "Roof Slates 03" (roof_slates_03), CC0, polyhaven.com/a/roof_slates_03
+
+SHAKE IT UP (assets/breakline/shake/surfaces-*.webp, made by tools/breakline/shake/build-surfaces.py): thirteen surfaces packed into one
+picture from scans already in this repository (assets/breakline/form/tex, assets/beyond-eden/scan, assets/cowninja, assets/look-pilot/rooms,
+the castle's), all CC0 from Poly Haven and ambientCG; see those folders' own credits. The sky is assets/eden-photo/sky-4k.webp.

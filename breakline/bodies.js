@@ -4,9 +4,9 @@
 //
 // A body is made once per seat (team, index) and reused for every round and match. Until its person has loaded (or if it
 // never does) the old box figure from fighters.js stands in.
-import { TEAM, floorAt } from './arena.js?v=fc18d6a6e0df';
-import { createFigure as boxFigure } from './fighters.js?v=fc18d6a6e0df';
-import { createLooks } from './looks.js?v=fc18d6a6e0df';
+import { TEAM, floorAt } from './arena.js?v=bd16822581f3';
+import { createFigure as boxFigure } from './fighters.js?v=bd16822581f3';
+import { createLooks } from './looks.js?v=bd16822581f3';
 
 // Four people a team. Their heads and hair are not drawn: the helmet replaces them.
 const PEOPLE = [['boulevard', 'harbor', 'riviera', 'marina'], ['midnight', 'coast', 'garden', 'sunset']];
@@ -463,7 +463,7 @@ export function install(ctx) {
     function freeze() {
       if (!ragLive) return; rag.apply(); rag.end(); ragLive = false; const i = live.indexOf(api); if (i >= 0) live.splice(i, 1);
     }
-    function kill(dir, info) {
+    function kill(dir, info) { whole(); if (st.legs) { st.legs = false; showGun(); }
       st.dead = true; shell.visible = false; st.shell = 0;
       box.kill(dir);
       if (!person) return;
@@ -511,7 +511,16 @@ export function install(ctx) {
       return Math.min(4, n);
     }
 
+    // The player's own legs (f.ownLegs, SHAKE IT UP): the whole body is posed as anybody's, then folded away above the belt, a jacket's hem in its place.
+    let hem = null;
     function update(dt, opts) {
+      if (!person || st.fighter !== ctx.game.me) { pose(dt, opts); return; }
+      const legs = !!st.fighter.ownLegs && !st.dead; whole(); pose(dt, opts);
+      if (legs) { joints.waist.scale.setScalar(1e-4); if (!hem) { hem = new T.Mesh(new T.SphereGeometry(1, 20, 8), new T.MeshStandardMaterial({ color: 0x465064, roughness: .95 })); hem.scale.set(.2, .1, .165); hem.receiveShadow = true; } if (hem.parent !== joints.waist.parent) joints.waist.parent.add(hem); hem.position.copy(joints.waist.position); hem.position.y -= .02; hem.visible = true; const w = held(); if (w) w.visible = false; if (flag) flag.visible = false; } else if (st.legs) showGun();
+      st.legs = legs;
+    }
+    function whole() { if (person && joints?.waist && joints.waist.scale.x < 1) { joints.waist.scale.setScalar(1); if (hem) hem.visible = false; root.updateMatrixWorld(true); } }
+    function pose(dt, opts) {
       st.shell = Math.max(0, st.shell - dt * 3.2);
       if (shell.material.uniforms) { if (shell.visible) shell.visible = ctx.fx.shieldStep(shell, dt); } else { shell.visible = st.shell > .01; shell.material.opacity = st.shell * .45; }
       if (!person) { box.update(dt, opts); return; }
@@ -522,7 +531,7 @@ export function install(ctx) {
       }
       const f = st.fighter, o = opts || {};
       // The player's own body is only drawn when thrown from the bay (or dead, above): nothing to pose otherwise.
-      if (f === ctx.game.me && !f.launch && !st.double) return;
+      if (f === ctx.game.me && !f.launch && !f.ownLegs && !st.double) return;
       // Events are caught every frame even when the pose is not.
       if (f.firedAt !== st.fired) { if (f.firedAt > st.fired) st.kick = 1; st.fired = f.firedAt; }
       const sw = o.swing || 0; if (sw > st.swing + .2) { if (sw > .8) st.strike = 1; else st.throwing = 1; } st.swing = sw;

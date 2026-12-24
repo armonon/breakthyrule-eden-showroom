@@ -15,13 +15,13 @@
 //   broke falling landed shake slam spring rebuilt   the breakable building (shake-sim.js)
 //   shot(f, x, y, z, wall)     now carries whether the line ended on a wall
 // A fighter's input is `f.in` (see INPUT): the page fills it for the one at the keyboard, the server for each person.
-import { rayBoxes, floorAt, setBarrier, BOUNDS, PAD_X, TEAM, SEATS } from './arena.js?v=fc18d6a6e0df';
-import { WEAPONS, PRESET, applyDamage, damageAt, makeFighter, arm, loadoutFor, padKind } from './rules.js?v=fc18d6a6e0df';
-import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=fc18d6a6e0df';
+import { rayBoxes, floorAt, setBarrier, BOUNDS, PAD_X, TEAM, SEATS } from './arena.js?v=bd16822581f3';
+import { WEAPONS, PRESET, applyDamage, damageAt, makeFighter, arm, loadoutFor, padKind } from './rules.js?v=bd16822581f3';
+import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=bd16822581f3';
 
 export const DT = 1 / 60;
 // The bots are Nu Apple residents (residents.js, made from the seeded society): their names, and their looks on the page.
-import { NAMES } from './residents.js?v=fc18d6a6e0df';
+import { NAMES } from './residents.js?v=bd16822581f3';
 export { NAMES };
 // A free for all needs more names than there are residents; these borrow a look (looks.js).
 export const MORE_NAMES = ['IVY MERCER', 'OTIS VANE', 'NELL QUILL', 'RUFUS ADEYEMI', 'PEARL DUNMORE', 'SILAS WREN', 'HATTIE BLOOM', 'EZRA LINDQVIST'];
@@ -60,7 +60,7 @@ export function createSim(o) {
   const settings = o.settings || {};
   const rulesNow = () => ({ ...PRESET, recharge: !!settings.recharge, ...(L.rules?.preset || {}) });
   let rules = rulesNow();
-  const bindLayout = () => { game.level = game.dig = game.shake = game.falls = null; X = L.rules?.bind({ game, L, emit, damage, rand, addPickup, launch }) || null; };
+  const bindLayout = () => { game.level = game.dig = game.shake = game.falls = game.wet = null; X = L.rules?.bind({ game, L, emit, damage, rand, addPickup, launch }) || null; };
   const emit = (name, a, b, c, d, e, g) => hooks.emit(name, a, b, c, d, e, g);
   let rng = makeRng(o.seed ?? 1);
   const rand = () => rng();
@@ -383,11 +383,11 @@ export function createSim(o) {
       if (k.pound.slam && !c.motion.inspect().airborne) { const p = c.readPose(); k.pound = null; if (!game.predicting) { emit('kit', f, 'poundHit', p.x, p.y, p.z); explodePound(f, p.x, p.y, p.z); } }
     }
     // Hover: aiming while falling holds you up for a moment.
-    if (airborne && I.aim && !k.pound && k.hover < 1.1 && m0.velocity < 0) { k.hover += DT; const h = c.motion.inspect(); c.motion.set(h.height, Math.max(h.velocity, -.5)); }
+    if (airborne && I.aim && !rules.grounded && !k.pound && k.hover < 1.1 && m0.velocity < 0) { k.hover += DT; const h = c.motion.inspect(); c.motion.set(h.height, Math.max(h.velocity, -.5)); }
     if (!airborne) k.hover = 0;
     // Thrust: a short burst along where you push.
     k.thrust.cool -= DT;
-    if (k.thrust.t > 0) { k.thrust.t -= DT; displace(c, k.thrust.dx * DT, k.thrust.dz * DT); if (airborne) { const h = c.motion.inspect(); c.motion.set(h.height, Math.max(h.velocity, 0)); } }
+    if (k.thrust.t > 0) { k.thrust.t -= DT; displace(c, k.thrust.dx * DT, k.thrust.dz * DT); if (airborne && !rules.grounded) { const h = c.motion.inspect(); c.motion.set(h.height, Math.max(h.velocity, 0)); } }
     // Shoulder charge.
     if (k.charge) {
       k.charge.t -= DT; displace(c, k.charge.dx * DT, k.charge.dz * DT);
@@ -451,6 +451,8 @@ export function createSim(o) {
   }
   function startThrust(f) {
     const k = f.k; if (k.thrust.cool > 0 || f.flag) return;
+    // rules.grounded (SHAKE IT UP): no jets. A dodge is a hard push off the ground, so it needs ground.
+    if (rules.grounded) { if (f.air || f.ctl.motion.inspect().airborne) return; const [dx, dz] = wishDir(f); k.thrust = { cool: 1.3, t: .24, dx: dx * 9.5, dz: dz * 9.5 }; ev('kit', f, 'thrust', f.x, f.y, f.z); return; }
     const [dx, dz] = wishDir(f); k.thrust = { cool: 2.4, t: .2, dx: dx * 17, dz: dz * 17 }; ev('kit', f, 'thrust', f.x, f.y, f.z);
   }
   // A page's own run ahead of the server (net.js): the movement and the kit's moves, none of the damage, none of the events.

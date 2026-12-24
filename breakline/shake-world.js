@@ -13,7 +13,7 @@
 //
 // Holding up: a cell stands if it can be traced back to the ground or to the building's outer shell. Straight up costs
 // nothing; every half metre sideways costs 1 (2 through a badly damaged cell), hanging down costs 1; past `reach` it falls.
-import { BOUNDS, BAY_X } from './arena.js?v=fc18d6a6e0df';
+import { BOUNDS, BAY_X } from './arena.js?v=bd16822581f3';
 
 export const S = .5, V = .25;                                       // a cell: S wide, V tall
 export const PITCH = 6, SLAB = .5;                                  // one storey, floor to floor, and its floor's thickness
@@ -41,6 +41,7 @@ export const MATERIALS = [
   { name: 'booth', hit: 'wood', hp: 60, color: 0xe8573f, core: 0x9a6b38, look: 'stripes' },
   { name: 'rose', hit: 'plaster', hp: 82, color: 0xd9778a, core: 0xc9b79a, look: 'plain' },
   { name: 'tile', hit: 'stone', hp: 78, color: 0xf0e4cf, core: 0x8f8374, look: 'tile' },
+  { name: 'tiled', hit: 'stone', hp: 86, color: 0xf2ede2, core: 0x8f8374, look: 'tile' },   // a wall in white tile
 ];
 export const MAT = Object.fromEntries(MATERIALS.map((m, i) => [m?.name, i]).slice(1));
 export const HIT = Object.fromEntries(MATERIALS.slice(1).map((m, i) => [i + 1, m.hit]));

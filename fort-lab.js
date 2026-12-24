@@ -18,8 +18,11 @@ const SHADOWS=Q.has('shadows')?Q.get('shadows')!=='0':!phone,AUTO=Q.get('auto')=
 const hostWorld=G.fortHost||{},groundAt=hostWorld.groundAt||(()=>0),outside=hostWorld.colliders||(()=>({walls:[],surfaces:[],rev:0}));
 
 /* ------------------------------------------------------------------ scene */
-const host=document.getElementById('scene'),renderer=new T.WebGLRenderer({antialias:!phone,powerPreference:'high-performance'});
-renderer.setPixelRatio(phone?1:Math.min(devicePixelRatio||1,1.5));renderer.setSize(innerWidth,innerHeight);host.append(renderer.domElement);
+// The film chain and pace-keeper (btr-film.js): HDR with ambient occlusion, bloom, tone mapping, a grade and FXAA, held at
+// 60 fps by a ladder (ambient occlusion first, then pixels, then shadow detail). ?film=0 draws plainly at a fixed size.
+const FILM=!/[?&]film=0\b/.test(location.search)&&!!window.createBtrFilm,RATIO=phone?1:Math.min(devicePixelRatio||1,1.5);
+const host=document.getElementById('scene'),renderer=new T.WebGLRenderer({antialias:!phone&&!FILM,powerPreference:'high-performance'});
+renderer.setPixelRatio(RATIO);renderer.setSize(innerWidth,innerHeight);host.append(renderer.domElement);
 const SKY=0xa9c4dc,scene=new T.Scene();scene.background=new T.Color(SKY);scene.fog=new T.Fog(SKY,60,230);
 const camera=new T.PerspectiveCamera(70,innerWidth/innerHeight,.12,400);
 scene.add(new T.HemisphereLight(0xdcebff,0x6b6a55,1.25));
@@ -117,6 +120,10 @@ for(const b of document.querySelectorAll('#pads button')){const kind=b.dataset.p
  const down=e=>{e.preventDefault();b.classList.add('down');if(kind==='use')layer.controls.press();else if(kind==='alt')layer.controls.alt();else if(kind==='turn')layer.controls.turn();else if(kind==='jump'){held.add('space');edges|=1;}};
  const up=e=>{e.preventDefault();b.classList.remove('down');if(kind==='use')layer.controls.release();if(kind==='jump')held.delete('space');};
  b.addEventListener('pointerdown',down);b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('pointerleave',up);}
+const film=FILM?window.createBtrFilm(T,renderer,{mobile:phone,settings:{dof:0,exposure:1.16,aoRadius:.8,aoStrength:1.5,aoFar:90,bloom:.05,glow:.35,glowAt:1.4,vignette:.2,saturation:1.2,contrast:1.05}}):null;
+const LADDER=[[1,1,1],[1,0,1],[.85,0,1],[.72,0,1],[.72,0,.5],[.6,0,.5]];
+const pace=film&&window.createBtrPace?window.createBtrPace({levels:LADDER.length,apply(i){const [r,ao,sh]=LADDER[i];renderer.setPixelRatio(Math.max(.6,RATIO*r));renderer.setSize(innerWidth,innerHeight);film.set({ao:ao&&!phone?1:0,levels:i>3?3:5});
+ if(SHADOWS){const m=2048*sh;if(sun.shadow.mapSize.x!==m){sun.shadow.mapSize.set(m,m);sun.shadow.map?.dispose();sun.shadow.map=null;}}}}):null;
 function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();fx.resize(innerHeight,camera.fov);}
 addEventListener('resize',resize);resize();
 
@@ -135,13 +142,13 @@ function frame(now){
  if(freeCam){camera.position.set(freeCam[0],freeCam[1],freeCam[2]);camera.lookAt(freeCam[3],freeCam[4],freeCam[5]);}
  else{const s=shake*shake*.12;camera.position.set(pos.x+(Math.sin(now*.09)*s),pos.y+(Math.cos(now*.11)*s),pos.z);camera.lookAt(aim.x,aim.y+Math.sin(now*.13)*s*2,aim.z);}
  const lx=Math.round(pos.x/4)*4,lz=Math.round(pos.z/4)*4;sun.target.position.set(lx,groundAt(lx,lz),lz);sun.position.copy(sun.target.position).addScaledVector(SUN,120);
- renderer.render(scene,camera);
+ if(film)film.render(scene,camera);else renderer.render(scene,camera);pace?.frame(now);
  if(now-hudAt>400){hudAt=now;const s=stats();hud.textContent=`${s.fps.toFixed(0)} fps · worst ${s.frameMs.max.toFixed(0)} ms · ${s.drawCalls} draws · ${(s.triangles/1000).toFixed(1)}k tris\n${s.cells} cells · `+layer.hudText();}
 }
 
 /* -------------------------------------------------------------- debugging */
 // defineProperties, not Object.assign: assign would read the getters once instead of copying them.
-const lab=window.fortLab=Object.defineProperties(layer.lab,Object.getOwnPropertyDescriptors({scene,camera,stats,pos,phone,
+const lab=window.fortLab=Object.defineProperties(layer.lab,Object.getOwnPropertyDescriptors({film,pace,scene,camera,stats,pos,phone,
  get ready(){return joltReady&&frameCount>20;},
  resetFrames(){frames.length=0;highest=0;},
  teleport(x,z,toYaw=yaw,toPitch=pitch){pos.set(x,groundAt(x,z)+1.75,z);vel.set(0,0,0);motion.reset?.();yaw=toYaw;pitch=toPitch;},

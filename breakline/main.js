@@ -5,29 +5,29 @@
 // The player moves with the game's own movement (player-movement.js + parkour.js through expedition-controller.js:
 // sprint, slide, vault and clamber), with this mode's kit on top: thrust, ground pound, a hover while aiming in the
 // air and a sprinting shoulder charge. Bots press the same buttons through the same weapon code.
-import { movementWorld, navGrid, rayBoxes, setBarrier, floorAt, TEAM, PAD_X, BOUNDS } from './arena.js?v=fc18d6a6e0df';
-import { WEAPONS, LOADOUT, PRESET, applyDamage, damageAt, makeFighter, arm, MEDALS } from './rules.js?v=fc18d6a6e0df';
-import { createFigure, gunMesh } from './fighters.js?v=fc18d6a6e0df';
-import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=fc18d6a6e0df';
-import { createSim, findHolds } from './sim.js?v=fc18d6a6e0df';
-import { installMovement, makeMover } from './sim-move.js?v=fc18d6a6e0df';
+import { movementWorld, navGrid, rayBoxes, setBarrier, floorAt, TEAM, PAD_X, BOUNDS } from './arena.js?v=bd16822581f3';
+import { WEAPONS, LOADOUT, PRESET, applyDamage, damageAt, makeFighter, arm, MEDALS } from './rules.js?v=bd16822581f3';
+import { createFigure, gunMesh } from './fighters.js?v=bd16822581f3';
+import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=bd16822581f3';
+import { createSim, findHolds } from './sim.js?v=bd16822581f3';
+import { installMovement, makeMover } from './sim-move.js?v=bd16822581f3';
 
-import { createHooks } from './hooks.js?v=fc18d6a6e0df';
-import { install as installBodies } from './bodies.js?v=fc18d6a6e0df';
-import { install as installViewGuns } from './viewguns.js?v=fc18d6a6e0df';
-import { install as installMaps, mapId, mapLayout, buildMap, loadMap } from './maps.js?v=fc18d6a6e0df';
-import { install as installThermal } from './thermal.js?v=fc18d6a6e0df';
-import { install as installFeel } from './feel.js?v=fc18d6a6e0df';
-import { install as installImpacts } from './impacts.js?v=fc18d6a6e0df';
-import { install as installStyles } from './styles.js?v=fc18d6a6e0df';
-import { install as installPost, tierAtLoad, patchChunks } from './post.js?v=fc18d6a6e0df';
-import { install as installReverb } from './reverb.js?v=fc18d6a6e0df';
-import { install as installFx } from './fx.js?v=fc18d6a6e0df';
-import { install as installShake } from './shake-feel.js?v=fc18d6a6e0df';
-import { install as installCues } from './cues.js?v=fc18d6a6e0df';
-import { install as installReport } from './report.js?v=fc18d6a6e0df';
-import { install as installCoach } from './coach.js?v=fc18d6a6e0df';
-import { install as installOptions, applyPalette } from './options.js?v=fc18d6a6e0df';
+import { createHooks } from './hooks.js?v=bd16822581f3';
+import { install as installBodies } from './bodies.js?v=bd16822581f3';
+import { install as installViewGuns } from './viewguns.js?v=bd16822581f3';
+import { install as installMaps, mapId, mapLayout, buildMap, loadMap } from './maps.js?v=bd16822581f3';
+import { install as installThermal } from './thermal.js?v=bd16822581f3';
+import { install as installFeel } from './feel.js?v=bd16822581f3';
+import { install as installImpacts } from './impacts.js?v=bd16822581f3';
+import { install as installStyles } from './styles.js?v=bd16822581f3';
+import { install as installPost, tierAtLoad, patchChunks } from './post.js?v=bd16822581f3';
+import { install as installReverb } from './reverb.js?v=bd16822581f3';
+import { install as installFx } from './fx.js?v=bd16822581f3';
+import { install as installShake } from './shake-feel.js?v=bd16822581f3';
+import { install as installCues } from './cues.js?v=bd16822581f3';
+import { install as installReport } from './report.js?v=bd16822581f3';
+import { install as installCoach } from './coach.js?v=bd16822581f3';
+import { install as installOptions, applyPalette } from './options.js?v=bd16822581f3';
 
 const THREE = window.THREE;
 // The parts' shared context: filled in before anything is played (see docs/breakline/README.md).
@@ -107,7 +107,7 @@ function crackle(gain = .25, hp = 2400, dur = .35) {
 }
 const STILL = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 function onEffect(e) {
-  if (!steps) return;
+  if (ctx.footfall?.(e) || !steps) return;   // a map whose floors sound of what they are made of does its own (shake-feel.js)
   try { if (e.kind === 'footstep:step') steps.step('stone', e.args[1] ?? 4); else if (e.kind === 'footstep:land') steps.land('stone', e.args[1] ?? .6); else if (e.kind === 'footstep:slide') steps.slide('stone', .6); } catch { }
 }
 
@@ -527,7 +527,7 @@ function drawHud(dt) {
     put(hud.scope, 'class', P.aim && W.zoom >= 4 && !f.flag && f.alive ? 'on' : '');
   }
   put(hud.frags, 'text', '◆'.repeat(f.frags) + '◇'.repeat(Math.max(0, rules.frag.max - f.frags)));
-  put(hud.thrust, '--k', Math.max(0, Math.min(1, 1 - (game.me.k ? game.me.k.thrust.cool : 0) / 2.4)).toFixed(2));
+  put(hud.thrust, '--k', Math.max(0, Math.min(1, 1 - (game.me.k ? game.me.k.thrust.cool : 0) / (rules.grounded ? 1.3 : 2.4))).toFixed(2));
   put(hud.timer, 'text', game.phase === 'intro' ? String(Math.max(1, Math.ceil(game.phaseT))) : game.overtime ? 'OT' : fmt(game.timer));
   put(hud.timer, 'class', game.phase === 'live' && (game.timer < 20 || game.overtime) ? 'urgent' : '');
   if (rules.ffa) ffaScore(f); else {
@@ -617,10 +617,11 @@ function frameBody(now) {
     f.fig.root.position.set(f.px + (f.x - f.px) * k || f.x, f.py + (f.y - f.py) * k || f.y, f.pz + (f.z - f.pz) * k || f.z); f.fig.root.rotation.y = f.yaw - dy * (1 - k);
     const sp = Math.hypot(f.vx, f.vz), side = -(f.vx * Math.cos(f.yaw) - f.vz * Math.sin(f.yaw)) / 6;
     f.fig.hidden = !!sees && f !== game.me && f.alive && !sees(f, f.x, f.y, f.z, camera, dt);
+    if (f === game.me) { f.ownLegs = !!ctx.ownLegs?.() && f.alive && !f.launch && !game.freeCam; if (f.ownLegs) { f.fig.root.position.x -= Math.sin(f.yaw) * .4; f.fig.root.position.z -= Math.cos(f.yaw) * .4; } }
     f.fig.setGun(f.flag ? 'flag' : f.weapons[f.slot]?.kind);
     if (f.alive) f.fig.update(dt, { speed: f.launch ? 0 : sp, crouch: f.crouch, pitch: f.pitch, swing: f.swing, air: f.launch || f.air ? 1 : 0, strafe: side });
     else f.fig.update(dt);
-    f.fig.root.visible = !f.fig.hidden && (f !== game.me || !f.alive || !!f.launch);
+    f.fig.root.visible = !f.fig.hidden && (f !== game.me || !f.alive || !!f.launch || f.ownLegs);
   }
   // The flag on the floor waves; carried, it rides on the carrier's figure.
   const F = game.flag; if (F.mesh) { F.mesh.visible = F.live && !F.carrier; F.mesh.position.set(F.x, F.y, F.z); const cl = F.mesh.userData.cloth; cl.rotation.y = Math.sin(now / 300) * .3; }
@@ -640,7 +641,7 @@ function frameBody(now) {
   const t3 = performance.now(); if (game.phase !== 'menu') drawHud(dt);
   const t4 = performance.now(); if (t4 - t0 > 12) { perfLog.spikes.push({ at: game.timeIn | 0, phase: game.phase, sim: +(t1 - t0).toFixed(1), pose: +(t2 - t1).toFixed(1), draw: +(t3 - t2).toFixed(1), hud: +(t4 - t3).toFixed(1), programs: renderer.info.programs?.length }); if (perfLog.spikes.length > 20) perfLog.spikes.shift(); }
 }
-function showViewModel() { const f = game.me; return f.alive && !f.launch && game.phase !== 'menu' && !ctx.lensOpen && !(P.aim && WEAPONS[f.weapons[f.slot]?.kind]?.zoom >= 4 && !f.flag); }
+function showViewModel() { const f = game.me; return f.alive && !f.launch && !game.freeCam && game.phase !== 'menu' && !ctx.lensOpen && !(P.aim && WEAPONS[f.weapons[f.slot]?.kind]?.zoom >= 4 && !f.flag); }
 
 function placeCamera(dt, now, alpha = 1) {
   const f = game.me;
@@ -670,7 +671,7 @@ function placeCamera(dt, now, alpha = 1) {
     }
     camera.position.set(ex, ey, ez);
     camera.lookAt(ex + Math.sin(y + jx) * Math.cos(p), ey + Math.sin(p), ez + Math.cos(y + jx) * Math.cos(p));
-    if (P.roll) camera.rotateZ(-P.roll);
+    if (P.roll && !(settings.wobble > 0)) camera.rotateZ(-P.roll);   // with the wobble on (shake-feel.js) that leans the head instead
     const W = WEAPONS[f.weapons[f.slot]?.kind];
     const sprint = f.sprinting ? 1 : 0;
     // Sprint ends aiming: a fresh press of the sprint key (a push past the stick's ring, L3) lowers the gun.
@@ -803,7 +804,7 @@ function maybeSplat() {
   if (splatStarted || splatQuery === '0' || (!splatQuery && !SPLAT_BY_DEFAULT)) return;
   if ((!splatQuery || splatQuery === '1') && (L.id !== 'nuapple' || phoneLike())) return;
   splatStarted = true;
-  import('./splat.js?v=fc18d6a6e0df').then(m => m.install(ctx)).catch(e => console.warn('[breakline] the splat did not start; the Form look stays', e));
+  import('./splat.js?v=bd16822581f3').then(m => m.install(ctx)).catch(e => console.warn('[breakline] the splat did not start; the Form look stays', e));
 }
 maybeSplat();
 // ---------------------------------------------------------------- online: net.js is fetched only when ONLINE is pressed
@@ -818,7 +819,7 @@ async function goOnline(code) {
   startAudio(); onlineNote('Connecting…');
   for (const b of ['online', 'room-join']) $(b).disabled = true;
   try {
-    if (!net) { const { createNet } = await import('./net.js?v=fc18d6a6e0df'); net = createNet(ctx); window.breaklineNet = net; }
+    if (!net) { const { createNet } = await import('./net.js?v=bd16822581f3'); net = createNet(ctx); window.breaklineNet = net; }
   } catch (e) { console.error(e); onlineNote('Online play did not load.', true); for (const b of ['online', 'room-join']) $(b).disabled = false; return; }
   net.join(code, { status: onlineNote, failed: () => { for (const b of ['online', 'room-join']) $(b).disabled = false; } });
 }

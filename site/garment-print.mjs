@@ -142,7 +142,7 @@ export function createPrinter(viewer) {
       if (cy - hh < min.y + .03) { const room = (top - min.y - .03) / 2; const s2 = room / hh; hw *= s2; hh *= s2; cy = top - hh; }
       back = new T.Vector4(min.x + size.x * .5, cy, hw, hh);
     }
-    frames={root:garmentRoot,front:{rect:front,z:max.z},back:{rect:back,z:min.z}};
+    frames={kind,top:max.y,mid:min.x+size.x*.5,root:garmentRoot,front:{rect:front,z:max.z},back:{rect:back,z:min.z}};
     const light = (color.r * .3 + color.g * .59 + color.b * .11) < .35;
     const aspects = [front.z / front.w, back.z / back.w].map(a => +a.toFixed(3));
     const key = JSON.stringify([plan, light, pr, backSize, frontSize, color.getHex(), uploads]);
@@ -177,5 +177,14 @@ export function createPrinter(viewer) {
     viewer.redraw();
     return { front: f, back: b };
   }
-  return { apply, frame:side=>frames?{root:frames.root,...frames[side]}:null, textures: () => ({ front: texF, back: texB }), reset() { lastKey = ''; texKey = ''; } };
+  // The prints as they sit on the garment, small enough to keep, for wearing it in Eden (eden-shirt.js): the picture,
+  // metres across from the middle and down from the collar, half its width and half its height.
+  function placed(side) {
+    const t = side === 'front' ? texF : texB, r = frames?.[side]?.rect; if (!t?.image || !r) return null;
+    const c = document.createElement('canvas'), k = 448 / Math.max(t.image.width, t.image.height); c.width = Math.max(1, Math.round(t.image.width * k)); c.height = Math.max(1, Math.round(t.image.height * k));
+    c.getContext('2d').drawImage(t.image, 0, 0, c.width, c.height);
+    const collar = frames.kind === 'hoodie' ? (side === 'front' ? .1 : .24) : .03;
+    try { return { image: c.toDataURL('image/webp', .82), x: +(r.x - frames.mid).toFixed(4), drop: +(frames.top - collar - r.y).toFixed(4), w: +r.z.toFixed(4), h: +r.w.toFixed(4) }; } catch { return null; }
+  }
+  return { apply, placed, frame:side=>frames?{root:frames.root,...frames[side]}:null, textures: () => ({ front: texF, back: texB }), reset() { lastKey = ''; texKey = ''; } };
 }
