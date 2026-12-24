@@ -15,11 +15,12 @@ body:not(#_#_#_),body:not(#_#_#_) :not(#btr-site-header,#btr-site-header *,pre,c
 /* Names, headings and everything you press: the pixel face. */
 body:not(#_#_#_) :is(h1,h2,h3,h4,strong,caption,button,button strong,summary,legend,label,th,select,kbd,[role=tab],[role=button],a[class],.wl-kicker,.wl-pct):not(#btr-site-header *,pre *,#perf-hud *){font-family:var(--gt-rune)!important}
 
-/* A loading screen's own name, where it is written in small letters: cursive. */
-#world-loading .wl-title:not(#_#_#_#_),#entry-loading h1:not(#_#_#_#_),#veil h1:not(#_#_#_#_),#fw-title .fw-name:not(#_#_#_#_),#loading:not(#_#_#_#_){font-family:var(--gt-script)!important;font-weight:400!important;
+/* A loading screen's own name, where it is written in small letters: cursive (worlds.js marks a name in capitals
+   `wl-caps`; it stays in the pixel face, since the script's capitals cannot be read in a row). */
+#world-loading .wl-title:not(.wl-caps):not(#_#_#_#_),#entry-loading h1:not(#_#_#_#_),#veil h1:not(#_#_#_#_),#fw-title .fw-name:not(#_#_#_#_),#loading:not(#_#_#_#_){font-family:var(--gt-script)!important;font-weight:400!important;
  text-transform:none!important;letter-spacing:0!important;line-height:1.25!important;font-size:clamp(44px,8vw,84px)!important}
 #veil h1{margin-bottom:.35em!important}
-#world-loading .wl-title{margin-top:.25em!important}
+#world-loading .wl-title:not(.wl-caps){margin-top:.25em!important}
 #loading:not(#_#_#_#_#_){font-size:clamp(34px,6vw,54px)!important;color:#161616}
 
 /* Eden's menu skin (eden-mmo.css) takes its two faces from these. */
