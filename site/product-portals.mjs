@@ -1,4 +1,7 @@
 // Four decorative destinations share one WebGL context. The links remain native links.
+// Used by index.html, product.html and the game picker (showroom-start.html). On the section, data-apple names a lighter
+// apple model and data-garments limits how many garments the lab icon turns through;
+// data-distance moves the view back (1.2 leaves room for the opening book in a small box).
 const APPLE_URL = 'https://apple-cover-assets--breakthyrule-eden-showroom.netlify.app/closed-back-apple-back-reveal.glb';
 const GARMENT_SLUGS = ['war-witnesses-tee', 'dance-to-your-vibration-tee', 'illuminati-crewneck', 'eternal-thermal', 'kiss-rosary-tee', 'jesus-health-insurance-hoodie'];
 const mounted = new WeakMap();
@@ -18,7 +21,7 @@ export function setupProductPortals(section = document.getElementById('product-p
   let renderer = null, scene = null, camera = null, frame = 0, last = 0;
   let renderWidth = 0, renderHeight = 0;
   const roots = new Map(), loadedRoots = new Set();
-  const garments = GARMENT_SLUGS.map(slug => (window.showroomCollection || []).find(item => item.slug === slug && item.rackModel)).filter(Boolean);
+  const garments = GARMENT_SLUGS.map(slug => (window.showroomCollection || []).find(item => item.slug === slug && item.rackModel)).filter(Boolean).slice(0, +section.dataset.garments || undefined);
   let bag = [];
   const visible = () => cards.some(card => card.visible);
   const pageActive = () => window.showroomPageActive?.() ?? !document.hidden;
@@ -175,7 +178,7 @@ export function setupProductPortals(section = document.getElementById('product-p
     const item = garments[0];
     if (!window.showroomAssets?.model || (card.kind === 'lab' && !item)) { card.failed = true; return; }
     card.loading = true;
-    loadModel(card.kind === 'eden' ? APPLE_URL : item.rackModel).then(model => {
+    loadModel(card.kind === 'eden' ? section.dataset.apple || APPLE_URL : item.rackModel).then(model => {
       if (destroyed) return;
       if (card.kind === 'lab') setGarment(card, item, model); else { card.model = model; card.dirty = true; }
       request();
@@ -239,7 +242,7 @@ export function setupProductPortals(section = document.getElementById('product-p
       if (card.canvas.width !== width || card.canvas.height !== height) { card.canvas.width = width; card.canvas.height = height; }
       if (renderWidth !== width || renderHeight !== height) { renderer.setSize(width, height, false); renderWidth = width; renderHeight = height; }
       camera.aspect = width / height;
-      camera.position.z = Math.max(3.9, 3.3 / camera.aspect); camera.updateProjectionMatrix();
+      camera.position.z = Math.max(3.9, 3.3 / camera.aspect) * (+section.dataset.distance || 1); camera.updateProjectionMatrix();
       scene.add(card.model); renderer.render(scene, camera); scene.remove(card.model);
       card.ctx.clearRect(0, 0, width, height); card.ctx.drawImage(renderer.domElement, 0, 0);
       card.stage.classList.add('is-ready'); card.dirty = false;
