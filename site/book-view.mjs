@@ -3,10 +3,10 @@
 // scan, a Google preview or a PDF opens in a full-screen viewer here, with the scan's text one press away in the
 // reader; a catalogue entry with nothing to read first looks for a free scan of the same book. Stars (the reader's
 // collection) are kept by site/reading-store.mjs. window.btrBooks: open, how, starControl, stars, match.
-import { h, icon, button, toast } from '/site/reading-ui.mjs?v=rra71039bbc7';
-import { books, hint, fold } from '/site/reading-data.mjs?v=rra71039bbc7';
-import * as store from '/site/reading-store.mjs?v=rra71039bbc7';
-import { openFromPage } from '/site/reader.mjs?v=rra71039bbc7';
+import { h, icon, button, toast } from '/site/reading-ui.mjs?v=rr16f9dfed72';
+import { books, hint, fold } from '/site/reading-data.mjs?v=rr16f9dfed72';
+import * as store from '/site/reading-store.mjs?v=rr16f9dfed72';
+import { openFromPage } from '/site/reader.mjs?v=rr16f9dfed72';
 
 let shelf = [];
 books().then(list => { shelf = list; document.dispatchEvent(new CustomEvent('btr:books-ready')); }).catch(() => {});
@@ -49,7 +49,7 @@ export function starControl(record, { label = false } = {}) {
   control.onclick = event => {
     event.preventDefault(); event.stopPropagation();
     const on = store.toggleStar(record);
-    toast(on ? 'Saved to your collection.' : 'Taken out of your collection.', on ? { action: 'See it', onAction: () => { closeView(); window.btrArchive?.show('library'); document.getElementById('collection')?.scrollIntoView({ block: 'start' }); } } : { action: 'Undo', onAction: () => store.toggleStar(record) });
+    toast(on ? 'Saved to your collection.' : 'Taken out of your collection.', on ? { action: 'See it', onAction: () => { closeView(); window.btrArchive?.show('saved'); document.getElementById('collection')?.scrollIntoView({ block: 'start' }); } } : { action: 'Undo', onAction: () => store.toggleStar(record) });
   };
   paintStar(control);
   return control;
