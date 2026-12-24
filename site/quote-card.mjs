@@ -1,7 +1,7 @@
 // A passage as a picture: a typeset quote card to save or share, and the same words as a print for the Garment Lab.
 // openQuoteCard({ quote, title, author, year, page, look, link }). Drawn on a canvas; nothing leaves the browser until
 // the visitor saves, shares or sends it to the Lab (sessionStorage `btr-lab-print`, read by site/lab.js).
-import { h, button, dialog, toast } from '/site/reading-ui.mjs?v=rr21c58f2a6f';
+import { h, button, dialog, toast } from '/site/reading-ui.mjs?v=rr0945e56133';
 
 const SHAPES = { portrait: [1080, 1350, 'Portrait'], square: [1080, 1080, 'Square'], story: [1080, 1920, 'Story'] };
 const THEMES = {
