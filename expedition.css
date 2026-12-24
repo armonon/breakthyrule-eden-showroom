@@ -31,3 +31,21 @@ body.in-expedition #garden-effects,body.in-expedition .world-topline,body.in-exp
 .night-tools #night-reset{width:auto;min-width:90px;font-size:11px;white-space:nowrap}.night-tools #night-reset[hidden]{display:none}
 /* The rarely needed buttons (view, bail, reset) sit behind one ⋯ */
 .night-tools:not(.more) :is(#night-view,#night-bail,#night-reset){display:none}
+/* beyond-guide.js: where to go, and the page you just took */
+#night-guide{position:absolute;z-index:7;top:24px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:8px 16px;border-radius:999px;background:rgb(10 20 20 / .72);border:1px solid #c9a24a77;color:#f4eedd;font-size:14px;white-space:nowrap;pointer-events:none}
+#night-guide[hidden]{display:none}#night-guide i{font-style:normal;color:#f0d27a;line-height:1}#night-guide b{color:#f0d27a;font-weight:600;font-variant-numeric:tabular-nums}
+#night-page{position:absolute;z-index:7;left:50%;bottom:18%;width:min(420px,calc(100% - 48px));transform:translate(-50%,12px);opacity:0;transition:opacity .35s,transform .35s;padding:26px 34px 28px;box-sizing:border-box;text-align:center;background:url("/assets/old-paper/rules.webp?v=1") center/100% 100% no-repeat;color:#2b1a0b;filter:drop-shadow(0 10px 18px #000b);pointer-events:none}
+#night-page.show{opacity:1;transform:translate(-50%,0)}#night-page small{font-size:11px;letter-spacing:.16em}#night-page strong{display:block;margin:4px 0 6px;font:400 24px/1.15 Georgia,serif}#night-page p{margin:0;font:italic 15px/1.45 Georgia,serif}
+#night-outcome-line{margin:0 0 12px;font-size:13px;line-height:1.5}
+@media(max-width:700px){#night-guide{top:12px;font-size:13px;padding:7px 13px}#night-hud{top:112px!important}}
+@media(prefers-reduced-motion:reduce){#night-page{transition:opacity .2s;transform:translate(-50%,0)}}
+/* Taken: his face first, the result after */
+body.night-caught #night-outcome{visibility:hidden}body.night-caught #night-guide,body.night-caught #night-page{display:none}
+body.night-caught #world::after,body.night-caught #stage::after{content:'';position:absolute;inset:0;z-index:6;pointer-events:none;box-shadow:inset 0 0 22vmin 6vmin #5a0606;animation:night-caught 2.4s ease-out forwards}
+@keyframes night-caught{0%{opacity:0}8%{opacity:1}100%{opacity:.35}}
+@media(prefers-reduced-motion:reduce){body.night-caught #world::after,body.night-caught #stage::after{animation:none;opacity:.5}}
+@media(max-width:700px){#night-page{bottom:auto;top:340px}}
+@media(max-height:500px){#night-page{bottom:auto;top:64px}}
+
+#night-page:has(img:not([hidden])){display:grid;grid-template-columns:96px 1fr;column-gap:16px;align-items:center;text-align:left;width:min(480px,calc(100% - 32px))}#night-page img{width:96px;grid-row:1/4;transform:rotate(-3deg);filter:drop-shadow(0 4px 6px #0008)}#night-page img[hidden]{display:none}#night-page small{letter-spacing:0;font-size:13px}
+#night-journal-list li{overflow:hidden}#night-journal .journal-page{float:left;width:112px;height:auto;margin:0 16px 4px 0;padding:0;border:0;background:none;cursor:pointer}#night-journal .journal-page img{display:block;width:100%;filter:drop-shadow(0 4px 6px #000a)}

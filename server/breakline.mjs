@@ -108,7 +108,7 @@ export function createBreakline({ send, who = () => null, visitor = () => null, 
       if (rooms.size >= LIMITS.rooms) { send(cid, { t: 'bl', k: 'full', why: 'All rooms are busy.' }); return; }
       if (from && [...rooms.values()].filter(r => r.by === from).length >= LIMITS.roomsEach) { send(cid, { t: 'bl', k: 'full', why: 'You already have two rooms open.' }); return; }
       const c = wanted || code(); if (!c) { send(cid, { t: 'bl', k: 'full', why: 'All rooms are busy.' }); return; }
-      room = makeRoom(c, typeof m.map === 'string' && MAPS[m.map] ? m.map : 'nuapple', !wanted, from);
+      room = makeRoom(c, typeof m.map === 'string' && MAPS[m.map] && !MAPS[m.map].solo ? m.map : 'nuapple', !wanted, from);
     }
     const mine = humans(room);
     if (mine.length >= LIMITS.perRoom) { send(cid, { t: 'bl', k: 'full', why: 'That room is full.' }); return; }

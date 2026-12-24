@@ -8,6 +8,7 @@
 //
 //   --dry-run        say what would be generated and how many characters / seconds, spend nothing
 //   --only <prefix>  only ids / groups starting with this (e.g. --only hype.  or  --only zombie)
+//   --dir <folder>   announcer: another script's folder (COWNinja's narrator: assets/cowninja/narrator)
 //   --limit <n>      stop after n new files (try a few before the whole set)
 //   --force          regenerate even where the text has not changed
 //
@@ -69,7 +70,7 @@ function polish(file,{lufs=-16,voice=true}={}){
 }
 
 async function announcer(){
- const dir=path.join(ROOT,'assets/audio/announcer'),script=await readJson(path.join(dir,'lines.json')),manifest=await readJson(path.join(dir,'manifest.json'),{version:1,files:{},hashes:{}});
+ const dir=path.join(ROOT,opt('dir')||'assets/audio/announcer'),script=await readJson(path.join(dir,'lines.json')),manifest=await readJson(path.join(dir,'manifest.json'),{version:1,files:{},hashes:{}});
  manifest.files??={};manifest.hashes??={};
  let ids={};
  // A key without the voices_read permission cannot list voices: voice ids are then used as written, and the

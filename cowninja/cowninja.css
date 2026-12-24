@@ -249,4 +249,55 @@ html,body{margin:0;height:100%;background:#0b0e10;color:var(--cn-ink);font-famil
 .cn-touching .cn-hud{width:min(200px,50vw)}
 .cn-touching .cn-stick{left:calc(8px + env(safe-area-inset-left));width:98px;height:98px;bottom:calc(42px + env(safe-area-inset-bottom))}
 }
+
+/* The slaughter line: its clock among the chips, names over the cows, tips, names on the end screen */
+.cn-chip[hidden]{display:none!important}
+.cn-chip-line i{font-style:normal;color:#f4f1ea}
+.cn-chip-line[data-state="warm"]{border-color:rgba(255,192,74,.55)}.cn-chip-line[data-state="warm"] b,.cn-chip-line[data-state="warm"] i{color:var(--cn-amber)}
+.cn-chip-line[data-state="hot"]{border-color:#ff3a20;background:linear-gradient(180deg,rgba(120,12,8,.8),rgba(60,6,4,.65))}.cn-chip-line[data-state="hot"] :is(b,i){color:#fff}
+.cn-chip-line[data-state="off"] i{color:var(--cn-green)}
+#cn-tip{margin:9px 0 0;padding:8px 10px;border-radius:8px;background:rgba(255,192,74,.1);border:1px solid rgba(255,192,74,.28);font-size:12.5px;line-height:1.45;color:#f3e3c2}
+#cn-tip:empty{display:none}
+.cn-tags{position:fixed;inset:0;pointer-events:none;z-index:1}
+.cn-tag{position:absolute;left:0;top:0;display:grid;justify-items:center;gap:2px;width:0;white-space:nowrap;text-shadow:0 1px 4px #000,0 0 8px #000;font-family:'Barlow Condensed','Arial Narrow',sans-serif;will-change:transform}
+.cn-tag[hidden]{display:none}
+.cn-tag b{font-size:14px;font-weight:700;letter-spacing:.12em;color:#f4f1ea}
+.cn-tag i{font-size:11px;font-style:normal;font-weight:600;letter-spacing:.14em;color:rgba(232,230,224,.72)}
+.cn-tag[data-hot="1"] b{padding:3px 7px;border-radius:5px;background:#c5140e;color:#fff;text-shadow:none}
+.cn-tag[data-hot="1"] i{font-size:15px;color:#ffb3a6}
+#cn-end>div{max-width:760px}
+#cn-end-names{max-height:32vh;overflow:auto;margin:0 0 12px}
+#cn-end #cn-end-names p{margin:0 0 9px;font:600 14px/1.55 'Barlow Condensed','Arial Narrow',sans-serif;letter-spacing:.08em;color:#f4f1ea}
+#cn-end-names b{display:block;font-size:11px;letter-spacing:.3em;color:var(--cn-dim)}
+#cn-end-names [data-kind="saved"] b{color:var(--cn-green)}
+#cn-end #cn-end-names [data-kind="lost"]{color:#d98a7e}#cn-end-names [data-kind="lost"] b{color:#ff6a50}
+#cn-end #cn-end-names [data-kind="left"]{color:var(--cn-dim)}
+.cn-pad button[hidden]{display:none}
+.cn-pad button.ready{border-color:#fff;background:rgba(197,20,14,.6)}
+.cn-touching #cn-tip{font-size:11px;padding:6px 8px;margin-top:6px}
+.cn-touching .cn-herd .cn-chip.cn-chip-line:not([hidden]){display:inline-flex}
+.cn-touching .cn-herd .cn-chip.cn-chip-heat{display:none}
+.cn-touching #cn-toast.show~#cn-marker{opacity:.25}
+@media (max-width:640px){.cn-herd .cn-chip.cn-chip-line:not([hidden]){display:inline-flex}}
+/* Messages keep out of the middle: under the chips on a desk, at the foot of the screen between the thumbs on a phone. */
+#cn-toast{top:78px}
+#cn-toast.long{max-width:min(560px,44vw)}
+.cn-touching #cn-toast{top:auto;bottom:14px}
+.cn-touching #cn-toast.long{max-width:33vw}
+@media (orientation:portrait){.cn-touching #cn-toast{bottom:250px}.cn-touching #cn-toast.long{max-width:86vw}}
+@media (max-height:480px){#cn-end-names{max-height:24vh}}
 @media (max-height:480px){.cn-loading-brand{padding-bottom:24vh}.cn-loading-brand strong{font-size:clamp(36px,7vw,60px)}}
+
+/* One screen, less on it: messages sit between the objective and the map whatever the window's width, and small
+   windows get a smaller objective card. */
+@media (max-width:1280px){#cn-app:not(.cn-touching) #cn-toast{left:calc(50% + 62px);max-width:calc(100vw - 600px)}#cn-app:not(.cn-touching) #cn-toast.long{font-size:15px;max-width:calc(100vw - 600px)}}
+@media (max-width:1280px),(max-height:700px){#cn-app:not(.cn-touching) .cn-objective{width:260px;padding:10px 12px}#cn-app:not(.cn-touching) #cn-goal{font-size:13px}#cn-app:not(.cn-touching) #cn-tip{font-size:12px}#cn-app:not(.cn-touching) .cn-hud{width:230px;padding:9px 12px}}
+@media (max-width:860px){#cn-app:not(.cn-touching) #cn-toast,#cn-app:not(.cn-touching) #cn-toast.long{left:50%;top:auto;bottom:150px;max-width:80vw}}
+.cn-pasture{margin:14px 0 0;color:var(--cn-green);font:600 14px/1.3 'Barlow Condensed','Arial Narrow',sans-serif;letter-spacing:.16em}
+#cn-rank{display:block;font:700 92px/1 'Barlow Condensed','Arial Narrow',sans-serif;color:var(--cn-dim)}#cn-rank[hidden]{display:none}
+#cn-rank[data-rank="S"]{color:#ffd45e}#cn-rank[data-rank="A"]{color:var(--cn-green)}#cn-rank[data-rank="B"]{color:#f4f1ea}#cn-rank[data-rank="D"]{color:#ff6a50}
+#cn-end #cn-end-pasture{margin:0 0 12px;color:var(--cn-green);font-weight:600;letter-spacing:.1em}#cn-end-pasture:empty{display:none}
+.cn-menu :is(button,a):focus-visible,.cn-actions :is(button,a):focus-visible{outline:2px solid #fff;outline-offset:2px}
+@media (max-height:560px){#cn-rank{font-size:48px;float:left;margin-right:16px}}
+.cn-chip em[hidden]{display:none}
+.cn-playing:not(.cn-touching) .cn-top>div{visibility:hidden}@media (max-width:1280px){.cn-playing:not(.cn-touching) .cn-objective{top:18px}}

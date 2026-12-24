@@ -60,7 +60,7 @@
     ]
   }
   </script>
-  <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png?v=bitmap-1"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=bitmap-1"><link rel="stylesheet" href="/loading-apple.css?v=1"><link rel="stylesheet" href="/cowninja/cowninja.css?v=10">
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png?v=bitmap-1"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=bitmap-1"><link rel="stylesheet" href="/loading-apple.css?v=1"><link rel="stylesheet" href="/cowninja/cowninja.css?v=12">
   <script type="importmap">
   {
     "imports": {
@@ -87,6 +87,7 @@
     <section class="cn-objective" aria-label="Objective">
       <ol id="cn-beats" aria-label="Mission"><li data-beat="0">GET IN · FREE A PEN</li><li data-beat="1">BUILD THE HERD</li><li data-beat="2">BREAK OUT</li></ol>
       <p id="cn-goal" role="status"></p>
+      <p id="cn-tip"></p>
     </section>
     <section class="cn-hud" aria-label="Status">
       <div class="cn-row"><span class="cn-label">HEALTH</span><div class="cn-bar cn-health"><i id="cn-health-fill"></i></div></div>
@@ -95,18 +96,19 @@
     </section>
     <section class="cn-herd" aria-label="Herd">
       <span class="cn-chip cn-chip-main"><b id="cn-herd-free">0</b> IN THE HERD <em id="cn-herd-status">PENNED</em></span>
-      <span class="cn-chip"><b id="cn-herd-penned">0</b> PENNED</span>
+      <span class="cn-chip" hidden><b id="cn-herd-penned">0</b> PENNED</span>
       <span class="cn-chip cn-chip-safe"><b id="cn-herd-safe">0/0</b> SAFE</span>
       <span class="cn-chip cn-chip-lost" hidden><b id="cn-herd-lost">0</b> LOST</span>
-      <span class="cn-chip"><b id="cn-herd-down">0</b> DOWN</span>
+      <span class="cn-chip cn-chip-line" id="cn-line" hidden><i id="cn-line-text">THE LINE</i> <b id="cn-line-left"></b></span>
+      <span class="cn-chip" hidden><b id="cn-herd-down">0</b> DOWN</span>
       <span class="cn-chip cn-chip-heat" id="cn-heat" data-level="0"><b id="cn-herd-heat">0</b> HEAT</span>
       <p id="cn-count" hidden></p>
     </section>
     <p id="cn-toast" role="status" aria-live="polite"></p>
     <footer class="cn-keys compact" id="cn-keys-text" data-mode="ride">
       <span class="ride core"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> ride</span><span class="ride core"><kbd>SHIFT</kbd> charge</span><span class="ride"><kbd>S</kbd>+turn skid</span><span class="ride"><kbd>SPACE</kbd> hop</span><span class="ride core"><kbd>E</kbd> get off</span>
-      <span class="foot"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move</span><span class="foot"><kbd>MOUSE</kbd> look</span><span class="foot core"><kbd>SHIFT</kbd> freerun</span><span class="foot"><kbd>SPACE</kbd> jump</span><span class="foot core"><kbd>C</kbd> crouch on/off · in the air: flip</span><span class="foot"><kbd>LMB</kbd> punch</span><span class="foot"><kbd>RMB</kbd> block</span><span class="foot core"><kbd>E</kbd> use · drag · get in a box</span><span class="foot"><kbd>G</kbd> throw a stone</span>
-      <span class="core"><kbd>F</kbd> hold: aim · let go: send herd</span><span class="core"><kbd>Q</kbd> call herd</span><span><kbd>V</kbd> camera</span><span><kbd>WHEEL</kbd> zoom</span><span class="ride"><kbd>RMB</kbd> drag: look</span><span><kbd>R</kbd> restart</span><span><kbd>P</kbd> look: photo · anime dusk · anime rain</span><span class="cn-more core"><kbd>H</kbd> <i class="when-compact">all keys</i><i class="when-full">fewer keys</i></span><span id="cn-backend"></span>
+      <span class="foot"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move</span><span class="foot"><kbd>MOUSE</kbd> look</span><span class="foot core"><kbd>SHIFT</kbd> freerun</span><span class="foot"><kbd>SPACE</kbd> jump</span><span class="foot core"><kbd>C</kbd> crouch on/off</span><span class="foot"><kbd>LMB</kbd> punch</span><span class="foot"><kbd>RMB</kbd> block</span><span class="foot core"><kbd>X</kbd> dodge</span><span class="foot core"><kbd>E</kbd> use</span><span class="foot"><kbd>G</kbd> throw a stone</span>
+      <span class="core"><kbd>F</kbd> hold: aim · let go: send herd</span><span class="core"><kbd>Q</kbd> call herd</span><span><kbd>V</kbd> camera</span><span><kbd>WHEEL</kbd> zoom</span><span class="ride"><kbd>RMB</kbd> drag: look</span><span><kbd>R</kbd> restart</span><span><kbd>P</kbd> settings</span><span class="cn-more core"><kbd>H</kbd> <i class="when-compact">all keys</i><i class="when-full">fewer keys</i></span><span id="cn-backend"></span>
     </footer>
     <p id="cn-prompt" role="status"></p>
     <div id="cn-marker" hidden aria-hidden="true"><i></i><span></span></div>
@@ -122,28 +124,31 @@
           <nav class="cn-menu" aria-label="Main menu">
             <button id="cn-enter" type="button" class="cn-primary">PLAY</button>
             <button id="cn-resume-run" type="button" hidden>CONTINUE</button>
+            <button id="cn-night" type="button" title="How sharp they are, how hard they hit, how fast the line runs">NIGHT: STANDARD</button>
             <button type="button" data-open="controls">CONTROLS</button>
             <button type="button" data-open="settings">SETTINGS</button>
             <button type="button" data-open="credits">CREDITS</button>
             <button type="button" data-open="about">ABOUT</button>
             <a href="/showroom.html">BACK TO EDEN</a>
           </nav>
+          <p id="cn-pasture" class="cn-pasture" hidden></p>
           <p class="cn-warning"><strong>Content warning.</strong> Set in a working slaughterhouse: blood, violence against people and animal slaughter imagery.</p>
         </div>
         <aside class="cn-title-brief" aria-label="Briefing">
           <p class="cn-eyebrow">BRIEFING</p>
           <ol class="cn-brief">
             <li><strong>Get in.</strong> The staff gate on the east side is open. Every pen has a <strong>red lever</strong>; pull one to free its cows.</li>
-            <li><strong>Build the herd.</strong> Freed cows follow you. Ride one, send the rest with <kbd>F</kbd>, charge a gate with them to free the pen behind it. Lose them by crouching and they free pens on their own.</li>
-            <li><strong>Break out.</strong> Open the main gate from the gatehouse lever, or break it with a big enough charge, and get the cows to the safe ground beyond.</li>
+            <li><strong>Beat the line.</strong> They take one cow after another to the kill floor, faster each time. Take the drover down, or cut her loose.</li>
+            <li><strong>Lead them.</strong> Freed cows follow you. Walk away and guards rope them again.</li>
+            <li><strong>Break out.</strong> The main gate wakes everyone. Run the herd down the road, round the police, to the green lamps.</li>
           </ol>
-          <p class="cn-small">Stay off the ground: the gantry over the farm lane, the beams over the kill floor, the container yard, the silos, the barn loft and the water tower all connect high routes; crawl holes (<kbd>C</kbd>) lead into the hall; tall grass, bushes, hay and cardboard boxes hide you.</p>
-          <p class="cn-small">Quiet or loud is your call: take guards down from behind and hide them in hay, or ride through them. The harder you hit people and police cars, the harder they hit back.</p>
+          <p class="cn-small">Few people look up. Roofs, gantries and the beams over the kill floor are the quiet way through; crawl holes (<kbd>C</kbd>) lead into the hall.</p>
+          <p class="cn-small">Quiet or loud is your call, but an alarm makes the line run faster and brings men looking for you.</p>
         </aside>
       </div>
     </section>
     <section id="cn-end" hidden role="dialog" aria-labelledby="cn-end-title">
-      <div><h2 id="cn-end-title"></h2><ul id="cn-ratings"></ul><p id="cn-end-body"></p><div class="cn-actions"><button id="cn-continue" type="button" hidden>FROM THE CHECKPOINT</button><button id="cn-again" type="button">PLAY AGAIN</button><button id="cn-menu-return" type="button" class="cn-ghost">MAIN MENU</button><a href="/showroom.html">Back to Eden</a></div></div>
+      <div><b id="cn-rank" hidden></b><h2 id="cn-end-title"></h2><p id="cn-end-pasture"></p><ul id="cn-ratings"></ul><div id="cn-end-names"></div><p id="cn-end-body"></p><div class="cn-actions"><button id="cn-continue" type="button" hidden>FROM THE CHECKPOINT</button><button id="cn-again" type="button">PLAY AGAIN</button><button id="cn-menu-return" type="button" class="cn-ghost">MAIN MENU</button><a href="/showroom.html">Back to Eden</a></div></div>
     </section>
     <section id="cn-pause" class="cn-menu-layer" hidden role="dialog" aria-labelledby="cn-pause-title">
       <div class="cn-pause-box">
@@ -171,8 +176,11 @@
             <label>Field of view <input type="range" name="fov" min="50" max="85" step="1"><output for="fov"></output></label>
             <label class="cn-check"><input type="checkbox" name="shake"> Camera shake</label>
             <label>Volume <input type="range" name="volume" min="0" max="1" step=".05"><output for="volume"></output></label>
+            <label>Music <input type="range" name="music" min="0" max="1" step=".05"><output for="music"></output></label>
             <label>Graphics <select name="quality"><option value="auto">Auto (adjusts to your machine)</option><option value="high">High</option><option value="medium">Medium · no reflections</option><option value="low">Low · no reflections or occlusion</option><option value="lowest">Lowest</option></select></label>
             <label>Look <select name="style"><option value="photo">Photoreal night</option><option value="dusk">Anime dusk</option><option value="rain">Anime rain</option><option value="painted">Painted afternoon</option></select></label>
+            <label>Night <select name="difficulty"><option value="gentle">Gentle</option><option value="night">Standard</option><option value="butcher">Merciless</option></select></label>
+            <label>Headband and sash <select name="sash"><option value="red">Red</option><option value="green">Green</option><option value="white">White</option><option value="violet">Violet</option><option value="gold">Gold</option></select></label>
             <label class="cn-check"><input type="checkbox" name="hints"> Key hints on screen</label>
             <p id="cn-settings-note" class="cn-small" hidden>The look, and the graphics level in full, apply the next time the game starts.</p>
             <button type="button" id="cn-settings-reset" class="cn-ghost">RESET TO DEFAULTS</button>
@@ -185,7 +193,8 @@
               <dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Move</dd><dt><kbd>MOUSE</kbd></dt><dd>Look</dd>
               <dt><kbd>SHIFT</kbd></dt><dd>Freerun: vault, climb, jump gaps by itself</dd><dt><kbd>SPACE</kbd></dt><dd>Jump · on a wall: kick off</dd>
               <dt><kbd>C</kbd></dt><dd>Crouch on/off · in the air: flip · climbing: let go</dd><dt><kbd>LMB</kbd> / <kbd>J</kbd></dt><dd>Punch (hold: haymaker)</dd>
-              <dt><kbd>RMB</kbd> / <kbd>K</kbd></dt><dd>Block · in time: parry</dd><dt><kbd>E</kbd></dt><dd>Use: lever, ride, take down, drag a body, get in a box</dd>
+              <dt><kbd>RMB</kbd> / <kbd>K</kbd></dt><dd>Block · in time: parry</dd><dt><kbd>E</kbd></dt><dd>Use: lever, ride, take down, cut a rope, drag a body, get in a box</dd>
+              <dt><kbd>X</kbd></dt><dd>Dodge: nothing hits you in the roll</dd>
               <dt><kbd>G</kbd></dt><dd>Throw a stone (draws a guard)</dd></dl></section>
             <section><h3>Riding</h3><dl>
               <dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Ride</dd><dt><kbd>SHIFT</kbd></dt><dd>Charge (fill the bar, then ram)</dd>
@@ -193,11 +202,12 @@
               <dt><kbd>RMB</kbd> drag</dt><dd>Look round</dd><dt><kbd>CLICK</kbd></dt><dd>Send the herd there</dd></dl></section>
             <section><h3>The herd</h3><dl>
               <dt><kbd>F</kbd> hold</dt><dd>Aim an order; let go to give it · on a gate: charge it</dd><dt><kbd>Q</kbd></dt><dd>Call the herd to you</dd>
-              <dt><kbd>C</kbd></dt><dd>Crouch out of sight to leave them: they go free other pens</dd></dl></section>
+              <dt><kbd>C</kbd></dt><dd>Crouch out of sight to leave them: they try one pen by themselves, then stand in the open until you come back</dd></dl></section>
             <section><h3>Game</h3><dl>
               <dt><kbd>ESC</kbd></dt><dd>Pause</dd><dt><kbd>V</kbd></dt><dd>Camera: auto · herd · close</dd><dt><kbd>WHEEL</kbd></dt><dd>Zoom</dd>
               <dt><kbd>H</kbd></dt><dd>All key hints</dd><dt><kbd>P</kbd></dt><dd>Settings</dd><dt><kbd>R</kbd></dt><dd>Restart (asks first)</dd></dl></section>
-            <section><h3>Touch</h3><p class="cn-small">Left stick moves; drag anywhere else to look; tap the ground to send the herd. Buttons: RUN, USE, JUMP, LOW (crouch), CALL, THROW, HIT, BLOCK; II pauses.</p></section>
+            <section><h3>Controller</h3><p class="cn-small">Left stick moves, right stick looks. A jump · B crouch · X use · Y dodge · RT punch (riding: charge) · LT block · RB run · LB hold to aim the herd, let go to send it · D-pad up calls the herd, left throws a stone, right changes the camera · Menu pauses.</p></section>
+            <section><h3>Touch</h3><p class="cn-small">Left stick moves; drag anywhere else to look; tap the ground to send the herd. Buttons: RUN, USE, JUMP, LOW (crouch), CALL, THROW; HIT, BLOCK and DODGE appear when somebody is on you; II pauses.</p></section>
           </div>
         </div>
         <div data-panel="credits" hidden>
@@ -212,7 +222,10 @@
           <p><strong>COWNinja is a free vegan game you play in your browser.</strong> One night, one slaughterhouse, thirty-eight cows. You break in, free the cows from their pens and lead the whole herd out to safe ground before the staff, the police and the searchlights stop you. No download, no account.</p>
 
           <h3>Free the cows</h3>
-          <p>Every pen in the slaughterhouse has a red lever. Pull it and the cows inside are free, and they follow you. Free more pens and the herd grows. Ride a cow through the yard, send the herd ahead, or line them up and charge a gate together: enough cows hitting at speed will smash it open and free the animals behind it. Lose the herd by crouching or hiding and the cows carry on without you, ramming the gates that still hold other cows. Given time, they can free each other.</p>
+          <p>Every pen in the slaughterhouse has a red lever. Pull it and the cows inside are free, and they follow you. Free more pens and the herd grows. Ride a cow through the yard, send the herd ahead, or line them up and charge a gate together: enough cows hitting at speed will smash it open and free the animals behind it. They need you, though: send them too far ahead and they stop and wait, leave them alone and the guards rope them one by one.</p>
+
+          <h3>Beat the line</h3>
+          <p>The slaughterhouse does not stop for the night. One after another, and faster as the night goes on, a drover takes a cow out of her pen and walks her to the kill floor. Each of the thirty-eight has a name and a temper of her own. Take the drover down, cut the rope, or be too late.</p>
 
           <h3>A slaughterhouse escape game</h3>
           <p>The site is a working abattoir at night: a kill hall, holding pens, a farm lane, a container yard, silos, a hay barn and a water tower, all set in open countryside. The main gate is the only way out for the herd. Open it from the gatehouse lever, or break it with a big enough stampede, and get every cow you can to the fields beyond.</p>
@@ -269,7 +282,7 @@
   <script defer src="/character-motion.js?v=20261125-mixamo"></script>
   <script defer src="/character-rocketbox.js"></script>
   <script defer src="/character-model.js"></script>
-  <script type="module" src="/cowninja/main.js?v=24"></script>
+  <script type="module" src="/cowninja/main.js?v=26"></script>
 <script>
 // Netlify's clean links turn "/showroom.html" into "/showroom" (the game picker). Set here, the way back is the garden itself.
 for (const a of document.querySelectorAll('a[href="/showroom"],a[href="/showroom.html"]')) a.setAttribute('href', '/showroom.html');

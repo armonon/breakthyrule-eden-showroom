@@ -18,8 +18,8 @@ window.createEdenExtras=function({T,scene,camera,garden,combat,secrets,collectio
  }
  // ---------- Hidden garments ----------
  const hidden=[
-  {id:'backstage',index:indexOf('hermetic','hoodie'),at:new T.Vector3(9.15,.95,-24.7),reach:5,hint:'behind the curtain'},
-  {id:'road',index:indexOf('star gate','stargate','all-seeing','all seeing'),at:new T.Vector3(roadX-3.4,1.0,-47),reach:5,hint:'along the bricks',requires:()=>!!progress.toll},
+  {id:'backstage',index:indexOf('hermetic','hoodie'),at:new T.Vector3(.7,.95,-19.4),reach:5,hint:'by the crew’s lever'},
+  {id:'road',index:indexOf('star gate','stargate','all-seeing','all seeing'),at:new T.Vector3(roadX+3.4,1.0,-17.5),reach:5,hint:'along the bricks',requires:()=>!!progress.toll},
   {id:'tree',index:indexOf('eternal','adonai','cross'),at:new T.Vector3(1.75,3.55,-6.2),reach:9,hint:'in the oldest tree'}
  ];
  function placeHidden(h){
@@ -78,7 +78,7 @@ window.createEdenExtras=function({T,scene,camera,garden,combat,secrets,collectio
   last=at.clone();const m=Math.floor(progress.roadMeters||0);if(m-shownMeters>=5){shownMeters=m;plaque.userData.redraw();secrets.changed();}
  }
  // ---------- The Fool's toll (a roadside booth; answering reveals the road's hidden garment) ----------
- const TOLL=new T.Vector3(roadX-4.4,0,-25.2),tollGroup=new T.Group();tollGroup.name='The Fool\'s toll';tollGroup.position.copy(TOLL);scene.add(tollGroup);
+ const TOLL=new T.Vector3(roadX-4.4,0,-12),tollGroup=new T.Group();tollGroup.name='The Fool\'s toll';tollGroup.position.copy(TOLL);scene.add(tollGroup);
  for(const s of [-1,1]){const pillar=new T.Mesh(new T.BoxGeometry(.45,2.2,.45),stone);pillar.position.set(0,1.1,s*1.3);pillar.castShadow=true;tollGroup.add(pillar);const cap=new T.Mesh(new T.ConeGeometry(.38,.45,4),stone);cap.rotation.y=Math.PI/4;cap.position.set(0,2.42,s*1.3);tollGroup.add(cap);}
  const arm=new T.Group();arm.position.set(.05,1.0,-1.1);tollGroup.add(arm);
  const bar=new T.Mesh(new T.BoxGeometry(.1,.12,2.3),new T.MeshStandardMaterial({color:0x6b2ea3,roughness:.6}));bar.position.z=1.15;arm.add(bar);
@@ -102,7 +102,7 @@ window.createEdenExtras=function({T,scene,camera,garden,combat,secrets,collectio
   if(progress.toll){secrets.notify('The toll is paid. The Fool bows you through.');return;}
   const r=RIDDLES[riddleIndex%RIDDLES.length];dialog.querySelector('.toll-question').textContent=r.q;dialog.querySelector('.toll-note').textContent='';
   dialog.querySelector('.toll-answers').replaceChildren(...r.a.map((text,i)=>{const b=document.createElement('button');b.textContent=text;b.onclick=()=>{
-   if(i===r.c){progress.toll=true;secrets.changed();dialog.close();placeHidden(hidden[1]);secrets.notify('Correct! The arm lifts with a jingle — and something glints further down the brick road.','found');ambience?.chime?.();requestDraw();}
+   if(i===r.c){progress.toll=true;secrets.changed();dialog.close();placeHidden(hidden[1]);secrets.notify('Correct! The arm lifts with a jingle — and something glints to the right of the door.','found');ambience?.chime?.();requestDraw();}
    else{riddleIndex++;dialog.querySelector('.toll-note').textContent='HA-HA! Wrong. The Fool offers another…';setTimeout(()=>{if(dialog.open)askRiddle();},1300);}
   };return b;}));
   if(!dialog.open)dialog.showModal();
