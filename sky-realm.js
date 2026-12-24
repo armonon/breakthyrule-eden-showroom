@@ -69,10 +69,10 @@ float sf(vec2 p){return sn(p)*.5+sn(p*2.07+17.)*.3+sn(p*4.3+41.)*.2;}`;
   // An island's surface, per pixel from where it is in the world: turf with patches and blade grain on top, banded rock
   // with moss under the lip and a cold light from below on the sides. No textures; the vertex colours still lead.
   let landMat=null;const islandMat=tint=>{if(landMat)return landMat;landMat=new T.MeshLambertMaterial({vertexColors:true,color:new T.Color(tint||0xffffff).multiplyScalar(1.5),fog:false});
-   landMat.onBeforeCompile=sh=>{
+   landMat.onBeforeCompile=sh=>{sh.uniforms.uWorld={value:parent.position};      // the land's origin shifts under a far traveller: measure from the land, not the scene
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vSkyW;varying vec3 vSkyL;varying float vSkyUp;').replace('#include <begin_vertex>','#include <begin_vertex>\nvSkyL=transformed;vSkyW=(modelMatrix*vec4(transformed,1.)).xyz;vSkyUp=normal.y;');
-    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vSkyW;varying vec3 vSkyL;varying float vSkyUp;\n'+NOISE).replace('#include <color_fragment>',`#include <color_fragment>
-{vec2 w=vSkyW.xz;float dist=length(vSkyW-cameraPosition),near=1.-smoothstep(5.,34.,dist),top=smoothstep(.55,.8,vSkyUp)*step(-.4,vSkyL.y);
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vSkyW;varying vec3 vSkyL;varying float vSkyUp;uniform vec3 uWorld;\n'+NOISE).replace('#include <color_fragment>',`#include <color_fragment>
+{vec2 w=vSkyW.xz-uWorld.xz;float dist=length(vSkyW-cameraPosition),near=1.-smoothstep(5.,34.,dist),top=smoothstep(.55,.8,vSkyUp)*step(-.4,vSkyL.y);
  float broad=sf(w*.045),blade=sn(w*7.)*.6+sn(w*19.)*.4,flowers=smoothstep(.7,.86,sf(w*.11+120.));
  vec3 turf=diffuseColor.rgb*mix(vec3(.7,.8,.6),vec3(1.3,1.25,.9),broad)*mix(1.,.7+.6*blade,near);
  turf=mix(turf,turf*vec3(1.7,1.45,.8),flowers*.5);
@@ -81,7 +81,7 @@ float sf(vec2 p){return sn(p)*.5+sn(p*2.07+17.)*.3+sn(p*4.3+41.)*.2;}`;
  rock=mix(rock,vec3(.09,.2,.08)*(.8+.5*broad),smoothstep(-5.,-.3,vSkyL.y)*smoothstep(.35,.7,sn(vec2(ang*9.,vSkyL.y*.5)))*.8);   // moss hangs from the lip
  rock+=vec3(.05,.09,.16)*smoothstep(-8.,-40.,vSkyL.y)*(.5+.5*band);                                                    // the cold glow of the crystals below
  diffuseColor.rgb=mix(rock,turf,top);}`);};
-   landMat.customProgramCacheKey=()=>'sky-island-1';return landMat;};
+   landMat.customProgramCacheKey=()=>'sky-island-2';return landMat;};
   let plainMat=null;const stoneMat=()=>plainMat||(plainMat=new T.MeshLambertMaterial({color:new T.Color(.3,.29,.28).multiply(dress.tint||new T.Color(1,1,1))}));
   const glow=[];   // [mesh, phase] things that pulse
   function dress(){
@@ -101,16 +101,17 @@ float sf(vec2 p){return sn(p)*.5+sn(p*2.07+17.)*.3+sn(p*4.3+41.)*.2;}`;
    // The cloud sea the islands ride on: two drifting sheets of noise under them (two draws), thin enough to see the land
    // through from above and the islands through from below, gone at the edge of the realm and where the eye crosses it.
    const lowest=Math.min(...islands.map(I=>I.y));
-   for(const [dy,scale,op,speed] of [[-30,1,.62,1],[-21,1.9,.34,-.6]]){
+   for(const [dy,scale,op,speed] of phone?[[-30,1,.7,1]]:[[-30,1,.62,1],[-21,1.9,.34,-.6]]){      // one sheet on phones
     const sea=new T.Mesh(new T.PlaneGeometry(1500,1500).rotateX(-Math.PI/2),new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,fog:false,
-     uniforms:{uT:clock,uC:{value:new T.Vector3(HOME.x,lowest+dy,HOME.z)},uS:{value:scale},uO:{value:op},uV:{value:speed},uTint:{value:dress.tint?dress.tint.clone().multiplyScalar(1.5):new T.Color(1,1,1)}},
+     uniforms:{uT:clock,uWorld:{value:parent.position},uFar:{value:900},uC:{value:new T.Vector3(HOME.x,lowest+dy,HOME.z)},uS:{value:scale},uO:{value:op},uV:{value:speed},uTint:{value:dress.tint?dress.tint.clone().multiplyScalar(1.5):new T.Color(1,1,1)}},
      vertexShader:'varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
-     fragmentShader:NOISE+`uniform float uT,uS,uO,uV;uniform vec3 uC,uTint;varying vec3 vW;
-void main(){vec2 p=vW.xz*.006*uS+vec2(uT*.004*uV,uT*.0017);float n=sf(p+sf(p*2.3+uT*.003)*.6),puff=smoothstep(.38,.78,n);
- float edge=1.-smoothstep(380.,720.,length(vW.xz-uC.xz)),cross=smoothstep(1.5,14.,abs(cameraPosition.y-vW.y)),far=1.-smoothstep(500.,900.,length(vW-cameraPosition));
+     fragmentShader:NOISE+`uniform float uT,uS,uO,uV,uFar;uniform vec3 uC,uTint,uWorld;varying vec3 vW;
+void main(){vec2 w=vW.xz-uWorld.xz,p=w*.006*uS+vec2(uT*.004*uV,uT*.0017);float n=sf(p+sf(p*2.3+uT*.003)*.6),puff=smoothstep(.38,.78,n);
+ float edge=1.-smoothstep(380.,720.,length(w-uC.xz)),cross=smoothstep(1.5,14.,abs(cameraPosition.y-vW.y)),far=1.-smoothstep(uFar*.35,uFar*.92,length(vW-cameraPosition));
  vec3 c=mix(vec3(.13,.17,.25),vec3(.6,.66,.78),smoothstep(.45,.95,n))*uTint;
  gl_FragColor=vec4(c,puff*uO*edge*cross*far);if(gl_FragColor.a<.004)discard;}`}));
-    sea.position.set(HOME.x,lowest+dy,HOME.z);sea.renderOrder=3;sea.frustumCulled=false;sea.name='Sky realm cloud sea';sea.matrixAutoUpdate=false;sea.updateMatrix();parent.add(sea);}
+    sea.position.set(HOME.x,lowest+dy,HOME.z);sea.renderOrder=3;sea.frustumCulled=false;sea.name='Sky realm cloud sea';sea.onBeforeRender=(r,sc,cam)=>{sea.material.uniforms.uFar.value=Math.min(980,cam.far);};   // thinned out before the draw distance cuts it in a straight line
+    sea.matrixAutoUpdate=false;sea.updateMatrix();parent.add(sea);}
    // Water off the rim of every island: two falls each, long thin sheets whose streaks run downward and fade into mist.
    const fallGeos=[],FALL=34;
    islands.forEach((I,k)=>{for(let j=0;j<2;j++){const t=P.rnd(seed,k*17+j,21)*6.283,r=P.edge(I,t)+.2,wide=1.6+P.rnd(seed,k*17+j,22)*2.2,g=new T.PlaneGeometry(wide,FALL,1,8);
@@ -291,6 +292,7 @@ void main(){float d=1.-vU.y,streak=sn(vec2(vU.x*22.,vU.y*5.+uT*1.9))*.6+sn(vec2(
 .sky-row{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid rgba(255,255,255,.1)}.sky-row em{font-style:normal;flex:1;min-width:0}.sky-row em small{display:block;opacity:.7;font-size:12px}.sky-row .war{color:#ff8a7a}
 .sky-x{float:right}
 @media (pointer:fine){#sky-purse{left:auto;right:12px;top:auto;bottom:12px;transform:none}}
+@media (pointer:fine) and (max-width:1240px){#sky-purse{bottom:104px}}
 @media (pointer:coarse){#sky-purse button,.sky-panel button{min-height:44px}#sky-purse span{display:none}}`;document.head.appendChild(style);
    purse=document.createElement('div');purse.id='sky-purse';document.body.appendChild(purse);
    menu=document.createElement('div');menu.className='sky-panel';menu.id='sky-menu';document.body.appendChild(menu);
