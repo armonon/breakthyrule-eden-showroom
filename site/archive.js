@@ -174,6 +174,7 @@
   if(view==='archive'&&topic&&topic.id!==archiveTopic.id){archiveTopic=topic;$('archive-query').value='';$('sort').value='shelf';}
   if(view==='forum'&&topic){forumTopic=topic;if(topic.id!=='all')$('forum-local-notes').open=true;}
   for(const name of views){const selected=name===view,side=$('sidebar-'+name);$('panel-'+name).hidden=!selected;if(side)side.hidden=!selected;$('tab-'+name).setAttribute('aria-selected',String(selected));$('tab-'+name).tabIndex=selected?0:-1;}
+  $('tab-archive').hidden=view!=='archive';
   placeReadingSidebar();
   if(view==='archive')renderArchive();else if(view==='forum'){renderForum();loadCommunityFeed();}
   revealTopic(view==='archive'?archiveTopic.id:view==='forum'?forumTopic.id:libraryTopic);
@@ -187,6 +188,7 @@
  function readRoute(){
   let hash='';try{hash=decodeURIComponent(location.hash.slice(1));}catch{}
   let [view,id]=hash.split('/');if(view==='collection')view='saved';if(view==='today')view='read';
+  if(hash==='mind')return {view:'library',topic:all}; // a tab that was taken out
   if(view==='library')return {view,topic:all,shelf:id||''};
   if(views.includes(view))return {view,topic:topics.find(t=>t.id===id)||all};
   const oldTopic=topics.find(t=>t.id===hash);if(oldTopic)return {view:'archive',topic:oldTopic};
@@ -194,16 +196,18 @@
   if(hash==='archive-main')return {view:activeView,topic:activeView==='archive'?archiveTopic:forumTopic};
   return {view:hash.startsWith('read')?'read':'library',topic:all};
  }
- for(const [index,view] of views.entries()){
+ // The PDFs stand in Our books now; their own tab shows only while its address (#archive) is open.
+ const stops=()=>views.filter(name=>!$('tab-'+name).hidden);
+ for(const view of views){
   const tab=$('tab-'+view);
   tab.onclick=()=>showView(view);
   tab.onkeydown=event=>{
-   let next=null;
-   if(event.key==='ArrowRight')next=(index+1)%views.length;
-   if(event.key==='ArrowLeft')next=(index+views.length-1)%views.length;
+   const list=stops(),index=list.indexOf(view);let next=null;
+   if(event.key==='ArrowRight')next=(index+1)%list.length;
+   if(event.key==='ArrowLeft')next=(index+list.length-1)%list.length;
    if(event.key==='Home')next=0;
-   if(event.key==='End')next=views.length-1;
-   if(next!==null){event.preventDefault();$('tab-'+views[next]).focus();showView(views[next]);}
+   if(event.key==='End')next=list.length-1;
+   if(next!==null){event.preventDefault();$('tab-'+list[next]).focus();showView(list[next]);}
   };
  }
  function revealTopic(id){
