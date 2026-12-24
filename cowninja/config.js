@@ -7,8 +7,9 @@ export const TUNE = {
     findRange: 25,                     // once lost, standing up this near a cow lets them find you again
     calledFor: 6,                      // after Q they find you wherever you are, for this long
     autoAfter: 4,                      // seconds on their own before they go to free other cows
-    autoTries: 3, autoCooldown: 40,    // charges at one pen before giving it up, and for how long
-    autoReach: 140,                    // how far off a pen they will go for      // cows per enclosure (site.json's counts are used when present)
+    autoTries: 2, autoCooldown: 40,    // charges at one pen before giving it up, and for how long
+    leash: 45,                         // sent somewhere, the herd stops and waits once every cow is further than this from you
+    autoReach: 45,                    // how far off a pen they will go for      // cows per enclosure (site.json's counts are used when present)
     followSpeedOver: 1.1,              // herd top speed as a multiple of the leader's, plus `followSpeedPlus`
     followSpeedPlus: 2, followMin: 3, followMax: 10.5,
     huddle: 1.15,                      // huddle radius = 1.4 + sqrt(cows) * huddle (metres)
@@ -39,22 +40,35 @@ export const TUNE = {
   staff: {
     roles: ['guard', 'worker', 'gunner', 'guard', 'worker', 'guard', 'gunner', 'guard', 'worker', 'guard', 'gunner'],
     reportPoints: [[-10.5, -53.5], [-20, 6], [30, -6]],   // gatehouse, office door, yard phone: a worker runs to the nearest
-    fleeSpeed: 4.8, bodySight: 10, gateSight: 18, stoneRadius: 13,
+    fleeSpeed: 4.8, bodySight: 10,   // how far away a body on the ground is noticed
+    lookUp: .62, tooSteep: 1.05,         // someone above them (over 1.6 m): seen from this share of the usual range, and not at all when steeper than this (height over distance)
+    gateSight: 18, stoneRadius: 13,
     distracted: .45,                     // sight range of someone busy at his post, as a fraction of normal
     // Fixed posts with a routine: x, z, facing (yaw 0 looks toward -z), and what they are doing.
     posts: [
       { role: 'guard', x: -3.2, z: -27, yaw: Math.PI / 2, act: 'talk' }, { role: 'guard', x: -1.8, z: -27, yaw: -Math.PI / 2, act: 'talk' },
       { role: 'worker', x: -37.5, z: 27, yaw: Math.PI / 2, act: 'smoke' },
       { role: 'gunner', x: -12.2, z: -55.4, yaw: Math.PI, act: 'watch' },
-      { role: 'guard', x: 99, z: 34, yaw: -Math.PI / 2, act: 'lean' },
-    ],       // how far away a body on the ground is noticed
+      { role: 'guard', x: 97, z: 41, yaw: Math.PI, act: 'watch' },   // his back to the staff gate: the first one you take down
+      // The slaughter line's own men (slaughter.js): one fetches the next cow, the others wait on the kill floor.
+      { role: 'drover', x: -5, z: 13, yaw: Math.PI / 2, act: 'watch' }, { role: 'drover', x: -5, z: 24, yaw: Math.PI / 2, act: 'talk' }, { role: 'drover', x: -2.5, z: 8, yaw: Math.PI, act: 'phone' },
+    ],
     pistol: { min: 3, range: 24, standoff: 11, aim: .9, cooldown: 1.6, accuracy: .85, dodge: .075, damageFoot: 12, damageRide: 9 },
     heavy: { min: 7, range: 34, standoff: 18, aim: 1.1, cooldown: 4.5, lead: .9 },
   },
+  // The slaughter line (slaughter.js). Every `every` seconds a drover takes one penned cow, the hall's first, on a rope
+  // to the kill floor; `hold` seconds after she gets there she is gone. An alarm hurries them (`hurry`). No drovers
+  // left, no line. Loose cows you have left behind are roped too, by any guard with nothing better to do.
+  line: {
+    first: 75, every: 70, hurry: .65, hold: 12, afterRescue: 45,
+    stations: [[-3, 12], [-3, 16], [-3, 20]], pace: 1.25, rope: 2.1,
+    catchEvery: 14, catchReach: 32, catchPace: 3, stray: 24, alone: 30, company: 7,   // a stray: this far from you with fewer than two others within `company`; the whole herd is fair game once you are `alone` metres off
+  },
+  health: { after: 6, rate: 9 },         // seconds without a hit before you recover, and how much a second
   // Awareness is what they know; aggression is how hard they answer, and only your own (and your herd's) harm raises
   // it. Police come some seconds after an alarm whatever you did; the harsher stages need aggression, never time.
   response: {
-    policeDelay: 22,                     // seconds from the alarm to the first police car
+    policeDelay: 22, gateDelay: 7,                     // seconds from the alarm to the first police car
     weights: { assault: 9, trample: 13, herdTrample: 9, vehicle: 14, policeVehicle: 18, gate: 3, takedown: 0 },
     aggressive: 30, heavy: 62,           // aggression needed for aggressive pursuit and for heavy units
     waves: { police: 3, aggressive: 3, heavy: 2 },   // officers per arrival

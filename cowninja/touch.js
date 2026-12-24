@@ -29,5 +29,12 @@ export function createTouch({ root, keys, onAct, onWhistle, onLook, onAttack, on
   scene.addEventListener('pointermove', e => { if (e.pointerId !== lookId) return; onLook?.((e.clientX - lx) * 2.2, (e.clientY - ly) * 2.2); lx = e.clientX; ly = e.clientY; });
   const endLook = e => { if (e.pointerId === lookId) lookId = null; };
   scene.addEventListener('pointerup', endLook); scene.addEventListener('pointercancel', endLook);
-  return { active: true };
+  // Only the buttons that do something now: HIT and BLOCK when somebody is on you, LOW and JUMP on foot; USE lights up.
+  let shown = '';
+  function context({ mode = 'foot', fight = false, use = false }) {
+    const key = mode + fight + use; if (key === shown) return; shown = key;
+    const foot = mode === 'foot', rule = { act: true, whistle: true, crouch: foot, throw: foot && !fight, attack: foot && fight, guard: foot && fight };
+    for (const b of root.querySelectorAll('.cn-pad button')) { const name = b.dataset.tap || b.dataset.hold; if (name) { const on = rule[name] !== false; if (!on && b.classList.contains('on')) b.dispatchEvent(new PointerEvent('pointercancel')); b.hidden = !on; } if (name === 'act') b.classList.toggle('ready', use); }
+  }
+  return { active: true, context };
 }

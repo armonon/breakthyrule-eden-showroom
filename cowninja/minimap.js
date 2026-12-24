@@ -15,7 +15,7 @@ export function createMinimap({ canvas, world, herd, farmers, scale = 2.2, reach
     const e = world.exit; g.strokeStyle = 'rgba(109,255,160,.7)'; g.lineWidth = 2; g.beginPath(); g.arc(px(e.x), pz(e.z), e.radius * scale, 0, Math.PI * 2); g.stroke(); }
   const dot = (x, z, r, color) => { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, z, r, 0, Math.PI * 2); ctx.fill(); };
   // `heading`: the view's yaw (0 looks toward +z); the map turns so that is up.
-  function update({ x, z, heading, order, riding }) {
+  function update({ x, z, heading, order, riding, roped = [] }) {
     ctx.save(); ctx.clearRect(0, 0, W, W); ctx.beginPath(); ctx.arc(R, R, R, 0, Math.PI * 2); ctx.clip();
     ctx.fillStyle = '#0d0f10'; ctx.fillRect(0, 0, W, W);
     const k = R / reach, ch = Math.cos(heading), sh = Math.sin(heading);
@@ -34,6 +34,8 @@ export function createMinimap({ canvas, world, herd, farmers, scale = 2.2, reach
       if (!police && !hot && f.alert < .05 && d > 35) continue;   // the unaware far off are not on the map
       dot(a, b, m * 2.6, hot ? '#ff3a20' : police ? '#5d8cff' : f.alert > .3 ? '#ffb020' : '#c9b37a'); }
     if (order && order.type !== 'follow') { const [a, b] = at(order.x, order.z); ctx.strokeStyle = order.type === 'charge' ? '#ff6a30' : '#5dff8a'; ctx.lineWidth = m * 1.6; ctx.beginPath(); ctx.arc(a, b, m * 5, 0, Math.PI * 2); ctx.stroke(); }
+    // A cow on a rope, and the way she is being taken: pinned to the rim when she is off the map.
+    for (const r of roped) { let [a, b] = at(r.cow.p.x, r.cow.p.z); const d = Math.hypot(a, b), k2 = Math.min(1, (reach - 4) / (d || 1)), pulse = 3.4 + Math.sin(r.eta * 6) * 1.1; dot(a * k2, b * k2, m * pulse, '#ff3a20'); ctx.strokeStyle = '#fff'; ctx.lineWidth = m; ctx.beginPath(); ctx.arc(a * k2, b * k2, m * (pulse + 1.6), 0, Math.PI * 2); ctx.stroke(); }
     ctx.restore();
     // You, always at the centre pointing up.
     ctx.fillStyle = riding ? '#ffc04a' : '#ff3a20'; ctx.beginPath(); ctx.moveTo(R, R - 7); ctx.lineTo(R + 5, R + 5); ctx.lineTo(R, R + 2); ctx.lineTo(R - 5, R + 5); ctx.closePath(); ctx.fill();

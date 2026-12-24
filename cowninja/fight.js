@@ -7,15 +7,16 @@
 //   farmers  have health; light blows make them flinch, heavy ones stagger them back, the last one puts them down as
 //            a ragdoll. A farmer who has not seen you takes triple damage (a sucker punch).
 import * as THREE from 'three/webgpu';
+import { gameSeconds } from '/cowninja/clock.js';
 
 export function createFight({ foot, farmers, hooks = {} }) {
   const M = window.EdenMelee;
   if (!M) return { available: false, attack() {}, guard() {}, update() {}, incoming: () => 1, stamina: () => 100, raised: () => false };
-  const now = () => performance.now() / 1000;
+  const now = () => gameSeconds();
   const guard = M.guard(), feel = { hitStop: ms => hooks.hitStop?.(ms), shake: a => hooks.shake?.(a) };
   let swing = null, left = true;
   const able = () => foot.state.active && !foot.state.busy && !foot.state.climbing && !foot.state.airborne && !foot.state.hidden;
-  const standing = () => farmers.farmers.filter(f => !f.ragdoll && !f.takedown);
+  const standing = () => Math.abs(foot.state.y || 0) > 1.6 ? [] : farmers.farmers.filter(f => !f.ragdoll && !f.takedown);   // nobody up on the roof with you
 
   function punch(id) {
     if (!able() || (swing && now() < swing.until)) return;
