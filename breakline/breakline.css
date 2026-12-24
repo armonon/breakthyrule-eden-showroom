@@ -434,3 +434,54 @@ body.touch #dirs i { width: 170px; height: 170px; left: -85px; top: -85px; }
 body.touch #bay { left: 8px; top: 58px; bottom: auto; transform: none; width: 196px; padding: 5px 10px; }
 body.touch #bay b { font-size: 11px; padding: 1px 0; } body.touch #bay .kit { margin-bottom: 5px; }
 body.touch #recap { left: 218px; right: 228px; width: auto; transform: none; bottom: 22px; background: rgba(7, 8, 11, .94); }
+/* ---- phones held upright: the vitals and the ammo have a strip of their own along the bottom edge, every button sits
+   above it (--lift), PAUSE and SCORES go under the top bar, and what comes and goes uses the space between that and the
+   crosshair. tools/breakline/upright-check.mjs measures all of it for overlaps. */
+@media (orientation: portrait) {
+  body.touch { --lift: 74px; }
+  body.touch #hud::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: var(--lift); background: linear-gradient(rgba(5, 6, 9, 0), rgba(5, 6, 9, .78) 26%); }
+  body.touch #vitals { left: 16px; bottom: 16px; width: calc(50vw - 40px); transform: none; }
+  body.touch #weapon { left: auto; right: 14px; bottom: 5px; transform: none; text-align: right; }
+  body.touch #weapon::before { display: none; } body.touch #weapon .row { justify-content: flex-end; }
+  #bl-touch .tstick, #bl-touch .tstick:not(.show) { left: 84px; top: calc(100% - var(--lift) - 80px); }
+  #bl-touch .tstick:not(.show) { left: 84px !important; top: calc(100% - var(--lift) - 80px) !important; }
+  #bl-touch .fire { right: 64px; bottom: calc(var(--lift) + 52px); width: 72px; height: 72px; }
+  #bl-touch .jump { right: 8px; bottom: calc(var(--lift) + 22px); width: 56px; height: 56px; }
+  #bl-touch .aim { right: 10px; bottom: calc(var(--lift) + 90px); width: 56px; height: 56px; }
+  #bl-touch .crouch { right: 73px; bottom: calc(var(--lift) + 1px); }
+  #bl-touch .thrust { right: 128px; bottom: calc(var(--lift) + 14px); width: 48px; height: 48px; }
+  #bl-touch .melee { right: 137px; bottom: calc(var(--lift) + 76px); width: 48px; height: 48px; }
+  #bl-touch .smoke { right: 62px; bottom: calc(var(--lift) + 130px); width: 48px; height: 48px; }
+  #bl-touch .nade { right: 118px; bottom: calc(var(--lift) + 134px); width: 48px; height: 48px; }
+  #bl-touch .swap { right: 12px; bottom: calc(var(--lift) + 154px); }
+  #bl-touch .reload { right: 66px; bottom: calc(var(--lift) + 184px); }
+  #bl-touch .use { left: auto; right: 119px; bottom: calc(var(--lift) + 188px); width: 50px; height: 50px; }
+  body.replaying #bl-touch .tb:not(.pause):not(.scores), body.replaying #bl-touch .tstick, body:has(#recap.show) #bl-touch .tb:not(.pause):not(.scores) { visibility: hidden; }   /* out of the round: nothing to press, and the replay's caption is there */
+  #bl-touch .pause { left: 8px; top: 68px; } #bl-touch .scores { left: 54px; top: 68px; }
+  body.touch #feed { top: 68px; max-width: calc(100vw - 114px); } body.touch #feed div:nth-child(n+3) { display: none; }
+  body.touch #feed div { font-size: 9px; padding: 3px 6px; white-space: nowrap; max-width: 100%; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; } body.touch #feed em { font-size: 8px; margin: 0 3px; }
+  body.touch #announces { top: 114px; } body.touch .announce { font-size: 12px; letter-spacing: .14em; white-space: nowrap; padding: 3px 12px; } body.touch .announce:nth-last-child(n+3) { display: none; }
+  body.touch #hud:has(#recap.show) #announces { top: 244px; }
+  body.touch #coach, body.touch #bay, body.touch #recap, body.touch #range { left: 8px; right: 8px; top: 114px; bottom: auto; width: auto; max-width: none; transform: none; box-sizing: border-box; }
+  body.touch #bay { display: grid; grid-template-columns: 1fr 1fr; column-gap: 16px; }
+  body.touch.practice #bay { display: none; }
+  body.touch #hud:has(#banner.show) #coach, body.touch #hud:has(#bay.show) #coach, body.touch #hud:has(.announce) #coach { visibility: hidden; }
+  body.touch #banner { left: 8px; right: 8px; top: 174px; } body.touch #hud:has(#bay.show) #banner { top: 210px; } body.touch #hud:has(#recap.show) #banner { top: 300px; }
+  body.touch #banner span { font-size: 10px; letter-spacing: .06em; padding: 4px 8px; margin-top: 4px; }
+  body.touch #toast { bottom: auto; top: calc(50% - 134px); width: max-content; max-width: 94vw; letter-spacing: .16em; text-align: center; }
+  body.touch #killline { top: calc(50% - 104px); gap: 7px; } body.touch #killline b { font-size: 14px; letter-spacing: .08em; } body.touch #killline em { font-size: 10px; }
+  body.touch #prompt { top: calc(50% - 68px); width: max-content; max-width: 94vw; box-sizing: border-box; letter-spacing: .1em; font-size: 12px; }
+  body.touch #medals { top: auto; bottom: calc(var(--lift) + 146px); }
+  body.touch #spectate { bottom: auto; top: calc(50% - 104px); width: max-content; max-width: 94vw; letter-spacing: .14em; }
+}
+/* A short upright screen (small phones, or the browser's bars showing): USE and LOAD move over the stick, so the right
+   thumb's buttons stay well below the crosshair. */
+@media (orientation: portrait) and (max-height: 640px) {
+  #bl-touch .reload { right: auto; left: 15px; bottom: calc(var(--lift) + 137px); }
+  #bl-touch .use { right: auto; left: 71px; bottom: calc(var(--lift) + 139px); }
+  body.touch #medals { bottom: calc(var(--lift) + 194px); } body.touch .medal { font-size: 11px; letter-spacing: .08em; gap: 7px; } body.touch .medal i { width: 14px; height: 14px; }
+}
+@media (orientation: portrait) and (max-width: 374px) {
+  body.touch #topbar { gap: 10px; } body.touch .pips i { width: 12px; } body.touch #topbar .mid { min-width: 80px; padding: 4px 8px 6px; }
+  body.touch #feed em { display: none; } body.touch #feed span + span::before { content: ' › '; }
+}
