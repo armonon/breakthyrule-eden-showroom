@@ -4,13 +4,12 @@
 // people's clips (watcher-body.js); on top of that this file holds his arms still, follows you with his head and nothing
 // else, reaches, leans, twitches, and unfolds the limbs on his back.
 //
-// What he does, and the rules you can learn:
-//   away    not there. Silence.
-//   watch   standing somewhere: a street's end, a corner, a roof. Light him and the torch stutters; then he is gone, or closer.
-//   stalk   behind you, walking when you do. He stops the moment you turn. He is never seen moving, unless he wants it.
-//   hunt    walking at you whether you look or not. Run, break the line of sight, or hold the light on him close up.
-//   take    too late.
-// The longer you are out, and the more you have found, the bolder he gets (o.pressure). Shots and blasts tell him where you are.
+// The rules (o.pages() is how many of the eight pages you hold):
+//   four or fewer   he only walks past, somewhere at the edge of the light. He does not look for you. He is no threat.
+//   more than four  he comes. When he reaches you the screen flashes and he is gone: that is one. Get out of the
+//                   neighbourhood (VICINITY metres) and he has lost you; stay, and he comes again: two. The third time
+//                   he takes you. He never kills: o.caught() puts you before the lodge without your pages.
+//   all eight       the same, but he gives you hardly any rest. You can always outrun him.
 // Page only: uses Math.random and the clock.
 (function(G){
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,TAU=Math.PI*2,rand=(a,b)=>a+Math.random()*(b-a),wrap=a=>a-Math.round(a/TAU)*TAU;
@@ -41,27 +40,29 @@ const lerpBeat=k=>(1.25-.7*k)*1000;
 function staticScreen(reduced){
  const c=document.createElement('canvas');c.width=c.height=192;const g=c.getContext('2d'),d=g.createImageData(192,192);for(let y=0;y<192;y++){const row=Math.random()<.12?1.6:1;for(let x=0;x<192;x++){const v=Math.random()**2.2*255*row,i=(y*192+x)*4;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=255;}}g.putImageData(d,0,0);
  const el=document.createElement('div');el.id='hollow-static';el.setAttribute('aria-hidden','true');el.style.cssText=`position:fixed;inset:0;z-index:18;pointer-events:none;opacity:0;visibility:hidden;mix-blend-mode:screen;background:url(${c.toDataURL('image/png')});background-size:384px 288px;image-rendering:pixelated`;
- const black=document.createElement('div');black.id='hollow-black';black.setAttribute('aria-hidden','true');black.style.cssText='position:fixed;inset:0;z-index:19;pointer-events:none;background:#000;opacity:0;visibility:hidden';document.body.append(el,black);
+ const black=document.createElement('div');black.id='hollow-black';black.setAttribute('aria-hidden','true');black.style.cssText='position:fixed;inset:0;z-index:19;pointer-events:none;background:#000;opacity:0;visibility:hidden';const white=document.createElement('div');white.id='hollow-flash';white.setAttribute('aria-hidden','true');white.style.cssText='position:fixed;inset:0;z-index:20;pointer-events:none;background:#f4f1ea;opacity:0;visibility:hidden';document.body.append(el,black,white);
  let shown=0;return {set(k){k*=reduced?.35:1;if(k<.02){if(shown){shown=0;el.style.visibility='hidden';}return;}shown=k;el.style.visibility='visible';el.style.opacity=(k*.62).toFixed(3);if(!reduced)el.style.backgroundPosition=`${Math.random()*384|0}px ${Math.random()*288|0}px`;},
+  white(k){white.style.visibility=k>.01?'visible':'hidden';white.style.opacity=(k*(reduced?.3:.92)).toFixed(3);},
   black(k){black.style.visibility=k>.01?'visible':'hidden';black.style.opacity=k.toFixed(2);}};
 }
 
 /* ----------------------------------------------------------------------------- material and back limbs */
-function cloth(T,phone){
+function cloth(T,phone,glow){
  const m=new T.MeshStandardMaterial({vertexColors:true,roughness:.9,metalness:0,envMapIntensity:0});m.userData.selfLit=true;
  // The model's alpha says what a vertex is: 1 cloth, .8 shirt, .6 tie, .4 leather, .2 skin.
- m.onBeforeCompile=sh=>{
+ m.onBeforeCompile=sh=>{sh.uniforms.faceGlow=glow;
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vRest;').replace('#include <begin_vertex>','#include <begin_vertex>\nvRest=position;');
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
-varying vec3 vRest;float hh(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+varying vec3 vRest;uniform float faceGlow;float hh(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float hn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(hh(i),hh(i+vec3(1,0,0)),f.x),mix(hh(i+vec3(0,1,0)),hh(i+vec3(1,1,0)),f.x),f.y),mix(mix(hh(i+vec3(0,0,1)),hh(i+vec3(1,0,1)),f.x),mix(hh(i+vec3(0,1,1)),hh(i+vec3(1,1,1)),f.x),f.y),f.z);}`)
   .replace('#include <color_fragment>',`#include <color_fragment>
 float kind=vColor.a,isSkin=1.-smoothstep(.25,.3,kind),isCloth=smoothstep(.9,.95,kind),nearK=1.-smoothstep(1.5,7.,length(vViewPosition));
 {float twill=.5+.5*sin((vRest.x+vRest.z)*760.+vRest.y*1050.);float lint=hn(vRest*95.);diffuseColor.rgb*=mix(1.,.72+.42*twill,isCloth*nearK)*mix(1.,.75+.5*lint,isCloth);
  float blotch=hn(vRest*17.)*.6+hn(vRest*44.)*.4,vein=smoothstep(.055,.0,abs(hn(vRest*21.+3.)-.5))*.5+smoothstep(.04,.0,abs(hn(vRest*46.+9.)-.5))*.3;
  diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*(.84+.26*blotch)*mix(vec3(1.),vec3(.76,.78,.86),vein*.55),isSkin);}`)
+  .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*faceGlow*(.35+.65*clamp(normal.z,0.,1.));')
   .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=isSkin>.5?.50+.16*hn(vRest*60.):kind<.5?.24:kind<.7?.46:.93;');
- };m.customProgramCacheKey=()=>'hollow-man-1';return m;
+ };m.customProgramCacheKey=()=>'hollow-man-2';return m;
 }
 function backLimbs(T,parent,phone){
  const N=phone?4:6,g=new T.CylinderGeometry(.2,1,1,7,phone?26:44,true);g.translate(0,.5,0);
@@ -82,8 +83,8 @@ vec3 along(float s){float L=limb.z*grow,w=limb.w,t=clock;float lift=mix(1.05,.35
 G.createHollowMan=function(o){
  const {T,world,dark,phone=false,reduced=false}=o,P=o.pos;
  const group=new T.Group();group.name='The Hollow Man';group.visible=false;world.add(group);
- const back=backLimbs(T,group,phone),mat=cloth(T,phone),sound=voice(),screen=staticScreen(reduced);
- const S={mode:'away',t:0,wait:o.first??38,seen:0,unseen:0,look:0,speed:0,yaw:0,y:0,vx:0,vz:0,side:1,stuck:0,blinks:0,reach:0,limbs:0,tilt:0,lean:0,trouble:0,alive:0,noise:0,close:0,held:0,takes:0,met:0,roof:false,twitch:0,tw:0,lit:0,inView:false,los:false,d:1e9};
+ const back=backLimbs(T,group,phone),glow={value:0},mat=cloth(T,phone,glow),sound=voice(),screen=staticScreen(reduced);
+ const S={mode:'away',t:0,wait:o.first??24,strikes:0,anchor:null,flash:0,passes:0,glance:1,seen:0,unseen:0,look:0,speed:0,yaw:0,y:0,vx:0,vz:0,side:1,stuck:0,blinks:0,reach:0,limbs:0,tilt:0,lean:0,trouble:0,alive:0,noise:0,close:0,held:0,takes:0,met:0,roof:false,twitch:0,tw:0,lit:0,inView:false,los:false,d:1e9};
  const v=new T.Vector3(),w=new T.Vector3(),q=new T.Quaternion(),q2=new T.Quaternion(),e=new T.Euler(0,0,0,'YXZ'),X=new T.Vector3(1,0,0),Y=new T.Vector3(0,1,0),Z=new T.Vector3(0,0,1),ID=new T.Quaternion();
  const ARM={L:new T.Vector3(.42,-.907,0).normalize(),R:new T.Vector3(-.42,-.907,0).normalize()},HANG={L:new T.Quaternion(),R:new T.Quaternion()};
  for(const s of 'LR')HANG[s].setFromUnitVectors(ARM[s],new T.Vector3(s==='L'?.13:-.13,-.99,.035).normalize());
@@ -93,7 +94,7 @@ G.createHollowMan=function(o){
  function pose({bone,seen,dt,t}){
   head=bone('head');const neck=bone('neck01'),sp=bone('spine01'),sp2=bone('spine02'),walking=clamp(seen.speed/1.2,0,1),stillness=1-walking;
   // The trunk: upright, held; a slow lean, a stoop when he comes for you.
-  const stoop=S.stoop=(S.stoop||0)+((S.mode==='hunt'?.16:S.mode==='take'?.34:0)-(S.stoop||0))*Math.min(1,dt*2.2);
+  const stoop=S.stoop=(S.stoop||0)+((S.mode==='come'?.16:S.mode==='take'?.34:0)-(S.stoop||0))*Math.min(1,dt*2.2);
   sp.quaternion.slerp(ID,.55);sp2.quaternion.slerp(ID,.55);sp2.quaternion.premultiply(q.setFromAxisAngle(X,stoop*.6)).premultiply(q.setFromAxisAngle(Z,S.lean*.5));sp.quaternion.premultiply(q.setFromAxisAngle(X,stoop*.5+Math.sin(t*.9)*.012));
   // Arms: hung like wet rope. The clips barely move them; the fingers never quite stop.
   for(const s of 'LR'){const up=bone('upperarm01.'+s),lo=bone('lowerarm01.'+s),wr=bone('wrist.'+s),sg=s==='L'?1:-1;bone('clavicle.'+s).quaternion.slerp(ID,.6);
@@ -103,9 +104,9 @@ G.createHollowMan=function(o){
    for(let f=0;f<5;f++)for(let k=0;k<3;k++){const b=bone('f'+f+'abc'[k]+'.'+s);if(!b)continue;const curl=(.16+.10*k)*(1-mine*1.35)+.10*Math.sin(t*(1.1+.13*f)+f*1.4+k*.7+(s==='L'?2:0));// curls towards the palm, across the hand's own axis
      q.setFromAxisAngle(Z,-sg*curl*(f?1:.5));b.quaternion.copy(q);}}
   // The head follows you whatever the body does. It gets there a little too smoothly, and now and then it slips.
-  group.getWorldQuaternion(q2).invert();neck.updateWorldMatrix(true,false);neck.getWorldPosition(v);w.copy(o.eye()).sub(v).applyQuaternion(q2);const yaw=clamp(Math.atan2(w.x,w.z),-1.45,1.45),pitch=clamp(-Math.atan2(w.y,Math.hypot(w.x,w.z)),-.7,.95),k=1-Math.exp(-dt*5);
+  group.getWorldQuaternion(q2).invert();neck.updateWorldMatrix(true,false);neck.getWorldPosition(v);w.copy(o.eye()).sub(v).applyQuaternion(q2);const yaw=clamp(Math.atan2(w.x,w.z),-1.45,1.45)*S.glance,pitch=clamp(-Math.atan2(w.y,Math.hypot(w.x,w.z)),-.7,.95)*S.glance,k=1-Math.exp(-dt*5);
   S.hy=(S.hy||0)+(yaw-(S.hy||0))*k;S.hp=(S.hp||0)+(pitch-stoop*1.1-(S.hp||0))*k;
-  S.tilt+=((S.lit>.1&&S.mode!=='hunt'?.46*S.side:Math.sin(t*.31)*.10)-S.tilt)*Math.min(1,dt*.8);
+  S.tilt+=((S.lit>.1&&S.mode!=='pass'?.40*S.side:Math.sin(t*.31)*.10)-S.tilt)*Math.min(1,dt*.8);
   if(S.tw>0)S.tw-=dt;else if(Math.random()<dt*(.12+S.trouble*2.2)){S.tw=.05+Math.random()*.08;S.twitch=rand(-.5,.5);}
   const slip=S.tw>0&&!reduced?S.twitch:0;neck.quaternion.slerp(ID,.85);head.quaternion.slerp(ID,.9);
   neck.quaternion.premultiply(q.setFromEuler(e.set(S.hp*.45,S.hy*.45+slip*.3,S.tilt*.35)));head.quaternion.premultiply(q.setFromEuler(e.set(S.hp*.55,S.hy*.55+slip,S.tilt*.65-slip*.6)));
@@ -134,7 +135,6 @@ G.createHollowMan=function(o){
  const go=(mode,t=0)=>{S.mode=mode;S.t=t;S.seen=S.unseen=S.look=S.held=0;};
  const vanish=(wait,cut=0)=>{if(cut)dark.cut(cut);group.visible=false;S.reach=0;S.blinks=0;S.wait=wait;go('away');};
  const pan=()=>{const a=wrap(Math.atan2(group.position.x-P.x,group.position.z-P.z)-o.yaw());return -Math.sin(a);};
- const press=()=>clamp(S.alive/420*.45+(o.pressure?.()||0)+S.noise,0,1);
 
  /* ----------------------------------------------------------------------------------------------- walking */
  function step(dt,tx,tz,speed){
@@ -145,56 +145,53 @@ G.createHollowMan=function(o){
   const going=Math.hypot(S.vx,S.vz),want=going>.35?Math.atan2(S.vx,S.vz):Math.atan2(P.x-group.position.x,P.z-group.position.z),turn=wrap(want-S.yaw);S.yaw+=clamp(turn,-dt*2.6,dt*2.6)*(Math.abs(turn)<.04?.2:1);group.rotation.y=S.yaw;
   if(!S.roof){const y=o.ground(group.position.x,group.position.z,S.y);S.y+=(y-S.y)*Math.min(1,dt*9);}group.position.y=S.y;S.speed=going;}
 
- let senseAt=0,takeFrom=null;
+ const VICINITY=48,REACH=4.2,held=()=>o.pages?.()||0;let senseAt=0,passTo=null;
+ const outrun=()=>S.anchor&&Math.hypot(P.x-S.anchor.x,P.z-S.anchor.z)>VICINITY;
+ const rest=n=>n>=8?rand(7,12):rand(24,40)-(n-5)*5;
+ function lost(){const had=S.strikes;S.strikes=0;S.anchor=null;vanish(rest(held()));if(had)o.lost?.();}
+ function reached(){
+  S.strikes++;S.anchor={x:P.x,z:P.z};
+  if(S.strikes>=3){go('take');S.takes++;S.hand=Math.random()<.5?'L':'R';o.hold(true);sound.play('jump-scare',{gain:.7});dark.cut(.12);
+   const a=o.yaw();group.position.set(P.x+Math.sin(a)*1.15,S.y=P.y-1.75,P.z+Math.cos(a)*1.15);S.yaw=a+Math.PI;group.rotation.y=S.yaw;return;}
+  S.flash=1;sound.play('watcher-near',{gain:.75,pan:pan(),rate:.8});sound.play('jump-scare',{gain:.3});vanish(3.2+rand(0,1.4),.55);o.flashed?.(S.strikes);}
  function update(dt,now){
-  const ps=press();S.t+=dt;S.alive+=dt;S.noise=Math.max(0,S.noise-dt*.03);
-  const pv=o.speed(),fx=group.position.x,fz=group.position.z;
-  if(group.visible&&(now>senseAt)){senseAt=now+60;sense();}
+  const n=held(),after=n>4;S.t+=dt;S.alive+=dt;S.speed=S.speed||0;
+  const fx=group.position.x,fz=group.position.z;
+  if(group.visible&&now>senseAt){senseAt=now+60;sense();}
   const watched=group.visible&&S.inView&&S.los,lit=watched&&S.lit>.1;if(lit)S.met++;
+  const safe=!!o.safe?.();
+  if(safe&&S.mode!=='take'){if(S.mode!=='away')vanish(rand(8,14));S.wait=Math.max(S.wait,S.t+4);if(S.strikes)lost();}
+  if(!after&&S.mode==='come'){S.strikes=0;S.anchor=null;vanish(rand(20,34));}
+  if(S.strikes&&S.mode!=='take'&&outrun())lost();
+  S.glance+=((S.mode==='pass'?(S.t>4&&S.t<6.2?.9:.0):1)-S.glance)*Math.min(1,dt*2.4);
   switch(S.mode){
-   case 'away':if(S.t<S.wait||o.safe?.())break;{const r=Math.random();
-     if(r<.5-ps*.3){if(Math.random()<.34&&place(10,40,0,1.9,{see:true,roof:true})||place(20-ps*6,38-ps*10,0,1.25,{see:true})){go('watch');break;}}
-     if(r<.92-ps*.25){if(place(13-ps*4,20-ps*5,Math.PI,.9,{})){go('stalk');break;}}
-     else if(ps>.3&&place(14,24,rand(-1.6,1.6),.8,{see:false})){go('hunt');sound.play('watcher-near',{gain:.5,pan:pan()});break;}
-     S.wait=S.t+2;}break;
-   case 'watch':step(dt,fx,fz,0);
-    if(lit){S.look+=dt*(1+ps);S.unseen=0;if(S.look>1.15){S.blinks++;
-       if(S.roof||S.blinks>1+ps*3||ps<.22){vanish(rand(16,34)*(1.25-ps),.42);}
-       else{dark.cut(.34);const d=Math.max(6.5,S.d*.58);if(!place(d*.9,d*1.1,0,.32,{see:true,force:true})&&!place(d*.8,d*1.3,0,.9,{see:true,force:true}))vanish(rand(10,20));else{S.look=.35;sound.play('bone-crack',{gain:.22,pan:pan()});if(S.d<9&&ps>.4)go('hunt');}}}}
-    else{S.look=Math.max(0,S.look-dt*.3);S.unseen+=dt;if(S.unseen>rand(11,15)){if(S.roof||Math.random()<.4)vanish(rand(6,14));else go('stalk');}}
-    if(group.visible&&S.d<6&&!S.roof){if(ps>.3)go('hunt');else vanish(rand(14,24),.5);}
-    if(S.d>75)vanish(4);break;
-   case 'stalk':{const keep=11-ps*5.5;
-    if(watched){step(dt,fx,fz,0);if(lit){S.look+=dt;if(S.look>1){if(ps>.45||S.d<6&&ps>.2)go('hunt');else vanish(rand(14,28)*(1.2-ps),.45);}}}
-    else{step(dt,P.x,P.z,S.d>keep?clamp(pv*1.04+.7,1.35,4.3):0);if(S.d<keep+1.5){S.close+=dt;if(S.close>7){S.close=0;sound.play(Math.random()<.5?'ghost-whisper':'breath-heavy',{gain:.34,pan:pan(),rate:.8});if(Math.random()<.25+ps*.5)go('hunt');}}
-     if(S.stuck>1.2||S.d>34){if(!place(12,18,Math.PI,.8,{}))vanish(rand(4,9));}}
-    if(S.t>70)vanish(rand(10,24));}break;
-   case 'hunt':{const sp=2.35+ps*1.5+Math.min(.7,S.t*.03);step(dt,P.x,P.z,sp);S.reach+=(clamp((7-S.d)/4.5,0,1)-S.reach)*Math.min(1,dt*2);
-    // Light held on him close up drives him off; it takes nerve.
-    if(lit&&S.d<15)S.held+=dt*(S.lit>.5?1:.5);else S.held=Math.max(0,S.held-dt*.7);
-    if(S.held>3.1+ps*1.3){sound.play('watcher-near',{gain:.7,pan:pan(),rate:.8});vanish(rand(24,40)*(1.2-ps*.5),.7);break;}
-    if(!S.los){S.unseen+=dt;if(S.unseen>5.5&&S.d>16||S.unseen>9){vanish(rand(14,26));break;}}else S.unseen=0;
-    if(!watched&&(S.d>13||S.stuck>.9)&&S.t>2){if(S.blinkAt>now)break;S.blinkAt=now+rand(4200,7000);place(9.5,13,Math.random()<.55?rand(-1.2,1.2):Math.PI,.5,{see:true});}
-    if(S.t>24+ps*16){vanish(rand(20,36));break;}
-    if(S.d<1.35&&Math.abs(P.y-1.75-S.y)<1.8&&!o.safe?.()){go('take');S.takes++;takeFrom=null;S.hand=Math.random()<.5?'L':'R';o.hold(true);sound.play('jump-scare',{gain:.75});dark.cut(.16);
-     const a=o.yaw();group.position.set(P.x+Math.sin(a)*1.02,S.y=P.y-1.75,P.z+Math.cos(a)*1.02);S.yaw=a+Math.PI;group.rotation.y=S.yaw;}}break;
-   case 'take':{S.vx=S.vz=0;S.reach+=(1-S.reach)*Math.min(1,dt*5);group.rotation.y=S.yaw;group.position.y=S.y;S.lit=1;S.d=1;S.los=S.inView=true;face.set(group.position.x,S.y+HEIGHT*.86,group.position.z);if(head){head.getWorldPosition(face);face.x+=o.origin.x;face.z+=o.origin.z;face.y+=.10;}o.face(face,dt);
-     if(S.t>1.65)screen.black(clamp((S.t-1.65)/.18,0,1));if(S.t>2.6){group.visible=false;S.alive*=.35;S.noise=0;vanish(rand(38,55));o.caught();o.hold(false);S.fade=1;}}break;}
-  if(S.fade>0){S.fade=Math.max(0,S.fade-dt*.7);screen.black(S.fade);}
+   case 'away':if(S.t<S.wait||safe)break;
+    if(after){if(place(S.strikes?12:15,S.strikes?17:23,Math.PI,S.strikes?2.2:1.7,{})){if(!S.anchor)S.anchor={x:P.x,z:P.z};go('come');}else S.wait=S.t+1.5;}
+    // A figure crossing the end of the street. It starts just outside the beam and walks through it.
+    else{const sd=Math.random()<.5?-1:1;if(place(15,27,sd*.62,.16,{see:true})){const a=o.yaw()-sd*Math.PI/2+rand(-.25,.25);passTo={x:group.position.x+Math.sin(a)*70,z:group.position.z+Math.cos(a)*70};S.yaw=a;group.rotation.y=a;S.glance=0;S.passes++;S.seen=0;go('pass');}else S.wait=S.t+1.2;}break;
+   case 'pass':step(dt,passTo.x,passTo.z,1.3);if(lit)S.seen+=dt;
+    if(S.d<10)vanish(rand(30,52),.4);
+    else if(S.t>19||S.stuck>1||S.seen>.6&&!watched&&S.t>4)vanish((S.seen>.5?rand(34,60):rand(9,16))*(1-n*.09));break;
+   case 'come':{// Slower than you can run, and he does not stop.
+    const sp=n>=8?4.15:3.0+(n-5)*.3;step(dt,P.x,P.z,Math.min(sp,1.6+S.t*1.1));S.reach+=(clamp((9-S.d)/4.5,0,1)-S.reach)*Math.min(1,dt*2);
+    if(S.d<REACH&&Math.abs(P.y-1.75-S.y)<3&&(S.los||S.d<2)){reached();break;}
+    if(S.d>42||S.stuck>1.3||S.t>30&&!watched){if(S.strikes||n>=8){if(!place(14,21,Math.PI,2.4,{}))S.stuck=0;else S.t=1;}else lost();}}break;
+   case 'take':{S.vx=S.vz=0;S.speed=0;S.reach+=(.16-S.reach)*Math.min(1,dt*4);/* the arms open; nothing comes between his face and you */group.rotation.y=S.yaw;group.position.y=S.y;S.lit=1;S.d=1;S.los=S.inView=true;face.set(group.position.x,S.y+HEIGHT*.9,group.position.z);if(head){head.getWorldPosition(face);face.x+=o.origin.x;face.z+=o.origin.z;face.y+=.07;}o.face(face,dt);
+     if(S.t>1.7){S.flash=1;screen.white(1);group.visible=false;S.reach=0;S.strikes=0;S.anchor=null;vanish(rand(45,70));o.caught();o.hold(false);S.fade=1;screen.black(1);}}break;}
+  if(S.flash>0){S.flash=Math.max(0,S.flash-dt*(S.fade>0?1.1:1.9));screen.white(S.flash**1.5);}
+  if(S.fade>0){S.fade=Math.max(0,S.fade-dt*.55);screen.black(Math.min(1,S.fade*1.3));}
+  glow.value+=((S.mode==='take'?.55:0)-glow.value)*Math.min(1,dt*6);
   // What his nearness does to the light, the picture and the silence.
-  const near=group.visible?clamp(1-(S.d-3)/19,0,1):0,want=S.mode==='take'?.55:lit?clamp(.22+S.look*.45+near*.45,0,.95):S.mode==='hunt'?near*.65:watched?near*.3:near*near*.22;
-  S.trouble+=(want-S.trouble)*(1-Math.exp(-dt*(want>S.trouble?6:2.2)));dark.trouble=S.trouble;screen.set(S.mode==='take'?.5+.3*Math.random():S.trouble>.3?(S.trouble-.3)*1.1*(.6+.4*Math.random()):0);
-  sound.update(S.trouble,S.mode==='hunt'?Math.max(.45,near):near*.8,now);
-  const lw=S.mode==='take'?1:S.mode==='hunt'?clamp((12-S.d)/8,0,1):lit&&ps>.35?.45:0;S.limbs+=(lw-S.limbs)*Math.min(1,dt*(lw>S.limbs?1.6:3));back.o.visible=group.visible&&S.limbs>.02;back.u.grow.value=S.limbs;back.u.clock.value=now/1000;back.u.reach.value=S.reach;
+  // Walking past he disturbs nothing but a flicker when the light finds him.
+  const passing=S.mode==='pass',near=group.visible?clamp(1-(S.d-3)/19,0,1):0,want=S.mode==='take'?.35:passing?(lit?.13:0):lit?clamp(.25+near*.6,0,.9):near*.6;
+  S.trouble+=(want-S.trouble)*(1-Math.exp(-dt*(want>S.trouble?6:2.2)));dark.trouble=S.trouble;screen.set(S.mode==='take'?.16+.16*Math.random():S.trouble>.4?(S.trouble-.4)*.62*(.6+.4*Math.random()):0);
+  sound.update(S.trouble,passing?near*.25:near,now);
+  const lw=S.mode==='take'?1:S.mode==='come'?clamp((13-S.d)/8,0,1):0;S.limbs+=(lw-S.limbs)*Math.min(1,dt*(lw>S.limbs?1.6:3));back.o.visible=group.visible&&S.limbs>.02;back.u.grow.value=S.limbs;back.u.clock.value=now/1000;back.u.reach.value=S.reach;
  }
  return {group,update,sound,material:mat,
-  // Noise he can follow: a shot, a blast, a building coming down.
-  hear(k=.1){S.noise=Math.min(.5,S.noise+k);if(S.mode==='away')S.wait=Math.min(S.wait,S.t+rand(5,12));},
-  // A blast right beside him sends him off for a while.
-  blast(x,z,r){if(group.visible&&S.mode!=='take'&&Math.hypot(group.position.x-x,group.position.z-z)<r+2)vanish(rand(30,48),.5);},
   hide(){if(S.mode!=='take')vanish(rand(20,34));},taking:()=>S.mode==='take',
-  inspect:()=>({mode:S.mode,visible:group.visible,x:+group.position.x.toFixed(2),y:+S.y.toFixed(2),z:+group.position.z.toFixed(2),d:+S.d.toFixed(1),lit:+S.lit.toFixed(2),los:S.los,inView:S.inView,speed:+S.speed.toFixed(2),pressure:+press().toFixed(2),trouble:+S.trouble.toFixed(2),limbs:+S.limbs.toFixed(2),reach:+S.reach.toFixed(2),takes:S.takes,body:group.userData.watcherBody,motion:group.userData.watcherMotion?.()||null}),
+  inspect:()=>({mode:S.mode,visible:group.visible,x:+group.position.x.toFixed(2),y:+S.y.toFixed(2),z:+group.position.z.toFixed(2),d:+S.d.toFixed(1),lit:+S.lit.toFixed(2),los:S.los,inView:S.inView,speed:+S.speed.toFixed(2),pages:held(),strikes:S.strikes,passes:S.passes,seen:+S.seen.toFixed(1),trouble:+S.trouble.toFixed(2),limbs:+S.limbs.toFixed(2),reach:+S.reach.toFixed(2),takes:S.takes,body:group.userData.watcherBody,motion:group.userData.watcherMotion?.()||null}),
   // For looking at him: put him somewhere in a mode.
-  _debug:{at(x,z,mode='watch',t=0){S.y=o.ground(x,z,P.y-1.75);S.roof=false;group.position.set(x,S.y,z);S.yaw=Math.atan2(P.x-x,P.z-z);group.rotation.y=S.yaw;group.visible=true;S.vx=S.vz=0;S.blinks=0;go(mode,t);sense();},place,go,S}};
+  _debug:{at(x,z,mode='pass',t=0){S.y=o.ground(x,z,P.y-1.75);S.roof=false;group.position.set(x,S.y,z);S.yaw=Math.atan2(P.x-x,P.z-z);group.rotation.y=S.yaw;group.visible=true;S.vx=S.vz=0;passTo={x:x+40,z};go(mode,t);sense();},place,go,S}};
 };
 })(window);

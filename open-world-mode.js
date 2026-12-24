@@ -151,7 +151,7 @@ G.createFreeWorldMode=function(){
    const s=O.spot,d=Math.hypot(s.x-px,s.z-pz),t=card.querySelector('.fw-g-track');
    let rel=Math.atan2(s.x-px,s.z-pz)-yaw,turn=-rel;turn+=Math.round((spin-turn)/(2*Math.PI))*2*Math.PI;spin=turn;arrow.hidden=false;arrow.style.transform='rotate('+spin.toFixed(3)+'rad)';
    if(now-checkAt<250)return;checkAt=now;
-   t.querySelector('span').textContent=d>34?'Follow the lanterns':phone?'Knock it down: Rocket':'Knock it down: press F';t.querySelector('b').textContent=km(d);
+   t.querySelector('span').textContent=d>34?(G.openWorld?.dark?'Follow the posts':'Follow the lanterns'):phone?'Knock it down: Rocket':'Knock it down: press F';t.querySelector('b').textContent=km(d);
    if(d>300){first='palace';drawCard();}
    else if(O.standing()<=count0*.9){O.fall();first='palace';book.earned.opening=Date.now();save();o.sound?.('found');pick(px,pz);drawCard();
     banner('DOWN IT GOES','Your first palace is waiting',(phone?'Tap Travel':'Press T')+' to go to its gates. Everything out there can be built or broken.');}
