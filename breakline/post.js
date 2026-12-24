@@ -4,8 +4,10 @@
 // renderer uses), a night grade, vignette, grain and a light sharpen. Made for a night street with neon.
 //
 //   LOW     the chain is off: the frame is drawn as before (ACES in the materials, 4x MSAA)
-//   MEDIUM  HDR + 4x MSAA, bloom, grade, vignette, grain            (phones: this at most, with a shorter bloom)
-//   HIGH    HDR + TAA, ambient occlusion, bloom, grade, vignette, grain, sharpen
+//   MEDIUM  HDR + TAA, bloom, grade, vignette, grain                (phones: this at most, with a shorter bloom)
+//   HIGH    the same with ambient occlusion and sharpen
+// (4x MSAA on the half-float picture was measured at 2560x1440: several ms a frame more than TAA, so TAA is the
+// anti-aliasing on both tiers; post.aa('msaa') still tries it.)
 //
 // Chosen in the menu and on the pause screen (Graphics; Auto picks by device), kept in settings.post; ?post=low|medium|high
 // for one visit. Motion blur (from the camera's own movement only) is a setting, off by default.
@@ -71,13 +73,13 @@ export function install(ctx) {
   const phone = phoneLike() || !!ctx.feel?.touch;
   const able = renderer.capabilities.isWebGL2 !== false && (renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float'));
   const canvasAA = !!gl.getContextAttributes()?.antialias;
-  let tier = able ? tierAtLoad(settings) : 'low', aaForce = null, shed = 0, view = 0;
+  let tier = able ? tierAtLoad(settings) : 'low', aaForce = ['taa', 'msaa'].includes(query.get('postaa')) ? query.get('postaa') : null, shed = 0, view = 0;   // ?postaa=taa|msaa tries the other anti-aliasing
   const K = { exposure: EXPOSURE, bloom: .5, bloomThreshold: 1, bloomKnee: .5, bloomRadius: .6, ao: .8, aoRadius: .9, aoIntensity: 2.6, aoFar: 42,
     taaFeedback: .9, sharpen: .3, vignette: .26, grain: .016, contrast: .1, saturation: 1.06, shadowTint: [.9, .97, 1.12], highTint: [1.045, 1, .93], lift: [.002, .004, .011], motionBlur: .6 };
   // What this frame's chain does, from the tier, the device and what the adaptive step has shed.
   const plan = () => {
     const high = tier === 'high';
-    return { aa: aaForce || (high ? 'taa' : 'msaa'), ao: high && shed < 1 && K.ao > 0, sharpen: high && shed < 2 && K.sharpen > 0, levels: Math.max(3, (phone ? 4 : high ? 6 : 5) - (shed >= 2 ? 1 : 0)), blur: !!settings.motionBlur && !matchMedia('(prefers-reduced-motion: reduce)').matches };
+    return { aa: aaForce || 'taa', ao: high && shed < 1 && K.ao > 0, sharpen: high && shed < 2 && K.sharpen > 0, levels: Math.max(3, (phone ? 4 : high ? 6 : 5) - (shed >= 2 ? 1 : 0)), blur: !!settings.motionBlur && !matchMedia('(prefers-reduced-motion: reduce)').matches };
   };
 
   // ---------------------------------------------------------------- targets
@@ -178,9 +180,10 @@ export function install(ctx) {
       c *= shade;
       #ifdef TAA
       vec3 cy = toY(tm(c)), m1 = cy, m2 = cy * cy, lo = cy, hi = cy;
-      for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { if (i == 0 && j == 0) continue;
-        vec3 s = toY(tm(texture2D(tScene, vUv + vec2(float(i), float(j)) * uTexel).rgb * shade)); m1 += s; m2 += s * s; lo = min(lo, s); hi = max(hi, s); }
-      m1 /= 9.; vec3 sd = sqrt(max(m2 / 9. - m1 * m1, 0.)); lo = max(lo, m1 - sd * 1.25); hi = min(hi, m1 + sd * 1.25);
+      // The neighbourhood is the pixel's plus (five taps): the four corners cost a fifth of the pass and changed nothing visible.
+      for (int i = 0; i < 4; i++) { vec2 o = i == 0 ? vec2(uTexel.x, 0.) : i == 1 ? vec2(-uTexel.x, 0.) : i == 2 ? vec2(0., uTexel.y) : vec2(0., -uTexel.y);
+        vec3 s = toY(tm(texture2D(tScene, vUv + o).rgb * shade)); m1 += s; m2 += s * s; lo = min(lo, s); hi = max(hi, s); }
+      m1 /= 5.; vec3 sd = sqrt(max(m2 / 5. - m1 * m1, 0.)); lo = max(lo, m1 - sd * 1.5); hi = min(hi, m1 + sd * 1.5);
       // Whatever is nearest in the pixel's cross says how it moved: a thin wire then carries its own history, not the wall's behind it.
       float dn = d; dn = min(dn, texture2D(tDepth, vUv + vec2(uTexel.x, 0.)).x); dn = min(dn, texture2D(tDepth, vUv - vec2(uTexel.x, 0.)).x); dn = min(dn, texture2D(tDepth, vUv + vec2(0., uTexel.y)).x); dn = min(dn, texture2D(tDepth, vUv - vec2(0., uTexel.y)).x);
       vec2 prev = vUv; if (dn >= ${GUN}) { vec4 q = uReproj * vec4(vec3(vUv, dn) * 2. - 1., 1.); prev = q.xy / q.w * .5 + .5; }
@@ -293,7 +296,8 @@ export function install(ctx) {
       // The plain frame. The canvas has its own MSAA only when the page began on LOW: otherwise the frame is drawn
       // into a multisampled picture and copied over (a visual style has its own picture, and needs neither).
       // Half floats, as styles.js: an 8-bit sRGB picture would be encoded twice.
-      if (out || canvasAA) { mode = ''; return false; }
+      // The thermal lens is one full-screen picture (and the gun is hidden): it needs no MSAA at all.
+      if (out || canvasAA || ctx.lensOpen || !able) { mode = ''; return false; }
       renderer.getDrawingBufferSize(size);
       if (!plainRT) { plainRT = new T.WebGLRenderTarget(size.x, size.y, { type: T.HalfFloatType, samples: query.get('aa') === '0' ? 0 : 4 }); plainRT.texture.colorSpace = T.SRGBColorSpace; plainRT.isXRRenderTarget = true; }
       if (plainRT.width !== size.x || plainRT.height !== size.y) plainRT.setSize(size.x, size.y);
@@ -397,13 +401,15 @@ export function install(ctx) {
     for (const s of document.querySelectorAll('select[data-post]')) s.value = TIERS.includes(settings.post) ? settings.post : 'auto';
   }
   for (const lab of document.querySelectorAll('[data-style-lab]')) {
-    const l = document.createElement('label'); l.title = 'Low: plain. Medium: glow and colour. High: adds soft shadows in corners and the smoothest edges.';
+    const l = document.createElement('label'); l.title = 'Low: plain. Medium: glow and colour. High: adds soft shadows in corners and a sharper picture. To or from Low takes effect from the menu.';
     l.innerHTML = 'Graphics <select data-post><option value="auto">Auto</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select>';
     const b = document.createElement('label'); b.className = 'check'; b.innerHTML = '<input type="checkbox" data-post-blur> Motion blur';
     lab.after(l, b);
     const sel = l.querySelector('select'), box = b.querySelector('input');
     if (phone) sel.querySelector('[value=high]').remove();
-    sel.onchange = () => setTier(sel.value, true);
+    // Between LOW and the rest the canvas itself changes (its own MSAA or none) and every shader has another variant:
+    // from the menu the page reloads, as LOOK does; in a match the choice is kept and takes effect with the next load.
+    sel.onchange = () => { const was = tier, menu = ctx.game?.phase === 'menu'; setTier(sel.value, true); const crossed = (was === 'low') !== (tier === 'low'); if (crossed && !menu) tier = was; if (crossed && menu) { const q = new URLSearchParams(location.search); q.delete('post'); const t = q.toString(); location.replace(location.pathname + (t ? '?' + t : '')); } };
     box.checked = !!settings.motionBlur; box.onchange = () => { settings.motionBlur = box.checked; saveSettings(); for (const o of document.querySelectorAll('[data-post-blur]')) o.checked = box.checked; };
   }
   setTier(tier);
