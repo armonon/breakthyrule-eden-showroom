@@ -41,7 +41,7 @@
 
 /* Chapter cards: a glass plate over the live world, no meter. */
 #world-loading.card{background:radial-gradient(80% 60% at 50% 50%,rgba(5,6,7,.55),rgba(5,6,7,.86));-webkit-backdrop-filter:blur(6px) saturate(.8);backdrop-filter:blur(6px) saturate(.8)}
-#world-loading.card::after,#world-loading.card .wl-brand,#world-loading.card .wl-meter{display:none}
+#world-loading.card::after,#world-loading.card .wl-brand,#world-loading.card .wl-meter,#world-loading.card .btr-apple{display:none}
 #world-loading.card .wl-card{border-block:1px solid var(--wl-line);padding:30px 40px;background:linear-gradient(180deg,rgba(239,233,220,.03),rgba(239,233,220,0))}
 
 @media (max-width:560px){.wl-sub{font-size:11px;letter-spacing:.12em}.wl-kicker{letter-spacing:.26em}.wl-kicker::before,.wl-kicker::after{width:20px}}

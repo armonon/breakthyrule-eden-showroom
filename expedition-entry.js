@@ -8,7 +8,7 @@
  let preparingAvatar=false,third=false,thirdBlend=0,thirdSide=1,held=false,fovKick=0,hitStopUntil=0,drag=null,graphics='medium';
  const keys=new Set(),motion=window.createPlayerMotion(),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  const modalOpen=()=>!!document.querySelector('dialog[open]')||!$('night-chat').hidden;
- const fail=error=>{ready=false;status.textContent='The expedition could not finish loading. '+error.message;$('entry-loading').hidden=false;$('entry-loading').setAttribute('role','alert');$('entry-retry').hidden=false;document.querySelector('.entry-spinner').hidden=true;console.error(error);};
+ const fail=error=>{ready=false;status.textContent='The expedition could not finish loading. '+error.message;$('entry-loading').hidden=false;$('entry-loading').setAttribute('role','alert');$('entry-retry').hidden=false;document.querySelector('#entry-loading .btr-apple').hidden=true;console.error(error);};
  $('entry-retry').onclick=()=>location.reload();
  function requestDraw(){if(!frame&&!disposed&&!document.hidden)frame=requestAnimationFrame(draw);}
  function stop(){keys.clear();drag=null;if(movement)movement.crouchHeld=false;walkVelocity.set(0,0,0);document.exitPointerLock?.();}

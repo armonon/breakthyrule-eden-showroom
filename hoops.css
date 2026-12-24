@@ -4,7 +4,10 @@
 #hoops-prompt.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 #hoops-prompt b{font:700 14px/1 var(--e-mono);letter-spacing:.04em;color:#fff}
 #hoops-prompt kbd,#hoops kbd{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border:1px solid currentColor;border-radius:4px;background:none;color:inherit;font:700 11px/1 var(--e-mono)}
-body.hoops-loading #hoops-prompt{opacity:.5}
+body.hoops-loading #hoops-prompt{opacity:0}
+#hoops-loading{position:fixed;inset:0;z-index:71;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgb(16 28 24 / .82);color:#efe3c8;font:700 14px/1 var(--e-mono);letter-spacing:.08em}
+body.hoops-loading #hoops-loading{display:flex;animation:hoops-loading .2s .15s both}
+@keyframes hoops-loading{from{opacity:0}}
 #hoops-prompt{white-space:nowrap}
 body.eden-mobile-explore #hoops-prompt{bottom:calc(330px + env(safe-area-inset-bottom))}
 
