@@ -18,7 +18,7 @@
 //   ctx.fx.light(x, y, z, reach, hex, power, life)   add one
 //   ctx.fx.smoke / dust / sparks / glow / flash / tracer / blast     see below
 //   ctx.fx.hold(true)        freezes the effects' clock (pictures)
-import { rayBoxes, floorAt, TEAM } from './arena.js?v=1dd6ce4dcae6';
+import { rayBoxes, floorAt, TEAM } from './arena.js?v=690f456ce4bc';
 
 export function install(ctx) {
   const { THREE, hooks, scene, game } = ctx;
@@ -287,8 +287,8 @@ export function install(ctx) {
       float ang = atan(vP.x, vP.z); float cells = 1. - smoothstep(.0, .14, hex(vec2(ang * 3.2, vP.y * 7.)));
       float d = distance(vP, uHit.xyz), ring = exp(-pow((d - uAge * 2.6) * 7., 2.)), spot = exp(-d * d * 9.) * exp(-uAge * 9.);
       float fade = exp(-uAge * 4.2) * uPower;
-      float a = fade * (rim * .55 + cells * (.1 + ring * 1.1) + ring * .7 + spot * 2.) + uBreak * (rim * 1.4 + cells * .9 + .12);
-      vec3 c = mix(uColor, vec3(1.), clamp(spot * 1.5 + ring * .35 + uBreak * .5, 0., 1.)) * a * 2.2;
+      float a = fade * (rim * .38 + cells * (.05 + ring * 1.1) + ring * .7 + spot * 2.) + uBreak * (rim * 1.4 + cells * .9 + .12);
+      vec3 c = mix(uColor, vec3(1.), clamp(spot * 1.5 + ring * .35 + uBreak * .5, 0., 1.)) * a * 1.7;
       gl_FragColor = vec4(c, 1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>

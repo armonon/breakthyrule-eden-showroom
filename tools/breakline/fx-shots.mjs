@@ -62,15 +62,16 @@ if (only.includes('fire')) {
     await run('P.fireHeld = false'); await sleep(1300);
   }
   // Seen from the side: a bot firing down the street at night.
-  await run(`const b = G.fighters.find(f => f.team === 1); __put(b, -4, 0, 1.5, Math.PI); b.brain.B.fire = true; b.weapons[b.slot].mag = 30; window.__b = b;`);
+  await run(`const b = G.fighters.find(f => f.team === 1); __put(b, -7.5, 0, 0, -Math.PI / 2); b.brain.B.fire = true; b.weapons[b.slot].mag = 30; window.__b = b;`);
   await me(-8, 0, -1.5, Math.PI / 4, 0);
   await run(`for (let i = 0; i < 30; i++) { C.hooks.emit('fire', __b, __b.weapons[__b.slot], C.WEAPONS[__b.weapons[__b.slot].kind]); const m = __b.fig.muzzle(); C.hooks.emit('shot', __b, m.x - 30, m.y, m.z + (i % 5) * .2, true); await new Promise(r => setTimeout(r, 70)); if (i === 12) C.fx?.hold?.(true); if (i === 12) break; }`);
-  await run('G.freeCam = [-9.5, 1.6, -2.2, -4, 1.3, 1.5, 55]'); await sleep(120); await shot('fire-seen'); await run(`C.fx?.hold?.(false); G.freeCam = null`);
+  await run('G.freeCam = [-12.5, 1.7, -3, -8.2, 1.3, 0, 50]; C.viewRig.visible = false'); await sleep(120); await shot('fire-seen'); await run(`C.fx?.hold?.(false); G.freeCam = null; C.viewRig.visible = true`);
 }
 if (only.includes('nade')) {
   await park(); await me(-14, 0, 0, Math.PI / 2, .1);
-  await run(`C.hooks.emit('explode', -7.5, .3, 0, { radius: 5 });`);
+  await run(`G.freeCam = [-14, 2.4, -3.5, -7, 1, 0, 60]; C.viewRig.visible = false; await new Promise(r => setTimeout(r, 150)); C.hooks.emit('explode', -7.5, .3, 0, { radius: 5 });`);
   await sleep(50); await shot('nade-0'); await sleep(180); await shot('nade-1'); await sleep(600); await shot('nade-2'); await sleep(2500); await shot('nade-scorch');
+  await run('G.freeCam = null; C.viewRig.visible = true');
 }
 if (only.includes('hits')) {
   await park();
@@ -85,7 +86,7 @@ if (only.includes('hits')) {
   await run(`const I = C.impacts, y = 1.5, z = ${wz}; let k = 0; C.fx?.hold?.(false);
     for (const m of ['plaster', 'wood', 'glass', 'metal']) { const x = G.me.x - 1.2 + k++ * .8; for (let j = 0; j < 4; j++) I.surfaceHit(m, x + (Math.random() - .5) * .35, y + (Math.random() - .5) * .6, z, 0, 0, 1, { lift: .02, quiet: true }); }`);
   await sleep(60); await shot('hits-fresh'); await sleep(1500); await shot('hits-settled');
-  await me(-6, 0, 0, Math.PI / 2, -.55);
+  await me(-6, 0, 0, Math.PI / 2, .55);
   await run(`const I = C.impacts; for (let j = 0; j < 6; j++) I.surfaceHit('cobble', G.me.x + 2 + Math.random() * 1.5, 0, G.me.z + (Math.random() - .5) * 1.5, 0, 1, 0, { quiet: true });`);
   await sleep(60); await shot('hits-ground');
 }
