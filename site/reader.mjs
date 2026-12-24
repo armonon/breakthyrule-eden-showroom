@@ -4,11 +4,11 @@
 // Select text for highlight / note / quote card / copy. Listen reads aloud sentence by sentence with the browser's voice.
 // The text lies in an open book whose pages turn (site/book-pages.mjs), or scrolls (Look & text > Pages).
 // window.btrReader: open(slug, chapter, block), close(), state().
-import { h, icon, button, cover, toast, reduced, plural } from '/site/reading-ui.mjs?v=rrecaf5821b7';
-import { books, book, pageAt, readingTime, searchBook, snippet } from '/site/reading-data.mjs?v=rrecaf5821b7';
-import { createBook } from '/site/book-pages.mjs?v=rrecaf5821b7';
-import * as store from '/site/reading-store.mjs?v=rrecaf5821b7';
-import { notesFor, shareNote } from '/site/reading-notes.mjs?v=rrecaf5821b7';
+import { h, icon, button, cover, toast, reduced, plural } from '/site/reading-ui.mjs?v=rrab61f7533e';
+import { books, book, pageAt, readingTime, searchBook, snippet } from '/site/reading-data.mjs?v=rrab61f7533e';
+import { createBook } from '/site/book-pages.mjs?v=rrab61f7533e';
+import * as store from '/site/reading-store.mjs?v=rrab61f7533e';
+import { notesFor, shareNote } from '/site/reading-notes.mjs?v=rrab61f7533e';
 
 const PREFS = 'btr-reader-prefs';
 export const LOOKS = [['paper', 'Paper'], ['night', 'Night'], ['typewriter', 'Typewriter'], ['bitmap', 'Bitmap']];
@@ -546,7 +546,7 @@ function noteEditor(parts, existing = null, rect = null) {
   area.focus();
 }
 async function quote(text, b) {
-  const { openQuoteCard } = await import('/site/quote-card.mjs?v=rrecaf5821b7');
+  const { openQuoteCard } = await import('/site/quote-card.mjs?v=rrab61f7533e');
   store.count('cards');
   const { data, c, slug } = at;
   openQuoteCard({ quote: text, title: data.title, author: data.author, year: data.year, page: pageAt(data.chapters[c], b), look: lookNow(), link: `${location.origin}/archive#read/${slug}/${c + 1}/b${b}` });
