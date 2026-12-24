@@ -42,7 +42,7 @@
  const POWER_MAX=8,POWER_GLOW=3,POWER_DMG=.12,POWER_SHIELD=10;
  // The forever match: no rounds and no night zone. Dying puts you back in after a few seconds; kills, headshots and
  // events add to your score; weapon pads and chests restock; an event comes round every EVENT_GAP seconds.
- const RESPAWN_PLAYER=3,SPAWN_PROTECT=2,PAD_RESTOCK=30,ROCKET_RESTOCK=90,CHEST_RESTOCK=60,EVENT_FIRST=25,EVENT_GAP=75;
+ const RESPAWN_PLAYER=3,SPAWN_PROTECT=4,ARRIVE_PROTECT=8,PAD_RESTOCK=30,ROCKET_RESTOCK=90,CHEST_RESTOCK=60,EVENT_FIRST=25,EVENT_GAP=75;
  const POINTS={kill:10,head:3,page:15,ceremony:50,finisher:8};
  // The eight lost pages are the heart of the match. They always lie somewhere in the district; whoever carries the
  // most is pinged to everyone every PING_EVERY seconds; a dropped page left alone PAGE_RESET seconds (or one nobody
@@ -454,6 +454,8 @@
    if(phase==='countdown')return {killed:false};
    if(!target.bot&&godMode)return {killed:false};
    if(target===player&&clock<(player.protectUntil||0))return {killed:false};
+   // Striking anyone ends your own protection: it is there to look around in, not to fight from.
+   if(attacker===player&&target!==player&&player)player.protectUntil=0;
    // Finisher: melee on a bot that is down (tackled, knocked over) hits twice as hard.
    const finisher=!meta.pinned&&target.bot&&attacker===player&&['melee','axe'].includes(meta.weapon)&&(target.model.motion?.downAmount?.()||0)>.3;if(finisher){amount*=2;meta={...meta,finisher:true};window.EdenMelee?.pop('FINISHER','ko');}
    // A bot's melee blow lands on you with the same weight as yours land on them (melee-core.js), and breaks your combo.
@@ -692,10 +694,10 @@
     let best=null,bd=1e9;const sight=b.weapon==='sniper'?120:b.weapon==='rifle'?70:45;
     const attacked=b.seen&&b.seen.alive&&clock-b.lastHurt<4?b.seen:null;
     let reach=b.state==='rush'?4.5:b.weapon==='axe'?9:sight;if(b.K?.sight)reach=lerp(b.K.sight[0],b.K.sight[1],nightLevel());
-    for(const c of combatants()){if(c===b||(b.team&&c.team===b.team))continue;const raw=posOf(c).distanceTo(p),d=raw/(1+Math.min(POWER_MAX,c.power||0)*.25),glow=(c.power||0)>=POWER_GLOW;if(c===player&&c!==attacked&&!glow&&!noticesPlayer(b,raw))continue;if((d<reach*(glow?1.6:1)||c===attacked&&d<sight)&&d<bd&&(b.kind==='zombie'&&d<6||los(eye,eyeOf(c)))){best=c;bd=d;}}
+    for(const c of combatants()){if(c===b||(b.team&&c.team===b.team))continue;const raw=posOf(c).distanceTo(p),d=raw/(1+Math.min(POWER_MAX,c.power||0)*.25),glow=(c.power||0)>=POWER_GLOW;if(c===player&&(clock<(player.protectUntil||0)||c!==attacked&&(crowded(b)||!glow&&!noticesPlayer(b,raw))))continue;if((d<reach*(glow?1.6:1)||c===attacked&&d<sight)&&d<bd&&(b.kind==='zombie'&&d<6||los(eye,eyeOf(c)))){best=c;bd=d;}}
     if(best&&(b.state!=='fight'||b.target!==best)){if(b.target!==best)b.aimT=b.reaction;b.target=best;b.state='fight';}
     if(b.kind==='rival'&&b.state==='fight'&&b.target&&!attacked&&b.weapon==='axe'&&posOf(b.target).distanceTo(p)>12){b.state='loot';b.target=null;b.goal=null;}
-    if(!best&&b.state==='fight'&&(!b.target?.alive||posOf(b.target).distanceTo(p)>60)){b.state='roam';b.target=null;b.goal=null;}
+    if(!best&&b.state==='fight'&&(!b.target?.alive||b.target===player&&clock<(player.protectUntil||0)||posOf(b.target).distanceTo(p)>60)){b.state='roam';b.target=null;b.goal=null;}
     if(b.kind!=='rival'){if(b.state!=='fight')kindRoam(b,p);}else{
     // Heal when safe
     if(b.state!=='fight'&&b.hp<60&&(b.heals.medkit||b.heals.bandage)&&clock-b.lastHurt>4){if(b.heals.medkit){b.heals.medkit--;b.hp=Math.min(100,b.hp+60);}else{b.heals.bandage--;b.hp=Math.min(75,b.hp+15);}}
@@ -1567,6 +1569,9 @@
   const TAKEDOWN={reach:1.9,behind:-.2,start:2,speed:1.45};
   // Bots see what is in front of them (a 160 degree view). Behind, they only hear you: a sprint carries, a walk less,
   // a crouch almost nothing. One already fighting you keeps track of you.
+  // How many may come at you at once: one until your first kill, two until your fourth, then three. A zombie horde is a horde, and whoever you
+  // hurt yourself always answers.
+  function crowded(b){if(b.kind==='zombie'||b.hall||b.target===player)return false;const most=player.kills>=4?3:player.kills?2:1;let n=0;for(const q of bots)if(q!==b&&q.alive&&q.kind!=='zombie'&&q.state==='fight'&&q.target===player&&++n>=most)return true;return false;}
   function noticesPlayer(b,raw){
    if(b.state==='fight'&&b.target===player)return true;
    const q=b.root.position,pp=posOf(player),dx=pp.x-q.x,dz=pp.z-q.z,d=Math.hypot(dx,dz)||1,h=b.root.rotation.y;
@@ -1809,7 +1814,7 @@
        if(blocked(p)||Math.hypot(x-CENTER.x,z-CENTER.z)<A.r+2||taken.some(([tx,tz])=>Math.hypot(tx-x,tz-z)<(tries<150?9:5)))continue;
        taken.push([x,z]);pads.push({spec,x,z,l:dropItem(rollItem(spec),x,z),respawnAt:0});break;}}}
     buildDoors();buildForge();templeRing=hillRing(temple());templeRing.scale.setScalar(.55);beacon=makeBeacon();pinged=null;pingAt=clock+PING_EVERY;round=1;
-    player={alive:true,hp:100,shield:SHIELD_PLAYER,shieldMax:SHIELD_PLAYER,armor:0,armorMax:0,garment:null,worn:new Set(),heals:{bandage:0,medkit:0},kills:0,deaths:0,score:0,lastHurt:-9,protectUntil:SPAWN_PROTECT};diamondOn();
+    player={alive:true,hp:100,shield:SHIELD_PLAYER,shieldMax:SHIELD_PLAYER,armor:0,armorMax:0,garment:null,worn:new Set(),heals:{bandage:0,medkit:0},kills:0,deaths:0,score:0,lastHurt:-9,protectUntil:ARRIVE_PROTECT};diamondOn();
     if(!walkIn){const spot=DOOR_SPAWN();o.placePlayer(spot.x,spot.z,spot.x,spot.z-6);combat.syncLook();}
     // One bot per task: building all seven characters at once was a half-second freeze on entering Beyond Eden.
     {const lm=pick(nearLandmarks());hordeHome=new T.Vector3(lm.x,0,lm.z+lm.d/2+8);let i=0,leader=null;
