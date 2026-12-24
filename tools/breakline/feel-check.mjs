@@ -110,7 +110,7 @@ const HELPERS = `window.T = {
   r = await run(`const pad = { buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })), axes: [0, 0, 0, 0], vibrationActuator: { playEffect: (t, o) => { pad.rumbles++; return Promise.resolve(); } }, rumbles: 0 };
     navigator.getGamepads = () => [pad]; window.PAD = pad;
     const G = T.G, C = T.ctx, press = async (i, on = true) => { pad.buttons[i] = { pressed: on, value: on ? 1 : 0 }; await T.frames(3); };
-    document.getElementById('quit').click(); await T.frames(3); await press(0); await press(0, false); const started = G.phase;
+    document.getElementById('quit').click(); await T.frames(3); await press(0); await press(0, false); for (let i = 0; i < 120 && G.phase === 'menu'; i++) await T.frames(3); const started = G.phase;
     T.live(); T.quiet(); T.run(1.5); const x0 = G.me.x, z0 = G.me.z, yaw0 = C.P.look.yaw;
     pad.axes = [0, -1, 0, 0]; await T.frames(3); T.run(.5); const moved = Math.hypot(G.me.x - x0, G.me.z - z0); pad.axes = [0, 0, .7, 0]; await new Promise(r => setTimeout(r, 400)); const turned = C.P.look.yaw - yaw0; pad.axes = [0, 0, .1, .1]; const y1 = C.P.look.yaw; await T.frames(10); const drift = C.P.look.yaw - y1; pad.axes = [0, 0, 0, 0];
     const hand = G.me.weapons[G.me.slot]; const mag = hand.mag; await press(7); T.run(.1); await press(7, false); const shot = mag - hand.mag;
@@ -151,7 +151,7 @@ const HELPERS = `window.T = {
   const centre = sel => run(`const r = document.querySelector('${sel}').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2];`);
   const touch = (type, pts) => page.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y], i) => ({ x, y, id: i + 1 })) });
   const tap = async sel => { const p = await centre(sel); await touch('touchStart', [p]); await sleep(90); await touch('touchEnd', []); await sleep(90); };
-  await tap('#play'); await sleep(300);
+  await tap('#play'); for (let i = 0; i < 60 && await run(`return T.G.phase === 'menu';`); i++) await sleep(200);   // PLAY may wait a moment for the rehearsal
   ok('a tap starts the match', await run(`return T.G.phase !== 'menu';`));
   await run(`T.live(); T.quiet(); T.run(1.6); return 0;`); await sleep(300);
   const boxes = await run(`return [...document.querySelectorAll('#bl-touch .tb')].map(b => { const r = b.getBoundingClientRect(); return [b.className.split(' ')[1], r.x, r.y, r.width, r.height]; });`);

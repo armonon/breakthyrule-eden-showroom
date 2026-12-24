@@ -58,7 +58,7 @@ ok('doing a thing ticks its tip off', r.seen.sprint === true && r.seen.aim === t
 await shot('coach');
 
 // ---- the practice range
-await run(`document.getElementById('quit').click(); document.getElementById('practice').click(); T.G.pause(false);`);
+await run(`document.getElementById('quit').click(); document.getElementById('practice').click(); for (let i = 0; i < 120 && T.G.phase === 'menu'; i++) await new Promise(r => setTimeout(r, 100)); T.G.pause(false);`);
 r = await run(`const G = T.G; G.skip(0); G.sim(2.5); const s0 = G.state(); const foes = G.fighters.filter(f => f.team !== G.me.team);
   const spots = foes.map(f => [+f.x.toFixed(1), +f.z.toFixed(1), +Math.hypot(f.x - G.me.x, f.z - G.me.z).toFixed(1)]);
   const before = foes.map(f => f.shield); G.sim(6); const shotAt = foes.some((f, i) => f.shield < before[i]) || G.me.shield < 70;
