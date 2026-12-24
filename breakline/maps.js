@@ -3,13 +3,13 @@
 //   nuapple  a fairground street of Nu Apple: an open main street, a covered arcade down one side and a raised walkway
 //            down the other, turned about the centre for the other half; rooftop launch decks at both ends (default)
 //   hall     the Proving Hall (arena.js)
-//   shake    SHAKE IT UP: a two-storey building where everything breaks (shake-*.js, docs/breakline/11-shake-it-up.md)
+//   shake    SHAKE IT UP: a four-storey building where everything breaks (shake-*.js, docs/breakline/11-shake-it-up.md)
 // audit(L) measures symmetry, sightlines from the bays, what can be reached, and gaps too narrow for a body; the Node
 // test tools/breakline/map.test.mjs runs it. Nothing here needs a browser until buildMap is called.
-import { layout as hallLayout, buildArena, rayBoxes, BOUNDS, BAY_X } from './arena.js?v=7c91f9ddfa0b';
-import { shakeLayout } from './shake-layout.js?v=7c91f9ddfa0b';
-import { buildShake } from './shake-view.js?v=7c91f9ddfa0b';
-import { buildNuApple, loadNuApple } from './map-nuapple.js?v=7c91f9ddfa0b';
+import { layout as hallLayout, buildArena, rayBoxes, BOUNDS, BAY_X } from './arena.js?v=9a06da5259a8';
+import { shakeLayout } from './shake-layout.js?v=9a06da5259a8';
+import { buildShake, loadShake } from './shake-view.js?v=9a06da5259a8';
+import { buildNuApple, loadNuApple } from './map-nuapple.js?v=9a06da5259a8';
 
 export const DECK_Y = 1.8;            // the rooftop each team launches from
 
@@ -113,8 +113,8 @@ export function nuAppleLayout() {
 export const MAPS = {
   nuapple: { name: 'Nu Apple', layout: nuAppleLayout, build: (scene, L) => buildNuApple(scene, L), load: loadNuApple },
   hall: { name: 'Proving Hall', layout: () => ({ id: 'hall', ...hallLayout() }), build: (scene, L) => buildArena(scene, L), load: () => Promise.resolve() },
-  // The breakable two-storey tower, with rules of its own (no shields). solo: its building is not sent over the wire, so rooms never pick it.
-  shake: { name: 'Shake It Up', solo: true, layout: shakeLayout, build: (scene, L) => buildShake(scene, L), load: () => Promise.resolve() },
+  // The breakable tower, with rules of its own (no shields). solo: its building is not sent over the wire, so rooms never pick it.
+  shake: { name: 'Shake It Up', solo: true, layout: shakeLayout, build: (scene, L) => buildShake(scene, L), load: loadShake },
 };
 export const mapId = id => MAPS[id] ? id : 'nuapple';
 export const mapLayout = id => MAPS[mapId(id)].layout();

@@ -56,7 +56,7 @@ export function install(ctx) {
       if (s.walked < stride) continue; s.walked = 0;
       if (!voiced) continue;
       const loud = crouched ? .18 : Math.min(1, .35 + s.speed / 11);
-      place(surface(f), f, loud * who * 1.15, .94 + Math.random() * .12); stats.steps++;
+      place(ctx.stepKey?.(f) || surface(f), f, loud * who * 1.15, .94 + Math.random() * .12); stats.steps++;
     }
     own(dt);
   });

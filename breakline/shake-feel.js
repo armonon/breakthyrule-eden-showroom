@@ -2,7 +2,10 @@
 //   on every map   more fire from the guns (sparks from the muzzle and off whatever a bullet meets, embers that hang) and a
 //                  body that wobbles: it leans into a strafe, dips on a landing, rocks with a shot. View only: the aim and
 //                  the simulation never see it. Setting `wobble` 0 to 1.5 (Settings); reduced motion turns it off.
-//   on SHAKE IT UP the building coming apart (shake-sim.js events): chunks, dust and sound, the SHAKE meter, the quake.
+//   on SHAKE IT UP the building coming apart (shake-sim.js events): chunks, dust and sound, the SHAKE meter, the quake;
+//                  and a body with weight in it: every step sounds of the floor it lands on and nudges the head, a long
+//                  fall folds the knees, water drags and splashes, a run leaves you out of breath, the hurt limp, and you
+//                  see your own legs when you look down. The pace itself is the simulation's (shake-sim.js `footing`).
 export function install(ctx) {
   const { THREE, hooks, game, P, settings, camera, scene, $ } = ctx, lite = !!ctx.fx?.lite;
   const still = matchMedia('(prefers-reduced-motion: reduce)');
@@ -40,14 +43,46 @@ export function install(ctx) {
     const quake = game.shake && on() ? game.shake.phase === 'quake' ? 1 : game.shake.phase === 'warn' ? .25 : 0 : 0;
     for (const s of [rock, dip]) for (let q = 0; q < 2; q++) step(s, dt / 2);
     if (!amount || !f.alive) return;
+    if (on()) body(f, sp, up, dt, now, amount);
     const t = now / 1000, q = quake * (Math.sin(t * 9.1) * .5 + Math.sin(t * 14.7 + 1) * .3 + Math.sin(t * 23.3) * .2);
     camera.rotateZ(amount * (lean.x * (P.aim ? .35 : 1) + rock.x * .06 + Math.sin(P.bob) * .008 * sway + q * .05));
     camera.position.y += amount * (Math.max(-.32, Math.min(.12, dip.x)) + quake * Math.sin(t * 19) * .025); camera.position.x += amount * quake * Math.sin(t * 13.3) * .03;
     ctx.wobbleNow = { roll: lean.x, dip: dip.x, quake };
   });
   let airY = 0;
+  // ---------------------------------------------------------------- the body on SHAKE IT UP
+  const UNDER = { plaster: 'step-dirt', stone: 'step-stone', wood: 'step-wood', metal: 'step-metal', glass: 'step-stone' };
+  ctx.stepKey = f => { if (!on() || !f.foot) return null; return f.foot.wet > .06 ? 'step-water' : f.foot.on === 11 ? 'step-dirt' : UNDER[NAMES[f.foot.on - 1]] || 'step-stone'; };
+  ctx.ownLegs = () => on() && !lite && game.phase !== 'menu' && game.phase !== 'over';
+  let foot = 1, tired = 0, breathAt = 0, lastStep = 0, wetFor = 0;
+  ctx.footfall = e => {   // the player's own feet, from the shared movement's events
+    if (!on() || !e.kind?.startsWith('footstep:')) return false; const f = game.me, s = f?.foot; if (!s) return false; const key = ctx.stepKey(f), kind = e.kind.slice(9), v = e.args[1] ?? 1, t = performance.now() / 1000;
+    if (kind === 'step') {
+      if (t - lastStep < .16) return true; lastStep = t; foot = -foot; const hard = Math.min(1, .35 + v * .085), limp = f.health < 35 && foot > 0 ? 1.9 : 1;
+      ctx.snd(key, undefined, 0, 0, Math.min(.8, (.2 + hard * .34) * (f.crouch > .5 ? .4 : 1) * limp), .93 + R() * .13); if (wetFor > 0 && s.wet < .06) ctx.snd('step-water', undefined, 0, 0, .1, 1.3);
+      if (s.on === 11 || R() < .12) ctx.snd('step-dirt', undefined, 0, 0, .12, 1.2);
+      dip.v -= (.1 + hard * .2 + Math.max(0, s.climb) * .16) * limp; rock.v += foot * (.12 + hard * .2) * limp;
+      if (s.wet > .06) { ctx.arena.shake?.splash(f.x, f.z, .3); ctx.fx?.sparks(f.x, f.y + s.wet, f.z, 0, .8, 0, lite ? 2 : 6, 0xbfd6da, 2.2, 7, 1); } else if (sp2(f) > 5) ctx.fx?.smoke(f.x, f.y + .06, f.z, 0, .15, 0, .16, .5, .5, .1, 0xb7a993);
+    } else if (kind === 'land') { const h = s.fell || 0; ctx.snd(key, undefined, 0, 0, .7, .85); if (h > 1.1) ctx.snd('land-hard', undefined, 0, 0, Math.min(1, .3 + h * .14), .9); ctx.snd('cloth-move', undefined, 0, 0, .3, 1); if (h > 3.5) ctx.snd('breath-heavy', undefined, 0, 0, .3, 1.1); }
+    else if (kind === 'slide') ctx.snd(s.wet > .06 ? 'water-splash' : 'slide', undefined, 0, 0, .5, 1); else return false;
+    return true;
+  };
+  const sp2 = f => Math.hypot(f.vx || 0, f.vz || 0);
+  function body(f, sp, up, dt, now, amount) {
+    const s = f.foot; if (!s) return; const t = now / 1000; wetFor = s.wet > .06 ? 5 : Math.max(0, wetFor - dt);
+    tired += ((sp > 5.6 ? 1 : 0) - tired) * dt * (sp > 5.6 ? .16 : .22);
+    if ((tired > .55 || f.health < 30) && t > breathAt && sp < 5.6) { breathAt = t + 2.6 + R(); ctx.snd('breath-heavy', undefined, 0, 0, .1 + tired * .22, .95 + R() * .1); }
+    // Standing still is never quite still: the chest rises, more after a run; knees fold under a long fall; a stair is climbed.
+    const calm = Math.max(0, 1 - sp / 3), b = Math.sin(t * (1.5 + tired * 2.2));
+    camera.position.y += amount * (b * (.004 + tired * .012) * (.35 + .65 * calm) * (P.aim ? .4 : 1) - .3 * s.heavy * s.heavy - (up ? 0 : Math.max(0, s.climb) * .03)); camera.rotateZ(amount * Math.sin(t * .7) * .0035 * calm);
+  }
+  hooks.on('splash', (f, x, y, z, hard) => {
+    if (!on()) return; const top = y + ctx.game.wet(x, y, z); ctx.arena.shake?.splash(x, z, .5 + hard * .6); if (!near(x, y, z, 30)) return; ctx.snd('water-splash', x, y, z, .3 + hard * .6, 1.05 - hard * .15);
+    ctx.fx?.sparks(x, top, z, 0, 1.4, 0, Math.round((lite ? 8 : 26) * (.4 + hard)), 0xcfe2e6, 4, 9, 1.4, 1.2); ctx.fx?.smoke(x, top + .1, z, 0, .7, 0, .4, 1.1, .5, .22, 0xdfeaec); if (f === game.me) { dip.v -= .3 * hard; }
+  });
+  hooks.on('leak', (p, x, z) => { if (!on()) return; ctx.snd('water-splash', x, p.y, z, .9, .7); if (near(x, p.y, z, 12)) ctx.announce?.('THE POOL IS COMING THROUGH'); });
   // The menu says what this map's rules are.
-  const lede = document.querySelector('#menu .lede'), usual = lede?.innerHTML, tell = () => { if (lede) lede.innerHTML = on() ? 'Sixteen people, three storeys, <b>everybody against everybody.</b> No shields, and everything breaks: shoot out the floor and drop through it. Fall and you are back in seconds. First to twenty.' : usual; };
+  const lede = document.querySelector('#menu .lede'), usual = lede?.innerHTML, tell = () => { if (lede) lede.innerHTML = on() ? 'Sixteen people, four storeys, <b>everybody against everybody.</b> No shields, and everything breaks: shoot out the floor and drop through it. Fall and you are back in seconds. First to twenty.' : usual; };
 
   // ---------------------------------------------------------------- the building: chunks that fly, bounce and lie a while
   const COUNT = lite ? 90 : 360, geo = new THREE.BoxGeometry(1, 1, 1), p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const a = p.getX(i), b = p.getY(i), c = p.getZ(i), h = Math.abs(Math.sin(a * 12.9 + b * 78.2 + c * 37.7) * 43758.5) % 1; p.setXYZ(i, a * (.7 + h * .6), b * (.7 + (h * 7 % 1) * .6), c * (.7 + (h * 13 % 1) * .6)); } geo.computeVertexNormals();
@@ -65,7 +100,7 @@ export function install(ctx) {
   }
   const HEX = { plaster: 0xcdbb9d, wood: 0xa06a3e, stone: 0xa79a88, metal: 0x9a9ca4, glass: 0xcff4f6 }, SOUND = { plaster: 'rock-crumble', stone: 'rock-crumble', wood: 'wood-break', metal: 'metal-clang', glass: 'glass-break' }, heard = {};
   const say = (key, x, y, z, gain, every = .09, pitch = 1) => { const t = performance.now() / 1000; if (t - (heard[key] || -9) < every) return; heard[key] = t; ctx.snd(key, x, y, z, gain, pitch * (.92 + R() * .16)); };
-  const NAMES = ['plaster', 'stone', 'plaster', 'wood', 'stone', 'stone', 'plaster', 'wood', 'wood', 'metal', 'glass', 'stone', 'wood', 'wood', 'stone', 'wood', 'plaster', 'stone'];   // as shake-world.js HIT
+  const NAMES = ['plaster', 'stone', 'plaster', 'wood', 'stone', 'stone', 'plaster', 'wood', 'wood', 'metal', 'glass', 'stone', 'wood', 'wood', 'stone', 'wood', 'plaster', 'stone', 'stone'];   // as shake-world.js HIT
   hooks.on('broke', list => {
     const W = ctx.L.world; if (!W) return; const n = list.length / 2, stride = Math.max(1, Math.floor(n / (lite ? 8 : 26))); ctx.impacts?.heal?.(W);
     for (let a = 0; a < n; a += stride) {
@@ -84,13 +119,13 @@ export function install(ctx) {
     ctx.fx?.sparks(x, y, z, 0, .7, 0, lite ? 12 : 34, 0xffb450, 9, 6); ctx.fx?.light(x, y, z, 5, 0xffa040, 1.6, .16); for (let q = 0; q < 6; q++) ctx.fx?.smoke(x, y, z, (R() - .5) * 3, R(), (R() - .5) * 3, .8, 1.6, .8, .4, 0xb8a58c);
     if (me) { P.shake = Math.max(P.shake, .7); dip.v -= .9; rock.v += 1.6; }
   });
-  hooks.on('spring', (f, s) => { ctx.snd('jump', s.x, 1, s.z, 1, .7); ctx.tone(f === game.me ? 260 : 200, .3, 'triangle', f === game.me ? .12 : .02, 2.6); ctx.fx?.sparks(s.x, .3, s.z, 0, 2.4, 0, lite ? 8 : 20, 0x4affd2, 4, 5); });
+  hooks.on('spring', (f, s) => { ctx.snd('jump', s.x, s.y + 1, s.z, 1, .7); ctx.tone(f === game.me ? 260 : 200, .3, 'triangle', f === game.me ? .12 : .02, 2.6); ctx.fx?.sparks(s.x, s.y + .3, s.z, 0, 2.4, 0, lite ? 6 : 14, 0xffc26a, 4, 5); });
 
   // ---------------------------------------------------------------- the meter, the storey, the calls
   const hud = document.createElement('div'); hud.id = 'shake'; hud.innerHTML = '<span id="shake-storey"></span><div class="track"><i></i></div><b>SHAKE</b>'; ($('hud') || document.body).append(hud);
   const fill = hud.querySelector('i'), storey = hud.querySelector('span'), word = hud.querySelector('b'); let was = null, floorWas = -1;
   hooks.on('frame', (dt, now) => {
-    const here = on(); if (here !== was) { was = here; tell(); document.body.classList.toggle('map-shake', here); bits.visible = here; if (here) for (const k of ['rock-crumble', 'building-collapse', 'wood-break', 'metal-clang', 'glass-break', 'door-smash', 'thunder', 'alarm']) ctx.snd(k, 0, -500, 0, 0); if (!here) { for (let i = 0; i < COUNT; i++) { C[i].t = 0; bits.setMatrixAt(i, none); } bits.instanceMatrix.needsUpdate = true; flying = 0; } }
+    const here = on(); if (here !== was) { was = here; tell(); document.body.classList.toggle('map-shake', here); const th = $('thrust'); if (th) { th.textContent = here ? 'DODGE' : 'THRUST'; th.title = here ? 'Dodge (Q)' : 'Thrust (Q)'; } const tb = document.querySelector('.tb.thrust'); if (tb && tb.childElementCount === 0) tb.textContent = here ? 'DODGE' : 'BOOST'; bits.visible = here; if (here) for (const k of ['rock-crumble', 'building-collapse', 'wood-break', 'metal-clang', 'glass-break', 'door-smash', 'thunder', 'alarm', 'step-water', 'step-metal', 'step-dirt', 'step-wood', 'step-stone', 'water-splash', 'land-hard', 'breath-heavy', 'cloth-move', 'slide']) ctx.snd(k, 0, -500, 0, 0); if (!here) { for (let i = 0; i < COUNT; i++) { C[i].t = 0; bits.setMatrixAt(i, none); } bits.instanceMatrix.needsUpdate = true; flying = 0; } }
     if (!here) return; ctx.arena.shake?.update(dt, now); stepChunks(dt);
     const SH = game.shake; if (!SH || game.phase === 'menu') return; const k = SH.phase === 'calm' ? Math.min(1, SH.v / SH.need) : 1;
     ctx.put(fill, 'transform', `scaleX(${k.toFixed(2)})`); ctx.put(hud, 'class', SH.phase === 'calm' ? k > .8 ? 'close' : '' : SH.phase); ctx.put(word, 'text', SH.phase === 'warn' ? 'HOLD ON' : SH.phase === 'quake' ? 'QUAKE' : 'SHAKE');

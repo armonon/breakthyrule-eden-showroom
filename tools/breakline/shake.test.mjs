@@ -48,6 +48,29 @@ test('several ways up: each still works with the others gone', () => {
     const { W, nav } = match(), cut = keep === 'stair' ? [-18.5, -10, -13, -8] : [-15.5, -3, 14.5, 17];
     W.fill(...cut, 6, 11.5, 0); W.fill(-cut[1], -cut[0], -cut[3], -cut[2], 6, 11.5, 0); W.done(); const e = nav.path(-14.5, 2.5, -19, 3, 6, 12, 90000).at(-1); assert.ok(e && Math.abs(e[2] - 12) < .3, keep + ' ends at ' + e);
   }
+  // From the hotel to the baths: the stair across the lounge alone, or room 12's trunks alone.
+  for (const keep of ['stair', 'trunks']) {
+    const { W, nav } = match(), cut = keep === 'stair' ? [-6.5, -2, -14, -12] : [-20, -8, 12, 14];
+    W.fill(...cut, 12, 17.5, 0); W.fill(-cut[1], -cut[0], -cut[3], -cut[2], 12, 17.5, 0); W.done(); const e = nav.path(-14.5, 2.5, -15, 1, 12, 18, 90000).at(-1); assert.ok(e && Math.abs(e[2] - 18) < .3, keep + ' ends at ' + e);
+  }
+});
+
+test('the baths: a pool holds its water, slows whoever wades, and runs out where it is broken', () => {
+  const m = match(), { L, W, game, sim, hooks } = m; sim.newMatch({}); while (game.phase !== 'live') sim.tick(); for (const f of game.fighters) { f.alive = false; f.x = 24; } let leaks = 0; hooks.on('leak', () => leaks++);
+  const secs = n => { for (let i = 0; i < n * 60; i++) { game.phase = 'live'; game.timer = 99; sim.tick(); for (const f of game.fighters) if (!f.alive) f.downFor = 0; } }, [a, b, c] = L.pools; assert.equal(L.pools.length, 4);
+  secs(1); assert.equal(a.level, .75); assert.equal(leaks, 0); const cx = (a.x0 + a.x1) / 2, cz = (a.z0 + a.z1) / 2; assert.ok(Math.abs(game.wet(cx, 18, cz) - .75) < 1e-6); assert.equal(game.wet(cx, 12, cz), 0); assert.equal(game.wet(0, 18, 6), 0);
+  W.fill(b.x0, b.x0 + .5, cz * -1 - .5, cz * -1 + .5, 18.5, 19, 0); W.rev++; secs(20); assert.ok(Math.abs(b.level - .5) < 1e-6, 'a notch in the rim lets out what stands above it: ' + b.level); assert.equal(leaks, 1);
+  W.blast(cx, 17.9, cz, 1.2, 900); secs(12); assert.equal(a.level, 0); assert.equal(c.level, .75); assert.ok(a.leaks.length > 0 && leaks === 2); assert.equal(game.wet(cx, 18, cz), 0);
+  sim.newMatch({}); assert.equal(a.level, .75);
+});
+
+test('footing: water, stairs and a hard landing all cost pace, and it comes back', () => {
+  const { make } = loadRuntime(), m = match({ human: L => { const c = make(L); return () => c; } }), { L, game, sim } = m; sim.newMatch({}); while (game.phase !== 'live' || game.me.launch) sim.tick();
+  const f = game.me; for (const o of game.fighters) if (o !== f) { o.alive = false; o.x = 24; }
+  const run = (x, y, z, yaw, secs, held = 1) => { f.ctl.reset({ x, y, z, yaw, pitch: 0 }); Object.assign(f, { x, y, z, alive: true, health: 100, foot: null, pace: undefined }); f.in.yaw = yaw; f.in.held = held; for (let i = 0; i < secs * 60; i++) { game.phase = 'live'; game.timer = 99; for (const o of game.fighters) if (!o.alive) o.downFor = 0; sim.tick(); } f.in.held = 0; return Math.hypot(f.vx, f.vz); };
+  const p = L.pools[0], flat = run(-12, 0, 2, Math.PI / 2, 1), wade = run(p.x0 + 2.5, 18, (p.z0 + p.z1) / 2 + 1.6, Math.PI / 2, 1), stair = run(-20.5, 0, -15.8, Math.PI / 2, 1.4);
+  assert.ok(flat > 3.6 && flat < 4.4, 'flat ' + flat); assert.ok(wade < flat * .72, `wading ${wade} against ${flat}`); assert.ok(stair < flat * .92 && stair > flat * .6, `stair ${stair}`);
+  run(-12, 3.4, 2.5, 0, .72, 0); assert.ok(f.y < .05, 'down ' + f.y); assert.ok(f.pace < .8, 'heavy legs ' + f.pace); run(f.x, 0, f.z, 0, 1.5, 0); assert.ok(f.pace > .85);
 });
 
 test('how much a floor takes: many bullets, a few shells, one blow', () => {
@@ -71,8 +94,8 @@ test('a fresh building every round, and the same match from the same seed', () =
   const before = mapLayout('shake').world.mat; a.W.reset(); assert.deepEqual(Buffer.from(a.W.mat), Buffer.from(before));
 });
 
-test('sixteen play it, everybody for themselves: the match ends, all three storeys are used, whoever falls comes back', () => {
-  let deaths = 0, backs = 0; const on = [0, 0, 0]; let changes = 0, broke = 0, quakes = 0; const kinds = {};
+test('sixteen play it, everybody for themselves: the match ends, all four storeys are used, whoever falls comes back', () => {
+  let deaths = 0, backs = 0; const on = [0, 0, 0, 0]; let changes = 0, broke = 0, quakes = 0; const kinds = {};
   for (const seed of [1, 2]) {
     const m = match({ seed }), last = new Map(); m.sim.newMatch({ autoplay: true }); m.game.botSeat = true;
     m.hooks.on('broke', b => broke += b.length / 2); m.hooks.on('shake', k => { if (k === 'quake') quakes++; }); m.hooks.on('died', (f, by, info) => { const k = info?.weapon || info?.kind || '?'; kinds[k] = (kinds[k] || 0) + 1; deaths++; assert.ok(!by || by === f || by.team !== f.team); }); m.hooks.on('back', () => backs++);
@@ -80,13 +103,13 @@ test('sixteen play it, everybody for themselves: the match ends, all three store
    
     for (let i = 0; i < 60 * 1500 && m.game.phase !== 'over'; i++) {
       m.sim.tick();
-      if (i % 30 === 0 && m.game.phase === 'live') for (const f of m.game.fighters) if (f.alive) { assert.equal(f.shield, 0); assert.ok(Number.isFinite(f.x + f.y + f.z)); const s = Math.max(0, Math.min(2, (f.y + 1) / 6 | 0)); on[s]++; if (last.has(f.id) && last.get(f.id) !== s) changes++; last.set(f.id, s); }
+      if (i % 30 === 0 && m.game.phase === 'live') for (const f of m.game.fighters) if (f.alive) { assert.equal(f.shield, 0); assert.ok(Number.isFinite(f.x + f.y + f.z)); const s = Math.max(0, Math.min(3, (f.y + 1) / 6 | 0)); on[s]++; if (last.has(f.id) && last.get(f.id) !== s) changes++; last.set(f.id, s); }
     }
     assert.equal(m.game.phase, 'over', 'seed ' + seed + ' ends'); const top = m.game.ranking(); assert.ok(top[0].kills >= top[1].kills && top[0].kills > 5); assert.ok(m.game.pickups.length < 60, 'guns on the floor ' + m.game.pickups.length);
   }
   console.log({ on, changes, deaths, backs, broke, quakes, kinds });
   assert.ok(deaths > 100 && backs > deaths - 40, `deaths ${deaths} back ${backs}`);
-  const all = on[0] + on[1] + on[2]; for (const n of on) assert.ok(n > all * .15, 'storeys ' + on); assert.ok(changes > 40, 'changed storey ' + changes);
+  const all = on.reduce((a, b) => a + b); for (const n of on) assert.ok(n > all * .12, 'storeys ' + on); assert.ok(changes > 40, 'changed storey ' + changes);
 });
 
 test('the real movement: up the stair, up the crates, off the spring, and down through a hole', () => {

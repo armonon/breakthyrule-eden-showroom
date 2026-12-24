@@ -5,8 +5,8 @@
 // charge and melee close up and flush cover with frags. Bots use the same weapons, damage and rules as the player: they
 // only press buttons. think() decides ten times a second; moveBot() carries the body out every tick, including the
 // climbs, vaults and drops of the walking grid, which take as long as a player's.
-import { WEAPONS } from './rules.js?v=7c91f9ddfa0b';
-import { BOUNDS, PAD_X, TEAM } from './arena.js?v=7c91f9ddfa0b';
+import { WEAPONS } from './rules.js?v=9a06da5259a8';
+import { BOUNDS, PAD_X, TEAM } from './arena.js?v=9a06da5259a8';
 
 export const DIFFICULTY = {
   easy: { react: [.95, 1.4], err: .153, settle: 2.1, lag: .22, head: .05, turn: 4, strafe: .55, wobble: .05, hold: 24, skill: 0 },
@@ -439,6 +439,7 @@ export function createBrain(f, game) {
     }
     let vx = 0, vz = 0;
     if (B.sprint) speed = 6.4;
+    if (f.pace) speed *= f.pace;   // how the ground lets them go (shake-sim.js footing)
     if (gx !== null) { setGoal(gx, gz, gy, fresh); [vx, vz] = steer(speed); if (!B.path.length && B.state === 'hold') B.spot = null; }
     // Look where an enemy was last known (pre-aiming the corner), else where it is going.
     let yaw = f.yaw, pitch = 0;
@@ -515,7 +516,7 @@ export function moveBot(f, dt, game, world) {
   let vx = B.wantX, vz = B.wantZ;
   if (f.push) { vx += f.push[0] * 3; vz += f.push[1] * 3; f.push[0] *= .85; f.push[1] *= .85; if (Math.hypot(f.push[0], f.push[1]) < .1) f.push = null; }
   // Thrust, slide and shoulder charge: the same numbers the player's have.
-  if (f.wantDash && !f.dash && !f.flag) { f.dash = { t: .2, vx: f.wantDash[0] * 17, vz: f.wantDash[1] * 17 }; world.snd('whoosh-punch', f.x, f.y + 1, f.z, .5, .7); }
+  if (f.wantDash && !f.dash && !f.flag) { f.dash = world.rules.grounded ? { t: .24, vx: f.wantDash[0] * 9.5, vz: f.wantDash[1] * 9.5 } : { t: .2, vx: f.wantDash[0] * 17, vz: f.wantDash[1] * 17 }; world.snd('whoosh-punch', f.x, f.y + 1, f.z, .5, .7); }
   else if (f.wantCharge && !f.dash && !f.flag) { f.dash = { t: .28, vx: f.wantCharge[0] * 11, vz: f.wantCharge[1] * 11, charge: true }; f.meleeCool = 1.1; f.swing = 1; world.snd('whoosh-axe', f.x, f.y + 1, f.z, .7); }
   else if (f.wantSlide && !f.dash && Math.hypot(f.vx, f.vz) > 2.5) { const s = Math.hypot(f.vx, f.vz); f.dash = { t: .55, vx: f.vx / s * 7, vz: f.vz / s * 7, slide: true }; }
   f.wantDash = f.wantCharge = null; f.wantSlide = false;
