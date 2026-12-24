@@ -2,12 +2,12 @@
 // book, a random book, the plates), plus the reader's card. Stars on the books come from site/book-view.mjs. The reader itself is
 // site/reader.mjs; saved state site/reading-store.mjs; the books site/data/reading/ (tools/site/build-reading-room.mjs).
 // window.btrReading: state(), randomBook(), search(query), card().
-import { h, icon, button, cover, toast, dialog, reduced, plural } from '/site/reading-ui.mjs?v=rrfcd958102b';
-import { books, book, plates, pageAt, readingTime, searchAll, snippet } from '/site/reading-data.mjs?v=rrfcd958102b';
-import * as store from '/site/reading-store.mjs?v=rrfcd958102b';
-import { openFromPage, route } from '/site/reader.mjs?v=rrfcd958102b';
-import { reading, readingRow } from '/site/collection.mjs?v=rrfcd958102b';
-import { circleSession } from '/site/reading-notes.mjs?v=rrfcd958102b';
+import { h, icon, button, cover, toast, dialog, reduced, plural } from '/site/reading-ui.mjs?v=rr9cfc34eec3';
+import { books, book, plates, pageAt, readingTime, searchAll, snippet } from '/site/reading-data.mjs?v=rr9cfc34eec3';
+import * as store from '/site/reading-store.mjs?v=rr9cfc34eec3';
+import { openFromPage, route } from '/site/reader.mjs?v=rr9cfc34eec3';
+import { reading, readingRow } from '/site/collection.mjs?v=rr9cfc34eec3';
+import { circleSession } from '/site/reading-notes.mjs?v=rr9cfc34eec3';
 
 const $ = id => document.getElementById(id);
 const VIEW = 'btr-read-view';
@@ -123,7 +123,7 @@ async function drawPlates() {
   };
   more.onclick = () => { limit += 18; draw(); };
   pick.onchange = () => { limit = 12; draw(); };
-  mount.replaceChildren(h('div', { className: 'rr-plates-head' }, h('div', {}, h('h3', { className: 'rr-h', textContent: 'Plates' }), h('p', { className: 'rr-sub', textContent: 'Engravings, photographs and diagrams as they were printed in these books, from the original scans.' })), pick), grid, more);
+  mount.replaceChildren(h('div', { className: 'rr-plates-head' }, h('div', {}, h('h3', { className: 'rr-h', textContent: 'Plates' }), h('p', { className: 'rr-sub', textContent: 'Engravings, photographs and diagrams as they were printed in these books, from the original scans.' })), h('div', { className: 'rr-plates-pick' }, pick, button('See the whole gallery', { icon: 'image', className: 'rr-btn', onclick: () => window.btrArchive?.show('gallery') }))), grid, more);
   draw();
 }
 function openPlate(plate, entry, set) {
@@ -143,15 +143,7 @@ function openPlate(plate, entry, set) {
   box.addEventListener('keydown', event => { if (event.key === 'ArrowRight' && index < set.length - 1) { index++; draw(); } if (event.key === 'ArrowLeft' && index > 0) { index--; draw(); } });
   draw(); open();
 }
-async function wearPlate(plate, entry) {
-  toast('Fetching the plate for the Lab…');
-  try {
-    const blob = await (await fetch(plate.print || plate.full || plate.thumb, { mode: 'cors' })).blob();
-    if (blob.size > 2.9e6) throw new Error('large');
-    const dataUrl = await new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = reject; reader.readAsDataURL(blob); });
-    (await import('/site/quote-card.mjs?v=rrfcd958102b')).sendToLab(dataUrl, `${plate.cap || 'Plate'}, ${entry.title}`);
-  } catch { toast('This plate could not be fetched. Open the original scan and save it from there.'); }
-}
+async function wearPlate(plate, entry) { (await import('/site/quote-card.mjs?v=rr9cfc34eec3')).wearPicture(plate.print || plate.full || plate.thumb, `${plate.cap || 'Plate'}, ${entry.title}`); }
 
 // ---------- search inside every book ----------
 export function search(query) {

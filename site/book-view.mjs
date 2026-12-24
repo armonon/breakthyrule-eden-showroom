@@ -3,10 +3,10 @@
 // scan, a Google preview or a PDF opens in a full-screen viewer here, with the scan's text one press away in the
 // reader; a catalogue entry with nothing to read first looks for a free scan of the same book. Stars (the reader's
 // collection) are kept by site/reading-store.mjs. window.btrBooks: open, how, starControl, stars, match.
-import { h, icon, button, toast } from '/site/reading-ui.mjs?v=rrfcd958102b';
-import { books, hint, fold, shelfJson } from '/site/reading-data.mjs?v=rrfcd958102b';
-import * as store from '/site/reading-store.mjs?v=rrfcd958102b';
-import { openFromPage } from '/site/reader.mjs?v=rrfcd958102b';
+import { h, icon, button, toast } from '/site/reading-ui.mjs?v=rr9cfc34eec3';
+import { books, hint, fold, shelfJson } from '/site/reading-data.mjs?v=rr9cfc34eec3';
+import * as store from '/site/reading-store.mjs?v=rr9cfc34eec3';
+import { openFromPage } from '/site/reader.mjs?v=rr9cfc34eec3';
 
 let shelf = [];
 books().then(list => { shelf = list; document.dispatchEvent(new CustomEvent('btr:books-ready')); }).catch(() => {});
@@ -80,7 +80,7 @@ async function scanInfo(id) {
 }
 // `draw(sheet, i)` puts page i on its sheet; `clear(sheet)`, where given, takes it off again far from the screen.
 function pageColumn({ count, title, tools, place, record, draw, clear }) {
-  const had = store.scan(place), from = had && !had.fin && had.p > 1 && had.p <= count ? had.p : 1;
+  const had = store.scan(place), asked = record.page > 0 && record.page <= count ? record.page : 0, from = asked || (had && !had.fin && had.p > 1 && had.p <= count ? had.p : 1);
   const field = h('input', { type: 'number', min: 1, max: count, value: from, className: 'bkv-page-n', inputMode: 'numeric', ariaLabel: `Page, of ${count}` });
   const column = h('div', { className: 'bkv-pages', tabIndex: 0, role: 'region', ariaLabel: title + ', scanned pages' });
   const sheets = Array.from({ length: count }, (_, i) => h('figure', { className: 'bkv-page', data: { n: i + 1 } }));
@@ -91,7 +91,7 @@ function pageColumn({ count, title, tools, place, record, draw, clear }) {
   const load = new IntersectionObserver(entries => { for (const entry of entries) { const i = Number(entry.target.dataset.n) - 1; if (entry.isIntersecting) { if (!entry.target.dataset.on) { entry.target.dataset.on = '1'; draw(entry.target, i); } if (!clear) load.unobserve(entry.target); } else if (clear && entry.target.dataset.on) { delete entry.target.dataset.on; clear(entry.target); } } }, { root: column, rootMargin: '150% 0px' });
   const seen = new IntersectionObserver(entries => { for (const entry of entries) if (entry.isIntersecting && document.activeElement !== field) at(entry.target.dataset.n); }, { root: column, rootMargin: '-10% 0px -80% 0px' });
   const go = n => { const sheet = sheets[Math.max(1, Math.min(count, Math.round(n) || 1)) - 1]; column.scrollTop = sheet.offsetTop - 8; at(sheet.dataset.n); };
-  requestAnimationFrame(() => { if (from > 1) { go(from); toast(`Back on page ${from}.`, { action: 'Start again', onAction: () => go(1) }); } settled = true; for (const sheet of sheets) { load.observe(sheet); seen.observe(sheet); } });
+  requestAnimationFrame(() => { if (from > 1) { go(from); if (!asked) toast(`Back on page ${from}.`, { action: 'Start again', onAction: () => go(1) }); } settled = true; for (const sheet of sheets) { load.observe(sheet); seen.observe(sheet); } });
   field.onchange = () => go(Number(field.value));
   field.onkeydown = event => { if (event.key === 'Enter') { event.preventDefault(); go(Number(field.value)); column.focus(); } };
   column.addEventListener('keydown', event => { const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key]; if (step && !event.altKey && !event.metaKey) { event.preventDefault(); go(Number(field.value) + step); } });

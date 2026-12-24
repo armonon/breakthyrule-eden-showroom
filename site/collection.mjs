@@ -1,11 +1,11 @@
 // The Collection tab of archive.html: what you are reading now (from any shelf: our books, outside texts, scans, PDFs),
 // the books you starred with your place in them, your own shelves, and keeping it all on another device
 // (site/reading-sync.mjs). Cards are the page's own (window.btrArchive.card); everything kept is site/reading-store.mjs.
-import { h, icon, button, toast, dialog, ago, plural } from '/site/reading-ui.mjs?v=rrfcd958102b';
-import { books, hint } from '/site/reading-data.mjs?v=rrfcd958102b';
-import * as store from '/site/reading-store.mjs?v=rrfcd958102b';
-import { openFromPage } from '/site/reader.mjs?v=rrfcd958102b';
-import * as sync from '/site/reading-sync.mjs?v=rrfcd958102b';
+import { h, icon, button, toast, dialog, ago, plural } from '/site/reading-ui.mjs?v=rr9cfc34eec3';
+import { books, hint } from '/site/reading-data.mjs?v=rr9cfc34eec3';
+import * as store from '/site/reading-store.mjs?v=rr9cfc34eec3';
+import { openFromPage } from '/site/reader.mjs?v=rr9cfc34eec3';
+import * as sync from '/site/reading-sync.mjs?v=rr9cfc34eec3';
 
 const $ = id => document.getElementById(id);
 let list = [], pick = 'all', order = 'new', drawn = '';
