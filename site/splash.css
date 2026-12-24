@@ -14,16 +14,21 @@ html.btr-splashing,html.btr-splashing body{overflow:hidden!important}
 #btr-splash .splash-detail.is-on{opacity:1}
 #btr-splash .splash-shade{position:absolute;inset:0;pointer-events:none;
  background:radial-gradient(ellipse at 50% 42%,transparent 45%,#0005 100%),linear-gradient(180deg,transparent 55%,#0009 100%)}
-#btr-splash{--enter:clamp(18px,3.4vh,40px);--door:clamp(76px,20vh,190px);--doors:calc(var(--enter) + 56px)}
+#btr-splash{--enter:clamp(18px,3.4vh,40px);--door:clamp(76px,20vh,190px);--doors:calc(var(--enter) + 70px)}
 #btr-splash .splash-mark{pointer-events:none;position:absolute;left:0;right:0;bottom:calc(var(--doors) + var(--door) - 4px);margin:0;padding:0 2vw;text-align:center;
  font:400 clamp(58px,13vw,210px)/1.25 'BTR Ballet',Georgia,cursive;letter-spacing:0;white-space:nowrap;color:#f6efe2;
  text-shadow:0 2px 2px #000,0 0 18px #000c;opacity:0;transform:translateY(14px);transition:opacity 1.4s ease .25s,transform 1.4s ease .25s}
 #btr-splash.is-ready .splash-mark{opacity:1;transform:none}
-#btr-splash .splash-enter{position:absolute;left:50%;bottom:var(--enter);transform:translateX(-50%);min-height:44px;padding:11px 26px;
- border:1px solid #f6efe299;background:#0b0b0b66;color:#f6efe2;font:12px/1 'Courier Prime','Courier New',monospace;letter-spacing:.32em;
- text-transform:uppercase;cursor:pointer;backdrop-filter:blur(2px);opacity:0;transition:opacity 1s ease .9s,background .2s}
+#btr-splash:focus{outline:none}
+/* The shop button is drawn in splash.js (shopButton), 20 cells high; --cell is one of its pixels. */
+#btr-splash .splash-enter{--cell:3px;position:absolute;left:50%;bottom:var(--enter);transform:translateX(-50%);box-sizing:content-box;width:calc(var(--cells)*var(--cell));height:calc(20*var(--cell));
+ margin:0;padding:0;border:0;background:none;cursor:pointer;filter:drop-shadow(0 5px 6px #000a);opacity:0;transition:opacity 1s ease .9s}
+#btr-splash .splash-enter canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+#btr-splash .splash-enter .shop-lit,#btr-splash .splash-enter:is(:hover,:focus-visible) .shop-rest{visibility:hidden}
+#btr-splash .splash-enter:is(:hover,:focus-visible) .shop-lit{visibility:visible}
+#btr-splash .splash-enter:focus-visible{outline:2px solid #ffff00;outline-offset:3px}
+#btr-splash .splash-enter:active{transform:translate(-50%,var(--cell));filter:brightness(.86)}
 #btr-splash.is-ready .splash-enter{opacity:1}
-#btr-splash .splash-enter:hover,#btr-splash .splash-enter:focus-visible{background:#f6efe2;color:#0b0b0b;outline:none}
 #btr-splash .splash-doors{position:absolute;left:50%;bottom:var(--doors);transform:translateX(-50%);width:min(100%,820px);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;
  opacity:0;transition:opacity 1.2s ease .6s}
 #btr-splash.is-ready .splash-doors{opacity:1}
@@ -37,7 +42,7 @@ html.btr-splashing,html.btr-splashing body{overflow:hidden!important}
 #btr-splash .splash-door:hover :is(img,canvas){transform:scale(1.14)}
 #btr-splash .splash-door:is(:hover,:focus-visible) strong{background:#f6efe2;color:#0b0b0b}
 #btr-splash .splash-door:focus-visible{outline:2px solid #f6efe2;outline-offset:4px}
-@media(max-height:560px) and (min-width:701px){#btr-splash .splash-mark{font-size:clamp(48px,20vh,110px)}#btr-splash{--door:84px}}
+@media(max-height:560px) and (min-width:701px){#btr-splash .splash-mark{font-size:clamp(48px,20vh,110px)}#btr-splash{--door:84px;--enter:10px;--doors:66px}#btr-splash .splash-enter{--cell:2.5px}}
 @media(max-width:700px){
  #btr-splash .splash-mark{font-size:clamp(40px,15vw,96px);padding:0}
  #btr-splash{--door:clamp(78px,26vw,120px)}
