@@ -14,7 +14,7 @@
 //                 (magazine, slide / fore-end / bolt), held by gloved arms solved onto them every frame.
 //   world         one merged mesh, one draw, under 3k triangles (+z forward, barrel on y = 0), for hands and floor.
 
-import { createGunsmith } from './gunsmith.js?v=90028de45f90';
+import { createGunsmith } from './gunsmith.js?v=3fc33d13e9ec';
 const SCAN = /[?&]guns=scan\b/.test(location.search);
 const FILES = { warden: 'pistol.glb', stinger: 'variants/suomi.glb', lancer: 'variants/m4a1.glb', breach: 'shotgun.glb', halflight: 'variants/m700.glb',
   hornet: 'variants/mac10.glb', vesper: 'variants/mp5.glb', quill: 'variants/luger.glb', maul: 'variants/revolver357.glb', sentry: 'variants/m14.glb',
