@@ -207,9 +207,10 @@ float lawnNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mi
  function propWarmup(){if(!propWarm){const r=window.breakThyRuleShowroom?.renderer?.(),c=window.edenCamera;if(r&&c)propWarm=window.createRenderWarmup?.(r,c,scene)||null;}return propWarm;}
  const gardenModels=window.createWorldProps?.(T,garden,{props:window.worldPropsLayout?.garden,onChange,warmup:propWarmup})||null;
  // Back in the garden the night section is hidden again, exactly as before it was first built.
- // The library is still Eden. Only approaching the actual doorway should
- // construct the district, its forest and pyramid.
- const nightNear=p=>p.z<doorZ+6;
+ // Only stepping through the doorway builds and shows the district, its forest and pyramid. That happens under Nu Apple's
+ // loading screen (app.js updateMatchGate); shown any sooner, its lamps made every material in the garden recompile and
+ // the page stood still for seconds as you walked up to the wall. The open door shows only light (eden-skybox.js).
+ let nightOn=false;const nightNear=p=>nightOn=p.z<doorZ-.8||(nightOn&&p.z<doorZ+.3);
  function buildNight(all=false){nightSteps??=[...nightBuilders];while(nightSteps.length){nightSteps.shift()();if(!all)break;}}
  const nightBuilt=()=>!!nightRoad;
   function limit(position,previous,feet,body){
@@ -222,7 +223,7 @@ float lawnNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mi
   // prewarm.js: one Beyond Eden build step per call, in idle time, so its lights exist before its shaders compile.
   warmNight(){buildNight();return !!nightSteps&&!nightSteps.length;},
   ready:Promise.allSettled(assetJobs),constrain(position,previous,feet=null,body=null){
-  if(position.z< -12&&!nightBuilt())buildNight(true);
+  if(position.z<doorZ-1.2&&!nightBuilt())buildNight(true);
   // An edge stops you or lets you slide along it; it never moves you further than the step you took. Where two limits
   // meet out of line (the district's sides and the pyramid clearing's, at z = -111), clamping alone threw a runner
   // metres sideways each time they crossed it, which read as being dragged back.
