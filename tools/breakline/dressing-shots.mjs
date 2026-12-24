@@ -38,6 +38,8 @@ const SPOTS = [
   ['arcade', -9, 0, -13.6, -Math.PI / 2, .05], ['walkway', -8, 3.0, 11, Math.PI * .75, .02], ['tower', -4.8, 0, -4.8, Math.PI, .02],
   ['signs-north', 'cam', 0, 2.2, 6, 0, 7.6, -17, 70], ['above', 'cam', -30, 20, 22, 0, 2, 0, 55], ['roofs-east', 'cam', 14, 9.5, 2, 26, 7.5, 10, 65],
 ];
+// --cam=name:x,y,z,lx,ly,lz,fov;name2:... adds free-camera spots of your own.
+for (const c of opt('cam', '').split(';').filter(Boolean)) { const [n, v] = c.split(':'); SPOTS.push([n, 'cam', ...v.split(',').map(Number)]); }
 const only = opt('only', '').split(',').filter(Boolean);
 for (const s of SPOTS.filter(s => !only.length || only.includes(s[0]))) {
   if (s[1] === 'cam') await page.evaluate(`(() => { breakline.freeCam = ${JSON.stringify(s.slice(2))}; })()`);
@@ -49,6 +51,7 @@ for (const s of SPOTS.filter(s => !only.length || only.includes(s[0]))) {
   await sleep(900);
   await page.shot(path.join(out, s[0] + '.jpg')); console.log(s[0]);
 }
-const info = await page.evaluate('JSON.stringify({ form: breakline.form?.(), perf: breakline.perf?.() })').catch(() => '{}');
-fs.writeFileSync(path.join(out, 'info.json'), info);
+const info = await page.evaluate('JSON.stringify({ form: breakline.form?.(), light: breaklineCtx.light?.(), perf: breakline.perf?.() })').catch(() => '{}');
+fs.writeFileSync(path.join(out, 'info.json'), JSON.stringify({ ...JSON.parse(info), problems: page.problems }));
+if (page.problems.length) console.log('console:\n' + [...new Set(page.problems)].join('\n').slice(0, 6000));
 await page.close(); server.close(); process.exit(0);

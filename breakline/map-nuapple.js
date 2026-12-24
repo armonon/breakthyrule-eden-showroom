@@ -3,10 +3,10 @@
 // the flag, bunting and bulb strings, rooftop launch decks, and the Moon Temple and the Observatory beyond the walls
 // (each drawn once into a flat card). Plain and quiet at body height so fighters stand out; the decoration is above 3 m.
 // Everything is merged by material and frozen. No lights are added.
-import { BOUNDS, BAY_X, PAD_X, TEAM, disposeTree } from './arena.js?v=ed99ded55640';
-import { loadLife, buildLife } from './map-life.js?v=ed99ded55640';
-import { makeStreet } from './map-street.js?v=ed99ded55640';
-import { setMist, makeAtmos } from './atmos.js?v=ed99ded55640';
+import { BOUNDS, BAY_X, PAD_X, TEAM, disposeTree } from './arena.js?v=0';
+import { loadLife, buildLife } from './map-life.js?v=0';
+import { makeStreet } from './map-street.js?v=0';
+import { setMist, makeAtmos, setProbes, tuneProbes, sampleProbes } from './atmos.js?v=0';
 
 // The district's landmarks (assets/night/built), each drawn once into a card and stood round the street where
 // night-district.js has them: key, file, x, z, card size. Four of the fourteen were left out to keep the download down.
@@ -19,6 +19,9 @@ const SCANS = {
   stone: ['/assets/look-pilot/ground/Travertine004_Color.jpg', '/assets/look-pilot/ground/Travertine004_NormalGL.jpg'],
   cobble: ['/assets/look-pilot/ground/PavingStones150_Color.jpg', '/assets/look-pilot/ground/PavingStones150_NormalGL.jpg', '/assets/look-pilot/ground/PavingStones150_Roughness.jpg'],
   wood: ['/assets/beyond-eden/scan/planks-d.webp', '/assets/beyond-eden/scan/planks-n.webp'],
+  // Poly Haven (CC0): plastered_wall, a worn, patchy plaster laid over the clean one in places; roof_slates_03.
+  worn: ['/assets/breakline/form/tex/plaster-worn.webp'],
+  slate: ['/assets/breakline/form/tex/roof-slate.webp', '/assets/breakline/form/tex/roof-slate-n.webp'],
 };
 const got = {};          // fetched once for the life of the page
 let loading = null;
@@ -68,7 +71,11 @@ export function loadNuApple() {
   const form = !formOn() ? null : new window.ShowroomGLTFLoader().loadAsync(FORM_GLB).then(async g => {
     const extras = g.scene.userData || {}, lm = extras.lightmap;
     const lightmap = lm ? await g.parser.getDependency('texture', lm.texture) : null;
-    got.form = { scene: g.scene, extras, lightmap };
+    // The light probes (Form's bakeProbes): a small picture, read back as bytes for atmos.js (shader and ctx.lightAt).
+    let probes = null;
+    try { const pr = extras.probes; if (pr) { const t = await g.parser.getDependency('texture', pr.texture), im = t.image, c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
+      const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0); probes = { ...pr, pixels: new Uint8Array(x.getImageData(0, 0, c.width, c.height).data.buffer) }; t.dispose(); } } catch (e) { console.warn('[breakline] no light probes', e); }
+    got.form = { scene: g.scene, extras, lightmap, probes };
   }).catch(e => console.warn('[breakline] the Form look did not load; the box look stays', e));
   return loading = Promise.all([...Object.entries(SCANS).map(scan), ...models, loadLife().then(r => { got.life = r; }), form]);
 }
@@ -110,6 +117,19 @@ export function buildNuApple(scene, L) {
   const cobbleScan = scan(got.cobble?.[0], true), cobbleNor = scan(got.cobble?.[1], false), cobbleRough = scan(got.cobble?.[2], false);
   const cobble = cobbleScan || new THREE.CanvasTexture(stones); cobble.wrapS = cobble.wrapT = THREE.RepeatWrapping; cobble.colorSpace = THREE.SRGBColorSpace; cobble.anisotropy = 8;
   for (const t of [cobble, cobbleNor, cobbleRough]) t?.repeat.set(22, 14);
+
+  // One tiling noise picture for every surface's variation (stains, wear, puddles), the sky's cloud and the moon's face:
+  // three unrelated channels of smooth value noise, each two octaves.
+  const noiseTex = (() => { const N = 256, c = canvas(N, N, g => { const img = g.createImageData(N, N), ch = [[5, 19], [9, 37], [3, 13]].map(([a, b]) => [noise(a), noise(b)]);
+    for (let y = 0, k = 0; y < N; y++) for (let x = 0; x < N; x++, k += 4) { for (let q = 0; q < 3; q++) img.data[k + q] = 127.5 + 127.5 * Math.max(-1, Math.min(1, ch[q][0](x / N, y / N) * .75 + ch[q][1](x / N, y / N) * .45)); img.data[k + 3] = 255; }
+    g.putImageData(img, 0, 0); }); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.NoColorSpace; return t; })();
+  // The night's look (bl-ten wave 2), every number that was tuned by eye. ?light=gain:8,amb:.2 tries others for a visit;
+  // breaklineCtx.light({ ... }) sets them live.
+  const LOOK = { gain: 5, amb: .3, dir: .3, shade: .5, occ: .8, hemi: .9, moon: 1.1, fill: .25, probe: 9, keep: .6, wet: 1, mirror: 1, neon: 3, glow: 1.5, bulb: 3.2, sign: 2, gun: 1, env: 1 };
+  for (const kv of (location.search.match(/[?&]light=([^&]+)/)?.[1] || '').split(',')) { const [k, v] = kv.split(':'); if (k in LOOK && isFinite(+v)) LOOK[k] = +v; }
+  // Where the moon stands: Form's sky (the GLB's extras) says, so the moon in the sky, the light on the landmarks and the
+  // shadows in the bake agree. Until the GLB is in, the level document's own numbers (34° up, 200° round).
+  const moonDir = new THREE.Vector3(-.779, .559, -.284);
 
   // Shop fronts: 4.5 m square cells. Quiet and dark up to the awning, the lit name above it.
   const shopAtlas = texture(canvas(1024, 512, g => {
@@ -154,7 +174,7 @@ export function buildNuApple(scene, L) {
     wood: std({ map: wood, normalMap: woodNor, color: woodScan ? 0xb08c70 : 0xffffff, roughness: .75 }), dark: std({ color: 0x25252b, roughness: .8 }),
     brass: std({ color: 0xc89a4e, roughness: .35, metalness: .65, emissive: 0x2a1c08 }), green: std({ color: 0x24382a, roughness: 1 }),
     shops: flat({ map: shopAtlas, color: 0xd8d0c4 }), blades: flat({ map: bladeAtlas }), posters: flat({ map: posters, color: 0xbdb4a4 }), gate: flat({ map: gateSign }),
-    bulbs: flat({ color: 0xffe0a0, toneMapped: false }), bunting: flat({ vertexColors: true, side: THREE.DoubleSide }), wire: flat({ color: 0x0d0c10 }),
+    bulbs: flat({ color: new THREE.Color(1, .82, .52).multiplyScalar(LOOK.bulb) }), bunting: flat({ vertexColors: true, side: THREE.DoubleSide }), wire: flat({ color: 0x0d0c10 }),
     pools: flat({ map: soft, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }),
     crate: std({ map: wood, normalMap: woodNor, color: woodScan ? 0xb08c70 : 0xffffff, roughness: .75 }),
     ember: flat({ color: TEAM[0].color }), tide: flat({ color: TEAM[1].color }),
@@ -194,6 +214,8 @@ export function buildNuApple(scene, L) {
   }
 
   const street = makeStreet({ THREE, add, mats, cube, merge, root, route, ctx: window.breaklineCtx, hooks: window.breaklineCtx.hooks });
+  // The shops' neon names in HDR (tone mapped, so they read the same with or without a bloom pass).
+  if (mats.signs) { mats.signs.toneMapped = true; mats.signs.color.multiplyScalar(LOOK.sign); }
 
   // ---------------------------------------------------------------- every solid thing
   let n = 0;
@@ -337,13 +359,39 @@ export function buildNuApple(scene, L) {
   }
 
   // ---------------------------------------------------------------- the night sky
-  const dome = new THREE.SphereGeometry(150, 24, 16), colors = [], low = new THREE.Color(0x4a2a22), high = new THREE.Color(0x070a1a), c = new THREE.Color();
+  const dome = new THREE.SphereGeometry(150, 24, 16), colors = [], low = new THREE.Color(0x2c2236), high = new THREE.Color(0x070a1a), c = new THREE.Color();
   for (let i = 0; i < dome.attributes.position.count; i++) { c.copy(low).lerp(high, Math.pow(Math.max(0, Math.min(1, dome.attributes.position.getY(i) / 70)), .6)); colors.push(c.r, c.g, c.b); }
   dome.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
   root.add(new THREE.Mesh(dome, flat({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false, toneMapped: false })));
-  const stars = []; seed = 42; for (let i = 0; i < 500; i++) { const a = rand() * 6.283, e = .15 + rand() * 1.3; stars.push(Math.cos(a) * Math.cos(e) * 140, Math.sin(e) * 140, Math.sin(a) * Math.cos(e) * 140); }
-  const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(stars, 3));
-  root.add(new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xcfd8ff, size: 1.4, sizeAttenuation: false, fog: false, toneMapped: false })));
+  // Stars: most faint, a few bright, some warm and some blue (one draw).
+  const stars = [], starC = []; seed = 42; for (let i = 0; i < 900; i++) { const a = rand() * 6.283, e = .08 + rand() * 1.4; stars.push(Math.cos(a) * Math.cos(e) * 140, Math.sin(e) * 140, Math.sin(a) * Math.cos(e) * 140);
+    const b = .12 + Math.pow(rand(), 5) * 1.1, t = rand(); starC.push(b * (t < .2 ? 1 : .8), b * .86, b * (t > .75 ? 1 : .78)); }
+  const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(stars, 3)); sg.setAttribute('color', new THREE.Float32BufferAttribute(starC, 3));
+  root.add(new THREE.Points(sg, new THREE.PointsMaterial({ vertexColors: true, size: phone ? 2.2 : 1.7, sizeAttenuation: false, fog: false, toneMapped: false })));
+  // The moon with a soft halo, and thin cloud drifting across, lit silver near the moon and a dull warm from the fair
+  // below. One more sphere inside the dome, drawn over the stars (so cloud hides them). No light: the bake has the moon's.
+  const skyU = { uMoon: { value: moonDir }, uNoise: { value: noiseTex }, uTime: life.wind };
+  const skyMat = new THREE.ShaderMaterial({ uniforms: skyU, side: THREE.BackSide, transparent: true, depthWrite: false, fog: false, toneMapped: false,
+    blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+    vertexShader: 'varying vec3 vD; void main() { vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader: `uniform vec3 uMoon; uniform sampler2D uNoise; uniform float uTime; varying vec3 vD;
+      void main() {
+        vec3 d = normalize(vD); float md = dot(d, uMoon);
+        // cloud: a sheet overhead, seen flatter towards the horizon; two layers of noise sliding at different paces
+        vec2 q = d.xz / (d.y + .28) * .22;
+        float n = texture2D(uNoise, q + vec2(uTime * .0016, uTime * .0007)).r * .62 + texture2D(uNoise, q * 2.7 - vec2(uTime * .0011, 0.)).g * .38;
+        float cloud = smoothstep(.47, .78, n) * smoothstep(.0, .22, d.y) * .62;
+        vec3 cc = mix(vec3(.035, .042, .075), vec3(.42, .5, .68), pow(max(md, 0.), 5.)) + vec3(.1, .06, .055) * pow(1. - max(d.y, 0.), 3.);
+        // the moon: a disc with a little of a face, a tight glow and a wide faint one
+        vec2 f = vec2(dot(d, normalize(cross(uMoon, vec3(0., 1., 0.)))), d.y - uMoon.y) * 9.;
+        float disc = smoothstep(.9993, .99955, md);
+        vec3 moon = vec3(1.9, 1.95, 2.1) * (.72 + .28 * texture2D(uNoise, f).b) * disc;
+        float halo = pow(max(md, 0.), 900.) * .5 + pow(max(md, 0.), 60.) * .1 + pow(max(md, 0.), 7.) * .035;
+        vec3 col = cc * cloud + (moon * (1. - cloud * .85) + vec3(.6, .7, 1.) * halo * (1. + cloud * 1.5)) ;
+        gl_FragColor = vec4(col, cloud);
+        #include <colorspace_fragment>
+      }` });
+  const skyLayer = new THREE.Mesh(new THREE.SphereGeometry(138, 32, 16), skyMat); skyLayer.name = 'nuapple moon and cloud'; skyLayer.renderOrder = 2; root.add(skyLayer);
 
   // ---------------------------------------------------------------- the landmarks, each on one card
   // The Moon Temple and the Observatory, the two seen past the launch decks, are drawn sharper than the rest; all of them
@@ -366,12 +414,14 @@ export function buildNuApple(scene, L) {
   function paint(renderer) {
     // Lit as at night: a cool moon from high on one side, the fair's warm glow from below in front, a dim blue sky.
     const stage = new THREE.Scene(); stage.add(new THREE.HemisphereLight(0x6a78b8, 0x4a2e1c, 1.05));
-    const key = new THREE.DirectionalLight(0xc0ccff, 1.7); key.position.set(-.55, .9, .45); stage.add(key);
+    const key = new THREE.DirectionalLight(0xb4c6ff, 2.0); key.position.set(-.55, .9, .45); stage.add(key);
     const glow = new THREE.DirectionalLight(0xffa860, 1.6); glow.position.set(.25, -.35, 1); stage.add(glow);
     const cam = new THREE.OrthographicCamera(), was = renderer.getRenderTarget(), clear = renderer.getClearColor(new THREE.Color()), alpha = renderer.getClearAlpha();
     for (const card of cards) {
       const model = got[card.key]; if (!model) continue;
       stage.add(model);
+      // The moon as this card sees it: the model is drawn from its front and the card then turned to face the street.
+      key.position.copy(moonDir).applyAxisAngle(new THREE.Vector3(0, 1, 0), -card.m.rotation.y);
       const box = new THREE.Box3().setFromObject(model), size = box.getSize(new THREE.Vector3()), mid = box.getCenter(new THREE.Vector3()), half = Math.max(size.x, size.y) / 2 * 1.02;
       Object.assign(cam, { left: -half, right: half, top: half, bottom: -half, near: .1, far: size.z + half * 4 }); cam.updateProjectionMatrix();
       cam.position.set(mid.x, box.min.y + half, box.max.z + half); cam.lookAt(mid.x, box.min.y + half, mid.z);
@@ -393,7 +443,7 @@ export function buildNuApple(scene, L) {
   setMist(mistOn ? { density: phone ? .03 : .035, base: 0, falloff: 1.1, max: .35, color: 0x46383a } : null);
   let atmos = null;
   for (const l of scene.children) if (l.isLight) {
-    was.lights.push([l, l.color.getHex(), l.groundColor?.getHex(), l.intensity]);
+    was.lights.push([l, l.color.getHex(), l.groundColor?.getHex(), l.intensity, l.position.clone()]);
     if (l.isHemisphereLight) { l.color.setHex(0xc6c2e6); l.groundColor.setHex(0x6b4a34); l.intensity = 1.7; }
     else if (l.castShadow) { l.color.setHex(0xffd9ac); l.intensity = 2.0; }
     else { l.color.setHex(0x7fa0ff); l.intensity = .7; }
@@ -411,12 +461,147 @@ export function buildNuApple(scene, L) {
     const sc = (k, i, srgb) => scan(got[k]?.[i], srgb);
     const [ps, pn, ss, sn, cs, cn, cr, ws, wn] = [sc('plaster', 0, true), sc('plaster', 1), sc('stone', 0, true), sc('stone', 1), sc('cobble', 0, true), sc('cobble', 1), sc('cobble', 2), sc('wood', 0, true), sc('wood', 1)];
     formParts.tex.push(...[ps, pn, ss, sn, cs, cn, cr, ws, wn].filter(Boolean));
-    return { plaster: [ps || plaster, pn, null, 2.2], stone: [ss || plaster, sn, null, 2.5], cobble: [cs || cobble, cn, cr, 2.45], wood: [ws || wood, wn, null, 1.4], roof: [ss, sn, null, 1.6] };
+    const [ls, ln] = [sc('slate', 0, true), sc('slate', 1)]; formParts.tex.push(...[ls, ln].filter(Boolean));
+    return { plaster: [ps || plaster, pn, null, 2.2], stone: [ss || plaster, sn, null, 2.5], cobble: [cs || cobble, cn, cr, 2.45], wood: [ws || wood, wn, null, 1.4], roof: ls ? [ls, ln, null, 2.2] : [ss, sn, null, 1.6] };
   };
   // The baked irradiance is physical, but the scene's own lamps and night fill still light the Form surfaces too (they
   // light the players, who have no lightmap), so the bake is let in at a fraction. ?formgain= tries other values.
-  const LIGHTMAP_GAIN = +(location.search.match(/[?&]formgain=([\d.]+)/)?.[1] ?? .6);
-  const WHITEN = { plaster: .6, stone: .25, cobble: 0, wood: .2, roof: .1 };   // how far a scan's colour is let through untinted
+  const LIGHTMAP_GAIN = +(location.search.match(/[?&]formgain=([\d.]+)/)?.[1] ?? LOOK.gain);
+  const emissives = [];   // [how to set its brightness from LOOK, the material]: for breaklineCtx.light()
+  const WHITEN = { plaster: .6, stone: .25, cobble: 0, wood: .2, roof: .55 };   // how far a scan's colour is let through untinted
+
+  // ---------------------------------------------------------------- the Form look's light and surfaces (bl-ten wave 2)
+  // A Form surface takes its light from the bake: the scene's own lamps (kept for the fighters, who have no lightmap)
+  // reach it only faintly (uLit.x of the ambient, uLit.y of the direct light), a fighter's live shadow darkens the baked
+  // light under it (uLit.w), and what a surface mirrors is dimmed where the bake says it is dark (uLit.z: no bright sky
+  // mirrored under the arcade). Over the scans: big soft stains and wear from one noise picture in world space (no
+  // visible tiling), dirt where walls meet the ground, worn plaster in patches; the cobbles are wet, with puddles in
+  // the low places that mirror the neon (a half-size picture of the lit signs turned upside down, drawn once a frame).
+  const formU = { uLit: { value: new THREE.Vector4(LOOK.amb, LOOK.dir, LOOK.occ, LOOK.shade) }, uNoise: { value: noiseTex }, uWorn: { value: null }, uMirror: { value: null }, uMirrorK: { value: new THREE.Vector4(1, 1, 0, .45) } };
+  const lightsBegin = () => THREE.ShaderChunk.lights_fragment_begin.replace(/directLight\.color \*= (\( directLight\.visible && receiveShadow \) \? getShadow\( directionalShadowMap\[ i \][^;]*);/, 'formShadow = min( formShadow, $1 ); directLight.color *= formShadow;');
+  function formLit(mat, flags = {}) {
+    mat.defines = { ...(mat.defines || {}), NO_PROBE: 1 }; for (const [k, v] of Object.entries(flags)) if (v) mat.defines['FORM_' + k] = 1;
+    // Muzzle flashes and blasts light the walls too, when the effects part (fx.js) is there: its four short lights.
+    const fxl = window.breaklineCtx.fx?.lights; if (fxl) mat.defines.FORM_FX = 1;
+    mat.onBeforeCompile = sh => {
+      Object.assign(sh.uniforms, formU); if (fxl) Object.assign(sh.uniforms, fxl.uniforms);
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWPos;').replace('#include <project_vertex>', '#include <project_vertex>\nvWPos = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+        uniform vec4 uLit; uniform sampler2D uNoise; uniform sampler2D uWorn; uniform sampler2D uMirror; uniform vec4 uMirrorK; varying vec3 vWPos;
+        float formShadow = 1.0, formOcc = 1.0, formPud = 0.0;
+        ` + (fxl ? fxl.glsl : ''))
+      .replace('#include <map_fragment>', `#include <map_fragment>
+        float fnA = texture2D( uNoise, vWPos.xz * .043 + vWPos.y * .031 ).r, fnB = texture2D( uNoise, vWPos.xz * .19 + vec2( vWPos.y * .23, .37 ) ).g;
+        #ifdef FORM_WORN
+          float worn = smoothstep( .6, .76, fnA * .62 + fnB * .38 + smoothstep( 1.8, 0., vWPos.y ) * .1 );
+          #ifdef USE_MAP
+          diffuseColor.rgb = mix( diffuseColor.rgb, texture2D( uWorn, vMapUv * .47 + .23 ).rgb * vec3( 1.1, 1.04, .9 ), worn * .6 );
+          #endif
+        #endif
+        #ifdef FORM_VARY
+          diffuseColor.rgb *= .87 + .26 * fnA;
+        #endif
+        #ifdef FORM_GRIME
+          diffuseColor.rgb *= mix( vec3( 1. ), vec3( .46, .4, .34 ), smoothstep( .8, .02, vWPos.y ) * ( .35 + .65 * fnB ) * .8 );
+        #endif
+        #ifdef FORM_WET
+          #ifdef USE_MAP
+          float fStone = dot( sampledDiffuseColor.rgb, vec3( .33 ) );
+          #else
+          float fStone = .3;
+          #endif
+          float fLow = texture2D( uNoise, vWPos.xz * .023 ).b * .62 + texture2D( uNoise, vWPos.xz * .091 + .4 ).r * .38;
+          formPud = smoothstep( .5, .6, fLow - ( fStone - .3 ) * .3 );
+          diffuseColor.rgb *= mix( .82, .4, formPud );
+        #endif`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+        #ifdef FORM_VARY
+          roughnessFactor = clamp( roughnessFactor + ( fnB - .5 ) * .3, .05, 1. );
+        #endif
+        #ifdef FORM_WET
+          roughnessFactor = mix( roughnessFactor * .62, .03, formPud );
+        #endif`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        #ifdef FORM_WET
+          normal = normalize( mix( normal, nonPerturbedNormal, formPud * .96 ) );
+        #endif`)
+      .replace('#include <lights_fragment_begin>', lightsBegin() + `
+        irradiance *= uLit.x; reflectedLight.directDiffuse *= uLit.y; reflectedLight.directSpecular *= uLit.y;
+        #ifdef FORM_FX
+          irradiance += fxLight( vWPos ) * PI;
+        #endif`)
+      .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
+        iblIrradiance = vec3( 0.0 );
+        #ifdef USE_LIGHTMAP
+          irradiance -= lightMapIrradiance * ( 1.0 - formShadow ) * uLit.w;
+          formOcc = clamp( dot( lightMapIrradiance, vec3( .33 ) ) * uLit.z, .1, 1. );
+        #endif
+        #if defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )
+          radiance *= formOcc;
+        #endif`)
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+        #if defined( FORM_WET ) && defined( FORM_MIRROR )
+        {
+          vec2 mUv = gl_FragCoord.xy * uMirrorK.xy + ( normal.xy - nonPerturbedNormal.xy ) * .09;
+          float mF = .06 + .94 * pow( 1. - saturate( dot( normal, geometryViewDir ) ), 5. );
+          vec3 mSharp = texture2D( uMirror, mUv, .6 ).rgb;
+          // between the puddles the wet stones blur the lights and smear them down the picture
+          vec3 mSoft = ( texture2D( uMirror, mUv, 3.5 ).rgb + texture2D( uMirror, mUv + vec2( .004, .03 ), 4. ).rgb + texture2D( uMirror, mUv + vec2( -.005, .07 ), 4.5 ).rgb + texture2D( uMirror, mUv - vec2( .003, .035 ), 4. ).rgb ) * .25;
+          reflectedLight.indirectSpecular += ( mSharp * formPud + mSoft * ( 1. - formPud ) * uMirrorK.w ) * mF * uMirrorK.z * ( 1. - ( 1. - formShadow ) * .5 );
+        }
+        #endif`);
+    };
+    mat.customProgramCacheKey = () => 'nuapple-form-lit-1';
+    return mat;
+  }
+  const FLAGS = { plaster: { VARY: 1, GRIME: 1, WORN: !phone }, stone: { VARY: 1, GRIME: 1 }, wood: { VARY: 1, GRIME: 1 }, dark: { VARY: 1, GRIME: 1 }, roof: { VARY: 1 }, brass: { VARY: 1 }, iron: { VARY: 1 }, rust: { VARY: 1 }, cobble: { VARY: 1, WET: 1, MIRROR: !phone } };
+
+  // A room behind a pane (interior mapping): the ray through the glass is followed to the wall, floor or ceiling of a
+  // box behind it. ROOM is shared by the Form look's upper windows (a furnished room made from the pane's seed: wall
+  // colour, a picture, a lamp, curtains or a blind) and the shop windows (map-street.js: the trade's goods as the back
+  // of a shallow display). T is the pane's own "right" from its uv, so it works on any wall.
+  const ROOM = `
+    vec3 roomRay( vec2 p, vec2 size, float depth, vec3 lo, vec3 hi, vec3 wp, vec2 puv, out vec3 rd ) {
+      vec3 dpx = dFdx( wp ), dpy = dFdy( wp ); vec2 dux = dFdx( puv ), duy = dFdy( puv );
+      vec3 T = normalize( dpx * duy.y - dpy * dux.y ), B = vec3( 0., 1., 0. ), N = normalize( cross( T, B ) );
+      vec3 V = normalize( wp - cameraPosition ); if ( dot( V, N ) > 0. ) N = -N;
+      rd = vec3( dot( V, T ) / size.x, dot( V, B ) / size.y, -dot( V, N ) / depth ); rd += vec3( 1e-5 );
+      vec3 ro = vec3( p, 0. ), tm = ( mix( lo, hi, step( 0., rd ) ) - ro ) / rd;
+      return ro + rd * min( min( tm.x, tm.y ), tm.z );
+    }`;
+  function roomMaterial() {
+    const m = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: true });
+    m.userData.glow = { value: LOOK.glow };
+    m.onBeforeCompile = sh => {
+      sh.uniforms.uGlow = m.userData.glow;
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWPos; varying vec2 vPane;').replace('#include <project_vertex>', '#include <project_vertex>\nvWPos = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz; vPane = uv;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vWPos; varying vec2 vPane; uniform float uGlow;${ROOM}`).replace('#include <color_fragment>', `
+        vec2 sd = vColor.rg; vec3 rd;
+        vec3 lo = vec3( -1.3, -.8, 0. ), hi = vec3( 2.3, 1.38, 1. );
+        vec3 h = roomRay( vPane, vec2( .9, 1.3 ), 3.2, lo, hi, vWPos, vPane, rd );
+        vec3 wall = sd.x < .25 ? vec3( .62, .5, .34 ) : sd.x < .5 ? vec3( .36, .46, .38 ) : sd.x < .75 ? vec3( .6, .36, .34 ) : vec3( .4, .44, .56 );
+        vec3 c;
+        if ( h.z > .999 ) {                                   // the back wall: paper in stripes, a dado, a picture
+          c = wall * ( .92 + .08 * step( .5, fract( h.x * 7. ) ) ); if ( h.y < -.12 ) c = vec3( .2, .13, .09 );
+          vec2 f = ( h.xy - vec2( sd.y * 1.2 - .3, .42 ) ) / vec2( .55, .42 ); if ( f.x > 0. && f.x < 1. && f.y > 0. && f.y < 1. ) c = ( f.x < .1 || f.x > .9 || f.y < .12 || f.y > .88 ) ? vec3( .32, .22, .1 ) : mix( vec3( .2, .28, .34 ), vec3( .7, .6, .42 ), f.y );
+        } else if ( h.y < lo.y + .001 ) c = vec3( .26, .17, .1 ) * ( .85 + .15 * step( .5, fract( h.x * 3. ) ) );   // floorboards
+        else if ( h.y > hi.y - .001 ) c = vec3( .8, .76, .66 );
+        else c = wall * .86;
+        // a lamp in the room: its light on the walls, and the shade itself where the ray passes it
+        vec3 lp = vec3( mix( -.5, 1.5, sd.y ), .95, .5 ), sz = vec3( .9, 1.3, 3.2 ), dm = ( h - lp ) * sz;
+        vec3 lit = vec3( 1., .74, .44 ) * ( 1.5 / ( 1. + dot( dm, dm ) * 1.1 ) ) + vec3( .07, .06, .07 );
+        vec3 rdm = normalize( rd * sz ), tl = ( lp - vec3( vPane, 0. ) ) * sz; float near = length( tl - rdm * dot( tl, rdm ) );
+        c = c * lit + vec3( 1.6, 1.2, .7 ) * smoothstep( .28, .05, near ) * step( 0., dot( tl, rdm ) );
+        // in the plane of the glass: curtains at the sides, and on some windows a blind half down
+        float cw = .1 + .17 * sd.x, cur = max( smoothstep( cw, cw - .025, vPane.x ), smoothstep( 1. - cw, 1. - cw + .025, vPane.x ) );
+        vec3 curC = ( sd.y < .5 ? vec3( .58, .2, .16 ) : vec3( .7, .62, .46 ) ) * ( .5 + .22 * sin( vPane.x * 95. ) ) * ( .5 + .5 * vPane.y );
+        c = mix( c, curC, cur );
+        if ( sd.x > .68 && vPane.y > .52 + .2 * sd.y ) c = vec3( .86, .7, .46 ) * ( .8 + .1 * step( .5, fract( vPane.y * 22. ) ) );
+        diffuseColor.rgb = c * uGlow;`);
+    };
+    m.customProgramCacheKey = () => 'nuapple-room-1';
+    return m;
+  }
   // Pasted playbills for the Form look's posters (Form's poster op: 4 across, 2 down), one for each of Nu Apple's trades
   // and the fair; aged (stains, a fold, a torn corner) and drawn once.
   let bills = null;
@@ -475,24 +660,33 @@ export function buildNuApple(scene, L) {
     if (lm) { lm.channel = 1; lm.colorSpace = THREE.SRGBColorSpace; lm.flipY = false; lm.generateMipmaps = false; lm.minFilter = THREE.LinearFilter; lm.needsUpdate = true; }
     const group = new THREE.Group(); group.name = 'nuapple form';
     const TILE = tiles();
+    const md = form.extras.sky?.moon?.direction; if (md) moonDir.set(md[0], md[1], md[2]).normalize();
+    const wornT = scan(got.worn?.[0], true); if (wornT) { formParts.tex.push(wornT); formU.uWorn.value = wornT; } else delete FLAGS.plaster.WORN;
     for (const src of form.scene.children.flatMap(c => c.isMesh ? [c] : c.children.filter(k => k.isMesh))) {
       const sm = src.material, id = sm.userData?.formSurface || 'plaster';
       let mat;
       if (id === 'grime') mat = grimeMaterial();
-      else if (id === 'paper') mat = new THREE.MeshStandardMaterial({ map: billboards(), color: 0xe8e0d0, roughness: .95, lightMap: lm, lightMapIntensity: scale * LIGHTMAP_GAIN, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
+      else if (id === 'paper') mat = formLit(new THREE.MeshStandardMaterial({ map: billboards(), color: 0xe8e0d0, roughness: .95, lightMap: lm, lightMapIntensity: scale * LIGHTMAP_GAIN, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }));
       else if (id === 'neon') {
         // Form writes the tubes' colours as sRGB values; taken to linear once (the geometry is shared by every build),
         // so a sign's orange stays orange instead of washing to cream under the glow's gain.
         const col = src.geometry.attributes.color;
         if (col && !src.geometry.userData.linear) { const c = new THREE.Color(); for (let i = 0; i < col.count; i++) { c.setRGB(col.getX(i), col.getY(i), col.getZ(i), THREE.SRGBColorSpace); col.setXYZ(i, c.r, c.g, c.b); } col.needsUpdate = true; src.geometry.userData.linear = true; }
-        mat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.6, 1.6), vertexColors: !!col, toneMapped: false });
-      } else if (['lamp', 'window', 'sign'].includes(id)) {
-        mat = new THREE.MeshBasicMaterial({ color: sm.emissive?.clone().multiplyScalar(id === 'window' ? .9 : 1.4) || new THREE.Color(1, 1, 1), vertexColors: !!src.geometry.attributes.color, toneMapped: id === 'window' });
+        // Bright beyond white (HDR), and tone mapped like everything else: the tube's core burns pale and its colour
+        // holds at the edge, with or without a bloom pass to spread it.
+        mat = new THREE.MeshBasicMaterial({ color: new THREE.Color(LOOK.neon, LOOK.neon, LOOK.neon), vertexColors: !!col, toneMapped: true }); emissives.push([m0 => m0.color.setScalar(LOOK.neon), mat]);
+      } else if (id === 'window' && src.geometry.attributes.color) mat = roomMaterial();
+      else if (['lamp', 'window', 'sign'].includes(id)) {
+        mat = new THREE.MeshBasicMaterial({ color: sm.emissive?.clone().multiplyScalar(id === 'lamp' ? 4.5 : id === 'window' ? 1.3 : 1.8) || new THREE.Color(1, 1, 1), vertexColors: id !== 'window' && !!src.geometry.attributes.color, toneMapped: true });
       } else {
         const [map, normalMap, roughnessMap, tile] = TILE[id] || [];
         const copy = t => { if (!t) return null; const c = t.clone(); c.repeat.set(1 / tile, 1 / tile); c.channel = 0; c.needsUpdate = true; formParts.tex.push(c); return c; };
-        mat = new THREE.MeshStandardMaterial({ color: sm.color.clone(), roughness: sm.roughness, metalness: sm.metalness, map: copy(map), normalMap: copy(normalMap), roughnessMap: copy(roughnessMap),
-          lightMap: lm, lightMapIntensity: scale * LIGHTMAP_GAIN });
+        mat = formLit(new THREE.MeshStandardMaterial({ color: sm.color.clone(), roughness: sm.roughness, metalness: sm.metalness, map: copy(map), normalMap: copy(normalMap), roughnessMap: copy(roughnessMap),
+          lightMap: lm, lightMapIntensity: scale * LIGHTMAP_GAIN }), FLAGS[id] || {});
+        // Without a map the stains need a uv-free path: FORM_VARY reads world space only, so nothing else is needed.
+        if (id === 'glass') { mat.roughness = .06; mat.color.setRGB(.02, .025, .035); }
+        if (id === 'cobble') { mat.color.setHex(0x9a948e); mat.normalScale.set(1.25, 1.25); }
+        if (id === 'plaster') mat.normalScale.set(1.4, 1.4);
         // A scan already carries its colour; the GLB's base colour only tints it towards the look.
         if (mat.map) mat.color.lerp(new THREE.Color(1, 1, 1), WHITEN[id] ?? .3);
         if (id === 'plaster' && mat.map) mat.color.setHex(0xfff2da);   // the scan is a grey stucco; this makes it the street's cream
@@ -508,11 +702,107 @@ export function buildNuApple(scene, L) {
     }
     group.matrixAutoUpdate = false; group.updateMatrixWorld(true);
     for (const m of formCovered) m.visible = false;
+    const fake = root.getObjectByName('nuapple pools'); if (fake) { fake.visible = false; formCovered.push(fake); }   // the painted light pools: the bake has real ones
     root.add(group); formParts.group = group;
     // Light shafts under the strong lamps the bake knows (street lamps, the gateway's globes, the deck lanterns).
     const lamps = (form.extras.lights || []).filter(l => l.intensity >= 2 && l.position[1] > 3).map(l => ({ ...l, scale: l.intensity > 6 ? 1 : .8 }));
     if (mistOn && lamps.length) try { atmos = makeAtmos({ root, lamps, phone, hooks: window.breaklineCtx.hooks }); } catch (e) { console.warn('[breakline] no light shafts', e); }
+    nightLights();
+    // The probes light whatever moves; ctx.lightAt(x, y, z) gives the same light to code (the gun in hand).
+    if (form.probes && LOOK.probe > 0) { setProbes({ ...form.probes, gain: LOOK.probe, keep: LOOK.keep }); window.breaklineCtx.lightAt = sampleProbes; }
+    if (!phone) try { makeMirror(group); } catch (e) { console.warn('[breakline] no puddle mirror', e); }
+    gunLight();
   }
+
+  // The gun in hand takes the street's light: its own scene's sky light is tinted and dimmed by the probes where the
+  // camera stands (eased, so walking under a lamp warms it over a moment). Put back when the map goes.
+  let gunOff = null;
+  function gunLight() {
+    const cx = window.breaklineCtx, hemi = cx.viewScene?.children.find(l => l.isHemisphereLight); if (!hemi || !got.form?.probes || LOOK.gun <= 0) return;
+    const base = hemi.intensity, white = hemi.color.clone(), cur = new THREE.Color(1, 1, 1), want = new THREE.Color(), p = [0, 0, 0]; let level = 1;
+    const off = cx.hooks.on('frame', () => {
+      const c = cx.camera.position; sampleProbes(c.x, c.y - .3, c.z, p);
+      const lum = p[0] * .3 + p[1] * .5 + p[2] * .2, m = Math.max(p[0], p[1], p[2], 1e-4);
+      want.setRGB(.55 + .45 * p[0] / m, .55 + .45 * p[1] / m, .6 + .4 * p[2] / m); cur.lerp(want, .08);
+      level += (Math.min(1.25, .5 + lum * 1.1) - level) * .08;
+      hemi.color.copy(white).lerp(cur, LOOK.gun); hemi.intensity = base * (1 + (level - 1) * LOOK.gun);
+    });
+    gunOff = () => { off(); hemi.color.copy(white); hemi.intensity = base; };
+  }
+
+  // The scene's own three lights, retuned for the Form look: they light the fighters and loose things (with the probes),
+  // and reach the Form surfaces only faintly. The shadow-casting one becomes the moon, from where the bake has it, so a
+  // fighter's shadow falls the way the buildings' baked ones do.
+  function nightLights() {
+    for (const l of scene.children) if (l.isLight) {
+      if (l.isHemisphereLight) { l.color.setHex(0x8d9bd6); l.groundColor.setHex(0x54423a); l.intensity = LOOK.hemi; }
+      else if (l.castShadow) { l.color.setHex(0xa9bcff); l.intensity = LOOK.moon; l.position.copy(moonDir).multiplyScalar(40); l.updateMatrixWorld(); }
+      else { l.color.setHex(0xffb27a); l.intensity = LOOK.fill; }
+    }
+  }
+
+  // The night as things mirror it: the street drawn once into a cube from the middle of the map, filtered (PMREM) and
+  // given to the surfaces that shine (brass, iron, glass, wet cobble). Also on ctx.envMap for the guns. Drawn in HDR.
+  let envRT = null, envCube = null;
+  function captureEnv(renderer) {
+    if (!formParts.group || envRT || LOOK.env <= 0) return;
+    const size = phone ? 128 : 256;
+    envCube = new THREE.WebGLCubeRenderTarget(size, { type: THREE.HalfFloatType, generateMipmaps: false });
+    const cam = new THREE.CubeCamera(.3, 260, envCube); cam.position.set(5.5, 2.6, 1.5); scene.add(cam);
+    const auto = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false; mirror.busy = true;
+    try { cam.update(renderer, scene); } finally { renderer.shadowMap.autoUpdate = auto; mirror.busy = false; scene.remove(cam); }
+    const pm = new THREE.PMREMGenerator(renderer); envRT = pm.fromCubemap(envCube.texture); pm.dispose(); envCube.dispose(); envCube = null;
+    const K = { brass: 1, iron: .8, glass: 1.3, cobble: .55, rust: .5, dark: .35, wood: .2, stone: .12, plaster: .06, roof: .3, paper: 0 };
+    for (const m of formParts.group.children) { const id = m.name.replace('nuapple form ', ''), mt = m.material; if (mt.isMeshStandardMaterial && K[id] > 0) { mt.envMap = envRT.texture; mt.envMapIntensity = K[id] * LOOK.env; mt.userData.envK = K[id]; mt.needsUpdate = true; } }
+    window.breaklineCtx.envMap = envRT.texture;
+  }
+
+  // The puddles' mirror: the lit things of the street (neon, lamp glass, lit windows, the shops' names and goods, bulbs)
+  // drawn upside down under the ground, behind a black copy of the architecture, into a half-size picture once a frame
+  // just before the cobbles are drawn; the cobbles read it at their own place on the screen. Desktop only.
+  const mirror = { rt: null, scene: null, busy: false, frame: -1, draws: 0, owned: [] };
+  function makeMirror(group) {
+    const flip = new THREE.Group(); flip.scale.y = -1; const ms = new THREE.Scene(); ms.add(flip);
+    const dark = new THREE.MeshBasicMaterial({ color: 0x000000, side: THREE.DoubleSide, fog: false }); mirror.owned.push(dark);
+    const solids = [], glow = [];
+    for (const m of group.children) { const id = m.name.replace('nuapple form ', '');
+      if (['neon', 'lamp', 'window', 'sign'].includes(id)) glow.push(m);
+      else if (!['grime', 'paper', 'cobble', 'glass'].includes(id)) { const g = new THREE.BufferGeometry(); g.setAttribute('position', m.geometry.attributes.position); if (m.geometry.index) g.setIndex(m.geometry.index); solids.push(g.index ? g.toNonIndexed() : g); } }
+    if (solids.length) { const g = merge(solids); solids.forEach(x => x.dispose()); mirror.owned.push(g); flip.add(new THREE.Mesh(g, dark)); }
+    for (const name of ['signs', 'goods', 'bulbs', 'blades', 'gate']) { const m = root.getObjectByName('nuapple ' + name); if (m) glow.push(m); }
+    for (const m of glow) { const mat = m.material.clone(); mat.side = THREE.DoubleSide; mat.fog = false; mat.toneMapped = false; mat.onBeforeCompile = () => {}; mat.customProgramCacheKey = () => 'nuapple-mirror'; if (m.material.userData.glow) mat.vertexColors = false, mat.color = new THREE.Color(1.3, .9, .5);
+      mirror.owned.push(mat); const c = new THREE.Mesh(m.geometry, mat); c.frustumCulled = false; flip.add(c); }
+    ms.traverse(o => { o.matrixAutoUpdate = false; o.updateMatrix(); }); ms.updateMatrixWorld(true); ms.matrixWorldAutoUpdate = false;
+    mirror.scene = ms; mirror.draws = flip.children.length;
+    mirror.rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: true }); mirror.rt.texture.magFilter = THREE.LinearFilter; mirror.rt.texture.minFilter = THREE.LinearMipmapLinearFilter; mirror.rt.texture.generateMipmaps = true;
+    formU.uMirror.value = mirror.rt.texture;
+    const floor = group.children.find(m => m.name === 'nuapple form cobble'); if (!floor) return;
+    const size = new THREE.Vector2(), black = new THREE.Color(0), was = new THREE.Color();
+    floor.onBeforeRender = (renderer, sc, camera) => {
+      if (mirror.busy || camera.isOrthographicCamera) return;
+      const target = renderer.getRenderTarget(); if (target) size.set(target.width, target.height); else renderer.getDrawingBufferSize(size);
+      formU.uMirrorK.value.set(1 / size.x, 1 / size.y, LOOK.mirror, .45);
+      if (LOOK.mirror <= 0) return;
+      const w = Math.max(64, size.x >> 1), h = Math.max(64, size.y >> 1); if (mirror.rt.width !== w || mirror.rt.height !== h) mirror.rt.setSize(w, h);
+      mirror.busy = true;
+      const auto = renderer.shadowMap.autoUpdate, xr = renderer.xr.enabled, alpha = renderer.getClearAlpha(), ac = renderer.autoClear; renderer.getClearColor(was);
+      renderer.shadowMap.autoUpdate = false; renderer.xr.enabled = false; renderer.autoClear = true;
+      renderer.setRenderTarget(mirror.rt); renderer.setClearColor(black, 1); renderer.render(ms, camera);
+      renderer.setRenderTarget(target); renderer.setClearColor(was, alpha); renderer.autoClear = ac; renderer.shadowMap.autoUpdate = auto; renderer.xr.enabled = xr;
+      mirror.busy = false;
+    };
+  }
+
+  // Debug and tuning: breaklineCtx.light() reads the night's numbers, breaklineCtx.light({ gain: 8, amb: .2 }) sets them.
+  function light(o) {
+    if (o) { Object.assign(LOOK, o);
+      formU.uLit.value.set(LOOK.amb, LOOK.dir, LOOK.occ, LOOK.shade);
+      const sc = got.form?.extras.lightmap?.scale || 1; for (const m of formParts.mats) { if (m.lightMap) m.lightMapIntensity = sc * LOOK.gain; if (m.userData.envK) m.envMapIntensity = m.userData.envK * LOOK.env; if (m.userData.glow) m.userData.glow.value = LOOK.glow; }
+      for (const [set, m] of emissives) set(m);
+      if (formParts.group) nightLights(); tuneProbes({ gain: LOOK.probe, keep: LOOK.keep }); }
+    return { ...LOOK, probes: tuneProbes(), env: !!envRT, mirror: mirror.rt ? [mirror.rt.width, mirror.rt.height, mirror.draws] : null, moon: moonDir.toArray().map(v => +v.toFixed(3)) };
+  }
+  window.breaklineCtx.light = light;
 
   let painted = false;
   return {
@@ -523,7 +813,9 @@ export function buildNuApple(scene, L) {
       try { useForm(); } catch (e) { console.warn('[breakline] the Form look failed; the box look stays', e); for (const m of formCovered) m.visible = true; }
       if (painted || !renderer) return; painted = true;
       paint(renderer);
+      try { captureEnv(renderer); } catch (e) { console.warn('[breakline] no night reflections', e); }
     },
+    light,
     surfaceOf,
     // The Form look's meshes once shown (null before): the splat (splat.js) uses them as its depth proxy.
     formGroup: () => formParts.group,
@@ -538,7 +830,9 @@ export function buildNuApple(scene, L) {
     dispose() {
       if (formParts.group) { root.remove(formParts.group); for (const m of formParts.mats) m.dispose(); for (const t of formParts.tex) t.dispose(); }
       scene.background = was.background; scene.fog = was.fog; setMist(null); atmos?.dispose();
-      for (const [l, color, ground, intensity] of was.lights) { l.color.setHex(color); if (ground !== undefined) l.groundColor.setHex(ground); l.intensity = intensity; }
+      for (const [l, color, ground, intensity, pos] of was.lights) { l.color.setHex(color); if (ground !== undefined) l.groundColor.setHex(ground); l.intensity = intensity; l.position.copy(pos); }
+      gunOff?.(); setProbes(null); const cx = window.breaklineCtx; if (cx.lightAt === sampleProbes) cx.lightAt = null; if (envRT && cx.envMap === envRT.texture) cx.envMap = null; if (cx.light === light) cx.light = null;
+      envRT?.dispose(); mirror.rt?.dispose(); for (const o of mirror.owned) o.dispose(); noiseTex.dispose(); skyMat.dispose();
       street.dispose(); life.dispose(); disposeTree(scene, root); for (const card of cards) card.rt.dispose();
       for (const m of Object.values(mats)) { m.map?.dispose(); m.dispose(); }
     },

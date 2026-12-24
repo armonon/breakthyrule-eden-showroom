@@ -1,3 +1,7 @@
 BREAKLINE, Nu Apple map.
 trees.glb: the first oak of assets/look-pilot/trees.glb (EZ-Tree 1.1.0 by Daniel Greenheck, MIT, see assets/look-pilot/ez-tree-LICENSE.txt), the other three trees removed with gltf-transform (prune), nothing else changed.
 Everything else the map loads already lives in the repository: the landmarks (assets/night/built), the scans (assets/look-pilot, assets/beyond-eden/scan), the Poly Haven props (assets/cowninja/props, CC0) and the sounds (assets/audio/sfx).
+
+form/tex/ (Nu Apple's surfaces, 1024 px WebP)
+  plaster-worn.webp        Poly Haven "Plastered Wall" (plastered_wall), CC0, polyhaven.com/a/plastered_wall
+  roof-slate.webp, -n      Poly Haven "Roof Slates 03" (roof_slates_03), CC0, polyhaven.com/a/roof_slates_03
