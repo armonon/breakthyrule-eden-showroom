@@ -84,6 +84,7 @@ window.createPocketWorlds=function createPocketWorlds(T,scene,renderer,camera){
  }
  const rect=(x0,x1,z0,z1)=>[x0,x1,z0,z1],within=(p,r)=>p.x>r[0]&&p.x<r[1]&&p.z>r[2]&&p.z<r[3];
 
+ const CROP=!/[?&]portalcrop=0\b/.test(location.search); // ?portalcrop=0 draws the whole screen behind every doorway (A/B)
  const places=[],compact=matchMedia('(max-width:700px), (pointer:coarse)').matches;
  // position/rotation: the doorway in the garden. offset: where its world is built (its floor ends up at y = 0).
  // width/height: the opening. beyond/behind: how far the real and far tunnels run past the threshold.
@@ -112,6 +113,18 @@ window.createPocketWorlds=function createPocketWorlds(T,scene,renderer,camera){
   // Each view keeps only what lies beyond its doorway, so nothing between the camera and the doorway can block it.
   const inward=new T.Vector3(1,0,0).applyAxisAngle(new T.Vector3(0,1,0),rotation);
   const keepFar=new T.Plane().setFromNormalAndCoplanarPoint(inward,far.position),keepReal=new T.Plane().setFromNormalAndCoplanarPoint(inward.clone().negate(),real.position);
+  // The screen rectangle (in the target's pixels) that a doorway's box covers, or false when it cannot be cut down:
+  // a corner at or behind the camera, or an opening that fills most of the screen anyway. `matrix` is the player's
+  // camera (projection x view), set by render() just before.
+  let cropped=false;const corner=new T.Vector4();
+  function crop(box,w,h){
+   let x0=1,x1=-1,y0=1,y1=-1;
+   for(let i=0;i<8;i++){corner.set(i&1?box.max.x:box.min.x,i&2?box.max.y:box.min.y,i&4?box.max.z:box.min.z,1).applyMatrix4(matrix);
+    if(corner.w<.05)return false;const x=corner.x/corner.w,y=corner.y/corner.w;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}
+   const px0=Math.max(0,Math.floor((x0*.5+.5)*w)-2),px1=Math.min(w,Math.ceil((x1*.5+.5)*w)+2),py0=Math.max(0,Math.floor((y0*.5+.5)*h)-2),py1=Math.min(h,Math.ceil((y1*.5+.5)*h)+2);
+   if(px1-px0<1||py1-py0<1||(px1-px0)*(py1-py0)>.85*w*h)return false;
+   crop.x=px0;crop.y=py0;crop.w=px1-px0;crop.h=py1-py0;return true;
+  }
   let renderedAt=-Infinity,resizedAt=-Infinity,targetScale=0,renders=0;const lastPosition=new T.Vector3(Infinity,0,0),lastRotation=new T.Quaternion(),lastProjection=new T.Matrix4();
   const p={name,real,far,caption,white:white(name+' white world',far),
    toReal:point=>local.copy(point).applyMatrix4(toReal),toFar:point=>local.copy(point).applyMatrix4(toFar),
@@ -146,6 +159,14 @@ window.createPocketWorlds=function createPocketWorlds(T,scene,renderer,camera){
     if(!changed&&now-renderedAt<1000/30)return;
     portalCamera.projectionMatrix.copy(camera.projectionMatrix);
     portalCamera.position.copy(camPos).add(inside?back:offset);portalCamera.quaternion.copy(camera.quaternion);portalCamera.updateMatrixWorld();
+    // Only the opening shows the other side, so only the part of the screen it covers is drawn: the projection is cut
+    // down to that rectangle (pixels land where they did; the renderer's own culling then drops everything the
+    // opening cannot show). A doorway that reaches behind the camera keeps the whole screen.
+    cropped=CROP&&crop(inside?farBox:realBox,w,h);
+    if(cropped){const e=portalCamera.projectionMatrix.elements,sx=w/crop.w,sy=h/crop.h,tx=(w-2*crop.x-crop.w)/crop.w,ty=(h-2*crop.y-crop.h)/crop.h;
+     for(let i=0;i<4;i++){e[i*4]=sx*e[i*4]+tx*e[i*4+3];e[i*4+1]=sy*e[i*4+1]+ty*e[i*4+3];}
+     target.viewport.set(crop.x,crop.y,crop.w,crop.h);target.scissor.set(crop.x,crop.y,crop.w,crop.h);target.scissorTest=true;}
+    else{target.viewport.set(0,0,w,h);target.scissor.set(0,0,w,h);target.scissorTest=false;}
     obliqueNear(portalCamera,inside?keepReal:keepFar);
     const shadows=renderer.shadowMap.needsUpdate,previous=renderer.getRenderTarget();renderer.shadowMap.needsUpdate=false;
     const shown=far.visible;far.visible=!inside;
@@ -154,7 +175,7 @@ window.createPocketWorlds=function createPocketWorlds(T,scene,renderer,camera){
     try{renderer.setRenderTarget(target);renderer.render(scene,portalCamera);renders++;renderedAt=now;lastPosition.copy(camPos);lastRotation.copy(camera.quaternion);lastProjection.copy(camera.projectionMatrix);}
     finally{far.visible=shown;renderer.setRenderTarget(previous);renderer.shadowMap.needsUpdate=shadows;renderer.toneMapping=tone;renderer.toneMappingExposure=exposure;}
    },
-   performance:()=>({renders,width:target.width,height:target.height,inside:far.visible})
+   performance:()=>({renders,width:target.width,height:target.height,inside:far.visible,cropped:cropped?[crop.x,crop.y,crop.w,crop.h]:null})
   };
   places.push(p);return p;
  }
