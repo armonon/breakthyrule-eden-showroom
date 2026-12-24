@@ -49,6 +49,7 @@
   if(book.cover&&safe(book.cover)){const image=el('img',{src:safe(book.cover),alt:'',loading:'lazy',decoding:'async'});image.onerror=()=>image.remove();cover.append(image);}
   const card=el(href?'a':'div',{className:'market-book'},cover,el('strong',{textContent:book.title}),el('span',{className:'market-author',textContent:book.author||'Author not listed'}),el('span',{className:'market-meta',textContent:book.meta||'Catalog entry'}));
   if(book.source)card.append(el('span',{className:'market-source',textContent:book.source}));
+  if(window.btrBooks?.badge)cover.append(window.btrBooks.badge(book));
   if(href){card.href=href;card.onclick=event=>{if(!window.btrBooks||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||event.button)return;event.preventDefault();window.btrBooks.open(book);};}
   const item=el('div',{className:'market-book-item'},card);
   if(window.btrBooks)item.append(window.btrBooks.starControl(book));

@@ -3,10 +3,10 @@
 // scan, a Google preview or a PDF opens in a full-screen viewer here, with the scan's text one press away in the
 // reader; a catalogue entry with nothing to read first looks for a free scan of the same book. Stars (the reader's
 // collection) are kept by site/reading-store.mjs. window.btrBooks: open, how, starControl, stars, match.
-import { h, icon, button, toast } from '/site/reading-ui.mjs?v=rr16f9dfed72';
-import { books, hint, fold } from '/site/reading-data.mjs?v=rr16f9dfed72';
-import * as store from '/site/reading-store.mjs?v=rr16f9dfed72';
-import { openFromPage } from '/site/reader.mjs?v=rr16f9dfed72';
+import { h, icon, button, toast } from '/site/reading-ui.mjs?v=rrff97fb5879';
+import { books, hint, fold } from '/site/reading-data.mjs?v=rrff97fb5879';
+import * as store from '/site/reading-store.mjs?v=rrff97fb5879';
+import { openFromPage } from '/site/reader.mjs?v=rrff97fb5879';
 
 let shelf = [];
 books().then(list => { shelf = list; document.dispatchEvent(new CustomEvent('btr:books-ready')); }).catch(() => {});
@@ -107,6 +107,29 @@ function pageColumn(id, count, title, tools) {
   tools.querySelectorAll('.bkv-zoom .rr-btn-label').forEach((label, i) => { label.textContent = i ? 'A+' : 'A−'; label.setAttribute('aria-label', i ? 'Larger pages' : 'Smaller pages'); });
   return column;
 }
+// The badge on a result: can this book be read here? Scans start as "Read here"; one question to the Internet Archive
+// for the whole page of results then marks the lending copies "Borrow only".
+const BADGES = { read: ['Read here', 'Opens in this page'], preview: ['Preview here', 'A partial preview opens in this page'], borrow: ['Borrow only', 'A lending copy: opening it looks for an open scan of the same book'], catalog: ['Catalogue only', 'No copy is linked: opening it looks for a free scan of the same book'] };
+const lendingKnown = new Map();
+let lendingWait = [], lendingTimer = 0;
+const setBadge = (el, state) => { el.dataset.state = state; el.textContent = BADGES[state][0]; el.title = BADGES[state][1]; };
+async function askLending() {
+  const batch = lendingWait; lendingWait = []; lendingTimer = 0;
+  const ids = [...new Set(batch.map(item => item.id))].slice(0, 60);
+  const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 9000);
+  try {
+    const q = 'identifier:(' + ids.map(id => '"' + id + '"').join(' OR ') + ')';
+    const response = await fetch('https://archive.org/advancedsearch.php?q=' + encodeURIComponent(q) + '&fl[]=identifier&fl[]=collection&fl[]=access-restricted-item&rows=' + ids.length + '&output=json', { signal: controller.signal });
+    for (const doc of (await response.json()).response?.docs || []) lendingKnown.set(doc.identifier, String(doc['access-restricted-item']) === 'true' || [].concat(doc.collection || []).some(name => name === 'inlibrary' || name === 'printdisabled'));
+  } catch {} finally { clearTimeout(timer); }
+  for (const item of batch) if (lendingKnown.get(item.id) && item.el.isConnected) setBadge(item.el, 'borrow');
+}
+export function badge(record) {
+  const way = how(record), el = h('span', { className: 'rr-badge' });
+  setBadge(el, way.kind === 'catalog' ? 'catalog' : way.kind === 'gb' ? 'preview' : way.kind === 'ia' && lendingKnown.get(way.id) ? 'borrow' : 'read');
+  if (way.kind === 'ia' && !lendingKnown.has(way.id)) { lendingWait.push({ id: way.id, el }); lendingTimer ||= setTimeout(askLending, 60); }
+  return el;
+}
 async function freeCopy(record, not = '') {
   const clean = value => String(value || '').replace(/[^\p{L}\p{N} ]+/gu, ' ').replace(/\s+/g, ' ').trim();
   const title = clean(String(record.title || '').split(/[:;(]/)[0]).split(' ').slice(0, 8).join(' '), last = clean((record.author || '').split(',')[0]).split(' ').filter(word => word.length > 2).at(-1);
@@ -197,5 +220,5 @@ export function openBook(record) {
   return openView(record, way);
 }
 
-window.btrBooks = { open: openBook, how, match, starControl, stars: () => store.stars(), starred: record => store.starred(record), state: () => ({ open: Boolean(view), stars: store.stars().length, shelf: shelf.length }) };
+window.btrBooks = { open: openBook, how, badge, match, starControl, stars: () => store.stars(), starred: record => store.starred(record), state: () => ({ open: Boolean(view), stars: store.stars().length, shelf: shelf.length }) };
 document.dispatchEvent(new CustomEvent('btr:books-ready'));
