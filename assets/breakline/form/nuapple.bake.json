@@ -7,10 +7,10 @@
  "density": 6.847,
  "lightmap": {
   "size": 1024,
-  "scale": 5.9571,
-  "pngBytes": 1343560
+  "scale": 5.6301,
+  "pngBytes": 1274111
  },
- "glbBytes": 3248360,
+ "glbBytes": 3178876,
  "surfaces": {
   "cobble": 52,
   "dark": 2404,
@@ -28,5 +28,5 @@
   "paper": 56,
   "grime": 348
  },
- "seconds": 54
+ "seconds": 3103
 }
