@@ -7,7 +7,7 @@ const out = process.argv[2] || 'play-shots', phone = process.argv.includes('--ph
 const only = process.argv.find(a => a.startsWith('--only='))?.slice(7).split(',');
 const { page, sleep, close } = await serve({ phone });
 const run = js => page.evaluate(`(async () => { ${js} })()`);
-const shot = async n => { if (only && !only.includes(n)) return; await sleep(450); await page.shot(`${out}/${n}.jpg`); console.log('shot', n); };
+const shot = async n => { if (only && !only.includes(n)) return; await sleep(450); await page.shot(`${out}/${phone ? "phone-" : ""}${n}.jpg`); console.log('shot', n); };
 await run(`window.T = { G: breakline, c: breaklineCtx,
   foes() { return this.G.fighters.filter(f => f.team !== this.G.me.team && f.alive); },
   quiet() { for (const f of this.G.fighters) if (f.bot && f.brain) { f.brain.think = () => {}; f.brain.B.wantX = f.brain.B.wantZ = 0; f.wantFire = false; } } };`);
