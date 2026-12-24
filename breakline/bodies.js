@@ -4,9 +4,9 @@
 //
 // A body is made once per seat (team, index) and reused for every round and match. Until its person has loaded (or if it
 // never does) the old box figure from fighters.js stands in.
-import { TEAM, floorAt } from './arena.js?v=a7fe3901b809';
-import { createFigure as boxFigure } from './fighters.js?v=a7fe3901b809';
-import { createLooks } from './looks.js?v=a7fe3901b809';
+import { TEAM, floorAt } from './arena.js?v=5ec976566f18';
+import { createFigure as boxFigure } from './fighters.js?v=5ec976566f18';
+import { createLooks } from './looks.js?v=5ec976566f18';
 
 // Four people a team. Their heads and hair are not drawn: the helmet replaces them.
 const PEOPLE = [['boulevard', 'harbor', 'riviera', 'marina'], ['midnight', 'coast', 'garden', 'sunset']];
@@ -50,7 +50,7 @@ export function install(ctx) {
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + (PHONE ? '' : 'roughnessFactor=clamp(roughnessFactor+(blN-.5)*.35-blW*.08,.18,.9);'))
         .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
         {float f=pow(1.-abs(dot(normal,normalize(vViewPosition))),3.),far=smoothstep(6.,40.,length(vViewPosition));
-         totalEmissiveRadiance+=blRim*f*(.03+.55*far)+blRim*.035*far;${L ? 'totalEmissiveRadiance+=diffuseColor.rgb*fxLight(vBlW)*.6;' : ''}}`);
+         totalEmissiveRadiance+=blRim*f*(.03+.55*far)+blRim*.07*far;${L ? 'totalEmissiveRadiance+=diffuseColor.rgb*fxLight(vBlW)*.6;' : ''}}`);
     };
     m.plate.customProgramCacheKey = () => 'bl-plate2' + (L ? 'L' : '');
   });
@@ -153,7 +153,7 @@ export function install(ctx) {
     const J = name => { const e = person.skeleton.boneInverses[index.get(name)].elements; return new T.Vector3(-e[12], -e[13], -e[14]).multiplyScalar(1 / U); };
     const plates = [], lights = [], col = new T.Color(), v = new T.Vector3();
     // Painted plates in the team's colour over gunmetal, with bone-coloured ceramic for the small hard parts.
-    const TEAMC = new T.Color(TEAM[team].color).multiplyScalar(.8).lerp(new T.Color(0x6a6d72), .14), DARK = new T.Color(0x2b3038), GUN = new T.Color(0x616a76), PALE = new T.Color(0xb9b5ab);
+    const TEAMC = new T.Color(TEAM[team].color).multiplyScalar(team ? .8 : 1).lerp(new T.Color(0x6a6d72), .14), DARK = new T.Color(0x2b3038), GUN = new T.Color(0x616a76), PALE = new T.Color(0xb9b5ab);
     // aHeat: how warm each piece reads through a thermal scope (thermal.js): plates cooler than the suit under them.
     function put(list, bone, g, color, heat = color === DARK || color === GUN ? .66 : color === PALE ? .64 : color === null ? .7 : .57) {
       if (!g.index) g.setIndex([...Array(g.attributes.position.count).keys()]);

@@ -12,6 +12,7 @@
 //
 // The layout is point-symmetric: the west half (and the centre) is authored, each op referring to boxes by their
 // bounds, and every west op is turned 180° about the centre for the east half.
+import { pierBars, PROUD } from '../../../breakline/pier.js';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -145,20 +146,11 @@ op({ op: 'block', item: one('roofdeck').key, material: 'stone', top: 'wood', cap
 // The big plastered blocks are built up like piers instead of flat boxes: corner strips and strips at the seams between
 // the game's banners (1.15 m wide, hung from 1.5 m to 3.8 m: map-nuapple.js postOn), a skirting over the plinth, a stone
 // rail closing a sunk panel below the banners, and a stone course at the top. All of it is PROUD (3 cm) at most, so no
-// shoulder catches on it; bullet holes are lifted onto it by impacts.js.
-const PROUD = .03;
-function pier(b, { strip = .2, rail = 1.32, course = b.max[1] - .19, cells = () => 1 } = {}) {
-  for (const face of ['north', 'south', 'east', 'west']) {
-    const alongX = face === 'north' || face === 'south', w = alongX ? b.max[0] - b.min[0] : b.max[2] - b.min[2], e = alongX ? PROUD : 0, n = cells(w), on = { item: b.key, face };
-    const bar = (s0, s1, t0, t1, material, skip = ['back']) => op({ op: 'frameBox', on, s0: +s0.toFixed(3), s1: +s1.toFixed(3), t0: +t0.toFixed(3), t1: +t1.toFixed(3), d0: 0, d1: PROUD, material, skip });
-    bar(-e, strip, .25, course, 'plaster', ['back', 'bottom', 'top']); bar(w - strip, w + e, .25, course, 'plaster', ['back', 'bottom', 'top']);
-    const seams = [strip]; for (let i = 1; i < n; i += 1) { const m = w * i / n; bar(m - .11, m + .11, .25, course, 'plaster', ['back', 'bottom', 'top']); seams.push(m - .11, m + .11); } seams.push(w - strip);
-    for (let i = 0; i < seams.length; i += 2) { const s0 = seams[i], s1 = seams[i + 1]; if (s1 - s0 < .25) continue; bar(s0, s1, .25, .42, 'stone', ['back', 'bottom', 'ends']); if (rail) bar(s0, s1, rail, rail + .09, 'stone', ['back', 'ends']); }
-    bar(-e, w + e, course, course + .16, 'stone', ['back']);
-  }
+// shoulder catches on it; bullet holes are lifted onto it (pier.js, shared with the game).
+for (const tag of ['bill', 'screen', 'tower']) for (const b of find(tag)) for (const face of ['north', 'south', 'east', 'west']) {
+  const alongX = face === 'north' || face === 'south', w = alongX ? b.max[0] - b.min[0] : b.max[2] - b.min[2];
+  for (const [s0, s1, t0, t1, material, skip] of pierBars(tag, w, b.max[1], alongX ? PROUD : 0)) op({ op: 'frameBox', on: { item: b.key, face }, s0: +s0.toFixed(3), s1: +s1.toFixed(3), t0: +t0.toFixed(3), t1: +t1.toFixed(3), d0: 0, d1: PROUD, material, skip });
 }
-for (const tag of ['bill', 'screen']) for (const b of find(tag)) pier(b, { strip: .17, cells: w => Math.max(1, Math.floor(w / 1.6)) });
-for (const b of find('tower')) pier(b, { strip: .2, rail: .82, course: 2.82 });
 
 // The gateway: two posts with brass bands, the beam over the flag with a neon frame round its sign on both faces.
 const post = one('gatepost');
