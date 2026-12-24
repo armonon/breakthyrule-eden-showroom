@@ -3,10 +3,11 @@
 // the flag, bunting and bulb strings, rooftop launch decks, and the Moon Temple and the Observatory beyond the walls
 // (each drawn once into a flat card). Plain and quiet at body height so fighters stand out; the decoration is above 3 m.
 // Everything is merged by material and frozen. No lights are added.
-import { BOUNDS, BAY_X, PAD_X, TEAM, disposeTree } from './arena.js?v=a7fe3901b809';
-import { loadLife, buildLife } from './map-life.js?v=a7fe3901b809';
-import { makeStreet } from './map-street.js?v=a7fe3901b809';
-import { setMist, makeAtmos, setProbes, tuneProbes, sampleProbes } from './atmos.js?v=a7fe3901b809';
+import { BOUNDS, BAY_X, PAD_X, TEAM, disposeTree } from './arena.js?v=5ec976566f18';
+import { loadLife, buildLife } from './map-life.js?v=5ec976566f18';
+import { makeStreet } from './map-street.js?v=5ec976566f18';
+import { pierProud } from './pier.js?v=5ec976566f18';
+import { setMist, makeAtmos, setProbes, tuneProbes, sampleProbes } from './atmos.js?v=5ec976566f18';
 
 // The district's landmarks (assets/night/built), each drawn once into a card and stood round the street where
 // night-district.js has them: key, file, x, z, card size. Four of the fourteen were left out to keep the download down.
@@ -46,6 +47,7 @@ const TAG_SURFACE = { arcade: ['roof', 'plaster'], column: ['brass', 'plaster'],
 // A box's key, as tools/breakline/export-layout.mjs writes it (its bounds).
 const boxKey = b => [b.minX, b.maxX, b.minY || 0, b.maxY, b.minZ, b.maxZ].map(v => (+(+v).toFixed(4)).toFixed(3)).join(',');
 // The surface (Form id and what a bullet meets) of a box at a point on it, or of the street floor ('floor').
+const banners = [];   // the big banners the game hangs on the hoardings (postOn): centre, half size, which way they face
 export function surfaceOf(box, p) {
   const pick = id => ({ id, hit: SURFACE_HIT[id] || 'plaster' });
   if (!box || box === 'floor') return pick('cobble');
@@ -53,8 +55,9 @@ export function surfaceOf(box, p) {
   const props = got.form?.extras?.props;
   if (p && props) { const x = p.x ?? p[0], y = p.y ?? p[1], z = p.z ?? p[2], e = .04;
     for (const q of props) if (x > q.min[0] - e && x < q.max[0] + e && y > q.min[1] - e && y < q.max[1] + e && z > q.min[2] - e && z < q.max[2] + e) return { ...pick(q.surface), form: true, prop: q.kind }; }
+  if (p && p.x !== undefined) for (const q of banners) if (Math.abs(p.y - q.y) < q.h && Math.abs(q.alongX ? p.x - q.x : p.z - q.z) < q.w && Math.abs(q.alongX ? p.z - q.z : p.x - q.x) < .05) return { ...pick('paper'), form: true, prop: 'banner', proud: .012 };
   const table = got.form?.extras?.surfaces?.[boxKey(box)], top = p && Math.abs((p.y ?? p[1]) - box.maxY) < .03;
-  if (table) return { ...pick(top ? table.top : table.side), form: true };   // form: read from the drawn Form look's own table
+  if (table) return { ...pick(top ? table.top : table.side), form: true, proud: p && !top ? pierProud(box, p.x ?? p[0], p.y ?? p[1], p.z ?? p[2], p.nx || 0, p.nz || 0) : 0 };   // form: read from the drawn Form look's own table
   const t = TAG_SURFACE[box.tag] || TAG_SURFACE[box.kind] || ['plaster', 'plaster'];
   return pick(top ? t[0] : t[1]);
 }
@@ -204,10 +207,12 @@ export function buildNuApple(scene, L) {
   const trim = (b, y = b.maxY, key = 'brass', t = .07) => cube(key, b.minX - .02, b.maxX + .02, y - t, y - .002, b.minZ - .02, b.maxZ + .02);
   const body = (key, b, metres) => cube(key, b.minX, b.maxX, b.minY, b.maxY, b.minZ, b.maxZ, metres);
   // A poster on each long face of a tall wall.
+  banners.length = 0;
   function postOn(b, n) {
     const alongZ = b.maxZ - b.minZ > b.maxX - b.minX, len = alongZ ? b.maxZ - b.minZ : b.maxX - b.minX, count = Math.max(1, Math.floor(len / 1.6));
     for (let i = 0; i < count; i++) for (const s of [-1, 1]) {
       const at = (alongZ ? b.minZ : b.minX) + (i + .5) * len / count, u = ((n + i + (s > 0 ? 2 : 0)) % 4) / 4;
+      banners.push({ x: alongZ ? (s < 0 ? b.minX : b.maxX) : at, y: b.maxY - 1.35, z: alongZ ? at : s < 0 ? b.minZ : b.maxZ, w: 1.15 / 2, h: 1.15, alongX: !alongZ });
       if (alongZ) panel('posters', 1.15, 2.3, s < 0 ? b.minX - .012 : b.maxX + .012, b.maxY - 1.35, at, s * Math.PI / 2, u, u + .25);
       else panel('posters', 1.15, 2.3, at, b.maxY - 1.35, s < 0 ? b.minZ - .012 : b.maxZ + .012, s < 0 ? Math.PI : 0, u, u + .25);
     }
@@ -495,7 +500,8 @@ export function buildNuApple(scene, L) {
         #ifdef FORM_WORN
           float worn = smoothstep( .6, .76, fnA * .62 + fnB * .38 + smoothstep( 1.8, 0., vWPos.y ) * .1 );
           #ifdef USE_MAP
-          diffuseColor.rgb = mix( diffuseColor.rgb, texture2D( uWorn, vMapUv * .47 + .23 ).rgb * vec3( 1.1, 1.04, .9 ), worn * .6 );
+          vec3 fWorn = texture2D( uWorn, vMapUv * .47 + .23 ).rgb;   // the scan's bare patches are orange: most of that colour is taken out, or they read as stray lamplight
+          diffuseColor.rgb = mix( diffuseColor.rgb, mix( vec3( dot( fWorn, vec3( .33 ) ) ), fWorn, .3 ) * vec3( 1.04, 1., .93 ), worn * .6 );
           #endif
         #endif
         #ifdef FORM_VARY
@@ -551,7 +557,7 @@ export function buildNuApple(scene, L) {
         }
         #endif`);
     };
-    mat.customProgramCacheKey = () => 'nuapple-form-lit-1';
+    mat.customProgramCacheKey = () => 'nuapple-form-lit-2';
     return mat;
   }
   const FLAGS = { plaster: { VARY: 1, GRIME: 1, WORN: !phone }, stone: { VARY: 1, GRIME: 1 }, wood: { VARY: 1, GRIME: 1 }, dark: { VARY: 1, GRIME: 1 }, roof: { VARY: 1 }, brass: { VARY: 1 }, iron: { VARY: 1 }, rust: { VARY: 1 }, cobble: { VARY: 1, WET: 1, MIRROR: !phone } };

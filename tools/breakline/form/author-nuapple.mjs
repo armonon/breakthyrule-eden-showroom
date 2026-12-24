@@ -12,6 +12,7 @@
 //
 // The layout is point-symmetric: the west half (and the centre) is authored, each op referring to boxes by their
 // bounds, and every west op is turned 180° about the centre for the east half.
+import { pierBars, PROUD } from '../../../breakline/pier.js';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -142,6 +143,15 @@ for (const b of find('plinth')) op({ op: 'block', item: b.key, material: 'stone'
 for (const b of find('rail')) op({ op: 'block', item: b.key, material: 'stone', cap: 'brass' });
 for (const b of find('shed')) op({ op: 'block', item: b.key, material: 'wood', top: 'roof', cap: 'dark' });
 op({ op: 'block', item: one('roofdeck').key, material: 'stone', top: 'wood', cap: 'brass' });
+// The big plastered blocks are built up like piers instead of flat boxes: corner strips and strips at the seams between
+// the game's banners (1.15 m wide, hung from 1.5 m to 3.8 m: map-nuapple.js postOn), a skirting over the plinth, a stone
+// rail closing a sunk panel below the banners, and a stone course at the top. All of it is PROUD (3 cm) at most, so no
+// shoulder catches on it; bullet holes are lifted onto it (pier.js, shared with the game).
+for (const tag of ['bill', 'screen', 'tower']) for (const b of find(tag)) for (const face of ['north', 'south', 'east', 'west']) {
+  const alongX = face === 'north' || face === 'south', w = alongX ? b.max[0] - b.min[0] : b.max[2] - b.min[2];
+  for (const [s0, s1, t0, t1, material, skip] of pierBars(tag, w, b.max[1], alongX ? PROUD : 0)) op({ op: 'frameBox', on: { item: b.key, face }, s0: +s0.toFixed(3), s1: +s1.toFixed(3), t0: +t0.toFixed(3), t1: +t1.toFixed(3), d0: 0, d1: PROUD, material, skip });
+}
+
 // The gateway: two posts with brass bands, the beam over the flag with a neon frame round its sign on both faces.
 const post = one('gatepost');
 op({ op: 'block', item: post.key, material: 'plaster', plinth: 'dark', cap: 'brass' });
@@ -159,7 +169,8 @@ let shop = 0;
 const shopLights = (x, z, nx, nz) => {
   const k = shop++ % 8;
   mid({ op: 'light', position: [+(x + nx * .7).toFixed(3), 1.35, +(z + nz * .7).toFixed(3)], color: '#ffbf78', intensity: 1.5, radius: .3 });
-  mid({ op: 'light', position: [+(x + nx * .45).toFixed(3), 3.5, +(z + nz * .45).toFixed(3)], color: TRADE_NEON[k], intensity: 1.5, radius: .35 });
+  const under = boxes.some(b => b.tag === 'arcade' && x + nx > b.min[0] && x + nx < b.max[0] && z + nz > b.min[2] && z + nz < b.max[2]);   // under the arcade the light hangs below its roof, not inside it
+  mid({ op: 'light', position: [+(x + nx * .65).toFixed(3), under ? 2.5 : 3.5, +(z + nz * .65).toFixed(3)], color: TRADE_NEON[k], intensity: 1.5, radius: .35 });
 };
 for (const s of [-1, 1]) {
   for (const { c } of shopsAlong(-BAY_X, BAY_X)) shopLights(c, s * 17, 0, -s);
@@ -167,8 +178,9 @@ for (const s of [-1, 1]) {
 }
 // Lanterns on the gateway posts (map-street.js gatepost: a globe 0.95 m over each 5.2 m post).
 for (const z of [-7.15, 7.15]) mid({ op: 'light', position: [0, 6.15, z], color: '#ffd9a0', intensity: 5, radius: .2 });
-// Bulbs under the arcade roof (map-nuapple.js: every 3.7 m along, 3 m across).
-for (let x = arcade.min[0] + 2; x < arcade.max[0] - 1; x += 3.7) for (let z = arcade.min[2] + 1.5; z < arcade.max[2]; z += 3) op({ op: 'light', position: [+x.toFixed(3), 2.9, +z.toFixed(3)], color: '#ffe0a0', intensity: 1.3, radius: .08 });
+// Bulbs under the arcade roof (map-nuapple.js: every 3.7 m along, 3 m across). A bake light stands at least 0.45 m off
+// any surface (lower than the bulb it stands for): closer, it burns a blocky patch a texel or two wide into the wall.
+for (let x = arcade.min[0] + 2; x < arcade.max[0] - 1; x += 3.7) for (let z = arcade.min[2] + 1.5; z < arcade.max[2]; z += 3) op({ op: 'light', position: [+x.toFixed(3), 2.5, +z.toFixed(3)], color: '#ffe0a0', intensity: 1.3, radius: .15 });
 // Bulb strings over the street (map-nuapple.js string()): a light every 4 m along each sagging span.
 const stringLights = (a, b, sag) => {
   const len = Math.hypot(b[0] - a[0], b[2] - a[2]), n = Math.max(1, Math.round(len / 3));
@@ -181,7 +193,7 @@ for (const s of [-1, 1]) {
 
 // The bulb on each kiosk's corner (map-street.js newsRack) and a lamp's worth of light under each stall and booth's
 // fringe, so the things that stand in the street carry their own small warm pools.
-for (const b of find('kiosk')) op({ op: 'light', position: [+(b.min[0] + .12).toFixed(3), +(b.max[1] + .1).toFixed(3), +(b.min[2] + .12).toFixed(3)], color: '#ffd9a0', intensity: 1.1, radius: .07 });
+for (const b of find('kiosk')) op({ op: 'light', position: [+(b.min[0] + .12).toFixed(3), +(b.max[1] + .4).toFixed(3), +(b.min[2] + .12).toFixed(3)], color: '#ffd9a0', intensity: 1.1, radius: .12 });
 for (const tag of ['stall', 'booth']) for (const b of find(tag)) for (const s of [-1, 1]) {
   const alongX = b.max[0] - b.min[0] > b.max[2] - b.min[2], cx = (b.min[0] + b.max[0]) / 2, cz = (b.min[2] + b.max[2]) / 2;
   op({ op: 'light', position: [+(alongX ? cx : s < 0 ? b.min[0] - .35 : b.max[0] + .35).toFixed(3), +(b.max[1] - .15).toFixed(3), +(alongX ? (s < 0 ? b.min[2] - .35 : b.max[2] + .35) : cz).toFixed(3)], color: '#ffc98a', intensity: .5, radius: .15 });
