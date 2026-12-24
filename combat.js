@@ -2087,6 +2087,12 @@
    inspect(){return arsenal?{owned:[...arsenal.owned].filter(id=>id!=='fists'),reserve:{...arsenal.reserve},variants:{...variants},refined:JSON.parse(JSON.stringify(refined)),loaded:Object.fromEntries([...arsenal.owned].filter(id=>id!=='fists').map(id=>[id,state[id]?.ammo||0]))}:null;}
   };
 
+  // clone() copies userData through JSON, and a gun's userData links to its own moving parts (the pistol's magazine): each
+  // copy wrote that part out as text, its picture included, and stopped the game for 100 ms whenever a bot drew a pistol.
+  function copyGun(model){
+   const kept=[];model.traverse(o=>{for(const k in o.userData)if(o.userData[k]?.isObject3D)kept.push([o.userData,k,o.userData[k]]);});
+   for(const [data,k] of kept)delete data[k];try{return model.clone(true);}finally{for(const [data,k,part] of kept)data[k]=part;}
+  }
   return {
    equip,holster,enterRange,leaveRange(){setRange(false);},inRange:()=>rangeOn,update,render,preRender,syncAim,freeAimOn:()=>free.on,
    // Free aim as it stands: on, the muzzle's angle off the look (radians), where it sits on screen (-1..1) and the dead zone.
@@ -2123,9 +2129,9 @@
    // A copy of a gun for the world (loot, bots' hands). vid: a variant, whose model arrives later; onReady(model) runs
    // when it is in place (callers restyle its materials then).
    weaponModel(id,vid=null,onReady=null,later=null/* later(load): the caller says when the model is worth fetching */){build();const v=variantOfSpec(id,vid);
-    if(v){const g=new T.Group(),done=src=>{const c=src.clone(true);c.traverse(x=>{x.visible=true;if(x.isMesh)x.frustumCulled=true;});g.add(c);onReady?.(c);requestFrame();};
+    if(v){const g=new T.Group(),done=src=>{const c=copyGun(src);c.traverse(x=>{x.visible=true;if(x.isMesh)x.frustumCulled=true;});g.add(c);onReady?.(c);requestFrame();};
      const fetchIt=()=>{if(id==='c4')throwableModel(v).then(done).catch(()=>{});else armsRig?.loadVariant(id,v).then(gun=>done(gun.model)).catch(()=>{});};if(later)later(fetchIt);else fetchIt();return g;}
-    if(id==='c4'){const g=buildC4Block();return g;}const w=armsRig?.weapons[id];if(!w)return null;const c=w.model.clone(true),own=weaponSkins;/* its own materials: the ones in your hands are dimmed with the place you stand in */c.traverse(x=>{x.visible=true;if(x.isMesh&&!Array.isArray(x.material)&&x.material){let m=own.get(x.material);if(!m){m=x.material.clone();m.onBeforeCompile=x.material.onBeforeCompile;m.customProgramCacheKey=x.material.customProgramCacheKey;m.envMapIntensity=studio.get(x.material)??x.material.envMapIntensity;own.set(x.material,m);}x.material=m;}});return c;},
+    if(id==='c4'){const g=buildC4Block();return g;}const w=armsRig?.weapons[id];if(!w)return null;const c=copyGun(w.model),own=weaponSkins;/* its own materials: the ones in your hands are dimmed with the place you stand in */c.traverse(x=>{x.visible=true;if(x.isMesh&&!Array.isArray(x.material)&&x.material){let m=own.get(x.material);if(!m){m=x.material.clone();m.onBeforeCompile=x.material.onBeforeCompile;m.customProgramCacheKey=x.material.customProgramCacheKey;m.envMapIntensity=studio.get(x.material)??x.material.envMapIntensity;own.set(x.material,m);}x.material=m;}});return c;},
    setHudMode(mode){build();hud.el.dataset.mode=mode||'';},
    armed:()=>armed,
    weapon:()=>current&&current.id!=='fists'?current.id:null,

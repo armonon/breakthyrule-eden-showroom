@@ -18,7 +18,7 @@ window.createAdaptiveResolution=function(renderer,{max=Math.min(devicePixelRatio
  // Every resolution change reallocates the canvas and every post-processing target: a visible hitch. To stop a
  // borderline machine bouncing between two ratios, each drop doubles the calm time needed before climbing again
  // (8 s, 30 s, 60 s ... 5 min), and after three drops in one session it stays where it settled.
- let drops=0,climbWait=8000,trial=null,cpuBound=false,missed=0,strikes=0,strikeFrom=null;
+ let resumed=false,drops=0,climbWait=8000,trial=null,cpuBound=false,missed=0,strikes=0,strikeFrom=null;
  renderer.setPixelRatio(ratio);
  function set(next,time){
   next=Math.max(min,Math.min(max,Math.round(next/step)*step));if(next===ratio)return;
@@ -29,6 +29,8 @@ window.createAdaptiveResolution=function(renderer,{max=Math.min(devicePixelRatio
   frame(time,consecutive){
    if(!consecutive||!last){last=time;return;}
    const interval=time-last;last=time;if(interval<=0||interval>250)return;
+   // Back from a pause (a loading screen, a hidden tab): four seconds of play before judging it, as a change is itself a hitch.
+   if(resumed){resumed=false;trial=null;lastChange=Math.max(lastChange,time+1500);}
    if(++frames<warmupFrames)return; // let initial loading settle before measuring sustained frame pressure
    // Shortest interval seen, snapped to the nearest standard refresh rate (jitter must not lower the baseline).
    shortest=Math.min(shortest,Math.max(interval,4));vsync=target||1000/RATES.reduce((best,hz)=>Math.abs(1000/hz-shortest)<Math.abs(1000/best-shortest)?hz:best);
@@ -53,7 +55,7 @@ window.createAdaptiveResolution=function(renderer,{max=Math.min(devicePixelRatio
    else if(average<budget*1.03){if(!smoothSince)smoothSince=time;else if(drops<3&&time-smoothSince>climbWait&&ratio<max)set(ratio+step,time);}
    else smoothSince=0;
   },
-  pause(){last=0;smoothSince=0;average=0;slowFrames=0;},
+  pause(){resumed=true;last=0;smoothSince=0;average=0;slowFrames=0;},
   // The graphics setting moves the ceiling; the current ratio follows it down at once, or climbs to it later.
   setMax(next){max=next;if(ratio>max){ratio=max;renderer.setPixelRatio(ratio);onChange(ratio);}},
   inspect:()=>({pixelRatio:ratio,cpuBound,max,min,frameMs:+average.toFixed(1),drops,climbWaitS:Math.round(climbWait/1000),vsyncMs:+vsync.toFixed(1),targetFps:target?+(1000/target).toFixed(2):null})
