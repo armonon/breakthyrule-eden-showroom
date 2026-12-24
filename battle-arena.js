@@ -402,7 +402,7 @@
   }
   function updateGlints(dt){
    for(const s of glints){if(!s.visible)continue;const u=s.userData;u.t+=dt;const b=u.bot;if(u.t>=u.dur||!b.alive||!active){s.visible=false;continue;}
-    const k=u.t/u.dur;b.hand.getWorldPosition(s.position);s.position.y+=.15;s.material.rotation=k*2;const size=.12+.38*Math.sin(Math.min(1,k*1.15)*Math.PI*.5)**2;s.scale.set(size,size,1);}
+    const k=u.t/u.dur;b.hand.getWorldPosition(s.position);s.position.y+=.15;s.material.rotation=k*2;const d=s.position.distanceTo(camera.position),size=Math.min(.12+.38*Math.sin(Math.min(1,k*1.15)*Math.PI*.5)**2,Math.max(.001,d-.25)*.3);/* a glint, never the whole view: hands swing within inches of the lens */s.scale.set(size,size,1);}
   }
   // The blow arrives. If the bot is still in reach it meets the target's guard (melee-core.js): parried, the bot is
   // thrown off balance and a counter opens; blocked, only chip damage gets through; a guard that gives way takes it all.
@@ -428,11 +428,16 @@
    if(!b.flashMats){b.flashMats=[];b.model.root.traverse(n=>{for(const m of n.isMesh?(Array.isArray(n.material)?n.material:[n.material]):[])if(m?.emissive&&!b.flashMats.includes(m)){m.userData.baseEmissive??=m.emissive.clone();b.flashMats.push(m);}});}
    b.flashT=dur;b.flashDur=dur;b.flashColor=FLASH[kind];b.flashRamp=kind==='warn';
    // Footage has no white hit flash: in the body camera's view a body hit only darkens a moment's glint, shields still glow.
-   b.flashGain=kind==='body'&&window.bodycam?.active?.()?.18:1;
+   // The wind-up's warning is held down there too: the sensor lifts the dark street, and a full glow painted attackers
+   // flat orange and white. The glint, its sound and the swing itself still tell.
+   b.flashGain=(kind==='body'||kind==='warn')&&window.bodycam?.active?.()?.18:1;
   }
   function updateFlash(b,dt){
    if(!(b.flashT>0))return;b.flashT=Math.max(0,b.flashT-dt);const f=b.flashT/(b.flashDur||.14),k=b.flashT<=0?0:b.flashRamp?(1-f)*.7:f; // a warning builds toward the strike, then clears
-   for(const m of b.flashMats)m.emissive.copy(m.userData.baseEmissive).lerp(b.flashColor,k*.85*(b.flashGain??1));
+   // A body that fills the view glows far less than one across the street: at arm's length the full glow whited out the
+   // picture, and the body camera's exposure kept it that way for seconds.
+   const near=lerp(.3,1,Math.min(1,Math.max(0,(b.root.position.distanceTo(camera.position)-1.6)/2.6)));
+   for(const m of b.flashMats)m.emissive.copy(m.userData.baseEmissive).lerp(b.flashColor,k*.85*(b.flashGain??1)*near);
   }
   const aimList=[];
   function damage(target,amount,attacker,meta={}){

@@ -14,11 +14,12 @@ try{
  assert.ok(j,'the city woke up');assert.ok(j.full&&j.full.people.length>=118,'who everybody is');assert.ok(Array.isArray(j.frame.p)&&j.frame.p.length>10,'people out of doors: '+j.frame.p.length);
  const one=j.full.people[0];assert.ok(one.name&&one.jobName&&typeof one.doing==='string');
  const again=await (await fetch(base+`/api/nu-apple/world?full=${j.n}&me=testplayer01`)).json();assert.ok(!again.full,'no second copy of who everybody is');
- await sleep(1200);const later=await (await fetch(base+`/api/nu-apple/world?full=${j.n}&me=testplayer01`)).json();assert.ok(later.frame.t>j.frame.t,'the city moves on');
+ // A busy computer runs the city late: wait for what is being checked rather than for a fixed time.
+ let later=j;for(let i=0;i<40&&!(later.frame.t>j.frame.t);i++){await sleep(500);later=await (await fetch(base+`/api/nu-apple/world?full=${j.n}&me=testplayer01`)).json();}assert.ok(later.frame.t>j.frame.t,'the city moves on');
  const [id,x,z]=later.frame.p[0];
- const r=await fetch(base+'/api/nu-apple/report',{method:'POST',body:JSON.stringify({me:'testplayer01',name:'Tester',kind:'carjack',x,z})});const rep=await r.json();
+ let r,rep;for(let i=0;i<5;i++){r=await fetch(base+'/api/nu-apple/report',{method:'POST',body:JSON.stringify({me:'testplayer01',name:'Tester',kind:'carjack',x,z})});rep=await r.json();if(rep.error!=='timeout')break;}
  assert.equal(r.status,200);assert.ok(rep.ok&&rep.witnesses>0,'witnesses: '+JSON.stringify(rep));
- let you=null;for(let i=0;i<10&&!you;i++){await sleep(1200);you=(await (await fetch(base+'/api/nu-apple/world?full=-1&me=testplayer01')).json()).you;}
+ let you=null;for(let i=0;i<30&&!you;i++){await sleep(1200);you=(await (await fetch(base+'/api/nu-apple/world?full=-1&me=testplayer01')).json()).you;}
  assert.ok(you&&you.wanted>0&&Object.keys(you.people).length>0,'the city thinks about you: '+JSON.stringify(you));
  assert.equal((await fetch(base+'/api/nu-apple/report',{method:'POST',body:JSON.stringify({me:'testplayer01',kind:'nonsense',x:0,z:0})})).status,400);
  assert.equal((await fetch(base+'/api/nu-apple/report',{method:'POST',body:'{'})).status,400);

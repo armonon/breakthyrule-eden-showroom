@@ -717,7 +717,7 @@ function updateMatchGate(){
  if(worlds&&!worlds.loading()&&!pockets?.inside(camera.position)){
   const there=targetPosition.z<garden.road.door-.8,home=targetPosition.z>garden.road.door+.3;
   if(there&&worlds.world()==='eden'){walkVelocity.set(0,0,0);worlds.enter('beyond',{title:'NU APPLE',sub:'THE OLD CIVILIZATION · EIGHT PAGES ARE WAITING',kicker:'THROUGH THE HIDDEN DOOR',
-   steps:[async report=>{garden.district;garden.pyramid;await (window.edenBaked?.loadBeyond?.()??window.edenBaked?.beyondReady);const d=garden.district,ids=nightLayout.landmarks.filter(s=>!mobileDevice||Math.hypot(s.x-garden.road.x,s.z-garden.road.door)<60).map(s=>s.id);d.prepare(ids);const start=performance.now();
+   steps:[async report=>{const d=garden.district,ids=nightLayout.landmarks.filter(s=>!mobileDevice||Math.hypot(s.x-garden.road.x,s.z-garden.road.door)<60).map(s=>s.id);garden.pyramid;d.prefetch?.(ids);await (window.edenBaked?.loadBeyond?.()??window.edenBaked?.beyondReady);d.prepare(ids);const start=performance.now();
     // Phones only wait for the landmarks near the door, and at most 25 s; the rest stream in (and out) as the player
     // walks (night-district.js). The bar moves with each landmark that arrives.
     const cap=mobileDevice?25000:90000;

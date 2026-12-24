@@ -140,13 +140,16 @@ window.createNightDistrict=function(T,scene,{stone,leafMat,layout,reduced,prepar
   if(next<0)return;
   const [p]=pendingModels.splice(next,1);priorityModels.delete(p.s.id);fetchModel(p.s,p.model,p.shell);
  }
+ // Models are prepared one at a time, but their files need not wait for that: download the wanted ones together.
+ const builtUrl=url=>url.replace('/assets/night/','/assets/night/built/')+'?v='+BUILT_V;
+ function prefetch(ids){const get=window.showroomPrefetchModel;if(!get)return;for(const id of ids){const p=pendingModels.find(p=>p.s.id===id);if(!p)continue;get(p.model.url);if(!OLD)get(builtUrl(p.model.url));}}
  // The landmark pass (tools/night/build-landmarks.sh) re-cut each building: bevelled edges, chipped corners, windows set
  // back with sills and lintels, drainpipes, weathering data on the walls. Its files (assets/night/built) hold geometry
  // and material names only; each material, textures and all, is taken by name from the original, which the expedition
  // page still draws as it is. '<name>@wash' is a washed copy of <name>. If the re-cut file fails, the original stands.
  const BUILT_V='1';
  async function built(s,model,original){
-  let cut=null;try{cut=(await window.showroomAssets.model(model.url.replace('/assets/night/','/assets/night/built/')+'?v='+BUILT_V)).scene;}catch{}
+  let cut=null;try{cut=(await window.showroomAssets.model(builtUrl(model.url))).scene;}catch{}
   if(!cut)return original;
   const mats=new Map(),washed=new Map();original.traverse(o=>{if(o.isMesh)for(const m of [].concat(o.material))mats.set(m.name,m);});
   cut.traverse(o=>{if(!o.isMesh)return;const own=o.material,base=own.name.replace(/@wash$/,'');let m=mats.get(base);if(!m)return;
@@ -281,7 +284,7 @@ window.createNightDistrict=function(T,scene,{stone,leafMat,layout,reduced,prepar
  return {root,watcher,walls,lamps,breaker,breakerHooks,
   // onDamage(fn): fn(landmarkId) after a landmark's walls follow a blast, a topple or the reboot (look layers use it).
   // dropWalls(test): take walls out for good (also from the copy the reboot puts back).
-  onDamage(fn){damageHooks.push(fn);},dropWalls(test){let n=0;for(const list of [walls,original.walls])if(list)for(let i=list.length-1;i>=0;i--)if(test(list[i])){list.splice(i,1);if(list===walls)n++;}walls.revision=(walls.revision||0)+1;return n;},routes:authority?.routes||[],setPages,setLOD(on){lodEnabled=!!on;},setLampShadows(n){if((n|0)!==activeShadows&&!disposed)setLampShadows(n);},get lampShadows(){return activeShadows;},prepare(ids){if(disposed)return;if(ids.length>=layout.landmarks.length&&!phone)retainPrepared=true;for(const id of ids)if(modelState[id]==='waiting')priorityModels.add(id);},dispose(){disposed=true;snapshot=null;pendingModels.length=0;priorityModels.clear();for(const entry of loadedModels.values())releaseModel(entry.scene);loadedModels.clear();window.edenBaked?.unregisterStatic(root);for(const light of lightPool)scene.remove(light);setLampShadows(0);},setState(value){if(disposed)return;if(value&&value.code!==snapshot?.code)watcher.position.set(value.watcher.x,value.watcher.y||0,value.watcher.z);snapshot=value;watcher.visible=!!value&&value.phase==='playing'&&value.huntStarted!==false;if(value)setPages(value.pages,value.collected);else pageRoot.visible=false;},
+  prefetch,onDamage(fn){damageHooks.push(fn);},dropWalls(test){let n=0;for(const list of [walls,original.walls])if(list)for(let i=list.length-1;i>=0;i--)if(test(list[i])){list.splice(i,1);if(list===walls)n++;}walls.revision=(walls.revision||0)+1;return n;},routes:authority?.routes||[],setPages,setLOD(on){lodEnabled=!!on;},setLampShadows(n){if((n|0)!==activeShadows&&!disposed)setLampShadows(n);},get lampShadows(){return activeShadows;},prepare(ids){if(disposed)return;if(ids.length>=layout.landmarks.length&&!phone)retainPrepared=true;for(const id of ids)if(modelState[id]==='waiting')priorityModels.add(id);},dispose(){disposed=true;snapshot=null;pendingModels.length=0;priorityModels.clear();for(const entry of loadedModels.values())releaseModel(entry.scene);loadedModels.clear();window.edenBaked?.unregisterStatic(root);for(const light of lightPool)scene.remove(light);setLampShadows(0);},setState(value){if(disposed)return;if(value&&value.code!==snapshot?.code)watcher.position.set(value.watcher.x,value.watcher.y||0,value.watcher.z);snapshot=value;watcher.visible=!!value&&value.phase==='playing'&&value.huntStarted!==false;if(value)setPages(value.pages,value.collected);else pageRoot.visible=false;},
   // feet: the height of the player's feet, when known: walls lower than a step up from there do not block.
   // Same answer as testing every wall, through a 4 m grid of them (rebuilt when walls are added): called for every step.
   blocks(p,feet=null){if(feet==null&&window.parkourGrips?.onCart?.(p.x,p.z,.35))return true;/* bots, crowds and cars go round the leaf carts */const g=wallGrid();const list=g.cells.get(Math.floor(p.x/4)+','+Math.floor(p.z/4));if(!list)return false;for(let i=0;i<list.length;i++){const W=list[i],h=W[4]??99;if(Math.abs(p.x-W[0])<W[2]/2+.3&&Math.abs(p.z-W[1])<W[3]/2+.3&&(feet==null||h>feet+.45)&&!(W[5]>=(feet??0)+1.9))return true;}return false;},surfaces,climbs,

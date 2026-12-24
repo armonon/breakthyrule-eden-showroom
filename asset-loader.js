@@ -170,6 +170,8 @@ window.finishArchivePrints=function(gltf){
    return model;
   });
  };
+ // Only the download, ahead of time: the model() call that follows finds the bytes here (or joins the download).
+ window.showroomPrefetchModel=url=>{bytes(resolve(url),'low').catch(()=>{});};
  window.showroomResolveModel=resolve;
  // Soft frontal fill reveals black fabric; two rear lights separate its edges from the same backdrop.
  window.showroomProductLights=function(scene){
