@@ -1,5 +1,5 @@
 // Four decorative destinations share one WebGL context. The links remain native links.
-// Used by index.html, product.html and the game picker (showroom-start.html). On the section, data-apple names a lighter
+// Used by index.html, product.html, the game picker (showroom-start.html) and the opening splash (site/splash.js). On the section, data-apple names a lighter
 // apple model and data-garments limits how many garments the lab icon turns through;
 // data-distance moves the view back (1.2 leaves room for the opening book in a small box).
 const APPLE_URL = 'https://apple-cover-assets--breakthyrule-eden-showroom.netlify.app/closed-back-apple-back-reveal.glb';
@@ -24,7 +24,9 @@ export function setupProductPortals(section = document.getElementById('product-p
   const garments = GARMENT_SLUGS.map(slug => (window.showroomCollection || []).find(item => item.slug === slug && item.rackModel)).filter(Boolean).slice(0, +section.dataset.garments || undefined);
   let bag = [];
   const visible = () => cards.some(card => card.visible);
-  const pageActive = () => window.showroomPageActive?.() ?? !document.hidden;
+  // Under the opening splash (site/splash.js) the page's own icons rest; the splash has a set of its own.
+  const onSplash = !!section.closest('#btr-splash');
+  const pageActive = () => (window.showroomPageActive?.() ?? !document.hidden) && (onSplash || !document.documentElement.classList.contains('btr-splashing'));
   const running = () => playing && pageActive() && visible() && !destroyed && !failed;
 
   function updateControl() {
