@@ -150,7 +150,7 @@
   let doors = null, icons = null;
   // The icons are bitmapped like the collage: one dot per DOT CSS pixels, a few levels a channel, hard edges.
   // Finer on a phone, where they are small: whole screen pixels nearest 1.3 CSS px.
-  const dpr = window.devicePixelRatio || 1, DOT = innerWidth < 700 ? Math.ceil(1.33 * dpr - .01) / dpr : 2;
+  const dpr = window.devicePixelRatio || 1, DOT = innerWidth < 700 || innerHeight < 500 ? Math.ceil(1.33 * dpr - .01) / dpr : 2;
   function dots(ctx, w, h) {
     try {
       const data = ctx.getImageData(0, 0, w, h), d = data.data, levels = 3;
@@ -194,6 +194,51 @@
     if (open && nav === doors) icons = setupProductPortals(nav, { cell: DOT, paint: dots });
   }
 
+  // The way in: a shop button in the manner of an old fantasy game's interface, drawn here pixel by pixel (our own
+  // art and lettering): a carved stone-brown panel with iron studs, coins, yellow words with a hard black shadow.
+  const GLYPHS = {
+    S: ['.#####.', '##...##', '##.....', '.#####.', '.....##', '##...##', '.#####.'],
+    C: ['.#####.', '##...##', '##.....', '##.....', '##.....', '##...##', '.#####.'],
+    h: ['##....', '##....', '#####.', '##..##', '##..##', '##..##', '##..##'],
+    o: ['......', '......', '.####.', '##..##', '##..##', '##..##', '.####.'],
+    p: ['......', '......', '#####.', '##..##', '##..##', '##..##', '#####.', '##....', '##....'],
+    n: ['......', '......', '#####.', '##..##', '##..##', '##..##', '##..##'],
+    t: ['.##.', '.##.', '####', '.##.', '.##.', '.##.', '..##'],
+    i: ['##', '..', '##', '##', '##', '##', '##'],
+    u: ['......', '......', '##..##', '##..##', '##..##', '##..##', '.#####'],
+    e: ['......', '......', '.####.', '##..##', '######', '##....', '.####.'],
+  };
+  // Two stacks of coins: k outline, d/m/l gold from dark to light, w glint.
+  const COINS = ['..kkkkk.....', '.kwllllk....', '.kdmmmdk....', '.klllllk....', '.kdmmmdkkkk.', '.klllllkllwk', '.kdmmmdkmmdk', '.klllllklllk', '.kdmmmdkmmdk', '.klllllklllk', '..kkkkk.kkk.'];
+  const GOLD = { k: '#1c1206', d: '#a8690c', m: '#e0a01c', l: '#ffd54a', w: '#fff6c0' };
+  function shopButton(button, word) {
+    const H = 20, letters = [...word].map(c => GLYPHS[c]), textW = letters.reduce((w, g) => w + g[0].length + 1, -1);
+    const W = 9 + 12 + 5 + textW + 11;
+    const draw = state => {
+      const c = document.createElement('canvas'); c.width = W; c.height = H; c.className = `shop-${state}`; c.setAttribute('aria-hidden', 'true');
+      const ctx = c.getContext('2d'), lit = state === 'lit', px = (x, y, w, h, colour) => { ctx.fillStyle = colour; ctx.fillRect(x, y, w, h); };
+      px(1, 0, W - 2, H, '#0c0905'); px(0, 1, W, H - 2, '#0c0905');              // outline, its corners off
+      px(1, 1, W - 2, H - 2, lit ? '#a08c68' : '#8a7858'); px(2, 2, W - 3, H - 3, '#2f2618'); // the outer bevel
+      px(2, 2, W - 4, H - 4, lit ? '#6f5e42' : '#5d4f38');
+      px(3, 3, W - 6, H - 6, '#241c11'); px(4, 4, W - 7, H - 7, lit ? '#8d7a58' : '#75654a'); // the carved groove
+      const base = lit ? [92, 78, 55] : [73, 62, 44];
+      for (let y = 4; y < H - 4; y++) for (let x = 4; x < W - 4; x++) {          // worn stone: a fixed speckle
+        const n = ((x * 73 ^ y * 151 ^ x * y * 7) >>> 1) % 11, v = (n < 2 ? -9 : n > 8 ? 8 : 0) + (y < 7 ? 5 : y > H - 7 ? -5 : 0);
+        px(x, y, 1, 1, `rgb(${base[0] + v},${base[1] + v},${base[2] + v})`);
+      }
+      for (const [x, y] of [[2, 2], [W - 6, 2], [2, H - 6], [W - 6, H - 6]]) {   // iron studs
+        px(x, y, 4, 4, '#0c0905'); px(x + 1, y + 1, 2, 2, '#8f8f8a'); px(x + 1, y + 1, 1, 1, '#e4e2d6'); px(x + 2, y + 2, 1, 1, '#4d4d4a');
+      }
+      COINS.forEach((row, y) => [...row].forEach((k, x) => { if (GOLD[k]) px(9 + x, 5 + y, 1, 1, GOLD[k]); }));
+      for (const [off, colour] of [[1, '#000'], [0, lit ? '#fff' : '#ffff00']]) {
+        let x = 26;
+        for (const g of letters) { g.forEach((row, y) => [...row].forEach((k, i) => { if (k === '#') px(x + i + off, 6 + y + off, 1, 1, colour); })); x += g[0].length + 1; }
+      }
+      return c;
+    };
+    button.style.setProperty('--cells', W); button.replaceChildren(draw('rest'), draw('lit'));
+  }
+
   function enter(event) {
     if (!open || closing) return;
     if (onDoor(event) && (event.type === 'click' || event.key === 'Enter')) return;
@@ -227,8 +272,8 @@
     const shade = document.createElement('div'); shade.className = 'splash-shade';
     const mark = document.createElement('h1'); mark.className = 'splash-mark'; mark.textContent = 'BreakThyRule';
     const button = document.createElement('button'); button.type = 'button'; button.className = 'splash-enter';
-    button.textContent = landing.then ? 'Continue' : 'Enter';
-    button.setAttribute('aria-label', landing.then ? 'Continue to the page you opened' : 'Enter Break Thy Rule');
+    shopButton(button, landing.then ? 'Continue' : 'Shop');
+    button.setAttribute('aria-label', landing.then ? 'Continue to the page you opened' : 'Shop Break Thy Rule');
     root.append(art, shade, mark, makeDoors(), button);
     html.classList.add('btr-splashing'); document.body.classList.add('btr-cover-open');
     root.addEventListener('click', enter);
@@ -237,7 +282,7 @@
     let touchY = null;
     root.addEventListener('touchstart', e => { touchY = e.touches[0]?.clientY ?? null; }, { passive: true });
     root.addEventListener('touchend', e => { const y = e.changedTouches[0]?.clientY; if (touchY != null && y != null && touchY - y > 40) enter(e); touchY = null; });
-    queueMicrotask(() => button.focus({ preventScroll: true }));
+    root.tabIndex = -1; queueMicrotask(() => root.focus({ preventScroll: true }));
     doors.querySelectorAll('img').forEach(dotStill);
     show(); spin().catch(() => {});
     let resizeTimer = 0;
