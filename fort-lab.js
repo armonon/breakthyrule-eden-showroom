@@ -23,13 +23,15 @@ const hostWorld=G.fortHost||{},groundAt=hostWorld.groundAt||(()=>0),outside=host
 const FILM=!/[?&]film=0\b/.test(location.search)&&!!window.createBtrFilm,RATIO=phone?1:Math.min(devicePixelRatio||1,1.5);
 const host=document.getElementById('scene'),renderer=new T.WebGLRenderer({antialias:!phone&&!FILM,powerPreference:'high-performance'});
 renderer.setPixelRatio(RATIO);renderer.setSize(innerWidth,innerHeight);host.append(renderer.domElement);
-const SKY=0xa9c4dc,scene=new T.Scene();scene.background=new T.Color(SKY);scene.fog=new T.Fog(SKY,60,230);
+// The sky: haze at the horizon, blue overhead and a glow round the sun (drawn by skyDome below; the clear colour is
+// only what shows before it is ready). Fog runs to the same horizon colour, so the ground's far edge melts into it.
+const SKY=0xb9cee0,ZENITH=0x3c74bd,GLOW=0xffe2b0,scene=new T.Scene();scene.background=new T.Color(SKY);scene.fog=new T.Fog(SKY,45,250);
 const camera=new T.PerspectiveCamera(70,innerWidth/innerHeight,.12,400);
 scene.add(new T.HemisphereLight(0xdcebff,0x6b6a55,1.25));
 const sun=new T.DirectionalLight(0xfff0d8,2.3),SUN=new T.Vector3(.5,.78,.38).normalize();scene.add(sun,sun.target);
 if(SHADOWS){renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0005;sun.shadow.normalBias=.05;
  Object.assign(sun.shadow.camera,{left:-42,right:42,top:42,bottom:-42,near:1,far:260});sun.shadow.camera.updateProjectionMatrix();}
-{const land=new T.Mesh(new T.PlaneGeometry(600,600),new T.MeshLambertMaterial());land.rotation.x=-Math.PI/2;land.position.y=groundAt(0,0);land.receiveShadow=SHADOWS;land.matrixAutoUpdate=false;land.updateMatrix();scene.add(land);var groundPlane=land;}
+{const land=new T.Mesh(new T.PlaneGeometry(600,600,64,64),new T.MeshLambertMaterial());land.rotation.x=-Math.PI/2;land.position.y=groundAt(0,0);land.receiveShadow=SHADOWS;land.matrixAutoUpdate=false;land.updateMatrix();land.frustumCulled=false;scene.add(land);var groundPlane=land;}
 /* ----------------------------------------------------------------- player */
 // The game's real movement, given this world's ground and boxes. Collision is rebuilt only when cells or rubble change.
 const profile=G.playerBodyProfile({height:176,shoulders:1});
@@ -54,6 +56,38 @@ const layer=G.createFortLayer({T,parent:scene,camera,renderer,phone,shadows:SHAD
  saveKey:Q.get('fresh')==='1'||AUTO||Q.get('room')?null:'fort-lab-world-v1',ui:{help:document.getElementById('help'),status:document.getElementById('status'),tools:document.getElementById('tools'),options:document.getElementById('options')}});
 const {world,render,debris,fx,actor}=layer;
 {const map=render.groundTexture();map.repeat.set(90,90);groundPlane.material.map=map;groundPlane.material.needsUpdate=true;}
+/* -------------------------------------------------------------- sky and air */
+// Shader work on what was already drawn (fort-render.js `air`), nearly all of it per corner of the mesh and not per
+// pixel: the ground (now a 9 m lattice, so it has corners to work at) gets swathes of lush and dry grass, relief lit
+// from the sun and slow cloud shadows, plus a little arithmetic a pixel for patches of worn earth; walls get weathering,
+// damp feet and moss; fog fades to the sky's own horizon. One extra draw (the dome, drawn last so only open sky is
+// shaded, its clouds worked out at its corners), paid for several times over by drawing the sun's shadow map only
+// when something moved (see frame).
+const air=render.air,CLOUDS=!phone&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+air.set({sun:SUN,horizon:SKY,zenith:ZENITH,glow:GLOW,clouds:.32,ground:groundAt(0,0)});
+air.patch(groundPlane.material,[0,0,0,0],{
+ // Swathes 60 m across with smaller ones inside, their slope as relief lit from the sun's side, then the clouds' shadow.
+ vertex:`vec2 gp=fortW.xz*.0167;float ga=fortPatch(gp)*.65+fortPatch(gp*2.7+4.)*.35,gs=fortPatch(gp+fortSun.xz*.22)*.65+fortPatch((gp+fortSun.xz*.22)*2.7+4.)*.35;
+vFortTint=mix(vec3(.6,.8,.52),vec3(1.26,1.14,.76),smoothstep(.2,.8,ga))*(1.+(gs-ga)*1.6)*(1.-fortAir.y*fortCloud(fortW.xz+fortSun.xz*(fortAir.w/max(fortSun.y,.2))));`,
+ // Patches 3 m across where the grass is worn to earth: the one thing here worked out per pixel.
+ fragment:`{float gp=fortPatch(vFortW.xz*.33);diffuseColor.rgb=mix(diffuseColor.rgb,vFortTint*vec3(.2,.135,.075)*(.5+gp),smoothstep(.6,.8,gp)*.7);}`});
+const skyDome=new T.Mesh(new T.SphereGeometry(1,96,36,0,Math.PI*2,0,Math.PI*.56),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,fog:false,uniforms:{...air.uniforms,fortLook:{value:new T.Vector4()}},
+ // Drawn at the far plane and after everything solid, so only the pixels of open sky are shaded. Gradient, glow and
+ // clouds are worked out at the dome's corners (fading out towards the horizon, where the deck is seen edge-on),
+ // which leaves a pixel the sun's disc and nothing else.
+ vertexShader:(CLOUDS?'#define SKY_CLOUDS\n':'')+air.glsl+`varying vec3 vDir;varying vec3 vSky;
+void main(){vec3 d=position,c=fortSky(d);float s=max(dot(d,fortSun),0.);
+#ifdef SKY_CLOUDS
+if(d.y>.02){float k=fortCloud(cameraPosition.xz+d.xz*(fortAir.w/d.y))*min(d.y*7.-.14,1.);
+ c=mix(c,mix(vec3(.97,.96,.94),vec3(.6,.66,.76),k*k*.75)+fortGlow*(s*s*.25),k*.88);}
+#endif
+vDir=d;vSky=c;vec4 p=projectionMatrix*viewMatrix*vec4(cameraPosition+d*50.,1.);gl_Position=p.xyww;}`,
+ fragmentShader:`uniform vec3 fortSun;uniform vec3 fortGlow;varying vec3 vDir;varying vec3 vSky;
+void main(){gl_FragColor=vec4(vSky+fortGlow*(smoothstep(.99935,.9997,dot(normalize(vDir),fortSun))*9.),1.);
+#include <tonemapping_fragment>
+#include <colorspace_fragment>
+}`}));
+skyDome.frustumCulled=false;skyDome.matrixAutoUpdate=false;skyDome.renderOrder=1;skyDome.name='Sky';scene.add(skyDome);
 function put(type,mat,x,y,z,rot=0){const e=F.apply(world,{t:'place',type,mat,x,y,z,rot,filled:true},actor);if(!e.ok)console.warn('demo piece refused',type,x,y,z,e.why);return e.id;}
 const wallCells=keep=>{const out=[];for(let v=0;v<6;v++)for(let u=0;u<6;u++)if(!keep(u,v))out.push(u+6*v);return out;};
 function buildDemo(){
@@ -128,6 +162,7 @@ function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWi
 addEventListener('resize',resize);resize();
 
 /* ------------------------------------------------------------------- loop */
+const sunAt=[NaN,NaN];let shadowKey=-1;if(SHADOWS)renderer.shadowMap.autoUpdate=false;
 const frames=[];let last=performance.now(),acc=0,hudAt=0,frameCount=0,joltReady=false,freeCam=null;
 debris.ready.then(()=>{joltReady=true;});debris.prewarm(renderer,camera);
 function stats(){
@@ -141,7 +176,14 @@ function frame(now){
  layer.frame(dt,now);const shake=layer.shake;
  if(freeCam){camera.position.set(freeCam[0],freeCam[1],freeCam[2]);camera.lookAt(freeCam[3],freeCam[4],freeCam[5]);}
  else{const s=shake*shake*.12;camera.position.set(pos.x+(Math.sin(now*.09)*s),pos.y+(Math.cos(now*.11)*s),pos.z);camera.lookAt(aim.x,aim.y+Math.sin(now*.13)*s*2,aim.z);}
- const lx=Math.round(pos.x/4)*4,lz=Math.round(pos.z/4)*4;sun.target.position.set(lx,groundAt(lx,lz),lz);sun.position.copy(sun.target.position).addScaledVector(SUN,120);
+ const lx=Math.round(pos.x/4)*4,lz=Math.round(pos.z/4)*4;
+ if(lx!==sunAt[0]||lz!==sunAt[1]){sunAt[0]=lx;sunAt[1]=lz;sun.target.position.set(lx,groundAt(lx,lz),lz);sun.position.copy(sun.target.position).addScaledVector(SUN,120);shadowKey=-1;
+  // The ground follows in whole tiles of its texture (3 x 6.67 m), so its far edge is never walked up to.
+  const gx=Math.round(pos.x/20)*20,gz=Math.round(pos.z/20)*20;if(gx!==groundPlane.position.x||gz!==groundPlane.position.z){groundPlane.position.x=gx;groundPlane.position.z=gz;groundPlane.updateMatrix();}}
+ // The sun's shadow map is redrawn only when a caster changed (cells, falling pieces, rubble) or the sun moved, with a
+ // refresh twice a second as insurance: a standing fort costs no shadow draws at all.
+ if(SHADOWS){const k=render.rev()*4096+debris.moved();if(k!==shadowKey||sun.shadow.map===null||frameCount%30===0){shadowKey=k;renderer.shadowMap.needsUpdate=true;}}
+ if(CLOUDS)air.time(now/1000);
  if(film)film.render(scene,camera);else renderer.render(scene,camera);pace?.frame(now);
  if(now-hudAt>400){hudAt=now;const s=stats();hud.textContent=`${s.fps.toFixed(0)} fps · worst ${s.frameMs.max.toFixed(0)} ms · ${s.drawCalls} draws · ${(s.triangles/1000).toFixed(1)}k tris\n${s.cells} cells · `+layer.hudText();}
 }
