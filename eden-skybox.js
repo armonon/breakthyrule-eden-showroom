@@ -91,8 +91,10 @@ window.createEdenSkybox=function(T,scene,{sky,roadX,reduced=false,bounds={minX:-
  // Front faces only: the walls face into the garden, so from beyond Eden (the brick road, the battle) the box is
  // invisible instead of showing its back as grey scaffold panelling.
  const material=new T.ShaderMaterial({uniforms,vertexShader,fragmentShader,side:T.FrontSide});
+ // From Nu Apple the near walls show nothing (front faces only) but the far ones stood as dark slabs against the night sky: out there none is drawn.
+ const walls=[];let inside=true;
  function wall(width,x,z,rotation,y=height/2,h=height){
-  const mesh=new T.Mesh(new T.PlaneGeometry(width,h),material);mesh.position.set(x,y,z);mesh.rotation.y=rotation;mesh.name='Sky box wall';root.add(mesh);return mesh;
+  const mesh=new T.Mesh(new T.PlaneGeometry(width,h),material);mesh.position.set(x,y,z);mesh.rotation.y=rotation;mesh.name='Sky box wall';root.add(mesh);walls.push(mesh);return mesh;
  }
  const w=bounds.maxX-bounds.minX,d=bounds.maxZ-bounds.minZ,cx=(bounds.minX+bounds.maxX)/2,cz=(bounds.minZ+bounds.maxZ)/2;
  wall(w,cx,bounds.maxZ,Math.PI);
@@ -155,6 +157,7 @@ window.createEdenSkybox=function(T,scene,{sky,roadX,reduced=false,bounds={minX:-
    return !(passable()&&Math.abs(next.x-door.x)<halfGap);
   },
   update(time,viewer,dt=.016){
+   if(viewer){const within=viewer.position.z>bounds.minZ-.6;if(within!==inside){inside=within;for(const w of walls)w.visible=within;}}
    const clock=performance.now()/1000;let g=0,f=0,fl=0;
    for(let i=glitches.length-1;i>=0;i--){const e=glitches[i],age=clock-e.start,life=e.kind==='flash'?.8:e.kind==='seams'?1.6:1.1;if(age>life){glitches.splice(i,1);continue;}
     const k=e.strength*(1-age/life)*(age<.05?age/.05:1);

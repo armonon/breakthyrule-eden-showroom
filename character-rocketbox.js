@@ -149,9 +149,9 @@
  const nightPage=()=>!!root.document?.body?.classList.contains('expedition-entry');
  function withLook(sh,look,kind,day=false){
   const L=LOOKS[look],code=L?.[kind];if(!code)return;
-  sh.vertexShader='varying vec3 vLkP;\n'+(L.vert||'')+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvLkP=position;'+(L.vcode||'')+(L['v'+kind]||''));
+  sh.vertexShader='varying vec3 vLkP;\n'+(L.vert?L.vert+'\n':'')+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvLkP=position;'+(L.vcode||'')+(L['v'+kind]||''));
   // The cloth's sheen goes with its colour: a black suit or robe under a lamp otherwise reads as grey denim.
-  sh.fragmentShader=LOOK_GLSL+(L.frag||'')+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n'+code+(look==='guest'&&nightPage()?'diffuseColor.rgb*=.42;':''))
+  sh.fragmentShader=LOOK_GLSL+(L.frag?L.frag+'\n':'')+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n'+code+(look==='guest'&&nightPage()?'diffuseColor.rgb*=.42;':''))
    .replace('#include <lights_fragment_end>','#include <lights_fragment_end>\nreflectedLight.directSpecular*=lkSpec;reflectedLight.indirectSpecular*=lkSpec;'+(day?`reflectedLight.indirectDiffuse+=diffuseColor.rgb*lkLift*${nightPage()?'.05':'1.'};`:'reflectedLight.indirectDiffuse*=1.+lkLift*2.;'));
  }
  // Day (Lambert) set with a look: a copy of each shared material that runs the base shader edit, then the look.
