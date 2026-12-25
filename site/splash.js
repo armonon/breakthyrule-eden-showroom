@@ -196,14 +196,6 @@
 
   // The way in: the word in the logo's own hand with a pen flourish either side, no box (owner's choice, after a pixel
   // button, a gothic blade and an ivory card). The flourishes draw themselves outwards, again under the pointer.
-  const FLOURISH = 'M0 6C-18 -8 -44 -10 -60 0C-72 8 -62 18 -54 11C-48 4 -58 -4 -72 -1C-90 3 -104 8 -124 2';
-  function shopButton(button, word) {
-    const short = word.length < 6, size = short ? 64 : 50, ends = short ? [[-1, 71, .88], [1, 54, .98]] : [[-1, 92, .68], [1, 92, .68]];
-    const side = ([turn, reach, k]) => `<g transform="translate(${150 + turn * reach} 50) scale(${-turn * k} ${k})"><path pathLength="1" d="${FLOURISH}"/><path class="again" pathLength="1" d="${FLOURISH}"/></g>`;
-    button.innerHTML = `<svg viewBox="0 0 300 84" aria-hidden="true" focusable="false">${ends.map(side).join('')}<text x="146" y="62" text-anchor="middle" font-size="${size}"></text></svg>`;
-    button.querySelector('text').textContent = word;
-  }
-
   function enter(event) {
     if (!open || closing) return;
     if (onDoor(event) && (event.type === 'click' || event.key === 'Enter')) return;
@@ -236,8 +228,7 @@
     mosh = document.createElement('canvas'); mosh.className = 'splash-mosh'; art.append(mosh);
     const shade = document.createElement('div'); shade.className = 'splash-shade';
     const mark = document.createElement('h1'); mark.className = 'splash-mark'; mark.textContent = 'BreakThyRule';
-    const button = document.createElement('button'); button.type = 'button'; button.className = 'splash-enter';
-    shopButton(button, landing.then ? 'Continue' : 'Shop');
+    const button = document.createElement('button'); button.type = 'button'; button.className = 'splash-enter'; // heard by screen readers, never seen
     button.setAttribute('aria-label', landing.then ? 'Continue to the page you opened' : 'Shop Break Thy Rule');
     root.append(art, shade, mark, makeDoors(), button);
     html.classList.add('btr-splashing'); document.body.classList.add('btr-cover-open');
