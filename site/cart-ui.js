@@ -4,6 +4,8 @@ import { PRODUCT_DESIGNS, STUDIO_PRODUCTS } from '/labkit/product-options.mjs';
 import { cart, labStatus, money } from '/site/cart-store.mjs?v=site-audit-1';
 import { itemSketch } from '/site/garment-sketch.mjs';
 import { MAX_QUANTITY, MYSTERY_PACKAGES } from '/labkit/catalog.mjs';
+import { usShippingCents } from '/labkit/shipping.mjs';
+let shippingPolicy = null; // the shop's shipping rates, once the status has answered
 
 const h = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); for (const k of kids.flat()) if (k != null) n.append(k); return n; };
 
@@ -56,6 +58,7 @@ note.addEventListener('input', () => sessionWrite('btr-cart-note', note.value));
 let checkingOut = false;
 
 function render(view = cart.view()) {
+  if (shippingPolicy) configureShipping();
   button.querySelector('.cart-count').textContent = view.count;
   button.classList.toggle('has-items', view.count > 0);
   subtotal.textContent = money(view.subtotalCents);
@@ -145,10 +148,11 @@ checkout.onclick = async () => {
 // Coming back from the payment page (Back, or a page the browser kept in memory): checkout works again. The same cart
 // reuses its key, so this never opens a second checkout.
 addEventListener('pageshow', e => { if (!e.persisted) return; checkingOut = false; status.textContent = ''; cart.reload(); render(); });
-function configureShipping(shipping) {
+function configureShipping(shipping = shippingPolicy) {
+  shippingPolicy = shipping;
   shippingField.hidden = shipping?.mode !== 'regional';
   if (shippingField.hidden) return;
-  shippingSelect.querySelector('[value="us"]').textContent = `United States — ${money(shipping.usCents)}`;
+  shippingSelect.querySelector('[value="us"]').textContent = `United States — ${money(usShippingCents(shipping, cart.items()))}`;
   shippingSelect.querySelector('[value="international"]').textContent = `International — ${money(shipping.internationalCents)}`;
 }
 labStatus().then(st => {

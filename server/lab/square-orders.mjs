@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { shippingCents } from '../../labkit/shipping.mjs';
 import { CURRENCY, skuFor, slotFor } from '../../labkit/catalog.mjs';
 import { describeItem, unitsFor, expectedUnitsFor } from '../../labkit/pricing.mjs';
 import { squareConfiguration } from './square.mjs';
@@ -130,7 +131,7 @@ export function createSquareOrders({ store, env, square, now, LabError }) {
     if (!square) fail(503, 'checkout_unavailable', 'Square payments are not connected yet.');
     const policy = configuration.shippingPolicy;
     if (policy.mode === 'regional' && !['us', 'international'].includes(shippingRegion)) fail(400, 'shipping_region_required', 'Choose United States or international shipping before checkout.');
-    const shipping = { mode: policy.mode, region: policy.mode === 'regional' ? shippingRegion : null, amountCents: policy.mode === 'regional' ? shippingRegion === 'us' ? policy.usCents : policy.internationalCents : policy.amountCents, label: policy.label };
+    const shipping = { mode: policy.mode, region: policy.mode === 'regional' ? shippingRegion : null, amountCents: shippingCents(policy, shippingRegion, priced.items), label: policy.label };
     const customerNote = cleanNote(note), fingerprint = digest(JSON.stringify({ items: priced.items, customerNote, shipping }));
     const requestKey = 'square-checkout-requests/' + digest(idempotencyKey);
     const alphabet = '23456789ABCDEFGHJKMNPQRSTVWXYZ';

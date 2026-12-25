@@ -41,7 +41,7 @@
  if(g.accessoryId){const replacement=window.BTR_ACCESSORIES?.find(p=>p.id===g.accessoryId);if(replacement){window.renderAccessoryProduct({...replacement,name:g.name,price:g.price});return;}}
  const archiveModel=g.model?.startsWith('/graphic-models/');if(archiveModel)document.body.classList.add('archive-product');
  document.title='BREAKTHYRULE — '+g.name;
- $('numeral').textContent=g.chapter;$('chapter').textContent='Chapter '+g.chapter+', plate '+g.id;$('name').textContent=g.name;$('price').textContent=g.price;
+ $('numeral').textContent=g.chapter;$('chapter').textContent=g.label||'Chapter '+g.chapter+', plate '+g.id;$('name').textContent=g.name;$('price').textContent=g.price;
  $('tagline').textContent=g.tagline;$('description').textContent=g.description;$('model-note').textContent=g.modelNote||'';
  const photos=g.images.map(src=>window.showroomAssets.web(src));
  $('photo').src=photos[0];$('photo').alt=g.imageAlt||g.name;

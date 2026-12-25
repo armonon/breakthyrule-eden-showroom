@@ -64,7 +64,7 @@
 
  function armorFromGarment(item){
   const n=item.name.toLowerCase();
-  if(/gloves|beanie/.test(n))return null;
+  if(/gloves|beanie|mask/.test(n))return null;
   const tier=/hoodie|jacket|thermal/.test(n)?{armor:70,rarity:'rare'}:/crewneck|longsleeve|crop/.test(n)?{armor:45,rarity:'uncommon'}:{armor:25,rarity:'common'};
   return {...tier,name:item.name,id:item.id,image:item.images?.[0],price:item.price};
  }

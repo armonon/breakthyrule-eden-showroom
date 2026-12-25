@@ -1200,5 +1200,88 @@ window.showroomCollection=[
       }
     ],
     "defaultView": "front"
-  }
+  },
+    {
+      "id": "40",
+      "slug": "lion-mask",
+      "name": "The Lion Mask",
+      "chapter": "IV",
+      "label": "Break Thy Rule x Premenission",
+      "price": "$30",
+      "tagline": "",
+      "description": "",
+      "images": [
+        "/products/lion-mask-front.webp",
+        "/products/lion-mask-back.webp"
+      ],
+      "photoViews": [
+        "FRONT",
+        "BACK"
+      ],
+      "imageAlt": "The Lion Mask product photograph",
+      "model": "/graphic-models/models/lion-mask.glb?v=1",
+      "rackModel": "/graphic-models/models/lion-mask.glb?v=1",
+      "estimated": false,
+      "qualitySample": false,
+      "qualityRevision": "mask-v1",
+      "modelStatus": "photo-wrapped",
+      "modelNote": "",
+      "defaultView": "front"
+    },
+    {
+      "id": "41",
+      "slug": "jesus-rules-america-mask",
+      "name": "Jesus Rules America Mask",
+      "chapter": "IV",
+      "label": "Break Thy Rule x Premenission",
+      "price": "$30",
+      "tagline": "",
+      "description": "",
+      "images": [
+        "/products/jesus-rules-america-mask-front.webp",
+        "/products/jesus-rules-america-mask-back.webp"
+      ],
+      "photoViews": [
+        "FRONT",
+        "BACK"
+      ],
+      "imageAlt": "Jesus Rules America Mask product photograph",
+      "model": "/graphic-models/models/jesus-rules-america-mask.glb?v=1",
+      "rackModel": "/graphic-models/models/jesus-rules-america-mask.glb?v=1",
+      "estimated": false,
+      "qualitySample": false,
+      "qualityRevision": "mask-v1",
+      "modelStatus": "photo-wrapped",
+      "modelNote": "",
+      "defaultView": "front"
+    },
+    {
+      "id": "42",
+      "slug": "mask-pair",
+      "name": "Both Masks",
+      "chapter": "IV",
+      "label": "Break Thy Rule x Premenission",
+      "price": "$40",
+      "tagline": "",
+      "description": "",
+      "images": [
+        "/products/mask-pair.webp",
+        "/products/lion-mask-front.webp",
+        "/products/jesus-rules-america-mask-front.webp"
+      ],
+      "photoViews": [
+        "BOTH",
+        "LION",
+        "JESUS RULES AMERICA"
+      ],
+      "imageAlt": "Both Masks product photograph",
+      "model": "/graphic-models/models/mask-pair.glb?v=1",
+      "rackModel": "/graphic-models/models/mask-pair.glb?v=1",
+      "estimated": false,
+      "qualitySample": false,
+      "qualityRevision": "mask-v1",
+      "modelStatus": "photo-wrapped",
+      "modelNote": "",
+      "defaultView": "front"
+    }
 ];
