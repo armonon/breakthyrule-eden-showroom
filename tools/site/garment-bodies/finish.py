@@ -1,0 +1,131 @@
+"""A draped garment (drape.py) into what the site loads: python finish.py <drapes folder> [body ...]
+
+models/gallery/<body>.glb   the cloth: smoothed, hems folded over, how open each place is to the light (_open)
+models/gallery/<body>.webp  its sewing: seams, stitches and ribs as a relief (red, green) and how deep they lie (blue)
+site/data/gallery-bodies.json  what the page needs to lay a print on the cloth
+The texture coordinates are the flat pattern: the front in the upper half of the picture, the back (seen from behind) below.
+"""
+import sys, json, struct, subprocess, math
+from pathlib import Path
+import numpy as np, cv2
+sys.path.insert(0, str(Path(__file__).parent))
+from pattern import cut, lines, BODIES, even, away
+ROOT = Path(__file__).resolve().parents[3]; OUT = ROOT / 'models/gallery'; OUT.mkdir(parents=True, exist_ok=True)
+SIZE = 2048
+
+def unit(v): return v / (np.linalg.norm(v, axis=-1, keepdims=True) + 1e-12)
+def normals(p, f):
+    n = np.zeros_like(p); fn = np.cross(p[f[:, 1]] - p[f[:, 0]], p[f[:, 2]] - p[f[:, 0]])
+    for k in range(3): np.add.at(n, f[:, k], fn)
+    return unit(n)
+def edges(f): e = np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]); return e
+def smooth(p, f, rounds=6):  # takes off the simulation's grain, keeps the folds (Taubin)
+    e = np.unique(np.sort(edges(f), 1), axis=0); n = len(p); deg = np.bincount(e.ravel(), minlength=n)[:, None]
+    u, c = np.unique(np.sort(edges(f), 1), axis=0, return_counts=True); rim = np.zeros(n, bool); rim[u[c == 1].ravel()] = True; re = u[c == 1]; rd = np.bincount(re.ravel(), minlength=n)[:, None]
+    for _ in range(rounds):
+        for k in (.55, -.57):
+            s = np.zeros_like(p); np.add.at(s, e[:, 0], p[e[:, 1]]); np.add.at(s, e[:, 1], p[e[:, 0]]); q = s / deg
+            s = np.zeros_like(p); np.add.at(s, re[:, 0], p[re[:, 1]]); np.add.at(s, re[:, 1], p[re[:, 0]]); q[rim] = (s / np.maximum(rd, 1))[rim]; p = p + (q - p) * k
+    return p
+def openness(p, n, tris, rays=72, reach=.45):
+    import bpy; from mathutils.bvhtree import BVHTree; from mathutils import Vector
+    t = BVHTree.FromPolygons(p.tolist(), tris.tolist()); rng = np.random.default_rng(4); i = np.arange(rays) + .5; r = np.sqrt(i / rays); a = i * 2.39996
+    local = np.c_[r * np.cos(a), r * np.sin(a), np.sqrt(1 - i / rays)]; ref = np.where(abs(n[:, :1]) < .8, [[1., 0, 0]], [[0, 1., 0]]); u = unit(np.cross(ref, n)); w = np.cross(n, u); o = p + n * .003; out = np.ones(len(p))
+    for k in range(len(p)):
+        s = o[k]; d = local[:, :1] * u[k] + local[:, 1:2] * w[k] + local[:, 2:] * n[k]; lost = 0.
+        for q in d:
+            h = t.ray_cast(Vector(s), Vector(q), reach)[3]
+            if h is not None: lost += 1 - .55 * h / reach
+        out[k] = 1 - lost / rays
+    return out
+
+class Sheet:
+    """The sewing, painted on the flat pattern."""
+    def __init__(s, b):
+        L = lines(b, 'front'); s.b = b; s.half = max(b['w'] / 2, 0 if b.get('tank') else L['over'][1][0]) + .012; s.high = .02; low = max(b['h'] + .006, 0 if b.get('tank') else -L['cuff'][1][1]) + .012; s.tall = low + s.high
+        s.k = min(SIZE / (2 * s.half), SIZE / 2 / s.tall); s.half = SIZE / 2 / s.k; s.tall = SIZE / 2 / s.k; s.h = np.zeros((SIZE, SIZE), np.float32); s.deep = np.zeros((SIZE, SIZE), np.float32); s.off = 0
+    def uv(s, xy, back): x = np.where(back, -xy[..., 0], xy[..., 0]); return np.stack([(x + s.half) / (2 * s.half), ((s.high - xy[..., 1]) / s.tall + back) / 2], -1)
+    def px(s, line, off): return np.stack([(line[:, 0] + s.half) * s.k, (s.high - line[:, 1]) * s.k + off], 1)
+    def dist(s, line, off):  # metres to a line, in this half of the picture
+        m = np.full((SIZE // 2, SIZE), 255, np.uint8); q = s.px(line, 0); cv2.polylines(m, [np.round(q * 16).astype(np.int32)], False, 0, 1, cv2.LINE_8, 4); return cv2.distanceTransform(m, cv2.DIST_L2, 5) / s.k
+    def seam(s, line, off, width=.0016, deep=1.):
+        for l in (line, line * [-1, 1]):
+            g = np.exp(-(s.dist(l, off) / width) ** 2); w = np.exp(-(s.dist(l, off) / (width * 4)) ** 2); v = slice(off, off + SIZE // 2); s.h[v] += -.9 * deep * g + .35 * deep * w; s.deep[v] = np.maximum(s.deep[v], g * deep * .9)
+    def stitch(s, line, off, long=.0030, gap=.0011, both=True):
+        ss = 4; lay = np.zeros((SIZE // 2 * 2, SIZE * 2), np.uint8)
+        for l in ((line, line * [-1, 1]) if both else (line,)):
+            d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(l, axis=0), axis=1))]; at = np.arange(0, d[-1] - long, long + gap); a, z = [np.stack([np.interp(t, d, l[:, k]) for k in (0, 1)], 1) for t in (at, at + long)]
+            for p, q in zip(s.px(a, 0) * 2, s.px(z, 0) * 2): cv2.line(lay, tuple(np.round(p * 16).astype(int)), tuple(np.round(q * 16).astype(int)), 255, max(1, round(.0009 * s.k * 2)), cv2.LINE_AA, 4)
+            g = np.exp(-(s.dist(l, off) / .0016) ** 2); s.h[off:off + SIZE // 2] -= .45 * g; s.deep[off:off + SIZE // 2] = np.maximum(s.deep[off:off + SIZE // 2], g * .35)
+        m = cv2.resize(lay, (SIZE, SIZE // 2), interpolation=cv2.INTER_AREA).astype(np.float32) / 255; s.h[off:off + SIZE // 2] += m * .9; s.deep[off:off + SIZE // 2] *= 1 - m * .8
+    def grid(s): y, x = np.mgrid[0:SIZE // 2, 0:SIZE]; return (x + .5) / s.k - s.half, s.high - (y + .5) / s.k
+    def ribs(s, where, along, off, pitch=.0026, high=.8):
+        w = np.abs(np.sin(along * np.pi / pitch)) ** .7; v = s.h[off:off + SIZE // 2]; v[where] += (high * (w - .6))[where]; d = s.deep[off:off + SIZE // 2]; d[where] = np.maximum(d, (1 - w) ** 2 * .55)[where]
+    def save(s, file):
+        h = cv2.GaussianBlur(s.h, (0, 0), .6); gx = cv2.Sobel(h, cv2.CV_32F, 1, 0, ksize=3) / 8; gy = cv2.Sobel(h, cv2.CV_32F, 0, 1, ksize=3) / 8; k = 1.6
+        n = unit(np.stack([-gx * k, gy * k, np.ones_like(gx)], 2)); im = np.stack([1 - np.clip(s.deep, 0, 1), n[..., 1] * .5 + .5, n[..., 0] * .5 + .5], 2)  # b, g, r
+        cv2.imwrite(str(file), (im * 255).round().astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, 90])
+
+def shift(line, by): t = unit(np.gradient(line, axis=0)); return line + np.c_[t[:, 1], -t[:, 0]] * by
+def sew(b, name):
+    s = Sheet(b); X, Y = s.grid(); ax = abs(X)
+    for side, off in (('front', 0), ('back', SIZE // 2)):
+        L = lines(b, side); neck = L['neck']; band = shift(neck, b['band']); y0 = -b['h']
+        s.seam(band, off, .0013); s.stitch(shift(neck, b['band'] + .0028), off)
+        near = np.minimum(s.dist(neck, off), s.dist(neck * [-1, 1], off)); s.ribs(near < b['band'] - .001, np.arctan2(ax, Y + .02) * (b['neck'] + .02), off, .0034, .6)
+        s.seam(L['shoulder'], off, .0014, .8); s.seam(L['side'], off, .0014, .6)
+        if b.get('tank'):
+            arm = shift(L['armhole'], b['band']); s.seam(arm, off, .0012, .7); s.stitch(shift(L['armhole'], b['band'] * .5), off)
+            s.ribs(np.ones_like(X, bool), X, off, .0036, .5)
+        else:
+            s.seam(L['armhole'], off, .0016); s.stitch(shift(L['armhole'], .0045), off)
+            if b.get('rib'):
+                c = L['cuff'] - L['way'] * b['rib']; s.seam(c, off, .0017); s.stitch(c - L['way'] * .004, off)
+                along = (ax - L['cuff'][0][0]) * L['way'][0] + (Y - L['cuff'][0][1]) * L['way'][1]; across = (ax - L['cuff'][0][0]) * L['way'][1] - (Y - L['cuff'][0][1]) * L['way'][0]
+                s.ribs((along > -b['rib'] + .001) & (ax > b['w'] / 2 + .015), across, off, .0036)
+            else:
+                for q in (.018, .0215): s.stitch(L['cuff'] - L['way'] * q, off)
+                s.seam(L['cuff'] - L['way'] * .024, off, .003, .3)
+        if b.get('rib') and not b.get('tank'):
+            r = np.array([[0, y0 + b['rib']], [b['w'] / 2, y0 + b['rib']]]); s.seam(r, off, .0017); s.stitch(r + [0, .004], off); s.ribs((Y < y0 + b['rib'] - .001) & (ax < b['w'] / 2 + .01), X, off, .0036)
+        else:
+            for q in (.018, .0215): s.stitch(L['hem'] + [0, q], off)
+            s.seam(L['hem'] + [0, .024], off, .003, .3)
+    s.save(OUT / f'{name}.webp'); return s
+
+def glb(file, data, idx, name):
+    blob, views, acc = b'', [], []; attr = {}
+    for key, a in data.items():
+        a = np.asarray(a, np.float32); views.append({'buffer': 0, 'byteOffset': len(blob), 'byteLength': a.nbytes, 'target': 34962}); d = {'bufferView': len(views) - 1, 'componentType': 5126, 'count': len(a), 'type': {1: 'SCALAR', 2: 'VEC2', 3: 'VEC3', 4: 'VEC4'}[a.shape[1]]}
+        if key == 'POSITION': d.update(min=a.min(0).tolist(), max=a.max(0).tolist())
+        attr[key] = len(acc); acc.append(d); blob += a.tobytes()
+    i = np.asarray(idx, np.uint32).ravel(); views.append({'buffer': 0, 'byteOffset': len(blob), 'byteLength': i.nbytes, 'target': 34963}); acc.append({'bufferView': len(views) - 1, 'componentType': 5125, 'count': len(i), 'type': 'SCALAR'}); blob += i.tobytes()
+    j = {'asset': {'version': '2.0', 'generator': 'garment-bodies'}, 'scene': 0, 'scenes': [{'nodes': [0]}], 'nodes': [{'mesh': 0, 'name': name}], 'materials': [{'name': 'Cloth', 'doubleSided': True, 'pbrMetallicRoughness': {'metallicFactor': 0, 'roughnessFactor': .9}}],
+         'meshes': [{'name': name, 'primitives': [{'attributes': attr, 'indices': len(acc) - 1, 'material': 0}]}], 'accessors': acc, 'bufferViews': views, 'buffers': [{'byteLength': len(blob)}]}
+    t = json.dumps(j).encode(); t += b' ' * (-len(t) % 4); blob += b'\0' * (-len(blob) % 4); file.write_bytes(struct.pack('<4sII', b'glTF', 2, 28 + len(t) + len(blob)) + struct.pack('<I4s', len(t), b'JSON') + t + struct.pack('<I4s', len(blob), b'BIN\0') + blob)
+
+def finish(name, src):
+    z = np.load(src / f'{name}.npz'); b = BODIES[name]; f = z['faces']; p = smooth(z['p'].astype(float), f); n = normals(p, f); op = openness(p, n, f); s = sew(b, name)
+    # split front from back where they are sewn: each has its own place in the picture
+    key = f * 2 + (~z['front'])[:, None]; u, first, inv = np.unique(key.ravel(), return_index=True, return_inverse=True); src_v = u // 2; uv = s.uv(z['flat'].reshape(-1, 2)[first], (u % 2).astype(bool)); idx = inv.reshape(-1, 3)
+    P, N, O = p[src_v], n[src_v], op[src_v][:, None]
+    # open edges: the cloth folded over inside
+    e = edges(idx); w = edges(f); k, c = np.unique(np.sort(w, 1), axis=0, return_counts=True); single = set(map(tuple, k[c == 1])); rim = [i for i, q in enumerate(np.sort(w, 1)) if tuple(q) in single]; re = e[rim]; rv = np.unique(re)
+    centre = np.zeros_like(P); cnt = np.zeros(len(P)); mid = P[idx].mean(1)
+    for q in range(3): np.add.at(centre, idx[:, q], mid); np.add.at(cnt, idx[:, q], 1)
+    tan = np.zeros_like(P); np.add.at(tan, re[:, 0], P[re[:, 1]] - P[re[:, 0]]); np.add.at(tan, re[:, 1], P[re[:, 1]] - P[re[:, 0]]); tan = unit(tan)
+    inn = centre / np.maximum(cnt, 1)[:, None] - P; inn -= tan * (inn * tan).sum(1, keepdims=True); inn -= N * (inn * N).sum(1, keepdims=True); inn = unit(inn); T = .0032 if b.get('thick') else .0021
+    rings = [(P - N * T * .15, N * .7 - inn * .7), (P - N * T * .5 - inn * T * .45, -inn), (P - N * T, -N * .8 - inn * .6), (P - N * T * 1.5 + inn * .006, -N)]; at = {v: i for i, v in enumerate(rv)}; base = len(P); m = len(rv); allP, allN, allU, allO = [P], [N], [uv], [O]; tri = [idx]
+    for i, (q, nn) in enumerate(rings): allP.append(q[rv]); allN.append(unit(nn[rv])); allU.append(uv[rv]); allO.append(O[rv] * [1, 1, .7, .45][i])
+    look = np.vectorize(at.get); a, c = look(re[:, 0]), look(re[:, 1]); prev = (re[:, 0], re[:, 1])
+    for i in range(4): x, y = base + i * m + a, base + i * m + c; tri += [np.c_[prev[1], prev[0], x], np.c_[prev[1], x, y]]; prev = (x, y)
+    P, N, U, O, I = np.concatenate(allP), np.concatenate(allN), np.concatenate(allU), np.concatenate(allO), np.concatenate(tri)
+    raw = src / f'{name}.raw.glb'; glb(raw, {'POSITION': P, 'NORMAL': N, 'TEXCOORD_0': U, '_OPEN': O}, I, name)
+    tool = str(ROOT / 'node_modules/.bin/gltf-transform'); subprocess.run([tool, 'meshopt', str(raw), str(OUT / f'{name}.glb'), '--level', 'medium'], check=True, stdout=subprocess.DEVNULL)
+    print(name, len(P), 'points', (OUT / f'{name}.glb').stat().st_size // 1024, 'KB +', (OUT / f'{name}.webp').stat().st_size // 1024, 'KB sewing', flush=True)
+    return {'url': f'/models/gallery/{name}.glb', 'sewing': f'/models/gallery/{name}.webp', 'w': b['w'], 'h': b['h'], 'half': round(s.half, 5), 'high': s.high, 'tall': round(s.tall, 5), **({'thick': True} if b.get('thick') else {}), **({'ribbed': True} if b.get('tank') else {})}
+
+if __name__ == '__main__':
+    src = Path(sys.argv[1]); names = sys.argv[2:] or [n for n in BODIES if (src / f'{n}.npz').exists()]; file = ROOT / 'site/data/gallery-bodies.json'; old = json.loads(file.read_text()) if file.exists() else {}
+    for n in names: old[n] = finish(n, src)
+    file.write_text(json.dumps(old, indent=1) + '\n')

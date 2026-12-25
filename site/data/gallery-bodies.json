@@ -1,0 +1,11 @@
+{
+ "tee": {
+  "url": "/models/gallery/tee.glb",
+  "sewing": "/models/gallery/tee.webp",
+  "w": 0.545,
+  "h": 0.745,
+  "half": 0.783,
+  "high": 0.02,
+  "tall": 0.783
+ }
+}

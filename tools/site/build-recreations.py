@@ -126,6 +126,20 @@ def lift(side, stencil=None):
         # The photo's cloth is laid over our own: same colour where bare, so only the print shows.
         want = lin(np.array(side['dye'], np.float32) / 255) if 'dye' in side else cloth
         ink = lin(flat) * np.clip(want / np.maximum(gl, .02), .5, 2)
+        # Creases are not print: a pixel that is only the bare cloth lit brighter or darker goes clear (our own cloth has
+        # its own folds and light), and what is left of the print keeps its colour.
+        k = np.clip((ink * want).sum(2) / (want ** 2).sum(), *side.get('folds', (.70, 1.6))); even = lab(srgb(ink / k[..., None]).astype(np.float32)); far = np.linalg.norm((even - lab(srgb(want)[None, None].astype(np.float32))) * [.8, 1, 1], axis=2)
+        lo, hi = side.get('clear', (3.5, 11)); near = np.clip((blur(far, 1.1) - lo) / (hi - lo), 0, 1); near = near * near * (3 - 2 * near); near = np.maximum(near, np.minimum(1, blur(near, 5) * 1.15) * near ** .5)
+        if not side.get('pale'):  # no white ink: what is lighter than the cloth is a crease catching the light
+            up = lab(srgb(ink).astype(np.float32))[..., 0] - lab(srgb(want)[None, None].astype(np.float32))[0, 0, 0]; near *= 1 - np.clip((blur(up, 1.1) - 1.5) / 5, 0, 1)
+        a *= near; n, lbl, stat, _ = cv2.connectedComponentsWithStats((a > .12).astype(np.uint8), 8)  # flecks standing alone at the print's edge
+        if n > 1:
+            size = stat[:, 4].astype(float); size[0] = 0; main = blur((lbl == size.argmax()).astype(np.float32), .05 * tw); weight = np.bincount(lbl.ravel(), a.ravel(), n) / np.maximum(stat[:, 4], 1); close = np.bincount(lbl.ravel(), main.ravel(), n) / np.maximum(stat[:, 4], 1)
+            gone = (size < side.get('fleck', 2500)) & (weight < .62) & (close < .25); gone[0] = False; a[cv2.dilate(gone[lbl].astype(np.uint8), np.ones((5, 5))) > 0] = 0
+    # A white piece photographed in dim or blue light is still a white piece: cloth and print are lifted together.
+    L0 = lab(srgb(cloth)[None, None].astype(np.float32))[0, 0]; tint = float(np.hypot(L0[1], L0[2]))
+    if 'dye' not in side and L0[0] > 74 and tint < 14:
+        lift_to = np.array([max(L0[0], 93.5 if tint < 9 else 90), *(L0[1:] * (.4 if tint < 6 or L0[2] < 0 else .9))], np.float32); white = lin(np.clip(cv2.cvtColor(lift_to[None, None], cv2.COLOR_LAB2RGB)[0, 0], 0, 1)); gain = white / cloth; ink = ink * gain; cloth = white
     rgba = np.dstack([srgb(ink), a])
     crop = rgba[y0:y1, x0:x1]; whole = np.zeros_like(a); whole[y0:y1, x0:x1] = a[y0:y1, x0:x1]; ys, xs = np.where(crop[..., 3] > .3)
     if len(xs): 
