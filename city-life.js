@@ -471,7 +471,7 @@ window.createCityLife=function(T,parent,o={}){
    if(best){s.by=best;best.crew=s;best.mode='crew';best.path=null;best.asked=0;best.crewClip=null;break;}
    if(now-s.since>5&&Math.hypot(s.x-viewer.x,s.z-viewer.z)<70&&slots.length>1&&people.filter(p=>p.hired&&p.crew).length<(mobile?2:4)){const p=hire(s);if(p){s.by=p;break;}}}}
  function hire(s){for(let k=0;k<30;k++){const i=pick(goals.walk);if(i==null)return null;const x=cx(i),z=cz(i),d=Math.hypot(x-s.x,z-s.z);if(d<12||d>48||Math.hypot(x-viewer.x,z-viewer.z)<(seen(x,1,z,1.2)?45:9))continue;
-   const p=spawnPerson('walker',x,z);if(p){p.hired=true;p.crew=s;p.mode='crew';p.asked=0;}return p;}return null;}
+   const seed=1+Math.floor(Math.random()*9000),female=Math.random()<.35,p=spawnPerson('walker',x,z,{seed,female,nu:farCrowd()?.lookFor(seed,female)});if(p){p.hired=true;p.crew=s;p.mode='crew';p.asked=0;}return p;}return null;}
  function randomGoal(p){const r=Math.random(),list=r<.45?goals.side:r<.7?goals.court:r<.85&&goals.door.length?goals.door:goals.walk;
   for(let k=0;k<6;k++){const i=pick(list);if(i==null)break;const d=Math.hypot(cx(i)-p.x,cz(i)-p.z);if(d>8&&d<70)return i;}return pick(goals.walk);}
  function fleeGoal(p,ox,oz){let best=null,bs=-1e9;const away=Math.atan2(p.x-ox,p.z-oz);
