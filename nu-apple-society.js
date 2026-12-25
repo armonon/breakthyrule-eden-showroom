@@ -10,7 +10,8 @@
 //      walk    assets/city/nu-apple-walk.json (the 1 m walking grid city-life.js builds, baked by tools/city/bake-walk.mjs)
 //      layout  night-layout.json (the landmarks: every home, workplace and block is one of them)
 //   city.tick(dt)                 seconds of play; a city day is an hour (HOUR seconds a city hour)
-//   city.report({pid,name,kind,x,z,victim})   a player did something: carjack, gunfire, hurt, kill, runover, blast, kindness
+//   city.report({pid,name,kind,x,z,victim})   a player did something: carjack, gunfire, hurt, kill, runover, blast, kindness,
+//                                           wreck (work: the id of a building of theirs that was brought down)
 //   city.frame() / city.full() / city.view(pid) / city.save()   what the server sends (see server/nu-apple-world.mjs)
 //   city.state                    everything; city.byId(id); city.doing(r) a resident's doing in words
 //
@@ -505,25 +506,30 @@
    for(const s of S.shops)if(s.owner===r.id)close(s);if(S.demigod===r.id)S.demigod=null;if(S.mayor?.id===r.id)S.mayor=null;endShow(r);}
 
   // ------------------------------------------------------------------ players: what the city remembers of them
-  const WEIGHT={carjack:-35,gunfire:-10,hurt:-40,kill:-60,runover:-45,blast:-30,kindness:30};
-  const SAW={carjack:n=>`saw ${n} drag a driver out of a car`,gunfire:n=>`heard ${n} shooting in the street`,hurt:n=>`saw ${n} attack someone`,kill:n=>`saw ${n} shoot someone dead`,runover:n=>`saw ${n} run someone down`,blast:n=>`saw ${n} blow something up`,kindness:n=>`saw ${n} give money to someone in need`};
-  function report({pid,name,kind,x,z,victim=null}){
+  const WEIGHT={carjack:-35,gunfire:-10,hurt:-40,kill:-60,runover:-45,blast:-30,wreck:-50,kindness:30};
+  const SAW={carjack:n=>`saw ${n} drag a driver out of a car`,gunfire:n=>`heard ${n} shooting in the street`,hurt:n=>`saw ${n} attack someone`,kill:n=>`saw ${n} shoot someone dead`,runover:n=>`saw ${n} run someone down`,blast:n=>`saw ${n} blow something up`,wreck:(n,w)=>`saw ${n} blow up ${wordOf(w)}`,kindness:n=>`saw ${n} give money to someone in need`};
+  function report({pid,name,kind,x,z,victim=null,work=null}){
    if(!WEIGHT[kind]||!pid)return {ok:false};pid=String(pid).slice(0,24);const who=String(name||'').replace(/[^\p{L}\p{N} ._'-]/gu,'').slice(0,20).trim()||'a stranger';
+   // A building of theirs: one that stands, and where it stands.
+   const W_=kind==='wreck'?S.works.find(q=>q.id===+work&&q.done):null;if(kind==='wreck'){const s=W_&&Works.site(W_.site);if(!s||dist(s.x,s.z,x,z)>12)return {ok:false};}
    const P_=S.players[pid]||={name:who,first:day(),crimes:0,kind:0};P_.name=who;P_.last=day();P_.lastT=S.t;if(WEIGHT[kind]<0)P_.crimes++;else P_.kind++;
-   const R_=kind==='gunfire'||kind==='blast'?40:28,w=WEIGHT[kind],blk=blockOf(x,z),seen=[];
+   const R_=kind==='gunfire'||kind==='blast'||W_?40:28,w=WEIGHT[kind],blk=blockOf(x,z),seen=[];
    for(const r of S.residents){if(r.inside||r.jail||r.hosp)continue;const d=dist(r.x,r.z,x,z);if(d>R_)continue;seen.push(r);
     const k=(1-d/R_*.5)*(has(r,'kind')&&w>0?1.3:1)*(has(r,'stern')&&w<0?1.3:1);r.op[pid]=clamp((r.op[pid]||0)+w*k,-100,100);
-    remember(r,`${SAW[kind](who)} on the ${bn(blk)} block`,Math.sign(w)*Math.min(9,Math.abs(w)/6),'p:'+pid);
+    remember(r,`${SAW[kind](who,W_)} on the ${bn(blk)} block`,Math.sign(w)*Math.min(9,Math.abs(w)/6),'p:'+pid);
     if(w<0&&d<20&&r.job!=='cop'&&kind!=='kindness')r.brain.react('flee',{for:12,power:1,x,z});
     // cops near enough come running; others call it in
     if(w<0&&r.job==='cop'&&d<30){S.alerts.push({x,z,t:S.t,pid});S.wanted[pid]=Math.min(5,(S.wanted[pid]||0)+.6);}
     else if(w<0&&rnd()<(has(r,'timid')?.2:.4)+(has(r,'brave')||has(r,'stern')?.2:0)){S.wanted[pid]=Math.min(5,(S.wanted[pid]||0)+.35);S.alerts.push({x,z,t:S.t,pid});}}
+   // Whoever built it hears of it wherever they are, and so do the ones who live there.
+   if(W_){const by=byId.get(W_.by);if(by){by.op[pid]=-100;remember(by,`${who} blew up ${wordOf(W_)}, which I built`,-9,'p:'+pid);}
+    for(const r of S.residents)if(r!==by&&r.home===`work-${W_.id}`){r.op[pid]=clamp((r.op[pid]||0)-70,-100,100);remember(r,`${who} blew up the house I live in`,-9,'p:'+pid);}}
    const v=victim!=null&&byId.get(+victim);
    if(v){if(kind==='kindness'){v.money+=5;v.brain.satisfy('hunger',10);v.op[pid]=clamp((v.op[pid]||0)+45,-100,100);remember(v,`${who} gave me five dollars`,6,'p:'+pid);}
     else if(kind==='hurt'||kind==='kill'||kind==='runover'){v.op[pid]=-100;hurt(v,`was ${kind==='runover'?'run down':kind==='kill'?'shot and left for dead':'hurt'} by ${who} on the ${bn(blk)} block`,'p:'+pid);
      for(const [fid,b] of Object.entries(v.friends))if(b>30){const f=byId.get(+fid);if(f){f.op[pid]=clamp((f.op[pid]||0)-30,-100,100);remember(f,`${who} put my friend ${v.first} in the clinic`,-7,'p:'+pid);}}}
     else if(kind==='carjack'){v.op[pid]=-90;remember(v,`${who} dragged me out of my own car`,-9,'p:'+pid);}}
-   if(Math.abs(w)>=30&&seen.length)note(`${cap(who)} ${({carjack:'stole a car from its driver',hurt:'attacked someone',kill:'shot someone',runover:'ran someone down',blast:'set off an explosion',kindness:'helped someone out'})[kind]} on the ${bn(blk)} block; ${seen.length} saw it.`,w>0?'kindness':'crime');
+   if(Math.abs(w)>=30&&seen.length)note(`${cap(who)} ${({carjack:'stole a car from its driver',hurt:'attacked someone',kill:'shot someone',runover:'ran someone down',blast:'set off an explosion',wreck:W_&&`blew up ${wordOf(W_)}`,kindness:'helped someone out'})[kind]} on the ${bn(blk)} block; ${seen.length} saw it${W_?', and the builders are on their way':''}.`,w>0?'kindness':'crime');
    const ids=Object.keys(S.players);if(ids.length>600){ids.sort((a,b)=>(S.players[a].lastT||0)-(S.players[b].lastT||0));for(const id of ids.slice(0,100)){delete S.players[id];delete S.wanted[id];for(const r of S.residents)delete r.op[id];}}
    return {ok:true,witnesses:seen.length,wanted:+(S.wanted[pid]||0).toFixed(2)};}
   function view(pid){pid=String(pid||'');const P_=S.players[pid];if(!P_)return null;

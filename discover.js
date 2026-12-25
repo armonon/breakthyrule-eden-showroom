@@ -32,6 +32,8 @@
   [/^worked out (.+)$/,'discovery',m=>[`I've done it. ${cap(m[1])}. Nobody touch anything.`]],
   [/^started building (.+) on (.+)$/,'building',m=>[`We've started on ${title(m[1])}, ${m[2]}. Mind the ladder.`,`First bricks down for ${title(m[1])}. Come and see it go up.`]],
   [/^finished (.+) on (.+)$/,'building',m=>[`${cap(title(m[1]))} is finished. ${cap(m[2])}. I keep walking past it.`,`It's done. ${cap(title(m[1]))}. Come and see.`]],
+  [/^(.+) blew up (.+), which I built$/,'crime',m=>[`${m[1]} blew up ${title(m[2])}. I built that. I'll build it again.`,`${cap(title(m[2]))} is rubble. ${m[1]} did it. Bring a shovel.`]],
+  [/^(.+) blew up the house I live in$/,'crime',m=>[`${m[1]} blew up my house. I was only out for bread.`,`Has anyone seen my bed? ${m[1]} blew up the house around it.`]],
   [/^put the last piece on (.+)$/,'building',m=>[`Put the last piece on ${title(m[1])} today. My hands will never be clean.`]],
   [/^was elected mayor$/,'city',()=>['You voted, I counted. I\'m your mayor.','Mayor. Me. Somebody tell my mother.']],
   [/^was taken for a demigod$/,'city',()=>['People keep asking me to bless things. I am not going to argue.']],

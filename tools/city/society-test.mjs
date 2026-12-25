@@ -79,6 +79,10 @@ ok('the city remembers what a player does, block by block',()=>{const c=make({se
  const poor=S.residents.find(r=>r.life==='homeless')||S.residents.find(r=>r.money<30&&r!==w)||S.residents[1];/* all of them may have been taken in by now */poor.inside=false;const k=c.report({pid:'p2',name:'Wren',kind:'kindness',x:poor.x,z:poor.z,victim:poor.id});assert.ok(k.ok);assert.ok(poor.op.p2>30);assert.ok(poor.mem.some(m=>/five dollars/.test(m.text)));
  const hurtOne=S.residents.find(r=>!r.inside&&r.job!=='cop');c.report({pid:'p1',name:'Rook',kind:'hurt',x:hurtOne.x,z:hurtOne.z,victim:hurtOne.id});assert.ok(hurtOne.hosp>0,'to the clinic');
  run(c,H*20);assert.ok(!hurtOne.hosp,'back from the clinic');assert.ok(hurtOne.op.p1<=-60,'and does not forget');
+ // a building of theirs brought down: whoever built it never forgives it, wherever they were; a made-up one is refused
+ if(!S.works.some(w=>w.done))S.works.push({...globalThis.NuAppleWorks.plan(100)[0],id:900,done:true});const wk=S.works.find(w=>w.done),spot=globalThis.NuAppleWorks.site(wk.site),maker=S.residents.find(r=>r.job!=='cop');wk.by=maker.id;
+ assert.ok(c.report({pid:'p4',name:'Finch',kind:'wreck',x:spot.x,z:spot.z,work:wk.id}).ok);assert.equal(maker.op.p4,-100);assert.ok(maker.mem.some(m=>/^Finch blew up .+, which I built$/.test(m.text)));
+ assert.equal(c.report({pid:'p5',kind:'wreck',x:spot.x,z:spot.z,work:99999}).ok,false);assert.equal(c.report({pid:'p5',kind:'wreck',x:spot.x+60,z:spot.z,work:wk.id}).ok,false);
  assert.equal(c.report({pid:'p3',kind:'nonsense',x:0,z:-40}).ok,false);});
 
 ok('saving and coming back',()=>{const json=city.save();const back=City.create({walk,layout,saved:JSON.parse(json)});assert.equal(back.state.residents.length,city.state.residents.length);assert.equal(back.state.mayor?.id,city.state.mayor?.id);

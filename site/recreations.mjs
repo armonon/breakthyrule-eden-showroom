@@ -1,49 +1,77 @@
-// Gallery garments remade in 3D: our own bodies (site/garment-stage.js viewer) dyed to the photographed cloth, wearing
-// the print lifted from the photo (tools/site/build-recreations.py), at the size and place it has on the real piece.
-import { prepareGraphicBase, graphicBaseURL } from '/site/graphic-base.mjs?v=1';
-import { decalMaterial, blankTex, isFabric } from '/site/garment-print.mjs?v=graphics-editor-4';
+// Gallery garments remade in 3D. The bodies are our own: real patterns hung on an unseen mannequin with cloth physics
+// (tools/site/garment-bodies/), whose texture coordinates are the flat pattern itself, so a print measured on a photo of the
+// piece lying flat (tools/site/build-recreations.py) lies on the cloth where it is on the real one and follows its folds.
+const V = '2', json = src => fetch(src).then(r => { if (!r.ok) throw new Error('Could not load ' + src); return r.json(); });
+const once = make => { let p = null; return () => p ||= make().catch(e => { p = null; throw e; }); };
+export const recreations = once(() => json('/site/data/recreations.json?v=' + V).then(d => d.items));
+const bodies = once(() => json('/site/data/gallery-bodies.json?v=' + V));
+export const LOOK = { spin: .35, exposure: 1.26, trueColour: true, studio: true };
 
-// Where the torso is on each body, in the model's own metres: half its width, the shoulder's height at the neck, the hem.
-export const BODIES = {
-  tee: { url: '/models/blanks/tee.glb', half: .202, top: 1.462, hem: .836 },
-  crewneck: { url: '/models/blanks/crewneck.glb', half: .236, top: 1.468, hem: .842 },
-  hoodie: { url: '/models/blanks/hoodie.glb', half: .231, top: 1.455, hem: .712 },
-  longsleeve: { url: graphicBaseURL('/graphic-models/models/eternal-thermal.glb'), half: .243, top: .264, hem: -.331, smooth: true },
-  tank: { url: graphicBaseURL('/graphic-models/models/family-tank.glb'), half: .172, top: .303, hem: -.53 }
-};
-let list = null;
-export const recreations = () => list ||= fetch('/site/data/recreations.json?v=1').then(r => { if (!r.ok) throw new Error('No list'); return r.json(); }).then(d => d.items).catch(e => { list = null; throw e; });
-const picture = src => new Promise((ok, no) => { const T = window.THREE, i = new Image(); i.onload = () => { const t = new T.Texture(i); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; t.needsUpdate = true; ok(t); }; i.onerror = () => no(new Error('The print could not be loaded.')); i.src = src; });
+const picture = (src, colour, repeat) => new Promise((ok, no) => { const T = window.THREE, i = new Image(); i.decoding = 'async';
+  i.onload = () => { const t = new T.Texture(i); if (colour) t.colorSpace = T.SRGBColorSpace; if (repeat) t.wrapS = t.wrapT = T.RepeatWrapping; t.flipY = false; t.anisotropy = 8; t.needsUpdate = true; ok(t); };
+  i.onerror = () => no(new Error('Could not load ' + src)); i.src = src; });
+
+const VERT = '#include <begin_vertex>\n  vOpen = _open; vFlat = uv;';
+const HEAD = `varying float vOpen; varying vec2 vFlat;
+uniform sampler2D uWeave, uCrease, uFront, uBack; uniform vec4 uFrontBox, uBackBox; uniform vec3 uSheet, uKnit; uniform vec2 uOn; uniform float uLong;
+vec2 place; float inkOn = 0.;
+vec4 printAt(sampler2D art, vec4 box) { vec2 q = (place - box.xy) / box.zw; if (q.x < 0. || q.y < 0. || q.x > 1. || q.y > 1.) return vec4(0.); return texture2D(art, q); }`;
+const COLOUR = `
+  { bool back = vFlat.y > .5; vec2 q = vec2(vFlat.x, back ? vFlat.y * 2. - 1. : vFlat.y * 2.);
+    place = vec2(q.x * 2. * uSheet.x - uSheet.x, q.y * uSheet.y - uSheet.z); // metres on the flat pattern: right of the middle, down from the shoulder
+    vec4 ink = back ? (uOn.y > .5 ? printAt(uBack, uBackBox) : vec4(0.)) : (uOn.x > .5 ? printAt(uFront, uFrontBox) : vec4(0.));
+    float yarn = texture2D(uWeave, place * vec2(1., uLong) / .032).b;
+    diffuseColor.rgb *= .80 + .32 * yarn;
+    inkOn = gl_FrontFacing ? ink.a : ink.a * .12; // the inside shows only a ghost of the print
+    diffuseColor.rgb = mix(diffuseColor.rgb, ink.rgb * (.88 + .19 * yarn), inkOn);
+    vec3 sewn = texture2D(normalMap, vFlat).rgb; diffuseColor.rgb *= mix(1., .55, 1. - sewn.b);
+  }`;
+const RELIEF = `
+  { vec3 bump = texture2D(normalMap, vNormalMapUv).xyz * 2. - 1.; bump.xy *= normalScale;
+    vec2 at = place * vec2(1., uLong); vec2 knit = texture2D(uWeave, at / .032).xy * 2. - 1.; vec2 fold = texture2D(uCrease, at / .40).xy * 2. - 1.; vec2 fold2 = texture2D(uCrease, at.yx / .71 + .37).xy * 2. - 1.;
+    vec2 more = knit * uKnit.x * (1. - .45 * inkOn) + (fold + fold2 * .8) * uKnit.y; bump.xy += more * vec2(1., -1.); bump.z = max(.3, bump.z);
+    normal = normalize(tbn * normalize(bump)); }`;
+const SHADE = `
+  { float open = clamp(vOpen, 0., 1.); if (!gl_FrontFacing) open = mix(.10 + open * .34, .46, smoothstep(.0, -.08, place.y)); /* inside the body it is dim; a hood's lining lies open */  vec3 a = diffuseColor.rgb; float o = open * open * .55 + open * .45;
+    vec3 soft = max(vec3(o), ((a * 2.0404 - .3324) * o + (-a * 4.7951 + .6417)) * o * o + (a * 2.7552 + .6903) * o * o * o); // light that bounces in a fold takes the cloth's colour
+    reflectedLight.indirectDiffuse *= min(vec3(1.), mix(vec3(o), soft, .6)); reflectedLight.directDiffuse *= mix(1., open, gl_FrontFacing ? .35 : .8);
+    #ifdef USE_SHEEN
+      sheenSpecularIndirect *= o; sheenSpecularDirect *= open;
+    #endif
+  }`;
+
+function clothMaterial(body, parts) {
+  const T = window.THREE, m = new T.MeshPhysicalMaterial({ roughness: .92, metalness: 0, side: T.DoubleSide, specularIntensity: .28, sheen: 1, sheenRoughness: .55, normalMap: parts.sewing, normalScale: new T.Vector2(.9, -.9) });
+  const u = m.userData.u = { uWeave: { value: parts.weave }, uCrease: { value: parts.crease }, uFront: { value: null }, uBack: { value: null }, uFrontBox: { value: new T.Vector4() }, uBackBox: { value: new T.Vector4() }, uOn: { value: new T.Vector2() },
+    uSheet: { value: new T.Vector3(body.half, body.tall, body.high) }, uKnit: { value: new T.Vector3(body.ribbed ? .12 : .34, body.thick ? .11 : .14, 0) }, uLong: { value: 1 } };
+  m.onBeforeCompile = s => { Object.assign(s.uniforms, u);
+    s.vertexShader = 'attribute float _open; varying float vOpen; varying vec2 vFlat;\n' + s.vertexShader.replace('#include <begin_vertex>', VERT);
+    s.fragmentShader = HEAD + '\n' + s.fragmentShader.replace('#include <map_fragment>', COLOUR).replace('#include <normal_fragment_maps>', RELIEF).replace('#include <aomap_fragment>', SHADE); };
+  m.customProgramCacheKey = () => 'btr-cloth-2'; return m;
+}
 
 // One wearer per viewer. show(piece) resolves true once the garment stands there, false when a newer one took over.
 export function createWearer(viewer) {
-  let token = 0, prints = [];
+  let token = 0, prints = [], size = null; const shared = {}, load = (key, make) => shared[key] ||= make().catch(e => { delete shared[key]; throw e; });
   async function show(piece) {
-    const my = ++token, T = window.THREE, body = BODIES[piece.body];
-    const [front, back] = await Promise.all([piece.front && picture(piece.front.art), piece.back && picture(piece.back.art)]);
+    const my = ++token, T = window.THREE, all = await bodies(), body = all[piece.body]; if (!body) throw new Error('No body ' + piece.body);
+    const [front, back, weave, crease, sewing] = await Promise.all([piece.front && picture(piece.front.art, true), piece.back && picture(piece.back.art, true),
+      load('weave', () => picture('/models/gallery/weave.webp?v=' + V, false, true)), load('crease', () => picture('/models/gallery/crease.webp?v=' + V, false, true)), load(body.sewing, () => picture(body.sewing + '?v=' + V))]);
     const mine = [front, back].filter(Boolean), drop = () => { for (const t of mine) t.dispose(); return false; };
     if (my !== token) return drop();
-    if (!await viewer.load(body.url) || my !== token) return drop();
-    const model = viewer.model(), garment = model.children[0]; prepareGraphicBase(model);
-    // The real piece's proportions: the body made longer or shorter for its width, within what still looks like cloth.
-    const tall = (body.top - body.hem) / (body.half * 2), k = Math.min(1.15, Math.max(.7, piece.tall / tall));
-    model.userData.plain ??= model.scale.x; model.scale.set(model.userData.plain, model.userData.plain * k, model.userData.plain);
-    model.rotation.set(0, 0, 0); model.updateMatrixWorld(true); const high = new T.Box3().setFromObject(model); model.scale.multiplyScalar(Math.min(1, 1.8 / (high.max.y - high.min.y))); // a long tank fits the view too
-    const cloth = new T.Color(piece.cloth), place = box => { const w = body.half * 2, h = body.top - body.hem;
-      return new T.Vector4(-body.half + (box[0] + box[2]) / 2 * w, body.top - (box[1] + box[3]) / 2 * h, (box[2] - box[0]) / 2 * w, (box[3] - box[1]) / 2 * h); };
-    model.traverse(n => { if (!n.isMesh || n.userData.studioOriginalArtwork) return;
-      for (const m of [].concat(n.material)) {
-        if (m.map) { m.map = null; m.needsUpdate = true; }
-        m.color.copy(cloth); if ('sheen' in m) m.sheen = 0; // sheen would lay a pale film over the photographed colour
-        if (body.smooth && m.normalMap && /fabric/i.test(m.name)) { m.normalMap = null; m.needsUpdate = true; } // a smooth jersey, not the thermal's waffle
-        if (!isFabric(m) || /seams/i.test(m.name)) { m.color.lerp(new T.Color(1, 1, 1), .12); continue; }
-        const u = decalMaterial(m); u.decalMap.value = front || blankTex(); u.decalMapBack.value = back || blankTex();
-        if (front) u.decalFront.value.copy(place(piece.front.box));
-        if (back) { const b = place(piece.back.box); b.x = -b.x; u.decalBack.value.copy(b); }
-        u.decalFlags.value.set(front ? 1 : 0, back ? 1 : 0);
-        if (!n.userData.decalHook) { n.userData.decalHook = true; n.onBeforeRender = () => { const d = n.material.userData.decal; if (d) d.decalRootInv.value.copy(garment.matrixWorld).invert(); }; }
-      } });
-    for (const t of prints) t.dispose(); prints = mine; viewer.redraw(); return true;
+    if (!await viewer.load(body.url + '?v=' + V) || my !== token) return drop();
+    const model = viewer.model(); let mesh = null; model.traverse(n => { if (n.isMesh) mesh = n; });
+    if (!mesh.material.userData.u) { mesh.material.dispose(); mesh.material = clothMaterial(body, { weave, crease, sewing }); mesh.castShadow = mesh.receiveShadow = true; }
+    // The real piece's proportions: the body a little longer or shorter for its width.
+    const k = Math.min(1.12, Math.max(.88, piece.tall / (body.h / body.w))); model.userData.plain ??= model.scale.x; const s = model.userData.plain; model.scale.set(s, s * k, s);
+    model.rotation.set(0, 0, 0); model.updateMatrixWorld(true); const high = new T.Box3().setFromObject(model).getSize(new T.Vector3()); const fit = Math.min(1, 1.8 / high.y); model.scale.multiplyScalar(fit); size = high.multiplyScalar(fit);
+    const m = mesh.material, u = m.userData.u, cloth = new T.Color(piece.cloth), box = b => new T.Vector4((b[0] - .5) * body.w, b[1] * body.h, (b[2] - b[0]) * body.w, (b[3] - b[1]) * body.h);
+    for (const c of ['r', 'g', 'b']) cloth[c] = .012 + cloth[c] * .988; m.color.copy(cloth); // no cloth is blacker than its own fluff
+    const l = cloth.r * .3 + cloth.g * .59 + cloth.b * .11; m.sheenColor.copy(cloth).lerp(new T.Color(1, 1, 1), .25).multiplyScalar(.10 + .10 * (1 - Math.min(1, l * 4)));
+    u.uLong.value = k; u.uFront.value = front || null; u.uBack.value = back || null; u.uOn.value.set(front ? 1 : 0, back ? 1 : 0); if (front) u.uFrontBox.value.copy(box(piece.front.box)); if (back) u.uBackBox.value.copy(box(piece.back.box));
+    for (const t of prints) t.dispose(); prints = mine; viewer.stand(); viewer.redraw(); return true;
   }
-  return { show, stop() { token++; } };
+  // How far to zoom in so the whole piece fills a stage of this shape (the viewer's camera: 30 degrees, 4.4 m away or further on narrow screens).
+  function zoom(w, h) { if (!size) return 1.25; const tall = Math.max(2.358, 1.833 * h / w); return Math.min(tall * .84 / (size.y * 1.05), tall * w / h * .90 / (size.x * 1.03)); }
+  return { show, zoom, stop() { token++; } };
 }
