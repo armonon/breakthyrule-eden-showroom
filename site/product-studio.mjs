@@ -153,7 +153,7 @@ function mountOptions(){
    if(keep&&remade)media.remade().tint(chosen.labMode==='random'?'random':chosen.color,chosen.customColor);
    else if(keep)tintProductDesign(viewer.model(),chosen.labMode==='random'?'random':chosen.color,design,chosen.productDesign?.graphic,chosen.customColor);
    else{printer ||= createPrinter(viewer);const color=chosen.labMode==='random'?'#a6a28f':chosen.color==='white'?'#eeeae0':chosen.color==='custom'?chosen.customColor:'#151619';await printer.apply({kind:chosen.garment,plan:{front:chosen.artwork==='pick'&&chosen.picks.front.length?{kind:'refs',ids:chosen.picks.front,layers:chosen.graphicLayout?.front}:null,back:chosen.artwork==='pick'&&chosen.picks.back.length?{kind:'big',ids:chosen.picks.back,layers:chosen.graphicLayout?.back}:null},color:new window.THREE.Color(color),backSize:chosen.backSize,print:{x:0,y:0,scale:1},uploads:chosen.uploads||[]});}
-   if(token!==previewToken)return;previewFailed=false;retryPreview.hidden=true;viewer.redraw();graphicsEditor?.previewReady();
+   if(token!==previewToken)return;previewFailed=false;retryPreview.hidden=true;remade?.backdrop();viewer.redraw();graphicsEditor?.previewReady();
   }catch{if(token===previewToken){previewFailed=true;retryPreview.hidden=false;previewNote.textContent='The preview could not update. Retry before saving your design.';}}finally{if(token===previewToken){printingBusy=false;save.disabled=previewFailed||!!graphicsEditor?.isUploading();}}
  }
  form.addEventListener('change',e=>{
