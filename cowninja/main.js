@@ -48,11 +48,12 @@ const STYLE = { painted: 'painted', ghibli: 'painted', dusk: 'dusk', anime: 'dus
 const STEP = 1 / 60;
 
 async function boot() {
+  const TOP_RATIO = Math.min(devicePixelRatio || 1, matchMedia?.('(pointer: coarse)').matches ? 1.25 : 1.5);   // phones start lower: each change of size is a hitch
   const container = $('scene'), status = $('cn-status');
   const renderer = new THREE.WebGPURenderer({ antialias: false, forceWebGL: query.get('webgl') === '1', powerPreference: 'high-performance', trackTimestamp: query.has('gputime') });   // ?gputime: GPU time per frame for profiling (renderer.resolveTimestampsAsync)
   renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.AgXToneMapping; renderer.toneMappingExposure = { painted: 1.0, dusk: 1.05, rain: 1.15 }[STYLE] ?? 1.35;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5)); renderer.setSize(container.clientWidth, container.clientHeight, false);
+  renderer.setPixelRatio(TOP_RATIO); renderer.setSize(container.clientWidth, container.clientHeight, false);
   container.append(renderer.domElement); await renderer.init();
   $('cn-backend').textContent = renderer.backend?.isWebGPUBackend ? 'WEBGPU' : 'WEBGL2';
 
@@ -598,7 +599,7 @@ async function boot() {
     if (settings.quality === 'auto' || query.has('q')) return;
     const next = QUALITY[settings.quality]; if (next == null || next === quality) return; quality = next;
     post.dispose(); post = createGrimPost({ renderer, scene, camera, level: quality, style: STYLE });
-    renderer.setPixelRatio(quality >= 3 ? .75 : quality >= 2 ? 1 : Math.min(devicePixelRatio || 1, 1.5)); renderer.setSize(container.clientWidth, container.clientHeight, false);
+    renderer.setPixelRatio(quality >= 3 ? .75 : quality >= 2 ? 1 : TOP_RATIO); renderer.setSize(container.clientWidth, container.clientHeight, false);
   }
   // The checkpoint: once a pen is open, dying puts you back at the staff gate with the world as you left it
   // (gates, herd, losses, police); the guards who had you lose track of you.
@@ -762,7 +763,7 @@ async function boot() {
     // Fewer pixels only help when the graphics card is what holds the frame back. When the page's own work fills
     // the frame (draw calls, simulation) a lower resolution would only blur the picture for nothing.
     const gpuBound = cpu < average * .7;
-    if (scale > .76 && gpuBound) { scale = Math.max(.75, scale - .125); renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5) * scale); renderer.setSize(container.clientWidth, container.clientHeight, false); measureFrom = now + 1200; return; }
+    if (scale > .76 && gpuBound) { scale = Math.max(.75, scale - .125); renderer.setPixelRatio(TOP_RATIO * scale); renderer.setSize(container.clientWidth, container.clientHeight, false); measureFrom = now + 1200; return; }
     if (average < .03 || quality >= 3) return;
     quality++; measureFrom = now + 1500;
     // 1: no reflections · 2: also no occlusion, pixel ratio 1 · 3: also no temporal AA, pixel ratio .75, smaller shadows.

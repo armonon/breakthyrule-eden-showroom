@@ -119,12 +119,28 @@ window.createTwins=function(T,scene,{max=64}={}){
   inspect:()=>[...batches].map(([k,b])=>[k,b.slots.filter(Boolean).length])};
 };
 
+// What a phone leaves out when it cannot keep up. The resolution (createAdaptiveResolution) answers a slow graphics chip;
+// this answers a slow processor: when the page's own work fills the frame, small and distant things go first (levels 0
+// to 3). A level goes on after about a second of late frames and comes off only after ten easy seconds, so it does not
+// flutter. A phone that keeps up never leaves level 0. window.edenShed is the level, for code that can do less of its own.
+window.createLoadShed=function({onLevel=()=>{},late=18.5,busy=10.5,easy=6}={}){
+ let level=0,gap=0,work=0,frames=0,calm=0,last=0;window.edenShed=0;
+ const go=next=>{level=next;window.edenShed=level;calm=0;onLevel(level);};
+ return {frame(now,spent){
+   const step=now-last;last=now;if(!(step>0)||step>250){gap=work=frames=0;return;}
+   gap+=step;work+=spent;if(++frames<50)return;const g=gap/frames,w=work/frames;gap=work=frames=0;
+   if(g>late&&w>busy){if(level<3)go(level+1);else calm=0;}
+   else if(w<easy&&level>0){calm+=g*50;if(calm>1e4)go(level-1);}
+   else calm=0;},
+  reset(){if(level)go(0);gap=work=frames=0;},inspect:()=>({level})};
+};
+
 // Small-object culling for phones. Anything whose bounding radius is under `ratio` of its distance from the eye
 // (a few pixels across on a phone screen, and mostly lost in the night fog) is left out of the draw. It works inside
 // the frustum test, so visibility, layers and raycasts are untouched: bullets still hit what is not drawn.
 // Skinned bodies, instanced batches and anything under the `keep` roots (muzzle flashes, tracers) always draw.
 window.createSmallCull=function(T,{ratio=.006,keep=[]}={}){
- const proto=T.Frustum.prototype,base=proto.intersectsObject,eye=new T.Vector3(),k2=ratio*ratio,keepSet=new Set(keep);let on=false,culled=0;
+ const proto=T.Frustum.prototype,base=proto.intersectsObject,eye=new T.Vector3(),keepSet=new Set(keep);let on=false,culled=0,k2=ratio*ratio;
  const exempt=o=>{if(o.__smallCull!==undefined&&o.__smallCullParent===o.parent)return o.__smallCull;let skip=!!(o.isSkinnedMesh||o.isInstancedMesh||o.userData?.alwaysDraw);
   for(let p=o.parent;p&&!skip;p=p.parent)if(keepSet.has(p.name))skip=true;o.__smallCull=skip;o.__smallCullParent=o.parent;return skip;};
  proto.intersectsObject=function(o){
@@ -134,5 +150,5 @@ window.createSmallCull=function(T,{ratio=.006,keep=[]}={}){
     c=g.boundingSphere.center,dx=e[0]*c.x+e[4]*c.y+e[8]*c.z+e[12]-eye.x,dy=e[1]*c.x+e[5]*c.y+e[9]*c.z+e[13]-eye.y,dz=e[2]*c.x+e[6]*c.y+e[10]*c.z+e[14]-eye.z;
    if(r2<k2*(dx*dx+dy*dy+dz*dz)&&!exempt(o)){culled++;return false;}}
   return base.call(this,o);};
- return {set(next){on=!!next;},eye(v){eye.copy(v);culled=0;},inspect:()=>({on,ratio,culled})};
+ return {set(next){on=!!next;},scale(times){k2=(ratio*times)**2;},eye(v){eye.copy(v);culled=0;},inspect:()=>({on,ratio,culled})};
 };

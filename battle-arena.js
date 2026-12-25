@@ -147,7 +147,7 @@
    box(.92,.46,.56,M.wood,g,0,.23,0);
    for(const sx of [-.38,.38])box(.05,.48,.58,M.iron,g,sx,.24,0);
    const lidPivot=new T.Group();lidPivot.position.set(0,.46,-.28);g.add(lidPivot);
-   const lid=new T.Mesh(new T.CylinderGeometry(.28,.28,.92,20,1,false,0,Math.PI),M.wood);lid.rotation.z=Math.PI/2;lid.rotation.y=Math.PI/2;lid.position.set(0,0,.28);lid.castShadow=true;lidPivot.add(lid);
+   const lid=new T.Mesh(new T.CylinderGeometry(.28,.28,.92,20,1,false,0,Math.PI),M.wood);lid.rotation.z=Math.PI/2;lid.position.set(0,0,.28);lid.castShadow=true;lidPivot.add(lid);
    for(const sx of [-.38,.38]){const band=new T.Mesh(new T.CylinderGeometry(.29,.29,.05,20,1,true,0,Math.PI),M.iron);band.rotation.copy(lid.rotation);band.position.set(sx,0,.28);lidPivot.add(band);}
    box(.08,.1,.03,M.brass,g,0,.4,.29);
    const glow=new T.Mesh(new T.PlaneGeometry(2.2,2.2),new T.MeshBasicMaterial({map:M.ring,color:0xffd27a,transparent:true,opacity:.2,depthWrite:false,blending:T.AdditiveBlending}));glow.rotation.x=-Math.PI/2;glow.position.y=.03;g.add(glow);
@@ -646,7 +646,7 @@
   // own elapsed time, so the motion is unchanged, just sampled less often). Simulation and aim stay every frame.
   const lodTo=new T.Vector3(),lodFwd=new T.Vector3(),lodPhone=!!window.edenRenderProfile?.().mobile;
   function animateNow(b){if(reactions?.reacting(b.model))return true;lodTo.copy(b.root.position).sub(camera.position);const d=lodTo.length();camera.getWorldDirection(lodFwd);
-   const behind=lodTo.dot(lodFwd)<-2&&d>4,every=behind?(lodPhone?8:4):lodPhone?(d>45?5:d>28?4:d>16?3:d>9?2:1):d>40?3:d>20?2:1;b.animTick=(b.animTick||0)+1;const now=b.animTick%every===0;if(lodPhone)rest(b.root,behind&&!now);return now;}
+   const behind=lodTo.dot(lodFwd)<-2&&d>4,every=behind?(lodPhone?8:4):lodPhone?(d>45?5:d>28?4:d>16?3:d>9?2:1)+(d>9?window.edenShed||0:0):d>40?3:d>20?2:1;b.animTick=(b.animTick||0)+1;const now=b.animTick%every===0;if(lodPhone)rest(b.root,behind&&!now);return now;}
   // On phones a body behind you that is not posed this frame keeps its bones where they were: nobody sees it, and its
   // sixty matrices need not be worked out. Anyone asking for exact matrices (force) still gets them.
   function rest(root,on){root.__rest=on;if(root.__restWalk)return;root.__restWalk=true;const base=root.updateMatrixWorld;root.updateMatrixWorld=function(force){if(this.__rest&&!force)return;return base.call(this,force);};}

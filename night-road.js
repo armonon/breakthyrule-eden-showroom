@@ -50,7 +50,7 @@ window.createNightRoad=function(T,scene,{sections,roadX,roadStart,nightStart=roa
   // Sections beyond the fog (~120 m) are not drawn at all.
   // Phones leave out whole road sections past 150 m, where the fog has all but closed.
   if(mobile&&!old)for(const part of parts)part.section.visible=Math.abs(part.section.position.z-viewer.position.z)<roadLength*.5+150;
-  for(const part of parts)part.root.visible=enabled&&part.active&&Math.abs(part.section.position.z-viewer.position.z)<roadLength*.5+(mobile&&!old?84:120);
+  for(const part of parts)part.root.visible=enabled&&part.active&&Math.abs(part.section.position.z-viewer.position.z)<roadLength*.5+(mobile&&!old?84-12*(window.edenShed||0):120);
   scene.fog.color.copy(originalFog).lerp(nightFog,amount);scene.fog.density=T.MathUtils.lerp(.016,matrixSky?.0125:.019,amount);
   // Where the night bake is in force (eden-baked-light.js) it replaces the hemisphere light on every standard surface with
   // far darker measured sky light; what is left of the hemisphere lights the characters and the land beyond the bake, and

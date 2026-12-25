@@ -392,7 +392,9 @@ document.addEventListener('keydown',e=>{if(e.key!=='F9')return;e.preventDefault(
 const SLOWMO=Math.min(1,Math.max(.05,+new URLSearchParams(location.search).get('slowmo')||1));
 // One frame that throws must not freeze the game: log it, draw again, and give up only after 30 failures in a row.
 let drawErrors=0,hiddenAt=0,nightFetched=false;
-function draw(time){try{drawFrame(time);drawErrors=0;}catch(e){frame=0;previous=0;if(++drawErrors<=30){console.error('Eden frame failed; carrying on.',e);requestDraw();}else if(drawErrors===31)console.error('Eden stopped drawing after 30 failed frames in a row.',e);}}
+// A phone that cannot keep up leaves out more of what is small and far (eden-quality.js); loading does not count.
+const loadShed=smallCull&&window.createLoadShed?window.edenLoadShed=window.createLoadShed({onLevel(n){smallCull.scale([1,1.45,2,2.7][n]);}}):null;
+function draw(time){try{const began=performance.now();drawFrame(time);if(loadShed&&!worlds?.loading())loadShed.frame(time,performance.now()-began);drawErrors=0;}catch(e){frame=0;previous=0;if(++drawErrors<=30){console.error('Eden frame failed; carrying on.',e);requestDraw();}else if(drawErrors===31)console.error('Eden stopped drawing after 30 failed frames in a row.',e);}}
 function drawFrame(time){frame=0;if(!pageActive()){previous=0;quality.pause();return;}if(!state.ready)return;window.edenUploadPacer?.tick();
  // Behind the opaque loading screen the world only has to keep moving along, not run at 60 steps a second: those hidden
  // frames took a third of the way into Nu Apple.
