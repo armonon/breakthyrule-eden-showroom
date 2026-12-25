@@ -1,6 +1,6 @@
 'use strict';
 // The garden's mystery layer: the painted sky glitches, a bird bonks into it, the stage crew's
-// backstage sits behind the north wall (with a weather lever), and a door is stitched into the sky.
+// lighting towers stand behind the north wall, and a door is stitched into the sky.
 // (The Gilded Sentinel and the Azure Oracle statues were removed.)
 // Progress is kept per visitor (localStorage); interactables share one on-screen prompt and the E key.
 window.createEdenSecrets=function({T,scene,camera,renderer,garden,combat,reduced=false,stage,getPlayer,requestDraw=()=>{},canAct=()=>true,addPickable=()=>{},shared=null}){
@@ -39,7 +39,7 @@ window.createEdenSecrets=function({T,scene,camera,renderer,garden,combat,reduced
  // ---------- Sound (tiny synth) ----------
  let audio=null;
  function tone(type,from,to,duration,gain=.3,delay=0){try{audio??=new (window.AudioContext||window.webkitAudioContext)();const t=audio.currentTime+delay,o=audio.createOscillator(),g=audio.createGain();o.type=type;o.frequency.setValueAtTime(from,t);o.frequency.exponentialRampToValueAtTime(to,t+duration);g.gain.setValueAtTime(gain,t);g.gain.exponentialRampToValueAtTime(.001,t+duration);o.connect(g).connect(audio.destination);o.start(t);o.stop(t+duration+.05);}catch{}}
- const sfx={bonk:()=>{tone('sine',520,180,.18,.25);tone('triangle',90,50,.25,.3);},glitch:()=>{tone('square',60,58,.25,.05);tone('sawtooth',1800,900,.08,.03,.05);},lever:()=>{tone('square',140,90,.12,.12);tone('sine',60,40,.6,.2,.1);},chime:()=>{for(let i=0;i<3;i++)tone('sine',660*1.26**i,660*1.26**i,.5,.08,i*.12);},stone:()=>tone('sine',90,70,.6,.18)};
+ const sfx={bonk:()=>{tone('sine',520,180,.18,.25);tone('triangle',90,50,.25,.3);},glitch:()=>{tone('square',60,58,.25,.05);tone('sawtooth',1800,900,.08,.03,.05);},chime:()=>{for(let i=0;i<3;i++)tone('sine',660*1.26**i,660*1.26**i,.5,.08,i*.12);},stone:()=>tone('sine',90,70,.6,.18)};
  // ---------- Speech bubbles ----------
  function bubble(color='#2b1d3d',ink='#3d2a12'){
   const canvas=document.createElement('canvas');canvas.width=768;canvas.height=300;const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;
@@ -126,42 +126,9 @@ window.createEdenSecrets=function({T,scene,camera,renderer,garden,combat,reduced
   const housing=new T.Mesh(new T.BoxGeometry(1.6,1.1,1.2),dark);rig.add(housing);const lens=new T.Mesh(new T.PlaneGeometry(1.35,.85),glow);lens.position.z=.61;rig.add(lens);
   const yoke=new T.Mesh(new T.TorusGeometry(.85,.05,6,16,Math.PI),steel);yoke.rotation.z=Math.PI;yoke.position.y=-.1;rig.add(yoke);
  }
- // Stage control booth with the weather lever. It stands on the garden side of the wall: the door now leads straight to
- // Nu Apple (app.js updateMatchGate), so nothing behind it can be reached any more.
- const booth=new T.Group();booth.name='Stage control booth';booth.position.set(3,0,-19.9);back.add(booth);
- const shell=new T.Mesh(new T.BoxGeometry(2.6,2.5,2.2),new T.MeshStandardMaterial({color:0x2f3436,roughness:.75}));shell.position.y=1.25;booth.add(shell);
- const roof=new T.Mesh(new T.BoxGeometry(2.9,.12,2.5),dark);roof.position.y=2.56;booth.add(roof);
- const screen=new T.Mesh(new T.PlaneGeometry(1.5,.7),new T.MeshStandardMaterial({color:0x0b1a14,emissive:0x2bd38a,emissiveIntensity:.6}));screen.position.set(0,1.75,1.105);booth.add(screen);
- const label=document.createElement('canvas');label.width=512;label.height=128;{const c=label.getContext('2d');c.fillStyle='#1d2224';c.fillRect(0,0,512,128);c.fillStyle='#f3d27a';c.font='700 42px monospace';c.textAlign='center';c.fillText('STAGE CONTROL',256,58);c.font='22px monospace';c.fillStyle='#d9d4c4';c.fillText('SKY · SUN · WEATHER — CREW ONLY',256,98);}
- const labelTexture=new T.CanvasTexture(label);labelTexture.colorSpace=T.SRGBColorSpace;
- const sign=new T.Mesh(new T.PlaneGeometry(2.2,.55),new T.MeshBasicMaterial({map:labelTexture}));sign.position.set(0,2.95,1.12);booth.add(sign);
- const signPost=new T.Mesh(new T.BoxGeometry(2.3,.62,.06),dark);signPost.position.set(0,2.95,1.08);booth.add(signPost);
- const panel=new T.Mesh(new T.BoxGeometry(.9,.7,.18),dark);panel.position.set(0,1.05,1.19);booth.add(panel);
- const lamps=[0xffd58a,0xff8a5c,0x5c7dff].map((c,i)=>{const m=new T.Mesh(new T.SphereGeometry(.045,10,8),new T.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:.15}));m.position.set(-.28+i*.28,1.28,1.29);booth.add(m);return m;});
- const lever=new T.Group();lever.position.set(0,.9,1.3);booth.add(lever);
- const handle=new T.Mesh(new T.CylinderGeometry(.025,.025,.42,8),steel);handle.position.y=.21;lever.add(handle);
- const knob=new T.Mesh(new T.SphereGeometry(.06,12,10),new T.MeshStandardMaterial({color:0xb3262a,roughness:.4}));knob.position.y=.43;lever.add(knob);
- knob.userData.onPick=()=>pullLever();handle.userData.onPick=knob.userData.onPick;addPickable(knob);addPickable(handle);
- // Cables snake from the booth to the wall.
- for(const [dx,dz] of [[-4,1],[3,.6],[9,.9]]){const curve=new T.CatmullRomCurve3([new T.Vector3(3,.04,-19.6),new T.Vector3(3+dx*.5,.04,-19+dz*.4),new T.Vector3(3+dx,.04,door.z+.1)]);back.add(new T.Mesh(new T.TubeGeometry(curve,24,.035,6),dark));}
  back.traverse(n=>{if(n.isMesh){n.castShadow=false;n.receiveShadow=true;}});
- const STAGES=[{value:0,name:'DAY',text:'The crew\'s sun comes back on.'},{value:.5,name:'DUSK',text:'The stage lights dim to dusk.'},{value:1,name:'NIGHT',text:'Someone cut the sun. Night falls on the set.'}];
- let stageIndex=0,leverAnim=0;
- function setWeather(index){stageIndex=index;const s=STAGES[index];if(!garden.nightRoad)void garden.pyramid;garden.nightRoad?.setStage(s.value);leverAnim=now();sfx.lever();lamps.forEach((l,i)=>{l.material.emissiveIntensity=i===index?2.4:.15;});requestDraw();}
  const worldListeners=[];
- shared?.onLive?.(data=>{
-  if(data.t!=='world')return;
-  const index=STAGES.findIndex(s=>s.value===data.weather?.stage);
-  if(index>=0&&index!==stageIndex){setWeather(index);if(data.weather.by)notify(data.weather.by+' pulled the weather lever: '+STAGES[index].name+'.','mystery');}
-  for(const fn of worldListeners)fn(data);
- });
- function pullLever(){
-  setWeather((stageIndex+1)%STAGES.length);notify(STAGES[stageIndex].text,'mystery');
-  // In the shared room everyone's sky follows the lever (server/world.mjs).
-  if(shared?.live?.()&&shared.canFight?.())shared.send({t:'weather',stage:STAGES[stageIndex].value});
-  if(!progress.lever){progress.lever=true;changed();}
- }
- register({position:new T.Vector3(3,0,-18.4),radius:2.4,height:1.3,label:()=>'PULL THE WEATHER LEVER · '+STAGES[(stageIndex+1)%3].name,action:pullLever});
+ shared?.onLive?.(data=>{if(data.t==='world')for(const fn of worldListeners)fn(data);});
  // The door is the way into the open match; opening it is remembered as progress.
  function tryDoor(){
   if(!progress.doorOpened){progress.doorOpened=true;changed();}
@@ -170,24 +137,24 @@ window.createEdenSecrets=function({T,scene,camera,renderer,garden,combat,reduced
  // ---------- Jester knows ----------
  combat?.on('jesterKO',()=>{if(document.body.classList.contains('fight-night'))return;
   const first=!progress.jesterBeaten;progress.jesterBeaten=true;changed();
-  if(first)setTimeout(()=>{combat.jesterSay('Psst… the sky has a door. Behind the sign.');notify('The Fool whispered something about a door…','mystery');},7000);
+  if(first)setTimeout(()=>{combat.jesterSay('Psst… the sky has a door. Behind the sign.');notify('The Fool whispered something about a door…','mystery');},16000);
  });
+ // The first time he turns you away, how to get past him.
+ let told=false;combat?.on('guardBlocked',()=>{if(told)return;told=true;notify(matchMedia('(pointer: fine)').matches?'The Trickster guards the museum. Slip in behind his back (crouch and he won\'t hear you), or knock him out: F.':'The Trickster guards the museum. Walk off, slip in behind his back, or tap him to fight.','mystery');});
  // ---------- Frame update ----------
+ let from=null,walked=false;
  function update(time,dt){
   const t=now(),p=getPlayer();let busy=false;
   if(!reduced&&p&&p.position.z>door.z&&t>nextGlitch&&canAct()){glitch();nextGlitch=t+rand(24,42);}
   busy=updateBird(t,dt)||busy;
-  if(t-leverAnim<4){const k=Math.min(1,(t-leverAnim)/.25);lever.rotation.x=(stageIndex%2?.7:-.7)*k;busy=true;}
+  // The opening caption leaves once you have walked a few steps.
+  if(p&&!walked){from??=p.position.clone();if(Math.hypot(p.position.x-from.x,p.position.z-from.z)>5){walked=true;document.body.classList.add('eden-walked');}}
   updatePrompt();
   return busy;
  }
  return {
   update,interact,register,notify,tryDoor,progress,changed,onChange(fn){changeListeners.push(fn);},worthy,
   onWorld(fn){worldListeners.push(fn);},call,get online(){return online&&signedIn;},
-  blocks(p){
-   const b=booth.position;if(Math.abs(p.x-b.x)<1.6&&Math.abs(p.z-b.z)<1.4)return true;
-   return false;
-  },
-  inspect:()=>({progress:JSON.parse(JSON.stringify(progress)),worthy:worthy(),stage:STAGES[stageIndex].name,online:online&&signedIn,bird:flight?.phase||null,interactables:interactables.length})
+  inspect:()=>({progress:JSON.parse(JSON.stringify(progress)),worthy:worthy(),online:online&&signedIn,bird:flight?.phase||null,interactables:interactables.length})
  };
 };

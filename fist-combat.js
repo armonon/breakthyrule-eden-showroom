@@ -2,7 +2,7 @@
 // Fist fighting for the garden: first-person fists, health, blocking and combos for the visitor;
 // a goofy fight brain for the Violet Trickster (he hits back, tackles, laughs and breakdances);
 // ragdoll knockouts; and hooks so visitors can trade punches through the shared room.
-window.createFistCombat=function({T,scene,camera,residents,jesterId='violet-trickster',reduced=false,stage,getPlayer,blocked=()=>false,groundHeight=()=>0,knockPlayer=()=>{},canAct=()=>true,requestDraw=()=>{},hitStop=()=>{},turnTo=()=>{}}){
+window.createFistCombat=function({T,scene,camera,residents,jesterId='violet-trickster',reduced=false,stage,getPlayer,blocked=()=>false,groundHeight=()=>0,knockPlayer=()=>{},canAct=()=>true,requestDraw=()=>{},hitStop=()=>{},turnTo=()=>{},museum=null}){
  const now=()=>performance.now()/1000,rand=(a,b)=>a+Math.random()*(b-a),pick=list=>list[Math.floor(Math.random()*list.length)];
  const clamp=T.MathUtils.clamp,tmp=new T.Vector3(),tmp2=new T.Vector3();
  // Timings, reach, damage and feel come from the shared melee core (melee-core.js); these are its fallback.
@@ -31,6 +31,10 @@ window.createFistCombat=function({T,scene,camera,residents,jesterId='violet-tric
   ko:['...ow.','I meant to do that.','*sees stars*','Five more minutes...'],
   getup:['I\'m okay!','Totally fine!','Breakdance break!','Shake it off, shake it off!'],
   blocked:['Nope!','Too slow!','Denied!'],
+  curious:['Hm?','Who goes there?','Did a leaf just giggle?'],
+  seen:['Halt! The museum is shut to fools. I should know.','Aha! I see you, apple-eater!','Oi! Nobody gets past the Fool!'],
+  blocked2:['Not past me!','Nope! Back you go!','Shoo!','No, no, no!','Out, out, out!'],
+  gone:['And stay out!','Off you hop.','Ha! The Fool guards well.'],
   dance:['Watch this!','Spin to win!','Hat-spin, baby!']
  };
  // ---------- Sound (synthesised, no assets) ----------
@@ -134,7 +138,7 @@ window.createFistCombat=function({T,scene,camera,residents,jesterId='violet-tric
  function spend(amount){if(player.stamina<amount){player.tiredUntil=now()+1.2;shout('WINDED','block');return false;}player.stamina-=amount;return true;}
  let network=null;
  let invited=false;
- function fighting(){return now()<player.fightUntil||jester.mode!=='path'||player.down;}
+ function fighting(){return now()<player.fightUntil||!['path','guard','return'].includes(jester.mode)||player.down;}
  function key(name,pressed,repeat=false){
   if(name==='q'){if(pressed&&(!canAct()||player.down))return true;if(pressed&&!player.blocking)player.blockStart=now();player.blocking=pressed;if(pressed){player.attack=null;player.fightUntil=now()+8;}requestDraw();return true;}
   if(name==='c'){if(pressed&&!repeat)dodge();return true;}
@@ -268,6 +272,7 @@ window.createFistCombat=function({T,scene,camera,residents,jesterId='violet-tric
   residents.pose(jester.entry,list);
  }
  function activate(){
+  if(jester.mode==='guard'){setMode('engage');play('Guard',{fade:.15});return;}
   if(jester.mode!=='path')return;jester.layers.clear();
   for(const [name,action] of Object.entries(jester.entry.actions)){const w=action.getEffectiveWeight();if(w>0)jester.layers.set(name,{time:action.time,weight:w,target:0,fade:.2,speed:1});}
   setMode('engage');play('Guard',{fade:.22});
@@ -288,7 +293,7 @@ window.createFistCombat=function({T,scene,camera,residents,jesterId='violet-tric
   if(jester.mode==='getup')return 'blocked';
   // Fight Night: he takes twice the beating, and guards a third of your lighter punches.
   if(jester.bout)damage*=(jester.mode==='open'?.72:.36)/[1,1,1.3,1.65][jester.round||0];
-  const fresh=jester.mode==='path'||t-jester.lastProvoked>12;activate();jester.lastProvoked=t;
+  const fresh=['path','guard'].includes(jester.mode)||t-jester.lastProvoked>12;activate();jester.lastProvoked=t;
   // The jester's guard wears down too: each block costs a third of it, and once broken he can't block for a moment.
   // Mashing gets read: the more quick punches in a row, the more he guards, and a guarded flurry is answered.
   if(kind!=='power'){jester.lights=t-jester.lightAt<.9?jester.lights+1:1;jester.lightAt=t;}else jester.lights=0;
@@ -302,7 +307,8 @@ window.createFistCombat=function({T,scene,camera,residents,jesterId='violet-tric
   jester.cue=null;
   if(jester.hp<=0){
    jester.hp=0;jester.afterKo=true;
-   if(jester.ragdoll){jester.ragdoll.start({impulse:direction.clone().multiplyScalar(kind==='power'?4.6:3.2),lift:kind==='power'?3.4:1.8,at:contact,spin:rand(-1.5,1.5)});setMode('ko');jester.koUntil=t+(jester.bout?3:4);}
+   if(jester.ragdoll){jester.ragdoll.start({impulse:direction.clone().multiplyScalar(kind==='power'?4.6:3.2),lift:kind==='power'?3.4:1.8,at:contact,spin:rand(-1.5,1.5)});setMode('ko');jester.koUntil=t+(jester.bout?3:guard?guard.tune.knockout:4);}
+   if(!jester.bout)guard?.knockedOut(t);
    say('ko',true);sfx('boing');emit('jesterKO',{kind});return 'ko';
   }
   if(jester.mode==='open'){play('Hit',{fade:.04});jester.hitInOpen=t;jester.push.copy(direction).multiplyScalar(kind==='power'?1:.3);if(Math.random()<.35)say('hurt');return 'hit';}
@@ -335,11 +341,35 @@ window.createFistCombat=function({T,scene,camera,residents,jesterId='violet-tric
   jester.layers.clear();jester.layers.set(next,{time:0,weight:1,target:1,fade:.2,speed:1});jester.current=next;jester.entry.controller.animation=next;
   setMode('getup');jester.getupNext=next;
  }
+ // The museum's guard (jester-guard.js decides). Out cold, dizzy or in the ring he guards nothing.
+ let guard=null,door=null,watch=null,watchedAt=0,shovedAt=-9;
+ const clearLine=(a,b)=>{const n=Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/.5);for(let i=1;i<n;i++)if(blocked(tmp2.set(a.x+(b.x-a.x)*i/n,0,a.z+(b.z-a.z)*i/n)))return false;return true;};
+ function toDoor(look){const root=jester.entry.root,at=watch.post;root.position.set(at.x,groundHeight(at.x,at.z),at.z);root.rotation.y=Math.atan2(look.x-at.x,look.z-at.z);smoke();sfx('laugh');}
+ function guardMuseum(t,p){
+  // The museum is built after him.
+  if(!guard&&(door=museum?.()||null)&&window.createJesterGuard)guard=window.createJesterGuard(door);
+  if(!guard||jester.bout)return watch=null;const root=jester.entry.root,mode=jester.mode;
+  const spent=Math.min(.3,t-watchedAt);watchedAt=t;// real time, so a slow phone does not make him slower to notice
+  watch=guard.update({t,dt:spent,jester:{x:root.position.x,z:root.position.z,yaw:root.rotation.y},player:p&&canAct()?{x:p.position.x,z:p.position.z,crouch:!!p.crouch,speed:p.speed||0}:null,inside:!!door.inside?.(),
+   awake:!player.down&&!jester.ragdoll?.active&&!['ko','tumble','getup','dizzy','celebrate'].includes(mode),busy:mode==='path'&&['Breakdance','Toprock'].includes(jester.entry.animation),
+   fight:['engage','attack','hit','open','tackle','taunt'].includes(mode),clear:clearLine});
+  if(watch.event==='curious')say('curious');
+  if(watch.event==='seen'){say('seen',true);if(['path','return'].includes(mode)){activate();setMode('guard');play('Taunt',{fade:.2});emit('guardSeen',{});}}
+  if(watch.event==='gone'&&mode==='guard'){say('gone',true);setMode('return');play('Walk',{fade:.3});}
+  if(watch.block&&t-shovedAt>.35){
+   shovedAt=t;const o=door.out,x=p.position.x,z=p.position.z;
+   // Too far off to reach you in time? A puff of violet smoke, and he is in the doorway.
+   if(Math.hypot(root.position.x-x,root.position.z-z)>2.4&&['guard','engage'].includes(jester.mode))toDoor(p.position);
+   const depth=guard.tune.porch-((x-door.door.x)*o.x+(z-door.door.z)*o.z);
+   knockPlayer({direction:new T.Vector3(o.x,0,o.z),distance:Math.min(4.4,depth+.9)});sfx('boing');say('blocked2',true);if(jester.mode==='guard')play('Tackle',{fade:.06,speed:2});emit('guardBlocked',{});
+  }
+ }
  function updateJester(t,dt){
   if(!ensureJester())return false;
   const entry=jester.entry,root=entry.root,p=getPlayer();
   const feet=p?new T.Vector3(p.position.x,0,p.position.z):null,toPlayer=feet?new T.Vector3(feet.x-root.position.x,0,feet.z-root.position.z):new T.Vector3(0,0,99),dist=toPlayer.length();
   const dir=dist>1e-4?toPlayer.clone().divideScalar(dist):new T.Vector3(0,0,1);
+  guardMuseum(t,p);
   if(jester.mode==='path'){
    jester.hp=Math.min(100,jester.hp+dt*20);
    if(entry.animation==='Breakdance'&&dist<8){const round=residents.pathState(jesterId)?.round;if(round!==jester.danceRound){jester.danceRound=round;say('dance');}}
@@ -414,6 +444,18 @@ window.createFistCombat=function({T,scene,camera,residents,jesterId='violet-tric
    }
    return true;
   }
+  // On guard: between you and the door, facing you, until you leave.
+  if(mode==='guard'){
+   if(!watch?.post){setMode('return');play('Walk',{fade:.3});return true;}
+   const x=watch.post.x-root.position.x,z=watch.post.z-root.position.z,d=Math.hypot(x,z);
+   if(jester.current==='Tackle'&&clipTime('Tackle')<.5){face(feet,dt);return true;}
+   if(d>.35){const speed=Math.min(4.6,1.4+d*1.6);
+    // A planter or a tree in his way: the same trick.
+    if(!jester.nearest||d<jester.nearest-.15||jester.nearestAt<jester.since){jester.nearest=d;jester.nearestAt=t;}else if(t-jester.nearestAt>.8&&p){jester.nearest=0;toDoor(p.position);return true;}
+    face(d>2?watch.post:feet,dt);stepJester(tmp2.set(x/d,0,z/d).clone(),Math.min(d,dt*speed));if(jester.current!=='Walk')play('Walk',{fade:.15,restart:false});jester.layers.get('Walk').speed=speed/1.2;}
+   else{face(feet,dt);if(jester.current!=='Guard')play('Guard',{fade:.2});}
+   return true;
+  }
   if(mode==='return'){
    const path=residents.pathState(jesterId);if(!path){setMode('path');return false;}
    const to=new T.Vector3(path.position.x-root.position.x,0,path.position.z-root.position.z),d=to.length();
@@ -440,12 +482,12 @@ window.createFistCombat=function({T,scene,camera,residents,jesterId='violet-tric
  function updateHud(){
   hud.querySelector('.fight-you i').style.width=player.hp+'%';
   hud.querySelector('.fight-you').classList.toggle('low',player.hp<30);hud.querySelector('.fight-stamina').style.width=player.stamina+'%';
-  const foe=hud.querySelector('.fight-foe');foe.hidden=jester.mode==='path'||jester.mode==='return';foe.querySelector('i').style.width=Math.max(0,jester.hp)+'%';
+  const foe=hud.querySelector('.fight-foe');foe.hidden=['path','guard','return'].includes(jester.mode);foe.querySelector('i').style.width=Math.max(0,jester.hp)+'%';
  }
  function updateFists(t,dt){
   // An invitation, once per approach, instead of squaring up on his own.
   {const p=getPlayer(),r=residents.get(jesterId)?.root,near=!!p&&!!r&&Math.hypot(p.position.x-r.position.x,p.position.z-r.position.z)<3.5;
-   if(near&&!fighting()&&!invited&&ensureJester()){invited=true;say('Fancy a round? Swing first — F.',true);}else if(!near)invited=false;}
+   if(near&&!fighting()&&!invited&&!guard&&ensureJester()){invited=true;say('Fancy a round? Swing first — F.',true);}else if(!near)invited=false;}
   const a=player.attack;
   arms.update(t,dt,{show:fighting()&&!player.down&&canAct(),blocking:player.blocking,hurtAge:t-player.lastHurt,landedAge:t-player.landedAt,leadHand:0,
    attack:a&&{kind:a.kind,hand:a.hand,elapsed:t-a.start,impact:a.spec.impact,recover:a.spec.recover,freeze:a.freeze||0,landed:!!a.landed,missed:!!a.missed}});
@@ -523,6 +565,6 @@ window.createFistCombat=function({T,scene,camera,residents,jesterId='violet-tric
   resting:()=>jester.mode==='rest',cheer(){if(jester.entry?.root)cheer();},
   endBout(){jester.bout=false;jester.round=0;jester.cue=null;jester.lastProvoked=-99;ring.at=null;if(ring.mesh)ring.mesh.visible=false;player.count=null;if(jester.entry?.root)jester.entry.root.visible=true;if(jester.mode==='rest'){setMode('return');play('Walk',{fade:.3});}},
   setWraps(on){arms.setWraps?.(on);},
-  inspect:()=>({dist:(()=>{const p=getPlayer(),r=jester.entry?.root;return p&&r?+Math.hypot(p.position.x-r.position.x,p.position.z-r.position.z).toFixed(2):null;})(),ready:+(jester.attackReady-now()).toFixed(2),stats:{...stats},player:{stamina:Math.round(player.stamina),hp:Math.round(player.hp),down:player.down,ko:player.ko,blocking:player.blocking,combo:player.combo,attack:player.attack?.kind||null},jester:{bout:jester.bout,round:jester.round,cue:jester.cue&&{kind:jester.cue.kind,id:jester.cue.id,left:+(jester.cue.at-now()).toFixed(2)},mode:jester.mode,hp:Math.round(jester.hp),animation:jester.current,ragdoll:jester.ragdoll?.inspect()||null},bubble:bubble.visible?bubbleText:null,arms:arms.inspect()})
+  inspect:()=>({guard:guard?.inspect(now())||null,dist:(()=>{const p=getPlayer(),r=jester.entry?.root;return p&&r?+Math.hypot(p.position.x-r.position.x,p.position.z-r.position.z).toFixed(2):null;})(),ready:+(jester.attackReady-now()).toFixed(2),stats:{...stats},player:{stamina:Math.round(player.stamina),hp:Math.round(player.hp),down:player.down,ko:player.ko,blocking:player.blocking,combo:player.combo,attack:player.attack?.kind||null},jester:{bout:jester.bout,round:jester.round,cue:jester.cue&&{kind:jester.cue.kind,id:jester.cue.id,left:+(jester.cue.at-now()).toFixed(2)},mode:jester.mode,hp:Math.round(jester.hp),animation:jester.current,ragdoll:jester.ragdoll?.inspect()||null},bubble:bubble.visible?bubbleText:null,arms:arms.inspect()})
  };
 };

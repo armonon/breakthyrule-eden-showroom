@@ -4,12 +4,12 @@
 // Select text for highlight / note / quote card / copy. Listen reads aloud sentence by sentence (site/reading-voice.mjs).
 // The text lies in an open book whose pages turn (site/book-pages.mjs), or scrolls (Look & text > Pages).
 // window.btrReader: open(slug, chapter, block), close(), state().
-import { h, icon, button, cover, toast, reduced, plural } from '/site/reading-ui.mjs?v=rr21c58f2a6f';
-import { books, book, markNow, pageAt, placeNow, readingTime, searchBook, snippet } from '/site/reading-data.mjs?v=rr21c58f2a6f';
-import { createBook } from '/site/book-pages.mjs?v=rr21c58f2a6f';
-import { createVoice, RATES, VOICES } from '/site/reading-voice.mjs?v=rr21c58f2a6f';
-import * as store from '/site/reading-store.mjs?v=rr21c58f2a6f';
-import { notesFor, shareNote } from '/site/reading-notes.mjs?v=rr21c58f2a6f';
+import { h, icon, button, cover, toast, reduced, plural } from '/site/reading-ui.mjs?v=rr0945e56133';
+import { books, book, markNow, pageAt, placeNow, readingTime, searchBook, snippet } from '/site/reading-data.mjs?v=rr0945e56133';
+import { createBook } from '/site/book-pages.mjs?v=rr0945e56133';
+import { createVoice, RATES, VOICES } from '/site/reading-voice.mjs?v=rr0945e56133';
+import * as store from '/site/reading-store.mjs?v=rr0945e56133';
+import { notesFor, shareNote } from '/site/reading-notes.mjs?v=rr0945e56133';
 
 const PREFS = 'btr-reader-prefs';
 export const LOOKS = [['paper', 'Paper'], ['night', 'Night'], ['typewriter', 'Typewriter'], ['bitmap', 'Bitmap']];
@@ -295,6 +295,8 @@ function noteCard(note, open = false) {
 }
 const wide = () => matchMedia('(min-width:1180px)').matches;
 
+// A tall first letter only where a sentence starts: not for "1.", "(c.)" or a chapter's contents set in capitals.
+const plainStart = text => /^[“‘"]?\p{Lu}[\p{L}’]*[ ,]/u.test(text) && (text.slice(0, 44).match(/\p{Lu}/gu) || []).length < 20;
 function chapterPage() {
   const { data, c, slug } = at, chapter = data.chapters[c];
   const pages = chapter.b.filter(block => block[0] === 'p' && block[2]).map(block => block[2]);
@@ -318,7 +320,7 @@ function chapterPage() {
     pending = [];
     const text = h('p', { textContent: block[1] });
     const tag = h('button', { type: 'button', className: 'bk-tag', title: 'Notes on this passage', ariaLabel: 'Notes on this passage', ariaExpanded: 'false', onclick: event => { event.stopPropagation(); openSlip(at.blocks.get(b), tag); } }, icon('spark', 15));
-    const row = h('div', { className: 'rdr-blk' + (start ? ' is-start' : '') + (block[3] === 'v' ? ' is-verse' + (chapter.b.slice(0, b).findLast(other => other[0] !== 'x')?.[3] === 'v' ? '' : ' is-verse-1') : '') + (at.blocks.size ? '' : ' is-first'), data: { b } }, tag,
+    const row = h('div', { className: 'rdr-blk' + (start ? ' is-start' : '') + (block[3] === 'v' ? ' is-verse' + (chapter.b.slice(0, b).findLast(other => other[0] !== 'x')?.[3] === 'v' && !block[4] ? '' : ' is-verse-1') : '') + (at.blocks.size || !plainStart(block[1]) ? '' : ' is-first'), data: { b } }, tag,
       block[2] && h('span', { className: 'rdr-pg', title: 'Page ' + block[2] + ' of the printed book', textContent: 'p. ' + block[2] }),
       h('button', { type: 'button', className: 'rdr-gut', title: 'Quote, note or highlight this paragraph', ariaLabel: 'Tools for this paragraph', onclick: event => { event.stopPropagation(); const node = text.firstChild; showSel([{ b, s: 0, e: node.length }], row.querySelector('.rdr-gut').getBoundingClientRect()); } }, icon('quote', 15)),
       notes, text);
@@ -557,7 +559,7 @@ function noteEditor(parts, existing = null, rect = null) {
   area.focus();
 }
 async function quote(text, b) {
-  const { openQuoteCard } = await import('/site/quote-card.mjs?v=rr21c58f2a6f');
+  const { openQuoteCard } = await import('/site/quote-card.mjs?v=rr0945e56133');
   store.count('cards');
   const { data, c, slug } = at;
   openQuoteCard({ quote: text, title: data.title, author: data.author, year: data.year, page: pageAt(data.chapters[c], b), look: lookNow(), link: `${location.origin}/archive#read/${slug}/${c + 1}/b${b}` });

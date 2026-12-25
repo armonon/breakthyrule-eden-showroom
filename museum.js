@@ -59,6 +59,8 @@ window.createMuseum=function createMuseum(T,pockets,{onChange=()=>{},camera=null
    const at=previewing?entry():camPos;
    sculptures?.update(at,inside||previewing,inside);exhibition?.update(at,inside,previewing);graffiti?.update(at,close);broadcast?.update(camPos,inside);}});
  // A point just inside Hall A, in world space, for the walk-up preview.
+ // Where the doorway stands in the garden and which way it faces (the jester guards it: jester-guard.js).
+ const doorway={door:{x:-9,z:-1},out:{x:1,z:0},inside:()=>!!camera&&place.inside(camera.position)};
  let previewing=false;const entryPoint=new T.Vector3();
  function entry(){return place.far.localToWorld(entryPoint.set(3.2,1.7,0));}
 
@@ -167,6 +169,6 @@ window.createMuseum=function createMuseum(T,pockets,{onChange=()=>{},camera=null
    await new Promise(resolve=>setTimeout(resolve,50));
   }
  }
- const museumApi=Object.assign(place,{endDoor:endDoorApi,onEndDoor:null,adopt,prepare,previewing:()=>previewing,ready:()=>{const a=exhibition?.inspect();return !!a&&a.loaded>0&&!a.active;},pickables:[...(broadcast?.pickables||[]),endDoorApi.mesh],broadcast:()=>broadcast,sculptures:()=>sculptures,exhibition:()=>exhibition,graffiti:()=>graffiti});
+ const museumApi=Object.assign(place,{doorway,endDoor:endDoorApi,onEndDoor:null,adopt,prepare,previewing:()=>previewing,ready:()=>{const a=exhibition?.inspect();return !!a&&a.loaded>0&&!a.active;},pickables:[...(broadcast?.pickables||[]),endDoorApi.mesh],broadcast:()=>broadcast,sculptures:()=>sculptures,exhibition:()=>exhibition,graffiti:()=>graffiti});
  return museumApi;
 };

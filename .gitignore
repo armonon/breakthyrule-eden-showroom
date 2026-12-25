@@ -24,3 +24,6 @@ tools/wardrobe/.work/
 
 # Browsable copy of every sound, rebuilt by tools/audio/build-library.mjs.
 sound-library/
+
+# What Netlify publishes, made by tools/release/publish.mjs.
+dist/

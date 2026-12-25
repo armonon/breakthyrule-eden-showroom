@@ -18,7 +18,7 @@ window.createEdenExtras=function({T,scene,camera,garden,combat,secrets,collectio
  }
  // ---------- Hidden garments ----------
  const hidden=[
-  {id:'backstage',index:indexOf('hermetic','hoodie'),at:new T.Vector3(.7,.95,-19.4),reach:5,hint:'by the crew’s lever'},
+  {id:'backstage',index:indexOf('hermetic','hoodie'),at:new T.Vector3(.7,.95,-19.4),reach:5,hint:'behind the crew’s crate'},
   {id:'road',index:indexOf('star gate','stargate','all-seeing','all seeing'),at:new T.Vector3(roadX+3.4,1.0,-17.5),reach:5,hint:'along the bricks',requires:()=>!!progress.toll},
   {id:'tree',index:indexOf('eternal','adonai','cross'),at:new T.Vector3(1.75,3.55,-6.2),reach:9,hint:'in the oldest tree'}
  ];
