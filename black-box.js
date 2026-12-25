@@ -29,7 +29,8 @@ window.createBlackBox=function createBlackBox(T,pockets){
  // story already let in (keys, ticket, cube, garment), so nobody loses a way they had. ?box=open for checks.
  const FORCE=/[?&]box=open\b/.test(location.search),RULES=10;let brokenN=0,readAt=-1e9,tick=null;
  function broken(){const now=performance.now();if(now-readAt>900){readAt=now;try{brokenN=(JSON.parse(localStorage.getItem('eden-rules-v1')||'{}').broken||[]).length;}catch{brokenN=0;}}return brokenN;}
- const open=()=>FORCE||broken()>=RULES||['keys','ticket','cube','garment'].some(m=>window.edenStory?.has(m));
+  // Open for everyone (owner's choice, 25 December 2026: the ten rules game is gone, so nothing could unseal it).
+ const open=()=>true;
  const printerAt={x:-5.3,z:-.2,turn:-.42},printerBlock=rect(printerAt.x-1.05,printerAt.x+1.05,printerAt.z-1.2,printerAt.z+1.2);
  const monolith=new T.Vector3((hallTwo.x0+hallTwo.x1)/2,3.2,(hallTwo.z0+hallTwo.z1)/2);
  const place=pockets.place({name:'Black box',caption:['THE WHITE WORLD','BREAKTHYRULE / INSIDE THE BLACK BOX'],
