@@ -519,12 +519,8 @@ body:not(.move-arcade) .only-arcade, body.move-arcade .only-real { display: none
 #thrust.low { background-image: linear-gradient(90deg, #ff6a5a calc(var(--k) * 100%), rgba(255, 255, 255, .18) 0); }
 body.rules-real #bl-touch .thrust { display: none; }
 /* Realistic rules on a phone: two lean buttons over the stick (a tap stays), HOLD (your breath) where BOOST was. */
-body:not(.rules-real) #bl-touch :is(.leanl, .leanr, .breath) { display: none; }
-#bl-touch .leanl { left: 18px; bottom: 196px; width: 48px; height: 48px; }
-#bl-touch .leanr { left: 76px; bottom: 196px; width: 48px; height: 48px; }
+body:not(.rules-real) #bl-touch .breath { display: none; }
 #bl-touch .breath { right: 172px; bottom: 18px; }
 @media (orientation: portrait) {
-  #bl-touch .leanl { left: 10px; bottom: calc(var(--lift) + 176px); }
-  #bl-touch .leanr { left: 66px; bottom: calc(var(--lift) + 176px); }
   #bl-touch .breath { right: 128px; bottom: calc(var(--lift) + 14px); width: 48px; height: 48px; }
 }

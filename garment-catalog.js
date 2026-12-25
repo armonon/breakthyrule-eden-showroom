@@ -5,8 +5,8 @@ window.showroomCollection=[
     "name": "WAR / Witnesses Tee",
     "chapter": "IV",
     "price": "$60",
-    "tagline": "Front: the theatre. Back: the witnesses.",
-    "description": "A two-sided airbrush bootleg. The front: three masked soldiers in faceless helmets, a blonde witness peering in from the margin, and the word WAR in pixelated red rendered like a redacted dispatch. The back: two winged figures, scattered watching eyes, the staring face of the unknown \u2014 printed edge-to-edge. Heavyweight 6oz cotton, raw white, hand-registered. Every print runs slightly different; the variance is the signature.",
+    "tagline": "",
+    "description": "",
     "images": [
       "/products/war-tee-front.webp",
       "/products/war-tee-back.webp"
@@ -24,7 +24,7 @@ window.showroomCollection=[
     "qualitySample": false,
     "qualityRevision": "archive-hq-v1",
     "modelStatus": "archive-artwork-refined",
-    "modelNote": "Updated 3D garment. Original archive artwork and product print references.",
+    "modelNote": "",
     "artworkSources": [
       {
         "filename": "war-tee-front.png",
@@ -45,8 +45,8 @@ window.showroomCollection=[
     "name": "Dance To Your Vibration Tee",
     "chapter": "IV",
     "price": "$60",
-    "tagline": "Tune in. The whole world is already listening.",
-    "description": "A frequency garment. Heavyweight 6oz cotton in raw white, printed with two figures in headphones and a trailing staff of music notes \u2014 airbrushed, washed, and softened. The text above reads as broadcast, not slogan. Regular through the body with a slightly cropped torso.",
+    "tagline": "",
+    "description": "",
     "images": [
       "/products/dance-to-your-vibration-tee.webp"
     ],
@@ -63,7 +63,7 @@ window.showroomCollection=[
     "qualitySample": false,
     "qualityRevision": "archive-hq-v1",
     "modelStatus": "archive-artwork-refined",
-    "modelNote": "Updated 3D garment. Original archive artwork and product print references.",
+    "modelNote": "",
     "artworkSources": [
       {
         "filename": "dance-to-your-vibration-tee.png",
@@ -79,8 +79,8 @@ window.showroomCollection=[
     "name": "Veil Crewneck",
     "chapter": "I",
     "price": "$80",
-    "tagline": "Archive artwork concept / Veil Crewneck",
-    "description": "An archive-artwork concept on the updated sweatshirt model. Featuring complete-logo-transparent. Explore the placement in 3D.",
+    "tagline": "",
+    "description": "",
     "images": [
       "/graphic-models/posters/veil-crewneck.webp"
     ],
@@ -96,7 +96,7 @@ window.showroomCollection=[
     "qualitySample": false,
     "qualityRevision": "archive-hq-v1",
     "modelStatus": "archive-concept",
-    "modelNote": "Archive concept: complete-logo-transparent.",
+    "modelNote": "",
     "artworkSources": [
       {
         "filename": "complete-logo-transparent.png",
@@ -112,8 +112,8 @@ window.showroomCollection=[
     "name": "Centaur Skully",
     "chapter": "IV",
     "price": "$50",
-    "tagline": "The centaur in front. BreakThyRule in back.",
-    "description": "One ribbed skully with red centaur embroidery on the front and cursive BreakThyRule lettering on the back. Choose black or white, with thin or heavy fabric.",
+    "tagline": "",
+    "description": "",
     "images": [
       "/accessory-collection/posters/skully-black.webp?v=quality-3"
     ],
@@ -129,7 +129,7 @@ window.showroomCollection=[
     "qualitySample": false,
     "qualityRevision": "hat-replacement-1",
     "modelStatus": "accessory-model",
-    "modelNote": "Red centaur embroidery. Black and white options in the accessories collection.",
+    "modelNote": "",
     "artworkSources": [
       {
         "filename": "centaur_.png",
@@ -157,8 +157,8 @@ window.showroomCollection=[
       "webMaterialFinish": "matte fabric",
       "id": "accessory-skully-black",
       "href": "/product?item=accessory-skully-black",
-      "tagline": "The centaur in front. BreakThyRule in back.",
-      "description": "One ribbed skully with red centaur embroidery on the front and cursive BreakThyRule lettering on the back. Choose black or white, with thin or heavy fabric.",
+      "tagline": "",
+      "description": "",
       "embroiderySource": "centaur_.png",
       "embroideryColor": "#d7192b",
       "embroideryHeightMm": 60.0,
@@ -175,8 +175,8 @@ window.showroomCollection=[
     "name": "Cross Tee",
     "chapter": "I",
     "price": "$60",
-    "tagline": "The mark that splits the world in two.",
-    "description": "Raw white cotton tee, back-panel airbrushed with an ornate Gothic cross in deep red \u2014 filigree vines spreading from each arm, edge-to-edge. The reverse is blank. Heavyweight 6oz cotton, regular fit. Every print registers slightly different; the variance is the signature.",
+    "tagline": "",
+    "description": "",
     "images": [
       "/products/000-6B49F5B5-3F27-4F32-B604-01645A7AE0CD.webp"
     ],
@@ -193,7 +193,7 @@ window.showroomCollection=[
     "qualitySample": false,
     "qualityRevision": "archive-hq-v1",
     "modelStatus": "archive-artwork-refined",
-    "modelNote": "Updated 3D garment. Original archive artwork and product print references.",
+    "modelNote": "",
     "artworkSources": [
       {
         "filename": "nu cross.png",
@@ -209,8 +209,8 @@ window.showroomCollection=[
     "name": "Jesus\u2605 Tee",
     "chapter": "I",
     "price": "$60",
-    "tagline": "The name above all names, certified.",
-    "description": "Raw white cotton, worn and softened. The name is set in red cursive across the chest with a heavy red star \u2014 somewhere between a bandana logo and a roadside shrine. Distressed register, deliberate. Regular fit, 6oz cotton.",
+    "tagline": "",
+    "description": "",
     "images": [
       "/products/002-8EA2387E-42C7-4655-8F1F-EC4335658CEE.webp"
     ],
@@ -227,7 +227,7 @@ window.showroomCollection=[
     "qualitySample": false,
     "qualityRevision": "archive-hq-v1",
     "modelStatus": "archive-artwork-refined",
-    "modelNote": "Updated 3D garment. Original archive artwork and product print references.",
+    "modelNote": "",
     "artworkSources": [
       {
         "filename": "jesus.png",
@@ -243,8 +243,8 @@ window.showroomCollection=[
     "name": "#Family Maxi Tank",
     "chapter": "II",
     "price": "$60",
-    "tagline": "The ones who were there before the agreement.",
-    "description": "White ribbed cotton maxi tank, airbrushed with two figures \u2014 one burning, one winged \u2014 locked together in an embrace. \"#family\" in script below. Worn long, worn soft. Ribbed cotton, raw hem.",
+    "tagline": "",
+    "description": "",
     "images": [
       "/products/005-fm.webp"
     ],
@@ -261,7 +261,7 @@ window.showroomCollection=[
     "qualitySample": false,
     "qualityRevision": "archive-hq-v1",
     "modelStatus": "archive-artwork-refined",
-    "modelNote": "Updated 3D garment. Original archive artwork and product print references.",
+    "modelNote": "",
     "artworkSources": [
       {
         "filename": "005-fm.png",
@@ -277,8 +277,8 @@ window.showroomCollection=[
     "name": "Divide & Conquer Crewneck",
     "chapter": "II",
     "price": "$80",
-    "tagline": "The oldest strategy, printed fresh.",
-    "description": "Baby blue crewneck sweatshirt with a full-front DTG of a Roman battle scene \u2014 warriors, tigers, eagles, and chaos \u2014 set above the words \"Divide & Conquer\" in black script. Classic heavyweight fleece, pre-washed.",
+    "tagline": "",
+    "description": "",
     "images": [
       "/products/006-IMG_0063.webp"
     ],
@@ -295,7 +295,7 @@ window.showroomCollection=[
     "qualitySample": false,
     "qualityRevision": "archive-hq-v1",
     "modelStatus": "archive-artwork-refined",
-    "modelNote": "Updated 3D garment. Original archive artwork and product print references.",
+    "modelNote": "",
     "artworkSources": [
       {
         "filename": "back boys_.png",
@@ -316,8 +316,8 @@ window.showroomCollection=[
     "name": "Illuminati Crewneck",
     "chapter": "I",
     "price": "$80",
-    "tagline": "The order that does not announce itself.",
-    "description": "Red crewneck, front-printed with five hooded silhouettes framing a pyramid-and-eye seal. \"Illuminati\" set in black gothic lettering below. Heavyweight fleece, regular fit.",
+    "tagline": "",
+    "description": "",
     "images": [
       "/products/007-IMG_0064.webp"
     ],
@@ -334,7 +334,7 @@ window.showroomCollection=[
     "qualitySample": false,
     "qualityRevision": "archive-hq-v1",
     "modelStatus": "archive-artwork-refined",
-    "modelNote": "Updated 3D garment. Original archive artwork and product print references.",
+    "modelNote": "",
     "artworkSources": [
       {
         "filename": "illuminti.png",
@@ -350,8 +350,8 @@ window.showroomCollection=[
     "name": "All-Seeing Crewneck",
     "chapter": "I",
     "price": "$80",
-    "tagline": "She sees you seeing her seeing you.",
-    "description": "Vintage green raglan crewneck, chest-printed with a diptych: the pyramid-and-eye seal beside a woman covering one eye with her hand. The image says what the text won't. Cotton raglan, pre-shrunk.",
+    "tagline": "",
+    "description": "",
     "images": [
       "/products/008-IMG_0065.webp"
     ],
@@ -368,7 +368,7 @@ window.showroomCollection=[
     "qualitySample": false,
     "qualityRevision": "archive-hq-v1",
     "modelStatus": "archive-artwork-refined",
-    "modelNote": "Updated 3D garment. Original archive artwork and product print references.",
+    "modelNote": "",
     "artworkSources": [
       {
         "filename": "TAYLOR NP BORDER.png",
@@ -384,8 +384,8 @@ window.showroomCollection=[
     "name": "Sacred Masters Tee",
     "chapter": "III",
     "price": "$60",
-    "tagline": "Front: the masters. Back: the mysteries.",
-    "description": "A two-sided transmission. Front: an airbrushed sunburst with a mounted figure, layered against a chart of ascended masters. Back: \"serrania angelica\" \u2014 a dense collage of Kabbalistic diagrams, figures, and verse. Raw white, 6oz cotton, boxy fit.",
+    "tagline": "",
+    "description": "",
     "images": [
       "/products/018-IMG_0367.webp",
       "/products/019-IMG_0368.webp"
@@ -403,7 +403,7 @@ window.showroomCollection=[
     "qualitySample": false,
     "qualityRevision": "archive-hq-v1",
     "modelStatus": "archive-artwork-refined",
-    "modelNote": "Updated 3D garment. Original archive artwork and product print references.",
+    "modelNote": "",
     "artworkSources": [
       {
         "filename": "018-IMG_0367.png",
@@ -424,8 +424,8 @@ window.showroomCollection=[
     "name": "Project Star Gate Tee",
     "chapter": "III",
     "price": "$60",
-    "tagline": "Declassified. Still redacted.",
-    "description": "Declassified. Still redacted.",
+    "tagline": "",
+    "description": "",
     "images": [
       "/products/020-IMG_0369.webp",
       "/products/021-IMG_0370.webp"
@@ -443,7 +443,7 @@ window.showroomCollection=[
     "qualitySample": false,
     "qualityRevision": "archive-hq-v1",
     "modelStatus": "archive-artwork-refined",
-    "modelNote": "Updated 3D garment. Original archive artwork and product print references.",
+    "modelNote": "",
     "artworkSources": [
       {
         "filename": "project project.png",
@@ -464,8 +464,8 @@ window.showroomCollection=[
     "name": "Adonai 3/4 Sleeve",
     "chapter": "III",
     "price": "$120",
-    "tagline": "The name that cannot be spoken, worn.",
-    "description": "White boxy 3/4-sleeve tee, front-printed with a Star of David containing Adonai figures and flanked by Kabbalistic seals. The back carries the German esoteric chakra diagram \u2014 \"Der gantze Irdische Nat\u00fcrliche Finstere Mensch\" \u2014 in full-color print. Oversized cut.",
+    "tagline": "",
+    "description": "",
     "images": [
       "/products/027-IMG_0624.webp",
       "/products/026-IMG_0623.webp"
@@ -483,7 +483,7 @@ window.showroomCollection=[
     "qualitySample": false,
     "qualityRevision": "archive-hq-v1",
     "modelStatus": "archive-artwork-refined",
-    "modelNote": "Updated 3D garment. Original archive artwork and product print references.",
+    "modelNote": "",
     "artworkSources": [
       {
         "filename": "027-IMG_0624.png",
@@ -504,8 +504,8 @@ window.showroomCollection=[
     "name": "WANTED: Jesus Tee",
     "chapter": "IV",
     "price": "$60",
-    "tagline": "Last seen: at large.",
-    "description": "Raw white cotton baby tee, front-printed with a WANTED poster composition \u2014 Jesus of Nazareth, surrealist collage, apples with eyes, and your name half-visible underneath. A bounty for the person most worth knowing. Boxy crop, 6oz cotton.",
+    "tagline": "",
+    "description": "",
     "images": [
       "/products/035-IMG_0919.webp"
     ],
@@ -522,7 +522,7 @@ window.showroomCollection=[
     "qualitySample": false,
     "qualityRevision": "archive-hq-v1",
     "modelStatus": "archive-artwork-refined",
-    "modelNote": "Updated 3D garment. Original archive artwork and product print references.",
+    "modelNote": "",
     "artworkSources": [
       {
         "filename": "035-IMG_0919.png",
@@ -538,8 +538,8 @@ window.showroomCollection=[
     "name": "Pari Tee",
     "chapter": "IV",
     "price": "$60",
-    "tagline": "Front: the fairy. Back: the machine.",
-    "description": "A two-sided garment. Front: \"pari\" \u2014 a Persian fairy \u2014 flanked by two winged demonic figures in red and black. Back: an all-over text collage of American signifiers, cultural debris, and contradiction \u2014 Lucifer, AMER-I-CAN, YE-24, and the rest. White, regular fit, 6oz cotton.",
+    "tagline": "",
+    "description": "",
     "images": [
       "/products/043-IMG_1466.webp",
       "/products/042-IMG_1465.webp"
@@ -557,7 +557,7 @@ window.showroomCollection=[
     "qualitySample": false,
     "qualityRevision": "archive-hq-v1",
     "modelStatus": "archive-artwork-refined",
-    "modelNote": "Updated 3D garment. Original archive artwork and product print references.",
+    "modelNote": "",
     "artworkSources": [
       {
         "filename": "pari.png",
@@ -578,8 +578,8 @@ window.showroomCollection=[
     "name": "Rosary Heart Tank",
     "chapter": "II",
     "price": "$60",
-    "tagline": "Prayer worn on the body.",
-    "description": "White ribbed cotton maxi tank with a red rosary shaped into a heart at center chest. The beads are counted and labeled \u2014 each decade of the prayer printed in script inside the loop. Worn long, worn soft. Ribbed cotton, raw hem.",
+    "tagline": "",
+    "description": "",
     "images": [
       "/products/055-IMG_1747.webp",
       "/products/057-IMG_1749.webp"
@@ -597,7 +597,7 @@ window.showroomCollection=[
     "qualitySample": false,
     "qualityRevision": "archive-hq-v1",
     "modelStatus": "archive-artwork-refined",
-    "modelNote": "Updated 3D garment. Original archive artwork and product print references.",
+    "modelNote": "",
     "artworkSources": [
       {
         "filename": "red heart.PNG",
@@ -618,8 +618,8 @@ window.showroomCollection=[
     "name": "Every Kiss Begins With K Tank",
     "chapter": "II",
     "price": "$60",
-    "tagline": "A hallmark for the initiated.",
-    "description": "White ribbed maxi tank with an airbrushed composition of a rearing black horse and a dramatic painted face below \u2014 \"every kiss begins with K\" set in cursive above. All-over print, raw hem, worn long.",
+    "tagline": "",
+    "description": "",
     "images": [
       "/products/056-IMG_1748.webp"
     ],
@@ -636,7 +636,7 @@ window.showroomCollection=[
     "qualitySample": false,
     "qualityRevision": "archive-hq-v1",
     "modelStatus": "archive-artwork-refined",
-    "modelNote": "Updated 3D garment. Original archive artwork and product print references.",
+    "modelNote": "",
     "artworkSources": [
       {
         "filename": "056-IMG_1748.png",
@@ -652,8 +652,8 @@ window.showroomCollection=[
     "name": "Over the Hill Tee",
     "chapter": "IV",
     "price": "$60",
-    "tagline": "Past the summit. Still climbing.",
-    "description": "White cotton baby tee, front-printed with an airbrushed warrior figure \u2014 arms raised, battle-ready \u2014 in deep red. \"over the hill\" set below in casual black type. A contradiction. Cropped, boxy.",
+    "tagline": "",
+    "description": "",
     "images": [
       "/products/058-IMG_1830.webp",
       "/products/059-IMG_1833.webp"
@@ -671,7 +671,7 @@ window.showroomCollection=[
     "qualitySample": false,
     "qualityRevision": "archive-hq-v1",
     "modelStatus": "archive-artwork-refined",
-    "modelNote": "Updated 3D garment. Original archive artwork and product print references.",
+    "modelNote": "",
     "artworkSources": [
       {
         "filename": "over the hill.png",
@@ -687,8 +687,8 @@ window.showroomCollection=[
     "name": "Divine Mother Tee",
     "chapter": "II",
     "price": "$60",
-    "tagline": "She holds them all.",
-    "description": "Raw white cotton tee with a full-front DTG of a guardian angel surrounded by two cherubs \u2014 clouds, light, and \"Divine Mother\" in rose script below. Soft, clean print. Regular fit, 6oz cotton.",
+    "tagline": "",
+    "description": "",
     "images": [
       "/products/062-IMG_2054.webp"
     ],
@@ -705,7 +705,7 @@ window.showroomCollection=[
     "qualitySample": false,
     "qualityRevision": "archive-hq-v1",
     "modelStatus": "archive-artwork-refined",
-    "modelNote": "Updated 3D garment. Original archive artwork and product print references.",
+    "modelNote": "",
     "artworkSources": [
       {
         "filename": "divine mother.png",
@@ -721,8 +721,8 @@ window.showroomCollection=[
     "name": "God's Chariot Crop",
     "chapter": "III",
     "price": "$60",
-    "tagline": "The throne that moves.",
-    "description": "Cream ribbed crop-sleeve sweater with an airbrushed back print \u2014 angel figures riding a golden chariot amid fire and trumpets, \"Gods Chariot\" in yellow script below. Cropped, wide-arm fit. Ribbed cotton, pre-washed.",
+    "tagline": "",
+    "description": "",
     "images": [
       "/products/069-IMG_2308.webp"
     ],
@@ -739,7 +739,7 @@ window.showroomCollection=[
     "qualitySample": false,
     "qualityRevision": "archive-hq-v1",
     "modelStatus": "archive-artwork-refined",
-    "modelNote": "Updated 3D garment. Original archive artwork and product print references.",
+    "modelNote": "",
     "artworkSources": [
       {
         "filename": "gods chariot.png",
@@ -755,8 +755,8 @@ window.showroomCollection=[
     "name": "Apple Gloves",
     "chapter": "II",
     "price": "$35",
-    "tagline": "The forbidden fruit, hand-painted.",
-    "description": "A pair of white work gloves hand-painted with eye-faced apples \u2014 one red on the left, one blue on the right. Each pair is unique; the painting registers differently on every casting.",
+    "tagline": "",
+    "description": "",
     "images": [
       "/products/074-IMG_2335.webp"
     ],
@@ -773,7 +773,7 @@ window.showroomCollection=[
     "qualitySample": false,
     "qualityRevision": "accessory-refined-v1",
     "modelStatus": "construction-unverified",
-    "modelNote": "Refined white cotton glove pair with individual fingers, open cuffs and the original red and blue apple artwork. Proportions are a visualization concept, not a measured scan."
+    "modelNote": ""
   },
   {
     "id": "28",
@@ -781,8 +781,8 @@ window.showroomCollection=[
     "name": "Oh Allah Tee",
     "chapter": "I",
     "price": "$60",
-    "tagline": "A dua for the distracted heart.",
-    "description": "Neon yellow cotton baby tee, printed with two mirrored lion figures and a dua in Arabic script \u2014 followed in English below. Bleached-out, sun-stressed. A plea and a warning in the same breath. Boxy crop.",
+    "tagline": "",
+    "description": "",
     "images": [
       "/products/076-IMG_3178.webp",
       "/products/077-IMG_3180.webp"
@@ -800,7 +800,7 @@ window.showroomCollection=[
     "qualitySample": false,
     "qualityRevision": "archive-hq-v1",
     "modelStatus": "archive-artwork-refined",
-    "modelNote": "Updated 3D garment. Original archive artwork and product print references.",
+    "modelNote": "",
     "artworkSources": [
       {
         "filename": "076-IMG_3178.png",
@@ -821,8 +821,8 @@ window.showroomCollection=[
     "name": "Atlantis Parlour Tank",
     "chapter": "IV",
     "price": "$60",
-    "tagline": "Every pleasure has a number.",
-    "description": "White ribbed maxi tank dip-dyed red at the shoulders, printed all-over with classified-looking adult newspaper advertisements \u2014 \"The Atlantis Parlour,\" \"Easy Pleasures,\" \"Satisfaction Guaranteed.\" Found language, worn as text. Raw hem.",
+    "tagline": "",
+    "description": "",
     "images": [
       "/products/079-IMG_3462.webp",
       "/products/080-IMG_3463.webp"
@@ -840,7 +840,7 @@ window.showroomCollection=[
     "qualitySample": false,
     "qualityRevision": "archive-hq-v1",
     "modelStatus": "archive-artwork-refined",
-    "modelNote": "Updated 3D garment. Original archive artwork and product print references.",
+    "modelNote": "",
     "artworkSources": [
       {
         "filename": "7.png",
@@ -861,8 +861,8 @@ window.showroomCollection=[
     "name": "007 Angels Tee",
     "chapter": "IV",
     "price": "$60",
-    "tagline": "Licensed to feel.",
-    "description": "Raw white cotton tee, airbrushed with two identical wingless angels in blue and pink, crossed revolvers at center chest. \"007\" in rose-pink block type below. The baroque meets the bargain rack. Regular fit, 6oz cotton.",
+    "tagline": "",
+    "description": "",
     "images": [
       "/products/082-IMG_5473.webp"
     ],
@@ -879,7 +879,7 @@ window.showroomCollection=[
     "qualitySample": false,
     "qualityRevision": "archive-hq-v1",
     "modelStatus": "archive-artwork-refined",
-    "modelNote": "Updated 3D garment. Original archive artwork and product print references.",
+    "modelNote": "",
     "artworkSources": [
       {
         "filename": "082-IMG_5473.png",
@@ -895,8 +895,8 @@ window.showroomCollection=[
     "name": "Bulletproof Tee",
     "chapter": "IV",
     "price": "$60",
-    "tagline": "Tested, not certified.",
-    "description": "Raw white cotton tee, airbrushed with a full-front composition of a woman in chains with two crossed swords above \u2014 \"Bulletproof\" in hand-script at the top. Worn, saturated, lot-varied. Regular fit, 6oz cotton.",
+    "tagline": "",
+    "description": "",
     "images": [
       "/products/094-IMG_6621.webp"
     ],
@@ -913,7 +913,7 @@ window.showroomCollection=[
     "qualitySample": false,
     "qualityRevision": "archive-hq-v1",
     "modelStatus": "archive-artwork-refined",
-    "modelNote": "Updated 3D garment. Original archive artwork and product print references.",
+    "modelNote": "",
     "artworkSources": [
       {
         "filename": "094-IMG_6621.png",
@@ -929,8 +929,8 @@ window.showroomCollection=[
     "name": "Eternal Thermal",
     "chapter": "II",
     "price": "$120",
-    "tagline": "The only word worth repeating.",
-    "description": "Cream ribbed thermal long-sleeve, airbrushed with a dramatic pink-washed face, cross, heart, and \"AMEN\" \u2014 \"Eternal\" in black script below with a red lip print. The devotion is sincere. Worn soft.",
+    "tagline": "",
+    "description": "",
     "images": [
       "/products/089-IMG_6048.webp"
     ],
@@ -947,7 +947,7 @@ window.showroomCollection=[
     "qualitySample": false,
     "qualityRevision": "archive-hq-v1",
     "modelStatus": "archive-artwork-refined",
-    "modelNote": "Updated 3D garment. Original archive artwork and product print references.",
+    "modelNote": "",
     "artworkSources": [
       {
         "filename": "089-IMG_6048.png",
@@ -963,8 +963,8 @@ window.showroomCollection=[
     "name": "Eternal Crewneck",
     "chapter": "II",
     "price": "$80",
-    "tagline": "Girl with a pearl earring. Eternal.",
-    "description": "Butter-yellow crewneck sweatshirt with an oversized airbrushed face \u2014 Vermeer-inspired, rendered in blue and pink tones \u2014 and \"Eternal\" in black gothic script. \"honey\" in small script at the collar. Pre-washed heavyweight fleece.",
+    "tagline": "",
+    "description": "",
     "images": [
       "/products/093-IMG_6620.webp"
     ],
@@ -981,7 +981,7 @@ window.showroomCollection=[
     "qualitySample": false,
     "qualityRevision": "archive-hq-v1",
     "modelStatus": "archive-artwork-refined",
-    "modelNote": "Updated 3D garment. Original archive artwork and product print references.",
+    "modelNote": "",
     "artworkSources": [
       {
         "filename": "093-IMG_6620.png",
@@ -997,8 +997,8 @@ window.showroomCollection=[
     "name": "Kiss Rosary Tee",
     "chapter": "II",
     "price": "$60",
-    "tagline": "Pray for it. Kiss it. Both.",
-    "description": "Raw white cotton tee, airbrushed with a full-body angel figure \u2014 luminous blue, reaching \u2014 and a red rosary heart at the chest. \"kiss\" in cursive at the hem. Pink-red wash from airbrush gives a relic warmth. Regular fit.",
+    "tagline": "",
+    "description": "",
     "images": [
       "/products/096-IMG_6626.webp",
       "/products/097-IMG_6627.webp"
@@ -1016,7 +1016,7 @@ window.showroomCollection=[
     "qualitySample": false,
     "qualityRevision": "archive-hq-v1",
     "modelStatus": "archive-artwork-refined",
-    "modelNote": "Updated 3D garment. Original archive artwork and product print references.",
+    "modelNote": "",
     "artworkSources": [
       {
         "filename": "096-IMG_6626.png",
@@ -1037,8 +1037,8 @@ window.showroomCollection=[
     "name": "Jesus Is My Health Insurance Hoodie",
     "chapter": "IV",
     "price": "$80",
-    "tagline": "Better coverage. No co-pay.",
-    "description": "Gold Champion reverse-weave hoodie, front-printed with a blurred diptych of two figures and the text \"Jesus Is My Health Insurance.\" A policy statement. Heavyweight cotton, kangaroo pocket, drawstring hood.",
+    "tagline": "",
+    "description": "",
     "images": [
       "/products/114-Photoroom_20251017_091003.webp"
     ],
@@ -1055,7 +1055,7 @@ window.showroomCollection=[
     "qualitySample": false,
     "qualityRevision": "archive-hq-v1",
     "modelStatus": "archive-artwork-refined",
-    "modelNote": "Updated 3D garment. Original archive artwork and product print references.",
+    "modelNote": "",
     "artworkSources": [
       {
         "filename": "114-Photoroom_20251017_091003.png",
@@ -1071,8 +1071,8 @@ window.showroomCollection=[
     "name": "GOD Loves YOU!!! Tee",
     "chapter": "IV",
     "price": "$60",
-    "tagline": "He has a great plan. He told them.",
-    "description": "White cotton tee, printed all-over with two anime-style doll figures and a serpent-eye composition below. \"GOD Loves YOU!!! He Has A Great Plan For YOUR Life\" in blue bold type. The sincerity is the whole point. Regular fit, 6oz cotton.",
+    "tagline": "",
+    "description": "",
     "images": [
       "/products/104-IMG_6806.webp"
     ],
@@ -1089,7 +1089,7 @@ window.showroomCollection=[
     "qualitySample": false,
     "qualityRevision": "archive-hq-v1",
     "modelStatus": "archive-artwork-refined",
-    "modelNote": "Updated 3D garment. Original archive artwork and product print references.",
+    "modelNote": "",
     "artworkSources": [
       {
         "filename": "104-IMG_6806.png",
@@ -1105,8 +1105,8 @@ window.showroomCollection=[
     "name": "Jesus Is My Companion Tee",
     "chapter": "II",
     "price": "$60",
-    "tagline": "Present in the room. Always.",
-    "description": "Raw white cotton tee, airbrushed with a large pink-washed devotional face, cross, and \"Jesus is my companion\" in flowing script at top. \"AMEN\" in red below the cross. Regular fit, soft-hand airbrush finish.",
+    "tagline": "",
+    "description": "",
     "images": [
       "/products/112-Photoroom_20251017_090559.webp"
     ],
@@ -1123,7 +1123,7 @@ window.showroomCollection=[
     "qualitySample": false,
     "qualityRevision": "archive-hq-v1",
     "modelStatus": "archive-artwork-refined",
-    "modelNote": "Updated 3D garment. Original archive artwork and product print references.",
+    "modelNote": "",
     "artworkSources": [
       {
         "filename": "112-Photoroom_20251017_090559.png",
@@ -1139,8 +1139,8 @@ window.showroomCollection=[
     "name": "Spiritual Warfare Tank",
     "chapter": "I",
     "price": "$60",
-    "tagline": "The war no one admits is happening.",
-    "description": "White ribbed racerback maxi tank, chest-printed with \"Spiritual Warfare\" in hand-script red italics. The text is the design. Worn long, worn every day. Ribbed cotton, raw hem.",
+    "tagline": "",
+    "description": "",
     "images": [
       "/products/113-Photoroom_20251017_090747.webp"
     ],
@@ -1157,7 +1157,7 @@ window.showroomCollection=[
     "qualitySample": false,
     "qualityRevision": "archive-hq-v1",
     "modelStatus": "archive-artwork-refined",
-    "modelNote": "Updated 3D garment. Original archive artwork and product print references.",
+    "modelNote": "",
     "artworkSources": [
       {
         "filename": "spiritual warfare (1).png",
@@ -1173,8 +1173,8 @@ window.showroomCollection=[
     "name": "WARLORD Longsleeve",
     "chapter": "IV",
     "price": "$120",
-    "tagline": "The title, not the man.",
-    "description": "Heavy black long-sleeve tee, chest-printed with \"WARLORD\" in blood-red airbrushed lettering \u2014 raised from the fabric like a scar. A name. A rank. Heavyweight cotton, regular fit.",
+    "tagline": "",
+    "description": "",
     "images": [
       "/products/118-warlord-f.webp"
     ],
@@ -1191,7 +1191,7 @@ window.showroomCollection=[
     "qualitySample": false,
     "qualityRevision": "archive-hq-v1",
     "modelStatus": "archive-artwork-refined",
-    "modelNote": "Updated 3D garment. Original archive artwork and product print references.",
+    "modelNote": "",
     "artworkSources": [
       {
         "filename": "WAR LORD.png",

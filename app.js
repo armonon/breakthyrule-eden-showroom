@@ -167,7 +167,7 @@ function updateProduct(side='front'){
  $('collection-select').replaceChildren(...collection.flatMap((entry,index)=>{if(shop.isOpen()&&!(entry.images||[]).some(src=>src.startsWith('/products/')))return [];const option=document.createElement('option');option.value=index;option.textContent=entry.id+' / '+entry.name;return [option];}));
  $('collection-select').value=String(state.selected);
  $('product-title').textContent=item.name;$('piece-number').textContent='PIECE '+item.id+' / '+collection.length+' GARMENTS';
- document.querySelector('.product-description').textContent=item.description||item.tagline||'Product photography sourced from the public Break Thy Rule site.';
+ document.querySelector('.product-description').textContent=item.description||'';
  $('model-status').textContent=item.modelNote||'';
  $('retry-model').hidden=true;$('show-3d').disabled=!spinViewer||!item.model;
  showSide(side);
