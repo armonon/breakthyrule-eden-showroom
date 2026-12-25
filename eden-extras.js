@@ -12,7 +12,7 @@ window.createEdenExtras=function({T,scene,camera,garden,combat,secrets,collectio
  function indexOf(...needles){for(const n of needles){const i=collection.findIndex(c=>(c.name+' '+(c.model||'')).toLowerCase().includes(n));if(i>=0)return i;}return 0;}
  async function garmentModel(index,height=.55){
   const item=collection[index],url=item.rackModel||item.model;let model;
-  if(url&&window.showroomAssets&&window.prepareCollectionModel){try{model=window.prepareCollectionModel(T,(await window.showroomAssets.model(url)).scene);}catch{}}
+  if(url&&window.showroomAssets&&window.edenGarment){try{model=await window.edenGarment(T,item,1024);}catch{}}
   if(!model){const image=item.images?.[0]||item.image;const t=new T.TextureLoader().load(image);t.colorSpace=T.SRGBColorSpace;model=new T.Mesh(new T.PlaneGeometry(.5,.6),new T.MeshStandardMaterial({map:t,side:T.DoubleSide,transparent:true,alphaTest:.1}));model.userData.size=[.5,.6,.01];}
   const size=model.userData.size||[1,1,1];model.scale.setScalar(height/Math.max(.01,size[1]));return model;
  }

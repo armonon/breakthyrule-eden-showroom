@@ -592,7 +592,9 @@ const server = http.createServer(async (req, res) => {
       return send(res,200,JSON.stringify(result),{'Content-Type':'application/json'});
     }
     if(url.pathname.startsWith('/api/valley/')) {
-      if(!sameOrigin(req)) throw new HttpError(403,'Cross-site request refused.');
+      // Raids come from the public site too, through its own address (netlify.toml): a village is owned by its secret, not by
+      // a cookie, so another origin can do nothing a stranger could not. Everything else here stays same-origin.
+      if(!sameOrigin(req) && !(url.pathname==='/api/valley/raids' && CITY_ORIGINS.has(req.headers.origin))) throw new HttpError(403,'Cross-site request refused.');
       if(await valleyMind.handle(req,res,url,{readBody,send,ip:clientIp(req)})) return;
       if(await valleyRaids.handle(req,res,url,{readBody,send,ip:clientIp(req)})) return;
       if(await valleyWorld.handle(req,res,url,{send,ip:clientIp(req)})) return;

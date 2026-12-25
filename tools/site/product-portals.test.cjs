@@ -23,6 +23,7 @@ function harness({ covered = false, deferred = false, sharedVisibility = true } 
       const classes = new Set();
       this.classList = { add: name => classes.add(name), remove: name => classes.delete(name) };
     }
+    closest() { return null; }
     addEventListener(name, fn) { if (!this.events.has(name)) this.events.set(name, new Set()); this.events.get(name).add(fn); }
     removeEventListener(name, fn) { this.events.get(name)?.delete(fn); }
     emit(name) { for (const fn of this.events.get(name) || []) fn({}); }
@@ -33,6 +34,7 @@ function harness({ covered = false, deferred = false, sharedVisibility = true } 
     getContext() { return { clearRect() {}, drawImage() {} }; }
   }
   const document = new Element();
+  document.documentElement = { classList: { contains: () => false } };
   document.hidden = false; document.readyState = 'complete';
   document.getElementById = () => null; document.createElement = () => new Element();
   const media = new Element(); media.matches = false;

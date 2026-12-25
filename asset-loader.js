@@ -99,6 +99,8 @@
   tick,
   flush(){const n=wanted.size;for(const texture of [...wanted])upload(texture);if(n)onUpload?.();return n;},
   release(texture){if(held.has(texture))upload(texture);},
+  // For a picture another renderer draws (the garment viewer): that one never asks here, so the picture would stay blank.
+  free(texture){if(held.has(texture)){forget(texture);setter.call(texture,true);}},
   pending:()=>holding,
   inspect:()=>({...stats,holding,wanted:wanted.size,attached:!!renderer,off})
  };

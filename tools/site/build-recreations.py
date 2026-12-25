@@ -200,6 +200,7 @@ def main():
     made = [new.get(i['id']) or old.get(i['id']) for i in SPEC]; made = [m for m in made if m]
     for row in new.values(): print(row['id'], row['cloth'], row['tall'], {k: row[k]['box'] for k in ('front', 'back') if k in row})
     file.write_text(json.dumps({'items': made}, indent=1) + '\n')
+    import importlib; sys.path.insert(0, str(Path(__file__).parent)); importlib.import_module('build-dark-prints').main([r['id'] for r in new.values()] if args else ())
     # Which gallery photo has which 3D version.
     def seen(item, photo):  # a photo of the back opens on the back
         spec = next(x for x in SPEC if x['id'] == item['id']); back = spec.get('back', {}).get('photo', '-').rsplit('/', 1)[-1].rsplit('.', 1)[0].lower()
