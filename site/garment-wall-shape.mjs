@@ -72,7 +72,7 @@ function mountGrid(host,items,opts={}){
  host.classList.add('gw-gridded','gw-pols','gw-game');host.append(grid,more,foot);
  const fine=matchMedia('(hover:hover) and (pointer:fine)'),still=matchMedia('(prefers-reduced-motion: reduce)');
  const cards=items.map((it,i)=>{
-  const pic=h('img',{src:it.thumb,alt:it.alt||it.name||'',loading:'lazy',decoding:'async',width:480,height:480});
+  const pic=h('img',{alt:it.alt||it.name||'',loading:'lazy',decoding:'async',width:480,height:480,src:it.thumb});
   if(it.src&&it.src!==it.thumb){pic.srcset=`${it.thumb} 480w, ${it.src} 1200w`;pic.sizes='(max-width:680px) 46vw, 26vw';}
   if(it.turn)pic.style.setProperty('--gw-turn',`${+it.turn}deg`);
   const face=h('span',{className:'gw-pol-card'},
@@ -176,7 +176,7 @@ export async function mountGarmentWall(host,opts={}){
 
  // Each piece: where it is (x,y in px), where it is going, how much it swells, its own float.
  const pieces=items.map((it,i)=>{
-  const img=h('img',{src:it.thumb,alt:'',decoding:'async',loading:'lazy',draggable:false,width:480,height:480});
+  const img=h('img',{alt:'',decoding:'async',loading:'lazy',draggable:false,width:480,height:480,src:it.thumb});
   const label=[it.name||'Archive piece',it.price].filter(Boolean).join(', ');
   const el=it.href?h('a',{className:'gw-item',href:it.href,ariaLabel:label},img):h('button',{type:'button',className:'gw-item',ariaLabel:label+', open photograph'},img);
   if(!it.href)el.onclick=()=>{big.src=it.src;big.alt=it.alt;dialog.showModal();};

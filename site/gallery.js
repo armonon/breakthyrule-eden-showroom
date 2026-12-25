@@ -33,7 +33,7 @@
  function render(){
   shown=filter==='all'?items:items.filter(i=>i.category===filter);
   layout(shown.map((item,i)=>{
-   const picture=el('img',{src:item.thumb||item.src,alt:item.alt,loading:'lazy',decoding:'async'});
+   const picture=el('img',{alt:item.alt,loading:'lazy',decoding:'async',src:item.thumb||item.src});
    if(item.ratio){picture.width=600;picture.height=Math.round(600*item.ratio);}
    const fig=el('figure',{tabIndex:0,className:'cat-'+item.category},
     el('span',{className:'plate-tag',textContent:'Pl. '+window.siteRoman(i+1)}),

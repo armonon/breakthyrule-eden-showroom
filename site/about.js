@@ -31,6 +31,7 @@
  let turn = 0;
  let epoch = 0;
  const animated = () => motion && !media.matches && !document.hidden && inView;
+ const warm = [];
  function load(src) {
   if (cache.has(src)) return cache.get(src);
   const promise = new Promise((resolve,reject) => {
@@ -178,8 +179,7 @@
   const slot={...collection,img,button,canvas,description,index:0,cycle:0,token:0,busy:false,finish:null};
   slots.push(slot);
   button.addEventListener('click',async()=>{stopTimer();await advance(slot,true);schedule();});
-  load(collection.images[0][0]).catch(()=>{});
-  load(collection.images[1][0]).catch(()=>{});
+  warm.push(collection.images[0][0],collection.images[1][0]);
  });
  if(!slots.length)return;
  motionButton.hidden=false;if(hint)hint.hidden=false;
@@ -188,6 +188,10 @@
  document.addEventListener('visibilitychange',sync);
  const observer=new IntersectionObserver(entries=>{inView=entries[0]?.isIntersecting??true;sync();});
  observer.observe(zone);
+ // The first pictures are fetched ahead only once the block is near: it sits far down the page, and at page load
+ // they competed with what is on screen.
+ const near=new IntersectionObserver(entries=>{if(!entries.some(e=>e.isIntersecting))return;near.disconnect();warm.splice(0).forEach(src=>load(src).catch(()=>{}));},{rootMargin:'900px 0px'});
+ near.observe(zone);
  const resize=new ResizeObserver(()=>{slots.forEach(slot=>{if(slot.finish)slot.finish();});});
  slots.forEach(slot=>resize.observe(slot.button));
  window.addEventListener('pagehide',()=>{stopTimer();settle();});

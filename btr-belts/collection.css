@@ -14,3 +14,7 @@ body.belt-product .btr-look-hotspot,body.belt-product .btr-look-launch{display:n
 /* Belt models float on the page, without a studio backdrop or panel. */
 .belt-card,.belt-card-image,.has-live-preview.belt-card-image,.btr-belt-category,.btr-belt-category .equipment-art,.btr-belt-category .has-live-preview{background:transparent!important;box-shadow:none!important}
 .belt-card,.btr-belt-category{border:0}
+
+/* Hold the featured viewer's place until belt-stage.js builds it, so the collection below does not jump down. */
+#belt-collection-stage:empty{aspect-ratio:8/5;margin-bottom:93px}
+@media(max-width:600px){#belt-collection-stage:empty{aspect-ratio:1/1.08;margin-bottom:131px}}

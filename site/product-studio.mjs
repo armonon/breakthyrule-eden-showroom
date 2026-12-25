@@ -141,9 +141,11 @@ function mountOptions(){
   if(!url){previewNote.textContent='Graphics are saved. Placement is confirmed by the studio for this silhouette.';return;}
   printingBusy=true;save.disabled=true;
   try{
-   if(currentURL!==url||(modelLoading&&modelLoading.url!==url)){if(modelLoading?.url!==url)modelLoading={url,promise:viewer.load(url)};await modelLoading.promise;currentURL=url;printer=null;}
+   if(currentURL!==url||(modelLoading&&modelLoading.url!==url)){if(modelLoading?.url!==url)modelLoading={url,promise:viewer.load(url)};const loading=modelLoading;await loading.promise;if(modelLoading===loading){currentURL=url;printer=null;}}
+   // A newer choice is already being drawn and finishes the job. Starting again from here made two quick choices
+   // (size, then fit, before the model had loaded) restart each other for ever, with the button left disabled.
+   if(token!==previewToken)return;
    if(!keep)prepareGraphicBase(viewer.model());
-   if(token!==previewToken){updatePreview();return;}
    if(keep)tintProductDesign(viewer.model(),chosen.labMode==='random'?'random':chosen.color,design,chosen.productDesign?.graphic,chosen.customColor);
    else{printer ||= createPrinter(viewer);const color=chosen.labMode==='random'?'#a6a28f':chosen.color==='white'?'#eeeae0':chosen.color==='custom'?chosen.customColor:'#151619';await printer.apply({kind:chosen.garment,plan:{front:chosen.artwork==='pick'&&chosen.picks.front.length?{kind:'refs',ids:chosen.picks.front,layers:chosen.graphicLayout?.front}:null,back:chosen.artwork==='pick'&&chosen.picks.back.length?{kind:'big',ids:chosen.picks.back,layers:chosen.graphicLayout?.back}:null},color:new window.THREE.Color(color),backSize:chosen.backSize,print:{x:0,y:0,scale:1},uploads:chosen.uploads||[]});}
    if(token!==previewToken)return;previewFailed=false;retryPreview.hidden=true;viewer.redraw();graphicsEditor?.previewReady();

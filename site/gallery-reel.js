@@ -85,7 +85,9 @@
     a.setAttribute('aria-label', (photo.alt || 'Break Thy Rule photograph') + ' — open the gallery');
     const img = document.createElement('img');
     // Product photographs have 480 px copies in /products/thumb/ for this ~200 px strip.
-    img.src = photo.thumb || (photo.src || '').replace(/^\/products\/web\//, '/products/thumb/'); img.alt = ''; img.loading = index < 4 ? 'eager' : 'lazy'; img.decoding = 'async'; img.draggable = false;
+    img.loading = index < 4 ? 'eager' : 'lazy'; img.decoding = 'async'; img.alt = ''; img.draggable = false;
+    // loading is set before src: an address given first starts the download at once, whatever comes after.
+    img.src = photo.thumb || (photo.src || '').replace(/^\/products\/web\//, '/products/thumb/');
     img.addEventListener('error', () => { if (photo.src && img.getAttribute('src') !== photo.src) img.src = photo.src; }, {once:true});
     a.append(img); group.append(a);
    }

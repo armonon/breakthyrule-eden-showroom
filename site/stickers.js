@@ -9,7 +9,7 @@
  const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
  const rand=(a,b)=>a+Math.random()*(b-a);
  const shuffle=list=>{const a=list.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
- const img=(src,alt='',extra={})=>el('img',{src,alt,loading:'lazy',decoding:'async',draggable:false,...extra});
+ const img=(src,alt='',extra={})=>el('img',{alt,loading:'lazy',decoding:'async',draggable:false,...extra,src});
  const openGraphic=item=>window.breakthyruleGallery?.openLightbox(graphics,graphics.indexOf(item),'graphics');
  const readable=n=>n.length<=24&&/[a-z]{2}/i.test(n)&&!/\d{3,}|^img\b|chatgpt|gemini|copy|[a-z0-9]{12,}/i.test(n);
 

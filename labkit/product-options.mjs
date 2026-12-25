@@ -21,7 +21,7 @@ const hexColor = value => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(va
 export function normalizeStudioProduct(raw, artworkPool = []) {
  // Keep legacy records readable, but new configurations use the available white gloves.
  const productId=raw?.productId==='accessory-apple-gloves-black'?'accessory-gloves-white':raw?.productId;
- const p = STUDIO_PRODUCTS[productId];
+ const p = typeof productId === 'string' && Object.hasOwn(STUDIO_PRODUCTS, productId) ? STUDIO_PRODUCTS[productId] : null;
  if (!p || p.available === false) return { ok:false, errors:['This product is no longer in the collection.'] };
  const q=raw.quantity??1;
  if (!Number.isInteger(q)||q<1||q>5) return {ok:false,errors:['Quantity must be 1–5.']};
