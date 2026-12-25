@@ -43,8 +43,20 @@
 #style-lab .sl-keys{opacity:.55;font-size:11px}
 #style-lab .sl-empty{grid-column:1/-1;opacity:.6;padding:12px}
 @media (max-width:640px),(pointer:coarse) and (max-height:560px){
- #style-lab{top:auto;left:8px;right:8px;bottom:8px;width:auto;height:min(70vh,580px)}
+ #style-lab{top:auto;left:8px;right:8px;bottom:8px;width:auto;height:min(62vh,580px);overflow:auto;overscroll-behavior:contain;padding-top:0}
  #style-lab .sl-keys{display:none}
+ #style-lab header{position:sticky;top:0;z-index:3;margin:0 -14px;padding:10px 14px 8px;background:#14120f}
+ #style-lab .sl-grid{flex:none;overflow:visible}
+ #style-lab .sl-now small{min-height:0;font-size:13px}#style-lab .sl-count{font-size:13px}
+ #style-lab button{min-height:44px;font-size:12px}#style-lab input{min-height:44px;font-size:16px;box-sizing:border-box}
+ #style-lab .sl-stack button[data-act="flip"]{min-width:44px}
+ #style-lab .sl-tile{padding-right:46px;min-height:52px}#style-lab .sl-tile i{font-size:12px}
+ #style-lab .sl-star{top:0;right:0;width:44px;height:100%;font-size:18px}
+ #style-lab .sl-tile[data-layer]::after{right:44px}
+}
+/* A phone on its side: down the right, so the picture being styled stays in view beside it. */
+@media (pointer:coarse) and (max-height:560px) and (min-width:560px){
+ #style-lab{top:8px;left:auto;right:max(8px,env(safe-area-inset-right));width:min(46vw,370px);height:auto}
 }`;
 
  function build(){

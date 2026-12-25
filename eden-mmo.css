@@ -72,7 +72,13 @@ body.eden-menus .eden-bar .social-dot.live{background:var(--mmo-green)!important
 
 /* Controls card tables. */
 #controls-card :is(section,.controls-section,table,div){border-color:var(--mmo-bronze)!important}
-#controls-card :is(td,th,dt,dd,li,span,p){color:var(--mmo-parch)!important}
+#controls-card .controls-grid section{background:#14120c!important}
+#controls-card .controls-grid section.current{border-color:var(--mmo-gold)!important;box-shadow:0 0 0 1px var(--mmo-gold)!important}
+#controls-card .controls-grid section.current h3::after{color:var(--mmo-green)!important}
+#controls-card .controls-grid h3{font-size:16px!important}
+#controls-card .controls-grid dt{color:var(--mmo-gold-hi)!important}
+#controls-card footer button{min-height:44px;padding:0 16px;background:linear-gradient(var(--mmo-stone-3),var(--mmo-stone-2));color:var(--mmo-parch);border:1px solid var(--mmo-bronze);border-radius:4px;cursor:pointer}
+#controls-card :is(td,th,dd,li,span,p){color:var(--mmo-parch)!important}
 #controls-card :is(h3,caption,strong){color:var(--mmo-gold-hi)!important;font-family:var(--mmo-serif)!important;font-weight:400!important}
 
 /* Phone menu extras. */
@@ -101,3 +107,14 @@ body.eden-mobile-explore .em-top-actions button:active{color:var(--mmo-green)!im
 @media(pointer:coarse){#play-menu :is(.ps-choice button,.play-graphics-options button,.ps-select,.ps-reset){min-height:44px}#play-menu .ps-row input[type=range]{height:36px;margin:0}}
 /* A narrow screen: the value stands beside its name, the slider runs under both. */
 @media(max-width:560px){#play-menu .ps-row input[type=range]{order:3}}
+
+/* The residents' card wears the same stone and bronze as the menus it opens from. */
+#resident-dialog{background:var(--mmo-panel);color:var(--mmo-parch);border:2px solid var(--mmo-bronze);box-shadow:var(--mmo-frame),0 24px 70px #000c}
+#resident-dialog :is(header,footer,#resident-list li){border-color:rgb(139 106 44 / .45)}
+#resident-dialog h2{color:var(--mmo-gold-hi)}
+#resident-dialog #resident-list small{color:var(--mmo-parch-dim);font-size:13px}
+#resident-dialog #resident-list strong{font-size:16px}
+#resident-dialog #resident-list img{background:#0c0b07;border:1px solid rgb(139 106 44 / .6)}
+#resident-dialog button{color:var(--mmo-gold-hi);background:#14120c;border-color:var(--mmo-bronze);min-height:44px}
+#resident-dialog #resident-concepts{font-size:14px;padding:0 14px;border:1px solid var(--mmo-bronze);border-radius:4px}
+#resident-dialog::backdrop{background:rgb(4 8 5 / .6);backdrop-filter:blur(2px)}
