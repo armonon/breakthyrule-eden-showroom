@@ -211,6 +211,6 @@ body:has(#viewer.on-stickerboard) #thumbs button{background:#0b0b0b!important;bo
 
 /* The line over a product's name is in product.html and wears its type before the page's script has run. */
 .product-info > .studio-origin{font:700 10px/1.5 'Courier New',monospace;letter-spacing:.15em;margin:0 0 12px}
-.product-info > .studio-origin[data-two]{min-height:3em}
+@media(max-width:560px){.product-info > .studio-origin[data-two]{min-height:3em}}/* two lines only on a phone */
 /* A belt or accessory swaps in a taller viewer of its own: there the words wait under the kept height as before. */
 @media(max-width:900px){html body.silkroad-product .product-page:has(> #viewer[data-own]){align-content:normal}}
