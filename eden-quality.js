@@ -225,6 +225,9 @@ window.createSmallCull=function(T,{ratio=.006,keep=[]}={}){
  proto.intersectsObject=function(o){
   if(o.isInstancedMesh&&!o.count)return false;// an empty batch still costs a whole draw's set-up
   if(on&&o.__twin)return false;// drawn by its shared batch (createTwins)
+  // Glass seen from both sides is drawn twice, and Three prepares its material afresh for each half, every frame (about 0.1 ms
+  // a pane on a slow phone). On phones one pass draws both sides.
+  if(on){const m=o.material;if(m&&m.transparent===true&&m.side===2&&m.forceSinglePass===false)m.forceSinglePass=true;}
   if(on&&o.geometry){const g=o.geometry;if(!g.boundingSphere)g.computeBoundingSphere();const e=o.matrixWorld.elements,
     s2=Math.max(e[0]*e[0]+e[1]*e[1]+e[2]*e[2],e[4]*e[4]+e[5]*e[5]+e[6]*e[6],e[8]*e[8]+e[9]*e[9]+e[10]*e[10]),r2=g.boundingSphere.radius*g.boundingSphere.radius*s2,
     c=g.boundingSphere.center,dx=e[0]*c.x+e[4]*c.y+e[8]*c.z+e[12]-eye.x,dy=e[1]*c.x+e[5]*c.y+e[9]*c.z+e[13]-eye.y,dz=e[2]*c.x+e[6]*c.y+e[10]*c.z+e[14]-eye.z;
