@@ -84,8 +84,8 @@ root.createNuAppleBuild=function({T,district,ground=()=>0,mobile=false,clock=()=
 
  // ------------------------------------------------------------------ what stands now
  const quarter=s=>s.x<-34?'west':s.x<10?'middle':'east',HIDDEN=new T.MeshBasicMaterial({visible:false});
- const solidsOf=new Map(),quarters=new Map(),wanted=new Map();let sig='',active=null,shown=null,checkAt=0,myWalls=[],mySurfaces=[],proxy=null,ruined=new Set(),forced=null,lastDay=null,busy=0;
- const keyOf=(w,sc)=>[w.site,w.kind,w.style,w.level,w.name,w.who,sc?1:0].join('|'),ask=(w,sc,more)=>({w,scaffold:sc,...more,y:W.site(w.site).y??floorOf(W.site(w.site))});
+ const solidsOf=new Map(),quarters=new Map(),wanted=new Map();let sig='',active=null,shown=null,checkAt=0,myWalls=[],mySurfaces=[],proxy=null,ruined=new Set(),forced=null,lastDay=null,busy=0,seen=null,towns=Promise.resolve();
+ const keyOf=(w,sc)=>[w.site,w.kind,w.style,w.level,w.name,w.who,w.gift,sc?1:0].join('|'),ask=(w,sc,more)=>({w,scaffold:sc,...more,y:W.site(w.site).y??floorOf(W.site(w.site))});
  // Collision: houses and stalls are walls the whole district knows; what stands on a roof is only for whoever is up there.
  function collide(list){const Wl=district.walls,Sf=district.surfaces,oldW=new Set(myWalls),oldS=new Set(mySurfaces);for(let i=Wl.length-1;i>=0;i--)if(oldW.has(Wl[i]))Wl.splice(i,1);for(let i=Sf.length-1;i>=0;i--)if(oldS.has(Sf[i]))Sf.splice(i,1);myWalls=[];mySurfaces=[];
   const pos=[];const boxG=new T.BoxGeometry(1,1,1).toNonIndexed().attributes.position,v=V();
@@ -100,7 +100,9 @@ root.createNuAppleBuild=function({T,district,ground=()=>0,mobile=false,clock=()=
  function follow(){
   const day=clock(),server=works();if(day!=null)lastDay=day;const d=forced?.day??day??lastDay??W.START;
   let list=(forced?.list||(server?server:W.plan(d))).map(W.clean).filter(Boolean).filter(w=>!ruined.has(W.site(w.site).lm));
-  const going=list.filter(w=>W.progress(w,d)<1),done=list.filter(w=>W.progress(w,d)>=1);shown={list,going,d,from:forced?'forced':server?'city':'timetable'};
+  // One that was paid for goes up before your eyes (grow): it is not finished until that has caught up.
+  if(active){const w=list.find(w=>w.id===active.w.id&&w.level===active.w.level&&w.kind===active.w.kind);if(w)active.w=w;}
+  const eye=root.edenCamera?.position,late=w=>active&&active.w===w&&active.at>=0&&active.at<.999&&!(eye&&Math.hypot(eye.x-W.site(w.site).x,eye.z-W.site(w.site).z)>45),going=list.filter(w=>W.progress(w,d)<1||late(w)),done=list.filter(w=>!going.includes(w));shown={list,going,d,from:forced?'forced':server?'city':'timetable'};
   const s=done.map(w=>keyOf(w)).sort().join(';')+'#'+going.map(w=>keyOf(w,1)+(W.progress(w,d)*8|0)).join(';');
   if(s!==sig){sig=s;
    // only the parts of town that changed are made again; the old one stays until the new one is there
@@ -110,22 +112,24 @@ root.createNuAppleBuild=function({T,district,ground=()=>0,mobile=false,clock=()=
  }
  // Two going up at once (the timetable never does, a city might): the second waits its turn as an empty lot.
  function want(q,key,ws,sc){const have=wanted.get(q);if(have===key)return;wanted.set(q,key);busy++;
-  Promise.resolve(ws.length?models(ws.map(w=>ask(w,sc))):{by:{},solids:[]}).then(r=>{busy--;if(wanted.get(q)!==key)return;ws.forEach((w,i)=>solidsOf.set(keyOf(w,sc),r.solids[i]));
-   const g=new T.Group();g.name='Nu Apple works '+q;group.add(g);const ms=meshes(r.by,g,sc?'Going up':'Works '+q),old=quarters.get(q);quarters.set(q,{key,g,ws,by:r.by,ms,sc});ruin?.installed();if(old)drop(old.g);if(sc)active=ws[0]?{ms,w:ws[0],at:-1}:null;if(ms.length)root.edenBaked?.registerStatic?.(g);solid();grow();}).catch(e=>{busy--;console.warn('Nu Apple works',e);});}
+  // (the one going up stays until its part of town has it finished, so nothing blinks out)
+  const job=Promise.resolve(ws.length?models(ws.map(w=>ask(w,sc))):{by:{},solids:[]}).then(r=>sc?towns.then(()=>r):r).then(r=>{busy--;if(wanted.get(q)!==key)return;ws.forEach((w,i)=>solidsOf.set(keyOf(w,sc),r.solids[i]));
+   const g=new T.Group();g.name='Nu Apple works '+q;group.add(g);const ms=meshes(r.by,g,sc?'Going up':'Works '+q),old=quarters.get(q);quarters.set(q,{key,g,ws,by:r.by,ms,sc});ruin?.installed();if(old)drop(old.g);if(sc){const w=ws[0],p=active,same=w&&p&&p.w.id===w.id&&p.w.level===w.level;active=w?{ms,w:same?p.w:w,at:same?p.at:-1,fresh:true}:null;}if(ms.length)root.edenBaked?.registerStatic?.(g);solid();grow(sc?seen:null);}).catch(e=>{busy--;console.warn('Nu Apple works',e);});if(!sc)towns=Promise.all([towns,job]);}
  // The work standing on a site as it is drawn, for whoever takes it apart: hide(on) leaves its triangles out.
  function find(id){for(const Q of quarters.values()){const i=Q.ws.findIndex(w=>w.site===id);if(i<0)continue;const w=Q.ws[i],s=W.site(id);return {w,i,by:Q.by,y:s.y??floorOf(s),solids:solidsOf.get(keyOf(w,Q.sc)),limit:Q.sc?k=>Q.ms.find(m=>m.userData.works===k)?.geometry.drawRange.count??0:null,
    hide(on){for(const m of Q.ms){const r=Q.by[m.userData.works].ranges[i];if(!r)continue;const at=m.geometry.index,a=at.array;Q.kept??=new Map();const key=m.userData.works+i;if(on===Q.kept.has(key))continue;if(on){Q.kept.set(key,a.slice(r[0],r[1]));a.fill(r[2],r[0],r[1]);}else{a.set(Q.kept.get(key),r[0]);Q.kept.delete(key);}at.addUpdateRange(r[0],r[1]-r[0]);at.needsUpdate=true;}}};}return null;}
  function solid(){const list=[];for(const w of shown.list){const part=W.progress(w,shown.d),s=solidsOf.get(keyOf(w,part<1)),R=ruin?.at(w.site);if(R)list.push({w,part:R.part,solids:R.solids});else if(s)list.push({w,part,solids:s});}collide(list);if(solidsOf.size>80)solidsOf.clear();}
- function grow(){if(!active)return;const p=Math.max(.03,W.progress(active.w,shown.d));if(Math.abs(p-active.at)<.002)return;active.at=p;for(const m of active.ms){const marks=m.userData.marks;let n=0;for(const [o,c] of marks){if(o<=p)n=c;else break;}m.geometry.setDrawRange(0,n);m.visible=n>0;}}
+ // How much of the one going up is there: as far as the city has it; money in the box is laid over some seconds.
+ function grow(t=null){if(!active)return;let p=Math.max(.03,W.progress(active.w,shown.d));if(t!=null&&active.at>=0&&p>active.at)p=Math.min(p,active.at+Math.min(.1,Math.max(0,t-(active.t??t)))*Math.max(.02,(p-active.at)*.09));if(active.t==null)active.t=t;if(!active.fresh&&Math.abs(p-active.at)<(p>=1?1e-6:.0015)){if(t!=null&&t-active.t>.5)active.t=t-.1;return;}active.t=t;active.fresh=false;active.at=p;for(const m of active.ms){const marks=m.userData.marks;let n=0;for(const [o,c] of marks){if(o<=p)n=c;else break;}m.geometry.setDrawRange(0,n);m.visible=n>0;}}
  // A roof that has been blown away takes its garden with it, until the reboot.
  function ruins(){const now=new Set();for(const s of W.SITES)if(s.lm&&!now.has(s.lm)){const st=district.breaker?.inspect?.().sites?.find(q=>q.id===s.lm);const c=st&&!st.toppled&&st.gone?district.breaker.column?.(s.lm,s.x,s.z):null;if(st?.toppled||c?.gone&&c.top<s.y-1.6)now.add(s.lm);}if([...now].join()!==[...ruined].join()){for(const id of now)if(!ruined.has(id))for(const s of W.SITES)if(s.lm===id)ruin?.gone(s.id);ruined=now;sig='';}}
- function update(t){if(t>=checkAt||t<checkAt-10){checkAt=t+2;ruins();if(!waiting())follow();}grow();
+ function update(t){seen=t;if(t>=checkAt||t<checkAt-10){checkAt=t+2;ruins();if(!waiting())follow();}grow(t);
   // A fault in the breaking must not cost the town its buildings: they stand whole again and can no longer be broken.
   if(ruin&&!ruin.off)try{ruin.update(t);}catch(e){console.warn('Nu Apple ruins stopped.',e);ruin.off=true;ruin.dispose();solid();}}
  const progressOf=w=>shown?W.progress(w,shown.d):1;progressOf.list=()=>shown?.list||[];
  const ruin=root.createNuAppleRuin?.({T,district,group,mobile,materials:M,find,models,ask,meshes,solid:()=>shown&&solid(),stand:progressOf})||null;
  const drawn=f=>{for(const c of group.children)if(c.visible&&c.name!=='Landmark debris')c.traverse(o=>{if(o.isMesh&&o.geometry.index)f(o);});};
- return {group,update,follow,sign,ruin,
+ return {group,update,follow,sign,ruin,list:()=>shown?.list||[],day:()=>shown?.d??null,active:()=>active&&{w:active.w,at:active.at},
   show(list,day=1000){forced=list?{list:list.map((w,i)=>({id:i+1,style:0,level:1,t0:0,t1:1,name:'',...w})),day}:null;sig='';follow();return new Promise(ok=>{const f=()=>busy?setTimeout(f,30):(grow(),ok(shown.list.length));f();});},
   inspect:()=>({from:shown?.from,day:shown?.d,works:shown?.list.map(w=>`${w.site}:${w.kind}${w.level}${W.progress(w,shown.d)<1?' '+Math.round(W.progress(w,shown.d)*100)+'%':''}`),busy,worker:!!worker,draws:(()=>{let n=0;drawn(()=>n++);return n;})(),triangles:(()=>{let n=0;drawn(o=>n+=o.geometry.index.count/3);return Math.round(n);})(),bytes:(()=>{let n=0;group.traverse(o=>{if(o.isMesh&&o.geometry.index){n+=o.geometry.index.array.byteLength;for(const a of Object.values(o.geometry.attributes))n+=a.array.byteLength;}});return n;})(),walls:myWalls.length,surfaces:mySurfaces.length})};};
 })(window);

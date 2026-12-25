@@ -104,7 +104,9 @@ body.eden-mobile-explore .em-top-actions button:active{color:var(--mmo-green)!im
 #play-menu .ps-row{font-size:13px;letter-spacing:.06em}#play-menu .ps-row output{font-size:14px}
 #play-menu :is(.play-settings-grid small,.play-graphics small){font-size:13px!important;line-height:1.45;letter-spacing:.02em;text-transform:none!important}
 #play-menu .ps-reset{min-height:36px;padding:0 18px;font-size:13px!important}
-@media(pointer:coarse){#play-menu :is(.ps-choice button,.play-graphics-options button,.ps-select,.ps-reset){min-height:44px}#play-menu .ps-row input[type=range]{height:36px;margin:0}}
+#play-menu input.ps-select{cursor:text;width:100%;max-width:220px;box-sizing:border-box}
+#play-menu input.ps-select::placeholder{color:inherit;opacity:.6}
+@media(pointer:coarse){#play-menu input.ps-select{font-size:16px!important}#play-menu :is(.ps-choice button,.play-graphics-options button,.ps-select,.ps-reset){min-height:44px}#play-menu .ps-row input[type=range]{height:36px;margin:0}}
 /* A narrow screen: the value stands beside its name, the slider runs under both. */
 @media(max-width:560px){#play-menu .ps-row input[type=range]{order:3}}
 

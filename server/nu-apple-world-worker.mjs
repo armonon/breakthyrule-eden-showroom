@@ -22,6 +22,6 @@ setInterval(()=>{const now=Date.now(),gone=Math.min(2,(now-at)/1000);at=now;carr
 },500);
 parentPort.on('message',m=>{
  if(m.watchers)watchers=m.watchers;
- if(m.report){let result;try{result=city.report(m.report.data);}catch(e){result={ok:false,error:e.message};}parentPort.postMessage({reported:{id:m.report.id,result}});}
+ if(m.report){let result;try{result=city.report(m.report.data);}catch(e){result={ok:false,error:e.message};}if(m.report.data.kind==='chip'&&result.ok)lastFull=0;parentPort.postMessage({reported:{id:m.report.id,result}});}
  if(m.stop)parentPort.postMessage({saved:city.save(),last:true});
 });

@@ -118,13 +118,13 @@ root.createNuAppleModels=function(T,mobile=false){
  function house(k,w,spec){
   const s=W.site(w.site),turned=Math.abs(Math.sin(s.face))>.5,WX=turned?s.d:s.w,DZ=turned?s.w:s.d,club=w.kind==='clubhouse',gang=w.who||(club?['lanterns','halfmoons'][w.style%2]:null);
   const L=club?{wall:'brick',c:gang==='halfmoons'?'#5b5f73':'#7a4a34',trim:gang==='halfmoons'?'#a9aebb':'#c2a878',paint:gang==='halfmoons'?'#1c2540':'#3a1f12',cloth:gang==='halfmoons'?['#2b3a68','#c8d0e6']:['#a8621e','#efd9a0'],hood:'arch'}:LOOKS[w.style%LOOKS.length],n=W.storeys(w),FH=3.2,B=.45,top=B+n*FH,P=.16;
-  const total=top+1.6,before=w.level>1&&!spec.fresh?B+(n-1)*FH-.05:-1,oOf=y=>y<=before?0:.06+.62*(y-Math.max(0,before))/(total-Math.max(0,before)),fin=y=>Math.min(.93,oOf(y)+.16);
+  const total=top+1.6,before=w.level>1&&!spec.fresh?B+(n-1)*FH-.05:-1,oOf=y=>y<=before?0:.06+.62*(y-Math.max(0,before))/(total-Math.max(0,before)),fin=y=>y<=before?0:Math.min(.93,oOf(y)+.16);
   k.shade(0,.02,0,WX+1.5,DZ+1.5);k.o=oOf(0);
   // plinth, floor edge, back-up core so no light shows through
   k.moulding('stone',[[.12,0],[.12,.3],[.05,.38],[.05,B],[-.3,B]],0,0,0,WX/2-P,DZ/2-P,L.trim,{o:oOf(.3)});
   const hw=WX/2-P,hd=DZ/2-P,faces=[[0,0,hd,0,hw*2],[PI/2,hw,0,1,hd*2],[PI,0,-hd,2,hw*2],[-PI/2,-hw,0,3,hd*2]];
   const doorX=-hw+1.05,shopW=hw*2-2.5,shopX=hw-shopW/2-.32,SH=2.35;
-  for(let f=0;f<n;f++){const y0=B+f*FH,front=f===0;
+  for(let f=0;f<n;f++){const y0=B+f*FH,front=f===0,from=k.parts.length;
    for(const [ry,fx,fz,side,len] of faces)k.at(fx,0,fz,ry,()=>{const holes=[],wins=[];
      if(front&&side===0){holes.push([doorX-.52,y0,doorX+.52,y0+2.5],[shopX-shopW/2,y0,shopX+shopW/2,y0+SH]);}
      else{const c=Math.max(1,Math.floor((len-.6)/(side===0?1.75:2.2))),ww=side===0?.98:.86,hh=1.72;for(let i=0;i<c;i++){const x=-len/2+len*(i+.5)/c;if(side===2&&i===0&&front)continue;wins.push([x,y0+.82,ww,hh]);holes.push([x-ww/2,y0+.82,x+ww/2,y0+.82+hh]);}}
@@ -135,7 +135,9 @@ root.createNuAppleModels=function(T,mobile=false){
       for(let i=0;i<2;i++)k.box('stone',doorX,B-.12-i*.2,.2+i*.28,1.5+i*.24,.2,.5+i*.02,L.trim,{o:oOf(.4),b:.03});k.lathe('iron',[[.05,0],[.05,.03],[.012,.05],[.012,.5],[.03,.52],[0,.55]],doorX+.95,.02,.86,'#24211d',{o:.9,sides:7});}});
    // corner stones and a string course at every floor
    if(L.wall==='brick'||w.style%2)for(const [a,b] of [[1,1],[1,-1],[-1,1],[-1,-1]])for(let i=0;i<8;i++){const y=y0+.2+i*.4,l=i%2?.5:.32,l2=i%2?.32:.5;k.box('stone',a*(hw+.02-l/2),y,b*(hd+.015),l,.36,.06,L.trim,{o:oOf(y),b:.02});k.box('stone',a*(hw+.015),y,b*(hd+.02-l2/2),.06,.36,l2,L.trim,{o:oOf(y),b:.02});}
-   if(f)k.moulding('stone',[[0,-.1],[.05,-.08],[.05,.02],[.11,.05],[.11,.11],[0,.17]],0,y0,0,hw,hd,L.trim,{o:oOf(y0+.2)});}
+   if(f)k.moulding('stone',[[0,-.1],[.05,-.08],[.05,.02],[.11,.05],[.11,.11],[0,.17]],0,y0,0,hw,hd,L.trim,{o:oOf(y0+.2)});
+   // a storey going on top leaves the ones below as they were: windows, shop, lamps and all
+   if(before>0&&f<n-1)for(let i=from;i<k.parts.length;i++)k.parts[i].o=0;}
   // cornice on brackets, parapet with a coping, the flat roof
   const oc=oOf(top+.4);k.moulding('stone',[[0,-.42],[.05,-.4],[.05,-.24],[.1,-.2],[.12,-.04],[.34,.0],[.36,.1],[.42,.16],[.42,.22],[.02,.3]],0,top,0,hw,hd,L.trim,{o:oc});
   for(const [ry,fx,fz,,len] of faces)k.at(fx,0,fz,ry,()=>{const c=Math.round(len/.42);for(let i=0;i<=c;i++)k.box('stone',-len/2+len*i/c,top-.13,.16,.11,.2,.24,L.trim,{o:oc,b:.02});});
@@ -166,7 +168,7 @@ root.createNuAppleModels=function(T,mobile=false){
   // the drainpipe
   k.at(-hw,0,hd-.55,-PI/2,()=>{k.rod('iron',[0,.12,.09],[0,top-.35,.09],.05,'#3b3a35',{o:oOf(top)});for(let y=.8;y<top-.6;y+=1.6)k.box('iron',0,y,.07,.18,.05,.12,'#3b3a35',{o:oOf(top)});k.box('iron',0,top-.33,.1,.24,.2,.2,'#3b3a35',{o:oOf(top)});k.rod('iron',[0,.14,.09],[0,.05,.24],.05,'#3b3a35',{o:oOf(top)});});
   // pots by the door
-  if(!club)k.at(doorX+.98,0,hd+.42,0,()=>{pot(k,0,.02,0,.24,.42,.95);k.rod('wood',[0,.36,0],[0,.72,0],.03,'#5d4a35',{o:.95});k.crown(0,.92,0,.34,{o:.97,n:mobile?12:22});});
+  if(!club)k.at(doorX+.98,0,hd+.42,0,()=>{const o=before>0?0:.95;pot(k,0,.02,0,.24,.42,o);k.rod('wood',[0,.36,0],[0,.72,0],.03,'#5d4a35',{o});k.crown(0,.92,0,.34,{o:o&&.97,n:mobile?12:22});});
   k.solid(0,0,WX-P,DZ-P,top+.0,-1);for(const [x,z,a,b] of [[0,hd-.1,hw*2,.24],[0,-hd+.1,hw*2,.24],[hw-.1,0,.24,hd*2],[-hw+.1,0,.24,hd*2]])k.solid(x,z,a,b,top+PH+.1,top-.1);
   rooms(k,hw,hd,n,B,FH,w,club);
   if(spec.scaffold)scaffold(k,WX,DZ,top+1.1,w,spec);}
@@ -300,6 +302,15 @@ root.createNuAppleModels=function(T,mobile=false){
     for(const e of [-1,1])for(let i=0;i<4;i++){const x=-gw/2+.3+(gw-.6)*i/3;pot(k,x,0,e*(gd/2-.3),.12,.2,.8);for(let j=0;j<3;j++)k.plant('crop',x,.18+j*.34,e*(gd/2-.3),.5,{o:.85+.03*j,cards:2});for(let j=0;j<4;j++)k.geo('trim',new T.IcosahedronGeometry(.035,1),x+(k.r()-.5)*.24,.45+j*.24,e*(gd/2-.3)+(k.r()-.5)*.2,'#c2352a',{o:.95});}
     k.bulb(0,h+.2,0,.06,[3.2,2.2,1.1],.97);k.lamp(0,h+.1,0,[2.8,1.9,1],.8,3);k.rod('iron',[0,h+.24,0],[0,h+rh,0],.007,'#26231f',{o:.96});k.pool(0,.012,0,1.3,[.7,.5,.24],{o:.97});for(const e of [-1,1]){k.solid(0,e*gd/2,gw,.12,h,0);k.solid(e*gw/2,0,.12,gd,h,0);}});}
   if(spec.scaffold)k.from=k.parts.length;if(spec.scaffold)k.at(0,.1,Z-.7,0,()=>{for(let i=0;i<5;i++)k.box('wood',-X*.5+(k.r()-.5)*.1,.03+i*.05,.0,2,.045,.2,'#a98a5e',{o:0,ry:(k.r()-.5)*.06});k.geo('trim',new T.ConeGeometry(.42,.3,14,3),X*.18,.15,0,'#33251a',{o:0});for(let i=0;i<3;i++)k.lathe('cloth',[[.0,0],[.2,.02],[.22,.2],[.16,.4],[.06,.46],[.1,.54]],X*.42+i*.3,0,.05*i,'#a08a62',{o:0,sides:9});});}
+ // The box for the building fund: an iron post with a locked collecting box while there is something to pay for, and a
+ // brass plate for whoever gave the most.
+ function fund(k,w,going){const open=going||w.level<W.KINDS[w.kind].levels;if(!open&&!w.gift)return;const b=W.box(w),was=k.o;k.o=0;const iron='#2a2d2b',red='#7d231c',brass='#b08d42';
+  k.at(b.lx,0,b.lz,0,()=>{k.lathe('iron',[[0,.0],[.19,0],[.19,.03],[.13,.055],[.07,.11],[.04,.17],[.034,.2]],0,0,0,iron,{});k.rod('iron',[0,.18,0],[0,open?1.62:1.2,0],.03,iron,{});k.lathe('iron',[[.03,0],[.05,.02],[.05,.05],[.03,.07],[.045,.1],[.03,.145],[0,.16]],0,open?1.6:1.18,0,brass,{});
+   if(open){k.box('trim',0,.98,.11,.3,.36,.2,red,{b:.014});k.box('trim',0,1.175,.11,.34,.035,.24,'#5d1813',{b:.01});k.box('trim',0,.785,.11,.33,.03,.22,'#5d1813',{b:.008});k.box('iron',0,1.095,.213,.17,.045,.012,brass,{b:.004});k.box('trim',0,1.095,.2205,.11,.011,.004,'#0a0806',{b:0});
+    for(const s of [-1,1])k.box('iron',s*.112,.98,.212,.022,.36,.008,iron,{b:.002});k.box('iron',0,.9,.216,.075,.095,.026,brass,{b:.008});k.lathe('iron',[[.017,0],[.017,.004],[.008,.006],[0,.006]],0,.91,.2285,iron,{sides:8});k.geo('iron',new T.TorusGeometry(.024,.006,5,10,Math.PI),0,.945,.218,iron,{});
+    k.sign('Building fund',0,1.42,.06,.62,.2,{bg:'#1d3a2c',ink:'#cdb87e',line:'#8d7034'});}
+   if(w.gift)k.sign('Thanks to '+w.gift,0,open?.62:1.0,open?.09:.06,.62,.17,{bg:'#5a4419',ink:'#e6cf94',line:'#a58a48'});});
+  k.o=was;}
  const MAKE={townhouse:house,clubhouse:house,shrine,bandstand,stall,tramstop,garden};
 
  // ------------------------------------------------------------------ packed for the graphics card
@@ -308,7 +319,7 @@ root.createNuAppleModels=function(T,mobile=false){
  // [x, z, width, depth, top, bottom, on the ground]. Everything small is kept in bytes.
  const UV=new Set(['wood','leaf','sign','pool','shade']),PLAIN=new Set(['glass','pane','sign','shade']),LIT=m=>!PLAIN.has(m)&&m!=='glow'&&m!=='pool';if(mobile)UV.add('brick');
  function make(list){const by={},solids=[],v=V(),nm=new T.Matrix3(),c=new T.Color();
-  list.forEach(({w,scaffold:sc,y,fresh=false,only=false},wi)=>{const s=W.site(w.site),k=kit(w.id*31+w.style*7+3);k.at(s.x,y,s.z,s.face,()=>MAKE[w.kind](k,w,{scaffold:sc,fresh}));solids.push(only?[]:k.solids);if(only)k.parts.splice(0,k.from??k.parts.length);const mine=new Set();
+  list.forEach(({w,scaffold:sc,y,fresh=false,only=false},wi)=>{const s=W.site(w.site),k=kit(w.id*31+w.style*7+3);k.at(s.x,y,s.z,s.face,()=>{if(!only)fund(k,w,!!sc);MAKE[w.kind](k,w,{scaffold:sc,fresh});});solids.push(only?[]:k.solids);if(only)k.parts.splice(0,k.from??k.parts.length);const mine=new Set();
    const order=k.parts.map((p,i)=>[p,i]).sort((a,b)=>a[0].o-b[0].o||a[1]-b[1]);
    for(const [p] of order){const b=by[p.mat]||(by[p.mat]={pos:[],nor:[],uv:[],col:[],lamp:[],pane:[],size:[],index:[],marks:[],signs:[],ranges:[]}),n=p.pos.length/3,mat=p.mat.replace('~',''),lit=LIT(mat);if(!mine.has(b)){mine.add(b);b.ranges[wi]=[b.index.length,0,b.pos.length/3,0];}nm.getNormalMatrix(p.m);if(p.rgb)c.setRGB(...p.rgb);else if(p.c)c.copy(p.c);else c.setRGB(1,1,1);
     const mid=p.extra?.mid?v.set(...p.extra.mid).applyMatrix4(p.m).add({x:.0137,y:.0171,z:.0093}).toArray():null/* off the round numbers the room's chance is read from */,first=b.pos.length/3;if(p.extra?.sign)b.signs.push({...p.extra.sign,at:first});
