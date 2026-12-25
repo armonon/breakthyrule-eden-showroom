@@ -190,7 +190,9 @@ const v=new T.Vector3(x,y,z);p.localToWorld(v);lamps.push(v);}
   const distance=s=>Math.hypot(viewer.position.x-s.x,viewer.position.z-s.z);
   for(const [id,entry] of loadedModels)if(!retainPrepared&&distance(entry.s)>RELEASE_PAST){
    root.remove(entry.scene);releaseModel(entry.scene);showShell(entry.shell,true);loadedModels.delete(id);modelState[id]='waiting';pendingModels.push(entry);}
-  for(const entry of loadedModels.values()){const d=distance(entry.s),high=!lodEnabled||d<(entry.scene.visible?82:72);if(high&&!entry.scene.visible)window.edenMatrix?.form(T,entry.scene,{duration:2.2,scene:root.parent});entry.scene.visible=high;showShell(entry.shell,!high);}
+  // Its own note of near or far: scene.visible is also cleared by the phone's draw-distance pass (eden-quality.js), and reading it
+  // here made such a building form afresh, over and over, measuring every one of its walls each time.
+  for(const entry of loadedModels.values()){const d=distance(entry.s),high=!lodEnabled||d<(entry.high?82:72);if(high&&!entry.high)window.edenMatrix?.form(T,entry.scene,{duration:2.2,scene:root.parent});entry.high=high;entry.scene.visible=high;showShell(entry.shell,!high);}
   // One at a time in play; several while the loading screen hides the work (desktop: phones have not the memory).
   if(modelsInFlight>=(!phone&&window.edenLoadingHidden?.()?4:1))return;
   let next=pendingModels.findIndex(p=>priorityModels.has(p.s.id)),nearest=LOAD_WITHIN;
@@ -279,7 +281,7 @@ const v=new T.Vector3(x,y,z);p.localToWorld(v);lamps.push(v);}
    scene.traverse(o=>{if(!o.isMesh)return;o.receiveShadow=true;o.castShadow=!/bulb|sign|relief|glass/.test(o.name+o.material?.name);});
    if(phone)window.shrinkModelTextures?.(scene,{maxTextureSize:512,detailSize:256});
    window.edenMatrix?.surface(T,scene,{kind:'model',wash:OLD});window.edenBaked?.registerStatic(scene);await ready(scene);if(disposed){releaseModel(scene);return;}
-   showShell(shell,false);root.add(scene);window.edenMatrix?.form(T,scene,{duration:2.6,scene:root.parent});modelState[s.id]='model';loadedModels.set(s.id,{s,model,shell,scene});breaker?.attach(s,scene);if(breaker&&!breaker.warmed)setTimeout(()=>breaker.warm(window.breakThyRuleShowroom?.renderer?.(),window.edenCamera,root.parent),500);
+   showShell(shell,false);root.add(scene);window.edenMatrix?.form(T,scene,{duration:2.6,scene:root.parent});modelState[s.id]='model';loadedModels.set(s.id,{s,model,shell,scene,high:true});breaker?.attach(s,scene);if(breaker&&!breaker.warmed)setTimeout(()=>breaker.warm(window.breakThyRuleShowroom?.renderer?.(),window.edenCamera,root.parent),500);
   }).catch(error=>{if(disposed)return;modelState[s.id]='fallback';console.warn(s.name+' model unavailable; keeping the procedural building',error);})
    .finally(()=>{modelsInFlight--;});
  }
@@ -359,6 +361,10 @@ const v=new T.Vector3(x,y,z);p.localToWorld(v);lamps.push(v);}
  for(const cue of authority?.routeCues||[]){const sign=new T.Mesh(new T.PlaneGeometry(2.2,.85),new T.MeshBasicMaterial({map:glyphTexture(cue.label),side:T.DoubleSide}));sign.position.set(cue.x,cue.y+1.25,cue.z);staticRoot.add(sign);box(staticRoot,brass,cue.x,cue.y+.45,cue.z,.05,.9,.05);box(staticRoot,copper,cue.x,cue.y+.025,cue.z,.5,.05,.65);}
  // Collapse repeated architecture to instanced batches, preserving real geometry at low draw cost.
  staticRoot.updateMatrixWorld(true);const batches=new Map();staticRoot.traverse(o=>{if(!o.isMesh)return;const key=o.geometry.uuid+o.material.uuid;if(!batches.has(key))batches.set(key,{geometry:o.geometry,material:o.material,matrices:[]});batches.get(key).matrices.push(o.matrixWorld.clone());});
+ // Small pieces that share a material but not a shape (each paving slab has its own picture coordinates) are joined into one:
+ // forty slabs were forty draws a frame.
+ if(!OLD&&window.mergeStaticMeshes){const few=new T.Group();for(const [key,b] of [...batches])if(!b.material.transparent&&b.geometry.attributes.position.count*b.matrices.length<=4000){for(const matrix of b.matrices){const m=new T.Mesh(b.geometry,b.material);m.matrixAutoUpdate=false;m.matrix.copy(matrix);few.add(m);}batches.delete(key);}
+  window.mergeStaticMeshes(T,few,{minGroup:1});for(const m of few.children){m.updateMatrix();batches.set(m.uuid,{geometry:m.geometry,material:m.material,matrices:[m.matrix.clone()]});}}
  root.remove(staticRoot);for(const batch of batches.values()){const m=new T.InstancedMesh(batch.geometry,batch.material,batch.matrices.length);batch.matrices.forEach((matrix,i)=>m.setMatrixAt(i,matrix));m.receiveShadow=true;m.computeBoundingSphere?.();root.add(m);}
  const nearest=[null,null,null],distances=[Infinity,Infinity,Infinity],watcherTarget=new T.Vector3();
  const lightPool=[0,1,2].map(()=>{const l=new T.PointLight(0xffc68c,0,13,1.7);l.name='District lamp';scene.add(l);return l;});

@@ -188,7 +188,7 @@ export async function createMuseumExhibition(T,{place,camera,stage,onChange=()=>
   // preview: the visitor is walking up to the door. Stream and show Hall A's frames as if standing inside (position is
   // then a point just inside the entrance), without the inside-only UI, prompts and portal.
   update(position,inside,preview=false){
-   if(disposed)return;if(inside!==insideNow)document.body.classList.toggle('lost-eden-inside',inside);insideNow=inside;const now=performance.now(),dialog=!!document.querySelector('dialog[open]');ui.hidden=!inside||dialog||document.hidden;
+   if(disposed||outsideSettled&&initialVisit&&!inside&&!preview&&!insideNow)return;/* settled, and nobody near */if(inside!==insideNow)document.body.classList.toggle('lost-eden-inside',inside);insideNow=inside;const now=performance.now(),dialog=!!document.querySelector('dialog[open]');ui.hidden=!inside||dialog||document.hidden;
    if(!initialVisit&&window.breakThyRuleShowroom?.getState().ready){initialVisit=true;const target=new URLSearchParams(location.search).get('exhibit');const f=frames.find(x=>x.id===target);if(f)visit(f);}
    // Away from the exhibition, settle once (hide everything, release textures) and then skip the per-frame work.
    const near=inside||preview;

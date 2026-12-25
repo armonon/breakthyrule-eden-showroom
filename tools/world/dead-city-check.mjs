@@ -16,6 +16,7 @@ const jobs=[
  ()=>city('trail',async({ev,until,shot})=>{
   ok(await until(`openWorld.mode.phase==='play'&&!document.body.classList.contains('fw-warming')`,40000),'the city is finished behind the title');
   ok(await until(`!${A}.combat.arsenal.inspect().owned.filter(x=>x!=='axe').length&&document.body.classList.contains('empty-hands')`,4000),'you start with a torch and your hands',await ev(`${A}.combat.arsenal.inspect().owned`));
+  const lost=await ev(`${C}.lostPages(20)`);ok(lost===0,'every page can be reached, twenty times over',lost);
   const guns=await ev(`${B}.loot.filter(l=>l.item.weapon&&l.item.weapon!=='axe').length`);ok(guns>0&&guns<=3,'guns are rare',guns);
   await ev(`openWorld.teleport(12,-62);openWorld.turn(3.14,0)`);const c=()=>ev(`(c=>({d:c.d,flying:c.flying,sheet:c.sheet,near:c.near,to:c.to,masons:c.masons}))(${A}.clue())`);
   ok(await until(`${A}.clue().flying`,18000),'a loose sheet blows past');const a=await c(),gap=s=>!a.to?0:Math.hypot(s.sheet[0]-a.to.x,s.sheet[2]-a.to.z);await sleep(1500);await shot('sheet');await sleep(4500);const b=await c();ok(gap(b)<gap(a)-3,'and leads toward a page',[+gap(a).toFixed(1),+gap(b).toFixed(1)]);

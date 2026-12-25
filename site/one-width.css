@@ -16,3 +16,8 @@ html body.one-width main .garment-wall :is(.gw-polgrid,.gw-foot){width:100%!impo
 html body.one-width main #gallery-reel{overflow:hidden!important}
 html body.one-width main #home-about-paper .paper-sheet{width:100%!important;max-width:none!important}
 html body.one-width > footer.site-foot.site-foot{padding-left:calc((100% - var(--btr-col))/2)!important;padding-right:calc((100% - var(--btr-col))/2)!important}
+/* The home page's gallery reel is built by site/gallery-reel.js once its photos are known: until then the empty
+   section keeps the reel's finished height (two rows of photos), so the shop under it does not drop down the page.
+   Measure again if the rows' heights in gallery-reel.js change. */
+html body.one-width main #gallery-reel:empty{box-sizing:border-box;min-height:493px}
+@media(max-width:700px){html body.one-width main #gallery-reel:empty{min-height:400px}}

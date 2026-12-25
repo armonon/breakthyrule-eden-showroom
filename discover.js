@@ -30,6 +30,9 @@
   [/^(?:had to close) (.+)$/,'business',m=>[`We closed ${title(m[1])}. Thank you to everyone who came in out of the rain.`,`${title(m[1])} is shut. I still have the key.`]],
   [/^put my savings into (.+)$/,'business',m=>[`Every cent I had is now ${title(m[1])}. Come in.`]],
   [/^worked out (.+)$/,'discovery',m=>[`I've done it. ${cap(m[1])}. Nobody touch anything.`]],
+  [/^started building (.+) on (.+)$/,'building',m=>[`We've started on ${title(m[1])}, ${m[2]}. Mind the ladder.`,`First bricks down for ${title(m[1])}. Come and see it go up.`]],
+  [/^finished (.+) on (.+)$/,'building',m=>[`${cap(title(m[1]))} is finished. ${cap(m[2])}. I keep walking past it.`,`It's done. ${cap(title(m[1]))}. Come and see.`]],
+  [/^put the last piece on (.+)$/,'building',m=>[`Put the last piece on ${title(m[1])} today. My hands will never be clean.`]],
   [/^was elected mayor$/,'city',()=>['You voted, I counted. I\'m your mayor.','Mayor. Me. Somebody tell my mother.']],
   [/^was taken for a demigod$/,'city',()=>['People keep asking me to bless things. I am not going to argue.']],
   [/^stopped being taken for a demigod$/,'city',()=>['Back to being a person. The hours are better.']],
@@ -62,6 +65,7 @@
   [/^watching a show$/,()=>['There\'s a show on in the street. I think I know how it\'s done.']],
   [/^preaching to the street$/,()=>['I am speaking in the street now. Come and disagree with me.']],
   [/^working at (.+)$/,m=>[`On shift at ${title(m[1])}. Come and keep me company.`]],
+  [/^building (.+)$/,m=>[`Up the scaffold at ${title(m[1])}. Good view.`,`Bricks all day at ${title(m[1])}.`]],
   [/^sweeping the street$/,()=>['Sweeping. You people drop a lot.']],
   [/^at work \(inventor\)$/,()=>['In the workshop. It hummed. It isn\'t supposed to hum.']],
   [/^queueing to vote$/,()=>['In the queue to vote. Bring a sandwich.']],
@@ -71,7 +75,7 @@
   [/^sitting in silence/,()=>['…']]
  ];
  function voice(text,key,table=MEMORY){for(const row of table){const m=String(text).match(row[0]);if(m){const say=row[row.length-1](m);if(!say)return null;const i=hash(key+text)%say.length;return {tag:row.length>2?row[1]:'now',text:say[i],line:row[0]+'#'+i};}}return null;}
- const NEWSTAG={people:'people',business:'business',crime:'crime',life:'life',discovery:'discovery',age:'city',vote:'city',election:'city'};
+ const NEWSTAG={people:'people',business:'business',crime:'crime',life:'life',discovery:'discovery',building:'building',age:'city',vote:'city',election:'city'};
  // The feed, newest news first with the residents between. The same city always gives the same feed; at most two posts a
  // person, one goodbye per person mourned and a few in all, so one bad day doesn't fill it.
  function posts(full){

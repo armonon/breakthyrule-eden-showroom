@@ -451,3 +451,21 @@ test('a preview site cannot reach the live Square account, whatever token it hol
   assert.equal(createSquare({ env: { ...env, CONTEXT: 'production' } }).mode, 'live');
   assert.equal(createSquare({ env: { ...env, SQUARE_ENVIRONMENT: 'sandbox', CONTEXT: 'deploy-preview' } }).mode, 'test');
 });
+
+test('an order of masks only ships within the United States for $5; anything else keeps the shop rates', async () => {
+  const env = {SQUARE_SHIPPING_MODE:'regional',SQUARE_US_SHIPPING_CENTS:'1000',SQUARE_INTERNATIONAL_SHIPPING_CENTS:'2500'};
+  const mask = id => ({product:'studio-product',productId:id,quantity:1,options:{}});
+  const open = async f => f.store.set('capacity',{slots:Object.fromEntries(['canvas:hoodie','studio:lion-mask','studio:jesus-rules-america-mask','studio:mask-pair'].map(s=>[s,{limit:10,used:0,reserved:0,open:true}]))});
+  const fee = f => f.calls.filter(c=>c.body?.order).at(-1).body;
+  const a = await fixture(env); await open(a);
+  assert.equal((await a.http('checkout',{items:[mask('mask-pair')],idempotencyKey:'mask_pair_us_checkout_key_1',shippingRegion:'us'})).status,200);
+  assert.equal(fee(a).checkout_options.shipping_fee.charge.amount,500);
+  assert.equal(fee(a).order.line_items[0].base_price_money.amount,4000);
+  const b = await fixture(env); await open(b);
+  assert.equal((await b.http('checkout',{items:[mask('lion-mask'),mask('jesus-rules-america-mask')],idempotencyKey:'mask_two_intl_checkout_key_1',shippingRegion:'international'})).status,200);
+  assert.equal(fee(b).checkout_options.shipping_fee.charge.amount,2500);
+  assert.deepEqual(fee(b).order.line_items.map(l=>l.base_price_money.amount),[3000,3000]);
+  const c = await fixture(env); await open(c);
+  assert.equal((await c.http('checkout',{items:[mask('lion-mask'),item],idempotencyKey:'mask_mixed_us_checkout_key_1',shippingRegion:'us'})).status,200);
+  assert.equal(fee(c).checkout_options.shipping_fee.charge.amount,1000);
+});
