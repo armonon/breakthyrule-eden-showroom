@@ -165,8 +165,8 @@ def main():
     file.write_text(json.dumps({'items': made}, indent=1) + '\n')
     # Which gallery photo has which 3D version.
     def seen(item, photo):  # a photo of the back opens on the back
-        back = next(x for x in SPEC if x['id'] == item['id']).get('back')
-        return item['id'] + (':back' if back and photo.endswith(back['photo'].rsplit('/', 1)[-1].rsplit('.', 1)[0].lower()) else '')
+        spec = next(x for x in SPEC if x['id'] == item['id']); back = spec.get('back', {}).get('photo', '-').rsplit('/', 1)[-1].rsplit('.', 1)[0].lower()
+        return item['id'] + (':back' if 'front' not in spec or photo in spec.get('backs', []) or photo.lower().endswith(back) else '')
     of = {p: seen(m, p) for m in made for p in m['photos']}
     text = "// Written by tools/site/build-recreations.py: gallery photo -> its 3D version.\nwindow.btrRemade=" + json.dumps(of, indent=0) + ';\n'
     (ROOT / 'site/gallery-remade.js').write_text(text)
