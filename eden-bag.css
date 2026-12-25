@@ -27,3 +27,7 @@
  body.battle-on.touch-arena #world>#bag-launcher{visibility:visible!important;position:absolute;z-index:60;left:auto;right:max(17px,env(safe-area-inset-right));top:calc(112px + env(safe-area-inset-top));width:56px;height:48px;min-height:48px;padding:0;justify-content:center;background:#1d1a14b8;touch-action:manipulation}
  body.battle-on.touch-arena #bag-launcher span{display:none}
 }
+/* Held sideways, HIT sits under BUY: the bag goes beside BUY instead. */
+@media(pointer:coarse) and (orientation:landscape){
+ body.battle-on.touch-arena #world>#bag-launcher{right:calc(max(17px,env(safe-area-inset-right)) + 86px);top:calc(58px + env(safe-area-inset-top));width:48px}
+}

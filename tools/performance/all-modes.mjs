@@ -1,4 +1,6 @@
-// node tools/performance/all-modes.mjs <origin> <outDir> [--only=valley,cowninja] [--phone] [--secs=12]
+// node tools/performance/all-modes.mjs <origin> <outDir> [--only=valley,cowninja] [--phone] [--secs=12] [--slow=4]
+// --slow=N makes the main thread N times slower once play has begun (a mid-range phone is about 4): `work` is then the
+// time a phone's processor would need per frame, and must stay well under 16.7 ms.
 // One health check for every mode, one after the other: bytes and requests to load, time until it can be played, errors
 // and missing files, then frame times with the frame cap off, the main thread's own work per frame, draw calls, and the
 // functions that cost most. Draw calls are counted at the WebGL context, so it works for every renderer.
@@ -8,8 +10,12 @@ const args = process.argv.slice(2), phone = args.includes('--phone'), opt = n =>
 const [origin = 'http://127.0.0.1:8779', out = '/tmp/eden-modes'] = args.filter(a => !a.startsWith('--')), secs = +(opt('secs') || 12), only = opt('only')?.split(',');
 fs.mkdirSync(out, { recursive: true });
 const click = text => `(()=>{const b=[...document.querySelectorAll('button,a')].find(x=>x.offsetParent&&${text}.test(x.textContent.trim()));b?.click();return b?b.textContent.trim().slice(0,40):null;})()`;
+const pick = id => `document.querySelectorAll('dialog[open]').forEach(d=>d.close());document.getElementById('play-launch').click();document.querySelector('.play-item[data-id=${id}]').click();1`;
 const MODES = {
   eden: { url: '/showroom.html', ready: `!!window.breakThyRuleShowroom?.getState?.()?.ready`, start: `document.querySelectorAll('dialog[open]').forEach(d=>d.close());1` },
+  nuapple: { url: '/showroom.html', ready: `!!window.breakThyRuleShowroom?.getState?.()?.ready&&!!document.getElementById('play-launch')`, start: pick('battle'), playing: `document.body.classList.contains('battle-on')&&!!document.querySelector('#world-loading')?.hidden` },
+  jester: { url: '/showroom.html', ready: `!!window.breakThyRuleShowroom?.getState?.()?.ready&&!!document.getElementById('play-launch')`, start: pick('jester'), playing: `document.body.classList.contains('fight-night')` },
+  hoops: { url: '/showroom.html', ready: `!!window.breakThyRuleShowroom?.getState?.()?.ready&&!!document.getElementById('play-launch')`, start: pick('hoops'), playing: `document.body.classList.contains('hoops-playing')` },
   breakline: { url: '/breakline.html', ready: `!!window.breakline?.start`, start: `breakline.start();1` },
   cowninja: { url: '/cowninja.html', ready: `!!window.cowNinja?.state&&[...document.querySelectorAll('button')].some(b=>b.offsetParent&&/^play/i.test(b.textContent.trim()))`, start: click('/^play/i') },
   valley: { url: '/valley.html?new&seed=7', ready: `!!window.Valley`, start: click('/begin|start|play|enter|wake/i') },
@@ -35,7 +41,8 @@ for (const [name, m] of Object.entries(MODES)) {
     const t0 = Date.now(); await p.goto(origin + m.url);
     for (;;) { if (await p.evaluate(m.ready).catch(() => false)) break; if (Date.now() - t0 > 150000) throw Error('never ready'); await sleep(250); }
     r.readyS = +((Date.now() - t0) / 1000).toFixed(1); r.readyMB = +(bytes / 1e6).toFixed(1);
-    await p.shot(`${out}/${name}-menu.jpg`); r.clicked = await p.evaluate(m.start); await sleep(12000); await p.shot(`${out}/${name}-play.jpg`);
+    await p.shot(`${out}/${name}-menu.jpg`); r.clicked = await p.evaluate(m.start); for (let i = 0; m.playing && i < 160 && !await p.evaluate(m.playing).catch(() => false); i++) await sleep(300);
+    await sleep(9000); if (opt('slow')) { await p.send('Emulation.setCPUThrottlingRate', { rate: +opt('slow') }); await sleep(4000); } await p.shot(`${out}/${name}-play.jpg`);
     await p.send('Profiler.enable'); await p.send('Profiler.setSamplingInterval', { interval: 500 }); await p.send('Profiler.start');
     const f = await p.evaluate(`new Promise(res=>{const d=[];let last=0;__draws=0;__work.length=0;const end=performance.now()+${secs * 1000};(function f(t){if(last)d.push(t-last);last=t;t<end?requestAnimationFrame(f):res({d,draws:__draws,work:__work});})(performance.now());})`);
     const { profile } = await p.send('Profiler.stop'); fs.writeFileSync(`${out}/${name}.cpuprofile`, JSON.stringify(profile));

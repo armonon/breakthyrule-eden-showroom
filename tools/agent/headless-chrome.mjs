@@ -10,7 +10,7 @@ export async function openPage({ width = 1280, height = 800, deviceScaleFactor =
   // Never leave the browser or its ~200 MB profile behind: if this script is stopped (Ctrl-C, SIGTERM, SIGHUP) or
   // crashes before close(), tempDir kills its Chrome and deletes the profile (orphans kept drawing for days and
   // slowed every other measurement on the machine; left profiles filled the disk).
-  let page; for (let i = 0; i < 150 && !page; i++) { try { page = (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find(t => t.type === 'page'); } catch {} await sleep(200); }
+  let page; for (let i = 0; i < 450 && !page; i++) { try { page = (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find(t => t.type === 'page'); } catch {} await sleep(200); }
   const ws = new WebSocket(page.webSocketDebuggerUrl); await new Promise(r => ws.addEventListener('open', r, { once: true }));
   let nextId = 1; const pending = new Map(), problems = [], listeners=new Map();
   ws.addEventListener('message', e => { const m = JSON.parse(e.data); const p = pending.get(m.id);

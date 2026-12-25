@@ -627,7 +627,10 @@
   // Animation level of detail: bots far away or behind the camera pose every 2nd to 4th frame (the rig works out its
   // own elapsed time, so the motion is unchanged, just sampled less often). Simulation and aim stay every frame.
   const lodTo=new T.Vector3(),lodFwd=new T.Vector3();
-  function animateNow(b){if(reactions?.reacting(b.model))return true;lodTo.copy(b.root.position).sub(camera.position);const d=lodTo.length();camera.getWorldDirection(lodFwd);
+  // A long frame runs the match in several steps; bodies are posed only in the last, the one that is drawn. Posing them
+  // in every step made a slow phone's long frames longer still.
+  let poseStep=true;
+  function animateNow(b){if(!poseStep)return false;if(reactions?.reacting(b.model))return true;lodTo.copy(b.root.position).sub(camera.position);const d=lodTo.length();camera.getWorldDirection(lodFwd);
    const every=lodTo.dot(lodFwd)<-2&&d>4?4:d>40?3:d>20?2:1;b.animTick=(b.animTick||0)+1;return b.animTick%every===0;}
   // The way up to a player on a roof: straight towards them to the first wall at body height; the foot of the wall a
   // step back from it, the roof's top just inside it (within reach of where they stand).
@@ -1797,9 +1800,9 @@
   // LEAVE: back to the garden; the match waits there for you.
   function exit(){suspend();o.onExit?.();}
 
-  function update(time,dt){
+  function update(time,dt,last=true){
    if(!active)return;
-   clock+=dt;
+   poseStep=last;clock+=dt;
    if(phase==='countdown'){const was=Math.ceil(countdown);countdown-=dt;if(Math.ceil(countdown)!==was&&countdown>0)snd('countdown-beep',null,.35);hud.count(Math.ceil(countdown));if(countdown<=0){phase='live';matchStart=clock;hud.count(0);snd('countdown-go',null,.35);snd('air-horn',null,.3,{delay:.15});hud.announce('GO · THE CACHE IS OPEN');}}
    updateZone(dt);updateNight(dt);updatePages(dt);updateHall(dt);updateDoors(dt);updateRuins();updateNades(dt);updateForge(dt);bloodHit=Math.max(0,bloodHit-dt*.9);
    if(Math.floor(clock)!==Math.floor(clock-dt))restock();
