@@ -136,7 +136,7 @@
   if(!material?.isMeshStandardMaterial)return null;const had=patched.get(material);if(had)return had;build(T);
   // garden.js hands the road over as a 'model': it is the one material painted and embossed from canvases.
   if(kind==='model'&&material.map?.isCanvasTexture&&material.bumpMap?.isCanvasTexture&&!material.normalMap)kind='road';
-  const lite=phone();if(lite&&kind!=='ground'&&kind!=='road'){
+  const lite=phone();if(lite&&kind!=='ground'&&kind!=='road'&&(kind!=='concrete'||OLD)){
    // Phones keep each building's own textures; its wall scans are laid at twice the density, closer to their real size.
    if((kind==='facade'&&material.userData.mxLayer!=='own'||kind==='planks')&&!OLD)for(const t of [material.map,material.normalMap,material.roughnessMap,material.metalnessMap])t?.repeat.set(2,2);
    kind='form';}
@@ -154,6 +154,7 @@
   const form={value:new T.Vector4(1,0,1,0)},own=material.onBeforeCompile,key=material.customProgramCacheKey.bind(material);
   patched.set(material,form);
   const ground=kind==='ground',road=kind==='road',wall=kind==='stone'||kind==='concrete'||facade,metal=kind==='metal',model=kind==='model';
+  const flags=kind==='concrete'&&material.userData.mxLayer==='paving';  // the same, laid with the paving scan
   const lean=model&&!!(material.aoMap||material.lightMap||material.emissiveMap),useA=ground||road||wall||metal,useB=!lite&&useA,useD=(model&&!lean)||road&&!lite;scans(T,useA,useB);
   // A model keeps its own textures; close to, the stone grain is laid over its normals (the same one Eden and the expedition have always had).
   if(useD&&!detail.value){const t=detail.value=new T.TextureLoader().load('/assets/castle/wall-nor.webp?v=1');t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;}
@@ -214,6 +215,11 @@
      float mxRun=vMxW.x*smoothstep(.42,.8,texture2D(mxKit,vec2(mxUv.x*1.1,vMx.y*.045+mxUv.x*.031)).b*.55+texture2D(mxKit,vec2(mxUv.x*3.7,vMx.y*.09)).b*.55);
      diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.5,.47,.42),clamp(mxRun,0.,1.)*.75*mxIn2);mxDamp=max(mxDamp,mxRun*.45);
      diffuseColor.rgb*=1.-.6*vMxW.y*mxIn2;`:''}}`;
+   // Phones load no normal scans: the relief is worked out from the height they do have (its slope from pixel to pixel),
+   // the scan's own light and dark is drawn a little stronger, and the grass gets a grain. One more read of the small kit.
+   const RELIEF=(at,how)=>OLD?'':`float mxH=mxT.a-mxMid,mxGr=texture2D(mxKit,${at}*1.7).b;vec2 mxPx=dFdx(${at}),mxPy=dFdy(${at});float mxDet=mxPx.x*mxPy.y-mxPx.y*mxPy.x,mxHx=dFdx(mxT.a),mxHy=dFdy(mxT.a);
+    if(abs(mxDet)>1e-9)mxBump=clamp(-vec2(mxHx*mxPy.y-mxHy*mxPx.y,mxHy*mxPx.x-mxHx*mxPy.x)/mxDet*.05,-.55,.55)*(${how})*mxNear;
+    diffuseColor.rgb*=mix(1.,mix(.5+mxGr,clamp(1.+mxH*2.4,.55,1.5)*(.8+.4*mxGr),${how}),mxNear);`;
    // Standing water: in the broad damp patches, where the scan's height says the surface is low.
    // MID is each ground scan's mean height: cracks and joints lie well below it, so they fill first and read darker.
    const WET=`smoothstep(0.,.1,(mxBroad-${OLD?'.6':'.55'})+(mxMid-mxT.a)*.9+(mxFine-.5)*.08)`,MID=`float mxMid=mxL>1.5?.545:(mxL>.5?.51:.40);`,CREVICE=`(1.-.5*smoothstep(.04,.25,mxMid-mxT.a))`;
@@ -235,27 +241,27 @@
     mxDamp=smoothstep(.45,.62,mxBroad)*(.45+.55*max(mxPave,mxCover*mxIn))*${lite?'mxIn':'1.'};mxWet=${WET}*mxCover*mxIn;
     if(${OLD?'false':'true'}){float mxDirt=0.,mxDry=mxWet;vec3 mxS2=mxStreet(diffuseColor.rgb,vMx.xz,.35*(1.-mxCover),0.,.38*mxIn,mxDry,mxDirt);diffuseColor.rgb=mix(diffuseColor.rgb,mxS2,mxIn);mxWet=mix(mxWet,mxDry,mxIn);mxLit=mxDirt*mxIn;}
     diffuseColor.rgb*=(1.-.45*mxDamp)*(1.-.35*mxWet);mxPave=max(mxPave,mix(mxEarth,mxCover,mxIn)*.8);
-    ${useB?`vec4 mxN=mxB4(vMx.xz,mxL,mxS);mxBump=(mxN.xy*2.-1.)*mxCover;if(mxIn<1.){vec2 mxOld=mxPave<.5?mxB4(vMx.xz,6.,.36).xy:mxB4(vMx.xz,6.,.27).zw;mxBump=mix(mxOld*2.-1.,mxBump,mxIn);}mxRough=mix(1.,mxN.b,mxCover*mxIn);`:''}`:road?`
+    ${useB?`vec4 mxN=mxB4(vMx.xz,mxL,mxS);mxBump=(mxN.xy*2.-1.)*mxCover;if(mxIn<1.){vec2 mxOld=mxPave<.5?mxB4(vMx.xz,6.,.36).xy:mxB4(vMx.xz,6.,.27).zw;mxBump=mix(mxOld*2.-1.,mxBump,mxIn);}mxRough=mix(1.,mxN.b,mxCover*mxIn);`:RELIEF('vMx.xz','mxCover*mxIn')}`:road?`
     ${lite?'':`diffuseColor.rgb*=mix(1.,.55+.95*texture2D(mxKit,mxUv*1.7).b,.6*mxNear);${GRIME}`}
     mxIn=1.-smoothstep(-24.,-20.,vMx.z);${ZONES}
     float mxL=mxPlaza>.5?2.:0.,mxS=mxL>1.5?${SCALE[2]}:${SCALE[0]};vec4 mxT=mxA4(vMx.xz,mxL,mxS);${MID}mxWet=${WET}*mxIn;mxPave=mxL*.5;
     diffuseColor.rgb=mix(diffuseColor.rgb,mxT.rgb*(mxL>1.5?vec3(.39,.39,.38):vec3(.48))*(.8+.4*mxBroad)*${CREVICE}*(1.-.45*smoothstep(.45,.62,mxBroad))*(1.-.35*mxWet),mxIn);
     if(${OLD?'false':'true'}){float mxX=abs(vMx.x-11.7),mxDirt=0.,mxDry=mxWet;vec3 mxS2=mxStreet(diffuseColor.rgb,vMx.xz,smoothstep(1.25,2.,mxX+mxFine*.5-.2),(1.-smoothstep(.1,.34,abs(mxX-.78)))*(1.-mxPave),mix(.10,.42,smoothstep(.7,1.9,mxX)),mxDry,mxDirt);diffuseColor.rgb=mix(diffuseColor.rgb,mxS2,mxIn);mxWet=mix(mxWet,mxDry,mxIn);mxLit=mxDirt*mxIn;}
-    ${useB?`vec4 mxN=mxB4(vMx.xz,mxL,mxS);mxBump=mxN.xy*2.-1.;mxRough=mxN.b;`:''}`:wall?`
-    ${kind==='concrete'?`float mxL=1.,mxS=${SCALE[1]},mxBr=-1.;`:facade&&layer!=='plaster'?`float mxBr=-1.,mxL=mxA.y>.82&&${layer!=='planks'}?1.:${layerIndex}.,mxS=mxL<1.5?${SCALE[1]}:${SCALE[layerIndex]};`:facade?`
+    ${useB?`vec4 mxN=mxB4(vMx.xz,mxL,mxS);mxBump=mxN.xy*2.-1.;mxRough=mxN.b;`:RELIEF('vMx.xz','mxIn')}`:wall?`
+    ${kind==='concrete'?`float mxL=${flags?2:1}.,mxS=${SCALE[flags?2:1]},mxBr=-1.;`:facade&&layer!=='plaster'?`float mxBr=-1.,mxL=mxA.y>.82&&${layer!=='planks'}?1.:${layerIndex}.,mxS=mxL<1.5?${SCALE[1]}:${SCALE[layerIndex]};`:facade?`
     // a plastered landmark wall: the brick shows through in patches, more of them near the ground
     float mxBr=mxBroad*.6+mxFine*.4+.22*exp(-max(vMx.y,0.)*.45)-.80;
     float mxL=mxA.y>.82?1.:(mxBr>0.?4.:3.),mxS=mxL>3.5?${SCALE[4]}:(mxL>2.5?${SCALE[3]}:${SCALE[1]});`:`
     // Warm-coloured walls are brick under their plaster; any wall shows brick in patches, more of it near the ground.
     float mxRed=(diffuseColor.r-diffuseColor.b)/max(diffuseColor.r,.05),mxBr=mxBroad*.6+mxFine*.4+.4*smoothstep(.3,.6,mxRed)+.2*exp(-max(vMx.y,0.)*.45)-.64;
     float mxL=mxA.y>.82?1.:(mxA.y>.3?2.:(mxBr>0.?4.:3.)),mxS=mxL>3.5?${SCALE[4]}:(mxL>1.5?${SCALE[3]}:${SCALE[1]});`}
-    vec4 mxT=mxA4(mxUv,mxL,mxS);if(mxL>3.5&&mxL<4.5)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.3333))),.65);
+    vec4 mxT=mxA4(mxUv,mxL,mxS);${useB?'':`float mxMid=${flags?'.545':'.51'};`}if(mxL>3.5&&mxL<4.5)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.3333))),.65);
     ${facade?`// the scan's grain and light, mostly in the building's own colour; one tone per block or board
     if(mxL>2.5&&mxL<4.5){float mxG2=dot(mxT.rgb,vec3(.3333));mxT.rgb=mix(vec3(.36),mix(vec3(mxG2),mxT.rgb,.5),.62);}  // softer: a wall, not a sample swatch
     if(mxL>6.5){mxT.rgb=mix(vec3(dot(mxT.rgb,vec3(.3333))),mxT.rgb,.35)*1.08;${useB?`diffuseColor.rgb*=.8+.4*mxB4(mxUv,mxL,mxS).a;`:''}}`:''}
     diffuseColor.rgb=diffuseColor.rgb*mix(.55,1.1,mxBroad)*mxT.rgb*(mxL>3.5?2.1:(mxL>1.5?2.:2.25))${facade?'*1.2':''};
     if(mxL>2.5)diffuseColor.rgb*=1.-.4*(1.-smoothstep(0.,.03,abs(mxBr)));${GRIME}${WEATHER}
-    ${useB?`vec4 mxN=mxB4(mxUv,mxL,mxS);mxBump=mxN.xy*2.-1.;mxRough=mxN.b;`:''}`:metal?`
+    ${useB?`vec4 mxN=mxB4(mxUv,mxL,mxS);mxBump=mxN.xy*2.-1.;mxRough=mxN.b;`:RELIEF('mxUv','1.')}`:metal?`
     // Paint where it has held, rust where it has not (mxPave carries how far through the rust is).
     vec4 mxT=mxA4(mxUv,5.,${SCALE[5]});mxPave=smoothstep(.07,.24,mxT.r-mxT.b);
     diffuseColor.rgb=mix(diffuseColor.rgb*(.62+.5*mxBroad),mxT.rgb*vec3(.8,.6,.48),mxPave*.85);${GRIME}
@@ -270,8 +276,8 @@
     metalnessFactor*=1.-.85*mxPave;`);
     // Detail normals in world space on the dominant plane. The road loses Eden's embossed bricks where it turns to asphalt.
     const NORMAL='#include <normal_fragment_maps>';
-    if(useB||useD)f=f.replace(NORMAL,`${NORMAL}
-    {vec3 mxA=abs(mxWn);vec2 mxB=${model?`(texture2D(mxNorA,mxUv*.9).xy*2.-1.)*.35*mxNear`:ground?`mxBump*mix(1.,.9,mxIn)*mix(.25,1.,mxPave)*(1.-.6*mxDamp)*(1.-mxWet)`:road?lite?'mxBump':`mix((texture2D(mxNorA,mxUv*.9).xy*2.-1.)*.35*mxNear,mxBump*.9*(1.-mxWet),mxIn)`:`mxBump*.9`};
+    if(useB||useD||lite&&useA&&!OLD)f=f.replace(NORMAL,`${NORMAL}
+    {vec3 mxA=abs(mxWn);vec2 mxB=${model?`(texture2D(mxNorA,mxUv*.9).xy*2.-1.)*.35*mxNear`:ground?`mxBump*mix(1.,.9,mxIn)*mix(.25,1.,mxPave)*(1.-.6*mxDamp)*(1.-mxWet)`:road?lite?'mxBump*.9*(1.-mxWet)':`mix((texture2D(mxNorA,mxUv*.9).xy*2.-1.)*.35*mxNear,mxBump*.9*(1.-mxWet),mxIn)`:`mxBump*.9`};
      vec3 mxT=mxA.y>max(mxA.x,mxA.z)?vec3(mxB.x,0.,mxB.y):(mxA.x>mxA.z?vec3(0.,mxB.y,mxB.x):vec3(mxB.x,mxB.y,0.));normal=normalize(normal+(viewMatrix*vec4(mxT,0.)).xyz);}`);
     if(road)f=f.replace(NORMAL,`mxN0=normal;
     ${NORMAL}
@@ -309,7 +315,7 @@ ${OLD?`     float mxPool=.35+.65*pow(.5+.5*cos(mxUv.x*1.05),3.);totalEmissiveRad
      .replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
     {vec3 mxQ=abs(normalize(cross(dFdx(vMx),dFdy(vMx))));mxWuv=(mxQ.y>max(mxQ.x,mxQ.z)?vMx.xz:(mxQ.x>mxQ.z?vec2(vMx.z,-vMx.y):vec2(vMx.x,-vMx.y)))*.4;}`);}
    sh.fragmentShader=f;};
-  material.customProgramCacheKey=()=>key()+'|mx11'+kind+lean+wash+lite+(facade?layer:'')+(weathered?'w':'')+(fill?'f':'')+(own&&own!==T.Material.prototype.onBeforeCompile?String(own).length:'');
+  material.customProgramCacheKey=()=>key()+'|mx12'+kind+lean+wash+lite+(flags?'flags':'')+(facade?layer:'')+(weathered?'w':'')+(fill?'f':'')+(own&&own!==T.Material.prototype.onBeforeCompile?String(own).length:'');
   material.needsUpdate=true;return form;
  }
  function surface(T,object,{kind='model',skip=null,wash=false}={}){
