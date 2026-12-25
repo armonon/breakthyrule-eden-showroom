@@ -44,13 +44,24 @@ window.createEdenGrass=function(T,garden,{openGround,height,mobile=false,wind,zM
  const material=new T.MeshStandardMaterial({map,alphaTest:.5,alphaToCoverage:!mobile,side:T.DoubleSide,roughness:.86,metalness:0,color:0xb4c690});
  material.onBeforeCompile=shader=>{
   shader.uniforms.edenTime=wind;
-  shader.vertexShader='uniform float edenTime;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+  shader.vertexShader='uniform float edenTime;varying vec3 vTuft;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+   vTuft=vec3(position.y,fract(sin(dot(instanceMatrix[3].xz,vec2(12.9898,78.233)))*43758.5453),fract(sin(dot(instanceMatrix[3].xz,vec2(39.346,11.135)))*24634.6345));
    {vec3 r=instanceMatrix[3].xyz;float h=position.y*position.y;transformed.x+=h*(sin(edenTime*1.4+r.x*.7+r.z*.4)*.09+sin(edenTime*3.3+r.z*2.1)*.025);transformed.z+=h*cos(edenTime*1.1+r.z*.6)*.07;}`);
   shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_begin>',T.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;',''));
   window.edenTranslucency(shader,.28);
+  // The scan's blades are nearly black (2% reflectance) with inked outlines: in shade a tuft read as a dark cut-out, in
+  // sun as flat tan, all gloss and no colour. Lift them to a real lawn's green, each tuft its own shade, paler at the
+  // tips; the roots take the earth's colour and end blade by blade, so no card shows a straight foot on the ground.
+  shader.fragmentShader='varying vec3 vTuft;\n'+shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+   {float up=clamp(vTuft.x,0.,1.),foot=fract(sin(floor(vMapUv.x*90.)*12.9898+vTuft.y*31.)*43758.5453);
+   if(up<.02+.17*foot)diffuseColor.a=0.;
+   vec3 blade=mix(diffuseColor.rgb*2.5,vec3(.085,.125,.03),.4)*mix(vec3(.82,1.,.72),vec3(1.24,1.06,.7),vTuft.y)*(.85+.3*vTuft.z);
+   blade=mix(vec3(dot(blade,vec3(.3,.6,.1))),blade,.76)*vec3(1.05,.97,1.);
+   diffuseColor.rgb=mix(vec3(.105,.085,.045),blade*mix(.75,1.25,up),smoothstep(.05,.42,up));}`).replace('#include <aomap_fragment>',`#include <aomap_fragment>
+   reflectedLight.directSpecular*=.12;reflectedLight.indirectSpecular*=.35;`);
   window.edenBend(T,shader,.32);
  };
- material.customProgramCacheKey=()=>'eden-grass-bend';
+ material.customProgramCacheKey=()=>'eden-grass-bend-2';
  const mesh=new T.InstancedMesh(geometry,material,capacity);mesh.name='Eden grass';mesh.count=0;mesh.frustumCulled=false;mesh.receiveShadow=true;mesh.castShadow=false;mesh.visible=false;garden.add(mesh);
  let mask=null,N=0;
  // The mask is decoded off the main thread where the browser can (asset-loader.js).

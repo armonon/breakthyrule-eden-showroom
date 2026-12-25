@@ -94,6 +94,15 @@
     vec3 c=${OLD?'mix(vec3(.010,.034,.024),vec3(.0015,.006,.006),pow(up,.42))':'mix(vec3(.018,.024,.032),vec3(.003,.005,.008),pow(up,.42))'};
     c+=${OLD?'vec3(.018,.09,.05)':'vec3(.020,.030,.034)'}*exp(-up*7.)*(.5+.5*texture2D(kit,vec2(az*3.,.3)).g);
     float veil=smoothstep(.42,.75,cloud*.7+wisps*.3);c+=${OLD?'vec3(.008,.03,.021)':'vec3(.014,.018,.024)'}*veil;
+    ${OLD?'':`// Moonlit weather: the moon, its halo, broken cloud with silver edges towards it, and the lamps' glow low over the roofs.
+    vec3 md=normalize(vec3(-.38,.62,-.64));float ma=dot(d,md),low=exp(-up*5.5);
+    vec2 cu=d.xz/(up+.30),to=normalize(md.xz/(md.y+.30)-cu+1e-4)*.16;
+    float c1=texture2D(kit,cu*.085+time*.0011).g*.62+texture2D(kit,cu*.23-time*.0009).b*.38,c2=texture2D(kit,(cu+to)*.085+time*.0011).g*.62+texture2D(kit,(cu+to)*.23-time*.0009).b*.38;
+    float body=smoothstep(.40,.72,c1)*smoothstep(.015,.14,up),edge=clamp((c1-c2)*2.6+.35,0.,1.),halo=pow(max(ma,0.),22.),wide=pow(max(ma,0.),4.);
+    c+=vec3(.042,.058,.086)*(1.-.75*up)*(1.-.4*body)+vec3(.105,.066,.032)*low;
+    c+=vec3(.25,.29,.35)*body*(.22+.75*edge*(.45+wide)+1.1*halo);
+    c+=vec3(.20,.23,.27)*halo*.5;
+    float disc=smoothstep(.99905,.99925,ma),seas=texture2D(kit,(d.xz-md.xz)*7.+.31).g;c+=vec3(.60,.62,.58)*disc*(.42+.95*smoothstep(.25,.75,seas))*(1.-.72*body);`}
     // A soft break in the clouds above the altar's end of the sky: the light the program is about.
     float glory=pow(max(dot(d,normalize(vec3(.0,.82,-.57))),0.),14.);c+=vec3(.10,.085,.045)*glory*(.6+.4*wisps);
     float fade=${OLD?'smoothstep(-.02,.06,el)':'smoothstep(.05,.16,el)'}*(1.-smoothstep(.62,.86,el));
@@ -108,7 +117,7 @@
      // Far off and faint: something in the weather rather than a screen over the street.
      c+=r*fade*${OLD?'(1.-.45*veil)':'(1.-.6*veil)*.30'};}
     // stars where the rain thins out overhead
-    vec2 sp=d.xz/(up+.15)*38.;vec2 sc=floor(sp);float st=mxHash(sc);c+=${OLD?'vec3(.6,.9,.75)':'vec3(.75,.82,.95)'}*step(.985,st)*smoothstep(.22,.0,length(fract(sp)-.5))*smoothstep(.45,.8,up)*(.5+.5*sin(time*2.+st*90.));
+    vec2 sp=d.xz/(up+.15)*38.;vec2 sc=floor(sp);float st=mxHash(sc);c+=${OLD?'vec3(.6,.9,.75)':'vec3(.75,.82,.95)'}*step(.985,st)*smoothstep(.22,.0,length(fract(sp)-.5))*${OLD?'smoothstep(.45,.8,up)':'smoothstep(.12,.5,up)*(1.-body)*1.6'}*(.5+.5*sin(time*2.+st*90.));
     gl_FragColor=vec4(c,strength);}`}));
   dome.name='Matrix sky';dome.frustumCulled=false;dome.renderOrder=-5;dome.visible=false;dome.raycast=()=>{};
   return dome;

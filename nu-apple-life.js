@@ -25,11 +25,11 @@
  const rand=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0],clamp=(v,a,b)=>v<a?a:v>b?b:v;
  // Hats as turned profiles [radius, height above the brow] for a head of radius r (the far crowd's baked hats; city-life.js
  // turns the same ones for its near bodies, through handover.hats).
- const HATS=r=>({fedora:[[r+.075,-.008],[r+.07,.004],[r+.01,0],[r*1.01,.005],[r*.99,.075],[r*.82,.11],[r*.5,.098],[0,.104]],
+ const HATS=r=>({fedora:[[r+.075,-.008],[r+.07,.004],[r+.01,0],[r*1.01,.005],[r*.98,.045],[r*.91,.085],[r*.8,.106],[r*.5,.1],[0,.094]],
   bowler:[[r+.045,.0],[r+.04,.012],[r+.005,.004],[r*1.04,.03],[r*.98,.08],[r*.78,.118],[r*.4,.135],[0,.137]],
   top:[[r+.055,-.004],[r+.05,.008],[r*1.0,.004],[r*.98,.19],[r*1.02,.205],[r*.6,.21],[0,.21]],
-  cloche:[[r*1.2,-.045],[r*1.14,-.03],[r*1.08,.02],[r*1.04,.07],[r*.85,.11],[r*.45,.13],[0,.132]],
-  cap:[[r*1.06,-.006],[r*1.06,.03],[r*1.0,.07],[r*.7,.092],[0,.095]]});
+  cloche:[[r*1.24,-.03],[r*1.15,-.018],[r*1.08,.02],[r*1.02,.052],[r*.89,.082],[r*.66,.103],[r*.35,.113],[0,.116]],
+  cap:[[r*1.06,-.006],[r*1.07,.022],[r*1.0,.05],[r*.84,.073],[r*.5,.09],[0,.095]]});
  const angleTo=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
 
  function createNuAppleLife({T,scene,camera,district,layout,mobile=false,ground=()=>0,covers=()=>false,bots=()=>null,player=null,active=()=>true,renderer=null,armed=()=>false,onBystander=null,moonLight=null,carsOn=()=>true,bakeOnly=false}){
@@ -146,11 +146,14 @@ vec3 nuPose(vec4 a){float f=mod(uTime*a.z+a.w,a.y),f0=floor(f);int b=int(a.x+f0)
     for(let k=0;k<idx.length;k+=3){const a=map[idx[k]],b=map[idx[k+1]],c=map[idx[k+2]];if(a>=0&&b>=0&&c>=0)list.push(a,b,c);}};
    // the coat over torso and arms, down to the wrists
    shellOf(v=>slotOfV[v]===BODY&&pos[v*3+1]>.8&&wIn(v,TORSO)>.6,v=>.02,pieces.shell,v=>.03+.44*clamp(.5+pos[v*3]*.7,0,1));
-   // the head (hair included) for hats and the hood
-   let hx=0,hz0=1e9,hz1=-1e9,htop=0,hy0=1e9;for(let v=0;v<V;v++){if(slotOfV[v]!==HEAD&&slotOfV[v]!==OPAC)continue;const x=pos[v*3],y=pos[v*3+1],z=pos[v*3+2];if(y<1.45||Math.abs(x)>.2)continue;hx=Math.max(hx,Math.abs(x));hz0=Math.min(hz0,z);hz1=Math.max(hz1,z);htop=Math.max(htop,y);hy0=Math.min(hy0,y);}
-   if(!htop){htop=1.75;hx=.09;hz0=-.1;hz1=.12;}
-   const hr=Math.min(.13,Math.max(hx,(hz1-hz0)/2)+.008),hzc=(hz0+hz1)/2-.004,brow=htop-.075;
-   shellOf(v=>{const y=pos[v*3+1];if(!(slotOfV[v]===HEAD||slotOfV[v]===BODY&&y>1.36&&wIn(v,NECKHEAD)>.5))return false;const l=Math.hypot(nor[v*3],nor[v*3+1],nor[v*3+2])||1;return !(nor[v*3+2]/l>.28&&y<brow+.02);},v=>.042+(pos[v*3+1]>brow?.02:0)+(pos[v*3+1]>brow&&pos[v*3+2]<hzc?.025:0),pieces.hood,v=>.03+.44*clamp(.5+pos[v*3]*2,0,1));
+   // the skull, without the hair, for hats and the hood: hats once took their size from long hair and stood on the head like
+   // buckets. `line` is where a hat sits; under one, hair above it is left out (here per triangle, on near bodies in the look).
+   let top=0;for(let v=0;v<V;v++)if(slotOfV[v]===HEAD&&Math.abs(pos[v*3])<.05)top=Math.max(top,pos[v*3+1]);
+   if(!top)top=1.74;
+   const line=top-.07;let hx=0,hz0=1e9,hz1=-1e9;for(let v=0;v<V;v++){if(slotOfV[v]!==HEAD||Math.abs(pos[v*3+1]-line)>.022)continue;hx=Math.max(hx,Math.abs(pos[v*3]));hz0=Math.min(hz0,pos[v*3+2]);hz1=Math.max(hz1,pos[v*3+2]);}
+   if(!hx){hx=.085;hz0=-.1;hz1=.1;}
+   const hr=clamp(hx+.012,.085,.12),hrz=clamp((hz1-hz0)/2+.012,.095,.135),hzc=(hz0+hz1)/2,brow=line;
+   shellOf(v=>{const y=pos[v*3+1];if(!(slotOfV[v]===HEAD||slotOfV[v]===BODY&&y>1.36&&wIn(v,NECKHEAD)>.5))return false;const l=Math.hypot(nor[v*3],nor[v*3+1],nor[v*3+2])||1;return !((nor[v*3+2]/l>.28||pos[v*3+2]>hzc+.03)&&y<brow+.02);},v=>.042+(pos[v*3+1]>brow?.02:0)+(pos[v*3+1]>brow&&pos[v*3+2]<hzc?.025:0),pieces.hood,v=>.03+.44*clamp(.5+pos[v*3]*2,0,1));
    // a skirt hung from the hips: long to below the knee, or short to the seat of a jacket; it leans with the legs as they swing
    let rx0=0,z0=1e9,z1=-1e9;for(let v=0;v<V;v++){const y=pos[v*3+1],x=pos[v*3];if(slotOfV[v]!==BODY||Math.abs(y-1.0)>.05||Math.abs(x)>.32)continue;rx0=Math.max(rx0,Math.abs(x));z0=Math.min(z0,pos[v*3+2]);z1=Math.max(z1,pos[v*3+2]);}
    if(!rx0){rx0=.17;z0=-.12;z1=.11;}
@@ -161,14 +164,14 @@ vec3 nuPose(vec4 a){float f=mod(uTime*a.z+a.w,a.y),f0=floor(f);int b=int(a.x+f0)
       row.push(addV(x,y,z,Math.sin(a),.12,Math.cos(a),[B_ROOT,leg<0?B_ROOT:leg,0,0],[1-s,leg<0?0:s,0,0],.03+.44*k/K,clothV(y)));}ring.push(row);}
     for(let j=0;j<R;j++)for(let k=0;k<K;k++){const a=ring[j][k],b=ring[j+1][k],c=ring[j][k+1],d=ring[j+1][k+1];pieces[name].push(a,b,c,c,b,d);}}
    // hats: turned profiles [radius, height above the brow] on the head bone
-   const lathe=(list,prof,K=20)=>{const ring=prof.map(([r,y])=>{const row=[];for(let k=0;k<=K;k++){const a=k/K*6.2832,s=Math.sin(a),c=Math.cos(a);row.push(addV(s*r,brow+y,hzc+c*r,s,.3,c,[B_HEAD,0,0,0],[1,0,0,0],.53+.44*k/K,.5));}return row;});
+   const lathe=(list,prof,K=20)=>{const ring=prof.map(([r,y])=>{const row=[];for(let k=0;k<=K;k++){const a=k/K*6.2832,s=Math.sin(a),c=Math.cos(a);row.push(addV(s*r,brow+y,hzc+c*r*hrz/hr,s,.3,c,[B_HEAD,0,0,0],[1,0,0,0],.53+.44*k/K,.5));}return row;});
     for(let j=0;j<ring.length-1;j++)for(let k=0;k<K;k++){const a=ring[j][k],b=ring[j+1][k],c=ring[j][k+1],d=ring[j+1][k+1];list.push(a,c,b,c,d,b);}};
    const r=hr;
-   {const hb=new T.Vector3(),rb=new T.Vector3();bones[B_HEAD].getWorldPosition(hb);bones[B_ROOT].getWorldPosition(rb);heads[id]={x:-hb.x,y:brow-hb.y,z:hzc-hb.z,r:hr,hip:{x:-rb.x,y:-rb.y,z:zc-rb.z,rx:rx0,rz:rz0}};}
+   {const hb=new T.Vector3(),rb=new T.Vector3();bones[B_HEAD].getWorldPosition(hb);bones[B_ROOT].getWorldPosition(rb);heads[id]={x:-hb.x,y:brow-hb.y,z:hzc-hb.z,r:hr,rz:hrz,line,hip:{x:-rb.x,y:-rb.y,z:zc-rb.z,rx:rx0,rz:rz0}};}
    const HP=HATS(r);for(const h of ['fedora','bowler','top','cloche','cap'])lathe(pieces[h],HP[h]);
    {
     // the peak of the cap, at the front
-    const K=8,row0=[],row1=[];for(let k=0;k<=K;k++){const a=(k/K-.5)*2.2,s=Math.sin(a),c=Math.cos(a);row0.push(addV(s*r*1.04,brow-.004,hzc+c*r*1.04,0,1,0,[B_HEAD,0,0,0],[1,0,0,0],.6,.5));row1.push(addV(s*(r+.02),brow-.016,hzc+c*(r+.075),0,1,0,[B_HEAD,0,0,0],[1,0,0,0],.6,.5));}
+    const K=8,row0=[],row1=[];for(let k=0;k<=K;k++){const a=(k/K-.5)*2.2,s=Math.sin(a),c=Math.cos(a);row0.push(addV(s*r*1.04,brow-.004,hzc+c*r*1.04*hrz/hr,0,1,0,[B_HEAD,0,0,0],[1,0,0,0],.6,.5));row1.push(addV(s*(r+.02),brow-.016,hzc+c*(r+.075)*hrz/hr,0,1,0,[B_HEAD,0,0,0],[1,0,0,0],.6,.5));}
     for(let k=0;k<K;k++)pieces.cap.push(row0[k],row1[k],row0[k+1],row0[k+1],row1[k],row1[k+1]);}
    const EX=XP.length/3,VB=V+EX;
    // ---- the bake: rest pose, one clip pose, skin every vertex (body and costume) on the CPU, half floats
@@ -221,7 +224,7 @@ vec3 nuPose(vec4 a){float f=mod(uTime*a.z+a.w,a.y),f0=floor(f);int b=int(a.x+f0)
     fabric(CS*S,S/2,coat);fabric(CS*S+S/2,S/2,hatC);
     const atlas=new T.CanvasTexture(cv);atlas.colorSpace=T.SRGBColorSpace;atlas.anisotropy=2;
     // the triangles this outfit wears
-    const tri=[];for(let k=0;k<newIdx.length;k+=3){if(O.hood&&triSlot[k/3]===OPAC)continue;tri.push(newIdx[k],newIdx[k+1],newIdx[k+2]);}
+    const tri=[];for(let k=0;k<newIdx.length;k+=3){if(triSlot[k/3]===OPAC&&(O.hood||O.hat&&pos[idx[k]*3+1]+pos[idx[k+1]*3+1]+pos[idx[k+2]*3+1]>line*3))continue;tri.push(newIdx[k],newIdx[k+1],newIdx[k+2]);}
     const wear=['shell',O.len,O.hood?'hood':O.hat].filter(Boolean);for(const w of wear)for(const i of pieces[w])tri.push(toOut(i));
     const g2=new T.BufferGeometry();g2.setAttribute('position',new T.BufferAttribute(P3,3));g2.setAttribute('normal',new T.BufferAttribute(N3,3));g2.setAttribute('uv',new T.BufferAttribute(U2,2));g2.setAttribute('aVid',new T.BufferAttribute(VID,1));g2.setIndex(new T.BufferAttribute(new Uint32Array(tri),1));
     g2.boundingSphere=new T.Sphere(new T.Vector3(0,1,0),1.2);
