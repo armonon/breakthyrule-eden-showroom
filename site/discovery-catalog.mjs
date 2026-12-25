@@ -54,7 +54,7 @@ export async function buildDiscoveryCatalog({
     if (/beanie/i.test(item.slug || item.id) && accessories.some(accessory => accessory.family === 'skully')) continue;
     // The white gloves below link to this same published product and its price.
     if (item === gloves && accessories.some(accessory => accessory.family === 'gloves')) continue;
-    const accessory = /beanie|gloves/i.test(item.slug || item.id);
+    const accessory = /beanie|gloves|mask/i.test(item.slug || item.id);
     const priceCents = cents(item.price), photo = item.images?.[0];
     items.push(base(item, accessory ? 'accessory' : 'garment', accessory ? 'accessory' : 'garment', {
       id: item.slug || item.id, sourceId: item.slug || item.id,
