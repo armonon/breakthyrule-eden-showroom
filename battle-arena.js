@@ -1399,6 +1399,7 @@
     gl_FragColor=vec4(c*smoothstep(.02,.22,heat)*(.3+.7*heat)*heatGain*(1.-vCore*.35),1.);}`;
   const FORGE_EMBERS=90;
   function buildForge(){
+   if(DEAD)return;// no fire burns in the dead city
    if(forge){forge.g.removeFromParent();forge.g.traverse(n=>{n.geometry?.dispose?.();});forge=null;}
    const spots=[[30,-62],[-6,-62],[12,-84],[12,-41],[34,-55]];let at=null;
    for(const [x,z] of spots){const q=new T.Vector3(x,0,z);if(!blocked(q)&&!blocked(q.clone().add(new T.Vector3(1.2,0,0)))&&!blocked(q.clone().add(new T.Vector3(-1.2,0,0)))){at=q;break;}}
