@@ -1182,17 +1182,21 @@ window.createCityLife=function(T,parent,o={}){
  // Drivers: the nearest moving cars get someone at the wheel (a seated character, rolled like everyone else; yours
  // wears your own character). Parked and wrecked cars are empty.
  const DRIVER_MAX=mobile?2:6,DRIVER_NEAR=mobile?22:38,SEAT={sedan:[.4,.08,-.42],taxi:[.4,.08,-.42],cop:[.4,.08,-.42],vette:[.42,.02,-.6],muscle:[.42,.06,-.5],van:[.45,.5,1.1]};
- let driverT=0;
+ let driverT=0;const bench=[];
  function wantsDriver(c){return !c.wreck&&c.mode!=='parked'&&c.mode!=='loose'&&!(c.cop&&c.deployed);}
  function seatDriver(c){
   let look=c===car?host().appearance?.():null;
-  if(!look)look=c.dLook??=citizenLook({look:{female:Math.random()<.4,scale:1},role:c.cop?'cop':'walker'});
+  const kind=look?'you':c.cop?'cop':'walker',st=c.seat||SEAT[c.type]||SEAT.sedan;
+  // Someone who has just left a wheel takes the next one: making a new person costs a phone about 25 ms in one frame.
+  const at=kind==='you'?-1:bench.findIndex(d=>d.kind===kind);
+  if(at>=0){const d=bench.splice(at,1)[0];d.g.position.set(st[0],st[1],st[2]);c.g.add(d.g);c.driver=d;return;}
+  if(!look)look=c.dLook??=citizenLook({look:{female:Math.random()<.4,scale:1},role:kind});
   let model=null;try{model=GC().create(T,look);}catch{return;}
-  const g=new T.Group();g.name='Nu Apple driver';g.add(model.root);const st=c.seat||SEAT[c.type]||SEAT.sedan;g.position.set(st[0],st[1],st[2]);g.scale.setScalar(.92*175/(look.height||175));c.g.add(g);
+  const g=new T.Group();g.name='Nu Apple driver';g.add(model.root);g.position.set(st[0],st[1],st[2]);g.scale.setScalar(.92*175/(look.height||175));c.g.add(g);
   model.root.traverse(n=>{n.userData.noHit=true;n.castShadow=false;if(n.isMesh)n.raycast=()=>{};});
-  c.driver={g,model,live:null,you:c===car,tick:0};
+  c.driver={g,model,kind,live:null,you:c===car,tick:0};
  }
- function unseat(c){const d=c.driver;if(!d)return;c.driver=null;try{GC().dispose(d.model);}catch{}d.g.removeFromParent();}
+ function unseat(c){const d=c.driver;if(!d)return;c.driver=null;if(d.kind!=='you'&&bench.length<DRIVER_MAX){d.g.removeFromParent();bench.push(d);return;}try{GC().dispose(d.model);}catch{}d.g.removeFromParent();}
  function updateDrivers(dt){
   driverT-=dt;if(driverT<=0&&GC()?.create){driverT=.5;
    const list=cars.filter(wantsDriver).map(c=>[c,Math.hypot(c.x-viewer.x,c.z-viewer.z)]).filter(([c,d])=>d<DRIVER_NEAR||c===car).sort((a,b)=>(a[0]===car?-1:0)-(b[0]===car?-1:0)||a[1]-b[1]).slice(0,DRIVER_MAX).map(x=>x[0]);
@@ -1299,6 +1303,9 @@ window.createCityLife=function(T,parent,o={}){
  }
 
  /* ------------------------------------------------------------ frame */
+ // A car body takes a phone about 35 ms to shape. They are made ahead, one a frame while the city lays itself out behind the
+ // curtain, not when the first van or taxi turns up in the street.
+ const unbuilt=Object.values(kit).filter(g=>g?.userData?.build);let buildT=0;
  let built=false,last=null,spawnT=0,crowdT=6,lastGun=-9,resT=0,gunToldAt=-99;
  function update(time,camera){
   if(!enabled()){if(car)exitCar();root.visible=false;last=time;hudOff();return;}root.visible=true;
@@ -1309,6 +1316,7 @@ window.createCityLife=function(T,parent,o={}){
   carSolids.clear();for(const c of cars)if(c.solid)carSolids.add(c.solid);
   if(gridReady)nav?.step();
   resT-=dt;if(resT<=0&&gridReady){resT=.4;const R=residents(),F=!R&&farCrowd();if(F)adoptFar(F);if(R){syncResidents(R);const Y=R.you();if(Y&&Y.wanted>=1&&stars()<Math.min(5,Math.round(Y.wanted)))heat=Math.max(heat,.95+(Math.min(5,Math.round(Y.wanted))-1)*1.6);}}
+  if(unbuilt.length&&(!gridReady||(buildT-=dt)<=0)){buildT=.5;unbuilt.pop().userData.build();}
   if(!gridReady){gridStep(mobile?6:window.edenLoadingHidden?.()?40:12);if(gridReady&&!built){built=true;stageProtest();stageParking();if(!residents()&&!farCrowd())for(let k=0;k<PED_MAX*.7;k++)spawnWalker(false);for(let k=0;k<CAR_MAX*3&&cars.filter(c=>c.lane&&!c.wreck).length<CAR_MAX;k++)spawnCar(true);}}
   // one or two paths a frame
   for(let k=0;k<2&&pathQueue.length;k++){const p=pathQueue.shift();p.pending=false;if(!people.includes(p)||!p.alive)continue;const a=cellOf(p.x,p.z);let start=a;if(!walkable(start)){for(let r=1;r<4&&!walkable(start);r++)for(const [ox,oz] of [[r,0],[-r,0],[0,r],[0,-r]]){const j=cellOf(p.x+ox,p.z+oz);if(walkable(j)){start=j;break;}}}

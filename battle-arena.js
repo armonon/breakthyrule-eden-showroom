@@ -414,9 +414,9 @@
   }
   function loadReactions(){
    if(loadReactions.started)return;loadReactions.started=true;
-   import('/jolt-hit-reactions.js?v=20261126-hit11').then(m=>m.createHitReactions({T,groundY,walls,onFall:model=>{const b=bots.find(x=>x.model===model);if(b){b.stagger=null;b.stunT=0;b.lunge=null;}}}))
+   import('/jolt-hit-reactions.js?v=20261224-hit12').then(m=>m.createHitReactions({T,groundY,walls,onFall:model=>{const b=bots.find(x=>x.model===model);if(b){b.stagger=null;b.stunT=0;b.lunge=null;}}}))
     .then(r=>{reactions=r;}).catch(error=>console.warn('Physical hit reactions unavailable; keeping procedural ones.',error));
-   import('/jolt-hit-reactions.js?v=20261126-hit11').then(m=>m.createHitReactions({T,groundY,walls,max:1})).then(r=>{playerReactions=r;}).catch(()=>{});
+   import('/jolt-hit-reactions.js?v=20261224-hit12').then(m=>m.createHitReactions({T,groundY,walls,max:1})).then(r=>{playerReactions=r;}).catch(()=>{});
   }
   // A bullet that gets through the shield: a step back with it, a leg that gives for a moment, an arm whose aim is thrown off,
   // and, when several land close together, a moment folded over. Each has its own rest, so a spray cannot hold a bot still.
@@ -1117,14 +1117,17 @@
      document.exitPointerLock?.();
     },
     // Your shield taking a hit: a cyan shimmer around the edge of the screen, stronger with the damage.
-    shieldHit(k){const el=q('.ar-shimmer');el.style.setProperty('--k',Math.min(1,.35+k).toFixed(2));el.classList.remove('on');void el.offsetWidth;el.classList.add('on');},
-    shieldBroken(){const bar=q('.ar-shield');bar.classList.remove('broke');void bar.offsetWidth;bar.classList.add('broke');},
+    shieldHit(k){const el=q('.ar-shimmer');el.style.setProperty('--k',Math.min(1,.35+k).toFixed(2));replay(el,'on');},
+    shieldBroken(){const bar=q('.ar-shield');replay(bar,'broke');},
     hideEnd(){q('.ar-end').hidden=true;},
     // Modern-warfare style damage: blood splashes in from the edges when you are hit, and while your health is low it
     // stays, pulsing with your heartbeat.
     blood(hit,low){const v=Math.max(hit,low*(.62+.18*Math.sin(clock*(5+low*4))));if(Math.abs(v-(this._b||0))<.01)return;this._b=v;const b=q('.ar-blood');b.style.opacity=Math.min(1,v).toFixed(3);b.style.setProperty('--low',low.toFixed(2));}
    };
   }
+  // Plays a class's animation from the start by changing over to its twin (-b, same frames under another name). Taking the class
+  // off and measuring to make the browser notice laid the whole page out in the middle of a frame, on every hit.
+  function replay(el,name){const twin=el.classList.contains(name);el.classList.toggle(name,!twin);el.classList.toggle(name+'-b',twin);}
   function toast(t){hud?.toast(t);}
   function announce(t){hud?.announce(t);}
   // Ruins: rockets and charges break the landmarks apart (landmark-breaker.js, through the district). Every 15 minutes

@@ -9,7 +9,7 @@
 // their own matrix (matrixAutoUpdate false when first seen) are never touched.
 (function(root){
  function createStaticFreeze(T,scene,names,{settle=3,every=.5}={}){
-  const seen=new WeakMap(),own=new WeakSet(),tracked=new Set();let next=0,lastScan=-1,stats={frozen:0,thawed:0,tracked:0};
+  const seen=new WeakMap(),own=new WeakSet(),tracked=new Set();let next=0,lastScan=-1,jobs=[],stats={frozen:0,thawed:0,tracked:0};
   const snap=(o,s)=>{const p=o.position,q=o.quaternion,c=o.scale;s[0]=p.x;s[1]=p.y;s[2]=p.z;s[3]=q.x;s[4]=q.y;s[5]=q.z;s[6]=q.w;s[7]=c.x;s[8]=c.y;s[9]=c.z;};
   const same=(o,s)=>{const p=o.position,q=o.quaternion,c=o.scale;return s[0]===p.x&&s[1]===p.y&&s[2]===p.z&&s[3]===q.x&&s[4]===q.y&&s[5]===q.z&&s[6]===q.w&&s[7]===c.x&&s[8]===c.y&&s[9]===c.z;};
   function rescan(){
@@ -58,19 +58,24 @@
    o.updateMatrixWorld=function(force){if(!this.visible&&!force){stale=true;return;}if(stale){stale=false;force=true;}return base.call(this,force);};}
   return {
    update(time){
+    // Its jobs take turns, one a frame: all of them in one frame was a hitch every other second on a phone.
+    if(jobs.length)return jobs.shift()(time/1000);
     const t=time/1000;if(t<next)return;next=t+every;
     for(const child of scene.children){skipHidden(child);if(names.includes(child.name))calm(child);}
-    if(lastScan<0||t-lastScan>2){lastScan=t;rescan();for(const child of scene.children)markBare(child);for(const o of tracked)splitKinds(o);
+    if(lastScan<0||t-lastScan>2){lastScan=t;rescan();jobs.push(()=>{for(const child of scene.children)markBare(child);},()=>{for(const o of tracked)splitKinds(o);
      // The same for pools of things that come and go (loot and its gun models, sparks, targets), two levels down.
-     for(const root of scene.children)if(POOLS.has(root.name)){walkShown(root);calm(root);for(const a of root.children){skipHidden(a);for(const b of a.children)skipHidden(b);}}}
+     for(const root of scene.children)if(POOLS.has(root.name)){walkShown(root);calm(root);for(const a of root.children){skipHidden(a);for(const b of a.children)skipHidden(b);}}},settleDown);}
+    else settleDown(t);
+   },
+   inspect:()=>({...stats,frozenNow:[...tracked].filter(o=>seen.get(o)?.frozen).length})
+  };
+  function settleDown(t){
     for(const o of tracked){const e=seen.get(o);if(!e)continue;
      if(e.frozen){if(!same(o,e.s)){o.matrixAutoUpdate=true;e.frozen=false;e.since=t;snap(o,e.s);stir(o);stats.thawed++;}continue;}
      if(!same(o,e.s)){snap(o,e.s);e.since=t;continue;}
      if(e.since===null)e.since=t;
      if(t-e.since>=settle){o.updateMatrix();o.matrixAutoUpdate=false;e.frozen=true;stats.frozen++;}}
-   },
-   inspect:()=>({...stats,frozenNow:[...tracked].filter(o=>seen.get(o)?.frozen).length})
-  };
+  }
  }
  root.createStaticFreeze=createStaticFreeze;
 })(window);

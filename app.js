@@ -672,8 +672,9 @@ function assistCue(off){
   Object.assign(assistTick.style,{position:'fixed',left:'50%',top:'calc(50% + 34px)',width:'14px',height:'14px',marginLeft:'-7px',pointerEvents:'none',zIndex:'5',opacity:'0',
    borderLeft:'2px solid rgba(255,255,255,.85)',borderTop:'2px solid rgba(255,255,255,.85)',transform:'rotate(45deg)',filter:'drop-shadow(0 0 3px rgba(0,0,0,.6))'});
   document.body.appendChild(assistTick);}
- const t=assistTick;t.style.transition='none';t.style.opacity='.9';t.style.transform='translateY(4px) rotate(45deg)';void t.offsetWidth;
- t.style.transition='opacity .45s ease-out, transform .45s ease-out';t.style.opacity='0';t.style.transform='translateY(-6px) rotate(45deg)';
+ const t=assistTick;t.style.transition='none';t.style.opacity='.9';t.style.transform='translateY(4px) rotate(45deg)';
+ // drawn once where it starts, then let go on the frame after: measuring it here laid the whole page out mid-frame
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{t.style.transition='opacity .45s ease-out, transform .45s ease-out';t.style.opacity='0';t.style.transform='translateY(-6px) rotate(45deg)';}));
 }
 function updateMoveFeel(dt,feel){
  const air=motion.inspect().airborne,mom=movement.momentum?.()||0,trav=movement.traversal?.()?.kind||null;
@@ -749,12 +750,16 @@ function worldHandsTarget(){
  if(t?.kind==='vault'&&t.plant&&u<.78){const [x,y,z,dx,dz]=t.plant;return {kind:'vault',u,points:[new T.Vector3(x-dz*.2,y,z+dx*.2),new T.Vector3(x+dz*.2,y,z-dx*.2)]};}
  return null;
 }
+const knownRoots=new WeakSet();
 function updateFeel(dt){
  updateMatchGate();updateBodyAnim();updateFlip(dt);horror?.update(dt);
  // Prepare only the current world. The doorway's loading screen already owns
  // Beyond's build/compile; doing it here stalled Eden and filled GPU memory.
- if(state.ready&&!prewarm&&window.createPrewarm){if(worlds&&!worlds.loading())worlds.apply();prewarm=window.createPrewarm({T,renderer,scene,camera,budgetMs:3,canRun:()=>pageActive()&&!keys.size&&!drag&&!worlds?.loading()});prewarm.start();rootCount=scene.children.length;}
- if(prewarm&&scene.children.length!==rootCount){rootCount=scene.children.length;if(worlds&&!worlds.loading())worlds.apply();prewarm.rescan();}
+ if(state.ready&&!prewarm&&window.createPrewarm){if(worlds&&!worlds.loading())worlds.apply();prewarm=window.createPrewarm({T,renderer,scene,camera,budgetMs:3,canRun:()=>pageActive()&&!keys.size&&!drag&&!worlds?.loading()});prewarm.start();rootCount=scene.children.length;for(const c of scene.children)knownRoots.add(c);}
+ // Something new in the scene has to be sorted into its world and its shaders readied. A dust puff or a cloud of forming glyphs
+ // belongs to no world and comes and goes in play: sorting everything again for each one was a hitch, and hid the cloud.
+ if(prewarm&&scene.children.length!==rootCount){rootCount=scene.children.length;let fresh=false;for(const c of scene.children)if(!knownRoots.has(c)){knownRoots.add(c);if(!c.isSprite&&c.name!=='Forming glyphs')fresh=true;}
+  if(fresh){if(worlds&&!worlds.loading())worlds.apply();prewarm.rescan();}}
  // Bars, pipes and ropes (parkour-grips.js) appear with the district; the momentum meter (momentum-hud.js).
  if(!gripsView&&garden.nightBuilt?.())gripsView=window.parkourGrips?.mount(T,scene,{getPose:()=>parkour?.ropePose?.()})||null;gripsView?.update();
  momentumHud??=window.createMomentumHud?.({host:document.body})||null;momentumHud?.update({momentum:movement.momentum?.()||0,chain:parkour?.chain?.()||0,mode:movement.state(),armed:!!combat?.armed(),speed:Math.hypot(walkVelocity.x,walkVelocity.z),active:!!arena?.active()&&!modalOpen()&&!worlds?.loading()&&!battle?.dead?.()});

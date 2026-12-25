@@ -1,10 +1,15 @@
 'use strict';
 // A phone stays a phone in landscape. Share this decision across the renderer,
 // scenery and lighting instead of relying on the current canvas width alone.
-window.edenRenderProfile=function({width=innerWidth,coarse=matchMedia('(pointer:coarse)').matches,dpr=devicePixelRatio}={}){
+// Asked about the window as it is, the answer is kept until the window changes: reading innerWidth or a media query makes the
+// browser settle the whole page's styles there and then (up to 17 ms on a phone, in the middle of a frame).
+const edenProfileOf=function({width=innerWidth,coarse=matchMedia('(pointer:coarse)').matches,dpr=devicePixelRatio}={}){
  const mobile=coarse||width<=760;
  return {mobile,antialias:!mobile,max:Math.min(dpr,mobile?1:1.5),min:mobile?.5:.75,targetFps:mobile?60:null,warmupFrames:mobile?90:240,pressureFrames:mobile?24:1};
 };
+let edenProfileNow=null;
+window.edenRenderProfile=options=>options?edenProfileOf(options):{...(edenProfileNow??=edenProfileOf())};
+{const forget=()=>{edenProfileNow=null;};window.addEventListener?.('resize',forget);window.matchMedia?.('(pointer:coarse)').addEventListener?.('change',forget);}
 // One engine for Eden, Nu Apple, Beyond Eden and the Free World: the renderer and the sky, sun and fill lights they all
 // start from. A change to the base picture belongs here, once, not in the pages.
 window.edenCreateRenderer=function(T,{alpha=false,antialias=true,ratio=1,width=innerWidth,height=innerHeight,mobile=false}={}){

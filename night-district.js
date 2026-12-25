@@ -136,7 +136,9 @@ window.createNightDistrict=function(T,scene,{stone,leafMat,layout,reduced,prepar
   const distance=s=>Math.hypot(viewer.position.x-s.x,viewer.position.z-s.z);
   for(const [id,entry] of loadedModels)if(!retainPrepared&&distance(entry.s)>RELEASE_PAST){
    root.remove(entry.scene);releaseModel(entry.scene);showShell(entry.shell,true);loadedModels.delete(id);modelState[id]='waiting';pendingModels.push(entry);}
-  for(const entry of loadedModels.values()){const d=distance(entry.s),high=!lodEnabled||d<(entry.scene.visible?82:72);if(high&&!entry.scene.visible)window.edenMatrix?.form(T,entry.scene,{duration:2.2,scene:root.parent});entry.scene.visible=high;showShell(entry.shell,!high);}
+  // Its own note of near or far: scene.visible is also cleared by the phone's draw-distance pass (eden-quality.js), and reading it
+  // here made such a building form afresh, over and over, measuring every one of its walls each time.
+  for(const entry of loadedModels.values()){const d=distance(entry.s),high=!lodEnabled||d<(entry.high?82:72);if(high&&!entry.high)window.edenMatrix?.form(T,entry.scene,{duration:2.2,scene:root.parent});entry.high=high;entry.scene.visible=high;showShell(entry.shell,!high);}
   // One at a time in play; several while the loading screen hides the work (desktop: phones have not the memory).
   if(modelsInFlight>=(!phone&&window.edenLoadingHidden?.()?4:1))return;
   let next=pendingModels.findIndex(p=>priorityModels.has(p.s.id)),nearest=LOAD_WITHIN;
@@ -184,7 +186,7 @@ window.createNightDistrict=function(T,scene,{stone,leafMat,layout,reduced,prepar
    scene.traverse(o=>{if(!o.isMesh)return;o.receiveShadow=true;o.castShadow=!/bulb|sign|relief|glass/.test(o.name+o.material?.name);});
    if(phone)window.shrinkModelTextures?.(scene,{maxTextureSize:512,detailSize:256});
    window.edenMatrix?.surface(T,scene,{kind:'model',wash:OLD});window.edenBaked?.registerStatic(scene);if(prepareModel)await prepareModel(scene);else if(warmup)await warmup.prepare(scene);if(disposed){releaseModel(scene);return;}
-   showShell(shell,false);root.add(scene);window.edenMatrix?.form(T,scene,{duration:2.6,scene:root.parent});modelState[s.id]='model';loadedModels.set(s.id,{s,model,shell,scene});breaker?.attach(s,scene);if(breaker&&!breaker.warmed)setTimeout(()=>breaker.warm(window.breakThyRuleShowroom?.renderer?.(),window.edenCamera,root.parent),500);
+   showShell(shell,false);root.add(scene);window.edenMatrix?.form(T,scene,{duration:2.6,scene:root.parent});modelState[s.id]='model';loadedModels.set(s.id,{s,model,shell,scene,high:true});breaker?.attach(s,scene);if(breaker&&!breaker.warmed)setTimeout(()=>breaker.warm(window.breakThyRuleShowroom?.renderer?.(),window.edenCamera,root.parent),500);
   }).catch(error=>{if(disposed)return;modelState[s.id]='fallback';console.warn(s.name+' model unavailable; keeping the procedural building',error);})
    .finally(()=>{modelsInFlight--;});
  }
