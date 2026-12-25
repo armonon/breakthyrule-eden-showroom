@@ -292,7 +292,7 @@ void main(){float d=1.-vU.y,streak=sn(vec2(vU.x*22.,vU.y*5.+uT*1.9))*.6+sn(vec2(
 .sky-row{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid rgba(255,255,255,.1)}.sky-row em{font-style:normal;flex:1;min-width:0}.sky-row em small{display:block;opacity:.7;font-size:12px}.sky-row .war{color:#ff8a7a}
 .sky-x{float:right}
 @media (pointer:fine){#sky-purse{left:auto;right:12px;top:auto;bottom:12px;transform:none}}
-@media (pointer:fine) and (max-width:1240px){#sky-purse{bottom:104px}}
+@media (pointer:fine) and (max-width:1240px){#sky-purse{top:112px;bottom:auto}} /* narrow windows: the tools wrap to several rows, so under the keys instead */
 @media (pointer:coarse){#sky-purse button,.sky-panel button{min-height:44px}#sky-purse span{display:none}}`;document.head.appendChild(style);
    purse=document.createElement('div');purse.id='sky-purse';document.body.appendChild(purse);
    menu=document.createElement('div');menu.className='sky-panel';menu.id='sky-menu';document.body.appendChild(menu);
