@@ -8,7 +8,8 @@ const {NuAppleSociety:City}=globalThis;
 const walk=JSON.parse(fs.readFileSync('assets/city/nu-apple-walk.json','utf8')),layout=JSON.parse(fs.readFileSync('night-layout.json','utf8'));
 const make=(o={})=>City.create({seed:7,walk,layout,...o});
 const run=(c,seconds,step=.5,each=null)=>{for(let t=0;t<seconds;t+=step){c.tick(step);each?.(c);c.events.length=0;}};
-const ok=(name,fn)=>{const t=Date.now();fn();console.log('PASS',name,`(${((Date.now()-t)/1000).toFixed(1)} s)`);};
+const only=process.argv.find(a=>a.startsWith('--only='))?.slice(7);// --only=endless runs one check that stands on its own
+const ok=(name,fn)=>{if(only&&!name.startsWith(only))return;const t=Date.now();fn();console.log('PASS',name,`(${((Date.now()-t)/1000).toFixed(1)} s)`);};
 const H=City.HOUR,D=H*24;
 const grid=City.decodeWalk(walk),cell=(x,z)=>grid.cells[Math.floor(x-grid.x0)+Math.floor(z-grid.z0)*grid.w];
 
@@ -86,6 +87,6 @@ ok('saving and coming back',()=>{const json=city.save();const back=City.create({
 ok('endless: after the last discovery new ages keep coming, each needing more; hard times and booms come round',()=>{const c=make(),S=c.state;S.finds=City.FINDS.map(f=>f.id);S.era=City.ERAS.length-1;S.know=City.FINDS.at(-1).know+460;
  const seen=new Set();run(c,D*1.05,.5);assert.equal(S.later,1,'one later age');const n1=c.full().eraName;assert.ok(!City.ERAS.some(e=>e.name===n1),n1);
  S.know=1e6;run(c,D*3,.5);assert.ok(S.later>=3);assert.notEqual(c.full().eraName,n1);
- for(let i=0;i<40;i++){S.times.until=0;run(c,D,1);seen.add(S.times.kind);}assert.ok(seen.has('bust')&&seen.has('boom'),[...seen].join());
+ /* they come by chance (7 and 8 days in a hundred), so watch until both have been, not a fixed few weeks */for(let i=0;i<160&&!(seen.has('bust')&&seen.has('boom'));i++){S.times.until=0;run(c,D,1);seen.add(S.times.kind);}assert.ok(seen.has('bust')&&seen.has('boom'),[...seen].join());
  const b=City.create({seed:7,walk,layout,saved:JSON.parse(c.save())});assert.equal(b.full().eraName,c.full().eraName);assert.equal(b.state.later,S.later);});
 console.log('all society checks passed');
