@@ -30,6 +30,7 @@ export function rewrite(html, item) {
   const preload = '<link rel="preload" as="image" fetchpriority="high" href="' + esc(p.image) + '">';
   html = html.replace(/<meta charset="UTF-8">/, m => m + '\n ' + preload);
   if (p.lcp === 2) html = html.replace('<img id="photo" alt="">', () => '<img id="photo" alt="' + esc(p.alt || p.name) + '" fetchpriority="high" src="' + esc(p.image) + '">');
+  if (p.plain) html = html.replace('<div class="studio-postcard-stack studio-process-top">', () => '<div class="studio-postcard-stack studio-process-top" hidden>');
   html = html.replace('<h1 id="name"></h1>', () => '<h1 id="name">' + esc(p.heading || p.name) + '</h1>');
   return html;
 }

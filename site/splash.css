@@ -1,6 +1,6 @@
 /* The opening splash (site/splash.js): one collage, bitmapped and datamoshed with a few parts kept sharp,
    with BreakThyRule in cursive. Shown on a fresh opening of the site; any tap, key or scroll goes in. */
-@font-face{font-family:'BTR Ballet';src:url('/fonts/ballet-latin.woff2') format('woff2');font-style:normal;font-weight:400;font-display:swap}
+@font-face{font-family:'BTR Ballet';src:url('/site/netlify-snippets/fonts/ballet-latin.woff2') format('woff2');font-style:normal;font-weight:400;font-display:swap}
 html.btr-splashing,html.btr-splashing body{overflow:hidden!important}
 #btr-splash{position:fixed;inset:0;z-index:2147483000;background:#0b0b0b;color:#f6efe2;cursor:pointer;overflow:hidden;
  opacity:1;transition:opacity .9s ease,visibility 0s linear 0s;-webkit-tap-highlight-color:transparent;user-select:none;touch-action:none}
