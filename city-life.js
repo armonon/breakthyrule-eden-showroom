@@ -97,12 +97,18 @@ window.createCityLife=function(T,parent,o={}){
  for(let x=NORTH.x0+20;x<NORTH.x1-12;x+=22){if(x>WEST.x-5&&x<EAST.x0+8)continue;for(const z of [NORTH.z-HALF-.9,NORTH.z+HALF+.9]){if(!blocked(x,z,.6)&&Math.hypot(x-PLAZA.x,z-PLAZA.z)>6){lampSpots.push([x,z,z<NORTH.z?1:-1]);break;}}}
  for(let z=NORTH.z-HALF-14;z>-112;z-=22)for(const x of [WEST.x+HALF+.9,WEST.x-HALF-.9]){if(!blocked(x,z,.6)){lampSpots.push([x,z,x>WEST.x?-2:2]);break;}}
  for(const z of [-36,-48])for(const x of [SIDE.x+HALF+.9,SIDE.x-HALF-.9])if(!blocked(x,z,.6)){lampSpots.push([x,z,x>SIDE.x?-2:2]);break;}
- {const pole=new T.CylinderGeometry(.07,.1,6,8);pole.translate(0,3,0);const arm=new T.BoxGeometry(.08,.08,1.4);arm.translate(0,6,.6);const head=new T.BoxGeometry(.34,.14,.5);head.translate(0,5.95,1.2);
-  const metal=new T.MeshStandardMaterial({color:0x2b2f33,metalness:.6,roughness:.5}),bulb=new T.MeshBasicMaterial({color:0xffdcaa,toneMapped:false});
-  const P=new T.InstancedMesh(pole,metal,lampSpots.length),A=new T.InstancedMesh(arm,metal,lampSpots.length),H=new T.InstancedMesh(head,bulb,lampSpots.length),G=new T.InstancedMesh(new T.PlaneGeometry(10,10).rotateX(-Math.PI/2),poolMat,lampSpots.length),d=new T.Object3D();
-  lampSpots.forEach(([x,z,facing],i)=>{const yaw=facing===1?0:facing===-1?Math.PI:facing===2?Math.PI/2:-Math.PI/2;d.position.set(x,0,z);d.rotation.set(0,yaw,0);d.scale.set(1,1,1);d.updateMatrix();P.setMatrixAt(i,d.matrix);A.setMatrixAt(i,d.matrix);H.setMatrixAt(i,d.matrix);
+ // One iron casting: a stepped foot and turned post, a swan neck with a scroll under it, and a bell shade over the glass.
+ {const turned=(pts,n)=>new T.LatheGeometry(pts.map(([r,y])=>new T.Vector2(r,y)),n),tube=(pts,r,n)=>new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(([y,z])=>new T.Vector3(0,y,z))),n,r,6,false);
+  const parts=[turned([[.25,0],[.25,.12],[.21,.16],[.2,.5],[.13,.62],[.12,.95],[.155,1],[.155,1.08],[.085,1.16],[.07,3.2],[.1,3.24],[.1,3.32],[.066,3.38],[.055,5.5],[.095,5.54],[.095,5.62],[.05,5.68],[.04,5.95],[.0,6.02]],12),
+   tube([[5.6,0],[6.1,.08],[6.45,.4],[6.5,.8],[6.32,1.12],[6.16,1.2]],.036,20),tube([[5.2,.05],[5.45,.34],[5.8,.42],[5.98,.27],[5.86,.14],[5.74,.22]],.02,18),
+   turned([[.05,6.2],[.07,6.12],[.1,6.08],[.16,6.05],[.26,5.98],[.31,5.88],[.3,5.875],[.14,6.03],[0,6.04]],14).translate(0,0,1.2)].map(g=>g.toNonIndexed());
+  const pole=new T.BufferGeometry();for(const [k,n] of [['position',3],['normal',3],['uv',2]]){const all=new Float32Array(parts.reduce((a,g)=>a+g.attributes[k].array.length,0));let at=0;for(const g of parts){all.set(g.attributes[k].array,at);at+=g.attributes[k].array.length;}pole.setAttribute(k,new T.BufferAttribute(all,n));}parts.forEach(g=>g.dispose());
+  const head=new T.SphereGeometry(.17,12,8);head.scale(1,.8,1);head.translate(0,5.9,1.2);
+  const metal=new T.MeshStandardMaterial({color:0x2b2f33,metalness:.6,roughness:.5,side:T.DoubleSide}),bulb=new T.MeshBasicMaterial({color:0xffdcaa,toneMapped:false});
+  const P=new T.InstancedMesh(pole,metal,lampSpots.length),H=new T.InstancedMesh(head,bulb,lampSpots.length),G=new T.InstancedMesh(new T.PlaneGeometry(10,10).rotateX(-Math.PI/2),poolMat,lampSpots.length),d=new T.Object3D();
+  lampSpots.forEach(([x,z,facing],i)=>{const yaw=facing===1?0:facing===-1?Math.PI:facing===2?Math.PI/2:-Math.PI/2;d.position.set(x,0,z);d.rotation.set(0,yaw,0);d.scale.set(1,1,1);d.updateMatrix();P.setMatrixAt(i,d.matrix);H.setMatrixAt(i,d.matrix);
    d.position.set(x+Math.sin(yaw)*1.6,.05,z+Math.cos(yaw)*1.6);d.rotation.set(0,0,0);d.updateMatrix();G.setMatrixAt(i,d.matrix);solids.push([x,z,.15,.15]);});
-  for(const m of [P,A,H,G]){m.computeBoundingSphere();root.add(m);}G.userData.noHit=true;G.raycast=()=>{};
+  for(const m of [P,H,G]){m.computeBoundingSphere();root.add(m);}G.userData.noHit=true;G.raycast=()=>{};
  }
  // The club front: a pink NOW OPEN sign over the plaza on the old cathedral's north face, and its glow on the paving.
  {const tex=canvasTex(512,128,(g,w,h)=>{g.fillStyle='#120610';g.fillRect(0,0,w,h);g.strokeStyle='#ff4fb8';g.lineWidth=6;g.shadowColor='#ff3fae';g.shadowBlur=18;g.strokeRect(10,10,w-20,h-20);

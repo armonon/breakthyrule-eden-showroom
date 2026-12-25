@@ -74,8 +74,14 @@ window.createNightDistrict=function(T,scene,{stone,leafMat,layout,reduced,prepar
  function column(p,x,z,h=4,r=.3){mesh(p,shaft,marble,x,h/2,z,r,h,r);box(p,marble,x,.12,z,r*3,.24,r*3);box(p,marble,x,h,z,r*3,.28,r*3);mesh(p,shaft,brass,x,h-.22,z,r*1.1,.09,r*1.1);}
  function arch(p,x,y,z,r,material=marble){const m=mesh(p,new T.TorusGeometry(r,.17,6,20,Math.PI),material,x,y,z);return m;}
  function windowBay(p,x,y,z,w=1,h=1.8){box(p,charcoal,x,y,z,w+.2,h+.2,.13);box(p,glow,x,y,z+.08,w,h,.06);box(p,brass,x,y,z+.13,.065,h,.09);box(p,brass,x,y,z+.13,w,.055,.09);box(p,marble,x,y-h/2-.1,z+.12,w+.45,.16,.35);}
- function lantern(p,x,z,y=2.4){mesh(p,shaft,brass,x,y/2,z,.055,y,.055);box(p,glow,x,y,z,.22,.38,.22);box(p,brass,x,y+.25,z,.4,.08,.4);const v=new T.Vector3(x,y,z);p.localToWorld(v);lamps.push(v);}
- function glyphTexture(label){const c=document.createElement('canvas');c.width=512;c.height=256;const g=c.getContext('2d');g.fillStyle='#122328';g.fillRect(0,0,512,256);g.strokeStyle='#ac9564';g.lineWidth=3;g.strokeRect(10,10,492,236);g.beginPath();g.arc(256,87,31,0,Math.PI*2);g.moveTo(224,111);g.lineTo(256,40);g.lineTo(288,111);g.closePath();g.stroke();g.fillStyle='#e6d8b4';g.font='22px Georgia';g.textAlign='center';g.fillText(label.toUpperCase(),256,183,470);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t;}
+ // A cast lamp standard: a turned foot and post (heights as shares of y), a tapering glass between four bars, a hipped
+ // cap with a finial. All of it joins the merged brass and glow meshes, so it costs no draw calls.
+ const lampPost=new T.LatheGeometry([[.17,0],[.17,.02],[.145,.03],[.14,.06],[.09,.085],[.075,.13],[.095,.14],[.095,.155],[.05,.175],[.042,.5],[.062,.508],[.062,.522],[.041,.53],[.034,.85],[.06,.862],[.03,.88],[.085,.915],[.1,.92],[0,.921]].map(([r,h])=>new T.Vector2(r,h)),14);
+ const lampGlass=new T.CylinderGeometry(.145,.085,.36,4,1).rotateY(Math.PI/4),lampCap=new T.CylinderGeometry(.03,.21,.13,4,1).rotateY(Math.PI/4),lampBar=new T.CylinderGeometry(.009,.009,1,5);
+ function lantern(p,x,z,y=2.4){mesh(p,lampPost,brass,x,0,z,1,y,1);mesh(p,lampGlass,glow,x,y,z);box(p,brass,x,y-.185,z,.15,.02,.15);box(p,brass,x,y+.185,z,.3,.028,.3);mesh(p,lampCap,brass,x,y+.262,z);mesh(p,orb,brass,x,y+.35,z,.03,.04,.03);
+  for(const a of [-1,1])for(const b of [-1,1]){const r=mesh(p,lampBar,brass,x+a*.083,y,z+b*.083,1,.38,1);r.rotation.set(b*.115,0,-a*.115);}
+const v=new T.Vector3(x,y,z);p.localToWorld(v);lamps.push(v);}
+ function glyphTexture(label){const c=document.createElement('canvas');c.width=512;c.height=256;const g=c.getContext('2d');g.fillStyle='#122328';g.fillRect(0,0,512,256);g.strokeStyle='#ac9564';g.lineWidth=3;g.strokeRect(10,10,492,236);g.beginPath();g.arc(256,87,31,0,Math.PI*2);g.moveTo(224,111);g.lineTo(256,40);g.lineTo(288,111);g.closePath();g.stroke();g.fillStyle='#e6d8b4';g.textAlign='center';let size=58;do{g.font='bold '+size+'px Georgia';size-=2;}while(size>24&&g.measureText(label.toUpperCase()).width>452);g.fillText(label.toUpperCase(),256,196,470);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t;}
  // Modelled landmarks (scripted Blender, CC0 scans, sculpted reliefs, Modly statues; atlas-derived, original designs)
  // replace their procedural buildings once the GLB loads; until then, or if it fails, the procedural version stands in.
  // Footprint walls are identical either way; `blocks` adds collision for new solid parts (local [x,z,w,d]), `lanterns`
@@ -305,11 +311,15 @@ window.createNightDistrict=function(T,scene,{stone,leafMat,layout,reduced,prepar
   }}
  // The expedition begins deliberately at this bell, in the existing temple approach.
  const templeBell=new T.Group();templeBell.name='Moon Temple hunt bell';templeBell.position.set(-12,0,-32.5);root.add(templeBell);
- for(const x of [-.72,.72])box(templeBell,charcoal,x,1.35,0,.11,2.7,.11);
- box(templeBell,brass,0,2.65,0,1.6,.12,.16);
- mesh(templeBell,new T.CylinderGeometry(.2,.48,.65,16,1,true),brass,0,2.12,0);
- mesh(templeBell,orb,brass,0,1.8,0,.095,.13,.095);
- const bellSign=new T.Mesh(new T.PlaneGeometry(1.7,.85),new T.MeshBasicMaterial({map:glyphTexture('RING TO BEGIN'),side:T.DoubleSide}));bellSign.position.set(0,1.05,.12);templeBell.add(bellSign);
+ // A cast bell with a real wall and lip, hung by its crown from an oak headstock in an iron frame; the notice reads from both sides.
+ const bellCast=new T.LatheGeometry([[.03,.36],[.13,.345],[.19,.29],[.215,.2],[.225,.06],[.25,-.08],[.3,-.2],[.385,-.3],[.43,-.33],[.42,-.355],[.37,-.35],[.27,-.19],[.2,.05],[.17,.24],[0,.29]].map(([r,h])=>new T.Vector2(r,h)),28),bellBand=new T.TorusGeometry(1,.035,5,28).rotateX(Math.PI/2),bellOak=new T.MeshStandardMaterial({color:0x5a3b23,roughness:.85});
+ for(const x of [-.72,.72]){box(templeBell,charcoal,x,1.35,0,.1,2.7,.1);box(templeBell,charcoal,x,.04,0,.2,.08,.62);for(const z of [-1,1]){const stay=box(templeBell,charcoal,x,.42,z*.15,.05,.86,.05);stay.rotation.x=-z*.32;}mesh(templeBell,orb,brass,x,2.76,0,.075,.085,.075);}
+ box(templeBell,bellOak,0,2.6,0,1.36,.17,.17);for(const x of [-.17,.17])box(templeBell,charcoal,x,2.6,0,.045,.19,.19);
+ for(const x of [-.055,.055])box(templeBell,brass,x,2.49,0,.035,.12,.05);
+ mesh(templeBell,bellCast,brass,0,2.1,0);for(const [r,y] of [[.222,2.27],[.232,2.14],[.345,1.84]])mesh(templeBell,bellBand,brass,0,y,0,r,.4,r);
+ mesh(templeBell,lampBar,charcoal,0,1.95,0,1.6,.5,1.6);mesh(templeBell,orb,charcoal,0,1.7,0,.065,.075,.065);
+ const bellMap=new T.MeshBasicMaterial({map:glyphTexture('RING TO BEGIN')});box(templeBell,charcoal,0,1.05,0,1.42,.74,.04);
+ for(const s of [1,-1]){const bellSign=new T.Mesh(new T.PlaneGeometry(1.34,.67),bellMap);bellSign.position.set(0,1.05,s*.023);if(s<0)bellSign.rotation.y=Math.PI;templeBell.add(bellSign);}
  // Publish the same deterministic collision authority used by the expedition server.
  const authority=window.createExpeditionWorld?.({layout,roofs:ROOFS});
  if(authority){walls.splice(0,walls.length,...authority.walls);surfaces.splice(0,surfaces.length,...authority.surfaces);climbs.splice(0,climbs.length,...authority.climbs.map(c=>({x:c.x,z:c.z,top:c.y,id:c.id})));}
