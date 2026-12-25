@@ -5,6 +5,7 @@ import { priceCart, describeItem, unitsFor, expectedUnitsFor } from '../../labki
 import { ARTWORK_POOL } from '../../labkit/artwork-pool.mjs';
 import { createSquare, squareConfiguration, verifySquareSignature } from './square.mjs';
 import { createSquareOrders } from './square-orders.mjs';
+import { createSaleNotifier } from './notify.mjs';
 import { createCommissions, createDesigns, CommissionError } from './commissions.mjs';
 import { madeFacts } from '../../labkit/made.mjs';
 import { createRequire as __cr } from "node:module";
@@ -271,13 +272,13 @@ var DEFAULT_SETTINGS = {
   returnsNote: ""
   // shown under Add to cart only when filled in
 };
-function createLab({ store, env = {}, stripe = null, square = null, artworkPool = [], now = () => Date.now() }) {
+function createLab({ store, env = {}, stripe = null, square = null, artworkPool = [], now = () => Date.now(), mailFetch = globalThis.fetch }) {
   const secret = env.LAB_SESSION_SECRET || "";
   const squareSelected = env.LAB_PAYMENT_PROVIDER === "square";
   const gatewayAllowed = env.LAB_PAYMENT_PROVIDER === "test-gateway" && env.LAB_ALLOW_TEST_GATEWAY === "true" && env.CONTEXT !== "production" && !stripe && !square;
   const provider = squareSelected ? "square" : stripe ? "stripe" : gatewayAllowed ? "test-gateway" : null;
   const mode = squareSelected ? square?.mode || null : stripe ? stripe.mode : gatewayAllowed ? "test" : null;
-  const squareOrders = createSquareOrders({ store, env, square, now, LabError });
+  const squareOrders = createSquareOrders({ store, env, square, now, LabError, notify: createSaleNotifier({ store, env, fetchImpl: mailFetch }) });
   const customerArtwork = createCustomerArtwork({ store, now, LabError });
   async function settings() {
     return { ...DEFAULT_SETTINGS, ...(await store.get("settings"))?.value || {} };
@@ -698,6 +699,7 @@ function createLab({ store, env = {}, stripe = null, square = null, artworkPool 
     if (!await store.set("staff/" + config.email, { email: config.email, role: "owner", passwordHash, active: true, at, addedBy: "owner-setup" }, { ifNew: true })) throw unavailable();
     return { ok: true, email: config.email };
   }
+  let noAccountHash = "";
   async function login(email, password, clientIP = "") {
     if (!secret) throw new LabError(503, "auth_unavailable", "Studio sign-in is not configured (LAB_SESSION_SECRET).");
     email = String(email || "").trim().toLowerCase();
@@ -715,7 +717,9 @@ function createLab({ store, env = {}, stripe = null, square = null, artworkPool 
         await store.set("staff/" + email, rec, { ifNew: true });
       }
     }
-    if (!rec || rec.active === false || !verifyPassword(password, rec.passwordHash)) {
+    // An address with no account is checked against a throwaway hash, so the time an answer takes doesn't tell which emails are staff.
+    const passwordOk = verifyPassword(password, rec ? rec.passwordHash : noAccountHash || (noAccountHash = hashPassword(crypto.randomBytes(24).toString("hex"))));
+    if (!rec || rec.active === false || !passwordOk) {
       throw new LabError(401, "unauthorized", "Wrong email or password.");
     }
     await store.delete(lockKey);
@@ -2240,6 +2244,8 @@ function createHandler(getLab, env = process.env) {
       }
       if (seg[0] === "admin") {
         if (is("POST", "admin", "login")) {
+          // One connection may not try account after account: the per-account limit in login() alone would let it.
+          await lab.limitVisitor("login", clientIP, 60);
           const b = body();
           return json(200, await lab.login(b.email, b.password, clientIP));
         }

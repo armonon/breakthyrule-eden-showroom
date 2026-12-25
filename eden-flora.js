@@ -34,10 +34,10 @@ window.createEdenFlora=function(T,garden,{bark,openGround,mobile=false,heroModel
    // Sunlight glancing off a card is as strong as its own colour and turned lit leaves into flat tan paper: keep a trace of it.
    shader.fragmentShader=shader.fragmentShader.replace('#include <aomap_fragment>',`#include <aomap_fragment>
    reflectedLight.directSpecular*=.18;reflectedLight.indirectSpecular*=.45;`);
-   // Beyond Eden's night (beyondBake, eden-baked-light.js; nothing here runs in Eden): leaves lose most of their colour in
-   // the dark, lamplight comes through them from behind, and a card about to fill the lens is thinned away.
-   if(!document.body?.classList.contains('expedition-entry'))shader.fragmentShader=shader.fragmentShader.replace('#include <alphatest_fragment>',`if(beyondBake.x>0.){float edenD=length(vViewPosition);if(edenD<1.3&&fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>smoothstep(.45,1.3,edenD))discard;
-     float edenL=dot(diffuseColor.rgb,vec3(.2126,.7152,.0722));diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(edenL)*vec3(.98,1.,.80),diffuseColor.rgb,.5)*.66,beyondBake.x);}
+   // A card about to fill the lens is thinned away, everywhere. Beyond Eden's night (beyondBake, eden-baked-light.js; this
+   // does not run in Eden): leaves lose most of their colour in the dark and lamplight comes through them from behind.
+   if(!document.body?.classList.contains('expedition-entry'))shader.fragmentShader=shader.fragmentShader.replace('#include <alphatest_fragment>',`{float edenD=length(vViewPosition),edenFar=beyondBake.x>0.?1.3:1.9;if(edenD<edenFar&&fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>smoothstep(.45,edenFar,edenD))discard;}
+   if(beyondBake.x>0.){float edenL=dot(diffuseColor.rgb,vec3(.2126,.7152,.0722));diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(edenL)*vec3(.98,1.,.80),diffuseColor.rgb,.5)*.66,beyondBake.x);}
    #include <alphatest_fragment>`).replace('#include <aomap_fragment>',`#if NUM_POINT_LIGHTS > 0
    if(beyondBake.x>0.){vec3 edenP=-vViewPosition;for(int i=0;i<NUM_POINT_LIGHTS;i++){vec3 edenT=pointLights[i].position-edenP;float edenR=length(edenT);if(edenR>15.)continue;edenT/=edenR;
      float edenThin=.35*max(-dot(normal,edenT),0.)+.5*pow(max(dot(normalize(edenP),edenT),0.),6.);
@@ -259,12 +259,31 @@ window.createEdenFlora=function(T,garden,{bark,openGround,mobile=false,heroModel
  const lilac=new T.Color(0xc9a6ff);
  // between() is still drawn once per tree, as the old turn was, so the shared random stream (and every later planting) is unchanged.
  const spotMatrices=jacarandaSpots.map(t=>{between(0,6.28);return treeMatrix(t.x,t.z,t.s);});
- const jacarandaReady=window.showroomAssets.model('/assets/flora/jacaranda.glb?v=2').then(gltf=>{
+ // The card tree's own wood was cut down until its lower forks came apart into slabs under a small, nearly black picture.
+ // It is only the stand-in: jacaranda-wood.glb (tools/pipeline/build-jacaranda-wood.py) is the whole trunk and the main
+ // limbs of the same scan. woodSkin lays the garden's photographic bark over it from three sides in the tree's own
+ // space, so neither needs a layout, with relief from the same picture.
+ function woodSkin(){
+  const m=new T.MeshStandardMaterial({roughness:.95}),barkPhoto={value:bark.map};
+  m.onBeforeCompile=sh=>{sh.uniforms.barkPhoto=barkPhoto;
+   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWoodP,vWoodN;').replace('#include <begin_vertex>','#include <begin_vertex>\n vWoodP=position;vWoodN=normal;');
+   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWoodP,vWoodN;uniform sampler2D barkPhoto;float woodH;')
+    .replace('#include <map_fragment>',`#include <map_fragment>
+     {vec3 w=pow(abs(normalize(vWoodN)),vec3(4.));w/=w.x+w.y+w.z;vec3 q=vWoodP*vec3(.95,.8,.95);
+     vec3 skin=texture2D(barkPhoto,q.zy).rgb*w.x+texture2D(barkPhoto,q.xy+.37).rgb*w.z+texture2D(barkPhoto,q.xz+.71).rgb*w.y;
+     woodH=dot(skin,vec3(.333));diffuseColor.rgb*=skin*vec3(1.3,1.18,1.03);}`)
+    .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+     {vec3 px=dFdx(-vViewPosition),py=dFdy(-vViewPosition),r1=cross(py,normal),r2=cross(normal,px);float det=dot(px,r1),h=woodH*.07;
+     vec3 grad=sign(det)*(dFdx(h)*r1+dFdy(h)*r2);normal=normalize(abs(det)*normal-grad*smoothstep(26.,5.,length(vViewPosition)));}`);};
+  m.customProgramCacheKey=()=>'eden-wood-skin-1';return m;
+ }
+ const woodReady=window.showroomAssets.model('/assets/flora/jacaranda-wood.glb').then(g=>{let o;g.scene.traverse(c=>{if(c.isMesh)o=c;});return o.geometry;}).catch(error=>{console.warn('Jacaranda wood unavailable; keeping the coarse one',error);return null;});
+ const jacarandaReady=Promise.all([window.showroomAssets.model('/assets/flora/jacaranda.glb?v=2'),woodReady]).then(([gltf,wood])=>{
   gltf.scene.updateMatrixWorld(true);let woodMesh,leafMesh;
   gltf.scene.traverse(o=>{if(o.isMesh){if(/leaves/.test(o.name)||o.material.transparent||o.material.alphaTest)leafMesh=o;else woodMesh=o;}});
   const geometry=o=>o.geometry.clone().applyMatrix4(o.matrixWorld);
   jacaranda.wood=geometry(woodMesh);jacaranda.leaves=geometry(leafMesh);
-  jacaranda.woodMaterial=new T.MeshStandardMaterial({map:woodMesh.material.map,roughness:.92,color:new T.Color(2.3,2.05,1.7)}); // the scan is nearly black; in shade a trunk was a silhouette
+  jacaranda.woodMaterial=woodSkin();if(wood)jacaranda.wood=wood;
   jacaranda.leafMaterial=windMaterial({map:leafMesh.material.map,alphaTest:.5,roughness:.78,emissive:0x23300f,emissiveIntensity:.12},{sway:.045,flutter:.02});
   const n=jacarandaSpots.length;
   const nearWood=new T.InstancedMesh(jacaranda.wood,jacaranda.woodMaterial,n),nearLeaves=new T.InstancedMesh(jacaranda.leaves,jacaranda.leafMaterial,n);
@@ -365,8 +384,12 @@ window.createEdenFlora=function(T,garden,{bark,openGround,mobile=false,heroModel
  for(let i=0;i<14;i++){const a=i/14*6.28;flowerBed(5.7+Math.cos(a)*5.1,3.5+Math.sin(a)*7,.7,mobile?3:5,i%5);}
  for(let x=-13.5;x<=-6.5;x+=1.4)flowerBed(x,5.4,.55,mobile?2:4,(Math.round(x)+9)%5);
  for(let i=0;i<(mobile?26:46);i++){const a=between(0,6.28),r=between(6,26);flowerBed(Math.cos(a)*r,Math.sin(a)*r+4,between(.8,1.6),mobile?6:10,Math.floor(random()*5));}
- const flowersReady=fetch('/assets/flora/flowers.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(manifest=>{
+ const propSpots=fetch('/assets/props/scene.json',{cache:'no-store'}).then(r=>r.ok?r.json():{props:[]}).catch(()=>({props:[]}));
+ const flowersReady=Promise.all([fetch('/assets/flora/flowers.json',{cache:'no-store'}).then(r=>r.ok?r.json():null),propSpots]).then(([manifest,placed])=>{
   if(!manifest)return;
+  // A clump that would grow up through a pot, a basin or a bench is kept in the list (so the others stay put) at no size.
+  const taken=(placed.props||[]).flatMap(e=>(e.placements||[]).map(p=>[p.position[0],p.position[2],(e.radius||.4)*(p.scale||1)+.35]));
+  for(const f of flowerSpots)if(taken.some(([x,z,r])=>Math.hypot(f.x-x,f.z-z)<r))f.s=1e-4;
   manifest.types.forEach((type,t)=>{
    const spots=flowerSpots.filter(f=>f.type===t%manifest.types.length);if(!spots.length)return;
    const w=type.height/type.aspect,h=type.height,g=new T.BufferGeometry(),p=[],uv=[],n=[],idx=[];
@@ -375,7 +398,7 @@ window.createEdenFlora=function(T,garden,{bark,openGround,mobile=false,heroModel
    g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setAttribute('normal',new T.Float32BufferAttribute(n,3));g.setIndex(idx);
    const map=new T.TextureLoader().load(type.url);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
    const material=windMaterial({map,alphaTest:.62,roughness:.8},{sway:.35,flutter:.008,keepNormals:false,bend:.26}); // high cutoff drops faint backdrop haze
-   flowerKinds.push({geometry:g,material});
+   flowerKinds.push({geometry:g,material,type:t});
    const mesh=instance(g,material,spots.map(f=>matrix(f.x,f.z,f.s,-.03)),spots.map(()=>new T.Color().setHSL(0,0,between(.9,1.05))),false);
    if(mesh)flowerMeshes.push(mesh);
   });
@@ -383,7 +406,7 @@ window.createEdenFlora=function(T,garden,{bark,openGround,mobile=false,heroModel
 
  // ---- shrubs, placed once the prop layout is known so none sit on a prop ----
  const shrubTemplates=[0,1,2].map(buildShrub),shrubMeshes=[];let shrubCount=0;
- const shrubsReady=fetch('/assets/props/scene.json',{cache:'no-store'}).then(r=>r.ok?r.json():{props:[]}).catch(()=>({props:[]})).then(sceneData=>{
+ const shrubsReady=propSpots.then(sceneData=>{
   const keepOut=(sceneData.props||[]).flatMap(e=>(e.placements||[]).map(p=>[p.position[0],p.position[2],(e.radius||.4)*(p.scale||1)+1.1]));
   const spots=[];
   for(let i=0;i<(mobile?60:120)&&spots.length<(mobile?30:60);i++){
@@ -424,6 +447,11 @@ window.createEdenFlora=function(T,garden,{bark,openGround,mobile=false,heroModel
    flowerKinds.forEach(f=>put(f.geometry,f.material,many(Math.round(70*k),8.8,radius-4,.12,[.8,1.3],true),()=>new T.Color().setHSL(0,0,range(.85,1.05)),false));
    return root;
   },
+  // The garden's flowers standing in pots, planters and urns (garden-props.js): spots [{x,y,z,s,a,kind}], kind as listed
+  // in flowers.json (0 lavender, 1 daisies, 2 poppies, 3 roses, 4 agapanthus). One draw per kind used.
+  async potted(parent,spots){
+   await flowersReady;flowerKinds.forEach(f=>{const mine=spots.filter(p=>p.kind===f.type);if(!mine.length)return;const m=new T.InstancedMesh(f.geometry,f.material,mine.length);
+    mine.forEach((p,i)=>{dummy.position.set(p.x,p.y,p.z);dummy.rotation.set(0,p.a||0,0);dummy.scale.setScalar(p.s);dummy.updateMatrix();m.setMatrixAt(i,dummy.matrix);m.setColorAt(i,new T.Color().setHSL(0,0,.92+(p.a%.1)));});m.computeBoundingSphere();m.receiveShadow=true;m.userData.noHit=true;m.raycast=()=>{};m.name='Potted flowers';parent.add(m);});},
   // A run of shrubs along a line somewhere (the basketball court's hedge, hoops-court.js): spots [{x,y,z,s,a}].
   async hedge(parent,spots){
    await Promise.allSettled([jacarandaReady,shrubsReady]);shrubTemplates.slice(0,2).forEach((g,v)=>{const mine=spots.filter((s,i)=>i%2===v),m=new T.InstancedMesh(g,jacaranda.ready?jacaranda.leafMaterial:leafMaterial,mine.length);

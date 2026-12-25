@@ -91,7 +91,7 @@ export function normalizeItem(raw, { artworkPool = [] } = {}) {
     const print = normalizePrint(raw.print);
     // Edge to edge only where the garment has a panel for it (tops); anything else falls back to the usual area.
     const edgeOk = EDGE_SILHOUETTES.has(GARMENT_TYPES[garment]?.silhouette);
-    const backSize = BACK_SIZES[raw.backSize] && (edgeOk || !BACK_SIZES[raw.backSize].edge) ? raw.backSize : 'full';
+    const backSize = Object.hasOwn(BACK_SIZES, raw.backSize ?? '') && (edgeOk || !BACK_SIZES[raw.backSize].edge) ? raw.backSize : 'full';
     const frontSize = edgeOk && FRONT_SIZES[raw.frontSize]?.edge ? raw.frontSize : null; // only kept when not the standard area
     return { ok: true, item: { product, construction, labMode, garment, size, fit, color, customColor, artwork, chaos, seed: art ? seed : null, art, picks, print, backSize, ...(frontSize ? { frontSize } : {}), quantity, ...(sourceDesign ? { sourceDesign } : {}), ...(graphicLayout ? { graphicLayout: graphicLayout.layout } : {}), ...(productDesign ? { productDesign } : {}), ...(selectedUploads.length ? { uploads: selectedUploads } : {}) } };
   }

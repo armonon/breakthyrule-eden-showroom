@@ -134,7 +134,7 @@ bookDialog.addEventListener('close',()=>{keys.clear();requestDraw();});
 const collection=window.showroomCollection,models=new Map(),modelJobs=new Map(),rackModels=new Map(),rackFailures=new Set();
 let productGeneration=0,wants3D=false,rackLoading=false;
 const shop=createGarmentShop({collection,onOpen(){keys.clear();if(dialog.open)dialog.close();},onSelect:index=>{inspect('front',index);if(!$('show-3d').disabled)$('show-3d').click();},onClose(){keys.clear();if(state.ready)requestDraw();}});
-let collectionRack=null,pockets=null,museum=null,museumFall=null,libraryGarden=null;
+let collectionRack=null,pockets=null,museum=null,museumFall=null;
 let spinViewer=null,wallFilm=null,instagramSlideshow=null;
 let filmHint='Loading the video…',filmStatus='loading';
 function updateFilmStatus(status){
@@ -167,10 +167,12 @@ function updateProduct(side='front'){
  $('collection-select').replaceChildren(...collection.flatMap((entry,index)=>{if(shop.isOpen()&&!(entry.images||[]).some(src=>src.startsWith('/products/')))return [];const option=document.createElement('option');option.value=index;option.textContent=entry.id+' / '+entry.name;return [option];}));
  $('collection-select').value=String(state.selected);
  $('product-title').textContent=item.name;$('piece-number').textContent='PIECE '+item.id+' / '+collection.length+' GARMENTS';
- document.querySelector('.product-description').textContent=item.description||item.tagline||'Product photography sourced from the public Break Thy Rule site.';
+ document.querySelector('.product-description').textContent=item.description||'';
  $('model-status').textContent=item.modelNote||'';
  $('retry-model').hidden=true;$('show-3d').disabled=!spinViewer||!item.model;
  showSide(side);
+ // Off the rack: straight to the shop's own page for this piece (price, sizes, bag). From the shop you are there already.
+ $('product-buy').hidden=shop.isOpen()||!shop.has(state.selected);
  $('return-product-label').textContent=shop.isOpen()?'BACK TO SHOP':'RETURN TO SHOWROOM';
  $('show-front').textContent=item.photoViews?.[0]||'FRONT';$('show-back').textContent=item.photoViews?.[1]||'BACK';
 }
@@ -180,6 +182,7 @@ function inspect(side='front',index=state.selected){
 $('collection-select').replaceChildren(...collection.map((item,index)=>{const option=document.createElement('option');option.value=index;option.textContent=item.id+' / '+item.name;return option;}));
 $('collection-select').onchange=event=>inspect('front',Number(event.target.value));
 $('retry-model').onclick=request3D;
+$('product-buy').onclick=()=>shop.openPiece(state.selected);
 function loadCollectionModel(index){
  const item=collection[index];if(!item.model||!window.ShowroomGLTFLoader)return Promise.resolve(null);
  function display(model){if(state.selected===index){spinViewer?.setModel(model);$('show-3d').disabled=!spinViewer;$('model-status').textContent=item.modelNote;$('retry-model').hidden=true;}return model;}
@@ -254,7 +257,7 @@ scene.matrixAutoUpdate=false;scene.updateMatrix();
 // World roots whose still objects stop recomposing their matrices every frame (static-freeze.js).
 const staticFreeze=window.createStaticFreeze?.(T,scene,['Beyond Eden / the old civilization','Garden of Eden','Pyramid at the end of the road','Parkour grips','Eden sky box']);window.__staticFreeze=staticFreeze;
 // Phones skip drawing objects only a few pixels across (eden-quality.js); combat effects always draw.
-const smallCull=renderProfile.mobile&&!/[?&]cull=0/.test(location.search)?window.createSmallCull?.(T,{ratio:.006,keep:['Combat effects']}):null;smallCull?.set(true);window.__smallCull=smallCull;
+const smallCull=renderProfile.mobile&&!/[?&]cull=0/.test(location.search)?window.createSmallCull?.(T,{ratio:.011,keep:['Combat effects']}):null;smallCull?.set(true);window.__smallCull=smallCull;const twins=smallCull&&window.createTwins?window.edenTwins=window.createTwins(T,scene):null;
 const camera=new T.PerspectiveCamera(44,stage.clientWidth/stage.clientHeight,.05,220),aim=new T.Vector3(0,1.2,-1.4),targetAim=aim.clone(),targetPosition=new T.Vector3();
 renderer.domElement.tabIndex=-1;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -265,7 +268,7 @@ const post=createEdenPost(T,renderer,scene,camera,{enabled:!mobileDevice});windo
 // (wet ground, motion blur, depth of field, cloud shadows, haze, eye adaptation, air particles), then ambient occlusion,
 // then light shafts and lens flare, then bloom.
 const postSteps=window.edenGraphics.shed;let postStep=0;
-const quality=createAdaptiveResolution(renderer,{...renderProfile,onFloor(){shadowsGivenUp=true;if(postStep<postSteps.length){const step=postSteps[postStep++];post.set(step);if('air' in step){realism={clouds:0,dof:0};realismShown='';atmosphere?.set({dust:0,fireflies:0,cones:0,life:0});}requestDraw();}}});window.edenQuality=quality;
+const quality=createAdaptiveResolution(renderer,{...renderProfile,remember:renderProfile.mobile?'btr-sharpness':null,place:'eden',onFloor(){shadowsGivenUp=true;if(postStep<postSteps.length){const step=postSteps[postStep++];post.set(step);if('air' in step){realism={clouds:0,dof:0};realismShown='';atmosphere?.set({dust:0,fireflies:0,cones:0,life:0});}requestDraw();}}});window.edenQuality=quality;
 // Graphics setting (PLAY menu): Low keeps laptops and phones smooth, High turns everything on. The first visit picks
 // one from the device (phones and small or low-memory machines: Low; integrated GPUs: Medium; otherwise High).
 const GRAPHICS=window.edenGraphics.levels;   // eden-quality.js: one table for Eden, Nu Apple, Beyond Eden and the Free World
@@ -323,15 +326,19 @@ Promise.allSettled([garden.ready,gardenLibrary.ready]).then(()=>{
  swapped.forEach((o,i)=>{o.visible=shown[i];});
  window.edenBatching=stats;renderer.shadowMap.needsUpdate=true;requestDraw();
 });
-gardenProps=createGardenProps(T,scene,{camera,renderer,onChange(){renderer.shadowMap.needsUpdate=true;requestDraw();}});
+gardenProps=createGardenProps(T,scene,{camera,renderer,flora:()=>garden.flora,onChange(){renderer.shadowMap.needsUpdate=true;requestDraw();}});
 // A low stone ledge by the white pavilion, more than 4 m from the Trickster's patrol (residents.js; his fists take
 // over the body within 3.5 m): run at it and jump to vault it (player-movement.js tryVault).
 vaultLedge=(()=>{
  const W=2.6,D=.42,H=.72,cx=-8.6,cz=10.3,base=groundHeight(new T.Vector3(cx,0,cz)),g=new T.Group();g.name='Vault ledge';
- const stone=new T.MeshStandardMaterial({color:0x9a958a,roughness:.92}),cap=new T.MeshStandardMaterial({color:0xb3ad9f,roughness:.85});
- const wall=new T.Mesh(new T.BoxGeometry(W,H-.08,D),stone);wall.position.y=(H-.08)/2;
- const top=new T.Mesh(new T.BoxGeometry(W+.08,.08,D+.08),cap);top.position.y=H-.04;
- for(const m of [wall,top]){m.castShadow=m.receiveShadow=true;g.add(m);}
+ // The garden's own scanned stone, laid in metres so it is not stretched; two courses of blocks, a cap and a foot.
+ const own=color=>{const m=garden.stone.clone();m.color.set(color);return m;},stone=own(0xb9b4a6),cap=own(0xd2ccbc);
+ const metres=(w,h,d)=>{const b=new T.BoxGeometry(w,h,d),p=b.attributes.position,n=b.attributes.normal,u=b.attributes.uv;for(let i=0;i<p.count;i++)u.setXY(i,(Math.abs(n.getX(i))>.5?p.getZ(i):p.getX(i))*.8,(Math.abs(n.getY(i))>.5?p.getZ(i):p.getY(i))*.8);return b;};
+ const wall=new T.Mesh(metres(W-.05,H-.08,D-.05),stone);wall.position.y=(H-.08)/2;const blocks=[];
+ for(let r=0;r<2;r++)for(let k=0,n=r?4:5;k<n;k++){const w=r?(k===0||k===3?.52:.76):(k===0||k===4?.32:.64),x=r?[-1.04,-.4,.4,1.04][k]:[-1.13,-.65,0,.65,1.13][k],b=new T.Mesh(metres(w-.022,.29,D),stone);b.position.set(x,.09+.15+r*.305,0);blocks.push(b);}
+ const foot=new T.Mesh(metres(W+.06,.1,D+.06),cap);foot.position.y=.04;
+ const top=new T.Mesh(metres(W+.08,.08,D+.08),cap);top.position.y=H-.04;
+ for(const m of [wall,top,foot,...blocks]){m.castShadow=m.receiveShadow=true;g.add(m);}
  g.position.set(cx,base,cz);scene.add(g);
  return {blocks:p=>g.visible&&Math.abs(p.x-cx)<W/2+.25&&Math.abs(p.z-cz)<D/2+.25,group:g};// hidden (and not solid) outside Eden: worlds.js hides unclaimed scene roots
 })();
@@ -341,7 +348,7 @@ const textures=allTextures.slice(0,2);
 const roomData=createWhiteRoom(T,scene,allTextures.slice(2,2+window.showroomArtwork.length),allTextures[allTextures.length-1]);
 posterMeshes=roomData.posterMeshes;
 // The black box (in the valley) and the museum (beside the library) are bigger inside: see pocket-worlds.js.
-pockets=createPocketWorlds(T,scene,renderer,camera);pockets.grade=gradeFor;worlds=window.createWorlds?.({T,scene,renderer,camera,requestDraw});libraryGarden=createLibraryGarden(T,scene);createBlackBox(T,pockets);museum=createMuseum(T,pockets,{onChange:requestDraw,camera,stage});pickables.push(...museum.pickables);
+pockets=createPocketWorlds(T,scene,renderer,camera);pockets.grade=gradeFor;worlds=window.createWorlds?.({T,scene,renderer,camera,requestDraw});createBlackBox(T,pockets);museum=createMuseum(T,pockets,{onChange:requestDraw,camera,stage});pickables.push(...museum.pickables);
 // The door at the end of the museum's Gallery Two drops you out of the sky over the spawn (museum-fall.js).
 museumFall=window.createMuseumFall?.(T,{museum,stage,camera,targetPosition,targetAim,motion,walkVelocity,keys,viewport,reduced,finePointer,playerBody,fallDown,groundHeight,blocked:obstacle,modalOpen,requestDraw,whoosh:k=>footsteps?.whoosh?.(k),
  canUse:()=>state.ready&&['free','spawn'].includes(state.view)&&!expedition?.active()&&!battle?.active()&&!arena?.active(),leave:()=>{go('spawn',true);freeView();},
@@ -377,12 +384,14 @@ document.addEventListener('keydown',e=>{if(e.key!=='F9')return;e.preventDefault(
 const SLOWMO=Math.min(1,Math.max(.05,+new URLSearchParams(location.search).get('slowmo')||1));
 // One frame that throws must not freeze the game: log it, draw again, and give up only after 30 failures in a row.
 let drawErrors=0,hiddenAt=0,nightFetched=false;
-function draw(time){try{drawFrame(time);drawErrors=0;}catch(e){frame=0;previous=0;if(++drawErrors<=30){console.error('Eden frame failed; carrying on.',e);requestDraw();}else if(drawErrors===31)console.error('Eden stopped drawing after 30 failed frames in a row.',e);}}
+// A phone that cannot keep up leaves out more of what is small and far (eden-quality.js); loading does not count.
+const loadShed=smallCull&&window.createLoadShed?window.edenLoadShed=window.createLoadShed({onLevel(n){smallCull.scale([1,1.45,2,2.7][n]);}}):null;
+function draw(time){try{const began=performance.now();drawFrame(time);if(!worlds?.loading()){const ms=performance.now()-began;loadShed?.frame(time,ms);quality.worked(ms);}drawErrors=0;}catch(e){frame=0;previous=0;if(++drawErrors<=30){console.error('Eden frame failed; carrying on.',e);requestDraw();}else if(drawErrors===31)console.error('Eden stopped drawing after 30 failed frames in a row.',e);}}
 function drawFrame(time){frame=0;if(!pageActive()){previous=0;quality.pause();return;}if(!state.ready)return;window.edenUploadPacer?.tick();
  // Behind the opaque loading screen the world only has to keep moving along, not run at 60 steps a second: those hidden
  // frames took a third of the way into Nu Apple.
  if(worlds?.covered?.()){if(time-hiddenAt<140){requestDraw();return;}hiddenAt=time;}
- staticFreeze?.update(time);smallCull?.eye(camera.position);if(lookLocked&&modalOpen())document.exitPointerLock?.();if(worlds?.loading())quality.pause();else quality.frame(time,!!previous);const melee=window.EdenMelee?.timeScale?.()??1,cineScale=cine?.timeScale?.()??1,raw=Math.min((time-(previous||time))/1000,.25)*SLOWMO*melee*cineScale*faithScale(),dt=Math.min(raw,.05);previous=time;if(melee<1||cineScale<1)requestDraw();perfFrame(raw);
+ staticFreeze?.update(time);smallCull?.eye(camera.position);twins?.sync();if(lookLocked&&modalOpen())document.exitPointerLock?.();if(worlds?.loading()){quality.pause();if(worlds.covered?.())quality.place(worlds.world());}else quality.frame(time,!!previous);const melee=window.EdenMelee?.timeScale?.()??1,cineScale=cine?.timeScale?.()??1,raw=Math.min((time-(previous||time))/1000,.25)*SLOWMO*melee*cineScale*faithScale(),dt=Math.min(raw,.05);previous=time;if(melee<1||cineScale<1)requestDraw();perfFrame(raw);
  // Movement and the match run in steps of at most 50 ms, so a long frame catches up instead of slowing the game down
  // and snapping back (what reads as rubber banding when the frame rate dips).
  const steps=Math.max(1,Math.ceil(raw/.05-1e-6)),sdt=(raw||.016)/steps;
@@ -436,7 +445,9 @@ const viewLight=(()=>{const at=new T.Vector3(),probe={color:new T.Color(),direct
 // rooms use Neutral tone mapping without the film LUT. The garden keeps AgX and the grade.
 let interiorGrade=false;
 // Cloud shadows only outdoors (not inside pocket worlds); depth of field only while inspecting something (not walking).
+let whitePlace=false;
 function updateRealism(){const pocket=pockets?.inside(camera.position)||null,inside=!!pocket;
+ const white=inside||!!window.edenWhiteRoom;if(white!==whitePlace)document.body.classList.toggle('white-place',whitePlace=white); // dark ink for the captions on white walls
  // Room acoustics follow where you are: the white world, the museum's halls, stone interiors, the night courtyard, open air.
  window.edenAcoustics?.setSpace(pocket?(pocket.name==='Black box'?'blackbox':pocket.name==='Museum'?'museum':'stone'):garden.nightBuilt()&&garden.pyramid?.gathering?.inspect?.().inside?'stone':camera.position.z<-21?'courtyard':'garden');
  const beyond=!inside&&worlds?.world()==='beyond';bodyLight.update(beyond&&!expedition?.active());
@@ -549,7 +560,7 @@ function focusResident(id){
 }
 function obstacle(next){
  const pond=((next.x-5.7)/4.1)**2+((next.z-3.5)/5.9)**2<1;const trunk=Math.hypot(next.x-.5,next.z+7)<.75;
- return !!(pond||trunk||pockets?.blocks(next)||libraryGarden?.blocks(next)||amphitheater.blocks(next)||gardenLibrary?.blocks(next)||gardenProps?.blocks(next)||garden.gardenModels?.blocks(next)||vaultLedge?.blocks(next)||combat?.blocks(next)||extras?.blocks(next)||hoops?.blocks(next));
+ return !!(pond||trunk||pockets?.blocks(next)||amphitheater.blocks(next)||gardenLibrary?.blocks(next)||gardenProps?.blocks(next)||garden.gardenModels?.blocks(next)||vaultLedge?.blocks(next)||combat?.blocks(next)||extras?.blocks(next)||hoops?.blocks(next));
 }
 // The jester's punches and tackles shove the visitor through the same collision rules as walking.
 function shove({direction,distance}){
@@ -565,7 +576,7 @@ function fistsEngaged(){return fistsReady()&&fists.engaged();}
 function groundHeight(p){return amphitheater.groundHeight(p)+window.edenValley.height(p.x,p.z);}
 // Nu Apple life (nu-apple-life.js): crowds, cars, shop fronts, the NU APPLE signs and street sound in the night district,
 // a browser-only ambient layer made the first time the district stands. ?life=0 leaves it out.
-let nuApple=null;const nuAppleGround=new T.Vector3();
+let nuApple=null,nuAppleBuild=null;const nuAppleGround=new T.Vector3();
 function nuAppleUpdate(t,dt){
  // the city's named residents, lived on the game server (nu-apple-residents.js); none on a page without one
  if(!window.nuAppleResidents&&window.createNuAppleResidents&&garden.nightBuilt?.())window.nuAppleResidents=window.createNuAppleResidents({T,camera,mobile:mobileDevice,stage,active:()=>worlds?.world()==='beyond'&&!pockets?.inside(camera.position)&&!expedition?.active?.(),name:()=>{const m=multiplayer?.inspect?.();return m?.name||m?.character?.name||'';}})||false;
@@ -576,6 +587,10 @@ function nuAppleUpdate(t,dt){
    bots:()=>battle?.active?.()?battle._debug?.bots:null,active:()=>worlds?.world()==='beyond'&&!pockets?.inside(camera.position),armed:()=>combat?.armed?.()?(combat.ads?.()>.5?2:1):0,
    moonLight:()=>light,carsOn:()=>!garden.city,/* city-life.js draws the traffic, and the near people as full bodies (nuAppleLife.handover) */
    onBystander:({fine,heat})=>{const f=window.EdenWallet?.format?.(fine)||'$'+fine;battle?.announce?.(heat>=3?'NU APPLE REMEMBERS · −'+f:'A BYSTANDER · −'+f);}});window.nuAppleLife=nuApple;}
+ // what its residents build (nu-apple-works.js, nu-apple-build.js); without a city on the server, the same timetable for everybody
+ if(!nuAppleBuild&&window.createNuAppleBuild&&!/[?&]works=0\b/.test(location.search)){const city=()=>window.nuAppleResidents||null,chip=window.nuAppleChip=window.createNuAppleChip?.({T,build:()=>nuAppleBuild,city,life:()=>garden.city,name:()=>{const m=multiplayer?.inspect?.();return m?.name||m?.character?.name||(()=>{try{return localStorage.getItem('btr-name')||'';}catch{return '';}})();}})||null;nuAppleBuild=window.nuAppleBuild=window.createNuAppleBuild({T,district:garden.district,mobile:mobileDevice,ground:(x,z)=>groundHeight(nuAppleGround.set(x,0,z)),clock:()=>chip?.alone()?chip.city.clock():city()?.cityDay()??null,works:()=>chip?.alone()?chip.city.works():city()?.city()?.works||null,waiting:()=>!!city()&&city().available()&&!city().city()});}
+ try{window.nuAppleChip?.update(t,dt||.016,camera.position);}catch(e){console.warn('Nu Apple chipping in stopped.',e);window.nuAppleChip=null;}
+ try{nuAppleBuild?.update(t,camera);}catch(e){console.warn('Nu Apple works stopped.',e);nuAppleBuild.group.visible=false;nuAppleBuild.update=()=>{};}
  // A fault in the city layer must never stop the game's frame: it switches itself off instead.
  try{nuApple.update(t,dt);}catch(e){console.warn('Nu Apple life stopped.',e);nuApple.group.visible=false;nuApple.update=()=>{};nuApple.shotHook=()=>null;}
 }
@@ -670,8 +685,9 @@ function assistCue(off){
   Object.assign(assistTick.style,{position:'fixed',left:'50%',top:'calc(50% + 34px)',width:'14px',height:'14px',marginLeft:'-7px',pointerEvents:'none',zIndex:'5',opacity:'0',
    borderLeft:'2px solid rgba(255,255,255,.85)',borderTop:'2px solid rgba(255,255,255,.85)',transform:'rotate(45deg)',filter:'drop-shadow(0 0 3px rgba(0,0,0,.6))'});
   document.body.appendChild(assistTick);}
- const t=assistTick;t.style.transition='none';t.style.opacity='.9';t.style.transform='translateY(4px) rotate(45deg)';void t.offsetWidth;
- t.style.transition='opacity .45s ease-out, transform .45s ease-out';t.style.opacity='0';t.style.transform='translateY(-6px) rotate(45deg)';
+ const t=assistTick;t.style.transition='none';t.style.opacity='.9';t.style.transform='translateY(4px) rotate(45deg)';
+ // drawn once where it starts, then let go on the frame after: measuring it here laid the whole page out mid-frame
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{t.style.transition='opacity .45s ease-out, transform .45s ease-out';t.style.opacity='0';t.style.transform='translateY(-6px) rotate(45deg)';}));
 }
 function updateMoveFeel(dt,feel){
  const air=motion.inspect().airborne,mom=movement.momentum?.()||0,trav=movement.traversal?.()?.kind||null;
@@ -747,12 +763,16 @@ function worldHandsTarget(){
  if(t?.kind==='vault'&&t.plant&&u<.78){const [x,y,z,dx,dz]=t.plant;return {kind:'vault',u,points:[new T.Vector3(x-dz*.2,y,z+dx*.2),new T.Vector3(x+dz*.2,y,z-dx*.2)]};}
  return null;
 }
+const knownRoots=new WeakSet();
 function updateFeel(dt){
  updateMatchGate();updateBodyAnim();updateFlip(dt);horror?.update(dt);
  // Prepare only the current world. The doorway's loading screen already owns
  // Beyond's build/compile; doing it here stalled Eden and filled GPU memory.
- if(state.ready&&!prewarm&&window.createPrewarm){if(worlds&&!worlds.loading())worlds.apply();prewarm=window.createPrewarm({T,renderer,scene,camera,budgetMs:3,canRun:()=>pageActive()&&!keys.size&&!drag&&!worlds?.loading()});prewarm.start();rootCount=scene.children.length;}
- if(prewarm&&scene.children.length!==rootCount){rootCount=scene.children.length;if(worlds&&!worlds.loading())worlds.apply();prewarm.rescan();}
+ if(state.ready&&!prewarm&&window.createPrewarm){if(worlds&&!worlds.loading())worlds.apply();prewarm=window.createPrewarm({T,renderer,scene,camera,budgetMs:3,canRun:()=>pageActive()&&!keys.size&&!drag&&!worlds?.loading()});prewarm.start();rootCount=scene.children.length;for(const c of scene.children)knownRoots.add(c);}
+ // Something new in the scene has to be sorted into its world and its shaders readied. A dust puff or a cloud of forming glyphs
+ // belongs to no world and comes and goes in play: sorting everything again for each one was a hitch, and hid the cloud.
+ if(prewarm&&scene.children.length!==rootCount){rootCount=scene.children.length;let fresh=false;for(const c of scene.children)if(!knownRoots.has(c)){knownRoots.add(c);if(!c.isSprite&&c.name!=='Forming glyphs')fresh=true;}
+  if(fresh){if(worlds&&!worlds.loading())worlds.apply();prewarm.rescan();}}
  // Bars, pipes and ropes (parkour-grips.js) appear with the district; the momentum meter (momentum-hud.js).
  if(!gripsView&&garden.nightBuilt?.())gripsView=window.parkourGrips?.mount(T,scene,{getPose:()=>parkour?.ropePose?.()})||null;gripsView?.update();
  momentumHud??=window.createMomentumHud?.({host:document.body})||null;momentumHud?.update({momentum:movement.momentum?.()||0,chain:parkour?.chain?.()||0,mode:movement.state(),armed:!!combat?.armed(),speed:Math.hypot(walkVelocity.x,walkVelocity.z),active:!!arena?.active()&&!modalOpen()&&!worlds?.loading()&&!battle?.dead?.()});
@@ -886,7 +906,7 @@ arena=multiplayer&&window.createArena?.({T,scene,camera,renderer,multiplayer,req
  stopMoving:()=>{keys.clear();drag=null;walkVelocity.set(0,0,0);}});
 // Ragdolls collide with the same walls, props and pond edge that stop the player.
 const solidFar=new T.Vector3(1e6,0,1e6);
-if(window.GardenCharacterMotion)GardenCharacterMotion.solid=p=>{const q=garden.constrain(p.clone(),solidFar.clone());if(q.distanceToSquared(p)>1e-6)return true;return ((p.x-5.7)/4.1)**2+((p.z-3.5)/5.9)**2<1||Math.hypot(p.x-.5,p.z+7)<.75||!!pockets?.blocks(p)||!!garden.gardenModels?.blocks(p)||!!libraryGarden?.blocks(p)||!!amphitheater.blocks(p)||!!gardenLibrary?.blocks(p)||!!gardenProps?.blocks(p)||!!vaultLedge?.blocks(p);};
+if(window.GardenCharacterMotion)GardenCharacterMotion.solid=p=>{const q=garden.constrain(p.clone(),solidFar.clone());if(q.distanceToSquared(p)>1e-6)return true;return ((p.x-5.7)/4.1)**2+((p.z-3.5)/5.9)**2<1||Math.hypot(p.x-.5,p.z+7)<.75||!!pockets?.blocks(p)||!!garden.gardenModels?.blocks(p)||!!amphitheater.blocks(p)||!!gardenLibrary?.blocks(p)||!!gardenProps?.blocks(p)||!!vaultLedge?.blocks(p);};
 // First-person body: your own character under the camera, reaching for walls and things, guarding and punching.
 // Third person: scroll out on foot, or past hip-fire with a gun, and the camera pulls back over your shoulder so you see
 // your own character (holding what you hold); scroll in to come back to first person (and further in to aim).

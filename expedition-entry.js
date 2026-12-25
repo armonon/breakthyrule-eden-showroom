@@ -111,7 +111,7 @@
   warmup=window.createRenderWarmup(renderer,camera,scene,{signal:lifetime.signal,timeoutMs:90000/* a slow phone or a busy computer still gets in */});
   garden=window.createExpeditionScene(T,scene,{layout,reduced,mobile:stage.clientWidth<700,onChange:requestDraw,prepareModel:model=>warmup.prepare(model)});world=garden.authority;
   lighting=window.createEdenLighting(T,renderer,scene,{sun,hemi,camera,mobile:stage.clientWidth<700,getNight:()=>1});post=window.createEdenPost(T,renderer,scene,camera,{enabled:true});window.edenFollowStyle?.(post);post.setLights({sky:garden.sky,lamps:()=>garden.district.lamps});atmosphere=window.createEdenAtmosphere?.(T,scene,camera,{getNight:()=>post.night(),getLamps:()=>garden.district.lamps,isGarden:()=>false,reduced})||null;window.edenAcoustics?.setSpace('courtyard');ambience=window.createEdenAmbience?.({reduced})||null;
-  quality=window.createAdaptiveResolution(renderer,{targetFps:60,max:Math.min(devicePixelRatio,ratioCap),...(stage.clientWidth<700?{min:.5,warmupFrames:90,pressureFrames:24}:{}),onFloor(){window.edenGraphics.shedNext(post,atmosphere);}});
+  quality=window.createAdaptiveResolution(renderer,{targetFps:60,max:Math.min(devicePixelRatio,ratioCap),...(phone?{remember:'btr-sharpness',place:'expedition'}:{}),...(stage.clientWidth<700?{min:.5,warmupFrames:90,pressureFrames:24}:{}),onFloor(){window.edenGraphics.shedNext(post,atmosphere);}});
   // The graphics presets can ask for more; a phone stays at its 1x ceiling whatever was saved on it.
   if(phone){const setMax=quality.setMax;quality.setMax=next=>setMax(Math.min(next,ratioCap));}
   // The same settings and the same night as Nu Apple in Eden (eden-quality.js edenGraphics). Saved only when chosen, so a visit here never changes Eden's own.

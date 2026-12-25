@@ -11,6 +11,9 @@
 // Client only: the match bots are local. The authoritative server never loads this file.
 import {createJoltWorld,createRagdoll} from './ragdoll-jolt.js?v=20261121-push2';
 const STEP=1/60,TILE=2;
+// A phone that has just had a slow frame must not be asked to catch up six steps in the next one: that makes the next one slow
+// too. It takes two at most (enough for 30 frames a second) and the blow plays a touch slower for that moment.
+const MOST=globalThis.edenRenderProfile?.().mobile?2:6;
 // How far (metres) the pelvis may be driven off its animated spot before balance is lost: a light hit has to shove a
 // body a long way to drop it, a sniper round or a blast very little.
 const fallAt=strength=>Math.min(.65,Math.max(.3,.75-.17*strength));
@@ -73,6 +76,7 @@ export async function createHitReactions({T,groundY=()=>0,walls=()=>[],max=3,onF
    for(const [model,s] of active)if(!s.blend&&dt>0){const p=model.root.getWorldPosition(new T.Vector3());s.tv.copy(p).sub(s.root).divideScalar(dt).setY(0);s.root.copy(p);}
    acc+=Math.min(Math.max(dt,0),.1);
    const live=[...active].filter(([,s])=>!s.blend);
+   if(acc>=STEP*(MOST+1))acc=STEP*MOST;
    while(acc>=STEP){acc-=STEP;
     for(const [model,s] of live){s.k=Math.min(1,s.k+STEP*1.6/Math.max(1,s.strength));ground(model.root.getWorldPosition(new T.Vector3()));s.off=s.rig.drive(s.k,s.tv);s.peak=Math.max(s.peak||0,s.off);}
     if(live.length)world.step(STEP);

@@ -318,6 +318,17 @@ vec3 nuPose(vec4 a){float f=mod(uTime*a.z+a.w,a.y),f0=floor(f);int b=int(a.x+f0)
     L.forEach((ch,k)=>g.fillText(ch,x0+64,192+(k-(L.length-1)/2)*fs*1.02));g.shadowBlur=0;g.fillStyle='rgba(255,255,255,.75)';L.forEach((ch,k)=>g.fillText(ch,x0+64,192+(k-(L.length-1)/2)*fs*1.02));g.restore();g.restore();});
    const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t;
   }
+  // Half a blade sign (its twin is turned about): the face, half its depth, with the neon tube run round the edge, and two iron
+  // arms to the shop front. aCell.z says which way the wall is, and the arms on the other side fold away in the shader.
+  function bladeGeometry(){
+   const P=[],U=[],I=[],D=.07,quad=(v,u)=>{const n=P.length/3;P.push(...v.flat());U.push(...u.flat());I.push(n,n+1,n+2,n,n+2,n+3);};
+   const w=.31,a=2.85,b=4.65,E=.05,N=12/128,F=8/128;
+   quad([[-w,a,D],[w,a,D],[w,b,D],[-w,b,D]],[[0,0],[1,0],[1,1],[0,1]]);
+   for(const [p,q] of [[[w,a],[w,b]],[[w,b],[-w,b]],[[-w,b],[-w,a]],[[-w,a],[w,a]]])quad([[...p,D],[...p,0],[...q,0],[...q,D]],[[E,.5],[N,.5],[N,.5],[E,.5]]);
+   for(const y of [3,3.32])for(const s of [-1,1]){const x0=s<0?-.52:w,x1=s<0?-w:.52,r=.022,c=[[F,.03],[F,.03],[F,.03],[F,.03]];
+    quad([[x0,y-r,r],[x1,y-r,r],[x1,y+r,r],[x0,y+r,r]],c);quad([[x0,y+r,r],[x1,y+r,r],[x1,y+r,0],[x0,y+r,0]],c);quad([[x0,y-r,0],[x1,y-r,0],[x1,y-r,r],[x0,y-r,r]],c);}
+   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('uv',new T.Float32BufferAttribute(U,2));g.setIndex(I);g.computeVertexNormals();return g;
+  }
   let shopMesh=null,bladeMesh=null,bladeMat=null;const shops=[];
   function placeShops(){
    if(!window.nuAppleShopArt)return;// the pictures and the glass shader: nu-apple-shops.js
@@ -338,14 +349,15 @@ vec3 nuPose(vec4 a){float f=mod(uTime*a.z+a.w,a.y),f0=floor(f);int b=int(a.x+f0)
    shopMesh=new T.InstancedMesh(geo,mat,shops.length);shopMesh.name='Nu Apple shop fronts';noHit(shopMesh);
    const m=new T.Matrix4(),q=new T.Quaternion(),one=new T.Vector3(1,1,1),up=new T.Vector3(0,1,0);
    shops.forEach((sp,i)=>{const k=i%16;cell.setXY(i,k%SC,SC-1-((k/SC)|0));sp.y=ground(sp.x,sp.z);q.setFromAxisAngle(up,sp.yaw);builtOut(sp);m.compose(new T.Vector3(sp.x+sp.side*sp.out,sp.y,sp.z),q,new T.Vector3(1,1,sp.out+.12));shopMesh.setMatrixAt(i,m);sp.matrix=sp.none?zero.clone():m.clone();if(sp.none)shopMesh.setMatrixAt(i,zero);
-    staticGlows.push([sp.x+sp.side*(1.5+sp.out),sp.z,2.6,3.6,0,new T.Color(SHOPS[k][1]).lerp(new T.Color(1,.7,.4),.6),!!sp.none]);sp.glow=staticGlows.length-1;});
+    // the window's light on the pavement
+    staticGlows.push([sp.x+sp.side*(1.6+sp.out),sp.z,3.4,4.2,0,new T.Color(SHOPS[k][1]).lerp(new T.Color(1,.7,.4),.6).multiplyScalar(1.8),!!sp.none]);sp.glow=staticGlows.length-1;});
    group.add(shopMesh);
    // the blades: two back-to-back faces each, one draw for all of them
-   const bg=new T.PlaneGeometry(.62,1.8);bg.translate(0,3.75,0);const bc=new T.InstancedBufferAttribute(new Float32Array(shops.length*4),2);bg.setAttribute('aCell',bc);
+   const bg=bladeGeometry(),bc=new T.InstancedBufferAttribute(new Float32Array(shops.length*6),3);bg.setAttribute('aCell',bc);
    const bm=bladeMat=new T.MeshBasicMaterial({map:bladeAtlas(),color:new T.Color(1.35,1.3,1.25),toneMapped:false});
-   bm.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec2 aCell;').replace('#include <uv_vertex>','#include <uv_vertex>\n vMapUv=vec2((vMapUv.x+aCell.x)/'+BC.toFixed(1)+',(vMapUv.y+aCell.y)/'+BR.toFixed(1)+');');};bm.customProgramCacheKey=()=>'nu-apple-blade';
+   bm.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 aCell;').replace('#include <begin_vertex>','#include <begin_vertex>\n if(transformed.x*aCell.z<-.311)transformed.x=-.31*sign(aCell.z);').replace('#include <uv_vertex>','#include <uv_vertex>\n vMapUv=vec2((vMapUv.x+aCell.x)/'+BC.toFixed(1)+',(vMapUv.y+aCell.y)/'+BR.toFixed(1)+');');};bm.customProgramCacheKey=()=>'nu-apple-blade-2';
    bladeMesh=new T.InstancedMesh(bg,bm,shops.length*2);bladeMesh.name='Nu Apple shop blades';noHit(bladeMesh);
-   shops.forEach((sp,i)=>{const k=i%16;sp.blade=[];for(const f of [0,1]){bc.setXY(i*2+f,k%BC,BR-1-((k/BC)|0));q.setFromAxisAngle(up,f*Math.PI);m.compose(new T.Vector3(sp.x+sp.side*(.5+sp.out),sp.y,sp.z+1.45),q,one);const b=sp.none?zero:m;bladeMesh.setMatrixAt(i*2+f,b);sp.blade.push(b.clone());}});
+   shops.forEach((sp,i)=>{const k=i%16;sp.blade=[];for(const f of [0,1]){bc.setXYZ(i*2+f,k%BC,BR-1-((k/BC)|0),(f?1:-1)*sp.side);q.setFromAxisAngle(up,f*Math.PI);m.compose(new T.Vector3(sp.x+sp.side*(.5+sp.out),sp.y,sp.z+1.45),q,one);const b=sp.none?zero:m;bladeMesh.setMatrixAt(i*2+f,b);sp.blade.push(b.clone());}});
    group.add(bladeMesh);shopWalls();
   }
   // A front stands clear of the buttresses and bay windows behind it (nuAppleWallOut); no room for one: sp.none.
@@ -376,9 +388,9 @@ vec3 nuPose(vec4 a){float f=mod(uTime*a.z+a.w,a.y),f0=floor(f);int b=int(a.x+f0)
     q.setFromAxisAngle(up,s.yaw);m.compose(new T.Vector3(s.x+s.side*sp.out,sp.y,s.z),q,new T.Vector3(1,1,sp.out+.12));sp.matrix=m.clone();
     // gaslight: only every other shop has a blade yet; once neon is found every open shop has one
     const blade=s.open&&(neon||i%2===0);sp.blade=[];
-    for(const fc of [0,1]){bc.setXY(i*2+fc,k%BC,BR-1-((k/BC)|0));q.setFromAxisAngle(up,fc*Math.PI);m.compose(new T.Vector3(s.x+s.side*(.5+sp.out),sp.y,s.z+1.45),q,one);sp.blade.push(blade?m.clone():zero.clone());}
-    const g=staticGlows[sp.glow];g[0]=s.x+s.side*(1.5+sp.out);g[1]=s.z;g[7]=undefined;g[6]=false;
-    g[5]=s.open?new T.Color(SHOPS[k][1]).lerp(new T.Color(1,.7,.4),.6-Math.min(4,f.era)*.08).multiplyScalar(.85+Math.min(4,f.era)*.1):new T.Color(.12,.1,.08);});
+    for(const fc of [0,1]){bc.setXYZ(i*2+fc,k%BC,BR-1-((k/BC)|0),(fc?1:-1)*s.side);q.setFromAxisAngle(up,fc*Math.PI);m.compose(new T.Vector3(s.x+s.side*(.5+sp.out),sp.y,s.z+1.45),q,one);sp.blade.push(blade?m.clone():zero.clone());}
+    const g=staticGlows[sp.glow];g[0]=s.x+s.side*(1.6+sp.out);g[1]=s.z;g[7]=undefined;g[6]=false;
+    g[5]=s.open?new T.Color(SHOPS[k][1]).lerp(new T.Color(1,.7,.4),.6-Math.min(4,f.era)*.08).multiplyScalar(1.5+Math.min(4,f.era)*.17):new T.Color(.12,.1,.08);});
    cell.needsUpdate=true;bc.needsUpdate=true;
    if(bladeMat)bladeMat.color.setRGB(1.35,1.3,1.25).multiplyScalar(.8+Math.min(4,f.era)*.12);
    shops.forEach((sp,i)=>{const off=sp.none||hiddenSites.has(sp.s.id);shopMesh.setMatrixAt(i,off?zero:sp.matrix);for(const fc of [0,1])bladeMesh.setMatrixAt(i*2+fc,off?zero:sp.blade[fc]);if(off)staticGlows[sp.glow][6]=true;});
@@ -655,7 +667,7 @@ vec3 nuPose(vec4 a){float f=mod(uTime*a.z+a.w,a.y),f0=floor(f);int b=int(a.x+f0)
     qq.setFromAxisAngle(up,p.yaw);vs.set(p.scale,p.scale,p.scale);m4.compose(vp.set(p.x,p.y-(p.sink||0),p.z),qq,vs);k.mesh.setMatrixAt(n,m4);
     A[n*4]=p.start;A[n*4+1]=p.len;A[n*4+2]=p.rate;A[n*4+3]=p.phase;if(p.prev&&k.u.uTime.value-p.fadeAt<p.fadeFor){k.aPrev.array.set(p.prev,n*4);k.aFade.array[n*2]=p.fadeAt;k.aFade.array[n*2+1]=p.fadeFor;}else{k.aFade.array[n*2]=-9;k.aFade.array[n*2+1]=1;}L[n*3]=p.light[0];L[n*3+1]=p.light[1];L[n*3+2]=p.light[2];k.aHide.array[n]=hide;k.aKey.array.set(p.key,n*3);k.aKeyDir.array.set(p.keyDir,n*3);
     if(hide<.5&&blobN<blobMesh.instanceMatrix.count){vs.set(.62*p.scale,1,.45*p.scale);m4.compose(vp.set(p.x,p.y+.02,p.z),qq,vs);blobMesh.setMatrixAt(blobN++,m4);}}
-   for(const k of kinds){k.mesh.count=k.n;k.mesh.instanceMatrix.needsUpdate=true;k.aAnim.needsUpdate=true;k.aPrev.needsUpdate=true;k.aFade.needsUpdate=true;k.aLight.needsUpdate=true;k.aHide.needsUpdate=true;k.aKey.needsUpdate=true;k.aKeyDir.needsUpdate=true;}
+   for(const k of kinds){k.mesh.count=k.n;k.shown=(k.shown||0)+1;if(!(k.mesh.visible=k.n>0||k.shown<240))continue;/* nobody of this kind near: no draw, nothing to send (the first seconds draw it empty, so its shader is ready) */k.mesh.instanceMatrix.needsUpdate=true;k.aAnim.needsUpdate=true;k.aPrev.needsUpdate=true;k.aFade.needsUpdate=true;k.aLight.needsUpdate=true;k.aHide.needsUpdate=true;k.aKey.needsUpdate=true;k.aKeyDir.needsUpdate=true;}
    // static light pools
    let g=0;for(const s of staticGlows){if(s[6])continue;const dx=s[0]-cam.x,dz=s[1]-cam.z;if(dx*dx+dz*dz>90*90)continue;qq.setFromAxisAngle(up,s[4]);vs.set(s[2],1,s[3]);s[7]??=ground(s[0],s[1])+.04;m4.compose(vp.set(s[0],s[7],s[1]),qq,vs);glowMesh.setMatrixAt(g,m4);glowMesh.setColorAt(g,glowCol.copy(s[5]).multiplyScalar(.45));g++;}
    if(carMesh){let n=0;const L=carMesh.carLight.array;
@@ -670,8 +682,8 @@ vec3 nuPose(vec4 a){float f=mod(uTime*a.z+a.w,a.y),f0=floor(f);int b=int(a.x+f0)
       vs.set(2.4,1,1.6);m4.compose(vp.set(c.x-fx*(carLen*.5+.6),c.y+.05,c.z-fz*(carLen*.5+.6)),qq,vs);glowMesh.setMatrixAt(g,m4);glowMesh.setColorAt(g,glowCol.setRGB(.45+c.brake*.4,.02,.01));g++;}
      n++;}
     carMesh.count=n;carMesh.instanceMatrix.needsUpdate=true;carMesh.carLight.needsUpdate=true;if(carMesh.instanceColor)carMesh.instanceColor.needsUpdate=true;}
-   glowMesh.count=g;glowMesh.instanceMatrix.needsUpdate=true;if(glowMesh.instanceColor)glowMesh.instanceColor.needsUpdate=true;
-   blobMesh.count=blobN;blobMesh.instanceMatrix.needsUpdate=true;
+   glowMesh.count=g;glowMesh.visible=g>0;glowMesh.instanceMatrix.needsUpdate=true;if(glowMesh.instanceColor)glowMesh.instanceColor.needsUpdate=true;
+   blobMesh.count=blobN;blobMesh.visible=blobN>0;blobMesh.instanceMatrix.needsUpdate=true;
   }
   let blobN=0;const LIGHT_K=3.6,KEY_K=.95,PEOPLE_FLOOR=.16;const dirV=new T.Vector3(),mv=new T.Vector3(),mt=new T.Vector3();
   let signsPlaced=false,lastT=0,crowdGain=0;

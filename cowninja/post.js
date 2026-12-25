@@ -24,13 +24,16 @@ export function createGrimPost({ renderer, scene, camera, level = 0, occlusion =
   const pipeline = new THREE.RenderPipeline(renderer);
   const wash = uniform(.12), grain = uniform(.05), vignette = uniform(.3), hurt = uniform(0), crush = uniform(1.0), fringe = uniform(.0035), warp = uniform(.02);
   const scenePass = pass(scene, camera);
-  const outputs = { output, normal: packNormalToRGB(normalView), metalrough: vec2(metalness, roughness) };
+  // Only the pictures something reads: a phone's memory is what carries each extra one.
+  const outputs = { output };
+  if (level < 2 || toon) outputs.normal = packNormalToRGB(normalView);
+  if (level < 1) outputs.metalrough = vec2(metalness, roughness);
   if (level < 3) outputs.velocity = velocity;
   scenePass.setMRT(mrt(outputs));
   const color = scenePass.getTextureNode('output'), depth = scenePass.getTextureNode('depth');
-  const normalTex = scenePass.getTextureNode('normal'), metalRough = scenePass.getTextureNode('metalrough');
+  const normalTex = outputs.normal ? scenePass.getTextureNode('normal') : null, metalRough = outputs.metalrough ? scenePass.getTextureNode('metalrough') : null;
   // A sampleable view-normal node (the effects read it at their own coordinates).
-  const normal = sample(at => unpackRGBToNormal(normalTex.sample(at)));
+  const normal = normalTex && sample(at => unpackRGBToNormal(normalTex.sample(at)));
   const extras = [];
   let lit = color.rgb;
   // Contact shadow.

@@ -13,7 +13,7 @@ const absolute = (path, base) => !path || /^(?:\/|https?:)/.test(path) ? path ||
 const publishedColor = (name, value) => ({ kind: 'published', name, ...(value ? { value } : {}) });
 const base = (item, category, renderKind, extra = {}) => ({
   id: item.id || item.slug, sourceId: item.id || item.slug, origin: 'catalog', category, renderKind,
-  name: item.name, description: item.description || item.tagline || '', currency,
+  name: item.name, description: item.description || '', currency,
   priceCents: null, priceText: 'Design preview', href: '/product?item=' + encodeURIComponent(item.id || item.slug),
   model: item.model || null, poster: item.poster || null, sourceItem: item,
   colorway: { kind: 'original', name: 'Original artwork' }, ink: null,
@@ -54,13 +54,13 @@ export async function buildDiscoveryCatalog({
     if (/beanie/i.test(item.slug || item.id) && accessories.some(accessory => accessory.family === 'skully')) continue;
     // The white gloves below link to this same published product and its price.
     if (item === gloves && accessories.some(accessory => accessory.family === 'gloves')) continue;
-    const accessory = /beanie|gloves/i.test(item.slug || item.id);
+    const accessory = /beanie|gloves|mask/i.test(item.slug || item.id);
     const priceCents = cents(item.price), photo = item.images?.[0];
     items.push(base(item, accessory ? 'accessory' : 'garment', accessory ? 'accessory' : 'garment', {
       id: item.slug || item.id, sourceId: item.slug || item.id,
       priceCents, priceText: money(priceCents), href: '/product?item=' + encodeURIComponent(item.slug || item.id),
       poster: scope.showroomAssets?.web?.(photo) || photo || null,
-      description: item.tagline || item.description, chapter: item.chapter,
+      description: item.description || '', chapter: item.chapter,
       cameraElevationDegrees: accessory ? 15 : 0
     }));
   }
@@ -70,7 +70,7 @@ export async function buildDiscoveryCatalog({
     const priceRangeCents = Number.isFinite(low) && Number.isFinite(high) ? [low, high] : null;
     items.push(base(item, 'core', 'core', {
       id: item.id + ':' + fabric, name: (CORE_NAMES[item.id] || item.name) + ' · ' + fabric,
-      description: 'Complete logo chest embroidery · eye artwork across the back.',
+      description: 'Logo embroidered on the chest, eye artwork on the back.',
       priceRangeCents, priceText: priceRangeCents ? money(low) + '–' + money(high) : 'Design preview',
       href: '/product?item=' + encodeURIComponent(item.id) + '&color=' + encodeURIComponent(fabric),
       model: item.models[fabric], poster: item.posters?.[fabric]?.front || null,
@@ -105,7 +105,7 @@ export async function buildDiscoveryCatalog({
     const priceCents = cents(item.price);
     items.push(base(item, 'belt', 'belt', {
       model: absolute(item.model, '/btr-belts/'), poster: absolute(item.poster, '/btr-belts/'),
-      description: 'Sculptural buckle and black strap · both included.', priceCents, priceText: money(priceCents),
+      description: 'Buckle and strap included.', priceCents, priceText: money(priceCents),
       presentation: 'belt', cameraElevationDegrees: item.cameraElevationDegrees || 18,
       colorway: publishedColor('Black strap', item.defaultStrapColor), priceIncludes: item.priceIncludes
     }));
@@ -114,7 +114,7 @@ export async function buildDiscoveryCatalog({
     const priceCents = cents(item.price), media = item.media || '/pendant-collection/media/' + item.slug + '/';
     const id = 'pendant-' + item.slug;
     items.push(base({ ...item, id }, 'necklace', 'pendant', {
-      name: item.name + ' Necklace', description: 'Sculptural pendant and chain · both included.',
+      name: item.name + ' Necklace', description: 'Pendant and chain included.',
       priceCents, priceText: money(priceCents), href: '/product?item=' + encodeURIComponent(id),
       poster: media + item.slug + '-full-poster.webp', model: '/pendant-collection/models/' + item.slug + '-discovery.glb',
       presentation: 'pendant', cameraElevationDegrees: 4,

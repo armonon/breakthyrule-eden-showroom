@@ -74,24 +74,25 @@ const DECAL_FRAG = `#include <map_fragment>
     if (decalFlags.y > .5 && vDecalNrm.z < -.2) d = decalAt(decalMapBack, vec2(-(vDecalPos.x - decalBack.x), vDecalPos.y - decalBack.y) / (2.0 * decalBack.zw) + .5);
     diffuseColor.rgb = mix(diffuseColor.rgb, d.rgb, d.a * .96);
   }`;
-function decalMaterial(m) {
+export function decalMaterial(m) {
   if (m.userData.decal) return m.userData.decal;
   const T = window.THREE;
   const u = { decalMap: { value: null }, decalMapBack: { value: null }, decalRootInv: { value: new T.Matrix4() }, decalFront: { value: new T.Vector4() }, decalBack: { value: new T.Vector4() }, decalFlags: { value: new T.Vector2() } };
+  const cloth = m.userData.u ? { compile: m.onBeforeCompile, key: m.customProgramCacheKey() } : null; // our own bodies' cloth (site/recreations.mjs) keeps its shader, the print goes over it
   m.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, u);
     shader.vertexShader = 'uniform mat4 decalRootInv;\nvarying vec3 vDecalPos;\nvarying vec3 vDecalNrm;\n' + shader.vertexShader.replace('#include <begin_vertex>', DECAL_VERT);
     shader.fragmentShader = 'uniform sampler2D decalMap;\nuniform sampler2D decalMapBack;\nuniform vec4 decalFront;\nuniform vec4 decalBack;\nuniform vec2 decalFlags;\nvarying vec3 vDecalPos;\nvarying vec3 vDecalNrm;\nvec4 decalAt(sampler2D map, vec2 uv){ if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) return vec4(0.0); return texture2D(map, uv); }\n'
-      + shader.fragmentShader.replace('#include <map_fragment>', DECAL_FRAG);
+      + shader.fragmentShader.replace('#include <map_fragment>', DECAL_FRAG); cloth?.compile(shader);
   };
-  m.customProgramCacheKey = () => 'btr-lab-decal-2';
+  m.customProgramCacheKey = () => 'btr-lab-decal-2' + (cloth?.key || '');
   m.needsUpdate = true;
   m.userData.decal = u;
   return u;
 }
 let blank = null;
-const blankTex = () => { const T = window.THREE; blank ||= new T.DataTexture(new Uint8Array(4), 1, 1); blank.needsUpdate = true; return blank; };
-const isFabric = m => !/topstitch|thread/i.test(m.name);
+export const blankTex = () => { const T = window.THREE; blank ||= new T.DataTexture(new Uint8Array(4), 1, 1); blank.needsUpdate = true; return blank; };
+export const isFabric = m => !/topstitch|thread/i.test(m.name);
 // The blanks' sheen is a fixed pale grey, which lay over every dye and washed dark colours out (black read as mid
 // grey, oxblood as pink). Dyed cloth's sheen takes the dye: the same strength, tinted, and fainter on dark cloth.
 function dyeSheen(mat, color) {
@@ -124,7 +125,9 @@ export function createPrinter(viewer) {
     m.traverse(n => { if (!n.isMesh || n.userData.studioOriginalArtwork) return; const rel = new T.Matrix4().multiplyMatrices(inv, n.matrixWorld);
       if (!n.geometry.boundingBox) n.geometry.computeBoundingBox(); box.union(n.geometry.boundingBox.clone().applyMatrix4(rel));
       for (const mat of [].concat(n.material)) if (isFabric(mat)) fabric.push([n, mat]); });
-    const size = box.getSize(new T.Vector3()), min = box.min, max = box.max;
+    const size = box.getSize(new T.Vector3()), min = box.min.clone(), max = box.max;
+    // The sizes below are fractions of a blank's whole width, sleeves hanging. A body whose sleeves reach out says how wide its trunk is.
+    if (m.userData.trunk) { const mid = (min.x + max.x) / 2; size.x = m.userData.trunk / (2 * (EDGE_PANEL[kind] || EDGE_PANEL.tee).half); min.x = mid - size.x / 2; }
     const zones = FRONT_ZONES[kind] || FRONT_ZONES.tee, pr = print;
     const fz = plan.small ? zones.chest : plan.front?.kind === 'expressive' ? [zones.front[0], zones.front[1] - .04, Math.min(.66, zones.front[2] * 1.4)] : zones.front;
     const panel = EDGE_PANEL[kind], edge = back => { const top = max.y - (back ? panel.backTop ?? panel.top : panel.top), bottom = min.y + panel.bottom; return new T.Vector4(min.x + size.x * .5, (top + bottom) / 2, size.x * panel.half, (top - bottom) / 2); };

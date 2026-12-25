@@ -61,6 +61,33 @@ function crosses(p) {
   }
   return false;
 }
+/**
+ * Where an outline touches itself (a point lying on another edge, or two points in one place) it closes a loop there,
+ * and loops drawn in opposite directions would cancel each other's area. Each loop's cloth is counted on its own
+ * (madeFacts uses it only when it is clearly more than the plain area, so an ordinary outline is priced as before).
+ */
+function loops(p) {
+  const T = 1e-4, n = p.length, key = new Array(n), path = [];
+  for (let k = 0; k < n; k++) { key[k] = k; for (let j = 0; j < k; j++) if (Math.abs(p[j].x - p[k].x) <= T && Math.abs(p[j].y - p[k].y) <= T) { key[k] = key[j]; break; } }
+  for (let i = 0; i < n; i++) {
+    const a = p[i], b = p[(i + 1) % n], ka = key[i], kb = key[(i + 1) % n], dx = b.x - a.x, dy = b.y - a.y, len2 = dx * dx + dy * dy, on = [];
+    path.push([a, ka]);
+    if (len2 <= T * T) continue;
+    const x0 = Math.min(a.x, b.x) - T, x1 = Math.max(a.x, b.x) + T, y0 = Math.min(a.y, b.y) - T, y1 = Math.max(a.y, b.y) + T;
+    for (let k = 0; k < n; k++) {
+      const v = p[k]; if (v.x < x0 || v.x > x1 || v.y < y0 || v.y > y1 || key[k] === ka || key[k] === kb) continue;
+      const t = ((v.x - a.x) * dx + (v.y - a.y) * dy) / len2, off = (v.x - a.x) * dy - (v.y - a.y) * dx;
+      if (t > 0 && t < 1 && off * off <= T * T * len2) on.push([t, v, key[k]]);
+    }
+    for (const [, v, k] of on.sort((s, u) => s[0] - u[0])) path.push([v, k]);
+  }
+  const stack = [], at = new Map(); let sum = 0;
+  for (const [q, k] of path) {
+    if (at.has(k)) { const loop = stack.splice(at.get(k)); for (const [, gone] of loop) at.delete(gone); sum += area(loop.map(([pt]) => pt)); }
+    at.set(k, stack.length); stack.push([q, k]);
+  }
+  return sum + area(stack.map(([pt]) => pt));
+}
 const box = p => { let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; for (const q of p) { x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y); } return p.length ? (x1 - x0) * (y1 - y0) : 0; };
 // Facings are small strips inside a garment and come free up to this much cloth in all.
 const FREE_FACING_MM2 = 0.3e6;
@@ -71,7 +98,7 @@ export function madeFacts(project) {
   let mm2 = 0, facing = 0;
   for (const p of pieces) {
     if (!Array.isArray(p?.points)) continue;
-    const line = outline(p), a = crosses(line) ? box(line) : area(line), copies = Math.min(100, Math.max(1, Math.ceil(Number(p.cutQuantity)) || 1));
+    const line = outline(p), crossed = crosses(line), whole = crossed ? box(line) : area(line), apart = crossed ? 0 : Math.min(box(line), loops(line)), a = apart > whole * 1.02 + 2e4 ? apart : whole, copies = Math.min(100, Math.max(1, Math.ceil(Number(p.cutQuantity)) || 1));
     if (p.role === 'facing') facing += a * copies * (p.mirror ? 2 : 1); else mm2 += a * copies * (p.mirror ? 2 : 1);
   }
   mm2 += Math.max(0, facing - FREE_FACING_MM2);

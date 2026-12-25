@@ -6,29 +6,29 @@
  <link rel="canonical" href="https://breakthyrule.com/lab">
  <title>BREAKTHYRULE — The Garment Lab</title>
  <meta property="og:type" content="website"><meta property="og:site_name" content="Break Thy Rule"><meta property="og:title" content="BREAKTHYRULE — The Garment Lab"><meta property="og:description" content="Build a Break Thy Rule garment in 3D: The Canvas or Cut &amp; Sew (100% cotton), your colour and your graphics. Printed in house in Los Angeles."><meta property="og:url" content="https://breakthyrule.com/lab"><meta property="og:image" content="https://breakthyrule.com/assets/og-default.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
- <script src="/site/lab-product-entry.js?v=1"></script>
+ <script src="/site/lab-product-entry.js?v=2"></script>
  <meta name="description" content="Build a Break Thy Rule garment in 3D: The Canvas or Cut & Sew (100% cotton), your colour and your graphics. Printed in house in Los Angeles.">
  <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png?v=bitmap-1"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=bitmap-1"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&amp;family=DM+Sans:wght@400;500;600;700&amp;display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&amp;family=DM+Sans:wght@400;500;600;700&amp;display=swap"></noscript>
  <link rel="stylesheet" href="/site/editorial-cleanup.css?v=1">
- <link rel="stylesheet" href="/site/site.css?v=fonts-async-1">
+ <link rel="stylesheet" href="/site/site.css?v=fonts-async-3">
  <link rel="stylesheet" href="/site/codex.css?v=fonts-async-1"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pirata+One&amp;family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400;1,500&amp;display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pirata+One&amp;family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400;1,500&amp;display=swap"></noscript>
  <link rel="stylesheet" href="/site/folios.css?v=12">
  <link rel="stylesheet" href="/site/commerce.css?v=5">
- <link rel="stylesheet" href="/site/lab.css?v=11">
+ <link rel="stylesheet" href="/site/lab.css?v=12">
  <script defer src="/assets/three.min.js?v=187"></script>
  <script defer src="/asset-loader.js?v=collection-eye-2"></script>
  <script src="/site/gpu.js?v=1"></script>
- <script defer src="/site/garment-stage.js?v=warm-3"></script>
+ <script defer src="/site/garment-stage.js?v=studio-2"></script>
  <script defer src="/site/config.js?v=1"></script>
  <script defer src="/site/site.js?v=toolbar-no-account-1"></script>
  <script type="module" src="/site/cart-ui.js?v=safe-1"></script>
-  <script type="module" src="/site/lab.js?v=studio-72"></script>
+  <script type="module" src="/site/lab.js?v=studio-73"></script>
  <script defer src="/site/ad-breaks.js?v=contrast-7"></script>
  <link rel="stylesheet" href="/site/shared-header.css?v=about-1">
  <link rel="stylesheet" href="/site/shared-header-layout.css?v=reserve-1">
  <script defer src="/site/shared-header.js?v=small-apple-1"></script>
- <link rel="stylesheet" href="/site/lab-flow.css?v=studio-8">
+ <link rel="stylesheet" href="/site/lab-flow.css?v=studio-9">
 <script defer src="/core-collection/cycle.js?v=softgl-1"></script>
 <link rel="stylesheet" href="/site/garment-graphics-editor.css?v=3">
 <link rel="stylesheet" href="/site/brand-logo.css?v=night-2">
@@ -38,12 +38,12 @@
 <script type="module" src="/site/product-navigation.mjs?v=1"></script>
 <link rel="stylesheet" href="/site/legible.css?v=1">
 </head>
-<body data-page="lab" class="lab-flow-build" data-base-mode="random" data-lab-step="garment">
+<body data-header-reserve data-page="lab" class="lab-flow-build" data-base-mode="random" data-lab-step="garment">
  <main>
   <header class="wrap lab-head">
    <div class="lab-title">
     <h1><span class="dropcap">T</span>he Garment Lab</h1>
-    <p class="lede"><span class="rubric">Printed by hand in Los Angeles.</span> Pick a blank or Cut &amp; Sew (100% cotton), your colour and your graphics — see it in 3D as you go.</p>
+    <p class="lede">Pick a blank or Cut &amp; Sew (100% cotton), your colour and your graphics — see it in 3D as you go.</p>
    </div>
    <p class="lab-notice" id="lab-notice" role="status" hidden></p>
    <nav class="lab-tabs" role="tablist" aria-label="The Lab">
@@ -164,7 +164,7 @@
       <label class="check pick-explicit"><input type="checkbox" id="pick-explicit"> Show explicit graphics</label>
      </div>
    </dialog>
-   <section class="make-panel" id="make" role="tabpanel" aria-labelledby="mode-pattern" data-view="model" hidden>
+   <section class="make-panel" id="make" role="tabpanel" aria-labelledby="mode-pattern" data-view="model" data-phone="pattern" hidden>
     <div class="make-phone-switch" role="group" aria-label="Show on this screen"><button type="button" data-phone-view="pattern" aria-pressed="true">Pattern</button><button type="button" data-phone-view="3d" aria-pressed="false">3D fitting</button></div>
     <div class="make-work">
     <div class="make-stage">
@@ -184,7 +184,7 @@
      <p class="make-status" id="make-status" role="status"></p>
     </div>
     <div class="make-side">
-     <div class="make-start"><span class="field-label">Start from</span><div class="make-bases" id="make-bases" role="group" aria-label="Start from"></div></div>
+     <div class="make-start"><span class="field-label">Start from</span><div class="make-bases" id="make-bases" role="group" aria-label="Start from"><button type="button" data-kind="tshirt" disabled>T-shirt</button><button type="button" data-kind="hoodie" disabled>Hoodie</button><button type="button" data-kind="shorts" disabled>Shorts</button><button type="button" data-kind="trousers" disabled>Trousers</button><button type="button" data-kind="skirt" disabled>Skirt</button><button type="button" data-kind="dress" disabled>Dress</button><button type="button" data-kind="custom" disabled>Blank page</button></div></div>
      <div class="make-pattern">
       <div class="make-tools" role="toolbar" aria-label="Pattern tools">
        <span class="mk-group" role="group" aria-label="Tool">
@@ -306,15 +306,15 @@
      <form method="dialog"><button class="solid">Close</button></form>
     </dialog>
    </section>
-   <aside class="lab-worn" aria-labelledby="worn-title"><p class="kicker" id="worn-title">Worn by the witnesses</p><div class="lab-worn-strip" id="lab-worn"></div></aside>
+   <aside class="lab-worn" aria-labelledby="worn-title"><p class="kicker" id="worn-title">Worn</p><div class="lab-worn-strip" id="lab-worn"></div></aside>
   </section>
 
   <section class="wrap lab-panel package-panel" id="packages" role="tabpanel" aria-labelledby="tab-packages" hidden>
    <form id="package-form" class="package-sheet" novalidate>
     <div class="package-menu">
-     <p class="package-eyebrow">Break Thy Rule / Mystery department</p>
-     <h2>Leave room<br>for surprise.</h2>
-     <p class="package-intro">Choose your package. Tell us your size and fit. Leave the selection to us.</p>
+     
+     <h2>Mystery packages</h2>
+     <p class="package-intro">Choose a package, your size and fit. We choose the pieces.</p>
      <fieldset class="field">
       <legend class="field-label">01 / Choose a package</legend>
       <div class="package-options" id="package-options"></div>

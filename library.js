@@ -46,6 +46,19 @@ window.createGardenLibrary=function(T,scene,onChange){
   const hit=box(width,height,.02,0,0,-.058,binding,group);hit.userData.bookIndex=index;pickables.push(hit);
   return group;
  }
+ // The back of the bookcase, seen from the toll and the door to Nu Apple: upright boards in a frame of stiles and rails.
+ {const cv=document.createElement('canvas');cv.width=cv.height=512;const c=cv.getContext('2d');let n=31;const rnd=()=>(n=(n*16807)%2147483647)/2147483647;
+  for(let b=0;b<4;b++){const x=b*128,t=.86+rnd()*.24;c.fillStyle=`rgb(${104*t|0},${72*t|0},${48*t|0})`;c.fillRect(x,0,128,512);c.save();c.beginPath();c.rect(x,0,128,512);c.clip();
+   for(let i=0;i<60;i++){const u=x+rnd()*128,w=rnd()*8-4,y=rnd()*500-120,l=120+rnd()*420;c.strokeStyle=rnd()<.62?`rgba(34,20,11,${.1+rnd()*.24})`:`rgba(190,146,102,${.06+rnd()*.14})`;c.lineWidth=.7+rnd()*1.8;c.beginPath();c.moveTo(u,y);c.bezierCurveTo(u+w,y+l*.3,u-w,y+l*.7,u+w,y+l);c.stroke();}
+   if(rnd()<.7){const u=x+30+rnd()*70,v=60+rnd()*380;for(let k=6;k>0;k--){c.strokeStyle=`rgba(32,18,9,${.5-k*.06})`;c.beginPath();c.ellipse(u,v,k*1.7,k*4,0,0,7);c.stroke();}}
+   c.restore();c.fillStyle='rgba(14,8,4,.85)';c.fillRect(x,0,3,512);c.fillStyle='rgba(226,186,140,.2)';c.fillRect(x+3,0,2,512);}
+  const map=new T.CanvasTexture(cv);map.wrapS=map.wrapT=T.RepeatWrapping;map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;const boards=new T.MeshStandardMaterial({map,roughness:.82}),brassy=new T.MeshStandardMaterial({color:0xb8955a,metalness:.75,roughness:.38}),back=new T.Group();back.name='Bookcase back';shelves.add(back);
+  // a part's grain runs along its longer side, in metres
+  const part=(w,h,d,x,y,z,mat=boards)=>{const m=box(w,h,d,x,y,z,mat,back),p=m.geometry.attributes.position,uv=m.geometry.attributes.uv;for(let i=0;i<p.count;i++){const X=p.getX(i)+x,Y=p.getY(i)+y;w>h&&h<.5?uv.setXY(i,(Y-y)/1.1+.13,X/1.1):uv.setXY(i,(w<.5?(X-x)/1.1+.12+x*.23:X/1.1),Y/1.1);}return m;};
+  part(4,3.14,.02,0,1.7,-.32);for(const x of [-1.93,-.65,.65,1.93])part(.15,3.14,.045,x,1.7,-.345);for(const y of [.2,1.7,3.2])part(3.99,.17,.055,0,y,-.35);
+  for(const x of [-1.29,0,1.29])for(const y of [.95,2.45])for(const s of [-1,1]){part(1.13,.03,.035,x,y+s*.65,-.34);part(.03,1.33,.035,x+s*.55,y,-.34);}
+  for(const x of [-1.93,-.65,.65,1.93])for(const y of [.2,1.7,3.2]){const r=new T.Mesh(new T.SphereGeometry(.018,8,6),brassy);r.position.set(x,y,-.378);r.scale.z=.5;back.add(r);}
+  window.mergeStaticMeshes?.(T,back);}
  let page=0,contents=new T.Group();contents.userData.dynamic=true;shelves.add(contents);
  function disposeContents(group){
   const oldNodes=new Set(),materials=new Set(),textures=new Set();
@@ -53,9 +66,11 @@ window.createGardenLibrary=function(T,scene,onChange){
   for(let i=pickables.length-1;i>=0;i--)if(oldNodes.has(pickables[i]))pickables.splice(i,1);
   materials.forEach(material=>material.dispose());textures.forEach(texture=>texture.dispose());group.clear();
  }
+ // A parchment card with a ruled edge, for the shelf labels and the notices.
+ function card(c,w,h){c.fillStyle='#e6d6b0';c.fillRect(0,0,w,h);c.strokeStyle='rgba(90,58,28,.7)';c.lineWidth=3;c.strokeRect(7,7,w-14,h-14);c.fillStyle='#2e1b0e';}
  function plaque(text,parent,x,y,z,width=1.15,height=.145,action={}){
-  const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=160;
-  const c=canvas.getContext('2d');c.fillStyle='#e6d6b0';c.fillRect(0,0,1024,160);c.fillStyle='#3a2414';c.textAlign='center';c.textBaseline='middle';c.font='38px Georgia';c.fillText(text,512,80,960);
+  const canvas=document.createElement('canvas');canvas.width=1024;const H=canvas.height=Math.round(1024*height/width);// the shape of the card, so nothing is squashed
+  const c=canvas.getContext('2d');card(c,1024,H);let size=Math.min(text.length<3?H*.7:96,H*.7);do{c.font='bold '+size+'px Georgia';size-=4;}while(size>30&&c.measureText(text).width>930);c.textAlign='center';c.textBaseline='middle';c.fillText(text,512,H/2+2,960);
   const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;
   const mesh=new T.Mesh(new T.PlaneGeometry(width,height),new T.MeshBasicMaterial({map}));mesh.position.set(x,y,z);mesh.userData=action;parent.add(mesh);if(Object.keys(action).length)pickables.push(mesh);return mesh;
  }
@@ -73,10 +88,12 @@ window.createGardenLibrary=function(T,scene,onChange){
    const spine=leatherVolume(slot+i+1);spine.rotation.y=Math.PI/2;spine.scale.set(.20/.55,(.48+i*.07)/.80,.065/.105);spine.position.set(x-.49+i*.075,y+.27+i*.035,-.07);contents.add(spine);
   }
   const label=document.createElement('canvas');label.width=768;label.height=96;
-  const ctx=label.getContext('2d');ctx.fillStyle='#e6d6b0';ctx.fillRect(0,0,768,96);ctx.fillStyle='#3a2414';ctx.font='25px Georgia';
-  const words=(book.uploaded?'COMMUNITY / '+book.title:book.title).split(' ');let line='',lines=[];for(const word of words){if(ctx.measureText(line+' '+word).width>710){lines.push(line);line=word;}else line+=(line?' ':'')+word;}lines.push(line);
-  lines.slice(0,2).forEach((text,i)=>ctx.fillText(text,22,lines.length>1?34+i*31:55));
-  const texture=new T.CanvasTexture(label);texture.colorSpace=T.SRGBColorSpace;
+  const ctx=label.getContext('2d');card(ctx,768,96);ctx.textAlign='center';ctx.textBaseline='middle';
+  // One line as large as fits; a long title goes over two smaller ones.
+  const title=book.uploaded?'Community / '+book.title:book.title;let size=62;do{ctx.font='bold '+size+'px Georgia';size-=2;}while(size>40&&ctx.measureText(title).width>712);let lines=[title];
+  if(ctx.measureText(title).width>712){ctx.font='bold 38px Georgia';lines=[''];for(const word of title.split(' ')){const last=lines[lines.length-1];if(last&&ctx.measureText(last+' '+word).width>712)lines.push(word);else lines[lines.length-1]=last+(last?' ':'')+word;}}
+  lines.slice(0,2).forEach((text,i)=>ctx.fillText(text,384,lines.length>1?30+i*37:50,716));
+  const texture=new T.CanvasTexture(label);texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=8;
   const labelMesh=new T.Mesh(new T.PlaneGeometry(1.15,.145),new T.MeshBasicMaterial({map:texture}));labelMesh.position.set(x,y-.035,.325);labelMesh.userData.bookIndex=index;contents.add(labelMesh);pickables.push(labelMesh);
   });
   // Shelf books are too small to read in the sun's shadow map; leaving them out halves their draw calls whenever shadows redraw.

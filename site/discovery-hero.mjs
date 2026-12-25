@@ -50,7 +50,7 @@ function generated({ sequence = 1, random = Math.random, garment = ['tee', 'tee'
   const piece = draw(garment, seed, legacy), priceCents = priceItem(piece.item).totalCents;
   return {
     id: 'lab-random-' + sequence + '-' + piece.raw.seed, origin: 'generated', category: 'generated', renderKind: 'generated',
-    name: 'Random ' + OFFERINGS.canvas[garment].name, description: 'Random artwork and color from the Garment Lab.',
+    name: 'Random ' + OFFERINGS.canvas[garment].name, description: 'Random artwork and color.',
     priceCents, priceText: money(priceCents), currency: 'USD', href: standalone ? labLink(piece) : randomProductLink(piece), ctaText: standalone ? 'Choose size + customize' : 'View random piece',
     model: BLANKS[garment], rainbow: true, garment, piece,
     colorway: { kind: 'random', name: 'Rainbow / constantly changing' },
@@ -137,7 +137,7 @@ async function show(item, { manual = false, append = true, historyTarget = null 
   if (busy || artBusy || disposed) return false;
   busy = true; controls(); const my = ++revision;
   $('discovery-loading').hidden = false;
-  $('discovery-loading').textContent = 'Finding your next piece…';
+  $('discovery-loading').textContent = 'Loading…';
   section.querySelector('.discovery-details').setAttribute('aria-busy', 'true');
   try {
     const ready = await stage.show(item, { prepare: item.piece ? () => print(item.piece) : undefined });

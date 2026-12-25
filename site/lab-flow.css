@@ -14,6 +14,10 @@ html body.lab-flow-build {
   overflow:clip;
   background:#0b100b;
 }
+/* The padding:0 above would cancel the place held for the shared header (site/shared-header-layout.css), and the
+   whole studio then jumped down when the header arrived. Hold it here too, until the header is in the page. */
+html:not(.eden-embed) body.lab-flow-build[data-header-reserve]:not([data-shared-page]):not(:has(> header.site-top)) { padding-top:62px!important; }
+@media (max-width:760px) { html:not(.eden-embed) body.lab-flow-build[data-header-reserve]:not([data-shared-page]):not(:has(> header.site-top)) { padding-top:77px!important; } }
 html body.lab-flow-build > main {
   box-sizing:border-box;
   width:100%;
@@ -394,7 +398,8 @@ html body.lab-flow-build.lab-all-options #build {
 }
 html body.lab-flow-build.lab-all-options #build .lab-flow-head { min-height:28px; }
 html body.lab-flow-build.lab-all-options #lab-progress { display:none!important; }
-html body.lab-flow-build.lab-all-options #build .lab-stage { position:sticky!important; top:calc(var(--btr-header-height,62px) + 10px)!important; height:clamp(430px,calc(100dvh - 150px),850px); }
+/* The stage ends above the sticky price bar (130 px + its 8 px offset), or its tools row (Front/Back, print area, zoom) sits under the bar and can't be pressed. */
+html body.lab-flow-build.lab-all-options #build .lab-stage { position:sticky!important; top:calc(var(--btr-header-height,62px) + 10px)!important; height:clamp(430px,calc(100dvh - var(--btr-header-height,62px) - 166px),850px); }
 html body.lab-flow-build.lab-all-options #build .lab-steps { display:grid!important; grid-template-columns:minmax(0,1fr); grid-template-rows:none; grid-auto-rows:auto; gap:8px; min-height:0; height:auto; overflow:visible; }
 html body.lab-flow-build.lab-all-options #build .step.is-current {
  display:flex!important; flex:none; width:100%; height:auto!important; min-height:0; margin:0!important; padding:7px 9px 9px!important; gap:6px; overflow:visible;
@@ -586,3 +591,7 @@ html body.lab-flow-build #build .lab-stage:has(#stage-frame.is-on-model) .stage-
 @media(max-width:600px){ html body.lab-flow-build.lab-all-options #build #opt-color { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 /* A locked choice that is the one in force (Random's colour) reads at full strength; only the others fade. */
 html body.lab-flow-build #build .choice.is-off:has(input:checked) { opacity:1; }
+
+/* The tabs fill after the page has drawn: the page is a screen tall meanwhile, so the footer never shows early and is
+   pushed away. */
+body[data-page="lab"] > main{min-height:100svh}

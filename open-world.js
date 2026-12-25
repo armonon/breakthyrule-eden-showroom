@@ -49,9 +49,10 @@ if(!PLAIN&&G.createEdenLighting&&G.createEdenPost){
  post.setLights({sky:garden?.sky,lamps:()=>garden?.district.lamps||[]});
  atmosphere=G.createEdenAtmosphere?.(T,scene,camera,{getNight:()=>post.night(),getLamps:()=>garden?.district.lamps||[],isGarden:()=>false,reduced})||null;
  const q=G.edenGraphics.levels[phone?'low':'medium'];post.set({...G.edenGraphics.land,samples:phone?0:2,motionBlur:reduced?0:q.motionBlur});
- atmosphere?.set({dust:0,fireflies:q.air,cones:q.air,life:q.air});lighting.set({shadowSize:q.shadow});renderer.shadowMap.needsUpdate=true;
+ if(DARK)post.set({rays:0,flare:0,glare:0,haze:0});/* nothing in the dead city shines for them to work on */
+ atmosphere?.set({dust:0,fireflies:DARK?0:q.air,cones:DARK?0:q.air,life:DARK?0:q.air});lighting.set({shadowSize:q.shadow});renderer.shadowMap.needsUpdate=true;
  // The same automatic quality control as the expedition: resolution steps down first, then the costly effects go.
- quality=G.createAdaptiveResolution?.(renderer,{targetFps:60,max:Math.min(devicePixelRatio||1,phone?1:1.25),...(phone?{min:.5,warmupFrames:90,pressureFrames:24}:{}),onFloor(){G.edenGraphics.shedNext(post,atmosphere);}})||null;
+ quality=G.createAdaptiveResolution?.(renderer,{targetFps:60,max:Math.min(devicePixelRatio||1,phone||DARK?1:1.25)/* by torchlight nobody sees the difference, and nothing has to be resized in play */,...(phone?{min:.5,warmupFrames:90,pressureFrames:24,remember:'btr-sharpness',place:'openworld'}:{}),onFloor(){G.edenGraphics.shedNext(post,atmosphere);}})||null;
 }
 
 /* -------------------------------------------------------- generated land */
@@ -104,6 +105,8 @@ const lampMat=new T.PointsMaterial({map:glowTex,size:4.5,sizeAttenuation:true,tr
 if(DARK){
  lighting?.set({environment:false});scene.environment=null;atmosphere?.set({fireflies:0,cones:0,life:0,dust:0});
  post?.setLights({lamps:()=>[]});post?.set({exposure:0,haze:0,rays:0,flare:0,grain:.045,bloom:.26,vignette:.34});
+ // Nothing writes itself out of green light in a dead city, and no code runs on its walls: palaces are simply there (matrix-world.js).
+ if(G.edenMatrix){const M=G.edenMatrix,run=M.update;Object.assign(M,{form(){},unform(t,o,{onDone}={}){if(o)o.visible=false;onDone?.();},update:t=>run(t,0)});}
  dark=G.createOpenWorldDark({T,scene,camera,renderer,garden,phone,reduced,lights:[hemi,sun,...scene.children.filter(l=>l.isLight&&l!==hemi&&l!==sun)],landMats:[landMat,builtMat,lampMat]});
 }
 
@@ -395,6 +398,8 @@ if(AUTO){held.add('w');held.add('shift');}
 // What the loading bar waits for: the district's textures, its landmark models (the ones the expedition also waits
 // for; never more than 40 s of them), the first chunks of land around the player, and the physics for debris.
 const loadStart=performance.now();let districtReady=!garden,physicsReady=false,loadDone=false,firstChunks=0;
+// Nobody is looking yet: the loaders may decode and upload in long runs (asset-loader.js, night-district.js, world-props.js).
+if(mode)G.edenLoadingHidden??=()=>!loadDone||document.body.classList.contains('fw-warming');
 garden?.ready.then(()=>{districtReady=true;},()=>{districtReady=true;});
 fort.debris.ready.then(()=>{physicsReady=true;},()=>{physicsReady=true;});
 function loading(now){
@@ -406,7 +411,33 @@ function loading(now){
  load('art',art);
  firstChunks=Math.max(firstChunks,live.size+queue.length+pending.size);load('land',G.openWorld?.ready?1:live.size/Math.max(9,firstChunks));
  load('physics',physicsReady?1:.3);
- if(districtReady&&art>=1&&G.openWorld?.ready&&physicsReady||now-loadStart>90000){loadDone=true;apple?.begin();dark?.walkAll();mode.ready(AUTO||Q.get('title')==='0'||!!Q.get('at'));}
+ if(districtReady&&art>=1&&G.openWorld?.ready&&physicsReady||now-loadStart>90000){loadDone=true;const straight=AUTO||Q.get('title')==='0'||!!Q.get('at'),warm=warmCity();mode.warming=warm;if(straight)warm.finally(()=>mode.ready(true));else mode.ready(false);}
+}
+
+// The first look at anything costs a freeze: its shader is built, its pictures are copied to the graphics card, its first
+// draw is prepared. So behind the title card (which is opaque meanwhile) the city is finished and looked at once from
+// every side: people and guns made, every picture uploaded, then the eye is carried round the district (`tour`).
+let tour=null,remains=null;
+async function warmCity(){
+ if(!apple||!dark||Q.get('warm')==='0'){apple?.begin();dark?.walkAll();return;}
+ document.body.classList.add('fw-warming');const t0=performance.now(),steps=warmCity.steps={},mark=n=>{steps[n]=Math.round(performance.now()-t0);},beat=()=>new Promise(r=>setTimeout(r,0)),limit=(p,ms)=>Promise.race([Promise.resolve(p).catch(()=>{}),new Promise(r=>setTimeout(r,ms))]);
+ try{
+  if(G.createRemains&&Q.get('remains')!=='0'){remains=G.createRemains({T,scene,walls:garden.district.walls,core:CORE,ground:groundAt,seed,phone,keep:[[11.7,-30,5],[-12,-34,6],[11.7,-108,8],[DOOR.x,DOOR.z,7]]});districtParts.push(remains.group);collision.rev++;}
+  await limit(Promise.all([apple.begin(),remains?.ready]),15000);mark('city');dark.walkAll();mark('dark');await limit(post?.warm?.(),4000);mark('post');await limit(apple.combat.primeViewAsync(),6000);mark('hands');apple.combat.primeView();await beat();mark('hands drawn');
+  // The sound engines are made now, asleep; the click on START only wakes them.
+  footsteps.prime?.();await beat();hollow?.sound.wake();await beat();fort.lab?.audio?.start?.();await beat();G.btrSfx?.('');await beat();
+  const seen=new Set(),take=t=>{if(t?.isTexture&&!t.isRenderTargetTexture&&!t.isVideoTexture&&t.image&&!seen.has(t))seen.add(t);};
+  scene[phone?'traverseVisible':'traverse'](q=>{for(const m of [].concat(q.material||[])){for(const v of Object.values(m))take(v);for(const u of Object.values(m.uniforms||{}))[].concat(u?.value||[]).forEach(take);}});
+  let t=performance.now();for(const x of seen){try{G.edenUploadPacer?.release(x);renderer.initTexture(x);}catch{}if(performance.now()-t>24){await beat();t=performance.now();}}
+  mark('pictures '+seen.size);const y=1.75,spots=(phone?[[12,-30],[12,-62],[-20,-60],[50,-62]]:[[12,-30],[12,-62],[-20,-60],[50,-62],[12,-100],[-62,-62],[86,-62],[50,-105],[-40,-105]]);tour=[];
+  for(const [x,z] of spots)for(let k=0;k<4;k++)for(let n=0;n<(phone?2:3);n++)tour.push([x,z,k*Math.PI/2+Math.PI,y]);
+  // He is looked at too, close by, so his first appearance is not a stumble.
+  hollow?.show?.(true);await limit(new Promise(r=>{tour.done=r;}),14000);mark('looked');
+  // The sharpness this machine can hold is found now, with the title still up: changing it in play is a stumble of its own.
+  for(let i=0;i<(phone?2:1)&&quality;i++){tour=Array.from({length:48},()=>[12,-62,Math.PI,y]);await limit(new Promise(r=>{tour.done=r;}),3000);
+   const f=timing.frames.slice(-36).sort((a,b)=>a-b),mid=f[f.length>>1],r=renderer.getPixelRatio();steps['frame at '+r]=+mid.toFixed(1);if(mid<20||r<=.75)break;quality.setMax(r-.25);}
+ }catch(e){console.warn('Warm-up cut short',e);}
+ finally{tour=null;mark('tour');hollow?.show?.(false);document.body.classList.remove('fw-warming');quality?.pause?.();warmCity.ms=Math.round(performance.now()-t0);}
 }
 
 /* ------------------------------------------------------------------- loop */
@@ -430,7 +461,7 @@ function frame(now){
  // Once the first ring of land stands, later first texture uploads are spread over frames (asset-loader.js).
  if(!paced&&live.size>=9&&!queue.length&&!pending.size){paced=true;G.edenUploadPacer?.attach(renderer);}G.edenUploadPacer?.tick();
  loading(now);
- const dt=Math.min(.1,(now-last)/1000);note(timing.frames,now-last,600);if(Q.get('adapt')!=='0')quality?.frame(now,now-last<250);last=now;
+ const dt=Math.min(.1,(now-last)/1000);note(timing.frames,now-last,600);if(Q.get('adapt')!=='0'&&!document.body.classList.contains('fw-warming'))quality?.frame(now,now-last<250);last=now;
  acc+=dt;let steps=0;while(acc>=1/60&&steps<5){simulate();acc-=1/60;steps++;}if(steps===5)acc=0;
  const cx=Math.floor(pos.x/C),cz=Math.floor(pos.z/C);plan(cx,cz);stream(live.size<9?40:4);
  // The district is drawn at its true coordinates, so the drawing origin stays at zero anywhere near it.
@@ -440,13 +471,14 @@ function frame(now){
  if(garden){const inside=inDistrict(pos.x,pos.z);if(inside!==wasInside){if(wasInside!==null)fort.status(inside?'The district: no building here':'The free world: build anything, break anything');wasInside=inside;}}
  fort.frame(dt,now);updateFalling(dt);const sh=fort.shake*fort.shake*.12+(apple?.shake||0)**2*.09;
  camera.position.set(pos.x-origin.x+Math.sin(now*.09)*sh,pos.y+Math.cos(now*.11)*sh,pos.z-origin.z);camera.lookAt(aim.x-origin.x,aim.y+Math.sin(now*.13)*sh*2,aim.z-origin.z);
+ if(tour){const v=tour.shift();if(v){camera.position.set(v[0],groundAt(v[0],v[1])+v[3],v[1]);camera.lookAt(v[0]+Math.sin(v[2])*5,camera.position.y-.3,v[1]+Math.cos(v[2])*5);hollow?.pose_at?.(v[0]+Math.sin(v[2])*6,v[1]+Math.cos(v[2])*6);}else if(tour.done){tour.done();tour=null;}}
  const out=outside(pos.x,pos.z),t=Math.min(1,out/220);
  if(garden){if(!nightSet){nightSet=true;garden.update(now/1000,camera);fogIn=scene.fog.density;}      // one pass sets the moonlight and fog, wherever the player starts
   showDistrict(out<420&&!origin.x&&!origin.z);
   if(districtShown){garden.update(now/1000,camera);fogIn=scene.fog.density;if(camera.position.z>=0){viewer.position.copy(camera.position);viewer.position.z=-.01;garden.district.update(now/1000,viewer,1);}gripsView??=G.parkourGrips?.mount(T,scene,{getPose:()=>parkour?.ropePose?.()})||null;gripsView?.update();if(gripsView&&!districtParts.includes(scene.children.find(c=>c.name==='Parkour grips'))){const g=scene.children.find(c=>c.name==='Parkour grips');if(g)districtParts.push(g);}}
   else garden.sky.position.copy(camera.position);}
  scene.fog.density=fogIn+(Math.min(fogIn,FOG_OUT)-fogIn)*t*t*(3-2*t);
- if(apple){const z=pos.z,x=pos.x,inside=x>CORE.minX&&x<CORE.maxX&&z>CORE.minZ&&z<DOOR.z+(apple.on?1.2:-1.2)&&pos.y<60;if(!mode?.busy()&&!taken)apple.set(inside);apple.update(dt,now);}
+ if(apple){const z=pos.z,x=pos.x,inside=x>CORE.minX&&x<CORE.maxX&&z>CORE.minZ&&z<DOOR.z+(apple.on?1.2:-1.2)&&pos.y<60;if((!mode?.busy()||tour)&&!taken)apple.set(inside);apple.update(dt,now);}
  if(dark){dark.update(dt,{speed:taken?0:Math.hypot(vel.x,vel.z),airborne:motion.inspect().airborne});hollow?.update(dt,now);}
  sites.update(pos);mode?.update(now,pos.x,pos.z,yaw);
  if(lighting)lighting.update();atmosphere?.update(now/1000);
@@ -461,7 +493,7 @@ if(garden&&G.edenBaked){garden.ready.then(()=>G.edenBaked.loadBeyond?.()??G.eden
 // Nu Apple's match under the dead city's rules (open-world-apple.js), while you are in the district.
 if(dark&&garden&&Q.get('city')!=='0'&&G.createOpenWorldApple)apple=G.createOpenWorldApple({T,scene,camera,renderer,garden,layout,dark,phone,reduced,pos,aim,vel,motion,movement,parkour,held,yaw:()=>yaw,pitch:()=>pitch,busy:()=>!!mode?.busy()||taken,
  setLook(y,p){yaw=y;pitch=Math.max(-1.35,Math.min(1.35,p));aim.copy(pos).add(new T.Vector3(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)).multiplyScalar(5));},
- floor:(x,z)=>groundAt(x,z),wallsChanged(){collision.cx=1e9;},sound:{play:(...a)=>hollow?.sound.play(...a)},
+ floor:(x,z)=>groundAt(x,z),wallsChanged(){collision.cx=1e9;},sound:{play:(...a)=>hollow?.sound.play(...a),rustle:o=>hollow?.sound.rustle(o)},
  pad(k,down){if(k==='jump'){if(down){held.add('space');edges|=1;}else held.delete('space');}else if(k==='crouch'){if(down){held.add('c');edges|=2;}else held.delete('c');}else if(k==='light'&&down)torchSwitch();}});
 // The Hollow Man (open-world-stalker.js). He keeps out of the title card, the travel list and your island in the sky.
 if(dark&&Q.get('hollow')!=='0'&&G.createHollowMan){
@@ -476,7 +508,7 @@ if(dark&&Q.get('hollow')!=='0'&&G.createHollowMan){
   // Taken: before the lodge, in the pyramid, without your pages (open-world-apple.js).
   caught(){apple?.taken();}});
 }
-G.openWorld={dark,hollow,apple,held,garden,fort:fort.lab,topple,damage,hpOf,outsideRay,clearTimings(){timing.frames.length=timing.build.length=timing.attach.length=0;},stats,gen,groundAt,demolish,buildingAhead,resetEdits,sync,sites,scene,camera,renderer,garden,pos,live,collision,edits:()=>edits,
+G.openWorld={get remains(){return remains;},get warmed(){return warmCity.steps;},get post(){return post;},dark,hollow,apple,held,garden,fort:fort.lab,topple,damage,hpOf,outsideRay,clearTimings(){timing.frames.length=timing.build.length=timing.attach.length=0;},stats,gen,groundAt,demolish,buildingAhead,resetEdits,sync,sites,scene,camera,renderer,garden,pos,live,collision,edits:()=>edits,
  teleport(x,z){pos.set(x,groundAt(x,z)+1.75,z);vel.set(0,0,0);motion.reset?.();},turn(a,p=pitch){yaw=a;pitch=p;},
  lookAt(x,y,z){const dx=x-pos.x,dy=y-pos.y,dz=z-pos.z;yaw=Math.atan2(dx,dz);pitch=Math.atan2(dy,Math.hypot(dx,dz));},hold(k,on=true){on?held.add(k):held.delete(k);},
  get ready(){return live.size>=9&&!queue.length&&!pending.size;},get fortReady(){return fort.debris.stats().physics!=='loading';},mode,realm,lock(){if(!phone&&!locked())try{canvas.requestPointerLock?.()?.catch?.(()=>{});}catch{}},unlock(){if(locked())document.exitPointerLock?.();}};

@@ -1,0 +1,23 @@
+/* One column for the whole page (owner's choice, December 2026): the products page and every product page.
+   Every section starts and ends on the same two lines. Only backgrounds and the film at the foot of the
+   products page run to the edges. Change the width here, never in one section. */
+html{--btr-col:min(1320px,92vw)}
+html body.one-width > header#btr-site-header:not(#_),
+html body.one-width > header.site-top.site-top,
+html body.one-width main :is(#discovery-chance,#gallery-reel,#mystery,#products.garment-wall,#home-about-paper,.metal-pair,.shop-path,#core,#accessories,#product-portals,
+ .product-back-nav,.studio-trail,.studio-postcard-stack,.product-page,#product-gallery.garment-wall),
+html body.one-width > a.ad-break.ad-break{
+ box-sizing:border-box!important;width:var(--btr-col)!important;max-width:none!important;margin-left:auto!important;margin-right:auto!important;
+}
+html body.one-width main:not(#_){width:100%!important;max-width:none!important;padding-left:0!important;padding-right:0!important}
+html body.one-width main :is(#photo-story,#mystery-box,#production,.rpg-shop){padding-left:0!important;padding-right:0!important}
+html body.one-width main :is(#discovery-chance,#mystery,#products.garment-wall,#product-gallery.garment-wall,.product-back-nav,.studio-trail,.product-page){padding-left:0!important;padding-right:0!important}
+html body.one-width main .garment-wall :is(.gw-polgrid,.gw-foot){width:100%!important;max-width:none!important;margin-left:0!important;margin-right:0!important;padding-left:0!important;padding-right:0!important}
+html body.one-width main #gallery-reel{overflow:hidden!important}
+html body.one-width main #home-about-paper .paper-sheet{width:100%!important;max-width:none!important}
+html body.one-width > footer.site-foot.site-foot{padding-left:calc((100% - var(--btr-col))/2)!important;padding-right:calc((100% - var(--btr-col))/2)!important}
+/* The home page's gallery reel is built by site/gallery-reel.js once its photos are known: until then the empty
+   section keeps the reel's finished height (two rows of photos), so the shop under it does not drop down the page.
+   Measure again if the rows' heights in gallery-reel.js change. */
+html body.one-width main #gallery-reel:empty{box-sizing:border-box;min-height:493px}
+@media(max-width:700px){html body.one-width main #gallery-reel:empty{min-height:400px}}

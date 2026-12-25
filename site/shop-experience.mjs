@@ -59,19 +59,19 @@ expandable('product-grid', 'collection-more', featuredCount, 'More of the collec
 
 // These are collection previews, not purchasable or invented catalog SKUs.
 const metal = [
-  ['Necklaces', 'chain', 'Something close to the heart.'],
-  ['Pendants', 'pendant', 'A small object with a presence.'],
-  ['Metal objects', 'ring', 'Hardware for your everyday.'],
-  ['Belts', 'belt', 'Hold the whole thing together.'],
-  ['Layered chains', 'chain', 'More is a state of mind.'],
-  ['Belt chains', 'beltchain', 'A little weight. A little movement.'],
-  ['Charms', 'charm', 'Keep your symbols with you.'],
-  ['Buckles', 'buckle', 'The detail that changes everything.']
+  ['Necklaces', 'chain'],
+  ['Pendants', 'pendant'],
+  ['Metal objects', 'ring'],
+  ['Belts', 'belt'],
+  ['Layered chains', 'chain'],
+  ['Belt chains', 'beltchain'],
+  ['Charms', 'charm'],
+  ['Buckles', 'buckle']
 ];
 const accessories = [
-  ['Hats', 'cap', 'Top it off.'], ['Headbands', 'headband', 'Keep your head in it.'],
-  ['Skullys', 'beanie', 'A close fit. A loud point of view.'], ['More accessories', 'glove', 'The finishing touches.'],
-  ['Gloves', 'glove', 'Hands in the story.'], ['Bandanas', 'bandana', 'Wear it your way.']
+  ['Hats', 'cap'], ['Headbands', 'headband'],
+  ['Skullys', 'beanie'], ['More accessories', 'glove'],
+  ['Gloves', 'glove'], ['Bandanas', 'bandana']
 ];
 const shapes = {
   chain: '<ellipse cx="80" cy="72" rx="46" ry="50"/><ellipse cx="80" cy="72" rx="36" ry="40"/><path d="M55 25l4 12m-19 0 11 8M33 58l13 4m-13 19 13-3m-3 26 10-8m17 21 3-13m20 13-3-13m20-2-10-8m25-14-13-3m12-18-13 4m5-26-10 8m-13-20-3 12"/>',
@@ -87,14 +87,14 @@ const shapes = {
   glove: '<path d="M43 135V92L27 67c-8-13 5-21 14-9l11 16V33c0-16 15-16 15 0v30-44c0-16 15-16 15 0v44-39c0-16 15-16 15 0v39-28c0-16 15-16 15 0v64l-10 36z" fill="#646c57"/><path d="M46 117h59"/>',
   bandana: '<path d="M23 45h114L80 138z" fill="#636d52"/><path d="M39 55h82l-41 63z" stroke-dasharray="3 5"/><path d="m80 65 8 15-8 15-8-15z" fill="#ddd6b8"/>'
 };
-function slotCard([name, type, copy], index, prefix) {
+function slotCard([name, type], index, prefix) {
   const card = node('article', {className: 'equipment-card', hidden: index >= 4});
   const art = node('div', {className: 'equipment-art'});
   // Fixed, local SVG illustrations communicate the category; they are not product photographs.
   const graphic = (shapes[type] || shapes.charm).replaceAll('SLOT', `${prefix}${index}`);
   art.innerHTML = `<svg viewBox="0 0 160 160" fill="none" stroke="#e6e7df" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><defs><linearGradient id="metal-${prefix}${index}" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#fafbf5"/><stop offset=".35" stop-color="#7c827b"/><stop offset=".55" stop-color="#edf0e5"/><stop offset="1" stop-color="#6b7267"/></linearGradient></defs><g>${graphic}</g></svg>`;
   art.append(node('span', {className: 'slot-number', textContent: `${prefix}—0${index + 1}`}), node('span', {className: 'slot-status', textContent: 'Coming soon'}));
-  card.append(art, node('h3', {textContent: name}), node('p', {textContent: copy}));
+  card.append(art, node('h3', {textContent: name}));
   return card;
 }
 $('metal-grid').append(...metal.map((item, i) => slotCard(item, i, 'M')));

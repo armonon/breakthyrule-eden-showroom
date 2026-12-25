@@ -17,7 +17,8 @@
     const raw = params.get('then');
     if (raw && raw.startsWith('/') && !raw.startsWith('//')) {
       const url = new URL(raw, location.origin);
-      if (url.origin === location.origin && !/^\/(index\.html)?$/.test(url.pathname)) then = url.pathname + url.search + url.hash;
+      // "/.//other.site" is a path here whose pathname, "//other.site", would be read as another site when followed.
+      if (url.origin === location.origin && !url.pathname.startsWith('//') && !/^\/(index\.html)?$/.test(url.pathname)) then = url.pathname + url.search + url.hash;
     }
   } catch {}
   const fresh = nav !== 'back_forward' && !fromSite && window.top === window && !robot;

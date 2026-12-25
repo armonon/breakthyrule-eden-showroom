@@ -30,6 +30,14 @@
   [/^(?:had to close) (.+)$/,'business',m=>[`We closed ${title(m[1])}. Thank you to everyone who came in out of the rain.`,`${title(m[1])} is shut. I still have the key.`]],
   [/^put my savings into (.+)$/,'business',m=>[`Every cent I had is now ${title(m[1])}. Come in.`]],
   [/^worked out (.+)$/,'discovery',m=>[`I've done it. ${cap(m[1])}. Nobody touch anything.`]],
+  [/^started building (.+) on (.+)$/,'building',m=>[`We've started on ${title(m[1])}, ${m[2]}. Mind the ladder.`,`First bricks down for ${title(m[1])}. Come and see it go up.`]],
+  [/^finished (.+) on (.+)$/,'building',m=>[`${cap(title(m[1]))} is finished. ${cap(m[2])}. I keep walking past it.`,`It's done. ${cap(title(m[1]))}. Come and see.`]],
+  [/^(.+) blew up (.+), which I built$/,'crime',m=>[`${m[1]} blew up ${title(m[2])}. I built that. I'll build it again.`,`${cap(title(m[2]))} is rubble. ${m[1]} did it. Bring a shovel.`]],
+  [/^(.+) chipped in for (.+), which I am building$/,'kindness',m=>[`${m[1]} put money in the box for ${title(m[2])}. We are laying faster already.`,`Found cash in the building fund box. ${m[1]}, thank you.`]],
+  [/^(.+) paid for (another storey|a greenhouse) on (.+)$/,'kindness',m=>[`${m[1]} paid for ${m[2]} on ${title(m[3])}. I had better find my hammer.`,`${cap(title(m[3]))} is getting ${m[2]}, and ${m[1]} paid for it.`]],
+  [/^(.+) paid to mend (.+), which I built$/,'kindness',m=>[`${m[1]} paid to mend ${title(m[2])}. That is decent.`,`${cap(title(m[2]))} will stand again. ${m[1]} paid for the repairs.`]],
+  [/^(.+) blew up the house I live in$/,'crime',m=>[`${m[1]} blew up my house. I was only out for bread.`,`Has anyone seen my bed? ${m[1]} blew up the house around it.`]],
+  [/^put the last piece on (.+)$/,'building',m=>[`Put the last piece on ${title(m[1])} today. My hands will never be clean.`]],
   [/^was elected mayor$/,'city',()=>['You voted, I counted. I\'m your mayor.','Mayor. Me. Somebody tell my mother.']],
   [/^was taken for a demigod$/,'city',()=>['People keep asking me to bless things. I am not going to argue.']],
   [/^stopped being taken for a demigod$/,'city',()=>['Back to being a person. The hours are better.']],
@@ -62,6 +70,7 @@
   [/^watching a show$/,()=>['There\'s a show on in the street. I think I know how it\'s done.']],
   [/^preaching to the street$/,()=>['I am speaking in the street now. Come and disagree with me.']],
   [/^working at (.+)$/,m=>[`On shift at ${title(m[1])}. Come and keep me company.`]],
+  [/^building (.+)$/,m=>[`Up the scaffold at ${title(m[1])}. Good view.`,`Bricks all day at ${title(m[1])}.`]],
   [/^sweeping the street$/,()=>['Sweeping. You people drop a lot.']],
   [/^at work \(inventor\)$/,()=>['In the workshop. It hummed. It isn\'t supposed to hum.']],
   [/^queueing to vote$/,()=>['In the queue to vote. Bring a sandwich.']],
@@ -71,7 +80,7 @@
   [/^sitting in silence/,()=>['…']]
  ];
  function voice(text,key,table=MEMORY){for(const row of table){const m=String(text).match(row[0]);if(m){const say=row[row.length-1](m);if(!say)return null;const i=hash(key+text)%say.length;return {tag:row.length>2?row[1]:'now',text:say[i],line:row[0]+'#'+i};}}return null;}
- const NEWSTAG={people:'people',business:'business',crime:'crime',life:'life',discovery:'discovery',age:'city',vote:'city',election:'city'};
+ const NEWSTAG={people:'people',business:'business',crime:'crime',life:'life',discovery:'discovery',building:'building',age:'city',vote:'city',election:'city'};
  // The feed, newest news first with the residents between. The same city always gives the same feed; at most two posts a
  // person, one goodbye per person mourned and a few in all, so one bad day doesn't fill it.
  function posts(full){
@@ -260,6 +269,6 @@
   for(const [id] of TABS){const b=dialog.querySelector('#dv-tab-'+id);b.setAttribute('aria-selected',id===tab);b.tabIndex=id===tab?0:-1;}
   status();if(tab==='street')street(main);else if(tab==='charts')chartsTab(main);else videosTab(main);}
  function open(at){if(!dialog)build();if(at)tab=at;if(!city)city=read(CITY,null);if(document.pointerLockElement)document.exitPointerLock?.();opener=document.activeElement;let match=false;try{match=!!root.breakThyRuleShowroom?.battle?.()?.active?.();}catch{}
-  dialog.querySelector('.dv-match').hidden=!match;run++;asked=false;live=false;if(!dialog.open)dialog.showModal();draw();ask();return true;}
+  dialog.querySelector('.dv-match').hidden=!match;run++;asked=false;live=false;if(!dialog.open)dialog.showModal();draw();dialog.querySelector('.dv-scroll').scrollTop=0;if(at)dialog.querySelector('#dv-tab-'+tab)?.focus({preventScroll:true});ask();return true;}
  root.btrDiscover={open,close:()=>dialog?.close(),inspect:()=>({open:!!dialog?.open,tab,live,day:city?.day??null,posts:shown.length,waiting:waiting.length,playing:playing?.v?.title||null,time:playing?.audio?.currentTime??null})};
 })(typeof window==='undefined'?globalThis:window);

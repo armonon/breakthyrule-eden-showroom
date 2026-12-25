@@ -45,7 +45,7 @@
  function bookCard(book){
   const href=book.url&&safe(book.url);
   const cover=el('div',{className:'market-cover'},el('span',{className:'market-cover-fallback',textContent:book.title}));
-  if(book.cover&&safe(book.cover)){const image=el('img',{src:safe(book.cover),alt:'',loading:'lazy',decoding:'async'});image.onerror=()=>image.remove();cover.append(image);}
+  if(book.cover&&safe(book.cover)){const image=el('img',{alt:'',loading:'lazy',decoding:'async',src:safe(book.cover)});image.onerror=()=>image.remove();cover.append(image);}
   const card=el(href?'a':'div',{className:'market-book'},cover,el('strong',{textContent:book.title}),el('span',{className:'market-author',textContent:book.author||'Author not listed'}),el('span',{className:'market-meta',textContent:book.meta||'Year not listed'}));
   if(book.source)card.append(el('span',{className:'market-source',textContent:book.source}));
   if(window.btrBooks?.badge)cover.append(window.btrBooks.badge(book));
@@ -91,7 +91,7 @@
   const mount=$('circle-feed');
   mount.setAttribute('aria-busy','true');
   mount.replaceChildren(el('p',{role:'status',textContent:'Loading public conversations…'}));
-  communityFeedModule=import('/site/community-feed.mjs?v=starters-1').then(({mountCommunityFeed})=>{
+  communityFeedModule=import('/site/community-feed.mjs?v=starters-2').then(({mountCommunityFeed})=>{
    communityFeed=mountCommunityFeed(mount);
    return communityFeed.load();
   }).catch(()=>{
@@ -443,7 +443,7 @@ function createLocalForumBoard(mount, topic, el) {
    const item=el('li',{},el('div',{className:'post-meta'},el('strong',{textContent:author}),time),body);
    // Existing attachments are locally generated raster data URLs.
    if(typeof record.image==='string'&&/^data:image\/(?:jpeg|png|webp|gif|avif);base64,/i.test(record.image)){
-    item.append(el('img',{src:record.image,alt:'Image attached by '+author,loading:'lazy'}));
+    item.append(el('img',{alt:'Image attached by '+author,loading:'lazy',src:record.image}));
    }
    entries.push(item);
   }

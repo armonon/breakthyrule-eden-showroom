@@ -13,7 +13,7 @@
       Every game is played solo for now; multiplayer is switched off in play-online.js (SOLO_ONLY). -->
  <link rel="stylesheet" href="/game-type.css?v=1"><link rel="preload" href="/fonts/special-elite-latin.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fonts/jersey-15-latin.woff2" as="font" type="font/woff2" crossorigin>
  <style>
-  @font-face{font-family:Ballet;src:url(/fonts/ballet-latin.woff2) format('woff2');font-display:swap}
+  @font-face{font-family:Ballet;src:url(/site/netlify-snippets/fonts/ballet-latin.woff2) format('woff2');font-display:swap}
   @font-face{font-family:Inter;src:url(/fonts/inter.woff2) format('woff2');font-weight:100 900;font-display:swap}
   :root{--ink:#f4f1ec;--muted:#b5afa6;--line:#2c2a28;--red:#c0392b;--card:#151413}
   *{box-sizing:border-box}
@@ -122,8 +122,8 @@
   async function icons() {
    if (navigator.connection?.saveData || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
    await add('/site/gpu.js?v=1'); if (window.btrSoftwareGL?.()) return;
-   for (const src of ['/assets/three.min.js?v=187', '/asset-loader.js?v=collection-eye-2', '/garment-catalog.js?v=webp-1']) await add(src);
-   await add('/site/product-portals.mjs?v=dots-1', 'module');
+   for (const src of ['/assets/three.min.js?v=187', '/asset-loader.js?v=collection-eye-2', '/garment-catalog.js?v=remade-1']) await add(src);
+   await add('/site/product-portals.mjs?v=remade-1', 'module');
   }
   const start = () => (window.requestIdleCallback || setTimeout)(() => icons().catch(() => {}));
   if (document.readyState === 'complete') start(); else addEventListener('load', start, { once: true });

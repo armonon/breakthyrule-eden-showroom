@@ -12,7 +12,10 @@ const attr = (html, pattern, value) => html.replace(pattern, (_, a, b) => a + es
 
 export function rewrite(html, item) {
   const p = Object.prototype.hasOwnProperty.call(pages, item) ? pages[item] : null;
-  if (!p) return html;
+  // An address with no piece behind it: the page says so, and "How we operate" is not shown (product-studio.mjs
+  // shows it again if the piece turns out to be a design after all).
+  if (!p) return html.replace('<div class="studio-postcard-stack studio-process-top">', () => '<div class="studio-postcard-stack studio-process-top" hidden>')
+    .replace('<div class="viewer card-media" id="viewer"', () => '<div class="viewer card-media" id="viewer" hidden');  // product.js hides the viewer there too
   const title = 'BREAKTHYRULE — ' + p.name;
   const description = p.price ? p.price + '. ' + p.description : p.description;
   const image = SITE + p.image;
@@ -30,6 +33,10 @@ export function rewrite(html, item) {
   const preload = '<link rel="preload" as="image" fetchpriority="high" href="' + esc(p.image) + '">';
   html = html.replace(/<meta charset="UTF-8">/, m => m + '\n ' + preload);
   if (p.lcp === 2) html = html.replace('<img id="photo" alt="">', () => '<img id="photo" alt="' + esc(p.alt || p.name) + '" fetchpriority="high" src="' + esc(p.image) + '">');
+  if (p.plain) html = html.replace('<div class="studio-postcard-stack studio-process-top">', () => '<div class="studio-postcard-stack studio-process-top" hidden>');
+  // Belts and accessories put a taller viewer of their own in the garment's place: marked for product-studio.css.
+  if (p.own) html = html.replace('<div class="viewer card-media" id="viewer"', () => '<div class="viewer card-media" id="viewer" data-own');
+  if (p.two) html = html.replace('<p class="studio-origin">', () => '<p class="studio-origin" data-two>');
   html = html.replace('<h1 id="name"></h1>', () => '<h1 id="name">' + esc(p.heading || p.name) + '</h1>');
   return html;
 }

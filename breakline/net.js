@@ -7,9 +7,9 @@
 //   - hits, ammo, pickups and the score are the server's. It judges a shot where the others were on your screen, at most
 //     200 ms back (`v` on every input is the tick you were looking at).
 // Loaded only when ONLINE is pressed; the solo game never needs it.
-import { packInput, applyInput, readRow, decodeEvent, KINDS, PHASES } from './net-wire.js?v=4b9e5cc497f8';
-import { blankInput } from './sim.js?v=4b9e5cc497f8';
-import { setBarrier } from './arena.js?v=4b9e5cc497f8';
+import { packInput, applyInput, readRow, decodeEvent, KINDS, PHASES } from './net-wire.js?v=14484a70a3c0';
+import { blankInput } from './sim.js?v=14484a70a3c0';
+import { setBarrier } from './arena.js?v=14484a70a3c0';
 
 // HISTORY: the inputs kept until the server has acknowledged them (10 s). A page held up by a busy machine can be far ahead of
 // what the server has acknowledged when a snapshot is finally read; an input dropped from here could not be replayed on top

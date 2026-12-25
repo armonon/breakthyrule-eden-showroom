@@ -47,7 +47,8 @@ async function fixture(overrides = {}) {
     throw new Error('Unexpected mocked Square request: ' + route);
   };
   const square = createSquare({ env, fetchImpl: fakeFetch });
-  const lab = createLab({ store, env, square, artworkPool: ARTWORK_POOL.map(a => a.id), now: () => time.value });
+  const mail = [], mailFetch = async (url, options) => { mail.push({ url, key: options.headers.Authorization, ...JSON.parse(options.body) }); return new Response('{}', { status: faults.mailFails ? 500 : 200 }); };
+  const lab = createLab({ store, env, square, artworkPool: ARTWORK_POOL.map(a => a.id), now: () => time.value, mailFetch });
   const handler = createHandler(() => lab, env);
   const http = async (path, body, method = 'POST', headers = {}) => {
     const response = await handler({ url: new URL('https://shop.example.test/api/lab/' + path), method, rawBody: body ? JSON.stringify(body) : '', headers });
@@ -64,7 +65,7 @@ async function fixture(overrides = {}) {
     const raw = JSON.stringify(event);
     return http('square-webhook', event, 'POST', { 'x-square-hmacsha256-signature': sign(raw, env) });
   };
-  return { env, store, lab, square, checkout, http, pay, webhook, links, orders, payments, refunds, calls, faults, time };
+  return { mail, env, store, lab, square, checkout, http, pay, webhook, links, orders, payments, refunds, calls, faults, time };
 }
 
 test('Square runtime checkout uses canonical prices, shipping and a stable idempotency key', async () => {
@@ -450,4 +451,47 @@ test('a preview site cannot reach the live Square account, whatever token it hol
   assert.equal(createSquare({ env: { ...env, CONTEXT: 'deploy-preview' } }), null);
   assert.equal(createSquare({ env: { ...env, CONTEXT: 'production' } }).mode, 'live');
   assert.equal(createSquare({ env: { ...env, SQUARE_ENVIRONMENT: 'sandbox', CONTEXT: 'deploy-preview' } }).mode, 'test');
+});
+
+test('an order of masks only ships within the United States for $5; anything else keeps the shop rates', async () => {
+  const env = {SQUARE_SHIPPING_MODE:'regional',SQUARE_US_SHIPPING_CENTS:'1000',SQUARE_INTERNATIONAL_SHIPPING_CENTS:'2500'};
+  const mask = id => ({product:'studio-product',productId:id,quantity:1,options:{}});
+  const open = async f => f.store.set('capacity',{slots:Object.fromEntries(['canvas:hoodie','studio:lion-mask','studio:jesus-rules-america-mask','studio:mask-pair'].map(s=>[s,{limit:10,used:0,reserved:0,open:true}]))});
+  const fee = f => f.calls.filter(c=>c.body?.order).at(-1).body;
+  const a = await fixture(env); await open(a);
+  assert.equal((await a.http('checkout',{items:[mask('mask-pair')],idempotencyKey:'mask_pair_us_checkout_key_1',shippingRegion:'us'})).status,200);
+  assert.equal(fee(a).checkout_options.shipping_fee.charge.amount,500);
+  assert.equal(fee(a).order.line_items[0].base_price_money.amount,4000);
+  const b = await fixture(env); await open(b);
+  assert.equal((await b.http('checkout',{items:[mask('lion-mask'),mask('jesus-rules-america-mask')],idempotencyKey:'mask_two_intl_checkout_key_1',shippingRegion:'international'})).status,200);
+  assert.equal(fee(b).checkout_options.shipping_fee.charge.amount,2500);
+  assert.deepEqual(fee(b).order.line_items.map(l=>l.base_price_money.amount),[3000,3000]);
+  const c = await fixture(env); await open(c);
+  assert.equal((await c.http('checkout',{items:[mask('lion-mask'),item],idempotencyKey:'mask_mixed_us_checkout_key_1',shippingRegion:'us'})).status,200);
+  assert.equal(fee(c).checkout_options.shipping_fee.charge.amount,1000);
+});
+
+const mailEnv = { LAB_NOTIFY_EMAIL: 'owner@example.test', RESEND_API_KEY: 'mail-key-fixture', LAB_PUBLIC_URL: 'https://shop.example.test' };
+test('a paid order emails the owner once, without the customer\'s details; no settings, no email', async () => {
+  const quiet = await fixture(); await quiet.checkout(); quiet.pay(); await quiet.webhook('evt_quiet');
+  assert.equal(quiet.mail.length, 0);
+  const f = await fixture(mailEnv), result = await f.checkout(); f.pay();
+  await Promise.all([f.webhook('evt_a'), f.webhook('evt_b')]); await f.webhook('evt_c');
+  assert.equal(f.mail.length, 1);
+  const [m] = f.mail;
+  assert.equal(m.url, 'https://api.resend.com/emails'); assert.equal(m.key, 'Bearer mail-key-fixture'); assert.deepEqual(m.to, ['owner@example.test']);
+  assert.equal(m.subject, 'New order ' + result.body.orderId + ' · $75');
+  assert.match(m.text, /is paid\./); assert.match(m.text, /Paid: \$75/); assert.match(m.text, /https:\/\/shop\.example\.test\/lab-admin/);
+  assert.doesNotMatch(m.text, /buyer@example\.test|Fixture address/);
+});
+test('a failed email never fails the payment and is tried again on the next event; a held payment asks for review', async () => {
+  const f = await fixture(mailEnv), result = await f.checkout(); f.pay();
+  f.faults.mailFails = true;
+  assert.equal((await f.webhook('evt_fail')).status, 200);
+  assert.equal((await f.store.get('orders/' + result.body.orderId)).value.payment.status, 'paid');
+  f.faults.mailFails = false; await f.webhook('evt_again');
+  assert.equal(f.mail.length, 2);
+  const g = await fixture(mailEnv), held = await g.checkout(); g.pay('MISMATCH', { total_money: { amount: 1, currency: 'USD' } });
+  await g.webhook('evt_m', 'MISMATCH'); await g.webhook('evt_m2', 'MISMATCH');
+  assert.equal(g.mail.length, 1); assert.equal(g.mail[0].subject.startsWith('Review needed: ' + held.body.orderId), true);
 });

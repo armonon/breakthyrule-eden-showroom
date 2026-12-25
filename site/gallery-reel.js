@@ -85,7 +85,9 @@
     a.setAttribute('aria-label', (photo.alt || 'Break Thy Rule photograph') + ' — open the gallery');
     const img = document.createElement('img');
     // Product photographs have 480 px copies in /products/thumb/ for this ~200 px strip.
-    img.src = photo.thumb || (photo.src || '').replace(/^\/products\/web\//, '/products/thumb/'); img.alt = ''; img.loading = index < 4 ? 'eager' : 'lazy'; img.decoding = 'async'; img.draggable = false;
+    img.loading = index < 4 ? 'eager' : 'lazy'; img.decoding = 'async'; img.alt = ''; img.draggable = false;
+    // loading is set before src: an address given first starts the download at once, whatever comes after.
+    img.src = photo.thumb || (photo.src || '').replace(/^\/products\/web\//, '/products/thumb/');
     img.addEventListener('error', () => { if (photo.src && img.getAttribute('src') !== photo.src) img.src = photo.src; }, {once:true});
     a.append(img); group.append(a);
    }
@@ -93,9 +95,8 @@
    scrollers.push({lane, track, position:0, direction:row ? -1 : 1, speed:row ? 16 : 20, limit:0, edgeUntil:0, initialized:false});
   });
   const foot = document.createElement('div'); foot.className = 'reel-foot';
-  const live = document.createElement('span'); live.className = 'reel-live'; live.textContent = 'The living archive';
-  const note = document.createElement('em'); note.textContent = 'Wear it. Make a scene.';
-  foot.append(live, note); host.replaceChildren(head, lanes, foot);
+  const live = document.createElement('span'); live.className = 'reel-live'; live.textContent = 'Gallery';
+  foot.append(live); host.replaceChildren(head, lanes, foot);
 
   let requested = !reduced.matches, onscreen = false, hovering = false, focusing = false;
   let frame = 0, last = 0, manualUntil = 0, resumeTimer = 0;

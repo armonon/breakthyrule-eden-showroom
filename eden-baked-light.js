@@ -113,8 +113,9 @@ window.createEdenBakedLight=function(T,{url='/assets/eden-bake/',beyondUrl='/ass
    light=a.rgb*a.rgb*a.rgb*beyondBake.y*max(1.+dot(b.xyz*2.-1.,n),.05);vis=b.w;local=a.a;
   }
   // The camera's view of the night (beyondTune, 0 in the Free World): bright baked light rolls off softly (lamp hot
-  // spots), and a little moonlit sky comes down everywhere, more on what faces up, less where things meet the ground.
-  light/=1.+dot(light,vec3(.333))*beyondTune.y;light+=beyondFloor*beyondTune.x*(.6+.4*n.y)*contact;
+  // spots), and a little moonlit sky comes down everywhere, less where things meet the ground. The sky is brighter on
+  // the moon's side (towards -x -z), so a wall between two lamps still shows its face and a corner has two sides.
+  light/=1.+dot(light,vec3(.333))*beyondTune.y;light+=beyondFloor*beyondTune.x*((n.y<0.?3.2+2.7*n.y:3.2-1.6*n.y)-.85*dot(n.xz,vec2(.51,.86)))*contact;
   #ifdef BEYOND_LAMP_SHADE
   if(beyondLitW>1e-4)light*=1.-beyondTune.w*beyondShadeW/beyondLitW;
   #endif
@@ -168,6 +169,7 @@ window.createEdenBakedLight=function(T,{url='/assets/eden-bake/',beyondUrl='/ass
    const [meta,bin]=await Promise.all([fetch(url+'bake.json').then(r=>{if(!r.ok)throw Error(r.status);return r.json();}),fetch(url+'probes.bin').then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer();})]);
    const [nx,ny,nz]=meta.dims,bytes=new Uint8Array(bin),n=nx*ny*nz,a=new Uint8Array(n*4),b=new Uint8Array(n*4);
    for(let i=0;i<n;i++){a.set(bytes.subarray(i*8,i*8+4),i*4);b.set(bytes.subarray(i*8+4,i*8+8),i*4);}
+   probeA.dispose(); // drawn before it arrived, it already has a 1x1x1 texture that this would not fit into
    probeA.image={data:stack(a,b,nx,ny,nz),width:nx,height:ny*2,depth:nz};probeA.needsUpdate=true;edenDims.set(nx,ny,nz);
    // voxel centres: texel 0 sits half a texel inside the texture
    const size=[nx,ny,nz].map((k,i)=>k*meta.step[i]);boxMin.set(meta.min[0]-meta.step[0]/2,meta.min[1]-meta.step[1]/2,meta.min[2]-meta.step[2]/2);boxSize.set(...size);

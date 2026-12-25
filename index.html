@@ -10,24 +10,24 @@
   <link rel="stylesheet" href="/site/arrival.css?v=1">
  <script src="/site/landing.js?v=1"></script>
  <script defer src="/site/gpu.js?v=1"></script>
- <link rel="stylesheet" href="/site/splash.css?v=script-1">
- <link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/ballet-latin.woff2">
+ <link rel="stylesheet" href="/site/splash.css?v=type-1">
+ <link rel="preload" as="font" type="font/woff2" crossorigin href="/site/netlify-snippets/fonts/ballet-latin.woff2">
  <link rel="preload" as="image" href="/images/breakthyrule/favs/thumb/img-2440.webp" fetchpriority="high">
  <script src="/site/arrival.js?v=site-return-1"></script>
  <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png?v=bitmap-1"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=bitmap-1"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&amp;family=DM+Sans:wght@400;500;600;700&amp;display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&amp;family=DM+Sans:wght@400;500;600;700&amp;display=swap"></noscript>
  <link rel="stylesheet" href="/site/editorial-cleanup.css?v=1">
- <link rel="stylesheet" href="/site/site.css?v=fonts-async-1">
+ <link rel="stylesheet" href="/site/site.css?v=fonts-async-3">
  <link rel="stylesheet" href="/site/codex.css?v=fonts-async-1"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pirata+One&amp;family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400;1,500&amp;display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pirata+One&amp;family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400;1,500&amp;display=swap"></noscript>
  <link rel="stylesheet" href="/breakthyrule-cover.css?v=16">
  <link rel="stylesheet" href="/site/folios.css?v=12">
  <link rel="stylesheet" href="/site/commerce.css?v=5">
  <script defer src="/assets/three.min.js?v=187"></script>
  <script defer src="/asset-loader.js?v=collection-eye-2"></script>
- <script defer src="/garment-catalog.js?v=webp-1"></script>
+ <script defer src="/garment-catalog.js?v=remade-1"></script>
  <script defer src="/site/config.js?v=1"></script>
  <script defer src="/site/site.js?v=toolbar-no-account-1"></script>
- <script defer src="/site/garment-stage.js?v=warm-1"></script>
+ <script defer src="/site/garment-stage.js?v=studio-2"></script>
  <script defer src="/breakthyrule-assets.js?v=2"></script>
  <script defer src="/site/cover-title.js?v=4"></script>
  <script defer src="/breakthyrule-cover.js?v=home-only-1"></script>
@@ -39,7 +39,7 @@
  <link rel="stylesheet" href="/site/shop-redesign.css?v=18">
  <script type="module" src="/site/shop-experience.mjs?v=retired-products-2"></script>
  <link rel="stylesheet" href="/site/product-portals.css?v=5">
- <script type="module" src="/site/product-portals.mjs?v=dots-1"></script>
+ <script type="module" src="/site/product-portals.mjs?v=remade-1"></script>
  <link rel="stylesheet" href="/site/people-hero.css?v=fade-1">
  <link rel="stylesheet" href="/site/hero-crowd.css?v=4">
  <script type="module" src="/site/hero-crowd.mjs?v=13"></script>
@@ -60,7 +60,7 @@
  <link rel="stylesheet" href="/pendant-collection/collection.css?v=1">
  <script type="module" src="/pendant-collection/collection.js?v=names-1"></script>
 
- <link rel="stylesheet" href="/accessory-collection/collection.css?v=contrast-1">
+ <link rel="stylesheet" href="/accessory-collection/collection.css?v=contrast-2">
  <script defer src="/accessory-collection/catalog.js?v=webp-1"></script>
  <script defer src="/accessory-collection/viewer.js?v=softgl-2"></script>
  <script defer src="/accessory-collection/customizer.js?v=site-audit-1"></script>
@@ -83,9 +83,10 @@
 <style id="replacement-hat-previews">.product-card[data-accessory-replacement] .halo{display:none!important}.product-card[data-accessory-replacement] .card-media:has(canvas[data-model-ready="true"]) img{opacity:0!important}.product-card[data-accessory-replacement] .card-media canvas{opacity:1}</style>
 <link rel="stylesheet" href="/site/collection-browse.css?v=2">
 <link rel="stylesheet" href="/site/brand-logo.css?v=night-2">
+<link rel="stylesheet" href="/site/one-width.css?v=2">
 </head>
-<body data-header-reserve data-page="home">
- <div id="btr-splash" hidden></div><script src="/site/splash.js?v=script-1"></script>
+<body data-header-reserve data-page="home" class="one-width">
+ <div id="btr-splash" hidden></div><script src="/site/splash.js?v=bag-1"></script>
  <script>window.btrArrival?.mount();</script>
  <main>
 
@@ -97,7 +98,7 @@
     <div class="discovery-object">
      <div id="discovery-stage" tabindex="0" role="img" aria-label="Rotating 3D product. Drag to turn, or use the left and right arrow keys."><img id="discovery-fallback" src="/core-collection/posters/core-tee-black-front.webp" alt="A piece from the BreakThyRule collection" fetchpriority="high" decoding="async"></div>
      <span class="discovery-instruction" id="discovery-instruction">360° / DRAG TO TURN</span>
-     <span class="discovery-loading" id="discovery-loading" role="status">Finding your next piece…</span>
+     <span class="discovery-loading" id="discovery-loading" role="status">Loading…</span>
     </div>
     <div class="discovery-details" aria-busy="true">
      <div class="discovery-meta">
@@ -108,8 +109,8 @@
       </div>
       <span id="discovery-number">01</span>
      </div>
-     <h2 id="discovery-name">Something unexpected.</h2>
-     <p id="discovery-description">Garments, metal and accessories.</p>
+     <h2 id="discovery-name">FW27 Crew Tee</h2>
+     <p id="discovery-description"></p>
      <div class="discovery-price-line"><strong id="discovery-price"></strong><span id="discovery-price-note"></span></div>
      <p class="discovery-variation" id="discovery-variation"></p>
      <a id="discovery-link" href="#products">Explore the collection <span aria-hidden="true">↗</span></a>
@@ -129,15 +130,15 @@
   </nav>
 
   <section class="section wrap" id="core" aria-label="FW27 collection"><div class="core-grid"><article class="core-card" data-core-summary="price"><a class="core-image" data-featured-garment="tee" href="/product?item=core-tee" aria-label="Explore FW27 Crew Tee in 3D"><img style="filter:hue-rotate(0deg)" src="/core-collection/posters/core-tee-black-front.webp" alt="FW27 Crew Tee garment preview" width="800" height="960" loading="lazy" decoding="async"></a><h3><a href="/product?item=core-tee">FW27 Crew Tee</a></h3><p class="core-card-price" aria-label="Random $30 to Cut and Sew $80" title="Random to Cut &amp; Sew">$30–$85</p></article><article class="core-card" data-core-summary="price"><a class="core-image" data-featured-garment="hoodie" href="/product?item=core-hoodie" aria-label="Explore FW27 Crew Hoodie in 3D"><img style="filter:hue-rotate(223deg)" src="/core-collection/posters/core-hoodie-white-front.webp" alt="FW27 Crew Hoodie garment preview" width="800" height="960" loading="lazy" decoding="async"></a><h3><a href="/product?item=core-hoodie">FW27 Crew Hoodie</a></h3><p class="core-card-price" aria-label="Random $50 to Cut and Sew $180" title="Random to Cut &amp; Sew">$50–$180</p></article><article class="core-card" data-core-summary="price"><a class="core-image" data-featured-garment="crewneck" href="/product?item=core-crewneck" aria-label="Explore FW27 Crewneck in 3D"><img style="filter:hue-rotate(36deg)" src="/core-collection/posters/core-crewneck-black-front.webp" alt="FW27 Crewneck garment preview" width="800" height="960" loading="lazy" decoding="async"></a><h3><a href="/product?item=core-crewneck">FW27 Crewneck</a></h3><p class="core-card-price" aria-label="Random $40 to Cut and Sew $150" title="Random to Cut &amp; Sew">$40–$150</p></article></div></section>
-  <section class="section wrap" id="accessories" aria-labelledby="accessory-title"><div class="section-head"><div><p class="kicker">Accessories / The first collection</p><h2 id="accessory-title"><span class="sect">§</span>Small pieces. Big energy.</h2></div></div><button type="button" class="ghost accessory-motion" data-accessory-motion aria-pressed="true">Pause previews</button><div class="accessory-grid"><article class="accessory-card" data-accessory-family="headband"><a class="accessory-image" data-accessory-model="headband-black" href="/product?item=accessory-headband-black" aria-label="Explore Black Headband in 3D"><img src="/accessory-collection/posters/headband-black.webp?v=quality-3" alt="Black Headband 3D model" width="900" height="900" loading="lazy" decoding="async"></a><h3><a href="/product?item=accessory-headband-black">Headband</a></h3><p class="accessory-price">$60</p><a class="ghost" href="/product?item=accessory-headband-black">Explore 3D ↗</a></article><article class="accessory-card" data-accessory-family="gloves"><a class="accessory-image" data-accessory-model="gloves-white" href="/product?item=apple-gloves&amp;glove=white" aria-label="Explore White Apple Gloves in 3D"><img src="/accessory-collection/posters/gloves-white.webp?v=quality-3" alt="White Apple Gloves 3D model" width="900" height="900" loading="lazy" decoding="async"></a><h3><a href="/product?item=apple-gloves&amp;glove=white">Apple Gloves</a></h3><p class="accessory-price">$35</p><a class="ghost" href="/product?item=apple-gloves&amp;glove=white">Explore 3D ↗</a></article><article class="accessory-card" data-accessory-family="skully"><a class="accessory-image" data-accessory-model="skully-black" href="/product?item=accessory-skully-black" aria-label="Explore Black Skully in 3D"><img src="/accessory-collection/posters/skully-black.webp?v=quality-3" alt="Black Skully 3D model" width="900" height="900" loading="lazy" decoding="async"></a><h3><a href="/product?item=accessory-skully-black">Skully</a></h3><p class="accessory-price">$50</p><a class="ghost" href="/product?item=accessory-skully-black">Explore 3D ↗</a></article><article class="accessory-card" data-accessory-family="trucker"><a class="accessory-image" data-accessory-model="trucker-cherry" href="/product?item=accessory-trucker-cherry" aria-label="Explore Cherry / White Trucker in 3D"><img src="/accessory-collection/posters/mesh-trucker-v2.webp" alt="Cherry / White Trucker 3D model" width="900" height="900" loading="lazy" decoding="async"></a><h3><a href="/product?item=accessory-trucker-cherry">Trucker Hat</a></h3><p class="accessory-price">$45</p><a class="ghost" href="/product?item=accessory-trucker-cherry">Explore 3D ↗</a></article><article class="accessory-card daily-apple-card" data-accessory-family="daily-apple"><a class="accessory-image" data-accessory-model="daily-apple-3-pack" href="/product?item=daily-apple-3-pack" aria-label="Explore the Daily Apple 3 Pack in 3D"><img src="/accessory-collection/posters/daily-apple-3-pack.webp?v=retail-bag-3" alt="Three white tees with bitmap apple chest prints in the Daily Apple bag" width="900" height="900" loading="lazy" decoding="async"></a><h3><a href="/product?item=daily-apple-3-pack">Daily Apple 3 Pack</a></h3><p class="accessory-price">$45 · 3 white tees</p></article></div><div class="collection-browse-row"><p class="fine">Everyday essentials</p><a class="collection-browse-action" href="/accessories.html">All accessories</a></div></section>
+  <section class="section wrap" id="accessories" aria-labelledby="accessory-title"><div class="section-head"><div><h2 id="accessory-title"><span class="sect">§</span>Accessories</h2></div></div><button type="button" class="ghost accessory-motion" data-accessory-motion aria-pressed="true">Pause previews</button><div class="accessory-grid"><article class="accessory-card" data-accessory-family="headband"><a class="accessory-image" data-accessory-model="headband-black" href="/product?item=accessory-headband-black" aria-label="Explore Black Headband in 3D"><img src="/accessory-collection/posters/headband-black.webp?v=quality-3" alt="Black Headband 3D model" width="900" height="900" loading="lazy" decoding="async"></a><h3><a href="/product?item=accessory-headband-black">Headband</a></h3><p class="accessory-price">$60</p><a class="ghost" href="/product?item=accessory-headband-black">Explore 3D ↗</a></article><article class="accessory-card" data-accessory-family="gloves"><a class="accessory-image" data-accessory-model="gloves-white" href="/product?item=apple-gloves&amp;glove=white" aria-label="Explore White Apple Gloves in 3D"><img src="/accessory-collection/posters/gloves-white.webp?v=quality-3" alt="White Apple Gloves 3D model" width="900" height="900" loading="lazy" decoding="async"></a><h3><a href="/product?item=apple-gloves&amp;glove=white">Apple Gloves</a></h3><p class="accessory-price">$35</p><a class="ghost" href="/product?item=apple-gloves&amp;glove=white">Explore 3D ↗</a></article><article class="accessory-card" data-accessory-family="skully"><a class="accessory-image" data-accessory-model="skully-black" href="/product?item=accessory-skully-black" aria-label="Explore Black Skully in 3D"><img src="/accessory-collection/posters/skully-black.webp?v=quality-3" alt="Black Skully 3D model" width="900" height="900" loading="lazy" decoding="async"></a><h3><a href="/product?item=accessory-skully-black">Skully</a></h3><p class="accessory-price">$50</p><a class="ghost" href="/product?item=accessory-skully-black">Explore 3D ↗</a></article><article class="accessory-card" data-accessory-family="trucker"><a class="accessory-image" data-accessory-model="trucker-cherry" href="/product?item=accessory-trucker-cherry" aria-label="Explore Cherry / White Trucker in 3D"><img src="/accessory-collection/posters/mesh-trucker-v2.webp" alt="Cherry / White Trucker 3D model" width="900" height="900" loading="lazy" decoding="async"></a><h3><a href="/product?item=accessory-trucker-cherry">Trucker Hat</a></h3><p class="accessory-price">$45</p><a class="ghost" href="/product?item=accessory-trucker-cherry">Explore 3D ↗</a></article><article class="accessory-card mask-card" data-accessory-family="mask"><a class="accessory-image" href="/product?item=mask-pair" aria-label="See both masks"><img src="/products/web/mask-pair.webp" alt="The Lion Mask and Jesus Rules America Mask" width="768" height="1024" loading="lazy" decoding="async"></a><h3><a href="/product?item=mask-pair">Masks</a></h3><p class="accessory-price">$30 each · both $40</p></article><article class="accessory-card daily-apple-card" data-accessory-family="daily-apple"><a class="accessory-image" data-accessory-model="daily-apple-3-pack" href="/product?item=daily-apple-3-pack" aria-label="Explore the Daily Apple 3 Pack in 3D"><img src="/accessory-collection/posters/daily-apple-3-pack.webp?v=retail-bag-3" alt="Three white tees with bitmap apple chest prints in the Daily Apple bag" width="900" height="900" loading="lazy" decoding="async"></a><h3><a href="/product?item=daily-apple-3-pack">Daily Apple 3 Pack</a></h3><p class="accessory-price">$45 · 3 white tees</p></article></div><div class="collection-browse-row"><p class="fine">Accessories</p><a class="collection-browse-action" href="/accessories.html">All accessories</a></div></section>
 
   <section class="section wrap shop-shelf" id="metalwork" aria-labelledby="metal-title">
-   <div class="section-head"><div><p class="kicker">02 / Metalwork &amp; relics</p><h2 id="metal-title"><span class="sect">§</span>Metal, meet body.</h2></div><a class="ghost" href="/belts.html">Explore belts in 3D ↗</a></div>
+   <div class="section-head"><div><h2 id="metal-title"><span class="sect">§</span>Metalwork</h2></div><a class="ghost" href="/belts.html">Explore belts in 3D ↗</a></div>
    <div class="equipment-grid" id="metal-grid"></div>
-   <div class="shelf-bottom"><p class="fine">21 belt designs in 3D. Explore the necklace collection below. More metal objects are coming soon.</p><button class="ghost more-button" id="metal-more" type="button" aria-controls="metal-grid" aria-expanded="false">More metal + belts <span aria-hidden="true">＋</span></button></div>
+   <div class="shelf-bottom"><p class="fine">21 belt designs in 3D.</p><button class="ghost more-button" id="metal-more" type="button" aria-controls="metal-grid" aria-expanded="false">More metal + belts <span aria-hidden="true">＋</span></button></div>
   </section>
 
-  <section class="section wrap belt-shelf" id="belts" aria-labelledby="belt-title"><div class="section-head"><div><p class="kicker">Metalwork / The belt collection</p><h2 id="belt-title"><span class="sect">§</span>Sculpture, worn.</h2></div></div><p class="lede">Sculptural buckles. Simple black straps. Turn every design in 3D.</p><div class="belt-grid belt-grid-home"><article class="belt-card"><a href="/product?item=belt-neon-shamrock" class="belt-card-image"><img src="/btr-belts/posters/neon-shamrock.webp" alt="Neon Shamrock Belt, sculptural buckle and black strap" width="800" height="500" loading="lazy" decoding="async"></a><div class="belt-card-copy"><h3><a href="/product?item=belt-neon-shamrock">Neon Shamrock Belt</a></h3><p class="accessory-price">$400 USD · complete belt</p><div class="belt-card-actions"><a href="/product?item=belt-neon-shamrock" class="ghost">Explore <span aria-hidden="true">↗</span></a></div></div></article><article class="belt-card"><a href="/product?item=belt-circle-of-anarchy" class="belt-card-image"><img src="/btr-belts/posters/circle-of-anarchy.webp" alt="Circle of Anarchy Belt, sculptural buckle and black strap" width="800" height="500" loading="lazy" decoding="async"></a><div class="belt-card-copy"><h3><a href="/product?item=belt-circle-of-anarchy">Circle of Anarchy Belt</a></h3><p class="accessory-price">$400 USD · complete belt</p><div class="belt-card-actions"><a href="/product?item=belt-circle-of-anarchy" class="ghost">Explore <span aria-hidden="true">↗</span></a></div></div></article><article class="belt-card"><a href="/product?item=belt-absolute-darkness" class="belt-card-image"><img src="/btr-belts/posters/absolute-darkness.webp" alt="Absolute Darkness Belt, sculptural buckle and black strap" width="800" height="500" loading="lazy" decoding="async"></a><div class="belt-card-copy"><h3><a href="/product?item=belt-absolute-darkness">Absolute Darkness Belt</a></h3><p class="accessory-price">$400 USD · complete belt</p><div class="belt-card-actions"><a href="/product?item=belt-absolute-darkness" class="ghost">Explore <span aria-hidden="true">↗</span></a></div></div></article><article class="belt-card"><a href="/product?item=belt-sara-la-kali" class="belt-card-image"><img src="/btr-belts/posters/sara-la-kali.webp" alt="Sara la kali Belt, sculptural buckle and black strap" width="800" height="500" loading="lazy" decoding="async"></a><div class="belt-card-copy"><h3><a href="/product?item=belt-sara-la-kali">Sara la kali Belt</a></h3><p class="accessory-price">$400 USD · complete belt</p><div class="belt-card-actions"><a href="/product?item=belt-sara-la-kali" class="ghost">Explore <span aria-hidden="true">↗</span></a></div></div></article></div><div class="collection-browse-row"><p class="fine">4 of 21 designs</p><a class="collection-browse-action" href="/belts.html">Belt collection</a></div></section>
+  <section class="section wrap belt-shelf" id="belts" aria-labelledby="belt-title"><div class="section-head"><div><h2 id="belt-title"><span class="sect">§</span>Belts</h2></div></div><div class="belt-grid belt-grid-home"><article class="belt-card"><a href="/product?item=belt-neon-shamrock" class="belt-card-image"><img src="/btr-belts/posters/neon-shamrock.webp" alt="Neon Shamrock Belt, buckle and black strap" width="800" height="500" loading="lazy" decoding="async"></a><div class="belt-card-copy"><h3><a href="/product?item=belt-neon-shamrock">Neon Shamrock Belt</a></h3><p class="accessory-price">$400 USD · complete belt</p><div class="belt-card-actions"><a href="/product?item=belt-neon-shamrock" class="ghost">Explore <span aria-hidden="true">↗</span></a></div></div></article><article class="belt-card"><a href="/product?item=belt-circle-of-anarchy" class="belt-card-image"><img src="/btr-belts/posters/circle-of-anarchy.webp" alt="Circle of Anarchy Belt, buckle and black strap" width="800" height="500" loading="lazy" decoding="async"></a><div class="belt-card-copy"><h3><a href="/product?item=belt-circle-of-anarchy">Circle of Anarchy Belt</a></h3><p class="accessory-price">$400 USD · complete belt</p><div class="belt-card-actions"><a href="/product?item=belt-circle-of-anarchy" class="ghost">Explore <span aria-hidden="true">↗</span></a></div></div></article><article class="belt-card"><a href="/product?item=belt-absolute-darkness" class="belt-card-image"><img src="/btr-belts/posters/absolute-darkness.webp" alt="Absolute Darkness Belt, buckle and black strap" width="800" height="500" loading="lazy" decoding="async"></a><div class="belt-card-copy"><h3><a href="/product?item=belt-absolute-darkness">Absolute Darkness Belt</a></h3><p class="accessory-price">$400 USD · complete belt</p><div class="belt-card-actions"><a href="/product?item=belt-absolute-darkness" class="ghost">Explore <span aria-hidden="true">↗</span></a></div></div></article><article class="belt-card"><a href="/product?item=belt-sara-la-kali" class="belt-card-image"><img src="/btr-belts/posters/sara-la-kali.webp" alt="Sara la kali Belt, buckle and black strap" width="800" height="500" loading="lazy" decoding="async"></a><div class="belt-card-copy"><h3><a href="/product?item=belt-sara-la-kali">Sara la kali Belt</a></h3><p class="accessory-price">$400 USD · complete belt</p><div class="belt-card-actions"><a href="/product?item=belt-sara-la-kali" class="ghost">Explore <span aria-hidden="true">↗</span></a></div></div></article></div><div class="collection-browse-row"><p class="fine">4 of 21 designs</p><a class="collection-browse-action" href="/belts.html">Belt collection</a></div></section>
 
 
   <section class="home-mystery" id="mystery-box" aria-label="Mystery boxes">
@@ -174,16 +175,16 @@
    </div>
   </div>
   </section>
-  <section class="home-wardrobe" id="products" aria-label="Every Break Thy Rule garment"><p class="fine wrap">Every garment we have made.</p></section>
+  <section class="home-wardrobe" id="products" aria-label="Every Break Thy Rule garment"></section>
 
   <section class="section wrap shop-shelf" id="products-shelf" aria-labelledby="collection-title" hidden>
-   <div class="section-head"><div><p class="kicker">01 / Equipment chest</p><h2 id="collection-title"><span class="sect">§</span>The collection</h2></div><p class="shelf-note">Graphic tees from the collection.<br>Every piece has a point of view.</p></div>
+   <div class="section-head"><div><h2 id="collection-title"><span class="sect">§</span>The collection</h2></div></div>
    <div class="product-grid" id="product-grid"></div>
    <div class="shelf-bottom collection-browse-row"><p class="fine" id="grid-status" role="status"></p><button class="ghost more-button collection-browse-action" id="collection-more" type="button" aria-controls="product-grid" aria-expanded="false">More of the collection <span aria-hidden="true">＋</span></button></div>
   </section>
 
   <div class="wrap workshop-witnesses" id="worn-photos" hidden>
-   <div class="witness-head"><p class="kicker">Worn by the witnesses</p><button class="witness-motion" id="witness-motion" type="button" aria-label="Pause photo movement" aria-controls="witness-strip" hidden>Ⅱ</button><a href="/gallery?filter=worn">See every photo <span aria-hidden="true">↗</span></a></div>
+   <div class="witness-head"><p class="kicker">Worn</p><button class="witness-motion" id="witness-motion" type="button" aria-label="Pause photo movement" aria-controls="witness-strip" hidden>Ⅱ</button><a href="/gallery?filter=worn">See every photo <span aria-hidden="true">↗</span></a></div>
    <div class="witness-strip" id="witness-strip" role="region" aria-label="Photos of Break Thy Rule worn in the world"></div>
   </div>
 
@@ -227,7 +228,6 @@
      <section class="paper-section" id="home-ready" aria-labelledby="home-ready-heading">
       <h3 id="home-ready-heading">02. READY NOW</h3>
       <p>Order something random, or have your design printed on a blank from our selection: vintage tees, crewnecks and some new pieces. They’re already on hand, so we send your order out as soon as we can.</p>
-      <p class="typed-note">On hand. Out sooner.</p>
      </section>
     </div>
     <div class="copy-column">
@@ -264,7 +264,7 @@
       <img class="portal-fallback portal-still" src="/site/portals/eden.webp?v=2" width="477" height="240" alt="" decoding="async">
       <canvas data-portal-canvas></canvas>
      </span>
-     <span class="portal-label"><strong>Eden</strong><em class="portal-sub">Walk the 3D world</em></span>
+     <span class="portal-label"><strong>Eden</strong></span>
     </a>
     <a class="portal-card portal-lab" data-portal="lab" href="/lab#make" aria-label="Enter the Garment Lab: make a whole garment and place your graphics">
      <span class="portal-visual" data-portal-stage aria-hidden="true">
@@ -272,7 +272,7 @@
       <img class="portal-fallback portal-still" src="/site/portals/lab.webp?v=2" width="477" height="240" alt="" decoding="async">
       <canvas data-portal-canvas></canvas>
      </span>
-     <span class="portal-label"><strong>Garment Lab</strong><em class="portal-sub">Make your own garment</em></span>
+     <span class="portal-label"><strong>Garment Lab</strong></span>
     </a>
     <a class="portal-card portal-gallery" data-portal="gallery" href="/gallery" aria-label="Enter Gallery">
      <span class="portal-visual" data-portal-stage aria-hidden="true">
@@ -280,7 +280,7 @@
       <img class="portal-fallback portal-still" src="/site/portals/gallery.webp?v=2" width="477" height="240" alt="" decoding="async">
       <canvas data-portal-canvas></canvas>
      </span>
-     <span class="portal-label"><strong>Gallery</strong><em class="portal-sub">Worn in the world</em></span>
+     <span class="portal-label"><strong>Gallery</strong></span>
     </a>
     <a class="portal-card portal-archive" data-portal="archive" href="/archive" aria-label="Enter Archive">
      <span class="portal-visual" data-portal-stage aria-hidden="true">
@@ -288,7 +288,7 @@
       <img class="portal-fallback portal-still" src="/site/portals/archive.webp?v=2" width="477" height="240" alt="" decoding="async">
       <canvas data-portal-canvas></canvas>
      </span>
-     <span class="portal-label"><strong>Archive</strong><em class="portal-sub">Books, codex and the Librarian</em></span>
+     <span class="portal-label"><strong>Archive</strong></span>
     </a>
    </div>
   </section>
@@ -297,7 +297,7 @@
    <div class="wearer-shade" aria-hidden="true"></div>
    <div class="wearer-topline"><span>BREAKTHYRULE / WORN IN THE WORLD</span><button type="button" id="wearer-play" aria-pressed="true" hidden>Pause photos Ⅱ</button></div>
    <div class="wearer-content">
-    <div class="wearer-title-group"><p class="wearer-kicker">The clothes. The people. The moments.</p><h1 id="wearer-title"><span>BREAK</span><span>THY RULE</span></h1></div>
+    <div class="wearer-title-group"><h1 id="wearer-title"><span>BREAK</span><span>THY RULE</span></h1></div>
     <div class="wearer-actions"><a href="#products">Collection <span aria-hidden="true">↓</span></a></div>
    </div>
    <div class="wearer-bottomline"><a href="/gallery?filter=worn" class="wearer-gallery-link">Gallery <span aria-hidden="true">↗</span></a><div id="wearer-index" role="group" aria-label="Choose a wearer photograph" hidden><button type="button" data-wearer-choice="0" data-src="/images/breakthyrule/favs/full/img-2440.webp" data-thumb="/images/breakthyrule/favs/thumb/img-2440.webp" data-width="1350" data-thumb-width="480" data-height="1800" data-alt="Person walking outdoors in a black graphic sweatshirt and black trousers." data-position="50% 35%" aria-label="Show wearer photograph 1">01</button><button type="button" data-wearer-choice="1" data-src="/images/breakthyrule/favs/full/img-8369.webp" data-thumb="/images/breakthyrule/favs/thumb/img-8369.webp" data-width="1350" data-thumb-width="480" data-height="1800" data-alt="Person wearing a white printed T-shirt and black graphic trousers beside a chain-link fence." data-position="50% 35%" aria-label="Show wearer photograph 2" aria-current="true">02</button><button type="button" data-wearer-choice="2" data-src="/images/breakthyrule/favs/full/img-2805.webp" data-thumb="/images/breakthyrule/favs/thumb/img-2805.webp" data-width="1200" data-thumb-width="427" data-height="1800" data-alt="Person looking back while wearing a pale yellow T-shirt with a large illustrated back print at night." data-position="50% 35%" aria-label="Show wearer photograph 3">03</button><button type="button" data-wearer-choice="3" data-src="/images/breakthyrule/favs/full/img-1659.webp" data-thumb="/images/breakthyrule/favs/thumb/img-1659.webp" data-width="1350" data-thumb-width="480" data-height="1800" data-alt="Person wearing a printed tank top at a doorway with hands raised over their face." data-position="50% 30%" aria-label="Show wearer photograph 4">04</button><button type="button" data-wearer-choice="4" data-src="/images/breakthyrule/favs/full/img-0381.webp" data-thumb="/images/breakthyrule/favs/thumb/img-0381.webp" data-width="1350" data-thumb-width="480" data-height="1800" data-alt="Back view of a person wearing an olive jacket with a large illustrated panel and fabric flowers on the shoulders." data-position="50% 38%" aria-label="Show wearer photograph 5">05</button><button type="button" data-wearer-choice="5" data-src="/images/breakthyrule/favs/full/img-0155.webp" data-thumb="/images/breakthyrule/favs/thumb/img-0155.webp" data-width="1350" data-thumb-width="480" data-height="1800" data-alt="Person in a black beanie looking down at a black shirt with a red face-and-sun graphic outdoors." data-position="50% 35%" aria-label="Show wearer photograph 6">06</button><button type="button" data-wearer-choice="6" data-src="/images/breakthyrule/favs/full/img-0323.webp" data-thumb="/images/breakthyrule/favs/thumb/img-0323.webp" data-width="1350" data-thumb-width="480" data-height="1800" data-alt="Two people in graphic clothing in a studio, one standing and another seated beside printed artwork." data-position="50% 38%" aria-label="Show wearer photograph 7">07</button><button type="button" data-wearer-choice="7" data-src="/images/breakthyrule/favs/full/img-3589.webp" data-thumb="/images/breakthyrule/favs/thumb/img-3589.webp" data-width="1350" data-thumb-width="480" data-height="1800" data-alt="Close view of a person wearing an eye-print T-shirt beneath a pale jacket outdoors." data-position="0% 35%" aria-label="Show wearer photograph 8">08</button></div><span id="wearer-count" aria-hidden="true">02 / 08</span></div>

@@ -13,12 +13,12 @@
 // motion.inspect() / set(), parkour.active(), movement.crouchAmount, step(input, tick), reset(at), tick, pace.
 //   input: heldMask (1 w, 2 s, 4 a, 8 d, 16 sprint / hold breath, 32 space, 64 crouch, 128 lean left, 256 lean right,
 //          512 walk), edges (1 jump, 2 crouch), yaw, aim, adsT, outT (seconds), weight 0..1, flag, breath, shaken
-import { rayBoxes, floorAt, walkable, BOUNDS } from './arena.js?v=4b9e5cc497f8';
-import { SIM } from './rules.js?v=4b9e5cc497f8';
+import { rayBoxes, floorAt, walkable, BOUNDS } from './arena.js?v=14484a70a3c0';
+import { SIM } from './rules.js?v=14484a70a3c0';
 
 const DT = 1 / 60, R = .36, STEP = .36, TALL = 1.72, LOW = 1.2;
 const KEYS = ['x', 'y', 'z', 'vx', 'vz', 'vy', 'air', 'crouch', 'stam', 'rest', 'spent', 'lean', 'ads', 'raise', 'jumpWait', 'land', 'n', 'hold', 'gasp', 'lift', 'sprint', 'stride', 'off',
-  'mt', 'md', 'mk', 'mx0', 'my0', 'mz0', 'mx1', 'my1', 'mz1', 'ma'];
+  'mt', 'md', 'mk', 'mx0', 'my0', 'mz0', 'mx1', 'my1', 'mz1', 'ma', 'mo', 'ms'];
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const smooth = k => k * k * (3 - 2 * k);
 
@@ -26,7 +26,7 @@ export function createWalker(L, effect = () => { }) {
   const boxes = L.boxes;
   // mt..ma: a vault or mantle under way (mk 0 none, 1 vault, 2 climb onto something low, 3 mantle): time, length, from, to, arc.
   const S = { x: 0, y: 0, z: 0, vx: 0, vz: 0, vy: 0, air: 0, crouch: 0, stam: 100, rest: 9, spent: 0, lean: 0, ads: 0, raise: 1, jumpWait: 0, land: 0, n: 0, hold: 0, gasp: 0, lift: 0, sprint: 0, stride: 0, off: 0,
-    mt: 0, md: 0, mk: 0, mx0: 0, my0: 0, mz0: 0, mx1: 0, my1: 0, mz1: 0, ma: 0 };
+    mt: 0, md: 0, mk: 0, mx0: 0, my0: 0, mz0: 0, mx1: 0, my1: 0, mz1: 0, ma: 0, mo: 0, ms: 0 };   // mo: momentum 0..1, ms: the speed a vault was entered at
   const position = { x: 0, y: SIM.eye, z: 0 }, aim = { x: 0, y: 0, z: 0 }, velocity = { x: 0, y: 0, z: 0 }, out = [0, 0];
   let yaw = 0;
   const solid = b => b.kind !== 'barrier' || b.up;
@@ -68,27 +68,29 @@ export function createWalker(L, effect = () => { }) {
   }
   // Space at something low in front of you: over it if it is thin and no higher than a hip, onto it if it can be stood
   // on and is no higher than the chest. Anything taller, or with no room on top, is just a wall.
-  function tryClimb(dx, dz) {
-    const b = boxAhead(S.x + dx * (R + .28), S.z + dz * (R + .28), S.y); if (!b) return false;
+  // `auto` (running at it without pressing anything) only vaults; `reach` is how far ahead the cover may be, longer at a run.
+  function tryClimb(dx, dz, auto = false, reach = .28) {
+    const b = boxAhead(S.x + dx * (R + .28), S.z + dz * (R + .28), S.y) || (reach > .28 ? boxAhead(S.x + dx * (R + reach), S.z + dz * (R + reach), S.y) : null); if (!b) return false;
     const h = b.maxY - S.y; if (S.stam < 4) return false;
     if (ceiling(S.x, S.z, S.y) < b.maxY + LOW + .3) return false;
     if (h <= SIM.vault) {
       // The far side: within 1.3 m, about level (or a short drop), and room to stand.
-      for (let d = R + .4; d <= R + 1.7; d += .15) {
+      for (let d = R + .4; d <= R + reach + SIM.vaultReach; d += .15) {
         const fx = S.x + dx * d, fz = S.z + dz * d; if (fx > b.minX - R && fx < b.maxX + R && fz > b.minZ - R && fz < b.maxZ + R) continue;
         const fy = floorAt(boxes, fx, fz, S.y + STEP); if (fy > S.y + .45 || fy < S.y - 1.3 || blocked(fx, fz, fy, LOW)) break;
         let free = true; for (let q = R + .3; q < d && free; q += .2) if (blocked(S.x + dx * q, S.z + dz * q, b.maxY, .9)) free = false;
         if (!free) break;
-        return begin(1, SIM.vaultTime, fx, fy, fz, h + .22, SIM.vaultCost);
+        { const run = clamp((Math.hypot(S.vx, S.vz) - SIM.speed.jog * .6) / (SIM.speed.sprint - SIM.speed.jog * .6), 0, 1);   // at a run it is quicker and lower
+          return begin(1, (SIM.vaultTime + (SIM.vaultFast - SIM.vaultTime) * run) * Math.max(1, (d - R) / 1.9), fx, fy, fz, h + .22 - .1 * run, SIM.vaultCost); }
       }
     }
-    if (!walkable(b)) return false;
+    if (auto || !walkable(b)) return false;
     const tx = S.x + dx * (R * 2 + .34), tz = S.z + dz * (R * 2 + .34);
     if (!(tx > b.minX && tx < b.maxX && tz > b.minZ && tz < b.maxZ) || blocked(tx, tz, b.maxY, LOW) || floorAt(boxes, tx, tz, b.maxY + .1) !== b.maxY) return false;
     return h <= SIM.vault ? begin(2, .7, tx, b.maxY, tz, 0, SIM.vaultCost) : begin(3, SIM.mantleTime, tx, b.maxY, tz, 0, SIM.mantleCost);
   }
   function begin(kind, dur, x, y, z, arc, cost) {
-    S.mk = kind; S.mt = 0; S.md = dur; S.mx0 = S.x; S.my0 = S.y; S.mz0 = S.z; S.mx1 = x; S.my1 = y; S.mz1 = z; S.ma = arc;
+    S.mk = kind; S.mt = 0; S.md = dur; S.ms = Math.hypot(S.vx, S.vz); S.mx0 = S.x; S.my0 = S.y; S.mz0 = S.z; S.mx1 = x; S.my1 = y; S.mz1 = z; S.ma = arc;
     S.stam = Math.max(0, S.stam - cost); S.rest = 0; S.sprint = 0; S.air = 0; S.vy = 0;
     effect({ kind: 'footstep:land', args: [null, .4] });
     return true;
@@ -100,7 +102,11 @@ export function createWalker(L, effect = () => { }) {
     const x = S.mx0 + (S.mx1 - S.mx0) * u, z = S.mz0 + (S.mz1 - S.mz0) * u;
     S.vx = (x - S.x) / DT; S.vz = (z - S.z) / DT; S.x = x; S.z = z; S.y = y; S.vy = 0;
     S.raise = Math.max(0, S.raise - DT * 7); S.ads = Math.max(0, S.ads - DT * 8); S.lean += clamp(-S.lean, -SIM.lean.rate * DT, SIM.lean.rate * DT);
-    if (k >= 1) { S.mk = 0; S.y = S.my1; S.vx *= .35; S.vz *= .35; S.jumpWait = .3; S.land = Math.max(S.land, .12); effect({ kind: 'footstep:land', args: [null, .5] }); }
+    if (k >= 1) {
+      // Out of a vault you keep most of the speed you came in with, and a clean one at a run adds to your momentum.
+      const kind = S.mk, dx = S.mx1 - S.mx0, dz = S.mz1 - S.mz0, dl = Math.hypot(dx, dz) || 1, out = kind === 1 ? Math.max(1.6, S.ms * .88) : 1.2;
+      S.mk = 0; S.y = S.my1; S.vx = dx / dl * out; S.vz = dz / dl * out; S.jumpWait = .12; S.land = Math.max(S.land, kind === 1 ? .03 : .1);
+      if (kind === 1 && S.ms > SIM.speed.jog) S.mo = Math.min(1, S.mo + SIM.momentum.vault); effect({ kind: 'footstep:land', args: [null, .5] }); }
   }
 
   function step(I, tick) {
@@ -124,7 +130,7 @@ export function createWalker(L, effect = () => { }) {
     const sights = wantsAim && S.raise >= 1 ? 1 : 0;
     S.ads = sights ? Math.min(1, S.ads + DT / (I.adsT || .2)) : Math.max(0, S.ads - DT / ((I.adsT || .2) * .7));
     // How fast this body may go now.
-    const V = SIM.speed; let top = S.sprint ? V.tired + (V.sprint - V.tired) * Math.min(1, S.stam / 25) : held & 512 ? V.walk : V.jog;
+    const V = SIM.speed, MO = SIM.momentum; let top = S.sprint ? V.tired + (V.sprint - V.tired) * Math.min(1, S.stam / 25) + MO.speed * S.mo : held & 512 ? V.walk : V.jog + (fw > 0 ? MO.jog * S.mo : 0);
     if (S.crouch > 0) top += (Math.min(top, V.crouch) - top) * S.crouch;
     if (S.ads > 0) top += (Math.min(top, V.aim * (1 - .2 * S.crouch)) - top) * S.ads;
     let dir = 1; if (fw < 0) dir = st ? (SIM.back + SIM.strafe) / 2 : SIM.back; else if (st) dir = fw ? (1 + SIM.strafe) / 2 : SIM.strafe;
@@ -135,21 +141,32 @@ export function createWalker(L, effect = () => { }) {
     { const ax = wx - S.vx, az = wz - S.vz, al = Math.hypot(ax, az);
       if (al > 0) {
         const faster = wl > 0 && top > speed0 && wx * S.vx + wz * S.vz >= 0;
-        let rate = !ground ? SIM.air : faster ? (speed0 >= V.jog * .97 ? SIM.build : SIM.accel) : SIM.brake;
+        // Feet that grip: a change of direction is quick, a stop is short; only gaining speed takes time.
+        let rate = !ground ? SIM.air : faster ? (speed0 >= V.jog * .97 ? SIM.build : SIM.accel) : wl > 0 && wx * S.vx + wz * S.vz > 0 ? SIM.turn : SIM.brake;
         rate *= (1 - .25 * weight) * (I.flag ? .85 : 1) * DT;
         if (al <= rate) { S.vx = wx; S.vz = wz; } else { S.vx += ax / al * rate; S.vz += az / al * rate; }
       } }
     // The hop, or over / onto what is in front.
     if (ground) S.jumpWait = Math.max(0, S.jumpWait - DT);
+    // Momentum: a sprint kept going fills it, a jog lets it ebb, anything slower drops it.
+    { const sp = Math.hypot(S.vx, S.vz);
+      if (S.sprint && sp > V.sprint * .9) S.mo = Math.min(1, S.mo + DT / MO.fill);
+      else S.mo = Math.max(0, S.mo - DT * (sp > V.jog * .85 && fw > 0 ? MO.keep : MO.drop)); }
+    // Running at low cover takes you over it by itself (sprinting, or with Space held); Space held in the air catches a ledge.
+    if (fw > 0 && S.jumpWait <= 0 && !(edges & 1) && !I.aim) {
+      const sp = Math.hypot(S.vx, S.vz);
+      if (ground && sp > V.jog * .7 && (S.sprint || held & 32) && S.vx * fx + S.vz * fz > sp * .8 && tryClimb(fx, fz, !(held & 32), .28 + sp * .05)) return place();
+      if (!ground && held & 32 && S.vy < 1.5 && tryClimb(fx, fz)) return place();
+    }
     if (edges & 1 && ground && S.jumpWait <= 0) {
-      if (fw >= 0 && tryClimb(fx, fz)) return place();
+      if (fw >= 0 && tryClimb(fx, fz, false, .28 + Math.hypot(S.vx, S.vz) * .05)) return place();
       if (S.stam >= SIM.minJump && ceiling(S.x, S.z, S.y) > S.y + TALL + .1) {
         S.vy = Math.sqrt(2 * SIM.gravity * SIM.jump) * (S.crouch > .5 ? .8 : 1); S.air = 1; S.stam = Math.max(0, S.stam - SIM.jumpCost); S.rest = 0; S.sprint = 0;
       }
     }
     // Along the floor, out of what stands in the way.
     const tall = tallNow(), nx = S.x + S.vx * DT, nz = S.z + S.vz * DT, p = solve(nx, nz, S.y, tall, S.air ? .12 : STEP);
-    if (p[0] !== nx || p[1] !== nz) { S.vx = (p[0] - S.x) / DT; S.vz = (p[1] - S.z) / DT; }
+    if (p[0] !== nx || p[1] !== nz) { const was = Math.hypot(S.vx, S.vz); S.vx = (p[0] - S.x) / DT; S.vz = (p[1] - S.z) / DT; const lost = was > 0 ? 1 - Math.hypot(S.vx, S.vz) / was : 0; if (lost > .25) S.mo = Math.max(0, S.mo - lost * SIM.momentum.wall); }
     const moved = Math.hypot(p[0] - S.x, p[1] - S.z); S.x = p[0]; S.z = p[1];
     // Down and up.
     const floor = floorAt(boxes, S.x, S.z, S.y + (S.air ? .12 : STEP));
@@ -199,7 +216,7 @@ export function createWalker(L, effect = () => { }) {
     aim.x = position.x + Math.sin(yaw); aim.y = ey; aim.z = position.z + Math.cos(yaw);
   }
   function reset(at = {}) {
-    Object.assign(S, { x: at.x || 0, y: at.y || 0, z: at.z || 0, vx: 0, vz: 0, vy: 0, air: 0, crouch: 0, stam: 100, rest: 9, spent: 0, lean: 0, ads: 0, raise: 1, jumpWait: 0, land: 0, n: 0, hold: 0, gasp: 0, lift: 0, sprint: 0, stride: 0, off: 0, mk: 0, mt: 0 });
+    Object.assign(S, { x: at.x || 0, y: at.y || 0, z: at.z || 0, vx: 0, vz: 0, vy: 0, air: 0, crouch: 0, stam: 100, rest: 9, spent: 0, lean: 0, ads: 0, raise: 1, jumpWait: 0, land: 0, n: 0, hold: 0, gasp: 0, lift: 0, sprint: 0, stride: 0, off: 0, mk: 0, mt: 0, mo: 0, ms: 0 });
     yaw = at.yaw || 0; if (at.nextTick !== undefined) api.tick = at.nextTick;
     place();
   }
