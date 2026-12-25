@@ -51,28 +51,28 @@ test('the realistic rules are the default; arcade and SHAKE IT UP keep the earli
 });
 
 test('speeds: aimed walk, walk, jog, sprint, crouch, and slower sideways and backwards', () => {
-  const at = o => { const c = createWalker(yard()); c.reset({ x: 0, z: -5 }); walk(c, 2, { weight: 0, ...o }); return speed(c); };
-  assert.ok(Math.abs(at({ heldMask: W }) - 4) < .05, 'jog ' + at({ heldMask: W }));
-  assert.ok(Math.abs(at({ heldMask: W | SHIFT }) - 6.2) < .1, 'sprint ' + at({ heldMask: W | SHIFT }));
-  assert.ok(Math.abs(at({ heldMask: W | WALK }) - 2.6) < .05, 'walk');
-  assert.ok(Math.abs(at({ heldMask: W | CROUCH }) - 1.7) < .05, 'crouch');
-  assert.ok(Math.abs(at({ heldMask: W, aim: true }) - 1.6) < .05, 'aimed ' + at({ heldMask: W, aim: true }));
-  assert.ok(Math.abs(at({ heldMask: D }) - 4 * SIM.strafe) < .05, 'strafe');
-  assert.ok(Math.abs(at({ heldMask: S }) - 4 * SIM.back) < .05, 'back');
+  const at = o => { const c = createWalker(yard()); c.reset({ x: 0, z: o.heldMask & S ? -5 : -12 }); walk(c, 2, { weight: 0, ...o }); return speed(c); };
+  assert.ok(Math.abs(at({ heldMask: W }) - SIM.speed.jog) < .05, 'jog ' + at({ heldMask: W }));
+  assert.ok(Math.abs(at({ heldMask: W | SHIFT }) - SIM.speed.sprint) < SIM.momentum.speed * .5, 'sprint ' + at({ heldMask: W | SHIFT }));
+  assert.ok(Math.abs(at({ heldMask: W | WALK }) - SIM.speed.walk) < .05, 'walk');
+  assert.ok(Math.abs(at({ heldMask: W | CROUCH }) - SIM.speed.crouch) < .05, 'crouch');
+  assert.ok(Math.abs(at({ heldMask: W, aim: true }) - SIM.speed.aim) < .05, 'aimed ' + at({ heldMask: W, aim: true }));
+  assert.ok(Math.abs(at({ heldMask: D }) - SIM.speed.jog * SIM.strafe) < .05, 'strafe');
+  assert.ok(Math.abs(at({ heldMask: S }) - SIM.speed.jog * SIM.back) < .05, 'back');
   assert.ok(at({ heldMask: W, weight: 1 }) < at({ heldMask: W, weight: 0 }), 'a long gun is slower');
-  assert.ok(at({ heldMask: S | SHIFT }) < 3, 'no sprinting backwards');
+  assert.ok(at({ heldMask: S | SHIFT }) < SIM.speed.jog * SIM.back + .1, 'no sprinting backwards');
 });
 
 test('weight: speed takes time to gain and to lose, and a reversal has to stop first', () => {
-  const c = createWalker(yard()); c.reset({ x: 0, z: -10 });
+  const c = createWalker(yard()); c.reset({ x: 0, z: -16 });
   const walk0 = walk; { const w = walk0; walk = (c, t, o) => w(c, t, { weight: 0, ...o }); }
-  walk(c, .1, { heldMask: W }); assert.ok(speed(c) < 2, 'not at a jog in a tenth of a second: ' + speed(c));
-  walk(c, .5, { heldMask: W }); assert.ok(speed(c) > 3.9);
-  walk(c, .5, { heldMask: W | SHIFT }); assert.ok(speed(c) > 4.5 && speed(c) < 6.1, 'the sprint builds: ' + speed(c));
-  walk(c, 1, { heldMask: W | SHIFT }); const z0 = c.state.z; assert.ok(speed(c) > 6);
-  walk(c, .1, {}); assert.ok(speed(c) > 3, 'still moving a tenth of a second after letting go');
-  walk(c, .6, {}); assert.equal(speed(c), 0); assert.ok(c.state.z - z0 > .8, 'a stop from a sprint carries on a step');
-  walk(c, 1, { heldMask: W }); walk(c, .15, { heldMask: S }); assert.ok(c.state.vz > 0, 'still going forward just after reversing'); walk = walk0;
+  walk(c, .1, { heldMask: W }); assert.ok(speed(c) < SIM.speed.jog * .6, 'not at a jog in a tenth of a second: ' + speed(c));
+  walk(c, .5, { heldMask: W }); assert.ok(speed(c) > SIM.speed.jog - .1);
+  walk(c, .5, { heldMask: W | SHIFT }); assert.ok(speed(c) > SIM.speed.jog + .5 && speed(c) < SIM.speed.sprint, 'the sprint builds: ' + speed(c));
+  walk(c, 1, { heldMask: W | SHIFT }); const z0 = c.state.z; assert.ok(speed(c) > SIM.speed.sprint - .2);
+  walk(c, .1, {}); assert.ok(speed(c) > 2.5, 'still moving a tenth of a second after letting go');
+  walk(c, .6, {}); assert.equal(speed(c), 0); assert.ok(c.state.z - z0 > .6 && c.state.z - z0 < 1.3, 'a stop from a sprint is a step, not a slide: ' + (c.state.z - z0));
+  walk(c, 1, { heldMask: W }); walk(c, .1, { heldMask: S }); assert.ok(c.state.vz > 0, 'still going forward just after reversing'); walk = walk0;
 });
 
 test('the hop: about half a metre, costs stamina, cannot be chained', () => {
@@ -103,10 +103,27 @@ test('stamina: about ten seconds of sprint, then a jog until it is back; it retu
   const c = createWalker({ ...yard(), boxes: [] }); c.reset({ x: -20, z: 0, yaw: Math.PI / 2 });
   let t = 0; while (c.state.stam > 0 && t < 30) { walk(c, .1, { heldMask: W | SHIFT, yaw: Math.PI / 2, weight: 0 }); t += .1; if (c.state.x > 20) c.state.x = -20; }
   assert.ok(t > 8.5 && t < 11, 'sprint lasts ' + t);
-  walk(c, .5, { heldMask: W | SHIFT, yaw: Math.PI / 2, weight: 0 }); assert.ok(speed(c) < 4.2, 'spent: no sprint, ' + speed(c));
+  walk(c, .5, { heldMask: W | SHIFT, yaw: Math.PI / 2, weight: 0 }); assert.ok(speed(c) < SIM.speed.jog + SIM.momentum.jog + .1, 'spent: no sprint, ' + speed(c));
   walk(c, 1.5, {}); assert.ok(c.state.stam > 5 && c.state.stam < 25);
   walk(c, .5, { heldMask: W | SHIFT, yaw: Math.PI / 2 }); assert.equal(c.state.sprint, 0, 'not until a quarter is back');
   walk(c, 8, {}); assert.equal(c.state.stam, 100);
+});
+
+test('momentum: a sprint kept going is faster, a stop loses it, a wall takes it', () => {
+  const c = createWalker({ ...yard(), boxes: [] }); c.reset({ x: -20, z: 0, yaw: Math.PI / 2 });
+  walk(c, 1.2, { heldMask: W | SHIFT, yaw: Math.PI / 2, weight: 0 }); const early = speed(c);
+  walk(c, 3.5, { heldMask: W | SHIFT, yaw: Math.PI / 2, weight: 0 }); assert.ok(c.state.mo > .9, 'momentum ' + c.state.mo);
+  assert.ok(speed(c) > early + .6 && speed(c) <= SIM.speed.sprint + SIM.momentum.speed + .01, `${early} then ${speed(c)}`);
+  walk(c, 1.2, {}); assert.equal(c.state.mo, 0, 'gone after standing still');
+});
+
+test('running at low cover vaults it without a key, keeps the speed and adds momentum', () => {
+  const c = createWalker(yard()); c.reset({ x: -1.5, z: 0, yaw: Math.PI / 2 });
+  let vaulted = false, t = 0; while (t < 3 && c.state.x < 6) { c.step(input({ yaw: Math.PI / 2, heldMask: W | SHIFT, weight: 0 }), c.tick + 1); if (c.state.mk === 1) vaulted = true; t += 1 / 60; }
+  assert.ok(vaulted, 'a vault at a run'); assert.ok(c.state.x >= 6 && c.state.y === 0, 'over and on: ' + c.state.x);
+  assert.ok(speed(c) > SIM.speed.jog, 'still running: ' + speed(c)); assert.ok(c.state.mo > 0, 'momentum ' + c.state.mo);
+  // A jog into it without Space stops at it, as before.
+  const d = createWalker(yard()); d.reset({ x: 1.5, z: 0, yaw: Math.PI / 2 }); walk(d, 2, { yaw: Math.PI / 2, heldMask: W }); assert.ok(d.state.x < 4 && d.state.mk === 0, 'no vault at a jog: ' + d.state.x);
 });
 
 test('low cover is vaulted, chest height is mantled slowly, nothing higher is climbed', () => {
