@@ -7,9 +7,9 @@
 //   - hits, ammo, pickups and the score are the server's. It judges a shot where the others were on your screen, at most
 //     200 ms back (`v` on every input is the tick you were looking at).
 // Loaded only when ONLINE is pressed; the solo game never needs it.
-import { packInput, applyInput, readRow, decodeEvent, KINDS, PHASES } from './net-wire.js?v=a87709e39553';
-import { blankInput } from './sim.js?v=a87709e39553';
-import { setBarrier } from './arena.js?v=a87709e39553';
+import { packInput, applyInput, readRow, decodeEvent, KINDS, PHASES } from './net-wire.js?v=69b3c5fe5983';
+import { blankInput } from './sim.js?v=69b3c5fe5983';
+import { setBarrier } from './arena.js?v=69b3c5fe5983';
 
 // HISTORY: the inputs kept until the server has acknowledged them (10 s). A page held up by a busy machine can be far ahead of
 // what the server has acknowledged when a snapshot is finally read; an input dropped from here could not be replayed on top
@@ -72,6 +72,7 @@ export function createNet(ctx) {
     if (!ws) return;
     net.building = true;
     try {
+      ctx.fitMover?.();   // online is always the realistic body, as the server plays it
       sim.newMatch({ size: w.size, humans: [], seed: 1 });
       game.me = game.fighters[w.you];
       for (const [id, team, slot, name, bot, look] of w.roster) { const f = game.fighters[id]; f.name = name; f.bot = !!bot; f.brain = null; f.team = team; f.slotIdx = slot; f.look = look || null; }
@@ -213,10 +214,12 @@ export function createNet(ctx) {
   function localFire(f, I) {
     const w = f.weapons[f.slot], W = w && WEAPONS[w.kind]; if (!W || f.flag || !w.mag || w.reloading > 0) return;
     const t = performance.now() / 1000, want = (W.auto ? I.fire : I.click) && t - fireAt > (W.rate || .2) * .95; if (!want || f.sprinting) return;
+    const real = sim.rules.sim; if (real && (f.raise < 1 || f.busy)) return;   // gun down: after a sprint, on a climb
     fireAt = t; const [dx, dy, dz] = sim.dirOf(f), tr = sim.trace(f, dx, dy, dz, W.range);
     const end = tr.best ? tr.best.t : Math.min(tr.wall.t, W.range);
     hooks.emit('shot', f, tr.ox + dx * end, tr.oy + dy * end, tr.oz + dz * end, !tr.best && end < W.range ? 1 : 0);
     hooks.emit('fire', f, w, W, false);
+    if (real) { sim.kick(f, w, W); w.lastShot = f.clock; }   // the kick is felt at once; feedInput adds it to the aim
     if (tr.best) { localHits++; localHitAt = t; hooks.emit('hit', tr.best.o, f, { amount: 0, head: tr.best.head, precision: W.precision, weapon: w.kind, kind: '', dir: [dx, dz], killed: false, popped: false }); }
   }
   net.reset = () => { history = []; };

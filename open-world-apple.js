@@ -11,7 +11,7 @@ const $=id=>document.getElementById(id);
 G.createOpenWorldApple=function(h){
  const {T,scene,camera,renderer,garden,layout,dark,phone=false,reduced=false,pos,aim,vel,motion,movement,parkour,held}=h;
  if(!G.createCombat||!G.createBattleArena||!garden)return null;
- let on=false,started=false,starting=null,shake=0,failed=null,inTaken=false,lastHeld=-1,gateOpen=false,hintAt=0;const doorsUp=[];
+ let on=false,started=false,greeted=false,starting=null,shake=0,failed=null,inTaken=false,lastHeld=-1,gateOpen=false,hintAt=0;const doorsUp=[];
  const pad=$('city-pads'),goal=$('city-goal');
  G.edenControls?.setContext(()=>on?'battle':'fort');
  const forward=new T.Vector3();
@@ -47,7 +47,7 @@ G.createOpenWorldApple=function(h){
    const fx=scene.getObjectByName('Combat effects');if(fx)fx.userData.selfLit=true;
    // Candles burn in the hall whatever the torch does; they are the only other light there is.
    scene.traverse(o=>{if(o.isMesh&&o.material?.color?.getHex?.()===0xffd599&&o.material.isMeshBasicMaterial)o.userData.selfLit=o.material.userData.selfLit=true;});
-   note('THE DEAD CITY','Find the eight lost pages','FIVE LIE IN THE STREETS · THE MASONS CARRY THREE · THE MOON TEMPLE WANTS THEM ALL');})().catch(e=>{failed=e;console.error('The dead city could not start.',e);document.body.classList.remove('battle-on','dead-city');on=false;});return starting;}
+   })().catch(e=>{failed=e;console.error('The dead city could not start.',e);document.body.classList.remove('battle-on','dead-city');on=false;});return starting;}
  function set(v){
   if(v===on||failed)return;on=v;document.body.classList.toggle('dead-city',on);if(phone)document.body.classList.toggle('touch-play',on);if(pad)pad.hidden=!on||!phone;if(goal)goal.hidden=!on;held.clear();
   if(on){if(!started)begin();else battle.enter().then(()=>combat.holster());}else if(started)battle.suspend();}
@@ -57,7 +57,7 @@ G.createOpenWorldApple=function(h){
   if(n!==lastHeld){if(lastHeld>=0&&n>lastHeld){if(n===5)setTimeout(()=>on&&note('FIVE PAGES','Something has noticed you','WHEN THE SCREEN FLASHES, RUN'),2600);if(n===8)setTimeout(()=>on&&note('ALL EIGHT PAGES','Break into the Moon Temple','HE WILL NOT STOP NOW'),2600);}lastHeld=n;}}
  let cardAt=0;
  function update(dt,now){
-  shake=Math.max(0,shake-dt*2);if(!on||!started)return;battle.update(now/1000,dt);combat.update(now/1000,dt);
+  shake=Math.max(0,shake-dt*2);if(!on||!started)return;if(!greeted&&!h.busy()){greeted=true;note('THE DEAD CITY','Find the eight lost pages','FIVE LIE IN THE STREETS · THE MASONS CARRY THREE · THE MOON TEMPLE WANTS THEM ALL');}battle.update(now/1000,dt);combat.update(now/1000,dt);
   if(now>cardAt){cardAt=now+150;goalCard();doors();const near=dressNear();if(pad&&phone)pad.classList.toggle('armed',combat.armed());void near;}
  }
  function dressNear(){return null;}

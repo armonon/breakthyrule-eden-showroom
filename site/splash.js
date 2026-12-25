@@ -194,49 +194,23 @@
     if (open && nav === doors) icons = setupProductPortals(nav, { cell: DOT, paint: dots });
   }
 
-  // The way in: a shop button in the manner of an old fantasy game's interface, drawn here pixel by pixel (our own
-  // art and lettering): a carved stone-brown panel with iron studs, coins, yellow words with a hard black shadow.
-  const GLYPHS = {
-    S: ['.#####.', '##...##', '##.....', '.#####.', '.....##', '##...##', '.#####.'],
-    C: ['.#####.', '##...##', '##.....', '##.....', '##.....', '##...##', '.#####.'],
-    h: ['##....', '##....', '#####.', '##..##', '##..##', '##..##', '##..##'],
-    o: ['......', '......', '.####.', '##..##', '##..##', '##..##', '.####.'],
-    p: ['......', '......', '#####.', '##..##', '##..##', '##..##', '#####.', '##....', '##....'],
-    n: ['......', '......', '#####.', '##..##', '##..##', '##..##', '##..##'],
-    t: ['.##.', '.##.', '####', '.##.', '.##.', '.##.', '..##'],
-    i: ['##', '..', '##', '##', '##', '##', '##'],
-    u: ['......', '......', '##..##', '##..##', '##..##', '##..##', '.#####'],
-    e: ['......', '......', '.####.', '##..##', '######', '##....', '.####.'],
-  };
-  // Two stacks of coins: k outline, d/m/l gold from dark to light, w glint.
-  const COINS = ['..kkkkk.....', '.kwllllk....', '.kdmmmdk....', '.klllllk....', '.kdmmmdkkkk.', '.klllllkllwk', '.kdmmmdkmmdk', '.klllllklllk', '.kdmmmdkmmdk', '.klllllklllk', '..kkkkk.kkk.'];
-  const GOLD = { k: '#1c1206', d: '#a8690c', m: '#e0a01c', l: '#ffd54a', w: '#fff6c0' };
+  // The way in: a blade of black enamel with a polished steel edge and blackletter words (owner's choice; before it
+  // was a pixel-drawn game button). One drawing, sharp at any size; a light runs along it, faster under the pointer.
   function shopButton(button, word) {
-    const H = 20, letters = [...word].map(c => GLYPHS[c]), textW = letters.reduce((w, g) => w + g[0].length + 1, -1);
-    const W = 9 + 12 + 5 + textW + 11;
-    const draw = state => {
-      const c = document.createElement('canvas'); c.width = W; c.height = H; c.className = `shop-${state}`; c.setAttribute('aria-hidden', 'true');
-      const ctx = c.getContext('2d'), lit = state === 'lit', px = (x, y, w, h, colour) => { ctx.fillStyle = colour; ctx.fillRect(x, y, w, h); };
-      px(1, 0, W - 2, H, '#0c0905'); px(0, 1, W, H - 2, '#0c0905');              // outline, its corners off
-      px(1, 1, W - 2, H - 2, lit ? '#a08c68' : '#8a7858'); px(2, 2, W - 3, H - 3, '#2f2618'); // the outer bevel
-      px(2, 2, W - 4, H - 4, lit ? '#6f5e42' : '#5d4f38');
-      px(3, 3, W - 6, H - 6, '#241c11'); px(4, 4, W - 7, H - 7, lit ? '#8d7a58' : '#75654a'); // the carved groove
-      const base = lit ? [92, 78, 55] : [73, 62, 44];
-      for (let y = 4; y < H - 4; y++) for (let x = 4; x < W - 4; x++) {          // worn stone: a fixed speckle
-        const n = ((x * 73 ^ y * 151 ^ x * y * 7) >>> 1) % 11, v = (n < 2 ? -9 : n > 8 ? 8 : 0) + (y < 7 ? 5 : y > H - 7 ? -5 : 0);
-        px(x, y, 1, 1, `rgb(${base[0] + v},${base[1] + v},${base[2] + v})`);
-      }
-      for (const [x, y] of [[2, 2], [W - 6, 2], [2, H - 6], [W - 6, H - 6]]) {   // iron studs
-        px(x, y, 4, 4, '#0c0905'); px(x + 1, y + 1, 2, 2, '#8f8f8a'); px(x + 1, y + 1, 1, 1, '#e4e2d6'); px(x + 2, y + 2, 1, 1, '#4d4d4a');
-      }
-      COINS.forEach((row, y) => [...row].forEach((k, x) => { if (GOLD[k]) px(9 + x, 5 + y, 1, 1, GOLD[k]); }));
-      for (const [off, colour] of [[1, '#000'], [0, lit ? '#fff' : '#ffff00']]) {
-        let x = 26;
-        for (const g of letters) { g.forEach((row, y) => [...row].forEach((k, i) => { if (k === '#') px(x + i + off, 6 + y + off, 1, 1, colour); })); x += g[0].length + 1; }
-      }
-      return c;
-    };
-    button.style.setProperty('--cells', W); button.replaceChildren(draw('rest'), draw('lit'));
+    const half = 'M130 5 H196 C206 5 209 10 216 11 C211 14 210 17 212 20 C222 20 232 25 256 32';
+    const flip = 'C232 39 222 44 212 44 C210 47 211 50 216 53 C209 54 206 59 196 59 H64 C54 59 51 54 44 53 C49 50 50 47 48 44 C38 44 28 39 4 32 C28 25 38 20 48 20 C50 17 49 14 44 11 C51 10 54 5 64 5 Z';
+    const plate = half + ' ' + flip;
+    button.innerHTML = `<svg viewBox="0 0 260 64" aria-hidden="true" focusable="false"><defs>
+      <linearGradient id="shop-steel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".3" stop-color="#aeb6c2"/><stop offset=".48" stop-color="#3b414c"/><stop offset=".53" stop-color="#f4f6fa"/><stop offset=".78" stop-color="#8b93a1"/><stop offset="1" stop-color="#e9edf3"/></linearGradient>
+      <linearGradient id="shop-enamel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a0b12"/><stop offset=".46" stop-color="#160508"/><stop offset=".5" stop-color="#070304"/><stop offset="1" stop-color="#26070c"/></linearGradient>
+      <linearGradient id="shop-sheen"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".5"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+      <clipPath id="shop-shape"><path d="${plate}"/></clipPath></defs>
+      <path d="${plate}" fill="url(#shop-enamel)"/>
+      <g clip-path="url(#shop-shape)"><rect class="shop-glow" width="260" height="64" fill="#b3152b"/><rect class="shop-sheen" x="-70" y="-10" width="46" height="84" fill="url(#shop-sheen)" transform="skewX(-22)"/></g>
+      <path d="${plate}" fill="none" stroke="#08080a" stroke-width="5"/><path d="${plate}" fill="none" stroke="url(#shop-steel)" stroke-width="2.6"/>
+      <path d="M44 32 l7 -4 7 4 -7 4z M202 32 l7 -4 7 4 -7 4z" fill="url(#shop-steel)"/>
+      <text x="130" y="45" text-anchor="middle"></text></svg>`;
+    button.querySelector('text').textContent = word;
   }
 
   function enter(event) {

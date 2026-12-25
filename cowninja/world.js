@@ -424,12 +424,19 @@ export function createWorld({ scene, physics, assets, shadows = 7, quality = 0, 
   const pool = Array.from({ length: POOL }, () => { const l = new THREE.PointLight(0xffffff, 0, 10, 1.8); scene.add(l); return { light: l, lamp: null }; });
   const spotPool = Array.from({ length: SPOTS }, () => { const l = new THREE.SpotLight(0xffffff, 0, 10, 1.25, .85, 1.6); l.castShadow = true; l.shadow.mapSize.set(1024, 1024); l.shadow.bias = -.0006; l.shadow.normalBias = .03; l.shadow.camera.near = .2; l.shadow.autoUpdate = false; scene.add(l, l.target); return { light: l, lamp: null }; });
   let poolAt = -1e9, frameNo = 0;
+  const looseSets = [], ONE = new THREE.Vector3(1, 1, 1), ZERO = new THREE.Vector3(0, 0, 0);
+  const stirs = [], stirred = (x, z, r) => { for (let i = 0; i < stirs.length; i += 2) if ((stirs[i] - x) ** 2 + (stirs[i + 1] - z) ** 2 < r * r) return true; return false; };
   function assignLamps(focus, now) {
     if (now - poolAt < 250) return; poolAt = now;
     const score = m => { const dx = m.L.p[0] - focus.x, dz = m.L.p[2] - focus.z; return (dx * dx + dz * dz) / Math.max(.3, m.L.d * m.L.d); };
     const tubes = lamps.filter(m => m.tube).sort((a, b) => score(a) - score(b)).slice(0, SPOTS);
     const rest = lamps.filter(m => !tubes.includes(m)).sort((a, b) => score(a) - score(b)).slice(0, POOL);
-    spotPool.forEach((s, i) => { const m = tubes[i]; s.lamp = m || null; if (!m) { s.light.intensity = 0; return; }
+    // A tube that already has a spotlight keeps that one (two lights swapping tubes would redraw both shadow maps).
+    { const want = tubes.slice(), slots = spotPool.map(s => { const k = want.indexOf(s.lamp); return k < 0 ? null : want.splice(k, 1)[0]; }); tubes.length = 0; for (const m of slots) tubes.push(m || want.shift()); }
+    // A spotlight that stays on its tube has its shadow map redrawn here (four times a second) only while something
+    // alive stands under it (cows shifting in a pen); a light moved to another tube always draws it afresh.
+    spotPool.forEach((s, i) => { const m = tubes[i], same = s.lamp === m; s.lamp = m || null; if (!m) { s.light.intensity = 0; return; }
+      if (same) { if (!api.idlersNear || api.idlersNear(m.L.p[0], m.L.p[2], s.light.distance + 2)) s.light.shadow.needsUpdate = true; return; }
       s.light.color.set(m.L.c); s.light.distance = m.L.d * 1.3; s.light.position.set(...m.L.p); s.light.target.position.set(m.L.p[0], 0, m.L.p[2]); s.light.target.updateMatrixWorld(); s.light.shadow.camera.far = m.L.d * 1.3; s.light.shadow.needsUpdate = true; });
     pool.forEach((s, i) => { const m = rest[i]; s.lamp = m || null; if (!m) { s.light.intensity = 0; return; } s.light.color.set(m.L.c); s.light.distance = m.L.d; s.light.position.set(...m.L.p); });
   }
@@ -484,7 +491,11 @@ export function createWorld({ scene, physics, assets, shadows = 7, quality = 0, 
   function indoors(x, z) { return data.interiors.some(c => x > c[0] && x < c[1] && z > c[2] && z < c[3]); }
 
   function update(time, focus = null) {
-    for (const d of dynamic) { const t = d.body.read(); d.mesh.position.set(t.p[0], t.p[1], t.p[2]); d.mesh.quaternion.set(t.q[0], t.q[1], t.q[2], t.q[3]); }
+    // A loose body that moved since the last frame is noted (stirs): a tube's shadow map near it is drawn again.
+    for (const d of dynamic) { const t = d.body.read(), o = d.mesh.position, q = d.mesh.quaternion; if (Math.abs(o.x - t.p[0]) + Math.abs(o.y - t.p[1]) + Math.abs(o.z - t.p[2]) > 2e-4 || Math.abs(q.x - t.q[0]) + Math.abs(q.y - t.q[1]) + Math.abs(q.z - t.q[2]) > 2e-4) stirs.push(t.p[0], t.p[2]); else if (d.inst && d.inst.shown === d.mesh.visible) continue; o.set(t.p[0], t.p[1], t.p[2]); q.set(t.q[0], t.q[1], t.q[2], t.q[3]);
+      // A loose prop drawn with its kind (looseSets): its copy follows the body; hidden by the detail culling, it shrinks to nothing where it stands.
+      const I = d.inst; if (I) { I.shown = d.mesh.visible; tmp.compose(o, q, I.shown ? ONE : ZERO).multiply(I.local); I.set.im.setMatrixAt(I.i, tmp); I.set.dirty = true; } }
+    for (const set of looseSets) if (set.dirty) { set.dirty = false; set.im.instanceMatrix.needsUpdate = true; set.im.computeBoundingSphere(); }
     for (const m of lamps) if (m.flicker) {
       const n = Math.sin(time * 31 + m.phase) * Math.sin(time * 7.3 + m.phase * 2); m.drop = n > .82 - m.flicker * .25 ? .15 : 1;
       m.bulb.material.color.set(m.L.c).multiplyScalar(m.drop);
@@ -495,11 +506,13 @@ export function createWorld({ scene, physics, assets, shadows = 7, quality = 0, 
     // A tube's shadow map is drawn again (every other frame) only while something that moves is under it, and once
     // more after it has gone; the rest of the time the walls, rails and carcasses it shows stand still.
     for (const s of spotPool) if (s.lamp) { s.light.intensity = s.lamp.base * 1.6 * s.lamp.drop;
-      if (frameNo % 2 === 0) { const busy = !api.moversNear || api.moversNear(s.light.position.x, s.light.position.z, s.light.distance + 2); if (busy || s.busy) s.light.shadow.needsUpdate = true; s.busy = busy; } }
+      if (frameNo % 2 === 0) { const busy = !api.moversNear || api.moversNear(s.light.position.x, s.light.position.z, s.light.distance + 2) || stirred(s.light.position.x, s.light.position.z, s.light.distance + 2); if (busy || s.busy) s.light.shadow.needsUpdate = true; s.busy = busy; } }
+    if (frameNo % 2 === 0) stirs.length = 0;
     if (focus) { updateScatter(focus, performance.now()); cullDetails(view ? view.position.x : focus.x, view ? view.position.z : focus.z); }
     const now = performance.now();
     for (const g of gates) {
       const post = g.post, pulled = post.pulled ? Math.min(1, (now - post.pulled) / 260) : 0; post.arm.rotation.x = -.85 + pulled * 1.7;
+      if (g.open ? !g.broken && now - g.openedAt < 1000 : g.ajarFor > 0 || g.ajarNow > .001) stirs.push(g.x, g.z);   // a leaf swinging
       if (!g.open && (g.ajarFor > 0 || g.ajarNow > .001)) { const dt = Math.min(.1, Math.max(0, time - (g.ajarAt ?? time))); g.ajarAt = time; g.ajarFor = Math.max(0, (g.ajarFor || 0) - dt); g.ajarNow = Math.max(0, Math.min(1, (g.ajarNow || 0) + (g.ajarFor > 0 ? dt : -dt) * 1.6)); const swing = (g.axis === 'x' ? -g.n[1] : g.n[0]) * 1.3 * g.ajarNow; for (const leaf of g.leaves) leaf.hinge.rotation.y = leaf.rest + swing * leaf.dirn; } else g.ajarAt = time;
       if (!g.open) { const pulse = .65 + .35 * Math.sin(time * 4 + g.x); post.sign.material.color.setRGB(pulse, pulse * .19, pulse * .12); if (post.light) post.light.intensity = 10 + Math.sin(time * 4) * 5; }
       else if (!g.broken) { const k = Math.min(1, (now - g.openedAt) / 900), ease = 1 - (1 - k) * (1 - k), swing = (g.axis === 'x' ? -g.n[1] : g.n[0]) * 1.75;
@@ -571,6 +584,23 @@ export function createWorld({ scene, physics, assets, shadows = 7, quality = 0, 
       const reach = Math.max(35, sph.radius * 90); if (reach > 300) continue;
       details.push({ o: top, x: sph.center.x, y: sph.center.y, z: sph.center.z, r2: reach * reach, dyn: dynHolders.get(top) || null, dx: sph.center.x - top.position.x, dz: sph.center.z - top.position.z });
     } }
+  // ---- loose props of one kind share a draw. Thirty crates were thirty draws in the picture and in every shadow map
+  // they stood in; now the copies of one model that start in the same 48 m tile are one instanced mesh, each copy
+  // following its own physics body (its holder group stays, empty, as the thing the rest of the code moves and hides).
+  if (new URLSearchParams(location.search).get('batch') !== '0') {
+    const kinds = new Map();
+    for (const d of dynamic) { if (!d.mesh.isGroup) continue; let mesh = null, n = 0; d.mesh.updateMatrixWorld(true); d.mesh.traverse(o => { if (o.isMesh) { n++; mesh = o; } });
+      if (n !== 1 || mesh.isSkinnedMesh || mesh.isInstancedMesh || Array.isArray(mesh.material) || mesh.geometry.morphAttributes.position) continue;
+      const k = [mesh.geometry.uuid, mesh.material.uuid, mesh.castShadow, mesh.receiveShadow, Math.floor(d.home[0] / 48), Math.floor(d.home[2] / 48)].join('|');
+      let l = kinds.get(k); if (!l) kinds.set(k, l = []); l.push({ d, mesh }); }
+    for (const list of kinds.values()) { if (list.length < 3) continue;
+      const first = list[0].mesh, im = new THREE.InstancedMesh(first.geometry, first.material, list.length); im.name = 'loose'; im.castShadow = first.castShadow; im.receiveShadow = first.receiveShadow;
+      const set = { im, dirty: true }; looseSets.push(set);
+      list.forEach(({ d, mesh }, i) => { d.inst = { set, i, local: new THREE.Matrix4().copy(d.mesh.matrixWorld).invert().multiply(mesh.matrixWorld), shown: null }; im.setMatrixAt(i, mesh.matrixWorld); mesh.removeFromParent(); });
+      im.computeBoundingSphere(); im.matrixAutoUpdate = false; root.add(im); im.updateMatrixWorld(true);
+    }
+    batchStats.loose = looseSets.length;
+  }
   let detailAt = { x: 1e9, z: 1e9 };
   function cullDetails(cx, cz) {
     if (Math.hypot(cx - detailAt.x, cz - detailAt.z) < 3) return; detailAt = { x: cx, z: cz };
