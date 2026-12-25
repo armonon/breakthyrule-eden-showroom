@@ -16,3 +16,15 @@ test('gallery photos lead to pieces that exist', () => {
   for (const [photo, piece] of Object.entries(window.btrRemade)) { const [id, side] = piece.split(':'); assert.ok(ids.has(id), `${photo}: ${piece}`); assert.ok(!side || side === 'back', piece); /* a photo of a plain back opens on the back too */ }
   for (const i of items) for (const p of i.photos) assert.ok(window.btrRemade[p]?.startsWith(i.id), p);
 });
+test('the shop wears them: every garment that names a piece has it, and only the listed ones go without', () => {
+  const window = {}; new Function('window', text('garment-catalog.js'))(window); const ids = new Set(items.map(i => i.id)), without = [];
+  for (const g of window.showroomCollection) { if (g.remade) assert.ok(ids.has(g.remade), `${g.slug}: ${g.remade}`); else without.push(g.slug); }
+  // Accessories and masks are not garments of ours to remake; the second GOD Loves YOU!!! tee's only photo is a damaged cut-out.
+  assert.deepEqual(without, ['sacrificial-beanie', 'apple-gloves', 'god-loves-you-v2-tee', 'lion-mask', 'jesus-rules-america-mask', 'mask-pair']);
+});
+test('the cloth follows the colour picked in the shop', async () => {
+  const { clothFor } = await import(new URL('site/recreations.mjs', root)), of = id => items.find(i => i.id === id);
+  assert.equal(clothFor(of('war-collage-tee'), 'white'), of('war-collage-tee').cloth); assert.equal(clothFor(of('warlord-longsleeve'), 'black'), of('warlord-longsleeve').cloth);
+  assert.equal(clothFor(of('illuminati-crewneck'), 'white'), '#eeeae0'); assert.equal(clothFor(of('war-collage-tee'), 'black'), '#151619');
+  assert.equal(clothFor(of('war-collage-tee'), 'custom', '#336699'), '#336699'); assert.equal(clothFor(of('war-collage-tee'), 'custom', 'url(x)'), of('war-collage-tee').cloth);
+});

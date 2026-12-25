@@ -2,6 +2,7 @@ window.showroomCollection=[
   {
     "id": "01",
     "slug": "war-witnesses-tee",
+    "remade": "war-collage-tee",
     "name": "WAR / Witnesses Tee",
     "chapter": "IV",
     "price": "$60",
@@ -42,6 +43,7 @@ window.showroomCollection=[
   {
     "id": "03",
     "slug": "dance-to-your-vibration-tee",
+    "remade": "dance-to-your-vibration-tee",
     "name": "Dance To Your Vibration Tee",
     "chapter": "IV",
     "price": "$60",
@@ -76,13 +78,14 @@ window.showroomCollection=[
   {
     "id": "06",
     "slug": "veil-crewneck",
+    "remade": "veil-crewneck",
     "name": "Veil Crewneck",
     "chapter": "I",
     "price": "$80",
     "tagline": "",
     "description": "",
     "images": [
-      "/graphic-models/posters/veil-crewneck.webp"
+      "/graphic-models/posters/veil-crewneck-2.webp"
     ],
     "photoViews": [
       "3D CONCEPT"
@@ -172,6 +175,7 @@ window.showroomCollection=[
   {
     "id": "09",
     "slug": "cross-tee",
+    "remade": "cross-tee",
     "name": "Cross Tee",
     "chapter": "I",
     "price": "$60",
@@ -206,6 +210,7 @@ window.showroomCollection=[
   {
     "id": "10",
     "slug": "jesus-star-tee",
+    "remade": "jesus-star-tee",
     "name": "Jesus\u2605 Tee",
     "chapter": "I",
     "price": "$60",
@@ -240,6 +245,7 @@ window.showroomCollection=[
   {
     "id": "12",
     "slug": "family-tank",
+    "remade": "family-tank",
     "name": "#Family Maxi Tank",
     "chapter": "II",
     "price": "$60",
@@ -274,6 +280,7 @@ window.showroomCollection=[
   {
     "id": "13",
     "slug": "divide-conquer-crewneck",
+    "remade": "divide-conquer-crewneck",
     "name": "Divide & Conquer Crewneck",
     "chapter": "II",
     "price": "$80",
@@ -313,6 +320,7 @@ window.showroomCollection=[
   {
     "id": "14",
     "slug": "illuminati-crewneck",
+    "remade": "illuminati-crewneck",
     "name": "Illuminati Crewneck",
     "chapter": "I",
     "price": "$80",
@@ -347,6 +355,7 @@ window.showroomCollection=[
   {
     "id": "15",
     "slug": "green-eye-crewneck",
+    "remade": "green-eye-crewneck",
     "name": "All-Seeing Crewneck",
     "chapter": "I",
     "price": "$80",
@@ -381,6 +390,7 @@ window.showroomCollection=[
   {
     "id": "16",
     "slug": "sacred-masters-tee",
+    "remade": "sacred-masters-tee",
     "name": "Sacred Masters Tee",
     "chapter": "III",
     "price": "$60",
@@ -421,6 +431,7 @@ window.showroomCollection=[
   {
     "id": "17",
     "slug": "project-star-gate-tee",
+    "remade": "project-star-gate-tee",
     "name": "Project Star Gate Tee",
     "chapter": "III",
     "price": "$60",
@@ -461,6 +472,7 @@ window.showroomCollection=[
   {
     "id": "19",
     "slug": "adonai-tee",
+    "remade": "adonai-tee",
     "name": "Adonai 3/4 Sleeve",
     "chapter": "III",
     "price": "$120",
@@ -501,6 +513,7 @@ window.showroomCollection=[
   {
     "id": "20",
     "slug": "wanted-jesus-tee",
+    "remade": "wanted-jesus-tee",
     "name": "WANTED: Jesus Tee",
     "chapter": "IV",
     "price": "$60",
@@ -535,6 +548,7 @@ window.showroomCollection=[
   {
     "id": "21",
     "slug": "pari-tee",
+    "remade": "pari-tee",
     "name": "Pari Tee",
     "chapter": "IV",
     "price": "$60",
@@ -575,6 +589,7 @@ window.showroomCollection=[
   {
     "id": "22",
     "slug": "rosary-heart-tank",
+    "remade": "rosary-heart-tank",
     "name": "Rosary Heart Tank",
     "chapter": "II",
     "price": "$60",
@@ -615,6 +630,7 @@ window.showroomCollection=[
   {
     "id": "23",
     "slug": "every-kiss-tank",
+    "remade": "every-kiss-tank",
     "name": "Every Kiss Begins With K Tank",
     "chapter": "II",
     "price": "$60",
@@ -649,6 +665,7 @@ window.showroomCollection=[
   {
     "id": "24",
     "slug": "over-the-hill-tee",
+    "remade": "over-the-hill-tee",
     "name": "Over the Hill Tee",
     "chapter": "IV",
     "price": "$60",
@@ -684,6 +701,7 @@ window.showroomCollection=[
   {
     "id": "25",
     "slug": "divine-mother-tee",
+    "remade": "divine-mother-tee",
     "name": "Divine Mother Tee",
     "chapter": "II",
     "price": "$60",
@@ -718,6 +736,7 @@ window.showroomCollection=[
   {
     "id": "26",
     "slug": "gods-chariot-crop",
+    "remade": "gods-chariot-longsleeve",
     "name": "God's Chariot Crop",
     "chapter": "III",
     "price": "$60",
@@ -778,6 +797,7 @@ window.showroomCollection=[
   {
     "id": "28",
     "slug": "oh-allah-tee",
+    "remade": "oh-allah-tee",
     "name": "Oh Allah Tee",
     "chapter": "I",
     "price": "$60",
@@ -818,6 +838,7 @@ window.showroomCollection=[
   {
     "id": "29",
     "slug": "atlantis-parlour-tank",
+    "remade": "atlantis-parlour-tank",
     "name": "Atlantis Parlour Tank",
     "chapter": "IV",
     "price": "$60",
@@ -858,6 +879,7 @@ window.showroomCollection=[
   {
     "id": "30",
     "slug": "007-tee",
+    "remade": "double-oh-seven-tee",
     "name": "007 Angels Tee",
     "chapter": "IV",
     "price": "$60",
@@ -892,6 +914,7 @@ window.showroomCollection=[
   {
     "id": "31",
     "slug": "bulletproof-tee",
+    "remade": "bulletproof-tee",
     "name": "Bulletproof Tee",
     "chapter": "IV",
     "price": "$60",
@@ -926,6 +949,7 @@ window.showroomCollection=[
   {
     "id": "32",
     "slug": "eternal-thermal",
+    "remade": "eternal-thermal",
     "name": "Eternal Thermal",
     "chapter": "II",
     "price": "$120",
@@ -960,6 +984,7 @@ window.showroomCollection=[
   {
     "id": "33",
     "slug": "eternal-crewneck",
+    "remade": "eternal-crewneck",
     "name": "Eternal Crewneck",
     "chapter": "II",
     "price": "$80",
@@ -994,6 +1019,7 @@ window.showroomCollection=[
   {
     "id": "34",
     "slug": "kiss-rosary-tee",
+    "remade": "kiss-rosary-tee",
     "name": "Kiss Rosary Tee",
     "chapter": "II",
     "price": "$60",
@@ -1034,6 +1060,7 @@ window.showroomCollection=[
   {
     "id": "35",
     "slug": "jesus-health-insurance-hoodie",
+    "remade": "health-insurance-hoodie-orange",
     "name": "Jesus Is My Health Insurance Hoodie",
     "chapter": "IV",
     "price": "$80",
@@ -1102,6 +1129,7 @@ window.showroomCollection=[
   {
     "id": "37",
     "slug": "jesus-companion-tee",
+    "remade": "jesus-companion-tee",
     "name": "Jesus Is My Companion Tee",
     "chapter": "II",
     "price": "$60",
@@ -1136,6 +1164,7 @@ window.showroomCollection=[
   {
     "id": "38",
     "slug": "spiritual-warfare-tank",
+    "remade": "spiritual-warfare-tank-blue",
     "name": "Spiritual Warfare Tank",
     "chapter": "I",
     "price": "$60",
@@ -1170,6 +1199,7 @@ window.showroomCollection=[
   {
     "id": "39",
     "slug": "warlord-longsleeve",
+    "remade": "warlord-longsleeve",
     "name": "WARLORD Longsleeve",
     "chapter": "IV",
     "price": "$120",
