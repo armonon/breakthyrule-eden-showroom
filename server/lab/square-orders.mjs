@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import { shippingCents } from '../../labkit/shipping.mjs';
 import { CURRENCY, skuFor, slotFor } from '../../labkit/catalog.mjs';
+import { withOpened } from './opened-slots.mjs';
 import { describeItem, unitsFor, expectedUnitsFor } from '../../labkit/pricing.mjs';
 import { squareConfiguration } from './square.mjs';
 
@@ -11,7 +12,7 @@ const cleanNote = value => typeof value === 'string' ? value.replace(/[\u0000-\u
 
 // These records share the existing order store and order views. Every resource mutation carries
 // an order receipt so webhook retries and concurrent event deliveries cannot double-consume stock.
-export function createSquareOrders({ store, env, square, now, LabError }) {
+export function createSquareOrders({ store, env, square, now, LabError, notify = async () => {} }) {
   const currency = CURRENCY.toUpperCase();
   const configuration = squareConfiguration(env);
   const fail = (status, code, message) => { throw new LabError(status, code, message); };
@@ -41,7 +42,7 @@ export function createSquareOrders({ store, env, square, now, LabError }) {
     const group = bucket === 'inventory' ? 'skus' : 'slots', needs = order.reservation.needs[group];
     if (!Object.keys(needs).length) return;
     await store.update(bucket, current => {
-      const record = current || { [group]: {} };
+      const record = bucket === 'capacity' ? withOpened(current) : current || { [group]: {} };
       record.squareReservations ||= {};
       const prior = record.squareReservations[order.id];
       if (operation === 'hold' && ['held', 'committed'].includes(prior) || operation === 'commit' && prior === 'committed' || operation === 'release' && prior !== 'held') return undefined;
@@ -185,7 +186,16 @@ export function createSquareOrders({ store, env, square, now, LabError }) {
     await store.update(requestKey, value => ({ ...value, url: link.url }));
     return { orderId: local.id, url: link.url };
   }
+  // The owner hears of a paid order, and of a payment held for review, by email (notify.mjs; it never throws).
   async function reconcilePayment(paymentId) {
+    const result = await settlePayment(paymentId);
+    if (result.orderId || (result.review && result.reviewId)) {
+      const order = (await store.get(orderKey(result.orderId || result.reviewId)))?.value;
+      if (order && order.payment.status === (result.review ? 'review' : 'paid')) await notify(order, result.review ? 'review' : 'paid');
+    }
+    return result;
+  }
+  async function settlePayment(paymentId) {
     const payment = await square.getPayment(paymentId);
     if (!payment || payment.id !== paymentId || payment.location_id !== square.locationId || !payment.order_id) return { ignored: true };
     const remote = await square.getOrder(payment.order_id);
@@ -242,13 +252,13 @@ export function createSquareOrders({ store, env, square, now, LabError }) {
         order.payment.status = 'review'; order.payment.reviewReason = !addressValid ? 'The shipping country does not match the selected shipping rate. Contact the customer before production.' : 'Square payment, amount, or order details do not match the saved checkout.';
         order.payment.paymentIntent ||= payment.id; order.payment.amountTotal = paidGross; return order;
       });
-      return { ok: true, review: true };
+      return { ok: true, review: true, reviewId: local.id };
     }
     try { await resources(local, 'commit'); }
     catch (error) {
       if (error.code !== 'reservation_missing') throw error;
       await store.update(orderKey(local.id), order => { if (order.payment.status === 'refunded' || order.payment.approvedAt) return undefined; order.customer ||= customerFrom(payment, recipient); order.payment.status = 'review'; order.payment.paymentIntent = payment.id; order.payment.amountTotal = total; order.payment.reviewReason = error.message; return order; });
-      return { ok: true, review: true };
+      return { ok: true, review: true, reviewId: local.id };
     }
     await store.update(orderKey(local.id), order => {
       const cumulativeRefund = Math.max(order.payment.amountRefunded || 0, refunded);

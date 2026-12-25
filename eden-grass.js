@@ -34,7 +34,7 @@ window.edenBend=(T,shader,amount)=>{
  #include <project_vertex>`);
 };
 // verge(x,z): extra ground past zMax that should still grow grass (the brick road's verges inside the garden).
-window.createEdenGrass=function(T,garden,{openGround,height,mobile=false,wind,zMax=-9.2,cell=0,radius=0,tall=1,verge=null,vergeMin=zMax}){
+window.createEdenGrass=function(T,garden,{openGround,height,mobile=false,wind,zMax=-9.2,cell=0,radius=0,tall=1,lean=null,verge=null,vergeMin=zMax}){
  const R=radius||(mobile?16:30),CELL=cell||(mobile?.95:.58),capacity=Math.ceil(Math.PI*R*R/(CELL*CELL)*1.15);
  const quad=(ax,az)=>[[-.5*ax,0,-.5*az,0,0],[.5*ax,0,.5*az,1,0],[.5*ax,1,.5*az,1,1],[-.5*ax,1,-.5*az,0,1]];
  const p=[],n=[],uv=[],ix=[];let base=0;
@@ -70,7 +70,7 @@ window.createEdenGrass=function(T,garden,{openGround,height,mobile=false,wind,zM
   .then(read,()=>console.warn('Grass mask unavailable; grass off'));
  const blocked=(x,z)=>{const u=Math.floor((x+120)/240*N),v=Math.floor((z+120)/240*N);for(const [a,b] of [[0,0],[1,0],[-1,0],[0,1],[0,-1]]){if(mask[(v+b)*N+u+a])return true;}return false;};
  const hash=(a,b,s)=>{const t=Math.sin(a*127.1+b*311.7+s*74.7)*43758.5453;return t-Math.floor(t);};
- const m=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler(),pos=new T.Vector3(),scl=new T.Vector3();let cx=Infinity,cz=Infinity;
+ const m=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler(),pos=new T.Vector3(),scl=new T.Vector3(),up=new T.Vector3(),UP=new T.Vector3(0,1,0),tip=new T.Quaternion();let cx=Infinity,cz=Infinity;
  function rebuild(x,z){
   let count=0;const i0=Math.floor((x-R)/CELL),i1=Math.floor((x+R)/CELL),j0=Math.floor((z-R)/CELL),j1=Math.floor((z+R)/CELL);
   for(let j=j0;j<=j1&&count<capacity;j++)for(let i=i0;i<=i1&&count<capacity;i++){
@@ -78,7 +78,7 @@ window.createEdenGrass=function(T,garden,{openGround,height,mobile=false,wind,zM
    // The bake's mask treats ground past zMax as floor, so verge tufts rely on verge() and openGround() instead.
    if((!onVerge&&blocked(px,pz))||openGround(px,pz))continue;
    const fade=1-T.MathUtils.smoothstep(d,R*.72,R),density=hash(i,j,5);if(density<.12+.2*T.MathUtils.smoothstep(d,R*.4,R))continue;
-   const s=(.6+hash(i,j,3)*.5)*(.25+.75*fade);pos.set(px,height(px,pz)-.02,pz);q.setFromEuler(e.set(0,hash(i,j,4)*6.283,0));scl.set(s*1.1,s*.4*tall,s*1.1);m.compose(pos,q,scl);mesh.setMatrixAt(count++,m);
+   const s=(.6+hash(i,j,3)*.5)*(.25+.75*fade);pos.set(px,height(px,pz)-.02,pz);q.setFromEuler(e.set(0,hash(i,j,4)*6.283,0));const slope=pz>26&&!!lean?.(px,pz,up),w=slope?.62:1.1;if(slope){pos.y-=.06;q.premultiply(tip.setFromUnitVectors(UP,up.lerp(UP,.2).normalize()));}/* narrow and leaning with a slope, or the lower side of a tuft hangs in the air */scl.set(s*w,s*(slope?.5:.4)*tall,s*w);m.compose(pos,q,scl);mesh.setMatrixAt(count++,m);
   }
   mesh.count=count;mesh.instanceMatrix.needsUpdate=true;
  }

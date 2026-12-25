@@ -42,7 +42,7 @@
   const open=Uint8Array.from(L.grid().open),CELLS=L.N*L.N,near_=new Uint8Array(CELLS),holds=new Map(),blocked=new Uint8Array(CELLS),wear=new Uint8Array(CELLS),paved=new Uint8Array(CELLS);
   const events=[],emit=(type,data={})=>{const e={type,...data};events.push(e);raid?.rec.event(e);};
   const S={version:VERSION,seed,t:0,faith:34,cap:100,stage:0,food:34,wood:12,stone:0,nextId:1,followers:[],buildings:[],farms:[],trees:[],graves:[],mists:[],fires:[],pours:[],clouds:[],prayers:[],
-   rival:{power:12,asleep:0,known:false},weather:{kind:'clear',wet:0},last:{day:0,arrive:0,festival:0},totals:{casts:0,love:0,fear:0,saved:0,lost:0,dead:0,arrived:0},temple:null,learned:{},over:null,won:false,festival:0,testament:[],cradle:[],chronicle:[],facts:[],raid:null};let folk=null,works=null,raid=null,learning=null,society=null;
+   rival:{power:12,asleep:0,known:false},weather:{kind:'clear',wet:0},last:{day:0,arrive:0,festival:0},totals:{casts:0,love:0,fear:0,saved:0,lost:0,dead:0,arrived:0},temple:null,learned:{},over:null,won:false,festival:0,testament:[],cradle:[],chronicle:[],facts:[],war:null,raid:null};let folk=null,works=null,raid=null,learning=null,society=null;
   const brains=new Map(),mind=Brain.group({near:34,far:75,budget:8});
   let focus={x:0,z:8},held=null,step=0;
   const now=()=>S.t,hour=()=>(S.t/DAY*24+6.5)%24,day=()=>Math.floor((S.t/DAY*24+6.5)/24)+1;
@@ -570,7 +570,7 @@
    note('Four people have stopped at a fire, and one of them has said your name.','big');
   }
   return {get society(){return society;},state:S,events,tick,keep,cast,pour,can,knows,grab,carry,drop,save,hour,day,mine,quiet,love,fear,devotion,threshold,avg,wear,paved,beds,needs,byId,building,one,COST,
-   folk,works,learning,books:l=>learning.shelf(l),doing,thoughts,praise,reply,refuse,cap,foot,rec,costOf,short,building2,wake(v){outside=!!v;if(!v)for(const id of [...asks.keys()])refuse(id);},battle,suffer,plunder,raid:()=>raid,raidNow,raider:id=>S.raid&&raid.find(id),get minds(){return outside;},get council(){return S.council;},held:()=>held,focus:(x,z)=>{focus.x=x;focus.z=z;},consecrate,wound,person,minds:()=>mind.stats(),route:(a,b,c,d)=>L.route(a,b,c,d,cost,open),open,blocked,holds,_win:win,_leave:leave,_win:win};
+   folk,works,learning,books:l=>learning.shelf(l),doing,thoughts,praise,reply,refuse,cap,foot,rec,costOf,short,building2,wake(v){outside=!!v;if(!v)for(const id of [...asks.keys()])refuse(id);},battle,suffer,plunder,setWar(levels){S.war=levels?{...levels}:null;},raid:()=>raid,raidNow,raider:id=>S.raid&&raid.find(id),get minds(){return outside;},get council(){return S.council;},held:()=>held,focus:(x,z)=>{focus.x=x;focus.z=z;},consecrate,wound,person,minds:()=>mind.stats(),route:(a,b,c,d)=>L.route(a,b,c,d,cost,open),open,blocked,holds,_win:win,_leave:leave,_win:win};
  }
  root.ValleySim={create,POWERS,STAGES,COST,PEOPLE,PRAYERS,NAMES,DAY,VERSION};
 })(typeof window!=='undefined'?window:globalThis);
