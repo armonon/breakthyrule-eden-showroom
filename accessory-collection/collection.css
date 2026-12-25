@@ -10,9 +10,9 @@
 @media(max-width:1000px){#accessories .accessory-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:600px){#accessories .accessory-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#accessories .daily-apple-card{grid-column:1/-1}#accessories .daily-apple-card .accessory-image{aspect-ratio:1.3;max-height:330px}}
 
-/* The tube masks stand in the same row (a sixth card; on phones it takes a full row like the Daily Apple pack). */
+/* The tube masks stand in the same row (a sixth card beside the Skully; six cards make three even rows of two on phones, so the Daily Apple pack no longer takes a row to itself). */
 #accessories .accessory-grid{grid-template-columns:repeat(6,minmax(0,1fr))}
 @media(max-width:1000px){#accessories .accessory-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:600px){#accessories .accessory-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#accessories .mask-card{grid-column:1/-1}#accessories .mask-card .accessory-image{aspect-ratio:1.3;max-height:330px}}
+@media(max-width:600px){#accessories .accessory-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#accessories .daily-apple-card{grid-column:auto}#accessories .daily-apple-card .accessory-image{aspect-ratio:4/3;max-height:none}}
 /* The buying options arrive after the page is drawn (site/product-studio.mjs): until then the words stay at the top of their column, or they stand in the middle first and jump up when the options come. */
 body[data-product-studio].accessory-product .product-info:not(:has(#product-config)){align-self:start}

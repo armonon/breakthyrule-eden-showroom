@@ -495,3 +495,12 @@ test('a failed email never fails the payment and is tried again on the next even
   await g.webhook('evt_m', 'MISMATCH'); await g.webhook('evt_m2', 'MISMATCH');
   assert.equal(g.mail.length, 1); assert.equal(g.mail[0].subject.startsWith('Review needed: ' + held.body.orderId), true);
 });
+
+test('the masks are on sale without a studio record, and the studio can still close one', async () => {
+  const f = await fixture();
+  let slots = (await f.lab.publicStatus()).slots;
+  for (const id of ['lion-mask', 'jesus-rules-america-mask', 'mask-pair']) assert.deepEqual(slots['studio:' + id], { available: null, unlimited: true, leadTimeDays: null });
+  await f.lab.setSlot(owner, 'studio:lion-mask', { open: false });
+  slots = (await f.lab.publicStatus()).slots;
+  assert.equal(slots['studio:lion-mask'].available, 0); assert.equal(slots['studio:mask-pair'].unlimited, true);
+});
