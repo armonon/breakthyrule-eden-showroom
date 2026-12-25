@@ -194,22 +194,14 @@
     if (open && nav === doors) icons = setupProductPortals(nav, { cell: DOT, paint: dots });
   }
 
-  // The way in: a blade of black enamel with a polished steel edge and blackletter words (owner's choice; before it
-  // was a pixel-drawn game button). One drawing, sharp at any size; a light runs along it, faster under the pointer.
+  // The way in: an ivory card with scooped corners and a hairline inside, like engraved stationery (owner's choice:
+  // elegant; a pixel game button and a gothic blade came before it). It turns dark under the pointer.
   function shopButton(button, word) {
-    const half = 'M130 5 H196 C206 5 209 10 216 11 C211 14 210 17 212 20 C222 20 232 25 256 32';
-    const flip = 'C232 39 222 44 212 44 C210 47 211 50 216 53 C209 54 206 59 196 59 H64 C54 59 51 54 44 53 C49 50 50 47 48 44 C38 44 28 39 4 32 C28 25 38 20 48 20 C50 17 49 14 44 11 C51 10 54 5 64 5 Z';
-    const plate = half + ' ' + flip;
-    button.innerHTML = `<svg viewBox="0 0 260 64" aria-hidden="true" focusable="false"><defs>
-      <linearGradient id="shop-steel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".3" stop-color="#aeb6c2"/><stop offset=".48" stop-color="#3b414c"/><stop offset=".53" stop-color="#f4f6fa"/><stop offset=".78" stop-color="#8b93a1"/><stop offset="1" stop-color="#e9edf3"/></linearGradient>
-      <linearGradient id="shop-enamel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a0b12"/><stop offset=".46" stop-color="#160508"/><stop offset=".5" stop-color="#070304"/><stop offset="1" stop-color="#26070c"/></linearGradient>
-      <linearGradient id="shop-sheen"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".5"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
-      <clipPath id="shop-shape"><path d="${plate}"/></clipPath></defs>
-      <path d="${plate}" fill="url(#shop-enamel)"/>
-      <g clip-path="url(#shop-shape)"><rect class="shop-glow" width="260" height="64" fill="#b3152b"/><rect class="shop-sheen" x="-70" y="-10" width="46" height="84" fill="url(#shop-sheen)" transform="skewX(-22)"/></g>
-      <path d="${plate}" fill="none" stroke="#08080a" stroke-width="5"/><path d="${plate}" fill="none" stroke="url(#shop-steel)" stroke-width="2.6"/>
-      <path d="M44 32 l7 -4 7 4 -7 4z M202 32 l7 -4 7 4 -7 4z" fill="url(#shop-steel)"/>
-      <text x="130" y="45" text-anchor="middle"></text></svg>`;
+    const card = (inset, r) => {
+      const l = inset, t = inset, R = 232 - inset, B = 60 - inset, arc = `A${r} ${r} 0 0 0 `;
+      return `M${l + r} ${t}H${R - r}${arc}${R} ${t + r}V${B - r}${arc}${R - r} ${B}H${l + r}${arc}${l} ${B - r}V${t + r}${arc}${l + r} ${t}Z`;
+    };
+    button.innerHTML = `<svg viewBox="0 0 232 60" aria-hidden="true" focusable="false"><path class="shop-card" d="${card(1, 9)}"/><path class="shop-line" d="${card(6, 8)}"/><text x="118" y="38.5" text-anchor="middle"></text></svg>`;
     button.querySelector('text').textContent = word;
   }
 
