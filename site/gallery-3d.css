@@ -10,4 +10,6 @@
 .lightbox .g3-stage canvas{width:100%;height:100%;display:block}
 .lightbox.is-3d .frame img{visibility:hidden}
 @media(max-width:760px){.lightbox .g3-stage{inset:0}
- .lightbox .g3-bar{position:fixed;left:0;right:0;bottom:72px;justify-content:center;z-index:2}}
+ .lightbox .g3-bar{position:fixed;left:0;right:0;bottom:72px;justify-content:center;z-index:2}
+ .lightbox .g3-bar button{background:#14110ee6;color:#f3ead9}
+ .lightbox .g3-say:not(:empty){padding:6px 10px;background:#14110ecc;border-radius:3px}}
