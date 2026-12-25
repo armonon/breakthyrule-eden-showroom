@@ -242,17 +242,10 @@ if(recoveringGL&&mobileDevice)renderProfile.max=Math.min(renderProfile.max,.75);
 // Layout reads belong to resize observers, not to every projected HUD label.
 const viewport={width:stage.clientWidth,height:stage.clientHeight};let shelfWidth=160;
 new ResizeObserver(entries=>{const entry=entries[0];if(entry.contentRect.width>0)shelfWidth=entry.contentRect.width;}).observe($('shelf-actions'));
-try{renderer=new T.WebGLRenderer({alpha:true,antialias:renderProfile.antialias,powerPreference:'high-performance'});}catch{fallback();return;}
-// Shader error checks read each program's log, which waits for compilation to finish there and then (seconds of
-// freeze entering a world, and a hitch each time a new material appears). ?debug turns them back on.
-renderer.debug.checkShaderErrors=/[?&]debug\b/.test(location.search);
-renderer.setPixelRatio(renderProfile.max);renderer.setSize(stage.clientWidth,stage.clientHeight);renderer.setClearColor(0xc7d9b8,0);renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.AgXToneMapping;renderer.toneMappingExposure=1.5;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;stage.appendChild(renderer.domElement);renderer.domElement.setAttribute('aria-label','Garden of Eden with a sunlit fruit tree, wildflowers, a reflective pond, stone paths and the Break Thy Rule collection in an open garden pavilion.');renderer.domElement.setAttribute('role','img');
+// The renderer and the lights are the shared engine's (eden-quality.js).
+try{renderer=window.edenCreateRenderer(T,{alpha:true,antialias:renderProfile.antialias,ratio:renderProfile.max,width:stage.clientWidth,height:stage.clientHeight,mobile:mobileDevice});}catch{fallback();return;}
+renderer.setClearColor(0xc7d9b8,0);stage.appendChild(renderer.domElement);renderer.domElement.setAttribute('aria-label','Garden of Eden with a sunlit fruit tree, wildflowers, a reflective pond, stone paths and the Break Thy Rule collection in an open garden pavilion.');renderer.domElement.setAttribute('role','img');
 window.showroomEnableKTX2(renderer);
-// Phones: three.js shrinks any image texture larger than maxTextureSize as it uploads it. At a phone's 1x drawing
-// ratio a 512 px map is about screen-sized, and every texture here is uncompressed RGBA (about 1.4 MB at 512 px with
-// mips, 5.6 MB at 1024, 22 MB at 2048). Eden alone was ~650 MB of WebGL memory and Beyond Eden ~2 GB, far past what
-// iOS Safari allows a tab; this cap is the largest single saving. Shadow maps are sized separately and unaffected.
-if(mobileDevice)renderer.capabilities.maxTextureSize=Math.min(renderer.capabilities.maxTextureSize,512);
 window.edenBaked=window.createEdenBakedLight(T,{beyondUrl:'/assets/beyond-night/',onShadowChange:()=>{renderer.shadowMap.needsUpdate=true;}}); // before any material compiles
 const scene=new T.Scene();scene.background=null;
 // The world root never moves. Left on, its own matrix update marked every object in the scene as changed every
@@ -265,9 +258,7 @@ const smallCull=renderProfile.mobile&&!/[?&]cull=0/.test(location.search)?window
 const camera=new T.PerspectiveCamera(44,stage.clientWidth/stage.clientHeight,.05,220),aim=new T.Vector3(0,1.2,-1.4),targetAim=aim.clone(),targetPosition=new T.Vector3();
 renderer.domElement.tabIndex=-1;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const hemi=new T.HemisphereLight(0xdceffc,0x5a6538,1.35);scene.add(hemi);
-const light=new T.DirectionalLight(0xffe4ad,3.2);light.position.set(-23,19,-48);light.castShadow=true;light.shadow.mapSize.set(2048,2048);Object.assign(light.shadow.camera,{left:-28,right:28,top:28,bottom:-28,near:1,far:110});light.shadow.normalBias=.035;light.shadow.bias=-.00015;light.shadow.radius=3;scene.add(light);
-const fill=new T.DirectionalLight(0xe4edff,.35);fill.position.set(10,9,18);scene.add(fill);
+const {hemi,sun:light,fill}=window.edenLightRig(T,scene);Object.assign(light.shadow.camera,{left:-28,right:28,top:28,bottom:-28,near:1,far:110});light.shadow.radius=3;
 const lighting=createEdenLighting(T,renderer,scene,{sun:light,hemi,camera,mobile:mobileDevice});window.edenLighting=lighting;window.edenScene=scene;window.edenCamera=camera;
 const post=createEdenPost(T,renderer,scene,camera,{enabled:!mobileDevice});window.edenPost=post;window.edenFollowStyle?.(post,()=>{try{requestDraw();}catch{}});
 // Slow frames lower the pixel ratio first; still slow at the floor, the post effects step down: the realism extras

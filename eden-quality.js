@@ -5,6 +5,28 @@ window.edenRenderProfile=function({width=innerWidth,coarse=matchMedia('(pointer:
  const mobile=coarse||width<=760;
  return {mobile,antialias:!mobile,max:Math.min(dpr,mobile?1:1.5),min:mobile?.5:.75,targetFps:mobile?60:null,warmupFrames:mobile?90:240,pressureFrames:mobile?24:1};
 };
+// One engine for Eden, Nu Apple, Beyond Eden and the Free World: the renderer and the sky, sun and fill lights they all
+// start from. A change to the base picture belongs here, once, not in the pages.
+window.edenCreateRenderer=function(T,{alpha=false,antialias=true,ratio=1,width=innerWidth,height=innerHeight,mobile=false}={}){
+ const renderer=new T.WebGLRenderer({alpha,antialias,powerPreference:'high-performance'});
+ // Shader error checks read each program's log, which waits for compilation to finish there and then (seconds of
+ // freeze entering a world, and a hitch each time a new material appears). ?debug turns them back on.
+ renderer.debug.checkShaderErrors=/[?&]debug\b/.test(location.search);
+ renderer.setPixelRatio(ratio);renderer.setSize(width,height);
+ renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.AgXToneMapping;renderer.toneMappingExposure=1.5;
+ renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
+ // Phones: three.js shrinks any image texture larger than maxTextureSize as it uploads it. At a phone's 1x drawing
+ // ratio a 512 px map is about screen-sized, and every texture here is uncompressed RGBA (about 1.4 MB at 512 px with
+ // mips, 5.6 MB at 1024, 22 MB at 2048). Eden alone was ~650 MB of WebGL memory and Beyond Eden ~2 GB, far past what
+ // iOS Safari allows a tab; this cap is the largest single saving. Shadow maps are sized separately and unaffected.
+ if(mobile)renderer.capabilities.maxTextureSize=Math.min(renderer.capabilities.maxTextureSize,512);
+ return renderer;
+};
+window.edenLightRig=function(T,scene){
+ const hemi=new T.HemisphereLight(0xdceffc,0x5a6538,1.35),sun=new T.DirectionalLight(0xffe4ad,3.2),fill=new T.DirectionalLight(0xe4edff,.35);
+ sun.position.set(-23,19,-48);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.035;sun.shadow.bias=-.00015;
+ fill.position.set(10,9,18);scene.add(hemi,sun,fill);return {hemi,sun,fill};
+};
 // Adaptive resolution. Learns the display's frame interval (the shortest one seen), then lowers the render pixel
 // ratio a step when frames keep arriving late and raises it again after several seconds of smooth frames. Only
 // consecutive frames count, so the idle/on-demand pauses in the render loop never read as slowness.

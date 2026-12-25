@@ -23,13 +23,10 @@ const gen=G.createWorldGenerator(genOptions),C=gen.CHUNK,CELL=gen.CELL,RES=gen.R
 const LANDMARK_URL={temple:'moon-temple',observatory:'shrine-observatory',playhouse:'mayan-theatre',hotel:'citadel-hotel',gardens:'egyptian-gardens',girard:'girard-gate',latheatre:'palace-of-mirrors',stjames:'redwood-chapel',vibiana:'first-cathedral',methodist:'campanile',immanuel:'high-tower',baptist:'three-arches',christian:'rose-window',firstcong:'organ-tower'};
 
 /* ------------------------------------------------------------------ scene */
-const stage=$('scene'),renderer=new T.WebGLRenderer({antialias:!phone,powerPreference:'high-performance'});
-renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio||1,phone?1:1.25));if(phone)renderer.capabilities.maxTextureSize=Math.min(renderer.capabilities.maxTextureSize,512);
-renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.AgXToneMapping;renderer.toneMappingExposure=1.5;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;renderer.shadowMap.autoUpdate=false;
+const stage=$('scene'),renderer=G.edenCreateRenderer(T,{antialias:!phone,ratio:Math.min(devicePixelRatio||1,phone?1:1.25),mobile:phone});
 stage.append(renderer.domElement);G.showroomEnableKTX2?.(renderer);
 const scene=new T.Scene(),FAR=RADIUS*C+120,camera=new T.PerspectiveCamera(62,innerWidth/innerHeight,.05,FAR);G.edenCamera=camera;
-const hemi=new T.HemisphereLight(0xdceffc,0x5a6538,1.35),sun=new T.DirectionalLight(0xffe4ad,3.2);sun.position.set(-23,19,-48);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.035;sun.shadow.bias=-.00015;
-const fill=new T.DirectionalLight(0xe4edff,.35);fill.position.set(10,9,18);scene.add(hemi,sun,fill);
+const {hemi,sun}=G.edenLightRig(T,scene);
 G.edenBaked=PLAIN?null:G.createEdenBakedLight?.(T,{onShadowChange:()=>{renderer.shadowMap.needsUpdate=true;}});G.edenBaked?.setWorld('beyond');
 
 /* --------------------------------------------------------------- district */
