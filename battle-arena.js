@@ -1144,7 +1144,7 @@
   let rebootWarned=0;const toReboot=()=>(window.edenRuins?.msToReboot?.()??9e5)/1000;
   const breaker=()=>garden.district?.breaker||null;
   // A blast at the landmarks: here, and (through ruins-sync.js) for everyone else in the world.
-  function ruinBlast(p,radius,power,strike){const b=breaker();if(!b)return;b.blast(p,radius,power,{strike});window.edenRuins?.share({x:p.x,y:p.y,z:p.z,r:radius,p:power,s:strike});}
+  function ruinBlast(p,radius,power,strike,player=false){const b=breaker();if(!b)return;b.blast(p,radius,power,{strike,player});window.edenRuins?.share({x:p.x,y:p.y,z:p.z,r:radius,p:power,s:strike});}
   function hookRuins(){const h=garden.district?.breakerHooks;if(!h||h.arena)return;h.arena=true;h.draw=()=>o.requestDraw?.();
    // Falling stone hurts whoever is under it when it lands.
    h.hurt=(x,y,z,r,amount)=>{if(!active)return;for(const c of combatants()){const p=posOf(c);if(Math.hypot(p.x-x,p.z-z)<r&&p.y<y+2.5){const dir=new T.Vector3(p.x-x,0,p.z-z);if(dir.lengthSq()<1e-4)dir.set(1,0,0);damage(c,amount,null,{kind:'debris',blast:true,dir:dir.normalize()});}}};
@@ -1986,7 +1986,7 @@
     for(const c of chests){const d=c.pos.distanceTo(p);if(d<radius){c.jolt=.5*(1-d/radius)+.15;}}
     // Rockets and C4 take buildings apart: ten rockets bring one down. A grenade knocks a chunk out (about 2 m) and
     // fourteen bring one down.
-    if(opts.weapon==='grenade')ruinBlast(p,radius*.75,dmg*1.5,10/14);else if(opts.weapon==='round')ruinBlast(p,radius*.8,240,0);else ruinBlast(p,radius*.85,dmg*1.8,null);
+    if(opts.weapon==='grenade')ruinBlast(p,radius*.75,dmg*1.5,10/14,!!opts.player);else if(opts.weapon==='round')ruinBlast(p,radius*.8,240,0,!!opts.player);else ruinBlast(p,radius*.85,dmg*1.8,null,!!opts.player);
     for(const dr of doors){const dd=Math.hypot(dr.x-p.x,dr.z-p.z);if(dd<radius+1)smashDoor(dr,new T.Vector3(dr.x-p.x,0,dr.z-p.z),9*(1-dd/(radius+1))+3);}if(attendant&&attendant.pos.distanceTo(p)<radius)hurtAttendant(dmg);for(const c of combatants()){const direct=opts.weapon==='round'&&c===opts.target,d=direct?0:posOf(c).distanceTo(p);if(direct||d<radius&&los(p.clone().add(new T.Vector3(0,.4,0)),eyeOf(c))){const dir=posOf(c).clone().sub(p).setY(0);if(dir.lengthSq()<1e-4)dir.set(rand(-1,1),0,rand(-1,1));dir.normalize();
      // Explosive rounds (The Refiner's Fire): the burst hurts anyone in reach, the shooter too, but never kills; a
      // direct hit throws its target through the air.
