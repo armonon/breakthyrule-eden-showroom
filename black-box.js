@@ -48,16 +48,37 @@ window.createBlackBox=function createBlackBox(T,pockets){
   enclosedOutside:q=>q.x>inner.x0&&q.x<inner.x1&&q.z>inner.z0&&q.z<inner.z1,
   seen:q=>q.x>outer.x0&&q.z>outer.z0&&q.z<outer.z1+14});
 
- // Stepping stones along the valley path and down its side to the entrance.
- const stone=new T.MeshStandardMaterial({color:0xcfccbb,roughness:.95}),slabShape=new T.CylinderGeometry(1,1.07,.065,9);
- const points=[...valley.path,[valley.x+5.4,valley.z-2.3]].map(([x,z])=>new T.Vector3(x,0,z));let i=0;
- for(let k=1;k<points.length;k++)for(let j=0,n=Math.ceil(points[k-1].distanceTo(points[k])/.9);j<n;j++,i++){
-  const p=points[k-1].clone().lerp(points[k],j/n),slab=new T.Mesh(slabShape,stone);
-  slab.position.set(p.x+Math.sin(i*1.7)*.12,valley.height(p.x,p.z)-.015,p.z);slab.scale.set(.5,1,.44);slab.rotation.y=i*.8;slab.receiveShadow=true;place.real.parent.add(slab);
- }
-
- // Outside: a matte black cube, solid but for the entrance.
- const black=new T.MeshStandardMaterial({color:0x060606,roughness:.72});
+ // Outside: a cube of polished black stone, solid but for the entrance. Tall panels with hairline joints, faint veins and
+ // flecks; what it mirrors is worked out in the shader (the bowl, the ring of cypresses on its rim, the sky), so it costs
+ // no picture and looks the same on every device. The sun's own gloss is held down: it turned the stone flat brown.
+ const black=new T.MeshStandardMaterial({color:0x060609,roughness:.34,envMapIntensity:0});
+ black.onBeforeCompile=s=>{const [gx,gz]=valley.path[valley.path.length-1];
+  s.uniforms.uBowl={value:new T.Vector4(valley.x,-valley.depth,valley.z,valley.rim+2)};s.uniforms.uGap={value:Math.atan2(gz-valley.z,gx-valley.x)};
+  s.vertexShader='varying vec3 vStone,vFace;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vStone=(modelMatrix*vec4(transformed,1.)).xyz;vFace=normalize(mat3(modelMatrix)*normal);');
+  s.fragmentShader=`varying vec3 vStone,vFace;uniform vec4 uBowl;uniform float uGap;
+float sH(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float sN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(sH(i),sH(i+vec2(1,0)),f.x),mix(sH(i+vec2(0,1)),sH(i+vec2(1,1)),f.x),f.y);}
+`+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+ vec3 sP=vStone-uBowl.xyz,sF=abs(vFace);vec2 sU=sF.y>.5?sP.xz:sF.x>.5?vec2(sP.z,sP.y):vec2(sP.x,sP.y);
+ vec2 sC=vec2((sU.x+4.2)/1.4,sF.y>.5?(sU.y+4.2)/1.4:sU.y/2.8),sI=floor(sC),sE=(.5-abs(fract(sC)-.5))*vec2(1.4,sF.y>.5?1.4:2.8);
+ float sW=max(fwidth(sU.x),fwidth(sU.y)),sJ=min(sE.x,sE.y),sJoint=(1.-smoothstep(.004,.004+max(sW,.004),sJ))*clamp(.012/max(sW,.004),0.,1.),sTone=sH(sI+3.7);
+ vec2 sV=sU+sTone*17.;float sBend=sN(sV*vec2(.7,.5))*.42+sN(sV*2.7)*.1+sN(sV*9.)*.05,sLine=abs(fract((sV.x*.8+sV.y*.42)*.42+sBend)-.5),sVein=((1.-smoothstep(.0,.006+sW*.5,sLine))*.8+(1.-smoothstep(0.,.05,sLine))*.13)*smoothstep(.42,.85,sN(sV*.9+5.));
+ float sFleck=step(.985,sH(floor(sU*160.)))*(1.-smoothstep(.002,.008,sW)),sDust=smoothstep(.5,0.,sP.y-sN(sU*2.6)*.35)*smoothstep(.2,.8,sF.x+sF.z);
+ diffuseColor.rgb=diffuseColor.rgb*(.75+.5*sTone)+vec3(.075,.07,.062)*sVein*.55+vec3(.05)*sFleck+vec3(.04,.036,.028)*sDust*.6;diffuseColor.rgb*=1.-.8*sJoint;`)
+  .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n roughnessFactor=mix(roughnessFactor,.9,max(sDust*.8,sJoint));')
+  .replace('#include <aomap_fragment>',`#include <aomap_fragment>
+ reflectedLight.directSpecular*=.16;
+ {vec3 look=normalize(vStone-cameraPosition),n=normalize(vFace);n=normalize(n+vec3(sTone-.5,sH(sI+9.1)-.5,sH(sI+1.3)-.5)*.012);vec3 r=reflect(look,n);
+ vec2 q=sP.xz;float k=dot(q,r.xz),h2=max(dot(r.xz,r.xz),1e-4),t=(-k+sqrt(max(k*k+h2*(uBowl.w*uBowl.w-dot(q,q)),0.)))/h2;vec3 hit=sP+r*t;float y=hit.y+uBowl.y,a=atan(hit.z,hit.x);
+ vec3 sky=mix(vec3(.62,.70,.60),vec3(.16,.40,.52),smoothstep(0.,.75,r.y));float far=sN(vec2(a*7.,2.))*1.5+sN(vec2(a*19.,5.))*.5;
+ vec3 seen=mix(sky,vec3(.27,.36,.26),1.-smoothstep(1.4+far,2.2+far,y));
+ float id=floor(a/.17647+.5),off=abs(a-id*.17647)*uBowl.w,tall=5.6+sH(vec2(id,4.))*1.7,up=clamp(y/tall,0.,1.),gap=step(.38,abs(atan(sin(a-uGap),cos(a-uGap))));
+ float wide=.95*pow(1.-up,.45)*smoothstep(-.02,.12,up)+.12;wide*=.86+.28*sN(vec2(y*3.,id));
+ seen=mix(seen,vec3(.035,.062,.03)*(.7+.7*sN(vec2(a*60.,y*4.))),(1.-smoothstep(wide-.12,wide+.1,off))*gap*step(y,tall));
+ vec3 bank=mix(vec3(.085,.098,.066),vec3(.052,.078,.042),sN(hit.xz*1.1+hit.y))*(.85+.3*sN(hit.xz*3.+hit.y*2.))*mix(.5,1.,smoothstep(-5.,-.5,y));seen=mix(bank,seen,smoothstep(-.5,.35,y+sN(vec2(a*40.,1.))*.35));
+ if(n.y>.5||sP.y>8.39)seen=vec3(.2,.27,.25);// (a ledge only takes the sky's light)
+ float fres=(.05+.95*pow(1.-clamp(dot(-look,n),0.,1.),5.))*(n.y>.5?.14:1.);reflectedLight.indirectSpecular=seen*fres*(1.-.85*sDust)*(1.-.8*sJoint)*step(.5,1.-step(.5,-vFace.y));}`);};
+ black.customProgramCacheKey=()=>'black-box-stone-4';
  function slab(x0,x1,y0,y1,z0,z1){
   const mesh=new T.Mesh(new T.BoxGeometry(x1-x0,y1-y0,z1-z0),black);mesh.position.set((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);
   mesh.castShadow=mesh.receiveShadow=true;place.real.add(mesh);
@@ -70,6 +91,12 @@ window.createBlackBox=function createBlackBox(T,pockets){
  slab(outer.x0,inner.x0-lining,0,outer.h,inner.z0-lining,inner.z1+lining);
  slab(inner.x1+lining,outer.x1,0,outer.h,inner.z0-lining,inner.z1+lining);
  slab(inner.x0-lining,inner.x1+lining,inner.h+lining,outer.h,inner.z0-lining,inner.z1+lining);
+
+ // What it stands on: a plinth a hand proud of the wall, open at the door, and a raised surround to the entrance.
+ {const g=.14,y0=-.2,y1=.2,z=outer.z1;slab(outer.x0-g,outer.x1+g,y0,y1,outer.z0-g,outer.z0);slab(outer.x0-g,outer.x0,y0,y1,outer.z0,z);slab(outer.x1,outer.x1+g,y0,y1,outer.z0,z);
+  slab(outer.x0-g,door.x0-.2,y0,y1,z,z+g);slab(door.x1+.2,outer.x1+g,y0,y1,z,z+g);slab(door.x0-.2,door.x1+.2,y0,.012,z-.01,z+g+.1);
+  slab(door.x0-.2,door.x0-.012,-.05,door.h+.2,z,z+.09);slab(door.x1+.012,door.x1+.2,-.05,door.h+.2,z,z+.09);slab(door.x0-.012,door.x1+.012,door.h+.012,door.h+.2,z,z+.09);
+  slab(outer.x0-.06,outer.x1+.06,outer.h,outer.h+.12,outer.z0-.06,z+.06);}
 
  // Inside the cube: empty white, with a deep frame around the doorway.
  const here=pockets.white('Black box interior',place.real);

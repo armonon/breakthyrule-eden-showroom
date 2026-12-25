@@ -41,8 +41,11 @@ float lawnNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mi
  float edenShade=(1.-smoothstep(.45,.85,texture2D(edenSun,edenBakeUv).r))*smoothstep(.25,.6,lawnNoise(vLawn*.55+9.)+.25);
  float edenWorn=smoothstep(.05,.5,textureLod(edenWear,vec2(edenBakeUv.x,1.-edenBakeUv.y),3.2).r)*smoothstep(.2,.6,lawnNoise(vLawn*1.3+3.)+.3);
  diffuseColor.rgb=mix(diffuseColor.rgb,texture2D(edenLitter,vLawn*.42).rgb*.8,edenShade*.85);
- diffuseColor.rgb=mix(diffuseColor.rgb,texture2D(edenEarth,vLawn*.36).rgb,edenWorn*.8);`);
+ diffuseColor.rgb=mix(diffuseColor.rgb,texture2D(edenEarth,vLawn*.36).rgb,edenWorn*.8);
+ // The black box's bowl: turf holds the slopes in patches, so they read green where no tufts are drawn (phones, far off).
+ {float bowl=length(vLawn-vec2(-12.,42.));bowl=(1.-smoothstep(13.5,17.,bowl))*smoothstep(4.,8.5,bowl);float turf=smoothstep(.28,.62,lawnNoise(vLawn*.9)*.6+lawnNoise(vLawn*3.1)*.4);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*mix(vec3(.9,.92,.72),vec3(.5,.68,.3),turf),bowl);}`);
  };
+ window.edenValley.refine?.(T,terrain.geometry,240,100,()=>0);// the bowl's ground four times finer (valley-way.js)
  const p=terrain.geometry.attributes.position;
  for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getY(i),edge=Math.max(0,Math.hypot(x,z)-25),worldZ=-z;
   const roadClearance=worldZ<roadStart?T.MathUtils.smoothstep(Math.abs(x-roadX),95,115):1;  // flat under the widened night district
@@ -78,8 +81,9 @@ float lawnNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mi
  // Kept clear: the "where is god ?" sign and the Gilded Sentinel's plinth beside the door.
  const roadVerge=(x,z)=>z>-21.2&&Math.abs(x-roadX)>2.3&&Math.abs(x-roadX)<4.5&&!(x>7.1&&x<9.7&&z>-16.1&&z<-15.1)&&Math.hypot(x-(roadX+2.8),z+19.8)>1.05;
  // No grass on the stones that lead to the court. Kept out of openGround, which the seeded planting is drawn against.
- const bareGround=(x,z)=>openGround(x,z)||!!window.edenCourt?.onPath(x,z);
- const grass=window.createEdenGrass(T,garden,{openGround:bareGround,height:terrainHeight,mobile,wind,verge:roadVerge,vergeMin:-21.2});
+ // Down in the valley grass grows wherever the way and the box leave room (valley-way.js).
+ const bareGround=(x,z)=>{const v=window.edenValley;if(v.bare&&z>26&&v.reaches(x,z)&&!window.edenCourt?.covers(x,z,.3))return v.bare(x,z);return openGround(x,z)||!!window.edenCourt?.onPath(x,z);};
+ const grass=window.createEdenGrass(T,garden,{openGround:bareGround,height:terrainHeight,lean:window.edenValley.lean,mobile,wind,verge:roadVerge,vergeMin:-21.2});
  let activeGrass=grass,denseGrass=null;
 
  // Stepping stones and pond rim sit in their own group: the Photoreal setting swaps them for scanned rock (positions kept here).
@@ -93,6 +97,7 @@ float lawnNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mi
 
  // And a third runs on from the first to the basketball court (hoops.js).
  window.createCourtWay?.(T,garden,{stone,shape:pathStone,stones,spots:stoneSpots});
+ window.createValleyWay?.(T,garden,{stone,shape:pathStone,stones,spots:stoneSpots,flora,mobile});
 
  // Recycled road sections lead from the sign to the distant pyramid court.
  const entrance=new T.CatmullRomCurve3([new T.Vector3(6.8,.025,-7.4),new T.Vector3(9.6,.025,-8.1),new T.Vector3(roadX,.025,roadStart)]);
@@ -259,5 +264,5 @@ float vergeNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(m
   if(reduced)return;wind.value=time;flora.update(time);waterUniforms.time.value=time;dust.rotation.y=Math.sin(time*.025)*.07;
  },get animating(){return skyMoving||!!city?.busy;},foliage:flora.leaves,flora,sky,get grassMesh(){return activeGrass.mesh;},pond:{water,lilies,time:waterUniforms.time,bed:groundLitter},stones,stone,stoneSpots,
   // Photoreal: a denser, taller field of the same scanned blades, built the first time it is asked for.
-  setDenseGrass(on){denseGrass??=on?window.createEdenGrass(T,garden,{openGround:bareGround,height:terrainHeight,mobile,wind,cell:.36,radius:24,tall:1.35,verge:roadVerge,vergeMin:-21.2}):null;const next=on&&denseGrass?denseGrass:grass;if(next===activeGrass)return;activeGrass.mesh.visible=false;activeGrass=next;activeGrass.reset();onChange();}};
+  setDenseGrass(on){denseGrass??=on?window.createEdenGrass(T,garden,{openGround:bareGround,height:terrainHeight,lean:window.edenValley.lean,mobile,wind,cell:.36,radius:24,tall:1.35,verge:roadVerge,vergeMin:-21.2}):null;const next=on&&denseGrass?denseGrass:grass;if(next===activeGrass)return;activeGrass.mesh.visible=false;activeGrass=next;activeGrass.reset();onChange();}};
 };
