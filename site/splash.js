@@ -194,14 +194,13 @@
     if (open && nav === doors) icons = setupProductPortals(nav, { cell: DOT, paint: dots });
   }
 
-  // The way in: an ivory card with scooped corners and a hairline inside, like engraved stationery (owner's choice:
-  // elegant; a pixel game button and a gothic blade came before it). It turns dark under the pointer.
+  // The way in: the word in the logo's own hand with a pen flourish either side, no box (owner's choice, after a pixel
+  // button, a gothic blade and an ivory card). The flourishes draw themselves outwards, again under the pointer.
+  const FLOURISH = 'M0 6C-18 -8 -44 -10 -60 0C-72 8 -62 18 -54 11C-48 4 -58 -4 -72 -1C-90 3 -104 8 -124 2';
   function shopButton(button, word) {
-    const card = (inset, r) => {
-      const l = inset, t = inset, R = 232 - inset, B = 60 - inset, arc = `A${r} ${r} 0 0 0 `;
-      return `M${l + r} ${t}H${R - r}${arc}${R} ${t + r}V${B - r}${arc}${R - r} ${B}H${l + r}${arc}${l} ${B - r}V${t + r}${arc}${l + r} ${t}Z`;
-    };
-    button.innerHTML = `<svg viewBox="0 0 232 60" aria-hidden="true" focusable="false"><path class="shop-card" d="${card(1, 9)}"/><path class="shop-line" d="${card(6, 8)}"/><text x="118" y="38.5" text-anchor="middle"></text></svg>`;
+    const short = word.length < 6, size = short ? 64 : 50, ends = short ? [[-1, 71, .88], [1, 54, .98]] : [[-1, 92, .68], [1, 92, .68]];
+    const side = ([turn, reach, k]) => `<g transform="translate(${150 + turn * reach} 50) scale(${-turn * k} ${k})"><path pathLength="1" d="${FLOURISH}"/><path class="again" pathLength="1" d="${FLOURISH}"/></g>`;
+    button.innerHTML = `<svg viewBox="0 0 300 84" aria-hidden="true" focusable="false">${ends.map(side).join('')}<text x="146" y="62" text-anchor="middle" font-size="${size}"></text></svg>`;
     button.querySelector('text').textContent = word;
   }
 
