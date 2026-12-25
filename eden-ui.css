@@ -206,3 +206,6 @@ body[data-shared-page="showroom"] .btr-world-tools .header-actions svg{width:16p
  #product-dialog #product-title{margin:12px 0 8px;font-size:26px}#product-dialog #product-buy{min-height:44px;margin-bottom:10px}
  #product-dialog .product-description{font-size:14px;line-height:1.5}
 }
+
+/* In the white rooms (the museum, the black box) the captions that lie straight on the picture are written in dark ink. */
+body.white-place :is(.world-topline,#eden-mobile-hud .em-place,.em-stick-label){color:#1c1a17;text-shadow:0 0 6px #fff,0 0 2px #fff}

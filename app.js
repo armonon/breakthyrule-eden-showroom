@@ -439,7 +439,9 @@ const viewLight=(()=>{const at=new T.Vector3(),probe={color:new T.Color(),direct
 // rooms use Neutral tone mapping without the film LUT. The garden keeps AgX and the grade.
 let interiorGrade=false;
 // Cloud shadows only outdoors (not inside pocket worlds); depth of field only while inspecting something (not walking).
+let whitePlace=false;
 function updateRealism(){const pocket=pockets?.inside(camera.position)||null,inside=!!pocket;
+ const white=inside||!!window.edenWhiteRoom;if(white!==whitePlace)document.body.classList.toggle('white-place',whitePlace=white); // dark ink for the captions on white walls
  // Room acoustics follow where you are: the white world, the museum's halls, stone interiors, the night courtyard, open air.
  window.edenAcoustics?.setSpace(pocket?(pocket.name==='Black box'?'blackbox':pocket.name==='Museum'?'museum':'stone'):garden.nightBuilt()&&garden.pyramid?.gathering?.inspect?.().inside?'stone':camera.position.z<-21?'courtyard':'garden');
  const beyond=!inside&&worlds?.world()==='beyond';bodyLight.update(beyond&&!expedition?.active());
