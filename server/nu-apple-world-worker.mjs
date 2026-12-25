@@ -6,7 +6,7 @@
 //        {stop:true}  save and end
 //   out: {frame, views}  {full}  {saved:json}  {log:text}  {reported:{id,result}}
 import {parentPort,workerData} from 'node:worker_threads';
-for(const f of ['npc-brain','nu-apple-society'])await import(`../${f}.js`);
+for(const f of ['npc-brain','nu-apple-works','nu-apple-society'])await import(`../${f}.js`);
 const {NuAppleSociety:City}=globalThis,{saved,seed,walk,layout,people,warm=1800}=workerData;
 let city,watchers=[],lastFull=-1e9,lastSave=Date.now(),frames=0;
 function found(old){city=City.create({seed,saved:old,walk,layout,people});city.events.length=0;

@@ -19,13 +19,13 @@
 // (radians to add to pitch and yaw; the page adds them to its view, takeRecoil() does it for a test, bots take it
 // themselves), sway to every shot as f.sp / f.sy.
 // A fighter's input is `f.in` (see INPUT): the page fills it for the one at the keyboard, the server for each person.
-import { rayBoxes, floorAt, setBarrier, BOUNDS, PAD_X, TEAM, SEATS } from './arena.js?v=466702ada507';
-import { WEAPONS, PRESET, SIM, applyDamage, damageAt, makeFighter, arm, loadoutFor, padKind } from './rules.js?v=466702ada507';
-import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=466702ada507';
+import { rayBoxes, floorAt, setBarrier, BOUNDS, PAD_X, TEAM, SEATS } from './arena.js?v=14484a70a3c0';
+import { WEAPONS, PRESET, SIM, applyDamage, damageAt, makeFighter, arm, loadoutFor, padKind } from './rules.js?v=14484a70a3c0';
+import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=14484a70a3c0';
 
 export const DT = 1 / 60;
 // The bots are Nu Apple residents (residents.js, made from the seeded society): their names, and their looks on the page.
-import { NAMES } from './residents.js?v=466702ada507';
+import { NAMES } from './residents.js?v=14484a70a3c0';
 export { NAMES };
 // A free for all needs more names than there are residents; these borrow a look (looks.js).
 export const MORE_NAMES = ['IVY MERCER', 'OTIS VANE', 'NELL QUILL', 'RUFUS ADEYEMI', 'PEARL DUNMORE', 'SILAS WREN', 'HATTIE BLOOM', 'EZRA LINDQVIST'];
@@ -435,7 +435,7 @@ export function createSim(o) {
     c.step(J, c.tick + 1);
     if (k.knock) { c.shove(k.knock[0] * DT, k.knock[1] * DT); k.knock[0] *= .9; k.knock[1] *= .9; if (Math.hypot(k.knock[0], k.knock[1]) < .2) k.knock = null; }
     f.x = S.x; f.y = S.y; f.z = S.z; f.yaw = yaw; f.pitch = I.pitch; f.vx = S.vx; f.vz = S.vz; f.air = !!S.air; f.crouch = S.crouch;
-    f.sprinting = !!S.sprint; f.raise = S.raise; f.ads = S.ads; f.stam = S.stam; f.lean = S.lean; f.busy = S.mk > 0; f.landT = S.land; f.hold = !!S.hold;
+    f.sprinting = !!S.sprint; f.raise = S.raise; f.ads = S.ads; f.stam = S.stam; f.mo = S.mo; f.lean = S.lean; f.busy = S.mk > 0; f.landT = S.land; f.hold = !!S.hold;
     f.lx = c.position.x - S.x; f.lz = c.position.z - S.z;
     sway(f, W, S); if (!game.replaying) settle(f);   // a replay after the server's word moves the body again, not the aim
     // A sprint (or a climb) with the magazine not yet in loses the reload.

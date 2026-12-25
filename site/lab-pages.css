@@ -21,3 +21,7 @@
 .testpay-actions .solid{background:var(--rubric);border-color:var(--rubric);color:#140f0c}
 .testpay-actions .ghost{border-color:var(--ink);color:var(--ink)}
 @media(max-width:900px){.order-grid{grid-template-columns:1fr}}
+/* The order is read after the page is drawn: its opening line keeps its place and the page a screen's height, so
+   nothing under them slides down when the order arrives. */
+#order-lede{min-height:3.2em;min-height:2lh}
+.order-page{min-height:100vh;min-height:100svh}

@@ -281,8 +281,10 @@
     const g=new T.Group();g.position.copy(camera.position).add(new T.Vector3(0,-500,0));
     const box=new T.Mesh(new T.BoxGeometry(.01,.01,.01),inner);g.add(box);frags.count=1;frags.setMatrixAt(0,new T.Matrix4());g.add(frags);
     puff(0,0,0,.01);const d=dust[0];if(d){d.sprite.material.opacity=.01;g.add(d.sprite);}
-    scene.add(g);try{renderer.compile(scene,camera);}catch{}
-    scene.remove(g);g.remove(frags);if(d){d.t=d.life;d.sprite.material.opacity=0;g.remove(d.sprite);}frags.count=0;box.geometry.dispose();
+    // only these few, under the scene's lights: compiling the scene itself here held a phone for a fifth of a second and more,
+    // in the middle of play when the first landmark came late
+    g.updateMatrixWorld(true);try{renderer.compile(g,camera,scene);}catch{}
+    g.remove(frags);if(d){d.t=d.life;d.sprite.material.opacity=0;g.remove(d.sprite);}frags.count=0;box.geometry.dispose();
    },
    // A blast at `p` (world): cells within `radius` lose power*(1-d/r)^1.3; what goes flies outward, what loses its
    // support falls. Returns the number of cells that went.

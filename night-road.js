@@ -57,7 +57,9 @@ window.createNightRoad=function(T,scene,{sections,roadX,roadStart,nightStart=roa
   stage+=(stageTarget-stage)*.04;amount=override??Math.max(smooth(nightStart-viewer.position.z,.5,15),stage);sky.material.uniforms.roadNight.value=amount;
   if(matrixSky){matrixSky.visible=amount>.002;window.edenMatrix.update(time,amount);}
   // Sections beyond the fog (~120 m) are not drawn at all.
-  for(const part of parts)part.root.visible=enabled&&part.active&&Math.abs(part.section.position.z-viewer.position.z)<roadLength*.5+120;
+  // Phones leave out whole road sections past 150 m, where the fog has all but closed.
+  if(mobile&&!old)for(const part of parts)part.section.visible=Math.abs(part.section.position.z-viewer.position.z)<roadLength*.5+150;
+  for(const part of parts)part.root.visible=enabled&&part.active&&Math.abs(part.section.position.z-viewer.position.z)<roadLength*.5+(mobile&&!old?84-12*(window.edenShed||0):120);
   scene.fog.color.copy(originalFog).lerp(nightFog,amount);scene.fog.density=T.MathUtils.lerp(.016,matrixSky?.0125:.019,amount);
   // Where the night bake is in force (eden-baked-light.js) it replaces the hemisphere light on every standard surface with
   // far darker measured sky light; what is left of the hemisphere lights the characters and the land beyond the bake, and
@@ -66,7 +68,7 @@ window.createNightRoad=function(T,scene,{sections,roadX,roadStart,nightStart=roa
   const skyFill=.8-(old?.45:.36)*(window.edenBaked?.nightStrength()||0);
   for(const state of lights){const l=state.light;l.color.copy(state.color).lerp(moonColor,amount);l.intensity=T.MathUtils.lerp(state.intensity,l.isHemisphereLight?skyFill:state.intensity>1?(old?1.5:2.1):.34,amount);if(state.ground)l.groundColor.copy(state.ground).lerp(moonGround,amount);}
   roadMaterial.color.copy(originalRoad).lerp(nightRoadColor,amount);vergeMaterial.color.copy(originalVerge).lerp(nightVerge,amount);
-  clouds.forEach(cloud=>{cloud.material.opacity=.65*(1-amount);});stars.material.opacity=matrixSky?0:amount*.8;
+  clouds.forEach(cloud=>{cloud.material.opacity=.65*(1-amount);cloud.visible=amount<.99;});stars.material.opacity=matrixSky?0:amount*.8;
  }
  return {recycle,update,setOverride(v){override=v;},setStage(value){stageTarget=Math.max(0,Math.min(1,value));},get stage(){return stageTarget;},setEnabled(value){enabled=value;if(!value)for(const part of parts)part.root.visible=false;},blocks:district.blocks,get amount(){return amount;},inspect:()=>({night:amount,sections:parts.length,trees:parts.reduce((n,p)=>n+(p.root.visible?p.trees.reduce((m,t)=>m+t.wood.count,0):0),0),district:district.inspect()})};
 };
