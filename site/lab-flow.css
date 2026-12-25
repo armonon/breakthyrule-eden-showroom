@@ -14,6 +14,10 @@ html body.lab-flow-build {
   overflow:clip;
   background:#0b100b;
 }
+/* The padding:0 above would cancel the place held for the shared header (site/shared-header-layout.css), and the
+   whole studio then jumped down when the header arrived. Hold it here too, until the header is in the page. */
+html:not(.eden-embed) body.lab-flow-build[data-header-reserve]:not([data-shared-page]):not(:has(> header.site-top)) { padding-top:62px!important; }
+@media (max-width:760px) { html:not(.eden-embed) body.lab-flow-build[data-header-reserve]:not([data-shared-page]):not(:has(> header.site-top)) { padding-top:77px!important; } }
 html body.lab-flow-build > main {
   box-sizing:border-box;
   width:100%;

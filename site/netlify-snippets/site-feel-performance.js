@@ -13,10 +13,9 @@
   const footer=document.querySelector('.site-foot');
   if(footer&&!footer.querySelector('.btr-feel-return')){
    const row=document.createElement('div');row.className='btr-feel-return';
-   const line=document.createElement('p');line.textContent='Back to the beginning.';
    const link=document.createElement('a');link.href='/?cover';link.textContent='Play with the apple ↗';
    link.setAttribute('aria-label','Open the interactive apple cover');
-   row.append(line,link);footer.append(row);
+   row.append(link);footer.append(row);
   }
   // Keep native button handlers and accessible names while fitting each cover label.
   function setupPosterNav(){
