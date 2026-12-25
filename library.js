@@ -46,6 +46,19 @@ window.createGardenLibrary=function(T,scene,onChange){
   const hit=box(width,height,.02,0,0,-.058,binding,group);hit.userData.bookIndex=index;pickables.push(hit);
   return group;
  }
+ // The back of the bookcase, seen from the toll and the door to Nu Apple: upright boards in a frame of stiles and rails.
+ {const cv=document.createElement('canvas');cv.width=cv.height=512;const c=cv.getContext('2d');let n=31;const rnd=()=>(n=(n*16807)%2147483647)/2147483647;
+  for(let b=0;b<4;b++){const x=b*128,t=.86+rnd()*.24;c.fillStyle=`rgb(${104*t|0},${72*t|0},${48*t|0})`;c.fillRect(x,0,128,512);c.save();c.beginPath();c.rect(x,0,128,512);c.clip();
+   for(let i=0;i<60;i++){const u=x+rnd()*128,w=rnd()*8-4,y=rnd()*500-120,l=120+rnd()*420;c.strokeStyle=rnd()<.62?`rgba(34,20,11,${.1+rnd()*.24})`:`rgba(190,146,102,${.06+rnd()*.14})`;c.lineWidth=.7+rnd()*1.8;c.beginPath();c.moveTo(u,y);c.bezierCurveTo(u+w,y+l*.3,u-w,y+l*.7,u+w,y+l);c.stroke();}
+   if(rnd()<.7){const u=x+30+rnd()*70,v=60+rnd()*380;for(let k=6;k>0;k--){c.strokeStyle=`rgba(32,18,9,${.5-k*.06})`;c.beginPath();c.ellipse(u,v,k*1.7,k*4,0,0,7);c.stroke();}}
+   c.restore();c.fillStyle='rgba(14,8,4,.85)';c.fillRect(x,0,3,512);c.fillStyle='rgba(226,186,140,.2)';c.fillRect(x+3,0,2,512);}
+  const map=new T.CanvasTexture(cv);map.wrapS=map.wrapT=T.RepeatWrapping;map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;const boards=new T.MeshStandardMaterial({map,roughness:.82}),brassy=new T.MeshStandardMaterial({color:0xb8955a,metalness:.75,roughness:.38}),back=new T.Group();back.name='Bookcase back';shelves.add(back);
+  // a part's grain runs along its longer side, in metres
+  const part=(w,h,d,x,y,z,mat=boards)=>{const m=box(w,h,d,x,y,z,mat,back),p=m.geometry.attributes.position,uv=m.geometry.attributes.uv;for(let i=0;i<p.count;i++){const X=p.getX(i)+x,Y=p.getY(i)+y;w>h&&h<.5?uv.setXY(i,(Y-y)/1.1+.13,X/1.1):uv.setXY(i,(w<.5?(X-x)/1.1+.12+x*.23:X/1.1),Y/1.1);}return m;};
+  part(4,3.14,.02,0,1.7,-.32);for(const x of [-1.93,-.65,.65,1.93])part(.15,3.14,.045,x,1.7,-.345);for(const y of [.2,1.7,3.2])part(3.99,.17,.055,0,y,-.35);
+  for(const x of [-1.29,0,1.29])for(const y of [.95,2.45])for(const s of [-1,1]){part(1.13,.03,.035,x,y+s*.65,-.34);part(.03,1.33,.035,x+s*.55,y,-.34);}
+  for(const x of [-1.93,-.65,.65,1.93])for(const y of [.2,1.7,3.2]){const r=new T.Mesh(new T.SphereGeometry(.018,8,6),brassy);r.position.set(x,y,-.378);r.scale.z=.5;back.add(r);}
+  window.mergeStaticMeshes?.(T,back);}
  let page=0,contents=new T.Group();contents.userData.dynamic=true;shelves.add(contents);
  function disposeContents(group){
   const oldNodes=new Set(),materials=new Set(),textures=new Set();
