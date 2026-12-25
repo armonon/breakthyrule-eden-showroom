@@ -25,5 +25,5 @@ body.dead-city #bag-launcher{top:128px!important;bottom:auto!important;transform
 /* Phones: the ammunition goes up beside the cash, clear of the buttons; Y changes guns, so the row of slots can go. */
 body.dead-city.touch-play #combat-hud :is(.ch-slots,.ch-nade,.ch-keys,.ch-putaway,.ch-lock){display:none!important}
 body.dead-city.touch-play #combat-hud .ch-ammo{right:calc(104px + env(safe-area-inset-right));bottom:auto;top:12px;padding:4px 10px;transform:scale(.62);transform-origin:100% 0}
-@media (max-width:700px){body.dead-city .ar-page-note{top:176px!important;width:max-content;max-width:calc(100vw - 28px);box-sizing:border-box}body.dead-city #bag-launcher{top:112px!important}}
+@media (max-width:700px){body.dead-city.touch-play #combat-hud .ch-ammo{right:max(10px,env(safe-area-inset-right));top:104px}body.dead-city .ar-page-note{top:176px!important;width:max-content;max-width:calc(100vw - 28px);box-sizing:border-box}body.dead-city #bag-launcher{top:112px!important}}
 @media (max-height:430px){body.dead-city .ar-page-note{top:12px!important;left:calc(50% + 26px)!important;max-width:350px}}

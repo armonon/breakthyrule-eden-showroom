@@ -184,7 +184,7 @@ G.createHollowMan=function(o){
   // What his nearness does to the light, the picture and the silence.
   // Walking past he disturbs nothing but a flicker when the light finds him.
   const passing=S.mode==='pass',near=group.visible?clamp(1-(S.d-3)/19,0,1):0,want=S.mode==='take'?.35:passing?(lit?.13:0):lit?clamp(.25+near*.6,0,.9):near*.6;
-  S.trouble+=(want-S.trouble)*(1-Math.exp(-dt*(want>S.trouble?6:2.2)));dark.trouble=S.trouble;screen.set(S.mode==='take'?.16+.16*Math.random():S.trouble>.4?(S.trouble-.4)*.62*(.6+.4*Math.random()):0);
+  S.trouble+=(want-S.trouble)*(1-Math.exp(-dt*(want>S.trouble?6:2.2)));dark.trouble=S.trouble;dark.dim=S.mode==='take'?.35:1;screen.set(S.mode==='take'?.16+.16*Math.random():S.trouble>.4?(S.trouble-.4)*.62*(.6+.4*Math.random()):0);
   sound.update(S.trouble,passing?near*.25:near,now);
   const lw=S.mode==='take'?1:S.mode==='come'?clamp((13-S.d)/8,0,1):0;S.limbs+=(lw-S.limbs)*Math.min(1,dt*(lw>S.limbs?1.6:3));back.o.visible=group.visible&&S.limbs>.02;back.u.grow.value=S.limbs;back.u.clock.value=now/1000;back.u.reach.value=S.reach;
  }

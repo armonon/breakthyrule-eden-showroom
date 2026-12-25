@@ -85,7 +85,10 @@
   function calmDown(quiet=false){chaosUntil=-1;if(!wasChaos)return;wasChaos=false;for(const b of bots){if(!b.alive)continue;b.state='roam';b.target=null;b.seen=null;b.goal=null;b.path=[];b.restUntil=0;arm(b,false);if(b.sleeper)b.retire=true;}if(!quiet)DEAD.onCalm?.();}
   // Calm: from one landmark's door to another at a slow walk, standing a while at each. Chaos: straight to you.
   function deadRoam(b,p){
-   b.state='roam';if(chaos()){const q=player?.alive?posOf(player):null;if(q&&(!b.goal||b.goal.distanceTo(q)>4)){b.goal=q.clone().setY(0);b.path=findPath(p,b.goal);}return;}
+   b.state='roam';if(chaos()){const q=player?.alive?posOf(player):null;
+    // Three at a time come at you; the rest close the ring and wait their turn.
+    if(q&&p.distanceTo(q)<(b.ring??=rand(6,10))&&los(eyeOf(b),eyeOf(player))){b.goal=null;b.path=[];b.heading=Math.atan2(q.x-p.x,q.z-p.z);return;}
+    if(q&&(!b.goal||b.goal.distanceTo(q)>4)){b.goal=q.clone().setY(0);b.path=findPath(p,b.goal);}return;}
    const lead=b.kind==='order'&&b.leader?.alive&&b.leader!==b?b.leader:null;
    if(lead){const g=lead.root.position.clone().add(b.slot.clone().applyAxisAngle(new T.Vector3(0,1,0),lead.root.rotation.y));if(g.distanceTo(p)>1.3){b.goal=g;b.path=findPath(p,g);}else{b.path=[];b.heading=lead.root.rotation.y;}return;}
    if(b.goal&&p.distanceTo(b.goal)<2.5){b.goal=null;b.path=[];b.restUntil=clock+rand(5,16);}
@@ -627,13 +630,13 @@
    const cells=work.cells;for(let i=0;i<cells.length;i++){const n=cells[i];n.opened=n.closed=n.tested=false;n.parent=null;n.g=n.h=n.f=0;}
    return work;
   }
-  function findPath(from,to){
+  function findPath(from,to,every=3){
    if(grid&&wallsKey()!==gridWalls)buildGrid();
    if(!grid)return [to.clone()];
    const c=v=>[clamp(Math.floor(v.x-B[0]),0,grid.width-1),clamp(Math.floor(v.z-B[2]),0,grid.height-1)];
    const [ax,az]=c(from),[bx,bz]=c(to);
    try{const path=finder.findPath(ax,az,bx,bz,workGrid());if(!path.length)return [to.clone()];
-    const out=[];for(let i=2;i<path.length;i+=3)out.push(new T.Vector3(B[0]+path[i][0]+.5,0,B[2]+path[i][1]+.5));out.push(to.clone());return out;}catch{return [to.clone()];}
+    const out=[];for(let i=every-1;i<path.length;i+=every)out.push(new T.Vector3(B[0]+path[i][0]+.5,0,B[2]+path[i][1]+.5));out.push(to.clone());return out;}catch{return [to.clone()];}
   }
 
   /* ---------------------------------------------------------------- bot brain */
@@ -739,7 +742,7 @@
     if(best&&chaos())chaosUntil=Math.max(chaosUntil,clock+14);// while one of them sees you it is not over
     if(best&&(b.state!=='fight'||b.target!==best)){if(b.target!==best)b.aimT=b.reaction;b.target=best;b.state='fight';}
     if(b.kind==='rival'&&b.state==='fight'&&b.target&&!attacked&&b.weapon==='axe'&&posOf(b.target).distanceTo(p)>12){b.state='loot';b.target=null;b.goal=null;}
-    if(!best&&b.state==='fight'&&(!b.target?.alive||b.target===player&&clock<(player.protectUntil||0)||posOf(b.target).distanceTo(p)>60)){b.state='roam';b.target=null;b.goal=null;}
+    if(!best&&b.state==='fight'&&(!b.target?.alive||DEAD&&!b.hall&&crowded(b)||b.target===player&&clock<(player.protectUntil||0)||posOf(b.target).distanceTo(p)>60)){b.state='roam';b.target=null;b.goal=null;}
     if(b.kind!=='rival'||DEAD){if(b.state!=='fight')kindRoam(b,p);}else{
     // Heal when safe
     if(b.state!=='fight'&&b.hp<60&&(b.heals.medkit||b.heals.bandage)&&clock-b.lastHurt>4){if(b.heals.medkit){b.heals.medkit--;b.hp=Math.min(100,b.hp+60);}else{b.heals.bandage--;b.hp=Math.min(75,b.hp+15);}}
@@ -842,8 +845,8 @@
    b.mv??=new T.Vector3();const want=move.lengthSq()>0?move.normalize().multiplyScalar(speed):move.set(0,0,0);
    {const reverse=b.mv.lengthSq()>.25&&want.lengthSq()>.25&&b.mv.dot(want)<0,rate=!want.lengthSq()?9:reverse?10:7;b.mv.lerp(want,1-Math.exp(-rate*dt));if(b.mv.lengthSq()<.0025)b.mv.set(0,0,0);}
    if(b.mv.lengthSq()>0){const next=p.clone().addScaledVector(b.mv,dt);
-    if(roofing?roofStep(next,p):b.hall?!hallBlocked(next):!blocked(next)&&next.x>B[0]+1&&next.x<B[1]-1&&next.z>B[2]+1&&next.z<B[3]-1){p.x=next.x;p.z=next.z;}
-    else{b.mv.multiplyScalar(.3);if(b.goal&&b.repath<=0){b.repath=1.5;b.path=findPath(p,b.goal);}}}
+    if(roofing?roofStep(next,p):b.hall?!hallBlocked(next):(!blocked(next)||DEAD&&blocked(p))&&next.x>B[0]+1&&next.x<B[1]-1&&next.z>B[2]+1&&next.z<B[3]-1){p.x=next.x;p.z=next.z;}
+    else{b.mv.multiplyScalar(.3);if(b.goal&&b.repath<=0){b.repath=1.5;b.path=findPath(p,b.goal,DEAD?1:3);/* every cell, from the middle of this one: off the corner it is caught on */}}}
    const pace=b.mv.length();b.stride=Math.min(1,pace/Math.max(.5,speed||3.6));
    if(b.hall)p.y=hall.floorY;else if(roofing){const y=o.parkour?.()?.floorAt(p.x,p.z,p.y+.6);if(Number.isFinite(y)&&Math.abs(y-p.y)<.7)p.y=y;}else{const y=feetY(p.x,p.z,p.y);p.y=y<p.y?Math.max(y,p.y-dt*9):y;} // steps up at once, falls off an edge rather than teleporting down
    // The body turns at a person's rate (at most about 9 rad/s), not in a snap.
@@ -1585,9 +1588,13 @@
   // a crouch almost nothing. One already fighting you keeps track of you.
   // How many may come at you at once: one until your first kill, two until your fourth, then three. A zombie horde is a horde, and whoever you
   // hurt yourself always answers.
-  function crowded(b){if(b.kind==='zombie'||b.hall||b.target===player)return false;const most=player.kills>=4?3:player.kills?2:1;let n=0;for(const q of bots)if(q!==b&&q.alive&&q.kind!=='zombie'&&q.state==='fight'&&q.target===player&&++n>=most)return true;return false;}
+  function crowded(b){
+   // The dead city: the nearest three have the turn. One who comes closer takes it from one stuck behind the ring.
+   if(DEAD&&!b.hall&&player){const at=posOf(player),mine=b.root.position.distanceTo(at),on=b.state==='fight'&&b.target===player;let n=0;for(const q of bots)if(q!==b&&q.alive&&q.state==='fight'&&q.target===player&&q.root.position.distanceTo(at)<mine+(on?0:3)&&++n>=3)return true;return false;}
+   if(b.kind==='zombie'||b.hall||b.target===player)return false;const most=player.kills>=4?3:player.kills?2:1;let n=0;for(const q of bots)if(q!==b&&q.alive&&q.kind!=='zombie'&&q.state==='fight'&&q.target===player&&++n>=most)return true;return false;}
   function noticesPlayer(b,raw){
    if(b.state==='fight'&&b.target===player)return true;
+   if(DEAD&&chaos()&&raw<30)return true;// they are looking for you: in plain sight is seen (the caller checks the line)
    const q=b.root.position,pp=posOf(player),dx=pp.x-q.x,dz=pp.z-q.z,d=Math.hypot(dx,dz)||1,h=b.root.rotation.y;
    if((Math.sin(h)*dx+Math.cos(h)*dz)/d>.17)return true;
    const m=o.movement?.(),speed=m?Math.hypot(m.velocity.x,m.velocity.z):0,hear=m?.crouched?1.4:speed>5.5?14:speed>.6?4.5:2.2;
@@ -1854,7 +1861,7 @@
    if(!active)return;
    clock+=dt;
    if(phase==='countdown'){const was=Math.ceil(countdown);countdown-=dt;if(Math.ceil(countdown)!==was&&countdown>0)snd('countdown-beep',null,.35);hud.count(Math.ceil(countdown));if(countdown<=0){phase='live';matchStart=clock;hud.count(0);snd('countdown-go',null,.35);snd('air-horn',null,.3,{delay:.15});hud.announce('GO · THE CACHE IS OPEN');}}
-   if(DEAD&&wasChaos&&!chaos())calmDown();
+   if(DEAD&&wasChaos&&(!chaos()||player&&!player.alive))calmDown(!!player&&!player.alive);// it passes, or they have had you
    updateZone(dt);updateNight(dt);updatePages(dt);updateHall(dt);updateDoors(dt);updateRuins();updateNades(dt);updateForge(dt);bloodHit=Math.max(0,bloodHit-dt*.9);
    if(Math.floor(clock)!==Math.floor(clock-dt))restock();
    // Once a second: something near you makes its noise (a zombie moans, the hooded chant, an agent's earpiece

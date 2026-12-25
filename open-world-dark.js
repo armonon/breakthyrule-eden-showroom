@@ -20,7 +20,7 @@ G.createOpenWorldDark=function({T,scene,camera,renderer,lights=[],garden=null,ph
  const bounce=new T.HemisphereLight(0xffe9cc,0x8a7c68,0);bounce.name='Torch bounce';scene.add(bounce);
 
  /* ------------------------------------------------------------------ the torch */
- const torch=new T.SpotLight(0xffecd0,0,REACH,.43,.62,1.35);torch.name='Torch';torch.userData.torch=true;
+ const torch=new T.SpotLight(0xffecd0,0,REACH,.43,.62,.9)/* falls off gently, so a door at arm's length is not a white disc */;torch.name='Torch';torch.userData.torch=true;
  if(!phone){torch.castShadow=true;torch.shadow.mapSize.set(1024,1024);torch.shadow.camera.near=.35;torch.shadow.bias=-.0006;torch.shadow.normalBias=.03;torch.shadow.radius=2.5;
   // What a cheap reflector throws: a hot middle, a dark ring, a bright ring, and smears.
   const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,256,256);
@@ -28,7 +28,7 @@ G.createOpenWorldDark=function({T,scene,camera,renderer,lights=[],garden=null,ph
   let s=77;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;g.globalCompositeOperation='multiply';for(let i=0;i<26;i++){const a=rnd()*6.28,d=rnd()*96,x=128+Math.cos(a)*d,y=128+Math.sin(a)*d,q=8+rnd()*30,m=g.createRadialGradient(x,y,0,x,y,q),v=190+rnd()*40|0;m.addColorStop(0,`rgb(${v},${v},${v})`);m.addColorStop(1,'#fff');g.fillStyle=m;g.fillRect(x-q,y-q,q*2,q*2);}
   torch.map=new T.CanvasTexture(c);torch.map.colorSpace=T.SRGBColorSpace;}
  scene.add(torch,torch.target);
- const POWER=phone?230:360;let on=true,trouble=0,level=1,burst=0,dead=0,stutter=0,clock=0,seed=1,cutUntil=0;
+ const POWER=phone?92:135;let on=true,trouble=0,level=1,burst=0,dim=1,dead=0,stutter=0,clock=0,seed=1,cutUntil=0;
  const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
  const held=new T.Quaternion(),spin=new T.Quaternion(),dir=new T.Vector3(0,0,-1),at=new T.Vector3(),off=new T.Vector3(),jitter=new T.Euler();let first=true,bob=0;
  const listeners=[];
@@ -82,7 +82,7 @@ float edenBeam(){vec2 n=(gl_FragCoord.xy/edenBeamLens.zw*2.-1.)*edenBeamLens.xy;
   // Trouble (0..1, he is near): dips, stutters, and now and then a breath of nothing at all.
   if(stutter>0)stutter-=dt;else if(trouble>.02&&rnd()<dt*(1.2+trouble*16)){stutter=.03+rnd()*.09;dead=rnd()<.35+trouble*.3?.02:.25+rnd()*.4;}
   const want=!on||clock<cutUntil?0:stutter>0?dead:1-trouble*.28*(.5+.5*Math.sin(clock*31));level+=(want-level)*(1-Math.exp(-dt*(want<level?60:34)));
-  burst=Math.max(0,burst-dt*(6+burst*9));torch.intensity=POWER*level;bounce.intensity=.0035+.05*level+burst*.9;// a shot or a blast shows the street for an instant
+  burst=Math.max(0,burst-dt*(6+burst*9));torch.intensity=POWER*level*dim;bounce.intensity=.0035+.05*level+burst*.9;// a shot or a blast shows the street for an instant
   // The same beam for unlit things, in view space.
   renderer.getDrawingBufferSize(size);const t=renderer.getRenderTarget();if(t)size.set(t.width,t.height);
   const h=Math.tan(camera.fov*Math.PI/360)/camera.zoom;U.edenBeamLens.value.set(h*camera.aspect,h,size.x,size.y);U.edenBeamDir.value.copy(dir).applyQuaternion(spin.copy(camera.quaternion).invert());U.edenBeamPow.value.x=level*1.1;
@@ -96,7 +96,7 @@ float edenBeam(){vec2 n=(gl_FragCoord.xy/edenBeamLens.zw*2.-1.)*edenBeamLens.xy;
   // How brightly the torch falls on a point (0..1); walls are the caller's business.
   lit(p){if(level<.1)return 0;to.copy(p).sub(torch.position);const d=to.length();if(d>REACH*.92)return 0;to.divideScalar(d||1);const c=to.dot(dir),a=Math.cos(torch.angle),b=Math.cos(torch.angle*.45);return Math.max(0,Math.min(1,(c-a)/(b-a)))*level*(1-(d/REACH)**3);},
   set trouble(v){trouble=Math.max(0,Math.min(1,v));},get trouble(){return trouble;},
-  flash(k=1){burst=Math.max(burst,reduced?k*.35:k);},get level(){return level;},
+  flash(k=1){burst=Math.max(burst,reduced?k*.35:k);},get level(){return level;},set dim(v){dim=v;},
   // Out altogether for a moment, whatever the switch says (he can do that).
   cut(seconds){cutUntil=Math.max(cutUntil,clock+seconds);},get dark(){return level<.08;},
   toggle(v=!on){if(v===on)return on;on=v;for(const f of listeners)f(on);return on;},get on(){return on;},onToggle(f){listeners.push(f);},reach:REACH,inspect:()=>({on,level:+level.toFixed(2),trouble:+trouble.toFixed(2),patched})};
