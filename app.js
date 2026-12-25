@@ -171,6 +171,8 @@ function updateProduct(side='front'){
  $('model-status').textContent=item.modelNote||'';
  $('retry-model').hidden=true;$('show-3d').disabled=!spinViewer||!item.model;
  showSide(side);
+ // Off the rack: straight to the shop's own page for this piece (price, sizes, bag). From the shop you are there already.
+ $('product-buy').hidden=shop.isOpen()||!shop.has(state.selected);
  $('return-product-label').textContent=shop.isOpen()?'BACK TO SHOP':'RETURN TO SHOWROOM';
  $('show-front').textContent=item.photoViews?.[0]||'FRONT';$('show-back').textContent=item.photoViews?.[1]||'BACK';
 }
@@ -180,6 +182,7 @@ function inspect(side='front',index=state.selected){
 $('collection-select').replaceChildren(...collection.map((item,index)=>{const option=document.createElement('option');option.value=index;option.textContent=item.id+' / '+item.name;return option;}));
 $('collection-select').onchange=event=>inspect('front',Number(event.target.value));
 $('retry-model').onclick=request3D;
+$('product-buy').onclick=()=>shop.openPiece(state.selected);
 function loadCollectionModel(index){
  const item=collection[index];if(!item.model||!window.ShowroomGLTFLoader)return Promise.resolve(null);
  function display(model){if(state.selected===index){spinViewer?.setModel(model);$('show-3d').disabled=!spinViewer;$('model-status').textContent=item.modelNote;$('retry-model').hidden=true;}return model;}

@@ -180,3 +180,29 @@ body[data-shared-page="showroom"] .btr-world-tools .header-actions svg{width:16p
  :is(#play-menu,#controls-card,#book-dialog,#shop-dialog,#product-dialog)[open]{animation:none}
  .play-item,.read-book{transition:none}
 }
+
+/* The garment view: the picture gives up height so its Front, Back and zoom keys are always in sight. */
+#product-dialog :is(.image-scroll,#garment-viewer){height:clamp(150px,calc(94dvh - 200px),630px);min-height:0}
+#product-dialog #close-product{padding:0 14px;gap:14px;min-height:44px}
+#product-dialog #product-buy{justify-content:center;width:100%;min-height:48px;margin:0 0 16px;border:0;border-radius:var(--e-radius-sm);background:var(--e-ink);color:#fff}
+#product-dialog #product-buy:hover{background:var(--e-apple)}
+@media(max-width:580px){#product-dialog :is(.image-scroll,#garment-viewer){height:46dvh}}
+@media(min-width:851px) and (min-height:521px){#product-dialog .product-visual{align-self:start;position:sticky;top:60px}}
+@media(pointer:coarse){#product-dialog .zoom-controls button{min-width:44px;min-height:44px}#product-dialog #zoom{height:44px}#product-dialog .side-switch button{min-height:44px}}
+/* A phone on its side: the garment left, its words right, each on its own. */
+@media(min-width:581px) and (max-height:520px){
+ #product-dialog[open]{height:96dvh;max-height:96dvh;overflow:hidden}
+ #product-dialog .product-shell{display:flex;flex-direction:column;height:100%}
+ #product-dialog .product-header{padding:2px 16px;flex:none}
+ #product-dialog .product-layout{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);flex:1;min-height:0}
+ #product-dialog .product-visual{display:flex;flex-direction:column;min-height:0;border:0;border-right:1px solid var(--e-line)}
+ #product-dialog :is(.image-scroll,#garment-viewer){flex:1;height:auto;min-height:0}
+ #product-dialog .image-annotation{display:none}
+ #product-dialog .image-toolbar{flex:none;flex-wrap:nowrap;justify-content:space-between;padding:4px 8px;gap:4px}
+ #product-dialog .side-switch button{min-width:0;padding:0 10px}
+ #product-dialog .zoom-controls{flex-basis:auto}#product-dialog #zoom{display:none}
+ #product-dialog .product-info{overflow-y:auto;min-height:0;padding:14px 18px;overscroll-behavior:contain}
+ #product-dialog .collection-label{margin-top:10px}#product-dialog #collection-select{margin-bottom:0}
+ #product-dialog #product-title{margin:12px 0 8px;font-size:26px}#product-dialog #product-buy{min-height:44px;margin-bottom:10px}
+ #product-dialog .product-description{font-size:14px;line-height:1.5}
+}
