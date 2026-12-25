@@ -692,10 +692,17 @@
   // own elapsed time, so the motion is unchanged, just sampled less often). Simulation and aim stay every frame.
   const lodTo=new T.Vector3(),lodFwd=new T.Vector3(),lodPhone=!!window.edenRenderProfile?.().mobile;
   function animateNow(b){if(reactions?.reacting(b.model))return true;lodTo.copy(b.root.position).sub(camera.position);const d=lodTo.length();camera.getWorldDirection(lodFwd);
-   const behind=lodTo.dot(lodFwd)<-2&&d>4,every=behind?(lodPhone?8:4):lodPhone?(d>45?5:d>28?4:d>16?3:d>9?2:1)+(d>9?window.edenShed||0:0):d>40?3:d>20?2:1;b.animTick=(b.animTick||0)+1;const now=b.animTick%every===0;if(lodPhone)rest(b.root,behind&&!now);return now;}
-  // On phones a body behind you that is not posed this frame keeps its bones where they were: nobody sees it, and its
-  // sixty matrices need not be worked out. Anyone asking for exact matrices (force) still gets them.
-  function rest(root,on){root.__rest=on;if(root.__restWalk)return;root.__restWalk=true;const base=root.updateMatrixWorld;root.updateMatrixWorld=function(force){if(this.__rest&&!force)return;return base.call(this,force);};}
+   const behind=lodTo.dot(lodFwd)<-2&&d>4,every=behind?(lodPhone?8:4):lodPhone?(d>45?5:d>28?4:d>16?3:d>9?2:1)+(d>9?window.edenShed||0:0):d>40?3:d>20?2:1;b.animTick=(b.animTick||0)+1;const now=b.animTick%every===0;if(lodPhone){hold(b,now?0:behind?2:1,every>1);farLook(b,d*Math.tan(camera.fov*Math.PI/360)/.767);}return now;}
+  // On phones a fighter some thirty metres off (nearer through a scope) is twenty pixels tall: the layer of hair cards and
+  // lashes, the belt gear and the soft shadow under the feet are each a draw of their own and no longer seen.
+  const unseen=new T.MeshBasicMaterial({visible:false});
+  function farLook(b,d){const F=b.__far||(b.__far={on:false,skins:[],hid:[]}),want=F.on?d>28:d>32;if(want===F.on)return;F.on=want;
+   if(want)b.root.traverse(o=>{if(o.isSkinnedMesh&&Array.isArray(o.material)&&o.material.some(m=>/opacity/.test(m?.name||''))){const own=o.material,far=own.map(m=>/opacity/.test(m?.name||'')?unseen:m);o.material=far;F.skins.push([o,own,far]);}
+    else if(o.visible&&(o.name==='Enemy gear'||o.name==='Blob shadow')){o.visible=false;F.hid.push(o);}});
+   else{for(const [o,own,far] of F.skins)if(o.material===far)o.material=own;for(const o of F.hid)o.visible=true;F.skins.length=F.hid.length=0;}}
+  // On phones a body that is not posed this frame keeps its bones: one behind you is left alone (nobody sees it), one in
+  // front is moved along whole (eden-quality.js createBodyHold).
+  function hold(b,mode,thin){if(!b.body&&window.createBodyHold)b.body=window.createBodyHold(T,b.root);if(b.body){b.body.mode=mode;b.body.thin=thin;b.body.loose=false;if(!mode)b.body.due=true;}}
   // The way up to a player on a roof: straight towards them to the first wall at body height; the foot of the wall a
   // step back from it, the roof's top just inside it (within reach of where they stand).
   let climbStarts=0,routes=0;
@@ -1897,7 +1904,7 @@
    if(player&&!player.alive&&player.respawnAt!=null){const left=player.respawnAt-clock;if(left<=0)respawnPlayer();else hud.count(Math.ceil(left));}
    updateRunTackle(dt);
    updateHold();updateTakedown(dt);
-   for(const b of bots){b.root.__rest=false;updateBot(b,dt);const p=b.root.position;if(dt>0)(b.vel??=new T.Vector3()).set((p.x-(b.px??p.x))/dt,0,(p.z-(b.pz??p.z))/dt);b.px=p.x;b.pz=p.z;}
+   for(const b of bots){if(b.body){if(b.body.loose)b.body.due=true;b.body.loose=true;b.body.mode=0;}updateBot(b,dt);const p=b.root.position;if(dt>0)(b.vel??=new T.Vector3()).set((p.x-(b.px??p.x))/dt,0,(p.z-(b.pz??p.z))/dt);b.px=p.x;b.pz=p.z;}
    if(reactions)try{reactions.update(dt);}catch(error){console.warn('Physical hit reactions stopped; keeping procedural ones.',error);try{reactions.clear();}catch{}reactions=null;}
    updateGlints(dt);updateMuzzle(dt);
    if(player)updatePlayer(dt);

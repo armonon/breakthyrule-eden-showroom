@@ -37,15 +37,24 @@
   // still walked it and recomposed every matrix in it each frame. Its root now skips that while hidden and refreshes
   // the whole subtree the frame it shows again. A forced call (someone asking for exact matrices) still goes through.
   const keepWalking=new Set(['Player body']),POOLS=new Set(['Arena','Combat effects','Eden combat range']);
+  // Three takes a parent that composes its own matrix as moved, and then works out everything under it afresh, still or
+  // not. A world's root never moves, so it composes only when its transform has really changed; without this none of the
+  // skipping here (still branches, resting bodies, bodies held between poses) ever happened.
+  function calm(o){if(o.__calm||!o.matrixAutoUpdate||o.isCamera||o.isLight)return;o.__calm=true;const s=new Float64Array(10);snap(o,s);o.updateMatrix();o.matrixAutoUpdate=false;const base=o.updateMatrixWorld;
+   o.updateMatrixWorld=function(force){if(!same(this,s)){snap(this,s);this.updateMatrix();}return base.call(this,force);};}
+  // A pool's hidden members are not even asked: hundreds of resting sparks and tracers cost a call each, every frame.
+  function walkShown(o){if(o.__walkShown)return;o.__walkShown=true;let stale=false;o.updateMatrixWorld=function(force){if(!this.visible&&!force){stale=true;return;}if(stale){stale=false;force=true;}if(this.matrixAutoUpdate)this.updateMatrix();
+    if(this.matrixWorldNeedsUpdate||force){if(this.parent)this.matrixWorld.multiplyMatrices(this.parent.matrixWorld,this.matrix);else this.matrixWorld.copy(this.matrix);this.matrixWorldNeedsUpdate=false;force=true;}
+    const kids=this.children;for(let i=0;i<kids.length;i++)if(kids[i].visible||force)kids[i].updateMatrixWorld(force);};}
   function skipHidden(o){if(o.__skipHidden||o.isCamera||keepWalking.has(o.name))return;o.__skipHidden=true;let stale=false;const base=o.updateMatrixWorld;
    o.updateMatrixWorld=function(force){if(!this.visible&&!force){stale=true;return;}if(stale){stale=false;force=true;}return base.call(this,force);};}
   return {
    update(time){
     const t=time/1000;if(t<next)return;next=t+every;
-    for(const child of scene.children)skipHidden(child);
+    for(const child of scene.children){skipHidden(child);if(names.includes(child.name))calm(child);}
     if(lastScan<0||t-lastScan>2){lastScan=t;rescan();
      // The same for pools of things that come and go (loot and its gun models, sparks, targets), two levels down.
-     for(const root of scene.children)if(POOLS.has(root.name))for(const a of root.children){skipHidden(a);for(const b of a.children)skipHidden(b);}}
+     for(const root of scene.children)if(POOLS.has(root.name)){walkShown(root);calm(root);for(const a of root.children){skipHidden(a);for(const b of a.children)skipHidden(b);}}}
     for(const o of tracked){const e=seen.get(o);if(!e)continue;
      if(e.frozen){if(!same(o,e.s)){o.matrixAutoUpdate=true;e.frozen=false;e.since=t;snap(o,e.s);stir(o);stats.thawed++;}continue;}
      if(!same(o,e.s)){snap(o,e.s);e.since=t;continue;}

@@ -176,6 +176,28 @@ window.createTwins=function(T,scene,{max=64}={}){
   inspect:()=>[...batches].map(([k,b])=>[k,b.slots.filter(Boolean).length])};
 };
 
+// A body between two poses, for phones. A distant fighter is posed every few frames, but walks on in between: its fifty
+// bones do not change among themselves, only the whole of it moves. So its matrices are worked out when it is posed, and in
+// between everything it carries is moved by the one matrix the body itself moved by: the skin through its bind matrix
+// (kept from the last pose, so the bones need not be read or sent to the graphics card again). The picture is the same.
+// mode: 0 as Three does it, 1 hold the pose and follow the body, 2 leave it all (out of sight). A forced call, or asking a
+// part for its world position, still gets the exact answer. thin: poses are being skipped, so remember each one. due: posed since
+// the matrices were last worked out (a slow frame takes several steps, and only one of them may pose).
+window.createBodyHold=function(T,root){
+ const base=root.updateMatrixWorld,inv=new T.Matrix4(),move=new T.Matrix4(),parts=[],kids=[];let kept=false,held=false,fresh=true;
+ const body={mode:0,thin:false,due:true,held:()=>held};
+ function keep(){let n=0,k=0;root.traverse(o=>{kids[k++]=o;kids[k++]=o.children.length;if(o===root||o.isBone)return;const p=parts[n]||(parts[n]={o:null,w:new T.Matrix4()});p.o=o;p.w.copy(o.matrixWorld);n++;
+   if(o.isSkinnedMesh&&o.skeleton&&!o.skeleton.__hold){const s=o.skeleton,update=s.update;s.__hold=true;s.update=function(){if(held&&!fresh)return;fresh=false;return update.call(this);};}});
+  parts.length=n;kids.length=k;inv.copy(root.matrixWorld).invert();kept=true;}
+ const same=()=>{for(let i=0;i<kids.length;i+=2)if(kids[i].children.length!==kids[i+1])return false;return true;};
+ root.updateMatrixWorld=function(force){
+  if(!force&&body.mode===2)return;
+  if(!force&&body.mode===1&&!body.due&&kept&&same()){held=true;if(root.matrixAutoUpdate)root.updateMatrix();if(root.parent)root.matrixWorld.multiplyMatrices(root.parent.matrixWorld,root.matrix);else root.matrixWorld.copy(root.matrix);
+   move.multiplyMatrices(root.matrixWorld,inv);for(const p of parts)p.o.matrixWorld.multiplyMatrices(move,p.w);return;}
+  held=false;fresh=true;body.due=false;base.call(this,force);if(body.thin||body.mode===1)keep();else kept=false;};
+ return body;
+};
+
 // What a phone leaves out when it cannot keep up. The resolution (createAdaptiveResolution) answers a slow graphics chip;
 // this answers a slow processor: when the page's own work fills the frame, small and distant things go first (levels 0
 // to 3). A level goes on after about a second of late frames and comes off only after ten easy seconds, so it does not
@@ -201,6 +223,7 @@ window.createSmallCull=function(T,{ratio=.006,keep=[]}={}){
  const exempt=o=>{if(o.__smallCull!==undefined&&o.__smallCullParent===o.parent)return o.__smallCull;let skip=!!(o.isSkinnedMesh||o.isInstancedMesh||o.userData?.alwaysDraw);
   for(let p=o.parent;p&&!skip;p=p.parent)if(keepSet.has(p.name))skip=true;o.__smallCull=skip;o.__smallCullParent=o.parent;return skip;};
  proto.intersectsObject=function(o){
+  if(o.isInstancedMesh&&!o.count)return false;// an empty batch still costs a whole draw's set-up
   if(on&&o.__twin)return false;// drawn by its shared batch (createTwins)
   if(on&&o.geometry){const g=o.geometry;if(!g.boundingSphere)g.computeBoundingSphere();const e=o.matrixWorld.elements,
     s2=Math.max(e[0]*e[0]+e[1]*e[1]+e[2]*e[2],e[4]*e[4]+e[5]*e[5]+e[6]*e[6],e[8]*e[8]+e[9]*e[9]+e[10]*e[10]),r2=g.boundingSphere.radius*g.boundingSphere.radius*s2,

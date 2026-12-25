@@ -140,6 +140,8 @@ float vergeNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(m
   const surfaceMesh=new T.Mesh(roadGeometry,roadMaterial);surfaceMesh.rotation.x=-Math.PI/2;surfaceMesh.position.y=.024;surfaceMesh.receiveShadow=true;section.add(surfaceMesh);
   section.userData.roadMeshes.push(surfaceMesh);
   {const edge=new T.Mesh(edgeGeometry,stone);edge.position.set(0,.025,0);edge.receiveShadow=true;section.add(edge);section.userData.roadMeshes.push(edge);}// both kerbs, one draw
+  // Phones: the pieces of all sections share one draw each (eden-quality.js createTwins).
+  if(window.edenTwins)section.children.forEach((m,k)=>{if(m.isMesh)window.edenTwins.add('road '+k,m);});
  }
  let roadFirst=-1,nightRoad=null;
  // The garden side of the first section is grassed over: the road only begins beyond the hidden door.

@@ -188,7 +188,9 @@ window.createCityPhysics=function(T,o={}){
    else{ph.pp.copy(ph.kp);ph.pq.copy(ph.kq);ph.kp.copy(c.g.position);ph.kq.copy(c.g.quaternion);}
   }
   acc+=dt;let n=Math.floor(acc/H);if(n>MAX_SUB){n=MAX_SUB;acc=H*n+Math.min(acc-H*n,H*.999);}acc-=n*H;alpha=clamp(acc/H,0,1);
-  for(let k=0;k<n;k++){
+  // Nothing here that can be pushed (no loose car, no wreckage): the steps in between would change nothing.
+  let loose=debris.size>0;if(!loose&&n>1)for(const c of cars)if(c.ph.dyn){loose=true;break;}
+  for(let k=loose?0:Math.max(0,n-1);k<n;k++){
    const f=(k+1)/n;
    for(const c of cars){const ph=c.ph,b=ph.body;
     if(!ph.dyn){va.lerpVectors(ph.pp,ph.kp,f);qa.slerpQuaternions(ph.pq,ph.kq,f);b.setNextKinematicTranslation({x:va.x,y:va.y,z:va.z});b.setNextKinematicRotation({x:qa.x,y:qa.y,z:qa.z,w:qa.w});continue;}
