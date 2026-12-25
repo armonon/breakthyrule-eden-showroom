@@ -55,6 +55,20 @@ window.createNightDistrict=function(T,scene,{stone,leafMat,layout,reduced,prepar
  const ROOFS=window.edenRoofs||{},eaveOf=s=>ROOFS[s.id]?.eave??s.h;root.add(staticRoot);
  function mesh(parent,geometry,material,x,y,z,sx=1,sy=1,sz=1){const m=new T.Mesh(geometry,material);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.receiveShadow=true;parent.add(m);return m;}
  const box=(p,m,x,y,z,w,h,d)=>mesh(p,cube,m,x,y,z,w,h,d);
+ // The paving round each landmark and the path to it. matrix-world.js lays scanned paving over it on a computer; a phone
+ // has no room for that, so there it wears a drawn picture of worn flags, 3 m to a tile.
+ const flags=!OLD&&!!window.edenRenderProfile?.().mobile;let paving=null;
+ function slab(p,x,y,z,w,h,d){
+  if(!flags)return box(p,marble,x,y,z,w,h,d);
+  if(!paving){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');let seed=29;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;g.fillStyle='#34372f';g.fillRect(0,0,256,256);
+   for(let r=0;r<5;r++)for(let i=0;i<4;i++){const v=104+rnd()*46|0,X=i*64+(r%2)*32,Y=r*51.2;g.fillStyle=`rgb(${v},${v},${v-8})`;for(const at of [X,X-256]){g.fillRect(at+1.5,Y+1.5,61,48.2);}}
+   for(let i=0;i<4200;i++){const v=50+rnd()*130|0;g.fillStyle=`rgba(${v},${v},${v-6},.2)`;g.fillRect(rnd()*256,rnd()*256,1+rnd()*2,1+rnd()*2);}
+   for(let i=0;i<34;i++){const X=rnd()*256,Y=rnd()*256,R=8+rnd()*30,f=g.createRadialGradient(X,Y,0,X,Y,R);f.addColorStop(0,i%3?'rgba(34,36,28,.34)':'rgba(58,72,40,.4)');f.addColorStop(1,'rgba(34,36,28,0)');g.fillStyle=f;g.fillRect(X-R,Y-R,R*2,R*2);}
+   const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.wrapS=map.wrapT=T.RepeatWrapping;map.anisotropy=4;paving=marble.clone();paving.map=map;paving.bumpMap=null;paving.roughness=.95;}
+  const m=box(p,paving,x,y,z,w,h,d),g=m.geometry=m.geometry.clone(),P=g.attributes.position,uv=g.attributes.uv;p.updateWorldMatrix(true,false);const at=new T.Vector3();m.updateMatrix();
+  for(let i=0;i<P.count;i++){at.fromBufferAttribute(P,i).applyMatrix4(m.matrix).applyMatrix4(p.matrixWorld);uv.setXY(i,at.x/3,at.z/3);}
+  return m;
+ }
  function column(p,x,z,h=4,r=.3){mesh(p,shaft,marble,x,h/2,z,r,h,r);box(p,marble,x,.12,z,r*3,.24,r*3);box(p,marble,x,h,z,r*3,.28,r*3);mesh(p,shaft,brass,x,h-.22,z,r*1.1,.09,r*1.1);}
  function arch(p,x,y,z,r,material=marble){const m=mesh(p,new T.TorusGeometry(r,.17,6,20,Math.PI),material,x,y,z);return m;}
  function windowBay(p,x,y,z,w=1,h=1.8){box(p,charcoal,x,y,z,w+.2,h+.2,.13);box(p,glow,x,y,z+.08,w,h,.06);box(p,brass,x,y,z+.13,.065,h,.09);box(p,brass,x,y,z+.13,w,.055,.09);box(p,marble,x,y-h/2-.1,z+.12,w+.45,.16,.35);}
@@ -84,7 +98,7 @@ window.createNightDistrict=function(T,scene,{stone,leafMat,layout,reduced,prepar
  for(const s of layout.landmarks){
   const p=new T.Group();p.name=s.name;p.position.set(s.x,0,s.z);staticRoot.add(p);p.updateWorldMatrix(true,false);
   const facade=plaster.clone();facade.color.set(s.color);if(!OLD)facade.userData.mxWash=WASHED.has(s.id);
-  box(p,marble,0,-.07,0,s.w+3,.12,s.d+3);
+  slab(p,0,-.07,0,s.w+3,.12,s.d+3);
   const model=MODELS[s.id];
   const shell=model?new T.Group():p,q=model&&!model.keepInterior?shell:p;
   if(model){shell.name=s.name+' (procedural fallback)';shell.userData.landmarkModel=true;shell.position.copy(p.position);root.add(shell);loadModel(s,model,shell);
@@ -140,7 +154,7 @@ window.createNightDistrict=function(T,scene,{stone,leafMat,layout,reduced,prepar
    for(const side of [-1,1]){column(q,side*5.8,-4,1.2,.5);mesh(q,shaft,marble,side*5.8,2,-4,.24,1.4,.42);mesh(q,orb,marble,side*5.8,2.95,-4,.25,.35,.25);}
   }
   // A pale approach is visible from the road and doubles as an escape route.
-  const tx=11.7-s.x;box(p,marble,tx/2,-.012,s.d/2+3,Math.abs(tx),.04,1.8);
+  const tx=11.7-s.x;slab(p,tx/2,-.012,s.d/2+3,Math.abs(tx),.04,1.8);
   // The stand-in shown until (and beyond the reach of) the real model: one draw per material (static-merge.js).
   if(model){if(!OLD)dressStandIn(s,shell,facade);window.mergeStatic?.(T,shell);}
  }

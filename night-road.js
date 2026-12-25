@@ -12,8 +12,10 @@ window.createNightRoad=function(T,scene,{sections,roadX,roadStart,nightStart=roa
  // contrasted, with the root in the ground's shade and the top in the crown's.
  const nightBark=bark.clone();nightBark.color.set(0x8a7f70);
  nightBark.onBeforeCompile=sh=>{sh.vertexShader='varying float vTrunkY;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vTrunkY=position.y;');
-  sh.fragmentShader='varying float vTrunkY;\n'+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n diffuseColor.rgb*=clamp(dot(diffuseColor.rgb,vec3(.333))*9.,.3,1.5)*mix(.45,1.,smoothstep(0.,.9,vTrunkY))*mix(1.,.4,smoothstep(1.7,3.2,vTrunkY));');};
- nightBark.customProgramCacheKey=()=>'night-bark-1';
+  sh.fragmentShader='varying float vTrunkY;\n'+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n diffuseColor.rgb*=clamp(dot(diffuseColor.rgb,vec3(.333))*9.,.3,1.5)*mix(.45,1.,smoothstep(0.,.9,vTrunkY))*mix(1.,.4,smoothstep(1.7,3.2,vTrunkY));')
+   // With the moon behind a tree its near side caught a grazing gloss that turned dark bark white.
+   .replace('#include <lights_fragment_end>','#include <lights_fragment_end>\n reflectedLight.directSpecular*=.1;reflectedLight.indirectSpecular*=.2;');};
+ nightBark.customProgramCacheKey=()=>'night-bark-2';
  for(const section of sections){
   const root=new T.Group();root.name='Night road woodland';section.add(root);
   // Woodland uses the garden's tree and fern templates (eden-flora.js); one wood + one leaf mesh per template.
