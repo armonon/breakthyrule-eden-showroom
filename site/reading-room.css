@@ -942,3 +942,4 @@ html.bkv-open{overflow:hidden}
 @media(prefers-reduced-motion:reduce){#btr-reader .rdr-player{animation:none!important}#btr-reader .rdr-player-main{animation:none!important}}
 ::highlight(rdr-say){background-color:#f0cf72;color:#241a0c}
 .rdr-open .rr-toast{bottom:max(88px,calc(env(safe-area-inset-bottom) + 78px))!important}
+#btr-reader#btr-reader .rdr-page a:not(.rdr-cta,.rdr-ghost){color:var(--accent)!important}

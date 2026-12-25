@@ -6,11 +6,12 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png?v=bitmap-1"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=bitmap-1"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&amp;family=DM+Sans:wght@400;500;600;700&amp;display=swap" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="/loading-apple.css?v=29a7d9a3916c7adb"><link rel="stylesheet" href="/worlds.css?v=dac6d1f0cb1d031d">
-<link rel="stylesheet" href="/open-world-mode.css?v=a38f322bd3f14f62"><link rel="stylesheet" href="/eden-bag.css?v=d6674e6374b22ef8">
+<link rel="stylesheet" href="/open-world-mode.css?v=a38f322bd3f14f62">
+ <link rel="stylesheet" href="/eden-bag.css?v=d6674e6374b22ef8">
  <link rel="stylesheet" href="/combat.css?v=8a7f258bb75ee408">
  <link rel="stylesheet" href="/battle-arena.css?v=3ae5f5cfbd85cdb9">
  <link rel="stylesheet" href="/open-world-apple.css?v=ef25936f5dd80a6f">
-<link rel="stylesheet" href="/pad-buttons.css?v=d9cbe33841b3b66c">
+<link rel="stylesheet" href="/game-type.css?v=11ea584b9097d785"><link rel="preload" href="/fonts/special-elite-latin.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fonts/jersey-15-latin.woff2" as="font" type="font/woff2" crossorigin><script src="/game-type.js?v=234dd892e86be17b"></script><link rel="stylesheet" href="/pad-buttons.css?v=d9cbe33841b3b66c">
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#0b1618;font:13px/1.45 ui-monospace,Menlo,monospace}
 #scene{position:fixed;inset:0;touch-action:none}#scene canvas{display:block}
@@ -61,7 +62,7 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 <script defer src="/eden-style-lab.js?v=cde78b33bf99d7a5"></script>
  <script defer src="/eden-post.js?v=c39b61d7b670845f"></script>
  <script defer src="/eden-atmosphere.js?v=e9a3f1e6fc5e5ffc"></script>
- <script defer src="/eden-quality.js?v=045ffa194cdb6f3e"></script>
+ <script defer src="/eden-quality.js?v=eafbd1cbdea387de"></script>
  <script defer src="/world-model-prep.js?v=ebba97784c1e9338"></script>
  <script defer src="/render-warmup.js?v=aca372e2f732021c"></script>
  <script defer src="/movement-state.js?v=9caee36084b07234"></script>
@@ -84,7 +85,7 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
  <script defer src="/fort-siege.js?v=e1f84c528840e600"></script>
  <script defer src="/fort-audio.js?v=e9fae479e00c3559"></script>
  <script defer src="/sky-realm-plans.js?v=1aff138d6abc67e3"></script>
- <script defer src="/sky-realm.js?v=bd2cbce9c50fb994"></script>
+ <script defer src="/sky-realm.js?v=971a6d73e30a717c"></script>
  <script defer src="/footsteps.js?v=bd1931b293207c9e"></script>
  <script defer src="/collection.js?v=417faf09d1a91570"></script>
  <script defer src="/garment-catalog.js?v=6d1732809391f729"></script>
@@ -113,12 +114,12 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
  <script defer src="/range-drill.js?v=6fd2506306aadfa7"></script>
  <script defer src="/combat.js?v=a47480e98aa085f5"></script>
  <script defer src="/battle-enemies.js?v=0c3f2fc7fa89c30d"></script>
- <script defer src="/battle-arena.js?v=8d32deefedb0d0d4"></script>
+ <script defer src="/battle-arena.js?v=281983466af4086d"></script>
  <script defer src="/open-world-apple.js?v=45ddbf213c85766b"></script>
  <script defer src="/open-world-dark.js?v=48f4d3d5e62c32ba"></script>
  <script defer src="/open-world-stalker.js?v=761e5e8468093a06"></script>
  <script defer src="/open-world-mode.js?v=d6bea0545b8d3249"></script>
- <script defer src="/open-world.js?v=59dbfcfe9c7100c9"></script>
+ <script defer src="/open-world.js?v=6b0fbacdb48c6f0f"></script>
 <script src="/gl-lost.js?v=2a196081ffa6a4bb"></script>
 </head><body>
 <div id="world-loading" class="in" role="status" aria-live="polite"><div class="wl-card"><span class="btr-apple" aria-hidden="true"><i></i></span><small class="wl-kicker">BREAK THY RULE</small><h2 class="wl-title">The Free World</h2><p class="wl-sub">Fetching the game</p><div class="wl-meter"><div class="wl-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Loading"><i></i></div><span class="wl-pct">0%</span></div></div><span class="wl-brand" aria-hidden="true">BREAK THY RULE</span></div>

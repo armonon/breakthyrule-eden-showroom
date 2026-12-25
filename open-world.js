@@ -26,13 +26,10 @@ const gen=G.createWorldGenerator(genOptions),C=gen.CHUNK,CELL=gen.CELL,RES=gen.R
 const LANDMARK_URL={temple:'moon-temple',observatory:'shrine-observatory',playhouse:'mayan-theatre',hotel:'citadel-hotel',gardens:'egyptian-gardens',girard:'girard-gate',latheatre:'palace-of-mirrors',stjames:'redwood-chapel',vibiana:'first-cathedral',methodist:'campanile',immanuel:'high-tower',baptist:'three-arches',christian:'rose-window',firstcong:'organ-tower'};
 
 /* ------------------------------------------------------------------ scene */
-const stage=$('scene'),renderer=new T.WebGLRenderer({antialias:!phone,powerPreference:'high-performance'});
-renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio||1,phone?1:1.25));if(phone)renderer.capabilities.maxTextureSize=Math.min(renderer.capabilities.maxTextureSize,512);
-renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.AgXToneMapping;renderer.toneMappingExposure=1.5;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;renderer.shadowMap.autoUpdate=false;
+const stage=$('scene'),renderer=G.edenCreateRenderer(T,{antialias:!phone,ratio:Math.min(devicePixelRatio||1,phone?1:1.25),mobile:phone});
 stage.append(renderer.domElement);G.showroomEnableKTX2?.(renderer);
 const scene=new T.Scene(),FAR=RADIUS*C+120,camera=new T.PerspectiveCamera(62,innerWidth/innerHeight,.05,DARK?Math.min(FAR,phone?110:150):FAR);G.edenCamera=camera;
-const hemi=new T.HemisphereLight(0xdceffc,0x5a6538,1.35),sun=new T.DirectionalLight(0xffe4ad,3.2);sun.position.set(-23,19,-48);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.035;sun.shadow.bias=-.00015;
-const fill=new T.DirectionalLight(0xe4edff,.35);fill.position.set(10,9,18);scene.add(hemi,sun,fill);
+const {hemi,sun}=G.edenLightRig(T,scene);
 G.edenBaked=PLAIN?null:G.createEdenBakedLight?.(T,{onShadowChange:()=>{renderer.shadowMap.needsUpdate=true;}});G.edenBaked?.setWorld('beyond');
 
 /* --------------------------------------------------------------- district */
@@ -77,14 +74,14 @@ const NIGHT=new T.Color(.15,.19,.2),LAND=NIGHT.clone().multiplyScalar(5.2),landM
 // The land's surface detail, worked out per pixel from where it is in the world (no textures, no extra draws): broad
 // patches of lusher and drier grass, mown-looking streaks that follow the ground, fine blade grain up close that fades
 // with distance, bare earth on steep ground, and grit on roads and plazas. Vertex colour still says what the ground is.
-landMat.onBeforeCompile=sh=>{
+landMat.onBeforeCompile=sh=>{sh.uniforms.uWorld={value:world.position};      // the live origin shift, so the pattern stays put when the world is moved under the player
  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vLandW;varying float vLandUp;').replace('#include <begin_vertex>','#include <begin_vertex>\nvLandW=(modelMatrix*vec4(transformed,1.)).xyz;vLandUp=normalize(mat3(modelMatrix)*normal).y;');
  sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
-varying vec3 vLandW;varying float vLandUp;
+varying vec3 vLandW;varying float vLandUp;uniform vec3 uWorld;
 float lh(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
 float ln(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(lh(i),lh(i+vec2(1,0)),f.x),mix(lh(i+vec2(0,1)),lh(i+vec2(1,1)),f.x),f.y);}
 float lf(vec2 p){return ln(p)*.5+ln(p*2.07+17.)*.3+ln(p*4.3+41.)*.2;}`).replace('#include <color_fragment>',`#include <color_fragment>
-{vec2 w=vLandW.xz;float dist=length(vLandW-cameraPosition),near=1.-smoothstep(6.,38.,dist),mid=1.-smoothstep(60.,260.,dist);
+{vec2 w=vLandW.xz-uWorld.xz;float dist=length(vLandW-cameraPosition),near=1.-smoothstep(6.,38.,dist),mid=1.-smoothstep(60.,260.,dist);
  float green=clamp((diffuseColor.g-max(diffuseColor.r,diffuseColor.b))*9.,0.,1.);
  float broad=lf(w*.021),patch2=lf(w*.09+90.),streak=ln(vec2(w.x*.9+ln(w*.05)*6.,w.y*.07)),blade=ln(w*7.)*.6+ln(w*19.)*.4;
  vec3 grass=diffuseColor.rgb*mix(vec3(.62,.72,.5),vec3(1.22,1.16,.82),broad);          // lush to dry
@@ -93,16 +90,22 @@ float lf(vec2 p){return ln(p)*.5+ln(p*2.07+17.)*.3+ln(p*4.3+41.)*.2;}`).replace(
  vec3 earth=vec3(.3,.24,.17)*(dot(diffuseColor.rgb,vec3(.4))+.25)*(.8+.4*patch2);
  grass=mix(earth,grass,smoothstep(.72,.93,vLandUp+(.06*blade-.03)));                    // steep ground wears bare
  vec3 hard=diffuseColor.rgb*(mix(1.,.86+.28*ln(w*1.7),mid))*mix(1.,.8+.4*ln(w*11.),near);
- diffuseColor.rgb=mix(diffuseColor.rgb,mix(hard,grass,green),smoothstep(.5,.6,vLandUp));}`);          // trees and walls share this material: only ground is dressed
+ // trees and walls share this material. Foliage is broken into clumps of leaf and shadow, darker underneath and inside
+ vec3 q=(vLandW-uWorld)*vec3(1.9,2.6,1.9);float leaf=ln(q.xz+q.y*.7)*.55+ln(q.xz*3.1-q.y*1.9)*.45,tuft=smoothstep(.3,.75,leaf);
+ vec3 tree=diffuseColor.rgb*mix(vec3(.42,.5,.45),vec3(1.35,1.3,.85),tuft)*(.75+.35*smoothstep(-.2,.6,vLandUp));
+ vec3 other=mix(diffuseColor.rgb,tree,green*mid);
+ diffuseColor.rgb=mix(other,mix(hard,grass,green),smoothstep(.5,.6,vLandUp));}`);          // trees and walls share this material: only ground is dressed
+ // Phones: the same look from fewer noise reads (two octaves for the broad patches, no flower drifts), as this covers most of the screen.
+ if(phone)sh.fragmentShader=sh.fragmentShader.replace('return ln(p)*.5+ln(p*2.07+17.)*.3+ln(p*4.3+41.)*.2;','return ln(p)*.62+ln(p*2.6+17.)*.38;').replace(/ grass=mix\(grass,grass\*vec3\(1\.5,1\.32,\.7\)[^\n]*\n/,'\n');
 };
-landMat.customProgramCacheKey=()=>'land-detail-2';
+landMat.customProgramCacheKey=()=>'land-detail-5'+(phone?'p':'');
 const glowTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,236,200,1)');r.addColorStop(.25,'rgba(255,200,130,.55)');r.addColorStop(1,'rgba(255,170,90,0)');g.fillStyle=r;g.fillRect(0,0,64,64);return new T.CanvasTexture(c);})();
 const lampMat=new T.PointsMaterial({map:glowTex,size:4.5,sizeAttenuation:true,transparent:true,depthWrite:false,blending:T.AdditiveBlending,color:0xffd9a6});
 
 if(DARK){
  lighting?.set({environment:false});scene.environment=null;atmosphere?.set({fireflies:0,cones:0,life:0,dust:0});
  post?.setLights({lamps:()=>[]});post?.set({exposure:0,haze:0,rays:0,flare:0,grain:.045,bloom:.26,vignette:.34});
- dark=G.createOpenWorldDark({T,scene,camera,renderer,garden,phone,reduced,lights:[hemi,sun,fill],landMats:[landMat,builtMat,lampMat]});
+ dark=G.createOpenWorldDark({T,scene,camera,renderer,garden,phone,reduced,lights:[hemi,sun,...scene.children.filter(l=>l.isLight&&l!==hemi&&l!==sun)],landMats:[landMat,builtMat,lampMat]});
 }
 
 // The saved differences from the seed, per chunk. Everything else is regenerated.

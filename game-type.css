@@ -1,0 +1,28 @@
+/* The games' lettering (owner's choice, December 2026): every game's menus and loading screens are set in one of
+   three faces: a typewriter (Special Elite), the cursive wordmark face (Ballet) and a RuneScape-style pixel face
+   (Jersey 15; open licence, RuneScape's own font is Jagex's and is not used). It covers everything written on a game
+   page, HUDs included; only load it on game pages. Loaded last. */
+@font-face{font-family:'BTR Type';src:url(/fonts/special-elite-latin.woff2) format('woff2');font-display:swap}
+@font-face{font-family:'BTR Rune';src:url(/fonts/jersey-15-latin.woff2) format('woff2');font-display:swap}
+@font-face{font-family:'BTR Script';src:url(/fonts/ballet-latin.woff2) format('woff2');font-display:swap}
+:root{--gt-type:'BTR Type','Special Elite','Courier Prime','Courier New',monospace;
+ --gt-rune:'BTR Rune','Jersey 15','BTR Type','Courier New',monospace;
+ --gt-script:'BTR Script',Ballet,'Snell Roundhand','Apple Chancery',cursive}
+
+/* Everything written on a game page: typewriter. Left alone: the shop's shared header, and fixed-width readouts. */
+body:not(#_#_#_),body:not(#_#_#_) :not(#btr-site-header,#btr-site-header *,pre,code,pre *,#perf-hud,#perf-hud *){font-family:var(--gt-type)!important;font-synthesis:none}
+
+/* Names, headings and everything you press: the pixel face. */
+body:not(#_#_#_) :is(h1,h2,h3,h4,strong,caption,button,button strong,summary,legend,label,th,select,kbd,[role=tab],[role=button],a[class],.wl-kicker,.wl-pct):not(#btr-site-header *,pre *,#perf-hud *){font-family:var(--gt-rune)!important}
+
+/* A loading screen's own name, where it is written in small letters: cursive (worlds.js marks a name in capitals
+   `wl-caps`; it stays in the pixel face, since the script's capitals cannot be read in a row). */
+#world-loading .wl-title:not(.wl-caps):not(#_#_#_#_),#entry-loading h1:not(#_#_#_#_),#veil h1:not(#_#_#_#_),#fw-title .fw-name:not(#_#_#_#_),#loading:not(#_#_#_#_),.gt-script:not(#_#_#_#_#_){font-family:var(--gt-script)!important;font-weight:400!important;
+ text-transform:none!important;letter-spacing:0!important;line-height:1.25!important;font-size:clamp(44px,8vw,84px)!important}
+h1.gt-script:not(#_#_#_#_#_#_){font-size:clamp(40px,6vw,60px)!important}
+#veil h1{margin-bottom:.35em!important}
+#world-loading .wl-title:not(.wl-caps){margin-top:.25em!important}
+#loading:not(#_#_#_#_#_){font-size:clamp(34px,6vw,54px)!important;color:#161616}
+
+/* Eden's menu skin (eden-mmo.css) takes its two faces from these. */
+:root,body,body.eden-menus{--mmo-serif:var(--gt-rune);--mmo-mono:var(--gt-type)}

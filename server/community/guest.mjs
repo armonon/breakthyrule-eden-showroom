@@ -53,6 +53,13 @@ function itemPresentation(item, kind) {
   return { ...value, parent: UUID.test(item.parent || '') ? item.parent : null };
 }
 
+// Nobody else signs as the shop. Lookalike spellings count: accents, spaces, punctuation and digits for letters are undone.
+const LOOKALIKE = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't', '@': 'a', $: 's', '!': 'i', '|': 'l', '\u0430': 'a', '\u0435': 'e', '\u043e': 'o', '\u0440': 'p', '\u0441': 'c', '\u0443': 'y', '\u0456': 'i', '\u0442': 't', '\u043a': 'k', '\u043c': 'm', '\u043d': 'h', '\u0432': 'b' };
+export function reservedName(name) {
+  const plain = [...name.normalize('NFKD').toLowerCase()].map(c => LOOKALIKE[c] || c).join('').replace(/[^a-z]/g, '');
+  return /breakthyrule|breakthyru[il]e|moderator|administrator/.test(plain) || /^(the)?(btr|admin|mod|owner|official|staff|support|shop|studio|webmaster)(team|staff|support|official|admin)?$/.test(plain);
+}
+
 export function createGuestHandler({ env = process.env, fetchImpl = globalThis.fetch, now = Date.now, random = () => randomBytes(32).toString('hex'), siteOrigin = ORIGINS, timeoutMs = 8000 } = {}) {
   const origins = new Set([].concat(siteOrigin));
   const bridgeSecret = env.BTR_COMMUNITY_BRIDGE_SECRET || '';
@@ -123,6 +130,7 @@ export function createGuestHandler({ env = process.env, fetchImpl = globalThis.f
         if (typeof input.name !== 'string' || /[\u0000-\u001f\u007f]/.test(input.name)) throw fail(400, 'Choose a name of up to 40 characters.', 'bad_request');
         name = input.name.replace(/\s+/g, ' ').trim();
         if (name.length > 40) throw fail(400, 'Choose a name of up to 40 characters.', 'bad_request');
+        if (reservedName(name)) throw fail(400, 'That name is kept for the shop. Please choose another.', 'reserved_name');
       }
       const text = input.body.trim();
       if (NAME.test(text + '\n')) throw fail(400, 'Start your message with something other than the name mark.', 'bad_request');

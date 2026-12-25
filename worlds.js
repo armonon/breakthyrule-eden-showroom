@@ -103,7 +103,7 @@
     inspect:()=>({ready:!!r,failed,playing:!!video&&!video.paused,dissolve:+dis.toFixed(2)})};
   })();
   let shownAt=0,entering=false,settling=false;
-  function show(title,sub='',kicker='BREAKTHYRULE',quick=false){shownAt=performance.now();q('.wl-kicker').textContent=kicker;q('.wl-title').textContent=title;q('.wl-sub').textContent=sub;progress(0);el.hidden=false;el.classList.remove('out','card');void el.offsetWidth;el.classList.add('in');if(!quick)film.start();}
+  function show(title,sub='',kicker='BREAKTHYRULE',quick=false){shownAt=performance.now();q('.wl-kicker').textContent=kicker;/* names arrive in capitals; the loading screen sets them in cursive, which needs small letters (owner's choice) */if(title&&title===title.toUpperCase())title=title.toLowerCase().replace(/(^|[\s\-])([a-z])/g,(m,a,b)=>a+b.toUpperCase()).replace(/(?!^) (Of|The|And|In|On|At|To|A) /g,m=>m.toLowerCase());q('.wl-title').textContent=title;q('.wl-sub').textContent=sub;progress(0);el.hidden=false;el.classList.remove('out','card');void el.offsetWidth;el.classList.add('in');if(!quick)film.start();}
   function progress(k){const n=Math.round(Math.max(0,Math.min(1,k))*100);q('.wl-bar i').style.width=n+'%';q('.wl-bar').setAttribute('aria-valuenow',n);q('.wl-pct').textContent=n+'%';}
   function hide(){film.stop();el.classList.remove('in');el.classList.add('out');setTimeout(()=>{if(el.classList.contains('out'))el.hidden=true;},620);}
   const frame=()=>new Promise(r=>requestAnimationFrame(()=>r()));

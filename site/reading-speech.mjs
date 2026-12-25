@@ -23,6 +23,7 @@ const REIGN = /\b(Henry|Edward|Charles|James|George|William|Louis|Richard|John|P
 export function speakable(text) {
   let t = ' ' + text + ' ';
   t = t.replace(/([a-z][.,;:!?]?[”"’')]*)\d{1,2}(?=[\s,.;:)])/g, '$1').replace(/(?<=\s|^)[*^†‡§•»♦]+\d?(?=\s)|[*^†‡]+/g, '');             // the marks that send the eye to a footnote
+  t = t.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, '');
   t = t.replace(/(\d\.)\d{1,2}(?=\s+[“"‘(]?[A-Z])/g, '$1').replace(/^(\s*)([IVXL]{1,6})\.\s(?=[“"A-Z])/, (m, gap, n) => roman(n) ? gap + number(roman(n)) + '. ' : m);
   t = t.replace(/\{[^}]*\}|\[(?:sic|\d+)\]/gi, '').replace(/[[\]{}]/g, ' ');
   for (const [from, to] of SHORT) t = t.replace(from, to);
@@ -41,9 +42,9 @@ export function speakable(text) {
 const ABBREVIATED = /(?:\b(?:Mr|Mrs|Ms|Dr|St|Rev|Prof|Capt|Col|Gen|Lieut|Sir|Hon|Messrs|Esq|vol|vols|ch|chap|p|pp|no|nos|fig|figs|cf|viz|etc|ed|edit|lib|cap|i\.e|e\.g|ibid|op|cit|loc|sec|sect|Jan|Feb|Aug|Sept|Oct|Nov|Dec|ft|lb|lbs)|(?:^|[\s.(“"‘])[A-Z])\.$/i;
 export function sentences(text) {
   const out = []; let from = 0;
-  for (const match of text.matchAll(/[.!?…]+["”’')\]]*\d{0,2}\s+(?=["“‘'(\[—]*\s?[A-Z\d])/g)) {
+  for (const match of text.matchAll(/[.!?…]+["”’')\]]*[\d⁰¹²³⁴⁵⁶⁷⁸⁹]{0,2}\s+(?=["“‘'(\[—]*\s?[A-Z\d])/g)) {
     const end = match.index + match[0].length, before = text.slice(from, match.index + match[0].trimEnd().length);
-    if (match[0][0] === '.' && ABBREVIATED.test(before.replace(/["”’')\]]+$/, ''))) continue; out.push([from, end]); from = end;
+    if (match[0][0] === '.' && ABBREVIATED.test(before.replace(/["”’')\]⁰¹²³⁴⁵⁶⁷⁸⁹]+$/, ''))) continue; out.push([from, end]); from = end;
   }
   if (from < text.length && text.slice(from).trim()) out.push([from, text.length]);
   return out;
