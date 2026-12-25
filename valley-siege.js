@@ -41,11 +41,13 @@
   s.followers=p.p.map((q,i)=>{const home=s.buildings[q[10]],a=i*2.399,d=3+Math.sqrt(i)*2.1,x=home?home.x+Math.sin(home.yaw)*(4.6+i%3*.7):L.HEARTH.x+Math.sin(a)*d,z=home?home.z+Math.cos(home.yaw)*(4.6+i%3*.7):L.HEARTH.z+Math.cos(a)*d;return {...like,id:id++,name:q[0],body:q[1],tint:q[2],x:r3(x),z:r3(z),yaw:r3(a%6.28),age0:q[3],born:t,trade:q[4]||null,traits:[...q[5]],skills:Object.fromEntries(keys.map((k,j)=>[k,q[6][j]])),health:q[9],sick:0,home:home?home.id:0,bonds:{},memories:[],parents:[],kids:[],spouse:0,doubt:20,words:null,love0:q[7],fear0:q[8],pace:r3(.94+(i*7%10)/60),seen:t,mind:{needs:{hunger:15,energy:10},feelings:{love:q[7],fear:q[8]},offset:0}};});
   s.nextId=id+10;return s;}
 
- // the bravest grown-ups; the strongest of them carry the heavy hammers, the timid throw from a distance
+ // the bravest grown-ups; the strongest of them carry the heavy hammers, the timid throw from a distance. The village's trades
+ // show: masons and builders put weight behind the hammers, each guard (two at most) brings one more, a smith sharpens everybody
  function army(p){const w=p.b.filter(b=>b[0]==='workshop'&&b[5]).reduce((m,b)=>Math.max(m,b[1]),0),hall=p.b.filter(b=>b[0]==='armory'&&b[5]).reduce((m,b)=>Math.max(m,b[1]),0),brave={brave:.5,proud:.2,curious:.15,timid:-.8,lazy:-.1,kind:-.25,devout:0,doubter:0},score=q=>q[6][5]*.014+(q[4]==='guard'?.6:0)+q[5].reduce((s,t)=>s+(brave[t]||0),0)+(q[3]<18||q[3]>55?-2:0)+(q[9]<50?-2:0)+q[7]*.002;
-  const l=p.p.map((q,i)=>[score(q),i,q]).filter(a=>a[0]>-1).sort((a,b)=>b[0]-a[0]||a[1]-b[1]).slice(0,clamp(Math.round(p.p.length*.34)+2+hall,3,12+hall));let kegs=hall*2;
+  const grown=(...t)=>p.p.filter(q=>q[3]>=16&&t.includes(q[4])).length;
+  const l=p.p.map((q,i)=>[score(q),i,q]).filter(a=>a[0]>-1).sort((a,b)=>b[0]-a[0]||a[1]-b[1]).slice(0,clamp(Math.round(p.p.length*.34)+2+hall,3,12+hall)+Math.min(2,grown('guard')));const hammer=Math.min(.2,grown('mason','builder')*.04),edge=grown('smith')?.05:0;let kegs=hall*2;
   // with an armory some carry powder; the more it has grown, the more of them and the better everybody is armed
-  return l.map(([,,q],i)=>({kind:kegs>0&&i%3===2&&kegs--?'bomber':i%4===1?'breaker':i%4===3?'slinger':'taker',name:q[0],body:q[1],tint:q[2],strong:r3(1+q[6][5]*.005+w*.1+hall*.12)}));}
+  return l.map(([,,q],i)=>{const kind=kegs>0&&i%3===2&&kegs--?'bomber':i%4===1?'breaker':i%4===3?'slinger':'taker';return {kind,name:q[0],body:q[1],tint:q[2],strong:r3(1+q[6][5]*.005+w*.1+hall*.12),power:r3(1+edge+(kind==='breaker'?hammer:0))};});}
 
  function create(plan,Sim){const village=saved(plan.village,Sim,plan.seed),snap=JSON.stringify(village),sim=Sim.create({saved:village}),raid=sim.raid(),log=[],api={sim,n:0,log,result:null,recording:null,step,cast,order,drop,get reserve(){return sim.state.raid?.reserve||[];},get purse(){return sim.state.raid?.purse||0;}};
   raid.begin({by:'player',army:plan.army,angle:ANGLE[plan.side]??0,share:SHARE,recordStart:snap,led:true});

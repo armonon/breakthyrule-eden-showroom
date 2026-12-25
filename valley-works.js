@@ -188,9 +188,20 @@
   function suggest(x,z,kind=null){if(S.faith<4)return {ok:false,why:'faith'};const c=L.index(x,z);if(c<0||!open[c]||!W.reachable(c))return {ok:false,why:'ground'};S.faith-=4;S.wish={x,z,kind,until:now()+W.DAY*1.2};note(`A sign on the ground ${where(x,z)}. They are talking about what you mean by it.`,'love');emit('wish',{x,z});for(const f of W.mine())if(dist(f.x,f.z,x,z)<24){f.seen=now();}return {ok:true};}
   // Defences are the one thing the god places outright: a tower, a pit or the armory, exactly where the finger points. It costs
   // faith; the wood, the stone and the work are still the village's own.
-  const DECREE={tower:10,trap:5,armory:12};
-  function decree(kind,x,z){const cost=DECREE[kind];if(!cost)return {ok:false,why:'kind'};if(W.mine().length<5)return {ok:false,why:'few'};if(count(kind)>=KINDS[kind].max)return {ok:false,why:'most'};if(S.faith<cost)return {ok:false,why:'faith'};if(!fits(kind,x,z))return {ok:false,why:'ground'};
+  const DECREE={tower:10,trap:5,armory:12,wall:8};
+  function decree(kind,x,z){const cost=DECREE[kind];if(!cost)return {ok:false,why:'kind'};if(W.mine().length<5)return {ok:false,why:'few'};if(kind==='wall')return rampart(x,z,cost);if(count(kind)>=KINDS[kind].max)return {ok:false,why:'most'};if(S.faith<cost)return {ok:false,why:'faith'};
+   // a finger is not a surveyor: the nearest ground that will take it, within a few paces of where they pointed
+   if(!fits(kind,x,z)){let hit=null;for(let r=1.5;r<=9&&!hit;r+=1.5)for(let i=0;i<12;i++){const px=x+Math.sin(i*.5236)*r,pz=z+Math.cos(i*.5236)*r;if(fits(kind,px,pz)){hit=[px,pz];break;}}if(!hit)return {ok:false,why:'ground'};[x,z]=hit;}
    S.faith-=cost;const b=W.place(kind,x,z,{card:{by:'',byId:0,why:'you commanded it',votes:0,of:0,mind:'rule',day:day(),bid:true}});note(`You point ${where(x,z)}: ${a_(KINDS[kind].name[0])} is to stand there. Nobody argues.`,'big');emit('site',{id:b.id});emit('wish',{x,z});for(const f of W.mine())if(dist(f.x,f.z,x,z)<30)f.seen=now();return {ok:true,id:b.id};}
+  // A wall is not put down where the finger is: the finger picks a side, and the stretch of the ring nearest it is laid out,
+  // up to four pieces side by side, with a gate wherever the ring has one
+  function rampart(x,z,cost){if(S.ring&&!walls.missing())return {ok:false,why:'most'};if(S.faith<cost)return {ok:false,why:'faith'};const had=!!S.ring,R=walls.ring();if(!R)return {ok:false,why:'ground'};
+   const P=walls.POSTS,want=i=>!R.none.includes(i)&&!walls.piece(i),off=i=>root.ValleyWalls.toSegment(x,z,...walls.segment(i)),first=[...Array(P).keys()].filter(want).sort((a,b)=>off(a)-off(b))[0];
+   const [a,b]=first===undefined?[[0,0],[0,0]]:walls.segment(first),turn=Math.atan2((a[0]+b[0])/2-L.HEARTH.x,(a[1]+b[1])/2-L.HEARTH.z)-Math.atan2(x-L.HEARTH.x,z-L.HEARTH.z);
+   // nothing left to raise within a sixth of a turn of where they pointed
+   if(first===undefined||Math.abs(((turn%6.2832)+9.4248)%6.2832-3.1416)>1.05){if(!had)S.ring=null;return {ok:false,why:'most'};}
+   const run=[first];let lo=first,hi=first;while(run.length<4){const l=(lo+P-1)%P,r=(hi+1)%P,cl=want(l)&&!run.includes(l),cr=want(r)&&!run.includes(r);if(!cl&&!cr)break;if(cl&&(!cr||off(l)<=off(r))){run.unshift(l);lo=l;}else{run.push(r);hi=r;}}
+   S.faith-=cost;const q=walls.raise({run},{by:'',byId:0,why:'you commanded it',votes:0,of:0,mind:'rule',day:day(),bid:true});note(`You point ${where(x,z)}: a wall is to stand there. Nobody argues.`,'big');for(const o of S.buildings)if(o.run===q.run)emit('site',{id:o.id});emit('wish',{x,z});for(const f of W.mine())if(dist(f.x,f.z,x,z)<30)f.seen=now();return {ok:true,id:q.id,n:run.length};}
   function command(k){if(!LAWS[k])return false;const i=S.laws.indexOf(k);if(i>=0){S.laws.splice(i,1);note(`You take back the commandment “${LAWS[k].name}”.`,'');}else{if(S.laws.length>=2)S.laws.shift();S.laws.push(k);const m=W.mine().filter(folk.adult),stub=m.find(f=>folk.has(f,'doubter')||folk.has(f,'proud'));note(`A new commandment: “${LAWS[k].name}”.${stub?` ${stub.name} is not impressed.`:''}`,'big');for(const f of m)f.seen=now();}W.fact('law');emit('law',{k});return true;}
   return {walls,lookout,tick,answer,forbid,suggest,decree,DECREE,command,law,lack,site,fits,ground,propose,unfinished,count,tierOf,weight,begin,nameOf,limit,where,side};
  }

@@ -102,3 +102,5 @@ body.world.visiting #person:not([hidden]){display:flex!important}
 /* A phone: what the valley tells you never lies over the council's card. */
 @media (max-width:760px) and (min-height:481px){body:has(#council.folded:not([hidden])) #notes{top:calc(var(--top) + 242px)}body:has(#council:not([hidden]):not(.folded)) #notes{top:auto;bottom:calc(var(--bottom) + 92px)}}
 #veil .btr-apple{margin:0 auto clamp(18px,4vw,42px)}@media (max-height:480px){#veil[data-state=loading] .btr-apple{--a:72px}#veil[data-state=loading] h1{font-size:64px}}#veil:not([data-state=loading]) .btr-apple{display:none}
+/* the card at the end of a raid is read first: pop-up notes and floating words wait until it is shut */
+body:has(#panel:not([hidden]) .raid-end) :is(#notes,#marks){visibility:hidden}
