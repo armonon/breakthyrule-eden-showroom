@@ -361,6 +361,10 @@ const v=new T.Vector3(x,y,z);p.localToWorld(v);lamps.push(v);}
  for(const cue of authority?.routeCues||[]){const sign=new T.Mesh(new T.PlaneGeometry(2.2,.85),new T.MeshBasicMaterial({map:glyphTexture(cue.label),side:T.DoubleSide}));sign.position.set(cue.x,cue.y+1.25,cue.z);staticRoot.add(sign);box(staticRoot,brass,cue.x,cue.y+.45,cue.z,.05,.9,.05);box(staticRoot,copper,cue.x,cue.y+.025,cue.z,.5,.05,.65);}
  // Collapse repeated architecture to instanced batches, preserving real geometry at low draw cost.
  staticRoot.updateMatrixWorld(true);const batches=new Map();staticRoot.traverse(o=>{if(!o.isMesh)return;const key=o.geometry.uuid+o.material.uuid;if(!batches.has(key))batches.set(key,{geometry:o.geometry,material:o.material,matrices:[]});batches.get(key).matrices.push(o.matrixWorld.clone());});
+ // Small pieces that share a material but not a shape (each paving slab has its own picture coordinates) are joined into one:
+ // forty slabs were forty draws a frame.
+ if(!OLD&&window.mergeStaticMeshes){const few=new T.Group();for(const [key,b] of [...batches])if(!b.material.transparent&&b.geometry.attributes.position.count*b.matrices.length<=4000){for(const matrix of b.matrices){const m=new T.Mesh(b.geometry,b.material);m.matrixAutoUpdate=false;m.matrix.copy(matrix);few.add(m);}batches.delete(key);}
+  window.mergeStaticMeshes(T,few,{minGroup:1});for(const m of few.children){m.updateMatrix();batches.set(m.uuid,{geometry:m.geometry,material:m.material,matrices:[m.matrix.clone()]});}}
  root.remove(staticRoot);for(const batch of batches.values()){const m=new T.InstancedMesh(batch.geometry,batch.material,batch.matrices.length);batch.matrices.forEach((matrix,i)=>m.setMatrixAt(i,matrix));m.receiveShadow=true;m.computeBoundingSphere?.();root.add(m);}
  const nearest=[null,null,null],distances=[Infinity,Infinity,Infinity],watcherTarget=new T.Vector3();
  const lightPool=[0,1,2].map(()=>{const l=new T.PointLight(0xffc68c,0,13,1.7);l.name='District lamp';scene.add(l);return l;});

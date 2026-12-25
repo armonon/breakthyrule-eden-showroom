@@ -46,6 +46,8 @@ window.createCityPhysics=function(T,o={}){
  /* ------------------------------------------------------------ the static world */
  function build(){
   world=new R.World({x:0,y:-G,z:0});world.timestep=H;
+  // After every step the library looks through all its bodies and walls for new ones; everything here is made by this file.
+  if(world.mapNewSoftBodies)world.mapNewSoftBodies=()=>{};
   // the ground: flat ground is one box; otherwise a 2 m heightfield sampled from groundAt
   let lo=1e9,hi=-1e9;for(let x=AREA.x0;x<=AREA.x1;x+=4)for(let z=AREA.z0;z<=AREA.z1;z+=4){const y=groundAt(x,z);if(y<lo)lo=y;if(y>hi)hi=y;}
   const cx=(AREA.x0+AREA.x1)/2,cz=(AREA.z0+AREA.z1)/2,W=AREA.x1-AREA.x0,D=AREA.z1-AREA.z0;
@@ -174,6 +176,15 @@ window.createCityPhysics=function(T,o={}){
  function dropDebris(d){if(!d||!debris.has(d))return;debris.delete(d);world.removeRigidBody(d.body);}
 
  /* ------------------------------------------------------------ the frame */
+ // Is anything moving that can be pushed, or a car in the lanes close enough to something asleep to wake it?
+ const REACH=7,near2=(x,z)=>{for(const c of cars)if(!c.ph.dyn){const p=c.g.position,dx=p.x-x,dz=p.z-z;if(dx*dx+dz*dz<REACH*REACH)return true;}return false;};
+ function stirring(){
+  if(flyers.size)return true;
+  for(const c of cars)if(c.ph.dyn&&(!c.ph.body.isSleeping()||near2(c.x,c.z)))return true;
+  for(const d of debris)if(!d.body.isSleeping()||near2(d.obj.position.x,d.obj.position.z))return true;
+  return false;
+ }
+ let resting=false;
  function step(dt,list){
   if(!ready)return;const t0=performance.now();
   wallCheck-=dt;if(wallCheck<=0){wallCheck=1;syncWalls();}
@@ -188,9 +199,11 @@ window.createCityPhysics=function(T,o={}){
    else{ph.pp.copy(ph.kp);ph.pq.copy(ph.kq);ph.kp.copy(c.g.position);ph.kq.copy(c.g.quaternion);}
   }
   acc+=dt;let n=Math.floor(acc/H);if(n>MAX_SUB){n=MAX_SUB;acc=H*n+Math.min(acc-H*n,H*.999);}acc-=n*H;alpha=clamp(acc/H,0,1);
-  // Nothing here that can be pushed (no loose car, no wreckage): the steps in between would change nothing.
-  let loose=debris.size>0;if(!loose&&n>1)for(const c of cars)if(c.ph.dyn){loose=true;break;}
-  for(let k=loose?0:Math.max(0,n-1);k<n;k++){
+  // Everything that can be pushed is asleep and no car is near it: the steps would change nothing, so none are taken.
+  // Before the next one, the cars in the lanes are put where they have driven to since.
+  if(n&&!stirring()){n=0;resting=true;}
+  else if(resting&&n){resting=false;for(const c of cars){const ph=c.ph;if(!ph.dyn){ph.body.setTranslation(ph.pp,false);ph.body.setRotation(ph.pq,false);}}}
+  for(let k=0;k<n;k++){
    const f=(k+1)/n;
    for(const c of cars){const ph=c.ph,b=ph.body;
     if(!ph.dyn){va.lerpVectors(ph.pp,ph.kp,f);qa.slerpQuaternions(ph.pq,ph.kq,f);b.setNextKinematicTranslation({x:va.x,y:va.y,z:va.z});b.setNextKinematicRotation({x:qa.x,y:qa.y,z:qa.z,w:qa.w});continue;}

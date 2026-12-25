@@ -96,7 +96,11 @@ window.createAdaptiveResolution=function(renderer,{max=Math.min(devicePixelRatio
   next=Math.max(min,Math.min(max,Math.round(next/step)*step));if(next===ratio)return;
   ratio=next;lastChange=time;smoothSince=time;average=0;slowFrames=0;renderer.setPixelRatio(ratio);onChange(ratio);
  }
+ // worked(ms), from hosts that time their own frame: when the game's own work already fills the refreshes a frame takes,
+ // fewer pixels cannot make it shorter. Finding that out by trying costs three freezes (down, down again, back up).
+ let work=0;const busy=budget=>work>budget*1.1&&average<Math.ceil(work/vsync)*vsync*1.15;
  return {
+  worked(ms){if(ms>=0)work+=(Math.min(ms,60)-work)*(work?.08:1);},
   // Call once per rendered frame with the rAF timestamp; `consecutive` is false after an idle pause.
   frame(time,consecutive){
    if(!consecutive||!last){last=time;return;}
@@ -123,7 +127,7 @@ window.createAdaptiveResolution=function(renderer,{max=Math.min(devicePixelRatio
    if(trial&&time-trial.at>=2500){const helped=average<trial.before*.93||missed<trial.missed-.15;
     if(helped){strikes=0;note();}else if(++strikes>=2){cpuBound=true;set(strikeFrom??trial.ratio,time);strikes=0;note();}else strikeFrom=trial.ratio;
     trial=null;return;}
-   if(pressured){if(slowFrames<pressureFrames)return;if(ratio>min&&!cpuBound){const before=average,from=ratio,was=missed;if(!strikes)strikeFrom=null;set(ratio-step,time);trial={at:time,before,ratio:from,missed:was};drops=remember&&time-climbedAt<15000?3:drops+1;climbWait=Math.min(300000,climbWait<30000?30000:climbWait*2);}else{lastChange=time;average=vsync;slowFrames=0;onFloor();}}
+   if(pressured){if(slowFrames<pressureFrames)return;if(ratio>min&&!cpuBound&&!busy(budget)){const before=average,from=ratio,was=missed;if(!strikes)strikeFrom=null;set(ratio-step,time);trial={at:time,before,ratio:from,missed:was};drops=remember&&time-climbedAt<15000?3:drops+1;climbWait=Math.min(300000,climbWait<30000?30000:climbWait*2);}else{lastChange=time;average=vsync;slowFrames=0;onFloor();}}
    else if(average<budget*1.03){if(!smoothSince)smoothSince=time;else if(drops<3&&time-smoothSince>climbWait&&ratio<max){set(ratio+step,time);climbedAt=time;note();}}
    else smoothSince=0;
   },
@@ -133,7 +137,7 @@ window.createAdaptiveResolution=function(renderer,{max=Math.min(devicePixelRatio
   pause(){resumed=true;last=0;smoothSince=0;average=0;slowFrames=0;},
   // The graphics setting moves the ceiling; the current ratio follows it down at once, or climbs to it later.
   setMax(next){max=next;if(ratio>max){ratio=max;renderer.setPixelRatio(ratio);onChange(ratio);}},
-  inspect:()=>({place:where,pixelRatio:ratio,cpuBound,max,min,frameMs:+average.toFixed(1),drops,climbWaitS:Math.round(climbWait/1000),vsyncMs:+vsync.toFixed(1),targetFps:target?+(1000/target).toFixed(2):null})
+  inspect:()=>({place:where,pixelRatio:ratio,workMs:+work.toFixed(1),cpuBound,max,min,frameMs:+average.toFixed(1),drops,climbWaitS:Math.round(climbWait/1000),vsyncMs:+vsync.toFixed(1),targetFps:target?+(1000/target).toFixed(2):null})
  };
 };
 

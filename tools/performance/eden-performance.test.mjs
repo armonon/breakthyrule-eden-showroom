@@ -98,6 +98,13 @@ test('a phone with a slow processor is not made to try lower sharpness again',()
  const p=phoneVisits(),first=p.visit(()=>30);assert.equal(first.q.inspect().cpuBound,true);assert.ok(first.log.length>=3);
  const next=p.visit(()=>30);assert.equal(next.ratio(),1);assert.deepEqual(next.log,[]);
 });
+test('a frame the game itself fills is not cut in sharpness, and one the picture fills still is',()=>{
+ const run=(js,gpu)=>{const vs=1000/60,log=[];let ratio=0;const scope={devicePixelRatio:3,matchMedia:()=>({matches:true}),localStorage:{getItem:()=>null,setItem(){}}};scope.window=scope;vm.runInNewContext(source('eden-quality.js'),scope);
+  let floors=0;const q=scope.createAdaptiveResolution({setPixelRatio:r=>{ratio=r;}},{max:1,min:.5,targetFps:60,warmupFrames:90,pressureFrames:24,onChange:r=>log.push(r),onFloor:()=>floors++});
+  for(let t=0;t<30000;){t+=Math.max(1,Math.ceil(Math.max(js,gpu*ratio*ratio)/vs-1e-9))*vs;q.frame(t,true);q.worked(js);}return {log,ratio,floors};};
+ const cpu=run(24,10);assert.deepEqual(cpu.log,[]);assert.ok(cpu.floors>0,'cheaper drawing is asked for instead');
+ assert.equal(run(6,24).ratio,.75);assert.ok(run(20,45).log[0]<1,'three refreshes a frame, of which the game needs two: pixels do matter');
+});
 test('sharpness is kept for each world on its own, and a phone that keeps up writes nothing down',()=>{
  const p=phoneVisits();p.visit(()=>8);assert.deepEqual(JSON.parse(p.kept.get('k')||'{}'),{});
  let heavy=false;const v=p.visit(r=>heavy?24*r*r:8);v.q.place('beyond');heavy=true;v.run(30);assert.equal(v.ratio(),.75);
