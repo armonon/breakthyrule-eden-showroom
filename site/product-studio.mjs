@@ -20,7 +20,7 @@ const trailKind=!design&&!product?'Collection':design?'Garments':product?.family
 const trail=document.querySelector('.studio-trail')||h('nav',{className:'studio-trail',ariaLabel:'Breadcrumb'},h('a',{href:'/?nocover=1',textContent:'Marketplace'}),h('span',{textContent:'/'}),h('span'));
 trail.lastElementChild.textContent=trailKind;
 if(!trail.isConnected)document.querySelector('.product-page').before(trail);
-const seal=h('p',{className:'studio-origin',textContent:product?.family==='mask'?'BREAK THY RULE X PREMENISSION':'BREAK THY RULE / LOS ANGELES'});info.prepend(seal);
+const seal=product?.family==='mask'?h('p',{className:'studio-origin'},'IN COLLABORATION WITH ',h('a',{href:'https://www.premenission.com',target:'_blank',rel:'noopener',textContent:'PREMENISSION'}),' / ',h('a',{href:'https://www.premenission.com',target:'_blank',rel:'noopener',textContent:'premenission.com',style:'text-transform:none'})):h('p',{className:'studio-origin',textContent:'BREAK THY RULE / LOS ANGELES'});info.prepend(seal);
 mountGarmentWall($('product-gallery'));
 if($('product-process')){$('product-process').hidden=!design;$('product-process').closest('.studio-postcard-stack').hidden=!design;}
 if(design||product)mountOptions();

@@ -69,7 +69,7 @@ export function describeStudioProduct(item){const p=STUDIO_PRODUCTS[item.product
  if(o.color)spec.push('Color: '+o.color+(p.packSize?' · all '+p.packSize+' pieces in the pack':''));
  if(o.weight&&HEADWEAR_WEIGHTS[o.weight])spec.push('Fabric weight: '+HEADWEAR_WEIGHTS[o.weight].name);
  if(p.family==='daily-apple')spec.push('Size: '+o.size+' · all three tees','White Hanes tees · red bitmap apple on the chest','Packaging: three tees in one bag');
- if(p.family==='mask')spec.push(...(p.contents?['Contains: '+p.contents]:[]),'Tube mask · one size','Break Thy Rule x Premenission');
+ if(p.family==='mask')spec.push(...(p.contents?['Contains: '+p.contents]:[]),'Tube mask · one size','In collaboration with Premenission · premenission.com');
  if(o.strapColor)spec.push('Strap color: '+o.strapColor);
  if(o.chain)spec.push('Chain: '+o.chain);
  if(o.style)spec.push('Shape: '+(o.style==='baseball'?'Baseball cap':'Mesh trucker'),'Panels: '+Object.entries(o.colors).map(([k,v])=>k+' '+v).join(' / '),'Graphics: '+(o.picks.map(g=>g.id).join(', ')||'No graphics'));
