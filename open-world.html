@@ -6,7 +6,12 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png?v=bitmap-1"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=bitmap-1"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&amp;family=DM+Sans:wght@400;500;600;700&amp;display=swap" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="/loading-apple.css?v=29a7d9a3916c7adb"><link rel="stylesheet" href="/worlds.css?v=dac6d1f0cb1d031d">
-<link rel="stylesheet" href="/open-world-mode.css?v=a38f322bd3f14f62"><link rel="stylesheet" href="/game-type.css?v=11ea584b9097d785"><link rel="preload" href="/fonts/special-elite-latin.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fonts/jersey-15-latin.woff2" as="font" type="font/woff2" crossorigin><script src="/game-type.js?v=234dd892e86be17b"></script><link rel="stylesheet" href="/pad-buttons.css?v=d9cbe33841b3b66c">
+<link rel="stylesheet" href="/open-world-mode.css?v=a38f322bd3f14f62">
+ <link rel="stylesheet" href="/eden-bag.css?v=d6674e6374b22ef8">
+ <link rel="stylesheet" href="/combat.css?v=8a7f258bb75ee408">
+ <link rel="stylesheet" href="/battle-arena.css?v=3ae5f5cfbd85cdb9">
+ <link rel="stylesheet" href="/open-world-apple.css?v=017224b9a8dd53b7">
+<link rel="stylesheet" href="/game-type.css?v=11ea584b9097d785"><link rel="preload" href="/fonts/special-elite-latin.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fonts/jersey-15-latin.woff2" as="font" type="font/woff2" crossorigin><script src="/game-type.js?v=234dd892e86be17b"></script><link rel="stylesheet" href="/pad-buttons.css?v=d9cbe33841b3b66c">
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#0b1618;font:13px/1.45 ui-monospace,Menlo,monospace}
 #scene{position:fixed;inset:0;touch-action:none}#scene canvas{display:block}
@@ -47,7 +52,7 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
  <script defer src="/landmark-breaker.js?v=c1de06ed3f0b5162"></script>
  <script defer src="/character-anim.js?v=e459e86346344196"></script>
  <script defer src="/motion-match.js?v=dff7c32872b72881"></script>
- <script defer src="/watcher-body.js?v=eb041db29276cc2b"></script>
+ <script defer src="/watcher-body.js?v=ea3245a58afae8ac"></script>
  <script defer src="/night-district.js?v=48cecd6f2bfd6de4"></script>
  <script defer src="/night-road.js?v=c2ded7c160c71a3e"></script>
  <script defer src="/eden-flora.js?v=c0159e2a82317b37"></script>
@@ -81,8 +86,41 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
  <script defer src="/fort-audio.js?v=e9fae479e00c3559"></script>
  <script defer src="/sky-realm-plans.js?v=1aff138d6abc67e3"></script>
  <script defer src="/sky-realm.js?v=971a6d73e30a717c"></script>
- <script defer src="/open-world-mode.js?v=f020be9a6986de42"></script>
- <script defer src="/open-world.js?v=2593d348887fa933"></script>
+ <script defer src="/footsteps.js?v=bd1931b293207c9e"></script>
+ <script defer src="/collection.js?v=417faf09d1a91570"></script>
+ <script defer src="/garment-catalog.js?v=6d1732809391f729"></script>
+ <script defer src="/static-merge.js?v=2d145b0e304efa58"></script>
+ <script defer src="/assets/character-human-base.js?v=a2be71b9935d541f"></script>
+ <script defer src="/assets/character-human-full.js?v=033ce2313c1c3970"></script>
+ <script defer src="/assets/character-human-assets.js?v=356e96de042e760f"></script>
+ <script defer src="/character-details.js?v=9d275295405c9455"></script>
+ <script defer src="/character-human-proxies.js?v=42690ad860522b76"></script>
+ <script defer src="/character-motion.js?v=cc8f99fbd68f857b"></script>
+ <script defer src="/character-rocketbox.js?v=36f956dc3fdcc0dd"></script>
+ <script defer src="/character-recipe.js?v=85b25bbfbf6d07cf"></script>
+ <script defer src="/character-wardrobe.js?v=b75e9c69a647b203"></script>
+ <script defer src="/character-look.js?v=6d08db09b03032ca"></script>
+ <script defer src="/character-ara.js?v=4eaea0e9e00ab5d3"></script>
+ <script defer src="/character-model.js?v=bd5f11b1f52b2d8c"></script>
+ <script defer src="/melee-core.js?v=158881797692dc0f"></script>
+ <script defer src="/ragdoll.js?v=d7488a6414b3177f"></script>
+ <script defer src="/assets/fp-arm.js?v=75425d86d65125ae"></script>
+ <script defer src="/fist-viewmodel.js?v=3fd68ee807c8dfcc"></script>
+ <script defer src="/game-bindings.js?v=a44e02728df54e06"></script>
+ <script defer src="/eden-bag.js?v=0b8710e3d42e76c2"></script>
+ <script defer src="/assets/night-pathfinding.js?v=c654bc071726090d"></script>
+ <script defer src="/combat-arms.js?v=bde6224c0dd8d9b8"></script>
+ <script defer src="/combat-audio.js?v=1bb47da32a6f91c2"></script>
+ <script defer src="/combat-query.js?v=7cca7145c8fc37e1"></script>
+ <script defer src="/range-drill.js?v=6fd2506306aadfa7"></script>
+ <script defer src="/combat.js?v=a47480e98aa085f5"></script>
+ <script defer src="/battle-enemies.js?v=0c3f2fc7fa89c30d"></script>
+ <script defer src="/battle-arena.js?v=f5438f53d009b9be"></script>
+ <script defer src="/open-world-apple.js?v=5e3bc5ce7d00f2a6"></script>
+ <script defer src="/open-world-dark.js?v=afca5e3963769389"></script>
+ <script defer src="/open-world-stalker.js?v=46b650a0980496e9"></script>
+ <script defer src="/open-world-mode.js?v=41a98793e2e6cb49"></script>
+ <script defer src="/open-world.js?v=9c82f29157472fc8"></script>
 <script src="/gl-lost.js?v=2a196081ffa6a4bb"></script>
 </head><body>
 <div id="world-loading" class="in" role="status" aria-live="polite"><div class="wl-card"><span class="btr-apple" aria-hidden="true"><i></i></span><small class="wl-kicker">BREAK THY RULE</small><h2 class="wl-title">The Free World</h2><p class="wl-sub">Fetching the game</p><div class="wl-meter"><div class="wl-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Loading"><i></i></div><span class="wl-pct">0%</span></div></div><span class="wl-brand" aria-hidden="true">BREAK THY RULE</span></div>
@@ -99,7 +137,9 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 <div id="wave"></div>
 <div id="cross"></div>
 <div id="status"></div>
-<div id="pads"><button data-xb="B" data-pad="alt">ALT</button><button data-xb="Y" data-pad="turn">TURN</button><button data-xb="A" data-pad="jump">JUMP</button><button data-xb="X" data-pad="use">USE</button></div>
+<div id="pads"><button data-xb="B" data-pad="alt">ALT</button><button data-xb="Y" data-pad="turn">TURN</button><button data-xb="A" data-pad="jump">JUMP</button><button data-xb="X" data-pad="use">USE</button><button data-xb="LB" id="pad-light" data-pad="light" style="position:absolute;right:4px;bottom:calc(100% + 14px)">LIGHT</button></div>
+<aside id="city-goal" hidden aria-label="Pages found" aria-live="polite"></aside>
+<div id="city-pads" hidden><button data-xb="A" data-city="jump">JUMP</button><button data-xb="X" data-city="use">USE</button><button data-xb="B" data-city="bash">HIT</button><button data-xb="Y" data-city="swap">GUN</button><button data-xb="RT" data-city="fire">FIRE</button><button data-xb="LT" data-city="aim">AIM</button><button data-xb="LB" data-city="light">LIGHT</button><button data-xb="RB" data-city="nade">NADE</button><button data-xb="RS" data-city="crouch">DUCK</button><button data-xb="grey" data-city="reload">RELOAD</button><button data-xb="grey" data-city="away">AWAY</button></div>
 <div id="bar"><div id="fw-online"><button type="button" data-multiplayer>MULTIPLAYER</button></div><div id="options"></div><div id="tools"></div></div>
 <aside id="fw-goal" hidden aria-label="Palaces found">
  <div class="fw-g-head"><span class="fw-g-land">LAND</span><span class="fw-g-title">PALACES</span><b class="fw-g-count">0</b></div>

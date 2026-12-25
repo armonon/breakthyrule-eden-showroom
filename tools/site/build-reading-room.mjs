@@ -11,6 +11,7 @@ import { join, dirname } from 'node:path';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { cleanBook } from './clean-book.mjs';
+import { placePictures } from '../../site/reading-places.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SRC = join(root, 'knowledge', 'books'), OUT = join(root, 'site', 'data', 'reading');
@@ -60,6 +61,8 @@ const VERDICT = { holds: 'Holds up', half: 'Half right', overturned: 'Overturned
 const covers = existsSync(join(root, 'site', 'data', 'book-covers.json')) ? JSON.parse(readFileSync(join(root, 'site', 'data', 'book-covers.json'), 'utf8')) : {}; // real front boards (build-book-covers.py)
 const shelf = new Map(), mended = [], index = [], pool = [], hash = createHash('sha256');
 mkdirSync(OUT, { recursive: true });
+// The books' own pictures: found by list-book-pictures.mjs, fetched by build-book-pictures.py, put in their places here.
+const PICTURES = JSON.parse(readFileSync(join(root, 'tools/site/book-pictures.json'), 'utf8')); let pictures = 0, unplaced = 0;
 const keep = new Set(['index.json', 'daily.json', 'plates.json']);
 for (const slug of readdirSync(SRC).sort()) {
   const dir = join(SRC, slug);
@@ -103,6 +106,11 @@ for (const slug of readdirSync(SRC).sort()) {
     const page = /pp?\.\s*(\d+)/.exec(card.cite || '')?.[1], at = page && pageOf.get(page);
     book.notes.push({ k: 'now', c: at ? at[0] : -1, b: at ? at[1] : 0, t: card.claim, x: card.now, v: VERDICT[card.v] || '', src: card.src || '', cite: card.cite || '' });
   }
+  const own = (PICTURES[slug] || []).filter(pic => !pic.no && existsSync(join(root, 'images/book-pictures', slug, pic.id + '.webp')));
+  if (own.length) {
+    const { pics, hide } = placePictures(book.chapters, own.map(pic => ({ ...pic, src: `/images/book-pictures/${slug}/${pic.id}.webp`, big: pic.turn ? '' : `${pic.src}/${Math.min(pic.w, 1600)},/0/default.jpg`, ...(pic.turn % 180 ? { w: pic.h, h: pic.w } : {}) })), slug !== 'hulme-cryptography'); // its ciphers only look like nonsense
+    book.pics = pics.map(pic => { if (pic.big === pic.src) delete pic.big; return pic; }); book.picsHide = hide; pictures += pics.length; unplaced += own.length - pics.length;
+  }
   shelf.set(slug, book); const shard = JSON.stringify(book);
   hash.update(shard);
   writeFileSync(join(OUT, slug + '.json'), shard);
@@ -142,6 +150,7 @@ if (existsSync(join(OUT, 'plates.json'))) {
 }
 if (existsSync(join(OUT, 'plates.json'))) hash.update(readFileSync(join(OUT, 'plates.json')));
 writeFileSync(join(OUT, 'daily.json'), daily);
+console.log(`reading room: ${pictures} pictures in their places, ${unplaced} without one`);
 writeFileSync(join(OUT, 'index.json'), JSON.stringify({ rev: hash.digest('hex').slice(0, 12), books: index }));
 console.log(`reading room: ${index.length} books, ${index.reduce((n, b) => n + b.chapters.length, 0)} chapters, ${index.reduce((n, b) => n + b.words, 0)} words, ${spread.length} daily pages`);
 if (process.argv.includes('--mended')) for (const [slug, t] of mended) console.log(slug.padEnd(48), Object.entries(t).map(([k, n]) => k + ' ' + n).join(', '));

@@ -4,8 +4,8 @@
 // What is said comes from site/reading-speech.mjs a sentence or so at a time. Natural lines are made ahead of time and
 // played through one <audio> element, so sound goes on with the screen locked and the lock screen has its buttons.
 // Never a paid voice; nothing that is listened to leaves the device.
-import { h, icon, button, toast } from '/site/reading-ui.mjs?v=rr0945e56133';
-import { linesOf, rankVoices, speakable } from '/site/reading-speech.mjs?v=rr0945e56133';
+import { h, icon, button, toast } from '/site/reading-ui.mjs?v=rr20155f7910';
+import { linesOf, rankVoices, speakable } from '/site/reading-speech.mjs?v=rr20155f7910';
 
 export const RATES = [0.8, 0.9, 1, 1.15, 1.3, 1.5];
 export const VOICES = [[2, 'Clara', 'Warm and expressive, unhurried'], [4, 'Edith', 'Low and even'], [1, 'Maud', 'Bright and lively'], [5, 'Walter', 'Lively, a storyteller’s pace'], [8, 'Hugh', 'Deep and measured'], [9, 'Silas', 'The deepest, and the slowest']];
@@ -22,7 +22,7 @@ const natural = (() => {
   function load() {
     if (state === 'ready') return Promise.resolve(); if (waiting) return waiting.promise;
     const it = {}; it.promise = new Promise((yes, no) => { it.yes = yes; it.no = no; }); waiting = it; state = 'fetching'; got = 0;
-    try { worker = new Worker('/site/voice/worker.mjs?v=rr0945e56133', { type: 'module' }); } catch { queueMicrotask(() => fail('no worker')); return it.promise; }
+    try { worker = new Worker('/site/voice/worker.mjs?v=rr20155f7910', { type: 'module' }); } catch { queueMicrotask(() => fail('no worker')); return it.promise; }
     worker.onerror = event => { event.preventDefault?.(); fail(event.message || 'worker'); };
     worker.onmessage = ({ data }) => {
       if (data.is === 'progress') { got = data.got / data.total; tell(); }
