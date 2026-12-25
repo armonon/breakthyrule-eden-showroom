@@ -135,7 +135,8 @@
   }
   // where someone's head is on screen (for checks): {x,y} in page pixels, or null when behind you
   function screenOf(id){const s=at(id);if(!s||!camera||!v3)return null;const r=(stage||document.body).getBoundingClientRect();v3.set(s.x,1.35,s.z).project(camera);if(v3.z>1||v3.z<-1)return null;return {x:r.left+(v3.x+1)/2*r.width,y:r.top+(1-v3.y)/2*r.height};}
-  const api={screenOf,camera:()=>camera&&{x:camera.position.x,y:camera.position.y,z:camera.position.z},ready,available:()=>ok!==false,me:()=>me,nearest,at,all,person:id=>people.get(id)||null,people:()=>people,report,you:()=>you,city:()=>full,frames:()=>frames,show,hide,toast,update,
+  const api={screenOf,camera:()=>camera&&{x:camera.position.x,y:camera.position.y,z:camera.position.z},ready,available:()=>ok!==false,me:()=>me,nearest,at,all,person:id=>people.get(id)||null,people:()=>people,// the city's day with its fraction, by the server's clock (a city hour is 150 s, the first morning began at START)
+   cityDay:()=>ok&&offset!=null?((clock()+offset)/root.NuAppleWorks.HOUR+root.NuAppleWorks.START_HOUR)/24:null,report,you:()=>you,city:()=>full,frames:()=>frames,show,hide,toast,update,
    stop(){stopped=true;clearTimeout(timer);hide();},inspect:()=>({ok,ready:ready(),n,people:people.size,frames:frames.length,out:frames.at(-1)?.map.size||0,era:full?.eraName,day:full?.day,mayor:full?.mayor?people.get(full.mayor.id)?.name:null,you,card:cardId,pinned})};
   return api;
  }

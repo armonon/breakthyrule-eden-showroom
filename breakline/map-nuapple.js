@@ -3,11 +3,11 @@
 // the flag, bunting and bulb strings, rooftop launch decks, and the Moon Temple and the Observatory beyond the walls
 // (each drawn once into a flat card). Plain and quiet at body height so fighters stand out; the decoration is above 3 m.
 // Everything is merged by material and frozen. No lights are added.
-import { BOUNDS, BAY_X, PAD_X, TEAM, disposeTree } from './arena.js?v=5180de17dc6a';
-import { loadLife, buildLife } from './map-life.js?v=5180de17dc6a';
-import { makeStreet } from './map-street.js?v=5180de17dc6a';
-import { pierProud } from './pier.js?v=5180de17dc6a';
-import { setMist, makeAtmos, setProbes, tuneProbes, sampleProbes } from './atmos.js?v=5180de17dc6a';
+import { BOUNDS, BAY_X, PAD_X, TEAM, disposeTree } from './arena.js?v=bdacec849af7';
+import { loadLife, buildLife } from './map-life.js?v=bdacec849af7';
+import { makeStreet } from './map-street.js?v=bdacec849af7';
+import { pierProud } from './pier.js?v=bdacec849af7';
+import { setMist, makeAtmos, setProbes, tuneProbes, sampleProbes } from './atmos.js?v=bdacec849af7';
 
 // The district's landmarks (assets/night/built), each drawn once into a card and stood round the street where
 // night-district.js has them: key, file, x, z, card size. Four of the fourteen were left out to keep the download down.
@@ -266,6 +266,39 @@ export function buildNuApple(scene, L) {
     crate: std({ map: wood, normalMap: woodNor, color: woodScan ? 0xb08c70 : 0xffffff, roughness: .75 }),
     ember: flat({ color: TEAM[0].color }), tide: flat({ color: TEAM[1].color }),
   };
+  // Real surfaces without pictures: wear worked out in the shader from where a point is in the street, so it needs no uv
+  // and no texture. `paint` is brushed paint with chips down to the wood and dust at the foot, `brass` tarnish in patches
+  // with handled parts kept bright, `cloth` a weave with fading, damp stains and a grubby lower edge.
+  function aged(mat, kind) {
+    mat.onBeforeCompile = sh => {
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vAgeP;').replace('#include <project_vertex>', '#include <project_vertex>\nvAgeP = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+        varying vec3 vAgeP; float ageRough = 0.;
+        float ageH( vec3 p ) { p = fract( p * .3183099 + .1 ); p *= 17.; return fract( p.x * p.y * p.z * ( p.x + p.y + p.z ) ); }
+        float ageN( vec3 x ) { vec3 i = floor( x ), f = fract( x ); f = f * f * ( 3. - 2. * f );
+          return mix( mix( mix( ageH( i ), ageH( i + vec3( 1, 0, 0 ) ), f.x ), mix( ageH( i + vec3( 0, 1, 0 ) ), ageH( i + vec3( 1, 1, 0 ) ), f.x ), f.y ),
+                      mix( mix( ageH( i + vec3( 0, 0, 1 ) ), ageH( i + vec3( 1, 0, 1 ) ), f.x ), mix( ageH( i + vec3( 0, 1, 1 ) ), ageH( i + vec3( 1, 1, 1 ) ), f.x ), f.y ), f.z ); }`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        { float big = ageN( vAgeP * 1.7 ), mid = ageN( vAgeP * 7.3 + 11. ), fine = ageN( vAgeP * 34. + 5. ), near = smoothstep( 26., 6., length( vAgeP - cameraPosition ) );
+        ` + (kind === 'paint' ? `
+          float brush = ageN( vAgeP * vec3( 55., 5., 55. ) ), chip = smoothstep( .74, .8, mid * .8 + fine * .12 + big * .14 ) * near;
+          diffuseColor.rgb *= .78 + .3 * big + .16 * ( brush - .5 ) * near;
+          diffuseColor.rgb = mix( diffuseColor.rgb, vec3( .2, .16, .125 ) * ( .8 + .3 * fine ), chip * .55 );
+          diffuseColor.rgb = mix( diffuseColor.rgb, vec3( .23, .2, .16 ), smoothstep( .5, 0., vAgeP.y ) * ( .25 + .3 * mid ) );
+          ageRough = chip * .2 - ( 1. - chip ) * .22 * big;` : kind === 'brass' ? `
+          float tar = smoothstep( .38, .7, big * .6 + mid * .4 );
+          diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * vec3( .42, .36, .26 ), tar * .7 );
+          diffuseColor.rgb = mix( diffuseColor.rgb, vec3( .2, .34, .27 ), smoothstep( .78, .9, mid * .5 + fine * .5 ) * tar * .35 * near );
+          diffuseColor.rgb *= .92 + .16 * fine * near; ageRough = tar * .38;` : `
+          float weave = ( sin( ( vAgeP.x + vAgeP.z ) * 420. ) * sin( vAgeP.y * 420. + ( vAgeP.x - vAgeP.z ) * 180. ) ) * near * near;
+          diffuseColor.rgb *= ( .8 + .26 * big ) * ( 1. + .07 * weave );
+          diffuseColor.rgb = mix( diffuseColor.rgb, vec3( dot( diffuseColor.rgb, vec3( .333 ) ) ) * vec3( 1.03, .98, .9 ), .18 + .22 * big );
+          diffuseColor.rgb *= 1. - .3 * smoothstep( .55, .8, mid * .6 + ageN( vAgeP * vec3( 3., .6, 3. ) ) * .4 );`) + ` }`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp( roughnessFactor + ageRough, .08, 1. );');
+    };
+    mat.customProgramCacheKey = () => 'nuapple-aged-' + kind; return mat;
+  }
+  aged(mats.dark, 'paint'); aged(mats.brass, 'brass');
   const bins = {};
   // While `routing` is set, what is drawn belongs to a part the Form look replaces and goes into a `form:` bin of its own
   // ('arch': only the architecture's materials, so posters, bulbs and signs on a covered box stay; 'all': everything).
@@ -302,7 +335,7 @@ export function buildNuApple(scene, L) {
     }
   }
 
-  const street = makeStreet({ THREE, add, mats, cube, merge, root, route, ctx: window.breaklineCtx, hooks: window.breaklineCtx.hooks });
+  const street = makeStreet({ THREE, add, mats, cube, merge, root, route, grain, aged, ctx: window.breaklineCtx, hooks: window.breaklineCtx.hooks });
   // The shops' neon names in HDR (tone mapped, so they read the same with or without a bloom pass).
   if (mats.signs) { mats.signs.toneMapped = true; mats.signs.color.multiplyScalar(LOOK.sign); }
 

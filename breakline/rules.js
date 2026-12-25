@@ -50,9 +50,11 @@ const HANDLING = {
 for (const k in HANDLING) Object.assign(WEAPONS[k], HANDLING[k]);
 // The realistic body (sim-walk.js) and what its state does to a shot (sim.js). Speeds in m/s, stamina 0..100.
 export const SIM = {
-  speed: { aim: 1.6, walk: 2.6, jog: 4, sprint: 6.2, crouch: 1.7, tired: 5.2 }, strafe: .82, back: .66, flag: .85, weight: .1,
-  accel: 13, build: 3.4, brake: 15, air: 2, gravity: 12, jump: .5, jumpGap: .45, jumpCost: 12, minJump: 12,
-  vault: 1.1, mantle: 1.8, vaultTime: .62, mantleTime: 1.25, vaultCost: 7, mantleCost: 15,
+  speed: { aim: 2.1, walk: 2.8, jog: 4.7, sprint: 7, crouch: 2.2, tired: 5.8 }, strafe: .88, back: .72, flag: .85, weight: .1,
+  accel: 24, build: 4, brake: 30, turn: 38, air: 3,
+  // momentum: earned by keeping a sprint going and by clean vaults, spent by stopping, turning hard and running into things
+  momentum: { speed: 1.3, jog: .5, fill: 3.2, keep: .35, drop: 1.6, vault: .22, wall: .5 }, gravity: 12, jump: .5, jumpGap: .45, jumpCost: 12, minJump: 12,
+  vault: 1.1, mantle: 1.8, vaultTime: .58, vaultFast: .34, mantleTime: 1.05, vaultCost: 4, mantleCost: 12, vaultReach: 2.4,
   stamina: { sprint: 10.5, rest: 14, jog: 7, wait: .9, back: 25, breath: 15 },
   lean: { reach: .3, roll: .13, drop: .04, rate: 5.5 }, crouchTime: .22, eye: 1.62, eyeCrouch: 1.15,
   // recoil: how much of a kick comes back by itself, after how long, how fast; what stance does to it

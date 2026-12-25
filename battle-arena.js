@@ -66,7 +66,7 @@
 
  function armorFromGarment(item){
   const n=item.name.toLowerCase();
-  if(/gloves|beanie/.test(n))return null;
+  if(/gloves|beanie|mask/.test(n))return null;
   const tier=/hoodie|jacket|thermal/.test(n)?{armor:70,rarity:'rare'}:/crewneck|longsleeve|crop/.test(n)?{armor:45,rarity:'uncommon'}:{armor:25,rarity:'common'};
   return {...tier,name:item.name,id:item.id,image:item.images?.[0],price:item.price};
  }
@@ -146,6 +146,7 @@
    return null;
   }
   const blocked=p=>garden.district?.blocks(p)||false;
+  const noLoot=p=>blocked(p)||!!window.NuAppleWorks?.covers(p.x,p.z);// nothing to pick up where the residents may build
   function los(a,b){return segBlocked(a,b)===null;}
   function weighted(table){const tot=table.reduce((s,[w])=>s+w,0);let r=Math.random()*tot;for(const [w,v] of table){if((r-=w)<0)return v;}return table[0][1];}
   function rollItem(spec){
@@ -1832,8 +1833,8 @@
     // Centre cache: one chest before the altar, six around it; they restock a minute after being opened.
     makeChest(CENTER.x,CENTER.z+5.6,0);for(let i=0;i<6;i++){const a=i/6*TAU+.3;makeChest(CENTER.x+Math.cos(a)*6.4,CENTER.z+Math.sin(a)*6.4,-a+Math.PI/2);}
     // Weapon pads along each building's approach: whatever is taken comes back PAD_RESTOCK seconds later.
-    for(const lm of layout.landmarks){const list=(LANDMARK_LOOT[lm.id]||['armor','bandage']).filter(s=>!DEAD||typeof s==='string'&&s!=='ammo'&&s!=='c4').slice(0,DEAD?1:99);list.forEach((spec,i)=>{const x=lm.x-lm.w/2+1.5+(i/(list.length-1||1))*(lm.w-3),z=lm.z+lm.d/2+2.2+(i%2)*.9;const p=new T.Vector3(x,0,z);if(!blocked(p))pads.push({spec,x,z,l:dropItem(rollItem(spec),x,z),respawnAt:0});});}
-    for(let i=0;i<(DEAD?5:10);i++){const x=rand(B[0]+6,B[1]-6),z=rand(B[2]+6,B[3]-6),p=new T.Vector3(x,0,z);if(blocked(p)||Math.hypot(x-CENTER.x,z-CENTER.z)<A.r)continue;dropItem(rollItem(pick(DEAD?['bandage','bandage','armor']:['ammo','armor','bandage','c4',{weapon:pick(['pistol','pump','smg','rifle','sniper'])}])),x,z);}
+    for(const lm of layout.landmarks){const list=(LANDMARK_LOOT[lm.id]||['armor','bandage']).filter(s=>!DEAD||typeof s==='string'&&s!=='ammo'&&s!=='c4').slice(0,DEAD?1:99);list.forEach((spec,i)=>{const x=lm.x-lm.w/2+1.5+(i/(list.length-1||1))*(lm.w-3),z=lm.z+lm.d/2+2.2+(i%2)*.9;const p=new T.Vector3(x,0,z);if(!noLoot(p))pads.push({spec,x,z,l:dropItem(rollItem(spec),x,z),respawnAt:0});});}
+    for(let i=0;i<(DEAD?5:10);i++){const x=rand(B[0]+6,B[1]-6),z=rand(B[2]+6,B[3]-6),p=new T.Vector3(x,0,z);if(noLoot(p)||Math.hypot(x-CENTER.x,z-CENTER.z)<A.r)continue;dropItem(rollItem(pick(DEAD?['bandage','bandage','armor']:['ammo','armor','bandage','c4',{weapon:pick(['pistol','pump','smg','rifle','sniper'])}])),x,z);}
     // Every gun variant and both grenades have a spot of their own somewhere on the map, spread at least 9 m apart and
     // out of the centre ring; like the building pads, the same thing comes back PAD_RESTOCK seconds after it is taken.
     // So does every class's own gun, the rocket launcher included (two launchers, back after ROCKET_RESTOCK), and eight
@@ -1843,7 +1844,7 @@
      const taken=pads.map(q=>[q.x,q.z]);
      for(const spec of specs.sort(()=>Math.random()-.5)){
       for(let tries=0;tries<200;tries++){const x=rand(B[0]+6,B[1]-6),z=rand(B[2]+6,B[3]-6),p=new T.Vector3(x,0,z);
-       if(blocked(p)||Math.hypot(x-CENTER.x,z-CENTER.z)<A.r+2||taken.some(([tx,tz])=>Math.hypot(tx-x,tz-z)<(tries<150?9:5)))continue;
+       if(noLoot(p)||Math.hypot(x-CENTER.x,z-CENTER.z)<A.r+2||taken.some(([tx,tz])=>Math.hypot(tx-x,tz-z)<(tries<150?9:5)))continue;
        taken.push([x,z]);pads.push({spec,x,z,l:dropItem(rollItem(spec),x,z),respawnAt:0});break;}}}
     buildDoors();buildForge();templeRing=hillRing(temple());templeRing.scale.setScalar(.55);beacon=makeBeacon();pinged=null;pingAt=clock+PING_EVERY;round=1;
     player={alive:true,hp:100,shield:SHIELD_PLAYER,shieldMax:SHIELD_PLAYER,armor:0,armorMax:0,garment:null,worn:new Set(),heals:{bandage:0,medkit:0},kills:0,deaths:0,score:0,lastHurt:-9,protectUntil:ARRIVE_PROTECT};diamondOn();
