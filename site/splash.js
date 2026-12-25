@@ -144,9 +144,10 @@
     }).catch(() => {});
   }
 
-  // The products page's four spinning 3D icons, each a link of its own: a press on one goes there instead of in.
+  // The products page's four spinning 3D icons and a shop bag, each a link of its own: a press on one goes there
+  // instead of in. The shop is the page under the splash, so its icon simply goes in (enter).
   // Their stills show at once; the live ones (site/product-portals.mjs) come after the art and the page's scripts.
-  const DOORS = [['eden', '/showroom', 'Eden'], ['lab', '/lab#make', 'Garment Lab'], ['gallery', '/gallery', 'Gallery'], ['archive', '/archive', 'Archive']];
+  const DOORS = [['eden', '/showroom', 'Eden'], ['shop', '/?nocover', 'Shop'], ['lab', '/lab#make', 'Garment Lab'], ['gallery', '/gallery', 'Gallery'], ['archive', '/archive', 'Archive']];
   let doors = null, icons = null;
   // The icons are bitmapped like the collage: one dot per DOT CSS pixels, a few levels a channel, hard edges.
   // Finer on a phone, where they are small: whole screen pixels nearest 1.3 CSS px.
@@ -194,11 +195,13 @@
     if (open && nav === doors) icons = setupProductPortals(nav, { cell: DOT, paint: dots });
   }
 
-  // The way in: the word in the logo's own hand with a pen flourish either side, no box (owner's choice, after a pixel
-  // button, a gothic blade and an ivory card). The flourishes draw themselves outwards, again under the pointer.
   function enter(event) {
     if (!open || closing) return;
-    if (onDoor(event) && (event.type === 'click' || event.key === 'Enter')) return;
+    const door = onDoor(event);
+    if (door && (event.type === 'click' || event.key === 'Enter')) {
+      if (door.dataset.portal !== 'shop' || event.metaKey || event.ctrlKey || event.shiftKey) return;
+      event.preventDefault(); close(); return;
+    }
     if (event?.type === 'keydown' && !['Enter', ' ', 'Escape', 'ArrowDown', 'PageDown'].includes(event.key)) return;
     event?.preventDefault?.();
     if (landing.then) { closing = true; location.href = landing.then; return; }
@@ -228,9 +231,11 @@
     mosh = document.createElement('canvas'); mosh.className = 'splash-mosh'; art.append(mosh);
     const shade = document.createElement('div'); shade.className = 'splash-shade';
     const mark = document.createElement('h1'); mark.className = 'splash-mark'; mark.textContent = 'BreakThyRule';
-    const button = document.createElement('button'); button.type = 'button'; button.className = 'splash-enter'; // heard by screen readers, never seen
-    button.setAttribute('aria-label', landing.then ? 'Continue to the page you opened' : 'Shop Break Thy Rule');
-    root.append(art, shade, mark, makeDoors(), button);
+    root.append(art, shade, mark, makeDoors());
+    if (landing.then) { // heard by screen readers, never seen; otherwise the Shop icon is the way in for everyone
+      const button = document.createElement('button'); button.type = 'button'; button.className = 'splash-enter';
+      button.setAttribute('aria-label', 'Continue to the page you opened'); root.append(button);
+    }
     html.classList.add('btr-splashing'); document.body.classList.add('btr-cover-open');
     root.addEventListener('click', enter);
     addEventListener('keydown', enter, true);
