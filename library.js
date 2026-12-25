@@ -19,7 +19,8 @@ window.createGardenLibrary=function(T,scene,onChange){
  for(const y of [.20,1.19,2.18,3.20])box(4.04,.065,.62,0,y,0,wood,shelfFrame);
  box(4.18,.09,.78,0,3.32,-.04,green,shelfFrame);
  colliders.push({minX:1.35,maxX:5.85,minZ:-8.05,maxZ:-6.85});
- const keep=new Set([wood,green,pages,stone]);let bookTemplate=null,leathers=[];
+ const unseen=new T.MeshBasicMaterial({visible:false}); // picked by the raycaster, never drawn
+ const keep=new Set([wood,green,pages,stone,unseen]);let bookTemplate=null,leathers=[];
  // Tinted leathers are shared so the spine-out volumes on each shelf batch into a few draw calls.
  function leatherVolume(index){const node=bookTemplate.clone();node.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;if(o.material.name==='leather')o.material=leathers[index%leathers.length];}});return node;}
  const textureLoader=new T.TextureLoader();
@@ -29,7 +30,10 @@ window.createGardenLibrary=function(T,scene,onChange){
   const map=bookTexture(book);
   const cover=new T.MeshStandardMaterial({map,transparent:true,roughness:.78,emissive:0xffffff,emissiveMap:map,emissiveIntensity:.32});
   if(bookTemplate){
-   const body=leatherVolume(index);body.scale.set(width/.55,height/.80,1);group.add(body);body.traverse(o=>{if(o.isMesh){o.userData.bookIndex=index;pickables.push(o);}});
+   const body=leatherVolume(index);body.scale.set(width/.55,height/.80,1);group.add(body);
+   // One unseen box takes the clicks for the whole volume, so its leather, pages and gilt carry no tags and merge
+   // with every other book on the shelf (seven draws a book became a handful for the shelf).
+   const hit=new T.Mesh(new T.BoxGeometry(width,height,.11),unseen);hit.userData.bookIndex=index;hit.name=book.title;group.add(hit);pickables.push(hit);
    // Cover art is laid into the leather inside the gilt fillet frame.
    const face=new T.Mesh(new T.PlaneGeometry(width*.86-.024,height*.88-.024),cover);face.position.set(.012*width/.55,0,.0535);face.userData.bookIndex=index;face.name=book.title;group.add(face);pickables.push(face);
    return group;

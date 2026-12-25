@@ -17,7 +17,7 @@
  <link rel="stylesheet" href="/site/editorial-cleanup.css?v=1">
  <link rel="stylesheet" href="/site/site.css?v=fonts-async-1">
  <link rel="stylesheet" href="/site/commerce.css?v=5">
- <link rel="stylesheet" href="/site/archive-market.css?v=library-4">
+ <link rel="stylesheet" href="/site/archive-market.css?v=still-1">
  <link rel="stylesheet" href="/site/reading-room.css?v=rr20155f7910">
  <script defer src="/asset-loader.js?v=site-audit-1"></script>
   <script defer src="/books.js?v=3"></script>
@@ -38,7 +38,7 @@
 <link rel="stylesheet" href="/site/brand-logo.css?v=night-2">
 <link rel="stylesheet" href="/site/legible.css?v=1">
 </head>
-<body id="archive-market" data-page="archive">
+<body id="archive-market" data-header-reserve data-page="archive">
  <a class="market-skip" href="#archive-main">Skip to reading room</a>
  <main id="archive-main" class="market-wrap" aria-label="Reading room">
   <h1 class="library-name">The Break Thy Rule library</h1>
@@ -62,7 +62,7 @@
     </details>
    </form>
   </div>
-  <div class="reading-layout">
+  <div class="reading-layout" data-view="library">
    <aside id="reading-sidebar" class="market-sidebar reading-sidebar" aria-label="Reading room subjects">
     <div class="topic-finder"><label for="topic-query">Find a topic</label><input id="topic-query" type="search" placeholder="Dreams, growing, history…" maxlength="100" aria-describedby="topic-matches"><p id="topic-matches" role="status" aria-live="polite">Loading subjects…</p><button id="topic-expand-all" class="topic-expand-all" type="button" aria-expanded="false" aria-controls="library-topics topics forum-topics" hidden>Expand all groups</button></div>
     <section id="sidebar-library" aria-labelledby="library-sidebar-title">
@@ -82,7 +82,7 @@
     </section>
    </aside>
    <div class="reading-content">
-  <section id="panel-library" class="reading-panel" role="tabpanel" aria-labelledby="tab-library" tabindex="0">
+  <section id="panel-library" data-mode="featured" class="reading-panel" role="tabpanel" aria-labelledby="tab-library" tabindex="0">
    <div class="library-section-head"><div><nav class="library-crumb" id="library-crumb" aria-label="Where you are" hidden><a href="#library">All subjects</a></nav><h2 id="library-results-title" tabindex="-1">Browse by subject</h2><p id="library-results-description">Pick a subject and its shelf opens here.</p></div></div>
    <div id="library-categories" class="library-categories" aria-label="Categories"></div>
    <div class="market-result-bar library-bar"><span id="library-count" role="status"></span><label for="library-find" id="library-find-label">Find on this shelf <input id="library-find" type="search" maxlength="80" autocomplete="off"></label><label for="library-show" id="library-show-label">Show <select id="library-show"><option value="open">Books that open here</option><option value="every">Everything found</option></select></label><label for="library-sort">Sort <select id="library-sort"><option value="shelf">Recommended</option><option value="title">Title A–Z</option><option value="author">Author A–Z</option><option value="old">Oldest first</option><option value="new">Newest first</option></select></label></div>

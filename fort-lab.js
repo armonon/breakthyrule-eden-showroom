@@ -23,13 +23,13 @@ const hostWorld=G.fortHost||{},groundAt=hostWorld.groundAt||(()=>0),outside=host
 const FILM=!/[?&]film=0\b/.test(location.search)&&!!window.createBtrFilm,RATIO=phone?1:Math.min(devicePixelRatio||1,1.5);
 const host=document.getElementById('scene'),renderer=new T.WebGLRenderer({antialias:!phone&&!FILM,powerPreference:'high-performance'});
 renderer.setPixelRatio(RATIO);renderer.setSize(innerWidth,innerHeight);host.append(renderer.domElement);
-const SKY=0xa9c4dc,scene=new T.Scene();scene.background=new T.Color(SKY);scene.fog=new T.Fog(SKY,60,230);
-const camera=new T.PerspectiveCamera(70,innerWidth/innerHeight,.12,400);
+const SKY=0xa9c4dc,scene=new T.Scene();scene.background=new T.Color(SKY);scene.fog=new T.Fog(SKY,70,460);
+const camera=new T.PerspectiveCamera(70,innerWidth/innerHeight,.12,700);
 scene.add(new T.HemisphereLight(0xdcebff,0x6b6a55,1.25));
 const sun=new T.DirectionalLight(0xfff0d8,2.3),SUN=new T.Vector3(.5,.78,.38).normalize();scene.add(sun,sun.target);
 if(SHADOWS){renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0005;sun.shadow.normalBias=.05;
  Object.assign(sun.shadow.camera,{left:-42,right:42,top:42,bottom:-42,near:1,far:260});sun.shadow.camera.updateProjectionMatrix();}
-{const land=new T.Mesh(new T.PlaneGeometry(600,600),new T.MeshLambertMaterial());land.rotation.x=-Math.PI/2;land.position.y=groundAt(0,0);land.receiveShadow=SHADOWS;land.matrixAutoUpdate=false;land.updateMatrix();scene.add(land);var groundPlane=land;}
+{const land=new T.Mesh(new T.PlaneGeometry(600,600,64,64),new T.MeshLambertMaterial());land.rotation.x=-Math.PI/2;land.position.y=groundAt(0,0);land.receiveShadow=SHADOWS;land.matrixAutoUpdate=false;land.updateMatrix();land.frustumCulled=false;scene.add(land);var groundPlane=land;}
 /* ----------------------------------------------------------------- player */
 // The game's real movement, given this world's ground and boxes. Collision is rebuilt only when cells or rubble change.
 const profile=G.playerBodyProfile({height:176,shoulders:1});
@@ -54,6 +54,49 @@ const layer=G.createFortLayer({T,parent:scene,camera,renderer,phone,shadows:SHAD
  saveKey:Q.get('fresh')==='1'||AUTO||Q.get('room')?null:'fort-lab-world-v1',ui:{help:document.getElementById('help'),status:document.getElementById('status'),tools:document.getElementById('tools'),options:document.getElementById('options')}});
 const {world,render,debris,fx,actor}=layer;
 {const map=render.groundTexture();map.repeat.set(90,90);groundPlane.material.map=map;groundPlane.material.needsUpdate=true;}
+// The country round the test room: a painted sky with drifting cloud and the sun where the light comes from, rings of
+// hills and a belt of trees. Three draws, nothing solid, all of it further out than anybody builds.
+const NOISE=`float gh(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
+float gn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gh(i),gh(i+vec2(1,0)),f.x),mix(gh(i+vec2(0,1)),gh(i+vec2(1,1)),f.x),f.y);}
+float gf(vec2 p){return gn(p)*.5+gn(p*2.03+17.)*.27+gn(p*4.1+41.)*.15+gn(p*8.3+73.)*.08;}`;
+groundPlane.material.onBeforeCompile=sh=>{      // broad lush and dry patches over the repeating grass, so it stops reading as tiles
+ sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vGW;').replace('#include <begin_vertex>','#include <begin_vertex>\nvGW=(modelMatrix*vec4(transformed,1.)).xz;');
+ sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vGW;\n'+NOISE).replace('#include <map_fragment>',`#include <map_fragment>
+{float b=gf(vGW*.035),m=gf(vGW*.21+60.);
+ vec3 g=diffuseColor.rgb;float dirt=smoothstep(-.02,.05,g.r-g.g),keep=smoothstep(.56,.7,gf(vGW*.06+130.));   // the picture's bare spots repeat: most grow over
+ g=mix(g,mix(vec3(g.g*.62,g.r*.86,g.b*.8),g*vec3(.82,.92,1.),keep),dirt);diffuseColor.rgb=g;
+ diffuseColor.rgb*=mix(vec3(.66,.68,.62),vec3(1.24,1.04,.86),smoothstep(.25,.75,b))*(.8+.4*m);}`);};
+groundPlane.material.customProgramCacheKey=()=>'fort-lab-ground-2';
+const skyTime={value:0},country=new T.Group();country.name='Fort lab country';
+if(!G.fortHost&&!/[?&]country=0\b/.test(location.search)){
+ const sky=new T.Mesh(new T.SphereGeometry(600,32,20),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,fog:false,
+  uniforms:{uT:skyTime,uSun:{value:SUN},uLow:{value:new T.Color(SKY)}},
+  vertexShader:'varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:NOISE+`uniform float uT;uniform vec3 uSun,uLow;varying vec3 vD;
+void main(){vec3 d=normalize(vD);float h=max(d.y,0.),s=max(dot(d,uSun),0.);
+ vec3 c=mix(uLow,vec3(.07,.2,.5),pow(smoothstep(0.,.75,h),.62));
+ c+=vec3(1.,.8,.5)*(pow(s,12.)*.12+pow(s,220.)*.6)+vec3(1.,.93,.8)*smoothstep(.9994,.9997,s)*5.;
+ vec2 p=d.xz/(h+.16)*1.15+vec2(uT*.006,uT*.002);float n=gf(p+gf(p*1.7)*.5),cover=smoothstep(.52,.78,n)*smoothstep(.015,.16,h);
+ float lit=clamp((n-gf(p+uSun.xz*.22+gf((p+uSun.xz*.22)*1.7)*.5))*3.+.55,0.,1.);                          // the side towards the sun is thinner, so brighter
+ c=mix(c,mix(vec3(.46,.53,.64),vec3(1.05,1.,.93),lit),cover*.92);
+ gl_FragColor=vec4(c,1.);
+ #include <tonemapping_fragment>
+ #include <colorspace_fragment>
+}`}));sky.name='Fort lab sky';sky.renderOrder=-10;sky.frustumCulled=false;sky.onBeforeRender=(r,sc,cam)=>{sky.position.copy(cam.position);sky.updateMatrixWorld();sky.modelViewMatrix.multiplyMatrices(cam.matrixWorldInverse,sky.matrixWorld);};country.add(sky);
+ const h2=(a,b)=>{const v=Math.sin(a*127.1+b*311.7)*43758.5453;return v-Math.floor(v);},base=groundAt(0,0);
+ const pos=[],col=[],idx=[],SEG=120,ROWS=[[185,-.5,0],[215,.16,.2],[255,.55,.5],[300,1,.8],[360,.8,1],[430,1.35,1.2]];
+ ROWS.forEach(([r,k,far],j)=>{for(let i=0;i<SEG;i++){const a=i/SEG*Math.PI*2,w=.5+.26*Math.sin(a*3+j*1.3)+.16*Math.sin(a*7+j*2.1)+.08*Math.sin(a*17+j),y=k<0?k:k*26*Math.max(.12,w);
+   pos.push(Math.sin(a)*r,base+y,Math.cos(a)*r);const v=.82+.3*h2(i,j);col.push((.13+.05*far)*v,(.24+.015*far)*v,(.075+.05*far)*v);}});
+ for(let j=0;j<ROWS.length-1;j++)for(let i=0;i<SEG;i++){const a=j*SEG+i,b=j*SEG+(i+1)%SEG,c=a+SEG,d=b+SEG;idx.push(a,c,b,b,c,d);}
+ const hg=new T.BufferGeometry();hg.setAttribute('position',new T.Float32BufferAttribute(pos,3));hg.setAttribute('color',new T.Float32BufferAttribute(col,3));hg.setIndex(idx);hg.computeVertexNormals();
+ const hills=new T.Mesh(hg,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}));hills.name='Fort lab hills';hills.matrixAutoUpdate=false;country.add(hills);
+ // Trees: one lumpy crown shape, instanced, thicker in some directions than others.
+ const crown=new T.IcosahedronGeometry(1,2),cp=crown.attributes.position;for(let i=0;i<cp.count;i++){const x=cp.getX(i),y=cp.getY(i),z=cp.getZ(i),k=.84+.2*Math.sin(x*5+y*3)*Math.cos(z*4-y*2)+.08*Math.sin(y*11+x*7);cp.setXYZ(i,x*k,y*k*1.15,z*k);}crown.computeVertexNormals();
+ const N=phone?170:420,trees=new T.InstancedMesh(crown,new T.MeshLambertMaterial({color:0xffffff}),N),m=new T.Matrix4(),q=new T.Quaternion(),up=new T.Vector3(0,1,0),tc=new T.Color();
+ for(let i=0;i<N;i++){const clump=Math.floor(h2(i,1)*26),a=h2(clump,2)*6.283+(h2(i,3)-.5)*.34,r=150+h2(clump,4)*45+h2(i,5)*22,k=2.6+h2(i,6)*3.6;
+  m.compose(new T.Vector3(Math.sin(a)*r,base+k*.82,Math.cos(a)*r),q.setFromAxisAngle(up,h2(i,7)*6.283),new T.Vector3(k,k*(1+h2(i,8)*.5),k));trees.setMatrixAt(i,m);const v=.75+h2(i,9)*.5;trees.setColorAt(i,tc.setRGB(.085*v+h2(i,10)*.05,.18*v,.05*v));}
+ trees.name='Fort lab trees';trees.frustumCulled=false;trees.matrixAutoUpdate=false;country.add(trees);scene.add(country);
+}
 function put(type,mat,x,y,z,rot=0){const e=F.apply(world,{t:'place',type,mat,x,y,z,rot,filled:true},actor);if(!e.ok)console.warn('demo piece refused',type,x,y,z,e.why);return e.id;}
 const wallCells=keep=>{const out=[];for(let v=0;v<6;v++)for(let u=0;u<6;u++)if(!keep(u,v))out.push(u+6*v);return out;};
 function buildDemo(){
@@ -128,6 +171,7 @@ function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWi
 addEventListener('resize',resize);resize();
 
 /* ------------------------------------------------------------------- loop */
+const sunAt=[NaN,NaN];let shadowKey=-1;if(SHADOWS)renderer.shadowMap.autoUpdate=false;
 const frames=[];let last=performance.now(),acc=0,hudAt=0,frameCount=0,joltReady=false,freeCam=null;
 debris.ready.then(()=>{joltReady=true;});debris.prewarm(renderer,camera);
 function stats(){
@@ -141,7 +185,13 @@ function frame(now){
  layer.frame(dt,now);const shake=layer.shake;
  if(freeCam){camera.position.set(freeCam[0],freeCam[1],freeCam[2]);camera.lookAt(freeCam[3],freeCam[4],freeCam[5]);}
  else{const s=shake*shake*.12;camera.position.set(pos.x+(Math.sin(now*.09)*s),pos.y+(Math.cos(now*.11)*s),pos.z);camera.lookAt(aim.x,aim.y+Math.sin(now*.13)*s*2,aim.z);}
- const lx=Math.round(pos.x/4)*4,lz=Math.round(pos.z/4)*4;sun.target.position.set(lx,groundAt(lx,lz),lz);sun.position.copy(sun.target.position).addScaledVector(SUN,120);
+ const lx=Math.round(pos.x/4)*4,lz=Math.round(pos.z/4)*4;
+ if(lx!==sunAt[0]||lz!==sunAt[1]){sunAt[0]=lx;sunAt[1]=lz;sun.target.position.set(lx,groundAt(lx,lz),lz);sun.position.copy(sun.target.position).addScaledVector(SUN,120);shadowKey=-1;
+  // The ground follows in whole tiles of its texture (3 x 6.67 m), so its far edge is never walked up to.
+  const gx=Math.round(pos.x/20)*20,gz=Math.round(pos.z/20)*20;if(gx!==groundPlane.position.x||gz!==groundPlane.position.z){groundPlane.position.x=gx;groundPlane.position.z=gz;groundPlane.updateMatrix();}}
+ // The sun's shadow map is redrawn only when a caster changed (cells, falling pieces, rubble) or the sun moved, with a
+ // refresh twice a second as insurance: a standing fort costs no shadow draws at all.
+ if(SHADOWS){const k=render.rev()*4096+debris.moved();if(k!==shadowKey||sun.shadow.map===null||frameCount%30===0){shadowKey=k;renderer.shadowMap.needsUpdate=true;}}
  if(film)film.render(scene,camera);else renderer.render(scene,camera);pace?.frame(now);
  if(now-hudAt>400){hudAt=now;const s=stats();hud.textContent=`${s.fps.toFixed(0)} fps · worst ${s.frameMs.max.toFixed(0)} ms · ${s.drawCalls} draws · ${(s.triangles/1000).toFixed(1)}k tris\n${s.cells} cells · `+layer.hudText();}
 }

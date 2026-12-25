@@ -28,7 +28,45 @@ export const loadoutFor = round => { const i = Math.max(0, (round | 0) - 1); ret
 export const PADS = { halflight: ['halflight'], breach: ['breach', 'cleaver'], lancer: ['lancer', 'sentry', 'drifter'] };
 export const padKind = (kind, round) => { const list = PADS[kind]; return list ? list[Math.max(0, (round | 0) - 1) % list.length] : kind; };
 
+// Handling (the realistic rules, `rules.sim`): seconds to bring the sights up (ads), to get the gun up after a sprint
+// (sprintOut) and to draw it (draw); weight 0..1 slows the body and its turns; sway is the sights' wander while aimed (rad);
+// breath: the sprint key steadies it; rec scales the kick tables below for a gun fired by a person standing, from the hip
+// it is more. chamber: a round stays in the barrel on a reload with rounds left (mag + 1). Merged into WEAPONS, so every
+// per-gun number is in one place.
+const HANDLING = {
+  warden: { ads: .16, sprintOut: .14, draw: .3, weight: .1, sway: .0034, rec: 2.1, chamber: true },
+  quill: { ads: .18, sprintOut: .15, draw: .32, weight: .12, sway: .0028, rec: 2, chamber: true, breath: true },
+  maul: { ads: .22, sprintOut: .18, draw: .38, weight: .2, sway: .004, rec: 1.7 },
+  hornet: { ads: .19, sprintOut: .17, draw: .36, weight: .25, sway: .0042, rec: 2.5, chamber: true },
+  vesper: { ads: .21, sprintOut: .19, draw: .42, weight: .35, sway: .0034, rec: 2.3, chamber: true },
+  stinger: { ads: .24, sprintOut: .22, draw: .48, weight: .45, sway: .003, rec: 2.3, chamber: true },
+  lancer: { ads: .27, sprintOut: .25, draw: .55, weight: .6, sway: .0024, rec: 2, chamber: true, breath: true },
+  sentry: { ads: .32, sprintOut: .28, draw: .62, weight: .75, sway: .0022, rec: 1.6, chamber: true, breath: true },
+  drifter: { ads: .3, sprintOut: .27, draw: .58, weight: .65, sway: .0024, rec: 1.5, breath: true },
+  breach: { ads: .29, sprintOut: .26, draw: .55, weight: .7, sway: .004, rec: 1.5 },
+  cleaver: { ads: .26, sprintOut: .24, draw: .5, weight: .55, sway: .0045, rec: 1.4 },
+  halflight: { ads: .42, sprintOut: .34, draw: .8, weight: 1, sway: .0026, rec: 1.3, chamber: true, breath: true },
+};
+for (const k in HANDLING) Object.assign(WEAPONS[k], HANDLING[k]);
+// The realistic body (sim-walk.js) and what its state does to a shot (sim.js). Speeds in m/s, stamina 0..100.
+export const SIM = {
+  speed: { aim: 1.6, walk: 2.6, jog: 4, sprint: 6.2, crouch: 1.7, tired: 5.2 }, strafe: .82, back: .66, flag: .85, weight: .1,
+  accel: 13, build: 3.4, brake: 15, air: 2, gravity: 12, jump: .5, jumpGap: .45, jumpCost: 12, minJump: 12,
+  vault: 1.1, mantle: 1.8, vaultTime: .62, mantleTime: 1.25, vaultCost: 7, mantleCost: 15,
+  stamina: { sprint: 10.5, rest: 14, jog: 7, wait: .9, back: 25, breath: 15 },
+  lean: { reach: .3, roll: .13, drop: .04, rate: 5.5 }, crouchTime: .22, eye: 1.62, eyeCrouch: 1.15,
+  // recoil: how much of a kick comes back by itself, after how long, how fast; what stance does to it
+  recoil: { settle: .32, side: .55, wait: .11, rate: 7, hip: 1.4, crouch: .8, move: .07, air: 1.7, tired: .35, lean: 1.1 },
+  // spread (rad): hip floor and factor, what moving, the air, a landing, tired lungs and a hit add
+  spread: { hipMin: .014, hip: 1.25, move: .0045, moveAds: .0022, air: .05, land: .03, tired: .007, flinch: .02, crouch: .75 },
+  flinch: { hit: 1, fade: 2.4, punch: .012 }, emptyReload: 1.22, seat: .72,
+  // lethality: body hits cost more than in the arcade rules, legs less; a precision gun on the head goes past the armour
+  dmg: 1.3, leg: .7, legTop: .78, headMul: 2.2,
+};
+
 export const PRESET = {
+  sim: true,                        // the realistic rules: sim-walk.js for the body, handling, recoil and stamina in sim.js
+  grounded: false,
   shield: 70, health: 30,           // lower health than a standard match: every bullet counts
   recharge: false,                  // the round's defining rule: shields do not come back
   rechargeDelay: 4, rechargeTime: 2.5,
@@ -40,10 +78,12 @@ export const PRESET = {
 };
 
 // Damage: shields first; what is left goes to health. A precision weapon on the head finishes anyone without shields.
-export function applyDamage(f, amount, { head = false, precision = false, kill = false, headKill = true, headMul = 1.5 } = {}) {
+// past (the realistic rules): a precision gun's head hit is not stopped by the armour at all.
+export function applyDamage(f, amount, { head = false, precision = false, kill = false, headKill = true, headMul = 1.5, past = false } = {}) {
   if (!f.alive) return { killed: false, popped: false };
   const hadShield = f.shield > 0;
   f.lastHurt = f.clock;
+  if (past && head && precision && !kill) { f.health -= amount * headMul; if (f.health <= 0) { f.health = 0; f.shield = 0; f.alive = false; return { killed: true, popped: hadShield, head }; } return { killed: false, popped: false, head }; }
   if (kill || (head && precision && !hadShield && headKill)) { f.shield = 0; f.health = 0; f.alive = false; return { killed: true, popped: hadShield, head }; }
   let left = amount * (head && (precision || !headKill) ? headMul : 1);
   const s = Math.min(f.shield, left); f.shield -= s; left -= s;
@@ -68,7 +108,7 @@ export function makeFighter({ id, name, team, bot, rules }) {
 }
 
 export function arm(f, kinds) {
-  f.weapons = kinds.map(k => ({ kind: k, mag: WEAPONS[k].mag, reserve: WEAPONS[k].reserve, cool: 0, reloading: 0, burstLeft: 0, burstCool: 0, bloom: 0 }));
+  f.weapons = kinds.map(k => ({ kind: k, mag: WEAPONS[k].mag, reserve: WEAPONS[k].reserve, cool: 0, reloading: 0, burstLeft: 0, burstCool: 0, bloom: 0, shots: 0, full: 0, seated: false }));
   // The starting gun is the one in hand; the sidearm is the backup (a kit with no starting gun starts on its first).
   f.slot = Math.max(0, kinds.findIndex(k => WEAPONS[k]?.tier === 'main'));
 }

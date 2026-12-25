@@ -27,7 +27,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#a9c4dc;font:13px/1.45
  #bar{left:8px;right:8px;transform:none;max-width:none}#tools{flex-wrap:nowrap;overflow-x:auto;max-width:100%;justify-content:safe center;scrollbar-width:none}
  #options{position:fixed;top:8px;right:8px;max-width:calc(50vw - 16px);justify-content:flex-end}}
 @media (pointer:coarse) and (orientation:portrait){#options{top:64px;left:8px;max-width:none;justify-content:center}#tools{flex-wrap:wrap}#pads{bottom:150px}#fort-health{bottom:calc(env(safe-area-inset-bottom,0px) + 142px)!important}}
-</style>
+</style><link rel="stylesheet" href="/pad-buttons.css?v=1">
 <script src="/assets/three.min.js?v=187"></script>
 <script src="/movement-state.js"></script>
 <script src="/expedition-world.js"></script>
@@ -40,14 +40,14 @@ html,body{margin:0;height:100%;overflow:hidden;background:#a9c4dc;font:13px/1.45
 <script src="/fort-debris.js"></script>
 <script src="/fort-combat.js"></script>
 <script src="/fort-layer.js"></script>
-</head><body>
+<link rel="stylesheet" href="/game-type.css?v=1"><link rel="preload" href="/fonts/special-elite-latin.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fonts/jersey-15-latin.woff2" as="font" type="font/woff2" crossorigin><script src="/game-type.js?v=1"></script></head><body>
 <div id="scene"></div>
 <pre id="hud">building the fort…</pre>
 <div id="help"></div>
 <div id="wave"></div>
 <div id="cross"></div>
 <div id="status"></div>
-<div id="pads"><button data-pad="alt">ALT</button><button data-pad="turn">TURN</button><button data-pad="jump">JUMP</button><button data-pad="use">USE</button></div>
+<div id="pads"><button data-xb="B" data-pad="alt">ALT</button><button data-xb="Y" data-pad="turn">TURN</button><button data-xb="A" data-pad="jump">JUMP</button><button data-xb="X" data-pad="use">USE</button></div>
 <div id="bar"><div id="options"></div><div id="tools"></div></div>
 <script src="/fort-build.js"></script>
 <script src="/fort-figure.js"></script>

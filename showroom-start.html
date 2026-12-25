@@ -11,12 +11,14 @@
  <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png?v=bitmap-1"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=bitmap-1">
  <!-- Netlify serves this at /showroom (netlify.toml) so players choose before the game's heavy assets load.
       Every game is played solo for now; multiplayer is switched off in play-online.js (SOLO_ONLY). -->
+ <link rel="stylesheet" href="/game-type.css?v=1"><link rel="preload" href="/fonts/special-elite-latin.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fonts/jersey-15-latin.woff2" as="font" type="font/woff2" crossorigin>
  <style>
   @font-face{font-family:Ballet;src:url(/fonts/ballet-latin.woff2) format('woff2');font-display:swap}
   @font-face{font-family:Inter;src:url(/fonts/inter.woff2) format('woff2');font-weight:100 900;font-display:swap}
   :root{--ink:#f4f1ec;--muted:#b5afa6;--line:#2c2a28;--red:#c0392b;--card:#151413}
   *{box-sizing:border-box}
-  html,body{margin:0;min-height:100%;background:#0b0b0b;color:var(--ink);font-family:Inter,system-ui,sans-serif}
+  html,body{margin:0;min-height:100%;background:#0b0b0b;color:var(--ink);font-family:var(--gt-type,Inter,system-ui,sans-serif);font-synthesis:none}
+  .brand,.shop,.door strong,.choice strong{font-family:var(--gt-rune,inherit)}
   main{max-width:1160px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 20px 36px}
   header{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:44px}
   .shop{display:inline-flex;align-items:center;min-height:44px;color:var(--muted);text-decoration:none;font-size:14px}
@@ -32,7 +34,7 @@
   .door canvas,.door .is-ready img{opacity:0}
   .door .is-ready canvas{opacity:1}
   .door:hover :is(img,canvas){transform:scale(1.12)}
-  .door strong{font-size:14px;font-weight:600}
+  .door strong{font-size:17px;font-weight:400}
   .door:hover strong{text-decoration:underline;text-underline-offset:4px}
   .door:focus-visible,#portal-motion-toggle:focus-visible{outline:3px solid #fff;outline-offset:3px}
   #portal-motion-toggle{position:absolute;right:0;top:34px;width:44px;height:44px;border:0;background:none;color:var(--muted);font:18px/1 Arial,sans-serif;cursor:pointer}
@@ -43,7 +45,7 @@
   .choice:focus-visible,.shop:focus-visible{outline:3px solid #fff;outline-offset:3px}
   .choice img{display:block;width:100%;height:auto;aspect-ratio:16/8.4;object-fit:cover;background:#1d1b1a}
   .text{display:flex;flex-direction:column;gap:5px;padding:13px 16px 15px}
-  .choice strong{font-size:19px;font-weight:700}
+  .choice strong{font-size:24px;font-weight:400;letter-spacing:.02em}
   .choice span{font-size:14px;line-height:1.4;color:var(--muted)}
   .choice .warn{font-size:13px;color:#e39a8f}
   @media (prefers-reduced-motion:reduce){.choice,.door :is(img,canvas){transition:none}.choice:hover,.door:hover :is(img,canvas){transform:none}}
@@ -57,8 +59,8 @@
    <a class="shop" href="/">← Back to the shop</a>
    <div class="brand"><img src="/assets/og-default.jpg" alt="" width="34" height="34">Break Thy Rule</div>
   </header>
-  <h1>Choose a game</h1>
-  <p class="lead">Six free games in your browser. You play alone, on a computer or a phone.</p>
+  <h1 class="gt-script">Choose a game</h1>
+  <p class="lead">Eight free games in your browser. You play alone, on a computer or a phone.</p>
   <nav class="doors" id="product-portals" aria-label="Places" data-apple="/site/netlify-snippets/apple-leaf-optimized.glb" data-garments="3" data-distance="1.2">
    <a class="door" data-portal="eden" href="/showroom.html"><span data-portal-stage aria-hidden="true"><img src="/site/portals/eden.webp?v=2" width="477" height="240" alt="" decoding="async"><canvas data-portal-canvas></canvas></span><strong>Eden</strong></a>
    <a class="door" data-portal="lab" href="/lab#make"><span data-portal-stage aria-hidden="true"><img src="/site/portals/lab.webp?v=2" width="477" height="240" alt="" decoding="async"><canvas data-portal-canvas></canvas></span><strong>Garment Lab</strong></a>
@@ -70,6 +72,14 @@
    <a class="choice" id="multi" href="/showroom.html">
     <img src="/images/games/eden.webp" alt="" width="720" height="450" decoding="async">
     <div class="text"><strong>Eden</strong><span>Walk the garden, then fight, play basketball or run the rooftops of Nu Apple.</span></div>
+   </a>
+   <a class="choice" id="nuapple" href="/showroom.html?play=nuapple">
+    <img src="/images/games/nu-apple.webp" alt="" width="720" height="450" decoding="async">
+    <div class="text"><strong>Nu Apple</strong><span>The open match in the night city: pistols, bots and rooftop parkour. Find eight pages.</span></div>
+   </a>
+   <a class="choice" id="hoops" href="/showroom.html?play=hoops">
+    <img src="/images/games/orchard-court.webp" alt="" width="720" height="450" decoding="async">
+    <div class="text"><strong>The Orchard Court</strong><span>Pickup basketball in the garden, two or three a side, alone with bots. First to eleven.</span></div>
    </a>
    <a class="choice" id="breakline" href="/breakline.html">
     <img src="/images/games/breakline.webp" alt="" width="720" height="450" decoding="async">

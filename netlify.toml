@@ -2,8 +2,8 @@ redirectsOrigin = "config"
 plugins = []
 
 [build]
-command = "npm run lab:test && node tools/release/check-release.mjs --write-manifest && (node tools/release/speed.mjs || echo speed pass skipped) && (node tools/release/cache-headers.mjs || echo cache headers skipped)"
-publish = "."
+command = "npm run lab:test && node tools/release/check-release.mjs --write-manifest && (node tools/release/speed.mjs || echo speed pass skipped) && (node tools/release/cache-headers.mjs || echo cache headers skipped) && node tools/release/publish.mjs"
+publish = "dist"
 publishOrigin = "config"
 
   [build.environment]
@@ -34,7 +34,9 @@ for = "/*"
   X-Content-Type-Options = "nosniff"
   Referrer-Policy = "strict-origin-when-cross-origin"
   X-Frame-Options = "SAMEORIGIN"
-  Content-Security-Policy = "frame-ancestors 'self'"
+  Content-Security-Policy = "frame-ancestors 'self'; object-src 'none'; base-uri 'self'"
+  # Nothing on the site asks for these, so nothing that slips into a page can either.
+  Permissions-Policy = "camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), hid=(), bluetooth=(), midi=()"
 
 # The studio runs only the shop's own script files: nothing inline and nothing from elsewhere can run where orders are handled.
 [[headers]]

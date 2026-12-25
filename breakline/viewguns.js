@@ -7,15 +7,17 @@
 //
 // Since the 10/10 pass the guns themselves are BREAKLINE's own, modelled in code by gunsmith.js (bevelled receivers,
 // barrels with bores, sights that line up) under one finish shader (blued and parkerised steel, polymer, wood, worn
-// edges). The scans above stay as `?guns=scan` for comparison.
+// edges). They are now the fallback and `?guns=smith`; the real models are the default again (see SCAN below).
 //
 // Two forms come out of each model:
 //   first person  weapon space (-z forward, +y up, origin at the firing hand): textured parts that move on their own
 //                 (magazine, slide / fore-end / bolt), held by gloved arms solved onto them every frame.
 //   world         one merged mesh, one draw, under 3k triangles (+z forward, barrel on y = 0), for hands and floor.
 
-import { createGunsmith } from './gunsmith.js?v=98dc5c29874c';
-const SCAN = /[?&]guns=scan\b/.test(location.search);
+import { createGunsmith } from './gunsmith.js?v=69b3c5fe5983';
+// The guns are the real-firearm models by default, in their own textures (owner's choice, December 2026): `?guns=smith`
+// shows the modelled ones of gunsmith.js instead, `?guns=scan` the same real models in the earlier pale re-finish.
+const SCAN = !/[?&]guns=smith\b/.test(location.search), REFINISH = /[?&]guns=scan\b/.test(location.search);
 const FILES = { warden: 'pistol.glb', stinger: 'variants/suomi.glb', lancer: 'variants/m4a1.glb', breach: 'shotgun.glb', halflight: 'variants/m700.glb',
   hornet: 'variants/mac10.glb', vesper: 'variants/mp5.glb', quill: 'variants/luger.glb', maul: 'variants/revolver357.glb', sentry: 'variants/m14.glb',
   drifter: 'variants/leveraction.glb', cleaver: 'variants/doublebarrel.glb' };
@@ -30,6 +32,7 @@ const KINDS = [...Object.keys(FILES), 'downbeat'];   // the hammer of Shake It U
 // How far back a magazine travels for each metre it drops (it leaves along the grip's rake), for the modelled guns.
 const MAGRAKE = SCAN ? {} : { warden: .27, quill: .27, hornet: .82 };
 const WORLD_SCALE = 1.15;
+const WOODEN = new Set(['stinger', 'breach', 'halflight', 'sentry', 'drifter', 'cleaver', 'maul']);   // furniture drawn as wood on the world copy
 const PI = Math.PI;
 
 // Where the hands go, in weapon space: the wrist, the way the fingers point, the thumb side and the curl of each finger.
@@ -149,7 +152,7 @@ export function install(ctx) {
   });
   env.mapping = T.EquirectangularReflectionMapping;
 
-  const TONE = { dark: 0x1a1d24, mid: 0x3d424c, pale: 0xd8d4cb, black: 0x07080a, brass: 0xb9934a, red: 0x8c2f22, glow: 0xfff1d6 };
+  const TONE = { dark: 0x1a1d24, mid: 0x3d424c, pale: 0xd8d4cb, wood: 0x4b3424, black: 0x07080a, brass: 0xb9934a, red: 0x8c2f22, glow: 0xfff1d6 };
   const teamHex = team => team === undefined || team === null ? TONE.pale : ctx.TEAM[team].color;
   // One paint for everything that isn't a scan: colour per vertex, and a per-vertex glow for the lit strip and dots.
   const paintPatch = sh => {
@@ -219,7 +222,7 @@ export function install(ctx) {
     m.customProgramCacheKey = () => 'bl-smith-' + mode; return m;
   }
   const smithHeld = smithMat('held'), wPaint = SCAN ? worldPaint : smithMat('world'), fPaint = SCAN ? floorPaint : smithMat('floor');
-  const have = kind => !SCAN || scans.has(kind);
+  const have = kind => !SCAN || !FILES[kind] || scans.has(kind);
 
   // A scan re-finished: only its light and shade are kept (and its normal map); dark parts go to blued metal with bright
   // worn edges, pale furniture to bone. The same program for all.
@@ -228,6 +231,10 @@ export function install(ctx) {
     const key = src.uuid + (pale ? 'p' : 'd'); let m = skins.get(key); if (m) return m;
     m = new T.MeshStandardMaterial({ map: src.map || null, normalMap: src.normalMap || null, roughness: pale ? .55 : .4, metalness: pale ? .15 : .55, envMap: env, envMapIntensity: pale ? .45 : .85 });
     if (src.normalScale) m.normalScale.copy(src.normalScale);
+    if (!REFINISH) {   // the model as its maker textured it: its own colour, roughness and metal maps under the game's reflections
+      m.color.copy(src.color || m.color); m.roughness = src.roughness ?? .5; m.metalness = src.metalness ?? .5; m.roughnessMap = src.roughnessMap || null; m.metalnessMap = src.metalnessMap || null;
+      m.aoMap = src.aoMap || null; m.envMapIntensity = .7; skins.set(key, m); return m;
+    }
     const lo = new T.Color(pale ? 0x8f8a7f : 0x101218), hi = new T.Color(pale ? 0xe4e0d6 : 0x3a3f4a), edge = new T.Color(pale ? 0xf2eee4 : 0x8b8f99);
     m.onBeforeCompile = sh => {
       sh.uniforms.blLo = { value: lo }; sh.uniforms.blHi = { value: hi }; sh.uniforms.blEdge = { value: edge };
@@ -260,7 +267,10 @@ export function install(ctx) {
   // The original pieces, per gun and moving part, in weapon space.
   function addons(kind, team) {
     const body = [], mov = [], mag = [], cyl = [], lev = [], brk = [];
-    const b = (list, shape, size, pos, tone, rot) => { const g = solid(shape, size, pos, tone === 'team' ? 'pale' : tone, rot); if (tone === 'team') tint(g, 'team', team); list.push(g); };
+    const b = (list, shape, size, pos, tone, rot) => {
+      // On the real models the added pieces are plain gunmetal: no pale shrouds, team tabs or lit strips (a sight's dot stays lit).
+      if (!REFINISH) tone = tone === 'team' || tone === 'pale' ? 'mid' : tone === 'glow' && Math.max(size[0], size[1] || 0, size[2] || 0) > .01 ? 'dark' : tone;
+      const g = solid(shape, size, pos, tone === 'team' ? 'pale' : tone, rot); if (tone === 'team') tint(g, 'team', team); list.push(g); };
     const strip = (x, y, z, len, h = .0045) => { for (const s of [-1, 1]) b(body, 'box', [.0016, h, len], [s * x, y, z], 'glow'); };
     const tab = (x, y, z, d = .03) => { for (const s of [-1, 1]) b(body, 'box', [.003, .016, d], [s * x, y, z], 'team'); };
     if (kind === 'warden') {
@@ -445,13 +455,13 @@ export function install(ctx) {
     return { r: at(h.right.pos), l: at(h.left.pos) };
   };
   function worldGeometry(kind, team) {
-    if (!SCAN) {   // the same gun from the same builder, plainer
+    if (!SCAN || !FILES[kind]) {   // the same gun from the same builder, plainer
       const pieces = Object.values(smith.build(kind, HOLD[kind], VIEW[kind], team === undefined || team === null ? undefined : ctx.TEAM[team].color, 1)).flat();
       const merged = U.mergeGeometries(pieces); for (const g of pieces) g.dispose();
       merged.rotateY(PI); merged.translate(0, -VIEW[kind].muzzle[1], 0); merged.scale(WORLD_SCALE, WORLD_SCALE, WORLD_SCALE); merged.computeBoundingSphere(); return merged;
     }
     const scan = scans.get(kind), add = addons(kind, team);
-    if (!scan.low) scan.low = decimate(Object.values(scan.parts).flat().map(p => ({ geo: p.geo, tone: p.pale ? 'pale' : 'dark' })), Math.max(900, 2900 - PARTS.reduce((n, k) => n + add[k].length, 0) * 44));
+    if (!scan.low) scan.low = decimate(Object.values(scan.parts).flat().map(p => ({ geo: p.geo, tone: p.pale ? (REFINISH ? 'pale' : WOODEN.has(kind) ? 'wood' : 'mid') : 'dark' })), Math.max(900, 2900 - PARTS.reduce((n, k) => n + add[k].length, 0) * 44));
     const pieces = [...scan.low.map(g => g.clone()), ...PARTS.flatMap(n => add[n])];
     for (const g of pieces) { delete g.userData.tone; if (!g.attributes.normal) g.computeVertexNormals(); }
     const merged = U.mergeGeometries(pieces); for (const g of pieces) g.dispose();
@@ -500,7 +510,7 @@ export function install(ctx) {
     root.visible = false; rig.add(root); guns.set(kind, g); return g;
   }
   function buildHeld(g) {
-    if (!SCAN) {
+    if (!SCAN || !FILES[g.kind]) {
       const parts = smith.build(g.kind, HOLD[g.kind], VIEW[g.kind], 'live', 0);
       for (const name of PARTS) {
         g[name].clear(); const list = parts[name]; if (!list.length) continue;
@@ -523,7 +533,7 @@ export function install(ctx) {
   }
   // Until a model arrives, the box gun stands in (turned to weapon space).
   function placeholder(g) { const box = boxGun(T, g.kind, .9); box.rotation.y = PI; box.position.y = VIEW[g.kind].muzzle[1]; g.body.add(box); }
-  for (const k of KINDS) { const g = makeGun(k); if (SCAN) placeholder(g); else buildHeld(g); }
+  for (const k of KINDS) { const g = makeGun(k); if (SCAN && FILES[k]) placeholder(g); else buildHeld(g); }
   if (!SCAN) { HOLD.sentry.mag.pos[2] = -.07; HOLD.hornet.mag.pos = [-.03, -.1, .14]; }
   { // The neutral flag: a short staff with a lit cap and cloth, held upright in both hands.
     const g = makeGun('flag'); g.built = true;
@@ -724,8 +734,14 @@ export function install(ctx) {
     const W = ctx.WEAPONS[A.kind], v = VIEW[A.kind], hold = HOLD[A.kind];
     A.t += dt; A.sinceFire += dt; A.pumpT += dt; A.throwT += dt;
     A.draw = Math.max(0, A.draw - dt / .3);
+    // Under the realistic rules (rules.sim) the sim owns how far the sights are up (f.ads, in the gun's own time) and how
+    // far the gun is lowered by a sprint or a climb (f.raise): the picture follows, so a shot is exact when it looks it.
+    const real = ctx.rules().sim, heavy = real ? W?.weight || 0 : 0;
+    if (real) { A.ads = f.flag ? 0 : f.ads || 0; A.sprint += ((1 - (f.raise ?? 1)) - A.sprint) * Math.min(1, dt * 22); }
+    else {
     A.ads += ((P.aim && !f.flag ? 1 : 0) - A.ads) * Math.min(1, dt * 15);
     A.sprint += ((f.sprinting && !P.fireHeld && !P.aim ? 1 : 0) - A.sprint) * Math.min(1, dt * 9);
+    }
     if (f.frags < A.frags && f.frags >= 0 && game.phase === 'live') A.throwT = 0; A.frags = f.frags;
 
     // Springs: the kick back and the muzzle climb.
@@ -734,8 +750,8 @@ export function install(ctx) {
     // The gun trails the look a little.
     let dy = P.look.yaw - A.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); const dp = P.look.pitch - A.pitch; A.yaw = P.look.yaw; A.pitch = P.look.pitch;
     const lag = 1 - .7 * A.ads;
-    A.swayX += (Math.max(-.035, Math.min(.035, dy * .5)) * lag - A.swayX) * Math.min(1, dt * 10);
-    A.swayY += (Math.max(-.03, Math.min(.03, -dp * .5)) * lag - A.swayY) * Math.min(1, dt * 10);
+    A.swayX += (Math.max(-.035, Math.min(.035, dy * (.5 + .35 * heavy))) * lag - A.swayX) * Math.min(1, dt * (10 - 4.5 * heavy));   // a long gun trails further and catches up later
+    A.swayY += (Math.max(-.03, Math.min(.03, -dp * (.5 + .35 * heavy))) * lag - A.swayY) * Math.min(1, dt * (10 - 4.5 * heavy));
 
     const ads = ease(A.ads), hip = 1 - ads, sp = Math.hypot(f.vx, f.vz), walk = Math.min(1, sp / 5) * (1 - ads * .85) * (1 - A.sprint);
     pos.set(v.hip[0] * hip, v.hip[1] * hip - v.sight * ads, v.hip[2] * hip + (-v.aim - v.sightZ) * ads);
@@ -766,7 +782,7 @@ export function install(ctx) {
     // Reload.
     const reloading = !!(w && !f.flag && w.reloading > 0);
     if (reloading) {
-      A.rp = clamp01(1 - w.reloading / W.reload);
+      A.rp = clamp01(1 - w.reloading / (real && w.full || W.reload));   // w.full: this reload's own length (an empty gun takes longer)
       if (!A.was) { A.empty = w.mag === 0; A.stage = 0; }
     }
     if (!reloading && A.was && W?.perShell && A.empty && w.mag > 0 && A.sinceFire > .5) {
@@ -967,7 +983,7 @@ export function install(ctx) {
   }
   ctx.gunsReady = Promise.allSettled([
     loader.loadAsync(base + 'arms_tactical_lite.glb').then(setupArms),
-    ...(SCAN ? KINDS : []).map(async kind => {
+    ...(SCAN ? KINDS.filter(k => FILES[k]) : []).map(async kind => {
       const gltf = await loader.loadAsync(base + FILES[kind]);
       scans.set(kind, { parts: split(kind, gltf.scene), low: null });
       const g = guns.get(kind); buildHeld(g);

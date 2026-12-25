@@ -16,7 +16,8 @@ export function install(ctx) {
   if (settings.coach === undefined) settings.coach = true;
   let seen; try { seen = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { seen = {}; }
   const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(seen)); } catch { } };
-  const key = a => `<kbd>${feel.input === 'pad' ? PAD[a] : feel.input === 'touch' ? TOUCH[a] : a === 'aim' ? 'RIGHT CLICK' : feel.keyLabel(a === 'swap' ? 'weapon2' : a)}</kbd>`;
+  const real = () => !!ctx.rules().sim;   // the realistic rules: their own lessons, and their own keys for use (the melee key) and melee (V)
+  const key = a => `<kbd>${feel.input === 'pad' ? PAD[a] : feel.input === 'touch' ? TOUCH[a] : a === 'aim' ? 'RIGHT CLICK' : real() && a === 'melee' ? 'V' : feel.keyLabel(a === 'swap' ? 'weapon2' : real() && a === 'use' ? 'melee' : a)}</kbd>`;
   const me = () => game.me;
   const done = {};   // what the player did this tick or earlier (set by hooks)
   const near = (list, r) => { const f = me(); for (const o of list) if (Math.hypot(o.x - f.x, o.z - f.z) < r) return o; return null; };
@@ -24,16 +25,20 @@ export function install(ctx) {
   // when: may it be shown now · text · did: has the player done it
   const LESSONS = [
     { id: 'rule', when: () => game.phase === 'intro', text: () => ctx.rules().shield ? '<b>ONE LIFE A ROUND.</b> Your shield does not come back: spend it well.' : '<b>ONE LIFE, NO SHIELDS, AND EVERYTHING BREAKS.</b> Shoot out a floor to drop through it. Shotguns and the DOWNBEAT hammer do it fastest.', did: () => false, once: 5 },
-    { id: 'sprint', when: () => live() && moving(), text: () => `Hold ${key('sprint')} to <b>sprint</b>. You can't shoot while you run.`, did: () => live() && !!me().sprinting },
-    { id: 'aim', when: () => live() && game.liveFor?.() > 6, text: () => `${key('aim')} <b>aims down the sights</b>: a tighter cone, slower look.`, did: () => P.aim },
-    { id: 'slide', when: () => live() && me().sprinting, text: () => `${key('crouch')} at a sprint: <b>slide</b> under fire and into cover.`, did: () => me().crouch > .5 && Math.hypot(me().vx, me().vz) > 6.5 },
-    { id: 'thrust', when: () => live() && moving(), text: () => ctx.rules().grounded ? `${key('thrust')} <b>dodge</b>: a quick step the way you are moving, with your feet on the ground.` : `${key('thrust')} <b>thrust</b>: a burst the way you are moving. Dodge, or close a gap.`, did: () => done.thrust },
-    { id: 'clamber', when: () => live() && moving() && me().y < .5, text: () => `${key('jump')} at a crate or a ledge: you <b>clamber</b> up. High ground wins fights.`, did: () => live() && me().y > 1 && !me().air },
-    { id: 'pound', when: () => live() && me().air && me().y > 2.2, text: () => `${key('crouch')} high in the air: <b>ground pound</b>. It kills what it lands on.`, did: () => done.pound },
-    { id: 'hover', when: () => live() && !ctx.rules().grounded && me().air && me().y > 1.2, text: () => `${key('aim')} in the air: you <b>hover</b> for a moment and shoot down.`, did: () => P.aim && me().air },
+    { id: 'sprint', when: () => live() && moving(), text: () => real() ? `Hold ${key('sprint')} to <b>sprint</b>. It spends your stamina, and the gun takes a moment to come back up.` : `Hold ${key('sprint')} to <b>sprint</b>. You can't shoot while you run.`, did: () => live() && !!me().sprinting },
+    { id: 'aim', when: () => live() && game.liveFor?.() > 6, text: () => real() ? `${key('aim')} <b>aims down the sights</b>. Stand still or crouch: the first aimed shot goes exactly where the sights are.` : `${key('aim')} <b>aims down the sights</b>: a tighter cone, slower look.`, did: () => P.aim },
+    { id: 'slide', when: () => live() && !real() && me().sprinting, text: () => `${key('crouch')} at a sprint: <b>slide</b> under fire and into cover.`, did: () => me().crouch > .5 && Math.hypot(me().vx, me().vz) > 6.5 },
+    { id: 'thrust', when: () => live() && !real() && moving(), text: () => ctx.rules().grounded ? `${key('thrust')} <b>dodge</b>: a quick step the way you are moving, with your feet on the ground.` : `${key('thrust')} <b>thrust</b>: a burst the way you are moving. Dodge, or close a gap.`, did: () => done.thrust },
+    { id: 'clamber', when: () => live() && moving() && me().y < .5, text: () => real() ? `${key('jump')} at low cover <b>vaults</b> it; at a wall up to head height you <b>climb</b>, slowly, gun down.` : `${key('jump')} at a crate or a ledge: you <b>clamber</b> up. High ground wins fights.`, did: () => live() && me().y > 1 && !me().air },
+    { id: 'pound', when: () => live() && !real() && me().air && me().y > 2.2, text: () => `${key('crouch')} high in the air: <b>ground pound</b>. It kills what it lands on.`, did: () => done.pound },
+    { id: 'hover', when: () => live() && !real() && !ctx.rules().grounded && me().air && me().y > 1.2, text: () => `${key('aim')} in the air: you <b>hover</b> for a moment and shoot down.`, did: () => P.aim && me().air },
+    { id: 'recoil', when: () => live() && real() && done.fired > 3, text: () => `The gun <b>climbs</b> as you fire and stays there. Pull it back down, or fire short bursts.`, did: () => false, once: 2 },
+    { id: 'lean', when: () => live() && real() && feel.input === 'mouse' && game.liveFor?.() > 10 && !moving(), text: () => `<kbd>${feel.keyLabel('thrust')}</kbd> and <kbd>${feel.keyLabel('use')}</kbd> <b>lean</b> left and right: look and shoot round a corner with little of you showing.`, did: () => Math.abs(me().lean || 0) > .5 },
+    { id: 'breath', when: () => live() && real() && feel.input === 'mouse' && P.aim && !!WEAPONS[me().weapons[me().slot]?.kind]?.breath, text: () => `Aimed, hold ${key('sprint')} to <b>hold your breath</b>: the sights go still for as long as your stamina lasts.`, did: () => !!me().hold },
+    { id: 'tired', when: () => live() && real() && me().stam < 20, text: () => `<b>Out of breath.</b> You run slower and the sights wander until it comes back: walk or stand a moment.`, did: () => false, once: 2 },
     { id: 'swap', when: () => live() && me().weapons.length > 1, text: () => `${key('swap')} or the wheel: your <b>${WEAPONS[me().weapons[1 - me().slot]?.kind]?.name || 'other gun'}</b>. Swapping is faster than reloading.`, did: () => done.swap },
     { id: 'pad', when: () => live() && !!near(game.pickups.filter(p => p.ready && WEAPONS[p.kind]), 7), text: () => `The guns on the <b>pads</b> are stronger than yours. Walk over one, ${key('use')} to take it.`, did: () => done.pickup },
-    { id: 'melee', when: () => live() && !!near(game.fighters.filter(f => f.alive && f.team !== me().team), 4), text: () => `${key('melee')} <b>melee</b>: from behind it kills. At a sprint it is a shoulder charge.`, did: () => done.melee },
+    { id: 'melee', when: () => live() && !!near(game.fighters.filter(f => f.alive && f.team !== me().team), 4), text: () => `${key('melee')} <b>melee</b>: from behind it kills.${real() ? '' : ' At a sprint it is a shoulder charge.'}`, did: () => done.melee },
     { id: 'grenade', when: () => live() && me().frags > 0 && game.liveFor?.() > 8, text: () => `${key('grenade')} <b>grenade</b> to flush someone out of cover · ${key('smoke')} smoke to cross open ground.`, did: () => done.nade },
     { id: 'flag', when: () => live() && game.flag.live && !game.flag.carrier, text: () => `<b>The flag is live.</b> Carry it onto <b>their</b> pad and the round is yours, whoever is still standing.`, did: () => me().flag, once: 7 },
     { id: 'board', when: () => game.phase === 'end', text: () => `Hold ${feel.input === 'touch' ? '<kbd>SCORES</kbd>' : feel.input === 'pad' ? '<kbd>BACK</kbd>' : `<kbd>${feel.keyLabel('scores')}</kbd>`} for the scores and the rounds so far.`, did: () => P.keys.has('tab'), once: 4 },
@@ -43,6 +48,7 @@ export function install(ctx) {
 
   hooks.on('kit', (f, kind) => { if (f === me() && (kind === 'thrust' || kind === 'pound' || kind === 'swap')) done[kind] = true; });
   hooks.on('melee', f => { if (f === me()) done.melee = true; });
+  hooks.on('fire', f => { if (f === me()) done.fired = (done.fired || 0) + 1; });
   hooks.on('nade', f => { if (f === me()) done.nade = true; });
   hooks.on('pickup', (f, p) => { if (f === me() && WEAPONS[p.kind]) done.pickup = true; });
 

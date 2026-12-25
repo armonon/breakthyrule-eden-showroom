@@ -5,8 +5,8 @@
 // charge and melee close up and flush cover with frags. Bots use the same weapons, damage and rules as the player: they
 // only press buttons. think() decides ten times a second; moveBot() carries the body out every tick, including the
 // climbs, vaults and drops of the walking grid, which take as long as a player's.
-import { WEAPONS } from './rules.js?v=98dc5c29874c';
-import { BOUNDS, PAD_X, TEAM } from './arena.js?v=98dc5c29874c';
+import { WEAPONS, SIM } from './rules.js?v=69b3c5fe5983';
+import { BOUNDS, PAD_X, TEAM } from './arena.js?v=69b3c5fe5983';
 
 export const DIFFICULTY = {
   easy: { react: [.95, 1.4], err: .153, settle: 2.1, lag: .22, head: .05, turn: 4, strafe: .55, wobble: .05, hold: 24, skill: 0 },
@@ -82,6 +82,7 @@ export function createBrain(f, game) {
     if (g && Math.hypot(g[0] - x, g[1] - z) < 1.2 && Math.abs(g[2] - y) < .6 && f.clock - B.pathAt < fresh) return;
     if (f.link) return;
     const p = search(x, z, y); if (!p) return;
+    if (!p.length && B.fetch && Math.abs(B.fetch.x - x) + Math.abs(B.fetch.z - z) < .1) { B.noFetch = B.fetch; B.fetch = null; }   // no way up to that gun: leave it
     B.goal = [x, z, y]; B.path = p; B.pathAt = f.clock;
     // The route was pulled straight from the middle of a cell, not from where the bot stands: where that first leg
     // clips a post or a corner, step to the middle of this cell first.
@@ -141,7 +142,9 @@ export function createBrain(f, game) {
   // Every tick: turn toward the aim chosen at the last decision.
   function aimStep(dt) {
     if (B.yawGoal === undefined) return; const t = B.turn * dt;
-    f.yaw += clamp(angleTo(f.yaw, B.yawGoal), -t, t); f.pitch += clamp(B.pitchGoal - f.pitch, -t, t);
+    // The realistic rules: what the gun kicked (B.kp, B.ky, from sim.js) is pulled back at a hand's pace, by skill, not at once.
+    if (B.kp || B.ky) { const c = Math.exp(-dt * (2.6 + D().skill * 1.5)); B.kp *= c; B.ky *= c; if (Math.abs(B.kp) + Math.abs(B.ky) < 1e-4) B.kp = B.ky = 0; }
+    f.yaw += clamp(angleTo(f.yaw, B.yawGoal + (B.ky || 0)), -t, t); f.pitch += clamp(B.pitchGoal + (B.kp || 0) - f.pitch, -t, t);
   }
   function step(dt) {
     if (game.rng) RNG = game.rng;
@@ -240,7 +243,7 @@ export function createBrain(f, game) {
     B.react -= dt;
     const onTarget = Math.abs(angleTo(f.yaw, wantYaw)) < Math.max(.04, .5 / Math.max(dist, 1)) + d.err;
     const reach = W.pellets ? 10 : W.range * .85;
-    const ready = B.react <= 0 && onTarget && w.mag > 0 && dist < reach;
+    const ready = B.react <= 0 && onTarget && w.mag > 0 && dist < reach && (!game.rules.sim || (f.ads ?? 1) >= (dist < 6 ? .5 : 1));
     if (ready && !B.baiting) f.wantFire = true;
     if (dist < 1.9 && Math.abs(dy) < 1.2 && f.meleeCool <= 0 && B.react <= .2) f.wantMelee = true;
     if (!w.mag) f.wantReload = true;
@@ -255,7 +258,7 @@ export function createBrain(f, game) {
     // Shields gone and the worse off: get out of sight.
     if (!press && mineHp < 55 && theirHp > mineHp - 15 && f.clock > B.retreatUntil + 3 && dist > 3) { B.cover = findCover(o, 8); if (B.cover) B.retreatUntil = f.clock + rnd(2.5, 5); }
     // Dodge when hit: a burst of thrust or a slide across.
-    if (d.skill > 0 && f.clock - f.lastHurt < .25 && f.clock > B.dashAt) {
+    if (d.skill > 0 && !game.rules.sim && f.clock - f.lastHurt < .25 && f.clock > B.dashAt) {
       B.dashAt = f.clock + 3.4 - d.skill * .4;
       if (RNG() < .2 + d.skill * .2) {
         const side = RNG() < .5 ? -1 : 1, px = (o.z - f.z) / (dist || 1) * side, pz = -(o.x - f.x) / (dist || 1) * side;
@@ -265,7 +268,7 @@ export function createBrain(f, game) {
     }
     // Close and weak, or looking elsewhere: shoulder charge.
     const facing = Math.abs(angleTo(o.yaw, Math.atan2(f.x - o.x, f.z - o.z)));
-    if (!shotgun && dist > 2 && dist < 3.8 && Math.abs(dy) < .5 && f.clock > B.chargeAt && B.react <= 0 && (theirHp <= 95 || facing > 1.6)) {
+    if (!game.rules.sim && !shotgun && dist > 2 && dist < 3.8 && Math.abs(dy) < .5 && f.clock > B.chargeAt && B.react <= 0 && (theirHp <= 95 || facing > 1.6)) {
       B.chargeAt = f.clock + 5; if (RNG() < .25 + d.skill * .2 && game.nav.clear(f.x, f.z, o.x, o.z, f.y)) f.wantCharge = [(o.x - f.x) / dist, (o.z - f.z) / dist];
     }
 
@@ -416,7 +419,7 @@ export function createBrain(f, game) {
       }
       // Pad guns: one each. A bot already holding a pad or power gun leaves the rest for its team mates.
       const padGun = k => WEAPONS[k]?.tier === 'pad' || WEAPONS[k]?.tier === 'power';
-      const power = B.fetch?.ready && game.pickups.includes(B.fetch) && !f.weapons.some(x => x.kind === B.fetch.kind || WEAPONS[x.kind].power) ? B.fetch : game.pickups.find(p => p.ready && padGun(p.kind) && (!WEAPONS[p.kind].pellets || B.role === 'roamer' || B.role === 'left' && game.round % 3 === 0) && Math.hypot(p.x - f.x, p.z - f.z) < (B.role === 'roamer' && live > 18 ? 20 : 11) && !f.weapons.some(x => x.kind === p.kind || WEAPONS[x.kind].power || WEAPONS[x.kind].tier === 'pad' && WEAPONS[p.kind].tier === 'pad') && (p.x * own > -3 || live > 25));
+      const power = B.fetch?.ready && game.pickups.includes(B.fetch) && !f.weapons.some(x => x.kind === B.fetch.kind || WEAPONS[x.kind].power) ? B.fetch : game.pickups.find(p => p.ready && p !== B.noFetch && padGun(p.kind) && (!WEAPONS[p.kind].pellets || B.role === 'roamer' || B.role === 'left' && game.round % 3 === 0) && Math.hypot(p.x - f.x, p.z - f.z) < (B.role === 'roamer' && live > 18 ? 20 : 11) && !f.weapons.some(x => x.kind === p.kind || WEAPONS[x.kind].power || WEAPONS[x.kind].tier === 'pad' && WEAPONS[p.kind].tier === 'pad') && (p.x * own > -3 || live > 25));
       const trade = bd.trade && f.clock - bd.trade.at < 4 && Math.hypot(bd.trade.x - f.x, bd.trade.z - f.z) < 15 ? bd.seen.get(bd.trade.id) : null;
       f.wantFlag = runner;   // only the one sent for it picks it up; the rest walk past
       if (runner) { B.state = 'flag'; gx = flag.x; gz = flag.z; gy = flag.y; B.sprint = true; }
@@ -438,7 +441,7 @@ export function createBrain(f, game) {
       }
     }
     let vx = 0, vz = 0;
-    if (B.sprint) speed = 6.4;
+    if (B.sprint) speed = game.rules.sim ? (f.spent ? SIM.speed.jog : SIM.speed.sprint) : 6.4;
     if (f.pace) speed *= f.pace;   // how the ground lets them go (shake-sim.js footing)
     if (gx !== null) { setGoal(gx, gz, gy, fresh); [vx, vz] = steer(speed); if (!B.path.length && B.state === 'hold') B.spot = null; }
     // Look where an enemy was last known (pre-aiming the corner), else where it is going.
@@ -498,7 +501,8 @@ export function moveBot(f, dt, game, world) {
   const next = B.path[0];
   if (!f.link && next?.link && !f.dash) {
     const a = next.link.from;
-    if (Math.hypot(a[0] - f.x, a[1] - f.z) < .3 && Math.abs(a[2] - f.y) < .4) { f.link = { type: next.link.type, dur: next.link.dur, t: 0, x0: f.x, y0: f.y, z0: f.z, x1: next[0], y1: next[2], z1: next[1] }; B.path.shift(); }
+    const rise = next[2] - a[2], slow = world.rules.sim ? next.link.type === 'vault' ? SIM.vaultTime : rise > SIM.vault ? SIM.mantleTime : rise > 0 ? .7 : next.link.dur : next.link.dur;   // climbing takes a person's time
+    if (Math.hypot(a[0] - f.x, a[1] - f.z) < .3 && Math.abs(a[2] - f.y) < .4) { f.link = { type: next.link.type, dur: slow, t: 0, x0: f.x, y0: f.y, z0: f.z, x1: next[0], y1: next[2], z1: next[1] }; B.path.shift(); }
   }
   if (f.link) {
     const L = f.link; L.t += dt; const k = Math.min(1, L.t / L.dur);
@@ -514,6 +518,14 @@ export function moveBot(f, dt, game, world) {
     return;
   }
   let vx = B.wantX, vz = B.wantZ;
+  const sim = world.rules.sim;
+  if (sim) {   // a person's pace: a jog, a sprint only with the gun down and breath left, slower with the sights up or crouched
+    const w = f.weapons[f.slot], W = WEAPONS[w.kind], V = SIM.speed, s = Math.hypot(vx, vz);
+    let top = B.sprint && !B.target && !f.spent && !(w.reloading > 0) ? V.sprint : V.jog; top += (Math.min(top, V.aim * 1.5) - top) * (f.ads || 0); if (f.wantCrouch) top = Math.min(top, V.crouch);
+    top *= (1 - SIM.weight * (W.weight || 0)) * (f.flag ? SIM.flag : 1);
+    if (s > top) { vx *= top / s; vz *= top / s; }
+    f.wantDash = f.wantCharge = null; f.wantSlide = false;
+  }
   if (f.push) { vx += f.push[0] * 3; vz += f.push[1] * 3; f.push[0] *= .85; f.push[1] *= .85; if (Math.hypot(f.push[0], f.push[1]) < .1) f.push = null; }
   // Thrust, slide and shoulder charge: the same numbers the player's have.
   if (f.wantDash && !f.dash && !f.flag) { f.dash = world.rules.grounded ? { t: .24, vx: f.wantDash[0] * 9.5, vz: f.wantDash[1] * 9.5 } : { t: .2, vx: f.wantDash[0] * 17, vz: f.wantDash[1] * 17 }; world.snd('whoosh-punch', f.x, f.y + 1, f.z, .5, .7); }
@@ -525,7 +537,7 @@ export function moveBot(f, dt, game, world) {
     if (f.dash.charge) for (const o of game.fighters) if (o.alive && o.team !== f.team && Math.hypot(o.x - f.x, o.z - f.z) < 1.2 && Math.abs(o.y - f.y) < 1.2) {
       world.snd('tackle', o.x, o.y + 1, o.z, 1); world.damage(o, world.rules.charge, f, { kind: 'charge', weapon: 'charge' }); if (o.alive) o.push = [f.dash.vx / 22, f.dash.vz / 22]; f.dash.t = 0; break;
     }
-  } else { f.vx += (vx - f.vx) * Math.min(1, dt * 9); f.vz += (vz - f.vz) * Math.min(1, dt * 9); }   // a little weight on the turn
+  } else { const k = Math.min(1, dt * (sim ? 5 : 9)); f.vx += (vx - f.vx) * k; f.vz += (vz - f.vz) * k; }   // a little weight on the turn
   const floor = nav.support(f.x, f.z, f.y);
   let nx = f.x + f.vx * dt, nz = f.z + f.vz * dt;
   if (!nav.free(nx, nz, floor) && nav.free(f.x, f.z, floor)) { if (nav.free(nx, f.z, floor)) nz = f.z; else if (nav.free(f.x, nz, floor)) nx = f.x; else { nx = f.x; nz = f.z; f.vx *= .3; f.vz *= .3; } }
@@ -533,7 +545,7 @@ export function moveBot(f, dt, game, world) {
   if (f.dash && f.dash.t <= 0) f.dash = null;
   // Its own small jump, falling, and steps.
   const under = nav.support(f.x, f.z, f.y);
-  if (f.wantJump && !f.vy && f.y <= under + .01) f.vy = 5.2;
+  if (f.wantJump && !f.vy && f.y <= under + .01) f.vy = sim ? 3.9 : 5.2;
   f.wantJump = false;
   if (f.vy || f.y > under + .02) { f.vy -= GRAVITY * dt; f.y += f.vy * dt; if (f.y <= under) { f.y = under; f.vy = 0; } else f.air = true; }
   else f.y = under;

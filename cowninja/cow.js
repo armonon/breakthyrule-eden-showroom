@@ -27,13 +27,14 @@ const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new TH
 
 function buildCow(assets, { tint = null } = {}) {
   const group = new THREE.Group(), body = new THREE.Group(); group.add(body);
-  const model = assets?.skinned('cow'), bones = new Map();
+  const model = assets?.skinned('cow'), bones = new Map(), eyes = [];
   if (model) {
     body.add(model); model.updateMatrixWorld(true);
     model.traverse(o => {
       // Culled by a generous sphere round the rest pose (the legs and head never swing far beyond it), so cows behind
       // the camera or outside a shadow's reach are not drawn.
-      if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); o.boundingSphere = o.geometry.boundingSphere.clone(); o.boundingSphere.radius *= 1.6; o.frustumCulled = true; if (tint && !/eye/i.test(o.material.name)) { o.material = o.material.clone(); o.material.color.set(tint); } }
+      // The eyes sit inside the head's own outline: they add nothing to its shadow, so they are kept out of the shadow maps.
+      if (o.isMesh) { const eye = /eye/i.test(o.material.name); if (eye) eyes.push(o); o.castShadow = !eye; o.receiveShadow = true; if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); o.boundingSphere = o.geometry.boundingSphere.clone(); o.boundingSphere.radius *= 1.6; o.frustumCulled = true; if (tint && !/eye/i.test(o.material.name)) { o.material = o.material.clone(); o.material.color.set(tint); } }
       if (o.isBone) {
         // Rotations are given about the cow's own axes (x across, y up, z back); each bone keeps those axes as seen
         // from its parent at rest, which stay right while the chain above it only swings fore and aft.
@@ -48,7 +49,7 @@ function buildCow(assets, { tint = null } = {}) {
     qa.setFromAxisAngle(b.x, rx); if (ry) qa.multiply(qb.setFromAxisAngle(b.y, ry)); if (rz) qa.multiply(qb.setFromAxisAngle(b.z, rz));
     b.bone.quaternion.copy(qa).multiply(b.rest);
   }
-  return { group, body, model, bones, pose };
+  return { group, body, model, bones, pose, eyes };
 }
 
 // Write one frame of gait. run 0..1 (how close to a flat-out charge), gait in cycles, extras optional.
