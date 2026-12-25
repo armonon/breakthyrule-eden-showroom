@@ -449,9 +449,9 @@ body.touch #recap { left: 218px; right: 228px; width: auto; transform: none; bot
   #bl-touch .jump { right: 8px; bottom: calc(var(--lift) + 22px); width: 56px; height: 56px; }
   #bl-touch .aim { right: 10px; bottom: calc(var(--lift) + 90px); width: 56px; height: 56px; }
   #bl-touch .crouch { right: 73px; bottom: calc(var(--lift) + 1px); }
-  #bl-touch .thrust { right: 128px; bottom: calc(var(--lift) + 14px); width: 48px; height: 48px; }
+  #bl-touch .thrust { right: 138px; bottom: calc(var(--lift) + 12px); width: 48px; height: 48px; }
   #bl-touch .melee { right: 137px; bottom: calc(var(--lift) + 76px); width: 48px; height: 48px; }
-  #bl-touch .smoke { right: 62px; bottom: calc(var(--lift) + 130px); width: 48px; height: 48px; }
+  #bl-touch .smoke { right: 70px; bottom: calc(var(--lift) + 130px); width: 48px; height: 48px; }
   #bl-touch .nade { right: 118px; bottom: calc(var(--lift) + 134px); width: 48px; height: 48px; }
   #bl-touch .swap { right: 12px; bottom: calc(var(--lift) + 154px); }
   #bl-touch .reload { right: 66px; bottom: calc(var(--lift) + 184px); }

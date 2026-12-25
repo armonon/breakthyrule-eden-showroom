@@ -78,16 +78,39 @@ export function makeStreet(h) {
     // a soft lit edge, so the glass has a body
     const e = g.createLinearGradient(0, 0, 0, CELL * .4); e.addColorStop(0, 'rgba(255,240,200,.28)'); e.addColorStop(1, 'rgba(255,240,200,0)'); g.fillStyle = e; g.fillRect(0, 0, CELL, CELL * .4);
   }
-  const goodsTex = tex(canvas(CELL * 4, CELL * 2, g => {
+  // The window as a camera sees it: the lamp's pool falling off into the corners, then the glass in front of it all, with
+  // the street's bulbs and lamps mirrored in it out of focus, a sheen across the pane, wipe marks and dirt along the foot.
+  function glass(g, i) {
+    const W = CELL, H = CELL * .805; let s = 7 + i * 131; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    g.save(); g.beginPath(); g.rect(0, 0, W, H); g.clip();
+    g.globalCompositeOperation = 'lighter'; { const p = g.createRadialGradient(W * .5, -H * .1, 10, W * .5, H * .1, H * .9); p.addColorStop(0, 'rgba(255,222,160,.26)'); p.addColorStop(1, 'rgba(255,222,160,0)'); g.fillStyle = p; g.fillRect(0, 0, W, H); }
+    g.globalCompositeOperation = 'source-over';
+    for (const [x0, x1] of [[0, W * .22], [W, W * .78]]) { const v = g.createLinearGradient(x0, 0, x1, 0); v.addColorStop(0, 'rgba(14,8,5,.5)'); v.addColorStop(1, 'rgba(14,8,5,0)'); g.fillStyle = v; g.fillRect(0, 0, W, H); }
+    { const v = g.createLinearGradient(0, H, 0, H * .62); v.addColorStop(0, 'rgba(14,8,5,.5)'); v.addColorStop(1, 'rgba(14,8,5,0)'); g.fillStyle = v; g.fillRect(0, 0, W, H); }
+    // the street in the glass
+    g.globalCompositeOperation = 'lighter';
+    for (let k = 0; k < 9; k++) { const x = W * (.04 + k * .115) + r() * 14, y = H * (.1 + .07 * Math.sin(k * .8 + i)) + r() * 8, rr = 9 + r() * 9, b = g.createRadialGradient(x, y, 0, x, y, rr);
+      b.addColorStop(0, 'rgba(255,226,170,.2)'); b.addColorStop(.6, 'rgba(255,214,150,.1)'); b.addColorStop(1, 'rgba(255,214,150,0)'); g.fillStyle = b; g.fillRect(x - rr, y - rr, rr * 2, rr * 2); }
+    for (const [fx, fy, c] of [[.16 + r() * .1, .4, '160,200,255'], [.8 - r() * .1, .34, '255,150,200']]) { const x = W * fx, y = H * fy, rr = 46, b = g.createRadialGradient(x, y, 0, x, y, rr); b.addColorStop(0, `rgba(${c},.13)`); b.addColorStop(1, `rgba(${c},0)`); g.fillStyle = b; g.fillRect(x - rr, y - rr, rr * 2, rr * 2); }
+    g.save(); g.translate(W * (.3 + r() * .3), 0); g.rotate(.42); for (const [o, w, a] of [[0, 46, .075], [70, 14, .05], [-120, 90, .035]]) { const b = g.createLinearGradient(o, 0, o + w, 0); b.addColorStop(0, 'rgba(235,240,255,0)'); b.addColorStop(.5, `rgba(235,240,255,${a})`); b.addColorStop(1, 'rgba(235,240,255,0)'); g.fillStyle = b; g.fillRect(o, -W, w, W * 3); } g.restore();
+    g.globalCompositeOperation = 'source-over';
+    // wipe marks, dust in the lower corners, dirt thrown up from the pavement
+    g.lineCap = 'round'; for (let k = 0; k < 5; k++) { g.strokeStyle = `rgba(230,225,210,${.02 + r() * .025})`; g.lineWidth = 16 + r() * 22; g.beginPath(); const x = r() * W, y = H * (.25 + r() * .6); g.arc(x, y + 180, 200 + r() * 80, -2.1 + r() * .3, -1.1 + r() * .3); g.stroke(); }
+    for (const x of [0, W]) { const b = g.createRadialGradient(x, H, 0, x, H, 120); b.addColorStop(0, 'rgba(196,178,150,.3)'); b.addColorStop(1, 'rgba(196,178,150,0)'); g.fillStyle = b; g.fillRect(0, 0, W, H); }
+    { const b = g.createLinearGradient(0, H, 0, H - 44); b.addColorStop(0, 'rgba(150,132,108,.34)'); b.addColorStop(1, 'rgba(150,132,108,0)'); g.fillStyle = b; g.fillRect(0, H - 44, W, 44); }
+    for (let k = 0; k < 260; k++) { const y = H - r() * r() * 70; g.fillStyle = `rgba(${r() < .5 ? '210,196,170' : '60,48,38'},${.08 + r() * .14})`; g.fillRect(r() * W, y, 1 + r() * 1.6, 1 + r() * 1.6); }
+    g.restore();
+  }
+  const goodsTex = tex((h.grain || (c => c))(canvas(CELL * 4, CELL * 2, g => {
     TRADES.forEach(([, neon, bg], i) => {
-      g.save(); g.translate((i % 4) * CELL, ((i / 4) | 0) * CELL); g.beginPath(); g.rect(0, 0, CELL, CELL); g.clip(); goods(g, i, neon, bg);
+      g.save(); g.translate((i % 4) * CELL, ((i / 4) | 0) * CELL); g.beginPath(); g.rect(0, 0, CELL, CELL); g.clip(); goods(g, i, neon, bg); glass(g, i);
       // below the window: a lit door pane (warm) and the upper floor's windows, curtained (warm) and dark
       const w1 = g.createLinearGradient(0, CELL * .83, 0, CELL); w1.addColorStop(0, '#ffe2a8'); w1.addColorStop(1, '#e0a45a'); g.fillStyle = w1; g.fillRect(0, CELL * .83, CELL * .5, CELL * .17);
       g.fillStyle = '#ffe9c0'; g.fillRect(CELL * .06, CELL * .87, CELL * .06, CELL * .1); g.fillRect(CELL * .38, CELL * .87, CELL * .06, CELL * .1);
       g.fillStyle = '#10121c'; g.fillRect(CELL * .5, CELL * .83, CELL * .5, CELL * .17); g.fillStyle = 'rgba(120,140,200,.25)'; g.fillRect(CELL * .52, CELL * .85, CELL * .2, CELL * .06);
       g.restore();
     });
-  }));
+  }), { speck: 8, ink: .1 }));
   // Neon name boards: eight rows, the glow drawn into the picture.
   const SIGN_H = 80, signsTex = tex(canvas(512, SIGN_H * 8, g => {
     TRADES.forEach(([name, neon, bg], i) => {
@@ -98,7 +121,7 @@ export function makeStreet(h) {
   const clothTex = (() => { const t = tex(canvas(32, 128, g => { TRADES.forEach(([, , , a, b], i) => { g.fillStyle = a; g.fillRect(0, i * 16, 16, 16); g.fillStyle = b; g.fillRect(16, i * 16, 16, 16); }); })); t.wrapS = THREE.RepeatWrapping; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; return t; })();
   mats.goods = flat({ map: goodsTex, color: 0xe6dccc });
   mats.signs = flat({ map: signsTex, toneMapped: false, color: 0xf0e8dc });
-  mats.cloth = std({ map: clothTex, roughness: 1, side: THREE.DoubleSide, color: 0xd8d0c4 });
+  mats.cloth = std({ map: clothTex, roughness: 1, side: THREE.DoubleSide, color: 0xd8d0c4 }); h.aged?.(mats.cloth, 'cloth');
 
   // ---------------------------------------------------------------- what is hot or warm for the thermal scope
   const warm = [], hot = [];

@@ -3,11 +3,11 @@
 // the flag, bunting and bulb strings, rooftop launch decks, and the Moon Temple and the Observatory beyond the walls
 // (each drawn once into a flat card). Plain and quiet at body height so fighters stand out; the decoration is above 3 m.
 // Everything is merged by material and frozen. No lights are added.
-import { BOUNDS, BAY_X, PAD_X, TEAM, disposeTree } from './arena.js?v=d338b2f4a9a7';
-import { loadLife, buildLife } from './map-life.js?v=d338b2f4a9a7';
-import { makeStreet } from './map-street.js?v=d338b2f4a9a7';
-import { pierProud } from './pier.js?v=d338b2f4a9a7';
-import { setMist, makeAtmos, setProbes, tuneProbes, sampleProbes } from './atmos.js?v=d338b2f4a9a7';
+import { BOUNDS, BAY_X, PAD_X, TEAM, disposeTree } from './arena.js?v=466702ada507';
+import { loadLife, buildLife } from './map-life.js?v=466702ada507';
+import { makeStreet } from './map-street.js?v=466702ada507';
+import { pierProud } from './pier.js?v=466702ada507';
+import { setMist, makeAtmos, setProbes, tuneProbes, sampleProbes } from './atmos.js?v=466702ada507';
 
 // The district's landmarks (assets/night/built), each drawn once into a card and stood round the street where
 // night-district.js has them: key, file, x, z, card size. Four of the fourteen were left out to keep the download down.
@@ -155,19 +155,103 @@ export function buildNuApple(scene, L) {
       letters.forEach((c, k) => g.fillText(c, x + 32, 192 + (k - (letters.length - 1) / 2) * size * 1.02)); g.shadowBlur = 0;
     });
   }), false);
-  const posters = texture(canvas(512, 256, g => {
-    [['THE GREAT', 'EXPOSITION', '#7a2f28'], ['MIDNIGHT', 'CAROUSEL', '#1f4450'], ['HALL OF', 'WONDERS', '#5a4320'], ['NU APPLE', 'FAIR 1893', '#3b2a55']].forEach(([a, b, c], i) => {
-      const x = i * 128; g.fillStyle = '#cdbf9d'; g.fillRect(x, 0, 128, 256); g.fillStyle = c; g.fillRect(x + 8, 8, 112, 240);
-      g.strokeStyle = '#e8d9ae'; g.lineWidth = 2; g.strokeRect(x + 14, 14, 100, 228);
-      g.fillStyle = '#efe2bd'; g.textAlign = 'center'; g.font = 'bold 17px Georgia, serif'; g.fillText(a, x + 64, 50, 96); g.font = 'bold 20px Georgia, serif'; g.fillText(b, x + 64, 214, 96);
-      g.beginPath(); g.arc(x + 64, 128, 34, 0, 7); g.stroke(); for (let k = 0; k < 12; k++) { g.beginPath(); g.moveTo(x + 64, 128); g.lineTo(x + 64 + Math.cos(k / 12 * 6.283) * 34, 128 + Math.sin(k / 12 * 6.283) * 34); g.stroke(); }
+  // Print and age (shared by the banners, the playbills and the gate sign). `grain` works on the pixels once, at load:
+  // cloth or paper tooth, ink that took unevenly, and the fine speckle a camera sees; `weather` lays stains, runs of
+  // rain from the top edge, folds and darkened edges over one sheet.
+  const grain = (c, { weave = 0, speck = 10, ink = .06 } = {}) => { const g = c.getContext('2d'), w = c.width, h = c.height, img = g.getImageData(0, 0, w, h), d = img.data; let s = 91;
+    const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i += 4) { if (!d[i + 3]) continue;
+      const t = weave ? ((x % 3 === 0 ? -1 : .4) + (y % 3 === 0 ? -1 : .4)) * weave : 0, n = (r() - .5) * speck, lum = (d[i] + d[i + 1] + d[i + 2]) / 765, k = 1 - ink * r() * (1 - lum);
+      d[i] = d[i] * k + t + n; d[i + 1] = d[i + 1] * k + t + n; d[i + 2] = d[i + 2] * k + t + n * .8; }
+    g.putImageData(img, 0, 0); return c; };
+  const weather = (g, x, y, w, h, { stains = 12, runs = 9, folds = [], edge = .5 } = {}) => {
+    g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip();
+    for (let k = 0; k < stains; k++) { const sx = x + rand() * w, sy = y + rand() * h, sr = (.04 + rand() * .22) * w, gr = g.createRadialGradient(sx, sy, sr * .2, sx, sy, sr);
+      gr.addColorStop(0, `rgba(72,48,22,${.05 + rand() * .1})`); gr.addColorStop(.8, `rgba(60,40,18,${.03 + rand() * .05})`); gr.addColorStop(1, 'rgba(60,40,18,0)'); g.fillStyle = gr; g.fillRect(sx - sr, sy - sr, sr * 2, sr * 2); }
+    for (let k = 0; k < runs; k++) { const rx = x + rand() * w, len = (.2 + rand() * .7) * h, wd = (.006 + rand() * .02) * w, gr = g.createLinearGradient(0, y, 0, y + len);
+      gr.addColorStop(0, `rgba(40,30,20,${.1 + rand() * .14})`); gr.addColorStop(1, 'rgba(40,30,20,0)'); g.fillStyle = gr; g.fillRect(rx, y, wd, len); }
+    for (const f of folds) { const fy = y + f * h, gr = g.createLinearGradient(0, fy - h * .02, 0, fy + h * .02);
+      gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(.42, 'rgba(0,0,0,.1)'); gr.addColorStop(.5, 'rgba(255,244,220,.14)'); gr.addColorStop(.62, 'rgba(0,0,0,.06)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x, fy - h * .02, w, h * .04); }
+    for (const [x0, y0, x1, y1] of [[x, 0, x + w * .12, 0], [x + w, 0, x + w * .88, 0], [0, y, 0, y + h * .07], [0, y + h, 0, y + h * .9]]) { const gr = g.createLinearGradient(x0, y0, x1, y1);
+      gr.addColorStop(0, `rgba(30,20,12,${edge * .5})`); gr.addColorStop(1, 'rgba(30,20,12,0)'); g.fillStyle = gr; g.fillRect(x, y, w, h); }
+    g.restore(); };
+  // The fair's banners on the hoardings: painted canvas, hemmed and stitched, hung by brass eyelets, the picture printed
+  // in two inks a little off register, faded towards the top, stained by rain and creased where it was folded.
+  const PW = phone ? 256 : 512, PH = PW * 2;
+  const BANNERS = [['THE GREAT', 'EXPOSITION', '#7a2f28', 'palace'], ['MIDNIGHT', 'CAROUSEL', '#1f4450', 'tent'], ['HALL OF', 'WONDERS', '#5a4320', 'moon'], ['NU APPLE', 'FAIR 1893', '#3b2a55', 'wheel']];
+  const posters = texture(grain(canvas(PW * 4, PH, g => {
+    g.scale(PW / 512, PW / 512);
+    BANNERS.forEach(([a, b, ink, art], i) => {
+      const x = i * 512, cream = '#ead9ae', dark = 'rgba(20,10,6,.55)';
+      g.save(); g.translate(x, 0); g.beginPath(); g.rect(0, 0, 512, 1024); g.clip();
+      g.fillStyle = '#c9bb98'; g.fillRect(0, 0, 512, 1024);                                     // raw canvas, the hem
+      const field = g.createLinearGradient(0, 30, 0, 994); field.addColorStop(0, ink); field.addColorStop(1, ink);
+      g.fillStyle = field; g.fillRect(30, 30, 452, 964);
+      const fade = g.createLinearGradient(0, 30, 0, 994); fade.addColorStop(0, 'rgba(255,236,200,.24)'); fade.addColorStop(.45, 'rgba(255,236,200,.05)'); fade.addColorStop(1, 'rgba(0,0,0,.3)');
+      g.fillStyle = fade; g.fillRect(30, 30, 452, 964);
+      const glow = g.createRadialGradient(256, 500, 20, 256, 500, 300); glow.addColorStop(0, 'rgba(255,214,140,.34)'); glow.addColorStop(1, 'rgba(255,214,140,0)'); g.fillStyle = glow; g.fillRect(30, 200, 452, 600);
+      // the frame: a heavy rule, a fine rule, and a fan in each corner
+      g.strokeStyle = cream; g.lineWidth = 7; g.strokeRect(52, 52, 408, 920); g.lineWidth = 2; g.strokeRect(66, 66, 380, 892);
+      for (const [cx, cy, r0] of [[66, 66, 0], [446, 66, 1], [446, 958, 2], [66, 958, 3]]) for (let k = 1; k <= 4; k++) { g.beginPath(); g.arc(cx, cy, k * 11, r0 * Math.PI / 2, (r0 + 1) * Math.PI / 2); g.stroke(); }
+      // the picture, drawn as an engraver would: outline, hatching on the shadow side
+      g.save(); g.translate(256, 500); g.lineCap = 'round';
+      const twice = draw => { g.save(); g.translate(3, 3); g.strokeStyle = g.fillStyle = dark; draw(); g.restore(); g.strokeStyle = g.fillStyle = cream; draw(); };
+      if (art === 'wheel') twice(() => {
+        g.lineWidth = 5; g.beginPath(); g.arc(0, -20, 150, 0, 7); g.stroke(); g.lineWidth = 2; g.beginPath(); g.arc(0, -20, 136, 0, 7); g.stroke(); g.beginPath(); g.arc(0, -20, 70, 0, 7); g.stroke();
+        for (let k = 0; k < 16; k++) { const t = k / 16 * 6.2832, cx = Math.cos(t), sy = Math.sin(t); g.lineWidth = 2; g.beginPath(); g.moveTo(cx * 16, -20 + sy * 16); g.lineTo(cx * 150, -20 + sy * 150); g.stroke();
+          g.lineWidth = 1.5; g.beginPath(); g.moveTo(cx * 150, -20 + sy * 150); g.lineTo(cx * 150, -6 + sy * 150); g.stroke(); g.fillRect(cx * 150 - 9, -6 + sy * 150, 18, 15); }
+        g.beginPath(); g.arc(0, -20, 16, 0, 7); g.fill(); g.lineWidth = 7; g.beginPath(); g.moveTo(0, -20); g.lineTo(-96, 188); g.moveTo(0, -20); g.lineTo(96, 188); g.stroke(); g.fillRect(-140, 186, 280, 9); });
+      else if (art === 'tent') twice(() => {
+        g.beginPath(); g.moveTo(0, -180); g.lineTo(-170, -50); g.lineTo(170, -50); g.closePath(); g.fill(); g.fillRect(-3, -214, 6, 40); g.beginPath(); g.moveTo(3, -214); g.lineTo(46, -202); g.lineTo(3, -190); g.fill();
+        for (let k = 0; k < 8; k++) { g.beginPath(); g.arc(-149 + k * 42.5, -50, 21, 0, Math.PI); g.fill(); }
+        g.lineWidth = 5; for (let k = 0; k < 5; k++) { const px = -140 + k * 70; g.beginPath(); g.moveTo(px, -28); g.lineTo(px, 150); g.stroke(); }
+        for (let k = 0; k < 4; k++) { const hx = -105 + k * 70, hy = 60 + (k % 2 ? -22 : 14); g.beginPath(); g.ellipse(hx, hy, 24, 12, 0, 0, 7); g.fill(); g.beginPath(); g.moveTo(hx + 14, hy - 6); g.lineTo(hx + 28, hy - 34); g.lineTo(hx + 38, hy - 26); g.lineTo(hx + 24, hy + 2); g.fill();
+          g.lineWidth = 4; g.beginPath(); g.moveTo(hx - 14, hy + 8); g.lineTo(hx - 20, hy + 34); g.moveTo(hx + 12, hy + 8); g.lineTo(hx + 20, hy + 32); g.stroke(); }
+        g.fillRect(-176, 150, 352, 12); g.fillRect(-150, 168, 300, 8); });
+      else if (art === 'palace') twice(() => {
+        g.beginPath(); g.arc(0, -40, 92, Math.PI, 0); g.fill(); g.fillRect(-6, -176, 12, 46); g.beginPath(); g.arc(0, -182, 11, 0, 7); g.fill();
+        g.fillRect(-150, -40, 300, 14); for (let k = 0; k < 9; k++) g.fillRect(-140 + k * 33.5, -20, 13, 150); g.fillRect(-160, 130, 320, 14); g.fillRect(-176, 150, 352, 12); g.fillRect(-192, 168, 384, 10);
+        for (const s of [-1, 1]) { g.fillRect(s * 172 - 15, -110, 30, 240); g.beginPath(); g.moveTo(s * 172 - 21, -110); g.lineTo(s * 172, -168); g.lineTo(s * 172 + 21, -110); g.fill(); }
+        g.lineWidth = 1.5; for (let k = 0; k < 14; k++) { const t = Math.PI + (k + .5) / 14 * Math.PI; g.beginPath(); g.moveTo(Math.cos(t) * 108, -40 + Math.sin(t) * 108); g.lineTo(Math.cos(t) * 190, -40 + Math.sin(t) * 190); g.stroke(); } });
+      else twice(() => {
+        g.beginPath(); g.arc(0, -10, 120, 0, 7); g.fill(); g.save(); g.fillStyle = ink; g.beginPath(); g.arc(46, -34, 104, 0, 7); g.fill(); g.restore();
+        for (const [sx, sy, sr] of [[70, -120, 15], [128, -30, 10], [60, 40, 12], [-150, -150, 8], [150, 110, 7], [-130, 130, 9]]) { g.beginPath(); for (let k = 0; k < 10; k++) { const r = k % 2 ? sr * .42 : sr, t = k / 10 * 6.2832 - 1.5708; g.lineTo(sx + Math.cos(t) * r, sy + Math.sin(t) * r); } g.fill(); }
+        g.lineWidth = 1.5; for (let k = 0; k < 24; k++) { const t = k / 24 * 6.2832; g.beginPath(); g.moveTo(Math.cos(t) * 146, -10 + Math.sin(t) * 146); g.lineTo(Math.cos(t) * (k % 2 ? 176 : 196), -10 + Math.sin(t) * (k % 2 ? 176 : 196)); g.stroke(); } });
+      g.restore();
+      // the words: a shadow ink under the cream, a rule and a ribbon
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      const word = (t, y, px, wd) => { g.font = `900 ${px}px Georgia, 'Times New Roman', serif`; g.fillStyle = dark; g.fillText(t, 259, y + 3, wd); g.fillStyle = cream; g.fillText(t, 256, y, wd); };
+      word(a, 150, 62, 340); g.fillStyle = cream; g.fillRect(150, 200, 212, 4); g.fillRect(190, 212, 132, 2);
+      g.fillStyle = cream; g.beginPath(); g.moveTo(84, 792); g.lineTo(428, 792); g.lineTo(406, 833); g.lineTo(428, 874); g.lineTo(84, 874); g.lineTo(106, 833); g.closePath(); g.fill();
+      g.font = "900 54px Georgia, 'Times New Roman', serif"; g.fillStyle = ink; g.fillText(b, 256, 836, 280);
+      g.font = "italic 600 24px Georgia, 'Times New Roman', serif"; g.fillStyle = cream; g.fillText('every night · admit all', 256, 916, 320);
+      // hem: a row of stitches; eyelets with the rust they left
+      g.strokeStyle = 'rgba(70,56,36,.7)'; g.lineWidth = 2; g.setLineDash([9, 7]); g.strokeRect(15, 15, 482, 994); g.setLineDash([]);
+      for (const [ex, ey] of [[26, 26], [256, 22], [486, 26], [26, 998], [486, 998], [22, 512], [490, 512]]) {
+        const run = g.createLinearGradient(0, ey, 0, ey + 90); run.addColorStop(0, 'rgba(110,60,22,.4)'); run.addColorStop(1, 'rgba(110,60,22,0)'); g.fillStyle = run; g.fillRect(ex - 5, ey, 10, 90);
+        const br = g.createRadialGradient(ex - 2, ey - 2, 1, ex, ey, 11); br.addColorStop(0, '#f1d58c'); br.addColorStop(.6, '#a57a34'); br.addColorStop(1, '#4e3712'); g.fillStyle = br; g.beginPath(); g.arc(ex, ey, 11, 0, 7); g.fill();
+        g.fillStyle = '#0d0906'; g.beginPath(); g.arc(ex, ey, 5, 0, 7); g.fill(); }
+      weather(g, 0, 0, 512, 1024, { stains: 14, runs: 11, folds: [.335, .668], edge: .55 });
+      g.restore();
     });
-  }), false);
-  const gateSign = texture(canvas(1024, 160, (g, w) => {
-    g.fillStyle = '#1b0f0a'; g.fillRect(0, 0, w, 160); g.strokeStyle = '#d9a95a'; g.lineWidth = 6; g.strokeRect(6, 6, w - 12, 148);
+  }), { weave: 5, speck: 12, ink: .22 }), false); posters.anisotropy = 8;
+  // The canvas's own relief: the weave, the two fold lines, and the slow billow of cloth pinned only at its eyelets.
+  const postersNor = (() => { const w = phone ? 512 : 1024, h = w / 4, c = canvas(w, h, () => {}), g = c.getContext('2d'), img = g.createImageData(w, h), d = img.data;
+    const H = (x, y) => { const u = (x % (w / 4)) / (w / 4), v = y / h; return Math.sin(u * 9 + v * 5) * .5 + Math.sin(u * 3.1 - v * 7.3) * .8 + Math.sin(v * 21 + u * 2) * .25
+      - Math.exp(-((v - .335) ** 2) / .0002) * 1.3 - Math.exp(-((v - .668) ** 2) / .0002) * 1.3 + ((x & 1) ^ (y & 1) ? .12 : 0); };
+    for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i += 4) { const dx = (H(x + 1, y) - H(x - 1, y)) * 1.6, dy = (H(x, y + 1) - H(x, y - 1)) * 1.6, l = Math.hypot(dx, dy, 1);
+      d[i] = (-dx / l * .5 + .5) * 255; d[i + 1] = (dy / l * .5 + .5) * 255; d[i + 2] = (1 / l * .5 + .5) * 255; d[i + 3] = 255; }
+    g.putImageData(img, 0, 0); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.NoColorSpace; t.anisotropy = 4; return t; })();
+  const gateSign = texture(grain(canvas(1024, 160, (g, w) => {
+    // an enamelled iron sheet: a sheen across it, a bevelled gilt frame, rivets, rust creeping in from the edges
+    const sheet = g.createLinearGradient(0, 0, 0, 160); sheet.addColorStop(0, '#2a1810'); sheet.addColorStop(.45, '#1b0f0a'); sheet.addColorStop(1, '#120a07'); g.fillStyle = sheet; g.fillRect(0, 0, w, 160);
+    for (let k = 0; k < 70; k++) { const e = rand() < .5, rx = e ? rand() * w : (rand() < .5 ? rand() * 40 : w - rand() * 40), ry = e ? (rand() < .5 ? rand() * 22 : 160 - rand() * 22) : rand() * 160, rr = 3 + rand() * 14, gr = g.createRadialGradient(rx, ry, 0, rx, ry, rr);
+      gr.addColorStop(0, `rgba(120,62,24,${.25 + rand() * .3})`); gr.addColorStop(1, 'rgba(120,62,24,0)'); g.fillStyle = gr; g.fillRect(rx - rr, ry - rr, rr * 2, rr * 2); }
+    g.strokeStyle = '#6e4f1e'; g.lineWidth = 8; g.strokeRect(7, 7, w - 14, 146); g.strokeStyle = '#d9a95a'; g.lineWidth = 5; g.strokeRect(6, 6, w - 12, 148); g.strokeStyle = 'rgba(255,236,180,.55)'; g.lineWidth = 1.5; g.strokeRect(4.5, 4.5, w - 9, 151);
+    for (let k = 0; k <= 16; k++) for (const ry of [16, 144]) { const rx = 18 + k * (w - 36) / 16, br = g.createRadialGradient(rx - 1, ry - 1, .5, rx, ry, 4.5); br.addColorStop(0, '#f3dc9a'); br.addColorStop(1, '#5a4016'); g.fillStyle = br; g.beginPath(); g.arc(rx, ry, 4.5, 0, 7); g.fill(); }
     g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = '#ffb347'; g.shadowBlur = 28; g.fillStyle = '#ffe2a6'; g.font = '900 88px Georgia, serif'; g.fillText('NU APPLE', w / 2, 66, 940);
     g.shadowBlur = 10; g.font = '600 26px Georgia, serif'; g.fillStyle = '#ffc9a0'; g.fillText('WHERE THE FAIR NEVER ENDED', w / 2, 128, 940);
-  }), false);
+  }), { speck: 9, ink: 0 }), false);
   const soft = texture(canvas(64, 64, g => { const r = g.createRadialGradient(32, 32, 2, 32, 32, 32); r.addColorStop(0, 'rgba(255,190,110,.55)'); r.addColorStop(1, 'rgba(255,190,110,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); }), false);
 
   // ---------------------------------------------------------------- materials, one mesh each
@@ -176,12 +260,45 @@ export function buildNuApple(scene, L) {
     plaster: std({ map: plaster, normalMap: plasterNor, color: plasterScan ? 0xdccfae : 0xffffff, roughness: .9 }), wall: std({ map: stoneScan || plaster, normalMap: stoneScan ? stoneNor : plasterNor, color: 0x9a8f84, roughness: .95 }),
     wood: std({ map: wood, normalMap: woodNor, color: woodScan ? 0xb08c70 : 0xffffff, roughness: .75 }), dark: std({ color: 0x25252b, roughness: .8 }),
     brass: std({ color: 0xc89a4e, roughness: .35, metalness: .65, emissive: 0x2a1c08 }), green: std({ color: 0x24382a, roughness: 1 }),
-    shops: flat({ map: shopAtlas, color: 0xd8d0c4 }), blades: flat({ map: bladeAtlas }), posters: flat({ map: posters, color: 0xbdb4a4 }), gate: flat({ map: gateSign }),
+    shops: flat({ map: shopAtlas, color: 0xd8d0c4 }), blades: flat({ map: bladeAtlas }), posters: std({ map: posters, normalMap: postersNor, normalScale: new THREE.Vector2(.9, .9), color: 0xd8d0c0, roughness: .93, emissive: 0x2a251d, emissiveMap: posters }), gate: flat({ map: gateSign }),
     bulbs: flat({ color: new THREE.Color(1, .82, .52).multiplyScalar(LOOK.bulb) }), bunting: flat({ vertexColors: true, side: THREE.DoubleSide }), wire: flat({ color: 0x0d0c10 }),
     pools: flat({ map: soft, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }),
     crate: std({ map: wood, normalMap: woodNor, color: woodScan ? 0xb08c70 : 0xffffff, roughness: .75 }),
     ember: flat({ color: TEAM[0].color }), tide: flat({ color: TEAM[1].color }),
   };
+  // Real surfaces without pictures: wear worked out in the shader from where a point is in the street, so it needs no uv
+  // and no texture. `paint` is brushed paint with chips down to the wood and dust at the foot, `brass` tarnish in patches
+  // with handled parts kept bright, `cloth` a weave with fading, damp stains and a grubby lower edge.
+  function aged(mat, kind) {
+    mat.onBeforeCompile = sh => {
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vAgeP;').replace('#include <project_vertex>', '#include <project_vertex>\nvAgeP = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+        varying vec3 vAgeP; float ageRough = 0.;
+        float ageH( vec3 p ) { p = fract( p * .3183099 + .1 ); p *= 17.; return fract( p.x * p.y * p.z * ( p.x + p.y + p.z ) ); }
+        float ageN( vec3 x ) { vec3 i = floor( x ), f = fract( x ); f = f * f * ( 3. - 2. * f );
+          return mix( mix( mix( ageH( i ), ageH( i + vec3( 1, 0, 0 ) ), f.x ), mix( ageH( i + vec3( 0, 1, 0 ) ), ageH( i + vec3( 1, 1, 0 ) ), f.x ), f.y ),
+                      mix( mix( ageH( i + vec3( 0, 0, 1 ) ), ageH( i + vec3( 1, 0, 1 ) ), f.x ), mix( ageH( i + vec3( 0, 1, 1 ) ), ageH( i + vec3( 1, 1, 1 ) ), f.x ), f.y ), f.z ); }`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        { float big = ageN( vAgeP * 1.7 ), mid = ageN( vAgeP * 7.3 + 11. ), fine = ageN( vAgeP * 34. + 5. ), near = smoothstep( 26., 6., length( vAgeP - cameraPosition ) );
+        ` + (kind === 'paint' ? `
+          float brush = ageN( vAgeP * vec3( 55., 5., 55. ) ), chip = smoothstep( .74, .8, mid * .8 + fine * .12 + big * .14 ) * near;
+          diffuseColor.rgb *= .78 + .3 * big + .16 * ( brush - .5 ) * near;
+          diffuseColor.rgb = mix( diffuseColor.rgb, vec3( .2, .16, .125 ) * ( .8 + .3 * fine ), chip * .55 );
+          diffuseColor.rgb = mix( diffuseColor.rgb, vec3( .23, .2, .16 ), smoothstep( .5, 0., vAgeP.y ) * ( .25 + .3 * mid ) );
+          ageRough = chip * .2 - ( 1. - chip ) * .22 * big;` : kind === 'brass' ? `
+          float tar = smoothstep( .38, .7, big * .6 + mid * .4 );
+          diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * vec3( .42, .36, .26 ), tar * .7 );
+          diffuseColor.rgb = mix( diffuseColor.rgb, vec3( .2, .34, .27 ), smoothstep( .78, .9, mid * .5 + fine * .5 ) * tar * .35 * near );
+          diffuseColor.rgb *= .92 + .16 * fine * near; ageRough = tar * .38;` : `
+          float weave = ( sin( ( vAgeP.x + vAgeP.z ) * 420. ) * sin( vAgeP.y * 420. + ( vAgeP.x - vAgeP.z ) * 180. ) ) * near * near;
+          diffuseColor.rgb *= ( .8 + .26 * big ) * ( 1. + .07 * weave );
+          diffuseColor.rgb = mix( diffuseColor.rgb, vec3( dot( diffuseColor.rgb, vec3( .333 ) ) ) * vec3( 1.03, .98, .9 ), .18 + .22 * big );
+          diffuseColor.rgb *= 1. - .3 * smoothstep( .55, .8, mid * .6 + ageN( vAgeP * vec3( 3., .6, 3. ) ) * .4 );`) + ` }`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp( roughnessFactor + ageRough, .08, 1. );');
+    };
+    mat.customProgramCacheKey = () => 'nuapple-aged-' + kind; return mat;
+  }
+  aged(mats.dark, 'paint'); aged(mats.brass, 'brass');
   const bins = {};
   // While `routing` is set, what is drawn belongs to a part the Form look replaces and goes into a `form:` bin of its own
   // ('arch': only the architecture's materials, so posters, bulbs and signs on a covered box stay; 'all': everything).
@@ -218,7 +335,7 @@ export function buildNuApple(scene, L) {
     }
   }
 
-  const street = makeStreet({ THREE, add, mats, cube, merge, root, route, ctx: window.breaklineCtx, hooks: window.breaklineCtx.hooks });
+  const street = makeStreet({ THREE, add, mats, cube, merge, root, route, grain, aged, ctx: window.breaklineCtx, hooks: window.breaklineCtx.hooks });
   // The shops' neon names in HDR (tone mapped, so they read the same with or without a bloom pass).
   if (mats.signs) { mats.signs.toneMapped = true; mats.signs.color.multiplyScalar(LOOK.sign); }
 
@@ -347,7 +464,13 @@ export function buildNuApple(scene, L) {
   mats.bunting.onBeforeCompile = sh => {
     sh.uniforms.uWind = life.wind;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aSway; uniform float uWind;').replace('#include <begin_vertex>', `#include <begin_vertex>
-      transformed.x += aSway * sin(uWind * 2.2 + position.x * .8 + position.z * .6) * .2; transformed.z += aSway * sin(uWind * 2.7 + position.x * .5) * .16; transformed.y += aSway * (.5 + .5 * sin(uWind * 3.1 + position.z)) * .06;`);
+      transformed.x += aSway * sin(uWind * 2.2 + position.x * .8 + position.z * .6) * .2; transformed.z += aSway * sin(uWind * 2.7 + position.x * .5) * .16; transformed.y += aSway * (.5 + .5 * sin(uWind * 3.1 + position.z)) * .06; vCloth = vec4(position, aSway);`).replace('#include <common>', '#include <common>\nvarying vec4 vCloth;');
+    // Cloth rather than cut plastic: a thread count, a seam along the top, faded and grubby towards the tip, each flag a little its own shade.
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vCloth;').replace('#include <color_fragment>', `#include <color_fragment>
+      { float along = vCloth.x + vCloth.z, th = sin(along * 260.) * sin(vCloth.y * 260.), own = fract(sin(floor(along * 1.25) * 12.9898) * 43758.5453);
+        diffuseColor.rgb *= (.8 + own * .22) * (1. - vCloth.w * .34) * (1. + th * .07);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.33))) * vec3(1.02, .97, .88), .22 + vCloth.w * .16);
+        diffuseColor.rgb *= smoothstep(0., .035, vCloth.w) * .35 + .65; }`);
   };
   // Flagpoles on the corner roofs, a long pennant on each.
   for (const x of [-24.5, 24.5]) for (const z of [-17.5, 17.5]) {
@@ -616,7 +739,8 @@ export function buildNuApple(scene, L) {
     const BILLS = [['THE BIJOU', 'MIDNIGHT', 'PICTURE SHOW', '#5a1e1e', '#f3d27a'], ['PENNY ARCADE', 'ONE CENT', 'WONDERS', '#3b1f55', '#f0c8ff'], ['MADAME FORTUNE', 'YOUR FATE', 'TOLD NIGHTLY', '#1f2a4a', '#ffd35c'],
       ['RECORDS', 'NEW', 'SHELLAC', '#173a4a', '#bfe8ff'], ['NOODLE BAR', 'HOT BOWLS', 'ALL NIGHT', '#6a1c12', '#ffe0c8'], ['CAFE 1893', 'COFFEE', 'SINCE THE FAIR', '#3a2614', '#ffcf9a'],
       ['ALL-NITE DINER', 'PIE & COFFEE', '10 CENTS', '#163a22', '#c8ffd4'], ['APPLE PAWN', 'WE BUY', 'GOLD & WATCHES', '#4a3412', '#ffe6a8']];
-    const c = canvas(1024, 768, g => {
+    const BS = phone ? 1 : 2, c = canvas(1024 * BS, 768 * BS, g => {
+      g.scale(BS, BS);
       BILLS.forEach(([trade, a, b, ink, hi], i) => {
         const x = (i % 4) * 256, y = (i / 4 | 0) * 384;
         g.fillStyle = '#d9cba6'; g.fillRect(x, y, 256, 384);
@@ -635,10 +759,11 @@ export function buildNuApple(scene, L) {
         // age: stains, a fold across the middle, a torn corner
         for (let k = 0; k < 14; k++) { g.fillStyle = `rgba(70,45,20,${.04 + rand() * .08})`; g.beginPath(); g.arc(x + rand() * 256, y + rand() * 384, 8 + rand() * 40, 0, 7); g.fill(); }
         g.fillStyle = 'rgba(255,240,210,.12)'; g.fillRect(x, y + 191, 256, 2); g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(x, y + 193, 256, 2);
+        weather(g, x, y, 256, 384, { stains: 5, runs: 5, folds: [], edge: .45 });
         g.fillStyle = 'rgba(0,0,0,0)'; g.save(); g.globalCompositeOperation = 'destination-out'; g.beginPath(); g.moveTo(x + 256, y); g.lineTo(x + 256 - 30 - (i * 7) % 20, y); g.lineTo(x + 256, y + 26 + (i * 11) % 24); g.fill(); g.restore();
       });
     });
-    bills = texture(c, false); bills.anisotropy = 8; formParts.tex.push(bills); return bills;
+    bills = texture(grain(c, { speck: 11, ink: .2 }), false); bills.anisotropy = 8; formParts.tex.push(bills); return bills;
   }
   // Grime: Form's decal (vertex colour = how much it darkens, 1 = clean), multiplied over what is drawn behind it with a
   // streak texture in metres, so it is neither a flat smudge nor the same everywhere.
