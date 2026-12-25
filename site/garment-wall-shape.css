@@ -952,13 +952,25 @@ html body .garment-wall.gw-pols .gw-foot,html body .garment-wall.gw-pols .gw-foo
 @media (max-width:640px){.garment-wall.gw-game .gw-pol{filter:drop-shadow(3px 0 0 var(--pc)) drop-shadow(-3px 0 0 var(--pc)) drop-shadow(0 3px 0 var(--pc)) drop-shadow(0 -3px 0 var(--pc)) drop-shadow(4px 4px 0 #000000b3)}.garment-wall.gw-game .gw-pol-chin{font-size:5cqi}.garment-wall.gw-game .gw-more{font-size:10px}}
 @media (prefers-reduced-motion:reduce){.garment-wall.gw-game .gw-pol:hover,.garment-wall.gw-game .gw-pol:focus-visible{animation:none}.garment-wall.gw-game .gw-pol.gw-in{animation:none}}
 
-/* The products page's garments as turning 3D models (site/garment-models.mjs): plain cards like the Accessories row. */
-.garment-wall.gm-wall{padding-block:clamp(26px,4vw,60px)}
-.garment-wall.gm-wall .gm-grid{display:grid;grid-template-columns:repeat(var(--cols,4),minmax(0,1fr));gap:clamp(22px,3vw,44px) 24px}
-.garment-wall.gm-wall .gm-card[hidden]{display:none}
-.garment-wall.gm-wall .gm-image{aspect-ratio:4/3}
-.garment-wall.gm-wall .gm-image img{padding:4%;box-sizing:border-box;transition:opacity .35s}
-.garment-wall.gm-wall .gm-image canvas{transition:opacity .35s}
-.garment-wall.gm-wall .gm-card h3{font-size:1.05rem;margin:12px 0 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.garment-wall.gm-wall .gm-card h3 a{color:inherit;text-decoration:none}
-.garment-wall.gm-wall .gm-card .accessory-price{margin:0}
+/* The shirts themselves, no boxes (owner's choice, December 2026; it replaces the game Polaroids above): each one stands in its 3D version,
+   and the one under the pointer turns in a live canvas laid over its still. */
+.garment-wall.gw-bare .gw-shirts{display:grid;grid-template-columns:repeat(var(--cols,6),minmax(0,1fr));gap:clamp(22px,2.6vw,38px) clamp(8px,1.4vw,20px);padding:8px 0 10px}
+.garment-wall .gw-shirt{display:block;min-width:0;color:#ece7d6;text-decoration:none;-webkit-tap-highlight-color:transparent}
+.garment-wall .gw-shirt[hidden]{display:none}
+.garment-wall .gw-shirt-pic{position:relative;display:block;aspect-ratio:600/680;transition:transform .35s cubic-bezier(.2,.7,.2,1)}
+.garment-wall .gw-shirt-pic img{position:relative;display:block;width:100%;height:100%;max-width:none;margin:0;object-fit:contain;background:none;transform:rotate(var(--gw-turn,0deg));transition:opacity .18s}
+.garment-wall .gw-shirt-pic.is-dark::before{content:'';position:absolute;inset:2%;background:radial-gradient(closest-side,rgba(196,190,174,.5),rgba(196,190,174,.2) 60%,transparent)}
+.garment-wall .gw-live{position:absolute;inset:0;opacity:0;pointer-events:none;transition:opacity .18s}
+.garment-wall .gw-live canvas{display:block;width:100%!important;height:100%!important}
+.garment-wall .gw-live.is-on{opacity:1}
+.garment-wall .gw-shirt.is-live img{opacity:0}
+.garment-wall .gw-shirt-name{display:flex;flex-direction:column;align-items:center;gap:3px;margin-top:8px;text-align:center;font:400 14px/1.25 'Special Elite','Courier Prime','Courier New',monospace;text-wrap:balance}
+.garment-wall .gw-shirt-name b{font-weight:400}
+.garment-wall .gw-shirt-name i{font-style:normal;color:#d9b45a}
+.garment-wall a.gw-shirt:hover .gw-shirt-name b{text-decoration:underline;text-underline-offset:4px}
+.garment-wall .gw-shirt:focus-visible{outline:3px solid #f2d36b;outline-offset:4px}
+.garment-wall .gw-shirt.gw-in{animation:gwShirtIn .4s ease-out var(--d,0ms) both}
+@keyframes gwShirtIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+html body .garment-wall.gw-bare .gw-foot,html body .garment-wall.gw-bare .gw-foot a{color:#d4cfbb;opacity:1}
+@media (max-width:640px){.garment-wall .gw-shirt-name{font-size:12px}.garment-wall.gw-bare .gw-shirts{gap:20px 6px}}
+@media (prefers-reduced-motion:reduce){.garment-wall .gw-shirt.gw-in{animation:none}.garment-wall .gw-shirt-pic{transition:none}}

@@ -5,7 +5,8 @@
 // valley-siege.js, the same on both sides; what the server makes of it is what counts.
 // createValleyNeighbours(game, {store})
 window.createValleyNeighbours=function(game,{store}){
- const URL_='/api/valley/raids',GATE='breakthyrule-valley-gate',Siege=window.ValleySiege,Raid=window.ValleyRaid,Sim=window.ValleySim,B=game.battle,local=window.showroomDeployment?.mode==='local',el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;},ui=()=>B.ui;
+// (on the public site the raid server is reached through the site's own address: netlify.toml; cityApi says there is one)
+ const URL_='/api/valley/raids',GATE='breakthyrule-valley-gate',Siege=window.ValleySiege,Raid=window.ValleyRaid,Sim=window.ValleySim,B=game.battle,local=window.showroomDeployment?.mode==='local'||!!window.showroomDeployment?.cityApi,el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;},ui=()=>B.ui;
  let gate=store.get(GATE),last=null,pending=null,war=null;const keep=()=>store.set(GATE,JSON.stringify(gate));
  // gate: {id,secret,name,done,standing,closed}. Shutting the gates keeps it: the server keeps what you earned under it
  const on=()=>!!gate&&!gate.closed;
