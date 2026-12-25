@@ -187,10 +187,7 @@ window.createBlackBox=function createBlackBox(T,pockets){
   g.fillStyle='#e9fbff';g.font='700 21px ui-monospace,Menlo,monospace';g.fillText(text,10,62);g.font='12px ui-monospace,Menlo,monospace';g.fillStyle='#8fb6c2';g.fillText('ART   APPLE',10,86);g.fillText('BLANK TEE, WHITE',10,103);
   g.strokeStyle='#2b5666';g.strokeRect(10.5,122.5,235,10);g.fillStyle='#35ff7a';g.fillRect(12,124,text.startsWith('READY')?232:96,7);screenTex.needsUpdate=true;}
  paintScreen('READY TO PRINT');
- // The room's sign, on the wall behind the machine.
- const signArt=document.createElement('canvas');signArt.width=1024;signArt.height=256;{const g=signArt.getContext('2d');g.clearRect(0,0,1024,256);g.fillStyle='#0a0a0a';g.textAlign='center';g.font='700 92px Georgia,serif';g.fillText('THE GARMENT LAB',512,120);g.font='30px Georgia,serif';g.fillStyle='#555';g.fillText('MAKE YOUR OWN',512,196);}
- const signTex=new T.CanvasTexture(signArt);signTex.colorSpace=T.SRGBColorSpace;
- const sign=new T.Mesh(new T.PlaneGeometry(4.4,1.1),new T.MeshBasicMaterial({map:signTex,transparent:true}));sign.rotation.y=Math.PI/2;sign.position.set(inner.x0+.04,3.4,0);sign.visible=false;place.real.add(sign);
+ // The room's sign was taken down at the owner's request (December 2026).
 
  // Walking up to it offers the door: the real Garment Lab (/lab), carrying the free piece if one was made in the cube.
  let prompt=null,near=false,leaving=false;
@@ -216,7 +213,7 @@ window.createBlackBox=function createBlackBox(T,pockets){
   const l=place.toReal(eye),lx=l.x,ly=l.y,lz=l.z,isOpen=open(),close=!inside&&Math.abs(lx)<26&&Math.abs(lz)<26;
   seal.visible=!isOpen;if(!isOpen&&close)paintSeal(broken());
   const inRoom=!inside&&lx>inner.x0-1&&lx<inner.x1+1&&lz>inner.z0-1&&lz<outer.z1+9&&Math.abs(ly-1.7)<6;
-  printer.visible=sign.visible=inRoom;window.edenWhiteRoom=inRoom&&lx>inner.x0&&lx<inner.x1&&lz>inner.z0&&lz<inner.z1;
+  printer.visible=inRoom;window.edenWhiteRoom=inRoom&&lx>inner.x0&&lx<inner.x1&&lz>inner.z0&&lz<inner.z1;
   const was=near;near=inRoom&&isOpen&&!leaving&&Math.hypot(lx-printerAt.x,lz-printerAt.z)<2.7&&lz<inner.z1;
   if(near!==was)showPrompt(near);
   if(inRoom&&!reduced){const t=performance.now()/1000,cycle=(t%9)/9,out=cycle<.18?cycle/.18:cycle<.3?1:cycle<.48?1-(cycle-.3)/.18:0,e=out*out*(3-2*out);
