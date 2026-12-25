@@ -1,0 +1,7 @@
+{
+ "note": "The Music shelf of Discover (discover.js). Add your own: {title, artist, youtube: '11-character id'} or {title, artist, file: '/path.mp4', cover: '/picture.webp'}. An entry with audio and scenes is cut together live from game footage.",
+ "music": [
+  {"id": "night-shift", "title": "Night Shift", "artist": "Sattari", "about": "An original Sattari Learn lesson in E minor, over Nu Apple at night.", "audio": "/audio/loop-night-shift.wav", "bpm": 84, "tone": "night", "scenes": ["/images/games/nu-apple.webp", "/images/games/breakline.webp", "/images/games/cowninja.webp", "/images/games/nu-apple.webp", "/images/games/beyond-eden.webp"]},
+  {"id": "foundations", "title": "Foundations No. 12", "artist": "Sattari", "about": "The last and longest Foundations loop, filmed in the garden.", "audio": "/audio/loop-foundations-12.wav", "bpm": 95, "tone": "gold", "scenes": ["/assets/eden-loops/eden.mp4", "/assets/eden-loops/garden.mp4", "/images/games/orchard-court.webp", "/assets/eden-loops/library.mp4", "/images/games/valley.webp"]}
+ ]
+}
