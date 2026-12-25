@@ -53,12 +53,13 @@ try {
   await p.evaluate(`openWorld.teleport(${target.x},${target.z}+140);openWorld.lookAt(${target.x},20,${target.z})`); await sleep(4000);
   report.approach = await ev(p, `return {track:document.querySelector('.fw-g-track').textContent,beam:openWorld.mode.state().beam}`);
   await shot(p, '4-approach');
-  await p.evaluate(`(()=>{const t=openWorld.mode.state().target;openWorld.teleport(t.x,t.z+t.d/2+8);openWorld.lookAt(t.x,10,t.z);})()`);
+  // A nearer palace met on the way takes over as the target, so the one walked to is read here.
+  const walked = await ev(p, `const t=openWorld.mode.state().target;openWorld.teleport(t.x,t.z+t.d/2+8);openWorld.lookAt(t.x,10,t.z);return {id:t.id,kind:t.kind}`);
   let found = null;
   for (let i = 0; i < 30 && !found; i++) { await sleep(200); const s = await ev(p, 'return openWorld.mode.state()'); if (s.count === 1) found = s; }
   report.found = found && { count: found.count, rank: found.rank, kinds: Object.keys(found.found), banner: await p.evaluate(`document.getElementById('fw-banner').textContent`) };
   assert.ok(found, 'walking onto the plaza finds the palace');
-  assert.equal(found.found[target.kind]?.id, target.id); assert.equal(found.rank, 'Scout');
+  assert.equal(found.found[walked.kind]?.id, walked.id); assert.equal(found.rank, 'Scout');
   await sleep(600); await shot(p, '5-found');
   // Raise a few fort pieces out here: counted.
   const raised = await ev(p, `const F=openWorld.fort.F,q=openWorld.pos,before=openWorld.mode.state().raised;let n=0;for(let k=0;k<3;k++){const x=q.x+4+k*3.2,z=q.z+5,e=openWorld.fort.send({t:'place',type:'wall',mat:'wood',rot:0,filled:true,x:Math.round(x/F.CELL),y:Math.round(openWorld.groundAt(x,z)/F.CELL),z:Math.round(z/F.CELL)});if(e?.ok)n++;}await new Promise(r=>setTimeout(r,300));return {placed:n,counted:openWorld.mode.state().raised-before}`);
@@ -77,7 +78,7 @@ try {
   for (let i = 0; i < 400 && (await p.evaluate(`openWorld?.mode?.phase`).catch(() => null)) !== 'play'; i++) await sleep(200);
   report.reloaded = await ev(p, `const s=openWorld.mode.state();return {count:s.count,rank:s.rank,raised:s.raised,next:s.target&&s.target.kind}`);
   assert.equal(report.reloaded.count, 1, 'the find is kept');
-  assert.notEqual(report.reloaded.next, target.kind, 'the tracker moves on to a palace not yet found');
+  assert.notEqual(report.reloaded.next, walked.kind, 'the tracker moves on to a palace not yet found');
   await ev(p, `for(const [id] of [...openWorld.fort.world.pieces])openWorld.fort.send({t:'remove',id});openWorld.mode.reset();return 1`);
   const problems = p.problems.filter(m => !/Texture has been resized|GPU stall|parameter 'color'/.test(m));
   report.problems = problems.slice(0, 6);
