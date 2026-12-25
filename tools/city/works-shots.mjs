@@ -22,6 +22,7 @@ const T=n=>({day:1000,t1:1,...n}),VIEWS={// [work, camera offset from the lot's 
  tram:[T({site:'schoolfront',kind:'tramstop',style:0,name:'Tram stop'}),[3,1.7,5],[0,1.6,0]],
  garden:[T({site:'hotelroof',kind:'garden',style:0,level:1,name:"Iris's roof garden"}),[4.6,2.2,6],[0,1.1,0]],
  garden2:[T({site:'palaceroof',kind:'garden',style:1,level:2,name:"Ned's roof garden"}),[-3,1.9,5.4],[.6,1.2,0]],
+ gardenback:[T({site:'palaceroof',kind:'garden',style:1,level:1,name:"Ned's roof garden"}),[-1,2,-6.4],[0,1.2,0]],
  garden3:[T({site:'gateroof',kind:'garden',style:4,level:2,name:"Ola's roof garden"}),[2,1.8,3.6],[0,1.2,0]]};
 const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
 const p=await b.newPage({viewport:phone?{width:750,height:420}:{width:1000,height:640}});p.on('pageerror',e=>console.log('PAGE',e.message));p.on('console',m=>['error','warning'].includes(m.type())&&!/GPU stall|404/.test(m.text())&&console.log(m.text().slice(0,900)));

@@ -49,8 +49,10 @@
  const foot=w=>{const s=site(w.site);if(!s)return null;return {x:s.x,z:s.z,w:s.w,d:s.d,y:s.y||0};};
  const storeys=w=>w.kind==='townhouse'?1+w.level:w.kind==='clubhouse'?w.level:0;
  const height=w=>w.kind==='townhouse'||w.kind==='clubhouse'?.45+storeys(w)*3.2+.9:0;
+ // Whether a place on the ground is somebody's building lot (built on or not), with a step's room round it.
+ const covers=(x,z,m=.7)=>SITES.some(s=>s.size!=='roof'&&Math.abs(x-s.x)<s.w/2+m&&Math.abs(z-s.z)<s.d/2+m);
  // Only what the page understands goes in: a work from the server is read through this.
  function clean(w){const s=w&&site(w.site),k=w&&KINDS[w.kind];if(!s||!k||!k.sizes.includes(s.size))return null;const n=v=>Number.isFinite(+v)?+v:0;
   return {id:n(w.id)|0,site:w.site,kind:w.kind,style:Math.abs(n(w.style)|0)%64,level:Math.max(1,Math.min(k.levels,n(w.level)|0)),t0:n(w.t0),t1:n(w.t1),name:String(w.name||'').slice(0,40),who:w.who==null?null:String(w.who).slice(0,24)};}
- root.NuAppleWorks=Object.freeze({SITES,KINDS,STALLS,START,EVERY,HOUR:150,START_HOUR:18,/* the city's clock, as nu-apple-society.js runs it */site,plan,progress,foot,storeys,height,clean});
+ root.NuAppleWorks=Object.freeze({SITES,KINDS,STALLS,START,EVERY,HOUR:150,START_HOUR:18,/* the city's clock, as nu-apple-society.js runs it */site,plan,progress,foot,storeys,height,clean,covers});
 })(typeof window==='undefined'?globalThis:window);
