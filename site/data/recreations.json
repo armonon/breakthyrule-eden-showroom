@@ -2,7 +2,7 @@
  "items": [
   {
    "id": "sigil-tee-red",
-   "body": "tee",
+   "body": "tee-boxy",
    "photos": [
     "CFs0hFvsks_-02",
     "CDVEZ3MD7P6-02"
@@ -21,7 +21,7 @@
   },
   {
    "id": "shadows-oxblood",
-   "body": "longsleeve",
+   "body": "long",
    "photos": [
     "B_8qbe9A1yH-02"
    ],
@@ -39,7 +39,7 @@
   },
   {
    "id": "shadows-yellow",
-   "body": "longsleeve",
+   "body": "long",
    "photos": [
     "B_8qbe9A1yH-03"
    ],
@@ -57,7 +57,7 @@
   },
   {
    "id": "shadows-pink",
-   "body": "longsleeve",
+   "body": "long",
    "photos": [
     "B_8qbe9A1yH-04"
    ],
@@ -75,7 +75,7 @@
   },
   {
    "id": "shadows-brown",
-   "body": "longsleeve",
+   "body": "long",
    "photos": [
     "B_8qbe9A1yH-05"
    ],
@@ -93,7 +93,7 @@
   },
   {
    "id": "shadows-violet",
-   "body": "longsleeve",
+   "body": "long",
    "photos": [
     "B_8qbe9A1yH-06"
    ],
@@ -111,7 +111,7 @@
   },
   {
    "id": "shadows-slate",
-   "body": "longsleeve",
+   "body": "long",
    "photos": [
     "B_8qbe9A1yH-07"
    ],
@@ -129,7 +129,7 @@
   },
   {
    "id": "shadows-black",
-   "body": "longsleeve",
+   "body": "long-crop",
    "photos": [
     "B23HBIxAcHk-01"
    ],
@@ -147,7 +147,7 @@
   },
   {
    "id": "shadows-peach",
-   "body": "longsleeve",
+   "body": "long-crop",
    "photos": [
     "B273Ua8AG7j-01"
    ],
@@ -165,7 +165,7 @@
   },
   {
    "id": "sigil-longsleeve-white",
-   "body": "longsleeve",
+   "body": "long",
    "photos": [
     "CCr0V0tjYsX-01",
     "CD2q24qjJZM-01"
@@ -184,7 +184,7 @@
   },
   {
    "id": "sun-longsleeve",
-   "body": "longsleeve",
+   "body": "long-crop",
    "photos": [
     "B95upoTg1AJ-01"
    ],
@@ -202,7 +202,7 @@
   },
   {
    "id": "gaza-crewneck",
-   "body": "crewneck",
+   "body": "crew",
    "photos": [
     "C3w0CQpON21-01",
     "C3w0CQpON21-02"
@@ -230,7 +230,7 @@
   },
   {
    "id": "wheel-crewneck",
-   "body": "crewneck",
+   "body": "crew",
    "photos": [
     "CkYxWC1pZZH-01"
    ],
@@ -248,7 +248,7 @@
   },
   {
    "id": "halftone-crewneck",
-   "body": "crewneck",
+   "body": "crew",
    "photos": [
     "COJdyVjMy_N-01",
     "COJdyVjMy_N-04"
@@ -267,26 +267,26 @@
   },
   {
    "id": "faces-hoodie",
-   "body": "hoodie",
+   "body": "hood",
    "photos": [
     "COJdyVjMy_N-02",
     "COJdyVjMy_N-03"
    ],
-   "cloth": "#1e1e22",
+   "cloth": "#1f1e22",
    "tall": 1.538,
    "front": {
     "art": "/images/recreations/faces-hoodie-front.webp",
     "box": [
-     0.3418,
-     0.1314,
-     0.8297,
-     0.6071
+     0.2747,
+     0.2164,
+     0.7824,
+     0.6921
     ]
    }
   },
   {
    "id": "emblem-hoodie",
-   "body": "hoodie",
+   "body": "hood",
    "photos": [
     "CPwt64KMW0Y-03",
     "CPwt64KMW0Y-02"
@@ -297,24 +297,24 @@
     "art": "/images/recreations/emblem-hoodie-front.webp",
     "box": [
      0.4464,
-     0.2457,
+     0.3057,
      0.7381,
-     0.3836
+     0.4436
     ]
    },
    "back": {
     "art": "/images/recreations/emblem-hoodie-back.webp",
     "box": [
-     0.2797,
-     0.28,
-     0.7542,
-     0.6457
+     0.2296,
+     0.34,
+     0.7567,
+     0.7057
     ]
    }
   },
   {
    "id": "jester-tee",
-   "body": "tee",
+   "body": "tee-boxy",
    "photos": [
     "original-product-075-img_2848"
    ],
@@ -441,7 +441,7 @@
   },
   {
    "id": "spiritual-warfare-tank-cream",
-   "body": "tank",
+   "body": "tank-long",
    "photos": [
     "original-product-063-img_2174"
    ],
@@ -459,7 +459,7 @@
   },
   {
    "id": "spiritual-warfare-tank-sky",
-   "body": "tank",
+   "body": "tank-long",
    "photos": [
     "original-product-116-sw"
    ],
@@ -547,21 +547,21 @@
    "photos": [
     "original-product-002-8ea2387e-42c7-4655-8f1f-ec4335658cee"
    ],
-   "cloth": "#f0ece1",
+   "cloth": "#f1efe7",
    "tall": 1.468,
    "front": {
     "art": "/images/recreations/jesus-star-tee-front.webp",
     "box": [
-     0.1499,
-     0.24,
-     0.7725,
+     0.1929,
+     0.2864,
+     0.7348,
      0.4529
     ]
    }
   },
   {
    "id": "family-tank",
-   "body": "tank",
+   "body": "tank-long",
    "photos": [
     "original-product-005-fm"
    ],
@@ -579,7 +579,7 @@
   },
   {
    "id": "divide-conquer-crewneck",
-   "body": "crewneck",
+   "body": "crew",
    "photos": [
     "original-product-006-img_0063"
    ],
@@ -597,7 +597,7 @@
   },
   {
    "id": "illuminati-crewneck",
-   "body": "crewneck",
+   "body": "crew",
    "photos": [
     "original-product-007-img_0064"
    ],
@@ -606,16 +606,16 @@
    "front": {
     "art": "/images/recreations/illuminati-crewneck-front.webp",
     "box": [
-     0.0773,
-     0.2186,
-     0.7908,
-     0.6014
+     0.075,
+     0.2163,
+     0.804,
+     0.6313
     ]
    }
   },
   {
    "id": "green-eye-crewneck",
-   "body": "crewneck",
+   "body": "crew",
    "photos": [
     "original-product-008-img_0065"
    ],
@@ -689,7 +689,7 @@
   },
   {
    "id": "adonai-tee",
-   "body": "longsleeve",
+   "body": "long-crop",
    "photos": [
     "original-product-027-img_0624",
     "original-product-026-img_0623"
@@ -717,18 +717,18 @@
   },
   {
    "id": "wanted-jesus-tee",
-   "body": "tee",
+   "body": "tee-boxy",
    "photos": [
     "original-product-035-img_0919"
    ],
-   "cloth": "#f3ecde",
+   "cloth": "#f3f0e9",
    "tall": 1.137,
    "front": {
     "art": "/images/recreations/wanted-jesus-tee-front.webp",
     "box": [
      0.0106,
      0.125,
-     0.9602,
+     0.961,
      0.9736
     ]
    }
@@ -746,25 +746,25 @@
    "front": {
     "art": "/images/recreations/pari-tee-front.webp",
     "box": [
-     0.2351,
-     0.27,
-     0.8445,
-     0.5843
+     0.2415,
+     0.2761,
+     0.8376,
+     0.5807
     ]
    },
    "back": {
     "art": "/images/recreations/pari-tee-back.webp",
     "box": [
-     0.1804,
-     0.1879,
-     0.9222,
-     0.7757
+     0.1763,
+     0.1872,
+     0.9258,
+     0.7801
     ]
    }
   },
   {
    "id": "rosary-heart-tank",
-   "body": "tank",
+   "body": "tank-long",
    "photos": [
     "original-product-055-img_1747",
     "original-product-057-img_1749"
@@ -792,7 +792,7 @@
   },
   {
    "id": "every-kiss-tank",
-   "body": "tank",
+   "body": "tank-long",
    "photos": [
     "original-product-056-img_1748"
    ],
@@ -810,7 +810,7 @@
   },
   {
    "id": "over-the-hill-tee",
-   "body": "tee",
+   "body": "tee-boxy",
    "photos": [
     "original-product-058-img_1830",
     "original-product-059-img_1833"
@@ -820,10 +820,10 @@
    "front": {
     "art": "/images/recreations/over-the-hill-tee-front.webp",
     "box": [
-     0.172,
-     0.2314,
-     0.8,
-     0.8207
+     0.1687,
+     0.22,
+     0.7979,
+     0.8105
     ]
    }
   },
@@ -847,7 +847,7 @@
   },
   {
    "id": "gods-chariot-longsleeve",
-   "body": "longsleeve",
+   "body": "long-crop",
    "photos": [
     "original-product-069-img_2308"
    ],
@@ -856,16 +856,16 @@
    "back": {
     "art": "/images/recreations/gods-chariot-longsleeve-back.webp",
     "box": [
-     0.1596,
-     0.2421,
-     0.8068,
-     0.9279
+     0.1508,
+     0.1971,
+     0.8062,
+     0.9015
     ]
    }
   },
   {
    "id": "oh-allah-tee",
-   "body": "tee",
+   "body": "tee-boxy",
    "photos": [
     "original-product-076-img_3178",
     "original-product-077-img_3180"
@@ -893,7 +893,7 @@
   },
   {
    "id": "atlantis-parlour-tank",
-   "body": "tank",
+   "body": "tank-long",
    "photos": [
     "original-product-079-img_3462",
     "original-product-080-img_3463"
@@ -940,7 +940,7 @@
   },
   {
    "id": "eternal-thermal",
-   "body": "longsleeve",
+   "body": "long",
    "photos": [
     "original-product-089-img_6048"
    ],
@@ -958,7 +958,7 @@
   },
   {
    "id": "eternal-crewneck",
-   "body": "crewneck",
+   "body": "crew",
    "photos": [
     "original-product-093-img_6620"
    ],
@@ -1004,7 +1004,7 @@
   },
   {
    "id": "health-insurance-hoodie-orange",
-   "body": "hoodie",
+   "body": "hood-up",
    "photos": [
     "original-product-081-img_4570",
     "original-product-114-photoroom_20251017_091003"
@@ -1045,7 +1045,7 @@
    "photos": [
     "original-product-113-photoroom_20251017_090747"
    ],
-   "cloth": "#dbe3eb",
+   "cloth": "#cbddf0",
    "tall": 2.397,
    "front": {
     "art": "/images/recreations/spiritual-warfare-tank-blue-front.webp",
@@ -1059,7 +1059,7 @@
   },
   {
    "id": "warlord-longsleeve",
-   "body": "longsleeve",
+   "body": "long-crop",
    "photos": [
     "original-product-118-warlord-f"
    ],
@@ -1077,7 +1077,7 @@
   },
   {
    "id": "blackmarket-baby-tee",
-   "body": "tee",
+   "body": "tee-boxy",
    "photos": [
     "original-product-003-black-market-baby",
     "C5hmey2L5mW-02"

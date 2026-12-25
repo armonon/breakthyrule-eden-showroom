@@ -148,20 +148,39 @@ def lift(side, stencil=None):
     h, w = crop.shape[:2]
     return whole, flat, crop, [round(float(v), 4) for v in (x0 / tw, y0 / th, (x0 + w) / tw, (y0 + h) / th)], cloth, tall / wide
 
+def original(side, flat, cloth):
+    """The print from the artwork itself, laid where the photo shows it and in the colours the photo shows it came out in."""
+    g = cv2.imread(str(ROOT / f"images/breakthyrule/graphics/full/{side['art']}.webp"), cv2.IMREAD_UNCHANGED); k = min(1, 1800 / max(g.shape[:2])); g = cv2.resize(g, None, fx=k, fy=k, interpolation=cv2.INTER_AREA).astype(np.float32) / 255
+    alpha = g[..., 3] if g.shape[2] == 4 else np.ones(g.shape[:2], np.float32); rgb = g[..., 2::-1] * alpha[..., None] + (1 - alpha[..., None]); seen = (np.clip(flat, 0, 1) * 255).astype(np.uint8)
+    sift = cv2.SIFT_create(9000, contrastThreshold=.02); p, d = sift.detectAndCompute(cv2.cvtColor((rgb * 255).astype(np.uint8), cv2.COLOR_RGB2GRAY), None); q, e = sift.detectAndCompute(cv2.cvtColor(seen, cv2.COLOR_RGB2GRAY), None)
+    m = [x for x, y in cv2.BFMatcher().knnMatch(d, e, k=2) if x.distance < .78 * y.distance]
+    M, ok = cv2.estimateAffine2D(np.float32([p[x.queryIdx].pt for x in m]), np.float32([q[x.trainIdx].pt for x in m]), ransacReprojThreshold=12, maxIters=5000)
+    th, tw = flat.shape[:2]; big = min(2., 1 / np.sqrt(abs(np.linalg.det(M[:, :2]))) ); M2 = M * big; size = (round(tw * big), round(th * big)); put = lambda im, A, s, back: cv2.warpAffine(im, A, s, flags=cv2.INTER_AREA if big < 1.01 else cv2.INTER_CUBIC, borderValue=back)
+    there = put(alpha, M, (tw, th), 0); low = lin(np.clip(put(rgb, M, (tw, th), (1, 1, 1)), 0, 1)); real = lin(flat); near = cv2.dilate((there > .1).astype(np.uint8), np.ones((9, 9))) == 0; near &= cv2.dilate((there > .1).astype(np.uint8), np.ones((121, 121))) > 0
+    base = np.median(real[near], 0) if near.sum() > 500 else cloth; y = np.clip(cv2.GaussianBlur(real.astype(np.float32), (0, 0), 5) * (cloth.mean() / max(base.mean(), .02)), 0, 1)[there > .6]; x = cv2.GaussianBlur(low.astype(np.float32), (0, 0), 5)[there > .6]; X = np.c_[x, np.ones(len(x))]
+    fit = np.linalg.solve(X.T @ X + np.eye(4) * len(X) * 3e-4, X.T @ y)
+    high = np.clip(put(rgb, M2, size, (1, 1, 1)), 0, 1); a = np.clip(put(alpha, M2, size, 0), 0, 1); done = np.clip(lin(high) @ fit[:3] + fit[3], 0, 1)
+    far = np.linalg.norm((lab(srgb(np.clip(done, 0, 1)).astype(np.float32)) - lab(srgb(cloth)[None, None].astype(np.float32))) * [.9, 1, 1], axis=2); a = a * np.clip((far - 3) / 12, 0, 1)
+    ys, xs = np.where(a > .08); b = [max(0, xs.min() - 4), max(0, ys.min() - 4), min(size[0], xs.max() + 5), min(size[1], ys.max() + 5)]; print(side['art'], int(ok.sum()), 'points agree, scale', round(big, 2), 'colours', fit.round(2).tolist())
+    return np.dstack([srgb(np.clip(done, 0, 1)), a])[b[1]:b[3], b[0]:b[2]], [round(float(v), 4) for v in (b[0] / size[0], b[1] / size[1], b[2] / size[0], b[3] / size[1])], big
+
 def one(job):
     item, sheet = job
     row = {'id': item['id'], 'body': item['body'], 'photos': item['photos']}
     for name in ('front', 'back'):
         if name not in item: continue
         side = item[name]; _, flat, art, box, cloth, ratio = lift(side, SCREENS.get(side.get('screen')))
+        big = 1
+        if 'art' in side: art, box, big = original(side, flat, cloth)
         if 'cloth' not in row: row['cloth'] = '#%02x%02x%02x' % tuple(int(round(v * 255)) for v in (np.array(side['dye']) / 255 if 'dye' in side else srgb(cloth))); row['tall'] = round(float(item.get('tall', ratio)), 3)
         bgra = (np.clip(art[..., [2, 1, 0, 3]], 0, 1) * 255).round().astype(np.uint8)
         cv2.imwrite(str(OUT / f"{item['id']}-{name}.webp"), bgra, [cv2.IMWRITE_WEBP_QUALITY, 88])
         down = side.get('shift', 0); box = [box[0], round(box[1] + down, 4), box[2], round(box[3] + down, 4)]
         row[name] = {'art': f"/images/recreations/{item['id']}-{name}.webp", 'box': box}
         if sheet:
+            if big != 1: art = np.clip(cv2.resize(art.astype(np.float32), (round((box[2] - box[0]) * flat.shape[1]), round((box[3] - box[1]) * flat.shape[0])), interpolation=cv2.INTER_AREA), 0, 1)
             full = np.broadcast_to(srgb(cloth), flat.shape).astype(np.float32).copy(); y, x = round((box[1] - side.get('shift', 0)) * flat.shape[0]), round(box[0] * flat.shape[1])
-            full[y:y + art.shape[0], x:x + art.shape[1]] = art[..., :3] * art[..., 3:] + srgb(cloth) * (1 - art[..., 3:])
+            art = art[:full.shape[0] - y, :full.shape[1] - x]; full[y:y + art.shape[0], x:x + art.shape[1]] = art[..., :3] * art[..., 3:] + srgb(cloth) * (1 - art[..., 3:])
             pair = cv2.resize(np.hstack([flat, full]).astype(np.float32), None, fx=.4, fy=.4, interpolation=cv2.INTER_AREA)
             cv2.imwrite(str(sheet / f"{item['id']}-{name}.png"), (pair[..., ::-1] * 255).astype(np.uint8))
     return row
