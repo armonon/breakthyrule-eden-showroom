@@ -472,6 +472,8 @@ window.createCityLife=function(T,parent,o={}){
  function freePerson(p){if(p.hand){p.hand=null;window.nuAppleLife?.handover?.release(p.ped||p.res,{dead:!p.alive});}if(p.flyH){phys?.release?.(p.flyH);p.flyH=null;}nav?.drop(p);dropBody(p);hide(p);slots.push(p.slot);if(p.sign>=0)SIGNS[p.sign].free.push(p.signSlot);const i=people.indexOf(p);if(i>=0)people.splice(i,1);}
  const ZERO=new T.Matrix4().makeScale(0,0,0);
  let partList=null;
+ // A batch with everyone in it put away (they all have full bodies, or nobody carries a sign) is neither sent nor drawn.
+ function sendBatch(m){const a=m.instanceMatrix.array;let any=false;for(let i=0;i<a.length&&!any;i+=16)any=!!(a[i]||a[i+1]||a[i+2]||a[i+5]);if(any||m.visible)m.instanceMatrix.needsUpdate=true;m.visible=any;}
  function hide(p){for(const [k,[,n]] of (partList??=Object.entries(PART)))for(let s=0;s<n;s++)meshes[k].setMatrixAt(p.slot*n+s,ZERO);if(p.sign>=0)SIGNS[p.sign].mesh.setMatrixAt(p.signSlot,ZERO);}
  const pathQueue=[];
  function goBack(p){p.mode='return';p.calm=0;const g=cellOf(p.spot.x,p.spot.z);if(Math.hypot(p.spot.x-p.x,p.spot.z-p.z)<4||g<0||!walkable(g)){p.path=[{x:p.spot.x,z:p.spot.z}];p.pi=0;}else wantPath(p,g);}
@@ -1361,7 +1363,7 @@ window.createCityLife=function(T,parent,o={}){
   for(const p of [...people]){if(!p.alive&&p.dead>45&&!seen(p.x,.5,p.z,1.2)){freePerson(p);continue;}if(!p.spot&&p.alive&&Math.hypot(p.x-viewer.x,p.z-viewer.z)>110&&!seen(p.x,1,p.z,1)){freePerson(p);continue;}
    const dd=Math.hypot(p.x-viewer.x,p.z-viewer.z),bd=bodies.get(p);if(p.hand&&nuStep(p,bd,dt))continue;if(bd){poseBody(bd,dd);if(p.nu)nuHat(p,bd);continue;}hide(p);}// no body yet: not drawn at all (the far crowd still draws them)
   if(hats){hats.m.count=hats.n;hats.n=0;hats.m.instanceMatrix.needsUpdate=true;hats.nuHat.needsUpdate=true;if(hats.m.instanceColor)hats.m.instanceColor.needsUpdate=true;}
-  for(const k in meshes)meshes[k].instanceMatrix.needsUpdate=true;for(const S of SIGNS)S.mesh.instanceMatrix.needsUpdate=true;
+  for(const k in meshes)sendBatch(meshes[k]);for(const S of SIGNS)sendBatch(S.mesh);
   // the two crowds at the plaza answer each other
   crowdT-=dt;if(crowdT<=0){crowdT=rand(5,9);const d=Math.hypot(PLAZA.x-viewer.x,PLAZA.z-viewer.z);const calm=protest.filter(p=>p.alive&&p.mode==='protest').length;
    if(d<45&&calm>4){const side=Math.random()<.5;sfx(side?pick(['crowd-cheer','cheer-f']):pick(['crowd-boo','crowd-roar']),new T.Vector3(side?PLAZA.x-5:PLAZA.x+9,1.6,PLAZA.z),.35);}}

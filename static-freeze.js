@@ -31,7 +31,7 @@
   }
   function still(o){stats.still++;o.__still=true;if(o.__stillWalk)return;o.__stillWalk=true;const base=o.updateMatrixWorld;
    o.updateMatrixWorld=function(force){if(this.__still&&!force&&!this.matrixWorldNeedsUpdate)return;return base.call(this,force);};}
-  const stir=o=>{for(let q=o;q;q=q.parent)if(q.__still)q.__still=false;};
+  const stir=o=>{for(let q=o;q;q=q.parent){if(q.__still)q.__still=false;if(q.btrBare)q.btrBare=false;}};
   const add=T.Object3D.prototype.add;T.Object3D.prototype.add=function(){stir(this);return add.apply(this,arguments);};
   // A hidden world (the museum, the library, the amphitheater while you are in Beyond Eden) is not drawn, but Three
   // still walked it and recomposed every matrix in it each frame. Its root now skips that while hidden and refreshes
@@ -42,6 +42,14 @@
   // skipping here (still branches, resting bodies, bodies held between poses) ever happened.
   function calm(o){if(o.__calm||!o.matrixAutoUpdate||o.isCamera||o.isLight)return;o.__calm=true;const s=new Float64Array(10);snap(o,s);o.updateMatrix();o.matrixAutoUpdate=false;const base=o.updateMatrixWorld;
    o.updateMatrixWorld=function(force){if(!same(this,s)){snap(this,s);this.updateMatrix();}return base.call(this,force);};}
+  // Choosing what to draw visits every object shown, and a fighter's fifty bones (and any branch of empty holders) have nothing
+  // to draw. Such a branch is marked, and the patched assets/three.min.js does not go down it; anything added to it unmarks it.
+  function markBare(o){if(!o.visible)return false;let bare=!(o.isMesh||o.isLine||o.isPoints||o.isSprite||o.isLight||o.isLOD||o.isCamera);const kids=o.children;for(let i=0;i<kids.length;i++)if(!markBare(kids[i]))bare=false;o.btrBare=bare;return bare;}
+  // One material on both a single mesh and a batch makes Three look its shader up afresh at every change from one to the other,
+  // every frame. The odd kind gets a view of the material: its own entry with the renderer, every property still the original's.
+  const kinds=new WeakMap(),views=new WeakSet();
+  function splitKinds(o){const m=o.material;if(!o.isMesh||!m||Array.isArray(m)||views.has(m))return;const kind=(o.isInstancedMesh?1:0)|(o.instanceColor?2:0)|(o.isSkinnedMesh?4:0);let e=kinds.get(m);if(!e){kinds.set(m,{kind,by:{}});return;}
+   if(e.kind===kind)return;let v=e.by[kind];if(!v){v=e.by[kind]=Object.create(m);Object.defineProperty(v,'id',{value:-m.id*8-kind});v.uuid=T.MathUtils.generateUUID();views.add(v);}o.material=v;}
   // A pool's hidden members are not even asked: hundreds of resting sparks and tracers cost a call each, every frame.
   function walkShown(o){if(o.__walkShown)return;o.__walkShown=true;let stale=false;o.updateMatrixWorld=function(force){if(!this.visible&&!force){stale=true;return;}if(stale){stale=false;force=true;}if(this.matrixAutoUpdate)this.updateMatrix();
     if(this.matrixWorldNeedsUpdate||force){if(this.parent)this.matrixWorld.multiplyMatrices(this.parent.matrixWorld,this.matrix);else this.matrixWorld.copy(this.matrix);this.matrixWorldNeedsUpdate=false;force=true;}
@@ -52,7 +60,7 @@
    update(time){
     const t=time/1000;if(t<next)return;next=t+every;
     for(const child of scene.children){skipHidden(child);if(names.includes(child.name))calm(child);}
-    if(lastScan<0||t-lastScan>2){lastScan=t;rescan();
+    if(lastScan<0||t-lastScan>2){lastScan=t;rescan();for(const child of scene.children)markBare(child);for(const o of tracked)splitKinds(o);
      // The same for pools of things that come and go (loot and its gun models, sparks, targets), two levels down.
      for(const root of scene.children)if(POOLS.has(root.name)){walkShown(root);calm(root);for(const a of root.children){skipHidden(a);for(const b of a.children)skipHidden(b);}}}
     for(const o of tracked){const e=seen.get(o);if(!e)continue;

@@ -1526,7 +1526,7 @@
     for(const l of d.leaves){
      if(l.gone){if(l.debris&&l.debris.t<20){const b=l.debris;b.t+=dt;if(l.leaf.position.y>.06||b.vel.y>0){b.vel.y-=9.8*dt;l.leaf.position.addScaledVector(b.vel,dt);l.leaf.rotation.x+=b.spin.x*dt;l.leaf.rotation.y+=b.spin.y*dt;l.leaf.rotation.z+=b.spin.z*dt;if(l.leaf.position.y<.06){l.leaf.position.y=.06;b.vel.multiplyScalar(.3);b.vel.y=Math.abs(b.vel.y)>1.2?-b.vel.y*.3:0;b.spin.multiplyScalar(.4);}}}continue;}
      // Each leaf swings away from whoever pushes it (the end sign turns "outward" into the right rotation) and springs shut.
-     const target=push*l.side*d.end;l.v+=((target-l.a)*40-l.v*7)*dt;l.a+=l.v*dt;l.pivot.rotation.y=l.a;}
+     const target=push*l.side*d.end;l.v+=((target-l.a)*40-l.v*7)*dt;l.a+=l.v*dt;if(Math.abs(target-l.a)<1e-4&&Math.abs(l.v)<1e-3){l.a=target;l.v=0;}/* shut is shut: a door still settling by a billionth was sent to the graphics card for ever */l.pivot.rotation.y=l.a;}
    }
   }
   // A bot tackles you: you go down, take a hit and your gun flies out (catch it in the air with F).

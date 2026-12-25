@@ -1095,7 +1095,7 @@
 
    q('.ch-lock').onclick=e=>{e.stopPropagation();requestLock();};
    q('.ch-putaway').onclick=e=>{e.stopPropagation();holster();};
-   let toastTimer=0,hitTimer=0,trueTimer=0;const cache=new Map();
+   let toastTimer=0,hitTimer=0,trueTimer=0,beat=false;const cache=new Map();
    const set=(node,key,val,fn)=>{if(cache.get(key)===val)return;cache.set(key,val);fn(node,val);};
    const text=(sel,val)=>set(q(sel),sel,val,(n,v)=>{n.textContent=v;});
    const cls=(name,on)=>set(el,'c:'+name,on,(n,v)=>n.classList.toggle(name,v));
@@ -1108,6 +1108,7 @@
     hurt(a,angle){const f=q('.ch-hurt');f.style.setProperty('--a',angle.toFixed(2)+'rad');f.style.transition='none';f.style.opacity=Math.min(1,a);requestAnimationFrame(()=>{f.style.transition='opacity .7s ease-out';f.style.opacity=0;});},
     flash(a){const f=q('.ch-flash');f.style.transition='none';f.style.opacity=a;requestAnimationFrame(()=>{f.style.transition='opacity .9s ease-out';f.style.opacity=0;});},
     update(){
+     if(touchMode&&(beat=!beat))return;// a phone redraws the weapon's numbers and crosshair every other frame
      cls('locked',locked||touchMode);
      {const n=q('.ch-nade');if(n){const c=arsenal?arsenal.reserve.frag||0:-1;n.hidden=c<0;if(c>=0)n.textContent=(touchMode?'':'G · ')+'GRENADE ×'+c;n.classList.toggle('none',c===0);}}
      if(!current)return;
