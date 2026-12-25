@@ -49,7 +49,7 @@ window.createNightDistrict=function(T,scene,{stone,leafMat,layout,reduced,prepar
  // chosen facades (the temple's and theatre's fronts and the hotel's entrance), everything else is moonlit stone and
  // plaster. matrix-world.js honours a material's userData.mxWash over the wash its caller asks for.
  const OLD=!!document.body?.classList.contains('expedition-entry'),WASHED=new Set(['temple','playhouse','hotel']);
- if(!OLD)for(const m of [plaster,marble,charcoal,brass,copper,velvet,glow,water])m.userData.mxWash=false;
+ if(!OLD)for(const m of [plaster,marble,charcoal,brass,copper,velvet,glow,water])m.userData.mxWash=false;if(!OLD){velvet.userData.mxKind='cloth';water.userData.mxKind='water';}
  const walls=[],lamps=[],staticRoot=new T.Group(),surfaces=[],climbs=[];
  let gridOf=null;function wallGrid(){if(gridOf&&gridOf.n===walls.length&&gridOf.a===walls[0]&&gridOf.b===walls[walls.length-1])return gridOf;const cells=new Map();for(const W of walls){const m=.3,x0=Math.floor((W[0]-W[2]/2-m)/4),x1=Math.floor((W[0]+W[2]/2+m)/4),z0=Math.floor((W[1]-W[3]/2-m)/4),z1=Math.floor((W[1]+W[3]/2+m)/4);for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++){const k=x+','+z;let c=cells.get(k);if(!c)cells.set(k,c=[]);c.push(W);}}return gridOf={n:walls.length,a:walls[0],b:walls[walls.length-1],cells};}
  const ROOFS=window.edenRoofs||{},eaveOf=s=>ROOFS[s.id]?.eave??s.h;root.add(staticRoot);
@@ -136,7 +136,8 @@ window.createNightDistrict=function(T,scene,{stone,leafMat,layout,reduced,prepar
    box(p,charcoal,0,.025,-4,12,.05,5);box(p,velvet,0,5.4,-6.6,12,1.4,.5);
    for(const side of [-1,1])for(let i=0;i<7;i++)mesh(p,shaft,velvet,side*(4.4+i*.23),2.7,-6.5,.22,5.4,.2);
    for(const side of [-1,1]){box(p,marble,side*5.8,3.6,-1,4,.25,8);for(let z=-4;z<=2;z+=1)mesh(p,shaft,brass,side*3.9,4.15,z,.035,1,.035);box(p,brass,side*3.9,4.65,-1,.09,.09,8);}
-   for(const x of [-4,-2,2,4])for(const z of [-1,1.5,4]){box(p,velvet,x,.43,z,.85,.16,.8);box(p,velvet,x,.85,z+.38,.85,.9,.12);}
+   // the stand-in's plain seats; the furnished room (eden-look-rooms.js) has real ones
+   for(const x of [-4,-2,2,4])for(const z of [-1,1.5,4]){const at=OLD?p:shell;box(at,velvet,x,.43,z,.85,.16,.8);box(at,velvet,x,.85,z+.38,.85,.9,.12);}
    box(shell,charcoal,0,6,8.7,10,.8,1.1);for(let x=-4.7;x<=4.7;x+=.4)mesh(shell,orb,glow,x,5.7,9.2,.065,.065,.065);
   }else if(s.id==='hotel'){
    box(q,charcoal,0,11.2,0,16.5,.5,20.5);
@@ -225,17 +226,22 @@ window.createNightDistrict=function(T,scene,{stone,leafMat,layout,reduced,prepar
  // The models came with rows of plain slab benches (a box for the seat, one for the back) that nobody could bump into and
  // that the furnished rooms (eden-look-rooms.js) stood through. Loose wooden parts no taller than a bench back, longer
  // than 3 m and standing on the floor inside the walls are left out.
+ // The doorways, front and back, came with a black sheet across the opening that everybody walked straight through. Where
+ // the walls leave the way open the sheet goes, so you see the hall from the street; where they do not (the end of the
+ // Sunken Gardens, the cathedral's side doors) it stays and is drawn as a pair of closed doors (matrix-world.js 'door').
+ const openWay=(x,z)=>!walls.some(w=>Math.abs(x-w[0])<w[2]/2+.3&&Math.abs(z-w[1])<w[3]/2+.3);
  function clearSlabs(s,scene){
   scene.updateMatrixWorld(true);
-  scene.traverse(o=>{if(!o.isMesh||Array.isArray(o.material)||!/_wood$/.test(o.material.name))return;
+  scene.traverse(o=>{if(!o.isMesh||Array.isArray(o.material)||!/_wood$|(^|_)shadow$/.test(o.material.name))return;const sheet=/shadow$/.test(o.material.name);
    const g=o.geometry,P=g.attributes.position,I=g.index,n=P.count,up=new Int32Array(n),v=new T.Vector3(),w=new Float32Array(n*3),seen=new Map();if(!I)return;
    const find=i=>{while(up[i]!==i){up[i]=up[up[i]];i=up[i];}return i;},join=(a,b)=>{a=find(a);b=find(b);if(a!==b)up[b]=a;};
    for(let i=0;i<n;i++){up[i]=i;v.fromBufferAttribute(P,i).applyMatrix4(o.matrixWorld).toArray(w,i*3);const key=[0,1,2].map(k=>Math.round(w[i*3+k]*200)).join();if(seen.has(key))join(seen.get(key),i);else seen.set(key,i);}
    for(let i=0;i<I.count;i+=3){join(I.getX(i),I.getX(i+1));join(I.getX(i),I.getX(i+2));}
    const boxes=new Map();for(let i=0;i<n;i++){const r=find(i);let b=boxes.get(r);if(!b)boxes.set(r,b=new T.Box3());b.expandByPoint(v.fromArray(w,i*3));}
-   const slab=new Set();for(const [r,b] of boxes)if(b.max.y<1.02&&b.max.x-b.min.x>3&&b.max.z-b.min.z<.65&&b.min.x>-s.w/2&&b.max.x<s.w/2&&b.min.z>-s.d/2&&b.max.z<s.d/2)slab.add(r);
+   const slab=new Set();for(const [r,b] of boxes)if(sheet){if(b.min.y<.1&&b.max.y>3&&b.max.z-b.min.z<.08&&b.max.x-b.min.x>3&&openWay(s.x+(b.min.x+b.max.x)/2,s.z+(b.min.z+b.max.z)/2))slab.add(r);}
+   else if(b.max.y<1.02&&b.max.x-b.min.x>3&&b.max.z-b.min.z<.65&&b.min.x>-s.w/2&&b.max.x<s.w/2&&b.min.z>-s.d/2&&b.max.z<s.d/2)slab.add(r);
    if(!slab.size)return;const keep=[];for(let i=0;i<I.count;i+=3)if(!slab.has(find(I.getX(i))))keep.push(I.getX(i),I.getX(i+1),I.getX(i+2));
-   g.setIndex(new T.BufferAttribute(n>65535?new Uint32Array(keep):new Uint16Array(keep),1));o.userData.slabs=slab.size;});
+   g.setIndex(new T.BufferAttribute(n>65535?new Uint32Array(keep):new Uint16Array(keep),1));o.userData[sheet?'sheets':'slabs']=slab.size;});
  }
  // What each material is to matrix-world.js: walls take the world-space scans (the layer below), timber the boards,
  // pipes rust, glass a room behind it. The wash follows the '@wash' copies.
@@ -247,6 +253,8 @@ window.createNightDistrict=function(T,scene,{stone,leafMat,layout,reduced,prepar
    if(/(_wall|_side|_stone)$|^concrete_brick_wall_001$|^large_sandstone_blocks/.test(n)){m.userData.mxKind='facade';m.userData.mxLayer=FACADE[s.id]||'own';weather.set(m,(weather.get(m)??true)&&!!o.geometry.attributes._weather);}
    else if(/_wood$/.test(n))m.userData.mxKind='planks';
    else if(/_pipe$/.test(n))m.userData.mxKind='metal';
+   else if(/_water$/.test(n))m.userData.mxKind='water';
+   else if(/(^|_)shadow$/.test(n)){m.userData.mxKind='door';panes(scene,o);}
    // the bake reads the glass's emission: about what the rooms behind it give out on average
    else if(/_glass$/.test(n)){m.userData.mxKind='interior';m.emissiveIntensity=.3;panes(scene,o);}}});
   for(const [m,w] of weather)m.userData.mxWeather=w;

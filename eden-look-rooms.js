@@ -50,11 +50,12 @@
    leaf:M({color:0x3d5e2a,roughness:.8,side:T.DoubleSide,name:'room palm leaf'}),terracotta:M({color:0x9a5534,roughness:.9,name:'room terracotta'}),
    cotton:M({color:0xe9e4d8,roughness:1,name:'room cotton'}),marble:M({color:0xe8e1d2,roughness:.4,name:'room marble'}),slate:M({color:0x2b2e30,roughness:.6,name:'room slate'}),
    mirror:M({color:0x9fa8ad,metalness:1,roughness:.04,name:'room mirror'}),tile:M({map:tile,roughness:.35,name:'room tile'}),
-   water:new T.MeshStandardMaterial({color:0x2a4a5c,metalness:.6,roughness:.08,transparent:true,opacity:.78,alphaTest:1e-4,name:'room water'}),
+   water:new T.MeshStandardMaterial({color:0x1f4a55,emissive:0x0a2024,metalness:0,roughness:.12,name:'room water'}),
    jet:new T.MeshBasicMaterial({color:0xd8eef5,transparent:true,opacity:.35,depthWrite:false,alphaTest:1e-4,name:'room water jet'}),
    beam:new T.MeshBasicMaterial({color:0xfff1c8,transparent:true,opacity:.09,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,alphaTest:1e-4,name:'room projector beam'}),
    glassG:new T.MeshStandardMaterial({color:0x6fa58c,roughness:.1,transparent:true,opacity:.55,alphaTest:1e-4,name:'room green glass'}),
    smoke:new T.MeshStandardMaterial({color:0x4a4a44,roughness:.1,metalness:.3,transparent:true,opacity:.45,side:T.DoubleSide,alphaTest:1e-4,name:'room smoked glass'})};
+  window.edenMatrix?.patch?.(T,MM.water,'water'); // ripples over a tiled floor (matrix-world.js)
   // realism: a wood-grain map (seeded, so every visit draws the same grain) and the Poly Haven plaster and tile maps;
   // userData.world = repeats per metre, laid in world space by worldUV() before the still parts merge
   let seed=11;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
@@ -171,9 +172,28 @@
    for(const x of [-.75,.75])k.at(new T.Mesh(eg,m.iron),x-.02,0,0,0,-PI/2,0);for(let i=0;i<5;i++)k.B(m.oak,0,.47,-.22+i*.1,1.6,.03,.07);for(let i=0;i<3;i++)k.B(m.oak,0,.6+i*.12,.24+i*.01,1.6,.07,.03,-.15,0,0);return k.g;},
   figure(T,m,{mat,dress=true,pose='stand',hat='none'}={}){const parts=[],MX=(x,y,z,rx=0,ry=0,rz=0,s=[1,1,1])=>new T.Matrix4().compose(new T.Vector3(x,y,z),new T.Quaternion().setFromEuler(new T.Euler(rx,ry,rz)),new T.Vector3(...s));
    const add=(geo,mx)=>parts.push({geo,mx});
-   if(dress)add(lathe(T,[[0,0],[.34,0],[.3,.3],[.22,.7],[.15,.95],[.13,1.0],[.17,1.2],[.18,1.33],[.12,1.42],[.06,1.46],[0,1.46]],18),MX(0,0,0,0,0,0,[1,1,.85]));
-   else{for(const s of [-1,1])add(new T.CylinderGeometry(.065,.075,.85,10),MX(s*.1,.43,0));add(lathe(T,[[0,.75],[.22,.78],[.19,1.0],[.2,1.3],[.13,1.44],[.06,1.47],[0,1.47]],16),MX(0,0,0,0,0,0,[1.1,1,.8]));}
-   add(new T.SphereGeometry(.1,14,10),MX(0,1.6,0,0,0,0,[.92,1.12,1]));add(new T.CylinderGeometry(.045,.05,.1,8),MX(0,1.49,0));
+   // Cloth hangs in folds: a turned profile whose rim waves in and out, deepest at the hem and gone at the waist.
+   const draped=(prof,seg,folds,deep,mx)=>{const g=lathe(T,prof,seg),P=g.attributes.position,top=prof.reduce((a,b)=>Math.max(a,b[1]),0),low=prof.reduce((a,b)=>Math.min(a,b[1]),9);
+    for(let i=0;i<P.count;i++){const x=P.getX(i),z=P.getZ(i),r=Math.hypot(x,z);if(r<1e-4)continue;const a=Math.atan2(z,x),f=1-(P.getY(i)-low)/(top-low),k=1+deep*f*(Math.cos(a*folds)+.4*Math.cos(a*(folds*2+1)+1));P.setX(i,x*k);P.setZ(i,z*k);}
+    g.computeVertexNormals();add(g,mx);};
+   if(dress){draped([[0,.02],[.33,.02],[.335,.05],[.3,.22],[.25,.45],[.2,.7],[.15,.93],[.125,1.02]],48,9,.085,MX(0,0,0,0,0,0,[1,1,.9]));
+    add(new T.CylinderGeometry(.132,.138,.05,20),MX(0,1.02,0,0,0,0,[1,1,.85]));
+    add(lathe(T,[[.125,1.03],[.15,1.12],[.172,1.22],[.17,1.3],[.185,1.36],[.13,1.43],[.06,1.47],[.048,1.5]],20),MX(0,0,0,0,0,0,[1.08,1,.74]));
+    add(new T.TorusGeometry(.062,.014,6,16),MX(0,1.485,0,PI/2));}
+   else{for(const s of [-1,1]){add(new T.CylinderGeometry(.088,.062,.8,12),MX(s*.088,.47,0));add(new T.CapsuleGeometry(.045,.13,3,8),MX(s*.092,.055,.045,PI/2,0,0,[1,1,.8]));}
+    // a frock coat, open at the front below the waist, with a collar and lapels
+    draped([[.235,.62],[.2,.82],[.165,1.0],[.185,1.15],[.2,1.28],[.2,1.35],[.13,1.44],[.055,1.48]],32,5,.05,MX(0,0,-.01,0,0,0,[1.12,1,.76]));add(new T.SphereGeometry(.15,14,8),MX(0,.86,0,0,0,0,[1.05,.7,.75]));
+    for(const s of [-1,1])add(new T.BoxGeometry(.055,.26,.014),MX(s*.05,1.28,.148,-.12,s*.25,s*.3));for(let i=0;i<4;i++)add(new T.SphereGeometry(.011,6,4),MX(.0,1.0+i*.055,.142));
+    add(new T.CylinderGeometry(.06,.072,.05,14,1,true),MX(0,1.475,0));}
+   // head: skull, jaw, nose, brow and ears
+   add(new T.SphereGeometry(.098,18,14),MX(0,1.65,-.008,0,0,0,[.86,1.02,1.02]));add(new T.SphereGeometry(.07,14,10),MX(0,1.592,.022,0,0,0,[.86,.95,.95]));
+   add(new T.ConeGeometry(.017,.05,6),MX(0,1.632,.098,-.22));add(new T.SphereGeometry(.016,8,6),MX(0,1.612,.1,0,0,0,[1,.7,.8]));add(new T.CapsuleGeometry(.011,.085,3,6),MX(0,1.668,.083,0,0,PI/2));add(new T.CapsuleGeometry(.008,.03,2,6),MX(0,1.578,.084,0,0,PI/2));
+   for(const s of [-1,1])add(new T.SphereGeometry(.02,8,6),MX(s*.086,1.632,-.005,0,0,0,[.4,1.2,.8]));
+   add(new T.CylinderGeometry(.043,.052,.12,12),MX(0,1.52,-.004));
+   // hair: rolled and pinned up, or cut short
+   add(new T.SphereGeometry(.106,16,10,0,PI*2,0,PI*.55),MX(0,1.66,-.018,-.45,0,0,[.9,1,1]));if(dress&&hat!=='veil')add(new T.SphereGeometry(.052,12,8),MX(0,1.7,-.105,0,0,0,[1,.9,.8]));
+   // the round slab a statue is cut with
+   if(!mat)add(lathe(T,[[0,0],[.4,0],[.4,.03],[.37,.055],[0,.055]],28),MX(0,-.02,0));
    const arm=(s,sh,el)=>{const up=new T.CapsuleGeometry(.045,.24,3,8),fo=new T.CapsuleGeometry(.04,.22,3,8),hand=new T.SphereGeometry(.045,8,6);
     const S=new T.Matrix4().compose(new T.Vector3(s*.21,1.4,0),new T.Quaternion().setFromEuler(new T.Euler(sh[0],0,sh[1]*s)),new T.Vector3(1,1,1));
     add(up,S.clone().multiply(MX(0,-.16,0)));const E=S.clone().multiply(MX(0,-.32,0,el,0,0));add(fo,E.clone().multiply(MX(0,-.14,0)));add(hand,E.clone().multiply(MX(0,-.3,0)));};
@@ -497,8 +517,9 @@
      // the temple's interior metals too, once it has built
      const temple=()=>{let n=0;district.root.traverse(o=>{if(o.isMesh&&/^shrine (gold|dome|iron|cream)|model (gold|bronze|crystal|brass|iron|marble)/.test(o.material?.name||'')){shine(o.material);n++;}});return n;};
      wait(()=>window.edenLookShrine?.state?.()?.ready,1000).then(()=>{st.templeShine=temple();});}}
-   const blobTex=tex(T,128,128,(g,w)=>{const rg=g.createRadialGradient(w/2,w/2,0,w/2,w/2,w/2);rg.addColorStop(0,'rgba(255,255,255,1)');rg.addColorStop(.55,'rgba(255,255,255,.6)');rg.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=rg;g.fillRect(0,0,w,w);});
-   blobTex.colorSpace=T.NoColorSpace;const blobMat=new T.MeshBasicMaterial({color:0x000000,alphaMap:blobTex,transparent:true,opacity:.62,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,name:'room contact shadow'});
+   // an alphaMap reads brightness, not transparency: without the black under it every shadow was a hard disc
+  const blobTex=tex(T,128,128,(g,w)=>{g.fillStyle='#000';g.fillRect(0,0,w,w);const rg=g.createRadialGradient(w/2,w/2,0,w/2,w/2,w/2);rg.addColorStop(0,'rgba(255,255,255,1)');rg.addColorStop(.55,'rgba(255,255,255,.6)');rg.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=rg;g.fillRect(0,0,w,w);});
+   blobTex.colorSpace=T.NoColorSpace;const blobMat=new T.MeshBasicMaterial({color:0x000000,alphaMap:blobTex,transparent:true,opacity:.8,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,name:'room contact shadow'});
    const blobGeo=new T.PlaneGeometry(1,1).rotateX(-PI/2);
    const R=ROOMS(T,m);st.step='build';st.galleries={};st.surfaces=0;
    // one room per idle slice, so the build never lands as one long stall in the middle of a match
