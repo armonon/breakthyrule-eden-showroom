@@ -74,7 +74,7 @@ const DECAL_FRAG = `#include <map_fragment>
     if (decalFlags.y > .5 && vDecalNrm.z < -.2) d = decalAt(decalMapBack, vec2(-(vDecalPos.x - decalBack.x), vDecalPos.y - decalBack.y) / (2.0 * decalBack.zw) + .5);
     diffuseColor.rgb = mix(diffuseColor.rgb, d.rgb, d.a * .96);
   }`;
-function decalMaterial(m) {
+export function decalMaterial(m) {
   if (m.userData.decal) return m.userData.decal;
   const T = window.THREE;
   const u = { decalMap: { value: null }, decalMapBack: { value: null }, decalRootInv: { value: new T.Matrix4() }, decalFront: { value: new T.Vector4() }, decalBack: { value: new T.Vector4() }, decalFlags: { value: new T.Vector2() } };
@@ -90,8 +90,8 @@ function decalMaterial(m) {
   return u;
 }
 let blank = null;
-const blankTex = () => { const T = window.THREE; blank ||= new T.DataTexture(new Uint8Array(4), 1, 1); blank.needsUpdate = true; return blank; };
-const isFabric = m => !/topstitch|thread/i.test(m.name);
+export const blankTex = () => { const T = window.THREE; blank ||= new T.DataTexture(new Uint8Array(4), 1, 1); blank.needsUpdate = true; return blank; };
+export const isFabric = m => !/topstitch|thread/i.test(m.name);
 // The blanks' sheen is a fixed pale grey, which lay over every dye and washed dark colours out (black read as mid
 // grey, oxblood as pink). Dyed cloth's sheen takes the dye: the same strength, tinted, and fainter on dark cloth.
 function dyeSheen(mat, color) {

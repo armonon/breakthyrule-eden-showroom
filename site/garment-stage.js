@@ -67,11 +67,12 @@
  };
 
  // Single draggable viewer for the product page.
- window.createGarmentViewer=function(element,{wheelZoom=false,onFrame=null,spin=.45,cacheLimit=3,exposure=null}={}){
+ window.createGarmentViewer=function(element,{wheelZoom=false,onFrame=null,spin=.45,cacheLimit=3,exposure=null,trueColour=false}={}){
   if(!T||!window.ShowroomGLTFLoader)return null;
   const canvas=document.createElement('canvas');canvas.setAttribute('aria-hidden','true');element.append(canvas);
   let renderer;try{renderer=makeRenderer(canvas);}catch{canvas.remove();return null;}
   if(exposure!=null)renderer.toneMappingExposure=exposure;// a dyed blank (the Lab) reads its true depth a little darker
+  if(trueColour)renderer.toneMapping=T.LinearToneMapping;// no film curve: a remade gallery piece shows the cloth's photographed colour
   renderer.setPixelRatio(Math.min(devicePixelRatio,matchMedia('(pointer:coarse)').matches?1.25:1.75));
   const scene=new T.Scene();lights(scene);const camera=new T.PerspectiveCamera(30,1,.05,40);
   // WebGL on the CPU (site/gpu.js): the piece turns only when dragged, never on its own.
@@ -122,4 +123,5 @@
    destroy(){if(dead)return;dead=true;++loadId;cancelAnimationFrame(frame);ro.disconnect();io.disconnect();document.removeEventListener('visibilitychange',visibility);document.removeEventListener('btr:page-visibility',visibility);motion.removeEventListener('change',motionChange);handlers.forEach(([type,handler,options])=>element.removeEventListener(type,handler,options));roots.forEach(entry=>entry.promise.then(dispose).catch(()=>{}));roots.clear();dispose(model);renderer.dispose();canvas.remove();}
   };
  };
+ window.createGarmentViewer.trueColour=true;
 })();

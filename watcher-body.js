@@ -36,8 +36,9 @@
   return bones.map((b,i)=>({bone:b,rest:b.position.clone(),y:pos[i].y}));
  }
  // url, slim, material(mesh) and pose({bone,seen,dt,t,body}) let another figure on the same rig use this (open-world-stalker.js):
- // slim is its width against its height, pose runs after the clips each frame.
- function dress(T,group,{height=HEIGHT,url=URL,slim=.86,material=null,pose=null,rate=1}={}){
+ // slim is its width against its height, pose runs after the clips each frame. stride: true walks on one loop and the
+ // idle, timed by the ground it covers, instead of motion matching: an even, unbroken walk with its feet on the ground.
+ function dress(T,group,{height=HEIGHT,url=URL,slim=.86,material=null,pose=null,rate=1,stride=false}={}){
   if(!T||!group||group.userData.watcherBody)return;group.userData.watcherBody='loading';
   const fallback=[...group.children];
   root.GardenAnim?.load?.();
@@ -64,6 +65,29 @@
    const turnRate=id=>{const c=A.clip(id);return Math.abs((c?.turn||1.571)/(c?.duration||1));};
    const rateOf=(id,qs)=>isLoop(id)?T.MathUtils.clamp(qs/Math.max(.05,clipSpeed(id)),.6,1.5):/^kTurn/.test(id)?T.MathUtils.clamp(Math.abs(seen.yawRate)/turnRate(id),.8,1.9):1;
    group.userData.watcherMotion=()=>({id:mm.id,t:+mm.t.toFixed(3),switches:mm.switches,speed:+seen.speed.toFixed(2)});
+   // One walk. Its phase is the ground covered over the length of a stride; faster than the recorded pace, the stride grows
+   // before the legs hurry. Then the hips settle so that the lower foot stands on the ground.
+   const gait={phase:0,move:0,long:1,drop:0,feet:null,hipY:0},foot=new T.Vector3(),turnQ=new T.Quaternion(),lengthen=(b,k)=>{const q=b.quaternion;if(q.w<0){q.x*=-1;q.y*=-1;q.z*=-1;q.w*=-1;}const a=2*Math.acos(Math.min(1,q.w)),s=Math.sin(a/2);if(s<1e-4)return;ax2.set(q.x/s,q.y/s,q.z/s);q.setFromAxisAngle(ax2,a*k);},ax2=new T.Vector3();
+   // How fast the standing foot sweeps back at each moment of the loop (hip heights per second of clip): the phase is moved
+   // on by exactly as much as holds that foot still.
+   const N=48;let sweep=null;
+   function measure(){const c=A.clip('kWalkF'),z=[],y=[],toes=['toes.L','toes.R'].map(n=>mesh.skeleton.getBoneByName(n)),hipY=hip?.y||1;if(!toes[0]||!toes[1])return sweep=[];
+    for(let i=0;i<N;i++){for(const r of rest){r.bone.quaternion.identity();r.bone.position.copy(r.rest);}A.apply(T,model,[{id:'kWalkF',t:i/N*c.duration,loop:true,weight:1,blend:'w'}]);scene.updateMatrixWorld(true);
+     const rx=hip.bone.getWorldPosition(new T.Vector3());scene.worldToLocal(rx);z.push(toes.map(b=>scene.worldToLocal(b.getWorldPosition(foot)).z-rx.z));y.push(toes.map(b=>scene.worldToLocal(b.getWorldPosition(foot)).y));}
+    const raw=[];for(let i=0;i<N;i++){const a=(i+N-1)%N,b=(i+1)%N,lo=Math.min(...y[i]);let s=0,w=0;for(const f of [0,1]){const k=Math.exp(-(y[i][f]-lo)/(hipY*.012));s+=k*(z[a][f]-z[b][f]);w+=k;}raw.push(s/w/hipY/(2*c.duration/N));}
+    const mean=raw.reduce((a,b)=>a+b)/N;sweep=raw.map((v,i)=>{let s=0;for(let k=-2;k<=2;k++)s+=raw[(i+k+N)%N];return T.MathUtils.clamp(s/5,mean*.72,mean*1.4);});sweep.mean=mean;
+    for(const r of rest){r.bone.quaternion.identity();r.bone.position.copy(r.rest);}}
+   function walk(qs,dt){
+    if(!sweep)measure();
+    const c=A.clip('kWalkF'),pace=Math.max(.2,sweep.length?sweep[Math.floor(gait.phase/c.duration*N)%N]:clipSpeed('kWalkF')),mean=sweep.mean||pace,turning=Math.min(1,Math.abs(seen.yawRate)/2.2)*(qs<.25?.5:0);
+    const want=Math.max(T.MathUtils.smoothstep(qs,.05,.34),turning);gait.move+=(want-gait.move)*(1-Math.exp(-dt*(want>gait.move?7:4.5)));
+    gait.long+=(T.MathUtils.clamp(qs/(mean*1.12),1,1.5)-gait.long)*(1-Math.exp(-dt*3));gait.phase=(gait.phase+dt*Math.max(turning*.8,qs/(pace*gait.long)))%c.duration;
+    A.apply(T,model,[{id:'kIdle',t:seen.idle*.6,loop:true,weight:1-gait.move,blend:'w'},{id:'kWalkF',t:gait.phase,loop:true,weight:gait.move,blend:'w'}]);
+    mm.id='stride';mm.t=gait.phase;const root0=hip.bone,L=mesh.skeleton.getBoneByName('foot.L'),R=mesh.skeleton.getBoneByName('foot.R'),k=1+(gait.long-1)*gait.move;
+    if(k>1.01)for(const n of ['upperleg01.L','upperleg01.R'])lengthen(mesh.skeleton.getBoneByName(n),k);
+    if(L&&R){gait.feet??=Math.min(rest.find(r=>r.bone===L).y,rest.find(r=>r.bone===R).y);let low=1e9;for(const f of [L,R]){f.updateWorldMatrix(true,false);f.getWorldPosition(foot);scene.worldToLocal(foot);low=Math.min(low,foot.y);}
+     const d=T.MathUtils.clamp(gait.feet+.012-low,-.22,.08);gait.drop+=(d-gait.drop)*(1-Math.exp(-dt*16));root0.position.y+=gait.drop;}
+   }
    function frame(now){
     if(!group.parent){group.userData.watcherBody=null;return;}
     root.requestAnimationFrame(frame);
@@ -82,8 +106,9 @@
     const qs=Math.hypot(vx,vz);if(qs>.3){seen.dx=vx;seen.dz=vz;}seen.speed=qs*hipW;
     seen.idle+=dt;seen.hunch+=((sunk>.2?1:0)-seen.hunch)*Math.min(1,dt*5);
     for(const r of rest){r.bone.quaternion.identity();r.bone.position.copy(r.rest);}
-    const db=MM?.build(A);
-    if(!db){// No database (motion-match.js missing): the old idle / walk / run blend on one clock.
+    const db=stride?null:MM?.build(A);
+    if(stride)walk(qs,dt);
+    else if(!db){// No database (motion-match.js missing): the old idle / walk / run blend on one clock.
      const move=T.MathUtils.smoothstep(seen.speed,.15,.6);A.apply(T,model,[{id:'kIdle',t:seen.idle,loop:true,weight:1-move,blend:'w'},{id:'kWalkF',t:seen.idle,loop:true,weight:move,blend:'w'}]);
     }else{
      if(mm.id){const c=A.clip(mm.id);mm.t+=dt*rateOf(mm.id,qs);if(c?.loop)mm.t%=c.duration;}
