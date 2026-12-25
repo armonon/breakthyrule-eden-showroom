@@ -1,8 +1,8 @@
 // BREAKLINE settings panels and the controls card, folded away on the menu and the pause screen. Everything is kept
 // in the same store as the rest (breakline-settings-v1).
-import { ACTIONS } from './feel.js?v=bd16822581f3';
-import { PAD_LAYOUT } from './pad.js?v=bd16822581f3';
-import { TOUCH_LAYOUT } from './touch.js?v=bd16822581f3';
+import { ACTIONS } from './feel.js?v=48bba7dd6bf8';
+import { PAD_LAYOUT } from './pad.js?v=48bba7dd6bf8';
+import { TOUCH_LAYOUT } from './touch.js?v=48bba7dd6bf8';
 
 const check = (k, label) => `<label class="check"><input type="checkbox" data-bl="${k}"> ${label}</label>`;
 const pick = (k, label, opts) => `<label>${label}<select data-bl="${k}" data-mode="1">${opts.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></label>`;
@@ -29,13 +29,20 @@ export function installSettings(ctx) {
     for (const box of document.querySelectorAll('.binds')) box.innerHTML = ACTIONS.map(([id, , label]) => `<button type="button" data-key="${id}"><span>${label}</span><kbd>${feel.keyLabel(id)}</kbd></button>`).join('');
     const card = $('menu').querySelector('details.keys:not(.bl-settings)');
     if (!card) return;
-    const keyboard = [[['forward', 'left', 'back', 'right'].map(a => feel.keyLabel(a)).join(' ') + ' · mouse', 'Move, look'], ['Left / right click', 'Fire, aim (in the air, aiming hovers)'],
+    const L = feel.keyLabel, move = [['forward', 'left', 'back', 'right'].map(a => L(a)).join(' ') + ' · mouse', 'Move, look'];
+    // The realistic rules (setting `move`, the default) have their own keys: the thrust and use keys lean, the melee key is use, V is melee.
+    const real = [move, ['Left / right click', 'Fire, aim. The gun kicks and stays where it kicked: pull it back down'],
+      [L('sprint'), 'Sprint while the stamina lasts (gun down); aimed with a scoped rifle, hold your breath'], [L('jump'), 'A short hop; vault low cover; climb a wall up to head height'], [L('crouch') + ' / CTRL · ' + L('walk'), 'Crouch · walk slowly'],
+      [L('thrust') + ' · ' + L('use'), 'Lean left · lean right'], ['V · ' + L('melee'), 'Melee (from behind, a kill) · take a weapon, take or drop the flag'], [L('grenade'), 'Frag grenade'], [L('smoke'), 'Smoke grenade (one a life); the LANCER and HALFLIGHT scopes see heat through it'],
+      [L('reload'), 'Reload: a round stays in the barrel, an empty gun takes longer'], [`${L('weapon1')} ${L('weapon2')} · wheel`, 'Switch weapon'], [L('scores'), 'Scores']];
+    const keyboard = settings.move !== 'arcade' ? real : [move, ['Left / right click', 'Fire, aim (in the air, aiming hovers)'],
       [feel.keyLabel('sprint'), "Sprint (can't shoot while sprinting)"], [feel.keyLabel('jump'), 'Jump; at a ledge, clamber'], [feel.keyLabel('crouch') + ' / CTRL', 'Crouch; slide; high up, ground pound'],
       [feel.keyLabel('thrust'), 'Thrust where you push'], [feel.keyLabel('melee'), 'Melee (from behind, a kill); sprinting, shoulder charge'], [feel.keyLabel('grenade'), 'Frag grenade'], [feel.keyLabel('smoke'), 'Smoke grenade (one a life); the LANCER and HALFLIGHT scopes see heat through it'],
       [feel.keyLabel('reload') + ' · ' + feel.keyLabel('use'), 'Reload · take a weapon, take or drop the flag'], [`${feel.keyLabel('weapon1')} ${feel.keyLabel('weapon2')} · wheel`, 'Switch weapon'], [feel.keyLabel('scores'), 'Scores']];
     card.innerHTML = '<summary>Controls</summary>' + (feel.touch ? '<h4>Touch</h4>' + rows(TOUCH_LAYOUT) : '<h4>Keyboard and mouse</h4>' + rows(keyboard) + '<h4>Controller</h4>' + rows(PAD_LAYOUT));
   }
 
+  for (const el of document.querySelectorAll('select[data-set="move"]')) el.addEventListener('change', () => setTimeout(sync, 0));   // the card of the movement chosen
   for (const d of [menu, pause]) {
     d.addEventListener('input', e => { const k = e.target.dataset?.bl; if (!k) return; settings[k] = e.target.type === 'checkbox' ? e.target.checked : e.target.dataset.mode ? e.target.value === 'toggle' : +e.target.value; if (k === 'aimToggle') ctx.P.aim = false; saveSettings(); sync(); });
     d.addEventListener('click', e => {

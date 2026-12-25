@@ -18,10 +18,10 @@ for (let i = 2; i < SEATS; i++) TEAM[i] = TEAM[1];
 // Half the cover as [cx, cz, w, d, h]; the other half is the same turned about the centre.
 const HALF = [
   [-17.2, -6.5, 1.1, 4.2, 1.1], [-17.2, 6.5, 1.1, 4.2, 1.1],
-  [-12.5, 0, 2.2, 2.2, 2.6],
+  [-12.5, 0, 2.2, 2.2, 2.6], [-12.5, 1.7, 1.2, 1.2, 1.3],           // the rifle block and the crate that is its step (a person climbs 1.8 m at most)
   [-12.5, -11.5, 4.4, 1.1, 2.6], [-12.5, 11.2, 3.6, 1.1, 1.15],
   [-7.6, -5.2, 1.2, 1.2, 1.15], [-7.4, 5.4, 3.2, 1.2, 2.6],
-  [-6.2, -12.6, 2.6, 2.6, 3.5], [-6.2, -10.4, 2.6, 1.8, 1.6],      // side tower and its step
+  [-6.2, -12.6, 2.6, 2.6, 3.5], [-6.2, -10.4, 2.6, 1.8, 1.75],      // side tower and its step
   [-3.4, 8.6, 1.2, 3.2, 1.15], [-3.6, -3.6, 1.2, 1.2, 2.6],
   [-21, -13.5, 1.1, 2.4, 1.6], [-21, 13.5, 1.1, 2.4, 1.6],
 ];
@@ -136,7 +136,7 @@ export function navGrid(boxes, R = .5) {
   const nodeIn = (i, j, y, tol) => { if (i < 0 || j < 0 || i >= nx || j >= nz) return -1; const c = j * nx + i; let best = -1, bd = tol; for (let n = first[c], e = n + count[c]; n < e; n++) { const d = Math.abs(ys[n] - y); if (d <= bd) { bd = d; best = n; } } return best; };
   // Edges. type 0 walk, 1 jump, 2 climb, 3 drop, 4 vault. Costs are in cells of walking.
   const TYPES = ['walk', 'jump', 'climb', 'drop', 'vault'], adj = Array.from({ length: N }, () => []), PER = 8.8;
-  const link = (a, b, type, dur, len) => adj[a].push([b, dur * PER + len, type, dur]);
+  const link = (a, b, type, dur, len, rise = 0) => adj[a].push([b, dur * PER + len, type, dur, rise]);
   for (let n = 0; n < N; n++) {
     const i = cellOf[n] % nx, j = (cellOf[n] / nx) | 0, h = ys[n], x = cx(i), z = cz(j);
     for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
@@ -156,7 +156,7 @@ export function navGrid(boxes, R = .5) {
           if (hits(x, z, h + STEP, t + 1.7, .3)) continue;                      // under an overhang
           let ok = true; for (let q = 1; q <= k * 2 && ok; q++) { const u = q / (k * 2); ok = !hits(x + (X - x) * u, z + (Z - z) * u, t + STEP, t + 1.7, .2); }
           if (!ok) continue; done.push(t);
-          link(n, m, dy <= 1.25 ? 1 : 2, dy <= 1.25 ? .55 : dy <= 2.25 ? .9 : 1.25, k);
+          link(n, m, dy <= 1.25 ? 1 : 2, dy <= 1.25 ? .55 : dy <= 2.25 ? .9 : 1.25, k, dy);
           link(m, n, 3, .25 + Math.sqrt(2 * dy / 15), k);
         }
         // Over something low to the same height.
@@ -173,8 +173,8 @@ export function navGrid(boxes, R = .5) {
     }
   }
   const eStart = new Int32Array(N + 1); for (let n = 0; n < N; n++) eStart[n + 1] = eStart[n] + adj[n].length;
-  const E = eStart[N], eTo = new Int32Array(E), eCost = new Float32Array(E), eType = new Uint8Array(E), eDur = new Float32Array(E);
-  for (let n = 0, k = 0; n < N; n++) for (const [to, cost, type, dur] of adj[n]) { eTo[k] = to; eCost[k] = cost; eType[k] = type; eDur[k] = dur; k++; }
+  const E = eStart[N], eTo = new Int32Array(E), eCost = new Float32Array(E), eType = new Uint8Array(E), eDur = new Float32Array(E), eRise = new Float32Array(E);
+  for (let n = 0, k = 0; n < N; n++) for (const [to, cost, type, dur, rise] of adj[n]) { eTo[k] = to; eCost[k] = cost; eType[k] = type; eDur[k] = dur; eRise[k] = rise || 0; k++; }
   // Only the floors connected to the hall's main floor are places to go.
   const main = new Uint8Array(N);
   { const seen = new Uint8Array(N); let best = [];
@@ -204,11 +204,13 @@ export function navGrid(boxes, R = .5) {
     const start = nearest(x0, z0, y0), goal = nearest(x1, z1, y1); if (start < 0 || goal < 0) return [];
     const ti = cellOf[goal] % nx, tj = (cellOf[goal] / nx) | 0;
     const h = n => { const a = Math.abs(cellOf[n] % nx - ti), b = Math.abs(((cellOf[n] / nx) | 0) - tj); return (a > b ? a + .414 * b : b + .414 * a); };
+    const reach = api.reach ?? 99;
     stamp++; size = 0; g[start] = 0; seen[start] = stamp; from[start] = -1; push(h(start), start);
     let found = false, guard = 0;
     while (size && guard++ < 30000) {
       const cur = pop(); if (shut[cur] === stamp) continue; shut[cur] = stamp; if (cur === goal) { found = true; break; }
       for (let e = eStart[cur]; e < eStart[cur + 1]; e++) {
+        if (eRise[e] > reach) continue;   // higher than this match's bodies climb (api.reach, set by sim.js)
         const m = eTo[e], ng = g[cur] + eCost[e];
         if (seen[m] !== stamp || ng < g[m]) { seen[m] = stamp; g[m] = ng; from[m] = cur; via[m] = e; push(ng + h(m), m); }
       }
@@ -231,7 +233,8 @@ export function navGrid(boxes, R = .5) {
   }
   // High places worth holding, for whoever wants a view.
   const perches = []; for (let n = 0; n < N; n++) { const c = cellOf[n]; if (main[n] && ys[n] >= 2 && c % nx % 3 === 1 && ((c / nx) | 0) % 2 === 0) perches.push([cx(c % nx), cz((c / nx) | 0), ys[n]]); }
-  return { path, clear, free, cell, support, perches, nx, nz, nodes: N };
+  const api = { path, clear, free, cell, support, perches, nx, nz, nodes: N, reach: 99 };
+  return api;
 }
 
 // ---- The look: dark stone floor with brass seams, pale concrete blocks with lit edges, team light at each end.

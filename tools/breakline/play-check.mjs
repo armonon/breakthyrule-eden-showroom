@@ -52,9 +52,10 @@ r = await run(`const seenTips = []; const P = T.c.P; const note = () => { const 
   P.keys.add('shift'); for (let d = 0; d < 8 && T.c.coach.seen().sprint !== true; d++) { T.G.look(d * Math.PI / 4); for (let i = 0; i < 70; i++) { T.G.tick(); note(); } }   // sprinting (whichever way is open) ticks it off
   P.keys.delete('shift'); P.keys.delete('w'); P.aim = true; for (let i = 0; i < 90; i++) { T.G.tick(); note(); } P.aim = false;
   P.keys.add('w'); for (let i = 0; i < 30; i++) T.G.tick(); P.thrustPressed = true; for (let i = 0; i < 120; i++) { T.G.tick(); note(); } P.keys.delete('w');
-  return { seenTips, seen: T.c.coach.seen() };`);
+  return { seenTips, seen: T.c.coach.seen(), real: !!T.G.rules.sim };`);
 ok('tips come in order as things happen', r.seenTips[0] === 'rule' && r.seenTips.length >= 2, r.seenTips.join(' > '));
-ok('doing a thing ticks its tip off', r.seen.sprint === true && r.seen.aim === true && r.seen.thrust === true, JSON.stringify(r.seen));
+ok('doing a thing ticks its tip off', r.seen.sprint === true && r.seen.aim === true && (r.real ? r.seen.thrust !== true : r.seen.thrust === true),   // no thrust, so no thrust tip, under the realistic rules
+  JSON.stringify(r.seen));
 await shot('coach');
 
 // ---- the practice range

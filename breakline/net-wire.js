@@ -4,7 +4,7 @@
 //           128 interact, 256 click, 512 assist, bits 10-11 swap+1, bits 12-13 jump and crouch edges
 //   fighter [x*100, y*100, z*100, yaw*1000, pitch*1000, vx*10, vz*10, flags, shield*10, health*10, slot, kind0, kind1, frags,
 //           smokes, kills, deaths, damage, caps]   flags: 1 alive, 2 crouch, 4 flag, 8 launching, 16 sprinting, 32 air, 64 scoped
-import { WEAPONS } from './rules.js?v=bd16822581f3';
+import { WEAPONS } from './rules.js?v=48bba7dd6bf8';
 
 export const KINDS = Object.keys(WEAPONS);
 export const PHASES = ['menu', 'intro', 'live', 'end', 'over'];
@@ -21,7 +21,7 @@ export function packInput(I) {
 export function checkInput(a) {
   if (!Array.isArray(a) || a.length !== 4) return null;
   const [h, b, y, p] = a;
-  if (!Number.isInteger(h) || h < 0 || h > 127 || !Number.isInteger(b) || b < 0 || b > 16383 || !Number.isInteger(y) || Math.abs(y) > MAX_YAW || !Number.isInteger(p) || Math.abs(p) > MAX_PITCH) return null;
+  if (!Number.isInteger(h) || h < 0 || h > 1023 || !Number.isInteger(b) || b < 0 || b > 16383 || !Number.isInteger(y) || Math.abs(y) > MAX_YAW || !Number.isInteger(p) || Math.abs(p) > MAX_PITCH) return null;
   return a;
 }
 export function applyInput(I, a) {

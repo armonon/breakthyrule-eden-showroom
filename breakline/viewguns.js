@@ -14,7 +14,7 @@
 //                 (magazine, slide / fore-end / bolt), held by gloved arms solved onto them every frame.
 //   world         one merged mesh, one draw, under 3k triangles (+z forward, barrel on y = 0), for hands and floor.
 
-import { createGunsmith } from './gunsmith.js?v=bd16822581f3';
+import { createGunsmith } from './gunsmith.js?v=48bba7dd6bf8';
 // The guns are the real-firearm models by default, in their own textures (owner's choice, December 2026): `?guns=smith`
 // shows the modelled ones of gunsmith.js instead, `?guns=scan` the same real models in the earlier pale re-finish.
 const SCAN = !/[?&]guns=smith\b/.test(location.search), REFINISH = /[?&]guns=scan\b/.test(location.search);
@@ -734,8 +734,14 @@ export function install(ctx) {
     const W = ctx.WEAPONS[A.kind], v = VIEW[A.kind], hold = HOLD[A.kind];
     A.t += dt; A.sinceFire += dt; A.pumpT += dt; A.throwT += dt;
     A.draw = Math.max(0, A.draw - dt / .3);
+    // Under the realistic rules (rules.sim) the sim owns how far the sights are up (f.ads, in the gun's own time) and how
+    // far the gun is lowered by a sprint or a climb (f.raise): the picture follows, so a shot is exact when it looks it.
+    const real = ctx.rules().sim, heavy = real ? W?.weight || 0 : 0;
+    if (real) { A.ads = f.flag ? 0 : f.ads || 0; A.sprint += ((1 - (f.raise ?? 1)) - A.sprint) * Math.min(1, dt * 22); }
+    else {
     A.ads += ((P.aim && !f.flag ? 1 : 0) - A.ads) * Math.min(1, dt * 15);
     A.sprint += ((f.sprinting && !P.fireHeld && !P.aim ? 1 : 0) - A.sprint) * Math.min(1, dt * 9);
+    }
     if (f.frags < A.frags && f.frags >= 0 && game.phase === 'live') A.throwT = 0; A.frags = f.frags;
 
     // Springs: the kick back and the muzzle climb.
@@ -744,8 +750,8 @@ export function install(ctx) {
     // The gun trails the look a little.
     let dy = P.look.yaw - A.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); const dp = P.look.pitch - A.pitch; A.yaw = P.look.yaw; A.pitch = P.look.pitch;
     const lag = 1 - .7 * A.ads;
-    A.swayX += (Math.max(-.035, Math.min(.035, dy * .5)) * lag - A.swayX) * Math.min(1, dt * 10);
-    A.swayY += (Math.max(-.03, Math.min(.03, -dp * .5)) * lag - A.swayY) * Math.min(1, dt * 10);
+    A.swayX += (Math.max(-.035, Math.min(.035, dy * (.5 + .35 * heavy))) * lag - A.swayX) * Math.min(1, dt * (10 - 4.5 * heavy));   // a long gun trails further and catches up later
+    A.swayY += (Math.max(-.03, Math.min(.03, -dp * (.5 + .35 * heavy))) * lag - A.swayY) * Math.min(1, dt * (10 - 4.5 * heavy));
 
     const ads = ease(A.ads), hip = 1 - ads, sp = Math.hypot(f.vx, f.vz), walk = Math.min(1, sp / 5) * (1 - ads * .85) * (1 - A.sprint);
     pos.set(v.hip[0] * hip, v.hip[1] * hip - v.sight * ads, v.hip[2] * hip + (-v.aim - v.sightZ) * ads);
@@ -776,7 +782,7 @@ export function install(ctx) {
     // Reload.
     const reloading = !!(w && !f.flag && w.reloading > 0);
     if (reloading) {
-      A.rp = clamp01(1 - w.reloading / W.reload);
+      A.rp = clamp01(1 - w.reloading / (real && w.full || W.reload));   // w.full: this reload's own length (an empty gun takes longer)
       if (!A.was) { A.empty = w.mag === 0; A.stage = 0; }
     }
     if (!reloading && A.was && W?.perShell && A.empty && w.mag > 0 && A.sinceFire > .5) {
