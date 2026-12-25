@@ -1242,6 +1242,7 @@ const play=window.createPlayMenu?.({nav:document.querySelector('.view-nav'),afte
   {id:'breakline',title:'BREAKLINE',text:'Four against four with bots. One life a round, shields that don\'t come back, a neutral flag. First to five rounds.',keys:'OPENS ITS OWN PAGE',run:()=>{location.href='/breakline.html';}},
   {id:'cowninja',title:'COWNinja',text:'Sneak into a slaughterhouse at night, free the cows, ride one and lead the whole herd out to safety.',keys:'OPENS ITS OWN PAGE',run:()=>{location.href='/cowninja.html';}},
   {id:'valley',title:'THY VALLEY',text:'Four people at a fire have said your name. Be their god: send rain or lightning, be loved or feared, and see if they build you a temple.',keys:'OPENS ITS OWN PAGE',run:()=>{location.href='/valley.html';}},
+  {id:'one-world',title:'THE ONE WORLD',text:'One world everybody watches together, live. It began with a single fire, it never stops growing, and nobody knows what they will build.',keys:'OPENS ITS OWN PAGE',run:()=>{location.href='/one-world.html';}},
   {id:'arena',online:true,title:'ONLINE ARENA',text:'Swords and crossbows against other visitors.',keys:'1 / 2 WEAPONS · TAB SCORES',available:()=>!!window.showroomDeployment?.realtime,note:'Online PvP with swords and crossbows. Opens when the live server is running.',run:()=>arenaLaunch.click()}
  ]});
 

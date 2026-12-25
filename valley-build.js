@@ -102,7 +102,7 @@
   // every kind and tier as one mesh, drawn as often as it stands in the village
   const town=root.valleyTown(T,{Model,door,window_}),meshes={},make=(key,build,n,name,foot)=>{const m=build().mesh(n,name);m.userData.foot=foot;m.userData.n=0;meshes[key]=m;};
   make('hut1a',round,18,'Round huts',2.75);make('hut1b',town.cabin,18,'Cabins',2.6);make('hut2',long,18,'Houses',3);make('hut3',town.great,18,'Great houses',3.4);
-  for(const t of [1,2,3]){make('store'+t,()=>town.store(t),3,'Store '+t,2.2+t*.4);make('workshop'+t,()=>town.workshop(t),1,'Workshop '+t,2.8+t*.3);make('tower'+t,()=>town.tower(t),6,'Tower '+t,1.9);}
+  for(const t of [1,2,3]){make('store'+t,()=>town.store(t),3,'Store '+t,2.2+t*.4);make('workshop'+t,()=>town.workshop(t),1,'Workshop '+t,2.8+t*.3);make('armory'+t,()=>town.armory(t),1,'Armory '+t,2.8+t*.3);make('tower'+t,()=>town.tower(t),6,'Tower '+t,1.9);}
   make('orchard1',town.orchard,3,'Orchards',0);make('table1',town.table,1,'Long table',0);make('monument1',town.monument,4,'Standing stones',1.5);for(const t of [1,2])make('library'+t,()=>town.library(t),1,'Library '+t,2.7+t*.3);make('cloister1',town.cloister,1,'Cloister',3.4);make('shack1',town.shack,10,'Shacks',1.4);make('mill1',town.mill,1,'Water mill',2.4);
   for(const t of [1,2,3]){make('wall'+t,()=>town.wall(t),24,'Walls '+t,0);make('gate'+t,()=>town.gate(t),4,'Gates '+t,0);}for(const t of [1,2])make('trap'+t,()=>town.trap(t),6,'Traps '+t,0);
   const BR=root.ValleyWalls.BRIDGE,by=L.height(BR.x,BR.z);for(const t of [1,2])make('bridge'+t,()=>town.bridge(t,BR.x0-BR.x,BR.x1-BR.x,x=>root.ValleyWalls.deck(BR.x+x)-by),1,'Bridge '+t,0);
@@ -173,7 +173,7 @@
    for(const k in meshes)meshes[k].userData.n=0;for(const k in heaps)heaps[k]=0;
    const add=(key,b,state)=>{const m=meshes[key];if(m&&m.userData.n<m.instanceMatrix.count)(b.ends?span:place)(m,m.userData.n++,b,state);return m;};
    for(const b of S.buildings){const rec=b.up||b,p=b.done&&!b.up?1:Math.min(1,rec.work/sim.costOf(b).work);let s=seen.get(b.id);if(s===undefined||s.tier!==(b.tier||1)||s.up!==!!b.up){const was=s;s={p:b.done&&!b.up?1:was&&!was.up&&b.up?0:was&&was.up&&!b.up?1:p,tier:b.tier||1,up:!!b.up};seen.set(b.id,s);}const now=b.kind==='shrine'?shrineMesh:b.kind==='temple'?templeMesh:meshes[kindKey(b,(b.tier||1)+(b.up?1:0))],goal=pieces(now,p);s.p+=(goal-s.p)*Math.min(1,dt*2.6);if(Math.abs(goal-s.p)<.06/(now?.userData.parts||1))s.p=goal;if(p>=1&&s.p===goal)s.p=1;
-    const fire=S.fires.some(f=>f.kind==='hut'&&f.ref===b.id),hurt=Math.max(0,1-b.hp/100),char=Math.min(1,hurt*.8+(fire?.25:0)),lamp=b.done?night*((b.id*7)%5?1:.35):0,worn=b.done&&b.hp<99?Math.max(.45,.55+b.hp/100*.45):1,y=L.height(b.x,b.z);
+    const fire=S.fires.some(f=>f.kind==='hut'&&f.ref===b.id),hurt=Math.max(0,1-b.hp/100),char=Math.min(1,hurt*.8+(fire?.25:0)),lamp=b.done?night*((b.id*7)%5?1:.35):0,worn=b.done&&b.hp<99?Math.max(.3,.35+b.hp/100*.65):1,y=L.height(b.x,b.z);
     if(b.kind==='shrine'){sh=1;place(shrineMesh,0,b,[worn<1?pieces(shrineMesh,worn):s.p,1,hurt*.5,1]);if(b.done)put(b.x,y+1.38,b.z,(1.15+night*.35)*flick);else if(frames<10)place(hutFrame,frames++,b,[1,0,0,0],1.25);}
     else if(b.kind==='temple'){te=1;const look=b.waiting||!b.done?0:(b.how||S.temple)==='dread'?2:1;place(templeMesh,0,b,[s.p,b.done?.35+night:0,0,look]);if(!b.done){tf=1;place(templeFrame,0,b,[Math.min(1,.25+s.p*1.2),0,0,0]);}else{for(const q of [-1,1])put(b.x+q*3.6,y+2.05,b.z+8.8,(1.3+night*.5)*flick);if(look)put(b.x,y+12.4,b.z,2.1*flick);}}
     else{const key=t=>kindKey(b,t);
@@ -198,6 +198,8 @@
    hutFrame.count=frames;done(hutFrame);shrineMesh.count=sh;done(shrineMesh);templeMesh.count=te;done(templeMesh);templeFrame.count=tf;done(templeFrame);
    if(S.wish)put(S.wish.x,L.height(S.wish.x,S.wish.z)+.15,S.wish.z,.75*flick);
    for(const f of S.fires){const y=L.height(f.x,f.z),k=Math.min(1,f.left/4);if(f.kind==='tree'){put(f.x,y+1.2,f.z,2.6*k);put(f.x+.7,y+2.6,f.z+.3,2*k);}else{put(f.x-.9,y+1.9,f.z+.5,2.2*k);put(f.x+.9,y+2.1,f.z-.4,2.4*k);put(f.x,y+3.1,f.z,2.2*k);}}
+   // the worst hurt burn a little, at the eaves or along the top of a wall (their smoke is valley-war.js's)
+   for(const b of S.buildings)if(b.done&&b.hp<35&&!['temple','shrine','bridge','trap','orchard','table'].includes(b.kind)){const k=(.55+(35-b.hp)/35*.7)*flick,h=b.ends?1.7:b.kind==='tower'?3.6:2.2,c=Math.cos(b.yaw),s=Math.sin(b.yaw),r=b.ends?1.1:1.3;put(b.x+c*r,L.height(b.x,b.z)+h,b.z-s*r,k);if(b.hp<18)put(b.x-c*r*.8+s*.6,L.height(b.x,b.z)+h*.8,b.z+s*r*.8+c*.6,k*.8);}
    flames.m.count=flames.n;up(flames.a,flames.n);
    for(const id of [...farms.keys()])if(!S.farms.some(f=>f.id===id))unfield(id);
    for(const f of S.farms){const o=farms.get(f.id)||(farms.size<FIELDS?field(f):null);if(!o)continue;const ready=f.done?1:Math.min(1,f.work/sim.costOf(f).work),wet2=(f.tier||1)>1?1:f.up?Math.min(1,f.up.work/sim.costOf(f).work):0;o.ditch.count=wet2>0?1:0;if(wet2){o.ditch.userData.state.setXYZW(0,wet2,0,0,0);o.ditch.userData.state.needsUpdate=true;}o.v.x+=((f.done?f.grow:0)-o.v.x)*Math.min(1,dt*3);const ill=f.blight>0?Math.min(.25,f.health):f.health;o.v.y+=(Math.max(0,ill)-o.v.y)*Math.min(1,dt*1.5);o.v.z+=((f.bless>S.t?1:0)-o.v.z)*Math.min(1,dt*2);const w=f.wet;o.m.material.color.setRGB(1.5-w*.85,1.45-w*.87,1.4-w*.84);o.m.visible=ready>.02;o.m.scale.z=Math.max(.05,ready);o.fm.count=ready>.6?1:0;}

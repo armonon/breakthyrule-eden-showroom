@@ -214,62 +214,31 @@ window.createCityLife=function(T,parent,o={}){
  function setLamps(c,on){if(c.kit)c.paint.userData.u.uLamp.value=on?1:0;else if(c.lamps)c.lamps.visible=on;}
  function removeCar(c){unseat(c);phys?.remove(c);root.remove(c.g);c.paint.dispose();const i=cars.indexOf(c);if(i>=0)cars.splice(i,1);junction.delete(c);const k=solids.indexOf(c.solid);if(k>=0){solids.splice(k,1);if(gridReady)markSolid(...c.solid,false);}}
 
- /* ------------------------------------------------------------ cars: the Kenney Car Kit (CC0, assets/city/cars) */
- // Real models replace the extruded stand-ins once they load (cars already on the road are re-dressed in place). The kit is
- // toy-proportioned, so it is stretched long and low (wheels counter-scaled to stay round). One shared texture: the paint is
- // the kit's second row of colour cells, so a small shader patch repaints that row per car and darkens the lot as it is shot.
+ /* ------------------------------------------------------------ cars: the models (nu-apple-cars.js) */
+ // Every car but the tram wears one of nu-apple-cars.js's bodies: real metres, one body and four wheels on one material whose
+ // uniforms repaint it, darken it as it is shot and switch its lamps. The plain stand-ins above stay only if that file is missing.
  const KIT_FILES={sedan:['sedan','sedan','suv','hatchback-sports'],muscle:['hatchback-sports','sedan-sports'],vette:['sedan-sports'],coupe:['sedan-sports','hatchback-sports'],van:['van','delivery','van','van','ambulance'],taxi:['taxi'],cop:['police']};
- const KIT_TINT={sedan:1,suv:1,'hatchback-sports':1,'sedan-sports':1,van:1,delivery:1};
- const KX=1.25,KY=1.38,KZ=1.55;
- const kit={},kitInfo={};let kitReady=false;
- (async()=>{try{const Loader=window.ShowroomGLTFLoader||T.GLTFLoader;if(!Loader)return;const loader=new Loader();
-   const names=[...new Set(Object.values(KIT_FILES).flat()),'debris-door','debris-bumper','debris-tire'];
-   await Promise.all(names.map(async n=>{kit[n]=(await loader.loadAsync('/assets/city/cars/'+n+'.glb?v=1')).scene;}));
-   kitReady=true;for(const c of cars.slice())if(!c.kit&&!c.wreck){dressKit(c);c.g.traverse(m=>{if(m.isMesh)m.userData.cityCar=c;});}
-  }catch(e){console.warn('[city] car kit did not load; keeping the simple cars',e);}})();
- let kitMap=null;
- function kitMaterial(tint){
-  const m=new T.MeshStandardMaterial({map:kitMap,roughness:.38,metalness:.3});
-  const u=m.userData.u={uTint:{value:new T.Color(tint??0xffffff)},uOn:{value:tint==null?0:1},uDirt:{value:0},uLamp:{value:1},uFlash:{value:new T.Vector2(1,1)}};
-  // cells of the kit's colour map: row 1 paint, row 3 col 1 glass, col 3 head lamps, col 5 tail lamps (and the red bar), col 7 the blue bar
-  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,u);
-   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying float vCarZ;').replace('#include <begin_vertex>','#include <begin_vertex>\nvCarZ=position.z;');
-   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform vec3 uTint;uniform float uOn,uDirt,uLamp;uniform vec2 uFlash;float kGlass=0.;varying float vCarZ;')
-    .replace('#include <map_fragment>',`#include <map_fragment>
-    float cu=floor(vMapUv.x*16.),cv=floor(vMapUv.y*4.);
-    if(uOn>.5&&cv==1.){float l=dot(diffuseColor.rgb,vec3(.299,.587,.114));diffuseColor.rgb=uTint*(.42+1.3*l);}
-    if(cv==3.&&cu==1.){kGlass=1.;diffuseColor.rgb=vec3(.012,.016,.022);if(mod(floor(gl_FragCoord.x)+floor(gl_FragCoord.y),2.)<1.)discard;}
-    if(cv==3.&&cu==3.){if(vCarZ<0.){diffuseColor.rgb=vec3(.5,.03,.02);totalEmissiveRadiance+=vec3(1.,.05,.03)*1.2*uLamp;}else totalEmissiveRadiance+=vec3(1.,.9,.7)*1.6*uLamp;}
-    if(cv==3.&&cu==5.)totalEmissiveRadiance+=vec3(1.,.06,.03)*1.3*uLamp*uFlash.x;
-    if(cv==3.&&cu==7.)totalEmissiveRadiance+=vec3(.1,.3,1.)*2.*uLamp*uFlash.y;
-    if(uOn>1.5&&cv==2.&&cu==7.)diffuseColor.rgb*=.16;
-    diffuseColor.rgb*=1.-uDirt;`).replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\n if(kGlass>.5){roughnessFactor=.06;metalnessFactor=.2;}');};
-  m.customProgramCacheKey=()=>'cityKitPaint';return m;}
- function kitMeasure(name){if(kitInfo[name])return kitInfo[name];
-  const v=kit[name].clone(true);v.scale.set(KX,KY,KZ);v.updateMatrixWorld(true);
-  let body=null;v.traverse(o=>{if(o.isMesh&&!kitMap)kitMap=o.material.map;if(o.name==='body')body=o;});
-  const bb=new T.Box3().setFromObject(body||v),all=new T.Box3().setFromObject(v);let fz=0;
-  v.traverse(o=>{if(/^wheel-front/.test(o.name))fz=Math.abs(o.position.z);});
-  const W=bb.max.x-bb.min.x,H=bb.max.y-bb.min.y,zf=all.max.z,zb=all.min.z;
-  return kitInfo[name]={L:zf-zb,W,H,zc:(zf+zb)/2,yb:bb.min.y,wb:fz*KZ,r:.3*KZ,van:/van|delivery|ambulance/.test(name)};}
+ const KIT_TINT={sedan:1,suv:1,'hatchback-sports':1,'sedan-sports':1,van:1,delivery:1},KIT_PAINT={taxi:0xf2b91b,police:0x0d0e12,ambulance:0xe4e2da};
+ const carArt=window.nuAppleCarModels?.(T)||null,kit=carArt?.kit||{},kitReady=!!carArt;
+ const kitMaterial=(tint,name)=>carArt.material(tint,{two:name==='police',stripe:name==='ambulance'});
  function dressKit(c){
   if(c.type==='tram')return;// no kit tram: it keeps its own box body
   const name=c.kitName||(c.kitName=c.hero?'sedan-sports':pick(KIT_FILES[c.type]||KIT_FILES.sedan));if(!kit[name])return;
-  const info=kitMeasure(name),old=c.t;
+  const info=kit[name].userData.own,old=c.t;
   for(const m of [...c.g.children])if(m!==c.beam&&m.name!=='Nu Apple driver')c.g.remove(m);
-  const tint=c.hero?0x08080a:KIT_TINT[name]?c.paint.color.getHex():null;
-  c.paint.dispose();const mat=c.paint=kitMaterial(tint);if(c.hero){mat.roughness=.16;mat.metalness=.6;mat.userData.u.uOn.value=2;}
-  const v=kit[name].clone(true);v.scale.set(KX,KY,KZ);v.position.z=-info.zc;v.name='Car model ('+name+')';
+  const tint=c.hero?0x08080a:KIT_TINT[name]?c.paint.color.getHex():KIT_PAINT[name];
+  c.paint.dispose();const mat=c.paint=kitMaterial(tint,name);
+  const v=kit[name].userData.build().clone(true);v.name='Car model ('+name+')';
   const front=[],wheels=[];let body=null;
   v.traverse(o=>{if(o.isMesh){o.material=mat;o.castShadow=false;o.receiveShadow=true;}
    if(o.name==='body')body=o;
    if(/^wheel-(front|back)-(left|right)$/.test(o.name))wheels.push(o);});
-  // each wheel in a pivot that carries the counter-scale (so it is round in the stretched car) and the steering; the wheel only spins
-  for(const o of wheels){const pv=new T.Group();pv.name=o.name+' pivot';pv.position.set(o.position.x,.3*KZ/KY,o.position.z);pv.scale.set(1,KZ/KY,1);o.parent.add(pv);pv.add(o);o.position.set(0,0,0);o.userData.pivot=pv;if(o.name.startsWith('wheel-front'))front.push(pv);}
-  if(c.hero)for(const o of wheels){const hub=new T.Mesh(hubGeo,hubMat);const left=o.userData.pivot.position.x>0;hub.position.set(left?.31:-.31,0,0);hub.rotation.y=left?Math.PI/2:-Math.PI/2;o.add(hub);}
+  // each wheel in a pivot that carries the steering; the wheel only spins
+  for(const o of wheels){const pv=new T.Group();pv.name=o.name+' pivot';pv.position.copy(o.position);o.parent.add(pv);pv.add(o);o.position.set(0,0,0);o.userData.pivot=pv;if(o.name.startsWith('wheel-front'))front.push(pv);}
+  if(c.hero)for(const o of wheels){const hub=new T.Mesh(hubGeo,hubMat);const left=o.userData.pivot.position.x>0;hub.position.set(left?.126:-.126,0,0);hub.rotation.y=left?Math.PI/2:-Math.PI/2;o.add(hub);}
   c.g.add(v);
   c.t={...old,L:info.L,W:info.W,wb:info.wb,r:info.r};c.body=body||v;c.glass=new T.Object3D();c.wheels=wheels;c.front=front;c.axles=[];c.kit=v;
-  c.seat=info.van?[info.W*.22,info.yb+.5,info.L*.18]:[info.W*.21,info.yb+.02,-info.L*.08];
+  c.seat=info.seat;
   for(const m of c.g.children)if(m.name==='Nu Apple driver')m.position.set(...c.seat);
   if(c.solid){// parked before the kit arrived: its footprint follows the new size
    const k=solids.indexOf(c.solid);if(gridReady)markSolid(...c.solid,false);const y=c.yaw,ns=[c.x,c.z,Math.abs(Math.sin(y))*c.t.L/2+Math.abs(Math.cos(y))*c.t.W/2,Math.abs(Math.cos(y))*c.t.L/2+Math.abs(Math.sin(y))*c.t.W/2];
@@ -279,14 +248,14 @@ window.createCityLife=function(T,parent,o={}){
   c.beam.position.z=(info.L-TYPES[c.type].L)/2;
  }
  // our logo rims for the hero car: a disc on the outside of each wheel
- const hubGeo=new T.CircleGeometry(.235,24);
+ const hubGeo=new T.CircleGeometry(.222,24);
  const hubMat=new T.MeshStandardMaterial({map:canvasTex(128,128,(g)=>{const draw=()=>{g.clearRect(0,0,128,128);g.beginPath();g.arc(64,64,63,0,TAU);g.fillStyle='#c8ccd1';g.fill();g.beginPath();g.arc(64,64,57,0,TAU);g.fillStyle='#0c0c0c';g.fill();
    if(logo.complete&&logo.naturalWidth)g.drawImage(logo,64-54,64-54,108,108);g.beginPath();g.arc(64,64,8,0,TAU);g.fillStyle='#d6dadf';g.fill();};draw();if(!logo.complete)onLogo.push(()=>{draw();hubMat.map.needsUpdate=true;});}),roughness:.4,metalness:.5,transparent:true,alphaTest:.5});
  // bits that come off a shot-up car
  const debris=[];let debrisMat=null;
  function shed(c,at){if(!c.kit||debris.length>14)return;
   const kind=c.wheels.some(w=>w.visible)&&Math.random()<.3?'tire':pick(['door','bumper','door']);const src=kit['debris-'+kind];if(!src)return;
-  const d=src.clone(true);d.traverse(o=>{if(o.isMesh){o.material=(debrisMat??=kitMaterial(null));o.raycast=()=>{};}});d.scale.set(KX,KY,KZ);
+  const d=src.clone(true);d.traverse(o=>{if(o.isMesh){o.material=(debrisMat??=kitMaterial(null));o.raycast=()=>{};}});
   const fx=Math.sin(c.yaw),fz=Math.cos(c.yaw),side=Math.random()<.5?-1:1;
   let ox=Math.cos(c.yaw)*side*c.t.W*.55,oz=-Math.sin(c.yaw)*side*c.t.W*.55;
   if(kind==='bumper'){const e=Math.random()<.5?1:-1;ox=fx*e*c.t.L*.5;oz=fz*e*c.t.L*.5;}

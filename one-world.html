@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+ <meta charset="utf-8">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png?v=bitmap-1"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=bitmap-1">
+ <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+ <meta name="theme-color" content="#14181b">
+ <meta name="description" content="One world that everybody watches together. It began with a single fire, it never stops, and nobody knows what they will build.">
+ <meta property="og:type" content="website"><meta property="og:site_name" content="Break Thy Rule"><meta property="og:title" content="The One World"><meta property="og:description" content="One world that everybody watches together. It began with a single fire, and it never stops growing.">
+ <title>The One World · Break Thy Rule</title>
+ <link rel="preload" href="/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+ <link rel="stylesheet" href="/loading-apple.css?v=29a7d9a3916c7adb"><link rel="stylesheet" href="/one-world.css?v=fd3262ea5079e0a9">
+<script src="/gl-lost.js?v=2a196081ffa6a4bb"></script>
+<script defer src="/deployment.js?v=f31bf12be5fa0e56"></script>
+<script defer src="/assets/three.min.js?v=feff5376274d2da4"></script>
+<script defer src="/btr-film.js?v=bbb42865b90975a5"></script>
+<script defer src="/one-world-shape.js?v=2da3c3e143f7136b"></script>
+<script defer src="/one-world-view.js?v=8ec87b75e2626dcf"></script>
+<script defer src="/one-world.js?v=7a347781302178e4"></script>
+</head>
+<body class="waiting">
+ <canvas id="world" aria-label="The world, seen from above. Drag to move, pinch or scroll to come closer, tap a building to read about it."></canvas>
+ <div id="marks"></div>
+ <header id="top">
+  <section id="now" class="glass"><h1><span id="year"></span><span id="season"></span></h1><p id="counts"><span id="count"></span><span id="standing"></span></p></section>
+  <div id="side"><span id="eyes" class="glass"></span><a id="home" class="glass" href="/" aria-label="Back to Break Thy Rule"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5M6.5 10v9h11v-9"/></svg></a></div>
+ </header>
+ <p id="lost" class="glass" role="status" hidden>Out of touch with the world. Trying again.</p>
+ <aside id="card" class="sheet" hidden><button class="x" id="card-x" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button><div id="card-body"></div></aside>
+ <aside id="panel" class="sheet" hidden><button class="x" id="panel-x" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  <div id="tabs" role="tablist"><button type="button" role="tab" data-tab="towns">Towns</button><button type="button" role="tab" data-tab="story">Story</button><button type="button" role="tab" data-tab="works">Landmarks</button><button type="button" role="tab" data-tab="arts">Finds</button></div><div id="panel-list"></div></aside>
+ <footer id="foot">
+  <p id="caption" aria-live="off"></p>
+  <div id="ticker" role="status"></div>
+  <div id="replay" class="glass" hidden><span id="when-is"></span><button id="replay-x" type="button">Back to now</button><input id="when" type="range" min="0" max="1000" value="0" aria-label="Moment in history"></div>
+  <nav id="bar" class="glass" aria-label="Watching"><button id="follow" type="button" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6Z"/><circle cx="12" cy="12" r="2.4"/></svg>Follow</button><button id="open-list" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h9"/></svg>Explore</button><button id="from-start" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v4h4M12 8v4.4l3 1.8"/></svg>From the start</button></nav>
+ </footer>
+ <div id="veil" data-state="loading"><div><span class="btr-apple" aria-hidden="true"><i></i></span><h1>The One World</h1><p id="veil-note">It is going on right now.</p><a href="/">Back to Break Thy Rule</a></div></div>
+ <noscript>This world needs JavaScript.</noscript>
+</body>
+</html>
