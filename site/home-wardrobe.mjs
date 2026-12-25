@@ -6,7 +6,9 @@ if (host) {
   let started = false;
   const start = () => {
     if (started) return; started = true;
-    import('/site/garment-wall-shape.mjs?v=views-17').then(m => m.mountGarmentWall(host)).catch(() => {});
+    // Turning 3D models (owner's choice, December 2026); the Polaroid wardrobe only if that cannot be shown.
+    const wardrobe = () => import('/site/garment-wall-shape.mjs?v=views-17').then(m => m.mountGarmentWall(host)).catch(() => {});
+    import('/site/garment-models.mjs?v=1').then(m => m.mountGarmentModels(host)).then(ok => { if (!ok) wardrobe(); }).catch(wardrobe);
   };
   // Fetched as the visitor nears it (or arrives with #products), so the page's first load is unchanged.
   if (location.hash === '#products' || !('IntersectionObserver' in window)) start();
