@@ -18,6 +18,7 @@
   hut:{name:['Hut','House','Great house'],foot:3,span:3.6,beds:[3,4,6],max:18,cost:[{wood:8,work:40},{wood:10,stone:8,work:64},{wood:14,stone:20,work:110}]},
   farm:{name:['Field','Watered field'],foot:0,span:5.3,max:12,cost:[{wood:2,work:22},{wood:4,stone:8,work:40}]},
   store:{name:['Grain store','Storehouse','Great barn'],foot:2.6,span:3.4,max:3,cost:[{wood:12,stone:2,work:54},{wood:12,stone:14,work:84},{wood:16,stone:26,work:130}]},
+  armory:{name:['Armory','Great armory','War hall'],foot:3,span:3.8,max:1,cost:[{wood:16,stone:6,work:70},{wood:14,stone:22,work:110},{wood:18,stone:36,work:170}]},
   workshop:{name:['Work shed','Workshop','Forge hall'],foot:3,span:3.8,max:1,cost:[{wood:14,stone:4,work:60},{wood:12,stone:18,work:96},{wood:16,stone:30,work:150}]},
   tower:{name:['Lookout','Watchtower','Stone tower'],foot:1.7,span:2.6,max:6,cost:[{wood:12,work:48},{wood:14,stone:12,work:84},{wood:8,stone:36,work:140}]},
   orchard:{name:['Orchard'],foot:0,span:4.6,max:3,cost:[{wood:3,work:26}]},
@@ -29,7 +30,7 @@
  const LAWS={
   grain:{name:'Fill the granary',text:'Fields and stores before all else.',wants:{farm:.75,store:.6,orchard:.35}},
   homes:{name:'A roof for everyone',text:'Nobody sleeps by the fire.',wants:{hut:.9,upgrade:.2}},
-  watch:{name:'Keep watch',text:'Towers, walls, and eyes open at night.',wants:{tower:.8,wall:.95,trap:.6,gate:.6}},
+  watch:{name:'Keep watch',text:'Towers, walls, and eyes open at night.',wants:{tower:.8,wall:.95,trap:.6,gate:.6,armory:.8}},
   worship:{name:'Raise my name',text:'Shrine, temple and standing stones.',wants:{shrine:.8,temple:.8,monument:.7}},
   craft:{name:'Learn your crafts',text:'Workshops, better houses, teaching.',wants:{workshop:.85,upgrade:.6,bridge:.3}},
   welcome:{name:'Open the pass',text:'Strangers are to be fed and housed.',wants:{hut:.35,table:.5,orchard:.2}},
@@ -56,6 +57,7 @@
     case 'hut':{const pend=S.buildings.filter(b=>b.kind==='hut'&&!b.done).length*3,short=n+S.cradle.length+1-beds-pend;return short<=0?0:clamp(.28+short*.19,0,1.35);}
     case 'store':return c&&S.buildings.some(b=>b.kind==='store'&&!b.done)?0:clamp(n>=5?Math.max(S.food/W.cap('food'),S.wood/W.cap('wood'),S.stone/W.cap('stone'))*1.15-.35-c*.2:0,0,1.1);
     case 'workshop':return n>=6&&count('hut',true)>=2?.62:0;
+    case 'armory':return n>=8&&count('hut',true)>=3?(law('watch')&&S.attacks?.length?.5:0):0;
     case 'tower':{const came=S.attacks.filter(a=>day()-a.d<6).length;return n<6?0:clamp((S.rival.known?.34:.1)+came*.35-c*(came?.24:.34),0,1.3);}
     case 'shrine':return n>=6&&count('hut',true)>=2?1.15:0;
     case 'temple':return W.one('shrine')&&n>=12?1.3:0;
@@ -69,7 +71,7 @@
     case 'cloister':case 'mill':case 'shack':return W.society?.need(kind)||0;
     case 'bridge':return n>=13&&tierOf('workshop')?clamp(.2+(n-13)*.03,0,.7):0;
    }return 0;}
-  const LACK={cloister:()=>'the monks need somewhere quiet',mill:()=>'the river can grind for us now',shack:()=>'we had nowhere else',farm:()=>S.food<W.mine().length*2?'the pots are nearly empty':'there are more mouths than fields',hut:()=>{const k=W.mine().length-W.beds();return k>0?`${k} of us sleep${k===1?'s':''} by the fire`:'more will come over the pass';},store:()=>'what we gather lies in the open',workshop:()=>'we build with bare hands',tower:()=>{const a=[...S.attacks].reverse()[0];return a?`they came from the ${a.side}`:'nobody watches the dark';},shrine:()=>'we have nowhere to pray but the fire pit',temple:()=>'we are enough, and owe you a house',monument:()=>'a stone outlasts us',orchard:()=>'children should have fruit',table:()=>'we never eat together',library:()=>'the books lie out in the rain',wall:()=>{const a=S.attacks.at(-1);return a?`they came from the ${a.side}, and nothing stood in the way`:'the dark has no door';},trap:()=>'the ground can fight too',bridge:()=>'there is good land on the other side',upgrade:()=>'the old one will not last'};
+  const LACK={armory:()=>S.attacks?.length?'they will come again, and we fight with hoes':'spears should hang somewhere dry',cloister:()=>'the monks need somewhere quiet',mill:()=>'the river can grind for us now',shack:()=>'we had nowhere else',farm:()=>S.food<W.mine().length*2?'the pots are nearly empty':'there are more mouths than fields',hut:()=>{const k=W.mine().length-W.beds();return k>0?`${k} of us sleep${k===1?'s':''} by the fire`:'more will come over the pass';},store:()=>'what we gather lies in the open',workshop:()=>'we build with bare hands',tower:()=>{const a=[...S.attacks].reverse()[0];return a?`they came from the ${a.side}`:'nobody watches the dark';},shrine:()=>'we have nowhere to pray but the fire pit',temple:()=>'we are enough, and owe you a house',monument:()=>'a stone outlasts us',orchard:()=>'children should have fruit',table:()=>'we never eat together',library:()=>'the books lie out in the rain',wall:()=>{const a=S.attacks.at(-1);return a?`they came from the ${a.side}, and nothing stood in the way`:'the dark has no door';},trap:()=>'the ground can fight too',bridge:()=>'there is good land on the other side',upgrade:()=>'the old one will not last'};
 
   // ------------------------------------------------------------------ ground
   function fits(kind,x,z,ignore){const K=KINDS[kind],r=K.span;if(Math.hypot(x,z)>60)return false;
@@ -184,8 +186,13 @@
   function ban(kind,x,z,id){S.banned.push({kind,x,z,id,hard:true,until:now()+W.DAY*1.5});if(S.banned.length>8)S.banned.shift();}
   function hurtPride(f,name){if(!f)return;f.brain().feel('love',-6);f.brain().feel('fear',7);f.seen=now();folk.remember(f,`I asked for ${a_(name)}, and the god said no.`,-5,'god');}
   function suggest(x,z,kind=null){if(S.faith<4)return {ok:false,why:'faith'};const c=L.index(x,z);if(c<0||!open[c]||!W.reachable(c))return {ok:false,why:'ground'};S.faith-=4;S.wish={x,z,kind,until:now()+W.DAY*1.2};note(`A sign on the ground ${where(x,z)}. They are talking about what you mean by it.`,'love');emit('wish',{x,z});for(const f of W.mine())if(dist(f.x,f.z,x,z)<24){f.seen=now();}return {ok:true};}
+  // Defences are the one thing the god places outright: a tower, a pit or the armory, exactly where the finger points. It costs
+  // faith; the wood, the stone and the work are still the village's own.
+  const DECREE={tower:10,trap:5,armory:12};
+  function decree(kind,x,z){const cost=DECREE[kind];if(!cost)return {ok:false,why:'kind'};if(W.mine().length<5)return {ok:false,why:'few'};if(count(kind)>=KINDS[kind].max)return {ok:false,why:'most'};if(S.faith<cost)return {ok:false,why:'faith'};if(!fits(kind,x,z))return {ok:false,why:'ground'};
+   S.faith-=cost;const b=W.place(kind,x,z,{card:{by:'',byId:0,why:'you commanded it',votes:0,of:0,mind:'rule',day:day(),bid:true}});note(`You point ${where(x,z)}: ${a_(KINDS[kind].name[0])} is to stand there. Nobody argues.`,'big');emit('site',{id:b.id});emit('wish',{x,z});for(const f of W.mine())if(dist(f.x,f.z,x,z)<30)f.seen=now();return {ok:true,id:b.id};}
   function command(k){if(!LAWS[k])return false;const i=S.laws.indexOf(k);if(i>=0){S.laws.splice(i,1);note(`You take back the commandment “${LAWS[k].name}”.`,'');}else{if(S.laws.length>=2)S.laws.shift();S.laws.push(k);const m=W.mine().filter(folk.adult),stub=m.find(f=>folk.has(f,'doubter')||folk.has(f,'proud'));note(`A new commandment: “${LAWS[k].name}”.${stub?` ${stub.name} is not impressed.`:''}`,'big');for(const f of m)f.seen=now();}W.fact('law');emit('law',{k});return true;}
-  return {walls,lookout,tick,answer,forbid,suggest,command,law,lack,site,fits,ground,propose,unfinished,count,tierOf,weight,begin,nameOf,limit,where,side};
+  return {walls,lookout,tick,answer,forbid,suggest,decree,DECREE,command,law,lack,site,fits,ground,propose,unfinished,count,tierOf,weight,begin,nameOf,limit,where,side};
  }
  root.ValleyWorks={SIDES,create,KINDS,LAWS,STYLES,side,where};
 })(typeof window!=='undefined'?window:globalThis);
