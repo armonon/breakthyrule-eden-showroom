@@ -151,7 +151,11 @@ window.createEdenSkybox=function(T,scene,{sky,roadX,reduced=false,bounds={minX:-
   const top=y+h/2+.02;for(let k=0;k<=10;k++){const q=k*Math.PI/10,L=k%2?.4:.56,r=slab(.05,L,.04,bronze,Math.cos(q)*(L/2+.16),top+Math.sin(q)*(L/2+.16),.1);r.rotation.z=q-Math.PI/2;}
   add(new T.CylinderGeometry(.17,.17,.08,24,1,false,-Math.PI/2,Math.PI),bronze,0,top,.1).rotation.x=-Math.PI/2;add(new T.SphereGeometry(.07,14,10),lit,0,top+.07,.14);
   slab(door.width+1.1,.07,.55,stoneM,0,.035,.3);// one low step
-  window.mergeStaticMeshes?.(T,front);}
+  window.mergeStaticMeshes?.(T,front);
+  // Seen from Nu Apple, the same board names the way home.
+  const cv=document.createElement('canvas');cv.width=1024;cv.height=314;const c=cv.getContext('2d');c.fillStyle='#10201a';c.fillRect(0,0,1024,314);c.strokeStyle='#d9b468';c.lineWidth=9;c.strokeRect(18,18,988,278);c.lineWidth=3;c.strokeRect(34,34,956,246);
+  c.textAlign='center';c.textBaseline='middle';c.shadowColor='#8fd07a';c.shadowBlur=30;c.fillStyle='#f3f6dc';c.font='700 150px "Barlow Condensed","Arial Narrow",sans-serif';c.fillText('EDEN',512,130);c.shadowBlur=8;c.fillStyle='#d9b468';c.font='600 46px "DM Sans",Arial,sans-serif';c.fillText('BACK TO THE GARDEN',512,238);
+  const tex=new T.CanvasTexture(cv);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;const home=new T.Mesh(new T.PlaneGeometry(2.88,.883),new T.MeshBasicMaterial({map:tex,toneMapped:false}));home.name='Way back to Eden';home.position.set(0,y,-.03);home.rotation.y=Math.PI;front.add(home);}
  const frameGlow=glowMat(0xffc56b),edge=.07;
  for(const [w,h,x,y] of [[edge,door.height,door.x-door.width/2-edge/2,door.height/2],[edge,door.height,door.x+door.width/2+edge/2,door.height/2],[door.width+edge*2,edge,door.x,door.height+edge/2]]){
   const m=new T.Mesh(new T.PlaneGeometry(w,h),frameGlow);m.position.set(x,y,door.z+.04);m.name='Arena door glow';root.add(m);}

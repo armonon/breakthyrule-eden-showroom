@@ -194,7 +194,11 @@
    {const s=new T.Shape();horseshoe(s,0,3.25,3,1.8,.34);const g=new T.ShapeGeometry(s,14);const uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)/.9,uv.getY(i)/.9);
     const m=put(g,mat.lattice,0,0,8.0);m.userData.keepSeparate=true;live.add(m);}
    for(const s of [-1,1]){const l=new T.Group();l.position.set(s*1.25,3.05,8.6);live.add(l);put(new T.CylinderGeometry(.005,.005,.7,4),mat.iron,0,.35,0,0,l);
-    put(new T.CylinderGeometry(.17,.12,.42,8),mat.gold,0,-.2,0,0,l);const glow=put(new T.SphereGeometry(.13,12,8),mat.lamp,0,-.2,0,0,l);glow.raycast=()=>{};}
+    // a mosque lamp: a ribbed cap, eight slim bars round the lit glass, a dished foot with a drop
+    const gilt=[new T.LatheGeometry([[0,.14],[.03,.12],[.04,.08],[.1,.05],[.17,-.02],[.18,-.05],[.15,-.05]].map(([r,y])=>new T.Vector2(r,y)),16),new T.LatheGeometry([[.13,-.36],[.16,-.36],[.15,-.4],[.07,-.46],[.03,-.49],[.035,-.53],[0,-.57]].map(([r,y])=>new T.Vector2(r,y)),16)];
+    for(let k=0;k<8;k++){const a=k*Math.PI/4;gilt.push(new T.CylinderGeometry(.007,.007,.33,5).translate(Math.cos(a)*.152,-.205,Math.sin(a)*.152));}gilt.push(new T.TorusGeometry(.153,.008,5,20).rotateX(Math.PI/2).translate(0,-.2,0));
+    for(const g of gilt)put(g,mat.gold,0,0,0,0,l);
+    const glow=put(new T.LatheGeometry([[.06,-.05],[.11,-.12],[.128,-.22],[.1,-.32],[.05,-.37]].map(([r,y])=>new T.Vector2(r,y)),16),mat.lamp,0,0,0,0,l);glow.raycast=()=>{};window.mergeStaticMeshes?.(T,l);}
    // window hoods, glass and a second row of tile
    for(const x of winX){voussoirs(still,x,2.1,.5,.72,.32,8.25,0,9);voussoirs(still,x,5.3,.6,.84,.32,8.25,0,11);
     for(const [y0,sp,r] of [[1,2.1,.5],[3.7,5.3,.6]]){const s=new T.Shape();horseshoe(s,x,y0,sp,r);const m=put(new T.ShapeGeometry(s,10),mat.glass,0,0,8.0);m.raycast=()=>{};live.add(m);}
