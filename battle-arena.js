@@ -1473,11 +1473,22 @@
    announce(r.gift?'REFINED · '+(r.gift==='laser'?'LASER SHOTS':'EXPLOSIVE ROUNDS'):'REFINED · TIER '+r.tier+' · +'+Math.round(r.tier*35)+'% DAMAGE');
   }
 
+  // A ledged door: stiles and three rails nailed over the boards, iron straps from the hinge with studs, a ring to pull.
+  // Every layer stands clear of the one under it, on both sides, so nothing flickers; it all joins the leaf's mesh.
+  function dressLeaf(M,leaf,side){
+   const timber=(w,h,x,y,s)=>{const b=box(w,h,.03,M.door,leaf,x,y,s*.05),P=b.geometry.attributes.position,U=b.geometry.attributes.uv,flat=w>h;for(let i=0;i<P.count;i++)U.setXY(i,flat?P.getY(i)/1.58+.03+y*.17:P.getX(i)/1.58+.09,flat?P.getX(i)/2.8+y:P.getY(i)/2.8);b.castShadow=false;};
+   const iron=(w,h,d,x,y,z,m=M.doorIron)=>{box(w,h,d,m,leaf,x,y,z).castShadow=false;};
+   for(const s of [1,-1]){
+    for(const x of [-.715,.715])timber(.15,2.82,x,0,s);for(const [y,h] of [[-1.09,.64],[-.12,.2],[1.29,.24]])timber(1.28,h,0,y,s);
+    for(const y of [-.92,1.29]){iron(1.22,.075,.014,side*.17,y,s*.074);iron(.05,.17,.016,-side*.46,y,s*.075);for(let k=0;k<4;k++)iron(.034,.034,.014,side*(.68-k*.33),y,s*.086);}
+    iron(.1,.24,.014,-side*.7,-.12,s*.074);const ring=new T.Mesh(new T.TorusGeometry(.055,.011,6,16),M.brass);ring.position.set(-side*.7,-.15,s*.098);ring.rotation.x=s*.18;leaf.add(ring);iron(.03,.03,.03,-side*.7,-.095,s*.09,M.brass);
+   }
+  }
   function buildDoors(){
    const M=materials();doors=[];
    for(const lm of layout.landmarks){if(lm.id==='gardens')continue;
     for(const end of [-1,1]){const z=lm.z+end*lm.d/2,g=new T.Group();/* the sill, never the porch roof above it (which is there or not, as the models load) */let sill=0;try{sill=combat.groundAt(lm.x,z,1.6)??0;}catch{}g.position.set(lm.x,Math.min(groundY(lm.x,z),sill),z);root.add(g);
-     const leaves=[-1,1].map(side=>{const pivot=new T.Group();pivot.position.set(side*1.62,0,0);g.add(pivot);const leaf=box(1.58,2.82,.07,M.door||M.wood,pivot,-side*.8,1.41,0);box(.06,.18,.12,M.brass,pivot,-side*1.45,1.15,0);if(M.door){/* raised panels and iron straps, so a door has depth */for(const [py,ph] of [[.62,.9],[1.88,1.3]])for(const s2 of [1,-1])box(1.3,ph,.03,M.door,leaf,0,py-1.41,s2*.045).castShadow=false;for(const sy of [-.95,.95])box(1.5,.07,.02,M.doorIron,leaf,0,sy,.05).castShadow=false;}return {pivot,leaf,side,a:0,v:0,gone:false};});
+     const leaves=[-1,1].map(side=>{const pivot=new T.Group();pivot.position.set(side*1.62,0,0);g.add(pivot);const leaf=box(1.58,2.82,.07,M.door||M.wood,pivot,-side*.8,1.41,0);if(M.door)dressLeaf(M,leaf,side);else box(.06,.18,.12,M.brass,pivot,-side*1.45,1.15,0);return {pivot,leaf,side,a:0,v:0,gone:false};});
      g.traverse(n=>{n.userData.noHit=true;});
      // Panels and straps join their leaf (one or two draws a leaf, not eight); the leaf itself still swings and flies off.
      for(const l of leaves)if(l.leaf)window.mergeStatic?.(T,l.leaf,{into:true});
