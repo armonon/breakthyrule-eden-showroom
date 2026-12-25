@@ -187,3 +187,9 @@ body[data-page=gallery]:not(.btr-collage-active) > main.wrap{visibility:hidden;a
 @font-face{font-family:"Barlow Fallback";font-weight:600 900;src:local("Arial Bold"),local("Arial-BoldMT"),local("Roboto Bold"),local("Helvetica Neue Bold"),local("Liberation Sans Bold");size-adjust:72%;ascent-override:139%;descent-override:28%;line-gap-override:0%}
 /* The same for the text face, DM Sans, which runs a little wider than the device's sans: a card's line count stays. */
 @font-face{font-family:"DM Sans Fallback";src:local("Arial"),local("Roboto"),local("Helvetica Neue"),local("Liberation Sans");size-adjust:104%;ascent-override:95%;descent-override:30%;line-gap-override:0%}
+/* On the live site a script added at publish time (splash-ads.js) puts a "Surprise me" button under a page's heading
+   a few seconds in. Its row is kept from the start (56 px on phones, 62 px above 680 px: measured on the live pages), so
+   the page under the heading does not drop when it comes. netlify/edge-functions/snippet-hosts.js marks <html> when
+   the page carries that script; without it nothing is kept. */
+html[data-btr-surprise]:not(:has(.hero-actions)) .page-head:not(:has(.btr-discovery-invite))::after{content:"";display:block;height:62px}
+@media(max-width:680px){html[data-btr-surprise]:not(:has(.hero-actions)) .page-head:not(:has(.btr-discovery-invite))::after{height:56px}}

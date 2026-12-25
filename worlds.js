@@ -13,7 +13,7 @@
  root.createWorlds=function({T,scene,renderer,camera,requestDraw}){
   // Scene roots that belong to Beyond Eden (managed by their own code too) and roots shared by both worlds.
   const BEYOND=new Set(['Arena','Pyramid at the end of the road','Beyond Eden / the old civilization','The Attendant','Eden combat range','Parkour grips','Nu Apple life']);
-  const SHARED=new Set(['Garden of Eden','Eden sky box','Player body','Combat effects','Prewarm stand-ins','Pyramid lighting']);
+  const SHARED=new Set(['Garden of Eden','Eden sky box','Player body','Combat effects','Prewarm stand-ins','Pyramid lighting','Forming glyphs']);
   const classify=c=>c.isLight||c.isCamera||c.isSprite||(c.type==='Object3D'&&!c.children.length)||SHARED.has(c.name)?'shared':BEYOND.has(c.name)?'beyond':'eden';
   // Phones (eden-quality.js profile) are short of memory exactly while a world loads, so there the loading screen shows
   // the film's still poster instead of a second WebGL renderer decoding video, and the hidden Eden roots give their
@@ -32,8 +32,8 @@
   let world='eden',busy=false,hidden=new Set(),manifest=null,loadedScripts=new Map(),stats={switches:0,hiddenLast:0};
   // A fixed pool keeps world switches from changing light-count defines without
   // paying for every remote lamp in every fragment. Sources still own animation.
-  const stableLights=new Map(),pointSources=new Map(),lightPosition=new T.Vector3(),nearest=Array(6).fill(null),scores=Array(6).fill(0);
-  const pointPool=Array.from({length:6},()=>{const l=new T.PointLight(0xffffff,0,1,2);l.name='World light pool';l.userData.stableProxy=true;scene.add(l);return l;});
+  const stableLights=new Map(),pointSources=new Map(),lightPosition=new T.Vector3(),POOL=phone?3:6,nearest=Array(POOL).fill(null),scores=Array(POOL).fill(0);// phones light with the three strongest
+  const pointPool=Array.from({length:POOL},()=>{const l=new T.PointLight(0xffffff,0,1,2);l.name='World light pool';l.userData.stableProxy=true;scene.add(l);return l;});
   function shown(source){for(let p=source;p;p=p.parent){if(!p.visible)return false;if(p===scene)return true;}return false;}
   function syncLights(discover=false){
    if(discover){const found=[];scene.traverse(o=>{if(o.isLight&&!o.castShadow&&!o.userData.stableProxy&&!pointSources.has(o)&&!stableLights.has(o)&&(o.isPointLight||o.parent!==scene))found.push(o);});
@@ -41,8 +41,8 @@
      const mirror=source.clone();mirror.name='Stable light · '+(source.parent.name||source.type);mirror.userData.stableProxy=true;mirror.layers.mask=mask;scene.add(mirror);stableLights.set(source,{mirror,mask});}}
    nearest.fill(null);scores.fill(0);
    for(const entry of pointSources.values()){const source=entry.source;if(source.intensity<=0||!shown(source))continue;source.getWorldPosition(entry.position);const score=source.intensity/(1+entry.position.distanceToSquared(camera.position));
-    for(let i=0;i<6;i++)if(score>scores[i]){for(let j=5;j>i;j--){scores[j]=scores[j-1];nearest[j]=nearest[j-1];}scores[i]=score;nearest[i]=entry;break;}}
-   for(let i=0;i<6;i++){const mirror=pointPool[i],entry=nearest[i];mirror.intensity=entry?entry.source.intensity:0;if(!entry)continue;const source=entry.source;mirror.position.copy(entry.position);mirror.color.copy(source.color);mirror.distance=source.distance;mirror.decay=source.decay;mirror.layers.mask=entry.mask;}
+    for(let i=0;i<POOL;i++)if(score>scores[i]){for(let j=POOL-1;j>i;j--){scores[j]=scores[j-1];nearest[j]=nearest[j-1];}scores[i]=score;nearest[i]=entry;break;}}
+   for(let i=0;i<POOL;i++){const mirror=pointPool[i],entry=nearest[i];mirror.intensity=entry?entry.source.intensity:0;if(!entry)continue;const source=entry.source;mirror.position.copy(entry.position);mirror.color.copy(source.color);mirror.distance=source.distance;mirror.decay=source.decay;mirror.layers.mask=entry.mask;}
    for(const [source,{mirror}] of stableLights){mirror.intensity=shown(source)?source.intensity:0;mirror.color.copy(source.color);mirror.position.copy(source.getWorldPosition(lightPosition));
     if(source.groundColor)mirror.groundColor.copy(source.groundColor);for(const key of ['distance','decay','angle','penumbra'])if(key in source)mirror[key]=source[key];}
   }

@@ -61,12 +61,13 @@ varying vec3 vRest;uniform float faceGlow;float hh(vec3 p){p=fract(p*.3183+.1);p
 float hn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(hh(i),hh(i+vec3(1,0,0)),f.x),mix(hh(i+vec3(0,1,0)),hh(i+vec3(1,1,0)),f.x),f.y),mix(mix(hh(i+vec3(0,0,1)),hh(i+vec3(1,0,1)),f.x),mix(hh(i+vec3(0,1,1)),hh(i+vec3(1,1,1)),f.x),f.y),f.z);}`)
   .replace('#include <color_fragment>',`#include <color_fragment>
 float kind=vColor.a,isSkin=1.-smoothstep(.25,.3,kind),isCloth=smoothstep(.9,.95,kind),nearK=1.-smoothstep(1.5,7.,length(vViewPosition));
-{float twill=.5+.5*sin((vRest.x+vRest.z)*760.+vRest.y*1050.);float lint=hn(vRest*95.);diffuseColor.rgb*=mix(1.,.24,isCloth)*mix(1.,.72+.42*twill,isCloth*nearK)*mix(1.,.75+.5*lint,isCloth);
+{float twill=.5+.5*sin((vRest.x+vRest.z)*760.+vRest.y*1050.);float lint=hn(vRest*95.);diffuseColor.rgb*=mix(1.,.13,isCloth)*mix(1.,.72+.42*twill,isCloth*nearK)*mix(1.,.75+.5*lint,isCloth);
  float blotch=hn(vRest*17.)*.6+hn(vRest*44.)*.4,vein=smoothstep(.055,.0,abs(hn(vRest*21.+3.)-.5))*.5+smoothstep(.04,.0,abs(hn(vRest*46.+9.)-.5))*.3;
  diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*(.84+.26*blotch)*mix(vec3(1.),vec3(.76,.78,.86),vein*.55),isSkin);}`)
   .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*faceGlow*(.35+.65*clamp(normal.z,0.,1.));')
   .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=isSkin>.5?.50+.16*hn(vRest*60.):kind<.5?.24:kind<.7?.46:.93;');
- };m.customProgramCacheKey=()=>'hollow-man-4';return m;
+  sh.fragmentShader=sh.fragmentShader.replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\nmaterial.specularColor*=mix(1.,.1,isCloth);material.specularF90*=mix(1.,.15,isCloth);');// wool does not shine: its gloss was what read as grey
+ };m.customProgramCacheKey=()=>'hollow-man-6';return m;
 }
 function backLimbs(T,parent,phone){
  const N=phone?4:6,g=new T.CylinderGeometry(.2,1,1,7,phone?26:44,true);g.translate(0,.5,0);
