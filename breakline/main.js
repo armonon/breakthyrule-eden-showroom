@@ -5,29 +5,29 @@
 // The player moves with the game's own movement (player-movement.js + parkour.js through expedition-controller.js:
 // sprint, slide, vault and clamber), with this mode's kit on top: thrust, ground pound, a hover while aiming in the
 // air and a sprinting shoulder charge. Bots press the same buttons through the same weapon code.
-import { movementWorld, navGrid, rayBoxes, setBarrier, floorAt, TEAM, PAD_X, BOUNDS } from './arena.js?v=bdacec849af7';
-import { WEAPONS, LOADOUT, PRESET, SIM, applyDamage, damageAt, makeFighter, arm, MEDALS } from './rules.js?v=bdacec849af7';
-import { createFigure, gunMesh } from './fighters.js?v=bdacec849af7';
-import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=bdacec849af7';
-import { createSim, findHolds } from './sim.js?v=bdacec849af7';
-import { installMovement, makeMover } from './sim-move.js?v=bdacec849af7';
+import { movementWorld, navGrid, rayBoxes, setBarrier, floorAt, TEAM, PAD_X, BOUNDS } from './arena.js?v=14484a70a3c0';
+import { WEAPONS, LOADOUT, PRESET, SIM, applyDamage, damageAt, makeFighter, arm, MEDALS } from './rules.js?v=14484a70a3c0';
+import { createFigure, gunMesh } from './fighters.js?v=14484a70a3c0';
+import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=14484a70a3c0';
+import { createSim, findHolds } from './sim.js?v=14484a70a3c0';
+import { installMovement, makeMover } from './sim-move.js?v=14484a70a3c0';
 
-import { createHooks } from './hooks.js?v=bdacec849af7';
-import { install as installBodies } from './bodies.js?v=bdacec849af7';
-import { install as installViewGuns } from './viewguns.js?v=bdacec849af7';
-import { install as installMaps, mapId, mapLayout, buildMap, loadMap } from './maps.js?v=bdacec849af7';
-import { install as installThermal } from './thermal.js?v=bdacec849af7';
-import { install as installFeel } from './feel.js?v=bdacec849af7';
-import { install as installImpacts } from './impacts.js?v=bdacec849af7';
-import { install as installStyles } from './styles.js?v=bdacec849af7';
-import { install as installPost, tierAtLoad, patchChunks } from './post.js?v=bdacec849af7';
-import { install as installReverb } from './reverb.js?v=bdacec849af7';
-import { install as installFx } from './fx.js?v=bdacec849af7';
-import { install as installShake } from './shake-feel.js?v=bdacec849af7';
-import { install as installCues } from './cues.js?v=bdacec849af7';
-import { install as installReport } from './report.js?v=bdacec849af7';
-import { install as installCoach } from './coach.js?v=bdacec849af7';
-import { install as installOptions, applyPalette } from './options.js?v=bdacec849af7';
+import { createHooks } from './hooks.js?v=14484a70a3c0';
+import { install as installBodies } from './bodies.js?v=14484a70a3c0';
+import { install as installViewGuns } from './viewguns.js?v=14484a70a3c0';
+import { install as installMaps, mapId, mapLayout, buildMap, loadMap } from './maps.js?v=14484a70a3c0';
+import { install as installThermal } from './thermal.js?v=14484a70a3c0';
+import { install as installFeel } from './feel.js?v=14484a70a3c0';
+import { install as installImpacts } from './impacts.js?v=14484a70a3c0';
+import { install as installStyles } from './styles.js?v=14484a70a3c0';
+import { install as installPost, tierAtLoad, patchChunks } from './post.js?v=14484a70a3c0';
+import { install as installReverb } from './reverb.js?v=14484a70a3c0';
+import { install as installFx } from './fx.js?v=14484a70a3c0';
+import { install as installShake } from './shake-feel.js?v=14484a70a3c0';
+import { install as installCues } from './cues.js?v=14484a70a3c0';
+import { install as installReport } from './report.js?v=14484a70a3c0';
+import { install as installCoach } from './coach.js?v=14484a70a3c0';
+import { install as installOptions, applyPalette } from './options.js?v=14484a70a3c0';
 
 const THREE = window.THREE;
 // The parts' shared context: filled in before anything is played (see docs/breakline/README.md).
@@ -601,7 +601,10 @@ function frame(now) {
 // Adaptive resolution: holds the display's frame rate. The display's interval is learnt from the quickest steady
 // frames; when frames run 12% over it for 1.5 s the picture drops a step (never below 1 pixel per CSS pixel, or 0.8
 // on a plain screen), and it climbs back after 6 s of headroom. Changes are at least 3 s apart.
-const Q = { base: Math.min(devicePixelRatio, 1.75), ratio: Math.min(devicePixelRatio, 1.75), refresh: 16.7, gaps: [], good: 0, bad: 0, at: 0 };
+// Phones start near where they would settle and do not climb back in play: every change of size stops the picture for a
+// moment while the graphics chip catches up.
+const handheld = matchMedia('(pointer: coarse)').matches, topRatio = Math.min(devicePixelRatio, handheld ? 1.25 : 1.75);
+const Q = { base: topRatio, ratio: topRatio, refresh: 16.7, gaps: [], good: 0, bad: 0, at: 0 };
 Q.floor = Math.min(Q.base, Math.max(.8, devicePixelRatio >= 2 ? 1 : .8));
 const adaptOff = new URLSearchParams(location.search).get('adapt') === '0';   // ?adapt=0 holds the resolution and the post chain as they are (measuring)
 function adapt(now, gap) {
@@ -616,7 +619,7 @@ function adapt(now, gap) {
   // resolution's floor it gives up its sharpen and a bloom level; they come back last.
   const post = ctx.post, floor = Q.ratio <= Q.floor;
   if (avg > Q.refresh * 1.12 && (!floor || post?.shed(1, true))) { if (floor) { Q.good = Q.bad = 0; Q.at = now; perfLog.spikes.push({ shed: post.shedLevel() }); } else if (++Q.bad >= 2) { Q.good = Q.bad = 0; Q.at = now; if (post?.shed(1)) perfLog.spikes.push({ shed: post.shedLevel() }); else { Q.ratio = Math.max(Q.floor, Q.ratio * .85); resize(); perfLog.spikes.push({ resize: Q.ratio }); } } }
-  else if (avg < Q.refresh * 1.03 && (Q.ratio < Q.base || post?.shedLevel())) { Q.bad = 0; if (++Q.good >= 4) { Q.good = 0; Q.at = now; if (Q.ratio < Q.base) { Q.ratio = Math.min(Q.base, Q.ratio * 1.1); resize(); } else post.shed(-1); } }
+  else if (!handheld && avg < Q.refresh * 1.03 && (Q.ratio < Q.base || post?.shedLevel())) { Q.bad = 0; if (++Q.good >= 4) { Q.good = 0; Q.at = now; if (Q.ratio < Q.base) { Q.ratio = Math.min(Q.base, Q.ratio * 1.1); resize(); } else post.shed(-1); } }
   else Q.good = Q.bad = 0;
 }
 function frameBody(now) {
@@ -720,7 +723,8 @@ function placeCamera(dt, now, alpha = 1) {
   if (Math.abs(camera.fov - fov) > .01) { camera.fov = fov; camera.updateProjectionMatrix(); }
 }
 
-function resize() { renderer.setPixelRatio(Q.ratio); renderer.setSize(innerWidth, innerHeight, false); camera.aspect = viewCam.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); viewCam.updateProjectionMatrix(); }
+let sizedW = 0, sizedH = 0;   // setPixelRatio already resizes the canvas: do it once, not twice
+function resize() { if (renderer.getPixelRatio() !== Q.ratio) renderer.setPixelRatio(Q.ratio); if (sizedW !== innerWidth || sizedH !== innerHeight) { sizedW = innerWidth; sizedH = innerHeight; renderer.setSize(innerWidth, innerHeight, false); } camera.aspect = viewCam.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); viewCam.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
 
 // ---------------------------------------------------------------- input
@@ -832,7 +836,7 @@ function maybeSplat() {
   if (splatStarted || splatQuery === '0' || (!splatQuery && !SPLAT_BY_DEFAULT)) return;
   if ((!splatQuery || splatQuery === '1') && (L.id !== 'nuapple' || phoneLike())) return;
   splatStarted = true;
-  import('./splat.js?v=bdacec849af7').then(m => m.install(ctx)).catch(e => console.warn('[breakline] the splat did not start; the Form look stays', e));
+  import('./splat.js?v=14484a70a3c0').then(m => m.install(ctx)).catch(e => console.warn('[breakline] the splat did not start; the Form look stays', e));
 }
 maybeSplat();
 // ---------------------------------------------------------------- online: net.js is fetched only when ONLINE is pressed
@@ -847,7 +851,7 @@ async function goOnline(code) {
   startAudio(); onlineNote('Connecting…');
   for (const b of ['online', 'room-join']) $(b).disabled = true;
   try {
-    if (!net) { const { createNet } = await import('./net.js?v=bdacec849af7'); net = createNet(ctx); window.breaklineNet = net; }
+    if (!net) { const { createNet } = await import('./net.js?v=14484a70a3c0'); net = createNet(ctx); window.breaklineNet = net; }
   } catch (e) { console.error(e); onlineNote('Online play did not load.', true); for (const b of ['online', 'room-join']) $(b).disabled = false; return; }
   net.join(code, { status: onlineNote, failed: () => { for (const b of ['online', 'room-join']) $(b).disabled = false; } });
 }
