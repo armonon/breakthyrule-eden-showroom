@@ -159,7 +159,9 @@ let failed = 0; const ok = (cond, label, extra = '') => { console.log(`${cond ? 
   // Design your garment → Make: garment, colour and a print carried over.
   const handed = await page.evaluate(async () => {
     const { ARTWORK_POOL } = await import('/labkit/artwork-pool.mjs'), id = ARTWORK_POOL.find(a => !a.explicit).id;
-    const { designAsProject } = await import('/site/lab-onmodel.mjs?v=84'), make = await import('/site/lab-make.mjs?v=85');
+    // The same module addresses the page uses (read from lab.js), or this would hand over to a second copy of Make.
+    const src = await (await fetch(document.querySelector('script[src*="/site/lab.js"]').src)).text(), at = name => '/site/' + src.match(new RegExp(name + '\\.mjs\\?v=[\\w-]+'))[0];
+    const { designAsProject } = await import(at('lab-onmodel')), make = await import(at('lab-make'));
     make.handOff(await designAsProject({ garment: 'tee', size: 'M', color: 'black', artwork: 'pick', picks: { front: [id], back: [] }, print: { x: 0, y: 0, scale: 1 } }));
     const P = btrMake.project; return { kind: P.kind, color: P.fabric.color, graphics: (P.graphics || []).length };
   });

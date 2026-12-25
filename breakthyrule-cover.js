@@ -29,7 +29,7 @@
  };
  const shuffle=list=>{const a=list.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
  const el=(tag,props={},children=[])=>{const node=Object.assign(document.createElement(tag),props);for(const child of [].concat(children))if(child!=null)node.append(child);return node;};
- const img=(src,alt,extra={})=>el('img',{src,alt,loading:'lazy',decoding:'async',draggable:false,...extra});
+ const img=(src,alt,extra={})=>el('img',{alt,loading:'lazy',decoding:'async',draggable:false,...extra,src});
 
  /* ---------- Lightbox ---------- */
  const lightbox=el('dialog',{id:'btr-lightbox'});

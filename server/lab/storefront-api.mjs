@@ -698,6 +698,7 @@ function createLab({ store, env = {}, stripe = null, square = null, artworkPool 
     if (!await store.set("staff/" + config.email, { email: config.email, role: "owner", passwordHash, active: true, at, addedBy: "owner-setup" }, { ifNew: true })) throw unavailable();
     return { ok: true, email: config.email };
   }
+  let noAccountHash = "";
   async function login(email, password, clientIP = "") {
     if (!secret) throw new LabError(503, "auth_unavailable", "Studio sign-in is not configured (LAB_SESSION_SECRET).");
     email = String(email || "").trim().toLowerCase();
@@ -715,7 +716,9 @@ function createLab({ store, env = {}, stripe = null, square = null, artworkPool 
         await store.set("staff/" + email, rec, { ifNew: true });
       }
     }
-    if (!rec || rec.active === false || !verifyPassword(password, rec.passwordHash)) {
+    // An address with no account is checked against a throwaway hash, so the time an answer takes doesn't tell which emails are staff.
+    const passwordOk = verifyPassword(password, rec ? rec.passwordHash : noAccountHash || (noAccountHash = hashPassword(crypto.randomBytes(24).toString("hex"))));
+    if (!rec || rec.active === false || !passwordOk) {
       throw new LabError(401, "unauthorized", "Wrong email or password.");
     }
     await store.delete(lockKey);
@@ -2240,6 +2243,8 @@ function createHandler(getLab, env = process.env) {
       }
       if (seg[0] === "admin") {
         if (is("POST", "admin", "login")) {
+          // One connection may not try account after account: the per-account limit in login() alone would let it.
+          await lab.limitVisitor("login", clientIP, 60);
           const b = body();
           return json(200, await lab.login(b.email, b.password, clientIP));
         }
