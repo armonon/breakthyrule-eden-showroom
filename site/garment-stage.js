@@ -84,7 +84,7 @@
  };
 
  // Single draggable viewer for the product page.
- window.createGarmentViewer=function(element,{wheelZoom=false,onFrame=null,spin=.45,cacheLimit=3,exposure=null,trueColour=false,studio=false}={}){
+ window.createGarmentViewer=function(element,{wheelZoom=false,onFrame=null,spin=.45,cacheLimit=3,exposure=null,trueColour=false,studio=false,foot=0}={}){// foot: pixels at the bottom covered by buttons; the piece stands above them
   if(!T||!window.ShowroomGLTFLoader)return null;
   const canvas=document.createElement('canvas');canvas.setAttribute('aria-hidden','true');element.append(canvas);
   let renderer;try{renderer=makeRenderer(canvas);}catch{canvas.remove();return null;}
@@ -104,7 +104,7 @@
    const entry={root:null,promise:null};roots.set(url,entry);
    entry.promise=showroomAssets.model(url).then(g=>{const root=entry.root=centre(g.scene);if(dead){dispose(root);return root;}trim();return root;}).catch(error=>{if(roots.get(url)===entry)roots.delete(url);throw error;});return entry.promise;
   }
-  function resize(){const w=element.clientWidth,h=element.clientHeight;if(!w||!h||dead)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();request();}
+  function resize(){const w=element.clientWidth,h=element.clientHeight;if(!w||!h||dead)return;renderer.setSize(w,h,false);camera.aspect=w/h;if(foot)camera.setViewOffset(w,h,0,foot/2,w,h);else camera.updateProjectionMatrix();request();}
   function active(){return !dead&&enabled&&onScreen&&pageActive();}
   function request(){if(!frame&&active())frame=requestAnimationFrame(draw);}
   function draw(time){frame=0;if(!active()){last=0;return;}const dt=Math.min((time-(last||time))/1000,.05);last=time;if(auto)yaw+=dt*spin;

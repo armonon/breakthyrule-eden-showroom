@@ -592,7 +592,8 @@
      0.1036,
      0.9851,
      0.9464
-    ]
+    ],
+    "sheer": true
    }
   },
   {
@@ -610,7 +611,8 @@
      0.2163,
      0.804,
      0.6313
-    ]
+    ],
+    "sheer": true
    }
   },
   {
@@ -628,7 +630,8 @@
      0.17,
      0.8916,
      0.58
-    ]
+    ],
+    "sheer": true
    }
   },
   {
@@ -879,7 +882,8 @@
      0.215,
      0.9706,
      0.9543
-    ]
+    ],
+    "sheer": true
    },
    "back": {
     "art": "/images/recreations/oh-allah-tee-back.webp",
@@ -1018,7 +1022,8 @@
      0.1529,
      0.9486,
      0.8093
-    ]
+    ],
+    "sheer": true
    }
   },
   {
@@ -1127,6 +1132,38 @@
      0.1436,
      0.9529,
      0.915
+    ]
+   }
+  },
+  {
+   "id": "bulletproof-tee",
+   "body": "tee",
+   "photos": [],
+   "cloth": "#edece9",
+   "tall": 1.495,
+   "back": {
+    "art": "/images/recreations/bulletproof-tee-back.webp",
+    "box": [
+     0.0288,
+     0.025,
+     0.9594,
+     0.8864
+    ]
+   }
+  },
+  {
+   "id": "veil-crewneck",
+   "body": "crew",
+   "photos": [],
+   "cloth": "#eeeae0",
+   "tall": 1.17,
+   "front": {
+    "art": "/images/recreations/veil-crewneck-front.webp",
+    "box": [
+     0.26,
+     0.2,
+     0.74,
+     0.3267
     ]
    }
   }

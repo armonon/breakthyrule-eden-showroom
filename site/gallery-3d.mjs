@@ -5,8 +5,8 @@ let engine = null, open = null, showing = false, turn = 0;
 const start = () => engine ||= (async () => {
   if (!window.THREE) await script('/assets/three.min.js?v=187');
   if (!window.showroomAssets) await script('/asset-loader.js?v=collection-eye-2');
-  if (!window.createGarmentViewer?.studio) await script('/site/garment-stage.js?v=studio-1');
-  return import('/site/recreations.mjs?v=2');
+  if (!window.createGarmentViewer?.studio) await script('/site/garment-stage.js?v=studio-2');
+  return import('/site/recreations.mjs?v=3');
 })().catch(e => { engine = null; throw e; });
 
 const h = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };

@@ -42,8 +42,9 @@ drawer.append(
     paymentNote,
     shippingField,
     h('label', { className: 'cart-note' }, h('span', { textContent: 'Note' }), note),
-    h('div', { className: 'cart-upsell', id: 'cart-upsell', hidden: true }),
-    status, checkout,
+    h('div', { className: 'cart-upsell', id: 'cart-upsell', hidden: true })),
+  // Its own foot, so on a short screen it can stay at the bottom while the lines and the options above scroll.
+  h('div', { className: 'cart-foot cart-pay' }, status, checkout,
     h('a', { className: 'cart-continue', href: '/lab', textContent: 'Keep building in the Lab ↗' }))
 );
 document.body.append(drawer);

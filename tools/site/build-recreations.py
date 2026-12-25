@@ -169,14 +169,18 @@ def one(job):
     row = {'id': item['id'], 'body': item['body'], 'photos': item['photos']}
     for name in ('front', 'back'):
         if name not in item: continue
-        side = item[name]; _, flat, art, box, cloth, ratio = lift(side, SCREENS.get(side.get('screen')))
+        side = item[name]
+        if 'file' in side:  # no photo to read: the picture as it is, where the box says
+            art = cv2.imread(str(ROOT / side['file']), cv2.IMREAD_UNCHANGED); cv2.imwrite(str(OUT / f"{item['id']}-{name}.webp"), art, [cv2.IMWRITE_WEBP_QUALITY, 88])
+            row.update({'cloth': item['cloth'], 'tall': item['tall'], name: {'art': f"/images/recreations/{item['id']}-{name}.webp", 'box': side['box']}}); continue
+        _, flat, art, box, cloth, ratio = lift(side, SCREENS.get(side.get('screen')))
         big = 1
         if 'art' in side: art, box, big = original(side, flat, cloth)
         if 'cloth' not in row: row['cloth'] = '#%02x%02x%02x' % tuple(int(round(v * 255)) for v in (np.array(side['dye']) / 255 if 'dye' in side else srgb(cloth))); row['tall'] = round(float(item.get('tall', ratio)), 3)
         bgra = (np.clip(art[..., [2, 1, 0, 3]], 0, 1) * 255).round().astype(np.uint8)
         cv2.imwrite(str(OUT / f"{item['id']}-{name}.webp"), bgra, [cv2.IMWRITE_WEBP_QUALITY, 88])
         down = side.get('shift', 0); box = [box[0], round(box[1] + down, 4), box[2], round(box[3] + down, 4)]
-        row[name] = {'art': f"/images/recreations/{item['id']}-{name}.webp", 'box': box}
+        row[name] = {'art': f"/images/recreations/{item['id']}-{name}.webp", 'box': box, **({'sheer': True} if side.get('sheer') else {})}
         if sheet:
             if big != 1: art = np.clip(cv2.resize(art.astype(np.float32), (round((box[2] - box[0]) * flat.shape[1]), round((box[3] - box[1]) * flat.shape[0])), interpolation=cv2.INTER_AREA), 0, 1)
             full = np.broadcast_to(srgb(cloth), flat.shape).astype(np.float32).copy(); y, x = round((box[1] - side.get('shift', 0)) * flat.shape[0]), round(box[0] * flat.shape[1])
