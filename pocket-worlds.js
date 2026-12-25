@@ -13,10 +13,12 @@ window.createPocketWorlds=function createPocketWorlds(T,scene,renderer,camera){
  const fadeVertex='vec4 world=modelMatrix*vec4(position,1.);vec4 view=viewMatrix*world;vDist=length(view.xyz);gl_Position=projectionMatrix*view;';
  const surface=new T.ShaderMaterial({polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1,
   uniforms:{fadeNear:{value:12},fadeFar:{value:90}},
-  vertexShader:`${fade}varying vec3 vNormal;varying float vHeight;void main(){${fadeVertex}vNormal=normalize(mat3(modelMatrix)*normal);vHeight=position.y;}`,
-  fragmentShader:`${fade}varying vec3 vNormal;varying float vHeight;
-  void main(){vec3 n=normalize(vNormal);float shade=n.y>.5?.86:n.y<-.5?.97:abs(n.x)>.5?.99:.95;
-   if(abs(n.y)<.5)shade*=1.-.14*exp(-max(vHeight,0.)*1.6);
+  vertexShader:`${fade}varying vec3 vNormal;varying float vHeight;varying vec2 vFloor;void main(){${fadeVertex}vNormal=normalize(mat3(modelMatrix)*normal);vHeight=position.y;vFloor=position.xz;}`,
+  fragmentShader:`${fade}varying vec3 vNormal;varying float vHeight;varying vec2 vFloor;
+  void main(){vec3 n=normalize(vNormal);float shade=n.y>.5?.79:n.y<-.5?.97:abs(n.x)>.5?.99:.95;
+   if(abs(n.y)<.5)shade*=1.-.2*exp(-max(vHeight,0.)*1.6);
+   // the floor is laid in slabs of 1.5 m: joints a hair wide, thinned out with distance, so the ground reads as you walk
+   if(n.y>.5){vec2 at=vFloor/1.5,wide=max(fwidth(at),vec2(1e-4)),near=abs(fract(at)-.5);vec2 joint=smoothstep(.5-.004-wide*1.2,vec2(.5)-.004+wide*.2,near)*clamp(.016/wide,0.,1.);shade*=1.-.16*max(joint.x,joint.y);}
    gl_FragColor=vec4(mix(vec3(shade),vec3(1.),smoothstep(fadeNear,fadeFar,vDist)),1.);
    #include <colorspace_fragment>
   }`});
