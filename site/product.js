@@ -60,6 +60,7 @@
   return modelTask;
  };
  let asked=false;const want3d=()=>{if(asked||!viewer||!g.model)return modelTask;asked=true;return start3d();};
+  if(g.openOn==='photo'){const board=document.createElement('script');board.src='/site/sticker-board.js?v=1';board.onload=()=>window.btrStickerBoard($('viewer'));document.head.append(board);}
  if(viewer&&g.model&&g.openOn==='photo'){$('viewer-status').textContent='Photographs';photoMode(true);for(const id of ['spin','front','back'])$(id).disabled=false;}
  else if(viewer&&g.model){asked=true;start3d();}
  else{$('viewer-status').textContent='Photographs';photoMode(true);}
