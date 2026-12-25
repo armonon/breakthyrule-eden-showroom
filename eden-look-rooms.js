@@ -658,7 +658,7 @@
    const shared=new Set(Object.values(m)),forget=r=>{r.held=false;st.released=(st.released||0)+1;r.G.traverse(o=>{if(!o.isMesh)return;o.geometry.dispose();if(!shared.has(o.material))o.material.map?.dispose();});};
    (function tick(){requestAnimationFrame(tick);try{const t=clock.getElapsedTime(),p=S._player?.()?.targetPosition;if(!p)return;
     let best=null,bd=1e9;for(const r of rooms){const d=Math.hypot(p.x-r.cx,p.z-r.cz);r.G.visible=d<r.r&&!r.wrecked;if(phone){if(r.G.visible)r.held=true;else if(r.held&&d>FORGET)forget(r);}if(d<bd){bd=d;best=r;}}
-    if(best&&bd<22){light.position.set(best.cx,best.y,best.cz);light.intensity=10*(1-Math.max(0,bd-10)/12);}else light.intensity=0;lamp?.set(0,light.position.x,light.position.y,light.position.z,light.intensity);
+    if(best&&bd<22){light.position.set(best.cx,best.y,best.cz);light.intensity=10*(1-Math.max(0,bd-10)/12);}else light.intensity=0;lamp?.set(0,light.position.x,light.position.y,light.position.z,light.intensity);window.edenMatrix?.lamp?.(light.position.x,light.position.y,light.position.z,best?.wrecked?0:light.intensity,best?.cx,best?.cz,(best?.L.w||0)/2,(best?.L.d||0)/2);
     dust.visible=!!best&&bd<best.r-6;if(dust.visible){const hw=best.L.w/2-1.2,hd=best.L.d/2-1.2,hh=Math.min(best.L.h-1,6);for(let i=0;i<DN;i++){const q=seedD[i],a=t*.07+q[3];
      dp[i*3]=best.cx+q[0]*hw+Math.sin(a)*.4;dp[i*3+1]=.4+((q[1]*hh+t*.04*(1+q[3]%1))%hh);dp[i*3+2]=best.cz+q[2]*hd+Math.cos(a*1.3)*.4;}dg.attributes.position.needsUpdate=true;}
     for(const k of ticks){if(Math.hypot(p.x-k.L.x,p.z-k.L.z)<30)k.f(t);}}catch(e){if(!st.tickError){st.tickError=String(e?.stack||e).slice(0,300);console.warn('look rooms tick',e);}}})();

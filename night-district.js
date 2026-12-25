@@ -49,6 +49,8 @@ window.createNightDistrict=function(T,scene,{stone,leafMat,layout,reduced,prepar
  // chosen facades (the temple's and theatre's fronts and the hotel's entrance), everything else is moonlit stone and
  // plaster. matrix-world.js honours a material's userData.mxWash over the wash its caller asks for.
  const OLD=!!document.body?.classList.contains('expedition-entry'),WASHED=new Set(['temple','playhouse','hotel']);
+ // the Playhouse's stage: worn boards (it was a black sheet)
+ const stageBoards=OLD?charcoal:new T.MeshStandardMaterial({color:0x7a5636,roughness:.8});if(!OLD){stageBoards.userData.mxKind='planks';stageBoards.userData.mxWash=false;}
  if(!OLD)for(const m of [plaster,marble,charcoal,brass,copper,velvet,glow,water])m.userData.mxWash=false;if(!OLD){velvet.userData.mxKind='cloth';water.userData.mxKind='water';}
  const walls=[],lamps=[],staticRoot=new T.Group(),surfaces=[],climbs=[];
  let gridOf=null;function wallGrid(){if(gridOf&&gridOf.n===walls.length&&gridOf.a===walls[0]&&gridOf.b===walls[walls.length-1])return gridOf;const cells=new Map();for(const W of walls){const m=.3,x0=Math.floor((W[0]-W[2]/2-m)/4),x1=Math.floor((W[0]+W[2]/2+m)/4),z0=Math.floor((W[1]-W[3]/2-m)/4),z1=Math.floor((W[1]+W[3]/2+m)/4);for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++){const k=x+','+z;let c=cells.get(k);if(!c)cells.set(k,c=[]);c.push(W);}}return gridOf={n:walls.length,a:walls[0],b:walls[walls.length-1],cells};}
@@ -133,7 +135,7 @@ window.createNightDistrict=function(T,scene,{stone,leafMat,layout,reduced,prepar
   }else if(s.id==='playhouse'){
    for(const side of [-1,1])for(let z=-5;z<=5;z+=5){column(p,side*6.5,z,4.1,.24);arch(p,side*6.5,3.8,z,1.2);}
    for(let x=-7;x<=7;x+=2.8){if(Math.abs(x)<2)continue;windowBay(shell,x,4.8,8.3,1.3,1.6);}
-   box(p,charcoal,0,.025,-4,12,.05,5);box(p,velvet,0,5.4,-6.6,12,1.4,.5);
+   box(p,stageBoards,0,.025,-4,12,.05,5);box(p,velvet,0,5.4,-6.6,12,1.4,.5);
    for(const side of [-1,1])for(let i=0;i<7;i++)mesh(p,shaft,velvet,side*(4.4+i*.23),2.7,-6.5,.22,5.4,.2);
    for(const side of [-1,1]){box(p,marble,side*5.8,3.6,-1,4,.25,8);for(let z=-4;z<=2;z+=1)mesh(p,shaft,brass,side*3.9,4.15,z,.035,1,.035);box(p,brass,side*3.9,4.65,-1,.09,.09,8);}
    // the stand-in's plain seats; the furnished room (eden-look-rooms.js) has real ones

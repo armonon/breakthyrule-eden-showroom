@@ -13,6 +13,9 @@
  const OLD=!!document.body?.classList.contains('expedition-entry');
  const GREEN='vec3(.16,1.,.42)';
  const time={value:0},strength={value:0},kit={value:null},program={value:null},scanA={value:null},scanB={value:null},detail={value:null};
+ // The lamp of the furnished room you are in or beside (eden-look-rooms.js): x y z and strength, and the room it lights
+ // (middle and half size on the ground), so the building's own floor and walls take the light its furniture takes.
+ const roomLamp={value:null},roomBox={value:null};
  // The scans, one layer each of two texture arrays (a lit material here is at the GPU's 16 samplers, so no surface may
  // cost more than it did): A rgb albedo + a height, B rg normal + b roughness. SCALE is tiles per metre of each scan.
  // 'planks' (weathered boards) dresses the landmarks' timber; its -m file carries a third band, one random tone per board
@@ -155,13 +158,14 @@
   if(interior){material.color.setRGB(.02,.022,.025);material.roughness=.08;material.metalness=0;}
   const form={value:new T.Vector4(1,0,1,0)},own=material.onBeforeCompile,key=material.customProgramCacheKey.bind(material);
   patched.set(material,form);
-  const ground=kind==='ground',road=kind==='road',wall=kind==='stone'||kind==='concrete'||facade,metal=kind==='metal',model=kind==='model',plain=kind==='plain',water=kind==='water',door=kind==='door',cloth=kind==='cloth',paned=interior||door;
+  const ground=kind==='ground',road=kind==='road',wall=kind==='stone'||kind==='concrete'||facade,metal=kind==='metal',model=kind==='model',plain=kind==='plain',water=kind==='water',door=kind==='door',cloth=kind==='cloth',paned=interior||door,lit=!OLD&&(model||wall||metal||plain||door||cloth||kind==='own');
   const flags=kind==='concrete'&&material.userData.mxLayer==='paving';  // the same, laid with the paving scan
   const lean=model&&!!(material.aoMap||material.lightMap||material.emissiveMap),useA=ground||road||wall||metal,useB=!lite&&useA,useD=(model&&!lean)||road&&!lite;scans(T,useA,useB);
   // A model keeps its own textures; close to, the stone grain is laid over its normals (the same one Eden and the expedition have always had).
   if(useD&&!detail.value){const t=detail.value=new T.TextureLoader().load('/assets/castle/wall-nor.webp?v=1');t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;}
   material.onBeforeCompile=(sh,r)=>{own.call(material,sh,r);
    Object.assign(sh.uniforms,{mxForm:form,mxTime:time,mxOn:strength,mxKit:kit});
+   if(lit){roomLamp.value??=new T.Vector4();roomBox.value??=new T.Vector4();sh.uniforms.mxRoomLamp=roomLamp;sh.uniforms.mxRoomBox=roomBox;}
    if(useA)sh.uniforms.mxScanA=scanA;if(useB)sh.uniforms.mxScanB=scanB;if(useD)sh.uniforms.mxNorA=detail;
    sh.vertexShader='varying vec3 vMx;uniform vec4 mxForm;\n'+(weathered?'attribute vec2 _weather;varying vec2 vMxW;\n':'')+(paned?'attribute vec3 aPane;attribute vec2 aPaneSize;varying vec3 vPane;varying vec2 vPaneS;\n':'')+sh.vertexShader.replace('#include <project_vertex>',`${weathered?'vMxW=_weather;':''}${paned?'vPane=(modelMatrix*vec4(aPane,1.)).xyz;vPaneS=aPaneSize;':''}
     if(mxForm.x<1.){float mxS=max(length(modelMatrix[0].xyz),.0001)*mix(9.,2.2,(1.-mxForm.x)*(1.-mxForm.x)),mxK=(1.-mxForm.x)*(1.-mxForm.x);transformed=mix(transformed,floor(transformed*mxS+.5)/mxS,mxK);}
@@ -357,13 +361,19 @@ ${OLD?`     float mxPool=.35+.65*pow(.5+.5*cos(mxUv.x*1.05),3.);totalEmissiveRad
      // A column here and there down a wall still shows the program running.
      if(mxCh>.972){float mxLen=26.,mxDrop=mod(mxCell.y+mxTime*(2.+mxCh*3.)*1.6+mxCh*997.,90.),mxTail=mxDrop<mxLen?exp(-mxDrop*.15):0.;
       if(mxTail>.01){float mxId=step(.5,mxBit(-mxCell.y+mxCell.x*64.));vec2 mxF=clamp(fract(mxP),.08,.92);float mxG=texture2D(mxKit,(vec2(mxId,0.)+vec2(mxF.x,1.-mxF.y))/8.).r;totalEmissiveRadiance+=${GREEN}*mxG*mxTail*.5*mxOn;}}}}`:''}`:''));
+   if(lit){f='uniform vec4 mxRoomLamp,mxRoomBox;\n'+f.replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+    // (after the district's baked light, which would otherwise shade the lamp away as if it hung outdoors)
+    if(mxRoomLamp.w>0.){vec2 mxIn=mxRoomBox.zw-abs(vMx.xz-mxRoomBox.xy);float mxInd=smoothstep(-.05,.25,min(mxIn.x,mxIn.y));
+     if(mxInd>0.){vec3 mxTo=mxRoomLamp.xyz-vMx;float mxDi=max(length(mxTo),.6),mxDt=dot(normal,normalize((viewMatrix*vec4(mxTo,0.)).xyz));
+      // straight light, and what the pale walls hand round into the corners the lamp does not see
+      reflectedLight.indirectDiffuse+=diffuseColor.rgb*(1.-metalnessFactor*.7)*RECIPROCAL_PI*vec3(1.,.565,.254)*mxRoomLamp.w*mxInd*(max(mxDt,0.)*pow(mxDi,-1.6)*pow2(saturate(1.-pow4(mxDi/16.)))+.03+.03*max(mxDt,0.));}}`);}
    if(ownMap){ // the building's own maps, read at world-space coordinates (normal maps follow: three derives their frame from the uv)
     f=f.replace(/#include <(map_fragment|normal_fragment_begin|normal_fragment_maps|roughnessmap_fragment|metalnessmap_fragment|aomap_fragment|emissivemap_fragment)>/g,(m,n)=>T.ShaderChunk[n]); // the uv names live inside these chunks
     const at=f.indexOf('void main()');f=f.slice(0,at)+'vec2 mxWuv=vec2(0.);\n'+f.slice(at).replace(/\bv(Map|NormalMap|RoughnessMap|MetalnessMap|AoMap|EmissiveMap)Uv\b/g,'mxWuv')
      .replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
     {vec3 mxQ=abs(normalize(cross(dFdx(vMx),dFdy(vMx))));mxWuv=(mxQ.y>max(mxQ.x,mxQ.z)?vMx.xz:(mxQ.x>mxQ.z?vec2(vMx.z,-vMx.y):vec2(vMx.x,-vMx.y)))*.4;}`);}
    sh.fragmentShader=f;};
-  material.customProgramCacheKey=()=>key()+'|mx17'+kind+lean+wash+lite+(flags?'flags':'')+(facade?layer:'')+(weathered?'w':'')+(fill?'f':'')+(own&&own!==T.Material.prototype.onBeforeCompile?String(own).length:'');
+  material.customProgramCacheKey=()=>key()+'|mx18'+kind+lean+wash+lite+(flags?'flags':'')+(facade?layer:'')+(weathered?'w':'')+(fill?'f':'')+(own&&own!==T.Material.prototype.onBeforeCompile?String(own).length:'');
   material.needsUpdate=true;return form;
  }
  function surface(T,object,{kind='model',skip=null,wash=false}={}){
@@ -487,5 +497,6 @@ ${OLD?`     float mxPool=.35+.65*pow(.5+.5*cos(mxUv.x*1.05),3.);totalEmissiveRad
   const edge=onRoad&&!OLD?smooth(1.25,2,Math.abs(x-11.7)+fine*.5-.2):0,dirt=edge*smooth(.3,.62,noise(x*.61,z*.61,2)+.45*edge);
   return {type,wet:type!=='earth'&&puddle&&dirt<.6,damp:type==='earth'?damp*.45:damp};
  }
- root.edenMatrix={sky,update,patch,surface,form,unform,wave,altar,build,ground,groundType:(x,z)=>ground(x,z).type,layers:LAYERS,strength,time,verses:VERSES,lines:LINES,inspect:()=>({strength:strength.value,forming:forming.length,leaving:leaving.length,clouds:up.length})};
+ root.edenMatrix={sky,update,patch,surface,form,unform,wave,altar,build,ground,groundType:(x,z)=>ground(x,z).type,layers:LAYERS,strength,time,verses:VERSES,lines:LINES,
+  lamp:(x,y,z,k,cx=x,cz=z,hw=8,hd=8)=>{roomLamp.value?.set(x,y,z,Math.max(0,k));roomBox.value?.set(cx,cz,hw,hd);},inspect:()=>({strength:strength.value,forming:forming.length,leaving:leaving.length,clouds:up.length})};
 })(window);

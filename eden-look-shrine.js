@@ -453,6 +453,7 @@
    // ---- a small reader and prompt (the game's own E handler stays in charge everywhere else)
    const css=document.createElement('style');css.textContent=`
 #shrine-prompt{position:fixed;left:50%;bottom:21%;transform:translateX(-50%);z-index:40;padding:9px 16px;border-radius:999px;background:rgba(18,13,9,.82);color:#f1dfb6;font:600 14px/1.2 Georgia,serif;letter-spacing:.04em;border:1px solid rgba(214,177,108,.55);cursor:pointer;display:none}
+#shrine-prompt{transition:bottom .2s}body:has(#btr-caption.on) #shrine-prompt{bottom:calc(17% + 78px)} /* clear of a spoken line */
 #shrine-card{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:41;width:min(460px,86vw);max-height:76vh;overflow:auto;padding:26px 28px 22px;background:#efe3c8 linear-gradient(#f3e8d0,#e3d3b0);color:#2c2014;border-radius:6px;box-shadow:0 18px 60px rgba(0,0,0,.55);border:1px solid #b08a50;font:16px/1.55 Georgia,serif;display:none}
 #shrine-card h3{margin:0 0 12px;font:700 19px/1.25 Georgia,serif;letter-spacing:.06em;text-transform:uppercase;color:#5a3a18}
 #shrine-card p{margin:0;white-space:pre-line}#shrine-card small{display:block;margin-top:16px;color:#7a6040;font-size:12px;letter-spacing:.05em}
