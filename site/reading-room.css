@@ -943,3 +943,29 @@ html.bkv-open{overflow:hidden}
 ::highlight(rdr-say){background-color:#f0cf72;color:#241a0c}
 .rdr-open .rr-toast{bottom:max(88px,calc(env(safe-area-inset-bottom) + 78px))!important}
 #btr-reader#btr-reader .rdr-page a:not(.rdr-cta,.rdr-ghost){color:var(--accent)!important}
+/* the book's own pictures: ink on the page, as wide as they were in print; press one to see it large */
+#btr-reader .rdr-fig{--fh:min(74vh,46em);break-inside:avoid;margin:1.25em 0;padding:0;border:0;text-align:center;text-indent:0;clear:both}
+#btr-reader .rdr-page .rdr-fig>button{display:block;box-sizing:border-box;width:min(100%,max(calc(var(--s)*100%),8.5em),calc(var(--fh)*var(--r)));min-width:44px;min-height:44px;aspect-ratio:var(--r);margin:0 auto;padding:0;border:0;border-radius:2px;background:none;cursor:zoom-in;overflow:hidden}
+#btr-reader .rdr-fig img{display:block;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .35s}
+#btr-reader .rdr-fig.is-in img{opacity:1}
+#btr-reader .rdr-fig:not(.is-in,.is-gone)>button{background:color-mix(in srgb,var(--ink) 7%,transparent)}
+#btr-reader .rdr-fig>button:hover{outline:1px solid var(--line);outline-offset:5px}
+#btr-reader .rdr-fig>button:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+#btr-reader .rdr-fig figcaption{max-width:32em;margin:.7em auto 0;font:italic .84em/1.42 var(--face);color:var(--soft);text-align:center;hyphens:manual}
+#btr-reader .rdr-fig.is-gone figcaption::before{content:"[Picture] "}
+#btr-reader[data-pages=book] .rdr-fig{--fh:calc(var(--th) - 7.5em);margin:.95em 0}
+#btr-reader[data-pages=book] .rdr-fig img{mix-blend-mode:normal}
+/* on a dark page the ink needs its paper back */
+#btr-reader:is([data-look=night],[data-look=bitmap]) .rdr-fig.is-ink>button{background:#d8c9a6;box-shadow:0 0 0 8px #d8c9a6;width:min(calc(100% - 16px),max(calc(var(--s)*100%),8.5em),calc(var(--fh)*var(--r)))}
+#btr-reader:is([data-look=night],[data-look=bitmap]) .rdr-fig{margin-block:1.6em}
+#btr-reader:is([data-look=night],[data-look=bitmap]) .rdr-fig figcaption{margin-top:1.3em}
+#btr-reader .rdr-large{position:fixed;inset:0;display:grid;grid-template-rows:minmax(0,1fr) auto;box-sizing:border-box;width:100vw;max-width:none;height:100vh;height:100dvh;max-height:none;margin:0;padding:0;border:0;background:#15110b;color:#f2e8d0;font:16px/1.45 Georgia,serif;--ink:#f2e8d0;--soft:#cdbf9d;--line:#6b5836;--accent:#d9c07a;--accent-ink:#1c140a}
+#btr-reader .rdr-large::backdrop{background:#000c}
+#btr-reader .rdr-large-stage{display:grid;place-items:center;min-height:0;padding:22px;container-type:size;cursor:zoom-out}
+#btr-reader .rdr-large-stage img{display:block;width:auto;height:auto;max-width:100cqw;max-height:100cqh;min-width:min(60cqw,420px);object-fit:contain;background:#efe6cf;box-shadow:0 14px 50px #000a;transition:rotate .3s;cursor:default}
+#btr-reader .rdr-large-stage[data-turn="1"] img{rotate:90deg}#btr-reader .rdr-large-stage[data-turn="2"] img{rotate:180deg}#btr-reader .rdr-large-stage[data-turn="3"] img{rotate:270deg}
+#btr-reader .rdr-large-stage:is([data-turn="1"],[data-turn="3"]) img{max-width:100cqh;max-height:100cqw}
+#btr-reader .rdr-large-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 24px;padding:12px 22px calc(14px + env(safe-area-inset-bottom));border-top:1px solid #4a3d25}
+#btr-reader .rdr-large-foot p{margin:0;min-width:0;flex:1 1 260px}#btr-reader .rdr-large-foot p :is(strong,span){display:block}#btr-reader .rdr-large-foot p span{color:#cdbf9d;font-size:14px}
+#btr-reader .rdr-large-foot div{display:flex;flex-wrap:wrap;gap:8px}#btr-reader .rdr-large-foot button{min-height:44px}
+@media(prefers-reduced-motion:reduce){#btr-reader .rdr-fig img,#btr-reader .rdr-large-stage img{transition:none}}

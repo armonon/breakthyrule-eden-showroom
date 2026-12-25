@@ -2,14 +2,16 @@
 // Text comes from site/data/reading/<book>.json (tools/site/build-reading-room.mjs). Beside the text: the Knowledge
 // Tree's sparks, the book's claims and then-and-now cards on the page that says them, readers' shared notes and your own.
 // Select text for highlight / note / quote card / copy. Listen reads aloud sentence by sentence (site/reading-voice.mjs).
+// The book's own pictures stand where they were printed (site/reading-pictures.mjs).
 // The text lies in an open book whose pages turn (site/book-pages.mjs), or scrolls (Look & text > Pages).
 // window.btrReader: open(slug, chapter, block), close(), state().
-import { h, icon, button, cover, toast, reduced, plural } from '/site/reading-ui.mjs?v=rra6c0552fac';
-import { books, book, markNow, pageAt, placeNow, readingTime, searchBook, snippet } from '/site/reading-data.mjs?v=rra6c0552fac';
-import { createBook } from '/site/book-pages.mjs?v=rra6c0552fac';
-import { createVoice, RATES, VOICES } from '/site/reading-voice.mjs?v=rra6c0552fac';
-import * as store from '/site/reading-store.mjs?v=rra6c0552fac';
-import { notesFor, shareNote } from '/site/reading-notes.mjs?v=rra6c0552fac';
+import { h, icon, button, cover, toast, reduced, plural } from '/site/reading-ui.mjs?v=rr20155f7910';
+import { books, book, markNow, pageAt, placeNow, readingTime, searchBook, snippet } from '/site/reading-data.mjs?v=rr20155f7910';
+import { createBook } from '/site/book-pages.mjs?v=rr20155f7910';
+import { figure, picturesOf } from '/site/reading-pictures.mjs?v=rr20155f7910';
+import { createVoice, RATES, VOICES } from '/site/reading-voice.mjs?v=rr20155f7910';
+import * as store from '/site/reading-store.mjs?v=rr20155f7910';
+import { notesFor, shareNote } from '/site/reading-notes.mjs?v=rr20155f7910';
 
 const PREFS = 'btr-reader-prefs';
 export const LOOKS = [['paper', 'Paper'], ['night', 'Night'], ['typewriter', 'Typewriter'], ['bitmap', 'Bitmap']];
@@ -63,6 +65,7 @@ function build() {
   document.body.append(root); makeVoice();
   let settleSize = 0, sized = ''; new ResizeObserver(([entry]) => { const { width, height } = entry.contentRect, now = Math.round(width) + 'x' + Math.round(height); if (now === sized || !width) return; const known = sized; sized = now; if (!known && ui.book.fits()) return; clearTimeout(settleSize); settleSize = setTimeout(() => { if (at && !root.hidden) relay(); }, 70); }).observe(ui.scroll);
   document.fonts?.addEventListener?.('loadingdone', () => { if (at && !root.hidden && ui.book.on) relay(); });
+  ui.page.addEventListener('btr:figure-size', () => { if (at && ui.book.on) relay(); });
   ui.page.addEventListener('toggle', () => { if (at && ui.book.on) relay(); }, true);
   let ticking = false;
   ui.scroll.addEventListener('scroll', () => { hideSel(); if (!ticking) { ticking = true; requestAnimationFrame(() => { ticking = false; track(); }); } }, { passive: true });
@@ -140,6 +143,7 @@ export async function open(slug, c = null, b = 0, { find = '', fromPage = false 
   render(b);
   ui.book.el.style.setProperty('--cloth', entry.cloth || `hsl(${entry.hue ?? 30} 30% 20%)`);
   setTimeout(() => { if (at && !root.hidden) voice.warm(); }, 2500);
+  if (data.outside && !data.pics) latePictures(data);
   if (fresh) ui.book.openUp(cover(entry, 'bk-lid-cover'), entry.cloth || `hsl(${entry.hue ?? 30} 30% 20%)`);
 }
 export function close() {
@@ -180,7 +184,7 @@ function render(b = 0) {
   hideSel(); closeSlip(); ui.pop.hidden = true;
   ui.chapter.firstChild.textContent = c < 0 ? 'Cover & contents' : shortChapter(data, c);
   ui.page.replaceChildren(...(c < 0 ? coverPage() : chapterPage()).filter(Boolean), h('i', { className: 'bk-last' }));
-  ui.page.dataset.kind = c < 0 ? 'cover' : 'chapter';
+  ui.page.dataset.kind = c < 0 ? 'cover' : 'chapter'; at.figures = null; if (c >= 0) setPictures();
   address(Number(b) || null);
   document.title = (c < 0 ? data.title : shortChapter(data, c) + ' · ' + data.title) + ' — Break Thy Rule';
   ui.scroll.scrollTop = 0; setPages();
@@ -191,6 +195,23 @@ function render(b = 0) {
   ui.page.focus({ preventScroll: true });
   if (!ui.drawer.hidden && ui.drawer.dataset.mode === 'contents') drawer('contents', true);
 }
+// An outside book's pictures come a little after its text: they are set in without losing the reader's place.
+async function latePictures(data) {
+  const pics = await picturesOf(data); if (!pics?.length) return;
+  while (at?.data === data && ui.book.turning) await new Promise(done => setTimeout(done, 200));
+  if (at?.data !== data || root.hidden) return; if (at.c < 0) { const facts = ui.page.querySelector('.rdr-facts'); if (facts && !facts.querySelector('.rdr-pics-n')) facts.append(h('span', { className: 'rdr-pics-n', textContent: ` · ${plural(pics.length, 'picture')}` })); return; }
+  if (!pics.some(pic => pic.c === at.c)) return; const b = topBlock(), start = ui.book.on ? ui.book.k === 0 : ui.scroll.scrollTop < 40; setPictures(); if (ui.book.on || !start) relay(start ? 0 : b); if (start && ui.book.on) ui.book.show(0);
+}
+// The pictures of the open chapter, each after its paragraph; the line that was its caption now stands under it.
+function setPictures() {
+  const { data, c, blocks } = at, pics = (data.pics || []).filter(pic => pic.c === c); if (!pics.length) return;
+  for (const key of data.picsHide || []) { const [cc, b] = key.split(':').map(Number); if (cc !== c) continue; const row = blocks.get(b)?.row || at.captions.get(b); if (row && !row.querySelector('.rdr-note')) { row.remove(); blocks.delete(b); } }
+  const after = new Map(), rows = [...ui.page.querySelectorAll('[data-b]')].map(row => [Number(row.dataset.b), row]);
+  for (const pic of pics) { const place = after.get(pic.b) || rows.findLast(([b]) => b <= pic.b)?.[1] || ui.page.querySelector('.rdr-chapter-head'), box = figure(pic, data); if (!place) continue; place.after(box); after.set(pic.b, box); }
+  at.figures = [...ui.page.querySelectorAll('.rdr-fig')];
+}
+// Pictures on the pages about to be turned to are fetched ahead; the browser alone would wait until they show.
+function nearPictures() { if (at?.figures && ui.book.on) for (const box of at.figures) { const img = box.querySelector('img'); if (img?.loading !== 'lazy') continue; const [k] = ui.book.pagesOf(box); if (k >= ui.book.k - 2 && k < ui.book.k + ui.book.n + 4) img.loading = 'eager'; } }
 function go(c, b = 0) {
   const listening = voice.on && c >= 0 && b !== 'end'; voice.stop(); const change = () => { at.c = c; at.find = ''; render(b); if (listening) voice.start(Number(b) || 0); };
   if (ui.book.on) ui.book.animate(c < at.c ? -1 : 1, change); else change();
@@ -218,7 +239,7 @@ function pageLabel(k, count) {
   return { head: k % 2 || ui.book.n === 1 ? shortChapter(data, c) : data.title, foot: `${k + 1} of ${count}${print ? ' · p. ' + print + (ui.book.n === 1 ? '' : ' in print') : ''}${(k % 2 || ui.book.n === 1) && k < count - 2 ? ' · ' + readingTime(wordsOf(data.chapters[c]) * (1 - k / count)) + ' left' : ''}` };
 }
 function pageShown() {
-  if (!at) return; hideSel(); closeSlip(); track(); markState(); strayed();
+  if (!at) return; hideSel(); closeSlip(); track(); markState(); strayed(); nearPictures();
   const { book: pages } = ui; if (at.c >= 0 && at.end && pages.pagesOf(at.end)[0] < pages.k + pages.n) chapterEnd();
 }
 function chapterEnd() {
@@ -251,7 +272,7 @@ function coverPage() {
         h('h1', { textContent: data.title }),
         h('p', { className: 'rdr-byline', textContent: [data.author, data.year, data.credit].filter(Boolean).join(' · ') }),
         h('p', { className: 'rdr-lede', textContent: data.lede }),
-        h('p', { className: 'rdr-facts', textContent: `${plural(data.chapters.length, data.outside ? 'part' : 'chapter')} · about ${readingTime(total)} of reading · ${data.outside ? 'the whole text, from ' + data.credit : 'public domain, the whole text'}` }),
+        h('p', { className: 'rdr-facts', textContent: `${plural(data.chapters.length, data.outside ? 'part' : 'chapter')} · about ${readingTime(total)} of reading · ${data.outside ? 'the whole text, from ' + data.credit : 'public domain, the whole text'}${data.pics?.length ? ' · ' + plural(data.pics.length, 'picture') : ''}` }),
         h('p', { className: 'rdr-actions' },
           button(resume ? `Continue: ${shortChapter(data, saved.c)}` : 'Start reading', { icon: 'book', className: 'rdr-cta', onclick: () => resume ? go(saved.c, saved.b) : go(0) }),
           resume && button('Start over', { className: 'rdr-ghost', onclick: () => go(0) }),
@@ -308,13 +329,13 @@ function chapterPage() {
   const add = (b, note) => { if (!placed.has(b)) placed.set(b, []); placed.get(b).push(note); };
   for (const note of data.notes) if (note.c === c) add(note.b, { kind: note.k, ...note });
   let pending = [], start = true;
-  at.blocks = new Map(); at.prints = null;
+  at.blocks = new Map(); at.captions = new Map(); at.prints = null;
   chapter.b.forEach((block, b) => {
     if (block[0] === 's') { pending.push({ kind: 'spark', t: block[1], x: block[2] }); return; }
-    if (block[0] === 'h') { out.push(h('h2', { className: 'rdr-h', textContent: block[1] })); start = true; return; }
+    if (block[0] === 'h') { out.push(h('h2', { className: 'rdr-h', data: { b }, textContent: block[1] })); start = true; return; }
     if (block[0] === 'x') return;
-    if (block[0] === 'c') { out.push(h('p', { className: 'rdr-cap', textContent: block[1] })); return; }
-    if (block[0] === 'f') { out.push(h('p', { className: 'rdr-fn', textContent: block[1] })); return; }
+    if (block[0] === 'c') { const row = h('p', { className: 'rdr-cap', data: { b }, textContent: block[1] }); at.captions.set(b, row); out.push(row); return; }
+    if (block[0] === 'f') { out.push(h('p', { className: 'rdr-fn', data: { b }, textContent: block[1] })); return; }
     if (block[0] === 'n') { out.push(h('details', { className: 'rdr-foot' }, h('summary', { textContent: `Footnotes from the printed pages (${block[1].length})` }), h('ol', {}, ...block[1].map(text => h('li', { textContent: text }))))); return; }
     const notes = h('aside', { className: 'rdr-notes', ariaLabel: 'Notes on this passage' }, ...pending.map(note => noteCard(note)), ...(placed.get(b) || []).map(note => noteCard(note)));
     pending = [];
@@ -559,7 +580,7 @@ function noteEditor(parts, existing = null, rect = null) {
   area.focus();
 }
 async function quote(text, b) {
-  const { openQuoteCard } = await import('/site/quote-card.mjs?v=rra6c0552fac');
+  const { openQuoteCard } = await import('/site/quote-card.mjs?v=rr20155f7910');
   store.count('cards');
   const { data, c, slug } = at;
   openQuoteCard({ quote: text, title: data.title, author: data.author, year: data.year, page: pageAt(data.chapters[c], b), look: lookNow(), link: `${location.origin}/archive#read/${slug}/${c + 1}/b${b}` });

@@ -2,13 +2,13 @@
 // book, a random book), plus the reader's card. Stars on the books come from site/book-view.mjs. The reader itself is
 // site/reader.mjs; saved state site/reading-store.mjs; the books site/data/reading/ (tools/site/build-reading-room.mjs).
 // window.btrReading: state(), randomBook(), search(query), card().
-import { h, icon, button, cover, toast, dialog, reduced, plural } from '/site/reading-ui.mjs?v=rra6c0552fac';
-import { books, book, pageAt, readingTime, searchAll, snippet } from '/site/reading-data.mjs?v=rra6c0552fac';
-import * as store from '/site/reading-store.mjs?v=rra6c0552fac';
-import { openFromPage, route } from '/site/reader.mjs?v=rra6c0552fac';
-import { reading, readingRow } from '/site/collection.mjs?v=rra6c0552fac';
-import { SIGN, BOXES, planNow } from '/site/bookcase-still.mjs?v=rra6c0552fac';
-import { circleSession } from '/site/reading-notes.mjs?v=rra6c0552fac';
+import { h, icon, button, cover, toast, dialog, reduced, plural } from '/site/reading-ui.mjs?v=rr20155f7910';
+import { books, book, pageAt, readingTime, searchAll, snippet } from '/site/reading-data.mjs?v=rr20155f7910';
+import * as store from '/site/reading-store.mjs?v=rr20155f7910';
+import { openFromPage, route } from '/site/reader.mjs?v=rr20155f7910';
+import { reading, readingRow } from '/site/collection.mjs?v=rr20155f7910';
+import { SIGN, BOXES, planNow } from '/site/bookcase-still.mjs?v=rr20155f7910';
+import { circleSession } from '/site/reading-notes.mjs?v=rr20155f7910';
 
 const $ = id => document.getElementById(id);
 const VIEW = 'btr-read-view';
@@ -105,7 +105,7 @@ async function drawCase(mount) {
   try {
     if (still) { host.querySelector('img').loading = 'eager'; if (navigator.connection?.saveData || !canDraw()) return; await settled(); if (turn !== caseTurn) return; }
     if (!window.btrSoftwareGL) await import('/site/gpu.js').catch(() => {}); if (window.btrSoftwareGL?.() && !/[?&]case=3d/.test(location.search)) throw new Error('no graphics chip');
-    const [{ mountBookcase }, { CLOTHS, motifFor }] = await Promise.all([import('/site/bookcase.mjs?v=rra6c0552fac'), import('/site/bookcase-art.mjs?v=rra6c0552fac')]); if (turn !== caseTurn) return;
+    const [{ mountBookcase }, { CLOTHS, motifFor }] = await Promise.all([import('/site/bookcase.mjs?v=rr20155f7910'), import('/site/bookcase-art.mjs?v=rr20155f7910')]); if (turn !== caseTurn) return;
     const families = Object.values(CLOTHS), areas = [...new Set(list.map(entry => entry.area))].sort(), pick = (key, area) => { const family = families[area < 0 ? slugHash(key) % families.length : area % families.length]; return family[slugHash(key) % family.length]; };
     const ours = items.ours.map(item => ({ ...item, cloth: item.entry.cloth || pick(item.key, areas.indexOf(item.entry.area)), motif: motifFor(item.title) }));
     let shown = null, early = false;

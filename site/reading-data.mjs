@@ -120,7 +120,7 @@ function gutenbergChapters(text) {
   for (let i = 0; i < parts.length; i++) {
     if (opens >= 0 && i >= opens && i < body) continue;
     const { lines: list, gap: before, text: whole } = parts[i], next = parts[i + 1], key = keyOf(whole);
-    if (/^\[Illustration[^\]]*\]$/i.test(whole)) { const said = whole.slice(1, -1).replace(/^Illustration:?\s*/i, ''); if (said && now.head) now.b.push(['c', dress(said)]); continue; }
+    if (/^\[Illustration[^\]]*\]$/i.test(whole) || /^\[Illustration:?\s*\] *\P{Ll}{3,120}$/u.test(whole.replace(/^\[illustration/i, "[Illustration")) && whole.length < 160) { const said = whole.replace(/^\[Illustration:?\s*|\]\s*/gi, '').trim(); if (said && now.head) now.b.push(['c', dress(said)]); continue; }
     if (/^[\s*·•.—-]+$/.test(whole)) { if (now.b.length) now.b.push(['h', '❦']); continue; }
     const short = list.length <= 4 && whole.length <= 170, firstKey = keyOf(list[0]);
     if (short && (before > 1 || BARE.test(whole) && COUNTED.test(whole)) && (names.has(key) || COUNTED.test(whole) && !/[,;]$/.test(whole) && (whole.length < 90 || list[0].trim().length < 40) || HEADING.test(whole) && whole.length <= 90 && !(listed && /^[IVXLC\d]+\.?$/i.test(whole)))) {
@@ -208,6 +208,7 @@ export function bookFromText(slug, raw, about = {}) {
   // a scan prints its chapter's name at the head of every page: only the first counts
   let label = '', cut = false;
   const fresh = name => {
+    if (about.ocr && /(?:^|\s)CHAP\.?$/.test(name)) return false; // "72 FISHING CHAP.": the head of a page
     const tag = LABEL.exec(name)?.[0].toLowerCase().replace(/\W+/g, '') || '', rest = letters(tag ? name.slice(LABEL.exec(name)[0].length) : name.replace(/[\s.]+[\divxlcj]{1,6}\W*$/i, ''));
     if (tag ? tag === label && (!rest || seen.some(one => sameHead(one, rest))) : seen.some(one => sameHead(one, rest))) return false;
     if (tag) label = tag; if (rest) seen.push(rest); return true;

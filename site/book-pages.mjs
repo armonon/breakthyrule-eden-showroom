@@ -3,7 +3,7 @@
 // paragraph stays one text node (highlights, search, notes and reading aloud all work on it). A turn is a leaf cut in
 // upright strips that each lean a little further than the one before, so the paper bends; its two faces are copies.
 // Paper, endpaper and desk: tools/site/build-reader-paper.py. Look: `.bk-*` at the end of site/reading-room.css.
-import { h, icon, reduced } from '/site/reading-ui.mjs?v=rra6c0552fac';
+import { h, icon, reduced } from '/site/reading-ui.mjs?v=rr20155f7910';
 
 const STRIPS = 13, clamp = (n, a, b) => Math.max(a, Math.min(b, n)), ease = t => t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
 
