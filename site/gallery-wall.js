@@ -9,7 +9,9 @@ if(!document.querySelector("script[data-breakthyrule-instagram-gallery]")){
   'use strict';
   const BATCH = 14;
   const WINDOW = 15; // At most 210 live photo buttons, regardless of scroll depth.
-  const labels = {all: 'All', worn: 'Worn', garments: 'Garments', inspiration: 'Inspiration'};
+  const labels = {all: 'All', worn: 'Worn', garments: 'Garments', inspiration: 'Inspiration', remade: 'In 3D'};
+  const remade = item => window.btrRemade?.[item.id] || ''; // site/gallery-remade.js: the photo's 3D version
+  const belongs = (item, key) => key === 'all' || (key === 'remade' ? Boolean(remade(item)) : item.category === key);
   const clockwisePhotos = new Set(['original-product-100-img_6652', 'original-product-101-img_6653', 'original-product-war-tee-back']);
   let instance = null;
 
@@ -398,7 +400,7 @@ if(!document.querySelector("script[data-breakthyrule-instagram-gallery]")){
       state.playbackMode = 'finite';
       state.cycleBase = 0;
       state.filter = value;
-      state.pool = value === 'all' ? items : items.filter(item => item.category === value);
+      state.pool = value === 'all' ? items : items.filter(item => belongs(item, value));
       state.records = [];
       state.nodes = new Map();
       state.cycleQueues = new Map();
@@ -558,6 +560,8 @@ if(!document.querySelector("script[data-breakthyrule-instagram-gallery]")){
         } catch (_) { /* Uploaded and archive photos have no outbound post. */ }
       }
       dialog.classList.remove('is-graphic');
+      // site/gallery-3d.mjs offers the 3D version of a photographed piece.
+      window.dispatchEvent(new CustomEvent('btr:gallery-photo', {detail: {dialog, remade: remade(item)}}));
       return true;
     }
 
@@ -613,7 +617,8 @@ if(!document.querySelector("script[data-breakthyrule-instagram-gallery]")){
     }, {passive: true});
 
     for (const [key, label] of Object.entries(labels)) {
-      const amount = key === 'all' ? items.length : items.filter(item => item.category === key).length;
+      const amount = items.filter(item => belongs(item, key)).length;
+      if (key === 'remade' && !amount) continue;
       const button = element('button');
       button.type = 'button';
       button.append(document.createTextNode(label));

@@ -460,3 +460,8 @@ html:is([data-btr-theme=cave],[data-archive-theme=night]) #archive-market #sideb
 #archive-market #library-topics:empty{min-height:70vh}
 #archive-market #library-categories:empty{min-height:130vh}
 @media(max-width:700px){#archive-market .reading-layout[data-view=library]>.reading-sidebar{order:2}}
+/* While a tab's contents are still arriving, keep its column a screen tall, so what stands under it (the Knowledge
+   Tree link, the footer, the notes under the Forum's list) waits below the screen instead of jumping down it. */
+#archive-market .reading-layout{min-height:100vh;min-height:100svh}
+#archive-market #circle-feed,#archive-market #shelf:empty{min-height:100vh;min-height:100svh}
+#archive-market .forum-feed-view.is-waiting .forum-starters~*{visibility:hidden}

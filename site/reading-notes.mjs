@@ -39,7 +39,7 @@ export function sharedNotes(force = false) {
 }
 export async function notesFor(slug, c) { return (await sharedNotes()).filter(note => note.slug === slug && (c == null || note.c === c)); }
 async function community() {
-  if (!client) client = (await import('/site/community-feed.mjs?v=starters-1')).createCommunityClient();
+  if (!client) client = (await import('/site/community-feed.mjs?v=starters-2')).createCommunityClient();
   return client;
 }
 // Your Circle identity, if this browser has one: the guest the Forum posts as. `create` makes one.

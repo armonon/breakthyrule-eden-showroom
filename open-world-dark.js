@@ -20,12 +20,12 @@ G.createOpenWorldDark=function({T,scene,camera,renderer,lights=[],garden=null,ph
  const bounce=new T.HemisphereLight(0xffe9cc,0x8a7c68,0);bounce.name='Torch bounce';scene.add(bounce);
 
  /* ------------------------------------------------------------------ the torch */
- const torch=new T.SpotLight(0xffecd0,0,REACH,.43,.62,.9)/* falls off gently, so a door at arm's length is not a white disc */;torch.name='Torch';torch.userData.torch=true;
+ const torch=new T.SpotLight(0xffecd0,0,REACH,.47,.9,.9)/* falls off gently, so a door at arm's length is not a white disc */;torch.name='Torch';torch.userData.torch=true;
  if(!phone){torch.castShadow=true;torch.shadow.mapSize.set(1024,1024);torch.shadow.camera.near=.35;torch.shadow.bias=-.0006;torch.shadow.normalBias=.03;torch.shadow.radius=2.5;
   // What a cheap reflector throws: a hot middle, a dark ring, a bright ring, and smears.
   const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,256,256);
-  const r=g.createRadialGradient(128,128,0,128,128,128);for(const [k,v] of [[0,255],[.16,250],[.30,176],[.42,140],[.50,166],[.56,150],[.72,84],[.9,34],[1,0]])r.addColorStop(k,`rgb(${v},${v},${Math.round(v*.96)})`);g.fillStyle=r;g.fillRect(0,0,256,256);
-  let s=77;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;g.globalCompositeOperation='multiply';for(let i=0;i<26;i++){const a=rnd()*6.28,d=rnd()*96,x=128+Math.cos(a)*d,y=128+Math.sin(a)*d,q=8+rnd()*30,m=g.createRadialGradient(x,y,0,x,y,q),v=190+rnd()*40|0;m.addColorStop(0,`rgb(${v},${v},${v})`);m.addColorStop(1,'#fff');g.fillStyle=m;g.fillRect(x-q,y-q,q*2,q*2);}
+  const r=g.createRadialGradient(128,128,0,128,128,128);for(const [k,v] of [[0,255],[.18,244],[.34,196],[.46,168],[.55,172],[.66,132],[.80,72],[.92,26],[1,0]])r.addColorStop(k,`rgb(${v},${v},${Math.round(v*.96)})`);g.fillStyle=r;g.fillRect(0,0,256,256);
+  let s=77;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;g.globalCompositeOperation='multiply';for(let i=0;i<26;i++){const a=rnd()*6.28,d=rnd()*96,x=128+Math.cos(a)*d,y=128+Math.sin(a)*d,q=8+rnd()*30,m=g.createRadialGradient(x,y,0,x,y,q),v=214+rnd()*30|0;m.addColorStop(0,`rgb(${v},${v},${v})`);m.addColorStop(1,'#fff');g.fillStyle=m;g.fillRect(x-q,y-q,q*2,q*2);}
   torch.map=new T.CanvasTexture(c);torch.map.colorSpace=T.SRGBColorSpace;}
  scene.add(torch,torch.target);
  const POWER=phone?92:135;let on=true,trouble=0,level=1,burst=0,dim=1,dead=0,stutter=0,clock=0,seed=1,cutUntil=0;
@@ -34,17 +34,18 @@ G.createOpenWorldDark=function({T,scene,camera,renderer,lights=[],garden=null,ph
  const listeners=[];
 
  /* ------------------------------------------- unlit things are seen by the torch only */
- const U={edenBeamDir:{value:new T.Vector3(0,0,-1)},edenBeamLens:{value:new T.Vector4(1,1,1,1)},edenBeamPow:{value:new T.Vector4(1,Math.cos(.43),Math.cos(.43*.38),REACH)}};
+ const U={edenBeamDir:{value:new T.Vector3(0,0,-1)},edenBeamLens:{value:new T.Vector4(1,1,1,1)},edenBeamPow:{value:new T.Vector4(1,Math.cos(.47),Math.cos(.47*.34),REACH)}};
  const HEAD=`uniform vec3 edenBeamDir;uniform vec4 edenBeamLens,edenBeamPow;
 float edenBeam(){vec2 n=(gl_FragCoord.xy/edenBeamLens.zw*2.-1.)*edenBeamLens.xy;vec3 v=normalize(vec3(n,-1.));float d=1./max(1e-5,gl_FragCoord.w),k=clamp(1.-pow(d/edenBeamPow.w,2.),0.,1.);
  return edenBeamPow.x*smoothstep(edenBeamPow.y,edenBeamPow.z,dot(v,edenBeamDir))*k*k;}
 `;
  const seen=new WeakSet(),plain=T.Material.prototype.customProgramCacheKey;let patched=0;
  function wrap(m,out){
+  if(out){m.visible=false;patched++;return;}// a glow that gives no light is not worth drawing
   const before=m.onBeforeCompile,key=m.customProgramCacheKey,oldKey=key===plain?before.toString():null;
   m.onBeforeCompile=function(sh,r){before.call(this,sh,r);Object.assign(sh.uniforms,U);if(!/void\s+main\s*\(/.test(sh.fragmentShader))return;
-   sh.fragmentShader=HEAD+sh.fragmentShader.replace(/void\s+main\s*\(\s*(void)?\s*\)/,'void edenUnlit()')+'\nvoid main(){edenUnlit();gl_FragColor.rgb*='+(out?'0.':'edenBeam()')+';}';};
-  m.customProgramCacheKey=function(){return (oldKey??key.call(this))+(out?'|out':'|torch');};m.needsUpdate=true;patched++;
+   sh.fragmentShader=HEAD+sh.fragmentShader.replace(/void\s+main\s*\(\s*(void)?\s*\)/,'void edenUnlit()')+'\nvoid main(){edenUnlit();gl_FragColor.rgb*='+'edenBeam()'+';}';};
+  m.customProgramCacheKey=function(){return (oldKey??key.call(this))+'|torch';};m.needsUpdate=true;patched++;
  }
  // The glow of a street lamp or a lit sign is a light too, and it is out: only what lies there to be found keeps its shine.
  function dress(m,found=false){
@@ -69,6 +70,13 @@ float edenBeam(){vec2 n=(gl_FragCoord.xy/edenBeamLens.zw*2.-1.)*edenBeamLens.xy;
    fragmentShader:'varying float a;void main(){float d=length(gl_PointCoord-.5);gl_FragColor=vec4(vec3(1.,.93,.8)*.34*a*smoothstep(.5,.1,d),1.);}'});
   const o=new T.Points(g,m);o.name='Dust in the torch';o.frustumCulled=false;o.raycast=()=>{};o.userData.noHit=true;scene.add(o);return {o,time,eye};})();
 
+ /* ------------------------------------------- the beam itself, faint in the cold air */
+ const shaft=(()=>{const L=15,g=new T.ConeGeometry(Math.tan(.36)*L,L,phone?18:36,1,true);g.translate(0,-L/2,0);g.rotateX(Math.PI/2);// its point at the lamp, opening along -z
+  const u={k:{value:0},time:{value:0}},m=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,uniforms:u,
+   vertexShader:'varying vec3 p,e,n;void main(){p=position;vec4 v=modelViewMatrix*vec4(position,1.);e=normalize(-v.xyz);n=normalize(normalMatrix*normal);gl_Position=projectionMatrix*v;}',
+   fragmentShader:`uniform float k,time;varying vec3 p,e,n;float h(vec3 q){q=fract(q*.3183+.1);q*=17.;return fract(q.x*q.y*q.z*(q.x+q.y+q.z));}float N(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z);}
+void main(){float d=-p.z,edge=pow(abs(dot(normalize(n),normalize(e))),1.6),a=smoothstep(.6,2.6,d)*(1.-smoothstep(5.,14.,d)),s=.55+.75*N(p*.55+vec3(time*.10,-time*.05,time*.16));gl_FragColor=vec4(vec3(1.,.93,.80)*k*a*edge*s,1.);}`});
+  m.userData.selfLit=true;const o=new T.Mesh(g,m);o.name='Torch beam';o.frustumCulled=false;o.raycast=()=>{};o.userData.noHit=o.userData.selfLit=true;o.renderOrder=4;scene.add(o);return {o,u};})();
  const size=new T.Vector2();
  function update(dt,{speed=0,airborne=false}={}){
   clock+=dt;
@@ -86,7 +94,7 @@ float edenBeam(){vec2 n=(gl_FragCoord.xy/edenBeamLens.zw*2.-1.)*edenBeamLens.xy;
   // The same beam for unlit things, in view space.
   renderer.getDrawingBufferSize(size);const t=renderer.getRenderTarget();if(t)size.set(t.width,t.height);
   const h=Math.tan(camera.fov*Math.PI/360)/camera.zoom;U.edenBeamLens.value.set(h*camera.aspect,h,size.x,size.y);U.edenBeamDir.value.copy(dir).applyQuaternion(spin.copy(camera.quaternion).invert());U.edenBeamPow.value.x=level*1.1;
-  dust.time.value=clock;dust.eye.value.copy(camera.position);dust.o.visible=level>.05;
+  dust.time.value=clock;dust.eye.value.copy(camera.position);dust.o.visible=level>.05;shaft.o.visible=level>.05;shaft.o.position.copy(at);shaft.o.quaternion.copy(q);shaft.u.k.value=.050*level*dim;shaft.u.time.value=clock;
   scene.background.copy(BLACK);if(scene.fog){scene.fog.color.copy(BLACK);scene.fog.density=.021;}if(garden)garden.sky.visible=false;
   walk(phone?.4:.8);
   if('lampUpdate' in renderer.shadowMap)renderer.shadowMap.lampUpdate=torch.castShadow&&level>.02;else if(torch.castShadow)renderer.shadowMap.needsUpdate=true;
@@ -96,6 +104,8 @@ float edenBeam(){vec2 n=(gl_FragCoord.xy/edenBeamLens.zw*2.-1.)*edenBeamLens.xy;
   // How brightly the torch falls on a point (0..1); walls are the caller's business.
   lit(p){if(level<.1)return 0;to.copy(p).sub(torch.position);const d=to.length();if(d>REACH*.92)return 0;to.divideScalar(d||1);const c=to.dot(dir),a=Math.cos(torch.angle),b=Math.cos(torch.angle*.45);return Math.max(0,Math.min(1,(c-a)/(b-a)))*level*(1-(d/REACH)**3);},
   set trouble(v){trouble=Math.max(0,Math.min(1,v));},get trouble(){return trouble;},
+  // A single soft dip, for something that is not him.
+  shiver(k=.5){if(stutter<=0){stutter=.05+k*.09;dead=1-k*.55;}},
   flash(k=1){burst=Math.max(burst,reduced?k*.35:k);},get level(){return level;},set dim(v){dim=v;},
   // Out altogether for a moment, whatever the switch says (he can do that).
   cut(seconds){cutUntil=Math.max(cutUntil,clock+seconds);},get dark(){return level<.08;},

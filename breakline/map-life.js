@@ -6,7 +6,7 @@
 // kills and flinches at blasts, with the city's ambience under it and the crowd's roar over it. Nothing here is solid:
 // the layout's boxes decide what can be walked on or shot. No lights are added; the crowd and the lamps carry heat for
 // the thermal scope through ctx.heatDraws (thermal.js).
-import { BOUNDS, BAY_X } from './arena.js?v=d338b2f4a9a7';
+import { BOUNDS, BAY_X } from './arena.js?v=14484a70a3c0';
 
 const P = '/assets/cowninja/props/', LP = '/assets/look-pilot/';
 const MODELS = { lamp: P + 'street_lamp_01.glb', crate: P + 'wooden_crate_01.glb', barrel: P + 'barrel_01.glb', shrub: P + 'shrub_03.glb', car: P + 'pickup.glb', statue: LP + 'gothic_statue.glb', trees: '/assets/breakline/trees.glb',
@@ -333,9 +333,12 @@ export function buildLife(scene, L, root) {
       const k = made[i % made.length], n = k.people.length, sc = .96 + rand() * .1;
       Mx.compose(v3.set(x, y, z), q.setFromEuler(e.set(0, yaw + (rand() - .5) * .5, 0)), v3b.setScalar(sc)); k.mesh.setMatrixAt(n, Mx);
       k.people.push({ phase: rand() * 40, rate: .85 + rand() * .3, look: rand() < .5 }); k.mesh.count = n + 1;
-      k.aLight.array.set([.62, .57, .5], n * 3);
+      // Night on a roof over a lit street: cool sky on top of them, and the street's lamps and bulbs coming up warm from
+      // in front and below (the shader's one key light), stronger for those at the rail than for those behind.
+      const sky = .78 + rand() * .3, glowUp = .5 + rand() * .45, fx = Math.sin(yaw), fz = Math.cos(yaw), il = 1 / Math.hypot(fx, .42, fz);
+      k.aLight.array.set([.36 * sky, .39 * sky, .5 * sky], n * 3); k.aKey?.array.set([.62 * glowUp, .43 * glowUp, .22 * glowUp], n * 3); k.aKeyDir?.array.set([fx * il, -.42 * il, fz * il], n * 3);
     });
-    for (const k of made) { k.mesh.instanceMatrix.needsUpdate = true; k.aLight.needsUpdate = true; }
+    for (const k of made) { k.mesh.instanceMatrix.needsUpdate = true; k.aLight.needsUpdate = true; if (k.aKey) k.aKey.needsUpdate = true; if (k.aKeyDir) k.aKeyDir.needsUpdate = true; }
     live.kinds = made; live.want = ''; crowd.visible = false;
   }
   function setCrowd(want) {

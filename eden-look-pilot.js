@@ -255,12 +255,13 @@
    plant('oak_a',P2.left+.9,P2.front-.6,7.5,.4);
    plant('oak_b',P2.right-.9,P2.front-.6,7.2,2.2);
    // a stand along the temple's west side, where the old low-poly woodland stood (hidden below)
-   plant('oak_c',-27.6,-44.2,11.5,1.1);
+   // (the west road runs from x -32.9 to -27.1: nothing may stand in it)
+   plant('oak_c',-24.9,-45.6,11.5,1.1);
    plant('ash_a',-25.4,-50.6,9.2,2.6);
    plant('oak_a',-25.2,-38.4,8.4,4.0);
-   plant('ash_a',-29.8,-36.2,9.8,.3);
-   plant('oak_b',-29.4,-53.4,9.0,5.1);
-   plant('oak_b',-31.2,-47.6,8.6,3.3);
+   plant('ash_a',-24.7,-32.6,9.8,.3);
+   plant('oak_b',-24.8,-57.2,9.0,5.1);
+   plant('oak_b',-37.4,-51.4,8.6,3.3);
    // Wind: the whole crown leans and swings slowly (more the higher up, so trunks stay planted), and the leaves flutter
    // on top. Done in the vertex shader per instance; bark and leaves bend alike so the leaves stay on their twigs.
    const wind={value:0},bent=new Set();

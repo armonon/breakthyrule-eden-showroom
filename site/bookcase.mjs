@@ -4,7 +4,7 @@
 // from a slightly different place: soft shadows, dark corners and smooth edges come out of the average. A book that moves
 // is drawn on its own over that picture. With options.under it works behind the saved picture (site/bookcase-still.mjs)
 // and says onReady when its own is finished; open() then hands it the buttons. Every book is also a real button over its place, for keyboards and readers.
-import { PX, binding, jacketSpine, toneOf, wood, pages, plate, loadFonts, seeded } from '/site/bookcase-art.mjs?v=rr20155f7910';
+import { PX, binding, jacketSpine, toneOf, wood, pages, plate, loadFonts, seeded } from '/site/bookcase-art.mjs?v=rr2c88f6e729';
 
 const SIDE = 3.2, BOARD = 2.3, TOP = 2.6, FOOT = 4.4, DEEP = 25, FAR = 175;
 const phoneLike = () => matchMedia('(pointer:coarse)').matches;
