@@ -69,13 +69,27 @@ window.createAmphitheater=function(T,scene,{reduced=false}={}){
  for(let i=0;i<9;i++){const x=-2.8+i*.7;mesh(new T.SphereGeometry(.045,8,6),lampMat,x,3.0-.30*(1-(x/2.8)**2),-.35);}
  for(const x of [-3.05,3.05]){
   const speaker=new T.Group();speaker.position.set(x,.08,.75);root.add(speaker);
-  box(.82,1.62,.72,0,.81,0,dark,speaker);box(.94,.36,.84,0,.18,0,dark,speaker);
-  for(const y of [.62,1.22]){
-   const driver=mesh(new T.CylinderGeometry(.245,.20,.035,32),cone,0,y,.38,speaker);driver.rotation.x=Math.PI/2;
-   mesh(new T.TorusGeometry(.247,.012,8,32),brass,0,y,.405,speaker);
-   mesh(new T.SphereGeometry(.085,16,10),dark,0,y,.405,speaker).scale.z=.38;
+  // A two-way stage cabinet: soft-edged box on a plinth, a bass driver and a midrange each in a bolted ring with a
+  // rubber surround and a dished cone, a wide horn on top, corner irons and a handle; the front is a shade lighter.
+  const q=new T.Shape();q.moveTo(-.36,.02);q.lineTo(.36,.02);q.lineTo(.39,.05);q.lineTo(.39,1.64);q.lineTo(.36,1.67);q.lineTo(-.36,1.67);q.lineTo(-.39,1.64);q.lineTo(-.39,.05);
+  mesh(new T.ExtrudeGeometry(q,{depth:.64,bevelEnabled:true,bevelSize:.02,bevelThickness:.02,bevelSegments:2}),dark,0,.06,-.34,speaker);box(.9,.09,.8,0,.045,0,wood,speaker);
+  box(.7,1.5,.012,0,.9,.326,cone,speaker);
+  for(const [y,r] of [[.5,.285],[1.06,.2]]){
+   const turn=(pts,mat,z)=>{const m=mesh(new T.LatheGeometry(pts.map(([a,b])=>new T.Vector2(a*r,b*r)),40),mat,0,y,z,speaker);m.rotation.x=Math.PI/2;m.castShadow=false;return m;};
+   turn([[1.16,0],[1.16,.05],[1.12,.08],[1.02,.08],[1,.04]],brass,.332);// the ring
+   turn([[1.01,.05],[.96,.11],[.9,.11],[.85,.04],[.82,.02]],dark,.332);// the surround
+   turn([[.83,.03],[.6,-.0],[.34,-.02],[.3,.0]],cone,.336);turn([[.32,-.02],[.29,.08],[.2,.15],[.08,.18],[0,.185]],dark,.336);
+   for(let k=0;k<8;k++){const a=(k+.5)/8*Math.PI*2,b=mesh(new T.CylinderGeometry(.009,.009,.012,6),dark,Math.cos(a)*r*1.08,y+Math.sin(a)*r*1.08,.332+r*.085,speaker);b.rotation.x=Math.PI/2;b.castShadow=false;}
   }
-  const led=box(.07,.04,.018,.28,1.52,.37,lampMat.clone(),speaker);lamps.push(led.material);
+  {const mouth=[[-.27,.12],[.27,.12],[.27,-.12],[-.27,-.12]],throat=[[-.07,.05],[.07,.05],[.07,-.05],[-.07,-.05]],P=[],N=[],uv=[];// the horn: four flared faces and a dark throat
+   for(let k=0;k<4;k++){const a=mouth[k],b=mouth[(k+1)%4],c=throat[(k+1)%4],d=throat[k];for(const [p,z] of [[a,.05],[d,.004],[c,.004],[a,.05],[c,.004],[b,.05]]){P.push(p[0],p[1],z);uv.push(0,0);}}
+   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.computeVertexNormals();const m=mesh(g,cone,0,1.48,.334,speaker);m.castShadow=false;box(.14,.1,.004,0,1.48,.338,dark,speaker);
+   for(const s of [1,-1]){box(.58,.02,.055,0,1.48+s*.13,.358,brass,speaker);box(.02,.28,.055,s*.28,1.48,.358,brass,speaker);}}
+  for(const x of [-.39,.39])for(const y of [.12,1.69])for(const z of [-.32,.3])box(.05,.09,.09,x,y,z,brass,speaker);
+  for(const s of [-1,1]){box(.02,.05,.24,s*.44,1.15,0,brass,speaker);for(const z of [-.1,.1])box(.04,.04,.03,s*.425,1.15,z,brass,speaker);}
+  const led=box(.05,.02,.012,.31,1.28,.336,lampMat.clone(),speaker);lamps.push(led.material);
+  // Joined by material before they are marked as pressable: a handful of draws, not seventy.
+  window.mergeStaticMeshes?.(T,speaker,{skip:o=>o===led});
   speaker.traverse(n=>{if(n.isMesh){n.userData.amphitheater=true;picks.push(n);}});
  }
  const desk=new T.Group();desk.position.set(0,.22,-.55);root.add(desk);
@@ -100,8 +114,8 @@ window.createAmphitheater=function(T,scene,{reduced=false}={}){
  for(const x of [-.53,.53]){
   const platter=mesh(new T.CylinderGeometry(.23,.23,.025,36),dark,x,.97,0,desk);
   mesh(new T.CylinderGeometry(.07,.07,.03,24),brass,x,.985,0,desk);for(const r of [.12,.165,.21]){const groove=mesh(new T.TorusGeometry(r,.0022,4,40),cone,x,.9835,0,desk);groove.rotation.x=Math.PI/2;groove.castShadow=false;}
-  platter.userData.amphitheater=true;
  }
+ window.mergeStaticMeshes?.(T,desk);
  desk.traverse(n=>{if(n.isMesh){n.userData.amphitheater=true;n.userData.stemdeck=true;picks.push(n);}});
  for(let i=0;i<10;i++)box(.72,.045,.46,4.0+i*.46,-.015,-1.2-i*.28,stone);
  const marker=root.position.clone().add(new T.Vector3(0,1.35,-.55));
