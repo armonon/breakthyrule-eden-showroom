@@ -1320,7 +1320,8 @@ export async function mountMake() {
   catch { status('The pattern studio could not load. Please refresh.', true); mounted = false; return; }
   $('make-size').replaceChildren(h('option', { value: 'body', textContent: 'Your measurements', selected: true }), ...SIZES.map(z => h('option', { value: z, textContent: 'Standard ' + z })));
   for (const b of document.querySelectorAll('#make-ease [data-ease]')) b.onclick = () => setEase(b.dataset.ease);
-  for (const [k, label] of BASES) { const b = h('button', { type: 'button', textContent: label }); b.dataset.kind = k; b.onclick = () => newProject(k); $('make-bases').append(b); }
+  // lab.html already carries these buttons (so the row has its height from the first paint); any missing one is made here.
+  for (const [k, label] of BASES) { const b = $('make-bases').querySelector(`button[data-kind="${k}"]`) || $('make-bases').appendChild(h('button', { type: 'button', textContent: label })); b.dataset.kind = k; b.disabled = false; b.onclick = () => newProject(k); }
   try { room = createFittingRoom($('make-3d'), { onStatus: status, onLabel: t => { $('make-model-label').textContent = t; }, size: () => cutFor === 'body' ? 'M' : cutFor,
     // A tap on the draped garment: with the Artwork tool and a graphic chosen, it is printed right there; otherwise
     // the piece under the finger is selected on the pattern.

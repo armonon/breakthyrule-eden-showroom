@@ -19,6 +19,7 @@ for attempt in 1 2 3 4;do
  # Product names and pictures for the /product edge function (netlify/edge-functions/product-meta.js).
  node tools/site/build-product-pages.mjs >/dev/null
  node tools/site/build-garment-wall.mjs >/dev/null
+ node tools/site/build-size-guide.mjs >/dev/null
  # The Library's reading room: book text for archive.html (from knowledge/books) and one cache version for its modules.
  node tools/site/build-reading-room.mjs >/dev/null
  node tools/site/version-reading-room.mjs >/dev/null

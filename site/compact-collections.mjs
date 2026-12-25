@@ -20,7 +20,7 @@ function completeBeltGrid(section, grid) {
   for (const item of window.BTR_BELTS || []) {
     if (existing.has(item.id)) continue;
     const href = '/product?item=' + encodeURIComponent(item.id);
-    const image = element('img', {src: '/btr-belts/' + item.poster, alt: item.name + ', sculptural buckle and black strap', width: 800, height: 500, loading: 'lazy', decoding: 'async'});
+    const image = element('img', {src: '/btr-belts/' + item.poster, alt: item.name + ', buckle and black strap', width: 800, height: 500, loading: 'lazy', decoding: 'async'});
     const price = new Intl.NumberFormat('en-US', {style: 'currency', currency: item.currency, maximumFractionDigits: 0}).format(item.price);
     grid.append(element('article', {className: 'belt-card'},
       element('a', {href, className: 'belt-card-image'}, image),

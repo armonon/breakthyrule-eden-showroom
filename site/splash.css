@@ -1,6 +1,7 @@
 /* The opening splash (site/splash.js): one collage, bitmapped and datamoshed with a few parts kept sharp,
    with BreakThyRule in cursive. Shown on a fresh opening of the site; any tap, key or scroll goes in. */
 @font-face{font-family:'BTR Ballet';src:url('/site/netlify-snippets/fonts/ballet-latin.woff2') format('woff2');font-style:normal;font-weight:400;font-display:swap}
+@font-face{font-family:'BTR Special Elite';src:url('/fonts/special-elite-latin.woff2') format('woff2');font-style:normal;font-weight:400;font-display:swap}
 html.btr-splashing,html.btr-splashing body{overflow:hidden!important}
 #btr-splash{position:fixed;inset:0;z-index:2147483000;background:#0b0b0b;color:#f6efe2;cursor:pointer;overflow:hidden;
  opacity:1;transition:opacity .9s ease,visibility 0s linear 0s;-webkit-tap-highlight-color:transparent;user-select:none;touch-action:none}
@@ -14,7 +15,7 @@ html.btr-splashing,html.btr-splashing body{overflow:hidden!important}
 #btr-splash .splash-detail.is-on{opacity:1}
 #btr-splash .splash-shade{position:absolute;inset:0;pointer-events:none;
  background:radial-gradient(ellipse at 50% 42%,transparent 45%,#0005 100%),linear-gradient(180deg,transparent 55%,#0009 100%)}
-#btr-splash{--enter:clamp(18px,3.4vh,40px);--door:clamp(84px,21vh,198px);--doors:var(--enter);--name:42px}
+#btr-splash{--enter:clamp(18px,3.4vh,40px);--door:clamp(84px,21vh,198px);--doors:var(--enter);--name:34px}
 #btr-splash .splash-mark{pointer-events:none;position:absolute;left:0;right:0;bottom:calc(var(--doors) + var(--door) - 4px);margin:0;padding:0 2vw;text-align:center;
  font:400 clamp(58px,13vw,210px)/1.25 'BTR Ballet',Georgia,cursive;letter-spacing:0;white-space:nowrap;color:#f6efe2;
  text-shadow:0 2px 2px #000,0 0 18px #000c;opacity:0;transform:translateY(14px);transition:opacity 1.4s ease .25s,transform 1.4s ease .25s}
@@ -22,7 +23,7 @@ html.btr-splashing,html.btr-splashing body{overflow:hidden!important}
 #btr-splash:focus{outline:none}
  margin:0;padding:0;border:0;cursor:pointer;color:#f6efe2;background:radial-gradient(closest-side,#0b080cb8,#0b080c66 55%,transparent);opacity:0;transition:opacity 1s ease .9s}
 #btr-splash .splash-enter{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);border:0;padding:0;margin:0}
-#btr-splash .splash-doors{position:absolute;left:50%;bottom:var(--doors);transform:translateX(-50%);width:min(100%,820px);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;
+#btr-splash .splash-doors{position:absolute;left:50%;bottom:var(--doors);transform:translateX(-50%);width:min(100%,960px);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;
  opacity:0;transition:opacity 1.2s ease .6s}
 #btr-splash.is-ready .splash-doors{opacity:1}
 #btr-splash .splash-door{display:flex;flex-direction:column;align-items:center;color:#f6efe2;text-decoration:none;-webkit-user-drag:none}
@@ -32,20 +33,20 @@ html.btr-splashing,html.btr-splashing body{overflow:hidden!important}
 #btr-splash .splash-door canvas,#btr-splash .splash-door .is-ready img{opacity:0}
 #btr-splash .splash-door .is-ready canvas{opacity:1}
 #btr-splash .splash-door strong{position:relative;height:var(--name);padding:0 12px;background:radial-gradient(closest-side,#0b080ce0,#0b080ca8 60%,transparent);
- -webkit-text-stroke:.55px currentColor;font:400 38px/var(--name) 'BTR Ballet',Georgia,cursive;font-variation-settings:'opsz' 16;letter-spacing:0;white-space:nowrap;text-shadow:0 1px 2px #000,0 0 8px #000;transition:text-shadow .4s ease}
-#btr-splash .splash-door strong::after{content:'';position:absolute;left:8px;right:8px;bottom:-1px;height:1.4px;border-radius:2px;background:linear-gradient(90deg,transparent,#f6efe2 25% 75%,transparent);transform:scaleX(0);transition:transform .5s ease-out}
+ font:400 19px/var(--name) 'BTR Special Elite','Courier New',monospace;letter-spacing:0;white-space:nowrap;text-shadow:0 1px 2px #000,0 0 5px #000,0 0 10px #000;transition:text-shadow .4s ease}
+#btr-splash .splash-door strong::after{content:'';position:absolute;left:8px;right:8px;bottom:4px;height:1.4px;border-radius:2px;background:linear-gradient(90deg,transparent,#f6efe2 25% 75%,transparent);transform:scaleX(0);transition:transform .5s ease-out}
 #btr-splash .splash-door:hover :is(img,canvas){transform:scale(1.14)}
 #btr-splash .splash-door:is(:hover,:focus-visible) strong{text-shadow:0 1px 2px #000,0 0 9px #ffe9c4}
 #btr-splash .splash-door:is(:hover,:focus-visible) strong::after{transform:none}
 #btr-splash .splash-door:focus-visible{outline:2px solid #f6efe2;outline-offset:4px}
-@media(max-height:560px) and (min-width:701px){#btr-splash .splash-mark{font-size:clamp(48px,20vh,110px)}#btr-splash{--door:84px;--enter:14px;--doors:var(--enter);--name:28px}#btr-splash .splash-door strong{font-size:30px}}
+@media(max-height:560px) and (min-width:701px){#btr-splash .splash-mark{font-size:clamp(48px,20vh,110px)}#btr-splash{--door:84px;--enter:14px;--doors:var(--enter);--name:28px}#btr-splash .splash-door strong{font-size:16px}}
 @media(max-width:700px){
  #btr-splash .splash-mark{font-size:clamp(40px,15vw,96px);padding:0}
- #btr-splash{--door:clamp(84px,28vw,126px);--name:30px}
+ #btr-splash{--door:clamp(84px,28vw,126px);--name:28px}
  #btr-splash .splash-mark{bottom:calc(var(--doors) + var(--door) + 8px)}
- #btr-splash .splash-doors{gap:0;padding:0 6px;grid-template-columns:minmax(0,.85fr) minmax(0,1.5fr) minmax(0,.95fr) minmax(0,1fr)}
- #btr-splash .splash-door [data-portal-stage]{width:24vw;flex:none}
- #btr-splash .splash-door strong{font-size:min(5.7vw,30px);padding:0 4px;-webkit-text-stroke-width:.4px}
+ #btr-splash .splash-doors{gap:0;padding:0 6px;grid-template-columns:minmax(0,.8fr) minmax(0,.8fr) minmax(0,1.5fr) minmax(0,.95fr) minmax(0,1fr)}
+ #btr-splash .splash-door [data-portal-stage]{width:20vw;flex:none}
+ #btr-splash .splash-door strong{font-size:clamp(11px,3.3vw,17px);padding:0 2px}
 }
 @media(prefers-reduced-motion:reduce){
  #btr-splash .splash-art{animation:none!important}

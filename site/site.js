@@ -22,7 +22,6 @@
  const footer=el('footer',{className:'site-foot'});
  footer.append(
   el('div',{className:'foot-mark'},logo('in-footer')),
-  el('p',{textContent:'Here ends the first book. A codex worn on the body.'}),
   el('div',{className:'foot-links'},
    el('a',{href:'/about',textContent:'About'}),
    el('a',{href:'/archive#forum',textContent:'Forum'}),

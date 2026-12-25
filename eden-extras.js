@@ -85,13 +85,35 @@ window.createEdenExtras=function({T,scene,camera,garden,combat,secrets,collectio
  }
  // ---------- The Fool's toll (a roadside booth; answering reveals the road's hidden garment) ----------
  const TOLL=new T.Vector3(roadX-4.4,0,-12),tollGroup=new T.Group();tollGroup.name='The Fool\'s toll';tollGroup.position.copy(TOLL);scene.add(tollGroup);
- for(const s of [-1,1]){const pillar=new T.Mesh(new T.BoxGeometry(.45,2.2,.45),stone);pillar.position.set(0,1.1,s*1.3);pillar.castShadow=true;tollGroup.add(pillar);const cap=new T.Mesh(new T.ConeGeometry(.38,.45,4),stone);cap.rotation.y=Math.PI/4;cap.position.set(0,2.42,s*1.3);tollGroup.add(cap);}
+ // Two piers of coursed stone with a harlequin panel, a moulded cap and a gilt ball; between them a framed board on an iron
+ // rail with three bells, and the striped arm on its pivot with a counterweight. What stands still is joined by material.
+ const still=new T.Group();tollGroup.add(still);
+ const speck=document.createElement('canvas');speck.width=speck.height=128;{const c=speck.getContext('2d');c.fillStyle='#f1ede2';c.fillRect(0,0,128,128);let n=19;const rnd=()=>(n=(n*16807)%2147483647)/2147483647;
+  for(let k=0;k<26;k++){const x=rnd()*128,y=rnd()*128,r=12+rnd()*26,g=c.createRadialGradient(x,y,1,x,y,r);g.addColorStop(0,rnd()<.5?'rgba(120,112,92,.2)':'rgba(255,252,240,.25)');g.addColorStop(1,'rgba(120,112,92,0)');c.fillStyle=g;c.fillRect(0,0,128,128);}
+  for(let k=0;k<900;k++){c.fillStyle=rnd()<.6?'rgba(84,76,60,.22)':'rgba(255,255,250,.3)';c.fillRect(rnd()*128,rnd()*128,1+rnd()*1.6,1+rnd());}}
+ const speckMap=new T.CanvasTexture(speck);speckMap.wrapS=speckMap.wrapT=T.RepeatWrapping;speckMap.colorSpace=T.SRGBColorSpace;
+ const ashlar=['#cfc6ae','#c2b99f','#b7ad94'].map(color=>new T.MeshStandardMaterial({color,map:speckMap,roughness:.92})),mortar=new T.MeshStandardMaterial({color:0x8d846f,roughness:1}),
+  gilt=new T.MeshStandardMaterial({color:0xd8b250,metalness:.8,roughness:.32}),plum=new T.MeshStandardMaterial({color:0x5b2a86,roughness:.6}),ivory=new T.MeshStandardMaterial({color:0xeee4cc,roughness:.7}),oak=new T.MeshStandardMaterial({color:0x4d3524,roughness:.8});
+ const put=(geo,mat,x,y,z,parent=still)=>{const m=new T.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;parent.add(m);return m;};
+ const slab=(w,h,d,mat,x,y,z,parent)=>put(new T.BoxGeometry(w,h,d),mat,x,y,z,parent);
+ // a block with its edges taken off, so the courses catch the light
+ const block=(w,h,d,b=.018)=>{const q=new T.Shape(),a=w/2-b,c=d/2-b;q.moveTo(-a,-c);q.lineTo(a,-c);q.lineTo(a,c);q.lineTo(-a,c);return new T.ExtrudeGeometry(q,{depth:h-b*2,bevelEnabled:true,bevelSize:b,bevelThickness:b,bevelSegments:1}).rotateX(-Math.PI/2).translate(0,b-h/2,0);};
+ for(const s of [-1,1]){const z=s*1.3;put(block(.62,.2,.62,.03),ashlar[2],0,.1,z);put(block(.54,.1,.54,.03),ashlar[0],0,.25,z);slab(.42,1.75,.42,mortar,0,1.15,z);
+  for(let k=0;k<6;k++)put(block(.46,.28,.46),ashlar[(k*2+(s>0?1:0))%3],0,.45+k*.29,z);
+  put(block(.52,.07,.52,.02),ashlar[0],0,2.08,z);put(block(.64,.1,.64,.03),ashlar[0],0,2.17,z);put(block(.5,.08,.5,.02),ashlar[1],0,2.26,z);
+  put(new T.LatheGeometry([[.15,0],[.15,.03],[.07,.07],[.06,.12],[.1,.15],[.155,.24],[.165,.3],[.14,.38],[.07,.44],[.02,.47],[.018,.55],[0,.58]].map(([r,y])=>new T.Vector2(r,y)),20),gilt,0,2.3,z);
+  for(let r=0;r<3;r++)for(let c=0;c<2;c++){const d=slab(.012,.085,.085,(r+c)%2?gilt:plum,.236,.66+r*.13,z-.065+c*.13);d.rotation.x=Math.PI/4;}}
+ const rail=put(new T.CylinderGeometry(.022,.022,2.2,10),iron,.06,2.03,0);rail.rotation.x=Math.PI/2;
+ for(const s of [-1,1])put(new T.CylinderGeometry(.007,.007,.1,6),iron,.2,2.1,s*.68);
+ slab(.05,.72,1.72,oak,.222,1.72,0);for(const y of [1.385,2.055]){slab(.075,.05,1.76,gilt,.232,y,0);}for(const s of [-1,1])slab(.075,.72,.05,gilt,.232,1.72,s*.855);
+ for(const s of [-1,1]){slab(.2,.035,.035,iron,.13,1.5,s*.98);slab(.035,.035,.2,iron,.222,1.5,s*.93);}
  const arm=new T.Group();arm.position.set(.05,1.0,-1.1);tollGroup.add(arm);
- const bar=new T.Mesh(new T.BoxGeometry(.1,.12,2.3),new T.MeshStandardMaterial({color:0x6b2ea3,roughness:.6}));bar.position.z=1.15;arm.add(bar);
- for(let i=0;i<3;i++){const stripe=new T.Mesh(new T.BoxGeometry(.105,.125,.3),new T.MeshStandardMaterial({color:0xf2ead8}));stripe.position.z=.4+i*.75;arm.add(stripe);}
- const bells=[];for(let i=0;i<3;i++){const b=new T.Mesh(new T.SphereGeometry(.05,10,8),new T.MeshStandardMaterial({color:0xe2c25a,metalness:.8,roughness:.3}));b.position.set(0,-.12,.6+i*.7);arm.add(b);bells.push(b);}
- const tollSign=textPlane(1.6,.62,(c,w,h)=>{c.fillStyle='#2a2238';c.fillRect(0,0,w,h);c.fillStyle='#f3d27a';c.textAlign='center';c.font='700 52px Georgia';c.fillText('THE FOOL\'S TOLL',w/2,80);c.font='italic 30px Georgia';c.fillStyle='#e8ddff';c.fillText('Pay in wit, not coin.',w/2,140);c.fillText('The road repays the honest.',w/2,180);},512);
- tollSign.position.set(.26,1.75,0);tollSign.rotation.y=Math.PI/2;tollGroup.add(tollSign);
+ {const pivot=put(new T.CylinderGeometry(.085,.085,.2,18),iron,.23,1,-1.1);pivot.rotation.z=Math.PI/2;const nut=put(new T.CylinderGeometry(.04,.04,.03,6),gilt,.345,1,-1.1);nut.rotation.z=Math.PI/2;slab(.2,.05,.06,iron,.24,.98,1.12);slab(.03,.16,.06,iron,.33,1.02,1.12);}
+ const bars=new T.Group();arm.add(bars);for(let i=0;i<9;i++)slab(.075,.13-i*.005,.256,i%2?ivory:plum,.23,0,.13+i*.256,bars);slab(.1,.24,.3,iron,.23,0,-.2,bars);slab(.08,.09,.03,gilt,.23,0,2.32,bars);
+ const bells=[];for(let i=0;i<3;i++){const b=put(new T.LatheGeometry([[0,.055],[.018,.052],[.034,.03],[.04,-.01],[.055,-.045],[.05,-.045],[0,.02]].map(([r,y])=>new T.Vector2(r,y)),14),gilt,.23,-.12,.6+i*.7,arm);bells.push(b);}
+ window.mergeStaticMeshes?.(T,still);window.mergeStaticMeshes?.(T,bars);
+ const tollSign=textPlane(1.66,.62,(c,w,h)=>{c.fillStyle='#2a2238';c.fillRect(0,0,w,h);c.fillStyle='#f3d27a';c.textAlign='center';c.font='700 52px Georgia';c.fillText('THE FOOL\'S TOLL',w/2,68);c.font='italic 30px Georgia';c.fillStyle='#e8ddff';c.fillText('Pay in wit, not coin.',w/2,118);c.fillText('The road repays the honest.',w/2,156);},512);
+ tollSign.position.set(.26,1.72,0);tollSign.rotation.y=Math.PI/2;tollGroup.add(tollSign);
  let armLift=progress.toll?1:0;
  const RIDDLES=[
   {q:'The more of me you take, the more you leave behind. What am I?',a:['Footsteps','Time','Breath'],c:0},
