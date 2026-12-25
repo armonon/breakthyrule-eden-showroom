@@ -464,3 +464,4 @@ html:is([data-btr-theme=cave],[data-archive-theme=night]) #archive-market #sideb
    Tree link, the footer, the notes under the Forum's list) waits below the screen instead of jumping down it. */
 #archive-market .reading-layout{min-height:100vh;min-height:100svh}
 #archive-market #circle-feed,#archive-market #shelf:empty{min-height:100vh;min-height:100svh}
+#archive-market .forum-feed-view.is-waiting .forum-starters~*{visibility:hidden}
