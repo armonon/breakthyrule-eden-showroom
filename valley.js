@@ -88,7 +88,7 @@
   if(drag.mode==='pan')slide(dx,dy);if(drag.mode==='turn'){want.yaw-=dx*.0055;want.lift+=dy*.004;}});
  function slide(dx,dy){const k=2*Math.tan(camera.fov*Math.PI/360)*cam.dist/innerHeight,s=Math.sin(want.yaw),c=Math.cos(want.yaw),up=dy*k/Math.max(.45,Math.sin(pitchOf(cam))),ri=dx*k;want.x-=c*ri+s*up;want.z-=-s*ri+c*up;flying=0;}
  const up=e=>{touches.delete(e.pointerId);if(pinch){if(touches.size<2){pinch=null;drag={mode:'none'};}if(!touches.size)drag=null;return;}if(!drag)return;clearTimeout(drag.timer);
-  if(drag.mode==='carry')letGo();else if(drag.mode==='maybe'){if(e.type!=='pointercancel')ui.inspect(drag.id);}else if(drag.mode==='pan'&&drag.tap&&e.type!=='pointercancel'){point();if(input.has)ui.inspectAt(input.point.x,input.point.z);}else if(drag.mode==='pour'){if(!input.hold&&e.type!=='pointercancel'){point();strike();}input.hold=false;}else if(drag.mode==='aim'&&e.type!=='pointercancel'){point();strike();}
+  if(drag.mode==='carry')letGo();else if(drag.mode==='maybe'){if(e.type!=='pointercancel'){point();if(!(input.has&&guest?.tap?.(input.point.x,input.point.z)))ui.inspect(drag.id);}}else if(drag.mode==='pan'&&drag.tap&&e.type!=='pointercancel'){point();if(input.has&&!guest?.tap?.(input.point.x,input.point.z))ui.inspectAt(input.point.x,input.point.z);}else if(drag.mode==='pour'){if(!input.hold&&e.type!=='pointercancel'){point();strike();}input.hold=false;}else if(drag.mode==='aim'&&e.type!=='pointercancel'){point();strike();}
   drag=null;if(input.touch)input.over=false;};
  canvas.addEventListener('pointerup',up);canvas.addEventListener('pointercancel',up);canvas.addEventListener('pointerleave',()=>{if(!drag)input.over=false;});
  canvas.addEventListener('wheel',e=>{e.preventDefault();if(!started)return;if(e.ctrlKey||Math.abs(e.deltaY)>=Math.abs(e.deltaX))want.dist*=Math.exp(clamp(e.deltaY*(e.deltaMode===1?18:1),-240,240)*(e.ctrlKey?.008:.0013));else want.yaw+=e.deltaX*.003;},{passive:false});
@@ -119,7 +119,7 @@
  function reset(){resetting=true;store.drop(KEY);store.drop(AWAY);location.href=location.pathname;}
  const game={get away(){return away;},visit,leave,get guest(){return guest;},get own(){return own||sim;},get dragging(){return !!drag||!!pinch||input.keys.size>0;},get sim(){return sim;},get speed(){return speed;},get paused(){return paused;},prefs,input,choose,fly,setSpeed,setPaused,toggleSound,save,reset,keep:()=>store.set(PREFS,JSON.stringify(prefs)),pointAt(text,f){pointing=f;ui.toast(text,'big');},people,camera,cam,want,view,build,fx,sound,renderer,scene,mobile,groundAt,
   project(v){V2.copy(v).project(camera);return V2.z<1?{x:(V2.x+1)/2*innerWidth,y:(1-V2.y)/2*innerHeight}:null;},begin(){started=true;sound.wake();sound.play('begin');},shake(n){shakeLeft=Math.max(shakeLeft,n);}};
- window.Valley=game;game.minds=window.createValleyMinds(game);game.battle=window.createValleyBattle(T,game,{height:L.height,store});game.neighbours=window.createValleyNeighbours(game,{store});game.world=window.createValleyWorld?.(game,{store,shelf});ui=window.createValleyUi(game);game.ui=ui;
+ window.Valley=game;game.minds=window.createValleyMinds(game);game.battle=window.createValleyBattle(T,game,{height:L.height,store});game.war=window.createValleyWar?.(T,game,{height:L.height});game.neighbours=window.createValleyNeighbours(game,{store});game.world=window.createValleyWorld?.(game,{store,shelf});ui=window.createValleyUi(game);game.ui=ui;
 
  // ------------------------------------------------------------------ the loop
  // The ladder, dearest first: ambient occlusion, then pixels in steps, shadow detail, the focus blur and bloom depth.
@@ -132,13 +132,14 @@
   t+=dt;keys(dt);aim(dt);hand(dt);
   if(started&&!paused&&!ui.holds?.()){let left=dt*speed;if(guest){guest.tick(left);left=0;}while(left>0){const s=Math.min(.05,left);sim.tick(s);left-=s;}}
   sim.focus(cam.x,cam.z);clock+=paused?0:dt;
-  for(const e of sim.events.splice(0)){if(e.type==='quake')game.shake(2.6);if(!guest)game.minds.event(e);fx.event(e,sim);game.battle.event(e);sound.event(e,cam);ui.event(e);}
+  for(const e of sim.events.splice(0)){if(e.type==='quake')game.shake(2.6);if(!guest)game.minds.event(e);fx.event(e,sim);game.war?.event(e,sim);game.battle.event(e);sound.event(e,cam);ui.event(e);}
   const h=sim.hour(),night=clamp(h<12?(7-h)/1.6:(h-18)/1.8,0,1),gloom=Math.max(sim.state.weather.kind==='grey'?.8:0,fx.gloom());
-  view.update(sim,clock,dt,focus,cam.dist,{gloom});build.update(sim,clock,dt,night,cam.dist,people.headOf);people.update(sim,camera,clock,dt);fx.update(sim,clock,dt,night,cam);game.battle.update(dt,night);sound.update(sim,cam,night,dt);ui.update(dt);
+  view.update(sim,clock,dt,focus,cam.dist,{gloom});build.update(sim,clock,dt,night,cam.dist,people.headOf);people.update(sim,camera,clock,dt);fx.update(sim,clock,dt,night,cam);game.battle.update(dt,night);game.war?.update(dt,night);sound.update(sim,cam,night,dt);ui.update(dt);
+  // Keep it at 60: the pace-keeper walks the ladder above (effects first, then pixels). Before the drawing, never after:
+  // a new size clears the canvas, and the cleared one would be shown for a frame.
+  if(pace&&started&&t>4)pace.frame(now);
   if(film){film.set({focus:Math.max(6,camera.position.distanceTo(focus)),glow:.5+night*.5});film.render(scene,camera);}else renderer.render(scene,camera);
   const cost=performance.now()-began;frames.push([raw,cost]);if(frames.length>600)frames.shift();
-  // Keep it at 60: the pace-keeper walks the ladder below (effects first, then pixels).
-  if(pace&&started&&t>4)pace.frame(now);
   if((saveAt-=dt)<0){saveAt=10;save();}
  }
  // the way in opens once the first people stand, and not before the valley has caught up with the time away

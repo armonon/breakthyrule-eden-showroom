@@ -28,6 +28,7 @@ import {createValleyMind} from './valley-mind.mjs';
 import {createValleyRaids} from './valley-raids.mjs';
 import {createValleyWorld} from './valley-world.mjs';
 import {createNuAppleWorld} from './nu-apple-world.mjs';
+import {createOneWorld} from './one-world.mjs';
 import {normalizeCharacter} from './character.mjs';
 import {createHandler as createLabHandler, labFromEnv} from './lab/api.mjs';
 import {createAddressReader, isDirectLocal} from './client-address.mjs';
@@ -394,8 +395,6 @@ function onLiveMessage(connectionId, client, text) {
     hoops.message(connectionId, message);
   } else if (message.t === 'bl' && text.length <= 2048) {
     breakline.message(connectionId, message);
-  } else if (message.t === 'weather') {
-    world.weather(userFromRequest(client.req).user, message);
   }
 }
 function sendSnapshot(connectionId, client) {
@@ -446,7 +445,7 @@ const breakline = createBreakline({
   visitor(id) { return liveSockets.get(id)?.visitor || null; }
 });
 
-// Shared garden state (weather lever, Fools' Ladder) goes to every live client.
+// Shared garden state (the Fools' Ladder) goes to every live client.
 const world = createWorld({store, save, allow, emit(payload) {
   const data = frame(Buffer.from(JSON.stringify(payload)));
   for (const c of liveSockets.values()) wsPush(c, data);
@@ -564,6 +563,8 @@ const valleyWorld = createValleyWorld({dir:path.join(DATA,'valley')});
 // Nu Apple's residents: one city lived here for everybody in the open match (server/nu-apple-world.mjs).
 const CITY_ORIGINS = new Set(['https://breakthyrule.com','https://www.breakthyrule.com']);
 const nuAppleWorld = createNuAppleWorld({dir:path.join(DATA,'nu-apple')});
+// The One World: one land without an edge that everybody watches grow (server/one-world.mjs).
+const oneWorld = createOneWorld({dir:path.join(DATA,'one-world'),valley:path.join(DATA,'valley','world.json')});
 
 const findStatic = createStaticFiles({root: ROOT, privateDirs: [DATA, LAB_ENV.LAB_DATA_DIR]});
 const server = http.createServer(async (req, res) => {
@@ -605,6 +606,12 @@ const server = http.createServer(async (req, res) => {
       if(req.method==='OPTIONS'&&fromShop)return send(res,204,'',{'Access-Control-Allow-Methods':'GET, POST','Access-Control-Allow-Headers':'Content-Type','Access-Control-Max-Age':'86400'});
       if(req.method!=='GET' && !fromShop && !sameOrigin(req)) throw new HttpError(403,'Cross-site request refused.');
       if(await nuAppleWorld.handle(req,res,url,{readBody,send,ip:clientIp(req),name:userFromRequest(req).user?.name})) return;
+      throw new HttpError(404,'Not found.');
+    }
+    if(url.pathname.startsWith('/api/one-world/')) {
+      // read only and the same for everybody, so the shop's own site may ask too
+      res.setHeader('Vary','Origin');if(CITY_ORIGINS.has(req.headers.origin))res.setHeader('Access-Control-Allow-Origin',req.headers.origin);
+      if(await oneWorld.handle(req,res,url,{send,ip:clientIp(req)})) return;
       throw new HttpError(404,'Not found.');
     }
     if(url.pathname.startsWith('/api/open-world/')) {
@@ -674,6 +681,7 @@ function shutdown(){if(stopping)return;stopping=true;
   valleyRaids.close();
   valleyWorld.close();
   nuAppleWorld.close();
+  oneWorld.close();
   try{openForts.close();}catch(error){console.error('Open world forts did not close cleanly:',error.message);}
   try{expedition.close();}
   catch(error){console.error('Shutdown persistence failed:',error.message);process.exitCode=1;}

@@ -1,25 +1,29 @@
 // The reader: a whole book opened inside the Library page (archive.html). Address: #read/<book>[/<chapter>[/b<block>]].
 // Text comes from site/data/reading/<book>.json (tools/site/build-reading-room.mjs). Beside the text: the Knowledge
 // Tree's sparks, the book's claims and then-and-now cards on the page that says them, readers' shared notes and your own.
-// Select text for highlight / note / quote card / copy. Listen reads aloud sentence by sentence with the browser's voice.
+// Select text for highlight / note / quote card / copy. Listen reads aloud sentence by sentence (site/reading-voice.mjs).
+// The book's own pictures stand where they were printed (site/reading-pictures.mjs).
 // The text lies in an open book whose pages turn (site/book-pages.mjs), or scrolls (Look & text > Pages).
 // window.btrReader: open(slug, chapter, block), close(), state().
-import { h, icon, button, cover, toast, reduced, plural } from '/site/reading-ui.mjs?v=rreb674dbe95';
-import { books, book, pageAt, readingTime, searchBook, snippet } from '/site/reading-data.mjs?v=rreb674dbe95';
-import { createBook } from '/site/book-pages.mjs?v=rreb674dbe95';
-import * as store from '/site/reading-store.mjs?v=rreb674dbe95';
-import { notesFor, shareNote } from '/site/reading-notes.mjs?v=rreb674dbe95';
+import { h, icon, button, cover, toast, reduced, plural } from '/site/reading-ui.mjs?v=rr20155f7910';
+import { books, book, markNow, pageAt, placeNow, readingTime, searchBook, snippet } from '/site/reading-data.mjs?v=rr20155f7910';
+import { createBook } from '/site/book-pages.mjs?v=rr20155f7910';
+import { figure, picturesOf } from '/site/reading-pictures.mjs?v=rr20155f7910';
+import { createVoice, RATES, VOICES } from '/site/reading-voice.mjs?v=rr20155f7910';
+import * as store from '/site/reading-store.mjs?v=rr20155f7910';
+import { notesFor, shareNote } from '/site/reading-notes.mjs?v=rr20155f7910';
 
 const PREFS = 'btr-reader-prefs';
 export const LOOKS = [['paper', 'Paper'], ['night', 'Night'], ['typewriter', 'Typewriter'], ['bitmap', 'Bitmap']];
-const SIZES = [15, 17, 19, 21, 24, 27], RATES = [0.85, 1, 1.2, 1.45];
+const SIZES = [15, 17, 19, 21, 24, 27];
 const FONTS = { typewriter: 'https://fonts.googleapis.com/css2?family=Special+Elite&display=swap', bitmap: 'https://fonts.googleapis.com/css2?family=VT323&display=swap' };
 const canPaint = typeof CSS !== 'undefined' && 'highlights' in CSS && typeof Highlight === 'function';
 
 function readPrefs() {
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem(PREFS) || '{}') || {}; } catch {}
-  return { pages: saved.pages === 'scroll' ? 'scroll' : 'book', look: LOOKS.some(l => l[0] === saved.look) ? saved.look : '', size: Number.isInteger(saved.size) && SIZES[saved.size] ? saved.size : 2, rate: RATES.includes(saved.rate) ? saved.rate : 1 };
+  return { pages: saved.pages === 'scroll' ? 'scroll' : 'book', look: LOOKS.some(l => l[0] === saved.look) ? saved.look : '', size: Number.isInteger(saved.size) && SIZES[saved.size] ? saved.size : 2, rate: RATES.includes(saved.rate) ? saved.rate : 1,
+    voice: ['natural', 'browser'].includes(saved.voice) ? saved.voice : '', speaker: VOICES.some(v => v[0] === saved.speaker) ? saved.speaker : VOICES[0][0], browserVoice: typeof saved.browserVoice === 'string' ? saved.browserVoice : '' };
 }
 let prefs = readPrefs();
 const savePrefs = () => { try { localStorage.setItem(PREFS, JSON.stringify(prefs)); } catch {} };
@@ -58,9 +62,10 @@ function build() {
   ui.pop = h('div', { className: 'rdr-pop', hidden: true, role: 'dialog', ariaLabel: 'Note' });
   ui.player = h('div', { className: 'rdr-player', hidden: true, role: 'group', ariaLabel: 'Read aloud' });
   root = h('div', { id: 'btr-reader', className: 'rdr', role: 'dialog', ariaModal: 'true', hidden: true }, ui.bar, ui.scroll, ui.drawer, ui.sel, ui.slip, ui.pop, ui.player);
-  document.body.append(root);
+  document.body.append(root); makeVoice();
   let settleSize = 0, sized = ''; new ResizeObserver(([entry]) => { const { width, height } = entry.contentRect, now = Math.round(width) + 'x' + Math.round(height); if (now === sized || !width) return; const known = sized; sized = now; if (!known && ui.book.fits()) return; clearTimeout(settleSize); settleSize = setTimeout(() => { if (at && !root.hidden) relay(); }, 70); }).observe(ui.scroll);
   document.fonts?.addEventListener?.('loadingdone', () => { if (at && !root.hidden && ui.book.on) relay(); });
+  ui.page.addEventListener('btr:figure-size', () => { if (at && ui.book.on) relay(); });
   ui.page.addEventListener('toggle', () => { if (at && ui.book.on) relay(); }, true);
   let ticking = false;
   ui.scroll.addEventListener('scroll', () => { hideSel(); if (!ticking) { ticking = true; requestAnimationFrame(() => { ticking = false; track(); }); } }, { passive: true });
@@ -103,6 +108,7 @@ function keys(event) {
   else if (key === 'n') drawer('notes');
   else if (key === 'b') bookmark();
   else if (key === 'l') voice.toggle();
+  else if (key === 'p' && voice.on) voice.pause();
 }
 
 // ---------- opening, closing, the address ----------
@@ -136,6 +142,8 @@ export async function open(slug, c = null, b = 0, { find = '', fromPage = false 
   store.visit(); root.classList.remove('is-blank');
   render(b);
   ui.book.el.style.setProperty('--cloth', entry.cloth || `hsl(${entry.hue ?? 30} 30% 20%)`);
+  setTimeout(() => { if (at && !root.hidden) voice.warm(); }, 2500);
+  if (data.outside && !data.pics) latePictures(data);
   if (fresh) ui.book.openUp(cover(entry, 'bk-lid-cover'), entry.cloth || `hsl(${entry.hue ?? 30} 30% 20%)`);
 }
 export function close() {
@@ -143,7 +151,7 @@ export function close() {
   voice.stop(); drawer(null); hideSel(); closeSlip(); ui.book.stop(); ui.pop.hidden = true;
   root.hidden = true; document.documentElement.classList.remove('rdr-open');
   for (const node of document.body.children) if (node.dataset.rdrInert) { if (node.dataset.rdrInert === 'set') node.inert = false; delete node.dataset.rdrInert; }
-  at = null;
+  at = null; setTimeout(() => { if (!at) voice.rest(); }, 60000);
   if (location.hash.startsWith('#read/')) { if (cameFromPage && history.length > 1) history.back(); else history.replaceState(null, '', '#read'); }
   document.dispatchEvent(new CustomEvent('btr:reader-closed'));
   (lastFocus?.isConnected ? lastFocus : document.getElementById('tab-read'))?.focus({ preventScroll: true });
@@ -176,7 +184,7 @@ function render(b = 0) {
   hideSel(); closeSlip(); ui.pop.hidden = true;
   ui.chapter.firstChild.textContent = c < 0 ? 'Cover & contents' : shortChapter(data, c);
   ui.page.replaceChildren(...(c < 0 ? coverPage() : chapterPage()).filter(Boolean), h('i', { className: 'bk-last' }));
-  ui.page.dataset.kind = c < 0 ? 'cover' : 'chapter';
+  ui.page.dataset.kind = c < 0 ? 'cover' : 'chapter'; at.figures = null; if (c >= 0) setPictures();
   address(Number(b) || null);
   document.title = (c < 0 ? data.title : shortChapter(data, c) + ' · ' + data.title) + ' — Break Thy Rule';
   ui.scroll.scrollTop = 0; setPages();
@@ -187,8 +195,25 @@ function render(b = 0) {
   ui.page.focus({ preventScroll: true });
   if (!ui.drawer.hidden && ui.drawer.dataset.mode === 'contents') drawer('contents', true);
 }
+// An outside book's pictures come a little after its text: they are set in without losing the reader's place.
+async function latePictures(data) {
+  const pics = await picturesOf(data); if (!pics?.length) return;
+  while (at?.data === data && ui.book.turning) await new Promise(done => setTimeout(done, 200));
+  if (at?.data !== data || root.hidden) return; if (at.c < 0) { const facts = ui.page.querySelector('.rdr-facts'); if (facts && !facts.querySelector('.rdr-pics-n')) facts.append(h('span', { className: 'rdr-pics-n', textContent: ` · ${plural(pics.length, 'picture')}` })); return; }
+  if (!pics.some(pic => pic.c === at.c)) return; const b = topBlock(), start = ui.book.on ? ui.book.k === 0 : ui.scroll.scrollTop < 40; setPictures(); if (ui.book.on || !start) relay(start ? 0 : b); if (start && ui.book.on) ui.book.show(0);
+}
+// The pictures of the open chapter, each after its paragraph; the line that was its caption now stands under it.
+function setPictures() {
+  const { data, c, blocks } = at, pics = (data.pics || []).filter(pic => pic.c === c); if (!pics.length) return;
+  for (const key of data.picsHide || []) { const [cc, b] = key.split(':').map(Number); if (cc !== c) continue; const row = blocks.get(b)?.row || at.captions.get(b); if (row && !row.querySelector('.rdr-note')) { row.remove(); blocks.delete(b); } }
+  const after = new Map(), rows = [...ui.page.querySelectorAll('[data-b]')].map(row => [Number(row.dataset.b), row]);
+  for (const pic of pics) { const place = after.get(pic.b) || rows.findLast(([b]) => b <= pic.b)?.[1] || ui.page.querySelector('.rdr-chapter-head'), box = figure(pic, data); if (!place) continue; place.after(box); after.set(pic.b, box); }
+  at.figures = [...ui.page.querySelectorAll('.rdr-fig')];
+}
+// Pictures on the pages about to be turned to are fetched ahead; the browser alone would wait until they show.
+function nearPictures() { if (at?.figures && ui.book.on) for (const box of at.figures) { const img = box.querySelector('img'); if (img?.loading !== 'lazy') continue; const [k] = ui.book.pagesOf(box); if (k >= ui.book.k - 2 && k < ui.book.k + ui.book.n + 4) img.loading = 'eager'; } }
 function go(c, b = 0) {
-  voice.stop(); const change = () => { at.c = c; at.find = ''; render(b); };
+  const listening = voice.on && c >= 0 && b !== 'end'; voice.stop(); const change = () => { at.c = c; at.find = ''; render(b); if (listening) voice.start(Number(b) || 0); };
   if (ui.book.on) ui.book.animate(c < at.c ? -1 : 1, change); else change();
 }
 
@@ -211,10 +236,10 @@ function pageLabel(k, count) {
   const { data, c } = at; if (c < 0) return { end: ui.book.n === 2 && k === 0 };
   let print = '';
   if (at.prints) for (const [page, b] of at.prints) { if (b.k <= k) print = page; else break; }
-  return { head: k % 2 || ui.book.n === 1 ? shortChapter(data, c) : data.title, foot: `${k + 1} of ${count}${print ? ' · p. ' + print + ' in print' : ''}` };
+  return { head: k % 2 || ui.book.n === 1 ? shortChapter(data, c) : data.title, foot: `${k + 1} of ${count}${print ? ' · p. ' + print + (ui.book.n === 1 ? '' : ' in print') : ''}${(k % 2 || ui.book.n === 1) && k < count - 2 ? ' · ' + readingTime(wordsOf(data.chapters[c]) * (1 - k / count)) + ' left' : ''}` };
 }
 function pageShown() {
-  if (!at) return; hideSel(); closeSlip(); track(); markState();
+  if (!at) return; hideSel(); closeSlip(); track(); markState(); strayed(); nearPictures();
   const { book: pages } = ui; if (at.c >= 0 && at.end && pages.pagesOf(at.end)[0] < pages.k + pages.n) chapterEnd();
 }
 function chapterEnd() {
@@ -247,7 +272,7 @@ function coverPage() {
         h('h1', { textContent: data.title }),
         h('p', { className: 'rdr-byline', textContent: [data.author, data.year, data.credit].filter(Boolean).join(' · ') }),
         h('p', { className: 'rdr-lede', textContent: data.lede }),
-        h('p', { className: 'rdr-facts', textContent: `${plural(data.chapters.length, data.outside ? 'part' : 'chapter')} · about ${readingTime(total)} of reading · ${data.outside ? 'the whole text, from ' + data.credit : 'public domain, the whole text'}` }),
+        h('p', { className: 'rdr-facts', textContent: `${plural(data.chapters.length, data.outside ? 'part' : 'chapter')} · about ${readingTime(total)} of reading · ${data.outside ? 'the whole text, from ' + data.credit : 'public domain, the whole text'}${data.pics?.length ? ' · ' + plural(data.pics.length, 'picture') : ''}` }),
         h('p', { className: 'rdr-actions' },
           button(resume ? `Continue: ${shortChapter(data, saved.c)}` : 'Start reading', { icon: 'book', className: 'rdr-cta', onclick: () => resume ? go(saved.c, saved.b) : go(0) }),
           resume && button('Start over', { className: 'rdr-ghost', onclick: () => go(0) }),
@@ -291,6 +316,8 @@ function noteCard(note, open = false) {
 }
 const wide = () => matchMedia('(min-width:1180px)').matches;
 
+// A tall first letter only where a sentence starts: not for "1.", "(c.)" or a chapter's contents set in capitals.
+const plainStart = text => /^[“‘"]?\p{Lu}[\p{L}’]*[ ,]/u.test(text) && (text.slice(0, 44).match(/\p{Lu}/gu) || []).length < 20;
 function chapterPage() {
   const { data, c, slug } = at, chapter = data.chapters[c];
   const pages = chapter.b.filter(block => block[0] === 'p' && block[2]).map(block => block[2]);
@@ -302,20 +329,23 @@ function chapterPage() {
   const add = (b, note) => { if (!placed.has(b)) placed.set(b, []); placed.get(b).push(note); };
   for (const note of data.notes) if (note.c === c) add(note.b, { kind: note.k, ...note });
   let pending = [], start = true;
-  at.blocks = new Map(); at.prints = null;
+  at.blocks = new Map(); at.captions = new Map(); at.prints = null;
   chapter.b.forEach((block, b) => {
     if (block[0] === 's') { pending.push({ kind: 'spark', t: block[1], x: block[2] }); return; }
-    if (block[0] === 'h') { out.push(h('h2', { className: 'rdr-h', textContent: block[1] })); start = true; return; }
+    if (block[0] === 'h') { out.push(h('h2', { className: 'rdr-h', data: { b }, textContent: block[1] })); start = true; return; }
+    if (block[0] === 'x') return;
+    if (block[0] === 'c') { const row = h('p', { className: 'rdr-cap', data: { b }, textContent: block[1] }); at.captions.set(b, row); out.push(row); return; }
+    if (block[0] === 'f') { out.push(h('p', { className: 'rdr-fn', data: { b }, textContent: block[1] })); return; }
     if (block[0] === 'n') { out.push(h('details', { className: 'rdr-foot' }, h('summary', { textContent: `Footnotes from the printed pages (${block[1].length})` }), h('ol', {}, ...block[1].map(text => h('li', { textContent: text }))))); return; }
     const notes = h('aside', { className: 'rdr-notes', ariaLabel: 'Notes on this passage' }, ...pending.map(note => noteCard(note)), ...(placed.get(b) || []).map(note => noteCard(note)));
     pending = [];
     const text = h('p', { textContent: block[1] });
     const tag = h('button', { type: 'button', className: 'bk-tag', title: 'Notes on this passage', ariaLabel: 'Notes on this passage', ariaExpanded: 'false', onclick: event => { event.stopPropagation(); openSlip(at.blocks.get(b), tag); } }, icon('spark', 15));
-    const row = h('div', { className: 'rdr-blk' + (start ? ' is-start' : '') + (at.blocks.size ? '' : ' is-first'), data: { b } }, tag,
+    const row = h('div', { className: 'rdr-blk' + (start ? ' is-start' : '') + (block[3] === 'v' ? ' is-verse' + (chapter.b.slice(0, b).findLast(other => other[0] !== 'x')?.[3] === 'v' && !block[4] ? '' : ' is-verse-1') : '') + (at.blocks.size || !plainStart(block[1]) ? '' : ' is-first'), data: { b } }, tag,
       block[2] && h('span', { className: 'rdr-pg', title: 'Page ' + block[2] + ' of the printed book', textContent: 'p. ' + block[2] }),
       h('button', { type: 'button', className: 'rdr-gut', title: 'Quote, note or highlight this paragraph', ariaLabel: 'Tools for this paragraph', onclick: event => { event.stopPropagation(); const node = text.firstChild; showSel([{ b, s: 0, e: node.length }], row.querySelector('.rdr-gut').getBoundingClientRect()); } }, icon('quote', 15)),
       notes, text);
-    start = false; at.blocks.set(b, { row, text, notes, page: block[2] });
+    start = false; at.blocks.set(b, { row, text, notes, page: block[2], verse: block[3] === 'v' });
     out.push(row);
   });
   // the end of the chapter: on, and where to go next
@@ -378,7 +408,7 @@ function track() {
 }
 function markState() {
   if (!at) return;
-  const on = at.c >= 0 && store.marks(at.slug).some(mark => mark.c === at.c && mark.b === topBlock());
+  const on = at.c >= 0 && marksHere().some(mark => mark.b === topBlock());
   ui.mark.setAttribute('aria-pressed', String(on)); ui.book.ribbon.hidden = !on;
   ui.mark.disabled = at.c < 0;
   ui.mark.title = on ? 'Remove this bookmark (B)' : 'Bookmark this place (B)';
@@ -386,15 +416,16 @@ function markState() {
 function bookmark() {
   if (!at || at.c < 0) return;
   const b = topBlock(), text = at.data.chapters[at.c].b[b]?.[1] || '';
-  const added = store.toggleMark(at.slug, at.c, b, text);
+  const added = store.toggleMark(at.slug, at.c, marksHere().find(mark => mark.b === b)?.was ?? b, text);
   toast(added ? 'Bookmarked. Find it under Notes.' : 'Bookmark removed.');
   markState();
 }
 function jump(b, flash = false, quick = false) {
+  const [now, into] = placeNow(at.data.chapters[at.c], b); b = now;
   const target = at.blocks?.get(b) || [...(at.blocks || [])].find(([key]) => key >= b)?.[1];
   if (!target) return;
-  if (ui.book.on) { const word = at.find && findIn(Number(target.row.dataset.b))[0]?.getClientRects()[0]; ui.book.goTo(word ? ui.book.columnAt(word.left) : ui.book.pagesOf(target.row)[0], quick); if (quick) ui.book.show(ui.book.k); }
-  else ui.scroll.scrollTop = Math.max(0, target.row.offsetTop - ui.bar.offsetHeight - 28);
+  if (ui.book.on) { const word = at.find && findIn(Number(target.row.dataset.b))[0]?.getClientRects()[0]; const spot = word || into && rangeIn(b, into, into + 1)?.getClientRects()[0]; ui.book.goTo(spot ? ui.book.columnAt(spot.left) : ui.book.pagesOf(target.row)[0], quick); if (quick) ui.book.show(ui.book.k); }
+  else ui.scroll.scrollTop = !flash && target === at.blocks.values().next().value ? 0 : Math.max(0, target.row.offsetTop - ui.bar.offsetHeight - 28);
   if (flash) { target.row.classList.remove('is-flash'); void target.row.offsetWidth; target.row.classList.add('is-flash'); }
   if (at.find) paint();
 }
@@ -408,7 +439,7 @@ function rangeIn(b, s, e, node = at.blocks.get(b)?.text.firstChild) {
 }
 function paint() {
   if (!at?.blocks) return;
-  const mine = store.highlights(at.slug, at.c);
+  const mine = mineHere();
   for (const { row } of at.blocks.values()) row.classList.remove('has-hl');
   for (const { notes } of at.blocks.values()) notes.querySelectorAll('.rdr-note-mine').forEach(node => node.remove());
   for (const item of mine) {
@@ -419,6 +450,7 @@ function paint() {
   }
   lights();
 }
+const mineHere = () => store.highlights(at.slug, at.c).map(item => markNow(at.data.chapters[at.c], item)), marksHere = () => store.marks(at.slug).filter(mark => mark.c === at.c).map(mark => ({ ...mark, was: mark.b, b: placeNow(at.data.chapters[at.c], mark.b)[0] }));
 function findIn(b, node) {
   const term = at.find.replace(/^"|"$/g, '').split(/\s+/)[0].toLowerCase(), lower = (at.blocks.get(b)?.text.textContent || '').toLowerCase(), out = []; if (term.length < 2) return out;
   for (let from = lower.indexOf(term); from >= 0 && out.length < 400; from = lower.indexOf(term, from + term.length)) { const range = rangeIn(b, from, from + term.length, node); if (range) out.push(range); }
@@ -427,7 +459,7 @@ function findIn(b, node) {
 // Colour the marks on the text, and on the copies of it that lie on a page being turned.
 function lights() {
   if (!canPaint || !at?.blocks || at.c < 0) return;
-  const mine = store.highlights(at.slug, at.c), found = [], ranges = mine.map(item => rangeIn(item.b, item.s, item.e)).filter(Boolean);
+  sayLight(); const mine = mineHere(), found = [], ranges = mine.map(item => rangeIn(item.b, item.s, item.e)).filter(Boolean);
   if (at.find) for (const b of at.blocks.keys()) if (found.length < 400) found.push(...findIn(b));
   for (const row of ui.book.el.querySelectorAll('.bk-face .rdr-blk')) { const b = Number(row.dataset.b), node = row.querySelector(':scope>p')?.firstChild; if (!node || node.data !== at.blocks.get(b)?.text.firstChild?.data) continue; for (const item of mine) if (item.b === b) ranges.push(rangeIn(b, item.s, item.e, node)); if (at.find) found.push(...findIn(b, node)); }
   CSS.highlights.set('rdr-hl', new Highlight(...ranges)); CSS.highlights.set('rdr-find', new Highlight(...found));
@@ -440,7 +472,7 @@ async function loadShared() {
   at.public = notes;
   // a note you shared yourself already shows as yours
   const own = new Set(store.highlights(slug, c).filter(item => item.pub).map(item => item.b + '\n' + item.note));
-  for (const note of notes) { const block = at.blocks.get(note.b); if (block && !own.has(note.b + '\n' + note.text) && !block.notes.querySelector(`[data-id="${note.id}"]`)) { const card = noteCard({ kind: 'reader', ...note }); card.dataset.id = note.id; block.notes.append(card); block.row.classList.add('has-shared'); } }
+  for (const note of notes) { const block = at.blocks.get(placeNow(at.data.chapters[c], note.b)[0]); if (block && !own.has(note.b + '\n' + note.text) && !block.notes.querySelector(`[data-id="${note.id}"]`)) { const card = noteCard({ kind: 'reader', ...note }); card.dataset.id = note.id; block.notes.append(card); block.row.classList.add('has-shared'); } }
 }
 
 // ---------- the passage toolbar ----------
@@ -471,7 +503,8 @@ function pageClick(event) {
   if (!row || event.target.closest('.rdr-notes,.rdr-gut,button,a')) return;
   // a tap on a highlight you made brings its tools back
   const b = Number(row.dataset.b), spot = document.caretPositionFromPoint?.(event.clientX, event.clientY) || (r => r && { offsetNode: r.startContainer, offset: r.startOffset })(document.caretRangeFromPoint?.(event.clientX, event.clientY));
-  const hit = spot && spot.offsetNode === at.blocks.get(b)?.text.firstChild && store.highlights(at.slug, at.c).find(item => item.b === b && spot.offset >= item.s && spot.offset <= item.e);
+  const hit = spot && spot.offsetNode === at.blocks.get(b)?.text.firstChild && mineHere().find(item => item.b === b && spot.offset >= item.s && spot.offset <= item.e);
+  if (!hit && voice.on && spot?.offsetNode === at.blocks.get(b)?.text.firstChild) { voice.from(b, spot.offset); return; }
   if (hit) { const range = rangeIn(b, hit.s, hit.e); showSel([{ b, s: hit.s, e: hit.e }], range.getBoundingClientRect(), hit); return; }
   // on touch screens a tap shows the paragraph's tools button
   if (matchMedia('(hover:none)').matches) { for (const { row: other } of at.blocks.values()) other.classList.toggle('is-picked', other === row && !row.classList.contains('is-picked')); }
@@ -485,6 +518,7 @@ function showSel(parts, rect, existing = null) {
     existing ? button('Remove', { icon: 'trash', className: 'rdr-sel-btn', onclick: () => { store.dropHighlight(existing.id); done(); toast('Highlight removed.'); } })
       : button('Highlight', { icon: 'pen', className: 'rdr-sel-btn', onclick: () => { keep(parts); done(); } }),
     button(existing?.note ? 'Edit note' : 'Note', { icon: 'note', className: 'rdr-sel-btn', onclick: () => { hideSel(); noteEditor(parts, existing, rect); } }),
+    button('Listen', { icon: 'voice', className: 'rdr-sel-btn', title: 'Read aloud from here', onclick: () => { done(); voice.from(parts[0].b, parts[0].s); } }),
     button('Quote card', { icon: 'image', className: 'rdr-sel-btn', onclick: () => { done(); quote(text, parts[0].b); } }),
     button('Copy', { icon: 'copy', className: 'rdr-sel-btn', onclick: async () => { try { await navigator.clipboard.writeText(`“${text}”\n— ${cite()}\n${location.origin}/archive#read/${at.slug}/${at.c + 1}/b${parts[0].b}`); toast('Copied with its source.'); } catch { toast('Copying is blocked in this browser.'); } done(); } }));
   ui.sel.hidden = false;
@@ -503,7 +537,7 @@ function keep(parts, extra = {}) {
   const made = [];
   for (const part of parts) {
     // one highlight per stretch: a new one swallows any it overlaps
-    for (const old of store.highlights(at.slug, at.c)) if (old.b === part.b && old.s < part.e && old.e > part.s && !old.note) store.dropHighlight(old.id);
+    for (const old of mineHere()) if (old.b === part.b && old.s < part.e && old.e > part.s && !old.note) store.dropHighlight(old.id);
     made.push(store.addHighlight({ slug: at.slug, c: at.c, b: part.b, s: part.s, e: part.e, q: at.blocks.get(part.b).text.firstChild.data.slice(part.s, part.e).slice(0, 300), ...extra }));
   }
   return made;
@@ -546,7 +580,7 @@ function noteEditor(parts, existing = null, rect = null) {
   area.focus();
 }
 async function quote(text, b) {
-  const { openQuoteCard } = await import('/site/quote-card.mjs?v=rreb674dbe95');
+  const { openQuoteCard } = await import('/site/quote-card.mjs?v=rr20155f7910');
   store.count('cards');
   const { data, c, slug } = at;
   openQuoteCard({ quote: text, title: data.title, author: data.author, year: data.year, page: pageAt(data.chapters[c], b), look: lookNow(), link: `${location.origin}/archive#read/${slug}/${c + 1}/b${b}` });
@@ -557,11 +591,12 @@ function drawer(mode, keepOpen = false) {
   if (!mode || (!keepOpen && !ui.drawer.hidden && ui.drawer.dataset.mode === mode)) { ui.drawer.hidden = true; root.classList.remove('has-drawer'); return; }
   if (!at) return;
   ui.drawer.dataset.mode = mode; ui.drawer.hidden = false; root.classList.add('has-drawer');
-  const titles = { contents: 'Contents', search: 'Search this book', notes: 'Your marks', type: 'Look & text' };
+  const titles = { contents: 'Contents', search: 'Search this book', notes: 'Your marks', type: 'Look & text', voice: 'Voice' };
   ui.drawerTitle.textContent = titles[mode];
   if (mode === 'contents') ui.drawerBody.replaceChildren(button('Cover & about the book', { className: 'rdr-ghost rdr-wide', onclick: () => { drawer(null); go(-1); } }), contentsList());
   else if (mode === 'search') searchPanel();
   else if (mode === 'notes') notesPanel();
+  else if (mode === 'voice') voice.panel(ui.drawerBody);
   else typePanel();
   if (!keepOpen) (ui.drawerBody.querySelector('input,[aria-current],button') || ui.drawer.querySelector('button')).focus({ preventScroll: true });
   if (mode === 'contents') ui.drawerBody.querySelector('.is-here')?.scrollIntoView({ block: 'center' });
@@ -612,74 +647,47 @@ function typePanel() {
     h('p', { className: 'rdr-fine', textContent: 'Remembered in this browser for every book.' }));
 }
 
-// ---------- read aloud: the browser's own voice, one sentence at a time, the sentence lit as it is spoken ----------
-const voice = (() => {
-  const can = 'speechSynthesis' in window;
-  let on = false, paused = false, queue = [], index = 0, token = 0, flat = 0;
-  const sentences = text => {
-    if (typeof Intl !== 'undefined' && Intl.Segmenter) return [...new Intl.Segmenter('en', { granularity: 'sentence' }).segment(text)].map(part => ({ s: part.index, e: part.index + part.segment.length })).filter(part => text.slice(part.s, part.e).trim());
-    const out = []; let from = 0;
-    for (const match of text.matchAll(/[.!?]["”’)]*\s+/g)) { out.push({ s: from, e: match.index + match[0].length }); from = match.index + match[0].length; }
-    if (from < text.length) out.push({ s: from, e: text.length });
-    return out;
-  };
-  function line() {
-    if (!on || !at) return;
-    if (index >= queue.length) {
-      if (at.c < at.data.chapters.length - 1) { const my = token; at.c++; at.find = ''; render(0); if (my === token) start(0); } else stop();
-      return;
-    }
-    const item = queue[index], block = at.blocks.get(item.b);
-    if (!block) { index++; line(); return; }
-    const said = new SpeechSynthesisUtterance(block.text.firstChild.data.slice(item.s, item.e));
-    said.rate = prefs.rate; said.lang = 'en';
-    const my = token, began = performance.now();
-    // a voice that fails, or 'finishes' sentences instantly, must not race through the book
-    said.onerror = event => { if (my === token && on && !['interrupted', 'canceled'].includes(event.error)) { stop(); toast('This browser could not read aloud just now.'); } };
-    said.onend = () => { if (my !== token || !on || paused) return; flat = performance.now() - began < 60 ? flat + 1 : 0; if (flat >= 4) { stop(); toast('This browser has no voice to read with.'); return; } index++; line(); };
-    const range = rangeIn(item.b, item.s, item.e);
-    if (canPaint && range) CSS.highlights.set('rdr-say', new Highlight(range));
-    for (const { row } of at.blocks.values()) row.classList.toggle('is-said', row === block.row);
-    const box = block.row.getBoundingClientRect(), view = ui.scroll.getBoundingClientRect();
-    const spot = range?.getBoundingClientRect() || box;
-    if (ui.book.on) { const page = ui.book.columnAt((range?.getClientRects()[0] || box).left); if (page < ui.book.k || page >= ui.book.k + ui.book.n) { ui.book.goTo(page); if (canPaint && range) CSS.highlights.set('rdr-say', new Highlight(range)); } }
-    else if (spot.top < view.top + ui.bar.offsetHeight + 10 || spot.bottom > view.bottom - 110) ui.scroll.scrollTo({ top: ui.scroll.scrollTop + spot.top - view.top - view.height * .3, behavior: reduced() ? 'auto' : 'smooth' });
-    speechSynthesis.speak(said);
-  }
-  function start(from = topBlock()) {
-    if (!can || !at || at.c < 0) return;
-    token++; speechSynthesis.cancel();
-    queue = [];
-    for (const [b, { text }] of at.blocks) if (b >= from) for (const part of sentences(text.firstChild.data)) queue.push({ b, ...part });
-    index = 0; on = true; paused = false; flat = 0; draw(); line();
-  }
-  function stop() {
-    if (!can) return;
-    token++; on = false; paused = false; speechSynthesis.cancel();
-    if (canPaint) CSS.highlights.delete('rdr-say');
-    if (at?.blocks) for (const { row } of at.blocks.values()) row.classList.remove('is-said');
-    draw();
-  }
-  function draw() {
-    if (!ui.listen) return;
-    ui.listen.hidden = !can;
-    ui.listen.replaceChildren(icon(on ? 'stop' : 'play'), h('span', { className: 'rr-btn-label', textContent: on ? 'Stop' : 'Listen' }));
-    ui.listen.setAttribute('aria-pressed', String(on));
-    ui.player.hidden = !on;
-    root.classList.toggle('is-listening', on);
-    if (!on) return;
-    ui.player.replaceChildren(
-      button(paused ? 'Resume' : 'Pause', { icon: paused ? 'play' : 'pause', className: 'rdr-player-btn', hideLabel: true, onclick: () => { paused = !paused; if (paused) { token++; speechSynthesis.cancel(); } else line(); draw(); } }),
-      h('span', { className: 'rdr-player-what' }, h('strong', { textContent: paused ? 'Paused' : 'Reading aloud' }), h('span', { textContent: shortChapter(at.data, at.c) })),
-      button('Back a sentence', { icon: 'back', className: 'rdr-player-btn', hideLabel: true, onclick: () => skip(-1) }),
-      button('On a sentence', { icon: 'next', className: 'rdr-player-btn', hideLabel: true, onclick: () => skip(1) }),
-      h('button', { type: 'button', className: 'rdr-player-rate', title: 'Reading speed', onclick: () => { prefs.rate = RATES[(RATES.indexOf(prefs.rate) + 1) % RATES.length]; savePrefs(); draw(); if (!paused) skip(0); } }, prefs.rate + '×'),
-      button('Stop', { icon: 'close', className: 'rdr-player-btn', hideLabel: true, onclick: stop }));
-  }
-  function skip(by) { token++; speechSynthesis.cancel(); index = Math.max(0, Math.min(queue.length - 1, index + by)); paused = false; draw(); line(); }
-  addEventListener('pagehide', () => { if (can) speechSynthesis.cancel(); });
-  return { toggle() { if (on) stop(); else if (at?.c < 0) { go(0); start(0); } else start(); }, stop, start, state: () => ({ on, paused, index, queued: queue.length, can }) };
-})();
+// ---------- read aloud (site/reading-voice.mjs): the sentence lit as it is spoken, the page turning with it ----------
+let voice = { toggle() {}, stop() {}, draw() {}, warm() {}, rest() {}, on: false, state: () => null };
+let said = null; // { ranges, turns: [[share of the line, page]…], page the voice last opened }
+function makeVoice() {
+  const firstBlock = () => at?.blocks?.keys().next().value;
+  voice = createVoice({
+    el: ui.player, prefs, save: savePrefs, top: topBlock, title: () => at.data.chapters[at.c].t, isTop: b => !b || b === firstBlock() && (!ui.book.on || ui.book.k === 0),
+    blocks: from => [...at.blocks].filter(([b]) => b >= from).map(([b, block]) => [b, block.text.firstChild.data, block.verse]),
+    show(parts) {
+      const ranges = parts.map(([b, s, e]) => rangeIn(b, s, e)).filter(Boolean), rows = new Set(parts.map(([b]) => at.blocks.get(b)?.row)), before = said; said = { ranges, turns: [], k: before?.k, own: before?.own }; sayLight();
+      for (const { row } of at.blocks.values()) row.classList.toggle('is-said', rows.has(row));
+      if (!ranges.length) return; const rects = ranges.flatMap(range => [...range.getClientRects()]).filter(rect => rect.width); if (!rects.length) return;
+      if (ui.book.on) {
+        const { book } = ui, pages = rects.map(rect => book.columnAt(rect.left)), first = pages[0], open = first >= book.k && first < book.k + book.n;
+        pages.forEach((page, i) => { if (i && page > pages[i - 1]) said.turns.push([i / pages.length, page]); });
+        if (open) said.own = false; else if (!said.own || book.k === said.k) { said.own = false; book.goTo(first); }
+        if (!said.own) said.k = book.k; sayLight(); voice.draw();
+      } else {
+        const view = ui.scroll.getBoundingClientRect(), spot = rects[0], near = spot.top > view.top - view.height * .6 && spot.bottom < view.bottom + view.height * .6; said.own = Boolean(said.own && !near); if (said.own) { voice.draw(); return; }
+        if (spot.top < view.top + ui.bar.offsetHeight + 10 || spot.bottom > view.bottom - 120) ui.scroll.scrollTo({ top: ui.scroll.scrollTop + spot.top - view.top - view.height * .3, behavior: reduced() ? 'auto' : 'smooth' });
+      }
+    },
+    // a sentence that runs over the page: turn when the voice gets there
+    passing(share) { if (!said?.turns.length || !ui.book.on) return; const [when, page] = said.turns[0]; if (share < when) return; said.turns.shift(); if (!said.own && page >= ui.book.k + ui.book.n) { ui.book.goTo(page); said.k = ui.book.k; } },
+    clear() { said = null; if (canPaint) CSS.highlights.delete('rdr-say'); if (at?.blocks) for (const { row } of at.blocks.values()) row.classList.remove('is-said'); },
+    nextChapter() { if (at.c >= at.data.chapters.length - 1) return false; chapterEnd(); said = null; const change = () => { at.c++; at.find = ''; render(0); }; if (ui.book.on) ui.book.animate(1, change); else change(); return true; },
+    about: () => ({ book: at.data.title, author: at.data.author, chapter: shortChapter(at.data, at.c), cover: at.entry.cover }),
+    away: () => Boolean(said?.own),
+    back() { if (!said?.ranges.length) return; said.own = false; const rect = said.ranges[0].getClientRects()[0]; if (!rect) return; if (ui.book.on) { ui.book.goTo(ui.book.columnAt(rect.left)); said.k = ui.book.k; } else ui.scroll.scrollTo({ top: ui.scroll.scrollTop + rect.top - ui.scroll.getBoundingClientRect().top - ui.scroll.clientHeight * .3, behavior: reduced() ? 'auto' : 'smooth' }); voice.draw(); },
+    changed(on) { ui.listen.replaceChildren(icon(on ? 'stop' : 'play'), h('span', { className: 'rr-btn-label', textContent: on ? 'Stop' : 'Listen' })); ui.listen.setAttribute('aria-pressed', String(on)); root.classList.toggle('is-listening', on); },
+    panel: open => drawer('voice', open)
+  });
+}
+// The sentence's light, on the text and on the copies of it on a page being turned.
+function sayLight() {
+  if (!canPaint) return; if (!said?.ranges.length) { CSS.highlights.delete('rdr-say'); return; } const ranges = [...said.ranges];
+  for (const row of ui.book.el.querySelectorAll('.bk-face .rdr-blk.is-said')) { const node = row.querySelector(':scope>p')?.firstChild, b = Number(row.dataset.b); for (const range of said.ranges) if (node && range.startContainer === at.blocks.get(b)?.text.firstChild && range.endOffset <= node.length) { const twin = document.createRange(); twin.setStart(node, range.startOffset); twin.setEnd(node, range.endOffset); ranges.push(twin); } }
+  CSS.highlights.set('rdr-say', new Highlight(...ranges));
+}
+// The reader turned away from the voice by hand: leave their page alone, and offer the way back.
+function strayed() { if (!voice.on || !said?.ranges.length) return; const rect = said.ranges[0].getClientRects()[0]; if (!rect) return; const page = ui.book.columnAt(rect.left), last = said.ranges.at(-1).getClientRects(), end = ui.book.columnAt(last[last.length - 1].left), here = end >= ui.book.k && page < ui.book.k + ui.book.n; if (said.own === !here) return; said.own = !here; voice.draw(); }
 
 addEventListener('hashchange', route);
-window.btrReader = { open: openFromPage, close, route, state: () => at ? { slug: at.slug, chapter: at.c, block: topBlock(), look: lookNow(), pages: root.dataset.pages, page: ui.book.on ? [ui.book.k, ui.book.count, ui.book.n] : null, size: prefs.size, listening: voice.state(), shared: at.public.length, drawer: ui.drawer.hidden ? null : ui.drawer.dataset.mode } : null, voice };
+window.btrReader = { open: openFromPage, close, route, state: () => at ? { slug: at.slug, chapter: at.c, block: topBlock(), look: lookNow(), pages: root.dataset.pages, page: ui.book.on ? [ui.book.k, ui.book.count, ui.book.n] : null, size: prefs.size, listening: voice.state(), shared: at.public.length, drawer: ui.drawer.hidden ? null : ui.drawer.dataset.mode } : null, get voice() { return voice; } };

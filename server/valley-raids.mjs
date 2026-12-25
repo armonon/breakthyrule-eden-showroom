@@ -62,7 +62,7 @@ export function createValleyRaids({dir,enabled=process.env.EDEN_VALLEY_RAIDS!=='
    const s=out.result,t=clock(),tape=fresh(i=>tapes.has(i));tapes.write(tape,{z:zlib.gzipSync(JSON.stringify(out.recording)).toString('base64')});
    // what was carried away is gone from the copy as well; the owner's own village pays when they come back
    ['food','wood','stone'].forEach((k,i)=>{v.village.stores[i]=Math.max(0,v.village.stores[i]-s.taken[k]);});
-   const base={at:t,side:q.side,day:s.d,size:s.size,fell:s.fell,taken:s.taken,share:s.share,broke:s.broke,hurt:s.hurt,heroes:s.heroes,lost:s.lost,x:s.x,z:s.z,tape};
+   const base={at:t,side:q.side,day:s.d,size:s.size,fell:s.fell,taken:s.taken,share:s.share,broke:s.broke,hurt:s.hurt,heroes:s.heroes,lost:s.lost,ruin:s.ruin,razed:s.razed,stars:s.stars,x:s.x,z:s.z,tape};
    if(v.grown){v.shield=t+2*HOUR;['food','wood','stone'].forEach((k,i)=>{v.village.stores[i]+=s.taken[k];});}else{v.shield=t+(s.lost?12:5)*HOUR;report(v,{id:crypto.randomUUID(),way:'in',who:me.name,seen:false,...base});}
    me.raided[v.id]=t;for(const k in me.raided)if(me.raided[k]<t-24*HOUR)delete me.raided[k];me.shield=0;report(me,{id:crypto.randomUUID(),way:'out',who:v.name,grown:!!v.grown,seen:true,...base});write(v);write(me);return {sum:{...s,who:v.name,grown:!!v.grown},report:me.reports[0].id};},
   replay(q,ip){limit('replay:'+ip,40,600e3);const r=owner(q).reports.find(r=>r.id===q.report);if(!r?.tape||!tapes.has(r.tape))throw new No(404,'gone');const {tape,...rest}=r;return {report:rest,recording:JSON.parse(zlib.gunzipSync(Buffer.from(tapes.read(tape).z,'base64')))};},

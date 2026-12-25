@@ -22,7 +22,8 @@ test('every book in the index has its text, and the index describes it truly', (
     for (const chapter of book.chapters) {
       assert.ok(chapter.b.some(block => block[0] === 'p'), entry.slug + ': a chapter without text');
       for (const block of chapter.b) {
-        assert.ok(['p', 'h', 's', 'n'].includes(block[0]));
+        assert.ok(['p', 'h', 's', 'n', 'c', 'f', 'x'].includes(block[0]));
+        if (block[0] === 'x' && block[1] != null) assert.ok(chapter.b[block[1]][0] === 'p' && block[2] < chapter.b[block[1]][1].length, entry.slug + ': the rest of a paragraph is where it says');
         if (block[0] === 'p') assert.ok(typeof block[1] === 'string' && block[1], 'text');
       }
     }
@@ -197,4 +198,58 @@ test('the saved picture of the bookcase: every book has its place on it, inside 
     for (const [key, [l, t, w, h]] of Object.entries(BOXES[name])) assert.ok(l >= 0 && t >= 0 && l + w <= 101 && t + h <= 101 && w < 40, `${key} outside the ${name} case`);
     const file = page.match(new RegExp(`images/bookcase/${name}-[0-9a-f]+\\.webp`)); assert.ok(file && existsSync(new URL(file[0], root)), name);
   }
+});
+
+test('mended scans: a sentence cut by a page turn is whole, and old places still lead to their words', async () => {
+  const { cleanBook } = await import('./clean-book.mjs'), { placeNow, markNow } = await import('../../site/reading-data.mjs');
+  const long = 'The artistic and correct photographic representation of these objects, many of them long out of use and hard to come by, I owe to Mr. William F.';
+  const chapter = { t: 'Foreword', b: [['p', 'Foreword'], ['p', long], ['p', 'viii Foreword'], ['p', 'Halliday of Boston, Massachusetts, who said , " Do as you like " and went home. To many friends I here repeat the thanks already given for their kindness and for their patience with me.'], ['p', '1 Smith, History of Boston, p. 40.'], ['p', '" Take thy old cloak about thee ,'], ['p', 'And sit thee down by me,']] };
+  const book = { title: 'Home Life in Colonial Days', chapters: [chapter] }; cleanBook(book);
+  assert.deepEqual(chapter.b.map(b => b[0]).join(''), 'xpxxfpp'); assert.match(chapter.b[1][1], /William F\. Halliday of Boston, Massachusetts, who said, “Do as you like” and went home\./);
+  assert.equal(chapter.b[5][3], 'v'); assert.equal(chapter.b[5][1], '“Take thy old cloak about thee,');
+  const [b, at] = placeNow(chapter, 3); assert.equal(b, 1); assert.ok(chapter.b[1][1].slice(at).startsWith('Halliday'));
+  const mark = markNow(chapter, { b: 3, s: 49, e: 65, q: 'Do as you like " and' }); assert.equal(chapter.b[mark.b][1].slice(mark.s, mark.e), 'Do as you like” and');
+  // no block of the real books is cut in the middle of a word by a running head any more
+  const earle = read('earle-home-life-in-colonial-days.json'); assert.ok(!earle.chapters.some(ch => ch.b.some(x => x[0] === 'p' && /^\W*[\divxlc ]+\s*Home Life in Colonial Days\W*$/i.test(x[1]))));
+});
+
+test('what the voice says: numbers, reigns and abbreviations in words, breaths where a reader takes them', async () => {
+  const { speakable, sentences, linesOf, rankVoices, year, ordinal } = await import('../../site/reading-speech.mjs');
+  assert.equal(speakable('In 1753 Henry VIII. was dead, viz. in chap. iv.'), 'In seventeen fifty-three Henry the eighth was dead, namely, in chapter four');
+  assert.equal(speakable('Mr. F. W. Hasluck paid £1,200 on the 14th.1 He left—“Go!”'), 'Mister F W Hasluck paid one thousand two hundred pounds on the fourteenth. He left, "Go!"');
+  assert.equal(speakable('THE GREAT DREAM of St. Paul &c.'), 'The Great Dream of Saint Paul et cetera');
+  assert.equal(year(1905), 'nineteen oh five'); assert.equal(year(1700), 'seventeen hundred'); assert.equal(ordinal(21), 'twenty-first');
+  const text = 'Mr. J. T. Bent went out. “Who is it?” he asked. Then he left.1 And so to bed.'; assert.deepEqual(sentences(text).map(([s, e]) => text.slice(s, e).trim()), ['Mr. J. T. Bent went out.', '“Who is it?” he asked.', 'Then he left.1', 'And so to bed.']);
+  const whole = 'He said that '.repeat(60) + 'it was done.', lines = linesOf([[4, whole], [5, 'O Rose thou art sick,', true], [6, 'The invisible worm.', true]]);
+  assert.ok(lines.every(line => line.text.length < 260)); assert.equal(lines.at(-1).parts.length, 2); let at = 0; for (const line of lines) for (const [b, s, e] of line.parts) if (b === 4) { assert.equal(s, at); at = e; } assert.equal(at, whole.length);
+  assert.deepEqual(rankVoices([{ name: 'eSpeak English', lang: 'en' }, { name: 'Google US English', lang: 'en-US' }, { name: 'Microsoft Ava Online (Natural)', lang: 'en-US' }, { name: 'Anna', lang: 'de-DE' }]).map(v => v.name[0]), ['M', 'G', 'e']);
+});
+
+test('the natural voice is in the repo whole: its files, their sizes, its samples and its licence', () => {
+  const root = new URL('../../', import.meta.url), worker = readFileSync(new URL('site/voice/worker.mjs', root), 'utf8');
+  for (const [, name, size] of worker.matchAll(/\['([\w.]+)', (\d+)\]/g)) assert.equal(readFileSync(new URL('site/voice/model/' + name, root)).length, Number(size), name);
+  for (const [, id] of readFileSync(new URL('site/reading-voice.mjs', root), 'utf8').match(/export const VOICES = .*/)[0].matchAll(/\[(\d+), '/g)) assert.ok(readFileSync(new URL(`site/voice/samples/${id}.mp3`, root)).length > 20000);
+  assert.match(readFileSync(new URL('site/voice/README.txt', root), 'utf8'), /RAIL-M/);
+  assert.match(readFileSync(new URL('site/voice/model/LICENSE.txt', root), 'utf8'), /Attachment A[\s\S]*Use Restrictions/);
+});
+
+test('a Gutenberg book: chapters by their real names, no printed contents list, verse line by line', async () => {
+  const { bookFromText } = await import('../../site/reading-data.mjs'), prose = Array(4).fill('it was a long and quiet evening, and the lamps along the river had only\njust been lit when the traveller put down his glass and began to speak').join('\n') + '.';
+  const wrap = body => `Title: T\n\n*** START OF THE PROJECT GUTENBERG EBOOK T ***\n\n\nT\n\nby A\n\n\n${body}\n\n*** END OF THE PROJECT GUTENBERG EBOOK T ***`;
+  const names = book => book.chapters.map(chapter => chapter.t);
+  const time = bookFromText('pg-1', wrap(`CONTENTS\n\n I Introduction\n II The Machine\n III The Return\n Epilogue\n\n\n\n\n I.\n Introduction\n\n\n${prose}\n\n\n\n\n II.\n The Machine\n\n\n${prose}\n\n\n\n III.\n The Return\n\n\n${prose}\n\n\n\nEpilogue\n\n\n${prose}`));
+  assert.deepEqual(names(time), ['I. Introduction', 'II. The Machine', 'III. The Return', 'Epilogue']);
+  const cities = bookFromText('pg-2', wrap(`Book the First\n\n\n\n\nCHAPTER I.\nThe Period\n\n\n${prose}\n\n\n\n\nCHAPTER II.\n\nThe Mail\n\n${prose}\n\n  Tiger, tiger, burning bright\n  In the forests of the night,\n\n${prose}`));
+  assert.deepEqual(names(cities), ['Book the First · CHAPTER I. The Period', 'CHAPTER II. The Mail']);
+  assert.deepEqual(cities.chapters[1].b.map(block => block[3] || block[0]), ['p', 'v', 'v', 'p']);
+});
+
+test('a scan: page headings are not chapters, a sentence crosses a footnote, quotation marks and common misreadings are put right', async () => {
+  const { bookFromText } = await import('../../site/reading-data.mjs'), body = Array.from({ length: 14 }, (_, i) => `Line ${i} of the account tells how the old gate was built and by whom.`).join(' ');
+  const raw = `CHAPTER II\n\nTHE OLD GATE\n\n${body}\n\nHe said, " tlie gate is shut, " and tlien went home by the road that runs along\n\n1 Smith, History of the Gate, p. 40.\n\nTHE OLD GAIE. 41\n\nthe river to his house, where nobody waited for him.\n\n${body}\n\nTHE OLD GATE 43\n\n${body}\n\nCHAPTER III\n\nTHE NEW GATE\n\n${body} ${body}`;
+  const book = bookFromText('ia-g', raw, { title: 'g', ocr: true });
+  assert.deepEqual(book.chapters.map(chapter => chapter.t), ['CHAPTER II: THE OLD GATE', 'CHAPTER III: THE NEW GATE']);
+  const blocks = book.chapters[0].b, at = blocks.findIndex(block => /He said/.test(block[1]));
+  assert.equal(blocks[at][1], 'He said, “the gate is shut,” and then went home by the road that runs along the river to his house, where nobody waited for him.');
+  assert.deepEqual(blocks[at + 1], ['f', '1 Smith, History of the Gate, p. 40.']);
 });

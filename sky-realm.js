@@ -62,7 +62,26 @@
    for(let s=0;s<SEG;s+=4){const t=s/SEG*Math.PI*2,r=P.edge(I,t)-1.2;rim.push([I.x+Math.sin(t)*r,I.y,I.z+Math.cos(t)*r]);}
    return {mesh:m,rim};
   }
-  let landMat=null;const islandMat=tint=>landMat||(landMat=new T.MeshLambertMaterial({vertexColors:true,color:tint||0xffffff,fog:false}));
+  const NOISE=`float sh(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
+float sn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(sh(i),sh(i+vec2(1,0)),f.x),mix(sh(i+vec2(0,1)),sh(i+vec2(1,1)),f.x),f.y);}
+float sf(vec2 p){return sn(p)*.5+sn(p*2.07+17.)*.3+sn(p*4.3+41.)*.2;}`;
+  const clock={value:0};
+  // An island's surface, per pixel from where it is in the world: turf with patches and blade grain on top, banded rock
+  // with moss under the lip and a cold light from below on the sides. No textures; the vertex colours still lead.
+  let landMat=null;const islandMat=tint=>{if(landMat)return landMat;landMat=new T.MeshLambertMaterial({vertexColors:true,color:new T.Color(tint||0xffffff).multiplyScalar(1.5),fog:false});
+   landMat.onBeforeCompile=sh=>{sh.uniforms.uWorld={value:parent.position};      // the land's origin shifts under a far traveller: measure from the land, not the scene
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vSkyW;varying vec3 vSkyL;varying float vSkyUp;').replace('#include <begin_vertex>','#include <begin_vertex>\nvSkyL=transformed;vSkyW=(modelMatrix*vec4(transformed,1.)).xyz;vSkyUp=normal.y;');
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vSkyW;varying vec3 vSkyL;varying float vSkyUp;uniform vec3 uWorld;\n'+NOISE).replace('#include <color_fragment>',`#include <color_fragment>
+{vec2 w=vSkyW.xz-uWorld.xz;float dist=length(vSkyW-cameraPosition),near=1.-smoothstep(5.,34.,dist),top=smoothstep(.55,.8,vSkyUp)*step(-.4,vSkyL.y);
+ float broad=sf(w*.045),blade=sn(w*7.)*.6+sn(w*19.)*.4,flowers=smoothstep(.7,.86,sf(w*.11+120.));
+ vec3 turf=diffuseColor.rgb*mix(vec3(.7,.8,.6),vec3(1.3,1.25,.9),broad)*mix(1.,.7+.6*blade,near);
+ turf=mix(turf,turf*vec3(1.7,1.45,.8),flowers*.5);
+ float ang=atan(vSkyL.x,vSkyL.z),band=sn(vec2(ang*3.,vSkyL.y*.9+sn(vec2(ang*7.,vSkyL.y*.2))*2.5)),crack=smoothstep(.55,.5,sn(vec2(ang*26.,vSkyL.y*.35)));
+ vec3 rock=diffuseColor.rgb*(.62+.75*band)*(1.-.35*crack);
+ rock=mix(rock,vec3(.09,.2,.08)*(.8+.5*broad),smoothstep(-5.,-.3,vSkyL.y)*smoothstep(.35,.7,sn(vec2(ang*9.,vSkyL.y*.5)))*.8);   // moss hangs from the lip
+ rock+=vec3(.05,.09,.16)*smoothstep(-8.,-40.,vSkyL.y)*(.5+.5*band);                                                    // the cold glow of the crystals below
+ diffuseColor.rgb=mix(rock,turf,top);}`);};
+   landMat.customProgramCacheKey=()=>'sky-island-2';return landMat;};
   let plainMat=null;const stoneMat=()=>plainMat||(plainMat=new T.MeshLambertMaterial({color:new T.Color(.3,.29,.28).multiply(dress.tint||new T.Color(1,1,1))}));
   const glow=[];   // [mesh, phase] things that pulse
   function dress(){
@@ -79,6 +98,42 @@
    // a thread of light under home, to find it again from the land
    const beam=new T.Mesh(new T.CylinderGeometry(.5,1.6,HOME.y-40,10,1,true),new T.MeshBasicMaterial({color:0xfff0c0,transparent:true,opacity:.16,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide,fog:false}));
    beam.position.set(HOME.x,(HOME.y-40)/2-2,HOME.z);beam.name='Sky realm home beam';parent.add(beam);glow.push([beam,0]);
+   // The cloud sea the islands ride on: two drifting sheets of noise under them (two draws), thin enough to see the land
+   // through from above and the islands through from below, gone at the edge of the realm and where the eye crosses it.
+   const lowest=Math.min(...islands.map(I=>I.y));
+   for(const [dy,scale,op,speed] of phone?[[-30,1,.7,1]]:[[-30,1,.62,1],[-21,1.9,.34,-.6]]){      // one sheet on phones
+    const sea=new T.Mesh(new T.PlaneGeometry(1500,1500).rotateX(-Math.PI/2),new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,fog:false,
+     uniforms:{uT:clock,uWorld:{value:parent.position},uFar:{value:900},uC:{value:new T.Vector3(HOME.x,lowest+dy,HOME.z)},uS:{value:scale},uO:{value:op},uV:{value:speed},uTint:{value:dress.tint?dress.tint.clone().multiplyScalar(1.5):new T.Color(1,1,1)}},
+     vertexShader:'varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
+     fragmentShader:NOISE+`uniform float uT,uS,uO,uV,uFar;uniform vec3 uC,uTint,uWorld;varying vec3 vW;
+void main(){vec2 w=vW.xz-uWorld.xz,p=w*.006*uS+vec2(uT*.004*uV,uT*.0017);float n=sf(p+sf(p*2.3+uT*.003)*.6),puff=smoothstep(.38,.78,n);
+ float edge=1.-smoothstep(380.,720.,length(w-uC.xz)),cross=smoothstep(1.5,14.,abs(cameraPosition.y-vW.y)),far=1.-smoothstep(uFar*.35,uFar*.92,length(vW-cameraPosition));
+ vec3 c=mix(vec3(.13,.17,.25),vec3(.6,.66,.78),smoothstep(.45,.95,n))*uTint;
+ gl_FragColor=vec4(c,puff*uO*edge*cross*far);if(gl_FragColor.a<.004)discard;}`}));
+    sea.position.set(HOME.x,lowest+dy,HOME.z);sea.renderOrder=3;sea.frustumCulled=false;sea.name='Sky realm cloud sea';sea.onBeforeRender=(r,sc,cam)=>{sea.material.uniforms.uFar.value=Math.min(980,cam.far);};   // thinned out before the draw distance cuts it in a straight line
+    sea.matrixAutoUpdate=false;sea.updateMatrix();parent.add(sea);}
+   // Water off the rim of every island: two falls each, long thin sheets whose streaks run downward and fade into mist.
+   const fallGeos=[],FALL=34;
+   islands.forEach((I,k)=>{for(let j=0;j<2;j++){const t=P.rnd(seed,k*17+j,21)*6.283,r=P.edge(I,t)+.2,wide=1.6+P.rnd(seed,k*17+j,22)*2.2,g=new T.PlaneGeometry(wide,FALL,1,8);
+     const pa=g.attributes.position;for(let i=0;i<pa.count;i++){const d=(FALL/2-pa.getY(i))/FALL;pa.setZ(i,d*d*2.4);pa.setX(i,pa.getX(i)*(1+d*.9));}   // it leans out and spreads as it falls
+     g.rotateY(t).translate(I.x+Math.sin(t)*r,I.y-FALL/2+.05,I.z+Math.cos(t)*r);fallGeos.push(g);}});
+   const merge=list=>{const P3=[],U=[],IX=[];let base=0;for(const g of list){P3.push(...g.attributes.position.array);U.push(...g.attributes.uv.array);for(const i of g.index.array)IX.push(i+base);base+=g.attributes.position.count;}const o=new T.BufferGeometry();o.setAttribute('position',new T.Float32BufferAttribute(P3,3));o.setAttribute('uv',new T.Float32BufferAttribute(U,2));o.setIndex(IX);return o;};
+   if(merge){const falls=new T.Mesh(merge(fallGeos),new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,fog:false,blending:T.AdditiveBlending,uniforms:{uT:clock,uTint:{value:dress.tint?dress.tint.clone().multiplyScalar(3.2):new T.Color(1,1,1)}},
+     vertexShader:'varying vec2 vU;void main(){vU=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+     fragmentShader:NOISE+`uniform float uT;uniform vec3 uTint;varying vec2 vU;
+void main(){float d=1.-vU.y,streak=sn(vec2(vU.x*22.,vU.y*5.+uT*1.9))*.6+sn(vec2(vU.x*61.,vU.y*11.+uT*3.1))*.4;
+ float side=smoothstep(0.,.22,vU.x)*smoothstep(1.,.78,vU.x),a=side*(.25+.75*streak)*smoothstep(1.,.55,d)*smoothstep(0.,.03,d);
+ a+=side*smoothstep(.6,1.,d)*sn(vec2(vU.x*6.,uT*.7+vU.y*3.))*.35*smoothstep(1.,.86,d);                       // mist where it thins out
+ gl_FragColor=vec4(vec3(.55,.72,.95)*uTint*a*.5,1.);}`}));
+    falls.renderOrder=4;falls.frustumCulled=false;falls.name='Sky realm waterfalls';falls.matrixAutoUpdate=false;parent.add(falls);}
+   // Loose rock drifting round each island (one draw).
+   const RN=phone?5:9,rocks=new T.InstancedMesh(new T.DodecahedronGeometry(1,0),islandMat(dress.tint),islands.length*RN);
+   {const rc=new T.Color();islands.forEach((I,k)=>{for(let j=0;j<RN;j++){const t=P.rnd(seed,k*53+j,31)*6.283,r=I.R*(1.12+P.rnd(seed,k*53+j,32)*.55),sc=.7+P.rnd(seed,k*53+j,33)*2.6,v=.14+.1*P.rnd(seed,k*53+j,36);
+      p3.set(I.x+Math.sin(t)*r,I.y-3-P.rnd(seed,k*53+j,34)*20,I.z+Math.cos(t)*r);e.set(P.rnd(seed,j,35)*3,t,P.rnd(seed,j,37)*3);
+      rocks.setMatrixAt(k*RN+j,m4.compose(p3,q.setFromEuler(e),s3.set(sc,sc*(.6+.5*P.rnd(seed,j,38)),sc)));rocks.setColorAt(k*RN+j,rc.setRGB(v*1.1,v,v*.95));}});}
+   rocks.frustumCulled=false;rocks.matrixAutoUpdate=false;rocks.name='Sky realm drifting rock';parent.add(rocks);
+   // Walls no longer go black at night up here: every fort material gives back a little of its own texture as warm light.
+   for(const m of Object.values(fort.render?.materials||{}))if(m.map&&!m.emissiveMap){m.emissiveMap=m.map;m.emissive=new T.Color(.2,.17,.13);m.needsUpdate=true;}
   }
 
   /* ---------------------------------------------------------------- pieces */
@@ -201,8 +256,14 @@
   let phaseWas='idle',killsWas=0,siegeBy=null,warnAt=0,endAt=0;
   function workSieges(dt){
    const siege=fort.lab.siege;if(!siege)return;const st=siege.state,mine=bannerOn(HOME);
-   if(st.phase==='idle'&&!mine&&S.clock>5&&!workSieges.asked){workSieges.asked=true;say('Your banner is gone. Build a new one (Build → Banner) or your island is anyone\'s');}
-   if(mine)workSieges.asked=false;
+   // A fallen banner comes back by itself after a breather (else one lost siege would end them all): at the middle, or
+   // the nearest clear spot round it when something was built there.
+   if(mine)workSieges.back=0;
+   else if(st.phase==='idle'&&S.clock>5){
+    if(!workSieges.back){workSieges.back=S.clock+15;say('Your banner is down. A new one goes up in fifteen seconds');}
+    else if(S.clock>workSieges.back){workSieges.back=S.clock+15;
+     for(const [dx,dz] of [[0,0],[6,0],[-6,0],[0,6],[0,-6],[14,14],[-14,14],[14,-14],[-14,-14],[28,0],[-28,0],[0,28],[0,-28]]){raise({type:'banner',mat:'wood',x:0,y:0,z:0,rot:0},cells(HOME.x)+dx,cells(HOME.y),cells(HOME.z)+dz,fort.actor);if(bannerOn(HOME))break;}
+     if(bannerOn(HOME)){say('Your banner flies again');S.nextSiege=Math.max(S.nextSiege,S.clock+90);save();}}}
    if(st.phase==='idle'&&mine){const left=S.nextSiege-S.clock;
     if(left<=20&&!siegeBy){const hostile=lords.filter(l=>l.L.war),free=lords.filter(l=>l.L.yield<=S.clock),from=hostile.length?hostile:free;if(!from.length){S.nextSiege=S.clock+240;return;}
      siegeBy=from[P.hash(seed,S.sieges,77)%from.length];warnAt=S.clock;say(`${siegeBy.I.lord} ${siegeBy.I.title} sends raiders for your banner. Twenty seconds`);ctx.sound?.('siege-plant',[pos.x,pos.y,pos.z],{});drawPurse();}
@@ -231,6 +292,7 @@
 .sky-row{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid rgba(255,255,255,.1)}.sky-row em{font-style:normal;flex:1;min-width:0}.sky-row em small{display:block;opacity:.7;font-size:12px}.sky-row .war{color:#ff8a7a}
 .sky-x{float:right}
 @media (pointer:fine){#sky-purse{left:auto;right:12px;top:auto;bottom:12px;transform:none}}
+@media (pointer:fine) and (max-width:1240px){#sky-purse{top:112px;bottom:auto}} /* narrow windows: the tools wrap to several rows, so under the keys instead */
 @media (pointer:coarse){#sky-purse button,.sky-panel button{min-height:44px}#sky-purse span{display:none}}`;document.head.appendChild(style);
    purse=document.createElement('div');purse.id='sky-purse';document.body.appendChild(purse);
    menu=document.createElement('div');menu.className='sky-panel';menu.id='sky-menu';document.body.appendChild(menu);
@@ -292,7 +354,7 @@
     if(pos.y<HOME.y-30&&S.clock-fellAt>30){fellAt=S.clock;say('H carries you home to your island');}
     if(!told&&S.clock>3&&!islandAt(pos.x,pos.z)){told=true;say('You hold an island in the sky. H takes you there · B builds');}
     if((saveAt-=dt)<0){saveAt=8;save();}});
-   ctx.onDraw(dt=>{ghostAt();if(bolt&&(boltFor-=dt)<=0)bolt.visible=false;const t=S.clock;
+   ctx.onDraw(dt=>{clock.value+=dt;ghostAt();if(bolt&&(boltFor-=dt)<=0)bolt.visible=false;const t=S.clock;
     for(const [t0,v] of things)if(v.live){if(t0.k==='brazier')v.live.scale.set(1+Math.sin(t*13)*.12,1+Math.sin(t*9+1)*.2,1+Math.cos(t*11)*.12);else if(t0.k==='gust'){v.live.rotation.z=t*2;v.live.material.color.setHex(v.cool>0?0x3a5560:0x8fe9ff);}else{v.live.rotation.y=t*1.2;v.live.position.y=2.3+Math.sin(t*2)*.12;}}
     for(const [m] of glow)m.material.opacity=.13+.05*Math.sin(t*1.3);
     if(Math.floor(t*2)!==drawPurse.at){drawPurse.at=Math.floor(t*2);drawPurse();}});

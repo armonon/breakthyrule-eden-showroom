@@ -25,6 +25,9 @@
    cash:250,points:20,team:'agents',respawn:[14,20],hunts:140},
   order:{label:'HOODED',names:['THE HOODED','INITIATE','ACOLYTE','KEEPER','VEILED ONE','ADEPT'],look:'order',characters:ANY,height:[170,190],weight:[60,85],
    hp:75,shield:0,skill:[.5,.6],reaction:[.3,.45],speed:.82,nightSpeed:1,melee:'axe',cash:150,points:15,team:'order',respawn:[10,14],sight:[20,34],pack:3},
+  // The Free World's lodge brothers: the agent's black suit under a white lambskin apron with the square and compasses.
+  mason:{label:'BROTHER',names:['THE SECRETARY','THE TYLER','THE ALMONER','THE WARDEN'],look:'agent',characters:['harbor','midnight','coast'],height:[174,188],weight:[72,92],
+   gait:{walk:'walkFormal'},hp:110,shield:0,skill:[.5,.62],reaction:[.35,.5],speed:1,kit:{pistol:{loaded:8,reserve:40}},cash:200,points:20,team:'lodge',respawn:[25,40]},
   zombie:{label:'ZOMBIE',names:['ZOMBIE'],look:'zombie',characters:ANY,height:[160,188],weight:[50,95],
    gait:{set:'z',walk:'zWalkF',jog:'zRunF',sprint:'zRunF',upper:'zWalkF'},hp:160,shield:0,skill:[.5,.5],reaction:[.5,.8],unarmed:true,hit:16,
    headMul:3,bodyMul:.7,cash:40,points:3,team:'zombies',respawn:[4,7],sight:[16,16],noPower:true,horde:true}
@@ -58,6 +61,13 @@
    if(by.spine01){const mantle=add(by.spine01,new T.Mesh(new T.CylinderGeometry(.13,.27,.26,22,1,true),M.robe));mantle.position.set(0,.13,-.01);mantle.scale.z=.8;}
    // The robe falls from the hips to the ankles; the legs walk inside it.
    if(by.root){const skirt=add(by.root,new T.Mesh(new T.CylinderGeometry(.19,.38,.84,24,1,true),M.robe));skirt.position.set(0,-.4,0);skirt.scale.z=.82;}
+  }
+  if(b.kind==='mason'&&by.root){
+   const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');x.fillStyle='#e9e4d6';x.fillRect(0,0,256,256);x.strokeStyle='#27406e';x.lineWidth=13;x.strokeRect(7,7,242,242);x.beginPath();x.moveTo(7,7);x.lineTo(128,92);x.lineTo(249,7);x.stroke();
+   x.strokeStyle='#8c6a1e';x.lineWidth=9;x.beginPath();x.moveTo(84,206);x.lineTo(128,112);x.lineTo(172,206);x.moveTo(72,150);x.lineTo(128,212);x.lineTo(184,150);x.stroke();x.fillStyle='#8c6a1e';x.font='700 44px Georgia,serif';x.textAlign='center';x.fillText('G',128,182);
+   const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;M.apron??=new T.MeshStandardMaterial({map,roughness:.85,side:T.DoubleSide});M.glove??=new T.MeshStandardMaterial({color:0xe4e0d4,roughness:.9});
+   const g=new T.CylinderGeometry(.185,.215,.4,14,1,true,-.95,1.9);const a=add(by.root,new T.Mesh(g,M.apron));a.position.set(0,-.13,.0);a.scale.z=.86;
+   const sash=add(by.root,new T.Mesh(new T.TorusGeometry(.178,.011,6,28),M.robe));sash.rotation.x=Math.PI/2;sash.scale.y=.84;sash.position.y=.07;
   }
   if(b.kind==='agent'){
    const g=new T.Group();g.position.set(0,.102,.108);by.head.add(g);

@@ -19,10 +19,15 @@
    // MULTIPLAYER (play-online.js): the same button in every game; Eden opens alone and goes online only from here.
    ['@multiplayer','Multiplayer',()=>window.btrMultiplayer?.note('eden')||'Play in the shared garden with everyone who\'s in',()=>window.btrMultiplayer?.go('eden')],
    ['play-launch','All games','Nu Apple, basketball, the Jester, the range, the hunt'],
+   ['battle-launch','Nu Apple','The open match: pistols, bots and rooftop parkour in the night city'],
+   ['@hoops','The Orchard Court','Pickup basketball in the garden, 2v2 or 3v3',()=>window.breakThyRuleShowroom?.hoops?.()?.open?.()],
    ['@free','Free World','Build forts and knock things down in an endless land',leave('/open-world.html')],
    ['@breakline','BREAKLINE','Four against four with bots, one life a round',leave('/breakline.html')],
    ['@cow','COWNinja','Free the cows and lead the herd out',leave('/cowninja.html')],
    ['@valley','Thy Valley','Be the god of a small valley',leave('/valley.html')]
+  ]],
+  ['Discover',[
+   ['@discover','Discover','What Nu Apple is saying, its charts, and videos (U)',()=>window.btrDiscoverOpen?.()]
   ]],
   ['Go somewhere',[
    ['spawn','The garden','Back to the apple tree'],
@@ -126,5 +131,11 @@
  const hint=document.createElement('div');hint.id='eden-menu-hint';hint.setAttribute('aria-hidden','true');hint.innerHTML='Menu <kbd>P</kbd>';hint.hidden=true;
  const sync=()=>{hint.hidden=!document.pointerLockElement||!!document.querySelector('dialog[open]');};
  document.addEventListener('pointerlockchange',sync);setInterval(()=>{if(!document.hidden)sync();},500);document.addEventListener('DOMContentLoaded',()=>document.body.append(hint),{once:true});if(document.body)document.body.append(hint);
+ // DISCOVER (discover.js), fetched the first time it is opened: here, from the phone menu, or with U anywhere in Eden or Nu Apple.
+ let discover=null;
+ window.btrDiscoverOpen=tab=>{discover??=new Promise((yes,no)=>{const tag=document.querySelector('script[type="text/x-lazy"][src^="/discover.js"]'),s=document.createElement('script');s.src=tag?.getAttribute('src')||'/discover.js';s.onload=yes;s.onerror=()=>{discover=null;s.remove();no(Error('Discover did not load'));};document.head.append(s);
+   const look=document.querySelector('link[href^="/discover.css"]');if(look)look.rel='stylesheet';});
+  return discover.then(()=>window.btrDiscover.open(tab)).catch(e=>console.warn(e.message));};
+ document.addEventListener('keydown',e=>{if(e.code!=='KeyU'||e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.isComposing||e.target?.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName||'')||document.querySelector('dialog[open]')||document.getElementById('hoops')?.hidden===false)return;e.preventDefault();window.btrDiscoverOpen();});
  window.edenMenus={open:()=>{if(!build())return false;open();sync();return true;},close:()=>sheet?.close(),inspect:()=>({bar:!!bar,items:bar?[...bar.children].map(c=>c.id||c.textContent.trim()):[],open:!!sheet?.open})};
 })();

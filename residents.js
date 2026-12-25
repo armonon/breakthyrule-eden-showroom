@@ -1,6 +1,7 @@
 'use strict';
 window.gardenResidentDefinitions = [
- {id:'violet-trickster',name:'Violet Trickster',region:'Pavilion path',assetVersion:5,offset:0,speed:.43,pause:11,moves:true,animationManifest:null,points:[[-4.6,7.2],[-4.7,5.2],[-3.4,4.8],[-2.5,6.4]]}
+ {id:'violet-trickster',name:'Violet Trickster',region:'Museum door',assetVersion:5,offset:0,speed:.8,stride:.8,pause:11,moves:true,animationManifest:null,// A round in front of the museum's door (jester-guard.js). He rests and dances at its first point, away from the door.
+  points:[[-3.3,6.6],[-2.6,3],[-2.6,-1],[-3,-4.6],[-4.3,-6],[-5.2,-4.4],[-5.3,-1],[-5.4,3.4],[-4.9,6.2]]}
 ];
 
 window.createGardenResidents = function(T,scene,{reduced=false,onChange=()=>{},renderer,sky}={}) {
@@ -39,7 +40,7 @@ window.createGardenResidents = function(T,scene,{reduced=false,onChange=()=>{},r
   if(rest>0&&dance&&rest<dance+.4){special='Breakdance';specialTime=Math.min(rest,dance-.01);specialWeight=Math.min(1,rest/.35,(dance+.4-rest)/.4);}
   else if(rest>0&&rock&&rest<rock){special='Toprock';specialTime=rest;specialWeight=Math.min(1,rest/.4,(rock-rest)/.5);}
   const idle=Math.max(0,1-weight-specialWeight);
-  pose(entry,[['Walk',reduced?0:phase,weight],['Idle',reduced?0:phase,idle],...(special?[[special,specialTime,specialWeight]]:[])]);
+  pose(entry,[['Walk',reduced?0:phase*(entry.def.stride||1),weight],['Idle',reduced?0:phase,idle],...(special?[[special,specialTime,specialWeight]]:[])]);
   entry.animation=special&&specialWeight>.5?special:state.walking?'Walk':'Idle';entry.walking=state.walking||!!special;
  }
  function attachClips(entry,clips){

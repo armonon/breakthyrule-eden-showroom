@@ -29,7 +29,8 @@
   const v=new T.Vector3(),w=new T.Vector3(),q=new T.Quaternion(),m4=new T.Matrix4(),tint=new T.Color();
   // ------------------------------------------------------------------ indexing a landmark
   function index(st){
-   const {scene}=st;scene.updateMatrixWorld(true);
+   // The model may have been unloaded (detach) before this idle-time work began; it is attached anew when it returns.
+   const {scene}=st;if(!scene)return false;scene.updateMatrixWorld(true);
    const inv=new T.Matrix4().copy(scene.matrixWorld).invert(),box=new T.Box3(),bb=new T.Box3(),meshes=[];
    scene.traverse(o=>{if(!o.isMesh||!o.geometry?.index||o.isSkinnedMesh||o.isInstancedMesh)return;o.geometry.computeBoundingBox();
     const local=new T.Matrix4().multiplyMatrices(inv,o.matrixWorld);bb.copy(o.geometry.boundingBox).applyMatrix4(local);box.union(bb);meshes.push({mesh:o,local});});

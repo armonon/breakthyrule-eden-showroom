@@ -40,6 +40,7 @@ function mountOptions(){
  const total=h('div',{className:'studio-checkout'},h('div',{},h('span',{className:'studio-eyebrow',textContent:product?.packSize?'Your 3-pack / USD':'Your piece / USD'}),subtotal),save);
  form.append(h('div',{className:'studio-config-title'},h('h2',{textContent:'Make it yours'}),h('span',{textContent:design?'Garment Lab':'Studio options'})), ...(design?[artMode,settings,editorHost]:[fields]),previewNote,retryPreview,breakdown,availabilityNote,total,feedback);
  $('tagline').after(form);
+ const buyBar=mountBuyBar();
  const existingHat=document.querySelector('.hat-customizer');
  if(existingHat){form.insertBefore(existingHat,previewNote);existingHat.addEventListener('btr:hat-design',e=>{state.options={...state.options,...e.detail};updatePrice();});new MutationObserver(()=>{save.disabled=!!existingHat.querySelector('.hat-shape-options[aria-busy=true]');}).observe(existingHat,{attributes:true,subtree:true,attributeFilter:['aria-busy']});}
  if(design)graphicsEditor=createGarmentGraphicsEditor({host:editorHost,viewerHost:$('viewer'),getState:()=>state,getViewer:()=>window.BTRProductMedia?.viewer,getPrinter:()=>printer,
@@ -59,17 +60,17 @@ function mountOptions(){
   if(design){
    const sizes=garmentSizes(state),guide=garmentSizeGuide(state);
    if(state.size&&!sizes.includes(state.size))state.size=null;
-   fields.append(field('01 / Construction',h('div',{className:'studio-mode-grid'},...['random','blank','cut-sew'].map(mode=>{const c=mode==='cut-sew'?'cut-sew':'canvas',o=offeringFor({construction:c,garment:state.garment,labMode:mode});return radio('labMode',mode,mode==='random'?'Random':mode==='blank'?'Blank':'Cut & Sew',state.labMode===mode,{price:o?formatCents(o.priceCents):'—',small:mode==='random'?'Studio base + color':mode==='blank'?'Your chosen color':'Made from scratch',disabled:!o});}))));
+   fields.append(field('How it is made',h('div',{className:'studio-mode-grid'},...['random','blank','cut-sew'].map(mode=>{const c=mode==='cut-sew'?'cut-sew':'canvas',o=offeringFor({construction:c,garment:state.garment,labMode:mode});return radio('labMode',mode,mode==='random'?'Random':mode==='blank'?'Blank':'Cut & Sew',state.labMode===mode,{price:o?formatCents(o.priceCents):'—',small:mode==='random'?'Studio base + color':mode==='blank'?'Your chosen color':'Made from scratch',disabled:!o});}))));
    if(design.archiveShape)fields.append(h('p',{className:'studio-small',textContent:'Archive silhouette shown. This design is reworked onto a '+(state.garment==='hoodie'?'hoodie':'tee')+' base in the Lab.'}));
    if(state.labMode!=='random'){
-    fields.append(field('02 / Garment color',h('div',{className:'studio-color-grid'},...['black','white','custom'].map(c=>radio('color',c,c==='custom'?'Custom +$40':COLORS[c].name,state.color===c))),...(state.color==='custom'?[h('label',{className:'studio-custom-color'},'Choose your color',h('input',{type:'color',name:'customColor',value:/^#[0-9a-f]{6}$/i.test(state.customColor)?state.customColor:'#87665c',ariaLabel:'Custom garment color'}))]:[])));
+    fields.append(field('Garment color',h('div',{className:'studio-color-grid'},...['black','white','custom'].map(c=>radio('color',c,c==='custom'?'Custom +$40':COLORS[c].name,state.color===c))),...(state.color==='custom'?[h('label',{className:'studio-custom-color'},'Choose your color',h('input',{type:'color',name:'customColor',value:/^#[0-9a-f]{6}$/i.test(state.customColor)?state.customColor:'#87665c',ariaLabel:'Custom garment color'}))]:[])));
    }else fields.append(h('p',{className:'studio-small',textContent:'The studio chooses your base and color. The model is a design reference.'}));
    const sizeHelp=h('p',{className:'studio-small',id:'product-size-help'},...(guide.href?[h('a',{href:guide.href,target:'_blank',rel:'noopener',textContent:guide.label+' ↗',ariaLabel:guide.label+' (opens in a new tab)',style:'text-decoration:underline;text-underline-offset:3px'}),h('br')]:[]),h('span',{textContent:guide.note}));
    const sizeGrid=h('div',{className:'studio-size-grid',role:'radiogroup',ariaLabel:'Garment size'},...sizes.map(size=>radio('size',size,size,state.size===size)));
    sizeGrid.setAttribute('aria-describedby','product-size-help');
-   fields.append(field('03 / Size',sizeGrid,sizeHelp));
+   fields.append(field('Size',sizeGrid,sizeHelp));
    if(state.construction==='cut-sew')fields.append(field('Fit',h('div',{className:'studio-color-grid'},...FITS['cut-sew'].map(f=>radio('fit',f.id,f.name,state.fit===f.id)))));
-   fields.append(field('04 / Artwork',h('div',{className:'studio-art-grid'},radio('artwork','product-design','This design',state.artwork==='product-design'),radio('artwork','artists-choice','Studio surprise',state.artwork==='artists-choice'),radio('artwork','pick','Choose graphics',state.artwork==='pick'))));
+   fields.append(field('Artwork',h('div',{className:'studio-art-grid'},radio('artwork','product-design','This design',state.artwork==='product-design'),radio('artwork','artists-choice','Studio surprise',state.artwork==='artists-choice'),radio('artwork','pick','Choose graphics',state.artwork==='pick'))));
    if(state.artwork==='product-design'&&design.core)fields.append(h('label',{className:'studio-select'},'Graphic color',h('select',{name:'graphic',ariaLabel:'Graphic color'},...GRAPHIC_COLORS.map(c=>h('option',{value:c,textContent:c,selected:state.productDesign?.graphic===c})))));
 
   }else{
@@ -91,6 +92,22 @@ function mountOptions(){
   updatePrice();
   if(previous?.name){const el=[...form.elements].find(e=>e.name===previous.name&&e.value===previous.value);el?.focus({preventScroll:true});}
  }
+ // Phones: the piece, its price and the next step stay at the foot of the screen until the form's own button is in view.
+ function needsSize(){return design?!state.size:product?.family==='daily-apple'&&!state.options.size;}
+ function mountBuyBar(){
+  const name=h('span',{className:'studio-buybar-name'}),price=h('strong',{}),go=h('button',{type:'button',className:'studio-save'});
+  const bar=h('div',{className:'studio-buybar',role:'region',ariaLabel:'Your piece'},h('div',{},name,price),go);
+  go.onclick=()=>{
+   if(needsSize()){settings.open=true;const first=fields.querySelector('[name=size],[name=productSize]');first?.closest('fieldset')?.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});first?.focus({preventScroll:true});return;}
+   form.requestSubmit(save);if(feedback.textContent)feedback.scrollIntoView({block:'center'});
+  };
+  document.body.append(bar);
+  // The form's button in sight, or already passed: the bar is not needed.
+  new IntersectionObserver(([e])=>{bar.classList.toggle('is-away',e.isIntersecting||e.boundingClientRect.bottom<0);}).observe(total);
+  const sync=value=>{name.textContent=$('name').textContent;price.textContent=value;go.textContent=needsSize()?'Choose size':save.textContent;go.disabled=save.disabled&&!needsSize();};
+  new MutationObserver(()=>{go.disabled=save.disabled&&!needsSize();}).observe(save,{attributes:true,attributeFilter:['disabled']});
+  return {sync};
+ }
  function normalized(forDisplay=false){const cfg=design?{...state,size:state.size||(forDisplay?'M':null),color:state.labMode==='random'?'random':state.color,productDesign:state.artwork==='product-design'?state.productDesign:undefined}:forDisplay&&product?.family==='daily-apple'?{...state,options:{...state.options,size:state.options.size||'M'}}:state;return normalizeItem(cfg,{artworkPool:POOL});}
  function updatePrice(){
   const n=normalized(true);
@@ -101,6 +118,7 @@ function mountOptions(){
   const slot=design?`${state.construction}:${state.garment}`:`studio:${id}`,availability=status?.slots?.[slot],open=!!status?.checkout?.available&&hasAvailability(availability,state.quantity);
   availabilityNote.textContent=madeToOrderLabel(availability);availabilityNote.hidden=!availabilityNote.textContent;
   save.textContent=edit?'Update saved design':open?'Add to bag':'Save design';
+  buyBar.sync(value);
  }
  async function updatePreview(){
   const token=++previewToken,media=window.BTRProductMedia;if(!media)return;

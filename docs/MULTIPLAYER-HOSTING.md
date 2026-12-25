@@ -19,8 +19,8 @@ nothing else, without cookies. When the host is down the street keeps its local 
 A browser on the host's own tailnet sees the host at a private address, and Chrome refuses that to a public site. The page then
 asks breakthyrule.com itself, and `netlify.toml` passes `/api/nu-apple/*` on to the host. Everybody else calls the host directly.
 
-Multiplayer (accounts, saved characters, the live shared garden with chat and fist fights, Fight Night, the shared
-weather lever, and six-player Beyond Eden rooms) is all in `server/eden-server.mjs`. It already works locally
+Multiplayer (accounts, saved characters, the live shared garden with chat and fist fights, Fight Night,
+and six-player Beyond Eden rooms) is all in `server/eden-server.mjs`. It already works locally
 (`server/README.md`). Netlify can't run it: Netlify serves static files and short functions, while multiplayer needs one
 process that stays up and holds WebSockets and streams open. So the game gets its own small host, and Netlify keeps the
 main site.
@@ -57,6 +57,7 @@ doesn't carry them.
 | `EDEN_VALLEY_MIND`, `EDEN_OLLAMA_URL`, `EDEN_VALLEY_MODEL` | optional | Minds for the villagers of Thy Valley from an Ollama model (default `http://127.0.0.1:11434`, `qwen3.5:4b-q4_K_M`). Without one the game plays by its own rules. `EDEN_VALLEY_MIND=0` turns it off. |
 | `EDEN_VALLEY_RAIDS` | optional | Raids between players' villages of Thy Valley. Copies of villages, reports and recordings are kept in `valley/` under the data folder. `EDEN_VALLEY_RAIDS=0` turns it off. |
 | `EDEN_VALLEY_WORLD`, `EDEN_VALLEY_WORLD_SEED` | optional | The one shared valley of Thy Valley that everybody watches together ("Watch the shared valley" on `valley.html`). It lives in a worker thread of this server: in real time while anyone watches, a day an hour otherwise. Saved every minute and on shutdown to `valley/world.json` under the data folder; with no save it starts a fresh valley from a random seed (or `EDEN_VALLEY_WORLD_SEED`). `GET /api/valley/world?full=N&me=ID` (`?peek=1` for a quick look). `EDEN_VALLEY_WORLD=0` turns it off and the button is not shown. |
+| `EDEN_ONE_WORLD`, `EDEN_ONE_WORLD_SEED`, `EDEN_ONE_WORLD_MIND`, `EDEN_ONE_WORLD_MODEL` | optional | The One World (`one-world.html`): one endless world everybody watches. It is kept in `one-world/world.json` under the data folder (with `world.json.before`); about 130 KB more for every day it has lived. Time is counted from its first fire, so hours the host was off are lived again on waking. Never delete that file to fix something: it is the only copy of the world. Landmarks are imagined by the local Ollama model (`gemma4:12b` unless `EDEN_ONE_WORLD_MODEL` says otherwise), one every few hours; `EDEN_ONE_WORLD_MIND=0` lets chance design them instead. `EDEN_ONE_WORLD=0` turns the world off. `netlify.toml` passes `/api/one-world/*` on to the host, and `CITY_ORIGINS` lets breakthyrule.com ask it directly. |
 | `EDEN_ENABLE_LAB` | optional | Leave unset. The Garment Lab's orders live in the Netlify function; a second store here would split customer data. |
 
 Production mode (any `EDEN_PUBLIC_ORIGIN`) does the following:

@@ -82,7 +82,7 @@ export function createFarmers({ scene, physics, world, cow, blood, onEvent, targ
         f.person.motion.update(settled ? 0 : 1 / 60, { velocity: still });
         const rig = createRagdoll(physics.world, THREE, f.person);
         rig.start({ velocity: { x: vx * 1.1, y: lift, z: vz * 1.1 }, impulse: settled ? () => new THREE.Vector3() : y => new THREE.Vector3((Math.random() - .5) * 2.5, y * (1.2 + Math.random()), (Math.random() - .5) * 2.5) });
-        f.ragdoll = rig; f.person.root.traverse(o => { if (o.isSkinnedMesh) o.frustumCulled = false; });
+        f.ragdoll = rig;   // still culled: bound() follows the hips wherever the body is thrown
       } catch (error) { console.warn('[cowninja] ragdoll', error); f.person.motion.knockdown?.(new THREE.Vector3(vx, 0, vz), 2.2, { stay: true }); }
     } else f.person?.motion.knockdown?.(new THREE.Vector3(vx, 0, vz), 2.2, { stay: true });
     f.takedown = null;
@@ -127,12 +127,24 @@ export function createFarmers({ scene, physics, world, cow, blood, onEvent, targ
   let stabAt = -9; const hard = { ...TUNE.difficulty.night };   // how hard the night is (main.js sets it)
   const unarmed = f => f.role === 'worker' || f.role === 'drover';
 
+  // A person's body is one skinned mesh that the character system never culls (its rest-pose bounds mean nothing once
+  // it walks off). Here it gets a sphere that follows the hips (standing, thrown or lying as a ragdoll), so someone
+  // behind the camera, or out of a lamp's or the moon's shadow reach, is not drawn into that pass.
+  const hipAt = new THREE.Vector3();
+  function bound(f) {
+    const P = f.person; if (!P?.skeleton) return;
+    if (f.boundFor !== P.skeleton) { f.boundFor = P.skeleton; f.bodies = []; f.hip = P.byName?.root || P.skeleton.bones?.[0] || null;   // the pelvis
+      P.root?.traverse?.(o => { if (o.isSkinnedMesh) { o.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 0); f.bodies.push(o); } }); }
+    if (!f.hip?.matrixWorld || !f.bodies.length) return; hipAt.setFromMatrixPosition(f.hip.matrixWorld);
+    for (const o of f.bodies) { const b = o.boundingSphere; o.frustumCulled = true; o.worldToLocal(b.center.copy(hipAt)); b.radius = 1.9 / (o.matrixWorld.getMaxScaleOnAxis() || 1); }
+  }
   function update(dt, time, live) {
     const c = target ? target() : cow.state, foot = !!c.onFoot, up = foot ? Math.max(0, c.y || 0) : 0, high = up > 1.6;   // how far above the yard you are: nobody reaches you up there, and few look up
     // Police and heavy units share a radio: if any of them has you in sight, the rest of them know where to go.
     const radio = farmers.some(o => !o.ragdoll && o.state === 'chase' && (o.role === 'police' || o.role === 'heavy') && time - o.seenAt < 2.5);
     let aiming = farmers.filter(o => !o.ragdoll && o.aim > 0).length, stabbing = farmers.filter(o => !o.ragdoll && o.windup > 0).length;   // whose turn it is
     for (const f of farmers) {
+      bound(f);
       if (f.ragdoll) {
         f.down += dt;
         if (f.ragdoll.apply) {
