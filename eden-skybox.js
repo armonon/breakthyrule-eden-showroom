@@ -47,6 +47,11 @@ window.createEdenSkybox=function(T,scene,{sky,roadX,reduced=false,bounds={minX:-
    vec3 c=mix(vec3(.17,.225,.085),vec3(.36,.335,.16),smoothstep(.36,.66,broad));
    c*=.72+.4*mid+.16*(fine-.5)*(1.-smoothstep(25.,70.,far));
    c=mix(c,vec3(.10,.14,.06),smoothstep(.56,.68,noise2(g*.055+21.))*.45);
+   // The real lawn ends at the wall's foot: the meadow starts out in the lawn's own colour and drifts into its own, in
+   // patches, over the first stretch beyond, so no line shows where one takes over from the other.
+   float past=far-length(vWorld.xz-cameraPosition.xz)+(mid-.5)*14.;
+   float turf=(noise2(g*11.)+noise2(g*27.)-1.)*(1.-smoothstep(9.,30.,far));
+   c=mix(vec3(.52,.49,.345)*(.86+.28*mid+.16*turf),c,smoothstep(1.,24.,past));
    land=mix(c,mist,.62*(1.-exp(-far*.012)));cover=1.;
   }
   // Two rows of trees standing on the far edge of the meadow, lit from the sun's side.
