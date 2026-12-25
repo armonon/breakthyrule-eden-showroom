@@ -29,3 +29,11 @@ test('a pause is not slowness', () => {
   let now = run(pace, () => 9, 5, () => level); for (let i = 0; i < 20; i++) { now += 3000; pace.frame(now); now = run(pace, () => 9, 1, () => level, now); }
   assert.equal(level, 0);
 });
+test('with `remember`, the next visit starts where this one settled, with no steps to walk down again', () => {
+  const kept = new Map(), was = globalThis.localStorage; globalThis.localStorage = { getItem: k => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v), removeItem: k => kept.delete(k) };
+  try {
+    let level = 0; const first = window.createBtrPace({ levels: 6, remember: 'k', apply: i => { level = i; } }); run(first, l => 26 - l * 4, 8, () => level); assert.equal(level, 3);
+    let steps = 0; const next = window.createBtrPace({ levels: 6, remember: 'k', apply: i => { level = i; steps++; } }); assert.equal(level, 3); run(next, l => 26 - l * 4, 25, () => level); assert.equal(steps, 1, 'only the start itself');
+    kept.set('k', JSON.stringify({ level: 3, at: Date.now() - 4 * 864e5 })); window.createBtrPace({ levels: 6, remember: 'k', apply: i => { level = i; } }); assert.equal(level, 0, 'forgotten after three days');
+  } finally { globalThis.localStorage = was; }
+});

@@ -48,16 +48,27 @@ const STYLE = { painted: 'painted', ghibli: 'painted', dusk: 'dusk', anime: 'dus
 const STEP = 1 / 60;
 
 async function boot() {
+  const TOP_RATIO = Math.min(devicePixelRatio || 1, matchMedia?.('(pointer: coarse)').matches ? 1.25 : 1.5);   // phones start lower: each change of size is a hitch
   const container = $('scene'), status = $('cn-status');
   const renderer = new THREE.WebGPURenderer({ antialias: false, forceWebGL: query.get('webgl') === '1', powerPreference: 'high-performance', trackTimestamp: query.has('gputime') });   // ?gputime: GPU time per frame for profiling (renderer.resolveTimestampsAsync)
   renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.AgXToneMapping; renderer.toneMappingExposure = { painted: 1.0, dusk: 1.05, rain: 1.15 }[STYLE] ?? 1.35;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5)); renderer.setSize(container.clientWidth, container.clientHeight, false);
+  renderer.setPixelRatio(TOP_RATIO); renderer.setSize(container.clientWidth, container.clientHeight, false);
   container.append(renderer.domElement); await renderer.init();
   $('cn-backend').textContent = renderer.backend?.isWebGPUBackend ? 'WEBGPU' : 'WEBGL2';
 
   const scene = new THREE.Scene(); scene.background = new THREE.Color(0x10151a); scene.fog = new THREE.FogExp2(0x12171c, .011);
-  const camera = new THREE.PerspectiveCamera(62, container.clientWidth / container.clientHeight, .1, 320);
+  const camera = new THREE.PerspectiveCamera(62, container.clientWidth / container.clientHeight, .1, matchMedia?.('(pointer: coarse)').matches && STYLE === 'photo' ? 190 : 320);
+  // Phones: a thing about four pixels across or less (a shackle, a tag, a box far off) costs a whole draw and is not seen. It is
+  // left out inside the frustum test, as Eden does (eden-quality.js createSmallCull); bodies are always drawn.
+  if (matchMedia?.('(pointer: coarse)').matches) {
+    const proto = THREE.Frustum.prototype, base = proto.intersectsObject, at = new THREE.Vector3(), K2 = .006 * .006;
+    proto.intersectsObject = function (o) {
+      if (!base.call(this, o)) return false; if (o.isSkinnedMesh || !o.geometry) return true;
+      const g = o.isInstancedMesh ? o : o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); const r = g.boundingSphere.radius * o.matrixWorld.getMaxScaleOnAxis();
+      return r * r >= K2 * at.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld).distanceToSquared(camera.position);
+    };
+  }
   // The main game's character scripts take three as an argument; some of its helpers also look for the global.
   window.THREE ||= THREE;
   status.textContent = 'Loading the yard…';
@@ -74,7 +85,7 @@ async function boot() {
     // (never allowed to hold the page: after 30 s the game starts and they appear when they arrive)
     Promise.race([Promise.all([...['harbor', 'boulevard', 'coast', 'midnight'].map(id => window.GardenCharacterRocketbox?.load(id).catch(() => {})), Promise.resolve(window.GardenAnim?.load?.()).catch(() => {})]), new Promise(r => setTimeout(r, 30000))]).catch(() => {}),
   ]);
-  const world = createWorld({ scene, physics, assets, style: STYLE, quality: Number(query.get('q') ?? (settings.quality !== 'auto' && QUALITY[settings.quality] != null ? QUALITY[settings.quality] : (matchMedia?.('(pointer: coarse)').matches ? 2 : 0))), shadows: query.has('sh') ? Number(query.get('sh')) : matchMedia?.('(pointer: coarse)').matches ? 2 : 7 });
+  const world = createWorld({ scene, physics, assets, style: STYLE, quality: Number(query.get('q') ?? (settings.quality !== 'auto' && QUALITY[settings.quality] != null ? QUALITY[settings.quality] : (matchMedia?.('(pointer: coarse)').matches ? 3 : 0))), shadows: query.has('sh') ? Number(query.get('sh')) : matchMedia?.('(pointer: coarse)').matches ? 2 : 7 });
   world.setCamera(camera);
   const blood = createBlood({ scene });
   const music = createMusic(), audio = createAudio({ camera, music }); music.volume(settings.music * .55);
@@ -194,7 +205,7 @@ async function boot() {
     memory: { load() { try { return JSON.parse(localStorage.getItem('cowninja-narrator') || '{}'); } catch { return {}; } }, save(h) { try { localStorage.setItem('cowninja-narrator', JSON.stringify(h)); } catch { /* private mode */ } } } });
   const hearNarrator = () => { audio.voiceVolume(settings.narrator); narrator.enable(settings.narrator > 0); }; hearNarrator();
   const nearFloor = a => { return TUNE.line.stations.some(([x, z]) => Math.hypot(a.x - x, a.z - z) < 14); };
-  const fx = createFx({ scene, camera, quality: Number(query.get('q') ?? (settings.quality !== 'auto' && QUALITY[settings.quality] != null ? QUALITY[settings.quality] : (matchMedia?.('(pointer: coarse)').matches ? 2 : 0))), rain: query.get('rain') === '1' || STYLE === 'rain' });
+  const fx = createFx({ scene, camera, quality: Number(query.get('q') ?? (settings.quality !== 'auto' && QUALITY[settings.quality] != null ? QUALITY[settings.quality] : (matchMedia?.('(pointer: coarse)').matches ? 3 : 0))), rain: query.get('rain') === '1' || STYLE === 'rain' });
   const farmers = createFarmers({ scene, physics, world, cow, blood, onEvent, target: actor });
   const truck = createTruck({ scene, physics, world, cow, blood, onEvent, assets, target: actor });
   // The herd reports what happens to it: cows freed, blows on a gate, a gate that gives or holds, cows made safe.
@@ -247,7 +258,7 @@ async function boot() {
     if (truck.active) { const t = truck.body.read().p; if (near(t[0], t[2])) return true; }
     return false;
   };
-  const grass = query.get('grass') === '0' ? { update() {}, count: 0 } : createGrass({ scene, world, mask: world.groundMask, quality: Number(query.get('q') ?? (settings.quality !== 'auto' && QUALITY[settings.quality] != null ? QUALITY[settings.quality] : (matchMedia?.('(pointer: coarse)').matches ? 2 : 0))) });
+  const grass = query.get('grass') === '0' ? { update() {}, count: 0 } : createGrass({ scene, world, mask: world.groundMask, quality: Number(query.get('q') ?? (settings.quality !== 'auto' && QUALITY[settings.quality] != null ? QUALITY[settings.quality] : (matchMedia?.('(pointer: coarse)').matches ? 3 : 0))) });
   const minimap = createMinimap({ canvas: $('cn-map'), world, herd, farmers });
   const awareness = createAwareness({ root: container, scene, camera, farmers });
   let caughtAt = 0, mooAt = 0;
@@ -338,9 +349,9 @@ async function boot() {
   // Fists (Break Thy Rule's melee core): hit-stop freezes the game for a few frames, slow motion stretches a finisher.
   const fight = createFight({ foot, farmers, hooks: { yaw: () => camYaw, shake: a => { shake = Math.max(shake, a * 1.6); }, hitStop: ms => { hitStopUntil = performance.now() + ms; },
     onHit: ({ farmer }) => { audio.hit('body', farmer.p.x, farmer.p.z, 1); farmers.noise(farmer.p.x, farmer.p.z, 9, .35); } } });
-  // Phones and tablets start without reflections and occlusion; desktops get everything and step down if slow.
+  // Phones and tablets start without reflections, occlusion and temporal smoothing; desktops get everything and step down if slow.
   const handheld = matchMedia?.('(pointer: coarse)').matches;
-  let quality = Number(query.get('q') ?? (settings.quality !== 'auto' && QUALITY[settings.quality] != null ? QUALITY[settings.quality] : (handheld ? 2 : 0))), post = createGrimPost({ renderer, scene, camera, level: quality, occlusion: query.get('ao') !== '0', style: STYLE });
+  let quality = Number(query.get('q') ?? (settings.quality !== 'auto' && QUALITY[settings.quality] != null ? QUALITY[settings.quality] : (handheld ? 3 : 0))), post = createGrimPost({ renderer, scene, camera, level: quality, occlusion: query.get('ao') !== '0', style: STYLE });
 
   // Input. `keys` holds what is held; E (use) and Q (whistle) are single presses.
   const keys = new Set(), map = { KeyW: 'w', ArrowUp: 'w', KeyS: 's', ArrowDown: 's', KeyA: 'a', ArrowLeft: 'a', KeyD: 'd', ArrowRight: 'd', ShiftLeft: 'shift', ShiftRight: 'shift', Space: 'space',  ControlLeft: 'crouch' };
@@ -600,7 +611,7 @@ async function boot() {
     if (settings.quality === 'auto' || query.has('q')) return;
     const next = QUALITY[settings.quality]; if (next == null || next === quality) return; quality = next;
     post.dispose(); post = createGrimPost({ renderer, scene, camera, level: quality, style: STYLE });
-    renderer.setPixelRatio(quality >= 3 ? .75 : quality >= 2 ? 1 : Math.min(devicePixelRatio || 1, 1.5)); renderer.setSize(container.clientWidth, container.clientHeight, false);
+    renderer.setPixelRatio(quality >= 3 ? .75 : quality >= 2 ? 1 : TOP_RATIO); renderer.setSize(container.clientWidth, container.clientHeight, false);
   }
   // The checkpoint: once a pen is open, dying puts you back at the staff gate with the world as you left it
   // (gates, herd, losses, police); the guards who had you lose track of you.
@@ -753,8 +764,15 @@ async function boot() {
   }
   // Slow machines: step the picture down (resolution, then the ambient occlusion pass, then shadows) until it holds.
   let slow = 0, measured = 0, measureFrom = 0, scale = 1, busy = 0, lastWork = 0;
+  // Every step makes the canvas anew (a short freeze), so a phone starts its next visit at the sharpness it settled on.
+  const SCALE_KEY = 'btr-sharpness-cowninja';
+  function keepScale() { if (handheld) try { localStorage.setItem(SCALE_KEY, JSON.stringify({ scale, at: Date.now() })); } catch {} }
+  if (handheld && !query.has('q') && settings.quality === 'auto') try {
+    const k = JSON.parse(localStorage.getItem(SCALE_KEY) || 'null');
+    if (k && Date.now() - k.at < 3 * 864e5 && k.scale >= .75 && k.scale < 1) { scale = k.scale; renderer.setPixelRatio(TOP_RATIO * scale); }
+  } catch {}
   function tune(dt, now) {
-    if (phase !== 'play' || paused || quality >= 3 || query.has('q') || settings.quality !== 'auto') return;
+    if (phase !== 'play' || paused || (quality >= 3 && (!handheld || scale <= .76)) || query.has('q') || settings.quality !== 'auto') return;
     if (!measureFrom) measureFrom = now + 2500; if (now < measureFrom) return;
     slow += dt; busy += lastWork; measured++;
     if (measured < 90) return;
@@ -764,8 +782,8 @@ async function boot() {
     // Fewer pixels only help when the graphics card is what holds the frame back. When the page's own work fills
     // the frame (draw calls, simulation) a lower resolution would only blur the picture for nothing.
     const gpuBound = cpu < average * .7;
-    if (scale > .76 && gpuBound) { scale = Math.max(.75, scale - .125); renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5) * scale); renderer.setSize(container.clientWidth, container.clientHeight, false); measureFrom = now + 1200; return; }
-    if (average < .03) return;
+    if (scale > .76 && gpuBound) { scale = Math.max(.75, scale - .125); renderer.setPixelRatio(TOP_RATIO * scale); keepScale(); measureFrom = now + 1200; return; }
+    if (average < .03 || quality >= 3) return;
     quality++; measureFrom = now + 1500;
     // 1: no reflections · 2: also no occlusion, pixel ratio 1 · 3: also no temporal AA, pixel ratio .75, smaller shadows.
     post.dispose(); post = createGrimPost({ renderer, scene, camera, level: quality, style: STYLE });

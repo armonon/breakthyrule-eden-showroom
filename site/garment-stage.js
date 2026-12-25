@@ -16,6 +16,23 @@
   const root=new T.Group();root.add(gltfScene);// Fit height and turning width, so wide pieces (hats, gloves) stay inside a portrait frame.
   root.scale.setScalar(Math.min((card?2.16:1.75)/size.y,(card?1.76:1.4)/Math.max(size.x,size.z)));return root;
  }
+ // A photographer's studio for one garment (the gallery's remade pieces): a big soft light from the left, a cool rim from
+ // behind, a warm bounce off the floor, and shadows the cloth throws on itself and on the floor below it.
+ function studioLight(scene,renderer){
+  const set=new T.Scene(),panel=(w,h,x,y,z,c,k)=>{const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({color:new T.Color(c).multiplyScalar(k),side:T.DoubleSide}));m.position.set(x,y,z);m.lookAt(0,0,0);set.add(m);};
+  const shell=new T.Mesh(new T.SphereGeometry(12,24,16),new T.MeshBasicMaterial({color:new T.Color(0x9a9894).multiplyScalar(.62),side:T.BackSide}));set.add(shell);
+  panel(6,6,-6,5,5,0xfff6ea,3.4);panel(3,7,7,1,3,0xeaf1ff,1.1);panel(3,8,6,3,-6,0xdfe9ff,3.2);panel(3,8,-7,3,-5,0xffffff,1.8);panel(12,12,0,-7,1,0xc9b8a4,.35);panel(9,5,0,9,0,0xffffff,1.5);
+  const pm=new T.PMREMGenerator(renderer),env=pm.fromScene(set,.03);pm.dispose();set.traverse(o=>{o.geometry?.dispose();o.material?.dispose();});
+  scene.environment=env.texture;scene.environmentIntensity=.62;
+  const phone=matchMedia('(pointer:coarse)').matches,key=new T.DirectionalLight(0xfff5e8,2.1);key.position.set(-2.6,3.1,3.2);key.castShadow=true;key.shadow.mapSize.set(phone?1024:2048,phone?1024:2048);
+  Object.assign(key.shadow.camera,{left:-1.35,right:1.35,top:1.35,bottom:-1.35,near:1,far:9});key.shadow.bias=-.0006;key.shadow.normalBias=.012;key.shadow.radius=phone?3:5;scene.add(key,key.target);
+  const rim=new T.DirectionalLight(0xdce8ff,.9);rim.position.set(3.4,2.2,-3);scene.add(rim);
+  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;
+  // the floor's shadow: a soft pool, darkest where the piece hangs lowest
+  const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),r=g.createRadialGradient(64,64,2,64,64,64);r.addColorStop(0,'rgba(20,14,8,.62)');r.addColorStop(.45,'rgba(20,14,8,.26)');r.addColorStop(1,'rgba(20,14,8,0)');g.fillStyle=r;g.fillRect(0,0,128,128);
+  const pool=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:new T.CanvasTexture(c),transparent:true,depthWrite:false,toneMapped:false}));pool.rotation.x=-Math.PI/2;scene.add(pool);
+  return{stand(model){model.rotation.set(0,0,0);model.updateMatrixWorld(true);const b=new T.Box3().setFromObject(model),s=b.getSize(new T.Vector3());pool.position.set(0,b.min.y-.11,0);pool.scale.set(s.x*1.25,Math.max(.8,s.z*2.6),1);},dispose(){env.dispose();pool.geometry.dispose();pool.material.map.dispose();pool.material.dispose();}};
+ }
  function makeRenderer(canvas){
   const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true});
   window.showroomEnableKTX2?.(renderer);
@@ -67,14 +84,14 @@
  };
 
  // Single draggable viewer for the product page.
- window.createGarmentViewer=function(element,{wheelZoom=false,onFrame=null,spin=.45,cacheLimit=3,exposure=null,trueColour=false}={}){
+ window.createGarmentViewer=function(element,{wheelZoom=false,onFrame=null,spin=.45,cacheLimit=3,exposure=null,trueColour=false,studio=false}={}){
   if(!T||!window.ShowroomGLTFLoader)return null;
   const canvas=document.createElement('canvas');canvas.setAttribute('aria-hidden','true');element.append(canvas);
   let renderer;try{renderer=makeRenderer(canvas);}catch{canvas.remove();return null;}
   if(exposure!=null)renderer.toneMappingExposure=exposure;// a dyed blank (the Lab) reads its true depth a little darker
-  if(trueColour)renderer.toneMapping=T.LinearToneMapping;// no film curve: a remade gallery piece shows the cloth's photographed colour
+  if(trueColour)renderer.toneMapping=studio?T.NeutralToneMapping:T.LinearToneMapping;// no film curve: a remade gallery piece shows the cloth's photographed colour
   renderer.setPixelRatio(Math.min(devicePixelRatio,matchMedia('(pointer:coarse)').matches?1.25:1.75));
-  const scene=new T.Scene();lights(scene);const camera=new T.PerspectiveCamera(30,1,.05,40);
+  const scene=new T.Scene(),room=studio?studioLight(scene,renderer):(lights(scene),null);const camera=new T.PerspectiveCamera(30,1,.05,40);
   // WebGL on the CPU (site/gpu.js): the piece turns only when dragged, never on its own.
   let model=null,yaw=.5,pitch=0,auto=!motion.matches&&!window.btrSoftwareGL?.(),drag=null,frame=0,last=0,zoom=1,onScreen=true,enabled=true,dead=false,loadId=0,pending=null;
   const graphicsListeners=new Set();
@@ -112,16 +129,16 @@
   const motionChange=()=>{if(motion.matches)auto=false;visibility();};
   document.addEventListener('visibilitychange',visibility);document.addEventListener('btr:page-visibility',visibility);motion.addEventListener('change',motionChange);
   return {
-   async load(url){const id=++loadId;pending=url;try{const root=await fetchRoot(url);if(dead||id!==loadId)return false;await warm(root);if(dead||id!==loadId)return false;if(model)scene.remove(model);model=root;scene.add(model);pending=null;trim();resize();request();return true;}finally{if(id===loadId){pending=null;trim();}}},
+   async load(url){const id=++loadId;pending=url;try{const root=await fetchRoot(url);if(dead||id!==loadId)return false;await warm(root);if(dead||id!==loadId)return false;if(model)scene.remove(model);model=root;scene.add(model);room?.stand(model);pending=null;trim();resize();request();return true;}finally{if(id===loadId){pending=null;trim();}}},
    // warm: also upload its textures and compile its shaders now (idle time), so showing it later is instant.
    preload(url,{warm:w=false}={}){const p=fetchRoot(url);return w?p.then(async root=>{await warm(root);return root;}):p;},yaw:()=>yaw,
    setVisible(value){enabled=!!value;visibility();},
    setAuto(v){auto=!!v;last=0;request();return auto;},isAuto:()=>auto,
    view(side){auto=false;yaw=side==='back'?Math.PI:0;pitch=0;request();},
    graphicsCamera:()=>camera,graphicsCanvas:canvas,onGraphicsFrame(fn){graphicsListeners.add(fn);return()=>graphicsListeners.delete(fn);},
-   model:()=>model,setZoom(z){zoom=Math.max(.8,Math.min(2.4,z));request();},redraw:request,
-   destroy(){if(dead)return;dead=true;++loadId;cancelAnimationFrame(frame);ro.disconnect();io.disconnect();document.removeEventListener('visibilitychange',visibility);document.removeEventListener('btr:page-visibility',visibility);motion.removeEventListener('change',motionChange);handlers.forEach(([type,handler,options])=>element.removeEventListener(type,handler,options));roots.forEach(entry=>entry.promise.then(dispose).catch(()=>{}));roots.clear();dispose(model);renderer.dispose();canvas.remove();}
+   model:()=>model,stand(){if(model)room?.stand(model);},setZoom(z){zoom=Math.max(.8,Math.min(2.4,z));request();},redraw:request,
+   destroy(){if(dead)return;dead=true;++loadId;cancelAnimationFrame(frame);ro.disconnect();io.disconnect();document.removeEventListener('visibilitychange',visibility);document.removeEventListener('btr:page-visibility',visibility);motion.removeEventListener('change',motionChange);handlers.forEach(([type,handler,options])=>element.removeEventListener(type,handler,options));roots.forEach(entry=>entry.promise.then(dispose).catch(()=>{}));roots.clear();dispose(model);room?.dispose();renderer.dispose();canvas.remove();}
   };
  };
- window.createGarmentViewer.trueColour=true;
+ window.createGarmentViewer.trueColour=true;window.createGarmentViewer.studio=true;
 })();

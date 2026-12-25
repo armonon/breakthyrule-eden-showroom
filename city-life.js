@@ -457,6 +457,8 @@ window.createCityLife=function(T,parent,o={}){
  function freePerson(p){if(p.hand){p.hand=null;window.nuAppleLife?.handover?.release(p.ped||p.res,{dead:!p.alive});}if(p.flyH){phys?.release?.(p.flyH);p.flyH=null;}nav?.drop(p);dropBody(p);hide(p);slots.push(p.slot);if(p.sign>=0)SIGNS[p.sign].free.push(p.signSlot);const i=people.indexOf(p);if(i>=0)people.splice(i,1);}
  const ZERO=new T.Matrix4().makeScale(0,0,0);
  let partList=null;
+ // A batch with everyone in it put away (they all have full bodies, or nobody carries a sign) is neither sent nor drawn.
+ function sendBatch(m){const a=m.instanceMatrix.array;let any=false;for(let i=0;i<a.length&&!any;i+=16)any=!!(a[i]||a[i+1]||a[i+2]||a[i+5]);if(any||m.visible)m.instanceMatrix.needsUpdate=true;m.visible=any;}
  function hide(p){for(const [k,[,n]] of (partList??=Object.entries(PART)))for(let s=0;s<n;s++)meshes[k].setMatrixAt(p.slot*n+s,ZERO);if(p.sign>=0)SIGNS[p.sign].mesh.setMatrixAt(p.signSlot,ZERO);}
  const pathQueue=[];
  function goBack(p){p.mode='return';p.calm=0;const g=cellOf(p.spot.x,p.spot.z);if(Math.hypot(p.spot.x-p.x,p.spot.z-p.z)<4||g<0||!walkable(g)){p.path=[{x:p.spot.x,z:p.spot.z}];p.pi=0;}else wantPath(p,g);}
@@ -1061,7 +1063,7 @@ window.createCityLife=function(T,parent,o={}){
  // Until a body is ready the person is simply not drawn; bodies far away or behind you animate less often. The simulation underneath
  // (paths, panic, hits) does not change: a body only shows what its person is doing, with the shared animation clips.
  const GC=()=>window.GardenCharacter,SCHEMA=()=>window.GardenCharacterSchema;
- const BODY_MAX=MAXP,BODY_NEAR=200,BODY_FAR=BODY_NEAR,bodies=new Map();let bodyT=0;
+ const BODY_MAX=MAXP,BODY_NEAR=mobile?44:200,BODY_FAR=mobile?52:BODY_NEAR,bodies=new Map();let bodyT=0;
  // ---- the far crowd's look on a near body (p.nu, from nuAppleLife.handover): the coat, trousers and hood in the shader
  // (character-rocketbox.js look nuCoat), the hat as one instanced draw for everybody, and the cross-dissolve (b.a).
  const FADE=2.5;// per second: 0.4 s from one layer to the other
@@ -1091,16 +1093,28 @@ window.createCityLife=function(T,parent,o={}){
   for(let i=0;i<BODY_MAX*2;i++)m.setColorAt(i,new T.Color(1,1,1));root.add(m);return {m,nuHat,n:0};
  }
  const hatM=new T.Matrix4(),hatS=new T.Matrix4();
+ // The coats, hats and skirts have shaders of their own, seven of them, and the first person near enough to wear one had them all
+ // compiled in that frame (over 100 ms on a phone). They are made ready off to the side; until then nobody hands over to a body
+ // and the far crowd goes on drawing them.
+ let coats=null;
+ function readyCoats(b){
+  if(coats)return;const S=window.breakThyRuleShowroom,r=S?.renderer?.(),sc=S?.scene?.(),cam=cameraOf(),F=farCrowd();coats={ready:!r?.compileAsync||!sc||!cam};if(coats.ready)return;
+  const done=()=>{coats.ready=true;};
+  try{const list=[b.g];if(F){hats??=makeHats(F);list.push(hats.m);}
+   Promise.all(list.map(o=>r.compileAsync(o,cam,sc))).then(done,done);setTimeout(done,5000);}catch{done();}
+ }
  function dress(b){// the coat and trousers ride on the body's own geometry, which is new whenever the body is (re)built
   const p=b.p,m=b.model.root.children.find(c=>c.isSkinnedMesh);if(!p.nu||!m||b.dressed===m.geometry)return;
   const c=new T.Color(p.nu.coat),l=new T.Color(p.nu.legs);
   b.coatA=new T.InstancedBufferAttribute(new Float32Array([c.r,c.g,c.b,(p.nu.long?1:0)+(p.nu.hood?2:0)+(p.nu.hat?(farCrowd()?.heads?.[p.nu.id]?.line||0)/10:0)]),4);b.legsA=new T.InstancedBufferAttribute(new Float32Array([l.r,l.g,l.b,b.a]),4);
-  m.geometry.setAttribute('nuCoat',b.coatA);m.geometry.setAttribute('nuLegs',b.legsA);b.dressed=m.geometry;}
+  m.geometry.setAttribute('nuCoat',b.coatA);m.geometry.setAttribute('nuLegs',b.legsA);b.dressed=m.geometry;
+  const S=window.breakThyRuleShowroom,sc=S?.scene?.();if(sc)m.onBeforeRender(S.renderer?.(),sc);// straight into its night materials: a body starts in the day ones, with shaders of their own, and changes over once drawn
+  readyCoats(b);}
  // one hand-over step for a person shared with the far crowd: fade the body in (or out when leaving), tell the far crowd
  // where they are and how whole the body is, put the hat on; true when they have gone back to the far crowd
  function nuStep(p,b,dt){
   if(p.leaving&&!p.alive)p.leaving=false;
-  if(b){b.a=clamp((b.a??0)+(p.leaving?-dt:dt)*FADE,0,1);if(b.legsA&&b.legsA.array[3]!==b.a){b.legsA.array[3]=b.a;b.legsA.needsUpdate=true;}}
+  if(b){const wait=!!b.dressed&&!coats?.ready;b.g.visible=!wait;if(wait)dt=0;b.a=clamp((b.a??0)+(p.leaving?-dt:dt)*FADE,0,1);if(b.legsA&&b.legsA.array[3]!==b.a){b.legsA.array[3]=b.a;b.legsA.needsUpdate=true;}}
   const a=b?b.a:0;if(p.leaving&&a<=0){freePerson(p);return true;}
   const h=p.hand;h.x=p.x;h.z=p.z;h.yaw=p.yaw;h.v=p.alive&&!p.fly?p.v:0;h.run=p.mode==='flee'||p.mode==='arrest';h.a=a;
   return false;}
@@ -1161,7 +1175,7 @@ window.createCityLife=function(T,parent,o={}){
   bodyT-=dt;if(bodyT>0||!GC()?.create)return;bodyT=mobile?.25:.12;
   // nearest first, but people in view count as half as far, so the slots go to who you can see
   const list=people.map(p=>{const d=Math.hypot(p.x-viewer.x,p.z-viewer.z);return [p,d,d*(seen(p.x,1,p.z,1)?1:2.2)+(p.alive?0:12)];}).sort((a,b)=>a[2]-b[2]);
-  const want=new Set();for(const [p,d] of list){if(want.size>=BODY_MAX)break;if(d<(bodies.has(p)?BODY_FAR:BODY_NEAR))want.add(p);}
+  const want=new Set();for(const [p,d] of list){if(want.size>=BODY_MAX)break;if(d<(bodies.has(p)?BODY_FAR:BODY_NEAR)-(mobile?6*(window.edenShed||0):0))want.add(p);}
   for(const p of [...bodies.keys()])if(!want.has(p))dropBody(p);
   let made=0;for(const p of want)if(!bodies.has(p)&&made<(mobile?1:2)){if(addBody(p))made++;}
  }
@@ -1192,7 +1206,7 @@ window.createCityLife=function(T,parent,o={}){
    if(id){const A=window.GardenAnim,dur=A?.duration?.(id)||1;const L=mo.play(id,{fade:.2,mask:want.mask||'full',arms:!!want.mask,hold:!!want.hold,loop:!want.hold,start:!p.alive&&p.lie?dur*.97:0});if(!L&&!A?.ready?.())return;}
    b.clip=id;}
   // the match's rule: nearer bodies animate every frame, far ones and those behind you less often
-  const behind=(p.x-viewer.x)*camFwd.x+(p.z-viewer.z)*camFwd.z<-2&&d>4,every=behind?(d>30?6:4):d>45?5:d>26?3:d>10||p.mode==='protest'?2:1;// the crowd at the plaza only chants and waves: every other frame is plenty
+  const behind=(p.x-viewer.x)*camFwd.x+(p.z-viewer.z)*camFwd.z<-2&&d>4,every=mobile?(behind?8:(d>30?5:d>16?3:2)+(window.edenShed||0)):behind?(d>30?6:4):d>45?5:d>26?3:d>10||p.mode==='protest'?2:1;// the crowd at the plaza only chants and waves: every other frame is plenty
   if(++b.tick%every===0)b.model.animate?.(now,id?0:clamp(p.v/4.2,0,1));
   // The scene's matrix pass (static-freeze) stops updating whatever stood still and sees a step only later in the frame, and
   // updateWorldMatrix does not carry a parent's move down to a frozen child: hats, skirts, signs and pistols placed below
@@ -1211,17 +1225,21 @@ window.createCityLife=function(T,parent,o={}){
  // Drivers: the nearest moving cars get someone at the wheel (a seated character, rolled like everyone else; yours
  // wears your own character). Parked and wrecked cars are empty.
  const DRIVER_MAX=mobile?2:6,DRIVER_NEAR=mobile?22:38,SEAT={sedan:[.4,.08,-.42],taxi:[.4,.08,-.42],cop:[.4,.08,-.42],vette:[.42,.02,-.6],muscle:[.42,.06,-.5],van:[.45,.5,1.1]};
- let driverT=0;
+ let driverT=0;const bench=[];
  function wantsDriver(c){return !c.wreck&&c.mode!=='parked'&&c.mode!=='loose'&&!(c.cop&&c.deployed);}
  function seatDriver(c){
   let look=c===car?host().appearance?.():null;
-  if(!look)look=c.dLook??=citizenLook({look:{female:Math.random()<.4,scale:1},role:c.cop?'cop':'walker'});
+  const kind=look?'you':c.cop?'cop':'walker',st=c.seat||SEAT[c.type]||SEAT.sedan;
+  // Someone who has just left a wheel takes the next one: making a new person costs a phone about 25 ms in one frame.
+  const at=kind==='you'?-1:bench.findIndex(d=>d.kind===kind);
+  if(at>=0){const d=bench.splice(at,1)[0];d.g.position.set(st[0],st[1],st[2]);c.g.add(d.g);c.driver=d;return;}
+  if(!look)look=c.dLook??=citizenLook({look:{female:Math.random()<.4,scale:1},role:kind});
   let model=null;try{model=GC().create(T,look);}catch{return;}
-  const g=new T.Group();g.name='Nu Apple driver';g.add(model.root);const st=c.seat||SEAT[c.type]||SEAT.sedan;g.position.set(st[0],st[1],st[2]);g.scale.setScalar(.92*175/(look.height||175));c.g.add(g);
+  const g=new T.Group();g.name='Nu Apple driver';g.add(model.root);g.position.set(st[0],st[1],st[2]);g.scale.setScalar(.92*175/(look.height||175));c.g.add(g);
   model.root.traverse(n=>{n.userData.noHit=true;n.castShadow=false;if(n.isMesh)n.raycast=()=>{};});
-  c.driver={g,model,live:null,you:c===car,tick:0};
+  c.driver={g,model,kind,live:null,you:c===car,tick:0};
  }
- function unseat(c){const d=c.driver;if(!d)return;c.driver=null;try{GC().dispose(d.model);}catch{}d.g.removeFromParent();}
+ function unseat(c){const d=c.driver;if(!d)return;c.driver=null;if(d.kind!=='you'&&bench.length<DRIVER_MAX){d.g.removeFromParent();bench.push(d);return;}try{GC().dispose(d.model);}catch{}d.g.removeFromParent();}
  function updateDrivers(dt){
   driverT-=dt;if(driverT<=0&&GC()?.create){driverT=.5;
    const list=cars.filter(wantsDriver).map(c=>[c,Math.hypot(c.x-viewer.x,c.z-viewer.z)]).filter(([c,d])=>d<DRIVER_NEAR||c===car).sort((a,b)=>(a[0]===car?-1:0)-(b[0]===car?-1:0)||a[1]-b[1]).slice(0,DRIVER_MAX).map(x=>x[0]);
@@ -1328,6 +1346,9 @@ window.createCityLife=function(T,parent,o={}){
  }
 
  /* ------------------------------------------------------------ frame */
+ // A car body takes a phone about 35 ms to shape. They are made ahead, one a frame while the city lays itself out behind the
+ // curtain, not when the first van or taxi turns up in the street.
+ const unbuilt=Object.values(kit).filter(g=>g?.userData?.build);let buildT=0;
  let built=false,last=null,spawnT=0,crowdT=6,lastGun=-9,resT=0,gunToldAt=-99;
  function update(time,camera){
   if(!enabled()){if(car)exitCar();root.visible=false;last=time;hudOff();return;}root.visible=true;
@@ -1338,6 +1359,7 @@ window.createCityLife=function(T,parent,o={}){
   carSolids.clear();for(const c of cars)if(c.solid)carSolids.add(c.solid);
   if(gridReady)nav?.step();
   sendCrews();resT-=dt;if(resT<=0&&gridReady){resT=.4;const R=residents(),F=!R&&farCrowd();if(F)adoptFar(F);if(R){syncResidents(R);const Y=R.you();if(Y&&Y.wanted>=1&&stars()<Math.min(5,Math.round(Y.wanted)))heat=Math.max(heat,.95+(Math.min(5,Math.round(Y.wanted))-1)*1.6);}}
+  if(unbuilt.length&&(!gridReady||(buildT-=dt)<=0)){buildT=.5;unbuilt.pop().userData.build();}
   if(!gridReady){gridStep(mobile?6:window.edenLoadingHidden?.()?40:12);if(gridReady&&!built){built=true;stageProtest();stageParking();if(!residents()&&!farCrowd())for(let k=0;k<PED_MAX*.7;k++)spawnWalker(false);for(let k=0;k<CAR_MAX*3&&cars.filter(c=>c.lane&&!c.wreck).length<CAR_MAX;k++)spawnCar(true);}}
   // one or two paths a frame
   for(let k=0;k<2&&pathQueue.length;k++){const p=pathQueue.shift();p.pending=false;if(!people.includes(p)||!p.alive)continue;const a=cellOf(p.x,p.z);let start=a;if(!walkable(start)){for(let r=1;r<4&&!walkable(start);r++)for(const [ox,oz] of [[r,0],[-r,0],[0,r],[0,-r]]){const j=cellOf(p.x+ox,p.z+oz);if(walkable(j)){start=j;break;}}}
@@ -1361,7 +1383,7 @@ window.createCityLife=function(T,parent,o={}){
   for(const p of [...people]){if(!p.alive&&p.dead>45&&!seen(p.x,.5,p.z,1.2)){freePerson(p);continue;}if(!p.spot&&p.alive&&Math.hypot(p.x-viewer.x,p.z-viewer.z)>110&&!seen(p.x,1,p.z,1)){freePerson(p);continue;}
    const dd=Math.hypot(p.x-viewer.x,p.z-viewer.z),bd=bodies.get(p);if(p.hand&&nuStep(p,bd,dt))continue;if(bd){poseBody(bd,dd);if(p.nu)nuHat(p,bd);continue;}hide(p);}// no body yet: not drawn at all (the far crowd still draws them)
   if(hats){hats.m.count=hats.n;hats.n=0;hats.m.instanceMatrix.needsUpdate=true;hats.nuHat.needsUpdate=true;if(hats.m.instanceColor)hats.m.instanceColor.needsUpdate=true;}
-  for(const k in meshes)meshes[k].instanceMatrix.needsUpdate=true;for(const S of SIGNS)S.mesh.instanceMatrix.needsUpdate=true;
+  for(const k in meshes)sendBatch(meshes[k]);for(const S of SIGNS)sendBatch(S.mesh);
   // the two crowds at the plaza answer each other
   crowdT-=dt;if(crowdT<=0){crowdT=rand(5,9);const d=Math.hypot(PLAZA.x-viewer.x,PLAZA.z-viewer.z);const calm=protest.filter(p=>p.alive&&p.mode==='protest').length;
    if(d<45&&calm>4){const side=Math.random()<.5;sfx(side?pick(['crowd-cheer','cheer-f']):pick(['crowd-boo','crowd-roar']),new T.Vector3(side?PLAZA.x-5:PLAZA.x+9,1.6,PLAZA.z),.35);}}
