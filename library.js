@@ -53,9 +53,11 @@ window.createGardenLibrary=function(T,scene,onChange){
   for(let i=pickables.length-1;i>=0;i--)if(oldNodes.has(pickables[i]))pickables.splice(i,1);
   materials.forEach(material=>material.dispose());textures.forEach(texture=>texture.dispose());group.clear();
  }
+ // A parchment card with a ruled edge, for the shelf labels and the notices.
+ function card(c,w,h){c.fillStyle='#e6d6b0';c.fillRect(0,0,w,h);c.strokeStyle='rgba(90,58,28,.7)';c.lineWidth=3;c.strokeRect(7,7,w-14,h-14);c.fillStyle='#2e1b0e';}
  function plaque(text,parent,x,y,z,width=1.15,height=.145,action={}){
-  const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=160;
-  const c=canvas.getContext('2d');c.fillStyle='#e6d6b0';c.fillRect(0,0,1024,160);c.fillStyle='#3a2414';c.textAlign='center';c.textBaseline='middle';c.font='38px Georgia';c.fillText(text,512,80,960);
+  const canvas=document.createElement('canvas');canvas.width=1024;const H=canvas.height=Math.round(1024*height/width);// the shape of the card, so nothing is squashed
+  const c=canvas.getContext('2d');card(c,1024,H);let size=Math.min(text.length<3?H*.7:96,H*.7);do{c.font='bold '+size+'px Georgia';size-=4;}while(size>30&&c.measureText(text).width>930);c.textAlign='center';c.textBaseline='middle';c.fillText(text,512,H/2+2,960);
   const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;
   const mesh=new T.Mesh(new T.PlaneGeometry(width,height),new T.MeshBasicMaterial({map}));mesh.position.set(x,y,z);mesh.userData=action;parent.add(mesh);if(Object.keys(action).length)pickables.push(mesh);return mesh;
  }
@@ -73,10 +75,12 @@ window.createGardenLibrary=function(T,scene,onChange){
    const spine=leatherVolume(slot+i+1);spine.rotation.y=Math.PI/2;spine.scale.set(.20/.55,(.48+i*.07)/.80,.065/.105);spine.position.set(x-.49+i*.075,y+.27+i*.035,-.07);contents.add(spine);
   }
   const label=document.createElement('canvas');label.width=768;label.height=96;
-  const ctx=label.getContext('2d');ctx.fillStyle='#e6d6b0';ctx.fillRect(0,0,768,96);ctx.fillStyle='#3a2414';ctx.font='25px Georgia';
-  const words=(book.uploaded?'COMMUNITY / '+book.title:book.title).split(' ');let line='',lines=[];for(const word of words){if(ctx.measureText(line+' '+word).width>710){lines.push(line);line=word;}else line+=(line?' ':'')+word;}lines.push(line);
-  lines.slice(0,2).forEach((text,i)=>ctx.fillText(text,22,lines.length>1?34+i*31:55));
-  const texture=new T.CanvasTexture(label);texture.colorSpace=T.SRGBColorSpace;
+  const ctx=label.getContext('2d');card(ctx,768,96);ctx.textAlign='center';ctx.textBaseline='middle';
+  // One line as large as fits; a long title goes over two smaller ones.
+  const title=book.uploaded?'Community / '+book.title:book.title;let size=62;do{ctx.font='bold '+size+'px Georgia';size-=2;}while(size>40&&ctx.measureText(title).width>712);let lines=[title];
+  if(ctx.measureText(title).width>712){ctx.font='bold 38px Georgia';lines=[''];for(const word of title.split(' ')){const last=lines[lines.length-1];if(last&&ctx.measureText(last+' '+word).width>712)lines.push(word);else lines[lines.length-1]=last+(last?' ':'')+word;}}
+  lines.slice(0,2).forEach((text,i)=>ctx.fillText(text,384,lines.length>1?30+i*37:50,716));
+  const texture=new T.CanvasTexture(label);texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=8;
   const labelMesh=new T.Mesh(new T.PlaneGeometry(1.15,.145),new T.MeshBasicMaterial({map:texture}));labelMesh.position.set(x,y-.035,.325);labelMesh.userData.bookIndex=index;contents.add(labelMesh);pickables.push(labelMesh);
   });
   // Shelf books are too small to read in the sun's shadow map; leaving them out halves their draw calls whenever shadows redraw.
