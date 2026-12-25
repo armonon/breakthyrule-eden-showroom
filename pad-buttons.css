@@ -42,6 +42,7 @@
 [data-xb=pad]:is(button)::before{content:'';width:22px;height:22px;background:linear-gradient(#e8ecef,#aab1b7);clip-path:polygon(34% 0,66% 0,66% 34%,100% 34%,100% 66%,66% 66%,66% 100%,34% 100%,34% 66%,0 66%,0 34%,34% 34%)}
 [data-xb=pad][data-dir=up]:is(button)::before{background:linear-gradient(#ffd23c 34%,#aab1b7 34%)}
 [data-xb=pad][data-dir=left]:is(button)::before{background:linear-gradient(90deg,#ffd23c 34%,#aab1b7 34%)}
+[data-xb=pad][data-dir=right]:is(button)::before{background:linear-gradient(270deg,#ffd23c 34%,#aab1b7 34%)}
 /* Back and Start: small pills. */
 [data-xb=back]:is(button),[data-xb=start]:is(button){border-radius:99px!important}
 [data-xb=back]:is(button){font-size:8.5px!important}
