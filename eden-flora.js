@@ -31,6 +31,9 @@ window.createEdenFlora=function(T,garden,{bark,openGround,mobile=false,heroModel
    if(through)shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
    totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,1.05,.55)*${through.toFixed(2)}*max(edenBake.x,0.);`);
    window.edenTranslucency?.(shader,glow);
+   // Sunlight glancing off a card is as strong as its own colour and turned lit leaves into flat tan paper: keep a trace of it.
+   shader.fragmentShader=shader.fragmentShader.replace('#include <aomap_fragment>',`#include <aomap_fragment>
+   reflectedLight.directSpecular*=.18;reflectedLight.indirectSpecular*=.45;`);
    // Beyond Eden's night (beyondBake, eden-baked-light.js; nothing here runs in Eden): leaves lose most of their colour in
    // the dark, lamplight comes through them from behind, and a card about to fill the lens is thinned away.
    if(!document.body?.classList.contains('expedition-entry'))shader.fragmentShader=shader.fragmentShader.replace('#include <alphatest_fragment>',`if(beyondBake.x>0.){float edenD=length(vViewPosition);if(edenD<1.3&&fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>smoothstep(.45,1.3,edenD))discard;
@@ -261,7 +264,7 @@ window.createEdenFlora=function(T,garden,{bark,openGround,mobile=false,heroModel
   gltf.scene.traverse(o=>{if(o.isMesh){if(/leaves/.test(o.name)||o.material.transparent||o.material.alphaTest)leafMesh=o;else woodMesh=o;}});
   const geometry=o=>o.geometry.clone().applyMatrix4(o.matrixWorld);
   jacaranda.wood=geometry(woodMesh);jacaranda.leaves=geometry(leafMesh);
-  jacaranda.woodMaterial=new T.MeshStandardMaterial({map:woodMesh.material.map,roughness:.92});
+  jacaranda.woodMaterial=new T.MeshStandardMaterial({map:woodMesh.material.map,roughness:.92,color:new T.Color(2.3,2.05,1.7)}); // the scan is nearly black; in shade a trunk was a silhouette
   jacaranda.leafMaterial=windMaterial({map:leafMesh.material.map,alphaTest:.5,roughness:.78,emissive:0x23300f,emissiveIntensity:.12},{sway:.045,flutter:.02});
   const n=jacarandaSpots.length;
   const nearWood=new T.InstancedMesh(jacaranda.wood,jacaranda.woodMaterial,n),nearLeaves=new T.InstancedMesh(jacaranda.leaves,jacaranda.leafMaterial,n);
@@ -299,7 +302,7 @@ window.createEdenFlora=function(T,garden,{bark,openGround,mobile=false,heroModel
  const viewFrustum=new T.Frustum(),viewMatrix=new T.Matrix4(),crownSphere=new T.Sphere();let lodCamera=null,lodYaw=0;
  function buildPhotoTrees({near,mid,heroLeaves,maps}){
   const n=jacarandaSpots.length,leaf=windMaterial({map:maps.leaves,normalMap:maps.leavesNormal,vertexColors:true,alphaTest:.5,roughness:.6},{sway:.045,flutter:.012,glow:.6,shadeCurve:.55,tint:'*vec3(1.35,1.4,1.)',through:.22});
-  const trunk=new T.MeshStandardMaterial({map:maps.trunk,normalMap:maps.trunkNormal,roughness:.95,color:0xa8a29c}),branch=new T.MeshStandardMaterial({map:maps.branches,roughness:.92,color:0xa8a29c});
+  const trunk=new T.MeshStandardMaterial({map:maps.trunk,normalMap:maps.trunkNormal,roughness:.95,color:0xf4e6d4}),branch=new T.MeshStandardMaterial({map:maps.branches,roughness:.92,color:0xf4e6d4});
   const level=parts=>[[parts.trunk,trunk,false],[parts.branches,branch,false],[parts.leaves,leaf,true]].map(([geometry,material,isLeaf])=>{const m=new T.InstancedMesh(geometry,material,n);m.count=0;shadowed(m,true);gardenMeshes.push(m);if(isLeaf)leafMeshes.push(m);return m;});
   photo.near=level(near);photo.mid=level(mid);
   for(const m of [...photo.near,...photo.mid])m.castShadow=false;

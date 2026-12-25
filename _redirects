@@ -22,3 +22,6 @@
 /AGENTS.md /404.html 404!
 /CLAUDE.md /404.html 404!
 /Dockerfile /404.html 404!
+/netlify/* /404.html 404!
+/package.json /404.html 404!
+/package-lock.json /404.html 404!

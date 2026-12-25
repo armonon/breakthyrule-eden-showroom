@@ -135,10 +135,11 @@
   for(const e of sim.events.splice(0)){if(e.type==='quake')game.shake(2.6);if(!guest)game.minds.event(e);fx.event(e,sim);game.war?.event(e,sim);game.battle.event(e);sound.event(e,cam);ui.event(e);}
   const h=sim.hour(),night=clamp(h<12?(7-h)/1.6:(h-18)/1.8,0,1),gloom=Math.max(sim.state.weather.kind==='grey'?.8:0,fx.gloom());
   view.update(sim,clock,dt,focus,cam.dist,{gloom});build.update(sim,clock,dt,night,cam.dist,people.headOf);people.update(sim,camera,clock,dt);fx.update(sim,clock,dt,night,cam);game.battle.update(dt,night);game.war?.update(dt,night);sound.update(sim,cam,night,dt);ui.update(dt);
+  // Keep it at 60: the pace-keeper walks the ladder above (effects first, then pixels). Before the drawing, never after:
+  // a new size clears the canvas, and the cleared one would be shown for a frame.
+  if(pace&&started&&t>4)pace.frame(now);
   if(film){film.set({focus:Math.max(6,camera.position.distanceTo(focus)),glow:.5+night*.5});film.render(scene,camera);}else renderer.render(scene,camera);
   const cost=performance.now()-began;frames.push([raw,cost]);if(frames.length>600)frames.shift();
-  // Keep it at 60: the pace-keeper walks the ladder below (effects first, then pixels).
-  if(pace&&started&&t>4)pace.frame(now);
   if((saveAt-=dt)<0){saveAt=10;save();}
  }
  // the way in opens once the first people stand, and not before the valley has caught up with the time away

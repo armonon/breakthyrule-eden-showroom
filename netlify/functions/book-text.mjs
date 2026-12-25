@@ -17,7 +17,7 @@ export function createBookText(fetcher = fetch) {
     const urls = sources(new URL(request.url).searchParams);
     if (!urls) return plain(400, 'Unknown book');
     for (const url of urls) {
-      const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 9000);
+      const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 22000);
       try {
         const response = await fetcher(url, { signal: controller.signal, redirect: 'follow', headers: { Accept: 'text/plain' } });
         if (!response.ok || !/^text\/plain/i.test(response.headers.get('content-type') || '')) continue;

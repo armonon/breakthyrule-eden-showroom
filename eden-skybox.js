@@ -19,19 +19,57 @@ window.createEdenSkybox=function(T,scene,{sky,roadX,reduced=false,bounds={minX:-
  vec3 skyColor(vec3 d){float h=max(d.y,0.);vec3 c=mix(vec3(.87,.91,.79),vec3(.24,.58,.79),pow(h,.55));
   vec3 sun=normalize(vec3(-.38+glitch*.09*sign(sin(time*37.)),.32+glitch*.05*sign(sin(time*23.)),-.8));float s=max(dot(d,sun),0.);c+=vec3(1.,.72,.34)*pow(s,45.)*.36;c+=vec3(1.,.92,.7)*smoothstep(.9993,.9998,s)*2.;
   vec3 night=mix(vec3(.075,.11,.095),vec3(.009,.019,.023),pow(h,.45));float moon=max(dot(d,normalize(vec3(-.38,.62,-.64))),0.);night+=vec3(.72,.83,.71)*smoothstep(.99965,.9999,moon)*1.4;return mix(c,night,roadNight);}
+ float hash2(vec2 p){p=fract(p*vec2(.1031,.1130));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x*7.31);}
+ float noise2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash2(i),hash2(i+vec2(1.,0.)),f.x),mix(hash2(i+vec2(0.,1.)),hash2(i+vec2(1.,1.)),f.x),f.y);}
+ float fbm2(vec2 p){return noise2(p)*.55+noise2(p*2.17+7.3)*.29+noise2(p*4.71+3.1)*.16;}
+ // One row of trees all round: n crowns, each its own width and height. x: how far below the crown's edge, y: across the crown (-1..1), z: its own shade.
+ vec3 treeRow(float turn,float e,float n,float tall,float seed){
+  float a=turn*n,cell=floor(a);vec3 best=vec3(-1.,0.,0.);
+  for(int k=-1;k<=1;k++){float id=mod(cell+float(k)+n,n)+seed,r1=hash(id*1.37),r2=hash(id*2.91+4.);
+   float x=(a-cell-float(k)-.5-(r1-.5)*.5)/(.55+.4*r2),top=tall*(.45+.55*hash(id*.73+9.))*sqrt(max(0.,1.-x*x))-e;
+   if(top>best.x)best=vec3(top,x,r2);}
+  return best;}
+ vec3 landBeyond(vec3 col,vec3 dir){
+  float e=dir.y,turn=atan(dir.x,dir.z)/6.2831853+.5;vec2 round=normalize(dir.xz);float lap=abs(turn-.5); // for the fine detail: no seam where the turn starts over
+  vec3 mist=vec3(.70,.76,.68),sunward=normalize(vec3(-.38,0.,-.8));float glow=.5+.5*dot(vec3(round.x,0.,round.y),sunward);
+  mist=mix(mist,vec3(.86,.83,.66),glow*glow*.7);vec3 land=col;float cover=0.;
+  if(e>=-.01){
+   // Three ranges of hills, each nearer one lower, greener and clearer of the haze.
+   for(int i=0;i<3;i++){float f=float(i),q=fbm2(round*(2.1+f*1.9)+f*13.7),ridge=(.155-.047*f)*(.3+1.1*q*q*1.6);
+    float edge=smoothstep(ridge+.0016,ridge-.0016,e);
+    float fold=fbm2(vec2(lap*(150.+f*110.),e*(46.+f*22.)+f*5.));
+    vec3 c=mix(vec3(.40,.53,.58),vec3(.24,.32,.19),f*.5)*(.82+.36*fold);
+    c=mix(c,mist,.72-.2*f+.22*(1.-smoothstep(0.,max(ridge,.001),e)));land=mix(land,c,edge);cover=max(cover,edge);}
+  }else{
+   // Meadow: where the look meets the ground, so its patches pass by properly as you walk.
+   float far=1.7/max(-e,.012);vec2 g=cameraPosition.xz+round*far;
+   float broad=fbm2(g*.021+4.),mid=fbm2(g*.13),fine=noise2(g*vec2(1.7,1.9));
+   vec3 c=mix(vec3(.17,.225,.085),vec3(.36,.335,.16),smoothstep(.36,.66,broad));
+   c*=.72+.4*mid+.16*(fine-.5)*(1.-smoothstep(25.,70.,far));
+   c=mix(c,vec3(.10,.14,.06),smoothstep(.56,.68,noise2(g*.055+21.))*.45);
+   // The real lawn ends at the wall's foot: the meadow starts out in the lawn's own colour and drifts into its own, in
+   // patches, over the first stretch beyond, so no line shows where one takes over from the other.
+   float past=far-length(vWorld.xz-cameraPosition.xz)+(mid-.5)*14.;
+   float turf=(noise2(g*11.)+noise2(g*27.)-1.)*(1.-smoothstep(9.,30.,far));
+   c=mix(vec3(.52,.49,.345)*(.86+.28*mid+.16*turf),c,smoothstep(1.,24.,past));
+   land=mix(c,mist,.62*(1.-exp(-far*.012)));cover=1.;
+  }
+  // Two rows of trees standing on the far edge of the meadow, lit from the sun's side.
+  if(e<.075&&e>-.03){for(int i=0;i<2;i++){float f=float(i),foot=-.006-.012*f;
+   vec3 t=treeRow(turn+f*.0031,e-foot+(.017+.008*f)*(fbm2(vec2(lap*(1500.-f*500.),e*(239.-f*80.)))-.5),310.-f*110.,.034+.026*f,f*331.);
+   float gap=smoothstep(.34,.46,noise2(round*(5.+f*2.)+f*31.)+.12*(1.-f));
+   float body=smoothstep(0.,.0022,t.x)*smoothstep(foot-.001,foot+.0015,e)*gap;
+   if(body>0.){float leaf=fbm2(vec2(lap*(2600.-f*900.),e*(414.-f*143.))),up=clamp((e-foot)/.05,0.,1.);
+    vec3 c=mix(vec3(.085,.125,.055),vec3(.33,.35,.14),clamp(.02+.62*up+1.1*(leaf-.45)+.18*t.y,0.,1.)*(.7+.3*glow));
+    c=mix(c,c*vec3(1.25,1.05,.7),t.z*.5);land=mix(land,mix(c,mist,.42-.2*f),body);cover=max(cover,body);}}}
+  land*=mix(vec3(1.),vec3(.10,.155,.15),roadNight);
+  return mix(col,land,cover);}
  void main(){
   float u=vWorld.x+vWorld.z,y=vWorld.y,dist=distance(cameraPosition,vWorld);
   if(gl_FrontFacing){
    vec3 dir=normalize(vWorld-cameraPosition);vec3 col=skyColor(dir);
-   // Matte-painted horizon, drawn by view direction like a real skybox: it stays at eye level wherever you stand.
-   float az=atan(dir.x,dir.z),e=dir.y;
-   float wave=.5+.22*sin(3.*az+1.3)+.14*sin(7.*az+.4)+.09*sin(13.*az+2.1)+.05*sin(29.*az+.7);
-   float hills=.035+.05*wave;
-   vec3 haze=mix(vec3(.55,.66,.62),vec3(.05,.08,.08),roadNight),forest=mix(vec3(.27,.38,.22),vec3(.03,.06,.05),roadNight),meadow=mix(vec3(.42,.52,.3),vec3(.05,.08,.05),roadNight);
-   if(e<hills)col=mix(col,haze,.5*(1.-max(e,0.)/hills*.35));
-   float crowns=.012+.016*(.5+.5*sin(5.*az+2.)*sin(11.*az))+.01*abs(sin(47.*az+2.*sin(17.*az)))+.004*sin(131.*az);
-   if(e<crowns)col=mix(col,forest,.78-.3*max(e,0.)/crowns);
-   if(e<0.)col=mix(col,meadow,smoothstep(0.,-.06,e));
+   // The painted country beyond the walls (landBeyond): drawn by view direction, so it stays at eye level wherever you stand.
+   if(dir.y<.2&&(photoSky.x<.5||roadNight>.01))col=landBeyond(col,dir);
    if(photoSky.x>.5)col=mix(edenPhotoSky(dir),col,roadNight);
    float near=max(1.-smoothstep(3.5,10.5,dist),flicker*.85);
    vec2 g=abs(fract(vec2(u,y)/3.)-.5);float seam=smoothstep(.484,.497,max(g.x,g.y));
@@ -58,8 +96,10 @@ window.createEdenSkybox=function(T,scene,{sky,roadX,reduced=false,bounds={minX:-
  // Front faces only: the walls face into the garden, so from beyond Eden (the brick road, the battle) the box is
  // invisible instead of showing its back as grey scaffold panelling.
  const material=new T.ShaderMaterial({uniforms,vertexShader,fragmentShader,side:T.FrontSide});
+ // From Nu Apple the near walls show nothing (front faces only) but the far ones stood as dark slabs against the night sky: out there none is drawn.
+ const walls=[];let inside=true;
  function wall(width,x,z,rotation,y=height/2,h=height){
-  const mesh=new T.Mesh(new T.PlaneGeometry(width,h),material);mesh.position.set(x,y,z);mesh.rotation.y=rotation;mesh.name='Sky box wall';root.add(mesh);return mesh;
+  const mesh=new T.Mesh(new T.PlaneGeometry(width,h),material);mesh.position.set(x,y,z);mesh.rotation.y=rotation;mesh.name='Sky box wall';root.add(mesh);walls.push(mesh);return mesh;
  }
  const w=bounds.maxX-bounds.minX,d=bounds.maxZ-bounds.minZ,cx=(bounds.minX+bounds.maxX)/2,cz=(bounds.minZ+bounds.maxZ)/2;
  wall(w,cx,bounds.maxZ,Math.PI);
@@ -122,6 +162,7 @@ window.createEdenSkybox=function(T,scene,{sky,roadX,reduced=false,bounds={minX:-
    return !(passable()&&Math.abs(next.x-door.x)<halfGap);
   },
   update(time,viewer,dt=.016){
+   if(viewer){const within=viewer.position.z>bounds.minZ-.6;if(within!==inside){inside=within;for(const w of walls)w.visible=within;}}
    const clock=performance.now()/1000;let g=0,f=0,fl=0;
    for(let i=glitches.length-1;i>=0;i--){const e=glitches[i],age=clock-e.start,life=e.kind==='flash'?.8:e.kind==='seams'?1.6:1.1;if(age>life){glitches.splice(i,1);continue;}
     const k=e.strength*(1-age/life)*(age<.05?age/.05:1);

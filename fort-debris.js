@@ -19,8 +19,12 @@ root.createFortDebris=function({T,scene,render,world,phone=false,shadows=false,g
  for(const mat of F.MATERIAL_NAMES){
   const chunk=(chunks[mat]=render.chunkGeometry(mat)).geometry;
   const a=new T.InstancedMesh(chunk,render.materials[mat],maxMoving);a.count=0;a.visible=false;a.frustumCulled=false;a.castShadow=shadows;scene.add(a);flying[mat]=a;
-  const b=new T.InstancedMesh(chunk,render.materials[mat],maxRubble);b.count=0;b.visible=false;b.frustumCulled=false;b.castShadow=b.receiveShadow=shadows;scene.add(b);rubble[mat]={mesh:b,items:[],next:0};
+  const b=new T.InstancedMesh(chunk,render.materials[mat],maxRubble);b.count=0;b.visible=false;b.castShadow=b.receiveShadow=shadows;scene.add(b);rubble[mat]={mesh:b,items:[],next:0,box:new T.Box3()};
+  // Lying rubble is culled like anything else: its bounds are a box that grows with each piece that comes to rest
+  // (never recomputed over the pile), so a heap behind the camera or outside the sun's view costs no draw.
+  b.boundingSphere=new T.Sphere(new T.Vector3(0,-1e4,0),0);
  }
+ let moveRev=0;          // goes up whenever anything this file draws has moved: a host that redraws shadows on demand reads it
  let rubbleCount=0,colliderRev=0,collidersDirty=false,publishedAt=0,surfaces=[],dusted=0,spawned=0,shattered=0;
  const rand=(seed,a,b,c)=>(F.hash(seed,a,b,c)&0xffff)/0xffff;
 
@@ -89,6 +93,7 @@ root.createFortDebris=function({T,scene,render,world,phone=false,shadows=false,g
   if(store.items.length<maxRubble){item={index:store.items.length};store.items.push(item);store.mesh.count=store.items.length;store.mesh.visible=true;rubbleCount++;}
   else{item=store.items[store.next];store.next=(store.next+1)%maxRubble;item.handle?.remove();}
   dummy.position.set(x,y,z);dummy.quaternion.set(q[0],q[1],q[2],q[3]);dummy.scale.set(f.sx,f.sy,f.sz);dummy.updateMatrix();store.mesh.setMatrixAt(item.index,dummy.matrix);store.mesh.instanceMatrix.needsUpdate=true;
+  store.box.expandByPoint(dummy.position);store.box.getBoundingSphere(store.mesh.boundingSphere).radius+=.6;moveRev++;
   item.x=x;item.y=y;item.z=z;item.handle=J.box([x,y,z],[.2,.18,.2]);collidersDirty=true;
  }
 
@@ -162,7 +167,7 @@ root.createFortDebris=function({T,scene,render,world,phone=false,shadows=false,g
    const c=F.cellCentre(d,d.cells[0]);fx.puff(c[0],c[1],c[2],1.2,d.mat,phone?1:2);sound('crash',c,{mat:d.mat,cells:d.cells.length,speed:6});}
   for(let i=pending.length-1;i>=0;i--)if(now>=pending[i].at){const p=pending[i];pending.splice(i,1);release(p,now);}
   if(!J)return;
-  if(groups.length||fragments.length)J.step(Math.min(dt,1/30));
+  if(groups.length||fragments.length){J.step(Math.min(dt,1/30));moveRev++;}
   for(let i=groups.length-1;i>=0;i--){const g=groups[i],p=bodies.GetPosition(g.id),r=bodies.GetRotation(g.id),v=bodies.GetLinearVelocity(g.id);
    const x=p.GetX(),y=p.GetY(),z=p.GetZ(),q=[r.GetX(),r.GetY(),r.GetZ(),r.GetW()],vx=v.GetX(),vy=v.GetY(),vz=v.GetZ(),speed=Math.hypot(vx,vy,vz);
    g.age+=dt;g.peak=Math.max(g.peak,speed);
@@ -194,8 +199,8 @@ root.createFortDebris=function({T,scene,render,world,phone=false,shadows=false,g
   for(const p of pending){scene.remove(p.g.object);p.g.dispose();}pending.length=0;later.length=0;
   if(J){for(const g of groups){dropBody(g.id);scene.remove(g.g.object);g.g.dispose();}for(const f of fragments)dropBody(f.id);}
   groups.length=fragments.length=0;
-  for(const mat of F.MATERIAL_NAMES){for(const it of rubble[mat].items)it.handle?.remove();rubble[mat].items.length=0;rubble[mat].next=0;rubble[mat].mesh.count=0;rubble[mat].mesh.visible=false;flying[mat].count=0;flying[mat].visible=false;}
-  rubbleCount=0;surfaces=[];colliderRev++;
+  for(const mat of F.MATERIAL_NAMES){for(const it of rubble[mat].items)it.handle?.remove();rubble[mat].items.length=0;rubble[mat].next=0;rubble[mat].mesh.count=0;rubble[mat].mesh.visible=false;rubble[mat].box.makeEmpty();flying[mat].count=0;flying[mat].visible=false;}
+  rubbleCount=0;surfaces=[];colliderRev++;moveRev++;
  }
  // Draw one of everything once, so the first shot does not wait for shaders to compile.
  // root: the scene to compile (the host's whole scene, when these meshes live in a group inside it).
@@ -208,7 +213,7 @@ root.createFortDebris=function({T,scene,render,world,phone=false,shadows=false,g
   renderer.compile(root,camera);if(root===scene)renderer.render(scene,camera);restore();return Promise.resolve();
  }
  return {ready,stage,update,syncStatics,clear,danger,prewarm,groundNear,dropSolid,fragment:(mat,x,y,z,vx,vy,vz,seed,k)=>fragment(mat,x,y,z,vx,vy,vz,seed,k),
-  colliders:()=>({surfaces,rev:colliderRev}),
+  colliders:()=>({surfaces,rev:colliderRev}),moved:()=>moveRev+pending.length,
   stats:()=>({moving:movingCount(),fragments:fragments.length,groups:groups.length,pending:pending.length,rubble:rubbleCount,dusted,spawned,shattered,budget:maxMoving,
    physics:J?'jolt':failed?'failed':'loading',joltInitMs:Math.round(initMs),joltHeapMB:J&&J.heapBytes()?Math.round(J.heapBytes()/1048576):null,staticBodies:[...statics.values()].reduce((n,l)=>n+l.length,0),groundTiles:tiles.size})};
 };

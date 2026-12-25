@@ -29,7 +29,8 @@
   const v=new T.Vector3(),w=new T.Vector3(),q=new T.Quaternion(),m4=new T.Matrix4(),tint=new T.Color();
   // ------------------------------------------------------------------ indexing a landmark
   function index(st){
-   const {scene}=st;scene.updateMatrixWorld(true);
+   // The model may have been unloaded (detach) before this idle-time work began; it is attached anew when it returns.
+   const {scene}=st;if(!scene)return false;scene.updateMatrixWorld(true);
    const inv=new T.Matrix4().copy(scene.matrixWorld).invert(),box=new T.Box3(),bb=new T.Box3(),meshes=[];
    scene.traverse(o=>{if(!o.isMesh||!o.geometry?.index||o.isSkinnedMesh||o.isInstancedMesh)return;o.geometry.computeBoundingBox();
     const local=new T.Matrix4().multiplyMatrices(inv,o.matrixWorld);bb.copy(o.geometry.boundingBox).applyMatrix4(local);box.union(bb);meshes.push({mesh:o,local});});
@@ -50,21 +51,43 @@
     const used=[];for(let k=0;k<N;k++)if(count[k])used.push(k);
     e.full=full;e.cells=Int32Array.from(used);e.starts=Uint32Array.from(used.map(k=>start[k]*3));e.counts=Uint32Array.from(used.map(k=>count[k]*3));
     g.setIndex(new T.BufferAttribute(full,1));e.shown=full.length;
-    // Dominant colour, for the fragments this mesh breaks into.
-    const mat=[].concat(e.mesh.material)[0];e.color=averageColour(mat);e.weight=nt;
+    e.weight=nt;
    }
+   // Dominant colour, for the fragments the building breaks into: its largest mesh's.
+   const main=[].concat(meshes.reduce((a,b)=>b.weight>a.weight?b:a).mesh.material)[0];
    Object.assign(st,{inv,meshes,x0,y0,z0,NX,NY,NZ,N,tris,solid,hp:new Float32Array(N).fill(HP),gone:new Uint8Array(N),dirty:false,ready:true,
-    color:meshes.slice().sort((a,b)=>b.weight-a.weight)[0].color});
+    color:averageColour(main,c=>st.color=c)});
    return true;
   }
   // A material's average colour, its texture included (fragments are plain boxes in the colour of the stone they came from).
-  const avgCache=new WeakMap();
-  function averageColour(mat){
-   const out=mat?.color?mat.color.clone():new T.Color(0x8a8378),img=mat?.map?.image;if(!img)return out;
-   let c=avgCache.get(img);
-   if(!c){try{const cv=document.createElement('canvas');cv.width=cv.height=8;const g=cv.getContext('2d',{willReadFrequently:true});g.drawImage(img,0,0,8,8);const d=g.getImageData(0,0,8,8).data;let r=0,gg=0,b=0;for(let i=0;i<d.length;i+=4){r+=d[i];gg+=d[i+1];b+=d[i+2];}c=new T.Color().setRGB(r/64/255,gg/64/255,b/64/255,T.SRGBColorSpace);}catch{c=new T.Color(0x8a8378);}avgCache.set(img,c);}
-   return out.multiply(c);
+  // The graphics card averages the picture onto 8x8 pixels and the answer comes back a few frames later (`later`); until
+  // then it is plain stone. Never read the picture itself here: a phone's pictures are shrunk onto canvases that live on
+  // the graphics card (world-model-prep.js), and getImageData stopped the game for 200-590 ms per landmark.
+  const avgCache=new WeakMap(),STONE=0x8a8378;let averager=null;
+  function averageColour(mat,later){
+   const own=mat?.color?mat.color.clone():new T.Color(STONE),map=mat?.map,img=map?.image;if(!img)return own;
+   const known=avgCache.get(img);if(known)return own.multiply(known);
+   readAverage(map).then(c=>{if(c){avgCache.set(img,c);later(own.clone().multiply(c));}}).catch(()=>{});
+   return own.clone().multiply(new T.Color(STONE));
   }
+  async function readAverage(map){
+   // Wait until the picture is on the card (asset-loader.js sends them a few at a time); looking it up asks for it.
+   let renderer=null;for(let i=0;;i++){renderer=root.breakThyRuleShowroom?.renderer?.();const p=renderer?.properties.get(map);if(p?.__webglInit&&p.__version===map.version)break;if(i>240)return null;await new Promise(r=>setTimeout(r,250));}
+   if(!renderer.readRenderTargetPixelsAsync)return null;
+   averager??={scene:new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({uniforms:{map:{value:null}},depthTest:false,depthWrite:false,toneMapped:false,
+    vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:'varying vec2 vUv;uniform sampler2D map;void main(){gl_FragColor=vec4(pow(texture2D(map,vUv).rgb,vec3(1./2.2)),1.);}'})),camera:new T.OrthographicCamera(-1,1,1,-1,0,1)};
+   averager.scene.frustumCulled=false;const small=new T.WebGLRenderTarget(8,8,{depthBuffer:false}),px=new Uint8Array(256);let before=renderer.getRenderTarget();
+   try{
+    // Its own little shader too is built without waiting.
+    if(!averager.built){renderer.setRenderTarget(small);averager.built=renderer.compileAsync?.(averager.scene,averager.camera)||Promise.resolve();renderer.setRenderTarget(before);}
+    await averager.built;before=renderer.getRenderTarget();
+    averager.scene.material.uniforms.map.value=map;renderer.setRenderTarget(small);renderer.render(averager.scene,averager.camera);renderer.setRenderTarget(before);averager.scene.material.uniforms.map.value=null;
+    await renderer.readRenderTargetPixelsAsync(small,0,0,8,8,px);
+   }finally{small.dispose();}
+   let r=0,g=0,b=0;for(let i=0;i<256;i+=4){r+=px[i];g+=px[i+1];b+=px[i+2];}
+   return new T.Color().setRGB(r/64/255,g/64/255,b/64/255,T.SRGBColorSpace);
+  }
+
   const centre=(st,k,out)=>{const ix=k%st.NX,iy=Math.floor(k/st.NX)%st.NY,iz=Math.floor(k/(st.NX*st.NY));return out.set(st.x0+(ix+.5)*C,st.y0+(iy+.5)*C,st.z0+(iz+.5)*C).applyMatrix4(st.scene.matrixWorld);};
   // The standing building: every cell still there, from the sorted index.
   function redraw(st){
