@@ -31,6 +31,8 @@ export async function openPage({ width = 1280, height = 800, deviceScaleFactor =
   await send('Page.enable'); await send('Runtime.enable');
   await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor, mobile });
   if(mobile)await send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:5});
+  // Modules imported without a version stamp would otherwise come from this browser's cache after an edit.
+  if (process.env.EDEN_CDP) { await send('Network.enable').catch(() => {}); await send('Network.setCacheDisabled', { cacheDisabled: true }).catch(() => {}); }
   if (process.env.EDEN_CDP) await send('Storage.clearDataForOrigin', { origin: process.env.EDEN_ORIGIN || 'http://127.0.0.1:8882', storageTypes: 'local_storage,indexeddb,cache_storage,service_workers' }).catch(() => {});
   const shot = async file => { const r = await Promise.race([send('Page.captureScreenshot', { format: 'jpeg', quality: 88, fromSurface: true }), sleep(20000).then(() => null)]); if (r) fs.writeFileSync(file, Buffer.from(r.data, 'base64')); return !!r; };
   const ready = () => evaluate(`new Promise((res,rej)=>{const t=performance.now();(function w(){const s=window.breakThyRuleShowroom?.getState?.();if(s?.ready)res(true);else if(performance.now()-t>180000)rej(Error('never ready'));else setTimeout(w,250);})();})`);

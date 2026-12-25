@@ -57,7 +57,7 @@ async function boot() {
   $('cn-backend').textContent = renderer.backend?.isWebGPUBackend ? 'WEBGPU' : 'WEBGL2';
 
   const scene = new THREE.Scene(); scene.background = new THREE.Color(0x10151a); scene.fog = new THREE.FogExp2(0x12171c, .011);
-  const camera = new THREE.PerspectiveCamera(62, container.clientWidth / container.clientHeight, .1, 320);
+  const camera = new THREE.PerspectiveCamera(62, container.clientWidth / container.clientHeight, .1, matchMedia?.('(pointer: coarse)').matches && STYLE === 'photo' ? 190 : 320);
   // The main game's character scripts take three as an argument; some of its helpers also look for the global.
   window.THREE ||= THREE;
   status.textContent = 'Loading the yard…';
