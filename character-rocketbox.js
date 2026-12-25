@@ -160,9 +160,11 @@
   const key=id+'|'+look;if(daySets.has(key))return daySets.get(key);
   const set={};for(const [kind,d] of Object.entries(day)){if(!LOOKS[look][kind]){set[kind]=d;continue;}
    const m=d.clone(),base=d.onBeforeCompile,baseKey=d.customProgramCacheKey.bind(d);m.userData.shared=true;m.name=d.name+' · '+look;
-   m.onBeforeCompile=(sh,r)=>{base.call(m,sh,r);withLook(sh,look,kind,true);};m.customProgramCacheKey=()=>baseKey()+'|look-'+look+'-'+kind;set[kind]=m;}
+   m.onBeforeCompile=(sh,r)=>{base.call(m,sh,r);withLook(sh,look,kind,true);};m.customProgramCacheKey=()=>baseKey()+'|look-'+look+'-'+kind;m.visible=drawn(look,kind);set[kind]=m;}
   daySets.set(key,set);return set;
  }
+ // A part a look throws away whole (the guest's hair) is not sent to the graphics card: a shader that keeps nothing is an error on every draw.
+ const drawn=(look,kind)=>LOOKS[look]?.[kind]!=='discard;';
  const nightSets=new Map();
  function nightMaterials(T,id,day,look=null){
   const setKey=look?id+'|'+look:id;if(nightSets.has(setKey))return nightSets.get(setKey);
@@ -194,6 +196,7 @@
    };
    if(look){const inner=m.onBeforeCompile;m.onBeforeCompile=(sh,r)=>{inner(sh,r);withLook(sh,look,kind);};}
    m.customProgramCacheKey=()=>'rocketbox-night-4-'+kind+(look?'-look-'+look:'');
+   if(look)m.visible=drawn(look,kind);
    set[kind]=m;
   }
   // The matrix form-in (bots crystallising out of glyphs) patches what a body wears: the night set must carry it too.
