@@ -29,3 +29,15 @@ test('a new city builds by itself, and every open way stays open',()=>{const c=m
  const back=make({saved:JSON.parse(c.save())});assert.deepEqual(back.full().works,f.works);assert.ok(back.view('nobody')===null);});
 test('a city from before starts with the timetable, named, and lives on',()=>{const c=make();days(c,3);const old=JSON.parse(c.save());delete old.works;delete old.fund;old.t+=D*300;const b=make({saved:old});
  assert.ok(b.state.works.length>=9);assert.ok(b.state.works.every(w=>w.by&&w.name));const n=b.state.works.length;for(let i=0;i<400;i++)b.tick(.5);days(b,30);assert.ok(b.state.works.length>n);});
+test('cash builds a city of your own: four payments finish a house, a paid storey comes next, nothing else is let through',()=>{
+ let L=W.local(null,()=>'Finch'),going=()=>L.works().filter(w=>W.progress(w,L.clock())<1);assert.deepEqual(L.works().map(w=>w.site),W.plan(300).map(w=>w.site));
+ const w=going()[0],up=L.works().find(q=>W.offer(q,L.clock())==='grow');assert.equal(going().length,1);assert.equal(L.chip(w.id,'grow',1),false);assert.equal(L.chip(999,'work',1),false);
+ assert.ok(L.chip(up.id,'grow',W.price(up,'grow')));assert.equal(L.chip(up.id,'grow',1),false,'never paid twice');assert.equal(W.offer(w,L.clock()),'grow','what the crew was on is finished');assert.equal(going()[0].id,up.id);assert.equal(up.level,2);
+ for(let i=0;i<200;i++)L.tick(1);assert.equal(W.progress(up,L.clock()),1,'up within minutes');
+ L=W.local(null,()=>'Finch');const h=going()[0];
+ for(let i=0;i<3;i++){assert.equal(W.offer(h,L.clock()),'work');assert.ok(L.chip(h.id,'work',W.price(h,'work')));}assert.equal(W.offer(h,L.clock()),'grow');assert.equal(h.gift,'Finch');
+ L=W.local(JSON.parse(L.save()),()=>'Finch');assert.equal(L.works().find(q=>q.id===h.id).gift,'Finch','kept');for(let i=0;i<90;i++)L.tick(1);assert.equal(going().length,1,'the next one begins by itself');
+ // paid for to the end, everything the city has room for stands, one at a time
+ for(let i=0;i<4000;i++){L.tick(60);const g=going();assert.ok(g.length<2);if(g[0])L.chip(g[0].id,'work',1);}assert.equal(L.works().length,W.SITES.length);assert.ok(L.works().every(q=>W.clean(q)));
+ for(const bad of [{},{v:1},{v:1,d:NaN,works:[]},{v:1,d:301,works:[{site:'x'}]},'x',[]])assert.equal(W.local(bad).works().length,10);
+ for(const k of Object.keys(W.KINDS))assert.ok(W.price({kind:k},'work')>=40&&W.price({kind:k},'grow')>W.price({kind:k},'work'));});

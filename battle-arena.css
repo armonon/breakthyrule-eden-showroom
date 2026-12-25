@@ -213,3 +213,8 @@ body.market-open.market-open.market-open #bag-launcher#bag-launcher{visibility:h
 body.touch-play.market-open #battle-hud .ar-market-btn,body.market-open #battle-hud>.ar-cash>b{visibility:hidden}
 body.touch-play #battle-hud .ar-market{top:50%;max-height:calc(100dvh - 24px)}
 @media(max-height:500px) and (orientation:landscape){#battle-hud .ar-market{width:min(640px,calc(100vw - 120px))}#battle-hud .ar-market header{padding:4px 10px 4px 16px}#battle-hud .ar-market-list{grid-template-columns:1fr 1fr;padding:10px 12px 12px}#battle-hud .ar-market-poor{margin-top:8px}}
+/* The one prompt that is written on the screen: the price at a building's collecting box (nu-apple-chip.js). */
+#battle-hud#battle-hud>.ar-prompt.plain.show{display:flex!important;align-items:center;gap:10px;top:62%;padding:9px 16px 9px 10px;font-size:16px;letter-spacing:.02em;color:#f3e6c4;background:linear-gradient(#2b2519ee,#17150fee);border:1px solid #6b5124;border-left:3px solid #c9a24a;border-radius:4px;box-shadow:0 4px 18px #0008}
+#battle-hud#battle-hud>.ar-prompt.plain kbd{flex:none;padding:3px 8px;font-size:14px;color:#17150f;background:#f0cf7a;border:0;border-radius:3px}
+#battle-hud#battle-hud>.ar-prompt.note kbd{display:none}#battle-hud#battle-hud>.ar-prompt.note.show{padding-left:16px}
+@media(max-height:500px) and (orientation:landscape){#battle-hud#battle-hud>.ar-prompt.plain.show{top:56%;left:43%;max-width:44%;padding:7px 12px 7px 8px;gap:8px;font-size:14px}}

@@ -9,7 +9,7 @@ import { normalizeItem, priceItem, describeItem, sidesFor } from '/labkit/pricin
 import { drawArt, drawChaos, newSeed } from '/labkit/random.mjs';
 import { artworkThumb, ARTWORK_POOL, PICKER_TAGS } from '/labkit/artwork-pool.mjs';
 import { itemSketch } from '/site/garment-sketch.mjs';
-import { createPrinter, BLANKS } from '/site/garment-print.mjs?v=graphics-editor-4';
+import { createPrinter, BLANKS } from '/site/garment-print.mjs?v=graphics-editor-5';
 import { cart, POOL, labStatus, money } from '/site/cart-store.mjs?v=site-audit-1';
 import { keepShirt, shirt, stagePicture } from '/site/shirts.mjs?v=2';
 import { isUploadId, uploadForId, uploadedArtworkUrl } from '/labkit/custom-artwork.mjs';
