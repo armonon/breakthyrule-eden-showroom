@@ -79,8 +79,6 @@ function mount(items) {
   });
   section.append(heading, grid, el('div', {className: 'shelf-bottom collection-browse-row'}, status, more));
   metalwork.after(section);
-  const note = metalwork.querySelector('.shelf-bottom .fine');
-  if (note) note.textContent = '21 belt designs in 3D. Explore the necklace collection below. More metal objects are coming soon.';
   // Upgrade only the two necklace placeholders; preserve the existing belt card and all other categories.
   function upgradeCategories() {
   for (const card of metalwork.querySelectorAll('.equipment-card:not(.pendant-category)')) {
@@ -92,8 +90,6 @@ function mount(items) {
     card.classList.add('pendant-category');
     art.replaceChildren(el('a', {href: '#necklaces', ariaLabel: `Explore all ${items.length} necklaces`},
       el('img', {src: url(item, view, 'poster.webp'), alt: item.name + ' necklace', loading: 'lazy', decoding: 'async'})));
-    const caption = card.querySelector('p');
-    caption.replaceChildren(el('a', {href: '#necklaces', textContent: `Explore ${items.length} designs in motion ↗`}));
   }
   }
   upgradeCategories();
