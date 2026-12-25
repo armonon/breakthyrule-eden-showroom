@@ -7,6 +7,37 @@ window.createNightDistrict=function(T,scene,{stone,leafMat,layout,reduced,prepar
  const cube=new T.BoxGeometry(1,1,1),shaft=new T.CylinderGeometry(1,1,1,12),orb=new T.SphereGeometry(1,24,16),dome=new T.SphereGeometry(1,32,16,0,Math.PI*2,0,Math.PI/2);
  const plasterCanvas=document.createElement('canvas');plasterCanvas.width=plasterCanvas.height=256;const pc=plasterCanvas.getContext('2d');pc.fillStyle='#d9dbd5';pc.fillRect(0,0,256,256);for(let i=0;i<9000;i++){const shade=185+(i*17%55);pc.fillStyle=`rgba(${shade},${shade},${shade},.18)`;pc.fillRect((i*71)%256,(i*131+Math.floor(i/256)*7)%256,1+(i%3),1+(i%2));}const plasterMap=new T.CanvasTexture(plasterCanvas);plasterMap.colorSpace=T.SRGBColorSpace;plasterMap.wrapS=plasterMap.wrapT=T.RepeatWrapping;
  const plaster=new T.MeshStandardMaterial({map:plasterMap,color:0xbec5bd,roughness:.94,bumpMap:plasterMap,bumpScale:.018});
+ // A landmark's stand-in is seen from across the district and close to while its model is on the way (phones: often),
+ // so its walls are drawn at their real size: coursed stone with streaks and a damp foot and, where the building has no
+ // window bays of its own, a storey of tall windows, two in four lit. All of it lives in two shared pictures (18 x 9 m,
+ // laid out from the middle of each wall), so it costs no draw calls.
+ const STAND_BAYS=new Set(['temple','observatory','playhouse','hotel']),standArt=new Map();
+ function standFacade(windows){
+  if(standArt.has(windows))return standArt.get(windows);
+  const W=1024,H=512,k=W/18,canvas=()=>{const c=document.createElement('canvas');c.width=W;c.height=H;return c;},c=canvas(),g=c.getContext('2d'),e=canvas(),l=e.getContext('2d');
+  let seed=windows?7:3;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647,Y=m=>H-m*k;
+  g.fillStyle='#d3d3cb';g.fillRect(0,0,W,H);l.fillStyle='#000';l.fillRect(0,0,W,H);
+  for(let row=0;row<18;row++)for(let i=0;i<18;i++){const v=196+rnd()*36|0,x=(i+(row%2)*.5)*k,y=Y((row+1)*.5);g.fillStyle=`rgb(${v},${v-2},${v-9})`;for(const at of [x,x-W])g.fillRect(at+1.5,y+1.5,k-3,k*.5-3);}
+  for(let i=0;i<5000;i++){const v=120+rnd()*120|0;g.fillStyle=`rgba(${v},${v},${v-6},.16)`;g.fillRect(rnd()*W,rnd()*H,1+rnd()*3,1+rnd()*2);}
+  for(let i=0;i<46;i++){const x=rnd()*W,y=rnd()*H*.5,h=60+rnd()*200,f=g.createLinearGradient(0,y,0,y+h);f.addColorStop(0,'rgba(52,50,44,.3)');f.addColorStop(1,'rgba(52,50,44,0)');g.fillStyle=f;g.fillRect(x,y,2+rnd()*9,h);}
+  const foot=g.createLinearGradient(0,Y(0),0,Y(1.6));foot.addColorStop(0,'rgba(38,38,32,.62)');foot.addColorStop(1,'rgba(38,38,32,0)');g.fillStyle=foot;g.fillRect(0,Y(1.6),W,1.6*k);
+  g.fillStyle='#e4e2d6';g.fillRect(0,Y(4.75),W,.2*k);g.fillStyle='rgba(20,20,18,.55)';g.fillRect(0,Y(4.55),W,.12*k);
+  if(windows)for(let i=0;i<4;i++){const x=i*4.5*k,w=.62*k,top=Y(7.3),sill=Y(5.35),lit=i===1||i===2;
+   for(const at of i?[x]:[0,W]){const shape=(q,o)=>{q.beginPath();q.moveTo(at-w-o,sill+o*.4);q.lineTo(at-w-o,top);q.arc(at,top,w+o,Math.PI,0);q.lineTo(at+w+o,sill+o*.4);q.closePath();q.fill();};
+    g.fillStyle='#e6e3d6';shape(g,.17*k);g.fillStyle='#17191b';shape(g,.02*k);
+    const pane=g.createLinearGradient(0,top-w,0,sill);pane.addColorStop(0,lit?'#b98d4c':'#2c3740');pane.addColorStop(1,lit?'#6d4a22':'#12171b');g.fillStyle=pane;shape(g,-.05*k);
+    if(lit){const f=l.createLinearGradient(0,top-w,0,sill);f.addColorStop(0,'#c98f4a');f.addColorStop(1,'#5e3a18');l.fillStyle=f;shape(l,-.05*k);}
+    for(const q of lit?[g,l]:[g]){q.fillStyle=q===l?'#000':'#1b1713';q.fillRect(at-2,top-w,4,sill-top+w);for(const y of [top,top+.65*k,top+1.3*k])q.fillRect(at-w,y-1.5,w*2,3);}
+    g.fillStyle='#e6e3d6';g.fillRect(at-w-.25*k,sill,2*w+.5*k,.14*k);g.fillStyle='rgba(15,15,13,.5)';g.fillRect(at-w-.2*k,sill+.14*k,2*w+.4*k,.1*k);}}
+  const map=new T.CanvasTexture(c),glowMap=windows?new T.CanvasTexture(e):null;for(const t of [map,glowMap])if(t){t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;}
+  const art={map,glowMap};standArt.set(windows,art);return art;
+ }
+ // Lay those pictures on a stand-in's walls in metres, before its parts are joined (the walls are its direct children).
+ function dressStandIn(s,shell,facade){
+  const {map,glowMap}=standFacade(!STAND_BAYS.has(s.id));facade.map=map;facade.bumpMap=null;if(glowMap){facade.emissive.set(0xffffff);facade.emissiveMap=glowMap;facade.emissiveIntensity=.45;}
+  const at=new T.Vector3(),n=new T.Vector3();for(const o of shell.children){if(o.material!==facade)continue;const g=o.geometry=o.geometry.clone(),P=g.attributes.position,N=g.attributes.normal,uv=g.attributes.uv;o.updateMatrix();
+   for(let i=0;i<P.count;i++){at.fromBufferAttribute(P,i).applyMatrix4(o.matrix);n.fromBufferAttribute(N,i);uv.setXY(i,(Math.abs(n.x)>.7?at.z:at.x)/18,(Math.abs(n.y)>.7?at.z:at.y)/9);}}
+ }
  const marble=plaster.clone();marble.color.set(0xd9d8c5);marble.roughness=.63;
  const charcoal=new T.MeshStandardMaterial({color:0x151d20,roughness:.92});
  const brass=new T.MeshStandardMaterial({color:0x948455,metalness:.72,roughness:.38});
@@ -111,7 +142,7 @@ window.createNightDistrict=function(T,scene,{stone,leafMat,layout,reduced,prepar
   // A pale approach is visible from the road and doubles as an escape route.
   const tx=11.7-s.x;box(p,marble,tx/2,-.012,s.d/2+3,Math.abs(tx),.04,1.8);
   // The stand-in shown until (and beyond the reach of) the real model: one draw per material (static-merge.js).
-  if(model)window.mergeStatic?.(T,shell);
+  if(model){if(!OLD)dressStandIn(s,shell,facade);window.mergeStatic?.(T,shell);}
  }
  function loadModel(s,model,shell){
   // Glow points (the theatre marquee, lit interiors) join the lamp pool, so a pooled light washes them when near.
@@ -177,13 +208,16 @@ window.createNightDistrict=function(T,scene,{stone,leafMat,layout,reduced,prepar
  }
  function fetchModel(s,model,shell){
   modelState[s.id]='loading';modelsInFlight++;
+  // A slow device can run past the preparation's time limit. What it has uploaded and compiled is kept, so carry on
+  // from there (three goes) before settling for the stand-in for the rest of the visit.
+  const ready=async(scene,go=1)=>{try{if(prepareModel)await prepareModel(scene);else if(warmup)await warmup.prepare(scene);}catch(error){if(disposed||go>=3||!/timed out/.test(error?.message))throw error;await ready(scene,go+1);}};
   window.showroomAssets?.model(model.url,{priority:'high'}).then(async gltf=>{
    if(disposed){releaseModel(gltf.scene);return;}
    const scene=OLD?gltf.scene:await built(s,model,gltf.scene);if(disposed){releaseModel(scene);return;}
    if(!OLD)dress(s,scene);scene.name=s.name+' (modelled)';scene.userData.landmarkModel=true;scene.position.set(s.x,0,s.z);
    scene.traverse(o=>{if(!o.isMesh)return;o.receiveShadow=true;o.castShadow=!/bulb|sign|relief|glass/.test(o.name+o.material?.name);});
    if(phone)window.shrinkModelTextures?.(scene,{maxTextureSize:512,detailSize:256});
-   window.edenMatrix?.surface(T,scene,{kind:'model',wash:OLD});window.edenBaked?.registerStatic(scene);if(prepareModel)await prepareModel(scene);else if(warmup)await warmup.prepare(scene);if(disposed){releaseModel(scene);return;}
+   window.edenMatrix?.surface(T,scene,{kind:'model',wash:OLD});window.edenBaked?.registerStatic(scene);await ready(scene);if(disposed){releaseModel(scene);return;}
    showShell(shell,false);root.add(scene);window.edenMatrix?.form(T,scene,{duration:2.6,scene:root.parent});modelState[s.id]='model';loadedModels.set(s.id,{s,model,shell,scene});breaker?.attach(s,scene);if(breaker&&!breaker.warmed)setTimeout(()=>breaker.warm(window.breakThyRuleShowroom?.renderer?.(),window.edenCamera,root.parent),500);
   }).catch(error=>{if(disposed)return;modelState[s.id]='fallback';console.warn(s.name+' model unavailable; keeping the procedural building',error);})
    .finally(()=>{modelsInFlight--;});
@@ -191,8 +225,17 @@ window.createNightDistrict=function(T,scene,{stone,leafMat,layout,reduced,prepar
  // Parkour: every roof is a walkable surface (parkour.js), and each building has a staircase of stacked crates against
  // one side wall, each tier within a climb of the last, so any roof can be reached. Walls carry their height so you are
  // only blocked by walls taller than where your feet are.
- {const cv=document.createElement('canvas');cv.width=cv.height=128;const g=cv.getContext('2d');g.fillStyle='#7a5634';g.fillRect(0,0,128,128);for(let i=0;i<6;i++){g.fillStyle=i%2?'#6d4a2b':'#835d38';g.fillRect(0,i*21+2,128,19);}g.strokeStyle='#3f2a17';g.lineWidth=10;g.strokeRect(5,5,118,118);g.beginPath();g.moveTo(10,10);g.lineTo(118,118);g.stroke();
-  const tex=new T.CanvasTexture(cv);tex.colorSpace=T.SRGBColorSpace;const crate=new T.MeshStandardMaterial({map:tex,roughness:.88});if(!OLD)crate.userData.mxWash=false;
+ // The crate's picture is a face 2 m by 1.275: seven boards behind a nailed frame and one brace, shaded where they meet.
+ {const cv=document.createElement('canvas');cv.width=512;cv.height=328;const g=cv.getContext('2d');let seed=11;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  const plank=(x,y,w,h,tone)=>{const [r,gr,b]=[124,90,57].map(v=>v*tone|0),along=w>h;g.fillStyle=`rgb(${r},${gr},${b})`;g.fillRect(x,y,w,h);
+   for(let i=0;i<(along?h:w)*.9;i++){const d=rnd()<.6;g.fillStyle=d?`rgba(38,24,12,${.06+rnd()*.16})`:`rgba(206,166,116,${.04+rnd()*.1})`;const at=rnd(),len=.25+rnd()*.75,off=rnd()*(1-len);if(along)g.fillRect(x+off*w,y+at*h,len*w,1);else g.fillRect(x+at*w,y+off*h,1,len*h);}
+   if(rnd()<.5){const kx=x+w*(.2+rnd()*.6),ky=y+h*(.3+rnd()*.4);g.fillStyle='rgba(44,26,12,.55)';g.beginPath();g.ellipse(kx,ky,along?7:4,along?4:7,0,0,7);g.fill();}
+   g.fillStyle='rgba(225,190,140,.22)';g.fillRect(x,y,w,2);g.fillStyle='rgba(18,10,4,.55)';g.fillRect(x,y+h-2,w,2);g.fillRect(x+w-2,y,2,h);},nail=(x,y)=>{g.fillStyle='rgba(22,16,12,.9)';g.beginPath();g.arc(x,y,3,0,7);g.fill();g.fillStyle='rgba(190,180,165,.5)';g.fillRect(x-1,y-2,2,1);};
+  g.fillStyle='#120b06';g.fillRect(0,0,512,328);for(let i=0;i<7;i++)plank(0,i*47+1,512,44,.66+rnd()*.24);
+  g.save();g.translate(256,164);g.rotate(Math.atan2(328-84,512-84));g.shadowColor='rgba(0,0,0,.75)';g.shadowBlur=12;g.shadowOffsetY=5;g.fillStyle='#5d4229';g.fillRect(-262,-23,524,46);g.shadowColor='transparent';plank(-262,-23,524,46,.98);g.restore();
+  for(const [x,y,w,h,t] of [[0,0,46,328,1.02],[466,0,46,328,.96],[0,0,512,44,1.08],[0,284,512,44,.94]]){g.save();g.shadowColor='rgba(0,0,0,.75)';g.shadowBlur=12;g.fillStyle='#5d4229';g.fillRect(x,y,w,h);g.restore();plank(x,y,w,h,t);}
+  for(const x of [15,31,481,497])for(const y of [14,30,298,314])nail(x,y);for(const x of [23,489])for(const y of [84,132,180,228])nail(x,y);
+  const tex=new T.CanvasTexture(cv);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;const crate=new T.MeshStandardMaterial({map:tex,roughness:.9});if(!OLD)crate.userData.mxKind='model';if(!OLD)crate.userData.mxWash=false;
   for(const s of layout.landmarks){
    const F=ROOFS[s.id],eave=eaveOf(s);
    if(F)surfaces.push({field:F,id:s.id,foot:{minX:s.x-s.w/2,maxX:s.x+s.w/2,minZ:s.z-s.d/2,maxZ:s.z+s.d/2}});else if(s.id!=='gardens')surfaces.push({minX:s.x-s.w/2,maxX:s.x+s.w/2,minZ:s.z-s.d/2,maxZ:s.z+s.d/2,top:s.h,bottom:s.h-.4,roof:true,id:s.id});
